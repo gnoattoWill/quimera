@@ -10,11 +10,16 @@ import {
 import { iniciarEntrada, joystick } from './entrada.js';
 import { iniciarAvisoDeGesto, mostrarAvisoDeGesto } from './avisoDeGesto.js';
 
+// Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
+// está rodando a versão nova ou uma cópia antiga guardada (cache).
+const VERSAO_DO_JOGO = 'etapa 3.1';
+
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
 
 const canvas = document.getElementById('telaDoJogo');
 const elementoDoFps = document.getElementById('contadorDeFps');
+document.getElementById('versaoDoJogo').textContent = VERSAO_DO_JOGO;
 
 const renderizador = criarRenderizador(canvas);
 const cena = criarHub();
