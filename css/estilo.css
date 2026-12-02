@@ -85,6 +85,18 @@ html, body {
   pointer-events: none;
 }
 
+#versaoDoJogo {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: 8px;
+  padding: 4px 8px;
+  font: 14px monospace;
+  color: #b8ff5c;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
 #avisoDeOrientacao {
   display: none;
   position: fixed;
