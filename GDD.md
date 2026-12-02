@@ -243,12 +243,23 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 ### 9.2 Alternância
 - As mãos sempre se revezam entre **direita e esquerda**. Não há outros modos.
 - Uma mão precisa **terminar o golpe** antes de passar a vez para a outra. Um toque durante o golpe fica guardado e sai assim que a mão termina.
-- **Mão leve (valores atuais):** dano base 40, golpe de 0,28 s (acerta aos 0,09 s), alcance de 1,35 m num cone na frente do personagem.
+- **Valores atuais dos golpes** (dano base 40 nas mãos iniciais):
+
+| Peso | Dano | Golpe | Avanço do corpo | Alcance | Pausa no acerto | Tremor da câmera | Empurrão no alvo |
+|---|---|---|---|---|---|---|---|
+| Leve | 40 | 0,34 s | 0,3 m | 1,35 m | 0,06 s | fraco | normal |
+| Média | 100 | 0,45 s | 0,5 m | 1,5 m | 0,10 s | médio | forte |
+| Pesada | 160 | 0,60 s | 0,75 m | 1,7 m | 0,15 s | forte | muito forte |
+
+- **Impacto:** o golpe tem preparo (braço puxa para trás e o tronco torce), avanço com o corpo inteiro (passada, quadril e ombro girando) e recuperação. No acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme**, aparece uma **estrela de impacto** desenhada no ponto do golpe e o número de dano fica maior e mais quente quanto mais pesada a mão.
 
 ### 9.3 Carga
 - A carga das armas média e pesada **não zera** quando o jogador para de tocar. O golpe fica preparado até o próximo toque.
 - Enquanto tem um golpe em carga, o personagem **anda mais devagar**.
 - **Se o chefe acerta o jogador:** o jogador é **empurrado para longe** e a **carga é perdida**.
+- **Valores atuais:** carregando, o personagem anda a **55%** da velocidade com a mão média e a **38%** com a pesada. Cada toque de carga recua mais o braço; o último toque solta o golpe. Qualquer dano (chefe, mob ou armadilha) faz perder a carga. A esquiva não apaga a carga.
+- **HUD:** com mão média ou pesada aparecem bolinhas de carga (●○ / ●●○).
+- **Teste (provisório até a etapa 15):** no mapa de teste há dois botões para trocar o peso de cada mão (Leve → Média → Pesada). A mão cresce conforme o peso (1x / 1,35x / 1,75x) até ganhar a aparência de arma do chefe.
 
 ### 9.4 Vida e esquiva
 - O jogador tem uma **barra de vida**.
