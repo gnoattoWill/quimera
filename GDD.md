@@ -59,6 +59,10 @@
 - O jogo abre num menu com **3 tanques cilíndricos de vidro** cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
 - **Tanque vazio:** escolher cria um save novo, pede o **nome do personagem** e depois leva para a customização.
 - **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
+- **Navegação:** um tanque fica em foco no centro, com os vizinhos aparecendo nas bordas. **Deslizar para a esquerda/direita** troca o tanque em foco e **tocar** escolhe o tanque. Pontinhos (● ○ ○) mostram em qual dos 3 tanques o jogador está.
+- **Visual:** tanque com save mostra a pessoa colorida flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois.
+- **Apagar save:** botão **"Apagar save"** na tela, visível só quando o tanque em foco tem save. Pede confirmação antes de apagar.
+- **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
 ## 4. Criação de personagem
 - O personagem fica **dentro do tanque, à esquerda**, e a **lista de categorias fica à direita**.

@@ -66,6 +66,14 @@ let distanciaAnteriorDosDedos = 0;
 let elementoDaBase;
 let elementoDoPino;
 
+// Telas de menu desligam o joystick: arrastar não mostra o círculo nem move nada
+let joystickEstaHabilitado = true;
+
+export function definirJoystickHabilitado(estaHabilitado) {
+  joystickEstaHabilitado = estaHabilitado;
+  if (!estaHabilitado) desligarJoystick();
+}
+
 export function iniciarEntrada(elementoDeToque, acoesDoJogo = {}) {
   elementoDaBase = document.getElementById('baseDoJoystick');
   elementoDoPino = document.getElementById('pinoDoJoystick');
@@ -160,7 +168,7 @@ function moverDedoPrincipal(evento) {
     ligarJoystick();
   }
 
-  if (estadoDoDedoPrincipal === DEDO_ARRASTANDO) {
+  if (estadoDoDedoPrincipal === DEDO_ARRASTANDO && joystick.estaAtivo) {
     moverJoystick(deslocamentoX, deslocamentoY);
   }
 }
@@ -264,6 +272,7 @@ function medirDistanciaEntreOsDedos() {
 // ---------- Joystick (visual e valores) ----------
 
 function ligarJoystick() {
+  if (!joystickEstaHabilitado) return;
   joystick.estaAtivo = true;
   elementoDaBase.style.left = origemX + 'px';
   elementoDaBase.style.top = origemY + 'px';
