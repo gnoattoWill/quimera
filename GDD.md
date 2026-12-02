@@ -179,7 +179,12 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - Quando o segundo dedo encosta, o gesto do primeiro é cancelado. O dedo que sobrar só volta a funcionar depois que todos saírem da tela.
 
 ### 5.4 Tutorial
-Na primeira vez que o jogador joga, aparecem pop-ups explicando como se mover e como interagir. Salvar no save que o tutorial já foi visto. Os gestos de combate e de itens são ensinados na primeira missão [PROPOSTA].
+Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparecem pop-ups no alto da tela:
+1. **Andar:** "Arraste o dedo em qualquer lugar da tela para andar." Some sozinho quando o jogador anda uns 3 metros, mostrando "Muito bem!".
+2. **Interagir:** "Toque rápido para interagir com objetos e pessoas." O jogador toca em **Entendi**.
+- Os pop-ups não bloqueiam o toque: dá para andar com a caixa na tela.
+- Ao terminar, o save guarda que o tutorial já foi visto (`tutorialVisto`) e ele não aparece mais naquele save.
+- Os gestos de combate e de itens são ensinados na primeira missão [PROPOSTA].
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.

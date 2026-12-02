@@ -389,6 +389,50 @@ html, body {
   border-radius: 10px;
 }
 
+/* ---------- Tutorial ---------- */
+#caixaDoTutorial {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  top: calc(env(safe-area-inset-top) + 96px);
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 3px solid #0c0610;
+  background: #fff4d6;
+  color: #1a1020;
+  font: bold 18px sans-serif;
+  text-align: center;
+  box-shadow: 0 4px 0 #0c0610;
+  pointer-events: none; /* não atrapalha o dedo que está andando */
+}
+
+#caixaDoTutorial.entrando {
+  animation: entrarTutorial 0.35s ease-out;
+}
+
+@keyframes entrarTutorial {
+  from { transform: translateY(-20px) scale(0.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+#dicaDoTutorial {
+  margin-top: 6px;
+  font: 14px sans-serif;
+  opacity: 0.75;
+}
+
+#botaoDoTutorial {
+  pointer-events: auto;
+  min-height: 48px;
+  min-width: 140px;
+  margin-top: 12px;
+  font: bold 17px sans-serif;
+  color: #0b0614;
+  background: #3dff8a;
+  border: 3px solid #0c0610;
+  border-radius: 10px;
+}
+
 #contadorDeFps {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 8px);

@@ -14,7 +14,7 @@ import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 5.7';
+const VERSAO_DO_JOGO = 'etapa 6';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -47,8 +47,22 @@ const telaDeCriacao = criarTelaDeCriacao({
 });
 let telaAtual = null;
 
+// "Clique fantasma": depois que o dedo sai da tela, o navegador ainda manda um clique no mesmo
+// lugar. Se a tela acabou de trocar, esse clique cairia num botão da tela nova (ex.: tocar no
+// tubo abria direto uma categoria da criação). Por isso, logo depois de trocar de tela,
+// os cliques são ignorados por um instante.
+const TEMPO_SEM_CLIQUES_DEPOIS_DE_TROCAR_DE_TELA = 500; // milissegundos
+let momentoDaUltimaTrocaDeTela = 0;
+document.addEventListener('click', (evento) => {
+  if (performance.now() - momentoDaUltimaTrocaDeTela < TEMPO_SEM_CLIQUES_DEPOIS_DE_TROCAR_DE_TELA) {
+    evento.stopPropagation();
+    evento.preventDefault();
+  }
+}, true); // "true": pega o clique antes de ele chegar no botão
+
 // parametros: informações que a nova tela precisa ao entrar (opcional)
 function trocarDeTela(novaTela, parametros = {}) {
+  momentoDaUltimaTrocaDeTela = performance.now();
   if (telaAtual) {
     telaAtual.sair();
     comecarTransicaoDeCamera(); // a câmera viaja devagar até o novo enquadramento
