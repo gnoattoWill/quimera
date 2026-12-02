@@ -10,6 +10,7 @@ import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { criarPai } from './pai.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
+import { criarModeloDoCapelobo, posarCapelobo } from './capelobo.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
 const SUAVIDADE_DA_CAMERA = 6;
@@ -19,7 +20,29 @@ const DISTANCIA_NORMAL = 4.6;
 const ALTURA_DO_ALVO = 0.55; // mira abaixo do meio do corpo: o modelo sobe na tela e fica acima dos botões
 const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 
-// tipoDoModelo: 'personagem', 'pai' ou 'seriema'
+// Monstros (mobs e chefes): como criar, como posar, e as poses que o botão de expressão mostra.
+// Cada pose é { nome, valores } com os valores passados para a função de posar.
+const MONSTROS = {
+  seriema: {
+    nome: 'Seriema', criar: criarModeloDaSeriema, posar: posarSeriema, velocidadeDoPasso: 14, distancia: 1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Bicada', valores: { bicada: 1 } }],
+  },
+  capelobo: {
+    nome: 'Capelobo', criar: criarModeloDoCapelobo, posar: posarCapelobo, velocidadeDoPasso: 6, distancia: 2.1,
+    poses: [
+      { nome: 'Normal', valores: {} },
+      { nome: 'Ergue', valores: { ergue: 1 } },
+      { nome: 'Crava', valores: { crava: 1 } },
+      { nome: 'Preso', valores: { crava: 1, tremida: 1 } },
+      { nome: 'Investida', valores: { investida: 1 } },
+      { nome: 'Língua', valores: { mira: 1, lingua: 0.5 } },
+      { nome: 'Em pé', valores: { emPe: 1 } },
+      { nome: 'Urro', valores: { emPe: 1, urro: 1 } },
+    ],
+  },
+};
+
+// tipoDoModelo: 'personagem', 'pai' ou um dos MONSTROS ('seriema', 'capelobo')
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
@@ -56,18 +79,20 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const NOMES_DAS_EXPRESSOES = { normal: 'Normal', bocaAberta: 'Boca aberta', olhosFechados: 'Olhos fechados' };
 
   let pai = null;
-  let estaAvisando = false;
-  let seriema = null;
-  let fasePassoDaSeriema = 0;
+  const monstro = MONSTROS[tipoDoModelo] || null;
+  let modeloDoMonstro = null;
+  let indiceDaPoseDoMonstro = 0;
+  let fasePassoDoMonstro = 0;
+  const valoresDaPose = {}; // reaproveitado a cada quadro
 
   function remontar() {
-    if (tipoDoModelo === 'seriema') {
-      // Mob: o botão Correr faz ela correr; Expressão mostra o aviso do ataque
+    if (monstro) {
+      // Monstro: o botão Correr faz ele andar; o de expressão troca a pose de ataque
       modelo.clear();
-      seriema = criarModeloDaSeriema();
-      modelo.add(seriema.modelo);
-      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · Seriema';
-      document.getElementById('botaoExpressao').textContent = 'Aviso';
+      modeloDoMonstro = monstro.criar();
+      modelo.add(modeloDoMonstro.modelo);
+      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' + monstro.nome;
+      document.getElementById('botaoExpressao').textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
       return;
     }
     if (tipoDoModelo === 'pai') {
@@ -128,8 +153,9 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
     botaoCabeloSeguinte: () => trocarCabelo(1),
     botaoAleatorio: sortearAparencia,
     botaoExpressao: (botao) => {
-      if (tipoDoModelo === 'seriema') {
-        estaAvisando = !estaAvisando;
+      if (monstro) {
+        indiceDaPoseDoMonstro = (indiceDaPoseDoMonstro + 1) % monstro.poses.length;
+        botao.textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
         return;
       }
       if (tipoDoModelo === 'pai') return; // o Pai troca de expressão sozinho quando fala
@@ -173,15 +199,21 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       zoomAtual += (zoomDesejado - zoomAtual) * fracao;
 
       modelo.rotation.y = anguloAtual;
-      const distancia = DISTANCIA_NORMAL * zoomAtual;
+      // Monstros grandes pedem a câmera mais longe e mirando mais alto
+      const tamanhoDoModelo = monstro ? monstro.distancia : 1;
+      const distancia = DISTANCIA_NORMAL * zoomAtual * tamanhoDoModelo;
       // Quanto mais perto, mais a câmera mira no rosto
-      const alturaDoAlvo = ALTURA_DO_ALVO + (1 - Math.min(zoomAtual, 1)) * 1.6;
+      const alturaDoAlvo = (ALTURA_DO_ALVO + (1 - Math.min(zoomAtual, 1)) * 1.6) * tamanhoDoModelo;
       camera.position.set(0, alturaDoAlvo + 0.5 * zoomAtual, distancia);
       camera.lookAt(0, alturaDoAlvo, 0);
 
-      if (seriema) {
-        if (estaCorrendo) fasePassoDaSeriema += segundosDesdeUltimoQuadro * 14;
-        posarSeriema(seriema.partes, { fasePasso: fasePassoDaSeriema, corrida: estaCorrendo ? 1 : 0, aviso: estaAvisando ? 1 : 0 });
+      if (modeloDoMonstro) {
+        if (estaCorrendo) fasePassoDoMonstro += segundosDesdeUltimoQuadro * monstro.velocidadeDoPasso;
+        for (const chave of Object.keys(valoresDaPose)) delete valoresDaPose[chave];
+        Object.assign(valoresDaPose, monstro.poses[indiceDaPoseDoMonstro].valores);
+        valoresDaPose.fasePasso = fasePassoDoMonstro;
+        valoresDaPose.corrida = estaCorrendo ? 1 : 0;
+        monstro.posar(modeloDoMonstro.partes, valoresDaPose);
       } else if (pai) pai.atualizar(segundosDesdeUltimoQuadro, estaCorrendo);
       else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
     },

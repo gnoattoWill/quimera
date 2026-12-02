@@ -2,6 +2,7 @@
 // - Abrir: o Pai cumprimenta no balão.
 // - Opções que ainda não existem (etapas 13, 15 e 16): o Pai avisa que está construindo.
 // - Conversar: a lista some e o Pai dá uma dica do jogo (uma diferente a cada vez).
+// - Missões: a lista troca pelos lugares para onde ir (provisório até o menu de missões, etapa 13).
 // - Sair: fecha o menu.
 // O texto do balão aparece letra por letra; enquanto aparece, o Pai "fala" (boca e gestos).
 
@@ -30,7 +31,7 @@ const AVISO_EM_BREVE = 'Ainda estou construindo isso! Volte mais tarde, filho.';
 
 // Opções do menu, na ordem do GDD 7. emBreve: ainda não existe (vira aviso do Pai).
 const OPCOES_DO_MENU = [
-  { id: 'missoes', nome: 'Missões' }, // por enquanto leva ao mapa de teste (etapa 8)
+  { id: 'missoes', nome: 'Missões' }, // por enquanto mostra os LUGARES_DAS_MISSOES
   { id: 'bracosNovos', nome: 'Braços novos', emBreve: true },
   { id: 'melhorias', nome: 'Melhorias', emBreve: true },
   { id: 'bracoDireito', nome: 'Alterar braço direito', emBreve: true },
@@ -40,6 +41,14 @@ const OPCOES_DO_MENU = [
   { id: 'sair', nome: 'Sair' },
 ];
 
+// Lugares das missões (provisório até a etapa 13): id do mapa e nome no botão
+const LUGARES_DAS_MISSOES = [
+  { idDoMapa: 'mapaDeTeste', nome: 'Mapa de teste' },
+  { idDoMapa: 'arenaDoCapelobo', nome: 'Arena do Capelobo' },
+];
+const PERGUNTA_DAS_MISSOES = 'Para onde você quer ir, filho? Cuidado com o Capelobo, viu?';
+
+// aoEscolherMissoes(idDoMapa): o jogador escolheu um lugar
 export function criarMenuDoPai({ aoSair, aoEscolherMissoes }) {
   const interfaceDoPai = document.getElementById('interfaceDoPai');
   const listaDoPai = document.getElementById('listaDoPai');
@@ -79,19 +88,39 @@ export function criarMenuDoPai({ aoSair, aoEscolherMissoes }) {
     indiceDaDica = (indiceDaDica + 1) % DICAS.length;
   }
 
-  // Um botão para cada opção
-  for (const opcao of OPCOES_DO_MENU) {
+  function criarBotao(nome, aoTocar, classeExtra = '') {
     const botao = document.createElement('button');
     botao.type = 'button';
-    botao.className = 'opcaoDoPai' + (opcao.emBreve ? ' emBreve' : '');
-    botao.textContent = opcao.nome;
-    botao.addEventListener('click', () => {
-      if (opcao.id === 'sair') fechar();
-      else if (opcao.id === 'missoes') { fechar(); aoEscolherMissoes(); }
-      else if (opcao.id === 'conversar') conversar();
-      else if (opcao.emBreve) falar(AVISO_EM_BREVE, true);
-    });
-    listaDoPai.appendChild(botao);
+    botao.className = 'opcaoDoPai' + classeExtra;
+    botao.textContent = nome;
+    botao.addEventListener('click', aoTocar);
+    return botao;
+  }
+
+  // Lista principal: um botão para cada opção
+  const botoesDoMenu = OPCOES_DO_MENU.map((opcao) => criarBotao(opcao.nome, () => {
+    if (opcao.id === 'sair') fechar();
+    else if (opcao.id === 'missoes') mostrarLugaresDasMissoes();
+    else if (opcao.id === 'conversar') conversar();
+    else if (opcao.emBreve) falar(AVISO_EM_BREVE, true);
+  }, opcao.emBreve ? ' emBreve' : ''));
+
+  // Lista das missões: os lugares e um botão para voltar
+  const botoesDasMissoes = [
+    ...LUGARES_DAS_MISSOES.map((lugar) => criarBotao(lugar.nome, () => {
+      fechar();
+      aoEscolherMissoes(lugar.idDoMapa);
+    })),
+    criarBotao('Voltar', () => {
+      listaDoPai.replaceChildren(...botoesDoMenu);
+      balao.hidden = true;
+    }),
+  ];
+  listaDoPai.replaceChildren(...botoesDoMenu);
+
+  function mostrarLugaresDasMissoes() {
+    listaDoPai.replaceChildren(...botoesDasMissoes);
+    falar(PERGUNTA_DAS_MISSOES);
   }
 
   // Tocar no balão termina de escrever o texto na hora
@@ -122,6 +151,7 @@ export function criarMenuDoPai({ aoSair, aoEscolherMissoes }) {
     abrir() {
       estaAberto = true;
       interfaceDoPai.hidden = false;
+      listaDoPai.replaceChildren(...botoesDoMenu);
       mostrarLista();
       falar(SAUDACOES[indiceDaSaudacao]);
       indiceDaSaudacao = (indiceDaSaudacao + 1) % SAUDACOES.length;

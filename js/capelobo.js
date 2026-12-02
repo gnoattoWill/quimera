@@ -1,0 +1,365 @@
+// Capelobo (GDD 13.1, Cerrado): primeiro chefe. Tamanduá-bandeira misturado com a criatura do
+// folclore: anda curvado sobre duas pernas, braços compridos com antebraços enormes e três
+// garras gigantes (que ele crava no chão e ficam presas), focinho comprido de tamanduá com
+// língua que chicoteia, faixa preta e branca no ombro, crina pálida nas costas e um rabo
+// enorme em forma de bandeira. Toque steampunk: pulseiras de latão nos punhos.
+//
+// Modelo segundo o MODELAGEM.md: vértices à mão (anéis facetados), polígonos-folha em crina,
+// rabo, orelhas e faixa, contorno grosso, toon de 2 tons, olhos que brilham.
+// Olha para +z. Cerca de 2,7 m de altura curvado.
+//
+// Juntas: quadril, tronco, pescoco, cabeca, lingua, cauda, ombro/cotovelo/mao de cada lado,
+// perna/joelho/pe de cada lado.
+import * as THREE from 'three';
+import {
+  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta,
+  CONTORNO_DA_CABECA, CONTORNO_DO_CORPO, CONTORNO_DAS_MAOS_E_BOTAS, CONTORNO_DOS_DETALHES,
+} from './personagem.js';
+import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+
+const COR_DO_PELO = 0x5a4a3e; // marrom-acinzentado
+const COR_DO_PELO_CLARO = 0x8a7a68;
+const COR_DA_FAIXA = 0x14101a; // faixa preta do tamanduá-bandeira
+const COR_DA_BORDA_DA_FAIXA = 0xe8e0d0;
+const COR_DA_CRINA = 0xd8d0c0; // crina pálida e desfiada
+const COR_DO_FOCINHO = 0x3a3030;
+const COR_DAS_GARRAS = 0xe0d4b8; // osso
+const COR_DO_LATAO = 0xc8963a;
+const COR_DA_LINGUA = 0xc03a6a;
+const COR_DOS_OLHOS = 0xff5a2a;
+
+export const ESCALA_DO_CAPELOBO = 1.2;
+const ALTURA_DO_QUADRIL = 1.05;
+// Comprimento máximo da língua, em metros do mundo
+export const ALCANCE_DA_LINGUA = 4.6;
+
+// Ângulos das juntas na pose de pé (o resto da animação soma em cima)
+const POSE_BASE = {
+  tronco: 0.55, // curvado para a frente
+  pescoco: -0.35, // ergue a cabeça de volta
+  cabeca: 0.35, // focinho apontando para baixo e para a frente
+  ombro: -0.45, // braços pendurados quase na vertical
+  cotovelo: -0.25,
+  perna: -0.35,
+  joelho: 0.6,
+  pe: -0.25,
+  cauda: 0.35,
+};
+
+// Gira uma geometria feita "de pé" (anéis em y) para ficar deitada ao longo de +z
+function deitarParaAFrente(geometria) {
+  geometria.rotateX(Math.PI / 2);
+  return geometria;
+}
+
+// ---------- Peças ----------
+
+// Tronco: cintura, peito enorme e corcunda nas costas
+const RAIOS_DO_TRONCO = [[0, 0.3, 0.24, 0], [0.35, 0.36, 0.28, 0], [0.7, 0.52, 0.4, -0.03], [0.95, 0.46, 0.38, -0.1], [1.12, 0.22, 0.22, 0.05]];
+const criarTronco = () => criarPecaPorAneis(
+  RAIOS_DO_TRONCO.map(([y, raioX, raioZ, centroZ]) => ({ y, pontos: anelRedondo(8, raioX, raioZ).map(([x, z]) => [x, z + centroZ]) }))
+);
+
+// Raio do tronco em x numa altura (para colar a faixa na lateral)
+function medirLarguraDoTronco(altura) {
+  for (let i = 0; i < RAIOS_DO_TRONCO.length - 1; i++) {
+    const [y0, raio0] = RAIOS_DO_TRONCO[i];
+    const [y1, raio1] = RAIOS_DO_TRONCO[i + 1];
+    if (altura <= y1) return raio0 + (raio1 - raio0) * ((altura - y0) / (y1 - y0));
+  }
+  return RAIOS_DO_TRONCO[RAIOS_DO_TRONCO.length - 1][1];
+}
+
+// Faixa diagonal do peito até as costas, colada na face lateral do tronco (8 lados: a face do lado
+// fica a 0,924 do raio). lado: -1 ou 1. afastamento: descola da pele (a borda branca fica atrás).
+function criarPontosDaFaixa(lado, largura, afastamento) {
+  const pontos = [[0.42, 0.13], [0.55 - largura * 0.3, 0.15 + largura * 0.2], [0.93, -0.11 + largura * 0.2], [0.82 + largura * 0.3, -0.15]];
+  return pontos.map(([y, z]) => [lado * (0.924 * medirLarguraDoTronco(y) + afastamento), y, z]);
+}
+
+const criarBacia = () => criarPecaPorAneis([
+  { y: -0.15, pontos: anelRedondo(6, 0.26, 0.2) },
+  { y: 0.15, pontos: anelRedondo(6, 0.33, 0.26) },
+]);
+
+const criarCoxa = () => criarPecaPorAneis([
+  { y: -0.5, pontos: anelRedondo(6, 0.14, 0.14) },
+  { y: -0.2, pontos: anelRedondo(6, 0.2, 0.2) },
+  { y: 0.05, pontos: anelRedondo(6, 0.19, 0.21) },
+]);
+const criarCanela = () => criarPecaPorAneis([
+  { y: -0.5, pontos: anelRedondo(6, 0.09, 0.09) },
+  { y: 0, pontos: anelRedondo(6, 0.13, 0.13) },
+]);
+// Pé comprido e achatado, com três unhas na frente
+const criarPe = () => deitarParaAFrente(criarPecaPorAneis([
+  { y: -0.12, pontos: anelRedondo(6, 0.1, 0.06).map(([x, z]) => [x, z + 0.0]) },
+  { y: 0.05, pontos: anelRedondo(6, 0.14, 0.07).map(([x, z]) => [x, z + 0.02]) },
+  { y: 0.26, pontos: anelRedondo(6, 0.12, 0.04).map(([x, z]) => [x, z + 0.04]) },
+]));
+const PONTOS_DAS_UNHAS_DO_PE = [-0.08, 0, 0.08].map((x) => [[x - 0.03, -0.07, 0.24], [x + 0.03, -0.07, 0.24], [x, -0.08, 0.38]]);
+
+const criarBraco = () => criarPecaPorAneis([
+  { y: -0.65, pontos: anelRedondo(6, 0.12, 0.12) },
+  { y: -0.35, pontos: anelRedondo(6, 0.15, 0.14) },
+  { y: 0.05, pontos: anelRedondo(6, 0.18, 0.18) },
+]);
+// Antebraço enorme, alargando até o punho (onde ficam as armas, MODELAGEM.md 4)
+const criarAntebraco = () => criarPecaPorAneis([
+  { y: -0.62, pontos: anelRedondo(6, 0.19, 0.17) },
+  { y: -0.3, pontos: anelRedondo(6, 0.23, 0.21) },
+  { y: 0.05, pontos: anelRedondo(6, 0.13, 0.13) },
+]);
+const criarPulseira = () => criarPecaPorAneis([
+  { y: -0.7, pontos: anelRedondo(6, 0.205, 0.185) },
+  { y: -0.6, pontos: anelRedondo(6, 0.215, 0.195) },
+]);
+const criarPalma = () => criarPecaPorAneis([
+  { y: -0.24, pontos: anelRedondo(6, 0.15, 0.08) },
+  { y: -0.14, pontos: anelRedondo(6, 0.2, 0.1) },
+  { y: 0.02, pontos: anelRedondo(6, 0.17, 0.12) },
+]);
+
+// Garra: tubo de 4 lados que afina até a ponta e faz curva para a frente (gancho)
+function criarGeometriaDaGarra(comprimento) {
+  return criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(4, 0.055, 0.05) },
+    { y: -comprimento * 0.45, pontos: anelRedondo(4, 0.045, 0.04).map(([x, z]) => [x, z + comprimento * 0.08]) },
+    { y: -comprimento * 0.8, pontos: anelRedondo(4, 0.025, 0.022).map(([x, z]) => [x, z + comprimento * 0.25]) },
+    { y: -comprimento * 0.9, pontos: [[0, comprimento * 0.45]] },
+  ], { fecharEmCima: false });
+}
+const GARRAS_DA_MAO = [[-0.1, 0.46], [0, 0.66], [0.1, 0.46]]; // [x, comprimento]: a do meio é a maior
+
+const criarPescoco = () => criarPecaPorAneis([
+  { y: 0, pontos: anelRedondo(6, 0.2, 0.2) },
+  { y: 0.28, pontos: anelRedondo(6, 0.16, 0.17).map(([x, z]) => [x, z + 0.04]) },
+], { fecharEmbaixo: false });
+
+// Cabeça: crânio pequeno e focinho comprido de tamanduá, curvando para baixo na ponta
+const criarCabeca = () => deitarParaAFrente(criarPecaPorAneis([
+  { y: -0.2, pontos: anelRedondo(6, 0.15, 0.15) },
+  { y: -0.02, pontos: anelRedondo(6, 0.22, 0.22) },
+  { y: 0.15, pontos: anelRedondo(6, 0.15, 0.16).map(([x, z]) => [x, z + 0.01]) },
+  { y: 0.45, pontos: anelRedondo(6, 0.09, 0.1).map(([x, z]) => [x, z + 0.02]) },
+  { y: 0.8, pontos: anelRedondo(6, 0.06, 0.065).map(([x, z]) => [x, z + 0.06]) },
+  { y: 0.88, pontos: anelRedondo(6, 0.045, 0.05).map(([x, z]) => [x, z + 0.08]) },
+]));
+// Anel de latão no focinho (focinheira quebrada)
+const criarAnelDoFocinho = () => deitarParaAFrente(criarPecaPorAneis([
+  { y: 0.5, pontos: anelRedondo(6, 0.1, 0.108).map(([x, z]) => [x, z + 0.025]) },
+  { y: 0.58, pontos: anelRedondo(6, 0.094, 0.102).map(([x, z]) => [x, z + 0.03]) },
+]));
+// Língua: tubo fino de 1 m ao longo de +z (esticada mudando a escala em z)
+const criarLingua = () => deitarParaAFrente(criarPecaPorAneis([
+  { y: 0, pontos: anelRedondo(4, 0.075, 0.06) },
+  { y: 0.85, pontos: anelRedondo(4, 0.06, 0.05) },
+  { y: 1, pontos: [[0, 0]] },
+], { fecharEmbaixo: false }));
+
+const criarPontosDoOlho = (lado) => anelRedondo(5, 0.04, 0.03, false).map(([z, y]) => [lado * 0.165, y + 0.07, z + 0.05]);
+const criarPontosDaOrelha = (lado) => [[lado * 0.1, 0.12, -0.12], [lado * 0.2, 0.14, -0.14], [lado * 0.17, 0.27, -0.2]];
+
+// Crina: mechas pálidas saindo das costas, apontando para trás e para cima
+const PONTOS_DA_CRINA = [0.35, 0.55, 0.75, 0.92, 1.05].map((altura, indice) => {
+  const costas = -0.924 * (RAIOS_DO_TRONCO.find(([y]) => y >= altura)?.[2] ?? 0.3) - 0.02;
+  const comprimento = 0.3 + 0.08 * indice;
+  return [[0, altura - 0.08, costas + 0.04], [0, altura + 0.08, costas + 0.04], [0, altura + comprimento * 0.6, costas - comprimento]];
+});
+
+// Rabo de bandeira: duas folhas cruzadas (em pé e deitada) e franja pálida embaixo
+const PONTOS_DO_RABO_EM_PE = [[0, 0.12, 0], [0, -0.12, 0], [0, -0.5, -0.7], [0, -0.42, -1.35], [0, 0.18, -1.25], [0, 0.4, -0.6]];
+const PONTOS_DO_RABO_DEITADO = [[-0.1, 0, 0], [0.1, 0, 0], [0.25, -0.15, -0.8], [0, -0.2, -1.3], [-0.25, -0.15, -0.8]];
+const PONTOS_DA_FRANJA = [[-0.5, -0.7], [-0.46, -1.0], [-0.42, -1.3]].map(([y, z]) => [[0, y + 0.06, z + 0.1], [0, y + 0.06, z - 0.1], [0, y - 0.25, z - 0.05]]);
+
+// Tufo de pelo (parte que cai): três mechas saindo de um ponto, abrindo para cima
+const PONTOS_DO_TUFO = [-0.5, 0, 0.5].map((giro) => [
+  [-0.04, 0, 0], [0.04, 0, 0], [Math.sin(giro) * 0.22, 0.42, Math.cos(giro) * 0.05],
+]);
+
+// opcoes: { usarCurvatura } (na arena a curvatura do mundo vale também para o chefe)
+export function criarModeloDoCapelobo(opcoes = {}) {
+  const modelo = new THREE.Group();
+  const pelo = obterMaterial(COR_DO_PELO, opcoes);
+  const peloClaro = obterMaterial(COR_DO_PELO_CLARO, opcoes);
+  const crina = obterMaterial(COR_DA_CRINA, opcoes);
+  const osso = obterMaterial(COR_DAS_GARRAS, opcoes);
+  const latao = obterMaterial(COR_DO_LATAO, opcoes);
+
+  const quadril = criarJunta(0, ALTURA_DO_QUADRIL, 0);
+  modelo.add(quadril);
+  adicionarPecaComContorno(quadril, 'capelobo-bacia', criarBacia, pelo, opcoes, CONTORNO_DO_CORPO);
+
+  // Rabo de bandeira
+  const cauda = criarJunta(0, 0.05, -0.25);
+  adicionarFolhaComContorno(cauda, 'capelobo-rabo-em-pe', PONTOS_DO_RABO_EM_PE, pelo, opcoes, 1.1, [0.01, 0, 0]);
+  adicionarFolhaComContorno(cauda, 'capelobo-rabo-deitado', PONTOS_DO_RABO_DEITADO, peloClaro, opcoes, 1.1, [0, -0.01, 0]);
+  PONTOS_DA_FRANJA.forEach((pontos, indice) => adicionarFolhaComContorno(cauda, 'capelobo-franja-' + indice, pontos, crina, opcoes, 1.25, [0.008, 0, 0]));
+  quadril.add(cauda);
+
+  // Tronco curvado com faixa, crina e corcunda
+  const tronco = criarJunta(0, 0.1, 0);
+  quadril.add(tronco);
+  adicionarPecaComContorno(tronco, 'capelobo-tronco', criarTronco, pelo, opcoes, CONTORNO_DO_CORPO);
+  for (const lado of [-1, 1]) {
+    adicionarFolhaComContorno(tronco, 'capelobo-borda-da-faixa-' + lado, criarPontosDaFaixa(lado, 0.16, 0.008), obterMaterial(COR_DA_BORDA_DA_FAIXA, opcoes), opcoes, 1.0);
+    adicionarFolhaComContorno(tronco, 'capelobo-faixa-' + lado, criarPontosDaFaixa(lado, 0.0, 0.016), obterMaterial(COR_DA_FAIXA, opcoes), opcoes, 1.0);
+  }
+  PONTOS_DA_CRINA.forEach((pontos, indice) => adicionarFolhaComContorno(tronco, 'capelobo-crina-' + indice, pontos, crina, opcoes, 1.25, [0.008, 0, 0]));
+
+  // Pescoço, cabeça, olhos, orelhas e língua
+  const pescoco = criarJunta(0, 1.08, 0.04);
+  tronco.add(pescoco);
+  adicionarPecaComContorno(pescoco, 'capelobo-pescoco', criarPescoco, pelo, opcoes, CONTORNO_DO_CORPO);
+  const cabeca = criarJunta(0, 0.26, 0.06);
+  pescoco.add(cabeca);
+  adicionarPecaComContorno(cabeca, 'capelobo-cabeca', criarCabeca, obterMaterial(COR_DO_FOCINHO, opcoes), opcoes, CONTORNO_DA_CABECA);
+  adicionarPecaComContorno(cabeca, 'capelobo-anel-do-focinho', criarAnelDoFocinho, latao, opcoes, CONTORNO_DOS_DETALHES);
+  for (const lado of [-1, 1]) {
+    // Olhos pequenos que brilham no escuro
+    adicionarFolhaComContorno(cabeca, 'capelobo-olho-' + lado, criarPontosDoOlho(lado), obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: COR_DOS_OLHOS }), opcoes, 1.35, [-lado * 0.006, 0, 0]);
+    adicionarFolhaComContorno(cabeca, 'capelobo-orelha-' + lado, criarPontosDaOrelha(lado), pelo, opcoes, 1.25, [0, 0, -0.008]);
+  }
+  const lingua = criarJunta(0, -0.08, 0.86);
+  adicionarPecaComContorno(lingua, 'capelobo-lingua', criarLingua, obterMaterial(COR_DA_LINGUA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+  lingua.visible = false;
+  cabeca.add(lingua);
+
+  // Braços compridos com antebraços enormes, pulseiras de latão e três garras gigantes
+  const ombros = [];
+  const cotovelos = [];
+  const maos = [];
+  for (const lado of [-1, 1]) {
+    const ombro = criarJunta(lado * 0.52, 0.82, 0);
+    adicionarPecaComContorno(ombro, 'capelobo-braco', criarBraco, pelo, opcoes, CONTORNO_DO_CORPO);
+    const cotovelo = criarJunta(0, -0.66, 0);
+    adicionarPecaComContorno(cotovelo, 'capelobo-antebraco', criarAntebraco, pelo, opcoes, CONTORNO_DO_CORPO);
+    adicionarPecaComContorno(cotovelo, 'capelobo-pulseira', criarPulseira, latao, opcoes, CONTORNO_DOS_DETALHES);
+    const mao = criarJunta(0, -0.7, 0);
+    adicionarPecaComContorno(mao, 'capelobo-palma', criarPalma, peloClaro, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
+    for (const [posicaoX, comprimento] of GARRAS_DA_MAO) {
+      const garra = criarJunta(posicaoX, -0.2, 0.02);
+      adicionarPecaComContorno(garra, 'capelobo-garra-' + comprimento, () => criarGeometriaDaGarra(comprimento), osso, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
+      mao.add(garra);
+    }
+    cotovelo.add(mao);
+    ombro.add(cotovelo);
+    tronco.add(ombro);
+    ombros.push(ombro);
+    cotovelos.push(cotovelo);
+    maos.push(mao);
+  }
+
+  // Pernas grossas e dobradas, pés compridos com unhas
+  const pernas = [];
+  const joelhos = [];
+  const pes = [];
+  for (const lado of [-1, 1]) {
+    const perna = criarJunta(lado * 0.27, -0.05, 0);
+    adicionarPecaComContorno(perna, 'capelobo-coxa', criarCoxa, pelo, opcoes, CONTORNO_DO_CORPO);
+    const joelho = criarJunta(0, -0.5, 0);
+    adicionarPecaComContorno(joelho, 'capelobo-canela', criarCanela, pelo, opcoes, CONTORNO_DO_CORPO);
+    const pe = criarJunta(0, -0.5, 0);
+    adicionarPecaComContorno(pe, 'capelobo-pe', criarPe, peloClaro, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
+    PONTOS_DAS_UNHAS_DO_PE.forEach((pontos, indice) => adicionarFolhaComContorno(pe, 'capelobo-unha-do-pe-' + indice, pontos, osso, opcoes, 1.3, [0, -0.006, 0]));
+    joelho.add(pe);
+    perna.add(joelho);
+    quadril.add(perna);
+    pernas.push(perna);
+    joelhos.push(joelho);
+    pes.push(pe);
+  }
+
+  // Ele olha para +z: o índice 0 (x negativo) é o lado DIREITO dele
+  const partes = {
+    quadril, tronco, pescoco, cabeca, lingua, cauda,
+    ombroDireito: ombros[0], ombroEsquerdo: ombros[1],
+    cotoveloDireito: cotovelos[0], cotoveloEsquerdo: cotovelos[1],
+    maoDireita: maos[0], maoEsquerda: maos[1],
+    pernaDireita: pernas[0], pernaEsquerda: pernas[1],
+    joelhoDireito: joelhos[0], joelhoEsquerdo: joelhos[1],
+    peDireito: pes[0], peEsquerdo: pes[1],
+  };
+  posarCapelobo(partes, {});
+
+  // O tamanho fica num grupo de dentro: o de fora pode ser esticado pelos efeitos
+  modelo.scale.setScalar(ESCALA_DO_CAPELOBO);
+  const grupoDeFora = new THREE.Group();
+  grupoDeFora.add(modelo);
+  return { modelo: grupoDeFora, partes };
+}
+
+// Pose do Capelobo a cada quadro. Tudo de 0 a 1, somado a partir da pose de pé:
+// - fasePasso / corrida: passada (corrida 0 = parado, 1 = correndo);
+// - ergue: braços levantados acima da cabeça (aviso da garrada);
+// - crava: garras cravadas no chão na frente dele (garrada e preso);
+// - tremida: puxões tentando soltar as garras (preso);
+// - investida: corpo baixo, cabeça à frente e braços para trás (aviso e corrida da investida);
+// - lingua: quanto a língua está esticada; mira: cabeça apontando para a frente (ataque da língua);
+// - emPe: corpo ereto e braços abertos (giro e urro); urro: cabeça para cima, boca para o céu.
+export function posarCapelobo(partes, {
+  fasePasso = 0, corrida = 0, ergue = 0, crava = 0, tremida = 0, investida = 0, lingua = 0, mira = 0, emPe = 0, urro = 0,
+}) {
+  const balanco = Math.sin(fasePasso);
+  const passada = (0.2 + 0.4 * corrida) * (1 - crava) * (1 - emPe * 0.5);
+  const sacudida = Math.sin(tremida * 40) * 0.08 * tremida;
+
+  // Pernas: passada e agachamento (crava e investida abaixam o corpo)
+  const agachado = 0.35 * crava + 0.3 * investida + 0.2 * ergue;
+  partes.pernaDireita.rotation.x = POSE_BASE.perna + balanco * passada - agachado;
+  partes.pernaEsquerda.rotation.x = POSE_BASE.perna - balanco * passada - agachado;
+  partes.joelhoDireito.rotation.x = POSE_BASE.joelho + Math.max(0, -balanco) * passada + agachado * 1.6;
+  partes.joelhoEsquerdo.rotation.x = POSE_BASE.joelho + Math.max(0, balanco) * passada + agachado * 1.6;
+  partes.peDireito.rotation.x = POSE_BASE.pe - agachado * 0.6;
+  partes.peEsquerdo.rotation.x = POSE_BASE.pe - agachado * 0.6;
+  partes.quadril.position.y = ALTURA_DO_QUADRIL - 0.28 * agachado + Math.abs(Math.cos(fasePasso)) * 0.05 * corrida;
+  partes.quadril.rotation.y = balanco * 0.08 * corrida;
+
+  // Tronco: curvado; mais baixo na investida e na cravada, ereto em pé
+  partes.tronco.rotation.x = POSE_BASE.tronco + 0.06 * corrida + 0.35 * crava + 0.3 * investida - 0.25 * ergue - 0.6 * emPe + sacudida;
+  partes.tronco.rotation.z = sacudida * 0.6;
+  partes.pescoco.rotation.x = POSE_BASE.pescoco - 0.2 * investida + 0.2 * crava + 0.25 * emPe - 0.3 * urro;
+  partes.cabeca.rotation.x = POSE_BASE.cabeca - 0.35 * mira - 0.25 * investida - 0.9 * urro;
+
+  // Braços: balançam andando (quase tocando o chão); erguidos no aviso; cravados na frente;
+  // para trás na investida; abertos em pé
+  for (const [ombro, cotovelo, sinal] of [[partes.ombroDireito, partes.cotoveloDireito, -1], [partes.ombroEsquerdo, partes.cotoveloEsquerdo, 1]]) {
+    const balancoDoBraco = (sinal === -1 ? -balanco : balanco) * passada * 0.9;
+    ombro.rotation.x = POSE_BASE.ombro + balancoDoBraco - 2.3 * ergue - 1.45 * crava + 0.9 * investida - 0.3 * emPe;
+    ombro.rotation.z = sinal * (0.12 + 1.15 * emPe + 0.25 * ergue);
+    cotovelo.rotation.x = POSE_BASE.cotovelo - 0.6 * ergue + 0.1 * crava - 0.3 * investida + 0.2 * emPe;
+  }
+
+  partes.cauda.rotation.x = POSE_BASE.cauda + Math.sin(fasePasso * 0.5) * 0.08 + 0.35 * ergue + 0.3 * investida + 0.3 * urro;
+  partes.cauda.rotation.y = Math.sin(fasePasso) * 0.15 * corrida;
+
+  // Língua: tamanho em metros do modelo (o modelo é aumentado pela escala)
+  partes.lingua.visible = lingua > 0.02;
+  partes.lingua.scale.set(1, 1, Math.max(0.01, lingua * ALCANCE_DA_LINGUA / ESCALA_DO_CAPELOBO));
+}
+
+// Partes que o Capelobo deixa cair (GDD 11): garra ou tufo de pelo. tipo: 'garra' ou 'pelo'.
+// Devolve { modelo, peca } (a peça gira e flutua no chão, ver coleta.js).
+export function criarModeloDaParteDoCapelobo(tipo, opcoes = {}) {
+  const modelo = new THREE.Group();
+  const peca = new THREE.Group();
+  if (tipo === 'garra') {
+    const garra = new THREE.Group();
+    adicionarPecaComContorno(garra, 'capelobo-garra-0.66', () => criarGeometriaDaGarra(0.66), obterMaterial(COR_DAS_GARRAS, opcoes), opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
+    adicionarPecaComContorno(garra, 'capelobo-pulseira', criarPulseira, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    garra.children.slice(-2).forEach((anel) => { anel.position.y = 0.23; anel.scale.setScalar(0.35); }); // anel na base
+    garra.position.y = 0.3;
+    peca.add(garra);
+  } else {
+    // Tufo de pelo pálido: mechas em leque, presas por um anel de latão
+    PONTOS_DO_TUFO.forEach((pontos, indice) => adicionarFolhaComContorno(peca, 'capelobo-tufo-' + indice, pontos, obterMaterial(COR_DA_CRINA, opcoes), opcoes, 1.25, [0, 0, -0.008]));
+    const anel = new THREE.Group();
+    adicionarPecaComContorno(anel, 'capelobo-pulseira', criarPulseira, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    anel.scale.setScalar(0.3);
+    anel.position.y = 0.2;
+    peca.add(anel);
+  }
+  peca.position.y = 0.35;
+  modelo.add(peca);
+  return { modelo, peca };
+}

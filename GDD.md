@@ -286,7 +286,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 | **Ervas** | itens de cura [PROPOSTA] |
 | **Fungos** | buffs e itens de status [PROPOSTA] |
 | **Carne** (drop dos mobs) | itens de cura [PROPOSTA] (etapa 16) |
-| **Partes de chefes** | criar mãos novas e melhorar a mão do mesmo chefe |
+| **Partes de chefes** | criar mãos novas e melhorar a mão do mesmo chefe (Capelobo: pelo e garra) |
 
 - **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. Um contador de carne aparece no HUD. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
 - Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
@@ -348,13 +348,38 @@ Cada chefe é uma **máquina de estados**. Estados base:
 - **Derrotado:** animação de morte e drops.
 
 Cada chefe escolhe quais estados usa e com quais ataques.
+- **Barra de vida do chefe** embaixo da tela, com o nome dele, que aparece quando ele vê o jogador.
+- **Aviso:** todo ataque de chefe tem postura, **marca vermelha no chão** (onde vai acertar, ficando mais forte até o golpe) e um **"!"** grande em cima dele. Perto do fim do aviso ele **trava a direção**: é a hora de esquivar.
+- **Couro grosso [PROPOSTA]:** fora da janela de vulnerabilidade (preso ou se recuperando de um ataque), o chefe leva só **metade do dano**. Isso faz a janela valer a pena.
+
+## 12.2 Capelobo (primeiro chefe)
+- **Visual:** tamanduá-bandeira gigante e monstruoso, andando curvado sobre duas pernas, ~2,7 m. Braços compridos com antebraços enormes, **três garras de osso** gigantes em cada mão, pulseiras de latão, focinho comprido com anel de latão, olhos pequenos que brilham, faixa preta e branca no ombro, crina pálida nas costas e um rabo enorme de bandeira. ~900 triângulos. Visualizador: `index.html?visualizar=capelobo` (o botão de expressão troca as poses de ataque).
+- **Vida:** 1500 [PROPOSTA]. Vira devagar e anda mais devagar que o jogador: dá para rodear.
+- **Estados:** patrulhando → perseguindo (vê a 9 m) → telegrafando → atacando → preso ou recuperando → perseguindo. Com **metade da vida**, uma vez: **invocando**. Vida zerada: **derrotado**. Sem fuga por enquanto (a arena é pequena; a fuga entra com os mapas grandes).
+- **Ataques** [PROPOSTA nos valores]:
+
+| Ataque | Quando | Aviso | O que faz | Dano | Depois |
+|---|---|---|---|---|---|
+| **Garrada cravada** | jogador a até 3 m | 0,85 s: ergue os braços, círculo vermelho na frente | crava as garras no círculo (2 m à frente, raio 1,4 m) | 25 | **preso 2,8 s** (garras no chão, puxando) |
+| **Giro de garras** | jogador colado (até 2,4 m) | 0,75 s: fica em pé, círculo vermelho em volta | gira 2 voltas com os braços abertos (raio 2,9 m) | 20 | tonto 1 s |
+| **Língua** | jogador a 3,4–5,2 m | 0,6 s: mira com o focinho, faixa vermelha fina | a língua estica 4,6 m em linha reta e volta | 15 | 0,6 s parado |
+| **Investida** | jogador a mais de 5,5 m | 0,9 s: abaixa, raspa o pé, faixa vermelha larga | corre em linha reta (10 m/s, até 1,3 s); se bater numa pedra ou na borda, para | 20 | tonto 1,4 s |
+
+- Cada ataque tem recarga (garrada 2,5 s, língua 4 s, giro 6 s, investida 7 s) e há 0,5 s entre ataques.
+- **Invocando:** fica em pé, urra (câmera treme) e chama **2 seriemas**, uma de cada lado. Elas não voltam depois de mortas.
+- **Derrotado:** cai de lado, aparece **"CAPELOBO DERROTADO!"** e deixa as partes no chão: **1 Pelo do Capelobo** sempre, outro pelo com 50% de chance e uma **Garra do Capelobo** com 40% [PROPOSTA]. As partes vão para o inventário ao voltar ao HUB (serão usadas na etapa 15).
 
 ## 13. Mapas
 ### 13.0 Mapa de teste (provisório)
-- Arena pequena para testar o combate, aberta pela opção **Missões** do Pai até o menu de missões existir (etapa 13). Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece perto do Pai, sem o despertar.
+- Arena pequena para testar o combate. Até o menu de missões existir (etapa 13), a opção **Missões** do Pai mostra uma lista de lugares: **Mapa de teste** e **Arena do Capelobo** (e **Voltar**). Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece perto do Pai, sem o despertar, e o que coletou vai para o inventário.
+- **Seriemas** nos cantos do mapa, longe dos bonecos, para não atrapalhar o treino.
 - **Bonecos de treino**: balançam e mostram o dano ao levar soco (não morrem).
 - **Armadilha de espinhos**: escondida → aviso (pontas aparecem tremendo) → espinhos em cima (15 de dano) → desce, em ciclo.
 - Ao zerar a vida, por enquanto a vida só enche de novo (o desmaio é a etapa 12).
+
+### 13.0.1 Arena do Capelobo (provisória até o mapa do Cerrado, etapa 18)
+- Arena aberta de chão de terra queimada, céu de fuligem, pedras em volta e **cupinzeiros-chaminés** com canos de latão (servem de cobertura).
+- O jogador entra de um lado, o Capelobo patrulha do outro. Toda vez que o jogador entra, o Capelobo está de pé de novo.
 
 - **Grandes**, divididos em **quadrantes** e ligados por caminhos.
 - **Elementos:** caminhos, bifurcações, cavernas, morros, montanhas e arenas, que são as áreas abertas para lutar com chefes.
@@ -366,7 +391,7 @@ Distribuição sugerida: ★1 Cerrado · ★2 Caatinga · ★3 Pantanal e Pampa 
 
 **Cerrado — "Chapada das Caldeiras"**
 Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes foram transformados em chaminés de fornalhas mortas. Uma ferrovia a vapor corta o mapa, com vagões tombados virando ninho de mobs. As veredas de buritis em volta de canos vazando são os únicos pontos verdes. Céu alaranjado de fuligem.
-- Chefe: **Capelobo** (tamanduá-bandeira + criatura do folclore), com garras enormes que crava no chão e ficam presas. Arma: **garras**.
+- Chefe: **Capelobo** (tamanduá-bandeira + criatura do folclore), com garras enormes que crava no chão e ficam presas. Arma: **garras**. Detalhes em 12.2.
 
 **Caatinga — "Sertão de Latão"**
 Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas.
