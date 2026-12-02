@@ -7,13 +7,11 @@ import {
 } from './save.js';
 import { criarTelaDosTanques } from './telaDosTanques.js';
 import { criarTelaDoHub } from './telaDoHub.js';
+import { criarTelaDeCriacao } from './telaDeCriacao.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 4';
-
-// Nome usado até existir a tela de escolha do nome (etapa 5)
-const NOME_PROVISORIO = 'Filho';
+const VERSAO_DO_JOGO = 'etapa 5';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -31,20 +29,31 @@ carregarSaves();
 
 const telaDoHub = criarTelaDoHub();
 const telaDosTanques = criarTelaDosTanques({ aoEscolherTanque: entrarNoTanque });
+const telaDeCriacao = criarTelaDeCriacao({
+  renderizador,
+  aoVoltar: () => trocarDeTela(telaDosTanques),
+  aoConcluir: (indiceDoTanque, nome, aparencia) => {
+    criarSaveNoTanque(indiceDoTanque, nome, aparencia);
+    comecarPartida(indiceDoTanque);
+    trocarDeTela(telaDoHub);
+  },
+});
 let telaAtual = null;
 
-function trocarDeTela(novaTela) {
+// parametros: informações que a nova tela precisa ao entrar (opcional)
+function trocarDeTela(novaTela, parametros = {}) {
   if (telaAtual) telaAtual.sair();
   telaAtual = novaTela;
   definirJoystickHabilitado(novaTela.usaJoystick);
   ajustarAoTamanhoDaTela(renderizador, novaTela.camera);
-  novaTela.entrar();
+  novaTela.entrar(parametros);
 }
 
-// Tanque vazio cria um save novo; tanque com save continua de onde parou
+// Tanque vazio vai para a criação de personagem; tanque com save continua de onde parou
 function entrarNoTanque(indiceDoTanque) {
   if (!obterSaveDoTanque(indiceDoTanque)) {
-    criarSaveNoTanque(indiceDoTanque, NOME_PROVISORIO);
+    trocarDeTela(telaDeCriacao, { indiceDoTanque });
+    return;
   }
   comecarPartida(indiceDoTanque);
   trocarDeTela(telaDoHub);

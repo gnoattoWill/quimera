@@ -2,11 +2,12 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 1, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 2, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+import { completarAparencia } from './aparencia.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 1;
+const VERSAO_ATUAL_DO_SAVE = 2;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 
@@ -20,10 +21,10 @@ function criarArquivoVazio() {
 
 // Personagem novo, com os dados mínimos do GDD 15.
 // Campos das próximas etapas (missões, inventário, mãos) entram junto com elas.
-function criarPersonagemNovo(nome) {
+function criarPersonagemNovo(nome, aparencia) {
   return {
     nome,
-    aparencia: {}, // preenchida na criação de personagem (etapa 5)
+    aparencia: completarAparencia(aparencia), // id escolhido em cada categoria (ver aparencia.js)
     segundosJogados: 0,
     tutorialVisto: false,
   };
@@ -57,12 +58,19 @@ export function carregarSaves() {
 }
 
 // Atualiza saves de versões antigas para a versão atual, um passo de cada vez.
-// Exemplo para o futuro: if (dados.versao === 1) { ...acrescenta campos...; dados.versao = 2; }
 function migrarSave(dados) {
   if (!dados || !Array.isArray(dados.tanques)) throw new Error('formato desconhecido');
   if (dados.versao > VERSAO_ATUAL_DO_SAVE) throw new Error('save de uma versão mais nova do jogo');
 
   while (dados.tanques.length < QUANTIDADE_DE_TANQUES) dados.tanques.push(null);
+
+  // Versão 1 -> 2: a aparência era vazia; agora tem uma opção por categoria
+  if (dados.versao < 2) {
+    for (const personagem of dados.tanques) {
+      if (personagem) personagem.aparencia = completarAparencia(personagem.aparencia);
+    }
+    dados.versao = 2;
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
 }
@@ -81,8 +89,8 @@ export function obterSaveDoTanque(indiceDoTanque) {
   return dadosDoArquivo.tanques[indiceDoTanque];
 }
 
-export function criarSaveNoTanque(indiceDoTanque, nome) {
-  dadosDoArquivo.tanques[indiceDoTanque] = criarPersonagemNovo(nome);
+export function criarSaveNoTanque(indiceDoTanque, nome, aparencia) {
+  dadosDoArquivo.tanques[indiceDoTanque] = criarPersonagemNovo(nome, aparencia);
   salvarAgora();
   return dadosDoArquivo.tanques[indiceDoTanque];
 }
