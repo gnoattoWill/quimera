@@ -131,7 +131,8 @@ html, body {
 
 /* Botões: área de toque de pelo menos 48px */
 #interfaceDosTanques button,
-#confirmacaoDeApagar button {
+#confirmacaoDeApagar button,
+#confirmacaoDeCriacao button {
   pointer-events: auto;
   min-height: 48px;
   min-width: 120px;
@@ -144,7 +145,8 @@ html, body {
   background: rgba(20, 10, 40, 0.7);
 }
 
-#confirmacaoDeApagar {
+#confirmacaoDeApagar,
+#confirmacaoDeCriacao {
   position: fixed;
   inset: 0;
   display: flex;
@@ -164,7 +166,8 @@ html, body {
   text-align: center;
 }
 
-#confirmacaoDeApagar #botaoConfirmarApagar {
+#confirmacaoDeApagar #botaoConfirmarApagar,
+#confirmacaoDeCriacao #botaoConfirmarCriacao {
   color: #fff;
   background: #c2185b;
 }

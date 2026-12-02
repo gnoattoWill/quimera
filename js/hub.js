@@ -1,6 +1,7 @@
 // O HUB: laboratório do Pai, feito com formas simples por enquanto.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
+import { criarTanqueDeVidro } from './tanqueDeVidro.js';
 
 const COR_DO_FUNDO = 0x1a0b2e;
 const TAMANHO_DO_PISO = 24; // lado do piso quadrado, em metros
@@ -15,6 +16,11 @@ export const LIMITE_DO_HUB = TAMANHO_DO_PISO / 2 - 0.6;
 
 // Objetos sólidos do HUB, como círculos no chão: { x, z, raio }
 export const obstaculosDoHub = [];
+
+// Os 3 tanques do laboratório, na mesma ordem dos saves: { tanque, obstaculo }
+export const tanquesDoHub = [];
+export const ESCALA_DOS_TANQUES_DO_HUB = 1.15; // maiores que nos menus: o jogador cabe dentro em tamanho real
+const RAIO_DE_COLISAO_DO_TANQUE = 0.8;
 
 export function criarHub() {
   const cena = new THREE.Scene();
@@ -63,16 +69,20 @@ function criarPisoQuadriculado() {
 
 function adicionarObjetosDoLaboratorio(cena) {
   // Geometrias e materiais criados uma vez e reaproveitados por todos os objetos iguais
-  const geometriaDoTanque = new THREE.CylinderGeometry(0.8, 0.8, 2.6, 8);
-  const materialDoTanque = criarMaterialCurvado({ color: 0x2fae5a, emissive: 0x0f4a20 });
   const geometriaDoPilar = new THREE.CylinderGeometry(0.5, 0.6, 4, 6);
   const materialDoPilar = criarMaterialCurvado({ color: 0x7a5a3a });
   const geometriaDaCaixa = new THREE.BoxGeometry(1.2, 1.2, 1.2);
   const materialDaCaixa = criarMaterialCurvado({ color: 0x5c3d6e });
 
-  // Tanques de vidro no fundo do laboratório
-  for (let i = -1; i <= 1; i++) {
-    adicionarObjeto(cena, geometriaDoTanque, materialDoTanque, i * 2.5, 1.3, -8, 0.9);
+  // Tanques de vidro no fundo do laboratório (tanque 1 à esquerda, 3 à direita)
+  for (let i = 0; i < 3; i++) {
+    const tanque = criarTanqueDeVidro({ usarCurvatura: true });
+    tanque.grupo.scale.setScalar(ESCALA_DOS_TANQUES_DO_HUB);
+    tanque.grupo.position.set((i - 1) * 2.5, 0, -8);
+    cena.add(tanque.grupo);
+    const obstaculo = { x: tanque.grupo.position.x, z: tanque.grupo.position.z, raio: RAIO_DE_COLISAO_DO_TANQUE };
+    obstaculosDoHub.push(obstaculo);
+    tanquesDoHub.push({ tanque, obstaculo });
   }
 
   // Pilares nos cantos

@@ -38,6 +38,7 @@
 - **Cores chapadas por parte do corpo**, sem textura: pele, camisa, cinto, short, botas e sola, cada um com uma cor só.
 - **Proporções meio chibi:** cabeça grande (cerca de 1/3 da altura), **mãos e pés grandes**, **braços grossos**.
 - **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
+- **Cabeça estilizada:** sólido de poucos lados (4, 6 ou 8) com uma **face reta na frente**. Olhos, sobrancelhas e boca são **polígonos planos** grandes colados nessa face (losangos, cunhas, trapézios); o nariz é uma cunha ou pirâmide. Nada de formas redondas e lisas.
 - **Costura** no meio dos antebraços e das panturrilhas, sempre visível.
 - **Mãos são peças separadas**, encaixadas no fim do antebraço, para serem trocadas pelas armas.
 - **Esqueleto de juntas:** quadril, tronco, cabeça, ombros, cotovelos, encaixes das mãos, pernas, joelhos e tornozelos. A animação dobra essas juntas por código, sem arquivos de animação.
@@ -74,6 +75,7 @@
 - O jogo abre num menu com **3 tanques cilíndricos de vidro** cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
 - **Tanque vazio:** escolher cria um save novo, pede o **nome do personagem** e depois leva para a customização.
 - **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
+- **Despertar no HUB** (ao criar o personagem ou escolher um save): o jogador começa dormindo, flutuando dentro do tanque dele no laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves (ou a silhueta, se vazios).
 - **Navegação:** um tanque fica em foco no centro, com os vizinhos aparecendo nas bordas. **Deslizar para a esquerda/direita** troca o tanque em foco e **tocar** escolhe o tanque. Pontinhos (● ○ ○) mostram em qual dos 3 tanques o jogador está.
 - **Visual:** tanque com save mostra a pessoa colorida flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois.
 - **Apagar save:** botão **"Apagar save"** na tela, visível só quando o tanque em foco tem save. Pede confirmação antes de apagar.
@@ -84,23 +86,23 @@
 - Ao tocar numa categoria, aparece uma **grade com prévias** das opções.
 - **Categorias:** cor da pele, formato da cabeça, cabelo, sobrancelha, olhos, nariz, boca.
 - A linha de costura nos antebraços e nas panturrilhas aparece sempre e não pode ser removida.
-- Ao confirmar, o **cilindro abre** e o personagem sai no HUB.
+- Ao confirmar, o personagem **desperta no tanque do HUB** (ver seção 3).
 
 ### 4.1 Nome
 - Aparece antes da customização, ao escolher um tanque vazio.
-- **Até 12 caracteres, opcional.** Em branco, o personagem se chama **"Filho"**.
-- O save só é criado quando o jogador toca em **Pronto** no fim da customização. **Voltar** no nome retorna aos tanques sem criar nada.
+- **Até 12 caracteres, opcional.** Em branco, o personagem se chama **"Filho"**. O limite vale mesmo com teclados que ignoram o tamanho máximo do campo, e um contador mostra quantas letras faltam (ex.: 5/12).
+- O save só é criado quando o jogador toca em **Pronto** no fim da customização e **confirma o aviso**: "Criar <nome>? Depois de criado, o nome e a aparência não podem ser mudados." (Voltar / Criar). **Voltar** no nome retorna aos tanques sem criar nada.
 
 ### 4.2 Opções de cada categoria (formas simples por enquanto; arte final na etapa 20)
 | Categoria | Opções |
 |---|---|
 | Pele | Clara, Pêssego, Morena, Canela, Escura, Retinta, Verde-pálido, Lilás |
-| Cabeça | Redonda, Oval, Larga, Quadrada |
+| Cabeça | Redonda, Oval, Larga, Quadrada, Hexagonal, Queixo fino, Pera, Cabeção |
 | Cabelo | Careca, Curto, Moicano, Franja, Rabo, Espetado |
-| Sobrancelha | Finas, Grossas, Bravas, Tristes |
-| Olhos | Pontinhos, Grandes, Sonolentos, Brilhantes, Vazios |
-| Nariz | Botão, Pontudo, Largo, Focinho |
-| Boca | Sorriso, Reta, Aberta, Dentes, Surpresa |
+| Sobrancelha | Finas, Grossas, Bravas, Tristes, Arqueadas, Curtas, Cortada, Monocelha |
+| Olhos | Pontinhos, Losango, Grandes, Amêndoa, Sonolentos, Bravos, Brilhantes, Vazios, Fechados |
+| Nariz | Botão, Pontudo, Arrebitado, Triângulo, Largo, Batata, Reto, Focinho |
+| Boca | Sorriso, Reta, Torto, Triste, Aberta, Dentes, Presas, Surpresa |
 
 - A **grade de prévias** mostra a cabeça atual com cada opção daquela categoria. A opção escolhida fica destacada.
 - O personagem gira devagar no tanque para mostrar os lados e a nuca.

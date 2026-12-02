@@ -49,6 +49,8 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   partes.pernaDireita.rotation.x = balanco * aberturaDaPassada;
   partes.joelhoEsquerdo.rotation.x = corrida * (0.2 + 1.1 * Math.max(0, subida));
   partes.joelhoDireito.rotation.x = corrida * (0.2 + 1.1 * Math.max(0, -subida));
+  partes.tornozeloEsquerdo.rotation.x = 0;
+  partes.tornozeloDireito.rotation.x = 0;
 
   // ----- Braços: cada um balança junto com a perna do outro lado -----
   const balancoDosBracos = 0.95 * corrida;
@@ -84,4 +86,80 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   // ----- Cabeça: parado, olha devagar para os lados -----
   partes.cabeca.rotation.y = Math.sin(estado.tempoParado * 0.5) * 0.25 * parado;
   partes.cabeca.rotation.x = -0.1 * corrida; // correndo, levanta o queixo para olhar à frente
+}
+
+// ---------- Poses especiais (usadas no despertar do tanque) ----------
+
+// Volta todas as juntas para a posição neutra (em pé, braços retos)
+function zerarPose(partes) {
+  for (const junta of [
+    partes.tronco, partes.cabeca, partes.pernaEsquerda, partes.pernaDireita,
+    partes.joelhoEsquerdo, partes.joelhoDireito, partes.tornozeloEsquerdo, partes.tornozeloDireito,
+    partes.ombroEsquerdo, partes.ombroDireito, partes.cotoveloEsquerdo, partes.cotoveloDireito,
+  ]) {
+    junta.rotation.set(0, 0, 0);
+  }
+  partes.quadril.rotation.set(0, 0, 0);
+  partes.quadril.position.y = ALTURA_DO_QUADRIL;
+  partes.peito.scale.y = 1;
+}
+
+// Dormindo no líquido: cabeça baixa, braços boiando para os lados, pernas soltas
+export function aplicarPoseFlutuando(partes, tempo) {
+  if (!partes) return;
+  zerarPose(partes);
+  const ondulacao = Math.sin(tempo * 1.2);
+  partes.cabeca.rotation.x = 0.35;
+  partes.tronco.rotation.x = 0.08;
+  partes.ombroEsquerdo.rotation.z = -0.55 - 0.08 * ondulacao;
+  partes.ombroDireito.rotation.z = 0.55 + 0.08 * ondulacao;
+  partes.cotoveloEsquerdo.rotation.x = -0.35;
+  partes.cotoveloDireito.rotation.x = -0.35;
+  partes.pernaEsquerda.rotation.x = -0.15 + 0.06 * ondulacao;
+  partes.pernaDireita.rotation.x = 0.05 - 0.06 * ondulacao;
+  partes.joelhoEsquerdo.rotation.x = 0.3;
+  partes.joelhoDireito.rotation.x = 0.45;
+  partes.tornozeloEsquerdo.rotation.x = 0.4; // pés apontando para baixo
+  partes.tornozeloDireito.rotation.x = 0.4;
+}
+
+// Caindo: acorda assustado, braços para cima, pernas encolhidas
+export function aplicarPoseCaindo(partes, tempo) {
+  if (!partes) return;
+  zerarPose(partes);
+  const sacudida = Math.sin(tempo * 25) * 0.15; // braços se debatendo
+  partes.cabeca.rotation.x = -0.25;
+  partes.ombroEsquerdo.rotation.z = -2.3 - sacudida;
+  partes.ombroDireito.rotation.z = 2.3 - sacudida;
+  partes.cotoveloEsquerdo.rotation.x = -0.4;
+  partes.cotoveloDireito.rotation.x = -0.4;
+  partes.pernaEsquerda.rotation.x = -0.5;
+  partes.pernaDireita.rotation.x = -0.2;
+  partes.joelhoEsquerdo.rotation.x = 0.9;
+  partes.joelhoDireito.rotation.x = 0.6;
+}
+
+// Agachado depois da queda: joelhos bem dobrados, tronco para a frente, mãos perto do chão.
+// SOMA a pose por cima da pose atual: quantoAgachado 1 = agachado, 0 = sem efeito.
+// Assim, para levantar, é só diminuir quantoAgachado aos poucos depois de animarPersonagem.
+export function somarPoseAgachado(partes, quantoAgachado) {
+  if (!partes || quantoAgachado <= 0) return;
+  const dobraDaCoxa = 1.05 * quantoAgachado;
+  const dobraDoJoelho = 1.95 * quantoAgachado;
+  partes.pernaEsquerda.rotation.x -= dobraDaCoxa;
+  partes.pernaDireita.rotation.x -= dobraDaCoxa;
+  partes.joelhoEsquerdo.rotation.x += dobraDoJoelho;
+  partes.joelhoDireito.rotation.x += dobraDoJoelho;
+  // Pés retos no chão: o tornozelo desfaz o giro de coxa + joelho
+  partes.tornozeloEsquerdo.rotation.x -= dobraDoJoelho - dobraDaCoxa;
+  partes.tornozeloDireito.rotation.x -= dobraDoJoelho - dobraDaCoxa;
+  // Quadril desce o quanto as pernas dobradas encurtam
+  partes.quadril.position.y -= 0.25 * quantoAgachado;
+  partes.tronco.rotation.x += 0.55 * quantoAgachado;
+  partes.cabeca.rotation.x += 0.15 * quantoAgachado;
+  // Braços para a frente e para baixo, apoiando no chão
+  partes.ombroEsquerdo.rotation.x -= 0.75 * quantoAgachado;
+  partes.ombroDireito.rotation.x -= 0.75 * quantoAgachado;
+  partes.ombroEsquerdo.rotation.z -= 0.2 * quantoAgachado;
+  partes.ombroDireito.rotation.z += 0.2 * quantoAgachado;
 }

@@ -49,8 +49,24 @@ export function criarTelaDeCriacao({ renderizador, aoVoltar, aoConcluir }) {
   const tituloDaGrade = document.getElementById('tituloDaGrade');
   const itensDaGrade = document.getElementById('itensDaGrade');
 
+  const contadorDoNome = document.getElementById('contadorDoNome');
+  const confirmacaoDeCriacao = document.getElementById('confirmacaoDeCriacao');
+  const textoDaConfirmacaoDeCriacao = document.getElementById('textoDaConfirmacaoDeCriacao');
+
   campoDoNome.maxLength = TAMANHO_MAXIMO_DO_NOME;
   campoDoNome.placeholder = NOME_PADRAO;
+
+  // O teclado de alguns celulares Android ignora o maxLength enquanto a palavra está sendo
+  // digitada (com sugestões). Por isso o nome também é cortado aqui, a cada letra.
+  function limitarNome() {
+    const letras = Array.from(campoDoNome.value); // Array.from conta emoji como uma letra só
+    if (letras.length > TAMANHO_MAXIMO_DO_NOME) {
+      campoDoNome.value = letras.slice(0, TAMANHO_MAXIMO_DO_NOME).join('');
+    }
+    contadorDoNome.textContent = Array.from(campoDoNome.value).length + '/' + TAMANHO_MAXIMO_DO_NOME;
+  }
+  campoDoNome.addEventListener('input', limitarNome);
+  campoDoNome.addEventListener('compositionend', limitarNome);
 
   let indiceDoTanque = 0;
   let nomeEscolhido = NOME_PADRAO;
@@ -76,7 +92,8 @@ export function criarTelaDeCriacao({ renderizador, aoVoltar, aoConcluir }) {
 
   formularioDoNome.addEventListener('submit', (evento) => {
     evento.preventDefault(); // não recarrega a página
-    nomeEscolhido = campoDoNome.value.trim().slice(0, TAMANHO_MAXIMO_DO_NOME) || NOME_PADRAO;
+    limitarNome();
+    nomeEscolhido = Array.from(campoDoNome.value.trim()).slice(0, TAMANHO_MAXIMO_DO_NOME).join('') || NOME_PADRAO;
     campoDoNome.blur(); // fecha o teclado do celular
     mostrarFaseDaAparencia();
   });
@@ -130,7 +147,17 @@ export function criarTelaDeCriacao({ renderizador, aoVoltar, aoConcluir }) {
 
   document.getElementById('botaoVoltarDaGrade').addEventListener('click', fecharGrade);
   document.getElementById('botaoVoltarDaAparencia').addEventListener('click', mostrarFaseDoNome);
+  // Aviso antes de criar: depois de criado, não dá para voltar atrás
   document.getElementById('botaoPronto').addEventListener('click', () => {
+    textoDaConfirmacaoDeCriacao.textContent =
+      'Criar ' + nomeEscolhido + '? Depois de criado, o nome e a aparência não podem ser mudados.';
+    confirmacaoDeCriacao.hidden = false;
+  });
+  document.getElementById('botaoCancelarCriacao').addEventListener('click', () => {
+    confirmacaoDeCriacao.hidden = true;
+  });
+  document.getElementById('botaoConfirmarCriacao').addEventListener('click', () => {
+    confirmacaoDeCriacao.hidden = true;
     aoConcluir(indiceDoTanque, nomeEscolhido, { ...aparenciaEscolhida });
   });
 
@@ -145,12 +172,15 @@ export function criarTelaDeCriacao({ renderizador, aoVoltar, aoConcluir }) {
       nomeEscolhido = NOME_PADRAO;
       aparenciaEscolhida = { ...APARENCIA_PADRAO };
       campoDoNome.value = '';
+      limitarNome();
+      confirmacaoDeCriacao.hidden = true;
       interfaceDeCriacao.hidden = false;
       mostrarFaseDoNome();
     },
 
     sair() {
       interfaceDeCriacao.hidden = true;
+      confirmacaoDeCriacao.hidden = true;
     },
 
     atualizar(segundosDesdeUltimoQuadro) {
