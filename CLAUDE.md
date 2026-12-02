@@ -34,6 +34,7 @@
 - Desempenho: use `requestAnimationFrame`, evite criar objetos dentro do loop principal, mantenha imagens e sons leves.
 
 ## 3D
+- **Siga o MODELAGEM.md em todo modelo 3D** (personagens, monstros, chefes e objetos). Ele manda sobre forma, cabelo, proporções, cor, estrutura para animação e orçamento de polígonos.
 - Modelos low poly com poucos polígonos e texturas pequenas (ou só cores, sem textura).
 - Reaproveite geometrias e materiais entre objetos iguais.
 - Poucas luzes e sombras simples; limite a resolução de renderização em celulares fracos.

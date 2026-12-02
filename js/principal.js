@@ -10,10 +10,11 @@ import { criarTelaDoHub } from './telaDoHub.js';
 import { criarTelaDeCriacao } from './telaDeCriacao.js';
 import { criarMundoDoHub } from './mundoDoHub.js';
 import { comecarTransicaoDeCamera } from './camera.js';
+import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 5.4';
+const VERSAO_DO_JOGO = 'etapa 5.5';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -123,6 +124,12 @@ function executarQuadro(momentoAtual) {
   requestAnimationFrame(executarQuadro);
 }
 
-// O jogo sempre abre na tela dos tanques
-trocarDeTela(telaDosTanques);
+// O jogo abre na escolha do save. Com ?visualizar=personagem no endereço,
+// abre o visualizador de modelos (para avaliar o modelo girando).
+const parametrosDoEndereco = new URLSearchParams(window.location.search);
+if (parametrosDoEndereco.get('visualizar') === 'personagem') {
+  trocarDeTela(criarTelaDoVisualizador());
+} else {
+  trocarDeTela(telaDosTanques);
+}
 requestAnimationFrame(executarQuadro);

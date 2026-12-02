@@ -24,6 +24,10 @@ function criarTextura(nome, largura, altura, desenhar) {
   desenhar(contexto, largura, altura);
   const textura = new THREE.CanvasTexture(canvas);
   textura.colorSpace = THREE.SRGBColorSpace;
+  // MODELAGEM.md 6: texturas pequenas com NearestFilter (pixels nítidos, como no PS1)
+  textura.magFilter = THREE.NearestFilter;
+  textura.minFilter = THREE.NearestFilter;
+  textura.generateMipmaps = false;
   texturasGuardadas.set(nome, textura);
   return textura;
 }

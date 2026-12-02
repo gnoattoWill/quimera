@@ -26,7 +26,7 @@
 - **Só o MODELO 3D é low poly:** poucos polígonos e formas facetadas, com quinas visíveis, como na era PS1/PS2.
 - **Tudo o que é DESENHADO é detalhado e curvo:** olhos, sobrancelhas, boca, detalhes do nariz e das orelhas, costuras, e depois roupas, marcas, símbolos e detalhes de monstros. Esses desenhos têm curvas suaves, traço que afina, degradês, brilhos e pequenos detalhes (fios da sobrancelha, riscos na íris, divisão dos dentes).
 - É o **contraste** entre a forma facetada e o desenho caprichado que dá a identidade do jogo. Nada de desenho borrado ou feito com polígonos retos.
-- Texturas pequenas (64 a 256 px), mas bem desenhadas e nítidas.
+- Texturas pequenas (até 128 px), bem desenhadas e com pixels nítidos (`NearestFilter`), como pede o MODELAGEM.md.
 - Charme "estranho-fofo": proporções esquisitas e exageradas que ficam fofas e um pouco inquietantes ao mesmo tempo. Pense num focinho comprido demais ou num olhar vazio.
 - Cenários com ruínas de pedra, arcos quebrados, penhascos de rocha, capim dourado e árvores de folhas em placas.
 
@@ -35,14 +35,15 @@
 - Contraste de escala: personagem pequeno ao lado de criaturas enormes.
 
 **Modelo dos personagens: estilo "personagem de campo" de RPG de PS1**
+> As regras técnicas de modelagem (formas, cabelo, cor, juntas, orçamento de polígonos e visualizador) estão no **MODELAGEM.md**, que vale para todo modelo 3D.
 > Inspiração de estilo apenas (modelos de campo dos RPGs de PS1, como Final Fantasy VII). Nunca copiar personagens, roupas ou silhuetas específicas.
-- **Formas simples:** corpo montado com blocos e cilindros de poucos lados (4 a 6), com **quinas bem visíveis** (sombreado facetado, uma cor por face).
+- **Formas feitas à mão:** cada parte é uma geometria própria, com vértices posicionados à mão, facetada, afinada e assimétrica (peito em trapézio, ombros angulosos, botas com bico, antebraços que alargam no punho). Nada de cubos, esferas ou cilindros prontos. **Quinas bem visíveis** (sombreado facetado).
 - **Cores chapadas por parte do corpo** no modelo (pele, camisa, cinto, short, botas e sola, cada um com uma cor), com os **detalhes desenhados por cima** em textura.
-- **Proporções chibi:** cabeça enorme (quase metade da altura), pernas e tronco curtos, **mãos e pés grandes**, **braços grossos**.
+- **Proporções:** cabeça grande (cerca de 1/3 da altura), **antebraços e mãos grandes**, **pés e botas grandes com bico**.
 - **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
-- **Cabelo:** uma "casca" com o mesmo formato da cabeça escolhida, um pouco maior, para nunca atravessar a cabeça. Espetos, franja, rabo etc. ficam apoiados nessa casca.
+- **Cabelo:** várias **mechas-folha** (folhas finas, sem espessura) em camadas, como escamas, cobrindo a **cabeça inteira**: topo, lados e parte de trás até a **nuca**, com **franja** na testa e **costeletas** na frente das orelhas. Por baixo das mechas há uma casca fina com o mesmo formato da cabeça, para não aparecer pele entre elas. Visto de lado e de trás, o cabelo é maior que o crânio. A linha do cabelo é alta na testa, passa acima das orelhas e desce até a nuca.
 - **Cabeça:** o modelo é um sólido de poucos lados (4, 6 ou 8) com uma **face reta na frente**. O **rosto é desenhado** nessa face: olhos grandes de anime (íris em degradê, pupila, brilhos, cílios grossos com pontinha), sobrancelhas em pincelada que afina com fiozinhos, boca em traço curvo. O nariz pode ser um traço desenhado (estilo anime) ou uma peça low poly com sombra e narinas desenhadas.
-- **Orelhas:** peças low poly com a parte de dentro desenhada (dobras em sombra translúcida, que combina com qualquer cor de pele).
+- **Orelhas:** polígonos-folha (finos, sem espessura) com a parte de dentro desenhada (dobras em sombra translúcida, que combina com qualquer cor de pele).
 - **Costura** no meio dos antebraços e das panturrilhas, sempre visível: faixa com a cicatriz e os pontos cruzados desenhados.
 - **Mãos são peças separadas**, encaixadas no fim do antebraço, para serem trocadas pelas armas.
 - **Esqueleto de juntas:** quadril, tronco, cabeça, ombros, cotovelos, encaixes das mãos, pernas, joelhos e tornozelos. A animação dobra essas juntas por código, sem arquivos de animação.
@@ -72,7 +73,7 @@
 
 ### 2.2 Como chegar nesse visual no Three.js
 - **Sem visual pixelado** (decisão do dono): renderizar em resolução cheia com bordas suavizadas (antialias), limitando a densidade de pixels a 2x para manter o desempenho no celular. O lado retrô vem dos modelos facetados e das texturas pintadas à mão.
-- Texturas pequenas (64–256 px) com filtro suave (`THREE.LinearFilter`).
+- Texturas pequenas (até 128 px) com `THREE.NearestFilter` (MODELAGEM.md 6).
 - Os desenhos do rosto e das costuras são feitos pelo próprio jogo com o Canvas 2D do navegador (curvas, degradês, brilhos), uma vez só, e usados como textura com fundo transparente em planos colados no modelo (`js/texturasDoRosto.js`). Assim não é preciso guardar imagens e cada desenho pode ganhar variações facilmente.
 - **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
 - Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
@@ -108,7 +109,7 @@
 |---|---|
 | Pele | Clara, Pêssego, Morena, Canela, Escura, Retinta, Verde-pálido, Lilás |
 | Cabeça | Redonda, Oval, Larga, Quadrada, Hexagonal, Queixo fino, Pera, Cabeção |
-| Cabelo | Careca, Curto, Tigela, Franja, Topete, Espetado, Moicano, Rabo, Coque, Chiquinhas, Longo |
+| Cabelo | Curto, Careca, Tigela, Franja, Topete, Espetado, Moicano, Rabo, Coque, Chiquinhas, Longo |
 | Orelhas | Redondas, Pequenas, De abano, Pontudas, Caídas, Felinas, Ursinho |
 | Sobrancelha | Finas, Grossas, Bravas, Tristes, Arqueadas, Curtas, Cortada, Monocelha |
 | Olhos | Anime, Anime fofo, Anime estrela, Bravos, Sonolentos, Amêndoa, Desenho, Pontinhos, Réptil, Brilhantes, Vazios, Fechados |
