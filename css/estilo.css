@@ -48,6 +48,31 @@ html, body {
   transform: translate(-50%, -50%);
 }
 
+/* Aviso de teste do gesto: aparece no alto da tela e some sozinho */
+#avisoDeGesto {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 56px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  font: bold 18px sans-serif;
+  color: #fff;
+  background: rgba(255, 61, 138, 0.85);
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+#avisoDeGesto.aparecendo {
+  animation: sumirAviso 1.2s ease-out forwards;
+}
+
+@keyframes sumirAviso {
+  0%, 60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 #contadorDeFps {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 8px);

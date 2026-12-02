@@ -8,6 +8,7 @@ import {
   criarCamera, posicionarCameraNoJogador, seguirJogador, multiplicarZoom, ajustarNeblinaAoZoom,
 } from './camera.js';
 import { iniciarEntrada, joystick } from './entrada.js';
+import { iniciarAvisoDeGesto, mostrarAvisoDeGesto } from './avisoDeGesto.js';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -26,8 +27,19 @@ posicionarCameraNoJogador(camera, jogador.modelo.position);
 ajustarAoTamanhoDaTela(renderizador, camera);
 window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, camera));
 
-// A pinça manda o quanto mudou para a câmera
-iniciarEntrada(canvas, { aoFazerPinca: multiplicarZoom });
+// Liga cada gesto a uma ação. Por enquanto, só a pinça tem ação de verdade (zoom).
+// Os outros mostram um aviso de teste; ganham ações nas próximas etapas
+// (interagir, usar item, trocar item, modo de ataque).
+const SETAS_DAS_DIRECOES = { esquerda: '←', direita: '→', cima: '↑', baixo: '↓' };
+iniciarAvisoDeGesto();
+iniciarEntrada(canvas, {
+  aoFazerPinca: multiplicarZoom,
+  aoTocar: () => mostrarAvisoDeGesto('Toque rápido'),
+  aoSegurar: () => mostrarAvisoDeGesto('Segurar'),
+  aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) =>
+    mostrarAvisoDeGesto('Deslizar ' + SETAS_DAS_DIRECOES[nomeDaDirecao]),
+  aoTocarComDoisDedos: () => mostrarAvisoDeGesto('Toque com dois dedos'),
+});
 
 // Bloqueia o menu de "segurar o toque" e o duplo toque para zoom
 canvas.addEventListener('contextmenu', (evento) => evento.preventDefault());
