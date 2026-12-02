@@ -31,11 +31,12 @@ const COR_DO_CABELO = 0xb02a6a;
 const COR_DOS_DETALHES_DO_ROSTO = 0x1a1020;
 const COR_DO_CONTORNO = 0x0c0610;
 
-// Espessura do contorno de cada tipo de peça (em metros)
-const CONTORNO_DA_CABECA = 0.034; // a cabeça é encolhida depois, então fica ~2,5 cm
-const CONTORNO_DO_CORPO = 0.02;
-const CONTORNO_DAS_MAOS_E_BOTAS = 0.026;
-const CONTORNO_DOS_DETALHES = 0.01;
+// Espessura do contorno de cada tipo de peça (em metros).
+// (Estas ferramentas também são usadas por outros modelos, como o Pai, em pai.js.)
+export const CONTORNO_DA_CABECA = 0.034; // a cabeça é encolhida depois, então fica ~2,5 cm
+export const CONTORNO_DO_CORPO = 0.02;
+export const CONTORNO_DAS_MAOS_E_BOTAS = 0.026;
+export const CONTORNO_DOS_DETALHES = 0.01;
 
 // ---------- Medidas (em metros, com os pés em y = 0) ----------
 // Cabeça grande (cerca de 1/3 da altura), ombros largos e quadrados, cintura fina,
@@ -74,7 +75,7 @@ function prepararFormatosDaCabeca(formatos) {
 const geometriasGuardadas = new Map();
 const materiaisGuardados = new Map();
 
-function obterGeometria(nome, criarGeometria) {
+export function obterGeometria(nome, criarGeometria) {
   if (!geometriasGuardadas.has(nome)) geometriasGuardadas.set(nome, criarGeometria());
   return geometriasGuardadas.get(nome);
 }
@@ -95,7 +96,7 @@ function prepararParaOHub(material, opcoes) {
 
 // Material toon de 2 tons. opcoes: { usarCurvatura, materialUnico (silhueta) }.
 // degrade: usa a "luz" guardada nos vértices (só no cabelo, como pede o guia).
-function obterMaterial(cor, opcoes, { brilho = 0x000000, degrade = false } = {}) {
+export function obterMaterial(cor, opcoes, { brilho = 0x000000, degrade = false } = {}) {
   if (opcoes.materialUnico) return opcoes.materialUnico;
   const chave = 'toon|' + cor + '|' + brilho + '|' + degrade + '|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
@@ -110,7 +111,7 @@ function obterMaterial(cor, opcoes, { brilho = 0x000000, degrade = false } = {})
 
 // Material dos desenhos (textura com fundo transparente), também em 2 tons.
 // brilha: o desenho brilha no escuro (ex.: olhos brilhantes)
-function obterMaterialDeDesenho(textura, opcoes, brilha = false) {
+export function obterMaterialDeDesenho(textura, opcoes, brilha = false) {
   const chave = 'desenho|' + textura.uuid + '|' + brilha + '|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
     const configuracao = {
@@ -135,7 +136,7 @@ function obterMaterialDoContorno(opcoes) {
 }
 
 // Contorno das folhas (mechas, orelhas): preto dos dois lados, atrás da folha
-function obterMaterialDoContornoDaFolha(opcoes) {
+export function obterMaterialDoContornoDaFolha(opcoes) {
   const chave = 'contornoDaFolha|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
     materiaisGuardados.set(chave, prepararParaOHub(new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.DoubleSide }), opcoes));
@@ -143,14 +144,14 @@ function obterMaterialDoContornoDaFolha(opcoes) {
   return materiaisGuardados.get(chave);
 }
 
-function criarPeca(geometria, material, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
+export function criarPeca(geometria, material, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
   const peca = new THREE.Mesh(geometria, material);
   peca.position.set(posicaoX, posicaoY, posicaoZ);
   return peca;
 }
 
 // Adiciona uma peça e o contorno dela (casco invertido) no mesmo lugar
-function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, material, opcoes, espessuraDoContorno, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
+export function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, material, opcoes, espessuraDoContorno, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
   const geometria = obterGeometria(nomeDaGeometria, criarGeometria);
   pai.add(criarPeca(geometria, material, posicaoX, posicaoY, posicaoZ));
   if (!opcoes.materialUnico && espessuraDoContorno > 0) {
@@ -165,7 +166,7 @@ function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, material
 }
 
 // Junta: um ponto que gira levando junto tudo o que está preso nele
-function criarJunta(posicaoX, posicaoY, posicaoZ) {
+export function criarJunta(posicaoX, posicaoY, posicaoZ) {
   const junta = new THREE.Group();
   junta.position.set(posicaoX, posicaoY, posicaoZ);
   return junta;
@@ -393,7 +394,7 @@ function anelDaCabeca(formato, raio) {
   return anelRedondo(formato.lados, raio, raio).map(([x, z]) => [x, z < 0 ? z * AUMENTO_DA_NUCA : z]);
 }
 
-function criarGeometriaDaCabeca(formato) {
+export function criarGeometriaDaCabeca(formato) {
   return criarPecaPorAneis(formato.perfil.map(([raio, altura]) => ({
     y: altura,
     pontos: raio > 0.001 ? anelDaCabeca(formato, raio) : [[0, 0]],
@@ -402,7 +403,7 @@ function criarGeometriaDaCabeca(formato) {
 
 // Ponto na superfície da cabeça (folga 1) ou de uma casca maior (folga > 1).
 // ângulo 0 = frente, PI = nuca, PI/2 = lado direito da tela. Considera as faces retas.
-function calcularPontoNaCabeca(formato, altura, angulo, folga, alvo = new THREE.Vector3()) {
+export function calcularPontoNaCabeca(formato, altura, angulo, folga, alvo = new THREE.Vector3()) {
   const anguloDeUmaFace = (Math.PI * 2) / formato.lados;
   const distanciaAteOCentroDaFace = angulo - Math.round(angulo / anguloDeUmaFace) * anguloDeUmaFace;
   const raio = (medirRaioDoPerfil(formato, altura) * Math.cos(Math.PI / formato.lados)) /
@@ -511,7 +512,7 @@ function medirFrenteDaCabeca(formato, altura) {
 }
 
 // Cola uma peça na face da frente, deitada na mesma inclinação da face
-function colocarNoRosto(peca, formato, posicaoX, posicaoY, afastamento = AFASTAMENTO_DO_ROSTO) {
+export function colocarNoRosto(peca, formato, posicaoX, posicaoY, afastamento = AFASTAMENTO_DO_ROSTO) {
   const frente = medirFrenteDaCabeca(formato, posicaoY);
   peca.position.set(posicaoX, posicaoY, frente.profundidade + afastamento);
   peca.rotation.x = frente.inclinacao;
@@ -519,7 +520,7 @@ function colocarNoRosto(peca, formato, posicaoX, posicaoY, afastamento = AFASTAM
 }
 
 // Quadrado com um desenho. largura e altura em metros; espelhar = lado esquerdo.
-function criarDesenho(textura, opcoes, largura, altura, espelhar = false, brilha = false) {
+export function criarDesenho(textura, opcoes, largura, altura, espelhar = false, brilha = false) {
   const plano = new THREE.Mesh(obterGeometria('quadradoDoDesenho', criarQuadrado), obterMaterialDeDesenho(textura, opcoes, brilha));
   plano.scale.set(espelhar ? -largura : largura, altura, 1);
   return plano;

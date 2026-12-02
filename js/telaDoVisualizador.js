@@ -8,6 +8,7 @@ import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.
 import { CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO, clonarAparencia } from './aparencia.js';
 import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
 import { contarTriangulos } from './geometriaFacetada.js';
+import { criarPai } from './pai.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
 const SUAVIDADE_DA_CAMERA = 6;
@@ -17,7 +18,8 @@ const DISTANCIA_NORMAL = 4.6;
 const ALTURA_DO_ALVO = 0.55; // mira abaixo do meio do corpo: o modelo sobe na tela e fica acima dos botões
 const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 
-export function criarTelaDoVisualizador() {
+// tipoDoModelo: 'personagem' ou 'pai'
+export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
   cena.add(new THREE.HemisphereLight(0xc8b8ff, 0x3a2a1a, 1.6));
@@ -52,7 +54,18 @@ export function criarTelaDoVisualizador() {
   let indiceDaExpressao = 0;
   const NOMES_DAS_EXPRESSOES = { normal: 'Normal', bocaAberta: 'Boca aberta', olhosFechados: 'Olhos fechados' };
 
+  let pai = null;
+
   function remontar() {
+    if (tipoDoModelo === 'pai') {
+      // O Pai: o botão Correr vira "Falar" (boca e gestos)
+      modelo.clear();
+      pai = criarPai();
+      modelo.add(pai.modelo);
+      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · Pai';
+      document.getElementById('botaoAnimacao').textContent = 'Falar';
+      return;
+    }
     juntas = montarPersonagem(modelo, aparencia, { expressao: EXPRESSOES[indiceDaExpressao] });
     const categoriaDoCabelo = CATEGORIAS_DE_APARENCIA.find((categoria) => categoria.id === 'cabelo');
     const nomeDoCabelo = categoriaDoCabelo.opcoes.find((opcao) => opcao.id === aparencia.cabelo).nome;
@@ -95,12 +108,14 @@ export function criarTelaDoVisualizador() {
     botaoAfastar: () => mudarZoom(1.25),
     botaoAnimacao: (botao) => {
       estaCorrendo = !estaCorrendo;
-      botao.textContent = estaCorrendo ? 'Parar' : 'Correr';
+      if (tipoDoModelo === 'pai') botao.textContent = estaCorrendo ? 'Calar' : 'Falar';
+      else botao.textContent = estaCorrendo ? 'Parar' : 'Correr';
     },
     botaoCabeloAnterior: () => trocarCabelo(-1),
     botaoCabeloSeguinte: () => trocarCabelo(1),
     botaoAleatorio: sortearAparencia,
     botaoExpressao: (botao) => {
+      if (tipoDoModelo === 'pai') return; // o Pai troca de expressão sozinho quando fala
       indiceDaExpressao = (indiceDaExpressao + 1) % EXPRESSOES.length;
       definirExpressao(juntas.rosto, EXPRESSOES[indiceDaExpressao]);
       botao.textContent = NOMES_DAS_EXPRESSOES[EXPRESSOES[indiceDaExpressao]];
@@ -147,7 +162,8 @@ export function criarTelaDoVisualizador() {
       camera.position.set(0, alturaDoAlvo + 0.5 * zoomAtual, distancia);
       camera.lookAt(0, alturaDoAlvo, 0);
 
-      animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
+      if (pai) pai.atualizar(segundosDesdeUltimoQuadro, estaCorrendo);
+      else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
     },
 
     // Gestos: deslizar gira 45 graus, pinça dá zoom
