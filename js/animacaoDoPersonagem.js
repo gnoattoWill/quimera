@@ -195,16 +195,3 @@ export function somarPoseAgachado(partes, quantoAgachado) {
   partes.ombroDireito.rotation.z += 0.2 * quantoAgachado;
 }
 
-// "Pronto!": punho direito para o alto e mão esquerda na cintura, peito estufado.
-// SOMA por cima da pose atual: peso 1 = pose completa, 0 = sem efeito.
-export function somarPoseDePronto(partes, peso) {
-  if (!partes || peso <= 0) return;
-  partes.ombroDireito.rotation.z += 2.5 * peso;
-  partes.ombroDireito.rotation.x -= 0.2 * peso;
-  partes.cotoveloDireito.rotation.x -= 0.9 * peso;
-  partes.ombroEsquerdo.rotation.z -= 0.5 * peso;
-  partes.cotoveloEsquerdo.rotation.x -= 1.4 * peso;
-  partes.tronco.rotation.x -= 0.15 * peso;
-  partes.cabeca.rotation.x -= 0.2 * peso;
-  partes.quadril.position.y += 0.03 * peso; // fica na ponta dos pés
-}

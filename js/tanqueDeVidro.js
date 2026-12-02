@@ -92,8 +92,9 @@ export function criarTanqueDeVidro(opcoes = {}) {
 }
 
 // aparencia: mostra o personagem com essa aparência. null: mostra a silhueta apagada.
-export function mostrarPessoaNoTanque(tanque, aparencia) {
-  const opcoes = { usarCurvatura: tanque.usarCurvatura };
+// expressao: dentro do tubo, os personagens dormem de olhos fechados (a criação usa 'normal').
+export function mostrarPessoaNoTanque(tanque, aparencia, expressao = 'olhosFechados') {
+  const opcoes = { usarCurvatura: tanque.usarCurvatura, expressao };
   if (!aparencia) opcoes.materialUnico = obterMateriaisDoTanque(tanque.usarCurvatura).silhueta;
   tanque.juntas = montarPersonagem(tanque.pessoa, aparencia, opcoes);
 }

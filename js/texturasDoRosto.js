@@ -1,9 +1,9 @@
 // Desenhos do rosto e dos detalhes do personagem, feitos com o "pincel" do navegador
 // (Canvas 2D) e usados como textura em planos colados no modelo.
 //
-// Direção de arte (GDD 2.1): só o MODELO 3D é low poly. O que é desenhado (olhos,
-// sobrancelhas, boca, detalhes do nariz e das orelhas, costura) tem curvas, degradês,
-// brilhos e detalhes, fazendo contraste com as formas facetadas.
+// Direção de arte (GDD 2.1 e MODELAGEM.md 6): anime de traço grosso. Traços pretos
+// grossos (nada de linha fina), cores chapadas e no máximo 2 tons, pupilas pequenas e
+// "cílios de costura", a marca do Quimera.
 //
 // Cada desenho é feito uma vez só e guardado. Fundo transparente: só o traço aparece.
 import * as THREE from 'three';
@@ -34,15 +34,19 @@ function criarTextura(nome, largura, altura, desenhar) {
 
 // ======================================================================
 // Olhos (desenhados para o olho DIREITO da tela: canto de dentro à esquerda)
-// Tela de 128 x 128.
+// Tela de 128 x 128. Traço preto GROSSO (MODELAGEM.md 6): contorno de 9 a 12 px,
+// pupilas pequenas e "cílios de costura" (traços grossos e espaçados cruzando a pálpebra),
+// a marca do Quimera.
 // ======================================================================
+
+const ESPESSURA_DO_CONTORNO = 10;
+const ESPESSURA_DA_PALPEBRA = 13;
 
 // Formatos das pálpebras: canto de dentro, canto de fora e os pontos de controle das curvas
 const FORMATOS_DO_OLHO = {
-  normal: { dentro: [16, 72], fora: [114, 58], cima: [[36, 26], [88, 18]], baixo: [[98, 104], [40, 108]] },
-  redondo: { dentro: [14, 68], fora: [116, 62], cima: [[24, 8], [104, 6]], baixo: [[108, 124], [20, 124]] },
-  bravo: { dentro: [16, 62], fora: [116, 46], cima: [[44, 46], [86, 30]], baixo: [[100, 104], [36, 104]] },
-  sonolento: { dentro: [16, 70], fora: [114, 64], cima: [[40, 54], [88, 50]], baixo: [[98, 102], [40, 106]] },
+  normal: { dentro: [18, 72], fora: [112, 62], cima: [[34, 34], [90, 28]], baixo: [[98, 104], [38, 106]] },
+  bravo: { dentro: [16, 58], fora: [114, 40], cima: [[44, 50], [86, 38]], baixo: [[104, 100], [30, 100]] },
+  sonolento: { dentro: [16, 68], fora: [114, 62], cima: [[40, 60], [88, 58]], baixo: [[98, 102], [40, 104]] },
   amendoa: { dentro: [12, 70], fora: [118, 56], cima: [[40, 34], [90, 26]], baixo: [[94, 92], [40, 98]] },
 };
 
@@ -60,240 +64,208 @@ function tracarPalpebraDeCima(contexto, formato) {
   contexto.bezierCurveTo(...formato.cima[0], ...formato.cima[1], ...formato.fora);
 }
 
-function tracarPalpebraDeBaixo(contexto, formato) {
-  contexto.beginPath();
-  contexto.moveTo(...formato.fora);
-  contexto.bezierCurveTo(...formato.baixo[0], ...formato.baixo[1], ...formato.dentro);
+// Ponto e direção na curva de cima (curva de Bézier), para pôr os cílios de costura
+function calcularPontoNaPalpebra(formato, proporcao) {
+  const [p0, p1, p2, p3] = [formato.dentro, formato.cima[0], formato.cima[1], formato.fora];
+  const resto = 1 - proporcao;
+  const ponto = [0, 1].map((eixo) =>
+    resto ** 3 * p0[eixo] + 3 * resto ** 2 * proporcao * p1[eixo] + 3 * resto * proporcao ** 2 * p2[eixo] + proporcao ** 3 * p3[eixo]);
+  const tangente = [0, 1].map((eixo) =>
+    3 * resto ** 2 * (p1[eixo] - p0[eixo]) + 6 * resto * proporcao * (p2[eixo] - p1[eixo]) + 3 * proporcao ** 2 * (p3[eixo] - p2[eixo]));
+  return { ponto, tangente };
 }
 
-// Estrela de 4 pontas (brilho de olho de anime)
-function desenharEstrela(contexto, centroX, centroY, raio) {
-  contexto.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const angulo = (i / 8) * Math.PI * 2 - Math.PI / 2;
-    const distancia = i % 2 === 0 ? raio : raio * 0.28;
-    contexto.lineTo(centroX + Math.cos(angulo) * distancia, centroY + Math.sin(angulo) * distancia);
+// Cílios de costura: 3 traços grossos e curtos cruzando a pálpebra de cima, como pontos de linha
+function desenharCiliosDeCostura(contexto, formato, proporcoes = [0.45, 0.68, 0.9]) {
+  contexto.strokeStyle = COR_DO_TRACO;
+  contexto.lineWidth = 6;
+  for (const proporcao of proporcoes) {
+    const { ponto, tangente } = calcularPontoNaPalpebra(formato, proporcao);
+    const tamanho = Math.hypot(...tangente);
+    // Perpendicular à pálpebra, apontando para fora do olho, um pouco inclinada para o canto de fora
+    const perpendicularX = tangente[1] / tamanho;
+    const perpendicularY = -tangente[0] / tamanho;
+    contexto.beginPath();
+    contexto.moveTo(ponto[0] - perpendicularX * 6 - 3, ponto[1] - perpendicularY * 6);
+    contexto.lineTo(ponto[0] + perpendicularX * 13 + 4, ponto[1] + perpendicularY * 13);
+    contexto.stroke();
   }
-  contexto.closePath();
-  contexto.fill();
 }
 
-// Olho de anime completo: branco com sombra da pálpebra, íris em degradê com anel,
-// pupila, brilhos, cílios de cima grossos com "pontinha" no canto e cílio de baixo fino.
-function desenharOlhoDeAnime(contexto, opcoes) {
+// Olho com branco, pupila pequena (ou íris), contorno grosso e cílios de costura
+function desenharOlhoComContorno(contexto, opcoes) {
   const formato = FORMATOS_DO_OLHO[opcoes.formato || 'normal'];
-  const centroDaIrisX = 62;
-  const centroDaIrisY = opcoes.centroDaIrisY || 66;
-  const raioDaIris = 34 * (opcoes.tamanhoDaIris || 1);
+  const centroX = opcoes.centroX ?? 60;
+  const centroY = opcoes.centroY ?? 72;
 
-  // Branco do olho
   tracarContornoDoOlho(contexto, formato);
   contexto.fillStyle = COR_DO_BRANCO_DO_OLHO;
   contexto.fill();
 
   contexto.save();
   tracarContornoDoOlho(contexto, formato);
-  contexto.clip(); // tudo daqui até o restore fica só dentro do olho
-
-  // Íris: escura em cima, clara embaixo
-  const degradeDaIris = contexto.createLinearGradient(0, centroDaIrisY - raioDaIris, 0, centroDaIrisY + raioDaIris);
-  degradeDaIris.addColorStop(0, opcoes.corEscura);
-  degradeDaIris.addColorStop(0.55, opcoes.corDaIris);
-  degradeDaIris.addColorStop(1, opcoes.corClara);
-  contexto.fillStyle = degradeDaIris;
-  contexto.beginPath();
-  contexto.ellipse(centroDaIrisX, centroDaIrisY, raioDaIris * 0.92, raioDaIris, 0, 0, Math.PI * 2);
-  contexto.fill();
-  // Anel escuro em volta da íris
-  contexto.strokeStyle = opcoes.corEscura;
-  contexto.lineWidth = 3;
-  contexto.stroke();
-  // Riscos finos saindo da pupila (textura da íris)
-  contexto.strokeStyle = 'rgba(255,255,255,0.18)';
-  contexto.lineWidth = 1.2;
-  for (let i = 0; i < 14; i++) {
-    const angulo = (i / 14) * Math.PI * 2;
+  contexto.clip();
+  if (opcoes.corDaIris) {
+    // Íris chapada com um tom de sombra em cima (2 tons) e contorno grosso
+    contexto.fillStyle = opcoes.corDaIris;
     contexto.beginPath();
-    contexto.moveTo(centroDaIrisX + Math.cos(angulo) * raioDaIris * 0.42, centroDaIrisY + Math.sin(angulo) * raioDaIris * 0.46);
-    contexto.lineTo(centroDaIrisX + Math.cos(angulo) * raioDaIris * 0.82, centroDaIrisY + Math.sin(angulo) * raioDaIris * 0.88);
-    contexto.stroke();
-  }
-  // Pupila
-  contexto.fillStyle = '#0c0a12';
-  contexto.beginPath();
-  contexto.ellipse(centroDaIrisX, centroDaIrisY + 2, raioDaIris * 0.36, raioDaIris * 0.46, 0, 0, Math.PI * 2);
-  contexto.fill();
-
-  // Sombra da pálpebra de cima caindo sobre o olho
-  const sombra = contexto.createLinearGradient(0, 10, 0, 62);
-  sombra.addColorStop(0, 'rgba(50,20,70,0.55)');
-  sombra.addColorStop(1, 'rgba(50,20,70,0)');
-  contexto.fillStyle = sombra;
-  contexto.fillRect(0, 0, 128, 64);
-
-  // Brilhos
-  contexto.fillStyle = '#ffffff';
-  if (opcoes.brilhoDeEstrela) {
-    desenharEstrela(contexto, centroDaIrisX - 12, centroDaIrisY - 14, 15);
-    desenharEstrela(contexto, centroDaIrisX + 14, centroDaIrisY + 16, 7);
-  } else {
-    contexto.beginPath();
-    contexto.ellipse(centroDaIrisX - 13, centroDaIrisY - 13, 11, 9, -0.4, 0, Math.PI * 2);
+    contexto.arc(centroX, centroY, opcoes.raioDaIris, 0, Math.PI * 2);
     contexto.fill();
+    contexto.fillStyle = opcoes.corDaSombraDaIris;
     contexto.beginPath();
-    contexto.arc(centroDaIrisX + 13, centroDaIrisY + 15, 4.5, 0, Math.PI * 2);
+    contexto.arc(centroX, centroY, opcoes.raioDaIris, Math.PI, Math.PI * 2);
     contexto.fill();
-    if (opcoes.brilhoExtra) {
-      contexto.beginPath();
-      contexto.arc(centroDaIrisX + 4, centroDaIrisY - 20, 4, 0, Math.PI * 2);
-      contexto.fill();
-    }
-  }
-  contexto.restore();
-
-  // Cílios de cima: traço grosso e afinando
-  contexto.strokeStyle = COR_DO_TRACO;
-  contexto.lineWidth = opcoes.espessuraDoCilio || 8;
-  tracarPalpebraDeCima(contexto, formato);
-  contexto.stroke();
-  // Pontinha dos cílios no canto de fora
-  const [foraX, foraY] = formato.fora;
-  contexto.fillStyle = COR_DO_TRACO;
-  contexto.beginPath();
-  contexto.moveTo(foraX - 14, foraY - 4);
-  contexto.quadraticCurveTo(foraX + 4, foraY - 10, foraX + 12, foraY - 20);
-  contexto.quadraticCurveTo(foraX + 6, foraY - 2, foraX - 2, foraY + 4);
-  contexto.closePath();
-  contexto.fill();
-  // Cílio de baixo, fino e só até a metade
-  contexto.lineWidth = 2.5;
-  contexto.strokeStyle = 'rgba(22,11,28,0.75)';
-  contexto.beginPath();
-  contexto.moveTo(...formato.fora);
-  contexto.bezierCurveTo(formato.baixo[0][0], formato.baixo[0][1], formato.baixo[0][0] - 20, formato.baixo[0][1] + 2, 60, formato.baixo[0][1] + 2);
-  contexto.stroke();
-}
-
-const DESENHOS_DOS_OLHOS = {
-  anime: (contexto) => desenharOlhoDeAnime(contexto, {
-    corDaIris: '#2fcf7a', corEscura: '#0d3d2a', corClara: '#b8ff9c',
-  }),
-  animeFofo: (contexto) => desenharOlhoDeAnime(contexto, {
-    formato: 'redondo', tamanhoDaIris: 1.3, centroDaIrisY: 68, brilhoExtra: true,
-    corDaIris: '#e0508e', corEscura: '#4a0f2e', corClara: '#ffb3d6', espessuraDoCilio: 7,
-  }),
-  animeBrilho: (contexto) => desenharOlhoDeAnime(contexto, {
-    tamanhoDaIris: 1.1, brilhoDeEstrela: true,
-    corDaIris: '#7a5cff', corEscura: '#1e1050', corClara: '#c9b8ff',
-  }),
-  bravos: (contexto) => desenharOlhoDeAnime(contexto, {
-    formato: 'bravo', tamanhoDaIris: 0.72, centroDaIrisY: 70,
-    corDaIris: '#e03a2a', corEscura: '#4a0a08', corClara: '#ffb070', espessuraDoCilio: 9,
-  }),
-  sonolentos: (contexto) => desenharOlhoDeAnime(contexto, {
-    formato: 'sonolento', tamanhoDaIris: 0.85, centroDaIrisY: 78,
-    corDaIris: '#8a5a32', corEscura: '#2e1608', corClara: '#d8a66a', espessuraDoCilio: 9,
-  }),
-  amendoa: (contexto) => desenharOlhoDeAnime(contexto, {
-    formato: 'amendoa', tamanhoDaIris: 0.78, centroDaIrisY: 64,
-    corDaIris: '#6b4a2a', corEscura: '#22120a', corClara: '#c8925a', espessuraDoCilio: 5,
-  }),
-  grandes: (contexto) => {
-    // Olho de desenho animado: oval branco com contorno, pupila preta e brilho
-    contexto.fillStyle = COR_DO_BRANCO_DO_OLHO;
     contexto.strokeStyle = COR_DO_TRACO;
     contexto.lineWidth = 5;
     contexto.beginPath();
-    contexto.ellipse(64, 64, 38, 50, 0, 0, Math.PI * 2);
-    contexto.fill();
+    contexto.arc(centroX, centroY, opcoes.raioDaIris, 0, Math.PI * 2);
     contexto.stroke();
-    contexto.fillStyle = '#0c0a12';
+  }
+  // Pupila pequena
+  contexto.fillStyle = COR_DO_TRACO;
+  contexto.beginPath();
+  contexto.arc(centroX, centroY + 1, opcoes.raioDaPupila ?? 9, 0, Math.PI * 2);
+  contexto.fill();
+  // Brilho único
+  contexto.fillStyle = '#ffffff';
+  contexto.beginPath();
+  contexto.arc(centroX - 5, centroY - 5, 4, 0, Math.PI * 2);
+  contexto.fill();
+  contexto.restore();
+
+  // Contorno grosso em volta de tudo e pálpebra de cima ainda mais grossa
+  contexto.strokeStyle = COR_DO_TRACO;
+  contexto.lineWidth = ESPESSURA_DO_CONTORNO;
+  tracarContornoDoOlho(contexto, formato);
+  contexto.stroke();
+  contexto.lineWidth = ESPESSURA_DA_PALPEBRA;
+  tracarPalpebraDeCima(contexto, formato);
+  contexto.stroke();
+  if (opcoes.cilios !== false) desenharCiliosDeCostura(contexto, formato);
+}
+
+const DESENHOS_DOS_OLHOS = {
+  cartoon: (contexto) => {
+    // Olho de desenho animado: oval branco, contorno grosso, pupila pequena, cílios de costura
+    contexto.fillStyle = COR_DO_BRANCO_DO_OLHO;
     contexto.beginPath();
-    contexto.ellipse(56, 72, 17, 22, 0, 0, Math.PI * 2);
+    contexto.ellipse(62, 70, 32, 38, 0, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.fillStyle = COR_DO_TRACO;
+    contexto.beginPath();
+    contexto.arc(58, 74, 9, 0, Math.PI * 2);
     contexto.fill();
     contexto.fillStyle = '#ffffff';
     contexto.beginPath();
-    contexto.ellipse(50, 62, 6, 7, 0, 0, Math.PI * 2);
+    contexto.arc(54, 70, 3.5, 0, Math.PI * 2);
     contexto.fill();
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = ESPESSURA_DO_CONTORNO;
+    contexto.beginPath();
+    contexto.ellipse(62, 70, 32, 38, 0, 0, Math.PI * 2);
+    contexto.stroke();
+    // Cílios de costura em cima do oval
+    contexto.lineWidth = 6;
+    for (const [inicioX, inicioY, fimX, fimY] of [[58, 34, 56, 18], [76, 37, 82, 22], [90, 46, 102, 36]]) {
+      contexto.beginPath();
+      contexto.moveTo(inicioX, inicioY);
+      contexto.lineTo(fimX, fimY);
+      contexto.stroke();
+    }
   },
+  cartoonBravo: (contexto) => desenharOlhoComContorno(contexto, { formato: 'bravo', centroX: 52, centroY: 74 }),
+  esbugalhados: (contexto) => {
+    // Olho arregalado: círculo branco enorme com pupila minúscula
+    contexto.fillStyle = COR_DO_BRANCO_DO_OLHO;
+    contexto.beginPath();
+    contexto.arc(64, 66, 46, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.fillStyle = COR_DO_TRACO;
+    contexto.beginPath();
+    contexto.arc(64, 68, 6, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = ESPESSURA_DO_CONTORNO;
+    contexto.beginPath();
+    contexto.arc(64, 66, 46, 0, Math.PI * 2);
+    contexto.stroke();
+  },
+  sonolentos: (contexto) => desenharOlhoComContorno(contexto, { formato: 'sonolento', centroY: 84, raioDaPupila: 10 }),
+  anime: (contexto) => desenharOlhoComContorno(contexto, {
+    corDaIris: '#2fbf72', corDaSombraDaIris: '#167a45', raioDaIris: 22, raioDaPupila: 8,
+  }),
+  bravos: (contexto) => desenharOlhoComContorno(contexto, {
+    formato: 'bravo', centroX: 54, centroY: 74,
+    corDaIris: '#e0442a', corDaSombraDaIris: '#8a1a10', raioDaIris: 17, raioDaPupila: 7,
+  }),
   pontinhos: (contexto) => {
     contexto.fillStyle = COR_DO_TRACO;
     contexto.beginPath();
-    contexto.ellipse(64, 66, 15, 21, 0, 0, Math.PI * 2);
+    contexto.ellipse(64, 68, 16, 22, 0, 0, Math.PI * 2);
     contexto.fill();
     contexto.fillStyle = '#ffffff';
     contexto.beginPath();
-    contexto.arc(58, 56, 5, 0, Math.PI * 2);
+    contexto.arc(58, 58, 5, 0, Math.PI * 2);
     contexto.fill();
   },
   losango: (contexto) => {
-    // Olho de réptil: amarelo em degradê com pupila em fenda
+    // Olho de réptil: amarelo chapado com sombra, pupila em fenda e contorno grosso
     const formato = FORMATOS_DO_OLHO.amendoa;
-    const degrade = contexto.createRadialGradient(64, 66, 4, 64, 66, 54);
-    degrade.addColorStop(0, '#fff27a');
-    degrade.addColorStop(0.6, '#f0a020');
-    degrade.addColorStop(1, '#8a3a08');
     tracarContornoDoOlho(contexto, formato);
-    contexto.fillStyle = degrade;
+    contexto.fillStyle = '#f2c020';
     contexto.fill();
-    contexto.fillStyle = '#0c0a12';
+    contexto.save();
+    tracarContornoDoOlho(contexto, formato);
+    contexto.clip();
+    contexto.fillStyle = '#b87010';
+    contexto.fillRect(0, 0, 128, 54);
+    contexto.restore();
+    contexto.fillStyle = COR_DO_TRACO;
     contexto.beginPath();
-    contexto.ellipse(64, 64, 6, 30, 0, 0, Math.PI * 2);
+    contexto.ellipse(64, 64, 7, 28, 0, 0, Math.PI * 2);
     contexto.fill();
     contexto.strokeStyle = COR_DO_TRACO;
-    contexto.lineWidth = 4;
+    contexto.lineWidth = ESPESSURA_DO_CONTORNO;
     tracarContornoDoOlho(contexto, formato);
     contexto.stroke();
-    contexto.fillStyle = 'rgba(255,255,255,0.9)';
-    contexto.beginPath();
-    contexto.ellipse(48, 52, 7, 5, -0.4, 0, Math.PI * 2);
-    contexto.fill();
   },
   brilhantes: (contexto) => {
-    // Olho que brilha no escuro: halo verde neon com centro branco (usa material que brilha)
-    const halo = contexto.createRadialGradient(64, 64, 2, 64, 64, 58);
-    halo.addColorStop(0, '#ffffff');
-    halo.addColorStop(0.25, '#e8ff9a');
-    halo.addColorStop(0.55, 'rgba(120,255,60,0.85)');
-    halo.addColorStop(1, 'rgba(60,255,60,0)');
-    contexto.fillStyle = halo;
+    // Olho que brilha no escuro: verde neon com centro branco e contorno grosso (material que brilha)
+    contexto.fillStyle = '#9cff3a';
     contexto.beginPath();
-    contexto.ellipse(64, 64, 58, 44, 0, 0, Math.PI * 2);
+    contexto.ellipse(64, 66, 38, 30, 0, 0, Math.PI * 2);
     contexto.fill();
-  },
-  vazios: (contexto) => {
-    // Olhar vazio: branco sem pupila, com sombra suave nas bordas (estranho-fofo)
-    const formato = FORMATOS_DO_OLHO.normal;
-    const degrade = contexto.createRadialGradient(64, 60, 6, 64, 64, 56);
-    degrade.addColorStop(0, '#ffffff');
-    degrade.addColorStop(1, '#b9b0c8');
-    tracarContornoDoOlho(contexto, formato);
-    contexto.fillStyle = degrade;
+    contexto.fillStyle = '#f4ffd0';
+    contexto.beginPath();
+    contexto.ellipse(64, 66, 18, 12, 0, 0, Math.PI * 2);
     contexto.fill();
-    contexto.strokeStyle = 'rgba(22,11,28,0.8)';
-    contexto.lineWidth = 3;
-    contexto.stroke();
-  },
-  fechados: (contexto) => {
-    // Olho fechado de alegria: arco grosso com três cílios
     contexto.strokeStyle = COR_DO_TRACO;
-    contexto.lineWidth = 9;
+    contexto.lineWidth = ESPESSURA_DO_CONTORNO;
     contexto.beginPath();
-    contexto.moveTo(16, 80);
-    contexto.quadraticCurveTo(64, 22, 112, 76);
+    contexto.ellipse(64, 66, 38, 30, 0, 0, Math.PI * 2);
     contexto.stroke();
-    contexto.lineWidth = 4;
-    for (const [x, y, fimX, fimY] of [[96, 58, 112, 46], [104, 66, 122, 60], [84, 52, 94, 36]]) {
+  },
+  vazios: (contexto) => desenharOlhoComContorno(contexto, { raioDaPupila: 0, cilios: false }),
+  fechados: (contexto) => {
+    // Olho fechado: arco grosso com cílios de costura (também usado dormindo no tanque)
+    const formato = { dentro: [14, 70], fora: [114, 70], cima: [[40, 92], [88, 92]] };
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = ESPESSURA_DA_PALPEBRA;
+    tracarPalpebraDeCima(contexto, formato);
+    contexto.stroke();
+    contexto.lineWidth = 6;
+    for (const proporcao of [0.3, 0.55, 0.8]) {
+      const { ponto } = calcularPontoNaPalpebra(formato, proporcao);
       contexto.beginPath();
-      contexto.moveTo(x, y);
-      contexto.lineTo(fimX, fimY);
+      contexto.moveTo(ponto[0] - 3, ponto[1] - 2);
+      contexto.lineTo(ponto[0] + 2, ponto[1] + 16);
       contexto.stroke();
     }
   },
 };
 
 export function obterTexturaDoOlho(tipo) {
-  const desenho = DESENHOS_DOS_OLHOS[tipo] || DESENHOS_DOS_OLHOS.anime;
+  const desenho = DESENHOS_DOS_OLHOS[tipo] || DESENHOS_DOS_OLHOS.cartoon;
   return criarTextura('olho-' + tipo, 128, 128, desenho);
 }
 
@@ -330,29 +302,16 @@ function desenharPincelada(contexto, opcoes) {
   for (let i = pontosDeBaixo.length - 1; i >= 0; i--) contexto.lineTo(...pontosDeBaixo[i]);
   contexto.closePath();
   contexto.fill();
-
-  // Fiozinhos: riscos claros inclinados, dando textura de pelo
-  contexto.strokeStyle = 'rgba(150,110,170,0.35)';
-  contexto.lineWidth = 1.3;
-  for (let i = 1; i < PASSOS; i += 2) {
-    const [x, yDeCima] = pontosDeCima[i];
-    const yDeBaixo = pontosDeBaixo[i][1];
-    if (yDeBaixo - yDeCima < 3) continue;
-    contexto.beginPath();
-    contexto.moveTo(x - 2, yDeBaixo - 1);
-    contexto.lineTo(x + 4, yDeCima + 1);
-    contexto.stroke();
-  }
 }
 
 const DESENHOS_DAS_SOBRANCELHAS = {
-  finas: { espessuraDeDentro: 10, espessuraDeFora: 4, alturaDeDentro: 36, alturaDeFora: 32, arco: 8 },
-  grossas: { espessuraDeDentro: 22, espessuraDeFora: 12, alturaDeDentro: 34, alturaDeFora: 32, arco: 5 },
-  bravas: { espessuraDeDentro: 17, espessuraDeFora: 8, alturaDeDentro: 46, alturaDeFora: 20, arco: -2 },
-  tristes: { espessuraDeDentro: 14, espessuraDeFora: 6, alturaDeDentro: 20, alturaDeFora: 44, arco: 3 },
-  arqueadas: { espessuraDeDentro: 13, espessuraDeFora: 5, alturaDeDentro: 42, alturaDeFora: 42, arco: 22 },
-  curtas: { espessuraDeDentro: 14, espessuraDeFora: 12, alturaDeDentro: 34, alturaDeFora: 32, arco: 2, xInicio: 34, xFim: 92 },
-  cortada: { espessuraDeDentro: 16, espessuraDeFora: 9, alturaDeDentro: 34, alturaDeFora: 30, arco: 6, corte: true },
+  finas: { espessuraDeDentro: 13, espessuraDeFora: 7, alturaDeDentro: 36, alturaDeFora: 32, arco: 8 },
+  grossas: { espessuraDeDentro: 26, espessuraDeFora: 16, alturaDeDentro: 34, alturaDeFora: 32, arco: 5 },
+  bravas: { espessuraDeDentro: 20, espessuraDeFora: 11, alturaDeDentro: 46, alturaDeFora: 20, arco: -2 },
+  tristes: { espessuraDeDentro: 17, espessuraDeFora: 9, alturaDeDentro: 20, alturaDeFora: 44, arco: 3 },
+  arqueadas: { espessuraDeDentro: 16, espessuraDeFora: 8, alturaDeDentro: 42, alturaDeFora: 42, arco: 22 },
+  curtas: { espessuraDeDentro: 18, espessuraDeFora: 15, alturaDeDentro: 34, alturaDeFora: 32, arco: 2, xInicio: 34, xFim: 92 },
+  cortada: { espessuraDeDentro: 20, espessuraDeFora: 12, alturaDeDentro: 34, alturaDeFora: 30, arco: 6, corte: true },
 };
 
 export function obterTexturaDaSobrancelha(tipo) {
@@ -389,7 +348,7 @@ export function obterTexturaDaSobrancelha(tipo) {
 // Bocas (tela de 128 x 64, centro em 64, 32)
 // ======================================================================
 
-function tracarLinhaDaBoca(contexto, pontos, espessura = 7) {
+function tracarLinhaDaBoca(contexto, pontos, espessura = 10) {
   contexto.strokeStyle = COR_DO_TRACO;
   contexto.lineWidth = espessura;
   contexto.beginPath();
@@ -418,7 +377,7 @@ const DESENHOS_DAS_BOCAS = {
   gato: (contexto) => {
     // Boca de gatinho ":3"
     contexto.strokeStyle = COR_DO_TRACO;
-    contexto.lineWidth = 6.5;
+    contexto.lineWidth = 9;
     contexto.beginPath();
     contexto.moveTo(36, 26);
     contexto.quadraticCurveTo(50, 46, 64, 28);
@@ -433,10 +392,7 @@ const DESENHOS_DAS_BOCAS = {
     contexto.quadraticCurveTo(92, 58, 64, 58);
     contexto.quadraticCurveTo(36, 58, 32, 18);
     contexto.closePath();
-    const fundo = contexto.createLinearGradient(0, 16, 0, 58);
-    fundo.addColorStop(0, '#2a0610');
-    fundo.addColorStop(1, '#6a1424');
-    contexto.fillStyle = fundo;
+    contexto.fillStyle = '#3a0612';
     contexto.fill();
     contexto.save();
     contexto.clip();
@@ -446,7 +402,7 @@ const DESENHOS_DAS_BOCAS = {
     contexto.fill();
     contexto.restore();
     contexto.strokeStyle = COR_DO_TRACO;
-    contexto.lineWidth = 3.5;
+    contexto.lineWidth = 7;
     contexto.stroke();
   },
   dentes: (contexto) => {
@@ -461,9 +417,9 @@ const DESENHOS_DAS_BOCAS = {
     contexto.fill();
     contexto.save();
     contexto.clip();
-    contexto.strokeStyle = 'rgba(80,60,90,0.6)';
-    contexto.lineWidth = 2;
-    for (let x = 38; x <= 90; x += 13) {
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 5;
+    for (let x = 40; x <= 88; x += 16) {
       contexto.beginPath();
       contexto.moveTo(x, 20);
       contexto.lineTo(x, 56);
@@ -475,7 +431,7 @@ const DESENHOS_DAS_BOCAS = {
     contexto.stroke();
     contexto.restore();
     contexto.strokeStyle = COR_DO_TRACO;
-    contexto.lineWidth = 4;
+    contexto.lineWidth = 8;
     contexto.stroke();
   },
   presas: (contexto) => {
@@ -483,7 +439,7 @@ const DESENHOS_DAS_BOCAS = {
     tracarLinhaDaBoca(contexto, [[30, 22], [48, 38], [80, 38], [98, 22]]);
     contexto.fillStyle = '#fbf7f0';
     contexto.strokeStyle = COR_DO_TRACO;
-    contexto.lineWidth = 2;
+    contexto.lineWidth = 4;
     for (const centroX of [48, 80]) {
       contexto.beginPath();
       contexto.moveTo(centroX - 6, 32);
@@ -499,10 +455,60 @@ const DESENHOS_DAS_BOCAS = {
     contexto.fillStyle = '#4a0a18';
     contexto.fill();
     contexto.strokeStyle = COR_DO_TRACO;
-    contexto.lineWidth = 4;
+    contexto.lineWidth = 8;
     contexto.stroke();
   },
 };
+
+// Expressão "boca enorme aberta" (rindo/gritando): substitui a boca escolhida.
+// Tela de 128 x 96 (mais alta que as bocas normais).
+export function obterTexturaDaBocaAberta() {
+  return criarTextura('expressao-bocaAberta', 128, 96, (contexto) => {
+    // Formato em "D" bem grande
+    const tracarBoca = () => {
+      contexto.beginPath();
+      contexto.moveTo(10, 16);
+      contexto.quadraticCurveTo(64, 6, 118, 16);
+      contexto.quadraticCurveTo(116, 90, 64, 90);
+      contexto.quadraticCurveTo(12, 90, 10, 16);
+      contexto.closePath();
+    };
+    tracarBoca();
+    contexto.fillStyle = '#3a0612';
+    contexto.fill();
+    contexto.save();
+    tracarBoca();
+    contexto.clip();
+    // Língua chapada com um tom de sombra
+    contexto.fillStyle = '#e0506a';
+    contexto.beginPath();
+    contexto.ellipse(64, 92, 40, 26, 0, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.fillStyle = '#a8304a';
+    contexto.fillRect(0, 62, 128, 6);
+    // Fileira de dentes de cima com divisões grossas
+    contexto.fillStyle = '#fbf7f0';
+    contexto.fillRect(0, 0, 128, 30);
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 5;
+    for (let x = 34; x <= 94; x += 20) {
+      contexto.beginPath();
+      contexto.moveTo(x, 8);
+      contexto.lineTo(x, 30);
+      contexto.stroke();
+    }
+    contexto.lineWidth = 6;
+    contexto.beginPath();
+    contexto.moveTo(0, 30);
+    contexto.lineTo(128, 30);
+    contexto.stroke();
+    contexto.restore();
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 10;
+    tracarBoca();
+    contexto.stroke();
+  });
+}
 
 export function obterTexturaDaBoca(tipo) {
   const desenho = DESENHOS_DAS_BOCAS[tipo] || DESENHOS_DAS_BOCAS.sorriso;
@@ -515,33 +521,33 @@ export function obterTexturaDaBoca(tipo) {
 // ======================================================================
 
 const DESENHOS_DOS_NARIZES = {
+  // Traço grosso em forma de "L" curvo, estilo desenho animado
   linha: (contexto) => {
-    contexto.strokeStyle = 'rgba(22,11,28,0.75)';
-    contexto.lineWidth = 3.5;
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 7;
     contexto.beginPath();
-    contexto.moveTo(36, 14);
-    contexto.quadraticCurveTo(44, 40, 30, 46);
+    contexto.moveTo(36, 12);
+    contexto.quadraticCurveTo(44, 40, 28, 46);
     contexto.stroke();
   },
+  // Sombra chapada em triângulo embaixo do nariz (sem degradê)
   ponto: (contexto) => {
-    const sombra = contexto.createRadialGradient(32, 36, 1, 32, 36, 12);
-    sombra.addColorStop(0, 'rgba(60,20,40,0.7)');
-    sombra.addColorStop(1, 'rgba(60,20,40,0)');
-    contexto.fillStyle = sombra;
-    contexto.fillRect(0, 0, 64, 64);
+    contexto.fillStyle = 'rgba(70,20,40,0.55)';
+    contexto.beginPath();
+    contexto.moveTo(22, 46);
+    contexto.lineTo(42, 46);
+    contexto.lineTo(32, 30);
+    contexto.closePath();
+    contexto.fill();
   },
-  // Sombra suave e narinas, colocadas embaixo dos narizes 3D
+  // Narinas em traço grosso, coladas embaixo dos narizes 3D
   sombra: (contexto) => {
-    const sombra = contexto.createRadialGradient(32, 40, 2, 32, 40, 26);
-    sombra.addColorStop(0, 'rgba(70,20,40,0.45)');
-    sombra.addColorStop(1, 'rgba(70,20,40,0)');
-    contexto.fillStyle = sombra;
-    contexto.fillRect(0, 0, 64, 64);
-    contexto.strokeStyle = 'rgba(40,10,25,0.6)';
-    contexto.lineWidth = 2.5;
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 5;
     for (const lado of [-1, 1]) {
       contexto.beginPath();
-      contexto.arc(32 + lado * 9, 44, 4, lado > 0 ? Math.PI * 0.9 : Math.PI * 0.1, lado > 0 ? Math.PI * 1.9 : Math.PI * 1.1, lado < 0);
+      contexto.moveTo(32 + lado * 4, 46);
+      contexto.quadraticCurveTo(32 + lado * 14, 48, 32 + lado * 14, 40);
       contexto.stroke();
     }
   },
@@ -558,47 +564,43 @@ export function obterTexturaDoNariz(tipo) {
 
 export function obterTexturaDaOrelha(tipo) {
   return criarTextura('orelha-' + tipo, 64, 96, (contexto) => {
-    const sombraFunda = 'rgba(80,20,40,0.42)';
+    const sombra = 'rgba(80,20,40,0.5)'; // um tom de sombra só (2 tons com a pele)
     if (tipo === 'triangulo') {
-      // Orelha de bicho: miolo rosado em triângulo com degradê
-      const degrade = contexto.createLinearGradient(0, 90, 0, 10);
-      degrade.addColorStop(0, 'rgba(230,110,140,0.75)');
-      degrade.addColorStop(1, 'rgba(230,110,140,0.15)');
-      contexto.fillStyle = degrade;
+      // Orelha de bicho: miolo rosado chapado com traço grosso
+      contexto.fillStyle = 'rgba(230,110,140,0.8)';
+      contexto.strokeStyle = COR_DO_TRACO;
+      contexto.lineWidth = 5;
       contexto.beginPath();
-      contexto.moveTo(12, 90);
-      contexto.quadraticCurveTo(28, 40, 32, 8);
-      contexto.quadraticCurveTo(38, 40, 52, 90);
+      contexto.moveTo(14, 90);
+      contexto.quadraticCurveTo(28, 40, 32, 10);
+      contexto.quadraticCurveTo(38, 40, 50, 90);
       contexto.closePath();
       contexto.fill();
+      contexto.stroke();
       return;
     }
     if (tipo === 'redonda') {
-      // Orelha de urso: miolo redondo
-      const degrade = contexto.createRadialGradient(32, 52, 4, 32, 52, 26);
-      degrade.addColorStop(0, 'rgba(200,90,120,0.7)');
-      degrade.addColorStop(1, 'rgba(200,90,120,0.05)');
-      contexto.fillStyle = degrade;
+      contexto.fillStyle = 'rgba(200,90,120,0.8)';
+      contexto.strokeStyle = COR_DO_TRACO;
+      contexto.lineWidth = 5;
       contexto.beginPath();
-      contexto.ellipse(32, 52, 24, 26, 0, 0, Math.PI * 2);
+      contexto.ellipse(32, 54, 20, 22, 0, 0, Math.PI * 2);
       contexto.fill();
+      contexto.stroke();
       return;
     }
-    // Orelha humana: a dobra da borda (hélix) e a concha
-    contexto.strokeStyle = sombraFunda;
-    contexto.lineWidth = 6;
+    // Orelha humana: dobra da borda em traço grosso e concha em sombra chapada
+    contexto.fillStyle = sombra;
+    contexto.beginPath();
+    contexto.ellipse(34, 56, 12, 16, 0, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 7;
     contexto.beginPath();
     contexto.moveTo(26, 86);
     contexto.bezierCurveTo(10, 60, 12, 14, 38, 12);
     contexto.bezierCurveTo(56, 12, 56, 40, 44, 52);
     contexto.stroke();
-    const concha = contexto.createRadialGradient(34, 56, 2, 34, 56, 18);
-    concha.addColorStop(0, 'rgba(80,20,40,0.55)');
-    concha.addColorStop(1, 'rgba(80,20,40,0)');
-    contexto.fillStyle = concha;
-    contexto.beginPath();
-    contexto.ellipse(34, 56, 14, 18, 0, 0, Math.PI * 2);
-    contexto.fill();
   });
 }
 
@@ -609,30 +611,17 @@ export function obterTexturaDaOrelha(tipo) {
 
 export function obterTexturaDaCostura() {
   const textura = criarTextura('costura', 128, 32, (contexto) => {
-    // Cicatriz: linha avermelhada ondulada
-    contexto.strokeStyle = 'rgba(120,40,50,0.85)';
-    contexto.lineWidth = 4;
-    contexto.beginPath();
-    for (let x = 0; x <= 128; x += 4) {
-      const y = 16 + Math.sin((x / 128) * Math.PI * 6) * 1.5;
-      if (x === 0) contexto.moveTo(x, y);
-      else contexto.lineTo(x, y);
-    }
-    contexto.stroke();
-    // Pontos de linha preta cruzando a cicatriz, com brilho de linha
-    for (let i = 0; i < 8; i++) {
-      const centroX = 8 + i * 16;
-      contexto.strokeStyle = '#120810';
-      contexto.lineWidth = 3;
+    // Cicatriz: faixa vermelho-escura chapada
+    contexto.fillStyle = '#7a2030';
+    contexto.fillRect(0, 12, 128, 8);
+    // Pontos de linha: traços pretos grossos cruzando a cicatriz
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 6;
+    for (let i = 0; i < 6; i++) {
+      const centroX = 10 + i * 21.3;
       contexto.beginPath();
-      contexto.moveTo(centroX - 4, 5);
-      contexto.lineTo(centroX + 4, 27);
-      contexto.stroke();
-      contexto.strokeStyle = 'rgba(255,255,255,0.25)';
-      contexto.lineWidth = 1;
-      contexto.beginPath();
-      contexto.moveTo(centroX - 3, 7);
-      contexto.lineTo(centroX + 1, 17);
+      contexto.moveTo(centroX - 4, 3);
+      contexto.lineTo(centroX + 4, 29);
       contexto.stroke();
     }
   });
