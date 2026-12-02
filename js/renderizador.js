@@ -1,33 +1,29 @@
-// Cria o renderizador do Three.js em baixa resolução (estilo PS1)
+// Cria o renderizador do Three.js em resolução cheia, com bordas suavizadas,
 // e mantém o tamanho certo quando a tela muda.
 import * as THREE from 'three';
 
-// Altura interna da imagem, em pixels. A largura segue a proporção da tela.
-// Valor baixo = visual mais retrô e jogo mais leve.
-const ALTURA_DE_RENDERIZACAO = 320;
+// Limite da densidade de pixels. Celulares modernos têm 3x ou mais,
+// mas desenhar tudo isso pesa muito; 2x já fica nítido.
+const DENSIDADE_MAXIMA_DE_PIXELS = 2;
 
 export function criarRenderizador(canvas) {
   const renderizador = new THREE.WebGLRenderer({
     canvas,
-    antialias: false, // sem suavizar bordas: as quinas serrilhadas fazem parte do estilo
+    antialias: true, // suaviza as bordas serrilhadas
     powerPreference: 'high-performance',
   });
-  // Ignora a densidade de pixels do celular: desenhamos poucos pixels de propósito
-  renderizador.setPixelRatio(1);
+  renderizador.setPixelRatio(Math.min(window.devicePixelRatio, DENSIDADE_MAXIMA_DE_PIXELS));
   return renderizador;
 }
 
-// Ajusta o tamanho interno do desenho e a proporção da câmera à tela atual
+// Ajusta o tamanho do desenho e a proporção da câmera à tela atual
 export function ajustarAoTamanhoDaTela(renderizador, camera) {
   const larguraDaTela = window.innerWidth;
   const alturaDaTela = window.innerHeight;
-  const proporcaoDaTela = larguraDaTela / alturaDaTela;
 
-  const larguraInterna = Math.round(ALTURA_DE_RENDERIZACAO * proporcaoDaTela);
+  // "false" = não mexe no tamanho do canvas no CSS (o CSS já faz ele ocupar a tela)
+  renderizador.setSize(larguraDaTela, alturaDaTela, false);
 
-  // "false" = não mexe no tamanho do canvas no CSS; o CSS estica a imagem pequena
-  renderizador.setSize(larguraInterna, ALTURA_DE_RENDERIZACAO, false);
-
-  camera.aspect = proporcaoDaTela;
+  camera.aspect = larguraDaTela / alturaDaTela;
   camera.updateProjectionMatrix();
 }

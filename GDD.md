@@ -48,8 +48,8 @@
 - Estilo de pôster japonês dos anos 80/90 feito com aerógrafo: degradês suaves, superfícies brilhantes e iridescentes (rosa, verde, azul), estrelas de brilho e fundo escuro. Usar na tela de título, telas de carregamento e ícone do app.
 
 ### 2.2 Como chegar nesse visual no Three.js
-- Renderizar em **resolução baixa** e ampliar sem suavizar (`image-rendering: pixelated`). Isso dá o visual retrô e melhora o desempenho no celular.
-- Texturas pequenas (64–256 px) com `THREE.NearestFilter`.
+- **Sem visual pixelado** (decisão do dono): renderizar em resolução cheia com bordas suavizadas (antialias), limitando a densidade de pixels a 2x para manter o desempenho no celular. O lado retrô vem dos modelos facetados e das texturas pintadas à mão.
+- Texturas pequenas (64–256 px) com filtro suave (`THREE.LinearFilter`).
 - **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
 - Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
 - Brilhos neon com materiais emissivos e sprites aditivos para faíscas e chamas, sem pós-processamento pesado.

@@ -14,15 +14,13 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* O canvas é desenhado pequeno e ampliado sem suavizar: visual "pixelado" de PS1 */
+/* O canvas ocupa a tela toda */
 #telaDoJogo {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 
 /* Base do joystick: círculo centralizado no ponto do toque */
