@@ -44,6 +44,11 @@
 - Mantenha tudo funcionando com caminhos relativos (ex.: `./img/jogador.png`), para rodar no GitHub Pages.
 - Depois de cada mudança, diga exatamente o que testar no celular.
 
+## Entrega de cada tarefa
+- Ao terminar qualquer tarefa: faça commit, push e abra um pull request para a `main`.
+- Mande o link do pull request ao dono.
+- Se já existir um pull request aberto para o mesmo ramo, o push já atualiza esse PR. Nesse caso, mande o link dele.
+
 ## PWA e publicação
 - Manter `manifest.json` completo: nome, nome curto (até 12 caracteres), ícones 192px e 512px, cor de tema, `display: "fullscreen"` ou `"standalone"`, orientação.
 - Manter um service worker que deixe o jogo funcionar offline.
