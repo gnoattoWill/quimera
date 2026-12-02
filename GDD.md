@@ -98,14 +98,15 @@
 | Toque rápido | atacar |
 | Deslizar | esquiva na direção do deslize, com um pequeno cooldown |
 
-### 5.3 Separação dos gestos [PROPOSTA]
-O código precisa distinguir gestos que começam do mesmo jeito:
-- **Toque rápido:** dedo sai rápido e quase sem mover.
-- **Segurar:** dedo parado por mais de ~0,4 s.
-- **Deslizar:** movimento rápido e curto, e o dedo sai logo.
-- **Arrastar (joystick):** dedo fica na tela e se move.
-- **Toque com dois dedos:** dois dedos encostam e saem sem mudar a distância entre eles.
-- **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de ~15 px (ver 5.0).
+### 5.3 Separação dos gestos
+O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
+- **Toque rápido:** dedo sai antes de 0,4 s e quase sem mover (menos de 12 px).
+- **Segurar:** dedo parado (menos de 12 px) por mais de **0,4 s**. Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
+- **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa de esquerda/direita (trocar item) usa a direção principal.
+- **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
+- **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
+- **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de **15 px** (ver 5.0).
+- Quando o segundo dedo encosta, o gesto do primeiro é cancelado. O dedo que sobrar só volta a funcionar depois que todos saírem da tela.
 
 ### 5.4 Tutorial
 Na primeira vez que o jogador joga, aparecem pop-ups explicando como se mover e como interagir. Salvar no save que o tutorial já foi visto. Os gestos de combate e de itens são ensinados na primeira missão [PROPOSTA].
