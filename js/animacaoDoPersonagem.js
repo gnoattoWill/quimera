@@ -209,20 +209,65 @@ export function somarPoseDeGuarda(partes, peso) {
   partes.cotoveloDireito.rotation.x -= 1.3 * peso;
 }
 
-// Soco: o braço estica para a frente e o tronco gira junto.
-// lado: 'esquerda' ou 'direita'. intensidade: 0 (recolhido) a 1 (braço todo esticado).
-export function aplicarPoseDeSoco(partes, lado, intensidade) {
-  if (!partes || intensidade <= 0) return;
+// Leva o valor de uma junta em direção a um alvo (peso 0 = não muda, 1 = vai até o alvo)
+function misturar(objeto, propriedade, alvo, peso) {
+  objeto[propriedade] += (alvo - objeto[propriedade]) * peso;
+}
+
+// Golpe atlético, com o corpo inteiro (substitui a pose dos braços, tronco e pernas):
+// - recuo (0 a 1): braço puxado para trás, tronco torcido para o outro lado, corpo abaixado
+//   (é a pose de carga das mãos média e pesada);
+// - extensao (0 a 1): braço esticado à frente, quadril e tronco girando para o golpe,
+//   o outro braço puxando para trás, passo à frente com a perna de trás esticada;
+// - forca (0 a 1): exagera tudo para as mãos mais pesadas.
+// lado: 'esquerda' ou 'direita' (qual mão golpeia).
+export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
+  if (!partes || (recuo <= 0 && extensao <= 0)) return;
   const ehDireita = lado === 'direita';
-  const ombro = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
-  const cotovelo = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
-  // Mistura a pose atual com a pose do braço esticado
-  ombro.rotation.x += (-1.55 - ombro.rotation.x) * intensidade;
-  ombro.rotation.z += ((ehDireita ? -0.1 : 0.1) - ombro.rotation.z) * intensidade; // fecha para o centro
-  cotovelo.rotation.x += (0 - cotovelo.rotation.x) * intensidade;
-  // O tronco gira para o lado do soco (ombro que bate vai para a frente)
-  partes.tronco.rotation.y += (ehDireita ? 0.45 : -0.45) * intensidade;
-  partes.tronco.rotation.x += 0.12 * intensidade;
+  const sinal = ehDireita ? 1 : -1;
+  const ombroQueBate = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
+  const cotoveloQueBate = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
+  const ombroDoOutroLado = ehDireita ? partes.ombroEsquerdo : partes.ombroDireito;
+  const cotoveloDoOutroLado = ehDireita ? partes.cotoveloEsquerdo : partes.cotoveloDireito;
+  const pernaDaFrente = ehDireita ? partes.pernaEsquerda : partes.pernaDireita;
+  const joelhoDaFrente = ehDireita ? partes.joelhoEsquerdo : partes.joelhoDireito;
+  const pernaDeTras = ehDireita ? partes.pernaDireita : partes.pernaEsquerda;
+  const exagero = 1 + 0.35 * forca;
+
+  // ----- Recuo (carga) -----
+  if (recuo > 0) {
+    misturar(ombroQueBate.rotation, 'x', 0.75 * exagero, recuo);
+    misturar(ombroQueBate.rotation, 'z', sinal * 0.55, recuo);
+    misturar(cotoveloQueBate.rotation, 'x', -2.1, recuo);
+    misturar(ombroDoOutroLado.rotation, 'x', -0.9, recuo); // o outro punho fica na frente, protegendo
+    misturar(cotoveloDoOutroLado.rotation, 'x', -1.6, recuo);
+    misturar(partes.tronco.rotation, 'y', -sinal * 0.75 * exagero, recuo);
+    misturar(partes.tronco.rotation, 'x', 0.1, recuo);
+    misturar(partes.quadril.rotation, 'y', -sinal * 0.3, recuo);
+    partes.quadril.position.y -= (0.07 + 0.05 * forca) * recuo; // abaixa, juntando força
+    misturar(pernaDaFrente.rotation, 'x', -0.35, recuo);
+    misturar(joelhoDaFrente.rotation, 'x', 0.55, recuo);
+    misturar(pernaDeTras.rotation, 'x', 0.3, recuo);
+    misturar(partes.cabeca.rotation, 'y', sinal * 0.5, recuo); // os olhos continuam no alvo
+  }
+
+  // ----- Extensão (o golpe) -----
+  if (extensao > 0) {
+    misturar(ombroQueBate.rotation, 'x', -1.6, extensao);
+    misturar(ombroQueBate.rotation, 'z', -sinal * 0.12, extensao); // fecha para o centro
+    misturar(cotoveloQueBate.rotation, 'x', 0, extensao);
+    misturar(ombroDoOutroLado.rotation, 'x', 0.55, extensao); // o outro braço puxa para trás
+    misturar(cotoveloDoOutroLado.rotation, 'x', -2.0, extensao);
+    misturar(partes.tronco.rotation, 'y', sinal * 0.65 * exagero, extensao);
+    misturar(partes.tronco.rotation, 'x', 0.3 * exagero, extensao);
+    misturar(partes.quadril.rotation, 'y', sinal * 0.4, extensao);
+    partes.quadril.position.y -= (0.05 + 0.05 * forca) * extensao;
+    // Passo: perna da frente avança e dobra, a de trás estica para empurrar
+    misturar(pernaDaFrente.rotation, 'x', -0.75 * exagero, extensao);
+    misturar(joelhoDaFrente.rotation, 'x', 0.6, extensao);
+    misturar(pernaDeTras.rotation, 'x', 0.55 * exagero, extensao);
+    misturar(partes.cabeca.rotation, 'y', -sinal * 0.45, extensao);
+  }
 }
 
 // Esquiva: corpo abaixado e inclinado para a frente, braços para trás. peso: 0 a 1.

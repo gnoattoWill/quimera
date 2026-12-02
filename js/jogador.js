@@ -42,13 +42,14 @@ export function vestirJogador(jogador, aparencia) {
 
 // Move o jogador conforme o joystick. A câmera não gira, então
 // "para cima na tela" é sempre "para frente no mundo" (z negativo).
-export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos) {
+// multiplicadorDeVelocidade: menor que 1 deixa o jogador mais lento (ex.: carregando um golpe)
+export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos, multiplicadorDeVelocidade = 1) {
   const posicao = jogador.modelo.position;
   const intensidade = Math.min(Math.hypot(joystick.direcaoX, joystick.direcaoY), 1);
   const estaAndando = intensidade > 0;
 
   if (estaAndando) {
-    const passo = VELOCIDADE_DO_JOGADOR * segundosDesdeUltimoQuadro;
+    const passo = VELOCIDADE_DO_JOGADOR * multiplicadorDeVelocidade * segundosDesdeUltimoQuadro;
     posicao.x += joystick.direcaoX * passo;
     posicao.z += joystick.direcaoY * passo;
 
@@ -62,7 +63,8 @@ export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limit
   posicao.z = THREE.MathUtils.clamp(posicao.z, -limiteDoMapa, limiteDoMapa);
 
   animarPersonagem(
-    jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidade, jogador.velocidadeDeGiro
+    // Mais devagar, a animação também anda (em vez de correr)
+    jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidade * multiplicadorDeVelocidade, jogador.velocidadeDeGiro
   );
 }
 

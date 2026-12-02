@@ -1,7 +1,8 @@
 // Tela do mapa de teste (etapa 8): o jogador entra pela opção Missões do Pai e testa o combate.
 // Gestos (GDD 5.1 e 5.2):
 // - toque com dois dedos: liga/desliga o modo de ataque;
-// - modo de ataque: toque rápido = soco (mãos se revezando); deslizar = esquiva;
+// - modo de ataque: toque rápido = ataque (mãos se revezando; médias e pesadas carregam
+//   com 2 e 3 toques); deslizar = esquiva;
 // - arrastar = andar (sempre); pinça = zoom.
 import * as THREE from 'three';
 import {
@@ -10,18 +11,24 @@ import {
 } from './mapaDeTeste.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import {
-  criarCamera, enquadrarJogador, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento,
+  criarCamera, enquadrarJogador, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { contarTempoJogado, obterSaveAtual } from './save.js';
 import {
   criarEstadoDeCombate, alternarModoDeAtaque, tentarAtacar, tentarEsquivar, causarDanoNoJogador,
-  atualizarCombate, VIDA_MAXIMA_DO_JOGADOR, COOLDOWN_DA_ESQUIVA,
+  atualizarCombate, lerCarga, medirMultiplicadorDeVelocidade,
+  VIDA_MAXIMA_DO_JOGADOR, COOLDOWN_DA_ESQUIVA, PESOS_DAS_MAOS, NOMES_DOS_PESOS,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const DURACAO_DO_NUMERO_DE_DANO = 800; // milissegundos
+const DURACAO_DA_ESTRELA_DE_IMPACTO = 260; // milissegundos
+// Tamanho provisório da mão de cada peso (GDD 9.1: leve pequena, média maior, pesada maior ainda).
+// Na etapa 15, cada mão vira a arma feita com partes do chefe.
+const ESCALA_DA_MAO_POR_PESO = { leve: 1, media: 1.35, pesada: 1.75 };
+const TAMANHO_DA_ESTRELA_POR_PESO = { leve: 70, media: 105, pesada: 145 }; // pixels
 
 export function criarTelaDoMapaDeTeste({ aoVoltar }) {
   const mapa = criarMapaDeTeste();
@@ -38,7 +45,31 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
   const indicadorDoModo = document.getElementById('indicadorDoModoDeAtaque');
   const indicadorDaEsquiva = document.getElementById('indicadorDaEsquiva');
   const camadaDosNumeros = document.getElementById('numerosDeDano');
+  const indicadorDaCarga = document.getElementById('indicadorDaCarga');
+  const botoesDosPesos = {
+    direita: document.getElementById('botaoPesoDaMaoDireita'),
+    esquerda: document.getElementById('botaoPesoDaMaoEsquerda'),
+  };
   document.getElementById('botaoVoltarAoHub').addEventListener('click', () => aoVoltar());
+
+  // Botões de teste: trocam o peso de cada mão (Leve → Média → Pesada)
+  for (const lado of ['direita', 'esquerda']) {
+    botoesDosPesos[lado].addEventListener('click', () => {
+      const pesoAtual = combate.pesosDasMaos[lado];
+      combate.pesosDasMaos[lado] = PESOS_DAS_MAOS[(PESOS_DAS_MAOS.indexOf(pesoAtual) + 1) % PESOS_DAS_MAOS.length];
+      combate.carga = null;
+      mostrarPesosDasMaos();
+    });
+  }
+
+  function mostrarPesosDasMaos() {
+    for (const lado of ['direita', 'esquerda']) {
+      const peso = combate.pesosDasMaos[lado];
+      botoesDosPesos[lado].textContent = (lado === 'direita' ? 'Mão dir.: ' : 'Mão esq.: ') + NOMES_DOS_PESOS[peso];
+      const encaixe = lado === 'direita' ? jogador.juntas.encaixeDaMaoDireita : jogador.juntas.encaixeDaMaoEsquerda;
+      encaixe.scale.setScalar(ESCALA_DA_MAO_POR_PESO[peso]);
+    }
+  }
 
   function atualizarHud() {
     const proporcaoDaVida = combate.vida / VIDA_MAXIMA_DO_JOGADOR;
@@ -52,13 +83,34 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
     indicadorDaEsquiva.style.setProperty('--prontidao', String(prontidao));
     indicadorDaEsquiva.classList.toggle('pronta', prontidao >= 1);
     indicadorDaEsquiva.hidden = !combate.estaEmModoDeAtaque;
+    // Carga: uma bolinha por toque (só para mãos média e pesada)
+    const carga = lerCarga(combate);
+    indicadorDaCarga.hidden = !combate.estaEmModoDeAtaque || carga.toquesNecessarios <= 1;
+    let bolinhas = '';
+    for (let i = 0; i < carga.toquesNecessarios; i++) bolinhas += i < carga.toquesDados ? '●' : '○';
+    indicadorDaCarga.textContent = 'Carga ' + bolinhas;
+  }
+
+  // Estrela de impacto desenhada (estilo quadrinho) no ponto do golpe
+  function mostrarEstrelaDeImpacto(x, z, peso) {
+    pontoNaTela.set(x, 1.15, z).project(camera);
+    const estrela = document.createElement('div');
+    estrela.className = 'estrelaDeImpacto';
+    const tamanho = TAMANHO_DA_ESTRELA_POR_PESO[peso];
+    estrela.style.width = tamanho + 'px';
+    estrela.style.height = tamanho + 'px';
+    estrela.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
+    estrela.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
+    estrela.innerHTML = '<div class="estrelaPreta"></div><div class="estrelaAmarela"></div>';
+    camadaDosNumeros.appendChild(estrela);
+    setTimeout(() => estrela.remove(), DURACAO_DA_ESTRELA_DE_IMPACTO);
   }
 
   // Número de dano subindo e sumindo em cima do que levou o golpe
-  function mostrarNumeroDeDano(dano, x, altura, z) {
+  function mostrarNumeroDeDano(dano, x, altura, z, peso = 'leve') {
     pontoNaTela.set(x, altura, z).project(camera);
     const numero = document.createElement('div');
-    numero.className = 'numeroDeDano';
+    numero.className = 'numeroDeDano dano-' + peso;
     numero.textContent = String(dano);
     numero.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
     numero.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
@@ -66,8 +118,16 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
     setTimeout(() => numero.remove(), DURACAO_DO_NUMERO_DE_DANO);
   }
 
+  // O número de dano usa o peso da mão que está golpeando agora
   for (const boneco of mapa.bonecos) {
-    boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z);
+    boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, combate.golpe ? combate.golpe.peso : 'leve');
+  }
+
+  function prepararEfeitosDeImpacto() {
+    combate.aoImpactar = ({ x, z, peso, tremor }) => {
+      mostrarEstrelaDeImpacto(x, z, peso);
+      tremerCamera(tremor);
+    };
   }
 
   return {
@@ -81,6 +141,8 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
       jogador.anguloDoCorpo = Math.PI; // de costas para a câmera, olhando para os bonecos
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
       combate = criarEstadoDeCombate();
+      prepararEfeitosDeImpacto();
+      mostrarPesosDasMaos();
       pularCameraParaOEnquadramento();
       hud.hidden = false;
       atualizarHud();
@@ -92,15 +154,25 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
       jogador.modelo.visible = true;
     },
 
-    atualizar(segundosDesdeUltimoQuadro) {
-      // Durante a esquiva ou o empurrão, o joystick espera
+    atualizar(segundosDoQuadro) {
+      // Pausa de impacto: o jogo congela um instante no acerto (a câmera continua tremendo)
+      let segundosDesdeUltimoQuadro = segundosDoQuadro;
+      if (combate.pausaDeImpacto > 0) {
+        combate.pausaDeImpacto -= segundosDoQuadro;
+        segundosDesdeUltimoQuadro = 0;
+      }
+
+      // Durante a esquiva ou o empurrão, o joystick espera; carregando, anda mais devagar
       const estaSendoMovido = Boolean(combate.esquiva || combate.empurrao);
-      moverJogador(jogador, estaSendoMovido ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro, LIMITE_DO_MAPA_DE_TESTE, mapa.obstaculos);
+      moverJogador(
+        jogador, estaSendoMovido ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
+        LIMITE_DO_MAPA_DE_TESTE, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate)
+      );
       atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, mapa.bonecos, LIMITE_DO_MAPA_DE_TESTE, mapa.obstaculos);
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
 
-      // Armadilha: fere quem estiver em cima quando os espinhos sobem
+      // Armadilha: fere quem estiver em cima quando os espinhos sobem (e faz perder a carga)
       const armadilha = mapa.armadilha;
       armadilha.atualizar(segundosDesdeUltimoQuadro);
       const distanciaAteAArmadilha = Math.hypot(jogador.modelo.position.x - armadilha.x, jogador.modelo.position.z - armadilha.z);
@@ -119,10 +191,10 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
       // Pisca enquanto está no tempinho sem dano depois de um acerto
       jogador.modelo.visible = combate.tempoSemDano <= 0 || Math.floor(combate.tempoSemDano * 12) % 2 === 0;
 
-      enquadrarJogador(camera, jogador.modelo.position, segundosDesdeUltimoQuadro);
+      enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, INICIO_DA_NEBLINA_DO_MAPA, FIM_DA_NEBLINA_DO_MAPA);
       atualizarHud();
-      contarTempoJogado(segundosDesdeUltimoQuadro);
+      contarTempoJogado(segundosDoQuadro);
     },
 
     aoTocarComDoisDedos() {

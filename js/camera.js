@@ -61,6 +61,13 @@ let suavidadeAtual = SUAVIDADE_NO_JOGO;
 let zoomDesejado = 1;
 let zoomAtual = 1;
 let precisaPularDireto = true; // na primeira vez, a câmera vai direto para o lugar
+let forcaDoTremor = 0; // tremor de impacto (golpes fortes), diminui sozinho
+const tremor = new THREE.Vector3();
+
+// Faz a câmera tremer (impacto de um golpe). forca: o quanto ela se desloca, em metros.
+export function tremerCamera(forca) {
+  forcaDoTremor = Math.max(forcaDoTremor, forca);
+}
 
 export function criarCamera() {
   // Ângulo de visão mais aberto, porque a tela em retrato é estreita
@@ -138,6 +145,12 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
 
   camera.position.copy(posicaoAtual);
   camera.lookAt(alvoAtual);
+  // Tremor de impacto: empurrões aleatórios que somem rápido
+  if (forcaDoTremor > 0.001) {
+    tremor.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(forcaDoTremor * 2);
+    camera.position.add(tremor);
+    forcaDoTremor *= Math.exp(-14 * segundosDesdeUltimoQuadro);
+  }
   definirCentroDaCurvatura(centroDaCurvaturaAtual);
 
   // Desloca a imagem para o lado (na criação, o tanque fica na metade esquerda).

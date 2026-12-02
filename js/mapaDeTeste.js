@@ -140,11 +140,12 @@ function criarBonecoDeTreino(x, z) {
     x,
     z,
     raio: 0.35,
-    // dano: quanto o soco tirou; frenteX/frenteZ: direção do soco
-    receberGolpe(dano, frenteX, frenteZ) {
-      balanco.velocidadeX += frenteZ * 6;
-      balanco.velocidadeZ -= frenteX * 6;
-      balanco.pulinho = 1;
+    // dano: quanto o golpe tirou; frenteX/frenteZ: direção do golpe; forca: 0 (leve) a 1 (pesada)
+    receberGolpe(dano, frenteX, frenteZ, forca = 0) {
+      const empurrao = 6 + 8 * forca;
+      balanco.velocidadeX += frenteZ * empurrao;
+      balanco.velocidadeZ -= frenteX * empurrao;
+      balanco.pulinho = 1 + forca;
       this.aoLevarGolpe?.(dano, this);
     },
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)

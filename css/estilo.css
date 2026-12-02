@@ -481,6 +481,70 @@ html, body {
   border-radius: 10px;
 }
 
+#indicadorDaCarga {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 108px);
+  left: 12px;
+  padding: 2px 10px;
+  border: 3px solid #0c0610;
+  border-radius: 8px;
+  font: bold 16px sans-serif;
+  letter-spacing: 2px;
+  color: #ffd23a;
+  background: #2a1a3a;
+}
+
+#botoesDosPesos {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 130px);
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#botoesDosPesos button {
+  pointer-events: auto;
+  min-height: 48px;
+  min-width: 140px;
+  font: bold 13px sans-serif;
+  color: #fff;
+  background: rgba(20, 10, 40, 0.85);
+  border: 2px solid #ffd23a;
+  border-radius: 10px;
+}
+
+/* Estrela de impacto: duas estrelas sobrepostas (preta por fora, amarela por dentro) */
+.estrelaDeImpacto {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  animation: estourarEstrela 0.26s ease-out forwards;
+}
+
+.estrelaDeImpacto div {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0%, 61% 32%, 96% 20%, 70% 50%, 98% 78%, 60% 66%, 50% 100%, 40% 66%, 4% 80%, 30% 50%, 2% 18%, 39% 33%);
+}
+
+.estrelaDeImpacto .estrelaPreta {
+  background: #0c0610;
+}
+
+.estrelaDeImpacto .estrelaAmarela {
+  inset: 12%;
+  background: #ffe066;
+}
+
+@keyframes estourarEstrela {
+  from { transform: translate(-50%, -50%) scale(0.4) rotate(-10deg); opacity: 1; }
+  60% { opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(1.25) rotate(8deg); opacity: 0; }
+}
+
+.numeroDeDano.dano-media { font-size: 34px; color: #ffd23a; }
+.numeroDeDano.dano-pesada { font-size: 44px; color: #ff6a3a; }
+
 #numerosDeDano {
   position: fixed;
   inset: 0;
