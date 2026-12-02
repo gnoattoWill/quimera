@@ -6,6 +6,10 @@ const COR_DO_FUNDO = 0x1a0b2e;
 const TAMANHO_DO_PISO = 24; // lado do piso quadrado, em metros
 const LADO_DO_LADRILHO = 2;
 
+// Distâncias da neblina com o zoom normal (a câmera ajusta conforme o zoom)
+export const INICIO_DA_NEBLINA_DO_HUB = 10;
+export const FIM_DA_NEBLINA_DO_HUB = 26;
+
 // Metade do piso menos uma margem: o jogador não passa daqui
 export const LIMITE_DO_HUB = TAMANHO_DO_PISO / 2 - 0.6;
 
@@ -15,7 +19,7 @@ export const obstaculosDoHub = [];
 export function criarHub() {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(COR_DO_FUNDO);
-  cena.fog = new THREE.Fog(COR_DO_FUNDO, 10, 26);
+  cena.fog = new THREE.Fog(COR_DO_FUNDO, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB);
 
   const luzAmbiente = new THREE.AmbientLight(0x6a4c9c, 1.3);
   const luzPrincipal = new THREE.DirectionalLight(0xffb070, 2.0);

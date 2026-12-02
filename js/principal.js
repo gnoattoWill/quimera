@@ -1,8 +1,12 @@
 // Ponto de entrada do jogo: liga renderizador, HUB, jogador, câmera, entrada e o loop principal.
 import { criarRenderizador, ajustarAoTamanhoDaTela } from './renderizador.js';
-import { criarHub, LIMITE_DO_HUB, obstaculosDoHub } from './hub.js';
+import {
+  criarHub, LIMITE_DO_HUB, obstaculosDoHub, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB,
+} from './hub.js';
 import { criarJogador, moverJogador } from './jogador.js';
-import { criarCamera, posicionarCameraNoJogador, seguirJogador } from './camera.js';
+import {
+  criarCamera, posicionarCameraNoJogador, seguirJogador, multiplicarZoom, ajustarNeblinaAoZoom,
+} from './camera.js';
 import { iniciarEntrada, joystick } from './entrada.js';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
@@ -22,7 +26,8 @@ posicionarCameraNoJogador(camera, jogador.modelo.position);
 ajustarAoTamanhoDaTela(renderizador, camera);
 window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, camera));
 
-iniciarEntrada(canvas);
+// A pinça manda o quanto mudou para a câmera
+iniciarEntrada(canvas, { aoFazerPinca: multiplicarZoom });
 
 // Bloqueia o menu de "segurar o toque" e o duplo toque para zoom
 canvas.addEventListener('contextmenu', (evento) => evento.preventDefault());
@@ -53,6 +58,7 @@ function executarQuadro(momentoAtual) {
 
   moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, LIMITE_DO_HUB, obstaculosDoHub);
   seguirJogador(camera, jogador.modelo.position, segundosDesdeUltimoQuadro);
+  ajustarNeblinaAoZoom(cena.fog, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB);
   renderizador.render(cena, camera);
   atualizarContadorDeFps(momentoAtual);
 

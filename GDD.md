@@ -71,6 +71,15 @@
 - **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte e a câmera fica atrás e acima do personagem.
 - **Movimento:** em 360°, com um **joystick flutuante** que aparece onde o dedo encosta, em qualquer parte da tela.
 
+### 5.0 Zoom da câmera (pinça)
+- Funciona **no HUB e nas missões**, em qualquer modo (normal ou de ataque).
+- **Dois dedos se afastando = aproxima. Dois dedos se aproximando = afasta.**
+- **Limites** (multiplicam a distância normal da câmera): mínimo **0,55x** (mais perto) e máximo **1,6x** (mais longe). Valores iniciais, a ajustar testando.
+- O zoom é **suave**: a câmera desliza até o valor pedido, sem pulos.
+- **Só conta como pinça se os dedos se moverem:** a distância entre eles precisa mudar mais de ~15 px. Dois dedos que encostam e saem sem se mover continuam sendo o **toque com dois dedos** do modo de ataque.
+- Quando o segundo dedo encosta, o joystick some e o personagem para. O joystick só volta depois que todos os dedos saírem da tela.
+- A neblina acompanha o zoom, para o cenário em volta do jogador ficar igualmente visível.
+
 ### 5.1 Modo normal (padrão)
 | Gesto | Ação |
 |---|---|
@@ -95,6 +104,8 @@ O código precisa distinguir gestos que começam do mesmo jeito:
 - **Segurar:** dedo parado por mais de ~0,4 s.
 - **Deslizar:** movimento rápido e curto, e o dedo sai logo.
 - **Arrastar (joystick):** dedo fica na tela e se move.
+- **Toque com dois dedos:** dois dedos encostam e saem sem mudar a distância entre eles.
+- **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de ~15 px (ver 5.0).
 
 ### 5.4 Tutorial
 Na primeira vez que o jogador joga, aparecem pop-ups explicando como se mover e como interagir. Salvar no save que o tutorial já foi visto. Os gestos de combate e de itens são ensinados na primeira missão [PROPOSTA].

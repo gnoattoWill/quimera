@@ -9,38 +9,70 @@ const ALTURA_DO_ALVO = 1.0; // a câmera mira um pouco acima dos pés
 const MIRA_A_FRENTE = 1.5; // mira à frente do jogador, para ele ficar mais embaixo na tela e mostrar o caminho
 const SUAVIDADE_DE_SEGUIR = 6; // maior = acompanha mais rápido
 
+// Zoom: multiplica a distância da câmera. Menor = mais perto do jogador.
+const ZOOM_MINIMO = 0.55; // o mais perto possível
+const ZOOM_MAXIMO = 1.6; // o mais longe possível
+const ZOOM_INICIAL = 1;
+const SUAVIDADE_DO_ZOOM = 10; // maior = o zoom chega mais rápido no valor pedido
+
 // Vetores criados uma vez só, para não gerar lixo de memória a cada quadro
-const posicaoDesejada = new THREE.Vector3();
+const focoSuavizado = new THREE.Vector3(); // ponto que a câmera acompanha, com atraso suave
 const pontoDeMira = new THREE.Vector3();
+
+let zoomDesejado = ZOOM_INICIAL; // para onde o gesto de pinça quer levar o zoom
+let zoomAtual = ZOOM_INICIAL; // valor usado agora; vai chegando no desejado aos poucos
 
 export function criarCamera() {
   // Ângulo de visão mais aberto, porque a tela em retrato é estreita
   return new THREE.PerspectiveCamera(62, 1, 0.1, 60);
 }
 
+// Recebe quanto a pinça mudou desde o último movimento dos dedos.
+// fator < 1: dedos se afastaram (aproxima). fator > 1: dedos se aproximaram (afasta).
+export function multiplicarZoom(fator) {
+  zoomDesejado = THREE.MathUtils.clamp(zoomDesejado * fator, ZOOM_MINIMO, ZOOM_MAXIMO);
+}
+
 // Coloca a câmera direto na posição certa, sem animação (usar ao começar)
 export function posicionarCameraNoJogador(camera, posicaoDoJogador) {
-  camera.position.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_ACIMA, posicaoDoJogador.z + DISTANCIA_ATRAS);
+  focoSuavizado.copy(posicaoDoJogador);
+  zoomAtual = zoomDesejado;
   seguirJogador(camera, posicaoDoJogador, 0);
 }
 
 export function seguirJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
-  posicaoDesejada.set(
-    posicaoDoJogador.x,
-    posicaoDoJogador.y + ALTURA_ACIMA,
-    posicaoDoJogador.z + DISTANCIA_ATRAS
-  );
-  const fracaoDoCaminho = 1 - Math.exp(-SUAVIDADE_DE_SEGUIR * segundosDesdeUltimoQuadro);
-  camera.position.lerp(posicaoDesejada, fracaoDoCaminho);
+  // O foco e o zoom andam uma fração do caminho a cada quadro: movimento suave
+  const fracaoDoSeguir = 1 - Math.exp(-SUAVIDADE_DE_SEGUIR * segundosDesdeUltimoQuadro);
+  focoSuavizado.lerp(posicaoDoJogador, fracaoDoSeguir);
 
-  // Mira no ponto equivalente ao jogador, mantendo o ângulo da câmera fixo
+  const fracaoDoZoom = 1 - Math.exp(-SUAVIDADE_DO_ZOOM * segundosDesdeUltimoQuadro);
+  zoomAtual += (zoomDesejado - zoomAtual) * fracaoDoZoom;
+
+  // As distâncias crescem juntas com o zoom, então o ângulo da câmera quase não muda
+  camera.position.set(
+    focoSuavizado.x,
+    focoSuavizado.y + ALTURA_ACIMA * zoomAtual,
+    focoSuavizado.z + DISTANCIA_ATRAS * zoomAtual
+  );
   pontoDeMira.set(
-    camera.position.x,
-    camera.position.y - ALTURA_ACIMA + ALTURA_DO_ALVO,
-    camera.position.z - DISTANCIA_ATRAS - MIRA_A_FRENTE
+    focoSuavizado.x,
+    focoSuavizado.y + ALTURA_DO_ALVO,
+    focoSuavizado.z - MIRA_A_FRENTE * zoomAtual
   );
   camera.lookAt(pontoDeMira);
 
-  // O "topo do tronco" acompanha a câmera, para o jogador ficar sempre na parte reta
-  definirCentroDaCurvatura(camera.position.z - DISTANCIA_ATRAS);
+  // O "topo do tronco" fica onde está o jogador, para ele estar sempre na parte reta
+  definirCentroDaCurvatura(focoSuavizado.z);
+}
+
+// Distância da câmera até o jogador com zoom 1
+const DISTANCIA_DA_CAMERA_SEM_ZOOM = Math.hypot(DISTANCIA_ATRAS, ALTURA_ACIMA);
+
+// A neblina é medida a partir da câmera. Ela anda junto com a câmera no zoom,
+// para o mundo em volta do jogador ficar igualmente visível em qualquer zoom.
+// Recebe as distâncias da neblina com zoom 1.
+export function ajustarNeblinaAoZoom(neblina, inicioBase, fimBase) {
+  const deslocamentoDaCamera = (zoomAtual - 1) * DISTANCIA_DA_CAMERA_SEM_ZOOM;
+  neblina.near = inicioBase + deslocamentoDaCamera;
+  neblina.far = fimBase + deslocamentoDaCamera;
 }
