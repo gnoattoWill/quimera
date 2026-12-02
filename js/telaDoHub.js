@@ -5,7 +5,8 @@ import { moverJogador, vestirJogador } from './jogador.js';
 import { enquadrarJogador, multiplicarZoom, comecarTransicaoDeCamera } from './camera.js';
 import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado, obterSaveAtual } from './save.js';
+import { contarTempoJogado, obterSaveAtual, marcarTutorialComoVisto } from './save.js';
+import { criarTutorial } from './tutorial.js';
 import { esvaziarTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
@@ -15,6 +16,8 @@ const SETAS_DAS_DIRECOES = { esquerda: '←', direita: '→', cima: '↑', baixo
 export function criarTelaDoHub({ mundo }) {
   const { jogador, despertar } = mundo;
   let estaDespertando = false;
+  // Pop-ups da primeira vez; ao terminar, o save guarda que já foram vistos
+  const tutorial = criarTutorial({ aoTerminar: marcarTutorialComoVisto });
 
   return {
     cena: mundo.cena,
@@ -40,6 +43,7 @@ export function criarTelaDoHub({ mundo }) {
     },
 
     sair() {
+      tutorial.esconder();
       jogador.modelo.visible = false;
     },
 
@@ -51,11 +55,14 @@ export function criarTelaDoHub({ mundo }) {
         estaDespertando = false;
         definirJoystickHabilitado(true); // acabou: agora o jogador controla
         comecarTransicaoDeCamera(); // câmera vai devagar da cena para a posição de jogo
+        // Primeira vez jogando: começa o tutorial
+        if (!obterSaveAtual().tutorialVisto) tutorial.comecar(jogador.modelo.position);
       }
       if (!estaDespertando) {
         moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, LIMITE_DO_HUB, obstaculosDoHub);
       }
       enquadrarJogador(mundo.camera, jogador.modelo.position, segundosDesdeUltimoQuadro, estaDespertando);
+      tutorial.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       contarTempoJogado(segundosDesdeUltimoQuadro);
     },
 

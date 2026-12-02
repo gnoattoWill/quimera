@@ -107,6 +107,14 @@ export function comecarPartida(indiceDoTanque) {
   segundosDesdeUltimoSalvamento = 0;
 }
 
+// Grava no save que o tutorial da primeira vez já foi visto (GDD 5.4)
+export function marcarTutorialComoVisto() {
+  const saveAtual = obterSaveAtual();
+  if (!saveAtual) return;
+  saveAtual.tutorialVisto = true;
+  salvarAgora();
+}
+
 export function obterSaveAtual() {
   return indiceDoSaveAtual === null ? null : dadosDoArquivo.tanques[indiceDoSaveAtual];
 }
