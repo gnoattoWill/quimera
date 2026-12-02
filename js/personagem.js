@@ -12,7 +12,11 @@
 // Marca registrada (GDD 2): linha de costura no meio dos antebraços e das panturrilhas.
 // As mãos são peças separadas, encaixadas no fim do antebraço, porque viram armas.
 import * as THREE from 'three';
-import { criarMaterialCurvado } from './curvatura.js';
+import { criarMaterialCurvado, aplicarCurvaturaDoMundo } from './curvatura.js';
+import {
+  obterTexturaDoOlho, oOlhoBrilha, obterTexturaDaSobrancelha, obterTexturaDaBoca,
+  obterTexturaDoNariz, obterTexturaDaOrelha, obterTexturaDaCostura,
+} from './texturasDoRosto.js';
 import { completarAparencia, obterCorDaPele } from './aparencia.js';
 
 const COR_DA_CAMISA = 0x2b2840;
@@ -22,7 +26,6 @@ const COR_DAS_BOTAS = 0x1a1418;
 const COR_DA_SOLA = 0x6a4a30;
 const COR_DO_CABELO = 0x9a2860;
 const COR_DOS_DETALHES_DO_ROSTO = 0x1a1020;
-const COR_DA_COSTURA = 0x2a1418;
 const COR_BRANCA_DOS_OLHOS = 0xf4f0e8;
 const COR_DO_BRILHO_DOS_OLHOS = 0xc8ff5c;
 const COR_DO_DENTRO_DA_BOCA = 0x5a0f1e;
@@ -123,7 +126,6 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   const materialDoShort = obterMaterial(COR_DO_SHORT, opcoes);
   const materialDasBotas = obterMaterial(COR_DAS_BOTAS, opcoes);
   const materialDaSola = obterMaterial(COR_DA_SOLA, opcoes);
-  const materialDaCostura = obterMaterial(COR_DA_COSTURA, opcoes);
 
   // Quadril: raiz do esqueleto. Pernas e tronco saem dele.
   const quadril = criarJunta(0, ALTURA_DO_QUADRIL, 0);
@@ -145,7 +147,7 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
 
     const joelho = criarJunta(0, -COMPRIMENTO_DA_COXA, 0);
     joelho.add(criarPeca(geometriaDaCanela, materialDaPele, 0, -COMPRIMENTO_DA_CANELA / 2, 0));
-    joelho.add(criarCostura(0.097, materialDaCostura, 0, -COMPRIMENTO_DA_CANELA / 2, 0));
+    joelho.add(criarCostura(0.097, opcoes, 0, -COMPRIMENTO_DA_CANELA / 2, 0));
 
     // Pé grande: bota em bloco com sola mais clara, um pouco para a frente
     const tornozelo = criarJunta(0, -COMPRIMENTO_DA_CANELA, 0);
@@ -193,7 +195,7 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
 
     const cotovelo = criarJunta(0, -COMPRIMENTO_DO_BRACO, 0);
     cotovelo.add(criarPeca(geometriaDoAntebraco, materialDaPele, 0, -COMPRIMENTO_DO_ANTEBRACO / 2, 0));
-    cotovelo.add(criarCostura(0.093, materialDaCostura, 0, -COMPRIMENTO_DO_ANTEBRACO / 2, 0));
+    cotovelo.add(criarCostura(0.093, opcoes, 0, -COMPRIMENTO_DO_ANTEBRACO / 2, 0));
 
     // Encaixe da mão: tudo o que estiver aqui dentro pode ser trocado por uma arma
     const encaixeDaMao = criarJunta(0, -COMPRIMENTO_DO_ANTEBRACO, 0);
@@ -241,43 +243,55 @@ export function colocarNaMao(partes, lado, novaPeca) {
   encaixe.add(novaPeca);
 }
 
-// Linha de costura: anel escuro em volta do membro, com pontinhos atravessados
-function criarCostura(raioDoMembro, material, posicaoX, posicaoY, posicaoZ) {
-  const costura = new THREE.Group();
-  costura.position.set(posicaoX, posicaoY, posicaoZ);
+// Linha de costura: faixa em volta do membro com a cicatriz e os pontos DESENHADOS
+// (textura com curvas e detalhes, contrastando com o membro low poly)
+function criarCostura(raioDoMembro, opcoes, posicaoX, posicaoY, posicaoZ) {
+  const geometriaDaFaixa = obterGeometria('faixaDaCostura', () => new THREE.CylinderGeometry(1, 1, 1, 10, 1, true));
+  const material = opcoes.materialUnico || obterMaterialDeDesenho(obterTexturaDaCostura(), opcoes);
+  const faixa = new THREE.Mesh(geometriaDaFaixa, material);
+  faixa.scale.set(raioDoMembro * 1.1, 0.065, raioDoMembro * 1.1);
+  faixa.position.set(posicaoX, posicaoY, posicaoZ);
+  return faixa;
+}
 
-  const geometriaDoAnel = obterGeometria('anelDaCostura', () => new THREE.CylinderGeometry(1, 1, 1, 8, 1, true));
-  const anel = new THREE.Mesh(geometriaDoAnel, material);
-  anel.scale.set(raioDoMembro * 1.12, 0.02, raioDoMembro * 1.12);
-  costura.add(anel);
-
-  const geometriaDoPonto = obterGeometria('pontoDaCostura', () => new THREE.BoxGeometry(0.016, 0.065, 0.016));
-  const QUANTIDADE_DE_PONTOS = 6;
-  for (let i = 0; i < QUANTIDADE_DE_PONTOS; i++) {
-    const angulo = (i / QUANTIDADE_DE_PONTOS) * Math.PI * 2;
-    const ponto = new THREE.Mesh(geometriaDoPonto, material);
-    ponto.position.set(Math.sin(angulo) * raioDoMembro * 1.1, 0, Math.cos(angulo) * raioDoMembro * 1.1);
-    costura.add(ponto);
+// Material para os desenhos (textura com fundo transparente).
+// brilha: o desenho brilha no escuro (ex.: olhos brilhantes)
+function obterMaterialDeDesenho(textura, opcoes, brilha = false) {
+  const chave = 'desenho|' + textura.uuid + '|' + brilha + '|' + Boolean(opcoes.usarCurvatura);
+  if (!materiaisGuardados.has(chave)) {
+    const configuracao = {
+      map: textura,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide, // o olho da esquerda é o desenho espelhado
+    };
+    if (brilha) {
+      configuracao.emissive = 0xffffff;
+      configuracao.emissiveMap = textura;
+    }
+    const material = new THREE.MeshLambertMaterial(configuracao);
+    materiaisGuardados.set(chave, opcoes.usarCurvatura ? aplicarCurvaturaDoMundo(material) : material);
   }
-  return costura;
+  return materiaisGuardados.get(chave);
 }
 
 // ---------- Cabeça ----------
 //
-// Estilo de cabeça de personagem de campo de PS1: um sólido de poucos lados (4, 6 ou 8)
-// girado para ter uma FACE RETA na frente. O rosto (olhos, sobrancelhas, boca) é feito de
-// polígonos planos colados nessa face, e o nariz é uma cunha ou pirâmide.
+// O MODELO da cabeça é low poly: um sólido de poucos lados (4, 6 ou 8) girado para ter
+// uma FACE RETA na frente. O ROSTO é desenhado (texturas com curvas, degradês e brilhos,
+// ver texturasDoRosto.js) em planos colados nessa face. Esse contraste é a direção de arte.
 //
 // Cada formato é um perfil (raio, altura) girado em volta do eixo vertical,
 // do queixo (embaixo) até o topo. escalaX alarga ou estreita a cabeça.
 
-// Monta só a cabeça (com rosto e cabelo) centrada na origem do grupo.
+// Monta só a cabeça (com rosto, orelhas e cabelo) centrada na origem do grupo.
 // Também usada pelas miniaturas da criação de personagem.
 export function montarCabeca(grupo, aparencia, opcoes = {}) {
   esvaziarGrupo(grupo);
   const aparenciaCompleta = completarAparencia(aparencia);
   const formato = FORMATOS_DA_CABECA[aparenciaCompleta.formatoDaCabeca];
   const materialDaPele = obterMaterial(obterCorDaPele(aparenciaCompleta.corDaPele), opcoes);
+  const ajustes = aparenciaCompleta.ajustes;
 
   // Tudo da cabeça fica neste grupo, que estica junto com a escalaX do formato
   const formaDaCabeca = new THREE.Group();
@@ -293,24 +307,40 @@ export function montarCabeca(grupo, aparencia, opcoes = {}) {
   );
   formaDaCabeca.add(new THREE.Mesh(geometriaDaCabeca, materialDaPele));
 
-  adicionarOlhos(formaDaCabeca, aparenciaCompleta.olhos, formato, opcoes);
-  adicionarSobrancelhas(formaDaCabeca, aparenciaCompleta.sobrancelha, formato, opcoes);
-  adicionarNariz(formaDaCabeca, aparenciaCompleta.nariz, formato, materialDaPele, opcoes);
-  adicionarBoca(formaDaCabeca, aparenciaCompleta.boca, formato, opcoes);
+  adicionarOrelhas(formaDaCabeca, aparenciaCompleta.orelhas, formato, materialDaPele, opcoes, ajustes.orelhas);
+  adicionarNariz(formaDaCabeca, aparenciaCompleta.nariz, formato, materialDaPele, opcoes, ajustes.nariz);
+  // Silhueta (tanque vazio): sem rosto desenhado
+  if (!opcoes.materialUnico) {
+    adicionarOlhos(formaDaCabeca, aparenciaCompleta.olhos, formato, opcoes, ajustes.olhos);
+    adicionarSobrancelhas(formaDaCabeca, aparenciaCompleta.sobrancelha, formato, opcoes, ajustes.sobrancelha);
+    adicionarBoca(formaDaCabeca, aparenciaCompleta.boca, formato, opcoes, ajustes.boca);
+  }
   adicionarCabelo(formaDaCabeca, aparenciaCompleta.cabelo, formato, opcoes);
 }
 
-// Altura das partes do rosto (em relação ao centro da cabeça)
-const ALTURA_DOS_OLHOS = 0.03;
-const ALTURA_DAS_SOBRANCELHAS = 0.115;
+// Posição e tamanho normais das partes do rosto (em relação ao centro da cabeça)
+const ALTURA_DOS_OLHOS = 0.02;
+const ALTURA_DAS_SOBRANCELHAS = 0.135;
 const ALTURA_DO_NARIZ = -0.06;
 const ALTURA_DA_BOCA = -0.17;
-const DISTANCIA_DOS_OLHOS_AO_CENTRO = 0.11;
-// Detalhes do rosto grandes e bem marcados, como nos modelos de PS1
-const ESCALA_DOS_OLHOS_E_SOBRANCELHAS = 1.5;
-const ESCALA_DA_BOCA = 1.5;
-const ESCALA_DO_NARIZ = 1.25;
-const AFASTAMENTO_DO_ROSTO = 0.006; // descola um pouco as peças planas da pele
+const ALTURA_DAS_ORELHAS = 0.0;
+const DISTANCIA_DOS_OLHOS_AO_CENTRO = 0.112;
+const DISTANCIA_DAS_SOBRANCELHAS_AO_CENTRO = 0.112;
+const TAMANHO_DO_OLHO = 0.21; // olhos grandes, de anime
+const LARGURA_DA_SOBRANCELHA = 0.18;
+const LARGURA_DA_BOCA = 0.19;
+const TAMANHO_DO_NARIZ_DESENHADO = 0.1;
+const AFASTAMENTO_DO_ROSTO = 0.006; // descola um pouco os desenhos da pele
+
+// Quanto cada ajuste (de -1 a 1) muda a medida de verdade
+const VARIACAO_DO_TAMANHO = 0.35; // de 65% a 135%
+const VARIACAO_DA_ALTURA = 0.045; // 4,5 cm para cima ou para baixo
+const VARIACAO_DA_DISTANCIA = 0.035;
+const VARIACAO_DA_ALTURA_DAS_ORELHAS = 0.07;
+
+function converterTamanho(ajuste) {
+  return 1 + VARIACAO_DO_TAMANHO * (ajuste.tamanho || 0);
+}
 
 // Raio do perfil na altura pedida (interpolando entre os pontos do perfil)
 // e a inclinação da face da frente nessa altura.
@@ -340,106 +370,64 @@ function colocarNoRosto(peca, formato, posicaoX, posicaoY, afastamento = AFASTAM
   return peca;
 }
 
-// Polígono plano (de frente para +z) a partir de uma lista de pontos [x, y].
-// Aceita vários polígonos de uma vez (ex.: sobrancelha cortada em duas partes).
-function obterFormaPlana(nome, ...listasDePontos) {
-  return obterGeometria('plano-' + nome, () =>
-    new THREE.ShapeGeometry(
-      listasDePontos.map((pontos) => new THREE.Shape(pontos.map(([x, y]) => new THREE.Vector2(x, y))))
-    )
+// Plano com um desenho. largura e altura em metros; espelhar = olho/sobrancelha da esquerda.
+function criarDesenho(textura, opcoes, largura, altura, espelhar = false, brilha = false) {
+  const plano = new THREE.Mesh(
+    obterGeometria('planoDoDesenho', () => new THREE.PlaneGeometry(1, 1)),
+    obterMaterialDeDesenho(textura, opcoes, brilha)
   );
-}
-
-function criarPlano(nome, material, pontos, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
-  const plano = new THREE.Mesh(obterFormaPlana(nome, pontos), material);
-  plano.position.set(posicaoX, posicaoY, posicaoZ);
+  plano.scale.set(espelhar ? -largura : largura, altura, 1);
   return plano;
 }
 
-// Os desenhos são feitos para o olho/sobrancelha DIREITO da tela (x positivo, "fora" = +x).
-// O outro lado é espelhado.
-function adicionarOlhos(grupo, tipoDosOlhos, formato, opcoes) {
-  const preto = obterMaterial(COR_DOS_DETALHES_DO_ROSTO, opcoes);
-  const branco = obterMaterial(COR_BRANCA_DOS_OLHOS, opcoes);
-  const brilhante = obterMaterial(COR_DO_BRILHO_DOS_OLHOS, opcoes, 0x7acc20);
-
+// Os desenhos são feitos para o lado DIREITO da tela; o esquerdo é o mesmo desenho espelhado
+function adicionarOlhos(grupo, tipoDosOlhos, formato, opcoes, ajuste) {
+  const tamanho = TAMANHO_DO_OLHO * converterTamanho(ajuste);
+  const altura = ALTURA_DOS_OLHOS + VARIACAO_DA_ALTURA * ajuste.altura;
+  const distancia = DISTANCIA_DOS_OLHOS_AO_CENTRO + VARIACAO_DA_DISTANCIA * ajuste.distancia;
+  const textura = obterTexturaDoOlho(tipoDosOlhos);
   for (const lado of [-1, 1]) {
-    const olho = new THREE.Group();
-    olho.scale.set(lado * ESCALA_DOS_OLHOS_E_SOBRANCELHAS, ESCALA_DOS_OLHOS_E_SOBRANCELHAS, 1); // lado negativo espelha o olho da esquerda
-
-    if (tipoDosOlhos === 'pontinhos') {
-      olho.add(criarPlano('olhoPontinho', preto, [[-0.025, -0.025], [0.025, -0.025], [0.025, 0.025], [-0.025, 0.025]]));
-    } else if (tipoDosOlhos === 'losango') {
-      olho.add(criarPlano('olhoLosango', preto, [[0, -0.048], [0.036, 0], [0, 0.048], [-0.036, 0]]));
-    } else if (tipoDosOlhos === 'grandes') {
-      olho.add(criarPlano('olhoGrande', branco, [[-0.05, -0.045], [0.05, -0.04], [0.046, 0.05], [-0.046, 0.046]]));
-      olho.add(criarPlano('pupilaQuadrada', preto, [[-0.022, -0.026], [0.022, -0.026], [0.022, 0.026], [-0.022, 0.026]], -0.01, -0.004, 0.002));
-    } else if (tipoDosOlhos === 'amendoa') {
-      olho.add(criarPlano('olhoAmendoa', branco, [[-0.062, -0.004], [-0.03, -0.03], [0.032, -0.028], [0.066, 0.012], [0.03, 0.036], [-0.03, 0.03]]));
-      olho.add(criarPlano('pupilaLosango', preto, [[0, -0.026], [0.02, 0], [0, 0.026], [-0.02, 0]], -0.004, 0.002, 0.002));
-    } else if (tipoDosOlhos === 'sonolentos') {
-      olho.add(criarPlano('olhoSonolento', branco, [[-0.05, -0.018], [0.05, -0.018], [0.05, 0.008], [-0.05, 0.008]]));
-      olho.add(criarPlano('palpebra', preto, [[-0.056, 0.004], [0.056, 0.004], [0.05, 0.028], [-0.05, 0.028]], 0, 0, 0.002));
-      olho.add(criarPlano('pupilaBaixa', preto, [[-0.016, -0.018], [0.016, -0.018], [0.016, 0.006], [-0.016, 0.006]], -0.008, 0, 0.002));
-    } else if (tipoDosOlhos === 'brilhantes') {
-      olho.add(criarPlano('olhoBrilhante', brilhante, [[0, -0.052], [0.046, 0], [0, 0.052], [-0.046, 0]]));
-    } else if (tipoDosOlhos === 'vazios') {
-      olho.add(criarPlano('olhoVazio', branco, [[-0.045, -0.04], [0.045, -0.04], [0.045, 0.04], [-0.045, 0.04]]));
-    } else if (tipoDosOlhos === 'bravos') {
-      // Borda de cima descendo para o centro do rosto
-      olho.add(criarPlano('olhoBravo', branco, [[-0.05, -0.03], [0.05, -0.03], [0.05, 0.04], [-0.05, 0.008]]));
-      olho.add(criarPlano('pupilaBrava', preto, [[-0.02, -0.03], [0.014, -0.03], [0.014, 0.012], [-0.02, 0.0]], -0.012, 0, 0.002));
-    } else if (tipoDosOlhos === 'fechados') {
-      // Olhos fechados de alegria: um "^"
-      olho.add(criarPlano('olhoFechado', preto, [[-0.05, -0.02], [0, 0.03], [0.05, -0.02], [0.04, -0.034], [0, 0.012], [-0.04, -0.034]]));
-    }
-
-    grupo.add(colocarNoRosto(olho, formato, lado * DISTANCIA_DOS_OLHOS_AO_CENTRO, ALTURA_DOS_OLHOS));
+    const olho = criarDesenho(textura, opcoes, tamanho, tamanho, lado < 0, oOlhoBrilha(tipoDosOlhos));
+    grupo.add(colocarNoRosto(olho, formato, lado * distancia, altura));
   }
 }
 
-function adicionarSobrancelhas(grupo, tipoDaSobrancelha, formato, opcoes) {
-  const preto = obterMaterial(COR_DOS_DETALHES_DO_ROSTO, opcoes);
+function adicionarSobrancelhas(grupo, tipoDaSobrancelha, formato, opcoes, ajuste) {
+  const escala = converterTamanho(ajuste);
+  const altura = ALTURA_DAS_SOBRANCELHAS + VARIACAO_DA_ALTURA * ajuste.altura;
+  const distancia = DISTANCIA_DAS_SOBRANCELHAS_AO_CENTRO + VARIACAO_DA_DISTANCIA * ajuste.distancia;
+  const textura = obterTexturaDaSobrancelha(tipoDaSobrancelha);
 
-  // Monocelha: uma peça só, atravessando a testa
+  // Monocelha: um desenho só, atravessando a testa
   if (tipoDaSobrancelha === 'monocelha') {
-    const monocelha = criarPlano('monocelha', preto, [[-0.11, -0.006], [0, -0.016], [0.11, -0.006], [0.11, 0.022], [0, 0.012], [-0.11, 0.022]]);
-    monocelha.scale.set(ESCALA_DOS_OLHOS_E_SOBRANCELHAS, ESCALA_DOS_OLHOS_E_SOBRANCELHAS, 1);
-    grupo.add(colocarNoRosto(monocelha, formato, 0, ALTURA_DAS_SOBRANCELHAS));
+    const largura = (distancia * 2 + LARGURA_DA_SOBRANCELHA) * escala;
+    const monocelha = criarDesenho(textura, opcoes, largura, LARGURA_DA_SOBRANCELHA * 0.5 * escala);
+    grupo.add(colocarNoRosto(monocelha, formato, 0, altura, AFASTAMENTO_DO_ROSTO * 1.5));
+    return;
+  }
+  for (const lado of [-1, 1]) {
+    const sobrancelha = criarDesenho(
+      textura, opcoes, LARGURA_DA_SOBRANCELHA * escala, LARGURA_DA_SOBRANCELHA * 0.5 * escala, lado < 0
+    );
+    grupo.add(colocarNoRosto(sobrancelha, formato, lado * distancia, altura, AFASTAMENTO_DO_ROSTO * 1.5));
+  }
+}
+
+function adicionarNariz(grupo, tipoDoNariz, formato, materialDaPele, opcoes, ajuste) {
+  const escala = converterTamanho(ajuste);
+  const altura = ALTURA_DO_NARIZ + VARIACAO_DA_ALTURA * ajuste.altura;
+
+  // Narizes desenhados (estilo anime): só o traço, sem forma 3D
+  if (tipoDoNariz === 'linha' || tipoDoNariz === 'ponto') {
+    if (opcoes.materialUnico) return;
+    const tamanho = TAMANHO_DO_NARIZ_DESENHADO * escala;
+    grupo.add(colocarNoRosto(criarDesenho(obterTexturaDoNariz(tipoDoNariz), opcoes, tamanho, tamanho), formato, 0, altura));
     return;
   }
 
-  // Desenhos da sobrancelha direita; x negativo é a ponta de dentro (perto do nariz)
-  const desenhos = {
-    finas: [[-0.05, -0.006], [0.05, -0.006], [0.05, 0.01], [-0.05, 0.01]],
-    grossas: [[-0.055, -0.014], [0.055, -0.01], [0.055, 0.024], [-0.055, 0.022]],
-    bravas: [[-0.05, -0.024], [0.056, 0.016], [0.056, 0.038], [-0.05, 0.0]],
-    tristes: [[-0.05, 0.018], [0.056, -0.018], [0.056, 0.002], [-0.05, 0.04]],
-    arqueadas: [[-0.056, -0.008], [0, 0.022], [0.056, -0.008], [0.056, 0.008], [0, 0.04], [-0.056, 0.008]],
-    curtas: [[-0.022, -0.01], [0.026, -0.01], [0.026, 0.018], [-0.022, 0.018]],
-  };
-
-  for (const lado of [-1, 1]) {
-    const suporte = new THREE.Group();
-    suporte.scale.set(lado * ESCALA_DOS_OLHOS_E_SOBRANCELHAS, ESCALA_DOS_OLHOS_E_SOBRANCELHAS, 1);
-    if (tipoDaSobrancelha === 'cortada') {
-      // Sobrancelha com um corte no meio (visual punk)
-      const geometria = obterFormaPlana(
-        'sobrancelhaCortada',
-        [[-0.05, -0.012], [-0.008, -0.01], [-0.008, 0.018], [-0.05, 0.016]],
-        [[0.01, -0.008], [0.055, -0.006], [0.055, 0.02], [0.01, 0.02]]
-      );
-      suporte.add(new THREE.Mesh(geometria, preto));
-    } else {
-      suporte.add(criarPlano('sobrancelha-' + tipoDaSobrancelha, preto, desenhos[tipoDaSobrancelha]));
-    }
-    grupo.add(colocarNoRosto(suporte, formato, lado * DISTANCIA_DOS_OLHOS_AO_CENTRO, ALTURA_DAS_SOBRANCELHAS));
-  }
-}
-
-function adicionarNariz(grupo, tipoDoNariz, formato, materialDaPele, opcoes) {
+  // Narizes 3D low poly
   const nariz = new THREE.Group();
-  nariz.scale.setScalar(ESCALA_DO_NARIZ);
+  nariz.scale.setScalar(escala * 1.2);
   const preto = obterMaterial(COR_DOS_DETALHES_DO_ROSTO, opcoes);
 
   // Pirâmide de 4 lados apontando para a frente
@@ -460,12 +448,12 @@ function adicionarNariz(grupo, tipoDoNariz, formato, materialDaPele, opcoes) {
   } else if (tipoDoNariz === 'arrebitado') {
     nariz.add(criarPiramide('narizArrebitado', 0.04, 0.1, 0.55));
   } else if (tipoDoNariz === 'triangulo') {
-    // Cunha triangular: ponta para baixo, como um nariz desenhado com 3 linhas
+    // Cunha triangular: ponta para baixo
     const cunha = new THREE.Mesh(
       obterGeometria('narizTriangulo', () => new THREE.CylinderGeometry(0.05, 0.05, 0.05, 3)),
       materialDaPele
     );
-    cunha.rotation.x = Math.PI / 2; // deita o prisma: uma ponta do triângulo fica para baixo
+    cunha.rotation.x = Math.PI / 2;
     cunha.position.z = 0.012;
     nariz.add(cunha);
   } else if (tipoDoNariz === 'largo') {
@@ -476,14 +464,10 @@ function adicionarNariz(grupo, tipoDoNariz, formato, materialDaPele, opcoes) {
     bloco.position.z = 0.02;
     nariz.add(bloco);
   } else if (tipoDoNariz === 'batata') {
-    const batata = new THREE.Mesh(
-      obterGeometria('narizBatata', () => new THREE.DodecahedronGeometry(0.055, 0)),
-      materialDaPele
-    );
+    const batata = new THREE.Mesh(obterGeometria('narizBatata', () => new THREE.DodecahedronGeometry(0.055, 0)), materialDaPele);
     batata.position.set(0, -0.01, 0.02);
     nariz.add(batata);
   } else if (tipoDoNariz === 'reto') {
-    // Ponte do nariz comprida e fina
     const ponte = new THREE.Mesh(obterGeometria('narizReto', () => new THREE.BoxGeometry(0.035, 0.12, 0.05)), materialDaPele);
     ponte.position.set(0, 0.03, 0.022);
     nariz.add(ponte);
@@ -495,40 +479,105 @@ function adicionarNariz(grupo, tipoDoNariz, formato, materialDaPele, opcoes) {
     ponta.position.set(0, 0.02, 0.165);
     nariz.add(focinho, ponta);
   }
+  grupo.add(colocarNoRosto(nariz, formato, 0, altura, 0));
 
-  grupo.add(colocarNoRosto(nariz, formato, 0, ALTURA_DO_NARIZ, 0));
+  // Sombra suave e narinas desenhadas embaixo do nariz 3D
+  if (!opcoes.materialUnico) {
+    const tamanho = 0.1 * escala;
+    grupo.add(colocarNoRosto(criarDesenho(obterTexturaDoNariz('sombra'), opcoes, tamanho, tamanho), formato, 0, altura - 0.01));
+  }
 }
 
-function adicionarBoca(grupo, tipoDaBoca, formato, opcoes) {
-  const preto = obterMaterial(COR_DOS_DETALHES_DO_ROSTO, opcoes);
-  const branco = obterMaterial(COR_BRANCA_DOS_OLHOS, opcoes);
-  const dentroDaBoca = obterMaterial(COR_DO_DENTRO_DA_BOCA, opcoes);
-  const boca = new THREE.Group();
-  boca.scale.set(ESCALA_DA_BOCA, ESCALA_DA_BOCA, 1);
+function adicionarBoca(grupo, tipoDaBoca, formato, opcoes, ajuste) {
+  const escala = converterTamanho(ajuste);
+  const altura = ALTURA_DA_BOCA + VARIACAO_DA_ALTURA * ajuste.altura;
+  const boca = criarDesenho(obterTexturaDaBoca(tipoDaBoca), opcoes, LARGURA_DA_BOCA * escala, LARGURA_DA_BOCA * 0.5 * escala);
+  grupo.add(colocarNoRosto(boca, formato, 0, altura));
+}
 
-  if (tipoDaBoca === 'sorriso') {
-    boca.add(criarPlano('bocaSorriso', preto, [[-0.062, 0.016], [0, -0.022], [0.062, 0.016], [0.062, 0.0], [0, -0.036], [-0.062, 0.0]]));
-  } else if (tipoDaBoca === 'reta') {
-    boca.add(criarPlano('bocaReta', preto, [[-0.056, -0.009], [0.056, -0.009], [0.056, 0.009], [-0.056, 0.009]]));
-  } else if (tipoDaBoca === 'aberta') {
-    boca.add(criarPlano('bocaAberta', dentroDaBoca, [[-0.05, 0.016], [0.05, 0.016], [0.03, -0.036], [-0.03, -0.036]]));
-  } else if (tipoDaBoca === 'dentes') {
-    boca.add(criarPlano('bocaDentes', preto, [[-0.062, -0.024], [0.062, -0.024], [0.062, 0.024], [-0.062, 0.024]]));
-    boca.add(criarPlano('dentes', branco, [[-0.052, 0.0], [0.052, 0.0], [0.052, 0.018], [-0.052, 0.018]], 0, 0, 0.002));
-  } else if (tipoDaBoca === 'surpresa') {
-    boca.add(criarPlano('bocaSurpresa', dentroDaBoca, [[0, -0.032], [0.026, 0], [0, 0.032], [-0.026, 0]]));
-  } else if (tipoDaBoca === 'torto') {
-    // Meio sorriso de lado
-    boca.add(criarPlano('bocaTorta', preto, [[-0.05, -0.008], [0.03, -0.014], [0.064, 0.02], [0.056, 0.03], [0.024, 0.004], [-0.05, 0.008]]));
-  } else if (tipoDaBoca === 'triste') {
-    boca.add(criarPlano('bocaTriste', preto, [[-0.056, -0.022], [0, 0.012], [0.056, -0.022], [0.056, -0.006], [0, 0.028], [-0.056, -0.006]]));
-  } else if (tipoDaBoca === 'presas') {
-    boca.add(criarPlano('bocaPresas', dentroDaBoca, [[-0.054, -0.022], [0.054, -0.022], [0.054, 0.016], [-0.054, 0.016]]));
-    boca.add(criarPlano('presaEsquerda', branco, [[-0.044, 0.016], [-0.02, 0.016], [-0.032, -0.016]], 0, 0, 0.002));
-    boca.add(criarPlano('presaDireita', branco, [[0.02, 0.016], [0.044, 0.016], [0.032, -0.016]], 0, 0, 0.002));
+// ---------- Orelhas ----------
+// Peças low poly com a parte de dentro desenhada por cima (dobras em sombra translúcida).
+// Desenhadas para a orelha DIREITA da tela; a esquerda é espelhada.
+function adicionarOrelhas(grupo, tipoDasOrelhas, formato, materialDaPele, opcoes, ajuste) {
+  const escala = converterTamanho(ajuste);
+  const altura = ALTURA_DAS_ORELHAS + VARIACAO_DA_ALTURA_DAS_ORELHAS * ajuste.altura;
+  const topo = formato.perfil[formato.perfil.length - 1][1];
+  const ponto = new THREE.Vector3();
+
+  for (const lado of [-1, 1]) {
+    const orelha = new THREE.Group();
+    const desenho = new THREE.Group(); // a parte desenhada, encostada na frente da peça
+
+    if (tipoDasOrelhas === 'felinas' || tipoDasOrelhas === 'ursinho') {
+      // Orelhas de bicho no alto da cabeça, viradas para a frente
+      const angulo = lado * (tipoDasOrelhas === 'felinas' ? 0.55 : 0.75);
+      calcularPontoNaCabeca(formato, topo * 0.72 + VARIACAO_DA_ALTURA_DAS_ORELHAS * ajuste.altura * 0.5, angulo, 1.04, ponto);
+      orelha.position.copy(ponto);
+      orelha.rotation.z = -lado * 0.35; // inclinadas para fora
+      if (tipoDasOrelhas === 'felinas') {
+        const ponta = new THREE.Mesh(obterGeometria('orelhaFelina', () => new THREE.ConeGeometry(0.1, 0.2, 4)), materialDaPele);
+        ponta.scale.z = 0.45;
+        ponta.position.y = 0.07;
+        orelha.add(ponta);
+        desenho.add(criarDesenhoDaOrelha('triangulo', opcoes, 0.12, 0.17));
+        desenho.position.set(0, 0.06, 0.03);
+      } else {
+        const disco = new THREE.Mesh(obterGeometria('orelhaUrso', () => new THREE.CylinderGeometry(0.075, 0.075, 0.05, 8)), materialDaPele);
+        disco.rotation.x = Math.PI / 2; // disco de pé, virado para a frente
+        disco.position.y = 0.05;
+        orelha.add(disco);
+        desenho.add(criarDesenhoDaOrelha('redonda', opcoes, 0.12, 0.13));
+        desenho.position.set(0, 0.04, 0.027);
+      }
+    } else {
+      // Orelhas dos lados da cabeça
+      calcularPontoNaCabeca(formato, altura, lado * Math.PI / 2, 1, ponto);
+      orelha.position.copy(ponto);
+      orelha.scale.x = lado; // espelha a orelha da esquerda
+      let viradaParaFrente = 0.5; // quanto a orelha vira para a frente (radianos)
+
+      if (tipoDasOrelhas === 'pontudas') {
+        // Orelha de elfo: lâmina comprida apontando para cima e para fora
+        const lamina = new THREE.Mesh(obterGeometria('orelhaPontuda', () => new THREE.ConeGeometry(0.06, 0.24, 4)), materialDaPele);
+        lamina.scale.x = 0.35;
+        lamina.rotation.z = -0.75;
+        lamina.position.set(0.06, 0.05, 0);
+        orelha.add(lamina);
+        desenho.add(criarDesenhoDaOrelha('triangulo', opcoes, 0.06, 0.17));
+        desenho.rotation.z = -0.75;
+        desenho.position.set(0.07, 0.05, 0);
+      } else if (tipoDasOrelhas === 'caidas') {
+        // Orelha caída de cachorro, pendurada ao lado do rosto
+        const aba = new THREE.Mesh(obterGeometria('orelhaCaida', () => criarGeometriaDeBloco(0.1, 0.13, 0.24, 0.35)), materialDaPele);
+        aba.position.set(0.03, -0.08, -0.02);
+        aba.rotation.z = 0.18;
+        orelha.add(aba);
+        viradaParaFrente = 0.15;
+      } else {
+        // Orelhas humanas: disco achatado de 7 lados
+        const tamanhos = { redondas: 1, pequenas: 0.72, abano: 1.25 };
+        const tamanhoDaOrelha = tamanhos[tipoDasOrelhas] || 1;
+        const disco = new THREE.Mesh(obterGeometria('orelhaHumana', () => new THREE.CylinderGeometry(0.09, 0.085, 0.04, 7)), materialDaPele);
+        disco.rotation.z = Math.PI / 2; // de pé, com a parte chata virada para fora
+        disco.scale.set(tamanhoDaOrelha * 1.3, 1, tamanhoDaOrelha); // mais alta do que larga
+        disco.position.x = 0.025;
+        orelha.add(disco);
+        desenho.add(criarDesenhoDaOrelha('humana', opcoes, 0.12 * tamanhoDaOrelha, 0.17 * tamanhoDaOrelha));
+        desenho.rotation.y = Math.PI / 2; // o desenho olha para fora, como a orelha
+        desenho.position.x = 0.047;
+        if (tipoDasOrelhas === 'abano') viradaParaFrente = 0.85; // bem abertas
+      }
+      orelha.rotation.y = -lado * viradaParaFrente; // a da esquerda está espelhada, então gira ao contrário
+    }
+
+    orelha.scale.multiplyScalar(escala);
+    if (!opcoes.materialUnico) orelha.add(desenho);
+    grupo.add(orelha);
   }
+}
 
-  grupo.add(colocarNoRosto(boca, formato, 0, ALTURA_DA_BOCA));
+function criarDesenhoDaOrelha(tipo, opcoes, largura, altura) {
+  return criarDesenho(obterTexturaDaOrelha(tipo), opcoes, largura, altura);
 }
 
 // ---------- Cabelo ----------
@@ -558,12 +607,16 @@ function medirRaioDoPerfil(formato, altura) {
 // Ponto na superfície da casca numa altura e num ângulo em volta da cabeça
 // (ângulo 0 = frente, PI = nuca, PI/2 = lado direito da tela). Leva em conta as faces retas.
 function calcularPontoNaCasca(formato, altura, angulo, alvo = new THREE.Vector3()) {
+  return calcularPontoNaCabeca(formato, altura, angulo, FOLGA_DO_CABELO, alvo);
+}
+
+// Ponto na superfície da cabeça (folga 1) ou de uma casca maior (folga > 1)
+function calcularPontoNaCabeca(formato, altura, angulo, folga, alvo = new THREE.Vector3()) {
   const anguloDeUmaFace = (Math.PI * 2) / formato.lados;
   const distanciaAteOCentroDaFace = angulo - Math.round(angulo / anguloDeUmaFace) * anguloDeUmaFace;
   const raio = (medirRaioDoPerfil(formato, altura) * Math.cos(Math.PI / formato.lados)) /
     Math.cos(distanciaAteOCentroDaFace);
-  const raioComFolga = raio * FOLGA_DO_CABELO;
-  return alvo.set(Math.sin(angulo) * raioComFolga, altura * FOLGA_DO_CABELO, Math.cos(angulo) * raioComFolga);
+  return alvo.set(Math.sin(angulo) * raio * folga, altura * folga, Math.cos(angulo) * raio * folga);
 }
 
 function obterGeometriaDaCasca(formato, alturaDoCorte, folgaExtra = 1) {

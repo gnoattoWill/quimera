@@ -22,9 +22,11 @@
 ### 2.1 Direção de arte (a partir das referências)
 > As referências são só inspiração de estilo. Nunca copiar personagens, criaturas ou artes de outros jogos e animações.
 
-**Gráfico: low poly da era PS1/PS2**
-- Modelos com poucos polígonos e formas facetadas, com quinas visíveis.
-- Texturas pequenas, pintadas à mão e meio borradas, sem nitidez moderna.
+**Gráfico: modelo low poly × desenho detalhado (regra principal)**
+- **Só o MODELO 3D é low poly:** poucos polígonos e formas facetadas, com quinas visíveis, como na era PS1/PS2.
+- **Tudo o que é DESENHADO é detalhado e curvo:** olhos, sobrancelhas, boca, detalhes do nariz e das orelhas, costuras, e depois roupas, marcas, símbolos e detalhes de monstros. Esses desenhos têm curvas suaves, traço que afina, degradês, brilhos e pequenos detalhes (fios da sobrancelha, riscos na íris, divisão dos dentes).
+- É o **contraste** entre a forma facetada e o desenho caprichado que dá a identidade do jogo. Nada de desenho borrado ou feito com polígonos retos.
+- Texturas pequenas (64 a 256 px), mas bem desenhadas e nítidas.
 - Charme "estranho-fofo": proporções esquisitas e exageradas que ficam fofas e um pouco inquietantes ao mesmo tempo. Pense num focinho comprido demais ou num olhar vazio.
 - Cenários com ruínas de pedra, arcos quebrados, penhascos de rocha, capim dourado e árvores de folhas em placas.
 
@@ -35,12 +37,13 @@
 **Modelo dos personagens: estilo "personagem de campo" de RPG de PS1**
 > Inspiração de estilo apenas (modelos de campo dos RPGs de PS1, como Final Fantasy VII). Nunca copiar personagens, roupas ou silhuetas específicas.
 - **Formas simples:** corpo montado com blocos e cilindros de poucos lados (4 a 6), com **quinas bem visíveis** (sombreado facetado, uma cor por face).
-- **Cores chapadas por parte do corpo**, sem textura: pele, camisa, cinto, short, botas e sola, cada um com uma cor só.
+- **Cores chapadas por parte do corpo** no modelo (pele, camisa, cinto, short, botas e sola, cada um com uma cor), com os **detalhes desenhados por cima** em textura.
 - **Proporções chibi:** cabeça enorme (quase metade da altura), pernas e tronco curtos, **mãos e pés grandes**, **braços grossos**.
 - **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
 - **Cabelo:** uma "casca" com o mesmo formato da cabeça escolhida, um pouco maior, para nunca atravessar a cabeça. Espetos, franja, rabo etc. ficam apoiados nessa casca.
-- **Cabeça estilizada:** sólido de poucos lados (4, 6 ou 8) com uma **face reta na frente**. Olhos, sobrancelhas e boca são **polígonos planos** grandes colados nessa face (losangos, cunhas, trapézios); o nariz é uma cunha ou pirâmide. Nada de formas redondas e lisas.
-- **Costura** no meio dos antebraços e das panturrilhas, sempre visível.
+- **Cabeça:** o modelo é um sólido de poucos lados (4, 6 ou 8) com uma **face reta na frente**. O **rosto é desenhado** nessa face: olhos grandes de anime (íris em degradê, pupila, brilhos, cílios grossos com pontinha), sobrancelhas em pincelada que afina com fiozinhos, boca em traço curvo. O nariz pode ser um traço desenhado (estilo anime) ou uma peça low poly com sombra e narinas desenhadas.
+- **Orelhas:** peças low poly com a parte de dentro desenhada (dobras em sombra translúcida, que combina com qualquer cor de pele).
+- **Costura** no meio dos antebraços e das panturrilhas, sempre visível: faixa com a cicatriz e os pontos cruzados desenhados.
 - **Mãos são peças separadas**, encaixadas no fim do antebraço, para serem trocadas pelas armas.
 - **Esqueleto de juntas:** quadril, tronco, cabeça, ombros, cotovelos, encaixes das mãos, pernas, joelhos e tornozelos. A animação dobra essas juntas por código, sem arquivos de animação.
 
@@ -70,6 +73,7 @@
 ### 2.2 Como chegar nesse visual no Three.js
 - **Sem visual pixelado** (decisão do dono): renderizar em resolução cheia com bordas suavizadas (antialias), limitando a densidade de pixels a 2x para manter o desempenho no celular. O lado retrô vem dos modelos facetados e das texturas pintadas à mão.
 - Texturas pequenas (64–256 px) com filtro suave (`THREE.LinearFilter`).
+- Os desenhos do rosto e das costuras são feitos pelo próprio jogo com o Canvas 2D do navegador (curvas, degradês, brilhos), uma vez só, e usados como textura com fundo transparente em planos colados no modelo (`js/texturasDoRosto.js`). Assim não é preciso guardar imagens e cada desenho pode ganhar variações facilmente.
 - **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
 - Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
 - Brilhos neon com materiais emissivos e sprites aditivos para faíscas e chamas, sem pós-processamento pesado.
@@ -105,10 +109,23 @@
 | Pele | Clara, Pêssego, Morena, Canela, Escura, Retinta, Verde-pálido, Lilás |
 | Cabeça | Redonda, Oval, Larga, Quadrada, Hexagonal, Queixo fino, Pera, Cabeção |
 | Cabelo | Careca, Curto, Tigela, Franja, Topete, Espetado, Moicano, Rabo, Coque, Chiquinhas, Longo |
+| Orelhas | Redondas, Pequenas, De abano, Pontudas, Caídas, Felinas, Ursinho |
 | Sobrancelha | Finas, Grossas, Bravas, Tristes, Arqueadas, Curtas, Cortada, Monocelha |
-| Olhos | Pontinhos, Losango, Grandes, Amêndoa, Sonolentos, Bravos, Brilhantes, Vazios, Fechados |
-| Nariz | Botão, Pontudo, Arrebitado, Triângulo, Largo, Batata, Reto, Focinho |
-| Boca | Sorriso, Reta, Torto, Triste, Aberta, Dentes, Presas, Surpresa |
+| Olhos | Anime, Anime fofo, Anime estrela, Bravos, Sonolentos, Amêndoa, Desenho, Pontinhos, Réptil, Brilhantes, Vazios, Fechados |
+| Nariz | Traço, Sombrinha (desenhados), Botão, Pontudo, Arrebitado, Triângulo, Largo, Batata, Reto, Focinho (3D) |
+| Boca | Sorriso, Gatinho, Reta, Torto, Triste, Aberta, Dentes, Presas, Surpresa |
+
+**Ajustes finos** (controles deslizantes que aparecem em cima da grade de opções):
+| Parte | Tamanho | Altura | Distância entre os dois lados |
+|---|---|---|---|
+| Olhos | sim | sim | sim |
+| Sobrancelha | sim | sim | sim |
+| Nariz | sim | sim | — |
+| Boca | sim | sim | — |
+| Orelhas | sim | sim | — |
+
+- Tamanho: de 65% a 135%. Altura: até 4,5 cm para cima ou para baixo (orelhas: 7 cm). Distância: até 3,5 cm.
+- Mexer no controle muda o personagem na hora; ao soltar, as miniaturas são redesenhadas. **Cancelar** desfaz também os ajustes.
 
 - A **grade de prévias** mostra a cabeça atual com cada opção daquela categoria. A opção escolhida fica destacada.
 - O personagem gira devagar no tanque para mostrar os lados e a nuca.

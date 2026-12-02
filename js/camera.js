@@ -128,11 +128,15 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
   definirCentroDaCurvatura(centroDaCurvaturaAtual);
 
   // Desloca a imagem para o lado (na criação, o tanque fica na metade esquerda).
-  // Os números são proporções da tela, então funciona em qualquer tamanho.
+  // Atenção: setViewOffset também muda a proporção da câmera para largura/altura que
+  // recebe. Por isso passamos a proporção real da tela; senão a imagem fica esticada.
+  const proporcaoDaTela = window.innerWidth / window.innerHeight;
   if (Math.abs(deslocamentoNaTelaAtual) > 0.001) {
-    camera.setViewOffset(1, 1, deslocamentoNaTelaAtual, 0, 1, 1);
+    camera.setViewOffset(proporcaoDaTela, 1, deslocamentoNaTelaAtual * proporcaoDaTela, 0, proporcaoDaTela, 1);
   } else if (camera.view && camera.view.enabled) {
     camera.clearViewOffset();
+    camera.aspect = proporcaoDaTela;
+    camera.updateProjectionMatrix();
   }
 }
 
