@@ -2,6 +2,7 @@
 // Usado na tela dos tanques e na criação de personagem.
 import * as THREE from 'three';
 import { montarPersonagem } from './personagem.js';
+import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 
 const RAIO_DO_TANQUE = 0.6;
 const ALTURA_DO_TANQUE = 2.4;
@@ -74,15 +75,15 @@ export function criarTanqueDeVidro() {
     bolhas.push(bolha);
   }
 
-  return { grupo, pessoa, bolhas };
+  return { grupo, pessoa, bolhas, juntas: null, estadoDaAnimacao: criarEstadoDaAnimacao() };
 }
 
 // aparencia: mostra o personagem com essa aparência. null: mostra a silhueta apagada.
 export function mostrarPessoaNoTanque(tanque, aparencia) {
   if (aparencia) {
-    montarPersonagem(tanque.pessoa, aparencia);
+    tanque.juntas = montarPersonagem(tanque.pessoa, aparencia);
   } else {
-    montarPersonagem(tanque.pessoa, null, { materialUnico: obterPecasDoTanque().materialDaSilhueta });
+    tanque.juntas = montarPersonagem(tanque.pessoa, null, { materialUnico: obterPecasDoTanque().materialDaSilhueta });
   }
 }
 
@@ -95,4 +96,6 @@ export function animarTanque(tanque, segundosDesdeUltimoQuadro, tempoDaAnimacao,
   }
   tanque.pessoa.position.y = ALTURA_DOS_PES_DA_PESSOA + Math.sin(tempoDaAnimacao * 1.3 + fase * 2) * 0.05;
   tanque.pessoa.rotation.y = Math.sin(tempoDaAnimacao * 0.5 + fase) * 0.3;
+  // Parado no líquido: só respira e olha em volta
+  animarPersonagem(tanque.juntas, tanque.estadoDaAnimacao, segundosDesdeUltimoQuadro, 0);
 }

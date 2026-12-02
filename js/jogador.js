@@ -2,12 +2,11 @@
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { montarPersonagem } from './personagem.js';
+import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 
 const VELOCIDADE_DO_JOGADOR = 4.5; // metros por segundo com o joystick no máximo
 const VELOCIDADE_DE_VIRAR = 12; // quão rápido o corpo gira para a direção do movimento
 const RAIO_DO_JOGADOR = 0.4;
-const ALTURA_DO_BALANCO = 0.08; // pulinho do corpo ao andar
-const RITMO_DO_BALANCO = 14;
 
 export function criarJogador() {
   const modelo = new THREE.Group();
@@ -28,14 +27,16 @@ export function criarJogador() {
   return {
     modelo,
     partesDoCorpo,
+    juntas: null, // preenchidas por vestirJogador
+    estadoDaAnimacao: criarEstadoDaAnimacao(),
     anguloDoCorpo: 0,
-    tempoAndando: 0,
+    velocidadeDeGiro: 0, // radianos por segundo, para inclinar o corpo nas curvas
   };
 }
 
 // Monta o corpo do jogador com a aparência escolhida na criação de personagem
 export function vestirJogador(jogador, aparencia) {
-  montarPersonagem(jogador.partesDoCorpo, aparencia, { usarCurvatura: true });
+  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, aparencia, { usarCurvatura: true });
 }
 
 // Move o jogador conforme o joystick. A câmera não gira, então
@@ -51,18 +52,17 @@ export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limit
     posicao.z += joystick.direcaoY * passo;
 
     virarCorpoPara(jogador, Math.atan2(joystick.direcaoX, joystick.direcaoY), segundosDesdeUltimoQuadro);
-    jogador.tempoAndando += segundosDesdeUltimoQuadro * intensidade;
   } else {
-    jogador.tempoAndando = 0;
+    jogador.velocidadeDeGiro = 0;
   }
 
   empurrarParaForaDosObstaculos(posicao, obstaculos);
   posicao.x = THREE.MathUtils.clamp(posicao.x, -limiteDoMapa, limiteDoMapa);
   posicao.z = THREE.MathUtils.clamp(posicao.z, -limiteDoMapa, limiteDoMapa);
 
-  // Pulinho ao andar
-  jogador.partesDoCorpo.position.y =
-    Math.abs(Math.sin(jogador.tempoAndando * RITMO_DO_BALANCO)) * ALTURA_DO_BALANCO;
+  animarPersonagem(
+    jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidade, jogador.velocidadeDeGiro
+  );
 }
 
 // Gira suavemente pelo caminho mais curto até o ângulo desejado
@@ -70,7 +70,9 @@ function virarCorpoPara(jogador, anguloDesejado, segundosDesdeUltimoQuadro) {
   let diferenca = anguloDesejado - jogador.anguloDoCorpo;
   diferenca = Math.atan2(Math.sin(diferenca), Math.cos(diferenca));
   const fracaoDoGiro = Math.min(VELOCIDADE_DE_VIRAR * segundosDesdeUltimoQuadro, 1);
-  jogador.anguloDoCorpo += diferenca * fracaoDoGiro;
+  const giroNesteQuadro = diferenca * fracaoDoGiro;
+  jogador.anguloDoCorpo += giroNesteQuadro;
+  jogador.velocidadeDeGiro = segundosDesdeUltimoQuadro > 0 ? giroNesteQuadro / segundosDesdeUltimoQuadro : 0;
   jogador.modelo.rotation.y = jogador.anguloDoCorpo;
 }
 
