@@ -10,7 +10,12 @@ import {
 import { mostrarPessoaNoTanque } from './tanqueDeVidro.js';
 import { desenharPrevia } from './previasDeAparencia.js';
 import { atualizarMundoDoHub } from './mundoDoHub.js';
-import { enquadrarTanque } from './camera.js';
+import { enquadrarTanque, comecarTransicaoDeCamera } from './camera.js';
+
+// Categorias da cabeça: ao escolher estas, a câmera aproxima do rosto
+const CATEGORIAS_DO_ROSTO = new Set(['formatoDaCabeca', 'cabelo', 'orelhas', 'sobrancelha', 'olhos', 'nariz', 'boca']);
+const VELOCIDADE_DO_GIRO_COM_O_DEDO = 0.012; // radianos por pixel arrastado
+const SUAVIDADE_DO_GIRO = 6; // ao voltar o rosto para a frente
 
 export const NOME_PADRAO = 'Filho';
 export const TAMANHO_MAXIMO_DO_NOME = 12;
@@ -45,6 +50,17 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
   let categoriaAberta = null; // categoria da grade aberta (null = mostrando a lista)
   let opcaoAntesDeAbrir = null; // para o "Cancelar" desfazer
   let ajustesAntesDeAbrir = null;
+  let estaVendoORosto = false; // câmera perto do rosto
+  let anguloDoPersonagem = 0; // giro do personagem no tubo (0 = de frente)
+  let anguloDesejado = 0;
+
+  function aproximarDoRosto(deveAproximar) {
+    if (deveAproximar === estaVendoORosto) return;
+    estaVendoORosto = deveAproximar;
+    comecarTransicaoDeCamera();
+    // Ao aproximar, vira o rosto para a frente (pela volta mais curta)
+    if (deveAproximar) anguloDesejado = Math.round(anguloDoPersonagem / (Math.PI * 2)) * Math.PI * 2;
+  }
 
   // O teclado de alguns celulares Android ignora o maxLength enquanto a palavra está sendo
   // digitada (com sugestões). Por isso o nome também é cortado aqui, a cada letra.
@@ -85,6 +101,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
     botoesDasCategorias.hidden = true;
     botoesDaGrade.hidden = false;
     tituloDaGrade.textContent = categoria.nome;
+    aproximarDoRosto(CATEGORIAS_DO_ROSTO.has(categoria.id));
     criarControlesDeAjuste(categoria);
     desenharGrade();
   }
@@ -143,6 +160,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
   }
 
   function fecharGrade() {
+    aproximarDoRosto(false);
     categoriaAberta = null;
     gradeDeOpcoes.hidden = true;
     listaDeCategorias.hidden = false;
@@ -207,19 +225,33 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
       campoDoNome.value = '';
       confirmacaoDeCriacao.hidden = true;
       interfaceDeCriacao.hidden = false;
+      estaVendoORosto = false;
+      anguloDoPersonagem = 0;
+      anguloDesejado = 0;
       mostrarFaseDaAparencia(); // a silhueta do tanque ganha cor
     },
 
     sair() {
       interfaceDeCriacao.hidden = true;
       confirmacaoDeCriacao.hidden = true;
+      if (tanque) for (const bolha of tanque.bolhas) bolha.visible = true;
     },
 
     atualizar(segundosDesdeUltimoQuadro) {
       atualizarMundoDoHub(mundo, segundosDesdeUltimoQuadro);
-      // Gira mais que nos outros tanques, para mostrar os lados e a nuca (rabo, coque, moicano)
-      tanque.pessoa.rotation.y = Math.sin(mundo.tempoDaAnimacao * 0.6) * 0.8;
-      enquadrarTanque(mundo.camera, tanque.grupo.position, 'criacao', segundosDesdeUltimoQuadro);
+      // O personagem fica virado para onde o jogador girou com o dedo
+      const fracao = 1 - Math.exp(-SUAVIDADE_DO_GIRO * segundosDesdeUltimoQuadro);
+      anguloDoPersonagem += (anguloDesejado - anguloDoPersonagem) * fracao;
+      tanque.pessoa.rotation.y = anguloDoPersonagem;
+      // Perto do rosto, as bolhas atrapalham a visão: somem até a câmera se afastar
+      for (const bolha of tanque.bolhas) bolha.visible = !estaVendoORosto;
+      enquadrarTanque(mundo.camera, tanque.grupo.position, estaVendoORosto ? 'criacaoRosto' : 'criacao', segundosDesdeUltimoQuadro);
+    },
+
+    // Arrastar o dedo para os lados gira o personagem dentro do tubo
+    aoArrastar(deslocamentoX) {
+      anguloDesejado += deslocamentoX * VELOCIDADE_DO_GIRO_COM_O_DEDO;
+      anguloDoPersonagem = anguloDesejado;
     },
   };
 }

@@ -133,7 +133,8 @@
 - Mexer no controle muda o personagem na hora; ao soltar, as miniaturas são redesenhadas. **Cancelar** desfaz também os ajustes.
 
 - A **grade de prévias** mostra a cabeça atual com cada opção daquela categoria. A opção escolhida fica destacada.
-- O personagem gira devagar no tanque para mostrar os lados e a nuca.
+- **Girar o personagem:** arrastar o dedo para os lados na área do tubo gira o personagem, para ver os lados e a nuca. Ele fica virado para onde o jogador deixar.
+- **Zoom no rosto:** ao abrir Cabeça, Cabelo, Orelhas, Sobrancelha, Olhos, Nariz ou Boca, a câmera se aproxima do rosto, que vira para a frente sozinho (e as bolhas do tubo somem para não atrapalhar). Ao fechar a grade, a câmera volta a mostrar o corpo inteiro. Pele mostra o corpo inteiro.
 - A cor do cabelo é fixa por enquanto (não é uma categoria).
 
 ## 5. Controles

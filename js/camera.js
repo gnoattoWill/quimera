@@ -25,6 +25,8 @@ const ENQUADRAMENTOS_DO_TANQUE = {
   escolha: { distancia: 6.6, altura: 2.0, alturaDoAlvo: 0.95, deslocamentoNaTela: 0 },
   // Criação: tanque mais perto e na metade esquerda da tela (a direita é das categorias)
   criacao: { distancia: 5.0, altura: 2.0, alturaDoAlvo: 1.7, deslocamentoNaTela: 0.22 },
+  // Criação, escolhendo partes da cabeça: bem perto do rosto (que fica a ~1,78 m do chão no tubo)
+  criacaoRosto: { distancia: 2.15, altura: 1.9, alturaDoAlvo: 1.78, deslocamentoNaTela: 0.22 },
 };
 
 // Suavidade: maior = chega mais rápido. Depois de cada troca de enquadramento, a câmera

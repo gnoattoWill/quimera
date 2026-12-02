@@ -42,6 +42,9 @@ const acoes = {
   aoDeslizar: () => {}, // (direcaoX, direcaoY, nomeDaDirecao): direção com tamanho 1
   aoTocarComDoisDedos: () => {}, // ()
   aoFazerPinca: () => {}, // (fator): < 1 dedos se afastaram, > 1 se aproximaram
+  // Arrasto nas telas sem joystick (ex.: girar o personagem na criação):
+  // (deslocamentoX, deslocamentoY) em pixels desde o último movimento
+  aoArrastar: () => {},
 };
 
 // Dedos encostados agora: id do toque -> posição { x, y }
@@ -52,6 +55,8 @@ let idDoDedoPrincipal = null;
 let estadoDoDedoPrincipal = DEDO_INDEFINIDO;
 let origemX = 0;
 let origemY = 0;
+let posicaoAnteriorX = 0;
+let posicaoAnteriorY = 0;
 let momentoDoInicioDoToque = 0;
 let temporizadorDoSegurar = null;
 
@@ -143,6 +148,8 @@ function comecarDedoPrincipal(evento) {
   estadoDoDedoPrincipal = DEDO_INDEFINIDO;
   origemX = evento.clientX;
   origemY = evento.clientY;
+  posicaoAnteriorX = origemX;
+  posicaoAnteriorY = origemY;
   momentoDoInicioDoToque = performance.now();
 
   // Se o dedo ficar parado até o tempo acabar, vira "segurar"
@@ -168,9 +175,15 @@ function moverDedoPrincipal(evento) {
     ligarJoystick();
   }
 
-  if (estadoDoDedoPrincipal === DEDO_ARRASTANDO && joystick.estaAtivo) {
-    moverJoystick(deslocamentoX, deslocamentoY);
+  if (estadoDoDedoPrincipal === DEDO_ARRASTANDO) {
+    if (joystick.estaAtivo) {
+      moverJoystick(deslocamentoX, deslocamentoY);
+    } else if (!joystickEstaHabilitado) {
+      acoes.aoArrastar(evento.clientX - posicaoAnteriorX, evento.clientY - posicaoAnteriorY);
+    }
   }
+  posicaoAnteriorX = evento.clientX;
+  posicaoAnteriorY = evento.clientY;
 }
 
 function terminarDedoPrincipal(evento) {
