@@ -1,6 +1,7 @@
-// O personagem do jogador: corpo provisório de formas simples, movimento e colisão.
+// O personagem do jogador: aparência, movimento e colisão.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
+import { montarPersonagem } from './personagem.js';
 
 const VELOCIDADE_DO_JOGADOR = 4.5; // metros por segundo com o joystick no máximo
 const VELOCIDADE_DE_VIRAR = 12; // quão rápido o corpo gira para a direção do movimento
@@ -11,28 +12,8 @@ const RITMO_DO_BALANCO = 14;
 export function criarJogador() {
   const modelo = new THREE.Group();
 
-  // Corpo e cabeça
-  const corpo = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.35, 0.5, 2, 6),
-    criarMaterialCurvado({ color: 0xe8a0b8 })
-  );
-  corpo.position.y = 0.6;
-
-  const cabeca = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.38, 0),
-    criarMaterialCurvado({ color: 0xf2c6a0 })
-  );
-  cabeca.position.y = 1.3;
-
-  // "Nariz" para mostrar para onde o personagem está virado
-  const nariz = new THREE.Mesh(
-    new THREE.BoxGeometry(0.14, 0.14, 0.25),
-    criarMaterialCurvado({ color: 0xff3d8a, emissive: 0x4a0020 })
-  );
-  nariz.position.set(0, 1.3, 0.38);
-
+  // O corpo é montado com a aparência do save (ver vestirJogador)
   const partesDoCorpo = new THREE.Group();
-  partesDoCorpo.add(corpo, cabeca, nariz);
   modelo.add(partesDoCorpo);
 
   // Sombra redonda simples no chão (bem mais leve que sombra de verdade)
@@ -50,6 +31,11 @@ export function criarJogador() {
     anguloDoCorpo: 0,
     tempoAndando: 0,
   };
+}
+
+// Monta o corpo do jogador com a aparência escolhida na criação de personagem
+export function vestirJogador(jogador, aparencia) {
+  montarPersonagem(jogador.partesDoCorpo, aparencia, { usarCurvatura: true });
 }
 
 // Move o jogador conforme o joystick. A câmera não gira, então

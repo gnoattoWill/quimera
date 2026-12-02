@@ -2,13 +2,13 @@
 import {
   criarHub, LIMITE_DO_HUB, obstaculosDoHub, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB,
 } from './hub.js';
-import { criarJogador, moverJogador } from './jogador.js';
+import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import {
   criarCamera, posicionarCameraNoJogador, seguirJogador, multiplicarZoom, ajustarNeblinaAoZoom,
 } from './camera.js';
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado } from './save.js';
+import { contarTempoJogado, obterSaveAtual } from './save.js';
 
 const SETAS_DAS_DIRECOES = { esquerda: '←', direita: '→', cima: '↑', baixo: '↓' };
 
@@ -24,6 +24,7 @@ export function criarTelaDoHub() {
     usaJoystick: true,
 
     entrar() {
+      vestirJogador(jogador, obterSaveAtual().aparencia);
       // O personagem aparece na frente dos tanques
       jogador.modelo.position.set(0, 0, 2);
       posicionarCameraNoJogador(camera, jogador.modelo.position);

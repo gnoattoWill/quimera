@@ -35,6 +35,37 @@
     </div>
   </div>
 
+  <!-- Criação de personagem: primeiro o nome, depois a aparência -->
+  <div id="interfaceDeCriacao" hidden>
+    <div id="faseDoNome">
+      <form id="formularioDoNome" autocomplete="off">
+        <label for="campoDoNome">Qual o nome do personagem?</label>
+        <input id="campoDoNome" type="text" enterkeyhint="done" autocapitalize="words" spellcheck="false">
+        <div class="dicaDoNome">Até 12 letras. Em branco, vira "Filho".</div>
+        <div class="botoesDeBaixo">
+          <button type="button" id="botaoVoltarDoNome" class="botaoSecundario">Voltar</button>
+          <button type="submit" class="botaoPrincipal">Continuar</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="faseDaAparencia" hidden>
+      <div id="nomeNaCriacao"></div>
+      <div id="painelDaDireita">
+        <div id="listaDeCategorias"></div>
+        <div id="gradeDeOpcoes" hidden>
+          <button type="button" id="botaoVoltarDaGrade" class="botaoSecundario">‹ Categorias</button>
+          <div id="tituloDaGrade"></div>
+          <div id="itensDaGrade"></div>
+        </div>
+      </div>
+      <div class="botoesDeBaixo">
+        <button type="button" id="botaoVoltarDaAparencia" class="botaoSecundario">Voltar</button>
+        <button type="button" id="botaoPronto" class="botaoPrincipal">Pronto</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pergunta antes de apagar um save -->
   <div id="confirmacaoDeApagar" hidden>
     <div class="caixaDeConfirmacao">

@@ -71,6 +71,26 @@
 - A linha de costura nos antebraços e nas panturrilhas aparece sempre e não pode ser removida.
 - Ao confirmar, o **cilindro abre** e o personagem sai no HUB.
 
+### 4.1 Nome
+- Aparece antes da customização, ao escolher um tanque vazio.
+- **Até 12 caracteres, opcional.** Em branco, o personagem se chama **"Filho"**.
+- O save só é criado quando o jogador toca em **Pronto** no fim da customização. **Voltar** no nome retorna aos tanques sem criar nada.
+
+### 4.2 Opções de cada categoria (formas simples por enquanto; arte final na etapa 20)
+| Categoria | Opções |
+|---|---|
+| Pele | Clara, Pêssego, Morena, Canela, Escura, Retinta, Verde-pálido, Lilás |
+| Cabeça | Redonda, Oval, Larga, Quadrada |
+| Cabelo | Careca, Curto, Moicano, Franja, Rabo, Espetado |
+| Sobrancelha | Finas, Grossas, Bravas, Tristes |
+| Olhos | Pontinhos, Grandes, Sonolentos, Brilhantes, Vazios |
+| Nariz | Botão, Pontudo, Largo, Focinho |
+| Boca | Sorriso, Reta, Aberta, Dentes, Surpresa |
+
+- A **grade de prévias** mostra a cabeça atual com cada opção daquela categoria. A opção escolhida fica destacada.
+- O personagem gira devagar no tanque para mostrar os lados e a nuca.
+- A cor do cabelo é fixa por enquanto (não é uma categoria).
+
 ## 5. Controles
 - **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte e a câmera fica atrás e acima do personagem.
 - **Movimento:** em 360°, com um **joystick flutuante** que aparece onde o dedo encosta, em qualquer parte da tela.
