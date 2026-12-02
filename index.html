@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <!-- Impede zoom com pinça e ajusta o jogo à tela do celular, inclusive com entalhe (notch) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0614">
+  <title>Quimera</title>
+  <link rel="stylesheet" href="./css/estilo.css">
+
+  <!-- Mapa de importação: faz "three" apontar para a cópia local da biblioteca (funciona offline e no GitHub Pages) -->
+  <script type="importmap">
+    { "imports": { "three": "./lib/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="telaDoJogo"></canvas>
+
+  <!-- Contador de quadros por segundo, só para teste -->
+  <div id="contadorDeFps">-- FPS</div>
+
+  <!-- Aparece só se o celular estiver deitado -->
+  <div id="avisoDeOrientacao">Vire o celular na vertical</div>
+
+  <script type="module" src="./js/principal.js"></script>
+</body>
+</html>
