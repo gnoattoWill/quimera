@@ -1,17 +1,21 @@
 // Animação do personagem feita por código (sem arquivos de animação), dobrando as juntas
-// montadas em personagem.js. Estilo atlético e exagerado, de plataforma 3D dos anos 90:
-// - correndo: passadas largas, joelhos altos, braços balançando com os cotovelos dobrados,
-//   tronco inclinado para a frente e torcendo, corpo quicando a cada passo;
-// - nas curvas: o corpo inclina para dentro, como quem corre de verdade;
-// - parado: respiração (peito sobe e desce), braços soltos e a cabeça olhando em volta.
-import { ALTURA_DO_QUADRIL } from './personagem.js';
+// montadas em personagem.js. Estilo atlético e bem exagerado, de plataforma 3D dos anos 90:
+// - correndo: passadas enormes, joelhos lá no alto, braços bombeando com os cotovelos
+//   dobrados, tronco bem inclinado e torcendo, corpo quicando a cada passo;
+// - "achatar e esticar": o corpo achata quando o pé bate no chão e estica no ar;
+// - arrancada e freada: inclina mais para a frente ao arrancar e joga o corpo para trás ao frear;
+// - nas curvas: o corpo deita para dentro da curva;
+// - parado: respiração forte, peso passando de um pé para o outro, cabeça olhando em volta.
+import { ALTURA_DO_QUADRIL, COMPRIMENTO_DA_COXA, COMPRIMENTO_DA_CANELA } from './personagem.js';
 
-const PASSADAS_POR_SEGUNDO_ANDANDO = 1.4;
-const PASSADAS_POR_SEGUNDO_CORRENDO = 2.8;
+const PASSADAS_POR_SEGUNDO_ANDANDO = 1.6;
+const PASSADAS_POR_SEGUNDO_CORRENDO = 3.4;
 const SUAVIDADE_DA_INTENSIDADE = 10; // quão rápido passa de parado para correndo
 const SUAVIDADE_DA_INCLINACAO = 8;
-const INCLINACAO_MAXIMA_NA_CURVA = 0.35; // radianos
-const RITMO_DA_RESPIRACAO = 2.2;
+const INCLINACAO_MAXIMA_NA_CURVA = 0.5; // radianos
+const RITMO_DA_RESPIRACAO = 2.4;
+const FORCA_DA_ARRANCADA = 0.09; // quanto a mudança de velocidade inclina o corpo
+const SUAVIDADE_DA_ARRANCADA = 5;
 
 // Estado guardado entre um quadro e outro, um por personagem
 export function criarEstadoDaAnimacao() {
@@ -20,6 +24,7 @@ export function criarEstadoDaAnimacao() {
     tempoParado: 0,
     intensidadeSuavizada: 0,
     inclinacaoNaCurva: 0,
+    inclinacaoDaArrancada: 0, // positiva ao arrancar (para a frente), negativa ao frear (para trás)
   };
 }
 
@@ -27,11 +32,19 @@ export function criarEstadoDaAnimacao() {
 // velocidadeDeGiro: quanto o corpo está virando, em radianos por segundo (positivo = para a esquerda).
 export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, intensidadeDoMovimento, velocidadeDeGiro = 0) {
   if (!partes) return;
+  const intervalo = Math.max(segundosDesdeUltimoQuadro, 0.0001);
 
   const fracao = 1 - Math.exp(-SUAVIDADE_DA_INTENSIDADE * segundosDesdeUltimoQuadro);
+  const intensidadeAnterior = estado.intensidadeSuavizada;
   estado.intensidadeSuavizada += (intensidadeDoMovimento - estado.intensidadeSuavizada) * fracao;
   const corrida = estado.intensidadeSuavizada; // 0 = parado, 1 = correndo
   const parado = 1 - corrida;
+
+  // Arrancada e freada: quanto a velocidade mudou neste quadro
+  const mudancaDeVelocidade = (estado.intensidadeSuavizada - intensidadeAnterior) / intervalo;
+  const inclinacaoDesejadaDaArrancada = Math.max(-0.5, Math.min(0.4, mudancaDeVelocidade * FORCA_DA_ARRANCADA));
+  const fracaoDaArrancada = 1 - Math.exp(-SUAVIDADE_DA_ARRANCADA * segundosDesdeUltimoQuadro);
+  estado.inclinacaoDaArrancada += (inclinacaoDesejadaDaArrancada - estado.inclinacaoDaArrancada) * fracaoDaArrancada;
 
   // Passadas mais rápidas quanto mais rápido anda
   const passadasPorSegundo =
@@ -41,51 +54,66 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
 
   const balanco = Math.sin(estado.faseDaPassada); // -1 a 1: qual perna está na frente
   const subida = Math.cos(estado.faseDaPassada); // usado para dobrar o joelho que volta
+  const respiracao = Math.sin(estado.tempoParado * RITMO_DA_RESPIRACAO);
+  const trocaDePeso = Math.sin(estado.tempoParado * 0.9); // parado, passa o peso de um pé para o outro
 
-  // ----- Pernas: coxa vai e volta, joelho dobra quando a perna vem para a frente -----
+  // ----- Pernas: passadas enormes, joelho sobe alto quando a perna vem para a frente -----
   // (rotação negativa leva a perna para a frente; positiva dobra o joelho para trás)
-  const aberturaDaPassada = 0.8 * corrida;
-  partes.pernaEsquerda.rotation.x = -balanco * aberturaDaPassada;
-  partes.pernaDireita.rotation.x = balanco * aberturaDaPassada;
-  partes.joelhoEsquerdo.rotation.x = corrida * (0.2 + 1.1 * Math.max(0, subida));
-  partes.joelhoDireito.rotation.x = corrida * (0.2 + 1.1 * Math.max(0, -subida));
+  const aberturaDaPassada = 1.05 * corrida;
+  partes.pernaEsquerda.rotation.x = -balanco * aberturaDaPassada - Math.max(0, subida) * 0.5 * corrida;
+  partes.pernaDireita.rotation.x = balanco * aberturaDaPassada - Math.max(0, -subida) * 0.5 * corrida;
+  partes.joelhoEsquerdo.rotation.x = corrida * (0.25 + 1.6 * Math.max(0, subida));
+  partes.joelhoDireito.rotation.x = corrida * (0.25 + 1.6 * Math.max(0, -subida));
   partes.tornozeloEsquerdo.rotation.x = 0;
   partes.tornozeloDireito.rotation.x = 0;
+  // Parado: pernas um pouco abertas, base firme
+  partes.pernaEsquerda.rotation.z = -0.06 * parado;
+  partes.pernaDireita.rotation.z = 0.06 * parado;
 
-  // ----- Braços: cada um balança junto com a perna do outro lado -----
-  const balancoDosBracos = 0.95 * corrida;
-  partes.ombroEsquerdo.rotation.x = balanco * balancoDosBracos;
-  partes.ombroDireito.rotation.x = -balanco * balancoDosBracos;
-  // Parado: braços quase retos e um pouco abertos. Correndo: cotovelos bem dobrados.
-  const respiracao = Math.sin(estado.tempoParado * RITMO_DA_RESPIRACAO);
-  partes.cotoveloEsquerdo.rotation.x = -(0.15 + 1.2 * corrida);
-  partes.cotoveloDireito.rotation.x = -(0.15 + 1.2 * corrida);
-  const aberturaDosBracos = 0.14 + 0.1 * corrida + 0.02 * respiracao * parado;
+  // ----- Braços: bombeiam forte, cada um junto com a perna do outro lado -----
+  const balancoDosBracos = 1.35 * corrida;
+  partes.ombroEsquerdo.rotation.x = balanco * balancoDosBracos - 0.15 * corrida;
+  partes.ombroDireito.rotation.x = -balanco * balancoDosBracos - 0.15 * corrida;
+  // Correndo: cotovelos bem dobrados, e dobram mais quando o braço vem para a frente
+  partes.cotoveloEsquerdo.rotation.x = -(0.2 + corrida * (1.3 + 0.4 * Math.max(0, -balanco)));
+  partes.cotoveloDireito.rotation.x = -(0.2 + corrida * (1.3 + 0.4 * Math.max(0, balanco)));
+  const aberturaDosBracos = 0.2 + 0.12 * corrida + 0.04 * respiracao * parado;
   partes.ombroEsquerdo.rotation.z = -aberturaDosBracos;
   partes.ombroDireito.rotation.z = aberturaDosBracos;
 
-  // ----- Tronco: inclina para a frente e torce no ritmo das passadas -----
-  partes.tronco.rotation.x = 0.28 * corrida;
-  partes.tronco.rotation.y = balanco * 0.2 * corrida;
-  // Respiração: o peito sobe e desce só quando parado
-  partes.peito.scale.y = 1 + 0.025 * respiracao * parado;
+  // ----- Tronco: bem inclinado para a frente, torcendo no ritmo das passadas -----
+  partes.tronco.rotation.x = 0.32 * corrida + estado.inclinacaoDaArrancada;
+  partes.tronco.rotation.y = balanco * 0.32 * corrida;
+  partes.tronco.rotation.z = trocaDePeso * 0.05 * parado;
+  // Respiração forte quando parado: peito enche e esvazia
+  partes.peito.scale.y = 1 + 0.05 * respiracao * parado;
+  partes.peito.scale.x = 1 + 0.025 * respiracao * parado;
 
-  // ----- Quadril: quica duas vezes por passada (mais baixo quando as pernas estão abertas) -----
-  partes.quadril.position.y = ALTURA_DO_QUADRIL + corrida * (0.05 * subida * subida - 0.035);
-  partes.quadril.rotation.y = -balanco * 0.12 * corrida; // quadril torce ao contrário do tronco
+  // ----- Quadril: quica alto duas vezes por passada -----
+  const pernasAbertas = balanco * balanco; // 1 quando o pé bate no chão, 0 no meio do passo
+  partes.quadril.position.y = ALTURA_DO_QUADRIL + corrida * (0.09 * (1 - pernasAbertas) - 0.06)
+    + 0.008 * respiracao * parado;
+  partes.quadril.position.x = trocaDePeso * 0.025 * parado;
+  partes.quadril.rotation.y = -balanco * 0.2 * corrida; // quadril torce ao contrário do tronco
+  partes.quadril.rotation.x = 0;
+
+  // ----- Achatar e esticar: achata quando o pé bate no chão, estica no ar -----
+  const achatamento = corrida * (0.07 * pernasAbertas - 0.04);
+  partes.quadril.scale.set(1 + achatamento * 0.5, 1 - achatamento, 1 + achatamento * 0.5);
 
   // ----- Inclinação na curva: o corpo deita para dentro da curva -----
   const inclinacaoDesejada = Math.max(
     -INCLINACAO_MAXIMA_NA_CURVA,
-    Math.min(INCLINACAO_MAXIMA_NA_CURVA, -velocidadeDeGiro * 0.05 * corrida)
+    Math.min(INCLINACAO_MAXIMA_NA_CURVA, -velocidadeDeGiro * 0.07 * corrida)
   );
   const fracaoDaInclinacao = 1 - Math.exp(-SUAVIDADE_DA_INCLINACAO * segundosDesdeUltimoQuadro);
   estado.inclinacaoNaCurva += (inclinacaoDesejada - estado.inclinacaoNaCurva) * fracaoDaInclinacao;
   partes.quadril.rotation.z = estado.inclinacaoNaCurva;
 
-  // ----- Cabeça: parado, olha devagar para os lados -----
-  partes.cabeca.rotation.y = Math.sin(estado.tempoParado * 0.5) * 0.25 * parado;
-  partes.cabeca.rotation.x = -0.1 * corrida; // correndo, levanta o queixo para olhar à frente
+  // ----- Cabeça: correndo, balança com o passo e olha à frente; parado, olha em volta -----
+  partes.cabeca.rotation.y = Math.sin(estado.tempoParado * 0.5) * 0.35 * parado - balanco * 0.15 * corrida;
+  partes.cabeca.rotation.x = -0.26 * corrida - estado.inclinacaoDaArrancada * 0.6 + 0.03 * respiracao * parado;
+  partes.cabeca.rotation.z = 0;
 }
 
 // ---------- Poses especiais (usadas no despertar do tanque) ----------
@@ -100,8 +128,9 @@ function zerarPose(partes) {
     junta.rotation.set(0, 0, 0);
   }
   partes.quadril.rotation.set(0, 0, 0);
-  partes.quadril.position.y = ALTURA_DO_QUADRIL;
-  partes.peito.scale.y = 1;
+  partes.quadril.position.set(0, ALTURA_DO_QUADRIL, 0);
+  partes.quadril.scale.set(1, 1, 1);
+  partes.peito.scale.set(1, 1, 1);
 }
 
 // Dormindo no líquido: cabeça baixa, braços boiando para os lados, pernas soltas
@@ -153,8 +182,10 @@ export function somarPoseAgachado(partes, quantoAgachado) {
   // Pés retos no chão: o tornozelo desfaz o giro de coxa + joelho
   partes.tornozeloEsquerdo.rotation.x -= dobraDoJoelho - dobraDaCoxa;
   partes.tornozeloDireito.rotation.x -= dobraDoJoelho - dobraDaCoxa;
-  // Quadril desce o quanto as pernas dobradas encurtam
-  partes.quadril.position.y -= 0.25 * quantoAgachado;
+  // Quadril desce o quanto as pernas dobradas encurtam (conta com o tamanho da coxa e da canela)
+  const alturaDasPernasDobradas = COMPRIMENTO_DA_COXA * Math.cos(dobraDaCoxa) +
+    COMPRIMENTO_DA_CANELA * Math.cos(dobraDoJoelho - dobraDaCoxa);
+  partes.quadril.position.y -= COMPRIMENTO_DA_COXA + COMPRIMENTO_DA_CANELA - alturaDasPernasDobradas;
   partes.tronco.rotation.x += 0.55 * quantoAgachado;
   partes.cabeca.rotation.x += 0.15 * quantoAgachado;
   // Braços para a frente e para baixo, apoiando no chão
@@ -162,4 +193,18 @@ export function somarPoseAgachado(partes, quantoAgachado) {
   partes.ombroDireito.rotation.x -= 0.75 * quantoAgachado;
   partes.ombroEsquerdo.rotation.z -= 0.2 * quantoAgachado;
   partes.ombroDireito.rotation.z += 0.2 * quantoAgachado;
+}
+
+// "Pronto!": punho direito para o alto e mão esquerda na cintura, peito estufado.
+// SOMA por cima da pose atual: peso 1 = pose completa, 0 = sem efeito.
+export function somarPoseDePronto(partes, peso) {
+  if (!partes || peso <= 0) return;
+  partes.ombroDireito.rotation.z += 2.5 * peso;
+  partes.ombroDireito.rotation.x -= 0.2 * peso;
+  partes.cotoveloDireito.rotation.x -= 0.9 * peso;
+  partes.ombroEsquerdo.rotation.z -= 0.5 * peso;
+  partes.cotoveloEsquerdo.rotation.x -= 1.4 * peso;
+  partes.tronco.rotation.x -= 0.15 * peso;
+  partes.cabeca.rotation.x -= 0.2 * peso;
+  partes.quadril.position.y += 0.03 * peso; // fica na ponta dos pés
 }

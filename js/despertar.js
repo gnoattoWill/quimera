@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { posicionarAberturaDoTanque, ALTURA_DA_BASE } from './tanqueDeVidro.js';
 import {
-  aplicarPoseFlutuando, aplicarPoseCaindo, somarPoseAgachado, animarPersonagem,
+  aplicarPoseFlutuando, aplicarPoseCaindo, somarPoseAgachado, somarPoseDePronto, animarPersonagem,
 } from './animacaoDoPersonagem.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
@@ -18,7 +18,8 @@ const ATRASO_DA_DESCIDA_DA_BASE = 0.3;
 const DURACAO_DA_DESCIDA_DA_BASE = 0.5;
 const ATRASO_DA_QUEDA = 0.3; // o personagem cai quando a água já baixou
 const TEMPO_AGACHADO = 0.6;
-const DURACAO_DO_LEVANTAR = 0.8;
+const DURACAO_DO_LEVANTAR = 0.6;
+const DURACAO_DA_POSE_DE_PRONTO = 0.75; // punho para o alto depois de levantar
 
 const GRAVIDADE = 14; // um pouco mais forte que a real: queda rápida e com peso, estilo jogo de plataforma
 const ALTURA_FLUTUANDO_ACIMA_DA_BASE = 0.12;
@@ -183,7 +184,15 @@ export function atualizarDespertar(despertar, segundosDesdeUltimoQuadro) {
   }
   somarPoseAgachado(jogador.juntas, quantoAgachado);
 
-  if (tempoNoChao >= TEMPO_AGACHADO + DURACAO_DO_LEVANTAR) {
+  // Já de pé: punho para o alto rapidinho, e volta
+  const tempoDePe = tempoNoChao - TEMPO_AGACHADO - DURACAO_DO_LEVANTAR;
+  if (tempoDePe > 0) {
+    const proporcao = limitarEntreZeroEUm(tempoDePe / DURACAO_DA_POSE_DE_PRONTO);
+    const pesoDaPose = proporcao < 0.3 ? desacelerar(proporcao / 0.3) : 1 - acelerar((proporcao - 0.3) / 0.7);
+    somarPoseDePronto(jogador.juntas, pesoDaPose);
+  }
+
+  if (tempoDePe >= DURACAO_DA_POSE_DE_PRONTO) {
     despertar.estaAcontecendo = false;
     return false;
   }

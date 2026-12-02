@@ -222,7 +222,7 @@ html, body {
   opacity: 0.7;
 }
 
-#nomeNaCriacao {
+#tituloDaCriacao {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 44px);
   left: 0;
@@ -300,6 +300,7 @@ html, body {
 }
 
 #faseDaAparencia .botoesDeBaixo {
+  /* (os dois grupos de botões ficam no mesmo lugar; só um aparece por vez) */
   position: absolute;
   left: 0;
   right: 0;
@@ -328,10 +329,6 @@ html, body {
   border: 2px solid #3dff8a;
 }
 
-#botaoVoltarDaGrade {
-  width: 100%;
-  min-width: 0;
-}
 
 #contadorDeFps {
   position: fixed;

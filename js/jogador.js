@@ -4,7 +4,7 @@ import { criarMaterialCurvado } from './curvatura.js';
 import { montarPersonagem } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 
-const VELOCIDADE_DO_JOGADOR = 4.5; // metros por segundo com o joystick no máximo
+const VELOCIDADE_DO_JOGADOR = 5.5; // metros por segundo com o joystick no máximo
 const VELOCIDADE_DE_VIRAR = 12; // quão rápido o corpo gira para a direção do movimento
 const RAIO_DO_JOGADOR = 0.4;
 

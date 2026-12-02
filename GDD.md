@@ -36,17 +36,21 @@
 > Inspiração de estilo apenas (modelos de campo dos RPGs de PS1, como Final Fantasy VII). Nunca copiar personagens, roupas ou silhuetas específicas.
 - **Formas simples:** corpo montado com blocos e cilindros de poucos lados (4 a 6), com **quinas bem visíveis** (sombreado facetado, uma cor por face).
 - **Cores chapadas por parte do corpo**, sem textura: pele, camisa, cinto, short, botas e sola, cada um com uma cor só.
-- **Proporções meio chibi:** cabeça grande (cerca de 1/3 da altura), **mãos e pés grandes**, **braços grossos**.
+- **Proporções chibi:** cabeça enorme (quase metade da altura), pernas e tronco curtos, **mãos e pés grandes**, **braços grossos**.
 - **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
+- **Cabelo:** uma "casca" com o mesmo formato da cabeça escolhida, um pouco maior, para nunca atravessar a cabeça. Espetos, franja, rabo etc. ficam apoiados nessa casca.
 - **Cabeça estilizada:** sólido de poucos lados (4, 6 ou 8) com uma **face reta na frente**. Olhos, sobrancelhas e boca são **polígonos planos** grandes colados nessa face (losangos, cunhas, trapézios); o nariz é uma cunha ou pirâmide. Nada de formas redondas e lisas.
 - **Costura** no meio dos antebraços e das panturrilhas, sempre visível.
 - **Mãos são peças separadas**, encaixadas no fim do antebraço, para serem trocadas pelas armas.
 - **Esqueleto de juntas:** quadril, tronco, cabeça, ombros, cotovelos, encaixes das mãos, pernas, joelhos e tornozelos. A animação dobra essas juntas por código, sem arquivos de animação.
 
-**Animações (atléticas e exageradas, estilo plataforma 3D dos anos 90)**
-- **Correndo:** passadas largas, joelhos altos, braços balançando ao contrário das pernas com os cotovelos dobrados, tronco inclinado para a frente e torcendo, corpo quicando a cada passo. Quanto mais o joystick vai longe, mais rápidas e largas as passadas (andar → correr).
-- **Curvas:** o corpo inclina para dentro da curva.
-- **Parado:** respiração (o peito sobe e desce), braços soltos e cabeça olhando devagar em volta. Também é a animação dentro do tanque.
+**Animações (atléticas e bem exageradas, estilo plataforma 3D dos anos 90)**
+- **Correndo:** passadas enormes, joelhos subindo alto, braços bombeando forte ao contrário das pernas com os cotovelos bem dobrados, tronco inclinado para a frente e torcendo, cabeça balançando com o passo, corpo quicando alto a cada passo. Quanto mais o joystick vai longe, mais rápidas e largas as passadas (andar → correr).
+- **Achatar e esticar:** o corpo achata um pouco quando o pé bate no chão e estica no meio do passo.
+- **Arrancada e freada:** ao arrancar, o corpo se joga para a frente; ao frear, joga o corpo para trás.
+- **Curvas:** o corpo deita para dentro da curva.
+- **Parado:** respiração forte (peito enche e esvazia), peso passando de um pé para o outro, cabeça olhando em volta. Também é a animação dentro do tanque.
+- **Despertar:** dormindo no líquido → cai se debatendo → aterrissa agachado (afundando no impacto) → levanta → punho para o alto ("pronto!").
 
 **Chefes e monstros**
 - Estilo de monstro de RPG de PS2: corpos musculosos e curvados, antebraços e garras exagerados, chifres, membranas de asa.
@@ -72,33 +76,35 @@
 - Opcional: tremidinha dos vértices estilo PS1 (vertex snapping), se o desempenho permitir.
 
 ## 3. Tela inicial e saves
-- O jogo abre num menu com **3 tanques cilíndricos de vidro** cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
-- **Tanque vazio:** escolher cria um save novo, pede o **nome do personagem** e depois leva para a customização.
+- O jogo abre **dentro do laboratório (HUB)**, olhando os **3 tanques cilíndricos de vidro** que ficam no fundo dele. Não existe uma tela de menu separada: escolher o save, criar o personagem e jogar acontecem no mesmo lugar, e a câmera desliza entre um e outro sem cortes. Os tanques são cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
+- **Tanque vazio:** escolher leva para a customização (a câmera se aproxima do tanque) e, no final, pede o **nome do personagem**.
 - **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
 - **Despertar no HUB** (ao criar o personagem ou escolher um save): o jogador começa dormindo, flutuando dentro do tanque dele no laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves (ou a silhueta, se vazios).
 - **Navegação:** um tanque fica em foco no centro, com os vizinhos aparecendo nas bordas. **Deslizar para a esquerda/direita** troca o tanque em foco e **tocar** escolhe o tanque. Pontinhos (● ○ ○) mostram em qual dos 3 tanques o jogador está.
-- **Visual:** tanque com save mostra a pessoa colorida flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois.
+- **Visual:** tanque com save mostra o personagem flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois. São os mesmos tanques que o jogador vê depois andando pelo HUB.
 - **Apagar save:** botão **"Apagar save"** na tela, visível só quando o tanque em foco tem save. Pede confirmação antes de apagar.
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
 ## 4. Criação de personagem
-- O personagem fica **dentro do tanque, à esquerda**, e a **lista de categorias fica à direita**.
+- Acontece no próprio tanque do laboratório: a câmera se aproxima e o deixa **à esquerda**; a **lista de categorias fica à direita**.
+- **Ordem:** aparência → **Criar save** → nome → aviso de confirmação → despertar.
+- **Botões:** na lista de categorias, **Voltar** (volta aos tanques) e **Criar save**. Dentro da grade de opções, **Cancelar** (desfaz) e **Escolher** (fica com a opção marcada); tocar numa opção só experimenta no personagem.
 - Ao tocar numa categoria, aparece uma **grade com prévias** das opções.
 - **Categorias:** cor da pele, formato da cabeça, cabelo, sobrancelha, olhos, nariz, boca.
 - A linha de costura nos antebraços e nas panturrilhas aparece sempre e não pode ser removida.
 - Ao confirmar, o personagem **desperta no tanque do HUB** (ver seção 3).
 
 ### 4.1 Nome
-- Aparece antes da customização, ao escolher um tanque vazio.
+- Aparece **no final**, depois de tocar em **Criar save**. Voltar retorna à aparência.
 - **Até 12 caracteres, opcional.** Em branco, o personagem se chama **"Filho"**. O limite vale mesmo com teclados que ignoram o tamanho máximo do campo, e um contador mostra quantas letras faltam (ex.: 5/12).
-- O save só é criado quando o jogador toca em **Pronto** no fim da customização e **confirma o aviso**: "Criar <nome>? Depois de criado, o nome e a aparência não podem ser mudados." (Voltar / Criar). **Voltar** no nome retorna aos tanques sem criar nada.
+- O save só é criado quando o jogador toca em **Criar** no nome e **confirma o aviso**: "Criar <nome>? Depois de criado, o nome e a aparência não podem ser mudados." (Voltar / Criar). **Voltar** nas categorias retorna aos tanques sem criar nada.
 
 ### 4.2 Opções de cada categoria (formas simples por enquanto; arte final na etapa 20)
 | Categoria | Opções |
 |---|---|
 | Pele | Clara, Pêssego, Morena, Canela, Escura, Retinta, Verde-pálido, Lilás |
 | Cabeça | Redonda, Oval, Larga, Quadrada, Hexagonal, Queixo fino, Pera, Cabeção |
-| Cabelo | Careca, Curto, Moicano, Franja, Rabo, Espetado |
+| Cabelo | Careca, Curto, Tigela, Franja, Topete, Espetado, Moicano, Rabo, Coque, Chiquinhas, Longo |
 | Sobrancelha | Finas, Grossas, Bravas, Tristes, Arqueadas, Curtas, Cortada, Monocelha |
 | Olhos | Pontinhos, Losango, Grandes, Amêndoa, Sonolentos, Bravos, Brilhantes, Vazios, Fechados |
 | Nariz | Botão, Pontudo, Arrebitado, Triângulo, Largo, Batata, Reto, Focinho |

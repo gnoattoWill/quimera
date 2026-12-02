@@ -1,46 +1,14 @@
-// Tela inicial: 3 tanques de vidro com líquido verde, um por save (GDD 3).
-// Deslizar para os lados troca o tanque em foco; tocar entra no tanque.
+// Escolha do save (GDD 3): acontece dentro do próprio laboratório, olhando os 3 tanques do HUB.
+// Deslizar para os lados troca o tanque em foco (a câmera desliza até ele); tocar escolhe.
 import * as THREE from 'three';
 import {
   QUANTIDADE_DE_TANQUES, obterSaveDoTanque, apagarSaveDoTanque, formatarTempoJogado,
 } from './save.js';
-import { criarTanqueDeVidro, mostrarPessoaNoTanque, animarTanque } from './tanqueDeVidro.js';
+import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
+import { enquadrarTanque } from './camera.js';
 
-const COR_DO_FUNDO = 0x0b0614;
-const ESPACO_ENTRE_TANQUES = 2.1; // distância em x entre o centro de um tanque e o do lado
-const DISTANCIA_DA_CAMERA = 7.2;
-const SUAVIDADE_DA_CAMERA = 8;
-const ESCALA_DO_TANQUE_EM_FOCO = 1;
-const ESCALA_DOS_OUTROS_TANQUES = 0.82;
-
-// aoEscolherTanque(indiceDoTanque): chamada quando o jogador toca para entrar
-export function criarTelaDosTanques({ aoEscolherTanque }) {
-  const cena = new THREE.Scene();
-  cena.background = new THREE.Color(COR_DO_FUNDO);
-  cena.fog = new THREE.Fog(COR_DO_FUNDO, 7, 14);
-
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 30);
-
-  cena.add(new THREE.AmbientLight(0x6a4c9c, 1.4));
-  const luzDeCima = new THREE.DirectionalLight(0xffd0a0, 1.6);
-  luzDeCima.position.set(1, 6, 4);
-  cena.add(luzDeCima);
-
-  const chao = new THREE.Mesh(
-    new THREE.PlaneGeometry(20, 20),
-    new THREE.MeshLambertMaterial({ color: 0x2a1f1a })
-  );
-  chao.rotation.x = -Math.PI / 2;
-  cena.add(chao);
-
-  const tanques = [];
-  for (let i = 0; i < QUANTIDADE_DE_TANQUES; i++) {
-    const tanque = criarTanqueDeVidro();
-    tanque.grupo.position.x = (i - 1) * ESPACO_ENTRE_TANQUES; // tanques -1, 0, 1 em volta do centro
-    cena.add(tanque.grupo);
-    tanques.push(tanque);
-  }
-
+// aoEscolherTanque(indiceDoTanque): chamada quando o jogador toca para escolher
+export function criarTelaDosTanques({ mundo, aoEscolherTanque }) {
   // ---------- Interface por cima do 3D (textos e botões) ----------
   const interfaceDosTanques = document.getElementById('interfaceDosTanques');
   const elementoDoNumero = document.getElementById('numeroDoTanque');
@@ -52,8 +20,6 @@ export function criarTelaDosTanques({ aoEscolherTanque }) {
   const textoDaConfirmacao = document.getElementById('textoDaConfirmacao');
 
   let indiceEmFoco = 0;
-  let posicaoXDaCamera = 0;
-  let tempoDaAnimacao = 0;
 
   botaoApagar.addEventListener('click', () => {
     const save = obterSaveDoTanque(indiceEmFoco);
@@ -68,16 +34,12 @@ export function criarTelaDosTanques({ aoEscolherTanque }) {
   document.getElementById('botaoConfirmarApagar').addEventListener('click', () => {
     apagarSaveDoTanque(indiceEmFoco);
     caixaDeConfirmacao.hidden = true;
-    atualizarTanquesEInformacoes();
+    mostrarSavesNosTanques(mundo);
+    atualizarInformacoes();
   });
 
-  // Mostra no tanque em foco: nome e tempo, ou "Vazio". Também troca o visual da pessoa.
-  function atualizarTanquesEInformacoes() {
-    for (let i = 0; i < tanques.length; i++) {
-      const save = obterSaveDoTanque(i);
-      mostrarPessoaNoTanque(tanques[i], save ? save.aparencia : null);
-    }
-
+  // Mostra no tanque em foco: nome e tempo, ou "Vazio"
+  function atualizarInformacoes() {
     const save = obterSaveDoTanque(indiceEmFoco);
     elementoDoNumero.textContent = 'Tanque ' + (indiceEmFoco + 1) + ' de ' + QUANTIDADE_DE_TANQUES;
     if (save) {
@@ -100,25 +62,19 @@ export function criarTelaDosTanques({ aoEscolherTanque }) {
     const novoIndice = THREE.MathUtils.clamp(indiceEmFoco + passo, 0, QUANTIDADE_DE_TANQUES - 1);
     if (novoIndice === indiceEmFoco) return;
     indiceEmFoco = novoIndice;
-    atualizarTanquesEInformacoes();
-  }
-
-  function posicionarCamera() {
-    camera.position.set(posicaoXDaCamera, 1.9, DISTANCIA_DA_CAMERA);
-    camera.lookAt(posicaoXDaCamera, 0.75, 0); // mira abaixo do tanque: ele sobe na tela e sobra espaço para os textos
+    atualizarInformacoes();
   }
 
   return {
-    cena,
-    camera,
+    cena: mundo.cena,
+    camera: mundo.camera,
     usaJoystick: false,
 
     entrar() {
       interfaceDosTanques.hidden = false;
       caixaDeConfirmacao.hidden = true;
-      posicaoXDaCamera = tanques[indiceEmFoco].grupo.position.x;
-      posicionarCamera();
-      atualizarTanquesEInformacoes();
+      mostrarSavesNosTanques(mundo);
+      atualizarInformacoes();
     },
 
     sair() {
@@ -127,21 +83,10 @@ export function criarTelaDosTanques({ aoEscolherTanque }) {
     },
 
     atualizar(segundosDesdeUltimoQuadro) {
-      tempoDaAnimacao += segundosDesdeUltimoQuadro;
-
-      // Câmera desliza até o tanque em foco
-      const fracao = 1 - Math.exp(-SUAVIDADE_DA_CAMERA * segundosDesdeUltimoQuadro);
-      posicaoXDaCamera += (tanques[indiceEmFoco].grupo.position.x - posicaoXDaCamera) * fracao;
-      posicionarCamera();
-
-      for (let i = 0; i < tanques.length; i++) {
-        const tanque = tanques[i];
-        const escalaDesejada = i === indiceEmFoco ? ESCALA_DO_TANQUE_EM_FOCO : ESCALA_DOS_OUTROS_TANQUES;
-        const escalaAtual = tanque.grupo.scale.x + (escalaDesejada - tanque.grupo.scale.x) * fracao;
-        tanque.grupo.scale.setScalar(escalaAtual);
-
-        animarTanque(tanque, segundosDesdeUltimoQuadro, tempoDaAnimacao, i);
-      }
+      atualizarMundoDoHub(mundo, segundosDesdeUltimoQuadro);
+      // A câmera desliza até o tanque em foco
+      const posicaoDoTanque = mundo.tanquesDoHub[indiceEmFoco].tanque.grupo.position;
+      enquadrarTanque(mundo.camera, posicaoDoTanque, 'escolha', segundosDesdeUltimoQuadro);
     },
 
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {

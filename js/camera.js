@@ -1,46 +1,60 @@
-// Câmera estilo "rolling log": fica atrás e acima do jogador, sempre no mesmo ângulo,
-// e segue ele com suavidade. A curva do chão vem de curvatura.js.
+// Câmera do laboratório (HUB). É uma câmera só para tudo: escolher o tanque, criar o
+// personagem, a cena do despertar e o jogo. Cada parte pede um "enquadramento" (onde a
+// câmera quer estar e para onde quer olhar) e a câmera desliza até lá sem pular.
+// Assim, trocar de tela parece um movimento contínuo dentro do mesmo lugar.
+//
+// No jogo, o enquadramento é o "rolling log": atrás e acima do jogador, sempre no mesmo
+// ângulo. A curva do chão vem de curvatura.js.
 import * as THREE from 'three';
 import { definirCentroDaCurvatura } from './curvatura.js';
 
+// ----- Enquadramento de jogo -----
 const DISTANCIA_ATRAS = 7;
 const ALTURA_ACIMA = 7.5;
 const ALTURA_DO_ALVO = 1.0; // a câmera mira um pouco acima dos pés
 const MIRA_A_FRENTE = 1.5; // mira à frente do jogador, para ele ficar mais embaixo na tela e mostrar o caminho
-const SUAVIDADE_DE_SEGUIR = 6; // maior = acompanha mais rápido
 
-// Zoom: multiplica a distância da câmera. Menor = mais perto do jogador.
-const ZOOM_MINIMO = 0.55; // o mais perto possível
-const ZOOM_MAXIMO = 1.6; // o mais longe possível
-const ZOOM_INICIAL = 1;
-const SUAVIDADE_DO_ZOOM = 10; // maior = o zoom chega mais rápido no valor pedido
-
-// Enquadramento de cena (ex.: despertar no tanque): câmera mais baixa e de frente,
-// para ver o rosto do personagem sem a tampa do tanque atrapalhar.
+// ----- Enquadramento de cena (despertar): mais baixa e de frente, para ver o rosto -----
 const DISTANCIA_ATRAS_NA_CENA = 6;
 const ALTURA_ACIMA_NA_CENA = 2.6;
 const ALTURA_DO_ALVO_NA_CENA = 1.4;
-const SUAVIDADE_DA_TROCA_DE_ENQUADRAMENTO = 2.5; // a volta para o jogo é lenta e suave
+
+// ----- Enquadramentos de um tanque do laboratório -----
+const ENQUADRAMENTOS_DO_TANQUE = {
+  // Escolha do save: tanque inteiro no meio, vizinhos aparecendo nas bordas
+  escolha: { distancia: 6.6, altura: 2.0, alturaDoAlvo: 0.95, deslocamentoNaTela: 0 },
+  // Criação: tanque mais perto e na metade esquerda da tela (a direita é das categorias)
+  criacao: { distancia: 5.0, altura: 2.0, alturaDoAlvo: 1.7, deslocamentoNaTela: 0.22 },
+};
+
+// Suavidade: maior = chega mais rápido. Depois de cada troca de enquadramento, a câmera
+// começa devagar e vai ficando mais ágil, para a transição ser lenta e o jogo responsivo.
+const SUAVIDADE_NO_JOGO = 6;
+const SUAVIDADE_NA_TRANSICAO = 2.2;
+const RAPIDEZ_PARA_VOLTAR_A_SER_AGIL = 0.8;
+
+// Zoom (pinça): multiplica a distância da câmera no jogo. Menor = mais perto do jogador.
+const ZOOM_MINIMO = 0.55;
+const ZOOM_MAXIMO = 1.6;
+const SUAVIDADE_DO_ZOOM = 10;
+
+// Distância normal entre a câmera e o ponto que ela olha (no jogo, sem zoom)
+const DISTANCIA_PADRAO_DA_CAMERA = Math.hypot(DISTANCIA_ATRAS + MIRA_A_FRENTE, ALTURA_ACIMA - ALTURA_DO_ALVO);
 
 // Vetores criados uma vez só, para não gerar lixo de memória a cada quadro
-const focoSuavizado = new THREE.Vector3(); // ponto que a câmera acompanha, com atraso suave
-const pontoDeMira = new THREE.Vector3();
+const posicaoDesejada = new THREE.Vector3();
+const alvoDesejado = new THREE.Vector3();
+const posicaoAtual = new THREE.Vector3();
+const alvoAtual = new THREE.Vector3();
 
-let zoomDesejado = ZOOM_INICIAL; // para onde o gesto de pinça quer levar o zoom
-let zoomAtual = ZOOM_INICIAL; // valor usado agora; vai chegando no desejado aos poucos
-
-// 0 = enquadramento normal de jogo, 1 = enquadramento de cena
-let pesoDaCenaDesejado = 0;
-let pesoDaCenaAtual = 0;
-
-// Liga ou desliga o enquadramento de cena. A câmera muda devagar entre os dois.
-export function definirEnquadramentoDeCena(estaEmCena) {
-  pesoDaCenaDesejado = estaEmCena ? 1 : 0;
-}
-
-function misturar(valorDoJogo, valorDaCena) {
-  return valorDoJogo + (valorDaCena - valorDoJogo) * pesoDaCenaAtual;
-}
+let centroDaCurvaturaDesejado = 0;
+let centroDaCurvaturaAtual = 0;
+let deslocamentoNaTelaDesejado = 0;
+let deslocamentoNaTelaAtual = 0;
+let suavidadeAtual = SUAVIDADE_NO_JOGO;
+let zoomDesejado = 1;
+let zoomAtual = 1;
+let precisaPularDireto = true; // na primeira vez, a câmera vai direto para o lugar
 
 export function criarCamera() {
   // Ângulo de visão mais aberto, porque a tela em retrato é estreita
@@ -53,50 +67,80 @@ export function multiplicarZoom(fator) {
   zoomDesejado = THREE.MathUtils.clamp(zoomDesejado * fator, ZOOM_MINIMO, ZOOM_MAXIMO);
 }
 
-// Coloca a câmera direto na posição certa, sem animação (usar ao começar)
-export function posicionarCameraNoJogador(camera, posicaoDoJogador) {
-  focoSuavizado.copy(posicaoDoJogador);
-  zoomAtual = zoomDesejado;
-  pesoDaCenaAtual = pesoDaCenaDesejado;
-  seguirJogador(camera, posicaoDoJogador, 0);
+// Chamar quando o enquadramento mudar (ex.: de escolher tanque para criar personagem):
+// a câmera faz a viagem devagar e depois volta a ser ágil.
+export function comecarTransicaoDeCamera() {
+  suavidadeAtual = SUAVIDADE_NA_TRANSICAO;
 }
 
-export function seguirJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
-  // O foco e o zoom andam uma fração do caminho a cada quadro: movimento suave
-  const fracaoDoSeguir = 1 - Math.exp(-SUAVIDADE_DE_SEGUIR * segundosDesdeUltimoQuadro);
-  focoSuavizado.lerp(posicaoDoJogador, fracaoDoSeguir);
-
+// Enquadramento de jogo (ou de cena, se estaEmCena) seguindo o jogador
+export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro, estaEmCena = false) {
   const fracaoDoZoom = 1 - Math.exp(-SUAVIDADE_DO_ZOOM * segundosDesdeUltimoQuadro);
   zoomAtual += (zoomDesejado - zoomAtual) * fracaoDoZoom;
 
-  const fracaoDoEnquadramento = 1 - Math.exp(-SUAVIDADE_DA_TROCA_DE_ENQUADRAMENTO * segundosDesdeUltimoQuadro);
-  pesoDaCenaAtual += (pesoDaCenaDesejado - pesoDaCenaAtual) * fracaoDoEnquadramento;
-
-  // As distâncias crescem juntas com o zoom, então o ângulo da câmera quase não muda
-  camera.position.set(
-    focoSuavizado.x,
-    focoSuavizado.y + misturar(ALTURA_ACIMA, ALTURA_ACIMA_NA_CENA) * zoomAtual,
-    focoSuavizado.z + misturar(DISTANCIA_ATRAS, DISTANCIA_ATRAS_NA_CENA) * zoomAtual
-  );
-  pontoDeMira.set(
-    focoSuavizado.x,
-    focoSuavizado.y + misturar(ALTURA_DO_ALVO, ALTURA_DO_ALVO_NA_CENA),
-    focoSuavizado.z - misturar(MIRA_A_FRENTE, 0) * zoomAtual
-  );
-  camera.lookAt(pontoDeMira);
-
+  if (estaEmCena) {
+    posicaoDesejada.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_ACIMA_NA_CENA, posicaoDoJogador.z + DISTANCIA_ATRAS_NA_CENA);
+    alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO_NA_CENA, posicaoDoJogador.z);
+  } else {
+    // As distâncias crescem juntas com o zoom, então o ângulo da câmera quase não muda
+    posicaoDesejada.set(
+      posicaoDoJogador.x,
+      posicaoDoJogador.y + ALTURA_ACIMA * zoomAtual,
+      posicaoDoJogador.z + DISTANCIA_ATRAS * zoomAtual
+    );
+    alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO, posicaoDoJogador.z - MIRA_A_FRENTE * zoomAtual);
+  }
   // O "topo do tronco" fica onde está o jogador, para ele estar sempre na parte reta
-  definirCentroDaCurvatura(focoSuavizado.z);
+  centroDaCurvaturaDesejado = posicaoDoJogador.z;
+  deslocamentoNaTelaDesejado = 0;
+  moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
-// Distância da câmera até o jogador com zoom 1
-const DISTANCIA_DA_CAMERA_SEM_ZOOM = Math.hypot(DISTANCIA_ATRAS, ALTURA_ACIMA);
+// Enquadramento de um tanque. tipo: 'escolha' ou 'criacao'.
+export function enquadrarTanque(camera, posicaoDoTanque, tipo, segundosDesdeUltimoQuadro) {
+  const enquadramento = ENQUADRAMENTOS_DO_TANQUE[tipo];
+  posicaoDesejada.set(posicaoDoTanque.x, enquadramento.altura, posicaoDoTanque.z + enquadramento.distancia);
+  alvoDesejado.set(posicaoDoTanque.x, enquadramento.alturaDoAlvo, posicaoDoTanque.z);
+  centroDaCurvaturaDesejado = posicaoDoTanque.z;
+  deslocamentoNaTelaDesejado = enquadramento.deslocamentoNaTela;
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
 
-// A neblina é medida a partir da câmera. Ela anda junto com a câmera no zoom,
-// para o mundo em volta do jogador ficar igualmente visível em qualquer zoom.
-// Recebe as distâncias da neblina com zoom 1.
-export function ajustarNeblinaAoZoom(neblina, inicioBase, fimBase) {
-  const deslocamentoDaCamera = (zoomAtual - 1) * DISTANCIA_DA_CAMERA_SEM_ZOOM;
-  neblina.near = inicioBase + deslocamentoDaCamera;
-  neblina.far = fimBase + deslocamentoDaCamera;
+// Leva a câmera uma fração do caminho até o enquadramento pedido
+function moverCamera(camera, segundosDesdeUltimoQuadro) {
+  if (precisaPularDireto) {
+    posicaoAtual.copy(posicaoDesejada);
+    alvoAtual.copy(alvoDesejado);
+    centroDaCurvaturaAtual = centroDaCurvaturaDesejado;
+    deslocamentoNaTelaAtual = deslocamentoNaTelaDesejado;
+    precisaPularDireto = false;
+  }
+
+  suavidadeAtual += (SUAVIDADE_NO_JOGO - suavidadeAtual) * Math.min(1, RAPIDEZ_PARA_VOLTAR_A_SER_AGIL * segundosDesdeUltimoQuadro);
+  const fracao = 1 - Math.exp(-suavidadeAtual * segundosDesdeUltimoQuadro);
+  posicaoAtual.lerp(posicaoDesejada, fracao);
+  alvoAtual.lerp(alvoDesejado, fracao);
+  centroDaCurvaturaAtual += (centroDaCurvaturaDesejado - centroDaCurvaturaAtual) * fracao;
+  deslocamentoNaTelaAtual += (deslocamentoNaTelaDesejado - deslocamentoNaTelaAtual) * fracao;
+
+  camera.position.copy(posicaoAtual);
+  camera.lookAt(alvoAtual);
+  definirCentroDaCurvatura(centroDaCurvaturaAtual);
+
+  // Desloca a imagem para o lado (na criação, o tanque fica na metade esquerda).
+  // Os números são proporções da tela, então funciona em qualquer tamanho.
+  if (Math.abs(deslocamentoNaTelaAtual) > 0.001) {
+    camera.setViewOffset(1, 1, deslocamentoNaTelaAtual, 0, 1, 1);
+  } else if (camera.view && camera.view.enabled) {
+    camera.clearViewOffset();
+  }
+}
+
+// A neblina é medida a partir da câmera. Quando a câmera se afasta (zoom) ou chega perto
+// (escolha do tanque), a neblina acompanha, para o lugar ficar igualmente visível.
+// Recebe as distâncias da neblina com a câmera na distância normal de jogo.
+export function ajustarNeblinaACamera(neblina, inicioBase, fimBase) {
+  const diferencaDeDistancia = posicaoAtual.distanceTo(alvoAtual) - DISTANCIA_PADRAO_DA_CAMERA;
+  neblina.near = Math.max(1, inicioBase + diferencaDeDistancia);
+  neblina.far = fimBase + diferencaDeDistancia;
 }
