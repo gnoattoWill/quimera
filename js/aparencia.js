@@ -34,8 +34,8 @@ export const CATEGORIAS_DE_APARENCIA = [
     id: 'cabelo',
     nome: 'Cabelo',
     opcoes: [
-      { id: 'careca', nome: 'Careca' },
       { id: 'curto', nome: 'Curto' },
+      { id: 'careca', nome: 'Careca' },
       { id: 'tigela', nome: 'Tigela' },
       { id: 'franja', nome: 'Franja' },
       { id: 'topete', nome: 'Topete' },

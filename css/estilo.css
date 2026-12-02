@@ -347,6 +347,48 @@ html, body {
 }
 
 
+/* ---------- Visualizador de modelos ---------- */
+#interfaceDoVisualizador {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-family: sans-serif;
+  color: #fff;
+  text-align: center;
+}
+
+#tituloDoVisualizador {
+  margin-top: calc(env(safe-area-inset-top) + 44px);
+  font: bold 20px sans-serif;
+  color: #b8ff5c;
+}
+
+#informacaoDoVisualizador {
+  margin-top: 4px;
+  font: 14px monospace;
+  opacity: 0.85;
+}
+
+.botoesDoVisualizador {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(env(safe-area-inset-bottom) + 12px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.botoesDoVisualizador button {
+  pointer-events: auto;
+  min-height: 48px;
+  font: bold 14px sans-serif;
+  color: #3dff8a;
+  background: rgba(20, 10, 40, 0.85);
+  border: 2px solid #3dff8a;
+  border-radius: 10px;
+}
+
 #contadorDeFps {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 8px);
