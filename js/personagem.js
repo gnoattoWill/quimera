@@ -1,16 +1,25 @@
 // Monta o boneco do personagem a partir da aparência escolhida.
 // Usado no tanque do menu, na criação de personagem e no HUB.
-// Formas simples por enquanto; a arte low poly final entra na etapa 20.
+//
+// Estilo (GDD 2.1): personagem de campo de RPG de PS1. Blocos e cilindros de poucos lados,
+// com quinas visíveis, uma cor chapada por parte do corpo e nenhuma textura.
+// Proporções meio chibi e atléticas: cabeça grande, mãos e pés grandes, braços grossos,
+// ombros largos e cintura fina.
+//
+// O corpo é montado como um esqueleto de juntas (quadril, joelhos, ombros, cotovelos),
+// para a animação dobrar cada parte no lugar certo (ver animacaoDoPersonagem.js).
 //
 // Marca registrada (GDD 2): linha de costura no meio dos antebraços e das panturrilhas.
-// Ela sempre aparece e não pode ser removida.
+// As mãos são peças separadas, encaixadas no fim do antebraço, porque viram armas.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { completarAparencia, obterCorDaPele } from './aparencia.js';
 
 const COR_DA_CAMISA = 0x2b2840;
+const COR_DO_CINTO = 0x5a3a22;
 const COR_DO_SHORT = 0x3a2a22;
-const COR_DOS_SAPATOS = 0x1a1418;
+const COR_DAS_BOTAS = 0x1a1418;
+const COR_DA_SOLA = 0x6a4a30;
 const COR_DO_CABELO = 0x9a2860;
 const COR_DOS_DETALHES_DO_ROSTO = 0x1a1020;
 const COR_DA_COSTURA = 0x2a1418;
@@ -18,7 +27,16 @@ const COR_BRANCA_DOS_OLHOS = 0xf4f0e8;
 const COR_DO_BRILHO_DOS_OLHOS = 0xc8ff5c;
 const COR_DO_DENTRO_DA_BOCA = 0x5a0f1e;
 
-export const ALTURA_DO_CENTRO_DA_CABECA = 1.48;
+// Medidas do corpo (em metros, com os pés em y = 0)
+export const ALTURA_DO_QUADRIL = 0.7;
+const COMPRIMENTO_DA_COXA = 0.28;
+const COMPRIMENTO_DA_CANELA = 0.3;
+const ALTURA_DO_OMBRO_NO_TRONCO = 0.4; // medida a partir do quadril
+const LARGURA_DOS_OMBROS = 0.33; // distância do centro até cada ombro
+const COMPRIMENTO_DO_BRACO = 0.27;
+const COMPRIMENTO_DO_ANTEBRACO = 0.26;
+const ALTURA_DA_CABECA_NO_TRONCO = 0.8;
+const ESCALA_DA_CABECA = 0.82; // a cabeça é desenhada com raio ~0.38 e encolhida para caber no corpo
 
 // Formatos de cabeça como elipsoides (raios em x, y, z). A quadrada é uma caixa.
 const FORMATOS_DA_CABECA = {
@@ -44,6 +62,7 @@ function obterMaterial(cor, opcoes, corDoBrilho = 0x000000) {
   if (opcoes.materialUnico) return opcoes.materialUnico;
   const chave = cor + '|' + corDoBrilho + '|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
+    // flatShading: cada face com uma cor só, deixando as quinas bem visíveis
     const configuracao = { color: cor, emissive: corDoBrilho, flatShading: true, side: THREE.DoubleSide };
     materiaisGuardados.set(
       chave,
@@ -59,57 +78,149 @@ function criarPeca(geometria, material, posicaoX, posicaoY, posicaoZ) {
   return peca;
 }
 
+// Junta: um ponto que gira levando junto tudo o que está preso nele
+function criarJunta(posicaoX, posicaoY, posicaoZ) {
+  const junta = new THREE.Group();
+  junta.position.set(posicaoX, posicaoY, posicaoZ);
+  return junta;
+}
+
+// Bloco afunilado de 4 lados (topo e base com larguras diferentes), com quinas retas
+function criarGeometriaDeBloco(larguraDoTopo, larguraDaBase, altura, profundidadeRelativa) {
+  // Um cilindro de 4 lados girado 45° vira um bloco; depois é achatado na profundidade
+  const geometria = new THREE.CylinderGeometry(
+    larguraDoTopo / Math.SQRT2, larguraDaBase / Math.SQRT2, altura, 4, 1
+  );
+  geometria.rotateY(Math.PI / 4);
+  geometria.scale(1, 1, profundidadeRelativa);
+  return geometria;
+}
+
 // ---------- Corpo inteiro ----------
 
-// Apaga o que houver no grupo e monta o personagem nele, com os pés em y = 0
+// Apaga o que houver no grupo e monta o personagem nele, com os pés em y = 0.
+// Devolve as juntas (para a animação) e os encaixes das mãos (para trocar por armas).
 export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   esvaziarGrupo(grupo);
   const aparenciaCompleta = completarAparencia(aparencia);
   const materialDaPele = obterMaterial(obterCorDaPele(aparenciaCompleta.corDaPele), opcoes);
   const materialDaCamisa = obterMaterial(COR_DA_CAMISA, opcoes);
+  const materialDoCinto = obterMaterial(COR_DO_CINTO, opcoes);
   const materialDoShort = obterMaterial(COR_DO_SHORT, opcoes);
-  const materialDosSapatos = obterMaterial(COR_DOS_SAPATOS, opcoes);
+  const materialDasBotas = obterMaterial(COR_DAS_BOTAS, opcoes);
+  const materialDaSola = obterMaterial(COR_DA_SOLA, opcoes);
   const materialDaCostura = obterMaterial(COR_DA_COSTURA, opcoes);
 
-  // Tronco
-  const geometriaDoTronco = obterGeometria('tronco', () => new THREE.CapsuleGeometry(0.2, 0.26, 2, 7));
-  grupo.add(criarPeca(geometriaDoTronco, materialDaCamisa, 0, 0.78, 0));
+  // Quadril: raiz do esqueleto. Pernas e tronco saem dele.
+  const quadril = criarJunta(0, ALTURA_DO_QUADRIL, 0);
+  grupo.add(quadril);
+  const geometriaDaBacia = obterGeometria('bacia', () => criarGeometriaDeBloco(0.4, 0.36, 0.17, 0.7));
+  quadril.add(criarPeca(geometriaDaBacia, materialDoShort, 0, 0.0, 0));
 
-  // Pernas: coxa (short), panturrilha (pele) com costura, sapato
-  const geometriaDaCoxa = obterGeometria('coxa', () => new THREE.CylinderGeometry(0.1, 0.09, 0.22, 6));
-  const geometriaDaPanturrilha = obterGeometria('panturrilha', () => new THREE.CylinderGeometry(0.08, 0.065, 0.27, 6));
-  const geometriaDoSapato = obterGeometria('sapato', () => new THREE.BoxGeometry(0.16, 0.09, 0.24));
+  // ----- Pernas -----
+  const geometriaDaCoxa = obterGeometria('coxa', () => new THREE.CylinderGeometry(0.12, 0.1, COMPRIMENTO_DA_COXA, 6));
+  const geometriaDaCanela = obterGeometria('canela', () => new THREE.CylinderGeometry(0.1, 0.075, COMPRIMENTO_DA_CANELA, 6));
+  const geometriaDaBota = obterGeometria('bota', () => criarGeometriaDeBloco(0.17, 0.2, 0.13, 1.7));
+  const geometriaDaSola = obterGeometria('sola', () => new THREE.BoxGeometry(0.22, 0.04, 0.36));
+  const pernas = [];
+  const joelhos = [];
   for (const lado of [-1, 1]) {
-    const posicaoX = lado * 0.11;
-    grupo.add(criarPeca(geometriaDaCoxa, materialDoShort, posicaoX, 0.44, 0));
-    grupo.add(criarPeca(geometriaDaPanturrilha, materialDaPele, posicaoX, 0.205, 0));
-    grupo.add(criarCostura(0.074, materialDaCostura, posicaoX, 0.2, 0));
-    grupo.add(criarPeca(geometriaDoSapato, materialDosSapatos, posicaoX, 0.045, 0.03));
+    const perna = criarJunta(lado * 0.11, -0.04, 0);
+    perna.add(criarPeca(geometriaDaCoxa, materialDoShort, 0, -COMPRIMENTO_DA_COXA / 2, 0));
+
+    const joelho = criarJunta(0, -COMPRIMENTO_DA_COXA, 0);
+    joelho.add(criarPeca(geometriaDaCanela, materialDaPele, 0, -COMPRIMENTO_DA_CANELA / 2, 0));
+    joelho.add(criarCostura(0.088, materialDaCostura, 0, -COMPRIMENTO_DA_CANELA / 2, 0));
+
+    // Pé grande: bota em bloco com sola mais clara, um pouco para a frente
+    const tornozelo = criarJunta(0, -COMPRIMENTO_DA_CANELA, 0);
+    tornozelo.add(criarPeca(geometriaDaBota, materialDasBotas, 0, -0.045, 0.05));
+    tornozelo.add(criarPeca(geometriaDaSola, materialDaSola, 0, -0.1, 0.06));
+    joelho.add(tornozelo);
+
+    perna.add(joelho);
+    quadril.add(perna);
+    pernas.push(perna);
+    joelhos.push(joelho);
   }
 
-  // Braços: ombro, braço, antebraço com costura, mão
-  const geometriaDoBraco = obterGeometria('braco', () => new THREE.CylinderGeometry(0.065, 0.06, 0.26, 6));
-  const geometriaDoAntebraco = obterGeometria('antebraco', () => new THREE.CylinderGeometry(0.06, 0.055, 0.25, 6));
-  const geometriaDaMao = obterGeometria('mao', () => new THREE.IcosahedronGeometry(0.075, 0));
-  for (const lado of [-1, 1]) {
-    const braco = new THREE.Group();
-    braco.position.set(lado * 0.27, 1.0, 0);
-    braco.rotation.z = lado * 0.12; // braços um pouco abertos
-    braco.add(criarPeca(geometriaDoBraco, materialDaPele, 0, -0.13, 0));
-    braco.add(criarPeca(geometriaDoAntebraco, materialDaPele, 0, -0.385, 0));
-    braco.add(criarCostura(0.06, materialDaCostura, 0, -0.385, 0));
-    braco.add(criarPeca(geometriaDaMao, materialDaPele, 0, -0.56, 0));
-    grupo.add(braco);
-  }
+  // ----- Tronco: peito largo e cintura fina (forma de V) -----
+  const tronco = criarJunta(0, 0.06, 0);
+  quadril.add(tronco);
+  const geometriaDoPeito = obterGeometria('peito', () => criarGeometriaDeBloco(0.56, 0.36, 0.44, 0.62));
+  const peito = criarPeca(geometriaDoPeito, materialDaCamisa, 0, 0.22, 0);
+  tronco.add(peito);
+  const geometriaDoCinto = obterGeometria('cinto', () => criarGeometriaDeBloco(0.38, 0.38, 0.06, 0.7));
+  tronco.add(criarPeca(geometriaDoCinto, materialDoCinto, 0, 0.0, 0));
 
-  // Cabeça (com rosto e cabelo) em cima do pescoço
-  const geometriaDoPescoco = obterGeometria('pescoco', () => new THREE.CylinderGeometry(0.07, 0.08, 0.12, 6));
-  grupo.add(criarPeca(geometriaDoPescoco, materialDaPele, 0, 1.11, 0));
+  const geometriaDoPescoco = obterGeometria('pescoco', () => new THREE.CylinderGeometry(0.08, 0.09, 0.12, 6));
+  tronco.add(criarPeca(geometriaDoPescoco, materialDaPele, 0, 0.48, 0));
 
-  const cabeca = new THREE.Group();
-  cabeca.position.y = ALTURA_DO_CENTRO_DA_CABECA;
+  const cabeca = criarJunta(0, ALTURA_DA_CABECA_NO_TRONCO, 0);
+  cabeca.scale.setScalar(ESCALA_DA_CABECA);
   montarCabeca(cabeca, aparenciaCompleta, opcoes);
-  grupo.add(cabeca);
+  tronco.add(cabeca);
+
+  // ----- Braços grossos -----
+  const geometriaDoDeltoide = obterGeometria('deltoide', () => new THREE.BoxGeometry(0.17, 0.15, 0.17));
+  const geometriaDoBraco = obterGeometria('braco', () => new THREE.CylinderGeometry(0.085, 0.075, COMPRIMENTO_DO_BRACO, 5));
+  const geometriaDoAntebraco = obterGeometria('antebraco', () => new THREE.CylinderGeometry(0.08, 0.092, COMPRIMENTO_DO_ANTEBRACO, 5));
+  const geometriaDaMao = obterGeometria('mao', () => new THREE.BoxGeometry(0.17, 0.17, 0.15));
+  const geometriaDoPolegar = obterGeometria('polegar', () => new THREE.BoxGeometry(0.06, 0.09, 0.06));
+  const ombros = [];
+  const cotovelos = [];
+  const encaixesDasMaos = [];
+  for (const lado of [-1, 1]) {
+    const ombro = criarJunta(lado * LARGURA_DOS_OMBROS, ALTURA_DO_OMBRO_NO_TRONCO, 0);
+    ombro.add(criarPeca(geometriaDoDeltoide, materialDaPele, 0, 0, 0));
+    ombro.add(criarPeca(geometriaDoBraco, materialDaPele, 0, -COMPRIMENTO_DO_BRACO / 2, 0));
+
+    const cotovelo = criarJunta(0, -COMPRIMENTO_DO_BRACO, 0);
+    cotovelo.add(criarPeca(geometriaDoAntebraco, materialDaPele, 0, -COMPRIMENTO_DO_ANTEBRACO / 2, 0));
+    cotovelo.add(criarCostura(0.086, materialDaCostura, 0, -COMPRIMENTO_DO_ANTEBRACO / 2, 0));
+
+    // Encaixe da mão: tudo o que estiver aqui dentro pode ser trocado por uma arma
+    const encaixeDaMao = criarJunta(0, -COMPRIMENTO_DO_ANTEBRACO, 0);
+    const mao = new THREE.Group();
+    mao.add(criarPeca(geometriaDaMao, materialDaPele, 0, -0.08, 0.01));
+    mao.add(criarPeca(geometriaDoPolegar, materialDaPele, lado * -0.08, -0.05, 0.07));
+    encaixeDaMao.add(mao);
+    cotovelo.add(encaixeDaMao);
+
+    ombro.add(cotovelo);
+    tronco.add(ombro);
+    ombros.push(ombro);
+    cotovelos.push(cotovelo);
+    encaixesDasMaos.push(encaixeDaMao);
+  }
+
+  // Índice 0 = lado esquerdo do personagem (x negativo), 1 = direito
+  const partes = {
+    quadril,
+    tronco,
+    peito,
+    cabeca,
+    pernaEsquerda: pernas[0],
+    pernaDireita: pernas[1],
+    joelhoEsquerdo: joelhos[0],
+    joelhoDireito: joelhos[1],
+    ombroEsquerdo: ombros[0],
+    ombroDireito: ombros[1],
+    cotoveloEsquerdo: cotovelos[0],
+    cotoveloDireito: cotovelos[1],
+    encaixeDaMaoEsquerda: encaixesDasMaos[0],
+    encaixeDaMaoDireita: encaixesDasMaos[1],
+  };
+  grupo.userData.partes = partes;
+  return partes;
+}
+
+// Troca o que está na mão (a mão de pele, ou uma arma no futuro).
+// lado: 'esquerda' ou 'direita'. novaPeca: um objeto 3D com o "pulso" em y = 0, pendurado para baixo.
+export function colocarNaMao(partes, lado, novaPeca) {
+  const encaixe = lado === 'esquerda' ? partes.encaixeDaMaoEsquerda : partes.encaixeDaMaoDireita;
+  esvaziarGrupo(encaixe);
+  encaixe.add(novaPeca);
 }
 
 // Linha de costura: anel escuro em volta do membro, com pontinhos atravessados
@@ -119,10 +230,10 @@ function criarCostura(raioDoMembro, material, posicaoX, posicaoY, posicaoZ) {
 
   const geometriaDoAnel = obterGeometria('anelDaCostura', () => new THREE.CylinderGeometry(1, 1, 1, 8, 1, true));
   const anel = new THREE.Mesh(geometriaDoAnel, material);
-  anel.scale.set(raioDoMembro * 1.12, 0.018, raioDoMembro * 1.12);
+  anel.scale.set(raioDoMembro * 1.12, 0.02, raioDoMembro * 1.12);
   costura.add(anel);
 
-  const geometriaDoPonto = obterGeometria('pontoDaCostura', () => new THREE.BoxGeometry(0.014, 0.06, 0.014));
+  const geometriaDoPonto = obterGeometria('pontoDaCostura', () => new THREE.BoxGeometry(0.016, 0.065, 0.016));
   const QUANTIDADE_DE_PONTOS = 6;
   for (let i = 0; i < QUANTIDADE_DE_PONTOS; i++) {
     const angulo = (i / QUANTIDADE_DE_PONTOS) * Math.PI * 2;

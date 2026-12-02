@@ -32,6 +32,21 @@
 - Fofos com atitude punk: bicho ou pessoa de aparência inocente carregando equipamento pesado ou agressivo.
 - Contraste de escala: personagem pequeno ao lado de criaturas enormes.
 
+**Modelo dos personagens: estilo "personagem de campo" de RPG de PS1**
+> Inspiração de estilo apenas (modelos de campo dos RPGs de PS1, como Final Fantasy VII). Nunca copiar personagens, roupas ou silhuetas específicas.
+- **Formas simples:** corpo montado com blocos e cilindros de poucos lados (4 a 6), com **quinas bem visíveis** (sombreado facetado, uma cor por face).
+- **Cores chapadas por parte do corpo**, sem textura: pele, camisa, cinto, short, botas e sola, cada um com uma cor só.
+- **Proporções meio chibi:** cabeça grande (cerca de 1/3 da altura), **mãos e pés grandes**, **braços grossos**.
+- **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
+- **Costura** no meio dos antebraços e das panturrilhas, sempre visível.
+- **Mãos são peças separadas**, encaixadas no fim do antebraço, para serem trocadas pelas armas.
+- **Esqueleto de juntas:** quadril, tronco, cabeça, ombros, cotovelos, encaixes das mãos, pernas, joelhos e tornozelos. A animação dobra essas juntas por código, sem arquivos de animação.
+
+**Animações (atléticas e exageradas, estilo plataforma 3D dos anos 90)**
+- **Correndo:** passadas largas, joelhos altos, braços balançando ao contrário das pernas com os cotovelos dobrados, tronco inclinado para a frente e torcendo, corpo quicando a cada passo. Quanto mais o joystick vai longe, mais rápidas e largas as passadas (andar → correr).
+- **Curvas:** o corpo inclina para dentro da curva.
+- **Parado:** respiração (o peito sobe e desce), braços soltos e cabeça olhando devagar em volta. Também é a animação dentro do tanque.
+
 **Chefes e monstros**
 - Estilo de monstro de RPG de PS2: corpos musculosos e curvados, antebraços e garras exagerados, chifres, membranas de asa.
 - Lado macabro-elegante: carne exposta em tons de roxo e vinho, crinas pálidas e desfiadas, chifres em arco enormes e patas pontudas.
