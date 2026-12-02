@@ -1,0 +1,369 @@
+// Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
+// (um estado por função). Primeiro mob: a seriema.
+//
+//   patrulhando ──vê o jogador──▶ perseguindo ──chegou perto──▶ avisando ──▶ bicando ──▶ recuperando
+//        ▲                            │                                                      │
+//        └────jogador fugiu longe─────┘◀──────────────────────────────────────────────────────┘
+//   levou golpe ▶ atordoado ▶ (vida baixa? fugindo : perseguindo)
+//   vida zerada ▶ morrendo (cai e deixa carne) ▶ esperandoParaVoltar ▶ reaparece em casa
+import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
+import { criarModeloDaCarne, animarCarne } from './carne.js';
+import { manterDentroDoMapa } from './jogador.js';
+
+// Valores da seriema [PROPOSTA]
+const REGRAS_DA_SERIEMA = {
+  vidaMaxima: 120, // 3 socos leves, ou 1 golpe pesado
+  dano: 10,
+  velocidadeAndando: 1.1,
+  velocidadeCorrendo: 3.6,
+  velocidadeFugindo: 4.6, // um pouco mais lenta que o jogador (5,5): dá para alcançar
+  raioDaPatrulha: 2.5,
+  distanciaDeVisao: 5.5,
+  distanciaParaDesistir: 9,
+  distanciaParaAtacar: 1.7, // para longe o bastante para ser vista na frente do jogador
+  alcanceDaBicada: 1.5,
+  avancoDaBicada: 0.6, // bote para a frente
+  tempoDeAviso: 0.55, // dá tempo de esquivar
+  tempoDaBicada: 0.2,
+  tempoDeRecuperar: 0.8, // a hora boa para bater
+  tempoAtordoada: 0.35,
+  proporcaoDeVidaParaFugir: 0.35, // depois de 2 socos leves ela foge
+  distanciaSegura: 7,
+  tempoParaReaparecer: 10,
+  raio: 0.35,
+};
+const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
+const VELOCIDADE_DE_VIRAR = 8;
+const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
+const DISTANCIA_PARA_PEGAR_A_CARNE = 0.9;
+const DURACAO_DO_TOMBO = 0.35;
+const TEMPO_CAIDA_NO_CHAO = 1.0;
+const DISTANCIA_MINIMA_DO_JOGADOR = 0.75; // a seriema não entra dentro do jogador
+
+// posicoes: [[x, z], ...] onde cada mob mora. opcoes: as mesmas do mapa (curvatura).
+export function criarMobsDoMapa(cena, posicoes, opcoes) {
+  const mobs = posicoes.map(([x, z]) => criarSeriema(x, z, opcoes));
+  for (const mob of mobs) cena.add(mob.modelo);
+  const carnes = []; // carnes já criadas (as pegas ficam escondidas e são reaproveitadas)
+
+  function soltarCarne(x, z) {
+    let carne = carnes.find((carneGuardada) => !carneGuardada.estaNoChao);
+    if (!carne) {
+      carne = criarModeloDaCarne(opcoes);
+      cena.add(carne.modelo);
+      carnes.push(carne);
+    }
+    carne.estaNoChao = true;
+    carne.tempo = 0;
+    carne.modelo.position.set(x, 0, z);
+    carne.modelo.visible = true;
+  }
+
+  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z), aoPegarCarne() }
+  function atualizar(segundosDesdeUltimoQuadro, contexto) {
+    for (const mob of mobs) {
+      mob.tempoNoEstado += segundosDesdeUltimoQuadro;
+      mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
+      if (mob.carneParaSoltar) {
+        mob.carneParaSoltar = false;
+        soltarCarne(mob.x, mob.z);
+      }
+    }
+    separarMobs(mobs, contexto);
+
+    for (const carne of carnes) {
+      if (!carne.estaNoChao) continue;
+      carne.tempo += segundosDesdeUltimoQuadro;
+      animarCarne(carne, carne.tempo);
+      const distancia = Math.hypot(contexto.posicaoDoJogador.x - carne.modelo.position.x, contexto.posicaoDoJogador.z - carne.modelo.position.z);
+      if (distancia < DISTANCIA_PARA_PEGAR_A_CARNE && carne.tempo > 0.3) {
+        carne.estaNoChao = false;
+        carne.modelo.visible = false;
+        contexto.aoPegarCarne(carne.modelo.position.x, carne.modelo.position.z);
+      }
+    }
+  }
+
+  return { mobs, carnes, atualizar };
+}
+
+function criarSeriema(x, z, opcoes) {
+  const { modelo, partes } = criarModeloDaSeriema(opcoes);
+  modelo.position.set(x, 0, z);
+  const mob = {
+    modelo,
+    partes,
+    regras: REGRAS_DA_SERIEMA,
+    casa: { x, z },
+    x,
+    z,
+    raio: REGRAS_DA_SERIEMA.raio,
+    vida: REGRAS_DA_SERIEMA.vidaMaxima,
+    angulo: Math.random() * Math.PI * 2,
+    estado: estadoPatrulhando,
+    tempoNoEstado: 0,
+    destino: null,
+    tempoDeEspera: 0,
+    fasePasso: 0,
+    corrida: 0,
+    aviso: 0,
+    bicada: 0,
+    jaBicou: false,
+    empurraoX: 0,
+    empurraoZ: 0,
+    podeSerAcertado: true,
+    carneParaSoltar: false,
+    aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
+
+    // Chamado pelo combate (mesma forma dos bonecos)
+    receberGolpe(dano, frenteX, frenteZ, forca = 0) {
+      if (!mob.podeSerAcertado) return;
+      mob.vida -= dano;
+      mob.empurraoX = frenteX * (3 + 4 * forca);
+      mob.empurraoZ = frenteZ * (3 + 4 * forca);
+      mob.aoLevarGolpe?.(dano, mob);
+      mudarDeEstado(mob, mob.vida <= 0 ? estadoMorrendo : estadoAtordoado);
+    },
+  };
+  mob.modelo.rotation.y = mob.angulo;
+  return mob;
+}
+
+export function estaAvisando(mob) {
+  return mob.estado === estadoAvisando;
+}
+
+function mudarDeEstado(mob, novoEstado) {
+  mob.estado = novoEstado;
+  mob.tempoNoEstado = 0;
+  mob.jaBicou = false;
+}
+
+// ---------- Estados ----------
+
+// Anda devagar entre pontos perto de casa, parando um pouco em cada um
+function estadoPatrulhando(mob, contexto, segundos) {
+  const regras = mob.regras;
+  if (medirDistanciaAteOJogador(mob, contexto) < regras.distanciaDeVisao) {
+    mudarDeEstado(mob, estadoPerseguindo);
+    return;
+  }
+  if (mob.tempoDeEspera > 0) {
+    mob.tempoDeEspera -= segundos;
+    andar(mob, 0, 0, 0, segundos, contexto);
+  } else {
+    if (!mob.destino) {
+      const angulo = Math.random() * Math.PI * 2;
+      const distancia = Math.random() * regras.raioDaPatrulha;
+      mob.destino = { x: mob.casa.x + Math.sin(angulo) * distancia, z: mob.casa.z + Math.cos(angulo) * distancia };
+    }
+    const distanciaX = mob.destino.x - mob.x;
+    const distanciaZ = mob.destino.z - mob.z;
+    if (Math.hypot(distanciaX, distanciaZ) < 0.2) {
+      mob.destino = null;
+      mob.tempoDeEspera = 0.6 + Math.random() * 1.4;
+    } else {
+      andar(mob, distanciaX, distanciaZ, regras.velocidadeAndando, segundos, contexto);
+    }
+  }
+  posar(mob, segundos, 0.3);
+}
+
+// Corre atrás do jogador
+function estadoPerseguindo(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const distancia = medirDistanciaAteOJogador(mob, contexto);
+  if (distancia > regras.distanciaParaDesistir) {
+    mudarDeEstado(mob, estadoPatrulhando);
+    return;
+  }
+  if (distancia < regras.distanciaParaAtacar) {
+    mudarDeEstado(mob, estadoAvisando);
+    return;
+  }
+  andar(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, regras.velocidadeCorrendo, segundos, contexto);
+  posar(mob, segundos, 1);
+}
+
+// Para, mira no jogador, puxa o pescoço para trás e eriça o topete (o aviso do ataque)
+function estadoAvisando(mob, contexto, segundos) {
+  virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
+  andar(mob, 0, 0, 0, segundos, contexto);
+  mob.aviso = Math.min(mob.tempoNoEstado / mob.regras.tempoDeAviso, 1);
+  // Treme um pouco no fim do aviso
+  mob.modelo.position.x = mob.x + (mob.aviso > 0.7 ? Math.sin(mob.tempoNoEstado * 90) * 0.02 : 0);
+  posar(mob, segundos, 0);
+  if (mob.tempoNoEstado >= mob.regras.tempoDeAviso) mudarDeEstado(mob, estadoBicando);
+}
+
+// Bicada: o corpo avança um pouco e o pescoço é lançado para a frente
+function estadoBicando(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDaBicada, 1);
+  mob.aviso = 1 - proporcao;
+  mob.bicada = Math.sin(proporcao * Math.PI * 0.5);
+  const frenteX = Math.sin(mob.angulo);
+  const frenteZ = Math.cos(mob.angulo);
+  moverMob(mob, frenteX, frenteZ, (regras.avancoDaBicada / regras.tempoDaBicada) * segundos, contexto);
+  if (!mob.jaBicou && proporcao >= 0.6) {
+    mob.jaBicou = true;
+    const distanciaX = contexto.posicaoDoJogador.x - mob.x;
+    const distanciaZ = contexto.posicaoDoJogador.z - mob.z;
+    const distancia = Math.hypot(distanciaX, distanciaZ);
+    const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
+    if (distancia < regras.alcanceDaBicada && cossenoDoAngulo > Math.cos(ANGULO_DA_BICADA)) {
+      contexto.ferirJogador(regras.dano, mob.x, mob.z);
+    }
+  }
+  posar(mob, segundos, 0);
+  if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
+}
+
+// Depois de bicar, fica parada um tempo, de bico baixo: a hora boa para bater
+function estadoRecuperando(mob, contexto, segundos) {
+  const proporcao = Math.min(mob.tempoNoEstado / mob.regras.tempoDeRecuperar, 1);
+  mob.bicada = 1 - proporcao;
+  andar(mob, 0, 0, 0, segundos, contexto);
+  posar(mob, segundos, 0);
+  if (proporcao >= 1) mudarDeEstado(mob, estaComVidaBaixa(mob) ? estadoFugindo : estadoPerseguindo);
+}
+
+// Levou um golpe: escorrega para trás e perde o ataque que estava fazendo
+function estadoAtordoado(mob, contexto, segundos) {
+  const amortecimento = Math.exp(-10 * segundos);
+  mob.empurraoX *= amortecimento;
+  mob.empurraoZ *= amortecimento;
+  moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
+  mob.aviso = 0;
+  mob.bicada = 0;
+  posar(mob, segundos, 0);
+  // Encolhe e estica rápido, como quem levou um tranco
+  const tranco = Math.max(0, 1 - mob.tempoNoEstado / mob.regras.tempoAtordoada);
+  mob.modelo.scale.set(1 + 0.15 * tranco, 1 - 0.2 * tranco, 1 + 0.15 * tranco);
+  if (mob.tempoNoEstado >= mob.regras.tempoAtordoada) {
+    mob.modelo.scale.setScalar(1);
+    mudarDeEstado(mob, estaComVidaBaixa(mob) ? estadoFugindo : estadoPerseguindo);
+  }
+}
+
+// Com pouca vida: corre para longe do jogador; longe o bastante, fica parada vigiando
+function estadoFugindo(mob, contexto, segundos) {
+  const distanciaX = mob.x - contexto.posicaoDoJogador.x;
+  const distanciaZ = mob.z - contexto.posicaoDoJogador.z;
+  if (Math.hypot(distanciaX, distanciaZ) < mob.regras.distanciaSegura) {
+    andar(mob, distanciaX, distanciaZ, mob.regras.velocidadeFugindo, segundos, contexto);
+    posar(mob, segundos, 1);
+  } else {
+    virarPara(mob, -distanciaX, -distanciaZ, segundos);
+    andar(mob, 0, 0, 0, segundos, contexto);
+    posar(mob, segundos, 0);
+  }
+}
+
+// Cai de lado, fica um instante no chão e some, deixando a carne
+function estadoMorrendo(mob, contexto, segundos) {
+  if (mob.podeSerAcertado) {
+    mob.podeSerAcertado = false;
+    mob.aviso = 0;
+    mob.bicada = 0;
+    mob.modelo.scale.setScalar(1);
+  }
+  const amortecimento = Math.exp(-8 * segundos);
+  mob.empurraoX *= amortecimento;
+  mob.empurraoZ *= amortecimento;
+  moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
+  const tombo = Math.min(mob.tempoNoEstado / DURACAO_DO_TOMBO, 1);
+  mob.modelo.rotation.z = tombo * tombo * 1.5;
+  mob.modelo.position.y = -0.15 * tombo;
+  if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
+    mob.modelo.visible = false;
+    mob.carneParaSoltar = true;
+    mudarDeEstado(mob, estadoEsperandoParaVoltar);
+  }
+}
+
+// Escondida; depois de um tempo, aparece de novo em casa com a vida cheia
+function estadoEsperandoParaVoltar(mob) {
+  if (mob.tempoNoEstado < mob.regras.tempoParaReaparecer) return;
+  mob.x = mob.casa.x;
+  mob.z = mob.casa.z;
+  mob.modelo.position.set(mob.x, 0, mob.z);
+  mob.modelo.rotation.z = 0;
+  mob.modelo.visible = true;
+  mob.vida = mob.regras.vidaMaxima;
+  mob.podeSerAcertado = true;
+  mob.destino = null;
+  mudarDeEstado(mob, estadoPatrulhando);
+}
+
+// ---------- Ajudantes ----------
+
+function estaComVidaBaixa(mob) {
+  return mob.vida <= mob.regras.vidaMaxima * mob.regras.proporcaoDeVidaParaFugir;
+}
+
+function medirDistanciaAteOJogador(mob, contexto) {
+  return Math.hypot(contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z);
+}
+
+// Anda na direção (direcaoX, direcaoZ) com a velocidade pedida, virando o corpo para lá.
+// Velocidade 0: fica parada (a corrida da pose vai diminuindo).
+function andar(mob, direcaoX, direcaoZ, velocidade, segundos, contexto) {
+  const tamanho = Math.hypot(direcaoX, direcaoZ);
+  if (velocidade > 0 && tamanho > 0.0001) {
+    virarPara(mob, direcaoX, direcaoZ, segundos);
+    const distancia = velocidade * segundos;
+    moverMob(mob, (direcaoX / tamanho) * distancia, (direcaoZ / tamanho) * distancia, 1, contexto);
+    mob.fasePasso += distancia * PASSOS_POR_METRO;
+  }
+}
+
+function moverMob(mob, deslocamentoX, deslocamentoZ, fator, contexto) {
+  const posicao = mob.modelo.position;
+  posicao.x = mob.x + deslocamentoX * fator;
+  posicao.z = mob.z + deslocamentoZ * fator;
+  manterDentroDoMapa(posicao, contexto.limiteDoMapa, contexto.obstaculos);
+  mob.x = posicao.x;
+  mob.z = posicao.z;
+}
+
+function virarPara(mob, direcaoX, direcaoZ, segundos) {
+  if (Math.hypot(direcaoX, direcaoZ) < 0.0001) return;
+  const anguloDesejado = Math.atan2(direcaoX, direcaoZ);
+  const diferenca = Math.atan2(Math.sin(anguloDesejado - mob.angulo), Math.cos(anguloDesejado - mob.angulo));
+  mob.angulo += diferenca * (1 - Math.exp(-VELOCIDADE_DE_VIRAR * segundos));
+  mob.modelo.rotation.y = mob.angulo;
+}
+
+// Suaviza a corrida até o valor pedido e aplica a pose
+function posar(mob, segundos, corridaDesejada) {
+  mob.corrida += (corridaDesejada - mob.corrida) * (1 - Math.exp(-8 * segundos));
+  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
+  if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
+  posarSeriema(mob.partes, mob);
+}
+
+// Mobs não entram uns nos outros nem dentro do jogador
+function separarMobs(mobs, contexto) {
+  for (const mob of mobs) {
+    if (!mob.podeSerAcertado) continue;
+    const distanciaX = mob.x - contexto.posicaoDoJogador.x;
+    const distanciaZ = mob.z - contexto.posicaoDoJogador.z;
+    const distancia = Math.hypot(distanciaX, distanciaZ);
+    if (distancia < DISTANCIA_MINIMA_DO_JOGADOR && distancia > 0.0001) {
+      const empurrao = (DISTANCIA_MINIMA_DO_JOGADOR - distancia) / distancia;
+      moverMob(mob, distanciaX * empurrao, distanciaZ * empurrao, 1, contexto);
+    }
+    for (const outro of mobs) {
+      if (outro === mob || !outro.podeSerAcertado) continue;
+      const entreX = mob.x - outro.x;
+      const entreZ = mob.z - outro.z;
+      const entre = Math.hypot(entreX, entreZ);
+      const minimo = mob.raio + outro.raio;
+      if (entre < minimo && entre > 0.0001) {
+        const empurrao = ((minimo - entre) / entre) * 0.5;
+        moverMob(mob, entreX * empurrao, entreZ * empurrao, 1, contexto);
+      }
+    }
+  }
+}

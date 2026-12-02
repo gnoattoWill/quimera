@@ -1,12 +1,14 @@
 // Mapa de teste (etapa 8): arena pequena para testar o combate.
 // - bonecos de treino: balançam e mostram o dano quando levam soco (não morrem);
 // - armadilha de espinhos: sobe de tempos em tempos e tira vida (testa a barra de vida e a esquiva);
-// - pedras nas bordas.
+// - pedras nas bordas;
+// - seriemas (etapa 10): mobs pequenos que patrulham, perseguem, bicam, fogem e deixam carne.
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { anelRedondo, criarPecaPorAneis, criarFolha } from './geometriaFacetada.js';
 import { obterMaterial, adicionarPecaComContorno, criarPeca, obterGeometria, CONTORNO_DO_CORPO } from './personagem.js';
+import { criarMobsDoMapa } from './mobs.js';
 
 const COR_DO_CEU = 0x3a1c14; // céu alaranjado-escuro de fuligem (clima de Cerrado, GDD 13.1)
 export const INICIO_DA_NEBLINA_DO_MAPA = 10;
@@ -61,7 +63,10 @@ export function criarMapaDeTeste() {
   const armadilha = criarArmadilha(4, 1.5); // ao lado do caminho até os bonecos
   cena.add(armadilha.grupo);
 
-  return { cena, obstaculos, bonecos, armadilha };
+  // Seriemas: moram nos cantos da arena, longe do ponto de partida
+  const mobsDoMapa = criarMobsDoMapa(cena, [[-6.5, -1], [6.5, -2.5], [-1.5, -8]], OPCOES_DO_MAPA);
+
+  return { cena, obstaculos, bonecos, armadilha, mobsDoMapa };
 }
 
 // Chão de ladrilhos em tons de terra e capim dourado

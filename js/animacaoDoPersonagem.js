@@ -60,26 +60,26 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   // ----- Pernas: passadas enormes, joelho sobe alto quando a perna vem para a frente -----
   // (rotação negativa leva a perna para a frente; positiva dobra o joelho para trás)
   const aberturaDaPassada = 1.05 * corrida;
-  partes.pernaEsquerda.rotation.x = -balanco * aberturaDaPassada - Math.max(0, subida) * 0.5 * corrida;
-  partes.pernaDireita.rotation.x = balanco * aberturaDaPassada - Math.max(0, -subida) * 0.5 * corrida;
-  partes.joelhoEsquerdo.rotation.x = corrida * (0.25 + 1.6 * Math.max(0, subida));
-  partes.joelhoDireito.rotation.x = corrida * (0.25 + 1.6 * Math.max(0, -subida));
-  partes.tornozeloEsquerdo.rotation.x = 0;
+  partes.pernaDireita.rotation.x = -balanco * aberturaDaPassada - Math.max(0, subida) * 0.5 * corrida;
+  partes.pernaEsquerda.rotation.x = balanco * aberturaDaPassada - Math.max(0, -subida) * 0.5 * corrida;
+  partes.joelhoDireito.rotation.x = corrida * (0.25 + 1.6 * Math.max(0, subida));
+  partes.joelhoEsquerdo.rotation.x = corrida * (0.25 + 1.6 * Math.max(0, -subida));
   partes.tornozeloDireito.rotation.x = 0;
+  partes.tornozeloEsquerdo.rotation.x = 0;
   // Parado: pernas um pouco abertas, base firme
-  partes.pernaEsquerda.rotation.z = -0.06 * parado;
-  partes.pernaDireita.rotation.z = 0.06 * parado;
+  partes.pernaDireita.rotation.z = -0.06 * parado;
+  partes.pernaEsquerda.rotation.z = 0.06 * parado;
 
   // ----- Braços: bombeiam forte, cada um junto com a perna do outro lado -----
   const balancoDosBracos = 1.35 * corrida;
-  partes.ombroEsquerdo.rotation.x = balanco * balancoDosBracos - 0.15 * corrida;
-  partes.ombroDireito.rotation.x = -balanco * balancoDosBracos - 0.15 * corrida;
+  partes.ombroDireito.rotation.x = balanco * balancoDosBracos - 0.15 * corrida;
+  partes.ombroEsquerdo.rotation.x = -balanco * balancoDosBracos - 0.15 * corrida;
   // Correndo: cotovelos bem dobrados, e dobram mais quando o braço vem para a frente
-  partes.cotoveloEsquerdo.rotation.x = -(0.2 + corrida * (1.3 + 0.4 * Math.max(0, -balanco)));
-  partes.cotoveloDireito.rotation.x = -(0.2 + corrida * (1.3 + 0.4 * Math.max(0, balanco)));
+  partes.cotoveloDireito.rotation.x = -(0.2 + corrida * (1.3 + 0.4 * Math.max(0, -balanco)));
+  partes.cotoveloEsquerdo.rotation.x = -(0.2 + corrida * (1.3 + 0.4 * Math.max(0, balanco)));
   const aberturaDosBracos = 0.2 + 0.12 * corrida + 0.04 * respiracao * parado;
-  partes.ombroEsquerdo.rotation.z = -aberturaDosBracos;
-  partes.ombroDireito.rotation.z = aberturaDosBracos;
+  partes.ombroDireito.rotation.z = -aberturaDosBracos;
+  partes.ombroEsquerdo.rotation.z = aberturaDosBracos;
 
   // ----- Tronco: bem inclinado para a frente, torcendo no ritmo das passadas -----
   partes.tronco.rotation.x = 0.32 * corrida + estado.inclinacaoDaArrancada;
@@ -121,9 +121,9 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
 // Volta todas as juntas para a posição neutra (em pé, braços retos)
 function zerarPose(partes) {
   for (const junta of [
-    partes.tronco, partes.cabeca, partes.pernaEsquerda, partes.pernaDireita,
-    partes.joelhoEsquerdo, partes.joelhoDireito, partes.tornozeloEsquerdo, partes.tornozeloDireito,
-    partes.ombroEsquerdo, partes.ombroDireito, partes.cotoveloEsquerdo, partes.cotoveloDireito,
+    partes.tronco, partes.cabeca, partes.pernaDireita, partes.pernaEsquerda,
+    partes.joelhoDireito, partes.joelhoEsquerdo, partes.tornozeloDireito, partes.tornozeloEsquerdo,
+    partes.ombroDireito, partes.ombroEsquerdo, partes.cotoveloDireito, partes.cotoveloEsquerdo,
   ]) {
     junta.rotation.set(0, 0, 0);
   }
@@ -140,16 +140,16 @@ export function aplicarPoseFlutuando(partes, tempo) {
   const ondulacao = Math.sin(tempo * 1.2);
   partes.cabeca.rotation.x = 0.35;
   partes.tronco.rotation.x = 0.08;
-  partes.ombroEsquerdo.rotation.z = -0.55 - 0.08 * ondulacao;
-  partes.ombroDireito.rotation.z = 0.55 + 0.08 * ondulacao;
-  partes.cotoveloEsquerdo.rotation.x = -0.35;
+  partes.ombroDireito.rotation.z = -0.55 - 0.08 * ondulacao;
+  partes.ombroEsquerdo.rotation.z = 0.55 + 0.08 * ondulacao;
   partes.cotoveloDireito.rotation.x = -0.35;
-  partes.pernaEsquerda.rotation.x = -0.15 + 0.06 * ondulacao;
-  partes.pernaDireita.rotation.x = 0.05 - 0.06 * ondulacao;
-  partes.joelhoEsquerdo.rotation.x = 0.3;
-  partes.joelhoDireito.rotation.x = 0.45;
-  partes.tornozeloEsquerdo.rotation.x = 0.4; // pés apontando para baixo
-  partes.tornozeloDireito.rotation.x = 0.4;
+  partes.cotoveloEsquerdo.rotation.x = -0.35;
+  partes.pernaDireita.rotation.x = -0.15 + 0.06 * ondulacao;
+  partes.pernaEsquerda.rotation.x = 0.05 - 0.06 * ondulacao;
+  partes.joelhoDireito.rotation.x = 0.3;
+  partes.joelhoEsquerdo.rotation.x = 0.45;
+  partes.tornozeloDireito.rotation.x = 0.4; // pés apontando para baixo
+  partes.tornozeloEsquerdo.rotation.x = 0.4;
 }
 
 // Caindo: acorda assustado, braços para cima, pernas encolhidas
@@ -158,14 +158,14 @@ export function aplicarPoseCaindo(partes, tempo) {
   zerarPose(partes);
   const sacudida = Math.sin(tempo * 25) * 0.15; // braços se debatendo
   partes.cabeca.rotation.x = -0.25;
-  partes.ombroEsquerdo.rotation.z = -2.3 - sacudida;
-  partes.ombroDireito.rotation.z = 2.3 - sacudida;
-  partes.cotoveloEsquerdo.rotation.x = -0.4;
+  partes.ombroDireito.rotation.z = -2.3 - sacudida;
+  partes.ombroEsquerdo.rotation.z = 2.3 - sacudida;
   partes.cotoveloDireito.rotation.x = -0.4;
-  partes.pernaEsquerda.rotation.x = -0.5;
-  partes.pernaDireita.rotation.x = -0.2;
-  partes.joelhoEsquerdo.rotation.x = 0.9;
-  partes.joelhoDireito.rotation.x = 0.6;
+  partes.cotoveloEsquerdo.rotation.x = -0.4;
+  partes.pernaDireita.rotation.x = -0.5;
+  partes.pernaEsquerda.rotation.x = -0.2;
+  partes.joelhoDireito.rotation.x = 0.9;
+  partes.joelhoEsquerdo.rotation.x = 0.6;
 }
 
 // Agachado depois da queda: joelhos bem dobrados, tronco para a frente, mãos perto do chão.
@@ -175,13 +175,13 @@ export function somarPoseAgachado(partes, quantoAgachado) {
   if (!partes || quantoAgachado <= 0) return;
   const dobraDaCoxa = 1.05 * quantoAgachado;
   const dobraDoJoelho = 1.95 * quantoAgachado;
-  partes.pernaEsquerda.rotation.x -= dobraDaCoxa;
   partes.pernaDireita.rotation.x -= dobraDaCoxa;
-  partes.joelhoEsquerdo.rotation.x += dobraDoJoelho;
+  partes.pernaEsquerda.rotation.x -= dobraDaCoxa;
   partes.joelhoDireito.rotation.x += dobraDoJoelho;
+  partes.joelhoEsquerdo.rotation.x += dobraDoJoelho;
   // Pés retos no chão: o tornozelo desfaz o giro de coxa + joelho
-  partes.tornozeloEsquerdo.rotation.x -= dobraDoJoelho - dobraDaCoxa;
   partes.tornozeloDireito.rotation.x -= dobraDoJoelho - dobraDaCoxa;
+  partes.tornozeloEsquerdo.rotation.x -= dobraDoJoelho - dobraDaCoxa;
   // Quadril desce o quanto as pernas dobradas encurtam (conta com o tamanho da coxa e da canela)
   const alturaDasPernasDobradas = COMPRIMENTO_DA_COXA * Math.cos(dobraDaCoxa) +
     COMPRIMENTO_DA_CANELA * Math.cos(dobraDoJoelho - dobraDaCoxa);
@@ -189,10 +189,10 @@ export function somarPoseAgachado(partes, quantoAgachado) {
   partes.tronco.rotation.x += 0.55 * quantoAgachado;
   partes.cabeca.rotation.x += 0.15 * quantoAgachado;
   // Braços para a frente e para baixo, apoiando no chão
-  partes.ombroEsquerdo.rotation.x -= 0.75 * quantoAgachado;
   partes.ombroDireito.rotation.x -= 0.75 * quantoAgachado;
-  partes.ombroEsquerdo.rotation.z -= 0.2 * quantoAgachado;
-  partes.ombroDireito.rotation.z += 0.2 * quantoAgachado;
+  partes.ombroEsquerdo.rotation.x -= 0.75 * quantoAgachado;
+  partes.ombroDireito.rotation.z -= 0.2 * quantoAgachado;
+  partes.ombroEsquerdo.rotation.z += 0.2 * quantoAgachado;
 }
 
 
@@ -201,12 +201,12 @@ export function somarPoseAgachado(partes, quantoAgachado) {
 // Guarda do modo de ataque: punhos levantados na frente do rosto. peso: 0 a 1.
 export function somarPoseDeGuarda(partes, peso) {
   if (!partes || peso <= 0) return;
-  partes.ombroEsquerdo.rotation.x -= 0.55 * peso;
   partes.ombroDireito.rotation.x -= 0.55 * peso;
-  partes.ombroEsquerdo.rotation.z += 0.15 * peso;
-  partes.ombroDireito.rotation.z -= 0.15 * peso;
-  partes.cotoveloEsquerdo.rotation.x -= 1.3 * peso;
+  partes.ombroEsquerdo.rotation.x -= 0.55 * peso;
+  partes.ombroDireito.rotation.z += 0.15 * peso;
+  partes.ombroEsquerdo.rotation.z -= 0.15 * peso;
   partes.cotoveloDireito.rotation.x -= 1.3 * peso;
+  partes.cotoveloEsquerdo.rotation.x -= 1.3 * peso;
 }
 
 // Leva o valor de uma junta em direção a um alvo (peso 0 = não muda, 1 = vai até o alvo)
@@ -224,11 +224,14 @@ function misturar(objeto, propriedade, alvo, peso) {
 export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
   if (!partes || (recuo <= 0 && extensao <= 0)) return;
   const ehDireita = lado === 'direita';
-  const sinal = ehDireita ? 1 : -1;
+  // O personagem olha para +z, então o lado direito dele fica em -x.
+  // sinal = de que lado (x) está o ombro que bate: -1 direita, +1 esquerda.
+  const sinal = ehDireita ? -1 : 1;
   const ombroQueBate = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
   const cotoveloQueBate = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
   const ombroDoOutroLado = ehDireita ? partes.ombroEsquerdo : partes.ombroDireito;
   const cotoveloDoOutroLado = ehDireita ? partes.cotoveloEsquerdo : partes.cotoveloDireito;
+  // Soco cruzado: a perna do lado oposto ao braço vai à frente
   const pernaDaFrente = ehDireita ? partes.pernaEsquerda : partes.pernaDireita;
   const joelhoDaFrente = ehDireita ? partes.joelhoEsquerdo : partes.joelhoDireito;
   const pernaDeTras = ehDireita ? partes.pernaDireita : partes.pernaEsquerda;
@@ -241,14 +244,14 @@ export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
     misturar(cotoveloQueBate.rotation, 'x', -2.1, recuo);
     misturar(ombroDoOutroLado.rotation, 'x', -0.9, recuo); // o outro punho fica na frente, protegendo
     misturar(cotoveloDoOutroLado.rotation, 'x', -1.6, recuo);
-    misturar(partes.tronco.rotation, 'y', -sinal * 0.75 * exagero, recuo);
+    misturar(partes.tronco.rotation, 'y', sinal * 0.75 * exagero, recuo);
     misturar(partes.tronco.rotation, 'x', 0.1, recuo);
-    misturar(partes.quadril.rotation, 'y', -sinal * 0.3, recuo);
+    misturar(partes.quadril.rotation, 'y', sinal * 0.3, recuo);
     partes.quadril.position.y -= (0.07 + 0.05 * forca) * recuo; // abaixa, juntando força
     misturar(pernaDaFrente.rotation, 'x', -0.35, recuo);
     misturar(joelhoDaFrente.rotation, 'x', 0.55, recuo);
     misturar(pernaDeTras.rotation, 'x', 0.3, recuo);
-    misturar(partes.cabeca.rotation, 'y', sinal * 0.5, recuo); // os olhos continuam no alvo
+    misturar(partes.cabeca.rotation, 'y', -sinal * 0.5, recuo); // os olhos continuam no alvo
   }
 
   // ----- Extensão (o golpe) -----
@@ -258,15 +261,15 @@ export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
     misturar(cotoveloQueBate.rotation, 'x', 0, extensao);
     misturar(ombroDoOutroLado.rotation, 'x', 0.55, extensao); // o outro braço puxa para trás
     misturar(cotoveloDoOutroLado.rotation, 'x', -2.0, extensao);
-    misturar(partes.tronco.rotation, 'y', sinal * 0.65 * exagero, extensao);
+    misturar(partes.tronco.rotation, 'y', -sinal * 0.65 * exagero, extensao);
     misturar(partes.tronco.rotation, 'x', 0.3 * exagero, extensao);
-    misturar(partes.quadril.rotation, 'y', sinal * 0.4, extensao);
+    misturar(partes.quadril.rotation, 'y', -sinal * 0.4, extensao);
     partes.quadril.position.y -= (0.05 + 0.05 * forca) * extensao;
     // Passo: perna da frente avança e dobra, a de trás estica para empurrar
     misturar(pernaDaFrente.rotation, 'x', -0.75 * exagero, extensao);
     misturar(joelhoDaFrente.rotation, 'x', 0.6, extensao);
     misturar(pernaDeTras.rotation, 'x', 0.55 * exagero, extensao);
-    misturar(partes.cabeca.rotation, 'y', -sinal * 0.45, extensao);
+    misturar(partes.cabeca.rotation, 'y', sinal * 0.45, extensao);
   }
 }
 
@@ -275,10 +278,10 @@ export function somarPoseDeEsquiva(partes, peso) {
   if (!partes || peso <= 0) return;
   partes.quadril.position.y -= 0.12 * peso;
   partes.tronco.rotation.x += 0.55 * peso;
-  partes.ombroEsquerdo.rotation.x += 0.9 * peso;
   partes.ombroDireito.rotation.x += 0.9 * peso;
-  partes.pernaEsquerda.rotation.x -= 0.5 * peso;
-  partes.pernaDireita.rotation.x += 0.3 * peso;
-  partes.joelhoEsquerdo.rotation.x += 0.6 * peso;
-  partes.joelhoDireito.rotation.x += 0.8 * peso;
+  partes.ombroEsquerdo.rotation.x += 0.9 * peso;
+  partes.pernaDireita.rotation.x -= 0.5 * peso;
+  partes.pernaEsquerda.rotation.x += 0.3 * peso;
+  partes.joelhoDireito.rotation.x += 0.6 * peso;
+  partes.joelhoEsquerdo.rotation.x += 0.8 * peso;
 }

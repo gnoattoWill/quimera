@@ -7,7 +7,8 @@
 //     leve:    1 toque  → golpe na hora (1x)
 //     média:   2 toques → 1º recua o braço, 2º soca (2,5x)
 //     pesada:  3 toques → 1º e 2º recuam cada vez mais, 3º golpeia (4x)
-// - Carga (GDD 9.3): não zera se o jogador parar de tocar; com carga, anda mais devagar;
+// - Carga (GDD 9.3): não zera na hora se o jogador parar de tocar, mas parada demais perde
+//   um toque a cada 2,5 s; com carga, anda mais devagar;
 //   levar um golpe empurra para longe e PERDE a carga.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   estrela de impacto; mais fortes quanto mais pesada a mão.
@@ -41,6 +42,9 @@ const GOLPES = {
 const ANGULO_DO_GOLPE = 0.9; // radianos para cada lado da frente do personagem
 const VELOCIDADE_DURANTE_O_GOLPE = 0.5;
 const SUAVIDADE_DO_RECUO = 18; // quão rápido o braço vai para a posição de carga
+// Carga parada se desfaz com o tempo: a cada TEMPO_PARA_PERDER_UM_TOQUE sem tocar, perde um toque
+const TEMPO_PARA_PERDER_UM_TOQUE = 2.5; // segundos [PROPOSTA]
+const AVISO_ANTES_DE_PERDER_A_CARGA = 0.8; // segundos: as bolinhas piscam antes de perder
 
 // Esquiva [PROPOSTA nos valores]
 const DISTANCIA_DA_ESQUIVA = 2.6;
@@ -60,7 +64,7 @@ export function criarEstadoDeCombate() {
     vida: VIDA_MAXIMA_DO_JOGADOR,
     pesosDasMaos: { direita: 'leve', esquerda: 'leve' },
     maoDaVez: 'direita',
-    carga: null, // { lado, toques }: braço recuado esperando o próximo toque
+    carga: null, // { lado, toques, tempoParada }: braço recuado esperando o próximo toque
     recuoAtual: 0, // 0 a 1: quanto o braço está recuado agora (para animar suave)
     golpe: null, // { lado, peso, tempo, jaAcertou, recuoInicial }
     temToqueGuardado: false,
@@ -82,7 +86,13 @@ export function alternarModoDeAtaque(combate) {
 // Quantos toques de carga já foram dados e quantos são precisos (para o HUD)
 export function lerCarga(combate) {
   const peso = combate.pesosDasMaos[combate.maoDaVez];
-  return { toquesDados: combate.carga ? combate.carga.toques : 0, toquesNecessarios: GOLPES[peso].toques, peso };
+  const carga = combate.carga;
+  return {
+    toquesDados: carga ? carga.toques : 0,
+    toquesNecessarios: GOLPES[peso].toques,
+    peso,
+    estaPerdendoCarga: Boolean(carga) && carga.tempoParada > TEMPO_PARA_PERDER_UM_TOQUE - AVISO_ANTES_DE_PERDER_A_CARGA,
+  };
 }
 
 // Velocidade de andar agora (mais lento carregando ou golpeando)
@@ -112,7 +122,7 @@ function darToqueDeAtaque(combate) {
     combate.golpe = { lado, peso, tempo: 0, jaAcertou: false, recuoInicial: combate.recuoAtual };
     combate.carga = null;
   } else {
-    combate.carga = { lado, toques }; // recua mais o braço e espera o próximo toque
+    combate.carga = { lado, toques, tempoParada: 0 }; // recua mais o braço e espera o próximo toque
   }
 }
 
@@ -176,6 +186,15 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
 
   // Carga: o braço vai recuando a cada toque e fica lá esperando
   const fracaoDoRecuo = 1 - Math.exp(-SUAVIDADE_DO_RECUO * segundosDesdeUltimoQuadro);
+  // Carga parada demais vai se desfazendo, um toque por vez
+  if (combate.carga) {
+    combate.carga.tempoParada += segundosDesdeUltimoQuadro;
+    if (combate.carga.tempoParada >= TEMPO_PARA_PERDER_UM_TOQUE) {
+      combate.carga.toques--;
+      combate.carga.tempoParada = 0;
+      if (combate.carga.toques <= 0) combate.carga = null;
+    }
+  }
   if (combate.carga) {
     const peso = combate.pesosDasMaos[combate.carga.lado];
     const recuoDesejado = combate.carga.toques / (GOLPES[peso].toques - 1);
@@ -250,6 +269,7 @@ function acertarAlvosNaFrente(jogador, alvos, dano, regras) {
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
   let acertos = 0;
   for (const alvo of alvos) {
+    if (alvo.podeSerAcertado === false) continue; // mob caído ou esperando para voltar
     const distanciaX = alvo.x - posicao.x;
     const distanciaZ = alvo.z - posicao.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);

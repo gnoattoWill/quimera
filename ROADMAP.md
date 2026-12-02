@@ -17,7 +17,7 @@
 ## Combate
 - [x] 8. Mapa de teste com modo de ataque, barra de vida, mãos leves alternando e esquiva com cooldown.
 - [x] 9. Mãos médias e pesadas com carga, movimento lento e perda de carga ao ser acertado.
-- [ ] 10. Mobs pequenos com IA simples e drop de carne.
+- [x] 10. Mobs pequenos com IA simples e drop de carne.
 - [ ] 11. Primeiro chefe (Capelobo) com a máquina de estados completa.
 - [ ] 12. Desmaio (volta ao tanque e perde a coleta) e fim de missão com contagem de 15 s.
 

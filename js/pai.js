@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import {
   obterGeometria, obterMaterial, obterMaterialDeDesenho, obterMaterialDoContornoDaFolha,
   adicionarPecaComContorno, criarJunta, criarPeca, criarGeometriaDaCabeca, calcularPontoNaCabeca,
-  colocarNoRosto, criarDesenho,
+  colocarNoRosto, criarDesenho, adicionarFolhaComContorno,
   CONTORNO_DA_CABECA, CONTORNO_DO_CORPO, CONTORNO_DAS_MAOS_E_BOTAS, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import {
@@ -98,16 +98,6 @@ const criarLente = (raio) => criarFolha(anelRedondo(6, raio, raio, false).map(([
 const PONTOS_DO_BIGODE = [[0, 0.02, 0], [0.09, 0.03, 0], [0.18, -0.02, 0], [0.24, -0.1, 0], [0.15, -0.07, 0], [0.07, -0.06, 0], [0, -0.04, 0]];
 // Sobrancelha branca e cheia
 const PONTOS_DA_SOBRANCELHA = [[-0.09, -0.01, 0], [0.0, 0.04, 0], [0.1, 0.03, 0], [0.13, -0.02, 0], [0.02, -0.0, 0]];
-
-function adicionarFolhaComContorno(pai, nome, pontos, material, opcoes, aumentoDoContorno = 1.22) {
-  pai.add(criarPeca(obterGeometria(nome, () => criarFolha(pontos)), material));
-  const contorno = criarPeca(
-    obterGeometria('contorno-' + nome, () => criarGeometriaDoContornoDaFolha(pontos, aumentoDoContorno, [0, 0, -0.006])),
-    obterMaterialDoContornoDaFolha(opcoes)
-  );
-  contorno.userData.ehContorno = true;
-  pai.add(contorno);
-}
 
 // Cabelo branco espetado só dos lados e atrás (careca no topo, como cientista maluco)
 function criarGeometriasDoCabelo() {

@@ -9,6 +9,7 @@ import { CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO, clonarAparencia } from './ap
 import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { criarPai } from './pai.js';
+import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
 const SUAVIDADE_DA_CAMERA = 6;
@@ -18,7 +19,7 @@ const DISTANCIA_NORMAL = 4.6;
 const ALTURA_DO_ALVO = 0.55; // mira abaixo do meio do corpo: o modelo sobe na tela e fica acima dos botões
 const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 
-// tipoDoModelo: 'personagem' ou 'pai'
+// tipoDoModelo: 'personagem', 'pai' ou 'seriema'
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
@@ -55,8 +56,20 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const NOMES_DAS_EXPRESSOES = { normal: 'Normal', bocaAberta: 'Boca aberta', olhosFechados: 'Olhos fechados' };
 
   let pai = null;
+  let estaAvisando = false;
+  let seriema = null;
+  let fasePassoDaSeriema = 0;
 
   function remontar() {
+    if (tipoDoModelo === 'seriema') {
+      // Mob: o botão Correr faz ela correr; Expressão mostra o aviso do ataque
+      modelo.clear();
+      seriema = criarModeloDaSeriema();
+      modelo.add(seriema.modelo);
+      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · Seriema';
+      document.getElementById('botaoExpressao').textContent = 'Aviso';
+      return;
+    }
     if (tipoDoModelo === 'pai') {
       // O Pai: o botão Correr vira "Falar" (boca e gestos)
       modelo.clear();
@@ -115,6 +128,10 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
     botaoCabeloSeguinte: () => trocarCabelo(1),
     botaoAleatorio: sortearAparencia,
     botaoExpressao: (botao) => {
+      if (tipoDoModelo === 'seriema') {
+        estaAvisando = !estaAvisando;
+        return;
+      }
       if (tipoDoModelo === 'pai') return; // o Pai troca de expressão sozinho quando fala
       indiceDaExpressao = (indiceDaExpressao + 1) % EXPRESSOES.length;
       definirExpressao(juntas.rosto, EXPRESSOES[indiceDaExpressao]);
@@ -162,7 +179,10 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       camera.position.set(0, alturaDoAlvo + 0.5 * zoomAtual, distancia);
       camera.lookAt(0, alturaDoAlvo, 0);
 
-      if (pai) pai.atualizar(segundosDesdeUltimoQuadro, estaCorrendo);
+      if (seriema) {
+        if (estaCorrendo) fasePassoDaSeriema += segundosDesdeUltimoQuadro * 14;
+        posarSeriema(seriema.partes, { fasePasso: fasePassoDaSeriema, corrida: estaCorrendo ? 1 : 0, aviso: estaAvisando ? 1 : 0 });
+      } else if (pai) pai.atualizar(segundosDesdeUltimoQuadro, estaCorrendo);
       else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
     },
 

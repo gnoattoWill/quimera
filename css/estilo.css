@@ -494,6 +494,14 @@ html, body {
   background: #2a1a3a;
 }
 
+#indicadorDaCarga.perdendoCarga {
+  animation: piscarCarga 0.2s steps(2) infinite;
+}
+
+@keyframes piscarCarga {
+  to { color: #ff5a3a; }
+}
+
 #botoesDosPesos {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 130px);
@@ -541,6 +549,42 @@ html, body {
   60% { opacity: 1; }
   to { transform: translate(-50%, -50%) scale(1.25) rotate(8deg); opacity: 0; }
 }
+
+#contadorDeCarne {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 140px);
+  left: 12px;
+  padding: 2px 12px;
+  border: 3px solid #0c0610;
+  border-radius: 8px;
+  font: bold 18px sans-serif;
+  color: #fff;
+  background: #5a1a2a;
+}
+
+#contadorDeCarne.pegou {
+  animation: pularContador 0.35s ease-out;
+}
+
+@keyframes pularContador {
+  40% { transform: scale(1.35); }
+}
+
+/* "!" de quadrinho em cima do mob que vai atacar */
+.avisoDoMob {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  font: 900 40px sans-serif;
+  color: #ff3a2a;
+  -webkit-text-stroke: 3px #0c0610;
+  animation: tremerAviso 0.08s steps(2) infinite;
+}
+
+@keyframes tremerAviso {
+  to { margin-left: 3px; }
+}
+
+.numeroDeDano.dano-carne { font-size: 20px; color: #ffb0c0; }
 
 .numeroDeDano.dano-media { font-size: 34px; color: #ffd23a; }
 .numeroDeDano.dano-pesada { font-size: 44px; color: #ff6a3a; }
