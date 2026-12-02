@@ -22,11 +22,15 @@
 ### 2.1 Direção de arte (a partir das referências)
 > As referências são só inspiração de estilo. Nunca copiar personagens, criaturas ou artes de outros jogos e animações.
 
-**Gráfico: modelo low poly × desenho detalhado (regra principal)**
-- **Só o MODELO 3D é low poly:** poucos polígonos e formas facetadas, com quinas visíveis, como na era PS1/PS2.
-- **Tudo o que é DESENHADO é detalhado e curvo:** olhos, sobrancelhas, boca, detalhes do nariz e das orelhas, costuras, e depois roupas, marcas, símbolos e detalhes de monstros. Esses desenhos têm curvas suaves, traço que afina, degradês, brilhos e pequenos detalhes (fios da sobrancelha, riscos na íris, divisão dos dentes).
-- É o **contraste** entre a forma facetada e o desenho caprichado que dá a identidade do jogo. Nada de desenho borrado ou feito com polígonos retos.
-- Texturas pequenas (até 128 px), bem desenhadas e com pixels nítidos (`NearestFilter`), como pede o MODELAGEM.md.
+**Gráfico: modelo low poly + anime de traço grosso (regra principal)**
+> Detalhes técnicos no **MODELAGEM.md** (seção 6). Referências: arquivos `anime-*` em `referencias/` (só o estilo).
+- **O MODELO 3D é low poly:** poucos polígonos (personagem com cerca de 400 triângulos), formas facetadas com quinas visíveis, como na era PS1/PS2.
+- **Contorno preto grosso** em volta de cada peça, feito com **casco invertido** (cópia da peça um pouco maior, preta, desenhada pelo lado de dentro). Mais grosso na silhueta, na cabeça, no cabelo, nas mãos e nas botas; mais fino nos detalhes. Mechas e orelhas (folhas) também têm contorno, com as pontas afinando como pincelada.
+- **Sombra toon de 2 tons:** cada cor tem só a cor e um tom de sombra, com troca seca entre eles. Cores **chapadas e fortes**, sem ruído. **Degradê só em áreas grandes escolhidas**, como o cabelo (raiz mais escura, ponta mais clara).
+- **Tudo o que é desenhado tem traço preto grosso** (nada de linha fina, hachura ou degradê suave): olhos, sobrancelhas, boca, nariz, orelhas e costuras. Pupilas pequenas, boca grande.
+- **Cílios de costura:** traços grossos e espaçados cruzando a pálpebra, como pontos de linha. Combinam com a costura do corpo e são a marca do Quimera.
+- **Expressões trocáveis** na hora, só trocando as texturas do rosto: **normal**, **boca aberta** (rindo/gritando) e **olhos fechados** (dormindo). Previstas no guia: olhos esbugalhados (susto) e raiva com dentes em zigue-zague.
+- Texturas pequenas (até 128 px) com pixels nítidos (`NearestFilter`).
 - Charme "estranho-fofo": proporções esquisitas e exageradas que ficam fofas e um pouco inquietantes ao mesmo tempo. Pense num focinho comprido demais ou num olhar vazio.
 - Cenários com ruínas de pedra, arcos quebrados, penhascos de rocha, capim dourado e árvores de folhas em placas.
 
@@ -38,13 +42,13 @@
 > As regras técnicas de modelagem (formas, cabelo, cor, juntas, orçamento de polígonos e visualizador) estão no **MODELAGEM.md**, que vale para todo modelo 3D.
 > Inspiração de estilo apenas (modelos de campo dos RPGs de PS1, como Final Fantasy VII). Nunca copiar personagens, roupas ou silhuetas específicas.
 - **Formas feitas à mão:** cada parte é uma geometria própria, com vértices posicionados à mão, facetada, afinada e assimétrica (peito em trapézio, ombros angulosos, botas com bico, antebraços que alargam no punho). Nada de cubos, esferas ou cilindros prontos. **Quinas bem visíveis** (sombreado facetado).
-- **Cores chapadas por parte do corpo** no modelo (pele, camisa, cinto, short, botas e sola, cada um com uma cor), com os **detalhes desenhados por cima** em textura.
+- **Cores chapadas por parte do corpo** (pele, camisa, cinto, short, botas), em 2 tons de sombra toon, com contorno preto grosso e os **detalhes desenhados por cima** em textura de traço grosso.
 - **Proporções:** cabeça grande (cerca de 1/3 da altura), **antebraços e mãos grandes**, **pés e botas grandes com bico**.
 - **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
 - **Cabelo:** várias **mechas-folha** (folhas finas, sem espessura) em camadas, como escamas, cobrindo a **cabeça inteira**: topo, lados e parte de trás até a **nuca**, com **franja** na testa e **costeletas** na frente das orelhas. Por baixo das mechas há uma casca fina com o mesmo formato da cabeça, para não aparecer pele entre elas. Visto de lado e de trás, o cabelo é maior que o crânio. A linha do cabelo é alta na testa, passa acima das orelhas e desce até a nuca.
-- **Cabeça:** o modelo é um sólido de poucos lados (4, 6 ou 8) com uma **face reta na frente**. O **rosto é desenhado** nessa face: olhos grandes de anime (íris em degradê, pupila, brilhos, cílios grossos com pontinha), sobrancelhas em pincelada que afina com fiozinhos, boca em traço curvo. O nariz pode ser um traço desenhado (estilo anime) ou uma peça low poly com sombra e narinas desenhadas.
+- **Cabeça:** o modelo é um sólido de poucos lados (4 ou 6) com uma **face reta e larga na frente**. O **rosto é desenhado** nessa face com traço grosso: olhos de cartoon bem separados, com contorno preto forte, pupila pequena e cílios de costura; sobrancelhas em pincelada grossa; boca grande. O nariz pode ser um traço desenhado ou uma peça low poly com narinas desenhadas.
 - **Orelhas:** polígonos-folha (finos, sem espessura) com a parte de dentro desenhada (dobras em sombra translúcida, que combina com qualquer cor de pele).
-- **Costura** no meio dos antebraços e das panturrilhas, sempre visível: faixa com a cicatriz e os pontos cruzados desenhados.
+- **Costura** no meio dos antebraços e das panturrilhas, sempre visível: cicatriz chapada com pontos pretos grossos desenhados na frente do membro.
 - **Mãos são peças separadas**, encaixadas no fim do antebraço, para serem trocadas pelas armas.
 - **Esqueleto de juntas:** quadril, tronco, cabeça, ombros, cotovelos, encaixes das mãos, pernas, joelhos e tornozelos. A animação dobra essas juntas por código, sem arquivos de animação.
 
@@ -54,7 +58,7 @@
 - **Arrancada e freada:** ao arrancar, o corpo se joga para a frente; ao frear, joga o corpo para trás.
 - **Curvas:** o corpo deita para dentro da curva.
 - **Parado:** respiração forte (peito enche e esvazia), peso passando de um pé para o outro, cabeça olhando em volta. Também é a animação dentro do tanque.
-- **Despertar:** dormindo no líquido → cai se debatendo → aterrissa agachado (afundando no impacto) → levanta → punho para o alto ("pronto!").
+- **Despertar:** dormindo no líquido de olhos fechados → cai se debatendo, gritando de boca aberta → aterrissa agachado (afundando no impacto) → levanta e o jogador assume o controle.
 
 **Chefes e monstros**
 - Estilo de monstro de RPG de PS2: corpos musculosos e curvados, antebraços e garras exagerados, chifres, membranas de asa.
@@ -74,7 +78,7 @@
 ### 2.2 Como chegar nesse visual no Three.js
 - **Sem visual pixelado** (decisão do dono): renderizar em resolução cheia com bordas suavizadas (antialias), limitando a densidade de pixels a 2x para manter o desempenho no celular. O lado retrô vem dos modelos facetados e das texturas pintadas à mão.
 - Texturas pequenas (até 128 px) com `THREE.NearestFilter` (MODELAGEM.md 6).
-- Os desenhos do rosto e das costuras são feitos pelo próprio jogo com o Canvas 2D do navegador (curvas, degradês, brilhos), uma vez só, e usados como textura com fundo transparente em planos colados no modelo (`js/texturasDoRosto.js`). Assim não é preciso guardar imagens e cada desenho pode ganhar variações facilmente.
+- Os desenhos do rosto e das costuras são feitos pelo próprio jogo com o Canvas 2D do navegador (traço preto grosso, cores chapadas), uma vez só, e usados como textura com fundo transparente em planos colados no modelo (`js/texturasDoRosto.js`). Assim não é preciso guardar imagens e cada desenho pode ganhar variações facilmente.
 - **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
 - Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
 - Brilhos neon com materiais emissivos e sprites aditivos para faíscas e chamas, sem pós-processamento pesado.
@@ -84,7 +88,7 @@
 - O jogo abre **dentro do laboratório (HUB)**, olhando os **3 tanques cilíndricos de vidro** que ficam no fundo dele. Não existe uma tela de menu separada: escolher o save, criar o personagem e jogar acontecem no mesmo lugar, e a câmera desliza entre um e outro sem cortes. Os tanques são cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
 - **Tanque vazio:** escolher leva para a customização (a câmera se aproxima do tanque) e, no final, pede o **nome do personagem**.
 - **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
-- **Despertar no HUB** (ao criar o personagem ou escolher um save): o jogador começa dormindo, flutuando dentro do tanque dele no laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves (ou a silhueta, se vazios).
+- **Despertar no HUB** (ao criar o personagem ou escolher um save): o jogador começa dormindo, flutuando dentro do tanque dele no laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves **dormindo de olhos fechados** (ou a silhueta, se vazios).
 - **Navegação:** um tanque fica em foco no centro, com os vizinhos aparecendo nas bordas. **Deslizar para a esquerda/direita** troca o tanque em foco e **tocar** escolhe o tanque. Pontinhos (● ○ ○) mostram em qual dos 3 tanques o jogador está.
 - **Visual:** tanque com save mostra o personagem flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois. São os mesmos tanques que o jogador vê depois andando pelo HUB.
 - **Apagar save:** botão **"Apagar save"** na tela, visível só quando o tanque em foco tem save. Pede confirmação antes de apagar.
@@ -112,7 +116,7 @@
 | Cabelo | Curto, Careca, Tigela, Franja, Topete, Espetado, Moicano, Rabo, Coque, Chiquinhas, Longo |
 | Orelhas | Redondas, Pequenas, De abano, Pontudas, Caídas, Felinas, Ursinho |
 | Sobrancelha | Finas, Grossas, Bravas, Tristes, Arqueadas, Curtas, Cortada, Monocelha |
-| Olhos | Anime, Anime fofo, Anime estrela, Bravos, Sonolentos, Amêndoa, Desenho, Pontinhos, Réptil, Brilhantes, Vazios, Fechados |
+| Olhos | Cartoon, Cartoon bravo, Esbugalhados, Sonolentos, Pontinhos, Anime, Anime bravo, Réptil, Brilhantes, Vazios, Fechados |
 | Nariz | Traço, Sombrinha (desenhados), Botão, Pontudo, Arrebitado, Triângulo, Largo, Batata, Reto, Focinho (3D) |
 | Boca | Sorriso, Gatinho, Reta, Torto, Triste, Aberta, Dentes, Presas, Surpresa |
 

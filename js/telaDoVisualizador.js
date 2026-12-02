@@ -3,7 +3,7 @@
 // parado/correndo, trocar o cabelo e sortear uma aparência. O dono avalia os modelos aqui
 // antes de entrarem no jogo. Também mostra quantos triângulos o modelo tem (orçamento).
 import * as THREE from 'three';
-import { montarPersonagem } from './personagem.js';
+import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO, clonarAparencia } from './aparencia.js';
 import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
@@ -49,12 +49,15 @@ export function criarTelaDoVisualizador() {
   let anguloDesejado = 0;
   let zoomAtual = 1;
   let zoomDesejado = 1;
+  let indiceDaExpressao = 0;
+  const NOMES_DAS_EXPRESSOES = { normal: 'Normal', bocaAberta: 'Boca aberta', olhosFechados: 'Olhos fechados' };
 
   function remontar() {
-    juntas = montarPersonagem(modelo, aparencia);
+    juntas = montarPersonagem(modelo, aparencia, { expressao: EXPRESSOES[indiceDaExpressao] });
     const categoriaDoCabelo = CATEGORIAS_DE_APARENCIA.find((categoria) => categoria.id === 'cabelo');
     const nomeDoCabelo = categoriaDoCabelo.opcoes.find((opcao) => opcao.id === aparencia.cabelo).nome;
-    informacao.textContent = contarTriangulos(modelo) + ' triângulos · cabelo: ' + nomeDoCabelo;
+    informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) +
+      ' do contorno) · cabelo: ' + nomeDoCabelo;
   }
 
   function trocarCabelo(passo) {
@@ -97,6 +100,11 @@ export function criarTelaDoVisualizador() {
     botaoCabeloAnterior: () => trocarCabelo(-1),
     botaoCabeloSeguinte: () => trocarCabelo(1),
     botaoAleatorio: sortearAparencia,
+    botaoExpressao: (botao) => {
+      indiceDaExpressao = (indiceDaExpressao + 1) % EXPRESSOES.length;
+      definirExpressao(juntas.rosto, EXPRESSOES[indiceDaExpressao]);
+      botao.textContent = NOMES_DAS_EXPRESSOES[EXPRESSOES[indiceDaExpressao]];
+    },
   };
   for (const [id, acao] of Object.entries(acoesDosBotoes)) {
     const botao = document.getElementById(id);

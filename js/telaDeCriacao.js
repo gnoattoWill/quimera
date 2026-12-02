@@ -73,7 +73,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
     faseDaAparencia.hidden = false;
     faseDoNome.hidden = true;
     fecharGrade();
-    mostrarPessoaNoTanque(tanque, aparenciaEscolhida);
+    mostrarPessoaNoTanque(tanque, aparenciaEscolhida, 'normal');
   }
 
   function abrirGrade(categoria) {
@@ -106,7 +106,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
       // Enquanto arrasta: muda o personagem na hora
       controle.addEventListener('input', () => {
         aparenciaEscolhida.ajustes[categoria.id][nomeDoAjuste] = Number(controle.value);
-        mostrarPessoaNoTanque(tanque, aparenciaEscolhida);
+        mostrarPessoaNoTanque(tanque, aparenciaEscolhida, 'normal');
       });
       // Ao soltar: redesenha as miniaturas com o novo ajuste
       controle.addEventListener('change', desenharGrade);
@@ -134,7 +134,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
       // Tocar numa opção só experimenta: mostra no personagem e marca na grade
       botao.addEventListener('click', () => {
         aparenciaEscolhida[categoria.id] = opcao.id;
-        mostrarPessoaNoTanque(tanque, aparenciaEscolhida);
+        mostrarPessoaNoTanque(tanque, aparenciaEscolhida, 'normal');
         for (const outroBotao of itensDaGrade.children) outroBotao.classList.remove('escolhida');
         botao.classList.add('escolhida');
       });
@@ -156,7 +156,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
   document.getElementById('botaoCancelarOpcao').addEventListener('click', () => {
     aparenciaEscolhida[categoriaAberta.id] = opcaoAntesDeAbrir;
     if (ajustesAntesDeAbrir) aparenciaEscolhida.ajustes[categoriaAberta.id] = ajustesAntesDeAbrir;
-    mostrarPessoaNoTanque(tanque, aparenciaEscolhida);
+    mostrarPessoaNoTanque(tanque, aparenciaEscolhida, 'normal');
     fecharGrade();
   });
   document.getElementById('botaoVoltarDaAparencia').addEventListener('click', () => aoVoltar());
