@@ -5,7 +5,7 @@
 
 ## Fundação
 - [x] 1. Base do projeto com Three.js: cena 3D em retrato, renderização em baixa resolução estilo PS1 e um cubo girando para teste no celular.
-- [ ] 2. Personagem provisório andando no HUB com o joystick flutuante e a câmera rolling log.
+- [x] 2. Personagem provisório andando no HUB com o joystick flutuante e a câmera rolling log.
 - [ ] 3. Sistema de gestos: toque, segurar, deslizar, arrastar e toque com dois dedos (GDD 5.3).
 
 ## Menus e HUB

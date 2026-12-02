@@ -1,0 +1,94 @@
+// O HUB: laboratório do Pai, feito com formas simples por enquanto.
+import * as THREE from 'three';
+import { criarMaterialCurvado } from './curvatura.js';
+
+const COR_DO_FUNDO = 0x1a0b2e;
+const TAMANHO_DO_PISO = 24; // lado do piso quadrado, em metros
+const LADO_DO_LADRILHO = 2;
+
+// Metade do piso menos uma margem: o jogador não passa daqui
+export const LIMITE_DO_HUB = TAMANHO_DO_PISO / 2 - 0.6;
+
+// Objetos sólidos do HUB, como círculos no chão: { x, z, raio }
+export const obstaculosDoHub = [];
+
+export function criarHub() {
+  const cena = new THREE.Scene();
+  cena.background = new THREE.Color(COR_DO_FUNDO);
+  cena.fog = new THREE.Fog(COR_DO_FUNDO, 10, 26);
+
+  const luzAmbiente = new THREE.AmbientLight(0x6a4c9c, 1.3);
+  const luzPrincipal = new THREE.DirectionalLight(0xffb070, 2.0);
+  luzPrincipal.position.set(4, 8, 3);
+  cena.add(luzAmbiente, luzPrincipal);
+
+  cena.add(criarPisoQuadriculado());
+  adicionarObjetosDoLaboratorio(cena);
+
+  return cena;
+}
+
+// Piso de ladrilhos alternados: ajuda a perceber o movimento e a curvatura
+function criarPisoQuadriculado() {
+  const ladrilhosPorLado = TAMANHO_DO_PISO / LADO_DO_LADRILHO;
+  const geometria = new THREE.PlaneGeometry(
+    TAMANHO_DO_PISO, TAMANHO_DO_PISO, ladrilhosPorLado, ladrilhosPorLado
+  ).toNonIndexed(); // cada triângulo com vértices próprios, para pintar cada ladrilho
+
+  const corClara = new THREE.Color(0x4a3a30);
+  const corEscura = new THREE.Color(0x2e231d);
+  const quantidadeDeVertices = geometria.attributes.position.count;
+  const cores = new Float32Array(quantidadeDeVertices * 3);
+
+  // Cada ladrilho tem 2 triângulos = 6 vértices, na ordem das linhas e colunas
+  for (let i = 0; i < quantidadeDeVertices; i++) {
+    const indiceDoLadrilho = Math.floor(i / 6);
+    const coluna = indiceDoLadrilho % ladrilhosPorLado;
+    const linha = Math.floor(indiceDoLadrilho / ladrilhosPorLado);
+    const cor = (coluna + linha) % 2 === 0 ? corClara : corEscura;
+    cores[i * 3] = cor.r;
+    cores[i * 3 + 1] = cor.g;
+    cores[i * 3 + 2] = cor.b;
+  }
+  geometria.setAttribute('color', new THREE.BufferAttribute(cores, 3));
+
+  const piso = new THREE.Mesh(geometria, criarMaterialCurvado({ vertexColors: true }));
+  piso.rotation.x = -Math.PI / 2;
+  return piso;
+}
+
+function adicionarObjetosDoLaboratorio(cena) {
+  // Geometrias e materiais criados uma vez e reaproveitados por todos os objetos iguais
+  const geometriaDoTanque = new THREE.CylinderGeometry(0.8, 0.8, 2.6, 8);
+  const materialDoTanque = criarMaterialCurvado({ color: 0x2fae5a, emissive: 0x0f4a20 });
+  const geometriaDoPilar = new THREE.CylinderGeometry(0.5, 0.6, 4, 6);
+  const materialDoPilar = criarMaterialCurvado({ color: 0x7a5a3a });
+  const geometriaDaCaixa = new THREE.BoxGeometry(1.2, 1.2, 1.2);
+  const materialDaCaixa = criarMaterialCurvado({ color: 0x5c3d6e });
+
+  // Tanques de vidro no fundo do laboratório
+  for (let i = -1; i <= 1; i++) {
+    adicionarObjeto(cena, geometriaDoTanque, materialDoTanque, i * 2.5, 1.3, -8, 0.9);
+  }
+
+  // Pilares nos cantos
+  const posicoesDosPilares = [[-9, -9], [9, -9], [-9, 9], [9, 9], [-9, 0], [9, 0]];
+  for (const [posicaoX, posicaoZ] of posicoesDosPilares) {
+    adicionarObjeto(cena, geometriaDoPilar, materialDoPilar, posicaoX, 2, posicaoZ, 0.65);
+  }
+
+  // Caixas espalhadas
+  const posicoesDasCaixas = [[-4, 3], [5, -3], [3, 6], [-6, -4]];
+  for (const [posicaoX, posicaoZ] of posicoesDasCaixas) {
+    const caixa = adicionarObjeto(cena, geometriaDaCaixa, materialDaCaixa, posicaoX, 0.6, posicaoZ, 0.85);
+    caixa.rotation.y = posicaoX * 0.7; // cada caixa num ângulo diferente
+  }
+}
+
+function adicionarObjeto(cena, geometria, material, posicaoX, posicaoY, posicaoZ, raioDeColisao) {
+  const objeto = new THREE.Mesh(geometria, material);
+  objeto.position.set(posicaoX, posicaoY, posicaoZ);
+  cena.add(objeto);
+  obstaculosDoHub.push({ x: posicaoX, z: posicaoZ, raio: raioDeColisao });
+  return objeto;
+}

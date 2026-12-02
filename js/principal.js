@@ -1,6 +1,9 @@
-// Ponto de entrada do jogo: liga renderizador, cena e o loop principal.
+// Ponto de entrada do jogo: liga renderizador, HUB, jogador, câmera, entrada e o loop principal.
 import { criarRenderizador, ajustarAoTamanhoDaTela } from './renderizador.js';
-import { criarCenaDeTeste, girarCubo } from './cena.js';
+import { criarHub, LIMITE_DO_HUB, obstaculosDoHub } from './hub.js';
+import { criarJogador, moverJogador } from './jogador.js';
+import { criarCamera, posicionarCameraNoJogador, seguirJogador } from './camera.js';
+import { iniciarEntrada, joystick } from './entrada.js';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -9,10 +12,17 @@ const canvas = document.getElementById('telaDoJogo');
 const elementoDoFps = document.getElementById('contadorDeFps');
 
 const renderizador = criarRenderizador(canvas);
-const { cena, camera, cubo } = criarCenaDeTeste();
+const cena = criarHub();
+const camera = criarCamera();
+const jogador = criarJogador();
+jogador.modelo.position.set(0, 0, 2);
+cena.add(jogador.modelo);
+posicionarCameraNoJogador(camera, jogador.modelo.position);
 
 ajustarAoTamanhoDaTela(renderizador, camera);
 window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, camera));
+
+iniciarEntrada(canvas);
 
 // Bloqueia o menu de "segurar o toque" e o duplo toque para zoom
 canvas.addEventListener('contextmenu', (evento) => evento.preventDefault());
@@ -41,7 +51,8 @@ function executarQuadro(momentoAtual) {
   );
   momentoDoQuadroAnterior = momentoAtual;
 
-  girarCubo(cubo, segundosDesdeUltimoQuadro);
+  moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, LIMITE_DO_HUB, obstaculosDoHub);
+  seguirJogador(camera, jogador.modelo.position, segundosDesdeUltimoQuadro);
   renderizador.render(cena, camera);
   atualizarContadorDeFps(momentoAtual);
 
