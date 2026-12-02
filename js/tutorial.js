@@ -92,6 +92,17 @@ export function criarTutorial({ aoTerminar }) {
       ultimaPosicaoZ = posicaoDoJogador.z;
     },
 
+    // O jogador interagiu com algo (ex.: falou com o Pai): se o passo atual era
+    // ensinar a interagir, ele foi cumprido
+    avisarQueInteragiu() {
+      if (indiceDoPasso >= 0 && PASSOS_DO_TUTORIAL[indiceDoPasso].id === 'interagir') avancar();
+    },
+
+    // Esconde a caixa por um tempo (ex.: enquanto o menu do Pai está aberto), sem perder o passo
+    pausar(estaPausado) {
+      if (indiceDoPasso >= 0) caixa.hidden = estaPausado;
+    },
+
     // Esconde sem terminar (ex.: saiu da tela no meio do tutorial)
     esconder() {
       indiceDoPasso = -1;

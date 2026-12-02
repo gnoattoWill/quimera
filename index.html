@@ -19,6 +19,21 @@
   <!-- Joystick flutuante: aparece onde o dedo encosta -->
   <div id="baseDoJoystick"><div id="pinoDoJoystick"></div></div>
 
+  <!-- Aviso em cima do Pai quando o jogador está perto -->
+  <div id="avisoDoPai" hidden>Toque para falar</div>
+
+  <!-- Menu do Pai (GDD 7): balão de fala no topo e opções à direita -->
+  <div id="interfaceDoPai" hidden>
+    <div id="balaoDoPai" hidden>
+      <div id="textoDoBalaoDoPai"></div>
+      <div id="botoesDaConversa" hidden>
+        <button type="button" id="botaoVoltarDaConversa" class="botaoSecundario">Voltar</button>
+        <button type="button" id="botaoOutraDica" class="botaoPrincipal">Mais uma</button>
+      </div>
+    </div>
+    <div id="listaDoPai"></div>
+  </div>
+
   <!-- Tutorial da primeira vez (GDD 5.4) -->
   <div id="caixaDoTutorial" hidden>
     <div id="textoDoTutorial"></div>

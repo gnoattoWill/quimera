@@ -194,7 +194,9 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. O Pai (NPC principal)
-- Ao interagir com ele, a câmera **dá zoom**. O pai fica **à esquerda** e a **lista de opções** fica **à direita**.
+- **Visual:** cientista maluco **baixinho e barrigudo** (corpo de barril, pernas curtas, braços compridos), jaleco branco remendado, camisa azul e gravata vermelha, luvas de borracha amarelas, **óculos de lentes enormes** (olhos arregalados atrás), **bigodão** e cabelo branco espetado dos lados, careca no topo. Modelo segundo o MODELAGEM.md (contorno grosso, toon de 2 tons, ~450 triângulos). Visualizador: `index.html?visualizar=pai`.
+- **No HUB:** fica do lado esquerdo do laboratório, perto dos tanques, virado para o centro da sala. Quando o jogador chega perto (2 m), ele se vira para o jogador e aparece **"Toque para falar"** em cima dele. Um **toque rápido** abre o menu.
+- Ao interagir, a câmera **dá zoom**. O pai fica **à esquerda** e a **lista de opções** fica **à direita**. O jogador fica parado ao lado dele. O Pai cumprimenta no balão de fala ("Oi, filho! O que vamos fazer hoje?").
 - **Opções:**
   1. **Missões:** escolher a dificuldade e depois a missão.
   2. **Braços novos:** criar mãos novas com partes de chefes.
@@ -204,8 +206,10 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
   6. **Fabricar itens:** criar itens de cura, buff e status com materiais de coleta.
   7. **Conversar**
   8. **Sair**
+- Enquanto as opções 1 a 6 não existem (etapas 13, 15 e 16), elas aparecem apagadas e o Pai responde no balão: "Ainda estou construindo isso! Volte mais tarde, filho."
 - **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
-- **Conversar:** a lista some, o pai vai para o **centro da tela** e aparece um **balão de fala no topo**.
+- **Conversar:** a lista some, o pai vai para o **centro da tela** e aparece um **balão de fala no topo**, com botões **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o Pai fala (boca abrindo e fechando, cabeça e mão gesticulando); tocar no balão mostra o texto inteiro na hora.
+- **O que o Pai fala (por enquanto):** dicas carinhosas sobre o jogo (andar, zoom, modo de ataque, esquiva, mãos novas, peso das armas, desmaio, materiais), uma diferente a cada conversa.
 - **Fabricação de itens:** por enquanto é feita com o pai (pode mudar no futuro).
 
 ## 8. Missões
@@ -352,7 +356,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Chefe: **Mapinguari** com corpo de preguiça-gigante, um olho só e a boca na barriga. Lento, devastador e invoca mobs. Causa **paralisia** (urro). Arma: **punho de garra pesada**.
 
 ## 14. Perguntas em aberto
-- O que o pai fala na conversa: muda conforme o progresso, dá dicas, conta história?
+- O que o pai fala na conversa: por enquanto, dicas do jogo (ver 7). Mais tarde: mudar conforme o progresso e contar história?
 - Lista de mobs de cada bioma.
 - Nomes e lista de materiais (metais, ervas, fungos) de cada bioma.
 

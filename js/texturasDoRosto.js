@@ -628,3 +628,36 @@ export function obterTexturaDaCostura() {
   textura.wrapS = THREE.RepeatWrapping;
   return textura;
 }
+
+// ======================================================================
+// Remendo de pano (jaleco do Pai): retângulo com contorno grosso e pontos de costura.
+// Tela de 64 x 64.
+// ======================================================================
+
+export function obterTexturaDoRemendo(corDoPano) {
+  return criarTextura('remendo-' + corDoPano, 64, 64, (contexto) => {
+    contexto.fillStyle = corDoPano;
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 5;
+    contexto.beginPath();
+    contexto.moveTo(8, 10);
+    contexto.lineTo(56, 6);
+    contexto.lineTo(58, 54);
+    contexto.lineTo(6, 58);
+    contexto.closePath();
+    contexto.fill();
+    contexto.stroke();
+    // Pontos de costura em volta, grossos e espaçados
+    contexto.lineWidth = 4;
+    for (const [x1, y1, x2, y2] of [
+      [18, 2, 18, 16], [34, 1, 34, 14], [48, 0, 48, 13],
+      [17, 52, 17, 64], [33, 51, 33, 63], [49, 50, 49, 62],
+      [0, 26, 14, 26], [0, 42, 13, 42], [52, 24, 64, 24], [52, 40, 64, 40],
+    ]) {
+      contexto.beginPath();
+      contexto.moveTo(x1, y1);
+      contexto.lineTo(x2, y2);
+      contexto.stroke();
+    }
+  });
+}

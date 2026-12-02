@@ -12,7 +12,7 @@
 - [x] 4. Tela dos 3 tanques com sistema de save (nome e tempo jogado).
 - [x] 5. Escolha do nome e criação de personagem (personagem à esquerda, categorias à direita, grade de prévias).
 - [x] 6. Cilindro abrindo e personagem saindo no HUB + pop-ups de tutorial.
-- [ ] 7. O Pai no HUB: zoom, menu de opções e tela de conversa com balão.
+- [x] 7. O Pai no HUB: zoom, menu de opções e tela de conversa com balão.
 
 ## Combate
 - [ ] 8. Mapa de teste com modo de ataque, barra de vida, mãos leves alternando e esquiva com cooldown.

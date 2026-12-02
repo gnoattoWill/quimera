@@ -1,23 +1,77 @@
-// Tela do HUB (jogando): o tanque do save escolhido abre (despertar) e depois o jogador
-// anda pelo laboratório. Usa a mesma cena e câmera da escolha do save (mundoDoHub.js).
+// Tela do HUB (jogando): o tanque do save escolhido abre (despertar), depois o jogador anda
+// pelo laboratório e pode falar com o Pai. Usa a mesma cena e câmera da escolha do save (mundoDoHub.js).
+//
+// Estados:
+// - 'despertando': cena do tanque abrindo; o jogador só assiste;
+// - 'andando': joystick ligado; perto do Pai aparece "Toque para falar";
+// - 'comPai': câmera aproxima do Pai e abre o menu dele (GDD 7).
+import * as THREE from 'three';
 import { LIMITE_DO_HUB, obstaculosDoHub, ESCALA_DOS_TANQUES_DO_HUB } from './hub.js';
 import { moverJogador, vestirJogador } from './jogador.js';
-import { enquadrarJogador, multiplicarZoom, comecarTransicaoDeCamera } from './camera.js';
+import { enquadrarJogador, enquadrarTanque, multiplicarZoom, comecarTransicaoDeCamera } from './camera.js';
 import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { contarTempoJogado, obterSaveAtual, marcarTutorialComoVisto } from './save.js';
 import { criarTutorial } from './tutorial.js';
+import { criarMenuDoPai } from './menuDoPai.js';
 import { esvaziarTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 
 const SETAS_DAS_DIRECOES = { esquerda: '←', direita: '→', cima: '↑', baixo: '↓' };
+const DISTANCIA_PARA_FALAR_COM_O_PAI = 2.0; // metros
+const ALTURA_DO_AVISO_SOBRE_O_PAI = 1.7; // onde o "Toque para falar" aparece, acima da cabeça
+// Durante o menu, o jogador fica do lado do Pai, olhando para ele
+const POSICAO_DO_JOGADOR_AO_LADO_DO_PAI = { x: 1.15, z: -0.05 };
 
 export function criarTelaDoHub({ mundo }) {
-  const { jogador, despertar } = mundo;
-  let estaDespertando = false;
+  const { jogador, despertar, pai } = mundo;
+  let estado = 'despertando';
+  const avisoDoPai = document.getElementById('avisoDoPai');
+  const pontoNaTela = new THREE.Vector3();
+
   // Pop-ups da primeira vez; ao terminar, o save guarda que já foram vistos
   const tutorial = criarTutorial({ aoTerminar: marcarTutorialComoVisto });
+
+  const menuDoPai = criarMenuDoPai({
+    aoSair: () => {
+      estado = 'andando';
+      definirJoystickHabilitado(true);
+      comecarTransicaoDeCamera();
+      tutorial.pausar(false);
+    },
+  });
+
+  function medirDistanciaAteOPai() {
+    return Math.hypot(jogador.modelo.position.x - pai.modelo.position.x, jogador.modelo.position.z - pai.modelo.position.z);
+  }
+
+  function abrirMenuDoPai() {
+    estado = 'comPai';
+    definirJoystickHabilitado(false);
+    avisoDoPai.hidden = true;
+    comecarTransicaoDeCamera();
+    // O Pai olha para a câmera; o jogador fica ao lado dele, virado para ele
+    pai.virarPara(0);
+    jogador.modelo.position.set(
+      pai.modelo.position.x + POSICAO_DO_JOGADOR_AO_LADO_DO_PAI.x, 0,
+      pai.modelo.position.z + POSICAO_DO_JOGADOR_AO_LADO_DO_PAI.z
+    );
+    jogador.anguloDoCorpo = Math.atan2(-POSICAO_DO_JOGADOR_AO_LADO_DO_PAI.x, -POSICAO_DO_JOGADOR_AO_LADO_DO_PAI.z);
+    jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+    tutorial.avisarQueInteragiu();
+    tutorial.pausar(true);
+    menuDoPai.abrir();
+  }
+
+  // Mostra "Toque para falar" em cima do Pai, quando o jogador está perto
+  function atualizarAvisoDoPai(estaPerto) {
+    avisoDoPai.hidden = !estaPerto;
+    if (!estaPerto) return;
+    pontoNaTela.set(pai.modelo.position.x, ALTURA_DO_AVISO_SOBRE_O_PAI, pai.modelo.position.z).project(mundo.camera);
+    avisoDoPai.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
+    avisoDoPai.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
+  }
 
   return {
     cena: mundo.cena,
@@ -38,41 +92,65 @@ export function criarTelaDoHub({ mundo }) {
       comecarDespertar(despertar, mundo.tanquesDoHub[indiceDoTanque], ESCALA_DOS_TANQUES_DO_HUB, jogador);
 
       // Durante o despertar o jogador só assiste
-      estaDespertando = true;
+      estado = 'despertando';
       definirJoystickHabilitado(false);
     },
 
     sair() {
       tutorial.esconder();
+      menuDoPai.esconder();
+      avisoDoPai.hidden = true;
+      mundo.paiEstaFalando = false;
       jogador.modelo.visible = false;
     },
 
     atualizar(segundosDesdeUltimoQuadro) {
+      mundo.paiEstaFalando = menuDoPai.paiEstaFalando();
       atualizarMundoDoHub(mundo, segundosDesdeUltimoQuadro);
 
       const aindaDespertando = atualizarDespertar(despertar, segundosDesdeUltimoQuadro);
-      if (estaDespertando && !aindaDespertando) {
-        estaDespertando = false;
+      if (estado === 'despertando' && !aindaDespertando) {
+        estado = 'andando';
         definirJoystickHabilitado(true); // acabou: agora o jogador controla
         comecarTransicaoDeCamera(); // câmera vai devagar da cena para a posição de jogo
         // Primeira vez jogando: começa o tutorial
         if (!obterSaveAtual().tutorialVisto) tutorial.comecar(jogador.modelo.position);
       }
-      if (!estaDespertando) {
+
+      if (estado === 'andando') {
         moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, LIMITE_DO_HUB, obstaculosDoHub);
+        const estaPertoDoPai = medirDistanciaAteOPai() < DISTANCIA_PARA_FALAR_COM_O_PAI;
+        // Perto, o Pai se vira para o jogador; longe, volta a olhar para o centro da sala
+        pai.virarPara(estaPertoDoPai
+          ? Math.atan2(jogador.modelo.position.x - pai.modelo.position.x, jogador.modelo.position.z - pai.modelo.position.z)
+          : mundo.anguloPadraoDoPai);
+        enquadrarJogador(mundo.camera, jogador.modelo.position, segundosDesdeUltimoQuadro);
+        atualizarAvisoDoPai(estaPertoDoPai);
+      } else if (estado === 'comPai') {
+        // Parado ao lado do Pai (o joystick desligado deixa o personagem só respirando)
+        moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, LIMITE_DO_HUB, []);
+        menuDoPai.atualizar(segundosDesdeUltimoQuadro);
+        enquadrarTanque(mundo.camera, pai.modelo.position, menuDoPai.estaConversando() ? 'paiConversa' : 'paiMenu', segundosDesdeUltimoQuadro);
+      } else {
+        enquadrarJogador(mundo.camera, jogador.modelo.position, segundosDesdeUltimoQuadro, true);
       }
-      enquadrarJogador(mundo.camera, jogador.modelo.position, segundosDesdeUltimoQuadro, estaDespertando);
+
       tutorial.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       contarTempoJogado(segundosDesdeUltimoQuadro);
     },
 
-    // Gestos. Por enquanto só a pinça tem ação de verdade (zoom); os outros mostram
-    // um aviso de teste e ganham ações nas próximas etapas (interagir, usar e trocar item).
-    aoFazerPinca: multiplicarZoom,
-    aoTocar: () => mostrarAvisoDeGesto('Toque rápido'),
-    aoSegurar: () => mostrarAvisoDeGesto('Segurar'),
-    aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) =>
-      mostrarAvisoDeGesto('Deslizar ' + SETAS_DAS_DIRECOES[nomeDaDirecao]),
-    aoTocarComDoisDedos: () => mostrarAvisoDeGesto('Toque com dois dedos'),
+    // Gestos. Pinça: zoom. Toque rápido perto do Pai: falar com ele.
+    // Os outros mostram um aviso de teste e ganham ações nas próximas etapas (usar e trocar item).
+    aoFazerPinca: (fator) => { if (estado === 'andando') multiplicarZoom(fator); },
+    aoTocar: () => {
+      if (estado !== 'andando') return;
+      if (medirDistanciaAteOPai() < DISTANCIA_PARA_FALAR_COM_O_PAI) abrirMenuDoPai();
+      else mostrarAvisoDeGesto('Toque rápido');
+    },
+    aoSegurar: () => { if (estado === 'andando') mostrarAvisoDeGesto('Segurar'); },
+    aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) => {
+      if (estado === 'andando') mostrarAvisoDeGesto('Deslizar ' + SETAS_DAS_DIRECOES[nomeDaDirecao]);
+    },
+    aoTocarComDoisDedos: () => { if (estado === 'andando') mostrarAvisoDeGesto('Toque com dois dedos'); },
   };
 }
