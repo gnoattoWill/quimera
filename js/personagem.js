@@ -166,6 +166,19 @@ export function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, m
 }
 
 // Junta: um ponto que gira levando junto tudo o que está preso nele
+// Folha (peça fina, sem volume) com o contorno preto: uma cópia maior, um pouco atrás.
+// deslocamentoParaTras: para onde fica o "atrás" da folha ([x, y, z]).
+export function adicionarFolhaComContorno(pai, nome, pontos, material, opcoes, aumentoDoContorno = 1.22, deslocamentoParaTras = [0, 0, -0.006]) {
+  pai.add(criarPeca(obterGeometria(nome, () => criarFolha(pontos)), material));
+  if (opcoes.materialUnico) return;
+  const contorno = criarPeca(
+    obterGeometria('contorno-' + nome, () => criarGeometriaDoContornoDaFolha(pontos, aumentoDoContorno, deslocamentoParaTras)),
+    obterMaterialDoContornoDaFolha(opcoes)
+  );
+  contorno.userData.ehContorno = true;
+  pai.add(contorno);
+}
+
 export function criarJunta(posicaoX, posicaoY, posicaoZ) {
   const junta = new THREE.Group();
   junta.position.set(posicaoX, posicaoY, posicaoZ);
@@ -342,18 +355,19 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
     peito,
     cabeca,
     rosto: cabeca.userData.rosto,
-    pernaEsquerda: pernas[0],
-    pernaDireita: pernas[1],
-    joelhoEsquerdo: joelhos[0],
-    joelhoDireito: joelhos[1],
-    tornozeloEsquerdo: tornozelos[0],
-    tornozeloDireito: tornozelos[1],
-    ombroEsquerdo: ombros[0],
-    ombroDireito: ombros[1],
-    cotoveloEsquerdo: cotovelos[0],
-    cotoveloDireito: cotovelos[1],
-    encaixeDaMaoEsquerda: encaixesDasMaos[0],
-    encaixeDaMaoDireita: encaixesDasMaos[1],
+    // O personagem olha para +z: o índice 0 (x negativo) é o lado DIREITO dele
+    pernaDireita: pernas[0],
+    pernaEsquerda: pernas[1],
+    joelhoDireito: joelhos[0],
+    joelhoEsquerdo: joelhos[1],
+    tornozeloDireito: tornozelos[0],
+    tornozeloEsquerdo: tornozelos[1],
+    ombroDireito: ombros[0],
+    ombroEsquerdo: ombros[1],
+    cotoveloDireito: cotovelos[0],
+    cotoveloEsquerdo: cotovelos[1],
+    encaixeDaMaoDireita: encaixesDasMaos[0],
+    encaixeDaMaoEsquerda: encaixesDasMaos[1],
   };
   grupo.userData.partes = partes;
   return partes;

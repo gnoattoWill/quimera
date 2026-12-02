@@ -254,7 +254,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Impacto:** o golpe tem preparo (braço puxa para trás e o tronco torce), avanço com o corpo inteiro (passada, quadril e ombro girando) e recuperação. No acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme**, aparece uma **estrela de impacto** desenhada no ponto do golpe e o número de dano fica maior e mais quente quanto mais pesada a mão.
 
 ### 9.3 Carga
-- A carga das armas média e pesada **não zera** quando o jogador para de tocar. O golpe fica preparado até o próximo toque.
+- A carga das armas média e pesada **não zera na hora** quando o jogador para de tocar: o golpe fica preparado esperando o próximo toque, mas **se desfaz com o tempo**. A cada **2,5 s** sem tocar, a carga perde **um toque** (a pesada com 2 toques volta para 1, depois para 0). As bolinhas de carga piscam pouco antes de perder [PROPOSTA nos valores].
 - Enquanto tem um golpe em carga, o personagem **anda mais devagar**.
 - **Se o chefe acerta o jogador:** o jogador é **empurrado para longe** e a **carga é perdida**.
 - **Valores atuais:** carregando, o personagem anda a **55%** da velocidade com a mão média e a **38%** com a pesada. Cada toque de carga recua mais o braço; o último toque solta o golpe. Qualquer dano (chefe, mob ou armadilha) faz perder a carga. A esquiva não apaga a carga.
@@ -285,9 +285,10 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 | **Metais** | melhorias de mãos |
 | **Ervas** | itens de cura [PROPOSTA] |
 | **Fungos** | buffs e itens de status [PROPOSTA] |
-| **Carne** (drop dos mobs) | itens de cura [PROPOSTA] |
+| **Carne** (drop dos mobs) | itens de cura [PROPOSTA] (etapa 16) |
 | **Partes de chefes** | criar mãos novas e melhorar a mão do mesmo chefe |
 
+- **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. Um contador de carne aparece no HUD. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
 - Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
 - Nomes e lista de materiais por bioma: [A DEFINIR]
 
@@ -320,7 +321,19 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 ## 12. Mobs pequenos
 - São **animais da fauna do bioma** do mapa, na versão sombria e steampunk do jogo [PROPOSTA]. Exemplos: emas e seriemas no Cerrado, cachorros-do-mato na Caatinga, piranhas e capivaras no Pantanal.
 - Deixam cair **carne**.
-- Comportamento: IA mais simples que a dos chefes (patrulhar, perseguir, atacar, fugir) [PROPOSTA].
+- Comportamento: IA mais simples que a dos chefes, como **máquina de estados**: patrulhar, perseguir, avisar, atacar, recuperar, ficar atordoado, fugir e morrer.
+- Os mobs **voltam a aparecer** no lugar de onde vieram um tempo depois de morrer (10 s no mapa de teste) [PROPOSTA].
+
+### Seriema (primeiro mob, Cerrado)
+- Ave de pernas e bico vermelhos, topete em pé, cauda comprida e uma **coleira de latão** (toque steampunk). Cerca de 1,25 m: maior que a ave real, para não sumir atrás do jogador.
+- **Patrulha** perto de casa (2,5 m). **Vê** o jogador a 5,5 m e **persegue** correndo. Desiste se ele se afastar mais de 9 m.
+- **Aviso:** para a 1,7 m, puxa o pescoço para trás, eriça o topete, treme e aparece um **"!" vermelho** em cima dela (0,55 s: dá tempo de esquivar).
+- **Bicada:** bote de 0,6 m para a frente, dano **10**. Depois fica **0,8 s parada de bico baixo**: a hora boa de bater.
+- **Levar golpe:** é empurrada (mais forte com mãos pesadas), perde o ataque que estava fazendo e fica atordoada 0,35 s.
+- **Fuga:** com **35% de vida ou menos** (depois de 2 socos leves), corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando.
+- **Vida 120:** 3 socos leves, 2 médios ou 1 pesado.
+- **Morte:** cai de lado, some depois de 1 s e deixa **1 carne** no chão.
+- Valores [PROPOSTA]: ajustar nos testes. Modelo com ~300 triângulos. Visualizador: `index.html?visualizar=seriema`.
 
 ## 12.1 Chefes — IA
 Cada chefe é uma **máquina de estados**. Estados base:
@@ -377,7 +390,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 
 ## 14. Perguntas em aberto
 - O que o pai fala na conversa: por enquanto, dicas do jogo (ver 7). Mais tarde: mudar conforme o progresso e contar história?
-- Lista de mobs de cada bioma.
+- Lista de mobs de cada bioma. (Cerrado: seriema já feita; os outros ainda em aberto.)
 - Nomes e lista de materiais (metais, ervas, fungos) de cada bioma.
 
 ## 15. Save (dados mínimos)

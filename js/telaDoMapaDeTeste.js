@@ -1,4 +1,5 @@
 // Tela do mapa de teste (etapa 8): o jogador entra pela opção Missões do Pai e testa o combate.
+// Etapa 10: seriemas (mobs pequenos) que deixam carne; a carne pega vai para o inventário ao voltar ao HUB.
 // Gestos (GDD 5.1 e 5.2):
 // - toque com dois dedos: liga/desliga o modo de ataque;
 // - modo de ataque: toque rápido = ataque (mãos se revezando; médias e pesadas carregam
@@ -15,7 +16,8 @@ import {
 } from './camera.js';
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado, obterSaveAtual } from './save.js';
+import { contarTempoJogado, obterSaveAtual, guardarColetaNoInventario } from './save.js';
+import { estaAvisando } from './mobs.js';
 import {
   criarEstadoDeCombate, alternarModoDeAtaque, tentarAtacar, tentarEsquivar, causarDanoNoJogador,
   atualizarCombate, lerCarga, medirMultiplicadorDeVelocidade,
@@ -45,6 +47,49 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
   const indicadorDoModo = document.getElementById('indicadorDoModoDeAtaque');
   const indicadorDaEsquiva = document.getElementById('indicadorDaEsquiva');
   const camadaDosNumeros = document.getElementById('numerosDeDano');
+  const contadorDeCarne = document.getElementById('contadorDeCarne');
+  const textoDaCarne = document.getElementById('textoDaCarne');
+  let carneColetada = 0; // carne pega nesta missão (vai para o inventário ao voltar)
+
+  // Um "!" em cima de cada mob, que aparece quando ele avisa que vai atacar
+  const avisosDosMobs = mapa.mobsDoMapa.mobs.map(() => {
+    const aviso = document.createElement('div');
+    aviso.className = 'avisoDoMob';
+    aviso.textContent = '!';
+    aviso.hidden = true;
+    return aviso;
+  });
+  const avisos = document.getElementById('avisosDosMobs');
+  avisos.replaceChildren(...avisosDosMobs);
+
+  // O que os mobs precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
+  const contextoDosMobs = {
+    posicaoDoJogador: null,
+    limiteDoMapa: LIMITE_DO_MAPA_DE_TESTE,
+    obstaculos: mapa.obstaculos,
+    ferirJogador(dano, origemX, origemZ) {
+      if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ)) {
+        mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
+        tremerCamera(0.08);
+      }
+    },
+    aoPegarCarne(x, z) {
+      carneColetada++;
+      textoDaCarne.textContent = String(carneColetada);
+      contadorDeCarne.classList.remove('pegou');
+      void contadorDeCarne.offsetWidth; // reinicia a animação do contador
+      contadorDeCarne.classList.add('pegou');
+      mostrarNumeroDeDano('+1 carne', x, 1.2, z, 'carne');
+    },
+  };
+
+  // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
+  if (new URLSearchParams(window.location.search).has('depurar')) {
+    window.depuracaoDoMapa = { mapa, jogador, lerCombate: () => combate };
+  }
+
+  // Alvos dos golpes: bonecos e mobs (lista montada uma vez só)
+  const alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
   const indicadorDaCarga = document.getElementById('indicadorDaCarga');
   const botoesDosPesos = {
     direita: document.getElementById('botaoPesoDaMaoDireita'),
@@ -89,6 +134,7 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
     let bolinhas = '';
     for (let i = 0; i < carga.toquesNecessarios; i++) bolinhas += i < carga.toquesDados ? '●' : '○';
     indicadorDaCarga.textContent = 'Carga ' + bolinhas;
+    indicadorDaCarga.classList.toggle('perdendoCarga', carga.estaPerdendoCarga);
   }
 
   // Estrela de impacto desenhada (estilo quadrinho) no ponto do golpe
@@ -122,6 +168,22 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
   for (const boneco of mapa.bonecos) {
     boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, combate.golpe ? combate.golpe.peso : 'leve');
   }
+  for (const mob of mapa.mobsDoMapa.mobs) {
+    mob.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, combate.golpe ? combate.golpe.peso : 'leve');
+  }
+
+  // Mostra o "!" em cima dos mobs que estão avisando
+  function mostrarAvisosDosMobs() {
+    const mobs = mapa.mobsDoMapa.mobs;
+    for (let i = 0; i < mobs.length; i++) {
+      const estaVisivel = estaAvisando(mobs[i]);
+      avisosDosMobs[i].hidden = !estaVisivel;
+      if (!estaVisivel) continue;
+      pontoNaTela.set(mobs[i].x, 1.7, mobs[i].z).project(camera);
+      avisosDosMobs[i].style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
+      avisosDosMobs[i].style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
+    }
+  }
 
   function prepararEfeitosDeImpacto() {
     combate.aoImpactar = ({ x, z, peso, tremor }) => {
@@ -142,6 +204,9 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
       combate = criarEstadoDeCombate();
       prepararEfeitosDeImpacto();
+      contextoDosMobs.posicaoDoJogador = jogador.modelo.position;
+      carneColetada = 0;
+      textoDaCarne.textContent = '0';
       mostrarPesosDasMaos();
       pularCameraParaOEnquadramento();
       hud.hidden = false;
@@ -149,6 +214,10 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
     },
 
     sair() {
+      // Fim da missão (provisório: o botão Voltar ao HUB): a carne vai para o inventário
+      if (carneColetada > 0) guardarColetaNoInventario({ carne: carneColetada });
+      carneColetada = 0;
+      for (const aviso of avisosDosMobs) aviso.hidden = true;
       hud.hidden = true;
       camadaDosNumeros.replaceChildren();
       jogador.modelo.visible = true;
@@ -168,9 +237,10 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
         jogador, estaSendoMovido ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
         LIMITE_DO_MAPA_DE_TESTE, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate)
       );
-      atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, mapa.bonecos, LIMITE_DO_MAPA_DE_TESTE, mapa.obstaculos);
+      atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, LIMITE_DO_MAPA_DE_TESTE, mapa.obstaculos);
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
+      mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosMobs);
 
       // Armadilha: fere quem estiver em cima quando os espinhos sobem (e faz perder a carga)
       const armadilha = mapa.armadilha;
@@ -194,6 +264,7 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
       enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, INICIO_DA_NEBLINA_DO_MAPA, FIM_DA_NEBLINA_DO_MAPA);
       atualizarHud();
+      mostrarAvisosDosMobs();
       contarTempoJogado(segundosDoQuadro);
     },
 

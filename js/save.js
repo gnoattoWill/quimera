@@ -2,12 +2,12 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 2, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 3, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 2;
+const VERSAO_ATUAL_DO_SAVE = 3;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 
@@ -27,7 +27,13 @@ function criarPersonagemNovo(nome, aparencia) {
     aparencia: completarAparencia(aparencia), // id escolhido em cada categoria (ver aparencia.js)
     segundosJogados: 0,
     tutorialVisto: false,
+    inventario: criarInventarioVazio(),
   };
+}
+
+// Materiais guardados (GDD 15). Os outros materiais entram nas próximas etapas.
+function criarInventarioVazio() {
+  return { carne: 0 };
 }
 
 // Lê o save do navegador. Chamar uma vez ao abrir o jogo.
@@ -71,6 +77,13 @@ function migrarSave(dados) {
     }
     dados.versao = 2;
   }
+  // Versão 2 -> 3: ganhou o inventário (carne dos mobs, etapa 10)
+  if (dados.versao < 3) {
+    for (const personagem of dados.tanques) {
+      if (personagem) personagem.inventario = criarInventarioVazio();
+    }
+    dados.versao = 3;
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
 }
@@ -112,6 +125,16 @@ export function marcarTutorialComoVisto() {
   const saveAtual = obterSaveAtual();
   if (!saveAtual) return;
   saveAtual.tutorialVisto = true;
+  salvarAgora();
+}
+
+// Guarda no inventário o que foi coletado numa missão (ex.: { carne: 2 }) e salva
+export function guardarColetaNoInventario(coleta) {
+  const saveAtual = obterSaveAtual();
+  if (!saveAtual) return;
+  for (const [material, quantidade] of Object.entries(coleta)) {
+    saveAtual.inventario[material] = (saveAtual.inventario[material] || 0) + quantidade;
+  }
   salvarAgora();
 }
 
