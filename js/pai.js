@@ -7,14 +7,14 @@ import * as THREE from 'three';
 import {
   obterGeometria, obterMaterial, obterMaterialDeDesenho, obterMaterialDoContornoDaFolha,
   adicionarPecaComContorno, criarJunta, criarPeca, criarGeometriaDaCabeca, calcularPontoNaCabeca,
-  colocarNoRosto, criarDesenho, definirExpressao,
+  colocarNoRosto, criarDesenho,
   CONTORNO_DA_CABECA, CONTORNO_DO_CORPO, CONTORNO_DAS_MAOS_E_BOTAS, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import {
   anelRedondo, anelChanfrado, criarPecaPorAneis, criarPecaPorAneis3D, criarFolha,
   criarMecha, criarConstrutorDeMechas, criarGeometriaDoContornoDaFolha,
 } from './geometriaFacetada.js';
-import { obterTexturaDoOlho, obterTexturaDaBoca, obterTexturaDoRemendo } from './texturasDoRosto.js';
+import { obterTexturaDoOlho, obterTexturaDaBoca, obterTexturaDaBocaFalando, obterTexturaDoRemendo } from './texturasDoRosto.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
 const COR_DA_PELE = 0xf0c8a0;
@@ -245,7 +245,7 @@ export function criarPai(opcoes = {}) {
         if (tempoAteTrocarABoca <= 0) {
           bocaEstaAberta = !bocaEstaAberta;
           tempoAteTrocarABoca = bocaEstaAberta ? 0.11 : 0.09;
-          definirExpressao(rosto, bocaEstaAberta ? 'bocaAberta' : 'normal');
+          mostrarBocaDoPai(rosto, bocaEstaAberta, opcoes);
         }
       } else {
         partes.ombroDireito.rotation.x = 0.05 * respiracao;
@@ -254,11 +254,26 @@ export function criarPai(opcoes = {}) {
         partes.cotoveloEsquerdo.rotation.x = -0.25;
         if (bocaEstaAberta) {
           bocaEstaAberta = false;
-          definirExpressao(rosto, 'normal');
+          mostrarBocaDoPai(rosto, false, opcoes);
         }
       }
     },
   };
+}
+
+// Boca do Pai: sorriso fechado, ou a boca de falar (oval e mais baixa, para aparecer
+// inteira embaixo do bigode)
+function mostrarBocaDoPai(rosto, estaAberta, opcoes) {
+  const boca = rosto.boca;
+  if (estaAberta) {
+    boca.material = obterMaterialDeDesenho(obterTexturaDaBocaFalando(), opcoes);
+    boca.scale.set(0.17, 0.17, 1);
+    boca.position.y = boca.userData.alturaNormal - 0.035;
+  } else {
+    boca.material = obterMaterialDeDesenho(obterTexturaDaBoca('sorriso'), opcoes);
+    boca.scale.set(boca.userData.largura, boca.userData.largura * 0.5, 1);
+    boca.position.y = boca.userData.alturaNormal;
+  }
 }
 
 function montarCabecaDoPai(cabeca, pele, opcoes) {

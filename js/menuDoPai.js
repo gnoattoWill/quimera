@@ -30,7 +30,7 @@ const AVISO_EM_BREVE = 'Ainda estou construindo isso! Volte mais tarde, filho.';
 
 // Opções do menu, na ordem do GDD 7. emBreve: ainda não existe (vira aviso do Pai).
 const OPCOES_DO_MENU = [
-  { id: 'missoes', nome: 'Missões', emBreve: true },
+  { id: 'missoes', nome: 'Missões' }, // por enquanto leva ao mapa de teste (etapa 8)
   { id: 'bracosNovos', nome: 'Braços novos', emBreve: true },
   { id: 'melhorias', nome: 'Melhorias', emBreve: true },
   { id: 'bracoDireito', nome: 'Alterar braço direito', emBreve: true },
@@ -40,7 +40,7 @@ const OPCOES_DO_MENU = [
   { id: 'sair', nome: 'Sair' },
 ];
 
-export function criarMenuDoPai({ aoSair }) {
+export function criarMenuDoPai({ aoSair, aoEscolherMissoes }) {
   const interfaceDoPai = document.getElementById('interfaceDoPai');
   const listaDoPai = document.getElementById('listaDoPai');
   const balao = document.getElementById('balaoDoPai');
@@ -87,6 +87,7 @@ export function criarMenuDoPai({ aoSair }) {
     botao.textContent = opcao.nome;
     botao.addEventListener('click', () => {
       if (opcao.id === 'sair') fechar();
+      else if (opcao.id === 'missoes') { fechar(); aoEscolherMissoes(); }
       else if (opcao.id === 'conversar') conversar();
       else if (opcao.emBreve) falar(AVISO_EM_BREVE, true);
     });
@@ -94,7 +95,11 @@ export function criarMenuDoPai({ aoSair }) {
   }
 
   // Tocar no balão termina de escrever o texto na hora
-  balao.addEventListener('click', () => { letrasVisiveis = textoCompleto.length; });
+  // (os botões dentro do balão não contam: "Mais uma" tem que começar uma fala nova)
+  balao.addEventListener('click', (evento) => {
+    if (evento.target.closest('button')) return;
+    letrasVisiveis = textoCompleto.length;
+  });
   document.getElementById('botaoOutraDica').addEventListener('click', conversar);
   document.getElementById('botaoVoltarDaConversa').addEventListener('click', () => {
     mostrarLista();

@@ -457,7 +457,7 @@ export function definirExpressao(rosto, expressao) {
   if (expressao === 'bocaAberta') {
     // Boca enorme aberta (rindo/gritando): desenho mais alto que a boca normal
     boca.material = obterMaterialDeDesenho(obterTexturaDaBocaAberta(), opcoes);
-    boca.scale.set(boca.userData.largura * 1.25, boca.userData.largura * 0.94, 1);
+    boca.scale.set(boca.userData.largura * 1.25, boca.userData.largura * 1.25, 1); // desenho quadrado (128 x 128)
     boca.position.y = boca.userData.alturaNormal - boca.userData.largura * 0.18;
   } else {
     boca.material = obterMaterialDeDesenho(obterTexturaDaBoca(rosto.tipoDaBoca), opcoes);
@@ -674,7 +674,7 @@ function adicionarOrelhas(grupo, tipoDasOrelhas, formato, materialDaPele, opcoes
       orelha.rotation.z = -lado * 0.35; // inclinadas para fora
       adicionarFolhaDaOrelha(orelha, ehFelina ? 'felina' : 'urso', materialDaPele, opcoes);
       if (!opcoes.materialUnico) {
-        const desenho = criarDesenho(obterTexturaDaOrelha(ehFelina ? 'triangulo' : 'redonda'), opcoes, ehFelina ? 0.13 : 0.12, ehFelina ? 0.18 : 0.13);
+        const desenho = criarDesenho(obterTexturaDaOrelha(ehFelina ? 'triangulo' : 'redonda'), opcoes, ehFelina ? 0.13 : 0.12, (ehFelina ? 0.18 : 0.13) * (4 / 3));
         desenho.position.set(0, ehFelina ? 0.08 : 0.07, 0.004);
         orelha.add(desenho);
       }
@@ -691,7 +691,7 @@ function adicionarOrelhas(grupo, tipoDasOrelhas, formato, materialDaPele, opcoes
       folha.scale.setScalar(tamanhosHumanos[tipoDasOrelhas] || 1);
       if (!opcoes.materialUnico && tipoDasOrelhas !== 'caidas') {
         const ehPontuda = tipoDasOrelhas === 'pontudas';
-        const desenho = criarDesenho(obterTexturaDaOrelha(ehPontuda ? 'triangulo' : 'humana'), opcoes, ehPontuda ? 0.09 : 0.08, ehPontuda ? 0.2 : 0.15);
+        const desenho = criarDesenho(obterTexturaDaOrelha(ehPontuda ? 'triangulo' : 'humana'), opcoes, ehPontuda ? 0.09 : 0.08, (ehPontuda ? 0.2 : 0.15) * (4 / 3));
         desenho.position.set(ehPontuda ? 0.08 : 0.035, ehPontuda ? 0.06 : 0.015, 0.003);
         if (ehPontuda) desenho.rotation.z = -0.75;
         folha.add(desenho);

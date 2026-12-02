@@ -189,8 +189,9 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 ## 6. HUD
 - **Barra de vida** no topo da tela.
 - **Quadradinho do item** selecionado no topo da tela.
-- **Indicador de modo de ataque** [PROPOSTA], para o jogador saber em que modo está.
-- **Cooldown da esquiva** [PROPOSTA]: indicador pequeno.
+- **Indicador de modo de ataque**: etiqueta "Modo normal" / "MODO DE ATAQUE" (vermelha, pulsando) embaixo da barra de vida. Com o modo de ataque ligado, o personagem levanta os punhos (guarda).
+- **Cooldown da esquiva**: círculo pequeno ao lado do indicador de modo, que enche conforme a esquiva volta a ficar pronta (só aparece no modo de ataque).
+- **Números de dano** sobem e somem em cima de quem levou o golpe (traço preto grosso).
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. O Pai (NPC principal)
@@ -241,7 +242,8 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 
 ### 9.2 Alternância
 - As mãos sempre se revezam entre **direita e esquerda**. Não há outros modos.
-- Uma mão precisa **terminar o golpe** antes de passar a vez para a outra.
+- Uma mão precisa **terminar o golpe** antes de passar a vez para a outra. Um toque durante o golpe fica guardado e sai assim que a mão termina.
+- **Mão leve (valores atuais):** dano base 40, golpe de 0,28 s (acerta aos 0,09 s), alcance de 1,35 m num cone na frente do personagem.
 
 ### 9.3 Carga
 - A carga das armas média e pesada **não zera** quando o jogador para de tocar. O golpe fica preparado até o próximo toque.
@@ -250,7 +252,8 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 
 ### 9.4 Vida e esquiva
 - O jogador tem uma **barra de vida**.
-- **Esquiva:** deslizar no modo de ataque. Tem um pequeno cooldown para não ser usada o tempo todo. **Não deixa o jogador invulnerável**: ela só tira o personagem do lugar.
+- **Esquiva:** deslizar no modo de ataque. Tem um pequeno cooldown para não ser usada o tempo todo. **Não deixa o jogador invulnerável**: ela só tira o personagem do lugar. Valores atuais [PROPOSTA]: 2,6 m em 0,22 s, cooldown de 0,9 s. A esquiva interrompe um soco em andamento.
+- **Vida:** 100 por enquanto. Ao levar dano, o jogador é empurrado para longe e fica 1 s sem levar dano de novo, piscando (isso não é invulnerabilidade da esquiva: só evita perder vida a cada instante em cima de uma armadilha).
 - **Derrota:** quando a vida acaba, o personagem **desmaia e volta para o cilindro no HUB**, e **perde tudo o que coletou naquela missão**.
 
 ### 9.5 Efeitos de status [PROPOSTA nos detalhes]
@@ -323,6 +326,12 @@ Cada chefe é uma **máquina de estados**. Estados base:
 Cada chefe escolhe quais estados usa e com quais ataques.
 
 ## 13. Mapas
+### 13.0 Mapa de teste (provisório)
+- Arena pequena para testar o combate, aberta pela opção **Missões** do Pai até o menu de missões existir (etapa 13). Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece perto do Pai, sem o despertar.
+- **Bonecos de treino**: balançam e mostram o dano ao levar soco (não morrem).
+- **Armadilha de espinhos**: escondida → aviso (pontas aparecem tremendo) → espinhos em cima (15 de dano) → desce, em ciclo.
+- Ao zerar a vida, por enquanto a vida só enche de novo (o desmaio é a etapa 12).
+
 - **Grandes**, divididos em **quadrantes** e ligados por caminhos.
 - **Elementos:** caminhos, bifurcações, cavernas, morros, montanhas e arenas, que são as áreas abertas para lutar com chefes.
 - **Os mapas são distribuídos entre as dificuldades:** cada dificuldade libera mapas novos, e as missões de cada dificuldade acontecem nos mapas dela.
