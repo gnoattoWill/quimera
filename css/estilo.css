@@ -73,6 +73,102 @@ html, body {
   100% { opacity: 0; }
 }
 
+/* ---------- Tela dos tanques ---------- */
+[hidden] {
+  display: none !important;
+}
+
+#interfaceDosTanques {
+  position: fixed;
+  inset: 0;
+  pointer-events: none; /* toques passam para o canvas (deslizar e tocar) */
+  font-family: sans-serif;
+  color: #fff;
+  text-align: center;
+}
+
+.tituloDosTanques {
+  margin-top: calc(env(safe-area-inset-top) + 48px);
+  font: bold 22px sans-serif;
+  color: #b8ff5c;
+  text-shadow: 0 0 10px rgba(184, 255, 92, 0.6);
+}
+
+.rodapeDosTanques {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  padding: 0 16px;
+}
+
+#pontosDosTanques {
+  font-size: 18px;
+  letter-spacing: 6px;
+  color: #3dff8a;
+}
+
+#numeroDoTanque {
+  margin-top: 4px;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+#nomeNoTanque {
+  font: bold 28px sans-serif;
+}
+
+#tempoNoTanque {
+  font: 18px monospace;
+  color: #3dff8a;
+}
+
+.dicaDosTanques {
+  margin-top: 10px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+/* Botões: área de toque de pelo menos 48px */
+#interfaceDosTanques button,
+#confirmacaoDeApagar button {
+  pointer-events: auto;
+  min-height: 48px;
+  min-width: 120px;
+  padding: 0 20px;
+  margin: 12px 6px 0;
+  font: bold 16px sans-serif;
+  border-radius: 10px;
+  border: 2px solid #ff3d8a;
+  color: #ff3d8a;
+  background: rgba(20, 10, 40, 0.7);
+}
+
+#confirmacaoDeApagar {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6); /* também bloqueia toques no jogo por trás */
+}
+
+.caixaDeConfirmacao {
+  max-width: 300px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #1a0b2e;
+  border: 2px solid #ff3d8a;
+  color: #fff;
+  font: 16px sans-serif;
+  text-align: center;
+}
+
+#confirmacaoDeApagar #botaoConfirmarApagar {
+  color: #fff;
+  background: #c2185b;
+}
+
 #contadorDeFps {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 8px);

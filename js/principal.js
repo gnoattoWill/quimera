@@ -1,18 +1,19 @@
-// Ponto de entrada do jogo: liga renderizador, HUB, jogador, câmera, entrada e o loop principal.
+// Ponto de entrada do jogo: liga renderizador, telas, entrada, save e o loop principal.
 import { criarRenderizador, ajustarAoTamanhoDaTela } from './renderizador.js';
+import { iniciarEntrada, definirJoystickHabilitado } from './entrada.js';
+import { iniciarAvisoDeGesto } from './avisoDeGesto.js';
 import {
-  criarHub, LIMITE_DO_HUB, obstaculosDoHub, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB,
-} from './hub.js';
-import { criarJogador, moverJogador } from './jogador.js';
-import {
-  criarCamera, posicionarCameraNoJogador, seguirJogador, multiplicarZoom, ajustarNeblinaAoZoom,
-} from './camera.js';
-import { iniciarEntrada, joystick } from './entrada.js';
-import { iniciarAvisoDeGesto, mostrarAvisoDeGesto } from './avisoDeGesto.js';
+  carregarSaves, salvarAgora, obterSaveDoTanque, criarSaveNoTanque, comecarPartida,
+} from './save.js';
+import { criarTelaDosTanques } from './telaDosTanques.js';
+import { criarTelaDoHub } from './telaDoHub.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 3.1';
+const VERSAO_DO_JOGO = 'etapa 4';
+
+// Nome usado até existir a tela de escolha do nome (etapa 5)
+const NOME_PROVISORIO = 'Filho';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -22,34 +23,58 @@ const elementoDoFps = document.getElementById('contadorDeFps');
 document.getElementById('versaoDoJogo').textContent = VERSAO_DO_JOGO;
 
 const renderizador = criarRenderizador(canvas);
-const cena = criarHub();
-const camera = criarCamera();
-const jogador = criarJogador();
-jogador.modelo.position.set(0, 0, 2);
-cena.add(jogador.modelo);
-posicionarCameraNoJogador(camera, jogador.modelo.position);
+carregarSaves();
 
-ajustarAoTamanhoDaTela(renderizador, camera);
-window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, camera));
+// ---------- Telas ----------
+// Cada tela tem: cena, camera, usaJoystick, entrar(), sair(), atualizar(segundos)
+// e, se quiser, as ações de gesto (aoTocar, aoSegurar, aoDeslizar, aoTocarComDoisDedos, aoFazerPinca).
 
-// Liga cada gesto a uma ação. Por enquanto, só a pinça tem ação de verdade (zoom).
-// Os outros mostram um aviso de teste; ganham ações nas próximas etapas
-// (interagir, usar item, trocar item, modo de ataque).
-const SETAS_DAS_DIRECOES = { esquerda: '←', direita: '→', cima: '↑', baixo: '↓' };
+const telaDoHub = criarTelaDoHub();
+const telaDosTanques = criarTelaDosTanques({ aoEscolherTanque: entrarNoTanque });
+let telaAtual = null;
+
+function trocarDeTela(novaTela) {
+  if (telaAtual) telaAtual.sair();
+  telaAtual = novaTela;
+  definirJoystickHabilitado(novaTela.usaJoystick);
+  ajustarAoTamanhoDaTela(renderizador, novaTela.camera);
+  novaTela.entrar();
+}
+
+// Tanque vazio cria um save novo; tanque com save continua de onde parou
+function entrarNoTanque(indiceDoTanque) {
+  if (!obterSaveDoTanque(indiceDoTanque)) {
+    criarSaveNoTanque(indiceDoTanque, NOME_PROVISORIO);
+  }
+  comecarPartida(indiceDoTanque);
+  trocarDeTela(telaDoHub);
+}
+
+window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, telaAtual.camera));
+
+// ---------- Entrada ----------
+// Cada gesto vai para a tela atual, se ela usar esse gesto
 iniciarAvisoDeGesto();
 iniciarEntrada(canvas, {
-  aoFazerPinca: multiplicarZoom,
-  aoTocar: () => mostrarAvisoDeGesto('Toque rápido'),
-  aoSegurar: () => mostrarAvisoDeGesto('Segurar'),
+  aoTocar: (x, y) => telaAtual.aoTocar?.(x, y),
+  aoSegurar: (x, y) => telaAtual.aoSegurar?.(x, y),
   aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) =>
-    mostrarAvisoDeGesto('Deslizar ' + SETAS_DAS_DIRECOES[nomeDaDirecao]),
-  aoTocarComDoisDedos: () => mostrarAvisoDeGesto('Toque com dois dedos'),
+    telaAtual.aoDeslizar?.(direcaoX, direcaoY, nomeDaDirecao),
+  aoTocarComDoisDedos: () => telaAtual.aoTocarComDoisDedos?.(),
+  aoFazerPinca: (fator) => telaAtual.aoFazerPinca?.(fator),
 });
 
 // Bloqueia o menu de "segurar o toque" e o duplo toque para zoom
 canvas.addEventListener('contextmenu', (evento) => evento.preventDefault());
 document.addEventListener('dblclick', (evento) => evento.preventDefault());
 
+// Salva quando o jogo vai para segundo plano ou é fechado
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') salvarAgora();
+});
+window.addEventListener('pagehide', salvarAgora);
+
+// ---------- Loop principal ----------
 let momentoDoQuadroAnterior = performance.now();
 let quadrosContados = 0;
 let momentoDaUltimaContagem = momentoDoQuadroAnterior;
@@ -65,7 +90,7 @@ function atualizarContadorDeFps(momentoAtual) {
   }
 }
 
-// Loop principal: roda uma vez por quadro de tela
+// Roda uma vez por quadro de tela
 function executarQuadro(momentoAtual) {
   const segundosDesdeUltimoQuadro = Math.min(
     (momentoAtual - momentoDoQuadroAnterior) / 1000,
@@ -73,13 +98,13 @@ function executarQuadro(momentoAtual) {
   );
   momentoDoQuadroAnterior = momentoAtual;
 
-  moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, LIMITE_DO_HUB, obstaculosDoHub);
-  seguirJogador(camera, jogador.modelo.position, segundosDesdeUltimoQuadro);
-  ajustarNeblinaAoZoom(cena.fog, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB);
-  renderizador.render(cena, camera);
+  telaAtual.atualizar(segundosDesdeUltimoQuadro);
+  renderizador.render(telaAtual.cena, telaAtual.camera);
   atualizarContadorDeFps(momentoAtual);
 
   requestAnimationFrame(executarQuadro);
 }
 
+// O jogo sempre abre na tela dos tanques
+trocarDeTela(telaDosTanques);
 requestAnimationFrame(executarQuadro);

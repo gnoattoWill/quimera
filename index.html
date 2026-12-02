@@ -22,6 +22,28 @@
   <!-- Aviso de teste: mostra o nome do gesto reconhecido -->
   <div id="avisoDeGesto"></div>
 
+  <!-- Tela dos tanques: informações do tanque em foco e botão de apagar -->
+  <div id="interfaceDosTanques" hidden>
+    <div class="tituloDosTanques">Escolha um tanque</div>
+    <div class="rodapeDosTanques">
+      <div id="pontosDosTanques"></div>
+      <div id="numeroDoTanque"></div>
+      <div id="nomeNoTanque"></div>
+      <div id="tempoNoTanque"></div>
+      <div class="dicaDosTanques">‹ deslize para trocar · toque para entrar ›</div>
+      <button id="botaoApagarSave" type="button">Apagar save</button>
+    </div>
+  </div>
+
+  <!-- Pergunta antes de apagar um save -->
+  <div id="confirmacaoDeApagar" hidden>
+    <div class="caixaDeConfirmacao">
+      <p id="textoDaConfirmacao"></p>
+      <button id="botaoConfirmarApagar" type="button">Apagar</button>
+      <button id="botaoCancelarApagar" type="button">Cancelar</button>
+    </div>
+  </div>
+
   <!-- Contador de quadros por segundo, só para teste -->
   <div id="contadorDeFps">-- FPS</div>
   <!-- Versão do código que está rodando: se aparecer vazio ou antigo, é cache -->
