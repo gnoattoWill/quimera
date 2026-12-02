@@ -41,7 +41,7 @@
       <form id="formularioDoNome" autocomplete="off">
         <label for="campoDoNome">Qual o nome do personagem?</label>
         <input id="campoDoNome" type="text" enterkeyhint="done" autocapitalize="words" spellcheck="false">
-        <div class="dicaDoNome">Até 12 letras. Em branco, vira "Filho".</div>
+        <div class="dicaDoNome"><span id="contadorDoNome">0/12</span> · Em branco, vira "Filho".</div>
         <div class="botoesDeBaixo">
           <button type="button" id="botaoVoltarDoNome" class="botaoSecundario">Voltar</button>
           <button type="submit" class="botaoPrincipal">Continuar</button>
@@ -63,6 +63,15 @@
         <button type="button" id="botaoVoltarDaAparencia" class="botaoSecundario">Voltar</button>
         <button type="button" id="botaoPronto" class="botaoPrincipal">Pronto</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Aviso antes de criar o personagem -->
+  <div id="confirmacaoDeCriacao" hidden>
+    <div class="caixaDeConfirmacao">
+      <p id="textoDaConfirmacaoDeCriacao"></p>
+      <button id="botaoCancelarCriacao" type="button">Voltar</button>
+      <button id="botaoConfirmarCriacao" type="button">Criar</button>
     </div>
   </div>
 

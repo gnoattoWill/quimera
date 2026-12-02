@@ -27,6 +27,7 @@ export function criarJogador() {
   return {
     modelo,
     partesDoCorpo,
+    sombra,
     juntas: null, // preenchidas por vestirJogador
     estadoDaAnimacao: criarEstadoDaAnimacao(),
     anguloDoCorpo: 0,

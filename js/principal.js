@@ -11,7 +11,7 @@ import { criarTelaDeCriacao } from './telaDeCriacao.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 5.1';
+const VERSAO_DO_JOGO = 'etapa 5.2';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -35,7 +35,7 @@ const telaDeCriacao = criarTelaDeCriacao({
   aoConcluir: (indiceDoTanque, nome, aparencia) => {
     criarSaveNoTanque(indiceDoTanque, nome, aparencia);
     comecarPartida(indiceDoTanque);
-    trocarDeTela(telaDoHub);
+    trocarDeTela(telaDoHub, { indiceDoTanque });
   },
 });
 let telaAtual = null;
@@ -56,7 +56,7 @@ function entrarNoTanque(indiceDoTanque) {
     return;
   }
   comecarPartida(indiceDoTanque);
-  trocarDeTela(telaDoHub);
+  trocarDeTela(telaDoHub, { indiceDoTanque });
 }
 
 window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, telaAtual.camera));
