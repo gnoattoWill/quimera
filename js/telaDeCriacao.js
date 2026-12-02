@@ -4,7 +4,9 @@
 //    "Escolher" confirma e volta às categorias, "Cancelar" desfaz.
 // 2. "Criar save" leva ao nome (no final). Em branco, o personagem se chama NOME_PADRAO.
 // 3. Aviso de confirmação e, ao confirmar, o personagem desperta no tanque.
-import { CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO } from './aparencia.js';
+import {
+  CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO, NOMES_DOS_AJUSTES, clonarAparencia,
+} from './aparencia.js';
 import { mostrarPessoaNoTanque } from './tanqueDeVidro.js';
 import { desenharPrevia } from './previasDeAparencia.js';
 import { atualizarMundoDoHub } from './mundoDoHub.js';
@@ -27,6 +29,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
   const gradeDeOpcoes = document.getElementById('gradeDeOpcoes');
   const tituloDaGrade = document.getElementById('tituloDaGrade');
   const itensDaGrade = document.getElementById('itensDaGrade');
+  const ajustesDaGrade = document.getElementById('ajustesDaGrade');
   const botoesDasCategorias = document.getElementById('botoesDasCategorias');
   const botoesDaGrade = document.getElementById('botoesDaGrade');
   const confirmacaoDeCriacao = document.getElementById('confirmacaoDeCriacao');
@@ -38,9 +41,10 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
   let indiceDoTanque = 0;
   let tanque = null;
   let nomeEscolhido = NOME_PADRAO;
-  let aparenciaEscolhida = { ...APARENCIA_PADRAO };
+  let aparenciaEscolhida = clonarAparencia(APARENCIA_PADRAO);
   let categoriaAberta = null; // categoria da grade aberta (null = mostrando a lista)
   let opcaoAntesDeAbrir = null; // para o "Cancelar" desfazer
+  let ajustesAntesDeAbrir = null;
 
   // O teclado de alguns celulares Android ignora o maxLength enquanto a palavra está sendo
   // digitada (com sugestões). Por isso o nome também é cortado aqui, a cada letra.
@@ -75,12 +79,40 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
   function abrirGrade(categoria) {
     categoriaAberta = categoria;
     opcaoAntesDeAbrir = aparenciaEscolhida[categoria.id];
+    ajustesAntesDeAbrir = categoria.ajustes ? { ...aparenciaEscolhida.ajustes[categoria.id] } : null;
     listaDeCategorias.hidden = true;
     gradeDeOpcoes.hidden = false;
     botoesDasCategorias.hidden = true;
     botoesDaGrade.hidden = false;
     tituloDaGrade.textContent = categoria.nome;
+    criarControlesDeAjuste(categoria);
     desenharGrade();
+  }
+
+  // Controles deslizantes de tamanho, altura e distância (só nas partes do rosto que têm)
+  function criarControlesDeAjuste(categoria) {
+    ajustesDaGrade.replaceChildren();
+    if (!categoria.ajustes) return;
+    for (const nomeDoAjuste of categoria.ajustes) {
+      const rotulo = document.createElement('label');
+      rotulo.className = 'ajusteDaGrade';
+      rotulo.textContent = NOMES_DOS_AJUSTES[nomeDoAjuste];
+      const controle = document.createElement('input');
+      controle.type = 'range';
+      controle.min = '-1';
+      controle.max = '1';
+      controle.step = '0.05';
+      controle.value = String(aparenciaEscolhida.ajustes[categoria.id][nomeDoAjuste]);
+      // Enquanto arrasta: muda o personagem na hora
+      controle.addEventListener('input', () => {
+        aparenciaEscolhida.ajustes[categoria.id][nomeDoAjuste] = Number(controle.value);
+        mostrarPessoaNoTanque(tanque, aparenciaEscolhida);
+      });
+      // Ao soltar: redesenha as miniaturas com o novo ajuste
+      controle.addEventListener('change', desenharGrade);
+      rotulo.appendChild(controle);
+      ajustesDaGrade.appendChild(rotulo);
+    }
   }
 
   function desenharGrade() {
@@ -123,6 +155,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
   // "Cancelar": volta para a opção que estava antes de abrir a grade
   document.getElementById('botaoCancelarOpcao').addEventListener('click', () => {
     aparenciaEscolhida[categoriaAberta.id] = opcaoAntesDeAbrir;
+    if (ajustesAntesDeAbrir) aparenciaEscolhida.ajustes[categoriaAberta.id] = ajustesAntesDeAbrir;
     mostrarPessoaNoTanque(tanque, aparenciaEscolhida);
     fecharGrade();
   });
@@ -157,7 +190,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
   });
   document.getElementById('botaoConfirmarCriacao').addEventListener('click', () => {
     confirmacaoDeCriacao.hidden = true;
-    aoConcluir(indiceDoTanque, nomeEscolhido, { ...aparenciaEscolhida });
+    aoConcluir(indiceDoTanque, nomeEscolhido, clonarAparencia(aparenciaEscolhida));
   });
 
   return {
@@ -170,7 +203,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
       indiceDoTanque = parametros.indiceDoTanque;
       tanque = mundo.tanquesDoHub[indiceDoTanque].tanque;
       nomeEscolhido = NOME_PADRAO;
-      aparenciaEscolhida = { ...APARENCIA_PADRAO };
+      aparenciaEscolhida = clonarAparencia(APARENCIA_PADRAO);
       campoDoNome.value = '';
       confirmacaoDeCriacao.hidden = true;
       interfaceDeCriacao.hidden = false;

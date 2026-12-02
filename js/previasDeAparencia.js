@@ -22,12 +22,12 @@ function prepararPrevias() {
   cenaDaPrevia.add(luzDaFrente);
 
   cabecaDaPrevia = new THREE.Group();
-  cabecaDaPrevia.rotation.y = -0.35; // um pouco de lado, para mostrar volume
+  cabecaDaPrevia.rotation.y = -0.3; // um pouco de lado, para mostrar volume
   cenaDaPrevia.add(cabecaDaPrevia);
 
   cameraDaPrevia = new THREE.PerspectiveCamera(32, 1, 0.1, 10);
-  cameraDaPrevia.position.set(0, 0.12, 1.85);
-  cameraDaPrevia.lookAt(0, 0.06, 0);
+  cameraDaPrevia.position.set(0, 0.06, 1.6);
+  cameraDaPrevia.lookAt(0, 0.02, 0);
 
   alvoDaPrevia = new THREE.WebGLRenderTarget(TAMANHO_DA_PREVIA, TAMANHO_DA_PREVIA);
   pixelsLidos = new Uint8Array(TAMANHO_DA_PREVIA * TAMANHO_DA_PREVIA * 4);
