@@ -1,84 +1,61 @@
-// Tela do HUB: junta o cenário, o jogador e a câmera, e diz o que cada gesto faz aqui.
-import {
-  criarHub, LIMITE_DO_HUB, obstaculosDoHub, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB,
-  tanquesDoHub, ESCALA_DOS_TANQUES_DO_HUB,
-} from './hub.js';
-import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
-import {
-  criarCamera, posicionarCameraNoJogador, seguirJogador, multiplicarZoom, ajustarNeblinaAoZoom,
-  definirEnquadramentoDeCena,
-} from './camera.js';
+// Tela do HUB (jogando): o tanque do save escolhido abre (despertar) e depois o jogador
+// anda pelo laboratório. Usa a mesma cena e câmera da escolha do save (mundoDoHub.js).
+import { LIMITE_DO_HUB, obstaculosDoHub, ESCALA_DOS_TANQUES_DO_HUB } from './hub.js';
+import { moverJogador, vestirJogador } from './jogador.js';
+import { enquadrarJogador, multiplicarZoom, comecarTransicaoDeCamera } from './camera.js';
 import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado, obterSaveAtual, obterSaveDoTanque } from './save.js';
-import {
-  mostrarPessoaNoTanque, esvaziarTanque, posicionarAberturaDoTanque, animarTanque,
-} from './tanqueDeVidro.js';
-import { criarDespertar, comecarDespertar, atualizarDespertar } from './despertar.js';
+import { contarTempoJogado, obterSaveAtual } from './save.js';
+import { esvaziarTanque } from './tanqueDeVidro.js';
+import { comecarDespertar, atualizarDespertar } from './despertar.js';
+import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 
 const SETAS_DAS_DIRECOES = { esquerda: '←', direita: '→', cima: '↑', baixo: '↓' };
 
-export function criarTelaDoHub() {
-  const cena = criarHub();
-  const camera = criarCamera();
-  const jogador = criarJogador();
-  cena.add(jogador.modelo);
-  const despertar = criarDespertar(cena);
+export function criarTelaDoHub({ mundo }) {
+  const { jogador, despertar } = mundo;
   let estaDespertando = false;
-  let tempoDaAnimacao = 0;
 
   return {
-    cena,
-    camera,
+    cena: mundo.cena,
+    camera: mundo.camera,
     usaJoystick: true,
 
     // parametros.indiceDoTanque: o tanque do save escolhido, que vai abrir
     entrar(parametros) {
       const indiceDoTanque = parametros.indiceDoTanque;
 
-      // Fecha os 3 tanques. O escolhido fica vazio (o jogador vai dentro dele);
-      // os outros mostram o personagem do save deles, ou a silhueta se estiverem vazios.
-      for (let i = 0; i < tanquesDoHub.length; i++) {
-        const { tanque, obstaculo } = tanquesDoHub[i];
-        posicionarAberturaDoTanque(tanque, 0, 1, 0);
-        obstaculo.raio = 0.8;
-        if (i === indiceDoTanque) {
-          esvaziarTanque(tanque);
-        } else {
-          const save = obterSaveDoTanque(i);
-          mostrarPessoaNoTanque(tanque, save ? save.aparencia : null);
-        }
-      }
+      // Os outros tanques mostram os personagens dos outros saves; o escolhido fica vazio,
+      // porque quem está dentro dele agora é o próprio jogador.
+      mostrarSavesNosTanques(mundo);
+      esvaziarTanque(mundo.tanquesDoHub[indiceDoTanque].tanque);
 
       vestirJogador(jogador, obterSaveAtual().aparencia);
-      comecarDespertar(despertar, tanquesDoHub[indiceDoTanque], ESCALA_DOS_TANQUES_DO_HUB, jogador);
-      definirEnquadramentoDeCena(true);
-      posicionarCameraNoJogador(camera, jogador.modelo.position);
+      jogador.modelo.visible = true;
+      comecarDespertar(despertar, mundo.tanquesDoHub[indiceDoTanque], ESCALA_DOS_TANQUES_DO_HUB, jogador);
 
       // Durante o despertar o jogador só assiste
       estaDespertando = true;
       definirJoystickHabilitado(false);
     },
 
-    sair() {},
+    sair() {
+      jogador.modelo.visible = false;
+    },
 
     atualizar(segundosDesdeUltimoQuadro) {
-      tempoDaAnimacao += segundosDesdeUltimoQuadro;
-      for (let i = 0; i < tanquesDoHub.length; i++) {
-        animarTanque(tanquesDoHub[i].tanque, segundosDesdeUltimoQuadro, tempoDaAnimacao, i);
-      }
+      atualizarMundoDoHub(mundo, segundosDesdeUltimoQuadro);
 
       const aindaDespertando = atualizarDespertar(despertar, segundosDesdeUltimoQuadro);
       if (estaDespertando && !aindaDespertando) {
         estaDespertando = false;
         definirJoystickHabilitado(true); // acabou: agora o jogador controla
-        definirEnquadramentoDeCena(false); // câmera volta devagar para a posição de jogo
+        comecarTransicaoDeCamera(); // câmera vai devagar da cena para a posição de jogo
       }
       if (!estaDespertando) {
         moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, LIMITE_DO_HUB, obstaculosDoHub);
       }
-      seguirJogador(camera, jogador.modelo.position, segundosDesdeUltimoQuadro);
-      ajustarNeblinaAoZoom(cena.fog, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB);
+      enquadrarJogador(mundo.camera, jogador.modelo.position, segundosDesdeUltimoQuadro, estaDespertando);
       contarTempoJogado(segundosDesdeUltimoQuadro);
     },
 

@@ -8,10 +8,12 @@ import {
 import { criarTelaDosTanques } from './telaDosTanques.js';
 import { criarTelaDoHub } from './telaDoHub.js';
 import { criarTelaDeCriacao } from './telaDeCriacao.js';
+import { criarMundoDoHub } from './mundoDoHub.js';
+import { comecarTransicaoDeCamera } from './camera.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 5.2';
+const VERSAO_DO_JOGO = 'etapa 5.3';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -26,10 +28,14 @@ carregarSaves();
 // ---------- Telas ----------
 // Cada tela tem: cena, camera, usaJoystick, entrar(), sair(), atualizar(segundos)
 // e, se quiser, as ações de gesto (aoTocar, aoSegurar, aoDeslizar, aoTocarComDoisDedos, aoFazerPinca).
+// As três telas usam o MESMO laboratório (mesma cena e câmera): trocar de tela é só a
+// câmera se movendo, então escolher o save, criar o personagem e jogar parecem uma coisa só.
 
-const telaDoHub = criarTelaDoHub();
-const telaDosTanques = criarTelaDosTanques({ aoEscolherTanque: entrarNoTanque });
+const mundo = criarMundoDoHub();
+const telaDoHub = criarTelaDoHub({ mundo });
+const telaDosTanques = criarTelaDosTanques({ mundo, aoEscolherTanque: entrarNoTanque });
 const telaDeCriacao = criarTelaDeCriacao({
+  mundo,
   renderizador,
   aoVoltar: () => trocarDeTela(telaDosTanques),
   aoConcluir: (indiceDoTanque, nome, aparencia) => {
@@ -42,7 +48,10 @@ let telaAtual = null;
 
 // parametros: informações que a nova tela precisa ao entrar (opcional)
 function trocarDeTela(novaTela, parametros = {}) {
-  if (telaAtual) telaAtual.sair();
+  if (telaAtual) {
+    telaAtual.sair();
+    comecarTransicaoDeCamera(); // a câmera viaja devagar até o novo enquadramento
+  }
   telaAtual = novaTela;
   definirJoystickHabilitado(novaTela.usaJoystick);
   ajustarAoTamanhoDaTela(renderizador, novaTela.camera);

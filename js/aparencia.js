@@ -36,10 +36,15 @@ export const CATEGORIAS_DE_APARENCIA = [
     opcoes: [
       { id: 'careca', nome: 'Careca' },
       { id: 'curto', nome: 'Curto' },
-      { id: 'moicano', nome: 'Moicano' },
+      { id: 'tigela', nome: 'Tigela' },
       { id: 'franja', nome: 'Franja' },
-      { id: 'rabo', nome: 'Rabo' },
+      { id: 'topete', nome: 'Topete' },
       { id: 'espetado', nome: 'Espetado' },
+      { id: 'moicano', nome: 'Moicano' },
+      { id: 'rabo', nome: 'Rabo' },
+      { id: 'coque', nome: 'Coque' },
+      { id: 'chiquinhas', nome: 'Chiquinhas' },
+      { id: 'longo', nome: 'Longo' },
     ],
   },
   {

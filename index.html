@@ -37,32 +37,39 @@
 
   <!-- Criação de personagem: primeiro o nome, depois a aparência -->
   <div id="interfaceDeCriacao" hidden>
-    <div id="faseDoNome">
+    <!-- Parte 1: aparência -->
+    <div id="faseDaAparencia">
+      <div id="tituloDaCriacao">Novo personagem</div>
+      <div id="painelDaDireita">
+        <div id="listaDeCategorias"></div>
+        <div id="gradeDeOpcoes" hidden>
+          <div id="tituloDaGrade"></div>
+          <div id="itensDaGrade"></div>
+        </div>
+      </div>
+      <!-- Na lista de categorias -->
+      <div id="botoesDasCategorias" class="botoesDeBaixo">
+        <button type="button" id="botaoVoltarDaAparencia" class="botaoSecundario">Voltar</button>
+        <button type="button" id="botaoCriarSave" class="botaoPrincipal">Criar save</button>
+      </div>
+      <!-- Dentro da grade de opções -->
+      <div id="botoesDaGrade" class="botoesDeBaixo" hidden>
+        <button type="button" id="botaoCancelarOpcao" class="botaoSecundario">Cancelar</button>
+        <button type="button" id="botaoEscolherOpcao" class="botaoPrincipal">Escolher</button>
+      </div>
+    </div>
+
+    <!-- Parte 2: nome (no final) -->
+    <div id="faseDoNome" hidden>
       <form id="formularioDoNome" autocomplete="off">
         <label for="campoDoNome">Qual o nome do personagem?</label>
         <input id="campoDoNome" type="text" enterkeyhint="done" autocapitalize="words" spellcheck="false">
         <div class="dicaDoNome"><span id="contadorDoNome">0/12</span> · Em branco, vira "Filho".</div>
         <div class="botoesDeBaixo">
           <button type="button" id="botaoVoltarDoNome" class="botaoSecundario">Voltar</button>
-          <button type="submit" class="botaoPrincipal">Continuar</button>
+          <button type="submit" class="botaoPrincipal">Criar</button>
         </div>
       </form>
-    </div>
-
-    <div id="faseDaAparencia" hidden>
-      <div id="nomeNaCriacao"></div>
-      <div id="painelDaDireita">
-        <div id="listaDeCategorias"></div>
-        <div id="gradeDeOpcoes" hidden>
-          <button type="button" id="botaoVoltarDaGrade" class="botaoSecundario">‹ Categorias</button>
-          <div id="tituloDaGrade"></div>
-          <div id="itensDaGrade"></div>
-        </div>
-      </div>
-      <div class="botoesDeBaixo">
-        <button type="button" id="botaoVoltarDaAparencia" class="botaoSecundario">Voltar</button>
-        <button type="button" id="botaoPronto" class="botaoPrincipal">Pronto</button>
-      </div>
     </div>
   </div>
 
