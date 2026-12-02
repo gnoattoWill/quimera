@@ -1,0 +1,280 @@
+# Quimera — Documento de Design do Jogo (GDD)
+
+> Fonte da verdade sobre **como o jogo funciona**. Regras de código ficam no CLAUDE.md.
+> Itens marcados com **[A DEFINIR]** ainda não foram decididos. Pergunte antes de inventar uma resposta.
+> Itens marcados com **[PROPOSTA]** são sugestões que podem mudar.
+
+---
+
+## 1. Visão geral
+- **Nome:** Quimera
+- **Gênero:** action RPG 3D, low poly, em modo retrato.
+- **Premissa:** o personagem nasce num tanque de vidro no laboratório do pai, um cientista maluco. Ele sai em missões para derrotar chefes quiméricos (fauna + folclore brasileiro) e o pai usa as partes desses chefes para criar e melhorar mãos, que são as armas do jogo.
+- **Ciclo principal:** HUB → falar com o pai → escolher missão → explorar o mapa e lutar → derrotar o chefe e pegar as partes → entregar ao pai → mão nova ou melhorada → missões mais difíceis.
+
+## 2. Estilo visual
+- **Personagens:** mistura de punk, fofo, estilizado e atlético.
+- **Marca registrada:** todo personagem tem uma **linha de costura** no meio dos antebraços e no meio das panturrilhas. A costura dos antebraços é onde as mãos são trocadas. A das panturrilhas é só visual.
+- **Pai:** proporções cômicas e exageradas. Amável e caridoso.
+- **Cenário:** steampunk decadente, escuro, místico e mágico, com civilizações destruídas.
+- **Chefes:** grandes, monstruosos, punk e mágicos. São quimeras de fauna brasileira com folclore brasileiro.
+- **Tamanho das armas:** leves são pequenas, médias são maiores e pesadas são maiores ainda.
+### 2.1 Direção de arte (a partir das referências)
+> As referências são só inspiração de estilo. Nunca copiar personagens, criaturas ou artes de outros jogos e animações.
+
+**Gráfico: low poly da era PS1/PS2**
+- Modelos com poucos polígonos e formas facetadas, com quinas visíveis.
+- Texturas pequenas, pintadas à mão e meio borradas, sem nitidez moderna.
+- Charme "estranho-fofo": proporções esquisitas e exageradas que ficam fofas e um pouco inquietantes ao mesmo tempo. Pense num focinho comprido demais ou num olhar vazio.
+- Cenários com ruínas de pedra, arcos quebrados, penhascos de rocha, capim dourado e árvores de folhas em placas.
+
+**Personagens**
+- Fofos com atitude punk: bicho ou pessoa de aparência inocente carregando equipamento pesado ou agressivo.
+- Contraste de escala: personagem pequeno ao lado de criaturas enormes.
+
+**Chefes e monstros**
+- Estilo de monstro de RPG de PS2: corpos musculosos e curvados, antebraços e garras exagerados, chifres, membranas de asa.
+- Lado macabro-elegante: carne exposta em tons de roxo e vinho, crinas pálidas e desfiadas, chifres em arco enormes e patas pontudas.
+- Folclore com clima surreal e silencioso, como corpo de animal com rosto humano ou reflexos que mostram outra coisa. Mais estranho do que violento.
+- Pelagem densa e escura com olhos claros brilhando no escuro.
+
+**Atmosfera e cor**
+- Base escura, com **brilhos neon saturados** por cima: raios verde-amarelados, chamas fantasmas azul-cobalto, contornos luminosos (rim light) vermelho e magenta.
+- Céus dramáticos de pôr do sol roxo e laranja, com colunas de fumaça e torres ao longe.
+- Florestas noturnas em silhueta preta com luz azul mística e brilhos em forma de estrela.
+- Magia representada por partículas cintilantes, faíscas e lens flare.
+
+**Artes promocionais e menus**
+- Estilo de pôster japonês dos anos 80/90 feito com aerógrafo: degradês suaves, superfícies brilhantes e iridescentes (rosa, verde, azul), estrelas de brilho e fundo escuro. Usar na tela de título, telas de carregamento e ícone do app.
+
+### 2.2 Como chegar nesse visual no Three.js
+- Renderizar em **resolução baixa** e ampliar sem suavizar (`image-rendering: pixelated`). Isso dá o visual retrô e melhora o desempenho no celular.
+- Texturas pequenas (64–256 px) com `THREE.NearestFilter`.
+- **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
+- Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
+- Brilhos neon com materiais emissivos e sprites aditivos para faíscas e chamas, sem pós-processamento pesado.
+- Opcional: tremidinha dos vértices estilo PS1 (vertex snapping), se o desempenho permitir.
+
+## 3. Tela inicial e saves
+- O jogo abre num menu com **3 tanques cilíndricos de vidro** cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
+- **Tanque vazio:** escolher cria um save novo, pede o **nome do personagem** e depois leva para a customização.
+- **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
+
+## 4. Criação de personagem
+- O personagem fica **dentro do tanque, à esquerda**, e a **lista de categorias fica à direita**.
+- Ao tocar numa categoria, aparece uma **grade com prévias** das opções.
+- **Categorias:** cor da pele, formato da cabeça, cabelo, sobrancelha, olhos, nariz, boca.
+- A linha de costura nos antebraços e nas panturrilhas aparece sempre e não pode ser removida.
+- Ao confirmar, o **cilindro abre** e o personagem sai no HUB.
+
+## 5. Controles
+- **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte e a câmera fica atrás e acima do personagem.
+- **Movimento:** em 360°, com um **joystick flutuante** que aparece onde o dedo encosta, em qualquer parte da tela.
+
+### 5.1 Modo normal (padrão)
+| Gesto | Ação |
+|---|---|
+| Arrastar | joystick (andar) |
+| Toque rápido | interagir com objetos e NPCs |
+| Segurar o toque | usar o item selecionado |
+| Deslizar para esquerda/direita | trocar de item |
+
+### 5.2 Modo de ataque
+- Existe **só nas missões**. No HUB o jogador fica sempre no modo normal.
+- **Toque com dois dedos** entra no modo de ataque. **Outro toque com dois dedos** sai dele.
+
+| Gesto | Ação |
+|---|---|
+| Arrastar | joystick (andar) |
+| Toque rápido | atacar |
+| Deslizar | esquiva na direção do deslize, com um pequeno cooldown |
+
+### 5.3 Separação dos gestos [PROPOSTA]
+O código precisa distinguir gestos que começam do mesmo jeito:
+- **Toque rápido:** dedo sai rápido e quase sem mover.
+- **Segurar:** dedo parado por mais de ~0,4 s.
+- **Deslizar:** movimento rápido e curto, e o dedo sai logo.
+- **Arrastar (joystick):** dedo fica na tela e se move.
+
+### 5.4 Tutorial
+Na primeira vez que o jogador joga, aparecem pop-ups explicando como se mover e como interagir. Salvar no save que o tutorial já foi visto. Os gestos de combate e de itens são ensinados na primeira missão [PROPOSTA].
+
+## 6. HUD
+- **Barra de vida** no topo da tela.
+- **Quadradinho do item** selecionado no topo da tela.
+- **Indicador de modo de ataque** [PROPOSTA], para o jogador saber em que modo está.
+- **Cooldown da esquiva** [PROPOSTA]: indicador pequeno.
+- **Contagem regressiva** no fim da missão (ver 8).
+
+## 7. O Pai (NPC principal)
+- Ao interagir com ele, a câmera **dá zoom**. O pai fica **à esquerda** e a **lista de opções** fica **à direita**.
+- **Opções:**
+  1. **Missões:** escolher a dificuldade e depois a missão.
+  2. **Braços novos:** criar mãos novas com partes de chefes.
+  3. **Melhorias:** melhorar mãos que o jogador já tem.
+  4. **Alterar braço direito:** escolher qual mão vai na direita.
+  5. **Alterar braço esquerdo:** escolher qual mão vai na esquerda.
+  6. **Fabricar itens:** criar itens de cura, buff e status com materiais de coleta.
+  7. **Conversar**
+  8. **Sair**
+- **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
+- **Conversar:** a lista some, o pai vai para o **centro da tela** e aparece um **balão de fala no topo**.
+- **Fabricação de itens:** por enquanto é feita com o pai (pode mudar no futuro).
+
+## 8. Missões
+- **Dificuldades:** de 1 a 5 estrelas. Cada dificuldade tem uma lista de missões.
+- **Desbloqueio:** completar **mais da metade** das missões de uma dificuldade libera a próxima.
+- **Tipos de missão:**
+  - **Coleta:** encontrar itens específicos.
+  - **Caçada:** matar mobs pequenos.
+  - **Chefe:** matar um chefe específico.
+- **Itens levados:** o jogador escolhe até **10 itens** do inventário para levar. A escolha é feita numa tela depois de selecionar a missão e antes de sair [PROPOSTA].
+- **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
+- Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
+- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela e o jogador volta ao HUB sozinho. Durante a contagem ele ainda pode coletar itens [PROPOSTA].
+
+## 9. Combate
+### 9.1 Armas (mãos)
+- As armas são as **mãos** (direita e esquerda, customizáveis separadamente).
+- O personagem **começa o jogo com as próprias mãos**, que são armas leves.
+- A aparência de cada arma vem do chefe derrotado: mão, faca, martelo, garra ou o que for a característica mais marcante dele.
+
+| Peso | Tamanho | Toques para atacar | O que acontece | Multiplicador |
+|---|---|---|---|---|
+| Leve | pequena | 1 | ataca na hora | 1x |
+| Média | maior | 2 | 1º toque: recua o braço · 2º: soco | 2,5x |
+| Pesada | maior ainda | 3 | 1º e 2º toques: recua cada vez mais · 3º: golpe | 4x |
+
+- **Dano base:** vem da origem da arma (o chefe ou material), não do peso. Exemplo: se a versão leve dá 40 de dano base, a pesada do mesmo tipo também tem 40 de base. O que muda é o multiplicador (40 → 40 / 100 / 160).
+- **Direção:** o golpe sai para onde o personagem está virado.
+
+### 9.2 Alternância
+- As mãos sempre se revezam entre **direita e esquerda**. Não há outros modos.
+- Uma mão precisa **terminar o golpe** antes de passar a vez para a outra.
+
+### 9.3 Carga
+- A carga das armas média e pesada **não zera** quando o jogador para de tocar. O golpe fica preparado até o próximo toque.
+- Enquanto tem um golpe em carga, o personagem **anda mais devagar**.
+- **Se o chefe acerta o jogador:** o jogador é **empurrado para longe** e a **carga é perdida**.
+
+### 9.4 Vida e esquiva
+- O jogador tem uma **barra de vida**.
+- **Esquiva:** deslizar no modo de ataque. Tem um pequeno cooldown para não ser usada o tempo todo. **Não deixa o jogador invulnerável**: ela só tira o personagem do lugar.
+- **Derrota:** quando a vida acaba, o personagem **desmaia e volta para o cilindro no HUB**, e **perde tudo o que coletou naquela missão**.
+
+### 9.5 Efeitos de status [PROPOSTA nos detalhes]
+| Status | Efeito |
+|---|---|
+| **Fogo** | dano rápido por poucos segundos |
+| **Veneno** | dano lento por mais tempo |
+| **Paralisia** | não consegue se mover nem atacar por um instante |
+
+- Afetam o jogador e os inimigos.
+- Chefes podem causar status com seus ataques (ver biomas).
+- **Mãos feitas de um chefe têm o mesmo status que ele.** Exemplo: a mão da Mula-sem-cabeça causa fogo.
+
+## 10. Itens
+### 10.1 Materiais de coleta
+| Tipo | Uso |
+|---|---|
+| **Metais** | melhorias de mãos |
+| **Ervas** | itens de cura [PROPOSTA] |
+| **Fungos** | buffs e itens de status [PROPOSTA] |
+| **Carne** (drop dos mobs) | itens de cura [PROPOSTA] |
+| **Partes de chefes** | criar mãos novas e melhorar a mão do mesmo chefe |
+
+- Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
+- Nomes e lista de materiais por bioma: [A DEFINIR]
+
+### 10.2 Itens fabricados
+- Os **materiais de coleta** são usados para fabricar:
+  - **Cura:** recupera vida.
+  - **Buff:** aumenta algo por um tempo (dano, velocidade, defesa) [PROPOSTA].
+  - **Itens de status:** aplicam fogo, veneno ou paralisia nos inimigos, ou curam esses efeitos no jogador [PROPOSTA].
+- **Uso:** fora do modo de ataque, segurar o toque usa o item do quadradinho. Deslizar para esquerda/direita troca de item.
+
+## 11. Progressão
+1. O jogador derrota um chefe.
+2. O chefe deixa **partes incomuns** (drops com chance, não garantidos).
+3. O jogador entrega as partes ao pai.
+4. O pai cria uma **mão nova** com a aparência do chefe ou **melhora uma mão antiga** usando partes do mesmo monstro.
+5. Novas missões são liberadas, com monstros mais fortes.
+- O personagem **não tem nível**. Ele fica mais forte com mãos novas e melhoradas.
+
+### 11.1 Raridade e melhorias
+| Raridade da mão | Nível máximo de melhoria |
+|---|---|
+| Comum | 7 |
+| Incomum | 5 |
+| Rara | 3 |
+
+- Mãos incomuns e raras **já começam mais fortes**. No nível máximo, as três raridades ficam com **força parecida**.
+- Cada melhoria **custa mais** que a anterior e exige **materiais cada vez mais raros** (metais + partes do chefe correspondente).
+- **A dificuldade da missão define a raridade** da mão feita com aquele chefe. Sugestão: ★1–2 comum, ★3–4 incomum, ★5 rara [PROPOSTA].
+
+## 12. Mobs pequenos
+- São **animais da fauna do bioma** do mapa, na versão sombria e steampunk do jogo [PROPOSTA]. Exemplos: emas e seriemas no Cerrado, cachorros-do-mato na Caatinga, piranhas e capivaras no Pantanal.
+- Deixam cair **carne**.
+- Comportamento: IA mais simples que a dos chefes (patrulhar, perseguir, atacar, fugir) [PROPOSTA].
+
+## 12.1 Chefes — IA
+Cada chefe é uma **máquina de estados**. Estados base:
+
+- **Patrulhando:** anda pela área dele.
+- **Perseguindo:** viu o jogador e vai atrás.
+- **Telegrafando:** mostra um aviso visual antes do ataque (brilho, postura, marca no chão).
+- **Atacando:** executa o golpe. Se acerta, empurra o jogador e cancela a carga dele.
+- **Preso:** depois de certos ataques, uma parte do corpo fica presa no chão. É a janela de vulnerabilidade.
+- **Invocando:** chama mobs pequenos para ajudar.
+- **Fugindo:** foge quando está com pouca vida e pode ir para outra área do mapa.
+- **Derrotado:** animação de morte e drops.
+
+Cada chefe escolhe quais estados usa e com quais ataques.
+
+## 13. Mapas
+- **Grandes**, divididos em **quadrantes** e ligados por caminhos.
+- **Elementos:** caminhos, bifurcações, cavernas, morros, montanhas e arenas, que são as áreas abertas para lutar com chefes.
+- **Os mapas são distribuídos entre as dificuldades:** cada dificuldade libera mapas novos, e as missões de cada dificuldade acontecem nos mapas dela.
+- **Tema:** versões desoladas, escuras, místicas, mágicas e punk-steampunk dos biomas brasileiros, com civilizações destruídas.
+
+### 13.1 Biomas [PROPOSTA]
+Distribuição sugerida: ★1 Cerrado · ★2 Caatinga · ★3 Pantanal e Pampa · ★4 Mata Atlântica · ★5 Mata Amazônica.
+
+**Cerrado — "Chapada das Caldeiras"**
+Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes foram transformados em chaminés de fornalhas mortas. Uma ferrovia a vapor corta o mapa, com vagões tombados virando ninho de mobs. As veredas de buritis em volta de canos vazando são os únicos pontos verdes. Céu alaranjado de fuligem.
+- Chefe: **Capelobo** (tamanduá-bandeira + criatura do folclore), com garras enormes que crava no chão e ficam presas. Arma: **garras**.
+
+**Caatinga — "Sertão de Latão"**
+Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas.
+- Chefe: **Mula-sem-cabeça** com carapaça de tatu-bola, labareda no lugar da cabeça e ferraduras em brasa. Rola como tatu e pisoteia. Causa **fogo**. Arma: **martelo-ferradura**.
+
+**Pantanal — "Alagado das Dragas"**
+Planície alagada com palafitas de cobre e passarelas quebradas. Dragas a vapor gigantes estão encalhadas na lama e tuiuiús fizeram ninho em guindastes. A água esconde partes do caminho.
+- Chefe: **Minhocão** com cabeça e couro de jacaré. Mergulha na lama e emerge embaixo do jogador, e a mandíbula fica presa no chão depois do bote. Causa **veneno** (lama podre). Arma: **mandíbula**.
+
+**Pampa — "Campos do Minuano"**
+Campo aberto sem fim de capim cinza, varrido por um vento gelado que nunca para. Estâncias abandonadas e charqueadas industriais em ruínas, com cata-ventos gigantes, cercas de arame retorcido e lampiões a gás que acendem sozinhos na neblina. Ossadas de gado gigantes formam arcos pelo caminho.
+- Chefe: **Boitatá**, serpente colossal de fogo azul com chifres de boi crioulo e olhos que brilham como faróis. Faz rastros de fogo no capim e enrola o corpo em volta da arena. Causa **fogo**. Arma: **chicote flamejante**.
+
+**Mata Atlântica — "Serra da Névoa"**
+Encostas íngremes cobertas de neblina permanente. Uma cidade industrial pendurada na serra, com bondinhos e funiculares despencados, igrejas com órgãos a vapor que tocam sozinhos e turbinas engolidas por cachoeiras. Bromélias soltam um brilho místico no escuro.
+- Chefe: **Curupira-onça**, com corpo de onça-pintada, crina de fogo e pés virados para trás. As pegadas enganam o jogador sobre de onde ele vem. Causa **paralisia** (rugido). Arma: **lâminas de presa**.
+
+**Mata Amazônica — "Seringal de Ferro"**
+Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e mansões viraram ruínas cobertas de raízes. Dirigíveis caídos estão presos nas copas, e há rios escuros com rodas d'água gigantes.
+- Chefe: **Mapinguari** com corpo de preguiça-gigante, um olho só e a boca na barriga. Lento, devastador e invoca mobs. Causa **paralisia** (urro). Arma: **punho de garra pesada**.
+
+## 14. Perguntas em aberto
+- O que o pai fala na conversa: muda conforme o progresso, dá dicas, conta história?
+- Lista de mobs de cada bioma.
+- Nomes e lista de materiais (metais, ervas, fungos) de cada bioma.
+
+## 15. Save (dados mínimos)
+- Nome do personagem e aparência
+- Tempo jogado
+- Tutorial visto (sim/não)
+- Missões completas por dificuldade
+- Mapas liberados
+- Inventário de partes de chefes e itens de coleta
+- Itens fabricados
+- Mãos criadas (raridade e nível de melhoria de cada uma) e mãos equipadas (direita e esquerda)

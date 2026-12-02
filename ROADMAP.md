@@ -1,0 +1,40 @@
+# Quimera — Roadmap
+
+> Faça **uma etapa por vez**. Ao terminar, marque com [x], explique o que o dono deve testar no celular e pare.
+> Comece com formas simples no lugar dos modelos. A arte low poly entra depois que a jogabilidade estiver boa.
+
+## Fundação
+- [ ] 1. Base do projeto com Three.js: cena 3D em retrato, renderização em baixa resolução estilo PS1 e um cubo girando para teste no celular.
+- [ ] 2. Personagem provisório andando no HUB com o joystick flutuante e a câmera rolling log.
+- [ ] 3. Sistema de gestos: toque, segurar, deslizar, arrastar e toque com dois dedos (GDD 5.3).
+
+## Menus e HUB
+- [ ] 4. Tela dos 3 tanques com sistema de save (nome e tempo jogado).
+- [ ] 5. Escolha do nome e criação de personagem (personagem à esquerda, categorias à direita, grade de prévias).
+- [ ] 6. Cilindro abrindo e personagem saindo no HUB + pop-ups de tutorial.
+- [ ] 7. O Pai no HUB: zoom, menu de opções e tela de conversa com balão.
+
+## Combate
+- [ ] 8. Mapa de teste com modo de ataque, barra de vida, mãos leves alternando e esquiva com cooldown.
+- [ ] 9. Mãos médias e pesadas com carga, movimento lento e perda de carga ao ser acertado.
+- [ ] 10. Mobs pequenos com IA simples e drop de carne.
+- [ ] 11. Primeiro chefe (Capelobo) com a máquina de estados completa.
+- [ ] 12. Desmaio (volta ao tanque e perde a coleta) e fim de missão com contagem de 15 s.
+
+## Progressão
+- [ ] 13. Menu de missões: dificuldades, tipos de missão e desbloqueio por metade completada.
+- [ ] 14. Materiais de coleta no mapa (metais, ervas, fungos).
+- [ ] 15. Braços novos, raridades e melhorias com o Pai.
+- [ ] 16. Fabricação de itens, escolha de 10 itens e uso com o quadradinho do HUD.
+- [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
+
+## Mundo
+- [ ] 18. Mapa grande do Cerrado com quadrantes, caminhos, cavernas, morros e arenas.
+- [ ] 19. Demais biomas e chefes, um por vez.
+
+## Arte e publicação
+- [ ] 20. Modelos low poly e direção de arte do GDD 2.1 no personagem, no Pai e no HUB.
+- [ ] 21. Tela de título no estilo pôster com aerógrafo.
+- [ ] 22. PWA: manifest, service worker, ícones e funcionamento offline.
+- [ ] 23. Revisão de desempenho em celular intermediário.
+- [ ] 24. Empacotar no PWABuilder e preparar o teste fechado da Google Play.
