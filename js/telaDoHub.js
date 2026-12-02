@@ -8,13 +8,15 @@
 import * as THREE from 'three';
 import { LIMITE_DO_HUB, obstaculosDoHub, ESCALA_DOS_TANQUES_DO_HUB } from './hub.js';
 import { moverJogador, vestirJogador } from './jogador.js';
-import { enquadrarJogador, enquadrarTanque, multiplicarZoom, comecarTransicaoDeCamera } from './camera.js';
+import {
+  enquadrarJogador, enquadrarTanque, multiplicarZoom, comecarTransicaoDeCamera, pularCameraParaOEnquadramento,
+} from './camera.js';
 import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { contarTempoJogado, obterSaveAtual, marcarTutorialComoVisto } from './save.js';
 import { criarTutorial } from './tutorial.js';
 import { criarMenuDoPai } from './menuDoPai.js';
-import { esvaziarTanque } from './tanqueDeVidro.js';
+import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 
@@ -24,9 +26,11 @@ const ALTURA_DO_AVISO_SOBRE_O_PAI = 1.7; // onde o "Toque para falar" aparece, a
 // Durante o menu, o jogador fica do lado do Pai, olhando para ele
 const POSICAO_DO_JOGADOR_AO_LADO_DO_PAI = { x: 1.15, z: -0.05 };
 
-export function criarTelaDoHub({ mundo }) {
+// aoIrParaAMissao(): o jogador escolheu Missões no menu do Pai
+export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   const { jogador, despertar, pai } = mundo;
   let estado = 'despertando';
+  let indiceDoTanqueAtual = 0;
   const avisoDoPai = document.getElementById('avisoDoPai');
   const pontoNaTela = new THREE.Vector3();
 
@@ -40,6 +44,7 @@ export function criarTelaDoHub({ mundo }) {
       comecarTransicaoDeCamera();
       tutorial.pausar(false);
     },
+    aoEscolherMissoes: () => aoIrParaAMissao(),
   });
 
   function medirDistanciaAteOPai() {
@@ -64,6 +69,24 @@ export function criarTelaDoHub({ mundo }) {
     menuDoPai.abrir();
   }
 
+  // Volta de uma missão: o tanque do jogador continua aberto e ele aparece perto do Pai
+  function voltarDaMissao() {
+    mostrarSavesNosTanques(mundo);
+    const { tanque, obstaculo } = mundo.tanquesDoHub[indiceDoTanqueAtual];
+    esvaziarTanque(tanque);
+    posicionarAberturaDoTanque(tanque, 1, 0, 1);
+    obstaculo.raio = 0;
+    vestirJogador(jogador, obterSaveAtual().aparencia);
+    jogador.modelo.visible = true;
+    jogador.sombra.visible = true;
+    jogador.modelo.position.set(pai.modelo.position.x + 1.6, 0, pai.modelo.position.z + 1.4);
+    jogador.anguloDoCorpo = 0;
+    jogador.modelo.rotation.y = 0;
+    estado = 'andando';
+    definirJoystickHabilitado(true);
+    pularCameraParaOEnquadramento();
+  }
+
   // Mostra "Toque para falar" em cima do Pai, quando o jogador está perto
   function atualizarAvisoDoPai(estaPerto) {
     avisoDoPai.hidden = !estaPerto;
@@ -78,9 +101,15 @@ export function criarTelaDoHub({ mundo }) {
     camera: mundo.camera,
     usaJoystick: true,
 
-    // parametros.indiceDoTanque: o tanque do save escolhido, que vai abrir
+    // parametros.indiceDoTanque: o tanque do save escolhido, que vai abrir.
+    // parametros.voltandoDaMissao: volta de uma missão (sem despertar, perto do Pai)
     entrar(parametros) {
+      if (parametros.voltandoDaMissao) {
+        voltarDaMissao();
+        return;
+      }
       const indiceDoTanque = parametros.indiceDoTanque;
+      indiceDoTanqueAtual = indiceDoTanque;
 
       // Os outros tanques mostram os personagens dos outros saves; o escolhido fica vazio,
       // porque quem está dentro dele agora é o próprio jogador.

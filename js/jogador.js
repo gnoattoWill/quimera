@@ -77,6 +77,14 @@ function virarCorpoPara(jogador, anguloDesejado, segundosDesdeUltimoQuadro) {
   jogador.modelo.rotation.y = jogador.anguloDoCorpo;
 }
 
+// Mantém uma posição fora dos obstáculos e dentro dos limites do mapa
+// (usado também pela esquiva, que move o jogador sem o joystick)
+export function manterDentroDoMapa(posicao, limiteDoMapa, obstaculos) {
+  empurrarParaForaDosObstaculos(posicao, obstaculos);
+  posicao.x = THREE.MathUtils.clamp(posicao.x, -limiteDoMapa, limiteDoMapa);
+  posicao.z = THREE.MathUtils.clamp(posicao.z, -limiteDoMapa, limiteDoMapa);
+}
+
 // Se o jogador entrou num obstáculo, empurra ele até a borda
 function empurrarParaForaDosObstaculos(posicao, obstaculos) {
   for (const obstaculo of obstaculos) {

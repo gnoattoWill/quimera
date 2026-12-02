@@ -15,7 +15,7 @@
 - [x] 7. O Pai no HUB: zoom, menu de opções e tela de conversa com balão.
 
 ## Combate
-- [ ] 8. Mapa de teste com modo de ataque, barra de vida, mãos leves alternando e esquiva com cooldown.
+- [x] 8. Mapa de teste com modo de ataque, barra de vida, mãos leves alternando e esquiva com cooldown.
 - [ ] 9. Mãos médias e pesadas com carga, movimento lento e perda de carga ao ser acertado.
 - [ ] 10. Mobs pequenos com IA simples e drop de carne.
 - [ ] 11. Primeiro chefe (Capelobo) com a máquina de estados completa.

@@ -195,3 +195,45 @@ export function somarPoseAgachado(partes, quantoAgachado) {
   partes.ombroDireito.rotation.z += 0.2 * quantoAgachado;
 }
 
+
+// ---------- Poses de combate (somadas por cima da animação normal) ----------
+
+// Guarda do modo de ataque: punhos levantados na frente do rosto. peso: 0 a 1.
+export function somarPoseDeGuarda(partes, peso) {
+  if (!partes || peso <= 0) return;
+  partes.ombroEsquerdo.rotation.x -= 0.55 * peso;
+  partes.ombroDireito.rotation.x -= 0.55 * peso;
+  partes.ombroEsquerdo.rotation.z += 0.15 * peso;
+  partes.ombroDireito.rotation.z -= 0.15 * peso;
+  partes.cotoveloEsquerdo.rotation.x -= 1.3 * peso;
+  partes.cotoveloDireito.rotation.x -= 1.3 * peso;
+}
+
+// Soco: o braço estica para a frente e o tronco gira junto.
+// lado: 'esquerda' ou 'direita'. intensidade: 0 (recolhido) a 1 (braço todo esticado).
+export function aplicarPoseDeSoco(partes, lado, intensidade) {
+  if (!partes || intensidade <= 0) return;
+  const ehDireita = lado === 'direita';
+  const ombro = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
+  const cotovelo = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
+  // Mistura a pose atual com a pose do braço esticado
+  ombro.rotation.x += (-1.55 - ombro.rotation.x) * intensidade;
+  ombro.rotation.z += ((ehDireita ? -0.1 : 0.1) - ombro.rotation.z) * intensidade; // fecha para o centro
+  cotovelo.rotation.x += (0 - cotovelo.rotation.x) * intensidade;
+  // O tronco gira para o lado do soco (ombro que bate vai para a frente)
+  partes.tronco.rotation.y += (ehDireita ? 0.45 : -0.45) * intensidade;
+  partes.tronco.rotation.x += 0.12 * intensidade;
+}
+
+// Esquiva: corpo abaixado e inclinado para a frente, braços para trás. peso: 0 a 1.
+export function somarPoseDeEsquiva(partes, peso) {
+  if (!partes || peso <= 0) return;
+  partes.quadril.position.y -= 0.12 * peso;
+  partes.tronco.rotation.x += 0.55 * peso;
+  partes.ombroEsquerdo.rotation.x += 0.9 * peso;
+  partes.ombroDireito.rotation.x += 0.9 * peso;
+  partes.pernaEsquerda.rotation.x -= 0.5 * peso;
+  partes.pernaDireita.rotation.x += 0.3 * peso;
+  partes.joelhoEsquerdo.rotation.x += 0.6 * peso;
+  partes.joelhoDireito.rotation.x += 0.8 * peso;
+}

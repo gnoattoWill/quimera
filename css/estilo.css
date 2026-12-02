@@ -389,6 +389,119 @@ html, body {
   border-radius: 10px;
 }
 
+/* ---------- HUD do combate ---------- */
+#hudDoCombate {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-family: sans-serif;
+}
+
+/* Barra de vida no topo: traço preto grosso, como o resto do jogo */
+#barraDeVida {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 40px);
+  left: 12px;
+  right: 12px;
+  height: 22px;
+  border: 3px solid #0c0610;
+  border-radius: 8px;
+  background: #3a1020;
+  overflow: hidden;
+  box-shadow: 0 3px 0 #0c0610;
+}
+
+#preenchimentoDaVida {
+  height: 100%;
+  width: 100%;
+  background: #3dff8a;
+  transition: width 0.2s ease-out;
+}
+
+#preenchimentoDaVida.vidaBaixa {
+  background: #ff3d5a;
+}
+
+#textoDaVida {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font: bold 14px/22px sans-serif;
+  color: #0c0610;
+}
+
+#indicadorDoModoDeAtaque {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 74px);
+  left: 12px;
+  padding: 4px 10px;
+  border: 3px solid #0c0610;
+  border-radius: 8px;
+  font: bold 14px sans-serif;
+  color: #0c0610;
+  background: #fff4d6;
+}
+
+#indicadorDoModoDeAtaque.ligado {
+  color: #fff;
+  background: #e0302a;
+  animation: pulsarAviso 0.5s ease-in-out infinite alternate;
+}
+
+/* Círculo que enche conforme a esquiva volta a ficar pronta */
+#indicadorDaEsquiva {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 72px);
+  left: 170px;
+  width: 52px;
+  height: 52px;
+  border: 3px solid #0c0610;
+  border-radius: 50%;
+  background: conic-gradient(#3dff8a calc(var(--prontidao, 1) * 360deg), #2a1a3a 0);
+  font: bold 10px/52px sans-serif;
+  text-align: center;
+  color: #0c0610;
+}
+
+#indicadorDaEsquiva:not(.pronta) {
+  color: #fff;
+}
+
+#botaoVoltarAoHub {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 74px);
+  right: 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  pointer-events: auto;
+  font: bold 14px sans-serif;
+  color: #3dff8a;
+  background: rgba(20, 10, 40, 0.85);
+  border: 2px solid #3dff8a;
+  border-radius: 10px;
+}
+
+#numerosDeDano {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.numeroDeDano {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: bold 26px sans-serif;
+  color: #fff4d6;
+  -webkit-text-stroke: 3px #0c0610;
+  paint-order: stroke fill;
+  animation: subirNumeroDeDano 0.8s ease-out forwards;
+}
+
+@keyframes subirNumeroDeDano {
+  from { margin-top: 0; opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
+  to { margin-top: -50px; opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
 /* ---------- Pai ---------- */
 #avisoDoPai {
   position: fixed;

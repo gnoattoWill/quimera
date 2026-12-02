@@ -73,6 +73,12 @@ export function multiplicarZoom(fator) {
   zoomDesejado = THREE.MathUtils.clamp(zoomDesejado * fator, ZOOM_MINIMO, ZOOM_MAXIMO);
 }
 
+// Na próxima vez, a câmera vai direto para o enquadramento, sem viajar (ex.: ao entrar
+// num mapa diferente, onde não faz sentido deslizar do lugar anterior)
+export function pularCameraParaOEnquadramento() {
+  precisaPularDireto = true;
+}
+
 // Chamar quando o enquadramento mudar (ex.: de escolher tanque para criar personagem):
 // a câmera faz a viagem devagar e depois volta a ser ágil.
 export function comecarTransicaoDeCamera() {

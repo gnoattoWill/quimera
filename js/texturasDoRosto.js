@@ -461,9 +461,11 @@ const DESENHOS_DAS_BOCAS = {
 };
 
 // Expressão "boca enorme aberta" (rindo/gritando): substitui a boca escolhida.
-// Tela de 128 x 96 (mais alta que as bocas normais).
+// Tela de 128 x 128 (tamanho de potência de 2, que todo celular aceita);
+// o desenho ocupa a faixa do meio (de 16 a 112 na altura).
 export function obterTexturaDaBocaAberta() {
-  return criarTextura('expressao-bocaAberta', 128, 96, (contexto) => {
+  return criarTextura('expressao-bocaAberta', 128, 128, (contexto) => {
+    contexto.translate(0, 16);
     // Formato em "D" bem grande
     const tracarBoca = () => {
       contexto.beginPath();
@@ -505,6 +507,34 @@ export function obterTexturaDaBocaAberta() {
     contexto.restore();
     contexto.strokeStyle = COR_DO_TRACO;
     contexto.lineWidth = 10;
+    tracarBoca();
+    contexto.stroke();
+  });
+}
+
+// Boca do Pai falando: oval aberto, vermelho vivo, com língua e uma fileira de dentes
+// pequena (aparece abaixo do bigode). Tela de 128 x 128.
+export function obterTexturaDaBocaFalando() {
+  return criarTextura('expressao-bocaFalando', 128, 128, (contexto) => {
+    const tracarBoca = () => {
+      contexto.beginPath();
+      contexto.ellipse(64, 64, 40, 30, 0, 0, Math.PI * 2);
+    };
+    tracarBoca();
+    contexto.fillStyle = '#b0283c';
+    contexto.fill();
+    contexto.save();
+    tracarBoca();
+    contexto.clip();
+    contexto.fillStyle = '#f07088'; // língua
+    contexto.beginPath();
+    contexto.ellipse(64, 92, 28, 18, 0, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.fillStyle = '#fbf7f0'; // dentes de cima
+    contexto.fillRect(0, 30, 128, 14);
+    contexto.restore();
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 8;
     tracarBoca();
     contexto.stroke();
   });
@@ -559,11 +589,13 @@ export function obterTexturaDoNariz(tipo) {
 
 // ======================================================================
 // Parte de dentro da orelha: dobras desenhadas em sombra translúcida
-// (funciona em qualquer cor de pele). Tela de 64 x 96.
+// (funciona em qualquer cor de pele). Tela de 64 x 128 (potência de 2); o desenho fica
+// na faixa do meio, de 16 a 112 na altura.
 // ======================================================================
 
 export function obterTexturaDaOrelha(tipo) {
-  return criarTextura('orelha-' + tipo, 64, 96, (contexto) => {
+  return criarTextura('orelha-' + tipo, 64, 128, (contexto) => {
+    contexto.translate(0, 16);
     const sombra = 'rgba(80,20,40,0.5)'; // um tom de sombra só (2 tons com a pele)
     if (tipo === 'triangulo') {
       // Orelha de bicho: miolo rosado chapado com traço grosso

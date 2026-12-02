@@ -19,6 +19,19 @@
   <!-- Joystick flutuante: aparece onde o dedo encosta -->
   <div id="baseDoJoystick"><div id="pinoDoJoystick"></div></div>
 
+  <!-- HUD do combate (GDD 6): vida, modo de ataque, cooldown da esquiva -->
+  <div id="hudDoCombate" hidden>
+    <div id="barraDeVida">
+      <div id="preenchimentoDaVida"></div>
+      <div id="textoDaVida"></div>
+    </div>
+    <div id="indicadorDoModoDeAtaque">Modo normal</div>
+    <div id="indicadorDaEsquiva" hidden>Esquiva</div>
+    <button type="button" id="botaoVoltarAoHub">Voltar ao HUB</button>
+  </div>
+  <!-- Números de dano subindo em cima de quem levou o golpe -->
+  <div id="numerosDeDano"></div>
+
   <!-- Aviso em cima do Pai quando o jogador está perto -->
   <div id="avisoDoPai" hidden>Toque para falar</div>
 

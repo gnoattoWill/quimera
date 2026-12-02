@@ -11,10 +11,11 @@ import { criarTelaDeCriacao } from './telaDeCriacao.js';
 import { criarMundoDoHub } from './mundoDoHub.js';
 import { comecarTransicaoDeCamera } from './camera.js';
 import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
+import { criarTelaDoMapaDeTeste } from './telaDoMapaDeTeste.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 7';
+const VERSAO_DO_JOGO = 'etapa 8';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -33,7 +34,11 @@ carregarSaves();
 // câmera se movendo, então escolher o save, criar o personagem e jogar parecem uma coisa só.
 
 const mundo = criarMundoDoHub();
-const telaDoHub = criarTelaDoHub({ mundo });
+const telaDoHub = criarTelaDoHub({ mundo, aoIrParaAMissao: () => trocarDeTela(telaDoMapaDeTeste) });
+// Mapa de teste do combate (etapa 8): por enquanto é a "missão" do Pai
+const telaDoMapaDeTeste = criarTelaDoMapaDeTeste({
+  aoVoltar: () => trocarDeTela(telaDoHub, { voltandoDaMissao: true }),
+});
 const telaDosTanques = criarTelaDosTanques({ mundo, aoEscolherTanque: entrarNoTanque });
 const telaDeCriacao = criarTelaDeCriacao({
   mundo,
