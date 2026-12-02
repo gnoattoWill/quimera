@@ -1,15 +1,22 @@
-// Tela do mapa de teste (etapa 8): o jogador entra pela opção Missões do Pai e testa o combate.
-// Etapa 10: seriemas (mobs pequenos) que deixam carne; a carne pega vai para o inventário ao voltar ao HUB.
+// Tela de missão: o jogador entra pela opção Missões do Pai e luta num mapa.
+// Por enquanto há dois mapas (provisórios até os mapas de verdade, etapa 18):
+// - 'mapaDeTeste' (etapa 8): bonecos, armadilha e seriemas;
+// - 'arenaDoCapelobo' (etapa 11): o primeiro chefe.
+// O que é coletado (carne, partes de chefe) vai para o inventário ao voltar ao HUB.
+//
+// Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
+// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null) e,
+// se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.1 e 5.2):
 // - toque com dois dedos: liga/desliga o modo de ataque;
 // - modo de ataque: toque rápido = ataque (mãos se revezando; médias e pesadas carregam
 //   com 2 e 3 toques); deslizar = esquiva;
 // - arrastar = andar (sempre); pinça = zoom.
 import * as THREE from 'three';
-import {
-  criarMapaDeTeste, LIMITE_DO_MAPA_DE_TESTE, POSICAO_INICIAL_NO_MAPA,
-  INICIO_DA_NEBLINA_DO_MAPA, FIM_DA_NEBLINA_DO_MAPA,
-} from './mapaDeTeste.js';
+import { criarMapaDeTeste } from './mapaDeTeste.js';
+import { criarArenaDoCapelobo } from './arenaDoCapelobo.js';
+import { OPCOES_DOS_MAPAS } from './cenario.js';
+import { criarItensNoChao, NOMES_DOS_ITENS } from './coleta.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import {
   criarCamera, enquadrarJogador, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
@@ -18,6 +25,7 @@ import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { contarTempoJogado, obterSaveAtual, guardarColetaNoInventario } from './save.js';
 import { estaAvisando } from './mobs.js';
+import { estaTelegrafando } from './chefes.js';
 import {
   criarEstadoDeCombate, alternarModoDeAtaque, tentarAtacar, tentarEsquivar, causarDanoNoJogador,
   atualizarCombate, lerCarga, medirMultiplicadorDeVelocidade,
@@ -32,12 +40,21 @@ const DURACAO_DA_ESTRELA_DE_IMPACTO = 260; // milissegundos
 const ESCALA_DA_MAO_POR_PESO = { leve: 1, media: 1.35, pesada: 1.75 };
 const TAMANHO_DA_ESTRELA_POR_PESO = { leve: 70, media: 105, pesada: 145 }; // pixels
 
-export function criarTelaDoMapaDeTeste({ aoVoltar }) {
-  const mapa = criarMapaDeTeste();
+// Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
+const CRIADORES_DOS_MAPAS = {
+  mapaDeTeste: criarMapaDeTeste,
+  arenaDoCapelobo: criarArenaDoCapelobo,
+};
+const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
+
+export function criarTelaDeMissao({ aoVoltar }) {
   const camera = criarCamera();
   const jogador = criarJogador();
-  mapa.cena.add(jogador.modelo);
+  const mapasCriados = {};
+  let mapa = null;
+  let itensNoChao = null;
   let combate = criarEstadoDeCombate();
+  let estaAtiva = false;
   const pontoNaTela = new THREE.Vector3();
 
   // ---------- HUD ----------
@@ -49,57 +66,112 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
   const camadaDosNumeros = document.getElementById('numerosDeDano');
   const contadorDeCarne = document.getElementById('contadorDeCarne');
   const textoDaCarne = document.getElementById('textoDaCarne');
-  let carneColetada = 0; // carne pega nesta missão (vai para o inventário ao voltar)
+  const camadaDosAvisos = document.getElementById('avisosDosMobs');
+  const barraDoChefe = document.getElementById('barraDoChefe');
+  const nomeDoChefe = document.getElementById('nomeDoChefe');
+  const preenchimentoDaVidaDoChefe = document.getElementById('preenchimentoDaVidaDoChefe');
+  const avisoDeVitoria = document.getElementById('avisoDeVitoria');
+  let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
+  let avisosDosMobs = [];
+  let alvosDosGolpes = [];
+  let tempoDoAvisoDeVitoria = 0;
 
-  // Um "!" em cima de cada mob, que aparece quando ele avisa que vai atacar
-  const avisosDosMobs = mapa.mobsDoMapa.mobs.map(() => {
+  // Um "!" de quadrinho (para os avisos dos mobs e do chefe)
+  function criarAvisoDeAtaque() {
     const aviso = document.createElement('div');
     aviso.className = 'avisoDoMob';
     aviso.textContent = '!';
     aviso.hidden = true;
     return aviso;
-  });
-  const avisos = document.getElementById('avisosDosMobs');
-  avisos.replaceChildren(...avisosDosMobs);
+  }
+  const avisoDoChefe = criarAvisoDeAtaque();
+  avisoDoChefe.classList.add('avisoDoChefe');
 
-  // O que os mobs precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
-  const contextoDosMobs = {
-    posicaoDoJogador: null,
-    limiteDoMapa: LIMITE_DO_MAPA_DE_TESTE,
-    obstaculos: mapa.obstaculos,
-    ferirJogador(dano, origemX, origemZ) {
+  // O que mobs e chefes precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
+  const contextoDosInimigos = {
+    posicaoDoJogador: jogador.modelo.position,
+    limiteDoMapa: 0,
+    obstaculos: [],
+    mobsDoMapa: null,
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08) {
       if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ)) {
         mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
-        tremerCamera(0.08);
+        tremerCamera(tremor);
       }
     },
-    aoPegarCarne(x, z) {
-      carneColetada++;
-      textoDaCarne.textContent = String(carneColetada);
+    soltarItens(tipos, x, z) {
+      itensNoChao.soltarItens(tipos, x, z);
+    },
+    tremerCamera,
+  };
+
+  function pegarItem(tipo, x, z) {
+    coleta[tipo] = (coleta[tipo] || 0) + 1;
+    if (tipo === 'carne') {
+      textoDaCarne.textContent = String(coleta.carne);
       contadorDeCarne.classList.remove('pegou');
       void contadorDeCarne.offsetWidth; // reinicia a animação do contador
       contadorDeCarne.classList.add('pegou');
-      mostrarNumeroDeDano('+1 carne', x, 1.2, z, 'carne');
-    },
-  };
-
-  // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
-  if (new URLSearchParams(window.location.search).has('depurar')) {
-    window.depuracaoDoMapa = { mapa, jogador, lerCombate: () => combate };
+    }
+    mostrarNumeroDeDano('+1 ' + NOMES_DOS_ITENS[tipo], x, 1.2, z, 'carne');
   }
 
-  // Alvos dos golpes: bonecos e mobs (lista montada uma vez só)
-  const alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
+  // Monta (ou reaproveita) o mapa pedido e liga tudo nele
+  function prepararMapa(idDoMapa) {
+    if (!mapasCriados[idDoMapa]) {
+      const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
+      novoMapa.itensNoChao = criarItensNoChao(novoMapa.cena, OPCOES_DOS_MAPAS);
+      for (const boneco of novoMapa.bonecos) {
+        boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, combate.golpe ? combate.golpe.peso : 'leve');
+      }
+      for (const mob of novoMapa.mobsDoMapa.mobs) {
+        mob.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, combate.golpe ? combate.golpe.peso : 'leve');
+      }
+      if (novoMapa.chefe) {
+        const chefe = novoMapa.chefe;
+        chefe.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, combate.golpe ? combate.golpe.peso : 'leve');
+        chefe.aoSerDerrotado = () => {
+          avisoDeVitoria.textContent = chefe.nome.toUpperCase() + ' DERROTADO!';
+          avisoDeVitoria.hidden = false;
+          tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
+        };
+      }
+      mapasCriados[idDoMapa] = novoMapa;
+    }
+    if (mapa) mapa.cena.remove(jogador.modelo);
+    mapa = mapasCriados[idDoMapa];
+    mapa.cena.add(jogador.modelo);
+    itensNoChao = mapa.itensNoChao;
+    itensNoChao.esvaziar();
+    mapa.reiniciar?.();
+
+    contextoDosInimigos.limiteDoMapa = mapa.limite;
+    contextoDosInimigos.obstaculos = mapa.obstaculos;
+    contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
+    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
+    if (mapa.chefe) alvosDosGolpes.push(mapa.chefe);
+    avisosDosMobs = mapa.mobsDoMapa.mobs.map(criarAvisoDeAtaque);
+    camadaDosAvisos.replaceChildren(...avisosDosMobs, avisoDoChefe);
+    nomeDoChefe.textContent = mapa.chefe ? mapa.chefe.nome : '';
+
+    // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
+    if (new URLSearchParams(window.location.search).has('depurar')) {
+      window.depuracaoDoMapa = { mapa, jogador, lerCombate: () => combate, lerColeta: () => coleta };
+    }
+  }
   const indicadorDaCarga = document.getElementById('indicadorDaCarga');
   const botoesDosPesos = {
     direita: document.getElementById('botaoPesoDaMaoDireita'),
     esquerda: document.getElementById('botaoPesoDaMaoEsquerda'),
   };
-  document.getElementById('botaoVoltarAoHub').addEventListener('click', () => aoVoltar());
+  document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
+    if (estaAtiva) aoVoltar();
+  });
 
   // Botões de teste: trocam o peso de cada mão (Leve → Média → Pesada)
   for (const lado of ['direita', 'esquerda']) {
     botoesDosPesos[lado].addEventListener('click', () => {
+      if (!estaAtiva) return;
       const pesoAtual = combate.pesosDasMaos[lado];
       combate.pesosDasMaos[lado] = PESOS_DAS_MAOS[(PESOS_DAS_MAOS.indexOf(pesoAtual) + 1) % PESOS_DAS_MAOS.length];
       combate.carga = null;
@@ -164,25 +236,30 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
     setTimeout(() => numero.remove(), DURACAO_DO_NUMERO_DE_DANO);
   }
 
-  // O número de dano usa o peso da mão que está golpeando agora
-  for (const boneco of mapa.bonecos) {
-    boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, combate.golpe ? combate.golpe.peso : 'leve');
-  }
-  for (const mob of mapa.mobsDoMapa.mobs) {
-    mob.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, combate.golpe ? combate.golpe.peso : 'leve');
-  }
-
-  // Mostra o "!" em cima dos mobs que estão avisando
-  function mostrarAvisosDosMobs() {
+  // Mostra o "!" em cima dos mobs e do chefe quando avisam que vão atacar
+  function mostrarAvisosDeAtaque() {
     const mobs = mapa.mobsDoMapa.mobs;
     for (let i = 0; i < mobs.length; i++) {
-      const estaVisivel = estaAvisando(mobs[i]);
-      avisosDosMobs[i].hidden = !estaVisivel;
-      if (!estaVisivel) continue;
-      pontoNaTela.set(mobs[i].x, 1.7, mobs[i].z).project(camera);
-      avisosDosMobs[i].style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
-      avisosDosMobs[i].style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
+      posicionarAviso(avisosDosMobs[i], estaAvisando(mobs[i]), mobs[i].x, 1.7, mobs[i].z);
     }
+    const chefe = mapa.chefe;
+    posicionarAviso(avisoDoChefe, Boolean(chefe) && estaTelegrafando(chefe), chefe?.x, chefe?.alturaDoNumero + 0.3, chefe?.z);
+  }
+
+  function posicionarAviso(aviso, estaVisivel, x, altura, z) {
+    aviso.hidden = !estaVisivel;
+    if (!estaVisivel) return;
+    pontoNaTela.set(x, altura, z).project(camera);
+    aviso.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
+    aviso.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
+  }
+
+  // Barra de vida do chefe: aparece quando ele vê o jogador e some depois da derrota
+  function mostrarBarraDoChefe() {
+    const chefe = mapa.chefe;
+    barraDoChefe.hidden = !chefe || !chefe.viuOJogador || chefe.foiDerrotado;
+    if (barraDoChefe.hidden) return;
+    preenchimentoDaVidaDoChefe.style.width = Math.max(0, chefe.vida / chefe.vidaMaxima) * 100 + '%';
   }
 
   function prepararEfeitosDeImpacto() {
@@ -193,20 +270,25 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
   }
 
   return {
-    cena: mapa.cena,
+    cena: null, // trocada a cada entrada, conforme o mapa
     camera,
     usaJoystick: true,
 
-    entrar() {
+    // parametros.idDoMapa: 'mapaDeTeste' ou 'arenaDoCapelobo'
+    entrar(parametros = {}) {
+      estaAtiva = true;
+      prepararMapa(parametros.idDoMapa || 'mapaDeTeste');
+      this.cena = mapa.cena;
       vestirJogador(jogador, obterSaveAtual().aparencia);
-      jogador.modelo.position.set(POSICAO_INICIAL_NO_MAPA.x, 0, POSICAO_INICIAL_NO_MAPA.z);
-      jogador.anguloDoCorpo = Math.PI; // de costas para a câmera, olhando para os bonecos
+      jogador.modelo.position.set(mapa.posicaoInicial.x, 0, mapa.posicaoInicial.z);
+      jogador.anguloDoCorpo = mapa.anguloInicial;
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
       combate = criarEstadoDeCombate();
       prepararEfeitosDeImpacto();
-      contextoDosMobs.posicaoDoJogador = jogador.modelo.position;
-      carneColetada = 0;
+      coleta = {};
       textoDaCarne.textContent = '0';
+      avisoDeVitoria.hidden = true;
+      tempoDoAvisoDeVitoria = 0;
       mostrarPesosDasMaos();
       pularCameraParaOEnquadramento();
       hud.hidden = false;
@@ -214,10 +296,13 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
     },
 
     sair() {
-      // Fim da missão (provisório: o botão Voltar ao HUB): a carne vai para o inventário
-      if (carneColetada > 0) guardarColetaNoInventario({ carne: carneColetada });
-      carneColetada = 0;
-      for (const aviso of avisosDosMobs) aviso.hidden = true;
+      // Fim da missão (provisório: o botão Voltar ao HUB): a coleta vai para o inventário
+      estaAtiva = false;
+      if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
+      coleta = {};
+      camadaDosAvisos.replaceChildren();
+      barraDoChefe.hidden = true;
+      avisoDeVitoria.hidden = true;
       hud.hidden = true;
       camadaDosNumeros.replaceChildren();
       jogador.modelo.visible = true;
@@ -235,21 +320,28 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
       const estaSendoMovido = Boolean(combate.esquiva || combate.empurrao);
       moverJogador(
         jogador, estaSendoMovido ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
-        LIMITE_DO_MAPA_DE_TESTE, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate)
+        mapa.limite, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate)
       );
-      atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, LIMITE_DO_MAPA_DE_TESTE, mapa.obstaculos);
+      atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
-      mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosMobs);
+      mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
+      mapa.chefe?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
+      itensNoChao.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, pegarItem);
 
-      // Armadilha: fere quem estiver em cima quando os espinhos sobem (e faz perder a carga)
-      const armadilha = mapa.armadilha;
-      armadilha.atualizar(segundosDesdeUltimoQuadro);
-      const distanciaAteAArmadilha = Math.hypot(jogador.modelo.position.x - armadilha.x, jogador.modelo.position.z - armadilha.z);
-      if (armadilha.estaFerindo() && distanciaAteAArmadilha < armadilha.raio) {
-        if (causarDanoNoJogador(combate, jogador, armadilha.dano, armadilha.x, armadilha.z)) {
-          mostrarNumeroDeDano(armadilha.dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
+      // Armadilhas: ferem quem estiver em cima quando os espinhos sobem (e fazem perder a carga)
+      for (const armadilha of mapa.armadilhas) {
+        armadilha.atualizar(segundosDesdeUltimoQuadro);
+        const distanciaAteAArmadilha = Math.hypot(jogador.modelo.position.x - armadilha.x, jogador.modelo.position.z - armadilha.z);
+        if (armadilha.estaFerindo() && distanciaAteAArmadilha < armadilha.raio) {
+          contextoDosInimigos.ferirJogador(armadilha.dano, armadilha.x, armadilha.z, 0);
         }
+      }
+
+      // Aviso de vitória some sozinho
+      if (tempoDoAvisoDeVitoria > 0) {
+        tempoDoAvisoDeVitoria -= segundosDoQuadro;
+        if (tempoDoAvisoDeVitoria <= 0) avisoDeVitoria.hidden = true;
       }
 
       // Vida zerada: por enquanto só enche de novo (o desmaio de verdade é a etapa 12)
@@ -262,9 +354,10 @@ export function criarTelaDoMapaDeTeste({ aoVoltar }) {
       jogador.modelo.visible = combate.tempoSemDano <= 0 || Math.floor(combate.tempoSemDano * 12) % 2 === 0;
 
       enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
-      ajustarNeblinaACamera(mapa.cena.fog, INICIO_DA_NEBLINA_DO_MAPA, FIM_DA_NEBLINA_DO_MAPA);
+      ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarHud();
-      mostrarAvisosDosMobs();
+      mostrarAvisosDeAtaque();
+      mostrarBarraDoChefe();
       contarTempoJogado(segundosDoQuadro);
     },
 

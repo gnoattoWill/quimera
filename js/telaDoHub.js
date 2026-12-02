@@ -26,7 +26,7 @@ const ALTURA_DO_AVISO_SOBRE_O_PAI = 1.7; // onde o "Toque para falar" aparece, a
 // Durante o menu, o jogador fica do lado do Pai, olhando para ele
 const POSICAO_DO_JOGADOR_AO_LADO_DO_PAI = { x: 1.15, z: -0.05 };
 
-// aoIrParaAMissao(): o jogador escolheu Missões no menu do Pai
+// aoIrParaAMissao(idDoMapa): o jogador escolheu um lugar em Missões, no menu do Pai
 export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   const { jogador, despertar, pai } = mundo;
   let estado = 'despertando';
@@ -44,7 +44,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       comecarTransicaoDeCamera();
       tutorial.pausar(false);
     },
-    aoEscolherMissoes: () => aoIrParaAMissao(),
+    aoEscolherMissoes: (idDoMapa) => aoIrParaAMissao(idDoMapa),
   });
 
   function medirDistanciaAteOPai() {

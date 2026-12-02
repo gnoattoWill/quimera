@@ -584,6 +584,61 @@ html, body {
   to { margin-left: 3px; }
 }
 
+/* O "!" do chefe é maior */
+.avisoDoMob.avisoDoChefe {
+  font-size: 64px;
+  -webkit-text-stroke: 4px #0c0610;
+}
+
+#barraDoChefe {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+}
+
+#nomeDoChefe {
+  font: 900 20px sans-serif;
+  letter-spacing: 3px;
+  color: #ffd23a;
+  -webkit-text-stroke: 1px #0c0610;
+  text-shadow: 2px 2px 0 #0c0610;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+#fundoDaVidaDoChefe {
+  height: 18px;
+  border: 3px solid #0c0610;
+  border-radius: 6px;
+  background: #2a1a3a;
+  overflow: hidden;
+}
+
+#preenchimentoDaVidaDoChefe {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(#ff6a3a, #c8202a);
+  transition: width 0.2s;
+}
+
+#avisoDeVitoria {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 900 34px sans-serif;
+  color: #ffd23a;
+  -webkit-text-stroke: 2px #0c0610;
+  text-shadow: 3px 3px 0 #0c0610;
+  animation: entrarVitoria 0.4s ease-out;
+}
+
+@keyframes entrarVitoria {
+  from { transform: scale(2.2); opacity: 0; }
+}
+
 .numeroDeDano.dano-carne { font-size: 20px; color: #ffb0c0; }
 
 .numeroDeDano.dano-media { font-size: 34px; color: #ffd23a; }

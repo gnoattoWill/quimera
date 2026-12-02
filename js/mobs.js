@@ -6,8 +6,8 @@
 //        └────jogador fugiu longe─────┘◀──────────────────────────────────────────────────────┘
 //   levou golpe ▶ atordoado ▶ (vida baixa? fugindo : perseguindo)
 //   vida zerada ▶ morrendo (cai e deixa carne) ▶ esperandoParaVoltar ▶ reaparece em casa
+//   (mobs invocados por chefes não voltam: ficam guardados até a próxima invocação)
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
-import { criarModeloDaCarne, animarCarne } from './carne.js';
 import { manterDentroDoMapa } from './jogador.js';
 
 // Valores da seriema [PROPOSTA]
@@ -35,56 +35,57 @@ const REGRAS_DA_SERIEMA = {
 const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
-const DISTANCIA_PARA_PEGAR_A_CARNE = 0.9;
 const DURACAO_DO_TOMBO = 0.35;
 const TEMPO_CAIDA_NO_CHAO = 1.0;
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.75; // a seriema não entra dentro do jogador
 
 // posicoes: [[x, z], ...] onde cada mob mora. opcoes: as mesmas do mapa (curvatura).
-export function criarMobsDoMapa(cena, posicoes, opcoes) {
+// quantidadeGuardada: mobs a mais, escondidos, para os chefes invocarem (etapa 11).
+export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) {
   const mobs = posicoes.map(([x, z]) => criarSeriema(x, z, opcoes));
-  for (const mob of mobs) cena.add(mob.modelo);
-  const carnes = []; // carnes já criadas (as pegas ficam escondidas e são reaproveitadas)
-
-  function soltarCarne(x, z) {
-    let carne = carnes.find((carneGuardada) => !carneGuardada.estaNoChao);
-    if (!carne) {
-      carne = criarModeloDaCarne(opcoes);
-      cena.add(carne.modelo);
-      carnes.push(carne);
-    }
-    carne.estaNoChao = true;
-    carne.tempo = 0;
-    carne.modelo.position.set(x, 0, z);
-    carne.modelo.visible = true;
+  for (let i = 0; i < quantidadeGuardada; i++) {
+    const mob = criarSeriema(0, 0, opcoes);
+    mob.reaparece = false;
+    guardarMob(mob);
+    mobs.push(mob);
   }
+  for (const mob of mobs) cena.add(mob.modelo);
 
-  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z), aoPegarCarne() }
+  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z), soltarItens(tipos, x, z) }
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
     for (const mob of mobs) {
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
       if (mob.carneParaSoltar) {
         mob.carneParaSoltar = false;
-        soltarCarne(mob.x, mob.z);
+        contexto.soltarItens(['carne'], mob.x, mob.z);
       }
     }
     separarMobs(mobs, contexto);
+  }
 
-    for (const carne of carnes) {
-      if (!carne.estaNoChao) continue;
-      carne.tempo += segundosDesdeUltimoQuadro;
-      animarCarne(carne, carne.tempo);
-      const distancia = Math.hypot(contexto.posicaoDoJogador.x - carne.modelo.position.x, contexto.posicaoDoJogador.z - carne.modelo.position.z);
-      if (distancia < DISTANCIA_PARA_PEGAR_A_CARNE && carne.tempo > 0.3) {
-        carne.estaNoChao = false;
-        carne.modelo.visible = false;
-        contexto.aoPegarCarne(carne.modelo.position.x, carne.modelo.position.z);
+  // Um chefe chama um mob guardado para o lugar (x, z). Devolve false se não houver nenhum livre.
+  function invocarMob(x, z) {
+    const mob = mobs.find((mobDaLista) => mobDaLista.estado === estadoGuardado);
+    if (!mob) return false;
+    colocarMobEmCasa(mob, x, z);
+    mudarDeEstado(mob, estadoPerseguindo);
+    return true;
+  }
+
+  // Volta tudo ao começo (ao entrar de novo no mapa)
+  function reiniciar() {
+    for (const mob of mobs) {
+      if (mob.reaparece) {
+        colocarMobEmCasa(mob, mob.casa.x, mob.casa.z);
+        mudarDeEstado(mob, estadoPatrulhando);
+      } else {
+        guardarMob(mob);
       }
     }
   }
 
-  return { mobs, carnes, atualizar };
+  return { mobs, atualizar, invocarMob, reiniciar };
 }
 
 function criarSeriema(x, z, opcoes) {
@@ -113,6 +114,7 @@ function criarSeriema(x, z, opcoes) {
     empurraoZ: 0,
     podeSerAcertado: true,
     carneParaSoltar: false,
+    reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
 
     // Chamado pelo combate (mesma forma dos bonecos)
@@ -278,25 +280,44 @@ function estadoMorrendo(mob, contexto, segundos) {
   if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
     mob.modelo.visible = false;
     mob.carneParaSoltar = true;
-    mudarDeEstado(mob, estadoEsperandoParaVoltar);
+    if (mob.reaparece) mudarDeEstado(mob, estadoEsperandoParaVoltar);
+    else guardarMob(mob);
   }
 }
 
 // Escondida; depois de um tempo, aparece de novo em casa com a vida cheia
 function estadoEsperandoParaVoltar(mob) {
   if (mob.tempoNoEstado < mob.regras.tempoParaReaparecer) return;
-  mob.x = mob.casa.x;
-  mob.z = mob.casa.z;
-  mob.modelo.position.set(mob.x, 0, mob.z);
+  colocarMobEmCasa(mob, mob.casa.x, mob.casa.z);
+  mudarDeEstado(mob, estadoPatrulhando);
+}
+
+// Mob guardado (escondido) esperando um chefe invocar
+function estadoGuardado() {}
+
+// ---------- Ajudantes ----------
+
+function guardarMob(mob) {
+  mob.modelo.visible = false;
+  mob.podeSerAcertado = false;
+  mudarDeEstado(mob, estadoGuardado);
+}
+
+// Põe o mob de pé, com a vida cheia, no lugar (x, z), que vira a casa dele
+function colocarMobEmCasa(mob, x, z) {
+  mob.casa = { x, z };
+  mob.x = x;
+  mob.z = z;
+  mob.modelo.position.set(x, 0, z);
   mob.modelo.rotation.z = 0;
+  mob.modelo.scale.setScalar(1);
   mob.modelo.visible = true;
   mob.vida = mob.regras.vidaMaxima;
   mob.podeSerAcertado = true;
   mob.destino = null;
-  mudarDeEstado(mob, estadoPatrulhando);
+  mob.empurraoX = 0;
+  mob.empurraoZ = 0;
 }
-
-// ---------- Ajudantes ----------
 
 function estaComVidaBaixa(mob) {
   return mob.vida <= mob.regras.vidaMaxima * mob.regras.proporcaoDeVidaParaFugir;
