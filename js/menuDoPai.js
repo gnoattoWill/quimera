@@ -19,8 +19,9 @@ const SAUDACOES = [
 const DICAS = [
   'Arraste o dedo em qualquer lugar da tela para andar. Seu velho pai pensou em tudo!',
   'Junte ou afaste dois dedos na tela para ver o laboratório de perto ou de longe.',
-  'Nas missões, toque com dois dedos para entrar no modo de ataque. Toque de novo para sair.',
-  'No modo de ataque, segure o dedo na tela para travar a mira no inimigo mais perto. Deslize para os lados para trocar de alvo.',
+  'Nas missões você está sempre pronto para lutar: um toque rápido é um soco!',
+  'Deslize o dedo para cima para travar a mira no inimigo mais perto, para os lados para trocar de alvo e para baixo para soltar.',
+  'Os bichos não avisam antes de atacar. Repare no corpo deles: quando se preparam, saia do caminho!',
   'Me traga partes dos chefes que eu transformo em mãos novas para você. Ciência!',
   'Cada golpe cansa. Com a stamina baixa, você erra mais! Pare de bater um pouquinho para recuperar o fôlego.',
   'Se você desmaiar, eu te trago de volta para o tanque. Mas o que você coletou se perde, viu?',

@@ -12,12 +12,11 @@
 // Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
 // inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null),
 // objetivo (ou null: mapa só de treino) e, se quiser, reiniciar() (chamado toda vez que o jogador entra).
-// Gestos (GDD 5.1 e 5.2):
-// - toque com dois dedos: liga/desliga o modo de ataque;
-// - modo normal: segurar = usar item; deslizar para os lados = trocar item (etapa 16);
-// - modo de ataque: toque rápido = golpe (mãos se revezando, gasta stamina);
-//   segurar = travar/destravar a mira; deslizar para os lados = trocar o alvo travado;
-// - arrastar = andar (sempre); pinça = zoom.
+// Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
+// - toque rápido = golpe (mãos se revezando, gasta stamina);
+// - deslizar para cima = travar a mira; para baixo = destravar;
+//   para os lados = trocar o alvo travado;
+// - segurar = usar item (etapa 16); arrastar = andar; pinça = zoom.
 import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarArenaDoCapelobo } from './arenaDoCapelobo.js';
@@ -31,12 +30,10 @@ import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { escurecerTela } from './telaPreta.js';
 import { contarTempoJogado, obterSaveAtual, guardarColetaNoInventario } from './save.js';
-import { estaAvisando } from './mobs.js';
-import { estaTelegrafando } from './chefes.js';
 import {
-  criarEstadoDeCombate, alternarModoDeAtaque, tentarAtacar, causarDanoNoJogador,
+  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
-  alternarMiraTravada, trocarAlvoTravado,
+  travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado,
   VIDA_MAXIMA_DO_JOGADOR, STAMINA_MAXIMA,
 } from './combate.js';
 
@@ -73,36 +70,22 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const hud = document.getElementById('hudDoCombate');
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const textoDaVida = document.getElementById('textoDaVida');
-  const indicadorDoModo = document.getElementById('indicadorDoModoDeAtaque');
   const preenchimentoDaStamina = document.getElementById('preenchimentoDaStamina');
   const marcadorDaMira = document.getElementById('marcadorDaMira');
   const camadaDosNumeros = document.getElementById('numerosDeDano');
   const contadorDeCarne = document.getElementById('contadorDeCarne');
   const textoDaCarne = document.getElementById('textoDaCarne');
-  const camadaDosAvisos = document.getElementById('avisosDosMobs');
   const barraDoChefe = document.getElementById('barraDoChefe');
   const nomeDoChefe = document.getElementById('nomeDoChefe');
   const preenchimentoDaVidaDoChefe = document.getElementById('preenchimentoDaVidaDoChefe');
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
-  let avisosDosMobs = [];
   let alvosDosGolpes = [];
   let alvosDaMira = []; // quem pode ser travado: mobs e chefe (os bonecos de treino não)
   let tempoDoAvisoDeVitoria = 0;
   let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const contagemDoFim = document.getElementById('contagemDoFim');
-
-  // Um "!" de quadrinho (para os avisos dos mobs e do chefe)
-  function criarAvisoDeAtaque() {
-    const aviso = document.createElement('div');
-    aviso.className = 'avisoDoMob';
-    aviso.textContent = '!';
-    aviso.hidden = true;
-    return aviso;
-  }
-  const avisoDoChefe = criarAvisoDeAtaque();
-  avisoDoChefe.classList.add('avisoDoChefe');
 
   // O que mobs e chefes precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
   const contextoDosInimigos = {
@@ -171,8 +154,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     alvosDaMira = [...mapa.mobsDoMapa.mobs];
     if (mapa.chefe) alvosDaMira.push(mapa.chefe);
     alvosDosGolpes = [...mapa.bonecos, ...alvosDaMira];
-    avisosDosMobs = mapa.mobsDoMapa.mobs.map(criarAvisoDeAtaque);
-    camadaDosAvisos.replaceChildren(...avisosDosMobs, avisoDoChefe);
     nomeDoChefe.textContent = mapa.chefe ? mapa.chefe.nome : '';
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
@@ -227,8 +208,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     preenchimentoDaVida.style.width = proporcaoDaVida * 100 + '%';
     preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
     textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + VIDA_MAXIMA_DO_JOGADOR;
-    indicadorDoModo.classList.toggle('ligado', combate.estaEmModoDeAtaque);
-    indicadorDoModo.textContent = combate.estaEmModoDeAtaque ? 'MODO DE ATAQUE' : 'Modo normal';
     // Stamina: fica laranja piscando quando os golpes já podem errar
     preenchimentoDaStamina.style.width = (combate.stamina / STAMINA_MAXIMA) * 100 + '%';
     preenchimentoDaStamina.classList.toggle('staminaBaixa', medirChanceDeAcerto(combate) < 1);
@@ -269,24 +248,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     numero.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
     camadaDosNumeros.appendChild(numero);
     setTimeout(() => numero.remove(), DURACAO_DO_NUMERO_DE_DANO);
-  }
-
-  // Mostra o "!" em cima dos mobs e do chefe quando avisam que vão atacar
-  function mostrarAvisosDeAtaque() {
-    const mobs = mapa.mobsDoMapa.mobs;
-    for (let i = 0; i < mobs.length; i++) {
-      posicionarAviso(avisosDosMobs[i], estaAvisando(mobs[i]), mobs[i].x, 1.7, mobs[i].z);
-    }
-    const chefe = mapa.chefe;
-    posicionarAviso(avisoDoChefe, Boolean(chefe) && estaTelegrafando(chefe), chefe?.x, chefe?.alturaDoNumero + 0.3, chefe?.z);
-  }
-
-  function posicionarAviso(aviso, estaVisivel, x, altura, z) {
-    aviso.hidden = !estaVisivel;
-    if (!estaVisivel) return;
-    pontoNaTela.set(x, altura, z).project(camera);
-    aviso.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
-    aviso.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
   }
 
   // Barra de vida do chefe: aparece quando ele vê o jogador e some depois da derrota
@@ -343,7 +304,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       estaAtiva = false;
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       coleta = {};
-      camadaDosAvisos.replaceChildren();
       barraDoChefe.hidden = true;
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
@@ -417,45 +377,32 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarHud();
-      mostrarAvisosDeAtaque();
       mostrarBarraDoChefe();
       mostrarMarcadorDaMira();
       contarTempoJogado(segundosDoQuadro);
     },
 
-    aoTocarComDoisDedos() {
-      if (tempoDesmaiado >= 0) return;
-      alternarModoDeAtaque(combate);
-    },
+    // Gestos da missão (sempre modo de ataque, GDD 5.2)
     aoTocar() {
       if (tempoDesmaiado >= 0) return;
-      if (combate.estaEmModoDeAtaque) tentarAtacar(combate, jogador);
-      else mostrarAvisoDeGesto('Toque rápido');
+      tentarAtacar(combate, jogador);
     },
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
       if (tempoDesmaiado >= 0) return;
-      const ehParaOLado = nomeDaDirecao === 'esquerda' || nomeDaDirecao === 'direita';
-      if (!ehParaOLado) return;
-      if (!combate.estaEmModoDeAtaque) {
-        mostrarAvisoDeGesto('Trocar item (etapa 16)');
-        return;
-      }
-      // Modo de ataque: troca o alvo travado para o próximo inimigo daquele lado
-      if (!combate.alvoTravado) mostrarAvisoDeGesto('Segure para travar a mira');
-      else if (!trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) {
+      if (nomeDaDirecao === 'cima') {
+        if (travarMiraNoMaisPerto(combate, jogador, alvosDaMira)) mostrarAvisoDeGesto('Mira travada');
+        else mostrarAvisoDeGesto('Nenhum inimigo perto');
+      } else if (nomeDaDirecao === 'baixo') {
+        if (destravarMira(combate)) mostrarAvisoDeGesto('Mira solta');
+      } else if (!combate.alvoTravado) {
+        mostrarAvisoDeGesto('Deslize para cima para travar a mira');
+      } else if (!trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) {
         mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
       }
     },
     aoSegurar() {
       if (tempoDesmaiado >= 0) return;
-      if (!combate.estaEmModoDeAtaque) {
-        mostrarAvisoDeGesto('Usar item (etapa 16)');
-        return;
-      }
-      const resultado = alternarMiraTravada(combate, jogador, alvosDaMira);
-      if (resultado === 'travou') mostrarAvisoDeGesto('Mira travada');
-      else if (resultado === 'destravou') mostrarAvisoDeGesto('Mira solta');
-      else mostrarAvisoDeGesto('Nenhum inimigo perto');
+      mostrarAvisoDeGesto('Usar item (etapa 16)');
     },
     aoFazerPinca: multiplicarZoom,
   };

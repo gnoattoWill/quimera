@@ -1,12 +1,12 @@
 // Combate do jogador (GDD 5.2 e 9):
-// - Modo de ataque: só nos mapas de missão; o toque com dois dedos liga e desliga.
-// - Toque rápido (no modo de ataque) = 1 golpe com a mão da vez (1x o dano base da mão).
+// - Nas missões o jogador está sempre no modo de ataque (não há modo normal nem troca de modo).
+// - Toque rápido = 1 golpe com a mão da vez (1x o dano base da mão).
 //   As mãos se revezam (direita, esquerda...). Uma mão só passa a vez quando termina o golpe;
 //   um toque durante o golpe fica guardado e sai logo depois.
 // - Stamina (GDD 9.3): cada golpe gasta; recupera quando o jogador para de atacar.
 //   Com pouca stamina, o golpe pode ERRAR (chance de acerto menor).
-// - Mira travada (GDD 9.4): segurar o toque trava no inimigo mais perto; travado, os golpes
-//   vão na direção dele. Deslizar troca de alvo; segurar de novo destrava.
+// - Mira travada (GDD 9.4): deslizar para cima trava no inimigo mais perto; travado, os golpes
+//   vão na direção dele. Deslizar para os lados troca de alvo; para baixo destrava.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   estrela de impacto.
 import { aplicarPoseDeGolpe, somarPoseDeGuarda } from './animacaoDoPersonagem.js';
@@ -45,7 +45,7 @@ const SUAVIDADE_DA_GUARDA = 10;
 
 export function criarEstadoDeCombate() {
   return {
-    estaEmModoDeAtaque: false,
+    estaEmModoDeAtaque: true, // nas missões é sempre modo de ataque (só o desmaio desliga)
     pesoDaGuarda: 0,
     vida: VIDA_MAXIMA_DO_JOGADOR,
     stamina: STAMINA_MAXIMA,
@@ -62,12 +62,6 @@ export function criarEstadoDeCombate() {
     aoImpactar: null, // ({ x, z, tremor }) => efeitos do acerto (quem chama coloca)
     aoErrar: null, // (alvo) => mostrar "errou" (quem chama coloca)
   };
-}
-
-export function alternarModoDeAtaque(combate) {
-  combate.estaEmModoDeAtaque = !combate.estaEmModoDeAtaque;
-  if (!combate.estaEmModoDeAtaque) combate.alvoTravado = null; // saindo do modo de ataque, solta a mira
-  return combate.estaEmModoDeAtaque;
 }
 
 // Chance de o golpe acertar com a stamina atual (0 a 1)
@@ -108,13 +102,9 @@ function podeSerTravado(alvo, posicao, distanciaMaxima) {
   return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) <= distanciaMaxima;
 }
 
-// Segurar o toque no modo de ataque: trava no mais perto, ou destrava se já estava travado.
-// Devolve 'travou', 'destravou' ou 'semAlvo'.
-export function alternarMiraTravada(combate, jogador, alvos) {
-  if (combate.alvoTravado) {
-    combate.alvoTravado = null;
-    return 'destravou';
-  }
+// Deslizar para cima: trava no inimigo mais perto (se já estava travado, passa para o mais perto).
+// Devolve true se travou em alguém.
+export function travarMiraNoMaisPerto(combate, jogador, alvos) {
   const posicao = jogador.modelo.position;
   let maisPerto = null;
   let menorDistancia = Infinity;
@@ -126,11 +116,18 @@ export function alternarMiraTravada(combate, jogador, alvos) {
       maisPerto = alvo;
     }
   }
-  combate.alvoTravado = maisPerto;
-  return maisPerto ? 'travou' : 'semAlvo';
+  if (maisPerto) combate.alvoTravado = maisPerto;
+  return Boolean(maisPerto);
 }
 
-// Deslizar no modo de ataque, com a mira travada: passa para o próximo inimigo daquele lado.
+// Deslizar para baixo: solta a mira. Devolve true se estava travada.
+export function destravarMira(combate) {
+  const estavaTravada = Boolean(combate.alvoTravado);
+  combate.alvoTravado = null;
+  return estavaTravada;
+}
+
+// Deslizar para os lados, com a mira travada: passa para o próximo inimigo daquele lado.
 // lado: -1 = esquerda, 1 = direita. A câmera olha sempre na mesma direção (para -z),
 // então esquerda/direita na tela é o x do mundo. Devolve true se trocou.
 export function trocarAlvoTravado(combate, jogador, alvos, lado) {

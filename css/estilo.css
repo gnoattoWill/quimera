@@ -476,24 +476,6 @@ html, body {
   to { margin-top: -8px; }
 }
 
-#indicadorDoModoDeAtaque {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 92px);
-  left: 12px;
-  padding: 4px 10px;
-  border: 3px solid #0c0610;
-  border-radius: 8px;
-  font: bold 14px sans-serif;
-  color: #0c0610;
-  background: #fff4d6;
-}
-
-#indicadorDoModoDeAtaque.ligado {
-  color: #fff;
-  background: #e0302a;
-  animation: pulsarAviso 0.5s ease-in-out infinite alternate;
-}
-
 #botaoVoltarAoHub {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 92px);
@@ -554,26 +536,6 @@ html, body {
 
 @keyframes pularContador {
   40% { transform: scale(1.35); }
-}
-
-/* "!" de quadrinho em cima do mob que vai atacar */
-.avisoDoMob {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  font: 900 40px sans-serif;
-  color: #ff3a2a;
-  -webkit-text-stroke: 3px #0c0610;
-  animation: tremerAviso 0.08s steps(2) infinite;
-}
-
-@keyframes tremerAviso {
-  to { margin-left: 3px; }
-}
-
-/* O "!" do chefe é maior */
-.avisoDoMob.avisoDoChefe {
-  font-size: 64px;
-  -webkit-text-stroke: 4px #0c0610;
 }
 
 #barraDoChefe {

@@ -142,15 +142,15 @@
 - **Movimento:** em 360°, com um **joystick flutuante** que aparece onde o dedo encosta, em qualquer parte da tela.
 
 ### 5.0 Zoom da câmera (pinça)
-- Funciona **no HUB e nas missões**, em qualquer modo (normal ou de ataque).
+- Funciona **no HUB e nas missões**.
 - **Dois dedos se afastando = aproxima. Dois dedos se aproximando = afasta.**
 - **Limites** (multiplicam a distância normal da câmera): mínimo **0,55x** (mais perto) e máximo **1,6x** (mais longe). Valores iniciais, a ajustar testando.
 - O zoom é **suave**: a câmera desliza até o valor pedido, sem pulos.
-- **Só conta como pinça se os dedos se moverem:** a distância entre eles precisa mudar mais de ~15 px. Dois dedos que encostam e saem sem se mover continuam sendo o **toque com dois dedos** do modo de ataque.
+- **Só conta como pinça se os dedos se moverem:** a distância entre eles precisa mudar mais de ~15 px. Dois dedos que encostam e saem sem se mover são o **toque com dois dedos** (hoje sem ação no jogo).
 - Quando o segundo dedo encosta, o joystick some e o personagem para. O joystick só volta depois que todos os dedos saírem da tela.
 - A neblina acompanha o zoom, para o cenário em volta do jogador ficar igualmente visível.
 
-### 5.1 Modo normal (padrão)
+### 5.1 Modo normal (só no HUB)
 | Gesto | Ação |
 |---|---|
 | Arrastar | joystick (andar) |
@@ -158,18 +158,21 @@
 | Segurar o toque | usar o item selecionado |
 | Deslizar para esquerda/direita | trocar de item |
 
-### 5.2 Modo de ataque
-- Existe **só nas missões**. No HUB o jogador fica sempre no modo normal.
-- **Toque com dois dedos** entra no modo de ataque. **Outro toque com dois dedos** sai dele.
+### 5.2 Modo de ataque (missões)
+- **Nas missões o jogador está sempre no modo de ataque.** Não existe modo normal nas missões nem gesto para trocar de modo. No HUB o jogador fica sempre no modo normal.
+- Com o modo de ataque, o personagem fica de guarda (punhos levantados).
 
 | Gesto | Ação |
 |---|---|
 | Arrastar | joystick (andar) |
 | Toque rápido | atacar (gasta stamina) |
-| Segurar o toque | travar a mira no chefe ou mob mais perto; segurar de novo destrava |
+| Deslizar para cima | travar a mira no chefe ou mob mais perto |
+| Deslizar para baixo | destravar a mira |
 | Deslizar para esquerda/direita | com a mira travada, trocar o alvo para o próximo inimigo daquele lado |
-
-- Não existe esquiva: o jogador sai do caminho andando.
+| Segurar o toque | usar o item selecionado (etapa 16) |
+| Trocar de item | [A DEFINIR] (deslizar para os lados agora troca o alvo) |
+- **Não existe esquiva**: o jogador sai do caminho andando.
+- **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
 
 ### 5.3 Separação dos gestos
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
@@ -192,7 +195,6 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 ## 6. HUD
 - **Barra de vida** no topo da tela.
 - **Quadradinho do item** selecionado no topo da tela.
-- **Indicador de modo de ataque**: etiqueta "Modo normal" / "MODO DE ATAQUE" (vermelha, pulsando) embaixo da barra de vida. Com o modo de ataque ligado, o personagem levanta os punhos (guarda).
 - **Barra de stamina**: fina e amarela, logo abaixo da barra de vida. Quando a stamina fica baixa a ponto de os golpes poderem errar, ela fica laranja e pisca.
 - **Marcador da mira travada**: seta vermelha pulando em cima do inimigo travado.
 - **"ERROU!"**: texto cinza em cima do inimigo quando um golpe erra por falta de stamina.
@@ -215,7 +217,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - Enquanto as opções 1 a 6 não existem (etapas 13, 15 e 16), elas aparecem apagadas e o Pai responde no balão: "Ainda estou construindo isso! Volte mais tarde, filho."
 - **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
 - **Conversar:** a lista some, o pai vai para o **centro da tela** e aparece um **balão de fala no topo**, com botões **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o Pai fala (boca abrindo e fechando, cabeça e mão gesticulando); tocar no balão mostra o texto inteiro na hora.
-- **O que o Pai fala (por enquanto):** dicas carinhosas sobre o jogo (andar, zoom, modo de ataque, mira travada, stamina, mãos novas, desmaio, materiais), uma diferente a cada conversa.
+- **O que o Pai fala (por enquanto):** dicas carinhosas sobre o jogo (andar, zoom, missões, mira travada, stamina, mãos novas, desmaio, materiais), uma diferente a cada conversa.
 - **Fabricação de itens:** por enquanto é feita com o pai (pode mudar no futuro).
 
 ## 8. Missões
@@ -265,9 +267,9 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 | `CHANCE_MINIMA_DE_ACERTO` | 25% | chance com a barra vazia (entre 60% e 0 a chance cai em linha reta) |
 
 ### 9.4 Mira travada e vida
-- **Mira travada (só no modo de ataque):** segurar o toque trava no **chefe ou mob mais perto** (até 15 m). Os bonecos de treino não são travados.
+- **Mira travada (missões):** **deslizar para cima** trava no **chefe ou mob mais perto** (até 15 m). Os bonecos de treino não são travados. Deslizar para cima já travado passa para o mais perto.
   - **Deslizar para esquerda/direita** troca para o próximo inimigo naquele lado da tela.
-  - **Segurar de novo** destrava. Sair do modo de ataque também destrava.
+  - **Deslizar para baixo** destrava. O desmaio também destrava.
   - Travado, **os golpes vão na direção do alvo**.
   - A **câmera enquadra o jogador e o alvo juntos**: olha para o meio dos dois e se afasta conforme a distância entre eles.
   - A mira solta sozinha se o alvo morrer, sumir ou ficar a mais de 20 m.
@@ -307,7 +309,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
   - **Cura:** recupera vida.
   - **Buff:** aumenta algo por um tempo (dano, velocidade, defesa) [PROPOSTA].
   - **Itens de status:** aplicam fogo, veneno ou paralisia nos inimigos, ou curam esses efeitos no jogador [PROPOSTA].
-- **Uso:** fora do modo de ataque, segurar o toque usa o item do quadradinho. Deslizar para esquerda/direita troca de item.
+- **Uso:** nas missões, segurar o toque usa o item do quadradinho. Como trocar de item: [A DEFINIR] (ver 5.2).
 
 ## 11. Progressão
 1. O jogador derrota um chefe.
@@ -337,7 +339,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 ### Seriema (primeiro mob, Cerrado)
 - Ave de pernas e bico vermelhos, topete em pé, cauda comprida e uma **coleira de latão** (toque steampunk). Cerca de 1,25 m: maior que a ave real, para não sumir atrás do jogador.
 - **Patrulha** perto de casa (2,5 m). **Vê** o jogador a 5,5 m e **persegue** correndo. Desiste se ele se afastar mais de 9 m.
-- **Aviso:** para a 1,7 m, puxa o pescoço para trás, eriça o topete, treme e aparece um **"!" vermelho** em cima dela (0,55 s: dá tempo de sair do caminho).
+- **Aviso:** para a 1,7 m, puxa o pescoço para trás, eriça o topete, treme (0,55 s: dá tempo de sair do caminho). Sem "!" em cima dela.
 - **Bicada:** bote de 0,6 m para a frente, dano **10**. Depois fica **0,8 s parada de bico baixo**: a hora boa de bater.
 - **Levar golpe:** é empurrada, perde o ataque que estava fazendo e fica atordoada 0,35 s.
 - **Fuga:** com **35% de vida ou menos** (depois de 2 socos leves), corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando.
@@ -350,7 +352,7 @@ Cada chefe é uma **máquina de estados**. Estados base:
 
 - **Patrulhando:** anda pela área dele.
 - **Perseguindo:** viu o jogador e vai atrás.
-- **Telegrafando:** mostra um aviso visual antes do ataque (brilho, postura, marca no chão).
+- **Telegrafando:** mostra a postura de preparo antes do ataque (sem marcas nem "!").
 - **Atacando:** executa o golpe. Se acerta, empurra o jogador e interrompe o golpe dele.
 - **Preso:** depois de certos ataques, uma parte do corpo fica presa no chão. É a janela de vulnerabilidade.
 - **Invocando:** chama mobs pequenos para ajudar.
@@ -359,7 +361,7 @@ Cada chefe é uma **máquina de estados**. Estados base:
 
 Cada chefe escolhe quais estados usa e com quais ataques.
 - **Barra de vida do chefe** embaixo da tela, com o nome dele, que aparece quando ele vê o jogador.
-- **Aviso:** todo ataque de chefe tem postura, **marca vermelha no chão** (onde vai acertar, ficando mais forte até o golpe) e um **"!"** grande em cima dele. Perto do fim do aviso ele **trava a direção**: é a hora de sair do caminho.
+- **Aviso:** todo ataque de chefe tem uma **postura de preparo** (sem marca no chão e sem "!": o jogador lê o corpo do chefe). Perto do fim do preparo ele **trava a direção**: é a hora de sair do caminho.
 - **Couro grosso [PROPOSTA]:** fora da janela de vulnerabilidade (preso ou se recuperando de um ataque), o chefe leva só **metade do dano**. Isso faz a janela valer a pena.
 
 ## 12.2 Capelobo (primeiro chefe)
@@ -370,10 +372,10 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 
 | Ataque | Quando | Aviso | O que faz | Dano | Depois |
 |---|---|---|---|---|---|
-| **Garrada cravada** | jogador a até 3 m | 0,85 s: ergue os braços, círculo vermelho na frente | crava as garras no círculo (2 m à frente, raio 1,4 m) | 25 | **preso 2,8 s** (garras no chão, puxando) |
-| **Giro de garras** | jogador colado (até 2,4 m) | 0,75 s: fica em pé, círculo vermelho em volta | gira 2 voltas com os braços abertos (raio 2,9 m) | 20 | tonto 1 s |
-| **Língua** | jogador a 3,4–5,2 m | 0,6 s: mira com o focinho, faixa vermelha fina | a língua estica 4,6 m em linha reta e volta | 15 | 0,6 s parado |
-| **Investida** | jogador a mais de 5,5 m | 0,9 s: abaixa, raspa o pé, faixa vermelha larga | corre em linha reta (10 m/s, até 1,3 s); se bater numa pedra ou na borda, para | 20 | tonto 1,4 s |
+| **Garrada cravada** | jogador a até 3 m | 0,85 s: ergue os braços | crava as garras na frente (2 m à frente, raio 1,4 m) | 25 | **preso 2,8 s** (garras no chão, puxando) |
+| **Giro de garras** | jogador colado (até 2,4 m) | 0,75 s: fica em pé | gira 2 voltas com os braços abertos (raio 2,9 m) | 20 | tonto 1 s |
+| **Língua** | jogador a 3,4–5,2 m | 0,6 s: mira com o focinho, a pontinha da língua aparece | a língua estica 4,6 m em linha reta e volta | 15 | 0,6 s parado |
+| **Investida** | jogador a mais de 5,5 m | 0,9 s: abaixa, raspa o pé | corre em linha reta (10 m/s, até 1,3 s); se bater numa pedra ou na borda, para | 20 | tonto 1,4 s |
 
 - Cada ataque tem recarga (garrada 2,5 s, língua 4 s, giro 6 s, investida 7 s) e há 0,5 s entre ataques.
 - **Invocando:** fica em pé, urra (câmera treme) e chama **2 seriemas**, uma de cada lado. Elas não voltam depois de mortas.

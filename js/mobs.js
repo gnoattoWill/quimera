@@ -131,10 +131,6 @@ function criarSeriema(x, z, opcoes) {
   return mob;
 }
 
-export function estaAvisando(mob) {
-  return mob.estado === estadoAvisando;
-}
-
 function mudarDeEstado(mob, novoEstado) {
   mob.estado = novoEstado;
   mob.tempoNoEstado = 0;
