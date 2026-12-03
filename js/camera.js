@@ -115,6 +115,28 @@ export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQu
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Mira travada: enquadra o jogador e o alvo juntos. A câmera olha para o meio dos dois
+// e se afasta conforme a distância entre eles, para os dois caberem na tela (em retrato a
+// tela é estreita, então a distância para os lados pesa mais).
+const MEIA_LARGURA_VISIVEL = 2.3; // metros visíveis para cada lado, na distância normal
+const MEIA_PROFUNDIDADE_VISIVEL = 4.5; // metros visíveis para frente/trás, na distância normal
+const FOLGA_NAS_BORDAS = 1.8; // metros de folga em volta dos dois
+const AFASTAMENTO_MAXIMO_DA_MIRA = 2.2;
+export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, segundosDesdeUltimoQuadro) {
+  const fracaoDoZoom = 1 - Math.exp(-SUAVIDADE_DO_ZOOM * segundosDesdeUltimoQuadro);
+  zoomAtual += (zoomDesejado - zoomAtual) * fracaoDoZoom;
+  const meioX = (posicaoDoJogador.x + alvoX) / 2;
+  const meioZ = (posicaoDoJogador.z + alvoZ) / 2;
+  const afastamentoPelosLados = (Math.abs(alvoX - posicaoDoJogador.x) / 2 + FOLGA_NAS_BORDAS) / MEIA_LARGURA_VISIVEL;
+  const afastamentoPelaFrente = (Math.abs(alvoZ - posicaoDoJogador.z) / 2 + FOLGA_NAS_BORDAS) / MEIA_PROFUNDIDADE_VISIVEL;
+  const afastamento = zoomAtual * THREE.MathUtils.clamp(Math.max(afastamentoPelosLados, afastamentoPelaFrente), 1, AFASTAMENTO_MAXIMO_DA_MIRA);
+  posicaoDesejada.set(meioX, posicaoDoJogador.y + ALTURA_ACIMA * afastamento, meioZ + DISTANCIA_ATRAS * afastamento);
+  alvoDesejado.set(meioX, posicaoDoJogador.y + ALTURA_DO_ALVO, meioZ);
+  centroDaCurvaturaDesejado = meioZ;
+  deslocamentoNaTelaDesejado = 0;
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
 // Enquadramento de um tanque (ou de outro ponto do laboratório, como o Pai).
 // tipo: 'escolha', 'criacao', 'criacaoRosto', 'paiMenu' ou 'paiConversa'.
 export function enquadrarTanque(camera, posicaoDoTanque, tipo, segundosDesdeUltimoQuadro) {

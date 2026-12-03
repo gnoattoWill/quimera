@@ -272,16 +272,3 @@ export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
     misturar(partes.cabeca.rotation, 'y', sinal * 0.45, extensao);
   }
 }
-
-// Esquiva: corpo abaixado e inclinado para a frente, braços para trás. peso: 0 a 1.
-export function somarPoseDeEsquiva(partes, peso) {
-  if (!partes || peso <= 0) return;
-  partes.quadril.position.y -= 0.12 * peso;
-  partes.tronco.rotation.x += 0.55 * peso;
-  partes.ombroDireito.rotation.x += 0.9 * peso;
-  partes.ombroEsquerdo.rotation.x += 0.9 * peso;
-  partes.pernaDireita.rotation.x -= 0.5 * peso;
-  partes.pernaEsquerda.rotation.x += 0.3 * peso;
-  partes.joelhoDireito.rotation.x += 0.6 * peso;
-  partes.joelhoEsquerdo.rotation.x += 0.8 * peso;
-}

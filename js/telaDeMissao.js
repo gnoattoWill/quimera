@@ -9,8 +9,9 @@
 // se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.1 e 5.2):
 // - toque com dois dedos: liga/desliga o modo de ataque;
-// - modo de ataque: toque rápido = ataque (mãos se revezando; médias e pesadas carregam
-//   com 2 e 3 toques); deslizar = esquiva;
+// - modo normal: segurar = usar item; deslizar para os lados = trocar item (etapa 16);
+// - modo de ataque: toque rápido = golpe (mãos se revezando, gasta stamina);
+//   segurar = travar/destravar a mira; deslizar para os lados = trocar o alvo travado;
 // - arrastar = andar (sempre); pinça = zoom.
 import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
@@ -19,7 +20,7 @@ import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarItensNoChao, NOMES_DOS_ITENS } from './coleta.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import {
-  criarCamera, enquadrarJogador, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
+  criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
@@ -27,18 +28,17 @@ import { contarTempoJogado, obterSaveAtual, guardarColetaNoInventario } from './
 import { estaAvisando } from './mobs.js';
 import { estaTelegrafando } from './chefes.js';
 import {
-  criarEstadoDeCombate, alternarModoDeAtaque, tentarAtacar, tentarEsquivar, causarDanoNoJogador,
-  atualizarCombate, lerCarga, medirMultiplicadorDeVelocidade,
-  VIDA_MAXIMA_DO_JOGADOR, COOLDOWN_DA_ESQUIVA, PESOS_DAS_MAOS, NOMES_DOS_PESOS,
+  criarEstadoDeCombate, alternarModoDeAtaque, tentarAtacar, causarDanoNoJogador,
+  atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
+  alternarMiraTravada, trocarAlvoTravado,
+  VIDA_MAXIMA_DO_JOGADOR, STAMINA_MAXIMA,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const DURACAO_DO_NUMERO_DE_DANO = 800; // milissegundos
 const DURACAO_DA_ESTRELA_DE_IMPACTO = 260; // milissegundos
-// Tamanho provisório da mão de cada peso (GDD 9.1: leve pequena, média maior, pesada maior ainda).
-// Na etapa 15, cada mão vira a arma feita com partes do chefe.
-const ESCALA_DA_MAO_POR_PESO = { leve: 1, media: 1.35, pesada: 1.75 };
-const TAMANHO_DA_ESTRELA_POR_PESO = { leve: 70, media: 105, pesada: 145 }; // pixels
+const TAMANHO_DA_ESTRELA_DE_IMPACTO = 70; // pixels
+const ALTURA_DO_MARCADOR_EM_MOBS = 1.9; // metros acima do chão (chefes usam alturaDoNumero)
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
 const CRIADORES_DOS_MAPAS = {
@@ -62,7 +62,8 @@ export function criarTelaDeMissao({ aoVoltar }) {
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const textoDaVida = document.getElementById('textoDaVida');
   const indicadorDoModo = document.getElementById('indicadorDoModoDeAtaque');
-  const indicadorDaEsquiva = document.getElementById('indicadorDaEsquiva');
+  const preenchimentoDaStamina = document.getElementById('preenchimentoDaStamina');
+  const marcadorDaMira = document.getElementById('marcadorDaMira');
   const camadaDosNumeros = document.getElementById('numerosDeDano');
   const contadorDeCarne = document.getElementById('contadorDeCarne');
   const textoDaCarne = document.getElementById('textoDaCarne');
@@ -74,6 +75,7 @@ export function criarTelaDeMissao({ aoVoltar }) {
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
   let avisosDosMobs = [];
   let alvosDosGolpes = [];
+  let alvosDaMira = []; // quem pode ser travado: mobs e chefe (os bonecos de treino não)
   let tempoDoAvisoDeVitoria = 0;
 
   // Um "!" de quadrinho (para os avisos dos mobs e do chefe)
@@ -122,14 +124,14 @@ export function criarTelaDeMissao({ aoVoltar }) {
       const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
       novoMapa.itensNoChao = criarItensNoChao(novoMapa.cena, OPCOES_DOS_MAPAS);
       for (const boneco of novoMapa.bonecos) {
-        boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, combate.golpe ? combate.golpe.peso : 'leve');
+        boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z);
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
-        mob.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, combate.golpe ? combate.golpe.peso : 'leve');
+        mob.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z);
       }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
-        chefe.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, combate.golpe ? combate.golpe.peso : 'leve');
+        chefe.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z);
         chefe.aoSerDerrotado = () => {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + ' DERROTADO!';
           avisoDeVitoria.hidden = false;
@@ -148,8 +150,9 @@ export function criarTelaDeMissao({ aoVoltar }) {
     contextoDosInimigos.limiteDoMapa = mapa.limite;
     contextoDosInimigos.obstaculos = mapa.obstaculos;
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
-    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
-    if (mapa.chefe) alvosDosGolpes.push(mapa.chefe);
+    alvosDaMira = [...mapa.mobsDoMapa.mobs];
+    if (mapa.chefe) alvosDaMira.push(mapa.chefe);
+    alvosDosGolpes = [...mapa.bonecos, ...alvosDaMira];
     avisosDosMobs = mapa.mobsDoMapa.mobs.map(criarAvisoDeAtaque);
     camadaDosAvisos.replaceChildren(...avisosDosMobs, avisoDoChefe);
     nomeDoChefe.textContent = mapa.chefe ? mapa.chefe.nome : '';
@@ -159,34 +162,9 @@ export function criarTelaDeMissao({ aoVoltar }) {
       window.depuracaoDoMapa = { mapa, jogador, lerCombate: () => combate, lerColeta: () => coleta };
     }
   }
-  const indicadorDaCarga = document.getElementById('indicadorDaCarga');
-  const botoesDosPesos = {
-    direita: document.getElementById('botaoPesoDaMaoDireita'),
-    esquerda: document.getElementById('botaoPesoDaMaoEsquerda'),
-  };
   document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
     if (estaAtiva) aoVoltar();
   });
-
-  // Botões de teste: trocam o peso de cada mão (Leve → Média → Pesada)
-  for (const lado of ['direita', 'esquerda']) {
-    botoesDosPesos[lado].addEventListener('click', () => {
-      if (!estaAtiva) return;
-      const pesoAtual = combate.pesosDasMaos[lado];
-      combate.pesosDasMaos[lado] = PESOS_DAS_MAOS[(PESOS_DAS_MAOS.indexOf(pesoAtual) + 1) % PESOS_DAS_MAOS.length];
-      combate.carga = null;
-      mostrarPesosDasMaos();
-    });
-  }
-
-  function mostrarPesosDasMaos() {
-    for (const lado of ['direita', 'esquerda']) {
-      const peso = combate.pesosDasMaos[lado];
-      botoesDosPesos[lado].textContent = (lado === 'direita' ? 'Mão dir.: ' : 'Mão esq.: ') + NOMES_DOS_PESOS[peso];
-      const encaixe = lado === 'direita' ? jogador.juntas.encaixeDaMaoDireita : jogador.juntas.encaixeDaMaoEsquerda;
-      encaixe.scale.setScalar(ESCALA_DA_MAO_POR_PESO[peso]);
-    }
-  }
 
   function atualizarHud() {
     const proporcaoDaVida = combate.vida / VIDA_MAXIMA_DO_JOGADOR;
@@ -195,28 +173,28 @@ export function criarTelaDeMissao({ aoVoltar }) {
     textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + VIDA_MAXIMA_DO_JOGADOR;
     indicadorDoModo.classList.toggle('ligado', combate.estaEmModoDeAtaque);
     indicadorDoModo.textContent = combate.estaEmModoDeAtaque ? 'MODO DE ATAQUE' : 'Modo normal';
-    // Cooldown da esquiva: o círculo enche conforme a esquiva volta a ficar pronta
-    const prontidao = 1 - combate.cooldownDaEsquiva / COOLDOWN_DA_ESQUIVA;
-    indicadorDaEsquiva.style.setProperty('--prontidao', String(prontidao));
-    indicadorDaEsquiva.classList.toggle('pronta', prontidao >= 1);
-    indicadorDaEsquiva.hidden = !combate.estaEmModoDeAtaque;
-    // Carga: uma bolinha por toque (só para mãos média e pesada)
-    const carga = lerCarga(combate);
-    indicadorDaCarga.hidden = !combate.estaEmModoDeAtaque || carga.toquesNecessarios <= 1;
-    let bolinhas = '';
-    for (let i = 0; i < carga.toquesNecessarios; i++) bolinhas += i < carga.toquesDados ? '●' : '○';
-    indicadorDaCarga.textContent = 'Carga ' + bolinhas;
-    indicadorDaCarga.classList.toggle('perdendoCarga', carga.estaPerdendoCarga);
+    // Stamina: fica laranja piscando quando os golpes já podem errar
+    preenchimentoDaStamina.style.width = (combate.stamina / STAMINA_MAXIMA) * 100 + '%';
+    preenchimentoDaStamina.classList.toggle('staminaBaixa', medirChanceDeAcerto(combate) < 1);
+  }
+
+  // Seta em cima do inimigo da mira travada
+  function mostrarMarcadorDaMira() {
+    const alvo = combate.alvoTravado;
+    marcadorDaMira.hidden = !alvo;
+    if (!alvo) return;
+    pontoNaTela.set(alvo.x, (alvo.alturaDoNumero ?? ALTURA_DO_MARCADOR_EM_MOBS) + 0.4, alvo.z).project(camera);
+    marcadorDaMira.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
+    marcadorDaMira.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
   }
 
   // Estrela de impacto desenhada (estilo quadrinho) no ponto do golpe
-  function mostrarEstrelaDeImpacto(x, z, peso) {
+  function mostrarEstrelaDeImpacto(x, z) {
     pontoNaTela.set(x, 1.15, z).project(camera);
     const estrela = document.createElement('div');
     estrela.className = 'estrelaDeImpacto';
-    const tamanho = TAMANHO_DA_ESTRELA_POR_PESO[peso];
-    estrela.style.width = tamanho + 'px';
-    estrela.style.height = tamanho + 'px';
+    estrela.style.width = TAMANHO_DA_ESTRELA_DE_IMPACTO + 'px';
+    estrela.style.height = TAMANHO_DA_ESTRELA_DE_IMPACTO + 'px';
     estrela.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
     estrela.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
     estrela.innerHTML = '<div class="estrelaPreta"></div><div class="estrelaAmarela"></div>';
@@ -224,11 +202,12 @@ export function criarTelaDeMissao({ aoVoltar }) {
     setTimeout(() => estrela.remove(), DURACAO_DA_ESTRELA_DE_IMPACTO);
   }
 
-  // Número de dano subindo e sumindo em cima do que levou o golpe
-  function mostrarNumeroDeDano(dano, x, altura, z, peso = 'leve') {
+  // Número de dano subindo e sumindo em cima do que levou o golpe.
+  // estilo: 'leve' (dano normal), 'carne' (item pego) ou 'errou' (golpe que errou)
+  function mostrarNumeroDeDano(dano, x, altura, z, estilo = 'leve') {
     pontoNaTela.set(x, altura, z).project(camera);
     const numero = document.createElement('div');
-    numero.className = 'numeroDeDano dano-' + peso;
+    numero.className = 'numeroDeDano dano-' + estilo;
     numero.textContent = String(dano);
     numero.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
     numero.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
@@ -263,9 +242,13 @@ export function criarTelaDeMissao({ aoVoltar }) {
   }
 
   function prepararEfeitosDeImpacto() {
-    combate.aoImpactar = ({ x, z, peso, tremor }) => {
-      mostrarEstrelaDeImpacto(x, z, peso);
+    combate.aoImpactar = ({ x, z, tremor }) => {
+      mostrarEstrelaDeImpacto(x, z);
       tremerCamera(tremor);
+    };
+    // Golpe que errou por falta de stamina: "ERROU!" cinza em cima do alvo
+    combate.aoErrar = (alvo) => {
+      mostrarNumeroDeDano('ERROU!', alvo.x, alvo.alturaDoNumero ?? 1.6, alvo.z, 'errou');
     };
   }
 
@@ -289,7 +272,6 @@ export function criarTelaDeMissao({ aoVoltar }) {
       textoDaCarne.textContent = '0';
       avisoDeVitoria.hidden = true;
       tempoDoAvisoDeVitoria = 0;
-      mostrarPesosDasMaos();
       pularCameraParaOEnquadramento();
       hud.hidden = false;
       atualizarHud();
@@ -306,6 +288,7 @@ export function criarTelaDeMissao({ aoVoltar }) {
       hud.hidden = true;
       camadaDosNumeros.replaceChildren();
       jogador.modelo.visible = true;
+      marcadorDaMira.hidden = true;
     },
 
     atualizar(segundosDoQuadro) {
@@ -316,10 +299,9 @@ export function criarTelaDeMissao({ aoVoltar }) {
         segundosDesdeUltimoQuadro = 0;
       }
 
-      // Durante a esquiva ou o empurrão, o joystick espera; carregando, anda mais devagar
-      const estaSendoMovido = Boolean(combate.esquiva || combate.empurrao);
+      // Durante o empurrão, o joystick espera; golpeando, anda mais devagar
       moverJogador(
-        jogador, estaSendoMovido ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
+        jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
         mapa.limite, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate)
       );
       atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
@@ -329,7 +311,7 @@ export function criarTelaDeMissao({ aoVoltar }) {
       mapa.chefe?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       itensNoChao.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, pegarItem);
 
-      // Armadilhas: ferem quem estiver em cima quando os espinhos sobem (e fazem perder a carga)
+      // Armadilhas: ferem quem estiver em cima quando os espinhos sobem 
       for (const armadilha of mapa.armadilhas) {
         armadilha.atualizar(segundosDesdeUltimoQuadro);
         const distanciaAteAArmadilha = Math.hypot(jogador.modelo.position.x - armadilha.x, jogador.modelo.position.z - armadilha.z);
@@ -353,11 +335,15 @@ export function criarTelaDeMissao({ aoVoltar }) {
       // Pisca enquanto está no tempinho sem dano depois de um acerto
       jogador.modelo.visible = combate.tempoSemDano <= 0 || Math.floor(combate.tempoSemDano * 12) % 2 === 0;
 
-      enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
+      // Mira travada: a câmera enquadra o jogador e o alvo juntos
+      const alvo = combate.alvoTravado;
+      if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, segundosDoQuadro);
+      else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarHud();
       mostrarAvisosDeAtaque();
       mostrarBarraDoChefe();
+      mostrarMarcadorDaMira();
       contarTempoJogado(segundosDoQuadro);
     },
 
@@ -365,16 +351,31 @@ export function criarTelaDeMissao({ aoVoltar }) {
       alternarModoDeAtaque(combate);
     },
     aoTocar() {
-      if (combate.estaEmModoDeAtaque) tentarAtacar(combate);
+      if (combate.estaEmModoDeAtaque) tentarAtacar(combate, jogador);
       else mostrarAvisoDeGesto('Toque rápido');
     },
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
-      // A direção do deslize na tela vira direção no chão (igual ao joystick)
-      if (combate.estaEmModoDeAtaque) tentarEsquivar(combate, jogador, direcaoX, direcaoY);
-      else if (nomeDaDirecao === 'esquerda' || nomeDaDirecao === 'direita') mostrarAvisoDeGesto('Trocar item (etapa 16)');
+      const ehParaOLado = nomeDaDirecao === 'esquerda' || nomeDaDirecao === 'direita';
+      if (!ehParaOLado) return;
+      if (!combate.estaEmModoDeAtaque) {
+        mostrarAvisoDeGesto('Trocar item (etapa 16)');
+        return;
+      }
+      // Modo de ataque: troca o alvo travado para o próximo inimigo daquele lado
+      if (!combate.alvoTravado) mostrarAvisoDeGesto('Segure para travar a mira');
+      else if (!trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) {
+        mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
+      }
     },
     aoSegurar() {
-      if (!combate.estaEmModoDeAtaque) mostrarAvisoDeGesto('Usar item (etapa 16)');
+      if (!combate.estaEmModoDeAtaque) {
+        mostrarAvisoDeGesto('Usar item (etapa 16)');
+        return;
+      }
+      const resultado = alternarMiraTravada(combate, jogador, alvosDaMira);
+      if (resultado === 'travou') mostrarAvisoDeGesto('Mira travada');
+      else if (resultado === 'destravou') mostrarAvisoDeGesto('Mira solta');
+      else mostrarAvisoDeGesto('Nenhum inimigo perto');
     },
     aoFazerPinca: multiplicarZoom,
   };

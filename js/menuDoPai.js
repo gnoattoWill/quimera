@@ -20,9 +20,9 @@ const DICAS = [
   'Arraste o dedo em qualquer lugar da tela para andar. Seu velho pai pensou em tudo!',
   'Junte ou afaste dois dedos na tela para ver o laboratório de perto ou de longe.',
   'Nas missões, toque com dois dedos para entrar no modo de ataque. Toque de novo para sair.',
-  'No modo de ataque, deslize o dedo para esquivar. Mas cuidado: a esquiva não te deixa invulnerável!',
+  'No modo de ataque, segure o dedo na tela para travar a mira no inimigo mais perto. Deslize para os lados para trocar de alvo.',
   'Me traga partes dos chefes que eu transformo em mãos novas para você. Ciência!',
-  'Mãos leves batem rápido. Mãos pesadas demoram para carregar, mas... BUM!',
+  'Cada golpe cansa. Com a stamina baixa, você erra mais! Pare de bater um pouquinho para recuperar o fôlego.',
   'Se você desmaiar, eu te trago de volta para o tanque. Mas o que você coletou se perde, viu?',
   'Ervas, fungos e metais servem para fabricar coisas. Traga tudo o que achar pelo caminho!',
 ];
