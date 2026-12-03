@@ -15,7 +15,7 @@ import { criarTelaDeMissao } from './telaDeMissao.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 11.1';
+const VERSAO_DO_JOGO = 'etapa 12';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -38,6 +38,7 @@ const telaDoHub = criarTelaDoHub({ mundo, aoIrParaAMissao: (idDoMapa) => trocarD
 // Missões (por enquanto: mapa de teste e arena do Capelobo, escolhidos no menu do Pai)
 const telaDeMissao = criarTelaDeMissao({
   aoVoltar: () => trocarDeTela(telaDoHub, { voltandoDaMissao: true }),
+  aoDesmaiar: () => trocarDeTela(telaDoHub, { desmaiou: true }),
 });
 const telaDosTanques = criarTelaDosTanques({ mundo, aoEscolherTanque: entrarNoTanque });
 const telaDeCriacao = criarTelaDeCriacao({
