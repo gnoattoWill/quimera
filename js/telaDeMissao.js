@@ -3,10 +3,15 @@
 // - 'mapaDeTeste' (etapa 8): bonecos, armadilha e seriemas;
 // - 'arenaDoCapelobo' (etapa 11): o primeiro chefe.
 // O que é coletado (carne, partes de chefe) vai para o inventário ao voltar ao HUB.
+// Fim da missão (etapa 12, GDD 8 e 9.4):
+// - objetivo cumprido (mapa.objetivo, ex.: 'derrotarChefe'): contagem de 15 s e volta ao HUB
+//   guardando a coleta; durante a contagem dá para pegar itens e o jogador não leva dano;
+// - vida zerada: desmaio. O personagem cai, a tela escurece e ele acorda no tanque do HUB,
+//   perdendo a coleta da missão.
 //
 // Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
-// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null) e,
-// se quiser, reiniciar() (chamado toda vez que o jogador entra).
+// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null),
+// objetivo (ou null: mapa só de treino) e, se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.1 e 5.2):
 // - toque com dois dedos: liga/desliga o modo de ataque;
 // - modo normal: segurar = usar item; deslizar para os lados = trocar item (etapa 16);
@@ -24,6 +29,7 @@ import {
 } from './camera.js';
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
+import { escurecerTela } from './telaPreta.js';
 import { contarTempoJogado, obterSaveAtual, guardarColetaNoInventario } from './save.js';
 import { estaAvisando } from './mobs.js';
 import { estaTelegrafando } from './chefes.js';
@@ -46,8 +52,14 @@ const CRIADORES_DOS_MAPAS = {
   arenaDoCapelobo: criarArenaDoCapelobo,
 };
 const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
+const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
+// Desmaio: tempo do tombo, quando a tela começa a escurecer e quando troca para o HUB
+const DURACAO_DO_TOMBO = 0.6;
+const MOMENTO_DE_ESCURECER = 0.9;
+const MOMENTO_DE_IR_PARA_O_TANQUE = 3.0;
 
-export function criarTelaDeMissao({ aoVoltar }) {
+// aoVoltar(): volta ao HUB guardando a coleta. aoDesmaiar(): volta ao tanque, sem a coleta.
+export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const camera = criarCamera();
   const jogador = criarJogador();
   const mapasCriados = {};
@@ -77,6 +89,9 @@ export function criarTelaDeMissao({ aoVoltar }) {
   let alvosDosGolpes = [];
   let alvosDaMira = []; // quem pode ser travado: mobs e chefe (os bonecos de treino não)
   let tempoDoAvisoDeVitoria = 0;
+  let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
+  let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
+  const contagemDoFim = document.getElementById('contagemDoFim');
 
   // Um "!" de quadrinho (para os avisos dos mobs e do chefe)
   function criarAvisoDeAtaque() {
@@ -96,6 +111,8 @@ export function criarTelaDeMissao({ aoVoltar }) {
     obstaculos: [],
     mobsDoMapa: null,
     ferirJogador(dano, origemX, origemZ, tremor = 0.08) {
+      // Desmaiado ou com o objetivo cumprido, não leva mais dano
+      if (tempoDesmaiado >= 0 || tempoDaContagemDoFim > 0) return;
       if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ)) {
         mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
         tremerCamera(tremor);
@@ -136,6 +153,7 @@ export function criarTelaDeMissao({ aoVoltar }) {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + ' DERROTADO!';
           avisoDeVitoria.hidden = false;
           tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
+          if (novoMapa.objetivo === 'derrotarChefe') comecarContagemDoFim();
         };
       }
       mapasCriados[idDoMapa] = novoMapa;
@@ -163,8 +181,46 @@ export function criarTelaDeMissao({ aoVoltar }) {
     }
   }
   document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
-    if (estaAtiva) aoVoltar();
+    if (estaAtiva && tempoDesmaiado < 0) aoVoltar();
   });
+
+  // Objetivo cumprido: 15 s para pegar o que sobrou no chão e voltar sozinho ao HUB
+  function comecarContagemDoFim() {
+    if (tempoDaContagemDoFim > 0 || tempoDesmaiado >= 0) return;
+    tempoDaContagemDoFim = DURACAO_DA_CONTAGEM_DO_FIM;
+    contagemDoFim.hidden = false;
+  }
+
+  function mostrarContagemDoFim() {
+    contagemDoFim.innerHTML = 'Voltando ao HUB em <span>' + Math.ceil(tempoDaContagemDoFim) + '</span>';
+  }
+
+  // Vida zerada: perde o controle e cai. A coleta será perdida.
+  function comecarDesmaio() {
+    tempoDesmaiado = 0;
+    coleta = {};
+    combate.golpe = null;
+    combate.temToqueGuardado = false;
+    combate.empurrao = null;
+    combate.alvoTravado = null;
+    combate.estaEmModoDeAtaque = false;
+    jogador.modelo.visible = true;
+  }
+
+  // Tombo de lado (igual à seriema), depois a tela escurece e o jogador vai para o tanque
+  function atualizarDesmaio(segundosDoQuadro) {
+    const tempoAntes = tempoDesmaiado;
+    tempoDesmaiado += segundosDoQuadro;
+    const tombo = Math.min(tempoDesmaiado / DURACAO_DO_TOMBO, 1);
+    jogador.modelo.rotation.z = tombo * tombo * 1.45;
+    jogador.modelo.position.y = 0.12 * tombo;
+    if (tempoAntes < MOMENTO_DE_ESCURECER && tempoDesmaiado >= MOMENTO_DE_ESCURECER) escurecerTela('DESMAIOU...');
+    if (tempoAntes < MOMENTO_DE_IR_PARA_O_TANQUE && tempoDesmaiado >= MOMENTO_DE_IR_PARA_O_TANQUE) {
+      aoDesmaiar();
+      return true; // trocou de tela
+    }
+    return false;
+  }
 
   function atualizarHud() {
     const proporcaoDaVida = combate.vida / VIDA_MAXIMA_DO_JOGADOR;
@@ -266,12 +322,17 @@ export function criarTelaDeMissao({ aoVoltar }) {
       jogador.modelo.position.set(mapa.posicaoInicial.x, 0, mapa.posicaoInicial.z);
       jogador.anguloDoCorpo = mapa.anguloInicial;
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+      jogador.modelo.rotation.z = 0;
+      jogador.modelo.position.y = 0;
       combate = criarEstadoDeCombate();
       prepararEfeitosDeImpacto();
       coleta = {};
       textoDaCarne.textContent = '0';
       avisoDeVitoria.hidden = true;
       tempoDoAvisoDeVitoria = 0;
+      tempoDaContagemDoFim = 0;
+      tempoDesmaiado = -1;
+      contagemDoFim.hidden = true;
       pularCameraParaOEnquadramento();
       hud.hidden = false;
       atualizarHud();
@@ -285,6 +346,7 @@ export function criarTelaDeMissao({ aoVoltar }) {
       camadaDosAvisos.replaceChildren();
       barraDoChefe.hidden = true;
       avisoDeVitoria.hidden = true;
+      contagemDoFim.hidden = true;
       hud.hidden = true;
       camadaDosNumeros.replaceChildren();
       jogador.modelo.visible = true;
@@ -299,17 +361,22 @@ export function criarTelaDeMissao({ aoVoltar }) {
         segundosDesdeUltimoQuadro = 0;
       }
 
-      // Durante o empurrão, o joystick espera; golpeando, anda mais devagar
-      moverJogador(
-        jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
-        mapa.limite, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate)
-      );
-      atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
+      if (tempoDesmaiado >= 0) {
+        if (atualizarDesmaio(segundosDoQuadro)) return;
+      } else {
+        // Durante o empurrão, o joystick espera; golpeando, anda mais devagar
+        moverJogador(
+          jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
+          mapa.limite, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate)
+        );
+        atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
+      }
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.chefe?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
-      itensNoChao.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, pegarItem);
+      // Desmaiado não pega nada do chão
+      if (tempoDesmaiado < 0) itensNoChao.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, pegarItem);
 
       // Armadilhas: ferem quem estiver em cima quando os espinhos sobem 
       for (const armadilha of mapa.armadilhas) {
@@ -326,14 +393,23 @@ export function criarTelaDeMissao({ aoVoltar }) {
         if (tempoDoAvisoDeVitoria <= 0) avisoDeVitoria.hidden = true;
       }
 
-      // Vida zerada: por enquanto só enche de novo (o desmaio de verdade é a etapa 12)
-      if (combate.vida <= 0) {
-        combate.vida = VIDA_MAXIMA_DO_JOGADOR;
-        mostrarAvisoDeGesto('Desmaiou! (o desmaio chega na etapa 12)');
+      // Contagem do fim: chegou a zero, volta ao HUB guardando a coleta
+      if (tempoDaContagemDoFim > 0) {
+        tempoDaContagemDoFim -= segundosDoQuadro;
+        mostrarContagemDoFim();
+        if (tempoDaContagemDoFim <= 0) {
+          aoVoltar();
+          return;
+        }
       }
 
+      // Vida zerada: desmaio
+      if (combate.vida <= 0 && tempoDesmaiado < 0) comecarDesmaio();
+
       // Pisca enquanto está no tempinho sem dano depois de um acerto
-      jogador.modelo.visible = combate.tempoSemDano <= 0 || Math.floor(combate.tempoSemDano * 12) % 2 === 0;
+      if (tempoDesmaiado < 0) {
+        jogador.modelo.visible = combate.tempoSemDano <= 0 || Math.floor(combate.tempoSemDano * 12) % 2 === 0;
+      }
 
       // Mira travada: a câmera enquadra o jogador e o alvo juntos
       const alvo = combate.alvoTravado;
@@ -348,13 +424,16 @@ export function criarTelaDeMissao({ aoVoltar }) {
     },
 
     aoTocarComDoisDedos() {
+      if (tempoDesmaiado >= 0) return;
       alternarModoDeAtaque(combate);
     },
     aoTocar() {
+      if (tempoDesmaiado >= 0) return;
       if (combate.estaEmModoDeAtaque) tentarAtacar(combate, jogador);
       else mostrarAvisoDeGesto('Toque rápido');
     },
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
+      if (tempoDesmaiado >= 0) return;
       const ehParaOLado = nomeDaDirecao === 'esquerda' || nomeDaDirecao === 'direita';
       if (!ehParaOLado) return;
       if (!combate.estaEmModoDeAtaque) {
@@ -368,6 +447,7 @@ export function criarTelaDeMissao({ aoVoltar }) {
       }
     },
     aoSegurar() {
+      if (tempoDesmaiado >= 0) return;
       if (!combate.estaEmModoDeAtaque) {
         mostrarAvisoDeGesto('Usar item (etapa 16)');
         return;

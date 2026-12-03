@@ -614,7 +614,8 @@ html, body {
   left: 0;
   right: 0;
   text-align: center;
-  font: 900 34px sans-serif;
+  font: 900 min(34px, 7vw) sans-serif;
+  white-space: nowrap;
   color: #ffd23a;
   -webkit-text-stroke: 2px #0c0610;
   text-shadow: 3px 3px 0 #0c0610;
@@ -839,4 +840,46 @@ html, body {
   #avisoDeOrientacao {
     display: flex;
   }
+}
+
+/* Contagem do fim da missão: embaixo do aviso de vitória */
+#contagemDoFim {
+  position: absolute;
+  top: calc(38% + 52px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 900 22px sans-serif;
+  color: #fff4d6;
+  -webkit-text-stroke: 1px #0c0610;
+  text-shadow: 2px 2px 0 #0c0610;
+}
+
+#contagemDoFim span {
+  font-size: 34px;
+  color: #3dff8a;
+}
+
+/* Tela preta do desmaio */
+#telaPreta {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s ease-in;
+}
+
+#telaPreta.escura {
+  opacity: 1;
+}
+
+#textoDaTelaPreta {
+  font: 900 30px sans-serif;
+  letter-spacing: 4px;
+  color: #ff3d5a;
+  text-shadow: 3px 3px 0 #3a1020;
 }

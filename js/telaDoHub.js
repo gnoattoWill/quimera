@@ -19,6 +19,7 @@ import { criarMenuDoPai } from './menuDoPai.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
+import { clarearTela } from './telaPreta.js';
 
 const SETAS_DAS_DIRECOES = { esquerda: '←', direita: '→', cima: '↑', baixo: '↓' };
 const DISTANCIA_PARA_FALAR_COM_O_PAI = 2.0; // metros
@@ -31,6 +32,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   const { jogador, despertar, pai } = mundo;
   let estado = 'despertando';
   let indiceDoTanqueAtual = 0;
+  let voltouDeUmDesmaio = false; // mostra um aviso quando terminar de acordar
   const avisoDoPai = document.getElementById('avisoDoPai');
   const pontoNaTela = new THREE.Vector3();
 
@@ -103,12 +105,18 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
 
     // parametros.indiceDoTanque: o tanque do save escolhido, que vai abrir.
     // parametros.voltandoDaMissao: volta de uma missão (sem despertar, perto do Pai)
+    // parametros.desmaiou: desmaiou na missão; acorda de novo no próprio tanque (GDD 9.4)
     entrar(parametros) {
       if (parametros.voltandoDaMissao) {
         voltarDaMissao();
         return;
       }
-      const indiceDoTanque = parametros.indiceDoTanque;
+      voltouDeUmDesmaio = Boolean(parametros.desmaiou);
+      const indiceDoTanque = voltouDeUmDesmaio ? indiceDoTanqueAtual : parametros.indiceDoTanque;
+      if (voltouDeUmDesmaio) {
+        pularCameraParaOEnquadramento(); // a câmera não viaja do mapa da missão até aqui
+        clarearTela(); // a tela preta do desmaio clareia já com o tanque fechado
+      }
       indiceDoTanqueAtual = indiceDoTanque;
 
       // Os outros tanques mostram os personagens dos outros saves; o escolhido fica vazio,
@@ -144,6 +152,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
         comecarTransicaoDeCamera(); // câmera vai devagar da cena para a posição de jogo
         // Primeira vez jogando: começa o tutorial
         if (!obterSaveAtual().tutorialVisto) tutorial.comecar(jogador.modelo.position);
+        if (voltouDeUmDesmaio) mostrarAvisoDeGesto('Desmaiou! Perdeu o que coletou');
+        voltouDeUmDesmaio = false;
       }
 
       if (estado === 'andando') {

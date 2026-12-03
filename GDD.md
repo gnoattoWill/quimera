@@ -228,7 +228,9 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Itens levados:** o jogador escolhe até **10 itens** do inventário para levar. A escolha é feita numa tela depois de selecionar a missão e antes de sair [PROPOSTA].
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
-- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela e o jogador volta ao HUB sozinho. Durante a contagem ele ainda pode coletar itens [PROPOSTA].
+- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, perto do Pai, **guardando a coleta**. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
+- **Objetivos atuais (provisórios até o menu de missões, etapa 13):** arena do Capelobo = derrotar o Capelobo. O mapa de teste **não tem objetivo** (é só treino).
+- **Botão "Voltar ao HUB" (provisório, de teste):** sai da missão a qualquer momento guardando a coleta.
 
 ## 9. Combate
 ### 9.1 Armas (mãos)
@@ -270,7 +272,10 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
   - A **câmera enquadra o jogador e o alvo juntos**: olha para o meio dos dois e se afasta conforme a distância entre eles.
   - A mira solta sozinha se o alvo morrer, sumir ou ficar a mais de 20 m.
 - **Vida:** 100 por enquanto. Ao levar dano, o jogador é empurrado para longe e fica 1 s sem levar dano de novo, piscando (só evita perder vida a cada instante em cima de uma armadilha).
-- **Derrota:** quando a vida acaba, o personagem **desmaia e volta para o cilindro no HUB**, e **perde tudo o que coletou naquela missão**.
+- **Derrota (desmaio):** quando a vida acaba, o personagem **desmaia e volta para o cilindro no HUB**, e **perde tudo o que coletou naquela missão**.
+  - Ele perde o controle e **cai de lado** (0,6 s); a mira e o modo de ataque desligam e ele não leva mais dano nem pega itens.
+  - A tela **escurece** com **"DESMAIOU..."** em vermelho.
+  - Ele **acorda no próprio tanque** do HUB com a mesma cena do despertar (vidro descendo, água vazando) e aparece o aviso "Desmaiou! Perdeu o que coletou".
 
 ### 9.5 Efeitos de status [PROPOSTA nos detalhes]
 | Status | Efeito |

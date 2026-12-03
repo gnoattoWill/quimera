@@ -19,7 +19,7 @@
 - [x] 9. Stamina (golpes gastam e podem errar) e mira travada no chefe ou mob mais perto. *(Antes eram mãos médias/pesadas com carga e esquiva; removidas na mudança do combate.)*
 - [x] 10. Mobs pequenos com IA simples e drop de carne.
 - [x] 11. Primeiro chefe (Capelobo) com a máquina de estados completa.
-- [ ] 12. Desmaio (volta ao tanque e perde a coleta) e fim de missão com contagem de 15 s.
+- [x] 12. Desmaio (volta ao tanque e perde a coleta) e fim de missão com contagem de 15 s.
 
 ## Progressão
 - [ ] 13. Menu de missões: dificuldades, tipos de missão e desbloqueio por metade completada.
