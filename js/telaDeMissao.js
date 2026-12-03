@@ -31,8 +31,9 @@ import {
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { escurecerTela } from './telaPreta.js';
-import { contarTempoJogado, obterSaveAtual, guardarColetaNoInventario, marcarMissaoComoCompleta } from './save.js';
+import { contarTempoJogado, obterSaveAtual, obterMaosEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta } from './save.js';
 import { TREINO } from './missoes.js';
+import { calcularDanoDaMao } from './maos.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
@@ -318,13 +319,17 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       progressoDaMissao = 0;
       prepararMapa(missao.idDoMapa);
       this.cena = mapa.cena;
-      vestirJogador(jogador, obterSaveAtual().aparencia);
+      vestirJogador(jogador, obterSaveAtual().aparencia, obterMaosEquipadas());
       jogador.modelo.position.set(mapa.posicaoInicial.x, 0, mapa.posicaoInicial.z);
       jogador.anguloDoCorpo = mapa.anguloInicial;
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
       jogador.modelo.rotation.z = 0;
       jogador.modelo.position.y = 0;
       combate = criarEstadoDeCombate();
+      // Dano de cada braço vem da mão equipada (GDD 11, etapa 15)
+      const maosEquipadas = obterMaosEquipadas();
+      combate.maos.direita.danoBase = calcularDanoDaMao(maosEquipadas.direita);
+      combate.maos.esquerda.danoBase = calcularDanoDaMao(maosEquipadas.esquerda);
       prepararEfeitosDeImpacto();
       coleta = {};
       textoDaCarne.textContent = '0';

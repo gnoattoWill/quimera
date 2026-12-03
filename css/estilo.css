@@ -695,6 +695,8 @@ html, body {
   top: calc(env(safe-area-inset-top) + 44px);
   right: 8px;
   width: 42%;
+  max-height: calc(100% - env(safe-area-inset-top) - 60px);
+  overflow-y: auto; /* muitas mãos: a lista rola */
   pointer-events: auto;
 }
 

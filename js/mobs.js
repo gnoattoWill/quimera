@@ -5,6 +5,7 @@
 //        ▲                            │                                                      │
 //        └────jogador fugiu longe─────┘◀──────────────────────────────────────────────────────┘
 //   levou golpe ▶ atordoado ▶ (vida baixa? fugindo : perseguindo)
+//   fugindo ──depois de tempoDaFuga──▶ perseguindo (foge uma vez só; depois luta até o fim)
 //   vida zerada ▶ morrendo (cai e deixa carne) ▶ esperandoParaVoltar ▶ reaparece em casa
 //   (mobs invocados por chefes não voltam: ficam guardados até a próxima invocação)
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
@@ -29,6 +30,7 @@ const REGRAS_DA_SERIEMA = {
   tempoAtordoada: 0.35,
   proporcaoDeVidaParaFugir: 0.35, // depois de 2 socos ela foge
   distanciaSegura: 7,
+  tempoDaFuga: 3.5, // segundos fugindo/vigiando antes de voltar a lutar
   tempoParaReaparecer: 10,
   raio: 0.35,
 };
@@ -113,6 +115,7 @@ function criarSeriema(x, z, opcoes) {
     empurraoX: 0,
     empurraoZ: 0,
     podeSerAcertado: true,
+    jaFugiu: false, // foge uma vez só por vida
     carneParaSoltar: false,
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
@@ -224,7 +227,7 @@ function estadoRecuperando(mob, contexto, segundos) {
   mob.bicada = 1 - proporcao;
   andar(mob, 0, 0, 0, segundos, contexto);
   posar(mob, segundos, 0);
-  if (proporcao >= 1) mudarDeEstado(mob, estaComVidaBaixa(mob) ? estadoFugindo : estadoPerseguindo);
+  if (proporcao >= 1) mudarDeEstado(mob, deveFugir(mob) ? estadoFugindo : estadoPerseguindo);
 }
 
 // Levou um golpe: escorrega para trás e perde o ataque que estava fazendo
@@ -241,12 +244,18 @@ function estadoAtordoado(mob, contexto, segundos) {
   mob.modelo.scale.set(1 + 0.15 * tranco, 1 - 0.2 * tranco, 1 + 0.15 * tranco);
   if (mob.tempoNoEstado >= mob.regras.tempoAtordoada) {
     mob.modelo.scale.setScalar(1);
-    mudarDeEstado(mob, estaComVidaBaixa(mob) ? estadoFugindo : estadoPerseguindo);
+    mudarDeEstado(mob, deveFugir(mob) ? estadoFugindo : estadoPerseguindo);
   }
 }
 
 // Com pouca vida: corre para longe do jogador; longe o bastante, fica parada vigiando
 function estadoFugindo(mob, contexto, segundos) {
+  // Depois de um tempinho, perde o medo e volta a lutar (e não foge de novo)
+  if (mob.tempoNoEstado >= mob.regras.tempoDaFuga) {
+    mob.jaFugiu = true;
+    mudarDeEstado(mob, estadoPerseguindo);
+    return;
+  }
   const distanciaX = mob.x - contexto.posicaoDoJogador.x;
   const distanciaZ = mob.z - contexto.posicaoDoJogador.z;
   if (Math.hypot(distanciaX, distanciaZ) < mob.regras.distanciaSegura) {
@@ -312,13 +321,15 @@ function colocarMobEmCasa(mob, x, z) {
   mob.modelo.visible = true;
   mob.vida = mob.regras.vidaMaxima;
   mob.podeSerAcertado = true;
+  mob.jaFugiu = false;
   mob.destino = null;
   mob.empurraoX = 0;
   mob.empurraoZ = 0;
 }
 
-function estaComVidaBaixa(mob) {
-  return mob.vida <= mob.regras.vidaMaxima * mob.regras.proporcaoDeVidaParaFugir;
+// Foge com pouca vida, mas uma vez só (depois da fuga, luta até o fim)
+function deveFugir(mob) {
+  return !mob.jaFugiu && mob.vida <= mob.regras.vidaMaxima * mob.regras.proporcaoDeVidaParaFugir;
 }
 
 function medirDistanciaAteOJogador(mob, contexto) {
