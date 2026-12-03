@@ -9,11 +9,9 @@
 //   vida zerada ▶ derrotado (cai e deixa partes)
 //
 // Ataques do Capelobo: garrada cravada, investida, língua e giro de garras.
-// Cada ataque mostra um aviso antes (postura + marca vermelha no chão + "!") e só então golpeia.
-import * as THREE from 'three';
+// Cada ataque tem uma postura de preparo antes (sem marcas no chão nem "!": o jogador lê o corpo do chefe).
 import { criarModeloDoCapelobo, posarCapelobo, ALCANCE_DA_LINGUA } from './capelobo.js';
 import { manterDentroDoMapa } from './jogador.js';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
 // Valores do Capelobo [PROPOSTA]
 const REGRAS_DO_CAPELOBO = {
@@ -75,16 +73,9 @@ const DURACAO_DA_QUEDA = 0.8;
 const MOMENTO_DE_SOLTAR_AS_PARTES = 1.0;
 const PASSOS_POR_METRO = 2.2;
 
-// Marcas vermelhas no chão (o aviso de onde o ataque vai cair)
-const COR_DA_MARCA = 0xff2a2a;
-const ALTURA_DA_MARCA = 0.03;
-
 export function criarCapelobo(cena, x, z, opcoes) {
   const { modelo, partes } = criarModeloDoCapelobo(opcoes);
   cena.add(modelo);
-  const marcaRedonda = criarMarcaNoChao(new THREE.CircleGeometry(1, 20));
-  const marcaComprida = criarMarcaNoChao(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)); // começa no pé e vai para a frente
-  cena.add(marcaRedonda, marcaComprida);
 
   const regras = REGRAS_DO_CAPELOBO;
   const chefe = {
@@ -92,8 +83,6 @@ export function criarCapelobo(cena, x, z, opcoes) {
     regras,
     modelo,
     partes,
-    marcaRedonda,
-    marcaComprida,
     casa: { x, z },
     x,
     z,
@@ -166,16 +155,11 @@ export function criarCapelobo(cena, x, z, opcoes) {
       chefe.destino = null;
       chefe.pausaAteAtacar = 0;
       for (const nome of ORDEM_DOS_ATAQUES) chefe.recargas[nome] = 0;
-      esconderMarcas(chefe);
       mudarDeEstado(chefe, estadoPatrulhando);
     },
   };
   chefe.reiniciar();
   return chefe;
-}
-
-export function estaTelegrafando(chefe) {
-  return chefe.estado === estadoTelegrafando || chefe.estado === estadoInvocando;
 }
 
 function mudarDeEstado(chefe, novoEstado) {
@@ -238,8 +222,8 @@ function estadoPerseguindo(chefe, contexto, segundos) {
   }
 }
 
-// Aviso do ataque: postura, marca vermelha no chão e "!". Mira no jogador até perto do fim,
-// depois trava a direção (é aí que dá para esquivar).
+// Preparo do ataque: só a postura (sem marcas nem "!"). Mira no jogador até perto do fim,
+// depois trava a direção (é aí que dá para sair do caminho).
 function estadoTelegrafando(chefe, contexto, segundos) {
   const ataque = ATAQUES_DO_CAPELOBO[chefe.ataqueAtual];
   const proporcao = Math.min(chefe.tempoNoEstado / ataque.tempoDeAviso, 1);
@@ -254,25 +238,20 @@ function estadoTelegrafando(chefe, contexto, segundos) {
   if (chefe.ataqueAtual === 'garrada') {
     pose.ergue = subida;
     pose.tremida = tremidaDoAviso;
-    mostrarMarcaRedonda(chefe, chefe.x + chefe.direcaoX * DISTANCIA_DA_GARRADA, chefe.z + chefe.direcaoZ * DISTANCIA_DA_GARRADA, RAIO_DA_GARRADA, proporcao);
   } else if (chefe.ataqueAtual === 'giro') {
     pose.emPe = subida;
     pose.tremida = tremidaDoAviso;
-    mostrarMarcaRedonda(chefe, chefe.x, chefe.z, RAIO_DO_GIRO, proporcao);
   } else if (chefe.ataqueAtual === 'lingua') {
     pose.mira = subida;
     pose.lingua = 0.04 * subida; // a pontinha aparece
-    mostrarMarcaComprida(chefe, LARGURA_DA_LINGUA, ALCANCE_DA_LINGUA, proporcao);
   } else if (chefe.ataqueAtual === 'investida') {
     pose.investida = subida;
     pose.tremida = tremidaDoAviso;
     // Raspa o pé no chão como touro
     pose.fasePasso = chefe.tempoNoEstado * 10;
     pose.corrida = 0.15;
-    mostrarMarcaComprida(chefe, LARGURA_DA_INVESTIDA, VELOCIDADE_DA_INVESTIDA * TEMPO_MAXIMO_DA_INVESTIDA, proporcao);
   }
   if (proporcao >= 1) {
-    esconderMarcas(chefe);
     chefe.recargas[chefe.ataqueAtual] = ataque.recarga;
     mudarDeEstado(chefe, estadoAtacando);
   }
@@ -284,7 +263,7 @@ function estadoAtacando(chefe, contexto, segundos) {
 }
 
 const ATAQUES_EM_ACAO = {
-  // Crava as garras no chão na frente dele: quem estiver na marca leva dano. As garras ficam presas.
+  // Crava as garras no chão na frente dele: quem estiver na frente leva dano. As garras ficam presas.
   garrada(chefe, contexto) {
     const proporcao = Math.min(chefe.tempoNoEstado / MOMENTO_DO_IMPACTO_DA_GARRADA, 1);
     chefe.pose.ergue = 1 - proporcao;
@@ -415,7 +394,6 @@ function estadoDerrotado(chefe, contexto) {
   if (chefe.podeSerAcertado) {
     chefe.podeSerAcertado = false;
     chefe.foiDerrotado = true;
-    esconderMarcas(chefe);
     contexto.tremerCamera(0.4);
     chefe.aoSerDerrotado?.(chefe);
   }
@@ -486,40 +464,4 @@ function afastarDoJogador(chefe, contexto) {
     const empurrao = (minimo - distancia) / distancia;
     moverChefe(chefe, distanciaX * empurrao, distanciaZ * empurrao, contexto);
   }
-}
-
-// ---------- Marcas no chão ----------
-
-function criarMarcaNoChao(geometria) {
-  const material = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({
-    color: COR_DA_MARCA, transparent: true, opacity: 0.4, depthWrite: false,
-  }));
-  const marca = new THREE.Mesh(geometria, material);
-  marca.rotation.x = -Math.PI / 2;
-  marca.visible = false;
-  marca.renderOrder = 1;
-  return marca;
-}
-
-// proporcao (0 a 1): a marca cresce e fica mais forte conforme o ataque se aproxima
-function mostrarMarcaRedonda(chefe, x, z, raio, proporcao) {
-  const marca = chefe.marcaRedonda;
-  marca.visible = true;
-  marca.position.set(x, ALTURA_DA_MARCA, z);
-  marca.scale.setScalar(raio * (0.4 + 0.6 * Math.min(proporcao * 1.5, 1)));
-  marca.material.opacity = 0.2 + 0.35 * proporcao;
-}
-
-function mostrarMarcaComprida(chefe, largura, comprimento, proporcao) {
-  const marca = chefe.marcaComprida;
-  marca.visible = true;
-  marca.position.set(chefe.x, ALTURA_DA_MARCA, chefe.z);
-  marca.rotation.z = Math.atan2(-chefe.direcaoX, -chefe.direcaoZ); // gira a faixa para a direção do ataque
-  marca.scale.set(largura, comprimento * Math.min(proporcao * 1.5, 1), 1);
-  marca.material.opacity = 0.2 + 0.35 * proporcao;
-}
-
-function esconderMarcas(chefe) {
-  chefe.marcaRedonda.visible = false;
-  chefe.marcaComprida.visible = false;
 }
