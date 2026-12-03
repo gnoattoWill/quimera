@@ -11,7 +11,8 @@
 //   perdendo a coleta da missão.
 //
 // Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
-// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null) e,
+// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, pontosDeColeta (materiais.js),
+// chefe (ou null) e,
 // se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
 // - toque rápido = golpe (mãos se revezando, gasta stamina);
@@ -83,7 +84,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
   let alvosDosGolpes = [];
-  let alvosDaMira = []; // quem pode ser travado: mobs e chefe (os bonecos de treino não)
+  let alvosDaMira = []; // quem pode ser travado: bonecos de treino, mobs e chefe
   let tempoDoAvisoDeVitoria = 0;
   let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
@@ -136,6 +137,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         mob.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z);
         mob.aoMorrer = () => { if (missao.tipo === 'cacada') avancarMissao(); };
       }
+      // Pontos de coleta: o material solto cai no chão para pegar (igual à carne)
+      for (const ponto of novoMapa.pontosDeColeta.pontos) {
+        ponto.aoSoltarMaterial = (tipos, x, z) => itensNoChao.soltarItens(tipos, x, z);
+      }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
         chefe.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z);
@@ -154,13 +159,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     itensNoChao = mapa.itensNoChao;
     itensNoChao.esvaziar();
     mapa.reiniciar?.();
+    mapa.pontosDeColeta.reiniciar();
 
     contextoDosInimigos.limiteDoMapa = mapa.limite;
     contextoDosInimigos.obstaculos = mapa.obstaculos;
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
-    alvosDaMira = [...mapa.mobsDoMapa.mobs];
+    alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
     if (mapa.chefe) alvosDaMira.push(mapa.chefe);
-    alvosDosGolpes = [...mapa.bonecos, ...alvosDaMira];
+    alvosDosGolpes = [...alvosDaMira, ...mapa.pontosDeColeta.pontos]; // pontos de coleta apanham, mas não entram na mira
     nomeDoChefe.textContent = mapa.chefe ? mapa.chefe.nome : '';
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
@@ -369,6 +375,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.chefe?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
+      mapa.pontosDeColeta.atualizar(segundosDesdeUltimoQuadro);
       // Desmaiado não pega nada do chão
       if (tempoDesmaiado < 0) itensNoChao.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, pegarItem);
 

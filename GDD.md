@@ -284,7 +284,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 | `CHANCE_MINIMA_DE_ACERTO` | 25% | chance com a barra vazia (entre 60% e 0 a chance cai em linha reta) |
 
 ### 9.4 Mira travada e vida
-- **Mira travada (missões):** **deslizar para cima** trava no **chefe ou mob mais perto** (até 15 m). Os bonecos de treino não são travados. Deslizar para cima já travado passa para o mais perto.
+- **Mira travada (missões):** **deslizar para cima** trava no **chefe, mob ou boneco de treino mais perto** (até 15 m). Deslizar para cima já travado passa para o mais perto.
   - **Deslizar para esquerda/direita** troca para o próximo inimigo naquele lado da tela.
   - **Deslizar para baixo** destrava. O desmaio também destrava.
   - Travado, **os golpes vão na direção do alvo**.
@@ -319,7 +319,20 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 
 - **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. Um contador de carne aparece no HUD. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
 - Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
-- Nomes e lista de materiais por bioma: [A DEFINIR]
+- **Materiais do Cerrado (etapa 14):**
+
+| Material | Tipo | Ponto de coleta no mapa | Golpes para soltar | Solta |
+|---|---|---|---|---|
+| **Sucata de latão** | metal | monte de sucata com engrenagens e um cano | 3 | 1 a 2 |
+| **Barbatimão** | erva (casca cicatrizante) | pé de barbatimão (tronco torto e tufo de folhas) | 2 | 1 a 2 |
+| **Orelha-de-pau** | fungo | toco de árvore com orelhas-de-pau laranja | 2 | 1 |
+
+- **Como coletar:** bater no ponto de coleta (ele treme a cada golpe). No último golpe ele solta o material no chão (gira e flutua, igual à carne) e some. O jogador pega passando perto. Os pontos voltam toda vez que o jogador entra no mapa.
+- Os pontos de coleta **não entram na mira travada** (só inimigos e bonecos), mas o golpe acerta neles normalmente e a stamina vale igual (pode errar).
+- **Onde (provisório até o mapa do Cerrado, etapa 18):** 6 pontos no mapa de teste (2 de cada) e 4 na arena do Capelobo.
+- O material pego vai para o **inventário** ao voltar ao HUB (e se perde no desmaio), como a carne.
+- Visualizador: `index.html?visualizar=materiais` (pontos atrás, materiais soltos na frente).
+- Materiais dos outros biomas: [A DEFINIR]
 
 ### 10.2 Itens fabricados
 - Os **materiais de coleta** são usados para fabricar:

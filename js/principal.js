@@ -15,7 +15,7 @@ import { criarTelaDeMissao } from './telaDeMissao.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 13';
+const VERSAO_DO_JOGO = 'etapa 14';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -149,7 +149,7 @@ function executarQuadro(momentoAtual) {
 // abre o visualizador de modelos (para avaliar o modelo girando).
 const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
-if (['personagem', 'pai', 'seriema', 'capelobo'].includes(modeloParaVisualizar)) {
+if (['personagem', 'pai', 'seriema', 'capelobo', 'materiais'].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDosTanques);

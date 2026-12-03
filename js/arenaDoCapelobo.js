@@ -9,6 +9,7 @@ import { OPCOES_DOS_MAPAS, criarCenaDoMapa, criarChao, adicionarPedras } from '.
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
+import { criarPontosDeColeta } from './materiais.js';
 
 const COR_DO_CEU = 0x2a1410;
 const INICIO_DA_NEBLINA = 11;
@@ -62,6 +63,9 @@ export function criarArenaDoCapelobo() {
 
   // Nenhuma seriema de começo: ficam guardadas para o Capelobo invocar
   const mobsDoMapa = criarMobsDoMapa(cena, [], OPCOES_DOS_MAPAS, QUANTIDADE_DE_SERIEMAS_PARA_INVOCAR);
+  const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, [
+    ['sucata', -9, 6], ['barbatimao', 9, -4], ['orelhaDePau', 5, 8], ['sucata', -8, -8],
+  ], OPCOES_DOS_MAPAS);
   const chefe = criarCapelobo(cena, POSICAO_DO_CAPELOBO.x, POSICAO_DO_CAPELOBO.z, OPCOES_DOS_MAPAS);
 
   return {
@@ -75,6 +79,7 @@ export function criarArenaDoCapelobo() {
     bonecos: [],
     armadilhas: [],
     mobsDoMapa,
+    pontosDeColeta,
     chefe,
     // Toda vez que o jogador entra, o Capelobo está de pé de novo e as seriemas guardadas
     reiniciar() {
