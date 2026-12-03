@@ -1,17 +1,18 @@
-// Tela de missão: o jogador entra pela opção Missões do Pai e luta num mapa.
+// Tela de missão: o jogador escolhe uma missão no menu do Pai (missoes.js) e luta num mapa.
 // Por enquanto há dois mapas (provisórios até os mapas de verdade, etapa 18):
 // - 'mapaDeTeste' (etapa 8): bonecos, armadilha e seriemas;
 // - 'arenaDoCapelobo' (etapa 11): o primeiro chefe.
 // O que é coletado (carne, partes de chefe) vai para o inventário ao voltar ao HUB.
 // Fim da missão (etapa 12, GDD 8 e 9.4):
-// - objetivo cumprido (mapa.objetivo, ex.: 'derrotarChefe'): contagem de 15 s e volta ao HUB
-//   guardando a coleta; durante a contagem dá para pegar itens e o jogador não leva dano;
+// - objetivo da missão cumprido (caçada, coleta ou chefe, etapa 13): a missão fica marcada
+//   como completa no save, contagem de 15 s e volta ao HUB guardando a coleta; durante a
+//   contagem dá para pegar itens e o jogador não leva dano. O treino não tem objetivo;
 // - vida zerada: desmaio. O personagem cai, a tela escurece e ele acorda no tanque do HUB,
 //   perdendo a coleta da missão.
 //
 // Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
-// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null),
-// objetivo (ou null: mapa só de treino) e, se quiser, reiniciar() (chamado toda vez que o jogador entra).
+// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null) e,
+// se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
 // - toque rápido = golpe (mãos se revezando, gasta stamina);
 // - deslizar para cima = travar a mira; para baixo = destravar;
@@ -29,7 +30,8 @@ import {
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { escurecerTela } from './telaPreta.js';
-import { contarTempoJogado, obterSaveAtual, guardarColetaNoInventario } from './save.js';
+import { contarTempoJogado, obterSaveAtual, guardarColetaNoInventario, marcarMissaoComoCompleta } from './save.js';
+import { TREINO } from './missoes.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
@@ -86,6 +88,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const contagemDoFim = document.getElementById('contagemDoFim');
+  const objetivoDaMissao = document.getElementById('objetivoDaMissao');
+  let missao = TREINO; // missão atual (ver missoes.js)
+  let progressoDaMissao = 0; // seriemas mortas, carnes pegas ou chefes derrotados
 
   // O que mobs e chefes precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
   const contextoDosInimigos = {
@@ -115,6 +120,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       void contadorDeCarne.offsetWidth; // reinicia a animação do contador
       contadorDeCarne.classList.add('pegou');
     }
+    if (missao.tipo === 'coleta' && tipo === missao.item) avancarMissao();
     mostrarNumeroDeDano('+1 ' + NOMES_DOS_ITENS[tipo], x, 1.2, z, 'carne');
   }
 
@@ -128,6 +134,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
         mob.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z);
+        mob.aoMorrer = () => { if (missao.tipo === 'cacada') avancarMissao(); };
       }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
@@ -136,7 +143,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + ' DERROTADO!';
           avisoDeVitoria.hidden = false;
           tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
-          if (novoMapa.objetivo === 'derrotarChefe') comecarContagemDoFim();
+          if (missao.tipo === 'chefe') avancarMissao(false);
         };
       }
       mapasCriados[idDoMapa] = novoMapa;
@@ -158,12 +165,36 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
-      window.depuracaoDoMapa = { mapa, jogador, lerCombate: () => combate, lerColeta: () => coleta };
+      window.depuracaoDoMapa = { mapa, jogador, lerCombate: () => combate, lerColeta: () => coleta, lerProgresso: () => progressoDaMissao };
     }
   }
   document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
     if (estaAtiva && tempoDesmaiado < 0) aoVoltar();
   });
+
+  // Objetivo da missão no HUD (ex.: "Caçada: Seriemas 1/3"); escondido no treino
+  function mostrarObjetivo() {
+    objetivoDaMissao.hidden = missao.tipo === 'treino';
+    const cumprida = progressoDaMissao >= missao.quantidade;
+    objetivoDaMissao.textContent = (cumprida ? '✓ ' : '') + missao.nomeDoAlvo + ' ' + Math.min(progressoDaMissao, missao.quantidade) + '/' + missao.quantidade;
+    objetivoDaMissao.classList.toggle('cumprida', cumprida);
+  }
+
+  // Mais um passo do objetivo. Ao completar: grava no save e começa a contagem.
+  // mostrarAviso: false quando já há outro aviso na tela (ex.: "CAPELOBO DERROTADO!")
+  function avancarMissao(mostrarAviso = true) {
+    if (tempoDesmaiado >= 0 || progressoDaMissao >= missao.quantidade) return;
+    progressoDaMissao += 1;
+    mostrarObjetivo();
+    if (progressoDaMissao < missao.quantidade) return;
+    marcarMissaoComoCompleta(missao.id);
+    if (mostrarAviso) {
+      avisoDeVitoria.textContent = 'MISSÃO CUMPRIDA!';
+      avisoDeVitoria.hidden = false;
+      tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
+    }
+    comecarContagemDoFim();
+  }
 
   // Objetivo cumprido: 15 s para pegar o que sobrou no chão e voltar sozinho ao HUB
   function comecarContagemDoFim() {
@@ -274,10 +305,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     camera,
     usaJoystick: true,
 
-    // parametros.idDoMapa: 'mapaDeTeste' ou 'arenaDoCapelobo'
+    // parametros.missao: a missão escolhida (ver missoes.js); sem missão = treino
     entrar(parametros = {}) {
       estaAtiva = true;
-      prepararMapa(parametros.idDoMapa || 'mapaDeTeste');
+      missao = parametros.missao || TREINO;
+      progressoDaMissao = 0;
+      prepararMapa(missao.idDoMapa);
       this.cena = mapa.cena;
       vestirJogador(jogador, obterSaveAtual().aparencia);
       jogador.modelo.position.set(mapa.posicaoInicial.x, 0, mapa.posicaoInicial.z);
@@ -294,6 +327,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       tempoDaContagemDoFim = 0;
       tempoDesmaiado = -1;
       contagemDoFim.hidden = true;
+      mostrarObjetivo();
       pularCameraParaOEnquadramento();
       hud.hidden = false;
       atualizarHud();

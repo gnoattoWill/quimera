@@ -31,7 +31,8 @@ const DANO_BASE_DAS_MAOS_INICIAIS = 40; // GDD 9.1: cada mão tem o seu dano bas
 
 // Como o golpe acontece. Tempos em segundos, distâncias em metros.
 const GOLPE = {
-  preparo: 0.05, impacto: 0.11, duracao: 0.34, // preparo: o braço recua rapidinho antes de soltar
+  // duracao = tempo até a outra mão poder golpear (o "cooldown" do ataque)
+  preparo: 0.04, impacto: 0.09, duracao: 0.22, // preparo: o braço recua rapidinho antes de soltar
   passo: 0.3, alcance: 1.35, pausaDeImpacto: 0.06, tremor: 0.05,
 };
 const ANGULO_DO_GOLPE = 0.9; // radianos para cada lado da frente do personagem
@@ -230,7 +231,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     const passo = (GOLPE.passo / (GOLPE.impacto - GOLPE.preparo)) * segundosDesdeUltimoQuadro;
     moverPara(posicao, Math.sin(jogador.anguloDoCorpo), Math.cos(jogador.anguloDoCorpo), passo, limiteDoMapa, obstaculos);
   } else {
-    const proporcaoDaVolta = Math.max(0, (golpe.tempo - GOLPE.impacto - 0.05) / (GOLPE.duracao - GOLPE.impacto - 0.05));
+    const proporcaoDaVolta = Math.max(0, (golpe.tempo - GOLPE.impacto - 0.03) / (GOLPE.duracao - GOLPE.impacto - 0.03));
     recuo = 0;
     extensao = 1 - proporcaoDaVolta * proporcaoDaVolta;
   }

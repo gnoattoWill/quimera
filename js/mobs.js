@@ -116,6 +116,7 @@ function criarSeriema(x, z, opcoes) {
     carneParaSoltar: false,
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
+    aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
 
     // Chamado pelo combate (mesma forma dos bonecos)
     receberGolpe(dano, frenteX, frenteZ, forca = 0) {
@@ -265,6 +266,7 @@ function estadoMorrendo(mob, contexto, segundos) {
     mob.aviso = 0;
     mob.bicada = 0;
     mob.modelo.scale.setScalar(1);
+    mob.aoMorrer?.(mob);
   }
   const amortecimento = Math.exp(-8 * segundos);
   mob.empurraoX *= amortecimento;

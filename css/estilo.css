@@ -845,3 +845,25 @@ html, body {
   color: #ff3d5a;
   text-shadow: 3px 3px 0 #3a1020;
 }
+
+/* Missão já completada (✓) */
+.opcaoDoPai.completa {
+  border-color: #ffd23a;
+}
+
+/* Objetivo da missão: embaixo da stamina, à esquerda */
+#objetivoDaMissao {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 92px);
+  left: 12px;
+  padding: 4px 10px;
+  border: 3px solid #0c0610;
+  border-radius: 8px;
+  font: bold 15px sans-serif;
+  color: #0c0610;
+  background: #fff4d6;
+}
+
+#objetivoDaMissao.cumprida {
+  background: #3dff8a;
+}

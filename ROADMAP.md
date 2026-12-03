@@ -22,7 +22,7 @@
 - [x] 12. Desmaio (volta ao tanque e perde a coleta) e fim de missão com contagem de 15 s.
 
 ## Progressão
-- [ ] 13. Menu de missões: dificuldades, tipos de missão e desbloqueio por metade completada.
+- [x] 13. Menu de missões: dificuldades, tipos de missão e desbloqueio por metade completada.
 - [ ] 14. Materiais de coleta no mapa (metais, ervas, fungos).
 - [ ] 15. Braços novos, raridades e melhorias com o Pai.
 - [ ] 16. Fabricação de itens, escolha de 10 itens e uso com o quadradinho do HUD.

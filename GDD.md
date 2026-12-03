@@ -231,7 +231,24 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, perto do Pai, **guardando a coleta**. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Objetivos atuais (provisórios até o menu de missões, etapa 13):** arena do Capelobo = derrotar o Capelobo. O mapa de teste **não tem objetivo** (é só treino).
+- **Menu de missões (etapa 13):** Pai > Missões mostra as 5 dificuldades, mais **Treino** e **Voltar**.
+  - Liberada: "★ Cerrado (1/3)" (completas/total). Tocar abre a lista de missões, com **✓** nas já completadas (dá para repetir; repetir não conta de novo).
+  - Trancada: "🔒 ★★". Tocar faz o Pai dizer quantas missões faltam na dificuldade anterior.
+  - Liberada mas ainda sem missões: o Pai diz "Ainda estou preparando esse lugar".
+  - **Treino:** mapa de teste sem objetivo; não conta para o desbloqueio.
+- **Missões atuais (provisórias até o mapa do Cerrado, etapa 18):**
+
+| Dificuldade | Missão | Tipo | Mapa | Objetivo |
+|---|---|---|---|---|
+| ★ Cerrado | Caçada: 3 seriemas | Caçada | mapa de teste | matar 3 seriemas (as que voltam a aparecer também contam) |
+| ★ Cerrado | Coleta: 3 carnes | Coleta | mapa de teste | pegar 3 carnes |
+| ★ Cerrado | Chefe: Capelobo | Chefe | arena do Capelobo | derrotar o Capelobo |
+| ★★ a ★★★★★ | (ainda sem missões) | | | |
+
+- Completar 2 das 3 missões de ★ libera ★★.
+- **HUD:** o objetivo aparece à esquerda, embaixo da stamina ("Seriemas 1/3"), e fica verde com ✓ ao cumprir. Ao cumprir aparece **"MISSÃO CUMPRIDA!"** (na missão de chefe, o "CAPELOBO DERROTADO!") e começa a contagem.
+- A missão é **gravada como completa no momento em que o objetivo é cumprido** (durante a contagem o jogador não leva dano, então não pode mais perder).
+- As missões ficam em `js/missoes.js`.
 - **Botão "Voltar ao HUB" (provisório, de teste):** sai da missão a qualquer momento guardando a coleta.
 
 ## 9. Combate
@@ -248,7 +265,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 ### 9.2 Alternância
 - As mãos sempre se revezam entre **direita e esquerda**. Não há outros modos.
 - Uma mão precisa **terminar o golpe** antes de passar a vez para a outra. Um toque durante o golpe fica guardado e sai assim que a mão termina.
-- **Valores atuais do golpe** (mãos iniciais): dano 40, golpe de 0,34 s, avanço do corpo 0,3 m, alcance 1,35 m, pausa no acerto 0,06 s, tremor fraco. Golpeando, o personagem anda a 50% da velocidade.
+- **Valores atuais do golpe** (mãos iniciais): dano 40, golpe de 0,22 s (antes 0,34 s; é o tempo até o próximo golpe sair), avanço do corpo 0,3 m, alcance 1,35 m, pausa no acerto 0,06 s, tremor fraco. Golpeando, o personagem anda a 50% da velocidade.
 - **Impacto:** o golpe tem preparo (braço puxa para trás e o tronco torce), avanço com o corpo inteiro (passada, quadril e ombro girando) e recuperação. No acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme** e aparece uma **estrela de impacto** desenhada no ponto do golpe.
 
 ### 9.3 Stamina
@@ -434,8 +451,8 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Nome do personagem e aparência
 - Tempo jogado
 - Tutorial visto (sim/não)
-- Missões completas por dificuldade
-- Mapas liberados
+- Missões completas (`missoesCompletas`: lista com o id de cada missão completada; a dificuldade liberada é calculada a partir dela). Save versão 4.
+- Mapas liberados (vêm das dificuldades liberadas)
 - Inventário de partes de chefes e itens de coleta
 - Itens fabricados
 - Mãos criadas (raridade e nível de melhoria de cada uma) e mãos equipadas (direita e esquerda)

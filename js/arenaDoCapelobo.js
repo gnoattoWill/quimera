@@ -76,7 +76,6 @@ export function criarArenaDoCapelobo() {
     armadilhas: [],
     mobsDoMapa,
     chefe,
-    objetivo: 'derrotarChefe', // cumprido: começa a contagem para voltar ao HUB (GDD 8)
     // Toda vez que o jogador entra, o Capelobo está de pé de novo e as seriemas guardadas
     reiniciar() {
       mobsDoMapa.reiniciar();
