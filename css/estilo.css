@@ -430,9 +430,55 @@ html, body {
   color: #0c0610;
 }
 
+/* Barra de stamina logo abaixo da vida (mais fina, amarela) */
+#barraDeStamina {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 68px);
+  left: 12px;
+  right: 12px;
+  height: 12px;
+  border: 3px solid #0c0610;
+  border-radius: 6px;
+  background: #2a1a3a;
+  overflow: hidden;
+}
+
+#preenchimentoDaStamina {
+  height: 100%;
+  width: 100%;
+  background: #ffd23a;
+}
+
+/* Com pouca stamina (golpes podem errar) a barra fica laranja e pisca */
+#preenchimentoDaStamina.staminaBaixa {
+  background: #ff7a2a;
+  animation: piscarStamina 0.3s steps(2) infinite;
+}
+
+@keyframes piscarStamina {
+  to { background: #c8202a; }
+}
+
+/* Mira travada: seta vermelha girando em cima do alvo */
+#marcadorDaMira {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-top: 20px solid #ff3d3d;
+  filter: drop-shadow(0 0 0 #0c0610) drop-shadow(2px 2px 0 #0c0610);
+  transform: translate(-50%, -100%);
+  animation: pularMarcador 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes pularMarcador {
+  to { margin-top: -8px; }
+}
+
 #indicadorDoModoDeAtaque {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 74px);
+  top: calc(env(safe-area-inset-top) + 92px);
   left: 12px;
   padding: 4px 10px;
   border: 3px solid #0c0610;
@@ -448,28 +494,9 @@ html, body {
   animation: pulsarAviso 0.5s ease-in-out infinite alternate;
 }
 
-/* Círculo que enche conforme a esquiva volta a ficar pronta */
-#indicadorDaEsquiva {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 72px);
-  left: 170px;
-  width: 52px;
-  height: 52px;
-  border: 3px solid #0c0610;
-  border-radius: 50%;
-  background: conic-gradient(#3dff8a calc(var(--prontidao, 1) * 360deg), #2a1a3a 0);
-  font: bold 10px/52px sans-serif;
-  text-align: center;
-  color: #0c0610;
-}
-
-#indicadorDaEsquiva:not(.pronta) {
-  color: #fff;
-}
-
 #botaoVoltarAoHub {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 74px);
+  top: calc(env(safe-area-inset-top) + 92px);
   right: 12px;
   min-height: 48px;
   padding: 0 12px;
@@ -478,47 +505,6 @@ html, body {
   color: #3dff8a;
   background: rgba(20, 10, 40, 0.85);
   border: 2px solid #3dff8a;
-  border-radius: 10px;
-}
-
-#indicadorDaCarga {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 108px);
-  left: 12px;
-  padding: 2px 10px;
-  border: 3px solid #0c0610;
-  border-radius: 8px;
-  font: bold 16px sans-serif;
-  letter-spacing: 2px;
-  color: #ffd23a;
-  background: #2a1a3a;
-}
-
-#indicadorDaCarga.perdendoCarga {
-  animation: piscarCarga 0.2s steps(2) infinite;
-}
-
-@keyframes piscarCarga {
-  to { color: #ff5a3a; }
-}
-
-#botoesDosPesos {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 130px);
-  right: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-#botoesDosPesos button {
-  pointer-events: auto;
-  min-height: 48px;
-  min-width: 140px;
-  font: bold 13px sans-serif;
-  color: #fff;
-  background: rgba(20, 10, 40, 0.85);
-  border: 2px solid #ffd23a;
   border-radius: 10px;
 }
 
@@ -641,8 +627,7 @@ html, body {
 
 .numeroDeDano.dano-carne { font-size: 20px; color: #ffb0c0; }
 
-.numeroDeDano.dano-media { font-size: 34px; color: #ffd23a; }
-.numeroDeDano.dano-pesada { font-size: 44px; color: #ff6a3a; }
+.numeroDeDano.dano-errou { font-size: 24px; color: #b0a8c0; font-style: italic; }
 
 #numerosDeDano {
   position: fixed;

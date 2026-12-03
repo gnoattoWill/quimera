@@ -25,9 +25,11 @@
       <div id="preenchimentoDaVida"></div>
       <div id="textoDaVida"></div>
     </div>
+    <!-- Stamina: cada golpe gasta; com pouca, os golpes podem errar -->
+    <div id="barraDeStamina"><div id="preenchimentoDaStamina"></div></div>
     <div id="indicadorDoModoDeAtaque">Modo normal</div>
-    <div id="indicadorDaEsquiva" hidden>Esquiva</div>
-    <div id="indicadorDaCarga" hidden></div>
+    <!-- Marcador em cima do inimigo da mira travada -->
+    <div id="marcadorDaMira" hidden></div>
     <div id="contadorDeCarne"><span class="iconeDaCarne">🍖</span> <span id="textoDaCarne">0</span></div>
     <div id="avisosDosMobs"></div>
     <!-- Barra de vida do chefe (embaixo, aparece quando ele vê o jogador) -->
@@ -36,11 +38,6 @@
       <div id="fundoDaVidaDoChefe"><div id="preenchimentoDaVidaDoChefe"></div></div>
     </div>
     <div id="avisoDeVitoria" hidden></div>
-    <!-- Teste (até a etapa 15): escolhe o peso de cada mão -->
-    <div id="botoesDosPesos">
-      <button type="button" id="botaoPesoDaMaoEsquerda">Mão esq.: Leve</button>
-      <button type="button" id="botaoPesoDaMaoDireita">Mão dir.: Leve</button>
-    </div>
     <button type="button" id="botaoVoltarAoHub">Voltar ao HUB</button>
   </div>
   <!-- Números de dano subindo em cima de quem levou o golpe -->

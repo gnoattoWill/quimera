@@ -180,6 +180,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) => {
       if (estado === 'andando') mostrarAvisoDeGesto('Deslizar ' + SETAS_DAS_DIRECOES[nomeDaDirecao]);
     },
-    aoTocarComDoisDedos: () => { if (estado === 'andando') mostrarAvisoDeGesto('Toque com dois dedos'); },
+    aoTocarComDoisDedos: () => { if (estado === 'andando') mostrarAvisoDeGesto('Modo de ataque só nas missões'); },
   };
 }

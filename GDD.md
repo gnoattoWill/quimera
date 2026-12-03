@@ -18,7 +18,7 @@
 - **Pai:** proporções cômicas e exageradas. Amável e caridoso.
 - **Cenário:** steampunk decadente, escuro, místico e mágico, com civilizações destruídas.
 - **Chefes:** grandes, monstruosos, punk e mágicos. São quimeras de fauna brasileira com folclore brasileiro.
-- **Tamanho das armas:** leves são pequenas, médias são maiores e pesadas são maiores ainda.
+- **Armas (mãos):** todas são leves; o que muda é a aparência, que vem do chefe ou material de origem.
 ### 2.1 Direção de arte (a partir das referências)
 > As referências são só inspiração de estilo. Nunca copiar personagens, criaturas ou artes de outros jogos e animações.
 
@@ -165,8 +165,11 @@
 | Gesto | Ação |
 |---|---|
 | Arrastar | joystick (andar) |
-| Toque rápido | atacar |
-| Deslizar | esquiva na direção do deslize, com um pequeno cooldown |
+| Toque rápido | atacar (gasta stamina) |
+| Segurar o toque | travar a mira no chefe ou mob mais perto; segurar de novo destrava |
+| Deslizar para esquerda/direita | com a mira travada, trocar o alvo para o próximo inimigo daquele lado |
+
+- Não existe esquiva: o jogador sai do caminho andando.
 
 ### 5.3 Separação dos gestos
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
@@ -190,7 +193,9 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Barra de vida** no topo da tela.
 - **Quadradinho do item** selecionado no topo da tela.
 - **Indicador de modo de ataque**: etiqueta "Modo normal" / "MODO DE ATAQUE" (vermelha, pulsando) embaixo da barra de vida. Com o modo de ataque ligado, o personagem levanta os punhos (guarda).
-- **Cooldown da esquiva**: círculo pequeno ao lado do indicador de modo, que enche conforme a esquiva volta a ficar pronta (só aparece no modo de ataque).
+- **Barra de stamina**: fina e amarela, logo abaixo da barra de vida. Quando a stamina fica baixa a ponto de os golpes poderem errar, ela fica laranja e pisca.
+- **Marcador da mira travada**: seta vermelha pulando em cima do inimigo travado.
+- **"ERROU!"**: texto cinza em cima do inimigo quando um golpe erra por falta de stamina.
 - **Números de dano** sobem e somem em cima de quem levou o golpe (traço preto grosso).
 - **Contagem regressiva** no fim da missão (ver 8).
 
@@ -210,7 +215,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - Enquanto as opções 1 a 6 não existem (etapas 13, 15 e 16), elas aparecem apagadas e o Pai responde no balão: "Ainda estou construindo isso! Volte mais tarde, filho."
 - **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
 - **Conversar:** a lista some, o pai vai para o **centro da tela** e aparece um **balão de fala no topo**, com botões **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o Pai fala (boca abrindo e fechando, cabeça e mão gesticulando); tocar no balão mostra o texto inteiro na hora.
-- **O que o Pai fala (por enquanto):** dicas carinhosas sobre o jogo (andar, zoom, modo de ataque, esquiva, mãos novas, peso das armas, desmaio, materiais), uma diferente a cada conversa.
+- **O que o Pai fala (por enquanto):** dicas carinhosas sobre o jogo (andar, zoom, modo de ataque, mira travada, stamina, mãos novas, desmaio, materiais), uma diferente a cada conversa.
 - **Fabricação de itens:** por enquanto é feita com o pai (pode mudar no futuro).
 
 ## 8. Missões
@@ -231,40 +236,40 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - O personagem **começa o jogo com as próprias mãos**, que são armas leves.
 - A aparência de cada arma vem do chefe derrotado: mão, faca, martelo, garra ou o que for a característica mais marcante dele.
 
-| Peso | Tamanho | Toques para atacar | O que acontece | Multiplicador |
-|---|---|---|---|---|
-| Leve | pequena | 1 | ataca na hora | 1x |
-| Média | maior | 2 | 1º toque: recua o braço · 2º: soco | 2,5x |
-| Pesada | maior ainda | 3 | 1º e 2º toques: recua cada vez mais · 3º: golpe | 4x |
-
-- **Dano base:** vem da origem da arma (o chefe ou material), não do peso. Exemplo: se a versão leve dá 40 de dano base, a pesada do mesmo tipo também tem 40 de base. O que muda é o multiplicador (40 → 40 / 100 / 160).
-- **Direção:** o golpe sai para onde o personagem está virado.
+- **Só existem armas leves:** 1 toque = 1 golpe, com **1x o dano base**. Não há armas médias, pesadas nem carga.
+- O que varia entre as mãos: **aparência, dano base, raridade e status** (ver 9.5).
+- **Dano base:** vem da origem da arma (o chefe ou material). As mãos iniciais dão **40**.
+- **Direção:** o golpe sai para onde o personagem está virado. Com a **mira travada**, o personagem se vira para o alvo a cada golpe.
 
 ### 9.2 Alternância
 - As mãos sempre se revezam entre **direita e esquerda**. Não há outros modos.
 - Uma mão precisa **terminar o golpe** antes de passar a vez para a outra. Um toque durante o golpe fica guardado e sai assim que a mão termina.
-- **Valores atuais dos golpes** (dano base 40 nas mãos iniciais):
+- **Valores atuais do golpe** (mãos iniciais): dano 40, golpe de 0,34 s, avanço do corpo 0,3 m, alcance 1,35 m, pausa no acerto 0,06 s, tremor fraco. Golpeando, o personagem anda a 50% da velocidade.
+- **Impacto:** o golpe tem preparo (braço puxa para trás e o tronco torce), avanço com o corpo inteiro (passada, quadril e ombro girando) e recuperação. No acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme** e aparece uma **estrela de impacto** desenhada no ponto do golpe.
 
-| Peso | Dano | Golpe | Avanço do corpo | Alcance | Pausa no acerto | Tremor da câmera | Empurrão no alvo |
-|---|---|---|---|---|---|---|---|
-| Leve | 40 | 0,34 s | 0,3 m | 1,35 m | 0,06 s | fraco | normal |
-| Média | 100 | 0,45 s | 0,5 m | 1,5 m | 0,10 s | médio | forte |
-| Pesada | 160 | 0,60 s | 0,75 m | 1,7 m | 0,15 s | forte | muito forte |
+### 9.3 Stamina
+- **Cada golpe gasta stamina.** Ela **recupera** quando o jogador fica um tempinho sem atacar.
+- **Quanto menor a stamina, menor a chance de o golpe acertar.** Um golpe que erra não causa dano nem empurrão e mostra **"ERROU!"** em cima do inimigo.
+- Golpe no ar (ninguém na frente) também gasta stamina.
+- **Valores atuais [PROPOSTA, ajustar testando]** (constantes no topo de `js/combate.js`):
 
-- **Impacto:** o golpe tem preparo (braço puxa para trás e o tronco torce), avanço com o corpo inteiro (passada, quadril e ombro girando) e recuperação. No acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme**, aparece uma **estrela de impacto** desenhada no ponto do golpe e o número de dano fica maior e mais quente quanto mais pesada a mão.
+| Constante | Valor | O que faz |
+|---|---|---|
+| `STAMINA_MAXIMA` | 100 | tamanho da barra |
+| `CUSTO_DE_STAMINA_POR_GOLPE` | 12 | ~8 golpes seguidos esvaziam a barra |
+| `RECUPERACAO_DE_STAMINA_POR_SEGUNDO` | 30 | de vazia a cheia em ~3,3 s |
+| `TEMPO_PARADO_PARA_RECUPERAR` | 0,6 s | tempo sem atacar até começar a recuperar |
+| `STAMINA_PARA_ACERTO_GARANTIDO` | 60% | acima disso, acerta sempre |
+| `CHANCE_MINIMA_DE_ACERTO` | 25% | chance com a barra vazia (entre 60% e 0 a chance cai em linha reta) |
 
-### 9.3 Carga
-- A carga das armas média e pesada **não zera na hora** quando o jogador para de tocar: o golpe fica preparado esperando o próximo toque, mas **se desfaz com o tempo**. A cada **2,5 s** sem tocar, a carga perde **um toque** (a pesada com 2 toques volta para 1, depois para 0). As bolinhas de carga piscam pouco antes de perder [PROPOSTA nos valores].
-- Enquanto tem um golpe em carga, o personagem **anda mais devagar**.
-- **Se o chefe acerta o jogador:** o jogador é **empurrado para longe** e a **carga é perdida**.
-- **Valores atuais:** carregando, o personagem anda a **55%** da velocidade com a mão média e a **38%** com a pesada. Cada toque de carga recua mais o braço; o último toque solta o golpe. Qualquer dano (chefe, mob ou armadilha) faz perder a carga. A esquiva não apaga a carga.
-- **HUD:** com mão média ou pesada aparecem bolinhas de carga (●○ / ●●○).
-- **Teste (provisório até a etapa 15):** no mapa de teste há dois botões para trocar o peso de cada mão (Leve → Média → Pesada). A mão cresce conforme o peso (1x / 1,35x / 1,75x) até ganhar a aparência de arma do chefe.
-
-### 9.4 Vida e esquiva
-- O jogador tem uma **barra de vida**.
-- **Esquiva:** deslizar no modo de ataque. Tem um pequeno cooldown para não ser usada o tempo todo. **Não deixa o jogador invulnerável**: ela só tira o personagem do lugar. Valores atuais [PROPOSTA]: 2,6 m em 0,22 s, cooldown de 0,9 s. A esquiva interrompe um soco em andamento.
-- **Vida:** 100 por enquanto. Ao levar dano, o jogador é empurrado para longe e fica 1 s sem levar dano de novo, piscando (isso não é invulnerabilidade da esquiva: só evita perder vida a cada instante em cima de uma armadilha).
+### 9.4 Mira travada e vida
+- **Mira travada (só no modo de ataque):** segurar o toque trava no **chefe ou mob mais perto** (até 15 m). Os bonecos de treino não são travados.
+  - **Deslizar para esquerda/direita** troca para o próximo inimigo naquele lado da tela.
+  - **Segurar de novo** destrava. Sair do modo de ataque também destrava.
+  - Travado, **os golpes vão na direção do alvo**.
+  - A **câmera enquadra o jogador e o alvo juntos**: olha para o meio dos dois e se afasta conforme a distância entre eles.
+  - A mira solta sozinha se o alvo morrer, sumir ou ficar a mais de 20 m.
+- **Vida:** 100 por enquanto. Ao levar dano, o jogador é empurrado para longe e fica 1 s sem levar dano de novo, piscando (só evita perder vida a cada instante em cima de uma armadilha).
 - **Derrota:** quando a vida acaba, o personagem **desmaia e volta para o cilindro no HUB**, e **perde tudo o que coletou naquela missão**.
 
 ### 9.5 Efeitos de status [PROPOSTA nos detalhes]
@@ -327,11 +332,11 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 ### Seriema (primeiro mob, Cerrado)
 - Ave de pernas e bico vermelhos, topete em pé, cauda comprida e uma **coleira de latão** (toque steampunk). Cerca de 1,25 m: maior que a ave real, para não sumir atrás do jogador.
 - **Patrulha** perto de casa (2,5 m). **Vê** o jogador a 5,5 m e **persegue** correndo. Desiste se ele se afastar mais de 9 m.
-- **Aviso:** para a 1,7 m, puxa o pescoço para trás, eriça o topete, treme e aparece um **"!" vermelho** em cima dela (0,55 s: dá tempo de esquivar).
+- **Aviso:** para a 1,7 m, puxa o pescoço para trás, eriça o topete, treme e aparece um **"!" vermelho** em cima dela (0,55 s: dá tempo de sair do caminho).
 - **Bicada:** bote de 0,6 m para a frente, dano **10**. Depois fica **0,8 s parada de bico baixo**: a hora boa de bater.
-- **Levar golpe:** é empurrada (mais forte com mãos pesadas), perde o ataque que estava fazendo e fica atordoada 0,35 s.
+- **Levar golpe:** é empurrada, perde o ataque que estava fazendo e fica atordoada 0,35 s.
 - **Fuga:** com **35% de vida ou menos** (depois de 2 socos leves), corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando.
-- **Vida 120:** 3 socos leves, 2 médios ou 1 pesado.
+- **Vida 120:** 3 socos.
 - **Morte:** cai de lado, some depois de 1 s e deixa **1 carne** no chão.
 - Valores [PROPOSTA]: ajustar nos testes. Modelo com ~300 triângulos. Visualizador: `index.html?visualizar=seriema`.
 
@@ -341,7 +346,7 @@ Cada chefe é uma **máquina de estados**. Estados base:
 - **Patrulhando:** anda pela área dele.
 - **Perseguindo:** viu o jogador e vai atrás.
 - **Telegrafando:** mostra um aviso visual antes do ataque (brilho, postura, marca no chão).
-- **Atacando:** executa o golpe. Se acerta, empurra o jogador e cancela a carga dele.
+- **Atacando:** executa o golpe. Se acerta, empurra o jogador e interrompe o golpe dele.
 - **Preso:** depois de certos ataques, uma parte do corpo fica presa no chão. É a janela de vulnerabilidade.
 - **Invocando:** chama mobs pequenos para ajudar.
 - **Fugindo:** foge quando está com pouca vida e pode ir para outra área do mapa.
@@ -349,7 +354,7 @@ Cada chefe é uma **máquina de estados**. Estados base:
 
 Cada chefe escolhe quais estados usa e com quais ataques.
 - **Barra de vida do chefe** embaixo da tela, com o nome dele, que aparece quando ele vê o jogador.
-- **Aviso:** todo ataque de chefe tem postura, **marca vermelha no chão** (onde vai acertar, ficando mais forte até o golpe) e um **"!"** grande em cima dele. Perto do fim do aviso ele **trava a direção**: é a hora de esquivar.
+- **Aviso:** todo ataque de chefe tem postura, **marca vermelha no chão** (onde vai acertar, ficando mais forte até o golpe) e um **"!"** grande em cima dele. Perto do fim do aviso ele **trava a direção**: é a hora de sair do caminho.
 - **Couro grosso [PROPOSTA]:** fora da janela de vulnerabilidade (preso ou se recuperando de um ataque), o chefe leva só **metade do dano**. Isso faz a janela valer a pena.
 
 ## 12.2 Capelobo (primeiro chefe)

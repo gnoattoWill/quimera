@@ -15,8 +15,8 @@
 - [x] 7. O Pai no HUB: zoom, menu de opções e tela de conversa com balão.
 
 ## Combate
-- [x] 8. Mapa de teste com modo de ataque, barra de vida, mãos leves alternando e esquiva com cooldown.
-- [x] 9. Mãos médias e pesadas com carga, movimento lento e perda de carga ao ser acertado.
+- [x] 8. Mapa de teste com modo de ataque, barra de vida e mãos leves alternando.
+- [x] 9. Stamina (golpes gastam e podem errar) e mira travada no chefe ou mob mais perto. *(Antes eram mãos médias/pesadas com carga e esquiva; removidas na mudança do combate.)*
 - [x] 10. Mobs pequenos com IA simples e drop de carne.
 - [x] 11. Primeiro chefe (Capelobo) com a máquina de estados completa.
 - [ ] 12. Desmaio (volta ao tanque e perde a coleta) e fim de missão com contagem de 15 s.
