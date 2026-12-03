@@ -1,8 +1,9 @@
-// Itens no chão para pegar (GDD 10): carne dos mobs e partes dos chefes.
+// Itens no chão para pegar (GDD 10): carne dos mobs, partes dos chefes e materiais de coleta.
 // Cada item gira e flutua um pouco, para chamar a atenção, e é pego quando o jogador passa perto.
 // Os modelos já criados são reaproveitados (os itens pegos ficam escondidos esperando a próxima vez).
 import { criarModeloDaCarne } from './carne.js';
 import { criarModeloDaParteDoCapelobo } from './capelobo.js';
+import { criarModeloDaSucataDeLatao, criarModeloDoBarbatimao, criarModeloDaOrelhaDePau } from './materiais.js';
 
 const DISTANCIA_PARA_PEGAR = 0.9;
 const TEMPO_ANTES_DE_PODER_PEGAR = 0.3; // segundos: dá para ver o item caindo antes de pegar
@@ -14,12 +15,18 @@ const CRIADORES_DOS_MODELOS = {
   carne: criarModeloDaCarne,
   garraDoCapelobo: (opcoes) => criarModeloDaParteDoCapelobo('garra', opcoes),
   peloDoCapelobo: (opcoes) => criarModeloDaParteDoCapelobo('pelo', opcoes),
+  sucataDeLatao: criarModeloDaSucataDeLatao,
+  barbatimao: criarModeloDoBarbatimao,
+  orelhaDePau: criarModeloDaOrelhaDePau,
 };
 
 export const NOMES_DOS_ITENS = {
   carne: 'Carne',
   garraDoCapelobo: 'Garra do Capelobo',
   peloDoCapelobo: 'Pelo do Capelobo',
+  sucataDeLatao: 'Sucata de latão',
+  barbatimao: 'Barbatimão',
+  orelhaDePau: 'Orelha-de-pau',
 };
 
 export function criarItensNoChao(cena, opcoes) {

@@ -2,13 +2,15 @@
 // - bonecos de treino: balançam e mostram o dano quando levam soco (não morrem);
 // - armadilha de espinhos: sobe de tempos em tempos e tira vida (testa a barra de vida e a esquiva);
 // - pedras nas bordas;
-// - seriemas (etapa 10): mobs pequenos que patrulham, perseguem, bicam, fogem e deixam carne.
+// - seriemas (etapa 10): mobs pequenos que patrulham, perseguem, bicam, fogem e deixam carne;
+// - pontos de coleta (etapa 14): sucata de latão, barbatimão e orelha-de-pau.
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
 import { anelRedondo, criarPecaPorAneis, criarFolha } from './geometriaFacetada.js';
 import { OPCOES_DOS_MAPAS, criarCenaDoMapa, criarChao, adicionarPedras } from './cenario.js';
 import { obterMaterial, adicionarPecaComContorno, criarPeca, obterGeometria, CONTORNO_DO_CORPO } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
+import { criarPontosDeColeta } from './materiais.js';
 
 const COR_DO_CEU = 0x3a1c14; // céu alaranjado-escuro de fuligem (clima de Cerrado, GDD 13.1)
 const INICIO_DA_NEBLINA_DO_MAPA = 10;
@@ -47,6 +49,11 @@ export function criarMapaDeTeste() {
   // Seriemas: moram nos cantos, longe dos bonecos e do ponto de partida (não atrapalham o treino)
   const mobsDoMapa = criarMobsDoMapa(cena, [[-9, 3], [9, -6], [-8, -9]], OPCOES_DO_MAPA);
 
+  // Pontos de coleta espalhados (2 de cada)
+  const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, [
+    ['sucata', -4, 2], ['sucata', 5, -9], ['barbatimao', -6, -2], ['barbatimao', 6, 4], ['orelhaDePau', -3, 8], ['orelhaDePau', 3, 9],
+  ], OPCOES_DO_MAPA);
+
   return {
     cena,
     obstaculos,
@@ -58,6 +65,7 @@ export function criarMapaDeTeste() {
     bonecos,
     armadilhas: [armadilha],
     mobsDoMapa,
+    pontosDeColeta,
     chefe: null,
   };
 }

@@ -11,6 +11,7 @@ import { contarTriangulos } from './geometriaFacetada.js';
 import { criarPai } from './pai.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCapelobo, posarCapelobo } from './capelobo.js';
+import { criarModeloDosMateriaisParaVisualizar } from './materiais.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
 const SUAVIDADE_DA_CAMERA = 6;
@@ -23,6 +24,11 @@ const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 // Monstros (mobs e chefes): como criar, como posar, e as poses que o botão de expressão mostra.
 // Cada pose é { nome, valores } com os valores passados para a função de posar.
 const MONSTROS = {
+  // Não é monstro, mas usa a mesma tela: pontos de coleta atrás e materiais soltos na frente
+  materiais: {
+    nome: 'Materiais do Cerrado', criar: criarModeloDosMateriaisParaVisualizar, posar: () => {}, velocidadeDoPasso: 0, distancia: 2.2,
+    poses: [{ nome: 'Normal', valores: {} }],
+  },
   seriema: {
     nome: 'Seriema', criar: criarModeloDaSeriema, posar: posarSeriema, velocidadeDoPasso: 14, distancia: 1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Bicada', valores: { bicada: 1 } }],
@@ -42,7 +48,7 @@ const MONSTROS = {
   },
 };
 
-// tipoDoModelo: 'personagem', 'pai' ou um dos MONSTROS ('seriema', 'capelobo')
+// tipoDoModelo: 'personagem', 'pai' ou um dos MONSTROS ('seriema', 'capelobo', 'materiais')
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
