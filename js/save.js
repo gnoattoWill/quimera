@@ -2,12 +2,12 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 3, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 4, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 3;
+const VERSAO_ATUAL_DO_SAVE = 4;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 
@@ -28,6 +28,7 @@ function criarPersonagemNovo(nome, aparencia) {
     segundosJogados: 0,
     tutorialVisto: false,
     inventario: criarInventarioVazio(),
+    missoesCompletas: [], // ids das missões já completadas (GDD 8, ver missoes.js)
   };
 }
 
@@ -84,6 +85,13 @@ function migrarSave(dados) {
     }
     dados.versao = 3;
   }
+  // Versão 3 -> 4: ganhou a lista de missões completadas (etapa 13)
+  if (dados.versao < 4) {
+    for (const personagem of dados.tanques) {
+      if (personagem) personagem.missoesCompletas = [];
+    }
+    dados.versao = 4;
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
 }
@@ -135,6 +143,14 @@ export function guardarColetaNoInventario(coleta) {
   for (const [material, quantidade] of Object.entries(coleta)) {
     saveAtual.inventario[material] = (saveAtual.inventario[material] || 0) + quantidade;
   }
+  salvarAgora();
+}
+
+// Grava que a missão foi completada (uma vez só, mesmo repetindo a missão) e salva
+export function marcarMissaoComoCompleta(idDaMissao) {
+  const saveAtual = obterSaveAtual();
+  if (!saveAtual) return;
+  if (!saveAtual.missoesCompletas.includes(idDaMissao)) saveAtual.missoesCompletas.push(idDaMissao);
   salvarAgora();
 }
 

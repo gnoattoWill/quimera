@@ -2,9 +2,14 @@
 // - Abrir: o Pai cumprimenta no balão.
 // - Opções que ainda não existem (etapas 13, 15 e 16): o Pai avisa que está construindo.
 // - Conversar: a lista some e o Pai dá uma dica do jogo (uma diferente a cada vez).
-// - Missões: a lista troca pelos lugares para onde ir (provisório até o menu de missões, etapa 13).
+// - Missões: escolhe a dificuldade (★1 a ★5, trancadas com cadeado) e depois a missão (GDD 8).
 // - Sair: fecha o menu.
 // O texto do balão aparece letra por letra; enquanto aparece, o Pai "fala" (boca e gestos).
+
+import { obterSaveAtual } from './save.js';
+import {
+  DIFICULDADES, TREINO, escreverEstrelas, contarMissoesCompletas, contarQuantasFaltamParaLiberar, estaLiberada,
+} from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos depois de terminar de escrever o "em breve"
@@ -32,7 +37,7 @@ const AVISO_EM_BREVE = 'Ainda estou construindo isso! Volte mais tarde, filho.';
 
 // Opções do menu, na ordem do GDD 7. emBreve: ainda não existe (vira aviso do Pai).
 const OPCOES_DO_MENU = [
-  { id: 'missoes', nome: 'Missões' }, // por enquanto mostra os LUGARES_DAS_MISSOES
+  { id: 'missoes', nome: 'Missões' },
   { id: 'bracosNovos', nome: 'Braços novos', emBreve: true },
   { id: 'melhorias', nome: 'Melhorias', emBreve: true },
   { id: 'bracoDireito', nome: 'Alterar braço direito', emBreve: true },
@@ -42,15 +47,12 @@ const OPCOES_DO_MENU = [
   { id: 'sair', nome: 'Sair' },
 ];
 
-// Lugares das missões (provisório até a etapa 13): id do mapa e nome no botão
-const LUGARES_DAS_MISSOES = [
-  { idDoMapa: 'mapaDeTeste', nome: 'Mapa de teste' },
-  { idDoMapa: 'arenaDoCapelobo', nome: 'Arena do Capelobo' },
-];
-const PERGUNTA_DAS_MISSOES = 'Para onde você quer ir, filho? Cuidado com o Capelobo, viu?';
+const PERGUNTA_DA_DIFICULDADE = 'Que desafio você quer hoje, filho? Comece pelas mais fáceis!';
+const PERGUNTA_DA_MISSAO = 'Escolha a missão. Eu fico aqui torcendo!';
+const AVISO_SEM_MISSOES = 'Ainda estou preparando esse lugar. Volte mais tarde, filho!';
 
-// aoEscolherMissoes(idDoMapa): o jogador escolheu um lugar
-export function criarMenuDoPai({ aoSair, aoEscolherMissoes }) {
+// aoEscolherMissao(missao): o jogador escolheu uma missão (ou o treino), ver missoes.js
+export function criarMenuDoPai({ aoSair, aoEscolherMissao }) {
   const interfaceDoPai = document.getElementById('interfaceDoPai');
   const listaDoPai = document.getElementById('listaDoPai');
   const balao = document.getElementById('balaoDoPai');
@@ -101,27 +103,57 @@ export function criarMenuDoPai({ aoSair, aoEscolherMissoes }) {
   // Lista principal: um botão para cada opção
   const botoesDoMenu = OPCOES_DO_MENU.map((opcao) => criarBotao(opcao.nome, () => {
     if (opcao.id === 'sair') fechar();
-    else if (opcao.id === 'missoes') mostrarLugaresDasMissoes();
+    else if (opcao.id === 'missoes') mostrarDificuldades();
     else if (opcao.id === 'conversar') conversar();
     else if (opcao.emBreve) falar(AVISO_EM_BREVE, true);
   }, opcao.emBreve ? ' emBreve' : ''));
 
-  // Lista das missões: os lugares e um botão para voltar
-  const botoesDasMissoes = [
-    ...LUGARES_DAS_MISSOES.map((lugar) => criarBotao(lugar.nome, () => {
-      fechar();
-      aoEscolherMissoes(lugar.idDoMapa);
-    })),
-    criarBotao('Voltar', () => {
-      listaDoPai.replaceChildren(...botoesDoMenu);
-      balao.hidden = true;
-    }),
-  ];
-  listaDoPai.replaceChildren(...botoesDoMenu);
+  function voltarAoMenu() {
+    listaDoPai.replaceChildren(...botoesDoMenu);
+    balao.hidden = true;
+  }
 
-  function mostrarLugaresDasMissoes() {
-    listaDoPai.replaceChildren(...botoesDasMissoes);
-    falar(PERGUNTA_DAS_MISSOES);
+  function entrarNaMissao(missao) {
+    fechar();
+    aoEscolherMissao(missao);
+  }
+
+  // Missões > dificuldades (GDD 8): ★ liberada mostra quantas já completou; trancada mostra
+  // um cadeado e o Pai diz quantas faltam na anterior. A lista é refeita toda vez (o save muda).
+  function mostrarDificuldades() {
+    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
+    const botoes = DIFICULDADES.map((dificuldade, indice) => {
+      const estrelas = escreverEstrelas(dificuldade.estrelas);
+      if (!estaLiberada(indice, missoesCompletas)) {
+        const anterior = DIFICULDADES[indice - 1];
+        const faltam = contarQuantasFaltamParaLiberar(anterior, missoesCompletas);
+        const aviso = anterior.missoes.length === 0 || !estaLiberada(indice - 1, missoesCompletas)
+          ? 'Primeiro libere ' + escreverEstrelas(anterior.estrelas) + ', filho.'
+          : 'Complete mais ' + faltam + (faltam === 1 ? ' missão' : ' missões') + ' de ' + escreverEstrelas(anterior.estrelas) + ' para liberar.';
+        return criarBotao('🔒 ' + estrelas, () => falar(aviso, true), ' emBreve');
+      }
+      if (dificuldade.missoes.length === 0) {
+        return criarBotao(estrelas + ' ' + dificuldade.bioma, () => falar(AVISO_SEM_MISSOES, true), ' emBreve');
+      }
+      const completas = contarMissoesCompletas(dificuldade, missoesCompletas);
+      return criarBotao(estrelas + ' ' + dificuldade.bioma + ' (' + completas + '/' + dificuldade.missoes.length + ')', () => mostrarMissoes(dificuldade));
+    });
+    botoes.push(criarBotao('Treino', () => entrarNaMissao(TREINO)));
+    botoes.push(criarBotao('Voltar', voltarAoMenu));
+    listaDoPai.replaceChildren(...botoes);
+    falar(PERGUNTA_DA_DIFICULDADE);
+  }
+
+  // Missões de uma dificuldade: ✓ nas já completadas (dá para repetir)
+  function mostrarMissoes(dificuldade) {
+    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
+    const botoes = dificuldade.missoes.map((missao) => {
+      const estaCompleta = missoesCompletas.includes(missao.id);
+      return criarBotao((estaCompleta ? '✓ ' : '') + missao.nome, () => entrarNaMissao(missao), estaCompleta ? ' completa' : '');
+    });
+    botoes.push(criarBotao('Voltar', mostrarDificuldades));
+    listaDoPai.replaceChildren(...botoes);
+    falar(PERGUNTA_DA_MISSAO);
   }
 
   // Tocar no balão termina de escrever o texto na hora
