@@ -13,7 +13,7 @@ import {
 } from './camera.js';
 import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado, obterSaveAtual, marcarTutorialComoVisto } from './save.js';
+import { contarTempoJogado, obterSaveAtual, obterMaosEquipadas, marcarTutorialComoVisto } from './save.js';
 import { criarTutorial } from './tutorial.js';
 import { criarMenuDoPai } from './menuDoPai.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
@@ -47,6 +47,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       tutorial.pausar(false);
     },
     aoEscolherMissao: (missao) => aoIrParaAMissao(missao),
+    // Trocou ou melhorou uma mão: veste o personagem de novo (ele está ao lado do Pai)
+    aoTrocarMaos: () => vestirJogador(jogador, obterSaveAtual().aparencia, obterMaosEquipadas()),
   });
 
   function medirDistanciaAteOPai() {
@@ -78,7 +80,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     esvaziarTanque(tanque);
     posicionarAberturaDoTanque(tanque, 1, 0, 1);
     obstaculo.raio = 0;
-    vestirJogador(jogador, obterSaveAtual().aparencia);
+    vestirJogador(jogador, obterSaveAtual().aparencia, obterMaosEquipadas());
     jogador.modelo.visible = true;
     jogador.sombra.visible = true;
     jogador.modelo.position.set(pai.modelo.position.x + 1.6, 0, pai.modelo.position.z + 1.4);
@@ -124,7 +126,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       mostrarSavesNosTanques(mundo);
       esvaziarTanque(mundo.tanquesDoHub[indiceDoTanque].tanque);
 
-      vestirJogador(jogador, obterSaveAtual().aparencia);
+      vestirJogador(jogador, obterSaveAtual().aparencia, obterMaosEquipadas());
       jogador.modelo.visible = true;
       comecarDespertar(despertar, mundo.tanquesDoHub[indiceDoTanque], ESCALA_DOS_TANQUES_DO_HUB, jogador);
 

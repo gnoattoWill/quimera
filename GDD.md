@@ -214,7 +214,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
   6. **Fabricar itens:** criar itens de cura, buff e status com materiais de coleta.
   7. **Conversar**
   8. **Sair**
-- Enquanto as opções 1 a 6 não existem (etapas 13, 15 e 16), elas aparecem apagadas e o Pai responde no balão: "Ainda estou construindo isso! Volte mais tarde, filho."
+- Enquanto a opção 6 (Fabricar itens) não existe (etapa 16), ela aparece apagada e o Pai responde no balão: "Ainda estou construindo isso! Volte mais tarde, filho."
 - **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
 - **Conversar:** a lista some, o pai vai para o **centro da tela** e aparece um **balão de fala no topo**, com botões **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o Pai fala (boca abrindo e fechando, cabeça e mão gesticulando); tocar no balão mostra o texto inteiro na hora.
 - **O que o Pai fala (por enquanto):** dicas carinhosas sobre o jogo (andar, zoom, missões, mira travada, stamina, mãos novas, desmaio, materiais), uma diferente a cada conversa.
@@ -358,7 +358,24 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 
 - Mãos incomuns e raras **já começam mais fortes**. No nível máximo, as três raridades ficam com **força parecida**.
 - Cada melhoria **custa mais** que a anterior e exige **materiais cada vez mais raros** (metais + partes do chefe correspondente).
-- **A dificuldade da missão define a raridade** da mão feita com aquele chefe. Sugestão: ★1–2 comum, ★3–4 incomum, ★5 rara [PROPOSTA].
+- **A dificuldade da missão define a raridade** da mão feita com aquele chefe. Sugestão: ★1–2 comum, ★3–4 incomum, ★5 rara [PROPOSTA]. Por enquanto só há missões ★, então toda mão criada é **comum** (as partes ainda não guardam de que dificuldade vieram).
+
+### 11.2 Mãos criadas (etapa 15)
+- **Cada mão criada é uma só:** vai num braço de cada vez. Para ter a mesma mão nos dois braços, o Pai cria duas. As duas **mãos iniciais** existem sempre.
+- **Dano:** dano base × (1 + bônus da raridade + 10% por nível). Bônus: comum 0, incomum +20%, rara +40%.
+
+| Mão | Dano base | Para criar | Partes nas melhorias |
+|---|---|---|---|
+| Mão inicial | 40 | (já vem) | só sucata de latão |
+| Garras do Capelobo | 55 | 2 Pelos do Capelobo + 1 Garra do Capelobo | pelo (e garra a partir do +4) |
+
+- **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). As mãos iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
+- **Visual da Garras do Capelobo:** mão peluda marrom, pulseira de latão e três garras de osso saindo dos nós dos dedos (a do meio maior).
+- **No menu do Pai:**
+  - **Braços novos:** mostra as mãos para as quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Criar** gasta as partes. Depois dá para **Equipar agora**.
+  - **Melhorias:** mostra as mãos que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
+  - **Alterar braço direito/esquerdo:** lista todas as mãos com o dano; **✓** na que está no braço. Tocar equipa na hora (o personagem ao lado do Pai já aparece com a mão nova). Se a mão estava no outro braço, os dois braços trocam.
+- **Save (versão 5):** `maos` (lista com id, tipo, raridade e nível), `maoDireita`, `maoEsquerda` e `proximoIdDeMao`.
 
 ## 12. Mobs pequenos
 - São **animais da fauna do bioma** do mapa, na versão sombria e steampunk do jogo [PROPOSTA]. Exemplos: emas e seriemas no Cerrado, cachorros-do-mato na Caatinga, piranhas e capivaras no Pantanal.
@@ -372,7 +389,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Aviso:** para a 1,7 m, puxa o pescoço para trás, eriça o topete, treme (0,55 s: dá tempo de sair do caminho). Sem "!" em cima dela.
 - **Bicada:** bote de 0,6 m para a frente, dano **10**. Depois fica **0,8 s parada de bico baixo**: a hora boa de bater.
 - **Levar golpe:** é empurrada, perde o ataque que estava fazendo e fica atordoada 0,35 s.
-- **Fuga:** com **35% de vida ou menos** (depois de 2 socos leves), corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando.
+- **Fuga:** com **35% de vida ou menos** (depois de 2 socos), corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando. Depois de **3,5 s** perde o medo e volta a perseguir; foge **uma vez só** por vida (depois luta até o fim).
 - **Vida 120:** 3 socos.
 - **Morte:** cai de lado, some depois de 1 s e deixa **1 carne** no chão.
 - Valores [PROPOSTA]: ajustar nos testes. Modelo com ~300 triângulos. Visualizador: `index.html?visualizar=seriema`.

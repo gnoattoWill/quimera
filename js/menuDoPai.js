@@ -1,12 +1,17 @@
 // Menu do Pai (GDD 7): lista de opções à direita e balão de fala no topo.
 // - Abrir: o Pai cumprimenta no balão.
-// - Opções que ainda não existem (etapas 13, 15 e 16): o Pai avisa que está construindo.
+// - Opções que ainda não existem (etapa 16): o Pai avisa que está construindo.
+// - Braços novos, Melhorias e Alterar braço (etapa 15): mãos feitas com partes de chefe (maos.js).
 // - Conversar: a lista some e o Pai dá uma dica do jogo (uma diferente a cada vez).
 // - Missões: escolhe a dificuldade (★1 a ★5, trancadas com cadeado) e depois a missão (GDD 8).
 // - Sair: fecha o menu.
 // O texto do balão aparece letra por letra; enquanto aparece, o Pai "fala" (boca e gestos).
 
-import { obterSaveAtual } from './save.js';
+import { obterSaveAtual, criarMaoNova, melhorarMao, equiparMao } from './save.js';
+import {
+  TIPOS_DE_MAO, RARIDADES, calcularDanoDaMao, calcularCustoDaMelhoria, escreverNomeDaMao, temMateriais, temAlgumMaterial,
+} from './maos.js';
+import { NOMES_DOS_ITENS } from './coleta.js';
 import {
   DIFICULDADES, TREINO, escreverEstrelas, contarMissoesCompletas, contarQuantasFaltamParaLiberar, estaLiberada,
 } from './missoes.js';
@@ -38,21 +43,26 @@ const AVISO_EM_BREVE = 'Ainda estou construindo isso! Volte mais tarde, filho.';
 // Opções do menu, na ordem do GDD 7. emBreve: ainda não existe (vira aviso do Pai).
 const OPCOES_DO_MENU = [
   { id: 'missoes', nome: 'Missões' },
-  { id: 'bracosNovos', nome: 'Braços novos', emBreve: true },
-  { id: 'melhorias', nome: 'Melhorias', emBreve: true },
-  { id: 'bracoDireito', nome: 'Alterar braço direito', emBreve: true },
-  { id: 'bracoEsquerdo', nome: 'Alterar braço esquerdo', emBreve: true },
+  { id: 'bracosNovos', nome: 'Braços novos' },
+  { id: 'melhorias', nome: 'Melhorias' },
+  { id: 'bracoDireito', nome: 'Alterar braço direito' },
+  { id: 'bracoEsquerdo', nome: 'Alterar braço esquerdo' },
   { id: 'fabricar', nome: 'Fabricar itens', emBreve: true },
   { id: 'conversar', nome: 'Conversar' },
   { id: 'sair', nome: 'Sair' },
 ];
 
+const PERGUNTA_DO_BRACO_NOVO = 'Me dê as partes certas que eu faço uma mão novinha para você!';
+const PERGUNTA_DA_MELHORIA = 'Qual mão vamos deixar mais forte?';
+const AVISO_SEM_PARTES = 'Você ainda não tem partes de chefe, filho. Derrote o Capelobo e me traga o pelo e a garra dele!';
+const AVISO_SEM_MELHORIAS = 'Para melhorar, preciso de sucata de latão (e partes do chefe, nas mãos de chefe). Traga das missões!';
 const PERGUNTA_DA_DIFICULDADE = 'Que desafio você quer hoje, filho? Comece pelas mais fáceis!';
 const PERGUNTA_DA_MISSAO = 'Escolha a missão. Eu fico aqui torcendo!';
 const AVISO_SEM_MISSOES = 'Ainda estou preparando esse lugar. Volte mais tarde, filho!';
 
 // aoEscolherMissao(missao): o jogador escolheu uma missão (ou o treino), ver missoes.js
-export function criarMenuDoPai({ aoSair, aoEscolherMissao }) {
+// aoTrocarMaos(): as mãos equipadas mudaram (a tela veste o personagem de novo)
+export function criarMenuDoPai({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
   const interfaceDoPai = document.getElementById('interfaceDoPai');
   const listaDoPai = document.getElementById('listaDoPai');
   const balao = document.getElementById('balaoDoPai');
@@ -105,8 +115,126 @@ export function criarMenuDoPai({ aoSair, aoEscolherMissao }) {
     if (opcao.id === 'sair') fechar();
     else if (opcao.id === 'missoes') mostrarDificuldades();
     else if (opcao.id === 'conversar') conversar();
+    else if (opcao.id === 'bracosNovos') mostrarBracosNovos();
+    else if (opcao.id === 'melhorias') mostrarMelhorias();
+    else if (opcao.id === 'bracoDireito') mostrarTrocaDeBraco('direita');
+    else if (opcao.id === 'bracoEsquerdo') mostrarTrocaDeBraco('esquerda');
     else if (opcao.emBreve) falar(AVISO_EM_BREVE, true);
   }, opcao.emBreve ? ' emBreve' : ''));
+
+  // ---------- Mãos (etapa 15, GDD 7 e 11) ----------
+
+  // "2 Pelo do Capelobo (tem 1), 1 Garra do Capelobo (tem 0)"
+  function escreverCusto(custo) {
+    const inventario = obterSaveAtual().inventario;
+    return Object.entries(custo)
+      .map(([material, quantidade]) => quantidade + ' ' + NOMES_DOS_ITENS[material] + ' (tem ' + (inventario[material] || 0) + ')')
+      .join(', ');
+  }
+
+  // Lista com os botões dados e um Voltar para o menu principal
+  function mostrarSubmenu(botoes, fala) {
+    botoes.push(criarBotao('Voltar', voltarAoMenu));
+    listaDoPai.replaceChildren(...botoes);
+    falar(fala);
+  }
+
+  // Braços novos: só os tipos para os quais o jogador tem pelo menos um material
+  function mostrarBracosNovos() {
+    const inventario = obterSaveAtual().inventario;
+    const tipos = Object.entries(TIPOS_DE_MAO).filter(([, tipo]) => tipo.custoParaCriar && temAlgumMaterial(inventario, tipo.custoParaCriar));
+    if (tipos.length === 0) {
+      mostrarSubmenu([], AVISO_SEM_PARTES);
+      return;
+    }
+    mostrarSubmenu(tipos.map(([idDoTipo, tipo]) => criarBotao(tipo.nome, () => mostrarReceita(idDoTipo))), PERGUNTA_DO_BRACO_NOVO);
+  }
+
+  function mostrarReceita(idDoTipo) {
+    const tipo = TIPOS_DE_MAO[idDoTipo];
+    const podeCriar = temMateriais(obterSaveAtual().inventario, tipo.custoParaCriar);
+    const fala = tipo.nome + ': dano ' + tipo.danoBase + '. Preciso de ' + escreverCusto(tipo.custoParaCriar) + '.';
+    listaDoPai.replaceChildren(
+      criarBotao('Criar', () => {
+        if (!criarMaoNova(idDoTipo)) {
+          falar('Faltam partes, filho! ' + fala);
+          return;
+        }
+        mostrarSubmenu([criarBotao('Equipar agora', mostrarEscolhaDoBraco)], 'Pronto! ' + tipo.nome + ' novinha! Quer colocar num braço?');
+      }, podeCriar ? '' : ' emBreve'),
+      criarBotao('Voltar', mostrarBracosNovos)
+    );
+    falar(fala);
+  }
+
+  // Melhorias: mãos que ainda podem subir de nível e para as quais há algum material
+  function mostrarMelhorias() {
+    const save = obterSaveAtual();
+    const maos = save.maos.filter((mao) => {
+      const custo = calcularCustoDaMelhoria(mao);
+      return custo && temAlgumMaterial(save.inventario, custo);
+    });
+    if (maos.length === 0) {
+      mostrarSubmenu([], AVISO_SEM_MELHORIAS);
+      return;
+    }
+    mostrarSubmenu(maos.map((mao) => criarBotao(escreverNomeDaMao(mao) + escreverOndeEsta(mao), () => mostrarMelhoria(mao))), PERGUNTA_DA_MELHORIA);
+  }
+
+  function mostrarMelhoria(mao) {
+    const custo = calcularCustoDaMelhoria(mao);
+    const podeMelhorar = temMateriais(obterSaveAtual().inventario, custo);
+    const danoAgora = calcularDanoDaMao(mao);
+    const danoDepois = calcularDanoDaMao({ ...mao, nivel: mao.nivel + 1 });
+    const fala = escreverNomeDaMao(mao) + ' (' + RARIDADES[mao.raridade].nome + ', máx. +' + RARIDADES[mao.raridade].nivelMaximo +
+      '): dano ' + danoAgora + ' → ' + danoDepois + '. Preciso de ' + escreverCusto(custo) + '.';
+    listaDoPai.replaceChildren(
+      criarBotao('Melhorar', () => {
+        if (!melhorarMao(mao.id)) {
+          falar('Faltam materiais, filho! ' + fala);
+          return;
+        }
+        aoTrocarMaos();
+        mostrarSubmenu([], 'Pronto! ' + escreverNomeDaMao(mao) + ' agora dá ' + calcularDanoDaMao(mao) + ' de dano!');
+      }, podeMelhorar ? '' : ' emBreve'),
+      criarBotao('Voltar', mostrarMelhorias)
+    );
+    falar(fala);
+  }
+
+  // " (dir.)" / " (esq.)" se a mão está equipada
+  function escreverOndeEsta(mao) {
+    const save = obterSaveAtual();
+    if (save.maoDireita === mao.id) return ' (dir.)';
+    if (save.maoEsquerda === mao.id) return ' (esq.)';
+    return '';
+  }
+
+  // Depois de criar: escolhe em qual braço colocar
+  function mostrarEscolhaDoBraco() {
+    mostrarSubmenu([
+      criarBotao('Braço direito', () => mostrarTrocaDeBraco('direita')),
+      criarBotao('Braço esquerdo', () => mostrarTrocaDeBraco('esquerda')),
+    ], 'Em qual braço?');
+  }
+
+  // Alterar braço: todas as mãos; a do braço tem ✓. Tocar equipa na hora (o personagem muda do lado do Pai).
+  function mostrarTrocaDeBraco(lado) {
+    const save = obterSaveAtual();
+    const idNoBraco = lado === 'direita' ? save.maoDireita : save.maoEsquerda;
+    const botoes = save.maos.map((mao) => {
+      const estaNoBraco = mao.id === idNoBraco;
+      return criarBotao((estaNoBraco ? '✓ ' : '') + escreverNomeDaMao(mao) + (estaNoBraco ? '' : escreverOndeEsta(mao)) + ' · ' + calcularDanoDaMao(mao), () => {
+        equiparMao(lado, mao.id);
+        aoTrocarMaos();
+        mostrarTrocaDeBraco(lado);
+        falar('Prontinho! ' + escreverNomeDaMao(mao) + ' no braço ' + (lado === 'direita' ? 'direito' : 'esquerdo') + '.');
+      }, estaNoBraco ? ' completa' : '');
+    });
+    botoes.push(criarBotao('Voltar', voltarAoMenu));
+    listaDoPai.replaceChildren(...botoes);
+    falar('Qual mão vai no braço ' + (lado === 'direita' ? 'direito' : 'esquerdo') + '? O número é o dano.');
+  }
 
   function voltarAoMenu() {
     listaDoPai.replaceChildren(...botoesDoMenu);

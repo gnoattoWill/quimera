@@ -1,7 +1,8 @@
 // O personagem do jogador: aparência, movimento e colisão.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
-import { montarPersonagem } from './personagem.js';
+import { montarPersonagem, colocarNaMao } from './personagem.js';
+import { criarModeloDaMao } from './maos.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 
 const VELOCIDADE_DO_JOGADOR = 5.5; // metros por segundo com o joystick no máximo
@@ -36,8 +37,14 @@ export function criarJogador() {
 }
 
 // Monta o corpo do jogador com a aparência escolhida na criação de personagem
-export function vestirJogador(jogador, aparencia) {
+// maosEquipadas (opcional): { direita, esquerda } do save; as mãos de chefe trocam a mão de pele
+export function vestirJogador(jogador, aparencia, maosEquipadas = null) {
   jogador.juntas = montarPersonagem(jogador.partesDoCorpo, aparencia, { usarCurvatura: true });
+  if (!maosEquipadas) return;
+  for (const lado of ['direita', 'esquerda']) {
+    const modeloDaMao = criarModeloDaMao(maosEquipadas[lado].tipo, { usarCurvatura: true });
+    if (modeloDaMao) colocarNaMao(jogador.juntas, lado, modeloDaMao);
+  }
 }
 
 // Move o jogador conforme o joystick. A câmera não gira, então

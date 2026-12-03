@@ -24,7 +24,7 @@
 ## Progressão
 - [x] 13. Menu de missões: dificuldades, tipos de missão e desbloqueio por metade completada.
 - [x] 14. Materiais de coleta no mapa (metais, ervas, fungos).
-- [ ] 15. Braços novos, raridades e melhorias com o Pai.
+- [x] 15. Braços novos, raridades e melhorias com o Pai.
 - [ ] 16. Fabricação de itens, escolha de 10 itens e uso com o quadradinho do HUD.
 - [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
 
