@@ -195,8 +195,10 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
-- **Quadradinho do item** selecionado, à direita, embaixo do botão Voltar ao HUB: ícone, quantidade no canto e nome embaixo. Pula ao trocar de item, fica cinza com a mira travada e some quando a mochila está vazia.
-- **Buffs ligados**, embaixo do quadradinho, com o tempo que falta (ex.: ⚔️ 24s).
+- **Itens**, **à esquerda das barras de vida e stamina**: um quadrado no meio com o item selecionado (ícone e quantidade no canto) e, atrás dele, **dois quadrados menores e mais escuros** com o item anterior e o próximo, mostrando só metade. Com 2 tipos de item, o outro aparece só à direita; com 1, sem vizinhos. Pula ao trocar de item, fica cinza com a mira travada e some quando a mochila está vazia (as barras voltam a ocupar a largura toda).
+- **Buffs ligados**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da stamina. **Piscam nos últimos 5 segundos.** Ao usar um buff, só o ícone sobe em cima do personagem.
+- **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
+- **Sem contador de carne**: o "+1 Carne" que sobe ao pegar já avisa.
 - **Barra de stamina**: fina e amarela, logo abaixo da barra de vida. Quando a stamina fica baixa a ponto de os golpes poderem errar, ela fica laranja e pisca.
 - **Marcador da mira travada**: seta vermelha pulando em cima do inimigo travado.
 - **"ERROU!"**: texto cinza em cima do inimigo quando um golpe erra por falta de stamina.
@@ -320,7 +322,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 | **Carne** (drop dos mobs) | itens de cura |
 | **Partes de chefes** | criar mãos novas e melhorar a mão do mesmo chefe (Capelobo: pelo e garra) |
 
-- **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. Um contador de carne aparece no HUD. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
+- **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
 - Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
 - **Materiais do Cerrado (etapa 14):**
 

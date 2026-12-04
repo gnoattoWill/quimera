@@ -29,22 +29,25 @@
     <div id="barraDeStamina"><div id="preenchimentoDaStamina"></div></div>
     <!-- Marcador em cima do inimigo da mira travada -->
     <div id="marcadorDaMira" hidden></div>
-    <!-- Objetivo da missão (ex.: "Seriemas 1/3") -->
+    <!-- Objetivo da missão (ex.: "Seriemas 1/3"): aparece quando muda e some esmaecendo -->
     <div id="objetivoDaMissao" hidden></div>
-    <div id="contadorDeCarne"><span class="iconeDaCarne">🍖</span> <span id="textoDaCarne">0</span></div>
     <div id="avisoDeVitoria" hidden></div>
     <!-- Fim da missão: contagem regressiva até voltar ao HUB -->
     <div id="contagemDoFim" hidden></div>
     <button type="button" id="botaoVoltarAoHub">Voltar ao HUB</button>
-    <!-- Quadradinho do item selecionado (GDD 6, etapa 16): ícone, quantidade e nome.
-         Fica apagado com a mira travada (os itens só funcionam com a mira solta). -->
-    <div id="quadradinhoDoItem" hidden>
-      <div id="iconeDoItem"></div>
-      <div id="quantidadeDoItem"></div>
-      <div id="nomeDoItem"></div>
+    <!-- Itens (GDD 6, etapa 16), à esquerda das barras: o item selecionado no meio e,
+         atrás dele, metade do item anterior e do próximo (menores e mais escuros).
+         Fica cinza com a mira travada (os itens só funcionam com a mira solta). -->
+    <div id="carrosselDeItens" hidden>
+      <div id="itemAnterior" class="itemVizinho"></div>
+      <div id="itemProximo" class="itemVizinho"></div>
+      <div id="quadradinhoDoItem">
+        <div id="iconeDoItem"></div>
+        <div id="quantidadeDoItem"></div>
+      </div>
     </div>
-    <!-- Buffs ligados e quanto tempo falta (ex.: ⚔️ 24s) -->
-    <div id="buffsAtivos"></div>
+    <!-- Buffs ligados: só os ícones, que piscam quando estão perto de acabar -->
+    <div id="buffsAtivos"><span id="buffDeDano" hidden></span><span id="buffDeVelocidade" hidden></span></div>
   </div>
   <!-- Números de dano subindo em cima de quem levou o golpe -->
   <div id="numerosDeDano"></div>

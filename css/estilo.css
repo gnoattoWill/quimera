@@ -490,71 +490,103 @@ html, body {
   border-radius: 10px;
 }
 
-/* Quadradinho do item (etapa 16): embaixo do botão Voltar ao HUB, à direita */
-#quadradinhoDoItem {
+/* Itens (etapa 16): à esquerda das barras de vida e stamina.
+   O quadrado do meio é o item selecionado; os vizinhos ficam atrás, menores e mais escuros,
+   mostrando só metade. Com itens, as barras começam depois do carrossel. */
+#hudDoCombate.comItens #barraDeVida,
+#hudDoCombate.comItens #barraDeStamina {
+  left: 118px;
+}
+
+#carrosselDeItens {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 150px);
-  right: 12px;
-  width: 64px;
-  height: 64px;
-  border: 3px solid #0c0610;
-  border-radius: 10px;
-  background: #fff4d6;
-  box-shadow: 0 3px 0 #0c0610;
+  top: calc(env(safe-area-inset-top) + 35px);
+  left: 10px;
+  width: 100px;
+  height: 56px;
   transition: opacity 0.2s, filter 0.2s;
 }
 
-#quadradinhoDoItem.miraTravada {
+#carrosselDeItens.miraTravada {
   opacity: 0.45;
   filter: grayscale(1);
 }
 
+#quadradinhoDoItem,
+.itemVizinho {
+  position: absolute;
+  border: 3px solid #0c0610;
+  border-radius: 10px;
+  background: #fff4d6;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+#quadradinhoDoItem {
+  left: 22px;
+  top: 0;
+  width: 56px;
+  height: 56px;
+  box-shadow: 0 3px 0 #0c0610;
+}
+
 #quadradinhoDoItem.trocou {
-  animation: pularContador 0.25s ease-out;
+  animation: pularItem 0.25s ease-out;
 }
 
 #iconeDoItem {
-  font-size: 34px;
-  line-height: 58px;
-  text-align: center;
+  font-size: 30px;
+  line-height: 50px;
 }
 
-/* Quantidade no canto de baixo, como nos RPGs */
+/* Vizinhos: metade fica escondida atrás do quadrado do meio */
+.itemVizinho {
+  top: 7px;
+  width: 42px;
+  height: 42px;
+  font-size: 22px;
+  line-height: 36px;
+  filter: brightness(0.5);
+}
+
+#itemAnterior { left: 0; }
+#itemProximo { left: 58px; }
+
+/* Quantidade no canto de baixo do item do meio, como nos RPGs */
 #quantidadeDoItem {
   position: absolute;
-  right: -8px;
-  bottom: -8px;
-  min-width: 24px;
+  right: -10px;
+  bottom: -10px;
+  min-width: 22px;
   padding: 0 4px;
   border: 3px solid #0c0610;
   border-radius: 12px;
-  font: bold 14px/18px sans-serif;
-  text-align: center;
+  font: bold 13px/16px sans-serif;
   color: #fff;
   background: #5a1a2a;
 }
 
-#nomeDoItem {
-  position: absolute;
-  top: 70px;
-  right: -4px;
-  white-space: nowrap;
-  font: bold 12px sans-serif;
-  color: #fff;
-  -webkit-text-stroke: 3px #0c0610;
-  paint-order: stroke fill;
-}
-
+/* Buffs ligados: ícones embaixo da stamina; piscam quando estão perto de acabar */
 #buffsAtivos {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 240px);
-  right: 12px;
-  text-align: right;
-  font: bold 16px sans-serif;
-  color: #ffd23a;
-  -webkit-text-stroke: 3px #0c0610;
-  paint-order: stroke fill;
-  white-space: pre;
+  top: calc(env(safe-area-inset-top) + 90px);
+  left: 12px;
+  display: flex;
+  gap: 6px;
+  font-size: 24px;
+  filter: drop-shadow(2px 2px 0 #0c0610);
+}
+
+#hudDoCombate.comItens #buffsAtivos {
+  left: 118px;
+}
+
+#buffsAtivos .acabando {
+  animation: piscarBuff 0.4s steps(2) infinite;
+}
+
+@keyframes piscarBuff {
+  to { opacity: 0.15; }
 }
 
 /* Estrela de impacto: duas estrelas sobrepostas (preta por fora, amarela por dentro) */
@@ -604,23 +636,7 @@ html, body {
   to { opacity: 0; }
 }
 
-#contadorDeCarne {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 140px);
-  left: 12px;
-  padding: 2px 12px;
-  border: 3px solid #0c0610;
-  border-radius: 8px;
-  font: bold 18px sans-serif;
-  color: #fff;
-  background: #5a1a2a;
-}
-
-#contadorDeCarne.pegou {
-  animation: pularContador 0.35s ease-out;
-}
-
-@keyframes pularContador {
+@keyframes pularItem {
   40% { transform: scale(1.35); }
 }
 
@@ -911,17 +927,30 @@ html, body {
   border-color: #ffd23a;
 }
 
-/* Objetivo da missão: embaixo da stamina, à esquerda */
+/* Objetivo da missão: retângulo pequeno no canto esquerdo. Aparece quando o objetivo
+   muda (ex.: pegou carne, matou um mob) e some esmaecendo logo depois. */
 #objetivoDaMissao {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 92px);
-  left: 12px;
-  padding: 4px 10px;
+  top: calc(env(safe-area-inset-top) + 130px);
+  left: 10px;
+  padding: 3px 8px;
   border: 3px solid #0c0610;
-  border-radius: 8px;
-  font: bold 15px sans-serif;
+  border-radius: 6px;
+  font: bold 13px sans-serif;
   color: #0c0610;
   background: #fff4d6;
+  opacity: 0;
+}
+
+#objetivoDaMissao.mostrando {
+  animation: mostrarObjetivo 3s ease-out forwards;
+}
+
+@keyframes mostrarObjetivo {
+  0% { opacity: 0; transform: translateX(-16px); }
+  10% { opacity: 1; transform: none; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 #objetivoDaMissao.cumprida {
