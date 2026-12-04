@@ -16,6 +16,7 @@ import {
   CONTORNO_DA_CABECA, CONTORNO_DO_CORPO, CONTORNO_DAS_MAOS_E_BOTAS, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { criarMachucados } from './efeitosDoChefe.js';
 
 const COR_DO_PELO = 0x5a4a3e; // marrom-acinzentado
 const COR_DO_PELO_CLARO = 0x8a7a68;
@@ -281,12 +282,32 @@ export function criarModeloDoCapelobo(opcoes = {}) {
     peDireito: pes[0], peEsquerdo: pes[1],
   };
   posarCapelobo(partes, {});
+  const machucados = criarMachucados(listarLocaisDosMachucados(partes), opcoes);
 
   // O tamanho fica num grupo de dentro: o de fora pode ser esticado pelos efeitos
   modelo.scale.setScalar(ESCALA_DO_CAPELOBO);
   const grupoDeFora = new THREE.Group();
   grupoDeFora.add(modelo);
-  return { modelo: grupoDeFora, partes };
+  return { modelo: grupoDeFora, partes, machucados };
+}
+
+// Onde os machucados aparecem, na ordem (os primeiros aparecem com pouco dano).
+// Espalhados pelo corpo todo, para dar para ver de qualquer lado.
+function listarLocaisDosMachucados(partes) {
+  return [
+    { junta: partes.tronco, centro: [0, 0.5, 0], direcao: [0, 0, 1], tamanho: 0.49, tipo: 'arranhao', giro: 0.3 },
+    { junta: partes.ombroDireito, centro: [0, -0.35, 0], direcao: [0, 0, 1], tamanho: 0.35, tipo: 'corte', giro: 0.2 },
+    { junta: partes.pernaEsquerda, centro: [0, -0.2, 0], direcao: [0.3, 0, 1], tamanho: 0.38, tipo: 'arranhao', giro: -0.4 },
+    { junta: partes.tronco, centro: [0, 0.7, 0], direcao: [0.6, 0, -1], tamanho: 0.55, tipo: 'arranhao', giro: 0.6 },
+    { junta: partes.cotoveloEsquerdo, centro: [0, -0.3, 0], direcao: [0, 0, 1], tamanho: 0.43, tipo: 'arranhao', giro: 1.2 },
+    { junta: partes.cabeca, centro: [0, 0, 0.05], direcao: [0.3, 1, 0.2], tamanho: 0.32, tipo: 'corte', giro: 0.8 },
+    { junta: partes.tronco, centro: [0, 0.3, 0], direcao: [1, 0, 0.3], tamanho: 0.43, tipo: 'corte', giro: -0.3 },
+    { junta: partes.cotoveloDireito, centro: [0, -0.35, 0], direcao: [-1, 0, 0.2], tamanho: 0.43, tipo: 'corte', giro: 0.5 },
+    { junta: partes.pernaDireita, centro: [0, -0.2, 0], direcao: [-0.3, 0, 1], tamanho: 0.38, tipo: 'corte', giro: 0.9 },
+    { junta: partes.ombroEsquerdo, centro: [0, -0.3, 0], direcao: [0.5, 0, 1], tamanho: 0.38, tipo: 'arranhao', giro: -0.8 },
+    { junta: partes.tronco, centro: [0, 0.45, 0], direcao: [-0.6, 0, -1], tamanho: 0.52, tipo: 'corte', giro: 1.4 },
+    { junta: partes.cotoveloEsquerdo, centro: [0, -0.4, 0], direcao: [1, 0, 0.1], tamanho: 0.41, tipo: 'corte', giro: -0.6 },
+  ];
 }
 
 // Pose do Capelobo a cada quadro. Tudo de 0 a 1, somado a partir da pose de pé:
@@ -296,16 +317,20 @@ export function criarModeloDoCapelobo(opcoes = {}) {
 // - tremida: puxões tentando soltar as garras (preso);
 // - investida: corpo baixo, cabeça à frente e braços para trás (aviso e corrida da investida);
 // - lingua: quanto a língua está esticada; mira: cabeça apontando para a frente (ataque da língua);
-// - emPe: corpo ereto e braços abertos (giro e urro); urro: cabeça para cima, boca para o céu.
+// - emPe: corpo ereto e braços abertos (giro e urro); urro: cabeça para cima, boca para o céu;
+// - cansaco: pouca vida, cansado: mais curvado, cabeça e braços caídos, ofegando
+//   (faseDoOfego: o peito sobe e desce rápido no ritmo do bafo).
 export function posarCapelobo(partes, {
   fasePasso = 0, corrida = 0, ergue = 0, crava = 0, tremida = 0, investida = 0, lingua = 0, mira = 0, emPe = 0, urro = 0,
+  cansaco = 0, faseDoOfego = 0,
 }) {
   const balanco = Math.sin(fasePasso);
+  const ofego = Math.sin(faseDoOfego) * cansaco; // -1 a 1: peito enchendo e esvaziando
   const passada = (0.2 + 0.4 * corrida) * (1 - crava) * (1 - emPe * 0.5);
   const sacudida = Math.sin(tremida * 40) * 0.08 * tremida;
 
   // Pernas: passada e agachamento (crava e investida abaixam o corpo)
-  const agachado = 0.35 * crava + 0.3 * investida + 0.2 * ergue;
+  const agachado = 0.35 * crava + 0.3 * investida + 0.2 * ergue + 0.12 * cansaco; // cansado: joelhos mais dobrados
   partes.pernaDireita.rotation.x = POSE_BASE.perna + balanco * passada - agachado;
   partes.pernaEsquerda.rotation.x = POSE_BASE.perna - balanco * passada - agachado;
   partes.joelhoDireito.rotation.x = POSE_BASE.joelho + Math.max(0, -balanco) * passada + agachado * 1.6;
@@ -316,18 +341,20 @@ export function posarCapelobo(partes, {
   partes.quadril.rotation.y = balanco * 0.08 * corrida;
 
   // Tronco: curvado; mais baixo na investida e na cravada, ereto em pé
-  partes.tronco.rotation.x = POSE_BASE.tronco + 0.06 * corrida + 0.35 * crava + 0.3 * investida - 0.25 * ergue - 0.6 * emPe + sacudida;
+  partes.tronco.rotation.x = POSE_BASE.tronco + 0.06 * corrida + 0.35 * crava + 0.3 * investida - 0.25 * ergue - 0.6 * emPe + sacudida
+    + 0.18 * cansaco + 0.05 * ofego;
   partes.tronco.rotation.z = sacudida * 0.6;
-  partes.pescoco.rotation.x = POSE_BASE.pescoco - 0.2 * investida + 0.2 * crava + 0.25 * emPe - 0.3 * urro;
-  partes.cabeca.rotation.x = POSE_BASE.cabeca - 0.35 * mira - 0.25 * investida - 0.9 * urro;
+  partes.tronco.scale.set(1 + 0.04 * ofego, 1, 1 + 0.05 * ofego); // peito enche e esvazia
+  partes.pescoco.rotation.x = POSE_BASE.pescoco - 0.2 * investida + 0.2 * crava + 0.25 * emPe - 0.3 * urro + 0.12 * cansaco;
+  partes.cabeca.rotation.x = POSE_BASE.cabeca - 0.35 * mira - 0.25 * investida - 0.9 * urro + 0.15 * cansaco - 0.08 * ofego;
 
   // Braços: balançam andando (quase tocando o chão); erguidos no aviso; cravados na frente;
   // para trás na investida; abertos em pé
   for (const [ombro, cotovelo, sinal] of [[partes.ombroDireito, partes.cotoveloDireito, -1], [partes.ombroEsquerdo, partes.cotoveloEsquerdo, 1]]) {
     const balancoDoBraco = (sinal === -1 ? -balanco : balanco) * passada * 0.9;
-    ombro.rotation.x = POSE_BASE.ombro + balancoDoBraco - 2.3 * ergue - 1.45 * crava + 0.9 * investida - 0.3 * emPe;
-    ombro.rotation.z = sinal * (0.12 + 1.15 * emPe + 0.25 * ergue);
-    cotovelo.rotation.x = POSE_BASE.cotovelo - 0.6 * ergue + 0.1 * crava - 0.3 * investida + 0.2 * emPe;
+    ombro.rotation.x = POSE_BASE.ombro + balancoDoBraco - 2.3 * ergue - 1.45 * crava + 0.9 * investida - 0.3 * emPe - 0.15 * cansaco;
+    ombro.rotation.z = sinal * (0.12 + 1.15 * emPe + 0.25 * ergue - 0.06 * cansaco); // cansado: braços pendurados
+    cotovelo.rotation.x = POSE_BASE.cotovelo - 0.6 * ergue + 0.1 * crava - 0.3 * investida + 0.2 * emPe + 0.15 * cansaco;
   }
 
   partes.cauda.rotation.x = POSE_BASE.cauda + Math.sin(fasePasso * 0.5) * 0.08 + 0.35 * ergue + 0.3 * investida + 0.3 * urro;
