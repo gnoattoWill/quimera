@@ -160,7 +160,7 @@
 
 ### 5.2 Modo de ataque (missões)
 - **Nas missões o jogador está sempre no modo de ataque.** Não existe modo normal nas missões nem gesto para trocar de modo. No HUB o jogador fica sempre no modo normal.
-- Com o modo de ataque, o personagem fica de guarda (punhos levantados).
+- Com o modo de ataque, o personagem fica de **guarda relaxada**: braços meio dobrados e um pouco abertos, garras na altura da barriga, tronco levemente curvado.
 
 | Gesto | Ação |
 |---|---|
@@ -266,7 +266,8 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - As mãos sempre se revezam entre **direita e esquerda**. Não há outros modos.
 - Uma mão precisa **terminar o golpe** antes de passar a vez para a outra. Um toque durante o golpe fica guardado e sai assim que a mão termina.
 - **Valores atuais do golpe** (mãos iniciais): dano 40, golpe de 0,22 s (antes 0,34 s; é o tempo até o próximo golpe sair), avanço do corpo 0,3 m, alcance 1,35 m, pausa no acerto 0,06 s, tremor fraco. Golpeando, o personagem anda a 50% da velocidade.
-- **Impacto:** o golpe tem preparo (braço puxa para trás e o tronco torce), avanço com o corpo inteiro (passada, quadril e ombro girando) e recuperação. No acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme** e aparece uma **estrela de impacto** desenhada no ponto do golpe.
+- **Os golpes são arranhões de garra, não socos** (até com a mão inicial). Preparo: a garra sobe por fora, acima do ombro, e o tronco torce. Arranhão: a mão desce na diagonal cruzando a frente do corpo, com passada, quadril e ombro girando. Depois, recuperação.
+- **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme** e aparece uma **marca de arranhão** (3 riscos desenhados com traço preto grosso) no ponto do golpe. A mão direita risca de cima à direita para baixo à esquerda; a esquerda, espelhado.
 
 ### 9.3 Stamina
 - **Cada golpe gasta stamina.** Ela **recupera** quando o jogador fica um tempinho sem atacar.
@@ -370,7 +371,9 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 | Garras do Capelobo | 55 | 2 Pelos do Capelobo + 1 Garra do Capelobo | pelo (e garra a partir do +4) |
 
 - **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). As mãos iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
-- **Visual da Garras do Capelobo:** mão peluda marrom, pulseira de latão e três garras de osso saindo dos nós dos dedos (a do meio maior).
+- **A mão nova troca o braço da costura para baixo:** a metade de baixo do antebraço e a mão. A metade de cima continua de pele.
+- **Visual da Garras do Capelobo:** antebraço peludo marrom a partir da costura, com tufos de pelo espetados na emenda; mão peluda, pulseira de latão no pulso e três garras de osso saindo dos nós dos dedos (a do meio maior).
+- **Tanques:** o personagem de cada save aparece no tanque com as mãos que tem equipadas.
 - **No menu do Pai:**
   - **Braços novos:** mostra as mãos para as quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Criar** gasta as partes. Depois dá para **Equipar agora**.
   - **Melhorias:** mostra as mãos que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
@@ -389,8 +392,8 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Aviso:** para a 1,7 m, puxa o pescoço para trás, eriça o topete, treme (0,55 s: dá tempo de sair do caminho). Sem "!" em cima dela.
 - **Bicada:** bote de 0,6 m para a frente, dano **10**. Depois fica **0,8 s parada de bico baixo**: a hora boa de bater.
 - **Levar golpe:** é empurrada, perde o ataque que estava fazendo e fica atordoada 0,35 s.
-- **Fuga:** com **35% de vida ou menos** (depois de 2 socos), corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando. Depois de **3,5 s** perde o medo e volta a perseguir; foge **uma vez só** por vida (depois luta até o fim).
-- **Vida 120:** 3 socos.
+- **Fuga:** com **35% de vida ou menos** (depois de 2 golpes), corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando. Depois de **3,5 s** perde o medo e volta a perseguir; foge **uma vez só** por vida (depois luta até o fim).
+- **Vida 120:** 3 golpes.
 - **Morte:** cai de lado, some depois de 1 s e deixa **1 carne** no chão.
 - Valores [PROPOSTA]: ajustar nos testes. Modelo com ~300 triângulos. Visualizador: `index.html?visualizar=seriema`.
 
@@ -432,7 +435,7 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 ### 13.0 Mapa de teste (provisório)
 - Arena pequena para testar o combate. Até o menu de missões existir (etapa 13), a opção **Missões** do Pai mostra uma lista de lugares: **Mapa de teste** e **Arena do Capelobo** (e **Voltar**). Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece perto do Pai, sem o despertar, e o que coletou vai para o inventário.
 - **Seriemas** nos cantos do mapa, longe dos bonecos, para não atrapalhar o treino.
-- **Bonecos de treino**: balançam e mostram o dano ao levar soco (não morrem).
+- **Bonecos de treino**: balançam e mostram o dano ao levar golpe (não morrem).
 - **Armadilha de espinhos**: escondida → aviso (pontas aparecem tremendo) → espinhos em cima (15 de dano) → desce, em ciclo.
 - Ao zerar a vida, por enquanto a vida só enche de novo (o desmaio é a etapa 12).
 

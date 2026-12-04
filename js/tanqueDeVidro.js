@@ -2,6 +2,7 @@
 // Usado na tela dos tanques, na criação de personagem e no HUB (onde ele abre).
 import * as THREE from 'three';
 import { montarPersonagem } from './personagem.js';
+import { equiparMaosNoModelo } from './maos.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
@@ -93,10 +94,12 @@ export function criarTanqueDeVidro(opcoes = {}) {
 
 // aparencia: mostra o personagem com essa aparência. null: mostra a silhueta apagada.
 // expressao: dentro do tubo, os personagens dormem de olhos fechados (a criação usa 'normal').
-export function mostrarPessoaNoTanque(tanque, aparencia, expressao = 'olhosFechados') {
+// maosEquipadas (opcional): { direita, esquerda } do save, para mostrar as mãos novas no tanque.
+export function mostrarPessoaNoTanque(tanque, aparencia, expressao = 'olhosFechados', maosEquipadas = null) {
   const opcoes = { usarCurvatura: tanque.usarCurvatura, expressao };
   if (!aparencia) opcoes.materialUnico = obterMateriaisDoTanque(tanque.usarCurvatura).silhueta;
   tanque.juntas = montarPersonagem(tanque.pessoa, aparencia, opcoes);
+  if (aparencia) equiparMaosNoModelo(tanque.juntas, maosEquipadas, opcoes);
 }
 
 // Tira a pessoa de dentro (no HUB, o tanque escolhido é ocupado pelo próprio jogador)

@@ -183,7 +183,7 @@ function criarTocoComOrelhasDePau(opcoes) {
   return { modelo, corpo };
 }
 
-// Tipos de ponto de coleta. golpes: quantos socos até soltar; quantidade: [mínimo, máximo] que solta.
+// Tipos de ponto de coleta. golpes: quantos golpes até soltar; quantidade: [mínimo, máximo] que solta.
 export const TIPOS_DE_PONTO_DE_COLETA = {
   sucata: { criar: criarMonteDeSucata, material: 'sucataDeLatao', golpes: 3, quantidade: [1, 2], raio: 0.5 },
   barbatimao: { criar: criarPeDeBarbatimao, material: 'barbatimao', golpes: 2, quantidade: [1, 2], raio: 0.3 },

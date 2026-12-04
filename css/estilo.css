@@ -491,31 +491,50 @@ html, body {
 }
 
 /* Estrela de impacto: duas estrelas sobrepostas (preta por fora, amarela por dentro) */
-.estrelaDeImpacto {
+.arranhao {
   position: absolute;
   transform: translate(-50%, -50%);
-  animation: estourarEstrela 0.26s ease-out forwards;
+  animation: sumirArranhao 0.3s ease-out forwards;
 }
 
-.estrelaDeImpacto div {
+/* Esquerda: os riscos vão para o outro lado */
+.arranhao.espelhado {
+  transform: translate(-50%, -50%) scaleX(-1);
+}
+
+/* Cada risco: faixa branca grossa com borda preta, fina nas pontas, desenhada de cima para baixo */
+.arranhao .risco {
   position: absolute;
-  inset: 0;
-  clip-path: polygon(50% 0%, 61% 32%, 96% 20%, 70% 50%, 98% 78%, 60% 66%, 50% 100%, 40% 66%, 4% 80%, 30% 50%, 2% 18%, 39% 33%);
-}
-
-.estrelaDeImpacto .estrelaPreta {
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 14px;
+  margin-top: -7px;
   background: #0c0610;
+  clip-path: polygon(0% 50%, 20% 0%, 85% 15%, 100% 50%, 85% 85%, 20% 100%);
+  transform-origin: 100% 50%;
+  animation: riscarArranhao 0.08s ease-out both;
 }
 
-.estrelaDeImpacto .estrelaAmarela {
-  inset: 12%;
-  background: #ffe066;
+.arranhao .risco::after {
+  content: '';
+  position: absolute;
+  inset: 3px 6px;
+  background: #fff4d6;
+  clip-path: inherit;
 }
 
-@keyframes estourarEstrela {
-  from { transform: translate(-50%, -50%) scale(0.4) rotate(-10deg); opacity: 1; }
-  60% { opacity: 1; }
-  to { transform: translate(-50%, -50%) scale(1.25) rotate(8deg); opacity: 0; }
+.arranhao .risco:nth-child(1) { transform: translate(-17px, -21px) rotate(-50deg); }
+.arranhao .risco:nth-child(2) { transform: translate(0, 0) rotate(-50deg); }
+.arranhao .risco:nth-child(3) { transform: translate(17px, 21px) rotate(-50deg); }
+
+@keyframes riscarArranhao {
+  from { clip-path: polygon(100% 50%, 100% 50%, 100% 50%, 100% 50%, 100% 50%, 100% 50%); }
+}
+
+@keyframes sumirArranhao {
+  0%, 60% { opacity: 1; }
+  to { opacity: 0; }
 }
 
 #contadorDeCarne {

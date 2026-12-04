@@ -43,8 +43,8 @@ import {
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const DURACAO_DO_NUMERO_DE_DANO = 800; // milissegundos
-const DURACAO_DA_ESTRELA_DE_IMPACTO = 260; // milissegundos
-const TAMANHO_DA_ESTRELA_DE_IMPACTO = 70; // pixels
+const DURACAO_DO_ARRANHAO = 300; // milissegundos
+const TAMANHO_DO_ARRANHAO = 100; // pixels
 const ALTURA_DO_MARCADOR_EM_MOBS = 1.9; // metros acima do chão (chefes usam alturaDoNumero)
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
@@ -172,7 +172,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
-      window.depuracaoDoMapa = { mapa, jogador, lerCombate: () => combate, lerColeta: () => coleta, lerProgresso: () => progressoDaMissao };
+      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, lerProgresso: () => progressoDaMissao };
     }
   }
   document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
@@ -261,18 +261,19 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     marcadorDaMira.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
   }
 
-  // Estrela de impacto desenhada (estilo quadrinho) no ponto do golpe
-  function mostrarEstrelaDeImpacto(x, z) {
+  // Marca de arranhão (3 riscos de garra, estilo quadrinho) no ponto do golpe.
+  // A mão direita corta de cima à direita para baixo à esquerda; a esquerda, espelhado.
+  function mostrarArranhao(x, z, lado) {
     pontoNaTela.set(x, 1.15, z).project(camera);
-    const estrela = document.createElement('div');
-    estrela.className = 'estrelaDeImpacto';
-    estrela.style.width = TAMANHO_DA_ESTRELA_DE_IMPACTO + 'px';
-    estrela.style.height = TAMANHO_DA_ESTRELA_DE_IMPACTO + 'px';
-    estrela.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
-    estrela.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
-    estrela.innerHTML = '<div class="estrelaPreta"></div><div class="estrelaAmarela"></div>';
-    camadaDosNumeros.appendChild(estrela);
-    setTimeout(() => estrela.remove(), DURACAO_DA_ESTRELA_DE_IMPACTO);
+    const arranhao = document.createElement('div');
+    arranhao.className = 'arranhao' + (lado === 'esquerda' ? ' espelhado' : '');
+    arranhao.style.width = TAMANHO_DO_ARRANHAO + 'px';
+    arranhao.style.height = TAMANHO_DO_ARRANHAO + 'px';
+    arranhao.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
+    arranhao.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
+    arranhao.innerHTML = '<div class="risco"></div><div class="risco"></div><div class="risco"></div>';
+    camadaDosNumeros.appendChild(arranhao);
+    setTimeout(() => arranhao.remove(), DURACAO_DO_ARRANHAO);
   }
 
   // Número de dano subindo e sumindo em cima do que levou o golpe.
@@ -297,8 +298,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   function prepararEfeitosDeImpacto() {
-    combate.aoImpactar = ({ x, z, tremor }) => {
-      mostrarEstrelaDeImpacto(x, z);
+    combate.aoImpactar = ({ x, z, tremor, lado }) => {
+      mostrarArranhao(x, z, lado);
       tremerCamera(tremor);
     };
     // Golpe que errou por falta de stamina: "ERROU!" cinza em cima do alvo
