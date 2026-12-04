@@ -1,11 +1,12 @@
 // Visualizador de modelos (MODELAGEM.md 9): abre com index.html?visualizar=personagem.
 // Mostra o modelo girando devagar, com botões para frente, lado, costas, zoom, animação
-// parado/correndo e expressões. O dono avalia os modelos aqui antes de entrarem no jogo.
-// Também mostra quantos triângulos o modelo tem (orçamento).
+// parado/correndo, trocar o cabelo e sortear uma aparência. O dono avalia os modelos aqui
+// antes de entrarem no jogo. Também mostra quantos triângulos o modelo tem (orçamento).
 import * as THREE from 'three';
-import { montarPersonagem, definirExpressao, EXPRESSOES, contarTriangulosDoPersonagem } from './personagem.js';
+import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
-import { APARENCIA_PADRAO } from './aparencia.js';
+import { CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO, clonarAparencia } from './aparencia.js';
+import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { criarPai } from './pai.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
@@ -71,6 +72,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const interfaceDoVisualizador = document.getElementById('interfaceDoVisualizador');
   const informacao = document.getElementById('informacaoDoVisualizador');
 
+  let aparencia = clonarAparencia(APARENCIA_PADRAO);
   let juntas = null;
   const estadoDaAnimacao = criarEstadoDaAnimacao();
   let estaGirando = true;
@@ -108,9 +110,25 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       document.getElementById('botaoAnimacao').textContent = 'Falar';
       return;
     }
-    juntas = montarPersonagem(modelo, APARENCIA_PADRAO, { expressao: EXPRESSOES[indiceDaExpressao] });
-    // O contorno já vem dentro da malha do arquivo, então a conta é só do modelo
-    informacao.textContent = contarTriangulosDoPersonagem() + ' triângulos · Personagem';
+    juntas = montarPersonagem(modelo, aparencia, { expressao: EXPRESSOES[indiceDaExpressao] });
+    const categoriaDoCabelo = CATEGORIAS_DE_APARENCIA.find((categoria) => categoria.id === 'cabelo');
+    const nomeDoCabelo = categoriaDoCabelo.opcoes.find((opcao) => opcao.id === aparencia.cabelo).nome;
+    informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) +
+      ' do contorno) · cabelo: ' + nomeDoCabelo;
+  }
+
+  function trocarCabelo(passo) {
+    const opcoes = CATEGORIAS_DE_APARENCIA.find((categoria) => categoria.id === 'cabelo').opcoes;
+    const indiceAtual = opcoes.findIndex((opcao) => opcao.id === aparencia.cabelo);
+    aparencia.cabelo = opcoes[(indiceAtual + passo + opcoes.length) % opcoes.length].id;
+    remontar();
+  }
+
+  function sortearAparencia() {
+    for (const categoria of CATEGORIAS_DE_APARENCIA) {
+      aparencia[categoria.id] = categoria.opcoes[Math.floor(Math.random() * categoria.opcoes.length)].id;
+    }
+    remontar();
   }
 
   function mostrarVista(nomeDaVista) {
@@ -137,6 +155,9 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       if (tipoDoModelo === 'pai') botao.textContent = estaCorrendo ? 'Calar' : 'Falar';
       else botao.textContent = estaCorrendo ? 'Parar' : 'Correr';
     },
+    botaoCabeloAnterior: () => trocarCabelo(-1),
+    botaoCabeloSeguinte: () => trocarCabelo(1),
+    botaoAleatorio: sortearAparencia,
     botaoExpressao: (botao) => {
       if (monstro) {
         indiceDaPoseDoMonstro = (indiceDaPoseDoMonstro + 1) % monstro.poses.length;
@@ -161,6 +182,11 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
 
     entrar() {
       interfaceDoVisualizador.hidden = false;
+      // Começa com o personagem do primeiro save, se houver
+      for (let i = 0; i < QUANTIDADE_DE_TANQUES; i++) {
+        const save = obterSaveDoTanque(i);
+        if (save) { aparencia = clonarAparencia(save.aparencia); break; }
+      }
       remontar();
     },
 
