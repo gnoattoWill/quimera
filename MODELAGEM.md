@@ -21,20 +21,14 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - **cobrir a cabeça inteira**: topo, laterais e parte de trás, descendo até a **nuca**;
 - ter **costeletas** ("pezinho") descendo na frente das orelhas;
 - ter **franja** caindo sobre a testa;
-- ser feito de **placas grossas e facetadas** (desenhos de conceito do dono): blocos com volume que saem do couro cabeludo e terminam numa **ponta afiada**, sobrepostos em camadas;
+- ser feito de **placas grossas e facetadas**: blocos com volume que saem do couro cabeludo e terminam numa **ponta afiada**, sobrepostos em camadas;
 - ter **volume na silhueta**: visto de lado e de trás, o cabelo deve ser maior que o crânio.
 - Por baixo das placas fica uma **casca** com o formato da cabeça, para não aparecer pele entre elas.
-- Função reutilizável: `criarPlaca` (caminho em volta da cabeça, larguras, grossura). Os penteados são listas de placas.
-- **Penteados do personagem (desenhos de conceito):**
-  - **Longo:** placas abrindo da coroa (vista de cima), franja que passa por cima da testa como uma **viseira**, cortina reta nas costas terminando em **ponta em V** e mechas dos lados.
-  - **Curto:** franja **penteada de lado** com pontas afiadas, nuca curta e costeletas.
+- **Personagem do jogador:** vem pronto do arquivo `modelos/personagem.fbx` (modelo de anime feito pelo dono: cabelo longo em mechas, roupa escura com zíper, saia e botas). O código só lê a malha, coloca **cores chapadas** por parte, cria o esqueleto e desenha o rosto e as costuras. O contorno preto já vem no arquivo.
 
 ## 4. Proporções dos personagens
-- **Personagem do jogador (desenhos de conceito do dono):**
-  - corpo **esguio**, com cerca de **5 cabeças de altura** (cabeça ≈ 1/5 da altura, ~1,7 m no total);
-  - **cabeça** facetada: topo largo e reto com quinas chanfradas, lados quase retos, mandíbula afinando até um queixo estreito e nuca funda (vista de lado); orelhas em meio-oval; olhos pequenos;
-  - **peito em trapézio**, ombros retos, cintura fina com cinto, pernas compridas, braços chegando no meio da coxa, botas em cunha;
-  - **mão:** punho quadrado que abre numa palma larga, com **3 pontas** de dedo como garras.
+- **Personagem do jogador:** as do modelo do dono (~1,7 m, corpo esguio, pernas compridas). Os braços são baixados da pose em "A" quando o modelo é carregado.
+- **Mãos-armas:** a mão do modelo e a metade de baixo do antebraço somem no lado com arma; a mão do chefe encaixa na costura.
 - Monstros e o Pai podem ter cabeça maior (1/4 a 1/3 da altura), quando o desenho pedir.
 - A linha de costura do GDD fica no meio do antebraço e da canela.
 - Pés e botas com bico.
@@ -76,19 +70,15 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 ## 7. Estrutura para animação
 - Cada parte é um **mesh separado** num grupo hierárquico: quadril → tronco → cabeça; ombro → braço → antebraço → mão; coxa → canela → pé.
-- A animação é **rígida por articulação**, girando as peças como no PS1, sem skinning.
+- A animação é **rígida por articulação**, girando as peças como no PS1, sem skinning. Exceção: o personagem do jogador (modelo do dono) usa **skinning** (a malha dobra junto com as juntas), com o esqueleto criado por código.
 - As **mãos são peças trocáveis**, porque são as armas do jogo.
 
 ## 8. Orçamento de polígonos
-- Personagem do jogador: **3 níveis de detalhe**, contando só os triângulos do modelo (sem o contorno):
-  - **256** (~260): membros de 3 lados, placas de cabelo de corte triangular, sem ombreira;
-  - **512** (padrão do jogo): membros de 5 lados, cinto;
-  - **800**: membros de 6 lados, ombros, mais placas no cabelo com corte em losango.
-  - Peças escondidas não têm tampa (topo da cabeça sob o cabelo, queixo, sola, gancho do short).
+- Personagem do jogador: **~4.300 triângulos** (sem o contorno), vindos do modelo do dono (`modelos/personagem.fbx`). **Exceção aprovada pelo dono**; o resto do orçamento continua valendo.
 - Outros personagens: 300–800 triângulos.
 - Monstros pequenos: 150–500 triângulos.
 - Chefes: 800–2000 triângulos.
 
 ## 9. Visualizador
 - Mantenha uma tela de visualização (ex.: `index.html?visualizar=personagem`) que mostra o modelo **girando devagar**, com botões para frente, lado, costas e zoom. O dono avalia os modelos ali antes de entrarem no jogo.
-- No personagem, o botão **Detalhe** troca entre 256, 512 e 800, e **Lado a lado** mostra os três juntos com a contagem de triângulos (`index.html?visualizar=comparacao`).
+- No personagem, o visualizador mostra a contagem de triângulos.
