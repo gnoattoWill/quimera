@@ -530,8 +530,56 @@ html, body {
   box-shadow: 0 3px 0 #0c0610;
 }
 
-#quadradinhoDoItem.trocou {
+/* Usou um item: o quadrado do meio dá um pulinho */
+#carrosselDeItens.pular #quadradinhoDoItem {
   animation: pularItem 0.25s ease-out;
+}
+
+/* Trocou de item: os três quadrados giram como uma roda. Cada um começa no lugar onde
+   estava antes e desliza até o lugar novo (o que estava atrás do outro lado aparece por trás).
+   O vizinho fica 29px para o lado do meio, e 42/56 do tamanho. */
+#carrosselDeItens.girarParaDireita #quadradinhoDoItem { animation: vemDaDireitaParaOMeio 0.25s ease-out; }
+#carrosselDeItens.girarParaDireita #itemAnterior { animation: vaiDoMeioParaAEsquerda 0.25s ease-out; }
+#carrosselDeItens.girarParaDireita #itemProximo { animation: apareceAtrasNaDireita 0.25s ease-out; }
+#carrosselDeItens.girarParaEsquerda #quadradinhoDoItem { animation: vemDaEsquerdaParaOMeio 0.25s ease-out; }
+#carrosselDeItens.girarParaEsquerda #itemProximo { animation: vaiDoMeioParaADireita 0.25s ease-out; }
+#carrosselDeItens.girarParaEsquerda #itemAnterior { animation: apareceAtrasNaEsquerda 0.25s ease-out; }
+
+@keyframes vemDaDireitaParaOMeio {
+  from { transform: translateX(29px) scale(0.75); filter: brightness(0.5); }
+}
+
+@keyframes vemDaEsquerdaParaOMeio {
+  from { transform: translateX(-29px) scale(0.75); filter: brightness(0.5); }
+}
+
+@keyframes vaiDoMeioParaAEsquerda {
+  from { transform: translateX(29px) scale(1.33); filter: brightness(1); }
+}
+
+@keyframes vaiDoMeioParaADireita {
+  from { transform: translateX(-29px) scale(1.33); filter: brightness(1); }
+}
+
+@keyframes apareceAtrasNaDireita {
+  from { transform: translateX(-58px); opacity: 0; }
+}
+
+@keyframes apareceAtrasNaEsquerda {
+  from { transform: translateX(58px); opacity: 0; }
+}
+
+/* Nome do item ativo, embaixo do carrossel (quebra em 2 linhas se for comprido) */
+#nomeDoItem {
+  position: absolute;
+  top: 62px;
+  left: -6px;
+  width: 112px;
+  text-align: center;
+  font: bold 11px/13px sans-serif;
+  color: #fff;
+  -webkit-text-stroke: 3px #0c0610;
+  paint-order: stroke fill;
 }
 
 #iconeDoItem {
@@ -931,7 +979,7 @@ html, body {
    muda (ex.: pegou carne, matou um mob) e some esmaecendo logo depois. */
 #objetivoDaMissao {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 130px);
+  top: calc(env(safe-area-inset-top) + 140px);
   left: 10px;
   padding: 3px 8px;
   border: 3px solid #0c0610;
