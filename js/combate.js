@@ -9,9 +9,10 @@
 //   vão na direção dele. Deslizar para os lados troca de alvo; para baixo destrava.
 // - Os golpes são arranhões de garra (até com a mão inicial): a mão sobe e desce na diagonal.
 // - Itens (etapa 16): cura devolve vida; buffs aumentam o dano ou a velocidade por um tempo.
+//   Usar tem animação: a mão leva o item à boca e o efeito acontece no gole.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   marca de arranhão (3 riscos).
-import { aplicarPoseDeGolpe, somarPoseDeGuarda } from './animacaoDoPersonagem.js';
+import { aplicarPoseDeGolpe, somarPoseDeGuarda, aplicarPoseDeUsarItem } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
 
 // ===== Valores para ajustar testando =====
@@ -40,6 +41,10 @@ const GOLPE = {
 const ANGULO_DO_GOLPE = 0.9; // radianos para cada lado da frente do personagem
 const VELOCIDADE_DURANTE_O_GOLPE = 0.5;
 
+// Usar item: a mão sobe até a boca, o personagem "engole" e a mão desce. Segundos.
+const USO_DE_ITEM = { subida: 0.22, gole: 0.42, inicioDaDescida: 0.62, duracao: 0.85 };
+const VELOCIDADE_USANDO_ITEM = 0.6;
+
 // Ao levar dano: empurrão e um tempinho sem levar dano de novo
 const DISTANCIA_DO_EMPURRAO = 1.6;
 const DURACAO_DO_EMPURRAO = 0.25;
@@ -66,6 +71,7 @@ export function criarEstadoDeCombate() {
     aoErrar: null, // (alvo) => mostrar "errou" (quem chama coloca)
     // Buffs dos itens: { multiplicador, segundosRestantes } ou null quando não há buff
     buffs: { dano: null, velocidade: null },
+    usoDeItem: null, // { tempo, jaConsumiu, aoConsumir(), aoTerminar() } enquanto usa um item
   };
 }
 
@@ -79,10 +85,67 @@ export function medirChanceDeAcerto(combate) {
 // Velocidade de andar agora (mais lento golpeando, mais rápido com o buff de velocidade)
 export function medirMultiplicadorDeVelocidade(combate) {
   const multiplicadorDoBuff = combate.buffs.velocidade?.multiplicador ?? 1;
-  return (combate.golpe ? VELOCIDADE_DURANTE_O_GOLPE : 1) * multiplicadorDoBuff;
+  let multiplicador = 1;
+  if (combate.golpe) multiplicador = VELOCIDADE_DURANTE_O_GOLPE;
+  else if (combate.usoDeItem) multiplicador = VELOCIDADE_USANDO_ITEM;
+  return multiplicador * multiplicadorDoBuff;
 }
 
 // ---------- Itens ----------
+
+// Começa a animação de usar item. aoConsumir() roda no gole (é quando o efeito acontece);
+// aoTerminar() roda quando a mão desce (ou se o uso for cancelado).
+// Devolve false se já está usando um item.
+export function comecarUsoDeItem(combate, aoConsumir, aoTerminar) {
+  if (combate.usoDeItem || !combate.estaEmModoDeAtaque) return false;
+  combate.golpe = null; // um golpe no meio é interrompido
+  combate.usoDeItem = { tempo: 0, jaConsumiu: false, aoConsumir, aoTerminar };
+  return true;
+}
+
+export function estaUsandoItem(combate) {
+  return Boolean(combate.usoDeItem);
+}
+
+// Ex.: desmaio. O item já gasto não volta; o efeito só acontece se o gole já tinha passado.
+export function cancelarUsoDeItem(combate) {
+  const uso = combate.usoDeItem;
+  if (!uso) return;
+  combate.usoDeItem = null;
+  uso.aoTerminar();
+}
+
+// Pose e tempo do uso, a cada quadro
+function atualizarUsoDeItem(combate, jogador, segundosDesdeUltimoQuadro) {
+  const uso = combate.usoDeItem;
+  uso.tempo += segundosDesdeUltimoQuadro;
+  let levantar;
+  if (uso.tempo < USO_DE_ITEM.subida) {
+    const proporcao = uso.tempo / USO_DE_ITEM.subida;
+    levantar = 1 - (1 - proporcao) * (1 - proporcao); // sobe rápido e chega devagar
+  } else if (uso.tempo < USO_DE_ITEM.inicioDaDescida) {
+    levantar = 1;
+  } else {
+    const proporcao = Math.min(1, (uso.tempo - USO_DE_ITEM.inicioDaDescida) / (USO_DE_ITEM.duracao - USO_DE_ITEM.inicioDaDescida));
+    levantar = 1 - proporcao * proporcao;
+  }
+  // Gole: a cabeça vai para trás e volta, com o ponto mais alto no momento do efeito
+  const meioDoGole = USO_DE_ITEM.gole;
+  const larguraDoGole = USO_DE_ITEM.inicioDaDescida - USO_DE_ITEM.subida;
+  const distanciaDoGole = Math.abs(uso.tempo - meioDoGole) / (larguraDoGole / 2);
+  const gole = distanciaDoGole < 1 ? Math.cos(distanciaDoGole * Math.PI / 2) : 0;
+  aplicarPoseDeUsarItem(jogador.juntas, levantar, gole);
+
+  if (!uso.jaConsumiu && uso.tempo >= USO_DE_ITEM.gole) {
+    uso.jaConsumiu = true;
+    uso.aoConsumir();
+  }
+  if (uso.tempo >= USO_DE_ITEM.duracao) {
+    combate.usoDeItem = null;
+    uso.aoTerminar();
+    if (combate.temToqueGuardado) comecarGolpe(combate, jogador); // toque durante o uso sai agora
+  }
+}
 
 // Devolve quanto de vida foi recuperado (0 se a vida já estava cheia)
 export function curarJogador(combate, vida) {
@@ -108,7 +171,7 @@ function atualizarBuffs(combate, segundosDesdeUltimoQuadro) {
 // Toque rápido no modo de ataque
 export function tentarAtacar(combate, jogador) {
   if (!combate.estaEmModoDeAtaque) return;
-  if (combate.golpe) {
+  if (combate.golpe || combate.usoDeItem) {
     combate.temToqueGuardado = true; // sai assim que a mão atual terminar
     return;
   }
@@ -242,6 +305,10 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     if (empurrao.tempo >= DURACAO_DO_EMPURRAO) combate.empurrao = null;
   }
 
+  if (combate.usoDeItem) {
+    atualizarUsoDeItem(combate, jogador, segundosDesdeUltimoQuadro);
+    return;
+  }
   if (!combate.golpe) return;
 
   // Arranhão: preparo (garra sobe) → desce na diagonal com passo à frente → segura e volta

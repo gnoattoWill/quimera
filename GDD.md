@@ -195,7 +195,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
-- **Itens**, **à esquerda das barras de vida e stamina**: um quadrado no meio com o item selecionado (ícone e quantidade no canto) e, atrás dele, **dois quadrados menores e mais escuros** com o item anterior e o próximo, mostrando só metade. Com 2 tipos de item, o outro aparece só à direita; com 1, sem vizinhos. Pula ao trocar de item, fica cinza com a mira travada e some quando a mochila está vazia (as barras voltam a ocupar a largura toda).
+- **Itens**, **à esquerda das barras de vida e stamina**: um quadrado no meio com o item selecionado (ícone e quantidade no canto) e, atrás dele, **dois quadrados menores e mais escuros** com o item anterior e o próximo, mostrando só metade. Com 2 tipos de item, o outro aparece só à direita; com 1, sem vizinhos. O **nome do item ativo** fica escrito embaixo. Ao trocar de item, os quadrados **giram como uma roda** (o item do lado para onde o dedo deslizou vai para o meio). Pula ao usar um item, fica cinza com a mira travada e some quando a mochila está vazia (as barras voltam a ocupar a largura toda).
 - **Buffs ligados**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da stamina. **Piscam nos últimos 5 segundos.** Ao usar um buff, só o ícone sobe em cima do personagem.
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
 - **Sem contador de carne**: o "+1 Carne" que sobe ao pegar já avisa.
@@ -353,6 +353,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 | 🍵 **Chá de orelha-de-pau** | 2 Orelha-de-pau | +25% de dano por 30 s |
 | 🧪 **Tônico do Cerrado** | 1 Barbatimão + 1 Orelha-de-pau | +20% de velocidade por 30 s |
 
+- **Animação de usar:** a mão direita leva o item (o ícone aparece na mão, visível mesmo com a câmera atrás) até a boca, a cabeça vai para trás no **gole** e a mão desce (~0,85 s). O item sai da mochila quando o gesto começa e o **efeito acontece no gole**. Durante o uso o personagem anda mais devagar; um toque de ataque fica guardado e sai quando a mão desce. Um item de cada vez. Se desmaiar antes do gole, o item é perdido sem efeito.
 - **Uso:** só nas missões e só com a **mira solta**: deslizar para os lados troca o item do quadradinho e **segurar o toque** usa. Itens de cura não são gastos com a vida cheia. Usar o mesmo buff de novo renova o tempo.
 - O item usado sai do save na hora (não volta se o jogador desmaiar). Os que não foram usados continuam guardados.
 - Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos.

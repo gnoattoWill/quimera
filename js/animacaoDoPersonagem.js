@@ -313,3 +313,24 @@ export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
     misturar(partes.cabeca.rotation, 'y', sinal * 0.35, extensao);
   }
 }
+
+// Usar um item (etapa 16): leva o item na mão direita até a boca e inclina a cabeça para trás,
+// como quem come ou bebe. Soma por cima da pose do quadro (andar, guarda).
+// - levantar (0 a 1): o braço direito dobra e sobe até a mão chegar na boca;
+// - gole (0 a 1): cabeça e tronco jogam para trás (o momento de engolir).
+export function aplicarPoseDeUsarItem(partes, levantar, gole) {
+  if (!partes || (levantar <= 0 && gole <= 0)) return;
+  // O lado direito do personagem fica em -x: rotation.z positiva leva o braço para o meio do corpo
+  misturar(partes.ombroDireito.rotation, 'x', -1.05, levantar); // braço para a frente e para cima
+  misturar(partes.ombroDireito.rotation, 'z', 0.45, levantar); // cotovelo para dentro, mão na boca
+  misturar(partes.ombroDireito.rotation, 'y', 0.2, levantar);
+  misturar(partes.cotoveloDireito.rotation, 'x', -DOBRA_MAXIMA_DO_COTOVELO, levantar);
+  // O outro braço relaxa um pouco
+  misturar(partes.ombroEsquerdo.rotation, 'x', 0.1, levantar * 0.6);
+  misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.4, levantar * 0.6);
+  if (gole > 0) {
+    partes.cabeca.rotation.x -= 0.45 * gole; // cabeça para trás
+    partes.tronco.rotation.x -= 0.12 * gole; // corpo estica para trás
+    partes.ombroDireito.rotation.x -= 0.25 * gole; // a mão acompanha a boca
+  }
+}
