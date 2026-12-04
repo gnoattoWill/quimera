@@ -16,6 +16,9 @@ const INCLINACAO_MAXIMA_NA_CURVA = 0.5; // radianos
 const RITMO_DA_RESPIRACAO = 2.4;
 const FORCA_DA_ARRANCADA = 0.09; // quanto a mudança de velocidade inclina o corpo
 const SUAVIDADE_DA_ARRANCADA = 5;
+// Quanto o cotovelo pode dobrar (radianos). Mais que isso, a mão e o antebraço largo
+// (e as garras) entram no braço de cima.
+const DOBRA_MAXIMA_DO_COTOVELO = 1.45;
 
 // Estado guardado entre um quadro e outro, um por personagem
 export function criarEstadoDaAnimacao() {
@@ -74,9 +77,11 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   const balancoDosBracos = 1.35 * corrida;
   partes.ombroDireito.rotation.x = balanco * balancoDosBracos - 0.15 * corrida;
   partes.ombroEsquerdo.rotation.x = -balanco * balancoDosBracos - 0.15 * corrida;
-  // Correndo: cotovelos bem dobrados, e dobram mais quando o braço vem para a frente
-  partes.cotoveloDireito.rotation.x = -(0.2 + corrida * (1.3 + 0.4 * Math.max(0, -balanco)));
-  partes.cotoveloEsquerdo.rotation.x = -(0.2 + corrida * (1.3 + 0.4 * Math.max(0, balanco)));
+  // Correndo: cotovelos dobrados, e dobram mais quando o braço vem para a frente
+  // (sem passar de DOBRA_MAXIMA_DO_COTOVELO, senão a mão entra no braço)
+  partes.cotoveloDireito.rotation.x = -(0.2 + corrida * (1.0 + 0.3 * Math.max(0, -balanco)));
+  partes.cotoveloEsquerdo.rotation.x = -(0.2 + corrida * (1.0 + 0.3 * Math.max(0, balanco)));
+  limitarDobraDosCotovelos(partes);
   const aberturaDosBracos = 0.2 + 0.12 * corrida + 0.04 * respiracao * parado;
   partes.ombroDireito.rotation.z = -aberturaDosBracos;
   partes.ombroEsquerdo.rotation.z = aberturaDosBracos;
@@ -133,17 +138,20 @@ function zerarPose(partes) {
   partes.peito.scale.set(1, 1, 1);
 }
 
-// Dormindo no líquido: cabeça baixa, braços boiando para os lados, pernas soltas
+// Dormindo no líquido: cabeça baixa, braços boiando um pouco abertos, pernas soltas.
+// Os braços ficam perto do corpo para as mãos (e as garras) não atravessarem o vidro do tanque.
 export function aplicarPoseFlutuando(partes, tempo) {
   if (!partes) return;
   zerarPose(partes);
   const ondulacao = Math.sin(tempo * 1.2);
   partes.cabeca.rotation.x = 0.35;
   partes.tronco.rotation.x = 0.08;
-  partes.ombroDireito.rotation.z = -0.55 - 0.08 * ondulacao;
-  partes.ombroEsquerdo.rotation.z = 0.55 + 0.08 * ondulacao;
-  partes.cotoveloDireito.rotation.x = -0.35;
-  partes.cotoveloEsquerdo.rotation.x = -0.35;
+  partes.ombroDireito.rotation.z = -0.22 - 0.05 * ondulacao;
+  partes.ombroEsquerdo.rotation.z = 0.22 + 0.05 * ondulacao;
+  partes.ombroDireito.rotation.x = -0.15;
+  partes.ombroEsquerdo.rotation.x = -0.15;
+  partes.cotoveloDireito.rotation.x = -0.5;
+  partes.cotoveloEsquerdo.rotation.x = -0.5;
   partes.pernaDireita.rotation.x = -0.15 + 0.06 * ondulacao;
   partes.pernaEsquerda.rotation.x = 0.05 - 0.06 * ondulacao;
   partes.joelhoDireito.rotation.x = 0.3;
@@ -156,10 +164,11 @@ export function aplicarPoseFlutuando(partes, tempo) {
 export function aplicarPoseCaindo(partes, tempo) {
   if (!partes) return;
   zerarPose(partes);
-  const sacudida = Math.sin(tempo * 25) * 0.15; // braços se debatendo
+  // Braços quase retos para cima (bem abertos, as mãos e garras atravessariam o vidro do tanque)
+  const sacudida = Math.sin(tempo * 25) * 0.1; // braços se debatendo
   partes.cabeca.rotation.x = -0.25;
-  partes.ombroDireito.rotation.z = -2.3 - sacudida;
-  partes.ombroEsquerdo.rotation.z = 2.3 - sacudida;
+  partes.ombroDireito.rotation.z = -2.75 - sacudida;
+  partes.ombroEsquerdo.rotation.z = 2.75 - sacudida;
   partes.cotoveloDireito.rotation.x = -0.4;
   partes.cotoveloEsquerdo.rotation.x = -0.4;
   partes.pernaDireita.rotation.x = -0.5;
@@ -199,16 +208,24 @@ export function somarPoseAgachado(partes, quantoAgachado) {
 // ---------- Poses de combate (somadas por cima da animação normal) ----------
 
 // Guarda do modo de ataque: relaxada, braços meio dobrados e um pouco abertos,
-// garras na altura da barriga, prontas para arranhar (antes eram punhos na frente do rosto). peso: 0 a 1.
+// garras abaixo da barriga, prontas para arranhar (antes eram punhos na frente do rosto). peso: 0 a 1.
 export function somarPoseDeGuarda(partes, peso) {
   if (!partes || peso <= 0) return;
-  partes.ombroDireito.rotation.x -= 0.4 * peso;
-  partes.ombroEsquerdo.rotation.x -= 0.4 * peso;
+  partes.ombroDireito.rotation.x -= 0.2 * peso;
+  partes.ombroEsquerdo.rotation.x -= 0.2 * peso;
   partes.ombroDireito.rotation.z -= 0.08 * peso; // abre um pouco para os lados
   partes.ombroEsquerdo.rotation.z += 0.08 * peso;
-  partes.cotoveloDireito.rotation.x -= 0.95 * peso;
-  partes.cotoveloEsquerdo.rotation.x -= 0.95 * peso;
+  partes.cotoveloDireito.rotation.x -= 0.7 * peso;
+  partes.cotoveloEsquerdo.rotation.x -= 0.7 * peso;
   partes.tronco.rotation.x += 0.06 * peso; // curvado de leve para a frente, sem tensão
+  // Correndo de guarda, a dobra da corrida + a da guarda passaria do limite
+  limitarDobraDosCotovelos(partes);
+}
+
+// Não deixa os cotovelos dobrarem além do limite (a mão entraria no braço)
+function limitarDobraDosCotovelos(partes) {
+  partes.cotoveloDireito.rotation.x = Math.max(partes.cotoveloDireito.rotation.x, -DOBRA_MAXIMA_DO_COTOVELO);
+  partes.cotoveloEsquerdo.rotation.x = Math.max(partes.cotoveloEsquerdo.rotation.x, -DOBRA_MAXIMA_DO_COTOVELO);
 }
 
 // Leva o valor de uma junta em direção a um alvo (peso 0 = não muda, 1 = vai até o alvo)
