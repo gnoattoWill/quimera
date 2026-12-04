@@ -1,13 +1,15 @@
-// Modelo do personagem, seguindo o MODELAGEM.md (modelos de RPG de PS1 + anime de traço grosso):
+// Modelo do personagem, seguindo o MODELAGEM.md e os desenhos de conceito do dono
+// (mandados na conversa): corpo esguio, cabeça facetada de ~1/5 da altura, mão de 3 pontas
+// e cabelo em placas grossas e facetadas.
 // - cada parte é uma geometria própria com vértices posicionados à mão (geometriaFacetada.js),
 //   facetada e angulosa. Nada de cubos, esferas ou cilindros prontos;
-// - partes finas (mechas de cabelo, orelhas) são "folhas" sem espessura;
-// - CONTORNO preto grosso com "casco invertido" em volta de cada peça (mais grosso na cabeça,
-//   no cabelo, nas mãos e nas botas; mais fino nos detalhes);
+// - CONTORNO preto grosso com "casco invertido" em volta de cada peça;
 // - sombra TOON de 2 tons (cor + um tom de sombra) e cores chapadas; degradê só no cabelo;
 // - rosto desenhado com traço grosso (texturasDoRosto.js), com EXPRESSÕES trocáveis;
-// - esqueleto de juntas, animado girando as peças; mãos em encaixes separados (viram armas);
-// - orçamento: cerca de 400 triângulos (sem contar o contorno).
+// - esqueleto de juntas, animado girando as peças; mãos em encaixes separados (viram armas).
+//
+// NÍVEIS DE DETALHE: o mesmo personagem pode ser montado com ~256, ~512 ou ~800 triângulos
+// (sem contar o contorno). Muda o número de lados e de anéis das peças e de placas no cabelo.
 //
 // Marca registrada (GDD 2): costura no meio dos antebraços e das panturrilhas.
 import * as THREE from 'three';
@@ -18,8 +20,8 @@ import {
   obterTexturaDoNariz, obterTexturaDaOrelha, obterTexturaDaCostura,
 } from './texturasDoRosto.js';
 import {
-  anelChanfrado, anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D, criarFolha, criarQuadrado,
-  criarMecha, criarConstrutorDeMechas, criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha,
+  anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D, criarFolha, criarQuadrado,
+  criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha, juntarGeometrias,
 } from './geometriaFacetada.js';
 
 const COR_DA_CAMISA = 0x2e2a4a;
@@ -27,50 +29,81 @@ const COR_DO_CINTO = 0x6a4224;
 const COR_DA_FIVELA = 0xd8d0c0;
 const COR_DO_SHORT = 0x44302a;
 const COR_DAS_BOTAS = 0x5a3420;
-const COR_DO_CABELO = 0xb02a6a;
+const COR_DO_CABELO = 0x2a2436; // escuro, como nos desenhos
 const COR_DOS_DETALHES_DO_ROSTO = 0x1a1020;
 const COR_DO_CONTORNO = 0x0c0610;
 
 // Espessura do contorno de cada tipo de peça (em metros).
 // (Estas ferramentas também são usadas por outros modelos, como o Pai, em pai.js.)
-export const CONTORNO_DA_CABECA = 0.034; // a cabeça é encolhida depois, então fica ~2,5 cm
+export const CONTORNO_DA_CABECA = 0.034;
 export const CONTORNO_DO_CORPO = 0.02;
 export const CONTORNO_DAS_MAOS_E_BOTAS = 0.026;
 export const CONTORNO_DOS_DETALHES = 0.01;
+// A cabeça do personagem é desenhada grande (~0,8 de altura) e encolhida: o contorno dela
+// é mais grosso no desenho para ficar com ~2 cm depois de encolher
+const CONTORNO_DA_CABECA_DO_PERSONAGEM = 0.05;
+const CONTORNO_DO_CORPO_DO_PERSONAGEM = 0.016; // o corpo novo é mais fino
 
 // ---------- Medidas (em metros, com os pés em y = 0) ----------
-// Cabeça grande (cerca de 1/3 da altura), ombros largos e quadrados, cintura fina,
-// antebraços e mãos grandes, pés grandes com bico.
-export const ALTURA_DO_QUADRIL = 0.62;
-export const COMPRIMENTO_DA_COXA = 0.22;
-export const COMPRIMENTO_DA_CANELA = 0.24;
-const ALTURA_DO_OMBRO_NO_TRONCO = 0.34; // medida a partir do quadril
-const LARGURA_DOS_OMBROS = 0.3; // distância do centro até cada ombro
-const COMPRIMENTO_DO_BRACO = 0.2;
-const COMPRIMENTO_DO_ANTEBRACO = 0.2;
+// Pelos desenhos: ~1,7 m, cabeça ~1/5 da altura, ombros retos, cintura fina,
+// pernas compridas e braços que chegam no meio da coxa.
+export const ALTURA_DO_QUADRIL = 0.86;
+export const COMPRIMENTO_DA_COXA = 0.37;
+export const COMPRIMENTO_DA_CANELA = 0.37;
+const ALTURA_DA_PERNA_NO_QUADRIL = -0.06;
+const DISTANCIA_DAS_PERNAS = 0.075;
+const ALTURA_DO_TRONCO_NO_QUADRIL = 0.06;
+const ALTURA_DO_OMBRO_NO_TRONCO = 0.35; // medida a partir do tronco
+const LARGURA_DOS_OMBROS = 0.18; // distância do centro até cada ombro
+const COMPRIMENTO_DO_BRACO = 0.26;
+const COMPRIMENTO_DO_ANTEBRACO = 0.26;
 export const METADE_DO_ANTEBRACO = COMPRIMENTO_DO_ANTEBRACO / 2; // da costura até o pulso
-export const RAIO_DA_COSTURA = 0.1; // grossura do antebraço na linha da costura
-const ALTURA_DA_CABECA_NO_TRONCO = 0.74;
-const ESCALA_DA_CABECA = 0.74; // a cabeça é desenhada com raio ~0.4 e encolhida para ~1/3 da altura
-const AUMENTO_DA_NUCA = 1.08; // a parte de trás do crânio é um pouco mais funda que a da frente
+export const RAIO_DA_COSTURA = 0.052; // grossura do antebraço na linha da costura
+const ALTURA_DA_CABECA_NO_TRONCO = 0.6;
+const ESCALA_DA_CABECA = 0.41; // a cabeça é desenhada com ~0,82 de altura e encolhida para ~0,34 m
+const AUMENTO_DA_NUCA = 1.18; // a parte de trás do crânio é bem mais funda que a da frente (desenho de lado)
 
-// Formatos de cabeça: perfil [raio, altura] do queixo ao topo, número de lados e largura.
-// Poucos pontos e 6 lados: menos polígonos e uma face da frente larga para o rosto.
-const FORMATOS_DA_CABECA = prepararFormatosDaCabeca({
-  redonda: { lados: 6, escalaX: 1, perfil: [[0, -0.37], [0.3, -0.3], [0.41, -0.05], [0.39, 0.2], [0.23, 0.37], [0, 0.4]] },
-  oval: { lados: 6, escalaX: 0.92, perfil: [[0, -0.44], [0.28, -0.33], [0.39, -0.05], [0.37, 0.24], [0.21, 0.42], [0, 0.45]] },
-  larga: { lados: 6, escalaX: 1.15, perfil: [[0, -0.33], [0.34, -0.25], [0.41, -0.03], [0.38, 0.18], [0.21, 0.33], [0, 0.35]] },
-  quadrada: { lados: 4, escalaX: 1, perfil: [[0, -0.36], [0.42, -0.34], [0.48, -0.15], [0.48, 0.2], [0.38, 0.36], [0, 0.38]] },
-  hexagonal: { lados: 6, escalaX: 1.05, perfil: [[0, -0.37], [0.36, -0.36], [0.43, -0.04], [0.43, 0.2], [0.3, 0.37], [0, 0.39]] },
-  pontuda: { lados: 6, escalaX: 0.96, perfil: [[0, -0.47], [0.2, -0.32], [0.4, -0.04], [0.39, 0.2], [0.22, 0.38], [0, 0.41]] },
-  pera: { lados: 6, escalaX: 1.05, perfil: [[0, -0.36], [0.36, -0.3], [0.43, -0.08], [0.35, 0.18], [0.18, 0.36], [0, 0.39]] },
-  cabecao: { lados: 6, escalaX: 1, perfil: [[0, -0.33], [0.27, -0.24], [0.39, -0.02], [0.43, 0.24], [0.26, 0.47], [0, 0.5]] },
-});
+// Cabeça (desenho de frente e de lado): topo largo e reto, lados quase retos até a bochecha,
+// mandíbula afinando até um queixo estreito. Perfil [raio, altura] do queixo ao topo.
+// Cada nível de detalhe tem mais ou menos lados e anéis.
+// alturasDaCasca: anéis da casca do cabelo (precisa acompanhar as quinas da cabeça para
+// a pele não furar o cabelo).
+const FORMATOS_DA_CABECA = {
+  256: { id: 'c256', lados: 6, escalaX: 0.95, perfil: [[0.17, -0.38], [0.4, -0.08], [0.39, 0.3], [0, 0.44]], alturasDaCasca: [-0.08, 0.3] },
+  512: {
+    id: 'c512', lados: 8, escalaX: 0.95,
+    perfil: [[0.17, -0.38], [0.31, -0.26], [0.4, -0.06], [0.41, 0.2], [0.33, 0.39], [0, 0.44]],
+    alturasDaCasca: [-0.06, 0.2, 0.39],
+  },
+  800: {
+    id: 'c800', lados: 10, escalaX: 0.95,
+    perfil: [[0.16, -0.38], [0.3, -0.28], [0.39, -0.1], [0.415, 0.1], [0.4, 0.28], [0.3, 0.41], [0, 0.45]],
+    alturasDaCasca: [-0.1, 0.28, 0.41],
+  },
+};
 
-// Guarda o nome de cada formato dentro dele (usado para guardar as geometrias de cada um)
-function prepararFormatosDaCabeca(formatos) {
-  for (const [idDoFormato, formato] of Object.entries(formatos)) formato.id = idDoFormato;
-  return formatos;
+// O que muda em cada nível de detalhe (lados das peças, peças extras e placas do cabelo)
+export const NIVEIS_DE_DETALHE = [256, 512, 800];
+export const NIVEL_DE_DETALHE_PADRAO = 512;
+// secaoDoCabelo: pontos do corte de cada placa (3 = triângulo com a base virada para a cabeça,
+// 4 = losango). temDesenhoNaOrelha: o traço de dentro da orelha (só fica bem com mais detalhe).
+const DETALHES = {
+  256: {
+    ladosDoMembro: 3, ladosDoTronco: 6, ladosDaBota: 4, ladosDoDedo: 3, peitoSimples: true,
+    temOmbro: false, temCinto: false, temDesenhoNaOrelha: false, cabelo: 'pouco', secaoDoCabelo: 3,
+  },
+  512: {
+    ladosDoMembro: 5, ladosDoTronco: 8, ladosDaBota: 6, ladosDoDedo: 3, peitoSimples: false,
+    temOmbro: false, temCinto: true, temDesenhoNaOrelha: true, cabelo: 'medio', secaoDoCabelo: 3,
+  },
+  800: {
+    ladosDoMembro: 6, ladosDoTronco: 10, ladosDaBota: 8, ladosDoDedo: 4, peitoSimples: false,
+    temOmbro: true, temCinto: true, temDesenhoNaOrelha: true, cabelo: 'muito', secaoDoCabelo: 4,
+  },
+};
+function obterDetalhe(opcoes) {
+  const nivel = DETALHES[opcoes.detalhe] ? opcoes.detalhe : NIVEL_DE_DETALHE_PADRAO;
+  return { nivel, ...DETALHES[nivel], formato: FORMATOS_DA_CABECA[nivel] };
 }
 
 // ---------- Geometrias e materiais reaproveitados ----------
@@ -78,7 +111,12 @@ const geometriasGuardadas = new Map();
 const materiaisGuardados = new Map();
 
 export function obterGeometria(nome, criarGeometria) {
-  if (!geometriasGuardadas.has(nome)) geometriasGuardadas.set(nome, criarGeometria());
+  if (!geometriasGuardadas.has(nome)) {
+    const geometria = criarGeometria();
+    // O nome ajuda a conferir o orçamento de cada peça (só se a geometria ainda não tiver um)
+    if (geometria.isBufferGeometry && !geometria.name) geometria.name = nome;
+    geometriasGuardadas.set(nome, geometria);
+  }
   return geometriasGuardadas.get(nome);
 }
 
@@ -191,76 +229,97 @@ export function criarJunta(posicaoX, posicaoY, posicaoZ) {
 // Peças do corpo (vértices à mão, por anéis, com poucos lados)
 // ======================================================================
 
-// Bacia/short: mais larga em cima, afinando no meio das pernas
-const criarBacia = () => criarPecaPorAneis([
-  { y: -0.09, pontos: anelRedondo(6, 0.16, 0.1) },
-  { y: 0.07, pontos: anelRedondo(6, 0.19, 0.115) },
-], { fecharEmCima: false });
+// Bacia/short: mais larga em cima, afinando no gancho
+const criarBacia = (lados) => criarPecaPorAneis([
+  { y: -0.1, pontos: anelRedondo(lados, 0.125, 0.085) },
+  { y: 0.08, pontos: anelRedondo(lados, 0.135, 0.09) },
+], { fecharEmCima: false, fecharEmbaixo: false }); // as coxas tapam o gancho
 
-// Membros de 4 lados (seção quadrada com uma face reta virada para a frente)
-const criarMembro = (comprimento, raioDeCima, raioDeBaixo) => criarPecaPorAneis([
-  { y: -comprimento, pontos: anelRedondo(4, raioDeBaixo, raioDeBaixo) },
-  { y: 0.01, pontos: anelRedondo(4, raioDeCima, raioDeCima) },
+// Membro (braço, perna): tubo aberto com poucos lados que afina ou alarga
+const criarMembro = (comprimento, raioDeCima, raioDeBaixo, lados) => criarPecaPorAneis([
+  { y: -comprimento, pontos: anelRedondo(lados, raioDeBaixo, raioDeBaixo) },
+  { y: 0.01, pontos: anelRedondo(lados, raioDeCima, raioDeCima) },
 ], { fecharEmbaixo: false, fecharEmCima: false });
 
-// Bota grande com bico (6 pontos): traseira reta e a frente afinando até a ponta
-function anelDaBota(largura, tras, frente) {
+// Bota em cunha (desenho de lado): baixa e comprida, com bico para a frente
+function anelDaBota(lados, largura, tras, frente) {
+  if (lados <= 4) return [[largura * 0.6, frente], [largura, -tras], [-largura, -tras], [-largura * 0.6, frente]];
+  if (lados <= 5) return [[0, frente], [largura, frente * 0.3], [largura * 0.85, -tras], [-largura * 0.85, -tras], [-largura, frente * 0.3]];
+  if (lados === 6) return [[0.015, frente], [largura, frente * 0.35], [largura * 0.85, -tras], [-largura * 0.85, -tras], [-largura, frente * 0.35], [-0.015, frente]];
   return [
-    [0.03, frente], [largura, frente * 0.35], [largura * 0.85, -tras],
-    [-largura * 0.85, -tras], [-largura, frente * 0.35], [-0.03, frente],
+    [0.02, frente], [largura * 0.8, frente * 0.6], [largura, frente * 0.1], [largura * 0.85, -tras],
+    [-largura * 0.85, -tras], [-largura, frente * 0.1], [-largura * 0.8, frente * 0.6], [-0.02, frente],
   ];
 }
-const criarBota = () => criarPecaPorAneis([
-  { y: -0.12, pontos: anelDaBota(0.11, 0.1, 0.26) },
-  { y: 0.12, pontos: anelDaBota(0.085, 0.085, 0.09) },
-], { fecharEmCima: false });
+const criarBota = (lados) => criarPecaPorAneis([
+  { y: -0.07, pontos: anelDaBota(lados, 0.06, 0.06, 0.17) },
+  { y: 0.05, pontos: anelDaBota(lados, 0.05, 0.05, 0.06) },
+], { fecharEmCima: false, fecharEmbaixo: false }); // a sola quase nunca aparece
 
-// Peito em trapézio (6 pontos): cintura fina, peito largo, ombros caindo para o pescoço
-const criarPeito = () => criarPecaPorAneis([
-  { y: 0.0, pontos: anelRedondo(6, 0.16, 0.1) },
-  { y: 0.3, pontos: anelRedondo(6, 0.3, 0.15).map(([x, z]) => [x, z + 0.01]) },
-  { y: 0.38, pontos: anelRedondo(6, 0.18, 0.1) },
-], { fecharEmbaixo: false });
+// Peito em trapézio (desenho do corpo): cintura fina, ombros largos e retos, fechando no pescoço
+// simples: sem o anel do ombro (detalhe baixo)
+const criarPeito = (lados, simples) => criarPecaPorAneis([
+  { y: 0.0, pontos: anelRedondo(lados, 0.11, 0.075) },
+  { y: 0.3, pontos: anelRedondo(lados, 0.19, 0.1).map(([x, z]) => [x, z + 0.005]) },
+  ...(simples ? [] : [{ y: 0.37, pontos: anelRedondo(lados, 0.15, 0.085) }]),
+  { y: 0.4, pontos: anelRedondo(lados, 0.05, 0.05) },
+], { fecharEmbaixo: false, fecharEmCima: false });
 
-const criarCinto = () => criarPecaPorAneis([
-  { y: -0.015, pontos: anelRedondo(6, 0.172, 0.108) },
-  { y: 0.04, pontos: anelRedondo(6, 0.172, 0.108) },
+const criarCinto = (lados) => criarPecaPorAneis([
+  { y: -0.015, pontos: anelRedondo(lados, 0.118, 0.081) },
+  { y: 0.03, pontos: anelRedondo(lados, 0.118, 0.081) },
 ], { fecharEmbaixo: false, fecharEmCima: false });
 
 // Fivela: folha em forma de trapézio na frente do cinto
-const PONTOS_DA_FIVELA = [[-0.04, -0.01, 0.11], [0.04, -0.01, 0.11], [0.045, 0.035, 0.11], [-0.045, 0.035, 0.11]];
+const PONTOS_DA_FIVELA = [[-0.025, -0.01, 0.083], [0.025, -0.01, 0.083], [0.028, 0.025, 0.083], [-0.028, 0.025, 0.083]];
 
 const criarPescoco = () => criarPecaPorAneis([
-  { y: 0.36, pontos: anelRedondo(4, 0.075, 0.075) },
-  { y: 0.5, pontos: anelRedondo(4, 0.068, 0.068) },
+  { y: 0.36, pontos: anelRedondo(4, 0.042, 0.042) },
+  { y: 0.52, pontos: anelRedondo(4, 0.038, 0.038) },
 ], { fecharEmbaixo: false, fecharEmCima: false });
 
-// Ombro anguloso, como uma ombreira de pele
-const criarOmbro = () => criarPecaPorAneis([
-  { y: -0.07, pontos: anelRedondo(4, 0.12, 0.12) },
-  { y: 0.065, pontos: anelRedondo(4, 0.085, 0.09) },
+// Ombro anguloso (detalhe médio e alto)
+const criarOmbro = (lados) => criarPecaPorAneis([
+  { y: -0.06, pontos: anelRedondo(lados, 0.062, 0.062) },
+  { y: 0.04, pontos: anelRedondo(lados, 0.048, 0.05) },
 ], { fecharEmbaixo: false });
 
-// Mão grande e quadrada, tipo luva fechada, com polegar para a frente e para dentro.
-// lado: -1 esquerda, 1 direita (o polegar fica do lado de dentro)
-const criarMao = (lado) => criarPecaPorAneis([
-  { y: -0.2, pontos: anelChanfrado(0.075, 0.055, 0.0001).filter((ponto, indice) => indice % 2 === 0) },
-  { y: -0.09, pontos: anelChanfrado(0.105, 0.075, 0.0001).filter((ponto, indice) => indice % 2 === 0) },
-  { y: 0.0, pontos: anelChanfrado(0.08, 0.06, 0.0001).filter((ponto, indice) => indice % 2 === 0) },
-], { fecharEmCima: false });
-// Polegar: pirâmide de 3 lados saindo da palma
-const criarPolegar = (lado) => criarPecaPorAneis([
-  { y: -0.15, pontos: [[-lado * 0.1, 0.09]] },
-  { y: -0.04, pontos: [[-lado * 0.04, 0.03], [-lado * 0.1, 0.03], [-lado * 0.07, 0.075]] },
-], { fecharEmCima: false });
+// Mão (desenho "mão"): punho quadrado que abre numa palma larga, com 3 pontas de dedo
+// saindo embaixo, como uma garra (os golpes são arranhões). lado: -1 ou 1 (o polegar
+// fica para a frente e para dentro). O pulso fica em y = 0.
+const criarPalma = () => criarPecaPorAneis([
+  { y: -0.07, pontos: [[0.05, 0.035], [0.05, -0.03], [-0.05, -0.03], [-0.05, 0.035]] },
+  { y: 0.0, pontos: [[0.036, 0.03], [0.036, -0.03], [-0.036, -0.03], [-0.036, 0.03]] },
+], { fecharEmCima: false, fecharEmbaixo: false }); // os dedos tapam a parte de baixo
+// Dedo: pirâmide pontuda que sai da palma. base: [x, z] na palma; ponta: [x, y, z]
+function criarDedo(lados, base, ponta, raio) {
+  const anelDaBase = anelRedondo(lados, raio, raio * 0.8).map(([x, z]) => [x + base[0], z + base[1]]);
+  return criarPecaPorAneis3D([
+    { pontos: [[ponta[0], ponta[1], ponta[2]]], luz: 1.1 },
+    { pontos: anelDaBase.map(([x, z]) => [x, -0.065, z]) },
+  ], { fecharEmCima: false });
+}
+// Os 3 dedos: um de fora comprido, um do meio e o polegar para a frente e para dentro
+function listarDedos(lado) {
+  return [
+    { base: [lado * 0.03, -0.005], ponta: [lado * 0.06, -0.17, 0.0], raio: 0.022 },
+    { base: [-lado * 0.012, 0.0], ponta: [-lado * 0.012, -0.16, 0.01], raio: 0.022 },
+    { base: [-lado * 0.035, 0.02], ponta: [-lado * 0.06, -0.13, 0.05], raio: 0.019 },
+  ];
+}
+function criarMao(lado, ladosDoDedo) {
+  const pecas = [{ geometria: criarPalma() }];
+  for (const dedo of listarDedos(lado)) pecas.push({ geometria: criarDedo(ladosDoDedo, dedo.base, dedo.ponta, dedo.raio) });
+  return juntarGeometrias(pecas);
+}
 
-// Costura desenhada colada na frente do membro (2 triângulos)
-function criarCostura(raioDoMembro, opcoes, posicaoY) {
+// Costura desenhada colada na face da frente do membro (2 triângulos)
+function criarCostura(raioDoMembro, lados, opcoes, posicaoY) {
   if (opcoes.materialUnico) return new THREE.Group();
   const costura = criarPeca(obterGeometria('quadradoDoDesenho', criarQuadrado), obterMaterialDeDesenho(obterTexturaDaCostura(), opcoes));
-  // A face da frente de um membro de 4 lados fica a raio * cos(45°) do centro
-  costura.position.set(0, posicaoY, raioDoMembro * Math.SQRT1_2 + 0.004);
-  costura.scale.set(raioDoMembro * 1.4, 0.05, 1);
+  // A face da frente de um membro de n lados fica a raio * cos(180°/n) do centro
+  costura.position.set(0, posicaoY, raioDoMembro * Math.cos(Math.PI / lados) + 0.004);
+  costura.scale.set(raioDoMembro * 2 * Math.sin(Math.PI / lados) * 0.95, 0.035, 1);
   return costura;
 }
 
@@ -269,35 +328,39 @@ function criarCostura(raioDoMembro, opcoes, posicaoY) {
 // ======================================================================
 
 // Apaga o que houver no grupo e monta o personagem nele, com os pés em y = 0.
-// opcoes: { usarCurvatura, materialUnico, expressao }.
+// opcoes: { usarCurvatura, materialUnico, expressao, detalhe (256, 512 ou 800) }.
 // Devolve as juntas (para a animação), os encaixes das mãos (para trocar por armas) e o rosto.
 export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   esvaziarGrupo(grupo);
+  const detalhe = obterDetalhe(opcoes);
+  const n = '-n' + detalhe.nivel; // as geometrias de cada nível são guardadas separadas
+  const ladosDoMembro = detalhe.ladosDoMembro;
   const aparenciaCompleta = completarAparencia(aparencia);
   const materialDaPele = obterMaterial(obterCorDaPele(aparenciaCompleta.corDaPele), opcoes);
   const materialDaCamisa = obterMaterial(COR_DA_CAMISA, opcoes);
   const materialDoShort = obterMaterial(COR_DO_SHORT, opcoes);
   const materialDasBotas = obterMaterial(COR_DAS_BOTAS, opcoes);
+  const contorno = CONTORNO_DO_CORPO_DO_PERSONAGEM;
 
   // Quadril: raiz do esqueleto. Pernas e tronco saem dele.
   const quadril = criarJunta(0, ALTURA_DO_QUADRIL, 0);
   grupo.add(quadril);
-  adicionarPecaComContorno(quadril, 'bacia', criarBacia, materialDoShort, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(quadril, 'p-bacia' + n, () => criarBacia(detalhe.ladosDoTronco), materialDoShort, opcoes, contorno);
 
   // ----- Pernas: coxa → canela → pé -----
   const pernas = [];
   const joelhos = [];
   const tornozelos = [];
   for (const lado of [-1, 1]) {
-    const perna = criarJunta(lado * 0.1, -0.05, 0);
-    adicionarPecaComContorno(perna, 'coxa', () => criarMembro(COMPRIMENTO_DA_COXA, 0.11, 0.085), materialDoShort, opcoes, CONTORNO_DO_CORPO);
+    const perna = criarJunta(lado * DISTANCIA_DAS_PERNAS, ALTURA_DA_PERNA_NO_QUADRIL, 0);
+    adicionarPecaComContorno(perna, 'p-coxa' + n, () => criarMembro(COMPRIMENTO_DA_COXA, 0.07, 0.056, ladosDoMembro), materialDoShort, opcoes, contorno);
 
     const joelho = criarJunta(0, -COMPRIMENTO_DA_COXA, 0);
-    adicionarPecaComContorno(joelho, 'canela', () => criarMembro(COMPRIMENTO_DA_CANELA, 0.088, 0.065), materialDaPele, opcoes, CONTORNO_DO_CORPO);
-    joelho.add(criarCostura(0.08, opcoes, -0.08));
+    adicionarPecaComContorno(joelho, 'p-canela' + n, () => criarMembro(COMPRIMENTO_DA_CANELA, 0.056, 0.042, ladosDoMembro), materialDaPele, opcoes, contorno);
+    joelho.add(criarCostura(0.05, ladosDoMembro, opcoes, -COMPRIMENTO_DA_CANELA * 0.45));
 
     const tornozelo = criarJunta(0, -COMPRIMENTO_DA_CANELA, 0);
-    adicionarPecaComContorno(tornozelo, 'bota', criarBota, materialDasBotas, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
+    adicionarPecaComContorno(tornozelo, 'p-bota' + n, () => criarBota(detalhe.ladosDaBota), materialDasBotas, opcoes, CONTORNO_DAS_MAOS_E_BOTAS * 0.8);
     joelho.add(tornozelo);
 
     perna.add(joelho);
@@ -308,13 +371,15 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   }
 
   // ----- Tronco → pescoço → cabeça -----
-  const tronco = criarJunta(0, 0.05, 0);
+  const tronco = criarJunta(0, ALTURA_DO_TRONCO_NO_QUADRIL, 0);
   quadril.add(tronco);
-  adicionarPecaComContorno(tronco, 'peito', criarPeito, materialDaCamisa, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(tronco, 'p-peito' + n, () => criarPeito(detalhe.ladosDoTronco, detalhe.peitoSimples), materialDaCamisa, opcoes, contorno);
   const peito = tronco.children[0];
-  adicionarPecaComContorno(tronco, 'cinto', criarCinto, obterMaterial(COR_DO_CINTO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-  tronco.add(criarPeca(obterGeometria('fivela', () => criarFolha(PONTOS_DA_FIVELA)), obterMaterial(COR_DA_FIVELA, opcoes)));
-  adicionarPecaComContorno(tronco, 'pescoco', criarPescoco, materialDaPele, opcoes, CONTORNO_DOS_DETALHES);
+  if (detalhe.temCinto) {
+    adicionarPecaComContorno(tronco, 'p-cinto' + n, () => criarCinto(detalhe.ladosDoTronco), obterMaterial(COR_DO_CINTO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    tronco.add(criarPeca(obterGeometria('p-fivela', () => criarFolha(PONTOS_DA_FIVELA)), obterMaterial(COR_DA_FIVELA, opcoes)));
+  }
+  adicionarPecaComContorno(tronco, 'p-pescoco', criarPescoco, materialDaPele, opcoes, CONTORNO_DOS_DETALHES);
 
   const cabeca = criarJunta(0, ALTURA_DA_CABECA_NO_TRONCO, 0);
   cabeca.scale.setScalar(ESCALA_DA_CABECA);
@@ -327,14 +392,14 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   const encaixesDasMaos = [];
   for (const lado of [-1, 1]) {
     const ombro = criarJunta(lado * LARGURA_DOS_OMBROS, ALTURA_DO_OMBRO_NO_TRONCO, 0);
-    adicionarPecaComContorno(ombro, 'ombro', criarOmbro, materialDaPele, opcoes, CONTORNO_DO_CORPO);
-    adicionarPecaComContorno(ombro, 'braco', () => criarMembro(COMPRIMENTO_DO_BRACO, 0.09, 0.08), materialDaPele, opcoes, CONTORNO_DO_CORPO);
+    if (detalhe.temOmbro) adicionarPecaComContorno(ombro, 'p-ombro' + n, () => criarOmbro(ladosDoMembro), materialDaCamisa, opcoes, contorno);
+    adicionarPecaComContorno(ombro, 'p-braco' + n, () => criarMembro(COMPRIMENTO_DO_BRACO, 0.048, 0.044, ladosDoMembro), materialDaPele, opcoes, contorno);
 
-    // Antebraço: fino no cotovelo e bem largo no punho. A metade de cima é sempre de pele;
+    // Antebraço: alarga até o punho. A metade de cima é sempre de pele;
     // a costura (GDD 2) marca onde começa a parte trocável.
     const cotovelo = criarJunta(0, -COMPRIMENTO_DO_BRACO, 0);
-    adicionarPecaComContorno(cotovelo, 'antebracoDeCima', () => criarMembro(METADE_DO_ANTEBRACO, 0.085, RAIO_DA_COSTURA), materialDaPele, opcoes, CONTORNO_DO_CORPO);
-    cotovelo.add(criarCostura(RAIO_DA_COSTURA, opcoes, -METADE_DO_ANTEBRACO));
+    adicionarPecaComContorno(cotovelo, 'p-antebracoDeCima' + n, () => criarMembro(METADE_DO_ANTEBRACO, 0.044, RAIO_DA_COSTURA, ladosDoMembro), materialDaPele, opcoes, contorno);
+    cotovelo.add(criarCostura(RAIO_DA_COSTURA, ladosDoMembro, opcoes, -METADE_DO_ANTEBRACO));
 
     // Encaixe da mão, na linha da costura: a metade de baixo do antebraço e a mão.
     // Tudo aqui dentro é trocado quando o Pai coloca uma mão nova (as mãos são as armas).
@@ -369,6 +434,7 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
     cotoveloEsquerdo: cotovelos[1],
     encaixeDaMaoDireita: encaixesDasMaos[0],
     encaixeDaMaoEsquerda: encaixesDasMaos[1],
+    detalhe: detalhe.nivel,
   };
   grupo.userData.partes = partes;
   return partes;
@@ -377,10 +443,11 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
 // Metade de baixo do antebraço + mão de pele (o que vem no braço quando não há mão de chefe).
 // lado: -1 ou 1. A costura fica em y = 0; o pulso em y = -METADE_DO_ANTEBRACO.
 function criarMaoDePele(lado, materialDaPele, opcoes) {
+  const detalhe = obterDetalhe(opcoes);
+  const n = '-n' + detalhe.nivel;
   const grupo = new THREE.Group();
-  adicionarPecaComContorno(grupo, 'antebracoDeBaixo', () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DA_COSTURA, 0.115), materialDaPele, opcoes, CONTORNO_DO_CORPO);
-  adicionarPecaComContorno(grupo, 'mao' + lado, () => criarMao(lado), materialDaPele, opcoes, CONTORNO_DAS_MAOS_E_BOTAS, 0, -METADE_DO_ANTEBRACO, 0);
-  adicionarPecaComContorno(grupo, 'polegar' + lado, () => criarPolegar(lado), materialDaPele, opcoes, CONTORNO_DOS_DETALHES, 0, -METADE_DO_ANTEBRACO, 0);
+  adicionarPecaComContorno(grupo, 'p-antebracoDeBaixo' + n, () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DA_COSTURA, 0.058, detalhe.ladosDoMembro), materialDaPele, opcoes, CONTORNO_DO_CORPO_DO_PERSONAGEM);
+  adicionarPecaComContorno(grupo, 'p-mao' + lado + n, () => criarMao(lado, detalhe.ladosDoDedo), materialDaPele, opcoes, CONTORNO_DAS_MAOS_E_BOTAS * 0.7, 0, -METADE_DO_ANTEBRACO, 0);
   return grupo;
 }
 
@@ -420,11 +487,13 @@ function anelDaCabeca(formato, raio) {
   return anelRedondo(formato.lados, raio, raio).map(([x, z]) => [x, z < 0 ? z * AUMENTO_DA_NUCA : z]);
 }
 
+// Aberta no topo (a casca do cabelo cobre) e embaixo do queixo (o pescoço cobre):
+// economiza triângulos que nunca apareceriam.
 export function criarGeometriaDaCabeca(formato) {
-  return criarPecaPorAneis(formato.perfil.map(([raio, altura]) => ({
+  return criarPecaPorAneis(formato.perfil.filter(([raio]) => raio > 0.001).map(([raio, altura]) => ({
     y: altura,
-    pontos: raio > 0.001 ? anelDaCabeca(formato, raio) : [[0, 0]],
-  })));
+    pontos: anelDaCabeca(formato, raio),
+  })), { fecharEmbaixo: false, fecharEmCima: false });
 }
 
 // Ponto na superfície da cabeça (folga 1) ou de uma casca maior (folga > 1).
@@ -443,7 +512,7 @@ export function calcularPontoNaCabeca(formato, altura, angulo, folga, alvo = new
 export function montarCabeca(grupo, aparencia, opcoes = {}) {
   esvaziarGrupo(grupo);
   const aparenciaCompleta = completarAparencia(aparencia);
-  const formato = FORMATOS_DA_CABECA[aparenciaCompleta.formatoDaCabeca];
+  const formato = obterDetalhe(opcoes).formato;
   const materialDaPele = obterMaterial(obterCorDaPele(aparenciaCompleta.corDaPele), opcoes);
   const ajustes = aparenciaCompleta.ajustes;
 
@@ -451,7 +520,7 @@ export function montarCabeca(grupo, aparencia, opcoes = {}) {
   const formaDaCabeca = new THREE.Group();
   formaDaCabeca.scale.x = formato.escalaX;
   grupo.add(formaDaCabeca);
-  adicionarPecaComContorno(formaDaCabeca, 'cabeca-' + formato.id, () => criarGeometriaDaCabeca(formato), materialDaPele, opcoes, CONTORNO_DA_CABECA);
+  adicionarPecaComContorno(formaDaCabeca, 'cabeca-' + formato.id, () => criarGeometriaDaCabeca(formato), materialDaPele, opcoes, CONTORNO_DA_CABECA_DO_PERSONAGEM);
 
   adicionarOrelhas(formaDaCabeca, aparenciaCompleta.orelhas, formato, materialDaPele, opcoes, ajustes.orelhas);
   adicionarNariz(formaDaCabeca, aparenciaCompleta.nariz, formato, materialDaPele, opcoes, ajustes.nariz);
@@ -715,7 +784,7 @@ function adicionarOrelhas(grupo, tipoDasOrelhas, formato, materialDaPele, opcoes
       const folha = new THREE.Group();
       adicionarFolhaDaOrelha(folha, contornos[tipoDasOrelhas] || 'humana', materialDaPele, opcoes);
       folha.scale.setScalar(tamanhosHumanos[tipoDasOrelhas] || 1);
-      if (!opcoes.materialUnico && tipoDasOrelhas !== 'caidas') {
+      if (!opcoes.materialUnico && obterDetalhe(opcoes).temDesenhoNaOrelha && tipoDasOrelhas !== 'caidas') {
         const ehPontuda = tipoDasOrelhas === 'pontudas';
         const desenho = criarDesenho(obterTexturaDaOrelha(ehPontuda ? 'triangulo' : 'humana'), opcoes, ehPontuda ? 0.09 : 0.08, (ehPontuda ? 0.2 : 0.15) * (4 / 3));
         desenho.position.set(ehPontuda ? 0.08 : 0.035, ehPontuda ? 0.06 : 0.015, 0.003);
@@ -739,10 +808,6 @@ function adicionarOrelhas(grupo, tipoDasOrelhas, formato, materialDaPele, opcoes
 // ======================================================================
 
 const FOLGA_DA_CASCA = 1.045; // casca de cabelo por baixo das mechas, um pouco maior que a cabeça
-const FOLGA_DAS_MECHAS = 1.07;
-const CENTRO_DA_CABECA = new THREE.Vector3(0, -0.05, 0);
-const PARA_BAIXO = new THREE.Vector3(0, -1, 0);
-const PARA_TRAS = new THREE.Vector3(0, 0, -1);
 const LINHA_DO_CABELO_NA_TESTA = 0.19;
 const LINHA_DO_CABELO_NOS_LADOS = 0.08; // logo acima das orelhas
 const LINHA_DO_CABELO_NA_NUCA = -0.24;
@@ -760,10 +825,7 @@ function medirLinhaDoCabelo(angulo) {
 // Os anéis seguem as alturas do perfil da cabeça, para a pele não aparecer entre eles.
 function criarCascaDoCabelo(formato, luz) {
   const topo = formato.perfil[formato.perfil.length - 1][1];
-  const alturas = [LINHA_DO_CABELO_NA_NUCA - 0.02];
-  for (const [, altura] of formato.perfil) {
-    if (altura > alturas[0] + 0.03 && altura < topo - 0.001) alturas.push(altura);
-  }
+  const alturas = [LINHA_DO_CABELO_NA_NUCA - 0.02, ...formato.alturasDaCasca];
   const ponto = new THREE.Vector3();
   const aneis = alturas.map((alturaDoAnel, indice) => ({
     luz: luz * (0.7 + 0.3 * (indice / alturas.length)),
@@ -778,145 +840,190 @@ function criarCascaDoCabelo(formato, luz) {
   return criarPecaPorAneis3D(aneis, { fecharEmbaixo: false });
 }
 
-// Penteados: fileiras de mechas. Cada fileira: altura onde nascem, ângulos (de onde até onde
-// em volta da cabeça), quantas mechas, comprimento, largura, para onde apontam e curva.
-// direcao: 'baixo' (caindo), 'tras' (penteada para trás), 'fora' (espetada) ou 'cima'.
-const COBERTURA = (comprimento, curva = 0.25) => [
-  { altura: 'coroa', de: 0, ate: 360, quantidade: 5, comprimento: comprimento * 1.15, largura: 0.24, direcao: 'baixo', curva },
-  { altura: 0.22, de: 45, ate: 315, quantidade: 6, comprimento, largura: 0.22, direcao: 'baixo', curva },
-  { altura: 0.02, de: 120, ate: 240, quantidade: 3, comprimento, largura: 0.22, direcao: 'baixo', curva: curva * 0.6 },
-];
-const COSTELETAS = (comprimento = 0.17) => [
-  { altura: 0.07, angulos: [66, -66], comprimento, largura: 0.08, direcao: 'baixo', curva: 0.05 },
-];
-const FRANJA = (comprimento, quantidade = 3, abertura = 34) => [
-  { altura: 0.26, de: -abertura, ate: abertura, quantidade, comprimento, largura: 0.16, direcao: 'baixo', curva: 0.12, incluirFim: true },
-];
+// ---------- Placas de cabelo (desenhos "cabelo longo" e "cabelo curto") ----------
+// Cada placa é um bloco grosso e facetado que sai da cabeça e termina numa ponta afiada.
+// O caminho é dado em "coordenadas da cabeça": [altura, ângulo em graus, distância do centro].
+// Uma distância 0 quer dizer "colada na casca" (calculada pelo formato da cabeça).
+// Seção da placa: triângulo com a base virada para a cabeça (3 pontos) ou losango achatado (4).
+
+const pontoDaPlaca = new THREE.Vector3();
+const ladoDaPlaca = new THREE.Vector3();
+const frenteDaPlaca = new THREE.Vector3();
+const paraForaDaPlaca = new THREE.Vector3();
+
+// Converte um ponto do caminho em x, y, z
+function converterPontoDaPlaca(formato, [altura, anguloEmGraus, distancia], alvo) {
+  const angulo = (anguloEmGraus * Math.PI) / 180;
+  if (distancia > 0) {
+    const profundidade = Math.cos(angulo) * distancia;
+    return alvo.set(Math.sin(angulo) * distancia, altura, profundidade < 0 ? profundidade * AUMENTO_DA_NUCA : profundidade);
+  }
+  return calcularPontoNaCabeca(formato, altura, angulo, FOLGA_DAS_PLACAS, alvo);
+}
+
+// placa: { caminho: [[altura, ângulo, distância], ...], larguras: [...], grossura }
+// O último ponto do caminho é a ponta (só 1 vértice). Devolve a geometria da placa.
+function criarPlaca(formato, placa, ladosDaSecao) {
+  const pontos = placa.caminho.map((passo) => converterPontoDaPlaca(formato, passo, new THREE.Vector3()));
+  const aneis = [];
+  const ultimo = pontos.length - 1;
+  for (let k = 0; k < ultimo; k++) {
+    // "frente" = para onde a placa segue; "lado" = de lado em volta da cabeça;
+    // "para fora" = perpendicular aos dois (a grossura da placa)
+    frenteDaPlaca.copy(pontos[k + 1]).sub(pontos[k]).normalize();
+    const angulo = (placa.caminho[k][1] * Math.PI) / 180;
+    ladoDaPlaca.set(Math.cos(angulo), 0, -Math.sin(angulo));
+    paraForaDaPlaca.crossVectors(frenteDaPlaca, ladoDaPlaca).normalize();
+    ladoDaPlaca.crossVectors(paraForaDaPlaca, frenteDaPlaca).normalize();
+    const meiaLargura = placa.larguras[k] / 2;
+    const meiaGrossura = (placa.grossura ?? 0.07) * (1 - (k / ultimo) * 0.4) / 2;
+    const secao = ladosDaSecao === 3 ? [[1, -0.6], [0, 1], [-1, -0.6]] : [[1, 0], [0, 1], [-1, 0], [0, -1]];
+    const luz = 0.75 + 0.45 * (k / ultimo); // degradê: raiz escura, ponta clara
+    aneis.push({
+      luz,
+      pontos: secao.map(([deLado, deFora]) => {
+        pontoDaPlaca.copy(pontos[k]).addScaledVector(ladoDaPlaca, deLado * meiaLargura).addScaledVector(paraForaDaPlaca, deFora * meiaGrossura);
+        return [pontoDaPlaca.x, pontoDaPlaca.y, pontoDaPlaca.z];
+      }),
+    });
+  }
+  aneis.push({ luz: 1.25, pontos: [[pontos[ultimo].x, pontos[ultimo].y, pontos[ultimo].z]] });
+  // A raiz fica escondida dentro da casca: não precisa de tampa
+  return criarPecaPorAneis3D(aneis, { fecharEmbaixo: false });
+}
+
+const FOLGA_DAS_PLACAS = 1.06;
+
+// Distribui "quantidade" ângulos entre de e ate (com as pontas incluídas)
+function espalharAngulos(de, ate, quantidade) {
+  if (quantidade === 1) return [(de + ate) / 2];
+  const lista = [];
+  for (let i = 0; i < quantidade; i++) lista.push(de + ((ate - de) * i) / (quantidade - 1));
+  return lista;
+}
+
+// Quantas placas cada parte do penteado tem em cada nível ('pouco', 'medio', 'muito').
+// Com poucas placas, cada uma fica mais larga para cobrir o mesmo espaço.
+const QUANTIDADES_DE_PLACAS = {
+  curto: {
+    pouco: { coroa: 0, franja: 2, nuca: 1, lateral: 0 },
+    medio: { coroa: 4, franja: 3, nuca: 2, lateral: 1 },
+    muito: { coroa: 8, franja: 4, nuca: 4, lateral: 1 },
+  },
+  longo: {
+    pouco: { coroa: 0, franja: 1, cortina: 1, lateral: 0 },
+    medio: { coroa: 3, franja: 2, cortina: 3, lateral: 1 },
+    muito: { coroa: 6, franja: 3, cortina: 5, lateral: 2 },
+  },
+};
+
+// Placas do alto da cabeça: saem da coroa e se abrem para todos os lados (desenho de cima)
+function listarPlacasDaCoroa(quantidade, topo) {
+  const placas = [];
+  const largura = Math.min(0.5, 2.2 / Math.max(quantidade, 1));
+  for (let i = 0; i < quantidade; i++) {
+    const angulo = 180 + (360 / quantidade) * (i + 0.5);
+    // As de trás descem mais; as da frente param no alto da testa (a franja cobre o resto)
+    const atras = Math.max(0, -Math.cos((angulo * Math.PI) / 180));
+    placas.push({
+      caminho: [[topo * 0.97, angulo, 0], [topo * 0.55, angulo, 0], [topo * (0.2 - 0.4 * atras), angulo, 0]],
+      larguras: [largura * 0.8, largura],
+      grossura: 0.08,
+    });
+  }
+  return placas;
+}
+
+// Franja-viseira (cabelo longo): placas que saem do alto e passam por cima da testa
+function listarFranjaReta(quantidade) {
+  const largura = 0.82 / quantidade + 0.06;
+  return espalharAngulos(-38, 38, quantidade).map((angulo) => ({
+    caminho: [[0.4, angulo * 0.6, 0], [0.33, angulo, 0.47], [0.08, angulo * 1.1, 0.46]],
+    larguras: [largura, largura],
+    grossura: 0.09,
+  }));
+}
+
+// Franja de lado (cabelo curto): placas penteadas da direita da tela para a esquerda, com pontas afiadas
+function listarFranjaDeLado(quantidade) {
+  const largura = 0.7 / quantidade + 0.08;
+  return espalharAngulos(40, -20, quantidade).map((angulo, i) => ({
+    caminho: [[0.42, angulo + 25, 0], [0.32, angulo, 0.46], [0.12 - i * 0.03, angulo - 42, 0.45]],
+    larguras: [largura, largura * 0.9],
+    grossura: 0.09,
+  }));
+}
+
+// Cortina das costas (cabelo longo): placas retas, a do meio mais comprida (ponta em V)
+function listarCortina(quantidade) {
+  const largura = 1.0 / quantidade + 0.14;
+  return espalharAngulos(118, 242, quantidade).map((angulo) => {
+    const distanciaDoMeio = Math.abs(angulo - 180) / 62; // 0 no meio, 1 nas pontas
+    const fim = -1.2 + 0.5 * distanciaDoMeio;
+    return {
+      caminho: [[0.3, angulo, 0], [-0.15, angulo, 0.46], [fim, angulo, 0.36], [fim - 0.2, angulo, 0.33]],
+      larguras: [largura, largura, largura * 0.85],
+      grossura: 0.08,
+    };
+  });
+}
+
+// Mechas dos lados, na frente das orelhas (quantidade = de cada lado)
+function listarLaterais(quantidade, comprimento) {
+  const placas = [];
+  for (const lado of [-1, 1]) {
+    for (let i = 0; i < quantidade; i++) {
+      const angulo = lado * (66 + i * 18);
+      placas.push({
+        caminho: [[0.24, angulo, 0], [0.0, angulo, 0.45], [-comprimento, angulo, 0.42]],
+        larguras: [0.2, 0.18],
+        grossura: 0.07,
+      });
+    }
+  }
+  return placas;
+}
+
+// Nuca do cabelo curto: placas curtas que terminam logo abaixo da linha do cabelo
+function listarNucaCurta(quantidade) {
+  const largura = 0.7 / quantidade + 0.1;
+  return espalharAngulos(140, 220, quantidade).map((angulo) => ({
+    caminho: [[0.15, angulo, 0], [-0.2, angulo, 0], [-0.36, angulo, 0.36]],
+    larguras: [largura, largura * 0.85],
+    grossura: 0.08,
+  }));
+}
 
 const PENTEADOS = {
-  curto: [...COBERTURA(0.22, 0.18), ...FRANJA(0.15), ...COSTELETAS(0.15)],
-  tigela: [...COBERTURA(0.26, 0.05), ...FRANJA(0.16, 4, 40), ...COSTELETAS(0.15)],
-  franja: [...COBERTURA(0.25), ...FRANJA(0.22, 4, 42), ...COSTELETAS()],
-  topete: [
-    ...COBERTURA(0.24),
-    { altura: 0.3, de: -28, ate: 28, quantidade: 3, comprimento: 0.3, largura: 0.18, direcao: 'cima', curva: -0.3, incluirFim: true },
-    ...COSTELETAS(),
+  curto: (quantidades, topo) => [
+    ...listarPlacasDaCoroa(quantidades.coroa, topo),
+    ...listarFranjaDeLado(quantidades.franja),
+    ...listarNucaCurta(quantidades.nuca),
+    ...listarLaterais(quantidades.lateral, 0.1),
   ],
-  espetado: [
-    { altura: 'coroa', de: 0, ate: 360, quantidade: 5, comprimento: 0.38, largura: 0.22, direcao: 'fora', levantar: 0.75, curva: -0.1 },
-    { altura: 0.2, de: 45, ate: 315, quantidade: 6, comprimento: 0.34, largura: 0.2, direcao: 'fora', levantar: 0.4, curva: -0.1 },
-    { altura: 0.0, de: 120, ate: 240, quantidade: 3, comprimento: 0.26, largura: 0.2, direcao: 'baixo', curva: 0.2 },
-    ...FRANJA(0.2, 3, 30),
-    ...COSTELETAS(0.2),
-  ],
-  moicano: [
-    // Laterais raspadas (só a casca escura) e uma crista de mechas em pé no meio
-    { altura: 0.26, angulos: [0], comprimento: 0.3, largura: 0.18, direcao: 'cima', curva: -0.2 },
-    { altura: 'coroa', angulos: [0, 180], comprimento: 0.38, largura: 0.2, direcao: 'cima', curva: -0.15 },
-    { altura: 0.22, angulos: [180], comprimento: 0.34, largura: 0.2, direcao: 'cima', levantar: 0.6, curva: -0.1 },
-    { altura: 0.0, angulos: [180], comprimento: 0.26, largura: 0.18, direcao: 'fora', levantar: 0.4, curva: 0 },
-    ...COSTELETAS(0.12),
-  ],
-  rabo: [
-    ...COBERTURA(0.22, 0.1),
-    ...FRANJA(0.15, 3, 28),
-    ...COSTELETAS(),
-    // Rabo de cavalo: feixe de mechas longas saindo da nuca
-    { altura: 0.12, angulos: [170, 190], comprimento: 0.5, largura: 0.15, direcao: 'baixo', levantar: -0.1, curva: 0.35 },
-  ],
-  coque: [...COBERTURA(0.2, 0.1), ...FRANJA(0.14, 3, 28), ...COSTELETAS()],
-  chiquinhas: [
-    ...COBERTURA(0.22, 0.12),
-    ...FRANJA(0.16),
-    ...COSTELETAS(),
-    { altura: 0.16, angulos: [88, 104, -88, -104], comprimento: 0.4, largura: 0.15, direcao: 'fora', levantar: -0.35, curva: 0.25 },
-  ],
-  longo: [
-    ...COBERTURA(0.3, 0.2),
-    { altura: 0.0, de: 80, ate: 280, quantidade: 5, comprimento: 0.55, largura: 0.22, direcao: 'baixo', curva: 0.08 },
-    ...FRANJA(0.22, 4, 42),
-    ...COSTELETAS(0.34),
+  longo: (quantidades, topo) => [
+    ...listarPlacasDaCoroa(quantidades.coroa, topo),
+    ...listarFranjaReta(quantidades.franja),
+    ...listarCortina(quantidades.cortina),
+    ...listarLaterais(quantidades.lateral, 0.55),
   ],
 };
 
-const direcaoDaMecha = new THREE.Vector3();
-const paraForaDaMecha = new THREE.Vector3();
-const baseDaMecha = new THREE.Vector3();
-const tangente = new THREE.Vector3();
-
-// Para onde a mecha aponta, a partir de onde nasce
-function calcularDirecaoDaMecha(fileira, angulo) {
-  paraForaDaMecha.copy(baseDaMecha).sub(CENTRO_DA_CABECA).normalize();
-  const levantar = fileira.levantar ?? 0;
-  if (fileira.direcao === 'cima') {
-    direcaoDaMecha.set(0, 1, 0).addScaledVector(paraForaDaMecha, 0.35).addScaledVector(PARA_TRAS, 0.25);
-  } else if (fileira.direcao === 'fora') {
-    direcaoDaMecha.copy(paraForaDaMecha).addScaledVector(PARA_BAIXO, -levantar * 0.5);
-  } else {
-    // 'baixo' e 'tras': desliza pela cabeça (tangente), caindo ou indo para trás
-    const referencia = fileira.direcao === 'tras' ? PARA_TRAS : PARA_BAIXO;
-    tangente.copy(referencia).addScaledVector(paraForaDaMecha, -paraForaDaMecha.dot(referencia));
-    if (tangente.lengthSq() < 0.02) tangente.set(Math.sin(angulo), 0, Math.cos(angulo)); // no topo: para fora
-    direcaoDaMecha.copy(tangente.normalize()).addScaledVector(paraForaDaMecha, levantar);
-  }
-  return direcaoDaMecha.normalize();
-}
-
-// Monta as mechas do penteado. Devolve [geometria das mechas, geometria dos contornos].
-function criarGeometriasDoPenteado(formato, tipoDoCabelo) {
-  const construtor = criarConstrutorDeMechas();
-  const construtorDoContorno = criarConstrutorDeMechas();
+function criarGeometriaDoPenteado(formato, tipoDoCabelo, quantidadeDePlacas, ladosDaSecao) {
   const topo = formato.perfil[formato.perfil.length - 1][1];
-  for (const fileira of PENTEADOS[tipoDoCabelo]) {
-    const altura = fileira.altura === 'coroa' ? topo * 0.82 : fileira.altura;
-    let angulos = fileira.angulos;
-    if (!angulos) {
-      angulos = [];
-      const passos = fileira.incluirFim ? fileira.quantidade - 1 : fileira.quantidade;
-      for (let i = 0; i < fileira.quantidade; i++) angulos.push(fileira.de + ((fileira.ate - fileira.de) * i) / Math.max(passos, 1));
-    }
-    for (const anguloEmGraus of angulos) {
-      const angulo = (anguloEmGraus * Math.PI) / 180;
-      calcularPontoNaCabeca(formato, altura, angulo, FOLGA_DAS_MECHAS, baseDaMecha);
-      const direcao = calcularDirecaoDaMecha(fileira, angulo);
-      criarMecha(construtor, baseDaMecha, direcao, paraForaDaMecha, fileira.comprimento, fileira.largura, fileira.curva ?? 0.2, construtorDoContorno);
-    }
-  }
-  return [construtor.criarGeometria(), construtorDoContorno.criarGeometria()];
+  const placas = PENTEADOS[tipoDoCabelo](QUANTIDADES_DE_PLACAS[tipoDoCabelo][quantidadeDePlacas], topo);
+  return juntarGeometrias(placas.map((placa) => ({ geometria: criarPlaca(formato, placa, ladosDaSecao) })));
 }
 
 function adicionarCabelo(grupo, tipoDoCabelo, formato, opcoes) {
-  if (tipoDoCabelo === 'careca' || !PENTEADOS[tipoDoCabelo]) return;
+  if (!PENTEADOS[tipoDoCabelo]) return;
+  const detalhe = obterDetalhe(opcoes);
   // Degradê da raiz até a ponta: o único lugar com degradê, como pede o guia
   const material = obterMaterial(COR_DO_CABELO, opcoes, { degrade: true });
-  // Moicano: laterais raspadas, casca bem mais escura
-  const luzDaCasca = tipoDoCabelo === 'moicano' ? 0.45 : 0.85;
-  adicionarPecaComContorno(grupo, 'casca-' + formato.id + '-' + luzDaCasca, () => criarCascaDoCabelo(formato, luzDaCasca), material, opcoes, CONTORNO_DA_CABECA);
-
-  const [geometriaDasMechas, geometriaDosContornos] = obterGeometria(
-    'penteado-' + formato.id + '-' + tipoDoCabelo, () => criarGeometriasDoPenteado(formato, tipoDoCabelo)
-  );
-  grupo.add(new THREE.Mesh(geometriaDasMechas, material));
-  if (!opcoes.materialUnico) {
-    const contornos = new THREE.Mesh(geometriaDosContornos, obterMaterialDoContornoDaFolha(opcoes));
-    contornos.userData.ehContorno = true;
-    grupo.add(contornos);
-  }
-
-  if (tipoDoCabelo === 'coque') {
-    // Coque facetado no alto da nuca
-    const topo = formato.perfil[formato.perfil.length - 1][1];
-    const ponto = calcularPontoNaCabeca(formato, topo * 0.68, Math.PI, FOLGA_DA_CASCA);
-    const coque = new THREE.Group();
-    coque.position.set(0, ponto.y + 0.04, ponto.z - 0.06);
-    coque.rotation.x = -0.5;
-    adicionarPecaComContorno(coque, 'coque', () => criarPecaPorAneis([
-      { y: -0.09, pontos: anelRedondo(5, 0.07, 0.07), luz: 0.7 },
-      { y: 0.0, pontos: anelRedondo(5, 0.13, 0.12), luz: 0.95 },
-      { y: 0.1, pontos: anelRedondo(5, 0.08, 0.08), luz: 1.1 },
-    ]), material, opcoes, CONTORNO_DA_CABECA);
-    grupo.add(coque);
-  }
+  const espessura = CONTORNO_DA_CABECA_DO_PERSONAGEM * 0.8;
+  adicionarPecaComContorno(grupo, 'casca-' + formato.id, () => criarCascaDoCabelo(formato, 0.8), material, opcoes, espessura);
+  adicionarPecaComContorno(grupo, 'penteado-' + formato.id + '-' + tipoDoCabelo,
+    () => criarGeometriaDoPenteado(formato, tipoDoCabelo, detalhe.cabelo, detalhe.secaoDoCabelo), material, opcoes, espessura);
 }
 
 // Remove as peças antigas. Geometrias e materiais ficam guardados para reaproveitar.
