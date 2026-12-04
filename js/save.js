@@ -179,15 +179,14 @@ export function marcarMissaoComoCompleta(idDaMissao) {
 
 // ---------- Mãos ----------
 
-export function obterMaoPeloId(idDaMao) {
-  return obterSaveAtual()?.maos.find((mao) => mao.id === idDaMao) || null;
+export function obterMaoPeloId(idDaMao, save = obterSaveAtual()) {
+  return save?.maos.find((mao) => mao.id === idDaMao) || null;
 }
 
-// { direita: mão, esquerda: mão } do save atual
-export function obterMaosEquipadas() {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual) return null;
-  return { direita: obterMaoPeloId(saveAtual.maoDireita), esquerda: obterMaoPeloId(saveAtual.maoEsquerda) };
+// { direita: mão, esquerda: mão } do save atual (ou de outro save, ex.: o de um tanque do HUB)
+export function obterMaosEquipadas(save = obterSaveAtual()) {
+  if (!save) return null;
+  return { direita: obterMaoPeloId(save.maoDireita, save), esquerda: obterMaoPeloId(save.maoEsquerda, save) };
 }
 
 function gastarMateriais(inventario, custo) {

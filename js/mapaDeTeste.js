@@ -1,5 +1,5 @@
 // Mapa de teste (etapa 8): arena pequena para testar o combate.
-// - bonecos de treino: balançam e mostram o dano quando levam soco (não morrem);
+// - bonecos de treino: balançam e mostram o dano quando levam golpe (não morrem);
 // - armadilha de espinhos: sobe de tempos em tempos e tira vida (testa a barra de vida e a esquiva);
 // - pedras nas bordas;
 // - seriemas (etapa 10): mobs pequenos que patrulham, perseguem, bicam, fogem e deixam carne;
@@ -72,7 +72,7 @@ export function criarMapaDeTeste() {
 
 // ---------- Boneco de treino ----------
 // Poste de madeira com um saco de pano no lugar do corpo e da cabeça e uma trave de braços.
-// Ao levar soco, balança (como uma mola) e dá um "pulinho" de tamanho.
+// Ao levar golpe, balança (como uma mola) e dá um "pulinho" de tamanho.
 const criarPoste = () => criarPecaPorAneis([
   { y: 0, pontos: anelRedondo(4, 0.07, 0.07) },
   { y: 1.5, pontos: anelRedondo(4, 0.06, 0.06) },

@@ -13,7 +13,7 @@ import { manterDentroDoMapa } from './jogador.js';
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
-  vidaMaxima: 120, // 3 socos
+  vidaMaxima: 120, // 3 golpes
   dano: 10,
   velocidadeAndando: 1.1,
   velocidadeCorrendo: 3.6,
@@ -28,7 +28,7 @@ const REGRAS_DA_SERIEMA = {
   tempoDaBicada: 0.2,
   tempoDeRecuperar: 0.8, // a hora boa para bater
   tempoAtordoada: 0.35,
-  proporcaoDeVidaParaFugir: 0.35, // depois de 2 socos ela foge
+  proporcaoDeVidaParaFugir: 0.35, // depois de 2 golpes ela foge
   distanciaSegura: 7,
   tempoDaFuga: 3.5, // segundos fugindo/vigiando antes de voltar a lutar
   tempoParaReaparecer: 10,
