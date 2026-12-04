@@ -79,9 +79,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const camadaDosNumeros = document.getElementById('numerosDeDano');
   const contadorDeCarne = document.getElementById('contadorDeCarne');
   const textoDaCarne = document.getElementById('textoDaCarne');
-  const barraDoChefe = document.getElementById('barraDoChefe');
-  const nomeDoChefe = document.getElementById('nomeDoChefe');
-  const preenchimentoDaVidaDoChefe = document.getElementById('preenchimentoDaVidaDoChefe');
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
   let alvosDosGolpes = [];
@@ -168,7 +165,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
     if (mapa.chefe) alvosDaMira.push(mapa.chefe);
     alvosDosGolpes = [...alvosDaMira, ...mapa.pontosDeColeta.pontos]; // pontos de coleta apanham, mas não entram na mira
-    nomeDoChefe.textContent = mapa.chefe ? mapa.chefe.nome : '';
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
@@ -289,14 +285,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     setTimeout(() => numero.remove(), DURACAO_DO_NUMERO_DE_DANO);
   }
 
-  // Barra de vida do chefe: aparece quando ele vê o jogador e some depois da derrota
-  function mostrarBarraDoChefe() {
-    const chefe = mapa.chefe;
-    barraDoChefe.hidden = !chefe || !chefe.viuOJogador || chefe.foiDerrotado;
-    if (barraDoChefe.hidden) return;
-    preenchimentoDaVidaDoChefe.style.width = Math.max(0, chefe.vida / chefe.vidaMaxima) * 100 + '%';
-  }
-
   function prepararEfeitosDeImpacto() {
     combate.aoImpactar = ({ x, z, tremor, lado }) => {
       mostrarArranhao(x, z, lado);
@@ -350,7 +338,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       estaAtiva = false;
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       coleta = {};
-      barraDoChefe.hidden = true;
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
       hud.hidden = true;
@@ -425,7 +412,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarHud();
-      mostrarBarraDoChefe();
       mostrarMarcadorDaMira();
       contarTempoJogado(segundosDoQuadro);
     },

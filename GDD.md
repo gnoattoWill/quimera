@@ -411,7 +411,9 @@ Cada chefe é uma **máquina de estados**. Estados base:
 - **Derrotado:** animação de morte e drops.
 
 Cada chefe escolhe quais estados usa e com quais ataques.
-- **Barra de vida do chefe** embaixo da tela, com o nome dele, que aparece quando ele vê o jogador.
+- **Sem barra de vida do chefe.** O jogador vê a vida dele pelo corpo:
+  - **Machucados:** marcas desenhadas no corpo (cortes de garra e hematomas, vermelho vivo com traço preto grosso) vão aparecendo uma a uma conforme ele perde vida, espalhadas pelo corpo todo. Quando ele fica cansado, todas estão à mostra. O Capelobo tem 12.
+  - **Cansado (vida abaixo de 15%):** tudo nele fica mais lento (o tempo dele passa a 55%: anda, vira, prepara e ataca mais devagar). Fica mais curvado, com a cabeça e os braços caídos, o peito subindo e descendo rápido, e **ofega**: solta uma nuvenzinha branca de bafo pela boca a cada respiração.
 - **Aviso:** todo ataque de chefe tem uma **postura de preparo** (sem marca no chão e sem "!": o jogador lê o corpo do chefe). Perto do fim do preparo ele **trava a direção**: é a hora de sair do caminho.
 - **Couro grosso [PROPOSTA]:** fora da janela de vulnerabilidade (preso ou se recuperando de um ataque), o chefe leva só **metade do dano**. Isso faz a janela valer a pena.
 

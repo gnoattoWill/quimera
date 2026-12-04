@@ -693,3 +693,62 @@ export function obterTexturaDoRemendo(corDoPano) {
     }
   });
 }
+
+// ======================================================================
+// Machucados dos chefes (aparecem conforme o chefe perde vida). Tela de 64 x 64.
+// - 'arranhao': três cortes de garra paralelos;
+// - 'corte': um corte grande com hematoma roxo em volta.
+// Cortes vermelho-vivo com o meio mais claro e contorno preto grosso (traço de anime).
+// ======================================================================
+
+// Corte em forma de folha (fino nas pontas, largo no meio), com contorno grosso
+function desenharCorte(contexto, x1, y1, x2, y2, largura) {
+  const meioX = (x1 + x2) / 2;
+  const meioY = (y1 + y2) / 2;
+  const comprimento = Math.hypot(x2 - x1, y2 - y1);
+  const perpendicularX = (-(y2 - y1) / comprimento) * largura;
+  const perpendicularY = ((x2 - x1) / comprimento) * largura;
+  contexto.beginPath();
+  contexto.moveTo(x1, y1);
+  contexto.quadraticCurveTo(meioX + perpendicularX, meioY + perpendicularY, x2, y2);
+  contexto.quadraticCurveTo(meioX - perpendicularX, meioY - perpendicularY, x1, y1);
+  contexto.closePath();
+  contexto.fillStyle = '#e0283a';
+  contexto.lineWidth = 4;
+  contexto.strokeStyle = COR_DO_TRACO;
+  contexto.fill();
+  contexto.stroke();
+  // Meio do corte mais claro (carne viva)
+  contexto.strokeStyle = '#ff9a7a';
+  contexto.lineWidth = 3;
+  contexto.beginPath();
+  contexto.moveTo(x1 + (x2 - x1) * 0.25, y1 + (y2 - y1) * 0.25);
+  contexto.lineTo(x1 + (x2 - x1) * 0.7, y1 + (y2 - y1) * 0.7);
+  contexto.stroke();
+}
+
+export function obterTexturaDoMachucado(tipo) {
+  return criarTextura('machucado-' + tipo, 64, 64, (contexto) => {
+    if (tipo === 'arranhao') {
+      desenharCorte(contexto, 10, 22, 40, 4, 5);
+      desenharCorte(contexto, 12, 40, 50, 14, 6);
+      desenharCorte(contexto, 20, 58, 54, 34, 5);
+      return;
+    }
+    // Hematoma: mancha roxa irregular com contorno, e um corte por cima
+    contexto.fillStyle = '#8a3a8e';
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = 3;
+    contexto.beginPath();
+    contexto.moveTo(10, 30);
+    contexto.lineTo(22, 10);
+    contexto.lineTo(44, 12);
+    contexto.lineTo(56, 30);
+    contexto.lineTo(46, 52);
+    contexto.lineTo(20, 54);
+    contexto.closePath();
+    contexto.fill();
+    contexto.stroke();
+    desenharCorte(contexto, 8, 46, 56, 18, 7);
+  });
+}

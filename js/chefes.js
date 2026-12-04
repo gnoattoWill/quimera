@@ -8,10 +8,17 @@
 //   metade da vida (uma vez) ▶ invocando (urro e 2 seriemas)
 //   vida zerada ▶ derrotado (cai e deixa partes)
 //
+// Vida e aparência (sem barra de vida: o jogador lê o corpo do chefe):
+// - machucados vão aparecendo no corpo conforme ele perde vida;
+// - abaixo de 15% fica CANSADO: tudo nele fica mais lento (andar, virar, atacar) e ele ofega,
+//   soltando bafo pela boca.
+//
 // Ataques do Capelobo: garrada cravada, investida, língua e giro de garras.
 // Cada ataque tem uma postura de preparo antes (sem marcas no chão nem "!": o jogador lê o corpo do chefe).
+import * as THREE from 'three';
 import { criarModeloDoCapelobo, posarCapelobo, ALCANCE_DA_LINGUA } from './capelobo.js';
 import { manterDentroDoMapa } from './jogador.js';
+import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 
 // Valores do Capelobo [PROPOSTA]
 const REGRAS_DO_CAPELOBO = {
@@ -29,7 +36,13 @@ const REGRAS_DO_CAPELOBO = {
   proporcaoDoDanoProtegido: 0.5,
   proporcaoDeVidaParaInvocar: 0.5,
   pausaEntreAtaques: 0.5, // segundos andando antes de poder atacar de novo
+  proporcaoDeVidaCansado: 0.15, // abaixo disso fica cansado
+  ritmoQuandoCansado: 0.55, // cansado, o tempo dele passa a 55%: anda, vira e ataca mais devagar
+  vidaPerdidaComTodosOsMachucados: 0.85, // perdeu 85% (ficou cansado): todos os machucados à mostra
 };
+// Ofego do chefe cansado: respirações por segundo (o peito sobe e desce) e uma nuvem a cada bafo
+const RESPIRACOES_POR_SEGUNDO_CANSADO = 2.2;
+const SUAVIDADE_DO_CANSACO = 3; // quão rápido entra na pose de cansado
 
 // Cada ataque: quando pode ser escolhido (distância), quanto tempo avisa, quanto tempo leva
 // para usar de novo (recarga) e quanto dano dá.
@@ -74,8 +87,9 @@ const MOMENTO_DE_SOLTAR_AS_PARTES = 1.0;
 const PASSOS_POR_METRO = 2.2;
 
 export function criarCapelobo(cena, x, z, opcoes) {
-  const { modelo, partes } = criarModeloDoCapelobo(opcoes);
+  const { modelo, partes, machucados } = criarModeloDoCapelobo(opcoes);
   cena.add(modelo);
+  const bafo = criarBafo(cena);
 
   const regras = REGRAS_DO_CAPELOBO;
   const chefe = {
@@ -106,6 +120,10 @@ export function criarCapelobo(cena, x, z, opcoes) {
     destino: null,
     tempoDeEspera: 0,
     tranco: 0, // 0 a 1: encolhe um pouco ao levar golpe
+    estaCansado: false,
+    cansaco: 0, // 0 a 1, suavizado (para a pose de cansado entrar aos poucos)
+    tempoDoOfego: 0,
+    respiracoesDadas: 0,
     pose: {
       fasePasso: 0, corrida: 0, ergue: 0, crava: 0, tremida: 0, investida: 0, lingua: 0, mira: 0, emPe: 0, urro: 0,
     },
@@ -119,6 +137,7 @@ export function criarCapelobo(cena, x, z, opcoes) {
       const danoReal = Math.round(estaVulneravel ? dano : dano * regras.proporcaoDoDanoProtegido);
       chefe.vida -= danoReal;
       chefe.tranco = 0.6 + 0.4 * forca;
+      atualizarMachucados(chefe, machucados);
       chefe.aoLevarGolpe?.(danoReal, chefe);
       if (!chefe.viuOJogador) {
         chefe.viuOJogador = true;
@@ -128,15 +147,20 @@ export function criarCapelobo(cena, x, z, opcoes) {
     },
 
     atualizar(segundosDesdeUltimoQuadro, contexto) {
-      chefe.tempoNoEstado += segundosDesdeUltimoQuadro;
-      for (const nome of ORDEM_DOS_ATAQUES) chefe.recargas[nome] = Math.max(0, chefe.recargas[nome] - segundosDesdeUltimoQuadro);
-      chefe.pausaAteAtacar = Math.max(0, chefe.pausaAteAtacar - segundosDesdeUltimoQuadro);
+      // Cansado (pouca vida): o tempo do chefe passa mais devagar, então ele anda, vira e ataca
+      // mais devagar. Os efeitos (tranco, bafo) continuam no tempo normal.
+      chefe.estaCansado = !chefe.foiDerrotado && chefe.vida <= regras.vidaMaxima * regras.proporcaoDeVidaCansado;
+      const segundos = segundosDesdeUltimoQuadro * (chefe.estaCansado ? regras.ritmoQuandoCansado : 1);
+      chefe.tempoNoEstado += segundos;
+      for (const nome of ORDEM_DOS_ATAQUES) chefe.recargas[nome] = Math.max(0, chefe.recargas[nome] - segundos);
+      chefe.pausaAteAtacar = Math.max(0, chefe.pausaAteAtacar - segundos);
       zerarPose(chefe.pose);
-      chefe.estado(chefe, contexto, segundosDesdeUltimoQuadro);
+      chefe.estado(chefe, contexto, segundos);
       if (chefe.podeSerAcertado) afastarDoJogador(chefe, contexto);
       // Tranco de quem levou golpe: achata e volta
       chefe.tranco = Math.max(0, chefe.tranco - segundosDesdeUltimoQuadro * 5);
       modelo.scale.set(1 + 0.06 * chefe.tranco, 1 - 0.08 * chefe.tranco, 1 + 0.06 * chefe.tranco);
+      ofegar(chefe, bafo, segundosDesdeUltimoQuadro);
       posarCapelobo(partes, chefe.pose);
     },
 
@@ -148,6 +172,10 @@ export function criarCapelobo(cena, x, z, opcoes) {
       modelo.position.set(chefe.x, 0, chefe.z);
       modelo.rotation.set(0, chefe.angulo, 0);
       chefe.vida = regras.vidaMaxima;
+      chefe.estaCansado = false;
+      chefe.cansaco = 0;
+      atualizarMachucados(chefe, machucados);
+      esconderBafo(bafo);
       chefe.viuOJogador = false;
       chefe.foiDerrotado = false;
       chefe.podeSerAcertado = true;
@@ -160,6 +188,36 @@ export function criarCapelobo(cena, x, z, opcoes) {
   };
   chefe.reiniciar();
   return chefe;
+}
+
+// Quanto mais vida perdeu, mais machucados aparecem (todos quando fica cansado)
+function atualizarMachucados(chefe, machucados) {
+  const vidaPerdida = 1 - Math.max(0, chefe.vida) / chefe.vidaMaxima;
+  mostrarMachucados(machucados, vidaPerdida / chefe.regras.vidaPerdidaComTodosOsMachucados);
+}
+
+// Cansado: pose caída, peito subindo e descendo rápido e uma nuvem de bafo a cada respiração
+const posicaoDaBoca = new THREE.Vector3();
+const direcaoDaBoca = new THREE.Vector3();
+const quaternionDaCabeca = new THREE.Quaternion();
+function ofegar(chefe, bafo, segundos) {
+  const alvo = chefe.estaCansado ? 1 : 0;
+  chefe.cansaco += (alvo - chefe.cansaco) * (1 - Math.exp(-SUAVIDADE_DO_CANSACO * segundos));
+  atualizarBafo(bafo, segundos);
+  if (chefe.cansaco < 0.05) return;
+  chefe.tempoDoOfego += segundos;
+  const fase = chefe.tempoDoOfego * RESPIRACOES_POR_SEGUNDO_CANSADO * Math.PI * 2;
+  chefe.pose.cansaco = chefe.cansaco;
+  chefe.pose.faseDoOfego = fase;
+  // Uma nuvem por respiração, quando o peito esvazia (o ar sai pela boca)
+  const respiracoes = Math.floor(fase / (Math.PI * 2) + 0.25);
+  if (chefe.estaCansado && respiracoes > chefe.respiracoesDadas) {
+    chefe.partes.lingua.getWorldPosition(posicaoDaBoca); // a língua sai da ponta do focinho
+    chefe.partes.cabeca.getWorldQuaternion(quaternionDaCabeca);
+    direcaoDaBoca.set(0, -0.3, 1).applyQuaternion(quaternionDaCabeca).normalize();
+    soltarNuvem(bafo, posicaoDaBoca, direcaoDaBoca);
+  }
+  chefe.respiracoesDadas = respiracoes;
 }
 
 function mudarDeEstado(chefe, novoEstado) {
