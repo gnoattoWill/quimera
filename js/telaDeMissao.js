@@ -48,6 +48,7 @@ import {
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const DURACAO_DO_NUMERO_DE_DANO = 800; // milissegundos
+const SEGUNDOS_PARA_O_BUFF_PISCAR = 5; // o ícone do buff pisca nos últimos segundos
 const DURACAO_DO_ARRANHAO = 300; // milissegundos
 const TAMANHO_DO_ARRANHAO = 100; // pixels
 const ALTURA_DO_MARCADOR_EM_MOBS = 1.9; // metros acima do chão (chefes usam alturaDoNumero)
@@ -82,8 +83,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const preenchimentoDaStamina = document.getElementById('preenchimentoDaStamina');
   const marcadorDaMira = document.getElementById('marcadorDaMira');
   const camadaDosNumeros = document.getElementById('numerosDeDano');
-  const contadorDeCarne = document.getElementById('contadorDeCarne');
-  const textoDaCarne = document.getElementById('textoDaCarne');
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
   let alvosDosGolpes = [];
@@ -94,15 +93,22 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const contagemDoFim = document.getElementById('contagemDoFim');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
   // Itens levados (etapa 16): quantidade de cada um e qual está no quadradinho
+  const carrosselDeItens = document.getElementById('carrosselDeItens');
   const quadradinhoDoItem = document.getElementById('quadradinhoDoItem');
   const iconeDoItem = document.getElementById('iconeDoItem');
   const quantidadeDoItem = document.getElementById('quantidadeDoItem');
-  const nomeDoItem = document.getElementById('nomeDoItem');
-  const buffsAtivos = document.getElementById('buffsAtivos');
+  const itemAnterior = document.getElementById('itemAnterior');
+  const itemProximo = document.getElementById('itemProximo');
+  // Ícone de cada buff no HUD e se ele está aparecendo / piscando (para só mexer no HTML quando muda)
+  const iconesDosBuffs = {
+    dano: { elemento: document.getElementById('buffDeDano'), estaAparecendo: false, estaPiscando: false },
+    velocidade: { elemento: document.getElementById('buffDeVelocidade'), estaAparecendo: false, estaPiscando: false },
+  };
+  iconesDosBuffs.dano.elemento.textContent = ICONES_DOS_BUFFS.dano;
+  iconesDosBuffs.velocidade.elemento.textContent = ICONES_DOS_BUFFS.velocidade;
   let itensLevados = {}; // { idDoItem: quantidade }
   let idsDosItensLevados = []; // ordem do quadradinho (só os que ainda têm)
   let indiceDoItemSelecionado = 0;
-  let textoDosBuffsNaTela = '';
   let missao = TREINO; // missão atual (ver missoes.js)
   let progressoDaMissao = 0; // seriemas mortas, carnes pegas ou chefes derrotados
 
@@ -128,12 +134,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   function pegarItem(tipo, x, z) {
     coleta[tipo] = (coleta[tipo] || 0) + 1;
-    if (tipo === 'carne') {
-      textoDaCarne.textContent = String(coleta.carne);
-      contadorDeCarne.classList.remove('pegou');
-      void contadorDeCarne.offsetWidth; // reinicia a animação do contador
-      contadorDeCarne.classList.add('pegou');
-    }
     if (missao.tipo === 'coleta' && tipo === missao.item) avancarMissao();
     mostrarNumeroDeDano('+1 ' + NOMES_DOS_ITENS[tipo], x, 1.2, z, 'carne');
   }
@@ -190,12 +190,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (estaAtiva && tempoDesmaiado < 0) aoVoltar();
   });
 
-  // Objetivo da missão no HUD (ex.: "Caçada: Seriemas 1/3"); escondido no treino
+  // Objetivo da missão (ex.: "Seriemas 1/3") no canto esquerdo: aparece quando muda e some
+  // esmaecendo logo depois (animação do CSS). Escondido no treino.
   function mostrarObjetivo() {
     objetivoDaMissao.hidden = missao.tipo === 'treino';
     const cumprida = progressoDaMissao >= missao.quantidade;
     objetivoDaMissao.textContent = (cumprida ? '✓ ' : '') + missao.nomeDoAlvo + ' ' + Math.min(progressoDaMissao, missao.quantidade) + '/' + missao.quantidade;
     objetivoDaMissao.classList.toggle('cumprida', cumprida);
+    objetivoDaMissao.classList.remove('mostrando');
+    void objetivoDaMissao.offsetWidth; // reinicia a animação
+    objetivoDaMissao.classList.add('mostrando');
   }
 
   // Mais um passo do objetivo. Ao completar: grava no save e começa a contagem.
@@ -235,14 +239,23 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     mostrarItemSelecionado();
   }
 
-  // Desenha o quadradinho (some quando a mochila está vazia)
+  // Desenha o carrossel: item selecionado no meio, metade do anterior e do próximo atrás.
+  // Com 2 itens, o outro aparece só à direita; com 1, sem vizinhos.
+  // Mochila vazia: o carrossel some e as barras voltam a ocupar a largura toda.
   function mostrarItemSelecionado(trocou = false) {
-    quadradinhoDoItem.hidden = idsDosItensLevados.length === 0;
-    if (quadradinhoDoItem.hidden) return;
+    const quantidadeDeTipos = idsDosItensLevados.length;
+    carrosselDeItens.hidden = quantidadeDeTipos === 0;
+    hud.classList.toggle('comItens', quantidadeDeTipos > 0);
+    if (quantidadeDeTipos === 0) return;
     const idDoItem = idsDosItensLevados[indiceDoItemSelecionado];
     iconeDoItem.textContent = ITENS_FABRICADOS[idDoItem].icone;
     quantidadeDoItem.textContent = String(itensLevados[idDoItem]);
-    nomeDoItem.textContent = ITENS_FABRICADOS[idDoItem].nome;
+    const idDoProximo = idsDosItensLevados[(indiceDoItemSelecionado + 1) % quantidadeDeTipos];
+    const idDoAnterior = idsDosItensLevados[(indiceDoItemSelecionado - 1 + quantidadeDeTipos) % quantidadeDeTipos];
+    itemProximo.hidden = quantidadeDeTipos < 2;
+    itemAnterior.hidden = quantidadeDeTipos < 3;
+    itemProximo.textContent = ITENS_FABRICADOS[idDoProximo].icone;
+    itemAnterior.textContent = ITENS_FABRICADOS[idDoAnterior].icone;
     if (trocou) {
       quadradinhoDoItem.classList.remove('trocou');
       void quadradinhoDoItem.offsetWidth; // reinicia a animação
@@ -280,7 +293,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mostrarNumeroDeDano('+' + vidaRecuperada, posicao.x, 1.9, posicao.z, 'cura');
     } else {
       aplicarBuff(combate, item.efeito.atributo, item.efeito.multiplicador, item.efeito.segundos);
-      mostrarNumeroDeDano(ICONES_DOS_BUFFS[item.efeito.atributo] + ' ' + item.descricao, posicao.x, 1.9, posicao.z, 'buff');
+      mostrarNumeroDeDano(ICONES_DOS_BUFFS[item.efeito.atributo], posicao.x, 1.9, posicao.z, 'buff');
     }
     gastarItem(idDoItem);
     itensLevados[idDoItem] -= 1;
@@ -291,16 +304,22 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     mostrarItemSelecionado(true);
   }
 
-  // Buffs ligados com o tempo que falta. Só mexe no HTML quando o texto muda (1 vez por segundo).
+  // Buffs ligados: só os ícones (sem números). Piscam quando faltam poucos segundos.
+  // Só mexe no HTML quando algo muda.
   function mostrarBuffs() {
-    let texto = '';
-    for (const atributo in combate.buffs) {
+    for (const atributo in iconesDosBuffs) {
+      const icone = iconesDosBuffs[atributo];
       const buff = combate.buffs[atributo];
-      if (buff) texto += (texto ? '\n' : '') + ICONES_DOS_BUFFS[atributo] + ' ' + Math.ceil(buff.segundosRestantes) + 's';
-    }
-    if (texto !== textoDosBuffsNaTela) {
-      textoDosBuffsNaTela = texto;
-      buffsAtivos.textContent = texto;
+      const deveAparecer = Boolean(buff);
+      const devePiscar = deveAparecer && buff.segundosRestantes <= SEGUNDOS_PARA_O_BUFF_PISCAR;
+      if (deveAparecer !== icone.estaAparecendo) {
+        icone.estaAparecendo = deveAparecer;
+        icone.elemento.hidden = !deveAparecer;
+      }
+      if (devePiscar !== icone.estaPiscando) {
+        icone.estaPiscando = devePiscar;
+        icone.elemento.classList.toggle('acabando', devePiscar);
+      }
     }
   }
 
@@ -337,7 +356,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
     textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + VIDA_MAXIMA_DO_JOGADOR;
     // Com a mira travada os itens não funcionam: o quadradinho fica apagado
-    quadradinhoDoItem.classList.toggle('miraTravada', Boolean(combate.alvoTravado));
+    carrosselDeItens.classList.toggle('miraTravada', Boolean(combate.alvoTravado));
     mostrarBuffs();
     // Stamina: fica laranja piscando quando os golpes já podem errar
     preenchimentoDaStamina.style.width = (combate.stamina / STAMINA_MAXIMA) * 100 + '%';
@@ -419,7 +438,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       prepararEfeitosDeImpacto();
       prepararItensLevados();
       coleta = {};
-      textoDaCarne.textContent = '0';
       avisoDeVitoria.hidden = true;
       tempoDoAvisoDeVitoria = 0;
       tempoDaContagemDoFim = 0;
