@@ -13,7 +13,7 @@ import { atualizarMundoDoHub } from './mundoDoHub.js';
 import { enquadrarTanque, comecarTransicaoDeCamera } from './camera.js';
 
 // Categorias da cabeça: ao escolher estas, a câmera aproxima do rosto
-const CATEGORIAS_DO_ROSTO = new Set(['formatoDaCabeca', 'cabelo', 'orelhas', 'sobrancelha', 'olhos', 'nariz', 'boca']);
+const CATEGORIAS_DO_ROSTO = new Set(['cabelo', 'orelhas', 'sobrancelha', 'olhos', 'nariz', 'boca']);
 const VELOCIDADE_DO_GIRO_COM_O_DEDO = 0.012; // radianos por pixel arrastado
 const SUAVIDADE_DO_GIRO = 6; // ao voltar o rosto para a frente
 

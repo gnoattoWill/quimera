@@ -2,8 +2,10 @@
 // Mostra o modelo girando devagar, com botões para frente, lado, costas, zoom, animação
 // parado/correndo, trocar o cabelo e sortear uma aparência. O dono avalia os modelos aqui
 // antes de entrarem no jogo. Também mostra quantos triângulos o modelo tem (orçamento).
+// Personagem: o botão "Detalhe" troca entre os níveis (256, 512, 800 triângulos) e o
+// "Lado a lado" mostra os três níveis juntos (abre direto com ?visualizar=comparacao).
 import * as THREE from 'three';
-import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
+import { montarPersonagem, definirExpressao, EXPRESSOES, NIVEIS_DE_DETALHE, NIVEL_DE_DETALHE_PADRAO } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO, clonarAparencia } from './aparencia.js';
 import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
@@ -20,6 +22,8 @@ const ZOOM_MAXIMO = 1.6;
 const DISTANCIA_NORMAL = 4.6;
 const ALTURA_DO_ALVO = 0.55; // mira abaixo do meio do corpo: o modelo sobe na tela e fica acima dos botões
 const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
+const ESPACO_ENTRE_OS_MODELOS = 0.75; // no modo lado a lado
+const AFASTAMENTO_LADO_A_LADO = 1.35; // a câmera recua para caberem os três
 
 // Monstros (mobs e chefes): como criar, como posar, e as poses que o botão de expressão mostra.
 // Cada pose é { nome, valores } com os valores passados para a função de posar.
@@ -48,8 +52,11 @@ const MONSTROS = {
   },
 };
 
-// tipoDoModelo: 'personagem', 'pai' ou um dos MONSTROS ('seriema', 'capelobo', 'materiais')
-export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
+// tipoDoModelo: 'personagem', 'comparacao' (personagem lado a lado), 'pai' ou um dos MONSTROS
+export function criarTelaDoVisualizador(tipoPedido = 'personagem') {
+  const tipoDoModelo = tipoPedido === 'comparacao' ? 'personagem' : tipoPedido;
+  let estaComparando = tipoPedido === 'comparacao';
+  let nivelDeDetalhe = NIVEL_DE_DETALHE_PADRAO;
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
   cena.add(new THREE.HemisphereLight(0xc8b8ff, 0x3a2a1a, 1.6));
@@ -73,8 +80,8 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const informacao = document.getElementById('informacaoDoVisualizador');
 
   let aparencia = clonarAparencia(APARENCIA_PADRAO);
-  let juntas = null;
-  const estadoDaAnimacao = criarEstadoDaAnimacao();
+  // Personagens na tela: 1 (normal) ou 3 (lado a lado). Cada um com suas juntas e animação.
+  const personagens = [];
   let estaGirando = true;
   let estaCorrendo = false;
   let anguloAtual = 0;
@@ -110,11 +117,25 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       document.getElementById('botaoAnimacao').textContent = 'Falar';
       return;
     }
-    juntas = montarPersonagem(modelo, aparencia, { expressao: EXPRESSOES[indiceDaExpressao] });
+    modelo.clear();
+    personagens.length = 0;
+    const niveis = estaComparando ? NIVEIS_DE_DETALHE : [nivelDeDetalhe];
+    const contagens = [];
+    niveis.forEach((nivel, indice) => {
+      const grupo = new THREE.Group();
+      grupo.position.x = (indice - (niveis.length - 1) / 2) * ESPACO_ENTRE_OS_MODELOS;
+      modelo.add(grupo);
+      const juntas = montarPersonagem(grupo, aparencia, { expressao: EXPRESSOES[indiceDaExpressao], detalhe: nivel });
+      personagens.push({ grupo, juntas, estadoDaAnimacao: criarEstadoDaAnimacao() });
+      contagens.push(estaComparando
+        ? nivel + ': ' + contarTriangulos(grupo)
+        : contarTriangulos(grupo) + ' triângulos (+' + contarTriangulos(grupo, true) + ' do contorno)');
+    });
     const categoriaDoCabelo = CATEGORIAS_DE_APARENCIA.find((categoria) => categoria.id === 'cabelo');
     const nomeDoCabelo = categoriaDoCabelo.opcoes.find((opcao) => opcao.id === aparencia.cabelo).nome;
-    informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) +
-      ' do contorno) · cabelo: ' + nomeDoCabelo;
+    informacao.textContent = contagens.join(' · ') + ' · cabelo: ' + nomeDoCabelo;
+    document.getElementById('botaoDetalhe').textContent = estaComparando ? 'Detalhe' : 'Detalhe: ' + nivelDeDetalhe;
+    document.getElementById('botaoLadoALado').textContent = estaComparando ? 'Um só' : 'Lado a lado';
   }
 
   function trocarCabelo(passo) {
@@ -155,8 +176,19 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       if (tipoDoModelo === 'pai') botao.textContent = estaCorrendo ? 'Calar' : 'Falar';
       else botao.textContent = estaCorrendo ? 'Parar' : 'Correr';
     },
-    botaoCabeloAnterior: () => trocarCabelo(-1),
-    botaoCabeloSeguinte: () => trocarCabelo(1),
+    botaoCabelo: () => trocarCabelo(1),
+    botaoDetalhe: () => {
+      if (monstro || tipoDoModelo === 'pai') return;
+      estaComparando = false;
+      const indice = NIVEIS_DE_DETALHE.indexOf(nivelDeDetalhe);
+      nivelDeDetalhe = NIVEIS_DE_DETALHE[(indice + 1) % NIVEIS_DE_DETALHE.length];
+      remontar();
+    },
+    botaoLadoALado: () => {
+      if (monstro || tipoDoModelo === 'pai') return;
+      estaComparando = !estaComparando;
+      remontar();
+    },
     botaoAleatorio: sortearAparencia,
     botaoExpressao: (botao) => {
       if (monstro) {
@@ -166,7 +198,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       }
       if (tipoDoModelo === 'pai') return; // o Pai troca de expressão sozinho quando fala
       indiceDaExpressao = (indiceDaExpressao + 1) % EXPRESSOES.length;
-      definirExpressao(juntas.rosto, EXPRESSOES[indiceDaExpressao]);
+      for (const personagem of personagens) definirExpressao(personagem.juntas.rosto, EXPRESSOES[indiceDaExpressao]);
       botao.textContent = NOMES_DAS_EXPRESSOES[EXPRESSOES[indiceDaExpressao]];
     },
   };
@@ -204,12 +236,14 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       }
       zoomAtual += (zoomDesejado - zoomAtual) * fracao;
 
-      modelo.rotation.y = anguloAtual;
+      // Personagens giram cada um no seu lugar; monstros e o Pai giram o grupo todo
+      if (personagens.length > 0) for (const personagem of personagens) personagem.grupo.rotation.y = anguloAtual;
+      else modelo.rotation.y = anguloAtual;
       // Monstros grandes pedem a câmera mais longe e mirando mais alto
-      const tamanhoDoModelo = monstro ? monstro.distancia : 1;
+      const tamanhoDoModelo = monstro ? monstro.distancia : (estaComparando ? AFASTAMENTO_LADO_A_LADO : 1);
       const distancia = DISTANCIA_NORMAL * zoomAtual * tamanhoDoModelo;
       // Quanto mais perto, mais a câmera mira no rosto
-      const alturaDoAlvo = (ALTURA_DO_ALVO + (1 - Math.min(zoomAtual, 1)) * 1.6) * tamanhoDoModelo;
+      const alturaDoAlvo = (ALTURA_DO_ALVO + (1 - Math.min(zoomAtual, 1)) * 1.6) * (monstro ? tamanhoDoModelo : 1);
       camera.position.set(0, alturaDoAlvo + 0.5 * zoomAtual, distancia);
       camera.lookAt(0, alturaDoAlvo, 0);
 
@@ -221,7 +255,11 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
         valoresDaPose.corrida = estaCorrendo ? 1 : 0;
         monstro.posar(modeloDoMonstro.partes, valoresDaPose);
       } else if (pai) pai.atualizar(segundosDesdeUltimoQuadro, estaCorrendo);
-      else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
+      else {
+        for (const personagem of personagens) {
+          animarPersonagem(personagem.juntas, personagem.estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
+        }
+      }
     },
 
     // Gestos: deslizar gira 45 graus, pinça dá zoom

@@ -43,10 +43,10 @@
 > Inspiração de estilo apenas (modelos de campo dos RPGs de PS1, como Final Fantasy VII). Nunca copiar personagens, roupas ou silhuetas específicas.
 - **Formas feitas à mão:** cada parte é uma geometria própria, com vértices posicionados à mão, facetada, afinada e assimétrica (peito em trapézio, ombros angulosos, botas com bico, antebraços que alargam no punho). Nada de cubos, esferas ou cilindros prontos. **Quinas bem visíveis** (sombreado facetado).
 - **Cores chapadas por parte do corpo** (pele, camisa, cinto, short, botas), em 2 tons de sombra toon, com contorno preto grosso e os **detalhes desenhados por cima** em textura de traço grosso.
-- **Proporções:** cabeça grande (cerca de 1/3 da altura), **antebraços e mãos grandes**, **pés e botas grandes com bico**.
-- **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
-- **Cabelo:** várias **mechas-folha** (folhas finas, sem espessura) em camadas, como escamas, cobrindo a **cabeça inteira**: topo, lados e parte de trás até a **nuca**, com **franja** na testa e **costeletas** na frente das orelhas. Por baixo das mechas há uma casca fina com o mesmo formato da cabeça, para não aparecer pele entre elas. Visto de lado e de trás, o cabelo é maior que o crânio. A linha do cabelo é alta na testa, passa acima das orelhas e desce até a nuca.
-- **Cabeça:** o modelo é um sólido de poucos lados (4 ou 6) com uma **face reta e larga na frente**. O **rosto é desenhado** nessa face com traço grosso: olhos de cartoon bem separados, com contorno preto forte, pupila pequena e cílios de costura; sobrancelhas em pincelada grossa; boca grande. O nariz pode ser um traço desenhado ou uma peça low poly com narinas desenhadas.
+- **Proporções (desenhos de conceito do dono):** corpo **esguio** de ~5 cabeças de altura (cabeça ≈ 1/5), peito em trapézio, ombros retos, cintura fina com cinto, pernas compridas, botas em cunha e **mãos de 3 pontas**, como garras.
+- **Cabelo:** **placas grossas e facetadas** com pontas afiadas, cobrindo a **cabeça inteira** (topo, lados e nuca), sobre uma casca com o formato da cabeça para não aparecer pele. Dois penteados: **Curto** (franja penteada de lado) e **Longo** (franja-viseira e cortina reta nas costas com ponta em V). A linha do cabelo é alta na testa, passa acima das orelhas e desce até a nuca.
+- **Cabeça:** sólido facetado com topo largo e reto, lados quase retos, queixo estreito e nuca funda, com uma **face reta e larga na frente**.
+- **Níveis de detalhe:** o personagem pode ser montado com ~256, ~512 ou ~800 triângulos (sem contar o contorno). O jogo usa **512** por enquanto; o visualizador mostra os três lado a lado (`?visualizar=comparacao`). O **rosto é desenhado** nessa face com traço grosso: olhos de cartoon bem separados, com contorno preto forte, pupila pequena e cílios de costura; sobrancelhas em pincelada grossa; boca grande. O nariz pode ser um traço desenhado ou uma peça low poly com narinas desenhadas.
 - **Orelhas:** polígonos-folha (finos, sem espessura) com a parte de dentro desenhada (dobras em sombra translúcida, que combina com qualquer cor de pele).
 - **Costura** no meio dos antebraços e das panturrilhas, sempre visível: cicatriz chapada com pontos pretos grossos desenhados na frente do membro.
 - **Mãos são peças separadas**, encaixadas no fim do antebraço, para serem trocadas pelas armas.
@@ -99,7 +99,7 @@
 - **Ordem:** aparência → **Criar save** → nome → aviso de confirmação → despertar.
 - **Botões:** na lista de categorias, **Voltar** (volta aos tanques) e **Criar save**. Dentro da grade de opções, **Cancelar** (desfaz) e **Escolher** (fica com a opção marcada); tocar numa opção só experimenta no personagem.
 - Ao tocar numa categoria, aparece uma **grade com prévias** das opções.
-- **Categorias:** cor da pele, formato da cabeça, cabelo, sobrancelha, olhos, nariz, boca.
+- **Categorias:** cor da pele, cabelo, orelhas, sobrancelha, olhos, nariz, boca. **Só 2 opções em cada** (pedido do dono). O formato da cabeça não é mais escolhido: todos usam a cabeça dos desenhos de conceito.
 - A linha de costura nos antebraços e nas panturrilhas aparece sempre e não pode ser removida.
 - Ao confirmar, o personagem **desperta no tanque do HUB** (ver seção 3).
 
@@ -111,14 +111,15 @@
 ### 4.2 Opções de cada categoria (formas simples por enquanto; arte final na etapa 20)
 | Categoria | Opções |
 |---|---|
-| Pele | Clara, Pêssego, Morena, Canela, Escura, Retinta, Verde-pálido, Lilás |
-| Cabeça | Redonda, Oval, Larga, Quadrada, Hexagonal, Queixo fino, Pera, Cabeção |
-| Cabelo | Curto, Careca, Tigela, Franja, Topete, Espetado, Moicano, Rabo, Coque, Chiquinhas, Longo |
-| Orelhas | Redondas, Pequenas, De abano, Pontudas, Caídas, Felinas, Ursinho |
-| Sobrancelha | Finas, Grossas, Bravas, Tristes, Arqueadas, Curtas, Cortada, Monocelha |
-| Olhos | Cartoon, Cartoon bravo, Esbugalhados, Sonolentos, Pontinhos, Anime, Anime bravo, Réptil, Brilhantes, Vazios, Fechados |
-| Nariz | Traço, Sombrinha (desenhados), Botão, Pontudo, Arrebitado, Triângulo, Largo, Batata, Reto, Focinho (3D) |
-| Boca | Sorriso, Gatinho, Reta, Torto, Triste, Aberta, Dentes, Presas, Surpresa |
+| Pele | Clara, Escura |
+| Cabelo | Curto, Longo |
+| Orelhas | Redondas, Pontudas |
+| Sobrancelha | Grossas, Finas |
+| Olhos | Pontinhos, Cartoon |
+| Nariz | Traço (desenhado), Botão (3D) |
+| Boca | Sorriso, Reta |
+
+- Saves antigos com opções que saíram passam a usar a primeira opção da categoria.
 
 **Ajustes finos** (controles deslizantes que aparecem em cima da grade de opções):
 | Parte | Tamanho | Altura | Distância entre os dois lados |
@@ -134,7 +135,7 @@
 
 - A **grade de prévias** mostra a cabeça atual com cada opção daquela categoria. A opção escolhida fica destacada.
 - **Girar o personagem:** arrastar o dedo para os lados na área do tubo gira o personagem, para ver os lados e a nuca. Ele fica virado para onde o jogador deixar.
-- **Zoom no rosto:** ao abrir Cabeça, Cabelo, Orelhas, Sobrancelha, Olhos, Nariz ou Boca, a câmera se aproxima do rosto, que vira para a frente sozinho (e as bolhas do tubo somem para não atrapalhar). Ao fechar a grade, a câmera volta a mostrar o corpo inteiro. Pele mostra o corpo inteiro.
+- **Zoom no rosto:** ao abrir Cabelo, Orelhas, Sobrancelha, Olhos, Nariz ou Boca, a câmera se aproxima do rosto, que vira para a frente sozinho (e as bolhas do tubo somem para não atrapalhar). Ao fechar a grade, a câmera volta a mostrar o corpo inteiro. Pele mostra o corpo inteiro.
 - A cor do cabelo é fixa por enquanto (não é uma categoria).
 
 ## 5. Controles

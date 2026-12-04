@@ -21,15 +21,23 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - **cobrir a cabeça inteira**: topo, laterais e parte de trás, descendo até a **nuca**;
 - ter **costeletas** ("pezinho") descendo na frente das orelhas;
 - ter **franja** caindo sobre a testa;
-- ser feito de **várias mechas-folha em camadas**, cada uma um triângulo ou quad alongado que sai do couro cabeludo e aponta para fora e para baixo, sobrepostas como escamas;
+- ser feito de **placas grossas e facetadas** (desenhos de conceito do dono): blocos com volume que saem do couro cabeludo e terminam numa **ponta afiada**, sobrepostos em camadas;
 - ter **volume na silhueta**: visto de lado e de trás, o cabelo deve ser maior que o crânio.
-- Crie uma função reutilizável, por exemplo `criarMecha(base, direcao, comprimento, largura, curva)`, e monte os penteados combinando mechas.
+- Por baixo das placas fica uma **casca** com o formato da cabeça, para não aparecer pele entre elas.
+- Função reutilizável: `criarPlaca` (caminho em volta da cabeça, larguras, grossura). Os penteados são listas de placas.
+- **Penteados do personagem (desenhos de conceito):**
+  - **Longo:** placas abrindo da coroa (vista de cima), franja que passa por cima da testa como uma **viseira**, cortina reta nas costas terminando em **ponta em V** e mechas dos lados.
+  - **Curto:** franja **penteada de lado** com pontas afiadas, nuca curta e costeletas.
 
 ## 4. Proporções dos personagens
-- Cabeça grande: cerca de 1/4 a 1/3 da altura.
-- Ombros largos e quadrados, cintura fina.
-- **Antebraços e mãos grandes**, que é onde ficam as armas. A linha de costura do GDD fica no meio do antebraço.
-- Pés e botas grandes, com bico.
+- **Personagem do jogador (desenhos de conceito do dono):**
+  - corpo **esguio**, com cerca de **5 cabeças de altura** (cabeça ≈ 1/5 da altura, ~1,7 m no total);
+  - **cabeça** facetada: topo largo e reto com quinas chanfradas, lados quase retos, mandíbula afinando até um queixo estreito e nuca funda (vista de lado); orelhas em meio-oval; olhos pequenos;
+  - **peito em trapézio**, ombros retos, cintura fina com cinto, pernas compridas, braços chegando no meio da coxa, botas em cunha;
+  - **mão:** punho quadrado que abre numa palma larga, com **3 pontas** de dedo como garras.
+- Monstros e o Pai podem ter cabeça maior (1/4 a 1/3 da altura), quando o desenho pedir.
+- A linha de costura do GDD fica no meio do antebraço e da canela.
+- Pés e botas com bico.
 - Rosto simples: olhos, sobrancelhas e boca pintados como faces coloridas ou em textura pequena.
 
 ## 5. Monstros e chefes
@@ -72,9 +80,15 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - As **mãos são peças trocáveis**, porque são as armas do jogo.
 
 ## 8. Orçamento de polígonos
-- Personagens: 300–800 triângulos.
+- Personagem do jogador: **3 níveis de detalhe**, contando só os triângulos do modelo (sem o contorno):
+  - **256** (~260): membros de 3 lados, placas de cabelo de corte triangular, sem ombreira;
+  - **512** (padrão do jogo): membros de 5 lados, cinto;
+  - **800**: membros de 6 lados, ombros, mais placas no cabelo com corte em losango.
+  - Peças escondidas não têm tampa (topo da cabeça sob o cabelo, queixo, sola, gancho do short).
+- Outros personagens: 300–800 triângulos.
 - Monstros pequenos: 150–500 triângulos.
 - Chefes: 800–2000 triângulos.
 
 ## 9. Visualizador
 - Mantenha uma tela de visualização (ex.: `index.html?visualizar=personagem`) que mostra o modelo **girando devagar**, com botões para frente, lado, costas e zoom. O dono avalia os modelos ali antes de entrarem no jogo.
+- No personagem, o botão **Detalhe** troca entre 256, 512 e 800, e **Lado a lado** mostra os três juntos com a contagem de triângulos (`index.html?visualizar=comparacao`).
