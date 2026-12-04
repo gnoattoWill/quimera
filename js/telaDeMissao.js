@@ -370,10 +370,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (tempoDesmaiado >= 0) {
         if (atualizarDesmaio(segundosDoQuadro)) return;
       } else {
-        // Durante o empurrão, o joystick espera; golpeando, anda mais devagar
+        // Durante o empurrão, o joystick espera; golpeando, anda mais devagar.
+        // Com a mira travada, o corpo fica sempre de frente para o alvo (GDD 9.4).
         moverJogador(
           jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
-          mapa.limite, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate)
+          mapa.limite, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate), combate.alvoTravado
         );
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
       }

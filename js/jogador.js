@@ -8,6 +8,7 @@ import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.
 const VELOCIDADE_DO_JOGADOR = 5.5; // metros por segundo com o joystick no máximo
 const VELOCIDADE_DE_VIRAR = 12; // quão rápido o corpo gira para a direção do movimento
 const RAIO_DO_JOGADOR = 0.4;
+const direcaoDoPasso = { frente: 1, lado: 0 }; // reaproveitado a cada quadro (sem criar objetos no loop)
 
 export function criarJogador() {
   const modelo = new THREE.Group();
@@ -45,8 +46,10 @@ export function vestirJogador(jogador, aparencia, maosEquipadas = null) {
 
 // Move o jogador conforme o joystick. A câmera não gira, então
 // "para cima na tela" é sempre "para frente no mundo" (z negativo).
-// multiplicadorDeVelocidade: menor que 1 deixa o jogador mais lento (ex.: carregando um golpe)
-export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos, multiplicadorDeVelocidade = 1) {
+// multiplicadorDeVelocidade: menor que 1 deixa o jogador mais lento (ex.: golpeando)
+// alvoTravado (opcional, mira travada): o corpo fica sempre de frente para ele, como em
+// Zelda e Dark Souls; o joystick só move (de lado, de costas ou em volta do alvo).
+export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos, multiplicadorDeVelocidade = 1, alvoTravado = null) {
   const posicao = jogador.modelo.position;
   const intensidade = Math.min(Math.hypot(joystick.direcaoX, joystick.direcaoY), 1);
   const estaAndando = intensidade > 0;
@@ -55,10 +58,27 @@ export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limit
     const passo = VELOCIDADE_DO_JOGADOR * multiplicadorDeVelocidade * segundosDesdeUltimoQuadro;
     posicao.x += joystick.direcaoX * passo;
     posicao.z += joystick.direcaoY * passo;
+  }
 
+  const estaTravado = alvoTravado && Math.hypot(alvoTravado.x - posicao.x, alvoTravado.z - posicao.z) > 0.01;
+  if (estaTravado) {
+    virarCorpoPara(jogador, Math.atan2(alvoTravado.x - posicao.x, alvoTravado.z - posicao.z), segundosDesdeUltimoQuadro);
+  } else if (estaAndando) {
     virarCorpoPara(jogador, Math.atan2(joystick.direcaoX, joystick.direcaoY), segundosDesdeUltimoQuadro);
   } else {
     jogador.velocidadeDeGiro = 0;
+  }
+
+  // Para onde o corpo anda em relação a onde ele olha (só muda algo com a mira travada):
+  // frente 1 = para a frente, -1 = de costas; lado ±1 = de lado
+  direcaoDoPasso.frente = 1;
+  direcaoDoPasso.lado = 0;
+  if (estaTravado && estaAndando) {
+    const comprimento = Math.hypot(joystick.direcaoX, joystick.direcaoY);
+    const senoDoCorpo = Math.sin(jogador.anguloDoCorpo);
+    const cossenoDoCorpo = Math.cos(jogador.anguloDoCorpo);
+    direcaoDoPasso.frente = (joystick.direcaoX * senoDoCorpo + joystick.direcaoY * cossenoDoCorpo) / comprimento;
+    direcaoDoPasso.lado = (joystick.direcaoX * cossenoDoCorpo - joystick.direcaoY * senoDoCorpo) / comprimento;
   }
 
   empurrarParaForaDosObstaculos(posicao, obstaculos);
@@ -67,7 +87,8 @@ export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limit
 
   animarPersonagem(
     // Mais devagar, a animação também anda (em vez de correr)
-    jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidade * multiplicadorDeVelocidade, jogador.velocidadeDeGiro
+    jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidade * multiplicadorDeVelocidade, jogador.velocidadeDeGiro,
+    direcaoDoPasso
   );
 }
 

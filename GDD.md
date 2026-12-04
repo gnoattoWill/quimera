@@ -289,7 +289,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Mira travada (missões):** **deslizar para cima** trava no **chefe, mob ou boneco de treino mais perto** (até 15 m). Deslizar para cima já travado passa para o mais perto.
   - **Deslizar para esquerda/direita** troca para o próximo inimigo naquele lado da tela.
   - **Deslizar para baixo** destrava. O desmaio também destrava.
-  - Travado, **os golpes vão na direção do alvo**.
+  - Travado, o personagem **fica sempre de frente para o alvo**, como em Zelda e Dark Souls: o joystick só move. Ele anda de lado (as pernas abrem e cruzam), de costas (passadas ao contrário) ou em volta do alvo, sem tirar os olhos dele. Por isso **os golpes vão sempre na direção do alvo**.
   - A **câmera enquadra o jogador e o alvo juntos**: olha para o meio dos dois e se afasta conforme a distância entre eles.
   - A mira solta sozinha se o alvo morrer, sumir ou ficar a mais de 20 m.
 - **Vida:** 100 por enquanto. Ao levar dano, o jogador é empurrado para longe e fica 1 s sem levar dano de novo, piscando (só evita perder vida a cada instante em cima de uma armadilha).
