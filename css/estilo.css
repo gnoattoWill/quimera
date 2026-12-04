@@ -490,6 +490,73 @@ html, body {
   border-radius: 10px;
 }
 
+/* Quadradinho do item (etapa 16): embaixo do botão Voltar ao HUB, à direita */
+#quadradinhoDoItem {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 150px);
+  right: 12px;
+  width: 64px;
+  height: 64px;
+  border: 3px solid #0c0610;
+  border-radius: 10px;
+  background: #fff4d6;
+  box-shadow: 0 3px 0 #0c0610;
+  transition: opacity 0.2s, filter 0.2s;
+}
+
+#quadradinhoDoItem.miraTravada {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+#quadradinhoDoItem.trocou {
+  animation: pularContador 0.25s ease-out;
+}
+
+#iconeDoItem {
+  font-size: 34px;
+  line-height: 58px;
+  text-align: center;
+}
+
+/* Quantidade no canto de baixo, como nos RPGs */
+#quantidadeDoItem {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  min-width: 24px;
+  padding: 0 4px;
+  border: 3px solid #0c0610;
+  border-radius: 12px;
+  font: bold 14px/18px sans-serif;
+  text-align: center;
+  color: #fff;
+  background: #5a1a2a;
+}
+
+#nomeDoItem {
+  position: absolute;
+  top: 70px;
+  right: -4px;
+  white-space: nowrap;
+  font: bold 12px sans-serif;
+  color: #fff;
+  -webkit-text-stroke: 3px #0c0610;
+  paint-order: stroke fill;
+}
+
+#buffsAtivos {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 240px);
+  right: 12px;
+  text-align: right;
+  font: bold 16px sans-serif;
+  color: #ffd23a;
+  -webkit-text-stroke: 3px #0c0610;
+  paint-order: stroke fill;
+  white-space: pre;
+}
+
 /* Estrela de impacto: duas estrelas sobrepostas (preta por fora, amarela por dentro) */
 .arranhao {
   position: absolute;
@@ -576,6 +643,10 @@ html, body {
 }
 
 .numeroDeDano.dano-carne { font-size: 20px; color: #ffb0c0; }
+
+.numeroDeDano.dano-cura { font-size: 26px; color: #3dff8a; }
+
+.numeroDeDano.dano-buff { font-size: 20px; color: #ffd23a; }
 
 .numeroDeDano.dano-errou { font-size: 24px; color: #b0a8c0; font-style: italic; }
 
