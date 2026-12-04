@@ -1,13 +1,16 @@
 // Menu do Pai (GDD 7): lista de opções à direita e balão de fala no topo.
 // - Abrir: o Pai cumprimenta no balão.
-// - Opções que ainda não existem (etapa 16): o Pai avisa que está construindo.
+// - Opções que ainda não existem: o Pai avisa que está construindo.
+// - Fabricar itens (etapa 16): o Pai fabrica itens com materiais de coleta (itens.js).
 // - Braços novos, Melhorias e Alterar braço (etapa 15): mãos feitas com partes de chefe (maos.js).
 // - Conversar: a lista some e o Pai dá uma dica do jogo (uma diferente a cada vez).
 // - Missões: escolhe a dificuldade (★1 a ★5, trancadas com cadeado) e depois a missão (GDD 8).
+//   Se o jogador tem itens, antes de partir escolhe o que leva na mochila (até 5 itens).
 // - Sair: fecha o menu.
 // O texto do balão aparece letra por letra; enquanto aparece, o Pai "fala" (boca e gestos).
 
-import { obterSaveAtual, criarMaoNova, melhorarMao, equiparMao } from './save.js';
+import { obterSaveAtual, criarMaoNova, melhorarMao, equiparMao, fabricarItem, guardarMochila } from './save.js';
+import { ITENS_FABRICADOS, LIMITE_DA_MOCHILA, contarItensNaMochila, ajustarMochila } from './itens.js';
 import {
   TIPOS_DE_MAO, RARIDADES, calcularDanoDaMao, calcularCustoDaMelhoria, escreverNomeDaMao, temMateriais, temAlgumMaterial,
 } from './maos.js';
@@ -36,6 +39,8 @@ const DICAS = [
   'Cada golpe cansa. Com a stamina baixa, você erra mais! Pare de bater um pouquinho para recuperar o fôlego.',
   'Se você desmaiar, eu te trago de volta para o tanque. Mas o que você coletou se perde, viu?',
   'Ervas, fungos e metais servem para fabricar coisas. Traga tudo o que achar pelo caminho!',
+  'Com a mira solta, deslize para os lados para escolher o item e segure o dedo na tela para usar. Com a mira travada, os itens descansam!',
+  'Eu fabrico carne assada, pomada de barbatimão, chá de orelha-de-pau e tônico do Cerrado. Na mochila cabem só 5 itens, escolha bem!',
 ];
 
 const AVISO_EM_BREVE = 'Ainda estou construindo isso! Volte mais tarde, filho.';
@@ -47,7 +52,7 @@ const OPCOES_DO_MENU = [
   { id: 'melhorias', nome: 'Melhorias' },
   { id: 'bracoDireito', nome: 'Alterar braço direito' },
   { id: 'bracoEsquerdo', nome: 'Alterar braço esquerdo' },
-  { id: 'fabricar', nome: 'Fabricar itens', emBreve: true },
+  { id: 'fabricar', nome: 'Fabricar itens' },
   { id: 'conversar', nome: 'Conversar' },
   { id: 'sair', nome: 'Sair' },
 ];
@@ -58,6 +63,8 @@ const AVISO_SEM_PARTES = 'Você ainda não tem partes de chefe, filho. Derrote o
 const AVISO_SEM_MELHORIAS = 'Para melhorar, preciso de sucata de latão (e partes do chefe, nas mãos de chefe). Traga das missões!';
 const PERGUNTA_DA_DIFICULDADE = 'Que desafio você quer hoje, filho? Comece pelas mais fáceis!';
 const PERGUNTA_DA_MISSAO = 'Escolha a missão. Eu fico aqui torcendo!';
+const PERGUNTA_DA_FABRICACAO = 'O que eu fabrico para você? Toque num item para ver a receita.';
+const PERGUNTA_DA_MOCHILA = 'O que vai levar? Cabem ' + LIMITE_DA_MOCHILA + ' itens. Toque num item para pôr mais um na mochila.';
 const AVISO_SEM_MISSOES = 'Ainda estou preparando esse lugar. Volte mais tarde, filho!';
 
 // aoEscolherMissao(missao): o jogador escolheu uma missão (ou o treino), ver missoes.js
@@ -119,6 +126,7 @@ export function criarMenuDoPai({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
     else if (opcao.id === 'melhorias') mostrarMelhorias();
     else if (opcao.id === 'bracoDireito') mostrarTrocaDeBraco('direita');
     else if (opcao.id === 'bracoEsquerdo') mostrarTrocaDeBraco('esquerda');
+    else if (opcao.id === 'fabricar') mostrarFabricacao();
     else if (opcao.emBreve) falar(AVISO_EM_BREVE, true);
   }, opcao.emBreve ? ' emBreve' : ''));
 
@@ -236,12 +244,84 @@ export function criarMenuDoPai({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
     falar('Qual mão vai no braço ' + (lado === 'direita' ? 'direito' : 'esquerdo') + '? O número é o dano.');
   }
 
+  // ---------- Itens (etapa 16, GDD 10.2) ----------
+
+  // Fabricar itens: todas as receitas aparecem; as que faltam materiais ficam apagadas
+  function mostrarFabricacao() {
+    const save = obterSaveAtual();
+    const botoes = Object.entries(ITENS_FABRICADOS).map(([idDoItem, item]) => {
+      const podeFabricar = temMateriais(save.inventario, item.receita);
+      return criarBotao(item.icone + ' ' + item.nome + ' (tem ' + (save.itens[idDoItem] || 0) + ')', () => mostrarReceitaDoItem(idDoItem), podeFabricar ? '' : ' emBreve');
+    });
+    mostrarSubmenu(botoes, PERGUNTA_DA_FABRICACAO);
+  }
+
+  // Receita de um item. Depois de fabricar, a tela continua aberta para fabricar mais.
+  function mostrarReceitaDoItem(idDoItem, falaDepoisDeFabricar = null) {
+    const item = ITENS_FABRICADOS[idDoItem];
+    const podeFabricar = temMateriais(obterSaveAtual().inventario, item.receita);
+    const fala = item.nome + ': ' + item.descricao + '. Preciso de ' + escreverCusto(item.receita) + '.';
+    listaDoPai.replaceChildren(
+      criarBotao('Fabricar', () => {
+        if (!fabricarItem(idDoItem)) {
+          falar('Faltam materiais, filho! ' + fala);
+          return;
+        }
+        mostrarReceitaDoItem(idDoItem, 'Pronto! Agora você tem ' + obterSaveAtual().itens[idDoItem] + ' ' + item.nome + '.');
+      }, podeFabricar ? '' : ' emBreve'),
+      criarBotao('Voltar', mostrarFabricacao)
+    );
+    falar(falaDepoisDeFabricar || fala);
+  }
+
+  // Mochila: antes de partir, escolhe o que levar (até LIMITE_DA_MOCHILA itens no total).
+  // Começa com a última escolha (guardada no save), ajustada ao que o jogador ainda tem.
+  function mostrarMochila(missao, mochila, fala = PERGUNTA_DA_MOCHILA) {
+    const save = obterSaveAtual();
+    const total = contarItensNaMochila(mochila);
+    const botoes = Object.entries(ITENS_FABRICADOS)
+      .filter(([idDoItem]) => save.itens[idDoItem] > 0)
+      .map(([idDoItem, item]) => {
+        const naMochila = mochila[idDoItem] || 0;
+        const textoDoBotao = item.icone + ' ' + item.nome + ': ' + naMochila + ' (tem ' + save.itens[idDoItem] + ')';
+        return criarBotao(textoDoBotao, () => {
+          if (total >= LIMITE_DA_MOCHILA) {
+            mostrarMochila(missao, mochila, 'A mochila está cheia! Toque em Esvaziar para escolher de novo.');
+          } else if (naMochila >= save.itens[idDoItem]) {
+            mostrarMochila(missao, mochila, 'Você só tem ' + save.itens[idDoItem] + ' ' + item.nome + ', filho.');
+          } else {
+            mochila[idDoItem] = naMochila + 1;
+            mostrarMochila(missao, mochila, null);
+          }
+        }, naMochila > 0 ? ' completa' : '');
+      });
+    botoes.push(criarBotao('Esvaziar mochila', () => mostrarMochila(missao, {}, null)));
+    botoes.push(criarBotao('Partir! (' + total + '/' + LIMITE_DA_MOCHILA + ' itens)', () => {
+      guardarMochila(mochila);
+      partirParaAMissao(missao);
+    }));
+    botoes.push(criarBotao('Voltar', mostrarDificuldades));
+    listaDoPai.replaceChildren(...botoes);
+    if (fala) falar(fala); // null: só a lista muda (o balão não começa a escrever de novo)
+  }
+
   function voltarAoMenu() {
     listaDoPai.replaceChildren(...botoesDoMenu);
     balao.hidden = true;
   }
 
+  // Escolheu a missão: com itens guardados, passa antes pela mochila
   function entrarNaMissao(missao) {
+    const save = obterSaveAtual();
+    const temItens = Object.values(save.itens).some((quantidade) => quantidade > 0);
+    if (!temItens) {
+      partirParaAMissao(missao);
+      return;
+    }
+    mostrarMochila(missao, ajustarMochila(save.mochila, save.itens));
+  }
+
+  function partirParaAMissao(missao) {
     fechar();
     aoEscolherMissao(missao);
   }

@@ -155,8 +155,8 @@
 |---|---|
 | Arrastar | joystick (andar) |
 | Toque rápido | interagir com objetos e NPCs |
-| Segurar o toque | usar o item selecionado |
-| Deslizar para esquerda/direita | trocar de item |
+| Segurar o toque | sem ação (os itens só são usados nas missões) |
+| Deslizar para esquerda/direita | sem ação |
 
 ### 5.2 Modo de ataque (missões)
 - **Nas missões o jogador está sempre no modo de ataque.** Não existe modo normal nas missões nem gesto para trocar de modo. No HUB o jogador fica sempre no modo normal.
@@ -169,9 +169,9 @@
 | Toque rápido | atacar (gasta stamina) |
 | Deslizar para cima | travar a mira no chefe ou mob mais perto |
 | Deslizar para baixo | destravar a mira |
-| Deslizar para esquerda/direita | com a mira travada, trocar o alvo para o próximo inimigo daquele lado |
-| Segurar o toque | usar o item selecionado (etapa 16) |
-| Trocar de item | [A DEFINIR] (deslizar para os lados agora troca o alvo) |
+| Deslizar para esquerda/direita | **mira travada:** trocar o alvo para o próximo inimigo daquele lado. **Mira solta:** trocar o item do quadradinho |
+| Segurar o toque | **só com a mira solta:** usar o item selecionado. Com a mira travada, aparece o aviso "Solte a mira para usar itens" |
+- **Os itens só funcionam com a mira solta** (decisão do dono). Com a mira travada, o quadradinho do item fica apagado (cinza).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
 
@@ -195,7 +195,8 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
-- **Quadradinho do item** selecionado no topo da tela.
+- **Quadradinho do item** selecionado, à direita, embaixo do botão Voltar ao HUB: ícone, quantidade no canto e nome embaixo. Pula ao trocar de item, fica cinza com a mira travada e some quando a mochila está vazia.
+- **Buffs ligados**, embaixo do quadradinho, com o tempo que falta (ex.: ⚔️ 24s).
 - **Barra de stamina**: fina e amarela, logo abaixo da barra de vida. Quando a stamina fica baixa a ponto de os golpes poderem errar, ela fica laranja e pisca.
 - **Marcador da mira travada**: seta vermelha pulando em cima do inimigo travado.
 - **"ERROU!"**: texto cinza em cima do inimigo quando um golpe erra por falta de stamina.
@@ -215,7 +216,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
   6. **Fabricar itens:** criar itens de cura, buff e status com materiais de coleta.
   7. **Conversar**
   8. **Sair**
-- Enquanto a opção 6 (Fabricar itens) não existe (etapa 16), ela aparece apagada e o Pai responde no balão: "Ainda estou construindo isso! Volte mais tarde, filho."
+- **Fabricar itens** (etapa 16): mostra todas as receitas com quantos o jogador já tem; as que faltam materiais ficam apagadas. Tocar abre a receita (efeito e materiais, com quanto o jogador tem) e o botão **Fabricar** faz um item por toque, sem sair da tela.
 - **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
 - **Conversar:** a lista some, o pai vai para o **centro da tela** e aparece um **balão de fala no topo**, com botões **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o Pai fala (boca abrindo e fechando, cabeça e mão gesticulando); tocar no balão mostra o texto inteiro na hora.
 - **O que o Pai fala (por enquanto):** dicas carinhosas sobre o jogo (andar, zoom, missões, mira travada, stamina, mãos novas, desmaio, materiais), uma diferente a cada conversa.
@@ -228,7 +229,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
   - **Coleta:** encontrar itens específicos.
   - **Caçada:** matar mobs pequenos.
   - **Chefe:** matar um chefe específico.
-- **Itens levados:** o jogador escolhe até **10 itens** do inventário para levar. A escolha é feita numa tela depois de selecionar a missão e antes de sair [PROPOSTA].
+- **Itens levados (mochila):** o jogador leva até **5 itens no total** (decisão do dono). Depois de escolher a missão (ou o Treino), se tiver algum item, o Pai pergunta o que levar: tocar num item põe mais um na mochila, **Esvaziar mochila** recomeça e **Partir!** começa a missão. A última escolha fica guardada e é refeita com o que o jogador ainda tem. Sem itens, a missão começa direto.
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, perto do Pai, **guardando a coleta**. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
@@ -314,9 +315,9 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 | Tipo | Uso |
 |---|---|
 | **Metais** | melhorias de mãos |
-| **Ervas** | itens de cura [PROPOSTA] |
-| **Fungos** | buffs e itens de status [PROPOSTA] |
-| **Carne** (drop dos mobs) | itens de cura [PROPOSTA] (etapa 16) |
+| **Ervas** | itens de cura e buffs |
+| **Fungos** | buffs (e itens de status na etapa 17) |
+| **Carne** (drop dos mobs) | itens de cura |
 | **Partes de chefes** | criar mãos novas e melhorar a mão do mesmo chefe (Capelobo: pelo e garra) |
 
 - **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. Um contador de carne aparece no HUD. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
@@ -341,7 +342,18 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
   - **Cura:** recupera vida.
   - **Buff:** aumenta algo por um tempo (dano, velocidade, defesa) [PROPOSTA].
   - **Itens de status:** aplicam fogo, veneno ou paralisia nos inimigos, ou curam esses efeitos no jogador [PROPOSTA].
-- **Uso:** nas missões, segurar o toque usa o item do quadradinho. Como trocar de item: [A DEFINIR] (ver 5.2).
+- **Itens da etapa 16** (valores para ajustar testando, em `js/itens.js`):
+
+| Item | Receita | Efeito |
+|---|---|---|
+| 🍖 **Carne assada** | 2 Carne | cura 30 de vida |
+| 🩹 **Pomada de barbatimão** | 2 Barbatimão + 1 Carne | cura 60 de vida |
+| 🍵 **Chá de orelha-de-pau** | 2 Orelha-de-pau | +25% de dano por 30 s |
+| 🧪 **Tônico do Cerrado** | 1 Barbatimão + 1 Orelha-de-pau | +20% de velocidade por 30 s |
+
+- **Uso:** só nas missões e só com a **mira solta**: deslizar para os lados troca o item do quadradinho e **segurar o toque** usa. Itens de cura não são gastos com a vida cheia. Usar o mesmo buff de novo renova o tempo.
+- O item usado sai do save na hora (não volta se o jogador desmaiar). Os que não foram usados continuam guardados.
+- Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos.
 
 ## 11. Progressão
 1. O jogador derrota um chefe.

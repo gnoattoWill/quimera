@@ -2,13 +2,14 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 5, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 6, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 import { TIPOS_DE_MAO, calcularCustoDaMelhoria, temMateriais } from './maos.js';
+import { ITENS_FABRICADOS, ajustarMochila } from './itens.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 5;
+const VERSAO_ATUAL_DO_SAVE = 6;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 
@@ -31,7 +32,14 @@ function criarPersonagemNovo(nome, aparencia) {
     inventario: criarInventarioVazio(),
     missoesCompletas: [], // ids das missões já completadas (GDD 8, ver missoes.js)
     ...criarMaosIniciais(),
+    ...criarItensIniciais(),
   };
+}
+
+// Itens fabricados (GDD 10.2, etapa 16): quantos o jogador tem de cada um e a última
+// mochila escolhida (o que levar para a missão), para não precisar escolher tudo de novo.
+function criarItensIniciais() {
+  return { itens: {}, mochila: {} };
 }
 
 // Mãos (GDD 11, etapa 15): lista de mãos criadas e qual está em cada braço.
@@ -114,6 +122,13 @@ function migrarSave(dados) {
       if (personagem) Object.assign(personagem, criarMaosIniciais());
     }
     dados.versao = 5;
+  }
+  // Versão 5 -> 6: ganhou os itens fabricados e a mochila (etapa 16)
+  if (dados.versao < 6) {
+    for (const personagem of dados.tanques) {
+      if (personagem) Object.assign(personagem, criarItensIniciais());
+    }
+    dados.versao = 6;
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
@@ -215,6 +230,37 @@ export function melhorarMao(idDaMao) {
   if (!custo || !temMateriais(saveAtual.inventario, custo)) return false;
   gastarMateriais(saveAtual.inventario, custo);
   mao.nivel += 1;
+  salvarAgora();
+  return true;
+}
+
+// ---------- Itens fabricados ----------
+
+// O Pai fabrica um item (gasta os materiais da receita). Devolve true se fabricou.
+export function fabricarItem(idDoItem) {
+  const saveAtual = obterSaveAtual();
+  const item = ITENS_FABRICADOS[idDoItem];
+  if (!saveAtual || !item || !temMateriais(saveAtual.inventario, item.receita)) return false;
+  gastarMateriais(saveAtual.inventario, item.receita);
+  saveAtual.itens[idDoItem] = (saveAtual.itens[idDoItem] || 0) + 1;
+  salvarAgora();
+  return true;
+}
+
+// Guarda a escolha da mochila (ajustada ao que o jogador tem e ao limite)
+export function guardarMochila(mochila) {
+  const saveAtual = obterSaveAtual();
+  if (!saveAtual) return;
+  saveAtual.mochila = ajustarMochila(mochila, saveAtual.itens);
+  salvarAgora();
+}
+
+// Um item foi usado na missão: sai do save na hora (mesmo se o jogador desmaiar depois).
+// A mochila guardada não muda: na próxima missão ela é refeita com o que sobrou (ajustarMochila).
+export function gastarItem(idDoItem) {
+  const saveAtual = obterSaveAtual();
+  if (!saveAtual || !(saveAtual.itens[idDoItem] > 0)) return false;
+  saveAtual.itens[idDoItem] -= 1;
   salvarAgora();
   return true;
 }

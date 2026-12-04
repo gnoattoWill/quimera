@@ -8,6 +8,7 @@
 // - Mira travada (GDD 9.4): deslizar para cima trava no inimigo mais perto; travado, os golpes
 //   vão na direção dele. Deslizar para os lados troca de alvo; para baixo destrava.
 // - Os golpes são arranhões de garra (até com a mão inicial): a mão sobe e desce na diagonal.
+// - Itens (etapa 16): cura devolve vida; buffs aumentam o dano ou a velocidade por um tempo.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   marca de arranhão (3 riscos).
 import { aplicarPoseDeGolpe, somarPoseDeGuarda } from './animacaoDoPersonagem.js';
@@ -63,6 +64,8 @@ export function criarEstadoDeCombate() {
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ x, z, tremor, lado }) => efeitos do acerto (quem chama coloca)
     aoErrar: null, // (alvo) => mostrar "errou" (quem chama coloca)
+    // Buffs dos itens: { multiplicador, segundosRestantes } ou null quando não há buff
+    buffs: { dano: null, velocidade: null },
   };
 }
 
@@ -73,9 +76,33 @@ export function medirChanceDeAcerto(combate) {
   return CHANCE_MINIMA_DE_ACERTO + (1 - CHANCE_MINIMA_DE_ACERTO) * (proporcao / STAMINA_PARA_ACERTO_GARANTIDO);
 }
 
-// Velocidade de andar agora (mais lento golpeando)
+// Velocidade de andar agora (mais lento golpeando, mais rápido com o buff de velocidade)
 export function medirMultiplicadorDeVelocidade(combate) {
-  return combate.golpe ? VELOCIDADE_DURANTE_O_GOLPE : 1;
+  const multiplicadorDoBuff = combate.buffs.velocidade?.multiplicador ?? 1;
+  return (combate.golpe ? VELOCIDADE_DURANTE_O_GOLPE : 1) * multiplicadorDoBuff;
+}
+
+// ---------- Itens ----------
+
+// Devolve quanto de vida foi recuperado (0 se a vida já estava cheia)
+export function curarJogador(combate, vida) {
+  const vidaAntes = combate.vida;
+  combate.vida = Math.min(VIDA_MAXIMA_DO_JOGADOR, combate.vida + vida);
+  return Math.round(combate.vida - vidaAntes);
+}
+
+// Liga um buff ('dano' ou 'velocidade'). Usar de novo o mesmo buff renova o tempo.
+export function aplicarBuff(combate, atributo, multiplicador, segundos) {
+  combate.buffs[atributo] = { multiplicador, segundosRestantes: segundos };
+}
+
+function atualizarBuffs(combate, segundosDesdeUltimoQuadro) {
+  for (const atributo in combate.buffs) {
+    const buff = combate.buffs[atributo];
+    if (!buff) continue;
+    buff.segundosRestantes -= segundosDesdeUltimoQuadro;
+    if (buff.segundosRestantes <= 0) combate.buffs[atributo] = null;
+  }
 }
 
 // Toque rápido no modo de ataque
@@ -189,6 +216,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   const partes = jogador.juntas;
   const posicao = jogador.modelo.position;
   combate.tempoSemDano = Math.max(0, combate.tempoSemDano - segundosDesdeUltimoQuadro);
+  atualizarBuffs(combate, segundosDesdeUltimoQuadro);
 
   // Stamina volta quando o jogador fica um tempinho sem atacar
   combate.tempoSemAtacar += segundosDesdeUltimoQuadro;
@@ -278,7 +306,8 @@ function acertarOuErrar(combate, jogador, alvos, dano) {
     combate.aoErrar?.(atingidos[0]);
     return;
   }
-  for (const alvo of atingidos) alvo.receberGolpe(dano, frenteX, frenteZ, 0);
+  const danoComBuff = Math.round(dano * (combate.buffs.dano?.multiplicador ?? 1));
+  for (const alvo of atingidos) alvo.receberGolpe(danoComBuff, frenteX, frenteZ, 0);
   combate.pausaDeImpacto = GOLPE.pausaDeImpacto;
   combate.aoImpactar?.({ x: posicao.x + frenteX * 0.9, z: posicao.z + frenteZ * 0.9, tremor: GOLPE.tremor, lado: combate.golpe?.lado });
 }
