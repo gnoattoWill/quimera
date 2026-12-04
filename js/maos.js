@@ -82,7 +82,7 @@ const COR_DO_LATAO = 0xc8963a;
 
 // Antebraço peludo: um pouco mais grosso que o de pele, para cobrir a emenda na costura
 const criarAntebracoPeludo = () => criarPecaPorAneis([
-  { y: -METADE_DO_ANTEBRACO, pontos: anelRedondo(4, 0.078, 0.078) },
+  { y: -METADE_DO_ANTEBRACO, pontos: anelRedondo(4, 0.128, 0.128) },
   { y: 0.005, pontos: anelRedondo(4, RAIO_DA_COSTURA + 0.012, RAIO_DA_COSTURA + 0.012) },
 ], { fecharEmbaixo: false, fecharEmCima: false });
 // Mão peluda do Capelobo: um pouco maior que a mão de pele
@@ -104,8 +104,6 @@ const criarPulseira = () => criarPecaPorAneis([
   { y: 0.03, pontos: anelRedondo(6, 0.105, 0.09) },
 ]);
 const GARRAS_DA_MAO = [[-0.05, 0.2], [0, 0.26], [0.05, 0.2]]; // [x, comprimento]: a do meio é a maior
-// A mão do Capelobo foi desenhada para o corpo antigo, mais largo: encolhe para o braço fino de agora
-const ESCALA_DA_MAO_DO_CAPELOBO = 0.68;
 
 // Tufos de pelo (folhas) na borda de cima, espetados para cima e para fora por cima da costura:
 // mostram que o antebraço do Capelobo foi costurado ali. Dois por face do antebraço.
@@ -143,7 +141,6 @@ export function criarModeloDaMao(tipo, opcoes = {}) {
   // Do pulso para baixo
   const mao = new THREE.Group();
   mao.position.y = -METADE_DO_ANTEBRACO;
-  mao.scale.setScalar(ESCALA_DA_MAO_DO_CAPELOBO);
   adicionarPecaComContorno(mao, 'mao-capelobo-palma', criarMaoPeluda, pelo, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
   adicionarPecaComContorno(mao, 'mao-capelobo-pulseira', criarPulseira, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   for (const [x, comprimento] of GARRAS_DA_MAO) {

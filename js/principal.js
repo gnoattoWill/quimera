@@ -12,11 +12,10 @@ import { criarMundoDoHub } from './mundoDoHub.js';
 import { comecarTransicaoDeCamera } from './camera.js';
 import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
 import { criarTelaDeMissao } from './telaDeMissao.js';
-import { carregarPersonagem } from './personagem.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 15.6';
+const VERSAO_DO_JOGO = 'etapa 15.4';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -27,14 +26,6 @@ document.getElementById('versaoDoJogo').textContent = VERSAO_DO_JOGO;
 
 const renderizador = criarRenderizador(canvas);
 carregarSaves();
-// O modelo do personagem vem de um arquivo (modelos/personagem.fbx): as telas só são
-// criadas depois que ele termina de carregar, porque o laboratório já mostra gente nos tanques.
-try {
-  await carregarPersonagem();
-} catch (erro) {
-  document.getElementById('versaoDoJogo').textContent = 'erro ao carregar o personagem';
-  throw erro;
-}
 
 // ---------- Telas ----------
 // Cada tela tem: cena, camera, usaJoystick, entrar(), sair(), atualizar(segundos)
@@ -52,6 +43,7 @@ const telaDeMissao = criarTelaDeMissao({
 const telaDosTanques = criarTelaDosTanques({ mundo, aoEscolherTanque: entrarNoTanque });
 const telaDeCriacao = criarTelaDeCriacao({
   mundo,
+  renderizador,
   aoVoltar: () => trocarDeTela(telaDosTanques),
   aoConcluir: (indiceDoTanque, nome, aparencia) => {
     criarSaveNoTanque(indiceDoTanque, nome, aparencia);

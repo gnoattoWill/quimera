@@ -21,17 +21,15 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - **cobrir a cabeça inteira**: topo, laterais e parte de trás, descendo até a **nuca**;
 - ter **costeletas** ("pezinho") descendo na frente das orelhas;
 - ter **franja** caindo sobre a testa;
-- ser feito de **placas grossas e facetadas**: blocos com volume que saem do couro cabeludo e terminam numa **ponta afiada**, sobrepostos em camadas;
+- ser feito de **várias mechas-folha em camadas**, cada uma um triângulo ou quad alongado que sai do couro cabeludo e aponta para fora e para baixo, sobrepostas como escamas;
 - ter **volume na silhueta**: visto de lado e de trás, o cabelo deve ser maior que o crânio.
-- Por baixo das placas fica uma **casca** com o formato da cabeça, para não aparecer pele entre elas.
-- **Personagem do jogador:** vem pronto do arquivo `modelos/personagem.fbx` (modelo de anime feito pelo dono: cabelo longo em mechas, roupa escura com zíper, saia e botas). O código só lê a malha, coloca **cores chapadas** por parte, cria o esqueleto e desenha o rosto e as costuras. O contorno preto já vem no arquivo.
+- Crie uma função reutilizável, por exemplo `criarMecha(base, direcao, comprimento, largura, curva)`, e monte os penteados combinando mechas.
 
 ## 4. Proporções dos personagens
-- **Personagem do jogador:** as do modelo do dono (~1,7 m, corpo esguio, pernas compridas). Os braços são baixados da pose em "A" quando o modelo é carregado.
-- **Mãos-armas:** a mão do modelo e a metade de baixo do antebraço somem no lado com arma; a mão do chefe encaixa na costura.
-- Monstros e o Pai podem ter cabeça maior (1/4 a 1/3 da altura), quando o desenho pedir.
-- A linha de costura do GDD fica no meio do antebraço e da canela.
-- Pés e botas com bico.
+- Cabeça grande: cerca de 1/4 a 1/3 da altura.
+- Ombros largos e quadrados, cintura fina.
+- **Antebraços e mãos grandes**, que é onde ficam as armas. A linha de costura do GDD fica no meio do antebraço.
+- Pés e botas grandes, com bico.
 - Rosto simples: olhos, sobrancelhas e boca pintados como faces coloridas ou em textura pequena.
 
 ## 5. Monstros e chefes
@@ -70,15 +68,13 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 ## 7. Estrutura para animação
 - Cada parte é um **mesh separado** num grupo hierárquico: quadril → tronco → cabeça; ombro → braço → antebraço → mão; coxa → canela → pé.
-- A animação é **rígida por articulação**, girando as peças como no PS1, sem skinning. Exceção: o personagem do jogador (modelo do dono) usa **skinning** (a malha dobra junto com as juntas), com o esqueleto criado por código.
+- A animação é **rígida por articulação**, girando as peças como no PS1, sem skinning.
 - As **mãos são peças trocáveis**, porque são as armas do jogo.
 
 ## 8. Orçamento de polígonos
-- Personagem do jogador: **~4.300 triângulos** (sem o contorno), vindos do modelo do dono (`modelos/personagem.fbx`). **Exceção aprovada pelo dono**; o resto do orçamento continua valendo.
-- Outros personagens: 300–800 triângulos.
+- Personagens: 300–800 triângulos.
 - Monstros pequenos: 150–500 triângulos.
 - Chefes: 800–2000 triângulos.
 
 ## 9. Visualizador
 - Mantenha uma tela de visualização (ex.: `index.html?visualizar=personagem`) que mostra o modelo **girando devagar**, com botões para frente, lado, costas e zoom. O dono avalia os modelos ali antes de entrarem no jogo.
-- No personagem, o visualizador mostra a contagem de triângulos.

@@ -41,13 +41,15 @@
 **Modelo dos personagens: estilo "personagem de campo" de RPG de PS1**
 > As regras técnicas de modelagem (formas, cabelo, cor, juntas, orçamento de polígonos e visualizador) estão no **MODELAGEM.md**, que vale para todo modelo 3D.
 > Inspiração de estilo apenas (modelos de campo dos RPGs de PS1, como Final Fantasy VII). Nunca copiar personagens, roupas ou silhuetas específicas.
-- **Personagem do jogador: modelo do dono** (`modelos/personagem.fbx`): garota de anime de cabelo longo e escuro, jaqueta/vestido escuro com zíper, saia e botas. O arquivo é lido pelo jogo e ganha um **esqueleto próprio por código** (as juntas abaixo), com os braços baixados da pose em "A".
-- **Cores chapadas por parte** (pele, cabelo, roupa, saia, botas, zíper), em 2 tons de sombra toon. O **contorno preto já vem no arquivo** (casco invertido feito pelo dono).
-- **Rosto desenhado por cima** da cabeça lisa do modelo: olhos de cartoon, sobrancelhas finas e sorriso (fixos).
+- **Formas feitas à mão:** cada parte é uma geometria própria, com vértices posicionados à mão, facetada, afinada e assimétrica (peito em trapézio, ombros angulosos, botas com bico, antebraços que alargam no punho). Nada de cubos, esferas ou cilindros prontos. **Quinas bem visíveis** (sombreado facetado).
+- **Cores chapadas por parte do corpo** (pele, camisa, cinto, short, botas), em 2 tons de sombra toon, com contorno preto grosso e os **detalhes desenhados por cima** em textura de traço grosso.
+- **Proporções:** cabeça grande (cerca de 1/3 da altura), **antebraços e mãos grandes**, **pés e botas grandes com bico**.
+- **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
+- **Cabelo:** várias **mechas-folha** (folhas finas, sem espessura) em camadas, como escamas, cobrindo a **cabeça inteira**: topo, lados e parte de trás até a **nuca**, com **franja** na testa e **costeletas** na frente das orelhas. Por baixo das mechas há uma casca fina com o mesmo formato da cabeça, para não aparecer pele entre elas. Visto de lado e de trás, o cabelo é maior que o crânio. A linha do cabelo é alta na testa, passa acima das orelhas e desce até a nuca.
+- **Cabeça:** o modelo é um sólido de poucos lados (4 ou 6) com uma **face reta e larga na frente**. O **rosto é desenhado** nessa face com traço grosso: olhos de cartoon bem separados, com contorno preto forte, pupila pequena e cílios de costura; sobrancelhas em pincelada grossa; boca grande. O nariz pode ser um traço desenhado ou uma peça low poly com narinas desenhadas.
+- **Orelhas:** polígonos-folha (finos, sem espessura) com a parte de dentro desenhada (dobras em sombra translúcida, que combina com qualquer cor de pele).
 - **Costura** no meio dos antebraços e das panturrilhas, sempre visível: cicatriz chapada com pontos pretos grossos desenhados na frente do membro.
-- **Mãos-armas:** a mão do modelo e a metade de baixo do antebraço ficam **escondidas** no lado que tem arma; a mão do chefe (ex.: Garras do Capelobo) encaixa na costura do antebraço. Sem arma, a mão do modelo aparece.
-- **Triângulos:** ~4.300 (sem o contorno), acima do orçamento do MODELAGEM.md; exceção aprovada pelo dono.
-- **Outros personagens** (o Pai, NPCs): formas feitas à mão, facetadas, com cores chapadas e contorno preto grosso, como no MODELAGEM.md.
+- **Mãos são peças separadas**, encaixadas no fim do antebraço, para serem trocadas pelas armas.
 - **Esqueleto de juntas:** quadril, tronco, cabeça, ombros, cotovelos, encaixes das mãos, pernas, joelhos e tornozelos. A animação dobra essas juntas por código, sem arquivos de animação.
 
 **Animações (atléticas e bem exageradas, estilo plataforma 3D dos anos 90)**
@@ -93,18 +95,47 @@
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
 ## 4. Criação de personagem
-- Acontece no próprio tanque do laboratório: a câmera se aproxima do tanque e mostra o personagem inteiro.
-- **O modelo é fixo** (o do arquivo do dono): não há categorias de aparência para escolher. A criação é **só o nome**.
-- **Ordem:** personagem no tanque → **Criar save** → nome → aviso de confirmação → despertar.
-- **Botões:** **Voltar** (volta aos tanques) e **Criar save**.
-- **Girar o personagem:** arrastar o dedo para os lados na área do tubo gira o personagem. Ele fica virado para onde o jogador deixar.
+- Acontece no próprio tanque do laboratório: a câmera se aproxima e o deixa **à esquerda**; a **lista de categorias fica à direita**.
+- **Ordem:** aparência → **Criar save** → nome → aviso de confirmação → despertar.
+- **Botões:** na lista de categorias, **Voltar** (volta aos tanques) e **Criar save**. Dentro da grade de opções, **Cancelar** (desfaz) e **Escolher** (fica com a opção marcada); tocar numa opção só experimenta no personagem.
+- Ao tocar numa categoria, aparece uma **grade com prévias** das opções.
+- **Categorias:** cor da pele, formato da cabeça, cabelo, sobrancelha, olhos, nariz, boca.
+- A linha de costura nos antebraços e nas panturrilhas aparece sempre e não pode ser removida.
 - Ao confirmar, o personagem **desperta no tanque do HUB** (ver seção 3).
 
 ### 4.1 Nome
-- Aparece depois de tocar em **Criar save**. Voltar retorna ao personagem no tanque.
+- Aparece **no final**, depois de tocar em **Criar save**. Voltar retorna à aparência.
 - **Até 12 caracteres, opcional.** Em branco, o personagem se chama **"Filho"**. O limite vale mesmo com teclados que ignoram o tamanho máximo do campo, e um contador mostra quantas letras faltam (ex.: 5/12).
-- O save só é criado quando o jogador toca em **Criar** no nome e **confirma o aviso**: "Criar <nome>? Depois de criado, o nome não pode ser mudado." (Voltar / Criar). **Voltar** no tanque retorna aos tanques sem criar nada.
-- Saves antigos com escolhas de aparência continuam carregando; as escolhas são ignoradas.
+- O save só é criado quando o jogador toca em **Criar** no nome e **confirma o aviso**: "Criar <nome>? Depois de criado, o nome e a aparência não podem ser mudados." (Voltar / Criar). **Voltar** nas categorias retorna aos tanques sem criar nada.
+
+### 4.2 Opções de cada categoria (formas simples por enquanto; arte final na etapa 20)
+| Categoria | Opções |
+|---|---|
+| Pele | Clara, Pêssego, Morena, Canela, Escura, Retinta, Verde-pálido, Lilás |
+| Cabeça | Redonda, Oval, Larga, Quadrada, Hexagonal, Queixo fino, Pera, Cabeção |
+| Cabelo | Curto, Careca, Tigela, Franja, Topete, Espetado, Moicano, Rabo, Coque, Chiquinhas, Longo |
+| Orelhas | Redondas, Pequenas, De abano, Pontudas, Caídas, Felinas, Ursinho |
+| Sobrancelha | Finas, Grossas, Bravas, Tristes, Arqueadas, Curtas, Cortada, Monocelha |
+| Olhos | Cartoon, Cartoon bravo, Esbugalhados, Sonolentos, Pontinhos, Anime, Anime bravo, Réptil, Brilhantes, Vazios, Fechados |
+| Nariz | Traço, Sombrinha (desenhados), Botão, Pontudo, Arrebitado, Triângulo, Largo, Batata, Reto, Focinho (3D) |
+| Boca | Sorriso, Gatinho, Reta, Torto, Triste, Aberta, Dentes, Presas, Surpresa |
+
+**Ajustes finos** (controles deslizantes que aparecem em cima da grade de opções):
+| Parte | Tamanho | Altura | Distância entre os dois lados |
+|---|---|---|---|
+| Olhos | sim | sim | sim |
+| Sobrancelha | sim | sim | sim |
+| Nariz | sim | sim | — |
+| Boca | sim | sim | — |
+| Orelhas | sim | sim | — |
+
+- Tamanho: de 65% a 135%. Altura: até 4,5 cm para cima ou para baixo (orelhas: 7 cm). Distância: até 3,5 cm.
+- Mexer no controle muda o personagem na hora; ao soltar, as miniaturas são redesenhadas. **Cancelar** desfaz também os ajustes.
+
+- A **grade de prévias** mostra a cabeça atual com cada opção daquela categoria. A opção escolhida fica destacada.
+- **Girar o personagem:** arrastar o dedo para os lados na área do tubo gira o personagem, para ver os lados e a nuca. Ele fica virado para onde o jogador deixar.
+- **Zoom no rosto:** ao abrir Cabeça, Cabelo, Orelhas, Sobrancelha, Olhos, Nariz ou Boca, a câmera se aproxima do rosto, que vira para a frente sozinho (e as bolhas do tubo somem para não atrapalhar). Ao fechar a grade, a câmera volta a mostrar o corpo inteiro. Pele mostra o corpo inteiro.
+- A cor do cabelo é fixa por enquanto (não é uma categoria).
 
 ## 5. Controles
 - **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte e a câmera fica atrás e acima do personagem.
