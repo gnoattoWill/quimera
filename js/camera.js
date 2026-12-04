@@ -23,10 +23,8 @@ const ALTURA_DO_ALVO_NA_CENA = 1.4;
 const ENQUADRAMENTOS_DO_TANQUE = {
   // Escolha do save: tanque inteiro no meio, vizinhos aparecendo nas bordas
   escolha: { distancia: 6.6, altura: 2.0, alturaDoAlvo: 0.95, deslocamentoNaTela: 0 },
-  // Criação: tanque mais perto e na metade esquerda da tela (a direita é das categorias)
-  criacao: { distancia: 5.0, altura: 2.0, alturaDoAlvo: 1.7, deslocamentoNaTela: 0.22 },
-  // Criação, escolhendo partes da cabeça: bem perto do rosto (que fica a ~1,85 m do chão no tubo)
-  criacaoRosto: { distancia: 1.45, altura: 1.95, alturaDoAlvo: 1.84, deslocamentoNaTela: 0.22 },
+  // Criação: tanque mais perto, no meio da tela
+  criacao: { distancia: 5.0, altura: 2.0, alturaDoAlvo: 1.7, deslocamentoNaTela: 0 },
   // Menu do Pai: perto dele, com o Pai na metade esquerda (a direita é da lista de opções)
   paiMenu: { distancia: 3.7, altura: 1.5, alturaDoAlvo: 0.9, deslocamentoNaTela: 0.22 },
   // Conversa: o Pai no centro e mais embaixo, deixando o topo para o balão de fala
@@ -138,7 +136,7 @@ export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, se
 }
 
 // Enquadramento de um tanque (ou de outro ponto do laboratório, como o Pai).
-// tipo: 'escolha', 'criacao', 'criacaoRosto', 'paiMenu' ou 'paiConversa'.
+// tipo: 'escolha', 'criacao', 'paiMenu' ou 'paiConversa'.
 export function enquadrarTanque(camera, posicaoDoTanque, tipo, segundosDesdeUltimoQuadro) {
   const enquadramento = ENQUADRAMENTOS_DO_TANQUE[tipo];
   posicaoDesejada.set(posicaoDoTanque.x, enquadramento.altura, posicaoDoTanque.z + enquadramento.distancia);

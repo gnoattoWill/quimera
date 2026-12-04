@@ -81,29 +81,14 @@
     </div>
   </div>
 
-  <!-- Criação de personagem: primeiro o nome, depois a aparência -->
+  <!-- Criação de personagem: o personagem no tanque, depois o nome -->
   <div id="interfaceDeCriacao" hidden>
-    <!-- Parte 1: aparência -->
+    <!-- Parte 1: o personagem (o modelo é fixo; arrastar gira) -->
     <div id="faseDaAparencia">
       <div id="tituloDaCriacao">Novo personagem</div>
-      <div id="painelDaDireita">
-        <div id="listaDeCategorias"></div>
-        <div id="gradeDeOpcoes" hidden>
-          <div id="tituloDaGrade"></div>
-          <!-- Controles de tamanho e posição da parte escolhida -->
-          <div id="ajustesDaGrade"></div>
-          <div id="itensDaGrade"></div>
-        </div>
-      </div>
-      <!-- Na lista de categorias -->
       <div id="botoesDasCategorias" class="botoesDeBaixo">
         <button type="button" id="botaoVoltarDaAparencia" class="botaoSecundario">Voltar</button>
         <button type="button" id="botaoCriarSave" class="botaoPrincipal">Criar save</button>
-      </div>
-      <!-- Dentro da grade de opções -->
-      <div id="botoesDaGrade" class="botoesDeBaixo" hidden>
-        <button type="button" id="botaoCancelarOpcao" class="botaoSecundario">Cancelar</button>
-        <button type="button" id="botaoEscolherOpcao" class="botaoPrincipal">Escolher</button>
       </div>
     </div>
 
@@ -133,10 +118,6 @@
       <button type="button" id="botaoAfastar">Zoom −</button>
       <button type="button" id="botaoAproximar">Zoom +</button>
       <button type="button" id="botaoAnimacao">Correr</button>
-      <button type="button" id="botaoAleatorio">Sortear</button>
-      <button type="button" id="botaoCabelo">Cabelo</button>
-      <button type="button" id="botaoDetalhe">Detalhe</button>
-      <button type="button" id="botaoLadoALado">Lado a lado</button>
       <button type="button" id="botaoExpressao">Normal</button>
     </div>
   </div>
