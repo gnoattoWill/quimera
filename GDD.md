@@ -160,7 +160,8 @@
 
 ### 5.2 Modo de ataque (missões)
 - **Nas missões o jogador está sempre no modo de ataque.** Não existe modo normal nas missões nem gesto para trocar de modo. No HUB o jogador fica sempre no modo normal.
-- Com o modo de ataque, o personagem fica de **guarda relaxada**: braços meio dobrados e um pouco abertos, garras na altura da barriga, tronco levemente curvado.
+- Com o modo de ataque, o personagem fica de **guarda relaxada**: braços baixos, meio dobrados e um pouco abertos, garras abaixo da barriga, tronco levemente curvado.
+- Os cotovelos nunca dobram demais (nem correndo de guarda), para a mão e as garras não entrarem no braço.
 
 | Gesto | Ação |
 |---|---|
@@ -373,7 +374,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). As mãos iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
 - **A mão nova troca o braço da costura para baixo:** a metade de baixo do antebraço e a mão. A metade de cima continua de pele.
 - **Visual da Garras do Capelobo:** antebraço peludo marrom a partir da costura, com tufos de pelo espetados na emenda; mão peluda, pulseira de latão no pulso e três garras de osso saindo dos nós dos dedos (a do meio maior).
-- **Tanques:** o personagem de cada save aparece no tanque com as mãos que tem equipadas.
+- **Tanques:** o personagem de cada save aparece no tanque com as mãos que tem equipadas. Dentro do tanque (boiando e na queda do despertar) os braços ficam perto do corpo, para as garras não atravessarem o vidro.
 - **No menu do Pai:**
   - **Braços novos:** mostra as mãos para as quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Criar** gasta as partes. Depois dá para **Equipar agora**.
   - **Melhorias:** mostra as mãos que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
