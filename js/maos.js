@@ -2,7 +2,7 @@
 // - Cada mão criada é UMA mão só (vai num braço de cada vez), com raridade e nível de melhoria.
 // - A mão nova troca o braço da costura para baixo (metade do antebraço + mão).
 // - O jogador sempre tem as duas mãos iniciais (uma para cada lado).
-// - Mão nova: o Pai cria com partes de chefe (Garras do Capelobo: 2 pelos + 1 garra).
+// - Mão nova: a Costureira cria com partes de chefe (Garras do Capelobo: 2 pelos + 1 garra).
 // - Melhoria: cada nível soma 10% do dano base. Custo do nível N: N sucatas de latão e,
 //   nas mãos de chefe, (N ÷ 2, para cima) partes comuns do chefe e, a partir do nível 4, 1 parte rara.
 //   As mãos iniciais pedem só sucata.
@@ -23,7 +23,7 @@ export const RARIDADES = {
 const AUMENTO_POR_NIVEL = 0.1; // 10% do dano base por nível de melhoria
 const NIVEL_QUE_PEDE_PARTE_RARA = 4;
 
-// Tipos de mão. custoParaCriar: o que o Pai precisa para criar (null = não se cria).
+// Tipos de mão. custoParaCriar: o que a Costureira precisa para criar (null = não se cria).
 // parteComum / parteRara: partes do chefe usadas nas melhorias (null = só sucata).
 export const TIPOS_DE_MAO = {
   inicial: {

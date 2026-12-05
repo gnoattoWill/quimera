@@ -11,11 +11,12 @@ import { criarTelaDeCriacao } from './telaDeCriacao.js';
 import { criarMundoDoHub } from './mundoDoHub.js';
 import { comecarTransicaoDeCamera } from './camera.js';
 import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
+import { IDS_DOS_NPCS } from './npcs.js';
 import { criarTelaDeMissao } from './telaDeMissao.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 16';
+const VERSAO_DO_JOGO = 'etapa 16.1';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -35,7 +36,7 @@ carregarSaves();
 
 const mundo = criarMundoDoHub();
 const telaDoHub = criarTelaDoHub({ mundo, aoIrParaAMissao: (missao) => trocarDeTela(telaDeMissao, { missao }) });
-// Missões (por enquanto: mapa de teste e arena do Capelobo, escolhidos no menu do Pai)
+// Missões (por enquanto: mapa de teste e arena do Capelobo, escolhidos no Quadro de missões)
 const telaDeMissao = criarTelaDeMissao({
   aoVoltar: () => trocarDeTela(telaDoHub, { voltandoDaMissao: true }),
   aoDesmaiar: () => trocarDeTela(telaDoHub, { desmaiou: true }),
@@ -149,7 +150,7 @@ function executarQuadro(momentoAtual) {
 // abre o visualizador de modelos (para avaliar o modelo girando).
 const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
-if (['personagem', 'pai', 'seriema', 'capelobo', 'materiais'].includes(modeloParaVisualizar)) {
+if (['personagem', 'seriema', 'capelobo', 'materiais', ...IDS_DOS_NPCS].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDosTanques);

@@ -1,5 +1,6 @@
 // Efeito "rolling log": o chão parece um tronco rolando, curvando para baixo
-// conforme se afasta do jogador. Feito no shader (programa que roda na placa de vídeo),
+// conforme se afasta do jogador, na direção para onde a câmera olha (o "tronco" fica
+// deitado de lado na tela, qualquer que seja a direção da câmera). Feito no shader (programa que roda na placa de vídeo),
 // então não custa nada a mais por objeto.
 import * as THREE from 'three';
 
@@ -8,25 +9,30 @@ const FORCA_DA_CURVATURA = 0.02;
 
 // Valores compartilhados por todos os materiais curvados.
 // Atualizar aqui atualiza todos de uma vez.
-const uniformeDoCentroZ = { value: 0 };
+const uniformeDoCentro = { value: new THREE.Vector2(0, 0) }; // (x, z) do topo do tronco
+const uniformeDaDirecao = { value: new THREE.Vector2(0, -1) }; // (x, z) para onde a câmera olha
 const uniformeDaForca = { value: FORCA_DA_CURVATURA };
 
-// Diz em que linha (z) do mundo fica o "topo do tronco" (normalmente, onde está o jogador)
-export function definirCentroDaCurvatura(posicaoZ) {
-  uniformeDoCentroZ.value = posicaoZ;
+// Diz onde fica o "topo do tronco" (normalmente, onde está o jogador) e para que lado
+// (no chão) a câmera olha. direcaoX/direcaoZ não precisam ter tamanho 1.
+export function definirCentroDaCurvatura(centroX, centroZ, direcaoX = 0, direcaoZ = -1) {
+  uniformeDoCentro.value.set(centroX, centroZ);
+  const comprimento = Math.hypot(direcaoX, direcaoZ);
+  if (comprimento > 0.0001) uniformeDaDirecao.value.set(direcaoX / comprimento, direcaoZ / comprimento);
 }
 
 // Troca o cálculo de posição do material para curvar o mundo.
 // Chame uma vez ao criar cada material.
 export function aplicarCurvaturaDoMundo(material) {
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.centroDaCurvaturaZ = uniformeDoCentroZ;
+    shader.uniforms.centroDaCurvatura = uniformeDoCentro;
+    shader.uniforms.direcaoDaCurvatura = uniformeDaDirecao;
     shader.uniforms.forcaDaCurvatura = uniformeDaForca;
 
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float centroDaCurvaturaZ;\nuniform float forcaDaCurvatura;'
+        '#include <common>\nuniform vec2 centroDaCurvatura;\nuniform vec2 direcaoDaCurvatura;\nuniform float forcaDaCurvatura;'
       )
       .replace(
         '#include <project_vertex>',
@@ -36,8 +42,9 @@ export function aplicarCurvaturaDoMundo(material) {
           posicaoNoMundoCurva = instanceMatrix * posicaoNoMundoCurva;
         #endif
         posicaoNoMundoCurva = modelMatrix * posicaoNoMundoCurva;
-        float distanciaEmZ = posicaoNoMundoCurva.z - centroDaCurvaturaZ;
-        posicaoNoMundoCurva.y -= distanciaEmZ * distanciaEmZ * forcaDaCurvatura;
+        // Distância até o topo do tronco, medida na direção em que a câmera olha
+        float distanciaNaFrente = dot(posicaoNoMundoCurva.xz - centroDaCurvatura, direcaoDaCurvatura);
+        posicaoNoMundoCurva.y -= distanciaNaFrente * distanciaNaFrente * forcaDaCurvatura;
         vec4 mvPosition = viewMatrix * posicaoNoMundoCurva;
         gl_Position = projectionMatrix * mvPosition;
         `

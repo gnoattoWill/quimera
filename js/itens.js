@@ -1,4 +1,4 @@
-// Itens fabricados (GDD 10.2, etapa 16): o Pai fabrica com materiais de coleta,
+// Itens fabricados (GDD 10.2, etapa 16): o Alquimista fabrica com materiais de coleta,
 // o jogador leva até LIMITE_DA_MOCHILA itens para a missão e usa segurando o toque.
 // - cura: devolve vida na hora;
 // - buff: aumenta o dano ou a velocidade por um tempo (usar de novo renova o tempo).

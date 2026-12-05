@@ -1,4 +1,4 @@
-// Tela de missão: o jogador escolhe uma missão no menu do Pai (missoes.js) e luta num mapa.
+// Tela de missão: o jogador escolhe uma missão no Quadro de missões (missoes.js) e luta num mapa.
 // Por enquanto há dois mapas (provisórios até os mapas de verdade, etapa 18):
 // - 'mapaDeTeste' (etapa 8): bonecos, armadilha e seriemas;
 // - 'arenaDoCapelobo' (etapa 11): o primeiro chefe.
@@ -20,7 +20,7 @@
 //   para os lados = com a mira travada, trocar o alvo; com a mira solta, trocar o item;
 // - segurar = usar o item selecionado (só com a mira solta, etapa 16);
 // - arrastar = andar; pinça = zoom.
-// Itens (GDD 10.2): o jogador leva a mochila escolhida no menu do Pai (até 5 itens).
+// Itens (GDD 10.2): o jogador leva a mochila escolhida no Quadro de missões (até 5 itens).
 import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarArenaDoCapelobo } from './arenaDoCapelobo.js';

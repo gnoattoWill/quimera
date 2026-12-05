@@ -12,7 +12,7 @@
 - [x] 4. Tela dos 3 tanques com sistema de save (nome e tempo jogado).
 - [x] 5. Escolha do nome e criação de personagem (personagem à esquerda, categorias à direita, grade de prévias).
 - [x] 6. Cilindro abrindo e personagem saindo no HUB + pop-ups de tutorial.
-- [x] 7. O Pai no HUB: zoom, menu de opções e tela de conversa com balão.
+- [x] 7. O Pai no HUB: zoom, menu de opções e tela de conversa com balão. *(O Pai foi removido na etapa 16.1; o menu virou o dos NPCs.)*
 
 ## Combate
 - [x] 8. Mapa de teste com modo de ataque, barra de vida e mãos leves alternando.
@@ -24,8 +24,9 @@
 ## Progressão
 - [x] 13. Menu de missões: dificuldades, tipos de missão e desbloqueio por metade completada.
 - [x] 14. Materiais de coleta no mapa (metais, ervas, fungos).
-- [x] 15. Braços novos, raridades e melhorias com o Pai.
-- [x] 16. Fabricação de itens, escolha de 10 itens e uso com o quadradinho do HUD.
+- [x] 15. Braços novos, raridades e melhorias (hoje com a Costureira e o Ferreiro).
+- [x] 16. Fabricação de itens, escolha de até 5 itens e uso com o quadradinho do HUD.
+- [x] 16.1. HUB em lugares: o Pai sai; 3 lugares em círculo (Laboratório, Oficina, Portão) trocados deslizando, com 2 NPCs em cada um (GDD 3.1 e 7).
 - [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
 
 ## Mundo
@@ -33,7 +34,7 @@
 - [ ] 19. Demais biomas e chefes, um por vez.
 
 ## Arte e publicação
-- [ ] 20. Modelos low poly e direção de arte do GDD 2.1 no personagem, no Pai e no HUB.
+- [ ] 20. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
 - [ ] 21. Tela de título no estilo pôster com aerógrafo.
 - [ ] 22. PWA: manifest, service worker, ícones e funcionamento offline.
 - [ ] 23. Revisão de desempenho em celular intermediário.
