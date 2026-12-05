@@ -8,7 +8,7 @@ import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.
 import { CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO, clonarAparencia } from './aparencia.js';
 import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
 import { contarTriangulos } from './geometriaFacetada.js';
-import { criarPai } from './pai.js';
+import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCapelobo, posarCapelobo } from './capelobo.js';
 import { criarModeloDosMateriaisParaVisualizar } from './materiais.js';
@@ -48,7 +48,7 @@ const MONSTROS = {
   },
 };
 
-// tipoDoModelo: 'personagem', 'pai' ou um dos MONSTROS ('seriema', 'capelobo', 'materiais')
+// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'capelobo', 'materiais')
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
@@ -84,7 +84,8 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   let indiceDaExpressao = 0;
   const NOMES_DAS_EXPRESSOES = { normal: 'Normal', bocaAberta: 'Boca aberta', olhosFechados: 'Olhos fechados' };
 
-  let pai = null;
+  let npc = null;
+  const ehNpc = IDS_DOS_NPCS.includes(tipoDoModelo);
   const monstro = MONSTROS[tipoDoModelo] || null;
   let modeloDoMonstro = null;
   let indiceDaPoseDoMonstro = 0;
@@ -101,12 +102,12 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       document.getElementById('botaoExpressao').textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
       return;
     }
-    if (tipoDoModelo === 'pai') {
-      // O Pai: o botão Correr vira "Falar" (boca e gestos)
+    if (ehNpc) {
+      // NPC do HUB: o botão Correr vira "Falar" (gestos de conversa)
       modelo.clear();
-      pai = criarPai();
-      modelo.add(pai.modelo);
-      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · Pai';
+      npc = criarNpc(tipoDoModelo);
+      modelo.add(npc.modelo);
+      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' + tipoDoModelo;
       document.getElementById('botaoAnimacao').textContent = 'Falar';
       return;
     }
@@ -152,7 +153,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
     botaoAfastar: () => mudarZoom(1.25),
     botaoAnimacao: (botao) => {
       estaCorrendo = !estaCorrendo;
-      if (tipoDoModelo === 'pai') botao.textContent = estaCorrendo ? 'Calar' : 'Falar';
+      if (ehNpc) botao.textContent = estaCorrendo ? 'Calar' : 'Falar';
       else botao.textContent = estaCorrendo ? 'Parar' : 'Correr';
     },
     botaoCabeloAnterior: () => trocarCabelo(-1),
@@ -164,7 +165,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
         botao.textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
         return;
       }
-      if (tipoDoModelo === 'pai') return; // o Pai troca de expressão sozinho quando fala
+      if (ehNpc) return; // os NPCs não trocam de expressão
       indiceDaExpressao = (indiceDaExpressao + 1) % EXPRESSOES.length;
       definirExpressao(juntas.rosto, EXPRESSOES[indiceDaExpressao]);
       botao.textContent = NOMES_DAS_EXPRESSOES[EXPRESSOES[indiceDaExpressao]];
@@ -220,7 +221,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
         valoresDaPose.fasePasso = fasePassoDoMonstro;
         valoresDaPose.corrida = estaCorrendo ? 1 : 0;
         monstro.posar(modeloDoMonstro.partes, valoresDaPose);
-      } else if (pai) pai.atualizar(segundosDesdeUltimoQuadro, estaCorrendo);
+      } else if (npc) npc.atualizar(segundosDesdeUltimoQuadro, estaCorrendo);
       else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
     },
 

@@ -735,34 +735,101 @@ html, body {
   to { margin-top: -50px; opacity: 0; transform: translate(-50%, -50%) scale(1); }
 }
 
-/* ---------- Pai ---------- */
-#avisoDoPai {
-  position: fixed;
-  transform: translate(-50%, -100%);
-  padding: 6px 12px;
-  border-radius: 12px;
-  border: 3px solid #0c0610;
-  background: #fff4d6;
-  color: #1a1020;
-  font: bold 15px sans-serif;
-  white-space: nowrap;
-  pointer-events: none;
-  animation: pulsarAviso 1s ease-in-out infinite alternate;
-}
-
-@keyframes pulsarAviso {
-  from { margin-top: 0; }
-  to { margin-top: -6px; }
-}
-
-#interfaceDoPai {
+/* ---------- HUB em lugares ---------- */
+#navegacaoDoHub {
   position: fixed;
   inset: 0;
   pointer-events: none;
 }
 
-/* Balão de fala em quadrinho: borda preta grossa e "rabinho" apontando para o Pai */
-#balaoDoPai {
+/* Nome em cima de cada NPC do lugar: mostra quem é e que dá para tocar */
+.nomeDoNpc {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 3px solid #0c0610;
+  background: #fff4d6;
+  color: #1a1020;
+  font: bold 13px sans-serif;
+  white-space: nowrap;
+  animation: pulsarAviso 1s ease-in-out infinite alternate;
+}
+
+@keyframes pulsarAviso {
+  from { margin-top: 0; }
+  to { margin-top: -5px; }
+}
+
+/* Setas nas laterais: mostram que dá para deslizar (e também funcionam com toque) */
+.setaDoHub {
+  position: absolute;
+  top: 50%;
+  width: 48px;
+  height: 64px;
+  margin-top: -32px;
+  border: 3px solid #0c0610;
+  border-radius: 12px;
+  background: rgba(255, 244, 214, 0.85);
+  color: #1a1020;
+  font: 900 36px/52px sans-serif;
+  pointer-events: auto;
+  animation: chamarAtencaoDaSeta 1.2s ease-in-out infinite alternate;
+}
+
+#setaDoLugarAnterior { left: 6px; }
+#setaDoProximoLugar { right: 6px; animation-delay: 0.6s; }
+
+@keyframes chamarAtencaoDaSeta {
+  to { opacity: 0.55; }
+}
+
+/* Embaixo: nome do lugar e uma bolinha por lugar (a cheia é onde o jogador está) */
+#posicaoNoHub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 22px);
+  text-align: center;
+}
+
+#nomeDoLugar {
+  font: 900 20px sans-serif;
+  color: #fff4d6;
+  -webkit-text-stroke: 4px #0c0610;
+  paint-order: stroke fill;
+}
+
+#bolinhasDosLugares {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.bolinhaDoLugar {
+  width: 14px;
+  height: 14px;
+  border: 3px solid #0c0610;
+  border-radius: 50%;
+  background: rgba(255, 244, 214, 0.35);
+  transition: background 0.2s, transform 0.2s;
+}
+
+.bolinhaDoLugar.atual {
+  background: #ffd23a;
+  transform: scale(1.25);
+}
+
+/* ---------- Menu dos NPCs ---------- */
+#interfaceDoNpc {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Balão de fala em quadrinho: borda preta grossa e "rabinho" apontando para o NPC */
+#balaoDoNpc {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 44px);
   left: 10px;
@@ -779,7 +846,7 @@ html, body {
   pointer-events: auto;
 }
 
-#balaoDoPai::after {
+#balaoDoNpc::after {
   content: '';
   position: absolute;
   bottom: -18px;
@@ -789,19 +856,29 @@ html, body {
   border-color: #0c0610 transparent transparent transparent;
 }
 
-/* Na conversa, o Pai vai para o centro e o balão ocupa o topo inteiro */
-#balaoDoPai.balaoNoCentro {
+/* Objetos (armário, quadro) não falam: o balão vira uma placa de madeira, sem rabinho */
+#balaoDoNpc.placa {
+  background: #e8c890;
+  border-radius: 6px;
+}
+
+#balaoDoNpc.placa::after {
+  display: none;
+}
+
+/* Na conversa, o NPC vai para o centro e o balão ocupa o topo inteiro */
+#balaoDoNpc.balaoNoCentro {
   left: 16px;
   right: 16px;
   width: auto;
   font-size: 18px;
 }
 
-#balaoDoPai.balaoNoCentro::after {
+#balaoDoNpc.balaoNoCentro::after {
   left: 46%;
 }
 
-#textoDoBalaoDoPai {
+#textoDoBalaoDoNpc {
   min-height: 42px;
 }
 
@@ -812,7 +889,7 @@ html, body {
   margin-top: 10px;
 }
 
-#listaDoPai {
+#listaDoNpc {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 44px);
   right: 8px;
@@ -822,7 +899,7 @@ html, body {
   pointer-events: auto;
 }
 
-.opcaoDoPai {
+.opcaoDoNpc {
   display: block;
   width: 100%;
   min-height: 48px;
@@ -835,8 +912,8 @@ html, body {
   border-radius: 10px;
 }
 
-/* Opções que ainda não existem ficam apagadas (o Pai avisa que está construindo) */
-.opcaoDoPai.emBreve {
+/* Opções indisponíveis (faltam materiais, missão trancada) ficam apagadas */
+.opcaoDoNpc.emBreve {
   color: rgba(255, 255, 255, 0.55);
   border-color: rgba(61, 255, 138, 0.4);
 }
@@ -971,7 +1048,7 @@ html, body {
 }
 
 /* Missão já completada (✓) */
-.opcaoDoPai.completa {
+.opcaoDoNpc.completa {
   border-color: #ffd23a;
 }
 

@@ -32,7 +32,7 @@ const COR_DOS_DETALHES_DO_ROSTO = 0x1a1020;
 const COR_DO_CONTORNO = 0x0c0610;
 
 // Espessura do contorno de cada tipo de peça (em metros).
-// (Estas ferramentas também são usadas por outros modelos, como o Pai, em pai.js.)
+// (Estas ferramentas também são usadas por outros modelos, como os NPCs do HUB, em npcs.js.)
 export const CONTORNO_DA_CABECA = 0.034; // a cabeça é encolhida depois, então fica ~2,5 cm
 export const CONTORNO_DO_CORPO = 0.02;
 export const CONTORNO_DAS_MAOS_E_BOTAS = 0.026;
@@ -337,7 +337,7 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
     cotovelo.add(criarCostura(RAIO_DA_COSTURA, opcoes, -METADE_DO_ANTEBRACO));
 
     // Encaixe da mão, na linha da costura: a metade de baixo do antebraço e a mão.
-    // Tudo aqui dentro é trocado quando o Pai coloca uma mão nova (as mãos são as armas).
+    // Tudo aqui dentro é trocado quando o jogador troca de mão no Armário de braços (as mãos são as armas).
     const encaixeDaMao = criarJunta(0, -METADE_DO_ANTEBRACO, 0);
     encaixeDaMao.add(criarMaoDePele(lado, materialDaPele, opcoes));
     cotovelo.add(encaixeDaMao);

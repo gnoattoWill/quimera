@@ -9,13 +9,13 @@
 ## 1. Visão geral
 - **Nome:** Quimera
 - **Gênero:** action RPG 3D, low poly, em modo retrato.
-- **Premissa:** o personagem nasce num tanque de vidro no laboratório do pai, um cientista maluco. Ele sai em missões para derrotar chefes quiméricos (fauna + folclore brasileiro) e o pai usa as partes desses chefes para criar e melhorar mãos, que são as armas do jogo.
-- **Ciclo principal:** HUB → falar com o pai → escolher missão → explorar o mapa e lutar → derrotar o chefe e pegar as partes → entregar ao pai → mão nova ou melhorada → missões mais difíceis.
+- **Premissa:** o personagem nasce num tanque de vidro de um laboratório escondido, onde vivem outras criaturas costuradas. Ele sai em missões para derrotar chefes quiméricos (fauna + folclore brasileiro) e os moradores do laboratório usam as partes desses chefes para criar e melhorar mãos, que são as armas do jogo.
+- **Ciclo principal:** HUB → Quadro de missões → explorar o mapa e lutar → derrotar o chefe e pegar as partes → levar à Costureira (mão nova) ou ao Ferreiro (melhoria) → missões mais difíceis.
 
 ## 2. Estilo visual
 - **Personagens:** mistura de punk, fofo, estilizado e atlético.
 - **Marca registrada:** todo personagem tem uma **linha de costura** no meio dos antebraços e no meio das panturrilhas. A costura dos antebraços é onde as mãos são trocadas. A das panturrilhas é só visual.
-- **Pai:** proporções cômicas e exageradas. Amável e caridoso.
+- **NPCs do HUB:** proporções cômicas e exageradas, cada um com um ofício que se vê de longe (ver 7).
 - **Cenário:** steampunk decadente, escuro, místico e mágico, com civilizações destruídas.
 - **Chefes:** grandes, monstruosos, punk e mágicos. São quimeras de fauna brasileira com folclore brasileiro.
 - **Armas (mãos):** todas são leves; o que muda é a aparência, que vem do chefe ou material de origem.
@@ -90,9 +90,20 @@
 - **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
 - **Despertar no HUB** (ao criar o personagem ou escolher um save): o jogador começa dormindo, flutuando dentro do tanque dele no laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves **dormindo de olhos fechados** (ou a silhueta, se vazios).
 - **Navegação:** um tanque fica em foco no centro, com os vizinhos aparecendo nas bordas. **Deslizar para a esquerda/direita** troca o tanque em foco e **tocar** escolhe o tanque. Pontinhos (● ○ ○) mostram em qual dos 3 tanques o jogador está.
-- **Visual:** tanque com save mostra o personagem flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois. São os mesmos tanques que o jogador vê depois andando pelo HUB.
+- **Visual:** tanque com save mostra o personagem flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois. São os mesmos tanques que o jogador vê depois no Laboratório do HUB.
 - **Apagar save:** botão **"Apagar save"** na tela, visível só quando o tanque em foco tem save. Pede confirmação antes de apagar.
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
+
+### 3.1 HUB em lugares
+- O HUB (o laboratório) é dividido em **3 lugares fixos**, dispostos em **círculo** em volta do centro da sala: **Laboratório** (onde ficam os tanques), **Oficina** e **Portão**. Do último volta ao primeiro.
+- **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e os **2 NPCs do lugar** ficam atrás dele, um de cada lado, com o nome escrito em cima.
+- **Trocar de lugar:** **deslizar para a esquerda** vai para o próximo lugar (o da direita vem para o meio) e **deslizar para a direita** volta. As **setas ‹ ›** nas laterais fazem o mesmo. A câmera gira suave até o lugar vizinho (~1,4 s) e o **personagem corre junto** pelo caminho, virando de frente para a câmera ao chegar.
+- **Indicadores:** o **nome do lugar** e **bolinhas** (● ○ ○) embaixo da tela mostram onde o jogador está.
+- No HUB **não há joystick** nem pinça: deslizar só troca de lugar e tocar num NPC abre o menu dele.
+- **Despertar:** depois de sair do tanque, o personagem corre sozinho até o meio do Laboratório e o controle começa.
+- **Volta da missão:** o jogador aparece no **Portão**, sem o despertar.
+- Cenário provisório: Oficina com forja, bigorna e mesa de frascos; Portão com um portão grande de pedra e um toco; colunas de pedra entre os lugares. Arte final na etapa 20.
+- Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
 
 ## 4. Criação de personagem
 - Acontece no próprio tanque do laboratório: a câmera se aproxima e o deixa **à esquerda**; a **lista de categorias fica à direita**.
@@ -138,11 +149,11 @@
 - A cor do cabelo é fixa por enquanto (não é uma categoria).
 
 ## 5. Controles
-- **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte e a câmera fica atrás e acima do personagem.
-- **Movimento:** em 360°, com um **joystick flutuante** que aparece onde o dedo encosta, em qualquer parte da tela.
+- **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte. Nas missões a câmera fica atrás e acima do personagem; no HUB ela fica no centro da sala olhando para o lugar atual (ver 3.1), e o chão curva na direção para onde ela olha.
+- **Movimento (só nas missões):** em 360°, com um **joystick flutuante** que aparece onde o dedo encosta, em qualquer parte da tela. No HUB não se anda livre: troca-se de lugar (ver 3.1).
 
 ### 5.0 Zoom da câmera (pinça)
-- Funciona **no HUB e nas missões**.
+- Funciona **só nas missões** (no HUB a câmera de cada lugar é fixa).
 - **Dois dedos se afastando = aproxima. Dois dedos se aproximando = afasta.**
 - **Limites** (multiplicam a distância normal da câmera): mínimo **0,55x** (mais perto) e máximo **1,6x** (mais longe). Valores iniciais, a ajustar testando.
 - O zoom é **suave**: a câmera desliza até o valor pedido, sem pulos.
@@ -150,16 +161,16 @@
 - Quando o segundo dedo encosta, o joystick some e o personagem para. O joystick só volta depois que todos os dedos saírem da tela.
 - A neblina acompanha o zoom, para o cenário em volta do jogador ficar igualmente visível.
 
-### 5.1 Modo normal (só no HUB)
+### 5.1 Gestos no HUB
 | Gesto | Ação |
 |---|---|
-| Arrastar | joystick (andar) |
-| Toque rápido | interagir com objetos e NPCs |
-| Segurar o toque | sem ação (os itens só são usados nas missões) |
-| Deslizar para esquerda/direita | sem ação |
+| Deslizar para a esquerda | ir para o próximo lugar (o da direita) |
+| Deslizar para a direita | voltar para o lugar anterior (o da esquerda) |
+| Toque rápido num NPC | abrir o menu dele |
+| Arrastar, segurar, pinça | sem ação |
 
 ### 5.2 Modo de ataque (missões)
-- **Nas missões o jogador está sempre no modo de ataque.** Não existe modo normal nas missões nem gesto para trocar de modo. No HUB o jogador fica sempre no modo normal.
+- **Nas missões o jogador está sempre no modo de ataque.** Não existe modo normal nas missões nem gesto para trocar de modo. No HUB não há combate (ver 5.1).
 - Com o modo de ataque, o personagem fica de **guarda relaxada**: braços baixos, meio dobrados e um pouco abertos, garras abaixo da barriga, tronco levemente curvado.
 - Os cotovelos nunca dobram demais (nem correndo de guarda), para a mão e as garras não entrarem no braço.
 
@@ -187,9 +198,10 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 
 ### 5.4 Tutorial
 Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparecem pop-ups no alto da tela:
-1. **Andar:** "Arraste o dedo em qualquer lugar da tela para andar." Some sozinho quando o jogador anda uns 3 metros, mostrando "Muito bem!".
-2. **Interagir:** "Toque rápido para interagir com objetos e pessoas." O jogador toca em **Entendi**.
-- Os pop-ups não bloqueiam o toque: dá para andar com a caixa na tela.
+1. **Trocar de lugar:** "Deslize o dedo para os lados para ir de um lugar a outro." (dica: "As setas nas laterais também funcionam."). Some sozinho quando o jogador troca de lugar, mostrando "Muito bem!".
+2. **Interagir:** "Toque num personagem para falar com ele." (dica: "Cada um ajuda com uma coisa diferente."). O jogador toca em **Entendi**.
+- Os pop-ups não bloqueiam o toque: dá para trocar de lugar com a caixa na tela.
+- O andar com joystick é ensinado na primeira missão [PROPOSTA].
 - Ao terminar, o save guarda que o tutorial já foi visto (`tutorialVisto`) e ele não aparece mais naquele save.
 - Os gestos de combate e de itens são ensinados na primeira missão [PROPOSTA].
 
@@ -205,24 +217,32 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Números de dano** sobem e somem em cima de quem levou o golpe (traço preto grosso).
 - **Contagem regressiva** no fim da missão (ver 8).
 
-## 7. O Pai (NPC principal)
-- **Visual:** cientista maluco **baixinho e barrigudo** (corpo de barril, pernas curtas, braços compridos), jaleco branco remendado, camisa azul e gravata vermelha, luvas de borracha amarelas, **óculos de lentes enormes** (olhos arregalados atrás), **bigodão** e cabelo branco espetado dos lados, careca no topo. Modelo segundo o MODELAGEM.md (contorno grosso, toon de 2 tons, ~450 triângulos). Visualizador: `index.html?visualizar=pai`.
-- **No HUB:** fica do lado esquerdo do laboratório, perto dos tanques, virado para o centro da sala. Quando o jogador chega perto (2 m), ele se vira para o jogador e aparece **"Toque para falar"** em cima dele. Um **toque rápido** abre o menu.
-- Ao interagir, a câmera **dá zoom**. O pai fica **à esquerda** e a **lista de opções** fica **à direita**. O jogador fica parado ao lado dele. O Pai cumprimenta no balão de fala ("Oi, filho! O que vamos fazer hoje?").
-- **Opções:**
-  1. **Missões:** escolher a dificuldade e depois a missão.
-  2. **Braços novos:** criar mãos novas com partes de chefes.
-  3. **Melhorias:** melhorar mãos que o jogador já tem.
-  4. **Alterar braço direito:** escolher qual mão vai na direita.
-  5. **Alterar braço esquerdo:** escolher qual mão vai na esquerda.
-  6. **Fabricar itens:** criar itens de cura, buff e status com materiais de coleta.
-  7. **Conversar**
-  8. **Sair**
-- **Fabricar itens** (etapa 16): mostra todas as receitas com quantos o jogador já tem; as que faltam materiais ficam apagadas. Tocar abre a receita (efeito e materiais, com quanto o jogador tem) e o botão **Fabricar** faz um item por toque, sem sair da tela.
+## 7. NPCs do HUB
+O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre **6 NPCs**, dois em cada lugar do HUB (ver 3.1):
+
+| Lugar | NPC | O que faz |
+|---|---|---|
+| Laboratório | **Costureira** | **Braços novos:** cria mãos novas com partes de chefe (ver 11.2) |
+| Laboratório | **Armário de braços** (objeto) | **Braço direito / Braço esquerdo:** escolher qual mão vai em cada braço |
+| Oficina | **Ferreiro** | **Melhorias:** melhora mãos que o jogador já tem |
+| Oficina | **Alquimista** | **Fabricar itens** com materiais de coleta (ver 10.2) |
+| Portão | **Quadro de missões** (objeto) | escolher a dificuldade, a missão e a mochila (ver 8) |
+| Portão | **Contador de histórias** | **Ouvir uma dica** (dicas do jogo) e **Conversar** (histórias do mundo) |
+
+- **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**. O personagem fica no meio do lugar, fora do zoom.
+- **Pessoas** cumprimentam no balão de fala (uma frase sorteada) e a lista tem as opções delas + **Conversar** + **Sair**.
+- **Objetos** não falam: no lugar do balão aparece uma **placa de madeira** com o título, e a lista tem as opções + **Sair**. O Quadro de missões já abre direto nas dificuldades.
+- **Conversar:** a lista some, o NPC vai para o **centro da tela** e aparece o **balão de fala no topo**, com **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o NPC gesticula (balança a cabeça e mexe o braço); tocar no balão mostra o texto inteiro na hora.
+- **Fabricar itens** (Alquimista, etapa 16): mostra todas as receitas com quantos o jogador já tem; as que faltam materiais ficam apagadas. Tocar abre a receita (efeito e materiais, com quanto o jogador tem) e o botão **Fabricar** faz um item por toque, sem sair da tela.
 - **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
-- **Conversar:** a lista some, o pai vai para o **centro da tela** e aparece um **balão de fala no topo**, com botões **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o Pai fala (boca abrindo e fechando, cabeça e mão gesticulando); tocar no balão mostra o texto inteiro na hora.
-- **O que o Pai fala (por enquanto):** dicas carinhosas sobre o jogo (andar, zoom, missões, mira travada, stamina, mãos novas, desmaio, materiais), uma diferente a cada conversa.
-- **Fabricação de itens:** por enquanto é feita com o pai (pode mudar no futuro).
+- **Modelos provisórios** (formas simples, MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`:
+  - Costureira: vestido vermelho, coque, agulha gigante e carretel.
+  - Ferreiro: avental de couro, barba e martelo.
+  - Alquimista: túnica verde, chapéu pontudo e frasco brilhando.
+  - Contador de histórias: capuz roxo, barba longa e livro.
+  - Armário de braços: armário aberto com braços pendurados num cabide.
+  - Quadro de missões: quadro de madeira com papéis pregados.
+  - Visualizador: `index.html?visualizar=costureira` (ou `ferreiro`, `alquimista`, `contadorDeHistorias`, `armarioDeBracos`, `quadroDeMissoes`).
 
 ## 8. Missões
 - **Dificuldades:** de 1 a 5 estrelas. Cada dificuldade tem uma lista de missões.
@@ -231,14 +251,14 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
   - **Coleta:** encontrar itens específicos.
   - **Caçada:** matar mobs pequenos.
   - **Chefe:** matar um chefe específico.
-- **Itens levados (mochila):** o jogador leva até **5 itens no total** (decisão do dono). Depois de escolher a missão (ou o Treino), se tiver algum item, o Pai pergunta o que levar: tocar num item põe mais um na mochila, **Esvaziar mochila** recomeça e **Partir!** começa a missão. A última escolha fica guardada e é refeita com o que o jogador ainda tem. Sem itens, a missão começa direto.
+- **Itens levados (mochila):** o jogador leva até **5 itens no total** (decisão do dono). Depois de escolher a missão (ou o Treino), se tiver algum item, o Quadro pergunta o que levar: tocar num item põe mais um na mochila, **Esvaziar mochila** recomeça e **Partir!** começa a missão. A última escolha fica guardada e é refeita com o que o jogador ainda tem. Sem itens, a missão começa direto.
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
-- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, perto do Pai, **guardando a coleta**. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Menu de missões (etapa 13):** Pai > Missões mostra as 5 dificuldades, mais **Treino** e **Voltar**.
+- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, no **Portão**, **guardando a coleta**. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
+- **Menu de missões (etapa 13):** o **Quadro de missões** (no Portão) mostra as 5 dificuldades, mais **Treino** e **Sair**.
   - Liberada: "★ Cerrado (1/3)" (completas/total). Tocar abre a lista de missões, com **✓** nas já completadas (dá para repetir; repetir não conta de novo).
-  - Trancada: "🔒 ★★". Tocar faz o Pai dizer quantas missões faltam na dificuldade anterior.
-  - Liberada mas ainda sem missões: o Pai diz "Ainda estou preparando esse lugar".
+  - Trancada: "🔒 ★★". Tocar mostra na placa quantas missões faltam na dificuldade anterior.
+  - Liberada mas ainda sem missões: a placa diz "Ainda não há missões aqui. Volte mais tarde!".
   - **Treino:** mapa de teste sem objetivo; não conta para o desbloqueio.
 - **Missões atuais (provisórias até o mapa do Cerrado, etapa 18):**
 
@@ -361,8 +381,8 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 ## 11. Progressão
 1. O jogador derrota um chefe.
 2. O chefe deixa **partes incomuns** (drops com chance, não garantidos).
-3. O jogador entrega as partes ao pai.
-4. O pai cria uma **mão nova** com a aparência do chefe ou **melhora uma mão antiga** usando partes do mesmo monstro.
+3. O jogador leva as partes para o laboratório.
+4. A **Costureira** cria uma **mão nova** com a aparência do chefe, ou o **Ferreiro** **melhora uma mão antiga** usando partes do mesmo monstro.
 5. Novas missões são liberadas, com monstros mais fortes.
 - O personagem **não tem nível**. Ele fica mais forte com mãos novas e melhoradas.
 
@@ -378,7 +398,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **A dificuldade da missão define a raridade** da mão feita com aquele chefe. Sugestão: ★1–2 comum, ★3–4 incomum, ★5 rara [PROPOSTA]. Por enquanto só há missões ★, então toda mão criada é **comum** (as partes ainda não guardam de que dificuldade vieram).
 
 ### 11.2 Mãos criadas (etapa 15)
-- **Cada mão criada é uma só:** vai num braço de cada vez. Para ter a mesma mão nos dois braços, o Pai cria duas. As duas **mãos iniciais** existem sempre.
+- **Cada mão criada é uma só:** vai num braço de cada vez. Para ter a mesma mão nos dois braços, a Costureira cria duas. As duas **mãos iniciais** existem sempre.
 - **Dano:** dano base × (1 + bônus da raridade + 10% por nível). Bônus: comum 0, incomum +20%, rara +40%.
 
 | Mão | Dano base | Para criar | Partes nas melhorias |
@@ -390,10 +410,10 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **A mão nova troca o braço da costura para baixo:** a metade de baixo do antebraço e a mão. A metade de cima continua de pele.
 - **Visual da Garras do Capelobo:** antebraço peludo marrom a partir da costura, com tufos de pelo espetados na emenda; mão peluda, pulseira de latão no pulso e três garras de osso saindo dos nós dos dedos (a do meio maior).
 - **Tanques:** o personagem de cada save aparece no tanque com as mãos que tem equipadas. Dentro do tanque (boiando e na queda do despertar) os braços ficam perto do corpo, para as garras não atravessarem o vidro.
-- **No menu do Pai:**
-  - **Braços novos:** mostra as mãos para as quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Criar** gasta as partes. Depois dá para **Equipar agora**.
-  - **Melhorias:** mostra as mãos que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
-  - **Alterar braço direito/esquerdo:** lista todas as mãos com o dano; **✓** na que está no braço. Tocar equipa na hora (o personagem ao lado do Pai já aparece com a mão nova). Se a mão estava no outro braço, os dois braços trocam.
+- **Nos NPCs do HUB (ver 7):**
+  - **Braços novos** (Costureira): mostra as mãos para as quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Criar** gasta as partes. Depois a Costureira lembra de ir ao **Armário de braços** para equipar.
+  - **Melhorias** (Ferreiro): mostra as mãos que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
+  - **Braço direito/esquerdo** (Armário de braços): lista todas as mãos com o dano; **✓** na que está no braço. Tocar equipa na hora (o personagem no meio do lugar já aparece com a mão nova). Se a mão estava no outro braço, os dois braços trocam.
 - **Save (versão 5):** `maos` (lista com id, tipo, raridade e nível), `maoDireita`, `maoEsquerda` e `proximoIdDeMao`.
 
 ## 12. Mobs pequenos
@@ -451,7 +471,7 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 
 ## 13. Mapas
 ### 13.0 Mapa de teste (provisório)
-- Arena pequena para testar o combate. Até o menu de missões existir (etapa 13), a opção **Missões** do Pai mostra uma lista de lugares: **Mapa de teste** e **Arena do Capelobo** (e **Voltar**). Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece perto do Pai, sem o despertar, e o que coletou vai para o inventário.
+- Arena pequena para testar o combate. Hoje é o **Treino** do Quadro de missões. Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece no Portão, sem o despertar, e o que coletou vai para o inventário.
 - **Seriemas** nos cantos do mapa, longe dos bonecos, para não atrapalhar o treino.
 - **Bonecos de treino**: balançam e mostram o dano ao levar golpe (não morrem).
 - **Armadilha de espinhos**: escondida → aviso (pontas aparecem tremendo) → espinhos em cima (15 de dano) → desce, em ciclo.
@@ -494,7 +514,8 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Chefe: **Mapinguari** com corpo de preguiça-gigante, um olho só e a boca na barriga. Lento, devastador e invoca mobs. Causa **paralisia** (urro). Arma: **punho de garra pesada**.
 
 ## 14. Perguntas em aberto
-- O que o pai fala na conversa: por enquanto, dicas do jogo (ver 7). Mais tarde: mudar conforme o progresso e contar história?
+- O que os NPCs falam: por enquanto, frases fixas sorteadas (ver 7). Mais tarde: mudar conforme o progresso?
+- Nomes próprios e arte final dos NPCs do HUB (hoje são só o ofício: Costureira, Ferreiro...).
 - Lista de mobs de cada bioma. (Cerrado: seriema já feita; os outros ainda em aberto.)
 - Nomes e lista de materiais (metais, ervas, fungos) de cada bioma.
 

@@ -1,4 +1,5 @@
-// O HUB: laboratório do Pai, feito com formas simples por enquanto.
+// O HUB: o laboratório com os 3 tanques, feito com formas simples por enquanto.
+// Os lugares em volta (Oficina, Portão) e os NPCs ficam em lugaresDoHub.js.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { criarTanqueDeVidro } from './tanqueDeVidro.js';
@@ -68,12 +69,6 @@ function criarPisoQuadriculado() {
 }
 
 function adicionarObjetosDoLaboratorio(cena) {
-  // Geometrias e materiais criados uma vez e reaproveitados por todos os objetos iguais
-  const geometriaDoPilar = new THREE.CylinderGeometry(0.5, 0.6, 4, 6);
-  const materialDoPilar = criarMaterialCurvado({ color: 0x7a5a3a });
-  const geometriaDaCaixa = new THREE.BoxGeometry(1.2, 1.2, 1.2);
-  const materialDaCaixa = criarMaterialCurvado({ color: 0x5c3d6e });
-
   // Tanques de vidro no fundo do laboratório (tanque 1 à esquerda, 3 à direita)
   for (let i = 0; i < 3; i++) {
     const tanque = criarTanqueDeVidro({ usarCurvatura: true });
@@ -84,25 +79,4 @@ function adicionarObjetosDoLaboratorio(cena) {
     obstaculosDoHub.push(obstaculo);
     tanquesDoHub.push({ tanque, obstaculo });
   }
-
-  // Pilares nos cantos
-  const posicoesDosPilares = [[-9, -9], [9, -9], [-9, 9], [9, 9], [-9, 0], [9, 0]];
-  for (const [posicaoX, posicaoZ] of posicoesDosPilares) {
-    adicionarObjeto(cena, geometriaDoPilar, materialDoPilar, posicaoX, 2, posicaoZ, 0.65);
-  }
-
-  // Caixas espalhadas
-  const posicoesDasCaixas = [[-4, 3], [5, -3], [3, 6], [-6, -4]];
-  for (const [posicaoX, posicaoZ] of posicoesDasCaixas) {
-    const caixa = adicionarObjeto(cena, geometriaDaCaixa, materialDaCaixa, posicaoX, 0.6, posicaoZ, 0.85);
-    caixa.rotation.y = posicaoX * 0.7; // cada caixa num ângulo diferente
-  }
-}
-
-function adicionarObjeto(cena, geometria, material, posicaoX, posicaoY, posicaoZ, raioDeColisao) {
-  const objeto = new THREE.Mesh(geometria, material);
-  objeto.position.set(posicaoX, posicaoY, posicaoZ);
-  cena.add(objeto);
-  obstaculosDoHub.push({ x: posicaoX, z: posicaoZ, raio: raioDeColisao });
-  return objeto;
 }

@@ -208,7 +208,7 @@ function gastarMateriais(inventario, custo) {
   for (const [material, quantidade] of Object.entries(custo)) inventario[material] -= quantidade;
 }
 
-// O Pai cria uma mão nova (gasta as partes). Devolve a mão criada, ou null se faltam materiais.
+// A Costureira cria uma mão nova (gasta as partes). Devolve a mão criada, ou null se faltam materiais.
 export function criarMaoNova(tipo) {
   const saveAtual = obterSaveAtual();
   const custo = TIPOS_DE_MAO[tipo].custoParaCriar;
@@ -236,7 +236,7 @@ export function melhorarMao(idDaMao) {
 
 // ---------- Itens fabricados ----------
 
-// O Pai fabrica um item (gasta os materiais da receita). Devolve true se fabricou.
+// O Alquimista fabrica um item (gasta os materiais da receita). Devolve true se fabricou.
 export function fabricarItem(idDoItem) {
   const saveAtual = obterSaveAtual();
   const item = ITENS_FABRICADOS[idDoItem];

@@ -1,23 +1,22 @@
-// Tutorial da primeira vez (GDD 5.4): pop-ups ensinando a andar e a interagir.
+// Tutorial da primeira vez (GDD 5.4): pop-ups ensinando a andar pelo HUB e a interagir.
 // Aparece no HUB depois do despertar, só se o save ainda não viu o tutorial.
-// 1. "Andar": some sozinho quando o jogador anda alguns metros.
-// 2. "Interagir": o jogador toca em "Entendi".
+// 1. "Trocar de lugar": avança sozinho quando o jogador vai para outro lugar do HUB.
+// 2. "Interagir": avança quando o jogador toca num NPC (ou em "Entendi").
 // No fim, avisa quem chamou (para gravar no save que o tutorial foi visto).
 
-const DISTANCIA_PARA_APRENDER_A_ANDAR = 3; // metros andados
 const TEMPO_DO_PARABENS = 1.2; // segundos mostrando "Muito bem!" antes do próximo passo
 
 const PASSOS_DO_TUTORIAL = [
   {
-    id: 'andar',
-    texto: 'Arraste o dedo em qualquer lugar da tela para andar.',
-    dica: 'O controle aparece onde o dedo encostar.',
-    temBotao: false, // avança sozinho quando o jogador anda
+    id: 'trocarDeLugar',
+    texto: 'Deslize o dedo para os lados para ir de um lugar a outro.',
+    dica: 'As setas nas laterais também funcionam.',
+    temBotao: false, // avança sozinho quando o jogador troca de lugar
   },
   {
     id: 'interagir',
-    texto: 'Toque rápido para interagir com objetos e pessoas.',
-    dica: 'É assim que você vai falar com o Pai.',
+    texto: 'Toque num personagem para falar com ele.',
+    dica: 'Cada um ajuda com uma coisa diferente.',
     temBotao: true,
   },
 ];
@@ -29,10 +28,7 @@ export function criarTutorial({ aoTerminar }) {
   const botao = document.getElementById('botaoDoTutorial');
 
   let indiceDoPasso = -1; // -1 = tutorial desligado
-  let distanciaAndada = 0;
   let tempoDoParabens = 0; // > 0 enquanto mostra "Muito bem!"
-  let ultimaPosicaoX = 0;
-  let ultimaPosicaoZ = 0;
 
   function mostrarPasso(indice) {
     indiceDoPasso = indice;
@@ -62,43 +58,33 @@ export function criarTutorial({ aoTerminar }) {
   return {
     estaAtivo: () => indiceDoPasso >= 0,
 
-    comecar(posicaoDoJogador) {
-      distanciaAndada = 0;
+    comecar() {
       tempoDoParabens = 0;
-      ultimaPosicaoX = posicaoDoJogador.x;
-      ultimaPosicaoZ = posicaoDoJogador.z;
       mostrarPasso(0);
     },
 
-    // Chamado a cada quadro com a posição do jogador
-    atualizar(segundosDesdeUltimoQuadro, posicaoDoJogador) {
-      if (indiceDoPasso < 0) return;
-
-      if (tempoDoParabens > 0) {
-        tempoDoParabens -= segundosDesdeUltimoQuadro;
-        if (tempoDoParabens <= 0) avancar();
-        return;
-      }
-
-      if (PASSOS_DO_TUTORIAL[indiceDoPasso].id === 'andar') {
-        distanciaAndada += Math.hypot(posicaoDoJogador.x - ultimaPosicaoX, posicaoDoJogador.z - ultimaPosicaoZ);
-        if (distanciaAndada >= DISTANCIA_PARA_APRENDER_A_ANDAR) {
-          texto.textContent = 'Muito bem!';
-          dica.textContent = '';
-          tempoDoParabens = TEMPO_DO_PARABENS;
-        }
-      }
-      ultimaPosicaoX = posicaoDoJogador.x;
-      ultimaPosicaoZ = posicaoDoJogador.z;
+    // Chamado a cada quadro
+    atualizar(segundosDesdeUltimoQuadro) {
+      if (indiceDoPasso < 0 || tempoDoParabens <= 0) return;
+      tempoDoParabens -= segundosDesdeUltimoQuadro;
+      if (tempoDoParabens <= 0) avancar();
     },
 
-    // O jogador interagiu com algo (ex.: falou com o Pai): se o passo atual era
+    // O jogador foi para outro lugar do HUB: se o passo atual era ensinar isso, foi cumprido
+    avisarQueTrocouDeLugar() {
+      if (indiceDoPasso < 0 || tempoDoParabens > 0 || PASSOS_DO_TUTORIAL[indiceDoPasso].id !== 'trocarDeLugar') return;
+      texto.textContent = 'Muito bem!';
+      dica.textContent = '';
+      tempoDoParabens = TEMPO_DO_PARABENS;
+    },
+
+    // O jogador interagiu com algo (ex.: falou com um NPC): se o passo atual era
     // ensinar a interagir, ele foi cumprido
     avisarQueInteragiu() {
       if (indiceDoPasso >= 0 && PASSOS_DO_TUTORIAL[indiceDoPasso].id === 'interagir') avancar();
     },
 
-    // Esconde a caixa por um tempo (ex.: enquanto o menu do Pai está aberto), sem perder o passo
+    // Esconde a caixa por um tempo (ex.: enquanto o menu de um NPC está aberto), sem perder o passo
     pausar(estaPausado) {
       if (indiceDoPasso >= 0) caixa.hidden = estaPausado;
     },
