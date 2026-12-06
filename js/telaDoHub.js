@@ -1,5 +1,5 @@
 // Tela do HUB (jogando). O HUB é dividido em LUGARES fixos em círculo (lugaresDoHub.js):
-// Tanques, Portão, Laboratório e Oficina. Num save novo, os NPCs (e os lugares deles) aparecem
+// Tanques, Portão e Oficina. Num save novo, os NPCs (e os lugares deles) aparecem
 // aos poucos (liberacaoDosNpcs.js, GDD 3.2). Não há joystick aqui:
 // - arrastar o dedo para os lados gira a câmera JUNTO com o dedo (dedo para a esquerda = a
 //   câmera vira para a esquerda) e o personagem corre junto pelo círculo. Ao soltar, a câmera
@@ -31,14 +31,18 @@ import {
 } from './camera.js';
 import { definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado, obterSaveAtual, obterMaosEquipadas, marcarTutorialComoVisto, liberarNpcsNovos } from './save.js';
+import { contarTempoJogado, obterSaveAtual, obterArmasEquipadas, marcarTutorialComoVisto, liberarNpcsNovos } from './save.js';
 import { criarTutorial } from './tutorial.js';
 import { criarMenuDoNpc, obterNomeDoNpc } from './menuDoNpc.js';
 import { descreverEfeitos } from './itens.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
-import { clarearTela } from './telaPreta.js';
+import { clarearTela, escurecerTela } from './telaPreta.js';
+import { TIPOS_DE_ARMA } from './armas.js';
+import {
+  criarTocadorDeCutscene, criarCenaDeComerPrato, criarCenaDeForjarArma, criarCenaDeEntrarNaMissao,
+} from './cutscenes.js';
 
 const DURACAO_DA_TROCA_DE_LUGAR = 1.2; // segundos para girar de um lugar ao vizinho (deslize rápido)
 const DURACAO_MINIMA_DO_GIRO = 0.3; // segundos, quando falta pouco para chegar
@@ -70,7 +74,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   const arrasto = { indiceNoComeco: 0, velocidadeDoDedo: 0, momentoDoUltimoMovimento: 0 };
   // Giro sozinho até um lugar (depois de soltar o dedo ou num deslize rápido)
   const troca = { anguloInicial: 0, anguloFinal: 0, tempo: 0, duracao: 1, comecaDevagar: true, indiceAntes: 0 };
-  // Corrida do tanque até o meio do Laboratório (depois de despertar)
+  // Corrida do tanque até o meio dos Tanques (depois de despertar)
   const corrida = { inicio: new THREE.Vector3(), fim: new THREE.Vector3(), tempo: 0, duracao: 1 };
 
   // Vetores reaproveitados a cada quadro (para não criar lixo de memória)
@@ -169,23 +173,61 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   // Pop-ups da primeira vez; ao terminar, o save guarda que já foram vistos
   const tutorial = criarTutorial({ aoTerminar: marcarTutorialComoVisto });
 
+  // Cutscenes rápidas (cutscenes.js): comer o prato, forjar um facão e partir para a missão
+  const tocadorDeCutscene = criarTocadorDeCutscene();
+
   const menuDoNpc = criarMenuDoNpc({
     aoSair: () => {
       estado = 'parado';
       npcDoMenu = null;
       comecarTransicaoDeCamera();
       tutorial.pausar(false);
-      atualizarLiberacao(); // ex.: criou uma mão nova com a Costureira: aparece o Armário
+      atualizarLiberacao(); // ex.: trouxe ingredientes: aparece o Cozinheiro
     },
-    aoEscolherMissao: (missao) => aoIrParaAMissao(missao),
-    // Trocou ou melhorou uma mão: veste o personagem de novo
-    aoTrocarMaos: () => vestirJogador(jogador, obterSaveAtual().aparencia, obterMaosEquipadas()),
+    aoEscolherMissao: comecarEntradaNaMissao,
+    // Trocou ou melhorou um facão: veste o personagem de novo
+    aoTrocarArmas: () => vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas()),
+    aoComerPrato: (idsDosIngredientes, textoDosEfeitos, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeComerPrato({
+      cozinheiro: npcDoMenu, idsDosIngredientes, textoDosEfeitos, aoTerminar,
+    })),
+    aoForjarArma: (arma, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeForjarArma({
+      ferreiro: npcDoMenu, arma, nomeDaArma: TIPOS_DE_ARMA[arma.tipo].nome, iconeDaArma: TIPOS_DE_ARMA[arma.tipo].icone,
+      cena3D: mundo.cena, camera: mundo.camera,
+      aoTerminar: () => {
+        vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
+        aoTerminar();
+      },
+    })),
   });
+
+  // Escolheu a missão no Quadro: o personagem corre para o Portão (cutscene) e parte
+  function comecarEntradaNaMissao(missao) {
+    estado = 'entrandoNaMissao';
+    tutorial.pausar(true);
+    tocadorDeCutscene.tocar(criarCenaDeEntrarNaMissao({
+      nomeDaMissao: missao.nome,
+      correr: correrParaOPortao,
+      escurecer: () => escurecerTela(''),
+      aoTerminar: () => aoIrParaAMissao(missao),
+    }));
+  }
+
+  // Na cutscene da missão: vira de costas para a câmera e corre para a frente do lugar
+  function correrParaOPortao(segundosDesdeUltimoQuadro, velocidade) {
+    // Frente do lugar (do centro para fora, igual a calcularFrente, sem criar objeto no loop)
+    const anguloDoLugar = obterLugarAtual().angulo;
+    const frenteX = Math.sin(anguloDoLugar);
+    const frenteZ = -Math.cos(anguloDoLugar);
+    const velocidadeDeGiro = virarCorpoPara(Math.atan2(frenteX, frenteZ), segundosDesdeUltimoQuadro);
+    jogador.modelo.position.x += frenteX * velocidade * segundosDesdeUltimoQuadro;
+    jogador.modelo.position.z += frenteZ * velocidade * segundosDesdeUltimoQuadro;
+    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, 1, velocidadeDeGiro);
+  }
 
   // ---------- Lugares ----------
 
   // Preposição de cada lugar no aviso ("na Oficina", "no Portão")
-  const PREPOSICOES_DOS_LUGARES = { tanques: 'nos', portao: 'no', laboratorio: 'no', oficina: 'na' };
+  const PREPOSICOES_DOS_LUGARES = { tanques: 'nos', portao: 'no', oficina: 'na' };
 
   // Libera os NPCs que o jogador já pode usar (GDD 3.2), mostra/esconde NPCs e lugares e,
   // se o círculo mudou, recoloca o personagem no mesmo lugar em que estava. Avisa quem apareceu.
@@ -383,7 +425,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     const { tanque } = mundo.tanquesDoHub[indiceDoTanqueAtual];
     esvaziarTanque(tanque);
     posicionarAberturaDoTanque(tanque, 1, 0, 1);
-    vestirJogador(jogador, obterSaveAtual().aparencia, obterMaosEquipadas());
+    vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
     jogador.modelo.visible = true;
     jogador.sombra.visible = true;
     atualizarLiberacao(); // o que trouxe da missão pode liberar NPCs novos
@@ -429,7 +471,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       mostrarSavesNosTanques(mundo);
       esvaziarTanque(mundo.tanquesDoHub[indiceDoTanque].tanque);
 
-      vestirJogador(jogador, obterSaveAtual().aparencia, obterMaosEquipadas());
+      vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
       jogador.modelo.visible = true;
       comecarDespertar(despertar, mundo.tanquesDoHub[indiceDoTanque], ESCALA_DOS_TANQUES_DO_HUB, jogador);
       estado = 'despertando'; // durante o despertar o jogador só assiste
@@ -466,6 +508,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       } else {
         if (estado === 'indoAoLugar') {
           atualizarCorridaAteOLugar(segundosDesdeUltimoQuadro);
+        } else if (estado === 'entrandoNaMissao') {
+          // a cutscene (abaixo) move o personagem; a câmera fica olhando o lugar
         } else {
           if (estado === 'trocandoDeLugar') atualizarTrocaDeLugar(segundosDesdeUltimoQuadro);
           if (estado !== 'parado') atualizarLugarMaisPerto();
@@ -475,6 +519,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
         enquadrarLugar(mundo.camera, posicaoDaCamera, alvoDaCamera, segundosDesdeUltimoQuadro);
       }
 
+      // Por último: a cutscene mexe nos NPCs, no personagem e na câmera por cima do resto
+      tocadorDeCutscene.atualizar(segundosDesdeUltimoQuadro);
       atualizarNavegacao();
       tutorial.atualizar(segundosDesdeUltimoQuadro);
       contarTempoJogado(segundosDesdeUltimoQuadro);
@@ -482,15 +528,18 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
 
     // Gestos do HUB: arrastar gira a câmera junto com o dedo; tocar num NPC abre o menu dele.
     aoTocar: (toqueX, toqueY) => {
-      if (estado !== 'parado') return;
+      if (estado !== 'parado' || tocadorDeCutscene.estaTocando()) return;
       const npc = procurarNpcTocado(toqueX, toqueY);
       if (npc) abrirMenuDoNpc(npc);
     },
-    aoArrastar: (deslocamentoX) => arrastarCamera(deslocamentoX),
+    aoArrastar: (deslocamentoX) => {
+      if (!tocadorDeCutscene.estaTocando()) arrastarCamera(deslocamentoX);
+    },
     aoTerminarArrasto: () => soltarCamera(),
     // Deslize tão rápido que nem chegou a ser arrasto: vai para o lugar daquele lado
     // (com arrasto, o soltarCamera já cuidou e este é ignorado, porque o estado não é 'parado')
     aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) => {
+      if (tocadorDeCutscene.estaTocando()) return;
       if (nomeDaDirecao === 'esquerda') comecarTrocaDeLugar(-1);
       else if (nomeDaDirecao === 'direita') comecarTrocaDeLugar(1);
     },

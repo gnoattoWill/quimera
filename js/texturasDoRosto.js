@@ -609,31 +609,6 @@ export function obterTexturaDaOrelha(tipo) {
 }
 
 // ======================================================================
-// Costura dos antebraços e panturrilhas: cicatriz com pontos cruzados.
-// Tela de 128 x 32, dá a volta inteira no membro.
-// ======================================================================
-
-export function obterTexturaDaCostura() {
-  const textura = criarTextura('costura', 128, 32, (contexto) => {
-    // Cicatriz: faixa vermelho-escura chapada
-    contexto.fillStyle = '#7a2030';
-    contexto.fillRect(0, 12, 128, 8);
-    // Pontos de linha: traços pretos grossos cruzando a cicatriz
-    contexto.strokeStyle = COR_DO_TRACO;
-    contexto.lineWidth = 6;
-    for (let i = 0; i < 6; i++) {
-      const centroX = 10 + i * 21.3;
-      contexto.beginPath();
-      contexto.moveTo(centroX - 4, 3);
-      contexto.lineTo(centroX + 4, 29);
-      contexto.stroke();
-    }
-  });
-  textura.wrapS = THREE.RepeatWrapping;
-  return textura;
-}
-
-// ======================================================================
 // Machucados dos chefes (aparecem conforme o chefe perde vida). Tela de 64 x 64.
 // - 'arranhao': três cortes de garra paralelos;
 // - 'corte': um corte grande com hematoma roxo em volta.

@@ -20,7 +20,6 @@ import { anelRedondo, anelChanfrado, criarPecaPorAneis } from './geometriaFaceta
 export const LUGARES_DO_HUB = [
   { id: 'tanques', nome: 'Tanques', npcs: [], angulo: 0 },
   { id: 'portao', nome: 'Portão', npcs: ['quadroDeMissoes', 'contadorDeHistorias'], angulo: 0 },
-  { id: 'laboratorio', nome: 'Laboratório', npcs: ['costureira', 'armarioDeBracos'], angulo: 0 },
   { id: 'oficina', nome: 'Oficina', npcs: ['ferreiro', 'cozinheiro'], angulo: 0 },
 ];
 export const INDICE_DOS_TANQUES = 0; // os tanques ficam em -z (hub.js), ângulo 0 (sempre o 1º)
@@ -91,7 +90,7 @@ export function criarLugaresDoHub(cena) {
     return npc;
   }));
   const criadoresDoCenario = {
-    portao: criarCenarioDoPortao, laboratorio: criarCenarioDoLaboratorio, oficina: criarCenarioDaOficina,
+    portao: criarCenarioDoPortao, oficina: criarCenarioDaOficina,
   };
   for (const lugar of LUGARES_DO_HUB) {
     lugar.cenario = new THREE.Group();
@@ -155,39 +154,6 @@ function colocarNoLugar(objeto, angulo, raio, lado) {
 function criarBloco(largura, altura, profundidade, chanfro = 0.05) {
   const anel = anelChanfrado(largura / 2, profundidade / 2, chanfro);
   return criarPecaPorAneis([{ y: 0, pontos: anel }, { y: altura, pontos: anel }]);
-}
-
-function criarCenarioDoLaboratorio(grupo, angulo) {
-  const madeira = criarMaterialCurvado({ color: 0x5a3a24 });
-  // Mesa de costura (atrás da Costureira) com um rolo de tecido e um carretel grande
-  const mesa = new THREE.Group();
-  const tampo = new THREE.Mesh(criarBloco(1.8, 0.1, 0.8), madeira);
-  tampo.position.y = 0.85;
-  mesa.add(tampo);
-  for (const [pernaX, pernaZ] of [[-0.8, -0.32], [0.8, -0.32], [-0.8, 0.32], [0.8, 0.32]]) {
-    const perna = new THREE.Mesh(criarBloco(0.1, 0.85, 0.1, 0.02), madeira);
-    perna.position.set(pernaX, 0, pernaZ);
-    mesa.add(perna);
-  }
-  const rolo = new THREE.Mesh(criarPecaPorAneis([
-    { y: -0.7, pontos: anelRedondo(8, 0.18, 0.18) },
-    { y: 0.7, pontos: anelRedondo(8, 0.18, 0.18) },
-  ]), criarMaterialCurvado({ color: 0x9a3a5a }));
-  rolo.rotation.z = Math.PI / 2;
-  rolo.position.set(-0.2, 1.13, 0);
-  mesa.add(rolo);
-  const carretel = new THREE.Mesh(criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(7, 0.16, 0.16) },
-    { y: 0.05, pontos: anelRedondo(7, 0.16, 0.16) },
-    { y: 0.05, pontos: anelRedondo(7, 0.11, 0.11) },
-    { y: 0.3, pontos: anelRedondo(7, 0.11, 0.11) },
-    { y: 0.3, pontos: anelRedondo(7, 0.16, 0.16) },
-    { y: 0.35, pontos: anelRedondo(7, 0.16, 0.16) },
-  ]), criarMaterialCurvado({ color: 0xd0b060 }));
-  carretel.position.set(0.6, 0.9, 0);
-  mesa.add(carretel);
-  colocarNoLugar(mesa, angulo, 7.8, -2.0);
-  grupo.add(mesa);
 }
 
 function criarCenarioDaOficina(grupo, angulo) {

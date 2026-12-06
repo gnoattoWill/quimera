@@ -536,7 +536,7 @@ html, body {
   transform: translate(-50%, -50%) scaleX(-1);
 }
 
-/* Cada risco: faixa branca grossa com borda preta, fina nas pontas, desenhada de cima para baixo */
+/* O risco: faixa branca grossa com borda preta, fina nas pontas, desenhada de cima para baixo */
 .arranhao .risco {
   position: absolute;
   top: 50%;
@@ -558,9 +558,8 @@ html, body {
   clip-path: inherit;
 }
 
-.arranhao .risco:nth-child(1) { transform: translate(-17px, -21px) rotate(-50deg); }
-.arranhao .risco:nth-child(2) { transform: translate(0, 0) rotate(-50deg); }
-.arranhao .risco:nth-child(3) { transform: translate(17px, 21px) rotate(-50deg); }
+/* Corte de facão: um risco só, mais longo, na diagonal */
+.arranhao .risco { transform: scaleX(1.35) rotate(-50deg); height: 18px; margin-top: -9px; }
 
 @keyframes riscarArranhao {
   from { clip-path: polygon(100% 50%, 100% 50%, 100% 50%, 100% 50%, 100% 50%, 100% 50%); }
@@ -858,6 +857,28 @@ html, body {
   border-color: #ffd23a;
 }
 
+/* Prato do Cozinheiro: 3 espaços numa linha, menores */
+.gradeDoNpc.gradeDoPrato {
+  grid-template-columns: repeat(3, 1fr);
+  padding: 6px;
+  border-radius: 50px;
+  background: rgba(255, 244, 214, 0.18);
+}
+
+.gradeDoPrato .celulaDaGrade {
+  min-height: 64px;
+  border-radius: 50%;
+}
+
+.gradeDoPrato .iconeDaCelula {
+  font-size: 24px;
+}
+
+.gradeDoPrato .nomeDaCelula,
+.gradeDoPrato .detalheDaCelula {
+  display: none;
+}
+
 /* Célula tocada: fundo verde-claro e borda grossa */
 .celulaDaGrade.selecionada {
   background: rgba(61, 255, 138, 0.28);
@@ -987,6 +1008,107 @@ html, body {
 }
 
 /* Tela preta do desmaio */
+/* ---------- Cutscenes (cutscenes.js) ---------- */
+/* Camada inteira: pega o toque (para pular) e mostra faixas pretas de cinema em cima e embaixo */
+#camadaDaCutscene {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-top: 9vh solid #000;
+  border-bottom: 9vh solid #000;
+  pointer-events: auto;
+}
+
+#iconeDaCutscene {
+  font-size: 92px;
+  line-height: 1;
+  margin-top: 16vh;
+}
+
+#textoDaCutscene {
+  margin-top: 8px;
+  font: 900 34px sans-serif;
+  color: #fff4d6;
+  text-shadow: 3px 3px 0 #0c0610, -2px -2px 0 #0c0610, 2px -2px 0 #0c0610, -2px 2px 0 #0c0610;
+  text-align: center;
+  padding: 0 16px;
+}
+
+#detalheDaCutscene {
+  margin-top: 6px;
+  padding: 6px 14px;
+  border: 3px solid #0c0610;
+  border-radius: 12px;
+  background: #fff4d6;
+  font: bold 20px sans-serif;
+  color: #1a1020;
+}
+
+/* Forja: o facão 3D gira no meio da tela e o texto desce */
+#camadaDaCutscene.textoEmbaixo #textoDaCutscene {
+  margin-top: 40vh;
+}
+
+#iconeDaCutscene.pulando,
+#textoDaCutscene.pulando {
+  animation: pularNaCutscene 0.35s ease-out;
+}
+
+@keyframes pularNaCutscene {
+  0% { transform: scale(0.3); opacity: 0; }
+  70% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* Ingredientes caindo na panela (cada um com seu atraso, posto no JS) */
+#ingredientesDaCutscene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+#ingredientesDaCutscene span {
+  position: absolute;
+  top: 0;
+  font-size: 54px;
+  opacity: 0;
+  animation: cairNaPanela 0.55s ease-in forwards;
+}
+
+@keyframes cairNaPanela {
+  0% { transform: translate(-50%, 8vh) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(-50%, 50vh) rotate(200deg); opacity: 0; }
+}
+
+/* Faíscas da martelada: um clarão laranja que some rápido */
+#faiscasDaCutscene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 30% 62%, rgba(255, 210, 90, 0.9) 0, rgba(255, 120, 30, 0.5) 12%, transparent 30%);
+  opacity: 0;
+}
+
+#faiscasDaCutscene.brilhando {
+  animation: brilharFaisca 0.25s ease-out;
+}
+
+@keyframes brilharFaisca {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+#dicaDaCutscene {
+  position: absolute;
+  bottom: 12px;
+  font: bold 14px sans-serif;
+  color: rgba(255, 255, 255, 0.75);
+}
+
 #telaPreta {
   position: fixed;
   inset: 0;

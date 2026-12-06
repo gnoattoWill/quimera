@@ -7,11 +7,11 @@
 //   Com pouca stamina, o golpe pode ERRAR (chance de acerto menor).
 // - Mira travada (GDD 9.4): deslizar para cima trava no inimigo mais perto; travado, os golpes
 //   vão na direção dele. Deslizar para os lados troca de alvo; para baixo destrava.
-// - Os golpes são arranhões de garra (até com a mão inicial): a mão sobe e desce na diagonal.
+// - Os golpes são cortes de facão: a mão sobe e desce na diagonal.
 // - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (vida máxima
 //   maior, mais dano, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
-//   marca de arranhão (3 riscos).
+//   marca do corte (1 risco).
 import { aplicarPoseDeGolpe, somarPoseDeGuarda } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
 
@@ -35,7 +35,7 @@ const DANO_BASE_DAS_MAOS_INICIAIS = 40; // GDD 9.1: cada mão tem o seu dano bas
 // Como o golpe acontece. Tempos em segundos, distâncias em metros.
 const GOLPE = {
   // duracao = tempo até a outra mão poder golpear (o "cooldown" do ataque)
-  preparo: 0.05, impacto: 0.1, duracao: 0.22, // preparo: a garra sobe rapidinho antes de descer
+  preparo: 0.05, impacto: 0.1, duracao: 0.22, // preparo: o facão sobe rapidinho antes de descer
   passo: 0.3, alcance: 1.35, pausaDeImpacto: 0.06, tremor: 0.05,
 };
 const ANGULO_DO_GOLPE = 0.9; // radianos para cada lado da frente do personagem
@@ -217,7 +217,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     combate.alvoTravado = null;
   }
 
-  // Guarda relaxada no modo de ataque: garras prontas
+  // Guarda relaxada no modo de ataque: facões prontos
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
   combate.pesoDaGuarda += ((combate.estaEmModoDeAtaque ? 1 : 0) - combate.pesoDaGuarda) * fracaoDaGuarda;
   somarPoseDeGuarda(partes, combate.pesoDaGuarda);
@@ -232,7 +232,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
 
   if (!combate.golpe) return;
 
-  // Arranhão: preparo (garra sobe) → desce na diagonal com passo à frente → segura e volta
+  // Corte: preparo (facão sobe) → desce na diagonal com passo à frente → segura e volta
   const golpe = combate.golpe;
   golpe.tempo += segundosDesdeUltimoQuadro;
   virarParaOAlvo(combate, jogador); // travado: continua de frente para o alvo

@@ -32,15 +32,15 @@ import {
 } from './camera.js';
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { escurecerTela } from './telaPreta.js';
+import { escurecerTela, clarearTela } from './telaPreta.js';
 import {
-  contarTempoJogado, obterSaveAtual, obterMaosEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta,
+  contarTempoJogado, obterSaveAtual, obterArmasEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta,
   usarEfeitosDaProximaMissao,
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { TREINO } from './missoes.js';
 import { criarGuiaDoTutorial } from './tutoriaisDeMissao.js';
-import { calcularDanoDaMao } from './maos.js';
+import { calcularDanoDaArma } from './armas.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
@@ -283,7 +283,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     marcadorDaMira.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
   }
 
-  // Marca de arranhão (3 riscos de garra, estilo quadrinho) no ponto do golpe.
+  // Marca do corte de facão (1 risco, estilo quadrinho) no ponto do golpe.
   // A mão direita corta de cima à direita para baixo à esquerda; a esquerda, espelhado.
   function mostrarArranhao(x, z, lado) {
     pontoNaTela.set(x, 1.15, z).project(camera);
@@ -293,7 +293,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     arranhao.style.height = TAMANHO_DO_ARRANHAO + 'px';
     arranhao.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
     arranhao.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
-    arranhao.innerHTML = '<div class="risco"></div><div class="risco"></div><div class="risco"></div>';
+    arranhao.innerHTML = '<div class="risco"></div>'; // corte de facão: um risco só
     camadaDosNumeros.appendChild(arranhao);
     setTimeout(() => arranhao.remove(), DURACAO_DO_ARRANHAO);
   }
@@ -334,17 +334,17 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       progressoDaMissao = 0;
       prepararMapa(missao.idDoMapa);
       this.cena = mapa.cena;
-      vestirJogador(jogador, obterSaveAtual().aparencia, obterMaosEquipadas());
+      vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
       jogador.modelo.position.set(mapa.posicaoInicial.x, 0, mapa.posicaoInicial.z);
       jogador.anguloDoCorpo = mapa.anguloInicial;
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
       jogador.modelo.rotation.z = 0;
       jogador.modelo.position.y = 0;
       combate = criarEstadoDeCombate();
-      // Dano de cada braço vem da mão equipada (GDD 11, etapa 15)
-      const maosEquipadas = obterMaosEquipadas();
-      combate.maos.direita.danoBase = calcularDanoDaMao(maosEquipadas.direita);
-      combate.maos.esquerda.danoBase = calcularDanoDaMao(maosEquipadas.esquerda);
+      // Dano de cada mão vem do facão equipado nela (GDD 11)
+      const armasEquipadas = obterArmasEquipadas();
+      combate.maos.direita.danoBase = calcularDanoDaArma(armasEquipadas.direita);
+      combate.maos.esquerda.danoBase = calcularDanoDaArma(armasEquipadas.esquerda);
       prepararEfeitosDeImpacto();
       ligarEfeitosDaMissao();
       coleta = {};
@@ -356,6 +356,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mostrarObjetivo();
       guiaDoTutorial.comecar(missao, jogador.modelo.position);
       pularCameraParaOEnquadramento();
+      clarearTela(); // a cutscene de entrada escureceu a tela no HUB
       hud.hidden = false;
       atualizarHud();
     },

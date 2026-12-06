@@ -28,7 +28,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 ## 4. Proporções dos personagens
 - Cabeça grande: cerca de 1/4 a 1/3 da altura.
 - Ombros largos e quadrados, cintura fina.
-- **Antebraços e mãos grandes**, que é onde ficam as armas. A linha de costura do GDD fica no meio do antebraço.
+- **Antebraços e mãos grandes**, que seguram as armas (facões, um em cada mão). O corpo não tem linha de costura.
 - Pés e botas grandes, com bico.
 - Rosto simples: olhos, sobrancelhas e boca pintados como faces coloridas ou em textura pequena.
 
@@ -59,7 +59,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 **Rosto e expressões**
 - O rosto é uma **textura pintada** com traço grosso: olhos grandes com contorno preto forte, pupilas pequenas, boca grande.
-- **Cílios em forma de costura** (traços grossos e espaçados) combinam com a costura do personagem e são a marca do Quimera.
+- **Cílios em forma de costura** (traços grossos e espaçados) são a marca do Quimera.
 - **Expressões trocáveis**: várias texturas de rosto trocadas na hora: normal, boca enorme aberta (rindo/gritando), olhos esbugalhados (susto), raiva com **dentes em zigue-zague** e sobrancelhas em V.
 - As texturas do rosto podem ser maiores que o resto (128–256 px), para o traço ficar legível, mas sempre com `NearestFilter`.
 
@@ -69,7 +69,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 ## 7. Estrutura para animação
 - Cada parte é um **mesh separado** num grupo hierárquico: quadril → tronco → cabeça; ombro → braço → antebraço → mão; coxa → canela → pé.
 - A animação é **rígida por articulação**, girando as peças como no PS1, sem skinning.
-- As **mãos são peças trocáveis**, porque são as armas do jogo.
+- As **armas (facões) são peças separadas** presas no encaixe de cada mão, para serem trocadas sem mexer no corpo.
 
 ## 8. Orçamento de polígonos
 - Personagens: 300–800 triângulos.

@@ -1,9 +1,9 @@
 // NPCs do HUB (GDD 7): dois em cada lugar. Modelos PROVISÓRIOS (a arte final vem depois):
 // sólidos facetados simples feitos com anéis (geometriaFacetada.js), cores chapadas em 2 tons
 // e contorno preto, como pede o MODELAGEM.md.
-// - Pessoas (Costureira, Ferreiro, Cozinheiro, Contador de histórias): corpo de túnica, cabeça,
+// - Pessoas (Ferreiro, Cozinheiro, Contador de histórias): corpo de túnica, cabeça,
 //   braços pendurados e um acessório que mostra o ofício. Respiram e gesticulam quando falam.
-// - Objetos (Armário de braços, Quadro de missões): não falam.
+// - Objetos (Quadro de missões): não falam.
 //
 // Cada NPC devolve: { id, modelo, alturaDoNome, atualizar(segundos, estaFalando) }.
 import * as THREE from 'three';
@@ -114,6 +114,7 @@ function animarPessoa(pessoa, tempo, estaFalando) {
   const respiracao = Math.sin(tempo * 2.2);
   pessoa.corpo.scale.y = pessoa.altura * (1 + 0.012 * respiracao);
   pessoa.cabeca.position.y = 1.28 * pessoa.altura * (1 + 0.012 * respiracao);
+  pessoa.bracoDireito.ombro.rotation.z = -0.12; // volta ao normal depois de uma cutscene
   if (estaFalando) {
     pessoa.cabeca.rotation.x = 0.08 * Math.sin(tempo * 9);
     pessoa.cabeca.rotation.z = 0.05 * Math.sin(tempo * 4.5);
@@ -156,23 +157,6 @@ function criarCaixa(largura, altura, profundidade, chanfro = 0.02) {
 }
 
 // ---------- Cada NPC ----------
-
-function criarCostureira() {
-  const pessoa = criarPessoa('costureira', { corDaRoupa: 0xb0306a, largura: 0.9, altura: 0.97 });
-  // Coque de cabelo e franja
-  adicionarPeca(pessoa.cabeca, 'npc-coque', () => criarPecaPorAneis([
-    { y: 0.18, pontos: anelRedondo(7, 0.18, 0.18) },
-    { y: 0.3, pontos: anelRedondo(7, 0.16, 0.16) },
-    { y: 0.36, pontos: anelRedondo(6, 0.09, 0.09) },
-    { y: 0.48, pontos: anelRedondo(6, 0.08, 0.08) },
-    { y: 0.52, pontos: [[0, 0]] },
-  ]), 0x3a1e2a, 0, 0, -0.03);
-  // Agulha gigante na mão direita e um carretel de linha na esquerda
-  adicionarPeca(pessoa.bracoDireito.mao, 'npc-agulha', () => criarBastao(0.018, 0, 0.55, 4), 0xd8d8e8, 0, -0.1, 0.05);
-  adicionarPeca(pessoa.bracoEsquerdo.mao, 'npc-carretel', () => criarBastao(0.07, 0.07, 0.12, 6), 0xe04040, 0, -0.16, 0.04);
-  pessoa.posturaDoBraco = -0.6; // agulha levantada
-  return pessoa;
-}
 
 function criarFerreiro() {
   const pessoa = criarPessoa('ferreiro', { corDaRoupa: 0x6a7480, largura: 1.25, altura: 1.02 });
@@ -252,27 +236,6 @@ function criarContadorDeHistorias() {
   return pessoa;
 }
 
-function criarArmarioDeBracos() {
-  const modelo = new THREE.Group();
-  const madeira = 0x6a4428;
-  // Corpo do armário aberto: fundo, laterais, teto e base
-  adicionarPeca(modelo, 'npc-armarioFundo', () => criarCaixa(1.2, 2.1, 0.08, 0.01), 0x3a2416, 0, 0, -0.28, CONTORNO_DO_CORPO);
-  adicionarPeca(modelo, 'npc-armarioLado', () => criarCaixa(0.08, 2.1, 0.6, 0.01), madeira, -0.6, 0, 0, CONTORNO_DO_CORPO);
-  adicionarPeca(modelo, 'npc-armarioLado', () => criarCaixa(0.08, 2.1, 0.6, 0.01), madeira, 0.6, 0, 0, CONTORNO_DO_CORPO);
-  adicionarPeca(modelo, 'npc-armarioTeto', () => criarCaixa(1.36, 0.12, 0.7, 0.02), madeira, 0, 2.1, 0, CONTORNO_DO_CORPO);
-  adicionarPeca(modelo, 'npc-armarioTeto', () => criarCaixa(1.36, 0.12, 0.7, 0.02), madeira, 0, 0, 0, CONTORNO_DO_CORPO);
-  // Barra com braços pendurados (pele, com a costura na ponta de cima)
-  adicionarPecaGirada(modelo, 'npc-armarioBarra', () => criarBastao(0.02, 0.02, 1.1, 5), 0xb0a080, -0.55, 1.85, 0, 0, 0, -Math.PI / 2);
-  for (const posicaoX of [-0.3, 0, 0.3]) {
-    adicionarPeca(modelo, 'npc-armarioBraco', () => criarPecaPorAneis([
-      { y: -0.8, pontos: anelRedondo(6, 0.07, 0.05) },
-      { y: -0.55, pontos: anelRedondo(6, 0.09, 0.07) },
-      { y: 0, pontos: anelRedondo(6, 0.07, 0.07) },
-    ]), posicaoX === 0 ? 0x8a5a4a : COR_DA_PELE, posicaoX, 1.82, 0, CONTORNO_DO_CORPO);
-  }
-  return { id: 'armarioDeBracos', modelo, ehObjeto: true };
-}
-
 function criarQuadroDeMissoes() {
   const modelo = new THREE.Group();
   const madeira = 0x7a5432;
@@ -288,8 +251,6 @@ function criarQuadroDeMissoes() {
 }
 
 const CRIADORES = {
-  costureira: criarCostureira,
-  armarioDeBracos: criarArmarioDeBracos,
   ferreiro: criarFerreiro,
   cozinheiro: criarCozinheiro,
   quadroDeMissoes: criarQuadroDeMissoes,
@@ -312,5 +273,27 @@ export function criarNpc(id) {
       tempo += segundosDesdeUltimoQuadro;
       if (!npc.ehObjeto) animarPessoa(npc, tempo, estaFalando);
     },
+    // Pose das cutscenes, por cima da animação normal (chamada depois de atualizar).
+    // nomeDaAcao: 'martelar' (Ferreiro) ou 'mexer' (Cozinheiro); tempoDaAcao: segundos desde o começo.
+    aplicarAcao(nomeDaAcao, tempoDaAcao) {
+      if (npc.ehObjeto) return;
+      aplicarAcaoNaPessoa(npc, nomeDaAcao, tempoDaAcao);
+    },
   };
+}
+
+// Martelar: levanta o braço devagar e desce rápido, uma batida a cada DURACAO_DA_MARTELADA.
+// Mexer: o braço da concha gira em círculos na frente do corpo e a cabeça olha para a panela.
+export const DURACAO_DA_MARTELADA = 0.4;
+function aplicarAcaoNaPessoa(pessoa, nomeDaAcao, tempoDaAcao) {
+  if (nomeDaAcao === 'martelar') {
+    const fase = (tempoDaAcao % DURACAO_DA_MARTELADA) / DURACAO_DA_MARTELADA;
+    const subida = fase < 0.65 ? fase / 0.65 : 1 - (fase - 0.65) / 0.35;
+    pessoa.bracoDireito.ombro.rotation.x = -0.3 - 2.1 * subida;
+    pessoa.cabeca.rotation.x = 0.2;
+  } else if (nomeDaAcao === 'mexer') {
+    pessoa.bracoDireito.ombro.rotation.x = -0.9 + 0.25 * Math.sin(tempoDaAcao * 12);
+    pessoa.bracoDireito.ombro.rotation.z = -0.12 + 0.25 * Math.cos(tempoDaAcao * 12);
+    pessoa.cabeca.rotation.x = 0.18;
+  }
 }
