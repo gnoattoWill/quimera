@@ -1,23 +1,22 @@
 // Menu dos NPCs do HUB (GDD 7): balão de fala no topo e lista de opções à direita
 // (o NPC fica na metade esquerda da tela, com zoom).
 // Cada NPC cuida de uma parte do jogo:
-// - Costureira: braços novos (mãos feitas com partes de chefe, maos.js);
-// - Armário de braços: escolher a mão de cada braço;
-// - Ferreiro: melhorias das mãos;
-// - Cozinheiro: cozinhar comidas (itens.js), comidas na hora (até 3, valem a próxima missão);
+// - Ferreiro: forjar facões novos (com partes de chefe, armas.js), melhorar e equipar;
+// - Cozinheiro: montar o prato com até 3 ingredientes (itens.js), comido na hora (vale a próxima missão);
 // - Quadro de missões: dificuldade (só as liberadas) → missão → partir;
 // - Contador de histórias: dicas do jogo e histórias.
 // Pessoas têm Conversar (a lista some, o NPC vai para o centro e fala uma frase por vez).
-// Objetos (armário, quadro) não falam: no lugar do balão aparece uma placa com o título.
-// Criar ou escolher um item (comida, mão) usa uma GRADE de quadradinhos: tocar seleciona,
+// Objetos (quadro) não falam: no lugar do balão aparece uma placa com o título.
+// Criar ou escolher um item (ingrediente, facão) usa uma GRADE de quadradinhos: tocar seleciona,
 // o balão mostra os detalhes e o botão de baixo faz a ação.
 // O texto do balão aparece letra por letra; enquanto aparece, o NPC "fala" (gesticula).
+// Comer o prato e forjar um facão tocam uma cutscene (cutscenes.js, pela tela do HUB).
 
-import { obterSaveAtual, criarMaoNova, melhorarMao, equiparMao, cozinharComida } from './save.js';
-import { COMIDAS, LIMITE_DE_EFEITOS, descreverEfeitos } from './itens.js';
+import { obterSaveAtual, forjarArmaNova, melhorarArma, equiparArma, cozinharPrato, contarIngredientes } from './save.js';
+import { INGREDIENTES, LIMITE_DE_INGREDIENTES, descreverEfeitos } from './itens.js';
 import {
-  TIPOS_DE_MAO, RARIDADES, calcularDanoDaMao, calcularCustoDaMelhoria, escreverNomeDaMao, temMateriais, temAlgumMaterial,
-} from './maos.js';
+  TIPOS_DE_ARMA, RARIDADES, calcularDanoDaArma, calcularCustoDaMelhoria, escreverNomeDaArma, temMateriais, temAlgumMaterial,
+} from './armas.js';
 import { NOMES_DOS_ITENS } from './coleta.js';
 import {
   DIFICULDADES, TREINO, TUTORIAIS, escreverEstrelas, contarMissoesCompletas, estaLiberada,
@@ -30,13 +29,13 @@ const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois d
 const DICAS = [
   'Aqui no laboratório, arraste o dedo para os lados para girar e ir de um lugar a outro. Toque em alguém para conversar.',
   'Nas missões, arraste o dedo em qualquer lugar da tela para andar. Dois dedos se afastando aproximam a câmera.',
-  'Nas missões você está sempre pronto para lutar: um toque rápido é um arranhão!',
+  'Nas missões você está sempre pronto para lutar: um toque rápido é um golpe de facão!',
   'Deslize o dedo para cima para travar a mira no inimigo mais perto, para os lados para trocar de alvo e para baixo para soltar.',
   'Os bichos não avisam antes de atacar. Repare no corpo deles: quando se preparam, saia do caminho!',
-  'A Costureira transforma partes de chefe em mãos novas. Depois é só escolher a mão no armário de braços.',
+  'O Ferreiro forja facões novos com partes de chefe. Ele também melhora e troca os facões das suas mãos.',
   'Cada golpe cansa. Com a stamina baixa, você erra mais! Pare de bater um pouquinho para recuperar o fôlego.',
   'Se você desmaiar, acorda de novo no tanque. Mas o que você coletou se perde, viu?',
-  'Antes de sair, coma alguma coisa com o Cozinheiro. O efeito dura a missão inteira!',
+  'Antes de sair, monte um prato com o Cozinheiro. O efeito dura a missão inteira!',
   'No Quadro de missões tem uma pasta de Tutoriais: lá você treina andar, fôlego e mira.',
   'Ervas, fungos e metais servem para muita coisa. O Ferreiro e o Cozinheiro vão adorar o que você trouxer!',
 ];
@@ -44,40 +43,26 @@ const DICAS = [
 // Dados de cada NPC: nome, se é objeto, as opções (além de Conversar e Sair) e as falas.
 // abrirDireto: o objeto já abre numa lista (o quadro abre nas dificuldades).
 const DADOS_DOS_NPCS = {
-  costureira: {
-    nome: 'Costureira',
-    opcoes: [{ id: 'bracosNovos', nome: 'Braços novos' }],
-    saudacoes: ['Olá, olá! Vamos costurar um braço novo?', 'Linha, agulha e partes de chefe: é só disso que eu preciso!'],
-    conversas: [
-      'Cada costura que eu faço é firme. Pode puxar à vontade!',
-      'As garras do Capelobo dão um trabalho para costurar... mas ficam lindas.',
-      'Se trouxer partes de outros chefes, eu invento braços que você nem imagina.',
-    ],
-  },
-  armarioDeBracos: {
-    nome: 'Armário de braços',
-    ehObjeto: true,
-    opcoes: [{ id: 'bracoDireito', nome: 'Braço direito' }, { id: 'bracoEsquerdo', nome: 'Braço esquerdo' }],
-    titulo: 'Armário de braços: escolha a mão de cada braço.',
-  },
   ferreiro: {
     nome: 'Ferreiro',
-    opcoes: [{ id: 'melhorias', nome: 'Melhorias' }],
-    saudacoes: ['Ô de casa! Quer deixar essas mãos mais fortes?', 'A forja está quente. O que vamos martelar hoje?'],
+    opcoes: [{ id: 'facoesNovos', nome: 'Facões novos' }, { id: 'melhorias', nome: 'Melhorias' }, { id: 'equipar', nome: 'Equipar facões' }],
+    saudacoes: ['Ô de casa! Quer um facão novo?', 'A forja está quente. O que vamos martelar hoje?'],
     conversas: [
       'Sucata de latão é ouro para mim. Traga tudo o que achar!',
-      'Uma mão bem afiada vale mais que dez golpes tortos.',
-      'Mãos de chefe precisam de partes do mesmo chefe para melhorar.',
+      'Um facão bem afiado vale mais que dez golpes tortos.',
+      'Com a garra e o pelo do Capelobo eu forjo um facão de osso que corta qualquer coisa.',
+      'Facões de chefe precisam de partes do mesmo chefe para melhorar.',
     ],
   },
   cozinheiro: {
     nome: 'Cozinheiro',
-    opcoes: [{ id: 'cozinhar', nome: 'Cozinhar' }],
+    opcoes: [{ id: 'cozinhar', nome: 'Montar prato' }],
     saudacoes: ['Chegou na hora! O caldeirão está fervendo.', 'Saco vazio não para em pé. Vai comer algo antes de sair?'],
     conversas: [
-      'Um ensopado de ervas deixa a pele dura como couro. Mais vida para aguentar pancada!',
-      'Espetinho de cogumelo dá uma força nos braços... não pergunte como.',
-      'Cabem só ' + LIMITE_DE_EFEITOS + ' pratos na barriga antes de cada missão. Escolha bem!',
+      'Carne dá sustância: mais vida para aguentar pancada!',
+      'Fungo de árvore cozido dá uma força nos braços... não pergunte como.',
+      'Erva medicinal deixa as pernas leves. Corre que é uma beleza!',
+      'Cabem só ' + LIMITE_DE_INGREDIENTES + ' ingredientes no prato. Escolha bem!',
     ],
   },
   quadroDeMissoes: {
@@ -94,7 +79,7 @@ const DADOS_DOS_NPCS = {
     conversas: [
       'Dizem que o Capelobo caça de noite no Cerrado, farejando quem anda sozinho...',
       'Contam que, além do portão, cada bioma tem um guardião. Ninguém voltou para contar como são todos.',
-      'Toda criatura deste laboratório tem uma costura. A sua também conta uma história.',
+      'Este laboratório já viu muita criatura acordar nos tanques. Cada uma com uma história.',
     ],
   },
 };
@@ -103,18 +88,21 @@ export function obterNomeDoNpc(idDoNpc) {
   return DADOS_DOS_NPCS[idDoNpc].nome;
 }
 
-const PERGUNTA_DO_BRACO_NOVO = 'Me dê as partes certas que eu costuro uma mão novinha para você!';
+const PERGUNTA_DO_FACAO_NOVO = 'Me traga as partes certas que eu forjo um facão novinho!';
 const AVISO_SEM_PARTES = 'Você ainda não tem partes de chefe. Derrote o Capelobo e me traga o pelo e a garra dele!';
-const PERGUNTA_DA_MELHORIA = 'Qual mão vamos deixar mais forte?';
-const AVISO_SEM_MELHORIAS = 'Para melhorar, preciso de sucata de latão (e partes do chefe, nas mãos de chefe). Traga das missões!';
-const PERGUNTA_DA_COZINHA = 'O que eu cozinho? Você come na hora e o efeito dura a próxima missão.';
+const PERGUNTA_DA_MELHORIA = 'Qual facão vamos deixar mais forte?';
+const AVISO_SEM_MELHORIAS = 'Para melhorar, preciso de sucata de latão (e partes do chefe, nos facões de chefe). Traga das missões!';
+const PERGUNTA_DO_PRATO = 'Toque nos ingredientes para pôr no prato (toque no prato para tirar). Você come na hora!';
+const AVISO_SEM_INGREDIENTES = 'Sua sacola está vazia! Traga carne, fungos ou ervas das missões.';
 const PERGUNTA_DA_MISSAO = 'Escolha a missão.';
 
 
 // aoEscolherMissao(missao): o jogador escolheu uma missão (ou o treino), ver missoes.js
-// aoTrocarMaos(): as mãos equipadas mudaram (a tela veste o personagem de novo)
+// aoTrocarArmas(): os facões equipados mudaram (a tela veste o personagem de novo)
+// aoComerPrato(idsDosIngredientes, textoDosEfeitos, aoTerminar): toca a cutscene do prato
+// aoForjarArma(arma, aoTerminar): toca a cutscene do facão novo
 // aoSair(): o menu fechou
-export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
+export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoComerPrato, aoForjarArma }) {
   const interfaceDoNpc = document.getElementById('interfaceDoNpc');
   const listaDoNpc = document.getElementById('listaDoNpc');
   const balao = document.getElementById('balaoDoNpc');
@@ -176,9 +164,9 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
 
   // Grade de itens: cada célula tem ícone, nome e uma linha de detalhe (ex.: dano, "faltam").
   // celulas: [{ icone, nome, detalhe, estaApagada, estaMarcada, estaSelecionada, aoTocar }]
-  function criarGrade(celulas) {
+  function criarGrade(celulas, classeExtra = '') {
     const grade = document.createElement('div');
-    grade.className = 'gradeDoNpc';
+    grade.className = 'gradeDoNpc' + classeExtra;
     for (const celula of celulas) {
       const botao = document.createElement('button');
       botao.type = 'button';
@@ -223,11 +211,13 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
   }
 
   function abrirOpcao(idDaOpcao) {
-    if (idDaOpcao === 'bracosNovos') mostrarBracosNovos();
+    if (idDaOpcao === 'facoesNovos') mostrarFacoesNovos();
     else if (idDaOpcao === 'melhorias') mostrarMelhorias();
-    else if (idDaOpcao === 'bracoDireito') mostrarTrocaDeBraco('direita');
-    else if (idDaOpcao === 'bracoEsquerdo') mostrarTrocaDeBraco('esquerda');
-    else if (idDaOpcao === 'cozinhar') mostrarCozinha();
+    else if (idDaOpcao === 'equipar') mostrarEscolhaDaMao();
+    else if (idDaOpcao === 'cozinhar') {
+      pratoMontado.length = 0;
+      mostrarPrato();
+    }
     else if (idDaOpcao === 'missoes') mostrarDificuldades();
     else if (idDaOpcao === 'dica') {
       chaveDaConversa = 'dicas';
@@ -253,11 +243,6 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
     falar(fala);
   }
 
-  // "faltam materiais" ou "pode fazer", para a linha de detalhe da célula
-  function escreverSePode(pode) {
-    return pode ? 'pode fazer' : 'faltam materiais';
-  }
-
   // "2 Pelo do Capelobo (tem 1), 1 Garra do Capelobo (tem 0)"
   function escreverCusto(custo) {
     const inventario = obterSaveAtual().inventario;
@@ -266,79 +251,90 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
       .join(', ');
   }
 
-  // ---------- Costureira: braços novos (etapa 15, GDD 11) ----------
+  // Esconde o menu enquanto uma cutscene toca; mostrar() é chamado quando ela acaba
+  function esconderParaACutscene() {
+    listaDoNpc.hidden = true;
+    balao.hidden = true;
+  }
+
+  // ---------- Ferreiro: facões novos (GDD 11) ----------
 
   // Grade com os tipos para os quais o jogador tem pelo menos um material.
-  // Tocar seleciona (o balão mostra a receita); o botão Criar embaixo cria a mão.
-  function mostrarBracosNovos(idSelecionado = null, fala = null) {
+  // Tocar seleciona (o balão mostra a receita); o botão Forjar embaixo forja e toca a cutscene.
+  function mostrarFacoesNovos(idSelecionado = null, fala = null) {
     const inventario = obterSaveAtual().inventario;
-    const tipos = Object.entries(TIPOS_DE_MAO).filter(([, tipo]) => tipo.custoParaCriar && temAlgumMaterial(inventario, tipo.custoParaCriar));
+    const tipos = Object.entries(TIPOS_DE_ARMA).filter(([, tipo]) => tipo.custoParaCriar && temAlgumMaterial(inventario, tipo.custoParaCriar));
     if (tipos.length === 0) {
-      mostrarSubmenu([], AVISO_SEM_PARTES);
+      mostrarSubmenu([], fala ? fala + ' ' + AVISO_SEM_PARTES : AVISO_SEM_PARTES);
       return;
     }
     const celulas = tipos.map(([idDoTipo, tipo]) => {
-      const podeCriar = temMateriais(inventario, tipo.custoParaCriar);
+      const podeForjar = temMateriais(inventario, tipo.custoParaCriar);
       return {
-        icone: tipo.icone, nome: tipo.nome, detalhe: escreverSePode(podeCriar), estaApagada: !podeCriar,
-        estaSelecionada: idDoTipo === idSelecionado, aoTocar: () => mostrarBracosNovos(idDoTipo),
+        icone: tipo.icone, nome: tipo.nome, detalhe: podeForjar ? 'dano ' + tipo.danoBase : 'faltam materiais', estaApagada: !podeForjar,
+        estaSelecionada: idDoTipo === idSelecionado, aoTocar: () => mostrarFacoesNovos(idDoTipo),
       };
     });
     let botaoDeAcao = null;
     if (idSelecionado) {
-      const tipo = TIPOS_DE_MAO[idSelecionado];
-      const podeCriar = temMateriais(inventario, tipo.custoParaCriar);
+      const tipo = TIPOS_DE_ARMA[idSelecionado];
+      const podeForjar = temMateriais(inventario, tipo.custoParaCriar);
       const descricao = tipo.nome + ': dano ' + tipo.danoBase + '. Preciso de ' + escreverCusto(tipo.custoParaCriar) + '.';
-      botaoDeAcao = criarBotao('Criar', () => {
-        if (!criarMaoNova(idSelecionado)) {
+      botaoDeAcao = criarBotao('Forjar', () => {
+        const arma = forjarArmaNova(idSelecionado);
+        if (!arma) {
           falar('Faltam partes! ' + descricao);
           return;
         }
-        mostrarBracosNovos(null, 'Pronto! ' + tipo.nome + ' novinha! Vá ao armário de braços para colocar num braço.');
-      }, podeCriar ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
+        esconderParaACutscene();
+        aoForjarArma(arma, () => {
+          listaDoNpc.hidden = false;
+          mostrarFacoesNovos(null, 'Pronto! ' + tipo.nome + ' novinho! Coloque numa mão em "Equipar facões".');
+        });
+      }, podeForjar ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
       fala = fala || descricao;
     }
     mostrarGrade(celulas, botaoDeAcao, voltarAoMenu);
-    falar(fala || PERGUNTA_DO_BRACO_NOVO);
+    falar(fala || PERGUNTA_DO_FACAO_NOVO);
   }
 
   // ---------- Ferreiro: melhorias ----------
 
-  // Grade com as mãos que ainda podem subir de nível e para as quais há algum material.
+  // Grade com os facões que ainda podem subir de nível e para os quais há algum material.
   // Tocar seleciona (o balão mostra dano antes → depois e o custo); Melhorar embaixo.
   function mostrarMelhorias(idSelecionado = null, fala = null) {
     const save = obterSaveAtual();
-    const maos = save.maos.filter((mao) => {
-      const custo = calcularCustoDaMelhoria(mao);
+    const armas = save.armas.filter((arma) => {
+      const custo = calcularCustoDaMelhoria(arma);
       return custo && temAlgumMaterial(save.inventario, custo);
     });
-    if (maos.length === 0) {
+    if (armas.length === 0) {
       mostrarSubmenu([], fala ? fala + ' ' + AVISO_SEM_MELHORIAS : AVISO_SEM_MELHORIAS);
       return;
     }
-    const maoSelecionada = maos.find((mao) => mao.id === idSelecionado) || null;
-    const celulas = maos.map((mao) => {
-      const podeMelhorar = temMateriais(save.inventario, calcularCustoDaMelhoria(mao));
+    const armaSelecionada = armas.find((arma) => arma.id === idSelecionado) || null;
+    const celulas = armas.map((arma) => {
+      const podeMelhorar = temMateriais(save.inventario, calcularCustoDaMelhoria(arma));
       return {
-        icone: TIPOS_DE_MAO[mao.tipo].icone, nome: escreverNomeDaMao(mao) + escreverOndeEsta(mao),
-        detalhe: 'dano ' + calcularDanoDaMao(mao) + (podeMelhorar ? '' : ' · faltam'), estaApagada: !podeMelhorar,
-        estaSelecionada: mao === maoSelecionada, aoTocar: () => mostrarMelhorias(mao.id),
+        icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: escreverNomeDaArma(arma) + escreverOndeEsta(arma),
+        detalhe: 'dano ' + calcularDanoDaArma(arma) + (podeMelhorar ? '' : ' · faltam'), estaApagada: !podeMelhorar,
+        estaSelecionada: arma === armaSelecionada, aoTocar: () => mostrarMelhorias(arma.id),
       };
     });
     let botaoDeAcao = null;
-    if (maoSelecionada) {
-      const custo = calcularCustoDaMelhoria(maoSelecionada);
+    if (armaSelecionada) {
+      const custo = calcularCustoDaMelhoria(armaSelecionada);
       const podeMelhorar = temMateriais(save.inventario, custo);
-      const descricao = escreverNomeDaMao(maoSelecionada) + ' (' + RARIDADES[maoSelecionada.raridade].nome + ', máx. +' +
-        RARIDADES[maoSelecionada.raridade].nivelMaximo + '): dano ' + calcularDanoDaMao(maoSelecionada) + ' → ' +
-        calcularDanoDaMao({ ...maoSelecionada, nivel: maoSelecionada.nivel + 1 }) + '. Preciso de ' + escreverCusto(custo) + '.';
+      const descricao = escreverNomeDaArma(armaSelecionada) + ' (' + RARIDADES[armaSelecionada.raridade].nome + ', máx. +' +
+        RARIDADES[armaSelecionada.raridade].nivelMaximo + '): dano ' + calcularDanoDaArma(armaSelecionada) + ' → ' +
+        calcularDanoDaArma({ ...armaSelecionada, nivel: armaSelecionada.nivel + 1 }) + '. Preciso de ' + escreverCusto(custo) + '.';
       botaoDeAcao = criarBotao('Melhorar', () => {
-        if (!melhorarMao(maoSelecionada.id)) {
+        if (!melhorarArma(armaSelecionada.id)) {
           falar('Faltam materiais! ' + descricao);
           return;
         }
-        aoTrocarMaos();
-        mostrarMelhorias(maoSelecionada.id, 'Pronto! ' + escreverNomeDaMao(maoSelecionada) + ' agora dá ' + calcularDanoDaMao(maoSelecionada) + ' de dano!');
+        aoTrocarArmas();
+        mostrarMelhorias(armaSelecionada.id, 'Pronto! ' + escreverNomeDaArma(armaSelecionada) + ' agora dá ' + calcularDanoDaArma(armaSelecionada) + ' de dano!');
       }, podeMelhorar ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
       fala = fala || descricao;
     }
@@ -346,69 +342,114 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
     falar(fala || PERGUNTA_DA_MELHORIA);
   }
 
-  // " (dir.)" / " (esq.)" se a mão está equipada
-  function escreverOndeEsta(mao) {
+  // " (dir.)" / " (esq.)" se o facão está numa mão
+  function escreverOndeEsta(arma) {
     const save = obterSaveAtual();
-    if (save.maoDireita === mao.id) return ' (dir.)';
-    if (save.maoEsquerda === mao.id) return ' (esq.)';
+    if (save.armaDireita === arma.id) return ' (dir.)';
+    if (save.armaEsquerda === arma.id) return ' (esq.)';
     return '';
   }
 
-  // ---------- Armário de braços: trocar mão direita e esquerda ----------
+  // ---------- Ferreiro: equipar (qual facão vai em cada mão) ----------
 
-  // Grade com todas as mãos; a do braço fica marcada. Tocar equipa na hora (o personagem muda).
-  function mostrarTrocaDeBraco(lado, fala = null) {
+  function mostrarEscolhaDaMao() {
+    mostrarSubmenu([
+      criarBotao('Mão direita', () => mostrarTrocaDeArma('direita')),
+      criarBotao('Mão esquerda', () => mostrarTrocaDeArma('esquerda')),
+    ], 'Em qual mão vamos trocar o facão?');
+  }
+
+  // Grade com todos os facões; o da mão fica marcado. Tocar equipa na hora (o personagem muda).
+  function mostrarTrocaDeArma(lado, fala = null) {
     const save = obterSaveAtual();
-    const idNoBraco = lado === 'direita' ? save.maoDireita : save.maoEsquerda;
-    const nomeDoBraco = lado === 'direita' ? 'direito' : 'esquerdo';
-    const celulas = save.maos.map((mao) => {
-      const estaNoBraco = mao.id === idNoBraco;
+    const idNaMao = lado === 'direita' ? save.armaDireita : save.armaEsquerda;
+    const nomeDaMao = lado; // 'direita' ou 'esquerda'
+    const celulas = save.armas.map((arma) => {
+      const estaNaMao = arma.id === idNaMao;
       return {
-        icone: TIPOS_DE_MAO[mao.tipo].icone, nome: (estaNoBraco ? '✓ ' : '') + escreverNomeDaMao(mao) + (estaNoBraco ? '' : escreverOndeEsta(mao)),
-        detalhe: 'dano ' + calcularDanoDaMao(mao), estaMarcada: estaNoBraco,
+        icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: (estaNaMao ? '✓ ' : '') + escreverNomeDaArma(arma) + (estaNaMao ? '' : escreverOndeEsta(arma)),
+        detalhe: 'dano ' + calcularDanoDaArma(arma), estaMarcada: estaNaMao,
         aoTocar: () => {
-          equiparMao(lado, mao.id);
-          aoTrocarMaos();
-          mostrarTrocaDeBraco(lado, escreverNomeDaMao(mao) + ' no braço ' + nomeDoBraco + '.');
+          equiparArma(lado, arma.id);
+          aoTrocarArmas();
+          mostrarTrocaDeArma(lado, escreverNomeDaArma(arma) + ' na mão ' + nomeDaMao + '.');
         },
       };
     });
-    mostrarGrade(celulas, null, voltarAoMenu);
-    falar(fala || 'Qual mão vai no braço ' + nomeDoBraco + '?');
+    mostrarGrade(celulas, null, mostrarEscolhaDaMao);
+    falar(fala || 'Qual facão vai na mão ' + nomeDaMao + '? O número é o dano.');
   }
 
-  // ---------- Cozinheiro: cozinhar e comer (GDD 10.2) ----------
+  // ---------- Cozinheiro: montar o prato e comer (GDD 10.2) ----------
 
-  // Grade com todas as comidas; as que faltam materiais ficam apagadas. Tocar seleciona
-  // (o balão mostra o efeito e a receita); "Cozinhar e comer" gasta os materiais e o efeito
-  // fica guardado para a próxima missão (até LIMITE_DE_EFEITOS comidas).
-  function mostrarCozinha(idSelecionado = null, fala = null) {
+  const pratoMontado = []; // ids dos ingredientes já postos no prato (até LIMITE_DE_INGREDIENTES)
+
+  // Em cima: o prato com 3 espaços (tocar num espaço tira o ingrediente). Embaixo: a grade
+  // de ingredientes da sacola (tocar põe no prato). O botão "Cozinhar e comer" gasta os
+  // ingredientes, toca a cutscene e guarda os efeitos para a próxima missão.
+  function mostrarPrato(fala = null) {
     const save = obterSaveAtual();
-    const comidasComidas = save.efeitosDaProximaMissao.length;
-    const estaCheio = comidasComidas >= LIMITE_DE_EFEITOS;
-    const celulas = Object.entries(COMIDAS).map(([idDaComida, comida]) => {
-      const podeCozinhar = temMateriais(save.inventario, comida.receita);
+    if (save.efeitosDaProximaMissao.length > 0) {
+      mostrarSubmenu([], (fala ? fala + ' ' : '') + 'Barriga cheia: ' + descreverEfeitos(save.efeitosDaProximaMissao).join(' ') +
+        ' na próxima missão. Agora vá lutar!');
+      return;
+    }
+    const idsDaSacola = Object.keys(INGREDIENTES).filter((id) => (save.inventario[id] || 0) > 0);
+    if (idsDaSacola.length === 0) {
+      mostrarSubmenu([], AVISO_SEM_INGREDIENTES);
+      return;
+    }
+    const noPrato = contarIngredientes(pratoMontado);
+    const pratoCheio = pratoMontado.length >= LIMITE_DE_INGREDIENTES;
+    const celulasDoPrato = [];
+    for (let i = 0; i < LIMITE_DE_INGREDIENTES; i++) {
+      const idNoEspaco = pratoMontado[i];
+      celulasDoPrato.push(idNoEspaco ? {
+        icone: INGREDIENTES[idNoEspaco].icone, nome: INGREDIENTES[idNoEspaco].nome, detalhe: 'tocar tira', estaMarcada: true,
+        aoTocar: () => {
+          pratoMontado.splice(i, 1);
+          mostrarPrato();
+        },
+      } : { icone: '🍽️', nome: 'vazio', detalhe: '', estaApagada: true, aoTocar: () => {} });
+    }
+    const celulasDaSacola = idsDaSacola.map((id) => {
+      const sobra = save.inventario[id] - (noPrato[id] || 0);
       return {
-        icone: comida.icone, nome: comida.nome, detalhe: comida.descricao, estaApagada: !podeCozinhar || estaCheio,
-        estaSelecionada: idDaComida === idSelecionado, aoTocar: () => mostrarCozinha(idDaComida),
+        icone: INGREDIENTES[id].icone, nome: INGREDIENTES[id].nome + ' (' + sobra + ')', detalhe: INGREDIENTES[id].descricao,
+        estaApagada: sobra <= 0 || pratoCheio,
+        aoTocar: () => {
+          if (sobra <= 0 || pratoCheio) return;
+          pratoMontado.push(id);
+          mostrarPrato();
+        },
       };
     });
-    let botaoDeAcao = null;
-    if (idSelecionado) {
-      const comida = COMIDAS[idSelecionado];
-      const podeCozinhar = temMateriais(save.inventario, comida.receita) && !estaCheio;
-      const descricao = comida.nome + ': ' + comida.descricao + '. Preciso de ' + escreverCusto(comida.receita) + '.';
-      botaoDeAcao = criarBotao('Cozinhar e comer', () => {
-        const resultado = cozinharComida(idSelecionado);
-        if (resultado === 'cheio') mostrarCozinha(idSelecionado, 'Chega! Já comeu ' + LIMITE_DE_EFEITOS + '. Agora vá para a missão!');
-        else if (resultado === 'semMateriais') falar('Faltam ingredientes! ' + descricao);
-        else mostrarCozinha(idSelecionado, 'Nham! ' + comida.descricao + ' na próxima missão.');
-      }, podeCozinhar ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
-      fala = fala || descricao;
-    }
-    mostrarGrade(celulas, botaoDeAcao, voltarAoMenu);
-    const efeitos = descreverEfeitos(save.efeitosDaProximaMissao);
-    falar((fala || PERGUNTA_DA_COZINHA) + ' (' + comidasComidas + '/' + LIMITE_DE_EFEITOS + (efeitos.length ? ': ' + efeitos.join(' ') : '') + ')');
+    const botaoDeAcao = criarBotao('Cozinhar e comer', () => {
+      const ingredientes = [...pratoMontado];
+      const resultado = cozinharPrato(ingredientes);
+      if (resultado === 'vazio') {
+        falar('Ponha pelo menos um ingrediente no prato!');
+        return;
+      }
+      if (resultado !== 'comeu') {
+        mostrarPrato();
+        return;
+      }
+      pratoMontado.length = 0;
+      esconderParaACutscene();
+      aoComerPrato(ingredientes, descreverEfeitos(ingredientes).join('  '), () => {
+        listaDoNpc.hidden = false;
+        mostrarPrato('Bom apetite!');
+      });
+    }, pratoMontado.length > 0 ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
+    listaDoNpc.replaceChildren(
+      botaoDeAcao,
+      criarGrade(celulasDaSacola),
+      criarGrade(celulasDoPrato, ' gradeDoPrato'),
+      criarBotao('Voltar', voltarAoMenu)
+    );
+    const efeitos = descreverEfeitos(pratoMontado);
+    falar(fala || (pratoMontado.length > 0 ? 'No prato: ' + efeitos.join(' ') + ' (' + pratoMontado.length + '/' + LIMITE_DE_INGREDIENTES + ')' : PERGUNTA_DO_PRATO));
   }
 
   // ---------- Quadro de missões (GDD 8) ----------

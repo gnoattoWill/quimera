@@ -9,16 +9,16 @@
 ## 1. Visão geral
 - **Nome:** Quimera
 - **Gênero:** action RPG 3D, low poly, em modo retrato.
-- **Premissa:** o personagem nasce num tanque de vidro de um laboratório escondido, onde vivem outras criaturas costuradas. Ele sai em missões para derrotar chefes quiméricos (fauna + folclore brasileiro) e os moradores do laboratório usam as partes desses chefes para criar e melhorar mãos, que são as armas do jogo.
-- **Ciclo principal:** HUB → Quadro de missões → explorar o mapa e lutar → derrotar o chefe e pegar as partes → levar à Costureira (mão nova) ou ao Ferreiro (melhoria) → missões mais difíceis.
+- **Premissa:** o personagem nasce num tanque de vidro de um laboratório escondido, onde vivem outras criaturas costuradas. Ele sai em missões para derrotar chefes quiméricos (fauna + folclore brasileiro) e os moradores do laboratório usam as partes desses chefes para forjar e melhorar **facões**, que são as armas do jogo (um em cada mão).
+- **Ciclo principal:** HUB → Quadro de missões → explorar o mapa e lutar → derrotar o chefe e pegar as partes → levar ao Ferreiro (facão novo ou melhoria) e ao Cozinheiro (prato) → missões mais difíceis.
 
 ## 2. Estilo visual
 - **Personagens:** mistura de punk, fofo, estilizado e atlético.
-- **Marca registrada:** todo personagem tem uma **linha de costura** no meio dos antebraços e no meio das panturrilhas. A costura dos antebraços é onde as mãos são trocadas. A das panturrilhas é só visual.
+- **Marca registrada:** os **cílios de costura** no rosto. O corpo **não tem mais linha de costura** (decisão do dono: removida dos antebraços e das panturrilhas).
 - **NPCs do HUB:** proporções cômicas e exageradas, cada um com um ofício que se vê de longe (ver 7).
 - **Cenário:** steampunk decadente, escuro, místico e mágico, com civilizações destruídas.
 - **Chefes:** grandes, monstruosos, punk e mágicos. São quimeras de fauna brasileira com folclore brasileiro.
-- **Armas (mãos):** todas são leves; o que muda é a aparência, que vem do chefe ou material de origem.
+- **Armas (facões):** todos são leves; o que muda é a aparência, que vem do chefe ou material de origem.
 ### 2.1 Direção de arte (a partir das referências)
 > As referências são só inspiração de estilo. Nunca copiar personagens, criaturas ou artes de outros jogos e animações.
 
@@ -27,8 +27,8 @@
 - **O MODELO 3D é low poly:** poucos polígonos (personagem com cerca de 400 triângulos), formas facetadas com quinas visíveis, como na era PS1/PS2.
 - **Contorno preto grosso** em volta de cada peça, feito com **casco invertido** (cópia da peça um pouco maior, preta, desenhada pelo lado de dentro). Mais grosso na silhueta, na cabeça, no cabelo, nas mãos e nas botas; mais fino nos detalhes. Mechas e orelhas (folhas) também têm contorno, com as pontas afinando como pincelada.
 - **Sombra toon de 2 tons:** cada cor tem só a cor e um tom de sombra, com troca seca entre eles. Cores **chapadas e fortes**, sem ruído. **Degradê só em áreas grandes escolhidas**, como o cabelo (raiz mais escura, ponta mais clara).
-- **Tudo o que é desenhado tem traço preto grosso** (nada de linha fina, hachura ou degradê suave): olhos, sobrancelhas, boca, nariz, orelhas e costuras. Pupilas pequenas, boca grande.
-- **Cílios de costura:** traços grossos e espaçados cruzando a pálpebra, como pontos de linha. Combinam com a costura do corpo e são a marca do Quimera.
+- **Tudo o que é desenhado tem traço preto grosso** (nada de linha fina, hachura ou degradê suave): olhos, sobrancelhas, boca, nariz e orelhas. Pupilas pequenas, boca grande.
+- **Cílios de costura:** traços grossos e espaçados cruzando a pálpebra, como pontos de linha. São a marca do Quimera.
 - **Expressões trocáveis** na hora, só trocando as texturas do rosto: **normal**, **boca aberta** (rindo/gritando) e **olhos fechados** (dormindo). Previstas no guia: olhos esbugalhados (susto) e raiva com dentes em zigue-zague.
 - Texturas pequenas (até 128 px) com pixels nítidos (`NearestFilter`).
 - Charme "estranho-fofo": proporções esquisitas e exageradas que ficam fofas e um pouco inquietantes ao mesmo tempo. Pense num focinho comprido demais ou num olhar vazio.
@@ -48,8 +48,7 @@
 - **Cabelo:** várias **mechas-folha** (folhas finas, sem espessura) em camadas, como escamas, cobrindo a **cabeça inteira**: topo, lados e parte de trás até a **nuca**, com **franja** na testa e **costeletas** na frente das orelhas. Por baixo das mechas há uma casca fina com o mesmo formato da cabeça, para não aparecer pele entre elas. Visto de lado e de trás, o cabelo é maior que o crânio. A linha do cabelo é alta na testa, passa acima das orelhas e desce até a nuca.
 - **Cabeça:** o modelo é um sólido de poucos lados (4 ou 6) com uma **face reta e larga na frente**. O **rosto é desenhado** nessa face com traço grosso: olhos de cartoon bem separados, com contorno preto forte, pupila pequena e cílios de costura; sobrancelhas em pincelada grossa; boca grande. O nariz pode ser um traço desenhado ou uma peça low poly com narinas desenhadas.
 - **Orelhas:** polígonos-folha (finos, sem espessura) com a parte de dentro desenhada (dobras em sombra translúcida, que combina com qualquer cor de pele).
-- **Costura** no meio dos antebraços e das panturrilhas, sempre visível: cicatriz chapada com pontos pretos grossos desenhados na frente do membro.
-- **Mãos são peças separadas**, encaixadas no fim do antebraço, para serem trocadas pelas armas.
+- **Mãos são peças separadas**, encaixadas no fim do antebraço. Os **facões** ficam presos no punho fechado (ver 9.1).
 - **Esqueleto de juntas:** quadril, tronco, cabeça, ombros, cotovelos, encaixes das mãos, pernas, joelhos e tornozelos. A animação dobra essas juntas por código, sem arquivos de animação.
 
 **Animações (atléticas e bem exageradas, estilo plataforma 3D dos anos 90)**
@@ -78,7 +77,7 @@
 ### 2.2 Como chegar nesse visual no Three.js
 - **Sem visual pixelado** (decisão do dono): renderizar em resolução cheia com bordas suavizadas (antialias), limitando a densidade de pixels a 2x para manter o desempenho no celular. O lado retrô vem dos modelos facetados e das texturas pintadas à mão.
 - Texturas pequenas (até 128 px) com `THREE.NearestFilter` (MODELAGEM.md 6).
-- Os desenhos do rosto e das costuras são feitos pelo próprio jogo com o Canvas 2D do navegador (traço preto grosso, cores chapadas), uma vez só, e usados como textura com fundo transparente em planos colados no modelo (`js/texturasDoRosto.js`). Assim não é preciso guardar imagens e cada desenho pode ganhar variações facilmente.
+- Os desenhos do rosto são feitos pelo próprio jogo com o Canvas 2D do navegador (traço preto grosso, cores chapadas), uma vez só, e usados como textura com fundo transparente em planos colados no modelo (`js/texturasDoRosto.js`). Assim não é preciso guardar imagens e cada desenho pode ganhar variações facilmente.
 - **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
 - Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
 - Brilhos neon com materiais emissivos e sprites aditivos para faíscas e chamas, sem pós-processamento pesado.
@@ -90,12 +89,12 @@
 - **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
 - **Despertar no HUB** (ao criar o personagem ou escolher um save): o jogador começa dormindo, flutuando dentro do tanque dele no laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves **dormindo de olhos fechados** (ou a silhueta, se vazios).
 - **Navegação:** um tanque fica em foco no centro, com os vizinhos aparecendo nas bordas. **Deslizar para a esquerda/direita** troca o tanque em foco e **tocar** escolhe o tanque. Pontinhos (● ○ ○) mostram em qual dos 3 tanques o jogador está.
-- **Visual:** tanque com save mostra o personagem flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois. São os mesmos tanques que o jogador vê depois no Laboratório do HUB.
+- **Visual:** tanque com save mostra o personagem flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois. São os mesmos tanques que o jogador vê depois no lugar dos Tanques do HUB.
 - **Apagar save:** botão **"Apagar save"** na tela, visível só quando o tanque em foco tem save. Pede confirmação antes de apagar.
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
 ### 3.1 HUB em lugares
-- O HUB (o laboratório) é dividido em até **4 lugares**, dispostos em **círculo** em volta do centro da sala, nesta ordem (arrastando para a direita): **Tanques**, **Portão**, **Laboratório** e **Oficina**. Do último volta ao primeiro.
+- O HUB (o laboratório) é dividido em até **3 lugares**, dispostos em **círculo** em volta do centro da sala, nesta ordem (arrastando para a direita): **Tanques**, **Portão** e **Oficina** (o lugar Laboratório foi removido junto com a Costureira e o Armário de braços). Do último volta ao primeiro.
 - Só aparecem os lugares que já têm algum NPC liberado (ver 3.2); os lugares visíveis dividem o círculo em partes iguais e as **bolinhas** aumentam quando um lugar novo aparece.
 - **Tanques:** lugar só dos 3 tanques de vidro dos saves, sem NPC.
 - **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e os **2 NPCs do lugar** ficam atrás dele, um de cada lado, com o nome escrito em cima (só os já liberados, ver 3.2).
@@ -110,7 +109,7 @@
 - No HUB **não há joystick** nem pinça: arrastar só gira entre os lugares e tocar num NPC abre o menu dele.
 - **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio do lugar dos **Tanques** e o controle começa.
 - **Volta da missão:** o jogador aparece no **Portão**, sem o despertar.
-- Cenário provisório: Laboratório com mesa de costura (rolo de tecido e carretel); Oficina com forja, bigorna e mesa de frascos; Portão com um portão grande de pedra e um toco; colunas de pedra entre os lugares. Arte final na etapa 20.
+- Cenário provisório: Oficina com forja, bigorna e mesa de frascos; Portão com um portão grande de pedra e um toco; colunas de pedra entre os lugares. Arte final na etapa 20.
 - Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
 
 ### 3.2 NPCs liberados aos poucos
@@ -120,10 +119,8 @@
 |---|---|
 | Quadro de missões | sempre |
 | Contador de histórias | completou a 1ª missão |
-| Cozinheiro | tem materiais para cozinhar alguma comida |
-| Ferreiro | tem algum material de melhoria (ex.: sucata) |
-| Costureira | tem alguma parte de chefe que serve para criar mão |
-| Armário de braços | tem uma mão nova (mais que as 2 iniciais) |
+| Cozinheiro | tem algum ingrediente (carne, fungo ou erva) |
+| Ferreiro | tem algum material de melhoria (ex.: sucata) ou alguma parte de chefe que serve para forjar facão |
 
 - A verificação acontece ao voltar da missão, ao acordar no tanque e ao fechar o menu de um NPC.
 - Quando um NPC é liberado aparece um **aviso** (ex.: "Novo: Cozinheiro na Oficina!"). Liberado, ele **fica para sempre** (guardado no save), mesmo se os materiais acabarem.
@@ -137,7 +134,6 @@
 - **Botões:** na lista de categorias, **Voltar** (volta aos tanques) e **Criar save**. Dentro da grade de opções, **Cancelar** (desfaz) e **Escolher** (fica com a opção marcada); tocar numa opção só experimenta no personagem.
 - Ao tocar numa categoria, aparece uma **grade com prévias** das opções.
 - **Categorias:** cor da pele, formato da cabeça, cabelo, sobrancelha, olhos, nariz, boca.
-- A linha de costura nos antebraços e nas panturrilhas aparece sempre e não pode ser removida.
 - Ao confirmar, o personagem **desperta no tanque do HUB** (ver seção 3).
 
 ### 4.1 Nome
@@ -197,8 +193,8 @@
 
 ### 5.2 Modo de ataque (missões)
 - **Nas missões o jogador está sempre no modo de ataque.** Não existe modo normal nas missões nem gesto para trocar de modo. No HUB não há combate (ver 5.1).
-- Com o modo de ataque, o personagem fica de **guarda relaxada**: braços baixos, meio dobrados e um pouco abertos, garras abaixo da barriga, tronco levemente curvado.
-- Os cotovelos nunca dobram demais (nem correndo de guarda), para a mão e as garras não entrarem no braço.
+- Com o modo de ataque, o personagem fica de **guarda relaxada**: braços baixos, meio dobrados e um pouco abertos, facões abaixo da barriga, com as lâminas um pouco abertas para fora, tronco levemente curvado.
+- Os cotovelos nunca dobram demais (nem correndo de guarda), para a mão e o facão não entrarem no braço.
 
 | Gesto | Ação |
 |---|---|
@@ -242,14 +238,12 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. NPCs do HUB
-O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre **6 NPCs**, dois em cada lugar do HUB, menos nos Tanques (ver 3.1):
+O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre NPCs, dois em cada lugar do HUB, menos nos Tanques (ver 3.1). A Costureira e o Armário de braços foram removidos (decisão do dono): o **Ferreiro faz tudo** com os facões. Hoje são **4 NPCs**:
 
 | Lugar | NPC | O que faz |
 |---|---|---|
-| Laboratório | **Costureira** | **Braços novos:** cria mãos novas com partes de chefe (ver 11.2) |
-| Laboratório | **Armário de braços** (objeto) | **Braço direito / Braço esquerdo:** escolher qual mão vai em cada braço |
-| Oficina | **Ferreiro** | **Melhorias:** melhora mãos que o jogador já tem |
-| Oficina | **Cozinheiro** | **Cozinhar:** cozinha comidas com materiais de coleta, comidas na hora, antes da missão (ver 10.2) |
+| Oficina | **Ferreiro** | **Facões novos** (forja com partes de chefe), **Melhorias** e **Equipar facões** (qual facão vai em cada mão) (ver 11.2) |
+| Oficina | **Cozinheiro** | **Montar prato:** junta até 3 ingredientes num prato e o jogador come na hora, antes da missão (ver 10.2) |
 | Portão | **Quadro de missões** (objeto) | escolher a dificuldade e a missão (ver 8) |
 | Portão | **Contador de histórias** | **Ouvir uma dica** (dicas do jogo) e **Conversar** (histórias do mundo) |
 
@@ -258,21 +252,25 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Pessoas** cumprimentam no balão de fala (uma frase sorteada) e a lista tem as opções delas + **Conversar** + **Sair**.
 - **Objetos** não falam: no lugar do balão aparece uma **placa de madeira** com o título, e a lista tem as opções + **Sair**. O Quadro de missões já abre direto nas dificuldades.
 - **Conversar:** a lista some, o NPC vai para o **centro da tela** e aparece o **balão de fala no topo**, com **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o NPC gesticula (balança a cabeça e mexe o braço); tocar no balão mostra o texto inteiro na hora.
-- **Grade de itens** (decisão do dono): criar ou escolher um item (Cozinheiro, Costureira, Ferreiro e Armário) mostra uma **grade de quadradinhos** em 2 colunas, cada um com **ícone, nome e uma linha de detalhe** (efeito, dano ou "faltam materiais"). O que não dá para fazer fica apagado.
+- **Grade de itens** (decisão do dono): criar ou escolher um item (Cozinheiro e Ferreiro) mostra uma **grade de quadradinhos** em 2 colunas, cada um com **ícone, nome e uma linha de detalhe** (efeito, dano ou "faltam materiais"). O que não dá para fazer fica apagado.
   - **Tocar** num quadradinho **seleciona** (fica verde) e o balão mostra os detalhes (receita, dano antes → depois, custo).
-  - O **botão da ação** (**Cozinhar e comer**, **Criar**, **Melhorar**) fica **embaixo da grade**, perto do polegar, e **Voltar** em cima.
-  - No **Armário**, tocar já coloca a mão no braço (a mão do braço fica com borda amarela e ✓).
-  - Ícones provisórios: ✋ mão inicial, 🐾 Garras do Capelobo; comidas na tabela do 10.2.
-- **Cozinhar** (Cozinheiro): grade com todas as comidas. Cozinhar **gasta os materiais e o jogador come na hora**: não existe estoque de comida (decisão do dono). O balão mostra quantas já comeu e os efeitos somados (ex.: "2/3: ⚔️ +50%").
-- **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
+  - O **botão da ação** (**Cozinhar e comer**, **Forjar**, **Melhorar**) fica **embaixo da grade**, perto do polegar, e **Voltar** em cima.
+  - Em **Equipar facões**, o jogador escolhe **Mão direita** ou **Mão esquerda** e tocar num facão da grade já coloca na mão (o facão da mão fica com borda amarela e ✓).
+  - Ícones provisórios: 🔪 Facão, 🗡️ Facão do Capelobo; ingredientes na tabela do 10.2.
+- **Montar prato** (Cozinheiro): embaixo, a grade dos ingredientes que o jogador tem; em cima, o **prato com 3 espaços** redondos. Tocar num ingrediente põe no prato; tocar no prato tira. O balão mostra os efeitos somados. **Cozinhar e comer** gasta os ingredientes e o jogador come na hora (não existe estoque de comida). Depois de comer, o Cozinheiro diz que a barriga está cheia até a próxima missão.
+- **Facões novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
 - **Modelos provisórios** (formas simples, MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`:
-  - Costureira: vestido vermelho, coque, agulha gigante e carretel.
   - Ferreiro: avental de couro, barba e martelo.
   - Cozinheiro: dólmã branco, chapéu de cozinheiro, bigode, lenço vermelho, concha de pau e frigideira. Atrás dele, um fogão de pedra com caldeirão de sopa e uma panela.
   - Contador de histórias: capuz roxo, barba longa e livro.
-  - Armário de braços: armário aberto com braços pendurados num cabide.
   - Quadro de missões: quadro de madeira com papéis pregados.
-  - Visualizador: `index.html?visualizar=costureira` (ou `ferreiro`, `cozinheiro`, `contadorDeHistorias`, `armarioDeBracos`, `quadroDeMissoes`).
+  - Visualizador: `index.html?visualizar=ferreiro` (ou `cozinheiro`, `contadorDeHistorias`, `quadroDeMissoes`).
+
+### 7.1 Cutscenes rápidas
+- Cada interação importante tem uma **cutscene curta (~2 s)** com faixas pretas de cinema. **Um toque na tela pula** para o fim (decisão do dono). Código: `js/cutscenes.js`.
+- **Cozinhar e comer** (2,1 s): o Cozinheiro mexe a panela, os ingredientes do prato caem nela ("Mexendo...") e aparece "🍲 Nham!" com os efeitos.
+- **Forjar facão** (2,3 s): o Ferreiro dá 3 marteladas, com faíscas e um tremor da câmera em cada batida; depois o facão novo aparece girando no meio da tela, com o nome embaixo.
+- **Entrar numa missão** (1,9 s): o personagem corre para o Portão, aparece o nome da missão com "Partindo..." e a tela escurece; a missão começa clareando.
 
 ## 8. Missões
 - **Dificuldades:** de 1 a 5 estrelas. Cada dificuldade tem uma lista de missões.
@@ -320,22 +318,23 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Botão "Voltar ao HUB" (provisório, de teste):** sai da missão a qualquer momento guardando a coleta.
 
 ## 9. Combate
-### 9.1 Armas (mãos)
-- As armas são as **mãos** (direita e esquerda, customizáveis separadamente).
-- O personagem **começa o jogo com as próprias mãos**, que são armas leves.
-- A aparência de cada arma vem do chefe derrotado: mão, faca, martelo, garra ou o que for a característica mais marcante dele.
+### 9.1 Armas (facões)
+- As armas são **facões**, **um em cada mão** (direita e esquerda, escolhidos separadamente). Não há mais ataque com punhos nem mãos trocáveis (decisão do dono).
+- O personagem **começa o jogo com dois facões comuns** (aço, guarda de latão e cabo de madeira).
+- A aparência de cada facão vem do chefe derrotado (ex.: Facão do Capelobo, de osso, com dentes no dorso e cabo de pelo).
+- **Modelo:** o facão fica no punho fechado, com a lâmina continuando o antebraço, a ponta um pouco para a frente e para fora (em V) e o fio virado para fora, para a parte larga da lâmina aparecer de frente e de costas. Código: `js/armas.js`.
 
 - **Só existem armas leves:** 1 toque = 1 golpe, com **1x o dano base**. Não há armas médias, pesadas nem carga.
-- O que varia entre as mãos: **aparência, dano base, raridade e status** (ver 9.5).
-- **Dano base:** vem da origem da arma (o chefe ou material). As mãos iniciais dão **40**.
+- O que varia entre os facões: **aparência, dano base, raridade e status** (ver 9.5).
+- **Dano base:** vem da origem da arma (o chefe ou material). Os facões iniciais dão **40**.
 - **Direção:** o golpe sai para onde o personagem está virado. Com a **mira travada**, o personagem se vira para o alvo a cada golpe.
 
 ### 9.2 Alternância
-- As mãos sempre se revezam entre **direita e esquerda**. Não há outros modos.
+- Os facões sempre se revezam entre **direita e esquerda**. Não há outros modos.
 - Uma mão precisa **terminar o golpe** antes de passar a vez para a outra. Um toque durante o golpe fica guardado e sai assim que a mão termina.
-- **Valores atuais do golpe** (mãos iniciais): dano 40, golpe de 0,22 s (antes 0,34 s; é o tempo até o próximo golpe sair), avanço do corpo 0,3 m, alcance 1,35 m, pausa no acerto 0,06 s, tremor fraco. Golpeando, o personagem anda a 50% da velocidade.
-- **Os golpes são arranhões de garra, não socos** (até com a mão inicial). Preparo: a garra sobe por fora, acima do ombro, e o tronco torce. Arranhão: a mão desce na diagonal cruzando a frente do corpo, com passada, quadril e ombro girando. Depois, recuperação.
-- **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme** e aparece uma **marca de arranhão** (3 riscos desenhados com traço preto grosso) no ponto do golpe. A mão direita risca de cima à direita para baixo à esquerda; a esquerda, espelhado.
+- **Valores atuais do golpe** (facões iniciais): dano 40, golpe de 0,22 s (antes 0,34 s; é o tempo até o próximo golpe sair), avanço do corpo 0,3 m, alcance 1,35 m, pausa no acerto 0,06 s, tremor fraco. Golpeando, o personagem anda a 50% da velocidade.
+- **Os golpes são cortes de facão.** Preparo: o facão sobe por fora, acima do ombro, e o tronco torce. Corte: a mão desce na diagonal cruzando a frente do corpo, com passada, quadril e ombro girando. Depois, recuperação.
+- **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme** e aparece uma **marca de corte** (1 risco desenhado com traço preto grosso) no ponto do golpe. A mão direita risca de cima à direita para baixo à esquerda; a esquerda, espelhado.
 
 ### 9.3 Stamina
 - **Cada golpe gasta stamina.** Ela **recupera** quando o jogador fica um tempinho sem atacar.
@@ -374,17 +373,17 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 - Afetam o jogador e os inimigos.
 - Chefes podem causar status com seus ataques (ver biomas).
-- **Mãos feitas de um chefe têm o mesmo status que ele.** Exemplo: a mão da Mula-sem-cabeça causa fogo.
+- **Facões feitos de um chefe têm o mesmo status que ele.** Exemplo: o facão da Mula-sem-cabeça causa fogo.
 
 ## 10. Itens
 ### 10.1 Materiais de coleta
 | Tipo | Uso |
 |---|---|
-| **Metais** | melhorias de mãos |
-| **Ervas** | Ensopado de ervas e Suco de ervas |
-| **Fungos** | Espetinho de cogumelo e Suco de ervas (e itens de status na etapa 17) |
-| **Carne** (drop dos mobs) | Carne assada e Ensopado de ervas |
-| **Partes de chefes** | criar mãos novas e melhorar a mão do mesmo chefe (Capelobo: pelo e garra) |
+| **Metais** | melhorias de facões |
+| **Ervas** | ingrediente do prato (Erva medicinal) |
+| **Fungos** | ingrediente do prato (Fungo de árvore; itens de status na etapa 17) |
+| **Carne** (drop dos mobs) | ingrediente do prato |
+| **Partes de chefes** | forjar facões novos e melhorar o facão do mesmo chefe (Capelobo: pelo e garra) |
 
 - **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
 - Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
@@ -405,62 +404,60 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Visualizador: `index.html?visualizar=materiais` (pontos atrás, materiais soltos na frente).
 - Materiais dos outros biomas: [A DEFINIR]
 
-### 10.2 Comidas
-- O **Cozinheiro** (Oficina) cozinha **comidas** com **materiais de coleta** (antes eram tônicos; decisão do dono).
-- **Cozinhar = comer:** ao cozinhar, os materiais são gastos e o jogador **come na hora**, no HUB. Não existe estoque de comida pronta. O efeito vale a **próxima missão inteira**.
-  - Até **3 comidas por missão**, no total. Dá para repetir a mesma, e os efeitos **se somam** (2 Espetinhos de cogumelo = +50% de dano).
-  - Os efeitos ligam no começo da missão e **acabam com ela**: ao cumprir, desmaiar ou voltar pelo botão.
-  - O **Treino** e os **tutoriais** não usam nem gastam os efeitos (ficam guardados para a próxima missão de verdade).
+### 10.2 Prato (comida)
+- A comida é **uma só: o prato**, que o jogador monta com os ingredientes (decisão do dono). Não há mais receitas fixas.
+- O **Cozinheiro** (Oficina) tem **Montar prato**: o prato tem **3 espaços**, e cada espaço leva um ingrediente de coleta. Dá para repetir o mesmo ingrediente, e os efeitos **se somam** (2 Fungos = +50% de dano).
+- **Cozinhar = comer:** ao tocar em **Cozinhar e comer**, os ingredientes são gastos e o jogador **come na hora**, no HUB (com a cutscene do 7.1). Não existe estoque de comida pronta. **Um prato por missão.**
+  - O efeito vale a **próxima missão inteira**: liga no começo e **acaba com ela** (ao cumprir, desmaiar ou voltar pelo botão).
+  - O **Treino** e os **tutoriais** não usam nem gastam o prato (fica guardado para a próxima missão de verdade).
   - No HUB, a **barra "Próxima missão"** no alto mostra os efeitos guardados (ver 3.1). Na missão, os ícones ficam embaixo da stamina (ver 6).
-- **Comidas** (valores para ajustar testando, em `js/itens.js`):
+- **Ingredientes** (valores para ajustar testando, em `js/itens.js`):
 
-| Comida | Receita | Efeito na próxima missão |
-|---|---|---|
-| 🍖 **Carne assada** | 2 Carne | +30 de vida máxima |
-| 🍲 **Ensopado de ervas** | 2 Erva medicinal + 1 Carne | +60 de vida máxima |
-| 🍢 **Espetinho de cogumelo** | 2 Fungo de árvore | +25% de dano |
-| 🥤 **Suco de ervas** | 1 Erva medicinal + 1 Fungo de árvore | +20% de velocidade |
+| Ingrediente | Efeito de cada um no prato |
+|---|---|
+| 🍖 **Carne** | +30 de vida máxima |
+| 🍄 **Fungo de árvore** | +25% de dano |
+| 🌿 **Erva medicinal** | +20% de velocidade |
 
 - **Vida máxima:** a missão já começa com a barra cheia na vida nova (ex.: 130 / 130).
-- Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos [A DEFINIR: se também viram comidas comidas antes].
+- Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos [A DEFINIR: se também viram ingredientes do prato].
 
 ## 11. Progressão
 1. O jogador derrota um chefe.
 2. O chefe deixa **partes incomuns** (drops com chance, não garantidos).
-3. O jogador leva as partes para o laboratório.
-4. A **Costureira** cria uma **mão nova** com a aparência do chefe, ou o **Ferreiro** **melhora uma mão antiga** usando partes do mesmo monstro.
+3. O jogador leva as partes para a Oficina.
+4. O **Ferreiro** **forja um facão novo** com a aparência do chefe ou **melhora um facão antigo** usando partes do mesmo monstro.
 5. Novas missões são liberadas, com monstros mais fortes.
-- O personagem **não tem nível**. Ele fica mais forte com mãos novas e melhoradas.
+- O personagem **não tem nível**. Ele fica mais forte com facões novos e melhorados.
 
 ### 11.1 Raridade e melhorias
-| Raridade da mão | Nível máximo de melhoria |
+| Raridade do facão | Nível máximo de melhoria |
 |---|---|
 | Comum | 7 |
 | Incomum | 5 |
 | Rara | 3 |
 
-- Mãos incomuns e raras **já começam mais fortes**. No nível máximo, as três raridades ficam com **força parecida**.
+- Facões incomuns e raros **já começam mais fortes**. No nível máximo, as três raridades ficam com **força parecida**.
 - Cada melhoria **custa mais** que a anterior e exige **materiais cada vez mais raros** (metais + partes do chefe correspondente).
-- **A dificuldade da missão define a raridade** da mão feita com aquele chefe. Sugestão: ★1–2 comum, ★3–4 incomum, ★5 rara [PROPOSTA]. Por enquanto só há missões ★, então toda mão criada é **comum** (as partes ainda não guardam de que dificuldade vieram).
+- **A dificuldade da missão define a raridade** do facão feito com aquele chefe. Sugestão: ★1–2 comum, ★3–4 incomum, ★5 rara [PROPOSTA]. Por enquanto só há missões ★, então todo facão forjado é **comum** (as partes ainda não guardam de que dificuldade vieram).
 
-### 11.2 Mãos criadas (etapa 15)
-- **Cada mão criada é uma só:** vai num braço de cada vez. Para ter a mesma mão nos dois braços, a Costureira cria duas. As duas **mãos iniciais** existem sempre.
+### 11.2 Facões forjados (etapa 15; facões no lugar das mãos na 16.5)
+- **Cada facão é um só:** vai numa mão de cada vez. Para ter o mesmo facão nas duas mãos, o Ferreiro forja dois. Os dois **facões iniciais** existem sempre.
 - **Dano:** dano base × (1 + bônus da raridade + 10% por nível). Bônus: comum 0, incomum +20%, rara +40%.
 
-| Mão | Dano base | Para criar | Partes nas melhorias |
+| Facão | Dano base | Para forjar | Partes nas melhorias |
 |---|---|---|---|
-| Mão inicial | 40 | (já vem) | só sucata de latão |
-| Garras do Capelobo | 55 | 2 Pelos do Capelobo + 1 Garra do Capelobo | pelo (e garra a partir do +4) |
+| 🔪 Facão | 40 | (já vem) | só sucata de latão |
+| 🗡️ Facão do Capelobo | 55 | 2 Pelos do Capelobo + 1 Garra do Capelobo | pelo (e garra a partir do +4) |
 
-- **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). As mãos iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
-- **A mão nova troca o braço da costura para baixo:** a metade de baixo do antebraço e a mão. A metade de cima continua de pele.
-- **Visual da Garras do Capelobo:** antebraço peludo marrom a partir da costura, com tufos de pelo espetados na emenda; mão peluda, pulseira de latão no pulso e três garras de osso saindo dos nós dos dedos (a do meio maior).
-- **Tanques:** o personagem de cada save aparece no tanque com as mãos que tem equipadas. Dentro do tanque (boiando e na queda do despertar) os braços ficam perto do corpo, para as garras não atravessarem o vidro.
-- **Nos NPCs do HUB (ver 7):**
-  - **Braços novos** (Costureira): mostra as mãos para as quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Criar** gasta as partes. Depois a Costureira lembra de ir ao **Armário de braços** para equipar.
-  - **Melhorias** (Ferreiro): mostra as mãos que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
-  - **Braço direito/esquerdo** (Armário de braços): lista todas as mãos com o dano; **✓** na que está no braço. Tocar equipa na hora (o personagem no meio do lugar já aparece com a mão nova). Se a mão estava no outro braço, os dois braços trocam.
-- **Save (versão 5):** `maos` (lista com id, tipo, raridade e nível), `maoDireita`, `maoEsquerda` e `proximoIdDeMao`.
+- **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). Os facões iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
+- **Visual do Facão do Capelobo:** lâmina de osso mais larga e comprida, com a ponta curvada, três dentes de osso no dorso e cabo enrolado em pelo marrom.
+- **Tanques:** dentro dos tanques os personagens aparecem **sem os facões** (não atravessam o vidro). Os facões aparecem quando o personagem sai do tanque.
+- **No Ferreiro (ver 7):**
+  - **Facões novos:** mostra os facões para os quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Forjar** gasta as partes e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de usar **Equipar facões**.
+  - **Melhorias:** mostra os facões que ainda não estão no nível máximo e para os quais há pelo menos um material. Mostra o dano antes → depois e o custo.
+  - **Equipar facões:** escolher **Mão direita** ou **Mão esquerda** e depois o facão na grade, com o dano; **✓** no que está na mão. Tocar equipa na hora (o personagem no meio do lugar já aparece com o facão novo). Se o facão estava na outra mão, as duas mãos trocam.
+- **Save (versão 10):** `armas` (lista com id, tipo, raridade e nível), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Saves antigos são convertidos: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
 - São **animais da fauna do bioma** do mapa, na versão sombria e steampunk do jogo [PROPOSTA]. Exemplos: emas e seriemas no Cerrado, cachorros-do-mato na Caatinga, piranhas e capivaras no Pantanal.
@@ -561,7 +558,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 
 ## 14. Perguntas em aberto
 - O que os NPCs falam: por enquanto, frases fixas sorteadas (ver 7). Mais tarde: mudar conforme o progresso?
-- Nomes próprios e arte final dos NPCs do HUB (hoje são só o ofício: Costureira, Ferreiro...).
+- Nomes próprios e arte final dos NPCs do HUB (hoje são só o ofício: Ferreiro, Cozinheiro...).
 - Lista de mobs de cada bioma. (Cerrado: seriema já feita; os outros ainda em aberto.)
 - Nomes e lista de materiais (metais, ervas, fungos) de cada bioma.
 
@@ -572,6 +569,6 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Missões completas (`missoesCompletas`: lista com o id de cada missão completada; a dificuldade liberada é calculada a partir dela). Save versão 4.
 - Mapas liberados (vêm das dificuldades liberadas)
 - Inventário de partes de chefes e itens de coleta
-- Comidas já comidas para a próxima missão (`efeitosDaProximaMissao`, até 3). Save versão 9: não há mais estoque de itens; tônicos guardados em saves antigos voltaram a ser os materiais da receita.
+- Prato comido para a próxima missão (`efeitosDaProximaMissao`: os ids dos até 3 ingredientes). Save versão 10: as comidas antigas guardadas viraram o ingrediente principal delas (Carne assada e Ensopado → carne, Espetinho → fungo, Suco → erva).
 - NPCs liberados (`npcsLiberados`, ver 3.2). Save versão 8.
-- Mãos criadas (raridade e nível de melhoria de cada uma) e mãos equipadas (direita e esquerda)
+- Facões forjados (raridade e nível de melhoria de cada um) e facões equipados (mão direita e esquerda). Save versão 10; a Costureira e o Armário de braços saem da lista de NPCs liberados.

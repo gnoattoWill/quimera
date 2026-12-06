@@ -8,7 +8,7 @@ import { criarCamera, ajustarNeblinaACamera } from './camera.js';
 import { criarJogador } from './jogador.js';
 import { criarDespertar } from './despertar.js';
 import { mostrarPessoaNoTanque, posicionarAberturaDoTanque, animarTanque } from './tanqueDeVidro.js';
-import { obterSaveDoTanque, obterMaosEquipadas } from './save.js';
+import { obterSaveDoTanque } from './save.js';
 
 const RAIO_DE_COLISAO_DO_TANQUE_FECHADO = 0.8;
 
@@ -41,7 +41,7 @@ export function mostrarSavesNosTanques(mundo) {
     posicionarAberturaDoTanque(tanque, 0, 1, 0);
     obstaculo.raio = RAIO_DE_COLISAO_DO_TANQUE_FECHADO;
     const save = obterSaveDoTanque(i);
-    mostrarPessoaNoTanque(tanque, save ? save.aparencia : null, 'olhosFechados', obterMaosEquipadas(save));
+    mostrarPessoaNoTanque(tanque, save ? save.aparencia : null, 'olhosFechados');
   }
 }
 

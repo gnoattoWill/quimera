@@ -30,6 +30,7 @@
 - [x] 16.2. Tônicos: itens tomados com o Cozinheiro antes da missão (até 3, valem a missão toda), barra de efeitos no HUB, sem setas no HUB, Quadro só com dificuldades disponíveis e nomes descritivos (GDD 10.2).
 - [x] 16.3. HUB na ordem Tanques, Portão, Laboratório, Oficina; listas de opções de baixo para cima; NPCs liberados aos poucos num save novo, conforme os materiais (GDD 3.2).
 - [x] 16.4. Comidas no lugar dos tônicos (cozinhar = comer), grade de itens nos menus dos NPCs e pasta de missões tutoriais no Quadro (GDD 7, 8.1 e 10.2).
+- [x] 16.5. Facões no lugar das mãos (Ferreiro forja, melhora e equipa; Costureira, Armário e Laboratório removidos), prato com 3 ingredientes, cutscenes rápidas (comer, forjar, entrar na missão) e corpo sem costura (GDD 7, 7.1, 9.1, 10.2 e 11.2).
 - [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
 
 ## Mundo

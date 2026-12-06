@@ -1,5 +1,5 @@
 // O HUB: o laboratório com os 3 tanques, feito com formas simples por enquanto.
-// Os lugares em volta (Laboratório, Oficina, Portão) e os NPCs ficam em lugaresDoHub.js.
+// Os lugares em volta (Portão, Oficina) e os NPCs ficam em lugaresDoHub.js.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { criarTanqueDeVidro } from './tanqueDeVidro.js';

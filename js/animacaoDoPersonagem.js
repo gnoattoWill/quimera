@@ -228,7 +228,7 @@ export function somarPoseAgachado(partes, quantoAgachado) {
 // ---------- Poses de combate (somadas por cima da animação normal) ----------
 
 // Guarda do modo de ataque: relaxada, braços meio dobrados e um pouco abertos,
-// garras abaixo da barriga, prontas para arranhar (antes eram punhos na frente do rosto). peso: 0 a 1.
+// facões abaixo da barriga, prontos para cortar (antes eram punhos na frente do rosto). peso: 0 a 1.
 export function somarPoseDeGuarda(partes, peso) {
   if (!partes || peso <= 0) return;
   partes.ombroDireito.rotation.x -= 0.2 * peso;
@@ -253,8 +253,8 @@ function misturar(objeto, propriedade, alvo, peso) {
   objeto[propriedade] += (alvo - objeto[propriedade]) * peso;
 }
 
-// Arranhão de garra, com o corpo inteiro (substitui a pose dos braços, tronco e pernas).
-// Todos os golpes são arranhões, até com a mão inicial: a mão desce na diagonal, de cima e de
+// Corte de facão, com o corpo inteiro (substitui a pose dos braços, tronco e pernas).
+// Todos os golpes são cortes de facão: a mão desce na diagonal, de cima e de
 // fora para baixo e para o outro lado, cortando na frente do corpo.
 // - recuo (0 a 1): braço levantado alto e aberto, cotovelo dobrado, tronco torcido para trás;
 // - extensao (0 a 1): o braço desceu cruzando o corpo, tronco girando junto, passo à frente;

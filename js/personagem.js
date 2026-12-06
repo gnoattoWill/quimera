@@ -6,16 +6,16 @@
 //   no cabelo, nas mãos e nas botas; mais fino nos detalhes);
 // - sombra TOON de 2 tons (cor + um tom de sombra) e cores chapadas; degradê só no cabelo;
 // - rosto desenhado com traço grosso (texturasDoRosto.js), com EXPRESSÕES trocáveis;
-// - esqueleto de juntas, animado girando as peças; mãos em encaixes separados (viram armas);
+// - esqueleto de juntas, animado girando as peças; mãos em encaixes separados (seguram os facões);
 // - orçamento: cerca de 400 triângulos (sem contar o contorno).
 //
-// Marca registrada (GDD 2): costura no meio dos antebraços e das panturrilhas.
+// Sem costuras no corpo (decisão do dono); os cílios do rosto continuam em forma de costura.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { completarAparencia, obterCorDaPele } from './aparencia.js';
 import {
   obterTexturaDoOlho, oOlhoBrilha, obterTexturaDaSobrancelha, obterTexturaDaBoca, obterTexturaDaBocaAberta,
-  obterTexturaDoNariz, obterTexturaDaOrelha, obterTexturaDaCostura,
+  obterTexturaDoNariz, obterTexturaDaOrelha,
 } from './texturasDoRosto.js';
 import {
   anelChanfrado, anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D, criarFolha, criarQuadrado,
@@ -48,8 +48,8 @@ const ALTURA_DO_OMBRO_NO_TRONCO = 0.34; // medida a partir do quadril
 const LARGURA_DOS_OMBROS = 0.3; // distância do centro até cada ombro
 const COMPRIMENTO_DO_BRACO = 0.2;
 const COMPRIMENTO_DO_ANTEBRACO = 0.2;
-export const METADE_DO_ANTEBRACO = COMPRIMENTO_DO_ANTEBRACO / 2; // da costura até o pulso
-export const RAIO_DA_COSTURA = 0.1; // grossura do antebraço na linha da costura
+export const METADE_DO_ANTEBRACO = COMPRIMENTO_DO_ANTEBRACO / 2; // do meio do antebraço até o pulso
+const RAIO_DO_MEIO_DO_ANTEBRACO = 0.1; // grossura do antebraço no meio dele
 const ALTURA_DA_CABECA_NO_TRONCO = 0.74;
 const ESCALA_DA_CABECA = 0.74; // a cabeça é desenhada com raio ~0.4 e encolhida para ~1/3 da altura
 const AUMENTO_DA_NUCA = 1.08; // a parte de trás do crânio é um pouco mais funda que a da frente
@@ -254,16 +254,6 @@ const criarPolegar = (lado) => criarPecaPorAneis([
   { y: -0.04, pontos: [[-lado * 0.04, 0.03], [-lado * 0.1, 0.03], [-lado * 0.07, 0.075]] },
 ], { fecharEmCima: false });
 
-// Costura desenhada colada na frente do membro (2 triângulos)
-function criarCostura(raioDoMembro, opcoes, posicaoY) {
-  if (opcoes.materialUnico) return new THREE.Group();
-  const costura = criarPeca(obterGeometria('quadradoDoDesenho', criarQuadrado), obterMaterialDeDesenho(obterTexturaDaCostura(), opcoes));
-  // A face da frente de um membro de 4 lados fica a raio * cos(45°) do centro
-  costura.position.set(0, posicaoY, raioDoMembro * Math.SQRT1_2 + 0.004);
-  costura.scale.set(raioDoMembro * 1.4, 0.05, 1);
-  return costura;
-}
-
 // ======================================================================
 // Corpo inteiro
 // ======================================================================
@@ -294,7 +284,6 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
 
     const joelho = criarJunta(0, -COMPRIMENTO_DA_COXA, 0);
     adicionarPecaComContorno(joelho, 'canela', () => criarMembro(COMPRIMENTO_DA_CANELA, 0.088, 0.065), materialDaPele, opcoes, CONTORNO_DO_CORPO);
-    joelho.add(criarCostura(0.08, opcoes, -0.08));
 
     const tornozelo = criarJunta(0, -COMPRIMENTO_DA_CANELA, 0);
     adicionarPecaComContorno(tornozelo, 'bota', criarBota, materialDasBotas, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
@@ -330,14 +319,12 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
     adicionarPecaComContorno(ombro, 'ombro', criarOmbro, materialDaPele, opcoes, CONTORNO_DO_CORPO);
     adicionarPecaComContorno(ombro, 'braco', () => criarMembro(COMPRIMENTO_DO_BRACO, 0.09, 0.08), materialDaPele, opcoes, CONTORNO_DO_CORPO);
 
-    // Antebraço: fino no cotovelo e bem largo no punho. A metade de cima é sempre de pele;
-    // a costura (GDD 2) marca onde começa a parte trocável.
+    // Antebraço: fino no cotovelo e bem largo no punho, em duas metades.
     const cotovelo = criarJunta(0, -COMPRIMENTO_DO_BRACO, 0);
-    adicionarPecaComContorno(cotovelo, 'antebracoDeCima', () => criarMembro(METADE_DO_ANTEBRACO, 0.085, RAIO_DA_COSTURA), materialDaPele, opcoes, CONTORNO_DO_CORPO);
-    cotovelo.add(criarCostura(RAIO_DA_COSTURA, opcoes, -METADE_DO_ANTEBRACO));
+    adicionarPecaComContorno(cotovelo, 'antebracoDeCima', () => criarMembro(METADE_DO_ANTEBRACO, 0.085, RAIO_DO_MEIO_DO_ANTEBRACO), materialDaPele, opcoes, CONTORNO_DO_CORPO);
 
-    // Encaixe da mão, na linha da costura: a metade de baixo do antebraço e a mão.
-    // Tudo aqui dentro é trocado quando o jogador troca de mão no Armário de braços (as mãos são as armas).
+    // Encaixe da mão, no meio do antebraço: a metade de baixo do antebraço e a mão.
+    // O facão equipado entra aqui também (armas.js, equiparArmasNoModelo).
     const encaixeDaMao = criarJunta(0, -METADE_DO_ANTEBRACO, 0);
     encaixeDaMao.add(criarMaoDePele(lado, materialDaPele, opcoes));
     cotovelo.add(encaixeDaMao);
@@ -374,23 +361,14 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   return partes;
 }
 
-// Metade de baixo do antebraço + mão de pele (o que vem no braço quando não há mão de chefe).
-// lado: -1 ou 1. A costura fica em y = 0; o pulso em y = -METADE_DO_ANTEBRACO.
+// Metade de baixo do antebraço + mão de pele.
+// lado: -1 ou 1. O meio do antebraço fica em y = 0; o pulso em y = -METADE_DO_ANTEBRACO.
 function criarMaoDePele(lado, materialDaPele, opcoes) {
   const grupo = new THREE.Group();
-  adicionarPecaComContorno(grupo, 'antebracoDeBaixo', () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DA_COSTURA, 0.115), materialDaPele, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(grupo, 'antebracoDeBaixo', () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DO_MEIO_DO_ANTEBRACO, 0.115), materialDaPele, opcoes, CONTORNO_DO_CORPO);
   adicionarPecaComContorno(grupo, 'mao' + lado, () => criarMao(lado), materialDaPele, opcoes, CONTORNO_DAS_MAOS_E_BOTAS, 0, -METADE_DO_ANTEBRACO, 0);
   adicionarPecaComContorno(grupo, 'polegar' + lado, () => criarPolegar(lado), materialDaPele, opcoes, CONTORNO_DOS_DETALHES, 0, -METADE_DO_ANTEBRACO, 0);
   return grupo;
-}
-
-// Troca o que vem da costura para baixo (a mão de pele, ou uma mão de chefe).
-// lado: 'esquerda' ou 'direita'. novaPeca: um objeto 3D com a costura em y = 0, pendurado para baixo
-// (o pulso fica em y = -METADE_DO_ANTEBRACO).
-export function colocarNaMao(partes, lado, novaPeca) {
-  const encaixe = lado === 'esquerda' ? partes.encaixeDaMaoEsquerda : partes.encaixeDaMaoDireita;
-  esvaziarGrupo(encaixe);
-  encaixe.add(novaPeca);
 }
 
 // ======================================================================
