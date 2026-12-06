@@ -95,9 +95,10 @@
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
 ### 3.1 HUB em lugares
-- O HUB (o laboratório) é dividido em **4 lugares fixos**, dispostos em **círculo** em volta do centro da sala, nesta ordem da esquerda para a direita: **Tanques**, **Laboratório**, **Oficina** e **Portão**. Do último volta ao primeiro.
+- O HUB (o laboratório) é dividido em até **4 lugares**, dispostos em **círculo** em volta do centro da sala, nesta ordem (arrastando para a direita): **Tanques**, **Portão**, **Laboratório** e **Oficina**. Do último volta ao primeiro.
+- Só aparecem os lugares que já têm algum NPC liberado (ver 3.2); os lugares visíveis dividem o círculo em partes iguais e as **bolinhas** aumentam quando um lugar novo aparece.
 - **Tanques:** lugar só dos 3 tanques de vidro dos saves, sem NPC.
-- **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e os **2 NPCs do lugar** ficam atrás dele, um de cada lado, com o nome escrito em cima.
+- **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e os **2 NPCs do lugar** ficam atrás dele, um de cada lado, com o nome escrito em cima (só os já liberados, ver 3.2).
 - **Trocar de lugar (arrastando):** a câmera **gira junto com o dedo**: dedo para a **esquerda** = a câmera vira para a esquerda (vai para o lugar da esquerda); dedo para a **direita** = vira para a direita. Arrastar ~80% da largura da tela gira de um lugar ao vizinho; dá para passar por mais de um lugar sem soltar.
   - **Ao soltar**, a câmera termina de girar sozinha até o **lugar mais perto**. Se o dedo foi **solto rápido** (jogado), ela vai para o **próximo lugar naquela direção**, mesmo com pouco arrasto.
   - Dá para pegar a câmera de novo no meio do giro.
@@ -111,6 +112,24 @@
 - **Volta da missão:** o jogador aparece no **Portão**, sem o despertar.
 - Cenário provisório: Laboratório com mesa de costura (rolo de tecido e carretel); Oficina com forja, bigorna e mesa de frascos; Portão com um portão grande de pedra e um toco; colunas de pedra entre os lugares. Arte final na etapa 20.
 - Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
+
+### 3.2 NPCs liberados aos poucos
+- Num **save novo**, só o **Quadro de missões** (no Portão) está liberado: o HUB mostra só os **Tanques** e o **Portão**. Os outros NPCs aparecem quando o jogador tem com o que usar cada um (decisão do dono: "pelos materiais"):
+
+| NPC | Aparece quando o jogador... |
+|---|---|
+| Quadro de missões | sempre |
+| Contador de histórias | completou a 1ª missão |
+| Cozinheiro | tem materiais para preparar algum tônico (ou já tem um tônico) |
+| Ferreiro | tem algum material de melhoria (ex.: sucata) |
+| Costureira | tem alguma parte de chefe que serve para criar mão |
+| Armário de braços | tem uma mão nova (mais que as 2 iniciais) |
+
+- A verificação acontece ao voltar da missão, ao acordar no tanque e ao fechar o menu de um NPC.
+- Quando um NPC é liberado aparece um **aviso** (ex.: "Novo: Cozinheiro na Oficina!"). Liberado, ele **fica para sempre** (guardado no save), mesmo se os materiais acabarem.
+- Lugares de NPCs ainda trancados ficam **escondidos**.
+- Saves antigos (antes da versão 8) já começam com todos os NPCs liberados.
+- Código: `js/liberacaoDosNpcs.js` (regras) e `liberarNpcsNovos()` em `js/save.js`.
 
 ## 4. Criação de personagem
 - Acontece no próprio tanque do laboratório: a câmera se aproxima e o deixa **à esquerda**; a **lista de categorias fica à direita**.
@@ -235,7 +254,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Portão | **Quadro de missões** (objeto) | escolher a dificuldade e a missão (ver 8) |
 | Portão | **Contador de histórias** | **Ouvir uma dica** (dicas do jogo) e **Conversar** (histórias do mundo) |
 
-- **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**. O personagem fica no meio do lugar, fora do zoom.
+- **Liberação:** os NPCs aparecem aos poucos (ver 3.2).
+- **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**, **colada embaixo** e montada **de baixo para cima** (a 1ª opção é a mais baixa, perto do polegar; Sair fica em cima). A lista de categorias da criação de personagem segue a mesma regra. O personagem fica no meio do lugar, fora do zoom.
 - **Pessoas** cumprimentam no balão de fala (uma frase sorteada) e a lista tem as opções delas + **Conversar** + **Sair**.
 - **Objetos** não falam: no lugar do balão aparece uma **placa de madeira** com o título, e a lista tem as opções + **Sair**. O Quadro de missões já abre direto nas dificuldades.
 - **Conversar:** a lista some, o NPC vai para o **centro da tela** e aparece o **balão de fala no topo**, com **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o NPC gesticula (balança a cabeça e mexe o braço); tocar no balão mostra o texto inteiro na hora.
@@ -536,4 +556,5 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Mapas liberados (vêm das dificuldades liberadas)
 - Inventário de partes de chefes e itens de coleta
 - Itens fabricados e tônicos já tomados para a próxima missão (`efeitosDaProximaMissao`, até 3). Save versão 7 (renomeou materiais e itens; saiu a mochila).
+- NPCs liberados (`npcsLiberados`, ver 3.2). Save versão 8.
 - Mãos criadas (raridade e nível de melhoria de cada uma) e mãos equipadas (direita e esquerda)
