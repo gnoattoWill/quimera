@@ -1,6 +1,6 @@
 // Lugares do HUB (GDD 3.1): o HUB é dividido em lugares fixos, um por tela, em CÍRCULO
 // em volta do centro do laboratório. Arrastar o dedo para os lados gira a câmera até o lugar
-// vizinho (do último volta ao primeiro). Os Tanques não têm NPC; os outros lugares têm 2 (npcs.js).
+// vizinho (do último volta ao primeiro). Os Tanques têm só o Baú de armas; os outros lugares têm 2 (npcs.js).
 //
 // Liberação aos poucos (GDD 3.2): NPC não liberado fica escondido, e lugar sem nenhum NPC
 // liberado também (os Tanques sempre aparecem). Os lugares que aparecem se dividem por igual
@@ -18,7 +18,7 @@ import { anelRedondo, anelChanfrado, criarPecaPorAneis } from './geometriaFaceta
 // Ordem do círculo: cada lugar fica à DIREITA do anterior (ângulo maior = mais para a direita).
 // angulo: muda em organizarLugares (posição no círculo × ângulo entre os lugares que aparecem).
 export const LUGARES_DO_HUB = [
-  { id: 'tanques', nome: 'Tanques', npcs: [], angulo: 0 },
+  { id: 'tanques', nome: 'Tanques', npcs: ['bauDeArmas'], angulo: 0 },
   { id: 'portao', nome: 'Portão', npcs: ['quadroDeMissoes', 'contadorDeHistorias'], angulo: 0 },
   { id: 'oficina', nome: 'Oficina', npcs: ['ferreiro', 'cozinheiro'], angulo: 0 },
 ];

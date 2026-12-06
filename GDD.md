@@ -96,15 +96,15 @@
 ### 3.1 HUB em lugares
 - O HUB (o laboratório) é dividido em até **3 lugares**, dispostos em **círculo** em volta do centro da sala, nesta ordem (arrastando para a direita): **Tanques**, **Portão** e **Oficina** (o lugar Laboratório foi removido junto com a Costureira e o Armário de braços). Do último volta ao primeiro.
 - Só aparecem os lugares que já têm algum NPC liberado (ver 3.2); os lugares visíveis dividem o círculo em partes iguais e as **bolinhas** aumentam quando um lugar novo aparece.
-- **Tanques:** lugar só dos 3 tanques de vidro dos saves, sem NPC.
+- **Tanques:** lugar dos 3 tanques de vidro dos saves e do **Baú de armas** (à esquerda do personagem), onde se troca a arma de cada mão (ver 7).
 - **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e os **2 NPCs do lugar** ficam atrás dele, um de cada lado, com o nome escrito em cima (só os já liberados, ver 3.2).
 - **Trocar de lugar (arrastando):** a câmera **gira junto com o dedo**: dedo para a **esquerda** = a câmera vira para a esquerda (vai para o lugar da esquerda); dedo para a **direita** = vira para a direita. Arrastar ~80% da largura da tela gira de um lugar ao vizinho; dá para passar por mais de um lugar sem soltar.
   - **Ao soltar**, a câmera termina de girar sozinha até o **lugar mais perto**. Se o dedo foi **solto rápido** (jogado), ela vai para o **próximo lugar naquela direção**, mesmo com pouco arrasto.
   - Dá para pegar a câmera de novo no meio do giro.
-  - O **personagem anda junto** pelo círculo enquanto a câmera gira, com passadas calmas (caminhada, não corrida; decisão do dono), e vira de frente para a câmera quando ela para.
+  - O **personagem corre atrás da câmera**, mais devagar que ela (decisão do dono): fica para trás na tela e chega ao meio um pouco depois de a câmera parar (até 1,2 rad/s no círculo, cerca de 5 m/s). Quando chega, vira de frente para a câmera.
   - **Deslize rápido** (o dedo sai antes de arrastar) também leva ao lugar vizinho daquele lado (~1,2 s).
   - **Sem setas na tela** (decisão do dono): só o dedo troca de lugar.
-- **Barra de efeitos:** no alto da tela, no meio, aparece **"Próxima missão"** com os efeitos das comidas já comidas (ex.: ❤️ +30 ⚔️ +50%). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
+- **Barra de efeitos:** no alto da tela, **à esquerda**, aparece **"Próxima missão"** com os efeitos do prato já comido, **um embaixo do outro** (ex.: ❤️ +30, ⚔️ +50%; decisão do dono). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
 - **Indicadores:** o **nome do lugar** e **bolinhas** (● ○ ○ ○) embaixo da tela mostram onde o jogador está. Durante o giro mostram o lugar mais perto.
 - No HUB **não há joystick** nem pinça: arrastar só gira entre os lugares e tocar num NPC abre o menu dele.
 - **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio do lugar dos **Tanques** e o controle começa.
@@ -113,11 +113,12 @@
 - Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
 
 ### 3.2 NPCs liberados aos poucos
-- Num **save novo**, só o **Quadro de missões** (no Portão) está liberado: o HUB mostra só os **Tanques** e o **Portão**. Os outros NPCs aparecem quando o jogador tem com o que usar cada um (decisão do dono: "pelos materiais"):
+- Num **save novo**, só o **Quadro de missões** (no Portão) e o **Baú de armas** (nos Tanques) estão liberados: o HUB mostra só os **Tanques** e o **Portão**. Os outros NPCs aparecem quando o jogador tem com o que usar cada um (decisão do dono: "pelos materiais"):
 
 | NPC | Aparece quando o jogador... |
 |---|---|
 | Quadro de missões | sempre |
+| Baú de armas | sempre (o jogador sempre tem os 2 facões iniciais) |
 | Contador de histórias | completou a 1ª missão |
 | Cozinheiro | tem algum ingrediente (carne, fungo ou erva) |
 | Ferreiro | tem **todos** os materiais de uma melhoria (ex.: 1 sucata para o +1) ou de um facão novo (decisão do dono: só aparece quando dá para fazer algo) |
@@ -238,36 +239,39 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. NPCs do HUB
-O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre NPCs, dois em cada lugar do HUB, menos nos Tanques (ver 3.1). A Costureira e o Armário de braços foram removidos (decisão do dono): o **Ferreiro faz tudo** com os facões. Hoje são **4 NPCs**:
+O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre NPCs, dois em cada lugar do HUB, e o Baú de armas nos Tanques (ver 3.1). A Costureira e o Armário de braços foram removidos (decisão do dono): o Ferreiro forja e melhora, e o **Baú de armas** equipa. Hoje são **5 NPCs** (2 deles são objetos):
 
 | Lugar | NPC | O que faz |
 |---|---|---|
-| Oficina | **Ferreiro** | **Facões novos** (forja com partes de chefe), **Melhorias** e **Equipar facões** (qual facão vai em cada mão) (ver 11.2) |
+| Tanques | **Baú de armas** (objeto) | **Mão direita / Mão esquerda:** qual arma vai em cada mão (ver 11.2). Por enquanto só facões; depois virão outras armas |
+| Oficina | **Ferreiro** | **Facões novos** (forja com partes de chefe) e **Melhorias** (ver 11.2) |
 | Oficina | **Cozinheiro** | **Montar prato:** junta até 3 ingredientes num prato e o jogador come na hora, antes da missão (ver 10.2) |
 | Portão | **Quadro de missões** (objeto) | escolher a dificuldade e a missão (ver 8) |
 | Portão | **Contador de histórias** | **Ouvir uma dica** (dicas do jogo) e **Conversar** (histórias do mundo) |
 
 - **Liberação:** os NPCs aparecem aos poucos (ver 3.2).
-- **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**, **no meio da altura da tela** e montada **de cima para baixo** (a 1ª opção fica em cima; Sair e Voltar ficam embaixo; decisão do dono). Nas grades, o botão da ação fica em cima da grade. A lista de categorias da criação de personagem segue a mesma regra. O personagem fica no meio do lugar, fora do zoom.
+- **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**, **no meio da altura da tela** e montada **de cima para baixo** (a 1ª opção fica em cima; Sair e Voltar ficam embaixo; decisão do dono). Nas grades, o botão da ação fica logo depois da grade (no prato: prato, ingredientes, Cozinhar e comer, Voltar). A lista de categorias da criação de personagem segue a mesma regra. O personagem fica no meio do lugar, fora do zoom.
 - **Pessoas** cumprimentam no balão de fala (uma frase sorteada) e a lista tem as opções delas + **Conversar** + **Sair**.
 - **Objetos** não falam: no lugar do balão aparece uma **placa de madeira** com o título, e a lista tem as opções + **Sair**. O Quadro de missões já abre direto nas dificuldades.
 - **Conversar:** a lista some, o NPC vai para o **centro da tela** e aparece o **balão de fala no topo**, com **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o NPC gesticula (balança a cabeça e mexe o braço); tocar no balão mostra o texto inteiro na hora.
 - **Grade de itens** (decisão do dono): criar ou escolher um item (Cozinheiro e Ferreiro) mostra uma **grade de quadradinhos** em 2 colunas, cada um com **ícone, nome e uma linha de detalhe** (efeito, dano ou "faltam materiais"). O que não dá para fazer fica apagado.
   - **Tocar** num quadradinho **seleciona** (fica verde) e o balão mostra os detalhes (receita, dano antes → depois, custo).
   - O **botão da ação** (**Cozinhar e comer**, **Forjar**, **Melhorar**) fica **embaixo da grade**, perto do polegar, e **Voltar** em cima.
-  - Em **Equipar facões**, o jogador escolhe **Mão direita** ou **Mão esquerda** e tocar num facão da grade já coloca na mão (o facão da mão fica com borda amarela e ✓).
-  - Ícones provisórios: 🔪 Facão, 🗡️ Facão do Capelobo; ingredientes na tabela do 10.2.
-- **Montar prato** (Cozinheiro): embaixo, a grade dos ingredientes que o jogador tem; em cima, o **prato com 3 espaços** redondos. Tocar num ingrediente põe no prato; tocar no prato tira. O balão mostra os efeitos somados. **Cozinhar e comer** gasta os ingredientes e o jogador come na hora (não existe estoque de comida). Depois de comer, o Cozinheiro diz que a barriga está cheia até a próxima missão.
+  - No **Baú de armas**, o jogador escolhe **Mão direita** ou **Mão esquerda** e tocar numa arma da grade já coloca na mão (a arma da mão fica com borda amarela e ✓).
+  - **Ícones = modelos 3D** (decisão do dono, vale para os NPCs futuros também): cada item, ingrediente, parte de chefe e arma aparece na grade como uma **miniatura do próprio modelo 3D**, desenhada uma vez só, quando aparece pela primeira vez (`js/miniaturasDosItens.js`). O espaço vazio do prato mostra um prato de barro. Os emojis só ficam como reserva para item sem modelo.
+- **Montar prato** (Cozinheiro): em cima, o **prato com 3 espaços** redondos; embaixo dele, a grade dos ingredientes que o jogador tem; depois **Cozinhar e comer** e **Voltar**. Tocar num ingrediente põe no prato; tocar no prato tira. O balão mostra os efeitos somados. **Cozinhar e comer** gasta os ingredientes e o jogador come na hora (não existe estoque de comida). Depois de comer, o Cozinheiro diz que a barriga está cheia até a próxima missão.
 - **Facões novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
 - **Modelos provisórios** (formas simples, MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`:
   - Ferreiro: avental de couro, barba e martelo.
   - Cozinheiro: dólmã branco, chapéu de cozinheiro, bigode, lenço vermelho, concha de pau e frigideira. Atrás dele, um fogão de pedra com caldeirão de sopa e uma panela.
   - Contador de histórias: capuz roxo, barba longa e livro.
   - Quadro de missões: quadro de madeira com papéis pregados.
-  - Visualizador: `index.html?visualizar=ferreiro` (ou `cozinheiro`, `contadorDeHistorias`, `quadroDeMissoes`).
+  - Baú de armas: baú de madeira com faixas de latão, tampa aberta e cabos de facão aparecendo.
+  - Visualizador: `index.html?visualizar=ferreiro` (ou `cozinheiro`, `contadorDeHistorias`, `quadroDeMissoes`, `bauDeArmas`).
+  - **Animações dos NPCs:** `index.html?visualizar=animacoes` mostra um NPC por vez, com botões **‹ NPC / NPC ›**, **Girar**, **Frente** e as animações **Parado**, **Falar**, **Martelar** e **Mexer** (deslizar para os lados também troca de NPC). Código: `js/telaDasAnimacoes.js`.
 
 ### 7.1 Cutscenes rápidas
-- Cada interação importante tem uma **cutscene curta (~2 s)** com faixas pretas de cinema. **Um toque na tela pula** para o fim (decisão do dono). Código: `js/cutscenes.js`.
+- Cada interação importante tem uma **cutscene curta (~2 s)**, sem faixas pretas (decisão do dono). **Um toque na tela pula** para o fim (decisão do dono). Código: `js/cutscenes.js`.
 - **Cozinhar e comer** (2,1 s): o Cozinheiro mexe a panela, os ingredientes do prato caem nela ("Mexendo...") e aparece "🍲 Nham!" com os efeitos.
 - **Forjar facão** (2,3 s): o Ferreiro dá 3 marteladas, com faíscas e um tremor da câmera em cada batida; depois o facão novo aparece girando no meio da tela, com o nome embaixo.
 - **Entrar numa missão** (1,9 s): o personagem corre para o Portão, aparece o nome da missão com "Partindo..." e a tela escurece; a missão começa clareando.
@@ -453,10 +457,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). Os facões iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
 - **Visual do Facão do Capelobo:** lâmina de osso mais larga e comprida, com a ponta curvada, três dentes de osso no dorso e cabo enrolado em pelo marrom.
 - **Tanques:** dentro dos tanques os personagens aparecem **sem os facões** (não atravessam o vidro). Os facões aparecem quando o personagem sai do tanque.
-- **No Ferreiro (ver 7):**
-  - **Facões novos:** mostra os facões para os quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Forjar** gasta as partes e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de usar **Equipar facões**.
+- **No Ferreiro e no Baú de armas (ver 7):**
+  - **Facões novos:** mostra os facões para os quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Forjar** gasta as partes e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar o facão no **Baú de armas**.
   - **Melhorias:** mostra os facões que ainda não estão no nível máximo e para os quais há pelo menos um material. Mostra o dano antes → depois e o custo.
-  - **Equipar facões:** escolher **Mão direita** ou **Mão esquerda** e depois o facão na grade, com o dano; **✓** no que está na mão. Tocar equipa na hora (o personagem no meio do lugar já aparece com o facão novo). Se o facão estava na outra mão, as duas mãos trocam.
+  - **Baú de armas** (nos Tanques): escolher **Mão direita** ou **Mão esquerda** e depois o facão na grade, com o dano; **✓** no que está na mão. Tocar equipa na hora (o personagem no meio do lugar já aparece com o facão novo). Se o facão estava na outra mão, as duas mãos trocam.
 - **Save (versão 10):** `armas` (lista com id, tipo, raridade e nível), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Saves antigos são convertidos: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos

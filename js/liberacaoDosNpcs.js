@@ -9,6 +9,8 @@ import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js
 const CONDICOES_DOS_NPCS = {
   // Desde o começo
   quadroDeMissoes: () => true,
+  // Desde o começo: o jogador sempre tem os 2 facões iniciais para trocar de mão
+  bauDeArmas: () => true,
   // Depois da primeira missão completada (já tem histórias para ouvir)
   contadorDeHistorias: (save) => save.missoesCompletas.length > 0,
   // Tem algum ingrediente para o prato
@@ -21,7 +23,7 @@ const CONDICOES_DOS_NPCS = {
 };
 
 export const IDS_DOS_NPCS_LIBERAVEIS = Object.keys(CONDICOES_DOS_NPCS);
-export const NPCS_LIBERADOS_NO_COMECO = ['quadroDeMissoes'];
+export const NPCS_LIBERADOS_NO_COMECO = ['quadroDeMissoes', 'bauDeArmas'];
 
 // Ids dos NPCs que o save já pode liberar e ainda não liberou
 export function procurarNpcsParaLiberar(save) {

@@ -3,7 +3,7 @@
 // e contorno preto, como pede o MODELAGEM.md.
 // - Pessoas (Ferreiro, Cozinheiro, Contador de histórias): corpo de túnica, cabeça,
 //   braços pendurados e um acessório que mostra o ofício. Respiram e gesticulam quando falam.
-// - Objetos (Quadro de missões): não falam.
+// - Objetos (Quadro de missões, Baú de armas): não falam.
 //
 // Cada NPC devolve: { id, modelo, alturaDoNome, atualizar(segundos, estaFalando) }.
 import * as THREE from 'three';
@@ -250,7 +250,37 @@ function criarQuadroDeMissoes() {
   return { id: 'quadroDeMissoes', modelo, ehObjeto: true };
 }
 
+// Baú de armas (objeto, ao lado dos tanques): baú de madeira com faixas de latão e a tampa
+// meio aberta, com cabos de facão aparecendo. Por enquanto só guarda facões; depois, outras armas.
+function criarBauDeArmas() {
+  const modelo = new THREE.Group();
+  const madeira = 0x6a4428;
+  const latao = 0xc8963a;
+  adicionarPeca(modelo, 'npc-bauCaixa', () => criarCaixa(1.1, 0.55, 0.62, 0.04), madeira, 0, 0, 0, CONTORNO_DO_CORPO);
+  // Faixas de latão em volta da caixa e a fechadura na frente
+  for (const posicaoX of [-0.38, 0.38]) {
+    adicionarPeca(modelo, 'npc-bauFaixa', () => criarCaixa(0.08, 0.57, 0.64, 0.01), latao, posicaoX, -0.01, 0);
+  }
+  adicionarPeca(modelo, 'npc-bauFechadura', () => criarCaixa(0.14, 0.16, 0.04, 0.01), latao, 0, 0.34, 0.31);
+  // Cabos de facão saindo de dentro, tortos (entre a caixa e a tampa)
+  const cabos = [[-0.22, 0.25, 0.3], [0.05, -0.2, 0.42], [0.25, 0.35, 0.36]];
+  for (const [posicaoX, giroZ, comprimento] of cabos) {
+    adicionarPecaGirada(modelo, 'npc-bauCabo' + comprimento, () => criarBastao(0.03, 0.026, comprimento, 5), 0x4a2c18, posicaoX, 0.45, 0.05, 0.25, 0, giroZ);
+  }
+  // Tampa aberta para trás, girando na quina de trás
+  const tampa = new THREE.Group();
+  tampa.position.set(0, 0.55, -0.31);
+  tampa.rotation.x = -1.1;
+  adicionarPeca(tampa, 'npc-bauTampa', () => criarCaixa(1.1, 0.12, 0.62, 0.04), madeira, 0, 0, 0.31, CONTORNO_DO_CORPO);
+  for (const posicaoX of [-0.38, 0.38]) {
+    adicionarPeca(tampa, 'npc-bauFaixaDaTampa', () => criarCaixa(0.08, 0.14, 0.64, 0.01), latao, posicaoX, -0.01, 0.31);
+  }
+  modelo.add(tampa);
+  return { id: 'bauDeArmas', modelo, ehObjeto: true, alturaDoNome: 1.35 };
+}
+
 const CRIADORES = {
+  bauDeArmas: criarBauDeArmas,
   ferreiro: criarFerreiro,
   cozinheiro: criarCozinheiro,
   quadroDeMissoes: criarQuadroDeMissoes,
@@ -268,7 +298,7 @@ export function criarNpc(id) {
     id,
     modelo: npc.modelo,
     ehObjeto: Boolean(npc.ehObjeto),
-    alturaDoNome: npc.ehObjeto ? 2.45 : 2.05, // onde o nome aparece, acima da cabeça
+    alturaDoNome: npc.alturaDoNome ?? (npc.ehObjeto ? 2.45 : 2.05), // onde o nome aparece, acima da cabeça
     atualizar(segundosDesdeUltimoQuadro, estaFalando) {
       tempo += segundosDesdeUltimoQuadro;
       if (!npc.ehObjeto) animarPessoa(npc, tempo, estaFalando);

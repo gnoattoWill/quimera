@@ -32,6 +32,7 @@
 - [x] 16.4. Comidas no lugar dos tônicos (cozinhar = comer), grade de itens nos menus dos NPCs e pasta de missões tutoriais no Quadro (GDD 7, 8.1 e 10.2).
 - [x] 16.5. Facões no lugar das mãos (Ferreiro forja, melhora e equipa; Costureira, Armário e Laboratório removidos), prato com 3 ingredientes, cutscenes rápidas (comer, forjar, entrar na missão) e corpo sem costura (GDD 7, 7.1, 9.1, 10.2 e 11.2).
 - [x] 16.6. Mira nos pontos de coleta, Ferreiro só com materiais completos, listas no meio da tela de cima para baixo, caminhada calma entre os lugares do HUB e botão Voltar ao HUB no fim da missão (GDD 3.1, 3.2, 7, 8 e 9.4).
+- [x] 16.7. Baú de armas nos Tanques (equipar saiu do Ferreiro), miniaturas 3D dos itens nos menus, prato em cima, efeitos à esquerda, cutscenes sem faixas pretas, corrida atrás da câmera no HUB e visualizador de animações dos NPCs (GDD 3.1, 7, 7.1 e 11.2).
 - [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
 
 ## Mundo

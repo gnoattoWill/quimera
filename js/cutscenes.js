@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { DURACAO_DA_MARTELADA } from './npcs.js';
 import { criarModeloDaArma } from './armas.js';
 import { INGREDIENTES } from './itens.js';
+import { obterMiniaturaDoItem } from './miniaturasDosItens.js';
 
 const camada = document.getElementById('camadaDaCutscene');
 const iconeGrande = document.getElementById('iconeDaCutscene');
@@ -97,8 +98,11 @@ export function criarCenaDeComerPrato({ cozinheiro, idsDosIngredientes, textoDos
       // Na primeira chamada, prepara os ingredientes caindo (cada um com um atraso no CSS)
       if (tempo > 0 && ingredientesCaindo.childElementCount === 0 && !mostrouOPrato) {
         idsDosIngredientes.forEach((idDoIngrediente, indice) => {
-          const icone = document.createElement('span');
-          icone.textContent = INGREDIENTES[idDoIngrediente].icone;
+          // Miniatura do modelo 3D do ingrediente (o emoji só se não houver)
+          const imagem = obterMiniaturaDoItem(idDoIngrediente);
+          const icone = document.createElement(imagem ? 'img' : 'span');
+          if (imagem) icone.src = imagem;
+          else icone.textContent = INGREDIENTES[idDoIngrediente].icone;
           icone.style.animationDelay = (0.1 + indice * 0.28) + 's';
           icone.style.left = (38 + indice * 12) + '%';
           ingredientesCaindo.append(icone);
