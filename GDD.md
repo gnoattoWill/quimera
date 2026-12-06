@@ -297,7 +297,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 |---|---|---|---|---|
 | ★ Cerrado | Caçada: 3 seriemas | Caçada | Cerrado | matar 3 seriemas (as que voltam a aparecer também contam) |
 | ★ Cerrado | Coleta: 3 carnes | Coleta | Cerrado | pegar 3 carnes |
-| ★ Cerrado | Chefe: Capelobo | Chefe | Cerrado (Arena do Capelobo, nordeste) | derrotar o Capelobo |
+| ★ Cerrado | Chefe: Capelobo | Chefe | Cerrado (arena do Capelobo, áreas C1 e D1) | derrotar o Capelobo |
 | ★★ a ★★★★★ | (ainda sem missões) | | | |
 
 - Completar 2 das 3 missões de ★ libera ★★.
@@ -448,7 +448,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 - **Como coletar:** bater no ponto de coleta. **Um golpe basta** (etapa 16.11, decisão do dono): ele treme e solta o material no chão (gira e flutua, igual à carne) e some. O jogador pega passando perto. Os pontos voltam toda vez que o jogador entra no mapa.
 - Os pontos de coleta **também entram na mira travada** (decisão do dono), como os inimigos: a seta aparece em cima deles e a mira solta quando o ponto some. O golpe e a stamina valem igual (pode errar).
-- **Onde (etapa 18):** 12 pontos espalhados pelo mapa do Cerrado (13.1.1): sucata perto da ferrovia e no Campo das Chaminés, erva e fungo nas Veredas (o fungo fica em cima da chapada), alguns em cima das chapadas. O mapa de teste (Treino) ainda tem 6 pontos.
+- **Onde (etapa 18):** 12 pontos espalhados pelo mapa do Cerrado (13.1.1): sucata perto da ferrovia e nas chaminés (uma em cima da plataforma de D3), erva e fungo nas veredas e na caverna (um fungo no 2º andar da plataforma de A1). O mapa de teste (Treino) ainda tem 6 pontos.
 - O material pego vai para o **inventário** ao voltar ao HUB (e se perde no desmaio), como a carne.
 - Visualizador: `index.html?visualizar=materiais` (pontos atrás, materiais soltos na frente).
 - Materiais dos outros biomas: [A DEFINIR]
@@ -569,7 +569,7 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 
 ## 13. Mapas
 ### 13.0 Mapa de teste (provisório)
-- Arena pequena para testar o combate. Hoje é o **Treino** do Quadro de missões. Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece no Portão, sem o despertar, e o que coletou vai para o inventário.
+- Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje é o **Treino** do Quadro de missões. Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece no Portão, sem o despertar, e o que coletou vai para o inventário.
 - **Seriemas** nos cantos do mapa, longe dos bonecos, para não atrapalhar o treino.
 - **Bonecos de treino**: balançam e mostram o dano ao levar golpe (não morrem).
 - **Armadilha de espinhos**: escondida → aviso (pontas aparecem tremendo) → espinhos em cima (15 de dano) → desce, em ciclo.
@@ -589,26 +589,28 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 - Chefe: **Capelobo** (tamanduá-bandeira + criatura do folclore), com garras enormes que crava no chão e ficam presas. Arma: **garras**. Detalhes em 12.2.
 
 #### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js`)
-- **Tamanho:** cerca de 96 × 96 m, dividido em **4 quadrantes** por uma cruz de **paredões de pedra** (3 m de altura: baixos para a câmera ver o jogador por cima). Neblina alaranjada esconde o que está longe.
-- **Quadrantes:**
+- **Todo mapa de missão é uma ilha** (decisão do dono): sem paredes em volta; o chão termina num barranco baixo e em volta é **água escura**. O jogador para na beira. O mapa de Treino também virou ilha.
+- **Tamanho:** ilha de **64 × 64 m**, dividida em **16 áreas** de 16 × 16 m (grade 4 × 4). Neblina alaranjada esconde o que está longe.
+- **Geometria simples** (decisão do dono): paredes, plataformas e rampas são **caixas retas e quadradas**. As paredes são **finas** (0,5 m) e baixas (2,4 m, para a câmera ver o jogador por cima), com o topo mais claro para se destacar do chão.
+- **Áreas** (colunas A–D de oeste para leste, linhas 1–4 de norte para sul; o jogador chega em A4):
 
-| Quadrante | Nome | O que tem |
-|---|---|---|
-| Sudoeste | Acampamento da Ferrovia | onde o jogador chega; trilhos e 3 vagões tombados, um morro |
-| Sudeste | Campo das Chaminés | cupinzeiros-chaminés, sucata e uma **chapada com rampa** (seriema e sucata lá em cima) |
-| Noroeste | Veredas de Buritis | o único verde: poças, buritis e canos de latão vazando; **chapada de 2 andares** com rampas, fungos em cima |
-| Nordeste | Arena do Capelobo | área aberta cercada de pedras, com 2 entradas e cupinzeiros de cobertura |
+| | A | B | C | D |
+|---|---|---|---|---|
+| **1** | plataforma de 2 andares, fungo em cima | poça e buritis (sem saída) | arena do Capelobo | arena do Capelobo |
+| **2** | poça, buritis e cano vazando | **arena debaixo da terra** (caverna) | mato | **caminho debaixo da terra** até a arena |
+| **3** | vagões tombados | morro | cupinzeiros-chaminés | plataforma com rampa |
+| **4** | **chegada**, trilhos | morro | cupinzeiros-chaminés | campo |
 
-- **Ligações entre quadrantes:** caminhos de terra batida (mais clara) com bifurcações; 2 **passagens abertas** (sudoeste ↔ noroeste e sudoeste ↔ sudeste) e 2 **cavernas** (túneis por baixo do paredão: sudeste ↔ arena e noroeste ↔ arena).
+- **Ligações:** paredes com **portas** de 4 m (algumas inteiras, para fazer o jogador dar a volta); B3 e C3 são abertas entre si; a arena do Capelobo junta C1 e D1. Caminhos de terra batida (mais clara) ligam as portas.
 - **Chão com altura** (`js/terreno.js`): todos que andam (jogador, seriemas, Capelobo) seguem a altura do chão.
-  - **Chapadas e paredões:** a parede bloqueia; **só se sobe pelas rampas** e dá para lutar lá em cima (decisão do dono). Degrau maior que 0,45 m não passa: quem bate na parede desliza ao longo dela.
+  - **Plataformas:** a parede bloqueia; **só se sobe pelas rampas** e dá para lutar lá em cima (decisão do dono). Degrau maior que 0,45 m não passa: quem bate na parede desliza ao longo dela. O caminho é conferido em pedacinhos de 20 cm, para ninguém atravessar uma parede fina num quadro lento.
   - **Morros:** subida suave, dá para andar por cima de qualquer lado.
-  - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo (um em cima da chapada, outro embaixo).
+  - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo.
   - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
-- **Cavernas: túnel com teto que some** (decisão do dono): ao entrar, o teto fica quase transparente e a luz diminui, para o jogador se ver lá dentro; ao sair, volta ao normal.
-- **Sem orientação** (decisão do dono): nada de seta nem minimapa; o jogador se guia pelos caminhos e pelo cenário de cada quadrante.
-- **Missões:** as 3 do ★ Cerrado acontecem aqui. O Capelobo fica sempre na arena (em qualquer missão do mapa); seriemas espalhadas pelos quadrantes (8) e voltam a aparecer como antes.
-- **Desempenho:** as peças repetidas (blocos de pedra, árvores, trilhos, pedras) são juntadas numa malha só por cor, com um contorno só por cor.
+- **Cavernas: caminhos e arenas debaixo da terra** (decisão do dono): uma caixa de pedra com teto; por dentro, túneis e uma arena. Ao entrar, o **teto fica quase transparente** e a luz diminui; ao sair, volta ao normal. Não dá para subir no teto.
+- **Sem orientação** (decisão do dono): nada de seta nem minimapa.
+- **Missões:** as 3 do ★ Cerrado acontecem aqui. O Capelobo fica sempre na arena (em qualquer missão do mapa); 8 seriemas espalhadas (2 na caverna, 1 em cima da plataforma de D3) e voltam a aparecer como antes.
+- **Desempenho:** as peças repetidas (paredes, árvores, trilhos, pedras) são juntadas numa malha só por cor, com um contorno só por cor.
 
 **Caatinga — "Sertão de Latão"**
 Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas.
