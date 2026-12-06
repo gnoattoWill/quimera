@@ -533,6 +533,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   return {
+    // O mapa mudou (editor de mapa): na próxima entrada ele é montado de novo
+    esquecerMapa(idDoMapa) {
+      if (mapasCriados[idDoMapa] && mapasCriados[idDoMapa] === mapa) mapa = null;
+      delete mapasCriados[idDoMapa];
+    },
     cena: null, // trocada a cada entrada, conforme o mapa
     camera,
     usaJoystick: true,
@@ -541,6 +546,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     entrar(parametros = {}) {
       estaAtiva = true;
       missao = parametros.missao || TREINO;
+      // Testando um mapa do editor: o botão volta para o editor
+      document.getElementById('botaoVoltarAoHub').textContent = missao.id === 'testeDoMapa' ? 'Voltar ao editor' : 'Voltar ao HUB';
       progressoDaMissao = 0;
       prepararMapa(missao.idDoMapa);
       this.cena = mapa.cena;

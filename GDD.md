@@ -448,7 +448,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 - **Como coletar:** bater no ponto de coleta. **Um golpe basta** (etapa 16.11, decisão do dono): ele treme e solta o material no chão (gira e flutua, igual à carne) e some. O jogador pega passando perto. Os pontos voltam toda vez que o jogador entra no mapa.
 - Os pontos de coleta **também entram na mira travada** (decisão do dono), como os inimigos: a seta aparece em cima deles e a mira solta quando o ponto some. O golpe e a stamina valem igual (pode errar).
-- **Onde (etapa 18):** 12 pontos espalhados pelo mapa do Cerrado (13.1.1): sucata perto da ferrovia e nas chaminés (uma em cima da plataforma de D3), erva e fungo nas veredas e na caverna (um fungo no 2º andar da plataforma de A1). O mapa de teste (Treino) ainda tem 6 pontos.
+- **Onde (etapa 18):** 12 pontos espalhados pelo mapa do Cerrado (13.1.1): alguns em cima das plataformas (D3 e o 2º andar de A1) e na arena debaixo da terra. O mapa de teste (Treino) ainda tem 6 pontos.
 - O material pego vai para o **inventário** ao voltar ao HUB (e se perde no desmaio), como a carne.
 - Visualizador: `index.html?visualizar=materiais` (pontos atrás, materiais soltos na frente).
 - Materiais dos outros biomas: [A DEFINIR]
@@ -590,27 +590,33 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 
 #### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js`)
 - **Todo mapa de missão é uma ilha** (decisão do dono): sem paredes em volta; o chão termina num barranco baixo e em volta é **água escura**. O jogador para na beira. O mapa de Treino também virou ilha.
-- **Tamanho:** ilha de **64 × 64 m**, dividida em **16 áreas** de 16 × 16 m (grade 4 × 4). Neblina alaranjada esconde o que está longe.
-- **Geometria simples** (decisão do dono): paredes, plataformas e rampas são **caixas retas e quadradas**. As paredes são **finas** (0,5 m) e baixas (2,4 m, para a câmera ver o jogador por cima), com o topo mais claro para se destacar do chão.
-- **Áreas** (colunas A–D de oeste para leste, linhas 1–4 de norte para sul; o jogador chega em A4):
+- **Quadriculado de blocos** (decisão do dono): a ilha tem **64 × 64 quadradinhos de 1 m**, e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
+- **Blocos de construção** (por enquanto só os básicos, decisão do dono: "fazer o básico certo primeiro"):
 
-| | A | B | C | D |
-|---|---|---|---|---|
-| **1** | plataforma de 2 andares, fungo em cima | poça e buritis (sem saída) | arena do Capelobo | arena do Capelobo |
-| **2** | poça, buritis e cano vazando | **arena debaixo da terra** (caverna) | mato | **caminho debaixo da terra** até a arena |
-| **3** | vagões tombados | morro | cupinzeiros-chaminés | plataforma com rampa |
-| **4** | **chegada**, trilhos | morro | cupinzeiros-chaminés | campo |
+| Símbolo | Bloco | Como funciona |
+|---|---|---|
+| `0` | Chão | altura 0 |
+| `1` `2` `3` | Plataforma 1, 2 e 3 | caixa com 1, 2 ou 3 m de altura; dá para andar e lutar em cima |
+| `#` | Parede | não passa; 2,4 m (ou mais alta, se ao lado de uma plataforma alta) |
+| `^` `>` `v` `<` | Rampa | sobe para onde a seta aponta, da altura do quadradinho de trás até a do da frente; várias em fila dividem a subida |
+| `c` | Caverna | chão debaixo de um teto; o teto fica quase transparente e a luz diminui quando o jogador entra |
 
-- **Ligações:** paredes com **portas** de 4 m (algumas inteiras, para fazer o jogador dar a volta); B3 e C3 são abertas entre si; a arena do Capelobo junta C1 e D1. Caminhos de terra batida (mais clara) ligam as portas.
+- **Desenho original:** 16 áreas de 16 × 16 m separadas por paredes de 1 quadradinho com portas de 4; arena debaixo da terra em B2 e caminho debaixo da terra em D2 (até a arena do Capelobo em C1 e D1); plataforma de 2 andares em A1, plataforma alta em D3 e baixa em B4. O jogador chega em A4.
+- **Editor de mapa** (decisão do dono: editar pelo celular, dentro do jogo): no **Quadro de missões → 🧱 Editor de mapa**.
+  - Vista de cima com o quadriculado e linhas mais grossas nas 16 áreas. Escolhe o bloco embaixo e passa o dedo para pintar (pincel 1×1 ou 3×3). Dois dedos arrastam e dão zoom; o modo **Mover** faz um dedo só arrastar.
+  - Tocar de novo na **Rampa** gira a seta.
+  - **Desfazer** (até 40 traços), **Testar** (entra no mapa sem objetivo; o botão vira "Voltar ao editor").
+  - **⋯**: copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto e **voltar ao original**.
+  - Cada traço é guardado no celular na hora (`localStorage`, chave `quimera.mapas`, com número de versão), separado dos saves. As missões do Cerrado usam o mapa editado.
+  - Os **pontos de jogo** (início J, seriemas S, coleta e Capelobo C) aparecem como marcas, mas ainda ficam em lugares fixos. Se uma parede ou rampa cair em cima de um deles, ele vai para o quadradinho livre mais perto.
 - **Chão com altura** (`js/terreno.js`): todos que andam (jogador, seriemas, Capelobo) seguem a altura do chão.
-  - **Plataformas:** a parede bloqueia; **só se sobe pelas rampas** e dá para lutar lá em cima (decisão do dono). Degrau maior que 0,45 m não passa: quem bate na parede desliza ao longo dela. O caminho é conferido em pedacinhos de 20 cm, para ninguém atravessar uma parede fina num quadro lento.
-  - **Morros:** subida suave, dá para andar por cima de qualquer lado.
+  - Degrau maior que 0,45 m não passa (parede, beirada de plataforma): **só se sobe pelas rampas**. Quem bate desliza ao longo da parede. O caminho é conferido em pedacinhos de 20 cm, para ninguém atravessar uma parede num quadro lento.
   - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo.
   - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
-- **Cavernas: caminhos e arenas debaixo da terra** (decisão do dono): uma caixa de pedra com teto; por dentro, túneis e uma arena. Ao entrar, o **teto fica quase transparente** e a luz diminui; ao sair, volta ao normal. Não dá para subir no teto.
 - **Sem orientação** (decisão do dono): nada de seta nem minimapa.
 - **Missões:** as 3 do ★ Cerrado acontecem aqui. O Capelobo fica sempre na arena (em qualquer missão do mapa); 8 seriemas espalhadas (2 na caverna, 1 em cima da plataforma de D3) e voltam a aparecer como antes.
-- **Desempenho:** as peças repetidas (paredes, árvores, trilhos, pedras) são juntadas numa malha só por cor, com um contorno só por cor.
+- **Desempenho:** o 3D desenha só o topo de cada bloco e os lados onde o vizinho é mais baixo, numa malha (e um contorno) por cor. O mapa todo monta em menos de 0,1 s.
+- **Próximos blocos sugeridos** (ainda não feitos): água rasa (deixa lento), buraco/água funda, cerca baixa (bloqueia mas dá para atirar por cima), ponte, decoração (árvore, buriti, cupinzeiro, pedra, vagão), pontos de jogo editáveis (início, ninho de seriema, coleta, chefe), armadilhas (espinhos, poça de veneno) e caixotes quebráveis.
 
 **Caatinga — "Sertão de Latão"**
 Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas.

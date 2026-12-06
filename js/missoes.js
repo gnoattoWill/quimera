@@ -59,6 +59,8 @@ export const TUTORIAIS = [
 
 // Treino livre (mapa de teste sem objetivo). Não conta para o desbloqueio.
 export const TREINO = { id: 'treino', tipo: 'treino', nome: 'Treino', idDoMapa: 'mapaDeTeste', quantidade: 0 };
+// Testar o mapa feito no editor de mapa: treino livre no mapa do Cerrado (não conta para nada)
+export const TESTE_DO_MAPA = { id: 'testeDoMapa', tipo: 'treino', nome: 'Teste do mapa', idDoMapa: 'cerrado', quantidade: 0 };
 
 export function escreverEstrelas(quantidade) {
   return '★'.repeat(quantidade);
