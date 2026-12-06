@@ -56,7 +56,7 @@ const DADOS_DOS_NPCS = {
       'Com a garra e o pelo do Capelobo eu forjo um facão de osso que corta qualquer coisa.',
       'Facões de chefe precisam de partes do mesmo chefe para melhorar.',
       'Toda arma gasta com o uso. Tiro gasta muito! Arma quebrada bate fraco e não atira: traga aqui que eu conserto.',
-      'Pistola corta de perto com a baioneta e atira com a mira travada. O canhão é um tacape que solta bala de ferro!',
+      'Pistola e canhão dão um tiro com a mira travada. Depois, segure o dedo na tela para recarregar! Sem mira, a pistola dá coronhada e o canhão vira clava.',
     ],
   },
   cozinheiro: {

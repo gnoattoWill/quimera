@@ -46,7 +46,7 @@ import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
   travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens,
-  STAMINA_MAXIMA, equiparArmasNoCombate, acertarTiro,
+  STAMINA_MAXIMA, equiparArmasNoCombate, acertarTiro, recarregarArmas,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
@@ -55,6 +55,12 @@ const DURACAO_DO_ARRANHAO = 300; // milissegundos
 const TAMANHO_DO_ARRANHAO = 100; // pixels
 const ALTURA_DO_MARCADOR_EM_MOBS = 1.9; // metros acima do chão (chefes usam alturaDoNumero)
 const DURACAO_DA_MARCA_DE_IMPACTO = 350; // milissegundos (furo, pancada, clarão, explosão)
+// Avisos de segurar o toque (recarga, decisão do dono)
+const AVISOS_DA_RECARGA = {
+  recarregou: 'Recarregou!',
+  jaCarregada: 'Já está carregada',
+  quebrada: 'Arma quebrada não atira',
+};
 // Balas (pistola e canhão): poucas, criadas uma vez e reaproveitadas
 const QUANTIDADE_DE_BALAS = 6;
 const ALTURA_DA_BALA = 1.1; // metros acima do chão
@@ -116,11 +122,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   for (let i = 0; i < 2; i++) {
     const espaco = document.createElement('div');
     espaco.className = 'armaNoHud';
-    espaco.innerHTML = '<img alt=""><div class="barraDaDurabilidade"><div></div></div>';
+    espaco.innerHTML = '<img alt=""><div class="barraDaDurabilidade"><div></div></div><div class="cargaDaArma"></div>';
     armasNoHud.append(espaco);
     espacosDasArmasNoHud.push({
       espaco, imagem: espaco.querySelector('img'), preenchimento: espaco.querySelector('.barraDaDurabilidade div'),
-      arma: null, durabilidadeMostrada: -1,
+      carga: espaco.querySelector('.cargaDaArma'), arma: null, durabilidadeMostrada: -1, cargaMostrada: null,
     });
   }
 
@@ -375,17 +381,26 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       const arma = armasDiferentes[indice] || null;
       espacoDaArma.arma = arma;
       espacoDaArma.durabilidadeMostrada = -1;
+      espacoDaArma.cargaMostrada = null;
       espacoDaArma.espaco.hidden = !arma;
+      // Armas de fogo: aparece "carregada" (bolinha) ou "segure" (precisa recarregar)
+      espacoDaArma.carga.hidden = !arma || !TIPOS_DE_ARMA[arma.tipo].tiro;
       if (arma) espacoDaArma.imagem.src = obterMiniaturaDaArma(arma.tipo) || '';
     });
     atualizarArmasNoHud();
   }
 
-  // Barra de durabilidade: só mexe no HTML quando o valor muda
+  // Barra de durabilidade e carga: só mexe no HTML quando o valor muda
   function atualizarArmasNoHud() {
     for (const espacoDaArma of espacosDasArmasNoHud) {
       const arma = espacoDaArma.arma;
       if (!arma) continue;
+      const estaCarregada = combate.maos.direita.arma === arma ? combate.maos.direita.estaCarregada : combate.maos.esquerda.estaCarregada;
+      if (estaCarregada !== espacoDaArma.cargaMostrada) {
+        espacoDaArma.cargaMostrada = estaCarregada;
+        espacoDaArma.carga.textContent = estaCarregada ? '●' : 'segure';
+        espacoDaArma.carga.classList.toggle('descarregada', !estaCarregada);
+      }
       const durabilidade = obterDurabilidade(arma);
       if (durabilidade === espacoDaArma.durabilidadeMostrada) continue;
       espacoDaArma.durabilidadeMostrada = durabilidade;
@@ -618,6 +633,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         if (trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) guiaDoTutorial.avisarQueTrocouDeAlvo();
         else mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
       }
+    },
+    // Segurar o dedo parado: recarrega a pistola e o canhão (GDD 9.1)
+    aoSegurar() {
+      if (tempoDesmaiado >= 0) return;
+      const resultado = recarregarArmas(combate);
+      if (AVISOS_DA_RECARGA[resultado]) mostrarAvisoDeGesto(AVISOS_DA_RECARGA[resultado]);
     },
     aoFazerPinca(fator) {
       multiplicarZoom(fator);

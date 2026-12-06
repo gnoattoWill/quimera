@@ -1348,3 +1348,23 @@ html, body {
 }
 
 .durabilidadeDaCelula.quebrada { background: #c0202a; }
+
+/* Carga da arma de fogo no HUD: bolinha dourada (carregada) ou "segure" piscando (GDD 9.1) */
+.cargaDaArma {
+  margin-top: 2px;
+  text-align: center;
+  font: bold 10px sans-serif;
+  line-height: 12px;
+  color: #ffd23a;
+}
+
+.cargaDaArma[hidden] { display: none; }
+
+.cargaDaArma.descarregada {
+  color: #ff6a6a;
+  animation: piscarCarga 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes piscarCarga {
+  to { opacity: 0.35; }
+}

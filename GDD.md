@@ -101,7 +101,7 @@
 - **Trocar de lugar (arrastando):** a câmera **gira junto com o dedo**: dedo para a **esquerda** = a câmera vira para a esquerda (vai para o lugar da esquerda); dedo para a **direita** = vira para a direita. Arrastar ~80% da largura da tela gira de um lugar ao vizinho; dá para passar por mais de um lugar sem soltar.
   - **Ao soltar**, a câmera termina de girar sozinha até o **lugar mais perto**. Se o dedo foi **solto rápido** (jogado), ela vai para o **próximo lugar naquela direção**, mesmo com pouco arrasto.
   - Dá para pegar a câmera de novo no meio do giro.
-  - O **personagem corre atrás da câmera**, mais devagar que ela (decisão do dono): fica para trás na tela e chega ao meio um pouco depois de a câmera parar (até 1,2 rad/s no círculo, cerca de 5 m/s). Quando chega, vira de frente para a câmera.
+  - O **personagem corre atrás da câmera**, mais devagar que ela (decisão do dono): fica para trás na tela e chega ao meio um pouco depois de a câmera parar (até 1,8 rad/s no círculo, cerca de 7,5 m/s; mais rápido na etapa 16.9, decisão do dono). Quando chega, vira de frente para a câmera.
   - **Deslize rápido** (o dedo sai antes de arrastar) também leva ao lugar vizinho daquele lado (~1,2 s).
   - **Sem setas na tela** (decisão do dono): só o dedo troca de lugar.
 - **Barra de efeitos:** no alto da tela, **à esquerda**, aparece **"Próxima missão"** com os efeitos do prato já comido, **um embaixo do outro** (ex.: ❤️ +30, ⚔️ +50%; decisão do dono). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
@@ -204,7 +204,7 @@
 | Deslizar para cima | travar a mira no chefe, mob ou ponto de coleta mais perto |
 | Deslizar para baixo | destravar a mira |
 | Deslizar para esquerda/direita | **mira travada:** trocar o alvo para o próximo inimigo daquele lado. Mira solta: sem ação |
-| Segurar o toque | sem ação |
+| Segurar o toque | recarregar a pistola e o canhão (ver 9.1) |
 - **Não se usa item durante a missão** (decisão do dono): as comidas são comidas antes, no HUB (ver 10.2).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
@@ -327,10 +327,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Tipos de arma (etapa 16.8, decisão do dono):**
   - **Facão** (1 mão, cortante): a arma inicial.
   - **Espadão** (2 mãos, cortante): lâmina longa e larga, guarda em cruz.
-  - **Pistola** (1 mão, perfurante): tem **baioneta**. Sem mira, o golpe é uma estocada de baioneta. **Com a mira travada, atacar atira** no alvo.
-  - **Canhão** (2 mãos, contundente): é um **tacape** com um cano de canhão. Sem mira, é uma pancada. **Com a mira travada, atacar atira** uma bala de ferro que **explode em área** (2,2 m).
-- **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**, mas gasta **1,75x a stamina**. O modelo aparece na mão direita, segurado com as duas mãos.
-- **Tiro:** só com a mira travada e com a arma **inteira** (quebrada não atira). Cada arma de tiro tem um tempo de recarga (pistola 0,8 s, canhão 2 s); recarregando, o toque vira golpe normal. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro: pistola 1,4x o dano da arma (perfurante), canhão 1,6x (contundente, em área). A chance de acerto pela stamina (9.3) também vale para o tiro.
+  - **Pistola de pederneira** (1 mão): pistola do século XVII, sem baioneta (decisão do dono, etapa 16.9). **Sem a mira travada, dá coronhada** (contundente). **Com a mira travada, atacar atira** no alvo (perfurante).
+  - **Canhão** (2 mãos, contundente): canhão de bronze do século XVII usado como **clava gigante**. **Sem a mira travada, ataca como clava**: as duas mãos levam o canhão por cima da cabeça e ele desce na frente. **Com a mira travada, atacar atira** uma bala de ferro que **explode em área** (2,2 m).
+- **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**, mas gasta **1,75x a stamina**. O modelo fica preso na mão direita e **a mão esquerda segura o cabo logo abaixo** o tempo todo (parado, correndo, golpeando e atirando; a animação calcula o braço esquerdo até o cabo).
+- **Tiro:** só com a mira travada, com a arma **inteira** (quebrada não atira) e **carregada**. **1 tiro por carga** (decisão do dono): depois de atirar, a arma fica descarregada e o toque vira golpe corpo a corpo (coronhada ou clava), mesmo com a mira travada.
+- **Recarregar:** **segurar o dedo parado na tela** (0,4 s, o gesto "segurar") recarrega **na hora** todas as armas de fogo inteiras (decisão do dono: sem barra de tempo). Aviso "Recarregou!" (ou "Já está carregada" / "Arma quebrada não atira"). A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "segure" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro: pistola 1,4x o dano da arma (perfurante), canhão 1,6x (contundente, em área). A chance de acerto pela stamina (9.3) também vale para o tiro.
 - O personagem **começa o jogo com dois facões comuns** (aço, guarda de latão e cabo de madeira).
 - A aparência de cada facão vem do chefe derrotado (ex.: Facão do Capelobo, de osso, com dentes no dorso e cabo de pelo).
 - **Modelo:** o facão fica no punho fechado, com a lâmina continuando o antebraço, a ponta um pouco para a frente e para fora (em V) e o fio virado para fora, para a parte larga da lâmina aparecer de frente e de costas. Código: `js/armas.js`.
@@ -392,8 +393,8 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 | Tipo | Armas | Efeito próprio | Marca na tela |
 |---|---|---|---|
 | 🗡️ **Cortante** | facões, espadão | **sangramento:** depois do golpe, mais 3 pulsos de 30% do dano, um a cada 0,5 s (número vermelho) | risco de corte |
-| 📌 **Perfurante** | pistola (baioneta e tiro) | **atravessa a proteção:** ignora metade da proteção do chefe | furo |
-| 🔨 **Contundente** | canhão (pancada e bala) | **empurra mais e atordoa:** empurrão forte, câmera treme o dobro; a seriema fica atordoada 0,8 s | "POW!" (bala: "BUM!") |
+| 📌 **Perfurante** | tiro da pistola | **atravessa a proteção:** ignora metade da proteção do chefe | furo |
+| 🔨 **Contundente** | coronhada da pistola, canhão (clava e bala) | **empurra mais e atordoa:** empurrão forte, câmera treme o dobro; a seriema fica atordoada 0,8 s | "POW!" (bala: "BUM!") |
 
 | Inimigo | Cortante | Perfurante | Contundente |
 |---|---|---|---|
@@ -404,7 +405,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 ### 9.7 Durabilidade (etapa 16.8)
 - **Toda arma tem durabilidade** (decisão do dono). **Todo golpe gasta 1**, mesmo o que erra ou vai no ar. **Tiro gasta muito:** pistola 8, canhão 16.
-- **Arma quebrada** (durabilidade 0): dá **metade do dano**, e as armas de fogo **não atiram** (só a baioneta ou a pancada). Aparece o aviso "… quebrou!".
+- **Arma quebrada** (durabilidade 0): dá **metade do dano**, e as armas de fogo **não atiram** (só a coronhada ou a clava). Aparece o aviso "… quebrou!".
 - **Durabilidade máxima:** Facão 150, Facão do Capelobo 180, Espadão 160, Pistola 120, Canhão 160.
 - **Onde aparece:** barrinha embaixo de cada arma nos menus (Baú de armas e Ferreiro) e no HUD da missão (miniatura de cada arma, à direita, embaixo do botão Voltar). Quebrada: fundo vermelho e 💥.
 - **Conserto:** no **Ferreiro → Consertar**, qualquer arma gasta. Custa **1 sucata de latão a cada 25 pontos** que faltam (arredondado para cima). Ex.: Facão quebrado = 6 sucatas.
@@ -485,10 +486,10 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 | 🔪 Facão | 1 | 40 | cortante | 150 | (já vem) | só sucata de latão |
 | 🗡️ Facão do Capelobo | 1 | 55 | cortante | 180 | 2 Pelos do Capelobo + 1 Garra do Capelobo | pelo (e garra a partir do +4) |
 | ⚔️ Espadão | 2 | 70 | cortante | 160 | 6 sucatas de latão | só sucata |
-| 🔫 Pistola com baioneta | 1 | 35 (tiro 1,4x) | perfurante | 120 | 4 sucatas de latão | só sucata |
+| 🔫 Pistola de pederneira | 1 | 35 (tiro 1,4x) | contundente (tiro perfurante) | 120 | 4 sucatas de latão | só sucata |
 | 💣 Canhão-tacape | 2 | 65 (tiro 1,6x, em área) | contundente | 160 | 8 sucatas de latão | só sucata |
 
-- **Visual (low poly, ver MODELAGEM.md):** Espadão com lâmina longa, guarda em cruz de latão e pomo; Pistola de latão e madeira com cano, cão e baioneta embaixo do cano; Canhão com corpo de tacape de madeira, cano preto por cima e dois anéis de latão.
+- **Visual (low poly, ver MODELAGEM.md):** Espadão com lâmina longa, guarda em cruz de latão e pomo; Pistola de pederneira do século XVII (maior): cano longo de ferro com boca de latão, coronha de madeira por baixo, cabo curvo com pomo de latão, cão e fuzil de ferro, guarda-mato de latão; Canhão de bronze do século XVII: cabo de madeira no lugar do cascavel, culatra grossa, cano afinando até a boca em tulipa, três reforços em anel e os munhões dos lados.
 
 - **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). Os facões iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
 - **Visual do Facão do Capelobo:** lâmina de osso mais larga e comprida, com a ponta curvada, três dentes de osso no dorso e cabo enrolado em pelo marrom.

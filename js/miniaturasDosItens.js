@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { criarModeloDaCarne } from './carne.js';
 import { criarModeloDaSucataDeLatao, criarModeloDaErvaMedicinal, criarModeloDoFungoDeArvore } from './materiais.js';
 import { criarModeloDaParteDoCapelobo } from './capelobo.js';
-import { criarModeloDaArma } from './armas.js';
+import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 
@@ -44,9 +44,13 @@ function criarModeloDoPrato() {
 // Arma: deitada na diagonal, como na vitrine da forja
 function criarModeloDaArmaDeitada(tipo) {
   const modelo = new THREE.Group();
+  const deitada = new THREE.Group();
+  deitada.rotation.z = 0.9;
   const arma = criarModeloDaArma(tipo, OPCOES);
-  arma.rotation.z = 0.9;
-  modelo.add(arma);
+  // Pistola e canhão são montados com o "para cima" em +z: vira de lado para mostrar o perfil
+  if (TIPOS_DE_ARMA[tipo].giro === 0) arma.rotation.y = -Math.PI / 2;
+  deitada.add(arma);
+  modelo.add(deitada);
   return modelo;
 }
 
