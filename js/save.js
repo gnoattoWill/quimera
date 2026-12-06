@@ -13,6 +13,9 @@ const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
 const VERSAO_ATUAL_DO_SAVE = 11;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
+// SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
+// Mudar para false antes de publicar na Google Play.
+const MODO_DE_TESTE_COM_TODAS_AS_ARMAS = true;
 
 let dadosDoArquivo = criarArquivoVazio();
 let indiceDoSaveAtual = null; // tanque em uso na partida atual
@@ -278,6 +281,20 @@ export function apagarSaveDoTanque(indiceDoTanque) {
 export function comecarPartida(indiceDoTanque) {
   indiceDoSaveAtual = indiceDoTanque;
   segundosDesdeUltimoSalvamento = 0;
+  if (MODO_DE_TESTE_COM_TODAS_AS_ARMAS) darUmaArmaDeCadaTipo(dadosDoArquivo.tanques[indiceDoTanque]);
+}
+
+// Modo de teste: põe no save uma arma de cada tipo que ele ainda não tem
+function darUmaArmaDeCadaTipo(personagem) {
+  if (!personagem) return;
+  let ganhouAlguma = false;
+  for (const tipo of Object.keys(TIPOS_DE_ARMA)) {
+    if (personagem.armas.some((arma) => arma.tipo === tipo)) continue;
+    personagem.armas.push({ id: personagem.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0, durabilidade: TIPOS_DE_ARMA[tipo].durabilidadeMaxima });
+    personagem.proximoIdDeArma += 1;
+    ganhouAlguma = true;
+  }
+  if (ganhouAlguma) salvarAgora();
 }
 
 // Grava no save que o tutorial da primeira vez já foi visto (GDD 5.4)

@@ -52,9 +52,9 @@ const FRACAO_DA_TELA_POR_LUGAR = 0.8;
 const VELOCIDADE_DO_ARREMESSO = 350;
 // Troca de lugar: o personagem CORRE atrás da câmera, mais devagar que ela (decisão do dono).
 // Ele fica para trás na tela e chega ao meio um pouco depois de a câmera parar.
-const GIRO_MAXIMO_DO_PERSONAGEM = 1.8; // radianos por segundo no círculo (cerca de 7,5 m/s)
-const FORCA_PARA_ALCANCAR_A_CAMERA = 6; // quanto mais longe da câmera, mais rápido (até o máximo)
-const ARRANCADA_DO_PERSONAGEM = 8; // quão rápido a velocidade dele muda (suaviza arrancada e freada)
+const GIRO_MAXIMO_DO_PERSONAGEM = 2.7; // radianos por segundo no círculo (cerca de 11 m/s)
+const FORCA_PARA_ALCANCAR_A_CAMERA = 10; // quanto mais longe da câmera, mais rápido (até o máximo)
+const ARRANCADA_DO_PERSONAGEM = 12; // quão rápido a velocidade dele muda (suaviza arrancada e freada)
 const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de despertar
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)

@@ -144,6 +144,7 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   partes.cabeca.rotation.z = 0;
 
   // ----- Arma de 2 mãos: carrega na frente da barriga, com as duas mãos no cabo -----
+  devolverPecasParaAMao(partes);
   if (partes.armaDeDuasMaos) {
     partes.ombroDireito.rotation.x = -0.3 - 0.35 * corrida + balanco * 0.12 * corrida; // correndo, levanta (não arrasta no chão)
     partes.ombroDireito.rotation.z = 0.3;
@@ -152,54 +153,204 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   }
 }
 
-// ---------- Duas mãos na arma (cinemática inversa) ----------
-// A arma de 2 mãos fica presa na mão direita. A esquerda precisa ir até o cabo: a partir do
-// ponto do cabo, calcula quanto dobrar o cotovelo (lei dos cossenos) e para onde virar o ombro.
-// O cotovelo fica apontando para fora e para baixo, como numa pegada natural.
-const pontoNoCabo = new THREE.Vector3();
-const direcaoAteOCabo = new THREE.Vector3();
+// ---------- Mãos que alcançam um ponto (cinemática inversa) ----------
+// Dado um ponto (no espaço do tronco, o pai dos ombros), calcula quanto dobrar o cotovelo
+// (lei dos cossenos) e para onde virar o ombro para a mão chegar lá. O cotovelo fica apontando
+// para fora e para baixo, como numa pegada natural. Se o ponto estiver longe demais, o braço
+// estica na direção dele. Usado para as duas mãos nas armas de 2 mãos e nas recargas.
+const direcaoAteOPonto = new THREE.Vector3();
 const maoComOBracoParado = new THREE.Vector3();
 const cotoveloGirado = new THREE.Vector3();
-const DIRECAO_DO_COTOVELO_ESQUERDO = new THREE.Vector3(1, -1, -0.3).normalize();
+const COTOVELO_PARA_FORA = {
+  direita: new THREE.Vector3(-1, -1, -0.3).normalize(),
+  esquerda: new THREE.Vector3(1, -1, -0.3).normalize(),
+};
 const direcaoDoCotoveloNoPlano = new THREE.Vector3();
 const cotoveloNoPlano = new THREE.Vector3();
-const giroAteOCabo = new THREE.Quaternion();
+const giroAteOPonto = new THREE.Quaternion();
 const giroEmVoltaDoBraco = new THREE.Quaternion();
 const PARA_BAIXO = new THREE.Vector3(0, -1, 0);
+const pontoNoTronco = new THREE.Vector3();
 
-// Chamar DEPOIS de qualquer pose que mexa no braço direito (correr, guarda, golpe, tiro)
-export function segurarComAsDuasMaos(partes) {
-  const arma = partes?.armaDeDuasMaos;
-  if (!arma) return;
-  // Ponto do cabo, levado da arma até o tronco (o pai dos ombros), junta por junta
-  pontoNoCabo.copy(arma.userData.pontoDaSegundaMao);
-  for (const objeto of [arma, arma.parent, partes.encaixeDaMaoDireita, partes.cotoveloDireito, partes.ombroDireito]) {
-    objeto.updateMatrix();
-    pontoNoCabo.applyMatrix4(objeto.matrix);
+// Leva um ponto do espaço de "objeto" (uma peça presa no corpo) até o espaço do tronco
+function levarAteOTronco(partes, objeto, ponto) {
+  for (let atual = objeto; atual && atual !== partes.tronco; atual = atual.parent) {
+    atual.updateMatrix();
+    ponto.applyMatrix4(atual.matrix);
   }
-  const ombro = partes.ombroEsquerdo;
-  const comprimentoDoBraco = partes.cotoveloEsquerdo.position.length();
-  const comprimentoDoAntebraco = partes.encaixeDaMaoEsquerda.position.length() + METADE_DO_ANTEBRACO + 0.1;
-  direcaoAteOCabo.subVectors(pontoNoCabo, ombro.position);
-  const distancia = Math.min(Math.max(direcaoAteOCabo.length(), 0.12), comprimentoDoBraco + comprimentoDoAntebraco - 0.001);
-  direcaoAteOCabo.normalize();
+  return ponto;
+}
+
+// Leva a mão do lado ('direita' ou 'esquerda') até o ponto (espaço do tronco).
+// peso: 1 = vai até lá; menos que 1 = mistura com a pose que já estava.
+function alcancarPonto(partes, lado, ponto, peso = 1) {
+  if (peso <= 0) return;
+  const ehDireita = lado === 'direita';
+  const ombro = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
+  const cotovelo = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
+  const encaixe = ehDireita ? partes.encaixeDaMaoDireita : partes.encaixeDaMaoEsquerda;
+  const comprimentoDoBraco = cotovelo.position.length();
+  const comprimentoDoAntebraco = encaixe.position.length() + METADE_DO_ANTEBRACO + 0.1;
+  direcaoAteOPonto.subVectors(ponto, ombro.position);
+  const distancia = Math.min(Math.max(direcaoAteOPonto.length(), 0.12), comprimentoDoBraco + comprimentoDoAntebraco - 0.001);
+  direcaoAteOPonto.normalize();
   // Dobra do cotovelo para a mão ficar a essa distância do ombro
   const cossenoDaDobra = (distancia * distancia - comprimentoDoBraco ** 2 - comprimentoDoAntebraco ** 2) / (2 * comprimentoDoBraco * comprimentoDoAntebraco);
   const dobra = -Math.min(Math.acos(Math.min(1, Math.max(-1, cossenoDaDobra))), DOBRA_MAXIMA_DO_COTOVELO + 0.3);
-  partes.cotoveloEsquerdo.rotation.set(dobra, 0, 0);
-  // Onde a mão estaria com o ombro sem girar; gira o ombro para ela apontar para o cabo
+  // Onde a mão estaria com o ombro sem girar; gira o ombro para ela apontar para o ponto
   maoComOBracoParado.set(0, -comprimentoDoBraco - comprimentoDoAntebraco * Math.cos(dobra), -comprimentoDoAntebraco * Math.sin(dobra)).normalize();
-  giroAteOCabo.setFromUnitVectors(maoComOBracoParado, direcaoAteOCabo);
+  giroAteOPonto.setFromUnitVectors(maoComOBracoParado, direcaoAteOPonto);
   // Gira em volta da linha ombro→mão até o cotovelo ficar o mais perto possível de "fora e baixo"
-  cotoveloGirado.copy(PARA_BAIXO).applyQuaternion(giroAteOCabo);
-  cotoveloNoPlano.copy(cotoveloGirado).addScaledVector(direcaoAteOCabo, -cotoveloGirado.dot(direcaoAteOCabo));
-  direcaoDoCotoveloNoPlano.copy(DIRECAO_DO_COTOVELO_ESQUERDO).addScaledVector(direcaoAteOCabo, -DIRECAO_DO_COTOVELO_ESQUERDO.dot(direcaoAteOCabo));
+  const paraFora = COTOVELO_PARA_FORA[lado];
+  cotoveloGirado.copy(PARA_BAIXO).applyQuaternion(giroAteOPonto);
+  cotoveloNoPlano.copy(cotoveloGirado).addScaledVector(direcaoAteOPonto, -cotoveloGirado.dot(direcaoAteOPonto));
+  direcaoDoCotoveloNoPlano.copy(paraFora).addScaledVector(direcaoAteOPonto, -paraFora.dot(direcaoAteOPonto));
   const anguloEmVolta = Math.atan2(
-    direcaoAteOCabo.dot(cotoveloGirado.crossVectors(cotoveloNoPlano, direcaoDoCotoveloNoPlano)),
+    direcaoAteOPonto.dot(cotoveloGirado.crossVectors(cotoveloNoPlano, direcaoDoCotoveloNoPlano)),
     cotoveloNoPlano.dot(direcaoDoCotoveloNoPlano)
   );
-  giroEmVoltaDoBraco.setFromAxisAngle(direcaoAteOCabo, anguloEmVolta);
-  ombro.quaternion.multiplyQuaternions(giroEmVoltaDoBraco, giroAteOCabo);
+  giroEmVoltaDoBraco.setFromAxisAngle(direcaoAteOPonto, anguloEmVolta);
+  giroEmVoltaDoBraco.multiply(giroAteOPonto);
+  ombro.quaternion.slerp(giroEmVoltaDoBraco, peso);
+  cotovelo.rotation.set(cotovelo.rotation.x + (dobra - cotovelo.rotation.x) * peso, 0, 0);
+}
+
+// A arma de 2 mãos fica presa na mão direita; a esquerda vai até o cabo (ou até
+// pontoNasPecas, um ponto no espaço das peças da arma). Chamar DEPOIS de qualquer pose
+// que mexa no braço direito (correr, guarda, golpe, tiro).
+export function segurarComAsDuasMaos(partes, pontoNasPecas = null) {
+  const pecas = partes?.armaDeDuasMaos;
+  if (!pecas) return;
+  pontoNoTronco.copy(pontoNasPecas || pecas.userData.pontoDaSegundaMao);
+  alcancarPonto(partes, 'esquerda', levarAteOTronco(partes, pecas, pontoNoTronco));
+}
+
+// Volta as peças das armas para o lugar normal (na mão). Chamado no começo de cada
+// quadro (animarPersonagem), antes das poses que mexem nelas (canhão abraçado, recargas).
+function devolverPecasParaAMao(partes) {
+  for (const encaixe of [partes.encaixeDaMaoDireita, partes.encaixeDaMaoEsquerda]) {
+    if (!encaixe) continue;
+    for (let i = 0; i < encaixe.children.length; i++) {
+      const pecas = encaixe.children[i].userData.pecas;
+      if (!pecas) continue;
+      pecas.position.set(0, 0, 0);
+      pecas.quaternion.identity();
+    }
+  }
+}
+
+// Põe as peças da arma num lugar fixo do tronco (ex.: o canhão abraçado na frente do peito),
+// mesmo estando presas na mão direita: calcula o giro e a posição delas dentro da mão.
+// peso: 0 = na mão; 1 = no lugar pedido. posicaoNoTronco null: só gira (fica na mão).
+const matrizDoPai = new THREE.Matrix4();
+const matrizDesejada = new THREE.Matrix4();
+const posicaoCalculada = new THREE.Vector3();
+const giroCalculado = new THREE.Quaternion();
+const escalaCalculada = new THREE.Vector3();
+function colocarPecasNoTronco(partes, pecas, giroNoTronco, posicaoNoTronco, peso) {
+  matrizDoPai.identity();
+  for (let atual = pecas.parent; atual && atual !== partes.tronco; atual = atual.parent) {
+    atual.updateMatrix();
+    matrizDoPai.premultiply(atual.matrix);
+  }
+  matrizDesejada.compose(posicaoNoTronco || posicaoCalculada.set(0, 0, 0), giroNoTronco, pecas.scale);
+  matrizDesejada.premultiply(matrizDoPai.invert());
+  matrizDesejada.decompose(posicaoCalculada, giroCalculado, escalaCalculada);
+  if (posicaoNoTronco) pecas.position.lerp(posicaoCalculada, peso);
+  pecas.quaternion.slerp(giroCalculado, peso);
+}
+
+// Ponto das peças (ex.: um lugar do canhão) → espaço do tronco, com o canhão já no lugar pedido
+function pontoDoCanhaoNoTronco(destino, x, y, z, giroNoTronco, posicaoNoTronco) {
+  return destino.set(x, y, z).applyQuaternion(giroNoTronco).add(posicaoNoTronco);
+}
+
+// ---------- Canhão: abraçado para atirar e em pé para recarregar ----------
+// O canhão é montado com a boca em cima (+y) e a culatra embaixo; como clava, a mão direita
+// segura o pescoço, perto da boca. Para atirar ele vira: deitado na frente do peito, com a boca
+// para a frente, o braço direito abraçando o lado dele e a mão esquerda sustentando por baixo
+// (decisão do dono). Os braços são curtos para um canhão tão grande, então as duas mãos pegam
+// a parte de trás (a culatra), perto do corpo.
+const GIRO_DO_CANHAO_ABRACADO = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+const POSICAO_DO_CANHAO_ABRACADO = new THREE.Vector3(-0.06, 0.16, 1.31); // a culatra fica logo na frente do peito
+const posicaoComCoice = new THREE.Vector3();
+const pontoDaMaoDireita = new THREE.Vector3();
+const PONTO_DO_ABRACO = new THREE.Vector3(-0.12, -0.9, 0); // lado direito da culatra (braço direito)
+const PONTO_DO_APOIO = new THREE.Vector3(0.06, -0.98, 0.12); // embaixo da culatra, lado esquerdo (mão esquerda)
+const pontoDoApoioMisturado = new THREE.Vector3();
+
+// peso: 0 a 1 (vira o canhão aos poucos); coice: 0 a 1 (tranco do tiro, empurra tudo para trás)
+export function aplicarPoseDoCanhaoAbracado(partes, peso, coice = 0) {
+  const pecas = partes?.armaDeDuasMaos;
+  if (!pecas || peso <= 0) return;
+  misturar(partes.tronco.rotation, 'x', -0.04 - 0.18 * coice, peso);
+  misturar(partes.tronco.rotation, 'y', 0, peso);
+  misturar(partes.cabeca.rotation, 'y', 0, peso);
+  posicaoComCoice.copy(POSICAO_DO_CANHAO_ABRACADO);
+  posicaoComCoice.z -= 0.12 * coice;
+  // Braço direito: abraça o lado da culatra
+  pontoDoCanhaoNoTronco(pontoDaMaoDireita, PONTO_DO_ABRACO.x, PONTO_DO_ABRACO.y, PONTO_DO_ABRACO.z, GIRO_DO_CANHAO_ABRACADO, posicaoComCoice);
+  alcancarPonto(partes, 'direita', pontoDaMaoDireita, peso);
+  // O canhão vai para a frente do peito (girando na mão no caminho)
+  colocarPecasNoTronco(partes, pecas, GIRO_DO_CANHAO_ABRACADO, posicaoComCoice, peso);
+  // Mão esquerda: do cabo (clava) para baixo da culatra (apoio)
+  pontoDoApoioMisturado.copy(pecas.userData.pontoDaSegundaMao).lerp(PONTO_DO_APOIO, peso);
+  segurarComAsDuasMaos(partes, pontoDoApoioMisturado);
+}
+
+// Recarga do canhão: em pé no chão, na frente do corpo, com a boca para cima (um pouco
+// inclinado para o peito). A mão direita segura o pescoço e a esquerda soca a pólvora e a bala
+// pela boca, para cima e para baixo. tempo: segundos desde o começo da recarga.
+const GIRO_DO_CANHAO_EM_PE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.22);
+const POSICAO_DO_CANHAO_EM_PE = new THREE.Vector3();
+const PE_DO_CANHAO_NO_TRONCO = new THREE.Vector3(-0.12, -0.66, 0.62); // o cascavel encosta no chão
+const pontoDaSocada = new THREE.Vector3();
+const SOCADAS_POR_SEGUNDO = 2.5;
+export function aplicarPoseDeRecargaDoCanhao(partes, peso, tempo) {
+  const pecas = partes?.armaDeDuasMaos;
+  if (!pecas || peso <= 0) return;
+  // Posição: o pé do canhão (cascavel, y = -1.17 nas peças) fica no chão na frente do corpo
+  POSICAO_DO_CANHAO_EM_PE.set(0, -1.17, 0).applyQuaternion(GIRO_DO_CANHAO_EM_PE).negate().add(PE_DO_CANHAO_NO_TRONCO);
+  misturar(partes.tronco.rotation, 'x', 0.12, peso);
+  misturar(partes.tronco.rotation, 'y', 0, peso);
+  pontoDoCanhaoNoTronco(pontoDaMaoDireita, -0.1, -0.12, 0, GIRO_DO_CANHAO_EM_PE, POSICAO_DO_CANHAO_EM_PE);
+  alcancarPonto(partes, 'direita', pontoDaMaoDireita, peso);
+  colocarPecasNoTronco(partes, pecas, GIRO_DO_CANHAO_EM_PE, POSICAO_DO_CANHAO_EM_PE, peso);
+  const socada = Math.abs(Math.sin(tempo * Math.PI * SOCADAS_POR_SEGUNDO));
+  const boca = pecas.userData.pontoDaBoca;
+  pontoDaSocada.set(boca.x, boca.y + 0.04 + 0.14 * socada, boca.z);
+  pontoDoApoioMisturado.copy(pecas.userData.pontoDaSegundaMao).lerp(pontoDaSocada, peso);
+  segurarComAsDuasMaos(partes, pontoDoApoioMisturado);
+}
+
+// Recarga da pistola: a mão da pistola segura a arma na frente da barriga, de cano para cima
+// (a pistola gira na mão), e a outra mão soca a vareta pela boca do cano, perto do queixo.
+// lado: a mão que segura a pistola.
+const GIRO_DA_PISTOLA_EM_PE = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.15, 0, Math.PI));
+const pontoDaVareta = new THREE.Vector3();
+export function aplicarPoseDeRecargaDaPistola(partes, lado, peso, tempo) {
+  if (!partes || peso <= 0) return;
+  const ehDireita = lado === 'direita';
+  const sinal = ehDireita ? -1 : 1;
+  const ombroDaPistola = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
+  const cotoveloDaPistola = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
+  const encaixe = ehDireita ? partes.encaixeDaMaoDireita : partes.encaixeDaMaoEsquerda;
+  const arma = encaixe.children.find((filho) => filho.userData.ehArma);
+  if (!arma) return;
+  misturar(ombroDaPistola.rotation, 'x', -0.35, peso);
+  misturar(ombroDaPistola.rotation, 'y', 0, peso);
+  misturar(ombroDaPistola.rotation, 'z', -sinal * 0.25, peso); // para o meio do corpo
+  misturar(cotoveloDaPistola.rotation, 'x', -0.85, peso);
+  misturar(partes.tronco.rotation, 'x', 0.08, peso);
+  misturar(partes.tronco.rotation, 'y', 0, peso);
+  misturar(partes.cabeca.rotation, 'x', 0.3, peso); // olha para a arma
+  // A pistola fica em pé (cano para cima) e a vareta entra e sai da boca do cano
+  const pecas = arma.userData.pecas;
+  colocarPecasNoTronco(partes, pecas, GIRO_DA_PISTOLA_EM_PE, null, peso);
+  const boca = pecas.userData.pontoDaBoca;
+  const socada = Math.abs(Math.sin(tempo * Math.PI * SOCADAS_POR_SEGUNDO));
+  pontoDaVareta.set(boca.x, boca.y - 0.04 - 0.12 * socada, boca.z); // o cano aponta para -y nas peças
+  alcancarPonto(partes, ehDireita ? 'esquerda' : 'direita', levarAteOTronco(partes, pecas, pontoDaVareta), peso);
 }
 
 // ---------- Poses especiais (usadas no despertar do tanque) ----------
