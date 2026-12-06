@@ -1,12 +1,12 @@
 // 3D dos blocos da grade (gradeDoMapa.js): cada quadradinho vira um topo (na altura dele) e
-// lados só onde o vizinho é mais baixo. Assim duas paredes coladas não desenham as faces que
+// lados só onde o vizinho é mais baixo. Assim duas plataformas coladas não desenham as faces que
 // ficam escondidas entre elas, e o mapa todo vira poucas malhas (uma por cor).
-// Chão na altura 0 não é desenhado aqui: é o chão quadriculado do mapa (criarChao).
+// O chão também sai daqui (quadriculado de 2 cores), para a água poder ficar mais funda que ele.
 import * as THREE from 'three';
 import { TIPOS_DE_BLOCO } from './gradeDoMapa.js';
 
 export const ALTURA_DO_TETO_DAS_CAVERNAS = 3.0;
-export const ALTURA_DE_BAIXO_DO_TETO = 2.4; // o teto apoia nas paredes da caverna
+export const ALTURA_DE_BAIXO_DO_TETO = 2.4; // espessura do teto: de 2,4 m até 3 m
 
 // Lados de cada quadradinho: [passo da coluna, passo da linha, normal x, normal z,
 // canto A, canto B, cantos do vizinho que encostam em A e B]. Cantos: 0 = noroeste,
@@ -63,7 +63,8 @@ function criarListaDeTriangulos() {
   };
 }
 
-// cores: { ladoDaParede, topoDaParede, ladoDaPlataforma, topoDaPlataforma: [nível 1, 2, 3], topoDaRampa, ladoDaRampa }
+// cores: { chao: [claro, escuro], chaoDaCaverna, aguaRasa, aguaFunda, ladoDaPlataforma,
+//   topoDaPlataforma: [nível 1 ... 9], topoDaRampa, ladoDaRampa }
 // Devolve { geometriasPorCor: Map(cor → geometria), geometriaDoTeto (cavernas) ou null }
 export function criarMalhasDaGrade(grade, cores) {
   const listasPorCor = new Map();
@@ -88,17 +89,18 @@ export function criarMalhasDaGrade(grade, cores) {
 
       // Topo
       const nivel = Math.round(grade.alturaAlta[indice]);
-      if (cantos.some((altura) => altura > 0.001)) {
-        const corDoTopo = tipo === TIPOS_DE_BLOCO.parede ? cores.topoDaParede
-          : tipo === TIPOS_DE_BLOCO.rampa ? cores.topoDaRampa
-            : cores.topoDaPlataforma[Math.min(cores.topoDaPlataforma.length, Math.max(1, nivel)) - 1];
-        const pontos = posicaoDosCantos.map(([x, z], i) => [x, cantos[i], z]);
-        listaDaCor(corDoTopo).adicionarQuadrilatero(pontos[0], pontos[1], pontos[2], pontos[3], 0, 1, 0);
-      }
+      let corDoTopo;
+      if (tipo === TIPOS_DE_BLOCO.rampa) corDoTopo = cores.topoDaRampa;
+      else if (tipo === TIPOS_DE_BLOCO.caverna) corDoTopo = cores.chaoDaCaverna;
+      else if (tipo === TIPOS_DE_BLOCO.aguaRasa) corDoTopo = cores.aguaRasa;
+      else if (tipo === TIPOS_DE_BLOCO.aguaFunda) corDoTopo = cores.aguaFunda;
+      else if (nivel <= 0) corDoTopo = cores.chao[(coluna + linha) % 2]; // quadriculado
+      else corDoTopo = cores.topoDaPlataforma[Math.min(cores.topoDaPlataforma.length, nivel) - 1];
+      const pontos = posicaoDosCantos.map(([x, z], i) => [x, cantos[i], z]);
+      listaDaCor(corDoTopo).adicionarQuadrilatero(pontos[0], pontos[1], pontos[2], pontos[3], 0, 1, 0);
 
       // Lados: do topo do vizinho (mais baixo) até o meu topo
-      const corDoLado = tipo === TIPOS_DE_BLOCO.parede ? cores.ladoDaParede
-        : tipo === TIPOS_DE_BLOCO.rampa ? cores.ladoDaRampa : cores.ladoDaPlataforma;
+      const corDoLado = tipo === TIPOS_DE_BLOCO.rampa ? cores.ladoDaRampa : cores.ladoDaPlataforma;
       for (const lado of LADOS) {
         const colunaDoVizinho = coluna + lado.coluna;
         const linhaDoVizinho = linha + lado.linha;

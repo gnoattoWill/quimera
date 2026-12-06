@@ -1,43 +1,52 @@
 // Editor de mapa (etapa 18): vista de cima do mapa do Cerrado, em quadradinhos de 1 m.
-// Escolha um bloco embaixo e passe o dedo nos quadradinhos para pintar.
-// - Dois dedos: arrastam e dão zoom (pinça). No modo "Mover", um dedo só arrasta.
-// - Rampa: tocar de novo no botão da rampa gira a seta (a seta aponta para onde ela sobe).
-// - Cada traço é guardado no celular na hora (mapasEditados.js); Desfazer volta o último traço.
-// - Testar: entra no mapa para andar nele; "Voltar ao editor" volta para cá.
-// - Mais: copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto, ou voltar ao original.
-// Os pontos de jogo (início, seriemas, coleta e Capelobo) aparecem como marcas, mas ainda não
-// são editáveis.
+// Duas abas embaixo:
+// - Blocos: escolha um bloco e passe o dedo nos quadradinhos para pintar. Tocar de novo na
+//   Plataforma troca o nível (1 a 9 m); tocar de novo na Rampa gira a seta (para onde sobe).
+// - Pontos: toque num quadradinho para pôr o ponto escolhido (seriema, Capelobo, coleta ou o
+//   início do jogador). Início e Capelobo são únicos: tocar muda eles de lugar. "Apagar" tira
+//   os pontos do quadradinho tocado.
+// Dois dedos: arrastam e dão zoom (pinça). No modo "Mover", um dedo só arrasta.
+// Cada mudança é guardada no celular na hora (mapasEditados.js); Desfazer volta a última.
+// Testar: entra no mapa para andar nele; "Voltar ao editor" volta para cá.
+// Mais (⋯): copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto, ou voltar ao original.
 import * as THREE from 'three';
 import { definirJoystickHabilitado } from './entrada.js';
-import { BLOCOS, SIMBOLO_DA_RAMPA, validarLinhas } from './gradeDoMapa.js';
-import { GRADE_PADRAO_DO_CERRADO } from './gradePadraoDoCerrado.js';
-import { guardarLinhasDoMapa, apagarMapaEditado } from './mapasEditados.js';
-import { ID_DO_MAPA_DO_CERRADO, PONTOS_DO_CERRADO, lerLinhasDoCerrado } from './mapaDoCerrado.js';
+import { BLOCOS, SIMBOLO_DA_RAMPA, PONTOS_DE_JOGO, NIVEL_MAXIMO_DAS_PLATAFORMAS, validarLinhas, validarPontos } from './gradeDoMapa.js';
+import { guardarMapa, apagarMapaEditado } from './mapasEditados.js';
+import { ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO, lerMapaDoCerrado } from './mapaDoCerrado.js';
 
 const QUANTIDADE_MAXIMA_DE_DESFAZER = 40;
 const ESCALA_MINIMA = 3; // pixels por quadradinho
 const ESCALA_MAXIMA = 60;
 const TAMANHO_DA_AREA = 16; // linhas mais grossas a cada 16 quadradinhos (as 16 áreas)
-const ESCALA_PARA_MOSTRAR_DETALHES = 11; // números das plataformas e setas grandes
+const ESCALA_PARA_MOSTRAR_DETALHES = 11; // números das plataformas
+const DISTANCIA_MAXIMA_DE_UM_TOQUE = 12; // pixels: mais que isso é arrasto, não toque
 
 // Cores da vista de cima (parecidas com as do 3D)
+const CAPIM_BAIXO = new THREE.Color(0x8a7a3a);
+const CAPIM_ALTO = new THREE.Color(0xd8cc94);
 const CORES_DOS_BLOCOS = {
-  0: '#7e5234', 1: '#8a7a3a', 2: '#9a8a46', 3: '#b8a85c',
-  '#': '#a08e7e', '^': '#b08a58', '>': '#b08a58', v: '#b08a58', '<': '#b08a58', c: '#3a2838',
+  0: '#7e5234', '^': '#b08a58', '>': '#b08a58', v: '#b08a58', '<': '#b08a58', c: '#3a2838', '.': '#3a8a86', '~': '#24606a',
 };
-const CORES_DA_COLETA = { sucata: '#e0b040', ervaMedicinal: '#60c050', fungoDeArvore: '#ff8a30' };
+for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
+  CORES_DOS_BLOCOS[nivel] = '#' + CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, (nivel - 1) / (NIVEL_MAXIMO_DAS_PLATAFORMAS - 1)).getHexString();
+}
+const CORES_DOS_PONTOS = {
+  inicio: '#50e080', capelobo: '#e04040', seriema: '#d8b890', sucata: '#e0b040', ervaMedicinal: '#60c050', fungoDeArvore: '#ff8a30',
+};
 const SETAS = ['↑', '→', '↓', '←'];
 
-// Botões da paleta: símbolo (a rampa troca conforme a direção) e nome curto
-const PALETA = [
+// Botões da aba Blocos ('plataforma' e 'rampa' mudam de símbolo ao tocar de novo)
+const PALETA_DE_BLOCOS = [
   { simbolo: '0', rotulo: 'Chão' },
-  { simbolo: '1', rotulo: 'Plat. 1' },
-  { simbolo: '2', rotulo: 'Plat. 2' },
-  { simbolo: '3', rotulo: 'Plat. 3' },
-  { simbolo: '#', rotulo: 'Parede' },
+  { simbolo: 'plataforma', rotulo: 'Plataforma' },
   { simbolo: 'rampa', rotulo: 'Rampa' },
   { simbolo: 'c', rotulo: 'Caverna' },
+  { simbolo: '.', rotulo: 'Água rasa' },
+  { simbolo: '~', rotulo: 'Água funda' },
 ];
+// Botões da aba Pontos
+const PALETA_DE_PONTOS = [...Object.keys(PONTOS_DE_JOGO), 'apagar'];
 
 export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTestar }) {
   const cena = new THREE.Scene();
@@ -63,9 +72,13 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       <button type="button" data-acao="aproximar">+</button>
       <button type="button" data-acao="enquadrar">⛶</button>
     </div>
+    <div class="abasDoEditor">
+      <button type="button" data-acao="abaBlocos">🧱 Blocos</button>
+      <button type="button" data-acao="abaPontos">📍 Pontos</button>
+    </div>
     <div class="paletaDoEditor"></div>
     <div class="maisDoEditor" hidden>
-      <p>Texto do mapa (64 linhas de 64 símbolos):</p>
+      <p>Texto do mapa: 64 linhas de 64 símbolos e, depois de "pontos:", um ponto por linha (tipo coluna linha).</p>
       <textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div class="botoesDoMais">
         <button type="button" data-acao="copiar">Copiar texto</button>
@@ -81,58 +94,106 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   const dica = painel.querySelector('.dicaDoEditor');
   const botaoDoModo = painel.querySelector('[data-acao="modo"]');
   const botaoDoPincel = painel.querySelector('[data-acao="pincel"]');
+  const botaoDaAbaDeBlocos = painel.querySelector('[data-acao="abaBlocos"]');
+  const botaoDaAbaDePontos = painel.querySelector('[data-acao="abaPontos"]');
   const paleta = painel.querySelector('.paletaDoEditor');
   const mais = painel.querySelector('.maisDoEditor');
   const caixaDeTexto = mais.querySelector('textarea');
   const avisoDoMais = mais.querySelector('.avisoDoMais');
 
   // ---------- Estado ----------
-  const quantidadeDeLinhas = GRADE_PADRAO_DO_CERRADO.length;
-  const quantidadeDeColunas = GRADE_PADRAO_DO_CERRADO[0].length;
+  const quantidadeDeLinhas = MAPA_ORIGINAL_DO_CERRADO.linhas.length;
+  const quantidadeDeColunas = MAPA_ORIGINAL_DO_CERRADO.linhas[0].length;
   let linhas = []; // matriz de símbolos (linha → coluna)
-  let simboloEscolhido = '#';
+  let pontos = []; // [tipo, coluna, linha]
+  let estaNaAbaDePontos = false;
+  let simboloEscolhido = 'plataforma';
+  let nivelDaPlataforma = 1;
   let direcaoDaRampa = 0;
+  let pontoEscolhido = 'seriema';
   let tamanhoDoPincel = 1;
   let estaNoModoMover = false;
-  const historico = []; // cópias do mapa antes de cada traço (para desfazer)
+  const historico = []; // cópias do mapa antes de cada mudança (para desfazer)
   // Vista: quantos pixels tem um quadradinho e qual ponto da grade fica no meio do canvas
   let escala = 6;
   let centroColuna = quantidadeDeColunas / 2;
   let centroLinha = quantidadeDeLinhas / 2;
-  // Dedos na tela e o traço em andamento
+  // Dedos na tela e o traço (ou toque) em andamento
   const dedos = new Map();
-  let traco = null; // { copiaAntes, mudou, ultimaColuna, ultimaLinha }
+  let traco = null; // { copiaAntes, mudou, ultimaColuna, ultimaLinha, inicioX, inicioY, andou }
   let gestoDeDoisDedos = null; // { distancia, meioX, meioY }
 
-  const copiarLinhas = () => linhas.map((linha) => linha.join(''));
-  const simboloAtual = () => (simboloEscolhido === 'rampa' ? SIMBOLO_DA_RAMPA[direcaoDaRampa] : simboloEscolhido);
+  const copiarMapa = () => ({ linhas: linhas.map((linha) => linha.join('')), pontos: pontos.map((ponto) => ponto.slice()) });
+  const usarMapa = (mapa) => {
+    linhas = mapa.linhas.map((linha) => [...linha]);
+    pontos = mapa.pontos.map((ponto) => ponto.slice());
+  };
+  const simboloAtual = () => {
+    if (simboloEscolhido === 'rampa') return SIMBOLO_DA_RAMPA[direcaoDaRampa];
+    if (simboloEscolhido === 'plataforma') return String(nivelDaPlataforma);
+    return simboloEscolhido;
+  };
 
-  // ---------- Paleta ----------
-  const botoesDaPaleta = PALETA.map((item) => {
+  // ---------- Paletas ----------
+  function criarBotaoDaPaleta(aoTocar) {
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.addEventListener('click', () => {
-      if (item.simbolo === 'rampa' && simboloEscolhido === 'rampa') direcaoDaRampa = (direcaoDaRampa + 1) % 4; // gira a seta
-      simboloEscolhido = item.simbolo;
+      aoTocar();
       estaNoModoMover = false;
       atualizarBotoes();
     });
-    paleta.appendChild(botao);
-    return { botao, item };
-  });
+    return botao;
+  }
+  const botoesDeBlocos = PALETA_DE_BLOCOS.map((item) => ({
+    item,
+    botao: criarBotaoDaPaleta(() => {
+      // Tocar de novo: a rampa gira e a plataforma sobe um nível (depois do 9 volta ao 1)
+      if (item.simbolo === 'rampa' && simboloEscolhido === 'rampa') direcaoDaRampa = (direcaoDaRampa + 1) % 4;
+      if (item.simbolo === 'plataforma' && simboloEscolhido === 'plataforma') nivelDaPlataforma = (nivelDaPlataforma % NIVEL_MAXIMO_DAS_PLATAFORMAS) + 1;
+      simboloEscolhido = item.simbolo;
+    }),
+  }));
+  const botoesDePontos = PALETA_DE_PONTOS.map((tipo) => ({ tipo, botao: criarBotaoDaPaleta(() => { pontoEscolhido = tipo; }) }));
 
   function atualizarBotoes() {
-    for (const { botao, item } of botoesDaPaleta) {
-      const simbolo = item.simbolo === 'rampa' ? SIMBOLO_DA_RAMPA[direcaoDaRampa] : item.simbolo;
-      botao.innerHTML = `<span class="amostraDoBloco" style="background:${CORES_DOS_BLOCOS[simbolo]}">${item.simbolo === 'rampa' ? SETAS[direcaoDaRampa] : ''}</span>${item.rotulo}`;
-      botao.classList.toggle('escolhido', !estaNoModoMover && item.simbolo === simboloEscolhido);
+    botaoDaAbaDeBlocos.classList.toggle('escolhido', !estaNaAbaDePontos);
+    botaoDaAbaDePontos.classList.toggle('escolhido', estaNaAbaDePontos);
+    if (estaNaAbaDePontos) {
+      paleta.replaceChildren(...botoesDePontos.map(({ botao }) => botao));
+      for (const { tipo, botao } of botoesDePontos) {
+        const nome = tipo === 'apagar' ? 'Apagar' : PONTOS_DE_JOGO[tipo].nome;
+        const amostra = tipo === 'apagar' ? '✕' : PONTOS_DE_JOGO[tipo].letra || '';
+        botao.innerHTML = `<span class="amostraDoBloco redonda" style="background:${CORES_DOS_PONTOS[tipo] || '#555'}">${amostra}</span>${nome}`;
+        botao.classList.toggle('escolhido', !estaNoModoMover && tipo === pontoEscolhido);
+      }
+    } else {
+      paleta.replaceChildren(...botoesDeBlocos.map(({ botao }) => botao));
+      for (const { item, botao } of botoesDeBlocos) {
+        let simbolo = item.simbolo;
+        let marca = '';
+        let rotulo = item.rotulo;
+        if (simbolo === 'rampa') { simbolo = SIMBOLO_DA_RAMPA[direcaoDaRampa]; marca = SETAS[direcaoDaRampa]; }
+        if (simbolo === 'plataforma') { simbolo = String(nivelDaPlataforma); marca = simbolo; rotulo += ' ' + nivelDaPlataforma + ' m'; }
+        botao.innerHTML = `<span class="amostraDoBloco" style="background:${CORES_DOS_BLOCOS[simbolo]}">${marca}</span>${rotulo}`;
+        botao.classList.toggle('escolhido', !estaNoModoMover && item.simbolo === simboloEscolhido);
+      }
     }
-    botaoDoModo.textContent = estaNoModoMover ? '✋ Mover' : '✏️ Pintar';
+    botaoDoModo.textContent = estaNoModoMover ? '✋ Mover' : (estaNaAbaDePontos ? '📍 Pôr' : '✏️ Pintar');
     botaoDoPincel.textContent = 'Pincel ' + tamanhoDoPincel + '×' + tamanhoDoPincel;
-    const nome = BLOCOS[simboloAtual()].nome;
-    dica.textContent = estaNoModoMover
-      ? 'Arraste para mover a vista. Dois dedos: zoom.'
-      : 'Pintando: ' + nome + (simboloEscolhido === 'rampa' ? ' (sobe para ' + ['o norte', 'o leste', 'o sul', 'o oeste'][direcaoDaRampa] + '; toque de novo para girar)' : '') + '. Dois dedos: mover e zoom.';
+    botaoDoPincel.disabled = estaNaAbaDePontos;
+    if (estaNoModoMover) {
+      dica.textContent = 'Arraste para mover a vista. Dois dedos: zoom.';
+    } else if (estaNaAbaDePontos) {
+      dica.textContent = pontoEscolhido === 'apagar'
+        ? 'Toque num ponto para apagar (início, Capelobo e a última seriema ficam).'
+        : 'Toque no mapa para pôr: ' + PONTOS_DE_JOGO[pontoEscolhido].nome + (PONTOS_DE_JOGO[pontoEscolhido].unico ? ' (só um: muda de lugar)' : '') + '.';
+    } else {
+      const nome = BLOCOS[simboloAtual()].nome;
+      const extra = simboloEscolhido === 'rampa' ? ' (sobe para ' + ['o norte', 'o leste', 'o sul', 'o oeste'][direcaoDaRampa] + '; toque de novo para girar)'
+        : simboloEscolhido === 'plataforma' ? ' (toque de novo para subir o nível)' : '';
+      dica.textContent = 'Pintando: ' + nome + extra + '. Dois dedos: mover e zoom.';
+    }
   }
 
   // ---------- Desenho da vista de cima ----------
@@ -153,12 +214,8 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     centroLinha = quantidadeDeLinhas / 2;
   }
 
-  // Coordenada do mundo (metros) → pixels do canvas
-  const xNaTelaDoMundo = (x) => canvas.width / 2 + (x + quantidadeDeColunas / 2 - centroColuna) * escala;
-  const yNaTelaDoMundo = (z) => canvas.height / 2 + (z + quantidadeDeLinhas / 2 - centroLinha) * escala;
-
   function desenhar() {
-    contexto.fillStyle = '#1c3434'; // água em volta da ilha
+    contexto.fillStyle = '#1c3434'; // mar em volta da ilha
     contexto.fillRect(0, 0, canvas.width, canvas.height);
     const origemX = canvas.width / 2 - centroColuna * escala;
     const origemY = canvas.height / 2 - centroLinha * escala;
@@ -175,17 +232,16 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         const simbolo = linhas[linha][coluna];
         contexto.fillStyle = CORES_DOS_BLOCOS[simbolo];
         contexto.fillRect(x, y, escala + 0.5, escala + 0.5);
-        if (simbolo === '#') {
-          contexto.fillStyle = '#6e5a52'; // sombra embaixo: parece um bloco alto
-          contexto.fillRect(x, y + escala * 0.75, escala + 0.5, escala * 0.25 + 0.5);
-        }
         const direcao = SIMBOLO_DA_RAMPA.indexOf(simbolo);
         if (direcao >= 0 && escala >= 5) {
           contexto.fillStyle = '#4a3020';
           contexto.fillText(SETAS[direcao], x + escala / 2, y + escala / 2);
-        } else if (mostrarDetalhes && (simbolo === '1' || simbolo === '2' || simbolo === '3')) {
+        } else if (mostrarDetalhes && simbolo >= '1' && simbolo <= '9') {
           contexto.fillStyle = 'rgba(40, 30, 10, 0.55)';
           contexto.fillText(simbolo, x + escala / 2, y + escala / 2);
+        } else if (mostrarDetalhes && simbolo === '~') {
+          contexto.fillStyle = 'rgba(160, 220, 230, 0.35)';
+          contexto.fillText('≈', x + escala / 2, y + escala / 2);
         }
       }
     }
@@ -216,33 +272,28 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     contexto.strokeStyle = 'rgba(255, 230, 190, 0.35)';
     contexto.lineWidth = 2;
     contexto.stroke();
-    desenharPontosDeJogo();
-  }
-
-  // Marcas dos pontos de jogo (não editáveis por enquanto)
-  function desenharMarca(x, z, cor, raio, letra) {
-    contexto.beginPath();
-    contexto.arc(xNaTelaDoMundo(x), yNaTelaDoMundo(z), raio, 0, Math.PI * 2);
-    contexto.fillStyle = cor;
-    contexto.fill();
-    contexto.lineWidth = Math.max(1, raio * 0.25);
-    contexto.strokeStyle = '#111';
-    contexto.stroke();
-    if (letra && raio >= 7) {
-      contexto.fillStyle = '#111';
-      contexto.font = 'bold ' + Math.round(raio * 1.2) + 'px sans-serif';
-      contexto.fillText(letra, xNaTelaDoMundo(x), yNaTelaDoMundo(z) + 1);
+    // Pontos de jogo (os únicos por cima, maiores)
+    const ordenados = pontos.slice().sort((a, b) => Number(Boolean(PONTOS_DE_JOGO[a[0]].unico)) - Number(Boolean(PONTOS_DE_JOGO[b[0]].unico)));
+    for (const [tipo, coluna, linha] of ordenados) {
+      const raio = Math.max(PONTOS_DE_JOGO[tipo].unico ? 4.5 : 2.5, escala * (PONTOS_DE_JOGO[tipo].unico ? 0.6 : 0.38));
+      const centroX = origemX + (coluna + 0.5) * escala;
+      const centroY = origemY + (linha + 0.5) * escala;
+      contexto.beginPath();
+      contexto.arc(centroX, centroY, raio, 0, Math.PI * 2);
+      contexto.fillStyle = CORES_DOS_PONTOS[tipo];
+      contexto.fill();
+      contexto.lineWidth = Math.max(1, raio * 0.25);
+      contexto.strokeStyle = '#111';
+      contexto.stroke();
+      if (PONTOS_DE_JOGO[tipo].letra && raio >= 6) {
+        contexto.fillStyle = '#111';
+        contexto.font = 'bold ' + Math.round(raio * 1.2) + 'px sans-serif';
+        contexto.fillText(PONTOS_DE_JOGO[tipo].letra, centroX, centroY + 1);
+      }
     }
   }
-  function desenharPontosDeJogo() {
-    const raioPequeno = Math.max(2.5, escala * 0.35);
-    for (const [tipo, x, z] of PONTOS_DO_CERRADO.coleta) desenharMarca(x, z, CORES_DA_COLETA[tipo], raioPequeno);
-    for (const [x, z] of PONTOS_DO_CERRADO.seriemas) desenharMarca(x, z, '#d8b890', raioPequeno, 'S');
-    desenharMarca(PONTOS_DO_CERRADO.capelobo.x, PONTOS_DO_CERRADO.capelobo.z, '#e04040', Math.max(4, escala * 0.8), 'C');
-    desenharMarca(PONTOS_DO_CERRADO.inicio.x, PONTOS_DO_CERRADO.inicio.z, '#50e080', Math.max(4, escala * 0.6), 'J');
-  }
 
-  // ---------- Pintar ----------
+  // ---------- Pintar blocos ----------
   function pintarEm(coluna, linha) {
     const simbolo = simboloAtual();
     const meio = Math.floor(tamanhoDoPincel / 2);
@@ -272,8 +323,35 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     desenhar();
   }
 
-  function guardarMapa() {
-    guardarLinhasDoMapa(ID_DO_MAPA_DO_CERRADO, copiarLinhas());
+  // ---------- Pôr e apagar pontos ----------
+  // Devolve um aviso se não deu (ou null)
+  function mexerNosPontos(coluna, linha) {
+    if (coluna < 0 || coluna >= quantidadeDeColunas || linha < 0 || linha >= quantidadeDeLinhas) return null;
+    const contar = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).length;
+    const noQuadradinho = (ponto) => ponto[1] === coluna && ponto[2] === linha;
+    if (pontoEscolhido === 'apagar') {
+      const podeApagar = (ponto) => contar(ponto[0]) > (PONTOS_DE_JOGO[ponto[0]].minimo || 0);
+      const alvo = pontos.find((ponto) => noQuadradinho(ponto) && podeApagar(ponto));
+      if (!alvo) return pontos.some(noQuadradinho) ? 'Esse ponto não pode sumir (o mapa precisa dele).' : null;
+      pontos.splice(pontos.indexOf(alvo), 1);
+      return '';
+    }
+    const regra = PONTOS_DE_JOGO[pontoEscolhido];
+    if (regra.unico) {
+      const unico = pontos.find((ponto) => ponto[0] === pontoEscolhido);
+      unico[1] = coluna;
+      unico[2] = linha;
+      return '';
+    }
+    if (pontos.some((ponto) => noQuadradinho(ponto) && ponto[0] === pontoEscolhido)) return null;
+    if (contar(pontoEscolhido) >= regra.maximo) return 'Máximo de ' + regra.maximo + ' (' + regra.nome + ').';
+    pontos.push([pontoEscolhido, coluna, linha]);
+    return '';
+  }
+
+  function guardarMudancas() {
+    const mapa = copiarMapa();
+    guardarMapa(ID_DO_MAPA_DO_CERRADO, mapa.linhas, mapa.pontos);
     aoMudarOMapa(ID_DO_MAPA_DO_CERRADO);
   }
 
@@ -295,15 +373,16 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
 
   canvas.addEventListener('pointerdown', (evento) => {
     canvas.setPointerCapture(evento.pointerId);
-    dedos.set(evento.pointerId, posicaoNoCanvas(evento));
+    const posicao = posicaoNoCanvas(evento);
+    dedos.set(evento.pointerId, posicao);
     if (dedos.size === 1 && !estaNoModoMover) {
-      const [coluna, linha] = converterParaGrade(...dedos.get(evento.pointerId)).map(Math.floor);
-      traco = { copiaAntes: copiarLinhas(), mudou: false, ultimaColuna: coluna, ultimaLinha: linha };
-      pintarAte(...dedos.get(evento.pointerId));
+      const [coluna, linha] = converterParaGrade(...posicao).map(Math.floor);
+      traco = { copiaAntes: copiarMapa(), mudou: false, ultimaColuna: coluna, ultimaLinha: linha, inicioX: posicao[0], inicioY: posicao[1], andou: false };
+      if (!estaNaAbaDePontos) pintarAte(...posicao); // pontos: só ao soltar (é um toque)
     } else if (dedos.size === 2) {
       // O segundo dedo chegou: era para mover/zoom, não para pintar. Desfaz o começo do traço.
       if (traco) {
-        if (traco.mudou) linhas = traco.copiaAntes.map((linha) => [...linha]);
+        if (traco.mudou) usarMapa(traco.copiaAntes);
         traco = null;
         desenhar();
       }
@@ -326,7 +405,8 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       gestoDeDoisDedos = gesto;
       desenhar();
     } else if (dedos.size === 1 && traco) {
-      pintarAte(...atual);
+      if (Math.hypot(atual[0] - traco.inicioX, atual[1] - traco.inicioY) > DISTANCIA_MAXIMA_DE_UM_TOQUE) traco.andou = true;
+      if (!estaNaAbaDePontos) pintarAte(...atual);
     } else if (dedos.size === 1 && estaNoModoMover) {
       centroColuna -= (atual[0] - anterior[0]) / escala;
       centroLinha -= (atual[1] - anterior[1]) / escala;
@@ -338,15 +418,39 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     if (!dedos.delete(evento.pointerId)) return;
     if (dedos.size < 2) gestoDeDoisDedos = null;
     if (dedos.size === 0 && traco) {
+      if (estaNaAbaDePontos && !traco.andou && evento.type === 'pointerup') {
+        const [coluna, linha] = converterParaGrade(traco.inicioX, traco.inicioY).map(Math.floor);
+        const aviso = mexerNosPontos(coluna, linha);
+        if (aviso === '') traco.mudou = true;
+        else if (aviso) dica.textContent = aviso;
+        desenhar();
+      }
       if (traco.mudou) {
         lembrarParaDesfazer(traco.copiaAntes);
-        guardarMapa();
+        guardarMudancas();
       }
       traco = null;
     }
   };
   canvas.addEventListener('pointerup', soltarDedo);
   canvas.addEventListener('pointercancel', soltarDedo);
+
+  // ---------- Texto do mapa (copiar e colar) ----------
+  const escreverTexto = () => {
+    const mapa = copiarMapa();
+    return mapa.linhas.join('\n') + '\npontos:\n' + mapa.pontos.map((ponto) => ponto.join(' ')).join('\n');
+  };
+  // Devolve { linhas, pontos } ou null se o texto não for um mapa válido
+  const lerTexto = (texto) => {
+    const todas = texto.split('\n').map((linha) => linha.trim().replace(/^['"]|['"],?$/g, '')).filter((linha) => linha.length > 0);
+    const separador = todas.indexOf('pontos:');
+    const novasLinhas = separador >= 0 ? todas.slice(0, separador) : todas;
+    const novosPontos = separador >= 0
+      ? todas.slice(separador + 1).map((linha) => linha.split(/\s+/)).map(([tipo, coluna, linha]) => [tipo, Number(coluna), Number(linha)])
+      : copiarMapa().pontos; // texto só com os blocos: mantém os pontos atuais
+    if (!validarLinhas(novasLinhas, quantidadeDeColunas, quantidadeDeLinhas) || !validarPontos(novosPontos, quantidadeDeColunas, quantidadeDeLinhas)) return null;
+    return { linhas: novasLinhas, pontos: novosPontos };
+  };
 
   // ---------- Botões ----------
   function mostrarAvisoDoMais(texto) {
@@ -357,8 +461,8 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     testar: () => aoTestar(),
     desfazer: () => {
       if (historico.length === 0) return;
-      linhas = historico.pop().map((linha) => [...linha]);
-      guardarMapa();
+      usarMapa(historico.pop());
+      guardarMudancas();
       desenhar();
     },
     modo: () => {
@@ -369,17 +473,19 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       tamanhoDoPincel = tamanhoDoPincel === 1 ? 3 : 1;
       atualizarBotoes();
     },
+    abaBlocos: () => { estaNaAbaDePontos = false; estaNoModoMover = false; atualizarBotoes(); },
+    abaPontos: () => { estaNaAbaDePontos = true; estaNoModoMover = false; atualizarBotoes(); },
     aproximar: () => { escala = Math.min(ESCALA_MAXIMA, escala * 1.5); desenhar(); },
     afastar: () => { escala = Math.max(ESCALA_MINIMA, escala / 1.5); desenhar(); },
     enquadrar: () => { enquadrarTudo(); desenhar(); },
     mais: () => {
-      caixaDeTexto.value = copiarLinhas().join('\n');
+      caixaDeTexto.value = escreverTexto();
       mostrarAvisoDoMais('');
       mais.hidden = false;
     },
     fecharMais: () => { mais.hidden = true; },
     copiar: async () => {
-      caixaDeTexto.value = copiarLinhas().join('\n');
+      caixaDeTexto.value = escreverTexto();
       try {
         await navigator.clipboard.writeText(caixaDeTexto.value);
         mostrarAvisoDoMais('Copiado! Cole no GitHub ou mande para o Claude.');
@@ -389,23 +495,23 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       }
     },
     usarTexto: () => {
-      const novasLinhas = caixaDeTexto.value.split('\n').map((linha) => linha.trim().replace(/^['"]|['"],?$/g, '')).filter((linha) => linha.length > 0);
-      if (!validarLinhas(novasLinhas, quantidadeDeColunas, quantidadeDeLinhas)) {
-        mostrarAvisoDoMais('Texto inválido: precisa de ' + quantidadeDeLinhas + ' linhas de ' + quantidadeDeColunas + ' símbolos (0 1 2 3 # ^ > v < c).');
+      const mapa = lerTexto(caixaDeTexto.value);
+      if (!mapa) {
+        mostrarAvisoDoMais('Texto inválido: precisa de ' + quantidadeDeLinhas + ' linhas de ' + quantidadeDeColunas + ' símbolos (0 a 9, ^ > v <, c, . e ~) e, nos pontos, 1 início, 1 Capelobo e pelo menos 1 seriema.');
         return;
       }
-      lembrarParaDesfazer(copiarLinhas());
-      linhas = novasLinhas.map((linha) => [...linha]);
-      guardarMapa();
+      lembrarParaDesfazer(copiarMapa());
+      usarMapa(mapa);
+      guardarMudancas();
       desenhar();
       mostrarAvisoDoMais('Mapa trocado pelo texto.');
     },
     original: () => {
       if (!window.confirm('Voltar ao mapa original? (dá para desfazer)')) return;
-      lembrarParaDesfazer(copiarLinhas());
+      lembrarParaDesfazer(copiarMapa());
       apagarMapaEditado(ID_DO_MAPA_DO_CERRADO);
       aoMudarOMapa(ID_DO_MAPA_DO_CERRADO);
-      linhas = GRADE_PADRAO_DO_CERRADO.map((linha) => [...linha]);
+      usarMapa(MAPA_ORIGINAL_DO_CERRADO);
       desenhar();
       mostrarAvisoDoMais('Voltou ao original.');
     },
@@ -414,13 +520,13 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     const botao = evento.target.closest('[data-acao]');
     if (botao && acoes[botao.dataset.acao]) acoes[botao.dataset.acao]();
   });
-  const aoMudarOTamanhoDaTela = () => {
+  window.addEventListener('resize', () => {
     if (painel.hidden) return;
     ajustarCanvas();
     desenhar();
-  };
-  window.addEventListener('resize', aoMudarOTamanhoDaTela);
+  });
 
+  let jaEnquadrou = false;
   return {
     cena,
     camera,
@@ -429,11 +535,11 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       definirJoystickHabilitado(false);
       painel.hidden = false;
       mais.hidden = true;
-      linhas = lerLinhasDoCerrado().map((linha) => [...linha]);
+      usarMapa(lerMapaDoCerrado());
       ajustarCanvas();
-      if (!this.jaEnquadrou) {
+      if (!jaEnquadrou) {
         enquadrarTudo();
-        this.jaEnquadrou = true;
+        jaEnquadrou = true;
       }
       atualizarBotoes();
       desenhar();

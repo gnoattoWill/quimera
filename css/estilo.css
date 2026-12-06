@@ -1485,9 +1485,24 @@ html, body {
   border-radius: 8px;
   touch-action: none; /* os dedos pintam e dão zoom aqui, sem rolar a página */
 }
+.abasDoEditor {
+  display: flex;
+  gap: 6px;
+}
+.abasDoEditor button {
+  flex: 1;
+}
+#editorDeMapa .abasDoEditor button.escolhido {
+  color: #0b0614;
+  background: #f0c070;
+  border-color: #f0c070;
+}
+#editorDeMapa button:disabled {
+  opacity: 0.35;
+}
 .paletaDoEditor {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 #editorDeMapa .paletaDoEditor button {
@@ -1514,6 +1529,11 @@ html, body {
   border-radius: 4px;
   color: #4a3020;
   font-size: 16px;
+}
+.amostraDoBloco.redonda {
+  border-radius: 50%;
+  color: #111;
+  font-size: 13px;
 }
 .maisDoEditor {
   position: absolute;
