@@ -15,6 +15,8 @@ import { comecarTransicaoDeCamera } from './camera.js';
 import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
 import { IDS_DOS_NPCS } from './npcs.js';
 import { criarTelaDeMissao } from './telaDeMissao.js';
+import { criarTelaDoEditorDeMapa } from './telaDoEditorDeMapa.js';
+import { TESTE_DO_MAPA } from './missoes.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
@@ -38,11 +40,33 @@ carregarSaves();
 // câmera se movendo, então escolher o save, criar o personagem e jogar parecem uma coisa só.
 
 const mundo = criarMundoDoHub();
-const telaDoHub = criarTelaDoHub({ mundo, aoIrParaAMissao: (missao) => trocarDeTela(telaDeMissao, { missao }) });
-// Missões (por enquanto: mapa de teste e arena do Capelobo, escolhidos no Quadro de missões)
+const telaDoHub = criarTelaDoHub({
+  mundo,
+  aoIrParaAMissao: (missao) => trocarDeTela(telaDeMissao, { missao }),
+  aoAbrirEditorDeMapa: () => trocarDeTela(telaDoEditorDeMapa),
+});
+// Missões (mapa de teste e mapa do Cerrado, escolhidos no Quadro de missões)
+let estaTestandoOMapa = false; // entrou na missão pelo botão Testar do editor: volta para o editor
 const telaDeMissao = criarTelaDeMissao({
+  aoVoltar: () => {
+    if (estaTestandoOMapa) trocarDeTela(telaDoEditorDeMapa);
+    else trocarDeTela(telaDoHub, { voltandoDaMissao: true });
+    estaTestandoOMapa = false;
+  },
+  aoDesmaiar: () => {
+    estaTestandoOMapa = false;
+    trocarDeTela(telaDoHub, { desmaiou: true });
+  },
+});
+// Editor de mapa (etapa 18): desenha o mapa do Cerrado em quadradinhos; Testar entra nele
+const telaDoEditorDeMapa = criarTelaDoEditorDeMapa({
+  camera: mundo.camera,
+  aoMudarOMapa: (idDoMapa) => telaDeMissao.esquecerMapa(idDoMapa),
   aoVoltar: () => trocarDeTela(telaDoHub, { voltandoDaMissao: true }),
-  aoDesmaiar: () => trocarDeTela(telaDoHub, { desmaiou: true }),
+  aoTestar: () => {
+    estaTestandoOMapa = true;
+    trocarDeTela(telaDeMissao, { missao: TESTE_DO_MAPA });
+  },
 });
 const telaDosTanques = criarTelaDosTanques({ mundo, aoEscolherTanque: entrarNoTanque });
 const telaDeCriacao = criarTelaDeCriacao({

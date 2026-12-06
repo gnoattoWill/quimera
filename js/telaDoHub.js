@@ -61,7 +61,8 @@ const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção d
 const LARGURA_DO_TOQUE_NO_NPC = 0.17;
 
 // aoIrParaAMissao(missao): o jogador escolheu uma missão no Quadro de missões (ver missoes.js)
-export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
+// aoAbrirEditorDeMapa(): escolheu o Editor de mapa no Quadro de missões
+export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) {
   const { jogador, despertar, npcsPorLugar } = mundo;
   let estado = 'despertando';
   let indiceDoTanqueAtual = 0;
@@ -189,6 +190,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       atualizarLiberacao(); // ex.: trouxe ingredientes: aparece o Cozinheiro
     },
     aoEscolherMissao: comecarEntradaNaMissao,
+    aoAbrirEditorDeMapa: () => aoAbrirEditorDeMapa(),
     // Trocou ou melhorou um facão: veste o personagem de novo
     aoTrocarArmas: () => vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas()),
     aoComerPrato: (idsDosIngredientes, textoDosEfeitos, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeComerPrato({

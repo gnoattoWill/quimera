@@ -115,7 +115,8 @@ const PERGUNTA_DA_MISSAO = 'Escolha a missão.';
 // aoComerPrato(idsDosIngredientes, textoDosEfeitos, aoTerminar): toca a cutscene do prato
 // aoForjarArma(arma, aoTerminar): toca a cutscene do facão novo
 // aoSair(): o menu fechou
-export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoComerPrato, aoForjarArma }) {
+// aoAbrirEditorDeMapa(): o jogador escolheu o Editor de mapa no Quadro de missões
+export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoComerPrato, aoForjarArma, aoAbrirEditorDeMapa }) {
   const interfaceDoNpc = document.getElementById('interfaceDoNpc');
   const listaDoNpc = document.getElementById('listaDoNpc');
   const balao = document.getElementById('balaoDoNpc');
@@ -549,6 +550,10 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     const tutoriaisCompletos = TUTORIAIS.filter((tutorial) => missoesCompletas.includes(tutorial.id)).length;
     botoes.push(criarBotao('📁 Tutoriais (' + tutoriaisCompletos + '/' + TUTORIAIS.length + ')', mostrarTutoriais));
     botoes.push(criarBotao('Treino', () => entrarNaMissao(TREINO)));
+    botoes.push(criarBotao('🧱 Editor de mapa', () => {
+      fechar();
+      aoAbrirEditorDeMapa();
+    }));
     // O quadro abre direto aqui: o último botão fecha o menu
     botoes.push(dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu));
     listaDoNpc.replaceChildren(...botoes);
