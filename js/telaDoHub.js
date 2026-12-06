@@ -52,6 +52,9 @@ const FRACAO_DA_TELA_POR_LUGAR = 0.8;
 const VELOCIDADE_DO_ARREMESSO = 350;
 // Giro da câmera (radianos por segundo) em que o personagem corre com velocidade total
 const GIRO_DA_CORRIDA_TOTAL = 0.7;
+// Intensidade da animação ao trocar de lugar: 1 seria correr. Menos que isso = andar, com
+// passadas mais calmas (decisão do dono). A câmera gira com a mesma rapidez.
+const INTENSIDADE_DA_CAMINHADA_ENTRE_LUGARES = 0.4;
 const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de despertar
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)
@@ -355,7 +358,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     const anguloDaCorrida = Math.atan2(sentido * Math.cos(anguloDaCamera), sentido * Math.sin(anguloDaCamera));
     const anguloDesejado = intensidadeDaCorrida > 0.15 ? anguloDaCorrida : calcularAnguloDeFrenteParaACamera(anguloDaCamera);
     const velocidadeDeGiroDoCorpo = virarCorpoPara(anguloDesejado, segundosDesdeUltimoQuadro);
-    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidadeDaCorrida, velocidadeDeGiroDoCorpo);
+    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro,
+      intensidadeDaCorrida * INTENSIDADE_DA_CAMINHADA_ENTRE_LUGARES, velocidadeDeGiroDoCorpo);
   }
 
   // Depois de despertar: corre do tanque até o meio do lugar dos Tanques

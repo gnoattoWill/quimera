@@ -31,6 +31,7 @@
 - [x] 16.3. HUB na ordem Tanques, Portão, Laboratório, Oficina; listas de opções de baixo para cima; NPCs liberados aos poucos num save novo, conforme os materiais (GDD 3.2).
 - [x] 16.4. Comidas no lugar dos tônicos (cozinhar = comer), grade de itens nos menus dos NPCs e pasta de missões tutoriais no Quadro (GDD 7, 8.1 e 10.2).
 - [x] 16.5. Facões no lugar das mãos (Ferreiro forja, melhora e equipa; Costureira, Armário e Laboratório removidos), prato com 3 ingredientes, cutscenes rápidas (comer, forjar, entrar na missão) e corpo sem costura (GDD 7, 7.1, 9.1, 10.2 e 11.2).
+- [x] 16.6. Mira nos pontos de coleta, Ferreiro só com materiais completos, listas no meio da tela de cima para baixo, caminhada calma entre os lugares do HUB e botão Voltar ao HUB no fim da missão (GDD 3.1, 3.2, 7, 8 e 9.4).
 - [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
 
 ## Mundo

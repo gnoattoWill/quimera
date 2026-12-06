@@ -250,11 +250,12 @@ html, body {
   pointer-events: none; /* o espaço vazio em cima não bloqueia o toque */
 }
 
-/* Categorias de baixo para cima: a primeira fica no fundo, mais perto do polegar */
+/* Categorias de cima para baixo, no meio da altura da tela (decisão do dono) */
 #listaDeCategorias {
   margin-top: auto;
+  margin-bottom: auto;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 8px;
   pointer-events: auto;
 }
@@ -773,16 +774,17 @@ html, body {
   margin-top: 10px;
 }
 
-/* Opções de baixo para cima, coladas no pé da tela (perto do polegar):
-   a primeira opção fica no fundo e "Sair"/"Voltar" fica no topo da lista */
+/* Opções de cima para baixo, no meio da altura da tela (decisão do dono):
+   a primeira opção fica em cima e "Sair"/"Voltar" fica embaixo */
 #listaDoNpc {
   position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  top: 50%;
+  transform: translateY(-50%);
   right: 8px;
   width: 42%;
-  max-height: calc(100% - env(safe-area-inset-top) - 80px);
+  max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 80px);
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 7px;
   overflow-y: auto; /* muitas mãos: a lista rola */
   pointer-events: auto;
@@ -1000,6 +1002,28 @@ html, body {
   color: #fff4d6;
   -webkit-text-stroke: 1px #0c0610;
   text-shadow: 2px 2px 0 #0c0610;
+}
+
+/* Fim da missão: botão grande embaixo, no meio, perto do polegar */
+#botaoVoltarNoFimDaMissao {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 40px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 200px;
+  min-height: 56px;
+  padding: 0 20px;
+  pointer-events: auto;
+  font: bold 18px sans-serif;
+  color: #0c0610;
+  background: #3dff8a;
+  border: 3px solid #0c0610;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #0c0610;
+}
+
+#botaoVoltarNoFimDaMissao[hidden] {
+  display: none;
 }
 
 #contagemDoFim span {

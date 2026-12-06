@@ -86,12 +86,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const camadaDosNumeros = document.getElementById('numerosDeDano');
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
-  let alvosDosGolpes = [];
-  let alvosDaMira = []; // quem pode ser travado: bonecos de treino, mobs e chefe
+  // Quem apanha e pode ser travado: bonecos de treino, mobs, chefe e pontos de coleta
+  // (a mira também trava nos pontos de coleta, decisão do dono)
+  let alvosDaMira = [];
   let tempoDoAvisoDeVitoria = 0;
   let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const contagemDoFim = document.getElementById('contagemDoFim');
+  const botaoVoltarNoFimDaMissao = document.getElementById('botaoVoltarNoFimDaMissao');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
   // Ícones dos efeitos dos itens no HUD (valem a missão toda; só aparecem os ligados)
   const iconeDoEfeitoDeDano = document.getElementById('buffDeDano');
@@ -171,9 +173,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     contextoDosInimigos.limiteDoMapa = mapa.limite;
     contextoDosInimigos.obstaculos = mapa.obstaculos;
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
-    alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
+    alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos];
     if (mapa.chefe) alvosDaMira.push(mapa.chefe);
-    alvosDosGolpes = [...alvosDaMira, ...mapa.pontosDeColeta.pontos]; // pontos de coleta apanham, mas não entram na mira
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
@@ -182,6 +183,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
   document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
     if (estaAtiva && tempoDesmaiado < 0) aoVoltar();
+  });
+  // Botão grande embaixo, que aparece com a missão cumprida: volta sem esperar a contagem
+  botaoVoltarNoFimDaMissao.addEventListener('click', () => {
+    if (estaAtiva && tempoDaContagemDoFim > 0) aoVoltar();
   });
 
   // Objetivo da missão (ex.: "Seriemas 1/3") no canto esquerdo: aparece quando muda e some
@@ -217,6 +222,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (tempoDaContagemDoFim > 0 || tempoDesmaiado >= 0) return;
     tempoDaContagemDoFim = DURACAO_DA_CONTAGEM_DO_FIM;
     contagemDoFim.hidden = false;
+    botaoVoltarNoFimDaMissao.hidden = false;
   }
 
   function mostrarContagemDoFim() {
@@ -353,6 +359,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       tempoDaContagemDoFim = 0;
       tempoDesmaiado = -1;
       contagemDoFim.hidden = true;
+      botaoVoltarNoFimDaMissao.hidden = true;
       mostrarObjetivo();
       guiaDoTutorial.comecar(missao, jogador.modelo.position);
       pularCameraParaOEnquadramento();
@@ -369,6 +376,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       coleta = {};
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
+      botaoVoltarNoFimDaMissao.hidden = true;
       hud.hidden = true;
       camadaDosNumeros.replaceChildren();
       jogador.modelo.visible = true;
@@ -392,7 +400,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
           mapa.limite, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate), combate.alvoTravado
         );
-        atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
+        atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDaMira, mapa.limite, mapa.obstaculos);
       }
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
