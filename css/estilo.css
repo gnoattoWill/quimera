@@ -233,24 +233,47 @@ html, body {
   text-shadow: 0 0 10px rgba(184, 255, 92, 0.5);
 }
 
-/* Coluna da direita: lista de categorias ou grade de opções */
+/* Coluna da direita: lista de categorias ou grade de opções.
+   Tudo fica colado EMBAIXO, perto do polegar (margin-top: auto empurra para baixo e,
+   se não couber, a coluna rola normalmente). */
 #painelDaDireita {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 44px);
   bottom: calc(env(safe-area-inset-bottom) + 84px);
   right: 8px;
   width: 46%;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   touch-action: pan-y; /* permite rolar a grade com o dedo */
   overscroll-behavior: contain;
+  pointer-events: none; /* o espaço vazio em cima não bloqueia o toque */
+}
+
+/* Categorias de baixo para cima: a primeira fica no fundo, mais perto do polegar */
+#listaDeCategorias {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
   pointer-events: auto;
+}
+
+#gradeDeOpcoes {
+  margin-top: auto;
+  pointer-events: auto;
+}
+
+#gradeDeOpcoes[hidden],
+#listaDeCategorias[hidden] {
+  display: none;
 }
 
 .botaoDeCategoria {
   display: block;
   width: 100%;
   min-height: 52px;
-  margin-bottom: 8px;
+  flex-shrink: 0;
   font: bold 17px sans-serif;
   color: #fff;
   background: rgba(20, 10, 40, 0.8);
@@ -751,12 +774,17 @@ html, body {
   margin-top: 10px;
 }
 
+/* Opções de baixo para cima, coladas no pé da tela (perto do polegar):
+   a primeira opção fica no fundo e "Sair"/"Voltar" fica no topo da lista */
 #listaDoNpc {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 44px);
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
   right: 8px;
   width: 42%;
-  max-height: calc(100% - env(safe-area-inset-top) - 60px);
+  max-height: calc(100% - env(safe-area-inset-top) - 80px);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 7px;
   overflow-y: auto; /* muitas mãos: a lista rola */
   pointer-events: auto;
 }
@@ -765,7 +793,7 @@ html, body {
   display: block;
   width: 100%;
   min-height: 48px;
-  margin-bottom: 7px;
+  flex-shrink: 0;
   padding: 0 8px;
   font: bold 15px sans-serif;
   color: #fff;

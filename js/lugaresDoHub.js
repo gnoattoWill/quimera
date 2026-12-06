@@ -2,6 +2,10 @@
 // em volta do centro do laboratório. Arrastar o dedo para os lados gira a câmera até o lugar
 // vizinho (do último volta ao primeiro). Os Tanques não têm NPC; os outros lugares têm 2 (npcs.js).
 //
+// Liberação aos poucos (GDD 3.2): NPC não liberado fica escondido, e lugar sem nenhum NPC
+// liberado também (os Tanques sempre aparecem). Os lugares que aparecem se dividem por igual
+// no círculo: organizarLugares() refaz os ângulos, gira o cenário de cada lugar e move os NPCs.
+//
 // Geometria: cada lugar tem um ângulo. "frente" é a direção do centro até o lugar, no chão.
 // - a câmera fica atrás do centro, olhando para a frente do lugar;
 // - o personagem fica no meio, a RAIO_DO_PERSONAGEM do centro, de frente para a câmera;
@@ -12,17 +16,24 @@ import { criarMaterialCurvado } from './curvatura.js';
 import { anelRedondo, anelChanfrado, criarPecaPorAneis } from './geometriaFacetada.js';
 
 // Ordem do círculo: cada lugar fica à DIREITA do anterior (ângulo maior = mais para a direita).
-// Os ângulos são sempre indice × ANGULO_ENTRE_LUGARES (telaDoHub.js conta com isso).
+// angulo: muda em organizarLugares (posição no círculo × ângulo entre os lugares que aparecem).
 export const LUGARES_DO_HUB = [
-  { id: 'tanques', nome: 'Tanques', npcs: [] },
-  { id: 'laboratorio', nome: 'Laboratório', npcs: ['costureira', 'armarioDeBracos'] },
-  { id: 'oficina', nome: 'Oficina', npcs: ['ferreiro', 'cozinheiro'] },
-  { id: 'portao', nome: 'Portão', npcs: ['quadroDeMissoes', 'contadorDeHistorias'] },
+  { id: 'tanques', nome: 'Tanques', npcs: [], angulo: 0 },
+  { id: 'portao', nome: 'Portão', npcs: ['quadroDeMissoes', 'contadorDeHistorias'], angulo: 0 },
+  { id: 'laboratorio', nome: 'Laboratório', npcs: ['costureira', 'armarioDeBracos'], angulo: 0 },
+  { id: 'oficina', nome: 'Oficina', npcs: ['ferreiro', 'cozinheiro'], angulo: 0 },
 ];
-export const ANGULO_ENTRE_LUGARES = (Math.PI * 2) / LUGARES_DO_HUB.length;
-LUGARES_DO_HUB.forEach((lugar, indice) => { lugar.angulo = indice * ANGULO_ENTRE_LUGARES; });
-export const INDICE_DOS_TANQUES = 0; // os tanques ficam em -z (hub.js), ângulo 0
-export const INDICE_DO_PORTAO = 3;
+export const INDICE_DOS_TANQUES = 0; // os tanques ficam em -z (hub.js), ângulo 0 (sempre o 1º)
+export const INDICE_DO_PORTAO = 1;
+
+// Índices (em LUGARES_DO_HUB) dos lugares que aparecem agora, na ordem do círculo.
+// A posição de um lugar nesta lista é a posição dele no círculo.
+export const lugaresVisiveis = LUGARES_DO_HUB.map((lugar, indice) => indice);
+
+// Ângulo entre dois lugares vizinhos que aparecem (com 2 lugares, 180°; com 4, 90°)
+export function obterAnguloEntreLugares() {
+  return (Math.PI * 2) / lugaresVisiveis.length;
+}
 
 // Distâncias a partir do centro do HUB, em metros
 export const RAIO_DO_PERSONAGEM = 4.2;
@@ -64,29 +75,72 @@ export function calcularPontoDeVista(angulo, posicaoDaCamera, alvoDaCamera) {
   calcularPonto(angulo, RAIO_DO_PERSONAGEM, 0, alvoDaCamera);
 }
 
-// Cria os NPCs e o cenário de cada lugar. Devolve, por lugar, a lista dos NPCs
-// (cada um com o modelo já posicionado): [[npc, npc], [npc, npc], [npc, npc]].
+// Cria os NPCs e o cenário de cada lugar. Devolve, por lugar, a lista dos NPCs:
+// [[], [npc, npc], [npc, npc], [npc, npc]]. Cada NPC ganha "lado" (-1 esquerda, 1 direita)
+// e "estaLiberado". O cenário de cada lugar fica num grupo montado no ângulo 0 e girado
+// até o ângulo do lugar (lugar.cenario).
+let colunasEntreOsLugares = [];
+let npcsDeTodosOsLugares = [];
+
 export function criarLugaresDoHub(cena) {
-  const npcsPorLugar = [];
-  const ponto = new THREE.Vector3();
+  npcsDeTodosOsLugares = LUGARES_DO_HUB.map((lugar) => lugar.npcs.map((idDoNpc, indice) => {
+    const npc = criarNpc(idDoNpc);
+    npc.lado = indice === 0 ? -1 : 1;
+    npc.estaLiberado = true;
+    cena.add(npc.modelo);
+    return npc;
+  }));
+  const criadoresDoCenario = {
+    portao: criarCenarioDoPortao, laboratorio: criarCenarioDoLaboratorio, oficina: criarCenarioDaOficina,
+  };
   for (const lugar of LUGARES_DO_HUB) {
-    const npcsDoLugar = lugar.npcs.map((idDoNpc, indice) => {
-      const npc = criarNpc(idDoNpc);
-      const lado = indice === 0 ? -AFASTAMENTO_DOS_NPCS_PARA_O_LADO : AFASTAMENTO_DOS_NPCS_PARA_O_LADO;
-      calcularPonto(lugar.angulo, RAIO_DOS_NPCS, lado, ponto);
+    lugar.cenario = new THREE.Group();
+    criadoresDoCenario[lugar.id]?.(lugar.cenario, 0);
+    cena.add(lugar.cenario);
+  }
+  colunasEntreOsLugares = criarColunasEntreOsLugares(cena);
+  organizarLugares(null);
+  return npcsDeTodosOsLugares;
+}
+
+// Mostra só os NPCs liberados (lista de ids; null = todos) e os lugares que têm algum,
+// e divide o círculo entre esses lugares. Devolve true se os lugares que aparecem mudaram.
+export function organizarLugares(idsDosNpcsLiberados) {
+  const lugaresAntes = lugaresVisiveis.join(',');
+  lugaresVisiveis.length = 0;
+  LUGARES_DO_HUB.forEach((lugar, indice) => {
+    let temAlgumNpc = false;
+    for (const npc of npcsDeTodosOsLugares[indice]) {
+      npc.estaLiberado = !idsDosNpcsLiberados || idsDosNpcsLiberados.includes(npc.id);
+      npc.modelo.visible = npc.estaLiberado;
+      if (npc.estaLiberado) temAlgumNpc = true;
+    }
+    const apareceNoCirculo = indice === INDICE_DOS_TANQUES || temAlgumNpc;
+    lugar.cenario.visible = apareceNoCirculo;
+    if (apareceNoCirculo) lugaresVisiveis.push(indice);
+  });
+
+  // Ângulos novos: os lugares que aparecem se dividem por igual no círculo
+  const anguloEntreLugares = obterAnguloEntreLugares();
+  const ponto = new THREE.Vector3();
+  lugaresVisiveis.forEach((indiceDoLugar, posicaoNoCirculo) => {
+    const lugar = LUGARES_DO_HUB[indiceDoLugar];
+    lugar.angulo = posicaoNoCirculo * anguloEntreLugares;
+    lugar.cenario.rotation.y = -lugar.angulo; // o cenário foi montado no ângulo 0
+    for (const npc of npcsDeTodosOsLugares[indiceDoLugar]) {
+      calcularPonto(lugar.angulo, RAIO_DOS_NPCS, npc.lado * AFASTAMENTO_DOS_NPCS_PARA_O_LADO, ponto);
       npc.modelo.position.set(ponto.x, 0, ponto.z);
       // Olha para a câmera, virado um pouquinho para o meio do lugar
-      npc.modelo.rotation.y = calcularAnguloDeFrenteParaACamera(lugar.angulo) + (indice === 0 ? 0.25 : -0.25);
-      cena.add(npc.modelo);
-      return npc;
-    });
-    npcsPorLugar.push(npcsDoLugar);
-  }
-  criarCenarioDoLaboratorio(cena, LUGARES_DO_HUB[1].angulo);
-  criarCenarioDaOficina(cena, LUGARES_DO_HUB[2].angulo);
-  criarCenarioDoPortao(cena, LUGARES_DO_HUB[3].angulo);
-  criarColunasEntreOsLugares(cena);
-  return npcsPorLugar;
+      npc.modelo.rotation.y = calcularAnguloDeFrenteParaACamera(lugar.angulo) - npc.lado * 0.25;
+    }
+  });
+
+  // Uma coluna no meio do caminho entre cada par de lugares vizinhos
+  colunasEntreOsLugares.forEach((coluna, indice) => {
+    coluna.visible = indice < lugaresVisiveis.length;
+    if (coluna.visible) colocarNoLugar(coluna, (indice + 0.5) * anguloEntreLugares, 8.5, 0);
+  });
+  return lugaresVisiveis.join(',') !== lugaresAntes;
 }
 
 // ---------- Cenário (provisório, formas simples) ----------
@@ -103,7 +157,7 @@ function criarBloco(largura, altura, profundidade, chanfro = 0.05) {
   return criarPecaPorAneis([{ y: 0, pontos: anel }, { y: altura, pontos: anel }]);
 }
 
-function criarCenarioDoLaboratorio(cena, angulo) {
+function criarCenarioDoLaboratorio(grupo, angulo) {
   const madeira = criarMaterialCurvado({ color: 0x5a3a24 });
   // Mesa de costura (atrás da Costureira) com um rolo de tecido e um carretel grande
   const mesa = new THREE.Group();
@@ -133,10 +187,10 @@ function criarCenarioDoLaboratorio(cena, angulo) {
   carretel.position.set(0.6, 0.9, 0);
   mesa.add(carretel);
   colocarNoLugar(mesa, angulo, 7.8, -2.0);
-  cena.add(mesa);
+  grupo.add(mesa);
 }
 
-function criarCenarioDaOficina(cena, angulo) {
+function criarCenarioDaOficina(grupo, angulo) {
   const pedra = criarMaterialCurvado({ color: 0x5a5058 });
   const ferro = criarMaterialCurvado({ color: 0x3a3a42 });
 
@@ -150,7 +204,7 @@ function criarCenarioDaOficina(cena, angulo) {
   chamine.position.set(0, 1.0, -0.3);
   forja.add(chamine);
   colocarNoLugar(forja, angulo, 8.2, -1.9);
-  cena.add(forja);
+  grupo.add(forja);
 
   // Bigorna na frente da forja
   const bigorna = new THREE.Group();
@@ -161,7 +215,7 @@ function criarCenarioDaOficina(cena, angulo) {
   ]), ferro);
   bigorna.add(topoDaBigorna);
   colocarNoLugar(bigorna, angulo, 7.0, -2.4);
-  cena.add(bigorna);
+  grupo.add(bigorna);
 
   // Fogão do cozinheiro: bancada de pedra com um caldeirão fumegando e uma panela
   const mesa = new THREE.Group();
@@ -190,10 +244,10 @@ function criarCenarioDaOficina(cena, angulo) {
   panela.position.set(0.5, 0.9, 0);
   mesa.add(panela);
   colocarNoLugar(mesa, angulo, 7.8, 2.0);
-  cena.add(mesa);
+  grupo.add(mesa);
 }
 
-function criarCenarioDoPortao(cena, angulo) {
+function criarCenarioDoPortao(grupo, angulo) {
   const pedra = criarMaterialCurvado({ color: 0x6a5a68 });
   const porta = criarMaterialCurvado({ color: 0x3a2418 });
   const ferro = criarMaterialCurvado({ color: 0x8a7a50 });
@@ -217,7 +271,7 @@ function criarCenarioDoPortao(cena, angulo) {
     portao.add(argola);
   }
   colocarNoLugar(portao, angulo, 9.0, 0);
-  cena.add(portao);
+  grupo.add(portao);
 
   // Fogueira apagada e tocos onde o contador de histórias senta
   const toco = new THREE.Mesh(criarPecaPorAneis([
@@ -225,10 +279,11 @@ function criarCenarioDoPortao(cena, angulo) {
     { y: 0.4, pontos: anelRedondo(7, 0.26, 0.26) },
   ]), criarMaterialCurvado({ color: 0x7a5432 }));
   colocarNoLugar(toco, angulo, 7.0, 2.4);
-  cena.add(toco);
+  grupo.add(toco);
 }
 
-// Colunas de pedra entre os lugares, para separar um do outro
+// Colunas de pedra entre os lugares, para separar um do outro (uma por lugar; organizarLugares
+// põe cada uma no lugar certo e esconde as que sobram)
 function criarColunasEntreOsLugares(cena) {
   const geometria = criarPecaPorAneis([
     { y: 0, pontos: anelRedondo(6, 0.6, 0.6) },
@@ -237,10 +292,9 @@ function criarColunasEntreOsLugares(cena) {
     { y: 4.3, pontos: anelRedondo(6, 0.6, 0.6) },
   ]);
   const material = criarMaterialCurvado({ color: 0x7a5a3a });
-  for (const lugar of LUGARES_DO_HUB) {
-    const angulo = lugar.angulo + ANGULO_ENTRE_LUGARES / 2; // no meio do caminho até o próximo lugar
+  return LUGARES_DO_HUB.map(() => {
     const coluna = new THREE.Mesh(geometria, material);
-    colocarNoLugar(coluna, angulo, 8.5, 0);
     cena.add(coluna);
-  }
+    return coluna;
+  });
 }

@@ -2,14 +2,15 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 7, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 8, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 import { TIPOS_DE_MAO, calcularCustoDaMelhoria, temMateriais } from './maos.js';
 import { ITENS_FABRICADOS, LIMITE_DE_EFEITOS } from './itens.js';
+import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLiberar } from './liberacaoDosNpcs.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 7;
+const VERSAO_ATUAL_DO_SAVE = 8;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 
@@ -33,6 +34,7 @@ function criarPersonagemNovo(nome, aparencia) {
     missoesCompletas: [], // ids das missões já completadas (GDD 8, ver missoes.js)
     ...criarMaosIniciais(),
     ...criarItensIniciais(),
+    npcsLiberados: [...NPCS_LIBERADOS_NO_COMECO], // NPCs que já apareceram no HUB (GDD 3.2)
   };
 }
 
@@ -155,6 +157,13 @@ function migrarSave(dados) {
       personagem.efeitosDaProximaMissao = [];
     }
     dados.versao = 7;
+  }
+  // Versão 7 -> 8: NPCs liberados aos poucos. Quem já jogava fica com todos liberados.
+  if (dados.versao < 8) {
+    for (const personagem of dados.tanques) {
+      if (personagem) personagem.npcsLiberados = [...IDS_DOS_NPCS_LIBERAVEIS];
+    }
+    dados.versao = 8;
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
@@ -294,6 +303,19 @@ export function usarEfeitosDaProximaMissao() {
   saveAtual.efeitosDaProximaMissao = [];
   salvarAgora();
   return idsDosItens;
+}
+
+// Libera os NPCs que o jogador já pode usar (GDD 3.2). Devolve os ids dos que acabaram de
+// aparecer (lista vazia se nenhum).
+export function liberarNpcsNovos() {
+  const saveAtual = obterSaveAtual();
+  if (!saveAtual) return [];
+  const novos = procurarNpcsParaLiberar(saveAtual);
+  if (novos.length > 0) {
+    saveAtual.npcsLiberados.push(...novos);
+    salvarAgora();
+  }
+  return novos;
 }
 
 // Põe a mão no braço. Se ela estava no outro braço, os dois trocam (cada mão é uma só).

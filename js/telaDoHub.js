@@ -1,5 +1,6 @@
 // Tela do HUB (jogando). O HUB é dividido em LUGARES fixos em círculo (lugaresDoHub.js):
-// Tanques, Laboratório, Oficina e Portão. Não há joystick aqui:
+// Tanques, Portão, Laboratório e Oficina. Num save novo, os NPCs (e os lugares deles) aparecem
+// aos poucos (liberacaoDosNpcs.js, GDD 3.2). Não há joystick aqui:
 // - arrastar o dedo para os lados gira a câmera JUNTO com o dedo (dedo para a esquerda = a
 //   câmera vira para a esquerda) e o personagem corre junto pelo círculo. Ao soltar, a câmera
 //   termina de girar até o lugar mais perto (ou até o próximo, se o dedo foi "jogado" rápido);
@@ -14,11 +15,14 @@
 // - 'arrastando': o dedo está girando a câmera;
 // - 'trocandoDeLugar': o dedo soltou (ou foi um deslize rápido): a câmera termina de girar sozinha;
 // - 'comNpc': menu de um NPC aberto (GDD 7).
+//
+// indiceDoLugar é a POSIÇÃO no círculo dos lugares que aparecem (lugaresVisiveis); o lugar
+// de verdade é LUGARES_DO_HUB[lugaresVisiveis[indiceDoLugar]].
 import * as THREE from 'three';
 import { ESCALA_DOS_TANQUES_DO_HUB } from './hub.js';
 import {
-  LUGARES_DO_HUB, ANGULO_ENTRE_LUGARES, INDICE_DOS_TANQUES, INDICE_DO_PORTAO, calcularPosicaoDoPersonagem, calcularAnguloDeFrenteParaACamera,
-  calcularPontoDeVista,
+  LUGARES_DO_HUB, INDICE_DO_PORTAO, lugaresVisiveis, obterAnguloEntreLugares, organizarLugares,
+  calcularPosicaoDoPersonagem, calcularAnguloDeFrenteParaACamera, calcularPontoDeVista,
 } from './lugaresDoHub.js';
 import { vestirJogador } from './jogador.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
@@ -27,7 +31,7 @@ import {
 } from './camera.js';
 import { definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado, obterSaveAtual, obterMaosEquipadas, marcarTutorialComoVisto } from './save.js';
+import { contarTempoJogado, obterSaveAtual, obterMaosEquipadas, marcarTutorialComoVisto, liberarNpcsNovos } from './save.js';
 import { criarTutorial } from './tutorial.js';
 import { criarMenuDoNpc, obterNomeDoNpc } from './menuDoNpc.js';
 import { descreverEfeitos } from './itens.js';
@@ -55,9 +59,10 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   let estado = 'despertando';
   let indiceDoTanqueAtual = 0;
   let voltouDeUmDesmaio = false; // mostra um aviso quando terminar de acordar
-  let indiceDoLugar = INDICE_DOS_TANQUES; // o lugar atual (ou o mais perto, durante o giro)
-  // Ângulo da câmera no círculo. Não volta para 0 ao dar a volta: lugar = ângulo ÷ ANGULO_ENTRE_LUGARES
-  let anguloDaCamera = LUGARES_DO_HUB[INDICE_DOS_TANQUES].angulo;
+  // Posição no círculo do lugar atual (ou do mais perto, durante o giro). Os Tanques são sempre o 0.
+  let indiceDoLugar = 0;
+  // Ângulo da câmera no círculo. Não volta para 0 ao dar a volta: posição = ângulo ÷ ângulo entre lugares
+  let anguloDaCamera = 0;
   let anguloNoQuadroAnterior = anguloDaCamera;
   let velocidadeDoGiro = 0; // radianos por segundo, suavizada (para a corrida do personagem)
   let npcDoMenu = null;
@@ -78,12 +83,28 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   const nomesDosNpcs = [...document.querySelectorAll('#nomesDosNpcs .nomeDoNpc')];
   const nomeDoLugar = document.getElementById('nomeDoLugar');
   const bolinhasDosLugares = document.getElementById('bolinhasDosLugares');
-  const bolinhas = LUGARES_DO_HUB.map(() => {
-    const bolinha = document.createElement('div');
-    bolinha.className = 'bolinhaDoLugar';
-    bolinhasDosLugares.appendChild(bolinha);
-    return bolinha;
-  });
+  let bolinhas = [];
+
+  // Uma bolinha por lugar que aparece (refeita quando um lugar novo é liberado)
+  function montarBolinhas() {
+    bolinhas = lugaresVisiveis.map(() => {
+      const bolinha = document.createElement('div');
+      bolinha.className = 'bolinhaDoLugar';
+      return bolinha;
+    });
+    bolinhasDosLugares.replaceChildren(...bolinhas);
+  }
+
+  function obterLugarAtual() {
+    return LUGARES_DO_HUB[lugaresVisiveis[indiceDoLugar]];
+  }
+
+  // NPCs liberados do lugar atual. Refeita só quando o lugar muda (em mostrarPosicaoNoHub),
+  // para não criar uma lista nova a cada quadro.
+  let npcsDoLugarAtual = [];
+  function obterNpcsDoLugarAtual() {
+    return npcsDoLugarAtual;
+  }
 
   // Barra dos efeitos da próxima missão (itens consumidos com o Cozinheiro, GDD 10.2)
   const barraDeEfeitos = document.getElementById('barraDeEfeitos');
@@ -106,20 +127,22 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   }
 
   function mostrarPosicaoNoHub() {
-    nomeDoLugar.textContent = LUGARES_DO_HUB[indiceDoLugar].nome;
+    nomeDoLugar.textContent = obterLugarAtual().nome;
     bolinhas.forEach((bolinha, indice) => bolinha.classList.toggle('atual', indice === indiceDoLugar));
-    // Os Tanques não têm NPC: os nomes que sobram ficam escondidos
+    // Os Tanques não têm NPC (e alguns NPCs ainda não apareceram): os nomes que sobram somem
+    npcsDoLugarAtual = npcsPorLugar[lugaresVisiveis[indiceDoLugar]].filter((npc) => npc.estaLiberado);
+    const npcsDoLugar = npcsDoLugarAtual;
     nomesDosNpcs.forEach((nome, indice) => {
-      const npc = npcsPorLugar[indiceDoLugar][indice];
+      const npc = npcsDoLugar[indice];
       nome.hidden = !npc;
       if (npc) nome.textContent = obterNomeDoNpc(npc.id);
     });
   }
 
-  // Índice do lugar (0 a 3) de um ângulo qualquer da câmera
+  // Posição no círculo (0 até a quantidade de lugares que aparecem) de um ângulo qualquer
   function calcularIndiceDoAngulo(angulo) {
-    const quantidade = LUGARES_DO_HUB.length;
-    return ((Math.round(angulo / ANGULO_ENTRE_LUGARES) % quantidade) + quantidade) % quantidade;
+    const quantidade = lugaresVisiveis.length;
+    return ((Math.round(angulo / obterAnguloEntreLugares()) % quantidade) + quantidade) % quantidade;
   }
 
   // Durante o giro, o nome e as bolinhas mostram o lugar mais perto
@@ -136,7 +159,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     if (navegacao.hidden === deveAparecer) navegacao.hidden = !deveAparecer;
     atualizarBarraDeEfeitos(deveAparecer);
     if (!deveAparecer) return;
-    npcsPorLugar[indiceDoLugar].forEach((npc, indice) => {
+    obterNpcsDoLugarAtual().forEach((npc, indice) => {
       pontoNaTela.set(npc.modelo.position.x, npc.alturaDoNome, npc.modelo.position.z).project(mundo.camera);
       nomesDosNpcs[indice].style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
       nomesDosNpcs[indice].style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
@@ -152,6 +175,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       npcDoMenu = null;
       comecarTransicaoDeCamera();
       tutorial.pausar(false);
+      atualizarLiberacao(); // ex.: criou uma mão nova com a Costureira: aparece o Armário
     },
     aoEscolherMissao: (missao) => aoIrParaAMissao(missao),
     // Trocou ou melhorou uma mão: veste o personagem de novo
@@ -160,10 +184,35 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
 
   // ---------- Lugares ----------
 
+  // Preposição de cada lugar no aviso ("na Oficina", "no Portão")
+  const PREPOSICOES_DOS_LUGARES = { tanques: 'nos', portao: 'no', laboratorio: 'no', oficina: 'na' };
+
+  // Libera os NPCs que o jogador já pode usar (GDD 3.2), mostra/esconde NPCs e lugares e,
+  // se o círculo mudou, recoloca o personagem no mesmo lugar em que estava. Avisa quem apareceu.
+  function atualizarLiberacao() {
+    const save = obterSaveAtual();
+    if (!save) return;
+    const novos = liberarNpcsNovos();
+    const lugarAntes = lugaresVisiveis[indiceDoLugar];
+    if (organizarLugares(save.npcsLiberados)) {
+      montarBolinhas();
+      colocarNoLugar(Math.max(0, lugaresVisiveis.indexOf(lugarAntes)));
+      anguloNoQuadroAnterior = anguloDaCamera;
+    } else {
+      mostrarPosicaoNoHub();
+    }
+    if (novos.length === 0) return;
+    const avisos = novos.map((idDoNpc) => {
+      const lugar = LUGARES_DO_HUB.find((cadaLugar) => cadaLugar.npcs.includes(idDoNpc));
+      return obterNomeDoNpc(idDoNpc) + ' ' + PREPOSICOES_DOS_LUGARES[lugar.id] + ' ' + lugar.nome;
+    });
+    mostrarAvisoDeGesto((novos.length === 1 ? 'Novo: ' : 'Novos: ') + avisos.join(' · ') + '!');
+  }
+
   // Coloca o personagem parado no meio do lugar, de frente para a câmera
   function colocarNoLugar(indice) {
     indiceDoLugar = indice;
-    anguloDaCamera = LUGARES_DO_HUB[indice].angulo;
+    anguloDaCamera = LUGARES_DO_HUB[lugaresVisiveis[indice]].angulo;
     calcularPosicaoDoPersonagem(anguloDaCamera, jogador.modelo.position);
     jogador.anguloDoCorpo = calcularAnguloDeFrenteParaACamera(anguloDaCamera);
     jogador.modelo.rotation.y = jogador.anguloDoCorpo;
@@ -175,9 +224,9 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   function comecarGiroAte(posicaoFinal, comecaDevagar) {
     estado = 'trocandoDeLugar';
     troca.anguloInicial = anguloDaCamera;
-    troca.anguloFinal = posicaoFinal * ANGULO_ENTRE_LUGARES;
+    troca.anguloFinal = posicaoFinal * obterAnguloEntreLugares();
     troca.tempo = 0;
-    const lugaresDeDistancia = Math.abs(troca.anguloFinal - troca.anguloInicial) / ANGULO_ENTRE_LUGARES;
+    const lugaresDeDistancia = Math.abs(troca.anguloFinal - troca.anguloInicial) / obterAnguloEntreLugares();
     troca.duracao = Math.max(DURACAO_MINIMA_DO_GIRO, DURACAO_DA_TROCA_DE_LUGAR * lugaresDeDistancia);
     troca.comecaDevagar = comecaDevagar;
   }
@@ -186,7 +235,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   function comecarTrocaDeLugar(sentido) {
     if (estado !== 'parado') return;
     troca.indiceAntes = indiceDoLugar;
-    comecarGiroAte(Math.round(anguloDaCamera / ANGULO_ENTRE_LUGARES) + sentido, true);
+    comecarGiroAte(Math.round(anguloDaCamera / obterAnguloEntreLugares()) + sentido, true);
   }
 
   // O dedo arrastou: a câmera gira junto (dedo para a esquerda = câmera vira para a esquerda)
@@ -201,7 +250,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     }
     if (estado !== 'arrastando') return;
     const pixelsPorLugar = FRACAO_DA_TELA_POR_LUGAR * window.innerWidth;
-    anguloDaCamera += (deslocamentoX / pixelsPorLugar) * ANGULO_ENTRE_LUGARES;
+    anguloDaCamera += (deslocamentoX / pixelsPorLugar) * obterAnguloEntreLugares();
     // Velocidade do dedo (suavizada), para saber se ele foi "jogado" ao soltar
     const agora = performance.now();
     const segundos = Math.max((agora - arrasto.momentoDoUltimoMovimento) / 1000, 0.004);
@@ -216,7 +265,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     // Dedo parado antes de soltar: não conta como jogado
     const dedoParouAntes = performance.now() - arrasto.momentoDoUltimoMovimento > 120;
     const velocidade = dedoParouAntes ? 0 : arrasto.velocidadeDoDedo;
-    const posicao = anguloDaCamera / ANGULO_ENTRE_LUGARES;
+    const posicao = anguloDaCamera / obterAnguloEntreLugares();
     let posicaoFinal = Math.round(posicao);
     if (velocidade > VELOCIDADE_DO_ARREMESSO) posicaoFinal = Math.ceil(posicao);
     else if (velocidade < -VELOCIDADE_DO_ARREMESSO) posicaoFinal = Math.floor(posicao);
@@ -271,7 +320,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   function comecarCorridaAteOLugar() {
     estado = 'indoAoLugar';
     corrida.inicio.copy(jogador.modelo.position);
-    calcularPosicaoDoPersonagem(LUGARES_DO_HUB[INDICE_DOS_TANQUES].angulo, corrida.fim);
+    calcularPosicaoDoPersonagem(0, corrida.fim); // os Tanques ficam sempre no ângulo 0
     corrida.tempo = 0;
     corrida.duracao = Math.max(0.3, corrida.inicio.distanceTo(corrida.fim) / VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR);
     comecarTransicaoDeCamera();
@@ -286,9 +335,10 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     const velocidadeDeGiro = virarCorpoPara(anguloDesejado, segundosDesdeUltimoQuadro);
     animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, proporcao < 1 ? 1 : 0, velocidadeDeGiro);
     if (proporcao >= 1) {
-      colocarNoLugar(INDICE_DOS_TANQUES);
+      colocarNoLugar(0);
       anguloNoQuadroAnterior = anguloDaCamera;
       estado = 'parado';
+      atualizarLiberacao(); // NPCs que o jogador já pode usar aparecem agora (com aviso)
       // Primeira vez jogando: começa o tutorial
       if (!obterSaveAtual().tutorialVisto) tutorial.comecar();
     }
@@ -300,7 +350,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   function procurarNpcTocado(toqueX, toqueY) {
     let npcMaisPerto = null;
     let menorDistancia = Infinity;
-    for (const npc of npcsPorLugar[indiceDoLugar]) {
+    for (const npc of obterNpcsDoLugarAtual()) {
       const posicao = npc.modelo.position;
       pontoNaTela.set(posicao.x, npc.alturaDoNome, posicao.z).project(mundo.camera);
       const topo = ((1 - pontoNaTela.y) / 2) * window.innerHeight;
@@ -336,7 +386,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     vestirJogador(jogador, obterSaveAtual().aparencia, obterMaosEquipadas());
     jogador.modelo.visible = true;
     jogador.sombra.visible = true;
-    colocarNoLugar(INDICE_DO_PORTAO);
+    atualizarLiberacao(); // o que trouxe da missão pode liberar NPCs novos
+    colocarNoLugar(lugaresVisiveis.indexOf(INDICE_DO_PORTAO));
     anguloNoQuadroAnterior = anguloDaCamera;
     velocidadeDoGiro = 0;
     estado = 'parado';
@@ -364,8 +415,11 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
         clarearTela(); // a tela preta do desmaio clareia já com o tanque fechado
       }
       indiceDoTanqueAtual = indiceDoTanque;
-      indiceDoLugar = INDICE_DOS_TANQUES;
-      anguloDaCamera = LUGARES_DO_HUB[INDICE_DOS_TANQUES].angulo;
+      // Mostra só os NPCs e lugares já liberados neste save (os novos aparecem depois do despertar)
+      organizarLugares(obterSaveAtual().npcsLiberados);
+      montarBolinhas();
+      indiceDoLugar = 0;
+      anguloDaCamera = 0;
       anguloNoQuadroAnterior = anguloDaCamera;
       velocidadeDoGiro = 0;
       mostrarPosicaoNoHub();
@@ -408,7 +462,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
         menuDoNpc.atualizar(segundosDesdeUltimoQuadro);
         animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, 0);
         const tipo = menuDoNpc.estaConversando() ? 'npcConversa' : 'npcMenu';
-        enquadrarTanque(mundo.camera, npcDoMenu.modelo.position, tipo, segundosDesdeUltimoQuadro, LUGARES_DO_HUB[indiceDoLugar].angulo);
+        enquadrarTanque(mundo.camera, npcDoMenu.modelo.position, tipo, segundosDesdeUltimoQuadro, obterLugarAtual().angulo);
       } else {
         if (estado === 'indoAoLugar') {
           atualizarCorridaAteOLugar(segundosDesdeUltimoQuadro);
