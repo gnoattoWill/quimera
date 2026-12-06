@@ -1,7 +1,8 @@
 // Menu dos NPCs do HUB (GDD 7): balão de fala no topo e lista de opções à direita
 // (o NPC fica na metade esquerda da tela, com zoom).
 // Cada NPC cuida de uma parte do jogo:
-// - Ferreiro: forjar facões novos (com partes de chefe, armas.js), melhorar e equipar;
+// - Ferreiro: forjar facões novos (com partes de chefe, armas.js) e melhorar;
+// - Baú de armas (nos Tanques): escolher a arma de cada mão;
 // - Cozinheiro: montar o prato com até 3 ingredientes (itens.js), comido na hora (vale a próxima missão);
 // - Quadro de missões: dificuldade (só as liberadas) → missão → partir;
 // - Contador de histórias: dicas do jogo e histórias.
@@ -18,6 +19,7 @@ import {
   TIPOS_DE_ARMA, RARIDADES, calcularDanoDaArma, calcularCustoDaMelhoria, escreverNomeDaArma, temMateriais, temAlgumMaterial,
 } from './armas.js';
 import { NOMES_DOS_ITENS } from './coleta.js';
+import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
   DIFICULDADES, TREINO, TUTORIAIS, escreverEstrelas, contarMissoesCompletas, estaLiberada,
 } from './missoes.js';
@@ -32,7 +34,7 @@ const DICAS = [
   'Nas missões você está sempre pronto para lutar: um toque rápido é um golpe de facão!',
   'Deslize o dedo para cima para travar a mira no inimigo mais perto, para os lados para trocar de alvo e para baixo para soltar.',
   'Os bichos não avisam antes de atacar. Repare no corpo deles: quando se preparam, saia do caminho!',
-  'O Ferreiro forja facões novos com partes de chefe. Ele também melhora e troca os facões das suas mãos.',
+  'O Ferreiro forja facões novos com partes de chefe e melhora os que você tem. Para trocar a arma de cada mão, abra o Baú de armas, perto dos tanques.',
   'Cada golpe cansa. Com a stamina baixa, você erra mais! Pare de bater um pouquinho para recuperar o fôlego.',
   'Se você desmaiar, acorda de novo no tanque. Mas o que você coletou se perde, viu?',
   'Antes de sair, monte um prato com o Cozinheiro. O efeito dura a missão inteira!',
@@ -45,7 +47,7 @@ const DICAS = [
 const DADOS_DOS_NPCS = {
   ferreiro: {
     nome: 'Ferreiro',
-    opcoes: [{ id: 'facoesNovos', nome: 'Facões novos' }, { id: 'melhorias', nome: 'Melhorias' }, { id: 'equipar', nome: 'Equipar facões' }],
+    opcoes: [{ id: 'facoesNovos', nome: 'Facões novos' }, { id: 'melhorias', nome: 'Melhorias' }],
     saudacoes: ['Ô de casa! Quer um facão novo?', 'A forja está quente. O que vamos martelar hoje?'],
     conversas: [
       'Sucata de latão é ouro para mim. Traga tudo o que achar!',
@@ -64,6 +66,12 @@ const DADOS_DOS_NPCS = {
       'Erva medicinal deixa as pernas leves. Corre que é uma beleza!',
       'Cabem só ' + LIMITE_DE_INGREDIENTES + ' ingredientes no prato. Escolha bem!',
     ],
+  },
+  bauDeArmas: {
+    nome: 'Baú de armas',
+    ehObjeto: true,
+    opcoes: [{ id: 'maoDireita', nome: 'Mão direita' }, { id: 'maoEsquerda', nome: 'Mão esquerda' }],
+    titulo: 'Baú de armas: escolha a mão para trocar a arma.',
   },
   quadroDeMissoes: {
     nome: 'Quadro de missões',
@@ -171,7 +179,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   }
 
   // Grade de itens: cada célula tem ícone, nome e uma linha de detalhe (ex.: dano, "faltam").
-  // celulas: [{ icone, nome, detalhe, estaApagada, estaMarcada, estaSelecionada, aoTocar }]
+  // celulas: [{ imagem, icone, nome, detalhe, estaApagada, estaMarcada, estaSelecionada, aoTocar }]
+  // imagem: miniatura do modelo 3D do item (miniaturasDosItens.js); icone (emoji) só se não houver imagem.
   function criarGrade(celulas, classeExtra = '') {
     const grade = document.createElement('div');
     grade.className = 'gradeDoNpc' + classeExtra;
@@ -180,9 +189,18 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       botao.type = 'button';
       botao.className = 'celulaDaGrade' + (celula.estaApagada ? ' emBreve' : '') + (celula.estaMarcada ? ' completa' : '') +
         (celula.estaSelecionada ? ' selecionada' : '');
-      const icone = document.createElement('span');
-      icone.className = 'iconeDaCelula';
-      icone.textContent = celula.icone;
+      let icone;
+      if (celula.imagem) {
+        icone = document.createElement('img');
+        icone.className = 'iconeDaCelula imagemDaCelula';
+        icone.src = celula.imagem;
+        icone.alt = '';
+        icone.draggable = false;
+      } else {
+        icone = document.createElement('span');
+        icone.className = 'iconeDaCelula';
+        icone.textContent = celula.icone;
+      }
       const nome = document.createElement('span');
       nome.className = 'nomeDaCelula';
       nome.textContent = celula.nome;
@@ -221,7 +239,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   function abrirOpcao(idDaOpcao) {
     if (idDaOpcao === 'facoesNovos') mostrarFacoesNovos();
     else if (idDaOpcao === 'melhorias') mostrarMelhorias();
-    else if (idDaOpcao === 'equipar') mostrarEscolhaDaMao();
+    else if (idDaOpcao === 'maoDireita') mostrarTrocaDeArma('direita');
+    else if (idDaOpcao === 'maoEsquerda') mostrarTrocaDeArma('esquerda');
     else if (idDaOpcao === 'cozinhar') {
       pratoMontado.length = 0;
       mostrarPrato();
@@ -279,7 +298,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     const celulas = tipos.map(([idDoTipo, tipo]) => {
       const podeForjar = temMateriais(inventario, tipo.custoParaCriar);
       return {
-        icone: tipo.icone, nome: tipo.nome, detalhe: podeForjar ? 'dano ' + tipo.danoBase : 'faltam materiais', estaApagada: !podeForjar,
+        imagem: obterMiniaturaDaArma(idDoTipo), icone: tipo.icone, nome: tipo.nome, detalhe: podeForjar ? 'dano ' + tipo.danoBase : 'faltam materiais', estaApagada: !podeForjar,
         estaSelecionada: idDoTipo === idSelecionado, aoTocar: () => mostrarFacoesNovos(idDoTipo),
       };
     });
@@ -297,7 +316,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
         esconderParaACutscene();
         aoForjarArma(arma, () => {
           listaDoNpc.hidden = false;
-          mostrarFacoesNovos(null, 'Pronto! ' + tipo.nome + ' novinho! Coloque numa mão em "Equipar facões".');
+          mostrarFacoesNovos(null, 'Pronto! ' + tipo.nome + ' novinho! Pegue no Baú de armas, perto dos tanques.');
         });
       }, podeForjar ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
       fala = fala || descricao;
@@ -324,7 +343,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     const celulas = armas.map((arma) => {
       const podeMelhorar = temMateriais(save.inventario, calcularCustoDaMelhoria(arma));
       return {
-        icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: escreverNomeDaArma(arma) + escreverOndeEsta(arma),
+        imagem: obterMiniaturaDaArma(arma.tipo), icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: escreverNomeDaArma(arma) + escreverOndeEsta(arma),
         detalhe: 'dano ' + calcularDanoDaArma(arma) + (podeMelhorar ? '' : ' · faltam'), estaApagada: !podeMelhorar,
         estaSelecionada: arma === armaSelecionada, aoTocar: () => mostrarMelhorias(arma.id),
       };
@@ -358,14 +377,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     return '';
   }
 
-  // ---------- Ferreiro: equipar (qual facão vai em cada mão) ----------
-
-  function mostrarEscolhaDaMao() {
-    mostrarSubmenu([
-      criarBotao('Mão direita', () => mostrarTrocaDeArma('direita')),
-      criarBotao('Mão esquerda', () => mostrarTrocaDeArma('esquerda')),
-    ], 'Em qual mão vamos trocar o facão?');
-  }
+  // ---------- Baú de armas: equipar (qual arma vai em cada mão) ----------
 
   // Grade com todos os facões; o da mão fica marcado. Tocar equipa na hora (o personagem muda).
   function mostrarTrocaDeArma(lado, fala = null) {
@@ -375,7 +387,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     const celulas = save.armas.map((arma) => {
       const estaNaMao = arma.id === idNaMao;
       return {
-        icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: (estaNaMao ? '✓ ' : '') + escreverNomeDaArma(arma) + (estaNaMao ? '' : escreverOndeEsta(arma)),
+        imagem: obterMiniaturaDaArma(arma.tipo), icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: (estaNaMao ? '✓ ' : '') + escreverNomeDaArma(arma) + (estaNaMao ? '' : escreverOndeEsta(arma)),
         detalhe: 'dano ' + calcularDanoDaArma(arma), estaMarcada: estaNaMao,
         aoTocar: () => {
           equiparArma(lado, arma.id);
@@ -384,7 +396,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
         },
       };
     });
-    mostrarGrade(celulas, null, mostrarEscolhaDaMao);
+    mostrarGrade(celulas, null, voltarAoMenu);
     falar(fala || 'Qual facão vai na mão ' + nomeDaMao + '? O número é o dano.');
   }
 
@@ -392,8 +404,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   const pratoMontado = []; // ids dos ingredientes já postos no prato (até LIMITE_DE_INGREDIENTES)
 
-  // De cima para baixo: o botão "Cozinhar e comer", a grade de ingredientes da sacola (tocar
-  // põe no prato), o prato com 3 espaços (tocar num espaço tira o ingrediente) e Voltar.
+  // De cima para baixo: o prato com 3 espaços (tocar num espaço tira o ingrediente), a grade
+  // de ingredientes da sacola (tocar põe no prato), o botão "Cozinhar e comer" e Voltar.
   // "Cozinhar e comer" gasta os ingredientes, toca a cutscene e guarda os efeitos para a próxima missão.
   function mostrarPrato(fala = null) {
     const save = obterSaveAtual();
@@ -413,17 +425,17 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     for (let i = 0; i < LIMITE_DE_INGREDIENTES; i++) {
       const idNoEspaco = pratoMontado[i];
       celulasDoPrato.push(idNoEspaco ? {
-        icone: INGREDIENTES[idNoEspaco].icone, nome: INGREDIENTES[idNoEspaco].nome, detalhe: 'tocar tira', estaMarcada: true,
+        imagem: obterMiniaturaDoItem(idNoEspaco), icone: INGREDIENTES[idNoEspaco].icone, nome: INGREDIENTES[idNoEspaco].nome, detalhe: 'tocar tira', estaMarcada: true,
         aoTocar: () => {
           pratoMontado.splice(i, 1);
           mostrarPrato();
         },
-      } : { icone: '🍽️', nome: 'vazio', detalhe: '', estaApagada: true, aoTocar: () => {} });
+      } : { imagem: obterMiniaturaDoItem('pratoVazio'), icone: '🍽️', nome: 'vazio', detalhe: '', estaApagada: true, aoTocar: () => {} });
     }
     const celulasDaSacola = idsDaSacola.map((id) => {
       const sobra = save.inventario[id] - (noPrato[id] || 0);
       return {
-        icone: INGREDIENTES[id].icone, nome: INGREDIENTES[id].nome + ' (' + sobra + ')', detalhe: INGREDIENTES[id].descricao,
+        imagem: obterMiniaturaDoItem(id), icone: INGREDIENTES[id].icone, nome: INGREDIENTES[id].nome + ' (' + sobra + ')', detalhe: INGREDIENTES[id].descricao,
         estaApagada: sobra <= 0 || pratoCheio,
         aoTocar: () => {
           if (sobra <= 0 || pratoCheio) return;
@@ -451,9 +463,9 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       });
     }, pratoMontado.length > 0 ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
     listaDoNpc.replaceChildren(
-      botaoDeAcao,
-      criarGrade(celulasDaSacola),
       criarGrade(celulasDoPrato, ' gradeDoPrato'),
+      criarGrade(celulasDaSacola),
+      botaoDeAcao,
       criarBotao('Voltar', voltarAoMenu)
     );
     const efeitos = descreverEfeitos(pratoMontado);

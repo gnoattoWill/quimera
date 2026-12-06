@@ -50,11 +50,11 @@ const DURACAO_MINIMA_DO_GIRO = 0.3; // segundos, quando falta pouco para chegar
 const FRACAO_DA_TELA_POR_LUGAR = 0.8;
 // Dedo solto mais rápido que isto (pixels por segundo) vai para o próximo lugar naquela direção
 const VELOCIDADE_DO_ARREMESSO = 350;
-// Giro da câmera (radianos por segundo) em que o personagem corre com velocidade total
-const GIRO_DA_CORRIDA_TOTAL = 0.7;
-// Intensidade da animação ao trocar de lugar: 1 seria correr. Menos que isso = andar, com
-// passadas mais calmas (decisão do dono). A câmera gira com a mesma rapidez.
-const INTENSIDADE_DA_CAMINHADA_ENTRE_LUGARES = 0.4;
+// Troca de lugar: o personagem CORRE atrás da câmera, mais devagar que ela (decisão do dono).
+// Ele fica para trás na tela e chega ao meio um pouco depois de a câmera parar.
+const GIRO_MAXIMO_DO_PERSONAGEM = 1.2; // radianos por segundo no círculo (cerca de 5 m/s)
+const FORCA_PARA_ALCANCAR_A_CAMERA = 4; // quanto mais longe da câmera, mais rápido (até o máximo)
+const ARRANCADA_DO_PERSONAGEM = 6; // quão rápido a velocidade dele muda (suaviza arrancada e freada)
 const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de despertar
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)
@@ -70,8 +70,9 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   let indiceDoLugar = 0;
   // Ângulo da câmera no círculo. Não volta para 0 ao dar a volta: posição = ângulo ÷ ângulo entre lugares
   let anguloDaCamera = 0;
-  let anguloNoQuadroAnterior = anguloDaCamera;
-  let velocidadeDoGiro = 0; // radianos por segundo, suavizada (para a corrida do personagem)
+  // Ângulo do personagem no círculo: persegue o da câmera, mais devagar (fica para trás)
+  let anguloDoPersonagem = 0;
+  let velocidadeDoPersonagem = 0; // radianos por segundo, suavizada
   let npcDoMenu = null;
   // Arrasto do dedo
   const arrasto = { indiceNoComeco: 0, velocidadeDoDedo: 0, momentoDoUltimoMovimento: 0 };
@@ -242,7 +243,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     if (organizarLugares(save.npcsLiberados)) {
       montarBolinhas();
       colocarNoLugar(Math.max(0, lugaresVisiveis.indexOf(lugarAntes)));
-      anguloNoQuadroAnterior = anguloDaCamera;
     } else {
       mostrarPosicaoNoHub();
     }
@@ -255,13 +255,28 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   }
 
   // Coloca o personagem parado no meio do lugar, de frente para a câmera
-  function colocarNoLugar(indice) {
+  // Põe a câmera no lugar. manterAtrasoDoPersonagem: no fim de um giro, o personagem continua
+  // correndo de onde estava (atrás da câmera); senão ele aparece direto no meio, de frente.
+  function colocarNoLugar(indice, manterAtrasoDoPersonagem = false) {
+    const atraso = calcularDiferencaDeAngulo(anguloDoPersonagem, anguloDaCamera);
     indiceDoLugar = indice;
     anguloDaCamera = LUGARES_DO_HUB[lugaresVisiveis[indice]].angulo;
+    mostrarPosicaoNoHub();
+    if (manterAtrasoDoPersonagem) {
+      anguloDoPersonagem = anguloDaCamera + atraso;
+      return;
+    }
+    anguloDoPersonagem = anguloDaCamera;
+    velocidadeDoPersonagem = 0;
     calcularPosicaoDoPersonagem(anguloDaCamera, jogador.modelo.position);
     jogador.anguloDoCorpo = calcularAnguloDeFrenteParaACamera(anguloDaCamera);
     jogador.modelo.rotation.y = jogador.anguloDoCorpo;
-    mostrarPosicaoNoHub();
+  }
+
+  // Diferença a - b, entre -π e π (o círculo dá voltas)
+  function calcularDiferencaDeAngulo(anguloA, anguloB) {
+    const diferenca = anguloA - anguloB;
+    return Math.atan2(Math.sin(diferenca), Math.cos(diferenca));
   }
 
   // Começa o giro sozinho até o lugar de número "posicaoFinal" (pode passar de 3 ou ficar
@@ -337,29 +352,27 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       : 1 - (1 - proporcao) ** 3; // já sai rápido (continua o embalo do dedo) e freia no fim
     anguloDaCamera = troca.anguloInicial + (troca.anguloFinal - troca.anguloInicial) * suave;
     if (proporcao >= 1) {
-      colocarNoLugar(calcularIndiceDoAngulo(troca.anguloFinal)); // volta o ângulo para 0 a 2π
-      anguloNoQuadroAnterior = anguloDaCamera;
+      colocarNoLugar(calcularIndiceDoAngulo(troca.anguloFinal), true); // volta o ângulo para 0 a 2π
       estado = 'parado';
       if (indiceDoLugar !== troca.indiceAntes) tutorial.avisarQueTrocouDeLugar();
     }
   }
 
-  // Enquanto a câmera gira, o personagem fica no ponto do círculo em frente a ela e corre
-  // de lado na tela; quando o giro para, vira de frente para a câmera
+  // Enquanto a câmera gira, o personagem corre pelo círculo atrás dela, mais devagar (fica
+  // para trás na tela) e alcança o meio depois; quando chega, vira de frente para a câmera.
   function atualizarPersonagemNoCirculo(segundosDesdeUltimoQuadro) {
-    if (segundosDesdeUltimoQuadro > 0) {
-      const giroNesteQuadro = (anguloDaCamera - anguloNoQuadroAnterior) / segundosDesdeUltimoQuadro;
-      velocidadeDoGiro += (giroNesteQuadro - velocidadeDoGiro) * Math.min(1, 12 * segundosDesdeUltimoQuadro);
-    }
-    anguloNoQuadroAnterior = anguloDaCamera;
-    calcularPosicaoDoPersonagem(anguloDaCamera, jogador.modelo.position);
-    const intensidadeDaCorrida = Math.min(1, Math.abs(velocidadeDoGiro) / GIRO_DA_CORRIDA_TOTAL);
-    const sentido = Math.sign(velocidadeDoGiro) || 1;
-    const anguloDaCorrida = Math.atan2(sentido * Math.cos(anguloDaCamera), sentido * Math.sin(anguloDaCamera));
-    const anguloDesejado = intensidadeDaCorrida > 0.15 ? anguloDaCorrida : calcularAnguloDeFrenteParaACamera(anguloDaCamera);
+    const falta = calcularDiferencaDeAngulo(anguloDaCamera, anguloDoPersonagem);
+    const velocidadeDesejada = Math.max(-GIRO_MAXIMO_DO_PERSONAGEM,
+      Math.min(GIRO_MAXIMO_DO_PERSONAGEM, falta * FORCA_PARA_ALCANCAR_A_CAMERA));
+    velocidadeDoPersonagem += (velocidadeDesejada - velocidadeDoPersonagem) * Math.min(1, ARRANCADA_DO_PERSONAGEM * segundosDesdeUltimoQuadro);
+    anguloDoPersonagem += velocidadeDoPersonagem * segundosDesdeUltimoQuadro;
+    calcularPosicaoDoPersonagem(anguloDoPersonagem, jogador.modelo.position);
+    const intensidadeDaCorrida = Math.min(1, Math.abs(velocidadeDoPersonagem) / (GIRO_MAXIMO_DO_PERSONAGEM * 0.5));
+    const sentido = Math.sign(velocidadeDoPersonagem) || 1;
+    const anguloDaCorrida = Math.atan2(sentido * Math.cos(anguloDoPersonagem), sentido * Math.sin(anguloDoPersonagem));
+    const anguloDesejado = intensidadeDaCorrida > 0.15 ? anguloDaCorrida : calcularAnguloDeFrenteParaACamera(anguloDoPersonagem);
     const velocidadeDeGiroDoCorpo = virarCorpoPara(anguloDesejado, segundosDesdeUltimoQuadro);
-    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro,
-      intensidadeDaCorrida * INTENSIDADE_DA_CAMINHADA_ENTRE_LUGARES, velocidadeDeGiroDoCorpo);
+    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidadeDaCorrida, velocidadeDeGiroDoCorpo);
   }
 
   // Depois de despertar: corre do tanque até o meio do lugar dos Tanques
@@ -382,7 +395,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, proporcao < 1 ? 1 : 0, velocidadeDeGiro);
     if (proporcao >= 1) {
       colocarNoLugar(0);
-      anguloNoQuadroAnterior = anguloDaCamera;
       estado = 'parado';
       atualizarLiberacao(); // NPCs que o jogador já pode usar aparecem agora (com aviso)
       // Primeira vez jogando: começa o tutorial
@@ -434,8 +446,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     jogador.sombra.visible = true;
     atualizarLiberacao(); // o que trouxe da missão pode liberar NPCs novos
     colocarNoLugar(lugaresVisiveis.indexOf(INDICE_DO_PORTAO));
-    anguloNoQuadroAnterior = anguloDaCamera;
-    velocidadeDoGiro = 0;
     estado = 'parado';
     pularCameraParaOEnquadramento();
   }
@@ -466,8 +476,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       montarBolinhas();
       indiceDoLugar = 0;
       anguloDaCamera = 0;
-      anguloNoQuadroAnterior = anguloDaCamera;
-      velocidadeDoGiro = 0;
+      anguloDoPersonagem = 0;
+      velocidadeDoPersonagem = 0;
       mostrarPosicaoNoHub();
 
       // Os outros tanques mostram os personagens dos outros saves; o escolhido fica vazio,

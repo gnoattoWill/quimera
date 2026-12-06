@@ -8,6 +8,8 @@ import {
 import { criarTelaDosTanques } from './telaDosTanques.js';
 import { criarTelaDoHub } from './telaDoHub.js';
 import { criarTelaDeCriacao } from './telaDeCriacao.js';
+import { prepararMiniaturas } from './miniaturasDosItens.js';
+import { criarTelaDasAnimacoes } from './telaDasAnimacoes.js';
 import { criarMundoDoHub } from './mundoDoHub.js';
 import { comecarTransicaoDeCamera } from './camera.js';
 import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
@@ -16,7 +18,7 @@ import { criarTelaDeMissao } from './telaDeMissao.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 16.7';
+const VERSAO_DO_JOGO = 'etapa 16.8';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -26,6 +28,7 @@ const elementoDoFps = document.getElementById('contadorDeFps');
 document.getElementById('versaoDoJogo').textContent = VERSAO_DO_JOGO;
 
 const renderizador = criarRenderizador(canvas);
+prepararMiniaturas(renderizador); // imagens dos itens 3D para os menus (desenhadas quando forem usadas)
 carregarSaves();
 
 // ---------- Telas ----------
@@ -151,7 +154,9 @@ function executarQuadro(momentoAtual) {
 // abre o visualizador de modelos (para avaliar o modelo girando).
 const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
-if (['personagem', 'seriema', 'capelobo', 'materiais', ...IDS_DOS_NPCS].includes(modeloParaVisualizar)) {
+if (modeloParaVisualizar === 'animacoes') {
+  trocarDeTela(criarTelaDasAnimacoes()); // animações dos NPCs (?visualizar=animacoes)
+} else if (['personagem', 'seriema', 'capelobo', 'materiais', ...IDS_DOS_NPCS].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDosTanques);
