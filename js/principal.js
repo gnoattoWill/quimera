@@ -18,7 +18,7 @@ import { criarTelaDeMissao } from './telaDeMissao.js';
 
 // Aumente a cada mudança enviada. Aparece ao lado do FPS para saber se o celular
 // está rodando a versão nova ou uma cópia antiga guardada (cache).
-const VERSAO_DO_JOGO = 'etapa 16.9';
+const VERSAO_DO_JOGO = 'etapa 16.10';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;

@@ -34,6 +34,7 @@
 - [x] 16.6. Mira nos pontos de coleta, Ferreiro só com materiais completos, listas no meio da tela de cima para baixo, caminhada calma entre os lugares do HUB e botão Voltar ao HUB no fim da missão (GDD 3.1, 3.2, 7, 8 e 9.4).
 - [x] 16.7. Baú de armas nos Tanques (equipar saiu do Ferreiro), miniaturas 3D dos itens nos menus, prato em cima, efeitos à esquerda, cutscenes sem faixas pretas, corrida atrás da câmera no HUB e visualizador de animações dos NPCs (GDD 3.1, 7, 7.1 e 11.2).
 - [x] 16.8. Novas armas (Espadão de 2 mãos, Pistola com baioneta que atira com a mira travada, Canhão-tacape que atira bala explosiva), tipos de dano (cortante, perfurante, contundente) com fraquezas, durabilidade com conserto no Ferreiro (GDD 9.1, 9.6, 9.7 e 11.2).
+- [x] 16.9. Recarga segurando o toque (1 tiro por carga), coronhada da pistola e clava do canhão sem mira, armas de 2 mãos seguradas com as duas mãos, pistola e canhão do século XVII e corrida mais rápida no HUB (GDD 3.1, 9.1, 9.6 e 11.2).
 - [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
 
 ## Mundo

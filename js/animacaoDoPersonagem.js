@@ -6,7 +6,8 @@
 // - arrancada e freada: inclina mais para a frente ao arrancar e joga o corpo para trás ao frear;
 // - nas curvas: o corpo deita para dentro da curva;
 // - parado: respiração forte, peso passando de um pé para o outro, cabeça olhando em volta.
-import { ALTURA_DO_QUADRIL, COMPRIMENTO_DA_COXA, COMPRIMENTO_DA_CANELA } from './personagem.js';
+import * as THREE from 'three';
+import { ALTURA_DO_QUADRIL, COMPRIMENTO_DA_COXA, COMPRIMENTO_DA_CANELA, METADE_DO_ANTEBRACO } from './personagem.js';
 
 const PASSADAS_POR_SEGUNDO_ANDANDO = 1.6;
 const PASSADAS_POR_SEGUNDO_CORRENDO = 3.4;
@@ -103,6 +104,8 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   const aberturaDosBracos = 0.2 + 0.12 * corrida + 0.04 * respiracao * parado;
   partes.ombroDireito.rotation.z = -aberturaDosBracos;
   partes.ombroEsquerdo.rotation.z = aberturaDosBracos;
+  partes.ombroDireito.rotation.y = 0; // (a pegada de 2 mãos gira o ombro em y)
+  partes.ombroEsquerdo.rotation.y = 0;
 
   // ----- Tronco: bem inclinado para a frente, torcendo no ritmo das passadas -----
   // (andando de lado ou de costas, o tronco fica mais em pé, de olho no alvo)
@@ -139,6 +142,64 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   partes.cabeca.rotation.y = Math.sin(estado.tempoParado * 0.5) * 0.35 * parado - balanco * 0.15 * corrida * paraAFrente;
   partes.cabeca.rotation.x = -(0.08 + 0.18 * paraAFrente) * corrida - estado.inclinacaoDaArrancada * 0.6 * paraAFrente + 0.03 * respiracao * parado;
   partes.cabeca.rotation.z = 0;
+
+  // ----- Arma de 2 mãos: carrega na frente da barriga, com as duas mãos no cabo -----
+  if (partes.armaDeDuasMaos) {
+    partes.ombroDireito.rotation.x = -0.3 - 0.35 * corrida + balanco * 0.12 * corrida; // correndo, levanta (não arrasta no chão)
+    partes.ombroDireito.rotation.z = 0.3;
+    partes.cotoveloDireito.rotation.x = -0.95;
+    segurarComAsDuasMaos(partes);
+  }
+}
+
+// ---------- Duas mãos na arma (cinemática inversa) ----------
+// A arma de 2 mãos fica presa na mão direita. A esquerda precisa ir até o cabo: a partir do
+// ponto do cabo, calcula quanto dobrar o cotovelo (lei dos cossenos) e para onde virar o ombro.
+// O cotovelo fica apontando para fora e para baixo, como numa pegada natural.
+const pontoNoCabo = new THREE.Vector3();
+const direcaoAteOCabo = new THREE.Vector3();
+const maoComOBracoParado = new THREE.Vector3();
+const cotoveloGirado = new THREE.Vector3();
+const DIRECAO_DO_COTOVELO_ESQUERDO = new THREE.Vector3(1, -1, -0.3).normalize();
+const direcaoDoCotoveloNoPlano = new THREE.Vector3();
+const cotoveloNoPlano = new THREE.Vector3();
+const giroAteOCabo = new THREE.Quaternion();
+const giroEmVoltaDoBraco = new THREE.Quaternion();
+const PARA_BAIXO = new THREE.Vector3(0, -1, 0);
+
+// Chamar DEPOIS de qualquer pose que mexa no braço direito (correr, guarda, golpe, tiro)
+export function segurarComAsDuasMaos(partes) {
+  const arma = partes?.armaDeDuasMaos;
+  if (!arma) return;
+  // Ponto do cabo, levado da arma até o tronco (o pai dos ombros), junta por junta
+  pontoNoCabo.copy(arma.userData.pontoDaSegundaMao);
+  for (const objeto of [arma, arma.parent, partes.encaixeDaMaoDireita, partes.cotoveloDireito, partes.ombroDireito]) {
+    objeto.updateMatrix();
+    pontoNoCabo.applyMatrix4(objeto.matrix);
+  }
+  const ombro = partes.ombroEsquerdo;
+  const comprimentoDoBraco = partes.cotoveloEsquerdo.position.length();
+  const comprimentoDoAntebraco = partes.encaixeDaMaoEsquerda.position.length() + METADE_DO_ANTEBRACO + 0.1;
+  direcaoAteOCabo.subVectors(pontoNoCabo, ombro.position);
+  const distancia = Math.min(Math.max(direcaoAteOCabo.length(), 0.12), comprimentoDoBraco + comprimentoDoAntebraco - 0.001);
+  direcaoAteOCabo.normalize();
+  // Dobra do cotovelo para a mão ficar a essa distância do ombro
+  const cossenoDaDobra = (distancia * distancia - comprimentoDoBraco ** 2 - comprimentoDoAntebraco ** 2) / (2 * comprimentoDoBraco * comprimentoDoAntebraco);
+  const dobra = -Math.min(Math.acos(Math.min(1, Math.max(-1, cossenoDaDobra))), DOBRA_MAXIMA_DO_COTOVELO + 0.3);
+  partes.cotoveloEsquerdo.rotation.set(dobra, 0, 0);
+  // Onde a mão estaria com o ombro sem girar; gira o ombro para ela apontar para o cabo
+  maoComOBracoParado.set(0, -comprimentoDoBraco - comprimentoDoAntebraco * Math.cos(dobra), -comprimentoDoAntebraco * Math.sin(dobra)).normalize();
+  giroAteOCabo.setFromUnitVectors(maoComOBracoParado, direcaoAteOCabo);
+  // Gira em volta da linha ombro→mão até o cotovelo ficar o mais perto possível de "fora e baixo"
+  cotoveloGirado.copy(PARA_BAIXO).applyQuaternion(giroAteOCabo);
+  cotoveloNoPlano.copy(cotoveloGirado).addScaledVector(direcaoAteOCabo, -cotoveloGirado.dot(direcaoAteOCabo));
+  direcaoDoCotoveloNoPlano.copy(DIRECAO_DO_COTOVELO_ESQUERDO).addScaledVector(direcaoAteOCabo, -DIRECAO_DO_COTOVELO_ESQUERDO.dot(direcaoAteOCabo));
+  const anguloEmVolta = Math.atan2(
+    direcaoAteOCabo.dot(cotoveloGirado.crossVectors(cotoveloNoPlano, direcaoDoCotoveloNoPlano)),
+    cotoveloNoPlano.dot(direcaoDoCotoveloNoPlano)
+  );
+  giroEmVoltaDoBraco.setFromAxisAngle(direcaoAteOCabo, anguloEmVolta);
+  ombro.quaternion.multiplyQuaternions(giroEmVoltaDoBraco, giroAteOCabo);
 }
 
 // ---------- Poses especiais (usadas no despertar do tanque) ----------
@@ -231,15 +292,18 @@ export function somarPoseAgachado(partes, quantoAgachado) {
 // facões abaixo da barriga, prontos para cortar (antes eram punhos na frente do rosto). peso: 0 a 1.
 export function somarPoseDeGuarda(partes, peso) {
   if (!partes || peso <= 0) return;
-  partes.ombroDireito.rotation.x -= 0.2 * peso;
+  // Arma de 2 mãos: o braço direito só levanta um pouco (a ponta não sobe demais)
+  const pesoDoBracoDireito = partes.armaDeDuasMaos ? 0.3 * peso : peso;
+  partes.ombroDireito.rotation.x -= 0.2 * pesoDoBracoDireito;
   partes.ombroEsquerdo.rotation.x -= 0.2 * peso;
-  partes.ombroDireito.rotation.z -= 0.08 * peso; // abre um pouco para os lados
+  partes.ombroDireito.rotation.z -= 0.08 * pesoDoBracoDireito; // abre um pouco para os lados
   partes.ombroEsquerdo.rotation.z += 0.08 * peso;
-  partes.cotoveloDireito.rotation.x -= 0.7 * peso;
+  partes.cotoveloDireito.rotation.x -= 0.7 * pesoDoBracoDireito;
   partes.cotoveloEsquerdo.rotation.x -= 0.7 * peso;
   partes.tronco.rotation.x += 0.06 * peso; // curvado de leve para a frente, sem tensão
   // Correndo de guarda, a dobra da corrida + a da guarda passaria do limite
   limitarDobraDosCotovelos(partes);
+  segurarComAsDuasMaos(partes);
 }
 
 // Não deixa os cotovelos dobrarem além do limite (a mão entraria no braço)
@@ -260,8 +324,11 @@ function misturar(objeto, propriedade, alvo, peso) {
 // - extensao (0 a 1): o braço desceu cruzando o corpo, tronco girando junto, passo à frente;
 // - forca (0 a 1): exagera tudo (para mãos mais pesadas no futuro).
 // lado: 'esquerda' ou 'direita' (qual mão arranha).
-export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
+// duasMaos: espadão; o braço abre menos para a mão esquerda alcançar o cabo.
+export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0, duasMaos = false) {
   if (!partes || (recuo <= 0 && extensao <= 0)) return;
+  const aberturaDoRecuo = duasMaos ? 0.2 : 0.7;
+  const cruzadaDaExtensao = duasMaos ? 0.45 : 0.75;
   const ehDireita = lado === 'direita';
   // O personagem olha para +z, então o lado direito dele fica em -x.
   // sinal = de que lado (x) está o ombro que arranha: -1 direita, +1 esquerda.
@@ -280,7 +347,7 @@ export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
   // ----- Recuo: garra lá em cima, do lado de fora -----
   if (recuo > 0) {
     misturar(ombroQueBate.rotation, 'x', -2.0 * exagero, recuo); // braço para cima
-    misturar(ombroQueBate.rotation, 'z', sinal * 0.7, recuo); // e aberto para fora
+    misturar(ombroQueBate.rotation, 'z', sinal * aberturaDoRecuo, recuo); // e aberto para fora
     misturar(cotoveloQueBate.rotation, 'x', -1.1, recuo); // garra acima da cabeça
     misturar(ombroDoOutroLado.rotation, 'x', -0.4, recuo);
     misturar(cotoveloDoOutroLado.rotation, 'x', -1.0, recuo);
@@ -297,7 +364,7 @@ export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
   // ----- Extensão: a garra desceu cruzando a frente do corpo -----
   if (extensao > 0) {
     misturar(ombroQueBate.rotation, 'x', -0.85, extensao); // na frente, mais baixo
-    misturar(ombroQueBate.rotation, 'z', -sinal * 0.75, extensao); // passou para o outro lado
+    misturar(ombroQueBate.rotation, 'z', -sinal * cruzadaDaExtensao, extensao); // passou para o outro lado
     misturar(cotoveloQueBate.rotation, 'x', -0.35, extensao); // quase esticado
     misturar(ombroDoOutroLado.rotation, 'x', 0.35, extensao); // o outro braço vai para trás
     misturar(cotoveloDoOutroLado.rotation, 'x', -1.2, extensao);
@@ -312,6 +379,37 @@ export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
     misturar(pernaDeTras.rotation, 'x', 0.5 * exagero, extensao);
     misturar(partes.cabeca.rotation, 'y', sinal * 0.35, extensao);
   }
+  segurarComAsDuasMaos(partes);
+}
+
+// Golpe de clava gigante (canhão sem mira): as duas mãos levam o canhão por cima da cabeça e
+// ele desce de uma vez na frente, com o tronco dobrando e o quadril baixando.
+// recuo e extensao (0 a 1) como no corte.
+export function aplicarPoseDeClava(partes, recuo, extensao) {
+  if (!partes || (recuo <= 0 && extensao <= 0)) return;
+  if (recuo > 0) {
+    misturar(partes.ombroDireito.rotation, 'x', -2.75, recuo); // canhão lá em cima, atrás da cabeça
+    misturar(partes.ombroDireito.rotation, 'z', 0.25, recuo);
+    misturar(partes.cotoveloDireito.rotation, 'x', -1.25, recuo);
+    misturar(partes.tronco.rotation, 'x', -0.2, recuo); // arqueia para trás
+    misturar(partes.tronco.rotation, 'y', 0, recuo);
+    misturar(partes.cabeca.rotation, 'x', -0.1, recuo);
+    misturar(partes.pernaEsquerda.rotation, 'x', -0.35, recuo);
+    misturar(partes.joelhoEsquerdo.rotation, 'x', 0.4, recuo);
+  }
+  if (extensao > 0) {
+    misturar(partes.ombroDireito.rotation, 'x', -1.1, extensao); // desceu na frente
+    misturar(partes.ombroDireito.rotation, 'z', 0.35, extensao);
+    misturar(partes.cotoveloDireito.rotation, 'x', -0.3, extensao);
+    misturar(partes.tronco.rotation, 'x', 0.5, extensao); // dobra para a frente com o peso
+    misturar(partes.tronco.rotation, 'y', 0, extensao);
+    misturar(partes.cabeca.rotation, 'x', -0.25, extensao);
+    partes.quadril.position.y -= 0.12 * extensao;
+    misturar(partes.pernaEsquerda.rotation, 'x', -0.8, extensao);
+    misturar(partes.joelhoEsquerdo.rotation, 'x', 0.75, extensao);
+    misturar(partes.pernaDireita.rotation, 'x', 0.45, extensao);
+  }
+  segurarComAsDuasMaos(partes);
 }
 
 // Tiro (pistola ou canhão, com a mira travada): o braço sobe esticado para a frente, apontando
@@ -333,10 +431,10 @@ export function aplicarPoseDeTiro(partes, lado, mira, coice, duasMaos = false) {
   misturar(ombroQueAtira.rotation, 'z', -sinal * 0.15, mira);
   misturar(cotoveloQueAtira.rotation, 'x', -0.05 - 0.35 * coice, mira);
   if (duasMaos) {
-    // A outra mão vai segurar o cano por baixo
-    misturar(ombroDoOutroLado.rotation, 'x', -1.2 - 0.3 * coice, mira);
-    misturar(ombroDoOutroLado.rotation, 'z', sinal * 0.45, mira);
-    misturar(cotoveloDoOutroLado.rotation, 'x', -0.6, mira);
+    // Canhão: o braço fica mais dobrado (canhão na altura do peito) e a outra mão segura o cabo
+    misturar(ombroQueAtira.rotation, 'x', -1.15 - 0.35 * coice, mira);
+    misturar(cotoveloQueAtira.rotation, 'x', -0.35 - 0.2 * coice, mira);
+    misturar(ombroQueAtira.rotation, 'z', -sinal * 0.3, mira);
   } else {
     misturar(ombroDoOutroLado.rotation, 'x', 0.15, mira);
     misturar(cotoveloDoOutroLado.rotation, 'x', -0.9, mira);
@@ -345,4 +443,5 @@ export function aplicarPoseDeTiro(partes, lado, mira, coice, duasMaos = false) {
   misturar(partes.tronco.rotation, 'y', sinal * 0.35, mira);
   misturar(partes.tronco.rotation, 'x', -0.12 * coice, mira);
   misturar(partes.cabeca.rotation, 'y', -sinal * 0.3, mira);
+  segurarComAsDuasMaos(partes);
 }

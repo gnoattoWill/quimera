@@ -2,8 +2,9 @@
 // - Nas missões o jogador está sempre no modo de ataque (não há modo normal nem troca de modo).
 // - Toque rápido = 1 golpe com a mão da vez (1x o dano da arma daquela mão, armas.js).
 //   Arma de 2 mãos: a mesma arma nos dois lados (golpes alternam de lado, mesma velocidade,
-//   mais stamina). Arma de fogo com a mira travada: ATIRA (bala voando, a tela desenha);
-//   recarregando ou quebrada, sai o golpe normal (baioneta, tacape).
+//   mais stamina). Arma de fogo com a mira travada e carregada: ATIRA (bala voando, a tela
+//   desenha). 1 tiro por carga; segurar o toque recarrega (recarregarArmas). Sem mira, sem
+//   carga ou quebrada, sai o golpe corpo a corpo (coronhada da pistola, clava do canhão).
 // - Durabilidade (GDD 9.7): cada golpe gasta 1 (até no ar ou errando); cada tiro gasta muito.
 //   Quebrada: metade do dano e não atira.
 // - Tipos de dano (GDD 9.6): cortante (sangra um pouco depois), perfurante (atravessa parte
@@ -20,7 +21,7 @@
 //   maior, mais dano, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   marca do corte (1 risco).
-import { aplicarPoseDeGolpe, aplicarPoseDeTiro, somarPoseDeGuarda } from './animacaoDoPersonagem.js';
+import { aplicarPoseDeGolpe, aplicarPoseDeClava, aplicarPoseDeTiro, somarPoseDeGuarda } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
 import {
   TIPOS_DE_ARMA, GASTO_DE_DURABILIDADE_POR_GOLPE, estaQuebrada, gastarDurabilidade, calcularDanoAtual,
@@ -70,8 +71,8 @@ export function criarEstadoDeCombate() {
     stamina: STAMINA_MAXIMA,
     tempoSemAtacar: TEMPO_PARADO_PARA_RECUPERAR, // conta o tempo desde o último golpe
     // Arma de cada mão (objetos do save: o combate gasta a durabilidade direto neles).
-    // recargaDoTiro: segundos até a arma de fogo daquela mão poder atirar de novo.
-    maos: { direita: { arma: null, recargaDoTiro: 0 }, esquerda: { arma: null, recargaDoTiro: 0 } },
+    // estaCarregada: a arma de fogo daquela mão tem o tiro (1 por carga; segurar o toque recarrega).
+    maos: { direita: { arma: null, estaCarregada: true }, esquerda: { arma: null, estaCarregada: true } },
     maoDaVez: 'direita',
     golpe: null, // { lado, tempo, jaAcertou, arma, ehTiro }
     sangramentos: [], // { alvo, dano, pulsosQueFaltam, tempo } (cortes sangrando)
@@ -116,8 +117,8 @@ export function ligarEfeitosDosItens(combate, efeitos) {
 export function equiparArmasNoCombate(combate, armasEquipadas) {
   combate.maos.direita.arma = armasEquipadas.direita;
   combate.maos.esquerda.arma = armasEquipadas.esquerda;
-  combate.maos.direita.recargaDoTiro = 0;
-  combate.maos.esquerda.recargaDoTiro = 0;
+  combate.maos.direita.estaCarregada = true; // começa a missão carregada
+  combate.maos.esquerda.estaCarregada = true;
   combate.sangramentos.length = 0;
 }
 
@@ -136,19 +137,37 @@ function comecarGolpe(combate, jogador) {
   const mao = combate.maos[combate.maoDaVez];
   const arma = mao.arma;
   const regras = TIPOS_DE_ARMA[arma.tipo];
-  // Arma de fogo atira com a mira travada, se não estiver quebrada nem recarregando
-  const ehTiro = Boolean(regras.tiro && combate.alvoTravado && !estaQuebrada(arma) && mao.recargaDoTiro <= 0);
+  // Arma de fogo atira com a mira travada, se estiver carregada e inteira; senão, golpe
+  // corpo a corpo (coronhada ou clava)
+  const ehTiro = Boolean(regras.tiro && combate.alvoTravado && !estaQuebrada(arma) && mao.estaCarregada);
   combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehTiro };
   combate.stamina = Math.max(0, combate.stamina - CUSTO_DE_STAMINA_POR_GOLPE * regras.custoDeStamina);
   combate.tempoSemAtacar = 0;
   if (ehTiro) {
-    // As duas mãos com a mesma arma (canhão) recarregam juntas
+    // Gastou o tiro (no canhão, as duas mãos são a mesma arma)
     for (const lado of ['direita', 'esquerda']) {
-      if (combate.maos[lado].arma === arma) combate.maos[lado].recargaDoTiro = regras.tiro.recarga;
+      if (combate.maos[lado].arma === arma) combate.maos[lado].estaCarregada = false;
     }
   }
   if (gastarDurabilidade(arma, ehTiro ? regras.tiro.gasto : GASTO_DE_DURABILIDADE_POR_GOLPE)) combate.aoQuebrarArma?.(arma);
   virarParaOAlvo(combate, jogador);
+}
+
+// Segurar o toque: recarrega na hora as armas de fogo inteiras que já atiraram (decisão do dono).
+// Devolve 'recarregou', 'jaCarregada', 'quebrada' ou 'semArmaDeFogo' (para o aviso na tela).
+export function recarregarArmas(combate) {
+  let resultado = 'semArmaDeFogo';
+  for (const lado of ['direita', 'esquerda']) {
+    const mao = combate.maos[lado];
+    if (!mao.arma || !TIPOS_DE_ARMA[mao.arma.tipo].tiro) continue;
+    if (estaQuebrada(mao.arma)) {
+      if (resultado === 'semArmaDeFogo') resultado = 'quebrada';
+    } else if (!mao.estaCarregada) {
+      mao.estaCarregada = true;
+      resultado = 'recarregou';
+    } else if (resultado !== 'recarregou') resultado = 'jaCarregada';
+  }
+  return resultado;
 }
 
 // ---------- Mira travada ----------
@@ -256,9 +275,6 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     combate.alvoTravado = null;
   }
 
-  // Recarga das armas de fogo
-  combate.maos.direita.recargaDoTiro = Math.max(0, combate.maos.direita.recargaDoTiro - segundosDesdeUltimoQuadro);
-  combate.maos.esquerda.recargaDoTiro = Math.max(0, combate.maos.esquerda.recargaDoTiro - segundosDesdeUltimoQuadro);
   atualizarSangramentos(combate, segundosDesdeUltimoQuadro);
 
   // Guarda relaxada no modo de ataque: armas prontas
@@ -301,9 +317,12 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     recuo = 0;
     extensao = 1 - proporcaoDaVolta * proporcaoDaVolta;
   }
-  // Arma de 2 mãos: o golpe sai sempre do lado direito (onde ela está), com mais peso
-  const ehDeDuasMaos = TIPOS_DE_ARMA[golpe.arma.tipo].maos === 2;
-  aplicarPoseDeGolpe(partes, ehDeDuasMaos ? 'direita' : golpe.lado, recuo, extensao, ehDeDuasMaos ? 0.6 : 0);
+  // Arma de 2 mãos: o golpe sai sempre do lado direito (onde ela está), com mais peso.
+  // Canhão: golpe de clava, de cima para baixo com as duas mãos.
+  const regrasDaArma = TIPOS_DE_ARMA[golpe.arma.tipo];
+  const ehDeDuasMaos = regrasDaArma.maos === 2;
+  if (regrasDaArma.golpe === 'clava') aplicarPoseDeClava(partes, recuo, extensao);
+  else aplicarPoseDeGolpe(partes, ehDeDuasMaos ? 'direita' : golpe.lado, recuo, extensao, ehDeDuasMaos ? 0.6 : 0, ehDeDuasMaos);
 
   if (!golpe.jaAcertou && golpe.tempo >= GOLPE.impacto) {
     golpe.jaAcertou = true;
