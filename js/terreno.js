@@ -1,5 +1,5 @@
-// Chão com altura (etapa 18): planaltos (chapadas e paredões de pedra), rampas para subir
-// neles, morros suaves e túneis (cavernas) que passam por baixo dos paredões.
+// Chão com altura (etapa 18): planaltos (plataformas e paredes finas), rampas para subir
+// nas plataformas, morros suaves e túneis (cavernas: caminhos e arenas debaixo da terra).
 // - Quem anda (jogador, mobs, chefe) segue a altura do chão (manterDentroDoMapa, em jogador.js).
 // - Degrau alto demais (a parede de um planalto) bloqueia: só se sobe e desce pelas rampas.
 // - Fora de um mapa com terreno, o chão é plano (altura 0) e nada disso muda o jogo.
@@ -7,7 +7,7 @@
 //   planalto: { tipo: 'planalto', pontos: [[x, z], ...] (polígono), altura }
 //   rampa:    { tipo: 'rampa', de: [x, z], ate: [x, z], largura, alturaDe, alturaAte }
 //   morro:    { tipo: 'morro', x, z, raio, altura } (subida suave, dá para andar por cima)
-//   tunel:    { tipo: 'tunel', de: [x, z], ate: [x, z], largura } (chão em 0, passando por baixo)
+//   tunel:    { tipo: 'tunel', de: [x, z], ate: [x, z], largura } (chão em 0, debaixo de um teto)
 
 // Maior diferença de altura que dá para subir ou descer de uma vez (de um quadro para o outro)
 export const DEGRAU_MAXIMO = 0.45;
@@ -109,26 +109,47 @@ export function obterAlturaDoChao(x, z) {
 // tentar subir ou descer uma parede
 const ultimosLugares = new WeakMap();
 const DISTANCIA_DE_TELETRANSPORTE = 1.5; // mudou mais que isso de uma vez: foi colocado ali (não bloqueia)
+// As paredes são finas (0,5 m): num quadro lento o passo pode ser maior que a parede, então o
+// caminho é conferido em pedacinhos deste tamanho
+const PASSO_DA_CONFERENCIA = 0.2;
+
+// Altura do chão no fim de um passo em linha reta, ou null se no meio houver um degrau alto
+function medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ) {
+  const pedacos = Math.max(1, Math.ceil(Math.hypot(ateX - deX, ateZ - deZ) / PASSO_DA_CONFERENCIA));
+  let alturaAnterior = alturaDoComeco;
+  for (let i = 1; i <= pedacos; i++) {
+    const altura = obterAlturaDoChao(deX + ((ateX - deX) * i) / pedacos, deZ + ((ateZ - deZ) * i) / pedacos);
+    if (Math.abs(altura - alturaAnterior) > DEGRAU_MAXIMO) return null;
+    alturaAnterior = altura;
+  }
+  return alturaAnterior;
+}
 
 // Segue a altura do chão e não deixa passar por degraus altos (desliza ao longo da parede).
 // Chamado por manterDentroDoMapa (jogador.js) depois de mover a posição.
 export function seguirOChao(posicao) {
   if (!formasDoTerreno) return;
   let ultimo = ultimosLugares.get(posicao);
-  let altura = obterAlturaDoChao(posicao.x, posicao.z);
-  const foiColocado = !ultimo || Math.hypot(posicao.x - ultimo.x, posicao.z - ultimo.z) > DISTANCIA_DE_TELETRANSPORTE;
-  if (!ultimo) {
-    ultimo = { x: 0, z: 0, altura: 0 };
-    ultimosLugares.set(posicao, ultimo);
+  if (!ultimo || Math.hypot(posicao.x - ultimo.x, posicao.z - ultimo.z) > DISTANCIA_DE_TELETRANSPORTE) {
+    if (!ultimo) {
+      ultimo = { x: 0, z: 0, altura: 0 };
+      ultimosLugares.set(posicao, ultimo);
+    }
+    ultimo.x = posicao.x;
+    ultimo.z = posicao.z;
+    ultimo.altura = obterAlturaDoChao(posicao.x, posicao.z);
+    posicao.y = ultimo.altura;
+    return;
   }
-  if (!foiColocado && Math.abs(altura - ultimo.altura) > DEGRAU_MAXIMO) {
+  let altura = medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, posicao.x, posicao.z);
+  if (altura === null) {
     // Bateu numa parede: tenta andar só em x, depois só em z; senão fica onde estava
-    const alturaSoEmX = obterAlturaDoChao(posicao.x, ultimo.z);
-    const alturaSoEmZ = obterAlturaDoChao(ultimo.x, posicao.z);
-    if (Math.abs(alturaSoEmX - ultimo.altura) <= DEGRAU_MAXIMO) {
+    const alturaSoEmX = medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, posicao.x, ultimo.z);
+    const alturaSoEmZ = alturaSoEmX === null ? medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, ultimo.x, posicao.z) : null;
+    if (alturaSoEmX !== null) {
       posicao.z = ultimo.z;
       altura = alturaSoEmX;
-    } else if (Math.abs(alturaSoEmZ - ultimo.altura) <= DEGRAU_MAXIMO) {
+    } else if (alturaSoEmZ !== null) {
       posicao.x = ultimo.x;
       altura = alturaSoEmZ;
     } else {

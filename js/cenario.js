@@ -1,5 +1,5 @@
-// Peças de cenário usadas por mais de um mapa (mapa de teste, arena do Capelobo...):
-// a cena com céu, neblina e luzes; o chão de ladrilhos; e as pedras.
+// Peças de cenário usadas por mais de um mapa (mapa de teste, mapa do Cerrado...):
+// a cena com céu, neblina e luzes; o chão de ladrilhos; a água em volta da ilha; e as pedras.
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
@@ -39,6 +39,23 @@ export function criarChao(tamanho, ladoDoLadrilho, corClara, corEscura) {
   const chao = new THREE.Mesh(geometria, criarMaterialCurvado({ vertexColors: true }));
   chao.rotation.x = -Math.PI / 2;
   return chao;
+}
+
+// Todo mapa de missão é uma ilha (decisão do dono): em volta do chão, um barranco baixo descendo
+// até a água escura. O jogador para na beira (limite do mapa); não há paredes em volta.
+const PROFUNDIDADE_DA_AGUA = 0.7;
+export function adicionarAguaEmVolta(cena, tamanhoDaIlha, corDoBarranco, corDaAgua = 0x1c3434) {
+  const metade = tamanhoDaIlha / 2;
+  const quadrado = (lado) => [[-lado, -lado], [-lado, lado], [lado, lado], [lado, -lado]];
+  const barranco = new THREE.Mesh(criarPecaPorAneis([
+    { y: -PROFUNDIDADE_DA_AGUA - 0.3, pontos: quadrado(metade + 1) },
+    { y: 0.02, pontos: quadrado(metade) },
+  ], { fecharEmbaixo: false, fecharEmCima: false }), obterMaterial(corDoBarranco, OPCOES_DOS_MAPAS));
+  cena.add(barranco);
+  // Água: um chão grande (dividido em ladrilhos para curvar junto com o mundo) abaixo da ilha
+  const agua = criarChao(tamanhoDaIlha + 120, 4, corDaAgua, new THREE.Color(corDaAgua).multiplyScalar(0.9).getHex());
+  agua.position.y = -PROFUNDIDADE_DA_AGUA;
+  cena.add(agua);
 }
 
 // Pedra irregular de 6 lados
