@@ -1368,3 +1368,36 @@ html, body {
 @keyframes piscarCarga {
   to { opacity: 0.35; }
 }
+
+/* Aviso quando o jogo não carrega (ver o carregador no index.html) */
+#erroAoCarregar {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  color: #fff4d6;
+  background: #0b0614;
+  font: 15px sans-serif;
+}
+
+#erroAoCarregar[hidden] { display: none; }
+
+#erroAoCarregar .tituloDoErro { font: bold 22px sans-serif; color: #ff6a6a; }
+
+#textoDoErro { max-width: 100%; word-break: break-word; opacity: 0.8; }
+
+#botaoRecarregar {
+  min-height: 48px;
+  padding: 0 24px;
+  font: bold 16px sans-serif;
+  color: #3dff8a;
+  background: rgba(20, 10, 40, 0.85);
+  border: 2px solid #3dff8a;
+  border-radius: 10px;
+}

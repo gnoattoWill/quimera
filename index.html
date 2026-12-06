@@ -196,6 +196,62 @@
   <!-- Aparece só se o celular estiver deitado -->
   <div id="avisoDeOrientacao">Vire o celular na vertical</div>
 
-  <script type="module" src="./js/principal.js"></script>
+  <!-- Aviso de erro: aparece se o jogo não conseguir carregar -->
+  <div id="erroAoCarregar" hidden>
+    <div class="tituloDoErro">O jogo não carregou</div>
+    <div id="textoDoErro"></div>
+    <button type="button" id="botaoRecarregar">Recarregar</button>
+  </div>
+
+  <!-- Carregador: antes de abrir o jogo, pergunta ao servidor se cada arquivo mudou
+       (o navegador do celular guarda cópias, e misturar arquivos velhos com novos trava o jogo).
+       Os arquivos são achados seguindo os "import" a partir de principal.js. Sem internet,
+       abre com o que estiver guardado. Se algo der errado, mostra o erro e o botão Recarregar. -->
+  <script>
+    (function () {
+      var ARQUIVO_PRINCIPAL = './js/principal.js';
+      var ARQUIVOS_FIXOS = ['./lib/three.module.min.js', './css/estilo.css'];
+      var arquivosVistos = {};
+      var jogoAbriu = false;
+
+      function mostrarErro(mensagem) {
+        if (jogoAbriu) return;
+        document.getElementById('textoDoErro').textContent = String(mensagem);
+        document.getElementById('erroAoCarregar').hidden = false;
+      }
+      window.addEventListener('error', function (evento) { mostrarErro(evento.message || evento.error); });
+      window.addEventListener('unhandledrejection', function (evento) { mostrarErro(evento.reason && evento.reason.message || evento.reason); });
+      document.getElementById('botaoRecarregar').addEventListener('click', function () {
+        atualizarArquivos(ARQUIVO_PRINCIPAL).then(function () { location.reload(); });
+      });
+
+      // Confere um arquivo com o servidor (no-cache: só baixa de novo se ele mudou) e
+      // continua pelos arquivos que ele importa
+      function atualizarArquivos(endereco) {
+        if (arquivosVistos[endereco]) return Promise.resolve();
+        arquivosVistos[endereco] = true;
+        return fetch(endereco, { cache: 'no-cache' }).then(function (resposta) {
+          if (!resposta.ok || !/\.js$/.test(endereco)) return;
+          return resposta.text().then(function (codigo) {
+            var importados = [];
+            var padrao = /(?:from|import)\s*'(\.\/[^']+\.js)'/g;
+            var achado;
+            while ((achado = padrao.exec(codigo))) importados.push(new URL(achado[1], new URL(endereco, location.href)).href);
+            return Promise.all(importados.map(atualizarArquivos));
+          });
+        }).catch(function () { /* sem internet: usa o que estiver guardado */ });
+      }
+
+      Promise.all([atualizarArquivos(new URL(ARQUIVO_PRINCIPAL, location.href).href)].concat(ARQUIVOS_FIXOS.map(function (arquivo) {
+        return atualizarArquivos(new URL(arquivo, location.href).href);
+      }))).then(function () {
+        return import(ARQUIVO_PRINCIPAL);
+      }).then(function () {
+        jogoAbriu = true;
+      }).catch(function (erro) {
+        mostrarErro(erro && erro.message || erro);
+      });
+    })();
+  </script>
 </body>
 </html>

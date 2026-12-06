@@ -34,7 +34,8 @@ export function criarMundoDoHub() {
   };
 }
 
-// Fecha os 3 tanques e mostra em cada um o personagem do save, ou a silhueta se estiver vazio
+// Fecha os 3 tanques e mostra em cada um o personagem do save, ou a silhueta se estiver vazio;
+// esconde os NPCs
 export function mostrarSavesNosTanques(mundo) {
   for (let i = 0; i < mundo.tanquesDoHub.length; i++) {
     const { tanque, obstaculo } = mundo.tanquesDoHub[i];
@@ -42,6 +43,11 @@ export function mostrarSavesNosTanques(mundo) {
     obstaculo.raio = RAIO_DE_COLISAO_DO_TANQUE_FECHADO;
     const save = obterSaveDoTanque(i);
     mostrarPessoaNoTanque(tanque, save ? save.aparencia : null, 'olhosFechados');
+  }
+  // Na escolha do save não aparece NPC (o Baú de armas ficava na frente do tanque).
+  // Ao entrar no HUB, organizarLugares mostra os liberados daquele save.
+  for (const npcsDoLugar of mundo.npcsPorLugar) {
+    for (const npc of npcsDoLugar) npc.modelo.visible = false;
   }
 }
 
