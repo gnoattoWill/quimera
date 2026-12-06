@@ -143,13 +143,19 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   partes.cabeca.rotation.x = -(0.08 + 0.18 * paraAFrente) * corrida - estado.inclinacaoDaArrancada * 0.6 * paraAFrente + 0.03 * respiracao * parado;
   partes.cabeca.rotation.z = 0;
 
-  // ----- Arma de 2 mãos: carrega na frente da barriga, com as duas mãos no cabo -----
+  // ----- Arma de 2 mãos: apoiada no ombro (decisão do dono, etapa 16.11). Só sai dele no
+  // golpe, no tiro e na recarga: o combate baixa partes.pesoNoOmbro (0 = na frente da barriga,
+  // com as duas mãos no cabo, de onde os golpes partem). Sem combate (HUB), fica no ombro.
   devolverPecasParaAMao(partes);
   if (partes.armaDeDuasMaos) {
-    partes.ombroDireito.rotation.x = -0.3 - 0.35 * corrida + balanco * 0.12 * corrida; // correndo, levanta (não arrasta no chão)
-    partes.ombroDireito.rotation.z = 0.3;
-    partes.cotoveloDireito.rotation.x = -0.95;
-    segurarComAsDuasMaos(partes);
+    const pesoNoOmbro = partes.pesoNoOmbro ?? 1;
+    if (pesoNoOmbro < 1) {
+      partes.ombroDireito.rotation.x = -0.3 - 0.35 * corrida + balanco * 0.12 * corrida; // correndo, levanta (não arrasta no chão)
+      partes.ombroDireito.rotation.z = 0.3;
+      partes.cotoveloDireito.rotation.x = -0.95;
+      segurarComAsDuasMaos(partes);
+    }
+    aplicarPoseDaArmaNoOmbro(partes, pesoNoOmbro);
   }
 }
 
@@ -218,11 +224,29 @@ function alcancarPonto(partes, lado, ponto, peso = 1) {
 // A arma de 2 mãos fica presa na mão direita; a esquerda vai até o cabo (ou até
 // pontoNasPecas, um ponto no espaço das peças da arma). Chamar DEPOIS de qualquer pose
 // que mexa no braço direito (correr, guarda, golpe, tiro).
+// Com a arma no ombro (partes.pesoNoOmbro = 1), a mão esquerda fica livre.
 export function segurarComAsDuasMaos(partes, pontoNasPecas = null) {
   const pecas = partes?.armaDeDuasMaos;
   if (!pecas) return;
+  const peso = 1 - (partes.pesoNoOmbro ?? 0);
+  if (peso <= 0) return;
   pontoNoTronco.copy(pontoNasPecas || pecas.userData.pontoDaSegundaMao);
-  alcancarPonto(partes, 'esquerda', levarAteOTronco(partes, pecas, pontoNoTronco));
+  alcancarPonto(partes, 'esquerda', levarAteOTronco(partes, pecas, pontoNoTronco), peso);
+}
+
+// Arma de 2 mãos apoiada no ombro direito: a mão direita fica na frente do ombro e a arma
+// (lâmina do espadão ou culatra do canhão) vai para trás e para cima, por cima do ombro.
+// peso: 0 = não mexe; 1 = no ombro.
+const PONTO_DA_MAO_NO_OMBRO = new THREE.Vector3(-0.27, 0.2, 0.24);
+const DIRECAO_DA_ARMA_NO_OMBRO = new THREE.Vector3(-0.4, 0.55, -0.74).normalize();
+const PARA_BAIXO_NAS_PECAS = new THREE.Vector3(0, -1, 0); // a lâmina e a culatra ficam em -y
+const GIRO_DA_ARMA_NO_OMBRO = new THREE.Quaternion().setFromUnitVectors(PARA_BAIXO_NAS_PECAS, DIRECAO_DA_ARMA_NO_OMBRO);
+const pontoDaMaoNoOmbro = new THREE.Vector3();
+export function aplicarPoseDaArmaNoOmbro(partes, peso) {
+  const pecas = partes?.armaDeDuasMaos;
+  if (!pecas || peso <= 0) return;
+  alcancarPonto(partes, 'direita', pontoDaMaoNoOmbro.copy(PONTO_DA_MAO_NO_OMBRO), peso);
+  colocarPecasNoTronco(partes, pecas, GIRO_DA_ARMA_NO_OMBRO, null, peso);
 }
 
 // Volta as peças das armas para o lugar normal (na mão). Chamado no começo de cada
@@ -443,8 +467,8 @@ export function somarPoseAgachado(partes, quantoAgachado) {
 // facões abaixo da barriga, prontos para cortar (antes eram punhos na frente do rosto). peso: 0 a 1.
 export function somarPoseDeGuarda(partes, peso) {
   if (!partes || peso <= 0) return;
-  // Arma de 2 mãos: o braço direito só levanta um pouco (a ponta não sobe demais)
-  const pesoDoBracoDireito = partes.armaDeDuasMaos ? 0.3 * peso : peso;
+  // Arma de 2 mãos: o braço direito fica com ela no ombro (a guarda não mexe nele)
+  const pesoDoBracoDireito = partes.armaDeDuasMaos ? 0 : peso;
   partes.ombroDireito.rotation.x -= 0.2 * pesoDoBracoDireito;
   partes.ombroEsquerdo.rotation.x -= 0.2 * peso;
   partes.ombroDireito.rotation.z -= 0.08 * pesoDoBracoDireito; // abre um pouco para os lados
@@ -468,8 +492,8 @@ function misturar(objeto, propriedade, alvo, peso) {
   objeto[propriedade] += (alvo - objeto[propriedade]) * peso;
 }
 
-// Corte de facão, com o corpo inteiro (substitui a pose dos braços, tronco e pernas).
-// Todos os golpes são cortes de facão: a mão desce na diagonal, de cima e de
+// Corte diagonal, com o corpo inteiro (substitui a pose dos braços, tronco e pernas).
+// A mão desce na diagonal, de cima e de
 // fora para baixo e para o outro lado, cortando na frente do corpo.
 // - recuo (0 a 1): braço levantado alto e aberto, cotovelo dobrado, tronco torcido para trás;
 // - extensao (0 a 1): o braço desceu cruzando o corpo, tronco girando junto, passo à frente;
@@ -529,6 +553,104 @@ export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0, dua
     misturar(joelhoDaFrente.rotation, 'x', 0.6, extensao);
     misturar(pernaDeTras.rotation, 'x', 0.5 * exagero, extensao);
     misturar(partes.cabeca.rotation, 'y', sinal * 0.35, extensao);
+  }
+  segurarComAsDuasMaos(partes);
+}
+
+// Corte horizontal (espadão): o braço abre para o lado, na altura do ombro, e varre na frente
+// do corpo até o outro lado, com o tronco girando junto. Parâmetros como no corte diagonal.
+export function aplicarPoseDeCorteHorizontal(partes, lado, recuo, extensao, forca = 0, duasMaos = false) {
+  if (!partes || (recuo <= 0 && extensao <= 0)) return;
+  const ehDireita = lado === 'direita';
+  const sinal = ehDireita ? -1 : 1;
+  const ombroQueBate = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
+  const cotoveloQueBate = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
+  const ombroDoOutroLado = ehDireita ? partes.ombroEsquerdo : partes.ombroDireito;
+  const cotoveloDoOutroLado = ehDireita ? partes.cotoveloEsquerdo : partes.cotoveloDireito;
+  const pernaDaFrente = ehDireita ? partes.pernaEsquerda : partes.pernaDireita;
+  const joelhoDaFrente = ehDireita ? partes.joelhoEsquerdo : partes.joelhoDireito;
+  const pernaDeTras = ehDireita ? partes.pernaDireita : partes.pernaEsquerda;
+  const exagero = 1 + 0.35 * forca;
+  if (recuo > 0) {
+    misturar(ombroQueBate.rotation, 'x', -1.2, recuo); // braço na altura do ombro
+    misturar(ombroQueBate.rotation, 'z', sinal * (duasMaos ? 0.5 : 1.0), recuo); // aberto para fora
+    misturar(cotoveloQueBate.rotation, 'x', -1.0, recuo);
+    misturar(ombroDoOutroLado.rotation, 'x', -0.4, recuo);
+    misturar(cotoveloDoOutroLado.rotation, 'x', -1.0, recuo);
+    misturar(partes.tronco.rotation, 'y', sinal * 0.7 * exagero, recuo); // torcido para trás
+    misturar(partes.tronco.rotation, 'x', 0, recuo);
+    misturar(partes.tronco.rotation, 'z', 0, recuo);
+    misturar(partes.quadril.rotation, 'y', sinal * 0.25, recuo);
+    misturar(pernaDaFrente.rotation, 'x', -0.25, recuo);
+    misturar(joelhoDaFrente.rotation, 'x', 0.4, recuo);
+    misturar(pernaDeTras.rotation, 'x', 0.2, recuo);
+    misturar(partes.cabeca.rotation, 'y', -sinal * 0.5, recuo);
+  }
+  if (extensao > 0) {
+    misturar(ombroQueBate.rotation, 'x', -1.35, extensao); // varreu a frente, na mesma altura
+    misturar(ombroQueBate.rotation, 'z', -sinal * (duasMaos ? 0.45 : 0.8), extensao); // passou para o outro lado
+    misturar(cotoveloQueBate.rotation, 'x', -0.2, extensao); // esticado
+    misturar(ombroDoOutroLado.rotation, 'x', 0.3, extensao);
+    misturar(cotoveloDoOutroLado.rotation, 'x', -1.1, extensao);
+    misturar(partes.tronco.rotation, 'y', -sinal * 0.75 * exagero, extensao);
+    misturar(partes.tronco.rotation, 'x', 0.12, extensao);
+    misturar(partes.tronco.rotation, 'z', 0, extensao);
+    misturar(partes.quadril.rotation, 'y', -sinal * 0.35, extensao);
+    partes.quadril.position.y -= (0.05 + 0.04 * forca) * extensao;
+    misturar(pernaDaFrente.rotation, 'x', -0.6 * exagero, extensao);
+    misturar(joelhoDaFrente.rotation, 'x', 0.55, extensao);
+    misturar(pernaDeTras.rotation, 'x', 0.45 * exagero, extensao);
+    misturar(partes.cabeca.rotation, 'y', sinal * 0.5, extensao);
+  }
+  segurarComAsDuasMaos(partes);
+}
+
+// Estocada (perfurante): a mão recua até a cintura, com a ponta para a frente, e o braço
+// estica reto para a frente com um passo largo (o corpo inteiro empurra a ponta).
+export function aplicarPoseDeEstocada(partes, lado, recuo, extensao, forca = 0, duasMaos = false) {
+  if (!partes || (recuo <= 0 && extensao <= 0)) return;
+  const ehDireita = lado === 'direita';
+  const sinal = ehDireita ? -1 : 1;
+  const ombroQueBate = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
+  const cotoveloQueBate = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
+  const ombroDoOutroLado = ehDireita ? partes.ombroEsquerdo : partes.ombroDireito;
+  const cotoveloDoOutroLado = ehDireita ? partes.cotoveloEsquerdo : partes.cotoveloDireito;
+  const pernaDaFrente = ehDireita ? partes.pernaEsquerda : partes.pernaDireita;
+  const joelhoDaFrente = ehDireita ? partes.joelhoEsquerdo : partes.joelhoDireito;
+  const pernaDeTras = ehDireita ? partes.pernaDireita : partes.pernaEsquerda;
+  const joelhoDeTras = ehDireita ? partes.joelhoDireito : partes.joelhoEsquerdo;
+  const exagero = 1 + 0.35 * forca;
+  if (recuo > 0) {
+    misturar(ombroQueBate.rotation, 'x', 0.35, recuo); // cotovelo para trás
+    misturar(ombroQueBate.rotation, 'z', sinal * 0.15, recuo);
+    misturar(cotoveloQueBate.rotation, 'x', -1.4, recuo); // mão na cintura, ponta para a frente
+    misturar(ombroDoOutroLado.rotation, 'x', -0.6, recuo); // a outra mão na frente, mirando
+    misturar(cotoveloDoOutroLado.rotation, 'x', -0.9, recuo);
+    misturar(partes.tronco.rotation, 'y', sinal * 0.45 * exagero, recuo);
+    misturar(partes.tronco.rotation, 'x', -0.05, recuo);
+    misturar(partes.tronco.rotation, 'z', 0, recuo);
+    misturar(partes.quadril.rotation, 'y', sinal * 0.2, recuo);
+    misturar(pernaDaFrente.rotation, 'x', -0.3, recuo);
+    misturar(joelhoDaFrente.rotation, 'x', 0.5, recuo);
+    misturar(pernaDeTras.rotation, 'x', 0.2, recuo);
+    misturar(partes.cabeca.rotation, 'y', -sinal * 0.4, recuo);
+  }
+  if (extensao > 0) {
+    misturar(ombroQueBate.rotation, 'x', duasMaos ? -1.3 : -1.5, extensao); // braço esticado para a frente
+    misturar(ombroQueBate.rotation, 'z', -sinal * (duasMaos ? 0.3 : 0.12), extensao); // um pouco para o meio
+    misturar(cotoveloQueBate.rotation, 'x', duasMaos ? -0.35 : -0.05, extensao);
+    misturar(ombroDoOutroLado.rotation, 'x', 0.45, extensao); // o outro braço vai para trás
+    misturar(cotoveloDoOutroLado.rotation, 'x', -0.8, extensao);
+    misturar(partes.tronco.rotation, 'y', -sinal * 0.35 * exagero, extensao);
+    misturar(partes.tronco.rotation, 'x', 0.25 * exagero, extensao); // inclina para a frente
+    misturar(partes.tronco.rotation, 'z', 0, extensao);
+    misturar(partes.quadril.rotation, 'y', -sinal * 0.2, extensao);
+    partes.quadril.position.y -= (0.1 + 0.05 * forca) * extensao; // afunda no passo largo
+    misturar(pernaDaFrente.rotation, 'x', -0.95 * exagero, extensao);
+    misturar(joelhoDaFrente.rotation, 'x', 0.95, extensao);
+    misturar(pernaDeTras.rotation, 'x', 0.6 * exagero, extensao);
+    misturar(joelhoDeTras.rotation, 'x', 0.1, extensao);
+    misturar(partes.cabeca.rotation, 'y', sinal * 0.3, extensao);
   }
   segurarComAsDuasMaos(partes);
 }
