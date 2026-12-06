@@ -2,15 +2,15 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 8, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 9, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 import { TIPOS_DE_MAO, calcularCustoDaMelhoria, temMateriais } from './maos.js';
-import { ITENS_FABRICADOS, LIMITE_DE_EFEITOS } from './itens.js';
+import { COMIDAS, LIMITE_DE_EFEITOS } from './itens.js';
 import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLiberar } from './liberacaoDosNpcs.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 8;
+const VERSAO_ATUAL_DO_SAVE = 9;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 
@@ -38,10 +38,30 @@ function criarPersonagemNovo(nome, aparencia) {
   };
 }
 
-// Itens fabricados (GDD 10.2): quantos o jogador tem de cada um e os ids dos itens já
-// consumidos com o Cozinheiro, que valem na próxima missão (até LIMITE_DE_EFEITOS).
+// Comidas (GDD 10.2): os ids das comidas já comidas com o Cozinheiro, que valem na
+// próxima missão (até LIMITE_DE_EFEITOS).
 function criarItensIniciais() {
-  return { itens: {}, efeitosDaProximaMissao: [] };
+  return { efeitosDaProximaMissao: [] };
+}
+
+// Versão 8 -> 9: os tônicos viraram comidas, cozidas e comidas na hora (sem estoque).
+// Tônicos que estavam guardados voltam a ser os materiais da receita deles.
+const COMIDAS_NO_LUGAR_DOS_TONICOS = {
+  tonicoDeVida: 'carneAssada', tonicoDeVidaForte: 'ensopadoDeErvas',
+  tonicoDeForca: 'espetinhoDeCogumelo', tonicoDeAgilidade: 'sucoDeErvas',
+};
+function devolverMateriaisDosTonicos(personagem) {
+  for (const [idDoTonico, quantidade] of Object.entries(personagem.itens || {})) {
+    const comida = COMIDAS[COMIDAS_NO_LUGAR_DOS_TONICOS[idDoTonico]];
+    if (!comida || !(quantidade > 0)) continue;
+    for (const [material, porReceita] of Object.entries(comida.receita)) {
+      personagem.inventario[material] = (personagem.inventario[material] || 0) + porReceita * quantidade;
+    }
+  }
+  delete personagem.itens;
+  personagem.efeitosDaProximaMissao = (personagem.efeitosDaProximaMissao || [])
+    .map((id) => COMIDAS_NO_LUGAR_DOS_TONICOS[id] || id)
+    .filter((id) => COMIDAS[id]);
 }
 
 // Versão 6 -> 7: materiais e itens com nomes novos; a mochila virou efeitos da próxima missão
@@ -165,6 +185,13 @@ function migrarSave(dados) {
     }
     dados.versao = 8;
   }
+  // Versão 8 -> 9: tônicos viram comidas (os guardados voltam a ser materiais)
+  if (dados.versao < 9) {
+    for (const personagem of dados.tanques) {
+      if (personagem) devolverMateriaisDosTonicos(personagem);
+    }
+    dados.versao = 9;
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
 }
@@ -269,32 +296,23 @@ export function melhorarMao(idDaMao) {
   return true;
 }
 
-// ---------- Itens fabricados ----------
+// ---------- Comidas ----------
 
-// O Cozinheiro prepara um item (gasta os materiais da receita). Devolve true se fabricou.
-export function fabricarItem(idDoItem) {
+// O Cozinheiro cozinha uma comida e o jogador come na hora: gasta os materiais da receita
+// e o efeito fica guardado para a próxima missão.
+// Devolve 'comeu', 'semMateriais' ou 'cheio' (já comeu LIMITE_DE_EFEITOS).
+export function cozinharComida(idDaComida) {
   const saveAtual = obterSaveAtual();
-  const item = ITENS_FABRICADOS[idDoItem];
-  if (!saveAtual || !item || !temMateriais(saveAtual.inventario, item.receita)) return false;
-  gastarMateriais(saveAtual.inventario, item.receita);
-  saveAtual.itens[idDoItem] = (saveAtual.itens[idDoItem] || 0) + 1;
-  salvarAgora();
-  return true;
-}
-
-// O jogador consome um item com o Cozinheiro: sai do save e o efeito fica guardado para a
-// próxima missão. Devolve 'consumiu', 'semItem' ou 'cheio' (já tem LIMITE_DE_EFEITOS).
-export function consumirItem(idDoItem) {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual || !(saveAtual.itens[idDoItem] > 0)) return 'semItem';
+  const comida = COMIDAS[idDaComida];
+  if (!saveAtual || !comida || !temMateriais(saveAtual.inventario, comida.receita)) return 'semMateriais';
   if (saveAtual.efeitosDaProximaMissao.length >= LIMITE_DE_EFEITOS) return 'cheio';
-  saveAtual.itens[idDoItem] -= 1;
-  saveAtual.efeitosDaProximaMissao.push(idDoItem);
+  gastarMateriais(saveAtual.inventario, comida.receita);
+  saveAtual.efeitosDaProximaMissao.push(idDaComida);
   salvarAgora();
-  return 'consumiu';
+  return 'comeu';
 }
 
-// A missão começou: devolve os itens consumidos (para ligar os efeitos) e limpa a lista.
+// A missão começou: devolve as comidas já comidas (para ligar os efeitos) e limpa a lista.
 // Os efeitos acabam com a missão, mesmo se o jogador desmaiar ou voltar antes.
 export function usarEfeitosDaProximaMissao() {
   const saveAtual = obterSaveAtual();

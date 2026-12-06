@@ -1,39 +1,39 @@
-// Itens fabricados (GDD 10.2): o Cozinheiro prepara com materiais de coleta e o jogador
-// CONSOME no HUB, com ele. Cada item consumido dá um efeito que vale a PRÓXIMA missão inteira
-// (o treino não conta). Até LIMITE_DE_EFEITOS itens por missão; repetir o mesmo item soma.
+// Comidas (GDD 10.2): o Cozinheiro cozinha com materiais de coleta e o jogador COME na hora,
+// no HUB. Cada comida dá um efeito que vale a PRÓXIMA missão inteira (o treino não conta).
+// Até LIMITE_DE_EFEITOS comidas por missão; repetir a mesma soma.
 // - vida: aumenta a vida máxima (a missão começa com a barra cheia);
 // - dano / velocidade: aumentam o dano dos golpes ou a velocidade de andar.
-// Itens de status (fogo, veneno, paralisia) entram na etapa 17, junto com os efeitos.
+// Efeitos de status (fogo, veneno, paralisia) entram na etapa 17.
 
-export const LIMITE_DE_EFEITOS = 3; // itens consumidos por missão, no total (decisão do dono)
+export const LIMITE_DE_EFEITOS = 3; // comidas por missão, no total (decisão do dono)
 
-// receita: materiais gastos para fabricar UM item (mesmos nomes do inventário)
+// receita: materiais gastos para cozinhar UMA comida (mesmos nomes do inventário)
 // efeito.tipo: 'vida' (soma em vida máxima) ou 'dano' / 'velocidade' (bônus: 0.25 = +25%)
-export const ITENS_FABRICADOS = {
-  tonicoDeVida: {
-    nome: 'Tônico de vida',
-    icone: '❤️',
+export const COMIDAS = {
+  carneAssada: {
+    nome: 'Carne assada',
+    icone: '🍖',
     receita: { carne: 2 },
     efeito: { tipo: 'vida', valor: 30 },
     descricao: '+30 de vida máxima',
   },
-  tonicoDeVidaForte: {
-    nome: 'Tônico de vida forte',
-    icone: '💖',
+  ensopadoDeErvas: {
+    nome: 'Ensopado de ervas',
+    icone: '🍲',
     receita: { ervaMedicinal: 2, carne: 1 },
     efeito: { tipo: 'vida', valor: 60 },
     descricao: '+60 de vida máxima',
   },
-  tonicoDeForca: {
-    nome: 'Tônico de força',
-    icone: '💪',
+  espetinhoDeCogumelo: {
+    nome: 'Espetinho de cogumelo',
+    icone: '🍢',
     receita: { fungoDeArvore: 2 },
     efeito: { tipo: 'dano', valor: 0.25 },
     descricao: '+25% de dano',
   },
-  tonicoDeAgilidade: {
-    nome: 'Tônico de agilidade',
-    icone: '👟',
+  sucoDeErvas: {
+    nome: 'Suco de ervas',
+    icone: '🥤',
     receita: { ervaMedicinal: 1, fungoDeArvore: 1 },
     efeito: { tipo: 'velocidade', valor: 0.2 },
     descricao: '+20% de velocidade',
@@ -43,20 +43,20 @@ export const ITENS_FABRICADOS = {
 // Ícone de cada tipo de efeito (barra de efeitos no HUB e HUD da missão)
 export const ICONES_DOS_EFEITOS = { vida: '❤️', dano: '⚔️', velocidade: '👟' };
 
-// Soma os efeitos de uma lista de ids de itens consumidos.
+// Soma os efeitos de uma lista de ids de comidas já comidas.
 // Devolve { vida: vida máxima extra, dano: bônus de dano, velocidade: bônus de velocidade }.
-export function somarEfeitos(idsDosItensConsumidos) {
+export function somarEfeitos(idsDasComidas) {
   const efeitos = { vida: 0, dano: 0, velocidade: 0 };
-  for (const idDoItem of idsDosItensConsumidos || []) {
-    const item = ITENS_FABRICADOS[idDoItem];
-    if (item) efeitos[item.efeito.tipo] += item.efeito.valor;
+  for (const idDaComida of idsDasComidas || []) {
+    const comida = COMIDAS[idDaComida];
+    if (comida) efeitos[comida.efeito.tipo] += comida.efeito.valor;
   }
   return efeitos;
 }
 
 // Texto curto de cada efeito ligado, para a barra do HUB: ['❤️ +60', '⚔️ +25%']
-export function descreverEfeitos(idsDosItensConsumidos) {
-  const efeitos = somarEfeitos(idsDosItensConsumidos);
+export function descreverEfeitos(idsDasComidas) {
+  const efeitos = somarEfeitos(idsDasComidas);
   const textos = [];
   if (efeitos.vida > 0) textos.push(ICONES_DOS_EFEITOS.vida + ' +' + efeitos.vida);
   if (efeitos.dano > 0) textos.push(ICONES_DOS_EFEITOS.dano + ' +' + Math.round(efeitos.dano * 100) + '%');
