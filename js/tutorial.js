@@ -10,7 +10,7 @@ const PASSOS_DO_TUTORIAL = [
   {
     id: 'trocarDeLugar',
     texto: 'Arraste o dedo para os lados para girar e ir de um lugar a outro.',
-    dica: 'As setas nas laterais também funcionam.',
+    dica: 'Solte o dedo e a câmera para no lugar mais perto.',
     temBotao: false, // avança sozinho quando o jogador troca de lugar
   },
   {

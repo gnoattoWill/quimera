@@ -3,7 +3,7 @@
 // - arrastar o dedo para os lados gira a câmera JUNTO com o dedo (dedo para a esquerda = a
 //   câmera vira para a esquerda) e o personagem corre junto pelo círculo. Ao soltar, a câmera
 //   termina de girar até o lugar mais perto (ou até o próximo, se o dedo foi "jogado" rápido);
-// - as setas ‹ › também levam ao lugar vizinho;
+// - um deslize rápido (sem chegar a arrastar) leva ao lugar vizinho daquele lado;
 // - tocar num NPC abre o menu dele (menuDoNpc.js), com zoom.
 // Usa a mesma cena e câmera da escolha do save (mundoDoHub.js).
 //
@@ -12,7 +12,7 @@
 // - 'indoAoLugar': depois de despertar, o personagem corre do tanque até o meio dos Tanques;
 // - 'parado': no meio do lugar, de frente para a câmera; aceita arrastar e tocar;
 // - 'arrastando': o dedo está girando a câmera;
-// - 'trocandoDeLugar': o dedo soltou (ou tocou numa seta): a câmera termina de girar sozinha;
+// - 'trocandoDeLugar': o dedo soltou (ou foi um deslize rápido): a câmera termina de girar sozinha;
 // - 'comNpc': menu de um NPC aberto (GDD 7).
 import * as THREE from 'three';
 import { ESCALA_DOS_TANQUES_DO_HUB } from './hub.js';
@@ -30,12 +30,13 @@ import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { contarTempoJogado, obterSaveAtual, obterMaosEquipadas, marcarTutorialComoVisto } from './save.js';
 import { criarTutorial } from './tutorial.js';
 import { criarMenuDoNpc, obterNomeDoNpc } from './menuDoNpc.js';
+import { descreverEfeitos } from './itens.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela } from './telaPreta.js';
 
-const DURACAO_DA_TROCA_DE_LUGAR = 1.2; // segundos para girar de um lugar ao vizinho (setas)
+const DURACAO_DA_TROCA_DE_LUGAR = 1.2; // segundos para girar de um lugar ao vizinho (deslize rápido)
 const DURACAO_MINIMA_DO_GIRO = 0.3; // segundos, quando falta pouco para chegar
 // Arrastar esta fração da largura da tela gira a câmera de um lugar até o vizinho
 const FRACAO_DA_TELA_POR_LUGAR = 0.8;
@@ -62,7 +63,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   let npcDoMenu = null;
   // Arrasto do dedo
   const arrasto = { indiceNoComeco: 0, velocidadeDoDedo: 0, momentoDoUltimoMovimento: 0 };
-  // Giro sozinho até um lugar (depois de soltar o dedo ou numa seta)
+  // Giro sozinho até um lugar (depois de soltar o dedo ou num deslize rápido)
   const troca = { anguloInicial: 0, anguloFinal: 0, tempo: 0, duracao: 1, comecaDevagar: true, indiceAntes: 0 };
   // Corrida do tanque até o meio do Laboratório (depois de despertar)
   const corrida = { inicio: new THREE.Vector3(), fim: new THREE.Vector3(), tempo: 0, duracao: 1 };
@@ -72,7 +73,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   const alvoDaCamera = new THREE.Vector3();
   const pontoNaTela = new THREE.Vector3();
 
-  // ---------- Interface: nomes dos NPCs, setas e bolinhas ----------
+  // ---------- Interface: nomes dos NPCs, bolinhas e barra de efeitos ----------
   const navegacao = document.getElementById('navegacaoDoHub');
   const nomesDosNpcs = [...document.querySelectorAll('#nomesDosNpcs .nomeDoNpc')];
   const nomeDoLugar = document.getElementById('nomeDoLugar');
@@ -83,8 +84,26 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     bolinhasDosLugares.appendChild(bolinha);
     return bolinha;
   });
-  document.getElementById('setaDoLugarAnterior').addEventListener('click', () => comecarTrocaDeLugar(-1));
-  document.getElementById('setaDoProximoLugar').addEventListener('click', () => comecarTrocaDeLugar(1));
+
+  // Barra dos efeitos da próxima missão (itens consumidos com o Cozinheiro, GDD 10.2)
+  const barraDeEfeitos = document.getElementById('barraDeEfeitos');
+  const efeitosNaBarra = document.getElementById('efeitosNaBarra');
+  let efeitosMostrados = null; // ids dos itens que a barra mostra agora (texto, para comparar)
+
+  // Só aparece com a navegação (no menu do NPC, o balão ocupa o alto da tela)
+  function atualizarBarraDeEfeitos(navegacaoEstaAparecendo) {
+    const idsDosItens = obterSaveAtual()?.efeitosDaProximaMissao || [];
+    const deveAparecer = navegacaoEstaAparecendo && idsDosItens.length > 0;
+    if (barraDeEfeitos.hidden === deveAparecer) barraDeEfeitos.hidden = !deveAparecer;
+    const chave = idsDosItens.join(',');
+    if (!deveAparecer || chave === efeitosMostrados) return;
+    efeitosMostrados = chave;
+    efeitosNaBarra.replaceChildren(...descreverEfeitos(idsDosItens).map((texto) => {
+      const efeito = document.createElement('span');
+      efeito.textContent = texto;
+      return efeito;
+    }));
+  }
 
   function mostrarPosicaoNoHub() {
     nomeDoLugar.textContent = LUGARES_DO_HUB[indiceDoLugar].nome;
@@ -111,10 +130,11 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     mostrarPosicaoNoHub();
   }
 
-  // A navegação (setas, bolinhas, nomes) aparece fora do menu e da cena do despertar
+  // A navegação (bolinhas, nomes) aparece fora do menu e da cena do despertar
   function atualizarNavegacao() {
     const deveAparecer = estado === 'parado' || estado === 'arrastando' || estado === 'trocandoDeLugar';
     if (navegacao.hidden === deveAparecer) navegacao.hidden = !deveAparecer;
+    atualizarBarraDeEfeitos(deveAparecer);
     if (!deveAparecer) return;
     npcsPorLugar[indiceDoLugar].forEach((npc, indice) => {
       pontoNaTela.set(npc.modelo.position.x, npc.alturaDoNome, npc.modelo.position.z).project(mundo.camera);
@@ -162,7 +182,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     troca.comecaDevagar = comecaDevagar;
   }
 
-  // Setas: sentido 1 = lugar da direita, -1 = lugar da esquerda
+  // Deslize rápido: sentido 1 = lugar da direita, -1 = lugar da esquerda
   function comecarTrocaDeLugar(sentido) {
     if (estado !== 'parado') return;
     troca.indiceAntes = indiceDoLugar;
@@ -219,7 +239,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     troca.tempo += segundosDesdeUltimoQuadro;
     const proporcao = Math.min(troca.tempo / troca.duracao, 1);
     const suave = troca.comecaDevagar
-      ? proporcao * proporcao * (3 - 2 * proporcao) // começa e termina devagar (setas)
+      ? proporcao * proporcao * (3 - 2 * proporcao) // começa e termina devagar (deslize rápido)
       : 1 - (1 - proporcao) ** 3; // já sai rápido (continua o embalo do dedo) e freia no fim
     anguloDaCamera = troca.anguloInicial + (troca.anguloFinal - troca.anguloInicial) * suave;
     if (proporcao >= 1) {
@@ -365,6 +385,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       tutorial.esconder();
       menuDoNpc.esconder();
       navegacao.hidden = true;
+      barraDeEfeitos.hidden = true;
       mundo.npcFalando = null;
       jogador.modelo.visible = false;
     },

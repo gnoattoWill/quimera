@@ -35,32 +35,24 @@
     <!-- Fim da missão: contagem regressiva até voltar ao HUB -->
     <div id="contagemDoFim" hidden></div>
     <button type="button" id="botaoVoltarAoHub">Voltar ao HUB</button>
-    <!-- Itens (GDD 6, etapa 16), à esquerda das barras: o item selecionado no meio e,
-         atrás dele, metade do item anterior e do próximo (menores e mais escuros).
-         Fica cinza com a mira travada (os itens só funcionam com a mira solta). -->
-    <div id="carrosselDeItens" hidden>
-      <div id="itemAnterior" class="itemVizinho"></div>
-      <div id="itemProximo" class="itemVizinho"></div>
-      <div id="quadradinhoDoItem">
-        <div id="iconeDoItem"></div>
-        <div id="quantidadeDoItem"></div>
-      </div>
-      <div id="nomeDoItem"></div>
-    </div>
-    <!-- Buffs ligados: só os ícones, que piscam quando estão perto de acabar -->
+    <!-- Efeitos dos itens consumidos no HUB (valem a missão toda) -->
     <div id="buffsAtivos"><span id="buffDeDano" hidden></span><span id="buffDeVelocidade" hidden></span></div>
   </div>
   <!-- Números de dano subindo em cima de quem levou o golpe -->
   <div id="numerosDeDano"></div>
 
-  <!-- HUB em lugares (GDD 3.1): nomes em cima dos NPCs do lugar, setas e bolinhas de posição -->
+  <!-- Efeitos dos itens consumidos com o Cozinheiro, que valem a próxima missão (GDD 10.2) -->
+  <div id="barraDeEfeitos" hidden>
+    <div class="tituloDaBarraDeEfeitos">Próxima missão</div>
+    <div id="efeitosNaBarra"></div>
+  </div>
+
+  <!-- HUB em lugares (GDD 3.1): nomes em cima dos NPCs do lugar e bolinhas de posição -->
   <div id="navegacaoDoHub" hidden>
     <div id="nomesDosNpcs">
       <div class="nomeDoNpc"></div>
       <div class="nomeDoNpc"></div>
     </div>
-    <button type="button" id="setaDoLugarAnterior" class="setaDoHub" aria-label="Lugar anterior">‹</button>
-    <button type="button" id="setaDoProximoLugar" class="setaDoHub" aria-label="Próximo lugar">›</button>
     <div id="posicaoNoHub">
       <div id="nomeDoLugar"></div>
       <div id="bolinhasDosLugares"></div>

@@ -64,7 +64,7 @@ export function criarArenaDoCapelobo() {
   // Nenhuma seriema de começo: ficam guardadas para o Capelobo invocar
   const mobsDoMapa = criarMobsDoMapa(cena, [], OPCOES_DOS_MAPAS, QUANTIDADE_DE_SERIEMAS_PARA_INVOCAR);
   const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, [
-    ['sucata', -9, 6], ['barbatimao', 9, -4], ['orelhaDePau', 5, 8], ['sucata', -8, -8],
+    ['sucata', -9, 6], ['ervaMedicinal', 9, -4], ['fungoDeArvore', 5, 8], ['sucata', -8, -8],
   ], OPCOES_DOS_MAPAS);
   const chefe = criarCapelobo(cena, POSICAO_DO_CAPELOBO.x, POSICAO_DO_CAPELOBO.z, OPCOES_DOS_MAPAS);
 

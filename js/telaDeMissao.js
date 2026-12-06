@@ -17,10 +17,10 @@
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
 // - toque rápido = golpe (mãos se revezando, gasta stamina);
 // - deslizar para cima = travar a mira; para baixo = destravar;
-//   para os lados = com a mira travada, trocar o alvo; com a mira solta, trocar o item;
-// - segurar = usar o item selecionado (só com a mira solta, etapa 16);
+//   para os lados = com a mira travada, trocar o alvo;
 // - arrastar = andar; pinça = zoom.
-// Itens (GDD 10.2): o jogador leva a mochila escolhida no Quadro de missões (até 5 itens).
+// Itens (GDD 10.2): não se usa item na missão. Os itens consumidos com o Cozinheiro no HUB
+// ligam os efeitos no começo da missão (o treino não usa nem gasta os efeitos).
 import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarArenaDoCapelobo } from './arenaDoCapelobo.js';
@@ -34,24 +34,21 @@ import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { escurecerTela } from './telaPreta.js';
 import {
-  contarTempoJogado, obterSaveAtual, obterMaosEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta, gastarItem,
+  contarTempoJogado, obterSaveAtual, obterMaosEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta,
+  usarEfeitosDaProximaMissao,
 } from './save.js';
-import { ITENS_FABRICADOS, ICONES_DOS_BUFFS, ajustarMochila } from './itens.js';
-import { METADE_DO_ANTEBRACO } from './personagem.js';
+import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { TREINO } from './missoes.js';
 import { calcularDanoDaMao } from './maos.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
-  travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, curarJogador, aplicarBuff,
-  comecarUsoDeItem, estaUsandoItem, cancelarUsoDeItem,
-  VIDA_MAXIMA_DO_JOGADOR, STAMINA_MAXIMA,
+  travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens,
+  STAMINA_MAXIMA,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const DURACAO_DO_NUMERO_DE_DANO = 800; // milissegundos
-const SEGUNDOS_PARA_O_BUFF_PISCAR = 5; // o ícone do buff pisca nos últimos segundos
-const TAMANHO_DO_ITEM_NA_MAO = 0.3; // metros
 const DURACAO_DO_ARRANHAO = 300; // milissegundos
 const TAMANHO_DO_ARRANHAO = 100; // pixels
 const ALTURA_DO_MARCADOR_EM_MOBS = 1.9; // metros acima do chão (chefes usam alturaDoNumero)
@@ -95,25 +92,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const contagemDoFim = document.getElementById('contagemDoFim');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
-  // Itens levados (etapa 16): quantidade de cada um e qual está no quadradinho
-  const carrosselDeItens = document.getElementById('carrosselDeItens');
-  const quadradinhoDoItem = document.getElementById('quadradinhoDoItem');
-  const iconeDoItem = document.getElementById('iconeDoItem');
-  const quantidadeDoItem = document.getElementById('quantidadeDoItem');
-  const itemAnterior = document.getElementById('itemAnterior');
-  const itemProximo = document.getElementById('itemProximo');
-  const nomeDoItem = document.getElementById('nomeDoItem');
-  const imagensDosItensNaMao = {}; // um sprite por tipo de item, criado na primeira vez que é usado
-  // Ícone de cada buff no HUD e se ele está aparecendo / piscando (para só mexer no HTML quando muda)
-  const iconesDosBuffs = {
-    dano: { elemento: document.getElementById('buffDeDano'), estaAparecendo: false, estaPiscando: false },
-    velocidade: { elemento: document.getElementById('buffDeVelocidade'), estaAparecendo: false, estaPiscando: false },
-  };
-  iconesDosBuffs.dano.elemento.textContent = ICONES_DOS_BUFFS.dano;
-  iconesDosBuffs.velocidade.elemento.textContent = ICONES_DOS_BUFFS.velocidade;
-  let itensLevados = {}; // { idDoItem: quantidade }
-  let idsDosItensLevados = []; // ordem do quadradinho (só os que ainda têm)
-  let indiceDoItemSelecionado = 0;
+  // Ícones dos efeitos dos itens no HUD (valem a missão toda; só aparecem os ligados)
+  const iconeDoEfeitoDeDano = document.getElementById('buffDeDano');
+  const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
+  iconeDoEfeitoDeDano.textContent = ICONES_DOS_EFEITOS.dano;
+  iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
   let missao = TREINO; // missão atual (ver missoes.js)
   let progressoDaMissao = 0; // seriemas mortas, carnes pegas ou chefes derrotados
 
@@ -234,149 +217,22 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     contagemDoFim.innerHTML = 'Voltando ao HUB em <span>' + Math.ceil(tempoDaContagemDoFim) + '</span>';
   }
 
-  // ---------- Itens (etapa 16) ----------
+  // ---------- Itens (GDD 10.2) ----------
 
-  function prepararItensLevados() {
-    const save = obterSaveAtual();
-    itensLevados = ajustarMochila(save.mochila, save.itens);
-    idsDosItensLevados = Object.keys(ITENS_FABRICADOS).filter((idDoItem) => itensLevados[idDoItem] > 0);
-    indiceDoItemSelecionado = 0;
-    mostrarItemSelecionado();
-  }
-
-  // Desenha o carrossel: item selecionado no meio, metade do anterior e do próximo atrás.
-  // Com 2 itens, o outro aparece só à direita; com 1, sem vizinhos.
-  // Mochila vazia: o carrossel some e as barras voltam a ocupar a largura toda.
-  // animacao: null (nada), 'girarParaDireita' / 'girarParaEsquerda' (trocou de item:
-  // os quadrados giram como uma roda) ou 'pular' (usou um item).
-  function mostrarItemSelecionado(animacao = null) {
-    const quantidadeDeTipos = idsDosItensLevados.length;
-    carrosselDeItens.hidden = quantidadeDeTipos === 0;
-    hud.classList.toggle('comItens', quantidadeDeTipos > 0);
-    if (quantidadeDeTipos === 0) return;
-    const idDoItem = idsDosItensLevados[indiceDoItemSelecionado];
-    iconeDoItem.textContent = ITENS_FABRICADOS[idDoItem].icone;
-    quantidadeDoItem.textContent = String(itensLevados[idDoItem]);
-    const idDoProximo = idsDosItensLevados[(indiceDoItemSelecionado + 1) % quantidadeDeTipos];
-    const idDoAnterior = idsDosItensLevados[(indiceDoItemSelecionado - 1 + quantidadeDeTipos) % quantidadeDeTipos];
-    itemProximo.hidden = quantidadeDeTipos < 2;
-    itemAnterior.hidden = quantidadeDeTipos < 3;
-    itemProximo.textContent = ITENS_FABRICADOS[idDoProximo].icone;
-    itemAnterior.textContent = ITENS_FABRICADOS[idDoAnterior].icone;
-    // Hífen que não quebra linha: "orelha-de-pau" fica junto (quebra só nos espaços)
-    nomeDoItem.textContent = ITENS_FABRICADOS[idDoItem].nome.replaceAll('-', '\u2011');
-    if (animacao) {
-      carrosselDeItens.classList.remove('girarParaDireita', 'girarParaEsquerda', 'pular');
-      void carrosselDeItens.offsetWidth; // reinicia a animação do CSS
-      carrosselDeItens.classList.add(animacao);
-    }
-  }
-
-  // Deslizar para os lados com a mira solta. sentido: 1 = próximo, -1 = anterior
-  function trocarItem(sentido) {
-    if (idsDosItensLevados.length === 0) {
-      mostrarAvisoDeGesto('Sem itens na mochila');
-      return;
-    }
-    const quantidade = idsDosItensLevados.length;
-    indiceDoItemSelecionado = (indiceDoItemSelecionado + sentido + quantidade) % quantidade;
-    // Deslizou para a direita: o item da direita gira para o meio
-    mostrarItemSelecionado(sentido > 0 ? 'girarParaDireita' : 'girarParaEsquerda');
-    mostrarAvisoDeGesto(ITENS_FABRICADOS[idsDosItensLevados[indiceDoItemSelecionado]].nome);
-  }
-
-  // Imagem do item que aparece na mão durante o uso (o ícone desenhado num quadradinho de textura)
-  function obterImagemDoItemNaMao(idDoItem) {
-    if (!imagensDosItensNaMao[idDoItem]) {
-      const tela = document.createElement('canvas');
-      tela.width = 64;
-      tela.height = 64;
-      const pincel = tela.getContext('2d');
-      pincel.font = '52px sans-serif';
-      pincel.textAlign = 'center';
-      pincel.textBaseline = 'middle';
-      pincel.fillText(ITENS_FABRICADOS[idDoItem].icone, 32, 36);
-      const textura = new THREE.CanvasTexture(tela);
-      textura.colorSpace = THREE.SRGBColorSpace;
-      // depthTest desligado: o item aparece por cima do corpo, mesmo com a câmera atrás do
-      // personagem (senão a cabeça esconderia o item na boca)
-      const imagem = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, fog: false, depthTest: false }));
-      imagem.renderOrder = 10;
-      imagem.scale.setScalar(TAMANHO_DO_ITEM_NA_MAO);
-      // Na palma: um pouco depois do pulso (o encaixe começa na costura e desce)
-      imagem.position.set(0, -METADE_DO_ANTEBRACO - 0.1, 0.06);
-      imagensDosItensNaMao[idDoItem] = imagem;
-    }
-    return imagensDosItensNaMao[idDoItem];
-  }
-
-  // Segurar com a mira solta: usa o item do quadradinho.
-  // O item sai da mochila na hora; o efeito acontece no gole da animação (combate.js).
-  function usarItemSelecionado() {
-    if (idsDosItensLevados.length === 0) {
-      mostrarAvisoDeGesto('Sem itens na mochila');
-      return;
-    }
-    const idDoItem = idsDosItensLevados[indiceDoItemSelecionado];
-    const item = ITENS_FABRICADOS[idDoItem];
-    if (item.efeito.tipo === 'cura' && combate.vida >= VIDA_MAXIMA_DO_JOGADOR) {
-      mostrarAvisoDeGesto('A vida já está cheia');
-      return; // não gasta o item à toa
-    }
-    const imagemNaMao = obterImagemDoItemNaMao(idDoItem);
-    const comecou = comecarUsoDeItem(
-      combate,
-      () => {
-        // Gole: o item some da mão e o efeito acontece
-        imagemNaMao.visible = false;
-        const posicao = jogador.modelo.position;
-        if (item.efeito.tipo === 'cura') {
-          const vidaRecuperada = curarJogador(combate, item.efeito.vida);
-          mostrarNumeroDeDano('+' + vidaRecuperada, posicao.x, 1.9, posicao.z, 'cura');
-        } else {
-          aplicarBuff(combate, item.efeito.atributo, item.efeito.multiplicador, item.efeito.segundos);
-          mostrarNumeroDeDano(ICONES_DOS_BUFFS[item.efeito.atributo], posicao.x, 1.9, posicao.z, 'buff');
-        }
-      },
-      () => imagemNaMao.removeFromParent()
-    );
-    if (!comecou) return;
-    imagemNaMao.visible = true;
-    jogador.juntas.encaixeDaMaoDireita.add(imagemNaMao);
-
-    gastarItem(idDoItem);
-    itensLevados[idDoItem] -= 1;
-    if (itensLevados[idDoItem] <= 0) {
-      idsDosItensLevados.splice(indiceDoItemSelecionado, 1);
-      if (indiceDoItemSelecionado >= idsDosItensLevados.length) indiceDoItemSelecionado = 0;
-    }
-    mostrarItemSelecionado('pular');
-  }
-
-  // Buffs ligados: só os ícones (sem números). Piscam quando faltam poucos segundos.
-  // Só mexe no HTML quando algo muda.
-  function mostrarBuffs() {
-    for (const atributo in iconesDosBuffs) {
-      const icone = iconesDosBuffs[atributo];
-      const buff = combate.buffs[atributo];
-      const deveAparecer = Boolean(buff);
-      const devePiscar = deveAparecer && buff.segundosRestantes <= SEGUNDOS_PARA_O_BUFF_PISCAR;
-      if (deveAparecer !== icone.estaAparecendo) {
-        icone.estaAparecendo = deveAparecer;
-        icone.elemento.hidden = !deveAparecer;
-      }
-      if (devePiscar !== icone.estaPiscando) {
-        icone.estaPiscando = devePiscar;
-        icone.elemento.classList.toggle('acabando', devePiscar);
-      }
-    }
+  // Começo da missão: liga os efeitos dos itens consumidos no HUB e mostra os ícones.
+  // O treino não usa os efeitos (eles ficam guardados para a próxima missão de verdade).
+  function ligarEfeitosDaMissao() {
+    const idsDosItens = missao === TREINO ? [] : usarEfeitosDaProximaMissao();
+    const efeitos = somarEfeitos(idsDosItens);
+    ligarEfeitosDosItens(combate, efeitos);
+    iconeDoEfeitoDeDano.hidden = efeitos.dano <= 0;
+    iconeDoEfeitoDeVelocidade.hidden = efeitos.velocidade <= 0;
   }
 
   // Vida zerada: perde o controle e cai. A coleta será perdida.
   function comecarDesmaio() {
     tempoDesmaiado = 0;
     coleta = {};
-    cancelarUsoDeItem(combate);
     combate.golpe = null;
     combate.temToqueGuardado = false;
     combate.empurrao = null;
@@ -401,13 +257,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   function atualizarHud() {
-    const proporcaoDaVida = combate.vida / VIDA_MAXIMA_DO_JOGADOR;
+    const proporcaoDaVida = combate.vida / combate.vidaMaxima;
     preenchimentoDaVida.style.width = proporcaoDaVida * 100 + '%';
     preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
-    textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + VIDA_MAXIMA_DO_JOGADOR;
-    // Com a mira travada os itens não funcionam: o quadradinho fica apagado
-    carrosselDeItens.classList.toggle('miraTravada', Boolean(combate.alvoTravado));
-    mostrarBuffs();
+    textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + combate.vidaMaxima;
     // Stamina: fica laranja piscando quando os golpes já podem errar
     preenchimentoDaStamina.style.width = (combate.stamina / STAMINA_MAXIMA) * 100 + '%';
     preenchimentoDaStamina.classList.toggle('staminaBaixa', medirChanceDeAcerto(combate) < 1);
@@ -486,7 +339,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       combate.maos.direita.danoBase = calcularDanoDaMao(maosEquipadas.direita);
       combate.maos.esquerda.danoBase = calcularDanoDaMao(maosEquipadas.esquerda);
       prepararEfeitosDeImpacto();
-      prepararItensLevados();
+      ligarEfeitosDaMissao();
       coleta = {};
       avisoDeVitoria.hidden = true;
       tempoDoAvisoDeVitoria = 0;
@@ -502,7 +355,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     sair() {
       // Fim da missão (provisório: o botão Voltar ao HUB): a coleta vai para o inventário
       estaAtiva = false;
-      cancelarUsoDeItem(combate); // tira o item da mão, se estava usando
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       coleta = {};
       avisoDeVitoria.hidden = true;
@@ -595,20 +447,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         else mostrarAvisoDeGesto('Nenhum inimigo perto');
       } else if (nomeDaDirecao === 'baixo') {
         if (destravarMira(combate)) mostrarAvisoDeGesto('Mira solta');
-      } else if (!combate.alvoTravado) {
-        trocarItem(nomeDaDirecao === 'direita' ? 1 : -1); // mira solta: troca o item
-      } else if (!trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) {
+      } else if (combate.alvoTravado && !trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) {
         mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
       }
-    },
-    aoSegurar() {
-      if (tempoDesmaiado >= 0) return;
-      if (combate.alvoTravado) {
-        mostrarAvisoDeGesto('Solte a mira para usar itens');
-        return;
-      }
-      if (estaUsandoItem(combate)) return; // um item de cada vez
-      usarItemSelecionado();
     },
     aoFazerPinca: multiplicarZoom,
   };

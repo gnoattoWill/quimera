@@ -490,131 +490,7 @@ html, body {
   border-radius: 10px;
 }
 
-/* Itens (etapa 16): à esquerda das barras de vida e stamina.
-   O quadrado do meio é o item selecionado; os vizinhos ficam atrás, menores e mais escuros,
-   mostrando só metade. Com itens, as barras começam depois do carrossel. */
-#hudDoCombate.comItens #barraDeVida,
-#hudDoCombate.comItens #barraDeStamina {
-  left: 118px;
-}
-
-#carrosselDeItens {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 35px);
-  left: 10px;
-  width: 100px;
-  height: 56px;
-  transition: opacity 0.2s, filter 0.2s;
-}
-
-#carrosselDeItens.miraTravada {
-  opacity: 0.45;
-  filter: grayscale(1);
-}
-
-#quadradinhoDoItem,
-.itemVizinho {
-  position: absolute;
-  border: 3px solid #0c0610;
-  border-radius: 10px;
-  background: #fff4d6;
-  text-align: center;
-  box-sizing: border-box;
-}
-
-#quadradinhoDoItem {
-  left: 22px;
-  top: 0;
-  width: 56px;
-  height: 56px;
-  box-shadow: 0 3px 0 #0c0610;
-}
-
-/* Usou um item: o quadrado do meio dá um pulinho */
-#carrosselDeItens.pular #quadradinhoDoItem {
-  animation: pularItem 0.25s ease-out;
-}
-
-/* Trocou de item: os três quadrados giram como uma roda. Cada um começa no lugar onde
-   estava antes e desliza até o lugar novo (o que estava atrás do outro lado aparece por trás).
-   O vizinho fica 29px para o lado do meio, e 42/56 do tamanho. */
-#carrosselDeItens.girarParaDireita #quadradinhoDoItem { animation: vemDaDireitaParaOMeio 0.25s ease-out; }
-#carrosselDeItens.girarParaDireita #itemAnterior { animation: vaiDoMeioParaAEsquerda 0.25s ease-out; }
-#carrosselDeItens.girarParaDireita #itemProximo { animation: apareceAtrasNaDireita 0.25s ease-out; }
-#carrosselDeItens.girarParaEsquerda #quadradinhoDoItem { animation: vemDaEsquerdaParaOMeio 0.25s ease-out; }
-#carrosselDeItens.girarParaEsquerda #itemProximo { animation: vaiDoMeioParaADireita 0.25s ease-out; }
-#carrosselDeItens.girarParaEsquerda #itemAnterior { animation: apareceAtrasNaEsquerda 0.25s ease-out; }
-
-@keyframes vemDaDireitaParaOMeio {
-  from { transform: translateX(29px) scale(0.75); filter: brightness(0.5); }
-}
-
-@keyframes vemDaEsquerdaParaOMeio {
-  from { transform: translateX(-29px) scale(0.75); filter: brightness(0.5); }
-}
-
-@keyframes vaiDoMeioParaAEsquerda {
-  from { transform: translateX(29px) scale(1.33); filter: brightness(1); }
-}
-
-@keyframes vaiDoMeioParaADireita {
-  from { transform: translateX(-29px) scale(1.33); filter: brightness(1); }
-}
-
-@keyframes apareceAtrasNaDireita {
-  from { transform: translateX(-58px); opacity: 0; }
-}
-
-@keyframes apareceAtrasNaEsquerda {
-  from { transform: translateX(58px); opacity: 0; }
-}
-
-/* Nome do item ativo, embaixo do carrossel (quebra em 2 linhas se for comprido) */
-#nomeDoItem {
-  position: absolute;
-  top: 62px;
-  left: -6px;
-  width: 112px;
-  text-align: center;
-  font: bold 11px/13px sans-serif;
-  color: #fff;
-  -webkit-text-stroke: 3px #0c0610;
-  paint-order: stroke fill;
-}
-
-#iconeDoItem {
-  font-size: 30px;
-  line-height: 50px;
-}
-
-/* Vizinhos: metade fica escondida atrás do quadrado do meio */
-.itemVizinho {
-  top: 7px;
-  width: 42px;
-  height: 42px;
-  font-size: 22px;
-  line-height: 36px;
-  filter: brightness(0.5);
-}
-
-#itemAnterior { left: 0; }
-#itemProximo { left: 58px; }
-
-/* Quantidade no canto de baixo do item do meio, como nos RPGs */
-#quantidadeDoItem {
-  position: absolute;
-  right: -10px;
-  bottom: -10px;
-  min-width: 22px;
-  padding: 0 4px;
-  border: 3px solid #0c0610;
-  border-radius: 12px;
-  font: bold 13px/16px sans-serif;
-  color: #fff;
-  background: #5a1a2a;
-}
-
-/* Buffs ligados: ícones embaixo da stamina; piscam quando estão perto de acabar */
+/* Efeitos dos itens consumidos no HUB: ícones embaixo da stamina, a missão toda */
 #buffsAtivos {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 90px);
@@ -623,18 +499,6 @@ html, body {
   gap: 6px;
   font-size: 24px;
   filter: drop-shadow(2px 2px 0 #0c0610);
-}
-
-#hudDoCombate.comItens #buffsAtivos {
-  left: 118px;
-}
-
-#buffsAtivos .acabando {
-  animation: piscarBuff 0.4s steps(2) infinite;
-}
-
-@keyframes piscarBuff {
-  to { opacity: 0.15; }
 }
 
 /* Estrela de impacto: duas estrelas sobrepostas (preta por fora, amarela por dentro) */
@@ -684,10 +548,6 @@ html, body {
   to { opacity: 0; }
 }
 
-@keyframes pularItem {
-  40% { transform: scale(1.35); }
-}
-
 #avisoDeVitoria {
   position: absolute;
   top: 38%;
@@ -707,10 +567,6 @@ html, body {
 }
 
 .numeroDeDano.dano-carne { font-size: 20px; color: #ffb0c0; }
-
-.numeroDeDano.dano-cura { font-size: 26px; color: #3dff8a; }
-
-.numeroDeDano.dano-buff { font-size: 20px; color: #ffd23a; }
 
 .numeroDeDano.dano-errou { font-size: 24px; color: #b0a8c0; font-style: italic; }
 
@@ -761,27 +617,33 @@ html, body {
   to { margin-top: -5px; }
 }
 
-/* Setas nas laterais: mostram que dá para deslizar (e também funcionam com toque) */
-.setaDoHub {
-  position: absolute;
-  top: 50%;
-  width: 48px;
-  height: 64px;
-  margin-top: -32px;
+/* Barra dos efeitos da próxima missão: no alto do HUB, no meio */
+#barraDeEfeitos {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 40px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px 6px;
   border: 3px solid #0c0610;
-  border-radius: 12px;
-  background: rgba(255, 244, 214, 0.85);
+  border-radius: 14px;
+  background: rgba(255, 244, 214, 0.92);
   color: #1a1020;
-  font: 900 36px/52px sans-serif;
-  pointer-events: auto;
-  animation: chamarAtencaoDaSeta 1.2s ease-in-out infinite alternate;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-#setaDoLugarAnterior { left: 6px; }
-#setaDoProximoLugar { right: 6px; animation-delay: 0.6s; }
+.tituloDaBarraDeEfeitos {
+  font: bold 11px sans-serif;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
 
-@keyframes chamarAtencaoDaSeta {
-  to { opacity: 0.55; }
+#efeitosNaBarra {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  font: 900 18px sans-serif;
 }
 
 /* Embaixo: nome do lugar e uma bolinha por lugar (a cheia é onde o jogador está) */

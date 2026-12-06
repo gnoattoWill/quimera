@@ -1,8 +1,8 @@
 // Materiais de coleta (GDD 10.1, etapa 14). Materiais do Cerrado:
 // - Sucata de latão (metal): restos das fornalhas mortas;
-// - Barbatimão (erva): casca de árvore do cerrado, cicatrizante;
-// - Orelha-de-pau (fungo): fungo em forma de prateleira que cresce nos troncos.
-// Pontos de coleta no mapa (monte de sucata, pé de barbatimão, tronco com orelhas-de-pau):
+// - Erva medicinal: planta cicatrizante (pé de folhas compridas);
+// - Fungo de árvore: fungo em forma de prateleira que cresce nos troncos.
+// Pontos de coleta no mapa (monte de sucata, pé de erva medicinal, tronco com fungos):
 // o jogador bate neles (como nos bonecos). Depois de alguns golpes o ponto solta o material
 // no chão (igual à carne) e some até a próxima vez que o jogador entrar no mapa.
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
@@ -44,8 +44,8 @@ const criarCasca = () => criarPecaPorAneis([
   { y: -0.14, pontos: [[-0.1, 0.02], [0, 0.05], [0.1, 0.02], [0.08, -0.02], [0, 0.01], [-0.08, -0.02]] },
   { y: 0.14, pontos: [[-0.07, 0.03], [0, 0.06], [0.07, 0.03], [0.05, -0.01], [0, 0.02], [-0.05, -0.01]] },
 ]);
-// Orelha-de-pau: meia "prateleira" achatada que sai do tronco (o lado reto fica no tronco)
-const criarOrelhaDePau = () => criarPecaPorAneis([
+// Fungo de árvore: meia "prateleira" achatada que sai do tronco (o lado reto fica no tronco)
+const criarFungoDeArvore = () => criarPecaPorAneis([
   { y: -0.02, pontos: [[-0.16, 0], [-0.13, 0.08], [-0.05, 0.14], [0.05, 0.14], [0.13, 0.08], [0.16, 0], [0, -0.02]] },
   { y: 0.04, pontos: [[-0.13, 0], [-0.1, 0.06], [-0.04, 0.11], [0.04, 0.11], [0.1, 0.06], [0.13, 0], [0, -0.01]] },
 ]);
@@ -61,13 +61,13 @@ const criarCano = () => criarPecaPorAneis([
   { y: 0.75, pontos: anelRedondo(5, 0.06, 0.06).map(([x, z]) => [x + 0.12, z]) },
   { y: 0.8, pontos: anelRedondo(5, 0.09, 0.09).map(([x, z]) => [x + 0.13, z]) },
 ], { fecharEmbaixo: false });
-// Tronco do pé de barbatimão: torto, afinando para cima
+// Tronco do pé de erva medicinal: torto, afinando para cima
 const criarTroncoTorto = () => criarPecaPorAneis([
   { y: 0, pontos: anelRedondo(5, 0.13, 0.12) },
   { y: 0.45, pontos: anelRedondo(5, 0.09, 0.08).map(([x, z]) => [x + 0.08, z]) },
   { y: 0.9, pontos: anelRedondo(5, 0.06, 0.06).map(([x, z]) => [x - 0.02, z + 0.03]) },
 ], { fecharEmbaixo: false });
-// Toco de árvore (onde crescem as orelhas-de-pau)
+// Toco de árvore (onde crescem os fungos)
 const criarToco = () => criarPecaPorAneis([
   { y: 0, pontos: anelRedondo(7, 0.38, 0.36) },
   { y: 0.12, pontos: anelRedondo(7, 0.3, 0.29) },
@@ -75,7 +75,7 @@ const criarToco = () => criarPecaPorAneis([
   { y: 0.7, pontos: anelRedondo(7, 0.22, 0.2) },
 ], { fecharEmbaixo: false });
 
-// Folha comprida (do barbatimão), deitada para fora a partir da base
+// Folha comprida (da erva medicinal), deitada para fora a partir da base
 function criarPontosDaFolha(comprimento, largura) {
   return [[0, 0, 0], [largura, 0.03, comprimento * 0.45], [0, 0.05, comprimento], [-largura, 0.03, comprimento * 0.45]];
 }
@@ -94,7 +94,7 @@ export function criarModeloDaSucataDeLatao(opcoes = {}) {
   return { modelo, peca };
 }
 
-export function criarModeloDoBarbatimao(opcoes = {}) {
+export function criarModeloDaErvaMedicinal(opcoes = {}) {
   const modelo = new THREE.Group();
   const peca = new THREE.Group();
   peca.rotation.z = 0.3;
@@ -109,16 +109,16 @@ export function criarModeloDoBarbatimao(opcoes = {}) {
   return { modelo, peca };
 }
 
-export function criarModeloDaOrelhaDePau(opcoes = {}) {
+export function criarModeloDoFungoDeArvore(opcoes = {}) {
   const modelo = new THREE.Group();
   const peca = new THREE.Group();
   peca.rotation.x = 0.5;
   const material = obterMaterial(COR_DA_ORELHA_DE_PAU, opcoes);
-  adicionarPecaComContorno(peca, 'material-orelha', criarOrelhaDePau, material, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(peca, 'material-orelha', criarFungoDeArvore, material, opcoes, CONTORNO_DO_CORPO);
   const segunda = new THREE.Group();
   segunda.position.set(0.04, 0.09, -0.02);
   segunda.scale.setScalar(0.7);
-  adicionarPecaComContorno(segunda, 'material-orelha', criarOrelhaDePau, material, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(segunda, 'material-orelha', criarFungoDeArvore, material, opcoes, CONTORNO_DO_CORPO);
   peca.add(segunda);
   peca.position.y = ALTURA_DE_FLUTUAR;
   modelo.add(peca);
@@ -146,7 +146,7 @@ function criarMonteDeSucata(opcoes) {
   return { modelo, corpo };
 }
 
-function criarPeDeBarbatimao(opcoes) {
+function criarPeDeErvaMedicinal(opcoes) {
   const modelo = new THREE.Group();
   const corpo = new THREE.Group();
   adicionarPecaComContorno(corpo, 'ponto-tronco-torto', criarTroncoTorto, obterMaterial(COR_DA_CASCA, opcoes), opcoes, CONTORNO_DO_CORPO);
@@ -163,11 +163,11 @@ function criarPeDeBarbatimao(opcoes) {
   return { modelo, corpo };
 }
 
-function criarTocoComOrelhasDePau(opcoes) {
+function criarTocoComFungos(opcoes) {
   const modelo = new THREE.Group();
   const corpo = new THREE.Group();
   adicionarPecaComContorno(corpo, 'ponto-toco', criarToco, obterMaterial(COR_DA_MADEIRA, opcoes), opcoes, CONTORNO_DO_CORPO);
-  // Orelhas-de-pau em volta do toco, em alturas diferentes
+  // Fungos em volta do toco, em alturas diferentes
   const material = obterMaterial(COR_DA_ORELHA_DE_PAU, opcoes);
   for (const [angulo, altura, tamanho] of [[0.3, 0.45, 1.3], [0.9, 0.3, 1], [2.6, 0.5, 1.1], [4.2, 0.25, 1.2]]) {
     const orelha = new THREE.Group();
@@ -175,7 +175,7 @@ function criarTocoComOrelhasDePau(opcoes) {
     const deslocada = new THREE.Group();
     deslocada.position.set(0, altura, 0.25);
     deslocada.scale.setScalar(tamanho);
-    adicionarPecaComContorno(deslocada, 'material-orelha', criarOrelhaDePau, material, opcoes, CONTORNO_DO_CORPO);
+    adicionarPecaComContorno(deslocada, 'material-orelha', criarFungoDeArvore, material, opcoes, CONTORNO_DO_CORPO);
     orelha.add(deslocada);
     corpo.add(orelha);
   }
@@ -186,8 +186,8 @@ function criarTocoComOrelhasDePau(opcoes) {
 // Tipos de ponto de coleta. golpes: quantos golpes até soltar; quantidade: [mínimo, máximo] que solta.
 export const TIPOS_DE_PONTO_DE_COLETA = {
   sucata: { criar: criarMonteDeSucata, material: 'sucataDeLatao', golpes: 3, quantidade: [1, 2], raio: 0.5 },
-  barbatimao: { criar: criarPeDeBarbatimao, material: 'barbatimao', golpes: 2, quantidade: [1, 2], raio: 0.3 },
-  orelhaDePau: { criar: criarTocoComOrelhasDePau, material: 'orelhaDePau', golpes: 2, quantidade: [1, 1], raio: 0.4 },
+  ervaMedicinal: { criar: criarPeDeErvaMedicinal, material: 'ervaMedicinal', golpes: 2, quantidade: [1, 2], raio: 0.3 },
+  fungoDeArvore: { criar: criarTocoComFungos, material: 'fungoDeArvore', golpes: 2, quantidade: [1, 1], raio: 0.4 },
 };
 
 // lista: [[tipo, x, z], ...]. Devolve { pontos, atualizar(segundos), reiniciar() }.
@@ -275,7 +275,7 @@ export function criarModeloDosMateriaisParaVisualizar(opcoes = {}) {
     ponto.position.set((indice - 1) * 1.1, 0, -0.5);
     modelo.add(ponto);
   });
-  [criarModeloDaSucataDeLatao, criarModeloDoBarbatimao, criarModeloDaOrelhaDePau].forEach((criar, indice) => {
+  [criarModeloDaSucataDeLatao, criarModeloDaErvaMedicinal, criarModeloDoFungoDeArvore].forEach((criar, indice) => {
     const { modelo: material } = criar(opcoes);
     material.position.set((indice - 1) * 0.6, 0, 0.6);
     modelo.add(material);
