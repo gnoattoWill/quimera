@@ -1237,3 +1237,114 @@ html, body {
 #objetivoDaMissao.cumprida {
   background: #3dff8a;
 }
+
+/* ---------- Armas no HUD da missão: miniatura e barra de durabilidade (GDD 9.7) ---------- */
+#armasNoHud {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 148px);
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.armaNoHud {
+  width: 52px;
+  padding: 2px;
+  border: 2px solid #0c0610;
+  border-radius: 8px;
+  background: rgba(20, 10, 40, 0.7);
+}
+
+.armaNoHud[hidden] { display: none; }
+
+.armaNoHud img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: 0 auto;
+}
+
+.barraDaDurabilidade {
+  height: 6px;
+  margin-top: 2px;
+  border-radius: 3px;
+  background: #2a1a3a;
+  overflow: hidden;
+}
+
+.barraDaDurabilidade div {
+  height: 100%;
+  background: #6fd0ff;
+}
+
+/* Arma quebrada: fundo vermelho e o 💥 no canto */
+.armaNoHud.quebrada { position: relative; background: rgba(150, 20, 30, 0.8); }
+.armaNoHud.quebrada img { opacity: 0.55; }
+.armaNoHud.quebrada::after {
+  content: '💥';
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  font-size: 18px;
+}
+
+/* Número do sangramento (cortante) */
+.numeroDeDano.dano-sangue { font-size: 20px; color: #ff4a5a; }
+
+/* ---------- Marcas de impacto por tipo de dano (GDD 9.6) ---------- */
+.marcaDeImpacto {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font: 900 30px sans-serif;
+  -webkit-text-stroke: 3px #0c0610;
+  paint-order: stroke fill;
+  animation: aparecerMarcaDeImpacto 0.35s ease-out forwards;
+}
+
+/* Perfurante: furo redondo escuro com borda clara */
+.marcaDeImpacto.furo {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0c0610 35%, #fff4d6 40%, #fff4d6 55%, #0c0610 60%, transparent 65%);
+}
+
+/* Contundente: "POW!" amarelo */
+.marcaDeImpacto.pancada { color: #ffd23a; }
+
+/* Clarão do tiro na boca da arma */
+.marcaDeImpacto.claraoDoTiro {
+  width: 40px;
+  height: 40px;
+  background: #fff0a0;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  animation-duration: 0.12s;
+}
+
+/* Bala de canhão explodindo: "BUM!" laranja maior */
+.marcaDeImpacto.explosao { font-size: 40px; color: #ff8a2a; }
+
+@keyframes aparecerMarcaDeImpacto {
+  from { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+  60% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
+}
+
+/* Barrinha de durabilidade da arma na célula da grade (GDD 9.7) */
+.durabilidadeDaCelula {
+  width: 80%;
+  height: 5px;
+  border-radius: 3px;
+  background: #2a1a3a;
+  overflow: hidden;
+}
+
+.durabilidadeDaCelula span {
+  display: block;
+  height: 100%;
+  background: #6fd0ff;
+}
+
+.durabilidadeDaCelula.quebrada { background: #c0202a; }

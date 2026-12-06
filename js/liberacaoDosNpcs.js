@@ -3,7 +3,7 @@
 // os itens para fazer algo de verdade com ele, e depois de aparecer fica para sempre (save.npcsLiberados).
 // Lugar sem nenhum NPC liberado fica escondido (lugaresDoHub.js).
 import { INGREDIENTES } from './itens.js';
-import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js';
+import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, calcularCustoDoConserto, temMateriais } from './armas.js';
 
 // Quando cada NPC aparece. Cada condição recebe o save do personagem.
 const CONDICOES_DOS_NPCS = {
@@ -15,11 +15,13 @@ const CONDICOES_DOS_NPCS = {
   contadorDeHistorias: (save) => save.missoesCompletas.length > 0,
   // Tem algum ingrediente para o prato
   cozinheiro: (save) => Object.keys(INGREDIENTES).some((id) => (save.inventario[id] || 0) > 0),
-  // Tem TODOS os materiais para melhorar um facão (ex.: 1 sucata de latão para o +1) ou forjar um novo
+  // Tem TODOS os materiais para melhorar uma arma (ex.: 1 sucata de latão para o +1) ou forjar um novo
   ferreiro: (save) => save.armas.some((arma) => {
     const custo = calcularCustoDaMelhoria(arma);
     return Boolean(custo) && temMateriais(save.inventario, custo);
-  }) || Object.values(TIPOS_DE_ARMA).some((tipo) => tipo.custoParaCriar && temMateriais(save.inventario, tipo.custoParaCriar)),
+  }) || Object.values(TIPOS_DE_ARMA).some((tipo) => tipo.custoParaCriar && temMateriais(save.inventario, tipo.custoParaCriar))
+    // ...ou sucata para consertar uma arma gasta (GDD 9.7)
+    || save.armas.some((arma) => calcularCustoDoConserto(arma) > 0 && (save.inventario.sucataDeLatao || 0) >= calcularCustoDoConserto(arma)),
 };
 
 export const IDS_DOS_NPCS_LIBERAVEIS = Object.keys(CONDICOES_DOS_NPCS);

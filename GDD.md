@@ -121,7 +121,7 @@
 | Baú de armas | sempre (o jogador sempre tem os 2 facões iniciais) |
 | Contador de histórias | completou a 1ª missão |
 | Cozinheiro | tem algum ingrediente (carne, fungo ou erva) |
-| Ferreiro | tem **todos** os materiais de uma melhoria (ex.: 1 sucata para o +1) ou de um facão novo (decisão do dono: só aparece quando dá para fazer algo) |
+| Ferreiro | tem **todos** os materiais de uma melhoria (ex.: 1 sucata para o +1), de uma arma nova ou do conserto de uma arma gasta (decisão do dono: só aparece quando dá para fazer algo) |
 
 - A verificação acontece ao voltar da missão, ao acordar no tanque e ao fechar o menu de um NPC.
 - Quando um NPC é liberado aparece um **aviso** (ex.: "Novo: Cozinheiro na Oficina!"). Liberado, ele **fica para sempre** (guardado no save), mesmo se os materiais acabarem.
@@ -244,7 +244,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Lugar | NPC | O que faz |
 |---|---|---|
 | Tanques | **Baú de armas** (objeto) | **Mão direita / Mão esquerda:** qual arma vai em cada mão (ver 11.2). Por enquanto só facões; depois virão outras armas |
-| Oficina | **Ferreiro** | **Facões novos** (forja com partes de chefe) e **Melhorias** (ver 11.2) |
+| Oficina | **Ferreiro** | **Armas novas** (forja com sucata ou partes de chefe), **Melhorias** e **Consertar** (ver 9.7 e 11.2) |
 | Oficina | **Cozinheiro** | **Montar prato:** junta até 3 ingredientes num prato e o jogador come na hora, antes da missão (ver 10.2) |
 | Portão | **Quadro de missões** (objeto) | escolher a dificuldade e a missão (ver 8) |
 | Portão | **Contador de histórias** | **Ouvir uma dica** (dicas do jogo) e **Conversar** (histórias do mundo) |
@@ -322,14 +322,21 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Botão "Voltar ao HUB" (provisório, de teste):** sai da missão a qualquer momento guardando a coleta.
 
 ## 9. Combate
-### 9.1 Armas (facões)
-- As armas são **facões**, **um em cada mão** (direita e esquerda, escolhidos separadamente). Não há mais ataque com punhos nem mãos trocáveis (decisão do dono).
+### 9.1 Armas
+- O jogador usa **uma arma em cada mão** (direita e esquerda, escolhidas separadamente) **ou uma arma de 2 mãos** que ocupa as duas. Não há ataque com punhos nem mãos trocáveis (decisão do dono).
+- **Tipos de arma (etapa 16.8, decisão do dono):**
+  - **Facão** (1 mão, cortante): a arma inicial.
+  - **Espadão** (2 mãos, cortante): lâmina longa e larga, guarda em cruz.
+  - **Pistola** (1 mão, perfurante): tem **baioneta**. Sem mira, o golpe é uma estocada de baioneta. **Com a mira travada, atacar atira** no alvo.
+  - **Canhão** (2 mãos, contundente): é um **tacape** com um cano de canhão. Sem mira, é uma pancada. **Com a mira travada, atacar atira** uma bala de ferro que **explode em área** (2,2 m).
+- **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**, mas gasta **1,75x a stamina**. O modelo aparece na mão direita, segurado com as duas mãos.
+- **Tiro:** só com a mira travada e com a arma **inteira** (quebrada não atira). Cada arma de tiro tem um tempo de recarga (pistola 0,8 s, canhão 2 s); recarregando, o toque vira golpe normal. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro: pistola 1,4x o dano da arma (perfurante), canhão 1,6x (contundente, em área). A chance de acerto pela stamina (9.3) também vale para o tiro.
 - O personagem **começa o jogo com dois facões comuns** (aço, guarda de latão e cabo de madeira).
 - A aparência de cada facão vem do chefe derrotado (ex.: Facão do Capelobo, de osso, com dentes no dorso e cabo de pelo).
 - **Modelo:** o facão fica no punho fechado, com a lâmina continuando o antebraço, a ponta um pouco para a frente e para fora (em V) e o fio virado para fora, para a parte larga da lâmina aparecer de frente e de costas. Código: `js/armas.js`.
 
-- **Só existem armas leves:** 1 toque = 1 golpe, com **1x o dano base**. Não há armas médias, pesadas nem carga.
-- O que varia entre os facões: **aparência, dano base, raridade e status** (ver 9.5).
+- 1 toque = 1 golpe (ou 1 tiro), com **1x o dano base**. Não há carga.
+- O que varia entre as armas: **aparência, mãos, tipo de dano, dano base, durabilidade, raridade e status** (ver 9.5 a 9.7).
 - **Dano base:** vem da origem da arma (o chefe ou material). Os facões iniciais dão **40**.
 - **Direção:** o golpe sai para onde o personagem está virado. Com a **mira travada**, o personagem se vira para o alvo a cada golpe.
 
@@ -378,6 +385,30 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Afetam o jogador e os inimigos.
 - Chefes podem causar status com seus ataques (ver biomas).
 - **Facões feitos de um chefe têm o mesmo status que ele.** Exemplo: o facão da Mula-sem-cabeça causa fogo.
+
+### 9.6 Tipos de dano (etapa 16.8)
+Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os inimigos têm **fraquezas** (multiplicam o dano) (decisão do dono).
+
+| Tipo | Armas | Efeito próprio | Marca na tela |
+|---|---|---|---|
+| 🗡️ **Cortante** | facões, espadão | **sangramento:** depois do golpe, mais 3 pulsos de 30% do dano, um a cada 0,5 s (número vermelho) | risco de corte |
+| 📌 **Perfurante** | pistola (baioneta e tiro) | **atravessa a proteção:** ignora metade da proteção do chefe | furo |
+| 🔨 **Contundente** | canhão (pancada e bala) | **empurra mais e atordoa:** empurrão forte, câmera treme o dobro; a seriema fica atordoada 0,8 s | "POW!" (bala: "BUM!") |
+
+| Inimigo | Cortante | Perfurante | Contundente |
+|---|---|---|---|
+| Seriema | 1x | **1,25x** | 1x |
+| Capelobo | 0,75x (pelo grosso) | 1x | **1,3x** |
+
+- Código: `TIPOS_DE_DANO` em `js/armas.js`, `fraquezas` nas regras de `js/mobs.js` e `js/chefes.js`.
+
+### 9.7 Durabilidade (etapa 16.8)
+- **Toda arma tem durabilidade** (decisão do dono). **Todo golpe gasta 1**, mesmo o que erra ou vai no ar. **Tiro gasta muito:** pistola 8, canhão 16.
+- **Arma quebrada** (durabilidade 0): dá **metade do dano**, e as armas de fogo **não atiram** (só a baioneta ou a pancada). Aparece o aviso "… quebrou!".
+- **Durabilidade máxima:** Facão 150, Facão do Capelobo 180, Espadão 160, Pistola 120, Canhão 160.
+- **Onde aparece:** barrinha embaixo de cada arma nos menus (Baú de armas e Ferreiro) e no HUD da missão (miniatura de cada arma, à direita, embaixo do botão Voltar). Quebrada: fundo vermelho e 💥.
+- **Conserto:** no **Ferreiro → Consertar**, qualquer arma gasta. Custa **1 sucata de latão a cada 25 pontos** que faltam (arredondado para cima). Ex.: Facão quebrado = 6 sucatas.
+- O desgaste é guardado no save quando a missão termina (inclusive no desmaio).
 
 ## 10. Itens
 ### 10.1 Materiais de coleta
@@ -430,7 +461,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 1. O jogador derrota um chefe.
 2. O chefe deixa **partes incomuns** (drops com chance, não garantidos).
 3. O jogador leva as partes para a Oficina.
-4. O **Ferreiro** **forja um facão novo** com a aparência do chefe ou **melhora um facão antigo** usando partes do mesmo monstro.
+4. O **Ferreiro** **forja uma arma nova** (com a aparência do chefe ou com sucata) ou **melhora uma arma antiga** usando partes do mesmo monstro.
 5. Novas missões são liberadas, com monstros mais fortes.
 - O personagem **não tem nível**. Ele fica mais forte com facões novos e melhorados.
 
@@ -445,23 +476,29 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Cada melhoria **custa mais** que a anterior e exige **materiais cada vez mais raros** (metais + partes do chefe correspondente).
 - **A dificuldade da missão define a raridade** do facão feito com aquele chefe. Sugestão: ★1–2 comum, ★3–4 incomum, ★5 rara [PROPOSTA]. Por enquanto só há missões ★, então todo facão forjado é **comum** (as partes ainda não guardam de que dificuldade vieram).
 
-### 11.2 Facões forjados (etapa 15; facões no lugar das mãos na 16.5)
-- **Cada facão é um só:** vai numa mão de cada vez. Para ter o mesmo facão nas duas mãos, o Ferreiro forja dois. Os dois **facões iniciais** existem sempre.
+### 11.2 Armas forjadas (etapa 15; armas no lugar das mãos na 16.5; novos tipos na 16.8)
+- **Cada arma é uma só:** vai numa mão de cada vez (as de 2 mãos ocupam as duas). Para ter o mesmo facão nas duas mãos, o Ferreiro forja dois. Os dois **facões iniciais** existem sempre.
 - **Dano:** dano base × (1 + bônus da raridade + 10% por nível). Bônus: comum 0, incomum +20%, rara +40%.
 
-| Facão | Dano base | Para forjar | Partes nas melhorias |
-|---|---|---|---|
-| 🔪 Facão | 40 | (já vem) | só sucata de latão |
-| 🗡️ Facão do Capelobo | 55 | 2 Pelos do Capelobo + 1 Garra do Capelobo | pelo (e garra a partir do +4) |
+| Arma | Mãos | Dano base | Tipo de dano | Durabilidade | Para forjar | Partes nas melhorias |
+|---|---|---|---|---|---|---|
+| 🔪 Facão | 1 | 40 | cortante | 150 | (já vem) | só sucata de latão |
+| 🗡️ Facão do Capelobo | 1 | 55 | cortante | 180 | 2 Pelos do Capelobo + 1 Garra do Capelobo | pelo (e garra a partir do +4) |
+| ⚔️ Espadão | 2 | 70 | cortante | 160 | 6 sucatas de latão | só sucata |
+| 🔫 Pistola com baioneta | 1 | 35 (tiro 1,4x) | perfurante | 120 | 4 sucatas de latão | só sucata |
+| 💣 Canhão-tacape | 2 | 65 (tiro 1,6x, em área) | contundente | 160 | 8 sucatas de latão | só sucata |
+
+- **Visual (low poly, ver MODELAGEM.md):** Espadão com lâmina longa, guarda em cruz de latão e pomo; Pistola de latão e madeira com cano, cão e baioneta embaixo do cano; Canhão com corpo de tacape de madeira, cano preto por cima e dois anéis de latão.
 
 - **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). Os facões iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
 - **Visual do Facão do Capelobo:** lâmina de osso mais larga e comprida, com a ponta curvada, três dentes de osso no dorso e cabo enrolado em pelo marrom.
 - **Tanques:** dentro dos tanques os personagens aparecem **sem os facões** (não atravessam o vidro). Os facões aparecem quando o personagem sai do tanque.
 - **No Ferreiro e no Baú de armas (ver 7):**
-  - **Facões novos:** mostra os facões para os quais o jogador tem pelo menos uma das partes. Tocar mostra o dano e o custo (com quanto o jogador tem de cada material); **Forjar** gasta as partes e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar o facão no **Baú de armas**.
-  - **Melhorias:** mostra os facões que ainda não estão no nível máximo e para os quais há pelo menos um material. Mostra o dano antes → depois e o custo.
-  - **Baú de armas** (nos Tanques): escolher **Mão direita** ou **Mão esquerda** e depois o facão na grade, com o dano; **✓** no que está na mão. Tocar equipa na hora (o personagem no meio do lugar já aparece com o facão novo). Se o facão estava na outra mão, as duas mãos trocam.
-- **Save (versão 10):** `armas` (lista com id, tipo, raridade e nível), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Saves antigos são convertidos: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
+  - **Armas novas:** mostra as armas para as quais o jogador tem pelo menos um dos materiais. Tocar mostra o dano, o tipo de dano, as mãos e o custo (com quanto o jogador tem de cada material); **Forjar** gasta os materiais e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar a arma no **Baú de armas**.
+  - **Melhorias:** mostra as armas que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
+  - **Consertar:** mostra as armas gastas, com a barrinha de durabilidade e o custo em sucata (ver 9.7).
+  - **Baú de armas** (nos Tanques): escolher **Mão direita** ou **Mão esquerda** e depois a arma na grade, com o dano, "2 mãos" quando for o caso e a barrinha de durabilidade; **✓** no que está na mão. Tocar equipa na hora (o personagem no meio do lugar já aparece com a arma nova). Se a arma estava na outra mão, as duas mãos trocam. Uma arma de 2 mãos ocupa as duas; ao trocar uma delas por uma arma de 1 mão, a outra mão pega um facão livre.
+- **Save (versão 11):** `armas` (lista com id, tipo, raridade, nível e `durabilidade`), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 10 ganham durabilidade cheia; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
 - São **animais da fauna do bioma** do mapa, na versão sombria e steampunk do jogo [PROPOSTA]. Exemplos: emas e seriemas no Cerrado, cachorros-do-mato na Caatinga, piranhas e capivaras no Pantanal.
@@ -575,4 +612,4 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Inventário de partes de chefes e itens de coleta
 - Prato comido para a próxima missão (`efeitosDaProximaMissao`: os ids dos até 3 ingredientes). Save versão 10: as comidas antigas guardadas viraram o ingrediente principal delas (Carne assada e Ensopado → carne, Espetinho → fungo, Suco → erva).
 - NPCs liberados (`npcsLiberados`, ver 3.2). Save versão 8.
-- Facões forjados (raridade e nível de melhoria de cada um) e facões equipados (mão direita e esquerda). Save versão 10; a Costureira e o Armário de braços saem da lista de NPCs liberados.
+- Armas forjadas (raridade, nível de melhoria e durabilidade de cada uma) e armas equipadas (mão direita e esquerda; a de 2 mãos nas duas). Save versão 11 (durabilidade); na versão 10 a Costureira e o Armário de braços saíram da lista de NPCs liberados.

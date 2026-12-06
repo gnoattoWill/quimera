@@ -120,7 +120,7 @@ function criarBonecoDeTreino(x, z) {
     z,
     raio: 0.35,
     // dano: quanto o golpe tirou; frenteX/frenteZ: direção do golpe; forca: 0 (leve) a 1 (pesada)
-    receberGolpe(dano, frenteX, frenteZ, forca = 0) {
+    receberGolpe(dano, frenteX, frenteZ, forca = 0) { // boneco: todos os tipos de dano valem igual
       const empurrao = 6 + 8 * forca;
       balanco.velocidadeX += frenteZ * empurrao;
       balanco.velocidadeZ -= frenteX * empurrao;
@@ -128,6 +128,9 @@ function criarBonecoDeTreino(x, z) {
       this.aoLevarGolpe?.(dano, this);
     },
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
+    perderVida(dano) { // sangramento: só o número
+      this.aoLevarGolpe?.(dano, this, true);
+    },
     atualizar(segundosDesdeUltimoQuadro) {
       // Mola amortecida: volta para o lugar balançando
       balanco.velocidadeX += (-RIGIDEZ_DO_BALANCO * balanco.anguloX - AMORTECIMENTO_DO_BALANCO * balanco.velocidadeX) * segundosDesdeUltimoQuadro;

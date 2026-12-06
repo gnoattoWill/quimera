@@ -1,6 +1,14 @@
 // Combate do jogador (GDD 5.2 e 9):
 // - Nas missões o jogador está sempre no modo de ataque (não há modo normal nem troca de modo).
-// - Toque rápido = 1 golpe com a mão da vez (1x o dano base da mão).
+// - Toque rápido = 1 golpe com a mão da vez (1x o dano da arma daquela mão, armas.js).
+//   Arma de 2 mãos: a mesma arma nos dois lados (golpes alternam de lado, mesma velocidade,
+//   mais stamina). Arma de fogo com a mira travada: ATIRA (bala voando, a tela desenha);
+//   recarregando ou quebrada, sai o golpe normal (baioneta, tacape).
+// - Durabilidade (GDD 9.7): cada golpe gasta 1 (até no ar ou errando); cada tiro gasta muito.
+//   Quebrada: metade do dano e não atira.
+// - Tipos de dano (GDD 9.6): cortante (sangra um pouco depois), perfurante (atravessa parte
+//   da proteção dos chefes) e contundente (empurra e atordoa mais). Os inimigos multiplicam
+//   o dano pelas fraquezas deles.
 //   As mãos se revezam (direita, esquerda...). Uma mão só passa a vez quando termina o golpe;
 //   um toque durante o golpe fica guardado e sai logo depois.
 // - Stamina (GDD 9.3): cada golpe gasta; recupera quando o jogador para de atacar.
@@ -12,8 +20,11 @@
 //   maior, mais dano, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   marca do corte (1 risco).
-import { aplicarPoseDeGolpe, somarPoseDeGuarda } from './animacaoDoPersonagem.js';
+import { aplicarPoseDeGolpe, aplicarPoseDeTiro, somarPoseDeGuarda } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
+import {
+  TIPOS_DE_ARMA, GASTO_DE_DURABILIDADE_POR_GOLPE, estaQuebrada, gastarDurabilidade, calcularDanoAtual,
+} from './armas.js';
 
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
@@ -30,7 +41,10 @@ const DISTANCIA_MAXIMA_PARA_TRAVAR = 15; // metros: só trava em quem está até
 const DISTANCIA_PARA_SOLTAR_A_MIRA = 20; // longe assim, a mira solta sozinha
 // ========================================
 
-const DANO_BASE_DAS_MAOS_INICIAIS = 40; // GDD 9.1: cada mão tem o seu dano base (as iniciais: 40)
+// Corte (cortante): sangra uma parte do dano depois, em pulsos [PROPOSTA]
+const SANGRAMENTO = { proporcaoDoDano: 0.3, pulsos: 3, intervalo: 0.5 };
+// Tiro: tempos da pose (o braço sobe, dispara, segura e desce)
+const TIRO = { mira: 0.08, disparo: 0.1, duracao: 0.3, tremor: 0.08, tremorDoCanhao: 0.2 };
 
 // Como o golpe acontece. Tempos em segundos, distâncias em metros.
 const GOLPE = {
@@ -55,10 +69,12 @@ export function criarEstadoDeCombate() {
     vidaMaxima: VIDA_MAXIMA_DO_JOGADOR, // maior com as comidas de vida
     stamina: STAMINA_MAXIMA,
     tempoSemAtacar: TEMPO_PARADO_PARA_RECUPERAR, // conta o tempo desde o último golpe
-    // Cada mão tem o seu dano base (GDD 9.1). Por enquanto as duas são as mãos iniciais.
-    maos: { direita: { danoBase: DANO_BASE_DAS_MAOS_INICIAIS }, esquerda: { danoBase: DANO_BASE_DAS_MAOS_INICIAIS } },
+    // Arma de cada mão (objetos do save: o combate gasta a durabilidade direto neles).
+    // recargaDoTiro: segundos até a arma de fogo daquela mão poder atirar de novo.
+    maos: { direita: { arma: null, recargaDoTiro: 0 }, esquerda: { arma: null, recargaDoTiro: 0 } },
     maoDaVez: 'direita',
-    golpe: null, // { lado, tempo, jaAcertou }
+    golpe: null, // { lado, tempo, jaAcertou, arma, ehTiro }
+    sangramentos: [], // { alvo, dano, pulsosQueFaltam, tempo } (cortes sangrando)
     temToqueGuardado: false,
     alvoTravado: null, // inimigo da mira travada (ou null)
     empurrao: null,
@@ -66,6 +82,8 @@ export function criarEstadoDeCombate() {
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ x, z, tremor, lado }) => efeitos do acerto (quem chama coloca)
     aoErrar: null, // (alvo) => mostrar "errou" (quem chama coloca)
+    aoAtirar: null, // (tiro) => a tela lança a bala e chama acertarTiro quando ela chegar
+    aoQuebrarArma: null, // (arma) => aviso "quebrou!" (quem chama coloca)
     // Bônus dos itens consumidos no HUB, valem a missão toda (0.25 = +25%)
     bonusDosItens: { dano: 0, velocidade: 0 },
   };
@@ -94,6 +112,15 @@ export function ligarEfeitosDosItens(combate, efeitos) {
   combate.bonusDosItens.velocidade = efeitos.velocidade;
 }
 
+// Começo da missão: as armas de cada mão (do save). Arma de 2 mãos vem nos dois lados.
+export function equiparArmasNoCombate(combate, armasEquipadas) {
+  combate.maos.direita.arma = armasEquipadas.direita;
+  combate.maos.esquerda.arma = armasEquipadas.esquerda;
+  combate.maos.direita.recargaDoTiro = 0;
+  combate.maos.esquerda.recargaDoTiro = 0;
+  combate.sangramentos.length = 0;
+}
+
 // Toque rápido no modo de ataque
 export function tentarAtacar(combate, jogador) {
   if (!combate.estaEmModoDeAtaque) return;
@@ -106,9 +133,21 @@ export function tentarAtacar(combate, jogador) {
 
 function comecarGolpe(combate, jogador) {
   combate.temToqueGuardado = false;
-  combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false };
-  combate.stamina = Math.max(0, combate.stamina - CUSTO_DE_STAMINA_POR_GOLPE);
+  const mao = combate.maos[combate.maoDaVez];
+  const arma = mao.arma;
+  const regras = TIPOS_DE_ARMA[arma.tipo];
+  // Arma de fogo atira com a mira travada, se não estiver quebrada nem recarregando
+  const ehTiro = Boolean(regras.tiro && combate.alvoTravado && !estaQuebrada(arma) && mao.recargaDoTiro <= 0);
+  combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehTiro };
+  combate.stamina = Math.max(0, combate.stamina - CUSTO_DE_STAMINA_POR_GOLPE * regras.custoDeStamina);
   combate.tempoSemAtacar = 0;
+  if (ehTiro) {
+    // As duas mãos com a mesma arma (canhão) recarregam juntas
+    for (const lado of ['direita', 'esquerda']) {
+      if (combate.maos[lado].arma === arma) combate.maos[lado].recargaDoTiro = regras.tiro.recarga;
+    }
+  }
+  if (gastarDurabilidade(arma, ehTiro ? regras.tiro.gasto : GASTO_DE_DURABILIDADE_POR_GOLPE)) combate.aoQuebrarArma?.(arma);
   virarParaOAlvo(combate, jogador);
 }
 
@@ -217,7 +256,12 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     combate.alvoTravado = null;
   }
 
-  // Guarda relaxada no modo de ataque: facões prontos
+  // Recarga das armas de fogo
+  combate.maos.direita.recargaDoTiro = Math.max(0, combate.maos.direita.recargaDoTiro - segundosDesdeUltimoQuadro);
+  combate.maos.esquerda.recargaDoTiro = Math.max(0, combate.maos.esquerda.recargaDoTiro - segundosDesdeUltimoQuadro);
+  atualizarSangramentos(combate, segundosDesdeUltimoQuadro);
+
+  // Guarda relaxada no modo de ataque: armas prontas
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
   combate.pesoDaGuarda += ((combate.estaEmModoDeAtaque ? 1 : 0) - combate.pesoDaGuarda) * fracaoDaGuarda;
   somarPoseDeGuarda(partes, combate.pesoDaGuarda);
@@ -232,10 +276,15 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
 
   if (!combate.golpe) return;
 
-  // Corte: preparo (facão sobe) → desce na diagonal com passo à frente → segura e volta
   const golpe = combate.golpe;
   golpe.tempo += segundosDesdeUltimoQuadro;
   virarParaOAlvo(combate, jogador); // travado: continua de frente para o alvo
+  if (golpe.ehTiro) {
+    atualizarTiro(combate, jogador, golpe);
+    return;
+  }
+
+  // Golpe: preparo (a arma sobe) → desce na diagonal com passo à frente → segura e volta
   let recuo;
   let extensao;
   if (golpe.tempo < GOLPE.preparo) {
@@ -252,17 +301,104 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     recuo = 0;
     extensao = 1 - proporcaoDaVolta * proporcaoDaVolta;
   }
-  aplicarPoseDeGolpe(partes, golpe.lado, recuo, extensao, 0);
+  // Arma de 2 mãos: o golpe sai sempre do lado direito (onde ela está), com mais peso
+  const ehDeDuasMaos = TIPOS_DE_ARMA[golpe.arma.tipo].maos === 2;
+  aplicarPoseDeGolpe(partes, ehDeDuasMaos ? 'direita' : golpe.lado, recuo, extensao, ehDeDuasMaos ? 0.6 : 0);
 
   if (!golpe.jaAcertou && golpe.tempo >= GOLPE.impacto) {
     golpe.jaAcertou = true;
-    acertarOuErrar(combate, jogador, alvos, combate.maos[golpe.lado].danoBase);
+    acertarOuErrar(combate, jogador, alvos, golpe.arma);
   }
-  if (golpe.tempo >= GOLPE.duracao) {
-    // Terminou: a outra mão fica com a vez
-    combate.maoDaVez = golpe.lado === 'direita' ? 'esquerda' : 'direita';
-    combate.golpe = null;
-    if (combate.temToqueGuardado) comecarGolpe(combate, jogador);
+  if (golpe.tempo >= GOLPE.duracao) terminarGolpe(combate, jogador);
+}
+
+// Terminou: a outra mão fica com a vez (com arma de 2 mãos, o próximo golpe vem do outro lado)
+function terminarGolpe(combate, jogador) {
+  combate.maoDaVez = combate.golpe.lado === 'direita' ? 'esquerda' : 'direita';
+  combate.golpe = null;
+  if (combate.temToqueGuardado) comecarGolpe(combate, jogador);
+}
+
+// Tiro: o braço sobe apontando, dispara (coice), segura um instante e volta.
+// A bala é lançada pela tela (aoAtirar) e acerta quando chegar (acertarTiro).
+function atualizarTiro(combate, jogador, golpe) {
+  const regras = TIPOS_DE_ARMA[golpe.arma.tipo];
+  const duasMaos = regras.maos === 2;
+  const lado = duasMaos ? 'direita' : golpe.lado; // o canhão fica na mão direita
+  const mira = golpe.tempo < TIRO.mira ? golpe.tempo / TIRO.mira : 1 - Math.max(0, (golpe.tempo - TIRO.duracao * 0.7) / (TIRO.duracao * 0.3));
+  const coice = golpe.tempo < TIRO.disparo ? 0 : Math.max(0, 1 - (golpe.tempo - TIRO.disparo) / 0.12);
+  aplicarPoseDeTiro(jogador.juntas, lado, mira, coice, duasMaos);
+  if (!golpe.jaAcertou && golpe.tempo >= TIRO.disparo) {
+    golpe.jaAcertou = true;
+    dispararTiro(combate, jogador, golpe.arma, lado);
+  }
+  if (golpe.tempo >= TIRO.duracao) terminarGolpe(combate, jogador);
+}
+
+// Lança a bala na direção do alvo travado. O sorteio do acerto (stamina) é feito agora.
+function dispararTiro(combate, jogador, arma, lado) {
+  const alvo = combate.alvoTravado;
+  if (!alvo) return;
+  const regras = TIPOS_DE_ARMA[arma.tipo];
+  const posicao = jogador.modelo.position;
+  const frenteX = Math.sin(jogador.anguloDoCorpo);
+  const frenteZ = Math.cos(jogador.anguloDoCorpo);
+  combate.aoAtirar?.({
+    deX: posicao.x + frenteX * 0.7, deZ: posicao.z + frenteZ * 0.7,
+    alvo, frenteX, frenteZ, lado,
+    dano: Math.round(calcularDanoAtual(arma) * regras.tiro.dano * (1 + combate.bonusDosItens.dano)),
+    tipoDeDano: regras.tiro.tipoDeDano,
+    raioDaArea: regras.tiro.raioDaArea,
+    velocidade: regras.tiro.velocidade,
+    ehCanhao: regras.tiro.raioDaArea > 0,
+    vaiAcertar: Math.random() <= medirChanceDeAcerto(combate),
+  });
+  combate.aoImpactar?.({ x: posicao.x + frenteX * 0.9, z: posicao.z + frenteZ * 0.9, tremor: regras.tiro.raioDaArea > 0 ? TIRO.tremorDoCanhao : TIRO.tremor, lado, tipoDeDano: 'disparo' });
+}
+
+// A bala chegou em (x, z): acerta o alvo (ou todos na área, no canhão)
+export function acertarTiro(combate, tiro, alvos, x, z) {
+  if (!tiro.vaiAcertar) {
+    combate.aoErrar?.(tiro.alvo);
+    return;
+  }
+  if (tiro.raioDaArea <= 0) {
+    if (tiro.alvo.podeSerAcertado !== false) aplicarDanoNoAlvo(combate, tiro.alvo, tiro.dano, tiro.tipoDeDano, tiro.frenteX, tiro.frenteZ);
+  } else {
+    for (const alvo of alvos) {
+      if (alvo.podeSerAcertado === false) continue;
+      if (Math.hypot(alvo.x - x, alvo.z - z) > tiro.raioDaArea + (alvo.raio || 0)) continue;
+      aplicarDanoNoAlvo(combate, alvo, tiro.dano, tiro.tipoDeDano, alvo.x - x || tiro.frenteX, alvo.z - z || tiro.frenteZ);
+    }
+  }
+  combate.aoImpactar?.({ x, z, tremor: tiro.raioDaArea > 0 ? TIRO.tremorDoCanhao : 0, lado: 'direita', tipoDeDano: tiro.tipoDeDano, ehDoTiro: true });
+}
+
+// Dano com o tipo (GDD 9.6): contundente empurra mais; cortante começa a sangrar
+function aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, frenteX, frenteZ) {
+  const tamanho = Math.hypot(frenteX, frenteZ) || 1;
+  alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho, tipoDeDano === 'contundente' ? 1 : 0, tipoDeDano);
+  if (tipoDeDano !== 'cortante' || !alvo.perderVida) return;
+  const danoDoPulso = Math.max(1, Math.round((dano * SANGRAMENTO.proporcaoDoDano) / SANGRAMENTO.pulsos));
+  const existente = combate.sangramentos.find((sangramento) => sangramento.alvo === alvo);
+  if (existente) {
+    existente.dano = Math.max(existente.dano, danoDoPulso);
+    existente.pulsosQueFaltam = SANGRAMENTO.pulsos;
+    return;
+  }
+  combate.sangramentos.push({ alvo, dano: danoDoPulso, pulsosQueFaltam: SANGRAMENTO.pulsos, tempo: 0 });
+}
+
+// Cortes sangrando: um pulso de dano a cada intervalo, até acabar ou o alvo cair
+function atualizarSangramentos(combate, segundosDesdeUltimoQuadro) {
+  for (let i = combate.sangramentos.length - 1; i >= 0; i--) {
+    const sangramento = combate.sangramentos[i];
+    sangramento.tempo += segundosDesdeUltimoQuadro;
+    if (sangramento.tempo < SANGRAMENTO.intervalo) continue;
+    sangramento.tempo -= SANGRAMENTO.intervalo;
+    sangramento.pulsosQueFaltam -= 1;
+    if (sangramento.alvo.podeSerAcertado !== false) sangramento.alvo.perderVida(sangramento.dano);
+    if (sangramento.pulsosQueFaltam <= 0 || sangramento.alvo.podeSerAcertado === false) combate.sangramentos.splice(i, 1);
   }
 }
 
@@ -273,7 +409,8 @@ function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstacu
 }
 
 // No momento do impacto: acha quem está na frente; sorteia se acerta (pela stamina).
-function acertarOuErrar(combate, jogador, alvos, dano) {
+function acertarOuErrar(combate, jogador, alvos, arma) {
+  const tipoDeDano = TIPOS_DE_ARMA[arma.tipo].tipoDeDano;
   const posicao = jogador.modelo.position;
   const frenteX = Math.sin(jogador.anguloDoCorpo);
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
@@ -294,8 +431,8 @@ function acertarOuErrar(combate, jogador, alvos, dano) {
     combate.aoErrar?.(atingidos[0]);
     return;
   }
-  const danoComBuff = Math.round(dano * (1 + combate.bonusDosItens.dano));
-  for (const alvo of atingidos) alvo.receberGolpe(danoComBuff, frenteX, frenteZ, 0);
+  const danoComBuff = Math.round(calcularDanoAtual(arma) * (1 + combate.bonusDosItens.dano));
+  for (const alvo of atingidos) aplicarDanoNoAlvo(combate, alvo, danoComBuff, tipoDeDano, frenteX, frenteZ);
   combate.pausaDeImpacto = GOLPE.pausaDeImpacto;
-  combate.aoImpactar?.({ x: posicao.x + frenteX * 0.9, z: posicao.z + frenteZ * 0.9, tremor: GOLPE.tremor, lado: combate.golpe?.lado });
+  combate.aoImpactar?.({ x: posicao.x + frenteX * 0.9, z: posicao.z + frenteZ * 0.9, tremor: GOLPE.tremor * (tipoDeDano === 'contundente' ? 2 : 1), lado: combate.golpe?.lado, tipoDeDano });
 }
