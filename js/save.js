@@ -2,15 +2,15 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 10, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 11, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
-import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js';
+import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais, obterDurabilidadeMaxima, calcularCustoDoConserto } from './armas.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES } from './itens.js';
 import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLiberar } from './liberacaoDosNpcs.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 10;
+const VERSAO_ATUAL_DO_SAVE = 11;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 
@@ -103,13 +103,13 @@ function trocarNomes(objeto, nomesNovos) {
   return resultado;
 }
 
-// Armas (GDD 11): lista de facões e qual está em cada mão.
-// Cada arma: { id, tipo, raridade, nivel } (ver armas.js). Os dois facões iniciais existem sempre.
+// Armas (GDD 11): lista de armas e qual está em cada mão (arma de 2 mãos: a mesma nas duas).
+// Cada arma: { id, tipo, raridade, nivel, durabilidade } (ver armas.js). Os dois facões iniciais existem sempre.
 function criarArmasIniciais() {
   return {
     armas: [
-      { id: 1, tipo: 'facao', raridade: 'comum', nivel: 0 },
-      { id: 2, tipo: 'facao', raridade: 'comum', nivel: 0 },
+      { id: 1, tipo: 'facao', raridade: 'comum', nivel: 0, durabilidade: TIPOS_DE_ARMA.facao.durabilidadeMaxima },
+      { id: 2, tipo: 'facao', raridade: 'comum', nivel: 0, durabilidade: TIPOS_DE_ARMA.facao.durabilidadeMaxima },
     ],
     armaDireita: 1,
     armaEsquerda: 2,
@@ -236,6 +236,14 @@ function migrarSave(dados) {
     }
     dados.versao = 10;
   }
+  // Versão 10 -> 11: armas ganham durabilidade (começam novas)
+  if (dados.versao < 11) {
+    for (const personagem of dados.tanques) {
+      if (!personagem) continue;
+      for (const arma of personagem.armas) arma.durabilidade = obterDurabilidadeMaxima(arma);
+    }
+    dados.versao = 11;
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
 }
@@ -314,13 +322,13 @@ function gastarMateriais(inventario, custo) {
   for (const [material, quantidade] of Object.entries(custo)) inventario[material] -= quantidade;
 }
 
-// O Ferreiro forja um facão novo (gasta as partes). Devolve a arma criada, ou null se faltam materiais.
+// O Ferreiro forja uma arma nova (gasta os materiais). Devolve a arma criada, ou null se faltam materiais.
 export function forjarArmaNova(tipo) {
   const saveAtual = obterSaveAtual();
   const custo = TIPOS_DE_ARMA[tipo].custoParaCriar;
   if (!saveAtual || !custo || !temMateriais(saveAtual.inventario, custo)) return null;
   gastarMateriais(saveAtual.inventario, custo);
-  const arma = { id: saveAtual.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0 };
+  const arma = { id: saveAtual.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0, durabilidade: TIPOS_DE_ARMA[tipo].durabilidadeMaxima };
   saveAtual.proximoIdDeArma += 1;
   saveAtual.armas.push(arma);
   salvarAgora();
@@ -340,14 +348,49 @@ export function melhorarArma(idDaArma) {
   return true;
 }
 
-// Põe o facão numa mão. Se ele estava na outra, os dois trocam (cada facão é um só).
+// O Ferreiro conserta a arma (gasta sucata de latão, ver calcularCustoDoConserto).
+// Devolve 'consertou', 'nova' (nada a consertar) ou 'semMateriais'.
+export function consertarArma(idDaArma) {
+  const saveAtual = obterSaveAtual();
+  const arma = obterArmaPeloId(idDaArma);
+  if (!arma) return 'nova';
+  const custo = calcularCustoDoConserto(arma);
+  if (custo === 0) return 'nova';
+  if ((saveAtual.inventario.sucataDeLatao || 0) < custo) return 'semMateriais';
+  saveAtual.inventario.sucataDeLatao -= custo;
+  arma.durabilidade = obterDurabilidadeMaxima(arma);
+  salvarAgora();
+  return 'consertou';
+}
+
+// Grava a durabilidade gasta na missão (as armas do save já foram mudadas pelo combate)
+export function guardarDurabilidadeDasArmas() {
+  salvarAgora();
+}
+
+const ehDeDuasMaos = (arma) => TIPOS_DE_ARMA[arma.tipo].maos === 2;
+
+// Põe a arma numa mão. Cada arma é uma só:
+// - arma de 2 mãos ocupa as duas;
+// - arma de 1 mão que estava na outra mão: as duas mãos trocam;
+// - tirar uma arma de 2 mãos: a outra mão pega uma arma de 1 mão livre (os facões iniciais existem sempre).
 export function equiparArma(lado, idDaArma) {
   const saveAtual = obterSaveAtual();
-  if (!saveAtual || !obterArmaPeloId(idDaArma)) return;
+  const arma = obterArmaPeloId(idDaArma);
+  if (!saveAtual || !arma) return;
   const campo = lado === 'direita' ? 'armaDireita' : 'armaEsquerda';
   const campoDoOutroLado = lado === 'direita' ? 'armaEsquerda' : 'armaDireita';
-  if (saveAtual[campoDoOutroLado] === idDaArma) saveAtual[campoDoOutroLado] = saveAtual[campo];
-  saveAtual[campo] = idDaArma;
+  if (ehDeDuasMaos(arma)) {
+    saveAtual.armaDireita = idDaArma;
+    saveAtual.armaEsquerda = idDaArma;
+  } else if (saveAtual.armaDireita === saveAtual.armaEsquerda) {
+    saveAtual[campo] = idDaArma;
+    const livre = saveAtual.armas.find((outra) => outra.id !== idDaArma && !ehDeDuasMaos(outra));
+    saveAtual[campoDoOutroLado] = livre.id;
+  } else {
+    if (saveAtual[campoDoOutroLado] === idDaArma) saveAtual[campoDoOutroLado] = saveAtual[campo];
+    saveAtual[campo] = idDaArma;
+  }
   salvarAgora();
 }
 

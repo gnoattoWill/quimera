@@ -33,6 +33,9 @@ const REGRAS_DA_SERIEMA = {
   tempoDaFuga: 3.5, // segundos fugindo/vigiando antes de voltar a lutar
   tempoParaReaparecer: 10,
   raio: 0.35,
+  // Tipos de dano (GDD 9.6): ave leve, de penas finas. 1 = normal, mais = fraca, menos = resiste [PROPOSTA]
+  fraquezas: { cortante: 1, perfurante: 1.25, contundente: 1 },
+  tempoAtordoadaComPancada: 0.8, // golpe contundente atordoa mais
 };
 const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
@@ -121,14 +124,27 @@ function criarSeriema(x, z, opcoes) {
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
 
-    // Chamado pelo combate (mesma forma dos bonecos)
-    receberGolpe(dano, frenteX, frenteZ, forca = 0) {
+    tempoAtordoada: REGRAS_DA_SERIEMA.tempoAtordoada, // muda com o tipo de dano do golpe
+
+    // Chamado pelo combate (mesma forma dos bonecos). tipoDeDano: 'cortante', 'perfurante' ou
+    // 'contundente' (multiplica pelas fraquezas; a pancada atordoa mais).
+    receberGolpe(dano, frenteX, frenteZ, forca = 0, tipoDeDano = 'cortante') {
       if (!mob.podeSerAcertado) return;
-      mob.vida -= dano;
+      const danoReal = Math.round(dano * (mob.regras.fraquezas[tipoDeDano] ?? 1));
+      mob.vida -= danoReal;
       mob.empurraoX = frenteX * (3 + 4 * forca);
       mob.empurraoZ = frenteZ * (3 + 4 * forca);
-      mob.aoLevarGolpe?.(dano, mob);
+      mob.tempoAtordoada = tipoDeDano === 'contundente' ? mob.regras.tempoAtordoadaComPancada : mob.regras.tempoAtordoada;
+      mob.aoLevarGolpe?.(danoReal, mob);
       mudarDeEstado(mob, mob.vida <= 0 ? estadoMorrendo : estadoAtordoado);
+    },
+
+    // Dano sem tranco (sangramento do corte): só perde vida e mostra o número
+    perderVida(dano) {
+      if (!mob.podeSerAcertado) return;
+      mob.vida -= dano;
+      mob.aoLevarGolpe?.(dano, mob, true);
+      if (mob.vida <= 0) mudarDeEstado(mob, estadoMorrendo);
     },
   };
   mob.modelo.rotation.y = mob.angulo;
@@ -240,9 +256,9 @@ function estadoAtordoado(mob, contexto, segundos) {
   mob.bicada = 0;
   posar(mob, segundos, 0);
   // Encolhe e estica rápido, como quem levou um tranco
-  const tranco = Math.max(0, 1 - mob.tempoNoEstado / mob.regras.tempoAtordoada);
+  const tranco = Math.max(0, 1 - mob.tempoNoEstado / mob.tempoAtordoada);
   mob.modelo.scale.set(1 + 0.15 * tranco, 1 - 0.2 * tranco, 1 + 0.15 * tranco);
-  if (mob.tempoNoEstado >= mob.regras.tempoAtordoada) {
+  if (mob.tempoNoEstado >= mob.tempoAtordoada) {
     mob.modelo.scale.setScalar(1);
     mudarDeEstado(mob, deveFugir(mob) ? estadoFugindo : estadoPerseguindo);
   }

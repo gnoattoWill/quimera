@@ -35,17 +35,18 @@ import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { escurecerTela, clarearTela } from './telaPreta.js';
 import {
   contarTempoJogado, obterSaveAtual, obterArmasEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta,
-  usarEfeitosDaProximaMissao,
+  usarEfeitosDaProximaMissao, guardarDurabilidadeDasArmas,
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { TREINO } from './missoes.js';
 import { criarGuiaDoTutorial } from './tutoriaisDeMissao.js';
-import { calcularDanoDaArma } from './armas.js';
+import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
+import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
   travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens,
-  STAMINA_MAXIMA,
+  STAMINA_MAXIMA, equiparArmasNoCombate, acertarTiro,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
@@ -53,6 +54,15 @@ const DURACAO_DO_NUMERO_DE_DANO = 800; // milissegundos
 const DURACAO_DO_ARRANHAO = 300; // milissegundos
 const TAMANHO_DO_ARRANHAO = 100; // pixels
 const ALTURA_DO_MARCADOR_EM_MOBS = 1.9; // metros acima do chão (chefes usam alturaDoNumero)
+const DURACAO_DA_MARCA_DE_IMPACTO = 350; // milissegundos (furo, pancada, clarão, explosão)
+// Balas (pistola e canhão): poucas, criadas uma vez e reaproveitadas
+const QUANTIDADE_DE_BALAS = 6;
+const ALTURA_DA_BALA = 1.1; // metros acima do chão
+const TEMPO_MAXIMO_DA_BALA = 2; // segundos: some se não chegar (alvo morreu, etc.)
+const DISTANCIA_PARA_ACERTAR_A_BALA = 0.35; // metros (somados ao raio do alvo)
+const GEOMETRIA_DA_BALA = new THREE.IcosahedronGeometry(0.07, 0);
+const GEOMETRIA_DA_BALA_DE_CANHAO = new THREE.IcosahedronGeometry(0.18, 0);
+const MATERIAL_DA_BALA = new THREE.MeshBasicMaterial({ color: 0x2a2030 });
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
 const CRIADORES_DOS_MAPAS = {
@@ -100,6 +110,29 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
   iconeDoEfeitoDeDano.textContent = ICONES_DOS_EFEITOS.dano;
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
+  // Armas no HUD: miniatura e barra de durabilidade de cada mão (arma de 2 mãos: uma só)
+  const armasNoHud = document.getElementById('armasNoHud');
+  const espacosDasArmasNoHud = [];
+  for (let i = 0; i < 2; i++) {
+    const espaco = document.createElement('div');
+    espaco.className = 'armaNoHud';
+    espaco.innerHTML = '<img alt=""><div class="barraDaDurabilidade"><div></div></div>';
+    armasNoHud.append(espaco);
+    espacosDasArmasNoHud.push({
+      espaco, imagem: espaco.querySelector('img'), preenchimento: espaco.querySelector('.barraDaDurabilidade div'),
+      arma: null, durabilidadeMostrada: -1,
+    });
+  }
+
+  // Balas voando (pool: as mesmas 6 malhas a missão toda, sem criar nada no loop)
+  const balas = [];
+  for (let i = 0; i < QUANTIDADE_DE_BALAS; i++) {
+    const malha = new THREE.Mesh(GEOMETRIA_DA_BALA, MATERIAL_DA_BALA);
+    malha.visible = false;
+    balas.push({ malha, estaVoando: false, tempo: 0, tiro: null });
+  }
+  let cenaDasBalas = null;
+
   let missao = TREINO; // missão atual (ver missoes.js)
   let progressoDaMissao = 0; // seriemas mortas, carnes pegas, chefes derrotados ou passos do tutorial
   // Missões tutoriais: o guia mostra cada passo e avisa quando o jogador cumpriu (GDD 8.1)
@@ -137,10 +170,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
       novoMapa.itensNoChao = criarItensNoChao(novoMapa.cena, OPCOES_DOS_MAPAS);
       for (const boneco of novoMapa.bonecos) {
-        boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z);
+        boneco.aoLevarGolpe = (dano, quem, ehSangramento) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, ehSangramento ? 'sangue' : 'leve');
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
-        mob.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z);
+        mob.aoLevarGolpe = (dano, quem, ehSangramento) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, ehSangramento ? 'sangue' : 'leve');
         mob.aoMorrer = () => {
           if (missao.tipo === 'cacada') avancarMissao();
           guiaDoTutorial.avisarQueMobMorreu();
@@ -152,7 +185,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
-        chefe.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z);
+        chefe.aoLevarGolpe = (dano, quem, ehSangramento) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, ehSangramento ? 'sangue' : 'leve');
         chefe.aoSerDerrotado = () => {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + ' DERROTADO!';
           avisoDeVitoria.hidden = false;
@@ -279,6 +312,88 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     preenchimentoDaStamina.classList.toggle('staminaBaixa', medirChanceDeAcerto(combate) < 1);
   }
 
+  function lancarBala(tiro) {
+    const bala = balas.find((cadaBala) => !cadaBala.estaVoando);
+    if (!bala) {
+      acertarTiro(combate, tiro, alvosDaMira, tiro.alvo.x, tiro.alvo.z); // sem bala livre: acerta na hora
+      return;
+    }
+    bala.estaVoando = true;
+    bala.tempo = 0;
+    bala.tiro = tiro;
+    bala.malha.geometry = tiro.ehCanhao ? GEOMETRIA_DA_BALA_DE_CANHAO : GEOMETRIA_DA_BALA;
+    bala.malha.position.set(tiro.deX, ALTURA_DA_BALA, tiro.deZ);
+    bala.malha.visible = true;
+  }
+
+  // Cada bala persegue o seu alvo; chegando perto, acerta (no canhão, explode em área)
+  function atualizarBalas(segundosDoQuadro) {
+    for (const bala of balas) {
+      if (!bala.estaVoando) continue;
+      const tiro = bala.tiro;
+      const posicao = bala.malha.position;
+      const distanciaX = tiro.alvo.x - posicao.x;
+      const distanciaZ = tiro.alvo.z - posicao.z;
+      const distancia = Math.hypot(distanciaX, distanciaZ);
+      const passo = tiro.velocidade * segundosDoQuadro;
+      bala.tempo += segundosDoQuadro;
+      if (distancia <= passo + DISTANCIA_PARA_ACERTAR_A_BALA + (tiro.alvo.raio || 0) * 0.5) {
+        terminarBala(bala);
+        acertarTiro(combate, tiro, alvosDaMira, posicao.x + distanciaX * 0.7, posicao.z + distanciaZ * 0.7);
+      } else if (bala.tempo > TEMPO_MAXIMO_DA_BALA) {
+        terminarBala(bala);
+      } else {
+        posicao.x += (distanciaX / distancia) * passo;
+        posicao.z += (distanciaZ / distancia) * passo;
+      }
+    }
+  }
+
+  function terminarBala(bala) {
+    bala.estaVoando = false;
+    bala.malha.visible = false;
+    bala.tiro = null;
+  }
+
+  // Coloca as balas na cena do mapa atual (cada mapa tem a sua cena)
+  function colocarBalasNaCena(cena) {
+    for (const bala of balas) {
+      terminarBala(bala);
+      if (cenaDasBalas) cenaDasBalas.remove(bala.malha);
+      cena.add(bala.malha);
+    }
+    cenaDasBalas = cena;
+  }
+
+  // Monta as armas do HUD no começo da missão (miniatura de cada arma equipada)
+  function montarArmasNoHud() {
+    const armasEquipadas = obterArmasEquipadas();
+    const armasDiferentes = armasEquipadas.direita === armasEquipadas.esquerda
+      ? [armasEquipadas.direita]
+      : [armasEquipadas.direita, armasEquipadas.esquerda];
+    espacosDasArmasNoHud.forEach((espacoDaArma, indice) => {
+      const arma = armasDiferentes[indice] || null;
+      espacoDaArma.arma = arma;
+      espacoDaArma.durabilidadeMostrada = -1;
+      espacoDaArma.espaco.hidden = !arma;
+      if (arma) espacoDaArma.imagem.src = obterMiniaturaDaArma(arma.tipo) || '';
+    });
+    atualizarArmasNoHud();
+  }
+
+  // Barra de durabilidade: só mexe no HTML quando o valor muda
+  function atualizarArmasNoHud() {
+    for (const espacoDaArma of espacosDasArmasNoHud) {
+      const arma = espacoDaArma.arma;
+      if (!arma) continue;
+      const durabilidade = obterDurabilidade(arma);
+      if (durabilidade === espacoDaArma.durabilidadeMostrada) continue;
+      espacoDaArma.durabilidadeMostrada = durabilidade;
+      espacoDaArma.preenchimento.style.width = (durabilidade / obterDurabilidadeMaxima(arma)) * 100 + '%';
+      espacoDaArma.espaco.classList.toggle('quebrada', estaQuebrada(arma));
+    }
+  }
+
   // Seta em cima do inimigo da mira travada
   function mostrarMarcadorDaMira() {
     const alvo = combate.alvoTravado;
@@ -317,10 +432,33 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     setTimeout(() => numero.remove(), DURACAO_DO_NUMERO_DE_DANO);
   }
 
+  // Marca de impacto por tipo (GDD 9.6): furo (perfurante), "POW!" (contundente),
+  // clarão na boca da arma (disparo) e "BUM!" (bala de canhão explodindo)
+  function mostrarMarcaDeImpacto(x, z, classe, texto) {
+    pontoNaTela.set(x, 1.15, z).project(camera);
+    const marca = document.createElement('div');
+    marca.className = 'marcaDeImpacto ' + classe;
+    marca.textContent = texto;
+    marca.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
+    marca.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
+    camadaDosNumeros.appendChild(marca);
+    setTimeout(() => marca.remove(), DURACAO_DA_MARCA_DE_IMPACTO);
+  }
+
   function prepararEfeitosDeImpacto() {
-    combate.aoImpactar = ({ x, z, tremor, lado }) => {
-      mostrarArranhao(x, z, lado);
+    combate.aoImpactar = ({ x, z, tremor, lado, tipoDeDano, ehDoTiro }) => {
+      if (tipoDeDano === 'disparo') mostrarMarcaDeImpacto(x, z, 'claraoDoTiro', '');
+      else if (ehDoTiro && tipoDeDano === 'contundente') mostrarMarcaDeImpacto(x, z, 'explosao', 'BUM!');
+      else if (tipoDeDano === 'perfurante') mostrarMarcaDeImpacto(x, z, 'furo', '');
+      else if (tipoDeDano === 'contundente') mostrarMarcaDeImpacto(x, z, 'pancada', 'POW!');
+      else mostrarArranhao(x, z, lado);
       tremerCamera(tremor);
+    };
+    // Bala saindo: a tela pega uma bala livre e ela voa até o alvo
+    combate.aoAtirar = (tiro) => lancarBala(tiro);
+    // Arma chegou a zero de durabilidade: aviso e o HUD fica vermelho
+    combate.aoQuebrarArma = (arma) => {
+      mostrarAvisoDeGesto(TIPOS_DE_ARMA[arma.tipo].nome + ' quebrou!');
     };
     // Golpe que errou por falta de stamina: "ERROU!" cinza em cima do alvo
     combate.aoErrar = (alvo) => {
@@ -347,10 +485,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       jogador.modelo.rotation.z = 0;
       jogador.modelo.position.y = 0;
       combate = criarEstadoDeCombate();
-      // Dano de cada mão vem do facão equipado nela (GDD 11)
-      const armasEquipadas = obterArmasEquipadas();
-      combate.maos.direita.danoBase = calcularDanoDaArma(armasEquipadas.direita);
-      combate.maos.esquerda.danoBase = calcularDanoDaArma(armasEquipadas.esquerda);
+      // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
+      equiparArmasNoCombate(combate, obterArmasEquipadas());
+      colocarBalasNaCena(mapa.cena);
+      montarArmasNoHud();
       prepararEfeitosDeImpacto();
       ligarEfeitosDaMissao();
       coleta = {};
@@ -373,6 +511,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       estaAtiva = false;
       guiaDoTutorial.parar();
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
+      guardarDurabilidadeDasArmas(); // o desgaste das armas fica no save (GDD 9.7)
+      for (const bala of balas) terminarBala(bala);
       coleta = {};
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
@@ -449,7 +589,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       if (tempoDesmaiado < 0) guiaDoTutorial.atualizar(segundosDoQuadro, jogador.modelo.position, combate, mapa.bonecos);
+      atualizarBalas(segundosDesdeUltimoQuadro);
       atualizarHud();
+      atualizarArmasNoHud();
       mostrarMarcadorDaMira();
       contarTempoJogado(segundosDoQuadro);
     },

@@ -34,12 +34,15 @@ const REGRAS_DO_CAPELOBO = {
   distanciaMinimaDoJogador: 1.5,
   // Couro grosso: fora da janela de vulnerabilidade (preso ou recuperando) leva só metade do dano
   proporcaoDoDanoProtegido: 0.5,
+  // Tipos de dano (GDD 9.6): pelo grosso resiste a corte, pancada atravessa [PROPOSTA]
+  fraquezas: { cortante: 0.75, perfurante: 1, contundente: 1.3 },
   proporcaoDeVidaParaInvocar: 0.5,
   pausaEntreAtaques: 0.5, // segundos andando antes de poder atacar de novo
   proporcaoDeVidaCansado: 0.15, // abaixo disso fica cansado
   ritmoQuandoCansado: 0.55, // cansado, o tempo dele passa a 55%: anda, vira e ataca mais devagar
   vidaPerdidaComTodosOsMachucados: 0.85, // perdeu 85% (ficou cansado): todos os machucados à mostra
 };
+const PERFURANTE_ATRAVESSA_A_PROTECAO = 0.5; // perfurante: ignora metade da proteção do couro
 // Ofego do chefe cansado: respirações por segundo (o peito sobe e desce) e uma nuvem a cada bafo
 const RESPIRACOES_POR_SEGUNDO_CANSADO = 2.2;
 const SUAVIDADE_DO_CANSACO = 3; // quão rápido entra na pose de cansado
@@ -131,10 +134,13 @@ export function criarCapelobo(cena, x, z, opcoes) {
     aoSerDerrotado: null, // a tela coloca aqui: mostrar o aviso de vitória
 
     // Chamado pelo combate (mesma forma dos bonecos e mobs)
-    receberGolpe(dano, frenteX, frenteZ, forca = 0) {
+    // tipoDeDano: multiplica pelas fraquezas. Perfurante atravessa metade da proteção do couro.
+    receberGolpe(dano, frenteX, frenteZ, forca = 0, tipoDeDano = 'cortante') {
       if (!chefe.podeSerAcertado) return;
       const estaVulneravel = chefe.estado === estadoPreso || chefe.estado === estadoRecuperando;
-      const danoReal = Math.round(estaVulneravel ? dano : dano * regras.proporcaoDoDanoProtegido);
+      let protecao = estaVulneravel ? 1 : regras.proporcaoDoDanoProtegido;
+      if (tipoDeDano === 'perfurante') protecao += (1 - protecao) * PERFURANTE_ATRAVESSA_A_PROTECAO;
+      const danoReal = Math.round(dano * protecao * (regras.fraquezas[tipoDeDano] ?? 1));
       chefe.vida -= danoReal;
       chefe.tranco = 0.6 + 0.4 * forca;
       atualizarMachucados(chefe, machucados);
@@ -143,6 +149,15 @@ export function criarCapelobo(cena, x, z, opcoes) {
         chefe.viuOJogador = true;
         mudarDeEstado(chefe, estadoPerseguindo);
       }
+      if (chefe.vida <= 0) mudarDeEstado(chefe, estadoDerrotado);
+    },
+
+    // Dano sem tranco (sangramento do corte)
+    perderVida(dano) {
+      if (!chefe.podeSerAcertado) return;
+      chefe.vida -= dano;
+      atualizarMachucados(chefe, machucados);
+      chefe.aoLevarGolpe?.(dano, chefe, true);
       if (chefe.vida <= 0) mudarDeEstado(chefe, estadoDerrotado);
     },
 

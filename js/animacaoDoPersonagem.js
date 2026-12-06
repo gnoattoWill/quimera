@@ -313,3 +313,36 @@ export function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0) {
     misturar(partes.cabeca.rotation, 'y', sinal * 0.35, extensao);
   }
 }
+
+// Tiro (pistola ou canhão, com a mira travada): o braço sobe esticado para a frente, apontando
+// o cano para o alvo; no disparo, o coice joga o braço para cima e o tronco para trás.
+// - mira (0 a 1): quanto o braço já subiu;
+// - coice (0 a 1): o tranco do disparo;
+// - duasMaos: canhão, a outra mão ajuda a segurar.
+// lado: 'esquerda' ou 'direita' (qual mão atira; o canhão fica na direita).
+export function aplicarPoseDeTiro(partes, lado, mira, coice, duasMaos = false) {
+  if (!partes || mira <= 0) return;
+  const ehDireita = lado === 'direita';
+  const sinal = ehDireita ? -1 : 1;
+  const ombroQueAtira = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
+  const cotoveloQueAtira = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
+  const ombroDoOutroLado = ehDireita ? partes.ombroEsquerdo : partes.ombroDireito;
+  const cotoveloDoOutroLado = ehDireita ? partes.cotoveloEsquerdo : partes.cotoveloDireito;
+  // Braço esticado na frente, um pouco para o meio (o cano fica na frente do peito)
+  misturar(ombroQueAtira.rotation, 'x', -1.5 - 0.45 * coice, mira);
+  misturar(ombroQueAtira.rotation, 'z', -sinal * 0.15, mira);
+  misturar(cotoveloQueAtira.rotation, 'x', -0.05 - 0.35 * coice, mira);
+  if (duasMaos) {
+    // A outra mão vai segurar o cano por baixo
+    misturar(ombroDoOutroLado.rotation, 'x', -1.2 - 0.3 * coice, mira);
+    misturar(ombroDoOutroLado.rotation, 'z', sinal * 0.45, mira);
+    misturar(cotoveloDoOutroLado.rotation, 'x', -0.6, mira);
+  } else {
+    misturar(ombroDoOutroLado.rotation, 'x', 0.15, mira);
+    misturar(cotoveloDoOutroLado.rotation, 'x', -0.9, mira);
+  }
+  // De lado para o alvo, firme; o coice empurra o tronco para trás
+  misturar(partes.tronco.rotation, 'y', sinal * 0.35, mira);
+  misturar(partes.tronco.rotation, 'x', -0.12 * coice, mira);
+  misturar(partes.cabeca.rotation, 'y', -sinal * 0.3, mira);
+}

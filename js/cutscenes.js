@@ -158,7 +158,7 @@ export function criarCenaDeForjarArma({ ferreiro, arma, nomeDaArma, iconeDaArma,
       if (!vitrine.visible) {
         vitrine.visible = true;
         camada.classList.add('textoEmbaixo'); // o modelo 3D gira no meio; o nome vai para baixo
-        mostrarDestaque(iconeDaArma, nomeDaArma + '!', 'Novo facão forjado');
+        mostrarDestaque(iconeDaArma, nomeDaArma + '!', 'Nova arma forjada');
         iconeGrande.hidden = true; // o modelo 3D já aparece no lugar do ícone
       }
       const desdeQueApareceu = tempo - MOMENTO_DA_ARMA_PRONTA;
