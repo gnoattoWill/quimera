@@ -2,6 +2,7 @@
 // Cada item gira e flutua um pouco, para chamar a atenção, e é pego quando o jogador passa perto.
 // Os modelos já criados são reaproveitados (os itens pegos ficam escondidos esperando a próxima vez).
 import { criarModeloDaCarne } from './carne.js';
+import { obterAlturaDoChao } from './terreno.js';
 import { criarModeloDaParteDoCapelobo } from './capelobo.js';
 import { criarModeloDaSucataDeLatao, criarModeloDaErvaMedicinal, criarModeloDoFungoDeArvore } from './materiais.js';
 
@@ -51,7 +52,7 @@ export function criarItensNoChao(cena, opcoes) {
     }
     item.estaNoChao = true;
     item.tempo = 0;
-    item.modelo.position.set(x, 0, z);
+    item.modelo.position.set(x, obterAlturaDoChao(x, z), z);
     item.modelo.visible = true;
   }
 

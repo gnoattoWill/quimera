@@ -37,10 +37,10 @@
 - [x] 16.9. Recarga segurando o toque (1 tiro por carga), coronhada da pistola e clava do canhão sem mira, armas de 2 mãos seguradas com as duas mãos, pistola e canhão do século XVII e corrida mais rápida no HUB (GDD 3.1, 9.1, 9.6 e 11.2).
 - [x] 16.10. Tiros mais fortes (pistola 2,5x, canhão 3x), pistola e canhão maiores, canhão sem cabo (tacape pela parte fina e abraçado para atirar), animação de recarga, corrida ainda mais rápida no HUB e modo de teste com todas as armas (GDD 3.1, 9.1 e 11.2).
 - [x] 16.11. Coleta com 1 golpe, armas de 2 mãos apoiadas no ombro, sequência de golpes com animações próprias (facão: corte e estocada; espadão: diagonal, horizontal e estocada) e espadão com cara de facão gigante (GDD 9.1, 9.2, 10.1 e 11.2).
-- [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
+- [x] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos: Capelobo e Facão do Capelobo envenenam, Erva medicinal protege do veneno (GDD 9.5 e 10.2).
 
 ## Mundo
-- [ ] 18. Mapa grande do Cerrado com quadrantes, caminhos, cavernas, morros e arenas.
+- [x] 18. Mapa grande do Cerrado com quadrantes, caminhos, cavernas, morros e arenas.
 - [ ] 19. Demais biomas e chefes, um por vez.
 
 ## Arte e publicação

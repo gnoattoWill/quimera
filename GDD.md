@@ -291,13 +291,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - Liberada: "★ Cerrado (1/3)" (completas/total). Tocar abre a lista de missões, com **✓** nas já completadas (dá para repetir; repetir não conta de novo).
   - **Dificuldades não disponíveis não aparecem** (decisão do dono): nem as trancadas nem as liberadas que ainda não têm missões.
   - **Treino:** mapa de teste sem objetivo; não conta para o desbloqueio.
-- **Missões atuais (provisórias até o mapa do Cerrado, etapa 18):**
+- **Missões atuais** (desde a etapa 18 no mapa grande do Cerrado, 13.1.1):
 
 | Dificuldade | Missão | Tipo | Mapa | Objetivo |
 |---|---|---|---|---|
-| ★ Cerrado | Caçada: 3 seriemas | Caçada | mapa de teste | matar 3 seriemas (as que voltam a aparecer também contam) |
-| ★ Cerrado | Coleta: 3 carnes | Coleta | mapa de teste | pegar 3 carnes |
-| ★ Cerrado | Chefe: Capelobo | Chefe | arena do Capelobo | derrotar o Capelobo |
+| ★ Cerrado | Caçada: 3 seriemas | Caçada | Cerrado | matar 3 seriemas (as que voltam a aparecer também contam) |
+| ★ Cerrado | Coleta: 3 carnes | Coleta | Cerrado | pegar 3 carnes |
+| ★ Cerrado | Chefe: Capelobo | Chefe | Cerrado (Arena do Capelobo, nordeste) | derrotar o Capelobo |
 | ★★ a ★★★★★ | (ainda sem missões) | | | |
 
 - Completar 2 das 3 missões de ★ libera ★★.
@@ -384,16 +384,21 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - A tela **escurece** com **"DESMAIOU..."** em vermelho.
   - Ele **acorda no próprio tanque** do HUB com a mesma cena do despertar (vidro descendo, água vazando) e aparece o aviso "Desmaiou! Perdeu o que coletou".
 
-### 9.5 Efeitos de status [PROPOSTA nos detalhes]
-| Status | Efeito |
-|---|---|
-| **Fogo** | dano rápido por poucos segundos |
-| **Veneno** | dano lento por mais tempo |
-| **Paralisia** | não consegue se mover nem atacar por um instante |
+### 9.5 Efeitos de status (etapa 17)
+| Status | Efeito | No jogador [PROPOSTA] | Nos inimigos (vindo da arma) [PROPOSTA] |
+|---|---|---|---|
+| 🔥 **Fogo** | dano rápido por poucos segundos | 4 a cada 0,5 s, por 3 s | 30% do dano do golpe, em pulsos de 0,5 s por 3 s |
+| ☠️ **Veneno** | dano lento por mais tempo | 2 por segundo, por 8 s | 40% do dano do golpe, em pulsos de 1 s por 8 s |
+| ⚡ **Paralisia** | não consegue se mover nem atacar por um instante | 1 s (o golpe em andamento para) | 1 s parado, sem atacar |
 
-- Afetam o jogador e os inimigos.
+- Afetam o jogador e os inimigos. Pegar o mesmo status de novo **não soma**: só volta o tempo para o começo.
 - Chefes podem causar status com seus ataques (ver biomas).
-- **Facões feitos de um chefe têm o mesmo status que ele.** Exemplo: o facão da Mula-sem-cabeça causa fogo.
+- **Capelobo envenena** (decisão do dono): a **garrada cravada** e o **giro** (os ataques com as garras) passam veneno quando acertam. A língua e a investida não.
+- **Facões feitos de um chefe têm o mesmo status que ele.** O **Facão do Capelobo envenena** (decisão do dono); o facão da Mula-sem-cabeça vai causar fogo. A descrição da arma no Baú e no Ferreiro mostra o status (ex.: "☠️ veneno").
+- **Na tela:** ícone do status embaixo dos efeitos do prato, com uma barrinha do tempo que falta (pisca no último segundo). Cada pulso mostra o número subindo em cima de quem levou: verde no veneno, laranja no fogo (o sangramento continua vermelho).
+- Os status **somem** ao desmaiar e quando a missão é cumprida (na contagem do fim não se leva mais dano).
+- **Comida que protege** (decisão do dono): a **Erva medicinal** também corta o **dano do veneno pela metade** (duas ervas: sobra 1/4). No HUD aparece 🛡️☠️. Proteções contra fogo e paralisia virão com os materiais dos outros biomas.
+- Fogo e paralisia já funcionam no código (`js/status.js`), esperando os próximos chefes.
 
 ### 9.6 Tipos de dano (etapa 16.8)
 Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os inimigos têm **fraquezas** (multiplicam o dano) (decisão do dono).
@@ -425,7 +430,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 |---|---|
 | **Metais** | melhorias de facões |
 | **Ervas** | ingrediente do prato (Erva medicinal) |
-| **Fungos** | ingrediente do prato (Fungo de árvore; itens de status na etapa 17) |
+| **Fungos** | ingrediente do prato (Fungo de árvore) |
 | **Carne** (drop dos mobs) | ingrediente do prato |
 | **Partes de chefes** | forjar facões novos e melhorar o facão do mesmo chefe (Capelobo: pelo e garra) |
 
@@ -443,7 +448,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 - **Como coletar:** bater no ponto de coleta. **Um golpe basta** (etapa 16.11, decisão do dono): ele treme e solta o material no chão (gira e flutua, igual à carne) e some. O jogador pega passando perto. Os pontos voltam toda vez que o jogador entra no mapa.
 - Os pontos de coleta **também entram na mira travada** (decisão do dono), como os inimigos: a seta aparece em cima deles e a mira solta quando o ponto some. O golpe e a stamina valem igual (pode errar).
-- **Onde (provisório até o mapa do Cerrado, etapa 18):** 6 pontos no mapa de teste (2 de cada) e 4 na arena do Capelobo.
+- **Onde (etapa 18):** 12 pontos espalhados pelo mapa do Cerrado (13.1.1): sucata perto da ferrovia e no Campo das Chaminés, erva e fungo nas Veredas (o fungo fica em cima da chapada), alguns em cima das chapadas. O mapa de teste (Treino) ainda tem 6 pontos.
 - O material pego vai para o **inventário** ao voltar ao HUB (e se perde no desmaio), como a carne.
 - Visualizador: `index.html?visualizar=materiais` (pontos atrás, materiais soltos na frente).
 - Materiais dos outros biomas: [A DEFINIR]
@@ -461,10 +466,10 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 |---|---|
 | 🍖 **Carne** | +30 de vida máxima |
 | 🍄 **Fungo de árvore** | +25% de dano |
-| 🌿 **Erva medicinal** | +20% de velocidade |
+| 🌿 **Erva medicinal** | +20% de velocidade e **metade do dano do veneno** (ver 9.5) |
 
 - **Vida máxima:** a missão já começa com a barra cheia na vida nova (ex.: 130 / 130).
-- Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos [A DEFINIR: se também viram ingredientes do prato].
+- **Status no prato (etapa 17, decisão do dono):** os ingredientes podem **proteger** contra um status (ver 9.5). Por enquanto só a Erva medicinal (veneno).
 
 ## 11. Progressão
 1. O jogador derrota um chefe.
@@ -548,13 +553,13 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 ## 12.2 Capelobo (primeiro chefe)
 - **Visual:** tamanduá-bandeira gigante e monstruoso, andando curvado sobre duas pernas, ~2,7 m. Braços compridos com antebraços enormes, **três garras de osso** gigantes em cada mão, pulseiras de latão, focinho comprido com anel de latão, olhos pequenos que brilham, faixa preta e branca no ombro, crina pálida nas costas e um rabo enorme de bandeira. ~900 triângulos. Visualizador: `index.html?visualizar=capelobo` (o botão de expressão troca as poses de ataque).
 - **Vida:** 1500 [PROPOSTA]. Vira devagar e anda mais devagar que o jogador: dá para rodear.
-- **Estados:** patrulhando → perseguindo (vê a 9 m) → telegrafando → atacando → preso ou recuperando → perseguindo. Com **metade da vida**, uma vez: **invocando**. Vida zerada: **derrotado**. Sem fuga por enquanto (a arena é pequena; a fuga entra com os mapas grandes).
+- **Estados:** patrulhando → perseguindo (vê a 9 m) → telegrafando → atacando → preso ou recuperando → perseguindo. Com **metade da vida**, uma vez: **invocando**. Vida zerada: **derrotado**. Sem fuga por enquanto (fica na arena do mapa do Cerrado; a fuga entre áreas fica para depois).
 - **Ataques** [PROPOSTA nos valores]:
 
 | Ataque | Quando | Aviso | O que faz | Dano | Depois |
 |---|---|---|---|---|---|
-| **Garrada cravada** | jogador a até 3 m | 0,85 s: ergue os braços | crava as garras na frente (2 m à frente, raio 1,4 m) | 25 | **preso 2,8 s** (garras no chão, puxando) |
-| **Giro de garras** | jogador colado (até 2,4 m) | 0,75 s: fica em pé | gira 2 voltas com os braços abertos (raio 2,9 m) | 20 | tonto 1 s |
+| **Garrada cravada** | jogador a até 3 m | 0,85 s: ergue os braços | crava as garras na frente (2 m à frente, raio 1,4 m) | 25 + ☠️ veneno | **preso 2,8 s** (garras no chão, puxando) |
+| **Giro de garras** | jogador colado (até 2,4 m) | 0,75 s: fica em pé | gira 2 voltas com os braços abertos (raio 2,9 m) | 20 + ☠️ veneno | tonto 1 s |
 | **Língua** | jogador a 3,4–5,2 m | 0,6 s: mira com o focinho, a pontinha da língua aparece | a língua estica 4,6 m em linha reta e volta | 15 | 0,6 s parado |
 | **Investida** | jogador a mais de 5,5 m | 0,9 s: abaixa, raspa o pé | corre em linha reta (10 m/s, até 1,3 s); se bater numa pedra ou na borda, para | 20 | tonto 1,4 s |
 
@@ -570,9 +575,6 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 - **Armadilha de espinhos**: escondida → aviso (pontas aparecem tremendo) → espinhos em cima (15 de dano) → desce, em ciclo.
 - Ao zerar a vida, por enquanto a vida só enche de novo (o desmaio é a etapa 12).
 
-### 13.0.1 Arena do Capelobo (provisória até o mapa do Cerrado, etapa 18)
-- Arena aberta de chão de terra queimada, céu de fuligem, pedras em volta e **cupinzeiros-chaminés** com canos de latão (servem de cobertura).
-- O jogador entra de um lado, o Capelobo patrulha do outro. Toda vez que o jogador entra, o Capelobo está de pé de novo.
 
 - **Grandes**, divididos em **quadrantes** e ligados por caminhos.
 - **Elementos:** caminhos, bifurcações, cavernas, morros, montanhas e arenas, que são as áreas abertas para lutar com chefes.
@@ -585,6 +587,28 @@ Distribuição sugerida: ★1 Cerrado · ★2 Caatinga · ★3 Pantanal e Pampa 
 **Cerrado — "Chapada das Caldeiras"**
 Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes foram transformados em chaminés de fornalhas mortas. Uma ferrovia a vapor corta o mapa, com vagões tombados virando ninho de mobs. As veredas de buritis em volta de canos vazando são os únicos pontos verdes. Céu alaranjado de fuligem.
 - Chefe: **Capelobo** (tamanduá-bandeira + criatura do folclore), com garras enormes que crava no chão e ficam presas. Arma: **garras**. Detalhes em 12.2.
+
+#### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js`)
+- **Tamanho:** cerca de 96 × 96 m, dividido em **4 quadrantes** por uma cruz de **paredões de pedra** (3 m de altura: baixos para a câmera ver o jogador por cima). Neblina alaranjada esconde o que está longe.
+- **Quadrantes:**
+
+| Quadrante | Nome | O que tem |
+|---|---|---|
+| Sudoeste | Acampamento da Ferrovia | onde o jogador chega; trilhos e 3 vagões tombados, um morro |
+| Sudeste | Campo das Chaminés | cupinzeiros-chaminés, sucata e uma **chapada com rampa** (seriema e sucata lá em cima) |
+| Noroeste | Veredas de Buritis | o único verde: poças, buritis e canos de latão vazando; **chapada de 2 andares** com rampas, fungos em cima |
+| Nordeste | Arena do Capelobo | área aberta cercada de pedras, com 2 entradas e cupinzeiros de cobertura |
+
+- **Ligações entre quadrantes:** caminhos de terra batida (mais clara) com bifurcações; 2 **passagens abertas** (sudoeste ↔ noroeste e sudoeste ↔ sudeste) e 2 **cavernas** (túneis por baixo do paredão: sudeste ↔ arena e noroeste ↔ arena).
+- **Chão com altura** (`js/terreno.js`): todos que andam (jogador, seriemas, Capelobo) seguem a altura do chão.
+  - **Chapadas e paredões:** a parede bloqueia; **só se sobe pelas rampas** e dá para lutar lá em cima (decisão do dono). Degrau maior que 0,45 m não passa: quem bate na parede desliza ao longo dela.
+  - **Morros:** subida suave, dá para andar por cima de qualquer lado.
+  - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo (um em cima da chapada, outro embaixo).
+  - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
+- **Cavernas: túnel com teto que some** (decisão do dono): ao entrar, o teto fica quase transparente e a luz diminui, para o jogador se ver lá dentro; ao sair, volta ao normal.
+- **Sem orientação** (decisão do dono): nada de seta nem minimapa; o jogador se guia pelos caminhos e pelo cenário de cada quadrante.
+- **Missões:** as 3 do ★ Cerrado acontecem aqui. O Capelobo fica sempre na arena (em qualquer missão do mapa); seriemas espalhadas pelos quadrantes (8) e voltam a aparecer como antes.
+- **Desempenho:** as peças repetidas (blocos de pedra, árvores, trilhos, pedras) são juntadas numa malha só por cor, com um contorno só por cor.
 
 **Caatinga — "Sertão de Latão"**
 Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas.

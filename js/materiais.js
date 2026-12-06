@@ -7,6 +7,7 @@
 // no chão (igual à carne) e some até a próxima vez que o jogador entrar no mapa.
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
+import { obterAlturaDoChao } from './terreno.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
@@ -197,7 +198,7 @@ export function criarPontosDeColeta(cena, obstaculos, lista, opcoes) {
   const pontos = lista.map(([tipo, x, z]) => {
     const regras = TIPOS_DE_PONTO_DE_COLETA[tipo];
     const { modelo, corpo } = regras.criar(opcoes);
-    modelo.position.set(x, 0, z);
+    modelo.position.set(x, obterAlturaDoChao(x, z), z);
     modelo.rotation.y = x * 1.3 + z;
     cena.add(modelo);
     const obstaculo = { x, z, raio: regras.raio };

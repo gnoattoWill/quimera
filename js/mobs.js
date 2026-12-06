@@ -10,6 +10,7 @@
 //   (mobs invocados por chefes não voltam: ficam guardados até a próxima invocação)
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { manterDentroDoMapa } from './jogador.js';
+import { obterAlturaDoChao } from './terreno.js';
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
@@ -56,9 +57,13 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
   }
   for (const mob of mobs) cena.add(mob.modelo);
 
-  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z), soltarItens(tipos, x, z) }
+  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, status), soltarItens(tipos, x, z) }
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
     for (const mob of mobs) {
+      if (mob.tempoParalisado > 0 && mob.podeSerAcertado) {
+        mob.tempoParalisado -= segundosDesdeUltimoQuadro;
+        continue;
+      }
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
       if (mob.carneParaSoltar) {
@@ -95,7 +100,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
 
 function criarSeriema(x, z, opcoes) {
   const { modelo, partes } = criarModeloDaSeriema(opcoes);
-  modelo.position.set(x, 0, z);
+  modelo.position.set(x, obterAlturaDoChao(x, z), z);
   const mob = {
     modelo,
     partes,
@@ -123,6 +128,10 @@ function criarSeriema(x, z, opcoes) {
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
+    tempoParalisado: 0, // paralisia (GDD 9.5): fica parado, sem atacar
+    paralisar(segundos) {
+      mob.tempoParalisado = Math.max(mob.tempoParalisado, segundos);
+    },
 
     tempoAtordoada: REGRAS_DA_SERIEMA.tempoAtordoada, // muda com o tipo de dano do golpe
 
@@ -139,11 +148,12 @@ function criarSeriema(x, z, opcoes) {
       mudarDeEstado(mob, mob.vida <= 0 ? estadoMorrendo : estadoAtordoado);
     },
 
-    // Dano sem tranco (sangramento do corte): só perde vida e mostra o número
-    perderVida(dano) {
+    // Dano sem tranco (sangramento do corte, veneno, fogo): só perde vida e mostra o número.
+    // estilo: 'sangue', 'veneno' ou 'fogo'
+    perderVida(dano, estilo = 'sangue') {
       if (!mob.podeSerAcertado) return;
       mob.vida -= dano;
-      mob.aoLevarGolpe?.(dano, mob, true);
+      mob.aoLevarGolpe?.(dano, mob, estilo);
       if (mob.vida <= 0) mudarDeEstado(mob, estadoMorrendo);
     },
   };
@@ -299,7 +309,7 @@ function estadoMorrendo(mob, contexto, segundos) {
   moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
   const tombo = Math.min(mob.tempoNoEstado / DURACAO_DO_TOMBO, 1);
   mob.modelo.rotation.z = tombo * tombo * 1.5;
-  mob.modelo.position.y = -0.15 * tombo;
+  mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z) - 0.15 * tombo;
   if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
     mob.modelo.visible = false;
     mob.carneParaSoltar = true;
@@ -331,7 +341,7 @@ function colocarMobEmCasa(mob, x, z) {
   mob.casa = { x, z };
   mob.x = x;
   mob.z = z;
-  mob.modelo.position.set(x, 0, z);
+  mob.modelo.position.set(x, obterAlturaDoChao(x, z), z);
   mob.modelo.rotation.z = 0;
   mob.modelo.scale.setScalar(1);
   mob.modelo.visible = true;

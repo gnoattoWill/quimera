@@ -1,7 +1,7 @@
 // Tela de missão: o jogador escolhe uma missão no Quadro de missões (missoes.js) e luta num mapa.
-// Por enquanto há dois mapas (provisórios até os mapas de verdade, etapa 18):
+// Mapas:
 // - 'mapaDeTeste' (etapa 8): bonecos, armadilha e seriemas;
-// - 'arenaDoCapelobo' (etapa 11): o primeiro chefe.
+// - 'cerrado' (etapa 18): o mapa grande do Cerrado, com as missões de caçada, coleta e o Capelobo.
 // O que é coletado (carne, partes de chefe) vai para o inventário ao voltar ao HUB.
 // Fim da missão (etapa 12, GDD 8 e 9.4):
 // - objetivo da missão cumprido (caçada, coleta ou chefe, etapa 13): a missão fica marcada
@@ -23,7 +23,7 @@
 // ligam os efeitos no começo da missão (o treino não usa nem gasta os efeitos).
 import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
-import { criarArenaDoCapelobo } from './arenaDoCapelobo.js';
+import { criarMapaDoCerrado } from './mapaDoCerrado.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarItensNoChao, NOMES_DOS_ITENS } from './coleta.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
@@ -38,12 +38,14 @@ import {
   usarEfeitosDaProximaMissao, guardarDurabilidadeDasArmas,
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
+import { TIPOS_DE_STATUS, ORDEM_DOS_STATUS } from './status.js';
+import { definirTerreno, obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { TREINO } from './missoes.js';
 import { criarGuiaDoTutorial } from './tutoriaisDeMissao.js';
 import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
 import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
-  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
+  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador, aplicarStatusNoJogador, limparStatusDoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
   travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens,
   STAMINA_MAXIMA, equiparArmasNoCombate, acertarTiro, recarregarArmas,
@@ -73,7 +75,7 @@ const MATERIAL_DA_BALA = new THREE.MeshBasicMaterial({ color: 0x2a2030 });
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
 const CRIADORES_DOS_MAPAS = {
   mapaDeTeste: criarMapaDeTeste,
-  arenaDoCapelobo: criarArenaDoCapelobo,
+  cerrado: criarMapaDoCerrado,
 };
 const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
@@ -116,6 +118,18 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
   iconeDoEfeitoDeDano.textContent = ICONES_DOS_EFEITOS.dano;
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
+  const iconeDaProtecaoContraVeneno = document.getElementById('buffDeProtecao');
+  iconeDaProtecaoContraVeneno.textContent = ICONES_DOS_EFEITOS.protecaoContraVeneno + TIPOS_DE_STATUS.veneno.icone;
+  // Status no jogador (GDD 9.5): um ícone por status, com a barrinha do tempo que falta
+  const statusNoHud = {};
+  for (const tipo of ORDEM_DOS_STATUS) {
+    const elemento = document.createElement('div');
+    elemento.className = 'statusNoHud ' + tipo;
+    elemento.innerHTML = '<span>' + TIPOS_DE_STATUS[tipo].icone + '</span><div class="tempoDoStatus"><div></div></div>';
+    elemento.hidden = true;
+    document.getElementById('statusDoJogador').append(elemento);
+    statusNoHud[tipo] = { elemento, barra: elemento.querySelector('.tempoDoStatus div'), estaAparecendo: false, estaAcabando: false };
+  }
   // Armas no HUD: miniatura e barra de durabilidade de cada mão (arma de 2 mãos: uma só)
   const armasNoHud = document.getElementById('armasNoHud');
   const espacosDasArmasNoHud = [];
@@ -150,12 +164,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     limiteDoMapa: 0,
     obstaculos: [],
     mobsDoMapa: null,
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08) {
+    // status (opcional): o ataque passa fogo, veneno ou paralisia (GDD 9.5)
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, status = null) {
       // Desmaiado ou com o objetivo cumprido, não leva mais dano
       if (tempoDesmaiado >= 0 || tempoDaContagemDoFim > 0) return;
+      // Um em cima do planalto e o outro embaixo: o ataque não alcança
+      if (Math.abs(obterAlturaDoChao(origemX, origemZ) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
       if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ)) {
         mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
         tremerCamera(tremor);
+        if (status) aplicarStatusNoJogador(combate, status);
       }
     },
     soltarItens(tipos, x, z) {
@@ -176,10 +194,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
       novoMapa.itensNoChao = criarItensNoChao(novoMapa.cena, OPCOES_DOS_MAPAS);
       for (const boneco of novoMapa.bonecos) {
-        boneco.aoLevarGolpe = (dano, quem, ehSangramento) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, ehSangramento ? 'sangue' : 'leve');
+        // estiloDoPulso: 'sangue', 'veneno' ou 'fogo' (dano em pulsos); vazio = golpe
+        boneco.aoLevarGolpe = (dano, quem, estiloDoPulso) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, estiloDoPulso || 'leve');
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
-        mob.aoLevarGolpe = (dano, quem, ehSangramento) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, ehSangramento ? 'sangue' : 'leve');
+        mob.aoLevarGolpe = (dano, quem, estiloDoPulso) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, estiloDoPulso || 'leve');
         mob.aoMorrer = () => {
           if (missao.tipo === 'cacada') avancarMissao();
           guiaDoTutorial.avisarQueMobMorreu();
@@ -191,7 +210,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
-        chefe.aoLevarGolpe = (dano, quem, ehSangramento) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, ehSangramento ? 'sangue' : 'leve');
+        chefe.aoLevarGolpe = (dano, quem, estiloDoPulso) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, estiloDoPulso || 'leve');
         chefe.aoSerDerrotado = () => {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + ' DERROTADO!';
           avisoDeVitoria.hidden = false;
@@ -203,6 +222,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     }
     if (mapa) mapa.cena.remove(jogador.modelo);
     mapa = mapasCriados[idDoMapa];
+    definirTerreno(mapa.terreno || null); // chão com altura (mapa do Cerrado) ou plano
     mapa.cena.add(jogador.modelo);
     itensNoChao = mapa.itensNoChao;
     itensNoChao.esvaziar();
@@ -260,6 +280,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   function comecarContagemDoFim() {
     if (tempoDaContagemDoFim > 0 || tempoDesmaiado >= 0) return;
     tempoDaContagemDoFim = DURACAO_DA_CONTAGEM_DO_FIM;
+    limparStatusDoJogador(combate); // na contagem não leva mais dano (nem do veneno)
     contagemDoFim.hidden = false;
     botaoVoltarNoFimDaMissao.hidden = false;
   }
@@ -279,6 +300,27 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     ligarEfeitosDosItens(combate, efeitos);
     iconeDoEfeitoDeDano.hidden = efeitos.dano <= 0;
     iconeDoEfeitoDeVelocidade.hidden = efeitos.velocidade <= 0;
+    iconeDaProtecaoContraVeneno.hidden = efeitos.venenoRecebido >= 1;
+  }
+
+  // Ícones dos status no HUD: só mexe no HTML quando algo muda (a barrinha muda todo quadro)
+  function mostrarStatusNoHud() {
+    for (const tipo of ORDEM_DOS_STATUS) {
+      const hudDoStatus = statusNoHud[tipo];
+      const tempoQueFalta = combate.status[tipo].tempoQueFalta;
+      const estaAtivo = tempoQueFalta > 0;
+      if (estaAtivo !== hudDoStatus.estaAparecendo) {
+        hudDoStatus.estaAparecendo = estaAtivo;
+        hudDoStatus.elemento.hidden = !estaAtivo;
+      }
+      if (!estaAtivo) continue;
+      hudDoStatus.barra.style.transform = 'scaleX(' + (tempoQueFalta / TIPOS_DE_STATUS[tipo].duracao).toFixed(3) + ')';
+      const estaAcabando = tempoQueFalta < 1;
+      if (estaAcabando !== hudDoStatus.estaAcabando) {
+        hudDoStatus.estaAcabando = estaAcabando;
+        hudDoStatus.elemento.classList.toggle('acabando', estaAcabando);
+      }
+    }
   }
 
   // Vida zerada: perde o controle e cai. A coleta será perdida.
@@ -290,6 +332,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.empurrao = null;
     combate.alvoTravado = null;
     combate.estaEmModoDeAtaque = false;
+    limparStatusDoJogador(combate);
     jogador.modelo.visible = true;
   }
 
@@ -299,7 +342,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     tempoDesmaiado += segundosDoQuadro;
     const tombo = Math.min(tempoDesmaiado / DURACAO_DO_TOMBO, 1);
     jogador.modelo.rotation.z = tombo * tombo * 1.45;
-    jogador.modelo.position.y = 0.12 * tombo;
+    jogador.modelo.position.y = obterAlturaDoChao(jogador.modelo.position.x, jogador.modelo.position.z) + 0.12 * tombo;
     if (tempoAntes < MOMENTO_DE_ESCURECER && tempoDesmaiado >= MOMENTO_DE_ESCURECER) escurecerTela('DESMAIOU...');
     if (tempoAntes < MOMENTO_DE_IR_PARA_O_TANQUE && tempoDesmaiado >= MOMENTO_DE_IR_PARA_O_TANQUE) {
       aoDesmaiar();
@@ -316,6 +359,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // Stamina: fica laranja piscando quando os golpes já podem errar
     preenchimentoDaStamina.style.width = (combate.stamina / STAMINA_MAXIMA) * 100 + '%';
     preenchimentoDaStamina.classList.toggle('staminaBaixa', medirChanceDeAcerto(combate) < 1);
+    mostrarStatusNoHud();
   }
 
   function lancarBala(tiro) {
@@ -328,7 +372,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     bala.tempo = 0;
     bala.tiro = tiro;
     bala.malha.geometry = tiro.ehCanhao ? GEOMETRIA_DA_BALA_DE_CANHAO : GEOMETRIA_DA_BALA;
-    bala.malha.position.set(tiro.deX, ALTURA_DA_BALA, tiro.deZ);
+    bala.malha.position.set(tiro.deX, obterAlturaDoChao(tiro.deX, tiro.deZ) + ALTURA_DA_BALA, tiro.deZ);
     bala.malha.visible = true;
   }
 
@@ -351,6 +395,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       } else {
         posicao.x += (distanciaX / distancia) * passo;
         posicao.z += (distanciaZ / distancia) * passo;
+        // Sobe ou desce aos poucos até a altura do alvo (planaltos)
+        const alturaDoAlvo = obterAlturaDoChao(tiro.alvo.x, tiro.alvo.z) + ALTURA_DA_BALA;
+        posicao.y += (alturaDoAlvo - posicao.y) * Math.min(1, passo / distancia);
       }
     }
   }
@@ -414,7 +461,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     const alvo = combate.alvoTravado;
     marcadorDaMira.hidden = !alvo;
     if (!alvo) return;
-    pontoNaTela.set(alvo.x, (alvo.alturaDoNumero ?? ALTURA_DO_MARCADOR_EM_MOBS) + 0.4, alvo.z).project(camera);
+    pontoNaTela.set(alvo.x, obterAlturaDoChao(alvo.x, alvo.z) + (alvo.alturaDoNumero ?? ALTURA_DO_MARCADOR_EM_MOBS) + 0.4, alvo.z).project(camera);
     marcadorDaMira.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
     marcadorDaMira.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
   }
@@ -422,7 +469,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Marca do corte de facão (1 risco, estilo quadrinho) no ponto do golpe.
   // A mão direita corta de cima à direita para baixo à esquerda; a esquerda, espelhado.
   function mostrarArranhao(x, z, lado) {
-    pontoNaTela.set(x, 1.15, z).project(camera);
+    pontoNaTela.set(x, obterAlturaDoChao(x, z) + 1.15, z).project(camera);
     const arranhao = document.createElement('div');
     arranhao.className = 'arranhao' + (lado === 'esquerda' ? ' espelhado' : '');
     arranhao.style.width = TAMANHO_DO_ARRANHAO + 'px';
@@ -437,7 +484,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Número de dano subindo e sumindo em cima do que levou o golpe.
   // estilo: 'leve' (dano normal), 'carne' (item pego) ou 'errou' (golpe que errou)
   function mostrarNumeroDeDano(dano, x, altura, z, estilo = 'leve') {
-    pontoNaTela.set(x, altura, z).project(camera);
+    pontoNaTela.set(x, obterAlturaDoChao(x, z) + altura, z).project(camera);
     const numero = document.createElement('div');
     numero.className = 'numeroDeDano dano-' + estilo;
     numero.textContent = String(dano);
@@ -450,7 +497,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Marca de impacto por tipo (GDD 9.6): furo (perfurante), "POW!" (contundente),
   // clarão na boca da arma (disparo) e "BUM!" (bala de canhão explodindo)
   function mostrarMarcaDeImpacto(x, z, classe, texto) {
-    pontoNaTela.set(x, 1.15, z).project(camera);
+    pontoNaTela.set(x, obterAlturaDoChao(x, z) + 1.15, z).project(camera);
     const marca = document.createElement('div');
     marca.className = 'marcaDeImpacto ' + classe;
     marca.textContent = texto;
@@ -461,6 +508,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   function prepararEfeitosDeImpacto() {
+    // Pulso de fogo ou veneno no jogador: o número sobe colorido em cima dele
+    combate.aoSofrerStatus = (tipo, dano) => {
+      mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z, tipo);
+    };
     combate.aoImpactar = ({ x, z, tremor, lado, tipoDeDano, ehDoTiro }) => {
       if (tipoDeDano === 'disparo') mostrarMarcaDeImpacto(x, z, 'claraoDoTiro', '');
       else if (ehDoTiro && tipoDeDano === 'contundente') mostrarMarcaDeImpacto(x, z, 'explosao', 'BUM!');
@@ -494,11 +545,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       prepararMapa(missao.idDoMapa);
       this.cena = mapa.cena;
       vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
-      jogador.modelo.position.set(mapa.posicaoInicial.x, 0, mapa.posicaoInicial.z);
+      jogador.modelo.position.set(mapa.posicaoInicial.x, obterAlturaDoChao(mapa.posicaoInicial.x, mapa.posicaoInicial.z), mapa.posicaoInicial.z);
       jogador.anguloDoCorpo = mapa.anguloInicial;
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
       jogador.modelo.rotation.z = 0;
-      jogador.modelo.position.y = 0;
       combate = criarEstadoDeCombate();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
@@ -559,6 +609,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
+      mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro); // ex.: teto do túnel some
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.chefe?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.pontosDeColeta.atualizar(segundosDesdeUltimoQuadro);

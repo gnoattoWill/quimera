@@ -22,6 +22,9 @@
 // - Arma de 2 mãos fica apoiada no ombro e só sai dele durante o golpe, o tiro e a recarga.
 // - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (vida máxima
 //   maior, mais dano, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
+// - Status (GDD 9.5, etapa 17, ver status.js): o jogador pega fogo, veneno ou paralisia dos
+//   ataques dos inimigos (aplicarStatusNoJogador); armas feitas de chefe passam o status
+//   do chefe aos inimigos (dano em pulsos, como o sangramento). Paralisado: não anda nem ataca.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   marca do corte (1 risco).
 import {
@@ -32,6 +35,10 @@ import { manterDentroDoMapa } from './jogador.js';
 import {
   TIPOS_DE_ARMA, GASTO_DE_DURABILIDADE_POR_GOLPE, estaQuebrada, gastarDurabilidade, calcularDanoAtual,
 } from './armas.js';
+import {
+  TIPOS_DE_STATUS, criarStatusDoJogador, aplicarStatus, limparStatus, estaComStatus, atualizarStatus,
+} from './status.js';
+import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
@@ -92,7 +99,11 @@ export function criarEstadoDeCombate() {
     golpe: null, // { lado, tempo, jaAcertou, arma, ehTiro }
     animacaoDeRecarga: null, // { lado, tempo, duracao, ehCanhao } enquanto a recarga anima
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe, tiro, recarga)
-    sangramentos: [], // { alvo, dano, pulsosQueFaltam, tempo } (cortes sangrando)
+    // Dano em pulsos nos inimigos: { alvo, tipo ('sangue', 'veneno' ou 'fogo'), dano, pulsosQueFaltam, intervalo, tempo }
+    sangramentos: [],
+    status: criarStatusDoJogador(), // fogo, veneno e paralisia no jogador
+    venenoRecebido: 1, // fração do dano do veneno que o jogador leva (a Erva medicinal diminui)
+    aoSofrerStatus: null, // (tipo, dano) => mostrar o número do pulso (quem chama coloca)
     temToqueGuardado: false,
     alvoTravado: null, // inimigo da mira travada (ou null)
     empurrao: null,
@@ -116,6 +127,7 @@ export function medirChanceDeAcerto(combate) {
 
 // Velocidade de andar agora (mais lento golpeando, mais rápido com o buff de velocidade)
 export function medirMultiplicadorDeVelocidade(combate) {
+  if (estaComStatus(combate.status, 'paralisia')) return 0; // paralisado: não anda
   const multiplicadorDoItem = 1 + combate.bonusDosItens.velocidade;
   return (combate.golpe ? VELOCIDADE_DURANTE_O_GOLPE : 1) * multiplicadorDoItem;
 }
@@ -128,6 +140,24 @@ export function ligarEfeitosDosItens(combate, efeitos) {
   combate.vida = combate.vidaMaxima;
   combate.bonusDosItens.dano = efeitos.dano;
   combate.bonusDosItens.velocidade = efeitos.velocidade;
+  combate.venenoRecebido = efeitos.venenoRecebido ?? 1;
+  limparStatus(combate.status);
+}
+
+// ---------- Status no jogador (GDD 9.5) ----------
+
+// Um ataque que acertou o jogador passou um status (ex.: garras do Capelobo = veneno)
+export function aplicarStatusNoJogador(combate, tipo) {
+  aplicarStatus(combate.status, tipo);
+  if (tipo === 'paralisia') {
+    combate.golpe = null; // paralisado: o golpe para no meio
+    combate.temToqueGuardado = false;
+  }
+}
+
+// Desmaio: os status somem
+export function limparStatusDoJogador(combate) {
+  limparStatus(combate.status);
 }
 
 // Começo da missão: as armas de cada mão (do save). Arma de 2 mãos vem nos dois lados.
@@ -146,6 +176,7 @@ export function equiparArmasNoCombate(combate, armasEquipadas) {
 // Toque rápido no modo de ataque
 export function tentarAtacar(combate, jogador) {
   if (!combate.estaEmModoDeAtaque) return;
+  if (estaComStatus(combate.status, 'paralisia')) return; // paralisado: não ataca
   combate.animacaoDeRecarga = null; // atacar interrompe a animação de recarga
   if (combate.golpe) {
     combate.temToqueGuardado = true; // sai assim que a mão atual terminar
@@ -314,6 +345,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   }
 
   atualizarSangramentos(combate, segundosDesdeUltimoQuadro);
+  atualizarStatus(combate.status, segundosDesdeUltimoQuadro, sofrerPulsoDeStatus, combate);
 
   // Guarda relaxada no modo de ataque: armas prontas
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
@@ -457,32 +489,62 @@ export function acertarTiro(combate, tiro, alvos, x, z) {
   combate.aoImpactar?.({ x, z, tremor: tiro.raioDaArea > 0 ? TIRO.tremorDoCanhao : 0, lado: 'direita', tipoDeDano: tiro.tipoDeDano, ehDoTiro: true });
 }
 
-// Dano com o tipo (GDD 9.6): contundente empurra mais; cortante começa a sangrar
-function aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, frenteX, frenteZ) {
+// Dano com o tipo (GDD 9.6): contundente empurra mais; cortante começa a sangrar.
+// statusDaArma (GDD 9.5): arma feita de chefe passa o status dele (ex.: veneno).
+function aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, frenteX, frenteZ, statusDaArma = null) {
   const tamanho = Math.hypot(frenteX, frenteZ) || 1;
   alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho, tipoDeDano === 'contundente' ? 1 : 0, tipoDeDano);
-  if (tipoDeDano !== 'cortante' || !alvo.perderVida) return;
-  const danoDoPulso = Math.max(1, Math.round((dano * SANGRAMENTO.proporcaoDoDano) / SANGRAMENTO.pulsos));
-  const existente = combate.sangramentos.find((sangramento) => sangramento.alvo === alvo);
-  if (existente) {
-    existente.dano = Math.max(existente.dano, danoDoPulso);
-    existente.pulsosQueFaltam = SANGRAMENTO.pulsos;
-    return;
+  if (tipoDeDano === 'cortante') {
+    comecarDanoEmPulsos(combate, alvo, 'sangue', (dano * SANGRAMENTO.proporcaoDoDano) / SANGRAMENTO.pulsos, SANGRAMENTO.pulsos, SANGRAMENTO.intervalo);
   }
-  combate.sangramentos.push({ alvo, dano: danoDoPulso, pulsosQueFaltam: SANGRAMENTO.pulsos, tempo: 0 });
+  if (statusDaArma) aplicarStatusNoAlvo(combate, alvo, statusDaArma, dano);
 }
 
-// Cortes sangrando: um pulso de dano a cada intervalo, até acabar ou o alvo cair
+// Status no inimigo: paralisia trava ele um instante; fogo e veneno viram dano em pulsos
+// (o total é uma fração do dano do golpe, ver status.js)
+function aplicarStatusNoAlvo(combate, alvo, tipo, danoDoGolpe) {
+  const regras = TIPOS_DE_STATUS[tipo];
+  if (!regras || alvo.podeSerAcertado === false) return;
+  if (tipo === 'paralisia') {
+    alvo.paralisar?.(regras.duracao);
+    return;
+  }
+  const pulsos = Math.max(1, Math.round(regras.duracao / regras.intervalo));
+  comecarDanoEmPulsos(combate, alvo, tipo, (danoDoGolpe * regras.proporcaoDoGolpe) / pulsos, pulsos, regras.intervalo);
+}
+
+// Dano em pulsos (sangramento, veneno, fogo). O mesmo tipo no mesmo alvo não soma: renova.
+function comecarDanoEmPulsos(combate, alvo, tipo, danoDoPulso, pulsos, intervalo) {
+  if (!alvo.perderVida) return;
+  const dano = Math.max(1, Math.round(danoDoPulso));
+  const existente = combate.sangramentos.find((sangramento) => sangramento.alvo === alvo && sangramento.tipo === tipo);
+  if (existente) {
+    existente.dano = Math.max(existente.dano, dano);
+    existente.pulsosQueFaltam = pulsos;
+    return;
+  }
+  combate.sangramentos.push({ alvo, tipo, dano, pulsosQueFaltam: pulsos, intervalo, tempo: 0 });
+}
+
+// Pulsos de dano nos inimigos: um a cada intervalo, até acabar ou o alvo cair
 function atualizarSangramentos(combate, segundosDesdeUltimoQuadro) {
   for (let i = combate.sangramentos.length - 1; i >= 0; i--) {
     const sangramento = combate.sangramentos[i];
     sangramento.tempo += segundosDesdeUltimoQuadro;
-    if (sangramento.tempo < SANGRAMENTO.intervalo) continue;
-    sangramento.tempo -= SANGRAMENTO.intervalo;
+    if (sangramento.tempo < sangramento.intervalo) continue;
+    sangramento.tempo -= sangramento.intervalo;
     sangramento.pulsosQueFaltam -= 1;
-    if (sangramento.alvo.podeSerAcertado !== false) sangramento.alvo.perderVida(sangramento.dano);
+    if (sangramento.alvo.podeSerAcertado !== false) sangramento.alvo.perderVida(sangramento.dano, sangramento.tipo);
     if (sangramento.pulsosQueFaltam <= 0 || sangramento.alvo.podeSerAcertado === false) combate.sangramentos.splice(i, 1);
   }
+}
+
+// Pulso de fogo ou veneno no jogador (o veneno diminui com a Erva medicinal do prato)
+function sofrerPulsoDeStatus(combate, tipo, dano) {
+  const danoReal = tipo === 'veneno' ? Math.round(dano * combate.venenoRecebido) : dano;
+  if (danoReal <= 0) return;
+  combate.vida = Math.max(0, combate.vida - danoReal);
+  combate.aoSofrerStatus?.(tipo, danoReal);
 }
 
 function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstaculos) {
@@ -501,6 +563,8 @@ function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento) {
   const atingidos = [];
   for (const alvo of alvos) {
     if (alvo.podeSerAcertado === false) continue; // caído ou esperando para voltar
+    // Um em cima do planalto e o outro embaixo: o golpe não alcança
+    if (Math.abs(obterAlturaDoChao(alvo.x, alvo.z) - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
     const distanciaX = alvo.x - posicao.x;
     const distanciaZ = alvo.z - posicao.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);
@@ -516,7 +580,8 @@ function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento) {
     return;
   }
   const danoComBuff = Math.round(calcularDanoAtual(arma) * (1 + combate.bonusDosItens.dano));
-  for (const alvo of atingidos) aplicarDanoNoAlvo(combate, alvo, danoComBuff, tipoDeDano, frenteX, frenteZ);
+  const statusDaArma = TIPOS_DE_ARMA[arma.tipo].status || null;
+  for (const alvo of atingidos) aplicarDanoNoAlvo(combate, alvo, danoComBuff, tipoDeDano, frenteX, frenteZ, statusDaArma);
   combate.pausaDeImpacto = GOLPE.pausaDeImpacto;
   combate.aoImpactar?.({ x: posicao.x + frenteX * 0.9, z: posicao.z + frenteZ * 0.9, tremor: GOLPE.tremor * (tipoDeDano === 'contundente' ? 2 : 1), lado: combate.golpe?.lado, tipoDeDano });
 }

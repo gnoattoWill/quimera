@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { montarPersonagem } from './personagem.js';
 import { equiparArmasNoModelo } from './armas.js';
+import { seguirOChao } from './terreno.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 
 const VELOCIDADE_DO_JOGADOR = 5.5; // metros por segundo com o joystick no máximo
@@ -81,9 +82,7 @@ export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limit
     direcaoDoPasso.lado = (joystick.direcaoX * cossenoDoCorpo - joystick.direcaoY * senoDoCorpo) / comprimento;
   }
 
-  empurrarParaForaDosObstaculos(posicao, obstaculos);
-  posicao.x = THREE.MathUtils.clamp(posicao.x, -limiteDoMapa, limiteDoMapa);
-  posicao.z = THREE.MathUtils.clamp(posicao.z, -limiteDoMapa, limiteDoMapa);
+  manterDentroDoMapa(posicao, limiteDoMapa, obstaculos);
 
   animarPersonagem(
     // Mais devagar, a animação também anda (em vez de correr)
@@ -105,10 +104,12 @@ function virarCorpoPara(jogador, anguloDesejado, segundosDesdeUltimoQuadro) {
 
 // Mantém uma posição fora dos obstáculos e dentro dos limites do mapa
 // (usado também pela esquiva, que move o jogador sem o joystick)
+// Com chão de altura (terreno.js): segue o chão e não passa pelas paredes dos planaltos.
 export function manterDentroDoMapa(posicao, limiteDoMapa, obstaculos) {
   empurrarParaForaDosObstaculos(posicao, obstaculos);
   posicao.x = THREE.MathUtils.clamp(posicao.x, -limiteDoMapa, limiteDoMapa);
   posicao.z = THREE.MathUtils.clamp(posicao.z, -limiteDoMapa, limiteDoMapa);
+  seguirOChao(posicao);
 }
 
 // Se o jogador entrou num obstáculo, empurra ele até a borda

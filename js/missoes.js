@@ -2,17 +2,17 @@
 // Completar MAIS DA METADE das missões de uma dificuldade libera a próxima.
 // Tipos: 'cacada' (matar mobs), 'coleta' (pegar itens) e 'chefe' (derrotar um chefe).
 //
-// Provisório até o mapa grande do Cerrado (etapa 18): caçada e coleta acontecem no mapa de
-// teste e a missão do chefe na arena do Capelobo. ★2 a ★5 ainda não têm missões.
+// As missões do Cerrado acontecem no mapa grande do Cerrado (etapa 18, mapaDoCerrado.js);
+// o Treino e o tutorial continuam no mapa de teste. ★2 a ★5 ainda não têm missões.
 
 export const DIFICULDADES = [
   {
     estrelas: 1,
     bioma: 'Cerrado',
     missoes: [
-      { id: 'cacadaSeriemas1', tipo: 'cacada', nome: 'Caçada: 3 seriemas', idDoMapa: 'mapaDeTeste', quantidade: 3, nomeDoAlvo: 'Seriemas' },
-      { id: 'coletaCarne1', tipo: 'coleta', nome: 'Coleta: 3 carnes', idDoMapa: 'mapaDeTeste', item: 'carne', quantidade: 3, nomeDoAlvo: 'Carnes' },
-      { id: 'chefeCapelobo1', tipo: 'chefe', nome: 'Chefe: Capelobo', idDoMapa: 'arenaDoCapelobo', quantidade: 1, nomeDoAlvo: 'Capelobo' },
+      { id: 'cacadaSeriemas1', tipo: 'cacada', nome: 'Caçada: 3 seriemas', idDoMapa: 'cerrado', quantidade: 3, nomeDoAlvo: 'Seriemas' },
+      { id: 'coletaCarne1', tipo: 'coleta', nome: 'Coleta: 3 carnes', idDoMapa: 'cerrado', item: 'carne', quantidade: 3, nomeDoAlvo: 'Carnes' },
+      { id: 'chefeCapelobo1', tipo: 'chefe', nome: 'Chefe: Capelobo', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Capelobo' },
     ],
   },
   { estrelas: 2, bioma: 'Caatinga', missoes: [] },
