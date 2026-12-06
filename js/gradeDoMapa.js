@@ -1,25 +1,25 @@
 // Grade do mapa (etapa 18): o mapa é um quadriculado de quadradinhos de 1 m, e cada um recebe
-// um bloco de construção. O desenho fica guardado como texto: uma linha por fileira, um
+// um bloco de construção (chão, plataformas de 1 a 9 m, rampa, caverna, água rasa e água funda). O desenho fica guardado como texto: uma linha por fileira, um
 // símbolo por quadradinho (ex.: gradePadraoDoCerrado.js). A linha de cima é o norte (longe da
 // câmera) e a primeira coluna é o oeste.
 // Daqui saem as alturas de cada quadradinho; terreno.js usa para quem anda, malhaDaGrade.js
 // para o 3D e o editor de mapa (telaDoEditorDeMapa.js) para desenhar a vista de cima.
 
 export const TAMANHO_DO_QUADRADINHO = 1; // metros
-export const ALTURA_MINIMA_DAS_PAREDES = 2.4; // baixa o bastante para a câmera ver o jogador por cima
-const PAREDE_ACIMA_DO_VIZINHO = 1.2; // parede ao lado de uma plataforma alta fica mais alta que ela
+export const NIVEL_MAXIMO_DAS_PLATAFORMAS = 9; // plataformas de 1 a 9 m
+// Água: o fundo fica abaixo do chão. A rasa dá para atravessar (mais devagar); a funda é um
+// degrau grande demais (ninguém entra), mas não tapa a vista nem os tiros.
+export const FUNDO_DA_AGUA_RASA = -0.15;
+export const FUNDO_DA_AGUA_FUNDA = -0.8;
 
-export const TIPOS_DE_BLOCO = { chao: 0, parede: 1, rampa: 2, caverna: 3 };
+export const TIPOS_DE_BLOCO = { chao: 0, rampa: 2, caverna: 3, aguaRasa: 4, aguaFunda: 5 };
 // Direções da rampa (para onde ela sobe): 0 = norte (-z), 1 = leste (+x), 2 = sul (+z), 3 = oeste (-x)
 const PASSO_DA_DIRECAO = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 // Blocos de construção: símbolo no texto → o que é
 export const BLOCOS = {
   0: { nome: 'Chão', tipo: TIPOS_DE_BLOCO.chao, altura: 0 },
-  1: { nome: 'Plataforma 1', tipo: TIPOS_DE_BLOCO.chao, altura: 1 },
-  2: { nome: 'Plataforma 2', tipo: TIPOS_DE_BLOCO.chao, altura: 2 },
-  3: { nome: 'Plataforma 3', tipo: TIPOS_DE_BLOCO.chao, altura: 3 },
-  '#': { nome: 'Parede', tipo: TIPOS_DE_BLOCO.parede, altura: 0 },
+  // Plataformas: o número é a altura em metros (1 a 9)
   // A rampa sobe para onde a seta aponta. A altura vem dos vizinhos: começa na altura do
   // quadradinho de trás e termina na do quadradinho da frente. Várias rampas em fila dividem a
   // subida (ex.: 2 rampas do chão até a plataforma 2).
@@ -29,7 +29,36 @@ export const BLOCOS = {
   '<': { nome: 'Rampa', tipo: TIPOS_DE_BLOCO.rampa, direcao: 3 },
   // Caverna: chão na altura 0 debaixo de um teto (o teto some quando o jogador entra)
   c: { nome: 'Caverna', tipo: TIPOS_DE_BLOCO.caverna, altura: 0 },
+  '.': { nome: 'Água rasa', tipo: TIPOS_DE_BLOCO.aguaRasa, altura: FUNDO_DA_AGUA_RASA },
+  '~': { nome: 'Água funda', tipo: TIPOS_DE_BLOCO.aguaFunda, altura: FUNDO_DA_AGUA_FUNDA },
 };
+for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
+  BLOCOS[nivel] = { nome: 'Plataforma ' + nivel, tipo: TIPOS_DE_BLOCO.chao, altura: nivel };
+}
+
+// Pontos de jogo (ficam por cima dos blocos): onde o jogador começa, os mobs, o chefe e a coleta.
+// unico: só pode haver um (colocar outro muda ele de lugar); minimo: não dá para apagar o último.
+export const PONTOS_DE_JOGO = {
+  inicio: { nome: 'Início', letra: 'J', unico: true, minimo: 1 },
+  capelobo: { nome: 'Capelobo', letra: 'C', unico: true, minimo: 1 },
+  seriema: { nome: 'Seriema', letra: 'S', minimo: 1, maximo: 16 },
+  sucata: { nome: 'Sucata', coleta: true, maximo: 40 },
+  ervaMedicinal: { nome: 'Erva', coleta: true, maximo: 40 },
+  fungoDeArvore: { nome: 'Fungo', coleta: true, maximo: 40 },
+};
+
+// Os pontos são válidos? ([tipo, coluna, linha] dentro da grade, com os obrigatórios)
+export function validarPontos(pontos, quantidadeDeColunas, quantidadeDeLinhas) {
+  if (!Array.isArray(pontos)) return false;
+  const contagem = {};
+  for (const ponto of pontos) {
+    if (!Array.isArray(ponto) || !(ponto[0] in PONTOS_DE_JOGO)) return false;
+    const [tipo, coluna, linha] = ponto;
+    if (!Number.isInteger(coluna) || !Number.isInteger(linha) || coluna < 0 || coluna >= quantidadeDeColunas || linha < 0 || linha >= quantidadeDeLinhas) return false;
+    contagem[tipo] = (contagem[tipo] || 0) + 1;
+  }
+  return Object.entries(PONTOS_DE_JOGO).every(([tipo, regra]) => (contagem[tipo] || 0) >= (regra.minimo || 0) && (!regra.unico || contagem[tipo] === 1));
+}
 export const SIMBOLO_DA_RAMPA = ['^', '>', 'v', '<']; // por direção
 
 // O texto é um mapa válido? (todas as linhas do mesmo tamanho, só símbolos conhecidos)
@@ -74,7 +103,7 @@ export function montarGrade(linhas) {
     if (!estaDentro(coluna, linha)) return null;
     const indice = indiceDe(coluna, linha);
     const tipo = grade.tipos[indice];
-    return tipo === TIPOS_DE_BLOCO.chao || tipo === TIPOS_DE_BLOCO.caverna ? grade.alturaAlta[indice] : null;
+    return tipo === TIPOS_DE_BLOCO.chao || tipo === TIPOS_DE_BLOCO.caverna || tipo === TIPOS_DE_BLOCO.aguaRasa ? grade.alturaAlta[indice] : null;
   };
   const jaResolvida = new Uint8Array(total);
   for (let indice = 0; indice < total; indice++) {
@@ -100,20 +129,6 @@ export function montarGrade(linhas) {
     });
   }
 
-  // 3) Paredes: 2,4 m, ou mais alta que a plataforma ao lado
-  for (let linha = 0; linha < quantidadeDeLinhas; linha++) {
-    for (let coluna = 0; coluna < quantidadeDeColunas; coluna++) {
-      const indice = indiceDe(coluna, linha);
-      if (grade.tipos[indice] !== TIPOS_DE_BLOCO.parede) continue;
-      let alturaDoVizinho = 0;
-      for (const [passoX, passoZ] of PASSO_DA_DIRECAO) {
-        if (!estaDentro(coluna + passoX, linha + passoZ)) continue;
-        const vizinho = indiceDe(coluna + passoX, linha + passoZ);
-        if (grade.tipos[vizinho] !== TIPOS_DE_BLOCO.parede) alturaDoVizinho = Math.max(alturaDoVizinho, grade.alturaAlta[vizinho]);
-      }
-      grade.alturaBaixa[indice] = grade.alturaAlta[indice] = Math.max(ALTURA_MINIMA_DAS_PAREDES, alturaDoVizinho + PAREDE_ACIMA_DO_VIZINHO);
-    }
-  }
   return grade;
 }
 

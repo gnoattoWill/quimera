@@ -1,24 +1,23 @@
 // Mapa do Cerrado (etapa 18, GDD 13.1.1): uma ilha de 64 x 64 m num quadriculado de
-// quadradinhos de 1 m. Cada quadradinho é um bloco de construção (chão, plataforma, parede,
-// rampa ou caverna), lido do desenho em texto (gradePadraoDoCerrado.js, ou a cópia feita no
-// editor de mapa). Em volta, água escura: todo mapa de missão é uma ilha.
-// Por enquanto os pontos de jogo (início, seriemas, coleta, Capelobo) ficam em lugares fixos
-// (PONTOS_DO_CERRADO); se o desenho puser uma parede em cima de um deles, ele vai para o
-// quadradinho livre mais perto.
+// quadradinhos de 1 m. Cada quadradinho é um bloco de construção (chão, plataforma de 1 a 9 m,
+// rampa, caverna, água rasa ou água funda), lido do desenho em texto (gradePadraoDoCerrado.js,
+// ou a cópia feita no editor de mapa). Em volta, água escura: todo mapa de missão é uma ilha.
+// Os pontos de jogo (início, seriemas, Capelobo e coleta) também vêm do desenho; se um cair
+// numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
 // Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto e geometria reta e simples.
 import * as THREE from 'three';
 import { criarGeometriaDoContorno } from './geometriaFacetada.js';
-import { OPCOES_DOS_MAPAS, criarCenaDoMapa, criarChao, adicionarAguaEmVolta } from './cenario.js';
+import { OPCOES_DOS_MAPAS, criarCenaDoMapa, adicionarAguaEmVolta } from './cenario.js';
 import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
 import { criarPontosDeColeta } from './materiais.js';
 import { definirTerreno, estaNaCaverna } from './terreno.js';
-import { montarGrade, acharQuadradinho, TIPOS_DE_BLOCO } from './gradeDoMapa.js';
+import { montarGrade, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO } from './gradeDoMapa.js';
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
-import { GRADE_PADRAO_DO_CERRADO } from './gradePadraoDoCerrado.js';
-import { lerLinhasDoMapa } from './mapasEditados.js';
+import { GRADE_PADRAO_DO_CERRADO, PONTOS_PADRAO_DO_CERRADO } from './gradePadraoDoCerrado.js';
+import { lerMapa } from './mapasEditados.js';
 
 export const ID_DO_MAPA_DO_CERRADO = 'cerrado';
 const TAMANHO_DO_MAPA = GRADE_PADRAO_DO_CERRADO.length; // 64 quadradinhos de 1 m
@@ -34,35 +33,34 @@ const OPACIDADE_DO_TETO_POR_DENTRO = 0.12;
 const LUZ_DENTRO_DA_CAVERNA = 0.55;
 const RAPIDEZ_DO_TETO = 6;
 
+// Capim seco das plataformas: mais claro quanto mais alta (nível 1 a 9)
+const CAPIM_BAIXO = new THREE.Color(0x8a7a3a);
+const CAPIM_ALTO = new THREE.Color(0xc8bc84);
 const CORES = {
-  chaoClaro: 0x86583a, chaoEscuro: 0x7c5034, // quadriculado de 1 m, bem suave
-  ladoDaParede: 0x6e5a52, topoDaParede: 0xa08e7e, // pedra de ferro oxidado, topo mais claro
-  ladoDaPlataforma: 0x7a5444,
-  topoDaPlataforma: [0x8a7a3a, 0x9a8a46, 0xaa9a52], // capim seco, mais claro quanto mais alto
+  chao: [0x86583a, 0x7c5034], // quadriculado de 1 m, bem suave
+  chaoDaCaverna: 0x4a3638,
+  aguaRasa: 0x3a8a86, aguaFunda: 0x24606a,
+  ladoDaPlataforma: 0x7a5444, // pedra de ferro oxidado
+  topoDaPlataforma: Array.from({ length: 9 }, (_, i) => CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, i / 8).getHex()),
   topoDaRampa: 0xb08a58, ladoDaRampa: 0x8a6440,
   teto: 0x6e5a52,
 };
+// Cores grandes e planas não ganham contorno (economiza e não muda o visual)
+const CORES_SEM_CONTORNO = [...CORES.chao, CORES.chaoDaCaverna, CORES.aguaRasa, CORES.aguaFunda];
 
-// Pontos de jogo (coordenadas do mundo, em metros). O editor mostra onde ficam.
-export const PONTOS_DO_CERRADO = {
-  inicio: { x: -24, z: 27 },
-  capelobo: { x: 14, z: -25 },
-  seriemas: [[8, 27], [27, 22], [-12, 4], [28.5, 10], [-27, -4], [-10, -10], [-5, -12], [10, -8]],
-  coleta: [
-    ['sucata', -28, 28], ['sucata', -20, 12], ['sucata', 13, 10], ['sucata', 30, 12], ['sucata', 28, 28],
-    ['ervaMedicinal', -30, -4], ['ervaMedicinal', -12, -28], ['ervaMedicinal', -12, -5],
-    ['fungoDeArvore', -30, -30], ['fungoDeArvore', -4, -13], ['fungoDeArvore', 4, -5], ['fungoDeArvore', -11, 29],
-  ],
-};
-
-// Linhas do desenho que valem agora (a cópia do editor, se houver)
-export function lerLinhasDoCerrado() {
-  return lerLinhasDoMapa(ID_DO_MAPA_DO_CERRADO, GRADE_PADRAO_DO_CERRADO);
+// O desenho que vale agora: { linhas, pontos } (a cópia do editor, se houver)
+export const MAPA_ORIGINAL_DO_CERRADO = { linhas: GRADE_PADRAO_DO_CERRADO, pontos: PONTOS_PADRAO_DO_CERRADO };
+export function lerMapaDoCerrado() {
+  return lerMapa(ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO);
 }
 
-// Se (x, z) cair numa parede ou rampa, devolve o centro do quadradinho livre mais perto
-function acharLugarLivre(grade, x, z) {
-  const ehLivre = (indice) => indice >= 0 && (grade.tipos[indice] === TIPOS_DE_BLOCO.chao || grade.tipos[indice] === TIPOS_DE_BLOCO.caverna);
+// Centro do quadradinho (coluna, linha) no mundo; se ele for rampa ou água funda, o centro do
+// quadradinho livre mais perto
+function acharLugarLivre(grade, coluna, linha) {
+  const x = grade.origemX + coluna + 0.5;
+  const z = grade.origemZ + linha + 0.5;
+  const tipo = (indice) => grade.tipos[indice];
+  const ehLivre = (indice) => indice >= 0 && tipo(indice) !== TIPOS_DE_BLOCO.rampa && tipo(indice) !== TIPOS_DE_BLOCO.aguaFunda;
   if (ehLivre(acharQuadradinho(grade, x, z))) return [x, z];
   for (let raio = 1; raio <= DISTANCIA_MAXIMA_PARA_ACHAR_LUGAR; raio++) {
     for (let passoZ = -raio; passoZ <= raio; passoZ++) {
@@ -77,21 +75,23 @@ function acharLugarLivre(grade, x, z) {
 
 // Devolve o mapa no formato que a tela de missão usa (ver telaDeMissao.js)
 export function criarMapaDoCerrado() {
-  const grade = montarGrade(lerLinhasDoCerrado());
+  const { linhas, pontos } = lerMapaDoCerrado();
+  const grade = montarGrade(linhas);
+  const pontosDoTipo = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).map(([, coluna, linha]) => acharLugarLivre(grade, coluna, linha));
   const cena = criarCenaDoMapa({
     corDoCeu: COR_DO_CEU, inicioDaNeblina: INICIO_DA_NEBLINA, fimDaNeblina: FIM_DA_NEBLINA,
     corDaLuzAmbiente: 0x8a5a4a, corDoSol: 0xffa870,
   });
   const luzes = cena.children.filter((filho) => filho.isLight);
   const intensidadesNormais = luzes.map((luz) => luz.intensity);
-  cena.add(criarChao(TAMANHO_DO_MAPA, 1, CORES.chaoClaro, CORES.chaoEscuro));
-  adicionarAguaEmVolta(cena, TAMANHO_DO_MAPA, CORES.chaoEscuro); // é uma ilha: sem paredes em volta
+  adicionarAguaEmVolta(cena, TAMANHO_DO_MAPA, CORES.chao[1]); // é uma ilha: sem paredes em volta
 
   // ----- Blocos da grade: uma malha (e um contorno) por cor -----
   const { geometriasPorCor, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES);
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
   for (const [cor, geometria] of geometriasPorCor) {
     cena.add(new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS)));
+    if (CORES_SEM_CONTORNO.includes(cor)) continue;
     cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
   }
 
@@ -111,12 +111,12 @@ export function criarMapaDoCerrado() {
   definirTerreno(grade);
 
   const obstaculos = [];
-  const [inicioX, inicioZ] = acharLugarLivre(grade, PONTOS_DO_CERRADO.inicio.x, PONTOS_DO_CERRADO.inicio.z);
-  const mobsDoMapa = criarMobsDoMapa(cena, PONTOS_DO_CERRADO.seriemas.map(([x, z]) => acharLugarLivre(grade, x, z)),
-    OPCOES_DOS_MAPAS, QUANTIDADE_DE_SERIEMAS_PARA_INVOCAR);
-  const pontosDeColeta = criarPontosDeColeta(cena, obstaculos,
-    PONTOS_DO_CERRADO.coleta.map(([tipo, x, z]) => [tipo, ...acharLugarLivre(grade, x, z)]), OPCOES_DOS_MAPAS);
-  const [capeloboX, capeloboZ] = acharLugarLivre(grade, PONTOS_DO_CERRADO.capelobo.x, PONTOS_DO_CERRADO.capelobo.z);
+  const [[inicioX, inicioZ]] = pontosDoTipo('inicio');
+  const mobsDoMapa = criarMobsDoMapa(cena, pontosDoTipo('seriema'), OPCOES_DOS_MAPAS, QUANTIDADE_DE_SERIEMAS_PARA_INVOCAR);
+  const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, pontos
+    .filter(([tipo]) => PONTOS_DE_JOGO[tipo].coleta)
+    .map(([tipo, coluna, linha]) => [tipo, ...acharLugarLivre(grade, coluna, linha)]), OPCOES_DOS_MAPAS);
+  const [[capeloboX, capeloboZ]] = pontosDoTipo('capelobo');
   const chefe = criarCapelobo(cena, capeloboX, capeloboZ, OPCOES_DOS_MAPAS);
 
   // Transparência do teto e luz (opacidade 1 = fora da caverna)
