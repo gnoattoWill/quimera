@@ -68,7 +68,7 @@
 
 ## Organização
 - Separe o código em arquivos por assunto (ex.: `jogador.js`, `chefes.js`, `entrada.js`, `audio.js`).
-- Use os nomes do jogo no código: `Tanque`, `Hub`, `Pai`, `Missao`, `Chefe`, `Mob`, `Arma`, `Bioma`.
+- Use os nomes do jogo no código: `Tanque`, `Hub`, `Npc`, `Missao`, `Chefe`, `Mob`, `Arma`, `Bioma`.
 - IA dos chefes como máquina de estados, um estado por função/objeto (ex.: `estadoPerseguindo`).
 - Save no `localStorage` (ou IndexedDB se ficar grande), com número de versão para migrar saves antigos.
 - **Three.js liberado** para o 3D. Outras bibliotecas: pergunte antes.

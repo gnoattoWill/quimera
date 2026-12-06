@@ -20,7 +20,7 @@ export function criarMundoDoHub() {
   cena.add(jogador.modelo);
   const despertar = criarDespertar(cena);
 
-  const npcsPorLugar = criarLugaresDoHub(cena); // 2 NPCs em cada lugar (lugaresDoHub.js)
+  const npcsPorLugar = criarLugaresDoHub(cena); // os NPCs de cada lugar (lugaresDoHub.js)
 
   return {
     cena,

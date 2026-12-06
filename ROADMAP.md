@@ -26,7 +26,7 @@
 - [x] 14. Materiais de coleta no mapa (metais, ervas, fungos).
 - [x] 15. Braços novos, raridades e melhorias (hoje com a Costureira e o Ferreiro).
 - [x] 16. Fabricação de itens, escolha de até 5 itens e uso com o quadradinho do HUD.
-- [x] 16.1. HUB em lugares: o Pai sai; 3 lugares em círculo (Laboratório, Oficina, Portão) trocados deslizando, com 2 NPCs em cada um (GDD 3.1 e 7).
+- [x] 16.1. HUB em lugares: o Pai sai; 4 lugares em círculo (Tanques, Laboratório, Oficina, Portão), com a câmera girando junto com o dedo, e 2 NPCs nos lugares com gente (GDD 3.1 e 7).
 - [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
 
 ## Mundo

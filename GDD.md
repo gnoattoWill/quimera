@@ -95,14 +95,19 @@
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
 ### 3.1 HUB em lugares
-- O HUB (o laboratório) é dividido em **3 lugares fixos**, dispostos em **círculo** em volta do centro da sala: **Laboratório** (onde ficam os tanques), **Oficina** e **Portão**. Do último volta ao primeiro.
+- O HUB (o laboratório) é dividido em **4 lugares fixos**, dispostos em **círculo** em volta do centro da sala, nesta ordem da esquerda para a direita: **Tanques**, **Laboratório**, **Oficina** e **Portão**. Do último volta ao primeiro.
+- **Tanques:** lugar só dos 3 tanques de vidro dos saves, sem NPC.
 - **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e os **2 NPCs do lugar** ficam atrás dele, um de cada lado, com o nome escrito em cima.
-- **Trocar de lugar:** **deslizar para a esquerda** vai para o próximo lugar (o da direita vem para o meio) e **deslizar para a direita** volta. As **setas ‹ ›** nas laterais fazem o mesmo. A câmera gira suave até o lugar vizinho (~1,4 s) e o **personagem corre junto** pelo caminho, virando de frente para a câmera ao chegar.
-- **Indicadores:** o **nome do lugar** e **bolinhas** (● ○ ○) embaixo da tela mostram onde o jogador está.
-- No HUB **não há joystick** nem pinça: deslizar só troca de lugar e tocar num NPC abre o menu dele.
-- **Despertar:** depois de sair do tanque, o personagem corre sozinho até o meio do Laboratório e o controle começa.
+- **Trocar de lugar (arrastando):** a câmera **gira junto com o dedo**: dedo para a **esquerda** = a câmera vira para a esquerda (vai para o lugar da esquerda); dedo para a **direita** = vira para a direita. Arrastar ~80% da largura da tela gira de um lugar ao vizinho; dá para passar por mais de um lugar sem soltar.
+  - **Ao soltar**, a câmera termina de girar sozinha até o **lugar mais perto**. Se o dedo foi **solto rápido** (jogado), ela vai para o **próximo lugar naquela direção**, mesmo com pouco arrasto.
+  - Dá para pegar a câmera de novo no meio do giro.
+  - O **personagem corre junto** pelo círculo enquanto a câmera gira, e vira de frente para a câmera quando ela para.
+  - As **setas ‹ ›** nas laterais levam ao lugar vizinho da esquerda/direita (~1,2 s).
+- **Indicadores:** o **nome do lugar** e **bolinhas** (● ○ ○ ○) embaixo da tela mostram onde o jogador está. Durante o giro mostram o lugar mais perto.
+- No HUB **não há joystick** nem pinça: arrastar só gira entre os lugares e tocar num NPC abre o menu dele.
+- **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio do lugar dos **Tanques** e o controle começa.
 - **Volta da missão:** o jogador aparece no **Portão**, sem o despertar.
-- Cenário provisório: Oficina com forja, bigorna e mesa de frascos; Portão com um portão grande de pedra e um toco; colunas de pedra entre os lugares. Arte final na etapa 20.
+- Cenário provisório: Laboratório com mesa de costura (rolo de tecido e carretel); Oficina com forja, bigorna e mesa de frascos; Portão com um portão grande de pedra e um toco; colunas de pedra entre os lugares. Arte final na etapa 20.
 - Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
 
 ## 4. Criação de personagem
@@ -164,10 +169,10 @@
 ### 5.1 Gestos no HUB
 | Gesto | Ação |
 |---|---|
-| Deslizar para a esquerda | ir para o próximo lugar (o da direita) |
-| Deslizar para a direita | voltar para o lugar anterior (o da esquerda) |
+| Arrastar para os lados | a câmera gira junto com o dedo (esquerda = vira para a esquerda); ao soltar, para no lugar mais perto |
+| Deslizar rápido para os lados | ir para o lugar vizinho daquele lado |
 | Toque rápido num NPC | abrir o menu dele |
-| Arrastar, segurar, pinça | sem ação |
+| Segurar, pinça | sem ação |
 
 ### 5.2 Modo de ataque (missões)
 - **Nas missões o jogador está sempre no modo de ataque.** Não existe modo normal nas missões nem gesto para trocar de modo. No HUB não há combate (ver 5.1).
@@ -198,7 +203,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 
 ### 5.4 Tutorial
 Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparecem pop-ups no alto da tela:
-1. **Trocar de lugar:** "Deslize o dedo para os lados para ir de um lugar a outro." (dica: "As setas nas laterais também funcionam."). Some sozinho quando o jogador troca de lugar, mostrando "Muito bem!".
+1. **Trocar de lugar:** "Arraste o dedo para os lados para girar e ir de um lugar a outro." (dica: "As setas nas laterais também funcionam."). Some sozinho quando o jogador troca de lugar, mostrando "Muito bem!".
 2. **Interagir:** "Toque num personagem para falar com ele." (dica: "Cada um ajuda com uma coisa diferente."). O jogador toca em **Entendi**.
 - Os pop-ups não bloqueiam o toque: dá para trocar de lugar com a caixa na tela.
 - O andar com joystick é ensinado na primeira missão [PROPOSTA].
@@ -218,7 +223,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. NPCs do HUB
-O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre **6 NPCs**, dois em cada lugar do HUB (ver 3.1):
+O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre **6 NPCs**, dois em cada lugar do HUB, menos nos Tanques (ver 3.1):
 
 | Lugar | NPC | O que faz |
 |---|---|---|

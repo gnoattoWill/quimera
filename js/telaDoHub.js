@@ -1,20 +1,23 @@
 // Tela do HUB (jogando). O HUB é dividido em LUGARES fixos em círculo (lugaresDoHub.js):
-// Laboratório (com os tanques), Oficina e Portão. Não há joystick aqui:
-// - deslizar o dedo para os lados (ou tocar nas setas) leva ao lugar vizinho; a câmera gira
-//   em volta do centro e o personagem corre junto até o meio do próximo lugar;
+// Tanques, Laboratório, Oficina e Portão. Não há joystick aqui:
+// - arrastar o dedo para os lados gira a câmera JUNTO com o dedo (dedo para a esquerda = a
+//   câmera vira para a esquerda) e o personagem corre junto pelo círculo. Ao soltar, a câmera
+//   termina de girar até o lugar mais perto (ou até o próximo, se o dedo foi "jogado" rápido);
+// - as setas ‹ › também levam ao lugar vizinho;
 // - tocar num NPC abre o menu dele (menuDoNpc.js), com zoom.
 // Usa a mesma cena e câmera da escolha do save (mundoDoHub.js).
 //
 // Estados:
 // - 'despertando': cena do tanque abrindo; o jogador só assiste;
-// - 'indoAoLugar': depois de despertar, o personagem corre do tanque até o meio do Laboratório;
-// - 'parado': no meio do lugar, de frente para a câmera; aceita deslizar e tocar;
-// - 'trocandoDeLugar': câmera girando e personagem correndo até o lugar vizinho;
+// - 'indoAoLugar': depois de despertar, o personagem corre do tanque até o meio dos Tanques;
+// - 'parado': no meio do lugar, de frente para a câmera; aceita arrastar e tocar;
+// - 'arrastando': o dedo está girando a câmera;
+// - 'trocandoDeLugar': o dedo soltou (ou tocou numa seta): a câmera termina de girar sozinha;
 // - 'comNpc': menu de um NPC aberto (GDD 7).
 import * as THREE from 'three';
 import { ESCALA_DOS_TANQUES_DO_HUB } from './hub.js';
 import {
-  LUGARES_DO_HUB, INDICE_DO_LABORATORIO, INDICE_DO_PORTAO, calcularPosicaoDoPersonagem, calcularAnguloDeFrenteParaACamera,
+  LUGARES_DO_HUB, ANGULO_ENTRE_LUGARES, INDICE_DOS_TANQUES, INDICE_DO_PORTAO, calcularPosicaoDoPersonagem, calcularAnguloDeFrenteParaACamera,
   calcularPontoDeVista,
 } from './lugaresDoHub.js';
 import { vestirJogador } from './jogador.js';
@@ -32,8 +35,14 @@ import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela } from './telaPreta.js';
 
-const DURACAO_DA_TROCA_DE_LUGAR = 1.4; // segundos (a câmera gira 120°)
-const ANGULO_ENTRE_LUGARES = (Math.PI * 2) / LUGARES_DO_HUB.length;
+const DURACAO_DA_TROCA_DE_LUGAR = 1.2; // segundos para girar de um lugar ao vizinho (setas)
+const DURACAO_MINIMA_DO_GIRO = 0.3; // segundos, quando falta pouco para chegar
+// Arrastar esta fração da largura da tela gira a câmera de um lugar até o vizinho
+const FRACAO_DA_TELA_POR_LUGAR = 0.8;
+// Dedo solto mais rápido que isto (pixels por segundo) vai para o próximo lugar naquela direção
+const VELOCIDADE_DO_ARREMESSO = 350;
+// Giro da câmera (radianos por segundo) em que o personagem corre com velocidade total
+const GIRO_DA_CORRIDA_TOTAL = 0.7;
 const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de despertar
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)
@@ -45,11 +54,16 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   let estado = 'despertando';
   let indiceDoTanqueAtual = 0;
   let voltouDeUmDesmaio = false; // mostra um aviso quando terminar de acordar
-  let indiceDoLugar = INDICE_DO_LABORATORIO;
-  let anguloDaCamera = LUGARES_DO_HUB[INDICE_DO_LABORATORIO].angulo; // gira durante a troca de lugar
+  let indiceDoLugar = INDICE_DOS_TANQUES; // o lugar atual (ou o mais perto, durante o giro)
+  // Ângulo da câmera no círculo. Não volta para 0 ao dar a volta: lugar = ângulo ÷ ANGULO_ENTRE_LUGARES
+  let anguloDaCamera = LUGARES_DO_HUB[INDICE_DOS_TANQUES].angulo;
+  let anguloNoQuadroAnterior = anguloDaCamera;
+  let velocidadeDoGiro = 0; // radianos por segundo, suavizada (para a corrida do personagem)
   let npcDoMenu = null;
-  // Troca de lugar em andamento
-  const troca = { anguloInicial: 0, anguloFinal: 0, tempo: 0, sentido: 1 };
+  // Arrasto do dedo
+  const arrasto = { indiceNoComeco: 0, velocidadeDoDedo: 0, momentoDoUltimoMovimento: 0 };
+  // Giro sozinho até um lugar (depois de soltar o dedo ou numa seta)
+  const troca = { anguloInicial: 0, anguloFinal: 0, tempo: 0, duracao: 1, comecaDevagar: true, indiceAntes: 0 };
   // Corrida do tanque até o meio do Laboratório (depois de despertar)
   const corrida = { inicio: new THREE.Vector3(), fim: new THREE.Vector3(), tempo: 0, duracao: 1 };
 
@@ -75,12 +89,31 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   function mostrarPosicaoNoHub() {
     nomeDoLugar.textContent = LUGARES_DO_HUB[indiceDoLugar].nome;
     bolinhas.forEach((bolinha, indice) => bolinha.classList.toggle('atual', indice === indiceDoLugar));
-    npcsPorLugar[indiceDoLugar].forEach((npc, indice) => { nomesDosNpcs[indice].textContent = obterNomeDoNpc(npc.id); });
+    // Os Tanques não têm NPC: os nomes que sobram ficam escondidos
+    nomesDosNpcs.forEach((nome, indice) => {
+      const npc = npcsPorLugar[indiceDoLugar][indice];
+      nome.hidden = !npc;
+      if (npc) nome.textContent = obterNomeDoNpc(npc.id);
+    });
   }
 
-  // A navegação (setas, bolinhas, nomes) só aparece com o personagem parado num lugar
+  // Índice do lugar (0 a 3) de um ângulo qualquer da câmera
+  function calcularIndiceDoAngulo(angulo) {
+    const quantidade = LUGARES_DO_HUB.length;
+    return ((Math.round(angulo / ANGULO_ENTRE_LUGARES) % quantidade) + quantidade) % quantidade;
+  }
+
+  // Durante o giro, o nome e as bolinhas mostram o lugar mais perto
+  function atualizarLugarMaisPerto() {
+    const indice = calcularIndiceDoAngulo(anguloDaCamera);
+    if (indice === indiceDoLugar) return;
+    indiceDoLugar = indice;
+    mostrarPosicaoNoHub();
+  }
+
+  // A navegação (setas, bolinhas, nomes) aparece fora do menu e da cena do despertar
   function atualizarNavegacao() {
-    const deveAparecer = estado === 'parado';
+    const deveAparecer = estado === 'parado' || estado === 'arrastando' || estado === 'trocandoDeLugar';
     if (navegacao.hidden === deveAparecer) navegacao.hidden = !deveAparecer;
     if (!deveAparecer) return;
     npcsPorLugar[indiceDoLugar].forEach((npc, indice) => {
@@ -117,17 +150,58 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     mostrarPosicaoNoHub();
   }
 
-  // sentido: 1 = próximo lugar (o da direita na tela), -1 = anterior (o da esquerda)
-  function comecarTrocaDeLugar(sentido) {
-    if (estado !== 'parado') return;
+  // Começa o giro sozinho até o lugar de número "posicaoFinal" (pode passar de 3 ou ficar
+  // negativo: o círculo dá voltas). comecaDevagar: false continua o embalo do dedo.
+  function comecarGiroAte(posicaoFinal, comecaDevagar) {
     estado = 'trocandoDeLugar';
     troca.anguloInicial = anguloDaCamera;
-    troca.anguloFinal = anguloDaCamera + sentido * ANGULO_ENTRE_LUGARES;
+    troca.anguloFinal = posicaoFinal * ANGULO_ENTRE_LUGARES;
     troca.tempo = 0;
-    troca.sentido = sentido;
-    indiceDoLugar = (indiceDoLugar + sentido + LUGARES_DO_HUB.length) % LUGARES_DO_HUB.length;
-    mostrarPosicaoNoHub();
-    tutorial.avisarQueTrocouDeLugar();
+    const lugaresDeDistancia = Math.abs(troca.anguloFinal - troca.anguloInicial) / ANGULO_ENTRE_LUGARES;
+    troca.duracao = Math.max(DURACAO_MINIMA_DO_GIRO, DURACAO_DA_TROCA_DE_LUGAR * lugaresDeDistancia);
+    troca.comecaDevagar = comecaDevagar;
+  }
+
+  // Setas: sentido 1 = lugar da direita, -1 = lugar da esquerda
+  function comecarTrocaDeLugar(sentido) {
+    if (estado !== 'parado') return;
+    troca.indiceAntes = indiceDoLugar;
+    comecarGiroAte(Math.round(anguloDaCamera / ANGULO_ENTRE_LUGARES) + sentido, true);
+  }
+
+  // O dedo arrastou: a câmera gira junto (dedo para a esquerda = câmera vira para a esquerda)
+  function arrastarCamera(deslocamentoX) {
+    if (estado === 'parado' || estado === 'trocandoDeLugar') {
+      // Pode pegar a câmera no meio de um giro
+      if (estado === 'parado') arrasto.indiceNoComeco = indiceDoLugar;
+      else arrasto.indiceNoComeco = troca.indiceAntes;
+      estado = 'arrastando';
+      arrasto.velocidadeDoDedo = 0;
+      arrasto.momentoDoUltimoMovimento = performance.now();
+    }
+    if (estado !== 'arrastando') return;
+    const pixelsPorLugar = FRACAO_DA_TELA_POR_LUGAR * window.innerWidth;
+    anguloDaCamera += (deslocamentoX / pixelsPorLugar) * ANGULO_ENTRE_LUGARES;
+    // Velocidade do dedo (suavizada), para saber se ele foi "jogado" ao soltar
+    const agora = performance.now();
+    const segundos = Math.max((agora - arrasto.momentoDoUltimoMovimento) / 1000, 0.004);
+    arrasto.momentoDoUltimoMovimento = agora;
+    arrasto.velocidadeDoDedo += (deslocamentoX / segundos - arrasto.velocidadeDoDedo) * 0.5;
+  }
+
+  // O dedo soltou: termina de girar até o lugar mais perto, ou até o próximo na direção
+  // do dedo se ele foi solto rápido
+  function soltarCamera() {
+    if (estado !== 'arrastando') return;
+    // Dedo parado antes de soltar: não conta como jogado
+    const dedoParouAntes = performance.now() - arrasto.momentoDoUltimoMovimento > 120;
+    const velocidade = dedoParouAntes ? 0 : arrasto.velocidadeDoDedo;
+    const posicao = anguloDaCamera / ANGULO_ENTRE_LUGARES;
+    let posicaoFinal = Math.round(posicao);
+    if (velocidade > VELOCIDADE_DO_ARREMESSO) posicaoFinal = Math.ceil(posicao);
+    else if (velocidade < -VELOCIDADE_DO_ARREMESSO) posicaoFinal = Math.floor(posicao);
+    troca.indiceAntes = arrasto.indiceNoComeco;
+    comecarGiroAte(posicaoFinal, false);
   }
 
   // Gira o corpo suavemente, pelo caminho mais curto, até o ângulo desejado
@@ -140,33 +214,44 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     return segundosDesdeUltimoQuadro > 0 ? giro / segundosDesdeUltimoQuadro : 0;
   }
 
-  // Câmera gira e personagem corre pelo arco até o próximo lugar
+  // A câmera termina de girar sozinha até o lugar escolhido
   function atualizarTrocaDeLugar(segundosDesdeUltimoQuadro) {
     troca.tempo += segundosDesdeUltimoQuadro;
-    const proporcao = Math.min(troca.tempo / DURACAO_DA_TROCA_DE_LUGAR, 1);
-    const suave = proporcao * proporcao * (3 - 2 * proporcao); // começa e termina devagar
+    const proporcao = Math.min(troca.tempo / troca.duracao, 1);
+    const suave = troca.comecaDevagar
+      ? proporcao * proporcao * (3 - 2 * proporcao) // começa e termina devagar (setas)
+      : 1 - (1 - proporcao) ** 3; // já sai rápido (continua o embalo do dedo) e freia no fim
     anguloDaCamera = troca.anguloInicial + (troca.anguloFinal - troca.anguloInicial) * suave;
-    calcularPosicaoDoPersonagem(anguloDaCamera, jogador.modelo.position);
-
-    // Corre de lado na tela (pelo arco); no fim vira de frente para a câmera
-    const anguloDaCorrida = Math.atan2(troca.sentido * Math.cos(anguloDaCamera), troca.sentido * Math.sin(anguloDaCamera));
-    const anguloDesejado = proporcao < 0.85 ? anguloDaCorrida : calcularAnguloDeFrenteParaACamera(anguloDaCamera);
-    const velocidadeDeGiro = virarCorpoPara(anguloDesejado, segundosDesdeUltimoQuadro);
-    const intensidadeDaCorrida = Math.min(1, Math.sin(proporcao * Math.PI) * 1.6);
-    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidadeDaCorrida, velocidadeDeGiro);
-
     if (proporcao >= 1) {
-      // Mantém o ângulo entre 0 e 2π (o círculo dá voltas)
-      colocarNoLugar(indiceDoLugar);
+      colocarNoLugar(calcularIndiceDoAngulo(troca.anguloFinal)); // volta o ângulo para 0 a 2π
+      anguloNoQuadroAnterior = anguloDaCamera;
       estado = 'parado';
+      if (indiceDoLugar !== troca.indiceAntes) tutorial.avisarQueTrocouDeLugar();
     }
   }
 
-  // Depois de despertar: corre do tanque até o meio do Laboratório
+  // Enquanto a câmera gira, o personagem fica no ponto do círculo em frente a ela e corre
+  // de lado na tela; quando o giro para, vira de frente para a câmera
+  function atualizarPersonagemNoCirculo(segundosDesdeUltimoQuadro) {
+    if (segundosDesdeUltimoQuadro > 0) {
+      const giroNesteQuadro = (anguloDaCamera - anguloNoQuadroAnterior) / segundosDesdeUltimoQuadro;
+      velocidadeDoGiro += (giroNesteQuadro - velocidadeDoGiro) * Math.min(1, 12 * segundosDesdeUltimoQuadro);
+    }
+    anguloNoQuadroAnterior = anguloDaCamera;
+    calcularPosicaoDoPersonagem(anguloDaCamera, jogador.modelo.position);
+    const intensidadeDaCorrida = Math.min(1, Math.abs(velocidadeDoGiro) / GIRO_DA_CORRIDA_TOTAL);
+    const sentido = Math.sign(velocidadeDoGiro) || 1;
+    const anguloDaCorrida = Math.atan2(sentido * Math.cos(anguloDaCamera), sentido * Math.sin(anguloDaCamera));
+    const anguloDesejado = intensidadeDaCorrida > 0.15 ? anguloDaCorrida : calcularAnguloDeFrenteParaACamera(anguloDaCamera);
+    const velocidadeDeGiroDoCorpo = virarCorpoPara(anguloDesejado, segundosDesdeUltimoQuadro);
+    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidadeDaCorrida, velocidadeDeGiroDoCorpo);
+  }
+
+  // Depois de despertar: corre do tanque até o meio do lugar dos Tanques
   function comecarCorridaAteOLugar() {
     estado = 'indoAoLugar';
     corrida.inicio.copy(jogador.modelo.position);
-    calcularPosicaoDoPersonagem(LUGARES_DO_HUB[INDICE_DO_LABORATORIO].angulo, corrida.fim);
+    calcularPosicaoDoPersonagem(LUGARES_DO_HUB[INDICE_DOS_TANQUES].angulo, corrida.fim);
     corrida.tempo = 0;
     corrida.duracao = Math.max(0.3, corrida.inicio.distanceTo(corrida.fim) / VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR);
     comecarTransicaoDeCamera();
@@ -181,7 +266,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     const velocidadeDeGiro = virarCorpoPara(anguloDesejado, segundosDesdeUltimoQuadro);
     animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, proporcao < 1 ? 1 : 0, velocidadeDeGiro);
     if (proporcao >= 1) {
-      colocarNoLugar(INDICE_DO_LABORATORIO);
+      colocarNoLugar(INDICE_DOS_TANQUES);
+      anguloNoQuadroAnterior = anguloDaCamera;
       estado = 'parado';
       // Primeira vez jogando: começa o tutorial
       if (!obterSaveAtual().tutorialVisto) tutorial.comecar();
@@ -231,6 +317,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     jogador.modelo.visible = true;
     jogador.sombra.visible = true;
     colocarNoLugar(INDICE_DO_PORTAO);
+    anguloNoQuadroAnterior = anguloDaCamera;
+    velocidadeDoGiro = 0;
     estado = 'parado';
     pularCameraParaOEnquadramento();
   }
@@ -238,7 +326,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   return {
     cena: mundo.cena,
     camera: mundo.camera,
-    usaJoystick: false, // no HUB, deslizar troca de lugar (o joystick é só das missões)
+    usaJoystick: false, // no HUB, arrastar gira a câmera entre os lugares (o joystick é só das missões)
 
     // parametros.indiceDoTanque: o tanque do save escolhido, que vai abrir.
     // parametros.voltandoDaMissao: volta de uma missão (sem despertar, no Portão)
@@ -256,8 +344,10 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
         clarearTela(); // a tela preta do desmaio clareia já com o tanque fechado
       }
       indiceDoTanqueAtual = indiceDoTanque;
-      indiceDoLugar = INDICE_DO_LABORATORIO;
-      anguloDaCamera = LUGARES_DO_HUB[INDICE_DO_LABORATORIO].angulo;
+      indiceDoLugar = INDICE_DOS_TANQUES;
+      anguloDaCamera = LUGARES_DO_HUB[INDICE_DOS_TANQUES].angulo;
+      anguloNoQuadroAnterior = anguloDaCamera;
+      velocidadeDoGiro = 0;
       mostrarPosicaoNoHub();
 
       // Os outros tanques mostram os personagens dos outros saves; o escolhido fica vazio,
@@ -299,9 +389,13 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
         const tipo = menuDoNpc.estaConversando() ? 'npcConversa' : 'npcMenu';
         enquadrarTanque(mundo.camera, npcDoMenu.modelo.position, tipo, segundosDesdeUltimoQuadro, LUGARES_DO_HUB[indiceDoLugar].angulo);
       } else {
-        if (estado === 'indoAoLugar') atualizarCorridaAteOLugar(segundosDesdeUltimoQuadro);
-        else if (estado === 'trocandoDeLugar') atualizarTrocaDeLugar(segundosDesdeUltimoQuadro);
-        else animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, 0); // parado: respira
+        if (estado === 'indoAoLugar') {
+          atualizarCorridaAteOLugar(segundosDesdeUltimoQuadro);
+        } else {
+          if (estado === 'trocandoDeLugar') atualizarTrocaDeLugar(segundosDesdeUltimoQuadro);
+          if (estado !== 'parado') atualizarLugarMaisPerto();
+          atualizarPersonagemNoCirculo(segundosDesdeUltimoQuadro); // parado: respira de frente
+        }
         calcularPontoDeVista(anguloDaCamera, posicaoDaCamera, alvoDaCamera);
         enquadrarLugar(mundo.camera, posicaoDaCamera, alvoDaCamera, segundosDesdeUltimoQuadro);
       }
@@ -311,16 +405,19 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       contarTempoJogado(segundosDesdeUltimoQuadro);
     },
 
-    // Gestos do HUB: deslizar para os lados troca de lugar; tocar num NPC abre o menu dele.
+    // Gestos do HUB: arrastar gira a câmera junto com o dedo; tocar num NPC abre o menu dele.
     aoTocar: (toqueX, toqueY) => {
       if (estado !== 'parado') return;
       const npc = procurarNpcTocado(toqueX, toqueY);
       if (npc) abrirMenuDoNpc(npc);
     },
+    aoArrastar: (deslocamentoX) => arrastarCamera(deslocamentoX),
+    aoTerminarArrasto: () => soltarCamera(),
+    // Deslize tão rápido que nem chegou a ser arrasto: vai para o lugar daquele lado
+    // (com arrasto, o soltarCamera já cuidou e este é ignorado, porque o estado não é 'parado')
     aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) => {
-      // Deslizar para a esquerda puxa o lugar da direita para o meio (como nos tanques)
-      if (nomeDaDirecao === 'esquerda') comecarTrocaDeLugar(1);
-      else if (nomeDaDirecao === 'direita') comecarTrocaDeLugar(-1);
+      if (nomeDaDirecao === 'esquerda') comecarTrocaDeLugar(-1);
+      else if (nomeDaDirecao === 'direita') comecarTrocaDeLugar(1);
     },
   };
 }

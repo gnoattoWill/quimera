@@ -9,7 +9,7 @@ const TEMPO_DO_PARABENS = 1.2; // segundos mostrando "Muito bem!" antes do próx
 const PASSOS_DO_TUTORIAL = [
   {
     id: 'trocarDeLugar',
-    texto: 'Deslize o dedo para os lados para ir de um lugar a outro.',
+    texto: 'Arraste o dedo para os lados para girar e ir de um lugar a outro.',
     dica: 'As setas nas laterais também funcionam.',
     temBotao: false, // avança sozinho quando o jogador troca de lugar
   },

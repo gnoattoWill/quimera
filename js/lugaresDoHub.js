@@ -1,6 +1,6 @@
 // Lugares do HUB (GDD 3.1): o HUB é dividido em lugares fixos, um por tela, em CÍRCULO
-// em volta do centro do laboratório. Deslizar para os lados gira a câmera até o lugar
-// vizinho (do último volta ao primeiro). Cada lugar tem 2 NPCs (npcs.js).
+// em volta do centro do laboratório. Arrastar o dedo para os lados gira a câmera até o lugar
+// vizinho (do último volta ao primeiro). Os Tanques não têm NPC; os outros lugares têm 2 (npcs.js).
 //
 // Geometria: cada lugar tem um ângulo. "frente" é a direção do centro até o lugar, no chão.
 // - a câmera fica atrás do centro, olhando para a frente do lugar;
@@ -11,14 +11,18 @@ import { criarNpc } from './npcs.js';
 import { criarMaterialCurvado } from './curvatura.js';
 import { anelRedondo, anelChanfrado, criarPecaPorAneis } from './geometriaFacetada.js';
 
-// Ordem do círculo: deslizar para a esquerda vai para o próximo (o lugar da direita vem para o meio)
+// Ordem do círculo: cada lugar fica à DIREITA do anterior (ângulo maior = mais para a direita).
+// Os ângulos são sempre indice × ANGULO_ENTRE_LUGARES (telaDoHub.js conta com isso).
 export const LUGARES_DO_HUB = [
-  { id: 'laboratorio', nome: 'Laboratório', angulo: 0, npcs: ['costureira', 'armarioDeBracos'] },
-  { id: 'oficina', nome: 'Oficina', angulo: (Math.PI * 2) / 3, npcs: ['ferreiro', 'alquimista'] },
-  { id: 'portao', nome: 'Portão', angulo: (Math.PI * 4) / 3, npcs: ['quadroDeMissoes', 'contadorDeHistorias'] },
+  { id: 'tanques', nome: 'Tanques', npcs: [] },
+  { id: 'laboratorio', nome: 'Laboratório', npcs: ['costureira', 'armarioDeBracos'] },
+  { id: 'oficina', nome: 'Oficina', npcs: ['ferreiro', 'alquimista'] },
+  { id: 'portao', nome: 'Portão', npcs: ['quadroDeMissoes', 'contadorDeHistorias'] },
 ];
-export const INDICE_DO_LABORATORIO = 0;
-export const INDICE_DO_PORTAO = 2;
+export const ANGULO_ENTRE_LUGARES = (Math.PI * 2) / LUGARES_DO_HUB.length;
+LUGARES_DO_HUB.forEach((lugar, indice) => { lugar.angulo = indice * ANGULO_ENTRE_LUGARES; });
+export const INDICE_DOS_TANQUES = 0; // os tanques ficam em -z (hub.js), ângulo 0
+export const INDICE_DO_PORTAO = 3;
 
 // Distâncias a partir do centro do HUB, em metros
 export const RAIO_DO_PERSONAGEM = 4.2;
@@ -78,8 +82,9 @@ export function criarLugaresDoHub(cena) {
     });
     npcsPorLugar.push(npcsDoLugar);
   }
-  criarCenarioDaOficina(cena, LUGARES_DO_HUB[1].angulo);
-  criarCenarioDoPortao(cena, LUGARES_DO_HUB[2].angulo);
+  criarCenarioDoLaboratorio(cena, LUGARES_DO_HUB[1].angulo);
+  criarCenarioDaOficina(cena, LUGARES_DO_HUB[2].angulo);
+  criarCenarioDoPortao(cena, LUGARES_DO_HUB[3].angulo);
   criarColunasEntreOsLugares(cena);
   return npcsPorLugar;
 }
@@ -96,6 +101,39 @@ function colocarNoLugar(objeto, angulo, raio, lado) {
 function criarBloco(largura, altura, profundidade, chanfro = 0.05) {
   const anel = anelChanfrado(largura / 2, profundidade / 2, chanfro);
   return criarPecaPorAneis([{ y: 0, pontos: anel }, { y: altura, pontos: anel }]);
+}
+
+function criarCenarioDoLaboratorio(cena, angulo) {
+  const madeira = criarMaterialCurvado({ color: 0x5a3a24 });
+  // Mesa de costura (atrás da Costureira) com um rolo de tecido e um carretel grande
+  const mesa = new THREE.Group();
+  const tampo = new THREE.Mesh(criarBloco(1.8, 0.1, 0.8), madeira);
+  tampo.position.y = 0.85;
+  mesa.add(tampo);
+  for (const [pernaX, pernaZ] of [[-0.8, -0.32], [0.8, -0.32], [-0.8, 0.32], [0.8, 0.32]]) {
+    const perna = new THREE.Mesh(criarBloco(0.1, 0.85, 0.1, 0.02), madeira);
+    perna.position.set(pernaX, 0, pernaZ);
+    mesa.add(perna);
+  }
+  const rolo = new THREE.Mesh(criarPecaPorAneis([
+    { y: -0.7, pontos: anelRedondo(8, 0.18, 0.18) },
+    { y: 0.7, pontos: anelRedondo(8, 0.18, 0.18) },
+  ]), criarMaterialCurvado({ color: 0x9a3a5a }));
+  rolo.rotation.z = Math.PI / 2;
+  rolo.position.set(-0.2, 1.13, 0);
+  mesa.add(rolo);
+  const carretel = new THREE.Mesh(criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(7, 0.16, 0.16) },
+    { y: 0.05, pontos: anelRedondo(7, 0.16, 0.16) },
+    { y: 0.05, pontos: anelRedondo(7, 0.11, 0.11) },
+    { y: 0.3, pontos: anelRedondo(7, 0.11, 0.11) },
+    { y: 0.3, pontos: anelRedondo(7, 0.16, 0.16) },
+    { y: 0.35, pontos: anelRedondo(7, 0.16, 0.16) },
+  ]), criarMaterialCurvado({ color: 0xd0b060 }));
+  carretel.position.set(0.6, 0.9, 0);
+  mesa.add(carretel);
+  colocarNoLugar(mesa, angulo, 7.8, -2.0);
+  cena.add(mesa);
 }
 
 function criarCenarioDaOficina(cena, angulo) {
@@ -196,9 +234,9 @@ function criarColunasEntreOsLugares(cena) {
   ]);
   const material = criarMaterialCurvado({ color: 0x7a5a3a });
   for (const lugar of LUGARES_DO_HUB) {
-    const angulo = lugar.angulo + Math.PI / 3; // no meio do caminho até o próximo lugar
+    const angulo = lugar.angulo + ANGULO_ENTRE_LUGARES / 2; // no meio do caminho até o próximo lugar
     const coluna = new THREE.Mesh(geometria, material);
-    colocarNoLugar(coluna, angulo, 7.5, 0);
+    colocarNoLugar(coluna, angulo, 8.5, 0);
     cena.add(coluna);
   }
 }
