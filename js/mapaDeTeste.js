@@ -3,7 +3,7 @@
 // - armadilha de espinhos: sobe de tempos em tempos e tira vida (testa a barra de vida e a esquiva);
 // - pedras nas bordas;
 // - seriemas (etapa 10): mobs pequenos que patrulham, perseguem, bicam, fogem e deixam carne;
-// - pontos de coleta (etapa 14): sucata de latão, barbatimão e orelha-de-pau.
+// - pontos de coleta (etapa 14): sucata de latão, erva medicinal e fungo de árvore.
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
 import { anelRedondo, criarPecaPorAneis, criarFolha } from './geometriaFacetada.js';
@@ -51,7 +51,7 @@ export function criarMapaDeTeste() {
 
   // Pontos de coleta espalhados (2 de cada)
   const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, [
-    ['sucata', -4, 2], ['sucata', 5, -9], ['barbatimao', -6, -2], ['barbatimao', 6, 4], ['orelhaDePau', -3, 8], ['orelhaDePau', 3, 9],
+    ['sucata', -4, 2], ['sucata', 5, -9], ['ervaMedicinal', -6, -2], ['ervaMedicinal', 6, 4], ['fungoDeArvore', -3, 8], ['fungoDeArvore', 3, 9],
   ], OPCOES_DO_MAPA);
 
   return {

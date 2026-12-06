@@ -2,14 +2,14 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 6, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 7, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 import { TIPOS_DE_MAO, calcularCustoDaMelhoria, temMateriais } from './maos.js';
-import { ITENS_FABRICADOS, ajustarMochila } from './itens.js';
+import { ITENS_FABRICADOS, LIMITE_DE_EFEITOS } from './itens.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 6;
+const VERSAO_ATUAL_DO_SAVE = 7;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 
@@ -36,10 +36,25 @@ function criarPersonagemNovo(nome, aparencia) {
   };
 }
 
-// Itens fabricados (GDD 10.2, etapa 16): quantos o jogador tem de cada um e a última
-// mochila escolhida (o que levar para a missão), para não precisar escolher tudo de novo.
+// Itens fabricados (GDD 10.2): quantos o jogador tem de cada um e os ids dos itens já
+// consumidos com o Cozinheiro, que valem na próxima missão (até LIMITE_DE_EFEITOS).
 function criarItensIniciais() {
-  return { itens: {}, mochila: {} };
+  return { itens: {}, efeitosDaProximaMissao: [] };
+}
+
+// Versão 6 -> 7: materiais e itens com nomes novos; a mochila virou efeitos da próxima missão
+const NOMES_NOVOS_DOS_MATERIAIS = { barbatimao: 'ervaMedicinal', orelhaDePau: 'fungoDeArvore' };
+const NOMES_NOVOS_DOS_ITENS = {
+  carneAssada: 'tonicoDeVida', pomadaDeBarbatimao: 'tonicoDeVidaForte',
+  chaDeOrelhaDePau: 'tonicoDeForca', tonicoDoCerrado: 'tonicoDeAgilidade',
+};
+function trocarNomes(objeto, nomesNovos) {
+  const resultado = {};
+  for (const [nome, quantidade] of Object.entries(objeto || {})) {
+    const nomeNovo = nomesNovos[nome] || nome;
+    resultado[nomeNovo] = (resultado[nomeNovo] || 0) + quantidade;
+  }
+  return resultado;
 }
 
 // Mãos (GDD 11, etapa 15): lista de mãos criadas e qual está em cada braço.
@@ -129,6 +144,17 @@ function migrarSave(dados) {
       if (personagem) Object.assign(personagem, criarItensIniciais());
     }
     dados.versao = 6;
+  }
+  // Versão 6 -> 7: nomes novos de materiais e itens; sai a mochila, entram os efeitos
+  if (dados.versao < 7) {
+    for (const personagem of dados.tanques) {
+      if (!personagem) continue;
+      personagem.inventario = trocarNomes(personagem.inventario, NOMES_NOVOS_DOS_MATERIAIS);
+      personagem.itens = trocarNomes(personagem.itens, NOMES_NOVOS_DOS_ITENS);
+      delete personagem.mochila;
+      personagem.efeitosDaProximaMissao = [];
+    }
+    dados.versao = 7;
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
@@ -236,7 +262,7 @@ export function melhorarMao(idDaMao) {
 
 // ---------- Itens fabricados ----------
 
-// O Alquimista fabrica um item (gasta os materiais da receita). Devolve true se fabricou.
+// O Cozinheiro prepara um item (gasta os materiais da receita). Devolve true se fabricou.
 export function fabricarItem(idDoItem) {
   const saveAtual = obterSaveAtual();
   const item = ITENS_FABRICADOS[idDoItem];
@@ -247,22 +273,27 @@ export function fabricarItem(idDoItem) {
   return true;
 }
 
-// Guarda a escolha da mochila (ajustada ao que o jogador tem e ao limite)
-export function guardarMochila(mochila) {
+// O jogador consome um item com o Cozinheiro: sai do save e o efeito fica guardado para a
+// próxima missão. Devolve 'consumiu', 'semItem' ou 'cheio' (já tem LIMITE_DE_EFEITOS).
+export function consumirItem(idDoItem) {
   const saveAtual = obterSaveAtual();
-  if (!saveAtual) return;
-  saveAtual.mochila = ajustarMochila(mochila, saveAtual.itens);
+  if (!saveAtual || !(saveAtual.itens[idDoItem] > 0)) return 'semItem';
+  if (saveAtual.efeitosDaProximaMissao.length >= LIMITE_DE_EFEITOS) return 'cheio';
+  saveAtual.itens[idDoItem] -= 1;
+  saveAtual.efeitosDaProximaMissao.push(idDoItem);
   salvarAgora();
+  return 'consumiu';
 }
 
-// Um item foi usado na missão: sai do save na hora (mesmo se o jogador desmaiar depois).
-// A mochila guardada não muda: na próxima missão ela é refeita com o que sobrou (ajustarMochila).
-export function gastarItem(idDoItem) {
+// A missão começou: devolve os itens consumidos (para ligar os efeitos) e limpa a lista.
+// Os efeitos acabam com a missão, mesmo se o jogador desmaiar ou voltar antes.
+export function usarEfeitosDaProximaMissao() {
   const saveAtual = obterSaveAtual();
-  if (!saveAtual || !(saveAtual.itens[idDoItem] > 0)) return false;
-  saveAtual.itens[idDoItem] -= 1;
+  if (!saveAtual) return [];
+  const idsDosItens = saveAtual.efeitosDaProximaMissao;
+  saveAtual.efeitosDaProximaMissao = [];
   salvarAgora();
-  return true;
+  return idsDosItens;
 }
 
 // Põe a mão no braço. Se ela estava no outro braço, os dois trocam (cada mão é uma só).

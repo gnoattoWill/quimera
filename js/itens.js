@@ -1,62 +1,65 @@
-// Itens fabricados (GDD 10.2, etapa 16): o Alquimista fabrica com materiais de coleta,
-// o jogador leva até LIMITE_DA_MOCHILA itens para a missão e usa segurando o toque.
-// - cura: devolve vida na hora;
-// - buff: aumenta o dano ou a velocidade por um tempo (usar de novo renova o tempo).
+// Itens fabricados (GDD 10.2): o Cozinheiro prepara com materiais de coleta e o jogador
+// CONSOME no HUB, com ele. Cada item consumido dá um efeito que vale a PRÓXIMA missão inteira
+// (o treino não conta). Até LIMITE_DE_EFEITOS itens por missão; repetir o mesmo item soma.
+// - vida: aumenta a vida máxima (a missão começa com a barra cheia);
+// - dano / velocidade: aumentam o dano dos golpes ou a velocidade de andar.
 // Itens de status (fogo, veneno, paralisia) entram na etapa 17, junto com os efeitos.
 
-export const LIMITE_DA_MOCHILA = 5; // itens no total (decisão do dono)
+export const LIMITE_DE_EFEITOS = 3; // itens consumidos por missão, no total (decisão do dono)
 
 // receita: materiais gastos para fabricar UM item (mesmos nomes do inventário)
+// efeito.tipo: 'vida' (soma em vida máxima) ou 'dano' / 'velocidade' (bônus: 0.25 = +25%)
 export const ITENS_FABRICADOS = {
-  carneAssada: {
-    nome: 'Carne assada',
-    icone: '🍖',
+  tonicoDeVida: {
+    nome: 'Tônico de vida',
+    icone: '❤️',
     receita: { carne: 2 },
-    efeito: { tipo: 'cura', vida: 30 },
-    descricao: 'cura 30 de vida',
+    efeito: { tipo: 'vida', valor: 30 },
+    descricao: '+30 de vida máxima',
   },
-  pomadaDeBarbatimao: {
-    nome: 'Pomada de barbatimão',
-    icone: '🩹',
-    receita: { barbatimao: 2, carne: 1 },
-    efeito: { tipo: 'cura', vida: 60 },
-    descricao: 'cura 60 de vida',
+  tonicoDeVidaForte: {
+    nome: 'Tônico de vida forte',
+    icone: '💖',
+    receita: { ervaMedicinal: 2, carne: 1 },
+    efeito: { tipo: 'vida', valor: 60 },
+    descricao: '+60 de vida máxima',
   },
-  chaDeOrelhaDePau: {
-    nome: 'Chá de orelha-de-pau',
-    icone: '🍵',
-    receita: { orelhaDePau: 2 },
-    efeito: { tipo: 'buff', atributo: 'dano', multiplicador: 1.25, segundos: 30 },
-    descricao: '+25% de dano por 30 s',
+  tonicoDeForca: {
+    nome: 'Tônico de força',
+    icone: '💪',
+    receita: { fungoDeArvore: 2 },
+    efeito: { tipo: 'dano', valor: 0.25 },
+    descricao: '+25% de dano',
   },
-  tonicoDoCerrado: {
-    nome: 'Tônico do Cerrado',
-    icone: '🧪',
-    receita: { barbatimao: 1, orelhaDePau: 1 },
-    efeito: { tipo: 'buff', atributo: 'velocidade', multiplicador: 1.2, segundos: 30 },
-    descricao: '+20% de velocidade por 30 s',
+  tonicoDeAgilidade: {
+    nome: 'Tônico de agilidade',
+    icone: '👟',
+    receita: { ervaMedicinal: 1, fungoDeArvore: 1 },
+    efeito: { tipo: 'velocidade', valor: 0.2 },
+    descricao: '+20% de velocidade',
   },
 };
 
-// Ícones dos buffs no HUD
-export const ICONES_DOS_BUFFS = { dano: '⚔️', velocidade: '👟' };
+// Ícone de cada tipo de efeito (barra de efeitos no HUB e HUD da missão)
+export const ICONES_DOS_EFEITOS = { vida: '❤️', dano: '⚔️', velocidade: '👟' };
 
-// Quantos itens há na mochila, somando todos os tipos
-export function contarItensNaMochila(mochila) {
-  return Object.values(mochila).reduce((soma, quantidade) => soma + quantidade, 0);
+// Soma os efeitos de uma lista de ids de itens consumidos.
+// Devolve { vida: vida máxima extra, dano: bônus de dano, velocidade: bônus de velocidade }.
+export function somarEfeitos(idsDosItensConsumidos) {
+  const efeitos = { vida: 0, dano: 0, velocidade: 0 };
+  for (const idDoItem of idsDosItensConsumidos || []) {
+    const item = ITENS_FABRICADOS[idDoItem];
+    if (item) efeitos[item.efeito.tipo] += item.efeito.valor;
+  }
+  return efeitos;
 }
 
-// Mochila que dá para levar de verdade: só itens que existem e que o jogador ainda tem,
-// sem passar do limite (o save pode ter mudado desde a última escolha).
-export function ajustarMochila(mochila, itensGuardados) {
-  const mochilaAjustada = {};
-  let total = 0;
-  for (const [idDoItem, quantidade] of Object.entries(mochila || {})) {
-    if (!ITENS_FABRICADOS[idDoItem]) continue;
-    const quantidadePossivel = Math.min(quantidade, itensGuardados[idDoItem] || 0, LIMITE_DA_MOCHILA - total);
-    if (quantidadePossivel <= 0) continue;
-    mochilaAjustada[idDoItem] = quantidadePossivel;
-    total += quantidadePossivel;
-  }
-  return mochilaAjustada;
+// Texto curto de cada efeito ligado, para a barra do HUB: ['❤️ +60', '⚔️ +25%']
+export function descreverEfeitos(idsDosItensConsumidos) {
+  const efeitos = somarEfeitos(idsDosItensConsumidos);
+  const textos = [];
+  if (efeitos.vida > 0) textos.push(ICONES_DOS_EFEITOS.vida + ' +' + efeitos.vida);
+  if (efeitos.dano > 0) textos.push(ICONES_DOS_EFEITOS.dano + ' +' + Math.round(efeitos.dano * 100) + '%');
+  if (efeitos.velocidade > 0) textos.push(ICONES_DOS_EFEITOS.velocidade + ' +' + Math.round(efeitos.velocidade * 100) + '%');
+  return textos;
 }

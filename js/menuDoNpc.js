@@ -4,21 +4,21 @@
 // - Costureira: braços novos (mãos feitas com partes de chefe, maos.js);
 // - Armário de braços: escolher a mão de cada braço;
 // - Ferreiro: melhorias das mãos;
-// - Alquimista: fabricar itens (itens.js);
-// - Quadro de missões: dificuldade → missão → mochila (até 5 itens) → partir;
+// - Cozinheiro: preparar tônicos (itens.js) e tomar antes da missão (até 3, valem a próxima);
+// - Quadro de missões: dificuldade (só as liberadas) → missão → partir;
 // - Contador de histórias: dicas do jogo e histórias.
 // Pessoas têm Conversar (a lista some, o NPC vai para o centro e fala uma frase por vez).
 // Objetos (armário, quadro) não falam: no lugar do balão aparece uma placa com o título.
 // O texto do balão aparece letra por letra; enquanto aparece, o NPC "fala" (gesticula).
 
-import { obterSaveAtual, criarMaoNova, melhorarMao, equiparMao, fabricarItem, guardarMochila } from './save.js';
-import { ITENS_FABRICADOS, LIMITE_DA_MOCHILA, contarItensNaMochila, ajustarMochila } from './itens.js';
+import { obterSaveAtual, criarMaoNova, melhorarMao, equiparMao, fabricarItem, consumirItem } from './save.js';
+import { ITENS_FABRICADOS, LIMITE_DE_EFEITOS, descreverEfeitos } from './itens.js';
 import {
   TIPOS_DE_MAO, RARIDADES, calcularDanoDaMao, calcularCustoDaMelhoria, escreverNomeDaMao, temMateriais, temAlgumMaterial,
 } from './maos.js';
 import { NOMES_DOS_ITENS } from './coleta.js';
 import {
-  DIFICULDADES, TREINO, escreverEstrelas, contarMissoesCompletas, contarQuantasFaltamParaLiberar, estaLiberada,
+  DIFICULDADES, TREINO, escreverEstrelas, contarMissoesCompletas, estaLiberada,
 } from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
@@ -34,8 +34,8 @@ const DICAS = [
   'A Costureira transforma partes de chefe em mãos novas. Depois é só escolher a mão no armário de braços.',
   'Cada golpe cansa. Com a stamina baixa, você erra mais! Pare de bater um pouquinho para recuperar o fôlego.',
   'Se você desmaiar, acorda de novo no tanque. Mas o que você coletou se perde, viu?',
-  'Com a mira solta, deslize para os lados para escolher o item e segure o dedo na tela para usar.',
-  'Ervas, fungos e metais servem para muita coisa. O Ferreiro e o Alquimista vão adorar o que você trouxer!',
+  'Antes de sair, tome os tônicos do Cozinheiro. O efeito dura a missão inteira!',
+  'Ervas, fungos e metais servem para muita coisa. O Ferreiro e o Cozinheiro vão adorar o que você trouxer!',
 ];
 
 // Dados de cada NPC: nome, se é objeto, as opções (além de Conversar e Sair) e as falas.
@@ -67,14 +67,14 @@ const DADOS_DOS_NPCS = {
       'Mãos de chefe precisam de partes do mesmo chefe para melhorar.',
     ],
   },
-  alquimista: {
-    nome: 'Alquimista',
-    opcoes: [{ id: 'fabricar', nome: 'Fabricar itens' }],
-    saudacoes: ['Hehe... veio atrás das minhas misturas?', 'Cuidado onde pisa! Esse líquido verde não sai da bota.'],
+  cozinheiro: {
+    nome: 'Cozinheiro',
+    opcoes: [{ id: 'fabricar', nome: 'Preparar tônicos' }, { id: 'consumir', nome: 'Tomar tônicos' }],
+    saudacoes: ['Chegou na hora! O caldeirão está fervendo.', 'Saco vazio não para em pé. Vai um tônico antes de sair?'],
     conversas: [
-      'Barbatimão fecha qualquer ferida. A natureza é a melhor química!',
-      'Orelha-de-pau no chá deixa o braço mais forte. Não pergunte como.',
-      'Na mochila cabem só ' + LIMITE_DA_MOCHILA + ' itens. Escolha bem antes de sair!',
+      'Erva medicinal no caldeirão deixa a pele dura como couro. Mais vida para aguentar pancada!',
+      'Fungo de árvore cozido dá uma força nos braços... não pergunte como.',
+      'Cabem só ' + LIMITE_DE_EFEITOS + ' tônicos na barriga antes de cada missão. Escolha bem!',
     ],
   },
   quadroDeMissoes: {
@@ -104,10 +104,11 @@ const PERGUNTA_DO_BRACO_NOVO = 'Me dê as partes certas que eu costuro uma mão 
 const AVISO_SEM_PARTES = 'Você ainda não tem partes de chefe. Derrote o Capelobo e me traga o pelo e a garra dele!';
 const PERGUNTA_DA_MELHORIA = 'Qual mão vamos deixar mais forte?';
 const AVISO_SEM_MELHORIAS = 'Para melhorar, preciso de sucata de latão (e partes do chefe, nas mãos de chefe). Traga das missões!';
-const PERGUNTA_DA_FABRICACAO = 'O que eu preparo para você? Toque num item para ver a receita.';
+const PERGUNTA_DA_FABRICACAO = 'O que eu preparo para você? Toque num tônico para ver a receita.';
+const PERGUNTA_DO_CONSUMO = 'Qual vai tomar? O efeito dura a próxima missão inteira.';
+const AVISO_SEM_TONICOS = 'Você não tem nenhum tônico pronto. Me traga ingredientes e eu preparo!';
 const PERGUNTA_DA_MISSAO = 'Escolha a missão.';
-const AVISO_SEM_MISSOES = 'Ainda não há missões aqui. Volte mais tarde!';
-const PERGUNTA_DA_MOCHILA = 'O que vai levar? Cabem ' + LIMITE_DA_MOCHILA + ' itens. Toque num item para pôr mais um na mochila.';
+
 
 // aoEscolherMissao(missao): o jogador escolheu uma missão (ou o treino), ver missoes.js
 // aoTrocarMaos(): as mãos equipadas mudaram (a tela veste o personagem de novo)
@@ -191,6 +192,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
     else if (idDaOpcao === 'bracoDireito') mostrarTrocaDeBraco('direita');
     else if (idDaOpcao === 'bracoEsquerdo') mostrarTrocaDeBraco('esquerda');
     else if (idDaOpcao === 'fabricar') mostrarFabricacao();
+    else if (idDaOpcao === 'consumir') mostrarConsumo();
     else if (idDaOpcao === 'missoes') mostrarDificuldades();
     else if (idDaOpcao === 'dica') {
       chaveDaConversa = 'dicas';
@@ -320,7 +322,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
     falar('Qual mão vai no braço ' + nomeDoBraco + '? O número é o dano.');
   }
 
-  // ---------- Alquimista: fabricar itens (etapa 16, GDD 10.2) ----------
+  // ---------- Cozinheiro: preparar e tomar tônicos (GDD 10.2) ----------
 
   // Todas as receitas aparecem; as que faltam materiais ficam apagadas
   function mostrarFabricacao() {
@@ -338,7 +340,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
     const podeFabricar = temMateriais(obterSaveAtual().inventario, item.receita);
     const fala = item.nome + ': ' + item.descricao + '. Preciso de ' + escreverCusto(item.receita) + '.';
     listaDoNpc.replaceChildren(
-      criarBotao('Fabricar', () => {
+      criarBotao('Preparar', () => {
         if (!fabricarItem(idDoItem)) {
           falar('Faltam materiais! ' + fala);
           return;
@@ -350,28 +352,42 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
     falar(falaDepoisDeFabricar || fala);
   }
 
+  // Tomar tônicos: cada toque consome um. Os efeitos se somam e valem a próxima missão
+  // (até LIMITE_DE_EFEITOS tônicos). A fala mostra os efeitos que já estão ligados.
+  function mostrarConsumo(fala = PERGUNTA_DO_CONSUMO) {
+    const save = obterSaveAtual();
+    const tomados = save.efeitosDaProximaMissao.length;
+    const botoes = Object.entries(ITENS_FABRICADOS)
+      .filter(([idDoItem]) => save.itens[idDoItem] > 0)
+      .map(([idDoItem, item]) => criarBotao(item.icone + ' ' + item.nome + ' (tem ' + save.itens[idDoItem] + ')', () => {
+        const resultado = consumirItem(idDoItem);
+        if (resultado === 'cheio') mostrarConsumo('Chega! Já tomou ' + LIMITE_DE_EFEITOS + '. Agora vá para a missão!');
+        else if (resultado === 'consumiu') mostrarConsumo('Glub, glub! ' + item.descricao + ' na próxima missão.');
+      }, tomados >= LIMITE_DE_EFEITOS ? ' emBreve' : ''));
+    botoes.push(criarBotao('Voltar', voltarAoMenu));
+    listaDoNpc.replaceChildren(...botoes);
+    if (botoes.length === 1) {
+      falar(AVISO_SEM_TONICOS);
+      return;
+    }
+    const efeitos = descreverEfeitos(save.efeitosDaProximaMissao);
+    falar(fala + ' (' + tomados + '/' + LIMITE_DE_EFEITOS + (efeitos.length ? ': ' + efeitos.join(' ') : '') + ')');
+  }
+
   // ---------- Quadro de missões (GDD 8) ----------
 
-  // Dificuldades: ★ liberada mostra quantas já completou; trancada mostra um cadeado e
-  // quantas faltam na anterior. A lista é refeita toda vez (o save muda).
+  // Dificuldades: só aparecem as liberadas e que já têm missões (as outras ficam
+  // escondidas). Cada uma mostra quantas missões já foram completadas. A lista é refeita
+  // toda vez (o save muda).
   function mostrarDificuldades() {
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
-    const botoes = DIFICULDADES.map((dificuldade, indice) => {
-      const estrelas = escreverEstrelas(dificuldade.estrelas);
-      if (!estaLiberada(indice, missoesCompletas)) {
-        const anterior = DIFICULDADES[indice - 1];
-        const faltam = contarQuantasFaltamParaLiberar(anterior, missoesCompletas);
-        const aviso = anterior.missoes.length === 0 || !estaLiberada(indice - 1, missoesCompletas)
-          ? 'Primeiro libere ' + escreverEstrelas(anterior.estrelas) + '.'
-          : 'Complete mais ' + faltam + (faltam === 1 ? ' missão' : ' missões') + ' de ' + escreverEstrelas(anterior.estrelas) + ' para liberar.';
-        return criarBotao('🔒 ' + estrelas, () => falar(aviso), ' emBreve');
-      }
-      if (dificuldade.missoes.length === 0) {
-        return criarBotao(estrelas + ' ' + dificuldade.bioma, () => falar(AVISO_SEM_MISSOES), ' emBreve');
-      }
-      const completas = contarMissoesCompletas(dificuldade, missoesCompletas);
-      return criarBotao(estrelas + ' ' + dificuldade.bioma + ' (' + completas + '/' + dificuldade.missoes.length + ')', () => mostrarMissoes(dificuldade));
-    });
+    const botoes = DIFICULDADES
+      .filter((dificuldade, indice) => estaLiberada(indice, missoesCompletas) && dificuldade.missoes.length > 0)
+      .map((dificuldade) => {
+        const estrelas = escreverEstrelas(dificuldade.estrelas);
+        const completas = contarMissoesCompletas(dificuldade, missoesCompletas);
+        return criarBotao(estrelas + ' ' + dificuldade.bioma + ' (' + completas + '/' + dificuldade.missoes.length + ')', () => mostrarMissoes(dificuldade));
+      });
     botoes.push(criarBotao('Treino', () => entrarNaMissao(TREINO)));
     // O quadro abre direto aqui: o último botão fecha o menu
     botoes.push(dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu));
@@ -391,46 +407,9 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarMaos }) {
     falar(PERGUNTA_DA_MISSAO);
   }
 
-  // Escolheu a missão: com itens guardados, passa antes pela mochila
+  // Escolheu a missão: parte na hora (os tônicos já foram tomados com o Cozinheiro)
   function entrarNaMissao(missao) {
-    const save = obterSaveAtual();
-    const temItens = Object.values(save.itens).some((quantidade) => quantidade > 0);
-    if (!temItens) {
-      partirParaAMissao(missao);
-      return;
-    }
-    mostrarMochila(missao, ajustarMochila(save.mochila, save.itens));
-  }
-
-  // Mochila: antes de partir, escolhe o que levar (até LIMITE_DA_MOCHILA itens no total).
-  // Começa com a última escolha (guardada no save), ajustada ao que o jogador ainda tem.
-  function mostrarMochila(missao, mochila, fala = PERGUNTA_DA_MOCHILA) {
-    const save = obterSaveAtual();
-    const total = contarItensNaMochila(mochila);
-    const botoes = Object.entries(ITENS_FABRICADOS)
-      .filter(([idDoItem]) => save.itens[idDoItem] > 0)
-      .map(([idDoItem, item]) => {
-        const naMochila = mochila[idDoItem] || 0;
-        const textoDoBotao = item.icone + ' ' + item.nome + ': ' + naMochila + ' (tem ' + save.itens[idDoItem] + ')';
-        return criarBotao(textoDoBotao, () => {
-          if (total >= LIMITE_DA_MOCHILA) {
-            mostrarMochila(missao, mochila, 'A mochila está cheia! Toque em Esvaziar para escolher de novo.');
-          } else if (naMochila >= save.itens[idDoItem]) {
-            mostrarMochila(missao, mochila, 'Você só tem ' + save.itens[idDoItem] + ' ' + item.nome + '.');
-          } else {
-            mochila[idDoItem] = naMochila + 1;
-            mostrarMochila(missao, mochila, null);
-          }
-        }, naMochila > 0 ? ' completa' : '');
-      });
-    botoes.push(criarBotao('Esvaziar mochila', () => mostrarMochila(missao, {}, null)));
-    botoes.push(criarBotao('Partir! (' + total + '/' + LIMITE_DA_MOCHILA + ' itens)', () => {
-      guardarMochila(mochila);
-      partirParaAMissao(missao);
-    }));
-    botoes.push(criarBotao('Voltar', mostrarDificuldades));
-    listaDoNpc.replaceChildren(...botoes);
-    if (fala) falar(fala); // null: só a lista muda (o balão não começa a escrever de novo)
+    partirParaAMissao(missao);
   }
 
   function partirParaAMissao(missao) {

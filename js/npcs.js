@@ -1,7 +1,7 @@
 // NPCs do HUB (GDD 7): dois em cada lugar. Modelos PROVISÓRIOS (a arte final vem depois):
 // sólidos facetados simples feitos com anéis (geometriaFacetada.js), cores chapadas em 2 tons
 // e contorno preto, como pede o MODELAGEM.md.
-// - Pessoas (Costureira, Ferreiro, Alquimista, Contador de histórias): corpo de túnica, cabeça,
+// - Pessoas (Costureira, Ferreiro, Cozinheiro, Contador de histórias): corpo de túnica, cabeça,
 //   braços pendurados e um acessório que mostra o ofício. Respiram e gesticulam quando falam.
 // - Objetos (Armário de braços, Quadro de missões): não falam.
 //
@@ -194,24 +194,40 @@ function criarFerreiro() {
   return pessoa;
 }
 
-function criarAlquimista() {
-  const pessoa = criarPessoa('alquimista', { corDaRoupa: 0x2f7a5a, largura: 0.95, altura: 1.0 });
-  // Chapéu pontudo torto
-  adicionarPeca(pessoa.cabeca, 'npc-chapeuPontudo', () => criarPecaPorAneis([
-    { y: 0.22, pontos: anelRedondo(8, 0.28, 0.28) },
+function criarCozinheiro() {
+  const pessoa = criarPessoa('cozinheiro', { corDaRoupa: 0xece6d6, largura: 1.15, altura: 0.98 });
+  // Chapéu de cozinheiro: cano reto e o topo estufado
+  adicionarPeca(pessoa.cabeca, 'npc-chapeuDeCozinheiro', () => criarPecaPorAneis([
     { y: 0.25, pontos: anelRedondo(8, 0.16, 0.16) },
-    { y: 0.55, pontos: anelRedondo(6, 0.08, 0.08) },
-    { y: 0.75, pontos: [[0.12, 0]] },
-  ]), 0x3a2a5a, 0, 0, 0, CONTORNO_DO_CORPO);
-  // Frasco brilhando na mão esquerda
-  adicionarPeca(pessoa.bracoEsquerdo.mao, 'npc-frasco', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(7, 0.04, 0.04) },
-    { y: 0.05, pontos: anelRedondo(7, 0.09, 0.09) },
-    { y: 0.12, pontos: anelRedondo(7, 0.07, 0.07) },
-    { y: 0.16, pontos: anelRedondo(5, 0.025, 0.025) },
-    { y: 0.22, pontos: anelRedondo(5, 0.025, 0.025) },
-  ]), 0x60ff9a, 0, -0.2, 0.05, CONTORNO_DOS_DETALHES, 0x1a6a3a);
-  pessoa.bracoEsquerdo.ombro.rotation.x = -0.5; // mostra o frasco
+    { y: 0.42, pontos: anelRedondo(8, 0.17, 0.17) },
+    { y: 0.48, pontos: anelRedondo(8, 0.24, 0.24) },
+    { y: 0.6, pontos: anelRedondo(8, 0.25, 0.25) },
+    { y: 0.67, pontos: anelRedondo(8, 0.16, 0.16) },
+    { y: 0.69, pontos: [[0, 0]] },
+  ]), 0xfaf8f0, 0, 0, 0, CONTORNO_DO_CORPO);
+  // Bigode grosso
+  adicionarPeca(pessoa.cabeca, 'npc-bigode', () => criarCaixa(0.2, 0.05, 0.05, 0.015), 0x3a2418, 0, 0.11, 0.15);
+  // Lenço vermelho no pescoço
+  adicionarPeca(pessoa.corpo, 'npc-lenco', () => criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(8, 0.2, 0.17) },
+    { y: 0.08, pontos: anelRedondo(8, 0.19, 0.16) },
+  ]), 0xc8282a, 0, 0.98, 0);
+  // Concha de pau na mão direita e frigideira na esquerda
+  adicionarPeca(pessoa.bracoDireito.mao, 'npc-cabo', () => criarBastao(0.025, 0.025, 0.45, 5), 0x8a5a30, 0, -0.5, 0.04);
+  adicionarPeca(pessoa.bracoDireito.mao, 'npc-colher', () => criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(6, 0.02, 0.02) },
+    { y: 0.05, pontos: anelRedondo(6, 0.07, 0.05) },
+    { y: 0.12, pontos: [[0, 0]] },
+  ]), 0x8a5a30, 0, -0.6, 0.04);
+  const frigideira = new THREE.Group();
+  adicionarPeca(frigideira, 'npc-panela', () => criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(8, 0.15, 0.15) },
+    { y: 0.06, pontos: anelRedondo(8, 0.18, 0.18) },
+  ]), 0x2a2a30);
+  adicionarPeca(frigideira, 'npc-caboDaFrigideira', () => criarCaixa(0.05, 0.03, 0.26, 0.01), 0x2a2a30, 0, 0.02, -0.28);
+  frigideira.position.set(0, -0.12, 0.3);
+  pessoa.bracoEsquerdo.mao.add(frigideira);
+  pessoa.bracoEsquerdo.ombro.rotation.x = -0.7; // mostra a frigideira
   return pessoa;
 }
 
@@ -275,7 +291,7 @@ const CRIADORES = {
   costureira: criarCostureira,
   armarioDeBracos: criarArmarioDeBracos,
   ferreiro: criarFerreiro,
-  alquimista: criarAlquimista,
+  cozinheiro: criarCozinheiro,
   quadroDeMissoes: criarQuadroDeMissoes,
   contadorDeHistorias: criarContadorDeHistorias,
 };

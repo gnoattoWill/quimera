@@ -102,7 +102,9 @@
   - **Ao soltar**, a câmera termina de girar sozinha até o **lugar mais perto**. Se o dedo foi **solto rápido** (jogado), ela vai para o **próximo lugar naquela direção**, mesmo com pouco arrasto.
   - Dá para pegar a câmera de novo no meio do giro.
   - O **personagem corre junto** pelo círculo enquanto a câmera gira, e vira de frente para a câmera quando ela para.
-  - As **setas ‹ ›** nas laterais levam ao lugar vizinho da esquerda/direita (~1,2 s).
+  - **Deslize rápido** (o dedo sai antes de arrastar) também leva ao lugar vizinho daquele lado (~1,2 s).
+  - **Sem setas na tela** (decisão do dono): só o dedo troca de lugar.
+- **Barra de efeitos:** no alto da tela, no meio, aparece **"Próxima missão"** com os efeitos dos tônicos já tomados (ex.: ❤️ +30 ⚔️ +50%). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
 - **Indicadores:** o **nome do lugar** e **bolinhas** (● ○ ○ ○) embaixo da tela mostram onde o jogador está. Durante o giro mostram o lugar mais perto.
 - No HUB **não há joystick** nem pinça: arrastar só gira entre os lugares e tocar num NPC abre o menu dele.
 - **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio do lugar dos **Tanques** e o controle começa.
@@ -185,9 +187,9 @@
 | Toque rápido | atacar (gasta stamina) |
 | Deslizar para cima | travar a mira no chefe ou mob mais perto |
 | Deslizar para baixo | destravar a mira |
-| Deslizar para esquerda/direita | **mira travada:** trocar o alvo para o próximo inimigo daquele lado. **Mira solta:** trocar o item do quadradinho |
-| Segurar o toque | **só com a mira solta:** usar o item selecionado. Com a mira travada, aparece o aviso "Solte a mira para usar itens" |
-- **Os itens só funcionam com a mira solta** (decisão do dono). Com a mira travada, o quadradinho do item fica apagado (cinza).
+| Deslizar para esquerda/direita | **mira travada:** trocar o alvo para o próximo inimigo daquele lado. Mira solta: sem ação |
+| Segurar o toque | sem ação |
+- **Não se usa item durante a missão** (decisão do dono): os tônicos são tomados antes, no HUB (ver 10.2).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
 
@@ -195,7 +197,7 @@
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
 - **Toque rápido:** dedo sai antes de 0,4 s e quase sem mover (menos de 12 px).
 - **Segurar:** dedo parado (menos de 12 px) por mais de **0,4 s**. Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
-- **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa de esquerda/direita (trocar item) usa a direção principal.
+- **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa de esquerda/direita (trocar alvo, trocar de lugar no HUB) usa a direção principal.
 - **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
 - **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
 - **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de **15 px** (ver 5.0).
@@ -203,7 +205,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 
 ### 5.4 Tutorial
 Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparecem pop-ups no alto da tela:
-1. **Trocar de lugar:** "Arraste o dedo para os lados para girar e ir de um lugar a outro." (dica: "As setas nas laterais também funcionam."). Some sozinho quando o jogador troca de lugar, mostrando "Muito bem!".
+1. **Trocar de lugar:** "Arraste o dedo para os lados para girar e ir de um lugar a outro." (dica: "Solte o dedo e a câmera para no lugar mais perto."). Some sozinho quando o jogador troca de lugar, mostrando "Muito bem!".
 2. **Interagir:** "Toque num personagem para falar com ele." (dica: "Cada um ajuda com uma coisa diferente."). O jogador toca em **Entendi**.
 - Os pop-ups não bloqueiam o toque: dá para trocar de lugar com a caixa na tela.
 - O andar com joystick é ensinado na primeira missão [PROPOSTA].
@@ -212,8 +214,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
-- **Itens**, **à esquerda das barras de vida e stamina**: um quadrado no meio com o item selecionado (ícone e quantidade no canto) e, atrás dele, **dois quadrados menores e mais escuros** com o item anterior e o próximo, mostrando só metade. Com 2 tipos de item, o outro aparece só à direita; com 1, sem vizinhos. O **nome do item ativo** fica escrito embaixo. Ao trocar de item, os quadrados **giram como uma roda** (o item do lado para onde o dedo deslizou vai para o meio). Pula ao usar um item, fica cinza com a mira travada e some quando a mochila está vazia (as barras voltam a ocupar a largura toda).
-- **Buffs ligados**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da stamina. **Piscam nos últimos 5 segundos.** Ao usar um buff, só o ícone sobe em cima do personagem.
+- **Efeitos dos tônicos**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da stamina, a missão toda. O tônico de vida aparece na própria barra de vida (ex.: "130 / 130").
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
 - **Sem contador de carne**: o "+1 Carne" que sobe ao pegar já avisa.
 - **Barra de stamina**: fina e amarela, logo abaixo da barra de vida. Quando a stamina fica baixa a ponto de os golpes poderem errar, ela fica laranja e pisca.
@@ -230,24 +231,25 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Laboratório | **Costureira** | **Braços novos:** cria mãos novas com partes de chefe (ver 11.2) |
 | Laboratório | **Armário de braços** (objeto) | **Braço direito / Braço esquerdo:** escolher qual mão vai em cada braço |
 | Oficina | **Ferreiro** | **Melhorias:** melhora mãos que o jogador já tem |
-| Oficina | **Alquimista** | **Fabricar itens** com materiais de coleta (ver 10.2) |
-| Portão | **Quadro de missões** (objeto) | escolher a dificuldade, a missão e a mochila (ver 8) |
+| Oficina | **Cozinheiro** | **Preparar tônicos** com materiais de coleta e **Tomar tônicos** antes da missão (ver 10.2) |
+| Portão | **Quadro de missões** (objeto) | escolher a dificuldade e a missão (ver 8) |
 | Portão | **Contador de histórias** | **Ouvir uma dica** (dicas do jogo) e **Conversar** (histórias do mundo) |
 
 - **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**. O personagem fica no meio do lugar, fora do zoom.
 - **Pessoas** cumprimentam no balão de fala (uma frase sorteada) e a lista tem as opções delas + **Conversar** + **Sair**.
 - **Objetos** não falam: no lugar do balão aparece uma **placa de madeira** com o título, e a lista tem as opções + **Sair**. O Quadro de missões já abre direto nas dificuldades.
 - **Conversar:** a lista some, o NPC vai para o **centro da tela** e aparece o **balão de fala no topo**, com **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o NPC gesticula (balança a cabeça e mexe o braço); tocar no balão mostra o texto inteiro na hora.
-- **Fabricar itens** (Alquimista, etapa 16): mostra todas as receitas com quantos o jogador já tem; as que faltam materiais ficam apagadas. Tocar abre a receita (efeito e materiais, com quanto o jogador tem) e o botão **Fabricar** faz um item por toque, sem sair da tela.
+- **Preparar tônicos** (Cozinheiro): mostra todas as receitas com quantos o jogador já tem; as que faltam materiais ficam apagadas. Tocar abre a receita (efeito e materiais, com quanto o jogador tem) e o botão **Preparar** faz um tônico por toque, sem sair da tela.
+- **Tomar tônicos** (Cozinheiro): lista os tônicos que o jogador tem. Cada toque toma um (ver 10.2). O balão mostra quantos já tomou e os efeitos somados (ex.: "2/3: ⚔️ +50%").
 - **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
 - **Modelos provisórios** (formas simples, MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`:
   - Costureira: vestido vermelho, coque, agulha gigante e carretel.
   - Ferreiro: avental de couro, barba e martelo.
-  - Alquimista: túnica verde, chapéu pontudo e frasco brilhando.
+  - Cozinheiro: dólmã branco, chapéu de cozinheiro, bigode, lenço vermelho, concha de pau e frigideira. Atrás dele, um fogão de pedra com caldeirão de sopa e uma panela.
   - Contador de histórias: capuz roxo, barba longa e livro.
   - Armário de braços: armário aberto com braços pendurados num cabide.
   - Quadro de missões: quadro de madeira com papéis pregados.
-  - Visualizador: `index.html?visualizar=costureira` (ou `ferreiro`, `alquimista`, `contadorDeHistorias`, `armarioDeBracos`, `quadroDeMissoes`).
+  - Visualizador: `index.html?visualizar=costureira` (ou `ferreiro`, `cozinheiro`, `contadorDeHistorias`, `armarioDeBracos`, `quadroDeMissoes`).
 
 ## 8. Missões
 - **Dificuldades:** de 1 a 5 estrelas. Cada dificuldade tem uma lista de missões.
@@ -256,14 +258,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Coleta:** encontrar itens específicos.
   - **Caçada:** matar mobs pequenos.
   - **Chefe:** matar um chefe específico.
-- **Itens levados (mochila):** o jogador leva até **5 itens no total** (decisão do dono). Depois de escolher a missão (ou o Treino), se tiver algum item, o Quadro pergunta o que levar: tocar num item põe mais um na mochila, **Esvaziar mochila** recomeça e **Partir!** começa a missão. A última escolha fica guardada e é refeita com o que o jogador ainda tem. Sem itens, a missão começa direto.
+- **Itens:** não se leva item para a missão. Os tônicos tomados com o Cozinheiro antes de partir valem a missão inteira (ver 10.2). Escolher a missão começa a missão direto.
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, no **Portão**, **guardando a coleta**. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
 - **Menu de missões (etapa 13):** o **Quadro de missões** (no Portão) mostra as 5 dificuldades, mais **Treino** e **Sair**.
   - Liberada: "★ Cerrado (1/3)" (completas/total). Tocar abre a lista de missões, com **✓** nas já completadas (dá para repetir; repetir não conta de novo).
-  - Trancada: "🔒 ★★". Tocar mostra na placa quantas missões faltam na dificuldade anterior.
-  - Liberada mas ainda sem missões: a placa diz "Ainda não há missões aqui. Volte mais tarde!".
+  - **Dificuldades não disponíveis não aparecem** (decisão do dono): nem as trancadas nem as liberadas que ainda não têm missões.
   - **Treino:** mapa de teste sem objetivo; não conta para o desbloqueio.
 - **Missões atuais (provisórias até o mapa do Cerrado, etapa 18):**
 
@@ -342,9 +343,9 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Tipo | Uso |
 |---|---|
 | **Metais** | melhorias de mãos |
-| **Ervas** | itens de cura e buffs |
-| **Fungos** | buffs (e itens de status na etapa 17) |
-| **Carne** (drop dos mobs) | itens de cura |
+| **Ervas** | tônicos de vida e de agilidade |
+| **Fungos** | tônicos de força e de agilidade (e itens de status na etapa 17) |
+| **Carne** (drop dos mobs) | tônicos de vida |
 | **Partes de chefes** | criar mãos novas e melhorar a mão do mesmo chefe (Capelobo: pelo e garra) |
 
 - **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
@@ -354,8 +355,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Material | Tipo | Ponto de coleta no mapa | Golpes para soltar | Solta |
 |---|---|---|---|---|
 | **Sucata de latão** | metal | monte de sucata com engrenagens e um cano | 3 | 1 a 2 |
-| **Barbatimão** | erva (casca cicatrizante) | pé de barbatimão (tronco torto e tufo de folhas) | 2 | 1 a 2 |
-| **Orelha-de-pau** | fungo | toco de árvore com orelhas-de-pau laranja | 2 | 1 |
+| **Erva medicinal** | erva (cicatrizante) | pé de erva medicinal (tronco torto e tufo de folhas) | 2 | 1 a 2 |
+| **Fungo de árvore** | fungo | toco de árvore com fungos laranja em forma de prateleira | 2 | 1 |
+
+- **Nomes descritivos** (decisão do dono): os materiais e itens usam nomes que dizem o que são, não nomes regionais (antes: Barbatimão e Orelha-de-pau).
 
 - **Como coletar:** bater no ponto de coleta (ele treme a cada golpe). No último golpe ele solta o material no chão (gira e flutua, igual à carne) e some. O jogador pega passando perto. Os pontos voltam toda vez que o jogador entra no mapa.
 - Os pontos de coleta **não entram na mira travada** (só inimigos e bonecos), mas o golpe acerta neles normalmente e a stamina vale igual (pode errar).
@@ -364,24 +367,25 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Visualizador: `index.html?visualizar=materiais` (pontos atrás, materiais soltos na frente).
 - Materiais dos outros biomas: [A DEFINIR]
 
-### 10.2 Itens fabricados
-- Os **materiais de coleta** são usados para fabricar:
-  - **Cura:** recupera vida.
-  - **Buff:** aumenta algo por um tempo (dano, velocidade, defesa) [PROPOSTA].
-  - **Itens de status:** aplicam fogo, veneno ou paralisia nos inimigos, ou curam esses efeitos no jogador [PROPOSTA].
-- **Itens da etapa 16** (valores para ajustar testando, em `js/itens.js`):
+### 10.2 Itens fabricados (tônicos)
+- O **Cozinheiro** (Oficina) prepara os itens com **materiais de coleta**.
+- **Não se usa item durante a missão.** Os itens são **tomados no HUB**, com o Cozinheiro (**Tomar tônicos**), e o efeito vale a **próxima missão inteira** (decisão do dono).
+  - Até **3 tônicos por missão**, no total. Dá para repetir o mesmo, e os efeitos **se somam** (2 Tônicos de força = +50% de dano).
+  - O tônico sai do save na hora em que é tomado.
+  - Os efeitos ligam no começo da missão e **acabam com ela**: ao cumprir, desmaiar ou voltar pelo botão.
+  - O **Treino** não usa nem gasta os efeitos (ficam guardados para a próxima missão de verdade).
+  - No HUB, a **barra "Próxima missão"** no alto mostra os efeitos guardados (ver 3.1). Na missão, os ícones ficam embaixo da stamina (ver 6).
+- **Tônicos** (valores para ajustar testando, em `js/itens.js`):
 
-| Item | Receita | Efeito |
+| Tônico | Receita | Efeito na próxima missão |
 |---|---|---|
-| 🍖 **Carne assada** | 2 Carne | cura 30 de vida |
-| 🩹 **Pomada de barbatimão** | 2 Barbatimão + 1 Carne | cura 60 de vida |
-| 🍵 **Chá de orelha-de-pau** | 2 Orelha-de-pau | +25% de dano por 30 s |
-| 🧪 **Tônico do Cerrado** | 1 Barbatimão + 1 Orelha-de-pau | +20% de velocidade por 30 s |
+| ❤️ **Tônico de vida** | 2 Carne | +30 de vida máxima |
+| 💖 **Tônico de vida forte** | 2 Erva medicinal + 1 Carne | +60 de vida máxima |
+| 💪 **Tônico de força** | 2 Fungo de árvore | +25% de dano |
+| 👟 **Tônico de agilidade** | 1 Erva medicinal + 1 Fungo de árvore | +20% de velocidade |
 
-- **Animação de usar:** a mão direita leva o item (o ícone aparece na mão, visível mesmo com a câmera atrás) até a boca, a cabeça vai para trás no **gole** e a mão desce (~0,85 s). O item sai da mochila quando o gesto começa e o **efeito acontece no gole**. Durante o uso o personagem anda mais devagar; um toque de ataque fica guardado e sai quando a mão desce. Um item de cada vez. Se desmaiar antes do gole, o item é perdido sem efeito.
-- **Uso:** só nas missões e só com a **mira solta**: deslizar para os lados troca o item do quadradinho e **segurar o toque** usa. Itens de cura não são gastos com a vida cheia. Usar o mesmo buff de novo renova o tempo.
-- O item usado sai do save na hora (não volta se o jogador desmaiar). Os que não foram usados continuam guardados.
-- Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos.
+- **Vida máxima:** a missão já começa com a barra cheia na vida nova (ex.: 130 / 130).
+- Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos [A DEFINIR: se também viram tônicos tomados antes].
 
 ## 11. Progressão
 1. O jogador derrota um chefe.
@@ -531,5 +535,5 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Missões completas (`missoesCompletas`: lista com o id de cada missão completada; a dificuldade liberada é calculada a partir dela). Save versão 4.
 - Mapas liberados (vêm das dificuldades liberadas)
 - Inventário de partes de chefes e itens de coleta
-- Itens fabricados
+- Itens fabricados e tônicos já tomados para a próxima missão (`efeitosDaProximaMissao`, até 3). Save versão 7 (renomeou materiais e itens; saiu a mochila).
 - Mãos criadas (raridade e nível de melhoria de cada uma) e mãos equipadas (direita e esquerda)

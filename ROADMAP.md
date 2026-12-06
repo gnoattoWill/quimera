@@ -25,8 +25,9 @@
 - [x] 13. Menu de missões: dificuldades, tipos de missão e desbloqueio por metade completada.
 - [x] 14. Materiais de coleta no mapa (metais, ervas, fungos).
 - [x] 15. Braços novos, raridades e melhorias (hoje com a Costureira e o Ferreiro).
-- [x] 16. Fabricação de itens, escolha de até 5 itens e uso com o quadradinho do HUD.
+- [x] 16. Fabricação de itens, escolha de até 5 itens e uso com o quadradinho do HUD. *(Na etapa 16.2 os itens viraram tônicos tomados no HUB antes da missão.)*
 - [x] 16.1. HUB em lugares: o Pai sai; 4 lugares em círculo (Tanques, Laboratório, Oficina, Portão), com a câmera girando junto com o dedo, e 2 NPCs nos lugares com gente (GDD 3.1 e 7).
+- [x] 16.2. Tônicos: itens tomados com o Cozinheiro antes da missão (até 3, valem a missão toda), barra de efeitos no HUB, sem setas no HUB, Quadro só com dificuldades disponíveis e nomes descritivos (GDD 10.2).
 - [ ] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos.
 
 ## Mundo

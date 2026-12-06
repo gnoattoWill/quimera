@@ -3,7 +3,7 @@
 // Os modelos já criados são reaproveitados (os itens pegos ficam escondidos esperando a próxima vez).
 import { criarModeloDaCarne } from './carne.js';
 import { criarModeloDaParteDoCapelobo } from './capelobo.js';
-import { criarModeloDaSucataDeLatao, criarModeloDoBarbatimao, criarModeloDaOrelhaDePau } from './materiais.js';
+import { criarModeloDaSucataDeLatao, criarModeloDaErvaMedicinal, criarModeloDoFungoDeArvore } from './materiais.js';
 
 const DISTANCIA_PARA_PEGAR = 0.9;
 const TEMPO_ANTES_DE_PODER_PEGAR = 0.3; // segundos: dá para ver o item caindo antes de pegar
@@ -16,8 +16,8 @@ const CRIADORES_DOS_MODELOS = {
   garraDoCapelobo: (opcoes) => criarModeloDaParteDoCapelobo('garra', opcoes),
   peloDoCapelobo: (opcoes) => criarModeloDaParteDoCapelobo('pelo', opcoes),
   sucataDeLatao: criarModeloDaSucataDeLatao,
-  barbatimao: criarModeloDoBarbatimao,
-  orelhaDePau: criarModeloDaOrelhaDePau,
+  ervaMedicinal: criarModeloDaErvaMedicinal,
+  fungoDeArvore: criarModeloDoFungoDeArvore,
 };
 
 export const NOMES_DOS_ITENS = {
@@ -25,8 +25,8 @@ export const NOMES_DOS_ITENS = {
   garraDoCapelobo: 'Garra do Capelobo',
   peloDoCapelobo: 'Pelo do Capelobo',
   sucataDeLatao: 'Sucata de latão',
-  barbatimao: 'Barbatimão',
-  orelhaDePau: 'Orelha-de-pau',
+  ervaMedicinal: 'Erva medicinal',
+  fungoDeArvore: 'Fungo de árvore',
 };
 
 export function criarItensNoChao(cena, opcoes) {

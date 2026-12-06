@@ -16,7 +16,7 @@ import { anelRedondo, anelChanfrado, criarPecaPorAneis } from './geometriaFaceta
 export const LUGARES_DO_HUB = [
   { id: 'tanques', nome: 'Tanques', npcs: [] },
   { id: 'laboratorio', nome: 'Laboratório', npcs: ['costureira', 'armarioDeBracos'] },
-  { id: 'oficina', nome: 'Oficina', npcs: ['ferreiro', 'alquimista'] },
+  { id: 'oficina', nome: 'Oficina', npcs: ['ferreiro', 'cozinheiro'] },
   { id: 'portao', nome: 'Portão', npcs: ['quadroDeMissoes', 'contadorDeHistorias'] },
 ];
 export const ANGULO_ENTRE_LUGARES = (Math.PI * 2) / LUGARES_DO_HUB.length;
@@ -139,7 +139,6 @@ function criarCenarioDoLaboratorio(cena, angulo) {
 function criarCenarioDaOficina(cena, angulo) {
   const pedra = criarMaterialCurvado({ color: 0x5a5058 });
   const ferro = criarMaterialCurvado({ color: 0x3a3a42 });
-  const madeira = criarMaterialCurvado({ color: 0x6a4428 });
 
   // Forja (atrás do ferreiro): bloco de pedra com brasas brilhando e chaminé
   const forja = new THREE.Group();
@@ -164,27 +163,32 @@ function criarCenarioDaOficina(cena, angulo) {
   colocarNoLugar(bigorna, angulo, 7.0, -2.4);
   cena.add(bigorna);
 
-  // Mesa do alquimista com frascos coloridos
+  // Fogão do cozinheiro: bancada de pedra com um caldeirão fumegando e uma panela
   const mesa = new THREE.Group();
-  const tampo = new THREE.Mesh(criarBloco(1.8, 0.1, 0.8), madeira);
-  tampo.position.y = 0.85;
-  mesa.add(tampo);
-  for (const [pernaX, pernaZ] of [[-0.8, -0.32], [0.8, -0.32], [-0.8, 0.32], [0.8, 0.32]]) {
-    const perna = new THREE.Mesh(criarBloco(0.1, 0.85, 0.1, 0.02), madeira);
-    perna.position.set(pernaX, 0, pernaZ);
-    mesa.add(perna);
-  }
-  const coresDosFrascos = [0x60ff9a, 0xff60c0, 0x60b0ff];
-  coresDosFrascos.forEach((cor, i) => {
-    const frasco = new THREE.Mesh(criarPecaPorAneis([
-      { y: 0, pontos: anelRedondo(6, 0.08, 0.08) },
-      { y: 0.14, pontos: anelRedondo(6, 0.1, 0.1) },
-      { y: 0.24, pontos: anelRedondo(5, 0.03, 0.03) },
-      { y: 0.34, pontos: anelRedondo(5, 0.03, 0.03) },
-    ]), criarMaterialCurvado({ color: cor, emissive: cor, emissiveIntensity: 0.35 }));
-    frasco.position.set(-0.5 + i * 0.5, 0.95, 0);
-    mesa.add(frasco);
-  });
+  mesa.add(new THREE.Mesh(criarBloco(1.8, 0.9, 0.8), pedra));
+  const brasasDoFogao = new THREE.Mesh(criarBloco(0.7, 0.05, 0.5, 0.02), criarMaterialCurvado({ color: 0xff6a20, emissive: 0xff4a10 }));
+  brasasDoFogao.position.set(-0.4, 0.9, 0);
+  mesa.add(brasasDoFogao);
+  const caldeirao = new THREE.Mesh(criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(8, 0.2, 0.2) },
+    { y: 0.15, pontos: anelRedondo(8, 0.34, 0.34) },
+    { y: 0.4, pontos: anelRedondo(8, 0.32, 0.32) },
+    { y: 0.44, pontos: anelRedondo(8, 0.35, 0.35) },
+  ]), ferro);
+  caldeirao.position.set(-0.4, 0.95, 0);
+  mesa.add(caldeirao);
+  const sopa = new THREE.Mesh(criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(8, 0.3, 0.3) },
+    { y: 0.02, pontos: anelRedondo(8, 0.3, 0.3) },
+  ]), criarMaterialCurvado({ color: 0xe0a040, emissive: 0x803010, emissiveIntensity: 0.5 }));
+  sopa.position.set(-0.4, 1.3, 0);
+  mesa.add(sopa);
+  const panela = new THREE.Mesh(criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(7, 0.18, 0.18) },
+    { y: 0.2, pontos: anelRedondo(7, 0.2, 0.2) },
+  ]), criarMaterialCurvado({ color: 0xb06a30 }));
+  panela.position.set(0.5, 0.9, 0);
+  mesa.add(panela);
   colocarNoLugar(mesa, angulo, 7.8, 2.0);
   cena.add(mesa);
 }
