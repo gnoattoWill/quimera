@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { criarModeloDoCapelobo, posarCapelobo, ALCANCE_DA_LINGUA } from './capelobo.js';
 import { manterDentroDoMapa } from './jogador.js';
+import { obterAlturaDoChao } from './terreno.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 
 // Valores do Capelobo [PROPOSTA]
@@ -192,7 +193,7 @@ export function criarCapelobo(cena, x, z, opcoes) {
       chefe.x = chefe.casa.x;
       chefe.z = chefe.casa.z;
       chefe.angulo = Math.PI;
-      modelo.position.set(chefe.x, 0, chefe.z);
+      modelo.position.set(chefe.x, obterAlturaDoChao(chefe.x, chefe.z), chefe.z);
       modelo.rotation.set(0, chefe.angulo, 0);
       chefe.vida = regras.vidaMaxima;
       chefe.estaCansado = false;
@@ -480,7 +481,7 @@ function estadoDerrotado(chefe, contexto) {
   }
   const queda = Math.min(chefe.tempoNoEstado / DURACAO_DA_QUEDA, 1);
   chefe.modelo.rotation.z = queda * queda * 1.45;
-  chefe.modelo.position.y = -0.25 * queda;
+  chefe.modelo.position.y = obterAlturaDoChao(chefe.x, chefe.z) - 0.25 * queda;
   chefe.pose.tremida = 0.3 * (1 - queda);
   if (!chefe.jaAcertou && chefe.tempoNoEstado >= MOMENTO_DE_SOLTAR_AS_PARTES) {
     chefe.jaAcertou = true; // (reaproveitado: "já soltou as partes")

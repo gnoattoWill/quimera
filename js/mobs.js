@@ -10,6 +10,7 @@
 //   (mobs invocados por chefes não voltam: ficam guardados até a próxima invocação)
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { manterDentroDoMapa } from './jogador.js';
+import { obterAlturaDoChao } from './terreno.js';
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
@@ -99,7 +100,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
 
 function criarSeriema(x, z, opcoes) {
   const { modelo, partes } = criarModeloDaSeriema(opcoes);
-  modelo.position.set(x, 0, z);
+  modelo.position.set(x, obterAlturaDoChao(x, z), z);
   const mob = {
     modelo,
     partes,
@@ -308,7 +309,7 @@ function estadoMorrendo(mob, contexto, segundos) {
   moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
   const tombo = Math.min(mob.tempoNoEstado / DURACAO_DO_TOMBO, 1);
   mob.modelo.rotation.z = tombo * tombo * 1.5;
-  mob.modelo.position.y = -0.15 * tombo;
+  mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z) - 0.15 * tombo;
   if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
     mob.modelo.visible = false;
     mob.carneParaSoltar = true;
@@ -340,7 +341,7 @@ function colocarMobEmCasa(mob, x, z) {
   mob.casa = { x, z };
   mob.x = x;
   mob.z = z;
-  mob.modelo.position.set(x, 0, z);
+  mob.modelo.position.set(x, obterAlturaDoChao(x, z), z);
   mob.modelo.rotation.z = 0;
   mob.modelo.scale.setScalar(1);
   mob.modelo.visible = true;

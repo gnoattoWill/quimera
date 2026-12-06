@@ -42,7 +42,7 @@ export function criarChao(tamanho, ladoDoLadrilho, corClara, corEscura) {
 }
 
 // Pedra irregular de 6 lados
-const criarPedra = () => criarPecaPorAneis([
+export const criarPedra = () => criarPecaPorAneis([
   { y: 0, pontos: anelRedondo(6, 0.8, 0.7).map(([x, z], i) => [x * (i % 2 ? 1.1 : 0.9), z]) },
   { y: 0.5, pontos: anelRedondo(6, 0.7, 0.65).map(([x, z], i) => [x * (i % 3 ? 1 : 1.2), z * (i % 2 ? 0.9 : 1.1)]) },
   { y: 0.95, pontos: [[0.1, -0.05]] },

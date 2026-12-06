@@ -38,6 +38,7 @@ import {
 import {
   TIPOS_DE_STATUS, criarStatusDoJogador, aplicarStatus, limparStatus, estaComStatus, atualizarStatus,
 } from './status.js';
+import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
@@ -562,6 +563,8 @@ function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento) {
   const atingidos = [];
   for (const alvo of alvos) {
     if (alvo.podeSerAcertado === false) continue; // caído ou esperando para voltar
+    // Um em cima do planalto e o outro embaixo: o golpe não alcança
+    if (Math.abs(obterAlturaDoChao(alvo.x, alvo.z) - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
     const distanciaX = alvo.x - posicao.x;
     const distanciaZ = alvo.z - posicao.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);

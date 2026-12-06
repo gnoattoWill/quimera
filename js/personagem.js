@@ -129,7 +129,7 @@ export function obterMaterialDeDesenho(textura, opcoes, brilha = false) {
 }
 
 // Contorno de casco invertido: preto, desenhado só pelo lado de dentro
-function obterMaterialDoContorno(opcoes) {
+export function obterMaterialDoContorno(opcoes) {
   const chave = 'contorno|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
     materiaisGuardados.set(chave, prepararParaOHub(new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.BackSide }), opcoes));

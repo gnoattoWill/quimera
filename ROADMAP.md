@@ -40,7 +40,7 @@
 - [x] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos: Capelobo e Facão do Capelobo envenenam, Erva medicinal protege do veneno (GDD 9.5 e 10.2).
 
 ## Mundo
-- [ ] 18. Mapa grande do Cerrado com quadrantes, caminhos, cavernas, morros e arenas.
+- [x] 18. Mapa grande do Cerrado com quadrantes, caminhos, cavernas, morros e arenas.
 - [ ] 19. Demais biomas e chefes, um por vez.
 
 ## Arte e publicação
