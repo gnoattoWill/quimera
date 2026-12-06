@@ -26,7 +26,7 @@ const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois d
 
 // Dicas do Contador de histórias (o que o antigo Pai falava, sem ele)
 const DICAS = [
-  'Aqui no laboratório, deslize o dedo para os lados para ir de um lugar a outro. Toque em alguém para conversar.',
+  'Aqui no laboratório, arraste o dedo para os lados para girar e ir de um lugar a outro. Toque em alguém para conversar.',
   'Nas missões, arraste o dedo em qualquer lugar da tela para andar. Dois dedos se afastando aproximam a câmera.',
   'Nas missões você está sempre pronto para lutar: um toque rápido é um arranhão!',
   'Deslize o dedo para cima para travar a mira no inimigo mais perto, para os lados para trocar de alvo e para baixo para soltar.',

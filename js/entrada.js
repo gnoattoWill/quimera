@@ -45,6 +45,9 @@ const acoes = {
   // Arrasto nas telas sem joystick (ex.: girar o personagem na criação):
   // (deslocamentoX, deslocamentoY) em pixels desde o último movimento
   aoArrastar: () => {},
+  // O dedo que arrastava saiu da tela (só nas telas sem joystick). Vem ANTES do aoDeslizar,
+  // quando o arrasto também foi rápido o bastante para ser um deslize.
+  aoTerminarArrasto: () => {},
 };
 
 // Dedos encostados agora: id do toque -> posição { x, y }
@@ -193,6 +196,7 @@ function terminarDedoPrincipal(evento) {
   desligarJoystick();
 
   if (estadoFinal === DEDO_CANCELADO || estadoFinal === DEDO_SEGURANDO) return;
+  if (estadoFinal === DEDO_ARRASTANDO && !joystickEstaHabilitado) acoes.aoTerminarArrasto();
 
   const duracao = performance.now() - momentoDoInicioDoToque;
   const deslocamentoX = evento.clientX - origemX;
