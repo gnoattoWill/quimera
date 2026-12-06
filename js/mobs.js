@@ -56,9 +56,13 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
   }
   for (const mob of mobs) cena.add(mob.modelo);
 
-  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z), soltarItens(tipos, x, z) }
+  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, status), soltarItens(tipos, x, z) }
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
     for (const mob of mobs) {
+      if (mob.tempoParalisado > 0 && mob.podeSerAcertado) {
+        mob.tempoParalisado -= segundosDesdeUltimoQuadro;
+        continue;
+      }
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
       if (mob.carneParaSoltar) {
@@ -123,6 +127,10 @@ function criarSeriema(x, z, opcoes) {
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
+    tempoParalisado: 0, // paralisia (GDD 9.5): fica parado, sem atacar
+    paralisar(segundos) {
+      mob.tempoParalisado = Math.max(mob.tempoParalisado, segundos);
+    },
 
     tempoAtordoada: REGRAS_DA_SERIEMA.tempoAtordoada, // muda com o tipo de dano do golpe
 
@@ -139,11 +147,12 @@ function criarSeriema(x, z, opcoes) {
       mudarDeEstado(mob, mob.vida <= 0 ? estadoMorrendo : estadoAtordoado);
     },
 
-    // Dano sem tranco (sangramento do corte): só perde vida e mostra o número
-    perderVida(dano) {
+    // Dano sem tranco (sangramento do corte, veneno, fogo): só perde vida e mostra o número.
+    // estilo: 'sangue', 'veneno' ou 'fogo'
+    perderVida(dano, estilo = 'sangue') {
       if (!mob.podeSerAcertado) return;
       mob.vida -= dano;
-      mob.aoLevarGolpe?.(dano, mob, true);
+      mob.aoLevarGolpe?.(dano, mob, estilo);
       if (mob.vida <= 0) mudarDeEstado(mob, estadoMorrendo);
     },
   };

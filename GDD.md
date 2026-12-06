@@ -384,16 +384,21 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - A tela **escurece** com **"DESMAIOU..."** em vermelho.
   - Ele **acorda no próprio tanque** do HUB com a mesma cena do despertar (vidro descendo, água vazando) e aparece o aviso "Desmaiou! Perdeu o que coletou".
 
-### 9.5 Efeitos de status [PROPOSTA nos detalhes]
-| Status | Efeito |
-|---|---|
-| **Fogo** | dano rápido por poucos segundos |
-| **Veneno** | dano lento por mais tempo |
-| **Paralisia** | não consegue se mover nem atacar por um instante |
+### 9.5 Efeitos de status (etapa 17)
+| Status | Efeito | No jogador [PROPOSTA] | Nos inimigos (vindo da arma) [PROPOSTA] |
+|---|---|---|---|
+| 🔥 **Fogo** | dano rápido por poucos segundos | 4 a cada 0,5 s, por 3 s | 30% do dano do golpe, em pulsos de 0,5 s por 3 s |
+| ☠️ **Veneno** | dano lento por mais tempo | 2 por segundo, por 8 s | 40% do dano do golpe, em pulsos de 1 s por 8 s |
+| ⚡ **Paralisia** | não consegue se mover nem atacar por um instante | 1 s (o golpe em andamento para) | 1 s parado, sem atacar |
 
-- Afetam o jogador e os inimigos.
+- Afetam o jogador e os inimigos. Pegar o mesmo status de novo **não soma**: só volta o tempo para o começo.
 - Chefes podem causar status com seus ataques (ver biomas).
-- **Facões feitos de um chefe têm o mesmo status que ele.** Exemplo: o facão da Mula-sem-cabeça causa fogo.
+- **Capelobo envenena** (decisão do dono): a **garrada cravada** e o **giro** (os ataques com as garras) passam veneno quando acertam. A língua e a investida não.
+- **Facões feitos de um chefe têm o mesmo status que ele.** O **Facão do Capelobo envenena** (decisão do dono); o facão da Mula-sem-cabeça vai causar fogo. A descrição da arma no Baú e no Ferreiro mostra o status (ex.: "☠️ veneno").
+- **Na tela:** ícone do status embaixo dos efeitos do prato, com uma barrinha do tempo que falta (pisca no último segundo). Cada pulso mostra o número subindo em cima de quem levou: verde no veneno, laranja no fogo (o sangramento continua vermelho).
+- Os status **somem** ao desmaiar e quando a missão é cumprida (na contagem do fim não se leva mais dano).
+- **Comida que protege** (decisão do dono): a **Erva medicinal** também corta o **dano do veneno pela metade** (duas ervas: sobra 1/4). No HUD aparece 🛡️☠️. Proteções contra fogo e paralisia virão com os materiais dos outros biomas.
+- Fogo e paralisia já funcionam no código (`js/status.js`), esperando os próximos chefes.
 
 ### 9.6 Tipos de dano (etapa 16.8)
 Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os inimigos têm **fraquezas** (multiplicam o dano) (decisão do dono).
@@ -425,7 +430,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 |---|---|
 | **Metais** | melhorias de facões |
 | **Ervas** | ingrediente do prato (Erva medicinal) |
-| **Fungos** | ingrediente do prato (Fungo de árvore; itens de status na etapa 17) |
+| **Fungos** | ingrediente do prato (Fungo de árvore) |
 | **Carne** (drop dos mobs) | ingrediente do prato |
 | **Partes de chefes** | forjar facões novos e melhorar o facão do mesmo chefe (Capelobo: pelo e garra) |
 
@@ -461,10 +466,10 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 |---|---|
 | 🍖 **Carne** | +30 de vida máxima |
 | 🍄 **Fungo de árvore** | +25% de dano |
-| 🌿 **Erva medicinal** | +20% de velocidade |
+| 🌿 **Erva medicinal** | +20% de velocidade e **metade do dano do veneno** (ver 9.5) |
 
 - **Vida máxima:** a missão já começa com a barra cheia na vida nova (ex.: 130 / 130).
-- Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos [A DEFINIR: se também viram ingredientes do prato].
+- **Status no prato (etapa 17, decisão do dono):** os ingredientes podem **proteger** contra um status (ver 9.5). Por enquanto só a Erva medicinal (veneno).
 
 ## 11. Progressão
 1. O jogador derrota um chefe.
@@ -553,8 +558,8 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 
 | Ataque | Quando | Aviso | O que faz | Dano | Depois |
 |---|---|---|---|---|---|
-| **Garrada cravada** | jogador a até 3 m | 0,85 s: ergue os braços | crava as garras na frente (2 m à frente, raio 1,4 m) | 25 | **preso 2,8 s** (garras no chão, puxando) |
-| **Giro de garras** | jogador colado (até 2,4 m) | 0,75 s: fica em pé | gira 2 voltas com os braços abertos (raio 2,9 m) | 20 | tonto 1 s |
+| **Garrada cravada** | jogador a até 3 m | 0,85 s: ergue os braços | crava as garras na frente (2 m à frente, raio 1,4 m) | 25 + ☠️ veneno | **preso 2,8 s** (garras no chão, puxando) |
+| **Giro de garras** | jogador colado (até 2,4 m) | 0,75 s: fica em pé | gira 2 voltas com os braços abertos (raio 2,9 m) | 20 + ☠️ veneno | tonto 1 s |
 | **Língua** | jogador a 3,4–5,2 m | 0,6 s: mira com o focinho, a pontinha da língua aparece | a língua estica 4,6 m em linha reta e volta | 15 | 0,6 s parado |
 | **Investida** | jogador a mais de 5,5 m | 0,9 s: abaixa, raspa o pé | corre em linha reta (10 m/s, até 1,3 s); se bater numa pedra ou na borda, para | 20 | tonto 1,4 s |
 

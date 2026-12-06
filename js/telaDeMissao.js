@@ -38,12 +38,13 @@ import {
   usarEfeitosDaProximaMissao, guardarDurabilidadeDasArmas,
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
+import { TIPOS_DE_STATUS, ORDEM_DOS_STATUS } from './status.js';
 import { TREINO } from './missoes.js';
 import { criarGuiaDoTutorial } from './tutoriaisDeMissao.js';
 import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
 import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
-  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
+  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador, aplicarStatusNoJogador, limparStatusDoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
   travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens,
   STAMINA_MAXIMA, equiparArmasNoCombate, acertarTiro, recarregarArmas,
@@ -116,6 +117,18 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
   iconeDoEfeitoDeDano.textContent = ICONES_DOS_EFEITOS.dano;
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
+  const iconeDaProtecaoContraVeneno = document.getElementById('buffDeProtecao');
+  iconeDaProtecaoContraVeneno.textContent = ICONES_DOS_EFEITOS.protecaoContraVeneno + TIPOS_DE_STATUS.veneno.icone;
+  // Status no jogador (GDD 9.5): um ícone por status, com a barrinha do tempo que falta
+  const statusNoHud = {};
+  for (const tipo of ORDEM_DOS_STATUS) {
+    const elemento = document.createElement('div');
+    elemento.className = 'statusNoHud ' + tipo;
+    elemento.innerHTML = '<span>' + TIPOS_DE_STATUS[tipo].icone + '</span><div class="tempoDoStatus"><div></div></div>';
+    elemento.hidden = true;
+    document.getElementById('statusDoJogador').append(elemento);
+    statusNoHud[tipo] = { elemento, barra: elemento.querySelector('.tempoDoStatus div'), estaAparecendo: false, estaAcabando: false };
+  }
   // Armas no HUD: miniatura e barra de durabilidade de cada mão (arma de 2 mãos: uma só)
   const armasNoHud = document.getElementById('armasNoHud');
   const espacosDasArmasNoHud = [];
@@ -150,12 +163,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     limiteDoMapa: 0,
     obstaculos: [],
     mobsDoMapa: null,
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08) {
+    // status (opcional): o ataque passa fogo, veneno ou paralisia (GDD 9.5)
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, status = null) {
       // Desmaiado ou com o objetivo cumprido, não leva mais dano
       if (tempoDesmaiado >= 0 || tempoDaContagemDoFim > 0) return;
       if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ)) {
         mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
         tremerCamera(tremor);
+        if (status) aplicarStatusNoJogador(combate, status);
       }
     },
     soltarItens(tipos, x, z) {
@@ -176,10 +191,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
       novoMapa.itensNoChao = criarItensNoChao(novoMapa.cena, OPCOES_DOS_MAPAS);
       for (const boneco of novoMapa.bonecos) {
-        boneco.aoLevarGolpe = (dano, quem, ehSangramento) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, ehSangramento ? 'sangue' : 'leve');
+        // estiloDoPulso: 'sangue', 'veneno' ou 'fogo' (dano em pulsos); vazio = golpe
+        boneco.aoLevarGolpe = (dano, quem, estiloDoPulso) => mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, estiloDoPulso || 'leve');
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
-        mob.aoLevarGolpe = (dano, quem, ehSangramento) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, ehSangramento ? 'sangue' : 'leve');
+        mob.aoLevarGolpe = (dano, quem, estiloDoPulso) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, estiloDoPulso || 'leve');
         mob.aoMorrer = () => {
           if (missao.tipo === 'cacada') avancarMissao();
           guiaDoTutorial.avisarQueMobMorreu();
@@ -191,7 +207,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
-        chefe.aoLevarGolpe = (dano, quem, ehSangramento) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, ehSangramento ? 'sangue' : 'leve');
+        chefe.aoLevarGolpe = (dano, quem, estiloDoPulso) => mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, estiloDoPulso || 'leve');
         chefe.aoSerDerrotado = () => {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + ' DERROTADO!';
           avisoDeVitoria.hidden = false;
@@ -260,6 +276,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   function comecarContagemDoFim() {
     if (tempoDaContagemDoFim > 0 || tempoDesmaiado >= 0) return;
     tempoDaContagemDoFim = DURACAO_DA_CONTAGEM_DO_FIM;
+    limparStatusDoJogador(combate); // na contagem não leva mais dano (nem do veneno)
     contagemDoFim.hidden = false;
     botaoVoltarNoFimDaMissao.hidden = false;
   }
@@ -279,6 +296,27 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     ligarEfeitosDosItens(combate, efeitos);
     iconeDoEfeitoDeDano.hidden = efeitos.dano <= 0;
     iconeDoEfeitoDeVelocidade.hidden = efeitos.velocidade <= 0;
+    iconeDaProtecaoContraVeneno.hidden = efeitos.venenoRecebido >= 1;
+  }
+
+  // Ícones dos status no HUD: só mexe no HTML quando algo muda (a barrinha muda todo quadro)
+  function mostrarStatusNoHud() {
+    for (const tipo of ORDEM_DOS_STATUS) {
+      const hudDoStatus = statusNoHud[tipo];
+      const tempoQueFalta = combate.status[tipo].tempoQueFalta;
+      const estaAtivo = tempoQueFalta > 0;
+      if (estaAtivo !== hudDoStatus.estaAparecendo) {
+        hudDoStatus.estaAparecendo = estaAtivo;
+        hudDoStatus.elemento.hidden = !estaAtivo;
+      }
+      if (!estaAtivo) continue;
+      hudDoStatus.barra.style.transform = 'scaleX(' + (tempoQueFalta / TIPOS_DE_STATUS[tipo].duracao).toFixed(3) + ')';
+      const estaAcabando = tempoQueFalta < 1;
+      if (estaAcabando !== hudDoStatus.estaAcabando) {
+        hudDoStatus.estaAcabando = estaAcabando;
+        hudDoStatus.elemento.classList.toggle('acabando', estaAcabando);
+      }
+    }
   }
 
   // Vida zerada: perde o controle e cai. A coleta será perdida.
@@ -290,6 +328,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.empurrao = null;
     combate.alvoTravado = null;
     combate.estaEmModoDeAtaque = false;
+    limparStatusDoJogador(combate);
     jogador.modelo.visible = true;
   }
 
@@ -316,6 +355,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // Stamina: fica laranja piscando quando os golpes já podem errar
     preenchimentoDaStamina.style.width = (combate.stamina / STAMINA_MAXIMA) * 100 + '%';
     preenchimentoDaStamina.classList.toggle('staminaBaixa', medirChanceDeAcerto(combate) < 1);
+    mostrarStatusNoHud();
   }
 
   function lancarBala(tiro) {
@@ -461,6 +501,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   function prepararEfeitosDeImpacto() {
+    // Pulso de fogo ou veneno no jogador: o número sobe colorido em cima dele
+    combate.aoSofrerStatus = (tipo, dano) => {
+      mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z, tipo);
+    };
     combate.aoImpactar = ({ x, z, tremor, lado, tipoDeDano, ehDoTiro }) => {
       if (tipoDeDano === 'disparo') mostrarMarcaDeImpacto(x, z, 'claraoDoTiro', '');
       else if (ehDoTiro && tipoDeDano === 'contundente') mostrarMarcaDeImpacto(x, z, 'explosao', 'BUM!');
