@@ -101,7 +101,7 @@
 - **Trocar de lugar (arrastando):** a câmera **gira junto com o dedo**: dedo para a **esquerda** = a câmera vira para a esquerda (vai para o lugar da esquerda); dedo para a **direita** = vira para a direita. Arrastar ~80% da largura da tela gira de um lugar ao vizinho; dá para passar por mais de um lugar sem soltar.
   - **Ao soltar**, a câmera termina de girar sozinha até o **lugar mais perto**. Se o dedo foi **solto rápido** (jogado), ela vai para o **próximo lugar naquela direção**, mesmo com pouco arrasto.
   - Dá para pegar a câmera de novo no meio do giro.
-  - O **personagem corre junto** pelo círculo enquanto a câmera gira, e vira de frente para a câmera quando ela para.
+  - O **personagem anda junto** pelo círculo enquanto a câmera gira, com passadas calmas (caminhada, não corrida; decisão do dono), e vira de frente para a câmera quando ela para.
   - **Deslize rápido** (o dedo sai antes de arrastar) também leva ao lugar vizinho daquele lado (~1,2 s).
   - **Sem setas na tela** (decisão do dono): só o dedo troca de lugar.
 - **Barra de efeitos:** no alto da tela, no meio, aparece **"Próxima missão"** com os efeitos das comidas já comidas (ex.: ❤️ +30 ⚔️ +50%). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
@@ -120,7 +120,7 @@
 | Quadro de missões | sempre |
 | Contador de histórias | completou a 1ª missão |
 | Cozinheiro | tem algum ingrediente (carne, fungo ou erva) |
-| Ferreiro | tem algum material de melhoria (ex.: sucata) ou alguma parte de chefe que serve para forjar facão |
+| Ferreiro | tem **todos** os materiais de uma melhoria (ex.: 1 sucata para o +1) ou de um facão novo (decisão do dono: só aparece quando dá para fazer algo) |
 
 - A verificação acontece ao voltar da missão, ao acordar no tanque e ao fechar o menu de um NPC.
 - Quando um NPC é liberado aparece um **aviso** (ex.: "Novo: Cozinheiro na Oficina!"). Liberado, ele **fica para sempre** (guardado no save), mesmo se os materiais acabarem.
@@ -200,7 +200,7 @@
 |---|---|
 | Arrastar | joystick (andar) |
 | Toque rápido | atacar (gasta stamina) |
-| Deslizar para cima | travar a mira no chefe ou mob mais perto |
+| Deslizar para cima | travar a mira no chefe, mob ou ponto de coleta mais perto |
 | Deslizar para baixo | destravar a mira |
 | Deslizar para esquerda/direita | **mira travada:** trocar o alvo para o próximo inimigo daquele lado. Mira solta: sem ação |
 | Segurar o toque | sem ação |
@@ -248,7 +248,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Portão | **Contador de histórias** | **Ouvir uma dica** (dicas do jogo) e **Conversar** (histórias do mundo) |
 
 - **Liberação:** os NPCs aparecem aos poucos (ver 3.2).
-- **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**, **colada embaixo** e montada **de baixo para cima** (a 1ª opção é a mais baixa, perto do polegar; Sair fica em cima). A lista de categorias da criação de personagem segue a mesma regra. O personagem fica no meio do lugar, fora do zoom.
+- **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**, **no meio da altura da tela** e montada **de cima para baixo** (a 1ª opção fica em cima; Sair e Voltar ficam embaixo; decisão do dono). Nas grades, o botão da ação fica em cima da grade. A lista de categorias da criação de personagem segue a mesma regra. O personagem fica no meio do lugar, fora do zoom.
 - **Pessoas** cumprimentam no balão de fala (uma frase sorteada) e a lista tem as opções delas + **Conversar** + **Sair**.
 - **Objetos** não falam: no lugar do balão aparece uma **placa de madeira** com o título, e a lista tem as opções + **Sair**. O Quadro de missões já abre direto nas dificuldades.
 - **Conversar:** a lista some, o NPC vai para o **centro da tela** e aparece o **balão de fala no topo**, com **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o NPC gesticula (balança a cabeça e mexe o braço); tocar no balão mostra o texto inteiro na hora.
@@ -282,7 +282,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Itens:** não se leva item para a missão. As comidas comidas com o Cozinheiro antes de partir valem a missão inteira (ver 10.2). Escolher a missão começa a missão direto.
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
-- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, no **Portão**, **guardando a coleta**. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
+- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, no **Portão**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
 - **Menu de missões (etapa 13):** o **Quadro de missões** (no Portão) mostra as 5 dificuldades, mais **Treino** e **Sair**.
   - Liberada: "★ Cerrado (1/3)" (completas/total). Tocar abre a lista de missões, com **✓** nas já completadas (dá para repetir; repetir não conta de novo).
   - **Dificuldades não disponíveis não aparecem** (decisão do dono): nem as trancadas nem as liberadas que ainda não têm missões.
@@ -352,7 +352,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | `CHANCE_MINIMA_DE_ACERTO` | 25% | chance com a barra vazia (entre 60% e 0 a chance cai em linha reta) |
 
 ### 9.4 Mira travada e vida
-- **Mira travada (missões):** **deslizar para cima** trava no **chefe, mob ou boneco de treino mais perto** (até 15 m). Deslizar para cima já travado passa para o mais perto.
+- **Mira travada (missões):** **deslizar para cima** trava no **chefe, mob, boneco de treino ou ponto de coleta mais perto** (até 15 m). Deslizar para cima já travado passa para o mais perto.
   - **Deslizar para esquerda/direita** troca para o próximo inimigo naquele lado da tela.
   - **Deslizar para baixo** destrava. O desmaio também destrava.
   - Travado, o personagem **fica sempre de frente para o alvo**, como em Zelda e Dark Souls: o joystick só move. Ele anda de lado (as pernas abrem e cruzam), de costas (passadas ao contrário) ou em volta do alvo, sem tirar os olhos dele. Por isso **os golpes vão sempre na direção do alvo**.
@@ -398,7 +398,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Nomes descritivos** (decisão do dono): os materiais e itens usam nomes que dizem o que são, não nomes regionais (antes: Barbatimão e Orelha-de-pau).
 
 - **Como coletar:** bater no ponto de coleta (ele treme a cada golpe). No último golpe ele solta o material no chão (gira e flutua, igual à carne) e some. O jogador pega passando perto. Os pontos voltam toda vez que o jogador entra no mapa.
-- Os pontos de coleta **não entram na mira travada** (só inimigos e bonecos), mas o golpe acerta neles normalmente e a stamina vale igual (pode errar).
+- Os pontos de coleta **também entram na mira travada** (decisão do dono), como os inimigos: a seta aparece em cima deles e a mira solta quando o ponto some. O golpe e a stamina valem igual (pode errar).
 - **Onde (provisório até o mapa do Cerrado, etapa 18):** 6 pontos no mapa de teste (2 de cada) e 4 na arena do Capelobo.
 - O material pego vai para o **inventário** ao voltar ao HUB (e se perde no desmaio), como a carne.
 - Visualizador: `index.html?visualizar=materiais` (pontos atrás, materiais soltos na frente).

@@ -1,9 +1,9 @@
 // Liberação dos NPCs (GDD 3.2): num save novo, o jogo apresenta as coisas aos poucos.
 // No começo só o Quadro de missões aparece. Cada outro NPC aparece quando o jogador tem
-// o que precisa para usar ele, e depois de aparecer fica para sempre (save.npcsLiberados).
+// os itens para fazer algo de verdade com ele, e depois de aparecer fica para sempre (save.npcsLiberados).
 // Lugar sem nenhum NPC liberado fica escondido (lugaresDoHub.js).
 import { INGREDIENTES } from './itens.js';
-import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temAlgumMaterial } from './armas.js';
+import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js';
 
 // Quando cada NPC aparece. Cada condição recebe o save do personagem.
 const CONDICOES_DOS_NPCS = {
@@ -13,11 +13,11 @@ const CONDICOES_DOS_NPCS = {
   contadorDeHistorias: (save) => save.missoesCompletas.length > 0,
   // Tem algum ingrediente para o prato
   cozinheiro: (save) => Object.keys(INGREDIENTES).some((id) => (save.inventario[id] || 0) > 0),
-  // Tem algum material para melhorar um facão (ex.: sucata de latão) ou forjar um novo (parte de chefe)
+  // Tem TODOS os materiais para melhorar um facão (ex.: 1 sucata de latão para o +1) ou forjar um novo
   ferreiro: (save) => save.armas.some((arma) => {
     const custo = calcularCustoDaMelhoria(arma);
-    return Boolean(custo) && temAlgumMaterial(save.inventario, custo);
-  }) || Object.values(TIPOS_DE_ARMA).some((tipo) => tipo.custoParaCriar && temAlgumMaterial(save.inventario, tipo.custoParaCriar)),
+    return Boolean(custo) && temMateriais(save.inventario, custo);
+  }) || Object.values(TIPOS_DE_ARMA).some((tipo) => tipo.custoParaCriar && temMateriais(save.inventario, tipo.custoParaCriar)),
 };
 
 export const IDS_DOS_NPCS_LIBERAVEIS = Object.keys(CONDICOES_DOS_NPCS);

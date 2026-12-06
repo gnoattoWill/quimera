@@ -31,6 +31,13 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
   const campoDoNome = document.getElementById('campoDoNome');
   const contadorDoNome = document.getElementById('contadorDoNome');
   const listaDeCategorias = document.getElementById('listaDeCategorias');
+  // A lista fica no meio da tela: o "clique" do toque que escolheu o tanque poderia cair numa
+  // categoria. Por isso a lista ignora toques logo depois de a tela abrir.
+  const TEMPO_SEM_TOQUE_DEPOIS_DE_ABRIR = 400; // milissegundos
+  let momentoQueAbriu = 0;
+  listaDeCategorias.addEventListener('click', (evento) => {
+    if (performance.now() - momentoQueAbriu < TEMPO_SEM_TOQUE_DEPOIS_DE_ABRIR) evento.stopPropagation();
+  }, true); // fase de captura: chega antes dos botões
   const gradeDeOpcoes = document.getElementById('gradeDeOpcoes');
   const tituloDaGrade = document.getElementById('tituloDaGrade');
   const itensDaGrade = document.getElementById('itensDaGrade');
@@ -218,6 +225,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
 
     // parametros.indiceDoTanque: em qual tanque vazio o personagem está sendo criado
     entrar(parametros) {
+      momentoQueAbriu = performance.now();
       indiceDoTanque = parametros.indiceDoTanque;
       tanque = mundo.tanquesDoHub[indiceDoTanque].tanque;
       nomeEscolhido = NOME_PADRAO;

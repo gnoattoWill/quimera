@@ -109,6 +109,14 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   const textoDoBalao = document.getElementById('textoDoBalaoDoNpc');
   const botoesDaConversa = document.getElementById('botoesDaConversa');
   const botaoOutraFala = document.getElementById('botaoOutraFala');
+  // A lista fica no meio da tela, às vezes em cima do NPC: o "clique" do mesmo toque que abriu
+  // o menu cairia num botão da lista. Por isso a lista ignora toques logo depois de abrir.
+  const TEMPO_SEM_TOQUE_DEPOIS_DE_ABRIR = 400; // milissegundos
+  let momentoQueAbriu = 0;
+  const estaLogoDepoisDeAbrir = () => performance.now() - momentoQueAbriu < TEMPO_SEM_TOQUE_DEPOIS_DE_ABRIR;
+  listaDoNpc.addEventListener('click', (evento) => {
+    if (estaLogoDepoisDeAbrir()) evento.stopPropagation();
+  }, true); // fase de captura: chega antes dos botões
 
   let npcAberto = null; // o NPC do menu aberto (de npcs.js), ou null
   let dados = null; // DADOS_DOS_NPCS do NPC aberto
@@ -188,7 +196,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     return grade;
   }
 
-  // Monta a tela de grade: botão de ação (embaixo, perto do dedo), a grade e Voltar.
+  // Monta a tela de grade, de cima para baixo: botão de ação, a grade e Voltar.
   // botaoDeAcao pode ser null (nada selecionado, ou a ação já acontece no toque).
   function mostrarGrade(celulas, botaoDeAcao, aoVoltar) {
     const filhos = [];
@@ -260,7 +268,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   // ---------- Ferreiro: facões novos (GDD 11) ----------
 
   // Grade com os tipos para os quais o jogador tem pelo menos um material.
-  // Tocar seleciona (o balão mostra a receita); o botão Forjar embaixo forja e toca a cutscene.
+  // Tocar seleciona (o balão mostra a receita); o botão Forjar (em cima da grade) forja e toca a cutscene.
   function mostrarFacoesNovos(idSelecionado = null, fala = null) {
     const inventario = obterSaveAtual().inventario;
     const tipos = Object.entries(TIPOS_DE_ARMA).filter(([, tipo]) => tipo.custoParaCriar && temAlgumMaterial(inventario, tipo.custoParaCriar));
@@ -301,7 +309,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   // ---------- Ferreiro: melhorias ----------
 
   // Grade com os facões que ainda podem subir de nível e para os quais há algum material.
-  // Tocar seleciona (o balão mostra dano antes → depois e o custo); Melhorar embaixo.
+  // Tocar seleciona (o balão mostra dano antes → depois e o custo); Melhorar em cima da grade.
   function mostrarMelhorias(idSelecionado = null, fala = null) {
     const save = obterSaveAtual();
     const armas = save.armas.filter((arma) => {
@@ -384,9 +392,9 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   const pratoMontado = []; // ids dos ingredientes já postos no prato (até LIMITE_DE_INGREDIENTES)
 
-  // Em cima: o prato com 3 espaços (tocar num espaço tira o ingrediente). Embaixo: a grade
-  // de ingredientes da sacola (tocar põe no prato). O botão "Cozinhar e comer" gasta os
-  // ingredientes, toca a cutscene e guarda os efeitos para a próxima missão.
+  // De cima para baixo: o botão "Cozinhar e comer", a grade de ingredientes da sacola (tocar
+  // põe no prato), o prato com 3 espaços (tocar num espaço tira o ingrediente) e Voltar.
+  // "Cozinhar e comer" gasta os ingredientes, toca a cutscene e guarda os efeitos para a próxima missão.
   function mostrarPrato(fala = null) {
     const save = obterSaveAtual();
     if (save.efeitosDaProximaMissao.length > 0) {
@@ -537,6 +545,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
     abrir(npc) {
       npcAberto = npc;
+      momentoQueAbriu = performance.now();
       dados = DADOS_DOS_NPCS[npc.id];
       interfaceDoNpc.hidden = false;
       balao.classList.toggle('placa', Boolean(dados.ehObjeto));
