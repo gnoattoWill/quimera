@@ -185,9 +185,9 @@ function criarTocoComFungos(opcoes) {
 
 // Tipos de ponto de coleta. golpes: quantos golpes até soltar; quantidade: [mínimo, máximo] que solta.
 export const TIPOS_DE_PONTO_DE_COLETA = {
-  sucata: { criar: criarMonteDeSucata, material: 'sucataDeLatao', golpes: 3, quantidade: [1, 2], raio: 0.5, alturaDoNumero: 0.7 },
-  ervaMedicinal: { criar: criarPeDeErvaMedicinal, material: 'ervaMedicinal', golpes: 2, quantidade: [1, 2], raio: 0.3, alturaDoNumero: 1.1 },
-  fungoDeArvore: { criar: criarTocoComFungos, material: 'fungoDeArvore', golpes: 2, quantidade: [1, 1], raio: 0.4, alturaDoNumero: 1.1 },
+  sucata: { criar: criarMonteDeSucata, material: 'sucataDeLatao', golpes: 1, quantidade: [1, 2], raio: 0.5, alturaDoNumero: 0.7 },
+  ervaMedicinal: { criar: criarPeDeErvaMedicinal, material: 'ervaMedicinal', golpes: 1, quantidade: [1, 2], raio: 0.3, alturaDoNumero: 1.1 },
+  fungoDeArvore: { criar: criarTocoComFungos, material: 'fungoDeArvore', golpes: 1, quantidade: [1, 1], raio: 0.4, alturaDoNumero: 1.1 },
 };
 
 // lista: [[tipo, x, z], ...]. Devolve { pontos, atualizar(segundos), reiniciar() }.

@@ -16,14 +16,17 @@
 //   Com pouca stamina, o golpe pode ERRAR (chance de acerto menor).
 // - Mira travada (GDD 9.4): deslizar para cima trava no inimigo mais perto; travado, os golpes
 //   vão na direção dele. Deslizar para os lados troca de alvo; para baixo destrava.
-// - Os golpes são cortes de facão: a mão sobe e desce na diagonal.
+// - Sequência de golpes (etapa 16.11): cada toque faz o próximo golpe da arma (facão: corte
+//   diagonal e estocada; espadão: diagonal, horizontal e estocada). A estocada é perfurante.
+//   Cada mão tem a sua sequência; parar de atacar um tempinho volta ao começo.
+// - Arma de 2 mãos fica apoiada no ombro e só sai dele durante o golpe, o tiro e a recarga.
 // - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (vida máxima
 //   maior, mais dano, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   marca do corte (1 risco).
 import {
   aplicarPoseDeGolpe, aplicarPoseDeClava, aplicarPoseDeTiro, somarPoseDeGuarda,
-  aplicarPoseDoCanhaoAbracado, aplicarPoseDeRecargaDoCanhao, aplicarPoseDeRecargaDaPistola,
+  aplicarPoseDeCorteHorizontal, aplicarPoseDeEstocada, aplicarPoseDoCanhaoAbracado, aplicarPoseDeRecargaDoCanhao, aplicarPoseDeRecargaDaPistola,
 } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
 import {
@@ -52,7 +55,12 @@ const TIRO = { mira: 0.08, disparo: 0.1, duracao: 0.3, tremor: 0.08, tremorDoCan
 // Animação de recarga (só visual: a arma já fica carregada na hora; um ataque interrompe)
 const DURACAO_DA_RECARGA = { pistola: 0.75, canhao: 1.0 };
 const ENTRADA_DA_RECARGA = 0.12; // segundos para chegar na pose (e para sair dela)
-const SUAVIDADE_DO_CANHAO_ABRACADO = 9; // quão rápido o canhão vira para atirar e volta a ser clava
+// Sequência de golpes: tipo de dano de cada movimento e tempo sem atacar que volta ao começo
+const TIPO_DE_DANO_DO_MOVIMENTO = { diagonal: 'cortante', horizontal: 'cortante', estocada: 'perfurante' };
+const TEMPO_PARA_RECOMECAR_A_SEQUENCIA = 1.0;
+// Arma de 2 mãos no ombro: quão rápido sai dele (golpe) e volta (depois do golpe)
+const RAPIDEZ_PARA_SAIR_DO_OMBRO = 40;
+const RAPIDEZ_PARA_VOLTAR_AO_OMBRO = 9;
 
 // Como o golpe acontece. Tempos em segundos, distâncias em metros.
 const GOLPE = {
@@ -79,11 +87,11 @@ export function criarEstadoDeCombate() {
     tempoSemAtacar: TEMPO_PARADO_PARA_RECUPERAR, // conta o tempo desde o último golpe
     // Arma de cada mão (objetos do save: o combate gasta a durabilidade direto neles).
     // estaCarregada: a arma de fogo daquela mão tem o tiro (1 por carga; segurar o toque recarrega).
-    maos: { direita: { arma: null, estaCarregada: true }, esquerda: { arma: null, estaCarregada: true } },
+    maos: { direita: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 }, esquerda: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 } },
     maoDaVez: 'direita',
     golpe: null, // { lado, tempo, jaAcertou, arma, ehTiro }
     animacaoDeRecarga: null, // { lado, tempo, duracao, ehCanhao } enquanto a recarga anima
-    pesoDoCanhaoAbracado: 0, // 0 = canhão de clava; 1 = abraçado, pronto para atirar
+    pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe, tiro, recarga)
     sangramentos: [], // { alvo, dano, pulsosQueFaltam, tempo } (cortes sangrando)
     temToqueGuardado: false,
     alvoTravado: null, // inimigo da mira travada (ou null)
@@ -129,7 +137,9 @@ export function equiparArmasNoCombate(combate, armasEquipadas) {
   combate.maos.direita.estaCarregada = true; // começa a missão carregada
   combate.maos.esquerda.estaCarregada = true;
   combate.animacaoDeRecarga = null;
-  combate.pesoDoCanhaoAbracado = 0;
+  combate.pesoNoOmbro = 1;
+  combate.maos.direita.posicaoNaSequencia = 0;
+  combate.maos.esquerda.posicaoNaSequencia = 0;
   combate.sangramentos.length = 0;
 }
 
@@ -152,7 +162,18 @@ function comecarGolpe(combate, jogador) {
   // Arma de fogo atira com a mira travada, se estiver carregada e inteira; senão, golpe
   // corpo a corpo (coronhada ou clava)
   const ehTiro = Boolean(regras.tiro && combate.alvoTravado && !estaQuebrada(arma) && mao.estaCarregada);
-  combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehTiro };
+  // Qual movimento: o próximo da sequência da arma (arma de 2 mãos: uma sequência só)
+  if (combate.tempoSemAtacar >= TEMPO_PARA_RECOMECAR_A_SEQUENCIA) {
+    combate.maos.direita.posicaoNaSequencia = 0;
+    combate.maos.esquerda.posicaoNaSequencia = 0;
+  }
+  let movimento = regras.golpe;
+  if (!ehTiro && regras.sequenciaDeGolpes) {
+    const maoDaSequencia = regras.maos === 2 ? combate.maos.direita : mao;
+    movimento = regras.sequenciaDeGolpes[maoDaSequencia.posicaoNaSequencia % regras.sequenciaDeGolpes.length];
+    maoDaSequencia.posicaoNaSequencia += 1;
+  }
+  combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehTiro, movimento };
   combate.stamina = Math.max(0, combate.stamina - CUSTO_DE_STAMINA_POR_GOLPE * regras.custoDeStamina);
   combate.tempoSemAtacar = 0;
   if (ehTiro) {
@@ -298,7 +319,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
   combate.pesoDaGuarda += ((combate.estaEmModoDeAtaque ? 1 : 0) - combate.pesoDaGuarda) * fracaoDaGuarda;
   somarPoseDeGuarda(partes, combate.pesoDaGuarda);
-  animarCanhaoEAsRecargas(combate, partes, segundosDesdeUltimoQuadro);
+  animarArmaNoOmbroEAsRecargas(combate, partes, segundosDesdeUltimoQuadro);
 
   // Empurrão depois de levar dano
   if (combate.empurrao) {
@@ -337,31 +358,29 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   }
   // Arma de 2 mãos: o golpe sai sempre do lado direito (onde ela está), com mais peso.
   // Canhão: golpe de clava, de cima para baixo com as duas mãos.
-  const regrasDaArma = TIPOS_DE_ARMA[golpe.arma.tipo];
-  const ehDeDuasMaos = regrasDaArma.maos === 2;
-  if (regrasDaArma.golpe === 'clava') aplicarPoseDeClava(partes, recuo, extensao);
-  else aplicarPoseDeGolpe(partes, ehDeDuasMaos ? 'direita' : golpe.lado, recuo, extensao, ehDeDuasMaos ? 0.6 : 0, ehDeDuasMaos);
+  const ehDeDuasMaos = TIPOS_DE_ARMA[golpe.arma.tipo].maos === 2;
+  const ladoDoGolpe = ehDeDuasMaos ? 'direita' : golpe.lado;
+  const forca = ehDeDuasMaos ? 0.6 : 0;
+  if (golpe.movimento === 'clava') aplicarPoseDeClava(partes, recuo, extensao);
+  else if (golpe.movimento === 'horizontal') aplicarPoseDeCorteHorizontal(partes, ladoDoGolpe, recuo, extensao, forca, ehDeDuasMaos);
+  else if (golpe.movimento === 'estocada') aplicarPoseDeEstocada(partes, ladoDoGolpe, recuo, extensao, forca, ehDeDuasMaos);
+  else aplicarPoseDeGolpe(partes, ladoDoGolpe, recuo, extensao, forca, ehDeDuasMaos);
 
   if (!golpe.jaAcertou && golpe.tempo >= GOLPE.impacto) {
     golpe.jaAcertou = true;
-    acertarOuErrar(combate, jogador, alvos, golpe.arma);
+    acertarOuErrar(combate, jogador, alvos, golpe.arma, TIPO_DE_DANO_DO_MOVIMENTO[golpe.movimento]);
   }
   if (golpe.tempo >= GOLPE.duracao) terminarGolpe(combate, jogador);
 }
 
-// Canhão: vira para atirar (abraçado) quando o próximo toque vai ser tiro, e volta a ser clava
-// depois. Recarga: toca a animação por cima de tudo, entrando e saindo suave.
-function animarCanhaoEAsRecargas(combate, partes, segundosDesdeUltimoQuadro) {
-  const armaDaDireita = combate.maos.direita.arma;
-  const temCanhao = armaDaDireita?.tipo === 'canhao';
-  if (temCanhao) {
-    const golpe = combate.golpe;
-    const vaiAtirar = Boolean(combate.alvoTravado) && combate.maos.direita.estaCarregada && !estaQuebrada(armaDaDireita) &&
-      !(golpe && !golpe.ehTiro) && !combate.animacaoDeRecarga;
-    const pesoDesejado = vaiAtirar || golpe?.ehTiro ? 1 : 0;
-    combate.pesoDoCanhaoAbracado += (pesoDesejado - combate.pesoDoCanhaoAbracado) * (1 - Math.exp(-SUAVIDADE_DO_CANHAO_ABRACADO * segundosDesdeUltimoQuadro));
-    aplicarPoseDoCanhaoAbracado(partes, combate.pesoDoCanhaoAbracado);
-  }
+// Arma de 2 mãos: sai do ombro rápido para o golpe (ou tiro, ou recarga) e volta depois
+// (a animação normal, em animarPersonagem, lê partes.pesoNoOmbro no próximo quadro).
+// Recarga: toca a animação por cima de tudo, entrando e saindo suave.
+function animarArmaNoOmbroEAsRecargas(combate, partes, segundosDesdeUltimoQuadro) {
+  const estaUsandoAArma = Boolean(combate.golpe || combate.animacaoDeRecarga);
+  const rapidez = estaUsandoAArma ? RAPIDEZ_PARA_SAIR_DO_OMBRO : RAPIDEZ_PARA_VOLTAR_AO_OMBRO;
+  combate.pesoNoOmbro += ((estaUsandoAArma ? 0 : 1) - combate.pesoNoOmbro) * (1 - Math.exp(-rapidez * segundosDesdeUltimoQuadro));
+  if (partes) partes.pesoNoOmbro = combate.pesoNoOmbro;
   const recarga = combate.animacaoDeRecarga;
   if (!recarga) return;
   recarga.tempo += segundosDesdeUltimoQuadro;
@@ -389,8 +408,8 @@ function atualizarTiro(combate, jogador, golpe) {
   const lado = duasMaos ? 'direita' : golpe.lado; // o canhão fica na mão direita
   const mira = golpe.tempo < TIRO.mira ? golpe.tempo / TIRO.mira : 1 - Math.max(0, (golpe.tempo - TIRO.duracao * 0.7) / (TIRO.duracao * 0.3));
   const coice = golpe.tempo < TIRO.disparo ? 0 : Math.max(0, 1 - (golpe.tempo - TIRO.disparo) / 0.12);
-  // Canhão: atira abraçado (o coice empurra o canhão e o tronco para trás)
-  if (golpe.arma.tipo === 'canhao') aplicarPoseDoCanhaoAbracado(jogador.juntas, 1, coice);
+  // Canhão: sai do ombro e atira abraçado (o coice empurra o canhão e o tronco para trás)
+  if (golpe.arma.tipo === 'canhao') aplicarPoseDoCanhaoAbracado(jogador.juntas, mira, coice);
   else aplicarPoseDeTiro(jogador.juntas, lado, mira, coice, duasMaos);
   if (!golpe.jaAcertou && golpe.tempo >= TIRO.disparo) {
     golpe.jaAcertou = true;
@@ -473,8 +492,9 @@ function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstacu
 }
 
 // No momento do impacto: acha quem está na frente; sorteia se acerta (pela stamina).
-function acertarOuErrar(combate, jogador, alvos, arma) {
-  const tipoDeDano = TIPOS_DE_ARMA[arma.tipo].tipoDeDano;
+// tipoDoMovimento: tipo de dano do movimento da sequência (estocada = perfurante), se houver.
+function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento) {
+  const tipoDeDano = tipoDoMovimento || TIPOS_DE_ARMA[arma.tipo].tipoDeDano;
   const posicao = jogador.modelo.position;
   const frenteX = Math.sin(jogador.anguloDoCorpo);
   const frenteZ = Math.cos(jogador.anguloDoCorpo);

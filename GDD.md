@@ -326,10 +326,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - O jogador usa **uma arma em cada mão** (direita e esquerda, escolhidas separadamente) **ou uma arma de 2 mãos** que ocupa as duas. Não há ataque com punhos nem mãos trocáveis (decisão do dono).
 - **Tipos de arma (etapa 16.8, decisão do dono):**
   - **Facão** (1 mão, cortante): a arma inicial.
-  - **Espadão** (2 mãos, cortante): lâmina longa e larga, guarda em cruz.
+  - **Espadão** (2 mãos, cortante): um **facão gigante** (etapa 16.11, decisão do dono): lâmina de um fio só que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira.
   - **Pistola de pederneira** (1 mão): pistola do século XVII, sem baioneta (decisão do dono, etapa 16.9). **Sem a mira travada, dá coronhada** (contundente). **Com a mira travada, atacar atira** no alvo (perfurante).
   - **Canhão** (2 mãos, contundente): canhão de bronze do século XVII **normal, sem cabo** (etapa 16.10, decisão do dono), usado como **tacape gigante**: o personagem segura pela **parte mais fina (perto da boca)** e a culatra pesada é a cabeça do tacape. **Sem a mira travada, ataca como clava**: as duas mãos levam o canhão por cima da cabeça e ele desce na frente. **Com a mira travada** (e carregado), o personagem **abraça o canhão** na frente do peito, com a boca para a frente: o **braço direito abraça** a culatra e a **mão esquerda ajuda a sustentar** por baixo (decisão do dono). Assim, **atacar atira** uma bala de ferro que **explode em área** (2,2 m); o coice empurra o canhão e o tronco para trás. Sem a mira, ou descarregado, ele volta a ser tacape.
-- **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**, mas gasta **1,75x a stamina**. O modelo fica preso na mão direita e **a mão esquerda segura o cabo logo abaixo** o tempo todo (parado, correndo, golpeando e atirando; a animação calcula o braço esquerdo até o cabo).
+- **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**, mas gasta **1,75x a stamina**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina ou a culatra do canhão para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe, o tiro e a recarga**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro. O canhão só fica abraçado durante o tiro.
 - **Tiro:** só com a mira travada, com a arma **inteira** (quebrada não atira) e **carregada**. **1 tiro por carga** (decisão do dono): depois de atirar, a arma fica descarregada e o toque vira golpe corpo a corpo (coronhada ou clava), mesmo com a mira travada.
 - **Recarregar:** **segurar o dedo parado na tela** (0,4 s, o gesto "segurar") recarrega **na hora** todas as armas de fogo inteiras (decisão do dono: sem barra de tempo). Aviso "Recarregou!" (ou "Já está carregada" / "Arma quebrada não atira"). A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "segure" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
 - **Animação de recarga** (etapa 16.10, só visual, decisão do dono): a arma já fica carregada na hora; a animação dura ~0,75 s (pistola) ou ~1 s (canhão) e **atacar interrompe** ela. Pistola: fica de cano para cima na frente da barriga e a outra mão soca a vareta pela boca. Canhão: fica em pé no chão, na frente do corpo, a mão direita segura o pescoço e a esquerda soca a carga pela boca.
@@ -343,8 +343,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Dano base:** vem da origem da arma (o chefe ou material). Os facões iniciais dão **40**.
 - **Direção:** o golpe sai para onde o personagem está virado. Com a **mira travada**, o personagem se vira para o alvo a cada golpe.
 
-### 9.2 Alternância
+### 9.2 Alternância e sequência de golpes
 - Os facões sempre se revezam entre **direita e esquerda**. Não há outros modos.
+- **Sequência de golpes (etapa 16.11, decisão do dono):** cada toque faz o **próximo golpe da sequência** da arma, cada um com animação própria:
+  - **Facão** (e Facão do Capelobo): **corte diagonal** (cortante) → **estocada** (perfurante: a mão recua até a cintura e o braço estica reto para a frente, com passo largo).
+  - **Espadão:** **corte diagonal** (cortante) → **corte horizontal** (cortante: o braço abre na altura do ombro e varre a frente do corpo) → **estocada** (perfurante).
+  - Cada mão tem a sua sequência (com dois facões: direita corta, esquerda corta, direita estoca, esquerda estoca...). O espadão tem uma sequência só.
+  - **Parar de atacar por 1 s** volta a sequência ao começo.
+  - O tipo de dano é o do golpe (a estocada conta como perfurante nas fraquezas, 9.6). Pistola (coronhada) e canhão (clava) continuam com um golpe só.
 - Uma mão precisa **terminar o golpe** antes de passar a vez para a outra. Um toque durante o golpe fica guardado e sai assim que a mão termina.
 - **Valores atuais do golpe** (facões iniciais): dano 40, golpe de 0,22 s (antes 0,34 s; é o tempo até o próximo golpe sair), avanço do corpo 0,3 m, alcance 1,35 m, pausa no acerto 0,06 s, tremor fraco. Golpeando, o personagem anda a 50% da velocidade.
 - **Os golpes são cortes de facão.** Preparo: o facão sobe por fora, acima do ombro, e o tronco torce. Corte: a mão desce na diagonal cruzando a frente do corpo, com passada, quadril e ombro girando. Depois, recuperação.
@@ -429,13 +435,13 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 | Material | Tipo | Ponto de coleta no mapa | Golpes para soltar | Solta |
 |---|---|---|---|---|
-| **Sucata de latão** | metal | monte de sucata com engrenagens e um cano | 3 | 1 a 2 |
-| **Erva medicinal** | erva (cicatrizante) | pé de erva medicinal (tronco torto e tufo de folhas) | 2 | 1 a 2 |
-| **Fungo de árvore** | fungo | toco de árvore com fungos laranja em forma de prateleira | 2 | 1 |
+| **Sucata de latão** | metal | monte de sucata com engrenagens e um cano | 1 | 1 a 2 |
+| **Erva medicinal** | erva (cicatrizante) | pé de erva medicinal (tronco torto e tufo de folhas) | 1 | 1 a 2 |
+| **Fungo de árvore** | fungo | toco de árvore com fungos laranja em forma de prateleira | 1 | 1 |
 
 - **Nomes descritivos** (decisão do dono): os materiais e itens usam nomes que dizem o que são, não nomes regionais (antes: Barbatimão e Orelha-de-pau).
 
-- **Como coletar:** bater no ponto de coleta (ele treme a cada golpe). No último golpe ele solta o material no chão (gira e flutua, igual à carne) e some. O jogador pega passando perto. Os pontos voltam toda vez que o jogador entra no mapa.
+- **Como coletar:** bater no ponto de coleta. **Um golpe basta** (etapa 16.11, decisão do dono): ele treme e solta o material no chão (gira e flutua, igual à carne) e some. O jogador pega passando perto. Os pontos voltam toda vez que o jogador entra no mapa.
 - Os pontos de coleta **também entram na mira travada** (decisão do dono), como os inimigos: a seta aparece em cima deles e a mira solta quando o ponto some. O golpe e a stamina valem igual (pode errar).
 - **Onde (provisório até o mapa do Cerrado, etapa 18):** 6 pontos no mapa de teste (2 de cada) e 4 na arena do Capelobo.
 - O material pego vai para o **inventário** ao voltar ao HUB (e se perde no desmaio), como a carne.
@@ -491,7 +497,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 | 🔫 Pistola de pederneira | 1 | 35 (tiro 2,5x) | contundente (tiro perfurante) | 120 | 4 sucatas de latão | só sucata |
 | 💣 Canhão-tacape | 2 | 65 (tiro 3x, em área) | contundente | 160 | 8 sucatas de latão | só sucata |
 
-- **Visual (low poly, ver MODELAGEM.md):** Espadão com lâmina longa, guarda em cruz de latão e pomo; Pistola de pederneira do século XVII (grande, 1,4x o tamanho de antes na etapa 16.10): cano longo de ferro com boca de latão, coronha de madeira por baixo, cabo curvo com pomo de latão, cão e fuzil de ferro, guarda-mato de latão; Canhão de bronze do século XVII, sem cabo (etapa 16.10): cascavel na ponta da culatra, culatra grossa, cano afinando até a boca em tulipa, três reforços em anel e os munhões dos lados.
+- **Visual (low poly, ver MODELAGEM.md):** Espadão como um facão gigante (etapa 16.11): lâmina de aço de um fio só, que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira; Pistola de pederneira do século XVII (grande, 1,4x o tamanho de antes na etapa 16.10): cano longo de ferro com boca de latão, coronha de madeira por baixo, cabo curvo com pomo de latão, cão e fuzil de ferro, guarda-mato de latão; Canhão de bronze do século XVII, sem cabo (etapa 16.10): cascavel na ponta da culatra, culatra grossa, cano afinando até a boca em tulipa, três reforços em anel e os munhões dos lados.
 
 - **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). Os facões iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
 - **Visual do Facão do Capelobo:** lâmina de osso mais larga e comprida, com a ponta curvada, três dentes de osso no dorso e cabo enrolado em pelo marrom.

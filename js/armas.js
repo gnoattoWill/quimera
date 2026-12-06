@@ -43,7 +43,9 @@ export const TIPOS_DE_DANO = {
 // tiro (só armas de fogo, com a mira travada): dano (multiplica o da arma), tipoDeDano, gasto de
 // durabilidade, velocidade da bala, raio da área (0 = um alvo) e distância da boca do cano até o
 // corpo (de onde a bala sai). 1 tiro por carga (decisão do dono).
-// golpe: 'corte' (diagonal), 'coronhada' ou 'clava' (as duas mãos por cima da cabeça).
+// golpe: 'corte', 'coronhada' ou 'clava' (as duas mãos por cima da cabeça).
+// sequenciaDeGolpes (armas de corte): os golpes saem nessa ordem, um por toque (decisão do dono,
+// etapa 16.11): 'diagonal' e 'horizontal' (cortantes) e 'estocada' (perfurante).
 // inclinacao / abertura / giro / escala: como a arma fica na mão (ver criarModeloDaArma).
 // deslocamentoNoCabo (2 mãos): quanto o modelo sobe para a mão direita ficar no alto do cabo
 // e a esquerda logo abaixo (ver PONTO_DA_SEGUNDA_MAO).
@@ -51,19 +53,19 @@ export const TIPOS_DE_ARMA = {
   facao: {
     nome: 'Facão', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
     maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 150, custoDeStamina: 1, tiro: null,
-    golpe: 'corte', inclinacao: -0.35, abertura: 0.4,
+    golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
   },
   facaoDoCapelobo: {
     nome: 'Facão do Capelobo', icone: '🗡️', danoBase: 55,
     custoParaCriar: { peloDoCapelobo: 2, garraDoCapelobo: 1 },
     parteComum: 'peloDoCapelobo', parteRara: 'garraDoCapelobo',
     maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 180, custoDeStamina: 1, tiro: null,
-    golpe: 'corte', inclinacao: -0.35, abertura: 0.4,
+    golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
   },
   espadao: {
     nome: 'Espadão', icone: '⚔️', danoBase: 70, custoParaCriar: { sucataDeLatao: 6 }, parteComum: null, parteRara: null,
     maos: 2, tipoDeDano: 'cortante', durabilidadeMaxima: 160, custoDeStamina: 1.75, tiro: null,
-    golpe: 'corte', inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
+    golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'horizontal', 'estocada'], inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
   },
   pistola: {
     nome: 'Pistola de pederneira', icone: '🔫', danoBase: 35, custoParaCriar: { sucataDeLatao: 4 }, parteComum: null, parteRara: null,
@@ -198,19 +200,16 @@ const criarGuarda = () => criarPecaPorAneis([
 // Dentes no dorso da lâmina do Capelobo (folhas triangulares): [y de cima, y de baixo, altura]
 const DENTES_DO_CAPELOBO = [[-0.16, -0.22, 0.06], [-0.26, -0.32, 0.065], [-0.36, -0.42, 0.06]];
 
-// Espadão: lâmina larga e comprida, guarda em cruz, cabo longo e pomo de latão
-const criarLaminaDoEspadao = () => criarLamina([[-0.1, 0.05, -0.05], [-0.85, 0.045, -0.045], [-1.0, 0.035, -0.035]], [-1.16, 0]);
+// Espadão: um facão gigante (decisão do dono, etapa 16.11): lâmina de um fio só que alarga
+// perto da ponta, guarda de latão em anel e cabo longo de madeira (para as duas mãos)
+const criarLaminaDoEspadao = () => criarLamina([[-0.1, 0.04, -0.04], [-0.75, 0.05, -0.09], [-1.0, 0.035, -0.105]], [-1.15, -0.05]);
 const criarCaboDoEspadao = () => criarPecaPorAneis([
   { y: -0.08, pontos: anelRedondo(5, 0.026, 0.026) },
   { y: 0.2, pontos: anelRedondo(5, 0.024, 0.024) },
 ]);
-const criarGuardaEmCruz = () => criarPecaPorAneis([
-  { y: -0.1, pontos: anelChanfrado(0.035, 0.17, 0.012) },
-  { y: -0.07, pontos: anelChanfrado(0.035, 0.17, 0.012) },
-]);
-const criarPomo = () => criarPecaPorAneis([
-  { y: 0.2, pontos: anelRedondo(6, 0.04, 0.04) },
-  { y: 0.26, pontos: anelRedondo(6, 0.03, 0.03) },
+const criarGuardaDoEspadao = () => criarPecaPorAneis([
+  { y: -0.11, pontos: anelRedondo(5, 0.046, 0.054) },
+  { y: -0.08, pontos: anelRedondo(5, 0.046, 0.054) },
 ]);
 // Tubo facetado que segue um caminho em 3D (para peças tortas: o cabo curvo da pistola, o cão,
 // os munhões do canhão). eixo: [[x, y, z, raio], ...]; cada anel fica de frente para o caminho.
@@ -353,8 +352,7 @@ export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
   if (tipo === 'espadao') {
     adicionarPecaComContorno(facao, 'espadao-lamina', criarLaminaDoEspadao, obterMaterial(COR_DA_LAMINA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'espadao-cabo', criarCaboDoEspadao, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'espadao-guarda', criarGuardaEmCruz, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'espadao-pomo', criarPomo, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'espadao-guarda2', criarGuardaDoEspadao, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   } else if (tipo === 'pistola') {
     const madeira = obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes);
     const latao = obterMaterial(COR_DO_LATAO, opcoes);
