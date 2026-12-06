@@ -105,7 +105,7 @@
   - O **personagem corre junto** pelo círculo enquanto a câmera gira, e vira de frente para a câmera quando ela para.
   - **Deslize rápido** (o dedo sai antes de arrastar) também leva ao lugar vizinho daquele lado (~1,2 s).
   - **Sem setas na tela** (decisão do dono): só o dedo troca de lugar.
-- **Barra de efeitos:** no alto da tela, no meio, aparece **"Próxima missão"** com os efeitos dos tônicos já tomados (ex.: ❤️ +30 ⚔️ +50%). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
+- **Barra de efeitos:** no alto da tela, no meio, aparece **"Próxima missão"** com os efeitos das comidas já comidas (ex.: ❤️ +30 ⚔️ +50%). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
 - **Indicadores:** o **nome do lugar** e **bolinhas** (● ○ ○ ○) embaixo da tela mostram onde o jogador está. Durante o giro mostram o lugar mais perto.
 - No HUB **não há joystick** nem pinça: arrastar só gira entre os lugares e tocar num NPC abre o menu dele.
 - **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio do lugar dos **Tanques** e o controle começa.
@@ -120,7 +120,7 @@
 |---|---|
 | Quadro de missões | sempre |
 | Contador de histórias | completou a 1ª missão |
-| Cozinheiro | tem materiais para preparar algum tônico (ou já tem um tônico) |
+| Cozinheiro | tem materiais para cozinhar alguma comida |
 | Ferreiro | tem algum material de melhoria (ex.: sucata) |
 | Costureira | tem alguma parte de chefe que serve para criar mão |
 | Armário de braços | tem uma mão nova (mais que as 2 iniciais) |
@@ -208,7 +208,7 @@
 | Deslizar para baixo | destravar a mira |
 | Deslizar para esquerda/direita | **mira travada:** trocar o alvo para o próximo inimigo daquele lado. Mira solta: sem ação |
 | Segurar o toque | sem ação |
-- **Não se usa item durante a missão** (decisão do dono): os tônicos são tomados antes, no HUB (ver 10.2).
+- **Não se usa item durante a missão** (decisão do dono): as comidas são comidas antes, no HUB (ver 10.2).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
 
@@ -227,13 +227,12 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 1. **Trocar de lugar:** "Arraste o dedo para os lados para girar e ir de um lugar a outro." (dica: "Solte o dedo e a câmera para no lugar mais perto."). Some sozinho quando o jogador troca de lugar, mostrando "Muito bem!".
 2. **Interagir:** "Toque num personagem para falar com ele." (dica: "Cada um ajuda com uma coisa diferente."). O jogador toca em **Entendi**.
 - Os pop-ups não bloqueiam o toque: dá para trocar de lugar com a caixa na tela.
-- O andar com joystick é ensinado na primeira missão [PROPOSTA].
+- Andar, stamina e mira são ensinados nas missões tutoriais (ver 8.1).
 - Ao terminar, o save guarda que o tutorial já foi visto (`tutorialVisto`) e ele não aparece mais naquele save.
-- Os gestos de combate e de itens são ensinados na primeira missão [PROPOSTA].
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
-- **Efeitos dos tônicos**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da stamina, a missão toda. O tônico de vida aparece na própria barra de vida (ex.: "130 / 130").
+- **Efeitos das comidas**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da stamina, a missão toda. A vida extra aparece na própria barra de vida (ex.: "130 / 130").
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
 - **Sem contador de carne**: o "+1 Carne" que sobe ao pegar já avisa.
 - **Barra de stamina**: fina e amarela, logo abaixo da barra de vida. Quando a stamina fica baixa a ponto de os golpes poderem errar, ela fica laranja e pisca.
@@ -250,7 +249,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Laboratório | **Costureira** | **Braços novos:** cria mãos novas com partes de chefe (ver 11.2) |
 | Laboratório | **Armário de braços** (objeto) | **Braço direito / Braço esquerdo:** escolher qual mão vai em cada braço |
 | Oficina | **Ferreiro** | **Melhorias:** melhora mãos que o jogador já tem |
-| Oficina | **Cozinheiro** | **Preparar tônicos** com materiais de coleta e **Tomar tônicos** antes da missão (ver 10.2) |
+| Oficina | **Cozinheiro** | **Cozinhar:** cozinha comidas com materiais de coleta, comidas na hora, antes da missão (ver 10.2) |
 | Portão | **Quadro de missões** (objeto) | escolher a dificuldade e a missão (ver 8) |
 | Portão | **Contador de histórias** | **Ouvir uma dica** (dicas do jogo) e **Conversar** (histórias do mundo) |
 
@@ -259,8 +258,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Pessoas** cumprimentam no balão de fala (uma frase sorteada) e a lista tem as opções delas + **Conversar** + **Sair**.
 - **Objetos** não falam: no lugar do balão aparece uma **placa de madeira** com o título, e a lista tem as opções + **Sair**. O Quadro de missões já abre direto nas dificuldades.
 - **Conversar:** a lista some, o NPC vai para o **centro da tela** e aparece o **balão de fala no topo**, com **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o NPC gesticula (balança a cabeça e mexe o braço); tocar no balão mostra o texto inteiro na hora.
-- **Preparar tônicos** (Cozinheiro): mostra todas as receitas com quantos o jogador já tem; as que faltam materiais ficam apagadas. Tocar abre a receita (efeito e materiais, com quanto o jogador tem) e o botão **Preparar** faz um tônico por toque, sem sair da tela.
-- **Tomar tônicos** (Cozinheiro): lista os tônicos que o jogador tem. Cada toque toma um (ver 10.2). O balão mostra quantos já tomou e os efeitos somados (ex.: "2/3: ⚔️ +50%").
+- **Grade de itens** (decisão do dono): criar ou escolher um item (Cozinheiro, Costureira, Ferreiro e Armário) mostra uma **grade de quadradinhos** em 2 colunas, cada um com **ícone, nome e uma linha de detalhe** (efeito, dano ou "faltam materiais"). O que não dá para fazer fica apagado.
+  - **Tocar** num quadradinho **seleciona** (fica verde) e o balão mostra os detalhes (receita, dano antes → depois, custo).
+  - O **botão da ação** (**Cozinhar e comer**, **Criar**, **Melhorar**) fica **embaixo da grade**, perto do polegar, e **Voltar** em cima.
+  - No **Armário**, tocar já coloca a mão no braço (a mão do braço fica com borda amarela e ✓).
+  - Ícones provisórios: ✋ mão inicial, 🐾 Garras do Capelobo; comidas na tabela do 10.2.
+- **Cozinhar** (Cozinheiro): grade com todas as comidas. Cozinhar **gasta os materiais e o jogador come na hora**: não existe estoque de comida (decisão do dono). O balão mostra quantas já comeu e os efeitos somados (ex.: "2/3: ⚔️ +50%").
 - **Braços novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
 - **Modelos provisórios** (formas simples, MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`:
   - Costureira: vestido vermelho, coque, agulha gigante e carretel.
@@ -278,7 +281,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Coleta:** encontrar itens específicos.
   - **Caçada:** matar mobs pequenos.
   - **Chefe:** matar um chefe específico.
-- **Itens:** não se leva item para a missão. Os tônicos tomados com o Cozinheiro antes de partir valem a missão inteira (ver 10.2). Escolher a missão começa a missão direto.
+- **Itens:** não se leva item para a missão. As comidas comidas com o Cozinheiro antes de partir valem a missão inteira (ver 10.2). Escolher a missão começa a missão direto.
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, no **Portão**, **guardando a coleta**. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
@@ -299,6 +302,21 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **HUD:** o objetivo aparece à esquerda, embaixo da stamina ("Seriemas 1/3"), e fica verde com ✓ ao cumprir. Ao cumprir aparece **"MISSÃO CUMPRIDA!"** (na missão de chefe, o "CAPELOBO DERROTADO!") e começa a contagem.
 - A missão é **gravada como completa no momento em que o objetivo é cumprido** (durante a contagem o jogador não leva dano, então não pode mais perder).
 - As missões ficam em `js/missoes.js`.
+
+### 8.1 Missões tutoriais
+- No **Quadro de missões** há uma pasta **📁 Tutoriais (feitos/total)**, logo depois das dificuldades. **Opcional e sempre aberta** (decisão do dono): o Cerrado aparece desde o começo.
+- Cada tutorial acontece no **mapa de teste** e é uma lista de **passos**. O passo aparece numa caixa no alto da tela (abaixo da vida e da stamina) e **só avança quando o jogador faz o gesto**. Ao cumprir mostra "Muito bem!" e, no último, "Tutorial completo!", "MISSÃO CUMPRIDA!" e a contagem de volta.
+- O objetivo no canto mostra "Passos 1/3". O tutorial completo ganha **✓** na pasta.
+- Não contam para liberar dificuldades e **não gastam as comidas**. Contam como missão completa para liberar o Contador de histórias (ver 3.2).
+
+| Tutorial | Passos |
+|---|---|
+| **Como andar** | arrastar o dedo e andar 6 m · chegar perto de um boneco de treino · usar a pinça (zoom) |
+| **Stamina** | dar 3 golpes (toque rápido) · golpear até a barra ficar laranja e piscar · parar e esperar a barra encher |
+| **Travar a mira** | deslizar para cima (travar) · 3 golpes com a mira travada · deslizar para baixo (soltar) |
+| **Trocar de alvo** | travar · deslizar para os lados 2 vezes (trocar de alvo) · achar uma seriema, travar nela e derrotá-la |
+
+- Código: passos em `js/missoes.js` (`TUTORIAIS`) e o guia em `js/tutoriaisDeMissao.js`.
 - **Botão "Voltar ao HUB" (provisório, de teste):** sai da missão a qualquer momento guardando a coleta.
 
 ## 9. Combate
@@ -363,9 +381,9 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Tipo | Uso |
 |---|---|
 | **Metais** | melhorias de mãos |
-| **Ervas** | tônicos de vida e de agilidade |
-| **Fungos** | tônicos de força e de agilidade (e itens de status na etapa 17) |
-| **Carne** (drop dos mobs) | tônicos de vida |
+| **Ervas** | Ensopado de ervas e Suco de ervas |
+| **Fungos** | Espetinho de cogumelo e Suco de ervas (e itens de status na etapa 17) |
+| **Carne** (drop dos mobs) | Carne assada e Ensopado de ervas |
 | **Partes de chefes** | criar mãos novas e melhorar a mão do mesmo chefe (Capelobo: pelo e garra) |
 
 - **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
@@ -387,25 +405,24 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Visualizador: `index.html?visualizar=materiais` (pontos atrás, materiais soltos na frente).
 - Materiais dos outros biomas: [A DEFINIR]
 
-### 10.2 Itens fabricados (tônicos)
-- O **Cozinheiro** (Oficina) prepara os itens com **materiais de coleta**.
-- **Não se usa item durante a missão.** Os itens são **tomados no HUB**, com o Cozinheiro (**Tomar tônicos**), e o efeito vale a **próxima missão inteira** (decisão do dono).
-  - Até **3 tônicos por missão**, no total. Dá para repetir o mesmo, e os efeitos **se somam** (2 Tônicos de força = +50% de dano).
-  - O tônico sai do save na hora em que é tomado.
+### 10.2 Comidas
+- O **Cozinheiro** (Oficina) cozinha **comidas** com **materiais de coleta** (antes eram tônicos; decisão do dono).
+- **Cozinhar = comer:** ao cozinhar, os materiais são gastos e o jogador **come na hora**, no HUB. Não existe estoque de comida pronta. O efeito vale a **próxima missão inteira**.
+  - Até **3 comidas por missão**, no total. Dá para repetir a mesma, e os efeitos **se somam** (2 Espetinhos de cogumelo = +50% de dano).
   - Os efeitos ligam no começo da missão e **acabam com ela**: ao cumprir, desmaiar ou voltar pelo botão.
-  - O **Treino** não usa nem gasta os efeitos (ficam guardados para a próxima missão de verdade).
+  - O **Treino** e os **tutoriais** não usam nem gastam os efeitos (ficam guardados para a próxima missão de verdade).
   - No HUB, a **barra "Próxima missão"** no alto mostra os efeitos guardados (ver 3.1). Na missão, os ícones ficam embaixo da stamina (ver 6).
-- **Tônicos** (valores para ajustar testando, em `js/itens.js`):
+- **Comidas** (valores para ajustar testando, em `js/itens.js`):
 
-| Tônico | Receita | Efeito na próxima missão |
+| Comida | Receita | Efeito na próxima missão |
 |---|---|---|
-| ❤️ **Tônico de vida** | 2 Carne | +30 de vida máxima |
-| 💖 **Tônico de vida forte** | 2 Erva medicinal + 1 Carne | +60 de vida máxima |
-| 💪 **Tônico de força** | 2 Fungo de árvore | +25% de dano |
-| 👟 **Tônico de agilidade** | 1 Erva medicinal + 1 Fungo de árvore | +20% de velocidade |
+| 🍖 **Carne assada** | 2 Carne | +30 de vida máxima |
+| 🍲 **Ensopado de ervas** | 2 Erva medicinal + 1 Carne | +60 de vida máxima |
+| 🍢 **Espetinho de cogumelo** | 2 Fungo de árvore | +25% de dano |
+| 🥤 **Suco de ervas** | 1 Erva medicinal + 1 Fungo de árvore | +20% de velocidade |
 
 - **Vida máxima:** a missão já começa com a barra cheia na vida nova (ex.: 130 / 130).
-- Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos [A DEFINIR: se também viram tônicos tomados antes].
+- Itens de status (fogo, veneno, paralisia) ficam para a etapa 17, junto com os efeitos [A DEFINIR: se também viram comidas comidas antes].
 
 ## 11. Progressão
 1. O jogador derrota um chefe.
@@ -555,6 +572,6 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Missões completas (`missoesCompletas`: lista com o id de cada missão completada; a dificuldade liberada é calculada a partir dela). Save versão 4.
 - Mapas liberados (vêm das dificuldades liberadas)
 - Inventário de partes de chefes e itens de coleta
-- Itens fabricados e tônicos já tomados para a próxima missão (`efeitosDaProximaMissao`, até 3). Save versão 7 (renomeou materiais e itens; saiu a mochila).
+- Comidas já comidas para a próxima missão (`efeitosDaProximaMissao`, até 3). Save versão 9: não há mais estoque de itens; tônicos guardados em saves antigos voltaram a ser os materiais da receita.
 - NPCs liberados (`npcsLiberados`, ver 3.2). Save versão 8.
 - Mãos criadas (raridade e nível de melhoria de cada uma) e mãos equipadas (direita e esquerda)

@@ -39,6 +39,7 @@ import {
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { TREINO } from './missoes.js';
+import { criarGuiaDoTutorial } from './tutoriaisDeMissao.js';
 import { calcularDanoDaMao } from './maos.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
@@ -98,7 +99,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   iconeDoEfeitoDeDano.textContent = ICONES_DOS_EFEITOS.dano;
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
   let missao = TREINO; // missão atual (ver missoes.js)
-  let progressoDaMissao = 0; // seriemas mortas, carnes pegas ou chefes derrotados
+  let progressoDaMissao = 0; // seriemas mortas, carnes pegas, chefes derrotados ou passos do tutorial
+  // Missões tutoriais: o guia mostra cada passo e avisa quando o jogador cumpriu (GDD 8.1)
+  const guiaDoTutorial = criarGuiaDoTutorial({ aoCumprirPasso: () => avancarMissao() });
 
   // O que mobs e chefes precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
   const contextoDosInimigos = {
@@ -136,7 +139,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
         mob.aoLevarGolpe = (dano) => mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z);
-        mob.aoMorrer = () => { if (missao.tipo === 'cacada') avancarMissao(); };
+        mob.aoMorrer = () => {
+          if (missao.tipo === 'cacada') avancarMissao();
+          guiaDoTutorial.avisarQueMobMorreu();
+        };
       }
       // Pontos de coleta: o material solto cai no chão para pegar (igual à carne)
       for (const ponto of novoMapa.pontosDeColeta.pontos) {
@@ -220,9 +226,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // ---------- Itens (GDD 10.2) ----------
 
   // Começo da missão: liga os efeitos dos itens consumidos no HUB e mostra os ícones.
-  // O treino não usa os efeitos (eles ficam guardados para a próxima missão de verdade).
+  // O treino e os tutoriais não usam os efeitos (ficam guardados para a próxima missão de verdade).
   function ligarEfeitosDaMissao() {
-    const idsDosItens = missao === TREINO ? [] : usarEfeitosDaProximaMissao();
+    const usaOsEfeitos = missao.tipo !== 'treino' && missao.tipo !== 'tutorial';
+    const idsDosItens = usaOsEfeitos ? usarEfeitosDaProximaMissao() : [];
     const efeitos = somarEfeitos(idsDosItens);
     ligarEfeitosDosItens(combate, efeitos);
     iconeDoEfeitoDeDano.hidden = efeitos.dano <= 0;
@@ -347,6 +354,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       tempoDesmaiado = -1;
       contagemDoFim.hidden = true;
       mostrarObjetivo();
+      guiaDoTutorial.comecar(missao, jogador.modelo.position);
       pularCameraParaOEnquadramento();
       hud.hidden = false;
       atualizarHud();
@@ -355,6 +363,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     sair() {
       // Fim da missão (provisório: o botão Voltar ao HUB): a coleta vai para o inventário
       estaAtiva = false;
+      guiaDoTutorial.parar();
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       coleta = {};
       avisoDeVitoria.hidden = true;
@@ -430,6 +439,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
+      if (tempoDesmaiado < 0) guiaDoTutorial.atualizar(segundosDoQuadro, jogador.modelo.position, combate, mapa.bonecos);
       atualizarHud();
       mostrarMarcadorDaMira();
       contarTempoJogado(segundosDoQuadro);
@@ -439,18 +449,28 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     aoTocar() {
       if (tempoDesmaiado >= 0) return;
       tentarAtacar(combate, jogador);
+      guiaDoTutorial.avisarGolpe(Boolean(combate.alvoTravado));
     },
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
       if (tempoDesmaiado >= 0) return;
       if (nomeDaDirecao === 'cima') {
-        if (travarMiraNoMaisPerto(combate, jogador, alvosDaMira)) mostrarAvisoDeGesto('Mira travada');
-        else mostrarAvisoDeGesto('Nenhum inimigo perto');
+        if (travarMiraNoMaisPerto(combate, jogador, alvosDaMira)) {
+          mostrarAvisoDeGesto('Mira travada');
+          guiaDoTutorial.avisarQueTravou();
+        } else mostrarAvisoDeGesto('Nenhum inimigo perto');
       } else if (nomeDaDirecao === 'baixo') {
-        if (destravarMira(combate)) mostrarAvisoDeGesto('Mira solta');
-      } else if (combate.alvoTravado && !trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) {
-        mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
+        if (destravarMira(combate)) {
+          mostrarAvisoDeGesto('Mira solta');
+          guiaDoTutorial.avisarQueDestravou();
+        }
+      } else if (combate.alvoTravado) {
+        if (trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) guiaDoTutorial.avisarQueTrocouDeAlvo();
+        else mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
       }
     },
-    aoFazerPinca: multiplicarZoom,
+    aoFazerPinca(fator) {
+      multiplicarZoom(fator);
+      guiaDoTutorial.avisarPinca();
+    },
   };
 }

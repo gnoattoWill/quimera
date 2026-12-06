@@ -16,7 +16,7 @@ import { aplicarPoseDeGolpe, somarPoseDeGuarda } from './animacaoDoPersonagem.js
 import { manterDentroDoMapa } from './jogador.js';
 
 // ===== Valores para ajustar testando =====
-export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (o Tônico de vida aumenta)
+export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
 export const STAMINA_MAXIMA = 100;
 const CUSTO_DE_STAMINA_POR_GOLPE = 12; // ~8 golpes seguidos esvaziam a barra
 const RECUPERACAO_DE_STAMINA_POR_SEGUNDO = 30; // de vazia a cheia em ~3,3 s
@@ -52,7 +52,7 @@ export function criarEstadoDeCombate() {
     estaEmModoDeAtaque: true, // nas missões é sempre modo de ataque (só o desmaio desliga)
     pesoDaGuarda: 0,
     vida: VIDA_MAXIMA_DO_JOGADOR,
-    vidaMaxima: VIDA_MAXIMA_DO_JOGADOR, // maior com o Tônico de vida
+    vidaMaxima: VIDA_MAXIMA_DO_JOGADOR, // maior com as comidas de vida
     stamina: STAMINA_MAXIMA,
     tempoSemAtacar: TEMPO_PARADO_PARA_RECUPERAR, // conta o tempo desde o último golpe
     // Cada mão tem o seu dano base (GDD 9.1). Por enquanto as duas são as mãos iniciais.

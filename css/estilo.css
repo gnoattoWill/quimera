@@ -808,6 +808,73 @@ html, body {
   border-color: rgba(61, 255, 138, 0.4);
 }
 
+/* Grade de itens dos NPCs (comidas, mãos): 2 colunas de quadradinhos */
+.gradeDoNpc {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.celulaDaGrade {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 84px;
+  padding: 6px 4px;
+  color: #fff;
+  background: rgba(20, 10, 40, 0.85);
+  border: 2px solid #3dff8a;
+  border-radius: 10px;
+}
+
+.iconeDaCelula {
+  font-size: 28px;
+  line-height: 1.1;
+}
+
+.nomeDaCelula {
+  font: bold 12px sans-serif;
+  line-height: 1.15;
+}
+
+.detalheDaCelula {
+  font: 11px sans-serif;
+  opacity: 0.8;
+}
+
+.celulaDaGrade.emBreve {
+  color: rgba(255, 255, 255, 0.55);
+  border-color: rgba(61, 255, 138, 0.4);
+}
+
+.celulaDaGrade.emBreve .iconeDaCelula {
+  opacity: 0.5;
+}
+
+.celulaDaGrade.completa {
+  border-color: #ffd23a;
+}
+
+/* Célula tocada: fundo verde-claro e borda grossa */
+.celulaDaGrade.selecionada {
+  background: rgba(61, 255, 138, 0.28);
+  border-width: 3px;
+}
+
+/* Botão da ação (Criar, Melhorar, Cozinhar e comer): cheio, embaixo da grade */
+.opcaoDoNpc.botaoDeAcao {
+  color: #0b0614;
+  background: #3dff8a;
+}
+
+.opcaoDoNpc.botaoDeAcao.emBreve {
+  color: rgba(11, 6, 20, 0.6);
+  background: rgba(61, 255, 138, 0.4);
+}
+
 /* ---------- Tutorial ---------- */
 #caixaDoTutorial {
   position: fixed;
@@ -823,6 +890,12 @@ html, body {
   text-align: center;
   box-shadow: 0 4px 0 #0c0610;
   pointer-events: none; /* não atrapalha o dedo que está andando */
+}
+
+/* Na missão tutorial: mais para baixo, abaixo da vida, da stamina e do objetivo */
+#caixaDoTutorial.naMissao {
+  top: calc(env(safe-area-inset-top) + 175px);
+  font-size: 16px;
 }
 
 #caixaDoTutorial.entrando {

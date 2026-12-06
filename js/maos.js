@@ -23,14 +23,14 @@ export const RARIDADES = {
 const AUMENTO_POR_NIVEL = 0.1; // 10% do dano base por nível de melhoria
 const NIVEL_QUE_PEDE_PARTE_RARA = 4;
 
-// Tipos de mão. custoParaCriar: o que a Costureira precisa para criar (null = não se cria).
+// Tipos de mão. icone: o desenho na grade dos menus. custoParaCriar: o que a Costureira precisa para criar (null = não se cria).
 // parteComum / parteRara: partes do chefe usadas nas melhorias (null = só sucata).
 export const TIPOS_DE_MAO = {
   inicial: {
-    nome: 'Mão inicial', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
+    nome: 'Mão inicial', icone: '✋', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
   },
   garrasDoCapelobo: {
-    nome: 'Garras do Capelobo', danoBase: 55,
+    nome: 'Garras do Capelobo', icone: '🐾', danoBase: 55,
     custoParaCriar: { peloDoCapelobo: 2, garraDoCapelobo: 1 },
     parteComum: 'peloDoCapelobo', parteRara: 'garraDoCapelobo',
   },

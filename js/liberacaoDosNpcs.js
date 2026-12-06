@@ -2,7 +2,7 @@
 // No começo só o Quadro de missões aparece. Cada outro NPC aparece quando o jogador tem
 // o que precisa para usar ele, e depois de aparecer fica para sempre (save.npcsLiberados).
 // Lugar sem nenhum NPC liberado fica escondido (lugaresDoHub.js).
-import { ITENS_FABRICADOS } from './itens.js';
+import { COMIDAS } from './itens.js';
 import { TIPOS_DE_MAO, calcularCustoDaMelhoria, temMateriais, temAlgumMaterial } from './maos.js';
 
 // Quando cada NPC aparece. Cada condição recebe o save do personagem.
@@ -11,9 +11,8 @@ const CONDICOES_DOS_NPCS = {
   quadroDeMissoes: () => true,
   // Depois da primeira missão completada (já tem histórias para ouvir)
   contadorDeHistorias: (save) => save.missoesCompletas.length > 0,
-  // Tem os ingredientes de algum tônico (ou já tem um tônico pronto)
-  cozinheiro: (save) => Object.values(ITENS_FABRICADOS).some((item) => temMateriais(save.inventario, item.receita))
-    || Object.values(save.itens).some((quantidade) => quantidade > 0),
+  // Tem os ingredientes de alguma comida
+  cozinheiro: (save) => Object.values(COMIDAS).some((comida) => temMateriais(save.inventario, comida.receita)),
   // Tem algum material para melhorar alguma mão (ex.: sucata de latão)
   ferreiro: (save) => save.maos.some((mao) => {
     const custo = calcularCustoDaMelhoria(mao);
