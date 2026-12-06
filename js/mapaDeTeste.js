@@ -1,13 +1,13 @@
 // Mapa de teste (etapa 8): arena pequena para testar o combate.
 // - bonecos de treino: balançam e mostram o dano quando levam golpe (não morrem);
 // - armadilha de espinhos: sobe de tempos em tempos e tira vida (testa a barra de vida e a esquiva);
-// - pedras nas bordas;
+// - é uma ilha (água em volta), com pedras espalhadas;
 // - seriemas (etapa 10): mobs pequenos que patrulham, perseguem, bicam, fogem e deixam carne;
 // - pontos de coleta (etapa 14): sucata de latão, erva medicinal e fungo de árvore.
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
 import { anelRedondo, criarPecaPorAneis, criarFolha } from './geometriaFacetada.js';
-import { OPCOES_DOS_MAPAS, criarCenaDoMapa, criarChao, adicionarPedras } from './cenario.js';
+import { OPCOES_DOS_MAPAS, criarCenaDoMapa, criarChao, adicionarPedras, adicionarAguaEmVolta } from './cenario.js';
 import { obterMaterial, adicionarPecaComContorno, criarPeca, obterGeometria, CONTORNO_DO_CORPO } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarPontosDeColeta } from './materiais.js';
@@ -31,6 +31,7 @@ const RAIO_DA_ARMADILHA = 0.85;
 export function criarMapaDeTeste() {
   const cena = criarCenaDoMapa({ corDoCeu: COR_DO_CEU, inicioDaNeblina: INICIO_DA_NEBLINA_DO_MAPA, fimDaNeblina: FIM_DA_NEBLINA_DO_MAPA });
   cena.add(criarChao(TAMANHO_DO_CHAO, 2, 0x8a6a3a, 0x6a4a2a));
+  adicionarAguaEmVolta(cena, TAMANHO_DO_CHAO, 0x6a4a2a); // é uma ilha, como todo mapa de missão
   const obstaculos = [];
   adicionarPedras(cena, obstaculos, [[-8, -6, 1.2], [8, -5, 1], [-7, 6, 0.9], [7, 7, 1.3], [0, -9, 1.4], [-10, 0, 1], [10, 1, 1.1]]);
 
