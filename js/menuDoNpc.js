@@ -4,7 +4,7 @@
 // - Ferreiro: forjar facões novos (com partes de chefe, armas.js) e melhorar;
 // - Baú de armas (nos Tanques): escolher a arma de cada mão;
 // - Cozinheiro: montar o prato com até 3 ingredientes (itens.js), comido na hora (vale a próxima missão);
-// - Quadro de missões: dificuldade (só as liberadas) → missão → partir;
+// - Quadro de missões: o cartão da missão (com o ícone do alvo) → partir; e o editor de mapa;
 // - Contador de histórias: dicas do jogo e histórias.
 // Pessoas têm Conversar (a lista some, o NPC vai para o centro e fala uma frase por vez).
 // Objetos (quadro) não falam: no lugar do balão aparece uma placa com o título.
@@ -21,9 +21,7 @@ import {
 } from './armas.js';
 import { NOMES_DOS_ITENS } from './coleta.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import {
-  DIFICULDADES, TREINO, TUTORIAIS, escreverEstrelas, contarMissoesCompletas, estaLiberada,
-} from './missoes.js';
+import { DIFICULDADES, escreverEstrelas } from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois de escrito
@@ -39,7 +37,6 @@ const DICAS = [
   'Cada golpe cansa. Com a stamina baixa, você erra mais! Pare de bater um pouquinho para recuperar o fôlego.',
   'Se você desmaiar, acorda de novo no tanque. Mas o que você coletou se perde, viu?',
   'Antes de sair, monte um prato com o Cozinheiro. O efeito dura a missão inteira!',
-  'No Quadro de missões tem uma pasta de Tutoriais: lá você treina andar, fôlego e mira.',
   'Ervas, fungos e metais servem para muita coisa. O Ferreiro e o Cozinheiro vão adorar o que você trouxer!',
 ];
 
@@ -81,7 +78,7 @@ const DADOS_DOS_NPCS = {
     ehObjeto: true,
     opcoes: [],
     abrirDireto: 'missoes',
-    titulo: 'Quadro de missões: escolha a dificuldade. Comece pelas mais fáceis!',
+    titulo: 'Quadro de missões: toque na missão para partir.',
   },
   contadorDeHistorias: {
     nome: 'Contador de histórias',
@@ -262,14 +259,14 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       pratoMontado.length = 0;
       mostrarPrato();
     }
-    else if (idDaOpcao === 'missoes') mostrarDificuldades();
+    else if (idDaOpcao === 'missoes') mostrarQuadro();
     else if (idDaOpcao === 'dica') {
       chaveDaConversa = 'dicas';
       conversar(DICAS, chaveDaConversa);
     }
   }
 
-  // Volta para a lista principal (o quadro, que abre direto nas dificuldades, volta para elas)
+  // Volta para a lista principal (o quadro, que abre direto nos cartões das missões, volta para eles)
   function voltarAoMenu() {
     if (dados.abrirDireto) {
       abrirOpcao(dados.abrirDireto);
@@ -535,21 +532,17 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   // ---------- Quadro de missões (GDD 8) ----------
 
-  // Dificuldades: só aparecem as liberadas e que já têm missões (as outras ficam
-  // escondidas). Cada uma mostra quantas missões já foram completadas. A lista é refeita
-  // toda vez (o save muda).
-  function mostrarDificuldades() {
+  // O quadro: sem pastas nem listas, um cartão por missão (hoje só a do Capelobo), com o
+  // ícone quadrado do alvo no canto, e o editor de mapa embaixo. A lista é refeita toda vez
+  // (o save muda).
+  function mostrarQuadro() {
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
-    const botoes = DIFICULDADES
-      .filter((dificuldade, indice) => estaLiberada(indice, missoesCompletas) && dificuldade.missoes.length > 0)
-      .map((dificuldade) => {
-        const estrelas = escreverEstrelas(dificuldade.estrelas);
-        const completas = contarMissoesCompletas(dificuldade, missoesCompletas);
-        return criarBotao(estrelas + ' ' + dificuldade.bioma + ' (' + completas + '/' + dificuldade.missoes.length + ')', () => mostrarMissoes(dificuldade));
-      });
-    const tutoriaisCompletos = TUTORIAIS.filter((tutorial) => missoesCompletas.includes(tutorial.id)).length;
-    botoes.push(criarBotao('📁 Tutoriais (' + tutoriaisCompletos + '/' + TUTORIAIS.length + ')', mostrarTutoriais));
-    botoes.push(criarBotao('Treino', () => entrarNaMissao(TREINO)));
+    const botoes = [];
+    for (const dificuldade of DIFICULDADES) {
+      for (const missao of dificuldade.missoes) {
+        botoes.push(criarCartaoDaMissao(missao, dificuldade, missoesCompletas.includes(missao.id)));
+      }
+    }
     botoes.push(criarBotao('🧱 Editor de mapa', () => {
       fechar();
       aoAbrirEditorDeMapa();
@@ -557,31 +550,34 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     // O quadro abre direto aqui: o último botão fecha o menu
     botoes.push(dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu));
     listaDoNpc.replaceChildren(...botoes);
-    falar(dados.titulo || 'Escolha a dificuldade.');
+    falar(dados.titulo || PERGUNTA_DA_MISSAO);
   }
 
-  // Missões de uma dificuldade: ✓ nas já completadas (dá para repetir)
-  function mostrarMissoes(dificuldade) {
-    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
-    const botoes = dificuldade.missoes.map((missao) => {
-      const estaCompleta = missoesCompletas.includes(missao.id);
-      return criarBotao((estaCompleta ? '✓ ' : '') + missao.nome, () => entrarNaMissao(missao), estaCompleta ? ' completa' : '');
-    });
-    botoes.push(criarBotao('Voltar', mostrarDificuldades));
-    listaDoNpc.replaceChildren(...botoes);
-    falar(PERGUNTA_DA_MISSAO);
-  }
-
-  // Pasta de tutoriais (GDD 8.1): sempre aberta e opcional, com ✓ nos já feitos
-  function mostrarTutoriais() {
-    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
-    const botoes = TUTORIAIS.map((tutorial) => {
-      const estaCompleto = missoesCompletas.includes(tutorial.id);
-      return criarBotao((estaCompleto ? '✓ ' : '') + tutorial.nome, () => entrarNaMissao(tutorial), estaCompleto ? ' completa' : '');
-    });
-    botoes.push(criarBotao('Voltar', mostrarDificuldades));
-    listaDoNpc.replaceChildren(...botoes);
-    falar('Tutoriais: cada um ensina uma coisa, passo a passo.');
+  // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e o lugar
+  function criarCartaoDaMissao(missao, dificuldade, estaCompleta) {
+    const cartao = document.createElement('button');
+    cartao.type = 'button';
+    cartao.className = 'cartaoDaMissao' + (estaCompleta ? ' completa' : '');
+    const imagem = missao.idDoChefe ? obterMiniaturaDoItem(missao.idDoChefe) : null;
+    const icone = document.createElement(imagem ? 'img' : 'span');
+    icone.className = 'iconeDaMissao';
+    if (imagem) {
+      icone.src = imagem;
+      icone.alt = '';
+      icone.draggable = false;
+    }
+    const textos = document.createElement('span');
+    textos.className = 'textosDaMissao';
+    const nome = document.createElement('span');
+    nome.className = 'nomeDaMissao';
+    nome.textContent = (estaCompleta ? '✓ ' : '') + missao.nome;
+    const lugar = document.createElement('span');
+    lugar.className = 'lugarDaMissao';
+    lugar.textContent = escreverEstrelas(dificuldade.estrelas) + ' ' + dificuldade.bioma;
+    textos.append(nome, lugar);
+    cartao.append(icone, textos);
+    cartao.addEventListener('click', () => entrarNaMissao(missao));
+    return cartao;
   }
 
   // Escolheu a missão: parte na hora (as comidas já foram comidas com o Cozinheiro)

@@ -9,10 +9,9 @@ export const DIFICULDADES = [
   {
     estrelas: 1,
     bioma: 'Cerrado',
+    // Por enquanto uma missão só (decisão do dono): derrotar o Capelobo
     missoes: [
-      { id: 'cacadaSeriemas1', tipo: 'cacada', nome: 'Caçada: 3 seriemas', idDoMapa: 'cerrado', quantidade: 3, nomeDoAlvo: 'Seriemas' },
-      { id: 'coletaCarne1', tipo: 'coleta', nome: 'Coleta: 3 carnes', idDoMapa: 'cerrado', item: 'carne', quantidade: 3, nomeDoAlvo: 'Carnes' },
-      { id: 'chefeCapelobo1', tipo: 'chefe', nome: 'Chefe: Capelobo', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Capelobo' },
+      { id: 'chefeCapelobo1', tipo: 'chefe', nome: 'Derrotar o Capelobo', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Capelobo', idDoChefe: 'capelobo' },
     ],
   },
   { estrelas: 2, bioma: 'Caatinga', missoes: [] },
@@ -21,8 +20,7 @@ export const DIFICULDADES = [
   { estrelas: 5, bioma: 'Mata Amazônica', missoes: [] },
 ];
 
-// Missões tutoriais (GDD 8.1): ficam na pasta "Tutoriais" do Quadro, sempre abertas e
-// opcionais. Cada uma é uma lista de passos; o passo só avança quando o jogador faz o gesto.
+// Missões tutoriais (GDD 8.1): fora do Quadro por enquanto (decisão do dono: uma missão só). Cada uma é uma lista de passos; o passo só avança quando o jogador faz o gesto.
 // Não contam para liberar dificuldades e não gastam as comidas. Lógica em tutoriaisDeMissao.js.
 // verificacao: o que o jogo confere para dar o passo como feito; quantidade: quanto precisa.
 //  - andar: metros andados;               - chegarPerto: chegar a 2,5 m de um boneco;

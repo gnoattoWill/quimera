@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { criarModeloDaCarne } from './carne.js';
 import { criarModeloDaSucataDeLatao, criarModeloDaErvaMedicinal, criarModeloDoFungoDeArvore } from './materiais.js';
-import { criarModeloDaParteDoCapelobo } from './capelobo.js';
+import { criarModeloDaParteDoCapelobo, criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
@@ -26,6 +26,8 @@ const CRIADORES_DAS_MINIATURAS = {
   peloDoCapelobo: () => criarModeloDaParteDoCapelobo('pelo', OPCOES).modelo,
   garraDoCapelobo: () => criarModeloDaParteDoCapelobo('garra', OPCOES).modelo,
   pratoVazio: criarModeloDoPrato,
+  // Chefes (ícone da missão no Quadro): o corpo inteiro, de pé
+  capelobo: () => criarModeloDoCapelobo(OPCOES).modelo,
 };
 
 // Prato vazio (espaço livre no prato do Cozinheiro): prato raso de barro
@@ -151,7 +153,7 @@ function obterMiniatura(chave, criarModelo) {
   return miniaturasProntas.get(chave);
 }
 
-// Imagem (data URL) do item do inventário com esse id, ou null se ele não tem modelo
+// Imagem (data URL) do item do inventário (ou do chefe, ex.: 'capelobo') com esse id, ou null se ele não tem modelo
 export function obterMiniaturaDoItem(idDoItem) {
   return obterMiniatura(idDoItem, CRIADORES_DAS_MINIATURAS[idDoItem]);
 }

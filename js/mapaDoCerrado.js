@@ -7,7 +7,7 @@
 // Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto e geometria reta e simples.
 import * as THREE from 'three';
 import { criarGeometriaDoContorno } from './geometriaFacetada.js';
-import { OPCOES_DOS_MAPAS, criarCenaDoMapa, adicionarAguaEmVolta } from './cenario.js';
+import { OPCOES_DOS_MAPAS, criarCenaDoMapa, adicionarAguaEmVolta, COR_DA_AGUA_FUNDA } from './cenario.js';
 import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { criarMobsDoMapa } from './mobs.js';
@@ -39,7 +39,7 @@ const CAPIM_ALTO = new THREE.Color(0xc8bc84);
 const CORES = {
   chao: [0x86583a, 0x7c5034], // quadriculado de 1 m, bem suave
   chaoDaCaverna: 0x4a3638,
-  aguaRasa: 0x3a8a86, aguaFunda: 0x24606a,
+  aguaRasa: 0x3a8a86, aguaFunda: COR_DA_AGUA_FUNDA,
   ladoDaPlataforma: 0x7a5444, // pedra de ferro oxidado
   topoDaPlataforma: Array.from({ length: 9 }, (_, i) => CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, i / 8).getHex()),
   topoDaRampa: 0xb08a58, ladoDaRampa: 0x8a6440,
@@ -84,7 +84,7 @@ export function criarMapaDoCerrado() {
   });
   const luzes = cena.children.filter((filho) => filho.isLight);
   const intensidadesNormais = luzes.map((luz) => luz.intensity);
-  adicionarAguaEmVolta(cena, TAMANHO_DO_MAPA, CORES.chao[1]); // é uma ilha: sem paredes em volta
+  adicionarAguaEmVolta(cena, TAMANHO_DO_MAPA); // é uma ilha: sem paredes em volta
 
   // ----- Blocos da grade: uma malha (e um contorno) por cor -----
   const { geometriasPorCor, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES);

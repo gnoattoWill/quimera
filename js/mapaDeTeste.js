@@ -31,7 +31,7 @@ const RAIO_DA_ARMADILHA = 0.85;
 export function criarMapaDeTeste() {
   const cena = criarCenaDoMapa({ corDoCeu: COR_DO_CEU, inicioDaNeblina: INICIO_DA_NEBLINA_DO_MAPA, fimDaNeblina: FIM_DA_NEBLINA_DO_MAPA });
   cena.add(criarChao(TAMANHO_DO_CHAO, 2, 0x8a6a3a, 0x6a4a2a));
-  adicionarAguaEmVolta(cena, TAMANHO_DO_CHAO, 0x6a4a2a); // é uma ilha, como todo mapa de missão
+  adicionarAguaEmVolta(cena, TAMANHO_DO_CHAO); // é uma ilha, como todo mapa de missão
   const obstaculos = [];
   adicionarPedras(cena, obstaculos, [[-8, -6, 1.2], [8, -5, 1], [-7, 6, 0.9], [7, 7, 1.3], [0, -9, 1.4], [-10, 0, 1], [10, 1, 1.1]]);
 
