@@ -4,7 +4,8 @@
 // - Degrau alto demais para SUBIR (beirada de plataforma) bloqueia: só se sobe pelas rampas.
 // - Para baixo, dá para cair de qualquer beirada: o corpo cai com gravidade até o chão.
 // - Água funda (na altura do chão) ninguém atravessa.
-// - Na água rasa, todos andam mais devagar.
+// - Na água rasa, todos andam um pouco mais devagar.
+// - Caminhos (acharDirecaoDoCaminho): o chefe contorna beiradas e água funda e procura a rampa.
 // - Fora de um mapa com grade, o chão é plano (altura 0) e nada disso muda o jogo.
 import { TIPOS_DE_BLOCO, acharQuadradinho, medirAlturaNoQuadradinho } from './gradeDoMapa.js';
 
@@ -16,13 +17,17 @@ const MAIOR_INTERVALO_DA_QUEDA = 0.1;
 // Diferença de altura a partir da qual um golpe não alcança (um em cima da plataforma, outro embaixo)
 export const DIFERENCA_DE_ALTURA_PARA_ACERTAR = 1.3;
 // Na água rasa, cada passo anda só esta fração
-const RAPIDEZ_NA_AGUA_RASA = 0.5;
+const RAPIDEZ_NA_AGUA_RASA = 0.75;
+// Caminhos: quantos quadradinhos à frente o chefe tenta mirar direto (se o caminho reto estiver livre)
+const QUADRADINHOS_DE_ANTECIPACAO = 4;
 
 let gradeAtual = null; // null = chão plano
 
 // Liga a grade do mapa atual (montarGrade, em gradeDoMapa.js) ou null para chão plano
 export function definirTerreno(grade) {
   gradeAtual = grade;
+  passagens = null; // as passagens entre quadradinhos são calculadas no primeiro caminho pedido
+  indiceDoDestino = -1;
 }
 
 export function temTerreno() {
@@ -139,4 +144,109 @@ export function seguirOChao(posicao) {
     ultimo.velocidadeDaQueda = 0;
   }
   posicao.y = ultimo.alturaDoCorpo;
+}
+
+// ---------- Caminhos (o chefe contorna beiradas e acha a rampa) ----------
+// A grade vira um labirinto: de cada quadradinho dá para ir para o vizinho (norte, leste, sul,
+// oeste) se o passo reto de centro a centro for permitido (não sobe degrau alto, não entra na
+// água funda; descer pode). A partir do destino, uma "onda" conta quantos passos cada
+// quadradinho está dele; quem anda segue sempre para o vizinho mais perto. A onda só é refeita
+// quando o destino muda de quadradinho.
+const PASSOS_DOS_VIZINHOS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+let passagens = null; // Uint8Array: bit d ligado = dá para ir do quadradinho para o vizinho d
+let passosAteODestino = null; // Int16Array: -1 = não chega
+let filaDaOnda = null;
+let indiceDoDestino = -1;
+
+function centroDoQuadradinho(indice) {
+  return [gradeAtual.origemX + (indice % gradeAtual.colunas) + 0.5, gradeAtual.origemZ + Math.floor(indice / gradeAtual.colunas) + 0.5];
+}
+
+function calcularPassagens() {
+  const total = gradeAtual.colunas * gradeAtual.linhas;
+  passagens = new Uint8Array(total);
+  passosAteODestino = new Int16Array(total);
+  filaDaOnda = new Int32Array(total);
+  for (let indice = 0; indice < total; indice++) {
+    if (gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.aguaFunda) continue;
+    const coluna = indice % gradeAtual.colunas;
+    const linha = Math.floor(indice / gradeAtual.colunas);
+    const [x, z] = centroDoQuadradinho(indice);
+    PASSOS_DOS_VIZINHOS.forEach(([passoX, passoZ], direcao) => {
+      const colunaVizinha = coluna + passoX;
+      const linhaVizinha = linha + passoZ;
+      if (colunaVizinha < 0 || colunaVizinha >= gradeAtual.colunas || linhaVizinha < 0 || linhaVizinha >= gradeAtual.linhas) return;
+      if (medirAlturaNoFimDoPasso(x, z, obterAlturaDoChao(x, z), x + passoX, z + passoZ) !== null) passagens[indice] |= 1 << direcao;
+    });
+  }
+}
+
+// A onda a partir do destino (de trás para a frente: quem pode CHEGAR em cada quadradinho)
+function espalharAOnda(destino) {
+  passosAteODestino.fill(-1);
+  passosAteODestino[destino] = 0;
+  filaDaOnda[0] = destino;
+  let inicio = 0;
+  let fim = 1;
+  while (inicio < fim) {
+    const atual = filaDaOnda[inicio++];
+    const coluna = atual % gradeAtual.colunas;
+    const linha = Math.floor(atual / gradeAtual.colunas);
+    for (let direcao = 0; direcao < 4; direcao++) {
+      // Vizinho que, andando na direção contrária (para cá), chega no atual
+      const colunaVizinha = coluna - PASSOS_DOS_VIZINHOS[direcao][0];
+      const linhaVizinha = linha - PASSOS_DOS_VIZINHOS[direcao][1];
+      if (colunaVizinha < 0 || colunaVizinha >= gradeAtual.colunas || linhaVizinha < 0 || linhaVizinha >= gradeAtual.linhas) continue;
+      const vizinho = linhaVizinha * gradeAtual.colunas + colunaVizinha;
+      if (passosAteODestino[vizinho] !== -1 || !(passagens[vizinho] & (1 << direcao))) continue;
+      passosAteODestino[vizinho] = passosAteODestino[atual] + 1;
+      filaDaOnda[fim++] = vizinho;
+    }
+  }
+}
+
+// Para onde andar, saindo de (deX, deZ), para chegar em (ateX, ateZ) pelo chão. Escreve a
+// direção (sem tamanho fixo) em saida.x / saida.z. Sem grade, sem caminho ou já perto: em linha reta.
+export function acharDirecaoDoCaminho(deX, deZ, ateX, ateZ, saida) {
+  saida.x = ateX - deX;
+  saida.z = ateZ - deZ;
+  if (!gradeAtual) return saida;
+  const destino = acharQuadradinho(gradeAtual, ateX, ateZ);
+  let atual = acharQuadradinho(gradeAtual, deX, deZ);
+  if (destino < 0 || atual < 0 || destino === atual) return saida;
+  if (!passagens) calcularPassagens();
+  if (destino !== indiceDoDestino) {
+    indiceDoDestino = destino;
+    espalharAOnda(destino);
+  }
+  if (passosAteODestino[atual] <= 0) return saida; // não há caminho: tenta em linha reta
+  // Segue a onda alguns quadradinhos e mira no mais longe que dá para alcançar em linha reta
+  const alturaDaqui = obterAlturaDoChao(deX, deZ);
+  let alvoX = saida.x;
+  let alvoZ = saida.z;
+  let achouAlvo = false;
+  for (let passo = 0; passo < QUADRADINHOS_DE_ANTECIPACAO && passosAteODestino[atual] > 0; passo++) {
+    const coluna = atual % gradeAtual.colunas;
+    const linha = Math.floor(atual / gradeAtual.colunas);
+    let proximo = -1;
+    for (let direcao = 0; direcao < 4; direcao++) {
+      if (!(passagens[atual] & (1 << direcao))) continue;
+      const vizinho = (linha + PASSOS_DOS_VIZINHOS[direcao][1]) * gradeAtual.colunas + coluna + PASSOS_DOS_VIZINHOS[direcao][0];
+      if (passosAteODestino[vizinho] === passosAteODestino[atual] - 1) {
+        proximo = vizinho;
+        break;
+      }
+    }
+    if (proximo < 0) break;
+    atual = proximo;
+    const [centroX, centroZ] = centroDoQuadradinho(atual);
+    // O primeiro passo sempre vale; os seguintes só se o caminho reto até lá estiver livre
+    if (achouAlvo && medirAlturaNoFimDoPasso(deX, deZ, alturaDaqui, centroX, centroZ) === null) break;
+    alvoX = centroX - deX;
+    alvoZ = centroZ - deZ;
+    achouAlvo = true;
+  }
+  saida.x = alvoX;
+  saida.z = alvoZ;
+  return saida;
 }
