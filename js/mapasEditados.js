@@ -3,7 +3,7 @@
 // pontos de jogo ([tipo, coluna, linha]) e as texturas dos topos (texturasDoMapa.js).
 // Se não houver cópia editada (ou ela estiver estragada), vale o desenho original do jogo.
 import { validarLinhas, validarPontos } from './gradeDoMapa.js';
-import { validarTexturas, criarTexturasVazias } from './texturasDoMapa.js';
+import { validarTexturas, criarTexturasVazias, limparTexturasAntigas } from './texturasDoMapa.js';
 
 const CHAVE_DOS_MAPAS = 'quimera.mapas';
 // Versões: 1 = só as linhas (tinha o bloco Parede '#'); 2 = linhas + pontos de jogo, sem parede;
@@ -45,7 +45,11 @@ export function lerMapa(idDoMapa, original) {
   const mapa = lerTudo({ [idDoMapa]: original.pontos }).mapas[idDoMapa];
   const colunas = original.linhas[0].length;
   const quantidadeDeLinhas = original.linhas.length;
-  const texturasOuVazias = (texturas) => (validarTexturas(texturas, colunas, quantidadeDeLinhas) ? texturas.slice() : criarTexturasVazias(colunas, quantidadeDeLinhas));
+  // Texturas que saíram do jogo (tijolo, madeira, lama, folhas) viram "sem textura"
+  const texturasOuVazias = (texturas) => {
+    const limpas = Array.isArray(texturas) ? limparTexturasAntigas(texturas) : texturas;
+    return validarTexturas(limpas, colunas, quantidadeDeLinhas) ? limpas : criarTexturasVazias(colunas, quantidadeDeLinhas);
+  };
   if (mapa && validarLinhas(mapa.linhas, colunas, quantidadeDeLinhas) && validarPontos(mapa.pontos, colunas, quantidadeDeLinhas)) {
     return { linhas: mapa.linhas.slice(), pontos: mapa.pontos.map((ponto) => ponto.slice()), texturas: texturasOuVazias(mapa.texturas) };
   }

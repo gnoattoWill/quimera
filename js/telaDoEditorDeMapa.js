@@ -16,7 +16,9 @@ import { definirJoystickHabilitado } from './entrada.js';
 import { BLOCOS, SIMBOLO_DA_RAMPA, PONTOS_DE_JOGO, NIVEL_MAXIMO_DAS_PLATAFORMAS, validarLinhas, validarPontos } from './gradeDoMapa.js';
 import { guardarMapa, apagarMapaEditado } from './mapasEditados.js';
 import { ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO, lerMapaDoCerrado } from './mapaDoCerrado.js';
-import { TEXTURAS_DO_MAPA, SIMBOLOS_DAS_TEXTURAS, SIMBOLO_SEM_TEXTURA, obterCanvasDaTextura, validarTexturas } from './texturasDoMapa.js';
+import {
+  TEXTURAS_DO_MAPA, SIMBOLOS_DAS_TEXTURAS, SIMBOLO_SEM_TEXTURA, obterCanvasDaTextura, obterArquivoDaTextura, aoCarregarTexturas, validarTexturas,
+} from './texturasDoMapa.js';
 
 const QUANTIDADE_MAXIMA_DE_DESFAZER = 40;
 const ESCALA_MINIMA = 3; // pixels por quadradinho
@@ -166,13 +168,17 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   }));
   const botoesDePontos = PALETA_DE_PONTOS.map((tipo) => ({ tipo, botao: criarBotaoDaPaleta(() => { pontoEscolhido = tipo; }) }));
   const botoesDeTexturas = SIMBOLOS_DAS_TEXTURAS.map((simbolo) => ({ simbolo, botao: criarBotaoDaPaleta(() => { texturaEscolhida = simbolo; }) }));
-  // Amostra de cada textura (a imagem dela, ampliada sem borrar)
+  // Amostra de cada textura (o próprio SVG)
   const amostraDaTextura = (simbolo) => {
-    const canvasDaTextura = obterCanvasDaTextura(simbolo);
-    return canvasDaTextura
-      ? `<span class="amostraDoBloco amostraDaTextura" style="background-image:url(${canvasDaTextura.toDataURL()})"></span>`
+    const arquivo = obterArquivoDaTextura(simbolo);
+    return arquivo
+      ? `<span class="amostraDoBloco amostraDaTextura" style="background-image:url(${arquivo})"></span>`
       : '<span class="amostraDoBloco" style="background:#7e5234">✕</span>';
   };
+  // As imagens das texturas chegam depois (são arquivos): redesenha quando chegarem
+  aoCarregarTexturas(() => {
+    if (!painel.hidden) desenhar();
+  });
 
   function atualizarBotoes() {
     botaoDaAbaDeBlocos.classList.toggle('escolhido', aba === 'blocos');
@@ -251,7 +257,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     const origemX = canvas.width / 2 - centroColuna * escala;
     const origemY = canvas.height / 2 - centroLinha * escala;
     const mostrarDetalhes = escala >= ESCALA_PARA_MOSTRAR_DETALHES;
-    contexto.imageSmoothingEnabled = false; // texturas em pixels nítidos
+    contexto.imageSmoothingEnabled = true; // texturas reduzidas sem serrilhado
     contexto.textAlign = 'center';
     contexto.textBaseline = 'middle';
     contexto.font = 'bold ' + Math.round(escala * 0.6) + 'px sans-serif';
@@ -527,7 +533,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       atualizarBotoes();
     },
     pincel: () => {
-      tamanhoDoPincel = tamanhoDoPincel === 1 ? 3 : 1;
+      tamanhoDoPincel = (tamanhoDoPincel % 3) + 1; // 1×1 → 2×2 → 3×3 → 1×1
       atualizarBotoes();
     },
     abaBlocos: () => { aba = 'blocos'; estaNoModoMover = false; atualizarBotoes(); },

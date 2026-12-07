@@ -3,10 +3,11 @@
 // ficam escondidas entre elas, e o mapa todo vira poucas malhas (uma por cor).
 // O chão também sai daqui (quadriculado de 2 cores).
 // Topos com textura (texturasDoMapa.js) vão para malhas separadas, uma por textura, com a
-// imagem inteira em cada quadradinho.
+// imagem inteira em cada quadradinho. Os lados (paredes) sempre têm textura: a parede da
+// textura do topo, ou rocha/terra quando o topo não tem; a imagem repete a cada metro de altura.
 import * as THREE from 'three';
 import { TIPOS_DE_BLOCO } from './gradeDoMapa.js';
-import { SIMBOLO_SEM_TEXTURA } from './texturasDoMapa.js';
+import { SIMBOLO_SEM_TEXTURA, obterTexturaDaParede } from './texturasDoMapa.js';
 
 // Topos acima desta altura são "altos": ficam transparentes na frente do jogador (como as plataformas)
 const ALTURA_DO_TOPO_ALTO = 0.3;
@@ -78,8 +79,8 @@ function criarListaDeTriangulos() {
   };
 }
 
-// cores: { chao: [claro, escuro], chaoDaCaverna, aguaRasa, aguaFunda, ladoDaPlataforma,
-//   topoDaPlataforma: [nível 1 ... 9], topoDaRampa, ladoDaRampa }
+// cores: { chao: [claro, escuro], chaoDaCaverna, aguaRasa, aguaFunda,
+//   topoDaPlataforma: [nível 1 ... 9], topoDaRampa }
 // texturas (opcional): linhas de símbolos de textura (texturasDoMapa.js), '-' = sem textura
 // Devolve { geometriasPorCor: Map(cor → geometria), geometriasPorTextura: Map(chave →
 // { simbolo, ehAlto, geometria }), geometriaDoTeto (cavernas) ou null }
@@ -128,8 +129,8 @@ export function criarMalhasDaGrade(grade, cores, texturas = null) {
         listaDaCor(corDoTopo).adicionarQuadrilatero(pontos[0], pontos[1], pontos[2], pontos[3], 0, 1, 0);
       }
 
-      // Lados: do topo do vizinho (mais baixo) até o meu topo
-      const corDoLado = tipo === TIPOS_DE_BLOCO.rampa ? cores.ladoDaRampa : cores.ladoDaPlataforma;
+      // Lados (paredes): do topo do vizinho (mais baixo) até o meu topo, com a textura da parede
+      const listaDaParede = listaDaTextura(obterTexturaDaParede(simboloDaTextura, tipo === TIPOS_DE_BLOCO.rampa), true);
       for (const lado of LADOS) {
         const colunaDoVizinho = coluna + lado.coluna;
         const linhaDoVizinho = linha + lado.linha;
@@ -144,7 +145,9 @@ export function criarMalhasDaGrade(grade, cores, texturas = null) {
         if (topoA - baseA < 0.001 && topoB - baseB < 0.001) continue;
         const [xA, zA] = posicaoDosCantos[cantoA];
         const [xB, zB] = posicaoDosCantos[cantoB];
-        listaDaCor(corDoLado).adicionarQuadrilatero([xA, baseA - 0.02, zA], [xB, baseB - 0.02, zB], [xB, topoB, zB], [xA, topoA, zA], lado.normalX, 0, lado.normalZ);
+        // Imagem: largura do quadradinho na horizontal; na vertical, a própria altura (repete a cada metro)
+        listaDaParede.adicionarQuadrilatero([xA, baseA - 0.02, zA], [xB, baseB - 0.02, zB], [xB, topoB, zB], [xA, topoA, zA], lado.normalX, 0, lado.normalZ,
+          [[0, baseA - 0.02], [1, baseB - 0.02], [1, topoB], [0, topoA]]);
       }
 
       // Teto das cavernas: tampa em cima e borda onde a caverna acaba
