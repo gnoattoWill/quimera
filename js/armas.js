@@ -29,7 +29,7 @@ const NIVEL_QUE_PEDE_PARTE_RARA = 4;
 // Durabilidade [PROPOSTA, ajustar testando]
 export const GASTO_DE_DURABILIDADE_POR_GOLPE = 1; // cada golpe, até o que erra ou vai no ar
 export const DANO_DA_ARMA_QUEBRADA = 0.5; // quebrada: metade do dano
-const DURABILIDADE_POR_SUCATA_NO_CONSERTO = 25; // 1 sucata de latão conserta 25 pontos
+const DURABILIDADE_POR_SUCATA_NO_CONSERTO = 75; // 1 sucata de latão conserta 75 pontos (conserto barato, decisão do dono)
 // Tipos de dano (GDD 9.6): cada golpe e cada tiro tem um
 export const TIPOS_DE_DANO = {
   cortante: { nome: 'Cortante', icone: '🗡️' },

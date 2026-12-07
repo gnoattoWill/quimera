@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { criarModeloDoCapelobo, posarCapelobo, ALCANCE_DA_LINGUA } from './capelobo.js';
 import { manterDentroDoMapa } from './jogador.js';
-import { obterAlturaDoChao } from './terreno.js';
+import { obterAlturaDoChao, acharDirecaoDoCaminho } from './terreno.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 
 // Valores do Capelobo [PROPOSTA]
@@ -250,6 +250,9 @@ function mudarDeEstado(chefe, novoEstado) {
   chefe.jaAcertou = false;
 }
 
+// Direção do caminho (reaproveitada a cada quadro, sem criar objeto novo)
+const direcaoDoCaminho = { x: 0, z: 0 };
+
 // ---------- Estados ----------
 
 // Anda devagar em volta de casa, parando de vez em quando
@@ -275,7 +278,8 @@ function estadoPatrulhando(chefe, contexto, segundos) {
     chefe.tempoDeEspera = 1 + Math.random() * 1.5;
     return;
   }
-  andar(chefe, distanciaX, distanciaZ, regras.velocidadeAndando, segundos, contexto);
+  acharDirecaoDoCaminho(chefe.x, chefe.z, chefe.destino.x, chefe.destino.z, direcaoDoCaminho);
+  andar(chefe, direcaoDoCaminho.x, direcaoDoCaminho.z, regras.velocidadeAndando, segundos, contexto);
   chefe.pose.corrida = 0.3;
 }
 
@@ -297,7 +301,9 @@ function estadoPerseguindo(chefe, contexto, segundos) {
     }
   }
   if (distancia > regras.distanciaMinimaDoJogador + 0.3) {
-    andar(chefe, contexto.posicaoDoJogador.x - chefe.x, contexto.posicaoDoJogador.z - chefe.z, regras.velocidadeCorrendo, segundos, contexto);
+    // Pelo caminho: contorna beiradas e água funda e sobe pela rampa (terreno.js)
+    acharDirecaoDoCaminho(chefe.x, chefe.z, contexto.posicaoDoJogador.x, contexto.posicaoDoJogador.z, direcaoDoCaminho);
+    andar(chefe, direcaoDoCaminho.x, direcaoDoCaminho.z, regras.velocidadeCorrendo, segundos, contexto);
     chefe.pose.corrida = 1;
   } else {
     virarPara(chefe, contexto.posicaoDoJogador.x - chefe.x, contexto.posicaoDoJogador.z - chefe.z, segundos);

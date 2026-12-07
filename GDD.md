@@ -417,7 +417,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **Arma quebrada** (durabilidade 0): dá **metade do dano**, e as armas de fogo **não atiram** (só a coronhada ou a clava). Aparece o aviso "… quebrou!".
 - **Durabilidade máxima:** Facão 150, Facão do Capelobo 180, Espadão 160, Pistola 120, Canhão 160.
 - **Onde aparece:** barrinha embaixo de cada arma nos menus (Baú de armas e Ferreiro) e no HUD da missão (miniatura de cada arma, à direita, embaixo do botão Voltar). Quebrada: fundo vermelho e 💥.
-- **Conserto:** no **Ferreiro → Consertar**, qualquer arma gasta. Custa **1 sucata de latão a cada 25 pontos** que faltam (arredondado para cima). Ex.: Facão quebrado = 6 sucatas.
+- **Conserto:** no **Ferreiro → Consertar**, qualquer arma gasta. Custa **1 sucata de latão a cada 75 pontos** que faltam (arredondado para cima; conserto barato, decisão do dono). Ex.: Facão quebrado = 2 sucatas; a arma mais resistente (180) = 3.
 - O desgaste é guardado no save quando a missão termina (inclusive no desmaio).
 
 ## 10. Itens
@@ -595,7 +595,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 | `1` a `9` | Plataforma 1 a 9 | caixa com 1 a 9 m de altura (capim mais claro quanto mais alta); dá para andar e lutar em cima; só se sobe pela rampa |
 | `^` `>` `v` `<` | Rampa | sobe para onde a seta aponta, da altura do quadradinho de trás até a do da frente; várias em fila dividem a subida |
 | `c` | Caverna | chão debaixo de um teto; o teto fica quase transparente e a luz diminui quando o jogador entra |
-| `.` | Água rasa | dá para atravessar, mas todos (jogador, seriemas, Capelobo) andam **na metade da velocidade** |
+| `.` | Água rasa | **na altura do chão** (decisão do dono); dá para atravessar, mas todos (jogador, seriemas, Capelobo) andam a **75% da velocidade** |
 | `~` | Água funda | **na altura do chão** (decisão do dono); ninguém entra (separa áreas), mas não tapa a vista nem os tiros |
 
 - **Desenho original: o mapa feito pelo dono no editor** (decisão do dono: vale como padrão). Uma ilha cercada de água funda, com praias de água rasa, um planalto de rocha (3) ao norte, degraus de plataformas 1, 2, 4 e 5 ligados por rampas e um lago de água funda ao sul. O jogador chega embaixo à esquerda (8, 59) e o Capelobo fica no meio à esquerda (14, 33).
@@ -620,11 +620,12 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 - **Chão com altura** (`js/terreno.js`): todos que andam (jogador, seriemas, Capelobo) seguem a altura do chão.
   - Para **subir**, degrau maior que 0,45 m não passa: **só se sobe pelas rampas**. Quem bate desliza ao longo da beirada.
   - Para **descer**, dá para **cair de qualquer beirada** (decisão do dono): jogador, seriemas e Capelobo caem com gravidade até o chão de baixo (sem dano de queda por enquanto).
-  - **Água funda** ninguém atravessa (regra do bloco, não da altura). O caminho é conferido em pedacinhos de 20 cm, para ninguém atravessar um quadradinho num quadro lento.
+  - **Água funda** ninguém atravessa (regra do bloco, não da altura).
+  - **Caminho do Capelobo** (decisão do dono: não tentar atravessar paredes): ao perseguir ou patrulhar, ele segue o caminho pelo chão até o jogador, contornando beiradas e água funda e subindo pelas rampas. Usa uma "onda" de passos sobre o quadriculado, refeita só quando o jogador muda de quadradinho. O caminho é conferido em pedacinhos de 20 cm, para ninguém atravessar um quadradinho num quadro lento.
   - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo.
   - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
 - **Sem orientação** (decisão do dono): nada de seta nem minimapa.
-- **Furo na frente do jogador** (decisão do dono: ver o jogador andando): o que fica entre a câmera e o jogador (plataformas, rampas, teto de caverna) fica transparente num círculo de ~1,6 m em volta dele, com borda suave (`js/furoNaFrenteDoJogador.js`). Feito no shader com um padrão de pontinhos, sem custo extra por objeto. O chão aos pés dele não some.
+- **Furo na frente do jogador** (decisão do dono: ver o jogador andando): o que fica entre a câmera e o jogador (plataformas, rampas, teto de caverna) fica **translúcido** num círculo grande, de ~3,5 m em volta dele, com borda suave e **sem pontinhos** (decisão do dono; `js/furoNaFrenteDoJogador.js`). Feito no shader, sem custo extra por objeto. O chão aos pés dele não some.
 - **Missões:** a missão do Capelobo acontece aqui. As seriemas do desenho voltam a aparecer como antes.
 - **Desempenho:** o 3D (inclusive o chão) desenha só o topo de cada bloco e os lados onde o vizinho é mais baixo, numa malha por cor; só os blocos altos ganham contorno. O mapa todo monta em menos de 0,1 s.
 - **Próximos blocos sugeridos** (ainda não feitos): cerca baixa (bloqueia mas dá para atirar por cima), ponte sobre a água funda, decoração (árvore, buriti, cupinzeiro, pedra, vagão), armadilhas (espinhos, poça de veneno) e caixotes quebráveis.

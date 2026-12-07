@@ -1,16 +1,17 @@
 // Furo na frente do jogador: o que fica entre a câmera e o jogador (plataforma alta, teto de
-// caverna) fica transparente num círculo em volta dele, para dar para vê-lo andando.
+// caverna) fica transparente num círculo grande em volta dele, para dar para vê-lo andando.
 // Feito no shader: cada pixel desses objetos que estiver mais perto da câmera que o jogador e
-// dentro do círculo é "pulado" num padrão de pontinhos (transparência sem precisar ordenar
-// nada). A borda do círculo é suave. Só os materiais marcados com aplicarFuroNaFrenteDoJogador
-// mudam; o chão e os personagens não.
+// dentro do círculo fica translúcido (transparência lisa, sem pontinhos), com a borda suave.
+// Os materiais com furo são desenhados depois dos opacos (o jogador já está na tela e aparece
+// por trás). Só os materiais marcados com aplicarFuroNaFrenteDoJogador mudam; o chão e os
+// personagens não.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
-const RAIO_DO_FURO = 1.6; // metros em volta do jogador
+const RAIO_DO_FURO = 3.5; // metros em volta do jogador
 const ALTURA_DO_MEIO_DO_CORPO = 0.9; // o centro do furo fica no peito
 const FOLGA_NA_FRENTE = 1.2; // metros: o que estiver mais perto que isso do jogador não some (o chão aos pés)
-const FORCA_DO_FURO = 0.8; // fração dos pontinhos que somem no meio do furo
+const OPACIDADE_NO_MEIO_DO_FURO = 0.2; // quanto do objeto ainda aparece no meio do furo
 
 // Valores compartilhados por todos os materiais com furo (atualizados uma vez por quadro)
 const uniformes = {
@@ -23,6 +24,7 @@ const uniformes = {
 // Troca o material para curvar o mundo (curvatura.js) e ganhar o furo
 export function aplicarFuroNaFrenteDoJogador(material) {
   aplicarCurvaturaDoMundo(material);
+  material.transparent = true;
   const aplicarCurvatura = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderizador) => {
     aplicarCurvatura(shader, renderizador);
@@ -36,19 +38,15 @@ varying vec4 posicaoNoRecorte;
 uniform vec2 centroDoFuro;
 uniform float profundidadeDoFuro;
 uniform float raioDoFuro;
-uniform float proporcaoDaTela;
-// Padrão de pontinhos 4 x 4 (cada valor aparece uma vez: some uma fração certinha deles)
-const float PADRAO_DOS_PONTINHOS[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);`)
-      .replace('void main() {', `void main() {
+uniform float proporcaoDaTela;`)
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
   {
     vec2 naTela = posicaoNoRecorte.xy / posicaoNoRecorte.w;
     float profundidade = posicaoNoRecorte.z / posicaoNoRecorte.w;
     float distancia = length((naTela - centroDoFuro) * vec2(proporcaoDaTela, 1.0));
     if (profundidade < profundidadeDoFuro && distancia < raioDoFuro) {
-      float forca = smoothstep(raioDoFuro, raioDoFuro * 0.6, distancia) * ${FORCA_DO_FURO.toFixed(2)};
-      vec2 casa = mod(floor(gl_FragCoord.xy), 4.0);
-      float limiar = (PADRAO_DOS_PONTINHOS[int(casa.y) * 4 + int(casa.x)] + 0.5) / 16.0;
-      if (limiar < forca) discard;
+      float forca = smoothstep(raioDoFuro, raioDoFuro * 0.55, distancia);
+      gl_FragColor.a *= mix(1.0, ${OPACIDADE_NO_MEIO_DO_FURO.toFixed(2)}, forca);
     }
   }`);
   };
