@@ -294,7 +294,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 | Dificuldade | Missão | Tipo | Mapa | Objetivo |
 |---|---|---|---|---|
-| ★ Cerrado | Derrotar o Capelobo | Chefe | Cerrado (área D1) | derrotar o Capelobo |
+| ★ Cerrado | Derrotar o Capelobo | Chefe | Cerrado | derrotar o Capelobo |
 
 - A caçada, a coleta de carne, o Treino e a pasta de Tutoriais saíram do Quadro. O jogo ainda sabe rodar missões de caçada e de coleta (para voltarem quando o dono quiser).
 - **HUD:** o objetivo aparece à esquerda, embaixo da stamina ("Seriemas 1/3"), e fica verde com ✓ ao cumprir. Ao cumprir aparece **"MISSÃO CUMPRIDA!"** (na missão de chefe, o "CAPELOBO DERROTADO!") e começa a contagem.
@@ -596,15 +596,9 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 | `^` `>` `v` `<` | Rampa | sobe para onde a seta aponta, da altura do quadradinho de trás até a do da frente; várias em fila dividem a subida |
 | `c` | Caverna | chão debaixo de um teto; o teto fica quase transparente e a luz diminui quando o jogador entra |
 | `.` | Água rasa | dá para atravessar, mas todos (jogador, seriemas, Capelobo) andam **na metade da velocidade** |
-| `~` | Água funda | ninguém entra (separa áreas), mas não tapa a vista nem os tiros |
+| `~` | Água funda | **na altura do chão** (decisão do dono); ninguém entra (separa áreas), mas não tapa a vista nem os tiros |
 
-- **Desenho original: 16 quadrantes** (4 × 4) de 16 × 16 m, cada um separado dos vizinhos por um **canal de água funda de 2 m** bem em cima da divisa, com uma **ponte de chão de 4 m** no meio de cada lado (24 pontes).
-  - Arena debaixo da terra em B2 (entradas pelas 4 pontes) e caminho debaixo da terra em D2, dentro de blocos de rocha (plataforma 3 sem rampa).
-  - O Capelobo fica em D1 (canto de cima, à direita).
-  - Plataforma de 2 andares em A1, morrinho em C1, plataformas baixas em B3 e B4 e plataforma alta em D3.
-  - **Torre em degraus** (níveis 1, 3 e 5) em C4.
-  - Poças de água rasa em A2 e B1.
-  - O jogador chega em A4.
+- **Desenho original: o mapa feito pelo dono no editor** (decisão do dono: vale como padrão). Uma ilha cercada de água funda, com praias de água rasa, um planalto de rocha (3) ao norte, degraus de plataformas 1, 2, 4 e 5 ligados por rampas e um lago de água funda ao sul. O jogador chega embaixo à esquerda (8, 59) e o Capelobo fica no meio à esquerda (14, 33).
 - **Pontos de jogo** (decisão do dono: configuráveis no editor), guardados junto com o mapa como `[tipo, coluna, linha]`:
 
 | Ponto | Regras |
@@ -624,11 +618,14 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - **⋯**: copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto e **voltar ao original**. O texto tem as 64 linhas e, depois de `pontos:`, um ponto por linha (`seriema 40 59`).
   - Cada mudança é guardada no celular na hora (`localStorage`, chave `quimera.mapas`, versão 2), separada dos saves. Mapas da versão 1 (com parede) são migrados: a parede vira plataforma 3 e entram os pontos originais. As missões do Cerrado usam o mapa editado.
 - **Chão com altura** (`js/terreno.js`): todos que andam (jogador, seriemas, Capelobo) seguem a altura do chão.
-  - Degrau maior que 0,45 m não passa (beirada de plataforma, água funda): **só se sobe pelas rampas**. Quem bate desliza ao longo da beirada. O caminho é conferido em pedacinhos de 20 cm, para ninguém atravessar um quadradinho num quadro lento.
+  - Para **subir**, degrau maior que 0,45 m não passa: **só se sobe pelas rampas**. Quem bate desliza ao longo da beirada.
+  - Para **descer**, dá para **cair de qualquer beirada** (decisão do dono): jogador, seriemas e Capelobo caem com gravidade até o chão de baixo (sem dano de queda por enquanto).
+  - **Água funda** ninguém atravessa (regra do bloco, não da altura). O caminho é conferido em pedacinhos de 20 cm, para ninguém atravessar um quadradinho num quadro lento.
   - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo.
   - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
 - **Sem orientação** (decisão do dono): nada de seta nem minimapa.
-- **Missões:** a missão do Capelobo acontece aqui. 8 seriemas espalhadas (1 na caverna de B2, 1 em cima da plataforma de D3) voltam a aparecer como antes.
+- **Furo na frente do jogador** (decisão do dono: ver o jogador andando): o que fica entre a câmera e o jogador (plataformas, rampas, teto de caverna) fica transparente num círculo de ~1,6 m em volta dele, com borda suave (`js/furoNaFrenteDoJogador.js`). Feito no shader com um padrão de pontinhos, sem custo extra por objeto. O chão aos pés dele não some.
+- **Missões:** a missão do Capelobo acontece aqui. As seriemas do desenho voltam a aparecer como antes.
 - **Desempenho:** o 3D (inclusive o chão) desenha só o topo de cada bloco e os lados onde o vizinho é mais baixo, numa malha por cor; só os blocos altos ganham contorno. O mapa todo monta em menos de 0,1 s.
 - **Próximos blocos sugeridos** (ainda não feitos): cerca baixa (bloqueia mas dá para atirar por cima), ponte sobre a água funda, decoração (árvore, buriti, cupinzeiro, pedra, vagão), armadilhas (espinhos, poça de veneno) e caixotes quebráveis.
 

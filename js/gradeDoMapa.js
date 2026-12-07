@@ -7,10 +7,10 @@
 
 export const TAMANHO_DO_QUADRADINHO = 1; // metros
 export const NIVEL_MAXIMO_DAS_PLATAFORMAS = 9; // plataformas de 1 a 9 m
-// Água: o fundo fica abaixo do chão. A rasa dá para atravessar (mais devagar); a funda é um
-// degrau grande demais (ninguém entra), mas não tapa a vista nem os tiros.
+// Água: a rasa fica um pouco abaixo do chão e dá para atravessar (mais devagar); a funda fica na
+// altura do chão (decisão do dono), ninguém entra (terreno.js), mas não tapa a vista nem os tiros.
 export const FUNDO_DA_AGUA_RASA = -0.15;
-export const FUNDO_DA_AGUA_FUNDA = -0.8;
+export const FUNDO_DA_AGUA_FUNDA = 0;
 
 export const TIPOS_DE_BLOCO = { chao: 0, rampa: 2, caverna: 3, aguaRasa: 4, aguaFunda: 5 };
 // Direções da rampa (para onde ela sobe): 0 = norte (-z), 1 = leste (+x), 2 = sul (+z), 3 = oeste (-x)
