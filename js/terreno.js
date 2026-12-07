@@ -40,8 +40,9 @@ function ehAguaFunda(x, z) {
   return indice >= 0 && gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.aguaFunda;
 }
 
-// Está na água rasa?
-function estaNaAguaRasa(x, z) {
+// Está na água rasa? (também usado pela tela de missão para as pisadas na água)
+export function estaNaAguaRasa(x, z) {
+  if (!gradeAtual) return false;
   const indice = acharQuadradinho(gradeAtual, x, z);
   return indice >= 0 && gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa;
 }

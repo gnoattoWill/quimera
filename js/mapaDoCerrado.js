@@ -2,6 +2,7 @@
 // quadradinhos de 1 m. Cada quadradinho é um bloco de construção (chão, plataforma de 1 a 9 m,
 // rampa, caverna, água rasa ou água funda), lido do desenho em texto (gradePadraoDoCerrado.js,
 // ou a cópia feita no editor de mapa). Em volta, água escura: todo mapa de missão é uma ilha.
+// Cada topo pode ter uma textura (capim, pedra, tijolo... texturasDoMapa.js), pintada no editor.
 // Os pontos de jogo (início, seriemas, Capelobo e coleta) também vêm do desenho; se um cair
 // numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
 // Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto e geometria reta e simples.
@@ -18,6 +19,8 @@ import { criarMalhasDaGrade } from './malhaDaGrade.js';
 import { GRADE_PADRAO_DO_CERRADO, PONTOS_PADRAO_DO_CERRADO } from './gradePadraoDoCerrado.js';
 import { lerMapa } from './mapasEditados.js';
 import { aplicarFuroNaFrenteDoJogador, atualizarFuroNaFrenteDoJogador } from './furoNaFrenteDoJogador.js';
+import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { obterTexturaDoMapa } from './texturasDoMapa.js';
 
 export const ID_DO_MAPA_DO_CERRADO = 'cerrado';
 const TAMANHO_DO_MAPA = GRADE_PADRAO_DO_CERRADO.length; // 64 quadradinhos de 1 m
@@ -75,7 +78,7 @@ function acharLugarLivre(grade, coluna, linha) {
 
 // Devolve o mapa no formato que a tela de missão usa (ver telaDeMissao.js)
 export function criarMapaDoCerrado() {
-  const { linhas, pontos } = lerMapaDoCerrado();
+  const { linhas, pontos, texturas } = lerMapaDoCerrado();
   const grade = montarGrade(linhas);
   const pontosDoTipo = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).map(([, coluna, linha]) => acharLugarLivre(grade, coluna, linha));
   const cena = criarCenaDoMapa({
@@ -87,7 +90,7 @@ export function criarMapaDoCerrado() {
   adicionarAguaEmVolta(cena, TAMANHO_DO_MAPA); // é uma ilha: sem paredes em volta
 
   // ----- Blocos da grade: uma malha (e um contorno) por cor -----
-  const { geometriasPorCor, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES);
+  const { geometriasPorCor, geometriasPorTextura, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES, texturas);
   // Os blocos altos (e o contorno deles) ficam transparentes na frente do jogador
   // (furoNaFrenteDoJogador.js); o chão e a água não precisam
   const materialDoContorno = aplicarFuroNaFrenteDoJogador(obterMaterialDoContorno(OPCOES_DOS_MAPAS).clone());
@@ -98,6 +101,14 @@ export function criarMapaDoCerrado() {
     }
     cena.add(new THREE.Mesh(geometria, aplicarFuroNaFrenteDoJogador(obterMaterial(cor, OPCOES_DOS_MAPAS).clone())));
     cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
+  }
+
+  // ----- Topos com textura: uma malha por textura; os altos ficam transparentes na frente do jogador -----
+  for (const { simbolo, ehAlto, geometria } of geometriasPorTextura.values()) {
+    const material = obterMaterial(0xffffff, OPCOES_DOS_MAPAS).clone();
+    material.map = obterTexturaDoMapa(simbolo);
+    cena.add(new THREE.Mesh(geometria, ehAlto ? aplicarFuroNaFrenteDoJogador(material) : aplicarCurvaturaDoMundo(material)));
+    if (ehAlto) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
   }
 
   // ----- Teto das cavernas: material próprio, fica quase transparente com o jogador embaixo -----
