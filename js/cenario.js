@@ -41,21 +41,29 @@ export function criarChao(tamanho, ladoDoLadrilho, corClara, corEscura) {
   return chao;
 }
 
-// Todo mapa de missão é uma ilha (decisão do dono): em volta do chão, um barranco baixo descendo
-// até a água escura. O jogador para na beira (limite do mapa); não há paredes em volta.
-const PROFUNDIDADE_DA_AGUA = 0.7;
-export function adicionarAguaEmVolta(cena, tamanhoDaIlha, corDoBarranco, corDaAgua = 0x1c3434) {
+// Todo mapa de missão é uma ilha (decisão do dono): em volta do chão, água funda na mesma altura
+// do chão e da mesma cor da água funda dos mapas. O jogador para na beira (limite do mapa); não há
+// paredes em volta.
+export const COR_DA_AGUA_FUNDA = 0x24606a;
+const LARGURA_DO_MAR = 60; // metros de água em volta da ilha (some na neblina)
+const LADO_DO_LADRILHO_DO_MAR = 4; // dividido em pedaços para curvar junto com o mundo
+export function adicionarAguaEmVolta(cena, tamanhoDaIlha, corDaAgua = COR_DA_AGUA_FUNDA) {
   const metade = tamanhoDaIlha / 2;
-  const quadrado = (lado) => [[-lado, -lado], [-lado, lado], [lado, lado], [lado, -lado]];
-  const barranco = new THREE.Mesh(criarPecaPorAneis([
-    { y: -PROFUNDIDADE_DA_AGUA - 0.3, pontos: quadrado(metade + 1) },
-    { y: 0.02, pontos: quadrado(metade) },
-  ], { fecharEmbaixo: false, fecharEmCima: false }), obterMaterial(corDoBarranco, OPCOES_DOS_MAPAS));
-  cena.add(barranco);
-  // Água: um chão grande (dividido em ladrilhos para curvar junto com o mundo) abaixo da ilha
-  const agua = criarChao(tamanhoDaIlha + 120, 4, corDaAgua, new THREE.Color(corDaAgua).multiplyScalar(0.9).getHex());
-  agua.position.y = -PROFUNDIDADE_DA_AGUA;
-  cena.add(agua);
+  const material = obterMaterial(corDaAgua, OPCOES_DOS_MAPAS);
+  // Quatro faixas em volta da ilha (sem passar por baixo dela: lá ficam os canais de água funda)
+  const faixas = [
+    [tamanhoDaIlha + 2 * LARGURA_DO_MAR, LARGURA_DO_MAR, 0, -(metade + LARGURA_DO_MAR / 2)], // norte
+    [tamanhoDaIlha + 2 * LARGURA_DO_MAR, LARGURA_DO_MAR, 0, metade + LARGURA_DO_MAR / 2], // sul
+    [LARGURA_DO_MAR, tamanhoDaIlha, -(metade + LARGURA_DO_MAR / 2), 0], // oeste
+    [LARGURA_DO_MAR, tamanhoDaIlha, metade + LARGURA_DO_MAR / 2, 0], // leste
+  ];
+  for (const [largura, profundidade, centroX, centroZ] of faixas) {
+    const geometria = new THREE.PlaneGeometry(largura, profundidade,
+      Math.ceil(largura / LADO_DO_LADRILHO_DO_MAR), Math.ceil(profundidade / LADO_DO_LADRILHO_DO_MAR));
+    geometria.rotateX(-Math.PI / 2);
+    geometria.translate(centroX, 0, centroZ);
+    cena.add(new THREE.Mesh(geometria, material));
+  }
 }
 
 // Pedra irregular de 6 lados

@@ -287,28 +287,24 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, no **Portão**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Menu de missões (etapa 13):** o **Quadro de missões** (no Portão) mostra as 5 dificuldades, mais **Treino** e **Sair**.
-  - Liberada: "★ Cerrado (1/3)" (completas/total). Tocar abre a lista de missões, com **✓** nas já completadas (dá para repetir; repetir não conta de novo).
-  - **Dificuldades não disponíveis não aparecem** (decisão do dono): nem as trancadas nem as liberadas que ainda não têm missões.
-  - **Treino:** mapa de teste sem objetivo; não conta para o desbloqueio.
-- **Missões atuais** (desde a etapa 18 no mapa grande do Cerrado, 13.1.1):
+- **Quadro de missões** (no Portão; decisão do dono: **sem pastas nem listas**): mostra **um cartão por missão** e, embaixo, **🧱 Editor de mapa** e **Sair**.
+  - O cartão tem um **ícone quadrado no canto esquerdo** com a miniatura 3D do alvo (o Capelobo), o nome da missão e o lugar ("★ Cerrado"). Missão já completa ganha **✓** e borda verde (dá para repetir).
+  - Tocar no cartão parte na hora.
+- **Missões atuais** (decisão do dono: **uma missão só** por enquanto):
 
 | Dificuldade | Missão | Tipo | Mapa | Objetivo |
 |---|---|---|---|---|
-| ★ Cerrado | Caçada: 3 seriemas | Caçada | Cerrado | matar 3 seriemas (as que voltam a aparecer também contam) |
-| ★ Cerrado | Coleta: 3 carnes | Coleta | Cerrado | pegar 3 carnes |
-| ★ Cerrado | Chefe: Capelobo | Chefe | Cerrado (arena do Capelobo, áreas C1 e D1) | derrotar o Capelobo |
-| ★★ a ★★★★★ | (ainda sem missões) | | | |
+| ★ Cerrado | Derrotar o Capelobo | Chefe | Cerrado (área D1) | derrotar o Capelobo |
 
-- Completar 2 das 3 missões de ★ libera ★★.
+- A caçada, a coleta de carne, o Treino e a pasta de Tutoriais saíram do Quadro. O jogo ainda sabe rodar missões de caçada e de coleta (para voltarem quando o dono quiser).
 - **HUD:** o objetivo aparece à esquerda, embaixo da stamina ("Seriemas 1/3"), e fica verde com ✓ ao cumprir. Ao cumprir aparece **"MISSÃO CUMPRIDA!"** (na missão de chefe, o "CAPELOBO DERROTADO!") e começa a contagem.
 - A missão é **gravada como completa no momento em que o objetivo é cumprido** (durante a contagem o jogador não leva dano, então não pode mais perder).
 - As missões ficam em `js/missoes.js`.
 
 ### 8.1 Missões tutoriais
-- No **Quadro de missões** há uma pasta **📁 Tutoriais (feitos/total)**, logo depois das dificuldades. **Opcional e sempre aberta** (decisão do dono): o Cerrado aparece desde o começo.
+- **Fora do Quadro por enquanto** (decisão do dono: uma missão só). Os dados continuam em `js/missoes.js`. Quando voltarem, eram opcionais e sempre abertos.
 - Cada tutorial acontece no **mapa de teste** e é uma lista de **passos**. O passo aparece numa caixa no alto da tela (abaixo da vida e da stamina) e **só avança quando o jogador faz o gesto**. Ao cumprir mostra "Muito bem!" e, no último, "Tutorial completo!", "MISSÃO CUMPRIDA!" e a contagem de volta.
-- O objetivo no canto mostra "Passos 1/3". O tutorial completo ganha **✓** na pasta.
+- O objetivo no canto mostra "Passos 1/3". O tutorial completo ganhava **✓**.
 - Não contam para liberar dificuldades e **não gastam as comidas**. Contam como missão completa para liberar o Contador de histórias (ver 3.2).
 
 | Tutorial | Passos |
@@ -569,7 +565,7 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 
 ## 13. Mapas
 ### 13.0 Mapa de teste (provisório)
-- Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje é o **Treino** do Quadro de missões. Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece no Portão, sem o despertar, e o que coletou vai para o inventário.
+- Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje está fora do Quadro de missões (decisão do dono: uma missão só); o Treino era a entrada dele. Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece no Portão, sem o despertar, e o que coletou vai para o inventário.
 - **Seriemas** nos cantos do mapa, longe dos bonecos, para não atrapalhar o treino.
 - **Bonecos de treino**: balançam e mostram o dano ao levar golpe (não morrem).
 - **Armadilha de espinhos**: escondida → aviso (pontas aparecem tremendo) → espinhos em cima (15 de dano) → desce, em ciclo.
@@ -589,7 +585,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 - Chefe: **Capelobo** (tamanduá-bandeira + criatura do folclore), com garras enormes que crava no chão e ficam presas. Arma: **garras**. Detalhes em 12.2.
 
 #### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js`)
-- **Todo mapa de missão é uma ilha** (decisão do dono): sem paredes em volta; o chão termina num barranco baixo e em volta é **água escura**. O jogador para na beira. O mapa de Treino também virou ilha.
+- **Todo mapa de missão é uma ilha** (decisão do dono): sem paredes em volta; em volta é **água funda na mesma altura do chão e da mesma cor da água funda** dos canais (decisão do dono). O jogador para na beira. O mapa de Treino também virou ilha.
 - **Quadriculado de blocos** (decisão do dono): a ilha tem **64 × 64 quadradinhos de 1 m**, e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
 - **Blocos de construção** (decisão do dono: começar pelo básico; a parede saiu, decisão do dono):
 
@@ -602,9 +598,10 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 | `.` | Água rasa | dá para atravessar, mas todos (jogador, seriemas, Capelobo) andam **na metade da velocidade** |
 | `~` | Água funda | ninguém entra (separa áreas), mas não tapa a vista nem os tiros |
 
-- **Desenho original:** 16 áreas de 16 × 16 m separadas por **canais de água funda** com **pontes de chão** de 4 quadradinhos.
-  - Arena debaixo da terra em B2 e caminho debaixo da terra em D2 (até a arena do Capelobo em C1 e D1), dentro de blocos de rocha (plataforma 3 sem rampa).
-  - Plataforma de 2 andares em A1, plataforma alta em D3 e baixa em B4.
+- **Desenho original: 16 quadrantes** (4 × 4) de 16 × 16 m, cada um separado dos vizinhos por um **canal de água funda de 2 m** bem em cima da divisa, com uma **ponte de chão de 4 m** no meio de cada lado (24 pontes).
+  - Arena debaixo da terra em B2 (entradas pelas 4 pontes) e caminho debaixo da terra em D2, dentro de blocos de rocha (plataforma 3 sem rampa).
+  - O Capelobo fica em D1 (canto de cima, à direita).
+  - Plataforma de 2 andares em A1, morrinho em C1, plataformas baixas em B3 e B4 e plataforma alta em D3.
   - **Torre em degraus** (níveis 1, 3 e 5) em C4.
   - Poças de água rasa em A2 e B1.
   - O jogador chega em A4.
@@ -619,7 +616,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 
   Se um ponto cair numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
 - **Editor de mapa** (decisão do dono: editar pelo celular, dentro do jogo): no **Quadro de missões → 🧱 Editor de mapa**.
-  - Vista de cima com o quadriculado e linhas mais grossas nas 16 áreas. Duas abas embaixo:
+  - Vista de cima com o quadriculado e linhas mais grossas nos 16 quadrantes. O toque cai exatamente no quadradinho debaixo do dedo, mesmo quando o painel muda de tamanho (troca de aba). Duas abas embaixo:
     - **🧱 Blocos:** escolhe o bloco e passa o dedo para pintar (pincel 1×1 ou 3×3). Tocar de novo na **Plataforma** sobe o nível (1 → 9 → 1). Tocar de novo na **Rampa** gira a seta.
     - **📍 Pontos:** toca num quadradinho para pôr o ponto escolhido. **Apagar** tira os pontos do quadradinho (menos o início, o Capelobo e a última seriema).
   - Dois dedos arrastam e dão zoom; o modo **Mover** faz um dedo só arrastar.
@@ -631,7 +628,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo.
   - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
 - **Sem orientação** (decisão do dono): nada de seta nem minimapa.
-- **Missões:** as 3 do ★ Cerrado acontecem aqui. O Capelobo fica sempre na arena (em qualquer missão do mapa); 8 seriemas espalhadas (2 na caverna, 1 em cima da plataforma de D3) e voltam a aparecer como antes.
+- **Missões:** a missão do Capelobo acontece aqui. 8 seriemas espalhadas (1 na caverna de B2, 1 em cima da plataforma de D3) voltam a aparecer como antes.
 - **Desempenho:** o 3D (inclusive o chão) desenha só o topo de cada bloco e os lados onde o vizinho é mais baixo, numa malha por cor; só os blocos altos ganham contorno. O mapa todo monta em menos de 0,1 s.
 - **Próximos blocos sugeridos** (ainda não feitos): cerca baixa (bloqueia mas dá para atirar por cima), ponte sobre a água funda, decoração (árvore, buriti, cupinzeiro, pedra, vagão), armadilhas (espinhos, poça de veneno) e caixotes quebráveis.
 

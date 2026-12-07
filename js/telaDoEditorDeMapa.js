@@ -215,7 +215,11 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   }
 
   function desenhar() {
-    contexto.fillStyle = '#1c3434'; // mar em volta da ilha
+    // O canvas muda de tamanho na tela (troca de aba, dica maior): a imagem acompanha, senão
+    // ela fica esticada e o toque cai fora do lugar desenhado
+    const proporcao = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(canvas.clientWidth * proporcao) || canvas.height !== Math.round(canvas.clientHeight * proporcao)) ajustarCanvas();
+    contexto.fillStyle = '#24606a'; // mar em volta da ilha (a mesma cor da água funda)
     contexto.fillRect(0, 0, canvas.width, canvas.height);
     const origemX = canvas.width / 2 - centroColuna * escala;
     const origemY = canvas.height / 2 - centroLinha * escala;
@@ -363,8 +367,11 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   // ---------- Dedos na tela ----------
   const posicaoNoCanvas = (evento) => {
     const retangulo = canvas.getBoundingClientRect();
-    const proporcao = canvas.width / retangulo.width;
-    return [(evento.clientX - retangulo.left) * proporcao, (evento.clientY - retangulo.top) * proporcao];
+    // Largura e altura com proporções próprias (a imagem pode estar esticada só num sentido)
+    return [
+      (evento.clientX - retangulo.left) * (canvas.width / retangulo.width),
+      (evento.clientY - retangulo.top) * (canvas.height / retangulo.height),
+    ];
   };
   const medirGestoDeDoisDedos = () => {
     const [primeiro, segundo] = [...dedos.values()];
@@ -520,11 +527,12 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     const botao = evento.target.closest('[data-acao]');
     if (botao && acoes[botao.dataset.acao]) acoes[botao.dataset.acao]();
   });
-  window.addEventListener('resize', () => {
+  // O canvas muda de tamanho com a tela e com o resto do painel (aba de pontos, dica maior):
+  // redesenha na hora no tamanho novo
+  new ResizeObserver(() => {
     if (painel.hidden) return;
-    ajustarCanvas();
     desenhar();
-  });
+  }).observe(canvas);
 
   let jaEnquadrou = false;
   return {

@@ -1568,3 +1568,43 @@ html, body {
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
+
+/* Quadro de missões: cartão da missão com o ícone quadrado do alvo no canto */
+.cartaoDaMissao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 76px;
+  flex-shrink: 0;
+  padding: 6px;
+  text-align: left;
+  color: #fff;
+  background: rgba(20, 10, 40, 0.85);
+  border: 2px solid #f0c070;
+  border-radius: 10px;
+}
+.cartaoDaMissao.completa {
+  border-color: #3dff8a;
+}
+.iconeDaMissao {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  background: radial-gradient(circle at 50% 40%, #6a4a3a, #2a1a1a);
+  border: 2px solid #f0c070;
+  border-radius: 6px;
+}
+.textosDaMissao {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.nomeDaMissao {
+  font: bold 16px sans-serif;
+}
+.lugarDaMissao {
+  font: 13px sans-serif;
+  color: #f0c070;
+}
