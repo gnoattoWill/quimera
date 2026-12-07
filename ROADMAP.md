@@ -2,6 +2,7 @@
 
 > Faça **uma etapa por vez**. Ao terminar, marque com [x], explique o que o dono deve testar no celular e pare.
 > Comece com formas simples no lugar dos modelos. A arte low poly entra depois que a jogabilidade estiver boa.
+> **Versão do jogo** (canto da tela, `VERSAO_DO_JOGO` em `js/principal.js`): **0.ETAPA.MERGES**. O PR de uma etapa nova fica em `0.N.0` e cada PR seguinte juntado nessa etapa soma 1 (`0.N.1`, `0.N.2`...). Detalhes no CLAUDE.md.
 
 ## Fundação
 - [x] 1. Base do projeto com Three.js: cena 3D em retrato, renderização em baixa resolução estilo PS1 e um cubo girando para teste no celular.

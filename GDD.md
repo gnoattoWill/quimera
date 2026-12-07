@@ -391,7 +391,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Chefes podem causar status com seus ataques (ver biomas).
 - **Capelobo envenena** (decisão do dono): a **garrada cravada** e o **giro** (os ataques com as garras) passam veneno quando acertam. A língua e a investida não.
 - **Facões feitos de um chefe têm o mesmo status que ele.** O **Facão do Capelobo envenena** (decisão do dono); o facão da Mula-sem-cabeça vai causar fogo. A descrição da arma no Baú e no Ferreiro mostra o status (ex.: "☠️ veneno").
-- **Na tela:** ícone do status embaixo dos efeitos do prato, com uma barrinha do tempo que falta (pisca no último segundo). Cada pulso mostra o número subindo em cima de quem levou: verde no veneno, laranja no fogo (o sangramento continua vermelho).
+- **Na tela:** ícone do status embaixo dos efeitos do prato, com uma barrinha do tempo que falta (pisca no último segundo). Cada pulso mostra o número subindo em cima de quem levou: **roxo no veneno** (decisão do dono), laranja no fogo (o sangramento continua vermelho). A barrinha do veneno também é roxa.
+- **Bolhas de veneno** (decisão do dono): quem está envenenado solta **bolhinhas roxas** que sobem balançando e somem (sprites, `js/efeitosDeParticulas.js`). No jogador saem sem parar enquanto dura o veneno; nos inimigos, um punhado a cada pulso de dano.
 - Os status **somem** ao desmaiar e quando a missão é cumprida (na contagem do fim não se leva mais dano).
 - **Comida que protege** (decisão do dono): a **Erva medicinal** também corta o **dano do veneno pela metade** (duas ervas: sobra 1/4). No HUD aparece 🛡️☠️. Proteções contra fogo e paralisia virão com os materiais dos outros biomas.
 - Fogo e paralisia já funcionam no código (`js/status.js`), esperando os próximos chefes.
@@ -595,7 +596,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 | `1` a `9` | Plataforma 1 a 9 | caixa com 1 a 9 m de altura (capim mais claro quanto mais alta); dá para andar e lutar em cima; só se sobe pela rampa |
 | `^` `>` `v` `<` | Rampa | sobe para onde a seta aponta, da altura do quadradinho de trás até a do da frente; várias em fila dividem a subida |
 | `c` | Caverna | chão debaixo de um teto; o teto fica quase transparente e a luz diminui quando o jogador entra |
-| `.` | Água rasa | **na altura do chão** (decisão do dono); dá para atravessar, mas todos (jogador, seriemas, Capelobo) andam a **75% da velocidade** |
+| `.` | Água rasa | **na altura do chão** (decisão do dono); dá para atravessar, mas todos (jogador, seriemas, Capelobo) andam a **75% da velocidade**; cada passo deixa um **anel de água** que abre e some (decisão do dono) |
 | `~` | Água funda | **na altura do chão** (decisão do dono); ninguém entra (separa áreas), mas não tapa a vista nem os tiros |
 
 - **Desenho original: o mapa feito pelo dono no editor** (decisão do dono: vale como padrão). Uma ilha cercada de água funda, com praias de água rasa, um planalto de rocha (3) ao norte, degraus de plataformas 1, 2, 4 e 5 ligados por rampas e um lago de água funda ao sul. O jogador chega embaixo à esquerda (8, 59) e o Capelobo fica no meio à esquerda (14, 33).
@@ -610,13 +611,14 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 
   Se um ponto cair numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
 - **Editor de mapa** (decisão do dono: editar pelo celular, dentro do jogo): no **Quadro de missões → 🧱 Editor de mapa**.
-  - Vista de cima com o quadriculado e linhas mais grossas nos 16 quadrantes. O toque cai exatamente no quadradinho debaixo do dedo, mesmo quando o painel muda de tamanho (troca de aba). Duas abas embaixo:
+  - Vista de cima com o quadriculado e linhas mais grossas nos 16 quadrantes. O toque cai exatamente no quadradinho debaixo do dedo, mesmo quando o painel muda de tamanho (troca de aba). Três abas embaixo:
     - **🧱 Blocos:** escolhe o bloco e passa o dedo para pintar (pincel 1×1 ou 3×3). Tocar de novo na **Plataforma** sobe o nível (1 → 9 → 1). Tocar de novo na **Rampa** gira a seta.
     - **📍 Pontos:** toca num quadradinho para pôr o ponto escolhido. **Apagar** tira os pontos do quadradinho (menos o início, o Capelobo e a última seriema).
+    - **🎨 Texturas** (decisão do dono: tilesets para personalizar): pinta uma textura no **topo** dos quadradinhos, sem mudar o bloco. Texturas: **Capim, Terra, Pedra, Areia, Lama, Folhas secas, Madeira e Tijolo**; **Sem textura** volta à cor normal. São pixel art de 16 × 16 desenhadas pelo jogo (`js/texturasDoMapa.js`), com a imagem inteira em cada quadradinho de 1 m. Os lados das plataformas continuam de pedra.
   - Dois dedos arrastam e dão zoom; o modo **Mover** faz um dedo só arrastar.
   - **Desfazer** (até 40 mudanças), **Testar** (entra no mapa sem objetivo; o botão vira "Voltar ao editor").
-  - **⋯**: copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto e **voltar ao original**. O texto tem as 64 linhas e, depois de `pontos:`, um ponto por linha (`seriema 40 59`).
-  - Cada mudança é guardada no celular na hora (`localStorage`, chave `quimera.mapas`, versão 2), separada dos saves. Mapas da versão 1 (com parede) são migrados: a parede vira plataforma 3 e entram os pontos originais. As missões do Cerrado usam o mapa editado.
+  - **⋯**: copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto e **voltar ao original**. O texto tem as 64 linhas e, depois de `pontos:`, um ponto por linha (`seriema 40 59`). Se houver textura, vem depois de `texturas:` mais 64 linhas (`-` = sem textura, `g` capim, `t` terra, `p` pedra, `a` areia, `l` lama, `f` folhas, `m` madeira, `b` tijolo). Colar um texto sem uma das partes mantém a parte atual.
+  - Cada mudança é guardada no celular na hora (`localStorage`, chave `quimera.mapas`, versão 3: blocos, pontos e texturas), separada dos saves. Mapas da versão 1 (com parede) são migrados: a parede vira plataforma 3 e entram os pontos originais. Mapas da versão 2 ficam sem textura. As missões do Cerrado usam o mapa editado.
 - **Chão com altura** (`js/terreno.js`): todos que andam (jogador, seriemas, Capelobo) seguem a altura do chão.
   - Para **subir**, degrau maior que 0,45 m não passa: **só se sobe pelas rampas**. Quem bate desliza ao longo da beirada.
   - Para **descer**, dá para **cair de qualquer beirada** (decisão do dono): jogador, seriemas e Capelobo caem com gravidade até o chão de baixo (sem dano de queda por enquanto).

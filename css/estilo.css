@@ -585,7 +585,7 @@ html, body {
 }
 .statusNoHud .tempoDoStatus div { height: 100%; width: 100%; transform-origin: left; }
 .statusNoHud.fogo .tempoDoStatus div { background: #ff9a2a; }
-.statusNoHud.veneno .tempoDoStatus div { background: #7be04a; }
+.statusNoHud.veneno .tempoDoStatus div { background: #b050ff; }
 .statusNoHud.paralisia .tempoDoStatus div { background: #ffe14a; }
 .statusNoHud.acabando { animation: piscarStatus 0.3s steps(2) infinite; }
 @keyframes piscarStatus { 50% { opacity: 0.35; } }
@@ -1323,7 +1323,7 @@ html, body {
 
 /* Número do sangramento (cortante) */
 .numeroDeDano.dano-sangue { font-size: 20px; color: #ff4a5a; }
-.numeroDeDano.dano-veneno { font-size: 20px; color: #7be04a; }
+.numeroDeDano.dano-veneno { font-size: 20px; color: #c070ff; }
 .numeroDeDano.dano-fogo { font-size: 20px; color: #ff9a2a; }
 
 /* ---------- Marcas de impacto por tipo de dano (GDD 9.6) ---------- */
@@ -1607,4 +1607,9 @@ html, body {
 .lugarDaMissao {
   font: 13px sans-serif;
   color: #f0c070;
+}
+/* Amostra da textura no editor: a imagem de 16 px ampliada sem borrar */
+.amostraDaTextura {
+  background-size: cover;
+  image-rendering: pixelated;
 }

@@ -1,9 +1,18 @@
 // 3D dos blocos da grade (gradeDoMapa.js): cada quadradinho vira um topo (na altura dele) e
 // lados só onde o vizinho é mais baixo. Assim duas plataformas coladas não desenham as faces que
 // ficam escondidas entre elas, e o mapa todo vira poucas malhas (uma por cor).
-// O chão também sai daqui (quadriculado de 2 cores), para a água poder ficar mais funda que ele.
+// O chão também sai daqui (quadriculado de 2 cores).
+// Topos com textura (texturasDoMapa.js) vão para malhas separadas, uma por textura, com a
+// imagem inteira em cada quadradinho.
 import * as THREE from 'three';
 import { TIPOS_DE_BLOCO } from './gradeDoMapa.js';
+import { SIMBOLO_SEM_TEXTURA } from './texturasDoMapa.js';
+
+// Topos acima desta altura são "altos": ficam transparentes na frente do jogador (como as plataformas)
+const ALTURA_DO_TOPO_ALTO = 0.3;
+// Coordenadas da imagem nos cantos do topo (noroeste, nordeste, sudeste, sudoeste)
+const COORDENADAS_DA_IMAGEM = [[0, 1], [1, 1], [1, 0], [0, 0]];
+const SEM_COORDENADAS = [[0, 0], [0, 0], [0, 0], [0, 0]];
 
 export const ALTURA_DO_TETO_DAS_CAVERNAS = 3.0;
 export const ALTURA_DE_BAIXO_DO_TETO = 2.4; // espessura do teto: de 2,4 m até 3 m
@@ -38,25 +47,31 @@ function medirCantos(grade, indice, cantos) {
 // Lista de triângulos de uma cor (posições soltas; vira BufferGeometry no fim)
 function criarListaDeTriangulos() {
   const posicoes = [];
+  const coordenadas = []; // da imagem (uv), só usadas nas malhas com textura
   const vetorA = new THREE.Vector3();
   const vetorB = new THREE.Vector3();
   return {
     posicoes,
-    // Quadrilátero p0-p1-p2-p3 (em volta), virado para a normal pedida
-    adicionarQuadrilatero(p0, p1, p2, p3, normalX, normalY, normalZ) {
+    // Quadrilátero p0-p1-p2-p3 (em volta), virado para a normal pedida.
+    // uv: coordenadas da imagem nos 4 cantos (opcional)
+    adicionarQuadrilatero(p0, p1, p2, p3, normalX, normalY, normalZ, uv = SEM_COORDENADAS) {
       vetorA.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
       vetorB.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]);
       vetorA.cross(vetorB);
       const estaAoContrario = vetorA.x * normalX + vetorA.y * normalY + vetorA.z * normalZ < 0;
-      const [a, b, c, d] = estaAoContrario ? [p0, p3, p2, p1] : [p0, p1, p2, p3];
-      posicoes.push(...a, ...b, ...c, ...a, ...c, ...d);
+      const ordem = estaAoContrario ? [0, 3, 2, 1] : [0, 1, 2, 3];
+      const cantos = [p0, p1, p2, p3];
+      for (const canto of [0, 1, 2, 0, 2, 3]) {
+        posicoes.push(...cantos[ordem[canto]]);
+        coordenadas.push(...uv[ordem[canto]]);
+      }
     },
     criarGeometria() {
       const geometria = new THREE.BufferGeometry();
       const quantidade = posicoes.length / 3;
       geometria.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
       geometria.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(quantidade * 3).fill(1), 3));
-      geometria.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(quantidade * 2), 2));
+      geometria.setAttribute('uv', new THREE.Float32BufferAttribute(coordenadas, 2));
       geometria.computeVertexNormals();
       return geometria;
     },
@@ -65,8 +80,16 @@ function criarListaDeTriangulos() {
 
 // cores: { chao: [claro, escuro], chaoDaCaverna, aguaRasa, aguaFunda, ladoDaPlataforma,
 //   topoDaPlataforma: [nível 1 ... 9], topoDaRampa, ladoDaRampa }
-// Devolve { geometriasPorCor: Map(cor → geometria), geometriaDoTeto (cavernas) ou null }
-export function criarMalhasDaGrade(grade, cores) {
+// texturas (opcional): linhas de símbolos de textura (texturasDoMapa.js), '-' = sem textura
+// Devolve { geometriasPorCor: Map(cor → geometria), geometriasPorTextura: Map(chave →
+// { simbolo, ehAlto, geometria }), geometriaDoTeto (cavernas) ou null }
+export function criarMalhasDaGrade(grade, cores, texturas = null) {
+  const listasPorTextura = new Map();
+  const listaDaTextura = (simbolo, ehAlto) => {
+    const chave = simbolo + (ehAlto ? '|alto' : '');
+    if (!listasPorTextura.has(chave)) listasPorTextura.set(chave, { simbolo, ehAlto, lista: criarListaDeTriangulos() });
+    return listasPorTextura.get(chave).lista;
+  };
   const listasPorCor = new Map();
   const listaDaCor = (cor) => {
     if (!listasPorCor.has(cor)) listasPorCor.set(cor, criarListaDeTriangulos());
@@ -97,7 +120,13 @@ export function criarMalhasDaGrade(grade, cores) {
       else if (nivel <= 0) corDoTopo = cores.chao[(coluna + linha) % 2]; // quadriculado
       else corDoTopo = cores.topoDaPlataforma[Math.min(cores.topoDaPlataforma.length, nivel) - 1];
       const pontos = posicaoDosCantos.map(([x, z], i) => [x, cantos[i], z]);
-      listaDaCor(corDoTopo).adicionarQuadrilatero(pontos[0], pontos[1], pontos[2], pontos[3], 0, 1, 0);
+      const simboloDaTextura = texturas ? texturas[linha][coluna] : SIMBOLO_SEM_TEXTURA;
+      if (simboloDaTextura !== SIMBOLO_SEM_TEXTURA) {
+        const ehAlto = Math.max(...cantos) > ALTURA_DO_TOPO_ALTO;
+        listaDaTextura(simboloDaTextura, ehAlto).adicionarQuadrilatero(pontos[0], pontos[1], pontos[2], pontos[3], 0, 1, 0, COORDENADAS_DA_IMAGEM);
+      } else {
+        listaDaCor(corDoTopo).adicionarQuadrilatero(pontos[0], pontos[1], pontos[2], pontos[3], 0, 1, 0);
+      }
 
       // Lados: do topo do vizinho (mais baixo) até o meu topo
       const corDoLado = tipo === TIPOS_DE_BLOCO.rampa ? cores.ladoDaRampa : cores.ladoDaPlataforma;
@@ -139,5 +168,7 @@ export function criarMalhasDaGrade(grade, cores) {
 
   const geometriasPorCor = new Map();
   for (const [cor, lista] of listasPorCor) geometriasPorCor.set(cor, lista.criarGeometria());
-  return { geometriasPorCor, geometriaDoTeto: temCaverna ? teto.criarGeometria() : null };
+  const geometriasPorTextura = new Map();
+  for (const [chave, { simbolo, ehAlto, lista }] of listasPorTextura) geometriasPorTextura.set(chave, { simbolo, ehAlto, geometria: lista.criarGeometria() });
+  return { geometriasPorCor, geometriasPorTextura, geometriaDoTeto: temCaverna ? teto.criarGeometria() : null };
 }
