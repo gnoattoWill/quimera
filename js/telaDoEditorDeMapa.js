@@ -26,7 +26,7 @@ const DISTANCIA_MAXIMA_DE_UM_TOQUE = 12; // pixels: mais que isso Ã© arrasto, nÃ
 const CAPIM_BAIXO = new THREE.Color(0x8a7a3a);
 const CAPIM_ALTO = new THREE.Color(0xd8cc94);
 const CORES_DOS_BLOCOS = {
-  0: '#7e5234', '^': '#b08a58', '>': '#b08a58', v: '#b08a58', '<': '#b08a58', c: '#3a2838', '.': '#3a8a86', '~': '#24606a',
+  0: '#7e5234', '^': '#b08a58', '>': '#b08a58', v: '#b08a58', '<': '#b08a58', c: '#3a2838', '.': '#5aa89a', '~': '#24606a',
 };
 for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
   CORES_DOS_BLOCOS[nivel] = '#' + CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, (nivel - 1) / (NIVEL_MAXIMO_DAS_PLATAFORMAS - 1)).getHexString();

@@ -616,7 +616,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
-      mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro); // ex.: teto do túnel some
+      mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // ex.: teto do túnel some, furo na frente do jogador
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.chefe?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.pontosDeColeta.atualizar(segundosDesdeUltimoQuadro);

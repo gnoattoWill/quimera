@@ -9,7 +9,6 @@ import * as THREE from 'three';
 import { criarGeometriaDoContorno } from './geometriaFacetada.js';
 import { OPCOES_DOS_MAPAS, criarCenaDoMapa, adicionarAguaEmVolta, COR_DA_AGUA_FUNDA } from './cenario.js';
 import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
 import { criarPontosDeColeta } from './materiais.js';
@@ -18,6 +17,7 @@ import { montarGrade, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO } from '.
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
 import { GRADE_PADRAO_DO_CERRADO, PONTOS_PADRAO_DO_CERRADO } from './gradePadraoDoCerrado.js';
 import { lerMapa } from './mapasEditados.js';
+import { aplicarFuroNaFrenteDoJogador, atualizarFuroNaFrenteDoJogador } from './furoNaFrenteDoJogador.js';
 
 export const ID_DO_MAPA_DO_CERRADO = 'cerrado';
 const TAMANHO_DO_MAPA = GRADE_PADRAO_DO_CERRADO.length; // 64 quadradinhos de 1 m
@@ -39,7 +39,7 @@ const CAPIM_ALTO = new THREE.Color(0xc8bc84);
 const CORES = {
   chao: [0x86583a, 0x7c5034], // quadriculado de 1 m, bem suave
   chaoDaCaverna: 0x4a3638,
-  aguaRasa: 0x3a8a86, aguaFunda: COR_DA_AGUA_FUNDA,
+  aguaRasa: 0x5aa89a, aguaFunda: COR_DA_AGUA_FUNDA,
   ladoDaPlataforma: 0x7a5444, // pedra de ferro oxidado
   topoDaPlataforma: Array.from({ length: 9 }, (_, i) => CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, i / 8).getHex()),
   topoDaRampa: 0xb08a58, ladoDaRampa: 0x8a6440,
@@ -88,15 +88,20 @@ export function criarMapaDoCerrado() {
 
   // ----- Blocos da grade: uma malha (e um contorno) por cor -----
   const { geometriasPorCor, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES);
-  const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
+  // Os blocos altos (e o contorno deles) ficam transparentes na frente do jogador
+  // (furoNaFrenteDoJogador.js); o chão e a água não precisam
+  const materialDoContorno = aplicarFuroNaFrenteDoJogador(obterMaterialDoContorno(OPCOES_DOS_MAPAS).clone());
   for (const [cor, geometria] of geometriasPorCor) {
-    cena.add(new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS)));
-    if (CORES_SEM_CONTORNO.includes(cor)) continue;
+    if (CORES_SEM_CONTORNO.includes(cor)) {
+      cena.add(new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS)));
+      continue;
+    }
+    cena.add(new THREE.Mesh(geometria, aplicarFuroNaFrenteDoJogador(obterMaterial(cor, OPCOES_DOS_MAPAS).clone())));
     cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
   }
 
   // ----- Teto das cavernas: material próprio, fica quase transparente com o jogador embaixo -----
-  const materialDoTeto = aplicarCurvaturaDoMundo(obterMaterial(CORES.teto, OPCOES_DOS_MAPAS).clone());
+  const materialDoTeto = aplicarFuroNaFrenteDoJogador(obterMaterial(CORES.teto, OPCOES_DOS_MAPAS).clone());
   materialDoTeto.transparent = true;
   let teto = null;
   let contornoDoTeto = null;
@@ -153,8 +158,9 @@ export function criarMapaDoCerrado() {
       chefe.reiniciar();
       aplicarTeto(1);
     },
-    // A cada quadro: debaixo da terra, o teto fica quase invisível e a luz diminui
-    atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
+    // A cada quadro: furo na frente do jogador; debaixo da terra, o teto fica quase invisível e a luz diminui
+    atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera) {
+      if (camera) atualizarFuroNaFrenteDoJogador(camera, posicaoDoJogador);
       const opacidadeDesejada = estaNaCaverna(posicaoDoJogador.x, posicaoDoJogador.z) ? OPACIDADE_DO_TETO_POR_DENTRO : 1;
       if (Math.abs(opacidadeDoTeto - opacidadeDesejada) < 0.002) {
         if (opacidadeDoTeto !== opacidadeDesejada) aplicarTeto(opacidadeDesejada);
