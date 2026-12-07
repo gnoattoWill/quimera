@@ -1608,8 +1608,7 @@ html, body {
   font: 13px sans-serif;
   color: #f0c070;
 }
-/* Amostra da textura no editor: a imagem de 16 px ampliada sem borrar */
+/* Amostra da textura no editor: o próprio SVG */
 .amostraDaTextura {
   background-size: cover;
-  image-rendering: pixelated;
 }

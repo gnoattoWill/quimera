@@ -21,11 +21,12 @@ import { lerMapa } from './mapasEditados.js';
 import { aplicarFuroNaFrenteDoJogador, atualizarFuroNaFrenteDoJogador } from './furoNaFrenteDoJogador.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { obterTexturaDoMapa } from './texturasDoMapa.js';
+import { adicionarCeuDoCerrado, COR_DO_HORIZONTE_DO_CERRADO } from './ceu.js';
 
 export const ID_DO_MAPA_DO_CERRADO = 'cerrado';
 const TAMANHO_DO_MAPA = GRADE_PADRAO_DO_CERRADO.length; // 64 quadradinhos de 1 m
 const LIMITE_DO_MAPA = TAMANHO_DO_MAPA / 2 - 0.4; // a beira da ilha
-const COR_DO_CEU = 0x4a2416; // fuligem alaranjada
+// Céu: skybox de fuligem (ceu.js); a neblina tem a cor do horizonte dele
 const INICIO_DA_NEBLINA = 16;
 const FIM_DA_NEBLINA = 40;
 const ESPESSURA_DO_CONTORNO_DO_CENARIO = 0.04;
@@ -43,9 +44,8 @@ const CORES = {
   chao: [0x86583a, 0x7c5034], // quadriculado de 1 m, bem suave
   chaoDaCaverna: 0x4a3638,
   aguaRasa: 0x5aa89a, aguaFunda: COR_DA_AGUA_FUNDA,
-  ladoDaPlataforma: 0x7a5444, // pedra de ferro oxidado
   topoDaPlataforma: Array.from({ length: 9 }, (_, i) => CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, i / 8).getHex()),
-  topoDaRampa: 0xb08a58, ladoDaRampa: 0x8a6440,
+  topoDaRampa: 0xb08a58,
   teto: 0x6e5a52,
 };
 // Cores grandes e planas não ganham contorno (economiza e não muda o visual)
@@ -82,12 +82,13 @@ export function criarMapaDoCerrado() {
   const grade = montarGrade(linhas);
   const pontosDoTipo = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).map(([, coluna, linha]) => acharLugarLivre(grade, coluna, linha));
   const cena = criarCenaDoMapa({
-    corDoCeu: COR_DO_CEU, inicioDaNeblina: INICIO_DA_NEBLINA, fimDaNeblina: FIM_DA_NEBLINA,
+    corDoCeu: COR_DO_HORIZONTE_DO_CERRADO, inicioDaNeblina: INICIO_DA_NEBLINA, fimDaNeblina: FIM_DA_NEBLINA,
     corDaLuzAmbiente: 0x8a5a4a, corDoSol: 0xffa870,
   });
   const luzes = cena.children.filter((filho) => filho.isLight);
   const intensidadesNormais = luzes.map((luz) => luz.intensity);
-  adicionarAguaEmVolta(cena, TAMANHO_DO_MAPA); // é uma ilha: sem paredes em volta
+  adicionarAguaEmVolta(cena, TAMANHO_DO_MAPA);
+  adicionarCeuDoCerrado(cena); // skybox de fuligem (ceu.js) // é uma ilha: sem paredes em volta
 
   // ----- Blocos da grade: uma malha (e um contorno) por cor -----
   const { geometriasPorCor, geometriasPorTextura, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES, texturas);

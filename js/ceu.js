@@ -1,0 +1,148 @@
+// Céu dos mapas (skybox): uma faixa pintada uma vez num canvas e posta por dentro de um
+// cilindro enorme que acompanha a câmera (fica "infinitamente longe": não se aproxima quando
+// o jogador anda, só gira junto com a vista). Acima do cilindro, o fundo é a cor do alto do céu.
+// Por que um cilindro e não uma esfera: com a câmera olhando para baixo e o mundo curvado,
+// o céu visível fica numa faixa estreita (mais ou menos de 30° a 5° abaixo da linha reta); o
+// cilindro põe a imagem inteira nessa faixa, com mais detalhe.
+// Cerrado de fuligem (GDD 13.1): faixa laranja no horizonte, sol baixo e enorme, nuvens de fumaça,
+// chapadas ao longe e céu escuro em cima.
+// A cor da neblina dos mapas é a do horizonte: o chão longe some na mesma cor do céu atrás dele.
+import * as THREE from 'three';
+
+const LARGURA_DO_CEU = 2048; // pixels (a volta inteira)
+const ALTURA_DO_CEU = 256; // pixels
+const RAIO_DO_CEU = 50; // metros (a câmera enxerga até 60)
+// Ângulos (graus, para cima da linha reta) que a imagem cobre, de baixo para cima
+const ANGULO_DE_BAIXO = -36;
+const ANGULO_DE_CIMA = 16;
+const ANGULO_DO_HORIZONTE = -27; // onde o chão curvado some
+const ALTURA_DE_BAIXO = RAIO_DO_CEU * Math.tan(THREE.MathUtils.degToRad(ANGULO_DE_BAIXO));
+const ALTURA_DE_CIMA = RAIO_DO_CEU * Math.tan(THREE.MathUtils.degToRad(ANGULO_DE_CIMA));
+
+// Linha da imagem (de cima para baixo) de um ângulo
+function linhaDoAngulo(angulo) {
+  const altura = RAIO_DO_CEU * Math.tan(THREE.MathUtils.degToRad(angulo));
+  return ((ALTURA_DE_CIMA - altura) / (ALTURA_DE_CIMA - ALTURA_DE_BAIXO)) * ALTURA_DO_CEU;
+}
+const HORIZONTE = linhaDoAngulo(ANGULO_DO_HORIZONTE);
+
+// Cores do céu do Cerrado
+export const COR_DO_HORIZONTE_DO_CERRADO = 0x8a4024; // também é a cor da neblina
+const COR_DO_ALTO_DO_CERRADO = 0x1c0c16; // lá em cima: roxo quase preto
+const CORES_DO_CERRADO = {
+  alto: '#' + new THREE.Color(COR_DO_ALTO_DO_CERRADO).getHexString(),
+  meio: '#4a1a1e',
+  horizonte: '#' + new THREE.Color(COR_DO_HORIZONTE_DO_CERRADO).getHexString(),
+  brilho: '#c8642e', // faixa acesa logo acima do horizonte
+  sol: '#ffd89a',
+  nuvem: 'rgba(40, 14, 16, 0.6)',
+  chapada: '#6a2e1c',
+};
+
+// Sorteio com semente (o céu sai sempre igual)
+function criarSorteio(semente) {
+  let estado = semente;
+  return () => {
+    estado = (estado * 1664525 + 1013904223) % 4294967296;
+    return estado / 4294967296;
+  };
+}
+
+// Desenha uma forma 3 vezes (deslocada uma volta para cada lado) para emendar no fim da volta
+function desenharDandoAVolta(desenhar) {
+  for (const deslocamento of [-LARGURA_DO_CEU, 0, LARGURA_DO_CEU]) desenhar(deslocamento);
+}
+
+function pintarCeu(contexto, cores) {
+  const sorteio = criarSorteio(2024);
+  // Degradê: alto → meio → brilho → horizonte
+  const degrade = contexto.createLinearGradient(0, 0, 0, HORIZONTE);
+  degrade.addColorStop(0, cores.alto);
+  degrade.addColorStop(linhaDoAngulo(-8) / HORIZONTE, cores.meio);
+  degrade.addColorStop(linhaDoAngulo(-21) / HORIZONTE, cores.brilho);
+  degrade.addColorStop(1, cores.horizonte);
+  contexto.fillStyle = degrade;
+  contexto.fillRect(0, 0, LARGURA_DO_CEU, HORIZONTE);
+  // Abaixo do horizonte: a cor da neblina
+  contexto.fillStyle = cores.horizonte;
+  contexto.fillRect(0, HORIZONTE, LARGURA_DO_CEU, ALTURA_DO_CEU - HORIZONTE);
+
+  // Sol baixo, com brilho em volta (na frente da câmera no começo da missão, que olha para o norte)
+  const solX = LARGURA_DO_CEU * 0.53;
+  const solY = linhaDoAngulo(-13);
+  desenharDandoAVolta((deslocamento) => {
+    const brilho = contexto.createRadialGradient(solX + deslocamento, solY, 6, solX + deslocamento, solY, 70);
+    brilho.addColorStop(0, 'rgba(255, 190, 110, 0.6)');
+    brilho.addColorStop(1, 'rgba(255, 150, 80, 0)');
+    contexto.fillStyle = brilho;
+    contexto.fillRect(solX + deslocamento - 70, solY - 70, 140, 140);
+    contexto.beginPath();
+    contexto.arc(solX + deslocamento, solY, 11, 0, Math.PI * 2);
+    contexto.fillStyle = cores.sol;
+    contexto.fill();
+  });
+
+  // Nuvens de fumaça: faixas compridas e achatadas
+  for (let i = 0; i < 30; i++) {
+    const x = sorteio() * LARGURA_DO_CEU;
+    const y = linhaDoAngulo(-22 + sorteio() * 30);
+    const largura = 60 + sorteio() * 140;
+    const altura = 3 + sorteio() * 4;
+    desenharDandoAVolta((deslocamento) => {
+      contexto.beginPath();
+      contexto.ellipse(x + deslocamento, y, largura / 2, altura / 2, 0, 0, Math.PI * 2);
+      contexto.fillStyle = cores.nuvem;
+      contexto.fill();
+    });
+  }
+
+  // Chapadas ao longe: morros de topo reto encostados no horizonte
+  contexto.fillStyle = cores.chapada;
+  let x = 0;
+  while (x < LARGURA_DO_CEU) {
+    const largura = 60 + sorteio() * 180;
+    const altura = 6 + sorteio() * 18;
+    const rampa = 8 + sorteio() * 16;
+    const inicio = x;
+    desenharDandoAVolta((deslocamento) => {
+      contexto.beginPath();
+      contexto.moveTo(inicio + deslocamento, HORIZONTE + 2);
+      contexto.lineTo(inicio + rampa + deslocamento, HORIZONTE - altura);
+      contexto.lineTo(inicio + largura - rampa + deslocamento, HORIZONTE - altura);
+      contexto.lineTo(inicio + largura + deslocamento, HORIZONTE + 2);
+      contexto.fill();
+    });
+    x += largura + sorteio() * 120;
+  }
+}
+
+// Peças do céu (feitas uma vez e reaproveitadas por todos os mapas)
+let materialDoCeu = null;
+let geometriaDoCeu = null;
+function prepararCeu() {
+  const canvas = document.createElement('canvas');
+  canvas.width = LARGURA_DO_CEU;
+  canvas.height = ALTURA_DO_CEU;
+  pintarCeu(canvas.getContext('2d'), CORES_DO_CERRADO);
+  const textura = new THREE.CanvasTexture(canvas);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  // Por dentro do cilindro, sem neblina e atrás de tudo
+  materialDoCeu = new THREE.MeshBasicMaterial({ map: textura, side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false });
+  geometriaDoCeu = new THREE.CylinderGeometry(RAIO_DO_CEU, RAIO_DO_CEU, ALTURA_DE_CIMA - ALTURA_DE_BAIXO, 48, 1, true);
+  geometriaDoCeu.translate(0, (ALTURA_DE_CIMA + ALTURA_DE_BAIXO) / 2, 0);
+}
+
+// Põe o céu do Cerrado na cena: o fundo vira a cor do alto e o cilindro segue a câmera
+export function adicionarCeuDoCerrado(cena) {
+  if (!materialDoCeu) prepararCeu();
+  cena.background = new THREE.Color(COR_DO_ALTO_DO_CERRADO);
+  const ceu = new THREE.Mesh(geometriaDoCeu, materialDoCeu);
+  ceu.renderOrder = -10; // desenhado primeiro: todo o resto fica na frente
+  ceu.frustumCulled = false;
+  ceu.onBeforeRender = (renderizador, cenaDesenhada, camera) => {
+    ceu.position.copy(camera.position);
+    ceu.updateMatrixWorld();
+  };
+  cena.add(ceu);
+  return ceu;
+}
