@@ -299,7 +299,7 @@ export function recarregarArmas(combate) {
 
 // Quem pode ser travado: inimigos de pé e visíveis, até a distância máxima
 function podeSerTravado(alvo, posicao, distanciaMaxima) {
-  if (alvo.podeSerAcertado === false) return false;
+  if (alvo.podeSerAcertado === false || alvo.naoTravaAMira) return false; // árvores: só apanham
   return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) <= distanciaMaxima;
 }
 

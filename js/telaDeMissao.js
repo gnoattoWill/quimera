@@ -31,7 +31,7 @@ import { NOMES_DOS_ITENS } from './itens.js';
 import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
-import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada } from './escalada.js';
+import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada, largarDaParede } from './escalada.js';
 import {
   criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
@@ -163,6 +163,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     limiteDoMapa: 0,
     obstaculos: [],
     mobsDoMapa: null,
+    // Ataque do chefe acertou a área (x, z, raio): as árvores ali caem de uma vez (arvores.js)
+    derrubarArvores(x, z, raio, origemX, origemZ) {
+      mapa?.arvoresDoMapa?.derrubarNaArea(x, z, raio, origemX, origemZ);
+    },
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false) {
@@ -223,6 +227,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       for (const ponto of novoMapa.pontosDeColeta.pontos) {
         ponto.aoSoltarMaterial = (tipos) => entregarItens(tipos);
       }
+      // Árvore derrubada: tremidinha e, se o jogador estava escalando ela, ele cai
+      if (novoMapa.arvoresDoMapa) {
+        novoMapa.arvoresDoMapa.aoDerrubar = (arvore) => {
+          tremerCamera(0.12);
+          const posicao = jogador.modelo.position;
+          if (Math.abs(posicao.x - arvore.x) < 1.1 && Math.abs(posicao.z - arvore.z) < 1.1) largarDaParede(jogador, combate);
+        };
+      }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
         chefe.aoLevarGolpe = (dano) => {
@@ -248,7 +260,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     contextoDosInimigos.limiteDoMapa = mapa.limite;
     contextoDosInimigos.obstaculos = mapa.obstaculos;
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
-    alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos];
+    alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos, ...(mapa.arvoresDoMapa?.arvores || [])];
     if (mapa.chefe) alvosDaMira.push(mapa.chefe);
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
@@ -663,6 +675,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // ex.: teto da caverna some
+      mapa.arvoresDoMapa?.atualizar(segundosDesdeUltimoQuadro, camera); // balanço e queda das árvores
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.chefe?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.pontosDeColeta.atualizar(segundosDesdeUltimoQuadro);
