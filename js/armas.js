@@ -39,7 +39,7 @@ export const TIPOS_DE_DANO = {
 
 // Tipos de arma. icone: reserva da grade (os menus usam a miniatura 3D). custoParaCriar: o que
 // o Ferreiro precisa para forjar (null = não se forja). parteComum / parteRara: partes do chefe
-// usadas nas melhorias. maos: 1 ou 2. tipoDeDano: do golpe. custoDeStamina: multiplica o do golpe
+// usadas nas melhorias. maos: 1 ou 2. tipoDeDano: do golpe.
 // (as de 2 mãos gastam mais; a velocidade é a mesma, decisão do dono).
 // tiro (só armas de fogo, com a mira travada): dano (multiplica o da arma), tipoDeDano, gasto de
 // durabilidade, velocidade da bala, raio da área (0 = um alvo) e distância da boca do cano até o
@@ -53,30 +53,30 @@ export const TIPOS_DE_DANO = {
 export const TIPOS_DE_ARMA = {
   facao: {
     nome: 'Facão', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
-    maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 150, custoDeStamina: 1, tiro: null,
+    maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 150, tiro: null,
     golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
   },
   facaoDoCapelobo: {
     nome: 'Facão do Capelobo', icone: '🗡️', danoBase: 55,
     custoParaCriar: { garraDoCapelobo: 2 }, // o Pelo do Capelobo saiu do jogo (decisão do dono)
     parteComum: 'garraDoCapelobo', parteRara: null,
-    maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 180, custoDeStamina: 1, tiro: null,
+    maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 180, tiro: null,
     golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
   },
   espadao: {
     nome: 'Espadão', icone: '⚔️', danoBase: 70, custoParaCriar: { sucataDeLatao: 6 }, parteComum: null, parteRara: null,
-    maos: 2, tipoDeDano: 'cortante', durabilidadeMaxima: 160, custoDeStamina: 1.75, tiro: null,
+    maos: 2, tipoDeDano: 'cortante', durabilidadeMaxima: 160, tiro: null,
     golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'horizontal', 'estocada'], inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
   },
   pistola: {
     nome: 'Pistola de pederneira', icone: '🔫', danoBase: 35, custoParaCriar: { sucataDeLatao: 4 }, parteComum: null, parteRara: null,
-    maos: 1, tipoDeDano: 'contundente', durabilidadeMaxima: 120, custoDeStamina: 1,
+    maos: 1, tipoDeDano: 'contundente', durabilidadeMaxima: 120,
     tiro: { dano: 2.5, tipoDeDano: 'perfurante', gasto: 8, velocidade: 32, raioDaArea: 0, distanciaDaBoca: 1.0 },
     golpe: 'coronhada', inclinacao: 0, abertura: 0, giro: 0, escala: 1.4,
   },
   canhao: {
     nome: 'Canhão-tacape', icone: '💣', danoBase: 65, custoParaCriar: { sucataDeLatao: 8 }, parteComum: null, parteRara: null,
-    maos: 2, tipoDeDano: 'contundente', durabilidadeMaxima: 160, custoDeStamina: 1.75,
+    maos: 2, tipoDeDano: 'contundente', durabilidadeMaxima: 160,
     tiro: { dano: 3, tipoDeDano: 'contundente', gasto: 16, velocidade: 20, raioDaArea: 2.2, distanciaDaBoca: 1.5 },
     golpe: 'clava', inclinacao: -0.25, abertura: 0.1, giro: 0, deslocamentoNoCabo: 0,
   },

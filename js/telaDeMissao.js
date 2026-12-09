@@ -15,7 +15,7 @@
 // chefe (ou null) e,
 // se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
-// - toque rápido = golpe (mãos se revezando, gasta stamina);
+// - toque rápido = golpe (mãos se revezando);
 // - deslizar para cima = travar a mira; para baixo = destravar;
 //   para os lados = com a mira travada, trocar o alvo;
 // - arrastar = andar; pinça = zoom.
@@ -52,9 +52,9 @@ import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada
 import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
-  atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
+  atualizarCombate, medirMultiplicadorDeVelocidade,
   travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens,
-  STAMINA_MAXIMA, equiparArmasNoCombate, acertarTiro, recarregarArmas, tentarAtaquePesado,
+  equiparArmasNoCombate, acertarTiro, recarregarArmas, tentarAtaquePesado,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
@@ -118,7 +118,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const hud = document.getElementById('hudDoCombate');
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const textoDaVida = document.getElementById('textoDaVida');
-  const preenchimentoDaStamina = document.getElementById('preenchimentoDaStamina');
   const marcadorDaMira = document.getElementById('marcadorDaMira');
   const camadaDosNumeros = document.getElementById('numerosDeDano');
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
@@ -379,9 +378,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     preenchimentoDaVida.style.width = proporcaoDaVida * 100 + '%';
     preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
     textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + combate.vidaMaxima;
-    // Stamina: fica laranja piscando quando os golpes já podem errar
-    preenchimentoDaStamina.style.width = (combate.stamina / STAMINA_MAXIMA) * 100 + '%';
-    preenchimentoDaStamina.classList.toggle('staminaBaixa', medirChanceDeAcerto(combate) < 1);
   }
 
   function lancarBala(tiro) {
@@ -538,7 +534,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   // Número de dano subindo e sumindo em cima do que levou o golpe.
-  // estilo: 'leve' (dano normal), 'carne' (item pego) ou 'errou' (golpe que errou)
+  // estilo: 'leve' (dano normal), 'carne' (item pego) ou 'errou' (texto cinza, ex.: o chefe que falhou)
   // alturaDoChao: altura dos pés de quem levou (andares); sem ela, o chão perto da altura do jogador
   function mostrarNumeroDeDano(dano, x, altura, z, estilo = 'leve', alturaDoChao = obterAlturaDoChao(x, z, jogador.modelo.position.y)) {
     pontoNaTela.set(x, alturaDoChao + altura, z).project(camera);
@@ -580,10 +576,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // Arma chegou a zero de durabilidade: aviso e o HUD fica vermelho
     combate.aoQuebrarArma = (arma) => {
       mostrarAvisoDeGesto(TIPOS_DE_ARMA[arma.tipo].nome + ' quebrou!');
-    };
-    // Golpe que errou por falta de stamina: "ERROU!" cinza em cima do alvo
-    combate.aoErrar = (alvo) => {
-      mostrarNumeroDeDano('ERROU!', alvo.x, alvo.alturaDoNumero ?? 1.6, alvo.z, 'errou');
     };
   }
 

@@ -29,6 +29,12 @@ const COR_DAS_GARRAS = 0xe0d4b8; // osso
 const COR_DO_LATAO = 0xc8963a;
 const COR_DA_LINGUA = 0xc03a6a;
 const COR_DOS_OLHOS = 0xff5a2a;
+// Fúria (GDD 12.1): olhos vermelhos e crina avermelhada
+const COR_DOS_OLHOS_NA_FURIA = 0xff1408;
+const COR_DA_CRINA_NA_FURIA = 0xc8544a;
+// Partes quebradas (GDD 12.1): garra do meio fica um toco; rabo fica curto
+const ESCALA_DA_GARRA_QUEBRADA = 0.35;
+const ESCALA_DO_RABO_QUEBRADO = [1, 0.7, 0.45];
 
 export const ESCALA_DO_CAPELOBO = 1.2;
 const ALTURA_DO_QUADRIL = 1.05;
@@ -211,7 +217,11 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   const cabeca = criarJunta(0, 0.26, 0.06);
   pescoco.add(cabeca);
   adicionarPecaComContorno(cabeca, 'capelobo-cabeca', criarCabeca, obterMaterial(COR_DO_FOCINHO, opcoes), opcoes, CONTORNO_DA_CABECA);
-  adicionarPecaComContorno(cabeca, 'capelobo-anel-do-focinho', criarAnelDoFocinho, latao, opcoes, CONTORNO_DOS_DETALHES);
+  // O anel fica num grupo próprio (fora da junção de peças): cai quando a cabeça quebra
+  const anelDoFocinho = new THREE.Group();
+  anelDoFocinho.userData.naoJuntarAsPecas = true;
+  adicionarPecaComContorno(anelDoFocinho, 'capelobo-anel-do-focinho', criarAnelDoFocinho, latao, opcoes, CONTORNO_DOS_DETALHES);
+  cabeca.add(anelDoFocinho);
   for (const lado of [-1, 1]) {
     // Olhos pequenos que brilham no escuro
     adicionarFolhaComContorno(cabeca, 'capelobo-olho-' + lado, criarPontosDoOlho(lado), obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: COR_DOS_OLHOS }), opcoes, 1.35, [-lado * 0.006, 0, 0]);
@@ -226,6 +236,7 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   const ombros = [];
   const cotovelos = [];
   const maos = [];
+  const garrasDoMeio = [];
   for (const lado of [-1, 1]) {
     const ombro = criarJunta(lado * 0.52, 0.82, 0);
     adicionarPecaComContorno(ombro, 'capelobo-braco', criarBraco, pelo, opcoes, CONTORNO_DO_CORPO);
@@ -238,6 +249,7 @@ export function criarModeloDoCapelobo(opcoes = {}) {
       const garra = criarJunta(posicaoX, -0.2, 0.02);
       adicionarPecaComContorno(garra, 'capelobo-garra-' + comprimento, () => criarGeometriaDaGarra(comprimento), osso, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
       mao.add(garra);
+      if (posicaoX === 0) garrasDoMeio.push(garra);
     }
     cotovelo.add(mao);
     ombro.add(cotovelo);
@@ -287,7 +299,34 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   modelo.scale.setScalar(ESCALA_DO_CAPELOBO);
   const grupoDeFora = new THREE.Group();
   grupoDeFora.add(modelo);
-  return { modelo: grupoDeFora, partes, machucados };
+
+  // Fúria: troca o material dos olhos e da crina (depois de juntar, nas peças já juntas)
+  const olhosNormais = obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: COR_DOS_OLHOS });
+  const olhosNaFuria = obterMaterial(COR_DOS_OLHOS_NA_FURIA, opcoes, { brilho: COR_DOS_OLHOS_NA_FURIA });
+  const crinaNaFuria = obterMaterial(COR_DA_CRINA_NA_FURIA, opcoes);
+  const pecasDosOlhos = [];
+  const pecasDaCrina = [];
+  modelo.traverse((peca) => {
+    if (peca.material === olhosNormais) pecasDosOlhos.push(peca);
+    if (peca.material === crina) pecasDaCrina.push(peca);
+  });
+  function mostrarFuria(estaFurioso) {
+    for (const peca of pecasDosOlhos) peca.material = estaFurioso ? olhosNaFuria : olhosNormais;
+    for (const peca of pecasDaCrina) peca.material = estaFurioso ? crinaNaFuria : crina;
+  }
+
+  // Partes que quebram: cabeça (o anel cai), patas (a garra do meio vira toco), rabo (encurta)
+  function mostrarParteQuebrada(nomeDaParte, estaQuebrada) {
+    if (nomeDaParte === 'cabeca') anelDoFocinho.visible = !estaQuebrada;
+    const garra = nomeDaParte === 'pataDireita' ? garrasDoMeio[0] : nomeDaParte === 'pataEsquerda' ? garrasDoMeio[1] : null;
+    if (garra) garra.scale.set(1, estaQuebrada ? ESCALA_DA_GARRA_QUEBRADA : 1, estaQuebrada ? ESCALA_DA_GARRA_QUEBRADA : 1);
+    if (nomeDaParte === 'rabo') {
+      if (estaQuebrada) cauda.scale.set(...ESCALA_DO_RABO_QUEBRADO);
+      else cauda.scale.set(1, 1, 1);
+    }
+  }
+
+  return { modelo: grupoDeFora, partes, machucados, mostrarFuria, mostrarParteQuebrada };
 }
 
 // Onde os machucados aparecem, na ordem (os primeiros aparecem com pouco dano).
@@ -318,11 +357,20 @@ function listarLocaisDosMachucados(partes) {
 // - lingua: quanto a língua está esticada; mira: cabeça apontando para a frente (ataque da língua);
 // - puxaDireita / puxaEsquerda: braço puxado para trás, tronco torcido (preparo da garra rápida);
 // - patadaDireita / patadaEsquerda: braço jogado para a frente e atravessado (a patada);
-// - cansaco: pouca vida, cansado: mais curvado, cabeça e braços caídos, ofegando
-//   (faseDoOfego: o peito sobe e desce rápido no ritmo do bafo).
+// - cansaco: humor cansado: mais curvado, cabeça e braços caídos, ofegando
+//   (faseDoOfego: o peito sobe e desce no ritmo do bafo);
+// - rabada: agachado com o rabo erguido e o tronco torcido (preparo e giro da rabada);
+// - preparoTapaDireita / preparoTapaEsquerda: braço cruzado na frente do corpo (preparo da patada de lado);
+// - tapaDireita / tapaEsquerda: braço varrendo para fora, de costas da mão (patada de lado);
+// - ruge: em pé, peito estufado, cabeça para cima e braços abertos (rugido da fúria);
+// - manca: vida baixa: passada torta, quadril caindo de um lado;
+// - tropeco: perdeu o equilíbrio (parte machucada): joelho dobra, tronco cai para a frente;
+// - dorme: encolhido no chão, cabeça nos braços, rabo enrolado.
 export function posarCapelobo(partes, {
   fasePasso = 0, corrida = 0, ergue = 0, crava = 0, tremida = 0, investida = 0, lingua = 0, mira = 0,
   puxaDireita = 0, puxaEsquerda = 0, patadaDireita = 0, patadaEsquerda = 0, cansaco = 0, faseDoOfego = 0,
+  rabada = 0, preparoTapaDireita = 0, preparoTapaEsquerda = 0, tapaDireita = 0, tapaEsquerda = 0,
+  ruge = 0, manca = 0, tropeco = 0, dorme = 0,
 }) {
   const balanco = Math.sin(fasePasso);
   const ofego = Math.sin(faseDoOfego) * cansaco; // -1 a 1: peito enchendo e esvaziando
@@ -330,41 +378,55 @@ export function posarCapelobo(partes, {
   const sacudida = Math.sin(tremida * 40) * 0.08 * tremida;
 
   // Pernas: passada e agachamento (crava e investida abaixam o corpo)
-  const agachado = 0.35 * crava + 0.5 * investida + 0.2 * ergue + 0.12 * cansaco; // cansado: joelhos mais dobrados
-  partes.pernaDireita.rotation.x = POSE_BASE.perna + balanco * passada - agachado;
+  const agachado = 0.35 * crava + 0.5 * investida + 0.2 * ergue + 0.12 * cansaco // cansado: joelhos mais dobrados
+    + 0.3 * rabada + 0.25 * tropeco + 0.75 * dorme - 0.1 * ruge;
+  // Mancando: a perna direita (machucada) dá passo curto e o corpo cai quando pisa nela
+  const passadaDaDireita = passada * (1 - 0.6 * manca);
+  const pisaNaMachucada = Math.max(0, balanco) * manca;
+  partes.pernaDireita.rotation.x = POSE_BASE.perna + balanco * passadaDaDireita - agachado - 0.5 * tropeco;
   partes.pernaEsquerda.rotation.x = POSE_BASE.perna - balanco * passada - agachado;
-  partes.joelhoDireito.rotation.x = POSE_BASE.joelho + Math.max(0, -balanco) * passada + agachado * 1.6;
+  partes.joelhoDireito.rotation.x = POSE_BASE.joelho + Math.max(0, -balanco) * passadaDaDireita + agachado * 1.6 + 0.5 * tropeco;
   partes.joelhoEsquerdo.rotation.x = POSE_BASE.joelho + Math.max(0, balanco) * passada + agachado * 1.6;
   partes.peDireito.rotation.x = POSE_BASE.pe - agachado * 0.6;
   partes.peEsquerdo.rotation.x = POSE_BASE.pe - agachado * 0.6;
-  partes.quadril.position.y = ALTURA_DO_QUADRIL - 0.28 * agachado + Math.abs(Math.cos(fasePasso)) * 0.05 * corrida;
-  partes.quadril.rotation.y = balanco * 0.08 * corrida;
+  partes.quadril.position.y = ALTURA_DO_QUADRIL - 0.28 * agachado + Math.abs(Math.cos(fasePasso)) * 0.05 * corrida
+    - 0.08 * pisaNaMachucada - 0.12 * dorme;
+  partes.quadril.rotation.y = balanco * 0.08 * corrida - 0.5 * rabada;
+  partes.quadril.rotation.z = -0.1 * pisaNaMachucada + 0.12 * tropeco + 0.15 * dorme;
 
   // Tronco: curvado; mais baixo na investida e na cravada, ereto em pé
   partes.tronco.rotation.x = POSE_BASE.tronco + 0.06 * corrida + 0.35 * crava + 0.85 * investida - 0.25 * ergue + sacudida
-    + 0.18 * cansaco + 0.05 * ofego + Math.sin(fasePasso) * 0.06 * investida; // de quatro: o tronco sobe e desce galopando
-  // Garra rápida: torce o tronco para trás do lado que puxa e para a frente do lado que bate
-  partes.tronco.rotation.y = 0.35 * (patadaDireita - puxaDireita) - 0.35 * (patadaEsquerda - puxaEsquerda);
-  partes.tronco.rotation.z = sacudida * 0.6;
-  partes.tronco.scale.set(1 + 0.04 * ofego, 1, 1 + 0.05 * ofego); // peito enche e esvazia
-  partes.pescoco.rotation.x = POSE_BASE.pescoco - 0.55 * investida + 0.2 * crava + 0.12 * cansaco;
-  partes.cabeca.rotation.x = POSE_BASE.cabeca - 0.35 * mira - 0.3 * investida + 0.15 * cansaco - 0.08 * ofego;
+    + 0.18 * cansaco + 0.05 * ofego + Math.sin(fasePasso) * 0.06 * investida // de quatro: o tronco sobe e desce galopando
+    + 0.25 * rabada - 0.45 * ruge + 0.45 * tropeco + 0.55 * dorme;
+  // Garra rápida: torce o tronco para trás do lado que puxa e para a frente do lado que bate.
+  // Rabada: torce para o lado contrário do quadril (o rabo fica "armado").
+  partes.tronco.rotation.y = 0.35 * (patadaDireita - puxaDireita) - 0.35 * (patadaEsquerda - puxaEsquerda)
+    + 0.6 * rabada + 0.3 * (preparoTapaDireita - tapaDireita) - 0.3 * (preparoTapaEsquerda - tapaEsquerda);
+  partes.tronco.rotation.z = sacudida * 0.6 + 0.08 * Math.sin(fasePasso) * manca - 0.15 * tropeco;
+  partes.tronco.scale.set(1 + 0.04 * ofego + 0.06 * ruge, 1, 1 + 0.05 * ofego + 0.06 * ruge); // peito enche e esvazia
+  partes.pescoco.rotation.x = POSE_BASE.pescoco - 0.55 * investida + 0.2 * crava + 0.12 * cansaco - 0.35 * ruge + 0.4 * dorme;
+  partes.cabeca.rotation.x = POSE_BASE.cabeca - 0.35 * mira - 0.3 * investida + 0.15 * cansaco - 0.08 * ofego
+    - 0.55 * ruge + 0.2 * tropeco + 0.3 * dorme;
 
   // Braços: balançam andando (quase tocando o chão); erguidos no aviso; cravados na frente;
   // de quatro na investida (patas no chão, galopando); puxados e jogados na garra rápida
-  for (const [ombro, cotovelo, sinal, puxa, patada] of [
-    [partes.ombroDireito, partes.cotoveloDireito, -1, puxaDireita, patadaDireita],
-    [partes.ombroEsquerdo, partes.cotoveloEsquerdo, 1, puxaEsquerda, patadaEsquerda],
+  // Patada de lado: o braço cruza na frente do corpo (preparo) e varre para fora (tapa)
+  for (const [ombro, cotovelo, sinal, puxa, patada, preparoTapa, tapa] of [
+    [partes.ombroDireito, partes.cotoveloDireito, -1, puxaDireita, patadaDireita, preparoTapaDireita, tapaDireita],
+    [partes.ombroEsquerdo, partes.cotoveloEsquerdo, 1, puxaEsquerda, patadaEsquerda, preparoTapaEsquerda, tapaEsquerda],
   ]) {
     const balancoDoBraco = (sinal === -1 ? -balanco : balanco) * passada * (0.9 + 0.5 * investida);
     ombro.rotation.x = POSE_BASE.ombro + balancoDoBraco - 2.3 * ergue - 1.45 * crava - 1.7 * investida - 0.15 * cansaco
-      + 0.9 * puxa - 1.3 * patada;
-    ombro.rotation.z = sinal * (0.12 + 0.25 * ergue - 0.06 * cansaco + 0.55 * puxa - 0.45 * patada); // patada: atravessa na frente
-    cotovelo.rotation.x = POSE_BASE.cotovelo - 0.6 * ergue + 0.1 * crava - 0.35 * investida + 0.15 * cansaco - 0.9 * puxa + 0.15 * patada;
+      + 0.9 * puxa - 1.3 * patada - 0.7 * preparoTapa - 0.9 * tapa - 0.9 * ruge - 0.4 * tropeco - 1.1 * dorme;
+    ombro.rotation.z = sinal * (0.12 + 0.25 * ergue - 0.06 * cansaco + 0.55 * puxa - 0.45 * patada // patada: atravessa na frente
+      - 0.75 * preparoTapa + 1.35 * tapa + 0.7 * ruge + 0.35 * tropeco - 0.2 * dorme);
+    cotovelo.rotation.x = POSE_BASE.cotovelo - 0.6 * ergue + 0.1 * crava - 0.35 * investida + 0.15 * cansaco - 0.9 * puxa + 0.15 * patada
+      - 0.8 * preparoTapa + 0.2 * tapa - 0.3 * ruge - 0.9 * dorme;
   }
 
-  partes.cauda.rotation.x = POSE_BASE.cauda + Math.sin(fasePasso * 0.5) * 0.08 + 0.35 * ergue + 0.1 * investida;
-  partes.cauda.rotation.y = Math.sin(fasePasso) * 0.15 * corrida;
+  partes.cauda.rotation.x = POSE_BASE.cauda + Math.sin(fasePasso * 0.5) * 0.08 + 0.35 * ergue + 0.1 * investida
+    - 0.45 * rabada - 0.25 * ruge + 0.3 * dorme;
+  partes.cauda.rotation.y = Math.sin(fasePasso) * 0.15 * corrida - 0.7 * rabada + 1.1 * dorme; // dormindo: rabo enrolado do lado
 
   // Língua: tamanho em metros do modelo (o modelo é aumentado pela escala)
   partes.lingua.visible = lingua > 0.02;

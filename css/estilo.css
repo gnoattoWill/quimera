@@ -523,35 +523,6 @@ html, body {
   color: #0c0610;
 }
 
-/* Barra de stamina logo abaixo da vida (mais fina, amarela) */
-#barraDeStamina {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 68px);
-  left: 12px;
-  right: 12px;
-  height: 12px;
-  border: 3px solid #0c0610;
-  border-radius: 6px;
-  background: #2a1a3a;
-  overflow: hidden;
-}
-
-#preenchimentoDaStamina {
-  height: 100%;
-  width: 100%;
-  background: #ffd23a;
-}
-
-/* Com pouca stamina (golpes podem errar) a barra fica laranja e pisca */
-#preenchimentoDaStamina.staminaBaixa {
-  background: #ff7a2a;
-  animation: piscarStamina 0.3s steps(2) infinite;
-}
-
-@keyframes piscarStamina {
-  to { background: #c8202a; }
-}
-
 /* Mira travada: seta vermelha girando em cima do alvo */
 #marcadorDaMira {
   position: absolute;
@@ -583,10 +554,10 @@ html, body {
   border-radius: 10px;
 }
 
-/* Efeitos dos itens consumidos no HUB: ícones embaixo da stamina, a missão toda */
+/* Efeitos dos itens consumidos no HUB: ícones embaixo da vida, a missão toda */
 #buffsAtivos {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 90px);
+  top: calc(env(safe-area-inset-top) + 74px);
   left: 12px;
   display: flex;
   gap: 6px;
