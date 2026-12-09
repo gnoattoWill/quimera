@@ -213,12 +213,147 @@ export function acharQuadradinho(grade, x, z) {
   return linha * grade.colunas + coluna;
 }
 
-// Altura do chão dentro de um quadradinho (na rampa, depende de onde está nela)
+// Altura do chão dentro de um quadradinho (na rampa, depende de onde está nela).
+// Com relevo natural (prepararRelevoNatural), a altura vem da superfície suavizada.
 export function medirAlturaNoQuadradinho(grade, indice, x, z) {
+  if (grade.relevo) return medirAlturaNoRelevo(grade, indice, x, z);
   if (grade.tipos[indice] !== TIPOS_DE_BLOCO.rampa) return grade.alturaAlta[indice];
   const dentroX = (x - grade.origemX) / TAMANHO_DO_QUADRADINHO - (indice % grade.colunas);
   const dentroZ = (z - grade.origemZ) / TAMANHO_DO_QUADRADINHO - Math.floor(indice / grade.colunas);
   // Quanto já subiu dentro do quadradinho (0 no pé, 1 no topo)
   const subida = [1 - dentroZ, dentroX, dentroZ, 1 - dentroX][grade.direcoes[indice]];
   return grade.alturaBaixa[indice] + (grade.alturaAlta[indice] - grade.alturaBaixa[indice]) * Math.min(1, Math.max(0, subida));
+}
+
+// ---------- Relevo natural (versão 0.19.11, GDD 13.1.3) ----------
+// Só no andar 0 dos mapas com relevo natural (por enquanto o Treino vertical). A grade continua
+// igual; muda a superfície onde se pisa (e que relevoNatural.js desenha):
+// - cada quadradinho vira 8 triângulos em leque em volta do centro, com 9 alturas: o centro, os
+//   4 cantos e o meio dos 4 lados;
+// - vizinhos com diferença de até 1 m (DIFERENCA_MAXIMA_DA_ENCOSTA) se juntam: o meio do lado e
+//   os cantos ficam na média deles. Assim um degrau de 1 m vira encosta (dá para subir andando)
+//   e uma escada de degraus de 1 m vira um morro;
+// - diferença maior que 1 m continua parede (paredão de rocha no desenho, escalada igual);
+// - o centro fica na altura do bloco (o topo de uma plataforma larga continua plano);
+// - só chão e plataformas se juntam: rampa, água, caverna ficam como eram.
+export const DIFERENCA_MAXIMA_DA_ENCOSTA = 1.001;
+// Cantos: 0 = noroeste, 1 = nordeste, 2 = sudeste, 3 = sudoeste.
+// Meios dos lados: 0 = norte, 1 = leste, 2 = sul, 3 = oeste.
+
+// O quadradinho entra na suavização? (chão ou plataforma; não rampa, água, caverna)
+export function entraNaEncosta(grade, indice) {
+  return grade.tipos[indice] === TIPOS_DE_BLOCO.chao;
+}
+
+// Alturas dos 4 cantos como a grade manda (na rampa, o lado de cima é mais alto)
+export function medirCantosDaGrade(grade, indice, cantos) {
+  if (grade.tipos[indice] === TIPOS_DE_BLOCO.caverna) return cantos.fill(0);
+  cantos.fill(grade.alturaBaixa[indice]);
+  if (grade.tipos[indice] === TIPOS_DE_BLOCO.rampa) {
+    const cantosDoAlto = [[0, 1], [1, 2], [2, 3], [3, 0]][grade.direcoes[indice]];
+    cantos[cantosDoAlto[0]] = grade.alturaAlta[indice];
+    cantos[cantosDoAlto[1]] = grade.alturaAlta[indice];
+  }
+  return cantos;
+}
+
+// Calcula as 9 alturas de cada quadradinho (guardadas em grade.relevo)
+export function prepararRelevoNatural(grade) {
+  const { colunas, linhas } = grade;
+  const total = colunas * linhas;
+  const cantos = new Float32Array(total * 4);
+  const meios = new Float32Array(total * 4);
+  const centros = new Float32Array(total);
+  const cantosDaGrade = [0, 0, 0, 0];
+  const indiceDe = (coluna, linha) => (coluna >= 0 && coluna < colunas && linha >= 0 && linha < linhas ? linha * colunas + coluna : -1);
+  // 1) Quem não entra na encosta: as alturas de sempre (rampa: plano inclinado)
+  for (let indice = 0; indice < total; indice++) {
+    medirCantosDaGrade(grade, indice, cantosDaGrade);
+    for (let k = 0; k < 4; k++) {
+      cantos[indice * 4 + k] = cantosDaGrade[k];
+      meios[indice * 4 + k] = (cantosDaGrade[k] + cantosDaGrade[(k + 1) % 4]) / 2;
+    }
+    centros[indice] = (cantosDaGrade[0] + cantosDaGrade[1] + cantosDaGrade[2] + cantosDaGrade[3]) / 4;
+  }
+  // 2) Meio dos lados: média com o vizinho do outro lado, se a diferença for de até 1 m
+  const PASSOS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  for (let linha = 0; linha < linhas; linha++) {
+    for (let coluna = 0; coluna < colunas; coluna++) {
+      const indice = linha * colunas + coluna;
+      if (!entraNaEncosta(grade, indice)) continue;
+      const altura = grade.alturaAlta[indice];
+      for (let lado = 0; lado < 4; lado++) {
+        const vizinho = indiceDe(coluna + PASSOS[lado][0], linha + PASSOS[lado][1]);
+        const juntaComOVizinho = vizinho >= 0 && entraNaEncosta(grade, vizinho) && Math.abs(grade.alturaAlta[vizinho] - altura) <= DIFERENCA_MAXIMA_DA_ENCOSTA;
+        meios[indice * 4 + lado] = juntaComOVizinho ? (altura + grade.alturaAlta[vizinho]) / 2 : altura;
+      }
+    }
+  }
+  // 3) Cantos: os até 4 quadradinhos que se encontram em cada ponto da grade formam grupos
+  //    (alturas em sequência, sem pulo maior que 1 m); cada um fica na média do seu grupo
+  const alturasNoPonto = [];
+  for (let linhaDoPonto = 0; linhaDoPonto <= linhas; linhaDoPonto++) {
+    for (let colunaDoPonto = 0; colunaDoPonto <= colunas; colunaDoPonto++) {
+      // Quadradinhos em volta do ponto e qual canto deles é este ponto
+      alturasNoPonto.length = 0;
+      const emVolta = [[-1, -1, 2], [0, -1, 3], [-1, 0, 1], [0, 0, 0]];
+      for (const [passoColuna, passoLinha, canto] of emVolta) {
+        const indice = indiceDe(colunaDoPonto + passoColuna, linhaDoPonto + passoLinha);
+        if (indice >= 0 && entraNaEncosta(grade, indice)) alturasNoPonto.push([grade.alturaAlta[indice], indice * 4 + canto]);
+      }
+      if (alturasNoPonto.length < 2) continue;
+      alturasNoPonto.sort((a, b) => a[0] - b[0]);
+      let inicioDoGrupo = 0;
+      for (let i = 1; i <= alturasNoPonto.length; i++) {
+        const fimDoGrupo = i === alturasNoPonto.length || alturasNoPonto[i][0] - alturasNoPonto[i - 1][0] > DIFERENCA_MAXIMA_DA_ENCOSTA;
+        if (!fimDoGrupo) continue;
+        let soma = 0;
+        for (let j = inicioDoGrupo; j < i; j++) soma += alturasNoPonto[j][0];
+        for (let j = inicioDoGrupo; j < i; j++) cantos[alturasNoPonto[j][1]] = soma / (i - inicioDoGrupo);
+        inicioDoGrupo = i;
+      }
+    }
+  }
+  for (let indice = 0; indice < total; indice++) if (entraNaEncosta(grade, indice)) centros[indice] = grade.alturaAlta[indice];
+  grade.relevo = { cantos, meios, centros };
+}
+
+// Posição (dentro do quadradinho, de 0 a 1) dos 9 pontos: cantos 0-3, meios 4-7, centro 8
+const POSICAO_DOS_PONTOS = [[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0], [1, 0.5], [0.5, 1], [0, 0.5], [0.5, 0.5]];
+// Os 8 triângulos (centro, ponto, ponto) em volta: por lado, canto-meio e meio-canto
+export const TRIANGULOS_DO_QUADRADINHO = [
+  [8, 0, 4], [8, 4, 1], [8, 1, 5], [8, 5, 2], [8, 2, 6], [8, 6, 3], [8, 3, 7], [8, 7, 0],
+];
+export { POSICAO_DOS_PONTOS };
+
+// Altura de um dos 9 pontos de um quadradinho (0-3 cantos, 4-7 meios, 8 centro)
+export function obterAlturaDoPonto(relevo, indice, ponto) {
+  if (ponto < 4) return relevo.cantos[indice * 4 + ponto];
+  if (ponto < 8) return relevo.meios[indice * 4 + ponto - 4];
+  return relevo.centros[indice];
+}
+
+// Altura da superfície suavizada em (x, z): acha o triângulo do leque e interpola
+function medirAlturaNoRelevo(grade, indice, x, z) {
+  const relevo = grade.relevo;
+  const u = Math.min(1, Math.max(0, x - grade.origemX - (indice % grade.colunas)));
+  const v = Math.min(1, Math.max(0, z - grade.origemZ - Math.floor(indice / grade.colunas)));
+  const du = u - 0.5;
+  const dv = v - 0.5;
+  // Lado (fatia do leque) e metade dele
+  let lado;
+  if (Math.abs(dv) >= Math.abs(du)) lado = dv < 0 ? 0 : 2;
+  else lado = du > 0 ? 1 : 3;
+  const aoLongo = lado === 0 ? du : lado === 1 ? dv : lado === 2 ? -du : -dv; // < 0: primeira metade
+  const triangulo = TRIANGULOS_DO_QUADRADINHO[lado * 2 + (aoLongo < 0 ? 0 : 1)];
+  // Coordenadas baricêntricas (peso de cada ponto do triângulo)
+  const [a, b, c] = triangulo;
+  const [ax, az] = POSICAO_DOS_PONTOS[a];
+  const [bx, bz] = POSICAO_DOS_PONTOS[b];
+  const [cx, cz] = POSICAO_DOS_PONTOS[c];
+  const determinante = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+  const pesoA = ((bz - cz) * (u - cx) + (cx - bx) * (v - cz)) / determinante;
+  const pesoB = ((cz - az) * (u - cx) + (ax - cx) * (v - cz)) / determinante;
+  const pesoC = 1 - pesoA - pesoB;
+  return pesoA * obterAlturaDoPonto(relevo, indice, a) + pesoB * obterAlturaDoPonto(relevo, indice, b) + pesoC * obterAlturaDoPonto(relevo, indice, c);
 }

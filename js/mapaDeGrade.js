@@ -3,7 +3,8 @@
 // 1 a 9 m, rampa, caverna, água rasa ou água funda), lido do desenho em texto (o original do
 // mapa ou a cópia feita no editor de mapa); os andares de cima têm blocos que flutuam (pontes,
 // plataformas no ar). Em volta, água escura: todo mapa de missão é uma ilha.
-// Tudo em cores lisas (decisão do dono: sem texturas) e sólido: quando o jogador fica atrás de
+// Blocos retos em cores lisas; com relevoNatural (Treino vertical, versão 0.19.11), encostas,
+// paredões de rocha e texturas SVG (relevoNatural.js). Tudo sólido: quando o jogador fica atrás de
 // alguma coisa, aparece a silhueta dele (jogador.js), sem nada ficar transparente.
 // Os pontos de jogo (início, seriemas, Capelobo e coleta) também vêm do desenho, cada um no seu
 // andar; no andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre
@@ -18,8 +19,13 @@ import { criarCapelobo } from './chefes.js';
 import { criarPontosDeColeta } from './materiais.js';
 import { criarArvores } from './arvores.js';
 import { definirTerreno, estaNaCaverna, obterAlturaNoAndar } from './terreno.js';
-import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO } from './gradeDoMapa.js';
+import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural } from './gradeDoMapa.js';
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
+import { criarGeometriasDoRelevo } from './relevoNatural.js';
+import { criarDecoracaoDoRelevo } from './decoracaoDoRelevo.js';
+import { obterTexturasDoRelevo } from './texturasDoRelevo.js';
+import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
 import { lerMapa } from './mapasEditados.js';
 import { adicionarCeuDoCerrado, COR_DO_HORIZONTE_DO_CERRADO } from './ceu.js';
 
@@ -70,11 +76,51 @@ function acharLugarLivre(grade, coluna, linha) {
   return [x, z];
 }
 
-// definicao: { id, original: { andares, pontos, temChefe } } (ver mapaDoCerrado.js).
+// Material do relevo natural: toon de 2 tons, cor nos vértices tingindo a textura SVG
+const materiaisDoRelevo = new Map();
+function obterMaterialDoRelevo(textura) {
+  const chave = textura ? textura.uuid : 'semTextura';
+  if (!materiaisDoRelevo.has(chave)) {
+    const material = new THREE.MeshToonMaterial({
+      map: textura, vertexColors: true, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, side: THREE.DoubleSide,
+    });
+    material.flatShading = true; // faces bem marcadas (low poly)
+    materiaisDoRelevo.set(chave, aplicarCurvaturaDoMundo(material));
+  }
+  return materiaisDoRelevo.get(chave);
+}
+
+// Relevo natural (relevoNatural.js): chão, rocha, ferro e água, com contorno só na rocha e no
+// ferro. Devolve { malhasQueEscondem, geometriaDoTeto, decoracao }
+function adicionarRelevoNatural(cena, grade) {
+  const { geometrias, geometriaDoTeto, decoracao } = criarGeometriasDoRelevo(grade);
+  const texturas = obterTexturasDoRelevo();
+  const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
+  const malhasQueEscondem = [];
+  const partes = [
+    [geometrias.chao, texturas.chao, false],
+    [geometrias.rocha, texturas.rocha, true],
+    [geometrias.ferro, texturas.ferro, true],
+    [geometrias.agua, null, false],
+  ];
+  for (const [geometria, textura, temContorno] of partes) {
+    if (!geometria) continue;
+    const malha = new THREE.Mesh(geometria, obterMaterialDoRelevo(textura));
+    cena.add(malha);
+    malhasQueEscondem.push(malha);
+    if (temContorno) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
+  }
+  return { malhasQueEscondem, geometriaDoTeto, decoracao };
+}
+
+// definicao: { id, original: { andares, pontos, temChefe }, relevoNatural } (ver mapaDoCerrado.js).
+// relevoNatural: true = encostas, paredões de rocha e decoração (relevoNatural.js); senão, os
+// blocos retos de sempre (malhaDaGrade.js).
 // Devolve o mapa no formato que a tela de missão usa (ver telaDeMissao.js)
-export function criarMapaDeGrade({ id, original }) {
+export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const { andares, pontos } = lerMapa(id, original);
   const grade = montarMapaComAndares(andares);
+  if (relevoNatural) prepararRelevoNatural(grade); // antes de tudo: muda a altura onde se pisa
   const tamanhoDoMapa = Math.max(grade.colunas, grade.linhas);
   const limiteDoMapa = tamanhoDoMapa / 2 - 0.4; // a beira da ilha
   // Lugar de cada ponto no mundo: [x, z] (no andar 0, fora da rampa e da água funda)
@@ -90,15 +136,22 @@ export function criarMapaDeGrade({ id, original }) {
   adicionarAguaEmVolta(cena, tamanhoDoMapa);
   adicionarCeuDoCerrado(cena); // skybox de fuligem (ceu.js) // é uma ilha: sem paredes em volta
 
-  // ----- Blocos da grade: uma malha (e um contorno) por cor -----
-  const { geometriasPorCor, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES);
+  // ----- Blocos da grade: relevo natural ou uma malha (e um contorno) por cor -----
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
-  const malhasQueEscondem = []; // o que pode ficar entre a câmera e o jogador (contornoEscondido.js)
-  for (const [cor, geometria] of geometriasPorCor) {
-    const malha = new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS));
-    cena.add(malha);
-    malhasQueEscondem.push(malha);
-    if (!CORES_SEM_CONTORNO.includes(cor)) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
+  let malhasQueEscondem = []; // o que pode ficar entre a câmera e o jogador (contornoEscondido.js)
+  let geometriaDoTeto = null;
+  let decoracaoDoRelevo = null;
+  if (relevoNatural) {
+    ({ malhasQueEscondem, geometriaDoTeto, decoracao: decoracaoDoRelevo } = adicionarRelevoNatural(cena, grade));
+  } else {
+    const malhasDaGrade = criarMalhasDaGrade(grade, CORES);
+    geometriaDoTeto = malhasDaGrade.geometriaDoTeto;
+    for (const [cor, geometria] of malhasDaGrade.geometriasPorCor) {
+      const malha = new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS));
+      cena.add(malha);
+      malhasQueEscondem.push(malha);
+      if (!CORES_SEM_CONTORNO.includes(cor)) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
+    }
   }
 
   // ----- Teto das cavernas: some inteiro (sem transparência) com o jogador embaixo -----
@@ -114,6 +167,8 @@ export function criarMapaDeGrade({ id, original }) {
 
   // O terreno já vale (para colocar mobs e pontos de coleta na altura certa)
   definirTerreno(grade);
+  // Decoração automática do relevo natural (precisa do terreno para pôr tudo no chão)
+  const decoracaoAutomatica = decoracaoDoRelevo ? criarDecoracaoDoRelevo(cena, grade, decoracaoDoRelevo, OPCOES_DOS_MAPAS) : null;
 
   // Cada ponto com a altura do chão do andar dele: [x, z, y]
   const colocarPonto = (ponto) => {
@@ -171,8 +226,10 @@ export function criarMapaDeGrade({ id, original }) {
       arvoresDoMapa?.reiniciar();
       aplicarClaridade(1);
     },
-    // A cada quadro: debaixo da terra, o teto some e a luz diminui aos poucos
-    atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
+    // A cada quadro: árvores da beira somem perto da câmera; debaixo da terra, o teto some e a
+    // luz diminui aos poucos
+    atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera) {
+      if (camera) decoracaoAutomatica?.esconderPertoDaCamera(camera, posicaoDoJogador);
       const claridadeDesejada = estaNaCaverna(posicaoDoJogador.x, posicaoDoJogador.z, posicaoDoJogador.y) ? CLARIDADE_DENTRO_DA_CAVERNA : 1;
       if (Math.abs(claridade - claridadeDesejada) < 0.002) {
         if (claridade !== claridadeDesejada) aplicarClaridade(claridadeDesejada);
