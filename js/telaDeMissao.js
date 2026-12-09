@@ -26,6 +26,7 @@ import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
 import { criarMapaTreinoVertical } from './mapaTreinoVertical.js';
+import { criarMapaDaCaatinga } from './mapaDaCaatinga.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { NOMES_DOS_ITENS } from './itens.js';
 import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
@@ -81,6 +82,7 @@ const CRIADORES_DOS_MAPAS = {
   mapaDeTeste: criarMapaDeTeste,
   cerrado: criarMapaDoCerrado,
   treinoVertical: criarMapaTreinoVertical,
+  caatinga: criarMapaDaCaatinga,
 };
 // Partículas (efeitosDeParticulas.js)
 const DISTANCIA_ENTRE_PISADAS = 0.55; // metros andados na água rasa entre um anel e outro

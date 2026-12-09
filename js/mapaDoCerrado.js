@@ -9,6 +9,7 @@ export const MAPA_ORIGINAL_DO_CERRADO = {
   andares: [{ base: 0, linhas: GRADE_PADRAO_DO_CERRADO }],
   pontos: PONTOS_PADRAO_DO_CERRADO,
   temChefe: true,
+  bioma: 'cerrado', // biomas.js
 };
 
 export function criarMapaDoCerrado() {

@@ -8,7 +8,8 @@
 // - Cerrado de fuligem (GDD 13.1): faixa laranja no horizonte, sol baixo e enorme, nuvens de
 //   fumaça, chapadas ao longe e céu escuro em cima;
 // - Amanhecer do acampamento (HUB, GDD 3.1): azul morno (puxado para o lilás) em cima, rosa e pêssego no horizonte, sol
-//   nascendo, nuvens fofas iluminadas por baixo e serras azuladas ao longe.
+//   nascendo, nuvens fofas iluminadas por baixo e serras azuladas ao longe;
+// - Caatinga (GDD 13.1.4): meio-dia quente, sol branco, faixa de calor, serras secas e moinhos.
 // A cor da neblina dos mapas é a do horizonte: o chão longe some na mesma cor do céu atrás dele.
 import * as THREE from 'three';
 
@@ -209,6 +210,94 @@ function pintarCeuDoAmanhecer(contexto, cores) {
   pintarSerra(contexto, sorteio, cores.serraDePerto, 4, 12, 90, 220);
 }
 
+// ---------- Caatinga (sertão de latão) ----------
+// Céu de meio-dia quente: azul desbotado em cima, faixa branca de calor no horizonte, sol branco
+// e grande, poucas nuvens finas, serras secas e silhuetas de moinhos de vento ao longe.
+
+export const COR_DO_HORIZONTE_DA_CAATINGA = 0xe0b888; // também é a cor da neblina
+const COR_DO_ALTO_DA_CAATINGA = 0x5a8ab8;
+const CORES_DA_CAATINGA = {
+  alto: '#' + new THREE.Color(COR_DO_ALTO_DA_CAATINGA).getHexString(),
+  meio: '#9cbcd0',
+  calor: '#f2e2c0', // faixa quase branca de calor logo acima do horizonte
+  horizonte: '#' + new THREE.Color(COR_DO_HORIZONTE_DA_CAATINGA).getHexString(),
+  sol: '#fffbea',
+  nuvem: 'rgba(255, 250, 235, 0.55)',
+  serraDeLonge: '#c8a080',
+  serraDePerto: '#a87a58',
+  moinho: '#7a5038',
+};
+
+// Moinho de vento ao longe: torre fina e um cata-vento de pás
+function pintarMoinhoAoLonge(contexto, x, altura, cor) {
+  desenharDandoAVolta((deslocamento) => {
+    const centroX = x + deslocamento;
+    const topo = HORIZONTE - altura;
+    contexto.fillStyle = cor;
+    contexto.beginPath();
+    contexto.moveTo(centroX - altura * 0.18, HORIZONTE + 2);
+    contexto.lineTo(centroX - 1, topo);
+    contexto.lineTo(centroX + 1, topo);
+    contexto.lineTo(centroX + altura * 0.18, HORIZONTE + 2);
+    contexto.fill();
+    contexto.strokeStyle = cor;
+    contexto.lineWidth = 1.5;
+    for (let pa = 0; pa < 8; pa++) {
+      const angulo = (pa / 8) * Math.PI * 2;
+      contexto.beginPath();
+      contexto.moveTo(centroX, topo);
+      contexto.lineTo(centroX + Math.cos(angulo) * altura * 0.35, topo + Math.sin(angulo) * altura * 0.35);
+      contexto.stroke();
+    }
+  });
+}
+
+function pintarCeuDaCaatinga(contexto, cores) {
+  const sorteio = criarSorteio(4321);
+  const degrade = contexto.createLinearGradient(0, 0, 0, HORIZONTE);
+  degrade.addColorStop(0, cores.alto);
+  degrade.addColorStop(linhaDoAngulo(-10) / HORIZONTE, cores.meio);
+  degrade.addColorStop(linhaDoAngulo(-22) / HORIZONTE, cores.calor);
+  degrade.addColorStop(1, cores.horizonte);
+  contexto.fillStyle = degrade;
+  contexto.fillRect(0, 0, LARGURA_DO_CEU, HORIZONTE);
+  contexto.fillStyle = cores.horizonte;
+  contexto.fillRect(0, HORIZONTE, LARGURA_DO_CEU, ALTURA_DO_CEU - HORIZONTE);
+
+  // Sol branco e alto, com um brilho grande (calor)
+  const solX = LARGURA_DO_CEU * 0.55;
+  const solY = linhaDoAngulo(4);
+  desenharDandoAVolta((deslocamento) => {
+    const brilho = contexto.createRadialGradient(solX + deslocamento, solY, 8, solX + deslocamento, solY, 110);
+    brilho.addColorStop(0, 'rgba(255, 252, 230, 0.9)');
+    brilho.addColorStop(1, 'rgba(255, 240, 200, 0)');
+    contexto.fillStyle = brilho;
+    contexto.fillRect(solX + deslocamento - 110, solY - 110, 220, 220);
+    contexto.beginPath();
+    contexto.arc(solX + deslocamento, solY, 16, 0, Math.PI * 2);
+    contexto.fillStyle = cores.sol;
+    contexto.fill();
+  });
+
+  // Poucas nuvens finas e compridas
+  for (let i = 0; i < 10; i++) {
+    const x = sorteio() * LARGURA_DO_CEU;
+    const y = linhaDoAngulo(-12 + sorteio() * 22);
+    const largura = 80 + sorteio() * 160;
+    desenharDandoAVolta((deslocamento) => {
+      contexto.beginPath();
+      contexto.ellipse(x + deslocamento, y, largura / 2, 2 + sorteio() * 2, 0, 0, Math.PI * 2);
+      contexto.fillStyle = cores.nuvem;
+      contexto.fill();
+    });
+  }
+
+  // Serras secas ao longe e, na frente delas, alguns moinhos de vento
+  pintarSerra(contexto, sorteio, cores.serraDeLonge, 6, 16, 160, 340);
+  pintarSerra(contexto, sorteio, cores.serraDePerto, 3, 9, 100, 240);
+  for (let i = 0; i < 6; i++) pintarMoinhoAoLonge(contexto, sorteio() * LARGURA_DO_CEU, 14 + sorteio() * 10, cores.moinho);
+}
+
 // ---------- Peças do céu ----------
 
 // Cada céu é pintado uma vez e reaproveitado (por nome)
@@ -248,6 +337,16 @@ function adicionarCeu(cena, material, corDoAlto) {
 
 export function adicionarCeuDoCerrado(cena) {
   return adicionarCeu(cena, prepararCeu('cerrado', pintarCeu, CORES_DO_CERRADO), COR_DO_ALTO_DO_CERRADO);
+}
+
+export function adicionarCeuDaCaatinga(cena) {
+  return adicionarCeu(cena, prepararCeu('caatinga', pintarCeuDaCaatinga, CORES_DA_CAATINGA), COR_DO_ALTO_DA_CAATINGA);
+}
+
+// Céu de um bioma pelo nome (biomas.js, campo ceu)
+export function adicionarCeuDoBioma(cena, nomeDoCeu) {
+  if (nomeDoCeu === 'caatinga') return adicionarCeuDaCaatinga(cena);
+  return adicionarCeuDoCerrado(cena);
 }
 
 export function adicionarCeuDoAmanhecer(cena) {

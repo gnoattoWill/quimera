@@ -78,7 +78,7 @@ function descerPontosSemAndar(pontos, quantidadeDeAndares) {
 }
 
 // O mapa: a cópia editada, se existir e for válida, senão o original.
-// original: { andares: [{ base, linhas }], pontos, temChefe } (ou { linhas, pontos }).
+// original: { andares: [{ base, linhas }], pontos, temChefe, pontosPermitidos } (ou { linhas, pontos }).
 // Devolve { andares: [{ base, linhas }], pontos }.
 export function lerMapa(idDoMapa, original) {
   const mapa = lerTudo({ [idDoMapa]: original.pontos }).mapas[idDoMapa];
@@ -89,7 +89,7 @@ export function lerMapa(idDoMapa, original) {
   if (mapa) {
     const andares = conferirAndares(mapa.andares, colunas, quantidadeDeLinhas);
     const pontos = andares && descerPontosSemAndar(mapa.pontos, andares.length);
-    if (andares && validarPontos(pontos, colunas, quantidadeDeLinhas, andares.length, temChefe)) {
+    if (andares && validarPontos(pontos, colunas, quantidadeDeLinhas, andares.length, temChefe, original.pontosPermitidos)) {
       return { andares, pontos: pontos.map((ponto) => ponto.slice()) };
     }
   }

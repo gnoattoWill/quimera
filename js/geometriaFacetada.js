@@ -260,6 +260,44 @@ export function criarGeometriaDoContornoDaFolha(pontos, aumento, deslocamentoPar
 // ---------- Utilidades ----------
 
 // Junta geometrias criadas aqui (todas com posição, cor e uv) numa só, aplicando a matriz de cada uma
+// Tubo que segue um caminho de pontos [x, y, z, raio] em qualquer direção (deitado, em pé,
+// dobrado). Os anéis ficam de frente para o caminho, então o tubo não achata nas curvas.
+// opcoes: lados (do anel), luzDeBaixo/luzDeCima (do começo ao fim), lado (um eixo [x, y, z]
+// que fica de lado ao caminho, para os anéis não torcerem) e pontaRedonda (fecha o fim
+// com uma pontinha arredondada).
+export function criarTuboPorCaminho(caminho, { lados = 6, luzDeBaixo = 1, luzDeCima = 1, lado = [1, 0, 0], pontaRedonda = false } = {}) {
+  const eixoDeLado = new THREE.Vector3(...lado);
+  const tangente = new THREE.Vector3();
+  const eixoU = new THREE.Vector3();
+  const eixoV = new THREE.Vector3();
+  const ponto = (indice) => new THREE.Vector3(caminho[indice][0], caminho[indice][1], caminho[indice][2]);
+  const montarAnel = (centro, raio, luz) => {
+    // eixoU: o "lado" sem a parte que vai junto com o caminho
+    eixoU.copy(eixoDeLado).addScaledVector(tangente, -eixoDeLado.dot(tangente));
+    if (eixoU.lengthSq() < 0.0001) eixoU.set(tangente.y, -tangente.x, 0).normalize();
+    eixoU.normalize();
+    eixoV.crossVectors(eixoU, tangente).normalize(); // esta ordem deixa as faces para fora
+    return {
+      luz,
+      pontos: anelRedondo(lados, raio, raio).map(([px, pz]) => [
+        centro.x + eixoU.x * px + eixoV.x * pz, centro.y + eixoU.y * px + eixoV.y * pz, centro.z + eixoU.z * px + eixoV.z * pz,
+      ]),
+    };
+  };
+  const aneis = caminho.map((no, indice) => {
+    tangente.subVectors(ponto(Math.min(caminho.length - 1, indice + 1)), ponto(Math.max(0, indice - 1))).normalize();
+    return montarAnel(ponto(indice), no[3], luzDeBaixo + ((luzDeCima - luzDeBaixo) * indice) / (caminho.length - 1));
+  });
+  if (pontaRedonda) {
+    const ultimo = ponto(caminho.length - 1);
+    const raioDoUltimo = caminho[caminho.length - 1][3];
+    aneis.push(montarAnel(ultimo.clone().addScaledVector(tangente, raioDoUltimo * 0.5), raioDoUltimo * 0.6, luzDeCima * 1.05));
+    const topo = ultimo.clone().addScaledVector(tangente, raioDoUltimo * 0.8);
+    aneis.push({ luz: luzDeCima * 1.1, pontos: [[topo.x, topo.y, topo.z]] });
+  }
+  return criarPecaPorAneis3D(aneis);
+}
+
 export function juntarGeometrias(listaDeGeometriasEMatrizes) {
   const posicoes = [];
   const cores = [];

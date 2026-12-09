@@ -14,20 +14,22 @@
 // vezes num pedido só, cada cópia com posição, giro e tamanho próprios). O contorno, os tocos
 // (e o contorno deles) e as sombras redondas são outras 4. Total: 6 pedidos de desenho,
 // quantas árvores houver. O "rolling log" (curvatura.js) é feito no shader de cada ponto.
+//
+// Tipos (versão 0.20.0): 'arvore' (Cerrado) e 'mandacaru' (Caatinga: cacto colunar com braços
+// que sobem e uma flor no topo). Escalam e caem do mesmo jeito; cada tipo é uma peça
+// instanciada a mais (com o contorno dela).
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
-import { criarPecaPorAneis, criarPecaPorAneis3D, anelRedondo, juntarGeometrias, criarGeometriaDoContorno } from './geometriaFacetada.js';
+import { criarPecaPorAneis, criarPecaPorAneis3D, criarTuboPorCaminho, anelRedondo, juntarGeometrias, criarGeometriaDoContorno } from './geometriaFacetada.js';
 import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { colocarSolidoExtra, tirarSolidoExtra, acharCentroDoQuadradinho } from './terreno.js';
 
-const ALTURA_PARA_FICAR_EM_PE = 3.6; // topo da coluna: os pés afundam um pouco na copa
 const GOLPES_PARA_DERRUBAR = 3; // do jogador (do chefe: 1)
 const DURACAO_DA_TREMIDA = 0.35; // segundos balançando depois de um golpe
 const DURACAO_DA_QUEDA = 0.8; // segundos tombando
 const ANGULO_DEITADA = 1.42; // radianos: quase deitada (a copa apoia no chão)
 const TEMPO_DEITADA = 1.2; // segundos no chão antes de sumir
 const DURACAO_DO_SUMICO = 0.4; // segundos encolhendo até sumir
-const RAIO_DA_SOMBRA = 1.3;
 const RAIO_DA_SOMBRA_DO_TOCO = 0.45;
 const VARIACAO_DO_TAMANHO = 0.3; // 0,85x a 1,15x
 const ESPESSURA_DO_CONTORNO = 0.05;
@@ -36,10 +38,12 @@ const OPCOES_DO_MATERIAL = { usarCurvatura: true };
 const COR_DO_TRONCO = new THREE.Color(0x7a5034);
 const COR_DO_CORTE = new THREE.Color(0xe0b880);
 const COR_DA_COPA = new THREE.Color(0x6f8a36);
+const COR_DO_MANDACARU = new THREE.Color(0x4f8a5a);
+const COR_DA_FLOR = new THREE.Color(0xf07aa8);
 
 // As peças guardam uma "luz" cinza por ponto (geometriaFacetada.js); aqui a luz vira cor
 // (luz x cor da parte). Assim tronco e copa saem numa geometria só, com um material só.
-function pintarGeometria(geometria, cor, luzExtra = 1) {
+export function pintarGeometria(geometria, cor, luzExtra = 1) {
   const cores = geometria.attributes.color.array;
   for (let i = 0; i < cores.length; i += 3) {
     cores[i] *= cor.r * luzExtra;
@@ -89,6 +93,45 @@ function montarGeometriaDaArvore() {
   return juntarGeometrias(pecas);
 }
 
+// Mandacaru: coluna grossa de 8 lados (parece ter gomos) com 3 braços que saem de lado e sobem.
+// 2,4 m de largura e 4,2 m de altura, uma flor rosa em cima.
+// Gomo do cacto: tubo de 8 lados (parece ter gomos) com a ponta arredondada.
+// lado: eixo deitado [x, z] que fica de lado ao caminho (o braço sai para a frente e sobe).
+function criarColunaDoCacto(caminho, luzDeBaixo, luzDeCima, lado = [1, 0]) {
+  return criarTuboPorCaminho(caminho, { lados: 8, luzDeBaixo, luzDeCima, lado: [lado[0], 0, lado[1]], pontaRedonda: true });
+}
+
+function montarGeometriaDoMandacaru() {
+  const pecas = [];
+  const colocar = (geometria) => pecas.push({ geometria });
+  colocar(pintarGeometria(criarColunaDoCacto([[0, -0.1, 0, 0.36], [0, 1.5, 0, 0.34], [0, 3.8, 0, 0.3]], 0.7, 1), COR_DO_MANDACARU));
+  // Braços: saem de lado, dobram e sobem
+  for (const [lado, alturaDaSaida, comprimento, alturaDoBraco, giro] of [[1, 1.4, 0.75, 1.5, 0.2], [-1, 1.9, 0.65, 1.3, -0.3], [1, 2.4, 0.5, 0.9, 2.4]]) {
+    const direcaoX = Math.cos(giro) * lado;
+    const direcaoZ = Math.sin(giro);
+    colocar(pintarGeometria(criarColunaDoCacto([
+      [direcaoX * 0.15, alturaDaSaida, direcaoZ * 0.15, 0.2],
+      [direcaoX * comprimento * 0.75, alturaDaSaida + 0.08, direcaoZ * comprimento * 0.75, 0.19],
+      [direcaoX * comprimento, alturaDaSaida + 0.4, direcaoZ * comprimento, 0.19],
+      [direcaoX * comprimento, alturaDaSaida + alturaDoBraco, direcaoZ * comprimento, 0.17],
+    ], 0.8, 1, [-direcaoZ, direcaoX]), COR_DO_MANDACARU));
+  }
+  // Flor rosa no topo
+  colocar(pintarGeometria(criarPecaPorAneis([
+    { y: 4.0, pontos: anelRedondo(5, 0.12, 0.12), luz: 1 },
+    { y: 4.18, pontos: anelRedondo(5, 0.22, 0.22), luz: 1.1 },
+    { y: 4.22, pontos: [[0, 0]], luz: 1.2 },
+  ]), COR_DA_FLOR));
+  return juntarGeometrias(pecas);
+}
+
+// Cada tipo: como montar o modelo e as medidas que mudam de um para o outro
+// - alturaParaFicarEmPe: topo da coluna que dá para escalar (os pés afundam um pouco na copa)
+const TIPOS_DE_ARVORE = {
+  arvore: { montarGeometria: montarGeometriaDaArvore, alturaParaFicarEmPe: 3.6, raioDaSombra: 1.3, alturaDoNumero: 3.5 },
+  mandacaru: { montarGeometria: montarGeometriaDoMandacaru, alturaParaFicarEmPe: 4.0, raioDaSombra: 0.9, alturaDoNumero: 4.2 },
+};
+
 function montarGeometriaDoToco() {
   const casca = pintarGeometria(criarPecaPorAneis([
     { y: -0.1, pontos: anelRedondo(6, 0.3, 0.3), luz: 0.7 },
@@ -107,10 +150,19 @@ function montarGeometriaDoToco() {
   return juntarGeometrias([{ geometria: casca }, { geometria: corte }, { geometria: farpa, matriz: matrizDaFarpa }]);
 }
 
+// Modelo de cada tipo: montado uma vez só e reaproveitado por todos os mapas
+const geometriasDosTipos = {};
+function prepararTipo(tipo) {
+  if (!geometriasDosTipos[tipo]) {
+    const geometria = TIPOS_DE_ARVORE[tipo].montarGeometria();
+    geometriasDosTipos[tipo] = { geometria, contorno: criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO) };
+  }
+  return geometriasDosTipos[tipo];
+}
+
 let pecasProntas = null;
 function prepararPecas() {
   if (pecasProntas) return pecasProntas;
-  const geometriaDaArvore = montarGeometriaDaArvore();
   const geometriaDoToco = montarGeometriaDoToco();
   // Sombra redonda no chão (segue a curvatura como o chão)
   const materialDaSombra = new THREE.MeshBasicMaterial({
@@ -120,8 +172,6 @@ function prepararPecas() {
   materialDaSombra.onBeforeCompile = curvarShader;
   materialDaSombra.customProgramCacheKey = () => 'sombraDaArvore';
   pecasProntas = {
-    geometriaDaArvore,
-    contornoDaArvore: criarGeometriaDoContorno(geometriaDaArvore, ESPESSURA_DO_CONTORNO),
     geometriaDoToco,
     contornoDoToco: criarGeometriaDoContorno(geometriaDoToco, ESPESSURA_DO_CONTORNO * 0.8),
     material: obterMaterial(0xffffff, OPCOES_DO_MATERIAL, { degrade: true }),
@@ -133,7 +183,7 @@ function prepararPecas() {
 }
 
 // Peça instanciada + contorno instanciado que usa as MESMAS matrizes (mexe numa, mexe na outra)
-function criarPecaInstanciada(geometria, geometriaDoContorno, material, materialDoContorno, quantidade) {
+export function criarPecaInstanciada(geometria, geometriaDoContorno, material, materialDoContorno, quantidade) {
   const malha = new THREE.InstancedMesh(geometria, material, quantidade);
   const contorno = new THREE.InstancedMesh(geometriaDoContorno, materialDoContorno, quantidade);
   contorno.instanceMatrix = malha.instanceMatrix;
@@ -154,30 +204,51 @@ const eixoDaQueda = new THREE.Vector3();
 const tamanhoDaCopia = new THREE.Vector3();
 const PARA_CIMA = new THREE.Vector3(0, 1, 0);
 
-// lugares: [[x, z, y], ...] (pé de cada árvore). grade: a do mapa (terreno.js), para a coluna
+// lugares: [[x, z, y, tipo], ...] (pé de cada árvore; tipo 'arvore' se faltar). grade: a do mapa (terreno.js), para a coluna
 // que dá para escalar. Devolve { arvores (alvos do combate), atualizar, reiniciar,
 // derrubarNaArea } ou null se não houver árvores.
 export function criarArvores(cena, grade, lugares) {
   if (lugares.length === 0) return null;
   const pecas = prepararPecas();
   const quantidade = lugares.length;
-  const copas = criarPecaInstanciada(pecas.geometriaDaArvore, pecas.contornoDaArvore, pecas.material, pecas.materialDoContorno, quantidade);
+  // Uma peça instanciada por tipo de árvore presente no mapa
+  const tipoDoLugar = (lugar) => (TIPOS_DE_ARVORE[lugar[3]] ? lugar[3] : 'arvore');
+  const copasPorTipo = {};
+  for (const lugar of lugares) {
+    const tipo = tipoDoLugar(lugar);
+    copasPorTipo[tipo] = copasPorTipo[tipo] || { quantidade: 0 };
+    copasPorTipo[tipo].quantidade += 1;
+  }
+  for (const [tipo, grupo] of Object.entries(copasPorTipo)) {
+    const { geometria, contorno } = prepararTipo(tipo);
+    Object.assign(grupo, criarPecaInstanciada(geometria, contorno, pecas.material, pecas.materialDoContorno, grupo.quantidade));
+    grupo.usados = 0;
+    cena.add(grupo.malha, grupo.contorno);
+  }
   const tocos = criarPecaInstanciada(pecas.geometriaDoToco, pecas.contornoDoToco, pecas.material, pecas.materialDoContorno, quantidade);
   const sombras = new THREE.InstancedMesh(pecas.geometriaDaSombra, pecas.materialDaSombra, quantidade);
   sombras.frustumCulled = false;
-  cena.add(copas.malha, copas.contorno, tocos.malha, tocos.contorno, sombras);
+  cena.add(tocos.malha, tocos.contorno, sombras);
 
-  const arvores = lugares.map(([xDoPonto, zDoPonto, y], indice) => {
+  const arvores = lugares.map((lugar, indice) => {
+    const [xDoPonto, zDoPonto, y] = lugar;
+    const tipo = tipoDoLugar(lugar);
+    const medidas = TIPOS_DE_ARVORE[tipo];
+    const copas = copasPorTipo[tipo];
     // A árvore fica no meio do quadradinho (a coluna para escalar ocupa ele inteiro)
     const [x, z] = acharCentroDoQuadradinho(grade, xDoPonto, zDoPonto);
     // Tamanho e giro "sorteados" pela posição: a mesma árvore fica sempre igual
     const sorteio = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
     const arvore = {
-      indice, x, z, y,
+      indice, x, z, y, tipo,
+      copas, // a peça instanciada do tipo dela
+      indiceNaCopa: copas.usados++,
+      alturaParaFicarEmPe: medidas.alturaParaFicarEmPe,
+      raioDaSombra: medidas.raioDaSombra,
       variacao: 1 + (sorteio - 0.5) * VARIACAO_DO_TAMANHO,
       giro: new THREE.Quaternion().setFromAxisAngle(PARA_CIMA, sorteio * 37.7),
       raio: 0.5, // meio quadradinho: o golpe alcança a beira da coluna
-      alturaDoNumero: 3.5,
+      alturaDoNumero: medidas.alturaDoNumero,
       naoTravaAMira: true, // a mira travada não pega árvore (só inimigos)
       podeSerAcertado: true,
       golpesQueFaltam: GOLPES_PARA_DERRUBAR,
@@ -214,8 +285,8 @@ export function criarArvores(cena, grade, lugares) {
     giroDaQueda.setFromAxisAngle(eixoDaQueda, angulo);
     giroDaCopia.multiplyQuaternions(giroDaQueda, arvore.giro);
     matriz.compose(posicaoDaCopia.set(arvore.x, arvore.y, arvore.z), giroDaCopia, tamanhoDaCopia.setScalar(arvore.variacao * encolher));
-    copas.malha.setMatrixAt(arvore.indice, matriz);
-    copas.malha.instanceMatrix.needsUpdate = true;
+    arvore.copas.malha.setMatrixAt(arvore.indiceNaCopa, matriz);
+    arvore.copas.malha.instanceMatrix.needsUpdate = true;
   }
 
   function colocarToco(arvore, tamanho) {
@@ -238,8 +309,8 @@ export function criarArvores(cena, grade, lugares) {
     arvore.tempoDaQueda = -1;
     colocarArvore(arvore, 0);
     colocarToco(arvore, 0); // toco escondido
-    colocarSombra(arvore, RAIO_DA_SOMBRA * arvore.variacao);
-    arvore.indiceDoSolido = colocarSolidoExtra(grade, arvore.x, arvore.z, arvore.y, arvore.y + ALTURA_PARA_FICAR_EM_PE * arvore.variacao);
+    colocarSombra(arvore, arvore.raioDaSombra * arvore.variacao);
+    arvore.indiceDoSolido = colocarSolidoExtra(grade, arvore.x, arvore.z, arvore.y, arvore.y + arvore.alturaParaFicarEmPe * arvore.variacao);
   }
 
   // Derrubada: some a coluna (quem estava nela cai), a árvore tomba e aparece o toco

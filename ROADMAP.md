@@ -44,6 +44,8 @@
 - [x] 18. Mapa grande do Cerrado com quadrantes, caminhos, cavernas, morros e arenas.
 - [x] 19. Mapas verticais com andares (estilo plataforma 3D): blocos que flutuam, pontes, passar por baixo, subir bem alto, sombra embaixo do jogador, editor com andares e o mapa Treino vertical (GDD 13.1.2).
 - [ ] 20. Demais biomas e chefes, um por vez.
+  - [x] Caatinga, parte 1 (versão 0.20.0): ficha de bioma, mapa, céu, chão rachado, mandacaru, moinhos, ruínas, cachorro-do-mato, materiais e missões ★★ (GDD 8, 10.1, 12 e 13.1.4).
+  - [ ] Caatinga, parte 2: Mula-sem-cabeça e martelo-ferradura.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

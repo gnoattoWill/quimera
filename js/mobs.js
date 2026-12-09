@@ -1,5 +1,6 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). Primeiro mob: a seriema.
+// (um estado por função). Primeiro mob: a seriema (Cerrado). Depois: o cachorro-do-mato
+// (Caatinga, versão 0.20.0), com a mesma IA e números próprios (TIPOS_DE_MOB).
 //
 //   patrulhando ──vê o jogador──▶ perseguindo ──chegou perto──▶ avisando ──▶ bicando ──▶ recuperando
 //        ▲                            │                                                      │
@@ -9,6 +10,7 @@
 //   vida zerada ▶ morrendo (cai e deixa carne) ▶ esperandoParaVoltar ▶ reaparece em casa
 //   (mobs invocados por chefes não voltam: ficam guardados até a próxima invocação)
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
+import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
 import { manterDentroDoMapa } from './jogador.js';
 import { lancarNoAr, estaNoAr } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
@@ -39,6 +41,33 @@ const REGRAS_DA_SERIEMA = {
   fraquezas: { cortante: 1, perfurante: 1.25, contundente: 1 },
   tempoAtordoadaComPancada: 0.8, // golpe contundente atordoa mais
 };
+// Cachorro-do-mato [PROPOSTA]: mais rápido e com um bote mais comprido que a bicada da seriema,
+// mas avisa do mesmo jeito (abaixa a frente e mostra os dentes). Pelo grosso: resiste um pouco
+// à pancada; a pele fina corta fácil.
+const REGRAS_DO_CACHORRO_DO_MATO = {
+  ...REGRAS_DA_SERIEMA,
+  vidaMaxima: 140, // 3 a 4 golpes
+  dano: 12,
+  velocidadeAndando: 1.3,
+  velocidadeCorrendo: 4.2,
+  velocidadeFugindo: 5.0,
+  distanciaDeVisao: 6.5,
+  distanciaParaAtacar: 2.0,
+  alcanceDaBicada: 1.6,
+  avancoDaBicada: 1.1, // o bote: pula para a frente
+  tempoDeAviso: 0.5,
+  tempoDaBicada: 0.24,
+  tempoDeRecuperar: 0.7,
+  raio: 0.4,
+  fraquezas: { cortante: 1.25, perfurante: 1, contundente: 0.85 },
+};
+
+// Cada tipo de mob: os números, o modelo e a pose (a IA é a mesma para todos)
+export const TIPOS_DE_MOB = {
+  seriema: { regras: REGRAS_DA_SERIEMA, criarModelo: criarModeloDaSeriema, posar: posarSeriema },
+  cachorroDoMato: { regras: REGRAS_DO_CACHORRO_DO_MATO, criarModelo: criarModeloDoCachorroDoMato, posar: posarCachorroDoMato },
+};
+
 const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
@@ -49,10 +78,12 @@ const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um 
 
 // posicoes: [[x, z, y], ...] onde cada mob mora (y: altura do chão dela; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
 // quantidadeGuardada: mobs a mais, escondidos, para os chefes invocarem (etapa 11).
-export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) {
-  const mobs = posicoes.map(([x, z, y]) => criarSeriema(x, z, y, opcoes));
+// tipoDoMob: 'seriema' ou 'cachorroDoMato' (TIPOS_DE_MOB).
+export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, tipoDoMob = 'seriema') {
+  const tipo = TIPOS_DE_MOB[tipoDoMob] || TIPOS_DE_MOB.seriema;
+  const mobs = posicoes.map(([x, z, y]) => criarMob(tipo, x, z, y, opcoes));
   for (let i = 0; i < quantidadeGuardada; i++) {
-    const mob = criarSeriema(0, 0, undefined, opcoes);
+    const mob = criarMob(tipo, 0, 0, undefined, opcoes);
     mob.reaparece = false;
     guardarMob(mob);
     mobs.push(mob);
@@ -96,18 +127,20 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
   return { mobs, atualizar, invocarMob, reiniciar };
 }
 
-function criarSeriema(x, z, y, opcoes) {
-  const { modelo, partes } = criarModeloDaSeriema(opcoes);
+function criarMob(tipo, x, z, y, opcoes) {
+  const { modelo, partes } = tipo.criarModelo(opcoes);
+  const regras = tipo.regras;
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   const mob = {
     modelo,
     partes,
-    regras: REGRAS_DA_SERIEMA,
+    regras,
+    posarModelo: tipo.posar,
     casa: { x, z, y: modelo.position.y },
     x,
     z,
-    raio: REGRAS_DA_SERIEMA.raio,
-    vida: REGRAS_DA_SERIEMA.vidaMaxima,
+    raio: regras.raio,
+    vida: regras.vidaMaxima,
     angulo: Math.random() * Math.PI * 2,
     estado: estadoPatrulhando,
     tempoNoEstado: 0,
@@ -127,7 +160,7 @@ function criarSeriema(x, z, y, opcoes) {
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
 
-    tempoAtordoada: REGRAS_DA_SERIEMA.tempoAtordoada, // muda com o tipo de dano do golpe
+    tempoAtordoada: regras.tempoAtordoada, // muda com o tipo de dano do golpe
 
     // Ataque pesado do jogador (decisão do dono): joga a seriema para o alto. Fica atordoada
     // até cair no chão. Golpes no ar dão um quique e mantêm ela lá em cima.
@@ -402,7 +435,7 @@ function posar(mob, segundos, corridaDesejada) {
   mob.corrida += (corridaDesejada - mob.corrida) * (1 - Math.exp(-8 * segundos));
   if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
   if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
-  posarSeriema(mob.partes, mob);
+  mob.posarModelo(mob.partes, mob);
 }
 
 // Mobs não entram uns nos outros nem dentro do jogador
