@@ -1,0 +1,265 @@
+// Escalada de paredes e pulo da parede (decisão do dono):
+// - Correndo contra uma parede alta por TEMPO_CORRENDO_CONTRA_A_PAREDE, o personagem agarra
+//   a parede e sobe enquanto o dedo segura o joystick apontando para ela. Gasta stamina; sem
+//   stamina, escorrega e cai. No topo, sobe na beirada e fica em pé lá em cima.
+// - Soltando o dedo na parede, ele pula para trás, gira e fica virado para o lado oposto à
+//   parede, e cai com gravidade (dá para fazer o ataque aéreo no ar, ver combate.js).
+// - No ar (pulo ou queda de beirada) há uma pose própria e, ao cair de alto, uma agachadinha.
+// Fases: null (no chão, normal), 'naParede', 'subindoNaBeirada', 'pulandoDaParede', 'caindo'.
+import { animarPersonagem, aplicarPoseEscalando, aplicarPoseSubindoNaBeirada, aplicarPosePuloDaParede, aplicarPoseNoAr, somarPoseAgachado } from './animacaoDoPersonagem.js';
+import { procurarParedeParaEscalar, prenderNaPosicao, lancarNoAr, estaNoAr, obterAlturaDoChao } from './terreno.js';
+
+// ===== Valores para ajustar testando =====
+const TEMPO_CORRENDO_CONTRA_A_PAREDE = 0.3; // segundos (decisão do dono)
+const INTENSIDADE_PARA_CORRER = 0.6; // joystick a partir de 60% = correndo
+const STAMINA_MINIMA_PARA_AGARRAR = 15;
+const VELOCIDADE_DE_SUBIDA = 2.2; // metros por segundo
+const STAMINA_POR_SEGUNDO_SUBINDO = 20; // a barra cheia dá ~5 s de subida (~11 m)
+const STAMINA_POR_SEGUNDO_PENDURADO = 8;
+const DISTANCIA_DO_CORPO_ATE_A_PAREDE = 0.3; // metros
+const ALTURA_DAS_MAOS = 1.1; // a beirada ao alcance das mãos: sobe nela
+const DURACAO_DA_SUBIDA_NA_BEIRADA = 0.45; // segundos
+const DISTANCIA_PARA_DENTRO_DA_BEIRADA = 0.45; // onde os pés ficam lá em cima
+const VELOCIDADE_DO_PULO_PARA_CIMA = 6.5; // metros por segundo
+const VELOCIDADE_DO_PULO_PARA_TRAS = 4.5;
+const VELOCIDADE_AO_ESCORREGAR = 1.2; // sem stamina: só se afasta um pouco da parede
+const DURACAO_DO_GIRO_DO_PULO = 0.3; // segundos para virar para o lado oposto
+const PASSADAS_DA_SUBIDA_POR_METRO = 1.4; // ritmo dos braços e pernas subindo
+const TEMPO_NO_AR_PARA_AGACHAR = 0.3; // caiu de alto: agacha um instante ao pousar
+const DURACAO_DA_AGACHADA = 0.25;
+const SUAVIDADE_DA_POSE_NO_AR = 8;
+// =========================================
+
+// Saída de procurarParedeParaEscalar (reaproveitada, nada é criado no loop)
+const paredeEncontrada = { ehNoEixoX: true, sinal: 1, borda: 0, alturaDoTopo: 0 };
+
+export function criarEstadoDaEscalada() {
+  return {
+    fase: null,
+    tempoNaFase: 0,
+    tempoContraAParede: 0,
+    // A parede agarrada
+    ehNoEixoX: true,
+    sinal: 1,
+    borda: 0,
+    alturaDoTopo: 0,
+    faseDaSubida: 0,
+    // Subindo na beirada: de onde sai
+    inicioX: 0,
+    inicioY: 0,
+    inicioZ: 0,
+    // Pulo: para onde vai (metros por segundo) e o giro do corpo
+    impulsoX: 0,
+    impulsoZ: 0,
+    anguloDaParede: 0,
+    anguloDeSaida: 0,
+    // No ar e pouso
+    tempoNoAr: 0,
+    pesoDaPoseNoAr: 0,
+    agachada: 0,
+  };
+}
+
+// Volta tudo ao normal (começo da missão, desmaio)
+export function pararEscalada(jogador, combate) {
+  const escalada = jogador.escalada;
+  escalada.fase = null;
+  escalada.tempoContraAParede = 0;
+  escalada.impulsoX = 0;
+  escalada.impulsoZ = 0;
+  escalada.tempoNoAr = 0;
+  escalada.pesoDaPoseNoAr = 0;
+  escalada.agachada = 0;
+  if (combate) combate.bracosOcupados = false;
+}
+
+// Está agarrado na parede (ou subindo na beirada)? Aí o joystick não anda e não dá para atacar.
+export function estaEscalando(jogador) {
+  return jogador.escalada.fase === 'naParede' || jogador.escalada.fase === 'subindoNaBeirada';
+}
+
+// Chamado a cada quadro depois de moverJogador: conta o tempo correndo contra uma parede alta
+// e agarra nela quando passar de TEMPO_CORRENDO_CONTRA_A_PAREDE
+export function verificarComecoDaEscalada(jogador, combate, joystick, segundos) {
+  const escalada = jogador.escalada;
+  const posicao = jogador.modelo.position;
+  const intensidade = Math.hypot(joystick.direcaoX, joystick.direcaoY);
+  const podeAgarrar = escalada.fase === null && intensidade >= INTENSIDADE_PARA_CORRER &&
+    !combate.golpe && !combate.ataqueAereo && !combate.empurrao && combate.stamina >= STAMINA_MINIMA_PARA_AGARRAR &&
+    !estaNoAr(posicao) &&
+    procurarParedeParaEscalar(posicao.x, posicao.z, posicao.y, joystick.direcaoX, joystick.direcaoY, paredeEncontrada);
+  if (!podeAgarrar) {
+    escalada.tempoContraAParede = 0;
+    return;
+  }
+  escalada.tempoContraAParede += segundos;
+  if (escalada.tempoContraAParede >= TEMPO_CORRENDO_CONTRA_A_PAREDE) agarrarAParede(jogador, combate);
+}
+
+function agarrarAParede(jogador, combate) {
+  const escalada = jogador.escalada;
+  const posicao = jogador.modelo.position;
+  escalada.fase = 'naParede';
+  escalada.tempoNaFase = 0;
+  escalada.tempoContraAParede = 0;
+  escalada.ehNoEixoX = paredeEncontrada.ehNoEixoX;
+  escalada.sinal = paredeEncontrada.sinal;
+  escalada.borda = paredeEncontrada.borda;
+  escalada.alturaDoTopo = paredeEncontrada.alturaDoTopo;
+  escalada.faseDaSubida = 0;
+  // Encosta na parede e vira de frente para ela
+  if (escalada.ehNoEixoX) posicao.x = escalada.borda - escalada.sinal * DISTANCIA_DO_CORPO_ATE_A_PAREDE;
+  else posicao.z = escalada.borda - escalada.sinal * DISTANCIA_DO_CORPO_ATE_A_PAREDE;
+  escalada.anguloDaParede = escalada.ehNoEixoX ? (escalada.sinal > 0 ? Math.PI / 2 : -Math.PI / 2) : (escalada.sinal > 0 ? 0 : Math.PI);
+  jogador.anguloDoCorpo = escalada.anguloDaParede;
+  jogador.modelo.rotation.y = escalada.anguloDaParede;
+  jogador.velocidadeDeGiro = 0;
+  prenderNaPosicao(posicao);
+  combate.bracosOcupados = true; // sem guarda e sem ataque enquanto escala
+  combate.alvoTravado = null; // de frente para a parede, a mira solta
+}
+
+// Chamado a cada quadro ANTES de moverJogador. Devolve true se a escalada moveu o personagem
+// neste quadro (aí moverJogador não é chamado).
+export function atualizarEscalada(jogador, combate, joystick, segundos, podeSubir) {
+  const escalada = jogador.escalada;
+  escalada.tempoNaFase += segundos;
+  if (escalada.fase === 'naParede') {
+    // Levou um golpe: solta da parede
+    if (combate.empurrao) {
+      soltarDaParede(jogador, combate, VELOCIDADE_AO_ESCORREGAR, 0);
+      return false;
+    }
+    // Soltou o dedo: pulo da parede (decisão do dono)
+    if (!joystick.estaAtivo) {
+      soltarDaParede(jogador, combate, VELOCIDADE_DO_PULO_PARA_TRAS, VELOCIDADE_DO_PULO_PARA_CIMA);
+      escalada.fase = 'pulandoDaParede';
+      return false;
+    }
+    subirNaParede(jogador, combate, joystick, segundos, podeSubir);
+    return escalada.fase === 'naParede' || escalada.fase === 'subindoNaBeirada';
+  }
+  if (escalada.fase === 'subindoNaBeirada') {
+    subirNaBeirada(jogador, combate);
+    return true;
+  }
+  return false;
+}
+
+function subirNaParede(jogador, combate, joystick, segundos, podeSubir) {
+  const escalada = jogador.escalada;
+  const posicao = jogador.modelo.position;
+  // Quanto o joystick aponta para a parede: só sobe empurrando para ela
+  const paraAParede = escalada.sinal * (escalada.ehNoEixoX ? joystick.direcaoX : joystick.direcaoY);
+  const estaSubindo = podeSubir && paraAParede > 0.3;
+  if (estaSubindo) {
+    const subida = VELOCIDADE_DE_SUBIDA * Math.min(1, paraAParede) * segundos;
+    posicao.y += subida;
+    escalada.faseDaSubida += subida * PASSADAS_DA_SUBIDA_POR_METRO * Math.PI;
+  }
+  combate.stamina = Math.max(0, combate.stamina - (estaSubindo ? STAMINA_POR_SEGUNDO_SUBINDO : STAMINA_POR_SEGUNDO_PENDURADO) * segundos);
+  combate.tempoSemAtacar = 0; // a stamina não volta enquanto está na parede
+  prenderNaPosicao(posicao);
+
+  // Pose: animação normal parada por baixo (cuida da arma de 2 mãos), escalada por cima
+  animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundos, 0, 0);
+  aplicarPoseEscalando(jogador.juntas, escalada.faseDaSubida, Math.min(1, escalada.tempoNaFase / 0.1));
+
+  // A beirada chegou ao alcance das mãos: sobe nela
+  if (posicao.y + ALTURA_DAS_MAOS >= escalada.alturaDoTopo) {
+    escalada.fase = 'subindoNaBeirada';
+    escalada.tempoNaFase = 0;
+    escalada.inicioX = posicao.x;
+    escalada.inicioY = posicao.y;
+    escalada.inicioZ = posicao.z;
+    return;
+  }
+  // Acabou a stamina: escorrega e cai
+  if (combate.stamina <= 0) soltarDaParede(jogador, combate, VELOCIDADE_AO_ESCORREGAR, 0);
+}
+
+// O corpo sobe até o topo e depois anda para dentro da beirada
+function subirNaBeirada(jogador, combate) {
+  const escalada = jogador.escalada;
+  const posicao = jogador.modelo.position;
+  const proporcao = Math.min(1, escalada.tempoNaFase / DURACAO_DA_SUBIDA_NA_BEIRADA);
+  const subida = Math.min(1, proporcao / 0.6);
+  const avanco = Math.max(0, (proporcao - 0.35) / 0.65);
+  posicao.y = escalada.inicioY + (escalada.alturaDoTopo - escalada.inicioY) * (1 - (1 - subida) * (1 - subida));
+  const paraDentro = (DISTANCIA_DO_CORPO_ATE_A_PAREDE + DISTANCIA_PARA_DENTRO_DA_BEIRADA) * avanco * escalada.sinal;
+  if (escalada.ehNoEixoX) posicao.x = escalada.inicioX + paraDentro;
+  else posicao.z = escalada.inicioZ + paraDentro;
+  prenderNaPosicao(posicao);
+  animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, 0, 0, 0);
+  aplicarPoseSubindoNaBeirada(jogador.juntas, proporcao);
+  if (proporcao >= 1) {
+    escalada.fase = null;
+    combate.bracosOcupados = false;
+    posicao.y = obterAlturaDoChao(posicao.x, posicao.z);
+    prenderNaPosicao(posicao);
+  }
+}
+
+// Larga a parede: vai para trás (para longe dela) e, no pulo, para cima e girando
+function soltarDaParede(jogador, combate, velocidadeParaTras, velocidadeParaCima) {
+  const escalada = jogador.escalada;
+  const posicao = jogador.modelo.position;
+  escalada.fase = 'caindo';
+  escalada.tempoNaFase = 0;
+  escalada.tempoNoAr = 0;
+  escalada.impulsoX = escalada.ehNoEixoX ? -escalada.sinal * velocidadeParaTras : 0;
+  escalada.impulsoZ = escalada.ehNoEixoX ? 0 : -escalada.sinal * velocidadeParaTras;
+  combate.bracosOcupados = false;
+  prenderNaPosicao(posicao);
+  if (velocidadeParaCima > 0) {
+    // Pulo: fica virado para o lado oposto à parede (o giro é animado em animarNoAr)
+    escalada.anguloDeSaida = escalada.anguloDaParede + Math.PI;
+    jogador.anguloDoCorpo = Math.atan2(Math.sin(escalada.anguloDeSaida), Math.cos(escalada.anguloDeSaida));
+    lancarNoAr(posicao, velocidadeParaCima);
+  }
+}
+
+// Chamado a cada quadro depois de moverJogador (fora da parede): pose no ar, giro do pulo e
+// agachadinha ao pousar de alto. Também ajusta a sombra no chão.
+export function animarNoAr(jogador, segundos) {
+  const escalada = jogador.escalada;
+  const posicao = jogador.modelo.position;
+  const partes = jogador.juntas;
+  const alturaDoChao = obterAlturaDoChao(posicao.x, posicao.z);
+  // Sombra fica no chão embaixo do corpo (pulando, escalando)
+  jogador.sombra.position.y = Math.min(0, alturaDoChao - posicao.y) + 0.02;
+  if (estaEscalando(jogador)) return;
+
+  const estaNoArAgora = estaNoAr(posicao);
+  if (estaNoArAgora) {
+    escalada.tempoNoAr += segundos;
+  } else {
+    // Pousou: o pulo e o impulso acabam; caiu de alto, agacha um instante
+    if (escalada.tempoNoAr >= TEMPO_NO_AR_PARA_AGACHAR) escalada.agachada = 1;
+    escalada.tempoNoAr = 0;
+    if (escalada.fase === 'pulandoDaParede' || escalada.fase === 'caindo') {
+      escalada.fase = null;
+      escalada.impulsoX = 0;
+      escalada.impulsoZ = 0;
+    }
+  }
+
+  // Pose no ar: o pulo da parede tem a sua; caindo de uma beirada, braços abertos
+  const fracao = 1 - Math.exp(-SUAVIDADE_DA_POSE_NO_AR * segundos);
+  escalada.pesoDaPoseNoAr += ((estaNoArAgora ? 1 : 0) - escalada.pesoDaPoseNoAr) * fracao;
+  if (escalada.fase === 'pulandoDaParede') {
+    aplicarPosePuloDaParede(partes, escalada.tempoNaFase, Math.max(escalada.pesoDaPoseNoAr, 0.6));
+    // Gira do lado da parede para o lado oposto
+    const giro = Math.min(1, escalada.tempoNaFase / DURACAO_DO_GIRO_DO_PULO);
+    const suave = giro * giro * (3 - 2 * giro);
+    jogador.modelo.rotation.y = escalada.anguloDaParede + Math.PI * suave;
+    if (giro >= 1) jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+  } else if (escalada.pesoDaPoseNoAr > 0.01 && escalada.tempoNoAr > 0.08) {
+    aplicarPoseNoAr(partes, escalada.tempoNoAr, escalada.pesoDaPoseNoAr);
+  }
+
+  if (escalada.agachada > 0) {
+    somarPoseAgachado(partes, 0.7 * escalada.agachada);
+    escalada.agachada = Math.max(0, escalada.agachada - segundos / DURACAO_DA_AGACHADA);
+  }
+}

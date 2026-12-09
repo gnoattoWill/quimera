@@ -27,6 +27,7 @@ import { criarMapaDoCerrado } from './mapaDoCerrado.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarItensNoChao, NOMES_DOS_ITENS } from './coleta.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
+import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada } from './escalada.js';
 import {
   criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
@@ -39,8 +40,8 @@ import {
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { TIPOS_DE_STATUS, ORDEM_DOS_STATUS, estaComStatus } from './status.js';
-import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
-import { criarBolhasDeVeneno, criarPisadasNaAgua } from './efeitosDeParticulas.js';
+import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+import { criarBolhasDeVeneno, criarPisadasNaAgua, criarOndasDeImpacto } from './efeitosDeParticulas.js';
 import { TREINO } from './missoes.js';
 import { criarGuiaDoTutorial } from './tutoriaisDeMissao.js';
 import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
@@ -160,6 +161,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Partículas: bolhas roxas de quem está envenenado e anéis de quem pisa na água rasa
   const bolhasDeVeneno = criarBolhasDeVeneno();
   const pisadasNaAgua = criarPisadasNaAgua();
+  const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   let tempoAteABolhaDoJogador = 0;
   // Quanto cada um já andou desde a última pisada (o jogador e cada inimigo têm o seu)
   const registroDasPisadasDoJogador = { x: 0, z: 0, andou: 0 };
@@ -351,8 +353,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.golpe = null;
     combate.temToqueGuardado = false;
     combate.empurrao = null;
+    combate.ataqueAereo = null;
     combate.alvoTravado = null;
     combate.estaEmModoDeAtaque = false;
+    pararEscalada(jogador, combate);
     limparStatusDoJogador(combate);
     jogador.modelo.visible = true;
   }
@@ -439,7 +443,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     const andouAgora = Math.hypot(posicao.x - registro.x, posicao.z - registro.z);
     registro.x = posicao.x;
     registro.z = posicao.z;
-    if (andouAgora > 1 || !estaNaAguaRasa(posicao.x, posicao.z)) {
+    if (andouAgora > 1 || !estaNaAguaRasa(posicao.x, posicao.z) || estaNoAr(posicao)) {
       registro.andou = DISTANCIA_ENTRE_PISADAS; // ao entrar na água, a primeira pisada sai na hora
       return;
     }
@@ -469,6 +473,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (mapa.chefe) verificarPisada(mapa.chefe.modelo.position, obterRegistroDaPisada(mapa.chefe.modelo.position));
     bolhasDeVeneno.atualizar(segundos);
     pisadasNaAgua.atualizar(segundos);
+    ondasDeImpacto.atualizar(segundos);
   }
 
   // Coloca as balas na cena do mapa atual (cada mapa tem a sua cena)
@@ -579,10 +584,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (tipoDeDano === 'disparo') mostrarMarcaDeImpacto(x, z, 'claraoDoTiro', '');
       else if (ehDoTiro && tipoDeDano === 'contundente') mostrarMarcaDeImpacto(x, z, 'explosao', 'BUM!');
       else if (tipoDeDano === 'perfurante') mostrarMarcaDeImpacto(x, z, 'furo', '');
-      else if (tipoDeDano === 'contundente') mostrarMarcaDeImpacto(x, z, 'pancada', 'POW!');
+      else if (tipoDeDano === 'contundente' || tipoDeDano === 'mergulho') mostrarMarcaDeImpacto(x, z, 'pancada', 'POW!');
       else mostrarArranhao(x, z, lado);
       tremerCamera(tremor);
     };
+    // Ataque aéreo bateu no chão: onda de poeira
+    combate.aoPousarDoMergulho = ({ x, y, z }) => ondasDeImpacto.emitir(x, y, z);
     // Bala saindo: a tela pega uma bala livre e ela voa até o alvo
     combate.aoAtirar = (tiro) => lancarBala(tiro);
     // Arma chegou a zero de durabilidade: aviso e o HUD fica vermelho
@@ -625,6 +632,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       colocarBalasNaCena(mapa.cena);
       bolhasDeVeneno.colocarNaCena(mapa.cena);
       pisadasNaAgua.colocarNaCena(mapa.cena);
+      ondasDeImpacto.colocarNaCena(mapa.cena);
+      pararEscalada(jogador, combate);
       montarArmasNoHud();
       prepararEfeitosDeImpacto();
       ligarEfeitosDaMissao();
@@ -652,6 +661,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       for (const bala of balas) terminarBala(bala);
       bolhasDeVeneno.esconderTudo();
       pisadasNaAgua.esconderTudo();
+      ondasDeImpacto.esconderTudo();
       coleta = {};
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
@@ -673,12 +683,18 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (tempoDesmaiado >= 0) {
         if (atualizarDesmaio(segundosDoQuadro)) return;
       } else {
-        // Durante o empurrão, o joystick espera; golpeando, anda mais devagar.
-        // Com a mira travada, o corpo fica sempre de frente para o alvo (GDD 9.4).
-        moverJogador(
-          jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
-          mapa.limite, mapa.obstaculos, medirMultiplicadorDeVelocidade(combate), combate.alvoTravado
-        );
+        // Escalando, quem move o corpo é a escalada (escalada.js). Senão: durante o empurrão,
+        // o joystick espera; golpeando, anda mais devagar. Com a mira travada, o corpo fica
+        // sempre de frente para o alvo (GDD 9.4).
+        const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate);
+        if (!atualizarEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro, multiplicadorDeVelocidade > 0)) {
+          moverJogador(
+            jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
+            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoTravado
+          );
+          verificarComecoDaEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro);
+        }
+        animarNoAr(jogador, segundosDesdeUltimoQuadro);
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDaMira, mapa.limite, mapa.obstaculos);
       }
 

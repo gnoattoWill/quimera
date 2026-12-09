@@ -5,6 +5,7 @@ import { montarPersonagem } from './personagem.js';
 import { equiparArmasNoModelo } from './armas.js';
 import { seguirOChao } from './terreno.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
+import { criarEstadoDaEscalada } from './escalada.js';
 
 const VELOCIDADE_DO_JOGADOR = 5.5; // metros por segundo com o joystick no máximo
 const VELOCIDADE_DE_VIRAR = 12; // quão rápido o corpo gira para a direção do movimento
@@ -35,6 +36,7 @@ export function criarJogador() {
     estadoDaAnimacao: criarEstadoDaAnimacao(),
     anguloDoCorpo: 0,
     velocidadeDeGiro: 0, // radianos por segundo, para inclinar o corpo nas curvas
+    escalada: criarEstadoDaEscalada(), // escalada, pulo da parede e pose no ar (escalada.js)
   };
 }
 
@@ -80,6 +82,13 @@ export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limit
     const cossenoDoCorpo = Math.cos(jogador.anguloDoCorpo);
     direcaoDoPasso.frente = (joystick.direcaoX * senoDoCorpo + joystick.direcaoY * cossenoDoCorpo) / comprimento;
     direcaoDoPasso.lado = (joystick.direcaoX * cossenoDoCorpo - joystick.direcaoY * senoDoCorpo) / comprimento;
+  }
+
+  // Pulo da parede: o corpo continua indo para longe dela até pousar (escalada.js)
+  const escalada = jogador.escalada;
+  if (escalada.impulsoX !== 0 || escalada.impulsoZ !== 0) {
+    posicao.x += escalada.impulsoX * segundosDesdeUltimoQuadro;
+    posicao.z += escalada.impulsoZ * segundosDesdeUltimoQuadro;
   }
 
   manterDentroDoMapa(posicao, limiteDoMapa, obstaculos);

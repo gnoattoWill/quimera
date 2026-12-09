@@ -718,3 +718,173 @@ export function aplicarPoseDeTiro(partes, lado, mira, coice, duasMaos = false) {
   misturar(partes.cabeca.rotation, 'y', -sinal * 0.3, mira);
   segurarComAsDuasMaos(partes);
 }
+
+// ---------- Escalada, pulo da parede e ataque aéreo (substituem a pose normal) ----------
+// peso (0 a 1): quanto a pose manda (entra e sai suave). Usam misturar, então funcionam por cima
+// de qualquer pose que já esteja no corpo.
+
+// Pernas, quadril e cabeça no lugar de partida das poses de corpo inteiro
+function misturarQuadril(partes, alturaExtra, peso) {
+  misturar(partes.quadril.position, 'y', ALTURA_DO_QUADRIL + alturaExtra, peso);
+  misturar(partes.quadril.position, 'x', 0, peso);
+  misturar(partes.quadril.rotation, 'x', 0, peso);
+  misturar(partes.quadril.rotation, 'y', 0, peso);
+  misturar(partes.quadril.rotation, 'z', 0, peso);
+  partes.quadril.scale.set(1, 1, 1);
+  partes.peito.scale.set(1, 1, 1);
+}
+
+// Escalando: de frente para a parede, os braços sobem um de cada vez (o de cima agarra, o de
+// baixo puxa) e a perna do outro lado sobe junto, empurrando. Cabeça olhando para cima.
+// faseDaSubida: anda enquanto sobe (parado na parede, fica pendurado com as duas mãos no alto).
+export function aplicarPoseEscalando(partes, faseDaSubida, peso = 1) {
+  if (!partes || peso <= 0) return;
+  const troca = Math.sin(faseDaSubida); // 1: braço direito no alto e perna esquerda em cima
+  const direitaEmCima = Math.max(0, troca);
+  const esquerdaEmCima = Math.max(0, -troca);
+  misturar(partes.ombroDireito.rotation, 'x', -2.5 - 0.45 * troca, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'x', -2.5 + 0.45 * troca, peso);
+  misturar(partes.ombroDireito.rotation, 'z', -0.35, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'z', 0.35, peso);
+  misturar(partes.ombroDireito.rotation, 'y', 0, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'y', 0, peso);
+  // O braço de baixo dobra mais (está puxando o corpo)
+  misturar(partes.cotoveloDireito.rotation, 'x', -(0.35 + 0.9 * esquerdaEmCima), peso);
+  misturar(partes.cotoveloEsquerdo.rotation, 'x', -(0.35 + 0.9 * direitaEmCima), peso);
+  // Perna do lado contrário ao braço de cima sobe, joelho dobrado contra a parede
+  misturar(partes.pernaEsquerda.rotation, 'x', -0.15 - 0.95 * direitaEmCima, peso);
+  misturar(partes.pernaDireita.rotation, 'x', -0.15 - 0.95 * esquerdaEmCima, peso);
+  misturar(partes.joelhoEsquerdo.rotation, 'x', 0.35 + 1.3 * direitaEmCima, peso);
+  misturar(partes.joelhoDireito.rotation, 'x', 0.35 + 1.3 * esquerdaEmCima, peso);
+  misturar(partes.pernaDireita.rotation, 'z', -0.18, peso);
+  misturar(partes.pernaEsquerda.rotation, 'z', 0.18, peso);
+  misturar(partes.tornozeloDireito.rotation, 'x', 0.2, peso); // pontas dos pés na parede
+  misturar(partes.tornozeloEsquerdo.rotation, 'x', 0.2, peso);
+  // Tronco colado na parede, torcendo um pouco para o braço que sobe
+  misturar(partes.tronco.rotation, 'x', 0.12, peso);
+  misturar(partes.tronco.rotation, 'y', 0.15 * troca, peso);
+  misturar(partes.tronco.rotation, 'z', 0, peso);
+  misturar(partes.cabeca.rotation, 'x', -0.4, peso);
+  misturar(partes.cabeca.rotation, 'y', 0, peso);
+  misturar(partes.cabeca.rotation, 'z', 0, peso);
+  misturarQuadril(partes, 0.03 * Math.cos(faseDaSubida * 2), peso);
+}
+
+// Subindo na beirada (proporcao 0 a 1): primeiro os braços empurram a beirada para baixo e o
+// joelho direito sobe até o topo; depois o corpo fica em pé lá em cima.
+export function aplicarPoseSubindoNaBeirada(partes, proporcao) {
+  if (!partes) return;
+  const puxada = Math.min(1, proporcao / 0.5); // 0 → 1 na primeira metade
+  const levantada = Math.max(0, (proporcao - 0.5) / 0.5); // 0 → 1 na segunda metade
+  const misturarEntre = (inicio, meio, fim) => (levantada > 0 ? meio + (fim - meio) * levantada : inicio + (meio - inicio) * puxada);
+  for (const ombro of [partes.ombroDireito, partes.ombroEsquerdo]) misturar(ombro.rotation, 'x', misturarEntre(-2.6, -0.5, -0.15), 1);
+  misturar(partes.ombroDireito.rotation, 'z', misturarEntre(-0.35, -0.45, -0.2), 1);
+  misturar(partes.ombroEsquerdo.rotation, 'z', misturarEntre(0.35, 0.45, 0.2), 1);
+  partes.ombroDireito.rotation.y = 0;
+  partes.ombroEsquerdo.rotation.y = 0;
+  for (const cotovelo of [partes.cotoveloDireito, partes.cotoveloEsquerdo]) misturar(cotovelo.rotation, 'x', misturarEntre(-0.5, -1.3, -0.4), 1);
+  misturar(partes.tronco.rotation, 'x', misturarEntre(0.1, 0.75, 0.08), 1);
+  misturar(partes.tronco.rotation, 'y', 0, 1);
+  misturar(partes.tronco.rotation, 'z', 0, 1);
+  misturar(partes.pernaDireita.rotation, 'x', misturarEntre(-0.3, -1.35, 0), 1);
+  misturar(partes.joelhoDireito.rotation, 'x', misturarEntre(0.5, 1.9, 0.1), 1);
+  misturar(partes.pernaEsquerda.rotation, 'x', misturarEntre(-0.1, 0.25, 0), 1);
+  misturar(partes.joelhoEsquerdo.rotation, 'x', misturarEntre(0.3, 0.35, 0.1), 1);
+  misturar(partes.pernaDireita.rotation, 'z', 0, 1);
+  misturar(partes.pernaEsquerda.rotation, 'z', 0, 1);
+  misturar(partes.tornozeloDireito.rotation, 'x', 0, 1);
+  misturar(partes.tornozeloEsquerdo.rotation, 'x', 0, 1);
+  misturar(partes.cabeca.rotation, 'x', misturarEntre(-0.35, 0.15, 0), 1);
+  misturar(partes.cabeca.rotation, 'y', 0, 1);
+  misturarQuadril(partes, -0.05 * puxada * (1 - levantada), 1);
+}
+
+// Pulo da parede (tempo desde o pulo): agacha com os pés na parede e se empurra (0 a 0,1 s),
+// depois voa de costas arqueado, braços abertos para cima e pernas esticadas.
+export function aplicarPosePuloDaParede(partes, tempo, peso = 1) {
+  if (!partes || peso <= 0) return;
+  const esticada = Math.min(1, Math.max(0, (tempo - 0.04) / 0.14)); // 0 = encolhido, 1 = esticado
+  const balanco = Math.sin(tempo * 9) * 0.12 * esticada;
+  const entre = (encolhido, esticado) => encolhido + (esticado - encolhido) * esticada;
+  misturar(partes.ombroDireito.rotation, 'x', entre(-2.2, -0.9 + balanco), peso);
+  misturar(partes.ombroEsquerdo.rotation, 'x', entre(-2.2, -0.9 - balanco), peso);
+  misturar(partes.ombroDireito.rotation, 'z', entre(-0.4, -2.2), peso);
+  misturar(partes.ombroEsquerdo.rotation, 'z', entre(0.4, 2.2), peso);
+  misturar(partes.ombroDireito.rotation, 'y', 0, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'y', 0, peso);
+  misturar(partes.cotoveloDireito.rotation, 'x', entre(-1.1, -0.35), peso);
+  misturar(partes.cotoveloEsquerdo.rotation, 'x', entre(-1.1, -0.35), peso);
+  misturar(partes.pernaDireita.rotation, 'x', entre(-1.0, 0.3), peso);
+  misturar(partes.pernaEsquerda.rotation, 'x', entre(-0.8, 0.15), peso);
+  misturar(partes.joelhoDireito.rotation, 'x', entre(1.6, 0.5), peso);
+  misturar(partes.joelhoEsquerdo.rotation, 'x', entre(1.4, 0.3), peso);
+  misturar(partes.pernaDireita.rotation, 'z', -0.1, peso);
+  misturar(partes.pernaEsquerda.rotation, 'z', 0.1, peso);
+  misturar(partes.tornozeloDireito.rotation, 'x', entre(0, 0.45), peso); // pontas dos pés esticadas
+  misturar(partes.tornozeloEsquerdo.rotation, 'x', entre(0, 0.45), peso);
+  misturar(partes.tronco.rotation, 'x', entre(0.35, -0.4), peso); // arqueia para trás
+  misturar(partes.tronco.rotation, 'y', 0, peso);
+  misturar(partes.tronco.rotation, 'z', 0, peso);
+  misturar(partes.cabeca.rotation, 'x', entre(0.1, -0.3), peso);
+  misturar(partes.cabeca.rotation, 'y', 0, peso);
+  misturarQuadril(partes, entre(-0.12, 0), peso);
+}
+
+// No ar (caindo de uma beirada): braços abertos para cima se equilibrando, pernas pedalando
+export function aplicarPoseNoAr(partes, tempo, peso = 1) {
+  if (!partes || peso <= 0) return;
+  const pedalada = Math.sin(tempo * 11);
+  const sacudida = Math.sin(tempo * 17) * 0.15;
+  misturar(partes.ombroDireito.rotation, 'x', -0.5 + sacudida, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'x', -0.5 - sacudida, peso);
+  misturar(partes.ombroDireito.rotation, 'z', -1.9 - sacudida, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'z', 1.9 - sacudida, peso);
+  misturar(partes.cotoveloDireito.rotation, 'x', -0.5, peso);
+  misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.5, peso);
+  misturar(partes.pernaDireita.rotation, 'x', -0.35 - 0.35 * pedalada, peso);
+  misturar(partes.pernaEsquerda.rotation, 'x', -0.35 + 0.35 * pedalada, peso);
+  misturar(partes.joelhoDireito.rotation, 'x', 0.7 + 0.4 * Math.max(0, pedalada), peso);
+  misturar(partes.joelhoEsquerdo.rotation, 'x', 0.7 + 0.4 * Math.max(0, -pedalada), peso);
+  misturar(partes.tronco.rotation, 'x', 0.05, peso);
+  misturar(partes.cabeca.rotation, 'x', 0.2, peso); // olha para o chão
+}
+
+// Ataque aéreo: levanta a arma com as duas mãos bem acima da cabeça, encolhe as pernas e
+// mergulha; ao bater no chão, os braços descem de uma vez na frente e o tronco dobra.
+// - levantada (0 a 1): arma lá em cima (durante a descida);
+// - batida (0 a 1): arma batendo no chão (o agachamento é somado depois, com somarPoseAgachado).
+export function aplicarPoseDeMergulho(partes, levantada, batida) {
+  if (!partes || (levantada <= 0 && batida <= 0)) return;
+  if (levantada > 0) {
+    misturar(partes.ombroDireito.rotation, 'x', -2.9, levantada);
+    misturar(partes.ombroEsquerdo.rotation, 'x', -2.9, levantada);
+    misturar(partes.ombroDireito.rotation, 'z', -0.2, levantada);
+    misturar(partes.ombroEsquerdo.rotation, 'z', 0.2, levantada);
+    misturar(partes.cotoveloDireito.rotation, 'x', -0.75, levantada);
+    misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.75, levantada);
+    misturar(partes.tronco.rotation, 'x', -0.25, levantada); // arqueado, pronto para a pancada
+    misturar(partes.tronco.rotation, 'y', 0, levantada);
+    misturar(partes.cabeca.rotation, 'x', 0.25, levantada); // de olho no chão
+    misturar(partes.pernaDireita.rotation, 'x', -1.0, levantada); // pernas encolhidas
+    misturar(partes.pernaEsquerda.rotation, 'x', -0.6, levantada);
+    misturar(partes.joelhoDireito.rotation, 'x', 1.7, levantada);
+    misturar(partes.joelhoEsquerdo.rotation, 'x', 1.3, levantada);
+  }
+  if (batida > 0) {
+    misturar(partes.ombroDireito.rotation, 'x', -0.6, batida); // armas na frente, lá embaixo
+    misturar(partes.ombroEsquerdo.rotation, 'x', -0.6, batida);
+    misturar(partes.ombroDireito.rotation, 'z', 0.15, batida); // as mãos se encontram no meio
+    misturar(partes.ombroEsquerdo.rotation, 'z', -0.15, batida);
+    misturar(partes.cotoveloDireito.rotation, 'x', -0.2, batida);
+    misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.2, batida);
+    misturar(partes.tronco.rotation, 'x', 0.45, batida);
+    misturar(partes.tronco.rotation, 'y', 0, batida);
+    misturar(partes.cabeca.rotation, 'x', -0.35, batida);
+    misturar(partes.pernaDireita.rotation, 'x', 0, batida);
+    misturar(partes.pernaEsquerda.rotation, 'x', 0, batida);
+    misturar(partes.joelhoDireito.rotation, 'x', 0, batida);
+    misturar(partes.joelhoEsquerdo.rotation, 'x', 0, batida);
+  }
+  limitarDobraDosCotovelos(partes);
+  segurarComAsDuasMaos(partes);
+}

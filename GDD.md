@@ -205,9 +205,24 @@
 | Deslizar para baixo | destravar a mira |
 | Deslizar para esquerda/direita | **mira travada:** trocar o alvo para o próximo inimigo daquele lado. Mira solta: sem ação |
 | Segurar o toque | recarregar a pistola e o canhão (ver 9.1) |
+| Correr (joystick a 60% ou mais) contra uma parede alta por 0,3 s | **escalar** (ver 5.2.1) |
+| Soltar o dedo enquanto escala | **pulo da parede** para trás, virando para o lado oposto |
+| Toque rápido no ar | **ataque aéreo** (mergulho) |
 - **Não se usa item durante a missão** (decisão do dono): as comidas são comidas antes, no HUB (ver 10.2).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
+
+### 5.2.1 Escalada, pulo da parede e ataque aéreo (decisão do dono)
+Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), poses em `js/animacaoDoPersonagem.js`.
+- **Escalar:** correndo contra uma parede mais alta que um degrau (beirada de plataforma ou lado de rampa) por **0,3 s**, o personagem agarra a parede, vira de frente para ela e **sobe enquanto o joystick apontar para a parede** (2,2 m/s). Com o joystick para outro lado, fica pendurado. Só o jogador escala.
+- **Stamina:** subir gasta 20 por segundo; pendurado gasta 8. A stamina não volta na parede. **Sem stamina, escorrega e cai.** Precisa de pelo menos 15 para agarrar.
+- **Topo:** quando a beirada chega ao alcance das mãos, ele sobe nela (0,45 s) e fica em pé lá em cima.
+- **Pulo da parede:** **soltou o dedo** na parede, ele se empurra para trás e para cima, **gira e fica virado para o lado oposto** à parede, e cai com gravidade.
+- Levar um golpe na parede: solta e cai. Na parede não dá para atacar e a mira solta.
+- **Ataque aéreo:** toque rápido no ar (pulo da parede ou caindo de uma beirada): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, no tipo de dano da arma, para todos no mesmo andar; gasta stamina como um golpe e pode errar com pouca stamina. Fica um instante agachado com a arma no chão, com tremor, "POW!" e uma onda de poeira.
+- **Arma de fogo no ar** (decisão do dono): **carregada** (e com a mira travada, como no chão), atira e o coice dá um **pulinho para cima**; **descarregada**, faz o mergulho.
+- **Animações:** agarrar e subir (braços alternando, a perna do outro lado sobe junto, cabeça para cima), subir na beirada (empurra com os braços, joelho sobe, fica em pé), pulo da parede (agacha com os pés na parede, se empurra e voa arqueado com os braços abertos, girando), queda (braços abertos se equilibrando, pernas pedalando), agachadinha ao pousar de alto e o mergulho (arma lá em cima, pernas encolhidas; na batida os braços descem juntos e o corpo agacha). A sombra fica no chão embaixo do corpo.
+- No ar, o corpo pode pousar numa plataforma se estiver quase na altura dela.
 
 ### 5.3 Separação dos gestos
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
