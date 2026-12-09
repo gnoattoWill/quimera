@@ -1,4 +1,4 @@
-// Relevo natural (versão 0.19.11, GDD 13.1.3): o 3D de um mapa de grade com cara de terreno de
+// Relevo natural (versões 0.19.11 e 0.19.12, GDD 13.1.3), em todos os mapas de grade: o 3D de um mapa de grade com cara de terreno de
 // verdade, no lugar dos blocos retos de malhaDaGrade.js. A grade continua sendo a base (editor,
 // colisão, andares); muda só o desenho gerado a partir dela.
 // - Encostas: vizinhos com diferença de até 1 m viram morro (as alturas suavizadas vêm de
@@ -8,6 +8,9 @@
 //   máximo uns 20 cm dela).
 // - Chão: sem quadriculado; manchas de grama, capim seco, terra e areia com transição suave (cor
 //   nos vértices, tingindo a textura clara de texturasDoRelevo.js).
+// - Água (0.19.12): lâmina lisa um pouco abaixo do chão; o fundo desce e a margem fica
+//   arredondada. A cor vai da rasa à funda aos poucos.
+// - Detalhes (rocha torta, beirada, pontas, manchas): porcentagens do editor (detalhesDoRelevo.js).
 // - Andares de cima: blocos viram rocha flutuante com o fundo em pontas; pontes viram pontes de
 //   ferro (chapas rebitadas; vigas e cano ficam na decoração).
 // - Decoração automática (decoracaoDoRelevo.js) usa as listas que saem daqui.
@@ -15,12 +18,16 @@
 import * as THREE from 'three';
 import {
   TIPOS_DE_BLOCO, TRIANGULOS_DO_QUADRADINHO, POSICAO_DOS_PONTOS, DIFERENCA_MAXIMA_DA_ENCOSTA,
-  obterAlturaDoPonto, medirCantosDaGrade, entraNaEncosta,
+  obterAlturaDoPonto, medirCantosDaGrade, NIVEL_DA_AGUA_NO_RELEVO, FUNDO_DA_AGUA_FUNDA_NO_RELEVO,
 } from './gradeDoMapa.js';
 import { ALTURA_DO_TETO_DAS_CAVERNAS, ALTURA_DE_BAIXO_DO_TETO } from './malhaDaGrade.js';
 
+// Detalhes configuráveis no editor (detalhesDoRelevo.js): 1 = 100%. Valem para o mapa sendo montado.
+let detalhes = { rochaTorta: 1, beirada: 1, pontas: 1, terra: 1, areia: 1 };
+
 // Paredão de rocha: faixas de pedra a cada tantos metros de altura e quanto os pontos entortam
-const ALTURA_DA_FAIXA_DE_ROCHA = 0.8;
+// (versão 0.19.12: menos faixas, mais cartunesco)
+const ALTURA_DA_FAIXA_DE_ROCHA = 1.1;
 const TORTO_DA_ROCHA = 0.12; // metros para os lados
 const TORTO_DA_ROCHA_PARA_CIMA = 0.1; // metros para cima/baixo (só no meio da parede)
 const BEIRADA_PARA_FORA = 0.1; // o topo do paredão sai para fora...
@@ -43,10 +50,12 @@ const COR_DA_ROCHA = new THREE.Color(0x8c786a);
 const COR_DA_ROCHA_ESCURA = new THREE.Color(0x5e4e48);
 const COR_DO_FERRO = new THREE.Color(0x6a5a50);
 const COR_DO_FERRO_ENFERRUJADO = new THREE.Color(0x8a5a3a);
-const COR_DA_AGUA_RASA = new THREE.Color(0x5aa89a);
+const COR_DA_AGUA_RASA = new THREE.Color(0x5cbcaa);
 const COR_DA_AGUA_FUNDA = new THREE.Color(0x24606a);
 const COR_DO_CHAO_DA_CAVERNA = new THREE.Color(0x4a3638);
 const COR_DO_TETO = new THREE.Color(0x6e5a52);
+const COR_DA_MARGEM = new THREE.Color(0xb89a6a); // areia molhada onde o chão entra na água
+const COR_DO_FUNDO_DA_AGUA = new THREE.Color(0x6a5a3a);
 
 // ---------- Ruído (manchas suaves e naturais, sempre iguais para a mesma posição) ----------
 function sortearNoPonto(inteiroX, inteiroZ, semente) {
@@ -78,14 +87,19 @@ const transicao = (inicio, fim, valor) => {
   return t * t * (3 - 2 * t);
 };
 
-// Cor do chão num ponto: grama (mais seca no alto), manchas de terra e de areia
-const corDeTrabalho = new THREE.Color();
+// Cor do chão num ponto: grama (mais seca no alto), manchas grandes de terra e de areia, e areia
+// molhada na margem da água. As manchas grandes e poucas deixam o chão mais cartunesco.
 function calcularCorDoChao(x, y, z, saida) {
-  const manchaGrande = medirRuido(x * 0.16, z * 0.16, 1) * 0.7 + medirRuido(x * 0.5, z * 0.5, 2) * 0.3;
-  const manchaDeAreia = medirRuido(x * 0.22 + 40, z * 0.22, 3);
-  saida.copy(COR_DA_GRAMA).lerp(COR_DO_CAPIM_SECO, Math.min(1, transicao(0.35, 0.75, medirRuido(x * 0.3, z * 0.3, 4)) * 0.7 + Math.max(0, y) * 0.08));
-  saida.lerp(COR_DA_TERRA, transicao(0.38, 0.22, manchaGrande));
-  saida.lerp(COR_DA_AREIA, transicao(0.66, 0.8, manchaDeAreia));
+  const manchaDeTerra = medirRuido(x * 0.09, z * 0.09, 1) * 0.8 + medirRuido(x * 0.3, z * 0.3, 2) * 0.2;
+  const manchaDeAreia = medirRuido(x * 0.12 + 40, z * 0.12, 3);
+  saida.copy(COR_DA_GRAMA).lerp(COR_DO_CAPIM_SECO, Math.min(1, transicao(0.4, 0.7, medirRuido(x * 0.15, z * 0.15, 4)) * 0.6 + Math.max(0, y) * 0.08));
+  // Quanto maior o detalhe, maior a parte do chão coberta pela mancha (0% = nenhuma)
+  const limiteDaTerra = 0.3 * detalhes.terra;
+  if (limiteDaTerra > 0) saida.lerp(COR_DA_TERRA, transicao(limiteDaTerra + 0.06, limiteDaTerra - 0.06, manchaDeTerra));
+  const limiteDaAreia = 1 - 0.27 * detalhes.areia;
+  if (detalhes.areia > 0) saida.lerp(COR_DA_AREIA, transicao(limiteDaAreia - 0.05, limiteDaAreia + 0.05, manchaDeAreia));
+  if (y < 0) saida.lerp(COR_DA_MARGEM, transicao(0, NIVEL_DA_AGUA_NO_RELEVO - 0.05, y));
+  if (y < NIVEL_DA_AGUA_NO_RELEVO - 0.1) saida.lerp(COR_DO_FUNDO_DA_AGUA, transicao(NIVEL_DA_AGUA_NO_RELEVO - 0.1, NIVEL_DA_AGUA_NO_RELEVO - 0.4, y));
   return saida;
 }
 
@@ -97,7 +111,9 @@ function calcularCorDaRocha(x, y, z, saida) {
 }
 
 // ---------- Lista de triângulos de um material (posição, textura e cor por vértice) ----------
-function criarListaDeTriangulos(calcularCor) {
+// abaixoDe: triângulo com os 3 pontos abaixo desta altura não é desenhado (fica escondido
+// embaixo da água, que não é transparente)
+function criarListaDeTriangulos(calcularCor, abaixoDe = -Infinity) {
   const posicoes = [];
   const coordenadasDaTextura = [];
   const cores = [];
@@ -109,6 +125,7 @@ function criarListaDeTriangulos(calcularCor) {
     // Triângulo com a frente virada para a normal pedida. tipoDeTextura: 'chao' (de cima) ou
     // 'parede' (de lado, ao longo da parede)
     adicionarTriangulo(p0, p1, p2, normalX, normalY, normalZ, tipoDeTextura = 'chao') {
+      if (p0[1] < abaixoDe && p1[1] < abaixoDe && p2[1] < abaixoDe) return;
       vetorA.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
       vetorB.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]);
       vetorA.cross(vetorB);
@@ -217,11 +234,12 @@ function criarConstrutorDeRocha(listaDaRocha) {
           const paraForaX = registro.normalX / tamanho;
           const paraForaZ = registro.normalZ / tamanho;
           let empurrao = 0;
-          if (registro.papel === 'topo') empurrao = BEIRADA_PARA_FORA;
-          else if (registro.papel === 'aba') empurrao = -BEIRADA_PARA_DENTRO;
-          posicoes[i] = x + (medirRuido(x * 1.9 + y * 1.3, z * 1.9 - y * 0.7, 7) - 0.5) * 2 * TORTO_DA_ROCHA + paraForaX * empurrao;
-          posicoes[i + 2] = z + (medirRuido(x * 1.9 - y * 0.9, z * 1.9 + y * 1.1, 8) - 0.5) * 2 * TORTO_DA_ROCHA + paraForaZ * empurrao;
-          if (registro.papel === 'meio') posicoes[i + 1] = y + (medirRuido(x * 2.3, z * 2.3 + y, 9) - 0.5) * 2 * TORTO_DA_ROCHA_PARA_CIMA;
+          if (registro.papel === 'topo') empurrao = BEIRADA_PARA_FORA * detalhes.beirada;
+          else if (registro.papel === 'aba') empurrao = -BEIRADA_PARA_DENTRO * detalhes.beirada;
+          const torto = TORTO_DA_ROCHA * detalhes.rochaTorta;
+          posicoes[i] = x + (medirRuido(x * 1.9 + y * 1.3, z * 1.9 - y * 0.7, 7) - 0.5) * 2 * torto + paraForaX * empurrao;
+          posicoes[i + 2] = z + (medirRuido(x * 1.9 - y * 0.9, z * 1.9 + y * 1.1, 8) - 0.5) * 2 * torto + paraForaZ * empurrao;
+          if (registro.papel === 'meio') posicoes[i + 1] = y + (medirRuido(x * 2.3, z * 2.3 + y, 9) - 0.5) * 2 * TORTO_DA_ROCHA_PARA_CIMA * detalhes.rochaTorta;
         }
       }
     },
@@ -238,17 +256,20 @@ const LADOS = [
 ];
 
 // Monta todas as geometrias do relevo natural. A grade precisa ter passado por
-// prepararRelevoNatural. Devolve { geometrias: { chao, rocha, ferro, agua }, geometriaDoTeto,
-// decoracao: listas para decoracaoDoRelevo.js }
-export function criarGeometriasDoRelevo(grade) {
+// prepararRelevoNatural. detalhesDoMapa: porcentagens do editor (detalhesDoRelevo.js).
+// Devolve { geometrias: { chao, rocha, ferro, agua }, geometriaDoTeto, decoracao: listas para
+// decoracaoDoRelevo.js }
+export function criarGeometriasDoRelevo(grade, detalhesDoMapa = {}) {
+  detalhes = { ...detalhes, rochaTorta: 1, beirada: 1, pontas: 1, terra: 1, areia: 1, ...detalhesDoMapa };
   const relevo = grade.relevo;
-  const listaDoChao = criarListaDeTriangulos(comCorFixa(calcularCorDoChao));
-  const listaDaRocha = criarListaDeTriangulos(comCorFixa(calcularCorDaRocha));
+  const escondidoNaAgua = NIVEL_DA_AGUA_NO_RELEVO - 0.01;
+  const listaDoChao = criarListaDeTriangulos(comCorFixa(calcularCorDoChao), escondidoNaAgua);
+  const listaDaRocha = criarListaDeTriangulos(comCorFixa(calcularCorDaRocha), escondidoNaAgua);
   const listaDoFerro = criarListaDeTriangulos((x, y, z, saida) => saida.copy(COR_DO_FERRO).lerp(COR_DO_FERRO_ENFERRUJADO, medirRuido(x * 0.8, z * 0.8 + y, 10) * 0.6));
   const listaDaAgua = criarListaDeTriangulos(comCorFixa((x, y, z, saida) => saida.copy(COR_DA_AGUA_RASA)));
   const listaDoTeto = criarListaDeTriangulos((x, y, z, saida) => saida.copy(COR_DO_TETO));
   const rocha = criarConstrutorDeRocha(listaDaRocha);
-  const decoracao = { pesDosParedoes: [], paredesAltas: [], chaoPlano: [], pontes: [], bordas: [] };
+  const decoracao = { pesDosParedoes: [], paredesAltas: [], chaoPlano: [], pontes: [] };
   const alturas = new Float32Array(9);
   const alturasDoVizinho = new Float32Array(9);
   const { colunas, linhas } = grade;
@@ -257,42 +278,27 @@ export function criarGeometriasDoRelevo(grade) {
     for (let ponto = 0; ponto < 9; ponto++) saida[ponto] = obterAlturaDoPonto(relevo, indice, ponto);
     return saida;
   };
+  const estaDentro = (coluna, linha) => coluna >= 0 && coluna < colunas && linha >= 0 && linha < linhas;
 
-  // ----- Andar 0 -----
+  // ----- Andar 0, 1ª passada: lados (paredes) de cada quadradinho -----
+  // Guardados antes do topo para saber quais quadradinhos encostam numa parede de rocha: esses
+  // desenham o topo com os 9 pontos (a rocha entorta os pontos da beirada); os outros, se forem
+  // planos, desenham só 2 triângulos (bem mais leve no celular).
+  const paredesDoQuadradinho = Array.from({ length: colunas * linhas }, () => []);
+  const encostaNaRocha = new Uint8Array(colunas * linhas);
   for (let linha = 0; linha < linhas; linha++) {
     for (let coluna = 0; coluna < colunas; coluna++) {
       const indice = linha * colunas + coluna;
-      const tipo = grade.tipos[indice];
       const x0 = grade.origemX + coluna;
       const z0 = grade.origemZ + linha;
       medirNovePontos(indice, alturas);
-      const ponto = (numero, corFixa) => [x0 + POSICAO_DOS_PONTOS[numero][0], alturas[numero], z0 + POSICAO_DOS_PONTOS[numero][1], corFixa];
-
-      // Topo: 8 triângulos em leque (os mesmos que terreno.js usa para os pés)
-      let lista = listaDoChao;
-      let corFixa;
-      if (tipo === TIPOS_DE_BLOCO.aguaRasa) lista = listaDaAgua;
-      else if (tipo === TIPOS_DE_BLOCO.aguaFunda) { lista = listaDaAgua; corFixa = COR_DA_AGUA_FUNDA; }
-      else if (tipo === TIPOS_DE_BLOCO.caverna) corFixa = COR_DO_CHAO_DA_CAVERNA;
-      else if (tipo === TIPOS_DE_BLOCO.rampa) corFixa = COR_DA_TRILHA;
-      for (const [a, b, c] of TRIANGULOS_DO_QUADRADINHO) lista.adicionarTriangulo(ponto(a, corFixa), ponto(b, corFixa), ponto(c, corFixa), 0, 1, 0);
-
-      // Chão plano (para o capim): todas as 9 alturas quase iguais
-      let menor = Infinity;
-      let maior = -Infinity;
-      for (const altura of alturas) { menor = Math.min(menor, altura); maior = Math.max(maior, altura); }
-      if (entraNaEncosta(grade, indice) && maior - menor < 0.05) decoracao.chaoPlano.push([x0 + 0.5, alturas[8], z0 + 0.5]);
-      if (entraNaEncosta(grade, indice) && (coluna === 0 || linha === 0 || coluna === colunas - 1 || linha === linhas - 1)) {
-        decoracao.bordas.push({ x: x0 + 0.5, z: z0 + 0.5, y: alturas[8], coluna, linha });
-      }
-
-      // Lados: do topo do vizinho (mais baixo) até o meu
       for (const lado of LADOS) {
         const colunaDoVizinho = coluna + lado.coluna;
         const linhaDoVizinho = linha + lado.linha;
-        const vizinhoEstaDentro = colunaDoVizinho >= 0 && colunaDoVizinho < colunas && linhaDoVizinho >= 0 && linhaDoVizinho < linhas;
-        if (vizinhoEstaDentro) medirNovePontos(linhaDoVizinho * colunas + colunaDoVizinho, alturasDoVizinho);
-        else alturasDoVizinho.fill(0);
+        const vizinhoEstaDentro = estaDentro(colunaDoVizinho, linhaDoVizinho);
+        const indiceDoVizinho = linhaDoVizinho * colunas + colunaDoVizinho;
+        if (vizinhoEstaDentro) medirNovePontos(indiceDoVizinho, alturasDoVizinho);
+        else alturasDoVizinho.fill(FUNDO_DA_AGUA_FUNDA_NO_RELEVO); // fora da ilha: o fundo do mar
         // Dois pedaços: canto-meio e meio-canto
         for (let pedaco = 0; pedaco < 2; pedaco++) {
           const pontoA = lado.pontos[pedaco];
@@ -303,22 +309,71 @@ export function criarGeometriasDoRelevo(grade) {
           const baseB = Math.min(topoB, alturasDoVizinho[lado.pontosDoVizinho[pedaco + 1]]);
           const diferenca = Math.max(topoA - baseA, topoB - baseB);
           if (diferenca < 0.001) continue;
-          const xA = x0 + POSICAO_DOS_PONTOS[pontoA][0];
-          const zA = z0 + POSICAO_DOS_PONTOS[pontoA][1];
-          const xB = x0 + POSICAO_DOS_PONTOS[pontoB][0];
-          const zB = z0 + POSICAO_DOS_PONTOS[pontoB][1];
-          if (diferenca <= DIFERENCA_MAXIMA_DA_ENCOSTA * 0.6) {
-            // Degrauzinho (lado de rampa, sobra da encosta): terra lisa
-            listaDoChao.adicionarQuadrilatero([xA, baseA, zA, COR_DA_TERRA], [xB, baseB, zB, COR_DA_TERRA], [xB, topoB, zB, COR_DA_TERRA], [xA, topoA, zA, COR_DA_TERRA], lado.normalX, 0, lado.normalZ, 'parede');
-            continue;
+          const ehRocha = diferenca > DIFERENCA_MAXIMA_DA_ENCOSTA * 0.6;
+          paredesDoQuadradinho[indice].push({
+            xA: x0 + POSICAO_DOS_PONTOS[pontoA][0], zA: z0 + POSICAO_DOS_PONTOS[pontoA][1], baseA, topoA,
+            xB: x0 + POSICAO_DOS_PONTOS[pontoB][0], zB: z0 + POSICAO_DOS_PONTOS[pontoB][1], baseB, topoB,
+            lado, ehRocha, vizinhoEstaDentro,
+          });
+          if (ehRocha) {
+            encostaNaRocha[indice] = 1;
+            if (vizinhoEstaDentro) encostaNaRocha[indiceDoVizinho] = 1;
           }
-          rocha.adicionarParede(xA, zA, baseA, topoA, xB, zB, baseB, topoB, lado.normalX, lado.normalZ);
-          const meioX = (xA + xB) / 2;
-          const meioZ = (zA + zB) / 2;
-          const base = Math.min(baseA, baseB);
-          const topo = Math.min(topoA, topoB);
-          if (vizinhoEstaDentro && topo - base >= 1.5) decoracao.pesDosParedoes.push({ x: meioX, z: meioZ, y: base, normalX: lado.normalX, normalZ: lado.normalZ });
-          if (topo - base >= 2) decoracao.paredesAltas.push({ x: meioX, z: meioZ, base, topo, normalX: lado.normalX, normalZ: lado.normalZ });
+        }
+      }
+    }
+  }
+
+  // ----- Andar 0, 2ª passada: topo, paredes e água -----
+  for (let linha = 0; linha < linhas; linha++) {
+    for (let coluna = 0; coluna < colunas; coluna++) {
+      const indice = linha * colunas + coluna;
+      const tipo = grade.tipos[indice];
+      const x0 = grade.origemX + coluna;
+      const z0 = grade.origemZ + linha;
+      medirNovePontos(indice, alturas);
+      const ponto = (numero, corFixa) => [x0 + POSICAO_DOS_PONTOS[numero][0], alturas[numero], z0 + POSICAO_DOS_PONTOS[numero][1], corFixa];
+      let menor = Infinity;
+      let maior = -Infinity;
+      for (const altura of alturas) { menor = Math.min(menor, altura); maior = Math.max(maior, altura); }
+
+      // Topo: 8 triângulos em leque (os mesmos que terreno.js usa para os pés); plano e longe
+      // da rocha, só 2 (dá a mesma superfície)
+      let corFixa;
+      if (tipo === TIPOS_DE_BLOCO.caverna) corFixa = COR_DO_CHAO_DA_CAVERNA;
+      else if (tipo === TIPOS_DE_BLOCO.rampa) corFixa = COR_DA_TRILHA;
+      if (maior - menor < 0.001 && !encostaNaRocha[indice]) {
+        listaDoChao.adicionarQuadrilatero(ponto(0, corFixa), ponto(1, corFixa), ponto(2, corFixa), ponto(3, corFixa), 0, 1, 0);
+      } else {
+        for (const [a, b, c] of TRIANGULOS_DO_QUADRADINHO) listaDoChao.adicionarTriangulo(ponto(a, corFixa), ponto(b, corFixa), ponto(c, corFixa), 0, 1, 0);
+      }
+
+      // Água: uma lâmina lisa no nível da água em todo quadradinho que tenha algum ponto abaixo
+      // dele. Onde o chão fica acima da lâmina, ele a esconde: a margem sai arredondada.
+      // A cor passa aos poucos da rasa para a funda (cada ponto mistura as águas em volta).
+      if (menor < NIVEL_DA_AGUA_NO_RELEVO) adicionarLaminaDeAgua(listaDaAgua, grade, coluna, linha, x0, z0);
+
+      // Chão plano (para o capim): todas as 9 alturas quase iguais, fora da água
+      if (tipo === TIPOS_DE_BLOCO.chao && maior - menor < 0.05 && menor > -0.01) decoracao.chaoPlano.push([x0 + 0.5, alturas[8], z0 + 0.5]);
+
+      // Lados: do topo do vizinho (mais baixo) até o meu
+      for (const parede of paredesDoQuadradinho[indice]) {
+        const { xA, zA, baseA, topoA, xB, zB, baseB, topoB, lado } = parede;
+        if (!parede.ehRocha) {
+          // Degrauzinho (lado de rampa, sobra da encosta): terra lisa
+          listaDoChao.adicionarQuadrilatero([xA, baseA, zA, COR_DA_TERRA], [xB, baseB, zB, COR_DA_TERRA], [xB, topoB, zB, COR_DA_TERRA], [xA, topoA, zA, COR_DA_TERRA], lado.normalX, 0, lado.normalZ, 'parede');
+          continue;
+        }
+        rocha.adicionarParede(xA, zA, baseA, topoA, xB, zB, baseB, topoB, lado.normalX, lado.normalZ);
+        const meioX = (xA + xB) / 2;
+        const meioZ = (zA + zB) / 2;
+        const base = Math.min(baseA, baseB);
+        const topo = Math.min(topoA, topoB);
+        if (parede.vizinhoEstaDentro && topo - base >= 1.5 && base > NIVEL_DA_AGUA_NO_RELEVO) {
+          decoracao.pesDosParedoes.push({ x: meioX, z: meioZ, y: base, normalX: lado.normalX, normalZ: lado.normalZ });
+        }
+        if (topo - Math.max(base, NIVEL_DA_AGUA_NO_RELEVO) >= 2) {
+          decoracao.paredesAltas.push({ x: meioX, z: meioZ, base: Math.max(base, NIVEL_DA_AGUA_NO_RELEVO), topo, normalX: lado.normalX, normalZ: lado.normalZ });
         }
       }
 
@@ -368,7 +423,7 @@ export function criarGeometriasDoRelevo(grade) {
       const linha = Math.floor(indice / colunas);
       const espaco = andar.fundo - medirOQueTemEmbaixo(indice) - FOLGA_EMBAIXO_DA_PONTA;
       const vizinhos = OITO_VIZINHOS.filter(([passoX, passoZ]) => existeNoAndar(coluna + passoX, linha + passoZ)).length;
-      const desejada = PONTA_MINIMA + vizinhos * PONTA_POR_VIZINHO + medirRuido(coluna * 0.9, linha * 0.9, 11) * 0.35;
+      const desejada = (PONTA_MINIMA + vizinhos * PONTA_POR_VIZINHO + medirRuido(coluna * 0.9, linha * 0.9, 11) * 0.35) * detalhes.pontas;
       funduras[indice] = Math.max(0, Math.min(PONTA_MAXIMA, desejada, espaco));
     }
     for (let linha = 0; linha < linhas; linha++) {
@@ -455,3 +510,68 @@ export function criarGeometriasDoRelevo(grade) {
   };
 }
 
+
+// Profundidade da água de um quadradinho: 0 = rasa, 1 = funda, null = não é água (fora da
+// ilha: funda, o mar)
+function medirProfundidadeDaAgua(grade, coluna, linha) {
+  if (coluna < 0 || coluna >= grade.colunas || linha < 0 || linha >= grade.linhas) return 1;
+  const tipo = grade.tipos[linha * grade.colunas + coluna];
+  if (tipo === TIPOS_DE_BLOCO.aguaRasa) return 0;
+  if (tipo === TIPOS_DE_BLOCO.aguaFunda) return 1;
+  return null;
+}
+
+// Quadradinhos que encostam em cada um dos 9 pontos (passos de coluna e linha): cantos 4,
+// meios 2, centro só ele
+const QUADRADINHOS_EM_VOLTA_DO_PONTO = [
+  [[-1, -1], [0, -1], [-1, 0], [0, 0]], [[0, -1], [1, -1], [0, 0], [1, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[-1, 0], [0, 0], [-1, 1], [0, 1]],
+  [[0, -1], [0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[-1, 0], [0, 0]],
+  [[0, 0]],
+];
+const coresDaAgua = Array.from({ length: 9 }, () => new THREE.Color());
+const profundidades = new Float32Array(9);
+
+// Lâmina de água de um quadradinho, no nível da água. Cada um dos 9 pontos tem a média da
+// profundidade das águas que encostam nele (sem água em volta: a da margem mais perto).
+function adicionarLaminaDeAgua(listaDaAgua, grade, coluna, linha, x0, z0) {
+  const profundidadeDaMargem = escolherCorDaAgua(grade, coluna, linha) === COR_DA_AGUA_FUNDA ? 1 : 0;
+  let todasIguais = true;
+  for (let ponto = 0; ponto < 9; ponto++) {
+    let soma = 0;
+    let quantidade = 0;
+    for (const [passoColuna, passoLinha] of QUADRADINHOS_EM_VOLTA_DO_PONTO[ponto]) {
+      const profundidade = medirProfundidadeDaAgua(grade, coluna + passoColuna, linha + passoLinha);
+      if (profundidade === null) continue;
+      soma += profundidade;
+      quantidade++;
+    }
+    profundidades[ponto] = quantidade ? soma / quantidade : profundidadeDaMargem;
+    coresDaAgua[ponto].copy(COR_DA_AGUA_RASA).lerp(COR_DA_AGUA_FUNDA, profundidades[ponto]);
+    if (profundidades[ponto] !== profundidades[0]) todasIguais = false;
+  }
+  const ponto = (numero) => [x0 + POSICAO_DOS_PONTOS[numero][0], NIVEL_DA_AGUA_NO_RELEVO, z0 + POSICAO_DOS_PONTOS[numero][1], coresDaAgua[numero]];
+  if (todasIguais) {
+    listaDaAgua.adicionarQuadrilatero(ponto(0), ponto(1), ponto(2), ponto(3), 0, 1, 0);
+    return;
+  }
+  for (const [a, b, c] of TRIANGULOS_DO_QUADRADINHO) listaDaAgua.adicionarTriangulo(ponto(a), ponto(b), ponto(c), 0, 1, 0);
+}
+
+// Cor da lâmina de água de um quadradinho: a do próprio (rasa ou funda) ou, no chão da margem, a
+// da água vizinha (rasa, se tiver; senão funda; fora da ilha, funda)
+function escolherCorDaAgua(grade, coluna, linha) {
+  const tipoEm = (outraColuna, outraLinha) => (outraColuna >= 0 && outraColuna < grade.colunas && outraLinha >= 0 && outraLinha < grade.linhas
+    ? grade.tipos[outraLinha * grade.colunas + outraColuna] : TIPOS_DE_BLOCO.aguaFunda);
+  const tipo = tipoEm(coluna, linha);
+  if (tipo === TIPOS_DE_BLOCO.aguaRasa) return COR_DA_AGUA_RASA;
+  if (tipo === TIPOS_DE_BLOCO.aguaFunda) return COR_DA_AGUA_FUNDA;
+  let temFunda = false;
+  for (let passoLinha = -1; passoLinha <= 1; passoLinha++) {
+    for (let passoColuna = -1; passoColuna <= 1; passoColuna++) {
+      const vizinho = tipoEm(coluna + passoColuna, linha + passoLinha);
+      if (vizinho === TIPOS_DE_BLOCO.aguaRasa) return COR_DA_AGUA_RASA;
+      if (vizinho === TIPOS_DE_BLOCO.aguaFunda) temFunda = true;
+    }
+  }
+  return temFunda ? COR_DA_AGUA_FUNDA : COR_DA_AGUA_RASA;
+}

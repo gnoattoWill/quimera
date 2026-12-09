@@ -21,124 +21,86 @@ function criarSorteio(semente) {
 
 const casas = (valor) => valor.toFixed(1);
 
-// Chão: base clara com folhinhas de capim, pedrinhas e pontinhos (repete sem emenda)
+// Estilo (versão 0.19.12, decisão do dono): poucos detalhes e cartunesco, como os outros
+// objetos do jogo. Formas grandes, 2 ou 3 tons e contorno escuro grosso.
+const CONTORNO = 'rgb(40,32,30)';
+
+// Chão: base clara, algumas manchas redondas grandes e poucos tufinhos em "V" (repete sem emenda)
 function montarSvgDoChao() {
   const sortear = criarSorteio(11);
   const formas = [];
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 7; i++) {
     const x = sortear() * TAMANHO_DO_DESENHO;
     const y = sortear() * TAMANHO_DO_DESENHO;
-    const raio = 3 + sortear() * 7;
-    const tom = 225 + Math.floor(sortear() * 30);
-    formas.push(`<ellipse cx="${casas(x)}" cy="${casas(y)}" rx="${casas(raio * 1.4)}" ry="${casas(raio)}" fill="rgb(${tom},${tom},${tom})"/>`);
+    const raio = 9 + sortear() * 9;
+    formas.push(`<ellipse cx="${casas(x)}" cy="${casas(y)}" rx="${casas(raio * 1.3)}" ry="${casas(raio)}" fill="rgb(222,222,222)"/>`);
   }
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 9; i++) {
     const x = sortear() * TAMANHO_DO_DESENHO;
     const y = sortear() * TAMANHO_DO_DESENHO;
-    const altura = 3 + sortear() * 4;
-    const torto = (sortear() - 0.5) * 3;
-    const tom = 150 + Math.floor(sortear() * 50);
-    formas.push(`<path d="M${casas(x - 0.8)} ${casas(y)} L${casas(x + torto)} ${casas(y - altura)} L${casas(x + 0.8)} ${casas(y)} Z" fill="rgb(${tom},${tom},${tom})"/>`);
-  }
-  for (let i = 0; i < 25; i++) {
-    const x = sortear() * TAMANHO_DO_DESENHO;
-    const y = sortear() * TAMANHO_DO_DESENHO;
-    const tom = 170 + Math.floor(sortear() * 40);
-    formas.push(`<circle cx="${casas(x)}" cy="${casas(y)}" r="${casas(0.7 + sortear() * 1.2)}" fill="rgb(${tom},${tom},${tom})"/>`);
+    formas.push(`<path d="M${casas(x - 4)} ${casas(y - 5)} L${casas(x - 1)} ${casas(y)} L${casas(x)} ${casas(y - 7)} L${casas(x + 1)} ${casas(y)} L${casas(x + 4)} ${casas(y - 5)}" stroke="rgb(165,165,165)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`);
   }
   return montarSvgQueRepete('rgb(240,240,240)', formas);
 }
 
-// Rocha: placas de pedra em faixas (camadas), rachaduras escuras e lascas claras
+// Rocha: placas grandes em 2 faixas, com junta escura grossa e um brilho claro em cima de cada
 function montarSvgDaRocha() {
   const sortear = criarSorteio(23);
   const formas = [];
-  const alturaDaFaixa = 20;
-  for (let faixa = 0; faixa < TAMANHO_DO_DESENHO / alturaDaFaixa; faixa++) {
+  const alturaDaFaixa = 50;
+  for (let faixa = 0; faixa < 2; faixa++) {
     const topo = faixa * alturaDaFaixa;
-    let x = 0;
+    let x = faixa * -18;
     while (x < TAMANHO_DO_DESENHO) {
-      const largura = 14 + sortear() * 22;
-      const tom = 185 + Math.floor(sortear() * 55);
-      const tortoEmBaixoDaDireita = (sortear() - 0.5) * 4;
-      const tortoEmBaixoDaEsquerda = (sortear() - 0.5) * 4;
-      const pontos = [[x, topo], [x + largura, topo], [x + largura + tortoEmBaixoDaDireita, topo + alturaDaFaixa], [x + tortoEmBaixoDaEsquerda, topo + alturaDaFaixa]];
-      formas.push(`<polygon points="${pontos.map(([px, py]) => casas(px) + ',' + casas(py)).join(' ')}" fill="rgb(${tom},${tom},${tom})"/>`);
+      const largura = 34 + sortear() * 22;
+      const tom = 190 + Math.floor(sortear() * 45);
+      const pontos = [[x + 2, topo + 3], [x + largura - 2, topo + 2], [x + largura - 1, topo + alturaDaFaixa - 3], [x + 3, topo + alturaDaFaixa - 2]];
+      const pontosEmTexto = pontos.map(([px, py]) => casas(px) + ',' + casas(py)).join(' ');
+      formas.push(`<polygon points="${pontosEmTexto}" fill="rgb(${tom},${tom},${tom})" stroke="${CONTORNO}" stroke-width="3" stroke-linejoin="round"/>`);
+      formas.push(`<path d="M${casas(x + 7)} ${casas(topo + 8)} L${casas(x + largura * 0.55)} ${casas(topo + 7)}" stroke="rgb(255,255,255)" stroke-width="2.5" stroke-linecap="round"/>`);
       x += largura;
     }
-    formas.push(`<rect x="0" y="${topo + alturaDaFaixa - 1.4}" width="100" height="1.4" fill="rgb(110,110,110)"/>`);
   }
-  for (let i = 0; i < 14; i++) {
-    let x = sortear() * TAMANHO_DO_DESENHO;
-    let y = sortear() * TAMANHO_DO_DESENHO;
-    let caminho = `M${casas(x)} ${casas(y)}`;
-    for (let passo = 0; passo < 3; passo++) {
-      x += (sortear() - 0.5) * 10;
-      y += 3 + sortear() * 5;
-      caminho += ` L${casas(x)} ${casas(y)}`;
-    }
-    formas.push(`<path d="${caminho}" stroke="rgb(90,90,90)" stroke-width="1" fill="none"/>`);
-  }
-  for (let i = 0; i < 18; i++) {
-    const x = sortear() * TAMANHO_DO_DESENHO;
-    const y = sortear() * TAMANHO_DO_DESENHO;
-    formas.push(`<polygon points="${casas(x)},${casas(y)} ${casas(x + 4)},${casas(y + 1)} ${casas(x + 1)},${casas(y + 3)}" fill="rgb(250,250,250)"/>`);
-  }
-  return montarSvgQueRepete('rgb(200,200,200)', formas);
+  // Duas rachaduras simples
+  formas.push(`<path d="M30 60 L36 70 L32 80" stroke="${CONTORNO}" stroke-width="2" fill="none" stroke-linecap="round"/>`);
+  formas.push(`<path d="M72 12 L68 22 L74 30" stroke="${CONTORNO}" stroke-width="2" fill="none" stroke-linecap="round"/>`);
+  return montarSvgQueRepete('rgb(120,120,120)', formas);
 }
 
-// Ferro: chapas rebitadas com emendas e manchas de ferrugem (a cor vem do material)
+// Ferro: 4 chapas com junta grossa e rebites grandes
 function montarSvgDoFerro() {
-  const sortear = criarSorteio(37);
   const formas = [];
   for (let linha = 0; linha < 2; linha++) {
     for (let coluna = 0; coluna < 2; coluna++) {
       const x = coluna * 50;
       const y = linha * 50;
-      const tom = 200 + Math.floor(sortear() * 40);
-      formas.push(`<rect x="${x + 1}" y="${y + 1}" width="48" height="48" fill="rgb(${tom},${tom},${tom})"/>`);
-      formas.push(`<rect x="${x + 1}" y="${y + 1}" width="48" height="3" fill="rgb(250,250,250)"/>`);
-      for (const [rebiteX, rebiteY] of [[5, 6], [45, 6], [5, 45], [45, 45], [25, 6], [25, 45]]) {
-        formas.push(`<circle cx="${x + rebiteX}" cy="${y + rebiteY}" r="1.6" fill="rgb(120,120,120)"/><circle cx="${x + rebiteX - 0.4}" cy="${y + rebiteY - 0.4}" r="0.7" fill="rgb(255,255,255)"/>`);
+      const tom = (linha + coluna) % 2 ? 215 : 235;
+      formas.push(`<rect x="${x + 2}" y="${y + 2}" width="46" height="46" rx="3" fill="rgb(${tom},${tom},${tom})" stroke="${CONTORNO}" stroke-width="3"/>`);
+      for (const [rebiteX, rebiteY] of [[8, 8], [42, 8], [8, 42], [42, 42]]) {
+        formas.push(`<circle cx="${x + rebiteX}" cy="${y + rebiteY}" r="3" fill="rgb(255,255,255)" stroke="${CONTORNO}" stroke-width="1.6"/>`);
       }
     }
   }
-  for (let i = 0; i < 10; i++) {
-    const x = sortear() * TAMANHO_DO_DESENHO;
-    const y = sortear() * TAMANHO_DO_DESENHO;
-    formas.push(`<ellipse cx="${casas(x)}" cy="${casas(y)}" rx="${casas(2 + sortear() * 5)}" ry="${casas(1 + sortear() * 3)}" fill="rgb(150,130,120)" opacity="0.6"/>`);
-  }
-  return montarSvgQueRepete('rgb(90,90,90)', formas);
+  return montarSvgQueRepete('rgb(60,60,60)', formas);
 }
 
-// Tufo de capim (fundo transparente): folhas finas saindo de baixo
+// Tufo de capim (fundo transparente): 5 folhas largas com contorno grosso
 function montarSvgDoCapim() {
-  const sortear = criarSorteio(5);
   const formas = [];
-  for (let i = 0; i < 16; i++) {
-    const base = 30 + sortear() * 40;
-    const ponta = base + (sortear() - 0.5) * 50;
-    const altura = 35 + sortear() * 60;
-    const tom = 160 + Math.floor(sortear() * 95);
-    formas.push(`<path d="M${casas(base - 3)} 100 Q${casas((base + ponta) / 2)} ${casas(100 - altura * 0.6)} ${casas(ponta)} ${casas(100 - altura)} Q${casas((base + ponta) / 2 + 2)} ${casas(100 - altura * 0.5)} ${casas(base + 3)} 100 Z" fill="rgb(${tom},${tom},${tom})" stroke="rgb(60,50,40)" stroke-width="0.7"/>`);
+  const folhas = [[50, 50, 95, 236], [35, 18, 75, 214], [65, 82, 78, 222], [24, 4, 52, 200], [76, 96, 55, 206]];
+  for (const [base, ponta, altura, tom] of folhas) {
+    formas.push(`<path d="M${base - 7} 98 Q${casas((base + ponta) / 2 - 3)} ${casas(98 - altura * 0.55)} ${ponta} ${casas(98 - altura)} Q${casas((base + ponta) / 2 + 6)} ${casas(98 - altura * 0.45)} ${base + 7} 98 Z" fill="rgb(${tom},${tom},${tom})" stroke="${CONTORNO}" stroke-width="3" stroke-linejoin="round"/>`);
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${formas.join('')}</svg>`;
 }
 
-// Cipó (fundo transparente): galho que desce ondulando, com folhas
+// Cipó (fundo transparente): um galho grosso que desce ondulando, com folhas grandes
 function montarSvgDoCipo() {
-  const sortear = criarSorteio(71);
   const formas = [];
-  for (const meio of [30, 68]) {
-    let caminho = `M${meio} 0`;
-    for (let y = 10; y <= 100; y += 10) caminho += ` Q${casas(meio + (sortear() - 0.5) * 22)} ${y - 5} ${casas(meio + (sortear() - 0.5) * 8)} ${y}`;
-    formas.push(`<path d="${caminho}" stroke="rgb(20,15,20)" stroke-width="5" fill="none"/><path d="${caminho}" stroke="rgb(170,170,170)" stroke-width="2.6" fill="none"/>`);
-    for (let y = 6; y < 100; y += 9) {
-      const lado = sortear() < 0.5 ? -1 : 1;
-      const x = meio + (sortear() - 0.5) * 6;
-      const tom = 190 + Math.floor(sortear() * 65);
-      formas.push(`<path d="M${casas(x)} ${y} q${lado * 6} -4 ${lado * 11} 2 q${-lado * 6} 4 ${-lado * 11} -2 Z" fill="rgb(${tom},${tom},${tom})" stroke="rgb(20,15,20)" stroke-width="1"/>`);
-    }
+  const caminho = 'M50 0 Q30 12 50 25 Q70 38 50 50 Q30 62 50 75 Q70 88 50 100';
+  formas.push(`<path d="${caminho}" stroke="${CONTORNO}" stroke-width="9" fill="none"/><path d="${caminho}" stroke="rgb(175,175,175)" stroke-width="4.5" fill="none"/>`);
+  for (const [x, y, lado] of [[40, 14, -1], [60, 36, 1], [40, 60, -1], [60, 84, 1]]) {
+    formas.push(`<path d="M${x} ${y} q${lado * 10} -9 ${lado * 22} 0 q${-lado * 10} 9 ${-lado * 22} 0 Z" fill="rgb(235,235,235)" stroke="${CONTORNO}" stroke-width="2.5" stroke-linejoin="round"/>`);
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${formas.join('')}</svg>`;
 }

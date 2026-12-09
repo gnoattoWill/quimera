@@ -3,8 +3,8 @@
 // 1 a 9 m, rampa, caverna, água rasa ou água funda), lido do desenho em texto (o original do
 // mapa ou a cópia feita no editor de mapa); os andares de cima têm blocos que flutuam (pontes,
 // plataformas no ar). Em volta, água escura: todo mapa de missão é uma ilha.
-// Blocos retos em cores lisas; com relevoNatural (Treino vertical, versão 0.19.11), encostas,
-// paredões de rocha e texturas SVG (relevoNatural.js). Tudo sólido: quando o jogador fica atrás de
+// Relevo natural em todos os mapas de grade (versão 0.19.12): encostas, paredões de rocha, margens
+// arredondadas e texturas SVG (relevoNatural.js). Tudo sólido: quando o jogador fica atrás de
 // alguma coisa, aparece a silhueta dele (jogador.js), sem nada ficar transparente.
 // Os pontos de jogo (início, seriemas, Capelobo e coleta) também vêm do desenho, cada um no seu
 // andar; no andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre
@@ -19,7 +19,8 @@ import { criarCapelobo } from './chefes.js';
 import { criarPontosDeColeta } from './materiais.js';
 import { criarArvores } from './arvores.js';
 import { definirTerreno, estaNaCaverna, obterAlturaNoAndar } from './terreno.js';
-import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural } from './gradeDoMapa.js';
+import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural, NIVEL_DA_AGUA_NO_RELEVO } from './gradeDoMapa.js';
+import { lerDetalhesDoRelevo } from './detalhesDoRelevo.js';
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
 import { criarGeometriasDoRelevo } from './relevoNatural.js';
 import { criarDecoracaoDoRelevo } from './decoracaoDoRelevo.js';
@@ -92,8 +93,8 @@ function obterMaterialDoRelevo(textura) {
 
 // Relevo natural (relevoNatural.js): chão, rocha, ferro e água, com contorno só na rocha e no
 // ferro. Devolve { malhasQueEscondem, geometriaDoTeto, decoracao }
-function adicionarRelevoNatural(cena, grade) {
-  const { geometrias, geometriaDoTeto, decoracao } = criarGeometriasDoRelevo(grade);
+function adicionarRelevoNatural(cena, grade, detalhes) {
+  const { geometrias, geometriaDoTeto, decoracao } = criarGeometriasDoRelevo(grade, detalhes);
   const texturas = obterTexturasDoRelevo();
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
   const malhasQueEscondem = [];
@@ -121,6 +122,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const { andares, pontos } = lerMapa(id, original);
   const grade = montarMapaComAndares(andares);
   if (relevoNatural) prepararRelevoNatural(grade); // antes de tudo: muda a altura onde se pisa
+  const detalhesDoRelevo = lerDetalhesDoRelevo(id); // porcentagens do editor de mapa
   const tamanhoDoMapa = Math.max(grade.colunas, grade.linhas);
   const limiteDoMapa = tamanhoDoMapa / 2 - 0.4; // a beira da ilha
   // Lugar de cada ponto no mundo: [x, z] (no andar 0, fora da rampa e da água funda)
@@ -133,7 +135,8 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   });
   const luzes = cena.children.filter((filho) => filho.isLight);
   const intensidadesNormais = luzes.map((luz) => luz.intensity);
-  adicionarAguaEmVolta(cena, tamanhoDoMapa);
+  // O mar em volta: no relevo natural, no nível da água (a beira da ilha desce até ele)
+  adicionarAguaEmVolta(cena, tamanhoDoMapa, undefined, relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0);
   adicionarCeuDoCerrado(cena); // skybox de fuligem (ceu.js) // é uma ilha: sem paredes em volta
 
   // ----- Blocos da grade: relevo natural ou uma malha (e um contorno) por cor -----
@@ -142,7 +145,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   let geometriaDoTeto = null;
   let decoracaoDoRelevo = null;
   if (relevoNatural) {
-    ({ malhasQueEscondem, geometriaDoTeto, decoracao: decoracaoDoRelevo } = adicionarRelevoNatural(cena, grade));
+    ({ malhasQueEscondem, geometriaDoTeto, decoracao: decoracaoDoRelevo } = adicionarRelevoNatural(cena, grade, detalhesDoRelevo));
   } else {
     const malhasDaGrade = criarMalhasDaGrade(grade, CORES);
     geometriaDoTeto = malhasDaGrade.geometriaDoTeto;
@@ -168,7 +171,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   // O terreno já vale (para colocar mobs e pontos de coleta na altura certa)
   definirTerreno(grade);
   // Decoração automática do relevo natural (precisa do terreno para pôr tudo no chão)
-  const decoracaoAutomatica = decoracaoDoRelevo ? criarDecoracaoDoRelevo(cena, grade, decoracaoDoRelevo, OPCOES_DOS_MAPAS) : null;
+  if (decoracaoDoRelevo) criarDecoracaoDoRelevo(cena, grade, decoracaoDoRelevo, OPCOES_DOS_MAPAS, detalhesDoRelevo);
 
   // Cada ponto com a altura do chão do andar dele: [x, z, y]
   const colocarPonto = (ponto) => {
@@ -226,10 +229,8 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
       arvoresDoMapa?.reiniciar();
       aplicarClaridade(1);
     },
-    // A cada quadro: árvores da beira somem perto da câmera; debaixo da terra, o teto some e a
-    // luz diminui aos poucos
-    atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera) {
-      if (camera) decoracaoAutomatica?.esconderPertoDaCamera(camera, posicaoDoJogador);
+    // A cada quadro: debaixo da terra, o teto some e a luz diminui aos poucos
+    atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
       const claridadeDesejada = estaNaCaverna(posicaoDoJogador.x, posicaoDoJogador.z, posicaoDoJogador.y) ? CLARIDADE_DENTRO_DA_CAVERNA : 1;
       if (Math.abs(claridade - claridadeDesejada) < 0.002) {
         if (claridade !== claridadeDesejada) aplicarClaridade(claridadeDesejada);

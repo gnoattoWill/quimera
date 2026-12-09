@@ -225,9 +225,9 @@ export function medirAlturaNoQuadradinho(grade, indice, x, z) {
   return grade.alturaBaixa[indice] + (grade.alturaAlta[indice] - grade.alturaBaixa[indice]) * Math.min(1, Math.max(0, subida));
 }
 
-// ---------- Relevo natural (versão 0.19.11, GDD 13.1.3) ----------
-// Só no andar 0 dos mapas com relevo natural (por enquanto o Treino vertical). A grade continua
-// igual; muda a superfície onde se pisa (e que relevoNatural.js desenha):
+// ---------- Relevo natural (versões 0.19.11 e 0.19.12, GDD 13.1.3) ----------
+// No andar 0 dos mapas de grade. A grade continua igual; muda a superfície onde se pisa (e que
+// relevoNatural.js desenha):
 // - cada quadradinho vira 8 triângulos em leque em volta do centro, com 9 alturas: o centro, os
 //   4 cantos e o meio dos 4 lados;
 // - vizinhos com diferença de até 1 m (DIFERENCA_MAXIMA_DA_ENCOSTA) se juntam: o meio do lado e
@@ -235,14 +235,29 @@ export function medirAlturaNoQuadradinho(grade, indice, x, z) {
 //   e uma escada de degraus de 1 m vira um morro;
 // - diferença maior que 1 m continua parede (paredão de rocha no desenho, escalada igual);
 // - o centro fica na altura do bloco (o topo de uma plataforma larga continua plano);
-// - só chão e plataformas se juntam: rampa, água, caverna ficam como eram.
+// - água (versão 0.19.12): o fundo da água rasa e da funda fica abaixo do nível da água e se
+//   junta com o chão em volta. A margem vira uma rampinha que desce para dentro da água, e a
+//   linha onde o chão encontra a água fica arredondada. Fora da grade conta como água funda
+//   (a beira da ilha também desce para o mar);
+// - rampa e caverna ficam como eram.
 export const DIFERENCA_MAXIMA_DA_ENCOSTA = 1.001;
+export const NIVEL_DA_AGUA_NO_RELEVO = -0.12; // a superfície da água (o chão fica em 0)
+const FUNDO_DA_AGUA_RASA_NO_RELEVO = -0.35; // os pés ficam aqui dentro da água rasa
+export const FUNDO_DA_AGUA_FUNDA_NO_RELEVO = -0.7;
 // Cantos: 0 = noroeste, 1 = nordeste, 2 = sudeste, 3 = sudoeste.
 // Meios dos lados: 0 = norte, 1 = leste, 2 = sul, 3 = oeste.
 
-// O quadradinho entra na suavização? (chão ou plataforma; não rampa, água, caverna)
+// O quadradinho entra na suavização? (chão, plataforma e água; não rampa nem caverna)
 export function entraNaEncosta(grade, indice) {
-  return grade.tipos[indice] === TIPOS_DE_BLOCO.chao;
+  const tipo = grade.tipos[indice];
+  return tipo === TIPOS_DE_BLOCO.chao || tipo === TIPOS_DE_BLOCO.aguaRasa || tipo === TIPOS_DE_BLOCO.aguaFunda;
+}
+
+// Altura do bloco para a suavização (na água, o fundo)
+function medirAlturaParaORelevo(grade, indice) {
+  if (grade.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa) return FUNDO_DA_AGUA_RASA_NO_RELEVO;
+  if (grade.tipos[indice] === TIPOS_DE_BLOCO.aguaFunda) return FUNDO_DA_AGUA_FUNDA_NO_RELEVO;
+  return grade.alturaAlta[indice];
 }
 
 // Alturas dos 4 cantos como a grade manda (na rampa, o lado de cima é mais alto)
@@ -281,17 +296,22 @@ export function prepararRelevoNatural(grade) {
     for (let coluna = 0; coluna < colunas; coluna++) {
       const indice = linha * colunas + coluna;
       if (!entraNaEncosta(grade, indice)) continue;
-      const altura = grade.alturaAlta[indice];
+      const altura = medirAlturaParaORelevo(grade, indice);
       for (let lado = 0; lado < 4; lado++) {
         const vizinho = indiceDe(coluna + PASSOS[lado][0], linha + PASSOS[lado][1]);
-        const juntaComOVizinho = vizinho >= 0 && entraNaEncosta(grade, vizinho) && Math.abs(grade.alturaAlta[vizinho] - altura) <= DIFERENCA_MAXIMA_DA_ENCOSTA;
-        meios[indice * 4 + lado] = juntaComOVizinho ? (altura + grade.alturaAlta[vizinho]) / 2 : altura;
+        // Fora da grade: água funda (o mar em volta da ilha)
+        let alturaDoVizinho = null;
+        if (vizinho < 0) alturaDoVizinho = FUNDO_DA_AGUA_FUNDA_NO_RELEVO;
+        else if (entraNaEncosta(grade, vizinho)) alturaDoVizinho = medirAlturaParaORelevo(grade, vizinho);
+        const juntaComOVizinho = alturaDoVizinho !== null && Math.abs(alturaDoVizinho - altura) <= DIFERENCA_MAXIMA_DA_ENCOSTA;
+        meios[indice * 4 + lado] = juntaComOVizinho ? (altura + alturaDoVizinho) / 2 : altura;
       }
     }
   }
   // 3) Cantos: os até 4 quadradinhos que se encontram em cada ponto da grade formam grupos
   //    (alturas em sequência, sem pulo maior que 1 m); cada um fica na média do seu grupo
   const alturasNoPonto = [];
+  const grupoFoiCalculado = new Uint8Array(total * 4);
   for (let linhaDoPonto = 0; linhaDoPonto <= linhas; linhaDoPonto++) {
     for (let colunaDoPonto = 0; colunaDoPonto <= colunas; colunaDoPonto++) {
       // Quadradinhos em volta do ponto e qual canto deles é este ponto
@@ -299,9 +319,10 @@ export function prepararRelevoNatural(grade) {
       const emVolta = [[-1, -1, 2], [0, -1, 3], [-1, 0, 1], [0, 0, 0]];
       for (const [passoColuna, passoLinha, canto] of emVolta) {
         const indice = indiceDe(colunaDoPonto + passoColuna, linhaDoPonto + passoLinha);
-        if (indice >= 0 && entraNaEncosta(grade, indice)) alturasNoPonto.push([grade.alturaAlta[indice], indice * 4 + canto]);
+        if (indice < 0) alturasNoPonto.push([FUNDO_DA_AGUA_FUNDA_NO_RELEVO, -1]); // fora: o mar
+        else if (entraNaEncosta(grade, indice)) alturasNoPonto.push([medirAlturaParaORelevo(grade, indice), indice * 4 + canto]);
       }
-      if (alturasNoPonto.length < 2) continue;
+      if (alturasNoPonto.length < 1) continue;
       alturasNoPonto.sort((a, b) => a[0] - b[0]);
       let inicioDoGrupo = 0;
       for (let i = 1; i <= alturasNoPonto.length; i++) {
@@ -309,12 +330,21 @@ export function prepararRelevoNatural(grade) {
         if (!fimDoGrupo) continue;
         let soma = 0;
         for (let j = inicioDoGrupo; j < i; j++) soma += alturasNoPonto[j][0];
-        for (let j = inicioDoGrupo; j < i; j++) cantos[alturasNoPonto[j][1]] = soma / (i - inicioDoGrupo);
+        for (let j = inicioDoGrupo; j < i; j++) {
+          if (alturasNoPonto[j][1] < 0) continue;
+          cantos[alturasNoPonto[j][1]] = soma / (i - inicioDoGrupo);
+          grupoFoiCalculado[alturasNoPonto[j][1]] = 1;
+        }
         inicioDoGrupo = i;
       }
     }
   }
-  for (let indice = 0; indice < total; indice++) if (entraNaEncosta(grade, indice)) centros[indice] = grade.alturaAlta[indice];
+  for (let indice = 0; indice < total; indice++) {
+    if (!entraNaEncosta(grade, indice)) continue;
+    centros[indice] = medirAlturaParaORelevo(grade, indice);
+    // Ponto que só tinha este quadradinho em volta (canto sozinho): a altura dele
+    for (let k = 0; k < 4; k++) if (!grupoFoiCalculado[indice * 4 + k]) cantos[indice * 4 + k] = centros[indice];
+  }
   grade.relevo = { cantos, meios, centros };
 }
 

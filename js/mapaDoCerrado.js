@@ -12,5 +12,5 @@ export const MAPA_ORIGINAL_DO_CERRADO = {
 };
 
 export function criarMapaDoCerrado() {
-  return criarMapaDeGrade({ id: ID_DO_MAPA_DO_CERRADO, original: MAPA_ORIGINAL_DO_CERRADO });
+  return criarMapaDeGrade({ id: ID_DO_MAPA_DO_CERRADO, original: MAPA_ORIGINAL_DO_CERRADO, relevoNatural: true });
 }
