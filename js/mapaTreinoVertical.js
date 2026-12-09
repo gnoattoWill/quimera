@@ -5,7 +5,10 @@
 // - Andar 3 (base 9 m): da plataforma no ar, uma rampa leva a um mirante a 12 m, o ponto mais alto.
 // - Ponte (andar 1) passando por cima do caminho de terra entre duas plataformas de 3 m.
 // - Degraus flutuantes (andar 1) com vãos: para subir, escale ou use o ataque pesado para pular.
+// - 2 morrinhos (versão 0.19.11) para ver as encostas do relevo natural: no sudoeste e no
+//   centro-leste, em degraus de 1 m que viram morro.
 // - 2 seriemas no chão e pontos de coleta lá em cima. Sem chefe.
+// - Relevo natural (relevoNatural.js): encostas, paredões de rocha, ponte de ferro e decoração.
 // Linha de cima = norte; primeira coluna = oeste. Símbolos em gradeDoMapa.js.
 import { criarMapaDeGrade } from './mapaDeGrade.js';
 
@@ -22,19 +25,19 @@ const ANDAR_0 = [
   '000000000000003333330000',
   '0000000000000000^0000000',
   '0000000000000000^0000000',
-  '0000000000000000^0000000',
-  '000000000000000000000000',
-  '033300003330000000000000',
-  '033300003330000000000000',
-  '033300003330000000000000',
+  '0000000000000000^0111100',
+  '000000000000000001122110',
+  '033300003330000001222210',
+  '033300003330000001122110',
+  '033300003330000000111100',
   '033300003330000000000000',
   '00^000000000000000000000',
   '00^000000000000000000000',
-  '00^000000000000000000000',
-  '000000000000000000000000',
-  '00000000000000000000....',
-  '00000000000000000000....',
-  '00000000000000000000....',
+  '001111100000000000000000',
+  '011222110000000000000000',
+  '01223221000000000000....',
+  '01122211000000000000....',
+  '00111110000000000000....',
   '00000000000000000000....',
 ];
 const ANDAR_1 = [
@@ -138,5 +141,5 @@ export const MAPA_ORIGINAL_TREINO_VERTICAL = {
 };
 
 export function criarMapaTreinoVertical() {
-  return criarMapaDeGrade({ id: ID_DO_MAPA_TREINO_VERTICAL, original: MAPA_ORIGINAL_TREINO_VERTICAL });
+  return criarMapaDeGrade({ id: ID_DO_MAPA_TREINO_VERTICAL, original: MAPA_ORIGINAL_TREINO_VERTICAL, relevoNatural: true });
 }

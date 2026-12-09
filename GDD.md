@@ -683,8 +683,24 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - **Mirante a 12 m** (andar 3, base 9 m): da plataforma no ar da passarela, duas rampas sobem para o sul até um bloco de 3 m flutuando bem alto, com um **Fungo**. É o ponto mais alto do mapa.
   - **Degraus flutuantes** (1, 2, 3 e 4 m acima da base de 3 m) com vãos entre eles: escale ou use o ataque pesado para pular. Um **Fungo** fica no mais alto.
   - 2 seriemas no chão.
+  - **2 morrinhos** (versão 0.19.11) para ver as encostas: no sudoeste e no centro-leste, em degraus de 1 m que viram morro. Usa o **relevo natural** (13.1.3).
 - **Desempenho no celular** (avisado ao dono): sem transparência no cenário, o que mais pesa são os triângulos a mais (cada bloco no ar tem fundo e lados); a colisão continua barata (uma pilha pequena por quadradinho). O editor desenha os outros andares como uma imagem pequena (1 pixel por quadradinho), refeita só ao trocar de andar. Cada andar guardado ocupa ~8 KB no celular.
 
+#### 13.1.3 Relevo natural (versão 0.19.11, decisão do dono: inspirado em morros suaves de plataforma 3D e em paredões de rocha de caçada, low poly estilo PS1)
+A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D gerado a partir dela (`js/relevoNatural.js`) e a altura onde se pisa, que segue exatamente o desenho. **Por enquanto só no Treino vertical** (para o dono comparar); o Cerrado continua com os blocos retos de `js/malhaDaGrade.js`. Um mapa liga com `relevoNatural: true`.
+- **Encostas:** diferença de **até 1 m** entre vizinhos (chão e plataformas) vira **encosta andável** (decisão do dono), não degrau. Cada quadradinho vira 8 triângulos em volta do centro: o centro fica na altura do bloco e o meio dos lados e os cantos ficam na média dos vizinhos. Uma escada de degraus de 1 m vira um morro. Rampas, água e cavernas ficam como eram. O chefe e as seriemas também sobem as encostas (o caminho deles usa as mesmas alturas).
+- **Paredões:** diferença **maior que 1 m** vira **parede de rocha irregular**: faixas de pedra a cada 0,8 m de altura, pontos tortos (até ~12 cm), uma **beirada saliente** no topo com uma aba para dentro logo abaixo. A colisão e a escalada continuam na linha reta da grade (o desenho sai no máximo uns 20 cm dela).
+- **Chão:** sem quadriculado. Manchas de **grama, capim seco, terra e areia** com transição suave (cor nos vértices, por ruído); quanto mais alto, mais seco. Rampas são trilhas de terra batida.
+- **Texturas em SVG** (decisão do dono: desenho vetorial, não pixel art): chão, rocha (placas em camadas com rachaduras), ferro (chapas rebitadas), tufo de capim e cipó. O SVG é montado no código (`js/texturasDoRelevo.js`), vira imagem de 256 px e é tingido pela cor dos vértices. Sem arquivos para baixar.
+- **Andares de cima:** blocos no ar viram **rocha flutuante** com o **fundo em pontas** (mais fundas no meio da plataforma; não chegam perto do que está embaixo). Blocos apoiados em outro têm fundo reto. **Pontes** viram **pontes de ferro** (chapas rebitadas) com vigas nas beiradas, travessas e um **cano de cobre** embaixo (steampunk). Sem corrimão: a ponte não tem parede na colisão, e um corrimão que se atravessa ficaria estranho.
+- **Decoração automática** (`js/decoracaoDoRelevo.js`), sem colisão e baixa na área de jogo:
+  - **pedras** no pé dos paredões de 1,5 m ou mais;
+  - **tufos de capim** em manchas no chão plano (não embaixo de laje);
+  - **cipós e raízes** pendurados em parte das paredes de 2 m ou mais (as que se escalam);
+  - **árvores retorcidas do Cerrado** (3D low poly, ~2 m) só na beira da ilha, onde o jogador não chega. Elas **somem enquanto estiverem entre a câmera e o jogador**.
+- **Desempenho:** o terreno são 4 malhas (chão, rocha, ferro, água) + contorno da rocha e do ferro; cada tipo de decoração é uma peça instanciada (um pedido de desenho para todas as cópias).
+
+#### Os biomas
 **Caatinga — "Sertão de Latão"**
 Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas.
 - Chefe: **Mula-sem-cabeça** com carapaça de tatu-bola, labareda no lugar da cabeça e ferraduras em brasa. Rola como tatu e pisoteia. Causa **fogo**. Arma: **martelo-ferradura**.

@@ -84,7 +84,7 @@ export function obterGeometria(nome, criarGeometria) {
 }
 
 // Mapa da sombra toon: só 2 tons (sombra e luz), com troca seca entre eles
-const MAPA_DE_SOMBRA_DE_2_TONS = (() => {
+export const MAPA_DE_SOMBRA_DE_2_TONS = (() => {
   const textura = new THREE.DataTexture(new Uint8Array([110, 255]), 2, 1, THREE.RedFormat);
   textura.minFilter = THREE.NearestFilter;
   textura.magFilter = THREE.NearestFilter;
