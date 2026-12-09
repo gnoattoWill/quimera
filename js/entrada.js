@@ -173,7 +173,7 @@ function dispararSegurar() {
   temporizadorDoSegurar = null;
   if (estadoDoDedoPrincipal !== DEDO_INDEFINIDO) return;
   estadoDoDedoPrincipal = DEDO_SEGURANDO;
-  elementoDoCirculo?.classList.add('segurando'); // o círculo cresce um pouquinho
+  elementoDoCirculo?.classList.add('segurando'); // o círculo cresce um pouquinho e fica vermelho
   acoes.aoSegurar(origemX, origemY);
 }
 
@@ -332,7 +332,7 @@ function desligarJoystick() {
 }
 
 // ---------- Visual dos gestos (decisão do dono) ----------
-// Toque: círculo pequeno no ponto A; segurando, ele cresce um pouquinho.
+// Toque: círculo pequeno no ponto A; segurando, ele cresce um pouquinho e fica vermelho neon.
 // Arrastando: seta de neon de A até o dedo (B). Azul = joystick; vermelha = se o dedo sair
 // agora, vira deslize (rápido e comprido o bastante). Só nas telas com joystick (missões).
 

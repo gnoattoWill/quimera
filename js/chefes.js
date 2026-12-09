@@ -471,7 +471,7 @@ function estadoInvocando(chefe, contexto) {
     for (let i = 0; i < QUANTIDADE_INVOCADA; i++) {
       // Uma de cada lado dele
       const lado = i % 2 === 0 ? 1 : -1;
-      contexto.mobsDoMapa.invocarMob(chefe.x + Math.cos(chefe.angulo) * 2.5 * lado, chefe.z - Math.sin(chefe.angulo) * 2.5 * lado);
+      contexto.mobsDoMapa.invocarMob(chefe.x + Math.cos(chefe.angulo) * 2.5 * lado, chefe.z - Math.sin(chefe.angulo) * 2.5 * lado, chefe.modelo.position.y);
     }
   }
   if (proporcao >= 1) mudarDeEstado(chefe, estadoPerseguindo);

@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
+import { criarMapaTreinoVertical } from './mapaTreinoVertical.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarItensNoChao, NOMES_DOS_ITENS } from './coleta.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
@@ -76,6 +77,7 @@ const MATERIAL_DA_BALA = new THREE.MeshBasicMaterial({ color: 0x2a2030 });
 const CRIADORES_DOS_MAPAS = {
   mapaDeTeste: criarMapaDeTeste,
   cerrado: criarMapaDoCerrado,
+  treinoVertical: criarMapaTreinoVertical,
 };
 // Partículas (efeitosDeParticulas.js)
 const INTERVALO_DAS_BOLHAS_DO_JOGADOR = 0.12; // segundos entre uma bolha e outra (envenenado)
@@ -177,19 +179,20 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     obstaculos: [],
     mobsDoMapa: null,
     // status (opcional): o ataque passa fogo, veneno ou paralisia (GDD 9.5)
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, status = null) {
+    // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, status = null, origemY = undefined) {
       // Desmaiado ou com o objetivo cumprido, não leva mais dano
       if (tempoDesmaiado >= 0 || tempoDaContagemDoFim > 0) return;
       // Um em cima do planalto e o outro embaixo: o ataque não alcança
-      if (Math.abs(obterAlturaDoChao(origemX, origemZ) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
+      if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
       if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ)) {
         mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
         tremerCamera(tremor);
         if (status) aplicarStatusNoJogador(combate, status);
       }
     },
-    soltarItens(tipos, x, z) {
-      itensNoChao.soltarItens(tipos, x, z);
+    soltarItens(tipos, x, z, y) {
+      itensNoChao.soltarItens(tipos, x, z, y);
     },
     tremerCamera,
   };
@@ -214,7 +217,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
         mob.aoLevarGolpe = (dano, quem, estiloDoPulso) => {
-          mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, estiloDoPulso || 'leve');
+          mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, estiloDoPulso || 'leve', mob.modelo.position.y);
           if (estiloDoPulso === 'veneno') soltarBolhasDeVeneno(mob.x, mob.modelo.position.y + 0.5, mob.z);
         };
         mob.aoMorrer = () => {
@@ -224,7 +227,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       // Pontos de coleta: o material solto cai no chão para pegar (igual à carne)
       for (const ponto of novoMapa.pontosDeColeta.pontos) {
-        ponto.aoSoltarMaterial = (tipos, x, z) => itensNoChao.soltarItens(tipos, x, z);
+        ponto.aoSoltarMaterial = (tipos, x, z, y) => itensNoChao.soltarItens(tipos, x, z, y);
       }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
@@ -365,7 +368,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     tempoDesmaiado += segundosDoQuadro;
     const tombo = Math.min(tempoDesmaiado / DURACAO_DO_TOMBO, 1);
     jogador.modelo.rotation.z = tombo * tombo * 1.45;
-    jogador.modelo.position.y = obterAlturaDoChao(jogador.modelo.position.x, jogador.modelo.position.z) + 0.12 * tombo;
+    jogador.modelo.position.y = obterAlturaDoChao(jogador.modelo.position.x, jogador.modelo.position.z, jogador.alturaDoDesmaio ??= jogador.modelo.position.y) + 0.12 * tombo;
     if (tempoAntes < MOMENTO_DE_ESCURECER && tempoDesmaiado >= MOMENTO_DE_ESCURECER) escurecerTela('DESMAIOU...');
     if (tempoAntes < MOMENTO_DE_IR_PARA_O_TANQUE && tempoDesmaiado >= MOMENTO_DE_IR_PARA_O_TANQUE) {
       aoDesmaiar();
@@ -395,7 +398,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     bala.tempo = 0;
     bala.tiro = tiro;
     bala.malha.geometry = tiro.ehCanhao ? GEOMETRIA_DA_BALA_DE_CANHAO : GEOMETRIA_DA_BALA;
-    bala.malha.position.set(tiro.deX, obterAlturaDoChao(tiro.deX, tiro.deZ) + ALTURA_DA_BALA, tiro.deZ);
+    bala.malha.position.set(tiro.deX, jogador.modelo.position.y + ALTURA_DA_BALA, tiro.deZ);
     bala.malha.visible = true;
   }
 
@@ -419,7 +422,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         posicao.x += (distanciaX / distancia) * passo;
         posicao.z += (distanciaZ / distancia) * passo;
         // Sobe ou desce aos poucos até a altura do alvo (planaltos)
-        const alturaDoAlvo = obterAlturaDoChao(tiro.alvo.x, tiro.alvo.z) + ALTURA_DA_BALA;
+        const alturaDoAlvo = (tiro.alvo.modelo ? tiro.alvo.modelo.position.y : obterAlturaDoChao(tiro.alvo.x, tiro.alvo.z, jogador.modelo.position.y)) + ALTURA_DA_BALA;
         posicao.y += (alturaDoAlvo - posicao.y) * Math.min(1, passo / distancia);
       }
     }
@@ -441,7 +444,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     const andouAgora = Math.hypot(posicao.x - registro.x, posicao.z - registro.z);
     registro.x = posicao.x;
     registro.z = posicao.z;
-    if (andouAgora > 1 || !estaNaAguaRasa(posicao.x, posicao.z) || estaNoAr(posicao)) {
+    if (andouAgora > 1 || !estaNaAguaRasa(posicao.x, posicao.z, posicao.y) || estaNoAr(posicao)) {
       registro.andou = DISTANCIA_ENTRE_PISADAS; // ao entrar na água, a primeira pisada sai na hora
       return;
     }
@@ -527,7 +530,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     const alvo = combate.alvoTravado;
     marcadorDaMira.hidden = !alvo;
     if (!alvo) return;
-    pontoNaTela.set(alvo.x, obterAlturaDoChao(alvo.x, alvo.z) + (alvo.alturaDoNumero ?? ALTURA_DO_MARCADOR_EM_MOBS) + 0.4, alvo.z).project(camera);
+    pontoNaTela.set(alvo.x, (alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z, jogador.modelo.position.y)) + (alvo.alturaDoNumero ?? ALTURA_DO_MARCADOR_EM_MOBS) + 0.4, alvo.z).project(camera);
     marcadorDaMira.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
     marcadorDaMira.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
   }
@@ -535,7 +538,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Marca do corte de facão (1 risco, estilo quadrinho) no ponto do golpe.
   // A mão direita corta de cima à direita para baixo à esquerda; a esquerda, espelhado.
   function mostrarArranhao(x, z, lado) {
-    pontoNaTela.set(x, obterAlturaDoChao(x, z) + 1.15, z).project(camera);
+    pontoNaTela.set(x, obterAlturaDoChao(x, z, jogador.modelo.position.y) + 1.15, z).project(camera);
     const arranhao = document.createElement('div');
     arranhao.className = 'arranhao' + (lado === 'esquerda' ? ' espelhado' : '');
     arranhao.style.width = TAMANHO_DO_ARRANHAO + 'px';
@@ -549,8 +552,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   // Número de dano subindo e sumindo em cima do que levou o golpe.
   // estilo: 'leve' (dano normal), 'carne' (item pego) ou 'errou' (golpe que errou)
-  function mostrarNumeroDeDano(dano, x, altura, z, estilo = 'leve') {
-    pontoNaTela.set(x, obterAlturaDoChao(x, z) + altura, z).project(camera);
+  // alturaDoChao: altura dos pés de quem levou (andares); sem ela, o chão perto da altura do jogador
+  function mostrarNumeroDeDano(dano, x, altura, z, estilo = 'leve', alturaDoChao = obterAlturaDoChao(x, z, jogador.modelo.position.y)) {
+    pontoNaTela.set(x, alturaDoChao + altura, z).project(camera);
     const numero = document.createElement('div');
     numero.className = 'numeroDeDano dano-' + estilo;
     numero.textContent = String(dano);
@@ -563,7 +567,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Marca de impacto por tipo (GDD 9.6): furo (perfurante), "POW!" (contundente),
   // clarão na boca da arma (disparo) e "BUM!" (bala de canhão explodindo)
   function mostrarMarcaDeImpacto(x, z, classe, texto) {
-    pontoNaTela.set(x, obterAlturaDoChao(x, z) + 1.15, z).project(camera);
+    pontoNaTela.set(x, obterAlturaDoChao(x, z, jogador.modelo.position.y) + 1.15, z).project(camera);
     const marca = document.createElement('div');
     marca.className = 'marcaDeImpacto ' + classe;
     marca.textContent = texto;
@@ -620,7 +624,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       prepararMapa(missao.idDoMapa);
       this.cena = mapa.cena;
       vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
-      jogador.modelo.position.set(mapa.posicaoInicial.x, obterAlturaDoChao(mapa.posicaoInicial.x, mapa.posicaoInicial.z), mapa.posicaoInicial.z);
+      jogador.modelo.position.set(mapa.posicaoInicial.x, mapa.posicaoInicial.y ?? obterAlturaDoChao(mapa.posicaoInicial.x, mapa.posicaoInicial.z), mapa.posicaoInicial.z);
+      jogador.alturaDoDesmaio = undefined;
       jogador.anguloDoCorpo = mapa.anguloInicial;
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
       jogador.modelo.rotation.z = 0;

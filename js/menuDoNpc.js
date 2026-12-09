@@ -21,7 +21,7 @@ import {
 } from './armas.js';
 import { NOMES_DOS_ITENS } from './coleta.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, escreverEstrelas } from './missoes.js';
+import { DIFICULDADES, TREINO_VERTICAL, escreverEstrelas } from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois de escrito
@@ -543,6 +543,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
         botoes.push(criarCartaoDaMissao(missao, dificuldade, missoesCompletas.includes(missao.id)));
       }
     }
+    // Treino vertical (etapa 19): mapa de teste dos andares, sem chefe
+    botoes.push(criarCartaoDaMissao(TREINO_VERTICAL, { estrelas: 0, bioma: 'Treino · torre, ponte e degraus no ar' }, false));
     botoes.push(criarBotao('🧱 Editor de mapa', () => {
       fechar();
       aoAbrirEditorDeMapa();
@@ -561,6 +563,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     const imagem = missao.idDoChefe ? obterMiniaturaDoItem(missao.idDoChefe) : null;
     const icone = document.createElement(imagem ? 'img' : 'span');
     icone.className = 'iconeDaMissao';
+    if (!imagem && missao.icone) icone.textContent = missao.icone;
     if (imagem) {
       icone.src = imagem;
       icone.alt = '';
@@ -573,7 +576,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     nome.textContent = (estaCompleta ? '✓ ' : '') + missao.nome;
     const lugar = document.createElement('span');
     lugar.className = 'lugarDaMissao';
-    lugar.textContent = escreverEstrelas(dificuldade.estrelas) + ' ' + dificuldade.bioma;
+    lugar.textContent = (dificuldade.estrelas ? escreverEstrelas(dificuldade.estrelas) + ' ' : '') + dificuldade.bioma;
     textos.append(nome, lugar);
     cartao.append(icone, textos);
     cartao.addEventListener('click', () => entrarNaMissao(missao));

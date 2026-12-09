@@ -45,20 +45,21 @@ const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrid
 const DURACAO_DO_TOMBO = 0.35;
 const TEMPO_CAIDA_NO_CHAO = 1.0;
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.75; // a seriema não entra dentro do jogador
+const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
 
-// posicoes: [[x, z], ...] onde cada mob mora. opcoes: as mesmas do mapa (curvatura).
+// posicoes: [[x, z, y], ...] onde cada mob mora (y: altura do chão dela; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
 // quantidadeGuardada: mobs a mais, escondidos, para os chefes invocarem (etapa 11).
 export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) {
-  const mobs = posicoes.map(([x, z]) => criarSeriema(x, z, opcoes));
+  const mobs = posicoes.map(([x, z, y]) => criarSeriema(x, z, y, opcoes));
   for (let i = 0; i < quantidadeGuardada; i++) {
-    const mob = criarSeriema(0, 0, opcoes);
+    const mob = criarSeriema(0, 0, undefined, opcoes);
     mob.reaparece = false;
     guardarMob(mob);
     mobs.push(mob);
   }
   for (const mob of mobs) cena.add(mob.modelo);
 
-  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, status), soltarItens(tipos, x, z) }
+  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, status, y), soltarItens(tipos, x, z, y) }
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
     for (const mob of mobs) {
       if (mob.tempoParalisado > 0 && mob.podeSerAcertado) {
@@ -71,17 +72,17 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
       if (mob.carneParaSoltar) {
         mob.carneParaSoltar = false;
-        contexto.soltarItens(['carne'], mob.x, mob.z);
+        contexto.soltarItens(['carne'], mob.x, mob.z, mob.modelo.position.y);
       }
     }
     separarMobs(mobs, contexto);
   }
 
   // Um chefe chama um mob guardado para o lugar (x, z). Devolve false se não houver nenhum livre.
-  function invocarMob(x, z) {
+  function invocarMob(x, z, y = 0) {
     const mob = mobs.find((mobDaLista) => mobDaLista.estado === estadoGuardado);
     if (!mob) return false;
-    colocarMobEmCasa(mob, x, z);
+    colocarMobEmCasa(mob, x, z, y);
     mudarDeEstado(mob, estadoPerseguindo);
     return true;
   }
@@ -90,7 +91,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
   function reiniciar() {
     for (const mob of mobs) {
       if (mob.reaparece) {
-        colocarMobEmCasa(mob, mob.casa.x, mob.casa.z);
+        colocarMobEmCasa(mob, mob.casa.x, mob.casa.z, mob.casa.y);
         mudarDeEstado(mob, estadoPatrulhando);
       } else {
         guardarMob(mob);
@@ -101,14 +102,14 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
   return { mobs, atualizar, invocarMob, reiniciar };
 }
 
-function criarSeriema(x, z, opcoes) {
+function criarSeriema(x, z, y, opcoes) {
   const { modelo, partes } = criarModeloDaSeriema(opcoes);
-  modelo.position.set(x, obterAlturaDoChao(x, z), z);
+  modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   const mob = {
     modelo,
     partes,
     regras: REGRAS_DA_SERIEMA,
-    casa: { x, z },
+    casa: { x, z, y: modelo.position.y },
     x,
     z,
     raio: REGRAS_DA_SERIEMA.raio,
@@ -253,7 +254,7 @@ function estadoBicando(mob, contexto, segundos) {
     const distancia = Math.hypot(distanciaX, distanciaZ);
     const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
     if (distancia < regras.alcanceDaBicada && cossenoDoAngulo > Math.cos(ANGULO_DA_BICADA)) {
-      contexto.ferirJogador(regras.dano, mob.x, mob.z);
+      contexto.ferirJogador(regras.dano, mob.x, mob.z, undefined, null, mob.modelo.position.y);
     }
   }
   posar(mob, segundos, 0);
@@ -329,7 +330,7 @@ function estadoMorrendo(mob, contexto, segundos) {
     mob.tempoNoEstado = Math.min(mob.tempoNoEstado, DURACAO_DO_TOMBO);
     return;
   }
-  mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z) - 0.15 * tombo;
+  mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z, mob.alturaDaQueda ??= mob.modelo.position.y) - 0.15 * tombo;
   if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
     mob.modelo.visible = false;
     mob.carneParaSoltar = true;
@@ -341,7 +342,7 @@ function estadoMorrendo(mob, contexto, segundos) {
 // Escondida; depois de um tempo, aparece de novo em casa com a vida cheia
 function estadoEsperandoParaVoltar(mob) {
   if (mob.tempoNoEstado < mob.regras.tempoParaReaparecer) return;
-  colocarMobEmCasa(mob, mob.casa.x, mob.casa.z);
+  colocarMobEmCasa(mob, mob.casa.x, mob.casa.z, mob.casa.y);
   mudarDeEstado(mob, estadoPatrulhando);
 }
 
@@ -356,12 +357,15 @@ function guardarMob(mob) {
   mudarDeEstado(mob, estadoGuardado);
 }
 
-// Põe o mob de pé, com a vida cheia, no lugar (x, z), que vira a casa dele
-function colocarMobEmCasa(mob, x, z) {
-  mob.casa = { x, z };
+// Põe o mob de pé, com a vida cheia, no lugar (x, z), que vira a casa dele.
+// y: altura de onde ele fica (andares); pisa no chão que houver até um degrau acima dela.
+function colocarMobEmCasa(mob, x, z, y = 0) {
+  const altura = obterAlturaDoChao(x, z, y);
+  mob.casa = { x, z, y: altura };
   mob.x = x;
   mob.z = z;
-  mob.modelo.position.set(x, obterAlturaDoChao(x, z), z);
+  mob.alturaDaQueda = undefined;
+  mob.modelo.position.set(x, altura, z);
   mob.modelo.rotation.z = 0;
   mob.modelo.scale.setScalar(1);
   mob.modelo.visible = true;
@@ -423,7 +427,9 @@ function posar(mob, segundos, corridaDesejada) {
 function separarMobs(mobs, contexto) {
   for (const mob of mobs) {
     if (!mob.podeSerAcertado) continue;
-    const distanciaX = mob.x - contexto.posicaoDoJogador.x;
+    // Um em cima de uma ponte e o outro embaixo: não se empurram
+    const estaNaMesmaAltura = Math.abs(mob.modelo.position.y - contexto.posicaoDoJogador.y) < ALTURA_PARA_SE_EMPURRAR;
+    const distanciaX = estaNaMesmaAltura ? mob.x - contexto.posicaoDoJogador.x : Infinity;
     const distanciaZ = mob.z - contexto.posicaoDoJogador.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);
     if (distancia < DISTANCIA_MINIMA_DO_JOGADOR && distancia > 0.0001) {
@@ -431,7 +437,7 @@ function separarMobs(mobs, contexto) {
       moverMob(mob, distanciaX * empurrao, distanciaZ * empurrao, 1, contexto);
     }
     for (const outro of mobs) {
-      if (outro === mob || !outro.podeSerAcertado) continue;
+      if (outro === mob || !outro.podeSerAcertado || Math.abs(mob.modelo.position.y - outro.modelo.position.y) >= ALTURA_PARA_SE_EMPURRAR) continue;
       const entreX = mob.x - outro.x;
       const entreZ = mob.z - outro.z;
       const entre = Math.hypot(entreX, entreZ);

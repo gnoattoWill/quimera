@@ -206,7 +206,7 @@ function subirNaBeirada(jogador, combate) {
   if (proporcao >= 1) {
     escalada.fase = null;
     combate.bracosOcupados = false;
-    posicao.y = obterAlturaDoChao(posicao.x, posicao.z);
+    posicao.y = obterAlturaDoChao(posicao.x, posicao.z, escalada.alturaDoTopo);
     prenderNaPosicao(posicao);
   }
 }
@@ -236,9 +236,14 @@ export function animarNoAr(jogador, segundos) {
   const escalada = jogador.escalada;
   const posicao = jogador.modelo.position;
   const partes = jogador.juntas;
-  const alturaDoChao = obterAlturaDoChao(posicao.x, posicao.z);
-  // Sombra fica no chão embaixo do corpo (pulando, escalando)
-  jogador.sombra.position.y = Math.min(0, alturaDoChao - posicao.y) + 0.02;
+  const alturaDoChao = obterAlturaDoChao(posicao.x, posicao.z, posicao.y);
+  // Sombra redonda no chão embaixo do corpo (pulando, escalando, caindo de um andar): mostra
+  // onde ele vai cair; quanto mais alto, menor e mais clara
+  const alturaAcimaDoChao = Math.max(0, posicao.y - alturaDoChao);
+  jogador.sombra.position.y = -alturaAcimaDoChao + 0.02;
+  const encolhida = 1 / (1 + alturaAcimaDoChao * 0.08);
+  jogador.sombra.scale.setScalar(Math.max(0.5, encolhida));
+  jogador.sombra.material.opacity = 0.4 * Math.max(0.45, encolhida);
   if (estaEscalando(jogador)) return;
 
   const estaNoArAgora = estaNoAr(posicao);

@@ -34,15 +34,16 @@ export function criarItensNoChao(cena, opcoes) {
   const itens = [];
 
   // tipos: lista de tipos que caem juntos no mesmo lugar (ex.: ['peloDoCapelobo', 'garraDoCapelobo'])
-  function soltarItens(tipos, x, z) {
+  // y: altura de quem soltou (andares): o item cai no chão embaixo dela
+  function soltarItens(tipos, x, z, y = 0) {
     tipos.forEach((tipo, indice) => {
       const angulo = indice * 2.4; // espalha em volta, sem repetir o lugar
       const afastamento = tipos.length > 1 ? AFASTAMENTO_ENTRE_ITENS : 0;
-      soltarItem(tipo, x + Math.sin(angulo) * afastamento, z + Math.cos(angulo) * afastamento);
+      soltarItem(tipo, x + Math.sin(angulo) * afastamento, z + Math.cos(angulo) * afastamento, y);
     });
   }
 
-  function soltarItem(tipo, x, z) {
+  function soltarItem(tipo, x, z, y) {
     let item = itens.find((itemGuardado) => itemGuardado.tipo === tipo && !itemGuardado.estaNoChao);
     if (!item) {
       item = { tipo, ...CRIADORES_DOS_MODELOS[tipo](opcoes) };
@@ -52,7 +53,7 @@ export function criarItensNoChao(cena, opcoes) {
     }
     item.estaNoChao = true;
     item.tempo = 0;
-    item.modelo.position.set(x, obterAlturaDoChao(x, z), z);
+    item.modelo.position.set(x, obterAlturaDoChao(x, z, y), z);
     item.modelo.visible = true;
   }
 
@@ -63,7 +64,8 @@ export function criarItensNoChao(cena, opcoes) {
       item.tempo += segundosDesdeUltimoQuadro;
       animarItemNoChao(item);
       const distancia = Math.hypot(posicaoDoJogador.x - item.modelo.position.x, posicaoDoJogador.z - item.modelo.position.z);
-      if (distancia < DISTANCIA_PARA_PEGAR && item.tempo > TEMPO_ANTES_DE_PODER_PEGAR) {
+      const estaNaMesmaAltura = Math.abs(posicaoDoJogador.y - item.modelo.position.y) < 1.5; // andares
+      if (estaNaMesmaAltura && distancia < DISTANCIA_PARA_PEGAR && item.tempo > TEMPO_ANTES_DE_PODER_PEGAR) {
         item.estaNoChao = false;
         item.modelo.visible = false;
         aoPegar(item.tipo, item.modelo.position.x, item.modelo.position.z);

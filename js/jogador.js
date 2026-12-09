@@ -10,6 +10,7 @@ import { criarEstadoDaEscalada } from './escalada.js';
 const VELOCIDADE_DO_JOGADOR = 5.5; // metros por segundo com o joystick no máximo
 const VELOCIDADE_DE_VIRAR = 12; // quão rápido o corpo gira para a direção do movimento
 const RAIO_DO_JOGADOR = 0.4;
+const ALTURA_DE_OUTRO_ANDAR = 1.5; // metros: obstáculo mais alto ou mais baixo que isso não empurra
 const direcaoDoPasso = { frente: 1, lado: 0 }; // reaproveitado a cada quadro (sem criar objetos no loop)
 
 export function criarJogador() {
@@ -124,6 +125,8 @@ export function manterDentroDoMapa(posicao, limiteDoMapa, obstaculos) {
 // Se o jogador entrou num obstáculo, empurra ele até a borda
 function empurrarParaForaDosObstaculos(posicao, obstaculos) {
   for (const obstaculo of obstaculos) {
+    // Obstáculo em outro andar (y diferente): passa por cima ou por baixo
+    if (obstaculo.y !== undefined && Math.abs(posicao.y - obstaculo.y) > ALTURA_DE_OUTRO_ANDAR) continue;
     const distanciaX = posicao.x - obstaculo.x;
     const distanciaZ = posicao.z - obstaculo.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);

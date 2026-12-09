@@ -5,6 +5,9 @@
 // Topos com textura (texturasDoMapa.js) vão para malhas separadas, uma por textura, com a
 // imagem inteira em cada quadradinho. Os lados (paredes) sempre têm textura: a parede da
 // textura do topo, ou rocha/terra quando o topo não tem; a imagem repete a cada metro de altura.
+// Andares de cima (etapa 19): cada bloco que flutua ganha topo, fundo (virado para baixo) e
+// lados onde o vizinho do mesmo andar é mais baixo ou vazio. Tudo dos andares de cima é "alto"
+// (fica transparente perto do jogador) e entra nas mesmas malhas do andar 0.
 import * as THREE from 'three';
 import { TIPOS_DE_BLOCO } from './gradeDoMapa.js';
 import { SIMBOLO_SEM_TEXTURA, obterTexturaDaParede } from './texturasDoMapa.js';
@@ -80,11 +83,14 @@ function criarListaDeTriangulos() {
 }
 
 // cores: { chao: [claro, escuro], chaoDaCaverna, aguaRasa, aguaFunda,
-//   topoDaPlataforma: [nível 1 ... 9], topoDaRampa }
-// texturas (opcional): linhas de símbolos de textura (texturasDoMapa.js), '-' = sem textura
+//   topoDaPlataforma: [nível 1 ... 9], topoDaRampa, ponte }
+// texturas (opcional): uma lista por andar (o andar 0 primeiro) com as linhas de símbolos de
+// textura (texturasDoMapa.js), '-' = sem textura. Aceita também só as linhas do andar 0.
 // Devolve { geometriasPorCor: Map(cor → geometria), geometriasPorTextura: Map(chave →
 // { simbolo, ehAlto, geometria }), geometriaDoTeto (cavernas) ou null }
-export function criarMalhasDaGrade(grade, cores, texturas = null) {
+export function criarMalhasDaGrade(grade, cores, texturasDosAndares = null) {
+  const texturasPorAndar = texturasDosAndares && typeof texturasDosAndares[0] === 'string' ? [texturasDosAndares] : texturasDosAndares;
+  const texturas = texturasPorAndar ? texturasPorAndar[0] : null;
   const listasPorTextura = new Map();
   const listaDaTextura = (simbolo, ehAlto) => {
     const chave = simbolo + (ehAlto ? '|alto' : '');
@@ -168,6 +174,59 @@ export function criarMalhasDaGrade(grade, cores, texturas = null) {
       }
     }
   }
+
+  // ----- Andares de cima: blocos que flutuam -----
+  (grade.andaresDeCima || []).forEach((andar, posicaoDoAndar) => {
+    const texturasDoAndar = texturasPorAndar ? texturasPorAndar[posicaoDoAndar + 1] : null;
+    for (let linha = 0; linha < andar.linhas; linha++) {
+      for (let coluna = 0; coluna < andar.colunas; coluna++) {
+        const indice = linha * andar.colunas + coluna;
+        if (!andar.existe[indice]) continue;
+        const tipo = andar.tipos[indice];
+        const x0 = andar.origemX + coluna;
+        const z0 = andar.origemZ + linha;
+        const posicaoDosCantos = [[x0, z0], [x0 + 1, z0], [x0 + 1, z0 + 1], [x0, z0 + 1]];
+        medirCantos(andar, indice, cantos);
+        const simboloDaTextura = texturasDoAndar ? texturasDoAndar[linha][coluna] : SIMBOLO_SEM_TEXTURA;
+        // Topo
+        const nivel = Math.round(andar.alturaAlta[indice] - andar.base);
+        let corDoTopo;
+        if (andar.ehPonte[indice]) corDoTopo = cores.ponte ?? cores.topoDaRampa;
+        else if (tipo === TIPOS_DE_BLOCO.rampa) corDoTopo = cores.topoDaRampa;
+        else corDoTopo = cores.topoDaPlataforma[Math.max(1, Math.min(cores.topoDaPlataforma.length, nivel)) - 1];
+        const pontos = posicaoDosCantos.map(([x, z], i) => [x, cantos[i], z]);
+        if (simboloDaTextura !== SIMBOLO_SEM_TEXTURA) {
+          listaDaTextura(simboloDaTextura, true).adicionarQuadrilatero(pontos[0], pontos[1], pontos[2], pontos[3], 0, 1, 0, COORDENADAS_DA_IMAGEM);
+        } else {
+          listaDaCor(corDoTopo).adicionarQuadrilatero(pontos[0], pontos[1], pontos[2], pontos[3], 0, 1, 0);
+        }
+        // Fundo (virado para baixo) e lados, com a textura da parede
+        const listaDaParede = listaDaTextura(obterTexturaDaParede(simboloDaTextura, tipo === TIPOS_DE_BLOCO.rampa), true);
+        const fundo = andar.fundo;
+        const pontosDoFundo = posicaoDosCantos.map(([x, z]) => [x, fundo, z]);
+        listaDaParede.adicionarQuadrilatero(pontosDoFundo[0], pontosDoFundo[1], pontosDoFundo[2], pontosDoFundo[3], 0, -1, 0, COORDENADAS_DA_IMAGEM);
+        for (const lado of LADOS) {
+          const colunaDoVizinho = coluna + lado.coluna;
+          const linhaDoVizinho = linha + lado.linha;
+          const indiceDoVizinho = linhaDoVizinho * andar.colunas + colunaDoVizinho;
+          const vizinhoExiste = colunaDoVizinho >= 0 && colunaDoVizinho < andar.colunas && linhaDoVizinho >= 0 && linhaDoVizinho < andar.linhas &&
+            andar.existe[indiceDoVizinho];
+          if (vizinhoExiste) medirCantos(andar, indiceDoVizinho, cantosDoVizinho);
+          else cantosDoVizinho.fill(fundo);
+          const [cantoA, cantoB] = lado.cantos;
+          const topoA = cantos[cantoA];
+          const topoB = cantos[cantoB];
+          const baseA = Math.min(topoA, cantosDoVizinho[lado.cantosDoVizinho[0]]);
+          const baseB = Math.min(topoB, cantosDoVizinho[lado.cantosDoVizinho[1]]);
+          if (topoA - baseA < 0.001 && topoB - baseB < 0.001) continue;
+          const [xA, zA] = posicaoDosCantos[cantoA];
+          const [xB, zB] = posicaoDosCantos[cantoB];
+          listaDaParede.adicionarQuadrilatero([xA, baseA, zA], [xB, baseB, zB], [xB, topoB, zB], [xA, topoA, zA], lado.normalX, 0, lado.normalZ,
+            [[0, baseA], [1, baseB], [1, topoB], [0, topoA]]);
+        }
+      }
+    }
+  });
 
   const geometriasPorCor = new Map();
   for (const [cor, lista] of listasPorCor) geometriasPorCor.set(cor, lista.criarGeometria());

@@ -109,7 +109,7 @@
 - No HUB **não há joystick** nem pinça: arrastar só gira entre os lugares e tocar num NPC abre o menu dele.
 - **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio do lugar dos **Tanques** e o controle começa.
 - **Volta da missão:** o jogador aparece no **Portão**, sem o despertar.
-- Cenário provisório: Oficina com forja, bigorna e mesa de frascos; Portão com um portão grande de pedra e um toco; colunas de pedra entre os lugares. Arte final na etapa 20.
+- Cenário provisório: Oficina com forja, bigorna e mesa de frascos; Portão com um portão grande de pedra e um toco; colunas de pedra entre os lugares. Arte final na etapa 21.
 - Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
 
 ### 3.2 NPCs liberados aos poucos
@@ -142,7 +142,7 @@
 - **Até 12 caracteres, opcional.** Em branco, o personagem se chama **"Filho"**. O limite vale mesmo com teclados que ignoram o tamanho máximo do campo, e um contador mostra quantas letras faltam (ex.: 5/12).
 - O save só é criado quando o jogador toca em **Criar** no nome e **confirma o aviso**: "Criar <nome>? Depois de criado, o nome e a aparência não podem ser mudados." (Voltar / Criar). **Voltar** nas categorias retorna aos tanques sem criar nada.
 
-### 4.2 Opções de cada categoria (formas simples por enquanto; arte final na etapa 20)
+### 4.2 Opções de cada categoria (formas simples por enquanto; arte final na etapa 21)
 | Categoria | Opções |
 |---|---|
 | Pele | Clara, Pêssego, Morena, Canela, Escura, Retinta, Verde-pálido, Lilás |
@@ -174,7 +174,7 @@
 ## 5. Controles
 - **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte. Nas missões a câmera fica atrás e acima do personagem; no HUB ela fica no centro da sala olhando para o lugar atual (ver 3.1), e o chão curva na direção para onde ela olha.
 - **Movimento (só nas missões):** em 360°, com um **joystick flutuante** que começa onde o dedo encosta, em qualquer parte da tela. No HUB não se anda livre: troca-se de lugar (ver 3.1).
-- **Visual dos gestos nas missões** (decisão do dono, `js/entrada.js`): no lugar do círculo do joystick, uma **seta de neon** vai do ponto onde o dedo encostou (A) até onde ele está (B). **Azul neon** arrastando (joystick); **vermelho neon** quando, soltando agora, o gesto vira **deslize** (rápido e comprido; ver 5.3). Ao soltar, a seta some em 0,2 s (vermelha, se saiu um deslize). **Tocar** mostra um **círculo pequeno** azul no ponto do toque; **segurando**, ele **cresce um pouquinho**. Nos menus e no HUB não aparece.
+- **Visual dos gestos nas missões** (decisão do dono, `js/entrada.js`): no lugar do círculo do joystick, uma **seta de neon** vai do ponto onde o dedo encostou (A) até onde ele está (B). **Azul neon** arrastando (joystick); **vermelho neon** quando, soltando agora, o gesto vira **deslize** (rápido e comprido; ver 5.3). Ao soltar, a seta some em 0,2 s (vermelha, se saiu um deslize). **Tocar** mostra um **círculo pequeno** azul no ponto do toque; **segurando**, ele **cresce um pouquinho e fica vermelho neon** (decisão do dono). Nos menus e no HUB não aparece.
 
 ### 5.0 Zoom da câmera (pinça)
 - Funciona **só nas missões** (no HUB a câmera de cada lugar é fixa).
@@ -608,7 +608,7 @@ Distribuição sugerida: ★1 Cerrado · ★2 Caatinga · ★3 Pantanal e Pampa 
 Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes foram transformados em chaminés de fornalhas mortas. Uma ferrovia a vapor corta o mapa, com vagões tombados virando ninho de mobs. As veredas de buritis em volta de canos vazando são os únicos pontos verdes. Céu alaranjado de fuligem: **skybox** (`js/ceu.js`) pintada uma vez num canvas e posta dentro de um cilindro que acompanha a câmera, com degradê roxo-escuro → laranja, sol baixo, faixas de fumaça e chapadas ao longe no horizonte. A neblina tem a cor do horizonte, então o chão longe se funde com o céu.
 - Chefe: **Capelobo** (tamanduá-bandeira + criatura do folclore), com garras enormes que crava no chão e ficam presas. Arma: **garras**. Detalhes em 12.2.
 
-#### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js`)
+#### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js` e `js/mapaDeGrade.js`)
 - **Todo mapa de missão é uma ilha** (decisão do dono): sem paredes em volta; em volta é **água funda na mesma altura do chão e da mesma cor da água funda** dos canais (decisão do dono). O jogador para na beira. O mapa de Treino também virou ilha.
 - **Quadriculado de blocos** (decisão do dono): a ilha tem **64 × 64 quadradinhos de 1 m**, e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
 - **Blocos de construção** (decisão do dono: começar pelo básico; a parede saiu, decisão do dono):
@@ -623,7 +623,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 | `~` | Água funda | **na altura do chão** (decisão do dono); ninguém entra (separa áreas), mas não tapa a vista nem os tiros |
 
 - **Desenho original: o mapa feito pelo dono no editor** (decisão do dono: vale como padrão). Uma ilha cercada de água funda, com praias de água rasa, um planalto de rocha (3) ao norte, degraus de plataformas 1, 2, 4 e 5 ligados por rampas e um lago de água funda ao sul. O jogador chega embaixo à esquerda (8, 59) e o Capelobo fica no meio à esquerda (14, 33).
-- **Pontos de jogo** (decisão do dono: configuráveis no editor), guardados junto com o mapa como `[tipo, coluna, linha]`:
+- **Pontos de jogo** (decisão do dono: configuráveis no editor), guardados junto com o mapa como `[tipo, coluna, linha, andar]` (13.1.2):
 
 | Ponto | Regras |
 |---|---|
@@ -641,7 +641,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - Dois dedos arrastam e dão zoom; o modo **Mover** faz um dedo só arrastar.
   - **Desfazer** (até 40 mudanças), **Testar** (entra no mapa sem objetivo; o botão vira "Voltar ao editor").
   - **⋯**: copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto e **voltar ao original**. O texto tem as 64 linhas e, depois de `pontos:`, um ponto por linha (`seriema 40 59`). Se houver textura, vem depois de `texturas:` mais 64 linhas (`-` = sem textura, `g` grama, `t` terra, `p` pedra, `a` areia). Colar um texto sem uma das partes mantém a parte atual.
-  - Cada mudança é guardada no celular na hora (`localStorage`, chave `quimera.mapas`, versão 3: blocos, pontos e texturas), separada dos saves. Mapas da versão 1 (com parede) são migrados: a parede vira plataforma 3 e entram os pontos originais. Mapas da versão 2 ficam sem textura. As missões do Cerrado usam o mapa editado.
+  - Cada mudança é guardada no celular na hora (`localStorage`, chave `quimera.mapas`, versão 4: andares com blocos e texturas, e os pontos), separada dos saves. Mapas da versão 3 viram o andar 0 (13.1.2). Mapas da versão 1 (com parede) são migrados: a parede vira plataforma 3 e entram os pontos originais. Mapas da versão 2 ficam sem textura. As missões do Cerrado usam o mapa editado.
 - **Chão com altura** (`js/terreno.js`): todos que andam (jogador, seriemas, Capelobo) seguem a altura do chão.
   - Para **subir**, degrau maior que 0,45 m não passa: **só se sobe pelas rampas**. Quem bate desliza ao longo da beirada.
   - Para **descer**, dá para **cair de qualquer beirada** (decisão do dono): jogador, seriemas e Capelobo caem com gravidade até o chão de baixo (sem dano de queda por enquanto).
@@ -653,7 +653,49 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 - **Furo na frente do jogador** (decisão do dono: ver o jogador andando): o que fica entre a câmera e o jogador (plataformas, rampas, teto de caverna) fica **translúcido** num círculo grande, de ~3,5 m em volta dele, com borda suave e **sem pontinhos** (decisão do dono; `js/furoNaFrenteDoJogador.js`). Feito no shader, sem custo extra por objeto. O chão aos pés dele não some.
 - **Missões:** a missão do Capelobo acontece aqui. As seriemas do desenho voltam a aparecer como antes.
 - **Desempenho:** o 3D (inclusive o chão) desenha só o topo de cada bloco e os lados onde o vizinho é mais baixo, numa malha por cor; só os blocos altos ganham contorno. O mapa todo monta em menos de 0,1 s.
-- **Próximos blocos sugeridos** (ainda não feitos): cerca baixa (bloqueia mas dá para atirar por cima), ponte sobre a água funda, decoração (árvore, buriti, cupinzeiro, pedra, vagão), armadilhas (espinhos, poça de veneno) e caixotes quebráveis.
+- **Próximos blocos sugeridos** (ainda não feitos): cerca baixa (bloqueia mas dá para atirar por cima), decoração (árvore, buriti, cupinzeiro, pedra, vagão), armadilhas (espinhos, poça de veneno) e caixotes quebráveis.
+
+#### 13.1.2 Andares: mapas verticais (etapa 19, decisão do dono: estilo plataforma 3D)
+- **Por quê:** a grade do 13.1.1 guarda uma altura só por quadradinho, então não dava para empilhar. Agora cada mapa é uma **pilha de andares**, todos do mesmo tamanho: plataformas em cima de plataformas, pontes, passar por baixo das coisas e subir bem alto.
+- **Andar 0** é a grade de sempre (chão, plataformas, rampas, caverna, água). O mapa do Cerrado de antes virou o andar 0 e continua igual.
+- **Andares de cima** (até 7, ou seja, 8 contando o 0): cada um tem uma **base** (de 1 a 60 m) e só estes blocos:
+
+| Símbolo | Bloco | Como funciona |
+|---|---|---|
+| `-` | Vazio | ar: deixa ver e passar o que está embaixo |
+| `=` | Ponte | laje fina (0,3 m) com o topo na base do andar |
+| `1` a `9` | Bloco | flutua: o topo fica 1 a 9 m acima da base |
+| `^` `>` `v` `<` | Rampa | sobe a partir da base, como no andar 0, até o bloco da frente |
+
+  Todo bloco de um andar de cima tem o **fundo em base − 0,3 m**: por baixo dele há espaço livre para passar.
+- **Colisão em pilha** (`js/terreno.js`): cada quadradinho vira uma pilha de sólidos (o chão do andar 0, o teto da caverna de 2,4 a 3 m e um sólido por andar de cima).
+  - Quem anda (jogador, seriemas, Capelobo) **pisa no topo mais alto abaixo dos pés** (até um degrau de 0,45 m acima).
+  - Um sólido na **altura do corpo** (de 0,45 m a 1,6 m acima dos pés) bloqueia o passo: não se atravessa o lado de um bloco ou de uma ponte baixa; desliza ao longo dele.
+  - Subindo no ar (pulo da parede, ataque pesado), **a cabeça bate** no fundo do que estiver em cima e o corpo começa a cair.
+  - O **teto da caverna** agora é sólido: dá para andar em cima dele, e pular dentro da caverna bate a cabeça. O teto só fica transparente quando o jogador está embaixo dele.
+  - **Água funda e água rasa** só valem no andar 0: numa ponte sobre a água, anda-se normal.
+  - **Escalada e pulo da parede** funcionam nos blocos dos andares: a parede é o sólido na altura do corpo, e blocos colados um em cima do outro contam como uma parede só. Só se sobe numa beirada se lá em cima couber o corpo em pé.
+  - Golpes, mordidas, itens soltos, pontos de coleta e o empurrão entre jogador e mobs levam a altura em conta: quem está numa ponte não acerta quem está embaixo.
+  - O **Capelobo** continua no andar 0 (decisão do dono: a IA dele vai ser refeita depois).
+- **Altura:** sem o limite de 9 m. Um andar pode ter base até 60 m, e um bloco vai até 9 m acima da base (até 69 m).
+- **Câmera:** já acompanhava a altura do jogador (suavizada).
+- **Sombra** (decisão do dono, essencial para pular entre plataformas): a sombra redonda do jogador fica **no chão embaixo dele**, também no ar e caindo de um andar. Quanto mais alto, menor e mais clara.
+- **Furo acima da cabeça:** além do furo na frente do jogador (13.1.1), o que estiver **mais de 2 m acima dos pés** e a menos de 4 m dele, do lado da câmera (ponte, plataforma no ar), fica translúcido.
+- **Pontos de jogo** guardam o andar: `[tipo, coluna, linha, andar]` (sem andar = andar 0). Num andar de cima, o ponto fica no topo do bloco daquele andar (ou no que houver embaixo, se ali for vazio). O Capelobo só pode ficar no andar 0.
+- **Editor de mapa:** uma barra nova embaixo dos botões de cima:
+  - **🗺** troca o mapa editado (**Cerrado** ou **Treino vertical**).
+  - **▼ ▲** trocam de andar; no andar mais alto o ▲ vira **＋** e cria um andar novo 3 m acima do último.
+  - **−1m / +1m** mudam a base do andar escolhido.
+  - **⋯ → Apagar este andar** apaga o andar (dá para desfazer); os pontos obrigatórios dele descem para o andar 0.
+  - Nos andares de cima a aba Blocos mostra **Vazio, Bloco, Rampa e Ponte**. Os **andares de baixo** aparecem escurecidos por baixo e os **de cima**, como uma sombra clara por cima. Os pontos de outros andares ficam apagadinhos. Pincel, texturas e pontos valem para o andar escolhido.
+  - **Texto do mapa:** depois do andar 0 (blocos, `pontos:` e `texturas:`), cada andar de cima vem como `andar N base B:` com as linhas, e `texturas do andar N:` se tiver textura. Nos pontos, o andar é um 4º número (`erva 14 2 2`).
+- **Mapa Treino vertical** (`js/mapaTreinoVertical.js`, 24 × 24 m, sem chefe): no **Quadro de missões** (cartão 🗼; não conta para o desbloqueio) e editável no editor.
+  - **Torre de 3 andares** no nordeste: base de pedra de 3 m com rampa; o 2º andar (base 3 m) e o 3º (base 6 m) com rampas por fora; topo a 9 m com uma **Erva**.
+  - Do topo sai uma **ponte bem alta** (andar 3, base 9 m) até uma plataforma no ar com **Sucata**, em cima do caminho.
+  - Uma **ponte** (andar 1) passa por cima de um **caminho de terra** entre duas plataformas de 3 m, com Sucata embaixo dela.
+  - **Degraus flutuantes** (1, 2, 3 e 4 m acima da base de 3 m) com vãos entre eles: escale ou use o ataque pesado para pular. Um **Fungo** fica no mais alto.
+  - 2 seriemas no chão.
+- **Desempenho no celular** (avisado ao dono): o que mais pesa é a **transparência** (os andares e o furo desenham por cima do que já foi desenhado); depois, mais triângulos (cada bloco no ar tem fundo e lados); a colisão continua barata (uma pilha pequena por quadradinho). O editor desenha os outros andares como uma imagem pequena (1 pixel por quadradinho), refeita só ao trocar de andar. Cada andar guardado ocupa ~8 KB no celular.
 
 **Caatinga — "Sertão de Latão"**
 Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas.

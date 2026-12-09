@@ -191,17 +191,17 @@ export const TIPOS_DE_PONTO_DE_COLETA = {
   fungoDeArvore: { criar: criarTocoComFungos, material: 'fungoDeArvore', golpes: 1, quantidade: [1, 1], raio: 0.4, alturaDoNumero: 1.1 },
 };
 
-// lista: [[tipo, x, z], ...]. Devolve { pontos, atualizar(segundos), reiniciar() }.
+// lista: [[tipo, x, z, y], ...] (y: altura do chão do ponto; sem y, o chão do andar 0). Devolve { pontos, atualizar(segundos), reiniciar() }.
 // Cada ponto tem a mesma forma dos bonecos para o combate: x, z, raio, podeSerAcertado, receberGolpe.
 // A tela coloca em ponto.aoSoltarMaterial(tipos, x, z) o que fazer quando ele solta o material.
 export function criarPontosDeColeta(cena, obstaculos, lista, opcoes) {
-  const pontos = lista.map(([tipo, x, z]) => {
+  const pontos = lista.map(([tipo, x, z, y]) => {
     const regras = TIPOS_DE_PONTO_DE_COLETA[tipo];
     const { modelo, corpo } = regras.criar(opcoes);
-    modelo.position.set(x, obterAlturaDoChao(x, z), z);
+    modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
     modelo.rotation.y = x * 1.3 + z;
     cena.add(modelo);
-    const obstaculo = { x, z, raio: regras.raio };
+    const obstaculo = { x, z, y: modelo.position.y, raio: regras.raio };
     obstaculos.push(obstaculo);
     const ponto = {
       tipo, x, z, regras, modelo, corpo, obstaculo,
@@ -222,7 +222,7 @@ export function criarPontosDeColeta(cena, obstaculos, lista, opcoes) {
         ponto.tempoDoSumico = 0;
         const [minimo, maximo] = regras.quantidade;
         const quantidade = minimo + Math.floor(Math.random() * (maximo - minimo + 1));
-        ponto.aoSoltarMaterial?.(Array(quantidade).fill(regras.material), x, z);
+        ponto.aoSoltarMaterial?.(Array(quantidade).fill(regras.material), x, z, modelo.position.y);
       },
     };
     return ponto;
