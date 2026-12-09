@@ -513,3 +513,38 @@ export function acharDirecaoDoCaminho(deX, deZ, ateX, ateZ, saida) {
   saida.z = alvoZ;
   return saida;
 }
+
+// Para onde fugir: o lugar que dá para alcançar andando, saindo de (deX, deZ), que fica mais
+// longe de (longeDeX, longeDeZ) (o jogador). Escreve em saida.x / saida.z. Sem grade: aponta
+// para longe do jogador, a "distanciaSemGrade" metros.
+export function acharLugarMaisLongeAlcancavel(deX, deZ, longeDeX, longeDeZ, saida, distanciaSemGrade = 14) {
+  const fugaX = deX - longeDeX;
+  const fugaZ = deZ - longeDeZ;
+  const tamanho = Math.hypot(fugaX, fugaZ) || 1;
+  saida.x = deX + (fugaX / tamanho) * distanciaSemGrade;
+  saida.z = deZ + (fugaZ / tamanho) * distanciaSemGrade;
+  if (!gradeAtual) return saida;
+  const atual = acharQuadradinho(gradeAtual, deX, deZ);
+  if (atual < 0) return saida;
+  if (!passagens) calcularPassagens();
+  // A onda a partir de onde o chefe está: quem ele consegue alcançar é quem consegue chegar
+  // nele pelo caminho de volta. Para mapas de chão comum (rampas nos dois sentidos) serve.
+  espalharAOnda(atual);
+  indiceDoDestino = atual;
+  let melhorIndice = -1;
+  let melhorDistancia = -1;
+  for (let indice = 0; indice < passosAteODestino.length; indice++) {
+    if (passosAteODestino[indice] < 0) continue;
+    const [x, z] = centroDoQuadradinho(indice);
+    const distancia = (x - longeDeX) ** 2 + (z - longeDeZ) ** 2;
+    if (distancia > melhorDistancia) {
+      melhorDistancia = distancia;
+      melhorIndice = indice;
+    }
+  }
+  if (melhorIndice < 0) return saida;
+  const [x, z] = centroDoQuadradinho(melhorIndice);
+  saida.x = x;
+  saida.z = z;
+  return saida;
+}

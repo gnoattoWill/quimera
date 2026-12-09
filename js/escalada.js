@@ -2,8 +2,9 @@
 // - No ar (pulo, ataque pesado, queda), basta apontar o joystick para uma parede alta encostada:
 //   agarra na hora, sem precisar correr contra ela (decisão do dono).
 // - Correndo contra uma parede alta por TEMPO_CORRENDO_CONTRA_A_PAREDE, o personagem agarra
-//   a parede e sobe enquanto o dedo segura o joystick apontando para ela. Gasta stamina; sem
-//   stamina, escorrega e cai. No topo, sobe na beirada e fica em pé lá em cima.
+//   a parede e sobe enquanto o dedo segura o joystick apontando para ela. Tem um FÔLEGO
+//   escondido (sem barra; a stamina saiu do jogo na versão 0.19.19): subindo ele dura ~2,2 s
+//   (~5 m), pendurado ~5 s; acabou, escorrega e cai. Pisou no chão, o fôlego volta inteiro. No topo, sobe na beirada e fica em pé lá em cima.
 // - Soltando o dedo na parede, ele pula para trás, gira e fica virado para o lado oposto à
 //   parede, e cai com gravidade (dá para fazer o ataque aéreo no ar, ver combate.js).
 // - No ar (pulo ou queda de beirada) há uma pose própria e, ao cair de alto, uma agachadinha.
@@ -15,17 +16,17 @@ import { procurarParedeParaEscalar, prenderNaPosicao, lancarNoAr, estaNoAr, obte
 const TEMPO_CORRENDO_CONTRA_A_PAREDE = 0.3; // segundos (decisão do dono)
 const INTENSIDADE_PARA_CORRER = 0.6; // joystick a partir de 60% = correndo
 const INTENSIDADE_PARA_AGARRAR_NO_AR = 0.35; // no ar, só apontar para a parede
-const STAMINA_MINIMA_PARA_AGARRAR = 15;
+const FOLEGO_MINIMO_PARA_AGARRAR = 0.15; // fração do fôlego da escalada (1 = cheio)
 const VELOCIDADE_DE_SUBIDA = 2.2; // metros por segundo
-const STAMINA_POR_SEGUNDO_SUBINDO = 45; // decisão do dono: gasta mais; a barra cheia dá ~2,2 s (~5 m)
-const STAMINA_POR_SEGUNDO_PENDURADO = 20;
+const FOLEGO_POR_SEGUNDO_SUBINDO = 0.45; // decisão do dono: o fôlego cheio dá ~2,2 s subindo (~5 m)
+const FOLEGO_POR_SEGUNDO_PENDURADO = 0.2; // ~5 s pendurado parado
 const DISTANCIA_DO_CORPO_ATE_A_PAREDE = 0.3; // metros
 const ALTURA_DAS_MAOS = 1.1; // a beirada ao alcance das mãos: sobe nela
 const DURACAO_DA_SUBIDA_NA_BEIRADA = 0.45; // segundos
 const DISTANCIA_PARA_DENTRO_DA_BEIRADA = 0.45; // onde os pés ficam lá em cima
 const VELOCIDADE_DO_PULO_PARA_CIMA = 6.5; // metros por segundo
 const VELOCIDADE_DO_PULO_PARA_TRAS = 4.5;
-const VELOCIDADE_AO_ESCORREGAR = 1.2; // sem stamina: só se afasta um pouco da parede
+const VELOCIDADE_AO_ESCORREGAR = 1.2; // sem fôlego: só se afasta um pouco da parede
 const DURACAO_DO_GIRO_DO_PULO = 0.3; // segundos para virar para o lado oposto
 const PASSADAS_DA_SUBIDA_POR_METRO = 1.4; // ritmo dos braços e pernas subindo
 const TEMPO_NO_AR_PARA_AGACHAR = 0.3; // caiu de alto: agacha um instante ao pousar
@@ -40,6 +41,7 @@ export function criarEstadoDaEscalada() {
   return {
     fase: null,
     tempoNaFase: 0,
+    folego: 1, // fôlego escondido da escalada (0 a 1); volta inteiro ao pisar no chão
     tempoContraAParede: 0,
     // A parede agarrada
     ehNoEixoX: true,
@@ -96,7 +98,7 @@ export function verificarComecoDaEscalada(jogador, combate, joystick, segundos) 
   const faseLivre = escalada.fase === null || escalada.fase === 'pulandoDaParede' || escalada.fase === 'caindo';
   const podeAgarrar = faseLivre && joystick.estaAtivo &&
     intensidade >= (estaNoArAgora ? INTENSIDADE_PARA_AGARRAR_NO_AR : INTENSIDADE_PARA_CORRER) &&
-    !combate.ataqueAereo && !combate.empurrao && combate.stamina >= STAMINA_MINIMA_PARA_AGARRAR &&
+    !combate.ataqueAereo && !combate.empurrao && escalada.folego >= FOLEGO_MINIMO_PARA_AGARRAR &&
     (estaNoArAgora || !combate.golpe) &&
     procurarParedeParaEscalar(posicao.x, posicao.z, posicao.y, joystick.direcaoX, joystick.direcaoY, paredeEncontrada);
   if (!podeAgarrar) {
@@ -173,8 +175,7 @@ function subirNaParede(jogador, combate, joystick, segundos, podeSubir) {
     posicao.y += subida;
     escalada.faseDaSubida += subida * PASSADAS_DA_SUBIDA_POR_METRO * Math.PI;
   }
-  combate.stamina = Math.max(0, combate.stamina - (estaSubindo ? STAMINA_POR_SEGUNDO_SUBINDO : STAMINA_POR_SEGUNDO_PENDURADO) * segundos);
-  combate.tempoSemAtacar = 0; // a stamina não volta enquanto está na parede
+  escalada.folego = Math.max(0, escalada.folego - (estaSubindo ? FOLEGO_POR_SEGUNDO_SUBINDO : FOLEGO_POR_SEGUNDO_PENDURADO) * segundos);
   prenderNaPosicao(posicao);
 
   // Pose: animação normal parada por baixo (cuida da arma de 2 mãos), escalada por cima
@@ -190,8 +191,8 @@ function subirNaParede(jogador, combate, joystick, segundos, podeSubir) {
     escalada.inicioZ = posicao.z;
     return;
   }
-  // Acabou a stamina: escorrega e cai
-  if (combate.stamina <= 0) soltarDaParede(jogador, combate, VELOCIDADE_AO_ESCORREGAR, 0);
+  // Acabou o fôlego: escorrega e cai
+  if (escalada.folego <= 0) soltarDaParede(jogador, combate, VELOCIDADE_AO_ESCORREGAR, 0);
 }
 
 // O corpo sobe até o topo e depois anda para dentro da beirada
@@ -255,7 +256,8 @@ export function animarNoAr(jogador, segundos) {
   if (estaNoArAgora) {
     escalada.tempoNoAr += segundos;
   } else {
-    // Pousou: o pulo e o impulso acabam; caiu de alto, agacha um instante
+    // Pousou: o pulo e o impulso acabam; caiu de alto, agacha um instante. O fôlego da escalada volta.
+    escalada.folego = 1;
     if (escalada.tempoNoAr >= TEMPO_NO_AR_PARA_AGACHAR) escalada.agachada = 1;
     escalada.tempoNoAr = 0;
     if (escalada.fase === 'pulandoDaParede' || escalada.fase === 'caindo') {

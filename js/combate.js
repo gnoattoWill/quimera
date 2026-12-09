@@ -1,14 +1,14 @@
 // Combate do jogador (GDD 5.2 e 9):
 // - Nas missões o jogador está sempre no modo de ataque (não há modo normal nem troca de modo).
 // - Toque rápido = 1 golpe com a mão da vez (1x o dano da arma daquela mão, armas.js).
-//   Arma de 2 mãos: a mesma arma nos dois lados (golpes alternam de lado, mesma velocidade,
-//   mais stamina). Arma de fogo com a mira travada e carregada: ATIRA (bala voando, a tela
+//   Arma de 2 mãos: a mesma arma nos dois lados (golpes alternam de lado, mesma velocidade).
+//   Arma de fogo com a mira travada e carregada: ATIRA (bala voando, a tela
 //   desenha). Arma de fogo CARREGADA atira sempre (decisão do dono): com a mira travada, no
 //   alvo; sem mira, reto para a frente, com ajuda na mira (o inimigo num cone estreito na
 //   frente). 1 tiro por carga. Descarregada ou quebrada: golpe corpo a corpo (coronhada, clava).
 // - Segurar o toque (decisão do dono): recarrega as armas de fogo descarregadas; se não houver
-//   nada para recarregar, sai o ATAQUE PESADO: golpe de baixo para cima com 1,3x o dano e 1,3x
-//   a stamina, que joga o personagem e os inimigos atingidos (menos o chefe) alto no ar.
+//   nada para recarregar, sai o ATAQUE PESADO: golpe de baixo para cima com 1,3x o dano,
+//   que joga o personagem e os inimigos atingidos (menos o chefe) alto no ar.
 // - Durabilidade (GDD 9.7): cada golpe gasta 1 (até no ar ou errando); cada tiro gasta muito.
 //   Quebrada: metade do dano e não atira.
 // - Tipos de dano (GDD 9.6): cortante, perfurante (atravessa parte
@@ -16,8 +16,7 @@
 //   o dano pelas fraquezas deles.
 //   As mãos se revezam (direita, esquerda...). Uma mão só passa a vez quando termina o golpe;
 //   um toque durante o golpe fica guardado e sai logo depois.
-// - Stamina (GDD 9.3): cada golpe gasta; recupera quando o jogador para de atacar.
-//   Com pouca stamina, o golpe pode ERRAR (chance de acerto menor).
+// - Sem stamina (decisão do dono, versão 0.19.19): todo golpe que pega alguém acerta.
 // - Mira travada (GDD 9.4): deslizar para cima trava no inimigo mais perto; travado, os golpes
 //   vão na direção dele. Deslizar para os lados troca de alvo; para baixo destrava.
 // - Sequência de golpes (etapa 16.11): cada toque faz o próximo golpe da arma (facão: corte
@@ -45,14 +44,6 @@ import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNo
 
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
-export const STAMINA_MAXIMA = 100;
-const CUSTO_DE_STAMINA_POR_GOLPE = 12; // ~8 golpes seguidos esvaziam a barra
-const RECUPERACAO_DE_STAMINA_POR_SEGUNDO = 30; // de vazia a cheia em ~3,3 s
-const TEMPO_PARADO_PARA_RECUPERAR = 0.6; // segundos sem atacar até a stamina começar a voltar
-// Chance de acertar: 100% com a stamina acima de STAMINA_PARA_ACERTO_GARANTIDO (fração da barra);
-// abaixo disso cai em linha reta até CHANCE_MINIMA_DE_ACERTO com a barra vazia.
-const STAMINA_PARA_ACERTO_GARANTIDO = 0.6;
-const CHANCE_MINIMA_DE_ACERTO = 0.25;
 // Mira travada
 const DISTANCIA_MAXIMA_PARA_TRAVAR = 9; // metros: só trava em quem está até essa distância (era 15: ia longe demais)
 const DISTANCIA_PARA_SOLTAR_A_MIRA = 13; // longe assim, a mira solta sozinha
@@ -99,7 +90,7 @@ const VELOCIDADE_DO_QUIQUE_DO_INIMIGO = 3.5;
 const GOLPE_PESADO = {
   preparo: 0.2, impacto: 0.32, duracao: 0.6, // mais lento que o leve (0,05 / 0,1 / 0,22)
   passo: 0.4, alcance: 1.6,
-  multiplicadorDoDano: 1.3, multiplicadorDeStamina: 1.3, // decisão do dono (era 2x)
+  multiplicadorDoDano: 1.3, // decisão do dono (era 2x)
   velocidadeDoLancamento: 9.2, // m/s para cima: sobe ~3 m com a gravidade do terreno.js
   lancamentoDoInimigo: 9.6, // um pouco mais que o jogador: o inimigo sobe junto, um tico acima
   tremor: 0.12,
@@ -122,8 +113,7 @@ export function criarEstadoDeCombate() {
     pesoDaGuarda: 0,
     vida: VIDA_MAXIMA_DO_JOGADOR,
     vidaMaxima: VIDA_MAXIMA_DO_JOGADOR, // maior com as comidas de vida
-    stamina: STAMINA_MAXIMA,
-    tempoSemAtacar: TEMPO_PARADO_PARA_RECUPERAR, // conta o tempo desde o último golpe
+    tempoSemAtacar: 99, // conta o tempo desde o último golpe (a sequência recomeça)
     // Arma de cada mão (objetos do save: o combate gasta a durabilidade direto neles).
     // estaCarregada: a arma de fogo daquela mão tem o tiro (1 por carga; segurar o toque recarrega).
     maos: { direita: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 }, esquerda: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 } },
@@ -141,19 +131,11 @@ export function criarEstadoDeCombate() {
     tempoSemDano: 0,
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ x, z, tremor, lado }) => efeitos do acerto (quem chama coloca)
-    aoErrar: null, // (alvo) => mostrar "errou" (quem chama coloca)
     aoAtirar: null, // (tiro) => a tela lança a bala e chama acertarTiro quando ela chegar
     aoQuebrarArma: null, // (arma) => aviso "quebrou!" (quem chama coloca)
     // Bônus dos itens consumidos no HUB, valem a missão toda (0.25 = +25%)
     bonusDosItens: { dano: 0, velocidade: 0 },
   };
-}
-
-// Chance de o golpe acertar com a stamina atual (0 a 1)
-export function medirChanceDeAcerto(combate) {
-  const proporcao = combate.stamina / STAMINA_MAXIMA;
-  if (proporcao >= STAMINA_PARA_ACERTO_GARANTIDO) return 1;
-  return CHANCE_MINIMA_DE_ACERTO + (1 - CHANCE_MINIMA_DE_ACERTO) * (proporcao / STAMINA_PARA_ACERTO_GARANTIDO);
 }
 
 // Velocidade de andar agora (mais lento golpeando, mais rápido com o buff de velocidade)
@@ -200,10 +182,8 @@ export function tentarAtacar(combate, jogador) {
 // Segurar o toque no ar: mergulho (ataque aéreo)
 function atacarNoAr(combate, jogador) {
   const mao = combate.maos[combate.maoDaVez];
-  const regras = TIPOS_DE_ARMA[mao.arma.tipo];
   combate.temToqueGuardado = false;
   combate.ataqueAereo = { lado: combate.maoDaVez, arma: mao.arma, tempo: 0, tempoNoChao: -1 };
-  combate.stamina = Math.max(0, combate.stamina - CUSTO_DE_STAMINA_POR_GOLPE * regras.custoDeStamina);
   combate.tempoSemAtacar = 0;
   if (gastarDurabilidade(mao.arma, GASTO_DE_DURABILIDADE_POR_GOLPE)) combate.aoQuebrarArma?.(mao.arma);
   // Desce reto: o impulso do pulo da parede acaba aqui
@@ -233,7 +213,6 @@ function comecarGolpe(combate, jogador) {
     maoDaSequencia.posicaoNaSequencia += 1;
   }
   combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehTiro, ehPesado: false, alvoDoTiro: null, movimento };
-  combate.stamina = Math.max(0, combate.stamina - CUSTO_DE_STAMINA_POR_GOLPE * regras.custoDeStamina);
   combate.tempoSemAtacar = 0;
   if (ehTiro) {
     // Gastou o tiro (no canhão, as duas mãos são a mesma arma)
@@ -263,9 +242,7 @@ export function tentarAtaquePesado(combate, jogador) {
 function comecarGolpePesado(combate, jogador) {
   combate.temToqueGuardado = false;
   const arma = combate.maos[combate.maoDaVez].arma;
-  const regras = TIPOS_DE_ARMA[arma.tipo];
   combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehTiro: false, ehPesado: true, alvoDoTiro: null, movimento: 'pesado' };
-  combate.stamina = Math.max(0, combate.stamina - CUSTO_DE_STAMINA_POR_GOLPE * regras.custoDeStamina * GOLPE_PESADO.multiplicadorDeStamina);
   combate.tempoSemAtacar = 0;
   combate.maos.direita.posicaoNaSequencia = 0; // depois do pesado, a sequência leve recomeça
   combate.maos.esquerda.posicaoNaSequencia = 0;
@@ -405,11 +382,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   const posicao = jogador.modelo.position;
   combate.tempoSemDano = Math.max(0, combate.tempoSemDano - segundosDesdeUltimoQuadro);
 
-  // Stamina volta quando o jogador fica um tempinho sem atacar
   combate.tempoSemAtacar += segundosDesdeUltimoQuadro;
-  if (!combate.golpe && combate.tempoSemAtacar >= TEMPO_PARADO_PARA_RECUPERAR) {
-    combate.stamina = Math.min(STAMINA_MAXIMA, combate.stamina + RECUPERACAO_DE_STAMINA_POR_SEGUNDO * segundosDesdeUltimoQuadro);
-  }
 
   // Mira travada solta sozinha se o alvo caiu ou ficou longe demais
   if (combate.alvoTravado && !podeSerTravado(combate.alvoTravado, posicao, DISTANCIA_PARA_SOLTAR_A_MIRA)) {
@@ -568,7 +541,7 @@ function atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos
   }
 }
 
-// Pousou do mergulho: acerta todo mundo em volta (mesmo andar), com o sorteio da stamina
+// Pousou do mergulho: acerta todo mundo em volta (mesmo andar)
 function baterNoChao(combate, jogador, alvos, ataque) {
   const posicao = jogador.modelo.position;
   combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
@@ -586,10 +559,6 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
   combate.aoImpactar?.({ x: posicao.x + frenteX * 0.6, z: posicao.z + frenteZ * 0.6, tremor: ATAQUE_AEREO.tremor, lado: ataque.lado, tipoDeDano: 'mergulho' });
   if (atingidos.length === 0) return;
-  if (Math.random() > medirChanceDeAcerto(combate)) {
-    combate.aoErrar?.(atingidos[0]);
-    return;
-  }
   const dano = Math.round(calcularDanoAtual(ataque.arma) * ATAQUE_AEREO.multiplicadorDoDano * (1 + combate.bonusDosItens.dano));
   for (const alvo of atingidos) {
     // Empurra cada um para longe de onde caiu
@@ -663,7 +632,7 @@ function criarPontoNaFrente(jogador) {
   };
 }
 
-// Lança a bala na direção do alvo. O sorteio do acerto (stamina) é feito agora.
+// Lança a bala na direção do alvo
 function dispararTiro(combate, jogador, arma, lado, alvo) {
   if (!alvo) return;
   const regras = TIPOS_DE_ARMA[arma.tipo];
@@ -678,17 +647,12 @@ function dispararTiro(combate, jogador, arma, lado, alvo) {
     raioDaArea: regras.tiro.raioDaArea,
     velocidade: regras.tiro.velocidade,
     ehCanhao: regras.tiro.raioDaArea > 0,
-    vaiAcertar: Math.random() <= medirChanceDeAcerto(combate),
   });
   combate.aoImpactar?.({ x: posicao.x + frenteX * 0.9, z: posicao.z + frenteZ * 0.9, tremor: regras.tiro.raioDaArea > 0 ? TIRO.tremorDoCanhao : TIRO.tremor, lado, tipoDeDano: 'disparo' });
 }
 
 // A bala chegou em (x, z): acerta o alvo (ou todos na área, no canhão)
 export function acertarTiro(combate, tiro, alvos, x, z) {
-  if (!tiro.vaiAcertar) {
-    if (!tiro.alvo.ehPonto) combate.aoErrar?.(tiro.alvo);
-    return;
-  }
   if (tiro.raioDaArea <= 0) {
     if (tiro.alvo.ehPonto) return; // tiro no vazio
     if (tiro.alvo.podeSerAcertado !== false) aplicarDanoNoAlvo(combate, tiro.alvo, tiro.dano, tiro.tipoDeDano, tiro.frenteX, tiro.frenteZ);
@@ -714,7 +678,7 @@ function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstacu
   manterDentroDoMapa(posicao, limiteDoMapa, obstaculos);
 }
 
-// No momento do impacto: acha quem está na frente; sorteia se acerta (pela stamina).
+// No momento do impacto: acha quem está na frente e acerta todos.
 // tipoDoMovimento: tipo de dano do movimento da sequência (estocada = perfurante), se houver.
 // multiplicadorDoDano, alcance e tremor: o ataque pesado bate mais forte e mais longe
 // lancamento: velocidade para cima dos inimigos atingidos (ataque pesado); 0 = não lança
@@ -737,11 +701,6 @@ function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento, multipli
   }
   if (atingidos.length === 0) return; // golpe no ar: nada a mostrar
 
-  // Stamina baixa: o golpe pode errar (um sorteio por golpe)
-  if (Math.random() > medirChanceDeAcerto(combate)) {
-    combate.aoErrar?.(atingidos[0]);
-    return;
-  }
   const danoComBuff = Math.round(calcularDanoAtual(arma) * multiplicadorDoDano * (1 + combate.bonusDosItens.dano));
   for (const alvo of atingidos) {
     aplicarDanoNoAlvo(combate, alvo, danoComBuff, tipoDeDano, frenteX, frenteZ);
