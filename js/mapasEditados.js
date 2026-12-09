@@ -1,12 +1,14 @@
 // Mapas editados no celular (editor de mapa, telaDoEditorDeMapa.js): guardados no localStorage,
 // separados do save dos tanques. Cada mapa tem os andares (gradeDoMapa.js; o andar 0 é o chão
-// e os de cima têm uma base em metros), cada um com as linhas de texto e as texturas dos topos
-// (texturasDoMapa.js), e os pontos de jogo ([tipo, coluna, linha, andar]).
+// e os de cima têm uma base em metros), cada um com as linhas de texto, e os pontos de jogo
+// ([tipo, coluna, linha, andar]). As texturas saíram (decisão do dono): se um mapa guardado
+// ainda tiver, elas são ignoradas.
+// Mapa guardado com mais andares que o máximo (3): fica só com os de baixo, e os pontos dos
+// andares que saíram descem para o andar 0.
 // Se não houver cópia editada (ou ela estiver estragada), vale o desenho original do jogo.
 import {
   validarLinhas, validarPontos, validarLinhasDoAndar, validarBase, MAXIMO_DE_ANDARES,
 } from './gradeDoMapa.js';
-import { validarTexturas, criarTexturasVazias, limparTexturasAntigas } from './texturasDoMapa.js';
 
 const CHAVE_DOS_MAPAS = 'quimera.mapas';
 // Versões: 1 = só as linhas (tinha o bloco Parede '#'); 2 = linhas + pontos de jogo, sem parede;
@@ -34,7 +36,7 @@ function migrarMapasAntigos(guardado, pontosOriginaisPorMapa) {
     // Andares chegaram: o desenho de antes vira o andar 0 (os pontos ficam no andar 0)
     for (const [idDoMapa, mapa] of Object.entries(guardado.mapas)) {
       if (!mapa) continue;
-      guardado.mapas[idDoMapa] = { andares: [{ base: 0, linhas: mapa.linhas, texturas: mapa.texturas }], pontos: mapa.pontos };
+      guardado.mapas[idDoMapa] = { andares: [{ base: 0, linhas: mapa.linhas }], pontos: mapa.pontos };
     }
     guardado.versao = 4;
   }
@@ -51,34 +53,33 @@ function lerTudo(pontosOriginaisPorMapa = {}) {
   return { versao: VERSAO_DOS_MAPAS, mapas: {} };
 }
 
-// Copia os andares, conferindo cada um; devolve null se algum estiver estragado.
-// Texturas que saíram do jogo ou estragadas viram "sem textura".
+// Copia os andares (até o máximo), conferindo cada um; devolve null se algum estiver estragado.
 export function conferirAndares(andares, colunas, quantidadeDeLinhas) {
-  if (!Array.isArray(andares) || andares.length < 1 || andares.length > MAXIMO_DE_ANDARES) return null;
+  if (!Array.isArray(andares) || andares.length < 1) return null;
   const copia = [];
-  for (let numero = 0; numero < andares.length; numero++) {
+  for (let numero = 0; numero < Math.min(andares.length, MAXIMO_DE_ANDARES); numero++) {
     const andar = andares[numero];
     if (!andar) return null;
     const linhasValidas = numero === 0 ? validarLinhas(andar.linhas, colunas, quantidadeDeLinhas) : validarLinhasDoAndar(andar.linhas, colunas, quantidadeDeLinhas);
     if (!linhasValidas || (numero > 0 && !validarBase(andar.base))) return null;
-    const limpas = Array.isArray(andar.texturas) ? limparTexturasAntigas(andar.texturas) : null;
-    copia.push({
-      base: numero === 0 ? 0 : andar.base,
-      linhas: andar.linhas.slice(),
-      texturas: validarTexturas(limpas, colunas, quantidadeDeLinhas) ? limpas : criarTexturasVazias(colunas, quantidadeDeLinhas),
-    });
+    copia.push({ base: numero === 0 ? 0 : andar.base, linhas: andar.linhas.slice() });
   }
   return copia;
 }
 
-// O original de um mapa no formato com andares (aceita também o formato antigo { linhas, texturas })
+// O original de um mapa no formato com andares (aceita também o formato antigo { linhas })
 function normalizarOriginal(original) {
-  return original.andares ? original.andares : [{ base: 0, linhas: original.linhas, texturas: original.texturas }];
+  return original.andares ? original.andares : [{ base: 0, linhas: original.linhas }];
+}
+
+// Pontos de andares que não existem mais descem para o andar 0
+function descerPontosSemAndar(pontos, quantidadeDeAndares) {
+  return Array.isArray(pontos) ? pontos.map((ponto) => (Array.isArray(ponto) && (ponto[3] || 0) >= quantidadeDeAndares ? [ponto[0], ponto[1], ponto[2], 0] : ponto)) : pontos;
 }
 
 // O mapa: a cópia editada, se existir e for válida, senão o original.
-// original: { andares: [{ base, linhas, texturas }], pontos, temChefe } (ou { linhas, pontos, texturas }).
-// Devolve { andares: [{ base, linhas, texturas }], pontos }.
+// original: { andares: [{ base, linhas }], pontos, temChefe } (ou { linhas, pontos }).
+// Devolve { andares: [{ base, linhas }], pontos }.
 export function lerMapa(idDoMapa, original) {
   const mapa = lerTudo({ [idDoMapa]: original.pontos }).mapas[idDoMapa];
   const andaresOriginais = normalizarOriginal(original);
@@ -87,18 +88,19 @@ export function lerMapa(idDoMapa, original) {
   const temChefe = original.temChefe !== false;
   if (mapa) {
     const andares = conferirAndares(mapa.andares, colunas, quantidadeDeLinhas);
-    if (andares && validarPontos(mapa.pontos, colunas, quantidadeDeLinhas, andares.length, temChefe)) {
-      return { andares, pontos: mapa.pontos.map((ponto) => ponto.slice()) };
+    const pontos = andares && descerPontosSemAndar(mapa.pontos, andares.length);
+    if (andares && validarPontos(pontos, colunas, quantidadeDeLinhas, andares.length, temChefe)) {
+      return { andares, pontos: pontos.map((ponto) => ponto.slice()) };
     }
   }
   return { andares: conferirAndares(andaresOriginais, colunas, quantidadeDeLinhas), pontos: original.pontos.map((ponto) => ponto.slice()) };
 }
 
-// andares: [{ base, linhas, texturas }]
+// andares: [{ base, linhas }]
 export function guardarMapa(idDoMapa, andares, pontos) {
   const tudo = lerTudo();
   tudo.mapas[idDoMapa] = {
-    andares: andares.map((andar) => ({ base: andar.base, linhas: andar.linhas.slice(), texturas: andar.texturas.slice() })),
+    andares: andares.map((andar) => ({ base: andar.base, linhas: andar.linhas.slice() })),
     pontos: pontos.map((ponto) => ponto.slice()),
   };
   tudo.versao = VERSAO_DOS_MAPAS;

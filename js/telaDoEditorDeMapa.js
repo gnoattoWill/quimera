@@ -1,12 +1,10 @@
 // Editor de mapa (etapas 18 e 19): vista de cima dos mapas feitos de grade (Cerrado e Treino vertical), em quadradinhos de 1 m.
-// Três abas embaixo:
+// Duas abas embaixo (as texturas saíram, decisão do dono):
 // - Blocos: escolha um bloco e passe o dedo nos quadradinhos para pintar. Tocar de novo na
 //   Plataforma troca o nível (1 a 9 m); tocar de novo na Rampa gira a seta (para onde sobe).
 // - Pontos: toque num quadradinho para pôr o ponto escolhido (seriema, Capelobo, coleta ou o
 //   início do jogador). Início e Capelobo são únicos: tocar muda eles de lugar. "Apagar" tira
 //   os pontos do quadradinho tocado.
-// - Texturas: escolha uma textura (capim, terra, pedra, tijolo...) e passe o dedo para pintar o
-//   topo dos quadradinhos (texturasDoMapa.js). "Sem textura" volta à cor normal do bloco.
 // Dois dedos: arrastam e dão zoom (pinça). No modo "Mover", um dedo só arrasta.
 // Cada mudança é guardada no celular na hora (mapasEditados.js); Desfazer volta a última.
 // Testar: entra no mapa para andar nele; "Voltar ao editor" volta para cá.
@@ -25,9 +23,6 @@ import {
 import { guardarMapa, apagarMapaEditado, lerMapa, conferirAndares } from './mapasEditados.js';
 import { ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO } from './mapaDoCerrado.js';
 import { ID_DO_MAPA_TREINO_VERTICAL, MAPA_ORIGINAL_TREINO_VERTICAL } from './mapaTreinoVertical.js';
-import {
-  TEXTURAS_DO_MAPA, SIMBOLOS_DAS_TEXTURAS, SIMBOLO_SEM_TEXTURA, obterCanvasDaTextura, obterArquivoDaTextura, aoCarregarTexturas, criarTexturasVazias,
-} from './texturasDoMapa.js';
 
 // Mapas que dá para editar (o botão 🗺 passa de um para o outro)
 const MAPAS_EDITAVEIS = [
@@ -113,11 +108,10 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     <div class="abasDoEditor">
       <button type="button" data-acao="abaBlocos">🧱 Blocos</button>
       <button type="button" data-acao="abaPontos">📍 Pontos</button>
-      <button type="button" data-acao="abaTexturas">🎨 Texturas</button>
     </div>
     <div class="paletaDoEditor"></div>
     <div class="maisDoEditor" hidden>
-      <p>Texto do mapa: as linhas do andar 0 (um símbolo por quadradinho); depois de "pontos:", um ponto por linha (tipo coluna linha andar); depois de "texturas:", as texturas do andar 0; e cada andar de cima começa com "andar N base B:" (e "texturas do andar N:").</p>
+      <p>Texto do mapa: as linhas do andar 0 (um símbolo por quadradinho); depois de "pontos:", um ponto por linha (tipo coluna linha andar); e cada andar de cima (até 2) começa com "andar N base B:".</p>
       <textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div class="botoesDoMais">
         <button type="button" data-acao="copiar">Copiar texto</button>
@@ -136,7 +130,6 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   const botaoDoPincel = painel.querySelector('[data-acao="pincel"]');
   const botaoDaAbaDeBlocos = painel.querySelector('[data-acao="abaBlocos"]');
   const botaoDaAbaDePontos = painel.querySelector('[data-acao="abaPontos"]');
-  const botaoDaAbaDeTexturas = painel.querySelector('[data-acao="abaTexturas"]');
   const paleta = painel.querySelector('.paletaDoEditor');
   const mais = painel.querySelector('.maisDoEditor');
   const caixaDeTexto = mais.querySelector('textarea');
@@ -153,18 +146,16 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   let mapaEditado = MAPAS_EDITAVEIS[0];
   let quantidadeDeLinhas = 64;
   let quantidadeDeColunas = 64;
-  let andares = []; // [{ base, linhas, texturas }] com matrizes de símbolos (linha → coluna)
+  let andares = []; // [{ base, linhas }] com matrizes de símbolos (linha → coluna)
   let andarAtual = 0;
   let linhas = []; // matriz de símbolos do andar escolhido (linha → coluna)
   let pontos = []; // [tipo, coluna, linha, andar]
-  let texturas = []; // matriz de símbolos de textura do andar escolhido (linha → coluna)
   // Imagens dos outros andares (1 pixel por quadradinho), refeitas só quando muda o andar
   // ou o mapa todo (pintar o andar escolhido não muda os outros)
   const canvasDeBaixo = document.createElement('canvas');
   const canvasDeCima = document.createElement('canvas');
   let fantasmasEstaoVelhos = true;
-  let aba = 'blocos'; // 'blocos', 'pontos' ou 'texturas'
-  let texturaEscolhida = 'g';
+  let aba = 'blocos'; // 'blocos' ou 'pontos'
   let simboloEscolhido = 'plataforma';
   let nivelDaPlataforma = 1;
   let direcaoDaRampa = 0;
@@ -182,22 +173,20 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   let gestoDeDoisDedos = null; // { distancia, meioX, meioY }
 
   const copiarMapa = () => ({
-    andares: andares.map((andar) => ({ base: andar.base, linhas: andar.linhas.map((linha) => linha.join('')), texturas: andar.texturas.map((linha) => linha.join('')) })),
+    andares: andares.map((andar) => ({ base: andar.base, linhas: andar.linhas.map((linha) => linha.join('')) })),
     pontos: pontos.map((ponto) => ponto.slice()),
   });
   // Escolhe o andar que aparece e é pintado
   const escolherAndar = (numero) => {
     andarAtual = Math.max(0, Math.min(andares.length - 1, numero));
     linhas = andares[andarAtual].linhas;
-    texturas = andares[andarAtual].texturas;
     fantasmasEstaoVelhos = true;
   };
-  // mapa: { andares: [{ base, linhas, texturas }], pontos }
+  // mapa: { andares: [{ base, linhas }], pontos }
   const usarMapa = (mapa) => {
     andares = mapa.andares.map((andar) => ({
       base: andar.base,
       linhas: andar.linhas.map((linha) => [...linha]),
-      texturas: (andar.texturas || criarTexturasVazias(andar.linhas[0].length, andar.linhas.length)).map((linha) => [...linha]),
     }));
     pontos = mapa.pontos.map(([tipo, coluna, linha, andar = 0]) => [tipo, coluna, linha, andar]);
     quantidadeDeLinhas = andares[0].linhas.length;
@@ -241,30 +230,11 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     }),
   }));
   const botoesDePontos = PALETA_DE_PONTOS.map((tipo) => ({ tipo, botao: criarBotaoDaPaleta(() => { pontoEscolhido = tipo; }) }));
-  const botoesDeTexturas = SIMBOLOS_DAS_TEXTURAS.map((simbolo) => ({ simbolo, botao: criarBotaoDaPaleta(() => { texturaEscolhida = simbolo; }) }));
-  // Amostra de cada textura (o próprio SVG)
-  const amostraDaTextura = (simbolo) => {
-    const arquivo = obterArquivoDaTextura(simbolo);
-    return arquivo
-      ? `<span class="amostraDoBloco amostraDaTextura" style="background-image:url(${arquivo})"></span>`
-      : '<span class="amostraDoBloco" style="background:#7e5234">✕</span>';
-  };
-  // As imagens das texturas chegam depois (são arquivos): redesenha quando chegarem
-  aoCarregarTexturas(() => {
-    if (!painel.hidden) desenhar();
-  });
 
   function atualizarBotoes() {
     botaoDaAbaDeBlocos.classList.toggle('escolhido', aba === 'blocos');
     botaoDaAbaDePontos.classList.toggle('escolhido', aba === 'pontos');
-    botaoDaAbaDeTexturas.classList.toggle('escolhido', aba === 'texturas');
-    if (aba === 'texturas') {
-      paleta.replaceChildren(...botoesDeTexturas.map(({ botao }) => botao));
-      for (const { simbolo, botao } of botoesDeTexturas) {
-        botao.innerHTML = amostraDaTextura(simbolo) + TEXTURAS_DO_MAPA[simbolo].nome;
-        botao.classList.toggle('escolhido', !estaNoModoMover && simbolo === texturaEscolhida);
-      }
-    } else if (aba === 'pontos') {
+    if (aba === 'pontos') {
       // Mapa sem chefe: sem o botão do Capelobo
       paleta.replaceChildren(...botoesDePontos.filter(({ tipo }) => tipo !== 'capelobo' || temChefe()).map(({ botao }) => botao));
       for (const { tipo, botao } of botoesDePontos) {
@@ -297,7 +267,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     nomeDoAndar.textContent = andarAtual === 0 ? 'Andar 0 · chão' : 'Andar ' + andarAtual + ' · base ' + andar.base + ' m';
     botaoDoAndarDeBaixo.disabled = andarAtual === 0;
     const ehOMaisAlto = andarAtual === andares.length - 1;
-    botaoDoAndarDeCima.textContent = ehOMaisAlto ? '＋' : '▲';
+    botaoDoAndarDeCima.textContent = ehOMaisAlto && andares.length < MAXIMO_DE_ANDARES ? '＋' : '▲';
     botaoDoAndarDeCima.disabled = ehOMaisAlto && andares.length >= MAXIMO_DE_ANDARES;
     botaoDeBaixarBase.disabled = !ehAndarDeCima() || andar.base <= 1;
     botaoDeSubirBase.disabled = !ehAndarDeCima() || andar.base >= BASE_MAXIMA_DOS_ANDARES;
@@ -307,8 +277,6 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     botaoDoPincel.disabled = aba === 'pontos';
     if (estaNoModoMover) {
       dica.textContent = 'Arraste para mover a vista. Dois dedos: zoom.';
-    } else if (aba === 'texturas') {
-      dica.textContent = 'Pintando a textura: ' + TEXTURAS_DO_MAPA[texturaEscolhida].nome + ' (só o topo; o bloco não muda). Dois dedos: mover e zoom.';
     } else if (aba === 'pontos') {
       dica.textContent = pontoEscolhido === 'apagar'
         ? 'Toque num ponto para apagar (início, Capelobo e a última seriema ficam).'
@@ -393,7 +361,6 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     const origemX = canvas.width / 2 - centroColuna * escala;
     const origemY = canvas.height / 2 - centroLinha * escala;
     const mostrarDetalhes = escala >= ESCALA_PARA_MOSTRAR_DETALHES;
-    contexto.imageSmoothingEnabled = true; // texturas reduzidas sem serrilhado
     contexto.textAlign = 'center';
     contexto.textBaseline = 'middle';
     contexto.font = 'bold ' + Math.round(escala * 0.6) + 'px sans-serif';
@@ -401,7 +368,6 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     if (ehAndarDeCima()) {
       contexto.imageSmoothingEnabled = false;
       contexto.drawImage(canvasDeBaixo, origemX, origemY, quantidadeDeColunas * escala, quantidadeDeLinhas * escala);
-      contexto.imageSmoothingEnabled = true;
     }
     for (let linha = 0; linha < quantidadeDeLinhas; linha++) {
       const y = origemY + linha * escala;
@@ -411,13 +377,8 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         if (x > canvas.width || x + escala < 0) continue;
         const simbolo = linhas[linha][coluna];
         if (simbolo === SIMBOLO_VAZIO) continue; // andar de cima: o ar deixa ver o de baixo
-        const canvasDaTextura = obterCanvasDaTextura(texturas[linha][coluna]);
-        if (canvasDaTextura) {
-          contexto.drawImage(canvasDaTextura, x, y, escala + 0.5, escala + 0.5);
-        } else {
-          contexto.fillStyle = CORES_DOS_BLOCOS[simbolo];
-          contexto.fillRect(x, y, escala + 0.5, escala + 0.5);
-        }
+        contexto.fillStyle = CORES_DOS_BLOCOS[simbolo];
+        contexto.fillRect(x, y, escala + 0.5, escala + 0.5);
         const direcao = SIMBOLO_DA_RAMPA.indexOf(simbolo);
         if (direcao >= 0 && escala >= 5) {
           contexto.fillStyle = '#4a3020';
@@ -462,7 +423,6 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     if (andarAtual < andares.length - 1) {
       contexto.imageSmoothingEnabled = false;
       contexto.drawImage(canvasDeCima, origemX, origemY, quantidadeDeColunas * escala, quantidadeDeLinhas * escala);
-      contexto.imageSmoothingEnabled = true;
     }
     // Pontos de jogo (os únicos por cima, maiores); os de outros andares, apagadinhos
     const ordenados = pontos.slice().sort((a, b) => Number(Boolean(PONTOS_DE_JOGO[a[0]].unico)) - Number(Boolean(PONTOS_DE_JOGO[b[0]].unico)));
@@ -489,9 +449,8 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
 
   // ---------- Pintar blocos ----------
   function pintarEm(coluna, linha) {
-    // Na aba de texturas, pinta a camada das texturas; senão, os blocos
-    const camada = aba === 'texturas' ? texturas : linhas;
-    const simbolo = aba === 'texturas' ? texturaEscolhida : simboloAtual();
+    const camada = linhas;
+    const simbolo = simboloAtual();
     const meio = Math.floor(tamanhoDoPincel / 2);
     for (let passoLinha = 0; passoLinha < tamanhoDoPincel; passoLinha++) {
       for (let passoColuna = 0; passoColuna < tamanhoDoPincel; passoColuna++) {
@@ -638,50 +597,38 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   canvas.addEventListener('pointercancel', soltarDedo);
 
   // ---------- Texto do mapa (copiar e colar) ----------
-  const ehSemTextura = (linhasDeTextura) => linhasDeTextura.every((linha) => [...linha].every((simbolo) => simbolo === SIMBOLO_SEM_TEXTURA));
   const escreverTexto = () => {
     const mapa = copiarMapa();
     const [andarZero, ...deCima] = mapa.andares;
     let texto = andarZero.linhas.join('\n') + '\npontos:\n' +
       mapa.pontos.map(([tipo, coluna, linha, andar]) => [tipo, coluna, linha, ...(andar ? [andar] : [])].join(' ')).join('\n');
-    if (!ehSemTextura(andarZero.texturas)) texto += '\ntexturas:\n' + andarZero.texturas.join('\n');
     deCima.forEach((andar, posicao) => {
       texto += '\nandar ' + (posicao + 1) + ' base ' + andar.base + ':\n' + andar.linhas.join('\n');
-      if (!ehSemTextura(andar.texturas)) texto += '\ntexturas do andar ' + (posicao + 1) + ':\n' + andar.texturas.join('\n');
     });
     return texto;
   };
   // Devolve { andares, pontos } ou null se o texto não for um mapa válido.
-  // Sem "pontos:", ficam os pontos de agora; sem texturas, o andar fica sem textura.
+  // Sem "pontos:", ficam os pontos de agora. Partes de texturas (de textos antigos) são ignoradas.
   const lerTexto = (texto) => {
     const todas = texto.split('\n').map((linha) => linha.trim().replace(/^['"]|['"],?$/g, '')).filter((linha) => linha.length > 0);
     // Separa as partes pelos títulos
     const blocosPorAndar = [[]];
-    const texturasPorAndar = [null];
     const bases = [0];
     let pontosDoTexto = null;
     let parteAtual = blocosPorAndar[0];
     for (const linha of todas) {
       const tituloDoAndar = linha.match(/^andar (\d+) base ([\d.]+):$/);
-      const tituloDasTexturas = linha.match(/^texturas do andar (\d+):$/);
       if (linha === 'pontos:') {
         pontosDoTexto = [];
         parteAtual = pontosDoTexto;
-      } else if (linha === 'texturas:') {
-        texturasPorAndar[0] = [];
-        parteAtual = texturasPorAndar[0];
+      } else if (linha === 'texturas:' || /^texturas do andar \d+:$/.test(linha)) {
+        parteAtual = []; // ignorada
       } else if (tituloDoAndar) {
         const numero = Number(tituloDoAndar[1]);
-        if (numero !== blocosPorAndar.length) return null; // andares fora de ordem
+        if (numero !== blocosPorAndar.length || numero >= MAXIMO_DE_ANDARES) return null; // fora de ordem ou andares demais
         blocosPorAndar.push([]);
-        texturasPorAndar.push(null);
         bases.push(Number(tituloDoAndar[2]));
         parteAtual = blocosPorAndar[numero];
-      } else if (tituloDasTexturas) {
-        const numero = Number(tituloDasTexturas[1]);
-        if (numero < 1 || numero >= blocosPorAndar.length) return null;
-        texturasPorAndar[numero] = [];
-        parteAtual = texturasPorAndar[numero];
       } else {
         parteAtual.push(linha);
       }
@@ -689,9 +636,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     const colunas = blocosPorAndar[0][0]?.length;
     const quantidade = blocosPorAndar[0].length;
     if (colunas !== quantidadeDeColunas || quantidade !== quantidadeDeLinhas) return null;
-    const novosAndares = conferirAndares(blocosPorAndar.map((linhasDoAndar, numero) => ({
-      base: bases[numero], linhas: linhasDoAndar, texturas: texturasPorAndar[numero] || criarTexturasVazias(colunas, quantidade),
-    })), colunas, quantidade);
+    const novosAndares = conferirAndares(blocosPorAndar.map((linhasDoAndar, numero) => ({ base: bases[numero], linhas: linhasDoAndar })), colunas, quantidade);
     const novosPontos = pontosDoTexto
       ? pontosDoTexto.map((linha) => linha.split(/\s+/)).map(([tipo, coluna, linha, andar = '0']) => [tipo, Number(coluna), Number(linha), Number(andar)])
       : copiarMapa().pontos;
@@ -717,7 +662,6 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     andares.push({
       base: Math.max(1, baseDoNovo),
       linhas: criarLinhasVazias(quantidadeDeColunas, quantidadeDeLinhas).map((linha) => [...linha]),
-      texturas: criarTexturasVazias(quantidadeDeColunas, quantidadeDeLinhas).map((linha) => [...linha]),
     });
     escolherAndar(andares.length - 1);
     guardarMudancas();
@@ -772,7 +716,6 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     },
     abaBlocos: () => { aba = 'blocos'; estaNoModoMover = false; atualizarBotoes(); },
     abaPontos: () => { aba = 'pontos'; estaNoModoMover = false; atualizarBotoes(); },
-    abaTexturas: () => { aba = 'texturas'; estaNoModoMover = false; atualizarBotoes(); },
     aproximar: () => { escala = Math.min(ESCALA_MAXIMA, escala * 1.5); desenhar(); },
     afastar: () => { escala = Math.max(ESCALA_MINIMA, escala / 1.5); desenhar(); },
     enquadrar: () => { enquadrarTudo(); desenhar(); },

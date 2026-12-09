@@ -3,7 +3,8 @@
 // 1 a 9 m, rampa, caverna, água rasa ou água funda), lido do desenho em texto (o original do
 // mapa ou a cópia feita no editor de mapa); os andares de cima têm blocos que flutuam (pontes,
 // plataformas no ar). Em volta, água escura: todo mapa de missão é uma ilha.
-// Cada topo pode ter uma textura (capim, pedra... texturasDoMapa.js), pintada no editor.
+// Tudo em cores lisas (decisão do dono: sem texturas) e sólido: quando o jogador fica atrás de
+// alguma coisa, aparece a silhueta dele (jogador.js), sem nada ficar transparente.
 // Os pontos de jogo (início, seriemas, Capelobo e coleta) também vêm do desenho, cada um no seu
 // andar; no andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre
 // mais perto. Usado pelo Cerrado (mapaDoCerrado.js) e pelo Treino vertical (mapaTreinoVertical.js).
@@ -19,9 +20,6 @@ import { definirTerreno, estaNaCaverna, obterAlturaNoAndar } from './terreno.js'
 import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO } from './gradeDoMapa.js';
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
 import { lerMapa } from './mapasEditados.js';
-import { aplicarFuroNaFrenteDoJogador, atualizarFuroNaFrenteDoJogador } from './furoNaFrenteDoJogador.js';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
-import { obterTexturaDoMapa } from './texturasDoMapa.js';
 import { adicionarCeuDoCerrado, COR_DO_HORIZONTE_DO_CERRADO } from './ceu.js';
 
 // Céu: skybox de fuligem (ceu.js); a neblina tem a cor do horizonte dele
@@ -30,8 +28,8 @@ const FIM_DA_NEBLINA = 40;
 const ESPESSURA_DO_CONTORNO_DO_CENARIO = 0.04;
 const QUANTIDADE_DE_SERIEMAS_PARA_INVOCAR = 2;
 const DISTANCIA_MAXIMA_PARA_ACHAR_LUGAR = 12; // quadradinhos
-// Dentro da caverna: o teto fica quase invisível e a luz diminui
-const OPACIDADE_DO_TETO_POR_DENTRO = 0.12;
+// Dentro da caverna: o teto some e a luz diminui
+const CLARIDADE_DENTRO_DA_CAVERNA = 0.12;
 const LUZ_DENTRO_DA_CAVERNA = 0.55;
 const RAPIDEZ_DO_TETO = 6;
 
@@ -44,6 +42,8 @@ const CORES = {
   aguaRasa: 0x5aa89a, aguaFunda: COR_DA_AGUA_FUNDA,
   topoDaPlataforma: Array.from({ length: 9 }, (_, i) => CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, i / 8).getHex()),
   topoDaRampa: 0xb08a58,
+  paredeDaPlataforma: 0x7a6a5e, // pedra
+  paredeDaRampa: 0x6e4630, // terra
   ponte: 0x8a6038, // madeira das pontes dos andares de cima
   teto: 0x6e5a52,
 };
@@ -90,38 +90,22 @@ export function criarMapaDeGrade({ id, original }) {
   adicionarCeuDoCerrado(cena); // skybox de fuligem (ceu.js) // é uma ilha: sem paredes em volta
 
   // ----- Blocos da grade: uma malha (e um contorno) por cor -----
-  const { geometriasPorCor, geometriasPorTextura, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES, andares.map((andar) => andar.texturas));
-  // Os blocos altos (e o contorno deles) ficam transparentes na frente do jogador
-  // (furoNaFrenteDoJogador.js); o chão e a água não precisam
-  const materialDoContorno = aplicarFuroNaFrenteDoJogador(obterMaterialDoContorno(OPCOES_DOS_MAPAS).clone());
+  const { geometriasPorCor, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES);
+  const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
   for (const [cor, geometria] of geometriasPorCor) {
-    if (CORES_SEM_CONTORNO.includes(cor)) {
-      cena.add(new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS)));
-      continue;
-    }
-    cena.add(new THREE.Mesh(geometria, aplicarFuroNaFrenteDoJogador(obterMaterial(cor, OPCOES_DOS_MAPAS).clone())));
-    cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
+    cena.add(new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS)));
+    if (!CORES_SEM_CONTORNO.includes(cor)) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
   }
 
-  // ----- Topos com textura: uma malha por textura; os altos ficam transparentes na frente do jogador -----
-  for (const { simbolo, ehAlto, geometria } of geometriasPorTextura.values()) {
-    const material = obterMaterial(0xffffff, OPCOES_DOS_MAPAS).clone();
-    material.map = obterTexturaDoMapa(simbolo);
-    cena.add(new THREE.Mesh(geometria, ehAlto ? aplicarFuroNaFrenteDoJogador(material) : aplicarCurvaturaDoMundo(material)));
-    if (ehAlto) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
-  }
-
-  // ----- Teto das cavernas: material próprio, fica quase transparente com o jogador embaixo -----
-  const materialDoTeto = aplicarFuroNaFrenteDoJogador(obterMaterial(CORES.teto, OPCOES_DOS_MAPAS).clone());
-  materialDoTeto.transparent = true;
+  // ----- Teto das cavernas: some inteiro (sem transparência) com o jogador embaixo -----
   let teto = null;
   let contornoDoTeto = null;
   if (geometriaDoTeto) {
-    teto = new THREE.Mesh(geometriaDoTeto, materialDoTeto);
+    teto = new THREE.Mesh(geometriaDoTeto, obterMaterial(CORES.teto, OPCOES_DOS_MAPAS));
     contornoDoTeto = new THREE.Mesh(criarGeometriaDoContorno(geometriaDoTeto, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno);
     cena.add(teto, contornoDoTeto);
   }
-  let opacidadeDoTeto = 1;
+  let claridade = 1; // 1 = fora da caverna; diminui aos poucos dentro dela
 
   // O terreno já vale (para colocar mobs e pontos de coleta na altura certa)
   definirTerreno(grade);
@@ -142,16 +126,14 @@ export function criarMapaDeGrade({ id, original }) {
   const lugarDoCapelobo = pontosDoTipo('capelobo')[0];
   const chefe = lugarDoCapelobo ? criarCapelobo(cena, lugarDoCapelobo[0], lugarDoCapelobo[1], OPCOES_DOS_MAPAS) : null;
 
-  // Transparência do teto e luz (opacidade 1 = fora da caverna)
-  function aplicarTeto(opacidade) {
-    opacidadeDoTeto = opacidade;
-    materialDoTeto.opacity = opacidade;
-    materialDoTeto.depthWrite = opacidade > 0.95;
+  // Luz (claridade 1 = fora da caverna) e teto: dentro da caverna o teto some
+  function aplicarClaridade(valor) {
+    claridade = valor;
     if (teto) {
-      contornoDoTeto.visible = opacidade > 0.95;
-      teto.renderOrder = opacidade < 1 ? 1 : 0;
+      teto.visible = valor > 0.95;
+      contornoDoTeto.visible = teto.visible;
     }
-    const escuridao = (1 - opacidade) / (1 - OPACIDADE_DO_TETO_POR_DENTRO);
+    const escuridao = (1 - valor) / (1 - CLARIDADE_DENTRO_DA_CAVERNA);
     const fatorDaLuz = 1 - (1 - LUZ_DENTRO_DA_CAVERNA) * escuridao;
     luzes.forEach((luz, i) => { luz.intensity = intensidadesNormais[i] * fatorDaLuz; });
   }
@@ -174,17 +156,16 @@ export function criarMapaDeGrade({ id, original }) {
     reiniciar() {
       mobsDoMapa.reiniciar();
       chefe?.reiniciar();
-      aplicarTeto(1);
+      aplicarClaridade(1);
     },
-    // A cada quadro: furo na frente do jogador; debaixo da terra, o teto fica quase invisível e a luz diminui
-    atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera) {
-      if (camera) atualizarFuroNaFrenteDoJogador(camera, posicaoDoJogador);
-      const opacidadeDesejada = estaNaCaverna(posicaoDoJogador.x, posicaoDoJogador.z, posicaoDoJogador.y) ? OPACIDADE_DO_TETO_POR_DENTRO : 1;
-      if (Math.abs(opacidadeDoTeto - opacidadeDesejada) < 0.002) {
-        if (opacidadeDoTeto !== opacidadeDesejada) aplicarTeto(opacidadeDesejada);
+    // A cada quadro: debaixo da terra, o teto some e a luz diminui aos poucos
+    atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
+      const claridadeDesejada = estaNaCaverna(posicaoDoJogador.x, posicaoDoJogador.z, posicaoDoJogador.y) ? CLARIDADE_DENTRO_DA_CAVERNA : 1;
+      if (Math.abs(claridade - claridadeDesejada) < 0.002) {
+        if (claridade !== claridadeDesejada) aplicarClaridade(claridadeDesejada);
         return;
       }
-      aplicarTeto(opacidadeDoTeto + (opacidadeDesejada - opacidadeDoTeto) * (1 - Math.exp(-RAPIDEZ_DO_TETO * segundosDoQuadro)));
+      aplicarClaridade(claridade + (claridadeDesejada - claridade) * (1 - Math.exp(-RAPIDEZ_DO_TETO * segundosDoQuadro)));
     },
   };
 }

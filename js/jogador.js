@@ -1,6 +1,6 @@
 // O personagem do jogador: aparência, movimento e colisão.
 import * as THREE from 'three';
-import { criarMaterialCurvado } from './curvatura.js';
+import { criarMaterialCurvado, aplicarCurvaturaDoMundo } from './curvatura.js';
 import { montarPersonagem } from './personagem.js';
 import { equiparArmasNoModelo } from './armas.js';
 import { seguirOChao } from './terreno.js';
@@ -11,7 +11,24 @@ const VELOCIDADE_DO_JOGADOR = 5.5; // metros por segundo com o joystick no máxi
 const VELOCIDADE_DE_VIRAR = 12; // quão rápido o corpo gira para a direção do movimento
 const RAIO_DO_JOGADOR = 0.4;
 const ALTURA_DE_OUTRO_ANDAR = 1.5; // metros: obstáculo mais alto ou mais baixo que isso não empurra
-const direcaoDoPasso = { frente: 1, lado: 0 }; // reaproveitado a cada quadro (sem criar objetos no loop)
+const direcaoDoPasso = { frente: 1, lado: 0 };
+// Silhueta (decisão do dono, no lugar da transparência): quando o jogador fica atrás de uma
+// parede, ponte ou plataforma, ele aparece como uma silhueta azul neon por cima dela.
+// Como funciona: cada parte do corpo ganha uma cópia (a mesma geometria) com um material que só
+// pinta onde já há alguma coisa MAIS PERTO da câmera (depthFunc GreaterDepth). A ordem de
+// desenho é: cenário (0), silhuetas (1), jogador (2); assim o jogador de verdade cobre a
+// silhueta onde ele está à vista, e ela só sobra onde ele está escondido.
+const ORDEM_DA_SILHUETA = 1;
+const ORDEM_DO_JOGADOR = 2;
+const MATERIAL_DA_SILHUETA = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({
+  color: 0x29e6ff,
+  depthFunc: THREE.GreaterDepth,
+  depthWrite: false,
+  // Um pouquinho de folga: os pés encostados no chão (rampa) não acendem a silhueta
+  polygonOffset: true,
+  polygonOffsetFactor: -2,
+  polygonOffsetUnits: -8,
+})); // reaproveitado a cada quadro (sem criar objetos no loop)
 
 export function criarJogador() {
   const modelo = new THREE.Group();
@@ -46,6 +63,27 @@ export function criarJogador() {
 export function vestirJogador(jogador, aparencia, armasEquipadas = null) {
   jogador.juntas = montarPersonagem(jogador.partesDoCorpo, aparencia, { usarCurvatura: true });
   equiparArmasNoModelo(jogador.juntas, armasEquipadas, { usarCurvatura: true });
+  if (jogador.usaSilhueta) criarSilhueta(jogador);
+}
+
+// Cria a silhueta de cada parte do corpo (e das armas). As cópias ficam presas na própria parte,
+// então seguem a animação sozinhas; ao vestir de novo, somem junto com as partes antigas.
+function criarSilhueta(jogador) {
+  const malhas = [];
+  jogador.partesDoCorpo.traverse((objeto) => {
+    if (objeto.isMesh && !objeto.userData.ehSilhueta) malhas.push(objeto);
+  });
+  for (const malha of malhas) {
+    malha.renderOrder = ORDEM_DO_JOGADOR;
+    const material = Array.isArray(malha.material) ? malha.material[0] : malha.material;
+    // Sem silhueta: partes transparentes (desenhos do rosto) e contornos (lado de trás)
+    if (material.transparent || material.side === THREE.BackSide || malha.isSkinnedMesh) continue;
+    const silhueta = new THREE.Mesh(malha.geometry, MATERIAL_DA_SILHUETA);
+    silhueta.userData.ehSilhueta = true;
+    silhueta.renderOrder = ORDEM_DA_SILHUETA;
+    silhueta.frustumCulled = malha.frustumCulled;
+    malha.add(silhueta);
+  }
 }
 
 // Move o jogador conforme o joystick. A câmera não gira, então
