@@ -17,8 +17,8 @@ const INTENSIDADE_PARA_CORRER = 0.6; // joystick a partir de 60% = correndo
 const INTENSIDADE_PARA_AGARRAR_NO_AR = 0.35; // no ar, só apontar para a parede
 const STAMINA_MINIMA_PARA_AGARRAR = 15;
 const VELOCIDADE_DE_SUBIDA = 2.2; // metros por segundo
-const STAMINA_POR_SEGUNDO_SUBINDO = 20; // a barra cheia dá ~5 s de subida (~11 m)
-const STAMINA_POR_SEGUNDO_PENDURADO = 8;
+const STAMINA_POR_SEGUNDO_SUBINDO = 32; // decisão do dono: gasta mais; a barra cheia dá ~3 s (~7 m)
+const STAMINA_POR_SEGUNDO_PENDURADO = 14;
 const DISTANCIA_DO_CORPO_ATE_A_PAREDE = 0.3; // metros
 const ALTURA_DAS_MAOS = 1.1; // a beirada ao alcance das mãos: sobe nela
 const DURACAO_DA_SUBIDA_NA_BEIRADA = 0.45; // segundos

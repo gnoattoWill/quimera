@@ -185,6 +185,13 @@ export function acelerarAQueda(posicao, velocidadeParaBaixo) {
   ultimo.velocidadeDaQueda = Math.max(ultimo.velocidadeDaQueda, velocidadeParaBaixo);
 }
 
+// Não deixa o corpo cair mais rápido que isso (atacando no ar: cai bem devagar)
+export function limitarQueda(posicao, velocidadeMaxima) {
+  if (!gradeAtual) return;
+  const ultimo = obterRegistro(posicao);
+  if (ultimo.velocidadeDaQueda > velocidadeMaxima) ultimo.velocidadeDaQueda = velocidadeMaxima;
+}
+
 // O corpo fica exatamente onde está (escalada: quem move é a escalada, não o chão).
 // Parado no ar: quando a escalada soltar, ele começa a cair daqui.
 export function prenderNaPosicao(posicao) {
