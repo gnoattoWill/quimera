@@ -2,7 +2,7 @@
 // - Torre de 3 andares no nordeste: a base (plataforma de 3 m do andar 0) tem rampa; o 2º andar
 //   (andar 1, base 3 m) e o 3º (andar 2, base 6 m) têm rampas por fora. Do topo (9 m) sai uma
 //   passarela bem alta (blocos de 3 m do andar 2, flutuando) até uma plataforma no ar sobre o caminho.
-// Só 3 andares (decisão do dono).
+// - Andar 3 (base 9 m): da plataforma no ar, uma rampa leva a um mirante a 12 m, o ponto mais alto.
 // - Ponte (andar 1) passando por cima do caminho de terra entre duas plataformas de 3 m.
 // - Degraus flutuantes (andar 1) com vãos: para subir, escale ou use o ataque pesado para pular.
 // - 2 seriemas no chão e pontos de coleta lá em cima. Sem chefe.
@@ -89,12 +89,39 @@ const ANDAR_2 = [
   '------------------------',
   '------------------------',
 ];
+const ANDAR_3 = [
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '--------v---------------',
+  '--------v---------------',
+  '-------333--------------',
+  '-------333--------------',
+  '-------333--------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+  '------------------------',
+];
 
 export const MAPA_ORIGINAL_TREINO_VERTICAL = {
   andares: [
     { base: 0, linhas: ANDAR_0 },
     { base: 3, linhas: ANDAR_1 },
     { base: 6, linhas: ANDAR_2 },
+    { base: 9, linhas: ANDAR_3 },
   ],
   // [tipo, coluna, linha, andar]
   pontos: [
@@ -105,6 +132,7 @@ export const MAPA_ORIGINAL_TREINO_VERTICAL = {
     ['fungoDeArvore', 15, 17, 1], // no degrau flutuante mais alto
     ['ervaMedicinal', 14, 2, 2], // no topo da torre
     ['sucata', 8, 3, 2], // na plataforma no ar
+    ['fungoDeArvore', 8, 8, 3], // no mirante a 12 m
   ],
   temChefe: false,
 };

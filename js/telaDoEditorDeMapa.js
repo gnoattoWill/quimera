@@ -111,7 +111,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     </div>
     <div class="paletaDoEditor"></div>
     <div class="maisDoEditor" hidden>
-      <p>Texto do mapa: as linhas do andar 0 (um símbolo por quadradinho); depois de "pontos:", um ponto por linha (tipo coluna linha andar); e cada andar de cima (até 2) começa com "andar N base B:".</p>
+      <p>Texto do mapa: as linhas do andar 0 (um símbolo por quadradinho); depois de "pontos:", um ponto por linha (tipo coluna linha andar); e cada andar de cima (até 3) começa com "andar N base B:".</p>
       <textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div class="botoesDoMais">
         <button type="button" data-acao="copiar">Copiar texto</button>

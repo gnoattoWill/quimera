@@ -657,7 +657,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 #### 13.1.2 Andares: mapas verticais (etapa 19, decisão do dono: estilo plataforma 3D)
 - **Por quê:** a grade do 13.1.1 guarda uma altura só por quadradinho, então não dava para empilhar. Agora cada mapa é uma **pilha de andares**, todos do mesmo tamanho: plataformas em cima de plataformas, pontes, passar por baixo das coisas e subir bem alto.
 - **Andar 0** é a grade de sempre (chão, plataformas, rampas, caverna, água). O mapa do Cerrado de antes virou o andar 0 e continua igual.
-- **Andares de cima** (**até 2, ou seja, 3 contando o 0**; decisão do dono: só 3 andares): cada um tem uma **base** (de 1 a 60 m) e só estes blocos:
+- **Andares de cima** (**até 3, ou seja, 4 contando o 0**; decisão do dono: era 3, depois ganhou mais um): cada um tem uma **base** (de 1 a 60 m) e só estes blocos:
 
 | Símbolo | Bloco | Como funciona |
 |---|---|---|
@@ -682,7 +682,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 - **Pontos de jogo** guardam o andar: `[tipo, coluna, linha, andar]` (sem andar = andar 0). Num andar de cima, o ponto fica no topo do bloco daquele andar (ou no que houver embaixo, se ali for vazio). O Capelobo só pode ficar no andar 0.
 - **Editor de mapa:** uma barra nova embaixo dos botões de cima:
   - **🗺** troca o mapa editado (**Cerrado** ou **Treino vertical**).
-  - **▼ ▲** trocam de andar; no andar mais alto o ▲ vira **＋** e cria um andar novo 3 m acima do último (até o andar 2). Mapas antigos com mais andares perdem os de cima, e os pontos deles descem para o andar 0.
+  - **▼ ▲** trocam de andar; no andar mais alto o ▲ vira **＋** e cria um andar novo 3 m acima do último (até o andar 3). Mapas antigos com mais andares perdem os de cima, e os pontos deles descem para o andar 0.
   - **−1m / +1m** mudam a base do andar escolhido.
   - **⋯ → Apagar este andar** apaga o andar (dá para desfazer); os pontos obrigatórios dele descem para o andar 0.
   - Nos andares de cima a aba Blocos mostra **Vazio, Bloco, Rampa e Ponte**. Os **andares de baixo** aparecem escurecidos por baixo e os **de cima**, como uma sombra clara por cima. Os pontos de outros andares ficam apagadinhos. Pincel e pontos valem para o andar escolhido.
@@ -691,6 +691,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - **Torre de 3 andares** no nordeste: base de pedra de 3 m com rampa; o 2º andar (base 3 m) e o 3º (base 6 m) com rampas por fora; topo a 9 m com uma **Erva**.
   - Do topo sai uma **passarela alta** (blocos de 3 m no andar 2, topo a 9 m) até uma plataforma no ar com **Sucata**, em cima do caminho.
   - Uma **ponte** (andar 1) passa por cima de um **caminho de terra** entre duas plataformas de 3 m, com Sucata embaixo dela.
+  - **Mirante a 12 m** (andar 3, base 9 m): da plataforma no ar da passarela, duas rampas sobem para o sul até um bloco de 3 m flutuando bem alto, com um **Fungo**. É o ponto mais alto do mapa.
   - **Degraus flutuantes** (1, 2, 3 e 4 m acima da base de 3 m) com vãos entre eles: escale ou use o ataque pesado para pular. Um **Fungo** fica no mais alto.
   - 2 seriemas no chão.
 - **Desempenho no celular** (avisado ao dono): sem transparência no cenário, o que mais pesa são os triângulos a mais (cada bloco no ar tem fundo e lados); a silhueta desenha o jogador uma vez a mais (poucos triângulos); a colisão continua barata (uma pilha pequena por quadradinho). O editor desenha os outros andares como uma imagem pequena (1 pixel por quadradinho), refeita só ao trocar de andar. Cada andar guardado ocupa ~8 KB no celular.
