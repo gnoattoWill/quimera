@@ -54,8 +54,8 @@ const TEMPO_PARADO_PARA_RECUPERAR = 0.6; // segundos sem atacar até a stamina c
 const STAMINA_PARA_ACERTO_GARANTIDO = 0.6;
 const CHANCE_MINIMA_DE_ACERTO = 0.25;
 // Mira travada
-const DISTANCIA_MAXIMA_PARA_TRAVAR = 15; // metros: só trava em quem está até essa distância
-const DISTANCIA_PARA_SOLTAR_A_MIRA = 20; // longe assim, a mira solta sozinha
+const DISTANCIA_MAXIMA_PARA_TRAVAR = 9; // metros: só trava em quem está até essa distância (era 15: ia longe demais)
+const DISTANCIA_PARA_SOLTAR_A_MIRA = 13; // longe assim, a mira solta sozinha
 // ========================================
 
 // Tiro: tempos da pose (o braço sobe, dispara, segura e desce)
@@ -303,15 +303,22 @@ function podeSerTravado(alvo, posicao, distanciaMaxima) {
   return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) <= distanciaMaxima;
 }
 
-// Deslizar para cima: trava no inimigo mais perto (se já estava travado, passa para o mais perto).
-// Devolve true se travou em alguém.
+// Custo para escolher o alvo: a distância, mais um "atraso" para quem não tem prioridade.
+// Chefe e mobs (temPrioridadeNaMira) sempre ganham de bonecos e pontos de coleta no alcance.
+function medirCustoDoAlvo(alvo, posicao) {
+  const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z);
+  return alvo.temPrioridadeNaMira ? distancia : distancia + DISTANCIA_MAXIMA_PARA_TRAVAR * 2;
+}
+
+// Deslizar para cima: trava no inimigo mais perto, dando prioridade a chefe e mobs
+// (se já estava travado, passa para o mais perto). Devolve true se travou em alguém.
 export function travarMiraNoMaisPerto(combate, jogador, alvos) {
   const posicao = jogador.modelo.position;
   let maisPerto = null;
   let menorDistancia = Infinity;
   for (const alvo of alvos) {
     if (!podeSerTravado(alvo, posicao, DISTANCIA_MAXIMA_PARA_TRAVAR)) continue;
-    const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z);
+    const distancia = medirCustoDoAlvo(alvo, posicao);
     if (distancia < menorDistancia) {
       menorDistancia = distancia;
       maisPerto = alvo;
@@ -341,8 +348,9 @@ export function trocarAlvoTravado(combate, jogador, alvos, lado) {
     if (alvo === atual || !podeSerTravado(alvo, posicao, DISTANCIA_MAXIMA_PARA_TRAVAR)) continue;
     const diferenca = (alvo.x - atual.x) * lado; // > 0: está do lado pedido
     if (diferenca <= 0.05) continue;
-    // O mais perto naquele lado (conta um pouco a diferença de profundidade também)
-    const custo = diferenca + Math.abs(alvo.z - atual.z) * 0.3;
+    // O mais perto naquele lado (conta um pouco a diferença de profundidade também);
+    // chefe e mobs antes de bonecos e pontos de coleta
+    const custo = diferenca + Math.abs(alvo.z - atual.z) * 0.3 + (alvo.temPrioridadeNaMira ? 0 : DISTANCIA_MAXIMA_PARA_TRAVAR * 2);
     if (custo < menorDiferenca) {
       menorDiferenca = custo;
       proximo = alvo;

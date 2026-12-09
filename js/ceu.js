@@ -7,7 +7,7 @@
 // Céus prontos:
 // - Cerrado de fuligem (GDD 13.1): faixa laranja no horizonte, sol baixo e enorme, nuvens de
 //   fumaça, chapadas ao longe e céu escuro em cima;
-// - Amanhecer do acampamento (HUB, GDD 3.1): azul em cima, rosa e pêssego no horizonte, sol
+// - Amanhecer do acampamento (HUB, GDD 3.1): azul morno (puxado para o lilás) em cima, rosa e pêssego no horizonte, sol
 //   nascendo, nuvens fofas iluminadas por baixo e serras azuladas ao longe.
 // A cor da neblina dos mapas é a do horizonte: o chão longe some na mesma cor do céu atrás dele.
 import * as THREE from 'three';
@@ -121,18 +121,18 @@ function pintarCeu(contexto, cores) {
 
 // ---------- Amanhecer (HUB) ----------
 
-export const COR_DO_HORIZONTE_DO_AMANHECER = 0xf2c4a0; // também é a cor da neblina do HUB
-export const COR_DO_ALTO_DO_AMANHECER = 0x4a6aa8;
+export const COR_DO_HORIZONTE_DO_AMANHECER = 0xf6c098; // também é a cor da neblina do HUB
+export const COR_DO_ALTO_DO_AMANHECER = 0x5a66a0;
 const CORES_DO_AMANHECER = {
   alto: '#' + new THREE.Color(COR_DO_ALTO_DO_AMANHECER).getHexString(),
-  meio: '#8aa6d6',
-  rosa: '#f0a8b0',
+  meio: '#a6a2cc',
+  rosa: '#f4a8a2',
   horizonte: '#' + new THREE.Color(COR_DO_HORIZONTE_DO_AMANHECER).getHexString(),
   sol: '#fff4c8',
-  nuvem: '#fbe4e4',
-  sombraDaNuvem: '#d89aa8',
-  serraDeLonge: '#b6a2c4',
-  serraDePerto: '#9484b4',
+  nuvem: '#fde6dc',
+  sombraDaNuvem: '#e09a9c',
+  serraDeLonge: '#c0a2b8',
+  serraDePerto: '#9e82a8',
 };
 
 // Morros arredondados de uma serra, de ponta a ponta da volta (emendam no fim)

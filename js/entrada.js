@@ -11,7 +11,7 @@
 
 // ---------- Limites dos gestos (ajustáveis testando) ----------
 const MOVIMENTO_MINIMO_PARA_ARRASTAR = 12; // px: abaixo disso, o dedo conta como parado
-const TEMPO_PARA_SEGURAR = 250; // ms parado para virar "segurar" (decisão do dono: mais rápido)
+const TEMPO_PARA_SEGURAR = 160; // ms parado para virar "segurar" (decisão do dono: mais rápido; era 250)
 const TEMPO_MAXIMO_DO_DESLIZE = 300; // ms: deslize precisa terminar antes disso
 const DISTANCIA_MINIMA_DO_DESLIZE = 40; // px: deslize precisa andar pelo menos isso
 const TEMPO_MAXIMO_DO_TOQUE_COM_DOIS_DEDOS = 400; // ms com os dois dedos na tela
@@ -333,7 +333,7 @@ function desligarJoystick() {
 
 // ---------- Visual dos gestos (decisão do dono) ----------
 // Toque: círculo pequeno no ponto A; segurando, ele cresce um pouquinho e fica vermelho neon.
-// Arrastando: seta de neon de A até o dedo (B). Azul = joystick; vermelha = se o dedo sair
+// Arrastando: seta de neon de A até o dedo (B). Amarela = joystick; vermelha = se o dedo sair
 // agora, vira deslize (rápido e comprido o bastante). Só nas telas com joystick (missões).
 
 function mostrarCirculoDoToque() {
@@ -345,7 +345,7 @@ function mostrarCirculoDoToque() {
   elementoDoCirculo.style.left = origemX + 'px';
   elementoDoCirculo.style.top = origemY + 'px';
   elementoDoCirculo.style.display = 'block';
-  // Parado no meio do arrasto, o tempo do deslize passa: a seta volta a ser azul sozinha
+  // Parado no meio do arrasto, o tempo do deslize passa: a seta volta a ser amarela sozinha
   clearTimeout(temporizadorDaCorDaSeta);
   temporizadorDaCorDaSeta = setTimeout(atualizarCorDaSeta, TEMPO_MAXIMO_DO_DESLIZE + 10);
 }
