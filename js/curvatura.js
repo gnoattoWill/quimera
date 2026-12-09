@@ -21,6 +21,13 @@ export function definirCentroDaCurvatura(centroX, centroZ, direcaoX = 0, direcao
   if (comprimento > 0.0001) uniformeDaDirecao.value.set(direcaoX / comprimento, direcaoZ / comprimento);
 }
 
+// Quanto o mundo desce em (x, z) por causa da curvatura (a mesma conta do shader). Para o que
+// não passa pelo shader curvado, como os sprites (efeitosDeParticulas.js).
+export function medirQuedaDaCurvatura(x, z) {
+  const distanciaNaFrente = (x - uniformeDoCentro.value.x) * uniformeDaDirecao.value.x + (z - uniformeDoCentro.value.y) * uniformeDaDirecao.value.y;
+  return distanciaNaFrente * distanciaNaFrente * uniformeDaForca.value;
+}
+
 // Troca o cálculo de posição do material para curvar o mundo.
 // Chame uma vez ao criar cada material.
 export function aplicarCurvaturaDoMundo(material) {

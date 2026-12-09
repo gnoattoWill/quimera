@@ -19,6 +19,7 @@
 // são outra. Total: 2 pedidos de desenho, quantas árvores houver.
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
+import { criarTexturaDoSvg, montarSvgDaArvore, montarSvgDoToco } from './texturasDoRelevo.js';
 import { colocarSolidoExtra, tirarSolidoExtra, acharCentroDoQuadradinho } from './terreno.js';
 
 const LARGURA_DA_ARVORE = 3.2; // metros
@@ -32,124 +33,17 @@ const LARGURA_DO_TOCO = 0.9;
 const ALTURA_DO_TOCO = 0.6;
 const RAIO_DA_SOMBRA = 1.3;
 const VARIACAO_DO_TAMANHO = 0.3; // 0,85x a 1,15x
-const COR_DO_CONTORNO = '#0c0610';
 
-// Imagem da árvore desenhada uma vez (canvas): tronco torto de cerrado e copa larga,
-// em 2 tons (luz e sombra, como o toon do resto do jogo) e com contorno preto grosso.
+// Imagens da árvore e do toco: desenhos em SVG no mesmo estilo das texturas do relevo
+// (texturasDoRelevo.js, versão 0.19.13): formas grandes, 3 tons, contorno escuro grosso e brilho
+const LARGURA_DA_IMAGEM_DA_ARVORE = 256; // pixels
 function desenharTexturaDaArvore() {
-  const largura = 256;
-  const altura = Math.round(largura * ALTURA_DA_ARVORE / LARGURA_DA_ARVORE);
-  const canvas = document.createElement('canvas');
-  canvas.width = largura;
-  canvas.height = altura;
-  const pincel = canvas.getContext('2d');
-  const escala = largura / 100; // desenho pensado em 100 de largura
-
-  // Tronco torto com dois galhos (pontos em 0..100 de largura)
-  const tronco = [
-    [44, 138], [40, 118], [44, 100], [38, 84], [28, 70], [32, 66], [43, 78], [48, 64],
-    [56, 72], [68, 60], [71, 64], [58, 82], [54, 100], [58, 118], [56, 138],
-  ];
-  // Copa: bolas que se juntam numa nuvem achatada (como as árvores do cerrado)
-  const copa = [
-    [50, 46, 26], [28, 54, 18], [73, 54, 19], [36, 36, 18], [64, 34, 19], [50, 28, 17], [16, 60, 11], [86, 60, 11],
-  ];
-  const caminharTronco = () => {
-    pincel.beginPath();
-    tronco.forEach(([x, y], indice) => (indice ? pincel.lineTo(x * escala, y * escala) : pincel.moveTo(x * escala, y * escala)));
-    pincel.closePath();
-  };
-  const caminharCopa = (aumento = 0, deslocamentoX = 0, deslocamentoY = 0, proporcao = 1) => {
-    pincel.beginPath();
-    for (const [x, y, raio] of copa) {
-      pincel.moveTo((x + deslocamentoX + raio * proporcao + aumento) * escala, (y + deslocamentoY) * escala);
-      pincel.arc((x + deslocamentoX) * escala, (y + deslocamentoY) * escala, (raio * proporcao + aumento) * escala, 0, Math.PI * 2);
-    }
-  };
-
-  // 1) Contorno preto: tudo desenhado mais grosso, em preto, por baixo
-  pincel.lineJoin = 'round';
-  pincel.fillStyle = COR_DO_CONTORNO;
-  pincel.strokeStyle = COR_DO_CONTORNO;
-  pincel.lineWidth = 5 * escala;
-  caminharTronco();
-  pincel.fill();
-  pincel.stroke();
-  caminharCopa(2.6);
-  pincel.fill();
-
-  // 2) Tronco: marrom, com o lado direito na sombra
-  caminharTronco();
-  pincel.fillStyle = '#6a4630';
-  pincel.fill();
-  pincel.save();
-  caminharTronco();
-  pincel.clip();
-  pincel.fillStyle = '#43291c';
-  pincel.fillRect(50 * escala, 0, 50 * escala, altura);
-  pincel.restore();
-
-  // 3) Copa: verde-oliva escuro (sombra) e, por cima, o verde claro (luz vindo de cima, à esquerda)
-  caminharCopa();
-  pincel.fillStyle = '#4b5a2a';
-  pincel.fill();
-  pincel.save();
-  caminharCopa();
-  pincel.clip();
-  caminharCopa(0, -5, -6, 0.78);
-  pincel.fillStyle = '#7f8f3c';
-  pincel.fill();
-  // Tufos: alguns traços escuros curtos dentro da copa
-  pincel.strokeStyle = COR_DO_CONTORNO;
-  pincel.lineWidth = 1.6 * escala;
-  pincel.lineCap = 'round';
-  for (const [x, y] of [[40, 50], [60, 44], [30, 60], [70, 60], [52, 34], [22, 64], [80, 64]]) {
-    pincel.beginPath();
-    pincel.arc(x * escala, y * escala, 5 * escala, 0.2 * Math.PI, 0.8 * Math.PI);
-    pincel.stroke();
-  }
-  pincel.restore();
-
-  const textura = new THREE.CanvasTexture(canvas);
-  textura.colorSpace = THREE.SRGBColorSpace;
-  textura.anisotropy = 2;
-  return textura;
+  const alturaDoDesenho = (100 * ALTURA_DA_ARVORE) / LARGURA_DA_ARVORE;
+  return criarTexturaDoSvg(montarSvgDaArvore(alturaDoDesenho), false, LARGURA_DA_IMAGEM_DA_ARVORE, Math.round(LARGURA_DA_IMAGEM_DA_ARVORE * alturaDoDesenho / 100));
 }
-
-// Toco: o pé do tronco cortado, com a madeira clara em cima e farpas
 function desenharTexturaDoToco() {
-  const largura = 128;
-  const altura = Math.round(largura * ALTURA_DO_TOCO / LARGURA_DO_TOCO);
-  const canvas = document.createElement('canvas');
-  canvas.width = largura;
-  canvas.height = altura;
-  const pincel = canvas.getContext('2d');
-  const escalaX = largura / 100;
-  const escalaY = altura / 100;
-  const contorno = [[22, 100], [26, 40], [32, 22], [40, 34], [48, 12], [56, 30], [64, 16], [70, 38], [76, 100]];
-  const caminhar = () => {
-    pincel.beginPath();
-    contorno.forEach(([x, y], indice) => (indice ? pincel.lineTo(x * escalaX, y * escalaY) : pincel.moveTo(x * escalaX, y * escalaY)));
-    pincel.closePath();
-  };
-  pincel.lineJoin = 'round';
-  pincel.lineWidth = 7 * escalaX;
-  pincel.strokeStyle = COR_DO_CONTORNO;
-  pincel.fillStyle = '#6a4630';
-  caminhar();
-  pincel.stroke();
-  pincel.fill();
-  pincel.save();
-  caminhar();
-  pincel.clip();
-  pincel.fillStyle = '#43291c';
-  pincel.fillRect(50 * escalaX, 0, 50 * escalaX, altura);
-  pincel.fillStyle = '#d9b07a'; // madeira clara do corte
-  pincel.fillRect(0, 0, largura, 40 * escalaY);
-  pincel.restore();
-  const textura = new THREE.CanvasTexture(canvas);
-  textura.colorSpace = THREE.SRGBColorSpace;
-  return textura;
+  const alturaDoDesenho = (100 * ALTURA_DO_TOCO) / LARGURA_DO_TOCO;
+  return criarTexturaDoSvg(montarSvgDoToco(alturaDoDesenho), false, 128, Math.round(128 * alturaDoDesenho / 100));
 }
 
 // O billboard no shader: a peça é um quadro de 1 x 1 com o pé em y = 0. Cada vértice vai para:

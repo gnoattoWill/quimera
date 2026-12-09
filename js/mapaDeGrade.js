@@ -222,6 +222,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     pontosDeColeta,
     chefe,
     arvoresDoMapa, // null se o mapa não tem árvores (arvores.js)
+    nivelDaAgua: relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0, // superfície da água (pisadas e respingos)
     // Toda vez que o jogador entra: Capelobo de pé, seriemas de volta, teto das cavernas inteiro
     reiniciar() {
       mobsDoMapa.reiniciar();
