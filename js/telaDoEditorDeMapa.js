@@ -2,8 +2,8 @@
 // Duas abas embaixo (as texturas saíram, decisão do dono):
 // - Blocos: escolha um bloco e passe o dedo nos quadradinhos para pintar. Tocar de novo na
 //   Plataforma troca o nível (1 a 9 m); tocar de novo na Rampa gira a seta (para onde sobe).
-// - Pontos: toque num quadradinho para pôr o ponto escolhido (seriema, Capelobo, coleta ou o
-//   início do jogador). Início e Capelobo são únicos: tocar muda eles de lugar. "Apagar" tira
+// - Pontos: toque num quadradinho para pôr o ponto escolhido (mob, chefe, coleta, decoração ou o
+//   início do jogador). Só aparecem os pontos do bioma do mapa (biomas.js). Início e chefe são únicos: tocar muda eles de lugar. "Apagar" tira
 //   os pontos do quadradinho tocado.
 // Dois dedos: arrastam e dão zoom (pinça). No modo "Mover", um dedo só arrasta.
 // Cada mudança é guardada no celular na hora (mapasEditados.js); Desfazer volta a última.
@@ -19,17 +19,19 @@ import * as THREE from 'three';
 import { definirJoystickHabilitado } from './entrada.js';
 import {
   BLOCOS, BLOCOS_DOS_ANDARES, SIMBOLO_DA_RAMPA, SIMBOLO_VAZIO, SIMBOLO_DA_PONTE, PONTOS_DE_JOGO, NIVEL_MAXIMO_DAS_PLATAFORMAS,
-  MAXIMO_DE_ANDARES, BASE_MAXIMA_DOS_ANDARES, validarPontos, criarLinhasVazias,
+  MAXIMO_DE_ANDARES, BASE_MAXIMA_DOS_ANDARES, validarPontos, criarLinhasVazias, PONTOS_DO_CERRADO,
 } from './gradeDoMapa.js';
 import { guardarMapa, apagarMapaEditado, lerMapa, conferirAndares } from './mapasEditados.js';
 import { DETALHES_DO_RELEVO, PORCENTAGEM_MAXIMA, lerDetalhesDoRelevo, guardarDetalhesDoRelevo, apagarDetalhesDoRelevo } from './detalhesDoRelevo.js';
 import { ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO } from './mapaDoCerrado.js';
 import { ID_DO_MAPA_TREINO_VERTICAL, MAPA_ORIGINAL_TREINO_VERTICAL } from './mapaTreinoVertical.js';
+import { ID_DO_MAPA_DA_CAATINGA, MAPA_ORIGINAL_DA_CAATINGA } from './mapaDaCaatinga.js';
 
 // Mapas que dá para editar (o botão 🗺 passa de um para o outro)
 const MAPAS_EDITAVEIS = [
   { id: ID_DO_MAPA_DO_CERRADO, nome: 'Cerrado', original: MAPA_ORIGINAL_DO_CERRADO },
   { id: ID_DO_MAPA_TREINO_VERTICAL, nome: 'Treino vertical', original: MAPA_ORIGINAL_TREINO_VERTICAL },
+  { id: ID_DO_MAPA_DA_CAATINGA, nome: 'Caatinga', original: MAPA_ORIGINAL_DA_CAATINGA },
 ];
 const COR_DA_PONTE = '#8a6038';
 const DISTANCIA_ENTRE_ANDARES_NOVOS = 3; // metros: um andar novo fica 3 m acima do de baixo
@@ -58,6 +60,8 @@ for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
 const CORES_DOS_PONTOS = {
   inicio: '#50e080', capelobo: '#e04040', seriema: '#d8b890', sucata: '#e0b040', ervaMedicinal: '#60c050', fungoDeArvore: '#ff8a30',
   arvore: '#2f7a3a',
+  cachorroDoMato: '#c87a3a', engrenagem: '#b0b0b8', pimentaDeCheiro: '#e03a2a', espinhoDeMandacaru: '#7ab05a',
+  mandacaru: '#3a8a5a', moinho: '#8a5a3a', ruina: '#a89a88',
 };
 const SETAS = ['↑', '→', '↓', '←'];
 
@@ -241,6 +245,11 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   };
   const ehAndarDeCima = () => andarAtual > 0;
   const temChefe = () => mapaEditado.original.temChefe !== false;
+  // Pontos do bioma do mapa (biomas.js); sem o chefe nos mapas sem chefe
+  const pontosPermitidos = () => mapaEditado.original.pontosPermitidos || PONTOS_DO_CERRADO;
+  const pontosDaPaleta = () => pontosPermitidos().filter((tipo) => !PONTOS_DE_JOGO[tipo].ehChefe || temChefe());
+  const tipoDoMob = () => pontosPermitidos().find((tipo) => PONTOS_DE_JOGO[tipo].ehMob);
+  const tipoDoChefe = () => pontosPermitidos().find((tipo) => PONTOS_DE_JOGO[tipo].ehChefe);
   const simboloAtual = () => {
     if (simboloEscolhido === 'rampa') return SIMBOLO_DA_RAMPA[direcaoDaRampa];
     if (simboloEscolhido === 'plataforma') return String(nivelDaPlataforma);
@@ -281,8 +290,8 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     botaoDaAbaDeBlocos.classList.toggle('escolhido', aba === 'blocos');
     botaoDaAbaDePontos.classList.toggle('escolhido', aba === 'pontos');
     if (aba === 'pontos') {
-      // Mapa sem chefe: sem o botão do Capelobo
-      paleta.replaceChildren(...botoesDePontos.filter(({ tipo }) => tipo !== 'capelobo' || temChefe()).map(({ botao }) => botao));
+      // Só os pontos do bioma do mapa (sem o chefe nos mapas sem chefe)
+      paleta.replaceChildren(...botoesDePontos.filter(({ tipo }) => tipo === 'apagar' || pontosDaPaleta().includes(tipo)).map(({ botao }) => botao));
       for (const { tipo, botao } of botoesDePontos) {
         const nome = tipo === 'apagar' ? 'Apagar' : PONTOS_DE_JOGO[tipo].nome;
         const amostra = tipo === 'apagar' ? '✕' : PONTOS_DE_JOGO[tipo].letra || '';
@@ -325,7 +334,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       dica.textContent = 'Arraste para mover a vista. Dois dedos: zoom.';
     } else if (aba === 'pontos') {
       dica.textContent = pontoEscolhido === 'apagar'
-        ? 'Toque perto de um ponto (ou passe o dedo) para apagar. Início, Capelobo e a última seriema ficam.'
+        ? 'Toque perto de um ponto (ou passe o dedo) para apagar. O início' + (temChefe() ? ', o chefe' : '') + ' e o último ' + PONTOS_DE_JOGO[tipoDoMob()].nome.toLowerCase() + ' ficam.'
         : 'Toque no mapa para pôr: ' + PONTOS_DE_JOGO[pontoEscolhido].nome + (PONTOS_DE_JOGO[pontoEscolhido].unico ? ' (só um: muda de lugar)' : '') + '.';
     } else {
       const nome = (ehAndarDeCima() ? BLOCOS_DOS_ANDARES : BLOCOS)[simboloAtual()].nome;
@@ -532,7 +541,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     const noQuadradinho = (ponto) => ponto[1] === coluna && ponto[2] === linha && ponto[3] === andarAtual;
     if (pontoEscolhido === 'apagar') return apagarPontoPerto(coluna + 0.5, linha + 0.5);
     const regra = PONTOS_DE_JOGO[pontoEscolhido];
-    if (pontoEscolhido === 'capelobo' && ehAndarDeCima()) return 'O Capelobo fica no andar 0 (ainda não sobe andares).';
+    if (PONTOS_DE_JOGO[pontoEscolhido].ehChefe && ehAndarDeCima()) return 'O chefe fica no andar 0 (ainda não sobe andares).';
     if (regra.unico) {
       const unico = pontos.find((ponto) => ponto[0] === pontoEscolhido);
       if (!unico) return null;
@@ -714,7 +723,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     const novosPontos = pontosDoTexto
       ? pontosDoTexto.map((linha) => linha.split(/\s+/)).map(([tipo, coluna, linha, andar = '0']) => [tipo, Number(coluna), Number(linha), Number(andar)])
       : copiarMapa().pontos;
-    if (!novosAndares || !validarPontos(novosPontos, colunas, quantidade, novosAndares.length, temChefe())) return null;
+    if (!novosAndares || !validarPontos(novosPontos, colunas, quantidade, novosAndares.length, temChefe(), pontosPermitidos())) return null;
     return { andares: novosAndares, pontos: novosPontos };
   };
 
@@ -723,6 +732,8 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     mapaEditado = proximo;
     historico.length = 0;
     andarAtual = 0;
+    // O ponto escolhido pode não existir no bioma do outro mapa: volta para o mob dele
+    if (pontoEscolhido !== 'apagar' && !pontosDaPaleta().includes(pontoEscolhido)) pontoEscolhido = tipoDoMob();
     usarMapa(lerMapa(mapaEditado.id, mapaEditado.original));
     ajustarCanvas();
     enquadrarTudo();
@@ -822,7 +833,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     usarTexto: () => {
       const mapa = lerTexto(caixaDeTexto.value);
       if (!mapa) {
-        mostrarAvisoDoMais('Texto inválido: precisa de ' + quantidadeDeLinhas + ' linhas de ' + quantidadeDeColunas + ' símbolos em cada andar (andar 0: 0 a 9, ^ > v <, c, . e ~; andares de cima: - = 1 a 9 e ^ > v <) e, nos pontos, 1 início' + (temChefe() ? ', 1 Capelobo' : '') + ' e pelo menos 1 seriema.');
+        mostrarAvisoDoMais('Texto inválido: precisa de ' + quantidadeDeLinhas + ' linhas de ' + quantidadeDeColunas + ' símbolos em cada andar (andar 0: 0 a 9, ^ > v <, c, . e ~; andares de cima: - = 1 a 9 e ^ > v <) e, nos pontos, 1 início' + (temChefe() ? ', 1 ' + PONTOS_DE_JOGO[tipoDoChefe()].nome : '') + ' e pelo menos 1 ' + PONTOS_DE_JOGO[tipoDoMob()].nome.toLowerCase() + '.');
         return;
       }
       lembrarParaDesfazer(copiarMapa());

@@ -3,7 +3,9 @@
 // Tipos: 'cacada' (matar mobs), 'coleta' (pegar itens) e 'chefe' (derrotar um chefe).
 //
 // As missões do Cerrado acontecem no mapa grande do Cerrado (etapa 18, mapaDoCerrado.js);
-// o Treino continua no mapa de teste. ★2 a ★5 ainda não têm missões.
+// o Treino continua no mapa de teste. As da Caatinga (★2, etapa 20) no mapa da Caatinga
+// (mapaDaCaatinga.js). ★3 a ★5 ainda não têm missões.
+// idDaMiniatura: o modelo 3D do ícone no Quadro (miniaturasDosItens.js); sem ele, usa o do chefe.
 
 export const DIFICULDADES = [
   {
@@ -14,7 +16,15 @@ export const DIFICULDADES = [
       { id: 'chefeCapelobo1', tipo: 'chefe', nome: 'Derrotar o Capelobo', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Capelobo', idDoChefe: 'capelobo' },
     ],
   },
-  { estrelas: 2, bioma: 'Caatinga', missoes: [] },
+  {
+    estrelas: 2,
+    bioma: 'Caatinga',
+    // A missão do chefe (Mula-sem-cabeça) entra na versão 0.20.1
+    missoes: [
+      { id: 'cacadaCachorros2', tipo: 'cacada', nome: 'Caçar cachorros-do-mato', idDoMapa: 'caatinga', quantidade: 4, nomeDoAlvo: 'Cachorros', idDaMiniatura: 'cachorroDoMato' },
+      { id: 'coletaPimentas2', tipo: 'coleta', nome: 'Colher pimentas-de-cheiro', idDoMapa: 'caatinga', quantidade: 4, nomeDoAlvo: 'Pimentas', item: 'pimentaDeCheiro', idDaMiniatura: 'pimentaDeCheiro' },
+    ],
+  },
   { estrelas: 3, bioma: 'Pantanal e Pampa', missoes: [] },
   { estrelas: 4, bioma: 'Mata Atlântica', missoes: [] },
   { estrelas: 5, bioma: 'Mata Amazônica', missoes: [] },

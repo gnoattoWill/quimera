@@ -10,6 +10,7 @@ import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
+import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
 import { criarModeloDoCapelobo, posarCapelobo } from './capelobo.js';
 import { criarModeloDosMateriaisParaVisualizar } from './materiais.js';
 
@@ -26,12 +27,16 @@ const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 const MONSTROS = {
   // Não é monstro, mas usa a mesma tela: pontos de coleta atrás e materiais soltos na frente
   materiais: {
-    nome: 'Materiais do Cerrado', criar: criarModeloDosMateriaisParaVisualizar, posar: () => {}, velocidadeDoPasso: 0, distancia: 2.2,
+    nome: 'Materiais (Cerrado e Caatinga)', criar: criarModeloDosMateriaisParaVisualizar, posar: () => {}, velocidadeDoPasso: 0, distancia: 3.2,
     poses: [{ nome: 'Normal', valores: {} }],
   },
   seriema: {
     nome: 'Seriema', criar: criarModeloDaSeriema, posar: posarSeriema, velocidadeDoPasso: 14, distancia: 1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Bicada', valores: { bicada: 1 } }],
+  },
+  cachorroDoMato: {
+    nome: 'Cachorro-do-mato', criar: criarModeloDoCachorroDoMato, posar: posarCachorroDoMato, velocidadeDoPasso: 10, distancia: 1.1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Mordida', valores: { bicada: 1 } }],
   },
   capelobo: {
     nome: 'Capelobo', criar: criarModeloDoCapelobo, posar: posarCapelobo, velocidadeDoPasso: 6, distancia: 2.1,
@@ -48,7 +53,7 @@ const MONSTROS = {
   },
 };
 
-// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'capelobo', 'materiais')
+// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'cachorroDoMato', 'capelobo', 'materiais')
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);

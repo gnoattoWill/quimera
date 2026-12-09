@@ -12,6 +12,11 @@ const COR_DA_FOLHA = 0x6aa03a;
 const COR_DO_CHAPEU_DO_COGUMELO = 0xe8583a;
 const COR_DO_PE_DO_COGUMELO = 0xf0e0c0;
 const COR_DA_GARRA = 0xe0d4b8;
+const COR_DO_CACTO = 0x4f8a5a;
+const COR_DO_ESPINHO = 0xf0e4c0;
+const COR_DA_PIMENTA = 0xe03a2a;
+const COR_DO_CABINHO = 0x4a7a2a;
+const COR_DO_FERRO_VELHO = 0x8a6a52;
 
 // Carne: coxa de 5 lados afinando até um osso curto
 const criarCarne = () => criarPecaPorAneis([
@@ -50,6 +55,45 @@ const criarGarra = () => criarPecaPorAneis([
   { y: 0.16, pontos: [[0, 0.1]] },
 ], { fecharEmCima: false });
 
+// Espinho de mandacaru: um gomo de cacto com 3 espinhos claros
+const criarGomoDeCacto = () => criarPecaPorAneis([
+  { y: -0.13, pontos: anelRedondo(6, 0.06, 0.06) },
+  { y: 0.0, pontos: anelRedondo(6, 0.085, 0.085) },
+  { y: 0.12, pontos: anelRedondo(6, 0.06, 0.06) },
+  { y: 0.16, pontos: [[0, 0]] },
+]);
+const PONTOS_DO_ESPINHO = (altura, lado) => [[lado * 0.07, altura - 0.015, 0], [lado * 0.07, altura + 0.015, 0], [lado * 0.17, altura + 0.04, 0]];
+// Pimenta-de-cheiro: gota vermelha e gorda com um cabinho verde
+const criarPimenta = () => criarPecaPorAneis([
+  { y: -0.13, pontos: [[0, 0]] },
+  { y: -0.06, pontos: anelRedondo(6, 0.06, 0.06) },
+  { y: 0.04, pontos: anelRedondo(6, 0.09, 0.09) },
+  { y: 0.1, pontos: anelRedondo(6, 0.06, 0.06) },
+]);
+const criarCabinho = () => criarPecaPorAneis([
+  { y: 0.1, pontos: anelRedondo(4, 0.02, 0.02) },
+  { y: 0.18, pontos: anelRedondo(4, 0.012, 0.012).map(([x, z]) => [x + 0.03, z]) },
+]);
+// Engrenagem: roda achatada com 8 dentes (anel de 16 pontos, alternando o raio)
+const criarEngrenagem = () => {
+  const dentes = Array.from({ length: 16 }, (_, i) => {
+    const angulo = (i / 16) * Math.PI * 2;
+    const raio = i % 2 === 0 ? 0.16 : 0.12;
+    return [Math.sin(angulo) * raio, Math.cos(angulo) * raio];
+  });
+  const geometria = criarPecaPorAneis([{ y: -0.03, pontos: dentes }, { y: 0.03, pontos: dentes }]);
+  geometria.rotateX(Math.PI / 2); // em pé, de frente
+  return geometria;
+};
+const criarEixoDaEngrenagem = () => {
+  const geometria = criarPecaPorAneis([
+    { y: -0.045, pontos: anelRedondo(6, 0.045, 0.045) },
+    { y: 0.045, pontos: anelRedondo(6, 0.045, 0.045) },
+  ]);
+  geometria.rotateX(Math.PI / 2);
+  return geometria;
+};
+
 const CRIADORES = {
   carne: (modelo, opcoes) => {
     modelo.rotation.z = 0.5;
@@ -70,6 +114,23 @@ const CRIADORES = {
   garraDoCapelobo: (modelo, opcoes) => {
     modelo.rotation.z = 0.4;
     adicionarPecaComContorno(modelo, 'item-garra', criarGarra, obterMaterial(COR_DA_GARRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+  },
+  espinhoDeMandacaru: (modelo, opcoes) => {
+    modelo.rotation.z = 0.25;
+    adicionarPecaComContorno(modelo, 'item-gomo', criarGomoDeCacto, obterMaterial(COR_DO_CACTO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    const materialDoEspinho = obterMaterial(COR_DO_ESPINHO, opcoes);
+    for (const [altura, lado] of [[0.05, 1], [-0.03, -1], [-0.08, 1]]) {
+      adicionarFolhaComContorno(modelo, 'item-espinho-' + altura + lado, PONTOS_DO_ESPINHO(altura, lado), materialDoEspinho, opcoes, 1.3);
+    }
+  },
+  pimentaDeCheiro: (modelo, opcoes) => {
+    modelo.rotation.z = -0.35;
+    adicionarPecaComContorno(modelo, 'item-pimenta', criarPimenta, obterMaterial(COR_DA_PIMENTA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(modelo, 'item-cabinho', criarCabinho, obterMaterial(COR_DO_CABINHO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+  },
+  engrenagem: (modelo, opcoes) => {
+    adicionarPecaComContorno(modelo, 'item-engrenagem', criarEngrenagem, obterMaterial(COR_DO_FERRO_VELHO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(modelo, 'item-eixo', criarEixoDaEngrenagem, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   },
 };
 

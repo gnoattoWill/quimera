@@ -314,11 +314,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Quadro de missões** (no Poleiro da harpia; decisão do dono: **sem pastas nem listas**): mostra **um cartão por missão** e, embaixo, **🧱 Editor de mapa** e **Sair**.
   - O cartão tem um **ícone quadrado no canto esquerdo** com a miniatura 3D do alvo (o Capelobo), o nome da missão e o lugar ("★ Cerrado"). Missão já completa ganha **✓** e borda verde (dá para repetir).
   - Tocar no cartão parte na hora.
-- **Missões atuais** (decisão do dono: **uma missão só** por enquanto):
+- **Missões atuais** (★1: uma missão só, decisão do dono; ★2 desde a versão 0.20.0):
 
 | Dificuldade | Missão | Tipo | Mapa | Objetivo |
 |---|---|---|---|---|
 | ★ Cerrado | Derrotar o Capelobo | Chefe | Cerrado | derrotar o Capelobo |
+| ★★ Caatinga | Caçar cachorros-do-mato | Caçada | Caatinga | matar 4 cachorros-do-mato [PROPOSTA] |
+| ★★ Caatinga | Colher pimentas-de-cheiro | Coleta | Caatinga | pegar 4 pimentas-de-cheiro [PROPOSTA] |
+
+- A ★★ libera ao completar o Capelobo (mais da metade da ★, que tem 1 missão). A missão do chefe da Caatinga (**Mula-sem-cabeça**) entra na versão 0.20.1.
+- O ícone do cartão é a miniatura 3D do alvo: o chefe, o mob (cachorro-do-mato) ou o item (pimenta).
 
 - A caçada, a coleta de carne e o Treino saíram do Quadro. O jogo ainda sabe rodar missões de caçada e de coleta (para voltarem quando o dono quiser).
 - **HUD:** o objetivo aparece à esquerda, embaixo da barra de vida ("Seriemas 1/3"), e fica verde com ✓ ao cumprir. Ao cumprir aparece **"MISSÃO CUMPRIDA!"** (na missão de chefe, o "CAPELOBO DERROTADO!") e começa a contagem.
@@ -448,6 +453,16 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **Onde (etapa 18):** 12 pontos espalhados pelo mapa do Cerrado (13.1.1): alguns em cima das plataformas (D3 e o 2º andar de A1) e na arena debaixo da terra. O mapa de teste (Treino) ainda tem 6 pontos.
 - O material pego vai para o **inventário** ao voltar ao HUB (e se perde no desmaio), como a carne.
 - Visualizador: `index.html?visualizar=materiais` (pontos atrás, itens na frente).
+- **Materiais da Caatinga** (etapa 20, decisão do dono):
+
+| Material | Tipo | Ponto de coleta no mapa | Golpes para soltar | Solta | Uso |
+|---|---|---|---|---|---|
+| **Espinho de mandacaru** | planta | cactinho de 3 gomos | 1 | 1 a 2 | ingrediente: **+40 de vida máxima** [PROPOSTA] |
+| **Pimenta-de-cheiro** | erva | pé de pimenta (moita com pimentas vermelhas) | 1 | 1 a 2 | ingrediente: **+25% de velocidade** [PROPOSTA] |
+| **Engrenagem de moinho** | metal | engrenagem grande meio enterrada | 1 | 1 | forja (o martelo-ferradura, versão 0.20.1) |
+
+  - Modelos (`js/modelosDosItens.js`): espinho = gomo de cacto com 3 espinhos claros; pimenta = gota vermelha com cabinho; engrenagem = roda de 8 dentes com o eixo de latão.
+  - Ficam 4 de cada no mapa da Caatinga (13.1.4).
 - Materiais dos outros biomas: [A DEFINIR]
 
 ### 10.2 Prato (comida)
@@ -526,6 +541,15 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **Vida 120:** 3 golpes.
 - **Morte:** cai de lado, some depois de 1 s e deixa **1 carne** no chão.
 - Valores [PROPOSTA]: ajustar nos testes. Modelo com ~300 triângulos. Visualizador: `index.html?visualizar=seriema`.
+
+### Cachorro-do-mato (Caatinga, versão 0.20.0)
+- Raposinha do sertão de quatro patas, pardo-ruivo com patas e focinho escuros, orelhas grandes em pé, cauda peluda e **coleira de latão com rebites**. Cerca de 0,6 m no ombro. ~550 triângulos (`js/cachorroDoMato.js`). Visualizador: `index.html?visualizar=cachorroDoMato`.
+- **Mesma IA da seriema** (mesmos estados, `js/mobs.js`, tabela `TIPOS_DE_MOB`), com números próprios [PROPOSTA]:
+  - mais rápido: corre a **4,2 m/s** e foge a 5 m/s; vê o jogador a **6,5 m**;
+  - **aviso** (0,5 s): abaixa a frente do corpo, encolhe as orelhas, estica as patas da frente e abre um pouco a boca;
+  - **mordida em bote**: pula **1,1 m** para a frente, dano **12**; depois fica 0,7 s parado;
+  - **vida 140** (3 a 4 golpes); pelo grosso: **corte faz +25%**, pancada faz **−15%**.
+- Anda em **trote** (pata da frente de um lado junto com a de trás do outro) e balança a cauda. Deixa **1 carne**.
 
 ## 12.1 Chefes — IA
 Cada chefe é uma **máquina de estados** (um estado por função, em `js/chefes.js`). A IA é inspirada nos monstros grandes de jogos de caçada (sem copiar ataques nem monstros), em quatro ideias: **escolha do golpe pela posição**, **humores**, **partes do corpo** e **vida baixa**. Todos os números ficam em constantes no topo de `js/chefes.js`; a lógica dos humores fica em `js/humoresDoChefe.js` e a das partes em `js/partesDoChefe.js`.
@@ -732,10 +756,30 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
 - **Detalhes configuráveis (versão 0.19.12):** no editor de mapa, **⋯ → 🌿 Detalhes do relevo**. Cada detalhe automático tem uma porcentagem (0% a 200%, de 10 em 10; 100% = o normal), guardada no celular para cada mapa: **capim, pedras, cipós, rocha torta, beirada saliente, pontas embaixo das plataformas, manchas de terra e manchas de areia**. "Tudo em 100%" volta ao normal. Vale ao testar ou entrar na missão (`js/detalhesDoRelevo.js`).
 - **Desempenho:** o terreno são 4 malhas (chão, rocha, ferro, água) + contorno da rocha e do ferro; cada tipo de decoração é uma peça instanciada (um pedido de desenho para todas as cópias). Quadradinho plano longe da rocha usa 2 triângulos em vez de 8 (o Cerrado inteiro fica em ~45 mil triângulos na cena toda).
 
+#### 13.1.4 Mapa da Caatinga (etapa 20, versão 0.20.0, `js/mapaDaCaatinga.js` e `js/gradePadraoDaCaatinga.js`)
+- **Ficha do bioma** (`js/biomas.js`): cada bioma tem uma ficha com tudo o que muda de um mapa para o outro. O mapa de grade (`js/mapaDeGrade.js`) é o mesmo para todos e lê a ficha:
+  - **céu** (`js/ceu.js`) e cor da neblina; luz ambiente e cor do sol;
+  - **cores do relevo** (chão, rocha, água, margem, caverna) e **textura do chão** ('manchas' no Cerrado, **'rachado'** na Caatinga: placas de terra seca com fendas escuras, em SVG);
+  - um **multiplicador dos detalhes do relevo** (a Caatinga tem 35% do capim, nenhum cipó e mais manchas de terra e areia), por cima das porcentagens do editor;
+  - os **tipos de ponto** que o mapa aceita (o editor de mapa só mostra esses na aba Pontos).
+- **Ilha de 64 x 64 m** desenhada para a primeira versão (dá para mudar tudo no editor de mapa, que agora tem **Cerrado, Treino vertical e Caatinga**):
+  - **serra** a nordeste: plataforma de 3 m com um miolo de 5 m (rampas pelo sul);
+  - **chapada** a oeste: plataforma de 2 m (rampas pelo leste); **morrinho** de 1 m a sudeste;
+  - **dois açudes quase secos** (água rasa barrenta; o grande ainda tem um poço fundo no meio);
+  - o jogador começa no **sul**, olhando para o norte.
+- **Céu de meio-dia quente**: azul desbotado em cima, faixa quase branca de calor no horizonte, sol branco e alto, poucas nuvens finas, serras secas e **silhuetas de moinhos** ao longe.
+- **Pontos novos** (editor de mapa, aba Pontos):
+  - **Cachorro-do-mato** (mob, 1 a 16; 6 no mapa);
+  - **Mandacaru** (até 80; 24 no mapa): cacto colunar de 4,2 m com 3 braços que sobem e uma flor rosa no topo. **Funciona como a árvore**: escala, fica em pé em cima e cai com 3 golpes (ou 1 do chefe), na direção do golpe;
+  - **Moinho** (até 12; 5 no mapa): torre de ferro enferrujado de 5,2 m com uma **roda de 12 pás de lata que gira** (cada moinho no seu ritmo e virado para um lado) e um leme atrás. **Dá para escalar** a torre e ficar na plataforma do alto. Não quebra;
+  - **Ruína** (até 20; 11 no mapa): bloco de parede de pedra de 1 x 1 m, quebrado em cima (1,4 a 2 m). Várias lado a lado formam paredes e casinhas caídas (tem uma ao sul do mapa). Dá para escalar; não quebra;
+  - **Engrenagem, Pimenta e Espinho** (pontos de coleta, 10.1).
+- **Ainda sem chefe** (temChefe: false): a Mula-sem-cabeça chega na versão 0.20.1.
+
 #### Os biomas
 **Caatinga — "Sertão de Latão"**
-Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas.
-- Chefe: **Mula-sem-cabeça** com carapaça de tatu-bola, labareda no lugar da cabeça e ferraduras em brasa. Rola como tatu e pisoteia. Causa **fogo**. Arma: **martelo-ferradura**.
+Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas. Mapa em 13.1.4.
+- Chefe: **Mula-sem-cabeça** com carapaça de tatu-bola, labareda no lugar da cabeça e ferraduras em brasa. Rola como tatu e pisoteia. Causa **fogo** (decisão do dono: o fogo é **só dano direto**, do jato e do chão em brasa, **sem efeito de queimadura** que continua depois). Arma: **martelo-ferradura** (decisão do dono: arma de **1 mão, contundente**, mais lenta e mais forte que o facão).
 
 **Pantanal — "Alagado das Dragas"**
 Planície alagada com palafitas de cobre e passarelas quebradas. Dragas a vapor gigantes estão encalhadas na lama e tuiuiús fizeram ninho em guindastes. A água esconde partes do caminho.

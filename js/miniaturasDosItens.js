@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { criarModeloDoItem, TIPOS_DE_ITEM_COM_MODELO } from './modelosDosItens.js';
 import { criarModeloDoCapelobo } from './capelobo.js';
+import { criarModeloDoCachorroDoMato } from './cachorroDoMato.js';
 import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
@@ -23,6 +24,8 @@ const CRIADORES_DAS_MINIATURAS = {
   pratoVazio: criarModeloDoPrato,
   // Chefes (ícone da missão no Quadro): o corpo inteiro, de pé
   capelobo: () => criarModeloDoCapelobo(OPCOES).modelo,
+  // Mobs (ícone das missões de caçada)
+  cachorroDoMato: () => criarModeloDoCachorroDoMato(OPCOES).modelo,
 };
 
 // Prato vazio (espaço livre no prato do Cozinheiro): prato raso de barro

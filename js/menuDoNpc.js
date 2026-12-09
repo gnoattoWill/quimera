@@ -541,7 +541,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     const cartao = document.createElement('button');
     cartao.type = 'button';
     cartao.className = 'cartaoDaMissao' + (estaCompleta ? ' completa' : '');
-    const imagem = missao.idDoChefe ? obterMiniaturaDoItem(missao.idDoChefe) : null;
+    const idDaMiniatura = missao.idDaMiniatura || missao.idDoChefe;
+    const imagem = idDaMiniatura ? obterMiniaturaDoItem(idDaMiniatura) : null;
     const icone = document.createElement(imagem ? 'img' : 'span');
     icone.className = 'iconeDaMissao';
     if (!imagem && missao.icone) icone.textContent = missao.icone;

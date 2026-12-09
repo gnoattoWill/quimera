@@ -105,6 +105,41 @@ function montarSvgDoCipo() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${formas.join('')}</svg>`;
 }
 
+// Chão rachado (Caatinga, versão 0.20.0): terra seca partida em placas, com fendas escuras.
+// As placas saem de uma grade torta 4 x 4 (cada canto é empurrado um pouco), que repete sem emenda.
+function montarSvgDoChaoRachado() {
+  const sortear = criarSorteio(37);
+  const PLACAS = 4;
+  const tamanhoDaPlaca = TAMANHO_DO_DESENHO / PLACAS;
+  // Cantos tortos: a borda direita/de baixo reaproveita os cantos da esquerda/de cima (repete sem emenda)
+  const cantos = [];
+  for (let linha = 0; linha < PLACAS; linha++) {
+    cantos.push([]);
+    for (let coluna = 0; coluna < PLACAS; coluna++) {
+      cantos[linha].push([(sortear() - 0.5) * tamanhoDaPlaca * 0.5, (sortear() - 0.5) * tamanhoDaPlaca * 0.5]);
+    }
+  }
+  const pegarCanto = (linha, coluna) => {
+    const [empurraX, empurraY] = cantos[linha % PLACAS][coluna % PLACAS];
+    return [coluna * tamanhoDaPlaca + empurraX, linha * tamanhoDaPlaca + empurraY];
+  };
+  const formas = [];
+  for (let linha = 0; linha < PLACAS; linha++) {
+    for (let coluna = 0; coluna < PLACAS; coluna++) {
+      const pontos = [pegarCanto(linha, coluna), pegarCanto(linha, coluna + 1), pegarCanto(linha + 1, coluna + 1), pegarCanto(linha + 1, coluna)];
+      const tom = 225 + Math.floor(sortear() * 25);
+      const pontosEmTexto = pontos.map(([px, py]) => casas(px) + ',' + casas(py)).join(' ');
+      formas.push(`<polygon points="${pontosEmTexto}" fill="rgb(${tom},${tom},${tom})" stroke="rgb(120,110,105)" stroke-width="2.4" stroke-linejoin="round"/>`);
+      // Uma fenda curta saindo de um canto para dentro da placa
+      if (sortear() < 0.5) {
+        const [inicioX, inicioY] = pontos[0];
+        formas.push(`<path d="M${casas(inicioX)} ${casas(inicioY)} L${casas(inicioX + 5 + sortear() * 4)} ${casas(inicioY + 4 + sortear() * 4)}" stroke="rgb(140,130,125)" stroke-width="1.4" stroke-linecap="round" fill="none"/>`);
+      }
+    }
+  }
+  return montarSvgQueRepete('rgb(130,120,115)', formas);
+}
+
 // Desenho que repete sem emenda: as formas são desenhadas 9 vezes (no meio e nos 8 vizinhos),
 // então o que sai por um lado entra pelo outro
 function montarSvgQueRepete(corDoFundo, formas) {
@@ -148,6 +183,9 @@ export function criarTexturaDoChao() {
   return criarTexturaDoSvg(montarSvgDoChao(), true);
 }
 
+// Chãos por bioma (a ficha do bioma escolhe pelo nome em texturaDoChao)
+const DESENHOS_DO_CHAO = { manchas: montarSvgDoChao, rachado: montarSvgDoChaoRachado };
+
 // Criadas uma vez e reaproveitadas por todos os mapas
 let texturasGuardadas = null;
 export function obterTexturasDoRelevo() {
@@ -161,4 +199,12 @@ export function obterTexturasDoRelevo() {
     };
   }
   return texturasGuardadas;
+}
+
+// Textura de chão de um bioma: 'manchas' é a de sempre; as outras são criadas uma vez só
+const chaosGuardados = {};
+export function obterTexturaDoChao(nome = 'manchas') {
+  if (nome === 'manchas' || !DESENHOS_DO_CHAO[nome]) return obterTexturasDoRelevo().chao;
+  if (!chaosGuardados[nome]) chaosGuardados[nome] = criarTexturaDoSvg(DESENHOS_DO_CHAO[nome](), true);
+  return chaosGuardados[nome];
 }

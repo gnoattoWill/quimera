@@ -57,6 +57,19 @@ const COR_DO_TETO = new THREE.Color(0x6e5a52);
 const COR_DA_MARGEM = new THREE.Color(0xb89a6a); // areia molhada onde o chão entra na água
 const COR_DO_FUNDO_DA_AGUA = new THREE.Color(0x6a5a3a);
 
+// Paleta do bioma (biomas.js): as cores acima são as do Cerrado; cada mapa pode trocar algumas.
+// As cores são objetos reaproveitados: aplicarPaleta muda o valor deles antes de montar o relevo.
+const CORES_DA_PALETA = {
+  grama: COR_DA_GRAMA, capimSeco: COR_DO_CAPIM_SECO, terra: COR_DA_TERRA, areia: COR_DA_AREIA, trilha: COR_DA_TRILHA,
+  rocha: COR_DA_ROCHA, rochaEscura: COR_DA_ROCHA_ESCURA, ferro: COR_DO_FERRO, ferroEnferrujado: COR_DO_FERRO_ENFERRUJADO,
+  aguaRasa: COR_DA_AGUA_RASA, aguaFunda: COR_DA_AGUA_FUNDA, chaoDaCaverna: COR_DO_CHAO_DA_CAVERNA, teto: COR_DO_TETO,
+  margem: COR_DA_MARGEM, fundoDaAgua: COR_DO_FUNDO_DA_AGUA,
+};
+const CORES_DO_CERRADO = Object.fromEntries(Object.entries(CORES_DA_PALETA).map(([nome, cor]) => [nome, cor.getHex()]));
+function aplicarPaleta(paleta = {}) {
+  for (const [nome, cor] of Object.entries(CORES_DA_PALETA)) cor.setHex(paleta[nome] ?? CORES_DO_CERRADO[nome]);
+}
+
 // ---------- Ruído (manchas suaves e naturais, sempre iguais para a mesma posição) ----------
 function sortearNoPonto(inteiroX, inteiroZ, semente) {
   let valor = Math.imul(inteiroX, 374761393) + Math.imul(inteiroZ, 668265263) + Math.imul(semente, 1442695041);
@@ -259,7 +272,9 @@ const LADOS = [
 // prepararRelevoNatural. detalhesDoMapa: porcentagens do editor (detalhesDoRelevo.js).
 // Devolve { geometrias: { chao, rocha, ferro, agua }, geometriaDoTeto, decoracao: listas para
 // decoracaoDoRelevo.js }
-export function criarGeometriasDoRelevo(grade, detalhesDoMapa = {}) {
+// paleta: cores do bioma (biomas.js, paletaDoRelevo); sem ela, as do Cerrado.
+export function criarGeometriasDoRelevo(grade, detalhesDoMapa = {}, paleta = {}) {
+  aplicarPaleta(paleta);
   detalhes = { ...detalhes, rochaTorta: 1, beirada: 1, pontas: 1, terra: 1, areia: 1, ...detalhesDoMapa };
   const relevo = grade.relevo;
   const escondidoNaAgua = NIVEL_DA_AGUA_NO_RELEVO - 0.01;

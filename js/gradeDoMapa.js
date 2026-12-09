@@ -47,30 +47,42 @@ for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
 // unico: só pode haver um (colocar outro muda ele de lugar); minimo: não dá para apagar o último.
 export const PONTOS_DE_JOGO = {
   inicio: { nome: 'Início', letra: 'J', unico: true, minimo: 1 },
-  capelobo: { nome: 'Capelobo', letra: 'C', unico: true, minimo: 1 },
-  seriema: { nome: 'Seriema', letra: 'S', minimo: 1, maximo: 16 },
+  capelobo: { nome: 'Capelobo', letra: 'C', unico: true, minimo: 1, ehChefe: true },
+  seriema: { nome: 'Seriema', letra: 'S', minimo: 1, maximo: 16, ehMob: true },
   sucata: { nome: 'Sucata', coleta: true, maximo: 40 },
   ervaMedicinal: { nome: 'Erva', coleta: true, maximo: 40 },
   fungoDeArvore: { nome: 'Fungo', coleta: true, maximo: 40 },
-  // Decoração: árvore em billboard (arvores.js); o tronco bloqueia a passagem
+  // Decoração: árvore 3D (arvores.js); o tronco bloqueia a passagem e dá para escalar
   arvore: { nome: 'Árvore', letra: 'A', maximo: 80 },
+  // Caatinga (etapa 20, GDD 13.1.4)
+  cachorroDoMato: { nome: 'Cachorro-do-mato', letra: 'K', minimo: 1, maximo: 16, ehMob: true },
+  engrenagem: { nome: 'Engrenagem', coleta: true, maximo: 40 },
+  pimentaDeCheiro: { nome: 'Pimenta', coleta: true, maximo: 40 },
+  espinhoDeMandacaru: { nome: 'Espinho', coleta: true, maximo: 40 },
+  mandacaru: { nome: 'Mandacaru', letra: 'M', maximo: 80 }, // como a árvore: escala e derruba
+  moinho: { nome: 'Moinho', letra: 'W', maximo: 12 }, // moinho de vento enferrujado (bloqueia)
+  ruina: { nome: 'Ruína', letra: 'R', maximo: 20 }, // casinha de pedra em ruína (bloqueia)
 };
+// Pontos de cada bioma (o editor só mostra estes e o mapa só aceita estes; biomas.js).
+export const PONTOS_DO_CERRADO = ['inicio', 'capelobo', 'seriema', 'sucata', 'ervaMedicinal', 'fungoDeArvore', 'arvore'];
 
 // Os pontos são válidos? ([tipo, coluna, linha, andar] dentro da grade, com os obrigatórios).
-// O andar é opcional (sem ele, andar 0). temChefe: false nos mapas sem chefe (sem Capelobo).
-export function validarPontos(pontos, quantidadeDeColunas, quantidadeDeLinhas, quantidadeDeAndares = 1, temChefe = true) {
+// O andar é opcional (sem ele, andar 0). temChefe: false nos mapas sem chefe.
+// pontosPermitidos: os tipos que o mapa aceita (os do bioma dele).
+export function validarPontos(pontos, quantidadeDeColunas, quantidadeDeLinhas, quantidadeDeAndares = 1, temChefe = true, pontosPermitidos = PONTOS_DO_CERRADO) {
   if (!Array.isArray(pontos)) return false;
   const contagem = {};
   for (const ponto of pontos) {
-    if (!Array.isArray(ponto) || !(ponto[0] in PONTOS_DE_JOGO)) return false;
+    if (!Array.isArray(ponto) || !pontosPermitidos.includes(ponto[0])) return false;
     const [tipo, coluna, linha, andar = 0] = ponto;
     if (!Number.isInteger(coluna) || !Number.isInteger(linha) || coluna < 0 || coluna >= quantidadeDeColunas || linha < 0 || linha >= quantidadeDeLinhas) return false;
     if (!Number.isInteger(andar) || andar < 0 || andar >= quantidadeDeAndares) return false;
     contagem[tipo] = (contagem[tipo] || 0) + 1;
   }
-  return Object.entries(PONTOS_DE_JOGO).every(([tipo, regra]) => {
+  return pontosPermitidos.every((tipo) => {
+    const regra = PONTOS_DE_JOGO[tipo];
     const quantidade = contagem[tipo] || 0;
-    if (tipo === 'capelobo' && !temChefe) return quantidade === 0;
+    if (regra.ehChefe && !temChefe) return quantidade === 0;
     return quantidade >= (regra.minimo || 0) && (!regra.unico || quantidade === 1) && (!regra.maximo || quantidade <= regra.maximo);
   });
 }

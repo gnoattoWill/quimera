@@ -15,6 +15,10 @@ export const NOMES_DOS_ITENS = {
   ervaMedicinal: 'Erva de agilidade',
   sucataDeLatao: 'Sucata',
   garraDoCapelobo: 'Garra do Capelobo',
+  // Caatinga (★2, versão 0.20.0)
+  espinhoDeMandacaru: 'Espinho de mandacaru',
+  pimentaDeCheiro: 'Pimenta-de-cheiro',
+  engrenagem: 'Engrenagem de moinho',
 };
 
 // Ingredientes: o id é o mesmo do material no inventário.
@@ -23,6 +27,9 @@ export const INGREDIENTES = {
   carne: { nome: NOMES_DOS_ITENS.carne, icone: '🍖', efeito: { tipo: 'vida', valor: 30 }, descricao: '+30 de vida máxima' },
   fungoDeArvore: { nome: NOMES_DOS_ITENS.fungoDeArvore, icone: '🍄', efeito: { tipo: 'dano', valor: 0.25 }, descricao: '+25% de dano' },
   ervaMedicinal: { nome: NOMES_DOS_ITENS.ervaMedicinal, icone: '🌿', efeito: { tipo: 'velocidade', valor: 0.2 }, descricao: '+20% de velocidade' },
+  // Caatinga: um pouco mais fortes que os do Cerrado [PROPOSTA]
+  espinhoDeMandacaru: { nome: NOMES_DOS_ITENS.espinhoDeMandacaru, icone: '🌵', efeito: { tipo: 'vida', valor: 40 }, descricao: '+40 de vida máxima' },
+  pimentaDeCheiro: { nome: NOMES_DOS_ITENS.pimentaDeCheiro, icone: '🌶️', efeito: { tipo: 'velocidade', valor: 0.25 }, descricao: '+25% de velocidade' },
 };
 
 // Ícone de cada tipo de efeito (barra de efeitos no HUB e HUD da missão)

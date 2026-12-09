@@ -8,7 +8,10 @@
 // alguma coisa, aparece a silhueta dele (jogador.js), sem nada ficar transparente.
 // Os pontos de jogo (início, seriemas, Capelobo e coleta) também vêm do desenho, cada um no seu
 // andar; no andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre
-// mais perto. Usado pelo Cerrado (mapaDoCerrado.js) e pelo Treino vertical (mapaTreinoVertical.js).
+// mais perto. Usado pelo Cerrado (mapaDoCerrado.js), pelo Treino vertical (mapaTreinoVertical.js)
+// e pela Caatinga (mapaDaCaatinga.js).
+// Biomas (versão 0.20.0): o que muda de um mapa para o outro (céu, cores do chão, mob, árvores,
+// decoração) vem da ficha do bioma (biomas.js), escolhida por original.bioma.
 // Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto e geometria reta e simples.
 import * as THREE from 'three';
 import { criarGeometriaDoContorno } from './geometriaFacetada.js';
@@ -18,23 +21,25 @@ import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
 import { criarPontosDeColeta } from './materiais.js';
 import { criarArvores } from './arvores.js';
+import { criarDecoracaoDaCaatinga } from './decoracaoDaCaatinga.js';
+import { obterBioma } from './biomas.js';
 import { definirTerreno, estaNaCaverna, obterAlturaNoAndar } from './terreno.js';
 import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural, NIVEL_DA_AGUA_NO_RELEVO } from './gradeDoMapa.js';
 import { lerDetalhesDoRelevo } from './detalhesDoRelevo.js';
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
 import { criarGeometriasDoRelevo } from './relevoNatural.js';
 import { criarDecoracaoDoRelevo } from './decoracaoDoRelevo.js';
-import { obterTexturasDoRelevo } from './texturasDoRelevo.js';
+import { obterTexturasDoRelevo, obterTexturaDoChao } from './texturasDoRelevo.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
 import { lerMapa } from './mapasEditados.js';
-import { adicionarCeuDoCerrado, COR_DO_HORIZONTE_DO_CERRADO } from './ceu.js';
+import { adicionarCeuDoBioma } from './ceu.js';
 
-// Céu: skybox de fuligem (ceu.js); a neblina tem a cor do horizonte dele
+// Céu: skybox do bioma (ceu.js); a neblina tem a cor do horizonte dele
 const INICIO_DA_NEBLINA = 16;
 const FIM_DA_NEBLINA = 40;
 const ESPESSURA_DO_CONTORNO_DO_CENARIO = 0.04;
-const QUANTIDADE_DE_SERIEMAS_PARA_INVOCAR = 2;
+const QUANTIDADE_DE_MOBS_PARA_INVOCAR = 2;
 const DISTANCIA_MAXIMA_PARA_ACHAR_LUGAR = 12; // quadradinhos
 // Dentro da caverna: o teto some e a luz diminui
 const CLARIDADE_DENTRO_DA_CAVERNA = 0.12;
@@ -93,9 +98,9 @@ function obterMaterialDoRelevo(textura) {
 
 // Relevo natural (relevoNatural.js): chão, rocha, ferro e água, com contorno só na rocha e no
 // ferro. Devolve { malhasQueEscondem, geometriaDoTeto, decoracao }
-function adicionarRelevoNatural(cena, grade, detalhes) {
-  const { geometrias, geometriaDoTeto, decoracao } = criarGeometriasDoRelevo(grade, detalhes);
-  const texturas = obterTexturasDoRelevo();
+function adicionarRelevoNatural(cena, grade, detalhes, bioma) {
+  const { geometrias, geometriaDoTeto, decoracao } = criarGeometriasDoRelevo(grade, detalhes, bioma.paletaDoRelevo);
+  const texturas = { ...obterTexturasDoRelevo(), chao: obterTexturaDoChao(bioma.texturaDoChao) };
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
   const malhasQueEscondem = [];
   const partes = [
@@ -114,7 +119,7 @@ function adicionarRelevoNatural(cena, grade, detalhes) {
   return { malhasQueEscondem, geometriaDoTeto, decoracao };
 }
 
-// definicao: { id, original: { andares, pontos, temChefe }, relevoNatural } (ver mapaDoCerrado.js).
+// definicao: { id, original: { andares, pontos, temChefe, bioma, pontosPermitidos }, relevoNatural } (ver mapaDoCerrado.js).
 // relevoNatural: true = encostas, paredões de rocha e decoração (relevoNatural.js); senão, os
 // blocos retos de sempre (malhaDaGrade.js).
 // Devolve o mapa no formato que a tela de missão usa (ver telaDeMissao.js)
@@ -122,7 +127,10 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const { andares, pontos } = lerMapa(id, original);
   const grade = montarMapaComAndares(andares);
   if (relevoNatural) prepararRelevoNatural(grade); // antes de tudo: muda a altura onde se pisa
-  const detalhesDoRelevo = lerDetalhesDoRelevo(id); // porcentagens do editor de mapa
+  const bioma = obterBioma(original.bioma);
+  // Porcentagens do editor de mapa, vezes o jeito do bioma (ex.: a Caatinga tem pouco capim)
+  const detalhesDoRelevo = lerDetalhesDoRelevo(id);
+  for (const [nome, fator] of Object.entries(bioma.detalhesDoBioma)) detalhesDoRelevo[nome] = (detalhesDoRelevo[nome] ?? 1) * fator;
   const tamanhoDoMapa = Math.max(grade.colunas, grade.linhas);
   const limiteDoMapa = tamanhoDoMapa / 2 - 0.4; // a beira da ilha
   // Lugar de cada ponto no mundo: [x, z] (no andar 0, fora da rampa e da água funda)
@@ -130,14 +138,14 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     ? acharLugarLivre(grade, coluna, linha)
     : [grade.origemX + coluna + 0.5, grade.origemZ + linha + 0.5]);
   const cena = criarCenaDoMapa({
-    corDoCeu: COR_DO_HORIZONTE_DO_CERRADO, inicioDaNeblina: INICIO_DA_NEBLINA, fimDaNeblina: FIM_DA_NEBLINA,
-    corDaLuzAmbiente: 0x8a5a4a, corDoSol: 0xffa870,
+    corDoCeu: bioma.corDaNeblina, inicioDaNeblina: INICIO_DA_NEBLINA, fimDaNeblina: FIM_DA_NEBLINA,
+    corDaLuzAmbiente: bioma.corDaLuzAmbiente, corDoSol: bioma.corDoSol,
   });
   const luzes = cena.children.filter((filho) => filho.isLight);
   const intensidadesNormais = luzes.map((luz) => luz.intensity);
   // O mar em volta: no relevo natural, no nível da água (a beira da ilha desce até ele)
-  adicionarAguaEmVolta(cena, tamanhoDoMapa, undefined, relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0);
-  adicionarCeuDoCerrado(cena); // skybox de fuligem (ceu.js) // é uma ilha: sem paredes em volta
+  adicionarAguaEmVolta(cena, tamanhoDoMapa, bioma.paletaDoRelevo.aguaFunda, relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0);
+  adicionarCeuDoBioma(cena, bioma.ceu); // skybox (ceu.js). É uma ilha: sem paredes em volta
 
   // ----- Blocos da grade: relevo natural ou uma malha (e um contorno) por cor -----
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
@@ -145,7 +153,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   let geometriaDoTeto = null;
   let decoracaoDoRelevo = null;
   if (relevoNatural) {
-    ({ malhasQueEscondem, geometriaDoTeto, decoracao: decoracaoDoRelevo } = adicionarRelevoNatural(cena, grade, detalhesDoRelevo));
+    ({ malhasQueEscondem, geometriaDoTeto, decoracao: decoracaoDoRelevo } = adicionarRelevoNatural(cena, grade, detalhesDoRelevo, bioma));
   } else {
     const malhasDaGrade = criarMalhasDaGrade(grade, CORES);
     geometriaDoTeto = malhasDaGrade.geometriaDoTeto;
@@ -161,7 +169,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   let teto = null;
   let contornoDoTeto = null;
   if (geometriaDoTeto) {
-    teto = new THREE.Mesh(geometriaDoTeto, obterMaterial(CORES.teto, OPCOES_DOS_MAPAS));
+    teto = new THREE.Mesh(geometriaDoTeto, obterMaterial(bioma.paletaDoRelevo.teto ?? CORES.teto, OPCOES_DOS_MAPAS));
     contornoDoTeto = new THREE.Mesh(criarGeometriaDoContorno(geometriaDoTeto, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno);
     cena.add(teto, contornoDoTeto);
     malhasQueEscondem.push(teto);
@@ -181,12 +189,16 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const pontosDoTipo = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).map(colocarPonto);
   const obstaculos = [];
   const [[inicioX, inicioZ, inicioY]] = pontosDoTipo('inicio');
-  const mobsDoMapa = criarMobsDoMapa(cena, pontosDoTipo('seriema'), OPCOES_DOS_MAPAS, original.temChefe === false ? 0 : QUANTIDADE_DE_SERIEMAS_PARA_INVOCAR);
-  // Árvores (billboard). Mapa editado no celular antes das árvores existirem (sem nenhuma):
-  // usa as do desenho original, para elas aparecerem do mesmo jeito.
-  const temArvores = pontos.some(([tipo]) => tipo === 'arvore');
-  const pontosDasArvores = (temArvores ? pontos : original.pontos).filter(([tipo]) => tipo === 'arvore');
-  const arvoresDoMapa = criarArvores(cena, grade, pontosDasArvores.map(colocarPonto));
+  // Mob do bioma: o tipo de ponto de mob que o mapa aceita (seriema, cachorro-do-mato...)
+  const tipoDoMob = bioma.pontos.find((tipo) => PONTOS_DE_JOGO[tipo].ehMob) || 'seriema';
+  const mobsDoMapa = criarMobsDoMapa(cena, pontosDoTipo(tipoDoMob), OPCOES_DOS_MAPAS, original.temChefe === false ? 0 : QUANTIDADE_DE_MOBS_PARA_INVOCAR, tipoDoMob);
+  // Árvores e mandacarus (arvores.js). Mapa editado no celular antes das árvores existirem (sem
+  // nenhuma): usa as do desenho original, para elas aparecerem do mesmo jeito.
+  const ehArvore = ([tipo]) => tipo === 'arvore' || tipo === 'mandacaru';
+  const pontosDasArvores = (pontos.some(ehArvore) ? pontos : original.pontos).filter(ehArvore);
+  const arvoresDoMapa = criarArvores(cena, grade, pontosDasArvores.map((ponto) => [...colocarPonto(ponto), ponto[0]]));
+  // Moinhos e ruínas (Caatinga)
+  const decoracaoDoBioma = criarDecoracaoDaCaatinga(cena, grade, pontosDoTipo('moinho'), pontosDoTipo('ruina'));
   const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, pontos
     .filter(([tipo]) => PONTOS_DE_JOGO[tipo].coleta)
     .map((ponto) => [ponto[0], ...colocarPonto(ponto)]), OPCOES_DOS_MAPAS);
@@ -223,15 +235,17 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     chefe,
     arvoresDoMapa, // null se o mapa não tem árvores (arvores.js)
     nivelDaAgua: relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0, // superfície da água (pisadas e respingos)
-    // Toda vez que o jogador entra: Capelobo de pé, seriemas de volta, teto das cavernas inteiro
+    // Toda vez que o jogador entra: chefe de pé, mobs de volta, teto das cavernas inteiro
     reiniciar() {
       mobsDoMapa.reiniciar();
       chefe?.reiniciar();
       arvoresDoMapa?.reiniciar();
+      decoracaoDoBioma?.reiniciar();
       aplicarClaridade(1);
     },
     // A cada quadro: debaixo da terra, o teto some e a luz diminui aos poucos
     atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
+      decoracaoDoBioma?.atualizar(segundosDoQuadro); // rodas dos moinhos
       const claridadeDesejada = estaNaCaverna(posicaoDoJogador.x, posicaoDoJogador.z, posicaoDoJogador.y) ? CLARIDADE_DENTRO_DA_CAVERNA : 1;
       if (Math.abs(claridade - claridadeDesejada) < 0.002) {
         if (claridade !== claridadeDesejada) aplicarClaridade(claridadeDesejada);
