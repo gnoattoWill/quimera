@@ -4,6 +4,7 @@
 //    "Escolher" confirma e volta às categorias, "Cancelar" desfaz.
 // 2. "Criar save" leva ao nome (no final). Em branco, o personagem se chama NOME_PADRAO.
 // 3. Aviso de confirmação e, ao confirmar, o personagem desperta no tanque.
+import { CURVATURA_DO_HUB } from './hub.js';
 import {
   CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO, NOMES_DOS_AJUSTES, clonarAparencia,
 } from './aparencia.js';
@@ -222,6 +223,7 @@ export function criarTelaDeCriacao({ mundo, renderizador, aoVoltar, aoConcluir }
     cena: mundo.cena,
     camera: mundo.camera,
     usaJoystick: false,
+    curvaturaRedonda: CURVATURA_DO_HUB, // hub.js: o horizonte não entorta ao girar
 
     // parametros.indiceDoTanque: em qual tanque vazio o personagem está sendo criado
     entrar(parametros) {

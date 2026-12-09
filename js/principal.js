@@ -1,6 +1,7 @@
 // Ponto de entrada do jogo: liga renderizador, telas, entrada, save e o loop principal.
 import { criarRenderizador, ajustarAoTamanhoDaTela } from './renderizador.js';
 import { iniciarEntrada, definirJoystickHabilitado } from './entrada.js';
+import { usarCurvaturaRedonda } from './curvatura.js';
 import { iniciarAvisoDeGesto } from './avisoDeGesto.js';
 import {
   carregarSaves, salvarAgora, obterSaveDoTanque, criarSaveNoTanque, comecarPartida,
@@ -22,7 +23,7 @@ import { TESTE_DO_MAPA } from './missoes.js';
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.19.17';
+const VERSAO_DO_JOGO = 'versão 0.19.18';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -105,6 +106,9 @@ function trocarDeTela(novaTela, parametros = {}) {
   }
   telaAtual = novaTela;
   definirJoystickHabilitado(novaTela.usaJoystick);
+  // HUB: curva redonda em volta da fogueira (não entorta ao girar); missões: rolling log
+  const curva = novaTela.curvaturaRedonda;
+  usarCurvaturaRedonda(Boolean(curva), curva?.centroX, curva?.centroZ, curva?.raioSemCurva);
   ajustarAoTamanhoDaTela(renderizador, novaTela.camera);
   novaTela.entrar(parametros);
 }

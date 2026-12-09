@@ -1,5 +1,6 @@
 // Escolha do save (GDD 3): acontece dentro do próprio laboratório, olhando os 3 tanques do HUB.
 // Deslizar para os lados troca o tanque em foco (a câmera desliza até ele); tocar escolhe.
+import { CURVATURA_DO_HUB } from './hub.js';
 import * as THREE from 'three';
 import {
   QUANTIDADE_DE_TANQUES, obterSaveDoTanque, apagarSaveDoTanque, formatarTempoJogado,
@@ -69,6 +70,7 @@ export function criarTelaDosTanques({ mundo, aoEscolherTanque }) {
     cena: mundo.cena,
     camera: mundo.camera,
     usaJoystick: false,
+    curvaturaRedonda: CURVATURA_DO_HUB, // hub.js: o horizonte não entorta ao girar
 
     entrar() {
       interfaceDosTanques.hidden = false;

@@ -299,11 +299,16 @@ function criarBarraca({ corDaLona, corDaFaixa, corDoTapete, corDaBeiraDoTapete }
   return barraca;
 }
 
-const RAIO_DAS_BARRACAS = 8.8;
+const RAIO_DAS_BARRACAS = 8.8; // onde ficam as coisas de cada barraca (forja, fogão...)
+// Barracas do Ferreiro e do Cozinheiro maiores (versão 0.19.18, decisão do dono): 1,35x, e um
+// pouco mais para trás, para a frente do toldo não chegar perto demais do personagem
+const ESCALA_DAS_BARRACAS_GRANDES = 1.35;
+const RAIO_DAS_BARRACAS_GRANDES = RAIO_DAS_BARRACAS + 0.7;
 
 function criarCenarioDaBarracaDoFerreiro(grupo, angulo) {
   const barraca = criarBarraca({ corDaLona: 0x8a5a3a, corDaFaixa: 0xc8963a, corDoTapete: 0x5a2a20, corDaBeiraDoTapete: 0x3a1a14 });
-  colocarNoLugar(barraca, angulo, RAIO_DAS_BARRACAS, 0);
+  barraca.scale.setScalar(ESCALA_DAS_BARRACAS_GRANDES);
+  colocarNoLugar(barraca, angulo, RAIO_DAS_BARRACAS_GRANDES, 0);
   grupo.add(barraca);
 
   // Forja a vapor: fornalha redonda de ferro com a boca acesa, cintas de latão e a chaminé
@@ -360,7 +365,8 @@ function criarCenarioDaBarracaDoFerreiro(grupo, angulo) {
 
 function criarCenarioDaBarracaDoCozinheiro(grupo, angulo) {
   const barraca = criarBarraca({ corDaLona: 0xd8c8a0, corDaFaixa: 0xb0303a, corDoTapete: 0x8a3a2a, corDaBeiraDoTapete: 0xd0a040 });
-  colocarNoLugar(barraca, angulo, RAIO_DAS_BARRACAS, 0);
+  barraca.scale.setScalar(ESCALA_DAS_BARRACAS_GRANDES);
+  colocarNoLugar(barraca, angulo, RAIO_DAS_BARRACAS_GRANDES, 0);
   grupo.add(barraca);
 
   // Fogão: bancada de pedra com brasas, o caldeirão de sopa e uma panela
@@ -408,8 +414,78 @@ function criarCenarioDaBarracaDoCozinheiro(grupo, angulo) {
   grupo.add(sacos);
   const lampiao = new THREE.Group();
   adicionarLampiao(lampiao, 0, 0, 0);
-  colocarNoLugar(lampiao, angulo, 6.7, -2.4);
+  colocarNoLugar(lampiao, angulo, 6.4, -3.3);
   grupo.add(lampiao);
+
+  // Mesa de comer com 2 cadeiras, à esquerda do personagem (versão 0.19.18, decisão do dono):
+  // ao pedir um prato, o personagem senta na cadeira de trás e come (cutscenes.js)
+  const refeitorio = criarMesaDeComer();
+  colocarNoLugar(refeitorio, angulo, 7.0, -1.9);
+  grupo.add(refeitorio);
+}
+
+// Mesa e cadeiras do tamanho do personagem (quadril a 0,62 m; sentado, a 0,40 m).
+// Montada com a frente em +z (virada para o centro). A cadeira de trás é a do personagem:
+// mesaDoCozinheiro.pontoDeSentar marca o meio do assento (lá ficam os pés do modelo, que
+// estica as coxas para a frente) e mesaDoCozinheiro.tigela aparece só na hora de comer.
+export const ALTURA_DO_ASSENTO = 0.36;
+const ALTURA_DA_MESA = 0.62;
+export const mesaDoCozinheiro = { pontoDeSentar: null, tigela: null };
+function criarCadeira() {
+  const cadeira = new THREE.Group();
+  const madeira = 0x8a5a34;
+  adicionarPeca(cadeira, 'hub-assentoDaCadeira', () => criarBloco(0.44, 0.06, 0.42, 0.02), madeira, 0, ALTURA_DO_ASSENTO - 0.06, 0);
+  for (const [x, z] of [[-0.18, -0.17], [0.18, -0.17], [-0.18, 0.17], [0.18, 0.17]]) {
+    adicionarPeca(cadeira, 'hub-pernaDaCadeira', () => criarBloco(0.06, ALTURA_DO_ASSENTO - 0.06, 0.06, 0.01), 0x5a3a22, x, 0, z);
+  }
+  adicionarPeca(cadeira, 'hub-encostoDaCadeira', () => criarBloco(0.44, 0.42, 0.06, 0.02), madeira, 0, ALTURA_DO_ASSENTO, -0.2);
+  return cadeira;
+}
+function criarMesaDeComer() {
+  const refeitorio = new THREE.Group();
+  const mesa = new THREE.Group();
+  adicionarPeca(mesa, 'hub-tampoDaMesa', () => criarBloco(1.2, 0.07, 0.8, 0.03), 0x9a6a3c, 0, ALTURA_DA_MESA - 0.07, 0);
+  for (const [x, z] of [[-0.5, -0.32], [0.5, -0.32], [-0.5, 0.32], [0.5, 0.32]]) {
+    adicionarPeca(mesa, 'hub-pernaDaMesa', () => criarBloco(0.08, ALTURA_DA_MESA - 0.07, 0.08, 0.015), 0x5a3a22, x, 0, z);
+  }
+  // Toalhinha e uma caneca de enfeite
+  adicionarCasca(mesa, criarBloco(0.7, 0.01, 0.82, 0.02), 0xb0303a, 0, ALTURA_DA_MESA, 0);
+  adicionarPeca(mesa, 'hub-caneca', () => criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(7, 0.06, 0.06) },
+    { y: 0.12, pontos: anelRedondo(7, 0.065, 0.065) },
+  ], { fecharEmCima: false }), 0xc8963a, 0.42, ALTURA_DA_MESA, 0.2, 0x000000, CONTORNO_DOS_DETALHES);
+  refeitorio.add(mesa);
+
+  // Cadeira do personagem, atrás da mesa (de frente para o centro), e outra do lado
+  const cadeiraDoPersonagem = criarCadeira();
+  cadeiraDoPersonagem.position.set(0, 0, -0.62);
+  refeitorio.add(cadeiraDoPersonagem);
+  const outraCadeira = criarCadeira();
+  outraCadeira.position.set(-0.85, 0, 0);
+  outraCadeira.rotation.y = Math.PI / 2;
+  refeitorio.add(outraCadeira);
+  const pontoDeSentar = new THREE.Object3D();
+  pontoDeSentar.position.set(0, 0, -0.66);
+  refeitorio.add(pontoDeSentar);
+  mesaDoCozinheiro.pontoDeSentar = pontoDeSentar;
+
+  // Tigela de sopa na frente da cadeira (escondida até a hora de comer)
+  const tigela = new THREE.Group();
+  tigela.userData.naoJuntarAsPecas = true;
+  adicionarPeca(tigela, 'hub-tigela', () => criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(8, 0.08, 0.08) },
+    { y: 0.03, pontos: anelRedondo(8, 0.13, 0.13) },
+    { y: 0.09, pontos: anelRedondo(8, 0.15, 0.15) },
+  ], { fecharEmCima: false }), 0xd8c8a8, 0, 0, 0, 0x000000, CONTORNO_DOS_DETALHES);
+  adicionarCasca(tigela, criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(8, 0.135, 0.135) },
+    { y: 0.01, pontos: anelRedondo(8, 0.135, 0.135) },
+  ]), 0xe08a30, 0, 0.065, 0);
+  tigela.position.set(0, ALTURA_DA_MESA, -0.2);
+  tigela.visible = false;
+  refeitorio.add(tigela);
+  mesaDoCozinheiro.tigela = tigela;
+  return refeitorio;
 }
 
 // Tenda-laboratório (versão 0.19.16, no lugar da carroça): um pavilhão grande de lona listrada
