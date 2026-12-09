@@ -979,7 +979,7 @@ export function aplicarPoseDeGolpePesado(partes, lado, recuo, extensao, duasMaos
   segurarComAsDuasMaos(partes);
 }
 
-// Sentado numa cadeira comendo (cutscene do prato, versão 0.19.17). O modelo fica com os pés no
+// Sentado numa cadeira comendo (cutscene do prato, versão 0.19.18). O modelo fica com os pés no
 // meio do assento: as coxas esticam para a frente (deitadas) e as canelas descem, e o quadril
 // desce o tanto que a coxa deitada encurta a perna. A mão direita leva a colher da tigela até a
 // boca, num ciclo; a esquerda fica apoiada na mesa. Devolve true quando a colher está na boca.

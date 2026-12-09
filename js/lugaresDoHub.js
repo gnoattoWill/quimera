@@ -300,7 +300,7 @@ function criarBarraca({ corDaLona, corDaFaixa, corDoTapete, corDaBeiraDoTapete }
 }
 
 const RAIO_DAS_BARRACAS = 8.8; // onde ficam as coisas de cada barraca (forja, fogão...)
-// Barracas do Ferreiro e do Cozinheiro maiores (versão 0.19.17, decisão do dono): 1,35x, e um
+// Barracas do Ferreiro e do Cozinheiro maiores (versão 0.19.18, decisão do dono): 1,35x, e um
 // pouco mais para trás, para a frente do toldo não chegar perto demais do personagem
 const ESCALA_DAS_BARRACAS_GRANDES = 1.35;
 const RAIO_DAS_BARRACAS_GRANDES = RAIO_DAS_BARRACAS + 0.7;
@@ -417,7 +417,7 @@ function criarCenarioDaBarracaDoCozinheiro(grupo, angulo) {
   colocarNoLugar(lampiao, angulo, 6.4, -3.3);
   grupo.add(lampiao);
 
-  // Mesa de comer com 2 cadeiras, à esquerda do personagem (versão 0.19.17, decisão do dono):
+  // Mesa de comer com 2 cadeiras, à esquerda do personagem (versão 0.19.18, decisão do dono):
   // ao pedir um prato, o personagem senta na cadeira de trás e come (cutscenes.js)
   const refeitorio = criarMesaDeComer();
   colocarNoLugar(refeitorio, angulo, 7.0, -1.9);

@@ -12,7 +12,7 @@ const FORCA_DA_CURVATURA = 0.02;
 const uniformeDoCentro = { value: new THREE.Vector2(0, 0) }; // (x, z) do topo do tronco
 const uniformeDaDirecao = { value: new THREE.Vector2(0, -1) }; // (x, z) para onde a câmera olha
 const uniformeDaForca = { value: FORCA_DA_CURVATURA };
-// Curvatura redonda (HUB, versão 0.19.17): em vez do tronco que rola para onde a câmera olha,
+// Curvatura redonda (HUB, versão 0.19.18): em vez do tronco que rola para onde a câmera olha,
 // o chão desce igual em TODAS as direções a partir de um círculo plano em volta do centro
 // (a fogueira). Assim, girando a câmera entre os lugares, o horizonte não se mexe nem entorta.
 // raioSemCurva < 0: desligada (usa o rolling log).
