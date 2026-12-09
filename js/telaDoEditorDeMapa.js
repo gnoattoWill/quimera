@@ -1,4 +1,4 @@
-// Editor de mapa (etapa 18): vista de cima do mapa do Cerrado, em quadradinhos de 1 m.
+// Editor de mapa (etapas 18 e 19): vista de cima dos mapas feitos de grade (Cerrado e Treino vertical), em quadradinhos de 1 m.
 // Três abas embaixo:
 // - Blocos: escolha um bloco e passe o dedo nos quadradinhos para pintar. Tocar de novo na
 //   Plataforma troca o nível (1 a 9 m); tocar de novo na Rampa gira a seta (para onde sobe).
@@ -10,15 +10,32 @@
 // Dois dedos: arrastam e dão zoom (pinça). No modo "Mover", um dedo só arrasta.
 // Cada mudança é guardada no celular na hora (mapasEditados.js); Desfazer volta a última.
 // Testar: entra no mapa para andar nele; "Voltar ao editor" volta para cá.
-// Mais (⋯): copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto, ou voltar ao original.
+// Mais (⋯): copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto, voltar ao
+// original ou apagar o andar escolhido.
+// Andares (etapa 19): a barra de andares troca o mapa editado (🗺: Cerrado ou Treino vertical)
+// e o andar (▼ ▲; ▲ no andar mais alto cria um andar novo). Nos andares de cima, − e + mudam a
+// base (a altura do andar) e os blocos são Vazio, Bloco (1 a 9 m acima da base), Rampa e Ponte.
+// Os andares de baixo aparecem escurecidos por baixo, e os de cima, como uma sombra clara.
 import * as THREE from 'three';
 import { definirJoystickHabilitado } from './entrada.js';
-import { BLOCOS, SIMBOLO_DA_RAMPA, PONTOS_DE_JOGO, NIVEL_MAXIMO_DAS_PLATAFORMAS, validarLinhas, validarPontos } from './gradeDoMapa.js';
-import { guardarMapa, apagarMapaEditado } from './mapasEditados.js';
-import { ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO, lerMapaDoCerrado } from './mapaDoCerrado.js';
 import {
-  TEXTURAS_DO_MAPA, SIMBOLOS_DAS_TEXTURAS, SIMBOLO_SEM_TEXTURA, obterCanvasDaTextura, obterArquivoDaTextura, aoCarregarTexturas, validarTexturas,
+  BLOCOS, BLOCOS_DOS_ANDARES, SIMBOLO_DA_RAMPA, SIMBOLO_VAZIO, SIMBOLO_DA_PONTE, PONTOS_DE_JOGO, NIVEL_MAXIMO_DAS_PLATAFORMAS,
+  MAXIMO_DE_ANDARES, BASE_MAXIMA_DOS_ANDARES, validarPontos, criarLinhasVazias,
+} from './gradeDoMapa.js';
+import { guardarMapa, apagarMapaEditado, lerMapa, conferirAndares } from './mapasEditados.js';
+import { ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO } from './mapaDoCerrado.js';
+import { ID_DO_MAPA_TREINO_VERTICAL, MAPA_ORIGINAL_TREINO_VERTICAL } from './mapaTreinoVertical.js';
+import {
+  TEXTURAS_DO_MAPA, SIMBOLOS_DAS_TEXTURAS, SIMBOLO_SEM_TEXTURA, obterCanvasDaTextura, obterArquivoDaTextura, aoCarregarTexturas, criarTexturasVazias,
 } from './texturasDoMapa.js';
+
+// Mapas que dá para editar (o botão 🗺 passa de um para o outro)
+const MAPAS_EDITAVEIS = [
+  { id: ID_DO_MAPA_DO_CERRADO, nome: 'Cerrado', original: MAPA_ORIGINAL_DO_CERRADO },
+  { id: ID_DO_MAPA_TREINO_VERTICAL, nome: 'Treino vertical', original: MAPA_ORIGINAL_TREINO_VERTICAL },
+];
+const COR_DA_PONTE = '#8a6038';
+const DISTANCIA_ENTRE_ANDARES_NOVOS = 3; // metros: um andar novo fica 3 m acima do de baixo
 
 const QUANTIDADE_MAXIMA_DE_DESFAZER = 40;
 const ESCALA_MINIMA = 3; // pixels por quadradinho
@@ -32,6 +49,7 @@ const CAPIM_BAIXO = new THREE.Color(0x8a7a3a);
 const CAPIM_ALTO = new THREE.Color(0xd8cc94);
 const CORES_DOS_BLOCOS = {
   0: '#7e5234', '^': '#b08a58', '>': '#b08a58', v: '#b08a58', '<': '#b08a58', c: '#3a2838', '.': '#5aa89a', '~': '#24606a',
+  '=': COR_DA_PONTE, '-': 'rgba(0,0,0,0)',
 };
 for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
   CORES_DOS_BLOCOS[nivel] = '#' + CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, (nivel - 1) / (NIVEL_MAXIMO_DAS_PLATAFORMAS - 1)).getHexString();
@@ -49,6 +67,13 @@ const PALETA_DE_BLOCOS = [
   { simbolo: 'c', rotulo: 'Caverna' },
   { simbolo: '.', rotulo: 'Água rasa' },
   { simbolo: '~', rotulo: 'Água funda' },
+];
+// Blocos dos andares de cima
+const PALETA_DOS_ANDARES = [
+  { simbolo: SIMBOLO_VAZIO, rotulo: 'Vazio' },
+  { simbolo: 'plataforma', rotulo: 'Bloco' },
+  { simbolo: 'rampa', rotulo: 'Rampa' },
+  { simbolo: SIMBOLO_DA_PONTE, rotulo: 'Ponte' },
 ];
 // Botões da aba Pontos
 const PALETA_DE_PONTOS = [...Object.keys(PONTOS_DE_JOGO), 'apagar'];
@@ -68,6 +93,14 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       <button type="button" data-acao="testar" class="botaoDeTestar">▶ Testar</button>
       <button type="button" data-acao="mais">⋯</button>
     </div>
+    <div class="barraDosAndares">
+      <button type="button" data-acao="trocarMapa"></button>
+      <button type="button" data-acao="andarDeBaixo">▼</button>
+      <span class="nomeDoAndar"></span>
+      <button type="button" data-acao="andarDeCima">▲</button>
+      <button type="button" data-acao="baixarBase">−1m</button>
+      <button type="button" data-acao="subirBase">+1m</button>
+    </div>
     <div class="dicaDoEditor"></div>
     <canvas class="canvasDoEditor"></canvas>
     <div class="ferramentasDoEditor">
@@ -84,12 +117,13 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     </div>
     <div class="paletaDoEditor"></div>
     <div class="maisDoEditor" hidden>
-      <p>Texto do mapa: 64 linhas de 64 símbolos; depois de "pontos:", um ponto por linha (tipo coluna linha); e, se houver, depois de "texturas:", 64 linhas de texturas.</p>
+      <p>Texto do mapa: as linhas do andar 0 (um símbolo por quadradinho); depois de "pontos:", um ponto por linha (tipo coluna linha andar); depois de "texturas:", as texturas do andar 0; e cada andar de cima começa com "andar N base B:" (e "texturas do andar N:").</p>
       <textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div class="botoesDoMais">
         <button type="button" data-acao="copiar">Copiar texto</button>
         <button type="button" data-acao="usarTexto">Usar o texto colado</button>
         <button type="button" data-acao="original">Voltar ao original</button>
+        <button type="button" data-acao="apagarAndar">Apagar este andar</button>
         <button type="button" data-acao="fecharMais">Fechar</button>
       </div>
       <p class="avisoDoMais"></p>
@@ -107,13 +141,28 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   const mais = painel.querySelector('.maisDoEditor');
   const caixaDeTexto = mais.querySelector('textarea');
   const avisoDoMais = mais.querySelector('.avisoDoMais');
+  const botaoDoMapa = painel.querySelector('[data-acao="trocarMapa"]');
+  const nomeDoAndar = painel.querySelector('.nomeDoAndar');
+  const botaoDoAndarDeBaixo = painel.querySelector('[data-acao="andarDeBaixo"]');
+  const botaoDoAndarDeCima = painel.querySelector('[data-acao="andarDeCima"]');
+  const botaoDeBaixarBase = painel.querySelector('[data-acao="baixarBase"]');
+  const botaoDeSubirBase = painel.querySelector('[data-acao="subirBase"]');
+  const botaoDeApagarAndar = painel.querySelector('[data-acao="apagarAndar"]');
 
   // ---------- Estado ----------
-  const quantidadeDeLinhas = MAPA_ORIGINAL_DO_CERRADO.linhas.length;
-  const quantidadeDeColunas = MAPA_ORIGINAL_DO_CERRADO.linhas[0].length;
-  let linhas = []; // matriz de símbolos (linha → coluna)
-  let pontos = []; // [tipo, coluna, linha]
-  let texturas = []; // matriz de símbolos de textura (linha → coluna)
+  let mapaEditado = MAPAS_EDITAVEIS[0];
+  let quantidadeDeLinhas = 64;
+  let quantidadeDeColunas = 64;
+  let andares = []; // [{ base, linhas, texturas }] com matrizes de símbolos (linha → coluna)
+  let andarAtual = 0;
+  let linhas = []; // matriz de símbolos do andar escolhido (linha → coluna)
+  let pontos = []; // [tipo, coluna, linha, andar]
+  let texturas = []; // matriz de símbolos de textura do andar escolhido (linha → coluna)
+  // Imagens dos outros andares (1 pixel por quadradinho), refeitas só quando muda o andar
+  // ou o mapa todo (pintar o andar escolhido não muda os outros)
+  const canvasDeBaixo = document.createElement('canvas');
+  const canvasDeCima = document.createElement('canvas');
+  let fantasmasEstaoVelhos = true;
   let aba = 'blocos'; // 'blocos', 'pontos' ou 'texturas'
   let texturaEscolhida = 'g';
   let simboloEscolhido = 'plataforma';
@@ -133,13 +182,30 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   let gestoDeDoisDedos = null; // { distancia, meioX, meioY }
 
   const copiarMapa = () => ({
-    linhas: linhas.map((linha) => linha.join('')), pontos: pontos.map((ponto) => ponto.slice()), texturas: texturas.map((linha) => linha.join('')),
+    andares: andares.map((andar) => ({ base: andar.base, linhas: andar.linhas.map((linha) => linha.join('')), texturas: andar.texturas.map((linha) => linha.join('')) })),
+    pontos: pontos.map((ponto) => ponto.slice()),
   });
-  const usarMapa = (mapa) => {
-    linhas = mapa.linhas.map((linha) => [...linha]);
-    pontos = mapa.pontos.map((ponto) => ponto.slice());
-    texturas = (mapa.texturas || linhas.map((linha) => SIMBOLO_SEM_TEXTURA.repeat(linha.length))).map((linha) => [...linha]);
+  // Escolhe o andar que aparece e é pintado
+  const escolherAndar = (numero) => {
+    andarAtual = Math.max(0, Math.min(andares.length - 1, numero));
+    linhas = andares[andarAtual].linhas;
+    texturas = andares[andarAtual].texturas;
+    fantasmasEstaoVelhos = true;
   };
+  // mapa: { andares: [{ base, linhas, texturas }], pontos }
+  const usarMapa = (mapa) => {
+    andares = mapa.andares.map((andar) => ({
+      base: andar.base,
+      linhas: andar.linhas.map((linha) => [...linha]),
+      texturas: (andar.texturas || criarTexturasVazias(andar.linhas[0].length, andar.linhas.length)).map((linha) => [...linha]),
+    }));
+    pontos = mapa.pontos.map(([tipo, coluna, linha, andar = 0]) => [tipo, coluna, linha, andar]);
+    quantidadeDeLinhas = andares[0].linhas.length;
+    quantidadeDeColunas = andares[0].linhas[0].length;
+    escolherAndar(andarAtual);
+  };
+  const ehAndarDeCima = () => andarAtual > 0;
+  const temChefe = () => mapaEditado.original.temChefe !== false;
   const simboloAtual = () => {
     if (simboloEscolhido === 'rampa') return SIMBOLO_DA_RAMPA[direcaoDaRampa];
     if (simboloEscolhido === 'plataforma') return String(nivelDaPlataforma);
@@ -161,6 +227,14 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     item,
     botao: criarBotaoDaPaleta(() => {
       // Tocar de novo: a rampa gira e a plataforma sobe um nível (depois do 9 volta ao 1)
+      if (item.simbolo === 'rampa' && simboloEscolhido === 'rampa') direcaoDaRampa = (direcaoDaRampa + 1) % 4;
+      if (item.simbolo === 'plataforma' && simboloEscolhido === 'plataforma') nivelDaPlataforma = (nivelDaPlataforma % NIVEL_MAXIMO_DAS_PLATAFORMAS) + 1;
+      simboloEscolhido = item.simbolo;
+    }),
+  }));
+  const botoesDosAndares = PALETA_DOS_ANDARES.map((item) => ({
+    item,
+    botao: criarBotaoDaPaleta(() => {
       if (item.simbolo === 'rampa' && simboloEscolhido === 'rampa') direcaoDaRampa = (direcaoDaRampa + 1) % 4;
       if (item.simbolo === 'plataforma' && simboloEscolhido === 'plataforma') nivelDaPlataforma = (nivelDaPlataforma % NIVEL_MAXIMO_DAS_PLATAFORMAS) + 1;
       simboloEscolhido = item.simbolo;
@@ -191,7 +265,8 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         botao.classList.toggle('escolhido', !estaNoModoMover && simbolo === texturaEscolhida);
       }
     } else if (aba === 'pontos') {
-      paleta.replaceChildren(...botoesDePontos.map(({ botao }) => botao));
+      // Mapa sem chefe: sem o botão do Capelobo
+      paleta.replaceChildren(...botoesDePontos.filter(({ tipo }) => tipo !== 'capelobo' || temChefe()).map(({ botao }) => botao));
       for (const { tipo, botao } of botoesDePontos) {
         const nome = tipo === 'apagar' ? 'Apagar' : PONTOS_DE_JOGO[tipo].nome;
         const amostra = tipo === 'apagar' ? '✕' : PONTOS_DE_JOGO[tipo].letra || '';
@@ -199,17 +274,34 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         botao.classList.toggle('escolhido', !estaNoModoMover && tipo === pontoEscolhido);
       }
     } else {
-      paleta.replaceChildren(...botoesDeBlocos.map(({ botao }) => botao));
-      for (const { item, botao } of botoesDeBlocos) {
+      // Andar 0: os blocos de sempre; andares de cima: vazio, bloco, rampa e ponte
+      const botoes = ehAndarDeCima() ? botoesDosAndares : botoesDeBlocos;
+      const simbolosQueValem = ehAndarDeCima() ? PALETA_DOS_ANDARES : PALETA_DE_BLOCOS;
+      if (!simbolosQueValem.some((item) => item.simbolo === simboloEscolhido)) simboloEscolhido = 'plataforma';
+      paleta.replaceChildren(...botoes.map(({ botao }) => botao));
+      for (const { item, botao } of botoes) {
         let simbolo = item.simbolo;
         let marca = '';
         let rotulo = item.rotulo;
         if (simbolo === 'rampa') { simbolo = SIMBOLO_DA_RAMPA[direcaoDaRampa]; marca = SETAS[direcaoDaRampa]; }
         if (simbolo === 'plataforma') { simbolo = String(nivelDaPlataforma); marca = simbolo; rotulo += ' ' + nivelDaPlataforma + ' m'; }
-        botao.innerHTML = `<span class="amostraDoBloco" style="background:${CORES_DOS_BLOCOS[simbolo]}">${marca}</span>${rotulo}`;
+        if (simbolo === SIMBOLO_VAZIO) marca = '✕';
+        const fundo = simbolo === SIMBOLO_VAZIO ? '#1a1210' : CORES_DOS_BLOCOS[simbolo];
+        botao.innerHTML = `<span class="amostraDoBloco" style="background:${fundo}">${marca}</span>${rotulo}`;
         botao.classList.toggle('escolhido', !estaNoModoMover && item.simbolo === simboloEscolhido);
       }
     }
+    // Barra dos andares
+    const andar = andares[andarAtual];
+    botaoDoMapa.textContent = '🗺 ' + mapaEditado.nome;
+    nomeDoAndar.textContent = andarAtual === 0 ? 'Andar 0 · chão' : 'Andar ' + andarAtual + ' · base ' + andar.base + ' m';
+    botaoDoAndarDeBaixo.disabled = andarAtual === 0;
+    const ehOMaisAlto = andarAtual === andares.length - 1;
+    botaoDoAndarDeCima.textContent = ehOMaisAlto ? '＋' : '▲';
+    botaoDoAndarDeCima.disabled = ehOMaisAlto && andares.length >= MAXIMO_DE_ANDARES;
+    botaoDeBaixarBase.disabled = !ehAndarDeCima() || andar.base <= 1;
+    botaoDeSubirBase.disabled = !ehAndarDeCima() || andar.base >= BASE_MAXIMA_DOS_ANDARES;
+    botaoDeApagarAndar.disabled = !ehAndarDeCima();
     botaoDoModo.textContent = estaNoModoMover ? '✋ Mover' : (aba === 'pontos' ? '📍 Pôr' : '✏️ Pintar');
     botaoDoPincel.textContent = 'Pincel ' + tamanhoDoPincel + '×' + tamanhoDoPincel;
     botaoDoPincel.disabled = aba === 'pontos';
@@ -222,9 +314,10 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         ? 'Toque num ponto para apagar (início, Capelobo e a última seriema ficam).'
         : 'Toque no mapa para pôr: ' + PONTOS_DE_JOGO[pontoEscolhido].nome + (PONTOS_DE_JOGO[pontoEscolhido].unico ? ' (só um: muda de lugar)' : '') + '.';
     } else {
-      const nome = BLOCOS[simboloAtual()].nome;
+      const nome = (ehAndarDeCima() ? BLOCOS_DOS_ANDARES : BLOCOS)[simboloAtual()].nome;
       const extra = simboloEscolhido === 'rampa' ? ' (sobe para ' + ['o norte', 'o leste', 'o sul', 'o oeste'][direcaoDaRampa] + '; toque de novo para girar)'
-        : simboloEscolhido === 'plataforma' ? ' (toque de novo para subir o nível)' : '';
+        : simboloEscolhido === 'plataforma' ? (ehAndarDeCima() ? ' (de ' + andar.base + ' a ' + (andar.base + nivelDaPlataforma) + ' m; toque de novo para subir)' : ' (toque de novo para subir o nível)')
+          : simboloEscolhido === SIMBOLO_DA_PONTE ? ' (laje fina com o topo em ' + andar.base + ' m)' : '';
       dica.textContent = 'Pintando: ' + nome + extra + '. Dois dedos: mover e zoom.';
     }
   }
@@ -247,7 +340,50 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     centroLinha = quantidadeDeLinhas / 2;
   }
 
+  // Cor (r, g, b de 0 a 255) de cada símbolo, para as imagens dos outros andares
+  const coresEmNumeros = {};
+  const lerCor = (simbolo) => {
+    if (!coresEmNumeros[simbolo]) {
+      const cor = new THREE.Color(CORES_DOS_BLOCOS[simbolo] || '#7e5234');
+      coresEmNumeros[simbolo] = [cor.r * 255, cor.g * 255, cor.b * 255];
+    }
+    return coresEmNumeros[simbolo];
+  };
+
+  // Imagens dos outros andares: embaixo, o bloco mais alto dos andares de baixo, escurecido;
+  // em cima, uma sombra clara onde houver bloco num andar de cima
+  function refazerFantasmas() {
+    fantasmasEstaoVelhos = false;
+    for (const canvasDoFantasma of [canvasDeBaixo, canvasDeCima]) {
+      canvasDoFantasma.width = quantidadeDeColunas;
+      canvasDoFantasma.height = quantidadeDeLinhas;
+    }
+    const contextoDeBaixo = canvasDeBaixo.getContext('2d');
+    const contextoDeCima = canvasDeCima.getContext('2d');
+    const imagemDeBaixo = contextoDeBaixo.createImageData(quantidadeDeColunas, quantidadeDeLinhas);
+    const imagemDeCima = contextoDeCima.createImageData(quantidadeDeColunas, quantidadeDeLinhas);
+    for (let linha = 0; linha < quantidadeDeLinhas; linha++) {
+      for (let coluna = 0; coluna < quantidadeDeColunas; coluna++) {
+        const pixel = (linha * quantidadeDeColunas + coluna) * 4;
+        let simbolo = andares[0].linhas[linha][coluna];
+        for (let numero = 1; numero < andarAtual; numero++) {
+          if (andares[numero].linhas[linha][coluna] !== SIMBOLO_VAZIO) simbolo = andares[numero].linhas[linha][coluna];
+        }
+        const [vermelho, verde, azul] = lerCor(simbolo);
+        imagemDeBaixo.data.set([vermelho * 0.5, verde * 0.5, azul * 0.5, 255], pixel);
+        let temEmCima = false;
+        for (let numero = andarAtual + 1; numero < andares.length; numero++) {
+          if (andares[numero].linhas[linha][coluna] !== SIMBOLO_VAZIO) temEmCima = true;
+        }
+        if (temEmCima) imagemDeCima.data.set([255, 240, 200, 80], pixel);
+      }
+    }
+    contextoDeBaixo.putImageData(imagemDeBaixo, 0, 0);
+    contextoDeCima.putImageData(imagemDeCima, 0, 0);
+  }
+
   function desenhar() {
+    if (fantasmasEstaoVelhos) refazerFantasmas();
     // O canvas muda de tamanho na tela (troca de aba, dica maior): a imagem acompanha, senão
     // ela fica esticada e o toque cai fora do lugar desenhado
     const proporcao = window.devicePixelRatio || 1;
@@ -261,6 +397,12 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     contexto.textAlign = 'center';
     contexto.textBaseline = 'middle';
     contexto.font = 'bold ' + Math.round(escala * 0.6) + 'px sans-serif';
+    // Andar de cima: por baixo, os andares de baixo escurecidos (1 pixel por quadradinho, esticado)
+    if (ehAndarDeCima()) {
+      contexto.imageSmoothingEnabled = false;
+      contexto.drawImage(canvasDeBaixo, origemX, origemY, quantidadeDeColunas * escala, quantidadeDeLinhas * escala);
+      contexto.imageSmoothingEnabled = true;
+    }
     for (let linha = 0; linha < quantidadeDeLinhas; linha++) {
       const y = origemY + linha * escala;
       if (y > canvas.height || y + escala < 0) continue;
@@ -268,6 +410,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         const x = origemX + coluna * escala;
         if (x > canvas.width || x + escala < 0) continue;
         const simbolo = linhas[linha][coluna];
+        if (simbolo === SIMBOLO_VAZIO) continue; // andar de cima: o ar deixa ver o de baixo
         const canvasDaTextura = obterCanvasDaTextura(texturas[linha][coluna]);
         if (canvasDaTextura) {
           contexto.drawImage(canvasDaTextura, x, y, escala + 0.5, escala + 0.5);
@@ -315,9 +458,16 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     contexto.strokeStyle = 'rgba(255, 230, 190, 0.35)';
     contexto.lineWidth = 2;
     contexto.stroke();
-    // Pontos de jogo (os únicos por cima, maiores)
+    // Andares de cima: uma sombra clara por cima
+    if (andarAtual < andares.length - 1) {
+      contexto.imageSmoothingEnabled = false;
+      contexto.drawImage(canvasDeCima, origemX, origemY, quantidadeDeColunas * escala, quantidadeDeLinhas * escala);
+      contexto.imageSmoothingEnabled = true;
+    }
+    // Pontos de jogo (os únicos por cima, maiores); os de outros andares, apagadinhos
     const ordenados = pontos.slice().sort((a, b) => Number(Boolean(PONTOS_DE_JOGO[a[0]].unico)) - Number(Boolean(PONTOS_DE_JOGO[b[0]].unico)));
-    for (const [tipo, coluna, linha] of ordenados) {
+    for (const [tipo, coluna, linha, andarDoPonto] of ordenados) {
+      contexto.globalAlpha = andarDoPonto === andarAtual ? 1 : 0.3;
       const raio = Math.max(PONTOS_DE_JOGO[tipo].unico ? 4.5 : 2.5, escala * (PONTOS_DE_JOGO[tipo].unico ? 0.6 : 0.38));
       const centroX = origemX + (coluna + 0.5) * escala;
       const centroY = origemY + (linha + 0.5) * escala;
@@ -334,6 +484,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         contexto.fillText(PONTOS_DE_JOGO[tipo].letra, centroX, centroY + 1);
       }
     }
+    contexto.globalAlpha = 1;
   }
 
   // ---------- Pintar blocos ----------
@@ -373,7 +524,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   function mexerNosPontos(coluna, linha) {
     if (coluna < 0 || coluna >= quantidadeDeColunas || linha < 0 || linha >= quantidadeDeLinhas) return null;
     const contar = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).length;
-    const noQuadradinho = (ponto) => ponto[1] === coluna && ponto[2] === linha;
+    const noQuadradinho = (ponto) => ponto[1] === coluna && ponto[2] === linha && ponto[3] === andarAtual;
     if (pontoEscolhido === 'apagar') {
       const podeApagar = (ponto) => contar(ponto[0]) > (PONTOS_DE_JOGO[ponto[0]].minimo || 0);
       const alvo = pontos.find((ponto) => noQuadradinho(ponto) && podeApagar(ponto));
@@ -382,22 +533,25 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       return '';
     }
     const regra = PONTOS_DE_JOGO[pontoEscolhido];
+    if (pontoEscolhido === 'capelobo' && ehAndarDeCima()) return 'O Capelobo fica no andar 0 (ainda não sobe andares).';
     if (regra.unico) {
       const unico = pontos.find((ponto) => ponto[0] === pontoEscolhido);
+      if (!unico) return null;
       unico[1] = coluna;
       unico[2] = linha;
+      unico[3] = andarAtual;
       return '';
     }
     if (pontos.some((ponto) => noQuadradinho(ponto) && ponto[0] === pontoEscolhido)) return null;
     if (contar(pontoEscolhido) >= regra.maximo) return 'Máximo de ' + regra.maximo + ' (' + regra.nome + ').';
-    pontos.push([pontoEscolhido, coluna, linha]);
+    pontos.push([pontoEscolhido, coluna, linha, andarAtual]);
     return '';
   }
 
   function guardarMudancas() {
     const mapa = copiarMapa();
-    guardarMapa(ID_DO_MAPA_DO_CERRADO, mapa.linhas, mapa.pontos, mapa.texturas);
-    aoMudarOMapa(ID_DO_MAPA_DO_CERRADO);
+    guardarMapa(mapaEditado.id, mapa.andares, mapa.pontos);
+    aoMudarOMapa(mapaEditado.id);
   }
 
   function lembrarParaDesfazer(copia) {
@@ -484,36 +638,115 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   canvas.addEventListener('pointercancel', soltarDedo);
 
   // ---------- Texto do mapa (copiar e colar) ----------
+  const ehSemTextura = (linhasDeTextura) => linhasDeTextura.every((linha) => [...linha].every((simbolo) => simbolo === SIMBOLO_SEM_TEXTURA));
   const escreverTexto = () => {
     const mapa = copiarMapa();
-    const temTextura = mapa.texturas.some((linha) => [...linha].some((simbolo) => simbolo !== SIMBOLO_SEM_TEXTURA));
-    return mapa.linhas.join('\n') + '\npontos:\n' + mapa.pontos.map((ponto) => ponto.join(' ')).join('\n') +
-      (temTextura ? '\ntexturas:\n' + mapa.texturas.join('\n') : '');
+    const [andarZero, ...deCima] = mapa.andares;
+    let texto = andarZero.linhas.join('\n') + '\npontos:\n' +
+      mapa.pontos.map(([tipo, coluna, linha, andar]) => [tipo, coluna, linha, ...(andar ? [andar] : [])].join(' ')).join('\n');
+    if (!ehSemTextura(andarZero.texturas)) texto += '\ntexturas:\n' + andarZero.texturas.join('\n');
+    deCima.forEach((andar, posicao) => {
+      texto += '\nandar ' + (posicao + 1) + ' base ' + andar.base + ':\n' + andar.linhas.join('\n');
+      if (!ehSemTextura(andar.texturas)) texto += '\ntexturas do andar ' + (posicao + 1) + ':\n' + andar.texturas.join('\n');
+    });
+    return texto;
   };
-  // Devolve { linhas, pontos, texturas } ou null se o texto não for um mapa válido.
-  // Partes que faltarem (sem "pontos:" ou sem "texturas:") ficam como estão agora.
+  // Devolve { andares, pontos } ou null se o texto não for um mapa válido.
+  // Sem "pontos:", ficam os pontos de agora; sem texturas, o andar fica sem textura.
   const lerTexto = (texto) => {
     const todas = texto.split('\n').map((linha) => linha.trim().replace(/^['"]|['"],?$/g, '')).filter((linha) => linha.length > 0);
-    // Separa as partes pelos títulos "pontos:" e "texturas:" (em qualquer ordem)
-    const partes = { blocos: [] };
-    let parteAtual = 'blocos';
+    // Separa as partes pelos títulos
+    const blocosPorAndar = [[]];
+    const texturasPorAndar = [null];
+    const bases = [0];
+    let pontosDoTexto = null;
+    let parteAtual = blocosPorAndar[0];
     for (const linha of todas) {
-      if (linha === 'pontos:' || linha === 'texturas:') {
-        parteAtual = linha.slice(0, -1);
-        partes[parteAtual] = [];
+      const tituloDoAndar = linha.match(/^andar (\d+) base ([\d.]+):$/);
+      const tituloDasTexturas = linha.match(/^texturas do andar (\d+):$/);
+      if (linha === 'pontos:') {
+        pontosDoTexto = [];
+        parteAtual = pontosDoTexto;
+      } else if (linha === 'texturas:') {
+        texturasPorAndar[0] = [];
+        parteAtual = texturasPorAndar[0];
+      } else if (tituloDoAndar) {
+        const numero = Number(tituloDoAndar[1]);
+        if (numero !== blocosPorAndar.length) return null; // andares fora de ordem
+        blocosPorAndar.push([]);
+        texturasPorAndar.push(null);
+        bases.push(Number(tituloDoAndar[2]));
+        parteAtual = blocosPorAndar[numero];
+      } else if (tituloDasTexturas) {
+        const numero = Number(tituloDasTexturas[1]);
+        if (numero < 1 || numero >= blocosPorAndar.length) return null;
+        texturasPorAndar[numero] = [];
+        parteAtual = texturasPorAndar[numero];
       } else {
-        partes[parteAtual].push(linha);
+        parteAtual.push(linha);
       }
     }
-    const atual = copiarMapa();
-    const novosPontos = partes.pontos
-      ? partes.pontos.map((linha) => linha.split(/\s+/)).map(([tipo, coluna, linha]) => [tipo, Number(coluna), Number(linha)])
-      : atual.pontos;
-    const novasTexturas = partes.texturas || atual.texturas;
-    if (!validarLinhas(partes.blocos, quantidadeDeColunas, quantidadeDeLinhas) || !validarPontos(novosPontos, quantidadeDeColunas, quantidadeDeLinhas) ||
-      !validarTexturas(novasTexturas, quantidadeDeColunas, quantidadeDeLinhas)) return null;
-    return { linhas: partes.blocos, pontos: novosPontos, texturas: novasTexturas };
+    const colunas = blocosPorAndar[0][0]?.length;
+    const quantidade = blocosPorAndar[0].length;
+    if (colunas !== quantidadeDeColunas || quantidade !== quantidadeDeLinhas) return null;
+    const novosAndares = conferirAndares(blocosPorAndar.map((linhasDoAndar, numero) => ({
+      base: bases[numero], linhas: linhasDoAndar, texturas: texturasPorAndar[numero] || criarTexturasVazias(colunas, quantidade),
+    })), colunas, quantidade);
+    const novosPontos = pontosDoTexto
+      ? pontosDoTexto.map((linha) => linha.split(/\s+/)).map(([tipo, coluna, linha, andar = '0']) => [tipo, Number(coluna), Number(linha), Number(andar)])
+      : copiarMapa().pontos;
+    if (!novosAndares || !validarPontos(novosPontos, colunas, quantidade, novosAndares.length, temChefe())) return null;
+    return { andares: novosAndares, pontos: novosPontos };
   };
+
+  // ---------- Andares e mapas ----------
+  function mudarDeMapa(proximo) {
+    mapaEditado = proximo;
+    historico.length = 0;
+    andarAtual = 0;
+    usarMapa(lerMapa(mapaEditado.id, mapaEditado.original));
+    ajustarCanvas();
+    enquadrarTudo();
+    atualizarBotoes();
+    desenhar();
+  }
+
+  function criarAndarNovo() {
+    lembrarParaDesfazer(copiarMapa());
+    const baseDoNovo = Math.min(BASE_MAXIMA_DOS_ANDARES, (andares[andares.length - 1].base || 0) + DISTANCIA_ENTRE_ANDARES_NOVOS);
+    andares.push({
+      base: Math.max(1, baseDoNovo),
+      linhas: criarLinhasVazias(quantidadeDeColunas, quantidadeDeLinhas).map((linha) => [...linha]),
+      texturas: criarTexturasVazias(quantidadeDeColunas, quantidadeDeLinhas).map((linha) => [...linha]),
+    });
+    escolherAndar(andares.length - 1);
+    guardarMudancas();
+  }
+
+  // Apaga o andar escolhido: os pontos dele que o mapa precisa descem para o andar 0
+  function apagarAndarAtual() {
+    if (!ehAndarDeCima()) return;
+    lembrarParaDesfazer(copiarMapa());
+    const apagado = andarAtual;
+    andares.splice(apagado, 1);
+    pontos = pontos.filter((ponto) => ponto[3] !== apagado || PONTOS_DE_JOGO[ponto[0]].unico || pontos.filter((outro) => outro[0] === ponto[0]).length <= (PONTOS_DE_JOGO[ponto[0]].minimo || 0));
+    for (const ponto of pontos) {
+      if (ponto[3] === apagado) ponto[3] = 0;
+      else if (ponto[3] > apagado) ponto[3] -= 1;
+    }
+    escolherAndar(apagado - 1);
+    guardarMudancas();
+  }
+
+  function mudarBase(passo) {
+    if (!ehAndarDeCima()) return;
+    const andar = andares[andarAtual];
+    const novaBase = Math.max(1, Math.min(BASE_MAXIMA_DOS_ANDARES, andar.base + passo));
+    if (novaBase === andar.base) return;
+    lembrarParaDesfazer(copiarMapa());
+    andar.base = novaBase;
+    guardarMudancas();
+  }
 
   // ---------- Botões ----------
   function mostrarAvisoDoMais(texto) {
@@ -521,11 +754,12 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   }
   const acoes = {
     voltar: () => aoVoltar(),
-    testar: () => aoTestar(),
+    testar: () => aoTestar(mapaEditado.id),
     desfazer: () => {
       if (historico.length === 0) return;
       usarMapa(historico.pop());
       guardarMudancas();
+      atualizarBotoes();
       desenhar();
     },
     modo: () => {
@@ -561,24 +795,50 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     usarTexto: () => {
       const mapa = lerTexto(caixaDeTexto.value);
       if (!mapa) {
-        mostrarAvisoDoMais('Texto inválido: precisa de ' + quantidadeDeLinhas + ' linhas de ' + quantidadeDeColunas + ' símbolos (0 a 9, ^ > v <, c, . e ~) e, nos pontos, 1 início, 1 Capelobo e pelo menos 1 seriema.');
+        mostrarAvisoDoMais('Texto inválido: precisa de ' + quantidadeDeLinhas + ' linhas de ' + quantidadeDeColunas + ' símbolos em cada andar (andar 0: 0 a 9, ^ > v <, c, . e ~; andares de cima: - = 1 a 9 e ^ > v <) e, nos pontos, 1 início' + (temChefe() ? ', 1 Capelobo' : '') + ' e pelo menos 1 seriema.');
         return;
       }
       lembrarParaDesfazer(copiarMapa());
       usarMapa(mapa);
       guardarMudancas();
+      atualizarBotoes();
       desenhar();
       mostrarAvisoDoMais('Mapa trocado pelo texto.');
     },
     original: () => {
       if (!window.confirm('Voltar ao mapa original? (dá para desfazer)')) return;
       lembrarParaDesfazer(copiarMapa());
-      apagarMapaEditado(ID_DO_MAPA_DO_CERRADO);
-      aoMudarOMapa(ID_DO_MAPA_DO_CERRADO);
-      usarMapa(MAPA_ORIGINAL_DO_CERRADO);
+      apagarMapaEditado(mapaEditado.id);
+      aoMudarOMapa(mapaEditado.id);
+      usarMapa(lerMapa(mapaEditado.id, mapaEditado.original));
+      atualizarBotoes();
       desenhar();
       mostrarAvisoDoMais('Voltou ao original.');
     },
+    apagarAndar: () => {
+      if (!ehAndarDeCima() || !window.confirm('Apagar o andar ' + andarAtual + '? (dá para desfazer)')) return;
+      apagarAndarAtual();
+      atualizarBotoes();
+      desenhar();
+      mais.hidden = true;
+    },
+    trocarMapa: () => {
+      const indice = MAPAS_EDITAVEIS.indexOf(mapaEditado);
+      mudarDeMapa(MAPAS_EDITAVEIS[(indice + 1) % MAPAS_EDITAVEIS.length]);
+    },
+    andarDeBaixo: () => { escolherAndar(andarAtual - 1); atualizarBotoes(); desenhar(); },
+    andarDeCima: () => {
+      if (andarAtual === andares.length - 1) {
+        if (andares.length >= MAXIMO_DE_ANDARES) return;
+        criarAndarNovo();
+      } else {
+        escolherAndar(andarAtual + 1);
+      }
+      atualizarBotoes();
+      desenhar();
+    },
+    baixarBase: () => { mudarBase(-1); atualizarBotoes(); },
+    subirBase: () => { mudarBase(1); atualizarBotoes(); },
   };
   painel.addEventListener('click', (evento) => {
     const botao = evento.target.closest('[data-acao]');
@@ -600,7 +860,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       definirJoystickHabilitado(false);
       painel.hidden = false;
       mais.hidden = true;
-      usarMapa(lerMapaDoCerrado());
+      usarMapa(lerMapa(mapaEditado.id, mapaEditado.original));
       ajustarCanvas();
       if (!jaEnquadrou) {
         enquadrarTudo();

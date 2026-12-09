@@ -42,11 +42,12 @@
 
 ## Mundo
 - [x] 18. Mapa grande do Cerrado com quadrantes, caminhos, cavernas, morros e arenas.
-- [ ] 19. Demais biomas e chefes, um por vez.
+- [x] 19. Mapas verticais com andares (estilo plataforma 3D): blocos que flutuam, pontes, passar por baixo, subir bem alto, sombra embaixo do jogador, editor com andares e o mapa Treino vertical (GDD 13.1.2).
+- [ ] 20. Demais biomas e chefes, um por vez.
 
 ## Arte e publicação
-- [ ] 20. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
-- [ ] 21. Tela de título no estilo pôster com aerógrafo.
-- [ ] 22. PWA: manifest, service worker, ícones e funcionamento offline.
-- [ ] 23. Revisão de desempenho em celular intermediário.
-- [ ] 24. Empacotar no PWABuilder e preparar o teste fechado da Google Play.
+- [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
+- [ ] 22. Tela de título no estilo pôster com aerógrafo.
+- [ ] 23. PWA: manifest, service worker, ícones e funcionamento offline.
+- [ ] 24. Revisão de desempenho em celular intermediário.
+- [ ] 25. Empacotar no PWABuilder e preparar o teste fechado da Google Play.

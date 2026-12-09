@@ -70,10 +70,13 @@ html, body {
   box-shadow: 0 0 8px #29e6ff, inset 0 0 6px #29e6ff;
   pointer-events: none;
   transform: scale(1);
-  transition: transform 0.2s ease-out, opacity 0.2s;
+  transition: transform 0.2s ease-out, opacity 0.2s, border-color 0.15s, box-shadow 0.15s;
 }
+/* Toque segurado: cresce um pouquinho e fica vermelho neon (igual à seta do deslize) */
 #circuloDoToque.segurando {
   transform: scale(1.6);
+  border-color: #ff2e4d;
+  box-shadow: 0 0 8px #ff2e4d, inset 0 0 6px #ff2e4d;
 }
 #circuloDoToque.sumindo {
   opacity: 0;
@@ -1505,6 +1508,25 @@ html, body {
 #editorDeMapa .botaoDeTestar {
   color: #0b0614;
   background: #3dff8a;
+}
+/* Andares (etapa 19): mapa, andar de baixo/de cima e a base do andar */
+.barraDosAndares {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#editorDeMapa .barraDosAndares button {
+  padding: 0 6px;
+}
+#editorDeMapa .barraDosAndares [data-acao="trocarMapa"] {
+  flex: 1.4;
+  font-size: 12px;
+}
+.nomeDoAndar {
+  flex: 1.3;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.15em;
 }
 .dicaDoEditor {
   min-height: 2.4em;

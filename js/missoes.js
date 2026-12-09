@@ -57,8 +57,12 @@ export const TUTORIAIS = [
 
 // Treino livre (mapa de teste sem objetivo). Não conta para o desbloqueio.
 export const TREINO = { id: 'treino', tipo: 'treino', nome: 'Treino', idDoMapa: 'mapaDeTeste', quantidade: 0 };
-// Testar o mapa feito no editor de mapa: treino livre no mapa do Cerrado (não conta para nada)
+// Testar o mapa feito no editor de mapa: treino livre no mapa que está no editor (não conta
+// para nada; principal.js troca o idDoMapa pelo mapa que está sendo editado)
 export const TESTE_DO_MAPA = { id: 'testeDoMapa', tipo: 'treino', nome: 'Teste do mapa', idDoMapa: 'cerrado', quantidade: 0 };
+// Treino vertical (etapa 19): mapa pequeno com torre, ponte e degraus no ar, para treinar os
+// andares. Fica no Quadro de missões; não conta para o desbloqueio.
+export const TREINO_VERTICAL = { id: 'treinoVertical', tipo: 'treino', nome: 'Treino vertical', idDoMapa: 'treinoVertical', quantidade: 0, icone: '🗼' };
 
 export function escreverEstrelas(quantidade) {
   return '★'.repeat(quantidade);

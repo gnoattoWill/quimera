@@ -1,14 +1,18 @@
 // Mapas editados no celular (editor de mapa, telaDoEditorDeMapa.js): guardados no localStorage,
-// separados do save dos tanques. Cada mapa tem as linhas de texto da grade (gradeDoMapa.js), os
-// pontos de jogo ([tipo, coluna, linha]) e as texturas dos topos (texturasDoMapa.js).
+// separados do save dos tanques. Cada mapa tem os andares (gradeDoMapa.js; o andar 0 é o chão
+// e os de cima têm uma base em metros), cada um com as linhas de texto e as texturas dos topos
+// (texturasDoMapa.js), e os pontos de jogo ([tipo, coluna, linha, andar]).
 // Se não houver cópia editada (ou ela estiver estragada), vale o desenho original do jogo.
-import { validarLinhas, validarPontos } from './gradeDoMapa.js';
+import {
+  validarLinhas, validarPontos, validarLinhasDoAndar, validarBase, MAXIMO_DE_ANDARES,
+} from './gradeDoMapa.js';
 import { validarTexturas, criarTexturasVazias, limparTexturasAntigas } from './texturasDoMapa.js';
 
 const CHAVE_DOS_MAPAS = 'quimera.mapas';
 // Versões: 1 = só as linhas (tinha o bloco Parede '#'); 2 = linhas + pontos de jogo, sem parede;
-// 3 = + texturas (mapas da versão 2 ficam sem textura)
-const VERSAO_DOS_MAPAS = 3;
+// 3 = + texturas (mapas da versão 2 ficam sem textura); 4 = andares (etapa 19): o desenho
+// antigo vira o andar 0
+const VERSAO_DOS_MAPAS = 4;
 
 // Leva um mapa guardado numa versão antiga para a atual
 function migrarMapasAntigos(guardado, pontosOriginaisPorMapa) {
@@ -26,6 +30,14 @@ function migrarMapasAntigos(guardado, pontosOriginaisPorMapa) {
     // Texturas chegaram: os mapas antigos ficam sem textura (lerMapa completa o que faltar)
     guardado.versao = 3;
   }
+  if (guardado.versao === 3) {
+    // Andares chegaram: o desenho de antes vira o andar 0 (os pontos ficam no andar 0)
+    for (const [idDoMapa, mapa] of Object.entries(guardado.mapas)) {
+      if (!mapa) continue;
+      guardado.mapas[idDoMapa] = { andares: [{ base: 0, linhas: mapa.linhas, texturas: mapa.texturas }], pontos: mapa.pontos };
+    }
+    guardado.versao = 4;
+  }
   return guardado;
 }
 
@@ -39,26 +51,57 @@ function lerTudo(pontosOriginaisPorMapa = {}) {
   return { versao: VERSAO_DOS_MAPAS, mapas: {} };
 }
 
-// O mapa: a cópia editada, se existir e for válida, senão o original.
-// original: { linhas, pontos, texturas (opcional) }. Devolve { linhas, pontos, texturas }.
-export function lerMapa(idDoMapa, original) {
-  const mapa = lerTudo({ [idDoMapa]: original.pontos }).mapas[idDoMapa];
-  const colunas = original.linhas[0].length;
-  const quantidadeDeLinhas = original.linhas.length;
-  // Texturas que saíram do jogo (tijolo, madeira, lama, folhas) viram "sem textura"
-  const texturasOuVazias = (texturas) => {
-    const limpas = Array.isArray(texturas) ? limparTexturasAntigas(texturas) : texturas;
-    return validarTexturas(limpas, colunas, quantidadeDeLinhas) ? limpas : criarTexturasVazias(colunas, quantidadeDeLinhas);
-  };
-  if (mapa && validarLinhas(mapa.linhas, colunas, quantidadeDeLinhas) && validarPontos(mapa.pontos, colunas, quantidadeDeLinhas)) {
-    return { linhas: mapa.linhas.slice(), pontos: mapa.pontos.map((ponto) => ponto.slice()), texturas: texturasOuVazias(mapa.texturas) };
+// Copia os andares, conferindo cada um; devolve null se algum estiver estragado.
+// Texturas que saíram do jogo ou estragadas viram "sem textura".
+export function conferirAndares(andares, colunas, quantidadeDeLinhas) {
+  if (!Array.isArray(andares) || andares.length < 1 || andares.length > MAXIMO_DE_ANDARES) return null;
+  const copia = [];
+  for (let numero = 0; numero < andares.length; numero++) {
+    const andar = andares[numero];
+    if (!andar) return null;
+    const linhasValidas = numero === 0 ? validarLinhas(andar.linhas, colunas, quantidadeDeLinhas) : validarLinhasDoAndar(andar.linhas, colunas, quantidadeDeLinhas);
+    if (!linhasValidas || (numero > 0 && !validarBase(andar.base))) return null;
+    const limpas = Array.isArray(andar.texturas) ? limparTexturasAntigas(andar.texturas) : null;
+    copia.push({
+      base: numero === 0 ? 0 : andar.base,
+      linhas: andar.linhas.slice(),
+      texturas: validarTexturas(limpas, colunas, quantidadeDeLinhas) ? limpas : criarTexturasVazias(colunas, quantidadeDeLinhas),
+    });
   }
-  return { linhas: original.linhas.slice(), pontos: original.pontos.map((ponto) => ponto.slice()), texturas: texturasOuVazias(original.texturas) };
+  return copia;
 }
 
-export function guardarMapa(idDoMapa, linhas, pontos, texturas) {
+// O original de um mapa no formato com andares (aceita também o formato antigo { linhas, texturas })
+function normalizarOriginal(original) {
+  return original.andares ? original.andares : [{ base: 0, linhas: original.linhas, texturas: original.texturas }];
+}
+
+// O mapa: a cópia editada, se existir e for válida, senão o original.
+// original: { andares: [{ base, linhas, texturas }], pontos, temChefe } (ou { linhas, pontos, texturas }).
+// Devolve { andares: [{ base, linhas, texturas }], pontos }.
+export function lerMapa(idDoMapa, original) {
+  const mapa = lerTudo({ [idDoMapa]: original.pontos }).mapas[idDoMapa];
+  const andaresOriginais = normalizarOriginal(original);
+  const colunas = andaresOriginais[0].linhas[0].length;
+  const quantidadeDeLinhas = andaresOriginais[0].linhas.length;
+  const temChefe = original.temChefe !== false;
+  if (mapa) {
+    const andares = conferirAndares(mapa.andares, colunas, quantidadeDeLinhas);
+    if (andares && validarPontos(mapa.pontos, colunas, quantidadeDeLinhas, andares.length, temChefe)) {
+      return { andares, pontos: mapa.pontos.map((ponto) => ponto.slice()) };
+    }
+  }
+  return { andares: conferirAndares(andaresOriginais, colunas, quantidadeDeLinhas), pontos: original.pontos.map((ponto) => ponto.slice()) };
+}
+
+// andares: [{ base, linhas, texturas }]
+export function guardarMapa(idDoMapa, andares, pontos) {
   const tudo = lerTudo();
-  tudo.mapas[idDoMapa] = { linhas: linhas.slice(), pontos: pontos.map((ponto) => ponto.slice()), texturas: texturas.slice() };
+  tudo.mapas[idDoMapa] = {
+    andares: andares.map((andar) => ({ base: andar.base, linhas: andar.linhas.slice(), texturas: andar.texturas.slice() })),
+    pontos: pontos.map((ponto) => ponto.slice()),
+  };
+  tudo.versao = VERSAO_DOS_MAPAS;
   localStorage.setItem(CHAVE_DOS_MAPAS, JSON.stringify(tudo));
 }
 
