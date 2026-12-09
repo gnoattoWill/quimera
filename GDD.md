@@ -173,7 +173,8 @@
 
 ## 5. Controles
 - **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte. Nas missões a câmera fica atrás e acima do personagem; no HUB ela fica no centro da sala olhando para o lugar atual (ver 3.1), e o chão curva na direção para onde ela olha.
-- **Movimento (só nas missões):** em 360°, com um **joystick flutuante** que aparece onde o dedo encosta, em qualquer parte da tela. No HUB não se anda livre: troca-se de lugar (ver 3.1).
+- **Movimento (só nas missões):** em 360°, com um **joystick flutuante** que começa onde o dedo encosta, em qualquer parte da tela. No HUB não se anda livre: troca-se de lugar (ver 3.1).
+- **Visual dos gestos nas missões** (decisão do dono, `js/entrada.js`): no lugar do círculo do joystick, uma **seta de neon** vai do ponto onde o dedo encostou (A) até onde ele está (B). **Azul neon** arrastando (joystick); **vermelho neon** quando, soltando agora, o gesto vira **deslize** (rápido e comprido; ver 5.3). Ao soltar, a seta some em 0,2 s (vermelha, se saiu um deslize). **Tocar** mostra um **círculo pequeno** azul no ponto do toque; **segurando**, ele **cresce um pouquinho**. Nos menus e no HUB não aparece.
 
 ### 5.0 Zoom da câmera (pinça)
 - Funciona **só nas missões** (no HUB a câmera de cada lugar é fixa).
@@ -217,7 +218,7 @@
 ### 5.2.1 Escalada, pulo da parede e ataque aéreo (decisão do dono)
 Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), poses em `js/animacaoDoPersonagem.js`.
 - **Escalar:** correndo contra uma parede mais alta que um degrau (beirada de plataforma ou lado de rampa) por **0,3 s**, o personagem agarra a parede, vira de frente para ela e **sobe enquanto o joystick apontar para a parede** (2,2 m/s). Com o joystick para outro lado, fica pendurado. Só o jogador escala.
-- **Stamina** (decisão do dono: gasta mais): subir gasta 32 por segundo (a barra cheia dá ~3 s, ~7 m); pendurado gasta 14. A stamina não volta na parede. **Sem stamina, escorrega e cai.** Precisa de pelo menos 15 para agarrar.
+- **Stamina** (decisão do dono: gasta mais): subir gasta 45 por segundo (a barra cheia dá ~2,2 s, ~5 m); pendurado gasta 20. A stamina não volta na parede. **Sem stamina, escorrega e cai.** Precisa de pelo menos 15 para agarrar.
 - **Topo:** quando a beirada chega ao alcance das mãos, ele sobe nela (0,45 s) e fica em pé lá em cima.
 - **Pulo da parede:** **soltou o dedo** na parede, ele se empurra para trás e para cima, **gira e fica virado para o lado oposto** à parede, e cai com gravidade.
 - **No ar** (pulo da parede, ataque pesado, queda): o joystick move o personagem e, encostando numa parede alta com o joystick apontando para ela, ele **agarra na hora**, sem precisar correr contra ela (decisão do dono). Agarrar no meio do ataque pesado termina o golpe.
