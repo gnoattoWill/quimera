@@ -2,7 +2,7 @@
 // (o NPC fica na metade esquerda da tela, com zoom).
 // Cada NPC cuida de uma parte do jogo:
 // - Ferreiro: forjar facões novos (com partes de chefe, armas.js) e melhorar;
-// - Baú de armas (na Carroça-laboratório, ao lado dos tanques): escolher a arma de cada mão;
+// - Baú de armas (na Tenda-laboratório, ao lado dos tanques): escolher a arma de cada mão;
 // - Cozinheiro: montar o prato com até 3 ingredientes (itens.js), comido na hora (vale a próxima missão);
 // - Quadro de missões: o cartão da missão (com o ícone do alvo) → partir; e o editor de mapa;
 // Pessoas têm Conversar (a lista some, o NPC vai para o centro e fala uma frase por vez).

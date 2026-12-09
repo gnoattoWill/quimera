@@ -1,13 +1,13 @@
 // Lugares do HUB (GDD 3.1): o acampamento é dividido em lugares fixos, um por tela, em CÍRCULO
 // em volta da fogueira. Arrastar o dedo para os lados gira a câmera até o lugar vizinho
 // (do último volta ao primeiro). Cada lugar tem 1 NPC (npcs.js):
-// - Carroça-laboratório: os 3 tanques (hub.js) dentro de uma carroça coberta e o Baú de armas;
+// - Tenda-laboratório: os 3 tanques (hub.js) dentro de uma tenda grande e o Baú de armas;
 // - Poleiro da harpia: o Quadro de missões num poste, com a águia-harpia pousada em cima;
 // - Barraca do Ferreiro (forja e bigorna) e Barraca do Cozinheiro (fogão e caldeirão).
 // Entre os lugares ficam barraquinhas e varais de enfeite.
 //
 // Liberação aos poucos (GDD 3.2): NPC não liberado fica escondido, e lugar sem nenhum NPC
-// liberado também (a Carroça sempre aparece). Os lugares que aparecem se dividem por igual
+// liberado também (a Tenda-laboratório sempre aparece). Os lugares que aparecem se dividem por igual
 // no círculo: organizarLugares() refaz os ângulos, gira o cenário de cada lugar e move os NPCs.
 //
 // Geometria: cada lugar tem um ângulo. "frente" é a direção do centro até o lugar, no chão.
@@ -24,12 +24,12 @@ import { juntarPecasParadas } from './juntarPecas.js';
 // angulo: muda em organizarLugares (posição no círculo × ângulo entre os lugares que aparecem).
 // ladoDoNpc: -1 o NPC fica à esquerda do personagem, 1 à direita.
 export const LUGARES_DO_HUB = [
-  { id: 'carroca', nome: 'Carroça-laboratório', npcs: ['bauDeArmas'], ladoDoNpc: -1, angulo: 0 },
+  { id: 'tendaLaboratorio', nome: 'Tenda-laboratório', npcs: ['bauDeArmas'], ladoDoNpc: -1, angulo: 0 },
   { id: 'poleiro', nome: 'Poleiro da harpia', npcs: ['quadroDeMissoes'], ladoDoNpc: 1, angulo: 0 },
   { id: 'barracaDoFerreiro', nome: 'Barraca do Ferreiro', npcs: ['ferreiro'], ladoDoNpc: -1, angulo: 0 },
   { id: 'barracaDoCozinheiro', nome: 'Barraca do Cozinheiro', npcs: ['cozinheiro'], ladoDoNpc: 1, angulo: 0 },
 ];
-export const INDICE_DOS_TANQUES = 0; // a carroça com os tanques fica em -z (hub.js), ângulo 0 (sempre a 1ª)
+export const INDICE_DOS_TANQUES = 0; // a tenda com os tanques fica em -z (hub.js), ângulo 0 (sempre a 1ª)
 export const INDICE_DO_POLEIRO = 1;
 
 // Índices (em LUGARES_DO_HUB) dos lugares que aparecem agora, na ordem do círculo.
@@ -97,7 +97,7 @@ export function criarLugaresDoHub(cena) {
     return npc;
   }));
   const criadoresDoCenario = {
-    carroca: criarCenarioDaCarroca,
+    tendaLaboratorio: criarCenarioDaTendaLaboratorio,
     poleiro: criarCenarioDoPoleiro,
     barracaDoFerreiro: criarCenarioDaBarracaDoFerreiro,
     barracaDoCozinheiro: criarCenarioDaBarracaDoCozinheiro,
@@ -412,61 +412,77 @@ function criarCenarioDaBarracaDoCozinheiro(grupo, angulo) {
   grupo.add(lampiao);
 }
 
-// Carroça-laboratório: os 3 tanques (hub.js, em x = -2,5, 0 e 2,5; z = -8) ficam em cima
-// do assoalho de uma carroça coberta, com rodas grandes, aros de madeira e a lona em arco.
-// Montada no ângulo 0 (os tanques nunca saem de lá).
-function criarCenarioDaCarroca(grupo, angulo) {
-  const carroca = new THREE.Group();
+// Tenda-laboratório (versão 0.19.16, no lugar da carroça): um pavilhão grande de lona listrada
+// sobre os 3 tanques (hub.js, em x = -2,5, 0 e 2,5; z = -8). Fundo e lados fechados, frente
+// aberta com as cortinas amarradas nos cantos, sanefa (franja de lona) na beira, 2 mastros
+// que furam a cumeeira com flâmulas, bandeirolas entre eles e lampiões nos postes da frente.
+// Montada com a frente em +z, no ângulo 0 (os tanques nunca saem de lá).
+function criarCenarioDaTendaLaboratorio(grupo, angulo) {
+  const tenda = new THREE.Group();
   const madeira = 0x7a5432;
   const madeiraEscura = 0x5a3a22;
-  const metadeDoComprimento = 4.3;
-  const metadeDaLargura = 1.7;
-  const alturaDoArco = 3.55;
-  adicionarPeca(carroca, 'hub-assoalho', () => criarBloco(metadeDoComprimento * 2, 0.05, metadeDaLargura * 2, 0.05), madeira);
-  // Tábua de trás (o lado da frente fica aberto para os tanques aparecerem)
-  adicionarPeca(carroca, 'hub-tabuaDeTras', () => criarBloco(metadeDoComprimento * 2, 0.55, 0.1, 0.02), madeiraEscura, 0, 0.05, -metadeDaLargura + 0.05);
-  // Rodas: aro escuro e miolo claro com o cubo de latão, viradas para os lados
-  const criarDisco = (raio, espessura) => criarPecaPorAneis([
-    { y: -espessura, pontos: anelRedondo(10, raio, raio) },
-    { y: espessura, pontos: anelRedondo(10, raio, raio) },
-  ]);
-  for (const ladoX of [-1, 1]) {
-    for (const ladoZ of [-1, 1]) {
-      const roda = new THREE.Group();
-      roda.position.set(ladoX * (metadeDoComprimento - 0.75), 0.78, ladoZ * (metadeDaLargura + 0.12));
-      roda.rotation.x = Math.PI / 2;
-      adicionarPeca(roda, 'hub-aroDaRoda', () => criarDisco(0.78, 0.06), madeiraEscura);
-      adicionarCasca(roda, criarDisco(0.6, 0.075), madeira);
-      adicionarCasca(roda, criarDisco(0.16, 0.12), 0xc8963a);
-      carroca.add(roda);
+  const lona = 0xe8dcc0;
+  const listra = 0xa04a3a;
+  const metadeDaLargura = 4.6;
+  const frente = 2.2;
+  const fundo = -2.4;
+  const alturaDaBeira = 3.7;
+  const alturaDaCumeeira = 5.2;
+  const zDaCumeeira = -0.3;
+  const sobra = 0.3; // o telhado passa um pouco das paredes
+  // Paredes: fundo e os 2 lados (pentágonos até a cumeeira)
+  adicionarCasca(tenda, criarFolha([
+    [-metadeDaLargura, 0, fundo], [metadeDaLargura, 0, fundo], [metadeDaLargura, alturaDaBeira, fundo], [-metadeDaLargura, alturaDaBeira, fundo],
+  ]), lona);
+  for (const lado of [-1, 1]) {
+    const x = lado * metadeDaLargura;
+    adicionarCasca(tenda, criarFolha([
+      [x, 0, fundo], [x, alturaDaBeira, fundo], [x, alturaDaCumeeira, zDaCumeeira], [x, alturaDaBeira, frente], [x, 0, frente],
+    ]), lona);
+  }
+  // Telhado em gomos listrados (lona e vermelho), dos 2 lados da cumeeira
+  const gomos = 8;
+  for (let i = 0; i < gomos; i++) {
+    const x0 = -metadeDaLargura - sobra + ((metadeDaLargura + sobra) * 2 * i) / gomos;
+    const x1 = -metadeDaLargura - sobra + ((metadeDaLargura + sobra) * 2 * (i + 1)) / gomos;
+    const cor = i % 2 === 0 ? lona : listra;
+    for (const [zDaBeira, alturaDaPonta] of [[frente + sobra, alturaDaBeira - 0.15], [fundo - sobra, alturaDaBeira - 0.15]]) {
+      adicionarCasca(tenda, criarFolha([
+        [x0, alturaDaPonta, zDaBeira], [x1, alturaDaPonta, zDaBeira], [x1, alturaDaCumeeira, zDaCumeeira], [x0, alturaDaCumeeira, zDaCumeeira],
+      ]), cor);
     }
   }
-  // Postes dos cantos, aros de madeira e a lona em arco por cima
-  for (const ladoX of [-1, 1]) {
-    for (const ladoZ of [-1, 1]) {
-      adicionarPeca(carroca, 'hub-posteDaCarroca', () => criarBloco(0.12, alturaDoArco, 0.12, 0.02), madeiraEscura, ladoX * (metadeDoComprimento - 0.06), 0.05, ladoZ * (metadeDaLargura - 0.02));
-    }
+  // Sanefa: franja de pontas na beira da frente, alternando as cores
+  adicionarBandeirolas(tenda, [-metadeDaLargura - sobra, alturaDaBeira - 0.12, frente + sobra + 0.01], [metadeDaLargura + sobra, alturaDaBeira - 0.12, frente + sobra + 0.01], 14, [listra, lona]);
+  // Postes dos cantos da frente, com as cortinas amarradas e um lampião em cada
+  for (const lado of [-1, 1]) {
+    const x = lado * (metadeDaLargura - 0.05);
+    adicionarPeca(tenda, 'hub-posteDaTenda', () => criarBloco(0.14, alturaDaBeira, 0.14, 0.02), madeiraEscura, x, 0, frente);
+    adicionarCasca(tenda, criarFolha([
+      [x, alturaDaBeira - 0.1, frente + 0.08], [x - lado * 1.3, alturaDaBeira - 0.1, frente + 0.08], [x - lado * 0.1, 1.2, frente + 0.12], [x, 0.9, frente + 0.1],
+    ]), lona);
+    adicionarCasca(tenda, criarFolha([
+      [x - lado * 0.05, 1.35, frente + 0.14], [x - lado * 0.35, 1.25, frente + 0.14], [x - lado * 0.3, 1.1, frente + 0.14], [x - lado * 0.02, 1.2, frente + 0.14],
+    ]), listra);
+    adicionarLampiao(tenda, x + lado * 0.15, 2.4, frente + 0.12);
   }
-  for (const posicaoX of [-metadeDoComprimento + 0.06, -1.25, 1.25, metadeDoComprimento - 0.06]) {
-    adicionarCasca(carroca, criarArco(metadeDaLargura + 0.1, metadeDaLargura - 0.02, alturaDoArco, posicaoX - 0.08, posicaoX + 0.08), madeiraEscura);
+  // Mastros que furam a cumeeira, com flâmulas no alto e bandeirolas entre eles
+  const alturaDoMastro = 6.4;
+  for (const lado of [-1, 1]) {
+    const x = lado * 2.5;
+    adicionarPeca(tenda, 'hub-mastroDaTenda', () => criarBloco(0.16, alturaDoMastro, 0.16, 0.03), madeiraEscura, x, 0, zDaCumeeira);
+    adicionarCasca(tenda, criarFolha([
+      [x, alturaDoMastro - 0.05, zDaCumeeira], [x, alturaDoMastro - 0.4, zDaCumeeira], [x + 1.0, alturaDoMastro - 0.2, zDaCumeeira],
+    ]), lado < 0 ? listra : 0xd0a030);
   }
-  // Lona só na metade de trás; a da frente fica enrolada no alto (os tanques aparecem inteiros)
-  adicionarCasca(carroca, criarArco(metadeDaLargura + 0.06, metadeDaLargura, alturaDoArco, -metadeDoComprimento + 0.15, metadeDoComprimento - 0.15, 5, Math.PI * 0.45, Math.PI), 0xe0d2b0);
-  const pontoDoRolo = [Math.cos(Math.PI * 0.45) * (metadeDaLargura + 0.1), alturaDoArco + Math.sin(Math.PI * 0.45) * (metadeDaLargura + 0.1)];
-  adicionarPeca(carroca, 'hub-roloDaLona', () => criarPecaPorAneis3D([
-    { pontos: anelRedondo(7, 0.16, 0.16).map(([z, y]) => [-metadeDoComprimento + 0.15, y, z]) },
-    { pontos: anelRedondo(7, 0.16, 0.16).map(([z, y]) => [metadeDoComprimento - 0.15, y, z]) },
-  ]), 0xd0c098, 0, pontoDoRolo[1], pontoDoRolo[0]);
-  // Varais (onde se atrela o animal), saindo para a direita
-  for (const ladoZ of [-1, 1]) {
-    adicionarPeca(carroca, 'hub-varal', () => criarBloco(2.2, 0.09, 0.09, 0.02), madeiraEscura, metadeDoComprimento + 1.0, 0.55, ladoZ * 0.55);
-  }
-  // Lampiões pendurados nos postes da frente
-  for (const ladoX of [-1, 1]) adicionarLampiao(carroca, ladoX * (metadeDoComprimento + 0.05), 2.3, metadeDaLargura + 0.1);
-  colocarNoLugar(carroca, angulo, 8.0, 0);
-  grupo.add(carroca);
+  adicionarBandeirolas(tenda, [-2.5, alturaDoMastro - 0.5, zDaCumeeira], [2.5, alturaDoMastro - 0.5, zDaCumeeira], 8, [0xd0a030, listra, 0x3a7a8a]);
+  // Tapete grande embaixo dos tanques
+  adicionarCasca(tenda, criarBloco(8.4, 0.03, 3.8, 0.12), 0x3a2028, 0, 0.02, -0.1);
+  adicionarCasca(tenda, criarBloco(7.8, 0.035, 3.2, 0.12), 0x7a3a34, 0, 0.02, -0.1);
+  colocarNoLugar(tenda, angulo, 8.0, 0);
+  grupo.add(tenda);
 
-  // Caixotes e barril do lado da carroça
+  // Caixotes e barril do lado da tenda
   const cargas = new THREE.Group();
   adicionarPeca(cargas, 'hub-caixote', criarCaixote, 0x9a7040, 0, 0, 0);
   adicionarPeca(cargas, 'hub-caixote', criarCaixote, 0x8a6030, 0.1, 0.6, 0.05);

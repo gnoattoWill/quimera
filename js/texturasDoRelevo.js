@@ -105,60 +105,6 @@ function montarSvgDoCipo() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${formas.join('')}</svg>`;
 }
 
-// ---------- Árvore do Cerrado em billboard (arvores.js), no mesmo estilo (versão 0.19.13) ----------
-// Desenho de 100 de largura por alturaDoDesenho. Tronco torto com 2 galhos e copa de bolas
-// juntas, em 3 tons (sombra, meio, luz), contorno escuro grosso e um brilho branco, como a rocha.
-const PONTOS_DO_TRONCO = [
-  [44, 138], [41, 118], [44, 100], [38, 84], [28, 70], [33, 65], [43, 77], [48, 64],
-  [56, 72], [68, 60], [72, 65], [58, 82], [54, 100], [58, 118], [57, 138],
-];
-const BOLAS_DA_COPA = [
-  [50, 46, 25], [28, 54, 17], [72, 54, 18], [36, 35, 17], [64, 34, 18], [50, 26, 16], [17, 60, 10], [84, 60, 10],
-];
-const pontosEmTexto = (pontos) => pontos.map(([x, y]) => casas(x) + ',' + casas(y)).join(' ');
-const bolas = (aumento, deslocamentoX, deslocamentoY, proporcao, cor, extra = '') => BOLAS_DA_COPA
-  .map(([x, y, raio]) => `<circle cx="${casas(x + deslocamentoX)}" cy="${casas(y + deslocamentoY)}" r="${casas(raio * proporcao + aumento)}" fill="${cor}"${extra}/>`).join('');
-
-export function montarSvgDaArvore(alturaDoDesenho) {
-  const tronco = pontosEmTexto(PONTOS_DO_TRONCO);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${alturaDoDesenho}">
-  <defs>
-    <clipPath id="tronco"><polygon points="${tronco}"/></clipPath>
-    <clipPath id="copa">${bolas(0, 0, 0, 1, '#000')}</clipPath>
-  </defs>
-  <polygon points="${tronco}" fill="${CONTORNO}" stroke="${CONTORNO}" stroke-width="6" stroke-linejoin="round"/>
-  ${bolas(3, 0, 0, 1, CONTORNO)}
-  <polygon points="${tronco}" fill="#7a5034"/>
-  <g clip-path="url(#tronco)">
-    <rect x="51" y="0" width="50" height="${alturaDoDesenho}" fill="#563421"/>
-    <path d="M44 132 L42 116 L45 100" stroke="#a8764c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-  </g>
-  ${bolas(0, 0, 0, 1, '#5b7030')}
-  <g clip-path="url(#copa)">
-    ${bolas(0, -4, -5, 0.8, '#7f9a3a')}
-    ${bolas(0, -7, -9, 0.45, '#a3b852')}
-  </g>
-  <path d="M26 30 Q32 22 41 22" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-  <path d="M55 17 Q60 13 66 15" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-  ${[[42, 52], [62, 46], [28, 60], [74, 61], [50, 38]].map(([x, y]) => `<path d="M${x - 4} ${y - 2} Q${x} ${y + 3} ${x + 4} ${y - 2}" stroke="${CONTORNO}" stroke-width="2" fill="none" stroke-linecap="round"/>`).join('')}
-</svg>`;
-}
-
-// Toco: pé do tronco cortado, madeira clara no corte e farpas
-export function montarSvgDoToco(alturaDoDesenho) {
-  const contorno = [[22, 100], [26, 40], [32, 22], [40, 34], [48, 12], [56, 30], [64, 16], [70, 38], [76, 100]]
-    .map(([x, y]) => [x, (y * alturaDoDesenho) / 100]);
-  const pontos = pontosEmTexto(contorno);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${alturaDoDesenho}">
-  <defs><clipPath id="toco"><polygon points="${pontos}"/></clipPath></defs>
-  <polygon points="${pontos}" fill="#7a5034" stroke="${CONTORNO}" stroke-width="7" stroke-linejoin="round"/>
-  <g clip-path="url(#toco)">
-    <rect x="50" y="0" width="50" height="${alturaDoDesenho}" fill="#563421"/>
-    <rect x="0" y="0" width="100" height="${casas(alturaDoDesenho * 0.4)}" fill="#e0b880"/>
-  </g>
-</svg>`;
-}
-
 // Desenho que repete sem emenda: as formas são desenhadas 9 vezes (no meio e nos 8 vizinhos),
 // então o que sai por um lado entra pelo outro
 function montarSvgQueRepete(corDoFundo, formas) {
@@ -193,6 +139,13 @@ export function criarTexturaDoSvg(svg, repete, largura = TAMANHO_DA_TEXTURA, alt
   };
   imagem.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   return textura;
+}
+
+// Textura do chão só para quem precisa de uma própria (o HUB repete diferente dos mapas).
+// Não use .clone() da textura guardada: quando o desenho termina de carregar, só a original é
+// avisada, e a cópia ficaria branca (era o chão do HUB que só aparecia depois de uma missão).
+export function criarTexturaDoChao() {
+  return criarTexturaDoSvg(montarSvgDoChao(), true);
 }
 
 // Criadas uma vez e reaproveitadas por todos os mapas

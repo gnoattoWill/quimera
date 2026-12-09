@@ -4,8 +4,11 @@
 // Por que um cilindro e não uma esfera: com a câmera olhando para baixo e o mundo curvado,
 // o céu visível fica numa faixa estreita (mais ou menos de 30° a 5° abaixo da linha reta); o
 // cilindro põe a imagem inteira nessa faixa, com mais detalhe.
-// Cerrado de fuligem (GDD 13.1): faixa laranja no horizonte, sol baixo e enorme, nuvens de fumaça,
-// chapadas ao longe e céu escuro em cima.
+// Céus prontos:
+// - Cerrado de fuligem (GDD 13.1): faixa laranja no horizonte, sol baixo e enorme, nuvens de
+//   fumaça, chapadas ao longe e céu escuro em cima;
+// - Amanhecer do acampamento (HUB, GDD 3.1): azul em cima, rosa e pêssego no horizonte, sol
+//   nascendo, nuvens fofas iluminadas por baixo e serras azuladas ao longe.
 // A cor da neblina dos mapas é a do horizonte: o chão longe some na mesma cor do céu atrás dele.
 import * as THREE from 'three';
 
@@ -116,27 +119,123 @@ function pintarCeu(contexto, cores) {
   }
 }
 
-// Peças do céu (feitas uma vez e reaproveitadas por todos os mapas)
-let materialDoCeu = null;
+// ---------- Amanhecer (HUB) ----------
+
+export const COR_DO_HORIZONTE_DO_AMANHECER = 0xf2c4a0; // também é a cor da neblina do HUB
+export const COR_DO_ALTO_DO_AMANHECER = 0x4a6aa8;
+const CORES_DO_AMANHECER = {
+  alto: '#' + new THREE.Color(COR_DO_ALTO_DO_AMANHECER).getHexString(),
+  meio: '#8aa6d6',
+  rosa: '#f0a8b0',
+  horizonte: '#' + new THREE.Color(COR_DO_HORIZONTE_DO_AMANHECER).getHexString(),
+  sol: '#fff4c8',
+  nuvem: '#fbe4e4',
+  sombraDaNuvem: '#d89aa8',
+  serraDeLonge: '#b6a2c4',
+  serraDePerto: '#9484b4',
+};
+
+// Morros arredondados de uma serra, de ponta a ponta da volta (emendam no fim)
+function pintarSerra(contexto, sorteio, cor, alturaMinima, alturaMaxima, larguraMinima, larguraMaxima) {
+  contexto.fillStyle = cor;
+  let x = -larguraMaxima;
+  while (x < LARGURA_DO_CEU) {
+    const largura = larguraMinima + sorteio() * (larguraMaxima - larguraMinima);
+    const altura = alturaMinima + sorteio() * (alturaMaxima - alturaMinima);
+    const inicio = x;
+    desenharDandoAVolta((deslocamento) => {
+      contexto.beginPath();
+      contexto.moveTo(inicio + deslocamento, HORIZONTE + 2);
+      contexto.quadraticCurveTo(inicio + largura * 0.5 + deslocamento, HORIZONTE - altura * 2, inicio + largura + deslocamento, HORIZONTE + 2);
+      contexto.fill();
+    });
+    x += largura * (0.45 + sorteio() * 0.3);
+  }
+}
+
+// Nuvem fofa: várias bolas brancas com a barriga rosada (iluminada pelo sol baixo)
+function pintarNuvem(contexto, sorteio, cores, x, y, tamanho) {
+  const bolas = [];
+  const quantidade = 4 + Math.floor(sorteio() * 4);
+  for (let i = 0; i < quantidade; i++) {
+    bolas.push([(i - quantidade / 2) * tamanho * 0.55 + sorteio() * tamanho * 0.3, -sorteio() * tamanho * 0.35, tamanho * (0.35 + sorteio() * 0.3)]);
+  }
+  desenharDandoAVolta((deslocamento) => {
+    for (const [cor, descida] of [[cores.sombraDaNuvem, tamanho * 0.12], [cores.nuvem, 0]]) {
+      contexto.fillStyle = cor;
+      for (const [bolaX, bolaY, raio] of bolas) {
+        contexto.beginPath();
+        contexto.ellipse(x + bolaX + deslocamento, y + bolaY + descida, raio * 1.3, raio * 0.6, 0, 0, Math.PI * 2);
+        contexto.fill();
+      }
+    }
+  });
+}
+
+function pintarCeuDoAmanhecer(contexto, cores) {
+  const sorteio = criarSorteio(77);
+  const degrade = contexto.createLinearGradient(0, 0, 0, HORIZONTE);
+  degrade.addColorStop(0, cores.alto);
+  degrade.addColorStop(linhaDoAngulo(-6) / HORIZONTE, cores.meio);
+  degrade.addColorStop(linhaDoAngulo(-19) / HORIZONTE, cores.rosa);
+  degrade.addColorStop(1, cores.horizonte);
+  contexto.fillStyle = degrade;
+  contexto.fillRect(0, 0, LARGURA_DO_CEU, HORIZONTE);
+  contexto.fillStyle = cores.horizonte;
+  contexto.fillRect(0, HORIZONTE, LARGURA_DO_CEU, ALTURA_DO_CEU - HORIZONTE);
+
+  // Sol nascendo: metade dele aparecendo atrás das serras, com um brilho grande em volta
+  const solX = LARGURA_DO_CEU * 0.3;
+  const solY = linhaDoAngulo(-24);
+  desenharDandoAVolta((deslocamento) => {
+    const brilho = contexto.createRadialGradient(solX + deslocamento, solY, 10, solX + deslocamento, solY, 120);
+    brilho.addColorStop(0, 'rgba(255, 244, 200, 0.8)');
+    brilho.addColorStop(1, 'rgba(255, 200, 170, 0)');
+    contexto.fillStyle = brilho;
+    contexto.fillRect(solX + deslocamento - 120, solY - 120, 240, 240);
+    contexto.beginPath();
+    contexto.arc(solX + deslocamento, solY, 18, 0, Math.PI * 2);
+    contexto.fillStyle = cores.sol;
+    contexto.fill();
+  });
+
+  // Nuvens fofas em várias alturas
+  for (let i = 0; i < 16; i++) {
+    pintarNuvem(contexto, sorteio, cores, sorteio() * LARGURA_DO_CEU, linhaDoAngulo(-16 + sorteio() * 26), 14 + sorteio() * 18);
+  }
+
+  // Serras ao longe: a de trás mais clara (mais longe), a da frente mais escura
+  pintarSerra(contexto, sorteio, cores.serraDeLonge, 8, 22, 140, 320);
+  pintarSerra(contexto, sorteio, cores.serraDePerto, 4, 12, 90, 220);
+}
+
+// ---------- Peças do céu ----------
+
+// Cada céu é pintado uma vez e reaproveitado (por nome)
+const materiaisDosCeus = new Map();
 let geometriaDoCeu = null;
-function prepararCeu() {
+function prepararCeu(nome, pintar, cores) {
+  if (materiaisDosCeus.has(nome)) return materiaisDosCeus.get(nome);
   const canvas = document.createElement('canvas');
   canvas.width = LARGURA_DO_CEU;
   canvas.height = ALTURA_DO_CEU;
-  pintarCeu(canvas.getContext('2d'), CORES_DO_CERRADO);
+  pintar(canvas.getContext('2d'), cores);
   const textura = new THREE.CanvasTexture(canvas);
   textura.colorSpace = THREE.SRGBColorSpace;
   // Por dentro do cilindro, sem neblina e atrás de tudo
-  materialDoCeu = new THREE.MeshBasicMaterial({ map: textura, side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false });
-  geometriaDoCeu = new THREE.CylinderGeometry(RAIO_DO_CEU, RAIO_DO_CEU, ALTURA_DE_CIMA - ALTURA_DE_BAIXO, 48, 1, true);
-  geometriaDoCeu.translate(0, (ALTURA_DE_CIMA + ALTURA_DE_BAIXO) / 2, 0);
+  const material = new THREE.MeshBasicMaterial({ map: textura, side: THREE.BackSide, fog: false, depthWrite: false, depthTest: false });
+  materiaisDosCeus.set(nome, material);
+  if (!geometriaDoCeu) {
+    geometriaDoCeu = new THREE.CylinderGeometry(RAIO_DO_CEU, RAIO_DO_CEU, ALTURA_DE_CIMA - ALTURA_DE_BAIXO, 48, 1, true);
+    geometriaDoCeu.translate(0, (ALTURA_DE_CIMA + ALTURA_DE_BAIXO) / 2, 0);
+  }
+  return material;
 }
 
-// Põe o céu do Cerrado na cena: o fundo vira a cor do alto e o cilindro segue a câmera
-export function adicionarCeuDoCerrado(cena) {
-  if (!materialDoCeu) prepararCeu();
-  cena.background = new THREE.Color(COR_DO_ALTO_DO_CERRADO);
-  const ceu = new THREE.Mesh(geometriaDoCeu, materialDoCeu);
+// Põe um céu na cena: o fundo vira a cor do alto e o cilindro segue a câmera
+function adicionarCeu(cena, material, corDoAlto) {
+  cena.background = new THREE.Color(corDoAlto);
+  const ceu = new THREE.Mesh(geometriaDoCeu, material);
   ceu.renderOrder = -10; // desenhado primeiro: todo o resto fica na frente
   ceu.frustumCulled = false;
   ceu.onBeforeRender = (renderizador, cenaDesenhada, camera) => {
@@ -145,4 +244,12 @@ export function adicionarCeuDoCerrado(cena) {
   };
   cena.add(ceu);
   return ceu;
+}
+
+export function adicionarCeuDoCerrado(cena) {
+  return adicionarCeu(cena, prepararCeu('cerrado', pintarCeu, CORES_DO_CERRADO), COR_DO_ALTO_DO_CERRADO);
+}
+
+export function adicionarCeuDoAmanhecer(cena) {
+  return adicionarCeu(cena, prepararCeu('amanhecer', pintarCeuDoAmanhecer, CORES_DO_AMANHECER), COR_DO_ALTO_DO_AMANHECER);
 }

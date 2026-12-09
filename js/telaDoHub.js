@@ -1,5 +1,5 @@
 // Tela do HUB (jogando). O HUB é um acampamento nômade dividido em LUGARES fixos em círculo
-// (lugaresDoHub.js): Carroça-laboratório (tanques), Poleiro da harpia e as barracas dos NPCs. Num save novo, os NPCs (e os lugares deles) aparecem
+// (lugaresDoHub.js): Tenda-laboratório (tanques), Poleiro da harpia e as barracas dos NPCs. Num save novo, os NPCs (e os lugares deles) aparecem
 // aos poucos (liberacaoDosNpcs.js, GDD 3.2). Não há joystick aqui:
 // - arrastar o dedo para os lados gira a câmera JUNTO com o dedo (dedo para a esquerda = a
 //   câmera vira para a esquerda) e o personagem corre junto pelo círculo. Ao soltar, a câmera
@@ -10,7 +10,7 @@
 //
 // Estados:
 // - 'despertando': cena do tanque abrindo; o jogador só assiste;
-// - 'indoAoLugar': depois de despertar, o personagem corre do tanque até o meio da Carroça;
+// - 'indoAoLugar': depois de despertar, o personagem corre do tanque até o meio da Tenda;
 // - 'parado': no meio do lugar, de frente para a câmera; aceita arrastar e tocar;
 // - 'arrastando': o dedo está girando a câmera;
 // - 'trocandoDeLugar': o dedo soltou (ou foi um deslize rápido): a câmera termina de girar sozinha;
@@ -68,7 +68,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   let estado = 'despertando';
   let indiceDoTanqueAtual = 0;
   let voltouDeUmDesmaio = false; // mostra um aviso quando terminar de acordar
-  // Posição no círculo do lugar atual (ou do mais perto, durante o giro). A Carroça (tanques) é sempre o 0.
+  // Posição no círculo do lugar atual (ou do mais perto, durante o giro). A Tenda (tanques) é sempre o 0.
   let indiceDoLugar = 0;
   // Ângulo da câmera no círculo. Não volta para 0 ao dar a volta: posição = ângulo ÷ ângulo entre lugares
   let anguloDaCamera = 0;
@@ -80,7 +80,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   const arrasto = { indiceNoComeco: 0, velocidadeDoDedo: 0, momentoDoUltimoMovimento: 0 };
   // Giro sozinho até um lugar (depois de soltar o dedo ou num deslize rápido)
   const troca = { anguloInicial: 0, anguloFinal: 0, tempo: 0, duracao: 1, comecaDevagar: true, indiceAntes: 0 };
-  // Corrida do tanque até o meio da Carroça (depois de despertar)
+  // Corrida do tanque até o meio da Tenda (depois de despertar)
   const corrida = { inicio: new THREE.Vector3(), fim: new THREE.Vector3(), tempo: 0, duracao: 1 };
 
   // Vetores reaproveitados a cada quadro (para não criar lixo de memória)
@@ -386,11 +386,11 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidadeDaCorrida, velocidadeDeGiroDoCorpo);
   }
 
-  // Depois de despertar: corre do tanque até o meio da Carroça-laboratório
+  // Depois de despertar: corre do tanque até o meio da Tenda-laboratório
   function comecarCorridaAteOLugar() {
     estado = 'indoAoLugar';
     corrida.inicio.copy(jogador.modelo.position);
-    calcularPosicaoDoPersonagem(0, corrida.fim); // a Carroça fica sempre no ângulo 0
+    calcularPosicaoDoPersonagem(0, corrida.fim); // a Tenda fica sempre no ângulo 0
     corrida.tempo = 0;
     corrida.duracao = Math.max(0.3, corrida.inicio.distanceTo(corrida.fim) / VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR);
     comecarTransicaoDeCamera();

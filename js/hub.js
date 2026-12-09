@@ -1,24 +1,26 @@
-// O HUB: um acampamento nômade à noite (GDD 3.1). Chão de terra batida, uma fogueira no
-// meio e, em volta, os lugares: a carroça-laboratório com os 3 tanques, o Poleiro da harpia
-// e as barracas dos NPCs (cenário e NPCs em lugaresDoHub.js).
+// O HUB: um acampamento nômade ao amanhecer (GDD 3.1). Céu de amanhecer (ceu.js), chão de
+// terra batida, uma fogueira no meio e, em volta, os lugares: a tenda-laboratório com os 3
+// tanques, o Poleiro da harpia e as barracas dos NPCs (cenário e NPCs em lugaresDoHub.js).
+// Atrás de tudo, um anel de tendas desenhadas (tendasDeFundo.js) deixa o acampamento cheio.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { criarTanqueDeVidro } from './tanqueDeVidro.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
-import { obterTexturasDoRelevo } from './texturasDoRelevo.js';
+import { criarTexturaDoChao } from './texturasDoRelevo.js';
+import { adicionarCeuDoAmanhecer, COR_DO_HORIZONTE_DO_AMANHECER } from './ceu.js';
+import { adicionarTendasDeFundo } from './tendasDeFundo.js';
 
-const COR_DO_FUNDO = 0x1a0b2e;
-const TAMANHO_DO_PISO = 24; // lado do piso quadrado, em metros
-const REPETICOES_DA_TEXTURA_DO_CHAO = 8;
+// O piso vai bem além das tendas de fundo: com a curvatura, a beirada some atrás do horizonte
+const TAMANHO_DO_PISO = 72; // lado do piso quadrado, em metros
+const QUADRADOS_DO_PISO = 36; // a curvatura dobra o piso nos vértices: precisa de vários
+const REPETICOES_DA_TEXTURA_DO_CHAO = 24;
 const COR_DA_TERRA = 0x8a6a4c;
 
-// Distâncias da neblina com o zoom normal (a câmera ajusta conforme o zoom)
-export const INICIO_DA_NEBLINA_DO_HUB = 10;
-export const FIM_DA_NEBLINA_DO_HUB = 26;
-
-// Metade do piso menos uma margem: o jogador não passa daqui
-export const LIMITE_DO_HUB = TAMANHO_DO_PISO / 2 - 0.6;
+// Distâncias da neblina com o zoom normal (a câmera ajusta conforme o zoom).
+// A neblina tem a cor do horizonte do céu: o que está longe some no céu atrás.
+export const INICIO_DA_NEBLINA_DO_HUB = 12;
+export const FIM_DA_NEBLINA_DO_HUB = 30;
 
 // Objetos sólidos do HUB, como círculos no chão: { x, z, raio }
 export const obstaculosDoHub = [];
@@ -30,15 +32,17 @@ const RAIO_DE_COLISAO_DO_TANQUE = 0.8;
 
 export function criarHub() {
   const cena = new THREE.Scene();
-  cena.background = new THREE.Color(COR_DO_FUNDO);
-  cena.fog = new THREE.Fog(COR_DO_FUNDO, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB);
+  adicionarCeuDoAmanhecer(cena);
+  cena.fog = new THREE.Fog(COR_DO_HORIZONTE_DO_AMANHECER, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB);
 
-  const luzAmbiente = new THREE.AmbientLight(0x6a4c9c, 1.3);
-  const luzPrincipal = new THREE.DirectionalLight(0xffb070, 2.0);
-  luzPrincipal.position.set(4, 8, 3);
+  // Luz do amanhecer: céu azulado por todo lado e o sol baixo, rosado
+  const luzAmbiente = new THREE.AmbientLight(0x9a9ad0, 1.5);
+  const luzPrincipal = new THREE.DirectionalLight(0xffd0b0, 2.2);
+  luzPrincipal.position.set(-6, 5, 4);
   cena.add(luzAmbiente, luzPrincipal);
 
   cena.add(criarChaoDeTerra(), criarFogueira());
+  adicionarTendasDeFundo(cena);
   adicionarObjetosDoLaboratorio(cena);
 
   return cena;
@@ -46,10 +50,9 @@ export function criarHub() {
 
 // Chão de terra: a mesma textura desenhada (SVG) do chão dos mapas, tingida de marrom
 function criarChaoDeTerra() {
-  const textura = obterTexturasDoRelevo().chao.clone();
+  const textura = criarTexturaDoChao();
   textura.repeat.set(REPETICOES_DA_TEXTURA_DO_CHAO, REPETICOES_DA_TEXTURA_DO_CHAO);
-  textura.needsUpdate = true;
-  const geometria = new THREE.PlaneGeometry(TAMANHO_DO_PISO, TAMANHO_DO_PISO, 12, 12);
+  const geometria = new THREE.PlaneGeometry(TAMANHO_DO_PISO, TAMANHO_DO_PISO, QUADRADOS_DO_PISO, QUADRADOS_DO_PISO);
   const chao = new THREE.Mesh(geometria, criarMaterialCurvado({ color: COR_DA_TERRA, map: textura }));
   chao.rotation.x = -Math.PI / 2;
   return chao;
@@ -99,7 +102,7 @@ export function animarFogueira(segundosDesdeUltimoQuadro) {
 }
 
 function adicionarObjetosDoLaboratorio(cena) {
-  // Tanques de vidro dentro da carroça-laboratório (tanque 1 à esquerda, 3 à direita)
+  // Tanques de vidro dentro da tenda-laboratório (tanque 1 à esquerda, 3 à direita)
   for (let i = 0; i < 3; i++) {
     const tanque = criarTanqueDeVidro({ usarCurvatura: true });
     tanque.grupo.scale.setScalar(ESCALA_DOS_TANQUES_DO_HUB);
