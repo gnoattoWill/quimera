@@ -16,6 +16,7 @@ import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
 import { criarPontosDeColeta } from './materiais.js';
+import { criarArvores } from './arvores.js';
 import { definirTerreno, estaNaCaverna, obterAlturaNoAndar } from './terreno.js';
 import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO } from './gradeDoMapa.js';
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
@@ -123,6 +124,11 @@ export function criarMapaDeGrade({ id, original }) {
   const obstaculos = [];
   const [[inicioX, inicioZ, inicioY]] = pontosDoTipo('inicio');
   const mobsDoMapa = criarMobsDoMapa(cena, pontosDoTipo('seriema'), OPCOES_DOS_MAPAS, original.temChefe === false ? 0 : QUANTIDADE_DE_SERIEMAS_PARA_INVOCAR);
+  // Árvores (billboard). Mapa editado no celular antes das árvores existirem (sem nenhuma):
+  // usa as do desenho original, para elas aparecerem do mesmo jeito.
+  const temArvores = pontos.some(([tipo]) => tipo === 'arvore');
+  const pontosDasArvores = (temArvores ? pontos : original.pontos).filter(([tipo]) => tipo === 'arvore');
+  criarArvores(cena, obstaculos, pontosDasArvores.map(colocarPonto));
   const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, pontos
     .filter(([tipo]) => PONTOS_DE_JOGO[tipo].coleta)
     .map((ponto) => [ponto[0], ...colocarPonto(ponto)]), OPCOES_DOS_MAPAS);

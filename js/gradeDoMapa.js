@@ -52,6 +52,8 @@ export const PONTOS_DE_JOGO = {
   sucata: { nome: 'Sucata', coleta: true, maximo: 40 },
   ervaMedicinal: { nome: 'Erva', coleta: true, maximo: 40 },
   fungoDeArvore: { nome: 'Fungo', coleta: true, maximo: 40 },
+  // Decoração: árvore em billboard (arvores.js); o tronco bloqueia a passagem
+  arvore: { nome: 'Árvore', letra: 'A', maximo: 80 },
 };
 
 // Os pontos são válidos? ([tipo, coluna, linha, andar] dentro da grade, com os obrigatórios).

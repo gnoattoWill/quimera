@@ -55,6 +55,7 @@ for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
 }
 const CORES_DOS_PONTOS = {
   inicio: '#50e080', capelobo: '#e04040', seriema: '#d8b890', sucata: '#e0b040', ervaMedicinal: '#60c050', fungoDeArvore: '#ff8a30',
+  arvore: '#2f7a3a',
 };
 const SETAS = ['↑', '→', '↓', '←'];
 
