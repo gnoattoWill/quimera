@@ -24,14 +24,14 @@ html, body {
 }
 
 /* Visual dos gestos (decisão do dono): seta de neon do começo do toque (A) até o dedo (B).
-   Azul arrastando (joystick); vermelha quando o movimento vale como deslize. */
+   Amarela arrastando (joystick); vermelha quando o movimento vale como deslize. */
 #setaDoGesto {
   display: none;
   position: fixed;
   height: 6px;
   margin-top: -3px;
   border-radius: 3px;
-  color: #29e6ff; /* azul neon */
+  color: #f2ff1a; /* amarelo neon */
   background: currentColor;
   box-shadow: 0 0 8px currentColor, 0 0 18px currentColor;
   transform-origin: 0 50%;
@@ -66,8 +66,8 @@ html, body {
   height: 26px;
   margin: -13px 0 0 -13px;
   border-radius: 50%;
-  border: 3px solid #29e6ff;
-  box-shadow: 0 0 8px #29e6ff, inset 0 0 6px #29e6ff;
+  border: 3px solid #f2ff1a;
+  box-shadow: 0 0 8px #f2ff1a, inset 0 0 6px #f2ff1a;
   pointer-events: none;
   transform: scale(1);
   transition: transform 0.2s ease-out, opacity 0.2s, border-color 0.15s, box-shadow 0.15s;

@@ -36,7 +36,7 @@ export function criarHub() {
   cena.fog = new THREE.Fog(COR_DO_HORIZONTE_DO_AMANHECER, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB);
 
   // Luz do amanhecer: céu azulado por todo lado e o sol baixo, rosado
-  const luzAmbiente = new THREE.AmbientLight(0x9a9ad0, 1.5);
+  const luzAmbiente = new THREE.AmbientLight(0xa89cc4, 1.5);
   const luzPrincipal = new THREE.DirectionalLight(0xffd0b0, 2.2);
   luzPrincipal.position.set(-6, 5, 4);
   cena.add(luzAmbiente, luzPrincipal);

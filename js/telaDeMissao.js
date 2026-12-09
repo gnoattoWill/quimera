@@ -275,6 +275,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
     alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos, ...(mapa.arvoresDoMapa?.arvores || [])];
     if (mapa.chefe) alvosDaMira.push(mapa.chefe);
+    // A mira travada prefere chefe e mobs (combate.js); bonecos e pontos de coleta só se não houver nenhum
+    for (const mob of mapa.mobsDoMapa.mobs) mob.temPrioridadeNaMira = true;
+    if (mapa.chefe) mapa.chefe.temPrioridadeNaMira = true;
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
