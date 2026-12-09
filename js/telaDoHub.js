@@ -1,5 +1,5 @@
-// Tela do HUB (jogando). O HUB é dividido em LUGARES fixos em círculo (lugaresDoHub.js):
-// Tanques, Portão e Oficina. Num save novo, os NPCs (e os lugares deles) aparecem
+// Tela do HUB (jogando). O HUB é um acampamento nômade dividido em LUGARES fixos em círculo
+// (lugaresDoHub.js): Carroça-laboratório (tanques), Poleiro da harpia e as barracas dos NPCs. Num save novo, os NPCs (e os lugares deles) aparecem
 // aos poucos (liberacaoDosNpcs.js, GDD 3.2). Não há joystick aqui:
 // - arrastar o dedo para os lados gira a câmera JUNTO com o dedo (dedo para a esquerda = a
 //   câmera vira para a esquerda) e o personagem corre junto pelo círculo. Ao soltar, a câmera
@@ -10,7 +10,7 @@
 //
 // Estados:
 // - 'despertando': cena do tanque abrindo; o jogador só assiste;
-// - 'indoAoLugar': depois de despertar, o personagem corre do tanque até o meio dos Tanques;
+// - 'indoAoLugar': depois de despertar, o personagem corre do tanque até o meio da Carroça;
 // - 'parado': no meio do lugar, de frente para a câmera; aceita arrastar e tocar;
 // - 'arrastando': o dedo está girando a câmera;
 // - 'trocandoDeLugar': o dedo soltou (ou foi um deslize rápido): a câmera termina de girar sozinha;
@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import { ESCALA_DOS_TANQUES_DO_HUB } from './hub.js';
 import {
-  LUGARES_DO_HUB, INDICE_DO_PORTAO, lugaresVisiveis, obterAnguloEntreLugares, organizarLugares,
+  LUGARES_DO_HUB, INDICE_DO_POLEIRO, lugaresVisiveis, obterAnguloEntreLugares, organizarLugares,
   calcularPosicaoDoPersonagem, calcularAnguloDeFrenteParaACamera, calcularPontoDeVista,
 } from './lugaresDoHub.js';
 import { vestirJogador } from './jogador.js';
@@ -67,7 +67,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   let estado = 'despertando';
   let indiceDoTanqueAtual = 0;
   let voltouDeUmDesmaio = false; // mostra um aviso quando terminar de acordar
-  // Posição no círculo do lugar atual (ou do mais perto, durante o giro). Os Tanques são sempre o 0.
+  // Posição no círculo do lugar atual (ou do mais perto, durante o giro). A Carroça (tanques) é sempre o 0.
   let indiceDoLugar = 0;
   // Ângulo da câmera no círculo. Não volta para 0 ao dar a volta: posição = ângulo ÷ ângulo entre lugares
   let anguloDaCamera = 0;
@@ -79,7 +79,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   const arrasto = { indiceNoComeco: 0, velocidadeDoDedo: 0, momentoDoUltimoMovimento: 0 };
   // Giro sozinho até um lugar (depois de soltar o dedo ou num deslize rápido)
   const troca = { anguloInicial: 0, anguloFinal: 0, tempo: 0, duracao: 1, comecaDevagar: true, indiceAntes: 0 };
-  // Corrida do tanque até o meio dos Tanques (depois de despertar)
+  // Corrida do tanque até o meio da Carroça (depois de despertar)
   const corrida = { inicio: new THREE.Vector3(), fim: new THREE.Vector3(), tempo: 0, duracao: 1 };
 
   // Vetores reaproveitados a cada quadro (para não criar lixo de memória)
@@ -226,19 +226,19 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   }
   const estaOcupado = () => tocadorDeCutscene.estaTocando() || mostraDeItem.estaMostrando();
 
-  // Escolheu a missão no Quadro: o personagem corre para o Portão (cutscene) e parte
+  // Escolheu a missão no Quadro: o personagem corre para fora do acampamento (cutscene) e parte
   function comecarEntradaNaMissao(missao) {
     estado = 'entrandoNaMissao';
     tocadorDeCutscene.tocar(criarCenaDeEntrarNaMissao({
       nomeDaMissao: missao.nome,
-      correr: correrParaOPortao,
+      correr: correrParaFora,
       escurecer: () => escurecerTela(''),
       aoTerminar: () => aoIrParaAMissao(missao),
     }));
   }
 
   // Na cutscene da missão: vira de costas para a câmera e corre para a frente do lugar
-  function correrParaOPortao(segundosDesdeUltimoQuadro, velocidade) {
+  function correrParaFora(segundosDesdeUltimoQuadro, velocidade) {
     // Frente do lugar (do centro para fora, igual a calcularFrente, sem criar objeto no loop)
     const anguloDoLugar = obterLugarAtual().angulo;
     const frenteX = Math.sin(anguloDoLugar);
@@ -250,9 +250,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   }
 
   // ---------- Lugares ----------
-
-  // Preposição de cada lugar no aviso ("na Oficina", "no Portão")
-  const PREPOSICOES_DOS_LUGARES = { tanques: 'nos', portao: 'no', oficina: 'na' };
 
   // Libera os NPCs que o jogador já pode usar (GDD 3.2), mostra/esconde NPCs e lugares e,
   // se o círculo mudou, recoloca o personagem no mesmo lugar em que estava. Avisa quem apareceu.
@@ -268,11 +265,9 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       mostrarPosicaoNoHub();
     }
     if (novos.length === 0) return;
-    const avisos = novos.map((idDoNpc) => {
-      const lugar = LUGARES_DO_HUB.find((cadaLugar) => cadaLugar.npcs.includes(idDoNpc));
-      return obterNomeDoNpc(idDoNpc) + ' ' + PREPOSICOES_DOS_LUGARES[lugar.id] + ' ' + lugar.nome;
-    });
-    mostrarAvisoDeGesto((novos.length === 1 ? 'Novo: ' : 'Novos: ') + avisos.join(' · ') + '!');
+    // Ex.: "Novo no acampamento: Ferreiro!"
+    const nomes = novos.map((idDoNpc) => obterNomeDoNpc(idDoNpc));
+    mostrarAvisoDeGesto((novos.length === 1 ? 'Novo no acampamento: ' : 'Novos no acampamento: ') + nomes.join(' · ') + '!');
   }
 
   // Coloca o personagem parado no meio do lugar, de frente para a câmera
@@ -395,11 +390,11 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidadeDaCorrida, velocidadeDeGiroDoCorpo);
   }
 
-  // Depois de despertar: corre do tanque até o meio do lugar dos Tanques
+  // Depois de despertar: corre do tanque até o meio da Carroça-laboratório
   function comecarCorridaAteOLugar() {
     estado = 'indoAoLugar';
     corrida.inicio.copy(jogador.modelo.position);
-    calcularPosicaoDoPersonagem(0, corrida.fim); // os Tanques ficam sempre no ângulo 0
+    calcularPosicaoDoPersonagem(0, corrida.fim); // a Carroça fica sempre no ângulo 0
     corrida.tempo = 0;
     corrida.duracao = Math.max(0.3, corrida.inicio.distanceTo(corrida.fim) / VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR);
     comecarTransicaoDeCamera();
@@ -451,7 +446,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     menuDoNpc.abrir(npc);
   }
 
-  // Volta de uma missão: o tanque do jogador continua aberto e ele aparece no Portão
+  // Volta de uma missão: o tanque do jogador continua aberto e ele aparece no Poleiro da harpia
   function voltarDaMissao() {
     mostrarSavesNosTanques(mundo);
     const { tanque } = mundo.tanquesDoHub[indiceDoTanqueAtual];
@@ -461,7 +456,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     jogador.modelo.visible = true;
     jogador.sombra.visible = true;
     atualizarLiberacao(); // o que trouxe da missão pode liberar NPCs novos
-    colocarNoLugar(lugaresVisiveis.indexOf(INDICE_DO_PORTAO));
+    colocarNoLugar(lugaresVisiveis.indexOf(INDICE_DO_POLEIRO));
     estado = 'parado';
     pularCameraParaOEnquadramento();
   }
@@ -472,7 +467,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     usaJoystick: false, // no HUB, arrastar gira a câmera entre os lugares (o joystick é só das missões)
 
     // parametros.indiceDoTanque: o tanque do save escolhido, que vai abrir.
-    // parametros.voltandoDaMissao: volta de uma missão (sem despertar, no Portão)
+    // parametros.voltandoDaMissao: volta de uma missão (sem despertar, no Poleiro)
     // parametros.desmaiou: desmaiou na missão; acorda de novo no próprio tanque (GDD 9.4)
     entrar(parametros) {
       definirJoystickHabilitado(false);

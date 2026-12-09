@@ -91,20 +91,23 @@
   - **Contador de FPS** mostra a média e o mínimo do último segundo: "60 FPS (mín 42)". Média boa com mínimo baixo = travadas; os dois baixos = peso constante.
 
 ## 3. Tela inicial e saves
-- O jogo abre **dentro do laboratório (HUB)**, olhando os **3 tanques cilíndricos de vidro** que ficam no fundo dele. Não existe uma tela de menu separada: escolher o save, criar o personagem e jogar acontecem no mesmo lugar, e a câmera desliza entre um e outro sem cortes. Os tanques são cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
+- O jogo abre **no acampamento (HUB)**, olhando os **3 tanques cilíndricos de vidro** da carroça-laboratório. Não existe uma tela de menu separada: escolher o save, criar o personagem e jogar acontecem no mesmo lugar, e a câmera desliza entre um e outro sem cortes. Os tanques são cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
 - **Tanque vazio:** escolher leva para a customização (a câmera se aproxima do tanque) e, no final, pede o **nome do personagem**.
 - **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
-- **Despertar no HUB** (ao criar o personagem ou escolher um save): o jogador começa dormindo, flutuando dentro do tanque dele no laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves **dormindo de olhos fechados** (ou a silhueta, se vazios).
+- **Despertar no HUB** (ao criar o personagem ou escolher um save): o jogador começa dormindo, flutuando dentro do tanque dele na carroça-laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves **dormindo de olhos fechados** (ou a silhueta, se vazios).
 - **Navegação:** um tanque fica em foco no centro, com os vizinhos aparecendo nas bordas. **Deslizar para a esquerda/direita** troca o tanque em foco e **tocar** escolhe o tanque. Pontinhos (● ○ ○) mostram em qual dos 3 tanques o jogador está.
-- **Visual:** tanque com save mostra o personagem flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois. São os mesmos tanques que o jogador vê depois no lugar dos Tanques do HUB.
+- **Visual:** tanque com save mostra o personagem flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois. São os mesmos tanques que o jogador vê depois na Carroça-laboratório do HUB.
 - **Apagar save:** botão **"Apagar save"** na tela, visível só quando o tanque em foco tem save. Pede confirmação antes de apagar.
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
 ### 3.1 HUB em lugares
-- O HUB (o laboratório) é dividido em até **3 lugares**, dispostos em **círculo** em volta do centro da sala, nesta ordem (arrastando para a direita): **Tanques**, **Portão** e **Oficina** (o lugar Laboratório foi removido junto com a Costureira e o Armário de braços). Do último volta ao primeiro.
+- **Acampamento nômade** (versão 0.19.14, decisão do dono): o HUB é um acampamento à noite, com chão de terra e uma **fogueira no meio**. Cada NPC tem a **sua barraca** de lona e couro (varas de madeira, toldo na frente, bandeirolas, flâmula no alto, tapete), com um toque steampunk (forja a vapor, lampiões de latão). Entre os lugares ficam **barraquinhas cônicas, varais com panos e barris** de enfeite.
+- O HUB é dividido em até **4 lugares**, dispostos em **círculo** em volta da fogueira, nesta ordem (arrastando para a direita): **Carroça-laboratório**, **Poleiro da harpia**, **Barraca do Ferreiro** e **Barraca do Cozinheiro**. Do último volta ao primeiro. O Portão foi removido (decisão do dono).
 - Só aparecem os lugares que já têm algum NPC liberado (ver 3.2); os lugares visíveis dividem o círculo em partes iguais e as **bolinhas** aumentam quando um lugar novo aparece.
-- **Tanques:** lugar dos 3 tanques de vidro dos saves e do **Baú de armas** (à esquerda do personagem), onde se troca a arma de cada mão (ver 7).
-- **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e os **2 NPCs do lugar** ficam atrás dele, um de cada lado, com o nome escrito em cima (só os já liberados, ver 3.2).
+- **Carroça-laboratório** (decisão do dono): os 3 tanques de vidro dos saves ficam em cima do assoalho de uma **carroça coberta** (rodas grandes, aros de madeira, lona na metade de trás e enrolada na frente, lampiões, varais). Ao lado, o **Baú de armas** (à esquerda do personagem), onde se troca a arma de cada mão (ver 7).
+- **Poleiro da harpia** (decisão do dono): o **Quadro de missões** fica pregado num poste alto (à direita do personagem) e, na travessa do alto, fica pousada a **águia-harpia**, que leva o jogador até as missões (a cena do voo vem no próximo PR). Em volta: poste de lampião, caixotes e um ninho de galhos.
+- **Barraca do Ferreiro:** lona de couro; dentro, a forja a vapor (fornalha redonda com a boca acesa e a chaminé saindo pelo telhado), a bigorna num toco, barril e caixote. **Barraca do Cozinheiro:** lona clara com faixa vermelha; dentro, o fogão de pedra com o caldeirão de sopa e a panela, almofadas, sacos de mantimentos e um lampião.
+- **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e o **NPC do lugar** fica atrás dele, de um lado, com o nome escrito em cima (só os já liberados, ver 3.2).
 - **Trocar de lugar (arrastando):** a câmera **gira junto com o dedo**: dedo para a **esquerda** = a câmera vira para a esquerda (vai para o lugar da esquerda); dedo para a **direita** = vira para a direita. Arrastar ~80% da largura da tela gira de um lugar ao vizinho; dá para passar por mais de um lugar sem soltar.
   - **Ao soltar**, a câmera termina de girar sozinha até o **lugar mais perto**. Se o dedo foi **solto rápido** (jogado), ela vai para o **próximo lugar naquela direção**, mesmo com pouco arrasto.
   - Dá para pegar a câmera de novo no meio do giro.
@@ -114,24 +117,23 @@
 - **Barra de efeitos:** no alto da tela, **à esquerda**, aparece **"Próxima missão"** com os efeitos do prato já comido, **um embaixo do outro** (ex.: ❤️ +30, ⚔️ +50%; decisão do dono). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
 - **Indicadores:** o **nome do lugar** e **bolinhas** (● ○ ○ ○) embaixo da tela mostram onde o jogador está. Durante o giro mostram o lugar mais perto.
 - No HUB **não há joystick** nem pinça: arrastar só gira entre os lugares e tocar num NPC abre o menu dele.
-- **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio do lugar dos **Tanques** e o controle começa.
-- **Volta da missão:** o jogador aparece no **Portão**, sem o despertar.
-- Cenário provisório: Oficina com forja, bigorna e mesa de frascos; Portão com um portão grande de pedra e um toco; colunas de pedra entre os lugares. Arte final na etapa 21.
+- **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio da **Carroça-laboratório** e o controle começa.
+- **Volta da missão:** o jogador aparece no **Poleiro da harpia**, sem o despertar (decisão do dono: a harpia o traz de volta; a cena do voo vem no próximo PR).
+- Código: `js/hub.js` (chão, fogueira e tanques), `js/harpia.js` (modelo da águia-harpia).
 - Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
 
 ### 3.2 NPCs liberados aos poucos
-- Num **save novo**, só o **Quadro de missões** (no Portão) e o **Baú de armas** (nos Tanques) estão liberados: o HUB mostra só os **Tanques** e o **Portão**. Os outros NPCs aparecem quando o jogador tem com o que usar cada um (decisão do dono: "pelos materiais"):
+- Num **save novo**, só o **Quadro de missões** (no Poleiro) e o **Baú de armas** (na Carroça) estão liberados: o HUB mostra só a **Carroça-laboratório** e o **Poleiro da harpia**. Os outros NPCs aparecem quando o jogador tem com o que usar cada um (decisão do dono: "pelos materiais"):
 
 | NPC | Aparece quando o jogador... |
 |---|---|
 | Quadro de missões | sempre |
 | Baú de armas | sempre (o jogador sempre tem os 2 facões iniciais) |
-| Contador de histórias | completou a 1ª missão |
 | Cozinheiro | tem algum ingrediente (carne, fungo ou erva) |
 | Ferreiro | tem **todos** os materiais de uma melhoria (ex.: 1 sucata para o +1), de uma arma nova ou do conserto de uma arma gasta (decisão do dono: só aparece quando dá para fazer algo) |
 
 - A verificação acontece ao voltar da missão, ao acordar no tanque e ao fechar o menu de um NPC.
-- Quando um NPC é liberado aparece um **aviso** (ex.: "Novo: Cozinheiro na Oficina!"). Liberado, ele **fica para sempre** (guardado no save), mesmo se os materiais acabarem.
+- Quando um NPC é liberado aparece um **aviso** (ex.: "Novo no acampamento: Cozinheiro!"). Liberado, ele **fica para sempre** (guardado no save), mesmo se os materiais acabarem.
 - Lugares de NPCs ainda trancados ficam **escondidos**.
 - Saves antigos (antes da versão 8) já começam com todos os NPCs liberados.
 - Código: `js/liberacaoDosNpcs.js` (regras) e `liberarNpcsNovos()` em `js/save.js`.
@@ -263,15 +265,14 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. NPCs do HUB
-O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre NPCs, dois em cada lugar do HUB, e o Baú de armas nos Tanques (ver 3.1). A Costureira e o Armário de braços foram removidos (decisão do dono): o Ferreiro forja e melhora, e o **Baú de armas** equipa. Hoje são **5 NPCs** (2 deles são objetos):
+O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre NPCs, um em cada lugar do HUB (ver 3.1). A Costureira, o Armário de braços e o **Contador de histórias** foram removidos (decisão do dono): o Ferreiro forja e melhora, e o **Baú de armas** equipa. Hoje são **4 NPCs** (2 deles são objetos):
 
 | Lugar | NPC | O que faz |
 |---|---|---|
-| Tanques | **Baú de armas** (objeto) | **Mão direita / Mão esquerda:** qual arma vai em cada mão (ver 11.2). Por enquanto só facões; depois virão outras armas |
-| Oficina | **Ferreiro** | **Armas novas** (forja com sucata ou partes de chefe), **Melhorias** e **Consertar** (ver 9.7 e 11.2) |
-| Oficina | **Cozinheiro** | **Montar prato:** junta até 3 ingredientes num prato e o jogador come na hora, antes da missão (ver 10.2) |
-| Portão | **Quadro de missões** (objeto) | escolher a dificuldade e a missão (ver 8) |
-| Portão | **Contador de histórias** | **Ouvir uma dica** (dicas do jogo) e **Conversar** (histórias do mundo) |
+| Carroça-laboratório | **Baú de armas** (objeto) | **Mão direita / Mão esquerda:** qual arma vai em cada mão (ver 11.2). Por enquanto só facões; depois virão outras armas |
+| Barraca do Ferreiro | **Ferreiro** | **Armas novas** (forja com sucata ou partes de chefe), **Melhorias** e **Consertar** (ver 9.7 e 11.2) |
+| Barraca do Cozinheiro | **Cozinheiro** | **Montar prato:** junta até 3 ingredientes num prato e o jogador come na hora, antes da missão (ver 10.2) |
+| Poleiro da harpia | **Quadro de missões** (objeto) | escolher a missão (ver 8) |
 
 - **Liberação:** os NPCs aparecem aos poucos (ver 3.2).
 - **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**, **no meio da altura da tela** e montada **de cima para baixo** (a 1ª opção fica em cima; Sair e Voltar ficam embaixo; decisão do dono). Nas grades, o botão da ação fica logo depois da grade (no prato: prato, ingredientes, Cozinhar e comer, Voltar). A lista de categorias da criação de personagem segue a mesma regra. O personagem fica no meio do lugar, fora do zoom.
@@ -285,20 +286,19 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Ícones = modelos 3D** (decisão do dono, vale para os NPCs futuros também): cada item, ingrediente, parte de chefe e arma aparece na grade como uma **miniatura do próprio modelo 3D**, desenhada uma vez só, quando aparece pela primeira vez (`js/miniaturasDosItens.js`). O espaço vazio do prato mostra um prato de barro. Os emojis só ficam como reserva para item sem modelo.
 - **Montar prato** (Cozinheiro): em cima, o **prato com 3 espaços** redondos; embaixo dele, a grade dos ingredientes que o jogador tem; depois **Cozinhar e comer** e **Voltar**. Tocar num ingrediente põe no prato; tocar no prato tira. O balão mostra os efeitos somados. **Cozinhar e comer** gasta os ingredientes e o jogador come na hora (não existe estoque de comida). Depois de comer, o Cozinheiro diz que a barriga está cheia até a próxima missão.
 - **Facões novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
-- **Modelos provisórios** (formas simples, MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`:
-  - Ferreiro: avental de couro, barba e martelo.
-  - Cozinheiro: dólmã branco, chapéu de cozinheiro, bigode, lenço vermelho, concha de pau e frigideira. Atrás dele, um fogão de pedra com caldeirão de sopa e uma panela.
-  - Contador de histórias: capuz roxo, barba longa e livro.
-  - Quadro de missões: quadro de madeira com papéis pregados.
+- **Modelos** (MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`. **As pessoas usam o mesmo corpo do personagem do jogador** (decisão do dono, versão 0.19.14): corpo, cabeça, rosto, cabelo e roupa de `js/personagem.js`, cada uma com aparência e cores de roupa fixas, mais os acessórios do ofício. Paradas, respiram como o jogador; falando, **abrem e fecham a boca**, balançam a cabeça e gesticulam.
+  - Ferreiro: forte, pele canela, careca, barba ruiva, óculos de proteção de latão na testa, camisa cinza, avental de couro e martelo.
+  - Cozinheiro: rechonchudo, cabelo castanho, bigode, chapéu de cozinheiro, camisa branca, lenço e cinto vermelhos, concha de pau e frigideira levantada.
+  - Quadro de missões: quadro de madeira com papéis pregados num poste alto, com a **águia-harpia** pousada na travessa do alto (cinza-escuro, peito claro, crista dupla, bico curvo, pernas amarelas; olha em volta em trancos, como as aves).
   - Baú de armas: baú de madeira com faixas de latão, tampa aberta e cabos de facão aparecendo.
-  - Visualizador: `index.html?visualizar=ferreiro` (ou `cozinheiro`, `contadorDeHistorias`, `quadroDeMissoes`, `bauDeArmas`).
+  - Visualizador: `index.html?visualizar=ferreiro` (ou `cozinheiro`, `quadroDeMissoes`, `bauDeArmas`).
   - **Animações dos NPCs:** `index.html?visualizar=animacoes` mostra um NPC por vez, com botões **‹ NPC / NPC ›**, **Girar**, **Frente** e as animações **Parado**, **Falar**, **Martelar** e **Mexer** (deslizar para os lados também troca de NPC). Código: `js/telaDasAnimacoes.js`.
 
 ### 7.1 Cutscenes rápidas
 - Cada interação importante tem uma **cutscene curta (~2 s)**, sem faixas pretas (decisão do dono). **Um toque na tela pula** para o fim (decisão do dono). Código: `js/cutscenes.js`.
 - **Cozinhar e comer** (2,1 s): o Cozinheiro mexe a panela, os ingredientes do prato caem nela ("Mexendo...") e aparece "🍲 Nham!" com os efeitos.
 - **Forjar arma:** o Ferreiro dá 3 marteladas, com faíscas e um tremor da câmera em cada batida; depois o **personagem mostra a arma nova** (ver 10.0).
-- **Entrar numa missão** (1,9 s): o personagem corre para o Portão, aparece o nome da missão com "Partindo..." e a tela escurece; a missão começa clareando.
+- **Entrar numa missão** (1,9 s): o personagem corre para fora do acampamento (no próximo PR, a harpia o leva), aparece o nome da missão com "Partindo..." e a tela escurece; a missão começa clareando.
 
 ## 8. Missões
 - **Dificuldades:** de 1 a 5 estrelas. Cada dificuldade tem uma lista de missões.
@@ -310,8 +310,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Itens:** não se leva item para a missão. As comidas comidas com o Cozinheiro antes de partir valem a missão inteira (ver 10.2). Escolher a missão começa a missão direto.
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
-- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, no **Portão**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Quadro de missões** (no Portão; decisão do dono: **sem pastas nem listas**): mostra **um cartão por missão** e, embaixo, **🧱 Editor de mapa** e **Sair**.
+- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, no **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
+- **Quadro de missões** (no Poleiro da harpia; decisão do dono: **sem pastas nem listas**): mostra **um cartão por missão** e, embaixo, **🧱 Editor de mapa** e **Sair**.
   - O cartão tem um **ícone quadrado no canto esquerdo** com a miniatura 3D do alvo (o Capelobo), o nome da missão e o lugar ("★ Cerrado"). Missão já completa ganha **✓** e borda verde (dá para repetir).
   - Tocar no cartão parte na hora.
 - **Missões atuais** (decisão do dono: **uma missão só** por enquanto):
@@ -462,7 +462,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 ### 10.2 Prato (comida)
 - A comida é **uma só: o prato**, que o jogador monta com os ingredientes (decisão do dono). Não há mais receitas fixas.
-- O **Cozinheiro** (Oficina) tem **Montar prato**: o prato tem **3 espaços**, e cada espaço leva um ingrediente de coleta. Dá para repetir o mesmo ingrediente, e os efeitos **se somam** (2 Fungos = +50% de dano).
+- O **Cozinheiro** (na barraca dele) tem **Montar prato**: o prato tem **3 espaços**, e cada espaço leva um ingrediente de coleta. Dá para repetir o mesmo ingrediente, e os efeitos **se somam** (2 Fungos = +50% de dano).
 - **Cozinhar = comer:** ao tocar em **Cozinhar e comer**, os ingredientes são gastos e o jogador **come na hora**, no HUB (com a cutscene do 7.1). Não existe estoque de comida pronta. **Um prato por missão.**
   - O efeito vale a **próxima missão inteira**: liga no começo e **acaba com ela** (ao cumprir, desmaiar ou voltar pelo botão).
   - O **Treino** e os **tutoriais** não usam nem gastam o prato (fica guardado para a próxima missão de verdade).
@@ -480,7 +480,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 ## 11. Progressão
 1. O jogador derrota um chefe.
 2. O chefe deixa **partes incomuns** (drops com chance, não garantidos).
-3. O jogador leva as partes para a Oficina.
+3. O jogador leva as partes para a Barraca do Ferreiro.
 4. O **Ferreiro** **forja uma arma nova** (com a aparência do chefe ou com sucata) ou **melhora uma arma antiga** usando partes do mesmo monstro.
 5. Novas missões são liberadas, com monstros mais fortes.
 - O personagem **não tem nível**. Ele fica mais forte com facões novos e melhorados.
@@ -517,7 +517,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
   - **Armas novas:** mostra as armas para as quais o jogador tem pelo menos um dos materiais. Tocar mostra o dano, o tipo de dano, as mãos e o custo (com quanto o jogador tem de cada material); **Forjar** gasta os materiais e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar a arma no **Baú de armas**.
   - **Melhorias:** mostra as armas que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
   - **Consertar:** mostra as armas gastas, com a barrinha de durabilidade e o custo em sucata (ver 9.7).
-  - **Baú de armas** (nos Tanques): escolher **Mão direita** ou **Mão esquerda** e depois a arma na grade, com o dano, "2 mãos" quando for o caso e a barrinha de durabilidade; **✓** no que está na mão. Tocar equipa na hora e o **personagem mostra a arma** (ver 10.0; o menu some e volta depois). Tocar na arma que já está na mão não mostra nada. Se a arma estava na outra mão, as duas mãos trocam. Uma arma de 2 mãos ocupa as duas; ao trocar uma delas por uma arma de 1 mão, a outra mão pega um facão livre.
+  - **Baú de armas** (na Carroça-laboratório): escolher **Mão direita** ou **Mão esquerda** e depois a arma na grade, com o dano, "2 mãos" quando for o caso e a barrinha de durabilidade; **✓** no que está na mão. Tocar equipa na hora e o **personagem mostra a arma** (ver 10.0; o menu some e volta depois). Tocar na arma que já está na mão não mostra nada. Se a arma estava na outra mão, as duas mãos trocam. Uma arma de 2 mãos ocupa as duas; ao trocar uma delas por uma arma de 1 mão, a outra mão pega um facão livre.
 - **Save (versão 11):** `armas` (lista com id, tipo, raridade, nível e `durabilidade`), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 10 ganham durabilidade cheia; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
@@ -575,7 +575,7 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 
 ## 13. Mapas
 ### 13.0 Mapa de teste (provisório)
-- Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje está fora do Quadro de missões (decisão do dono: uma missão só); o Treino era a entrada dele. Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece no Portão, sem o despertar, e o que coletou vai para o inventário.
+- Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje está fora do Quadro de missões (decisão do dono: uma missão só); o Treino era a entrada dele. Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece no Poleiro da harpia, sem o despertar, e o que coletou vai para o inventário.
 - **Seriemas** nos cantos do mapa, longe dos bonecos, para não atrapalhar o treino.
 - **Bonecos de treino**: balançam e mostram o dano ao levar golpe (não morrem).
 - **Armadilha de espinhos**: escondida → aviso (pontas aparecem tremendo) → espinhos em cima (15 de dano) → desce, em ciclo.

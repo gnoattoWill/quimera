@@ -10,7 +10,7 @@ const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando soz
 const SUAVIDADE_DO_GIRO = 6;
 const NOMES_DOS_NPCS = {
   bauDeArmas: 'Baú de armas', ferreiro: 'Ferreiro', cozinheiro: 'Cozinheiro',
-  quadroDeMissoes: 'Quadro de missões', contadorDeHistorias: 'Contador de histórias',
+  quadroDeMissoes: 'Quadro de missões',
 };
 // Animações: nome no botão e ação da cutscene (null = só a animação normal)
 const ANIMACOES = {

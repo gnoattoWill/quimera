@@ -1,7 +1,7 @@
 // Cutscenes rápidas do HUB (GDD 7.1), cerca de 2 segundos cada. Um toque na tela pula para o fim.
 // - comerPrato: o Cozinheiro mexe a panela, os ingredientes caem nela e o prato aparece com os efeitos;
 // - forjarArma: o Ferreiro martela (faíscas a cada batida); depois o personagem mostra a arma (mostrarItem.js);
-// - entrarNaMissao: o personagem vira e corre para o Portão enquanto a tela escurece.
+// - entrarNaMissao: o personagem vira e corre para fora do acampamento enquanto a tela escurece.
 // Cada cena é um objeto { duracao, atualizar(tempo, segundosDoQuadro), terminar() }. O tocador
 // cuida da camada por cima do jogo (texto, ícones, "toque para pular") e chama terminar() uma vez
 // só, quando acaba ou quando o jogador pula.
@@ -148,9 +148,9 @@ export function criarCenaDeForjarArma({ ferreiro, camera, aoTerminar }) {
 
 const DURACAO_DA_ENTRADA = 1.9;
 const MOMENTO_DE_ESCURECER_A_ENTRADA = 0.6;
-const VELOCIDADE_DA_CORRIDA_ATE_O_PORTAO = 3.2; // metros por segundo
+const VELOCIDADE_DA_CORRIDA_PARA_FORA = 3.2; // metros por segundo
 
-// O personagem vira de costas para a câmera e corre para o Portão; a tela escurece no caminho.
+// O personagem vira de costas para a câmera e corre para fora do acampamento; a tela escurece no caminho.
 // correr(segundosDoQuadro, velocidade): a tela do HUB move e anima o personagem.
 // escurecer(): começa a escurecer a tela.
 export function criarCenaDeEntrarNaMissao({ nomeDaMissao, correr, escurecer, aoTerminar }) {
@@ -164,7 +164,7 @@ export function criarCenaDeEntrarNaMissao({ nomeDaMissao, correr, escurecer, aoT
         mostrarDestaque('', nomeDaMissao, 'Partindo...');
       }
       iconeGrande.hidden = true;
-      correr(segundosDoQuadro, VELOCIDADE_DA_CORRIDA_ATE_O_PORTAO);
+      correr(segundosDoQuadro, VELOCIDADE_DA_CORRIDA_PARA_FORA);
       if (!escureceu && tempo >= MOMENTO_DE_ESCURECER_A_ENTRADA) {
         escureceu = true;
         escurecer();
