@@ -44,7 +44,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 **Problema a evitar:** traços finos somem ou viram um risco fraco quando o jogo renderiza em baixa resolução. Todo traço precisa ter **pelo menos 2–3 pixels na resolução de renderização**.
 
 **Contorno da silhueta (o traço principal)**
-- Use a técnica de **casco invertido (inverted hull)**: uma cópia da malha, empurrada para fora pelas normais, com material preto e `side: THREE.BackSide`. Isso desenha um contorno grosso em volta de cada peça.
+- Use a técnica de **casco invertido (inverted hull)**: a malha empurrada para fora pelas normais, com material preto e `side: THREE.BackSide`. Isso desenha um contorno grosso em volta de cada peça. No jogo, o empurrão é feito **no shader** (`js/contorno.js`, `criarMalhaDoContorno`): use `adicionarPecaComContorno`, sem criar cópias à mão.
 - **Espessura variável**, para o traço ficar dinâmico: mais grosso na silhueta externa, na cabeça, no cabelo, nas mãos e nas botas; mais fino em detalhes pequenos.
 - As pontas de mechas, espinhos e garras terminam **afinando em ponta**, como pincelada.
 - Polígonos-folha (cabelo, orelhas, capas) também recebem contorno nas bordas.
@@ -54,7 +54,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 **Cores e sombra**
 - Cores **chapadas e saturadas**, sem textura de ruído.
-- Sombra em **no máximo 2 tons** (cor + um tom de sombra), com `MeshToonMaterial` e um `gradientMap` de 2 ou 3 passos com `NearestFilter`.
+- Sombra em **3 tons** (luz, meio-tom e sombra; decisão do dono), com troca seca, sombra puxando para roxo-azulado e luz de borda fraca. Use sempre `obterMaterial` (personagem.js), que aplica o shader `js/estiloDeDesenho.js`; não crie `MeshToonMaterial` à mão.
 - **Degradês só em áreas grandes e escolhidas**, como cabelo que muda de cor da raiz à ponta (amarelo → rosa, azul → lilás), feitos por vertex colors.
 
 **Rosto e expressões**
