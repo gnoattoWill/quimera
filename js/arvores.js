@@ -1,176 +1,195 @@
-// Árvores do Cerrado em "billboard" (decisão do dono, teste visual): cada árvore é um quadro
-// pintado (uma imagem com fundo transparente) que sempre vira de frente para a câmera.
-//
-// Como fica com o "rolling log" (curvatura.js):
-// - o pé da árvore desce junto com o chão curvado (a árvore não fica flutuando no horizonte);
-// - a árvore se inclina para fora, seguindo a curva do "tronco" que rola, como num planetinha;
-// - ela gira só em volta do eixo de pé (não deita quando a câmera olha de cima).
-// Tudo isso é feito no shader (programa da placa de vídeo), então não custa nada por quadro no JS.
+// Árvores do Cerrado em 3D (versão 0.19.16; antes eram desenhos em "billboard"). Modelo low poly
+// no estilo do MODELAGEM.md: tronco torto com 2 galhos e copa de 5 bolas facetadas, toon de
+// 2 tons e contorno preto. Mesmo tamanho do desenho antigo: 3,2 m de largura e 4,4 m de altura.
 //
 // Escalar e destruir (decisão do dono, versão 0.19.10):
 // - o tronco é uma coluna invisível de 1 x 1 m (o quadradinho da grade, terreno.js): agarra
 //   igual a uma parede, sobe e fica em pé em cima da copa;
 // - 3 acertos do jogador (golpe, pesado, mergulho ou tiro) ou 1 de qualquer ataque do chefe
-//   derrubam a árvore: ela tomba para o lado contrário de quem bateu e fica um toco baixo
-//   (dá para passar por cima). Quem estava nela cai. Todas voltam ao entrar de novo no mapa.
+//   derrubam a árvore: ela tomba NA DIREÇÃO DO GOLPE (para longe de quem bateu), fica um pouco
+//   deitada no chão e some, deixando um toco baixo (dá para passar por cima). Quem estava nela
+//   cai. Todas voltam ao entrar de novo no mapa.
 //
 // Desempenho: todas as árvores são UMA peça só (InstancedMesh: a mesma peça desenhada várias
-// vezes num pedido só, cada cópia com posição e tamanho próprios). As sombras redondas no chão
-// são outra. Total: 2 pedidos de desenho, quantas árvores houver.
+// vezes num pedido só, cada cópia com posição, giro e tamanho próprios). O contorno, os tocos
+// (e o contorno deles) e as sombras redondas são outras 4. Total: 6 pedidos de desenho,
+// quantas árvores houver. O "rolling log" (curvatura.js) é feito no shader de cada ponto.
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
-import { criarTexturaDoSvg, montarSvgDaArvore, montarSvgDoToco } from './texturasDoRelevo.js';
+import { criarPecaPorAneis, criarPecaPorAneis3D, anelRedondo, juntarGeometrias, criarGeometriaDoContorno } from './geometriaFacetada.js';
+import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { colocarSolidoExtra, tirarSolidoExtra, acharCentroDoQuadradinho } from './terreno.js';
 
-const LARGURA_DA_ARVORE = 3.2; // metros
-const ALTURA_DA_ARVORE = 4.4;
-const ENTERRADO = 0.08; // o pé entra um pouco no chão (não aparece a beirada da imagem)
 const ALTURA_PARA_FICAR_EM_PE = 3.6; // topo da coluna: os pés afundam um pouco na copa
 const GOLPES_PARA_DERRUBAR = 3; // do jogador (do chefe: 1)
 const DURACAO_DA_TREMIDA = 0.35; // segundos balançando depois de um golpe
-const DURACAO_DA_QUEDA = 0.7; // segundos tombando
-const LARGURA_DO_TOCO = 0.9;
-const ALTURA_DO_TOCO = 0.6;
+const DURACAO_DA_QUEDA = 0.8; // segundos tombando
+const ANGULO_DEITADA = 1.42; // radianos: quase deitada (a copa apoia no chão)
+const TEMPO_DEITADA = 1.2; // segundos no chão antes de sumir
+const DURACAO_DO_SUMICO = 0.4; // segundos encolhendo até sumir
 const RAIO_DA_SOMBRA = 1.3;
+const RAIO_DA_SOMBRA_DO_TOCO = 0.45;
 const VARIACAO_DO_TAMANHO = 0.3; // 0,85x a 1,15x
+const ESPESSURA_DO_CONTORNO = 0.05;
 
-// Imagens da árvore e do toco: desenhos em SVG no mesmo estilo das texturas do relevo
-// (texturasDoRelevo.js, versão 0.19.13): formas grandes, 3 tons, contorno escuro grosso e brilho
-const LARGURA_DA_IMAGEM_DA_ARVORE = 256; // pixels
-function desenharTexturaDaArvore() {
-  const alturaDoDesenho = (100 * ALTURA_DA_ARVORE) / LARGURA_DA_ARVORE;
-  return criarTexturaDoSvg(montarSvgDaArvore(alturaDoDesenho), false, LARGURA_DA_IMAGEM_DA_ARVORE, Math.round(LARGURA_DA_IMAGEM_DA_ARVORE * alturaDoDesenho / 100));
-}
-function desenharTexturaDoToco() {
-  const alturaDoDesenho = (100 * ALTURA_DO_TOCO) / LARGURA_DO_TOCO;
-  return criarTexturaDoSvg(montarSvgDoToco(alturaDoDesenho), false, 128, Math.round(128 * alturaDoDesenho / 100));
-}
+const OPCOES_DO_MATERIAL = { usarCurvatura: true };
+const COR_DO_TRONCO = new THREE.Color(0x7a5034);
+const COR_DO_CORTE = new THREE.Color(0xe0b880);
+const COR_DA_COPA = new THREE.Color(0x6f8a36);
 
-// O billboard no shader: a peça é um quadro de 1 x 1 com o pé em y = 0. Cada vértice vai para:
-// pé da árvore (já curvado) + direita da câmera * x + "para cima" (inclinado pela curva) * y.
-function prepararShaderDoBillboard(shader) {
-  curvarShader(shader); // traz os valores da curvatura (centro, direção, força)
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float inclinacaoDaArvore;')
-    .replace(
-    /vec4 posicaoNoMundoCurva = vec4\( transformed, 1\.0 \);[\s\S]*gl_Position = projectionMatrix \* mvPosition;/,
-    `
-      // Pé da árvore e tamanho dela (cada cópia tem o seu, na instanceMatrix)
-      vec4 peDaArvore = modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 );
-      mat3 giroETamanho = mat3( instanceMatrix );
-      float larguraDaCopia = length( giroETamanho[ 0 ] ) * sign( determinant( giroETamanho ) ); // negativo = espelhada
-      float alturaDaCopia = length( giroETamanho[ 1 ] );
-      // Rolling log: o pé desce como o chão em volta
-      float distanciaNaFrente = dot( peDaArvore.xz - centroDaCurvatura, direcaoDaCurvatura );
-      peDaArvore.y -= distanciaNaFrente * distanciaNaFrente * forcaDaCurvatura;
-      // A árvore fica de pé na curva: inclina para fora, na mesma inclinação do chão ali
-      float inclinacao = 2.0 * forcaDaCurvatura * distanciaNaFrente;
-      vec3 paraCima = normalize( vec3( direcaoDaCurvatura.x * inclinacao, 1.0, direcaoDaCurvatura.y * inclinacao ) );
-      // Direita da câmera, deitada (a árvore só gira em volta do eixo de pé)
-      vec3 direitaDaCamera = normalize( vec3( viewMatrix[ 0 ][ 0 ], 0.0, viewMatrix[ 2 ][ 0 ] ) );
-      // Balanço e queda: gira o quadro em volta do pé, no plano da tela
-      float cossenoDaInclinacao = cos( inclinacaoDaArvore );
-      float senoDaInclinacao = sin( inclinacaoDaArvore );
-      float ladoDoPonto = transformed.x * larguraDaCopia;
-      float alturaDoPonto = transformed.y * alturaDaCopia;
-      vec4 posicaoNoMundoCurva = vec4( peDaArvore.xyz
-        + direitaDaCamera * ( ladoDoPonto * cossenoDaInclinacao + alturaDoPonto * senoDaInclinacao )
-        + paraCima * ( alturaDoPonto * cossenoDaInclinacao - ladoDoPonto * senoDaInclinacao ), 1.0 );
-      vec4 mvPosition = viewMatrix * posicaoNoMundoCurva;
-      gl_Position = projectionMatrix * mvPosition;
-    `
-  );
+// As peças guardam uma "luz" cinza por ponto (geometriaFacetada.js); aqui a luz vira cor
+// (luz x cor da parte). Assim tronco e copa saem numa geometria só, com um material só.
+function pintarGeometria(geometria, cor, luzExtra = 1) {
+  const cores = geometria.attributes.color.array;
+  for (let i = 0; i < cores.length; i += 3) {
+    cores[i] *= cor.r * luzExtra;
+    cores[i + 1] *= cor.g * luzExtra;
+    cores[i + 2] *= cor.b * luzExtra;
+  }
+  return geometria;
 }
 
-let materialDaArvore = null;
-let materialDoToco = null;
-let materialDaSombra = null;
-let geometriaDaArvore = null;
-let geometriaDaSombra = null;
+// Galho torto: anéis que seguem uma linha de pontos [x, y, z, raio], afinando
+function criarGalho(caminho, luzDeBaixo, luzDeCima) {
+  const aneis = caminho.map(([x, y, z, raio], indice) => ({
+    luz: luzDeBaixo + ((luzDeCima - luzDeBaixo) * indice) / (caminho.length - 1),
+    pontos: anelRedondo(5, raio, raio).map(([px, pz]) => [x + px, y, z + pz]),
+  }));
+  return criarPecaPorAneis3D(aneis);
+}
 
-function criarMaterialDeBillboard(textura, chave) {
-  const material = new THREE.MeshBasicMaterial({
-    map: textura,
-    alphaTest: 0.5, // borda seca, sem transparência (não precisa ordenar)
-    side: THREE.DoubleSide,
-    color: 0xfff0e6, // um pouco quente, como a luz do pôr do sol do Cerrado
+// Bola da copa: um "pão" facetado de 7 lados, mais largo no meio e com a barriga achatada
+function criarBolaDaCopa(tamanho, luz) {
+  const raio = (fator) => anelRedondo(7, fator, fator * 0.92);
+  return criarPecaPorAneis([
+    { y: -0.5, pontos: raio(0.55), luz: 0.7 * luz },
+    { y: -0.1, pontos: raio(1.0), luz: 0.85 * luz },
+    { y: 0.4, pontos: raio(0.9), luz: 1.0 * luz },
+    { y: 0.8, pontos: raio(0.5), luz: 1.1 * luz },
+    { y: 0.98, pontos: [[0, 0]], luz: 1.15 * luz },
+  ]);
+}
+
+function montarGeometriaDaArvore() {
+  const pecas = [];
+  const colocar = (geometria, x = 0, y = 0, z = 0, escala = 1) => pecas.push({
+    geometria, matriz: new THREE.Matrix4().makeScale(escala, escala, escala).setPosition(x, y, z),
   });
-  material.onBeforeCompile = prepararShaderDoBillboard;
-  material.customProgramCacheKey = () => chave;
-  return material;
+  // Tronco torto (entra um pouco no chão) e 2 galhos que somem dentro da copa
+  colocar(pintarGeometria(criarGalho([
+    [0, -0.1, 0, 0.24], [0.05, 0.7, 0, 0.19], [-0.08, 1.5, 0.04, 0.16], [0.02, 2.4, 0, 0.12],
+  ], 0.7, 1), COR_DO_TRONCO));
+  colocar(pintarGeometria(criarGalho([[-0.05, 1.3, 0.03, 0.1], [-0.5, 1.9, 0.1, 0.08], [-0.75, 2.4, 0.15, 0.06]], 0.8, 1), COR_DO_TRONCO));
+  colocar(pintarGeometria(criarGalho([[0.02, 1.7, 0, 0.09], [0.5, 2.2, -0.08, 0.07], [0.8, 2.6, -0.1, 0.05]], 0.8, 1), COR_DO_TRONCO));
+  // Copa: 5 bolas juntas (3,2 m de largura, topo a 4,4 m)
+  for (const [x, y, z, tamanho, luz] of [
+    [0, 3.25, 0, 1.1, 1.05], [-0.85, 2.85, 0.15, 0.75, 0.95], [0.85, 2.9, -0.1, 0.75, 1],
+    [0.1, 2.95, 0.8, 0.7, 0.95], [-0.05, 2.95, -0.8, 0.7, 0.9],
+  ]) colocar(pintarGeometria(criarBolaDaCopa(tamanho, 1), COR_DA_COPA, luz), x, y, z, tamanho);
+  return juntarGeometrias(pecas);
 }
 
-function prepararPecas() {
-  if (materialDaArvore) return;
-  materialDaArvore = criarMaterialDeBillboard(desenharTexturaDaArvore(), 'arvoreBillboard');
-  materialDoToco = criarMaterialDeBillboard(desenharTexturaDoToco(), 'tocoBillboard');
-  geometriaDaArvore = new THREE.PlaneGeometry(1, 1).translate(0, 0.5 - ENTERRADO, 0);
+function montarGeometriaDoToco() {
+  const casca = pintarGeometria(criarPecaPorAneis([
+    { y: -0.1, pontos: anelRedondo(6, 0.3, 0.3), luz: 0.7 },
+    { y: 0.45, pontos: anelRedondo(6, 0.25, 0.25), luz: 1 },
+  ], { fecharEmCima: false }), COR_DO_TRONCO);
+  // Corte da madeira clara, com farpas para cima
+  const corte = pintarGeometria(criarPecaPorAneis([
+    { y: 0.45, pontos: anelRedondo(6, 0.25, 0.25), luz: 1 },
+    { y: 0.5, pontos: anelRedondo(6, 0.2, 0.2), luz: 1.1 },
+  ]), COR_DO_CORTE);
+  const farpa = pintarGeometria(criarPecaPorAneis([
+    { y: 0.45, pontos: anelRedondo(3, 0.09, 0.09), luz: 1 },
+    { y: 0.75, pontos: [[0, 0]], luz: 1.1 },
+  ]), COR_DO_TRONCO);
+  const matrizDaFarpa = new THREE.Matrix4().makeTranslation(0.13, 0, -0.05);
+  return juntarGeometrias([{ geometria: casca }, { geometria: corte }, { geometria: farpa, matriz: matrizDaFarpa }]);
+}
 
+let pecasProntas = null;
+function prepararPecas() {
+  if (pecasProntas) return pecasProntas;
+  const geometriaDaArvore = montarGeometriaDaArvore();
+  const geometriaDoToco = montarGeometriaDoToco();
   // Sombra redonda no chão (segue a curvatura como o chão)
-  materialDaSombra = new THREE.MeshBasicMaterial({
+  const materialDaSombra = new THREE.MeshBasicMaterial({
     color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   });
   materialDaSombra.onBeforeCompile = curvarShader;
   materialDaSombra.customProgramCacheKey = () => 'sombraDaArvore';
-  geometriaDaSombra = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
+  pecasProntas = {
+    geometriaDaArvore,
+    contornoDaArvore: criarGeometriaDoContorno(geometriaDaArvore, ESPESSURA_DO_CONTORNO),
+    geometriaDoToco,
+    contornoDoToco: criarGeometriaDoContorno(geometriaDoToco, ESPESSURA_DO_CONTORNO * 0.8),
+    material: obterMaterial(0xffffff, OPCOES_DO_MATERIAL, { degrade: true }),
+    materialDoContorno: obterMaterialDoContorno(OPCOES_DO_MATERIAL),
+    materialDaSombra,
+    geometriaDaSombra: new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2),
+  };
+  return pecasProntas;
 }
 
-// Cria um InstancedMesh de billboard com a inclinação por cópia
-function criarBillboards(material, quantidade) {
-  const geometria = geometriaDaArvore.clone(); // cada grupo tem a própria inclinação por cópia
-  const inclinacoes = new THREE.InstancedBufferAttribute(new Float32Array(quantidade), 1);
-  inclinacoes.setUsage(THREE.DynamicDrawUsage);
-  geometria.setAttribute('inclinacaoDaArvore', inclinacoes);
+// Peça instanciada + contorno instanciado que usa as MESMAS matrizes (mexe numa, mexe na outra)
+function criarPecaInstanciada(geometria, geometriaDoContorno, material, materialDoContorno, quantidade) {
   const malha = new THREE.InstancedMesh(geometria, material, quantidade);
-  // O shader mexe nos pontos (curva e vira para a câmera): a conta de "está na tela?" não vale
+  const contorno = new THREE.InstancedMesh(geometriaDoContorno, materialDoContorno, quantidade);
+  contorno.instanceMatrix = malha.instanceMatrix;
+  contorno.userData.ehContorno = true;
+  // A curvatura mexe nos pontos no shader: a conta de "está na tela?" não vale
   malha.frustumCulled = false;
-  return { malha, inclinacoes };
+  contorno.frustumCulled = false;
+  malha.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  return { malha, contorno };
 }
 
-// Vetores e matriz reaproveitados (nada é criado a cada quadro)
+// Vetores e matrizes reaproveitados (nada é criado a cada quadro)
 const matriz = new THREE.Matrix4();
 const posicaoDaCopia = new THREE.Vector3();
 const giroDaCopia = new THREE.Quaternion();
+const giroDaQueda = new THREE.Quaternion();
+const eixoDaQueda = new THREE.Vector3();
 const tamanhoDaCopia = new THREE.Vector3();
-const direitaDaCamera = new THREE.Vector3();
+const PARA_CIMA = new THREE.Vector3(0, 1, 0);
 
 // lugares: [[x, z, y], ...] (pé de cada árvore). grade: a do mapa (terreno.js), para a coluna
 // que dá para escalar. Devolve { arvores (alvos do combate), atualizar, reiniciar,
 // derrubarNaArea } ou null se não houver árvores.
 export function criarArvores(cena, grade, lugares) {
   if (lugares.length === 0) return null;
-  prepararPecas();
+  const pecas = prepararPecas();
   const quantidade = lugares.length;
-  const copas = criarBillboards(materialDaArvore, quantidade);
-  const tocos = criarBillboards(materialDoToco, quantidade);
-  const sombras = new THREE.InstancedMesh(geometriaDaSombra, materialDaSombra, quantidade);
+  const copas = criarPecaInstanciada(pecas.geometriaDaArvore, pecas.contornoDaArvore, pecas.material, pecas.materialDoContorno, quantidade);
+  const tocos = criarPecaInstanciada(pecas.geometriaDoToco, pecas.contornoDoToco, pecas.material, pecas.materialDoContorno, quantidade);
+  const sombras = new THREE.InstancedMesh(pecas.geometriaDaSombra, pecas.materialDaSombra, quantidade);
   sombras.frustumCulled = false;
-  cena.add(copas.malha, tocos.malha, sombras);
+  cena.add(copas.malha, copas.contorno, tocos.malha, tocos.contorno, sombras);
 
   const arvores = lugares.map(([xDoPonto, zDoPonto, y], indice) => {
     // A árvore fica no meio do quadradinho (a coluna para escalar ocupa ele inteiro)
     const [x, z] = acharCentroDoQuadradinho(grade, xDoPonto, zDoPonto);
-    // Tamanho e espelho "sorteados" pela posição: a mesma árvore fica sempre igual
+    // Tamanho e giro "sorteados" pela posição: a mesma árvore fica sempre igual
     const sorteio = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
     const arvore = {
       indice, x, z, y,
       variacao: 1 + (sorteio - 0.5) * VARIACAO_DO_TAMANHO,
-      espelho: sorteio > 0.5 ? -1 : 1,
+      giro: new THREE.Quaternion().setFromAxisAngle(PARA_CIMA, sorteio * 37.7),
       raio: 0.5, // meio quadradinho: o golpe alcança a beira da coluna
       alturaDoNumero: 3.5,
       naoTravaAMira: true, // a mira travada não pega árvore (só inimigos)
       podeSerAcertado: true,
       golpesQueFaltam: GOLPES_PARA_DERRUBAR,
       tempoDaTremida: 0,
-      tempoDaQueda: -1, // >= 0: tombando
-      ladoDaQueda: 1,
-      direcaoDaQuedaX: 0,
-      direcaoDaQuedaZ: 0,
+      tempoDaQueda: -1, // >= 0: tombando, deitada ou sumindo
+      direcaoDoGolpeX: 0, // para onde o último golpe empurrou (balanço e queda)
+      direcaoDoGolpeZ: 1,
       indiceDoSolido: -1,
       // Chamado pelo combate (mesma forma dos inimigos): conta 1 golpe
       receberGolpe(dano, frenteX = 0, frenteZ = 1) {
         if (!arvore.podeSerAcertado) return;
+        guardarDirecao(arvore, frenteX, frenteZ);
         arvore.golpesQueFaltam -= 1;
         arvore.tempoDaTremida = DURACAO_DA_TREMIDA;
         if (arvore.golpesQueFaltam <= 0) derrubar(arvore, frenteX, frenteZ);
@@ -181,13 +200,32 @@ export function criarArvores(cena, grade, lugares) {
 
   const resultado = { arvores, aoDerrubar: null };
 
-  function colocarCopia(malha, indice, x, y, z, largura, altura) {
-    matriz.compose(posicaoDaCopia.set(x, y, z), giroDaCopia, tamanhoDaCopia.set(largura, altura, 1));
-    malha.setMatrixAt(indice, matriz);
-    malha.instanceMatrix.needsUpdate = true;
+  function guardarDirecao(arvore, direcaoX, direcaoZ) {
+    const comprimento = Math.hypot(direcaoX, direcaoZ);
+    if (comprimento < 0.0001) return;
+    arvore.direcaoDoGolpeX = direcaoX / comprimento;
+    arvore.direcaoDoGolpeZ = direcaoZ / comprimento;
+  }
+
+  // Põe a árvore inclinada "angulo" na direção do último golpe. O eixo da queda é deitado e
+  // de lado: (para cima) x (direção) = (dz, 0, -dx); girar nele leva o topo para a direção.
+  function colocarArvore(arvore, angulo, encolher = 1) {
+    eixoDaQueda.set(arvore.direcaoDoGolpeZ, 0, -arvore.direcaoDoGolpeX);
+    giroDaQueda.setFromAxisAngle(eixoDaQueda, angulo);
+    giroDaCopia.multiplyQuaternions(giroDaQueda, arvore.giro);
+    matriz.compose(posicaoDaCopia.set(arvore.x, arvore.y, arvore.z), giroDaCopia, tamanhoDaCopia.setScalar(arvore.variacao * encolher));
+    copas.malha.setMatrixAt(arvore.indice, matriz);
+    copas.malha.instanceMatrix.needsUpdate = true;
+  }
+
+  function colocarToco(arvore, tamanho) {
+    matriz.compose(posicaoDaCopia.set(arvore.x, arvore.y, arvore.z), arvore.giro, tamanhoDaCopia.setScalar(tamanho));
+    tocos.malha.setMatrixAt(arvore.indice, matriz);
+    tocos.malha.instanceMatrix.needsUpdate = true;
   }
 
   function colocarSombra(arvore, raio) {
+    giroDaCopia.identity();
     matriz.compose(posicaoDaCopia.set(arvore.x, arvore.y + 0.02, arvore.z), giroDaCopia, tamanhoDaCopia.setScalar(raio));
     sombras.setMatrixAt(arvore.indice, matriz);
     sombras.instanceMatrix.needsUpdate = true;
@@ -198,57 +236,49 @@ export function criarArvores(cena, grade, lugares) {
     arvore.golpesQueFaltam = GOLPES_PARA_DERRUBAR;
     arvore.tempoDaTremida = 0;
     arvore.tempoDaQueda = -1;
-    const { variacao, espelho } = arvore;
-    colocarCopia(copas.malha, arvore.indice, arvore.x, arvore.y, arvore.z, LARGURA_DA_ARVORE * variacao * espelho, ALTURA_DA_ARVORE * variacao);
-    colocarCopia(tocos.malha, arvore.indice, arvore.x, arvore.y, arvore.z, 0, 0); // toco escondido
-    copas.inclinacoes.setX(arvore.indice, 0);
-    copas.inclinacoes.needsUpdate = true;
-    colocarSombra(arvore, RAIO_DA_SOMBRA * variacao);
-    arvore.indiceDoSolido = colocarSolidoExtra(grade, arvore.x, arvore.z, arvore.y, arvore.y + ALTURA_PARA_FICAR_EM_PE * variacao);
+    colocarArvore(arvore, 0);
+    colocarToco(arvore, 0); // toco escondido
+    colocarSombra(arvore, RAIO_DA_SOMBRA * arvore.variacao);
+    arvore.indiceDoSolido = colocarSolidoExtra(grade, arvore.x, arvore.z, arvore.y, arvore.y + ALTURA_PARA_FICAR_EM_PE * arvore.variacao);
   }
 
   // Derrubada: some a coluna (quem estava nela cai), a árvore tomba e aparece o toco
   function derrubar(arvore, direcaoX, direcaoZ) {
+    guardarDirecao(arvore, direcaoX, direcaoZ);
     arvore.podeSerAcertado = false;
     arvore.tempoDaQueda = 0;
     arvore.tempoDaTremida = 0;
-    arvore.direcaoDaQuedaX = direcaoX;
-    arvore.direcaoDaQuedaZ = direcaoZ;
     tirarSolidoExtra(grade, arvore.indiceDoSolido);
     arvore.indiceDoSolido = -1;
-    colocarCopia(tocos.malha, arvore.indice, arvore.x, arvore.y, arvore.z, LARGURA_DO_TOCO * arvore.variacao * arvore.espelho, ALTURA_DO_TOCO * arvore.variacao);
+    colocarToco(arvore, arvore.variacao);
+    colocarSombra(arvore, RAIO_DA_SOMBRA_DO_TOCO * arvore.variacao);
     resultado.aoDerrubar?.(arvore);
   }
 
-  // A cada quadro: balanço dos golpes e a queda (para o lado da tela para onde o golpe ia)
-  resultado.atualizar = function atualizar(segundos, camera) {
-    direitaDaCamera.setFromMatrixColumn(camera.matrixWorld, 0);
-    let mudou = false;
+  // A cada quadro: balanço dos golpes e a queda (na direção do golpe)
+  resultado.atualizar = function atualizar(segundos) {
     for (const arvore of arvores) {
       if (arvore.tempoDaTremida > 0) {
         arvore.tempoDaTremida = Math.max(0, arvore.tempoDaTremida - segundos);
         const forca = arvore.tempoDaTremida / DURACAO_DA_TREMIDA;
-        copas.inclinacoes.setX(arvore.indice, 0.09 * forca * Math.sin(arvore.tempoDaTremida * 45));
-        mudou = true;
+        colocarArvore(arvore, 0.07 * forca * Math.sin(arvore.tempoDaTremida * 45));
       }
-      if (arvore.tempoDaQueda >= 0) {
-        if (arvore.tempoDaQueda === 0) {
-          // Lado da tela: o golpe ia para a direita da câmera? Tomba para a direita
-          const paraADireita = arvore.direcaoDaQuedaX * direitaDaCamera.x + arvore.direcaoDaQuedaZ * direitaDaCamera.z;
-          arvore.ladoDaQueda = paraADireita >= 0 ? 1 : -1;
-        }
-        arvore.tempoDaQueda += segundos;
-        const proporcao = Math.min(arvore.tempoDaQueda / DURACAO_DA_QUEDA, 1);
-        copas.inclinacoes.setX(arvore.indice, arvore.ladoDaQueda * (Math.PI / 2) * proporcao * proporcao); // acelera caindo
-        mudou = true;
-        if (proporcao >= 1) {
-          arvore.tempoDaQueda = -1;
-          colocarCopia(copas.malha, arvore.indice, arvore.x, arvore.y, arvore.z, 0, 0); // a copa some
-          colocarSombra(arvore, LARGURA_DO_TOCO * 0.5 * arvore.variacao);
-        }
+      if (arvore.tempoDaQueda < 0) continue;
+      arvore.tempoDaQueda += segundos;
+      const tempo = arvore.tempoDaQueda;
+      if (tempo < DURACAO_DA_QUEDA) {
+        const proporcao = tempo / DURACAO_DA_QUEDA;
+        colocarArvore(arvore, ANGULO_DEITADA * proporcao * proporcao); // acelera caindo
+      } else if (tempo < DURACAO_DA_QUEDA + TEMPO_DEITADA) {
+        // Quiquezinho ao bater no chão
+        const depoisDaBatida = tempo - DURACAO_DA_QUEDA;
+        colocarArvore(arvore, ANGULO_DEITADA - 0.08 * Math.max(0, Math.sin(depoisDaBatida * 12)) * Math.max(0, 1 - depoisDaBatida * 3));
+      } else {
+        const proporcao = Math.min((tempo - DURACAO_DA_QUEDA - TEMPO_DEITADA) / DURACAO_DO_SUMICO, 1);
+        colocarArvore(arvore, ANGULO_DEITADA, 1 - proporcao);
+        if (proporcao >= 1) arvore.tempoDaQueda = -1; // a árvore sumiu: fica só o toco
       }
     }
-    if (mudou) copas.inclinacoes.needsUpdate = true;
   };
 
   // Ataque do chefe: derruba de uma vez as árvores que estão no círculo (x, z, raio).
