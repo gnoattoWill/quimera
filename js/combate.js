@@ -25,11 +25,15 @@
 // - Status (GDD 9.5, etapa 17, ver status.js): o jogador pega fogo, veneno ou paralisia dos
 //   ataques dos inimigos (aplicarStatusNoJogador); armas feitas de chefe passam o status
 //   do chefe aos inimigos (dano em pulsos, como o sangramento). Paralisado: não anda nem ataca.
+// - Ataque aéreo (decisão do dono): tocar no ar faz o personagem mergulhar reto para baixo
+//   com a arma erguida e bater no chão, acertando todos em volta (dano maior). Arma de fogo
+//   carregada (com a mira travada) atira no ar e dá um pulinho para cima; descarregada, mergulha.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   marca do corte (1 risco).
 import {
   aplicarPoseDeGolpe, aplicarPoseDeClava, aplicarPoseDeTiro, somarPoseDeGuarda,
   aplicarPoseDeCorteHorizontal, aplicarPoseDeEstocada, aplicarPoseDoCanhaoAbracado, aplicarPoseDeRecargaDoCanhao, aplicarPoseDeRecargaDaPistola,
+  aplicarPoseDeMergulho, somarPoseAgachado,
 } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
 import {
@@ -38,7 +42,7 @@ import {
 import {
   TIPOS_DE_STATUS, criarStatusDoJogador, aplicarStatus, limparStatus, estaComStatus, atualizarStatus,
 } from './status.js';
-import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
@@ -78,6 +82,18 @@ const GOLPE = {
 const ANGULO_DO_GOLPE = 0.9; // radianos para cada lado da frente do personagem
 const VELOCIDADE_DURANTE_O_GOLPE = 0.5;
 
+// Ataque aéreo: mergulho reto para baixo e pancada em área ao pousar
+const ATAQUE_AEREO = {
+  velocidadeDoMergulho: 20, // metros por segundo para baixo (a queda normal chega a ~10)
+  levantada: 0.08, // segundos para erguer a arma
+  raio: 1.8, // metros em volta de onde pousou
+  multiplicadorDoDano: 1.5,
+  duracaoDaBatida: 0.4, // segundos no chão depois da pancada (sem andar)
+  pausaDeImpacto: 0.09,
+  tremor: 0.2,
+};
+const VELOCIDADE_DO_PULINHO_DO_TIRO = 4; // atirando no ar, o coice joga o corpo para cima
+
 // Ao levar dano: empurrão e um tempinho sem levar dano de novo
 const DISTANCIA_DO_EMPURRAO = 1.6;
 const DURACAO_DO_EMPURRAO = 0.25;
@@ -97,6 +113,9 @@ export function criarEstadoDeCombate() {
     maos: { direita: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 }, esquerda: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 } },
     maoDaVez: 'direita',
     golpe: null, // { lado, tempo, jaAcertou, arma, ehTiro }
+    ataqueAereo: null, // { lado, arma, tempo, tempoNoChao (-1 = ainda no ar) } durante o mergulho
+    bracosOcupados: false, // escalando: sem guarda e sem ataque (escalada.js)
+    aoPousarDoMergulho: null, // ({ x, y, z }) => onda de impacto no chão (quem chama coloca)
     animacaoDeRecarga: null, // { lado, tempo, duracao, ehCanhao } enquanto a recarga anima
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe, tiro, recarga)
     // Dano em pulsos nos inimigos: { alvo, tipo ('sangue', 'veneno' ou 'fogo'), dano, pulsosQueFaltam, intervalo, tempo }
@@ -129,6 +148,7 @@ export function medirChanceDeAcerto(combate) {
 export function medirMultiplicadorDeVelocidade(combate) {
   if (estaComStatus(combate.status, 'paralisia')) return 0; // paralisado: não anda
   const multiplicadorDoItem = 1 + combate.bonusDosItens.velocidade;
+  if (combate.ataqueAereo) return 0; // mergulho reto para baixo, e parado na batida
   return (combate.golpe ? VELOCIDADE_DURANTE_O_GOLPE : 1) * multiplicadorDoItem;
 }
 
@@ -177,12 +197,39 @@ export function equiparArmasNoCombate(combate, armasEquipadas) {
 export function tentarAtacar(combate, jogador) {
   if (!combate.estaEmModoDeAtaque) return;
   if (estaComStatus(combate.status, 'paralisia')) return; // paralisado: não ataca
+  if (combate.bracosOcupados || combate.ataqueAereo) return; // escalando ou já mergulhando
   combate.animacaoDeRecarga = null; // atacar interrompe a animação de recarga
+  if (!combate.golpe && estaNoAr(jogador.modelo.position)) {
+    atacarNoAr(combate, jogador);
+    return;
+  }
   if (combate.golpe) {
     combate.temToqueGuardado = true; // sai assim que a mão atual terminar
     return;
   }
   comecarGolpe(combate, jogador);
+}
+
+// Toque no ar: arma de fogo pronta para atirar atira e dá um pulinho; senão, mergulho
+function atacarNoAr(combate, jogador) {
+  const mao = combate.maos[combate.maoDaVez];
+  const regras = TIPOS_DE_ARMA[mao.arma.tipo];
+  const vaiAtirar = Boolean(regras.tiro && combate.alvoTravado && !estaQuebrada(mao.arma) && mao.estaCarregada);
+  if (vaiAtirar) {
+    comecarGolpe(combate, jogador);
+    lancarNoAr(jogador.modelo.position, VELOCIDADE_DO_PULINHO_DO_TIRO);
+    return;
+  }
+  combate.temToqueGuardado = false;
+  combate.ataqueAereo = { lado: combate.maoDaVez, arma: mao.arma, tempo: 0, tempoNoChao: -1 };
+  combate.stamina = Math.max(0, combate.stamina - CUSTO_DE_STAMINA_POR_GOLPE * regras.custoDeStamina);
+  combate.tempoSemAtacar = 0;
+  if (gastarDurabilidade(mao.arma, GASTO_DE_DURABILIDADE_POR_GOLPE)) combate.aoQuebrarArma?.(mao.arma);
+  // Desce reto: o impulso do pulo da parede acaba aqui
+  jogador.escalada.impulsoX = 0;
+  jogador.escalada.impulsoZ = 0;
+  acelerarAQueda(jogador.modelo.position, ATAQUE_AEREO.velocidadeDoMergulho);
+  virarParaOAlvo(combate, jogador);
 }
 
 function comecarGolpe(combate, jogador) {
@@ -349,7 +396,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
 
   // Guarda relaxada no modo de ataque: armas prontas
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
-  combate.pesoDaGuarda += ((combate.estaEmModoDeAtaque ? 1 : 0) - combate.pesoDaGuarda) * fracaoDaGuarda;
+  combate.pesoDaGuarda += ((combate.estaEmModoDeAtaque && !combate.bracosOcupados ? 1 : 0) - combate.pesoDaGuarda) * fracaoDaGuarda;
   somarPoseDeGuarda(partes, combate.pesoDaGuarda);
   animarArmaNoOmbroEAsRecargas(combate, partes, segundosDesdeUltimoQuadro);
 
@@ -361,6 +408,10 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     if (empurrao.tempo >= DURACAO_DO_EMPURRAO) combate.empurrao = null;
   }
 
+  if (combate.ataqueAereo) {
+    atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos);
+    return;
+  }
   if (!combate.golpe) return;
 
   const golpe = combate.golpe;
@@ -409,7 +460,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
 // (a animação normal, em animarPersonagem, lê partes.pesoNoOmbro no próximo quadro).
 // Recarga: toca a animação por cima de tudo, entrando e saindo suave.
 function animarArmaNoOmbroEAsRecargas(combate, partes, segundosDesdeUltimoQuadro) {
-  const estaUsandoAArma = Boolean(combate.golpe || combate.animacaoDeRecarga);
+  const estaUsandoAArma = Boolean(combate.golpe || combate.animacaoDeRecarga || combate.ataqueAereo);
   const rapidez = estaUsandoAArma ? RAPIDEZ_PARA_SAIR_DO_OMBRO : RAPIDEZ_PARA_VOLTAR_AO_OMBRO;
   combate.pesoNoOmbro += ((estaUsandoAArma ? 0 : 1) - combate.pesoNoOmbro) * (1 - Math.exp(-rapidez * segundosDesdeUltimoQuadro));
   if (partes) partes.pesoNoOmbro = combate.pesoNoOmbro;
@@ -425,11 +476,72 @@ function animarArmaNoOmbroEAsRecargas(combate, partes, segundosDesdeUltimoQuadro
   else aplicarPoseDeRecargaDaPistola(partes, recarga.lado, peso, recarga.tempo);
 }
 
+// Mergulho: arma erguida enquanto desce rápido; ao pousar, pancada em área e um instante
+// agachado com a arma no chão
+function atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos) {
+  const ataque = combate.ataqueAereo;
+  const posicao = jogador.modelo.position;
+  const partes = jogador.juntas;
+  ataque.tempo += segundosDesdeUltimoQuadro;
+  virarParaOAlvo(combate, jogador);
+  if (ataque.tempoNoChao < 0) {
+    if (estaNoAr(posicao)) {
+      acelerarAQueda(posicao, ATAQUE_AEREO.velocidadeDoMergulho);
+      aplicarPoseDeMergulho(partes, Math.min(1, ataque.tempo / ATAQUE_AEREO.levantada), 0);
+      return;
+    }
+    ataque.tempoNoChao = 0;
+    baterNoChao(combate, jogador, alvos, ataque);
+  }
+  ataque.tempoNoChao += segundosDesdeUltimoQuadro;
+  const proporcao = ataque.tempoNoChao / ATAQUE_AEREO.duracaoDaBatida;
+  // A pancada fica um instante e depois o corpo levanta
+  const batida = proporcao < 0.35 ? 1 : Math.max(0, 1 - (proporcao - 0.35) / 0.65);
+  aplicarPoseDeMergulho(partes, 0, batida);
+  somarPoseAgachado(partes, 0.8 * batida);
+  if (proporcao >= 1) {
+    combate.ataqueAereo = null;
+    combate.maoDaVez = ataque.lado === 'direita' ? 'esquerda' : 'direita';
+  }
+}
+
+// Pousou do mergulho: acerta todo mundo em volta (mesmo andar), com o sorteio da stamina
+function baterNoChao(combate, jogador, alvos, ataque) {
+  const posicao = jogador.modelo.position;
+  combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
+  combate.pausaDeImpacto = ATAQUE_AEREO.pausaDeImpacto;
+  const regras = TIPOS_DE_ARMA[ataque.arma.tipo];
+  const atingidos = [];
+  for (const alvo of alvos) {
+    if (alvo.podeSerAcertado === false) continue;
+    if (Math.abs(obterAlturaDoChao(alvo.x, alvo.z) - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
+    if (Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > ATAQUE_AEREO.raio + (alvo.raio || 0)) continue;
+    atingidos.push(alvo);
+  }
+  const tipoDeDano = regras.tipoDeDano;
+  const frenteX = Math.sin(jogador.anguloDoCorpo);
+  const frenteZ = Math.cos(jogador.anguloDoCorpo);
+  combate.aoImpactar?.({ x: posicao.x + frenteX * 0.6, z: posicao.z + frenteZ * 0.6, tremor: ATAQUE_AEREO.tremor, lado: ataque.lado, tipoDeDano: 'mergulho' });
+  if (atingidos.length === 0) return;
+  if (Math.random() > medirChanceDeAcerto(combate)) {
+    combate.aoErrar?.(atingidos[0]);
+    return;
+  }
+  const dano = Math.round(calcularDanoAtual(ataque.arma) * ATAQUE_AEREO.multiplicadorDoDano * (1 + combate.bonusDosItens.dano));
+  const statusDaArma = regras.status || null;
+  for (const alvo of atingidos) {
+    // Empurra cada um para longe de onde caiu
+    aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, statusDaArma);
+  }
+}
+
 // Terminou: a outra mão fica com a vez (com arma de 2 mãos, o próximo golpe vem do outro lado)
 function terminarGolpe(combate, jogador) {
   combate.maoDaVez = combate.golpe.lado === 'direita' ? 'esquerda' : 'direita';
   combate.golpe = null;
-  if (combate.temToqueGuardado) comecarGolpe(combate, jogador);
+  if (!combate.temToqueGuardado) return;
+  if (estaNoAr(jogador.modelo.position)) atacarNoAr(combate, jogador);
+  else comecarGolpe(combate, jogador);
 }
 
 // Tiro: o braço sobe apontando, dispara (coice), segura um instante e volta.

@@ -6,6 +6,10 @@
 // - Água funda (na altura do chão) ninguém atravessa.
 // - Na água rasa, todos andam um pouco mais devagar.
 // - Caminhos (acharDirecaoDoCaminho): o chefe contorna beiradas e água funda e procura a rampa.
+// - No ar (pulo da parede, ataque aéreo): lancarNoAr, acelerarAQueda e estaNoAr; quem está no ar
+//   pode pousar numa plataforma se o corpo estiver quase na altura dela.
+// - Escalada (escalada.js): procurarParedeParaEscalar acha a parede alta na frente e
+//   prenderNaPosicao segura o corpo onde a escalada o colocou.
 // - Fora de um mapa com grade, o chão é plano (altura 0) e nada disso muda o jogo.
 import { TIPOS_DE_BLOCO, acharQuadradinho, medirAlturaNoQuadradinho } from './gradeDoMapa.js';
 
@@ -71,7 +75,8 @@ const PASSO_DA_CONFERENCIA = 0.2;
 
 // Altura do chão no fim de um passo em linha reta, ou null se no meio houver um degrau alto
 // para subir ou água funda (descer qualquer altura pode: quem anda cai da beirada)
-function medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ) {
+// alturaDoCorpo: no ar, o corpo pode pousar em chão até um degrau acima dele
+function medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ, alturaDoCorpo = alturaDoComeco) {
   const pedacos = Math.max(1, Math.ceil(Math.hypot(ateX - deX, ateZ - deZ) / PASSO_DA_CONFERENCIA));
   let alturaAnterior = alturaDoComeco;
   for (let i = 1; i <= pedacos; i++) {
@@ -79,7 +84,7 @@ function medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ) {
     const z = deZ + ((ateZ - deZ) * i) / pedacos;
     if (ehAguaFunda(x, z)) return null;
     const altura = obterAlturaDoChao(x, z);
-    if (altura - alturaAnterior > DEGRAU_MAXIMO) return null;
+    if (altura - Math.max(alturaAnterior, alturaDoCorpo) > DEGRAU_MAXIMO) return null;
     alturaAnterior = altura;
   }
   return alturaAnterior;
@@ -110,11 +115,12 @@ export function seguirOChao(posicao) {
     posicao.x = ultimo.x + (posicao.x - ultimo.x) * RAPIDEZ_NA_AGUA_RASA;
     posicao.z = ultimo.z + (posicao.z - ultimo.z) * RAPIDEZ_NA_AGUA_RASA;
   }
-  let altura = medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, posicao.x, posicao.z);
+  const corpo = ultimo.alturaDoCorpo;
+  let altura = medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, posicao.x, posicao.z, corpo);
   if (altura === null) {
     // Bateu num degrau alto: tenta andar só em x, depois só em z; senão fica onde estava
-    const alturaSoEmX = medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, posicao.x, ultimo.z);
-    const alturaSoEmZ = alturaSoEmX === null ? medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, ultimo.x, posicao.z) : null;
+    const alturaSoEmX = medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, posicao.x, ultimo.z, corpo);
+    const alturaSoEmZ = alturaSoEmX === null ? medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, ultimo.x, posicao.z, corpo) : null;
     if (alturaSoEmX !== null) {
       posicao.z = ultimo.z;
       altura = alturaSoEmX;
@@ -136,15 +142,96 @@ export function seguirOChao(posicao) {
   ultimo.momento = agora;
   // Descida pequena (rampa, degrauzinho) sem estar caindo: acompanha o chão, sem flutuar
   if (ultimo.velocidadeDaQueda === 0 && ultimo.alturaDoCorpo - altura <= DEGRAU_MAXIMO) ultimo.alturaDoCorpo = altura;
-  if (ultimo.alturaDoCorpo > altura) {
+  // (velocidadeDaQueda negativa = subindo, depois de um pulo)
+  if (ultimo.alturaDoCorpo > altura || ultimo.velocidadeDaQueda < 0) {
     ultimo.velocidadeDaQueda += GRAVIDADE * segundos;
     ultimo.alturaDoCorpo = Math.max(altura, ultimo.alturaDoCorpo - ultimo.velocidadeDaQueda * segundos);
   }
   if (ultimo.alturaDoCorpo <= altura) {
     ultimo.alturaDoCorpo = altura;
-    ultimo.velocidadeDaQueda = 0;
+    if (ultimo.velocidadeDaQueda > 0) ultimo.velocidadeDaQueda = 0; // pousou (subindo, continua o pulo)
   }
   posicao.y = ultimo.alturaDoCorpo;
+}
+
+// ---------- No ar (pulos e ataque aéreo) ----------
+
+// Registro da posição (cria se ainda não tiver, como no primeiro seguirOChao)
+function obterRegistro(posicao) {
+  let ultimo = ultimosLugares.get(posicao);
+  if (!ultimo) {
+    ultimo = { x: posicao.x, z: posicao.z, altura: obterAlturaDoChao(posicao.x, posicao.z), alturaDoCorpo: posicao.y, velocidadeDaQueda: 0, momento: performance.now() };
+    ultimosLugares.set(posicao, ultimo);
+  }
+  return ultimo;
+}
+
+// Está no ar? (caindo de uma beirada, pulando ou mergulhando)
+export function estaNoAr(posicao) {
+  const ultimo = ultimosLugares.get(posicao);
+  return Boolean(gradeAtual && ultimo) && (ultimo.velocidadeDaQueda < 0 || ultimo.alturaDoCorpo > ultimo.altura + 0.001);
+}
+
+// Joga o corpo para cima (metros por segundo); a gravidade traz de volta
+export function lancarNoAr(posicao, velocidadeParaCima) {
+  if (!gradeAtual) return;
+  obterRegistro(posicao).velocidadeDaQueda = -velocidadeParaCima;
+}
+
+// Faz o corpo descer pelo menos a esta velocidade (ataque aéreo: mergulho)
+export function acelerarAQueda(posicao, velocidadeParaBaixo) {
+  if (!gradeAtual) return;
+  const ultimo = obterRegistro(posicao);
+  ultimo.velocidadeDaQueda = Math.max(ultimo.velocidadeDaQueda, velocidadeParaBaixo);
+}
+
+// O corpo fica exatamente onde está (escalada: quem move é a escalada, não o chão).
+// Parado no ar: quando a escalada soltar, ele começa a cair daqui.
+export function prenderNaPosicao(posicao) {
+  if (!gradeAtual) return;
+  const ultimo = obterRegistro(posicao);
+  ultimo.x = posicao.x;
+  ultimo.z = posicao.z;
+  ultimo.altura = obterAlturaDoChao(posicao.x, posicao.z);
+  ultimo.alturaDoCorpo = Math.max(posicao.y, ultimo.altura);
+  ultimo.velocidadeDaQueda = 0;
+  ultimo.momento = performance.now();
+  posicao.y = ultimo.alturaDoCorpo;
+}
+
+// ---------- Escalada ----------
+// Procura uma parede para escalar logo na frente, na direção (direcaoX, direcaoZ): o
+// quadradinho vizinho (em x ou em z, as paredes da grade são retas) mais alto que um degrau
+// acima do corpo. Preenche saida = { ehNoEixoX, sinal (+1/-1, para onde fica a parede),
+// borda (x ou z da parede), alturaDoTopo } e devolve true se achou.
+const DISTANCIA_MAXIMA_ATE_A_PAREDE = 0.55; // metros do meio do corpo até a parede
+const DIRECAO_MINIMA_PARA_A_PAREDE = 0.35; // quanto o joystick precisa apontar para ela
+export function procurarParedeParaEscalar(x, z, alturaDoCorpo, direcaoX, direcaoZ, saida) {
+  if (!gradeAtual) return false;
+  // Testa primeiro o eixo para onde o joystick mais aponta
+  const xPrimeiro = Math.abs(direcaoX) >= Math.abs(direcaoZ);
+  return testarParede(x, z, alturaDoCorpo, xPrimeiro, xPrimeiro ? direcaoX : direcaoZ, saida) ||
+    testarParede(x, z, alturaDoCorpo, !xPrimeiro, xPrimeiro ? direcaoZ : direcaoX, saida);
+}
+
+function testarParede(x, z, alturaDoCorpo, ehNoEixoX, direcao, saida) {
+  if (Math.abs(direcao) < DIRECAO_MINIMA_PARA_A_PAREDE) return false;
+  const sinal = Math.sign(direcao);
+  const coordenada = ehNoEixoX ? x : z;
+  const origem = ehNoEixoX ? gradeAtual.origemX : gradeAtual.origemZ;
+  const borda = origem + Math.floor(coordenada - origem) + (sinal > 0 ? 1 : 0);
+  if (Math.abs(borda - coordenada) > DISTANCIA_MAXIMA_ATE_A_PAREDE) return false;
+  // Um pouquinho depois da parede: o chão lá em cima
+  const depoisX = ehNoEixoX ? borda + sinal * 0.3 : x;
+  const depoisZ = ehNoEixoX ? z : borda + sinal * 0.3;
+  if (acharQuadradinho(gradeAtual, depoisX, depoisZ) < 0 || ehAguaFunda(depoisX, depoisZ)) return false;
+  const alturaDoTopo = obterAlturaDoChao(depoisX, depoisZ);
+  if (alturaDoTopo - alturaDoCorpo <= DEGRAU_MAXIMO) return false;
+  saida.ehNoEixoX = ehNoEixoX;
+  saida.sinal = sinal;
+  saida.borda = borda;
+  saida.alturaDoTopo = alturaDoTopo;
+  return true;
 }
 
 // ---------- Caminhos (o chefe contorna beiradas e acha a rampa) ----------
