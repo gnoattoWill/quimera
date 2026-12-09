@@ -94,7 +94,6 @@ const MOMENTO_DE_IR_PARA_O_TANQUE = 3.0;
 export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const camera = criarCamera();
   const jogador = criarJogador();
-  jogador.mostraBordaEscondido = true; // atrás de parede, ponte ou plataforma: só a borda colorida (contorno.js)
   const mapasCriados = {};
   let mapa = null;
   let itensNoChao = null;

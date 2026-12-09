@@ -1,10 +1,10 @@
 // Peças de cenário usadas por mais de um mapa (mapa de teste, mapa do Cerrado...):
 // a cena com céu, neblina e luzes; o chão de ladrilhos; a água em volta da ilha; e as pedras.
-// Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
+// Modelos segundo o MODELAGEM.md: vértices à mão e MatCap.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
+import { obterMaterial, adicionarPecaFacetada } from './personagem.js';
 
 // Nos mapas o mundo curva como um tronco rolando (ver curvatura.js)
 export const OPCOES_DOS_MAPAS = { usarCurvatura: true };
@@ -78,7 +78,7 @@ export const criarPedra = () => criarPecaPorAneis([
 export function adicionarPedras(cena, obstaculos, listaDePedras, cor = 0x8a7a6a) {
   for (const [x, z, tamanho] of listaDePedras) {
     const pedra = new THREE.Group();
-    adicionarPecaComContorno(pedra, 'pedra', criarPedra, obterMaterial(cor, OPCOES_DOS_MAPAS), OPCOES_DOS_MAPAS, CONTORNO_DO_CORPO);
+    adicionarPecaFacetada(pedra, 'pedra', criarPedra, obterMaterial(cor, OPCOES_DOS_MAPAS));
     pedra.position.set(x, 0, z);
     pedra.scale.setScalar(tamanho);
     pedra.rotation.y = x * 0.7 + z;

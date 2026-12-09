@@ -25,8 +25,8 @@
 **Gráfico: modelo low poly + anime de traço grosso (regra principal)**
 > Detalhes técnicos no **MODELAGEM.md** (seção 6). Referências: arquivos `anime-*` em `referencias/` (só o estilo).
 - **O MODELO 3D é low poly:** poucos polígonos (personagem com cerca de 400 triângulos), formas facetadas com quinas visíveis, como na era PS1/PS2.
-- **Contorno preto grosso** em volta de cada peça, feito com **casco invertido** (a peça um pouco maior, preta, desenhada pelo lado de dentro). Desde a versão 0.19.3 o casco é **inflado no shader** (pela placa de vídeo, sem cópia da peça na memória; `js/contorno.js`). Mais grosso na silhueta, na cabeça, no cabelo, nas mãos e nas botas; mais fino nos detalhes. Mechas e orelhas (folhas) também têm contorno, com as pontas afinando como pincelada.
-- **Sombra toon de 3 tons** (decisão do dono, versão 0.19.3; antes eram 2): luz, meio-tom e sombra, com troca seca entre eles. O lado escuro puxa para **roxo-azulado** (sombra colorida) e as beiradas ganham uma **luz de borda** fraca, branco-amarelada (não nos blocos do mapa). Tudo no shader `js/estiloDeDesenho.js` (ver 2.3). Cores **chapadas e fortes**, sem ruído. **Degradê só em áreas grandes escolhidas**, como o cabelo (raiz mais escura, ponta mais clara).
+- **Sem contorno nos modelos 3D** (decisão do dono, versão 0.19.4): o contorno preto (casco invertido) saiu do jogo todo. O traço grosso continua só nos desenhos (rosto, marcas).
+- **Sombreado MatCap suave** (decisão do dono, versão 0.19.4; sem toon): a luz de cada ponto vem de uma "bolinha pintada" (ver 2.3). Cores **chapadas e fortes**, sem ruído. **Degradê só em áreas grandes escolhidas**, como o cabelo (raiz mais escura, ponta mais clara).
 - **Tudo o que é desenhado tem traço preto grosso** (nada de linha fina, hachura ou degradê suave): olhos, sobrancelhas, boca, nariz e orelhas. Pupilas pequenas, boca grande.
 - **Cílios de costura:** traços grossos e espaçados cruzando a pálpebra, como pontos de linha. São a marca do Quimera.
 - **Expressões trocáveis** na hora, só trocando as texturas do rosto: **normal**, **boca aberta** (rindo/gritando) e **olhos fechados** (dormindo). Previstas no guia: olhos esbugalhados (susto) e raiva com dentes em zigue-zague.
@@ -42,7 +42,7 @@
 > As regras técnicas de modelagem (formas, cabelo, cor, juntas, orçamento de polígonos e visualizador) estão no **MODELAGEM.md**, que vale para todo modelo 3D.
 > Inspiração de estilo apenas (modelos de campo dos RPGs de PS1, como Final Fantasy VII). Nunca copiar personagens, roupas ou silhuetas específicas.
 - **Formas feitas à mão:** cada parte é uma geometria própria, com vértices posicionados à mão, facetada, afinada e assimétrica (peito em trapézio, ombros angulosos, botas com bico, antebraços que alargam no punho). Nada de cubos, esferas ou cilindros prontos. **Quinas bem visíveis** (sombreado facetado).
-- **Cores chapadas por parte do corpo** (pele, camisa, cinto, short, botas), em 2 tons de sombra toon, com contorno preto grosso e os **detalhes desenhados por cima** em textura de traço grosso.
+- **Cores chapadas por parte do corpo** (pele, camisa, cinto, short, botas), com sombreado MatCap e os **detalhes desenhados por cima** em textura de traço grosso.
 - **Proporções:** cabeça grande (cerca de 1/3 da altura), **antebraços e mãos grandes**, **pés e botas grandes com bico**.
 - **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
 - **Cabelo:** várias **mechas-folha** (folhas finas, sem espessura) em camadas, como escamas, cobrindo a **cabeça inteira**: topo, lados e parte de trás até a **nuca**, com **franja** na testa e **costeletas** na frente das orelhas. Por baixo das mechas há uma casca fina com o mesmo formato da cabeça, para não aparecer pele entre elas. Visto de lado e de trás, o cabelo é maior que o crânio. A linha do cabelo é alta na testa, passa acima das orelhas e desce até a nuca.
@@ -81,21 +81,13 @@
 - **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
 - Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
 
-### 2.3 Efeitos visuais e painel do desenvolvedor (versão 0.19.3, decisão do dono)
-- Todos os materiais toon (personagens, NPCs, monstros, objetos, blocos do mapa) usam **um shader só** (`js/estiloDeDesenho.js`), montado a partir do `MeshToonMaterial` do Three.js e somado à curvatura do mundo. Cada efeito é um interruptor dentro do shader: ligar ou desligar é instantâneo, sem recompilar.
-
-| Efeito | Padrão | Como funciona |
-|---|---|---|
-| **Contorno no shader** | ligado | a peça é inflada na hora de desenhar, na direção média das faces de cada ponto (atributo `normalDoContorno`). Desligado: contorno antigo, com uma cópia inflada de cada peça |
-| **Contorno colorido** | ligado | jogador atrás de algo: aparece só a **borda dele, na cor de cada parte** (um pouco mais escura, sem neon), no lugar da silhueta azul. Usa o *stencil* (máscara da placa de vídeo): o corpo marca a máscara sem cor, o corpo inflado (7 cm) só pinta fora da máscara e atrás de algo |
-| **Sombreado de 3 tons** | ligado | luz, meio-tom e sombra. Desligado: 2 tons |
-| **Sombra colorida** | ligado | o lado escuro é multiplicado por um roxo-azulado |
-| **Luz de borda** | ligado | faixa clara fraca nas faces quase de lado para a câmera. Não vale nos blocos do mapa nem nos desenhos do rosto |
-| **MatCap** | desligado | a cor vem de uma "bolinha pintada" gerada pelo jogo (64 × 64, sem imagem guardada), sem a luz da cena; os tons e a sombra colorida continuam valendo. Ignora a luz da cena (a caverna não escurece) |
-
-- **Painel do desenvolvedor:** botão **🛠** embaixo do FPS (missão e HUB) abre a lista; tocar num efeito liga ou desliga. As escolhas ficam no celular (`localStorage`, chave `quimera.desenvolvedor`).
-- O botão só aparece com `MODO_DE_DESENVOLVEDOR = true` (`js/configuracoesVisuais.js`). **Desligar antes de publicar** (aí valem os padrões).
-- **Desempenho:** os efeitos de cor custam poucas contas por pixel. O contorno no shader economiza memória (sem cópias). A borda colorida desenha o jogador 2 vezes a mais (máscara e borda), poucos triângulos.
+### 2.3 Sombreado MatCap (versão 0.19.4, decisão do dono)
+- **Só MatCap**: o toon (tons secos, sombra colorida, luz de borda), os contornos (casco preto e borda colorida do jogador escondido) e o painel do desenvolvedor 🛠 da versão 0.19.3 saíram do jogo.
+- **Como funciona** (`js/estiloDeDesenho.js`): MatCap ("material capture") é uma "bolinha pintada". Para cada ponto, olha-se para onde a face aponta (vista da câmera) e pega-se a cor do ponto da bolinha que aponta para o mesmo lado. A bolinha é gerada pelo jogo (64 × 64, sem imagem guardada): clara em cima à esquerda, escurecendo **suavemente** para baixo e para as bordas (de 95% a 42% da cor), com um brilho pequeno.
+- Vale para todos os modelos (personagens, NPCs, monstros, armas, objetos e blocos do mapa), com curvatura do mundo. O chão do HUB e alguns objetos de cenário continuam com o material Lambert comum.
+- **Não usa as luzes da cena.** Para a caverna escurecer, o mapa diminui uma claridade compartilhada (`definirClaridadeDoMatcap`); ao trocar de tela ela volta ao normal.
+- **Desempenho:** uma leitura de textura por pixel; sem cópias de contorno, menos triângulos desenhados que antes.
+- **Personagem atrás de algo:** sem ajuda visual por enquanto (decisão do dono).
 - Brilhos neon com materiais emissivos e sprites aditivos para faíscas e chamas, sem pós-processamento pesado.
 - Opcional: tremidinha dos vértices estilo PS1 (vertex snapping), se o desempenho permitir.
 
@@ -299,7 +291,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Ícones = modelos 3D** (decisão do dono, vale para os NPCs futuros também): cada item, ingrediente, parte de chefe e arma aparece na grade como uma **miniatura do próprio modelo 3D**, desenhada uma vez só, quando aparece pela primeira vez (`js/miniaturasDosItens.js`). O espaço vazio do prato mostra um prato de barro. Os emojis só ficam como reserva para item sem modelo.
 - **Montar prato** (Cozinheiro): em cima, o **prato com 3 espaços** redondos; embaixo dele, a grade dos ingredientes que o jogador tem; depois **Cozinhar e comer** e **Voltar**. Tocar num ingrediente põe no prato; tocar no prato tira. O balão mostra os efeitos somados. **Cozinhar e comer** gasta os ingredientes e o jogador come na hora (não existe estoque de comida). Depois de comer, o Cozinheiro diz que a barriga está cheia até a próxima missão.
 - **Facões novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
-- **Modelos provisórios** (formas simples, MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`:
+- **Modelos provisórios** (formas simples, MODELAGEM.md: cores chapadas com MatCap), em `js/npcs.js`:
   - Ferreiro: avental de couro, barba e martelo.
   - Cozinheiro: dólmã branco, chapéu de cozinheiro, bigode, lenço vermelho, concha de pau e frigideira. Atrás dele, um fogão de pedra com caldeirão de sopa e uma panela.
   - Contador de histórias: capuz roxo, barba longa e livro.
@@ -665,7 +657,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo.
   - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
 - **Sem orientação** (decisão do dono): nada de seta nem minimapa.
-- **Borda do jogador escondido** (decisão do dono: a transparência bugava; nada de transparência): quando algo fica entre a câmera e o jogador (plataforma, rampa, ponte, bloco no ar, ponto de coleta), aparece só a **borda dele, na cor de cada parte**, por cima do cenário (versão 0.19.3; antes era uma silhueta azul neon). O cenário não muda. Detalhes no 2.3 (`js/contorno.js`). Só o jogador ganha a borda.
+- **Jogador atrás de algo** (plataforma, rampa, ponte): sem transparência (decisão do dono) e, desde a versão 0.19.4, sem silhueta ou borda: o cenário cobre o jogador.
 - **Missões:** a missão do Capelobo acontece aqui. As seriemas do desenho voltam a aparecer como antes.
 - **Desempenho:** o 3D (inclusive o chão) desenha só o topo de cada bloco e os lados onde o vizinho é mais baixo, numa malha por cor; só os blocos altos ganham contorno. O mapa todo monta em menos de 0,1 s.
 - **Próximos blocos sugeridos** (ainda não feitos): cerca baixa (bloqueia mas dá para atirar por cima), decoração (árvore, buriti, cupinzeiro, pedra, vagão), armadilhas (espinhos, poça de veneno) e caixotes quebráveis.
@@ -710,7 +702,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - **Mirante a 12 m** (andar 3, base 9 m): da plataforma no ar da passarela, duas rampas sobem para o sul até um bloco de 3 m flutuando bem alto, com um **Fungo**. É o ponto mais alto do mapa.
   - **Degraus flutuantes** (1, 2, 3 e 4 m acima da base de 3 m) com vãos entre eles: escale ou use o ataque pesado para pular. Um **Fungo** fica no mais alto.
   - 2 seriemas no chão.
-- **Desempenho no celular** (avisado ao dono): sem transparência no cenário, o que mais pesa são os triângulos a mais (cada bloco no ar tem fundo e lados); a borda do jogador escondido desenha o jogador duas vezes a mais (poucos triângulos); a colisão continua barata (uma pilha pequena por quadradinho). O editor desenha os outros andares como uma imagem pequena (1 pixel por quadradinho), refeita só ao trocar de andar. Cada andar guardado ocupa ~8 KB no celular.
+- **Desempenho no celular** (avisado ao dono): sem transparência no cenário, o que mais pesa são os triângulos a mais (cada bloco no ar tem fundo e lados); a colisão continua barata (uma pilha pequena por quadradinho). O editor desenha os outros andares como uma imagem pequena (1 pixel por quadradinho), refeita só ao trocar de andar. Cada andar guardado ocupa ~8 KB no celular.
 
 **Caatinga — "Sertão de Latão"**
 Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'água paradas. Vilas de pedra com moinhos de vento enferrujados que giram sozinhos e rangem. O calor distorce o horizonte e luzes-fantasma vagam pelas ruínas.
