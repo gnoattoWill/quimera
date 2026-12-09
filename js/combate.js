@@ -144,7 +144,7 @@ export function criarEstadoDeCombate() {
     // Dano em pulsos nos inimigos: { alvo, tipo ('sangue', 'veneno' ou 'fogo'), dano, pulsosQueFaltam, intervalo, tempo }
     sangramentos: [],
     status: criarStatusDoJogador(), // fogo, veneno e paralisia no jogador
-    venenoRecebido: 1, // fração do dano do veneno que o jogador leva (a Erva medicinal diminui)
+    venenoRecebido: 1, // fração do dano do veneno que o jogador leva (a Erva de agilidade diminui)
     aoSofrerStatus: null, // (tipo, dano) => mostrar o número do pulso (quem chama coloca)
     temToqueGuardado: false, // true = golpe leve guardado; 'pesado' = ataque pesado guardado
     alvoTravado: null, // inimigo da mira travada (ou null)

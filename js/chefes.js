@@ -495,11 +495,10 @@ function estadoDerrotado(chefe, contexto) {
   }
 }
 
-// Partes que caem [PROPOSTA]: 1 pelo sempre, outro pelo com 50% e uma garra com 40%
+// Partes que ficam [PROPOSTA]: 1 garra sempre e outra com 50% (o pelo saiu do jogo, decisão do dono)
 function sortearPartesDoCapelobo() {
-  const partes = ['peloDoCapelobo'];
-  if (Math.random() < 0.5) partes.push('peloDoCapelobo');
-  if (Math.random() < 0.4) partes.push('garraDoCapelobo');
+  const partes = ['garraDoCapelobo'];
+  if (Math.random() < 0.5) partes.push('garraDoCapelobo');
   return partes;
 }
 

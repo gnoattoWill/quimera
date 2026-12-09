@@ -170,11 +170,6 @@ const PONTOS_DO_RABO_EM_PE = [[0, 0.12, 0], [0, -0.12, 0], [0, -0.5, -0.7], [0, 
 const PONTOS_DO_RABO_DEITADO = [[-0.1, 0, 0], [0.1, 0, 0], [0.25, -0.15, -0.8], [0, -0.2, -1.3], [-0.25, -0.15, -0.8]];
 const PONTOS_DA_FRANJA = [[-0.5, -0.7], [-0.46, -1.0], [-0.42, -1.3]].map(([y, z]) => [[0, y + 0.06, z + 0.1], [0, y + 0.06, z - 0.1], [0, y - 0.25, z - 0.05]]);
 
-// Tufo de pelo (parte que cai): três mechas saindo de um ponto, abrindo para cima
-const PONTOS_DO_TUFO = [-0.5, 0, 0.5].map((giro) => [
-  [-0.04, 0, 0], [0.04, 0, 0], [Math.sin(giro) * 0.22, 0.42, Math.cos(giro) * 0.05],
-]);
-
 // opcoes: { usarCurvatura } (na arena a curvatura do mundo vale também para o chefe)
 export function criarModeloDoCapelobo(opcoes = {}) {
   const modelo = new THREE.Group();
@@ -360,30 +355,4 @@ export function posarCapelobo(partes, {
   // Língua: tamanho em metros do modelo (o modelo é aumentado pela escala)
   partes.lingua.visible = lingua > 0.02;
   partes.lingua.scale.set(1, 1, Math.max(0.01, lingua * ALCANCE_DA_LINGUA / ESCALA_DO_CAPELOBO));
-}
-
-// Partes que o Capelobo deixa cair (GDD 11): garra ou tufo de pelo. tipo: 'garra' ou 'pelo'.
-// Devolve { modelo, peca } (a peça gira e flutua no chão, ver coleta.js).
-export function criarModeloDaParteDoCapelobo(tipo, opcoes = {}) {
-  const modelo = new THREE.Group();
-  const peca = new THREE.Group();
-  if (tipo === 'garra') {
-    const garra = new THREE.Group();
-    adicionarPecaFacetada(garra, 'capelobo-garra-0.66', () => criarGeometriaDaGarra(0.66), obterMaterial(COR_DAS_GARRAS, opcoes));
-    adicionarPecaFacetada(garra, 'capelobo-pulseira', criarPulseira, obterMaterial(COR_DO_LATAO, opcoes));
-    garra.children.slice(-2).forEach((anel) => { anel.position.y = 0.23; anel.scale.setScalar(0.35); }); // anel na base
-    garra.position.y = 0.3;
-    peca.add(garra);
-  } else {
-    // Tufo de pelo pálido: mechas em leque, presas por um anel de latão
-    PONTOS_DO_TUFO.forEach((pontos, indice) => adicionarFolhaPlana(peca, 'capelobo-tufo-' + indice, pontos, obterMaterial(COR_DA_CRINA, opcoes)));
-    const anel = new THREE.Group();
-    adicionarPecaFacetada(anel, 'capelobo-pulseira', criarPulseira, obterMaterial(COR_DO_LATAO, opcoes));
-    anel.scale.setScalar(0.3);
-    anel.position.y = 0.2;
-    peca.add(anel);
-  }
-  peca.position.y = 0.35;
-  modelo.add(peca);
-  return { modelo, peca };
 }

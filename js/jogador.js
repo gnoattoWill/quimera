@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { montarPersonagem } from './personagem.js';
+import { criarContornoDoJogadorEscondido } from './contornoEscondido.js';
 import { equiparArmasNoModelo } from './armas.js';
 import { seguirOChao } from './terreno.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
@@ -45,6 +46,8 @@ export function criarJogador() {
 export function vestirJogador(jogador, aparencia, armasEquipadas = null) {
   jogador.juntas = montarPersonagem(jogador.partesDoCorpo, aparencia, { usarCurvatura: true });
   equiparArmasNoModelo(jogador.juntas, armasEquipadas, { usarCurvatura: true });
+  // Na missão: contorno preto quando algo esconde o jogador (contornoEscondido.js)
+  if (jogador.mostraContornoEscondido) criarContornoDoJogadorEscondido(jogador.partesDoCorpo);
 }
 
 // Move o jogador conforme o joystick. A câmera não gira, então

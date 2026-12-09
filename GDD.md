@@ -87,7 +87,8 @@
 - Vale para todos os modelos (personagens, NPCs, monstros, armas, objetos e blocos do mapa), com curvatura do mundo. O chão do HUB e alguns objetos de cenário continuam com o material Lambert comum.
 - **Não usa as luzes da cena.** Para a caverna escurecer, o mapa diminui uma claridade compartilhada (`definirClaridadeDoMatcap`); ao trocar de tela ela volta ao normal.
 - **Desempenho:** uma leitura de textura por pixel; sem cópias de contorno, menos triângulos desenhados que antes.
-- **Personagem atrás de algo:** sem ajuda visual por enquanto (decisão do dono).
+- **Configurações do desenho (versão 0.19.5, decisão do dono):** botão **⚙** no HUB (canto de cima à direita, aparece com a navegação) e na missão (no meio, embaixo da stamina). Abre um painel embaixo com 4 deslizadores que mudam o desenho na hora: **Claridade** (escuro ↔ claro), **Contraste** (suave ↔ forte), **Brilho** (sem ↔ muito) e **Tom** (frio ↔ quente). **Padrão** volta tudo ao normal; **Fechar** fecha. Fica gravado no celular (`localStorage`, chave `quimera.configuracoesDoMatcap`), separado dos saves. Na missão, o jogo **pausa** enquanto o painel está aberto. A claridade escolhida se soma à da caverna (`js/configuracoesDoMatcap.js`).
+- **Personagem atrás de algo (versão 0.19.5, decisão do dono):** na missão, quando parede, ponte ou plataforma fica entre a câmera e o jogador, aparece o **contorno preto** dele (só a borda, ~6 cm). Usa o stencil (máscara da placa de vídeo): o corpo marca a máscara, o corpo "inflado" é desenhado só onde está atrás de algo e fora da máscara (`js/contornoEscondido.js`). Cabelo e orelhas (folhas sem volume) não entram: o contorno segue a cabeça.
 - Brilhos neon com materiais emissivos e sprites aditivos para faíscas e chamas, sem pós-processamento pesado.
 - Opcional: tremidinha dos vértices estilo PS1 (vertex snapping), se o desempenho permitir.
 
@@ -261,7 +262,7 @@ Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparece
 - **Barra de vida** no topo da tela.
 - **Efeitos das comidas**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da stamina, a missão toda. A vida extra aparece na própria barra de vida (ex.: "130 / 130").
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
-- **Sem contador de carne**: o "+1 Carne" que sobe ao pegar já avisa.
+- **Sem contador de carne**: a mostra do item ("+1 Carne de vida", ver 10.0) já avisa.
 - **Barra de stamina**: fina e amarela, logo abaixo da barra de vida. Quando a stamina fica baixa a ponto de os golpes poderem errar, ela fica laranja e pisca.
 - **Marcador da mira travada**: seta vermelha pulando em cima do inimigo travado.
 - **"ERROU!"**: texto cinza em cima do inimigo quando um golpe erra por falta de stamina.
@@ -303,7 +304,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 ### 7.1 Cutscenes rápidas
 - Cada interação importante tem uma **cutscene curta (~2 s)**, sem faixas pretas (decisão do dono). **Um toque na tela pula** para o fim (decisão do dono). Código: `js/cutscenes.js`.
 - **Cozinhar e comer** (2,1 s): o Cozinheiro mexe a panela, os ingredientes do prato caem nela ("Mexendo...") e aparece "🍲 Nham!" com os efeitos.
-- **Forjar facão** (2,3 s): o Ferreiro dá 3 marteladas, com faíscas e um tremor da câmera em cada batida; depois o facão novo aparece girando no meio da tela, com o nome embaixo.
+- **Forjar arma:** o Ferreiro dá 3 marteladas, com faíscas e um tremor da câmera em cada batida; depois o **personagem mostra a arma nova** (ver 10.0).
 - **Entrar numa missão** (1,9 s): o personagem corre para o Portão, aparece o nome da missão com "Partindo..." e a tela escurece; a missão começa clareando.
 
 ## 8. Missões
@@ -425,7 +426,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Na tela:** ícone do status embaixo dos efeitos do prato, com uma barrinha do tempo que falta (pisca no último segundo). Cada pulso mostra o número subindo em cima de quem levou: **roxo no veneno** (decisão do dono), laranja no fogo (o sangramento continua vermelho). A barrinha do veneno também é roxa.
 - **Bolhas de veneno** (decisão do dono): quem está envenenado solta **bolhinhas roxas** que sobem balançando e somem (sprites, `js/efeitosDeParticulas.js`). No jogador saem sem parar enquanto dura o veneno; nos inimigos, um punhado a cada pulso de dano.
 - Os status **somem** ao desmaiar e quando a missão é cumprida (na contagem do fim não se leva mais dano).
-- **Comida que protege** (decisão do dono): a **Erva medicinal** também corta o **dano do veneno pela metade** (duas ervas: sobra 1/4). No HUD aparece 🛡️☠️. Proteções contra fogo e paralisia virão com os materiais dos outros biomas.
+- **Comida que protege** (decisão do dono): a **Erva de agilidade** também corta o **dano do veneno pela metade** (duas ervas: sobra 1/4). No HUD aparece 🛡️☠️. Proteções contra fogo e paralisia virão com os materiais dos outros biomas.
 - Fogo e paralisia já funcionam no código (`js/status.js`), esperando os próximos chefes.
 
 ### 9.6 Tipos de dano (etapa 16.8)
@@ -449,36 +450,44 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **Arma quebrada** (durabilidade 0): dá **metade do dano**, e as armas de fogo **não atiram** (só a coronhada ou a clava). Aparece o aviso "… quebrou!".
 - **Durabilidade máxima:** Facão 150, Facão do Capelobo 180, Espadão 160, Pistola 120, Canhão 160.
 - **Onde aparece:** barrinha embaixo de cada arma nos menus (Baú de armas e Ferreiro) e no HUD da missão (miniatura de cada arma, à direita, embaixo do botão Voltar). Quebrada: fundo vermelho e 💥.
-- **Conserto:** no **Ferreiro → Consertar**, qualquer arma gasta. Custa **1 sucata de latão a cada 75 pontos** que faltam (arredondado para cima; conserto barato, decisão do dono). Ex.: Facão quebrado = 2 sucatas; a arma mais resistente (180) = 3.
+- **Conserto:** no **Ferreiro → Consertar**, qualquer arma gasta. Custa **1 sucata a cada 75 pontos** que faltam (arredondado para cima; conserto barato, decisão do dono). Ex.: Facão quebrado = 2 sucatas; a arma mais resistente (180) = 3.
 - O desgaste é guardado no save quando a missão termina (inclusive no desmaio).
 
 ## 10. Itens
+### 10.0 Mostrar o item (versão 0.19.5, decisão do dono)
+- **Nada cai no chão:** o material do ponto de coleta, a carne dos mobs e as partes do chefe vão **direto para a coleta** da missão.
+- Ao ganhar um item, o **personagem mostra o item**: vira de frente para a câmera, ergue o braço direito com o item (3D, girando) em cima da mão, a **câmera chega perto** dele e depois volta ao normal (~1,6 s). Embaixo aparece o texto, ex.: **"+2 Sucata"** (itens iguais de uma vez aparecem juntos). Vários tipos ao mesmo tempo entram numa fila.
+- Na missão, o **jogo pausa** durante a mostra (inimigos param, gestos não fazem nada).
+- Vale também no HUB: ao **escolher uma arma no Baú** e ao **forjar** uma arma nova no Ferreiro (depois das marteladas).
+- Código: `js/mostrarItem.js` (pose `aplicarPoseMostrandoItem` em `js/animacaoDoPersonagem.js`).
+
 ### 10.1 Materiais de coleta
 | Tipo | Uso |
 |---|---|
 | **Metais** | melhorias de facões |
-| **Ervas** | ingrediente do prato (Erva medicinal) |
-| **Fungos** | ingrediente do prato (Fungo de árvore) |
-| **Carne** (drop dos mobs) | ingrediente do prato |
-| **Partes de chefes** | forjar facões novos e melhorar o facão do mesmo chefe (Capelobo: pelo e garra) |
+| **Ervas** | ingrediente do prato (Erva de agilidade) |
+| **Fungos** | ingrediente do prato (Cogumelo de força) |
+| **Carne** (drop dos mobs) | ingrediente do prato (Carne de vida) |
+| **Partes de chefes** | forjar facões novos e melhorar o facão do mesmo chefe (Capelobo: garra) |
 
-- **Carne:** fica girando e flutuando no chão onde o mob caiu; o jogador pega passando perto. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
+- **Carne:** vai direto para a coleta quando o mob cai (com a mostra do item, ver 10.0). A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
 - Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
 - **Materiais do Cerrado (etapa 14):**
 
 | Material | Tipo | Ponto de coleta no mapa | Golpes para soltar | Solta |
 |---|---|---|---|---|
-| **Sucata de latão** | metal | monte de sucata com engrenagens e um cano | 1 | 1 a 2 |
-| **Erva medicinal** | erva (cicatrizante) | pé de erva medicinal (tronco torto e tufo de folhas) | 1 | 1 a 2 |
-| **Fungo de árvore** | fungo | toco de árvore com fungos laranja em forma de prateleira | 1 | 1 |
+| **Sucata** | metal | monte de sucata com um cano | 1 | 1 a 2 |
+| **Erva de agilidade** | erva | tufo de folhas | 1 | 1 a 2 |
+| **Cogumelo de força** | fungo | toco com dois cogumelos | 1 | 1 |
 
-- **Nomes descritivos** (decisão do dono): os materiais e itens usam nomes que dizem o que são, não nomes regionais (antes: Barbatimão e Orelha-de-pau).
+- **Nomes genéricos** (decisão do dono, versão 0.19.5): os itens dizem para que servem: **Carne de vida**, **Cogumelo de força**, **Erva de agilidade**, **Sucata**. A **Garra do Capelobo** mantém o nome. Antes: Sucata de latão, Erva medicinal, Fungo de árvore, Carne (e antes ainda Barbatimão e Orelha-de-pau). O efeito de cada um não mudou.
+- **Modelos bem simples** (versão 0.19.5, `js/modelosDosItens.js`): Carne de vida = coxa com osso; Sucata = porca sextavada; Erva de agilidade = uma folha; Cogumelo de força = chapéu e pé; Garra do Capelobo = garra curva. Os mesmos modelos aparecem na mostra do item e nas miniaturas dos menus.
 
-- **Como coletar:** bater no ponto de coleta. **Um golpe basta** (etapa 16.11, decisão do dono): ele treme e solta o material no chão (gira e flutua, igual à carne) e some. O jogador pega passando perto. Os pontos voltam toda vez que o jogador entra no mapa.
+- **Como coletar:** bater no ponto de coleta. **Um golpe basta** (etapa 16.11, decisão do dono): ele treme, some e o material vai **direto para a coleta** (o personagem mostra o item, ver 10.0). Os pontos voltam toda vez que o jogador entra no mapa.
 - Os pontos de coleta **também entram na mira travada** (decisão do dono), como os inimigos: a seta aparece em cima deles e a mira solta quando o ponto some. O golpe e a stamina valem igual (pode errar).
 - **Onde (etapa 18):** 12 pontos espalhados pelo mapa do Cerrado (13.1.1): alguns em cima das plataformas (D3 e o 2º andar de A1) e na arena debaixo da terra. O mapa de teste (Treino) ainda tem 6 pontos.
 - O material pego vai para o **inventário** ao voltar ao HUB (e se perde no desmaio), como a carne.
-- Visualizador: `index.html?visualizar=materiais` (pontos atrás, materiais soltos na frente).
+- Visualizador: `index.html?visualizar=materiais` (pontos atrás, itens na frente).
 - Materiais dos outros biomas: [A DEFINIR]
 
 ### 10.2 Prato (comida)
@@ -492,12 +501,12 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 | Ingrediente | Efeito de cada um no prato |
 |---|---|
-| 🍖 **Carne** | +30 de vida máxima |
-| 🍄 **Fungo de árvore** | +25% de dano |
-| 🌿 **Erva medicinal** | +20% de velocidade e **metade do dano do veneno** (ver 9.5) |
+| 🍖 **Carne de vida** | +30 de vida máxima |
+| 🍄 **Cogumelo de força** | +25% de dano |
+| 🌿 **Erva de agilidade** | +20% de velocidade e **metade do dano do veneno** (ver 9.5) |
 
 - **Vida máxima:** a missão já começa com a barra cheia na vida nova (ex.: 130 / 130).
-- **Status no prato (etapa 17, decisão do dono):** os ingredientes podem **proteger** contra um status (ver 9.5). Por enquanto só a Erva medicinal (veneno).
+- **Status no prato (etapa 17, decisão do dono):** os ingredientes podem **proteger** contra um status (ver 9.5). Por enquanto só a Erva de agilidade (veneno).
 
 ## 11. Progressão
 1. O jogador derrota um chefe.
@@ -524,22 +533,22 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 | Arma | Mãos | Dano base | Tipo de dano | Durabilidade | Para forjar | Partes nas melhorias |
 |---|---|---|---|---|---|---|
-| 🔪 Facão | 1 | 40 | cortante | 150 | (já vem) | só sucata de latão |
-| 🗡️ Facão do Capelobo | 1 | 55 | cortante | 180 | 2 Pelos do Capelobo + 1 Garra do Capelobo | pelo (e garra a partir do +4) |
-| ⚔️ Espadão | 2 | 70 | cortante | 160 | 6 sucatas de latão | só sucata |
-| 🔫 Pistola de pederneira | 1 | 35 (tiro 2,5x) | contundente (tiro perfurante) | 120 | 4 sucatas de latão | só sucata |
-| 💣 Canhão-tacape | 2 | 65 (tiro 3x, em área) | contundente | 160 | 8 sucatas de latão | só sucata |
+| 🔪 Facão | 1 | 40 | cortante | 150 | (já vem) | só sucata |
+| 🗡️ Facão do Capelobo | 1 | 55 | cortante | 180 | 2 Garras do Capelobo | garra |
+| ⚔️ Espadão | 2 | 70 | cortante | 160 | 6 sucatas | só sucata |
+| 🔫 Pistola de pederneira | 1 | 35 (tiro 2,5x) | contundente (tiro perfurante) | 120 | 4 sucatas | só sucata |
+| 💣 Canhão-tacape | 2 | 65 (tiro 3x, em área) | contundente | 160 | 8 sucatas | só sucata |
 
 - **Visual (low poly, ver MODELAGEM.md):** Espadão como um facão gigante (etapa 16.11): lâmina de aço de um fio só, que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira; Pistola de pederneira do século XVII (grande, 1,4x o tamanho de antes na etapa 16.10): cano longo de ferro com boca de latão, coronha de madeira por baixo, cabo curvo com pomo de latão, cão e fuzil de ferro, guarda-mato de latão; Canhão de bronze do século XVII, sem cabo (etapa 16.10): cascavel na ponta da culatra, culatra grossa, cano afinando até a boca em tulipa, três reforços em anel e os munhões dos lados.
 
-- **Custo da melhoria para o nível N:** N sucatas de latão + (N ÷ 2, arredondado para cima) partes comuns do chefe; do nível 4 em diante, também 1 parte rara (garra). Os facões iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 pelo; +4 = 4 sucatas + 2 pelos + 1 garra.
+- **Custo da melhoria para o nível N:** N sucatas + (N ÷ 2, arredondado para cima) partes do chefe. Os facões iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 garra; +4 = 4 sucatas + 2 garras. (O Pelo do Capelobo saiu na versão 0.19.5: o save antigo troca cada 2 pelos por 1 garra.)
 - **Visual do Facão do Capelobo:** lâmina de osso mais larga e comprida, com a ponta curvada, três dentes de osso no dorso e cabo enrolado em pelo marrom.
 - **Tanques:** dentro dos tanques os personagens aparecem **sem os facões** (não atravessam o vidro). Os facões aparecem quando o personagem sai do tanque.
 - **No Ferreiro e no Baú de armas (ver 7):**
   - **Armas novas:** mostra as armas para as quais o jogador tem pelo menos um dos materiais. Tocar mostra o dano, o tipo de dano, as mãos e o custo (com quanto o jogador tem de cada material); **Forjar** gasta os materiais e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar a arma no **Baú de armas**.
   - **Melhorias:** mostra as armas que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
   - **Consertar:** mostra as armas gastas, com a barrinha de durabilidade e o custo em sucata (ver 9.7).
-  - **Baú de armas** (nos Tanques): escolher **Mão direita** ou **Mão esquerda** e depois a arma na grade, com o dano, "2 mãos" quando for o caso e a barrinha de durabilidade; **✓** no que está na mão. Tocar equipa na hora (o personagem no meio do lugar já aparece com a arma nova). Se a arma estava na outra mão, as duas mãos trocam. Uma arma de 2 mãos ocupa as duas; ao trocar uma delas por uma arma de 1 mão, a outra mão pega um facão livre.
+  - **Baú de armas** (nos Tanques): escolher **Mão direita** ou **Mão esquerda** e depois a arma na grade, com o dano, "2 mãos" quando for o caso e a barrinha de durabilidade; **✓** no que está na mão. Tocar equipa na hora e o **personagem mostra a arma** (ver 10.0; o menu some e volta depois). Tocar na arma que já está na mão não mostra nada. Se a arma estava na outra mão, as duas mãos trocam. Uma arma de 2 mãos ocupa as duas; ao trocar uma delas por uma arma de 1 mão, a outra mão pega um facão livre.
 - **Save (versão 11):** `armas` (lista com id, tipo, raridade, nível e `durabilidade`), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 10 ganham durabilidade cheia; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
@@ -593,7 +602,7 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 
 - Cada ataque tem recarga (garrada 2,5 s, língua 4 s, giro 6 s, investida 7 s) e há 0,5 s entre ataques.
 - **Invocando:** fica em pé, urra (câmera treme) e chama **2 seriemas**, uma de cada lado. Elas não voltam depois de mortas.
-- **Derrotado:** cai de lado, aparece **"CAPELOBO DERROTADO!"** e deixa as partes no chão: **1 Pelo do Capelobo** sempre, outro pelo com 50% de chance e uma **Garra do Capelobo** com 40% [PROPOSTA]. As partes vão para o inventário ao voltar ao HUB (serão usadas na etapa 15).
+- **Derrotado:** cai de lado, aparece **"CAPELOBO DERROTADO!"** e deixa as partes, que vão direto para a coleta (com a mostra do item, ver 10.0): **1 Garra do Capelobo** sempre e outra com 50% de chance. As partes vão para o inventário ao voltar ao HUB.
 
 ## 13. Mapas
 ### 13.0 Mapa de teste (provisório)
@@ -644,7 +653,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 - **Editor de mapa** (decisão do dono: editar pelo celular, dentro do jogo): no **Quadro de missões → 🧱 Editor de mapa**.
   - Vista de cima com o quadriculado e linhas mais grossas nos 16 quadrantes. O toque cai exatamente no quadradinho debaixo do dedo, mesmo quando o painel muda de tamanho (troca de aba). Duas abas embaixo:
     - **🧱 Blocos:** escolhe o bloco e passa o dedo para pintar (o botão do pincel troca entre 1×1, 2×2 e 3×3). Tocar de novo na **Plataforma** sobe o nível (1 → 9 → 1). Tocar de novo na **Rampa** gira a seta.
-    - **📍 Pontos:** toca num quadradinho para pôr o ponto escolhido. **Apagar** tira os pontos do quadradinho (menos o início, o Capelobo e a última seriema).
+    - **📍 Pontos:** toca num quadradinho para pôr o ponto escolhido. **Apagar** tira o ponto **mais perto do dedo** (raio de ~2 quadradinhos, maior quando o mapa está afastado); dá para **passar o dedo** apagando vários (menos o início, o Capelobo e a última seriema).
   - Dois dedos arrastam e dão zoom; o modo **Mover** faz um dedo só arrastar.
   - **Desfazer** (até 40 mudanças), **Testar** (entra no mapa sem objetivo; o botão vira "Voltar ao editor").
   - **⋯**: copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto e **voltar ao original**. O texto tem as 64 linhas e, depois de `pontos:`, um ponto por linha (`seriema 40 59`). Colar um texto sem uma das partes mantém a parte atual. Partes `texturas:` de textos antigos são ignoradas.

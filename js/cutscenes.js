@@ -1,13 +1,11 @@
 // Cutscenes rápidas do HUB (GDD 7.1), cerca de 2 segundos cada. Um toque na tela pula para o fim.
 // - comerPrato: o Cozinheiro mexe a panela, os ingredientes caem nela e o prato aparece com os efeitos;
-// - forjarArma: o Ferreiro martela (faíscas a cada batida) e o facão novo aparece girando;
+// - forjarArma: o Ferreiro martela (faíscas a cada batida); depois o personagem mostra a arma (mostrarItem.js);
 // - entrarNaMissao: o personagem vira e corre para o Portão enquanto a tela escurece.
 // Cada cena é um objeto { duracao, atualizar(tempo, segundosDoQuadro), terminar() }. O tocador
 // cuida da camada por cima do jogo (texto, ícones, "toque para pular") e chama terminar() uma vez
 // só, quando acaba ou quando o jogador pula.
-import * as THREE from 'three';
 import { DURACAO_DA_MARTELADA } from './npcs.js';
-import { criarModeloDaArma } from './armas.js';
 import { INGREDIENTES } from './itens.js';
 import { obterMiniaturaDoItem } from './miniaturasDosItens.js';
 
@@ -120,58 +118,31 @@ export function criarCenaDeComerPrato({ cozinheiro, idsDosIngredientes, textoDos
   };
 }
 
-const DURACAO_DA_FORJA = 2.3;
 const MARTELADAS = 3;
 const MOMENTO_DA_ARMA_PRONTA = MARTELADAS * DURACAO_DA_MARTELADA;
-const DISTANCIA_DA_ARMA_ATE_A_CAMERA = 1.7;
-const direcaoDaCamera = new THREE.Vector3();
+const DURACAO_DA_FORJA = MOMENTO_DA_ARMA_PRONTA + 0.2;
 
-// O Ferreiro dá 3 marteladas (faíscas e tremor em cada uma) e o facão novo aparece girando
-// na frente da câmera, com o nome dele.
-export function criarCenaDeForjarArma({ ferreiro, arma, nomeDaArma, iconeDaArma, cena3D, camera, aoTerminar }) {
-  // Modelo do facão para mostrar (o mesmo da mão), centralizado num grupo que gira
-  const vitrine = new THREE.Group();
-  const facao = criarModeloDaArma(arma.tipo, { usarCurvatura: true });
-  facao.position.set(0, 0.27, 0); // a lâmina desce do cabo: sobe o facão para o meio ficar no centro
-  vitrine.add(facao);
-  vitrine.visible = false;
-  cena3D.add(vitrine);
+// O Ferreiro dá 3 marteladas (faíscas e tremor em cada uma). Depois, a tela do HUB mostra a
+// arma nova na mão do personagem (mostrarItem.js), igual a um item ganho na missão.
+export function criarCenaDeForjarArma({ ferreiro, camera, aoTerminar }) {
   let marteladasDadas = 0;
 
   return {
     duracao: DURACAO_DA_FORJA,
     atualizar(tempo) {
-      if (tempo < MOMENTO_DA_ARMA_PRONTA) {
-        ferreiro.aplicarAcao('martelar', tempo);
-        // Batida: no fim de cada martelada (o braço desceu)
-        const marteladasAgora = Math.floor((tempo + DURACAO_DA_MARTELADA * 0.05) / DURACAO_DA_MARTELADA);
-        if (marteladasAgora > marteladasDadas && marteladasDadas < MARTELADAS) {
-          marteladasDadas = marteladasAgora;
-          reiniciarAnimacao(faiscas, 'brilhando');
-        }
-        // Tremor curto logo depois de cada batida
-        const desdeABatida = tempo % DURACAO_DA_MARTELADA;
-        if (tempo > DURACAO_DA_MARTELADA * 0.9 && desdeABatida < 0.08) camera.position.y += 0.02 * Math.sin(tempo * 90);
-        return;
+      if (tempo >= MOMENTO_DA_ARMA_PRONTA) return;
+      ferreiro.aplicarAcao('martelar', tempo);
+      // Batida: no fim de cada martelada (o braço desceu)
+      const marteladasAgora = Math.floor((tempo + DURACAO_DA_MARTELADA * 0.05) / DURACAO_DA_MARTELADA);
+      if (marteladasAgora > marteladasDadas && marteladasDadas < MARTELADAS) {
+        marteladasDadas = marteladasAgora;
+        reiniciarAnimacao(faiscas, 'brilhando');
       }
-      // Facão pronto: aparece na frente da câmera, crescendo e girando
-      if (!vitrine.visible) {
-        vitrine.visible = true;
-        camada.classList.add('textoEmbaixo'); // o modelo 3D gira no meio; o nome vai para baixo
-        mostrarDestaque(iconeDaArma, nomeDaArma + '!', 'Nova arma forjada');
-        iconeGrande.hidden = true; // o modelo 3D já aparece no lugar do ícone
-      }
-      const desdeQueApareceu = tempo - MOMENTO_DA_ARMA_PRONTA;
-      camera.getWorldDirection(direcaoDaCamera);
-      vitrine.position.copy(camera.position).addScaledVector(direcaoDaCamera, DISTANCIA_DA_ARMA_ATE_A_CAMERA);
-      vitrine.position.y += 0.08; // no meio da tela (o nome fica embaixo, ver textoEmbaixo)
-      vitrine.scale.setScalar(Math.min(1, desdeQueApareceu / 0.25) * 0.85);
-      vitrine.rotation.set(0, desdeQueApareceu * 4, 0.9); // deitado na diagonal, girando
+      // Tremor curto logo depois de cada batida
+      const desdeABatida = tempo % DURACAO_DA_MARTELADA;
+      if (tempo > DURACAO_DA_MARTELADA * 0.9 && desdeABatida < 0.08) camera.position.y += 0.02 * Math.sin(tempo * 90);
     },
-    terminar() {
-      cena3D.remove(vitrine);
-      aoTerminar();
-    },
+    terminar: aoTerminar,
   };
 }
 

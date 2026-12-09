@@ -14,12 +14,11 @@
 // Comer o prato e forjar um facão tocam uma cutscene (cutscenes.js, pela tela do HUB).
 
 import { obterSaveAtual, forjarArmaNova, melhorarArma, consertarArma, equiparArma, cozinharPrato, contarIngredientes } from './save.js';
-import { INGREDIENTES, LIMITE_DE_INGREDIENTES, descreverEfeitos } from './itens.js';
+import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos } from './itens.js';
 import {
   TIPOS_DE_ARMA, RARIDADES, calcularDanoDaArma, calcularCustoDaMelhoria, escreverNomeDaArma, temMateriais, temAlgumMaterial,
   descreverArma, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada, calcularCustoDoConserto,
 } from './armas.js';
-import { NOMES_DOS_ITENS } from './coleta.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import { DIFICULDADES, TREINO_VERTICAL, escreverEstrelas } from './missoes.js';
 
@@ -48,7 +47,7 @@ const DADOS_DOS_NPCS = {
     opcoes: [{ id: 'armasNovas', nome: 'Armas novas' }, { id: 'melhorias', nome: 'Melhorias' }, { id: 'consertar', nome: 'Consertar' }],
     saudacoes: ['Ô de casa! Quer uma arma nova?', 'A forja está quente. O que vamos martelar hoje?'],
     conversas: [
-      'Sucata de latão é ouro para mim. Traga tudo o que achar!',
+      'Sucata é ouro para mim. Traga tudo o que achar!',
       'Um facão bem afiado vale mais que dez golpes tortos.',
       'Com a garra e o pelo do Capelobo eu forjo um facão de osso que corta qualquer coisa.',
       'Facões de chefe precisam de partes do mesmo chefe para melhorar.',
@@ -62,8 +61,8 @@ const DADOS_DOS_NPCS = {
     saudacoes: ['Chegou na hora! O caldeirão está fervendo.', 'Saco vazio não para em pé. Vai comer algo antes de sair?'],
     conversas: [
       'Carne dá sustância: mais vida para aguentar pancada!',
-      'Fungo de árvore cozido dá uma força nos braços... não pergunte como.',
-      'Erva medicinal deixa as pernas leves. Corre que é uma beleza!',
+      'Cogumelo de força cozido dá uma força nos braços... não pergunte como.',
+      'Erva de agilidade deixa as pernas leves. Corre que é uma beleza!',
       'Cabem só ' + LIMITE_DE_INGREDIENTES + ' ingredientes no prato. Escolha bem!',
     ],
   },
@@ -97,7 +96,7 @@ export function obterNomeDoNpc(idDoNpc) {
 }
 
 const PERGUNTA_DA_ARMA_NOVA = 'Me traga sucata ou partes de chefe que eu forjo uma arma novinha!';
-const AVISO_SEM_PARTES = 'Você não tem nada que eu possa forjar. Traga sucata de latão das missões, ou o pelo e a garra do Capelobo!';
+const AVISO_SEM_PARTES = 'Você não tem nada que eu possa forjar. Traga sucata das missões, ou garras do Capelobo!';
 const PERGUNTA_DA_MELHORIA = 'Qual arma vamos deixar mais forte?';
 const PERGUNTA_DO_CONSERTO = 'Qual arma eu conserto? Cada sucata de latão devolve um bom pedaço.';
 const AVISO_SEM_CONSERTO = 'Suas armas estão inteiras! Volte quando elas estiverem gastas.';
@@ -111,9 +110,10 @@ const PERGUNTA_DA_MISSAO = 'Escolha a missão.';
 // aoTrocarArmas(): os facões equipados mudaram (a tela veste o personagem de novo)
 // aoComerPrato(idsDosIngredientes, textoDosEfeitos, aoTerminar): toca a cutscene do prato
 // aoForjarArma(arma, aoTerminar): toca a cutscene do facão novo
+// aoMostrarArma(arma, aoTerminar): o personagem mostra a arma escolhida no Baú
 // aoSair(): o menu fechou
 // aoAbrirEditorDeMapa(): o jogador escolheu o Editor de mapa no Quadro de missões
-export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoComerPrato, aoForjarArma, aoAbrirEditorDeMapa }) {
+export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoComerPrato, aoForjarArma, aoMostrarArma, aoAbrirEditorDeMapa }) {
   const interfaceDoNpc = document.getElementById('interfaceDoNpc');
   const listaDoNpc = document.getElementById('listaDoNpc');
   const balao = document.getElementById('balaoDoNpc');
@@ -284,7 +284,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     falar(fala);
   }
 
-  // "2 Pelo do Capelobo (tem 1), 1 Garra do Capelobo (tem 0)"
+  // "3 Sucata (tem 1), 2 Garra do Capelobo (tem 0)"
   function escreverCusto(custo) {
     const inventario = obterSaveAtual().inventario;
     return Object.entries(custo)
@@ -450,7 +450,17 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
           equiparArma(lado, arma.id);
           aoTrocarArmas();
           const ehDeDuasMaos = TIPOS_DE_ARMA[arma.tipo].maos === 2;
-          mostrarTrocaDeArma(lado, escreverNomeDaArma(arma) + (ehDeDuasMaos ? ' nas duas mãos.' : ' na mão ' + nomeDaMao + '.'));
+          const fala = escreverNomeDaArma(arma) + (ehDeDuasMaos ? ' nas duas mãos.' : ' na mão ' + nomeDaMao + '.');
+          if (estaNaMao) {
+            mostrarTrocaDeArma(lado, fala);
+            return;
+          }
+          // Arma nova na mão: o personagem mostra a arma e o menu volta depois
+          esconderParaACutscene();
+          aoMostrarArma(arma, () => {
+            listaDoNpc.hidden = false;
+            mostrarTrocaDeArma(lado, fala);
+          });
         },
       };
     });

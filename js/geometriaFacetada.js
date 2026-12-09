@@ -47,6 +47,7 @@ class ConstrutorDeTriangulos {
     this.posicoes = [];
     this.luzes = [];
     this.coordenadasDeTextura = [];
+    this.ehFolha = false; // folhas e mechas: sem volume (o contorno escondido não infla)
   }
 
   adicionarTriangulo(pontoA, pontoB, pontoC, luzA, luzB, luzC, texturaA = [0, 0], texturaB = [0, 0], texturaC = [0, 0]) {
@@ -61,6 +62,7 @@ class ConstrutorDeTriangulos {
     geometria.setAttribute('color', new THREE.Float32BufferAttribute(this.luzes, 3));
     geometria.setAttribute('uv', new THREE.Float32BufferAttribute(this.coordenadasDeTextura, 2));
     geometria.computeVertexNormals();
+    geometria.userData.ehFolha = this.ehFolha;
     return geometria;
   }
 }
@@ -134,6 +136,7 @@ export function criarPecaPorAneis3D(aneis, opcoes = {}) {
 // luzDoMeio clareia ou escurece o centro (degradê do meio para a borda).
 export function criarFolha(pontos, luzDaBorda = 1, luzDoMeio = 1) {
   const construtor = new ConstrutorDeTriangulos();
+  construtor.ehFolha = true;
   const centro = [0, 0, 0];
   for (const ponto of pontos) for (let eixo = 0; eixo < 3; eixo++) centro[eixo] += ponto[eixo] / pontos.length;
   for (let k = 0; k < pontos.length; k++) {
@@ -181,7 +184,40 @@ export function criarMecha(construtor, base, direcao, paraFora, comprimento, lar
 }
 
 export function criarConstrutorDeMechas() {
-  return new ConstrutorDeTriangulos();
+  const construtor = new ConstrutorDeTriangulos();
+  construtor.ehFolha = true;
+  return construtor;
+}
+
+// Direção (tamanho 1) em que cada ponto anda para inflar a peça: a média das normais de todas as
+// faces que se encontram naquele lugar (sem isso, o casco inflado abriria frestas nas quinas).
+// Usada pelo contorno do jogador escondido (contornoEscondido.js).
+export function calcularNormaisDoContorno(geometria) {
+  if (!geometria.attributes.normal) geometria.computeVertexNormals();
+  const posicoes = geometria.attributes.position;
+  const normais = geometria.attributes.normal;
+  const somaDasNormais = new Map();
+  const chaveDoPonto = (indice) =>
+    Math.round(posicoes.getX(indice) * 1000) + '|' + Math.round(posicoes.getY(indice) * 1000) + '|' + Math.round(posicoes.getZ(indice) * 1000);
+
+  for (let i = 0; i < posicoes.count; i++) {
+    const chave = chaveDoPonto(i);
+    const soma = somaDasNormais.get(chave) || [0, 0, 0];
+    soma[0] += normais.getX(i);
+    soma[1] += normais.getY(i);
+    soma[2] += normais.getZ(i);
+    somaDasNormais.set(chave, soma);
+  }
+
+  const normaisMedias = new Float32Array(posicoes.count * 3);
+  for (let i = 0; i < posicoes.count; i++) {
+    const [somaX, somaY, somaZ] = somaDasNormais.get(chaveDoPonto(i));
+    const tamanho = Math.hypot(somaX, somaY, somaZ) || 1;
+    normaisMedias[i * 3] = somaX / tamanho;
+    normaisMedias[i * 3 + 1] = somaY / tamanho;
+    normaisMedias[i * 3 + 2] = somaZ / tamanho;
+  }
+  return normaisMedias;
 }
 
 // ---------- Utilidades ----------

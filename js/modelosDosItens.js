@@ -1,0 +1,86 @@
+// Modelos dos itens (decisão do dono: bem simples). Usados nas miniaturas dos menus e na
+// animação de mostrar o item (mostrarItem.js). Cada um tem 1 ou 2 peças facetadas, com
+// poucos triângulos, e fica centralizado em volta do (0, 0, 0), com uns 30 cm de altura.
+import * as THREE from 'three';
+import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { obterMaterial, adicionarPecaFacetada, adicionarFolhaPlana } from './personagem.js';
+
+const COR_DA_CARNE = 0xb8324a;
+const COR_DO_OSSO = 0xf0e8d0;
+const COR_DO_LATAO = 0xd8a23a;
+const COR_DA_FOLHA = 0x6aa03a;
+const COR_DO_CHAPEU_DO_COGUMELO = 0xe8583a;
+const COR_DO_PE_DO_COGUMELO = 0xf0e0c0;
+const COR_DA_GARRA = 0xe0d4b8;
+
+// Carne: coxa de 5 lados afinando até um osso curto
+const criarCarne = () => criarPecaPorAneis([
+  { y: -0.12, pontos: anelRedondo(5, 0.07, 0.07) },
+  { y: -0.02, pontos: anelRedondo(5, 0.12, 0.11) },
+  { y: 0.08, pontos: anelRedondo(5, 0.05, 0.05) },
+]);
+const criarOsso = () => criarPecaPorAneis([
+  { y: 0.06, pontos: anelRedondo(4, 0.025, 0.025) },
+  { y: 0.18, pontos: anelRedondo(4, 0.045, 0.03) },
+]);
+// Sucata: porca sextavada de latão, em pé
+const criarPorca = () => {
+  const geometria = criarPecaPorAneis([
+    { y: -0.05, pontos: anelRedondo(6, 0.13, 0.13) },
+    { y: 0.05, pontos: anelRedondo(6, 0.13, 0.13) },
+  ]);
+  geometria.rotateX(Math.PI / 2);
+  return geometria;
+};
+// Erva: uma folha comprida (4 pontos)
+const PONTOS_DA_FOLHA = [[0, -0.15, 0], [0.07, -0.02, 0.01], [0, 0.17, 0], [-0.07, -0.02, 0.01]];
+// Cogumelo: chapéu de 6 lados e pé curto
+const criarChapeuDoCogumelo = () => criarPecaPorAneis([
+  { y: 0.02, pontos: anelRedondo(6, 0.15, 0.15) },
+  { y: 0.12, pontos: anelRedondo(6, 0.04, 0.04) },
+]);
+const criarPeDoCogumelo = () => criarPecaPorAneis([
+  { y: -0.12, pontos: anelRedondo(4, 0.05, 0.05) },
+  { y: 0.03, pontos: anelRedondo(4, 0.04, 0.04) },
+]);
+// Garra: cone curvo de 4 lados
+const criarGarra = () => criarPecaPorAneis([
+  { y: -0.14, pontos: anelRedondo(4, 0.06, 0.055) },
+  { y: 0.04, pontos: anelRedondo(4, 0.04, 0.035).map(([x, z]) => [x, z + 0.03]) },
+  { y: 0.16, pontos: [[0, 0.1]] },
+], { fecharEmCima: false });
+
+const CRIADORES = {
+  carne: (modelo, opcoes) => {
+    modelo.rotation.z = 0.5;
+    adicionarPecaFacetada(modelo, 'item-carne', criarCarne, obterMaterial(COR_DA_CARNE, opcoes));
+    adicionarPecaFacetada(modelo, 'item-osso', criarOsso, obterMaterial(COR_DO_OSSO, opcoes));
+  },
+  sucataDeLatao: (modelo, opcoes) => {
+    adicionarPecaFacetada(modelo, 'item-porca', criarPorca, obterMaterial(COR_DO_LATAO, opcoes));
+  },
+  ervaMedicinal: (modelo, opcoes) => {
+    modelo.rotation.z = -0.3;
+    adicionarFolhaPlana(modelo, 'item-folha', PONTOS_DA_FOLHA, obterMaterial(COR_DA_FOLHA, opcoes));
+  },
+  fungoDeArvore: (modelo, opcoes) => {
+    adicionarPecaFacetada(modelo, 'item-chapeu', criarChapeuDoCogumelo, obterMaterial(COR_DO_CHAPEU_DO_COGUMELO, opcoes));
+    adicionarPecaFacetada(modelo, 'item-pe', criarPeDoCogumelo, obterMaterial(COR_DO_PE_DO_COGUMELO, opcoes));
+  },
+  garraDoCapelobo: (modelo, opcoes) => {
+    modelo.rotation.z = 0.4;
+    adicionarPecaFacetada(modelo, 'item-garra', criarGarra, obterMaterial(COR_DA_GARRA, opcoes));
+  },
+};
+
+export const TIPOS_DE_ITEM_COM_MODELO = Object.keys(CRIADORES);
+
+// Devolve um THREE.Group com o modelo do item (ou null se o tipo não existir).
+// opcoes: { usarCurvatura } como nos outros modelos.
+export function criarModeloDoItem(tipo, opcoes = {}) {
+  const criar = CRIADORES[tipo];
+  if (!criar) return null;
+  const modelo = new THREE.Group();
+  criar(modelo, opcoes);
+  return modelo;
+}

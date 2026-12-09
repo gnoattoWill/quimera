@@ -2,7 +2,7 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 11, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 12, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais, obterDurabilidadeMaxima, calcularCustoDoConserto } from './armas.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES } from './itens.js';
@@ -10,7 +10,7 @@ import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLibe
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 11;
+const VERSAO_ATUAL_DO_SAVE = 12;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
@@ -246,6 +246,16 @@ function migrarSave(dados) {
       for (const arma of personagem.armas) arma.durabilidade = obterDurabilidadeMaxima(arma);
     }
     dados.versao = 11;
+  }
+  // Versão 11 -> 12: o Pelo do Capelobo saiu do jogo (decisão do dono); cada 2 pelos viram 1 garra
+  if (dados.versao < 12) {
+    for (const personagem of dados.tanques) {
+      if (!personagem?.inventario?.peloDoCapelobo) continue;
+      const garrasDosPelos = Math.floor(personagem.inventario.peloDoCapelobo / 2);
+      delete personagem.inventario.peloDoCapelobo;
+      if (garrasDosPelos > 0) personagem.inventario.garraDoCapelobo = (personagem.inventario.garraDoCapelobo || 0) + garrasDosPelos;
+    }
+    dados.versao = 12;
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
