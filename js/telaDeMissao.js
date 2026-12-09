@@ -38,6 +38,8 @@ import {
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { escurecerTela, clarearTela } from './telaPreta.js';
+import { criarTocadorDeCutscene, criarCenaDaHarpiaTrazendo } from './cutscenes.js';
+import { criarHarpia } from './harpia.js';
 import {
   contarTempoJogado, obterSaveAtual, obterArmasEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta,
   usarEfeitosDaProximaMissao, guardarDurabilidadeDasArmas,
@@ -90,7 +92,17 @@ const MOMENTO_DE_ESCURECER = 0.9;
 const MOMENTO_DE_IR_PARA_O_TANQUE = 3.0;
 
 // aoVoltar(): volta ao HUB guardando a coleta. aoDesmaiar(): volta ao tanque, sem a coleta.
+// De onde a harpia chega no começo da missão: do céu à frente e à direita (a câmera olha para -z)
+const DIRECAO_DA_CHEGADA_DA_HARPIA = { x: 0.5, z: -0.87 };
+
 export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
+  // Chegada (GDD 3.1): a águia-harpia traz o personagem e o solta no ponto de início.
+  // Um toque na tela pula a cena. A mesma ave serve para todos os mapas (muda de cena).
+  const tocadorDeCutscene = criarTocadorDeCutscene();
+  const harpiaDaMissao = criarHarpia(OPCOES_DOS_MAPAS);
+  harpiaDaMissao.modelo.scale.setScalar(0.95);
+  harpiaDaMissao.modelo.visible = false;
+
   const camera = criarCamera();
   const detectarJogadorEscondido = criarDetectorDeJogadorEscondido();
   const jogador = criarJogador();
@@ -616,6 +628,18 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
       mostrarObjetivo();
+      // A harpia traz o personagem (menos no teste do editor, para testar rápido)
+      if (missao.id !== 'testeDoMapa') {
+        tocadorDeCutscene.tocar(criarCenaDaHarpiaTrazendo({
+          harpia: harpiaDaMissao,
+          jogador,
+          cena: mapa.cena,
+          pontoDeChegada: jogador.modelo.position.clone(),
+          anguloNoFim: mapa.anguloInicial,
+          direcaoDeOndeVem: DIRECAO_DA_CHEGADA_DA_HARPIA,
+          aoTerminar: () => {},
+        }));
+      }
       pularCameraParaOEnquadramento();
       clarearTela(); // a cutscene de entrada escureceu a tela no HUB
       hud.hidden = false;
@@ -643,6 +667,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
 
     atualizar(segundosDoQuadro) {
+      // Chegada com a harpia: o jogo espera; só a cena da harpia e a câmera se mexem
+      if (tocadorDeCutscene.estaTocando()) {
+        tocadorDeCutscene.atualizar(segundosDoQuadro);
+        enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
+        ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
+        atualizarParticulas(segundosDoQuadro);
+        return;
+      }
       // Mostrando um item: o jogo pausa; só o personagem (com o item) e a câmera se mexem
       if (mostraDeItem.estaMostrando()) {
         animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDoQuadro, 0);

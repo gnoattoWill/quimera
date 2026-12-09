@@ -105,7 +105,7 @@
 - O HUB é dividido em até **4 lugares**, dispostos em **círculo** em volta da fogueira, nesta ordem (arrastando para a direita): **Carroça-laboratório**, **Poleiro da harpia**, **Barraca do Ferreiro** e **Barraca do Cozinheiro**. Do último volta ao primeiro. O Portão foi removido (decisão do dono).
 - Só aparecem os lugares que já têm algum NPC liberado (ver 3.2); os lugares visíveis dividem o círculo em partes iguais e as **bolinhas** aumentam quando um lugar novo aparece.
 - **Carroça-laboratório** (decisão do dono): os 3 tanques de vidro dos saves ficam em cima do assoalho de uma **carroça coberta** (rodas grandes, aros de madeira, lona na metade de trás e enrolada na frente, lampiões, varais). Ao lado, o **Baú de armas** (à esquerda do personagem), onde se troca a arma de cada mão (ver 7).
-- **Poleiro da harpia** (decisão do dono): o **Quadro de missões** fica pregado num poste alto (à direita do personagem) e, na travessa do alto, fica pousada a **águia-harpia**, que leva o jogador até as missões (a cena do voo vem no próximo PR). Em volta: poste de lampião, caixotes e um ninho de galhos.
+- **Poleiro da harpia** (decisão do dono): o **Quadro de missões** fica pregado num poste alto (à direita do personagem) e, na travessa do alto, fica pousada a **águia-harpia**, que leva o jogador até as missões e o traz de volta (ver 7.1). Em volta: poste de lampião, caixotes e um ninho de galhos.
 - **Barraca do Ferreiro:** lona de couro; dentro, a forja a vapor (fornalha redonda com a boca acesa e a chaminé saindo pelo telhado), a bigorna num toco, barril e caixote. **Barraca do Cozinheiro:** lona clara com faixa vermelha; dentro, o fogão de pedra com o caldeirão de sopa e a panela, almofadas, sacos de mantimentos e um lampião.
 - **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e o **NPC do lugar** fica atrás dele, de um lado, com o nome escrito em cima (só os já liberados, ver 3.2).
 - **Trocar de lugar (arrastando):** a câmera **gira junto com o dedo**: dedo para a **esquerda** = a câmera vira para a esquerda (vai para o lugar da esquerda); dedo para a **direita** = vira para a direita. Arrastar ~80% da largura da tela gira de um lugar ao vizinho; dá para passar por mais de um lugar sem soltar.
@@ -118,7 +118,7 @@
 - **Indicadores:** o **nome do lugar** e **bolinhas** (● ○ ○ ○) embaixo da tela mostram onde o jogador está. Durante o giro mostram o lugar mais perto.
 - No HUB **não há joystick** nem pinça: arrastar só gira entre os lugares e tocar num NPC abre o menu dele.
 - **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio da **Carroça-laboratório** e o controle começa.
-- **Volta da missão:** o jogador aparece no **Poleiro da harpia**, sem o despertar (decisão do dono: a harpia o traz de volta; a cena do voo vem no próximo PR).
+- **Volta da missão:** a **águia-harpia traz o jogador** pelo céu e o solta no **Poleiro da harpia**, sem o despertar; depois ela volta para a travessa do poste (decisão do dono, versão 0.19.15; ver 7.1). Voltando do editor de mapa, ele só aparece no Poleiro.
 - Código: `js/hub.js` (chão, fogueira e tanques), `js/harpia.js` (modelo da águia-harpia).
 - Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
 
@@ -298,7 +298,9 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Cada interação importante tem uma **cutscene curta (~2 s)**, sem faixas pretas (decisão do dono). **Um toque na tela pula** para o fim (decisão do dono). Código: `js/cutscenes.js`.
 - **Cozinhar e comer** (2,1 s): o Cozinheiro mexe a panela, os ingredientes do prato caem nela ("Mexendo...") e aparece "🍲 Nham!" com os efeitos.
 - **Forjar arma:** o Ferreiro dá 3 marteladas, com faíscas e um tremor da câmera em cada batida; depois o **personagem mostra a arma nova** (ver 10.0).
-- **Entrar numa missão** (1,9 s): o personagem corre para fora do acampamento (no próximo PR, a harpia o leva), aparece o nome da missão com "Partindo..." e a tela escurece; a missão começa clareando.
+- **Harpia levando** (4 s, ao escolher a missão; decisão do dono): a águia-harpia sai do Poleiro, desce num arco até o personagem (que olha para cima), **agarra-o pelos ombros** e sobe com ele para longe, cada vez mais rápido; a câmera ergue o olhar atrás dos dois, aparece o nome da missão com "Partindo..." e a tela escurece.
+- **Harpia trazendo** (3,6 s, sem texto): no **começo da missão**, a tela clareia com a harpia descendo do céu (da frente e da direita) com o personagem pendurado; perto do chão ela freia e o **solta no ponto de início**: ele cai um pouquinho, aterrissa agachado e se levanta, e a harpia sobe e some. O jogo (chefe, mobs) espera a cena acabar. Na **volta ao HUB**, a mesma cena acontece no Poleiro, e a harpia volta para o poste. O teste de mapa do editor não tem a cena.
+- Carregado, o personagem fica com os **braços para cima segurando as pernas dela** e as pernas soltas balançando; a sombra redonda some enquanto ele está no ar. Código: `js/cutscenes.js` (cenas), `js/harpia.js` (modelo, voo e pouso).
 
 ## 8. Missões
 - **Dificuldades:** de 1 a 5 estrelas. Cada dificuldade tem uma lista de missões.
@@ -310,7 +312,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Itens:** não se leva item para a missão. As comidas comidas com o Cozinheiro antes de partir valem a missão inteira (ver 10.2). Escolher a missão começa a missão direto.
 - **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
-- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, no **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
+- **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, trazido pela harpia até o **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
 - **Quadro de missões** (no Poleiro da harpia; decisão do dono: **sem pastas nem listas**): mostra **um cartão por missão** e, embaixo, **🧱 Editor de mapa** e **Sair**.
   - O cartão tem um **ícone quadrado no canto esquerdo** com a miniatura 3D do alvo (o Capelobo), o nome da missão e o lugar ("★ Cerrado"). Missão já completa ganha **✓** e borda verde (dá para repetir).
   - Tocar no cartão parte na hora.

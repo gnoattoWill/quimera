@@ -15,6 +15,7 @@
 // - 'arrastando': o dedo está girando a câmera;
 // - 'trocandoDeLugar': o dedo soltou (ou foi um deslize rápido): a câmera termina de girar sozinha;
 // - 'comNpc': menu de um NPC aberto (GDD 7).
+// - 'entrandoNaMissao' / 'chegandoComAHarpia': cutscene da harpia levando ou trazendo o personagem.
 //
 // indiceDoLugar é a POSIÇÃO no círculo dos lugares que aparecem (lugaresVisiveis); o lugar
 // de verdade é LUGARES_DO_HUB[lugaresVisiveis[indiceDoLugar]].
@@ -22,7 +23,7 @@ import * as THREE from 'three';
 import { ESCALA_DOS_TANQUES_DO_HUB } from './hub.js';
 import {
   LUGARES_DO_HUB, INDICE_DO_POLEIRO, lugaresVisiveis, obterAnguloEntreLugares, organizarLugares,
-  calcularPosicaoDoPersonagem, calcularAnguloDeFrenteParaACamera, calcularPontoDeVista,
+  calcularPosicaoDoPersonagem, calcularAnguloDeFrenteParaACamera, calcularPontoDeVista, calcularFrente,
 } from './lugaresDoHub.js';
 import { vestirJogador } from './jogador.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
@@ -41,7 +42,7 @@ import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela, escurecerTela } from './telaPreta.js';
 import { TIPOS_DE_ARMA } from './armas.js';
 import {
-  criarTocadorDeCutscene, criarCenaDeComerPrato, criarCenaDeForjarArma, criarCenaDeEntrarNaMissao,
+  criarTocadorDeCutscene, criarCenaDeComerPrato, criarCenaDeForjarArma, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo,
 } from './cutscenes.js';
 
 const DURACAO_DA_TROCA_DE_LUGAR = 1.2; // segundos para girar de um lugar ao vizinho (deslize rápido)
@@ -226,27 +227,22 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   }
   const estaOcupado = () => tocadorDeCutscene.estaTocando() || mostraDeItem.estaMostrando();
 
-  // Escolheu a missão no Quadro: o personagem corre para fora do acampamento (cutscene) e parte
+  // A águia-harpia pousada no Poleiro (em cima do Quadro de missões)
+  const obterHarpia = () => npcsPorLugar[INDICE_DO_POLEIRO][0].harpia;
+
+  // Escolheu a missão no Quadro: a harpia desce, agarra o personagem e sobe com ele (cutscene)
   function comecarEntradaNaMissao(missao) {
     estado = 'entrandoNaMissao';
-    tocadorDeCutscene.tocar(criarCenaDeEntrarNaMissao({
+    tocadorDeCutscene.tocar(criarCenaDaHarpiaLevando({
+      harpia: obterHarpia(),
+      jogador,
+      cena: mundo.cena,
+      camera: mundo.camera,
+      direcaoDeSaida: calcularFrente(obterLugarAtual().angulo),
       nomeDaMissao: missao.nome,
-      correr: correrParaFora,
       escurecer: () => escurecerTela(''),
       aoTerminar: () => aoIrParaAMissao(missao),
     }));
-  }
-
-  // Na cutscene da missão: vira de costas para a câmera e corre para a frente do lugar
-  function correrParaFora(segundosDesdeUltimoQuadro, velocidade) {
-    // Frente do lugar (do centro para fora, igual a calcularFrente, sem criar objeto no loop)
-    const anguloDoLugar = obterLugarAtual().angulo;
-    const frenteX = Math.sin(anguloDoLugar);
-    const frenteZ = -Math.cos(anguloDoLugar);
-    const velocidadeDeGiro = virarCorpoPara(Math.atan2(frenteX, frenteZ), segundosDesdeUltimoQuadro);
-    jogador.modelo.position.x += frenteX * velocidade * segundosDesdeUltimoQuadro;
-    jogador.modelo.position.z += frenteZ * velocidade * segundosDesdeUltimoQuadro;
-    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, 1, velocidadeDeGiro);
   }
 
   // ---------- Lugares ----------
@@ -446,8 +442,9 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     menuDoNpc.abrir(npc);
   }
 
-  // Volta de uma missão: o tanque do jogador continua aberto e ele aparece no Poleiro da harpia
-  function voltarDaMissao() {
+  // Volta de uma missão: o tanque do jogador continua aberto e ele aparece no Poleiro da harpia.
+  // trazidoPelaHarpia: a harpia chega do céu com ele e o solta ali (cutscene; um toque pula).
+  function voltarDaMissao(trazidoPelaHarpia) {
     mostrarSavesNosTanques(mundo);
     const { tanque } = mundo.tanquesDoHub[indiceDoTanqueAtual];
     esvaziarTanque(tanque);
@@ -459,6 +456,18 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     colocarNoLugar(lugaresVisiveis.indexOf(INDICE_DO_POLEIRO));
     estado = 'parado';
     pularCameraParaOEnquadramento();
+    if (!trazidoPelaHarpia) return;
+    estado = 'chegandoComAHarpia';
+    const angulo = obterLugarAtual().angulo;
+    tocadorDeCutscene.tocar(criarCenaDaHarpiaTrazendo({
+      harpia: obterHarpia(),
+      jogador,
+      cena: mundo.cena,
+      pontoDeChegada: jogador.modelo.position.clone(),
+      anguloNoFim: calcularAnguloDeFrenteParaACamera(angulo),
+      direcaoDeOndeVem: calcularFrente(angulo),
+      aoTerminar: () => { estado = 'parado'; },
+    }));
   }
 
   return {
@@ -468,11 +477,12 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
 
     // parametros.indiceDoTanque: o tanque do save escolhido, que vai abrir.
     // parametros.voltandoDaMissao: volta de uma missão (sem despertar, no Poleiro)
+    // parametros.trazidoPelaHarpia: na volta, a harpia traz o personagem (cutscene)
     // parametros.desmaiou: desmaiou na missão; acorda de novo no próprio tanque (GDD 9.4)
     entrar(parametros) {
       definirJoystickHabilitado(false);
       if (parametros.voltandoDaMissao) {
-        voltarDaMissao();
+        voltarDaMissao(Boolean(parametros.trazidoPelaHarpia));
         return;
       }
       voltouDeUmDesmaio = Boolean(parametros.desmaiou);
@@ -534,8 +544,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       } else {
         if (estado === 'indoAoLugar') {
           atualizarCorridaAteOLugar(segundosDesdeUltimoQuadro);
-        } else if (estado === 'entrandoNaMissao') {
-          // a cutscene (abaixo) move o personagem; a câmera fica olhando o lugar
+        } else if (estado === 'entrandoNaMissao' || estado === 'chegandoComAHarpia') {
+          // a cutscene da harpia (abaixo) move o personagem; a câmera fica olhando o lugar
         } else {
           if (estado === 'trocandoDeLugar') atualizarTrocaDeLugar(segundosDesdeUltimoQuadro);
           if (estado !== 'parado') atualizarLugarMaisPerto();
