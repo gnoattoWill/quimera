@@ -17,6 +17,11 @@ const QUADRADOS_DO_PISO = 36; // a curvatura dobra o piso nos vértices: precisa
 const REPETICOES_DA_TEXTURA_DO_CHAO = 24;
 const COR_DA_TERRA = 0x8a6a4c;
 
+// Curvatura do HUB (curvatura.js): redonda em volta da fogueira, plana até RAIO_SEM_CURVA metros e
+// descendo igual para todo lado depois. Girando a câmera entre os lugares, o horizonte fica parado
+// (com o rolling log ele entortava, porque o "tronco" girava junto com a câmera).
+export const CURVATURA_DO_HUB = { centroX: 0, centroZ: 0, raioSemCurva: 5 };
+
 // Distâncias da neblina com o zoom normal (a câmera ajusta conforme o zoom).
 // A neblina tem a cor do horizonte do céu: o que está longe some no céu atrás.
 export const INICIO_DA_NEBLINA_DO_HUB = 12;
@@ -86,6 +91,9 @@ function criarFogueira() {
   chamaDeDentro.position.y = 0.05;
   fogueira.add(chamaDeFora, chamaDeDentro);
   chamasDaFogueira.push(chamaDeFora, chamaDeDentro);
+  // Meio afundada: a câmera fica logo atrás da fogueira, e ela inteira tapava a parte de baixo
+  // da tela. Com o rolling log o chão curvo escondia; a curva redonda do HUB é plana aqui.
+  fogueira.position.y = -0.35;
   return fogueira;
 }
 

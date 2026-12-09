@@ -76,8 +76,7 @@ function prepararShaderDoBillboard(shader) {
       mat3 giroETamanho = mat3( instanceMatrix );
       float larguraDaCopia = length( giroETamanho[ 0 ] ) * sign( determinant( giroETamanho ) ); // negativo = espelhada
       float alturaDaCopia = length( giroETamanho[ 1 ] );
-      float distanciaNaFrente = dot( peDaTenda.xz - centroDaCurvatura, direcaoDaCurvatura );
-      peDaTenda.y -= distanciaNaFrente * distanciaNaFrente * forcaDaCurvatura;
+      peDaTenda.y -= medirQuedaDaCurvatura( peDaTenda.xz );
       vec3 direitaDaCamera = normalize( vec3( viewMatrix[ 0 ][ 0 ], 0.0, viewMatrix[ 2 ][ 0 ] ) );
       vec4 posicaoNoMundoCurva = vec4( peDaTenda.xyz
         + direitaDaCamera * ( transformed.x * larguraDaCopia )

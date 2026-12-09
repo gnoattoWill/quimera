@@ -1,5 +1,6 @@
 // Cutscenes rápidas do HUB (GDD 7.1), cerca de 2 segundos cada. Um toque na tela pula para o fim.
-// - comerPrato: o Cozinheiro mexe a panela, os ingredientes caem nela e o prato aparece com os efeitos;
+// - comerPrato: o Cozinheiro mexe a panela, os ingredientes caem nela; depois o personagem senta à
+//   mesa da barraca e come a sopa de colher, com o "Nham!" e os efeitos embaixo;
 // - forjarArma: o Ferreiro martela (faíscas a cada batida); depois o personagem mostra a arma (mostrarItem.js);
 // - harpiaLevando: a águia-harpia desce do Poleiro, agarra o personagem pelos ombros e sobe
 //   com ele para longe enquanto a tela escurece (ao escolher a missão);
@@ -11,7 +12,10 @@
 import * as THREE from 'three';
 import { DURACAO_DA_MARTELADA } from './npcs.js';
 import { animarHarpiaVoando, tirarDoPoleiro, devolverAoPoleiro, colocarPoseDePousada } from './harpia.js';
-import { animarPersonagem, aplicarPoseCarregado, aplicarPoseNoAr, somarPoseAgachado } from './animacaoDoPersonagem.js';
+import { animarPersonagem, aplicarPoseCarregado, aplicarPoseNoAr, somarPoseAgachado, aplicarPoseSentadoComendo } from './animacaoDoPersonagem.js';
+import { mesaDoCozinheiro } from './lugaresDoHub.js';
+import { obterMaterial, definirExpressao } from './personagem.js';
+import { criarPecaPorAneis, anelRedondo } from './geometriaFacetada.js';
 import { INGREDIENTES } from './itens.js';
 import { obterMiniaturaDoItem } from './miniaturasDosItens.js';
 
@@ -89,18 +93,100 @@ export function criarTocadorDeCutscene() {
 
 // ---------- Cenas ----------
 
-const DURACAO_DO_PRATO = 2.1;
-const MOMENTO_DO_PRATO_PRONTO = 1.15;
+const MOMENTO_DO_PRATO_PRONTO = 1.15; // os ingredientes já caíram: o personagem senta
+const MOMENTO_DO_NHAM = 1.5;
+const DURACAO_DO_PRATO = 4.4;
+const DURACAO_DA_IDA_DA_CAMERA = 0.5;
 
-// O Cozinheiro mexe a panela; cada ingrediente do prato cai nela, um depois do outro;
-// depois aparece o prato com "Nham!" e os efeitos. textoDosEfeitos: ex.: "❤️ +60 ⚔️ +25%".
-export function criarCenaDeComerPrato({ cozinheiro, idsDosIngredientes, textoDosEfeitos, aoTerminar }) {
-  let mostrouOPrato = false;
+// Colher na mão direita durante a refeição (uma só, reaproveitada)
+let colher = null;
+function obterColher() {
+  if (colher) return colher;
+  colher = new THREE.Group();
+  const material = obterMaterial(0xb8b8c0, { usarCurvatura: true });
+  const cabo = new THREE.Mesh(criarPecaPorAneis([
+    { y: -0.02, pontos: anelRedondo(4, 0.012, 0.012) },
+    { y: 0.14, pontos: anelRedondo(4, 0.012, 0.012) },
+  ]), material);
+  const concha = new THREE.Mesh(criarPecaPorAneis([
+    { y: 0.13, pontos: anelRedondo(6, 0.02, 0.012) },
+    { y: 0.16, pontos: anelRedondo(6, 0.035, 0.02) },
+    { y: 0.2, pontos: [[0, 0]] },
+  ]), material);
+  colher.add(cabo, concha);
+  colher.rotation.x = Math.PI; // a ponta da colher sai da mão para baixo/frente, como as armas
+  return colher;
+}
+
+const pontoDaCadeira = new THREE.Vector3();
+const frenteDaCadeira = new THREE.Vector3();
+const giroDaCadeira = new THREE.Quaternion();
+const cameraNoComeco = new THREE.Vector3();
+const posicaoDaCameraComendo = new THREE.Vector3();
+const alvoDaCameraComendo = new THREE.Vector3();
+const posicaoGuardada = new THREE.Vector3();
+
+// O Cozinheiro mexe a panela e cada ingrediente do prato cai nela, um depois do outro. Depois o
+// personagem senta na cadeira da mesa da barraca (lugaresDoHub.js) e come a sopa de colher,
+// abrindo a boca a cada colherada; a câmera chega perto da mesa e o "Nham!" com os efeitos
+// aparece embaixo. textoDosEfeitos: ex.: "❤️ +60 ⚔️ +25%".
+export function criarCenaDeComerPrato({ cozinheiro, jogador, camera, idsDosIngredientes, textoDosEfeitos, aoTerminar }) {
+  let sentou = false;
+  let mostrouONham = false;
+  let anguloGuardado = 0;
+  let armasEscondidas = [];
+  let bocaAberta = false;
+
+  function sentar() {
+    sentou = true;
+    ingredientesCaindo.replaceChildren();
+    iconeGrande.hidden = true;
+    textoDaCutscene.hidden = true;
+    posicaoGuardada.copy(jogador.modelo.position);
+    anguloGuardado = jogador.modelo.rotation.y;
+    // A cadeira olha para +z dela; o personagem senta virado para o mesmo lado
+    const { pontoDeSentar, tigela } = mesaDoCozinheiro;
+    pontoDeSentar.updateWorldMatrix(true, false);
+    pontoDeSentar.getWorldPosition(pontoDaCadeira);
+    pontoDeSentar.getWorldQuaternion(giroDaCadeira);
+    frenteDaCadeira.set(0, 0, 1).applyQuaternion(giroDaCadeira);
+    jogador.modelo.position.copy(pontoDaCadeira);
+    jogador.modelo.rotation.y = Math.atan2(frenteDaCadeira.x, frenteDaCadeira.z);
+    if (jogador.sombra) jogador.sombra.visible = false;
+    tigela.visible = true;
+    // Guarda as armas e põe a colher na mão
+    armasEscondidas = [];
+    jogador.modelo.traverse((objeto) => {
+      if (objeto.userData.ehArma && objeto.visible) {
+        objeto.visible = false;
+        armasEscondidas.push(objeto);
+      }
+    });
+    jogador.juntas.encaixeDaMaoDireita.add(obterColher());
+    // Câmera: na frente da mesa, um pouco acima, olhando o personagem sentado
+    cameraNoComeco.copy(camera.position);
+    posicaoDaCameraComendo.copy(pontoDaCadeira).addScaledVector(frenteDaCadeira, 4.6);
+    posicaoDaCameraComendo.y = 1.8;
+    alvoDaCameraComendo.copy(pontoDaCadeira).addScaledVector(frenteDaCadeira, 0.25);
+    alvoDaCameraComendo.y = 0.6;
+  }
+
+  function levantar() {
+    if (!sentou) return;
+    jogador.modelo.position.copy(posicaoGuardada);
+    jogador.modelo.rotation.y = anguloGuardado;
+    if (jogador.sombra) jogador.sombra.visible = true;
+    mesaDoCozinheiro.tigela.visible = false;
+    colher?.removeFromParent();
+    for (const arma of armasEscondidas) arma.visible = true;
+    definirExpressao(jogador.juntas.rosto, 'normal');
+  }
+
   return {
     duracao: DURACAO_DO_PRATO,
     atualizar(tempo) {
       // Na primeira chamada, prepara os ingredientes caindo (cada um com um atraso no CSS)
-      if (tempo > 0 && ingredientesCaindo.childElementCount === 0 && !mostrouOPrato) {
+      if (tempo > 0 && ingredientesCaindo.childElementCount === 0 && !sentou) {
         idsDosIngredientes.forEach((idDoIngrediente, indice) => {
           // Miniatura do modelo 3D do ingrediente (o emoji só se não houver)
           const imagem = obterMiniaturaDoItem(idDoIngrediente);
@@ -113,14 +199,36 @@ export function criarCenaDeComerPrato({ cozinheiro, idsDosIngredientes, textoDos
         });
         mostrarDestaque('🥘', 'Mexendo...', '');
       }
-      if (tempo < MOMENTO_DO_PRATO_PRONTO) cozinheiro.aplicarAcao('mexer', tempo);
-      if (!mostrouOPrato && tempo >= MOMENTO_DO_PRATO_PRONTO) {
-        mostrouOPrato = true;
-        ingredientesCaindo.replaceChildren();
+      if (tempo < MOMENTO_DO_PRATO_PRONTO) {
+        cozinheiro.aplicarAcao('mexer', tempo);
+        return;
+      }
+      if (!sentou) sentar();
+      if (!mostrouONham && tempo >= MOMENTO_DO_NHAM) {
+        mostrouONham = true;
+        camada.classList.add('textoEmbaixo'); // o personagem comendo fica visível no meio
         mostrarDestaque('🍲', 'Nham!', textoDosEfeitos);
       }
+      // Comendo: pose sentada (por cima da animação normal) e a boca abre a cada colherada
+      const colherNaBoca = aplicarPoseSentadoComendo(jogador.juntas, tempo - MOMENTO_DO_PRATO_PRONTO);
+      if (colherNaBoca !== bocaAberta) {
+        bocaAberta = colherNaBoca;
+        definirExpressao(jogador.juntas.rosto, bocaAberta ? 'bocaAberta' : 'normal');
+      }
+      const ida = suavizar(limitar((tempo - MOMENTO_DO_PRATO_PRONTO) / DURACAO_DA_IDA_DA_CAMERA));
+      camera.position.lerpVectors(cameraNoComeco, posicaoDaCameraComendo, ida);
+      camera.lookAt(alvoDaCameraComendo);
+      // O menu do NPC empurra a imagem para o lado (camera.js); comendo, a mesa fica no meio
+      if (camera.view?.enabled) {
+        camera.clearViewOffset();
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+      }
     },
-    terminar: aoTerminar,
+    terminar() {
+      levantar();
+      aoTerminar();
+    },
   };
 }
 

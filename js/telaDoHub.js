@@ -20,7 +20,7 @@
 // indiceDoLugar é a POSIÇÃO no círculo dos lugares que aparecem (lugaresVisiveis); o lugar
 // de verdade é LUGARES_DO_HUB[lugaresVisiveis[indiceDoLugar]].
 import * as THREE from 'three';
-import { ESCALA_DOS_TANQUES_DO_HUB } from './hub.js';
+import { ESCALA_DOS_TANQUES_DO_HUB, CURVATURA_DO_HUB } from './hub.js';
 import {
   LUGARES_DO_HUB, INDICE_DO_POLEIRO, lugaresVisiveis, obterAnguloEntreLugares, organizarLugares,
   calcularPosicaoDoPersonagem, calcularAnguloDeFrenteParaACamera, calcularPontoDeVista, calcularFrente,
@@ -193,7 +193,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     // Trocou ou melhorou um facão: veste o personagem de novo
     aoTrocarArmas: () => vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas()),
     aoComerPrato: (idsDosIngredientes, textoDosEfeitos, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeComerPrato({
-      cozinheiro: npcDoMenu, idsDosIngredientes, textoDosEfeitos, aoTerminar,
+      cozinheiro: npcDoMenu, jogador, camera: mundo.camera, idsDosIngredientes, textoDosEfeitos, aoTerminar,
     })),
     // Forjou: marteladas do Ferreiro e depois o personagem mostra a arma nova
     aoForjarArma: (arma, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeForjarArma({
@@ -474,6 +474,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     cena: mundo.cena,
     camera: mundo.camera,
     usaJoystick: false, // no HUB, arrastar gira a câmera entre os lugares (o joystick é só das missões)
+    curvaturaRedonda: CURVATURA_DO_HUB, // hub.js: o horizonte não entorta ao girar
 
     // parametros.indiceDoTanque: o tanque do save escolhido, que vai abrir.
     // parametros.voltandoDaMissao: volta de uma missão (sem despertar, no Poleiro)

@@ -978,3 +978,31 @@ export function aplicarPoseDeGolpePesado(partes, lado, recuo, extensao, duasMaos
   limitarDobraDosCotovelos(partes);
   segurarComAsDuasMaos(partes);
 }
+
+// Sentado numa cadeira comendo (cutscene do prato, versão 0.19.17). O modelo fica com os pés no
+// meio do assento: as coxas esticam para a frente (deitadas) e as canelas descem, e o quadril
+// desce o tanto que a coxa deitada encurta a perna. A mão direita leva a colher da tigela até a
+// boca, num ciclo; a esquerda fica apoiada na mesa. Devolve true quando a colher está na boca.
+const DOBRA_DA_COXA_SENTADO = 1.5; // radianos (quase 90°)
+const COLHERADAS_POR_SEGUNDO = 1.4;
+export function aplicarPoseSentadoComendo(partes, tempo) {
+  if (!partes) return false;
+  partes.quadril.position.set(0, ALTURA_DO_QUADRIL - COMPRIMENTO_DA_COXA * (1 - Math.cos(DOBRA_DA_COXA_SENTADO)), 0);
+  partes.quadril.rotation.set(0, 0, 0);
+  partes.pernaDireita.rotation.set(-DOBRA_DA_COXA_SENTADO, 0, 0.06);
+  partes.pernaEsquerda.rotation.set(-DOBRA_DA_COXA_SENTADO, 0, -0.06);
+  partes.joelhoDireito.rotation.set(DOBRA_DA_COXA_SENTADO, 0, 0);
+  partes.joelhoEsquerdo.rotation.set(DOBRA_DA_COXA_SENTADO, 0, 0);
+  partes.tornozeloDireito.rotation.set(0, 0, 0);
+  partes.tornozeloEsquerdo.rotation.set(0, 0, 0);
+  // Colherada: desce na tigela, sobe até a boca, fica um instante e volta
+  const fase = (tempo * COLHERADAS_POR_SEGUNDO) % 1;
+  const subida = Math.sin(Math.min(fase / 0.7, 1) * Math.PI); // 0 na tigela, 1 na boca
+  partes.tronco.rotation.set(0.18 - 0.08 * subida, 0, 0);
+  partes.cabeca.rotation.set(0.25 - 0.2 * subida, 0, 0);
+  partes.ombroDireito.rotation.set(-0.75 - 0.45 * subida, 0, 0.1 + 0.25 * subida);
+  partes.cotoveloDireito.rotation.set(-0.9 - 1.2 * subida, 0, 0);
+  partes.ombroEsquerdo.rotation.set(-0.8, 0, -0.15);
+  partes.cotoveloEsquerdo.rotation.set(-0.9, 0, 0);
+  return subida > 0.75;
+}

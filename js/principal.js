@@ -1,6 +1,7 @@
 // Ponto de entrada do jogo: liga renderizador, telas, entrada, save e o loop principal.
 import { criarRenderizador, ajustarAoTamanhoDaTela } from './renderizador.js';
 import { iniciarEntrada, definirJoystickHabilitado } from './entrada.js';
+import { usarCurvaturaRedonda } from './curvatura.js';
 import { iniciarAvisoDeGesto } from './avisoDeGesto.js';
 import {
   carregarSaves, salvarAgora, obterSaveDoTanque, criarSaveNoTanque, comecarPartida,
@@ -105,6 +106,9 @@ function trocarDeTela(novaTela, parametros = {}) {
   }
   telaAtual = novaTela;
   definirJoystickHabilitado(novaTela.usaJoystick);
+  // HUB: curva redonda em volta da fogueira (não entorta ao girar); missões: rolling log
+  const curva = novaTela.curvaturaRedonda;
+  usarCurvaturaRedonda(Boolean(curva), curva?.centroX, curva?.centroZ, curva?.raioSemCurva);
   ajustarAoTamanhoDaTela(renderizador, novaTela.camera);
   novaTela.entrar(parametros);
 }
