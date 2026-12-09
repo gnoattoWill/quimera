@@ -888,3 +888,51 @@ export function aplicarPoseDeMergulho(partes, levantada, batida) {
   limitarDobraDosCotovelos(partes);
   segurarComAsDuasMaos(partes);
 }
+
+// Ataque pesado (segurar o toque): agacha com a arma lá embaixo e para trás, e sobe varrendo de
+// baixo para cima com o corpo inteiro, terminando esticado com a arma lá no alto (o golpe
+// lança o personagem para o ar).
+// - recuo (0 a 1): agachado, braço da arma baixo e para trás, tronco dobrado e torcido;
+// - extensao (0 a 1): esticado para cima, braço da arma lá no alto, pernas estendidas.
+// lado: mão que bate; duasMaos: espadão ou canhão (a outra mão segura o cabo).
+export function aplicarPoseDeGolpePesado(partes, lado, recuo, extensao, duasMaos = false) {
+  if (!partes || (recuo <= 0 && extensao <= 0)) return;
+  const ehDireita = lado === 'direita';
+  const sinal = ehDireita ? -1 : 1;
+  const ombroQueBate = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
+  const cotoveloQueBate = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
+  const ombroDoOutroLado = ehDireita ? partes.ombroEsquerdo : partes.ombroDireito;
+  const cotoveloDoOutroLado = ehDireita ? partes.cotoveloEsquerdo : partes.cotoveloDireito;
+  if (recuo > 0) {
+    misturar(ombroQueBate.rotation, 'x', 0.7, recuo); // arma lá embaixo, para trás
+    misturar(ombroQueBate.rotation, 'z', sinal * 0.35, recuo);
+    misturar(cotoveloQueBate.rotation, 'x', -0.25, recuo);
+    misturar(ombroDoOutroLado.rotation, 'x', duasMaos ? 0.5 : -0.9, recuo);
+    misturar(cotoveloDoOutroLado.rotation, 'x', -0.9, recuo);
+    misturar(partes.tronco.rotation, 'x', 0.55, recuo); // dobrado para a frente
+    misturar(partes.tronco.rotation, 'y', sinal * 0.5, recuo); // torcido para o lado da arma
+    misturar(partes.cabeca.rotation, 'x', -0.35, recuo);
+    misturar(partes.cabeca.rotation, 'y', -sinal * 0.4, recuo);
+    somarPoseAgachado(partes, 0.6 * recuo);
+  }
+  if (extensao > 0) {
+    misturar(ombroQueBate.rotation, 'x', -2.85, extensao); // arma lá no alto
+    misturar(ombroQueBate.rotation, 'z', -sinal * 0.15, extensao);
+    misturar(cotoveloQueBate.rotation, 'x', -0.2, extensao);
+    misturar(ombroDoOutroLado.rotation, 'x', duasMaos ? -2.7 : -0.3, extensao);
+    misturar(ombroDoOutroLado.rotation, 'z', -sinal * (duasMaos ? 0.2 : -0.9), extensao); // abre para equilibrar
+    misturar(cotoveloDoOutroLado.rotation, 'x', -0.5, extensao);
+    misturar(partes.tronco.rotation, 'x', -0.3, extensao); // arqueado para trás
+    misturar(partes.tronco.rotation, 'y', -sinal * 0.35, extensao);
+    misturar(partes.cabeca.rotation, 'x', -0.4, extensao); // olhando para cima
+    misturar(partes.cabeca.rotation, 'y', 0, extensao);
+    misturar(partes.pernaDireita.rotation, 'x', 0.15, extensao); // pernas esticadas, pés apontando
+    misturar(partes.pernaEsquerda.rotation, 'x', -0.35, extensao);
+    misturar(partes.joelhoDireito.rotation, 'x', 0.15, extensao);
+    misturar(partes.joelhoEsquerdo.rotation, 'x', 0.6, extensao);
+    misturar(partes.tornozeloDireito.rotation, 'x', 0.4, extensao);
+    misturar(partes.tornozeloEsquerdo.rotation, 'x', 0.4, extensao);
+  }
+  limitarDobraDosCotovelos(partes);
+  segurarComAsDuasMaos(partes);
+}
