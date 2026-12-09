@@ -92,8 +92,11 @@ export function criarMapaDeGrade({ id, original }) {
   // ----- Blocos da grade: uma malha (e um contorno) por cor -----
   const { geometriasPorCor, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES);
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
+  const malhasQueEscondem = []; // o que pode ficar entre a câmera e o jogador (contornoEscondido.js)
   for (const [cor, geometria] of geometriasPorCor) {
-    cena.add(new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS)));
+    const malha = new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS));
+    cena.add(malha);
+    malhasQueEscondem.push(malha);
     if (!CORES_SEM_CONTORNO.includes(cor)) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
   }
 
@@ -104,6 +107,7 @@ export function criarMapaDeGrade({ id, original }) {
     teto = new THREE.Mesh(geometriaDoTeto, obterMaterial(CORES.teto, OPCOES_DOS_MAPAS));
     contornoDoTeto = new THREE.Mesh(criarGeometriaDoContorno(geometriaDoTeto, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno);
     cena.add(teto, contornoDoTeto);
+    malhasQueEscondem.push(teto);
   }
   let claridade = 1; // 1 = fora da caverna; diminui aos poucos dentro dela
 
@@ -141,6 +145,7 @@ export function criarMapaDeGrade({ id, original }) {
   return {
     cena,
     obstaculos,
+    malhasQueEscondem,
     terreno: grade,
     limite: limiteDoMapa,
     posicaoInicial: { x: inicioX, z: inicioZ, y: inicioY },

@@ -11,6 +11,7 @@
 // Juntas: quadril, tronco, pescoco, cabeca, lingua, cauda, ombro/cotovelo/mao de cada lado,
 // perna/joelho/pe de cada lado.
 import * as THREE from 'three';
+import { juntarPecasParadas } from './juntarPecas.js';
 import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta,
   CONTORNO_DA_CABECA, CONTORNO_DO_CORPO, CONTORNO_DAS_MAOS_E_BOTAS, CONTORNO_DOS_DETALHES,
@@ -278,6 +279,9 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   };
   posarCapelobo(partes, {});
   const machucados = criarMachucados(listarLocaisDosMachucados(partes), opcoes);
+  // Menos pedidos de desenho: junta as peças paradas de cada junta (depois dos machucados,
+  // que procuram a peça de cada junta). A língua estica sozinha: fica de fora.
+  juntarPecasParadas(modelo, Object.values(partes));
 
   // O tamanho fica num grupo de dentro: o de fora pode ser esticado pelos efeitos
   modelo.scale.setScalar(ESCALA_DO_CAPELOBO);

@@ -22,7 +22,7 @@ import { TESTE_DO_MAPA } from './missoes.js';
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.19.7';
+const VERSAO_DO_JOGO = 'versão 0.19.8';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -149,29 +149,36 @@ window.addEventListener('pagehide', salvarAgora);
 let momentoDoQuadroAnterior = performance.now();
 let quadrosContados = 0;
 let momentoDaUltimaContagem = momentoDoQuadroAnterior;
+let quadroMaisLento = 0; // milissegundos do quadro mais demorado no último segundo
 
-function atualizarContadorDeFps(momentoAtual) {
+// Mostra a média do último segundo e, entre parênteses, o "mínimo": o FPS do quadro mais
+// lento. Média boa com mínimo baixo = travadas (um quadro que demora); os dois baixos = peso constante.
+function atualizarContadorDeFps(momentoAtual, milissegundosDoQuadro) {
   quadrosContados++;
+  quadroMaisLento = Math.max(quadroMaisLento, milissegundosDoQuadro);
   const milissegundosPassados = momentoAtual - momentoDaUltimaContagem;
   if (milissegundosPassados >= 1000) {
     const quadrosPorSegundo = Math.round((quadrosContados * 1000) / milissegundosPassados);
-    elementoDoFps.textContent = quadrosPorSegundo + ' FPS';
+    const fpsMinimo = Math.round(1000 / Math.max(quadroMaisLento, 1));
+    elementoDoFps.textContent = quadrosPorSegundo + ' FPS (mín ' + Math.min(fpsMinimo, quadrosPorSegundo) + ')';
     quadrosContados = 0;
+    quadroMaisLento = 0;
     momentoDaUltimaContagem = momentoAtual;
   }
 }
 
 // Roda uma vez por quadro de tela
 function executarQuadro(momentoAtual) {
+  const milissegundosDoQuadro = momentoAtual - momentoDoQuadroAnterior;
   const segundosDesdeUltimoQuadro = Math.min(
-    (momentoAtual - momentoDoQuadroAnterior) / 1000,
+    milissegundosDoQuadro / 1000,
     MAXIMO_DE_SEGUNDOS_POR_QUADRO
   );
   momentoDoQuadroAnterior = momentoAtual;
 
   telaAtual.atualizar(segundosDesdeUltimoQuadro);
   renderizador.render(telaAtual.cena, telaAtual.camera);
-  atualizarContadorDeFps(momentoAtual);
+  atualizarContadorDeFps(momentoAtual, milissegundosDoQuadro);
 
   requestAnimationFrame(executarQuadro);
 }

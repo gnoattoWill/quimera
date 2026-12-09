@@ -58,6 +58,10 @@ function obterMaterialDoContorno() {
 // Cria a máscara e o contorno de cada parte do corpo (e das armas). As cópias ficam presas na
 // própria parte, então seguem a animação; ao vestir de novo, somem junto com as partes.
 export function criarContornoDoJogadorEscondido(partesDoCorpo) {
+  // As cópias começam escondidas: só aparecem quando algo tapa o jogador (detector abaixo).
+  // Assim a placa de vídeo não desenha essas cópias o tempo todo (FPS).
+  partesDoCorpo.userData.copiasDoContorno = [];
+  partesDoCorpo.userData.contornoAparecendo = false;
   const malhas = [];
   partesDoCorpo.traverse((objeto) => {
     if (objeto.isMesh && !objeto.userData.ehCopiaDoContorno) malhas.push(objeto);
@@ -70,18 +74,74 @@ export function criarContornoDoJogadorEscondido(partesDoCorpo) {
     // Cabelo e orelhas (folhas, sem volume): ficam de fora; se entrassem só na máscara,
     // cortariam o contorno da cabeça em pedacinhos
     if (malha.geometry.userData.ehFolha) continue;
-    adicionarCopia(malha, obterMaterialDaMascara(), ORDEM_DA_MASCARA);
+    adicionarCopia(partesDoCorpo, malha, obterMaterialDaMascara(), ORDEM_DA_MASCARA);
     if (!malha.geometry.attributes.normalDoContorno) {
       malha.geometry.setAttribute('normalDoContorno', new THREE.BufferAttribute(calcularNormaisDoContorno(malha.geometry), 3));
     }
-    adicionarCopia(malha, obterMaterialDoContorno(), ORDEM_DO_CONTORNO);
+    adicionarCopia(partesDoCorpo, malha, obterMaterialDoContorno(), ORDEM_DO_CONTORNO);
   }
 }
 
-function adicionarCopia(malha, material, ordem) {
+function adicionarCopia(partesDoCorpo, malha, material, ordem) {
   const copia = new THREE.Mesh(malha.geometry, material);
   copia.userData.ehCopiaDoContorno = true;
+  copia.visible = false;
+  partesDoCorpo.userData.copiasDoContorno.push(copia);
   copia.renderOrder = ordem;
   copia.frustumCulled = malha.frustumCulled;
   malha.add(copia);
+}
+
+// Liga ou desliga as cópias (só mexe quando muda)
+export function mostrarContornoEscondido(partesDoCorpo, mostrar) {
+  const copias = partesDoCorpo.userData.copiasDoContorno;
+  if (!copias || partesDoCorpo.userData.contornoAparecendo === mostrar) return;
+  partesDoCorpo.userData.contornoAparecendo = mostrar;
+  for (const copia of copias) copia.visible = mostrar;
+}
+
+// ---------- Detector: tem algo entre a câmera e o jogador? ----------
+// Algumas vezes por segundo, "raios" saem da câmera até 3 pontos do corpo (pés, meio, cabeça).
+// Se um raio bate no cenário antes de chegar, o jogador está (pelo menos em parte) escondido.
+// Depois de escondido, o contorno fica mais um tempinho (não pisca na beirada de uma parede).
+const INTERVALO_DO_DETECTOR = 0.1; // segundos
+const TEMPO_QUE_O_CONTORNO_FICA = 0.3; // segundos depois de deixar de estar escondido
+const ALTURAS_DOS_PONTOS_DO_CORPO = [0.3, 1.0, 1.65];
+const FOLGA_ANTES_DO_JOGADOR = 0.4; // metros: o que bate colado nele (o chão onde pisa) não conta
+
+export function criarDetectorDeJogadorEscondido() {
+  const raio = new THREE.Raycaster();
+  const pontoDoCorpo = new THREE.Vector3();
+  const direcao = new THREE.Vector3();
+  const malhasVisiveis = [];
+  const acertos = [];
+  let tempoAteChecar = 0;
+  let tempoDesdeEscondido = Infinity;
+
+  function estaEscondido(camera, posicaoDoJogador, malhasQueEscondem) {
+    malhasVisiveis.length = 0;
+    for (const malha of malhasQueEscondem) if (malha.visible) malhasVisiveis.push(malha);
+    for (const altura of ALTURAS_DOS_PONTOS_DO_CORPO) {
+      pontoDoCorpo.set(posicaoDoJogador.x, posicaoDoJogador.y + altura, posicaoDoJogador.z);
+      direcao.subVectors(pontoDoCorpo, camera.position);
+      const distancia = direcao.length();
+      raio.set(camera.position, direcao.divideScalar(distancia));
+      raio.far = distancia - FOLGA_ANTES_DO_JOGADOR;
+      acertos.length = 0;
+      raio.intersectObjects(malhasVisiveis, false, acertos);
+      if (acertos.length > 0) return true;
+    }
+    return false;
+  }
+
+  // Devolve se o contorno deve aparecer
+  return function atualizarDetector(segundos, camera, posicaoDoJogador, malhasQueEscondem) {
+    tempoDesdeEscondido += segundos;
+    tempoAteChecar -= segundos;
+    if (tempoAteChecar <= 0) {
+      tempoAteChecar = INTERVALO_DO_DETECTOR;
+      if (malhasQueEscondem && estaEscondido(camera, posicaoDoJogador, malhasQueEscondem)) tempoDesdeEscondido = 0;
+    }
+    return tempoDesdeEscondido <= TEMPO_QUE_O_CONTORNO_FICA;
+  };
 }
