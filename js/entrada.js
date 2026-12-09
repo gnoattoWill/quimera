@@ -71,20 +71,28 @@ let momentoDoSegundoDedo = 0;
 let distanciaInicialDosDedos = 0;
 let distanciaAnteriorDosDedos = 0;
 
-let elementoDaBase;
-let elementoDoPino;
+// Visual dos gestos (só nas telas com joystick): círculo no ponto A e seta de A até o dedo
+let elementoDoCirculo;
+let elementoDaSeta;
+let temporizadorDaCorDaSeta = null;
+let temporizadorDeEsconderOCirculo = null;
+let temporizadorDeEsconderASeta = null;
+const DURACAO_DO_SUMICO = 200; // ms para o círculo e a seta sumirem depois que o dedo sai
 
 // Telas de menu desligam o joystick: arrastar não mostra o círculo nem move nada
 let joystickEstaHabilitado = true;
 
 export function definirJoystickHabilitado(estaHabilitado) {
   joystickEstaHabilitado = estaHabilitado;
-  if (!estaHabilitado) desligarJoystick();
+  if (!estaHabilitado) {
+    desligarJoystick();
+    esconderVisualDoGesto();
+  }
 }
 
 export function iniciarEntrada(elementoDeToque, acoesDoJogo = {}) {
-  elementoDaBase = document.getElementById('baseDoJoystick');
-  elementoDoPino = document.getElementById('pinoDoJoystick');
+  elementoDoCirculo = document.getElementById('circuloDoToque');
+  elementoDaSeta = document.getElementById('setaDoGesto');
   Object.assign(acoes, acoesDoJogo);
 
   elementoDeToque.addEventListener('pointerdown', comecarToque);
@@ -139,6 +147,7 @@ function cancelarToque(evento) {
   dedosNaTela.delete(evento.pointerId);
   pararTemporizadorDoSegurar();
   desligarJoystick();
+  esconderVisualDoGesto();
   estaComDoisDedos = false;
   estadoDoDedoPrincipal = DEDO_CANCELADO;
   if (dedosNaTela.size === 0) idDoDedoPrincipal = null;
@@ -157,12 +166,14 @@ function comecarDedoPrincipal(evento) {
 
   // Se o dedo ficar parado até o tempo acabar, vira "segurar"
   temporizadorDoSegurar = setTimeout(dispararSegurar, TEMPO_PARA_SEGURAR);
+  mostrarCirculoDoToque();
 }
 
 function dispararSegurar() {
   temporizadorDoSegurar = null;
   if (estadoDoDedoPrincipal !== DEDO_INDEFINIDO) return;
   estadoDoDedoPrincipal = DEDO_SEGURANDO;
+  elementoDoCirculo?.classList.add('segurando'); // o círculo cresce um pouquinho
   acoes.aoSegurar(origemX, origemY);
 }
 
@@ -179,6 +190,7 @@ function moverDedoPrincipal(evento) {
   }
 
   if (estadoDoDedoPrincipal === DEDO_ARRASTANDO) {
+    desenharSeta(deslocamentoX, deslocamentoY);
     if (joystick.estaAtivo) {
       moverJoystick(deslocamentoX, deslocamentoY);
     } else if (!joystickEstaHabilitado) {
@@ -194,6 +206,7 @@ function terminarDedoPrincipal(evento) {
   const estadoFinal = estadoDoDedoPrincipal;
   estadoDoDedoPrincipal = DEDO_CANCELADO;
   desligarJoystick();
+  sumirVisualDoGesto();
 
   if (estadoFinal === DEDO_CANCELADO || estadoFinal === DEDO_SEGURANDO) return;
   if (estadoFinal === DEDO_ARRASTANDO && !joystickEstaHabilitado) acoes.aoTerminarArrasto();
@@ -242,6 +255,7 @@ function comecarGestoDeDoisDedos() {
   // O gesto do primeiro dedo é cancelado: personagem para, nada de toque ou segurar
   pararTemporizadorDoSegurar();
   desligarJoystick();
+  esconderVisualDoGesto();
   estadoDoDedoPrincipal = DEDO_CANCELADO;
 
   estaComDoisDedos = true;
@@ -291,9 +305,6 @@ function medirDistanciaEntreOsDedos() {
 function ligarJoystick() {
   if (!joystickEstaHabilitado) return;
   joystick.estaAtivo = true;
-  elementoDaBase.style.left = origemX + 'px';
-  elementoDaBase.style.top = origemY + 'px';
-  elementoDaBase.style.display = 'block';
 }
 
 function moverJoystick(deslocamentoX, deslocamentoY) {
@@ -304,8 +315,6 @@ function moverJoystick(deslocamentoX, deslocamentoY) {
     deslocamentoX = (deslocamentoX / distancia) * RAIO_MAXIMO_DO_JOYSTICK;
     deslocamentoY = (deslocamentoY / distancia) * RAIO_MAXIMO_DO_JOYSTICK;
   }
-  posicionarPino(deslocamentoX, deslocamentoY);
-
   const intensidade = Math.min(distancia / RAIO_MAXIMO_DO_JOYSTICK, 1);
   if (intensidade < ZONA_MORTA) {
     joystick.direcaoX = 0;
@@ -320,10 +329,67 @@ function desligarJoystick() {
   joystick.estaAtivo = false;
   joystick.direcaoX = 0;
   joystick.direcaoY = 0;
-  if (elementoDaBase) elementoDaBase.style.display = 'none';
 }
 
-function posicionarPino(deslocamentoX, deslocamentoY) {
-  elementoDoPino.style.transform =
-    'translate(calc(-50% + ' + deslocamentoX + 'px), calc(-50% + ' + deslocamentoY + 'px))';
+// ---------- Visual dos gestos (decisão do dono) ----------
+// Toque: círculo pequeno no ponto A; segurando, ele cresce um pouquinho.
+// Arrastando: seta de neon de A até o dedo (B). Azul = joystick; vermelha = se o dedo sair
+// agora, vira deslize (rápido e comprido o bastante). Só nas telas com joystick (missões).
+
+function mostrarCirculoDoToque() {
+  if (!joystickEstaHabilitado || !elementoDoCirculo) return;
+  clearTimeout(temporizadorDeEsconderOCirculo);
+  clearTimeout(temporizadorDeEsconderASeta);
+  elementoDaSeta.style.display = 'none';
+  elementoDoCirculo.classList.remove('segurando', 'sumindo');
+  elementoDoCirculo.style.left = origemX + 'px';
+  elementoDoCirculo.style.top = origemY + 'px';
+  elementoDoCirculo.style.display = 'block';
+  // Parado no meio do arrasto, o tempo do deslize passa: a seta volta a ser azul sozinha
+  clearTimeout(temporizadorDaCorDaSeta);
+  temporizadorDaCorDaSeta = setTimeout(atualizarCorDaSeta, TEMPO_MAXIMO_DO_DESLIZE + 10);
+}
+
+function desenharSeta(deslocamentoX, deslocamentoY) {
+  if (!joystickEstaHabilitado || !elementoDaSeta) return;
+  const comprimento = Math.hypot(deslocamentoX, deslocamentoY);
+  elementoDaSeta.style.display = 'block';
+  elementoDaSeta.classList.remove('sumindo');
+  elementoDaSeta.style.left = origemX + 'px';
+  elementoDaSeta.style.top = origemY + 'px';
+  // A ponta tem 18 px: a linha para antes, para a ponta encostar no dedo
+  elementoDaSeta.style.width = Math.max(0, comprimento - 18) + 'px';
+  elementoDaSeta.style.transform = 'rotate(' + Math.atan2(deslocamentoY, deslocamentoX) + 'rad)';
+  atualizarCorDaSeta(deslocamentoX, deslocamentoY);
+}
+
+// Vermelha se, soltando agora, o gesto vira deslize
+function atualizarCorDaSeta(deslocamentoX = posicaoAnteriorX - origemX, deslocamentoY = posicaoAnteriorY - origemY) {
+  if (!elementoDaSeta) return;
+  const duracao = performance.now() - momentoDoInicioDoToque;
+  const distancia = Math.hypot(deslocamentoX, deslocamentoY);
+  const viraDeslize = estadoDoDedoPrincipal === DEDO_ARRASTANDO && duracao <= TEMPO_MAXIMO_DO_DESLIZE && distancia >= DISTANCIA_MINIMA_DO_DESLIZE;
+  elementoDaSeta.classList.toggle('deslize', viraDeslize);
+}
+
+// O dedo saiu: o círculo e a seta somem devagar (a seta vermelha mostra o deslize que saiu)
+function sumirVisualDoGesto() {
+  if (!elementoDoCirculo) return;
+  clearTimeout(temporizadorDaCorDaSeta);
+  if (elementoDoCirculo.style.display === 'block') {
+    elementoDoCirculo.classList.add('sumindo');
+    temporizadorDeEsconderOCirculo = setTimeout(() => { elementoDoCirculo.style.display = 'none'; }, DURACAO_DO_SUMICO);
+  }
+  if (elementoDaSeta.style.display === 'block') {
+    elementoDaSeta.classList.add('sumindo');
+    temporizadorDeEsconderASeta = setTimeout(() => { elementoDaSeta.style.display = 'none'; }, DURACAO_DO_SUMICO);
+  }
+}
+
+// Esconde na hora (dois dedos, toque cancelado, tela sem joystick)
+function esconderVisualDoGesto() {
+  if (!elementoDoCirculo) return;
+  clearTimeout(temporizadorDaCorDaSeta);
+  elementoDoCirculo.style.display = 'none';
+  elementoDaSeta.style.display = 'none';
 }
