@@ -10,6 +10,7 @@
 //   (mobs invocados por chefes não voltam: ficam guardados até a próxima invocação)
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { manterDentroDoMapa } from './jogador.js';
+import { lancarNoAr, estaNoAr } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 
 // Valores da seriema [PROPOSTA]
@@ -62,6 +63,8 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
     for (const mob of mobs) {
       if (mob.tempoParalisado > 0 && mob.podeSerAcertado) {
         mob.tempoParalisado -= segundosDesdeUltimoQuadro;
+        // Paralisada no ar (lançada pelo ataque pesado): parada, mas cai
+        if (estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, segundosDesdeUltimoQuadro, contexto);
         continue;
       }
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
@@ -134,6 +137,16 @@ function criarSeriema(x, z, opcoes) {
     },
 
     tempoAtordoada: REGRAS_DA_SERIEMA.tempoAtordoada, // muda com o tipo de dano do golpe
+
+    // Ataque pesado do jogador (decisão do dono): joga a seriema para o alto. Fica atordoada
+    // até cair no chão. Golpes no ar dão um quique e mantêm ela lá em cima.
+    lancarParaCima(velocidade) {
+      if (!mob.podeSerAcertado) return;
+      lancarNoAr(mob.modelo.position, velocidade);
+    },
+    estaNoAr() {
+      return estaNoAr(mob.modelo.position);
+    },
 
     // Chamado pelo combate (mesma forma dos bonecos). tipoDeDano: 'cortante', 'perfurante' ou
     // 'contundente' (multiplica pelas fraquezas; a pancada atordoa mais).
@@ -268,6 +281,8 @@ function estadoAtordoado(mob, contexto, segundos) {
   // Encolhe e estica rápido, como quem levou um tranco
   const tranco = Math.max(0, 1 - mob.tempoNoEstado / mob.tempoAtordoada);
   mob.modelo.scale.set(1 + 0.15 * tranco, 1 - 0.2 * tranco, 1 + 0.15 * tranco);
+  // No ar (lançada pelo ataque pesado): continua atordoada até cair
+  if (estaNoAr(mob.modelo.position)) mob.tempoNoEstado = Math.min(mob.tempoNoEstado, mob.tempoAtordoada * 0.5);
   if (mob.tempoNoEstado >= mob.tempoAtordoada) {
     mob.modelo.scale.setScalar(1);
     mudarDeEstado(mob, deveFugir(mob) ? estadoFugindo : estadoPerseguindo);
@@ -309,6 +324,11 @@ function estadoMorrendo(mob, contexto, segundos) {
   moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
   const tombo = Math.min(mob.tempoNoEstado / DURACAO_DO_TOMBO, 1);
   mob.modelo.rotation.z = tombo * tombo * 1.5;
+  // Morreu no ar: cai tombada até o chão (o tempo caída no chão só conta depois)
+  if (estaNoAr(mob.modelo.position)) {
+    mob.tempoNoEstado = Math.min(mob.tempoNoEstado, DURACAO_DO_TOMBO);
+    return;
+  }
   mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z) - 0.15 * tombo;
   if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
     mob.modelo.visible = false;
