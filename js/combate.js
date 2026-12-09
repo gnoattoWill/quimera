@@ -11,7 +11,7 @@
 //   a stamina, que joga o personagem e os inimigos atingidos (menos o chefe) alto no ar.
 // - Durabilidade (GDD 9.7): cada golpe gasta 1 (até no ar ou errando); cada tiro gasta muito.
 //   Quebrada: metade do dano e não atira.
-// - Tipos de dano (GDD 9.6): cortante (sangra um pouco depois), perfurante (atravessa parte
+// - Tipos de dano (GDD 9.6): cortante, perfurante (atravessa parte
 //   da proteção dos chefes) e contundente (empurra e atordoa mais). Os inimigos multiplicam
 //   o dano pelas fraquezas deles.
 //   As mãos se revezam (direita, esquerda...). Uma mão só passa a vez quando termina o golpe;
@@ -26,9 +26,7 @@
 // - Arma de 2 mãos fica apoiada no ombro e só sai dele durante o golpe, o tiro e a recarga.
 // - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (vida máxima
 //   maior, mais dano, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
-// - Status (GDD 9.5, etapa 17, ver status.js): o jogador pega fogo, veneno ou paralisia dos
-//   ataques dos inimigos (aplicarStatusNoJogador); armas feitas de chefe passam o status
-//   do chefe aos inimigos (dano em pulsos, como o sangramento). Paralisado: não anda nem ataca.
+// - Sem efeitos de status nem sangramento (decisão do dono, versão 0.19.7): todo dano é na hora.
 // - No ar (decisão do dono): o toque faz o golpe normal (ou o tiro) e, enquanto ataca, o
 //   personagem cai bem devagar. Acertando um inimigo que está no ar, ele quica e fica no alto.
 //   Segurar o toque no ar: mergulho reto para baixo com pancada em área ao pousar (ataque aéreo).
@@ -43,9 +41,6 @@ import { manterDentroDoMapa } from './jogador.js';
 import {
   TIPOS_DE_ARMA, GASTO_DE_DURABILIDADE_POR_GOLPE, estaQuebrada, gastarDurabilidade, calcularDanoAtual,
 } from './armas.js';
-import {
-  TIPOS_DE_STATUS, criarStatusDoJogador, aplicarStatus, limparStatus, estaComStatus, atualizarStatus,
-} from './status.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda, limitarQueda } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -63,8 +58,6 @@ const DISTANCIA_MAXIMA_PARA_TRAVAR = 15; // metros: só trava em quem está até
 const DISTANCIA_PARA_SOLTAR_A_MIRA = 20; // longe assim, a mira solta sozinha
 // ========================================
 
-// Corte (cortante): sangra uma parte do dano depois, em pulsos [PROPOSTA]
-const SANGRAMENTO = { proporcaoDoDano: 0.3, pulsos: 3, intervalo: 0.5 };
 // Tiro: tempos da pose (o braço sobe, dispara, segura e desce)
 const TIRO = { mira: 0.08, disparo: 0.1, duracao: 0.3, tremor: 0.08, tremorDoCanhao: 0.2 };
 // Animação de recarga (só visual: a arma já fica carregada na hora; um ataque interrompe)
@@ -141,11 +134,6 @@ export function criarEstadoDeCombate() {
     aoPousarDoMergulho: null, // ({ x, y, z }) => onda de impacto no chão (quem chama coloca)
     animacaoDeRecarga: null, // { lado, tempo, duracao, ehCanhao } enquanto a recarga anima
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe, tiro, recarga)
-    // Dano em pulsos nos inimigos: { alvo, tipo ('sangue', 'veneno' ou 'fogo'), dano, pulsosQueFaltam, intervalo, tempo }
-    sangramentos: [],
-    status: criarStatusDoJogador(), // fogo, veneno e paralisia no jogador
-    venenoRecebido: 1, // fração do dano do veneno que o jogador leva (a Erva de agilidade diminui)
-    aoSofrerStatus: null, // (tipo, dano) => mostrar o número do pulso (quem chama coloca)
     temToqueGuardado: false, // true = golpe leve guardado; 'pesado' = ataque pesado guardado
     alvoTravado: null, // inimigo da mira travada (ou null)
     tempoFlutuando: 0, // > 0: atacou no ar há pouco, cai devagar
@@ -170,7 +158,6 @@ export function medirChanceDeAcerto(combate) {
 
 // Velocidade de andar agora (mais lento golpeando, mais rápido com o buff de velocidade)
 export function medirMultiplicadorDeVelocidade(combate) {
-  if (estaComStatus(combate.status, 'paralisia')) return 0; // paralisado: não anda
   const multiplicadorDoItem = 1 + combate.bonusDosItens.velocidade;
   if (combate.ataqueAereo) return 0; // mergulho reto para baixo, e parado na batida
   return (combate.golpe ? VELOCIDADE_DURANTE_O_GOLPE : 1) * multiplicadorDoItem;
@@ -184,24 +171,6 @@ export function ligarEfeitosDosItens(combate, efeitos) {
   combate.vida = combate.vidaMaxima;
   combate.bonusDosItens.dano = efeitos.dano;
   combate.bonusDosItens.velocidade = efeitos.velocidade;
-  combate.venenoRecebido = efeitos.venenoRecebido ?? 1;
-  limparStatus(combate.status);
-}
-
-// ---------- Status no jogador (GDD 9.5) ----------
-
-// Um ataque que acertou o jogador passou um status (ex.: garras do Capelobo = veneno)
-export function aplicarStatusNoJogador(combate, tipo) {
-  aplicarStatus(combate.status, tipo);
-  if (tipo === 'paralisia') {
-    combate.golpe = null; // paralisado: o golpe para no meio
-    combate.temToqueGuardado = false;
-  }
-}
-
-// Desmaio: os status somem
-export function limparStatusDoJogador(combate) {
-  limparStatus(combate.status);
 }
 
 // Começo da missão: as armas de cada mão (do save). Arma de 2 mãos vem nos dois lados.
@@ -214,13 +183,11 @@ export function equiparArmasNoCombate(combate, armasEquipadas) {
   combate.pesoNoOmbro = 1;
   combate.maos.direita.posicaoNaSequencia = 0;
   combate.maos.esquerda.posicaoNaSequencia = 0;
-  combate.sangramentos.length = 0;
 }
 
 // Toque rápido no modo de ataque
 export function tentarAtacar(combate, jogador) {
   if (!combate.estaEmModoDeAtaque) return;
-  if (estaComStatus(combate.status, 'paralisia')) return; // paralisado: não ataca
   if (combate.bracosOcupados || combate.ataqueAereo) return; // escalando ou já mergulhando
   combate.animacaoDeRecarga = null; // atacar interrompe a animação de recarga
   if (combate.golpe) {
@@ -281,7 +248,6 @@ function comecarGolpe(combate, jogador) {
 // Segurar o toque sem nada para recarregar: ataque pesado (no ar, vira ataque aéreo)
 export function tentarAtaquePesado(combate, jogador) {
   if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo) return;
-  if (estaComStatus(combate.status, 'paralisia')) return;
   combate.animacaoDeRecarga = null;
   if (combate.golpe) {
     combate.temToqueGuardado = 'pesado'; // sai assim que a mão atual terminar
@@ -408,8 +374,9 @@ function medirAlturaDoAlvo(alvo) {
 
 // Dano no jogador vindo de "origem": perde vida e é empurrado para longe.
 // Devolve true se tirou vida (false se estava no tempinho sem dano).
-export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ) {
-  if (combate.tempoSemDano > 0) return false;
+// emSequencia: golpe seguido do mesmo ataque (garra rápida): acerta mesmo no tempo sem dano
+export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false) {
+  if (combate.tempoSemDano > 0 && !emSequencia) return false;
   combate.vida = Math.max(0, combate.vida - dano);
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
@@ -440,9 +407,6 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   if (combate.alvoTravado && !podeSerTravado(combate.alvoTravado, posicao, DISTANCIA_PARA_SOLTAR_A_MIRA)) {
     combate.alvoTravado = null;
   }
-
-  atualizarSangramentos(combate, segundosDesdeUltimoQuadro);
-  atualizarStatus(combate.status, segundosDesdeUltimoQuadro, sofrerPulsoDeStatus, combate);
 
   // Guarda relaxada no modo de ataque: armas prontas
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
@@ -619,10 +583,9 @@ function baterNoChao(combate, jogador, alvos, ataque) {
     return;
   }
   const dano = Math.round(calcularDanoAtual(ataque.arma) * ATAQUE_AEREO.multiplicadorDoDano * (1 + combate.bonusDosItens.dano));
-  const statusDaArma = regras.status || null;
   for (const alvo of atingidos) {
     // Empurra cada um para longe de onde caiu
-    aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, statusDaArma);
+    aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ);
   }
 }
 
@@ -731,62 +694,10 @@ export function acertarTiro(combate, tiro, alvos, x, z) {
   combate.aoImpactar?.({ x, z, tremor: tiro.raioDaArea > 0 ? TIRO.tremorDoCanhao : 0, lado: 'direita', tipoDeDano: tiro.tipoDeDano, ehDoTiro: true });
 }
 
-// Dano com o tipo (GDD 9.6): contundente empurra mais; cortante começa a sangrar.
-// statusDaArma (GDD 9.5): arma feita de chefe passa o status dele (ex.: veneno).
-function aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, frenteX, frenteZ, statusDaArma = null) {
+// Dano com o tipo (GDD 9.6): contundente empurra mais
+function aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, frenteX, frenteZ) {
   const tamanho = Math.hypot(frenteX, frenteZ) || 1;
   alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho, tipoDeDano === 'contundente' ? 1 : 0, tipoDeDano);
-  if (tipoDeDano === 'cortante') {
-    comecarDanoEmPulsos(combate, alvo, 'sangue', (dano * SANGRAMENTO.proporcaoDoDano) / SANGRAMENTO.pulsos, SANGRAMENTO.pulsos, SANGRAMENTO.intervalo);
-  }
-  if (statusDaArma) aplicarStatusNoAlvo(combate, alvo, statusDaArma, dano);
-}
-
-// Status no inimigo: paralisia trava ele um instante; fogo e veneno viram dano em pulsos
-// (o total é uma fração do dano do golpe, ver status.js)
-function aplicarStatusNoAlvo(combate, alvo, tipo, danoDoGolpe) {
-  const regras = TIPOS_DE_STATUS[tipo];
-  if (!regras || alvo.podeSerAcertado === false) return;
-  if (tipo === 'paralisia') {
-    alvo.paralisar?.(regras.duracao);
-    return;
-  }
-  const pulsos = Math.max(1, Math.round(regras.duracao / regras.intervalo));
-  comecarDanoEmPulsos(combate, alvo, tipo, (danoDoGolpe * regras.proporcaoDoGolpe) / pulsos, pulsos, regras.intervalo);
-}
-
-// Dano em pulsos (sangramento, veneno, fogo). O mesmo tipo no mesmo alvo não soma: renova.
-function comecarDanoEmPulsos(combate, alvo, tipo, danoDoPulso, pulsos, intervalo) {
-  if (!alvo.perderVida) return;
-  const dano = Math.max(1, Math.round(danoDoPulso));
-  const existente = combate.sangramentos.find((sangramento) => sangramento.alvo === alvo && sangramento.tipo === tipo);
-  if (existente) {
-    existente.dano = Math.max(existente.dano, dano);
-    existente.pulsosQueFaltam = pulsos;
-    return;
-  }
-  combate.sangramentos.push({ alvo, tipo, dano, pulsosQueFaltam: pulsos, intervalo, tempo: 0 });
-}
-
-// Pulsos de dano nos inimigos: um a cada intervalo, até acabar ou o alvo cair
-function atualizarSangramentos(combate, segundosDesdeUltimoQuadro) {
-  for (let i = combate.sangramentos.length - 1; i >= 0; i--) {
-    const sangramento = combate.sangramentos[i];
-    sangramento.tempo += segundosDesdeUltimoQuadro;
-    if (sangramento.tempo < sangramento.intervalo) continue;
-    sangramento.tempo -= sangramento.intervalo;
-    sangramento.pulsosQueFaltam -= 1;
-    if (sangramento.alvo.podeSerAcertado !== false) sangramento.alvo.perderVida(sangramento.dano, sangramento.tipo);
-    if (sangramento.pulsosQueFaltam <= 0 || sangramento.alvo.podeSerAcertado === false) combate.sangramentos.splice(i, 1);
-  }
-}
-
-// Pulso de fogo ou veneno no jogador (o veneno diminui com a Erva medicinal do prato)
-function sofrerPulsoDeStatus(combate, tipo, dano) {
-  const danoReal = tipo === 'veneno' ? Math.round(dano * combate.venenoRecebido) : dano;
-  if (danoReal <= 0) return;
-  combate.vida = Math.max(0, combate.vida - danoReal);
-  combate.aoSofrerStatus?.(tipo, danoReal);
 }
 
 function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstaculos) {
@@ -824,9 +735,8 @@ function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento, multipli
     return;
   }
   const danoComBuff = Math.round(calcularDanoAtual(arma) * multiplicadorDoDano * (1 + combate.bonusDosItens.dano));
-  const statusDaArma = TIPOS_DE_ARMA[arma.tipo].status || null;
   for (const alvo of atingidos) {
-    aplicarDanoNoAlvo(combate, alvo, danoComBuff, tipoDeDano, frenteX, frenteZ, statusDaArma);
+    aplicarDanoNoAlvo(combate, alvo, danoComBuff, tipoDeDano, frenteX, frenteZ);
     // Pesado: joga o inimigo para o alto. Leve num inimigo no ar: quica e continua lá em cima.
     if (lancamento > 0) alvo.lancarParaCima?.(lancamento);
     else if (alvo.estaNoAr?.()) alvo.lancarParaCima?.(VELOCIDADE_DO_QUIQUE_DO_INIMIGO);

@@ -235,8 +235,8 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 
 ### 5.3 Separação dos gestos
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
-- **Toque rápido:** dedo sai antes de 0,4 s e quase sem mover (menos de 12 px).
-- **Segurar:** dedo parado (menos de 12 px) por mais de **0,4 s**. Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
+- **Toque rápido:** dedo sai antes de 0,25 s e quase sem mover (menos de 12 px).
+- **Segurar:** dedo parado (menos de 12 px) por mais de **0,25 s** (decisão do dono, versão 0.19.7; antes 0,4 s). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
 - **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa de esquerda/direita (trocar alvo, trocar de lugar no HUB) usa a direção principal.
 - **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
 - **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
@@ -244,12 +244,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - Quando o segundo dedo encosta, o gesto do primeiro é cancelado. O dedo que sobrar só volta a funcionar depois que todos saírem da tela.
 
 ### 5.4 Tutorial
-Na primeira vez que o jogador joga (logo depois do despertar no tanque), aparecem pop-ups no alto da tela:
-1. **Trocar de lugar:** "Arraste o dedo para os lados para girar e ir de um lugar a outro." (dica: "Solte o dedo e a câmera para no lugar mais perto."). Some sozinho quando o jogador troca de lugar, mostrando "Muito bem!".
-2. **Interagir:** "Toque num personagem para falar com ele." (dica: "Cada um ajuda com uma coisa diferente."). O jogador toca em **Entendi**.
-- Os pop-ups não bloqueiam o toque: dá para trocar de lugar com a caixa na tela.
-- Andar, stamina e mira são ensinados nas missões tutoriais (ver 8.1).
-- Ao terminar, o save guarda que o tutorial já foi visto (`tutorialVisto`) e ele não aparece mais naquele save.
+- **Sem tutorial** (decisão do dono, versão 0.19.7): os pop-ups de tutorial do HUB e das missões saíram do jogo (`js/tutorial.js` e `js/tutoriaisDeMissao.js` foram apagados).
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
@@ -320,25 +315,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 |---|---|---|---|---|
 | ★ Cerrado | Derrotar o Capelobo | Chefe | Cerrado | derrotar o Capelobo |
 
-- A caçada, a coleta de carne, o Treino e a pasta de Tutoriais saíram do Quadro. O jogo ainda sabe rodar missões de caçada e de coleta (para voltarem quando o dono quiser).
+- A caçada, a coleta de carne e o Treino saíram do Quadro. O jogo ainda sabe rodar missões de caçada e de coleta (para voltarem quando o dono quiser).
 - **HUD:** o objetivo aparece à esquerda, embaixo da stamina ("Seriemas 1/3"), e fica verde com ✓ ao cumprir. Ao cumprir aparece **"MISSÃO CUMPRIDA!"** (na missão de chefe, o "CAPELOBO DERROTADO!") e começa a contagem.
 - A missão é **gravada como completa no momento em que o objetivo é cumprido** (durante a contagem o jogador não leva dano, então não pode mais perder).
 - As missões ficam em `js/missoes.js`.
 
 ### 8.1 Missões tutoriais
-- **Fora do Quadro por enquanto** (decisão do dono: uma missão só). Os dados continuam em `js/missoes.js`. Quando voltarem, eram opcionais e sempre abertos.
-- Cada tutorial acontece no **mapa de teste** e é uma lista de **passos**. O passo aparece numa caixa no alto da tela (abaixo da vida e da stamina) e **só avança quando o jogador faz o gesto**. Ao cumprir mostra "Muito bem!" e, no último, "Tutorial completo!", "MISSÃO CUMPRIDA!" e a contagem de volta.
-- O objetivo no canto mostra "Passos 1/3". O tutorial completo ganhava **✓**.
-- Não contam para liberar dificuldades e **não gastam as comidas**. Contam como missão completa para liberar o Contador de histórias (ver 3.2).
+- **Removidas** (decisão do dono, versão 0.19.7): os passos e o guia dos tutoriais saíram do código.
 
-| Tutorial | Passos |
-|---|---|
-| **Como andar** | arrastar o dedo e andar 6 m · chegar perto de um boneco de treino · usar a pinça (zoom) |
-| **Stamina** | dar 3 golpes (toque rápido) · golpear até a barra ficar laranja e piscar · parar e esperar a barra encher |
-| **Travar a mira** | deslizar para cima (travar) · 3 golpes com a mira travada · deslizar para baixo (soltar) |
-| **Trocar de alvo** | travar · deslizar para os lados 2 vezes (trocar de alvo) · achar uma seriema, travar nela e derrotá-la |
-
-- Código: passos em `js/missoes.js` (`TUTORIAIS`) e o guia em `js/tutoriaisDeMissao.js`.
 - **Botão "Voltar ao HUB" (provisório, de teste):** sai da missão a qualquer momento guardando a coleta.
 
 ## 9. Combate
@@ -352,7 +336,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**, mas gasta **1,75x a stamina**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina ou a culatra do canhão para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe, o tiro e a recarga**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro. O canhão só fica abraçado durante o tiro.
 - **Tiro** (decisão do dono): a arma **inteira** (quebrada não atira) e **carregada** atira **sem precisar da mira travada**. Com a mira travada, a bala vai no alvo; sem mira, vai **reto para a frente com ajuda na mira**: se houver um inimigo num cone estreito à frente (~20° para cada lado, até 15 m), o personagem vira e a bala vai nele; senão, voa reto 15 m e some (o canhão explode lá). **1 tiro por carga**: depois de atirar, a arma fica descarregada e o toque vira golpe corpo a corpo (coronhada ou clava).
 - **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** recarrega as armas de fogo descarregadas; **se não houver nada para recarregar** (já carregadas, quebradas ou sem arma de fogo), sai o **ataque pesado**: agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano e 1,3x a stamina** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m), mais lento (~0,6 s), gasta 2 de durabilidade e **joga o personagem e os inimigos atingidos ~3 m para o alto** (o chefe não sobe; ver 5.2.1). No ar, segurar o toque faz o ataque aéreo (mergulho).
-- **Recarregar:** **segurar o dedo parado na tela** (0,4 s, o gesto "segurar") recarrega **na hora** todas as armas de fogo inteiras descarregadas (decisão do dono: sem barra de tempo). Aviso "Recarregou!". Sem nada para recarregar, o mesmo gesto é o ataque pesado. A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "segure" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
+- **Recarregar:** **segurar o dedo parado na tela** (0,25 s, o gesto "segurar") recarrega **na hora** todas as armas de fogo inteiras descarregadas (decisão do dono: sem barra de tempo). Aviso "Recarregou!". Sem nada para recarregar, o mesmo gesto é o ataque pesado. A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "segure" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
 - **Animação de recarga** (etapa 16.10, só visual, decisão do dono): a arma já fica carregada na hora; a animação dura ~0,75 s (pistola) ou ~1 s (canhão) e **atacar interrompe** ela. Pistola: fica de cano para cima na frente da barriga e a outra mão soca a vareta pela boca. Canhão: fica em pé no chão, na frente do corpo, a mão direita segura o pescoço e a esquerda soca a carga pela boca.
 - **Modo de teste (etapa 16.10, pedido do dono):** enquanto `MODO_DE_TESTE_COM_TODAS_AS_ARMAS` (em `js/save.js`) estiver ligado, todo save ganha uma arma de cada tipo ao começar a partida. **Desligar antes de publicar.** A chance de acerto pela stamina (9.3) também vale para o tiro.
 - O personagem **começa o jogo com dois facões comuns** (aço, guarda de latão e cabo de madeira).
@@ -360,7 +344,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Modelo:** o facão fica no punho fechado, com a lâmina continuando o antebraço, a ponta um pouco para a frente e para fora (em V) e o fio virado para fora, para a parte larga da lâmina aparecer de frente e de costas. Código: `js/armas.js`.
 
 - 1 toque = 1 golpe (ou 1 tiro), com **1x o dano base**. Não há carga.
-- O que varia entre as armas: **aparência, mãos, tipo de dano, dano base, durabilidade, raridade e status** (ver 9.5 a 9.7).
+- O que varia entre as armas: **aparência, mãos, tipo de dano, dano base, durabilidade, raridade** (ver 9.6 e 9.7).
 - **Dano base:** vem da origem da arma (o chefe ou material). Os facões iniciais dão **40**.
 - **Direção:** o golpe sai para onde o personagem está virado. Com a **mira travada**, o personagem se vira para o alvo a cada golpe.
 
@@ -405,29 +389,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - A tela **escurece** com **"DESMAIOU..."** em vermelho.
   - Ele **acorda no próprio tanque** do HUB com a mesma cena do despertar (vidro descendo, água vazando) e aparece o aviso "Desmaiou! Perdeu o que coletou".
 
-### 9.5 Efeitos de status (etapa 17)
-| Status | Efeito | No jogador [PROPOSTA] | Nos inimigos (vindo da arma) [PROPOSTA] |
-|---|---|---|---|
-| 🔥 **Fogo** | dano rápido por poucos segundos | 4 a cada 0,5 s, por 3 s | 30% do dano do golpe, em pulsos de 0,5 s por 3 s |
-| ☠️ **Veneno** | dano lento por mais tempo | 2 por segundo, por 8 s | 40% do dano do golpe, em pulsos de 1 s por 8 s |
-| ⚡ **Paralisia** | não consegue se mover nem atacar por um instante | 1 s (o golpe em andamento para) | 1 s parado, sem atacar |
-
-- Afetam o jogador e os inimigos. Pegar o mesmo status de novo **não soma**: só volta o tempo para o começo.
-- Chefes podem causar status com seus ataques (ver biomas).
-- **Capelobo envenena** (decisão do dono): a **garrada cravada** e o **giro** (os ataques com as garras) passam veneno quando acertam. A língua e a investida não.
-- **Facões feitos de um chefe têm o mesmo status que ele.** O **Facão do Capelobo envenena** (decisão do dono); o facão da Mula-sem-cabeça vai causar fogo. A descrição da arma no Baú e no Ferreiro mostra o status (ex.: "☠️ veneno").
-- **Na tela:** ícone do status embaixo dos efeitos do prato, com uma barrinha do tempo que falta (pisca no último segundo). Cada pulso mostra o número subindo em cima de quem levou: **roxo no veneno** (decisão do dono), laranja no fogo (o sangramento continua vermelho). A barrinha do veneno também é roxa.
-- **Bolhas de veneno** (decisão do dono): quem está envenenado solta **bolhinhas roxas** que sobem balançando e somem (sprites, `js/efeitosDeParticulas.js`). No jogador saem sem parar enquanto dura o veneno; nos inimigos, um punhado a cada pulso de dano.
-- Os status **somem** ao desmaiar e quando a missão é cumprida (na contagem do fim não se leva mais dano).
-- **Comida que protege** (decisão do dono): a **Erva de agilidade** também corta o **dano do veneno pela metade** (duas ervas: sobra 1/4). No HUD aparece 🛡️☠️. Proteções contra fogo e paralisia virão com os materiais dos outros biomas.
-- Fogo e paralisia já funcionam no código (`js/status.js`), esperando os próximos chefes.
+### 9.5 Efeitos de status
+- **Removidos** (decisão do dono, versão 0.19.7): sem fogo, veneno, paralisia nem sangramento. Todo dano é na hora. O Capelobo e o Facão do Capelobo não envenenam mais, e a Erva de agilidade não protege mais contra veneno. `js/status.js` e as bolhas de veneno foram apagados.
 
 ### 9.6 Tipos de dano (etapa 16.8)
 Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os inimigos têm **fraquezas** (multiplicam o dano) (decisão do dono).
 
 | Tipo | Armas | Efeito próprio | Marca na tela |
 |---|---|---|---|
-| 🗡️ **Cortante** | facões, espadão | **sangramento:** depois do golpe, mais 3 pulsos de 30% do dano, um a cada 0,5 s (número vermelho) | risco de corte |
+| 🗡️ **Cortante** | facões, espadão | nenhum (o sangramento saiu na versão 0.19.7, decisão do dono) | risco de corte |
 | 📌 **Perfurante** | tiro da pistola | **atravessa a proteção:** ignora metade da proteção do chefe | furo |
 | 🔨 **Contundente** | coronhada da pistola, canhão (clava e bala) | **empurra mais e atordoa:** empurrão forte, câmera treme o dobro; a seriema fica atordoada 0,8 s | "POW!" (bala: "BUM!") |
 
@@ -453,7 +423,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - Na missão, o **jogo pausa** durante a mostra (inimigos param, gestos não fazem nada).
 - Vale também no HUB: ao **escolher uma arma no Baú** e ao **forjar** uma arma nova no Ferreiro (depois das marteladas).
 - **Armas somem durante a mostra** (versão 0.19.6, decisão do dono): as armas que o personagem carrega ficam escondidas e voltam no fim.
-- **Mostrando uma arma** (versão 0.19.6, decisão do dono): a arma vai para a **mão direita, segurada do jeito de sempre**. O braço sobe pelo lado e o pulso gira até a ponta (lâmina ou cano) apontar para cima, um pouco para a câmera. A câmera fica um pouco mais longe que nos itens (a arma é comprida). Arma de 2 mãos também vai só na mão direita durante a mostra.
+- **Mostrando uma arma** (versão 0.19.6, decisão do dono): a arma vai para a **mão direita, segurada do jeito de sempre**. O braço sobe pelo lado e o pulso gira até a ponta (lâmina ou cano) apontar para cima, um pouco para a câmera. A câmera fica um pouco mais longe que nos itens (a arma é comprida). No HUB (Baú e Ferreiro), a câmera **centraliza o personagem** durante a mostra: o deslocamento para o lado do menu do NPC some (versão 0.19.7). Arma de 2 mãos também vai só na mão direita durante a mostra.
 - Código: `js/mostrarItem.js` (pose `aplicarPoseMostrandoItem` em `js/animacaoDoPersonagem.js`).
 
 ### 10.1 Materiais de coleta
@@ -498,10 +468,9 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 |---|---|
 | 🍖 **Carne de vida** | +30 de vida máxima |
 | 🍄 **Cogumelo de força** | +25% de dano |
-| 🌿 **Erva de agilidade** | +20% de velocidade e **metade do dano do veneno** (ver 9.5) |
+| 🌿 **Erva de agilidade** | +20% de velocidade |
 
 - **Vida máxima:** a missão já começa com a barra cheia na vida nova (ex.: 130 / 130).
-- **Status no prato (etapa 17, decisão do dono):** os ingredientes podem **proteger** contra um status (ver 9.5). Por enquanto só a Erva de agilidade (veneno).
 
 ## 11. Progressão
 1. O jogador derrota um chefe.
@@ -585,18 +554,18 @@ Cada chefe escolhe quais estados usa e com quais ataques.
 ## 12.2 Capelobo (primeiro chefe)
 - **Visual:** tamanduá-bandeira gigante e monstruoso, andando curvado sobre duas pernas, ~2,7 m. Braços compridos com antebraços enormes, **três garras de osso** gigantes em cada mão, pulseiras de latão, focinho comprido com anel de latão, olhos pequenos que brilham, faixa preta e branca no ombro, crina pálida nas costas e um rabo enorme de bandeira. ~900 triângulos. Visualizador: `index.html?visualizar=capelobo` (o botão de expressão troca as poses de ataque).
 - **Vida:** 1500 [PROPOSTA]. Vira devagar e anda mais devagar que o jogador: dá para rodear.
-- **Estados:** patrulhando → perseguindo (vê a 9 m) → telegrafando → atacando → preso ou recuperando → perseguindo. Com **metade da vida**, uma vez: **invocando**. Vida zerada: **derrotado**. Sem fuga por enquanto (fica na arena do mapa do Cerrado; a fuga entre áreas fica para depois).
+- **Estados:** patrulhando → perseguindo (vê a 9 m) → telegrafando → atacando → preso ou recuperando → perseguindo. Não invoca mais seriemas (decisão do dono, versão 0.19.7). Vida zerada: **derrotado**. Sem fuga por enquanto (fica na arena do mapa do Cerrado; a fuga entre áreas fica para depois).
 - **Ataques** [PROPOSTA nos valores]:
 
 | Ataque | Quando | Aviso | O que faz | Dano | Depois |
 |---|---|---|---|---|---|
-| **Garrada cravada** | jogador a até 3 m | 0,85 s: ergue os braços | crava as garras na frente (2 m à frente, raio 1,4 m) | 25 + ☠️ veneno | **preso 2,8 s** (garras no chão, puxando) |
-| **Giro de garras** | jogador colado (até 2,4 m) | 0,75 s: fica em pé | gira 2 voltas com os braços abertos (raio 2,9 m) | 20 + ☠️ veneno | tonto 1 s |
+| **Garra rápida** | jogador a até 2,8 m | 0,45 s: puxa o braço direito para trás | **duas patadas**: a direita e, 0,3 s depois, a esquerda, dando um passo à frente entre elas; cada uma acerta quem estiver na frente, até 2,8 m | 12 em cada (a segunda acerta mesmo logo depois da primeira) | 0,5 s parado |
+| **Garrada cravada** | jogador a até 3 m | 0,85 s: ergue os braços | crava as garras na frente (2 m à frente, raio 1,4 m) | 25 | **preso 2,8 s** (garras no chão, puxando) |
 | **Língua** | jogador a 3,4–5,2 m | 0,6 s: mira com o focinho, a pontinha da língua aparece | a língua estica 4,6 m em linha reta e volta | 15 | 0,6 s parado |
-| **Investida** | jogador a mais de 5,5 m | 0,9 s: abaixa, raspa o pé | corre em linha reta (10 m/s, até 1,3 s); se bater numa pedra ou na borda, para | 20 | tonto 1,4 s |
+| **Investida** | jogador a mais de 5,5 m | 0,9 s: **fica de quatro** (tronco deitado, patas da frente no chão) e raspa a pata | corre **de quatro**, galopando, em linha reta (10 m/s, até 1,3 s); se bater numa pedra ou na borda, para | 20 | tonto 1,4 s |
 
-- Cada ataque tem recarga (garrada 2,5 s, língua 4 s, giro 6 s, investida 7 s) e há 0,5 s entre ataques.
-- **Invocando:** fica em pé, urra (câmera treme) e chama **2 seriemas**, uma de cada lado. Elas não voltam depois de mortas.
+- Cada ataque tem recarga (garra rápida 3 s, garrada 2,5 s, língua 4 s, investida 7 s) e há 0,5 s entre ataques.
+- **Saíram** (decisão do dono, versão 0.19.7): o **giro de garras** (deu lugar à garra rápida) e a **invocação** de seriemas com metade da vida.
 - **Derrotado:** cai de lado, aparece **"CAPELOBO DERROTADO!"** e deixa as partes, que vão direto para a coleta (com a mostra do item, ver 10.0): **1 Garra do Capelobo** sempre e outra com 50% de chance. As partes vão para o inventário ao voltar ao HUB.
 
 ## 13. Mapas
@@ -714,7 +683,7 @@ Chão rachado, mandacarus com espinhos de metal e açudes secos com bombas d'ág
 
 **Pantanal — "Alagado das Dragas"**
 Planície alagada com palafitas de cobre e passarelas quebradas. Dragas a vapor gigantes estão encalhadas na lama e tuiuiús fizeram ninho em guindastes. A água esconde partes do caminho.
-- Chefe: **Minhocão** com cabeça e couro de jacaré. Mergulha na lama e emerge embaixo do jogador, e a mandíbula fica presa no chão depois do bote. Causa **veneno** (lama podre). Arma: **mandíbula**.
+- Chefe: **Minhocão** com cabeça e couro de jacaré. Mergulha na lama e emerge embaixo do jogador, e a mandíbula fica presa no chão depois do bote. Arma: **mandíbula**.
 
 **Pampa — "Campos do Minuano"**
 Campo aberto sem fim de capim cinza, varrido por um vento gelado que nunca para. Estâncias abandonadas e charqueadas industriais em ruínas, com cata-ventos gigantes, cercas de arame retorcido e lampiões a gás que acendem sozinhos na neblina. Ossadas de gado gigantes formam arcos pelo caminho.
@@ -722,11 +691,11 @@ Campo aberto sem fim de capim cinza, varrido por um vento gelado que nunca para.
 
 **Mata Atlântica — "Serra da Névoa"**
 Encostas íngremes cobertas de neblina permanente. Uma cidade industrial pendurada na serra, com bondinhos e funiculares despencados, igrejas com órgãos a vapor que tocam sozinhos e turbinas engolidas por cachoeiras. Bromélias soltam um brilho místico no escuro.
-- Chefe: **Curupira-onça**, com corpo de onça-pintada, crina de fogo e pés virados para trás. As pegadas enganam o jogador sobre de onde ele vem. Causa **paralisia** (rugido). Arma: **lâminas de presa**.
+- Chefe: **Curupira-onça**, com corpo de onça-pintada, crina de fogo e pés virados para trás. As pegadas enganam o jogador sobre de onde ele vem. Arma: **lâminas de presa**.
 
 **Mata Amazônica — "Seringal de Ferro"**
 Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e mansões viraram ruínas cobertas de raízes. Dirigíveis caídos estão presos nas copas, e há rios escuros com rodas d'água gigantes.
-- Chefe: **Mapinguari** com corpo de preguiça-gigante, um olho só e a boca na barriga. Lento, devastador e invoca mobs. Causa **paralisia** (urro). Arma: **punho de garra pesada**.
+- Chefe: **Mapinguari** com corpo de preguiça-gigante, um olho só e a boca na barriga. Lento, devastador e invoca mobs. Arma: **punho de garra pesada**.
 
 ## 14. Perguntas em aberto
 - O que os NPCs falam: por enquanto, frases fixas sorteadas (ver 7). Mais tarde: mudar conforme o progresso?
@@ -737,7 +706,6 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 ## 15. Save (dados mínimos)
 - Nome do personagem e aparência
 - Tempo jogado
-- Tutorial visto (sim/não)
 - Missões completas (`missoesCompletas`: lista com o id de cada missão completada; a dificuldade liberada é calculada a partir dela). Save versão 4.
 - Mapas liberados (vêm das dificuldades liberadas)
 - Inventário de partes de chefes e itens de coleta

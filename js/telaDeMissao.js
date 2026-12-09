@@ -42,15 +42,13 @@ import {
   usarEfeitosDaProximaMissao, guardarDurabilidadeDasArmas,
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
-import { TIPOS_DE_STATUS, ORDEM_DOS_STATUS, estaComStatus } from './status.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
-import { criarBolhasDeVeneno, criarPisadasNaAgua, criarOndasDeImpacto } from './efeitosDeParticulas.js';
+import { criarPisadasNaAgua, criarOndasDeImpacto } from './efeitosDeParticulas.js';
 import { TREINO } from './missoes.js';
-import { criarGuiaDoTutorial } from './tutoriaisDeMissao.js';
 import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
 import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
-  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador, aplicarStatusNoJogador, limparStatusDoJogador,
+  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
   travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens,
   STAMINA_MAXIMA, equiparArmasNoCombate, acertarTiro, recarregarArmas, tentarAtaquePesado,
@@ -82,8 +80,6 @@ const CRIADORES_DOS_MAPAS = {
   treinoVertical: criarMapaTreinoVertical,
 };
 // Partículas (efeitosDeParticulas.js)
-const INTERVALO_DAS_BOLHAS_DO_JOGADOR = 0.12; // segundos entre uma bolha e outra (envenenado)
-const QUANTIDADE_DE_BOLHAS_POR_PULSO = 5; // inimigo envenenado: bolhas a cada pulso de dano
 const DISTANCIA_ENTRE_PISADAS = 0.55; // metros andados na água rasa entre um anel e outro
 const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
@@ -127,18 +123,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
   iconeDoEfeitoDeDano.textContent = ICONES_DOS_EFEITOS.dano;
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
-  const iconeDaProtecaoContraVeneno = document.getElementById('buffDeProtecao');
-  iconeDaProtecaoContraVeneno.textContent = ICONES_DOS_EFEITOS.protecaoContraVeneno + TIPOS_DE_STATUS.veneno.icone;
-  // Status no jogador (GDD 9.5): um ícone por status, com a barrinha do tempo que falta
-  const statusNoHud = {};
-  for (const tipo of ORDEM_DOS_STATUS) {
-    const elemento = document.createElement('div');
-    elemento.className = 'statusNoHud ' + tipo;
-    elemento.innerHTML = '<span>' + TIPOS_DE_STATUS[tipo].icone + '</span><div class="tempoDoStatus"><div></div></div>';
-    elemento.hidden = true;
-    document.getElementById('statusDoJogador').append(elemento);
-    statusNoHud[tipo] = { elemento, barra: elemento.querySelector('.tempoDoStatus div'), estaAparecendo: false, estaAcabando: false };
-  }
   // Armas no HUD: miniatura e barra de durabilidade de cada mão (arma de 2 mãos: uma só)
   const armasNoHud = document.getElementById('armasNoHud');
   const espacosDasArmasNoHud = [];
@@ -161,19 +145,15 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     balas.push({ malha, estaVoando: false, tempo: 0, tiro: null });
   }
   let cenaDasBalas = null;
-  // Partículas: bolhas roxas de quem está envenenado e anéis de quem pisa na água rasa
-  const bolhasDeVeneno = criarBolhasDeVeneno();
+  // Partículas: anéis de quem pisa na água rasa
   const pisadasNaAgua = criarPisadasNaAgua();
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
-  let tempoAteABolhaDoJogador = 0;
   // Quanto cada um já andou desde a última pisada (o jogador e cada inimigo têm o seu)
   const registroDasPisadasDoJogador = { x: 0, z: 0, andou: 0 };
   const registrosDasPisadas = new Map(); // posição (Vector3) → registro
 
   let missao = TREINO; // missão atual (ver missoes.js)
-  let progressoDaMissao = 0; // seriemas mortas, carnes pegas, chefes derrotados ou passos do tutorial
-  // Missões tutoriais: o guia mostra cada passo e avisa quando o jogador cumpriu (GDD 8.1)
-  const guiaDoTutorial = criarGuiaDoTutorial({ aoCumprirPasso: () => avancarMissao() });
+  let progressoDaMissao = 0; // seriemas mortas, carnes pegas, chefes derrotados ou passos
 
   // O que mobs e chefes precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
   const contextoDosInimigos = {
@@ -181,17 +161,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     limiteDoMapa: 0,
     obstaculos: [],
     mobsDoMapa: null,
-    // status (opcional): o ataque passa fogo, veneno ou paralisia (GDD 9.5)
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, status = null, origemY = undefined) {
+    // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false) {
       // Desmaiado ou com o objetivo cumprido, não leva mais dano
       if (tempoDesmaiado >= 0 || tempoDaContagemDoFim > 0) return;
       // Um em cima do planalto e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
-      if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ)) {
+      if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia)) {
         mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
         tremerCamera(tremor);
-        if (status) aplicarStatusNoJogador(combate, status);
       }
     },
     // Itens ganhos (carne dos mobs, partes do chefe): vão direto para a coleta
@@ -226,20 +205,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (!mapasCriados[idDoMapa]) {
       const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
       for (const boneco of novoMapa.bonecos) {
-        // estiloDoPulso: 'sangue', 'veneno' ou 'fogo' (dano em pulsos); vazio = golpe
-        boneco.aoLevarGolpe = (dano, quem, estiloDoPulso) => {
-          mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, estiloDoPulso || 'leve');
-          if (estiloDoPulso === 'veneno') soltarBolhasDeVeneno(boneco.x, 0.6, boneco.z);
+        boneco.aoLevarGolpe = (dano) => {
+          mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, 'leve');
         };
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
-        mob.aoLevarGolpe = (dano, quem, estiloDoPulso) => {
-          mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, estiloDoPulso || 'leve', mob.modelo.position.y);
-          if (estiloDoPulso === 'veneno') soltarBolhasDeVeneno(mob.x, mob.modelo.position.y + 0.5, mob.z);
+        mob.aoLevarGolpe = (dano) => {
+          mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, 'leve', mob.modelo.position.y);
         };
         mob.aoMorrer = () => {
           if (missao.tipo === 'cacada') avancarMissao();
-          guiaDoTutorial.avisarQueMobMorreu();
         };
       }
       // Pontos de coleta: o material vai direto para a coleta (com a animação de mostrar)
@@ -248,9 +223,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
-        chefe.aoLevarGolpe = (dano, quem, estiloDoPulso) => {
-          mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, estiloDoPulso || 'leve');
-          if (estiloDoPulso === 'veneno') soltarBolhasDeVeneno(chefe.x, chefe.modelo.position.y + 1.2, chefe.z, 0.7);
+        chefe.aoLevarGolpe = (dano) => {
+          mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, 'leve');
         };
         chefe.aoSerDerrotado = () => {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + ' DERROTADO!';
@@ -320,7 +294,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   function comecarContagemDoFim() {
     if (tempoDaContagemDoFim > 0 || tempoDesmaiado >= 0) return;
     tempoDaContagemDoFim = DURACAO_DA_CONTAGEM_DO_FIM;
-    limparStatusDoJogador(combate); // na contagem não leva mais dano (nem do veneno)
     contagemDoFim.hidden = false;
     botaoVoltarNoFimDaMissao.hidden = false;
   }
@@ -332,35 +305,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // ---------- Itens (GDD 10.2) ----------
 
   // Começo da missão: liga os efeitos dos itens consumidos no HUB e mostra os ícones.
-  // O treino e os tutoriais não usam os efeitos (ficam guardados para a próxima missão de verdade).
+  // O treino não usa os efeitos (ficam guardados para a próxima missão de verdade).
   function ligarEfeitosDaMissao() {
-    const usaOsEfeitos = missao.tipo !== 'treino' && missao.tipo !== 'tutorial';
+    const usaOsEfeitos = missao.tipo !== 'treino';
     const idsDosItens = usaOsEfeitos ? usarEfeitosDaProximaMissao() : [];
     const efeitos = somarEfeitos(idsDosItens);
     ligarEfeitosDosItens(combate, efeitos);
     iconeDoEfeitoDeDano.hidden = efeitos.dano <= 0;
     iconeDoEfeitoDeVelocidade.hidden = efeitos.velocidade <= 0;
-    iconeDaProtecaoContraVeneno.hidden = efeitos.venenoRecebido >= 1;
-  }
-
-  // Ícones dos status no HUD: só mexe no HTML quando algo muda (a barrinha muda todo quadro)
-  function mostrarStatusNoHud() {
-    for (const tipo of ORDEM_DOS_STATUS) {
-      const hudDoStatus = statusNoHud[tipo];
-      const tempoQueFalta = combate.status[tipo].tempoQueFalta;
-      const estaAtivo = tempoQueFalta > 0;
-      if (estaAtivo !== hudDoStatus.estaAparecendo) {
-        hudDoStatus.estaAparecendo = estaAtivo;
-        hudDoStatus.elemento.hidden = !estaAtivo;
-      }
-      if (!estaAtivo) continue;
-      hudDoStatus.barra.style.transform = 'scaleX(' + (tempoQueFalta / TIPOS_DE_STATUS[tipo].duracao).toFixed(3) + ')';
-      const estaAcabando = tempoQueFalta < 1;
-      if (estaAcabando !== hudDoStatus.estaAcabando) {
-        hudDoStatus.estaAcabando = estaAcabando;
-        hudDoStatus.elemento.classList.toggle('acabando', estaAcabando);
-      }
-    }
   }
 
   // Vida zerada: perde o controle e cai. A coleta será perdida.
@@ -374,7 +326,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.alvoTravado = null;
     combate.estaEmModoDeAtaque = false;
     pararEscalada(jogador, combate);
-    limparStatusDoJogador(combate);
     jogador.modelo.visible = true;
   }
 
@@ -401,7 +352,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // Stamina: fica laranja piscando quando os golpes já podem errar
     preenchimentoDaStamina.style.width = (combate.stamina / STAMINA_MAXIMA) * 100 + '%';
     preenchimentoDaStamina.classList.toggle('staminaBaixa', medirChanceDeAcerto(combate) < 1);
-    mostrarStatusNoHud();
   }
 
   function lancarBala(tiro) {
@@ -450,11 +400,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     bala.tiro = null;
   }
 
-  // Inimigo levou um pulso de veneno: algumas bolhas roxas sobem dele
-  function soltarBolhasDeVeneno(x, y, z, espalhamento = 0.35) {
-    for (let i = 0; i < QUANTIDADE_DE_BOLHAS_POR_PULSO; i++) bolhasDeVeneno.emitir(x, y, z, espalhamento);
-  }
-
   // Quem anda na água rasa deixa um anel a cada passo (conta a distância andada desde o último)
   function verificarPisada(posicao, registro) {
     const andouAgora = Math.hypot(posicao.x - registro.x, posicao.z - registro.z);
@@ -475,20 +420,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return registrosDasPisadas.get(posicao);
   }
 
-  // Bolhas do jogador envenenado e pisadas de todos na água rasa (a cada quadro)
+  // Pisadas de todos na água rasa (a cada quadro)
   function atualizarParticulas(segundos) {
     const posicaoDoJogador = jogador.modelo.position;
-    if (tempoDesmaiado < 0 && estaComStatus(combate.status, 'veneno')) {
-      tempoAteABolhaDoJogador -= segundos;
-      if (tempoAteABolhaDoJogador <= 0) {
-        tempoAteABolhaDoJogador = INTERVALO_DAS_BOLHAS_DO_JOGADOR;
-        bolhasDeVeneno.emitir(posicaoDoJogador.x, posicaoDoJogador.y + 0.6, posicaoDoJogador.z);
-      }
-    }
     verificarPisada(posicaoDoJogador, registroDasPisadasDoJogador);
     for (const mob of mapa.mobsDoMapa.mobs) if (mob.modelo.visible) verificarPisada(mob.modelo.position, obterRegistroDaPisada(mob.modelo.position));
     if (mapa.chefe) verificarPisada(mapa.chefe.modelo.position, obterRegistroDaPisada(mapa.chefe.modelo.position));
-    bolhasDeVeneno.atualizar(segundos);
     pisadasNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
   }
@@ -594,10 +531,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   function prepararEfeitosDeImpacto() {
-    // Pulso de fogo ou veneno no jogador: o número sobe colorido em cima dele
-    combate.aoSofrerStatus = (tipo, dano) => {
-      mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z, tipo);
-    };
     combate.aoImpactar = ({ x, z, tremor, lado, tipoDeDano, ehDoTiro }) => {
       if (tipoDeDano === 'disparo') mostrarMarcaDeImpacto(x, z, 'claraoDoTiro', '');
       else if (ehDoTiro && tipoDeDano === 'contundente') mostrarMarcaDeImpacto(x, z, 'explosao', 'BUM!');
@@ -649,7 +582,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
       colocarBalasNaCena(mapa.cena);
-      bolhasDeVeneno.colocarNaCena(mapa.cena);
       pisadasNaAgua.colocarNaCena(mapa.cena);
       ondasDeImpacto.colocarNaCena(mapa.cena);
       pararEscalada(jogador, combate);
@@ -664,7 +596,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
       mostrarObjetivo();
-      guiaDoTutorial.comecar(missao, jogador.modelo.position);
       pularCameraParaOEnquadramento();
       clarearTela(); // a cutscene de entrada escureceu a tela no HUB
       hud.hidden = false;
@@ -675,11 +606,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       // Fim da missão (provisório: o botão Voltar ao HUB): a coleta vai para o inventário
       estaAtiva = false;
       mostraDeItem.parar(jogador);
-      guiaDoTutorial.parar();
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       guardarDurabilidadeDasArmas(); // o desgaste das armas fica no save (GDD 9.7)
       for (const bala of balas) terminarBala(bala);
-      bolhasDeVeneno.esconderTudo();
       pisadasNaAgua.esconderTudo();
       ondasDeImpacto.esconderTudo();
       coleta = {};
@@ -774,7 +703,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
-      if (tempoDesmaiado < 0) guiaDoTutorial.atualizar(segundosDoQuadro, jogador.modelo.position, combate, mapa.bonecos);
       atualizarBalas(segundosDesdeUltimoQuadro);
       atualizarParticulas(segundosDoQuadro);
       atualizarHud();
@@ -787,23 +715,19 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     aoTocar() {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       tentarAtacar(combate, jogador);
-      guiaDoTutorial.avisarGolpe(Boolean(combate.alvoTravado));
     },
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       if (nomeDaDirecao === 'cima') {
         if (travarMiraNoMaisPerto(combate, jogador, alvosDaMira)) {
           mostrarAvisoDeGesto('Mira travada');
-          guiaDoTutorial.avisarQueTravou();
         } else mostrarAvisoDeGesto('Nenhum inimigo perto');
       } else if (nomeDaDirecao === 'baixo') {
         if (destravarMira(combate)) {
           mostrarAvisoDeGesto('Mira solta');
-          guiaDoTutorial.avisarQueDestravou();
         }
       } else if (combate.alvoTravado) {
-        if (trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) guiaDoTutorial.avisarQueTrocouDeAlvo();
-        else mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
+        if (!trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
       }
     },
     // Segurar o dedo parado (decisão do dono): recarrega a pistola e o canhão; se não houver
@@ -817,7 +741,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
     aoFazerPinca(fator) {
       multiplicarZoom(fator);
-      guiaDoTutorial.avisarPinca();
     },
   };
 }

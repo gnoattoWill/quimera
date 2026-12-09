@@ -32,8 +32,7 @@ import {
 } from './camera.js';
 import { definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado, obterSaveAtual, obterArmasEquipadas, marcarTutorialComoVisto, liberarNpcsNovos } from './save.js';
-import { criarTutorial } from './tutorial.js';
+import { contarTempoJogado, obterSaveAtual, obterArmasEquipadas, liberarNpcsNovos } from './save.js';
 import { criarMenuDoNpc, obterNomeDoNpc } from './menuDoNpc.js';
 import { descreverEfeitos } from './itens.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
@@ -177,7 +176,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   }
 
   // Pop-ups da primeira vez; ao terminar, o save guarda que já foram vistos
-  const tutorial = criarTutorial({ aoTerminar: marcarTutorialComoVisto });
 
   // Cutscenes rápidas (cutscenes.js): comer o prato, forjar um facão e partir para a missão
   const tocadorDeCutscene = criarTocadorDeCutscene();
@@ -187,7 +185,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       estado = 'parado';
       npcDoMenu = null;
       comecarTransicaoDeCamera();
-      tutorial.pausar(false);
       atualizarLiberacao(); // ex.: trouxe ingredientes: aparece o Cozinheiro
     },
     aoEscolherMissao: comecarEntradaNaMissao,
@@ -232,7 +229,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   // Escolheu a missão no Quadro: o personagem corre para o Portão (cutscene) e parte
   function comecarEntradaNaMissao(missao) {
     estado = 'entrandoNaMissao';
-    tutorial.pausar(true);
     tocadorDeCutscene.tocar(criarCenaDeEntrarNaMissao({
       nomeDaMissao: missao.nome,
       correr: correrParaOPortao,
@@ -379,7 +375,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     if (proporcao >= 1) {
       colocarNoLugar(calcularIndiceDoAngulo(troca.anguloFinal), true); // volta o ângulo para 0 a 2π
       estado = 'parado';
-      if (indiceDoLugar !== troca.indiceAntes) tutorial.avisarQueTrocouDeLugar();
     }
   }
 
@@ -422,8 +417,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       colocarNoLugar(0);
       estado = 'parado';
       atualizarLiberacao(); // NPCs que o jogador já pode usar aparecem agora (com aviso)
-      // Primeira vez jogando: começa o tutorial
-      if (!obterSaveAtual().tutorialVisto) tutorial.comecar();
     }
   }
 
@@ -455,8 +448,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     estado = 'comNpc';
     npcDoMenu = npc;
     comecarTransicaoDeCamera();
-    tutorial.avisarQueInteragiu();
-    tutorial.pausar(true);
     menuDoNpc.abrir(npc);
   }
 
@@ -519,7 +510,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     sair() {
       mostraDeItem.parar(jogador);
       aoTerminarDeMostrar = null;
-      tutorial.esconder();
       menuDoNpc.esconder();
       navegacao.hidden = true;
       barraDeEfeitos.hidden = true;
@@ -564,7 +554,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       // Por último: a cutscene mexe nos NPCs, no personagem e na câmera por cima do resto
       tocadorDeCutscene.atualizar(segundosDesdeUltimoQuadro);
       atualizarNavegacao();
-      tutorial.atualizar(segundosDesdeUltimoQuadro);
       contarTempoJogado(segundosDesdeUltimoQuadro);
     },
 

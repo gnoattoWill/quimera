@@ -32,7 +32,6 @@ function criarPersonagemNovo(nome, aparencia) {
     nome,
     aparencia: completarAparencia(aparencia), // id escolhido em cada categoria (ver aparencia.js)
     segundosJogados: 0,
-    tutorialVisto: false,
     inventario: criarInventarioVazio(),
     missoesCompletas: [], // ids das missões já completadas (GDD 8, ver missoes.js)
     ...criarArmasIniciais(),
@@ -305,14 +304,6 @@ function darUmaArmaDeCadaTipo(personagem) {
     ganhouAlguma = true;
   }
   if (ganhouAlguma) salvarAgora();
-}
-
-// Grava no save que o tutorial da primeira vez já foi visto (GDD 5.4)
-export function marcarTutorialComoVisto() {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual) return;
-  saveAtual.tutorialVisto = true;
-  salvarAgora();
 }
 
 // Guarda no inventário o que foi coletado numa missão (ex.: { carne: 2 }) e salva

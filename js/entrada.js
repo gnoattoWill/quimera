@@ -11,7 +11,7 @@
 
 // ---------- Limites dos gestos (ajustáveis testando) ----------
 const MOVIMENTO_MINIMO_PARA_ARRASTAR = 12; // px: abaixo disso, o dedo conta como parado
-const TEMPO_PARA_SEGURAR = 400; // ms parado para virar "segurar"
+const TEMPO_PARA_SEGURAR = 250; // ms parado para virar "segurar" (decisão do dono: mais rápido)
 const TEMPO_MAXIMO_DO_DESLIZE = 300; // ms: deslize precisa terminar antes disso
 const DISTANCIA_MINIMA_DO_DESLIZE = 40; // px: deslize precisa andar pelo menos isso
 const TEMPO_MAXIMO_DO_TOQUE_COM_DOIS_DEDOS = 400; // ms com os dois dedos na tela
