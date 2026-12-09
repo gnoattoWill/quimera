@@ -42,8 +42,8 @@ const MONSTROS = {
       { nome: 'Preso', valores: { crava: 1, tremida: 1 } },
       { nome: 'Investida', valores: { investida: 1 } },
       { nome: 'Língua', valores: { mira: 1, lingua: 0.5 } },
-      { nome: 'Em pé', valores: { emPe: 1 } },
-      { nome: 'Urro', valores: { emPe: 1, urro: 1 } },
+      { nome: 'Puxa garra', valores: { puxaDireita: 1 } },
+      { nome: 'Patada', valores: { patadaDireita: 1, puxaEsquerda: 1 } },
     ],
   },
 };

@@ -59,15 +59,9 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0) 
   }
   for (const mob of mobs) cena.add(mob.modelo);
 
-  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, status, y), soltarItens(tipos, x, z, y) }
+  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, y), soltarItens(tipos, x, z, y) }
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
     for (const mob of mobs) {
-      if (mob.tempoParalisado > 0 && mob.podeSerAcertado) {
-        mob.tempoParalisado -= segundosDesdeUltimoQuadro;
-        // Paralisada no ar (lançada pelo ataque pesado): parada, mas cai
-        if (estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, segundosDesdeUltimoQuadro, contexto);
-        continue;
-      }
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
       if (mob.carneParaSoltar) {
@@ -132,10 +126,6 @@ function criarSeriema(x, z, y, opcoes) {
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
-    tempoParalisado: 0, // paralisia (GDD 9.5): fica parado, sem atacar
-    paralisar(segundos) {
-      mob.tempoParalisado = Math.max(mob.tempoParalisado, segundos);
-    },
 
     tempoAtordoada: REGRAS_DA_SERIEMA.tempoAtordoada, // muda com o tipo de dano do golpe
 
@@ -162,14 +152,6 @@ function criarSeriema(x, z, y, opcoes) {
       mudarDeEstado(mob, mob.vida <= 0 ? estadoMorrendo : estadoAtordoado);
     },
 
-    // Dano sem tranco (sangramento do corte, veneno, fogo): só perde vida e mostra o número.
-    // estilo: 'sangue', 'veneno' ou 'fogo'
-    perderVida(dano, estilo = 'sangue') {
-      if (!mob.podeSerAcertado) return;
-      mob.vida -= dano;
-      mob.aoLevarGolpe?.(dano, mob, estilo);
-      if (mob.vida <= 0) mudarDeEstado(mob, estadoMorrendo);
-    },
   };
   mob.modelo.rotation.y = mob.angulo;
   return mob;
@@ -254,7 +236,7 @@ function estadoBicando(mob, contexto, segundos) {
     const distancia = Math.hypot(distanciaX, distanciaZ);
     const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
     if (distancia < regras.alcanceDaBicada && cossenoDoAngulo > Math.cos(ANGULO_DA_BICADA)) {
-      contexto.ferirJogador(regras.dano, mob.x, mob.z, undefined, null, mob.modelo.position.y);
+      contexto.ferirJogador(regras.dano, mob.x, mob.z, undefined, mob.modelo.position.y);
     }
   }
   posar(mob, segundos, 0);

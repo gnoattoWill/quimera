@@ -3,9 +3,8 @@
 //
 //   patrulhando ──vê o jogador──▶ perseguindo ──escolhe um ataque──▶ telegrafando ──▶ atacando
 //                                     ▲                                                │
-//                                     ├────────── recuperando ◀─────────────────────────┤ (investida, língua, giro)
+//                                     ├────────── recuperando ◀─────────────────────────┤ (garra rápida, investida, língua)
 //                                     └────────── preso (garras cravadas no chão) ◀────┘ (garrada)
-//   metade da vida (uma vez) ▶ invocando (urro e 2 seriemas)
 //   vida zerada ▶ derrotado (cai e deixa partes)
 //
 // Vida e aparência (sem barra de vida: o jogador lê o corpo do chefe):
@@ -13,7 +12,7 @@
 // - abaixo de 15% fica CANSADO: tudo nele fica mais lento (andar, virar, atacar) e ele ofega,
 //   soltando bafo pela boca.
 //
-// Ataques do Capelobo: garrada cravada, investida, língua e giro de garras.
+// Ataques do Capelobo: garra rápida (duas patadas), garrada cravada, língua e investida de quatro.
 // Cada ataque tem uma postura de preparo antes (sem marcas no chão nem "!": o jogador lê o corpo do chefe).
 import * as THREE from 'three';
 import { criarModeloDoCapelobo, posarCapelobo, ALCANCE_DA_LINGUA } from './capelobo.js';
@@ -37,7 +36,6 @@ const REGRAS_DO_CAPELOBO = {
   proporcaoDoDanoProtegido: 0.5,
   // Tipos de dano (GDD 9.6): pelo grosso resiste a corte, pancada atravessa [PROPOSTA]
   fraquezas: { cortante: 0.75, perfurante: 1, contundente: 1.3 },
-  proporcaoDeVidaParaInvocar: 0.5,
   pausaEntreAtaques: 0.5, // segundos andando antes de poder atacar de novo
   proporcaoDeVidaCansado: 0.15, // abaixo disso fica cansado
   ritmoQuandoCansado: 0.55, // cansado, o tempo dele passa a 55%: anda, vira e ataca mais devagar
@@ -51,14 +49,14 @@ const SUAVIDADE_DO_CANSACO = 3; // quão rápido entra na pose de cansado
 // Cada ataque: quando pode ser escolhido (distância), quanto tempo avisa, quanto tempo leva
 // para usar de novo (recarga) e quanto dano dá.
 const ATAQUES_DO_CAPELOBO = {
-  // status: o que o ataque passa ao jogador (GDD 9.5; as garras do Capelobo envenenam, decisão do dono)
-  garrada: { distanciaMinima: 0, distanciaMaxima: 3.0, tempoDeAviso: 0.85, recarga: 2.5, dano: 25, status: 'veneno' },
-  giro: { distanciaMinima: 0, distanciaMaxima: 2.4, tempoDeAviso: 0.75, recarga: 6, dano: 20, status: 'veneno' },
+  // Garra rápida: dano de CADA uma das duas patadas (decisão do dono, versão 0.19.7)
+  garraRapida: { distanciaMinima: 0, distanciaMaxima: 2.8, tempoDeAviso: 0.45, recarga: 3, dano: 12 },
+  garrada: { distanciaMinima: 0, distanciaMaxima: 3.0, tempoDeAviso: 0.85, recarga: 2.5, dano: 25 },
   lingua: { distanciaMinima: 3.4, distanciaMaxima: 5.2, tempoDeAviso: 0.6, recarga: 4, dano: 15 },
   investida: { distanciaMinima: 5.5, distanciaMaxima: 99, tempoDeAviso: 0.9, recarga: 7, dano: 20 },
 };
 // Ordem de preferência quando mais de um ataque serve
-const ORDEM_DOS_ATAQUES = ['giro', 'garrada', 'lingua', 'investida'];
+const ORDEM_DOS_ATAQUES = ['garraRapida', 'garrada', 'lingua', 'investida'];
 
 // Garrada: as garras caem neste círculo na frente dele
 const DISTANCIA_DA_GARRADA = 2.0;
@@ -76,16 +74,13 @@ const TEMPO_DA_LINGUA_ESTICANDO = 0.18;
 const TEMPO_DA_LINGUA_ESTICADA = 0.12;
 const TEMPO_DA_LINGUA_VOLTANDO = 0.3;
 const LARGURA_DA_LINGUA = 0.7;
-// Giro
-const RAIO_DO_GIRO = 2.9;
-const DURACAO_DO_GIRO = 0.9;
-const VOLTAS_DO_GIRO = 2;
-const TEMPO_TONTO_DEPOIS_DO_GIRO = 1.0;
 const TEMPO_RECUPERANDO = 0.6;
-// Invocação
-const DURACAO_DO_URRO = 1.6;
-const MOMENTO_DA_INVOCACAO = 0.8;
-const QUANTIDADE_INVOCADA = 2;
+// Garra rápida: patada com a direita, depois com a esquerda
+const MOMENTOS_DAS_PATADAS = [0.1, 0.4]; // segundos depois do aviso (0,3 s entre uma e outra)
+const DURACAO_DA_PATADA = 0.12; // tempo do braço indo de trás para a frente
+const ALCANCE_DA_PATADA = 2.8;
+const AVANCO_ENTRE_AS_PATADAS = 1.6; // metros que ele anda para a frente até a segunda patada (o jogador foi empurrado)
+const TEMPO_RECUPERANDO_DA_GARRA_RAPIDA = 0.5;
 // Derrota
 const DURACAO_DA_QUEDA = 0.8;
 const MOMENTO_DE_SOLTAR_AS_PARTES = 1.0;
@@ -115,12 +110,12 @@ export function criarCapelobo(cena, x, z, opcoes) {
     viuOJogador: false,
     foiDerrotado: false,
     podeSerAcertado: true,
-    jaInvocou: false,
+    patadasDadas: 0,
     ataqueAtual: null,
     jaAcertou: false,
     direcaoX: 0, // direção travada do ataque
     direcaoZ: 1,
-    recargas: { garrada: 0, giro: 0, lingua: 0, investida: 0 },
+    recargas: { garraRapida: 0, garrada: 0, lingua: 0, investida: 0 },
     pausaAteAtacar: 0,
     destino: null,
     tempoDeEspera: 0,
@@ -130,7 +125,8 @@ export function criarCapelobo(cena, x, z, opcoes) {
     tempoDoOfego: 0,
     respiracoesDadas: 0,
     pose: {
-      fasePasso: 0, corrida: 0, ergue: 0, crava: 0, tremida: 0, investida: 0, lingua: 0, mira: 0, emPe: 0, urro: 0,
+      fasePasso: 0, corrida: 0, ergue: 0, crava: 0, tremida: 0, investida: 0, lingua: 0, mira: 0,
+      puxaDireita: 0, puxaEsquerda: 0, patadaDireita: 0, patadaEsquerda: 0,
     },
     aoLevarGolpe: null, // a tela coloca aqui: mostrar o número do dano
     aoSerDerrotado: null, // a tela coloca aqui: mostrar o aviso de vitória
@@ -154,21 +150,6 @@ export function criarCapelobo(cena, x, z, opcoes) {
       if (chefe.vida <= 0) mudarDeEstado(chefe, estadoDerrotado);
     },
 
-    // Dano sem tranco (sangramento do corte, veneno, fogo). estilo: 'sangue', 'veneno' ou 'fogo'
-    perderVida(dano, estilo = 'sangue') {
-      if (!chefe.podeSerAcertado) return;
-      chefe.vida -= dano;
-      atualizarMachucados(chefe, machucados);
-      chefe.aoLevarGolpe?.(dano, chefe, estilo);
-      if (chefe.vida <= 0) mudarDeEstado(chefe, estadoDerrotado);
-    },
-
-    // Paralisia (GDD 9.5): fica parado, sem atacar, por um instante
-    tempoParalisado: 0,
-    paralisar(segundos) {
-      chefe.tempoParalisado = Math.max(chefe.tempoParalisado, segundos);
-    },
-
     atualizar(segundosDesdeUltimoQuadro, contexto) {
       // Cansado (pouca vida): o tempo do chefe passa mais devagar, então ele anda, vira e ataca
       // mais devagar. Os efeitos (tranco, bafo) continuam no tempo normal.
@@ -178,8 +159,7 @@ export function criarCapelobo(cena, x, z, opcoes) {
       for (const nome of ORDEM_DOS_ATAQUES) chefe.recargas[nome] = Math.max(0, chefe.recargas[nome] - segundos);
       chefe.pausaAteAtacar = Math.max(0, chefe.pausaAteAtacar - segundos);
       zerarPose(chefe.pose);
-      if (chefe.tempoParalisado > 0 && !chefe.foiDerrotado) chefe.tempoParalisado -= segundosDesdeUltimoQuadro;
-      else chefe.estado(chefe, contexto, segundos);
+      chefe.estado(chefe, contexto, segundos);
       if (chefe.podeSerAcertado) afastarDoJogador(chefe, contexto);
       // Tranco de quem levou golpe: achata e volta
       chefe.tranco = Math.max(0, chefe.tranco - segundosDesdeUltimoQuadro * 5);
@@ -203,7 +183,6 @@ export function criarCapelobo(cena, x, z, opcoes) {
       chefe.viuOJogador = false;
       chefe.foiDerrotado = false;
       chefe.podeSerAcertado = true;
-      chefe.jaInvocou = false;
       chefe.destino = null;
       chefe.pausaAteAtacar = 0;
       for (const nome of ORDEM_DOS_ATAQUES) chefe.recargas[nome] = 0;
@@ -286,10 +265,6 @@ function estadoPatrulhando(chefe, contexto, segundos) {
 // Vai atrás do jogador e escolhe um ataque conforme a distância
 function estadoPerseguindo(chefe, contexto, segundos) {
   const regras = chefe.regras;
-  if (!chefe.jaInvocou && chefe.vida <= regras.vidaMaxima * regras.proporcaoDeVidaParaInvocar) {
-    mudarDeEstado(chefe, estadoInvocando);
-    return;
-  }
   const distancia = medirDistanciaAteOJogador(chefe, contexto);
   if (chefe.pausaAteAtacar <= 0) {
     for (const nome of ORDEM_DOS_ATAQUES) {
@@ -326,21 +301,21 @@ function estadoTelegrafando(chefe, contexto, segundos) {
   if (chefe.ataqueAtual === 'garrada') {
     pose.ergue = subida;
     pose.tremida = tremidaDoAviso;
-  } else if (chefe.ataqueAtual === 'giro') {
-    pose.emPe = subida;
-    pose.tremida = tremidaDoAviso;
+  } else if (chefe.ataqueAtual === 'garraRapida') {
+    pose.puxaDireita = subida; // puxa o braço direito para trás
   } else if (chefe.ataqueAtual === 'lingua') {
     pose.mira = subida;
     pose.lingua = 0.04 * subida; // a pontinha aparece
   } else if (chefe.ataqueAtual === 'investida') {
-    pose.investida = subida;
+    pose.investida = subida; // desce para ficar de quatro
     pose.tremida = tremidaDoAviso;
-    // Raspa o pé no chão como touro
+    // Raspa a pata no chão como touro
     pose.fasePasso = chefe.tempoNoEstado * 10;
     pose.corrida = 0.15;
   }
   if (proporcao >= 1) {
     chefe.recargas[chefe.ataqueAtual] = ataque.recarga;
+    chefe.patadasDadas = 0;
     mudarDeEstado(chefe, estadoAtacando);
   }
 }
@@ -351,6 +326,46 @@ function estadoAtacando(chefe, contexto, segundos) {
 }
 
 const ATAQUES_EM_ACAO = {
+  // Duas patadas rápidas na frente dele: direita, depois esquerda (0,3 s entre elas).
+  // Cada patada acerta quem estiver na frente, até o alcance. Cada uma pode acertar uma vez.
+  garraRapida(chefe, contexto, segundos) {
+    const tempo = chefe.tempoNoEstado;
+    const pose = chefe.pose;
+    const [momentoDaDireita, momentoDaEsquerda] = MOMENTOS_DAS_PATADAS;
+    // Entre as patadas, ainda vira um pouco para o jogador (a segunda segue quem desviou devagar)
+    virarPara(chefe, contexto.posicaoDoJogador.x - chefe.x, contexto.posicaoDoJogador.z - chefe.z, segundos);
+    chefe.direcaoX = Math.sin(chefe.angulo);
+    chefe.direcaoZ = Math.cos(chefe.angulo);
+    // Braço direito: de trás (puxado) para a frente e atravessado
+    const idaDaDireita = Math.min(Math.max((tempo - (momentoDaDireita - DURACAO_DA_PATADA)) / DURACAO_DA_PATADA, 0), 1);
+    pose.puxaDireita = 1 - idaDaDireita;
+    pose.patadaDireita = idaDaDireita * (1 - Math.max(0, tempo - momentoDaEsquerda) / 0.3);
+    // Braço esquerdo: puxa enquanto a direita bate, depois vem
+    const idaDaEsquerda = Math.min(Math.max((tempo - (momentoDaEsquerda - DURACAO_DA_PATADA)) / DURACAO_DA_PATADA, 0), 1);
+    pose.puxaEsquerda = Math.min(tempo / (momentoDaEsquerda - DURACAO_DA_PATADA), 1) * (1 - idaDaEsquerda);
+    pose.patadaEsquerda = idaDaEsquerda;
+    // Entre as patadas, dá um passo para a frente (acompanha o jogador empurrado pela primeira)
+    if (tempo > momentoDaDireita && tempo < momentoDaEsquerda) {
+      const passo = AVANCO_ENTRE_AS_PATADAS / (momentoDaEsquerda - momentoDaDireita) * segundos;
+      if (medirDistanciaAteOJogador(chefe, contexto) > chefe.raio + 0.8) {
+        moverChefe(chefe, chefe.direcaoX * passo, chefe.direcaoZ * passo, contexto);
+        pose.fasePasso += passo * PASSOS_POR_METRO;
+      }
+    }
+    if (chefe.patadasDadas < MOMENTOS_DAS_PATADAS.length && tempo >= MOMENTOS_DAS_PATADAS[chefe.patadasDadas]) {
+      const ehASegunda = chefe.patadasDadas > 0;
+      chefe.patadasDadas++;
+      contexto.tremerCamera(0.12);
+      if (estaNaFrenteDoChefe(chefe, contexto, ALCANCE_DA_PATADA + 0.3)) {
+        contexto.ferirJogador(ATAQUES_DO_CAPELOBO.garraRapida.dano, chefe.x, chefe.z, 0.12, undefined, ehASegunda);
+      }
+    }
+    if (tempo >= momentoDaEsquerda + 0.1) {
+      chefe.tempoDeRecuperar = TEMPO_RECUPERANDO_DA_GARRA_RAPIDA;
+      mudarDeEstado(chefe, estadoRecuperando);
+    }
+  },
+
   // Crava as garras no chão na frente dele: quem estiver na frente leva dano. As garras ficam presas.
   garrada(chefe, contexto) {
     const proporcao = Math.min(chefe.tempoNoEstado / MOMENTO_DO_IMPACTO_DA_GARRADA, 1);
@@ -362,12 +377,12 @@ const ATAQUES_EM_ACAO = {
       const centroZ = chefe.z + chefe.direcaoZ * DISTANCIA_DA_GARRADA;
       contexto.tremerCamera(0.3);
       const distancia = Math.hypot(contexto.posicaoDoJogador.x - centroX, contexto.posicaoDoJogador.z - centroZ);
-      if (distancia < RAIO_DA_GARRADA + 0.3) contexto.ferirJogador(ATAQUES_DO_CAPELOBO.garrada.dano, chefe.x, chefe.z, 0.15, ATAQUES_DO_CAPELOBO.garrada.status);
+      if (distancia < RAIO_DA_GARRADA + 0.3) contexto.ferirJogador(ATAQUES_DO_CAPELOBO.garrada.dano, chefe.x, chefe.z, 0.15);
       mudarDeEstado(chefe, estadoPreso);
     }
   },
 
-  // Corre em linha reta na direção travada. Se bater na borda ou numa pedra, fica tonto.
+  // De quatro, corre em linha reta na direção travada. Se bater na borda ou numa pedra, fica tonto.
   investida(chefe, contexto, segundos) {
     const xAntes = chefe.x;
     const zAntes = chefe.z;
@@ -414,21 +429,6 @@ const ATAQUES_EM_ACAO = {
     }
   },
 
-  // Em pé, gira com os braços abertos: acerta tudo em volta
-  giro(chefe, contexto, segundos) {
-    const proporcao = Math.min(chefe.tempoNoEstado / DURACAO_DO_GIRO, 1);
-    chefe.pose.emPe = 1;
-    chefe.angulo += (VOLTAS_DO_GIRO * Math.PI * 2 / DURACAO_DO_GIRO) * segundos;
-    chefe.modelo.rotation.y = chefe.angulo;
-    if (!chefe.jaAcertou && proporcao > 0.3 && medirDistanciaAteOJogador(chefe, contexto) < RAIO_DO_GIRO + 0.3) {
-      chefe.jaAcertou = true;
-      contexto.ferirJogador(ATAQUES_DO_CAPELOBO.giro.dano, chefe.x, chefe.z, 0.2, ATAQUES_DO_CAPELOBO.giro.status);
-    }
-    if (proporcao >= 1) {
-      chefe.tempoDeRecuperar = TEMPO_TONTO_DEPOIS_DO_GIRO;
-      mudarDeEstado(chefe, estadoRecuperando);
-    }
-  },
 };
 
 // Garras presas no chão: ele puxa tremendo e não ataca. A janela de vulnerabilidade.
@@ -451,30 +451,11 @@ function estadoRecuperando(chefe) {
   const proporcao = Math.min(chefe.tempoNoEstado / chefe.tempoDeRecuperar, 1);
   chefe.pose.tremida = 0.3 * (1 - proporcao);
   chefe.pose.investida = chefe.ataqueAtual === 'investida' ? 1 - proporcao : 0;
-  chefe.pose.emPe = chefe.ataqueAtual === 'giro' ? 1 - proporcao : 0;
+  chefe.pose.patadaEsquerda = chefe.ataqueAtual === 'garraRapida' ? 1 - proporcao : 0; // abaixa o braço
   if (proporcao >= 1) {
     chefe.pausaAteAtacar = chefe.regras.pausaEntreAtaques;
     mudarDeEstado(chefe, estadoPerseguindo);
   }
-}
-
-// Com metade da vida (uma vez só): fica em pé, urra e chama seriemas
-function estadoInvocando(chefe, contexto) {
-  const proporcao = Math.min(chefe.tempoNoEstado / DURACAO_DO_URRO, 1);
-  const forca = Math.sin(proporcao * Math.PI);
-  chefe.pose.emPe = forca;
-  chefe.pose.urro = forca;
-  chefe.pose.tremida = 0.4 * forca;
-  if (!chefe.jaInvocou && chefe.tempoNoEstado >= MOMENTO_DA_INVOCACAO) {
-    chefe.jaInvocou = true;
-    contexto.tremerCamera(0.35);
-    for (let i = 0; i < QUANTIDADE_INVOCADA; i++) {
-      // Uma de cada lado dele
-      const lado = i % 2 === 0 ? 1 : -1;
-      contexto.mobsDoMapa.invocarMob(chefe.x + Math.cos(chefe.angulo) * 2.5 * lado, chefe.z - Math.sin(chefe.angulo) * 2.5 * lado, chefe.modelo.position.y);
-    }
-  }
-  if (proporcao >= 1) mudarDeEstado(chefe, estadoPerseguindo);
 }
 
 // Cai de lado, fica no chão e deixa as partes (GDD 11: com chance, não garantidas)
@@ -508,6 +489,14 @@ function zerarPose(pose) {
   const fasePasso = pose.fasePasso;
   for (const chave of Object.keys(pose)) pose[chave] = 0;
   pose.fasePasso = fasePasso; // a passada continua de onde parou
+}
+
+// O jogador está na frente dele (meia-volta da frente), até o alcance?
+function estaNaFrenteDoChefe(chefe, contexto, alcance) {
+  const distanciaX = contexto.posicaoDoJogador.x - chefe.x;
+  const distanciaZ = contexto.posicaoDoJogador.z - chefe.z;
+  const naFrente = distanciaX * chefe.direcaoX + distanciaZ * chefe.direcaoZ;
+  return naFrente > -0.3 && Math.hypot(distanciaX, distanciaZ) < alcance;
 }
 
 function medirDistanciaAteOJogador(chefe, contexto) {

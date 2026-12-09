@@ -15,7 +15,6 @@
 //   Por enquanto só há missões ★, então todo facão criado é comum (GDD 11.1).
 // - Modelo: o facão fica preso na mão de pele, com a lâmina saindo do punho para baixo e um pouco para a frente.
 import * as THREE from 'three';
-import { TIPOS_DE_STATUS } from './status.js';
 import { anelRedondo, anelChanfrado, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES, METADE_DO_ANTEBRACO } from './personagem.js';
 
@@ -44,7 +43,6 @@ export const TIPOS_DE_DANO = {
 // tiro (só armas de fogo, com a mira travada): dano (multiplica o da arma), tipoDeDano, gasto de
 // durabilidade, velocidade da bala, raio da área (0 = um alvo) e distância da boca do cano até o
 // corpo (de onde a bala sai). 1 tiro por carga (decisão do dono).
-// status (armas de chefe): passa esse status aos inimigos a cada golpe que acerta (status.js).
 // golpe: 'corte', 'coronhada' ou 'clava' (as duas mãos por cima da cabeça).
 // sequenciaDeGolpes (armas de corte): os golpes saem nessa ordem, um por toque (decisão do dono,
 // etapa 16.11): 'diagonal' e 'horizontal' (cortantes) e 'estocada' (perfurante).
@@ -62,7 +60,6 @@ export const TIPOS_DE_ARMA = {
     custoParaCriar: { garraDoCapelobo: 2 }, // o Pelo do Capelobo saiu do jogo (decisão do dono)
     parteComum: 'garraDoCapelobo', parteRara: null,
     maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 180, custoDeStamina: 1, tiro: null,
-    status: 'veneno', // como o Capelobo (GDD 9.5: arma de chefe tem o status dele)
     golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
   },
   espadao: {
@@ -122,8 +119,7 @@ export function descreverArma(tipo) {
   const regras = TIPOS_DE_ARMA[tipo];
   const tipoDoTiro = regras.tiro && TIPOS_DE_DANO[regras.tiro.tipoDeDano];
   return TIPOS_DE_DANO[regras.tipoDeDano].icone + ' ' + TIPOS_DE_DANO[regras.tipoDeDano].nome.toLowerCase() +
-    (regras.maos === 2 ? ' · 2 mãos' : '') + (tipoDoTiro ? ' · tiro ' + tipoDoTiro.icone + ' ' + tipoDoTiro.nome.toLowerCase() : '') +
-    (regras.status ? ' · ' + TIPOS_DE_STATUS[regras.status].icone + ' ' + TIPOS_DE_STATUS[regras.status].nome.toLowerCase() : '');
+    (regras.maos === 2 ? ' · 2 mãos' : '') + (tipoDoTiro ? ' · tiro ' + tipoDoTiro.icone + ' ' + tipoDoTiro.nome.toLowerCase() : '');
 }
 
 // Dano de um golpe com essa arma (dano base + raridade + melhorias)

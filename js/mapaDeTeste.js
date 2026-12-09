@@ -130,9 +130,6 @@ function criarBonecoDeTreino(x, z) {
       this.aoLevarGolpe?.(dano, this);
     },
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
-    perderVida(dano, estilo = 'sangue') { // sangramento, veneno ou fogo: só o número
-      this.aoLevarGolpe?.(dano, this, estilo);
-    },
     atualizar(segundosDesdeUltimoQuadro) {
       // Mola amortecida: volta para o lugar balançando
       balanco.velocidadeX += (-RIGIDEZ_DO_BALANCO * balanco.anguloX - AMORTECIMENTO_DO_BALANCO * balanco.velocidadeX) * segundosDesdeUltimoQuadro;

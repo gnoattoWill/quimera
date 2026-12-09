@@ -197,6 +197,12 @@ export function criarMostraDeItem() {
       alvoNormal.copy(camera.position).addScaledVector(direcaoDaCamera, camera.position.distanceTo(alvoPerto));
       camera.position.lerp(posicaoPerto, proximidade);
       camera.lookAt(alvoNormal.lerp(alvoPerto, proximidade));
+      // No menu de um NPC a imagem fica deslocada para o lado (camera.js): perto, o
+      // deslocamento some, para o personagem ficar no meio da tela
+      if (camera.view && camera.view.enabled && camera.view.offsetX !== 0) {
+        camera.view.offsetX *= 1 - proximidade;
+        camera.updateProjectionMatrix();
+      }
     },
 
     // Para tudo (ao sair da tela)
