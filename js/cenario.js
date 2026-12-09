@@ -47,7 +47,8 @@ export function criarChao(tamanho, ladoDoLadrilho, corClara, corEscura) {
 export const COR_DA_AGUA_FUNDA = 0x24606a;
 const LARGURA_DO_MAR = 60; // metros de água em volta da ilha (some na neblina)
 const LADO_DO_LADRILHO_DO_MAR = 4; // dividido em pedaços para curvar junto com o mundo
-export function adicionarAguaEmVolta(cena, tamanhoDaIlha, corDaAgua = COR_DA_AGUA_FUNDA) {
+// altura: onde fica a superfície (0 = na altura do chão; relevo natural: um pouco abaixo)
+export function adicionarAguaEmVolta(cena, tamanhoDaIlha, corDaAgua = COR_DA_AGUA_FUNDA, altura = 0) {
   const metade = tamanhoDaIlha / 2;
   const material = obterMaterial(corDaAgua, OPCOES_DOS_MAPAS);
   // Quatro faixas em volta da ilha (sem passar por baixo dela: lá ficam os canais de água funda)
@@ -61,7 +62,7 @@ export function adicionarAguaEmVolta(cena, tamanhoDaIlha, corDaAgua = COR_DA_AGU
     const geometria = new THREE.PlaneGeometry(largura, profundidade,
       Math.ceil(largura / LADO_DO_LADRILHO_DO_MAR), Math.ceil(profundidade / LADO_DO_LADRILHO_DO_MAR));
     geometria.rotateX(-Math.PI / 2);
-    geometria.translate(centroX, 0, centroZ);
+    geometria.translate(centroX, altura, centroZ);
     cena.add(new THREE.Mesh(geometria, material));
   }
 }

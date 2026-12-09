@@ -9,7 +9,8 @@
 // Cada mudança é guardada no celular na hora (mapasEditados.js); Desfazer volta a última.
 // Testar: entra no mapa para andar nele; "Voltar ao editor" volta para cá.
 // Mais (⋯): copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto, voltar ao
-// original ou apagar o andar escolhido.
+// original ou apagar o andar escolhido. "🌿 Detalhes do relevo" (versão 0.19.12): porcentagem de
+// cada detalhe automático do mapa (capim, pedras, cipós, rocha torta...), em detalhesDoRelevo.js.
 // Andares (etapa 19): a barra de andares troca o mapa editado (🗺: Cerrado ou Treino vertical)
 // e o andar (▼ ▲; ▲ no andar mais alto cria um andar novo). Nos andares de cima, − e + mudam a
 // base (a altura do andar) e os blocos são Vazio, Bloco (1 a 9 m acima da base), Rampa e Ponte.
@@ -21,6 +22,7 @@ import {
   MAXIMO_DE_ANDARES, BASE_MAXIMA_DOS_ANDARES, validarPontos, criarLinhasVazias,
 } from './gradeDoMapa.js';
 import { guardarMapa, apagarMapaEditado, lerMapa, conferirAndares } from './mapasEditados.js';
+import { DETALHES_DO_RELEVO, PORCENTAGEM_MAXIMA, lerDetalhesDoRelevo, guardarDetalhesDoRelevo, apagarDetalhesDoRelevo } from './detalhesDoRelevo.js';
 import { ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO } from './mapaDoCerrado.js';
 import { ID_DO_MAPA_TREINO_VERTICAL, MAPA_ORIGINAL_TREINO_VERTICAL } from './mapaTreinoVertical.js';
 
@@ -123,9 +125,19 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         <button type="button" data-acao="usarTexto">Usar o texto colado</button>
         <button type="button" data-acao="original">Voltar ao original</button>
         <button type="button" data-acao="apagarAndar">Apagar este andar</button>
+        <button type="button" data-acao="abrirDetalhes">🌿 Detalhes do relevo</button>
         <button type="button" data-acao="fecharMais">Fechar</button>
       </div>
       <p class="avisoDoMais"></p>
+    </div>
+    <div class="maisDoEditor detalhesDoEditor" hidden>
+      <p class="tituloDosDetalhes"></p>
+      <p>O que o jogo põe sozinho no mapa. 100% = o normal; 0% = nada. Vale ao testar ou entrar na missão.</p>
+      <div class="listaDeDetalhes"></div>
+      <div class="botoesDoMais">
+        <button type="button" data-acao="detalhesPadrao">Tudo em 100%</button>
+        <button type="button" data-acao="fecharDetalhes">Fechar</button>
+      </div>
     </div>`;
   document.body.appendChild(painel);
   const canvas = painel.querySelector('.canvasDoEditor');
@@ -138,6 +150,35 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   const paleta = painel.querySelector('.paletaDoEditor');
   const mais = painel.querySelector('.maisDoEditor');
   const caixaDeTexto = mais.querySelector('textarea');
+  const painelDeDetalhes = painel.querySelector('.detalhesDoEditor');
+  const listaDeDetalhes = painelDeDetalhes.querySelector('.listaDeDetalhes');
+  // Uma linha por detalhe: nome, valor e o controle deslizante (de 0% a 200%, de 10 em 10)
+  for (const { id, nome } of DETALHES_DO_RELEVO) {
+    const linhaDoDetalhe = document.createElement('label');
+    linhaDoDetalhe.className = 'linhaDoDetalhe';
+    linhaDoDetalhe.innerHTML = `<span class="nomeDoDetalhe">${nome}</span><span class="valorDoDetalhe"></span>
+      <input type="range" min="0" max="${PORCENTAGEM_MAXIMA}" step="10" data-detalhe="${id}">`;
+    listaDeDetalhes.appendChild(linhaDoDetalhe);
+  }
+  // Mostra os valores guardados do mapa editado
+  const mostrarDetalhes = () => {
+    const detalhes = lerDetalhesDoRelevo(mapaEditado.id);
+    painelDeDetalhes.querySelector('.tituloDosDetalhes').textContent = '🌿 Detalhes do relevo · ' + mapaEditado.nome;
+    for (const controle of listaDeDetalhes.querySelectorAll('input')) {
+      const porcentagem = Math.round(detalhes[controle.dataset.detalhe] * 100);
+      controle.value = porcentagem;
+      controle.parentElement.querySelector('.valorDoDetalhe').textContent = porcentagem + '%';
+    }
+  };
+  // Mexeu num controle: guarda na hora
+  listaDeDetalhes.addEventListener('input', (evento) => {
+    const controle = evento.target.closest('input');
+    if (!controle) return;
+    const detalhes = lerDetalhesDoRelevo(mapaEditado.id);
+    detalhes[controle.dataset.detalhe] = Number(controle.value) / 100;
+    guardarDetalhesDoRelevo(mapaEditado.id, detalhes);
+    controle.parentElement.querySelector('.valorDoDetalhe').textContent = controle.value + '%';
+  });
   const avisoDoMais = mais.querySelector('.avisoDoMais');
   const botaoDoMapa = painel.querySelector('[data-acao="trocarMapa"]');
   const nomeDoAndar = painel.querySelector('.nomeDoAndar');
@@ -758,6 +799,16 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       mais.hidden = false;
     },
     fecharMais: () => { mais.hidden = true; },
+    abrirDetalhes: () => {
+      mostrarDetalhes();
+      mais.hidden = true;
+      painelDeDetalhes.hidden = false;
+    },
+    fecharDetalhes: () => { painelDeDetalhes.hidden = true; },
+    detalhesPadrao: () => {
+      apagarDetalhesDoRelevo(mapaEditado.id);
+      mostrarDetalhes();
+    },
     copiar: async () => {
       caixaDeTexto.value = escreverTexto();
       try {
