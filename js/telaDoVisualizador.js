@@ -98,7 +98,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       modelo.clear();
       modeloDoMonstro = monstro.criar();
       modelo.add(modeloDoMonstro.modelo);
-      informacao.textContent = contarTriangulos(modelo) + ' triângulos · ' + monstro.nome;
+      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' + monstro.nome;
       document.getElementById('botaoExpressao').textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
       return;
     }
@@ -107,14 +107,15 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       modelo.clear();
       npc = criarNpc(tipoDoModelo);
       modelo.add(npc.modelo);
-      informacao.textContent = contarTriangulos(modelo) + ' triângulos · ' + tipoDoModelo;
+      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' + tipoDoModelo;
       document.getElementById('botaoAnimacao').textContent = 'Falar';
       return;
     }
     juntas = montarPersonagem(modelo, aparencia, { expressao: EXPRESSOES[indiceDaExpressao] });
     const categoriaDoCabelo = CATEGORIAS_DE_APARENCIA.find((categoria) => categoria.id === 'cabelo');
     const nomeDoCabelo = categoriaDoCabelo.opcoes.find((opcao) => opcao.id === aparencia.cabelo).nome;
-    informacao.textContent = contarTriangulos(modelo) + ' triângulos · cabelo: ' + nomeDoCabelo;
+    informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) +
+      ' do contorno) · cabelo: ' + nomeDoCabelo;
   }
 
   function trocarCabelo(passo) {

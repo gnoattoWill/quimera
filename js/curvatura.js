@@ -21,8 +21,16 @@ export function definirCentroDaCurvatura(centroX, centroZ, direcaoX = 0, direcao
   if (comprimento > 0.0001) uniformeDaDirecao.value.set(direcaoX / comprimento, direcaoZ / comprimento);
 }
 
-// Muda o código do shader (dentro de um onBeforeCompile) para curvar o mundo.
-// Separado para outros efeitos (estiloDeDesenho.js) poderem somar as mudanças deles.
+// Troca o cálculo de posição do material para curvar o mundo.
+// Chame uma vez ao criar cada material.
+export function aplicarCurvaturaDoMundo(material) {
+  material.onBeforeCompile = curvarShader;
+  // Todos os materiais curvados reaproveitam o mesmo programa compilado
+  material.customProgramCacheKey = () => 'curvaturaDoMundo';
+  return material;
+}
+
+// A mudança no shader, separada para poder juntar com outras (ex.: contornoEscondido.js)
 export function curvarShader(shader) {
   shader.uniforms.centroDaCurvatura = uniformeDoCentro;
   shader.uniforms.direcaoDaCurvatura = uniformeDaDirecao;
@@ -48,15 +56,6 @@ export function curvarShader(shader) {
       gl_Position = projectionMatrix * mvPosition;
       `
     );
-}
-
-// Troca o cálculo de posição do material para curvar o mundo.
-// Chame uma vez ao criar cada material.
-export function aplicarCurvaturaDoMundo(material) {
-  material.onBeforeCompile = curvarShader;
-  // Todos os materiais curvados reaproveitam o mesmo programa compilado
-  material.customProgramCacheKey = () => 'curvaturaDoMundo';
-  return material;
 }
 
 // Atalho: cria um material Lambert já curvado e com sombreado chapado

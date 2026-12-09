@@ -29,7 +29,6 @@ import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { NOMES_DOS_ITENS } from './itens.js';
 import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
-import { criarBotaoDoMatcap, painelDoMatcapEstaAberto, fecharPainelDoMatcap } from './configuracoesDoMatcap.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada } from './escalada.js';
 import {
@@ -107,7 +106,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
-  criarBotaoDoMatcap(hud, 'naMissao'); // ⚙ configurações do desenho (pausa enquanto aberto)
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const textoDaVida = document.getElementById('textoDaVida');
   const preenchimentoDaStamina = document.getElementById('preenchimentoDaStamina');
@@ -279,7 +277,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
-      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, entregarItens, lerProgresso: () => progressoDaMissao };
+      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, entregarItens, mostrarArma: (tipo) => mostraDeItem.comecarComArma(jogador, mapa.cena, tipo, OPCOES_DOS_MAPAS, tipo), lerProgresso: () => progressoDaMissao };
     }
   }
   document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
@@ -677,7 +675,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       // Fim da missão (provisório: o botão Voltar ao HUB): a coleta vai para o inventário
       estaAtiva = false;
       mostraDeItem.parar(jogador);
-      fecharPainelDoMatcap();
       guiaDoTutorial.parar();
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       guardarDurabilidadeDasArmas(); // o desgaste das armas fica no save (GDD 9.7)
@@ -696,8 +693,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
 
     atualizar(segundosDoQuadro) {
-      // Configurações do desenho abertas: o jogo pausa (a tela continua desenhando)
-      if (painelDoMatcapEstaAberto()) return;
       // Mostrando um item: o jogo pausa; só o personagem (com o item) e a câmera se mexem
       if (mostraDeItem.estaMostrando()) {
         animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDoQuadro, 0);
@@ -790,12 +785,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
     // Gestos da missão (sempre modo de ataque, GDD 5.2)
     aoTocar() {
-      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando() || painelDoMatcapEstaAberto()) return;
+      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       tentarAtacar(combate, jogador);
       guiaDoTutorial.avisarGolpe(Boolean(combate.alvoTravado));
     },
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
-      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando() || painelDoMatcapEstaAberto()) return;
+      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       if (nomeDaDirecao === 'cima') {
         if (travarMiraNoMaisPerto(combate, jogador, alvosDaMira)) {
           mostrarAvisoDeGesto('Mira travada');
@@ -814,7 +809,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // Segurar o dedo parado (decisão do dono): recarrega a pistola e o canhão; se não houver
     // nada para recarregar, ataque pesado (GDD 9.1 e 5.2)
     aoSegurar() {
-      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando() || painelDoMatcapEstaAberto()) return;
+      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       const resultado = recarregarArmas(combate);
       if (resultado === 'recarregou') mostrarAvisoDeGesto(AVISOS_DA_RECARGA.recarregou);
       else tentarAtaquePesado(combate, jogador);

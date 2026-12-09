@@ -5,13 +5,16 @@
 // enorme em forma de bandeira. Toque steampunk: pulseiras de latão nos punhos.
 //
 // Modelo segundo o MODELAGEM.md: vértices à mão (anéis facetados), polígonos-folha em crina,
-// rabo, orelhas e faixa, MatCap, olhos que brilham.
+// rabo, orelhas e faixa, contorno grosso, toon de 2 tons, olhos que brilham.
 // Olha para +z. Cerca de 2,7 m de altura curvado.
 //
 // Juntas: quadril, tronco, pescoco, cabeca, lingua, cauda, ombro/cotovelo/mao de cada lado,
 // perna/joelho/pe de cada lado.
 import * as THREE from 'three';
-import { obterMaterial, adicionarPecaFacetada, adicionarFolhaPlana, criarJunta } from './personagem.js';
+import {
+  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta,
+  CONTORNO_DA_CABECA, CONTORNO_DO_CORPO, CONTORNO_DAS_MAOS_E_BOTAS, CONTORNO_DOS_DETALHES,
+} from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMachucados } from './efeitosDoChefe.js';
 
@@ -181,40 +184,40 @@ export function criarModeloDoCapelobo(opcoes = {}) {
 
   const quadril = criarJunta(0, ALTURA_DO_QUADRIL, 0);
   modelo.add(quadril);
-  adicionarPecaFacetada(quadril, 'capelobo-bacia', criarBacia, pelo);
+  adicionarPecaComContorno(quadril, 'capelobo-bacia', criarBacia, pelo, opcoes, CONTORNO_DO_CORPO);
 
   // Rabo de bandeira
   const cauda = criarJunta(0, 0.05, -0.25);
-  adicionarFolhaPlana(cauda, 'capelobo-rabo-em-pe', PONTOS_DO_RABO_EM_PE, pelo);
-  adicionarFolhaPlana(cauda, 'capelobo-rabo-deitado', PONTOS_DO_RABO_DEITADO, peloClaro);
-  PONTOS_DA_FRANJA.forEach((pontos, indice) => adicionarFolhaPlana(cauda, 'capelobo-franja-' + indice, pontos, crina));
+  adicionarFolhaComContorno(cauda, 'capelobo-rabo-em-pe', PONTOS_DO_RABO_EM_PE, pelo, opcoes, 1.1, [0.01, 0, 0]);
+  adicionarFolhaComContorno(cauda, 'capelobo-rabo-deitado', PONTOS_DO_RABO_DEITADO, peloClaro, opcoes, 1.1, [0, -0.01, 0]);
+  PONTOS_DA_FRANJA.forEach((pontos, indice) => adicionarFolhaComContorno(cauda, 'capelobo-franja-' + indice, pontos, crina, opcoes, 1.25, [0.008, 0, 0]));
   quadril.add(cauda);
 
   // Tronco curvado com faixa, crina e corcunda
   const tronco = criarJunta(0, 0.1, 0);
   quadril.add(tronco);
-  adicionarPecaFacetada(tronco, 'capelobo-tronco', criarTronco, pelo);
+  adicionarPecaComContorno(tronco, 'capelobo-tronco', criarTronco, pelo, opcoes, CONTORNO_DO_CORPO);
   for (const lado of [-1, 1]) {
-    adicionarFolhaPlana(tronco, 'capelobo-borda-da-faixa-' + lado, criarPontosDaFaixa(lado, 0.16, 0.008), obterMaterial(COR_DA_BORDA_DA_FAIXA, opcoes));
-    adicionarFolhaPlana(tronco, 'capelobo-faixa-' + lado, criarPontosDaFaixa(lado, 0.0, 0.016), obterMaterial(COR_DA_FAIXA, opcoes));
+    adicionarFolhaComContorno(tronco, 'capelobo-borda-da-faixa-' + lado, criarPontosDaFaixa(lado, 0.16, 0.008), obterMaterial(COR_DA_BORDA_DA_FAIXA, opcoes), opcoes, 1.0);
+    adicionarFolhaComContorno(tronco, 'capelobo-faixa-' + lado, criarPontosDaFaixa(lado, 0.0, 0.016), obterMaterial(COR_DA_FAIXA, opcoes), opcoes, 1.0);
   }
-  PONTOS_DA_CRINA.forEach((pontos, indice) => adicionarFolhaPlana(tronco, 'capelobo-crina-' + indice, pontos, crina));
+  PONTOS_DA_CRINA.forEach((pontos, indice) => adicionarFolhaComContorno(tronco, 'capelobo-crina-' + indice, pontos, crina, opcoes, 1.25, [0.008, 0, 0]));
 
   // Pescoço, cabeça, olhos, orelhas e língua
   const pescoco = criarJunta(0, 1.08, 0.04);
   tronco.add(pescoco);
-  adicionarPecaFacetada(pescoco, 'capelobo-pescoco', criarPescoco, pelo);
+  adicionarPecaComContorno(pescoco, 'capelobo-pescoco', criarPescoco, pelo, opcoes, CONTORNO_DO_CORPO);
   const cabeca = criarJunta(0, 0.26, 0.06);
   pescoco.add(cabeca);
-  adicionarPecaFacetada(cabeca, 'capelobo-cabeca', criarCabeca, obterMaterial(COR_DO_FOCINHO, opcoes));
-  adicionarPecaFacetada(cabeca, 'capelobo-anel-do-focinho', criarAnelDoFocinho, latao);
+  adicionarPecaComContorno(cabeca, 'capelobo-cabeca', criarCabeca, obterMaterial(COR_DO_FOCINHO, opcoes), opcoes, CONTORNO_DA_CABECA);
+  adicionarPecaComContorno(cabeca, 'capelobo-anel-do-focinho', criarAnelDoFocinho, latao, opcoes, CONTORNO_DOS_DETALHES);
   for (const lado of [-1, 1]) {
     // Olhos pequenos que brilham no escuro
-    adicionarFolhaPlana(cabeca, 'capelobo-olho-' + lado, criarPontosDoOlho(lado), obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: COR_DOS_OLHOS }));
-    adicionarFolhaPlana(cabeca, 'capelobo-orelha-' + lado, criarPontosDaOrelha(lado), pelo);
+    adicionarFolhaComContorno(cabeca, 'capelobo-olho-' + lado, criarPontosDoOlho(lado), obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: COR_DOS_OLHOS }), opcoes, 1.35, [-lado * 0.006, 0, 0]);
+    adicionarFolhaComContorno(cabeca, 'capelobo-orelha-' + lado, criarPontosDaOrelha(lado), pelo, opcoes, 1.25, [0, 0, -0.008]);
   }
   const lingua = criarJunta(0, -0.08, 0.86);
-  adicionarPecaFacetada(lingua, 'capelobo-lingua', criarLingua, obterMaterial(COR_DA_LINGUA, opcoes));
+  adicionarPecaComContorno(lingua, 'capelobo-lingua', criarLingua, obterMaterial(COR_DA_LINGUA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   lingua.visible = false;
   cabeca.add(lingua);
 
@@ -224,15 +227,15 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   const maos = [];
   for (const lado of [-1, 1]) {
     const ombro = criarJunta(lado * 0.52, 0.82, 0);
-    adicionarPecaFacetada(ombro, 'capelobo-braco', criarBraco, pelo);
+    adicionarPecaComContorno(ombro, 'capelobo-braco', criarBraco, pelo, opcoes, CONTORNO_DO_CORPO);
     const cotovelo = criarJunta(0, -0.66, 0);
-    adicionarPecaFacetada(cotovelo, 'capelobo-antebraco', criarAntebraco, pelo);
-    adicionarPecaFacetada(cotovelo, 'capelobo-pulseira', criarPulseira, latao);
+    adicionarPecaComContorno(cotovelo, 'capelobo-antebraco', criarAntebraco, pelo, opcoes, CONTORNO_DO_CORPO);
+    adicionarPecaComContorno(cotovelo, 'capelobo-pulseira', criarPulseira, latao, opcoes, CONTORNO_DOS_DETALHES);
     const mao = criarJunta(0, -0.7, 0);
-    adicionarPecaFacetada(mao, 'capelobo-palma', criarPalma, peloClaro);
+    adicionarPecaComContorno(mao, 'capelobo-palma', criarPalma, peloClaro, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
     for (const [posicaoX, comprimento] of GARRAS_DA_MAO) {
       const garra = criarJunta(posicaoX, -0.2, 0.02);
-      adicionarPecaFacetada(garra, 'capelobo-garra-' + comprimento, () => criarGeometriaDaGarra(comprimento), osso);
+      adicionarPecaComContorno(garra, 'capelobo-garra-' + comprimento, () => criarGeometriaDaGarra(comprimento), osso, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
       mao.add(garra);
     }
     cotovelo.add(mao);
@@ -249,12 +252,12 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   const pes = [];
   for (const lado of [-1, 1]) {
     const perna = criarJunta(lado * 0.27, -0.05, 0);
-    adicionarPecaFacetada(perna, 'capelobo-coxa', criarCoxa, pelo);
+    adicionarPecaComContorno(perna, 'capelobo-coxa', criarCoxa, pelo, opcoes, CONTORNO_DO_CORPO);
     const joelho = criarJunta(0, -0.5, 0);
-    adicionarPecaFacetada(joelho, 'capelobo-canela', criarCanela, pelo);
+    adicionarPecaComContorno(joelho, 'capelobo-canela', criarCanela, pelo, opcoes, CONTORNO_DO_CORPO);
     const pe = criarJunta(0, -0.5, 0);
-    adicionarPecaFacetada(pe, 'capelobo-pe', criarPe, peloClaro);
-    PONTOS_DAS_UNHAS_DO_PE.forEach((pontos, indice) => adicionarFolhaPlana(pe, 'capelobo-unha-do-pe-' + indice, pontos, osso));
+    adicionarPecaComContorno(pe, 'capelobo-pe', criarPe, peloClaro, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
+    PONTOS_DAS_UNHAS_DO_PE.forEach((pontos, indice) => adicionarFolhaComContorno(pe, 'capelobo-unha-do-pe-' + indice, pontos, osso, opcoes, 1.3, [0, -0.006, 0]));
     joelho.add(pe);
     perna.add(joelho);
     quadril.add(perna);
@@ -356,3 +359,4 @@ export function posarCapelobo(partes, {
   partes.lingua.visible = lingua > 0.02;
   partes.lingua.scale.set(1, 1, Math.max(0.01, lingua * ALCANCE_DA_LINGUA / ESCALA_DO_CAPELOBO));
 }
+

@@ -159,12 +159,18 @@ const vetorDaLargura = new THREE.Vector3();
 const vetorDoMeio = new THREE.Vector3();
 const vetorDaPonta = new THREE.Vector3();
 const direcaoNormalizada = new THREE.Vector3();
+const vetorDoContorno = new THREE.Vector3();
 
 // Mecha: folha alongada que sai do couro cabeludo e afina até a ponta, com uma curva.
 // base: onde nasce; direcao: para onde aponta; paraFora: direção que se afasta da cabeça
 // (a mecha se curva para esse lado, dando volume); curva: quanto ela se curva.
 // Adiciona 3 triângulos ao construtor (lista de mechas que vira uma geometria só).
-export function criarMecha(construtor, base, direcao, paraFora, comprimento, largura, curva = 0.2) {
+export function criarMecha(construtor, base, direcao, paraFora, comprimento, largura, curva = 0.2, construtorDoContorno = null) {
+  // Contorno: a mesma mecha, mais larga e mais comprida, um pouco para dentro (atrás dela)
+  if (construtorDoContorno) {
+    vetorDoContorno.copy(base).addScaledVector(paraFora, -0.014).addScaledVector(direcao, -0.016);
+    criarMecha(construtorDoContorno, vetorDoContorno, direcao, paraFora, comprimento * 1.12 + 0.02, largura * 1.5, curva);
+  }
   direcaoNormalizada.copy(direcao).normalize();
   vetorDaLargura.crossVectors(direcaoNormalizada, paraFora).normalize().multiplyScalar(largura / 2);
   // Meio da mecha: um pouco curvado para fora; ponta: mais curvada ainda
@@ -189,9 +195,30 @@ export function criarConstrutorDeMechas() {
   return construtor;
 }
 
+// ---------- Contorno (casco invertido) ----------
+//
+// Cópia da peça "inflada" para fora, desenhada só pelo lado de dentro (BackSide) em preto.
+// Como só as faces de trás aparecem, sobra uma borda preta em volta da peça: o contorno grosso.
+// Cada ponto anda na direção da MÉDIA das faces que se encontram nele; se cada face andasse
+// sozinha (faces separadas, como no visual facetado), o casco abriria frestas nas quinas.
+export function criarGeometriaDoContorno(geometria, espessura) {
+  const posicoes = geometria.attributes.position;
+  const normaisMedias = calcularNormaisDoContorno(geometria);
+  const novasPosicoes = new Float32Array(posicoes.count * 3);
+  for (let i = 0; i < posicoes.count; i++) {
+    novasPosicoes[i * 3] = posicoes.getX(i) + normaisMedias[i * 3] * espessura;
+    novasPosicoes[i * 3 + 1] = posicoes.getY(i) + normaisMedias[i * 3 + 1] * espessura;
+    novasPosicoes[i * 3 + 2] = posicoes.getZ(i) + normaisMedias[i * 3 + 2] * espessura;
+  }
+  const contorno = new THREE.BufferGeometry();
+  contorno.setAttribute('position', new THREE.BufferAttribute(novasPosicoes, 3));
+  contorno.computeVertexNormals();
+  return contorno;
+}
+
 // Direção (tamanho 1) em que cada ponto anda para inflar a peça: a média das normais de todas as
-// faces que se encontram naquele lugar (sem isso, o casco inflado abriria frestas nas quinas).
-// Usada pelo contorno do jogador escondido (contornoEscondido.js).
+// faces que se encontram naquele lugar. Usada pelo casco acima e pelo contorno do jogador
+// escondido (contornoEscondido.js, que infla no shader).
 export function calcularNormaisDoContorno(geometria) {
   if (!geometria.attributes.normal) geometria.computeVertexNormals();
   const posicoes = geometria.attributes.position;
@@ -218,6 +245,16 @@ export function calcularNormaisDoContorno(geometria) {
     normaisMedias[i * 3 + 2] = somaZ / tamanho;
   }
   return normaisMedias;
+}
+
+// Contorno de uma folha (sem espessura, o casco não funciona): cópia preta maior,
+// um pouco atrás da folha. deslocamentoParaTras: vetor [x, y, z] (atrás = longe de quem olha).
+export function criarGeometriaDoContornoDaFolha(pontos, aumento, deslocamentoParaTras) {
+  const centro = [0, 0, 0];
+  for (const ponto of pontos) for (let eixo = 0; eixo < 3; eixo++) centro[eixo] += ponto[eixo] / pontos.length;
+  const pontosAumentados = pontos.map((ponto) => ponto.map((valor, eixo) =>
+    centro[eixo] + (valor - centro[eixo]) * aumento + deslocamentoParaTras[eixo]));
+  return criarFolha(pontosAumentados);
 }
 
 // ---------- Utilidades ----------
@@ -247,10 +284,12 @@ export function juntarGeometrias(listaDeGeometriasEMatrizes) {
 }
 
 // Conta os triângulos de um objeto e de tudo dentro dele (para conferir o orçamento).
-export function contarTriangulos(objeto) {
+// contarContorno: false conta só o modelo; true conta só as peças de contorno.
+export function contarTriangulos(objeto, contarContorno = false) {
   let total = 0;
   objeto.traverse((filho) => {
     if (!filho.isMesh || !filho.visible) return;
+    if (Boolean(filho.userData.ehContorno) !== contarContorno) return;
     const geometria = filho.geometry;
     total += geometria.index ? geometria.index.count / 3 : geometria.attributes.position.count / 3;
   });

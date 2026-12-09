@@ -3,12 +3,16 @@
 // levanta o braço direito com o item em cima da mão, a câmera chega perto dele e depois volta.
 // Nada cai mais no chão: o item vai direto para a coleta.
 //
-// Uso: const mostra = criarMostraDeItem(); mostra.comecar(jogador, cena, modelo, texto);
+// As armas que o personagem carrega somem durante a mostra (decisão do dono). Se o item for uma
+// arma, ela vai para a mão direita, segurada como sempre, e é mostrada para a câmera.
+//
+// Uso: const mostra = criarMostraDeItem(); mostra.comecar(jogador, cena, modelo, texto)
+// (ou mostra.comecarComArma(jogador, cena, tipoDaArma, opcoes, texto));
 // a cada quadro, mostra.atualizar(segundos, jogador) (depois da animação normal do corpo) e,
 // depois de posicionar a câmera, mostra.aproximarCamera(camera, jogador).
 import * as THREE from 'three';
 import { aplicarPoseMostrandoItem } from './animacaoDoPersonagem.js';
-import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
+import { criarModeloDaArma } from './armas.js';
 import { criarModeloDoItem } from './modelosDosItens.js';
 
 export const DURACAO_DE_MOSTRAR_ITEM = 1.6; // segundos
@@ -16,10 +20,10 @@ const TEMPO_PARA_APROXIMAR = 0.35;
 const TEMPO_PARA_AFASTAR = 0.4;
 const DISTANCIA_DA_CAMERA_PERTO = 2.6; // metros na frente do personagem
 const ALTURA_DA_CAMERA_PERTO = 1.7;
+const DISTANCIA_DA_CAMERA_PARA_ARMA = 3.6; // arma é comprida: a câmera fica um pouco mais longe
 const ALTURA_PARA_OLHAR = 1.35;
 const ALTURA_DO_ITEM_SOBRE_A_MAO = 0.28;
 const TAMANHO_DO_ITEM = 1.6; // os itens têm ~30 cm: aumenta para aparecer bem
-const TAMANHO_DA_ARMA = 1;
 const VELOCIDADE_DE_GIRO_DO_ITEM = 2.5; // radianos por segundo
 
 // Texto embaixo do personagem ("+2 Sucata")
@@ -34,19 +38,26 @@ const posicaoPerto = new THREE.Vector3();
 const alvoPerto = new THREE.Vector3();
 const alvoNormal = new THREE.Vector3();
 const direcaoDaCamera = new THREE.Vector3();
+const PONTA_DA_ARMA = new THREE.Vector3(0, -1, 0); // a ponta (lâmina, cano) de toda arma, na montagem
+const direcaoDaPonta = new THREE.Vector3();
+const direcaoDesejada = new THREE.Vector3();
+const giroDoPulso = new THREE.Quaternion();
+const giroDoPai = new THREE.Quaternion();
+const SEM_GIRO = new THREE.Quaternion();
+const giroNoBraco = new THREE.Quaternion();
 
-// Arma deitada na diagonal (como nas miniaturas), centralizada
-export function criarModeloDaArmaParaMostrar(tipo, opcoes) {
-  const modelo = new THREE.Group();
-  const deitada = new THREE.Group();
-  deitada.rotation.z = 0.9;
-  const arma = criarModeloDaArma(tipo, opcoes);
-  if (TIPOS_DE_ARMA[tipo].giro === 0) arma.rotation.y = -Math.PI / 2; // pistola e canhão de perfil
-  else arma.position.y = 0.27; // facões: o meio da lâmina no centro
-  deitada.add(arma);
-  modelo.add(deitada);
-  modelo.userData.ehArma = true;
-  return modelo;
+// Esconde as armas das mãos; devolve a lista para mostrar de novo no fim
+function esconderArmasDasMaos(juntas) {
+  const escondidas = [];
+  for (const encaixe of [juntas.encaixeDaMaoDireita, juntas.encaixeDaMaoEsquerda]) {
+    for (const filho of encaixe.children) {
+      if (filho.userData.ehArma && filho.visible) {
+        filho.visible = false;
+        escondidas.push(filho);
+      }
+    }
+  }
+  return escondidas;
 }
 
 // Modelo de um item do inventário para mostrar (com a curvatura do mundo, como o cenário)
@@ -55,8 +66,8 @@ export function criarModeloDoItemParaMostrar(tipo, opcoes) {
 }
 
 export function criarMostraDeItem() {
-  const fila = []; // { modelo, texto } esperando a vez
-  let atual = null; // { modelo, texto, tempo, cena }
+  const fila = []; // { modelo, tipoDaArma, opcoesDaArma, texto, cena } esperando a vez
+  let atual = null; // o da fila que está sendo mostrado, com tempo, juntas e o que foi trocado
 
   function comecarProximo(jogador) {
     atual = fila.shift() || null;
@@ -65,8 +76,20 @@ export function criarMostraDeItem() {
       return;
     }
     atual.tempo = 0;
-    atual.modelo.scale.setScalar(0);
-    atual.cena.add(atual.modelo);
+    atual.juntas = jogador.juntas;
+    atual.armasEscondidas = esconderArmasDasMaos(jogador.juntas);
+    if (atual.tipoDaArma) {
+      // A arma mostrada vai para a mão direita, como quando está equipada. A arma de 2 mãos
+      // não puxa a mão esquerda para o cabo (o braço esquerdo fica livre na pose).
+      atual.armaNaMao = criarModeloDaArma(atual.tipoDaArma, atual.opcoesDaArma, 'direita');
+      jogador.juntas.encaixeDaMaoDireita.add(atual.armaNaMao);
+      atual.armaDeDuasMaosAntes = jogador.juntas.armaDeDuasMaos;
+      jogador.juntas.armaDeDuasMaos = null;
+      atual.giroDoPulsoAntes = jogador.juntas.encaixeDaMaoDireita.quaternion.clone();
+    } else {
+      atual.modelo.scale.setScalar(0);
+      atual.cena.add(atual.modelo);
+    }
     textoDoItem.textContent = atual.texto;
     textoDoItem.hidden = false;
     textoDoItem.classList.remove('aparecendo');
@@ -83,12 +106,45 @@ export function criarMostraDeItem() {
     return chegando * voltando;
   }
 
+  // Gira o pulso (a arma continua presa na mão como sempre) até a ponta apontar para cima,
+  // um pouco para a câmera. Vale para qualquer arma: todas têm a ponta no mesmo eixo.
+  function virarPontaDaArmaParaCima(jogador, peso, anguloParaACamera) {
+    const pulso = jogador.juntas.encaixeDaMaoDireita;
+    pulso.quaternion.copy(atual.giroDoPulsoAntes);
+    jogador.modelo.updateMatrixWorld(true);
+    direcaoDaPonta.copy(PONTA_DA_ARMA).transformDirection(atual.armaNaMao.userData.pecas.matrixWorld);
+    direcaoDesejada.set(Math.sin(anguloParaACamera) * 0.35, 1, Math.cos(anguloParaACamera) * 0.35).normalize();
+    // Giro no mundo que leva a ponta à direção desejada, passado para o espaço do braço
+    giroDoPulso.setFromUnitVectors(direcaoDaPonta, direcaoDesejada);
+    giroDoPulso.slerp(SEM_GIRO, 1 - peso);
+    pulso.parent.getWorldQuaternion(giroDoPai);
+    giroNoBraco.copy(giroDoPai).invert().multiply(giroDoPulso).multiply(giroDoPai);
+    pulso.quaternion.premultiply(giroNoBraco);
+  }
+
+  // Desfaz o que a mostra trocou (armas escondidas, arma na mão, item na cena)
+  function terminarAtual(jogador) {
+    if (atual.modelo) atual.cena.remove(atual.modelo);
+    for (const arma of atual.armasEscondidas) arma.visible = true;
+    if (atual.armaNaMao) {
+      atual.armaNaMao.removeFromParent();
+      atual.juntas.encaixeDaMaoDireita.quaternion.copy(atual.giroDoPulsoAntes);
+      if (atual.juntas === jogador?.juntas) atual.juntas.armaDeDuasMaos = atual.armaDeDuasMaosAntes;
+    }
+  }
+
   return {
     estaMostrando: () => atual !== null,
 
     // Põe um item na fila (mostra na hora se não houver outro)
     comecar(jogador, cena, modelo, texto) {
-      fila.push({ modelo, texto, cena });
+      fila.push({ modelo, tipoDaArma: null, texto, cena });
+      if (!atual) comecarProximo(jogador);
+    },
+
+    // Mostra uma arma na mão direita (Baú e Ferreiro)
+    comecarComArma(jogador, cena, tipoDaArma, opcoesDaArma, texto) {
+      fila.push({ modelo: null, tipoDaArma, opcoesDaArma, texto, cena });
       if (!atual) comecarProximo(jogador);
     },
 
@@ -103,17 +159,19 @@ export function criarMostraDeItem() {
       const diferenca = Math.atan2(Math.sin(anguloParaACamera - jogador.anguloDoCorpoAntesDeMostrar), Math.cos(anguloParaACamera - jogador.anguloDoCorpoAntesDeMostrar));
       jogador.anguloDoCorpo = jogador.anguloDoCorpoAntesDeMostrar + diferenca * virada;
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;
-      aplicarPoseMostrandoItem(jogador.juntas, proximidade);
-      // O item flutua em cima da mão direita, crescendo e girando
-      jogador.modelo.updateMatrixWorld(true);
-      jogador.juntas.encaixeDaMaoDireita.getWorldPosition(posicaoDaMao);
-      atual.modelo.position.copy(posicaoDaMao);
-      atual.modelo.position.y += ALTURA_DO_ITEM_SOBRE_A_MAO;
-      const tamanho = atual.modelo.userData.ehArma ? TAMANHO_DA_ARMA : TAMANHO_DO_ITEM;
-      atual.modelo.scale.setScalar(tamanho * Math.min(1, atual.tempo / 0.25) * (0.3 + 0.7 * proximidade));
-      atual.modelo.rotation.y = atual.tempo * VELOCIDADE_DE_GIRO_DO_ITEM;
+      aplicarPoseMostrandoItem(jogador.juntas, proximidade, Boolean(atual.tipoDaArma));
+      if (atual.armaNaMao) virarPontaDaArmaParaCima(jogador, proximidade, anguloParaACamera);
+      if (atual.modelo) {
+        // O item flutua em cima da mão direita, crescendo e girando
+        jogador.modelo.updateMatrixWorld(true);
+        jogador.juntas.encaixeDaMaoDireita.getWorldPosition(posicaoDaMao);
+        atual.modelo.position.copy(posicaoDaMao);
+        atual.modelo.position.y += ALTURA_DO_ITEM_SOBRE_A_MAO;
+        atual.modelo.scale.setScalar(TAMANHO_DO_ITEM * Math.min(1, atual.tempo / 0.25) * (0.3 + 0.7 * proximidade));
+        atual.modelo.rotation.y = atual.tempo * VELOCIDADE_DE_GIRO_DO_ITEM;
+      }
       if (atual.tempo >= DURACAO_DE_MOSTRAR_ITEM) {
-        atual.cena.remove(atual.modelo);
+        terminarAtual(jogador);
         jogador.anguloDoCorpo = jogador.anguloDoCorpoAntesDeMostrar;
         jogador.modelo.rotation.y = jogador.anguloDoCorpo;
         comecarProximo(jogador);
@@ -128,10 +186,11 @@ export function criarMostraDeItem() {
       const posicao = jogador.modelo.position;
       // Na frente do personagem, na direção da câmera de sempre
       const anguloDaCamera = Math.atan2(camera.position.x - posicao.x, camera.position.z - posicao.z);
+      const distancia = atual.tipoDaArma ? DISTANCIA_DA_CAMERA_PARA_ARMA : DISTANCIA_DA_CAMERA_PERTO;
       posicaoPerto.set(
-        posicao.x + Math.sin(anguloDaCamera) * DISTANCIA_DA_CAMERA_PERTO,
+        posicao.x + Math.sin(anguloDaCamera) * distancia,
         posicao.y + ALTURA_DA_CAMERA_PERTO,
-        posicao.z + Math.cos(anguloDaCamera) * DISTANCIA_DA_CAMERA_PERTO
+        posicao.z + Math.cos(anguloDaCamera) * distancia
       );
       alvoPerto.set(posicao.x, posicao.y + ALTURA_PARA_OLHAR, posicao.z);
       camera.getWorldDirection(direcaoDaCamera);
@@ -143,10 +202,9 @@ export function criarMostraDeItem() {
     // Para tudo (ao sair da tela)
     parar(jogador) {
       if (atual) {
-        atual.cena.remove(atual.modelo);
+        terminarAtual(jogador);
         if (jogador) jogador.anguloDoCorpo = jogador.anguloDoCorpoAntesDeMostrar;
       }
-      for (const item of fila) item.cena.remove(item.modelo);
       fila.length = 0;
       atual = null;
       textoDoItem.hidden = true;

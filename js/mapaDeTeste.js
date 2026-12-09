@@ -4,12 +4,12 @@
 // - é uma ilha (água em volta), com pedras espalhadas;
 // - seriemas (etapa 10): mobs pequenos que patrulham, perseguem, bicam, fogem e deixam carne;
 // - pontos de coleta (etapa 14): sucata de latão, erva medicinal e fungo de árvore.
-// Modelos segundo o MODELAGEM.md: vértices à mão e MatCap.
+// Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
 import { anelRedondo, criarPecaPorAneis, criarFolha } from './geometriaFacetada.js';
 import { adicionarCeuDoCerrado, COR_DO_HORIZONTE_DO_CERRADO } from './ceu.js';
 import { OPCOES_DOS_MAPAS, criarCenaDoMapa, criarChao, adicionarPedras, adicionarAguaEmVolta } from './cenario.js';
-import { obterMaterial, adicionarPecaFacetada, criarPeca, obterGeometria } from './personagem.js';
+import { obterMaterial, adicionarPecaComContorno, criarPeca, obterGeometria, CONTORNO_DO_CORPO } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarPontosDeColeta } from './materiais.js';
 
@@ -108,10 +108,10 @@ function criarBonecoDeTreino(x, z) {
   const madeira = obterMaterial(0x7a5030, OPCOES_DO_MAPA);
   const pano = obterMaterial(0xc8a868, OPCOES_DO_MAPA);
   const corpo = new THREE.Group(); // a parte que balança (presa no pé do poste)
-  adicionarPecaFacetada(corpo, 'bonecoPoste', criarPoste, madeira);
-  adicionarPecaFacetada(corpo, 'bonecoSaco', criarSaco, pano);
-  adicionarPecaFacetada(corpo, 'bonecoCabeca', criarCabecaDoBoneco, pano);
-  adicionarPecaFacetada(corpo, 'bonecoTrave', criarTrave, madeira);
+  adicionarPecaComContorno(corpo, 'bonecoPoste', criarPoste, madeira, OPCOES_DO_MAPA, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(corpo, 'bonecoSaco', criarSaco, pano, OPCOES_DO_MAPA, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(corpo, 'bonecoCabeca', criarCabecaDoBoneco, pano, OPCOES_DO_MAPA, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(corpo, 'bonecoTrave', criarTrave, madeira, OPCOES_DO_MAPA, CONTORNO_DO_CORPO);
   grupo.add(corpo);
 
   const balanco = { anguloX: 0, anguloZ: 0, velocidadeX: 0, velocidadeZ: 0, pulinho: 0 };
@@ -167,7 +167,7 @@ function criarGeometriaDosEspinhos() {
 function criarArmadilha(x, z) {
   const grupo = new THREE.Group();
   grupo.position.set(x, 0, z);
-  adicionarPecaFacetada(grupo, 'armadilhaChapa', criarChapa, obterMaterial(0x4a4a52, OPCOES_DO_MAPA));
+  adicionarPecaComContorno(grupo, 'armadilhaChapa', criarChapa, obterMaterial(0x4a4a52, OPCOES_DO_MAPA), OPCOES_DO_MAPA, CONTORNO_DO_CORPO);
   const espinhos = new THREE.Group();
   const materialDoEspinho = obterMaterial(0xd8d0c8, OPCOES_DO_MAPA);
   for (const geometria of obterGeometria('espinhosDaArmadilha', criarGeometriaDosEspinhos)) {

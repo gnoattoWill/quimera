@@ -424,9 +424,16 @@ const POSE_MOSTRANDO_ITEM = [
   ['ombroEsquerdo', 'z', 0.45], ['cotoveloEsquerdo', 'x', -1.3],
   ['tronco', 'x', -0.12], ['cabeca', 'x', -0.15],
 ];
-export function aplicarPoseMostrandoItem(partes, peso) {
+// Mostrando uma arma: o braço direito sobe pelo lado e vem um pouco para a frente, com a lâmina em pé, como quem
+// apresenta a arma para a câmera (segurada do jeito de sempre, na mão direita).
+const POSE_MOSTRANDO_ARMA = [
+  ['ombroDireito', 'x', 0], ['ombroDireito', 'z', -1.6], ['ombroDireito', 'y', 1.0], ['cotoveloDireito', 'x', 0],
+  ['ombroEsquerdo', 'z', 0.45], ['cotoveloEsquerdo', 'x', -1.3],
+  ['tronco', 'x', -0.08], ['cabeca', 'x', -0.1],
+];
+export function aplicarPoseMostrandoItem(partes, peso, ehArma = false) {
   if (!partes || peso <= 0) return;
-  for (const [nomeDaJunta, eixo, angulo] of POSE_MOSTRANDO_ITEM) {
+  for (const [nomeDaJunta, eixo, angulo] of (ehArma ? POSE_MOSTRANDO_ARMA : POSE_MOSTRANDO_ITEM)) {
     const rotacao = partes[nomeDaJunta].rotation;
     rotacao[eixo] += (angulo - rotacao[eixo]) * peso;
   }

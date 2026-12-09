@@ -4,11 +4,11 @@
 // - toco com cogumelos -> Cogumelo de força.
 // O jogador bate neles (como nos bonecos). No último golpe o ponto some e o material vai direto
 // para a coleta, com a animação de mostrar o item (mostrarItem.js).
-// Modelos segundo o MODELAGEM.md: vértices à mão e MatCap.
+// Modelos segundo o MODELAGEM.md: vértices à mão, toon de 2 tons e contorno preto.
 import * as THREE from 'three';
 import { obterAlturaDoChao } from './terreno.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { obterMaterial, adicionarPecaFacetada, adicionarFolhaPlana } from './personagem.js';
+import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { criarModeloDoItem } from './modelosDosItens.js';
 
 const COR_DO_LATAO = 0xd8a23a;
@@ -47,8 +47,8 @@ const PONTOS_DA_FOLHA_DO_TUFO = [[0, 0, 0], [0.12, 0.25, 0.2], [0, 0.6, 0.35], [
 function criarMonteDeSucata(opcoes) {
   const modelo = new THREE.Group();
   const corpo = new THREE.Group();
-  adicionarPecaFacetada(corpo, 'ponto-monte', criarGeometriaDoMonte, obterMaterial(COR_DO_LATAO_VELHO, opcoes));
-  adicionarPecaFacetada(corpo, 'ponto-cano', criarCano, obterMaterial(COR_DO_LATAO, opcoes), -0.2, 0, 0.05);
+  adicionarPecaComContorno(corpo, 'ponto-monte', criarGeometriaDoMonte, obterMaterial(COR_DO_LATAO_VELHO, opcoes), opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(corpo, 'ponto-cano', criarCano, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES, -0.2, 0, 0.05);
   modelo.add(corpo);
   return { modelo, corpo };
 }
@@ -60,7 +60,7 @@ function criarTufoDeErva(opcoes) {
   for (let i = 0; i < QUANTIDADE_DE_FOLHAS; i++) {
     const folha = new THREE.Group();
     folha.rotation.y = (i / QUANTIDADE_DE_FOLHAS) * Math.PI * 2; // abrindo para todos os lados
-    adicionarFolhaPlana(folha, 'ponto-folha', PONTOS_DA_FOLHA_DO_TUFO, materialDaFolha);
+    adicionarFolhaComContorno(folha, 'ponto-folha', PONTOS_DA_FOLHA_DO_TUFO, materialDaFolha, opcoes);
     corpo.add(folha);
   }
   modelo.add(corpo);
@@ -70,7 +70,7 @@ function criarTufoDeErva(opcoes) {
 function criarTocoComCogumelos(opcoes) {
   const modelo = new THREE.Group();
   const corpo = new THREE.Group();
-  adicionarPecaFacetada(corpo, 'ponto-toco', criarToco, obterMaterial(COR_DA_MADEIRA, opcoes));
+  adicionarPecaComContorno(corpo, 'ponto-toco', criarToco, obterMaterial(COR_DA_MADEIRA, opcoes), opcoes, CONTORNO_DO_CORPO);
   // Dois cogumelos (o mesmo modelo do item) em cima do toco
   for (const [x, z, tamanho] of [[0.08, 0.05, 1.3], [-0.12, -0.06, 0.9]]) {
     const cogumelo = criarModeloDoItem('fungoDeArvore', opcoes);
