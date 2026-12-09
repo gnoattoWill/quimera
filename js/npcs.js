@@ -13,7 +13,7 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
-import { criarHarpia, animarHarpiaPousada } from './harpia.js';
+import { criarHarpia, animarHarpiaPousada, devolverAoPoleiro } from './harpia.js';
 
 const OPCOES = { usarCurvatura: true };
 
@@ -195,9 +195,8 @@ function criarQuadroDeMissoes() {
   }
   // A águia-harpia pousada na travessa
   const harpia = criarHarpia(OPCOES);
-  harpia.modelo.position.set(0, 2.75, -0.12);
-  harpia.modelo.scale.setScalar(0.85);
-  modelo.add(harpia.modelo);
+  harpia.poleiro = { pai: modelo, posicao: new THREE.Vector3(0, 2.75, -0.12), escala: 0.95 };
+  devolverAoPoleiro(harpia);
   return {
     id: 'quadroDeMissoes', modelo, ehObjeto: true, alturaDoNome: 2.2, harpia,
     animarObjeto: (tempo) => animarHarpiaPousada(harpia, tempo),

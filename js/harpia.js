@@ -155,7 +155,8 @@ export function criarHarpia(opcoes = { usarCurvatura: true }) {
   }
 
   // índice 0 = x negativo = lado DIREITO da ave (ela olha para +z)
-  return { modelo, corpo, cabeca, asaDireita: asas[0], asaEsquerda: asas[1], pernas };
+  // poleiro: onde ela fica pousada ({ pai, posicao, escala }), preenchido por quem a pousa
+  return { modelo, corpo, cabeca, asaDireita: asas[0], asaEsquerda: asas[1], pernas, estaVoando: false, poleiro: null };
 }
 
 let geometriaDoOlho = null;
@@ -170,8 +171,53 @@ function criarConeGuardado() {
   return geometriaDoOlho;
 }
 
+// Pousada: asas fechadas, corpo um pouco inclinado para a frente
+export function colocarPoseDePousada(harpia) {
+  harpia.corpo.rotation.set(0.12, 0, 0);
+  harpia.corpo.scale.set(1, 1, 1);
+  harpia.cabeca.rotation.set(0, 0, 0);
+  harpia.asaDireita.rotation.set(0.22, 0, -0.12);
+  harpia.asaEsquerda.rotation.set(0.22, 0, 0.12);
+}
+
+// Voando: asas abertas batendo. forcaDaBatida: 0 = planando, 1 = batendo forte.
+// inclinacao: quanto o corpo deita para a frente (negativo = freando, com o peito para cima).
+const BATIDAS_POR_SEGUNDO = 2.4;
+export function animarHarpiaVoando(harpia, tempo, forcaDaBatida = 1, inclinacao = 0.5) {
+  const batida = Math.sin(tempo * BATIDAS_POR_SEGUNDO * Math.PI * 2);
+  // A asa sai do ombro para baixo; girando em z ela abre para o lado (direita = -x)
+  harpia.asaDireita.rotation.set(0, 0, -(1.45 + 0.6 * batida * forcaDaBatida));
+  harpia.asaEsquerda.rotation.set(0, 0, 1.45 + 0.6 * batida * forcaDaBatida);
+  harpia.corpo.rotation.set(inclinacao, 0, 0);
+  harpia.corpo.scale.set(1, 1, 1);
+  harpia.cabeca.rotation.set(-inclinacao * 0.7, 0, 0); // a cabeça continua olhando para a frente
+}
+
+// Tira a harpia do poleiro e a põe solta na cena, no mesmo lugar do mundo (para voar)
+export function tirarDoPoleiro(harpia, cena) {
+  if (harpia.modelo.parent !== cena) cena.attach(harpia.modelo);
+  harpia.modelo.rotation.set(0, harpia.modelo.rotation.y, 0);
+  harpia.estaVoando = true;
+}
+
+// Devolve a harpia ao poleiro (ou a esconde, se ela não tiver poleiro, como nas missões)
+export function devolverAoPoleiro(harpia) {
+  harpia.estaVoando = false;
+  colocarPoseDePousada(harpia);
+  if (!harpia.poleiro) {
+    harpia.modelo.visible = false;
+    return;
+  }
+  const { pai, posicao, escala } = harpia.poleiro;
+  pai.add(harpia.modelo);
+  harpia.modelo.position.copy(posicao);
+  harpia.modelo.rotation.set(0, 0, 0);
+  harpia.modelo.scale.setScalar(escala);
+}
+
 // Pousada: respira devagar e, de vez em quando, vira a cabeça para olhar em volta
 export function animarHarpiaPousada(harpia, tempo) {
+  if (harpia.estaVoando) return;
   const respiracao = Math.sin(tempo * 1.6);
   harpia.corpo.scale.set(1 + 0.015 * respiracao, 1 + 0.01 * respiracao, 1 + 0.015 * respiracao);
   // Olhar em volta em "trancos", como as aves: a cabeça para num ângulo e depois pula para outro

@@ -872,6 +872,25 @@ export function aplicarPoseNoAr(partes, tempo, peso = 1) {
   misturar(partes.cabeca.rotation, 'x', 0.2, peso); // olha para o chão
 }
 
+// Carregado pela harpia (GDD 3.1): braços para cima segurando as pernas dela, pernas soltas
+// balançando. Por cima da pose parada.
+export function aplicarPoseCarregado(partes, tempo) {
+  if (!partes) return;
+  const balanco = Math.sin(tempo * 3.2);
+  partes.ombroDireito.rotation.set(-0.15, 0, -2.75);
+  partes.ombroEsquerdo.rotation.set(-0.15, 0, 2.75);
+  partes.cotoveloDireito.rotation.x = -0.3;
+  partes.cotoveloEsquerdo.rotation.x = -0.3;
+  partes.pernaDireita.rotation.x = 0.15 + 0.25 * balanco;
+  partes.pernaEsquerda.rotation.x = 0.15 - 0.25 * balanco;
+  partes.joelhoDireito.rotation.x = 0.35 + 0.15 * Math.max(0, balanco);
+  partes.joelhoEsquerdo.rotation.x = 0.35 + 0.15 * Math.max(0, -balanco);
+  partes.tornozeloDireito.rotation.x = 0.4; // pés apontando para baixo
+  partes.tornozeloEsquerdo.rotation.x = 0.4;
+  partes.tronco.rotation.x = 0.05;
+  partes.cabeca.rotation.x = 0.25; // olha para baixo
+}
+
 // Ataque aéreo: levanta a arma com as duas mãos bem acima da cabeça, encolhe as pernas e
 // mergulha; ao bater no chão, os braços descem de uma vez na frente e o tronco dobra.
 // - levantada (0 a 1): arma lá em cima (durante a descida);
