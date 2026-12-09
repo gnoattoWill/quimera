@@ -3,11 +3,10 @@
 // O desenho original só tem o andar 0; no editor dá para criar andares de cima (etapa 19).
 import { criarMapaDeGrade } from './mapaDeGrade.js';
 import { GRADE_PADRAO_DO_CERRADO, PONTOS_PADRAO_DO_CERRADO } from './gradePadraoDoCerrado.js';
-import { criarTexturasVazias } from './texturasDoMapa.js';
 
 export const ID_DO_MAPA_DO_CERRADO = 'cerrado';
 export const MAPA_ORIGINAL_DO_CERRADO = {
-  andares: [{ base: 0, linhas: GRADE_PADRAO_DO_CERRADO, texturas: criarTexturasVazias(GRADE_PADRAO_DO_CERRADO[0].length, GRADE_PADRAO_DO_CERRADO.length) }],
+  andares: [{ base: 0, linhas: GRADE_PADRAO_DO_CERRADO }],
   pontos: PONTOS_PADRAO_DO_CERRADO,
   temChefe: true,
 };

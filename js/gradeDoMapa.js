@@ -78,7 +78,7 @@ export const SIMBOLO_DA_RAMPA = ['^', '>', 'v', '<']; // por direção
 export const SIMBOLO_VAZIO = '-';
 export const SIMBOLO_DA_PONTE = '=';
 export const ESPESSURA_DO_ANDAR = 0.3; // metros: espessura da ponte e do fundo dos blocos
-export const MAXIMO_DE_ANDARES = 8; // contando o andar 0
+export const MAXIMO_DE_ANDARES = 3; // contando o andar 0 (decisão do dono: só 3 andares)
 export const BASE_MAXIMA_DOS_ANDARES = 60; // metros
 // Blocos que um andar de cima aceita
 export const BLOCOS_DOS_ANDARES = {
