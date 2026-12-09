@@ -17,13 +17,13 @@ import { IDS_DOS_NPCS } from './npcs.js';
 import { criarTelaDeMissao } from './telaDeMissao.js';
 import { criarTelaDoEditorDeMapa } from './telaDoEditorDeMapa.js';
 import { TESTE_DO_MAPA } from './missoes.js';
-import { iniciarPainelDoDesenvolvedor } from './painelDoDesenvolvedor.js';
+import { definirClaridadeDoMatcap } from './estiloDeDesenho.js';
 
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.19.3';
+const VERSAO_DO_JOGO = 'versão 0.19.4';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -35,7 +35,6 @@ document.getElementById('versaoDoJogo').textContent = VERSAO_DO_JOGO;
 const renderizador = criarRenderizador(canvas);
 prepararMiniaturas(renderizador); // imagens dos itens 3D para os menus (desenhadas quando forem usadas)
 carregarSaves();
-iniciarPainelDoDesenvolvedor(); // botão 🛠 dos efeitos visuais (só no modo de desenvolvedor)
 
 // ---------- Telas ----------
 // Cada tela tem: cena, camera, usaJoystick, entrar(), sair(), atualizar(segundos)
@@ -108,6 +107,7 @@ function trocarDeTela(novaTela, parametros = {}) {
   telaAtual = novaTela;
   definirJoystickHabilitado(novaTela.usaJoystick);
   ajustarAoTamanhoDaTela(renderizador, novaTela.camera);
+  definirClaridadeDoMatcap(1); // saiu de uma caverna? volta ao normal (o mapa escurece de novo se precisar)
   novaTela.entrar(parametros);
 }
 

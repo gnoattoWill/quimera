@@ -43,18 +43,17 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 **Problema a evitar:** traços finos somem ou viram um risco fraco quando o jogo renderiza em baixa resolução. Todo traço precisa ter **pelo menos 2–3 pixels na resolução de renderização**.
 
-**Contorno da silhueta (o traço principal)**
-- Use a técnica de **casco invertido (inverted hull)**: a malha empurrada para fora pelas normais, com material preto e `side: THREE.BackSide`. Isso desenha um contorno grosso em volta de cada peça. No jogo, o empurrão é feito **no shader** (`js/contorno.js`, `criarMalhaDoContorno`): use `adicionarPecaComContorno`, sem criar cópias à mão.
-- **Espessura variável**, para o traço ficar dinâmico: mais grosso na silhueta externa, na cabeça, no cabelo, nas mãos e nas botas; mais fino em detalhes pequenos.
+**Sem contorno nos modelos** (decisão do dono, versão 0.19.4)
+- Os modelos 3D não têm contorno preto (o casco invertido saiu do jogo). A forma tem que se ler pela **silhueta e pelas cores**: partes vizinhas com cores bem diferentes.
+- Use `adicionarPecaFacetada` e `adicionarFolhaPlana` (personagem.js) para montar as peças.
 - As pontas de mechas, espinhos e garras terminam **afinando em ponta**, como pincelada.
-- Polígonos-folha (cabelo, orelhas, capas) também recebem contorno nas bordas.
 
 **Linhas internas**
 - Linhas dentro do corpo (dobras de roupa, divisão de mechas, contorno de olhos e boca) são **pintadas na textura com traço grosso**, nunca com linhas de 1 px.
 
 **Cores e sombra**
 - Cores **chapadas e saturadas**, sem textura de ruído.
-- Sombra em **3 tons** (luz, meio-tom e sombra; decisão do dono), com troca seca, sombra puxando para roxo-azulado e luz de borda fraca. Use sempre `obterMaterial` (personagem.js), que aplica o shader `js/estiloDeDesenho.js`; não crie `MeshToonMaterial` à mão.
+- Sombreado **MatCap suave** (decisão do dono; sem toon): a luz vem de uma bolinha pintada gerada pelo jogo. Use sempre `obterMaterial` (personagem.js), que aplica o shader `js/estiloDeDesenho.js`; não crie materiais à mão.
 - **Degradês só em áreas grandes e escolhidas**, como cabelo que muda de cor da raiz à ponta (amarelo → rosa, azul → lilás), feitos por vertex colors.
 
 **Rosto e expressões**

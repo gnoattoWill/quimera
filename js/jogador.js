@@ -1,7 +1,6 @@
 // O personagem do jogador: aparência, movimento e colisão.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
-import { criarBordaDoJogadorEscondido } from './contorno.js';
 import { montarPersonagem } from './personagem.js';
 import { equiparArmasNoModelo } from './armas.js';
 import { seguirOChao } from './terreno.js';
@@ -13,9 +12,6 @@ const VELOCIDADE_DE_VIRAR = 12; // quão rápido o corpo gira para a direção d
 const RAIO_DO_JOGADOR = 0.4;
 const ALTURA_DE_OUTRO_ANDAR = 1.5; // metros: obstáculo mais alto ou mais baixo que isso não empurra
 const direcaoDoPasso = { frente: 1, lado: 0 };
-// Quando algo fica entre a câmera e o jogador, aparece só a borda dele, na cor de cada parte
-// (decisão do dono, no lugar da silhueta azul): ver contorno.js.
-
 export function criarJogador() {
   const modelo = new THREE.Group();
 
@@ -49,7 +45,6 @@ export function criarJogador() {
 export function vestirJogador(jogador, aparencia, armasEquipadas = null) {
   jogador.juntas = montarPersonagem(jogador.partesDoCorpo, aparencia, { usarCurvatura: true });
   equiparArmasNoModelo(jogador.juntas, armasEquipadas, { usarCurvatura: true });
-  if (jogador.mostraBordaEscondido) criarBordaDoJogadorEscondido(jogador.partesDoCorpo);
 }
 
 // Move o jogador conforme o joystick. A câmera não gira, então

@@ -1,8 +1,8 @@
 // Carne (GDD 10.1 e 12): o que os mobs deixam cair. Uma coxa de carne com osso,
-// feita segundo o MODELAGEM.md (anéis facetados, contorno grosso, toon de 2 tons).
+// feita segundo o MODELAGEM.md (anéis facetados, MatCap).
 // No chão ela gira e flutua (ver coleta.js).
 import * as THREE from 'three';
-import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
+import { obterMaterial, adicionarPecaFacetada } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 
 const COR_DA_CARNE = 0xb8324a;
@@ -29,8 +29,8 @@ export function criarModeloDaCarne(opcoes = {}) {
   const modelo = new THREE.Group();
   const peca = new THREE.Group();
   peca.rotation.z = 0.6; // deitada de lado, como num desenho animado
-  adicionarPecaComContorno(peca, 'carne-pedaco', criarPedacoDeCarne, obterMaterial(COR_DA_CARNE, opcoes), opcoes, CONTORNO_DO_CORPO);
-  adicionarPecaComContorno(peca, 'carne-osso', criarOsso, obterMaterial(COR_DO_OSSO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+  adicionarPecaFacetada(peca, 'carne-pedaco', criarPedacoDeCarne, obterMaterial(COR_DA_CARNE, opcoes));
+  adicionarPecaFacetada(peca, 'carne-osso', criarOsso, obterMaterial(COR_DO_OSSO, opcoes));
   peca.position.y = ALTURA_DE_FLUTUAR;
   modelo.add(peca);
   return { modelo, peca };

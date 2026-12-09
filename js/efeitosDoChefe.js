@@ -15,9 +15,9 @@ const raioDeColagem = new THREE.Raycaster();
 const materialDaColagem = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 const FRENTE_DO_DESENHO = new THREE.Vector3(0, 0, 1);
 
-// Acha a primeira peça (mesh) de uma junta que não é contorno: é nela que a marca é colada
+// Acha a primeira peça (mesh) de uma junta: é nela que a marca é colada
 function acharPecaDaJunta(junta) {
-  return junta.children.find((filho) => filho.isMesh && !filho.userData.ehContorno);
+  return junta.children.find((filho) => filho.isMesh);
 }
 
 // locais: lista, na ordem em que os machucados aparecem, de
