@@ -11,8 +11,6 @@ const CONDICOES_DOS_NPCS = {
   quadroDeMissoes: () => true,
   // Desde o começo: o jogador sempre tem os 2 facões iniciais para trocar de mão
   bauDeArmas: () => true,
-  // Depois da primeira missão completada (já tem histórias para ouvir)
-  contadorDeHistorias: (save) => save.missoesCompletas.length > 0,
   // Tem algum ingrediente para o prato
   cozinheiro: (save) => Object.keys(INGREDIENTES).some((id) => (save.inventario[id] || 0) > 0),
   // Tem TODOS os materiais para melhorar uma arma (ex.: 1 sucata de latão para o +1) ou forjar um novo

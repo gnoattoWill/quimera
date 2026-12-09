@@ -260,15 +260,17 @@ const criarPolegar = (lado) => criarPecaPorAneis([
 // ======================================================================
 
 // Apaga o que houver no grupo e monta o personagem nele, com os pés em y = 0.
-// opcoes: { usarCurvatura, materialUnico, expressao }.
+// opcoes: { usarCurvatura, materialUnico, expressao, roupa }.
+// roupa (opcional, NPCs): troca as cores da roupa e do cabelo: { camisa, short, botas, cinto, cabelo }.
 // Devolve as juntas (para a animação), os encaixes das mãos (para trocar por armas) e o rosto.
 export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   esvaziarGrupo(grupo);
   const aparenciaCompleta = completarAparencia(aparencia);
   const materialDaPele = obterMaterial(obterCorDaPele(aparenciaCompleta.corDaPele), opcoes);
-  const materialDaCamisa = obterMaterial(COR_DA_CAMISA, opcoes);
-  const materialDoShort = obterMaterial(COR_DO_SHORT, opcoes);
-  const materialDasBotas = obterMaterial(COR_DAS_BOTAS, opcoes);
+  const roupa = opcoes.roupa || {};
+  const materialDaCamisa = obterMaterial(roupa.camisa ?? COR_DA_CAMISA, opcoes);
+  const materialDoShort = obterMaterial(roupa.short ?? COR_DO_SHORT, opcoes);
+  const materialDasBotas = obterMaterial(roupa.botas ?? COR_DAS_BOTAS, opcoes);
 
   // Quadril: raiz do esqueleto. Pernas e tronco saem dele.
   const quadril = criarJunta(0, ALTURA_DO_QUADRIL, 0);
@@ -302,7 +304,7 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   quadril.add(tronco);
   adicionarPecaComContorno(tronco, 'peito', criarPeito, materialDaCamisa, opcoes, CONTORNO_DO_CORPO);
   const peito = tronco.children[0];
-  adicionarPecaComContorno(tronco, 'cinto', criarCinto, obterMaterial(COR_DO_CINTO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+  adicionarPecaComContorno(tronco, 'cinto', criarCinto, obterMaterial(roupa.cinto ?? COR_DO_CINTO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   tronco.add(criarPeca(obterGeometria('fivela', () => criarFolha(PONTOS_DA_FIVELA)), obterMaterial(COR_DA_FIVELA, opcoes)));
   adicionarPecaComContorno(tronco, 'pescoco', criarPescoco, materialDaPele, opcoes, CONTORNO_DOS_DETALHES);
 
@@ -872,7 +874,7 @@ function criarGeometriasDoPenteado(formato, tipoDoCabelo) {
 function adicionarCabelo(grupo, tipoDoCabelo, formato, opcoes) {
   if (tipoDoCabelo === 'careca' || !PENTEADOS[tipoDoCabelo]) return;
   // Degradê da raiz até a ponta: o único lugar com degradê, como pede o guia
-  const material = obterMaterial(COR_DO_CABELO, opcoes, { degrade: true });
+  const material = obterMaterial(opcoes.roupa?.cabelo ?? COR_DO_CABELO, opcoes, { degrade: true });
   // Moicano: laterais raspadas, casca bem mais escura
   const luzDaCasca = tipoDoCabelo === 'moicano' ? 0.45 : 0.85;
   adicionarPecaComContorno(grupo, 'casca-' + formato.id + '-' + luzDaCasca, () => criarCascaDoCabelo(formato, luzDaCasca), material, opcoes, CONTORNO_DA_CABECA);

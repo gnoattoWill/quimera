@@ -2,10 +2,9 @@
 // (o NPC fica na metade esquerda da tela, com zoom).
 // Cada NPC cuida de uma parte do jogo:
 // - Ferreiro: forjar facões novos (com partes de chefe, armas.js) e melhorar;
-// - Baú de armas (nos Tanques): escolher a arma de cada mão;
+// - Baú de armas (na Carroça-laboratório, ao lado dos tanques): escolher a arma de cada mão;
 // - Cozinheiro: montar o prato com até 3 ingredientes (itens.js), comido na hora (vale a próxima missão);
 // - Quadro de missões: o cartão da missão (com o ícone do alvo) → partir; e o editor de mapa;
-// - Contador de histórias: dicas do jogo e histórias.
 // Pessoas têm Conversar (a lista some, o NPC vai para o centro e fala uma frase por vez).
 // Objetos (quadro) não falam: no lugar do balão aparece uma placa com o título.
 // Criar ou escolher um item (ingrediente, facão) usa uma GRADE de quadradinhos: tocar seleciona,
@@ -24,20 +23,6 @@ import { DIFICULDADES, TREINO_VERTICAL, escreverEstrelas } from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois de escrito
-
-// Dicas do Contador de histórias (o que o antigo Pai falava, sem ele)
-const DICAS = [
-  'Aqui no laboratório, arraste o dedo para os lados para girar e ir de um lugar a outro. Toque em alguém para conversar.',
-  'Nas missões, arraste o dedo em qualquer lugar da tela para andar. Dois dedos se afastando aproximam a câmera.',
-  'Nas missões você está sempre pronto para lutar: um toque rápido é um golpe de facão!',
-  'Deslize o dedo para cima para travar a mira no inimigo mais perto, para os lados para trocar de alvo e para baixo para soltar.',
-  'Os bichos não avisam antes de atacar. Repare no corpo deles: quando se preparam, saia do caminho!',
-  'O Ferreiro forja facões novos com partes de chefe e melhora os que você tem. Para trocar a arma de cada mão, abra o Baú de armas, perto dos tanques.',
-  'Cada golpe cansa. Com a stamina baixa, você erra mais! Pare de bater um pouquinho para recuperar o fôlego.',
-  'Se você desmaiar, acorda de novo no tanque. Mas o que você coletou se perde, viu?',
-  'Antes de sair, monte um prato com o Cozinheiro. O efeito dura a missão inteira!',
-  'Ervas, fungos e metais servem para muita coisa. O Ferreiro e o Cozinheiro vão adorar o que você trouxer!',
-];
 
 // Dados de cada NPC: nome, se é objeto, as opções (além de Conversar e Sair) e as falas.
 // abrirDireto: o objeto já abre numa lista (o quadro abre nas dificuldades).
@@ -78,16 +63,6 @@ const DADOS_DOS_NPCS = {
     opcoes: [],
     abrirDireto: 'missoes',
     titulo: 'Quadro de missões: toque na missão para partir.',
-  },
-  contadorDeHistorias: {
-    nome: 'Contador de histórias',
-    opcoes: [{ id: 'dica', nome: 'Ouvir uma dica' }],
-    saudacoes: ['Sente-se, sente-se. Quer ouvir uma história ou um conselho?', 'Ah, você voltou! Tenho tantas histórias...'],
-    conversas: [
-      'Dizem que o Capelobo caça de noite no Cerrado, farejando quem anda sozinho...',
-      'Contam que, além do portão, cada bioma tem um guardião. Ninguém voltou para contar como são todos.',
-      'Este laboratório já viu muita criatura acordar nos tanques. Cada uma com uma história.',
-    ],
   },
 };
 
@@ -135,7 +110,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   let textoCompleto = '';
   let letrasVisiveis = 0;
   let tempoAteEsconderOBalao = 0; // > 0: o balão some sozinho quando chegar a 0
-  let falasDaConversa = []; // a lista que "Mais uma" percorre (conversas ou dicas)
+  let falasDaConversa = []; // a lista que "Mais uma" percorre (conversas)
   const proximaFala = {}; // por NPC e lista: qual a próxima frase (cada vez uma diferente)
 
   function falar(texto, someSozinho = false) {
@@ -260,10 +235,6 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       mostrarPrato();
     }
     else if (idDaOpcao === 'missoes') mostrarQuadro();
-    else if (idDaOpcao === 'dica') {
-      chaveDaConversa = 'dicas';
-      conversar(DICAS, chaveDaConversa);
-    }
   }
 
   // Volta para a lista principal (o quadro, que abre direto nos cartões das missões, volta para eles)

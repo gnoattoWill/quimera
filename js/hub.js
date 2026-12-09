@@ -1,12 +1,17 @@
-// O HUB: o laboratório com os 3 tanques, feito com formas simples por enquanto.
-// Os lugares em volta (Portão, Oficina) e os NPCs ficam em lugaresDoHub.js.
+// O HUB: um acampamento nômade à noite (GDD 3.1). Chão de terra batida, uma fogueira no
+// meio e, em volta, os lugares: a carroça-laboratório com os 3 tanques, o Poleiro da harpia
+// e as barracas dos NPCs (cenário e NPCs em lugaresDoHub.js).
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { criarTanqueDeVidro } from './tanqueDeVidro.js';
+import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
+import { obterTexturasDoRelevo } from './texturasDoRelevo.js';
 
 const COR_DO_FUNDO = 0x1a0b2e;
 const TAMANHO_DO_PISO = 24; // lado do piso quadrado, em metros
-const LADO_DO_LADRILHO = 2;
+const REPETICOES_DA_TEXTURA_DO_CHAO = 8;
+const COR_DA_TERRA = 0x8a6a4c;
 
 // Distâncias da neblina com o zoom normal (a câmera ajusta conforme o zoom)
 export const INICIO_DA_NEBLINA_DO_HUB = 10;
@@ -33,43 +38,68 @@ export function criarHub() {
   luzPrincipal.position.set(4, 8, 3);
   cena.add(luzAmbiente, luzPrincipal);
 
-  cena.add(criarPisoQuadriculado());
+  cena.add(criarChaoDeTerra(), criarFogueira());
   adicionarObjetosDoLaboratorio(cena);
 
   return cena;
 }
 
-// Piso de ladrilhos alternados: ajuda a perceber o movimento e a curvatura
-function criarPisoQuadriculado() {
-  const ladrilhosPorLado = TAMANHO_DO_PISO / LADO_DO_LADRILHO;
-  const geometria = new THREE.PlaneGeometry(
-    TAMANHO_DO_PISO, TAMANHO_DO_PISO, ladrilhosPorLado, ladrilhosPorLado
-  ).toNonIndexed(); // cada triângulo com vértices próprios, para pintar cada ladrilho
+// Chão de terra: a mesma textura desenhada (SVG) do chão dos mapas, tingida de marrom
+function criarChaoDeTerra() {
+  const textura = obterTexturasDoRelevo().chao.clone();
+  textura.repeat.set(REPETICOES_DA_TEXTURA_DO_CHAO, REPETICOES_DA_TEXTURA_DO_CHAO);
+  textura.needsUpdate = true;
+  const geometria = new THREE.PlaneGeometry(TAMANHO_DO_PISO, TAMANHO_DO_PISO, 12, 12);
+  const chao = new THREE.Mesh(geometria, criarMaterialCurvado({ color: COR_DA_TERRA, map: textura }));
+  chao.rotation.x = -Math.PI / 2;
+  return chao;
+}
 
-  const corClara = new THREE.Color(0x4a3a30);
-  const corEscura = new THREE.Color(0x2e231d);
-  const quantidadeDeVertices = geometria.attributes.position.count;
-  const cores = new Float32Array(quantidadeDeVertices * 3);
-
-  // Cada ladrilho tem 2 triângulos = 6 vértices, na ordem das linhas e colunas
-  for (let i = 0; i < quantidadeDeVertices; i++) {
-    const indiceDoLadrilho = Math.floor(i / 6);
-    const coluna = indiceDoLadrilho % ladrilhosPorLado;
-    const linha = Math.floor(indiceDoLadrilho / ladrilhosPorLado);
-    const cor = (coluna + linha) % 2 === 0 ? corClara : corEscura;
-    cores[i * 3] = cor.r;
-    cores[i * 3 + 1] = cor.g;
-    cores[i * 3 + 2] = cor.b;
+// Fogueira no meio do acampamento: lenha cruzada e chamas que brilham no escuro.
+// Nos lugares, a câmera fica logo atrás dela: só a ponta das chamas aparece embaixo da tela.
+function criarFogueira() {
+  const opcoes = { usarCurvatura: true };
+  const fogueira = new THREE.Group();
+  for (const giro of [0.5, -0.6, 1.8]) {
+    const lenha = new THREE.Group();
+    lenha.rotation.set(Math.PI / 2, giro, 0);
+    lenha.position.y = 0.07;
+    adicionarPecaComContorno(lenha, 'hub-lenha', () => criarPecaPorAneis([
+      { y: -0.5, pontos: anelRedondo(5, 0.07, 0.07) },
+      { y: 0.5, pontos: anelRedondo(5, 0.07, 0.07) },
+    ]), obterMaterial(0x5a3a22, opcoes), opcoes, CONTORNO_DO_CORPO);
+    fogueira.add(lenha);
   }
-  geometria.setAttribute('color', new THREE.BufferAttribute(cores, 3));
+  // Chamas: dois cones de fogo, um dentro do outro (laranja por fora, amarelo por dentro)
+  const chamaDeFora = new THREE.Mesh(criarPecaPorAneis([
+    { y: 0.05, pontos: anelRedondo(5, 0.36, 0.36) },
+    { y: 0.3, pontos: anelRedondo(5, 0.24, 0.24) },
+    { y: 0.62, pontos: [[0, 0]] },
+  ]), criarMaterialCurvado({ color: 0xff7a20, emissive: 0xff5a10 }));
+  const chamaDeDentro = new THREE.Mesh(criarPecaPorAneis([
+    { y: 0.05, pontos: anelRedondo(4, 0.2, 0.2) },
+    { y: 0.45, pontos: [[0, 0]] },
+  ]), criarMaterialCurvado({ color: 0xffe070, emissive: 0xffc040 }));
+  chamaDeDentro.position.y = 0.05;
+  fogueira.add(chamaDeFora, chamaDeDentro);
+  chamasDaFogueira.push(chamaDeFora, chamaDeDentro);
+  return fogueira;
+}
 
-  const piso = new THREE.Mesh(geometria, criarMaterialCurvado({ vertexColors: true }));
-  piso.rotation.x = -Math.PI / 2;
-  return piso;
+// As chamas tremem (chamado a cada quadro pelo mundo do HUB)
+const chamasDaFogueira = [];
+let tempoDaFogueira = 0;
+export function animarFogueira(segundosDesdeUltimoQuadro) {
+  tempoDaFogueira += segundosDesdeUltimoQuadro;
+  chamasDaFogueira.forEach((chama, indice) => {
+    const tremor = Math.sin(tempoDaFogueira * (11 + indice * 4)) * 0.5 + Math.sin(tempoDaFogueira * (7 + indice * 3)) * 0.5;
+    chama.scale.set(1 + 0.06 * tremor, 1 + 0.14 * tremor, 1 + 0.06 * tremor);
+    chama.rotation.y = tempoDaFogueira * (indice ? -1.5 : 1);
+  });
 }
 
 function adicionarObjetosDoLaboratorio(cena) {
-  // Tanques de vidro no fundo do laboratório (tanque 1 à esquerda, 3 à direita)
+  // Tanques de vidro dentro da carroça-laboratório (tanque 1 à esquerda, 3 à direita)
   for (let i = 0; i < 3; i++) {
     const tanque = criarTanqueDeVidro({ usarCurvatura: true });
     tanque.grupo.scale.setScalar(ESCALA_DOS_TANQUES_DO_HUB);
