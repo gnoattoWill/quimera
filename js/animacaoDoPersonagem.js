@@ -416,6 +416,22 @@ export function aplicarPoseFlutuando(partes, tempo) {
   partes.tornozeloEsquerdo.rotation.x = 0.4;
 }
 
+// Mostrando um item (mostrarItem.js): braço direito esticado para cima segurando o item,
+// peito estufado e o outro braço na cintura. SOMA por cima da pose atual: peso 0 = sem efeito,
+// 1 = pose inteira (mistura aos poucos para entrar e sair sem pulo).
+const POSE_MOSTRANDO_ITEM = [
+  ['ombroDireito', 'z', -2.6], ['ombroDireito', 'x', -0.25], ['cotoveloDireito', 'x', -0.35],
+  ['ombroEsquerdo', 'z', 0.45], ['cotoveloEsquerdo', 'x', -1.3],
+  ['tronco', 'x', -0.12], ['cabeca', 'x', -0.15],
+];
+export function aplicarPoseMostrandoItem(partes, peso) {
+  if (!partes || peso <= 0) return;
+  for (const [nomeDaJunta, eixo, angulo] of POSE_MOSTRANDO_ITEM) {
+    const rotacao = partes[nomeDaJunta].rotation;
+    rotacao[eixo] += (angulo - rotacao[eixo]) * peso;
+  }
+}
+
 // Caindo: acorda assustado, braços para cima, pernas encolhidas
 export function aplicarPoseCaindo(partes, tempo) {
   if (!partes) return;

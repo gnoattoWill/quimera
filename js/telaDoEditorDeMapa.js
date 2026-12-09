@@ -38,6 +38,10 @@ const ESCALA_MAXIMA = 60;
 const TAMANHO_DA_AREA = 16; // linhas mais grossas a cada 16 quadradinhos (as 16 áreas)
 const ESCALA_PARA_MOSTRAR_DETALHES = 11; // números das plataformas
 const DISTANCIA_MAXIMA_DE_UM_TOQUE = 12; // pixels: mais que isso é arrasto, não toque
+// Apagar ponto: pega o ponto mais perto do dedo dentro deste raio (em quadradinhos), ou
+// de RAIO_MINIMO_NA_TELA pixels, o que for maior (com o mapa longe, o quadradinho é pequeno)
+const RAIO_PARA_APAGAR = 2;
+const RAIO_MINIMO_NA_TELA_PARA_APAGAR = 36;
 
 // Cores da vista de cima (parecidas com as do 3D)
 const CAPIM_BAIXO = new THREE.Color(0x8a7a3a);
@@ -279,7 +283,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       dica.textContent = 'Arraste para mover a vista. Dois dedos: zoom.';
     } else if (aba === 'pontos') {
       dica.textContent = pontoEscolhido === 'apagar'
-        ? 'Toque num ponto para apagar (início, Capelobo e a última seriema ficam).'
+        ? 'Toque perto de um ponto (ou passe o dedo) para apagar. Início, Capelobo e a última seriema ficam.'
         : 'Toque no mapa para pôr: ' + PONTOS_DE_JOGO[pontoEscolhido].nome + (PONTOS_DE_JOGO[pontoEscolhido].unico ? ' (só um: muda de lugar)' : '') + '.';
     } else {
       const nome = (ehAndarDeCima() ? BLOCOS_DOS_ANDARES : BLOCOS)[simboloAtual()].nome;
@@ -484,13 +488,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     if (coluna < 0 || coluna >= quantidadeDeColunas || linha < 0 || linha >= quantidadeDeLinhas) return null;
     const contar = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).length;
     const noQuadradinho = (ponto) => ponto[1] === coluna && ponto[2] === linha && ponto[3] === andarAtual;
-    if (pontoEscolhido === 'apagar') {
-      const podeApagar = (ponto) => contar(ponto[0]) > (PONTOS_DE_JOGO[ponto[0]].minimo || 0);
-      const alvo = pontos.find((ponto) => noQuadradinho(ponto) && podeApagar(ponto));
-      if (!alvo) return pontos.some(noQuadradinho) ? 'Esse ponto não pode sumir (o mapa precisa dele).' : null;
-      pontos.splice(pontos.indexOf(alvo), 1);
-      return '';
-    }
+    if (pontoEscolhido === 'apagar') return apagarPontoPerto(coluna + 0.5, linha + 0.5);
     const regra = PONTOS_DE_JOGO[pontoEscolhido];
     if (pontoEscolhido === 'capelobo' && ehAndarDeCima()) return 'O Capelobo fica no andar 0 (ainda não sobe andares).';
     if (regra.unico) {
@@ -505,6 +503,36 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     if (contar(pontoEscolhido) >= regra.maximo) return 'Máximo de ' + regra.maximo + ' (' + regra.nome + ').';
     pontos.push([pontoEscolhido, coluna, linha, andarAtual]);
     return '';
+  }
+
+  // Apaga o ponto (do andar escolhido) mais perto de (coluna, linha), que podem ser quebrados.
+  // Devolve '' se apagou, um aviso se o ponto mais perto não pode sumir, ou null se não há nada perto.
+  function apagarPontoPerto(coluna, linha) {
+    const contar = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).length;
+    const raio = Math.max(RAIO_PARA_APAGAR, RAIO_MINIMO_NA_TELA_PARA_APAGAR / escala);
+    let maisPerto = null;
+    let menorDistancia = raio;
+    for (const ponto of pontos) {
+      if (ponto[3] !== andarAtual) continue;
+      const distancia = Math.hypot(ponto[1] + 0.5 - coluna, ponto[2] + 0.5 - linha);
+      if (distancia < menorDistancia) {
+        menorDistancia = distancia;
+        maisPerto = ponto;
+      }
+    }
+    if (!maisPerto) return null;
+    if (contar(maisPerto[0]) <= (PONTOS_DE_JOGO[maisPerto[0]].minimo || 0)) return 'Esse ponto não pode sumir (o mapa precisa dele).';
+    pontos.splice(pontos.indexOf(maisPerto), 1);
+    return '';
+  }
+
+  // Apagando com o dedo andando: apaga tudo o que o dedo passar perto
+  function apagarNoArrasto(posicaoX, posicaoY) {
+    const [coluna, linha] = converterParaGrade(posicaoX, posicaoY);
+    if (apagarPontoPerto(coluna, linha) === '') {
+      traco.mudou = true;
+      desenhar();
+    }
   }
 
   function guardarMudancas() {
@@ -568,6 +596,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     } else if (dedos.size === 1 && traco) {
       if (Math.hypot(atual[0] - traco.inicioX, atual[1] - traco.inicioY) > DISTANCIA_MAXIMA_DE_UM_TOQUE) traco.andou = true;
       if (aba !== 'pontos') pintarAte(...atual);
+      else if (pontoEscolhido === 'apagar' && traco.andou) apagarNoArrasto(...atual);
     } else if (dedos.size === 1 && estaNoModoMover) {
       centroColuna -= (atual[0] - anterior[0]) / escala;
       centroLinha -= (atual[1] - anterior[1]) / escala;
@@ -580,8 +609,11 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     if (dedos.size < 2) gestoDeDoisDedos = null;
     if (dedos.size === 0 && traco) {
       if (aba === 'pontos' && !traco.andou && evento.type === 'pointerup') {
-        const [coluna, linha] = converterParaGrade(traco.inicioX, traco.inicioY).map(Math.floor);
-        const aviso = mexerNosPontos(coluna, linha);
+        const [colunaExata, linhaExata] = converterParaGrade(traco.inicioX, traco.inicioY);
+        // Apagar usa a posição exata do dedo (o ponto mais perto); pôr usa o quadradinho
+        const aviso = pontoEscolhido === 'apagar'
+          ? apagarPontoPerto(colunaExata, linhaExata)
+          : mexerNosPontos(Math.floor(colunaExata), Math.floor(linhaExata));
         if (aviso === '') traco.mudou = true;
         else if (aviso) dica.textContent = aviso;
         desenhar();

@@ -26,6 +26,8 @@ import {
 } from './lugaresDoHub.js';
 import { vestirJogador } from './jogador.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
+import { criarMostraDeItem, criarModeloDaArmaParaMostrar } from './mostrarItem.js';
+import { criarBotaoDoMatcap, fecharPainelDoMatcap } from './configuracoesDoMatcap.js';
 import {
   enquadrarJogador, enquadrarTanque, enquadrarLugar, comecarTransicaoDeCamera, pularCameraParaOEnquadramento,
 } from './camera.js';
@@ -89,6 +91,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
 
   // ---------- Interface: nomes dos NPCs, bolinhas e barra de efeitos ----------
   const navegacao = document.getElementById('navegacaoDoHub');
+  criarBotaoDoMatcap(navegacao, 'noHub'); // ⚙: aparece junto com a navegação
   const nomesDosNpcs = [...document.querySelectorAll('#nomesDosNpcs .nomeDoNpc')];
   const nomeDoLugar = document.getElementById('nomeDoLugar');
   const bolinhasDosLugares = document.getElementById('bolinhasDosLugares');
@@ -196,15 +199,37 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     aoComerPrato: (idsDosIngredientes, textoDosEfeitos, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeComerPrato({
       cozinheiro: npcDoMenu, idsDosIngredientes, textoDosEfeitos, aoTerminar,
     })),
+    // Forjou: marteladas do Ferreiro e depois o personagem mostra a arma nova
     aoForjarArma: (arma, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeForjarArma({
-      ferreiro: npcDoMenu, arma, nomeDaArma: TIPOS_DE_ARMA[arma.tipo].nome, iconeDaArma: TIPOS_DE_ARMA[arma.tipo].icone,
-      cena3D: mundo.cena, camera: mundo.camera,
+      ferreiro: npcDoMenu, camera: mundo.camera,
       aoTerminar: () => {
         vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
-        aoTerminar();
+        mostrarArma(arma, 'Nova arma: ' + TIPOS_DE_ARMA[arma.tipo].nome + '!', aoTerminar);
       },
     })),
+    // Escolheu uma arma no Baú: o personagem mostra a arma
+    aoMostrarArma: (arma, aoTerminar) => mostrarArma(arma, TIPOS_DE_ARMA[arma.tipo].nome, aoTerminar),
   });
+
+  // Mostrar a arma (mostrarItem.js): o personagem vira para a câmera com a arma na mão erguida
+  const mostraDeItem = criarMostraDeItem();
+  let aoTerminarDeMostrar = null;
+  function mostrarArma(arma, texto, aoTerminar) {
+    aoTerminarDeMostrar = aoTerminar;
+    mostraDeItem.comecar(jogador, mundo.cena, criarModeloDaArmaParaMostrar(arma.tipo, { usarCurvatura: true }), texto);
+  }
+  function atualizarMostraDeItem(segundosDesdeUltimoQuadro) {
+    if (!mostraDeItem.estaMostrando()) return;
+    const posicao = jogador.modelo.position;
+    mostraDeItem.atualizar(segundosDesdeUltimoQuadro, jogador, Math.atan2(mundo.camera.position.x - posicao.x, mundo.camera.position.z - posicao.z));
+    mostraDeItem.aproximarCamera(mundo.camera, jogador);
+    if (!mostraDeItem.estaMostrando() && aoTerminarDeMostrar) {
+      const aoTerminar = aoTerminarDeMostrar;
+      aoTerminarDeMostrar = null;
+      aoTerminar();
+    }
+  }
+  const estaOcupado = () => tocadorDeCutscene.estaTocando() || mostraDeItem.estaMostrando();
 
   // Escolheu a missão no Quadro: o personagem corre para o Portão (cutscene) e parte
   function comecarEntradaNaMissao(missao) {
@@ -494,6 +519,9 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     },
 
     sair() {
+      mostraDeItem.parar(jogador);
+      aoTerminarDeMostrar = null;
+      fecharPainelDoMatcap();
       tutorial.esconder();
       menuDoNpc.esconder();
       navegacao.hidden = true;
@@ -535,6 +563,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
         enquadrarLugar(mundo.camera, posicaoDaCamera, alvoDaCamera, segundosDesdeUltimoQuadro);
       }
 
+      atualizarMostraDeItem(segundosDesdeUltimoQuadro);
       // Por último: a cutscene mexe nos NPCs, no personagem e na câmera por cima do resto
       tocadorDeCutscene.atualizar(segundosDesdeUltimoQuadro);
       atualizarNavegacao();
@@ -544,18 +573,18 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
 
     // Gestos do HUB: arrastar gira a câmera junto com o dedo; tocar num NPC abre o menu dele.
     aoTocar: (toqueX, toqueY) => {
-      if (estado !== 'parado' || tocadorDeCutscene.estaTocando()) return;
+      if (estado !== 'parado' || estaOcupado()) return;
       const npc = procurarNpcTocado(toqueX, toqueY);
       if (npc) abrirMenuDoNpc(npc);
     },
     aoArrastar: (deslocamentoX) => {
-      if (!tocadorDeCutscene.estaTocando()) arrastarCamera(deslocamentoX);
+      if (!estaOcupado()) arrastarCamera(deslocamentoX);
     },
     aoTerminarArrasto: () => soltarCamera(),
     // Deslize tão rápido que nem chegou a ser arrasto: vai para o lugar daquele lado
     // (com arrasto, o soltarCamera já cuidou e este é ignorado, porque o estado não é 'parado')
     aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) => {
-      if (tocadorDeCutscene.estaTocando()) return;
+      if (estaOcupado()) return;
       if (nomeDaDirecao === 'esquerda') comecarTrocaDeLugar(-1);
       else if (nomeDaDirecao === 'direita') comecarTrocaDeLugar(1);
     },

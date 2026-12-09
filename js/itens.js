@@ -5,18 +5,28 @@
 // - vida: aumenta a vida máxima (a missão começa com a barra cheia);
 // - dano / velocidade: aumentam o dano dos golpes ou a velocidade de andar.
 // - protecao: diminui o dano de um status na missão (etapa 17, decisão do dono: comida que
-//   protege). A Erva medicinal (cicatrizante) corta o veneno pela metade; duas, de novo pela metade.
+//   protege). A Erva de agilidade corta o veneno pela metade; duas, de novo pela metade.
 //   Valor para ajustar testando [PROPOSTA].
 
 export const LIMITE_DE_INGREDIENTES = 3; // espaços no prato (decisão do dono)
 
+// Nomes de todos os itens do inventário (decisão do dono: nomes genéricos pelo efeito).
+// Os ids continuam os antigos, para os saves não mudarem.
+export const NOMES_DOS_ITENS = {
+  carne: 'Carne de vida',
+  fungoDeArvore: 'Cogumelo de força',
+  ervaMedicinal: 'Erva de agilidade',
+  sucataDeLatao: 'Sucata',
+  garraDoCapelobo: 'Garra do Capelobo',
+};
+
 // Ingredientes: o id é o mesmo do material no inventário.
 // efeito.tipo: 'vida' (soma em vida máxima) ou 'dano' / 'velocidade' (bônus: 0.25 = +25%)
 export const INGREDIENTES = {
-  carne: { nome: 'Carne', icone: '🍖', efeito: { tipo: 'vida', valor: 30 }, descricao: '+30 de vida máxima' },
-  fungoDeArvore: { nome: 'Fungo de árvore', icone: '🍄', efeito: { tipo: 'dano', valor: 0.25 }, descricao: '+25% de dano' },
+  carne: { nome: NOMES_DOS_ITENS.carne, icone: '🍖', efeito: { tipo: 'vida', valor: 30 }, descricao: '+30 de vida máxima' },
+  fungoDeArvore: { nome: NOMES_DOS_ITENS.fungoDeArvore, icone: '🍄', efeito: { tipo: 'dano', valor: 0.25 }, descricao: '+25% de dano' },
   ervaMedicinal: {
-    nome: 'Erva medicinal', icone: '🌿', efeito: { tipo: 'velocidade', valor: 0.2 }, protecao: { status: 'veneno', fracaoQueSobra: 0.5 },
+    nome: NOMES_DOS_ITENS.ervaMedicinal, icone: '🌿', efeito: { tipo: 'velocidade', valor: 0.2 }, protecao: { status: 'veneno', fracaoQueSobra: 0.5 },
     descricao: '+20% de velocidade e metade do dano do veneno',
   },
 };

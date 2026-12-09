@@ -11,6 +11,7 @@ export function criarRenderizador(canvas) {
     canvas,
     antialias: true, // suaviza as bordas serrilhadas
     powerPreference: 'high-performance',
+    stencil: true, // máscara do contorno do jogador escondido (contornoEscondido.js)
   });
   renderizador.setPixelRatio(Math.min(window.devicePixelRatio, DENSIDADE_MAXIMA_DE_PIXELS));
   return renderizador;

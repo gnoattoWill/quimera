@@ -26,7 +26,10 @@ import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
 import { criarMapaTreinoVertical } from './mapaTreinoVertical.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
-import { criarItensNoChao, NOMES_DOS_ITENS } from './coleta.js';
+import { NOMES_DOS_ITENS } from './itens.js';
+import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
+import { animarPersonagem } from './animacaoDoPersonagem.js';
+import { criarBotaoDoMatcap, painelDoMatcapEstaAberto, fecharPainelDoMatcap } from './configuracoesDoMatcap.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada } from './escalada.js';
 import {
@@ -94,15 +97,17 @@ const MOMENTO_DE_IR_PARA_O_TANQUE = 3.0;
 export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const camera = criarCamera();
   const jogador = criarJogador();
+  jogador.mostraContornoEscondido = true; // atrás de parede, ponte ou plataforma: contorno preto
   const mapasCriados = {};
   let mapa = null;
-  let itensNoChao = null;
+  const mostraDeItem = criarMostraDeItem(); // animação de mostrar o item ganho (mostrarItem.js)
   let combate = criarEstadoDeCombate();
   let estaAtiva = false;
   const pontoNaTela = new THREE.Vector3();
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
+  criarBotaoDoMatcap(hud, 'naMissao'); // ⚙ configurações do desenho (pausa enquanto aberto)
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const textoDaVida = document.getElementById('textoDaVida');
   const preenchimentoDaStamina = document.getElementById('preenchimentoDaStamina');
@@ -191,23 +196,37 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         if (status) aplicarStatusNoJogador(combate, status);
       }
     },
-    soltarItens(tipos, x, z, y) {
-      itensNoChao.soltarItens(tipos, x, z, y);
+    // Itens ganhos (carne dos mobs, partes do chefe): vão direto para a coleta
+    soltarItens(tipos) {
+      entregarItens(tipos);
     },
     tremerCamera,
   };
 
-  function pegarItem(tipo, x, z) {
-    coleta[tipo] = (coleta[tipo] || 0) + 1;
-    if (missao.tipo === 'coleta' && tipo === missao.item) avancarMissao();
-    mostrarNumeroDeDano('+1 ' + NOMES_DOS_ITENS[tipo], x, 1.2, z, 'carne');
+  // Nada cai no chão (decisão do dono): cada item vai para a coleta na hora e o personagem
+  // mostra o item (um de cada tipo, com a quantidade: "+2 Sucata"). O jogo pausa enquanto isso.
+  function entregarItens(tipos) {
+    const quantidades = {};
+    for (const tipo of tipos) quantidades[tipo] = (quantidades[tipo] || 0) + 1;
+    for (const [tipo, quantidade] of Object.entries(quantidades)) {
+      for (let i = 0; i < quantidade; i++) {
+        coleta[tipo] = (coleta[tipo] || 0) + 1;
+        if (missao.tipo === 'coleta' && tipo === missao.item) avancarMissao();
+      }
+      const modelo = criarModeloDoItemParaMostrar(tipo, OPCOES_DOS_MAPAS);
+      if (modelo) mostraDeItem.comecar(jogador, mapa.cena, modelo, '+' + quantidade + ' ' + NOMES_DOS_ITENS[tipo]);
+    }
+  }
+
+  // Vira o personagem para a câmera (para mostrar o item)
+  function medirAnguloParaACamera() {
+    return Math.atan2(camera.position.x - jogador.modelo.position.x, camera.position.z - jogador.modelo.position.z);
   }
 
   // Monta (ou reaproveita) o mapa pedido e liga tudo nele
   function prepararMapa(idDoMapa) {
     if (!mapasCriados[idDoMapa]) {
       const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
-      novoMapa.itensNoChao = criarItensNoChao(novoMapa.cena, OPCOES_DOS_MAPAS);
       for (const boneco of novoMapa.bonecos) {
         // estiloDoPulso: 'sangue', 'veneno' ou 'fogo' (dano em pulsos); vazio = golpe
         boneco.aoLevarGolpe = (dano, quem, estiloDoPulso) => {
@@ -225,9 +244,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           guiaDoTutorial.avisarQueMobMorreu();
         };
       }
-      // Pontos de coleta: o material solto cai no chão para pegar (igual à carne)
+      // Pontos de coleta: o material vai direto para a coleta (com a animação de mostrar)
       for (const ponto of novoMapa.pontosDeColeta.pontos) {
-        ponto.aoSoltarMaterial = (tipos, x, z, y) => itensNoChao.soltarItens(tipos, x, z, y);
+        ponto.aoSoltarMaterial = (tipos) => entregarItens(tipos);
       }
       if (novoMapa.chefe) {
         const chefe = novoMapa.chefe;
@@ -248,8 +267,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     mapa = mapasCriados[idDoMapa];
     definirTerreno(mapa.terreno || null); // chão com altura (mapa do Cerrado) ou plano
     mapa.cena.add(jogador.modelo);
-    itensNoChao = mapa.itensNoChao;
-    itensNoChao.esvaziar();
+    mostraDeItem.parar(jogador);
     mapa.reiniciar?.();
     mapa.pontosDeColeta.reiniciar();
 
@@ -261,7 +279,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
-      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, lerProgresso: () => progressoDaMissao };
+      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, entregarItens, lerProgresso: () => progressoDaMissao };
     }
   }
   document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
@@ -658,6 +676,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     sair() {
       // Fim da missão (provisório: o botão Voltar ao HUB): a coleta vai para o inventário
       estaAtiva = false;
+      mostraDeItem.parar(jogador);
+      fecharPainelDoMatcap();
       guiaDoTutorial.parar();
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       guardarDurabilidadeDasArmas(); // o desgaste das armas fica no save (GDD 9.7)
@@ -676,6 +696,20 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
 
     atualizar(segundosDoQuadro) {
+      // Configurações do desenho abertas: o jogo pausa (a tela continua desenhando)
+      if (painelDoMatcapEstaAberto()) return;
+      // Mostrando um item: o jogo pausa; só o personagem (com o item) e a câmera se mexem
+      if (mostraDeItem.estaMostrando()) {
+        animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDoQuadro, 0);
+        mostraDeItem.atualizar(segundosDoQuadro, jogador, medirAnguloParaACamera());
+        jogador.modelo.visible = true;
+        enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
+        mostraDeItem.aproximarCamera(camera, jogador);
+        ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
+        atualizarParticulas(segundosDoQuadro);
+        atualizarHud();
+        return;
+      }
       // Pausa de impacto: o jogo congela um instante no acerto (a câmera continua tremendo)
       let segundosDesdeUltimoQuadro = segundosDoQuadro;
       if (combate.pausaDeImpacto > 0) {
@@ -706,8 +740,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.chefe?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.pontosDeColeta.atualizar(segundosDesdeUltimoQuadro);
-      // Desmaiado não pega nada do chão
-      if (tempoDesmaiado < 0) itensNoChao.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, pegarItem);
 
       // Armadilhas: ferem quem estiver em cima quando os espinhos sobem 
       for (const armadilha of mapa.armadilhas) {
@@ -758,12 +790,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
     // Gestos da missão (sempre modo de ataque, GDD 5.2)
     aoTocar() {
-      if (tempoDesmaiado >= 0) return;
+      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando() || painelDoMatcapEstaAberto()) return;
       tentarAtacar(combate, jogador);
       guiaDoTutorial.avisarGolpe(Boolean(combate.alvoTravado));
     },
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
-      if (tempoDesmaiado >= 0) return;
+      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando() || painelDoMatcapEstaAberto()) return;
       if (nomeDaDirecao === 'cima') {
         if (travarMiraNoMaisPerto(combate, jogador, alvosDaMira)) {
           mostrarAvisoDeGesto('Mira travada');
@@ -782,7 +814,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // Segurar o dedo parado (decisão do dono): recarrega a pistola e o canhão; se não houver
     // nada para recarregar, ataque pesado (GDD 9.1 e 5.2)
     aoSegurar() {
-      if (tempoDesmaiado >= 0) return;
+      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando() || painelDoMatcapEstaAberto()) return;
       const resultado = recarregarArmas(combate);
       if (resultado === 'recarregou') mostrarAvisoDeGesto(AVISOS_DA_RECARGA.recarregou);
       else tentarAtaquePesado(combate, jogador);

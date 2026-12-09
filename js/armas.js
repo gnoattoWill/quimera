@@ -59,8 +59,8 @@ export const TIPOS_DE_ARMA = {
   },
   facaoDoCapelobo: {
     nome: 'Facão do Capelobo', icone: '🗡️', danoBase: 55,
-    custoParaCriar: { peloDoCapelobo: 2, garraDoCapelobo: 1 },
-    parteComum: 'peloDoCapelobo', parteRara: 'garraDoCapelobo',
+    custoParaCriar: { garraDoCapelobo: 2 }, // o Pelo do Capelobo saiu do jogo (decisão do dono)
+    parteComum: 'garraDoCapelobo', parteRara: null,
     maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 180, custoDeStamina: 1, tiro: null,
     status: 'veneno', // como o Capelobo (GDD 9.5: arma de chefe tem o status dele)
     golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
@@ -141,7 +141,7 @@ export function estaNoNivelMaximo(arma) {
   return arma.nivel >= RARIDADES[arma.raridade].nivelMaximo;
 }
 
-// O que custa o próximo nível (null se já está no máximo). Ex.: { sucataDeLatao: 3, peloDoCapelobo: 2 }
+// O que custa o próximo nível (null se já está no máximo). Ex.: { sucataDeLatao: 3, garraDoCapelobo: 2 }
 export function calcularCustoDaMelhoria(arma) {
   if (estaNoNivelMaximo(arma)) return null;
   const tipo = TIPOS_DE_ARMA[arma.tipo];

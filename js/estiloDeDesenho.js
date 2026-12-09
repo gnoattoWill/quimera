@@ -4,7 +4,8 @@
 // direção. A bolinha é gerada aqui (64 x 64, sem imagem guardada): clara em cima à esquerda,
 // escurecendo suavemente para baixo e para as bordas, com um brilho pequeno.
 // Não usa as luzes da cena (é barato: uma leitura de textura por pixel). Para a caverna escurecer,
-// a claridade é um valor compartilhado (definirClaridadeDoMatcap).
+// a claridade é um valor compartilhado (definirClaridadeDoMatcap). O jogador ajusta claridade,
+// contraste, brilho e tom no botão ⚙ (configuracoesDoMatcap.js).
 // Feito mudando o shader do MeshToonMaterial do Three.js, para manter o que ele já tem
 // (cor, cor nos vértices, desenhos com transparência, brilho próprio, neblina).
 import * as THREE from 'three';
@@ -15,15 +16,36 @@ const ESCURO_DA_BOLINHA = 0.42; // tom do lado de costas para a luz
 const CLARO_DA_BOLINHA = 0.95; // tom de frente para a luz
 const FORCA_DO_BRILHO = 0.14;
 
+const MEIO_DA_BOLINHA = (ESCURO_DA_BOLINHA + CLARO_DA_BOLINHA) / 2; // o contraste estica em volta deste tom
+
 // Valores compartilhados por todos os materiais
 const uniformes = {
   texturaDoMatcap: { value: criarTexturaDoMatcap() },
   claridadeDoMatcap: { value: 1 },
+  contrasteDoMatcap: { value: 1 },
+  brilhoDoMatcap: { value: FORCA_DO_BRILHO },
+  corDoTomDoMatcap: { value: new THREE.Color(1, 1, 1) },
 };
+
+// Claridade do lugar (caverna escurece) e a escolhida pelo jogador nas configurações (⚙)
+let claridadeDoLugar = 1;
+let claridadeEscolhida = 1;
 
 // 1 = normal; menor escurece tudo (caverna)
 export function definirClaridadeDoMatcap(claridade) {
-  uniformes.claridadeDoMatcap.value = claridade;
+  claridadeDoLugar = claridade;
+  uniformes.claridadeDoMatcap.value = claridadeDoLugar * claridadeEscolhida;
+}
+
+// Ajustes do jogador (configuracoesDoMatcap.js). Todos com 1 = padrão, menos o tom (0 = neutro).
+// claridade: multiplica a cor; contraste: estica claro/escuro; brilho: multiplica o brilho;
+// tom: -1 (frio, azulado) a 1 (quente, alaranjado).
+export function definirAjustesDoMatcap({ claridade, contraste, brilho, tom }) {
+  claridadeEscolhida = claridade;
+  uniformes.claridadeDoMatcap.value = claridadeDoLugar * claridadeEscolhida;
+  uniformes.contrasteDoMatcap.value = contraste;
+  uniformes.brilhoDoMatcap.value = FORCA_DO_BRILHO * brilho;
+  uniformes.corDoTomDoMatcap.value.setRGB(1 + 0.14 * tom, 1 + 0.03 * tom, 1 - 0.14 * tom);
 }
 
 // Vermelho = tom da bolinha naquele ponto; verde = brilho
@@ -58,6 +80,9 @@ const CODIGO_DAS_DECLARACOES = `
 #include <common>
 uniform sampler2D texturaDoMatcap;
 uniform float claridadeDoMatcap;
+uniform float contrasteDoMatcap;
+uniform float brilhoDoMatcap;
+uniform vec3 corDoTomDoMatcap;
 `;
 
 // Troca a luz calculada pela cor da bolinha (antes da neblina)
@@ -67,7 +92,8 @@ vec3 eixoX = normalize( vec3( direcaoParaACamera.z, 0.0, - direcaoParaACamera.x 
 vec3 eixoY = cross( direcaoParaACamera, eixoX );
 vec2 pontoDaBolinha = vec2( dot( eixoX, normal ), dot( eixoY, normal ) ) * 0.495 + 0.5;
 vec4 corDaBolinha = texture2D( texturaDoMatcap, pontoDaBolinha );
-outgoingLight = ( diffuseColor.rgb * corDaBolinha.r + vec3( corDaBolinha.g * ${FORCA_DO_BRILHO.toFixed(2)} ) ) * claridadeDoMatcap
+float tomDaBolinha = max( 0.0, ${MEIO_DA_BOLINHA.toFixed(3)} + ( corDaBolinha.r - ${MEIO_DA_BOLINHA.toFixed(3)} ) * contrasteDoMatcap );
+outgoingLight = ( diffuseColor.rgb * tomDaBolinha + vec3( corDaBolinha.g * brilhoDoMatcap ) ) * corDoTomDoMatcap * claridadeDoMatcap
   + totalEmissiveRadiance;
 #include <opaque_fragment>
 `;

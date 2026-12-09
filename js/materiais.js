@@ -1,23 +1,21 @@
-// Materiais de coleta (GDD 10.1, etapa 14). Materiais do Cerrado:
-// - Sucata de latão (metal): restos das fornalhas mortas;
-// - Erva medicinal: planta cicatrizante (pé de folhas compridas);
-// - Fungo de árvore: fungo em forma de prateleira que cresce nos troncos.
-// Pontos de coleta no mapa (monte de sucata, pé de erva medicinal, tronco com fungos):
-// o jogador bate neles (como nos bonecos). Depois de alguns golpes o ponto solta o material
-// no chão (igual à carne) e some até a próxima vez que o jogador entrar no mapa.
+// Pontos de coleta (GDD 10.1, etapa 14) do Cerrado. Decisão do dono: modelos bem simples.
+// - monte de sucata (com um cano) -> Sucata;
+// - tufo de erva (folhas compridas no chão) -> Erva de agilidade;
+// - toco com cogumelos -> Cogumelo de força.
+// O jogador bate neles (como nos bonecos). No último golpe o ponto some e o material vai direto
+// para a coleta, com a animação de mostrar o item (mostrarItem.js).
 // Modelos segundo o MODELAGEM.md: vértices à mão e MatCap.
 import * as THREE from 'three';
 import { obterAlturaDoChao } from './terreno.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { obterMaterial, adicionarPecaFacetada, adicionarFolhaPlana } from './personagem.js';
+import { criarModeloDoItem } from './modelosDosItens.js';
 
 const COR_DO_LATAO = 0xd8a23a;
 const COR_DO_LATAO_VELHO = 0x8a6a3a;
-const COR_DA_CASCA = 0x8a3a22;
 const COR_DA_FOLHA = 0x6aa03a;
 const COR_DA_MADEIRA = 0x6a4a2e;
-const COR_DA_ORELHA_DE_PAU = 0xe8783a;
-const ALTURA_DE_FLUTUAR = 0.35; // altura do material solto acima do chão
+const QUANTIDADE_DE_FOLHAS = 5;
 
 // Quanto tempo o ponto treme ao levar golpe e quanto demora para sumir
 const DURACAO_DA_TREMIDA = 0.25;
@@ -25,104 +23,23 @@ const DURACAO_DO_SUMICO = 0.3;
 
 // ---------- Geometrias (vértices à mão) ----------
 
-// Engrenagem: anel de dentes (raio alternando), achatada, em pé (de frente para +z)
-const criarEngrenagem = () => {
-  const dentes = anelRedondo(14, 1, 1).map(([x, z], i) => (i % 2 ? [x * 0.13, z * 0.13] : [x * 0.17, z * 0.17]));
-  const geometria = criarPecaPorAneis([{ y: -0.03, pontos: dentes }, { y: 0.03, pontos: dentes }]);
-  geometria.rotateX(Math.PI / 2);
-  return geometria;
-};
-// Parafuso do meio da engrenagem
-const criarParafuso = () => {
-  const geometria = criarPecaPorAneis([{ y: -0.06, pontos: anelRedondo(6, 0.05, 0.05) }, { y: 0.06, pontos: anelRedondo(6, 0.05, 0.05) }]);
-  geometria.rotateX(Math.PI / 2);
-  return geometria;
-};
-// Pedaço de casca: placa curva e grossa, mais larga embaixo
-const criarCasca = () => criarPecaPorAneis([
-  { y: -0.14, pontos: [[-0.1, 0.02], [0, 0.05], [0.1, 0.02], [0.08, -0.02], [0, 0.01], [-0.08, -0.02]] },
-  { y: 0.14, pontos: [[-0.07, 0.03], [0, 0.06], [0.07, 0.03], [0.05, -0.01], [0, 0.02], [-0.05, -0.01]] },
-]);
-// Fungo de árvore: meia "prateleira" achatada que sai do tronco (o lado reto fica no tronco)
-const criarFungoDeArvore = () => criarPecaPorAneis([
-  { y: -0.02, pontos: [[-0.16, 0], [-0.13, 0.08], [-0.05, 0.14], [0.05, 0.14], [0.13, 0.08], [0.16, 0], [0, -0.02]] },
-  { y: 0.04, pontos: [[-0.13, 0], [-0.1, 0.06], [-0.04, 0.11], [0.04, 0.11], [0.1, 0.06], [0.13, 0], [0, -0.01]] },
-]);
-// Monte de sucata: morrinho irregular e baixo
+// Monte de sucata: morrinho baixo de 6 lados
 const criarGeometriaDoMonte = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(7, 0.55, 0.45).map(([x, z], i) => [x * (i % 2 ? 1.1 : 0.9), z]) },
-  { y: 0.25, pontos: anelRedondo(7, 0.4, 0.33).map(([x, z], i) => [x + (i % 3 ? 0.03 : -0.05), z]) },
-  { y: 0.45, pontos: anelRedondo(7, 0.16, 0.14).map(([x, z]) => [x + 0.05, z]) },
+  { y: 0, pontos: anelRedondo(6, 0.55, 0.45) },
+  { y: 0.4, pontos: anelRedondo(6, 0.2, 0.17) },
 ], { fecharEmbaixo: false });
-// Cano torto saindo do monte
+// Cano reto saindo do monte
 const criarCano = () => criarPecaPorAneis([
-  { y: 0.1, pontos: anelRedondo(5, 0.06, 0.06) },
-  { y: 0.75, pontos: anelRedondo(5, 0.06, 0.06).map(([x, z]) => [x + 0.12, z]) },
-  { y: 0.8, pontos: anelRedondo(5, 0.09, 0.09).map(([x, z]) => [x + 0.13, z]) },
+  { y: 0.1, pontos: anelRedondo(4, 0.06, 0.06) },
+  { y: 0.7, pontos: anelRedondo(4, 0.06, 0.06).map(([x, z]) => [x + 0.1, z]) },
 ], { fecharEmbaixo: false });
-// Tronco do pé de erva medicinal: torto, afinando para cima
-const criarTroncoTorto = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(5, 0.13, 0.12) },
-  { y: 0.45, pontos: anelRedondo(5, 0.09, 0.08).map(([x, z]) => [x + 0.08, z]) },
-  { y: 0.9, pontos: anelRedondo(5, 0.06, 0.06).map(([x, z]) => [x - 0.02, z + 0.03]) },
-], { fecharEmbaixo: false });
-// Toco de árvore (onde crescem os fungos)
+// Toco de árvore (onde crescem os cogumelos)
 const criarToco = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(7, 0.38, 0.36) },
-  { y: 0.12, pontos: anelRedondo(7, 0.3, 0.29) },
-  { y: 0.62, pontos: anelRedondo(7, 0.27, 0.26) },
-  { y: 0.7, pontos: anelRedondo(7, 0.22, 0.2) },
+  { y: 0, pontos: anelRedondo(6, 0.34, 0.32) },
+  { y: 0.6, pontos: anelRedondo(6, 0.26, 0.25) },
 ], { fecharEmbaixo: false });
-
-// Folha comprida (da erva medicinal), deitada para fora a partir da base
-function criarPontosDaFolha(comprimento, largura) {
-  return [[0, 0, 0], [largura, 0.03, comprimento * 0.45], [0, 0.05, comprimento], [-largura, 0.03, comprimento * 0.45]];
-}
-
-// ---------- Materiais soltos (no chão para pegar) ----------
-// Cada um devolve { modelo, peca } ("peca" é a parte que gira e flutua, ver coleta.js)
-
-export function criarModeloDaSucataDeLatao(opcoes = {}) {
-  const modelo = new THREE.Group();
-  const peca = new THREE.Group();
-  peca.rotation.z = 0.35;
-  adicionarPecaFacetada(peca, 'material-engrenagem', criarEngrenagem, obterMaterial(COR_DO_LATAO, opcoes));
-  adicionarPecaFacetada(peca, 'material-parafuso', criarParafuso, obterMaterial(COR_DO_LATAO_VELHO, opcoes));
-  peca.position.y = ALTURA_DE_FLUTUAR;
-  modelo.add(peca);
-  return { modelo, peca };
-}
-
-export function criarModeloDaErvaMedicinal(opcoes = {}) {
-  const modelo = new THREE.Group();
-  const peca = new THREE.Group();
-  peca.rotation.z = 0.3;
-  adicionarPecaFacetada(peca, 'material-casca', criarCasca, obterMaterial(COR_DA_CASCA, opcoes));
-  const folha = new THREE.Group();
-  folha.position.set(0, 0.1, 0.04);
-  folha.rotation.set(-1.0, 0.5, 0);
-  adicionarFolhaPlana(folha, 'material-folha', criarPontosDaFolha(0.2, 0.05), obterMaterial(COR_DA_FOLHA, opcoes));
-  peca.add(folha);
-  peca.position.y = ALTURA_DE_FLUTUAR;
-  modelo.add(peca);
-  return { modelo, peca };
-}
-
-export function criarModeloDoFungoDeArvore(opcoes = {}) {
-  const modelo = new THREE.Group();
-  const peca = new THREE.Group();
-  peca.rotation.x = 0.5;
-  const material = obterMaterial(COR_DA_ORELHA_DE_PAU, opcoes);
-  adicionarPecaFacetada(peca, 'material-orelha', criarFungoDeArvore, material);
-  const segunda = new THREE.Group();
-  segunda.position.set(0.04, 0.09, -0.02);
-  segunda.scale.setScalar(0.7);
-  adicionarPecaFacetada(segunda, 'material-orelha', criarFungoDeArvore, material);
-  peca.add(segunda);
-  peca.position.y = ALTURA_DE_FLUTUAR;
-  modelo.add(peca);
-  return { modelo, peca };
-}
+// Folha comprida do tufo, deitada para fora a partir da base
+const PONTOS_DA_FOLHA_DO_TUFO = [[0, 0, 0], [0.12, 0.25, 0.2], [0, 0.6, 0.35], [-0.12, 0.25, 0.2]];
 
 // ---------- Pontos de coleta (no mapa, para bater) ----------
 // Cada um devolve { modelo, corpo } ("corpo" é a parte que treme ao levar golpe)
@@ -132,51 +49,34 @@ function criarMonteDeSucata(opcoes) {
   const corpo = new THREE.Group();
   adicionarPecaFacetada(corpo, 'ponto-monte', criarGeometriaDoMonte, obterMaterial(COR_DO_LATAO_VELHO, opcoes));
   adicionarPecaFacetada(corpo, 'ponto-cano', criarCano, obterMaterial(COR_DO_LATAO, opcoes), -0.2, 0, 0.05);
-  // Engrenagens enfiadas no monte
-  for (const [x, y, z, giro, tamanho] of [[0.15, 0.38, 0.2, 0.3, 1.4], [-0.05, 0.3, -0.22, 2.2, 1.1], [0.3, 0.18, -0.05, 1.4, 1]]) {
-    const engrenagem = new THREE.Group();
-    engrenagem.position.set(x, y, z);
-    engrenagem.rotation.y = giro;
-    engrenagem.scale.setScalar(tamanho);
-    adicionarPecaFacetada(engrenagem, 'material-engrenagem', criarEngrenagem, obterMaterial(COR_DO_LATAO, opcoes));
-    corpo.add(engrenagem);
-  }
   modelo.add(corpo);
   return { modelo, corpo };
 }
 
-function criarPeDeErvaMedicinal(opcoes) {
+function criarTufoDeErva(opcoes) {
   const modelo = new THREE.Group();
   const corpo = new THREE.Group();
-  adicionarPecaFacetada(corpo, 'ponto-tronco-torto', criarTroncoTorto, obterMaterial(COR_DA_CASCA, opcoes));
-  // Tufo de folhas compridas no alto, abrindo para todos os lados
   const materialDaFolha = obterMaterial(COR_DA_FOLHA, opcoes);
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < QUANTIDADE_DE_FOLHAS; i++) {
     const folha = new THREE.Group();
-    folha.position.set(0.0, 0.86 + (i % 2) * 0.06, 0.03);
-    folha.rotation.set(0.15 + (i % 3) * 0.2, (i / 7) * Math.PI * 2, 0); // caindo para fora, como um tufo
-    adicionarFolhaPlana(folha, 'ponto-folha', criarPontosDaFolha(0.55, 0.12), materialDaFolha);
+    folha.rotation.y = (i / QUANTIDADE_DE_FOLHAS) * Math.PI * 2; // abrindo para todos os lados
+    adicionarFolhaPlana(folha, 'ponto-folha', PONTOS_DA_FOLHA_DO_TUFO, materialDaFolha);
     corpo.add(folha);
   }
   modelo.add(corpo);
   return { modelo, corpo };
 }
 
-function criarTocoComFungos(opcoes) {
+function criarTocoComCogumelos(opcoes) {
   const modelo = new THREE.Group();
   const corpo = new THREE.Group();
   adicionarPecaFacetada(corpo, 'ponto-toco', criarToco, obterMaterial(COR_DA_MADEIRA, opcoes));
-  // Fungos em volta do toco, em alturas diferentes
-  const material = obterMaterial(COR_DA_ORELHA_DE_PAU, opcoes);
-  for (const [angulo, altura, tamanho] of [[0.3, 0.45, 1.3], [0.9, 0.3, 1], [2.6, 0.5, 1.1], [4.2, 0.25, 1.2]]) {
-    const orelha = new THREE.Group();
-    orelha.rotation.y = angulo;
-    const deslocada = new THREE.Group();
-    deslocada.position.set(0, altura, 0.25);
-    deslocada.scale.setScalar(tamanho);
-    adicionarPecaFacetada(deslocada, 'material-orelha', criarFungoDeArvore, material);
-    orelha.add(deslocada);
-    corpo.add(orelha);
+  // Dois cogumelos (o mesmo modelo do item) em cima do toco
+  for (const [x, z, tamanho] of [[0.08, 0.05, 1.3], [-0.12, -0.06, 0.9]]) {
+    const cogumelo = criarModeloDoItem('fungoDeArvore', opcoes);
+    cogumelo.position.set(x, 0.6 + 0.12 * tamanho, z);
+    cogumelo.scale.setScalar(tamanho);
+    corpo.add(cogumelo);
   }
   modelo.add(corpo);
   return { modelo, corpo };
@@ -185,13 +85,13 @@ function criarTocoComFungos(opcoes) {
 // Tipos de ponto de coleta. golpes: quantos golpes até soltar; quantidade: [mínimo, máximo] que solta.
 export const TIPOS_DE_PONTO_DE_COLETA = {
   sucata: { criar: criarMonteDeSucata, material: 'sucataDeLatao', golpes: 1, quantidade: [1, 2], raio: 0.5, alturaDoNumero: 0.7 },
-  ervaMedicinal: { criar: criarPeDeErvaMedicinal, material: 'ervaMedicinal', golpes: 1, quantidade: [1, 2], raio: 0.3, alturaDoNumero: 1.1 },
-  fungoDeArvore: { criar: criarTocoComFungos, material: 'fungoDeArvore', golpes: 1, quantidade: [1, 1], raio: 0.4, alturaDoNumero: 1.1 },
+  ervaMedicinal: { criar: criarTufoDeErva, material: 'ervaMedicinal', golpes: 1, quantidade: [1, 2], raio: 0.3, alturaDoNumero: 0.8 },
+  fungoDeArvore: { criar: criarTocoComCogumelos, material: 'fungoDeArvore', golpes: 1, quantidade: [1, 1], raio: 0.4, alturaDoNumero: 1.1 },
 };
 
 // lista: [[tipo, x, z, y], ...] (y: altura do chão do ponto; sem y, o chão do andar 0). Devolve { pontos, atualizar(segundos), reiniciar() }.
 // Cada ponto tem a mesma forma dos bonecos para o combate: x, z, raio, podeSerAcertado, receberGolpe.
-// A tela coloca em ponto.aoSoltarMaterial(tipos, x, z) o que fazer quando ele solta o material.
+// A tela coloca em ponto.aoSoltarMaterial(tipos, x, z, y) o que fazer quando ele solta o material.
 export function criarPontosDeColeta(cena, obstaculos, lista, opcoes) {
   const pontos = lista.map(([tipo, x, z, y]) => {
     const regras = TIPOS_DE_PONTO_DE_COLETA[tipo];
@@ -266,19 +166,18 @@ export function criarPontosDeColeta(cena, obstaculos, lista, opcoes) {
   return { pontos, atualizar, reiniciar };
 }
 
-// Para o visualizador (?visualizar=materiais): os três pontos atrás e os três materiais na frente
+// Para o visualizador (?visualizar=materiais): os três pontos atrás e os itens na frente
 export function criarModeloDosMateriaisParaVisualizar(opcoes = {}) {
   const modelo = new THREE.Group();
-  const tipos = Object.values(TIPOS_DE_PONTO_DE_COLETA);
-  tipos.forEach((regras, indice) => {
+  Object.values(TIPOS_DE_PONTO_DE_COLETA).forEach((regras, indice) => {
     const { modelo: ponto } = regras.criar(opcoes);
     ponto.position.set((indice - 1) * 1.1, 0, -0.5);
     modelo.add(ponto);
   });
-  [criarModeloDaSucataDeLatao, criarModeloDaErvaMedicinal, criarModeloDoFungoDeArvore].forEach((criar, indice) => {
-    const { modelo: material } = criar(opcoes);
-    material.position.set((indice - 1) * 0.6, 0, 0.6);
-    modelo.add(material);
+  ['sucataDeLatao', 'ervaMedicinal', 'fungoDeArvore', 'carne', 'garraDoCapelobo'].forEach((tipo, indice) => {
+    const item = criarModeloDoItem(tipo, opcoes);
+    item.position.set((indice - 2) * 0.45, 0.35, 0.6);
+    modelo.add(item);
   });
   return { modelo, partes: {} };
 }

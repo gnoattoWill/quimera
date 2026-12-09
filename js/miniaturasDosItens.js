@@ -4,9 +4,8 @@
 // endereço de dados (data URL) guardado num mapa e é reaproveitada em todas as grades.
 // Como em previasDeAparencia.js: desenha numa imagem fora da tela e lê os pixels de volta.
 import * as THREE from 'three';
-import { criarModeloDaCarne } from './carne.js';
-import { criarModeloDaSucataDeLatao, criarModeloDaErvaMedicinal, criarModeloDoFungoDeArvore } from './materiais.js';
-import { criarModeloDaParteDoCapelobo, criarModeloDoCapelobo } from './capelobo.js';
+import { criarModeloDoItem, TIPOS_DE_ITEM_COM_MODELO } from './modelosDosItens.js';
+import { criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
 import { obterMaterial, adicionarPecaFacetada } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
@@ -19,12 +18,8 @@ const OPCOES = {}; // sem a curvatura do mundo
 // Como montar o modelo de cada miniatura. A chave é o id do item no inventário,
 // 'arma:' + tipo da arma, ou 'pratoVazio'.
 const CRIADORES_DAS_MINIATURAS = {
-  carne: () => criarModeloDaCarne(OPCOES).modelo,
-  fungoDeArvore: () => criarModeloDoFungoDeArvore(OPCOES).modelo,
-  ervaMedicinal: () => criarModeloDaErvaMedicinal(OPCOES).modelo,
-  sucataDeLatao: () => criarModeloDaSucataDeLatao(OPCOES).modelo,
-  peloDoCapelobo: () => criarModeloDaParteDoCapelobo('pelo', OPCOES).modelo,
-  garraDoCapelobo: () => criarModeloDaParteDoCapelobo('garra', OPCOES).modelo,
+  // Itens do inventário (modelosDosItens.js)
+  ...Object.fromEntries(TIPOS_DE_ITEM_COM_MODELO.map((tipo) => [tipo, () => criarModeloDoItem(tipo, OPCOES)])),
   pratoVazio: criarModeloDoPrato,
   // Chefes (ícone da missão no Quadro): o corpo inteiro, de pé
   capelobo: () => criarModeloDoCapelobo(OPCOES).modelo,
