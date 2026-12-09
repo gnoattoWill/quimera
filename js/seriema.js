@@ -7,6 +7,7 @@
 // Juntas (para animar girando as peças, sem esqueleto): corpo, pescoco, cabeca, topete,
 // cauda, pernaDireita/pernaEsquerda (coxa) e canelaDireita/canelaEsquerda.
 import * as THREE from 'three';
+import { juntarPecasParadas } from './juntarPecas.js';
 import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta,
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES, CONTORNO_DAS_MAOS_E_BOTAS,
@@ -170,6 +171,8 @@ export function criarModeloDaSeriema(opcoes = {}) {
     pernaDireita: pernas[0], pernaEsquerda: pernas[1],
     canelaDireita: canelas[0], canelaEsquerda: canelas[1],
   };
+  // Menos pedidos de desenho: junta as peças paradas de cada junta
+  juntarPecasParadas(modelo, Object.values(partes));
   // O tamanho fica num grupo de dentro: o de fora pode ser esticado pelos efeitos (tranco)
   modelo.scale.setScalar(ESCALA_DA_SERIEMA);
   const grupoDeFora = new THREE.Group();

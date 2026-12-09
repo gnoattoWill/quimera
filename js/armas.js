@@ -15,6 +15,7 @@
 //   Por enquanto só há missões ★, então todo facão criado é comum (GDD 11.1).
 // - Modelo: o facão fica preso na mão de pele, com a lâmina saindo do punho para baixo e um pouco para a frente.
 import * as THREE from 'three';
+import { juntarPecasParadas } from './juntarPecas.js';
 import { anelRedondo, anelChanfrado, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES, METADE_DO_ANTEBRACO } from './personagem.js';
 
@@ -397,6 +398,7 @@ export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
   const giro = regras.giro ?? Math.PI / 2;
   // As peças ficam num grupo próprio (a animação mexe nele: o canhão vira para atirar)
   const pecas = facao;
+  juntarPecasParadas(pecas); // as peças da arma viram poucas (menos pedidos de desenho)
   pecas.scale.setScalar(regras.escala ?? 1);
   if (regras.maos === 2) pecas.userData.pontoDaSegundaMao = PONTO_DA_SEGUNDA_MAO.clone();
   if (PONTOS_DA_BOCA[tipo]) pecas.userData.pontoDaBoca = PONTOS_DA_BOCA[tipo];

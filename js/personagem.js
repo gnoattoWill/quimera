@@ -12,6 +12,7 @@
 // Sem costuras no corpo (decisão do dono); os cílios do rosto continuam em forma de costura.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { juntarPecasParadas } from './juntarPecas.js';
 import { completarAparencia, obterCorDaPele } from './aparencia.js';
 import {
   obterTexturaDoOlho, oOlhoBrilha, obterTexturaDaSobrancelha, obterTexturaDaBoca, obterTexturaDaBocaAberta,
@@ -357,6 +358,8 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
     encaixeDaMaoDireita: encaixesDasMaos[0],
     encaixeDaMaoEsquerda: encaixesDasMaos[1],
   };
+  // Menos pedidos de desenho: junta as peças paradas de cada junta (o peito respira: fica de fora)
+  juntarPecasParadas(grupo, [peito]);
   grupo.userData.partes = partes;
   return partes;
 }
@@ -428,6 +431,9 @@ export function montarCabeca(grupo, aparencia, opcoes = {}) {
   // Tudo da cabeça fica neste grupo, que estica junto com a escalaX do formato
   const formaDaCabeca = new THREE.Group();
   formaDaCabeca.scale.x = formato.escalaX;
+  // A cabeça não junta as peças (juntarPecas.js): juntando, o contorno da cabeça
+  // aparecia em pontinhos pela borda do rosto. São poucas peças, custa pouco.
+  formaDaCabeca.userData.naoJuntarAsPecas = true;
   grupo.add(formaDaCabeca);
   adicionarPecaComContorno(formaDaCabeca, 'cabeca-' + formato.id, () => criarGeometriaDaCabeca(formato), materialDaPele, opcoes, CONTORNO_DA_CABECA);
 

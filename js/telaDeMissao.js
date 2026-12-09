@@ -21,6 +21,7 @@
 // - arrastar = andar; pinça = zoom.
 // Itens (GDD 10.2): não se usa item na missão. Os itens consumidos com o Cozinheiro no HUB
 // ligam os efeitos no começo da missão (o treino não usa nem gasta os efeitos).
+import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
@@ -91,6 +92,7 @@ const MOMENTO_DE_IR_PARA_O_TANQUE = 3.0;
 // aoVoltar(): volta ao HUB guardando a coleta. aoDesmaiar(): volta ao tanque, sem a coleta.
 export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const camera = criarCamera();
+  const detectarJogadorEscondido = criarDetectorDeJogadorEscondido();
   const jogador = criarJogador();
   jogador.mostraContornoEscondido = true; // atrás de parede, ponte ou plataforma: contorno preto
   const mapasCriados = {};
@@ -702,6 +704,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       const alvo = combate.alvoTravado;
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
+      // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)
+      mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem));
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarBalas(segundosDesdeUltimoQuadro);
       atualizarParticulas(segundosDoQuadro);
