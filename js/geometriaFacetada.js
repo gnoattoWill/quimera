@@ -198,6 +198,24 @@ export function criarConstrutorDeMechas() {
 // sozinha (faces separadas, como no visual facetado), o casco abriria frestas nas quinas.
 export function criarGeometriaDoContorno(geometria, espessura) {
   const posicoes = geometria.attributes.position;
+  const normaisMedias = calcularNormaisDoContorno(geometria);
+  const novasPosicoes = new Float32Array(posicoes.count * 3);
+  for (let i = 0; i < posicoes.count; i++) {
+    novasPosicoes[i * 3] = posicoes.getX(i) + normaisMedias[i * 3] * espessura;
+    novasPosicoes[i * 3 + 1] = posicoes.getY(i) + normaisMedias[i * 3 + 1] * espessura;
+    novasPosicoes[i * 3 + 2] = posicoes.getZ(i) + normaisMedias[i * 3 + 2] * espessura;
+  }
+  const contorno = new THREE.BufferGeometry();
+  contorno.setAttribute('position', new THREE.BufferAttribute(novasPosicoes, 3));
+  contorno.computeVertexNormals();
+  return contorno;
+}
+
+// Direção (tamanho 1) em que cada ponto anda para inflar a peça: a média das normais de todas as
+// faces que se encontram naquele lugar. Usada pela cópia acima e pelo contorno no shader (contorno.js).
+export function calcularNormaisDoContorno(geometria) {
+  if (!geometria.attributes.normal) geometria.computeVertexNormals();
+  const posicoes = geometria.attributes.position;
   const normais = geometria.attributes.normal;
   const somaDasNormais = new Map();
   const chaveDoPonto = (indice) =>
@@ -212,18 +230,15 @@ export function criarGeometriaDoContorno(geometria, espessura) {
     somaDasNormais.set(chave, soma);
   }
 
-  const novasPosicoes = new Float32Array(posicoes.count * 3);
+  const normaisMedias = new Float32Array(posicoes.count * 3);
   for (let i = 0; i < posicoes.count; i++) {
     const [somaX, somaY, somaZ] = somaDasNormais.get(chaveDoPonto(i));
     const tamanho = Math.hypot(somaX, somaY, somaZ) || 1;
-    novasPosicoes[i * 3] = posicoes.getX(i) + (somaX / tamanho) * espessura;
-    novasPosicoes[i * 3 + 1] = posicoes.getY(i) + (somaY / tamanho) * espessura;
-    novasPosicoes[i * 3 + 2] = posicoes.getZ(i) + (somaZ / tamanho) * espessura;
+    normaisMedias[i * 3] = somaX / tamanho;
+    normaisMedias[i * 3 + 1] = somaY / tamanho;
+    normaisMedias[i * 3 + 2] = somaZ / tamanho;
   }
-  const contorno = new THREE.BufferGeometry();
-  contorno.setAttribute('position', new THREE.BufferAttribute(novasPosicoes, 3));
-  contorno.computeVertexNormals();
-  return contorno;
+  return normaisMedias;
 }
 
 // Contorno de uma folha (sem espessura, o casco não funciona): cópia preta maior,

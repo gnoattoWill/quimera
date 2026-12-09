@@ -21,35 +21,39 @@ export function definirCentroDaCurvatura(centroX, centroZ, direcaoX = 0, direcao
   if (comprimento > 0.0001) uniformeDaDirecao.value.set(direcaoX / comprimento, direcaoZ / comprimento);
 }
 
+// Muda o código do shader (dentro de um onBeforeCompile) para curvar o mundo.
+// Separado para outros efeitos (estiloDeDesenho.js) poderem somar as mudanças deles.
+export function curvarShader(shader) {
+  shader.uniforms.centroDaCurvatura = uniformeDoCentro;
+  shader.uniforms.direcaoDaCurvatura = uniformeDaDirecao;
+  shader.uniforms.forcaDaCurvatura = uniformeDaForca;
+
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      '#include <common>',
+      '#include <common>\nuniform vec2 centroDaCurvatura;\nuniform vec2 direcaoDaCurvatura;\nuniform float forcaDaCurvatura;'
+    )
+    .replace(
+      '#include <project_vertex>',
+      `
+      vec4 posicaoNoMundoCurva = vec4( transformed, 1.0 );
+      #ifdef USE_INSTANCING
+        posicaoNoMundoCurva = instanceMatrix * posicaoNoMundoCurva;
+      #endif
+      posicaoNoMundoCurva = modelMatrix * posicaoNoMundoCurva;
+      // Distância até o topo do tronco, medida na direção em que a câmera olha
+      float distanciaNaFrente = dot(posicaoNoMundoCurva.xz - centroDaCurvatura, direcaoDaCurvatura);
+      posicaoNoMundoCurva.y -= distanciaNaFrente * distanciaNaFrente * forcaDaCurvatura;
+      vec4 mvPosition = viewMatrix * posicaoNoMundoCurva;
+      gl_Position = projectionMatrix * mvPosition;
+      `
+    );
+}
+
 // Troca o cálculo de posição do material para curvar o mundo.
 // Chame uma vez ao criar cada material.
 export function aplicarCurvaturaDoMundo(material) {
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.centroDaCurvatura = uniformeDoCentro;
-    shader.uniforms.direcaoDaCurvatura = uniformeDaDirecao;
-    shader.uniforms.forcaDaCurvatura = uniformeDaForca;
-
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nuniform vec2 centroDaCurvatura;\nuniform vec2 direcaoDaCurvatura;\nuniform float forcaDaCurvatura;'
-      )
-      .replace(
-        '#include <project_vertex>',
-        `
-        vec4 posicaoNoMundoCurva = vec4( transformed, 1.0 );
-        #ifdef USE_INSTANCING
-          posicaoNoMundoCurva = instanceMatrix * posicaoNoMundoCurva;
-        #endif
-        posicaoNoMundoCurva = modelMatrix * posicaoNoMundoCurva;
-        // Distância até o topo do tronco, medida na direção em que a câmera olha
-        float distanciaNaFrente = dot(posicaoNoMundoCurva.xz - centroDaCurvatura, direcaoDaCurvatura);
-        posicaoNoMundoCurva.y -= distanciaNaFrente * distanciaNaFrente * forcaDaCurvatura;
-        vec4 mvPosition = viewMatrix * posicaoNoMundoCurva;
-        gl_Position = projectionMatrix * mvPosition;
-        `
-      );
-  };
+  material.onBeforeCompile = curvarShader;
   // Todos os materiais curvados reaproveitam o mesmo programa compilado
   material.customProgramCacheKey = () => 'curvaturaDoMundo';
   return material;

@@ -10,9 +10,9 @@
 // mais perto. Usado pelo Cerrado (mapaDoCerrado.js) e pelo Treino vertical (mapaTreinoVertical.js).
 // Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto e geometria reta e simples.
 import * as THREE from 'three';
-import { criarGeometriaDoContorno } from './geometriaFacetada.js';
+import { criarMalhaDoContorno } from './contorno.js';
 import { OPCOES_DOS_MAPAS, criarCenaDoMapa, adicionarAguaEmVolta, COR_DA_AGUA_FUNDA } from './cenario.js';
-import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
+import { obterMaterial } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
 import { criarPontosDeColeta } from './materiais.js';
@@ -91,18 +91,19 @@ export function criarMapaDeGrade({ id, original }) {
 
   // ----- Blocos da grade: uma malha (e um contorno) por cor -----
   const { geometriasPorCor, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES);
-  const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
+  // Sem luz de borda nos blocos: o chão visto de longe (quase de lado) ficaria todo claro
+  const opcoesDosBlocos = { ...OPCOES_DOS_MAPAS, semLuzDeBorda: true };
   for (const [cor, geometria] of geometriasPorCor) {
-    cena.add(new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS)));
-    if (!CORES_SEM_CONTORNO.includes(cor)) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
+    cena.add(new THREE.Mesh(geometria, obterMaterial(cor, opcoesDosBlocos)));
+    if (!CORES_SEM_CONTORNO.includes(cor)) cena.add(criarMalhaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO, true));
   }
 
   // ----- Teto das cavernas: some inteiro (sem transparência) com o jogador embaixo -----
   let teto = null;
   let contornoDoTeto = null;
   if (geometriaDoTeto) {
-    teto = new THREE.Mesh(geometriaDoTeto, obterMaterial(CORES.teto, OPCOES_DOS_MAPAS));
-    contornoDoTeto = new THREE.Mesh(criarGeometriaDoContorno(geometriaDoTeto, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno);
+    teto = new THREE.Mesh(geometriaDoTeto, obterMaterial(CORES.teto, opcoesDosBlocos));
+    contornoDoTeto = criarMalhaDoContorno(geometriaDoTeto, ESPESSURA_DO_CONTORNO_DO_CENARIO, true);
     cena.add(teto, contornoDoTeto);
   }
   let claridade = 1; // 1 = fora da caverna; diminui aos poucos dentro dela

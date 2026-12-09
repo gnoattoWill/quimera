@@ -10,6 +10,7 @@ export function criarRenderizador(canvas) {
   const renderizador = new THREE.WebGLRenderer({
     canvas,
     antialias: true, // suaviza as bordas serrilhadas
+    stencil: true, // máscara usada pela borda colorida do jogador escondido (contorno.js)
     powerPreference: 'high-performance',
   });
   renderizador.setPixelRatio(Math.min(window.devicePixelRatio, DENSIDADE_MAXIMA_DE_PIXELS));
