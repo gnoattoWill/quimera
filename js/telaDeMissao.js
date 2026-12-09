@@ -44,7 +44,7 @@ import {
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
-import { criarPisadasNaAgua, criarOndasDeImpacto } from './efeitosDeParticulas.js';
+import { criarPisadasNaAgua, criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
 import { TREINO } from './missoes.js';
 import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
 import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
@@ -150,6 +150,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Partículas: anéis de quem pisa na água rasa
   const pisadasNaAgua = criarPisadasNaAgua();
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
+  const respingosNaAgua = criarRespingosNaAgua(); // splash que sobe a cada pisada na água rasa
   // Quanto cada um já andou desde a última pisada (o jogador e cada inimigo têm o seu)
   const registroDasPisadasDoJogador = { x: 0, z: 0, andou: 0 };
   const registrosDasPisadas = new Map(); // posição (Vector3) → registro
@@ -426,7 +427,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     registro.andou += andouAgora;
     if (registro.andou >= DISTANCIA_ENTRE_PISADAS) {
       registro.andou = 0;
-      pisadasNaAgua.emitir(posicao.x, posicao.y, posicao.z);
+      // Na superfície da água (no relevo natural ela fica acima dos pés, que estão no fundo)
+      const alturaDaAgua = Math.max(posicao.y, mapa.nivelDaAgua ?? posicao.y);
+      pisadasNaAgua.emitir(posicao.x, alturaDaAgua, posicao.z);
+      respingosNaAgua.emitir(posicao.x, alturaDaAgua, posicao.z);
     }
   }
   function obterRegistroDaPisada(posicao) {
@@ -441,6 +445,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     for (const mob of mapa.mobsDoMapa.mobs) if (mob.modelo.visible) verificarPisada(mob.modelo.position, obterRegistroDaPisada(mob.modelo.position));
     if (mapa.chefe) verificarPisada(mapa.chefe.modelo.position, obterRegistroDaPisada(mapa.chefe.modelo.position));
     pisadasNaAgua.atualizar(segundos);
+    respingosNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
   }
 
@@ -597,6 +602,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       equiparArmasNoCombate(combate, obterArmasEquipadas());
       colocarBalasNaCena(mapa.cena);
       pisadasNaAgua.colocarNaCena(mapa.cena);
+      respingosNaAgua.colocarNaCena(mapa.cena);
       ondasDeImpacto.colocarNaCena(mapa.cena);
       pararEscalada(jogador, combate);
       montarArmasNoHud();
@@ -624,6 +630,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       guardarDurabilidadeDasArmas(); // o desgaste das armas fica no save (GDD 9.7)
       for (const bala of balas) terminarBala(bala);
       pisadasNaAgua.esconderTudo();
+      respingosNaAgua.esconderTudo();
       ondasDeImpacto.esconderTudo();
       coleta = {};
       avisoDeVitoria.hidden = true;
