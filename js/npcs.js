@@ -1,6 +1,6 @@
 // NPCs do HUB (GDD 7): dois em cada lugar. Modelos PROVISÓRIOS (a arte final vem depois):
-// sólidos facetados simples feitos com anéis (geometriaFacetada.js), cores chapadas
-// com MatCap, como pede o MODELAGEM.md.
+// sólidos facetados simples feitos com anéis (geometriaFacetada.js), cores chapadas em 2 tons
+// e contorno preto, como pede o MODELAGEM.md.
 // - Pessoas (Ferreiro, Cozinheiro, Contador de histórias): corpo de túnica, cabeça,
 //   braços pendurados e um acessório que mostra o ofício. Respiram e gesticulam quando falam.
 // - Objetos (Quadro de missões, Baú de armas): não falam.
@@ -8,7 +8,9 @@
 // Cada NPC devolve: { id, modelo, alturaDoNome, atualizar(segundos, estaFalando) }.
 import * as THREE from 'three';
 import { anelRedondo, anelChanfrado, criarPecaPorAneis } from './geometriaFacetada.js';
-import { obterMaterial, adicionarPecaFacetada, criarJunta } from './personagem.js';
+import {
+  obterMaterial, adicionarPecaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
+} from './personagem.js';
 
 const OPCOES = { usarCurvatura: true };
 const COR_DA_PELE = 0xe0a87c;
@@ -75,10 +77,10 @@ function criarPessoa(id, { corDaRoupa, largura = 1, altura = 1 }) {
   const corpo = new THREE.Group();
   corpo.scale.set(1, altura, 1);
   modelo.add(corpo);
-  adicionarPecaFacetada(corpo, 'npc-corpo-' + largura, () => criarCorpo(largura), obterMaterial(corDaRoupa, OPCOES));
+  adicionarPecaComContorno(corpo, 'npc-corpo-' + largura, () => criarCorpo(largura), obterMaterial(corDaRoupa, OPCOES), OPCOES, CONTORNO_DO_CORPO);
 
   const cabeca = criarJunta(0, 1.28 * altura, 0);
-  adicionarPecaFacetada(cabeca, 'npc-cabeca', criarCabeca, obterMaterial(COR_DA_PELE, OPCOES));
+  adicionarPecaComContorno(cabeca, 'npc-cabeca', criarCabeca, obterMaterial(COR_DA_PELE, OPCOES), OPCOES, CONTORNO_DO_CORPO);
   for (const lado of [-1, 1]) {
     const olho = new THREE.Mesh(criarOlhoGuardado(), obterMaterial(COR_DOS_OLHOS, OPCOES));
     olho.position.set(lado * 0.06, 0.18, 0.15);
@@ -90,9 +92,9 @@ function criarPessoa(id, { corDaRoupa, largura = 1, altura = 1 }) {
   for (const lado of [-1, 1]) {
     const ombro = criarJunta(lado * 0.27 * largura, 1.18 * altura, 0);
     ombro.rotation.z = lado * 0.12; // um pouco aberto
-    adicionarPecaFacetada(ombro, 'npc-manga', criarManga, obterMaterial(corDaRoupa, OPCOES));
+    adicionarPecaComContorno(ombro, 'npc-manga', criarManga, obterMaterial(corDaRoupa, OPCOES), OPCOES, CONTORNO_DO_CORPO);
     const mao = criarJunta(0, -0.5, 0);
-    adicionarPecaFacetada(mao, 'npc-mao', criarMao, obterMaterial(COR_DA_PELE, OPCOES));
+    adicionarPecaComContorno(mao, 'npc-mao', criarMao, obterMaterial(COR_DA_PELE, OPCOES), OPCOES, CONTORNO_DOS_DETALHES);
     ombro.add(mao);
     modelo.add(ombro);
     bracos.push({ ombro, mao });
@@ -124,16 +126,16 @@ function animarPessoa(pessoa, tempo, estaFalando) {
   }
 }
 
-function adicionarPeca(pai, nome, criarGeometria, cor, posicaoX = 0, posicaoY = 0, posicaoZ = 0, brilho = 0x000000) {
-  adicionarPecaFacetada(pai, nome, criarGeometria, obterMaterial(cor, OPCOES, { brilho }), posicaoX, posicaoY, posicaoZ);
+function adicionarPeca(pai, nome, criarGeometria, cor, posicaoX = 0, posicaoY = 0, posicaoZ = 0, contorno = CONTORNO_DOS_DETALHES, brilho = 0x000000) {
+  adicionarPecaComContorno(pai, nome, criarGeometria, obterMaterial(cor, OPCOES, { brilho }), OPCOES, contorno, posicaoX, posicaoY, posicaoZ);
 }
 
-// Igual a adicionarPeca, mas girada (dentro de um grupo)
-function adicionarPecaGirada(pai, nome, criarGeometria, cor, posicaoX, posicaoY, posicaoZ, giroX, giroY, giroZ) {
+// Igual a adicionarPeca, mas girada (a peça e o contorno giram juntos dentro de um grupo)
+function adicionarPecaGirada(pai, nome, criarGeometria, cor, posicaoX, posicaoY, posicaoZ, giroX, giroY, giroZ, contorno = CONTORNO_DOS_DETALHES) {
   const grupo = new THREE.Group();
   grupo.position.set(posicaoX, posicaoY, posicaoZ);
   grupo.rotation.set(giroX, giroY, giroZ);
-  adicionarPeca(grupo, nome, criarGeometria, cor, 0, 0, 0);
+  adicionarPeca(grupo, nome, criarGeometria, cor, 0, 0, 0, contorno);
   pai.add(grupo);
 }
 
@@ -159,7 +161,7 @@ function criarCaixa(largura, altura, profundidade, chanfro = 0.02) {
 function criarFerreiro() {
   const pessoa = criarPessoa('ferreiro', { corDaRoupa: 0x6a7480, largura: 1.25, altura: 1.02 });
   // Avental de couro na frente
-  adicionarPeca(pessoa.corpo, 'npc-avental', () => criarCaixa(0.42, 0.9, 0.04, 0.01), 0x5a3a24, 0, 0.25, 0.24);
+  adicionarPeca(pessoa.corpo, 'npc-avental', () => criarCaixa(0.42, 0.9, 0.04, 0.01), 0x5a3a24, 0, 0.25, 0.24, CONTORNO_DOS_DETALHES);
   // Barba cheia
   adicionarPeca(pessoa.cabeca, 'npc-barba', () => criarPecaPorAneis([
     { y: -0.12, pontos: [[0, 0.1]] },
@@ -186,7 +188,7 @@ function criarCozinheiro() {
     { y: 0.6, pontos: anelRedondo(8, 0.25, 0.25) },
     { y: 0.67, pontos: anelRedondo(8, 0.16, 0.16) },
     { y: 0.69, pontos: [[0, 0]] },
-  ]), 0xfaf8f0, 0, 0, 0);
+  ]), 0xfaf8f0, 0, 0, 0, CONTORNO_DO_CORPO);
   // Bigode grosso
   adicionarPeca(pessoa.cabeca, 'npc-bigode', () => criarCaixa(0.2, 0.05, 0.05, 0.015), 0x3a2418, 0, 0.11, 0.15);
   // Lenço vermelho no pescoço
@@ -237,9 +239,9 @@ function criarContadorDeHistorias() {
 function criarQuadroDeMissoes() {
   const modelo = new THREE.Group();
   const madeira = 0x7a5432;
-  adicionarPeca(modelo, 'npc-quadroPoste', () => criarBastao(0.05, 0.045, 1.9, 5), madeira, -0.65, 0, 0);
-  adicionarPeca(modelo, 'npc-quadroPoste', () => criarBastao(0.05, 0.045, 1.9, 5), madeira, 0.65, 0, 0);
-  adicionarPeca(modelo, 'npc-quadroTabua', () => criarCaixa(1.5, 1.0, 0.08, 0.02), 0x9a7040, 0, 0.75, 0);
+  adicionarPeca(modelo, 'npc-quadroPoste', () => criarBastao(0.05, 0.045, 1.9, 5), madeira, -0.65, 0, 0, CONTORNO_DO_CORPO);
+  adicionarPeca(modelo, 'npc-quadroPoste', () => criarBastao(0.05, 0.045, 1.9, 5), madeira, 0.65, 0, 0, CONTORNO_DO_CORPO);
+  adicionarPeca(modelo, 'npc-quadroTabua', () => criarCaixa(1.5, 1.0, 0.08, 0.02), 0x9a7040, 0, 0.75, 0, CONTORNO_DO_CORPO);
   // Papéis pregados (cartazes de missão), um pouco tortos
   const papeis = [[-0.42, 1.2, 0.08, 0xf4ead0], [0.05, 1.32, -0.06, 0xfff4d6], [0.45, 1.15, 0.12, 0xe8d8a8], [-0.15, 0.98, -0.1, 0xf8e8c0]];
   for (const [posicaoX, posicaoY, giro, cor] of papeis) {
@@ -254,7 +256,7 @@ function criarBauDeArmas() {
   const modelo = new THREE.Group();
   const madeira = 0x6a4428;
   const latao = 0xc8963a;
-  adicionarPeca(modelo, 'npc-bauCaixa', () => criarCaixa(1.1, 0.55, 0.62, 0.04), madeira, 0, 0, 0);
+  adicionarPeca(modelo, 'npc-bauCaixa', () => criarCaixa(1.1, 0.55, 0.62, 0.04), madeira, 0, 0, 0, CONTORNO_DO_CORPO);
   // Faixas de latão em volta da caixa e a fechadura na frente
   for (const posicaoX of [-0.38, 0.38]) {
     adicionarPeca(modelo, 'npc-bauFaixa', () => criarCaixa(0.08, 0.57, 0.64, 0.01), latao, posicaoX, -0.01, 0);
@@ -269,7 +271,7 @@ function criarBauDeArmas() {
   const tampa = new THREE.Group();
   tampa.position.set(0, 0.55, -0.31);
   tampa.rotation.x = -1.1;
-  adicionarPeca(tampa, 'npc-bauTampa', () => criarCaixa(1.1, 0.12, 0.62, 0.04), madeira, 0, 0, 0.31);
+  adicionarPeca(tampa, 'npc-bauTampa', () => criarCaixa(1.1, 0.12, 0.62, 0.04), madeira, 0, 0, 0.31, CONTORNO_DO_CORPO);
   for (const posicaoX of [-0.38, 0.38]) {
     adicionarPeca(tampa, 'npc-bauFaixaDaTampa', () => criarCaixa(0.08, 0.14, 0.64, 0.01), latao, posicaoX, -0.01, 0.31);
   }

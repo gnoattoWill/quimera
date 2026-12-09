@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { criarModeloDoItem, TIPOS_DE_ITEM_COM_MODELO } from './modelosDosItens.js';
 import { criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
-import { obterMaterial, adicionarPecaFacetada } from './personagem.js';
+import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 
 const TAMANHO_DA_MINIATURA = 96; // pixels (aparece com ~44 px na tela: fica nítida em telas 2x)
@@ -33,7 +33,7 @@ function criarModeloDoPrato() {
     { y: 0.03, pontos: anelRedondo(10, 0.36, 0.36) },
     { y: 0.07, pontos: anelRedondo(10, 0.42, 0.42) },
   ], { fecharEmCima: true });
-  adicionarPecaFacetada(modelo, 'miniatura-prato', criarPrato, obterMaterial(0xe0b080, OPCOES));
+  adicionarPecaComContorno(modelo, 'miniatura-prato', criarPrato, obterMaterial(0xe0b080, OPCOES), OPCOES, CONTORNO_DO_CORPO);
   modelo.rotation.x = 0.55; // inclinado para a câmera ver o fundo
   return modelo;
 }

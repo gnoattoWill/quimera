@@ -8,11 +8,11 @@
 // Os pontos de jogo (início, seriemas, Capelobo e coleta) também vêm do desenho, cada um no seu
 // andar; no andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre
 // mais perto. Usado pelo Cerrado (mapaDoCerrado.js) e pelo Treino vertical (mapaTreinoVertical.js).
-// Modelos segundo o MODELAGEM.md: MatCap e geometria reta e simples.
+// Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto e geometria reta e simples.
 import * as THREE from 'three';
-import { definirClaridadeDoMatcap } from './estiloDeDesenho.js';
+import { criarGeometriaDoContorno } from './geometriaFacetada.js';
 import { OPCOES_DOS_MAPAS, criarCenaDoMapa, adicionarAguaEmVolta, COR_DA_AGUA_FUNDA } from './cenario.js';
-import { obterMaterial } from './personagem.js';
+import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
 import { criarPontosDeColeta } from './materiais.js';
@@ -25,6 +25,7 @@ import { adicionarCeuDoCerrado, COR_DO_HORIZONTE_DO_CERRADO } from './ceu.js';
 // Céu: skybox de fuligem (ceu.js); a neblina tem a cor do horizonte dele
 const INICIO_DA_NEBLINA = 16;
 const FIM_DA_NEBLINA = 40;
+const ESPESSURA_DO_CONTORNO_DO_CENARIO = 0.04;
 const QUANTIDADE_DE_SERIEMAS_PARA_INVOCAR = 2;
 const DISTANCIA_MAXIMA_PARA_ACHAR_LUGAR = 12; // quadradinhos
 // Dentro da caverna: o teto some e a luz diminui
@@ -46,6 +47,8 @@ const CORES = {
   ponte: 0x8a6038, // madeira das pontes dos andares de cima
   teto: 0x6e5a52,
 };
+// Cores grandes e planas não ganham contorno (economiza e não muda o visual)
+const CORES_SEM_CONTORNO = [...CORES.chao, CORES.chaoDaCaverna, CORES.aguaRasa, CORES.aguaFunda];
 
 // Centro do quadradinho (coluna, linha) no mundo; se ele for rampa ou água funda, o centro do
 // quadradinho livre mais perto
@@ -86,15 +89,21 @@ export function criarMapaDeGrade({ id, original }) {
   adicionarAguaEmVolta(cena, tamanhoDoMapa);
   adicionarCeuDoCerrado(cena); // skybox de fuligem (ceu.js) // é uma ilha: sem paredes em volta
 
-  // ----- Blocos da grade: uma malha por cor -----
+  // ----- Blocos da grade: uma malha (e um contorno) por cor -----
   const { geometriasPorCor, geometriaDoTeto } = criarMalhasDaGrade(grade, CORES);
-  for (const [cor, geometria] of geometriasPorCor) cena.add(new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS)));
+  const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
+  for (const [cor, geometria] of geometriasPorCor) {
+    cena.add(new THREE.Mesh(geometria, obterMaterial(cor, OPCOES_DOS_MAPAS)));
+    if (!CORES_SEM_CONTORNO.includes(cor)) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
+  }
 
   // ----- Teto das cavernas: some inteiro (sem transparência) com o jogador embaixo -----
   let teto = null;
+  let contornoDoTeto = null;
   if (geometriaDoTeto) {
     teto = new THREE.Mesh(geometriaDoTeto, obterMaterial(CORES.teto, OPCOES_DOS_MAPAS));
-    cena.add(teto);
+    contornoDoTeto = new THREE.Mesh(criarGeometriaDoContorno(geometriaDoTeto, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno);
+    cena.add(teto, contornoDoTeto);
   }
   let claridade = 1; // 1 = fora da caverna; diminui aos poucos dentro dela
 
@@ -120,11 +129,13 @@ export function criarMapaDeGrade({ id, original }) {
   // Luz (claridade 1 = fora da caverna) e teto: dentro da caverna o teto some
   function aplicarClaridade(valor) {
     claridade = valor;
-    if (teto) teto.visible = valor > 0.95;
+    if (teto) {
+      teto.visible = valor > 0.95;
+      contornoDoTeto.visible = teto.visible;
+    }
     const escuridao = (1 - valor) / (1 - CLARIDADE_DENTRO_DA_CAVERNA);
     const fatorDaLuz = 1 - (1 - LUZ_DENTRO_DA_CAVERNA) * escuridao;
     luzes.forEach((luz, i) => { luz.intensity = intensidadesNormais[i] * fatorDaLuz; });
-    definirClaridadeDoMatcap(fatorDaLuz); // o MatCap não usa as luzes: escurece por aqui
   }
 
   return {

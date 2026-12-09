@@ -25,8 +25,8 @@
 **Gráfico: modelo low poly + anime de traço grosso (regra principal)**
 > Detalhes técnicos no **MODELAGEM.md** (seção 6). Referências: arquivos `anime-*` em `referencias/` (só o estilo).
 - **O MODELO 3D é low poly:** poucos polígonos (personagem com cerca de 400 triângulos), formas facetadas com quinas visíveis, como na era PS1/PS2.
-- **Sem contorno nos modelos 3D** (decisão do dono, versão 0.19.4): o contorno preto (casco invertido) saiu do jogo todo. O traço grosso continua só nos desenhos (rosto, marcas).
-- **Sombreado MatCap suave** (decisão do dono, versão 0.19.4; sem toon): a luz de cada ponto vem de uma "bolinha pintada" (ver 2.3). Cores **chapadas e fortes**, sem ruído. **Degradê só em áreas grandes escolhidas**, como o cabelo (raiz mais escura, ponta mais clara).
+- **Contorno preto grosso** em volta de cada peça, feito com **casco invertido** (cópia da peça um pouco maior, preta, desenhada pelo lado de dentro). Mais grosso na silhueta, na cabeça, no cabelo, nas mãos e nas botas; mais fino nos detalhes. Mechas e orelhas (folhas) também têm contorno, com as pontas afinando como pincelada.
+- **Sombra toon de 2 tons:** cada cor tem só a cor e um tom de sombra, com troca seca entre eles. Cores **chapadas e fortes**, sem ruído. **Degradê só em áreas grandes escolhidas**, como o cabelo (raiz mais escura, ponta mais clara).
 - **Tudo o que é desenhado tem traço preto grosso** (nada de linha fina, hachura ou degradê suave): olhos, sobrancelhas, boca, nariz e orelhas. Pupilas pequenas, boca grande.
 - **Cílios de costura:** traços grossos e espaçados cruzando a pálpebra, como pontos de linha. São a marca do Quimera.
 - **Expressões trocáveis** na hora, só trocando as texturas do rosto: **normal**, **boca aberta** (rindo/gritando) e **olhos fechados** (dormindo). Previstas no guia: olhos esbugalhados (susto) e raiva com dentes em zigue-zague.
@@ -42,7 +42,7 @@
 > As regras técnicas de modelagem (formas, cabelo, cor, juntas, orçamento de polígonos e visualizador) estão no **MODELAGEM.md**, que vale para todo modelo 3D.
 > Inspiração de estilo apenas (modelos de campo dos RPGs de PS1, como Final Fantasy VII). Nunca copiar personagens, roupas ou silhuetas específicas.
 - **Formas feitas à mão:** cada parte é uma geometria própria, com vértices posicionados à mão, facetada, afinada e assimétrica (peito em trapézio, ombros angulosos, botas com bico, antebraços que alargam no punho). Nada de cubos, esferas ou cilindros prontos. **Quinas bem visíveis** (sombreado facetado).
-- **Cores chapadas por parte do corpo** (pele, camisa, cinto, short, botas), com sombreado MatCap e os **detalhes desenhados por cima** em textura de traço grosso.
+- **Cores chapadas por parte do corpo** (pele, camisa, cinto, short, botas), em 2 tons de sombra toon, com contorno preto grosso e os **detalhes desenhados por cima** em textura de traço grosso.
 - **Proporções:** cabeça grande (cerca de 1/3 da altura), **antebraços e mãos grandes**, **pés e botas grandes com bico**.
 - **Corpo atlético:** ombros largos, peito em V e cintura fina, como heróis de plataforma 3D dos anos 90 (ex.: Mario 64), sem copiar nenhum.
 - **Cabelo:** várias **mechas-folha** (folhas finas, sem espessura) em camadas, como escamas, cobrindo a **cabeça inteira**: topo, lados e parte de trás até a **nuca**, com **franja** na testa e **costeletas** na frente das orelhas. Por baixo das mechas há uma casca fina com o mesmo formato da cabeça, para não aparecer pele entre elas. Visto de lado e de trás, o cabelo é maior que o crânio. A linha do cabelo é alta na testa, passa acima das orelhas e desce até a nuca.
@@ -81,16 +81,9 @@
 - **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
 - Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
 
-### 2.3 Sombreado MatCap (versão 0.19.4, decisão do dono)
-- **Só MatCap**: o toon (tons secos, sombra colorida, luz de borda), os contornos (casco preto e borda colorida do jogador escondido) e o painel do desenvolvedor 🛠 da versão 0.19.3 saíram do jogo.
-- **Como funciona** (`js/estiloDeDesenho.js`): MatCap ("material capture") é uma "bolinha pintada". Para cada ponto, olha-se para onde a face aponta (vista da câmera) e pega-se a cor do ponto da bolinha que aponta para o mesmo lado. A bolinha é gerada pelo jogo (64 × 64, sem imagem guardada): clara em cima à esquerda, escurecendo **suavemente** para baixo e para as bordas (de 95% a 42% da cor), com um brilho pequeno.
-- Vale para todos os modelos (personagens, NPCs, monstros, armas, objetos e blocos do mapa), com curvatura do mundo. O chão do HUB e alguns objetos de cenário continuam com o material Lambert comum.
-- **Não usa as luzes da cena.** Para a caverna escurecer, o mapa diminui uma claridade compartilhada (`definirClaridadeDoMatcap`); ao trocar de tela ela volta ao normal.
-- **Desempenho:** uma leitura de textura por pixel; sem cópias de contorno, menos triângulos desenhados que antes.
-- **Configurações do desenho (versão 0.19.5, decisão do dono):** botão **⚙** no HUB (canto de cima à direita, aparece com a navegação) e na missão (no meio, embaixo da stamina). Abre um painel embaixo com 4 deslizadores que mudam o desenho na hora: **Claridade** (escuro ↔ claro), **Contraste** (suave ↔ forte), **Brilho** (sem ↔ muito) e **Tom** (frio ↔ quente). **Padrão** volta tudo ao normal; **Fechar** fecha. Fica gravado no celular (`localStorage`, chave `quimera.configuracoesDoMatcap`), separado dos saves. Na missão, o jogo **pausa** enquanto o painel está aberto. A claridade escolhida se soma à da caverna (`js/configuracoesDoMatcap.js`).
+### 2.3 Desenho: toon de 2 tons e contorno preto (versão 0.19.6, decisão do dono)
+- **De volta ao visual da versão 0.19.0** (decisão do dono): sombra toon de 2 tons (`MeshToonMaterial` com mapa de 2 passos, usa as luzes da cena) e contorno preto grosso de casco invertido em todos os modelos (personagens, NPCs, monstros, armas, itens e blocos do mapa). O MatCap (0.19.4) e o botão ⚙ de configurações dele (0.19.5) saíram do jogo.
 - **Personagem atrás de algo (versão 0.19.5, decisão do dono):** na missão, quando parede, ponte ou plataforma fica entre a câmera e o jogador, aparece o **contorno preto** dele (só a borda, ~6 cm). Usa o stencil (máscara da placa de vídeo): o corpo marca a máscara, o corpo "inflado" é desenhado só onde está atrás de algo e fora da máscara (`js/contornoEscondido.js`). Cabelo e orelhas (folhas sem volume) não entram: o contorno segue a cabeça.
-- Brilhos neon com materiais emissivos e sprites aditivos para faíscas e chamas, sem pós-processamento pesado.
-- Opcional: tremidinha dos vértices estilo PS1 (vertex snapping), se o desempenho permitir.
 
 ## 3. Tela inicial e saves
 - O jogo abre **dentro do laboratório (HUB)**, olhando os **3 tanques cilíndricos de vidro** que ficam no fundo dele. Não existe uma tela de menu separada: escolher o save, criar o personagem e jogar acontecem no mesmo lugar, e a câmera desliza entre um e outro sem cortes. Os tanques são cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
@@ -292,7 +285,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Ícones = modelos 3D** (decisão do dono, vale para os NPCs futuros também): cada item, ingrediente, parte de chefe e arma aparece na grade como uma **miniatura do próprio modelo 3D**, desenhada uma vez só, quando aparece pela primeira vez (`js/miniaturasDosItens.js`). O espaço vazio do prato mostra um prato de barro. Os emojis só ficam como reserva para item sem modelo.
 - **Montar prato** (Cozinheiro): em cima, o **prato com 3 espaços** redondos; embaixo dele, a grade dos ingredientes que o jogador tem; depois **Cozinhar e comer** e **Voltar**. Tocar num ingrediente põe no prato; tocar no prato tira. O balão mostra os efeitos somados. **Cozinhar e comer** gasta os ingredientes e o jogador come na hora (não existe estoque de comida). Depois de comer, o Cozinheiro diz que a barriga está cheia até a próxima missão.
 - **Facões novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
-- **Modelos provisórios** (formas simples, MODELAGEM.md: cores chapadas com MatCap), em `js/npcs.js`:
+- **Modelos provisórios** (formas simples, MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`:
   - Ferreiro: avental de couro, barba e martelo.
   - Cozinheiro: dólmã branco, chapéu de cozinheiro, bigode, lenço vermelho, concha de pau e frigideira. Atrás dele, um fogão de pedra com caldeirão de sopa e uma panela.
   - Contador de histórias: capuz roxo, barba longa e livro.
@@ -459,6 +452,8 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - Ao ganhar um item, o **personagem mostra o item**: vira de frente para a câmera, ergue o braço direito com o item (3D, girando) em cima da mão, a **câmera chega perto** dele e depois volta ao normal (~1,6 s). Embaixo aparece o texto, ex.: **"+2 Sucata"** (itens iguais de uma vez aparecem juntos). Vários tipos ao mesmo tempo entram numa fila.
 - Na missão, o **jogo pausa** durante a mostra (inimigos param, gestos não fazem nada).
 - Vale também no HUB: ao **escolher uma arma no Baú** e ao **forjar** uma arma nova no Ferreiro (depois das marteladas).
+- **Armas somem durante a mostra** (versão 0.19.6, decisão do dono): as armas que o personagem carrega ficam escondidas e voltam no fim.
+- **Mostrando uma arma** (versão 0.19.6, decisão do dono): a arma vai para a **mão direita, segurada do jeito de sempre**. O braço sobe pelo lado e o pulso gira até a ponta (lâmina ou cano) apontar para cima, um pouco para a câmera. A câmera fica um pouco mais longe que nos itens (a arma é comprida). Arma de 2 mãos também vai só na mão direita durante a mostra.
 - Código: `js/mostrarItem.js` (pose `aplicarPoseMostrandoItem` em `js/animacaoDoPersonagem.js`).
 
 ### 10.1 Materiais de coleta
@@ -666,7 +661,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo.
   - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
 - **Sem orientação** (decisão do dono): nada de seta nem minimapa.
-- **Jogador atrás de algo** (plataforma, rampa, ponte): sem transparência (decisão do dono) e, desde a versão 0.19.4, sem silhueta ou borda: o cenário cobre o jogador.
+- **Jogador atrás de algo** (plataforma, rampa, ponte): sem transparência (decisão do dono). Aparece o **contorno preto** do jogador por cima do cenário (ver 2.3).
 - **Missões:** a missão do Capelobo acontece aqui. As seriemas do desenho voltam a aparecer como antes.
 - **Desempenho:** o 3D (inclusive o chão) desenha só o topo de cada bloco e os lados onde o vizinho é mais baixo, numa malha por cor; só os blocos altos ganham contorno. O mapa todo monta em menos de 0,1 s.
 - **Próximos blocos sugeridos** (ainda não feitos): cerca baixa (bloqueia mas dá para atirar por cima), decoração (árvore, buriti, cupinzeiro, pedra, vagão), armadilhas (espinhos, poça de veneno) e caixotes quebráveis.

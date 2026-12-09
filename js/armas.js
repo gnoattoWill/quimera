@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { TIPOS_DE_STATUS } from './status.js';
 import { anelRedondo, anelChanfrado, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
-import { obterMaterial, adicionarPecaFacetada, adicionarFolhaPlana, METADE_DO_ANTEBRACO } from './personagem.js';
+import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES, METADE_DO_ANTEBRACO } from './personagem.js';
 
 export const RARIDADES = {
   comum: { nome: 'Comum', nivelMaximo: 7, bonus: 0 },
@@ -217,7 +217,7 @@ const criarGuardaDoEspadao = () => criarPecaPorAneis([
 ]);
 // Tubo facetado que segue um caminho em 3D (para peças tortas: o cabo curvo da pistola, o cão,
 // os munhões do canhão). eixo: [[x, y, z, raio], ...]; cada anel fica de frente para o caminho.
-// No fim, garante as faces viradas para fora.
+// No fim, garante as faces viradas para fora (o contorno preto depende disso).
 const vetorDoEixo = new THREE.Vector3();
 const vetorDeReferencia = new THREE.Vector3();
 const primeiroLadoDoAnel = new THREE.Vector3();
@@ -354,43 +354,44 @@ const PONTOS_DA_BOCA = {
 export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
   const facao = new THREE.Group();
   if (tipo === 'espadao') {
-    adicionarPecaFacetada(facao, 'espadao-lamina', criarLaminaDoEspadao, obterMaterial(COR_DA_LAMINA, opcoes));
-    adicionarPecaFacetada(facao, 'espadao-cabo', criarCaboDoEspadao, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes));
-    adicionarPecaFacetada(facao, 'espadao-guarda2', criarGuardaDoEspadao, obterMaterial(COR_DO_LATAO, opcoes));
+    adicionarPecaComContorno(facao, 'espadao-lamina', criarLaminaDoEspadao, obterMaterial(COR_DA_LAMINA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'espadao-cabo', criarCaboDoEspadao, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'espadao-guarda2', criarGuardaDoEspadao, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   } else if (tipo === 'pistola') {
     const madeira = obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes);
     const latao = obterMaterial(COR_DO_LATAO, opcoes);
     const ferro = obterMaterial(COR_DO_FERRO, opcoes);
-    adicionarPecaFacetada(facao, 'pistola-cabo', criarCaboDaPistola, madeira);
-    adicionarPecaFacetada(facao, 'pistola-pomo', criarPomoDaPistola, latao);
-    adicionarPecaFacetada(facao, 'pistola-coronha', criarCoronhaDaPistola, madeira);
-    adicionarPecaFacetada(facao, 'pistola-cano', criarCanoDaPistola, ferro);
-    adicionarPecaFacetada(facao, 'pistola-boca', criarBocaDaPistola, latao);
-    adicionarPecaFacetada(facao, 'pistola-cao', criarCaoDaPistola, ferro);
-    adicionarPecaFacetada(facao, 'pistola-fuzil', criarFuzilDaPistola, ferro);
-    adicionarPecaFacetada(facao, 'pistola-guardaMato', criarGuardaMato, latao);
-    adicionarPecaFacetada(facao, 'pistola-gatilho', criarGatilho, ferro);
+    adicionarPecaComContorno(facao, 'pistola-cabo', criarCaboDaPistola, madeira, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'pistola-pomo', criarPomoDaPistola, latao, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'pistola-coronha', criarCoronhaDaPistola, madeira, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'pistola-cano', criarCanoDaPistola, ferro, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'pistola-boca', criarBocaDaPistola, latao, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'pistola-cao', criarCaoDaPistola, ferro, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'pistola-fuzil', criarFuzilDaPistola, ferro, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'pistola-guardaMato', criarGuardaMato, latao, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'pistola-gatilho', criarGatilho, ferro, opcoes, 0);
   } else if (tipo === 'canhao') {
     const bronze = obterMaterial(COR_DO_BRONZE, opcoes);
     const bronzeEscuro = obterMaterial(COR_DO_BRONZE_ESCURO, opcoes);
-    adicionarPecaFacetada(facao, 'canhao-corpo', criarCorpoDoCanhao, bronze);
+    adicionarPecaComContorno(facao, 'canhao-corpo', criarCorpoDoCanhao, bronze, opcoes, CONTORNO_DOS_DETALHES);
     for (const [y, raio] of REFORCOS_DO_CANHAO) {
-      adicionarPecaFacetada(facao, 'canhao-reforco' + y, criarReforcoDoCanhao(y, raio), bronzeEscuro);
+      adicionarPecaComContorno(facao, 'canhao-reforco' + y, criarReforcoDoCanhao(y, raio), bronzeEscuro, opcoes, CONTORNO_DOS_DETALHES);
     }
-    adicionarPecaFacetada(facao, 'canhao-munhoes', criarMunhoes, bronzeEscuro);
-    adicionarPecaFacetada(facao, 'canhao-boca', criarBocaDoCanhao, obterMaterial(COR_DA_BOCA_DO_CANO, opcoes));
+    adicionarPecaComContorno(facao, 'canhao-munhoes', criarMunhoes, bronzeEscuro, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'canhao-boca', criarBocaDoCanhao, obterMaterial(COR_DA_BOCA_DO_CANO, opcoes), opcoes, 0);
   } else if (tipo === 'facaoDoCapelobo') {
-    adicionarPecaFacetada(facao, 'facaoDoCapelobo-lamina', criarLaminaDoCapelobo, obterMaterial(COR_DO_OSSO, opcoes));
-    adicionarPecaFacetada(facao, 'facaoDoCapelobo-cabo', criarCabo, obterMaterial(COR_DO_PELO, opcoes));
+    adicionarPecaComContorno(facao, 'facaoDoCapelobo-lamina', criarLaminaDoCapelobo, obterMaterial(COR_DO_OSSO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'facaoDoCapelobo-cabo', criarCabo, obterMaterial(COR_DO_PELO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     for (const [yDeCima, yDeBaixo, altura] of DENTES_DO_CAPELOBO) {
-      adicionarFolhaPlana(facao, 'facaoDoCapelobo-dente' + yDeCima, [[0, yDeCima, 0.03], [0, yDeBaixo, 0.03], [0, yDeCima - 0.01, altura + 0.02]], obterMaterial(COR_DO_OSSO, opcoes));
+      adicionarFolhaComContorno(facao, 'facaoDoCapelobo-dente' + yDeCima, [[0, yDeCima, 0.03], [0, yDeBaixo, 0.03], [0, yDeCima - 0.01, altura + 0.02]],
+        obterMaterial(COR_DO_OSSO, opcoes), opcoes, 1.25, [0, 0, -0.004]);
     }
   } else {
-    adicionarPecaFacetada(facao, 'facao-lamina', criarLaminaDoFacao, obterMaterial(COR_DA_LAMINA, opcoes));
-    adicionarPecaFacetada(facao, 'facao-cabo', criarCabo, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes));
+    adicionarPecaComContorno(facao, 'facao-lamina', criarLaminaDoFacao, obterMaterial(COR_DA_LAMINA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'facao-cabo', criarCabo, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   }
   if (tipo === 'facao' || tipo === 'facaoDoCapelobo') {
-    adicionarPecaFacetada(facao, 'facao-guarda', criarGuarda, obterMaterial(COR_DO_LATAO, opcoes));
+    adicionarPecaComContorno(facao, 'facao-guarda', criarGuarda, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   }
   const regras = TIPOS_DE_ARMA[tipo];
   // Armas de 2 mãos sobem no cabo: a mão direita fica no alto e a esquerda logo abaixo

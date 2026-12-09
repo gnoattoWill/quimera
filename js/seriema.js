@@ -1,13 +1,16 @@
 // Seriema (GDD 12): primeiro mob pequeno, ave do Cerrado na versão sombria e steampunk do jogo.
 // Modelo segundo o MODELAGEM.md: vértices à mão (anéis facetados), polígonos-folha no topete,
-// na cauda e nos dedos, MatCap e uma coleira de latão (toque steampunk).
+// na cauda e nos dedos, contorno grosso, toon de 2 tons e uma coleira de latão (toque steampunk).
 // Olha para +z. Cerca de 1,25 m de altura: maior que a ave real (é a versão sombria),
 // para não sumir atrás do jogador quando chega pela frente.
 //
 // Juntas (para animar girando as peças, sem esqueleto): corpo, pescoco, cabeca, topete,
 // cauda, pernaDireita/pernaEsquerda (coxa) e canelaDireita/canelaEsquerda.
 import * as THREE from 'three';
-import { obterMaterial, adicionarPecaFacetada, adicionarFolhaPlana, criarJunta } from './personagem.js';
+import {
+  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta,
+  CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES, CONTORNO_DAS_MAOS_E_BOTAS,
+} from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 
 const COR_DAS_PENAS = 0x8a7a62; // cinza-pardo
@@ -110,35 +113,35 @@ export function criarModeloDaSeriema(opcoes = {}) {
   // Corpo: preso no quadril, balança ao andar
   const corpo = criarJunta(0, ALTURA_DO_QUADRIL + 0.08, 0);
   modelo.add(corpo);
-  adicionarPecaFacetada(corpo, 'seriema-corpo', criarCorpo, penas);
-  adicionarFolhaPlana(corpo, 'seriema-barriga', PONTOS_DA_BARRIGA, obterMaterial(COR_DA_BARRIGA, opcoes));
+  adicionarPecaComContorno(corpo, 'seriema-corpo', criarCorpo, penas, opcoes, CONTORNO_DO_CORPO);
+  adicionarFolhaComContorno(corpo, 'seriema-barriga', PONTOS_DA_BARRIGA, obterMaterial(COR_DA_BARRIGA, opcoes), opcoes, 1.0);
 
   const cauda = criarJunta(0, 0.04, -0.28);
   const corDaCauda = obterMaterial(COR_DA_CAUDA, opcoes);
-  adicionarFolhaPlana(cauda, 'seriema-cauda-deitada', PONTOS_DA_CAUDA_DEITADA, corDaCauda);
-  adicionarFolhaPlana(cauda, 'seriema-cauda-em-pe', PONTOS_DA_CAUDA_EM_PE, corDaCauda);
+  adicionarFolhaComContorno(cauda, 'seriema-cauda-deitada', PONTOS_DA_CAUDA_DEITADA, corDaCauda, opcoes, 1.15, [0, -0.008, 0]);
+  adicionarFolhaComContorno(cauda, 'seriema-cauda-em-pe', PONTOS_DA_CAUDA_EM_PE, corDaCauda, opcoes, 1.15, [0.006, 0, 0]);
   corpo.add(cauda);
 
   // Pescoço sai da frente do corpo, um pouco inclinado para a frente
   const pescoco = criarJunta(0, 0.1, 0.2);
   pescoco.rotation.x = 0.25;
-  adicionarPecaFacetada(pescoco, 'seriema-pescoco', criarPescoco, penas);
-  adicionarPecaFacetada(pescoco, 'seriema-coleira', criarColeira, obterMaterial(COR_DO_LATAO, opcoes));
+  adicionarPecaComContorno(pescoco, 'seriema-pescoco', criarPescoco, penas, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(pescoco, 'seriema-coleira', criarColeira, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   corpo.add(pescoco);
 
   const cabeca = criarJunta(0, 0.3, 0.07);
   pescoco.add(cabeca);
-  adicionarPecaFacetada(cabeca, 'seriema-cabeca', criarCabeca, penas);
-  adicionarPecaFacetada(cabeca, 'seriema-bico', criarBico, vermelho);
+  adicionarPecaComContorno(cabeca, 'seriema-cabeca', criarCabeca, penas, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(cabeca, 'seriema-bico', criarBico, vermelho, opcoes, CONTORNO_DOS_DETALHES);
   for (const lado of [-1, 1]) {
     const olho = new THREE.Group();
-    adicionarFolhaPlana(olho, 'seriema-olho-' + lado, criarPontosDoOlho(0.03, lado), obterMaterial(COR_DO_OLHO, opcoes));
-    adicionarFolhaPlana(olho, 'seriema-pupila-' + lado, criarPontosDoOlho(0.012, lado * 1.04), obterMaterial(COR_DA_PUPILA, opcoes));
+    adicionarFolhaComContorno(olho, 'seriema-olho-' + lado, criarPontosDoOlho(0.03, lado), obterMaterial(COR_DO_OLHO, opcoes), opcoes, 1.3, [-lado * 0.004, 0, 0]);
+    adicionarFolhaComContorno(olho, 'seriema-pupila-' + lado, criarPontosDoOlho(0.012, lado * 1.04), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
     cabeca.add(olho);
   }
   const topete = criarJunta(0, 0.05, 0.03);
   for (let i = 0; i < PONTOS_DO_TOPETE.length; i++) {
-    adicionarFolhaPlana(topete, 'seriema-topete-' + i, PONTOS_DO_TOPETE[i], penas);
+    adicionarFolhaComContorno(topete, 'seriema-topete-' + i, PONTOS_DO_TOPETE[i], penas, opcoes, 1.2, [0.004, 0, 0]);
   }
   cabeca.add(topete);
 
@@ -147,12 +150,12 @@ export function criarModeloDaSeriema(opcoes = {}) {
   const canelas = [];
   for (const lado of [-1, 1]) {
     const perna = criarJunta(lado * 0.09, ALTURA_DO_QUADRIL, 0);
-    adicionarPecaFacetada(perna, 'seriema-coxa', criarCoxa, penas);
+    adicionarPecaComContorno(perna, 'seriema-coxa', criarCoxa, penas, opcoes, CONTORNO_DO_CORPO);
     const canela = criarJunta(0, -COMPRIMENTO_DA_COXA, 0);
-    adicionarPecaFacetada(canela, 'seriema-canela', criarCanela, vermelho);
+    adicionarPecaComContorno(canela, 'seriema-canela', criarCanela, vermelho, opcoes, CONTORNO_DOS_DETALHES);
     const pe = criarJunta(0, -COMPRIMENTO_DA_CANELA, 0);
     for (let i = 0; i < PONTOS_DOS_DEDOS.length; i++) {
-      adicionarFolhaPlana(pe, 'seriema-dedo-' + i, PONTOS_DOS_DEDOS[i], vermelho);
+      adicionarFolhaComContorno(pe, 'seriema-dedo-' + i, PONTOS_DOS_DEDOS[i], vermelho, opcoes, 1.35, [0, -0.004, 0]);
     }
     canela.add(pe);
     perna.add(canela);

@@ -2,15 +2,16 @@
 // - cada parte é uma geometria própria com vértices posicionados à mão (geometriaFacetada.js),
 //   facetada e angulosa. Nada de cubos, esferas ou cilindros prontos;
 // - partes finas (mechas de cabelo, orelhas) são "folhas" sem espessura;
-// - sombreado MatCap suave (estiloDeDesenho.js), sem contorno (decisão do dono) e cores chapadas;
-//   degradê só no cabelo;
+// - CONTORNO preto grosso com "casco invertido" em volta de cada peça (mais grosso na cabeça,
+//   no cabelo, nas mãos e nas botas; mais fino nos detalhes);
+// - sombra TOON de 2 tons (cor + um tom de sombra) e cores chapadas; degradê só no cabelo;
 // - rosto desenhado com traço grosso (texturasDoRosto.js), com EXPRESSÕES trocáveis;
 // - esqueleto de juntas, animado girando as peças; mãos em encaixes separados (seguram os facões);
-// - orçamento: cerca de 400 triângulos.
+// - orçamento: cerca de 400 triângulos (sem contar o contorno).
 //
 // Sem costuras no corpo (decisão do dono); os cílios do rosto continuam em forma de costura.
 import * as THREE from 'three';
-import { aplicarEstiloDeDesenho } from './estiloDeDesenho.js';
+import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { completarAparencia, obterCorDaPele } from './aparencia.js';
 import {
   obterTexturaDoOlho, oOlhoBrilha, obterTexturaDaSobrancelha, obterTexturaDaBoca, obterTexturaDaBocaAberta,
@@ -18,7 +19,7 @@ import {
 } from './texturasDoRosto.js';
 import {
   anelChanfrado, anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D, criarFolha, criarQuadrado,
-  criarMecha, criarConstrutorDeMechas,
+  criarMecha, criarConstrutorDeMechas, criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha,
 } from './geometriaFacetada.js';
 
 const COR_DA_CAMISA = 0x2e2a4a;
@@ -28,6 +29,14 @@ const COR_DO_SHORT = 0x44302a;
 const COR_DAS_BOTAS = 0x5a3420;
 const COR_DO_CABELO = 0xb02a6a;
 const COR_DOS_DETALHES_DO_ROSTO = 0x1a1020;
+const COR_DO_CONTORNO = 0x0c0610;
+
+// Espessura do contorno de cada tipo de peça (em metros).
+// (Estas ferramentas também são usadas por outros modelos, como os NPCs do HUB, em npcs.js.)
+export const CONTORNO_DA_CABECA = 0.034; // a cabeça é encolhida depois, então fica ~2,5 cm
+export const CONTORNO_DO_CORPO = 0.02;
+export const CONTORNO_DAS_MAOS_E_BOTAS = 0.026;
+export const CONTORNO_DOS_DETALHES = 0.01;
 
 // ---------- Medidas (em metros, com os pés em y = 0) ----------
 // Cabeça grande (cerca de 1/3 da altura), ombros largos e quadrados, cintura fina,
@@ -73,35 +82,66 @@ export function obterGeometria(nome, criarGeometria) {
   return geometriasGuardadas.get(nome);
 }
 
-// Material MatCap (decisão do dono: só MatCap, sem toon; estiloDeDesenho.js).
-// opcoes: { usarCurvatura, materialUnico (silhueta do tanque vazio) }.
+// Mapa da sombra toon: só 2 tons (sombra e luz), com troca seca entre eles
+const MAPA_DE_SOMBRA_DE_2_TONS = (() => {
+  const textura = new THREE.DataTexture(new Uint8Array([110, 255]), 2, 1, THREE.RedFormat);
+  textura.minFilter = THREE.NearestFilter;
+  textura.magFilter = THREE.NearestFilter;
+  textura.generateMipmaps = false;
+  textura.needsUpdate = true;
+  return textura;
+})();
+
+function prepararParaOHub(material, opcoes) {
+  return opcoes.usarCurvatura ? aplicarCurvaturaDoMundo(material) : material;
+}
+
+// Material toon de 2 tons. opcoes: { usarCurvatura, materialUnico (silhueta) }.
 // degrade: usa a "luz" guardada nos vértices (só no cabelo, como pede o guia).
 export function obterMaterial(cor, opcoes, { brilho = 0x000000, degrade = false } = {}) {
   if (opcoes.materialUnico) return opcoes.materialUnico;
-  const chave = 'matcap|' + cor + '|' + brilho + '|' + degrade + '|' + Boolean(opcoes.usarCurvatura);
+  const chave = 'toon|' + cor + '|' + brilho + '|' + degrade + '|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
     const material = new THREE.MeshToonMaterial({
-      color: cor, emissive: brilho, side: THREE.DoubleSide, vertexColors: degrade,
+      color: cor, emissive: brilho, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, side: THREE.DoubleSide, vertexColors: degrade,
     });
     material.flatShading = true; // cada face com uma cor: quinas bem visíveis
-    materiaisGuardados.set(chave, aplicarEstiloDeDesenho(material, Boolean(opcoes.usarCurvatura)));
+    materiaisGuardados.set(chave, prepararParaOHub(material, opcoes));
   }
   return materiaisGuardados.get(chave);
 }
 
-// Material dos desenhos (textura com fundo transparente), também com MatCap.
+// Material dos desenhos (textura com fundo transparente), também em 2 tons.
 // brilha: o desenho brilha no escuro (ex.: olhos brilhantes)
 export function obterMaterialDeDesenho(textura, opcoes, brilha = false) {
   const chave = 'desenho|' + textura.uuid + '|' + brilha + '|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
     const configuracao = {
-      map: textura, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      map: textura, transparent: true, depthWrite: false, side: THREE.DoubleSide, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS,
     };
     if (brilha) {
       configuracao.emissive = 0xffffff;
       configuracao.emissiveMap = textura;
     }
-    materiaisGuardados.set(chave, aplicarEstiloDeDesenho(new THREE.MeshToonMaterial(configuracao), Boolean(opcoes.usarCurvatura)));
+    materiaisGuardados.set(chave, prepararParaOHub(new THREE.MeshToonMaterial(configuracao), opcoes));
+  }
+  return materiaisGuardados.get(chave);
+}
+
+// Contorno de casco invertido: preto, desenhado só pelo lado de dentro
+export function obterMaterialDoContorno(opcoes) {
+  const chave = 'contorno|' + Boolean(opcoes.usarCurvatura);
+  if (!materiaisGuardados.has(chave)) {
+    materiaisGuardados.set(chave, prepararParaOHub(new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.BackSide }), opcoes));
+  }
+  return materiaisGuardados.get(chave);
+}
+
+// Contorno das folhas (mechas, orelhas): preto dos dois lados, atrás da folha
+export function obterMaterialDoContornoDaFolha(opcoes) {
+  const chave = 'contornoDaFolha|' + Boolean(opcoes.usarCurvatura);
+  if (!materiaisGuardados.has(chave)) {
+    materiaisGuardados.set(chave, prepararParaOHub(new THREE.MeshBasicMaterial({ color: COR_DO_CONTORNO, side: THREE.DoubleSide }), opcoes));
   }
   return materiaisGuardados.get(chave);
 }
@@ -112,15 +152,33 @@ export function criarPeca(geometria, material, posicaoX = 0, posicaoY = 0, posic
   return peca;
 }
 
-// Adiciona uma peça facetada (geometria guardada pelo nome e reaproveitada).
-// Sem contorno preto (decisão do dono: só MatCap).
-export function adicionarPecaFacetada(pai, nomeDaGeometria, criarGeometria, material, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
-  pai.add(criarPeca(obterGeometria(nomeDaGeometria, criarGeometria), material, posicaoX, posicaoY, posicaoZ));
+// Adiciona uma peça e o contorno dela (casco invertido) no mesmo lugar
+export function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, material, opcoes, espessuraDoContorno, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
+  const geometria = obterGeometria(nomeDaGeometria, criarGeometria);
+  pai.add(criarPeca(geometria, material, posicaoX, posicaoY, posicaoZ));
+  if (!opcoes.materialUnico && espessuraDoContorno > 0) {
+    const geometriaDoContorno = obterGeometria(
+      'contorno-' + nomeDaGeometria + '-' + espessuraDoContorno,
+      () => criarGeometriaDoContorno(geometria, espessuraDoContorno)
+    );
+    const contorno = criarPeca(geometriaDoContorno, obterMaterialDoContorno(opcoes), posicaoX, posicaoY, posicaoZ);
+    contorno.userData.ehContorno = true;
+    pai.add(contorno);
+  }
 }
 
-// Folha: peça fina, sem volume (cabelo, orelhas, caudas)
-export function adicionarFolhaPlana(pai, nome, pontos, material) {
+// Junta: um ponto que gira levando junto tudo o que está preso nele
+// Folha (peça fina, sem volume) com o contorno preto: uma cópia maior, um pouco atrás.
+// deslocamentoParaTras: para onde fica o "atrás" da folha ([x, y, z]).
+export function adicionarFolhaComContorno(pai, nome, pontos, material, opcoes, aumentoDoContorno = 1.22, deslocamentoParaTras = [0, 0, -0.006]) {
   pai.add(criarPeca(obterGeometria(nome, () => criarFolha(pontos)), material));
+  if (opcoes.materialUnico) return;
+  const contorno = criarPeca(
+    obterGeometria('contorno-' + nome, () => criarGeometriaDoContornoDaFolha(pontos, aumentoDoContorno, deslocamentoParaTras)),
+    obterMaterialDoContornoDaFolha(opcoes)
+  );
+  contorno.userData.ehContorno = true;
+  pai.add(contorno);
 }
 
 export function criarJunta(posicaoX, posicaoY, posicaoZ) {
@@ -214,7 +272,7 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   // Quadril: raiz do esqueleto. Pernas e tronco saem dele.
   const quadril = criarJunta(0, ALTURA_DO_QUADRIL, 0);
   grupo.add(quadril);
-  adicionarPecaFacetada(quadril, 'bacia', criarBacia, materialDoShort);
+  adicionarPecaComContorno(quadril, 'bacia', criarBacia, materialDoShort, opcoes, CONTORNO_DO_CORPO);
 
   // ----- Pernas: coxa → canela → pé -----
   const pernas = [];
@@ -222,13 +280,13 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   const tornozelos = [];
   for (const lado of [-1, 1]) {
     const perna = criarJunta(lado * 0.1, -0.05, 0);
-    adicionarPecaFacetada(perna, 'coxa', () => criarMembro(COMPRIMENTO_DA_COXA, 0.11, 0.085), materialDoShort);
+    adicionarPecaComContorno(perna, 'coxa', () => criarMembro(COMPRIMENTO_DA_COXA, 0.11, 0.085), materialDoShort, opcoes, CONTORNO_DO_CORPO);
 
     const joelho = criarJunta(0, -COMPRIMENTO_DA_COXA, 0);
-    adicionarPecaFacetada(joelho, 'canela', () => criarMembro(COMPRIMENTO_DA_CANELA, 0.088, 0.065), materialDaPele);
+    adicionarPecaComContorno(joelho, 'canela', () => criarMembro(COMPRIMENTO_DA_CANELA, 0.088, 0.065), materialDaPele, opcoes, CONTORNO_DO_CORPO);
 
     const tornozelo = criarJunta(0, -COMPRIMENTO_DA_CANELA, 0);
-    adicionarPecaFacetada(tornozelo, 'bota', criarBota, materialDasBotas);
+    adicionarPecaComContorno(tornozelo, 'bota', criarBota, materialDasBotas, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
     joelho.add(tornozelo);
 
     perna.add(joelho);
@@ -241,11 +299,11 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   // ----- Tronco → pescoço → cabeça -----
   const tronco = criarJunta(0, 0.05, 0);
   quadril.add(tronco);
-  adicionarPecaFacetada(tronco, 'peito', criarPeito, materialDaCamisa);
+  adicionarPecaComContorno(tronco, 'peito', criarPeito, materialDaCamisa, opcoes, CONTORNO_DO_CORPO);
   const peito = tronco.children[0];
-  adicionarPecaFacetada(tronco, 'cinto', criarCinto, obterMaterial(COR_DO_CINTO, opcoes));
+  adicionarPecaComContorno(tronco, 'cinto', criarCinto, obterMaterial(COR_DO_CINTO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   tronco.add(criarPeca(obterGeometria('fivela', () => criarFolha(PONTOS_DA_FIVELA)), obterMaterial(COR_DA_FIVELA, opcoes)));
-  adicionarPecaFacetada(tronco, 'pescoco', criarPescoco, materialDaPele);
+  adicionarPecaComContorno(tronco, 'pescoco', criarPescoco, materialDaPele, opcoes, CONTORNO_DOS_DETALHES);
 
   const cabeca = criarJunta(0, ALTURA_DA_CABECA_NO_TRONCO, 0);
   cabeca.scale.setScalar(ESCALA_DA_CABECA);
@@ -258,12 +316,12 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
   const encaixesDasMaos = [];
   for (const lado of [-1, 1]) {
     const ombro = criarJunta(lado * LARGURA_DOS_OMBROS, ALTURA_DO_OMBRO_NO_TRONCO, 0);
-    adicionarPecaFacetada(ombro, 'ombro', criarOmbro, materialDaPele);
-    adicionarPecaFacetada(ombro, 'braco', () => criarMembro(COMPRIMENTO_DO_BRACO, 0.09, 0.08), materialDaPele);
+    adicionarPecaComContorno(ombro, 'ombro', criarOmbro, materialDaPele, opcoes, CONTORNO_DO_CORPO);
+    adicionarPecaComContorno(ombro, 'braco', () => criarMembro(COMPRIMENTO_DO_BRACO, 0.09, 0.08), materialDaPele, opcoes, CONTORNO_DO_CORPO);
 
     // Antebraço: fino no cotovelo e bem largo no punho, em duas metades.
     const cotovelo = criarJunta(0, -COMPRIMENTO_DO_BRACO, 0);
-    adicionarPecaFacetada(cotovelo, 'antebracoDeCima', () => criarMembro(METADE_DO_ANTEBRACO, 0.085, RAIO_DO_MEIO_DO_ANTEBRACO), materialDaPele);
+    adicionarPecaComContorno(cotovelo, 'antebracoDeCima', () => criarMembro(METADE_DO_ANTEBRACO, 0.085, RAIO_DO_MEIO_DO_ANTEBRACO), materialDaPele, opcoes, CONTORNO_DO_CORPO);
 
     // Encaixe da mão, no meio do antebraço: a metade de baixo do antebraço e a mão.
     // O facão equipado entra aqui também (armas.js, equiparArmasNoModelo).
@@ -307,9 +365,9 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
 // lado: -1 ou 1. O meio do antebraço fica em y = 0; o pulso em y = -METADE_DO_ANTEBRACO.
 function criarMaoDePele(lado, materialDaPele, opcoes) {
   const grupo = new THREE.Group();
-  adicionarPecaFacetada(grupo, 'antebracoDeBaixo', () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DO_MEIO_DO_ANTEBRACO, 0.115), materialDaPele);
-  adicionarPecaFacetada(grupo, 'mao' + lado, () => criarMao(lado), materialDaPele, 0, -METADE_DO_ANTEBRACO, 0);
-  adicionarPecaFacetada(grupo, 'polegar' + lado, () => criarPolegar(lado), materialDaPele, 0, -METADE_DO_ANTEBRACO, 0);
+  adicionarPecaComContorno(grupo, 'antebracoDeBaixo', () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DO_MEIO_DO_ANTEBRACO, 0.115), materialDaPele, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(grupo, 'mao' + lado, () => criarMao(lado), materialDaPele, opcoes, CONTORNO_DAS_MAOS_E_BOTAS, 0, -METADE_DO_ANTEBRACO, 0);
+  adicionarPecaComContorno(grupo, 'polegar' + lado, () => criarPolegar(lado), materialDaPele, opcoes, CONTORNO_DOS_DETALHES, 0, -METADE_DO_ANTEBRACO, 0);
   return grupo;
 }
 
@@ -371,7 +429,7 @@ export function montarCabeca(grupo, aparencia, opcoes = {}) {
   const formaDaCabeca = new THREE.Group();
   formaDaCabeca.scale.x = formato.escalaX;
   grupo.add(formaDaCabeca);
-  adicionarPecaFacetada(formaDaCabeca, 'cabeca-' + formato.id, () => criarGeometriaDaCabeca(formato), materialDaPele);
+  adicionarPecaComContorno(formaDaCabeca, 'cabeca-' + formato.id, () => criarGeometriaDaCabeca(formato), materialDaPele, opcoes, CONTORNO_DA_CABECA);
 
   adicionarOrelhas(formaDaCabeca, aparenciaCompleta.orelhas, formato, materialDaPele, opcoes, ajustes.orelhas);
   adicionarNariz(formaDaCabeca, aparenciaCompleta.nariz, formato, materialDaPele, opcoes, ajustes.nariz);
@@ -541,7 +599,7 @@ function adicionarNariz(grupo, tipoDoNariz, formato, materialDaPele, opcoes, aju
     return;
   }
 
-  // Narizes 3D low poly (vértices à mão)
+  // Narizes 3D low poly (vértices à mão), com contorno fino
   const nariz = new THREE.Group();
   nariz.scale.setScalar(escala * 1.2);
   const formasDosNarizes = {
@@ -554,7 +612,7 @@ function adicionarNariz(grupo, tipoDoNariz, formato, materialDaPele, opcoes, aju
     reto: () => criarBlocoDeitado(0.02, 0.06, 0.012, 0.05, 0.05),
     focinho: () => criarBlocoDeitado(0.065, 0.045, 0.055, 0.04, 0.18),
   };
-  adicionarPecaFacetada(nariz, 'nariz-' + tipoDoNariz, formasDosNarizes[tipoDoNariz] || formasDosNarizes.botao, materialDaPele);
+  adicionarPecaComContorno(nariz, 'nariz-' + tipoDoNariz, formasDosNarizes[tipoDoNariz] || formasDosNarizes.botao, materialDaPele, opcoes, CONTORNO_DOS_DETALHES);
   if (tipoDoNariz === 'focinho') {
     const ponta = criarPeca(obterGeometria('pontaDoFocinho', () => criarPiramide(0.035, 0.02, 0.025)), obterMaterial(COR_DOS_DETALHES_DO_ROSTO, opcoes), 0, 0.02, 0.18);
     nariz.add(ponta);
@@ -589,9 +647,18 @@ const CONTORNOS_DAS_ORELHAS = {
   urso: [[-0.07, 0], [0.07, 0], [0.08, 0.08], [0, 0.145], [-0.08, 0.08]],
 };
 
-function adicionarFolhaDaOrelha(pai, tipo, material) {
+function adicionarFolhaDaOrelha(pai, tipo, material, opcoes) {
   const pontos = CONTORNOS_DAS_ORELHAS[tipo].map(([x, y]) => [x, y, 0]);
-  adicionarFolhaPlana(pai, 'orelha-' + tipo, pontos, material);
+  pai.add(criarPeca(obterGeometria('orelha-' + tipo, () => criarFolha(pontos)), material));
+  if (!opcoes.materialUnico) {
+    // Contorno da folha: cópia preta maior, um pouco atrás
+    const contorno = criarPeca(
+      obterGeometria('contornoDaOrelha-' + tipo, () => criarGeometriaDoContornoDaFolha(pontos, 1.22, [0, 0, -0.006])),
+      obterMaterialDoContornoDaFolha(opcoes)
+    );
+    contorno.userData.ehContorno = true;
+    pai.add(contorno);
+  }
 }
 
 function adicionarOrelhas(grupo, tipoDasOrelhas, formato, materialDaPele, opcoes, ajuste) {
@@ -609,7 +676,7 @@ function adicionarOrelhas(grupo, tipoDasOrelhas, formato, materialDaPele, opcoes
       calcularPontoNaCabeca(formato, topo * 0.72 + VARIACAO_DA_ALTURA_DAS_ORELHAS * ajuste.altura * 0.5, lado * (ehFelina ? 0.6 : 0.8), 1.12, ponto);
       orelha.position.copy(ponto);
       orelha.rotation.z = -lado * 0.35; // inclinadas para fora
-      adicionarFolhaDaOrelha(orelha, ehFelina ? 'felina' : 'urso', materialDaPele);
+      adicionarFolhaDaOrelha(orelha, ehFelina ? 'felina' : 'urso', materialDaPele, opcoes);
       if (!opcoes.materialUnico) {
         const desenho = criarDesenho(obterTexturaDaOrelha(ehFelina ? 'triangulo' : 'redonda'), opcoes, ehFelina ? 0.13 : 0.12, (ehFelina ? 0.18 : 0.13) * (4 / 3));
         desenho.position.set(0, ehFelina ? 0.08 : 0.07, 0.004);
@@ -624,7 +691,7 @@ function adicionarOrelhas(grupo, tipoDasOrelhas, formato, materialDaPele, opcoes
       const tamanhosHumanos = { pequenas: 0.72, abano: 1.2 };
       const viradas = { abano: 1.0, caidas: 0.25 };
       const folha = new THREE.Group();
-      adicionarFolhaDaOrelha(folha, contornos[tipoDasOrelhas] || 'humana', materialDaPele);
+      adicionarFolhaDaOrelha(folha, contornos[tipoDasOrelhas] || 'humana', materialDaPele, opcoes);
       folha.scale.setScalar(tamanhosHumanos[tipoDasOrelhas] || 1);
       if (!opcoes.materialUnico && tipoDasOrelhas !== 'caidas') {
         const ehPontuda = tipoDasOrelhas === 'pontudas';
@@ -646,7 +713,7 @@ function adicionarOrelhas(grupo, tipoDasOrelhas, formato, materialDaPele, opcoes
 // ======================================================================
 // Cabelo (MODELAGEM.md 3): mechas-folha GROSSAS e LONGAS em camadas, cobrindo a cabeça
 // inteira, do topo até a nuca, com costeletas na frente das orelhas e franja na testa.
-// Cada mecha tem degradê da raiz (mais escura) até a ponta (mais clara).
+// Cada mecha tem contorno preto e degradê da raiz (mais escura) até a ponta (mais clara).
 // ======================================================================
 
 const FOLGA_DA_CASCA = 1.045; // casca de cabelo por baixo das mechas, um pouco maior que a cabeça
@@ -773,9 +840,10 @@ function calcularDirecaoDaMecha(fileira, angulo) {
   return direcaoDaMecha.normalize();
 }
 
-// Monta as mechas do penteado numa geometria só.
-function criarGeometriaDoPenteado(formato, tipoDoCabelo) {
+// Monta as mechas do penteado. Devolve [geometria das mechas, geometria dos contornos].
+function criarGeometriasDoPenteado(formato, tipoDoCabelo) {
   const construtor = criarConstrutorDeMechas();
+  const construtorDoContorno = criarConstrutorDeMechas();
   const topo = formato.perfil[formato.perfil.length - 1][1];
   for (const fileira of PENTEADOS[tipoDoCabelo]) {
     const altura = fileira.altura === 'coroa' ? topo * 0.82 : fileira.altura;
@@ -789,10 +857,10 @@ function criarGeometriaDoPenteado(formato, tipoDoCabelo) {
       const angulo = (anguloEmGraus * Math.PI) / 180;
       calcularPontoNaCabeca(formato, altura, angulo, FOLGA_DAS_MECHAS, baseDaMecha);
       const direcao = calcularDirecaoDaMecha(fileira, angulo);
-      criarMecha(construtor, baseDaMecha, direcao, paraForaDaMecha, fileira.comprimento, fileira.largura, fileira.curva ?? 0.2);
+      criarMecha(construtor, baseDaMecha, direcao, paraForaDaMecha, fileira.comprimento, fileira.largura, fileira.curva ?? 0.2, construtorDoContorno);
     }
   }
-  return construtor.criarGeometria();
+  return [construtor.criarGeometria(), construtorDoContorno.criarGeometria()];
 }
 
 function adicionarCabelo(grupo, tipoDoCabelo, formato, opcoes) {
@@ -801,12 +869,17 @@ function adicionarCabelo(grupo, tipoDoCabelo, formato, opcoes) {
   const material = obterMaterial(COR_DO_CABELO, opcoes, { degrade: true });
   // Moicano: laterais raspadas, casca bem mais escura
   const luzDaCasca = tipoDoCabelo === 'moicano' ? 0.45 : 0.85;
-  adicionarPecaFacetada(grupo, 'casca-' + formato.id + '-' + luzDaCasca, () => criarCascaDoCabelo(formato, luzDaCasca), material);
+  adicionarPecaComContorno(grupo, 'casca-' + formato.id + '-' + luzDaCasca, () => criarCascaDoCabelo(formato, luzDaCasca), material, opcoes, CONTORNO_DA_CABECA);
 
-  const geometriaDasMechas = obterGeometria(
-    'penteado-' + formato.id + '-' + tipoDoCabelo, () => criarGeometriaDoPenteado(formato, tipoDoCabelo)
+  const [geometriaDasMechas, geometriaDosContornos] = obterGeometria(
+    'penteado-' + formato.id + '-' + tipoDoCabelo, () => criarGeometriasDoPenteado(formato, tipoDoCabelo)
   );
   grupo.add(new THREE.Mesh(geometriaDasMechas, material));
+  if (!opcoes.materialUnico) {
+    const contornos = new THREE.Mesh(geometriaDosContornos, obterMaterialDoContornoDaFolha(opcoes));
+    contornos.userData.ehContorno = true;
+    grupo.add(contornos);
+  }
 
   if (tipoDoCabelo === 'coque') {
     // Coque facetado no alto da nuca
@@ -815,11 +888,11 @@ function adicionarCabelo(grupo, tipoDoCabelo, formato, opcoes) {
     const coque = new THREE.Group();
     coque.position.set(0, ponto.y + 0.04, ponto.z - 0.06);
     coque.rotation.x = -0.5;
-    adicionarPecaFacetada(coque, 'coque', () => criarPecaPorAneis([
+    adicionarPecaComContorno(coque, 'coque', () => criarPecaPorAneis([
       { y: -0.09, pontos: anelRedondo(5, 0.07, 0.07), luz: 0.7 },
       { y: 0.0, pontos: anelRedondo(5, 0.13, 0.12), luz: 0.95 },
       { y: 0.1, pontos: anelRedondo(5, 0.08, 0.08), luz: 1.1 },
-    ]), material);
+    ]), material, opcoes, CONTORNO_DA_CABECA);
     grupo.add(coque);
   }
 }

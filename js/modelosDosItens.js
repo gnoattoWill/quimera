@@ -3,7 +3,7 @@
 // poucos triângulos, e fica centralizado em volta do (0, 0, 0), com uns 30 cm de altura.
 import * as THREE from 'three';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { obterMaterial, adicionarPecaFacetada, adicionarFolhaPlana } from './personagem.js';
+import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES } from './personagem.js';
 
 const COR_DA_CARNE = 0xb8324a;
 const COR_DO_OSSO = 0xf0e8d0;
@@ -53,23 +53,23 @@ const criarGarra = () => criarPecaPorAneis([
 const CRIADORES = {
   carne: (modelo, opcoes) => {
     modelo.rotation.z = 0.5;
-    adicionarPecaFacetada(modelo, 'item-carne', criarCarne, obterMaterial(COR_DA_CARNE, opcoes));
-    adicionarPecaFacetada(modelo, 'item-osso', criarOsso, obterMaterial(COR_DO_OSSO, opcoes));
+    adicionarPecaComContorno(modelo, 'item-carne', criarCarne, obterMaterial(COR_DA_CARNE, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(modelo, 'item-osso', criarOsso, obterMaterial(COR_DO_OSSO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   },
   sucataDeLatao: (modelo, opcoes) => {
-    adicionarPecaFacetada(modelo, 'item-porca', criarPorca, obterMaterial(COR_DO_LATAO, opcoes));
+    adicionarPecaComContorno(modelo, 'item-porca', criarPorca, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   },
   ervaMedicinal: (modelo, opcoes) => {
     modelo.rotation.z = -0.3;
-    adicionarFolhaPlana(modelo, 'item-folha', PONTOS_DA_FOLHA, obterMaterial(COR_DA_FOLHA, opcoes));
+    adicionarFolhaComContorno(modelo, 'item-folha', PONTOS_DA_FOLHA, obterMaterial(COR_DA_FOLHA, opcoes), opcoes);
   },
   fungoDeArvore: (modelo, opcoes) => {
-    adicionarPecaFacetada(modelo, 'item-chapeu', criarChapeuDoCogumelo, obterMaterial(COR_DO_CHAPEU_DO_COGUMELO, opcoes));
-    adicionarPecaFacetada(modelo, 'item-pe', criarPeDoCogumelo, obterMaterial(COR_DO_PE_DO_COGUMELO, opcoes));
+    adicionarPecaComContorno(modelo, 'item-chapeu', criarChapeuDoCogumelo, obterMaterial(COR_DO_CHAPEU_DO_COGUMELO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(modelo, 'item-pe', criarPeDoCogumelo, obterMaterial(COR_DO_PE_DO_COGUMELO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   },
   garraDoCapelobo: (modelo, opcoes) => {
     modelo.rotation.z = 0.4;
-    adicionarPecaFacetada(modelo, 'item-garra', criarGarra, obterMaterial(COR_DA_GARRA, opcoes));
+    adicionarPecaComContorno(modelo, 'item-garra', criarGarra, obterMaterial(COR_DA_GARRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   },
 };
 

@@ -26,8 +26,7 @@ import {
 } from './lugaresDoHub.js';
 import { vestirJogador } from './jogador.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
-import { criarMostraDeItem, criarModeloDaArmaParaMostrar } from './mostrarItem.js';
-import { criarBotaoDoMatcap, fecharPainelDoMatcap } from './configuracoesDoMatcap.js';
+import { criarMostraDeItem } from './mostrarItem.js';
 import {
   enquadrarJogador, enquadrarTanque, enquadrarLugar, comecarTransicaoDeCamera, pularCameraParaOEnquadramento,
 } from './camera.js';
@@ -91,7 +90,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
 
   // ---------- Interface: nomes dos NPCs, bolinhas e barra de efeitos ----------
   const navegacao = document.getElementById('navegacaoDoHub');
-  criarBotaoDoMatcap(navegacao, 'noHub'); // ⚙: aparece junto com a navegação
   const nomesDosNpcs = [...document.querySelectorAll('#nomesDosNpcs .nomeDoNpc')];
   const nomeDoLugar = document.getElementById('nomeDoLugar');
   const bolinhasDosLugares = document.getElementById('bolinhasDosLugares');
@@ -211,12 +209,12 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     aoMostrarArma: (arma, aoTerminar) => mostrarArma(arma, TIPOS_DE_ARMA[arma.tipo].nome, aoTerminar),
   });
 
-  // Mostrar a arma (mostrarItem.js): o personagem vira para a câmera com a arma na mão erguida
+  // Mostrar a arma (mostrarItem.js): o personagem vira para a câmera segurando a arma na mão direita
   const mostraDeItem = criarMostraDeItem();
   let aoTerminarDeMostrar = null;
   function mostrarArma(arma, texto, aoTerminar) {
     aoTerminarDeMostrar = aoTerminar;
-    mostraDeItem.comecar(jogador, mundo.cena, criarModeloDaArmaParaMostrar(arma.tipo, { usarCurvatura: true }), texto);
+    mostraDeItem.comecarComArma(jogador, mundo.cena, arma.tipo, { usarCurvatura: true }, texto);
   }
   function atualizarMostraDeItem(segundosDesdeUltimoQuadro) {
     if (!mostraDeItem.estaMostrando()) return;
@@ -521,7 +519,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     sair() {
       mostraDeItem.parar(jogador);
       aoTerminarDeMostrar = null;
-      fecharPainelDoMatcap();
       tutorial.esconder();
       menuDoNpc.esconder();
       navegacao.hidden = true;
