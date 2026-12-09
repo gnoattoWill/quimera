@@ -1,4 +1,6 @@
 // Escalada de paredes e pulo da parede (decisão do dono):
+// - No ar (pulo, ataque pesado, queda), basta apontar o joystick para uma parede alta encostada:
+//   agarra na hora, sem precisar correr contra ela (decisão do dono).
 // - Correndo contra uma parede alta por TEMPO_CORRENDO_CONTRA_A_PAREDE, o personagem agarra
 //   a parede e sobe enquanto o dedo segura o joystick apontando para ela. Gasta stamina; sem
 //   stamina, escorrega e cai. No topo, sobe na beirada e fica em pé lá em cima.
@@ -12,6 +14,7 @@ import { procurarParedeParaEscalar, prenderNaPosicao, lancarNoAr, estaNoAr, obte
 // ===== Valores para ajustar testando =====
 const TEMPO_CORRENDO_CONTRA_A_PAREDE = 0.3; // segundos (decisão do dono)
 const INTENSIDADE_PARA_CORRER = 0.6; // joystick a partir de 60% = correndo
+const INTENSIDADE_PARA_AGARRAR_NO_AR = 0.35; // no ar, só apontar para a parede
 const STAMINA_MINIMA_PARA_AGARRAR = 15;
 const VELOCIDADE_DE_SUBIDA = 2.2; // metros por segundo
 const STAMINA_POR_SEGUNDO_SUBINDO = 20; // a barra cheia dá ~5 s de subida (~11 m)
@@ -79,21 +82,24 @@ export function estaEscalando(jogador) {
 }
 
 // Chamado a cada quadro depois de moverJogador: conta o tempo correndo contra uma parede alta
-// e agarra nela quando passar de TEMPO_CORRENDO_CONTRA_A_PAREDE
+// e agarra nela quando passar de TEMPO_CORRENDO_CONTRA_A_PAREDE. No ar, agarra na hora.
 export function verificarComecoDaEscalada(jogador, combate, joystick, segundos) {
   const escalada = jogador.escalada;
   const posicao = jogador.modelo.position;
   const intensidade = Math.hypot(joystick.direcaoX, joystick.direcaoY);
-  const podeAgarrar = escalada.fase === null && intensidade >= INTENSIDADE_PARA_CORRER &&
-    !combate.golpe && !combate.ataqueAereo && !combate.empurrao && combate.stamina >= STAMINA_MINIMA_PARA_AGARRAR &&
-    !estaNoAr(posicao) &&
+  const estaNoArAgora = estaNoAr(posicao);
+  const faseLivre = escalada.fase === null || escalada.fase === 'pulandoDaParede' || escalada.fase === 'caindo';
+  const podeAgarrar = faseLivre && joystick.estaAtivo &&
+    intensidade >= (estaNoArAgora ? INTENSIDADE_PARA_AGARRAR_NO_AR : INTENSIDADE_PARA_CORRER) &&
+    !combate.ataqueAereo && !combate.empurrao && combate.stamina >= STAMINA_MINIMA_PARA_AGARRAR &&
+    (estaNoArAgora || !combate.golpe) &&
     procurarParedeParaEscalar(posicao.x, posicao.z, posicao.y, joystick.direcaoX, joystick.direcaoY, paredeEncontrada);
   if (!podeAgarrar) {
     escalada.tempoContraAParede = 0;
     return;
   }
   escalada.tempoContraAParede += segundos;
-  if (escalada.tempoContraAParede >= TEMPO_CORRENDO_CONTRA_A_PAREDE) agarrarAParede(jogador, combate);
+  if (estaNoArAgora || escalada.tempoContraAParede >= TEMPO_CORRENDO_CONTRA_A_PAREDE) agarrarAParede(jogador, combate);
 }
 
 function agarrarAParede(jogador, combate) {
@@ -107,6 +113,11 @@ function agarrarAParede(jogador, combate) {
   escalada.borda = paredeEncontrada.borda;
   escalada.alturaDoTopo = paredeEncontrada.alturaDoTopo;
   escalada.faseDaSubida = 0;
+  escalada.impulsoX = 0; // agarrou no meio de um pulo: o pulo acaba
+  escalada.impulsoZ = 0;
+  escalada.tempoNoAr = 0;
+  combate.golpe = null; // agarrou no meio do ataque pesado: o golpe acaba
+  combate.temToqueGuardado = false;
   // Encosta na parede e vira de frente para ela
   if (escalada.ehNoEixoX) posicao.x = escalada.borda - escalada.sinal * DISTANCIA_DO_CORPO_ATE_A_PAREDE;
   else posicao.z = escalada.borda - escalada.sinal * DISTANCIA_DO_CORPO_ATE_A_PAREDE;

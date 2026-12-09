@@ -50,7 +50,7 @@ import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador, aplicarStatusNoJogador, limparStatusDoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, medirChanceDeAcerto,
   travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens,
-  STAMINA_MAXIMA, equiparArmasNoCombate, acertarTiro, recarregarArmas,
+  STAMINA_MAXIMA, equiparArmasNoCombate, acertarTiro, recarregarArmas, tentarAtaquePesado,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
@@ -62,8 +62,6 @@ const DURACAO_DA_MARCA_DE_IMPACTO = 350; // milissegundos (furo, pancada, clarã
 // Avisos de segurar o toque (recarga, decisão do dono)
 const AVISOS_DA_RECARGA = {
   recarregou: 'Recarregou!',
-  jaCarregada: 'Já está carregada',
-  quebrada: 'Arma quebrada não atira',
 };
 // Balas (pistola e canhão): poucas, criadas uma vez e reaproveitadas
 const QUANTIDADE_DE_BALAS = 6;
@@ -776,12 +774,15 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         else mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
       }
     },
-    // Segurar o dedo parado: recarrega a pistola e o canhão (GDD 9.1)
+    // Segurar o dedo parado (decisão do dono): recarrega a pistola e o canhão; se não houver
+    // nada para recarregar, ataque pesado (GDD 9.1 e 5.2)
     aoSegurar() {
       if (tempoDesmaiado >= 0) return;
       const resultado = recarregarArmas(combate);
-      if (AVISOS_DA_RECARGA[resultado]) mostrarAvisoDeGesto(AVISOS_DA_RECARGA[resultado]);
+      if (resultado === 'recarregou') mostrarAvisoDeGesto(AVISOS_DA_RECARGA.recarregou);
+      else tentarAtaquePesado(combate, jogador);
     },
+
     aoFazerPinca(fator) {
       multiplicarZoom(fator);
       guiaDoTutorial.avisarPinca();

@@ -16,7 +16,7 @@ import { TIPOS_DE_BLOCO, acharQuadradinho, medirAlturaNoQuadradinho } from './gr
 // Maior diferença de altura que dá para subir de uma vez (descer, dá qualquer uma: cai)
 export const DEGRAU_MAXIMO = 0.45;
 // Queda das beiradas: aceleração para baixo (m/s²) e o maior intervalo entre dois quadros
-const GRAVIDADE = 25;
+const GRAVIDADE = 14; // decisão do dono: queda mais lenta (era 25)
 const MAIOR_INTERVALO_DA_QUEDA = 0.1;
 // Diferença de altura a partir da qual um golpe não alcança (um em cima da plataforma, outro embaixo)
 export const DIFERENCA_DE_ALTURA_PARA_ACERTAR = 1.3;
