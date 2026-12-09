@@ -47,6 +47,31 @@ export function temTerreno() {
   return gradeAtual !== null;
 }
 
+// ---------- Sólidos extras (árvores, arvores.js) ----------
+// Uma coluna de fundo a topo ocupando um quadradinho inteiro, por cima do que a grade já tem.
+// Conta como parede (escalada), chão (dá para ficar em cima) e bloqueio (ninguém atravessa).
+// Fica guardada na própria grade (cada mapa tem as suas). Devolve o índice do quadradinho.
+export function colocarSolidoExtra(grade, x, z, fundo, topo) {
+  const indice = acharQuadradinho(grade, x, z);
+  if (indice < 0) return -1;
+  if (!grade.solidosExtras) grade.solidosExtras = new Map();
+  grade.solidosExtras.set(indice, [fundo, topo]);
+  if (grade === gradeAtual) passagens = null; // os caminhos mudaram
+  return indice;
+}
+
+export function tirarSolidoExtra(grade, indice) {
+  if (!grade.solidosExtras?.delete(indice)) return;
+  if (grade === gradeAtual) passagens = null;
+}
+
+// Centro do quadradinho onde fica (x, z) numa grade (para a árvore ficar no meio da coluna)
+export function acharCentroDoQuadradinho(grade, x, z) {
+  const indice = acharQuadradinho(grade, x, z);
+  if (indice < 0) return [x, z];
+  return [grade.origemX + (indice % grade.colunas) + 0.5, grade.origemZ + Math.floor(indice / grade.colunas) + 0.5];
+}
+
 // ---------- Pilha de sólidos de cada quadradinho ----------
 // Preenchida em solidos (de baixo, de cima, de baixo, de cima...); devolve quantos.
 // O primeiro é sempre o chão do andar 0. Reaproveitada (nada é criado a cada quadro).
@@ -69,6 +94,12 @@ function listarSolidos(indice, x, z) {
       solidos[quantidade * 2 + 1] = medirAlturaNoQuadradinho(andar, indice, x, z);
       quantidade++;
     }
+  }
+  const extra = gradeAtual.solidosExtras?.get(indice);
+  if (extra && quantidade < 12) {
+    solidos[quantidade * 2] = extra[0];
+    solidos[quantidade * 2 + 1] = extra[1];
+    quantidade++;
   }
   return quantidade;
 }

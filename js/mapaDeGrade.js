@@ -128,7 +128,7 @@ export function criarMapaDeGrade({ id, original }) {
   // usa as do desenho original, para elas aparecerem do mesmo jeito.
   const temArvores = pontos.some(([tipo]) => tipo === 'arvore');
   const pontosDasArvores = (temArvores ? pontos : original.pontos).filter(([tipo]) => tipo === 'arvore');
-  criarArvores(cena, obstaculos, pontosDasArvores.map(colocarPonto));
+  const arvoresDoMapa = criarArvores(cena, grade, pontosDasArvores.map(colocarPonto));
   const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, pontos
     .filter(([tipo]) => PONTOS_DE_JOGO[tipo].coleta)
     .map((ponto) => [ponto[0], ...colocarPonto(ponto)]), OPCOES_DOS_MAPAS);
@@ -163,10 +163,12 @@ export function criarMapaDeGrade({ id, original }) {
     mobsDoMapa,
     pontosDeColeta,
     chefe,
+    arvoresDoMapa, // null se o mapa não tem árvores (arvores.js)
     // Toda vez que o jogador entra: Capelobo de pé, seriemas de volta, teto das cavernas inteiro
     reiniciar() {
       mobsDoMapa.reiniciar();
       chefe?.reiniciar();
+      arvoresDoMapa?.reiniciar();
       aplicarClaridade(1);
     },
     // A cada quadro: debaixo da terra, o teto some e a luz diminui aos poucos

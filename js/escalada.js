@@ -81,6 +81,11 @@ export function estaEscalando(jogador) {
   return jogador.escalada.fase === 'naParede' || jogador.escalada.fase === 'subindoNaBeirada';
 }
 
+// A parede sumiu (árvore derrubada): larga e cai
+export function largarDaParede(jogador, combate) {
+  if (estaEscalando(jogador)) soltarDaParede(jogador, combate, VELOCIDADE_AO_ESCORREGAR, 0);
+}
+
 // Chamado a cada quadro depois de moverJogador: conta o tempo correndo contra uma parede alta
 // e agarra nela quando passar de TEMPO_CORRENDO_CONTRA_A_PAREDE. No ar, agarra na hora.
 export function verificarComecoDaEscalada(jogador, combate, joystick, segundos) {

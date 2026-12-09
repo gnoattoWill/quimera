@@ -356,6 +356,7 @@ const ATAQUES_EM_ACAO = {
       const ehASegunda = chefe.patadasDadas > 0;
       chefe.patadasDadas++;
       contexto.tremerCamera(0.12);
+      contexto.derrubarArvores?.(chefe.x + chefe.direcaoX * 1.4, chefe.z + chefe.direcaoZ * 1.4, 1.4, chefe.x, chefe.z);
       if (estaNaFrenteDoChefe(chefe, contexto, ALCANCE_DA_PATADA + 0.3)) {
         contexto.ferirJogador(ATAQUES_DO_CAPELOBO.garraRapida.dano, chefe.x, chefe.z, 0.12, undefined, ehASegunda);
       }
@@ -376,6 +377,7 @@ const ATAQUES_EM_ACAO = {
       const centroX = chefe.x + chefe.direcaoX * DISTANCIA_DA_GARRADA;
       const centroZ = chefe.z + chefe.direcaoZ * DISTANCIA_DA_GARRADA;
       contexto.tremerCamera(0.3);
+      contexto.derrubarArvores?.(centroX, centroZ, RAIO_DA_GARRADA, chefe.x, chefe.z);
       const distancia = Math.hypot(contexto.posicaoDoJogador.x - centroX, contexto.posicaoDoJogador.z - centroZ);
       if (distancia < RAIO_DA_GARRADA + 0.3) contexto.ferirJogador(ATAQUES_DO_CAPELOBO.garrada.dano, chefe.x, chefe.z, 0.15);
       mudarDeEstado(chefe, estadoPreso);
@@ -386,6 +388,8 @@ const ATAQUES_EM_ACAO = {
   investida(chefe, contexto, segundos) {
     const xAntes = chefe.x;
     const zAntes = chefe.z;
+    // Passa por cima das árvores: derruba o que estiver logo na frente
+    contexto.derrubarArvores?.(chefe.x + chefe.direcaoX * 1.2, chefe.z + chefe.direcaoZ * 1.2, chefe.raio, chefe.x, chefe.z);
     moverChefe(chefe, chefe.direcaoX * VELOCIDADE_DA_INVESTIDA * segundos, chefe.direcaoZ * VELOCIDADE_DA_INVESTIDA * segundos, contexto);
     chefe.pose.investida = 1;
     chefe.pose.corrida = 1;
@@ -419,6 +423,10 @@ const ATAQUES_EM_ACAO = {
       const distanciaZ = contexto.posicaoDoJogador.z - chefe.z;
       const naFrente = distanciaX * chefe.direcaoX + distanciaZ * chefe.direcaoZ;
       const deLado = Math.abs(distanciaX * chefe.direcaoZ - distanciaZ * chefe.direcaoX);
+      // A língua derruba as árvores no caminho dela
+      for (let distanciaNaLingua = 1; distanciaNaLingua <= ALCANCE_DA_LINGUA; distanciaNaLingua += 1) {
+        contexto.derrubarArvores?.(chefe.x + chefe.direcaoX * distanciaNaLingua, chefe.z + chefe.direcaoZ * distanciaNaLingua, LARGURA_DA_LINGUA / 2, chefe.x, chefe.z);
+      }
       if (naFrente > 0 && naFrente < ALCANCE_DA_LINGUA + 0.4 && deLado < LARGURA_DA_LINGUA / 2 + 0.35) {
         contexto.ferirJogador(ATAQUES_DO_CAPELOBO.lingua.dano, chefe.x, chefe.z, 0.1);
       }
