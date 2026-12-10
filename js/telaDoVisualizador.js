@@ -12,7 +12,7 @@ import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
 import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
-import { lerArquivoGlb } from './modelosEmArquivo.js';
+import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 import { criarModeloDaMula, posarMula } from './mula.js';
 import { criarModeloDosMateriaisParaVisualizar } from './materiais.js';
 
@@ -124,7 +124,8 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       modeloDoMonstro = monstro.criar(cenaDoArquivo ? { cenaDoArquivo } : {});
       modelo.add(modeloDoMonstro.modelo);
       informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' +
-        monstro.nome + (cenaDoArquivo ? ' · arquivo: ' + nomeDoArquivo : '');
+        monstro.nome + (cenaDoArquivo ? ' · arquivo: ' + nomeDoArquivo
+          : modeloDoMonstro.vemDoArquivo ? ' · arquivo: ' + obterEnderecoDoModelo(tipoDoModelo).replace('./', '') : '');
       document.getElementById('botaoExpressao').textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
       return;
     }

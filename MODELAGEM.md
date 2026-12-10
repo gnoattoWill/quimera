@@ -110,4 +110,8 @@ Desde a versão 0.20.4 os modelos podem ir e voltar do Blender (`js/modelosEmArq
    - Mesh: **Apply Modifiers** marcado;
    - Animation: desmarcado.
 2. Teste: `index.html?visualizar=capelobo` → **Abrir .glb** → escolha o arquivo. O modelo aparece no lugar do do código, com as poses (botão da pose) e a corrida. Se faltar junta, aparece "Faltam as juntas: ...".
-3. Para entrar no jogo de verdade: o arquivo vai para a pasta `modelos/` do projeto (próxima etapa).
+3. **Pôr no jogo** (versão 0.20.5): mande o arquivo para a pasta **`modelos/`** do projeto com o nome exato (`capelobo.glb`). No site do GitHub: abra a pasta `modelos` → **Add file → Upload files** → arraste o arquivo → **Commit changes** (direto na `main`, ou num ramo novo com pull request). Mandar de novo com o mesmo nome troca o modelo.
+   - O jogo lê os arquivos da pasta ao abrir e usa no lugar do modelo do código: na missão, no cartão do Quadro e no visualizador (que mostra "arquivo: modelos/capelobo.glb").
+   - Sem o arquivo, ou com defeito (junta faltando), o jogo usa o modelo do código, sem quebrar.
+   - O **Baixar .glb** sempre baixa o modelo do código. Para continuar uma edição, abra no Blender o seu próprio arquivo (o que você mandou).
+   - O GitHub Pages pode demorar alguns minutos para mostrar o arquivo novo.

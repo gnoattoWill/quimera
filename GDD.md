@@ -78,7 +78,7 @@
 - **Sem visual pixelado** (decisão do dono): renderizar em resolução cheia com bordas suavizadas (antialias), limitando a densidade de pixels a 2x para manter o desempenho no celular. O lado retrô vem dos modelos facetados e das texturas pintadas à mão.
 - Texturas pequenas (até 128 px) com `THREE.NearestFilter` (MODELAGEM.md 6).
 - Os desenhos do rosto são feitos pelo próprio jogo com o Canvas 2D do navegador (traço preto grosso, cores chapadas), uma vez só, e usados como textura com fundo transparente em planos colados no modelo (`js/texturasDoRosto.js`). Assim não é preciso guardar imagens e cada desenho pode ganhar variações facilmente.
-- **Modelos editáveis no Blender** (versão 0.20.4, decisão do dono): o visualizador baixa o modelo como `.glb` e abre um `.glb` editado para conferir (por enquanto só o Capelobo). Regras em MODELAGEM.md 10. O jogo usar o arquivo nas missões é o próximo passo.
+- **Modelos editáveis no Blender** (versão 0.20.4, decisão do dono): o visualizador baixa o modelo como `.glb` e abre um `.glb` editado para conferir (por enquanto só o Capelobo). O arquivo posto na pasta `modelos/` (`modelos/capelobo.glb`) é lido ao abrir o jogo e usado no lugar do modelo do código (versão 0.20.5); sem ele, ou com defeito, fica o do código. Regras em MODELAGEM.md 10.
 - **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
 - Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
 
