@@ -255,9 +255,10 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
+- **Minimapa** (versão 0.20.2, decisão do dono): quadrado pequeno (~90 px) **à direita da barra de vida**. Mostra o mapa visto de cima (chão, água rasa e funda, caverna; plataformas mais claras quanto mais altas), uma **seta branca** para o jogador (aponta para onde ele olha) e **pontinhos só nos alvos da missão**: vermelhos nos mobs vivos (caçada) ou nos pontos do item pedido (coleta), amarelo maior no chefe. Norte para cima, igual à câmera. Só aparece em mapas de grade (some no Treino plano). O botão **Voltar ao HUB** e as armas desceram para baixo dele. Código: `js/minimapa.js`.
 - **Efeitos das comidas**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da barra de vida, a missão toda. A vida extra aparece na própria barra de vida (ex.: "130 / 130").
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
-- **Sem contador de carne**: a mostra do item ("+1 Carne de vida", ver 10.0) já avisa.
+- **Sem contador de carne**: a mostra do item ("+1 Carne crua", ver 10.0) já avisa.
 - **Marcador da mira travada**: seta vermelha pulando em cima do inimigo travado.
 - **Números de dano** sobem e somem em cima de quem levou o golpe (traço preto grosso).
 - **Contagem regressiva** no fim da missão (ver 8).
@@ -308,25 +309,30 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Caçada:** matar mobs pequenos.
   - **Chefe:** matar um chefe específico.
 - **Itens:** não se leva item para a missão. As comidas comidas com o Cozinheiro antes de partir valem a missão inteira (ver 10.2). Escolher a missão começa a missão direto.
-- **O mapa não depende da missão:** chefes e mobs aparecem mesmo em missões de coleta, só não são o objetivo.
+- **O chefe só aparece na missão de chefe** (versão 0.20.2, decisão do dono): nas missões de caçada e coleta ele fica escondido e parado (nem a mira trava nele). Mobs e pontos de coleta aparecem sempre. No **Testar** do editor o chefe aparece.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, trazido pela harpia até o **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Quadro de missões** (no Poleiro da harpia; decisão do dono: **sem pastas nem listas**): mostra **um cartão por missão** e, embaixo, **🧱 Editor de mapa** e **Sair**.
+- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra **uma pasta por dificuldade** ("📁 ★★ Cerrado e Caatinga 1/3": estrelas, lugar e quantas já foram feitas) e, embaixo, **🧱 Editor de mapa** e **Sair**.
+  - Pasta trancada aparece com **🔒** e apagada; tocar nela diz quantas missões faltam ("Complete mais 1 missão da ★ para liberar esta pasta."). Dificuldades sem missões (★4 e ★5) não aparecem.
+  - Tocar numa pasta mostra **um cartão por missão** dela e o botão **Voltar** (volta para as pastas).
   - O cartão tem um **ícone quadrado no canto esquerdo** com a miniatura 3D do alvo (o Capelobo), o nome da missão e o lugar ("★ Cerrado"). Missão já completa ganha **✓** e borda verde (dá para repetir).
   - Tocar no cartão parte na hora.
-- **Missões atuais** (★1: uma missão só, decisão do dono; ★2 desde a versão 0.20.0):
+- **Missões atuais** (versão 0.20.2, decisão do dono):
 
-| Dificuldade | Missão | Tipo | Mapa | Objetivo |
+| Pasta | Missão | Tipo | Mapa | Objetivo |
 |---|---|---|---|---|
-| ★ Cerrado | Derrotar o Capelobo | Chefe | Cerrado | derrotar o Capelobo |
-| ★★ Caatinga | Derrotar a Mula-sem-cabeça | Chefe | Caatinga | derrotar a Mula-sem-cabeça (versão 0.20.1) |
-| ★★ Caatinga | Caçar cachorros-do-mato | Caçada | Caatinga | matar 4 cachorros-do-mato [PROPOSTA] |
-| ★★ Caatinga | Colher pimentas-de-cheiro | Coleta | Caatinga | pegar 4 pimentas-de-cheiro [PROPOSTA] |
+| ★ Cerrado | Caçar seriemas | Caçada | Cerrado | matar 3 seriemas (sem chefe) |
+| ★ Cerrado | Colher ervas de agilidade | Coleta | Cerrado | pegar 3 ervas (sem chefe) |
+| ★★ Cerrado e Caatinga | Derrotar o Capelobo | Chefe | Cerrado | derrotar o Capelobo |
+| ★★ Cerrado e Caatinga | Caçar cachorros-do-mato | Caçada | Caatinga | matar 3 cachorros-do-mato (sem chefe) |
+| ★★ Cerrado e Caatinga | Colher pimentas-de-cheiro | Coleta | Caatinga | pegar 3 pimentas-de-cheiro (sem chefe) |
+| ★★★ Caatinga | Derrotar a Mula-sem-cabeça | Chefe | Caatinga | derrotar a Mula-sem-cabeça |
+| ★★★★ e ★★★★★ | — | — | [A DEFINIR] | ainda sem missões |
 
-- A ★★ libera ao completar o Capelobo (mais da metade da ★, que tem 1 missão). Com 3 missões na ★★, a ★★★ vai pedir 2 delas.
+- **Desbloqueio:** a ★★ libera com as **2 missões da ★** (mais da metade de 2). A ★★★ libera com **2 das 3 da ★★**. As missões guardam os mesmos códigos de antes: quem já tinha derrotado o Capelobo ou a Mula continua com elas completas, mas precisa fazer as missões da ★ para abrir a pasta ★★.
 - O ícone do cartão é a miniatura 3D do alvo: o chefe, o mob (cachorro-do-mato) ou o item (pimenta).
 
-- A caçada, a coleta de carne e o Treino saíram do Quadro. O jogo ainda sabe rodar missões de caçada e de coleta (para voltarem quando o dono quiser).
+- O **Treino vertical** saiu do jogo (versão 0.20.2, decisão do dono).
 - **HUD:** o objetivo aparece à esquerda, embaixo da barra de vida ("Seriemas 1/3"), e fica verde com ✓ ao cumprir. Ao cumprir aparece **"MISSÃO CUMPRIDA!"** (na missão de chefe, o "CAPELOBO DERROTADO!") e começa a contagem.
 - A missão é **gravada como completa no momento em que o objetivo é cumprido** (durante a contagem o jogador não leva dano, então não pode mais perder).
 - As missões ficam em `js/missoes.js`.
@@ -379,7 +385,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - A escalada continua com limite: um **fôlego escondido**, sem barra (ver 5.2.1).
 
 ### 9.4 Mira travada e vida
-- **Mira travada (missões):** **deslizar para cima** trava no **chefe ou mob mais perto**; só se não houver nenhum no alcance, trava no **boneco de treino ou ponto de coleta** mais perto (prioridade e alcance: versão 0.19.17, decisão do dono). Alcance de **9 m** (antes 15 m); passando de **13 m**, a mira solta sozinha. Deslizar para cima já travado passa para o mais perto (com a mesma prioridade).
+- **Mira travada (missões):** **deslizar para cima** trava no **chefe ou mob mais perto**; só se não houver nenhum no alcance, trava no **boneco de treino ou ponto de coleta** mais perto (prioridade e alcance: versão 0.19.17, decisão do dono). Alcance de **9 m** para mobs e bonecos, **16 m para o chefe** e **5 m para pontos de coleta** (versão 0.20.2, decisão do dono: antes era 9 m para todos); passando de **alcance + 4 m**, a mira solta sozinha. Deslizar para cima já travado passa para o mais perto (com a mesma prioridade).
   - **Deslizar para esquerda/direita** troca para o próximo inimigo naquele lado da tela (chefe e mobs antes de bonecos e pontos de coleta).
   - **Deslizar para baixo** destrava. O desmaio também destrava.
   - Travado, o personagem **fica sempre de frente para o alvo**, como em Zelda e Dark Souls: o joystick só move. Ele anda de lado (as pernas abrem e cruzam), de costas (passadas ao contrário) ou em volta do alvo, sem tirar os olhos dele. Por isso **os golpes vão sempre na direção do alvo**.
@@ -434,7 +440,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 | **Metais** | melhorias de facões |
 | **Ervas** | ingrediente do prato (Erva de agilidade) |
 | **Fungos** | ingrediente do prato (Cogumelo de força) |
-| **Carne** (drop dos mobs) | ingrediente do prato (Carne de vida) |
+| **Carne** (drop dos mobs) | ingrediente do prato (Carne crua) |
 | **Partes de chefes** | forjar armas novas e melhorar a arma do mesmo chefe (Capelobo: garra; Mula-sem-cabeça: ferradura em brasa) |
 
 - **Carne:** vai direto para a coleta quando o mob cai (com a mostra do item, ver 10.0). A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
@@ -447,8 +453,8 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 | **Erva de agilidade** | erva | tufo de folhas | 1 | 1 a 2 |
 | **Cogumelo de força** | fungo | toco com dois cogumelos | 1 | 1 |
 
-- **Nomes genéricos** (decisão do dono, versão 0.19.5): os itens dizem para que servem: **Carne de vida**, **Cogumelo de força**, **Erva de agilidade**, **Sucata**. A **Garra do Capelobo** mantém o nome. Antes: Sucata de latão, Erva medicinal, Fungo de árvore, Carne (e antes ainda Barbatimão e Orelha-de-pau). O efeito de cada um não mudou.
-- **Modelos bem simples** (versão 0.19.5, `js/modelosDosItens.js`): Carne de vida = coxa com osso; Sucata = porca sextavada; Erva de agilidade = uma folha; Cogumelo de força = chapéu e pé; Garra do Capelobo = garra curva. Os mesmos modelos aparecem na mostra do item e nas miniaturas dos menus.
+- **Nomes genéricos** (decisão do dono, versão 0.19.5): os itens dizem para que servem: **Carne crua**, **Cogumelo de força**, **Erva de agilidade**, **Sucata**. A **Garra do Capelobo** mantém o nome. Antes: Sucata de latão, Erva medicinal, Fungo de árvore, Carne (e antes ainda Barbatimão e Orelha-de-pau). O efeito de cada um não mudou.
+- **Modelos bem simples** (versão 0.19.5, `js/modelosDosItens.js`): Carne crua = coxa com osso; Sucata = porca sextavada; Erva de agilidade = uma folha; Cogumelo de força = chapéu e pé; Garra do Capelobo = garra curva. Os mesmos modelos aparecem na mostra do item e nas miniaturas dos menus.
 
 - **Como coletar:** bater no ponto de coleta. **Um golpe basta** (etapa 16.11, decisão do dono): ele treme, some e o material vai **direto para a coleta** (o personagem mostra o item, ver 10.0). Os pontos voltam toda vez que o jogador entra no mapa.
 - Os pontos de coleta **também entram na mira travada** (decisão do dono), como os inimigos: a seta aparece em cima deles e a mira solta quando o ponto some. O golpe vale igual.
@@ -479,7 +485,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 | Ingrediente | Efeito de cada um no prato |
 |---|---|
-| 🍖 **Carne de vida** | +30 de vida máxima |
+| 🍖 **Carne crua** | +30 de vida máxima |
 | 🍄 **Cogumelo de força** | +25% de dano |
 | 🌿 **Erva de agilidade** | +20% de velocidade |
 
@@ -688,7 +694,14 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 | `.` | Água rasa | **na altura do chão** (decisão do dono); dá para atravessar, mas todos (jogador, seriemas, Capelobo) andam a **75% da velocidade**; cada passo deixa um **anel de água** que abre e some (decisão do dono) |
 | `~` | Água funda | **na altura do chão** (decisão do dono); ninguém entra (separa áreas), mas não tapa a vista nem os tiros |
 
-- **Desenho original: o mapa feito pelo dono no editor** (decisão do dono: vale como padrão). Uma ilha cercada de água funda, com praias de água rasa, um planalto de rocha (3) ao norte, degraus de plataformas 1, 2, 4 e 5 ligados por rampas e um lago de água funda ao sul. O jogador chega embaixo à esquerda (8, 59) e o Capelobo fica no meio à esquerda (14, 33).
+- **Desenho original (refeito na versão 0.20.2, decisão do dono: desenhado do zero):** uma ilha cercada de água funda com:
+  - **chapada** de 3 m a noroeste, com rampa subindo pelo sul (tem uma erva lá em cima);
+  - **morro** de 2 m a nordeste, com rampa pelo oeste;
+  - **morrinho** de 1 m no centro-sul, com rampa;
+  - **vereda**: um riacho de água rasa cruzando a ilha de oeste a leste, com dois poços de água funda;
+  - uma **lagoa** a sudoeste;
+  - 6 seriemas, 6 ervas, 4 fungos, 4 sucatas e 42 árvores espalhadas. O jogador chega no sul (31, 57) e o Capelobo fica na clareira a sudeste (45, 45).
+  - O mapa tem **número de desenho** (`versaoDoDesenho`): uma cópia editada no celular feita em cima do desenho antigo é ignorada, para o mapa novo aparecer.
 - **Pontos de jogo** (decisão do dono: configuráveis no editor), guardados junto com o mapa como `[tipo, coluna, linha, andar]` (13.1.2):
 
 | Ponto | Regras |
@@ -714,11 +727,11 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - **Caminho do Capelobo** (decisão do dono: não tentar atravessar paredes): ao perseguir ou patrulhar, ele segue o caminho pelo chão até o jogador, contornando beiradas e água funda e subindo pelas rampas. Usa uma "onda" de passos sobre o quadriculado, refeita só quando o jogador muda de quadradinho. O caminho é conferido em pedacinhos de 20 cm, para ninguém atravessar um quadradinho num quadro lento.
   - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo.
   - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
-- **Sem orientação** (decisão do dono): nada de seta nem minimapa.
+- **Minimapa** desde a versão 0.20.2 (ver 6; antes não havia orientação nenhuma).
 - **Jogador atrás de algo** (plataforma, rampa, ponte): sem transparência (decisão do dono). Aparece o **contorno preto** do jogador por cima do cenário (ver 2.3).
-- **Missões:** a missão do Capelobo acontece aqui. As seriemas do desenho voltam a aparecer como antes.
+- **Missões:** ★ Caçar seriemas, ★ Colher ervas e ★★ Derrotar o Capelobo acontecem aqui (ver 8).
 - **Desempenho:** o 3D (inclusive o chão) desenha só o topo de cada bloco e os lados onde o vizinho é mais baixo, numa malha por cor; só os blocos altos ganham contorno. O mapa todo monta em menos de 0,1 s.
-- **Árvores 3D (versão 0.19.16, decisão do dono; antes eram billboards):** modelo low poly com o **mesmo tamanho** do desenho antigo (~3,2 x 4,4 m): tronco torto com 2 galhos e copa de 5 bolas facetadas verde-oliva, toon de 2 tons e contorno preto (MODELAGEM.md). Cada árvore tem tamanho (0,85x a 1,15x) e giro próprios, sempre os mesmos. Tem sombra redonda no chão e segue o **rolling log**. Todas são uma peça só, com o contorno, os tocos e as sombras: 6 pedidos de desenho no total, quantas árvores houver. No editor de mapa é o ponto **Árvore** (A); o Cerrado original tem 17. Mapa editado antes das árvores existirem (sem nenhuma) usa as do original.
+- **Árvores 3D (versão 0.19.16, decisão do dono; antes eram billboards):** modelo low poly com o **mesmo tamanho** do desenho antigo (~3,2 x 4,4 m): tronco torto com 2 galhos e copa de 5 bolas facetadas verde-oliva, toon de 2 tons e contorno preto (MODELAGEM.md). Cada árvore tem tamanho (0,85x a 1,15x) e giro próprios, sempre os mesmos. Tem sombra redonda no chão e segue o **rolling log**. Todas são uma peça só, com o contorno, os tocos e as sombras: 6 pedidos de desenho no total, quantas árvores houver. No editor de mapa é o ponto **Árvore** (A); o Cerrado original tem 42 (versão 0.20.2). Mapa editado antes das árvores existirem (sem nenhuma) usa as do original.
   - **Escalar (versão 0.19.10, decisão do dono):** o tronco é uma **coluna invisível de 1 x 1 m** (o quadradinho da grade inteiro, um "sólido extra" em `js/terreno.js`). Agarra e sobe igual a uma parede e fica **em pé em cima da copa** (~3,6 m, variando com o tamanho da árvore). Ninguém atravessa a coluna (o chefe contorna pelo caminho).
   - **Destruir (versão 0.19.10, decisão do dono):** **3 acertos do jogador** (golpe leve, pesado, mergulho ou tiro; cada acerto balança a árvore) ou **1 de qualquer ataque do chefe** (garra rápida, garrada, língua e a investida, que passa por cima derrubando) derrubam a árvore. Ela **tomba na direção do golpe** (em 3D, para longe de quem bateu; versão 0.19.16), fica um instante deitada no chão e some, deixando um **toco baixo** (dá para passar por cima). A coluna some na hora: quem estava escalando ou em cima **cai**. A mira travada não pega árvores. **Todas voltam** ao entrar de novo no mapa.
 - **Próximos blocos sugeridos** (ainda não feitos): cerca baixa (bloqueia mas dá para atirar por cima), decoração (buriti, cupinzeiro, pedra, vagão), armadilhas (espinhos, poça de veneno) e caixotes quebráveis.
@@ -750,24 +763,16 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 - **Sombra** (decisão do dono, essencial para pular entre plataformas): a sombra redonda do jogador fica **no chão embaixo dele**, também no ar e caindo de um andar. Quanto mais alto, menor e mais clara.
 - **Pontos de jogo** guardam o andar: `[tipo, coluna, linha, andar]` (sem andar = andar 0). Num andar de cima, o ponto fica no topo do bloco daquele andar (ou no que houver embaixo, se ali for vazio). O Capelobo só pode ficar no andar 0.
 - **Editor de mapa:** uma barra nova embaixo dos botões de cima:
-  - **🗺** troca o mapa editado (**Cerrado** ou **Treino vertical**).
+  - **🗺** troca o mapa editado (**Cerrado** ou **Caatinga**; o Treino vertical saiu na versão 0.20.2).
   - **▼ ▲** trocam de andar; no andar mais alto o ▲ vira **＋** e cria um andar novo 3 m acima do último (até o andar 3). Mapas antigos com mais andares perdem os de cima, e os pontos deles descem para o andar 0.
   - **−1m / +1m** mudam a base do andar escolhido.
   - **⋯ → Apagar este andar** apaga o andar (dá para desfazer); os pontos obrigatórios dele descem para o andar 0.
   - Nos andares de cima a aba Blocos mostra **Vazio, Bloco, Rampa e Ponte**. Os **andares de baixo** aparecem escurecidos por baixo e os **de cima**, como uma sombra clara por cima. Os pontos de outros andares ficam apagadinhos. Pincel e pontos valem para o andar escolhido.
   - **Texto do mapa:** depois do andar 0 (blocos e `pontos:`), cada andar de cima vem como `andar N base B:` com as linhas. Nos pontos, o andar é um 4º número (`erva 14 2 2`).
-- **Mapa Treino vertical** (`js/mapaTreinoVertical.js`, 24 × 24 m, sem chefe): no **Quadro de missões** (cartão 🗼; não conta para o desbloqueio) e editável no editor.
-  - **Torre de 3 andares** no nordeste: base de pedra de 3 m com rampa; o 2º andar (base 3 m) e o 3º (base 6 m) com rampas por fora; topo a 9 m com uma **Erva**.
-  - Do topo sai uma **passarela alta** (blocos de 3 m no andar 2, topo a 9 m) até uma plataforma no ar com **Sucata**, em cima do caminho.
-  - Uma **ponte** (andar 1) passa por cima de um **caminho de terra** entre duas plataformas de 3 m, com Sucata embaixo dela.
-  - **Mirante a 12 m** (andar 3, base 9 m): da plataforma no ar da passarela, duas rampas sobem para o sul até um bloco de 3 m flutuando bem alto, com um **Fungo**. É o ponto mais alto do mapa.
-  - **Degraus flutuantes** (1, 2, 3 e 4 m acima da base de 3 m) com vãos entre eles: escale ou use o ataque pesado para pular. Um **Fungo** fica no mais alto.
-  - 2 seriemas no chão.
-  - **2 morrinhos** (versão 0.19.11) para ver as encostas: no sudoeste e no centro-leste, em degraus de 1 m que viram morro. Usa o **relevo natural** (13.1.3).
-- **Desempenho no celular** (avisado ao dono): sem transparência no cenário, o que mais pesa são os triângulos a mais (cada bloco no ar tem fundo e lados); a colisão continua barata (uma pilha pequena por quadradinho). O editor desenha os outros andares como uma imagem pequena (1 pixel por quadradinho), refeita só ao trocar de andar. Cada andar guardado ocupa ~8 KB no celular.
+- **Mapa Treino vertical:** removido na versão 0.20.2 (decisão do dono). Os andares continuam funcionando em qualquer mapa de grade pelo editor.
 
 #### 13.1.3 Relevo natural (versões 0.19.11 e 0.19.12, decisão do dono: inspirado em morros suaves de plataforma 3D e em paredões de rocha de caçada, low poly, cartunesco)
-A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D gerado a partir dela (`js/relevoNatural.js`) e a altura onde se pisa, que segue exatamente o desenho. Vale em **todos os mapas de grade** (Cerrado e Treino vertical, versão 0.19.12). Um mapa liga com `relevoNatural: true` (sem ele, os blocos retos antigos de `js/malhaDaGrade.js`).
+A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D gerado a partir dela (`js/relevoNatural.js`) e a altura onde se pisa, que segue exatamente o desenho. Vale em **todos os mapas de grade** (Cerrado e Caatinga). Um mapa liga com `relevoNatural: true` (sem ele, os blocos retos antigos de `js/malhaDaGrade.js`).
 - **Encostas:** diferença de **até 1 m** entre vizinhos (chão e plataformas) vira **encosta andável** (decisão do dono), não degrau. Cada quadradinho vira 8 triângulos em volta do centro: o centro fica na altura do bloco e o meio dos lados e os cantos ficam na média dos vizinhos. Uma escada de degraus de 1 m vira um morro. Rampas e cavernas ficam como eram. O chefe e as seriemas também sobem as encostas (o caminho deles usa as mesmas alturas).
 - **Água (versão 0.19.12):** a superfície da água fica **12 cm abaixo do chão** e o fundo mais abaixo (rasa: 35 cm; funda: 70 cm). O fundo se junta com o chão em volta: a **margem vira uma rampinha** e a linha onde o chão encontra a água sai **arredondada**, com areia molhada. Na água rasa os pés ficam dentro da água (quem anda nela continua mais devagar); na funda ninguém entra (como antes). A cor passa aos poucos da rasa para a funda. A beira da ilha também desce até o mar, que fica no mesmo nível da água. O chão embaixo da água não é desenhado (a água não é transparente).
 - **Pisadas na água rasa (versão 0.19.13):** a cada passo abre um anel duplo (só os círculos, sem pontinhos) **na superfície da água** (antes ficava escondido no fundo) e sobe um **respingo** (sprite cartunesco: coroa de água com 3 pontas e 2 gotas, contorno escuro) que sobe, abre e some em ~0,45 s. Vale para o jogador, as seriemas e o Capelobo. Anéis e respingos descem junto com a curvatura do mundo.
@@ -789,7 +794,7 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
   - **cores do relevo** (chão, rocha, água, margem, caverna) e **textura do chão** ('manchas' no Cerrado, **'rachado'** na Caatinga: placas de terra seca com fendas escuras, em SVG);
   - um **multiplicador dos detalhes do relevo** (a Caatinga tem 35% do capim, nenhum cipó e mais manchas de terra e areia), por cima das porcentagens do editor;
   - os **tipos de ponto** que o mapa aceita (o editor de mapa só mostra esses na aba Pontos).
-- **Ilha de 64 x 64 m** desenhada para a primeira versão (dá para mudar tudo no editor de mapa, que agora tem **Cerrado, Treino vertical e Caatinga**):
+- **Ilha de 64 x 64 m** desenhada para a primeira versão (dá para mudar tudo no editor de mapa, que agora tem **Cerrado e Caatinga**):
   - **serra** a nordeste: plataforma de 3 m com um miolo de 5 m (rampas pelo sul);
   - **chapada** a oeste: plataforma de 2 m (rampas pelo leste); **morrinho** de 1 m a sudeste;
   - **dois açudes quase secos** (água rasa barrenta; o grande ainda tem um poço fundo no meio);

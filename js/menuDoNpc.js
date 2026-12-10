@@ -19,7 +19,7 @@ import {
   descreverArma, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada, calcularCustoDoConserto,
 } from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, TREINO_VERTICAL, escreverEstrelas } from './missoes.js';
+import { DIFICULDADES, escreverEstrelas, estaLiberada, contarMissoesCompletas, contarQuantasFaltamParaLiberar } from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois de escrito
@@ -62,7 +62,7 @@ const DADOS_DOS_NPCS = {
     ehObjeto: true,
     opcoes: [],
     abrirDireto: 'missoes',
-    titulo: 'Quadro de missões: toque na missão para partir.',
+    titulo: 'Quadro de missões: escolha uma pasta de missões.',
   },
 };
 
@@ -78,7 +78,7 @@ const AVISO_SEM_CONSERTO = 'Suas armas estão inteiras! Volte quando elas estive
 const AVISO_SEM_MELHORIAS = 'Para melhorar, preciso de sucata de latão (e partes do chefe, nos facões de chefe). Traga das missões!';
 const PERGUNTA_DO_PRATO = 'Toque nos ingredientes para pôr no prato (toque no prato para tirar). Você come na hora!';
 const AVISO_SEM_INGREDIENTES = 'Sua sacola está vazia! Traga carne, fungos ou ervas das missões.';
-const PERGUNTA_DA_MISSAO = 'Escolha a missão.';
+const PERGUNTA_DA_MISSAO = 'Escolha uma pasta de missões.';
 
 
 // aoEscolherMissao(missao): o jogador escolheu uma missão (ou o treino), ver missoes.js
@@ -513,19 +513,26 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   // ---------- Quadro de missões (GDD 8) ----------
 
-  // O quadro: sem pastas nem listas, um cartão por missão (hoje só a do Capelobo), com o
-  // ícone quadrado do alvo no canto, e o editor de mapa embaixo. A lista é refeita toda vez
-  // (o save muda).
+  // O quadro (versão 0.20.2, decisão do dono): uma PASTA por dificuldade (★, ★★, ★★★...) com
+  // quantas missões já foram feitas, e o editor de mapa embaixo. Pasta trancada (🔒) até
+  // completar mais da metade da anterior. A lista é refeita toda vez (o save muda).
   function mostrarQuadro() {
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
     const botoes = [];
-    for (const dificuldade of DIFICULDADES) {
-      for (const missao of dificuldade.missoes) {
-        botoes.push(criarCartaoDaMissao(missao, dificuldade, missoesCompletas.includes(missao.id)));
+    DIFICULDADES.forEach((dificuldade, indice) => {
+      if (dificuldade.missoes.length === 0) return; // sem missões ainda: não aparece
+      const feitas = contarMissoesCompletas(dificuldade, missoesCompletas);
+      const titulo = '📁 ' + escreverEstrelas(dificuldade.estrelas) + ' ' + dificuldade.bioma + '  ' + feitas + '/' + dificuldade.missoes.length;
+      if (estaLiberada(indice, missoesCompletas)) {
+        botoes.push(criarBotao(titulo, () => mostrarPastaDeMissoes(indice)));
+      } else {
+        const anterior = DIFICULDADES[indice - 1];
+        const faltam = contarQuantasFaltamParaLiberar(anterior, missoesCompletas);
+        botoes.push(criarBotao('🔒 ' + escreverEstrelas(dificuldade.estrelas) + ' ' + dificuldade.bioma, () => {
+          falar('Complete mais ' + faltam + (faltam === 1 ? ' missão' : ' missões') + ' da ' + escreverEstrelas(anterior.estrelas) + ' para liberar esta pasta.');
+        }, ' emBreve'));
       }
-    }
-    // Treino vertical (etapa 19): mapa de teste dos andares, sem chefe
-    botoes.push(criarCartaoDaMissao(TREINO_VERTICAL, { estrelas: 0, bioma: 'Treino · torre, ponte e degraus no ar' }, false));
+    });
     botoes.push(criarBotao('🧱 Editor de mapa', () => {
       fechar();
       aoAbrirEditorDeMapa();
@@ -534,6 +541,16 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     botoes.push(dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu));
     listaDoNpc.replaceChildren(...botoes);
     falar(dados.titulo || PERGUNTA_DA_MISSAO);
+  }
+
+  // Dentro da pasta: um cartão por missão (ícone quadrado do alvo no canto) e Voltar
+  function mostrarPastaDeMissoes(indiceDaDificuldade) {
+    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
+    const dificuldade = DIFICULDADES[indiceDaDificuldade];
+    const botoes = dificuldade.missoes.map((missao) => criarCartaoDaMissao(missao, dificuldade, missoesCompletas.includes(missao.id)));
+    botoes.push(criarBotao('Voltar', mostrarQuadro));
+    listaDoNpc.replaceChildren(...botoes);
+    falar('Missões ' + escreverEstrelas(dificuldade.estrelas) + '. Escolha uma.');
   }
 
   // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e o lugar
@@ -558,7 +575,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     nome.textContent = (estaCompleta ? '✓ ' : '') + missao.nome;
     const lugar = document.createElement('span');
     lugar.className = 'lugarDaMissao';
-    lugar.textContent = (dificuldade.estrelas ? escreverEstrelas(dificuldade.estrelas) + ' ' : '') + dificuldade.bioma;
+    lugar.textContent = (dificuldade.estrelas ? escreverEstrelas(dificuldade.estrelas) + ' ' : '') + (missao.bioma || dificuldade.bioma);
     textos.append(nome, lugar);
     cartao.append(icone, textos);
     cartao.addEventListener('click', () => entrarNaMissao(missao));

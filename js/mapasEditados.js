@@ -86,7 +86,10 @@ export function lerMapa(idDoMapa, original) {
   const colunas = andaresOriginais[0].linhas[0].length;
   const quantidadeDeLinhas = andaresOriginais[0].linhas.length;
   const temChefe = original.temChefe !== false;
-  if (mapa) {
+  // Desenho original refeito (versaoDoDesenho mudou, ex.: Cerrado na versão 0.20.2): a cópia
+  // feita em cima do desenho antigo deixa de valer (fica guardada, mas o jogo usa o novo)
+  const copiaEhDoDesenhoAtual = (mapa?.versaoDoDesenho || 1) === (original.versaoDoDesenho || 1);
+  if (mapa && copiaEhDoDesenhoAtual) {
     const andares = conferirAndares(mapa.andares, colunas, quantidadeDeLinhas);
     let pontos = andares && descerPontosSemAndar(mapa.pontos, andares.length);
     // Cópia feita antes do chefe chegar (ex.: Caatinga antes da Mula): ganha o chefe do original
@@ -100,9 +103,11 @@ export function lerMapa(idDoMapa, original) {
 }
 
 // andares: [{ base, linhas }]
-export function guardarMapa(idDoMapa, andares, pontos) {
+// versaoDoDesenho: a do desenho original sobre o qual a cópia foi feita (ver lerMapa)
+export function guardarMapa(idDoMapa, andares, pontos, versaoDoDesenho = 1) {
   const tudo = lerTudo();
   tudo.mapas[idDoMapa] = {
+    versaoDoDesenho,
     andares: andares.map((andar) => ({ base: andar.base, linhas: andar.linhas.slice() })),
     pontos: pontos.map((ponto) => ponto.slice()),
   };
