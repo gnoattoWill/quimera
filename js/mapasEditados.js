@@ -7,7 +7,7 @@
 // andares que saíram descem para o andar 0.
 // Se não houver cópia editada (ou ela estiver estragada), vale o desenho original do jogo.
 import {
-  validarLinhas, validarPontos, validarLinhasDoAndar, validarBase, MAXIMO_DE_ANDARES,
+  PONTOS_DE_JOGO, validarLinhas, validarPontos, validarLinhasDoAndar, validarBase, MAXIMO_DE_ANDARES,
 } from './gradeDoMapa.js';
 
 const CHAVE_DOS_MAPAS = 'quimera.mapas';
@@ -88,7 +88,10 @@ export function lerMapa(idDoMapa, original) {
   const temChefe = original.temChefe !== false;
   if (mapa) {
     const andares = conferirAndares(mapa.andares, colunas, quantidadeDeLinhas);
-    const pontos = andares && descerPontosSemAndar(mapa.pontos, andares.length);
+    let pontos = andares && descerPontosSemAndar(mapa.pontos, andares.length);
+    // Cópia feita antes do chefe chegar (ex.: Caatinga antes da Mula): ganha o chefe do original
+    const ehChefe = (ponto) => Array.isArray(ponto) && PONTOS_DE_JOGO[ponto[0]]?.ehChefe;
+    if (temChefe && Array.isArray(pontos) && !pontos.some(ehChefe)) pontos = [...pontos, ...original.pontos.filter(ehChefe)];
     if (andares && validarPontos(pontos, colunas, quantidadeDeLinhas, andares.length, temChefe, original.pontosPermitidos)) {
       return { andares, pontos: pontos.map((ponto) => ponto.slice()) };
     }

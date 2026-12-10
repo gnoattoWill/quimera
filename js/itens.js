@@ -19,6 +19,7 @@ export const NOMES_DOS_ITENS = {
   espinhoDeMandacaru: 'Espinho de mandacaru',
   pimentaDeCheiro: 'Pimenta-de-cheiro',
   engrenagem: 'Engrenagem de moinho',
+  ferraduraEmBrasa: 'Ferradura em brasa', // parte da Mula-sem-cabeça (versão 0.20.1)
 };
 
 // Ingredientes: o id é o mesmo do material no inventário.

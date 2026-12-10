@@ -2,7 +2,7 @@
 // animação de mostrar o item (mostrarItem.js). Cada um tem 1 ou 2 peças facetadas, com
 // poucos triângulos, e fica centralizado em volta do (0, 0, 0), com uns 30 cm de altura.
 import * as THREE from 'three';
-import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES } from './personagem.js';
 
 const COR_DA_CARNE = 0xb8324a;
@@ -17,6 +17,13 @@ const COR_DO_ESPINHO = 0xf0e4c0;
 const COR_DA_PIMENTA = 0xe03a2a;
 const COR_DO_CABINHO = 0x4a7a2a;
 const COR_DO_FERRO_VELHO = 0x8a6a52;
+const COR_DA_BRASA = 0xff6a1a;
+
+// Ferradura em brasa (Mula-sem-cabeça): um U grosso de ferro em brasa, em pé
+const criarFerradura = () => criarTuboPorCaminho(Array.from({ length: 9 }, (_, i) => {
+  const angulo = -2.4 + (i / 8) * 4.8;
+  return [Math.sin(angulo) * 0.11, -Math.cos(angulo) * 0.12, 0, 0.032];
+}), { lados: 5, lado: [0, 0, 1] });
 
 // Carne: coxa de 5 lados afinando até um osso curto
 const criarCarne = () => criarPecaPorAneis([
@@ -127,6 +134,10 @@ const CRIADORES = {
     modelo.rotation.z = -0.35;
     adicionarPecaComContorno(modelo, 'item-pimenta', criarPimenta, obterMaterial(COR_DA_PIMENTA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(modelo, 'item-cabinho', criarCabinho, obterMaterial(COR_DO_CABINHO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+  },
+  ferraduraEmBrasa: (modelo, opcoes) => {
+    modelo.rotation.z = 0.3;
+    adicionarPecaComContorno(modelo, 'item-ferradura', criarFerradura, obterMaterial(COR_DA_BRASA, opcoes, { brilho: COR_DA_BRASA }), opcoes, CONTORNO_DOS_DETALHES);
   },
   engrenagem: (modelo, opcoes) => {
     adicionarPecaComContorno(modelo, 'item-engrenagem', criarEngrenagem, obterMaterial(COR_DO_FERRO_VELHO, opcoes), opcoes, CONTORNO_DOS_DETALHES);

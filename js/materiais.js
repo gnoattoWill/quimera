@@ -257,7 +257,7 @@ export function criarModeloDosMateriaisParaVisualizar(opcoes = {}) {
     ponto.position.set(((indice % 3) - 1) * 1.1, 0, -0.5 - Math.floor(indice / 3) * 1.2);
     modelo.add(ponto);
   });
-  const itens = ['sucataDeLatao', 'ervaMedicinal', 'fungoDeArvore', 'carne', 'garraDoCapelobo', 'espinhoDeMandacaru', 'pimentaDeCheiro', 'engrenagem'];
+  const itens = ['sucataDeLatao', 'ervaMedicinal', 'fungoDeArvore', 'carne', 'garraDoCapelobo', 'espinhoDeMandacaru', 'pimentaDeCheiro', 'engrenagem', 'ferraduraEmBrasa'];
   itens.forEach((tipo, indice) => {
     const item = criarModeloDoItem(tipo, opcoes);
     item.position.set((indice - (itens.length - 1) / 2) * 0.4, 0.35, 0.6);

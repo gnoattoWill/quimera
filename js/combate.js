@@ -417,7 +417,8 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   if (!combate.golpe) return;
 
   const golpe = combate.golpe;
-  golpe.tempo += segundosDesdeUltimoQuadro;
+  // Armas pesadas (martelo) golpeiam mais devagar: o tempo do golpe anda mais devagar
+  golpe.tempo += segundosDesdeUltimoQuadro / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
 
   virarParaOAlvo(combate, jogador); // travado: continua de frente para o alvo
   if (golpe.ehTiro) {

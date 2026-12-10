@@ -19,6 +19,7 @@ import { OPCOES_DOS_MAPAS, criarCenaDoMapa, adicionarAguaEmVolta, COR_DA_AGUA_FU
 import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
+import { criarMula } from './chefeMula.js';
 import { criarPontosDeColeta } from './materiais.js';
 import { criarArvores } from './arvores.js';
 import { criarDecoracaoDaCaatinga } from './decoracaoDaCaatinga.js';
@@ -40,6 +41,8 @@ const INICIO_DA_NEBLINA = 16;
 const FIM_DA_NEBLINA = 40;
 const ESPESSURA_DO_CONTORNO_DO_CENARIO = 0.04;
 const QUANTIDADE_DE_MOBS_PARA_INVOCAR = 2;
+// Cada ponto de chefe (gradeDoMapa.js, ehChefe) e quem cria aquele chefe
+const CRIADORES_DOS_CHEFES = { capelobo: criarCapelobo, mula: criarMula };
 const DISTANCIA_MAXIMA_PARA_ACHAR_LUGAR = 12; // quadradinhos
 // Dentro da caverna: o teto some e a luz diminui
 const CLARIDADE_DENTRO_DA_CAVERNA = 0.12;
@@ -202,9 +205,10 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, pontos
     .filter(([tipo]) => PONTOS_DE_JOGO[tipo].coleta)
     .map((ponto) => [ponto[0], ...colocarPonto(ponto)]), OPCOES_DOS_MAPAS);
-  // O Capelobo fica no andar 0 (a IA dele ainda não sobe andares)
-  const lugarDoCapelobo = pontosDoTipo('capelobo')[0];
-  const chefe = lugarDoCapelobo ? criarCapelobo(cena, lugarDoCapelobo[0], lugarDoCapelobo[1], OPCOES_DOS_MAPAS) : null;
+  // O chefe do bioma (o ponto marcado com ehChefe) fica no andar 0 (a IA ainda não sobe andares)
+  const tipoDoChefe = Object.keys(CRIADORES_DOS_CHEFES).find((tipo) => pontosDoTipo(tipo).length > 0);
+  const lugarDoChefe = tipoDoChefe && pontosDoTipo(tipoDoChefe)[0];
+  const chefe = lugarDoChefe ? CRIADORES_DOS_CHEFES[tipoDoChefe](cena, lugarDoChefe[0], lugarDoChefe[1], OPCOES_DOS_MAPAS) : null;
 
   // Luz (claridade 1 = fora da caverna) e teto: dentro da caverna o teto some
   function aplicarClaridade(valor) {

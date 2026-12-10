@@ -364,13 +364,12 @@ function listarLocaisDosMachucados(partes) {
 // - tapaDireita / tapaEsquerda: braço varrendo para fora, de costas da mão (patada de lado);
 // - ruge: em pé, peito estufado, cabeça para cima e braços abertos (rugido da fúria);
 // - manca: vida baixa: passada torta, quadril caindo de um lado;
-// - tropeco: perdeu o equilíbrio (parte machucada): joelho dobra, tronco cai para a frente;
 // - dorme: encolhido no chão, cabeça nos braços, rabo enrolado.
 export function posarCapelobo(partes, {
   fasePasso = 0, corrida = 0, ergue = 0, crava = 0, tremida = 0, investida = 0, lingua = 0, mira = 0,
   puxaDireita = 0, puxaEsquerda = 0, patadaDireita = 0, patadaEsquerda = 0, cansaco = 0, faseDoOfego = 0,
   rabada = 0, preparoTapaDireita = 0, preparoTapaEsquerda = 0, tapaDireita = 0, tapaEsquerda = 0,
-  ruge = 0, manca = 0, tropeco = 0, dorme = 0,
+  ruge = 0, manca = 0, dorme = 0,
 }) {
   const balanco = Math.sin(fasePasso);
   const ofego = Math.sin(faseDoOfego) * cansaco; // -1 a 1: peito enchendo e esvaziando
@@ -379,34 +378,34 @@ export function posarCapelobo(partes, {
 
   // Pernas: passada e agachamento (crava e investida abaixam o corpo)
   const agachado = 0.35 * crava + 0.5 * investida + 0.2 * ergue + 0.12 * cansaco // cansado: joelhos mais dobrados
-    + 0.3 * rabada + 0.25 * tropeco + 0.75 * dorme - 0.1 * ruge;
+    + 0.3 * rabada + 0.75 * dorme - 0.1 * ruge;
   // Mancando: a perna direita (machucada) dá passo curto e o corpo cai quando pisa nela
   const passadaDaDireita = passada * (1 - 0.6 * manca);
   const pisaNaMachucada = Math.max(0, balanco) * manca;
-  partes.pernaDireita.rotation.x = POSE_BASE.perna + balanco * passadaDaDireita - agachado - 0.5 * tropeco;
+  partes.pernaDireita.rotation.x = POSE_BASE.perna + balanco * passadaDaDireita - agachado;
   partes.pernaEsquerda.rotation.x = POSE_BASE.perna - balanco * passada - agachado;
-  partes.joelhoDireito.rotation.x = POSE_BASE.joelho + Math.max(0, -balanco) * passadaDaDireita + agachado * 1.6 + 0.5 * tropeco;
+  partes.joelhoDireito.rotation.x = POSE_BASE.joelho + Math.max(0, -balanco) * passadaDaDireita + agachado * 1.6;
   partes.joelhoEsquerdo.rotation.x = POSE_BASE.joelho + Math.max(0, balanco) * passada + agachado * 1.6;
   partes.peDireito.rotation.x = POSE_BASE.pe - agachado * 0.6;
   partes.peEsquerdo.rotation.x = POSE_BASE.pe - agachado * 0.6;
   partes.quadril.position.y = ALTURA_DO_QUADRIL - 0.28 * agachado + Math.abs(Math.cos(fasePasso)) * 0.05 * corrida
     - 0.08 * pisaNaMachucada - 0.12 * dorme;
   partes.quadril.rotation.y = balanco * 0.08 * corrida - 0.5 * rabada;
-  partes.quadril.rotation.z = -0.1 * pisaNaMachucada + 0.12 * tropeco + 0.15 * dorme;
+  partes.quadril.rotation.z = -0.1 * pisaNaMachucada + 0.15 * dorme;
 
   // Tronco: curvado; mais baixo na investida e na cravada, ereto em pé
   partes.tronco.rotation.x = POSE_BASE.tronco + 0.06 * corrida + 0.35 * crava + 0.85 * investida - 0.25 * ergue + sacudida
     + 0.18 * cansaco + 0.05 * ofego + Math.sin(fasePasso) * 0.06 * investida // de quatro: o tronco sobe e desce galopando
-    + 0.25 * rabada - 0.45 * ruge + 0.45 * tropeco + 0.55 * dorme;
+    + 0.25 * rabada - 0.45 * ruge + 0.55 * dorme;
   // Garra rápida: torce o tronco para trás do lado que puxa e para a frente do lado que bate.
   // Rabada: torce para o lado contrário do quadril (o rabo fica "armado").
   partes.tronco.rotation.y = 0.35 * (patadaDireita - puxaDireita) - 0.35 * (patadaEsquerda - puxaEsquerda)
     + 0.6 * rabada + 0.3 * (preparoTapaDireita - tapaDireita) - 0.3 * (preparoTapaEsquerda - tapaEsquerda);
-  partes.tronco.rotation.z = sacudida * 0.6 + 0.08 * Math.sin(fasePasso) * manca - 0.15 * tropeco;
+  partes.tronco.rotation.z = sacudida * 0.6 + 0.08 * Math.sin(fasePasso) * manca;
   partes.tronco.scale.set(1 + 0.04 * ofego + 0.06 * ruge, 1, 1 + 0.05 * ofego + 0.06 * ruge); // peito enche e esvazia
   partes.pescoco.rotation.x = POSE_BASE.pescoco - 0.55 * investida + 0.2 * crava + 0.12 * cansaco - 0.35 * ruge + 0.4 * dorme;
   partes.cabeca.rotation.x = POSE_BASE.cabeca - 0.35 * mira - 0.3 * investida + 0.15 * cansaco - 0.08 * ofego
-    - 0.55 * ruge + 0.2 * tropeco + 0.3 * dorme;
+    - 0.55 * ruge + 0.3 * dorme;
 
   // Braços: balançam andando (quase tocando o chão); erguidos no aviso; cravados na frente;
   // de quatro na investida (patas no chão, galopando); puxados e jogados na garra rápida
@@ -417,9 +416,9 @@ export function posarCapelobo(partes, {
   ]) {
     const balancoDoBraco = (sinal === -1 ? -balanco : balanco) * passada * (0.9 + 0.5 * investida);
     ombro.rotation.x = POSE_BASE.ombro + balancoDoBraco - 2.3 * ergue - 1.45 * crava - 1.7 * investida - 0.15 * cansaco
-      + 0.9 * puxa - 1.3 * patada - 0.7 * preparoTapa - 0.9 * tapa - 0.9 * ruge - 0.4 * tropeco - 1.1 * dorme;
+      + 0.9 * puxa - 1.3 * patada - 0.7 * preparoTapa - 0.9 * tapa - 0.9 * ruge - 1.1 * dorme;
     ombro.rotation.z = sinal * (0.12 + 0.25 * ergue - 0.06 * cansaco + 0.55 * puxa - 0.45 * patada // patada: atravessa na frente
-      - 0.75 * preparoTapa + 1.35 * tapa + 0.7 * ruge + 0.35 * tropeco - 0.2 * dorme);
+      - 0.75 * preparoTapa + 1.35 * tapa + 0.7 * ruge - 0.2 * dorme);
     cotovelo.rotation.x = POSE_BASE.cotovelo - 0.6 * ergue + 0.1 * crava - 0.35 * investida + 0.15 * cansaco - 0.9 * puxa + 0.15 * patada
       - 0.8 * preparoTapa + 0.2 * tapa - 0.3 * ruge - 0.9 * dorme;
   }

@@ -33,7 +33,7 @@ export const BIOMAS = {
   caatinga: {
     id: 'caatinga',
     nome: 'Caatinga',
-    pontos: ['inicio', 'cachorroDoMato', 'engrenagem', 'pimentaDeCheiro', 'espinhoDeMandacaru', 'mandacaru', 'moinho', 'ruina'],
+    pontos: ['inicio', 'mula', 'cachorroDoMato', 'engrenagem', 'pimentaDeCheiro', 'espinhoDeMandacaru', 'mandacaru', 'moinho', 'ruina'],
     ceu: 'caatinga',
     corDaNeblina: 0xe0b888,
     corDaLuzAmbiente: 0xa08a70,

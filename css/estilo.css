@@ -613,12 +613,16 @@ html, body {
 
 #avisoDeVitoria {
   position: absolute;
-  top: 38%;
+  /* Preso pela base da primeira linha: com duas linhas, cresce para cima (a contagem fica embaixo) */
+  bottom: calc(62% - 1.15em);
   left: 0;
   right: 0;
   text-align: center;
   font: 900 min(34px, 7vw) sans-serif;
-  white-space: nowrap;
+  /* Nome comprido (MULA-SEM-CABEÇA DERROTADA!) quebra em duas linhas em vez de sair da tela */
+  white-space: normal;
+  padding: 0 12px;
+  line-height: 1.15;
   color: #ffd23a;
   -webkit-text-stroke: 2px #0c0610;
   text-shadow: 3px 3px 0 #0c0610;

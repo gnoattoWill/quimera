@@ -61,7 +61,7 @@ const CORES_DOS_PONTOS = {
   inicio: '#50e080', capelobo: '#e04040', seriema: '#d8b890', sucata: '#e0b040', ervaMedicinal: '#60c050', fungoDeArvore: '#ff8a30',
   arvore: '#2f7a3a',
   cachorroDoMato: '#c87a3a', engrenagem: '#b0b0b8', pimentaDeCheiro: '#e03a2a', espinhoDeMandacaru: '#7ab05a',
-  mandacaru: '#3a8a5a', moinho: '#8a5a3a', ruina: '#a89a88',
+  mandacaru: '#3a8a5a', moinho: '#8a5a3a', ruina: '#a89a88', mula: '#ff6a1a',
 };
 const SETAS = ['↑', '→', '↓', '←'];
 

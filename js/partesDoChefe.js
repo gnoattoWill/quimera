@@ -1,7 +1,7 @@
 // Partes do corpo do chefe (GDD 12.1): cada golpe acerta uma parte, escolhida pelo lado de onde
 // o golpe veio (frente = cabeça, lados = pata daquele lado, trás = rabo).
-// - Cada parte junta o dano que levou. A cada "danoParaTropecar" o chefe tropeça (fica uns
-//   segundos vulnerável).
+// - Cada parte junta o dano que levou. (O tropeço a cada tanto de dano saiu na versão 0.20.1,
+//   decisão do dono: o chefe não cambaleia mais com os golpes.)
 // - Com dano suficiente (e, se a parte pedir, do tipo certo), a parte QUEBRA, uma vez só:
 //   muda a aparência do chefe e rende uma parte a mais no fim da luta.
 //
@@ -10,13 +10,12 @@
 // nomesDasPartes: lista de nomes ('cabeca', 'pataDireita', ...)
 export function criarPartesDoCorpo(nomesDasPartes) {
   const partes = {};
-  for (const nome of nomesDasPartes) partes[nome] = { danoParaOTropeco: 0, danoParaQuebrar: 0, estaQuebrada: false };
+  for (const nome of nomesDasPartes) partes[nome] = { danoParaQuebrar: 0, estaQuebrada: false };
   return partes;
 }
 
 export function reiniciarPartesDoCorpo(partes) {
   for (const parte of Object.values(partes)) {
-    parte.danoParaOTropeco = 0;
     parte.danoParaQuebrar = 0;
     parte.estaQuebrada = false;
   }
@@ -41,24 +40,16 @@ export function acharParteAtingida(anguloDoChefe, frenteX, frenteZ, cossenoDaFre
   return paraADireita > 0 ? 'pataDireita' : 'pataEsquerda';
 }
 
-// Soma o dano na parte. Devolve o que aconteceu: { tropecou, quebrou }.
+// Soma o dano na parte. Devolve true se ela quebrou agora.
 // regrasDaParte: { danoParaQuebrar, tipoQueQuebra (opcional: só esse tipo de dano conta para quebrar) }
-const resultadoDoDano = { tropecou: false, quebrou: false };
-export function registrarDanoNaParte(parte, dano, tipoDeDano, regrasDaParte, danoParaTropecar) {
-  resultadoDoDano.tropecou = false;
-  resultadoDoDano.quebrou = false;
-  parte.danoParaOTropeco += dano;
-  if (parte.danoParaOTropeco >= danoParaTropecar) {
-    parte.danoParaOTropeco -= danoParaTropecar;
-    resultadoDoDano.tropecou = true;
-  }
+export function registrarDanoNaParte(parte, dano, tipoDeDano, regrasDaParte) {
   const contaParaQuebrar = !regrasDaParte.tipoQueQuebra || regrasDaParte.tipoQueQuebra === tipoDeDano;
   if (!parte.estaQuebrada && contaParaQuebrar) {
     parte.danoParaQuebrar += dano;
     if (parte.danoParaQuebrar >= regrasDaParte.danoParaQuebrar) {
       parte.estaQuebrada = true;
-      resultadoDoDano.quebrou = true;
+      return true;
     }
   }
-  return resultadoDoDano;
+  return false;
 }
