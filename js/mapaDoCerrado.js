@@ -1,6 +1,7 @@
 // Mapa do Cerrado (etapa 18, GDD 13.1.1): uma ilha de 64 x 64 m, montada por mapaDeGrade.js a
 // partir do desenho original (gradePadraoDoCerrado.js) ou da cópia feita no editor de mapa.
 // O desenho original só tem o andar 0; no editor dá para criar andares de cima (etapa 19).
+// Versão 0.20.2: desenho refeito do zero (versaoDoDesenho 2: cópias do desenho antigo não valem mais).
 import { criarMapaDeGrade } from './mapaDeGrade.js';
 import { GRADE_PADRAO_DO_CERRADO, PONTOS_PADRAO_DO_CERRADO } from './gradePadraoDoCerrado.js';
 
@@ -10,6 +11,7 @@ export const MAPA_ORIGINAL_DO_CERRADO = {
   pontos: PONTOS_PADRAO_DO_CERRADO,
   temChefe: true,
   bioma: 'cerrado', // biomas.js
+  versaoDoDesenho: 2,
 };
 
 export function criarMapaDoCerrado() {

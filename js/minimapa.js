@@ -1,0 +1,127 @@
+// Minimapa: quadradinho no canto de cima, à direita da barra de vida (versão 0.20.2).
+// Mostra o mapa visto de cima (chão, água, plataformas), uma seta para o jogador e pontinhos
+// só nos alvos da missão: mobs (caçada), pontos do item pedido (coleta) ou o chefe.
+// O norte fica para cima, igual à câmera do jogo (que olha para -z).
+import { TIPOS_DE_BLOCO } from './gradeDoMapa.js';
+
+const QUADROS_POR_SEGUNDO_DO_MINIMAPA = 12; // não precisa redesenhar todo quadro
+const RESOLUCAO_MAXIMA = 2; // pixels por pixel da tela (telas muito densas não ganham nada a mais)
+const ALTURA_MAXIMA_DAS_CORES = 6; // plataformas acima disso ficam todas com a cor mais clara
+
+// Cor do chão de cada mapa (o resto clareia conforme a altura)
+const COR_DO_CHAO_POR_MAPA = { cerrado: [112, 150, 66], caatinga: [176, 148, 92] };
+const COR_DO_CHAO_PADRAO = [112, 150, 66];
+const COR_DA_AGUA_RASA = [96, 170, 210];
+const COR_DA_AGUA_FUNDA = [40, 90, 170];
+const COR_DA_CAVERNA = [60, 48, 44];
+const COR_DO_ALVO = '#ff3d3d';
+const COR_DO_CHEFE = '#ffd23d';
+const COR_DO_JOGADOR = '#ffffff';
+
+export function criarMinimapa(canvas) {
+  const contexto = canvas.getContext('2d');
+  const desenhoDoTerreno = document.createElement('canvas'); // feito uma vez por mapa
+  let grade = null;
+  let tempoAteRedesenhar = 0;
+  let pixelsPorMetro = 1;
+
+  // Ajusta a resolução do canvas ao tamanho dele na tela
+  function ajustarResolucao() {
+    const resolucao = Math.min(window.devicePixelRatio || 1, RESOLUCAO_MAXIMA);
+    const tamanho = Math.round((canvas.clientWidth || 90) * resolucao);
+    if (canvas.width !== tamanho) canvas.width = canvas.height = tamanho;
+  }
+
+  // Desenha o terreno uma vez (1 pixel por quadradinho; depois é esticado sem borrar)
+  function prepararTerreno(terreno, idDoMapa) {
+    grade = terreno;
+    canvas.hidden = !grade;
+    if (!grade) return;
+    desenhoDoTerreno.width = grade.colunas;
+    desenhoDoTerreno.height = grade.linhas;
+    const contextoDoTerreno = desenhoDoTerreno.getContext('2d');
+    const imagem = contextoDoTerreno.createImageData(grade.colunas, grade.linhas);
+    const corDoChao = COR_DO_CHAO_POR_MAPA[idDoMapa] || COR_DO_CHAO_PADRAO;
+    for (let indice = 0; indice < grade.tipos.length; indice++) {
+      const tipo = grade.tipos[indice];
+      let cor = corDoChao;
+      if (tipo === TIPOS_DE_BLOCO.aguaRasa) cor = COR_DA_AGUA_RASA;
+      else if (tipo === TIPOS_DE_BLOCO.aguaFunda) cor = COR_DA_AGUA_FUNDA;
+      else if (tipo === TIPOS_DE_BLOCO.caverna) cor = COR_DA_CAVERNA;
+      // Mais alto = mais claro (as rampas ficam no meio do caminho entre os dois níveis)
+      const clareado = cor === corDoChao ? Math.min(grade.alturaAlta[indice], ALTURA_MAXIMA_DAS_CORES) / ALTURA_MAXIMA_DAS_CORES * 0.55 : 0;
+      imagem.data[indice * 4] = cor[0] + (255 - cor[0]) * clareado;
+      imagem.data[indice * 4 + 1] = cor[1] + (255 - cor[1]) * clareado;
+      imagem.data[indice * 4 + 2] = cor[2] + (255 - cor[2]) * clareado;
+      imagem.data[indice * 4 + 3] = 255;
+    }
+    contextoDoTerreno.putImageData(imagem, 0, 0);
+    tempoAteRedesenhar = 0;
+  }
+
+  // Posição no mundo → pixel do canvas
+  function converterX(x) {
+    return (x - grade.origemX) * pixelsPorMetro;
+  }
+  function converterZ(z) {
+    return (z - grade.origemZ) * pixelsPorMetro;
+  }
+
+  function desenharPonto(x, z, raio, cor) {
+    contexto.fillStyle = cor;
+    contexto.beginPath();
+    contexto.arc(converterX(x), converterZ(z), raio, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.stroke();
+  }
+
+  // estado: { jogador, missao, mobs, pontosDeColeta, chefe }
+  function atualizar(segundos, estado) {
+    if (!grade) return;
+    tempoAteRedesenhar -= segundos;
+    if (tempoAteRedesenhar > 0) return;
+    tempoAteRedesenhar = 1 / QUADROS_POR_SEGUNDO_DO_MINIMAPA;
+
+    ajustarResolucao();
+    const tamanho = canvas.width;
+    pixelsPorMetro = tamanho / Math.max(grade.colunas, grade.linhas);
+    contexto.imageSmoothingEnabled = false;
+    contexto.clearRect(0, 0, tamanho, tamanho);
+    contexto.drawImage(desenhoDoTerreno, 0, 0, grade.colunas * pixelsPorMetro, grade.linhas * pixelsPorMetro);
+
+    // Alvos da missão (borda escura para aparecer em cima de qualquer cor)
+    const raioDoAlvo = tamanho * 0.028;
+    contexto.lineWidth = Math.max(1, tamanho * 0.008);
+    contexto.strokeStyle = '#1a0d12';
+    const { missao } = estado;
+    if (missao.tipo === 'cacada') {
+      for (const mob of estado.mobs) {
+        if (mob.podeSerAcertado && mob.modelo.visible) desenharPonto(mob.x, mob.z, raioDoAlvo, COR_DO_ALVO);
+      }
+    } else if (missao.tipo === 'coleta') {
+      for (const ponto of estado.pontosDeColeta) {
+        if (ponto.podeSerAcertado && ponto.regras.material === missao.item) desenharPonto(ponto.x, ponto.z, raioDoAlvo, COR_DO_ALVO);
+      }
+    }
+    if (estado.chefe && estado.chefe.podeSerAcertado !== false) desenharPonto(estado.chefe.x, estado.chefe.z, raioDoAlvo * 1.5, COR_DO_CHEFE);
+
+    // Seta do jogador, apontando para onde o corpo olha
+    const posicao = estado.jogador.modelo.position;
+    const centroX = converterX(posicao.x);
+    const centroY = converterZ(posicao.z);
+    const frenteX = Math.sin(estado.jogador.anguloDoCorpo);
+    const frenteY = Math.cos(estado.jogador.anguloDoCorpo);
+    const tamanhoDaSeta = tamanho * 0.06;
+    contexto.fillStyle = COR_DO_JOGADOR;
+    contexto.beginPath();
+    contexto.moveTo(centroX + frenteX * tamanhoDaSeta, centroY + frenteY * tamanhoDaSeta);
+    contexto.lineTo(centroX - frenteX * tamanhoDaSeta * 0.6 - frenteY * tamanhoDaSeta * 0.7, centroY - frenteY * tamanhoDaSeta * 0.6 + frenteX * tamanhoDaSeta * 0.7);
+    contexto.lineTo(centroX - frenteX * tamanhoDaSeta * 0.3, centroY - frenteY * tamanhoDaSeta * 0.3);
+    contexto.lineTo(centroX - frenteX * tamanhoDaSeta * 0.6 + frenteY * tamanhoDaSeta * 0.7, centroY - frenteY * tamanhoDaSeta * 0.6 - frenteX * tamanhoDaSeta * 0.7);
+    contexto.closePath();
+    contexto.fill();
+    contexto.stroke();
+  }
+
+  return { prepararTerreno, atualizar };
+}

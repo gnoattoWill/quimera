@@ -1,4 +1,4 @@
-// Editor de mapa (etapas 18 e 19): vista de cima dos mapas feitos de grade (Cerrado e Treino vertical), em quadradinhos de 1 m.
+// Editor de mapa (etapas 18 e 19): vista de cima dos mapas feitos de grade (Cerrado e Caatinga), em quadradinhos de 1 m.
 // Duas abas embaixo (as texturas saíram, decisão do dono):
 // - Blocos: escolha um bloco e passe o dedo nos quadradinhos para pintar. Tocar de novo na
 //   Plataforma troca o nível (1 a 9 m); tocar de novo na Rampa gira a seta (para onde sobe).
@@ -11,7 +11,7 @@
 // Mais (⋯): copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto, voltar ao
 // original ou apagar o andar escolhido. "🌿 Detalhes do relevo" (versão 0.19.12): porcentagem de
 // cada detalhe automático do mapa (capim, pedras, cipós, rocha torta...), em detalhesDoRelevo.js.
-// Andares (etapa 19): a barra de andares troca o mapa editado (🗺: Cerrado ou Treino vertical)
+// Andares (etapa 19): a barra de andares troca o mapa editado (🗺: Cerrado ou Caatinga)
 // e o andar (▼ ▲; ▲ no andar mais alto cria um andar novo). Nos andares de cima, − e + mudam a
 // base (a altura do andar) e os blocos são Vazio, Bloco (1 a 9 m acima da base), Rampa e Ponte.
 // Os andares de baixo aparecem escurecidos por baixo, e os de cima, como uma sombra clara.
@@ -24,13 +24,11 @@ import {
 import { guardarMapa, apagarMapaEditado, lerMapa, conferirAndares } from './mapasEditados.js';
 import { DETALHES_DO_RELEVO, PORCENTAGEM_MAXIMA, lerDetalhesDoRelevo, guardarDetalhesDoRelevo, apagarDetalhesDoRelevo } from './detalhesDoRelevo.js';
 import { ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO } from './mapaDoCerrado.js';
-import { ID_DO_MAPA_TREINO_VERTICAL, MAPA_ORIGINAL_TREINO_VERTICAL } from './mapaTreinoVertical.js';
 import { ID_DO_MAPA_DA_CAATINGA, MAPA_ORIGINAL_DA_CAATINGA } from './mapaDaCaatinga.js';
 
 // Mapas que dá para editar (o botão 🗺 passa de um para o outro)
 const MAPAS_EDITAVEIS = [
   { id: ID_DO_MAPA_DO_CERRADO, nome: 'Cerrado', original: MAPA_ORIGINAL_DO_CERRADO },
-  { id: ID_DO_MAPA_TREINO_VERTICAL, nome: 'Treino vertical', original: MAPA_ORIGINAL_TREINO_VERTICAL },
   { id: ID_DO_MAPA_DA_CAATINGA, nome: 'Caatinga', original: MAPA_ORIGINAL_DA_CAATINGA },
 ];
 const COR_DA_PONTE = '#8a6038';
@@ -588,7 +586,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
 
   function guardarMudancas() {
     const mapa = copiarMapa();
-    guardarMapa(mapaEditado.id, mapa.andares, mapa.pontos);
+    guardarMapa(mapaEditado.id, mapa.andares, mapa.pontos, mapaEditado.original.versaoDoDesenho);
     aoMudarOMapa(mapaEditado.id);
   }
 

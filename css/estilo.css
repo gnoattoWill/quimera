@@ -495,7 +495,7 @@ html, body {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 40px);
   left: 12px;
-  right: 12px;
+  right: 118px; /* espaço para o minimapa */
   height: 22px;
   border: 3px solid #0c0610;
   border-radius: 8px;
@@ -540,9 +540,26 @@ html, body {
   to { margin-top: -8px; }
 }
 
+/* Minimapa: quadrado à direita da barra de vida */
+#minimapa {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 40px);
+  right: 12px;
+  width: 90px;
+  height: 90px;
+  border: 3px solid #0c0610;
+  border-radius: 8px;
+  background: #0c0610;
+  pointer-events: none;
+}
+
+#minimapa[hidden] {
+  display: none;
+}
+
 #botaoVoltarAoHub {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 92px);
+  top: calc(env(safe-area-inset-top) + 142px);
   right: 12px;
   min-height: 48px;
   padding: 0 12px;
@@ -1201,7 +1218,7 @@ html, body {
 /* ---------- Armas no HUD da missão: miniatura e barra de durabilidade (GDD 9.7) ---------- */
 #armasNoHud {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 148px);
+  top: calc(env(safe-area-inset-top) + 198px);
   right: 12px;
   display: flex;
   flex-direction: column;

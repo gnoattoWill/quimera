@@ -8,6 +8,7 @@ import { criarModeloDoItem, TIPOS_DE_ITEM_COM_MODELO } from './modelosDosItens.j
 import { criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaMula } from './mula.js';
 import { criarModeloDoCachorroDoMato } from './cachorroDoMato.js';
+import { criarModeloDaSeriema } from './seriema.js';
 import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
@@ -28,6 +29,7 @@ const CRIADORES_DAS_MINIATURAS = {
   mula: () => criarModeloDaMula(OPCOES).modelo,
   // Mobs (ícone das missões de caçada)
   cachorroDoMato: () => criarModeloDoCachorroDoMato(OPCOES).modelo,
+  seriema: () => criarModeloDaSeriema(OPCOES).modelo,
 };
 
 // Prato vazio (espaço livre no prato do Cozinheiro): prato raso de barro

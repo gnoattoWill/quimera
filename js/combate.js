@@ -45,8 +45,10 @@ import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNo
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
 // Mira travada
-const DISTANCIA_MAXIMA_PARA_TRAVAR = 9; // metros: só trava em quem está até essa distância (era 15: ia longe demais)
-const DISTANCIA_PARA_SOLTAR_A_MIRA = 13; // longe assim, a mira solta sozinha
+// Cada alvo pode ter o seu alcance (alvo.alcanceDaMira, versão 0.20.2, decisão do dono): chefe de
+// longe (16 m), pontos de coleta só de perto (5 m); mobs e bonecos usam o padrão.
+const DISTANCIA_MAXIMA_PARA_TRAVAR = 9; // metros: alcance padrão (era 15: ia longe demais)
+const FOLGA_PARA_SOLTAR_A_MIRA = 4; // a mira solta sozinha 4 m além do alcance do alvo
 // ========================================
 
 // Tiro: tempos da pose (o braço sobe, dispara, segura e desce)
@@ -274,10 +276,11 @@ export function recarregarArmas(combate) {
 
 // ---------- Mira travada ----------
 
-// Quem pode ser travado: inimigos de pé e visíveis, até a distância máxima
-function podeSerTravado(alvo, posicao, distanciaMaxima) {
+// Quem pode ser travado: inimigos de pé e visíveis, até o alcance deles (mais a folga, se pedida)
+function podeSerTravado(alvo, posicao, folga = 0) {
   if (alvo.podeSerAcertado === false || alvo.naoTravaAMira) return false; // árvores: só apanham
-  return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) <= distanciaMaxima;
+  const alcance = (alvo.alcanceDaMira ?? DISTANCIA_MAXIMA_PARA_TRAVAR) + folga;
+  return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) <= alcance;
 }
 
 // Custo para escolher o alvo: a distância, mais um "atraso" para quem não tem prioridade.
@@ -294,7 +297,7 @@ export function travarMiraNoMaisPerto(combate, jogador, alvos) {
   let maisPerto = null;
   let menorDistancia = Infinity;
   for (const alvo of alvos) {
-    if (!podeSerTravado(alvo, posicao, DISTANCIA_MAXIMA_PARA_TRAVAR)) continue;
+    if (!podeSerTravado(alvo, posicao)) continue;
     const distancia = medirCustoDoAlvo(alvo, posicao);
     if (distancia < menorDistancia) {
       menorDistancia = distancia;
@@ -322,7 +325,7 @@ export function trocarAlvoTravado(combate, jogador, alvos, lado) {
   let proximo = null;
   let menorDiferenca = Infinity;
   for (const alvo of alvos) {
-    if (alvo === atual || !podeSerTravado(alvo, posicao, DISTANCIA_MAXIMA_PARA_TRAVAR)) continue;
+    if (alvo === atual || !podeSerTravado(alvo, posicao)) continue;
     const diferenca = (alvo.x - atual.x) * lado; // > 0: está do lado pedido
     if (diferenca <= 0.05) continue;
     // O mais perto naquele lado (conta um pouco a diferença de profundidade também);
@@ -385,7 +388,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   combate.tempoSemAtacar += segundosDesdeUltimoQuadro;
 
   // Mira travada solta sozinha se o alvo caiu ou ficou longe demais
-  if (combate.alvoTravado && !podeSerTravado(combate.alvoTravado, posicao, DISTANCIA_PARA_SOLTAR_A_MIRA)) {
+  if (combate.alvoTravado && !podeSerTravado(combate.alvoTravado, posicao, FOLGA_PARA_SOLTAR_A_MIRA)) {
     combate.alvoTravado = null;
   }
 

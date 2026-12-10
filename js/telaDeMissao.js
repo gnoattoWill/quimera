@@ -25,7 +25,6 @@ import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './con
 import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
-import { criarMapaTreinoVertical } from './mapaTreinoVertical.js';
 import { criarMapaDaCaatinga } from './mapaDaCaatinga.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { NOMES_DOS_ITENS } from './itens.js';
@@ -49,6 +48,7 @@ import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarPisadasNaAgua, criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
 import { TREINO } from './missoes.js';
+import { criarMinimapa } from './minimapa.js';
 import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
 import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
@@ -76,12 +76,14 @@ const DISTANCIA_PARA_ACERTAR_A_BALA = 0.35; // metros (somados ao raio do alvo)
 const GEOMETRIA_DA_BALA = new THREE.IcosahedronGeometry(0.07, 0);
 const GEOMETRIA_DA_BALA_DE_CANHAO = new THREE.IcosahedronGeometry(0.18, 0);
 const MATERIAL_DA_BALA = new THREE.MeshBasicMaterial({ color: 0x2a2030 });
+// Alcance da mira travada (versão 0.20.2, decisão do dono): chefe de longe, coleta só de perto
+const ALCANCE_DA_MIRA_NO_CHEFE = 16; // metros (mobs: 9, ver combate.js)
+const ALCANCE_DA_MIRA_NA_COLETA = 5;
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
 const CRIADORES_DOS_MAPAS = {
   mapaDeTeste: criarMapaDeTeste,
   cerrado: criarMapaDoCerrado,
-  treinoVertical: criarMapaTreinoVertical,
   caatinga: criarMapaDaCaatinga,
 };
 // Partículas (efeitosDeParticulas.js)
@@ -111,6 +113,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   jogador.mostraContornoEscondido = true; // atrás de parede, ponte ou plataforma: contorno preto
   const mapasCriados = {};
   let mapa = null;
+  let chefeDaMissao = null; // o chefe do mapa, só na missão de chefe (senão null)
   const mostraDeItem = criarMostraDeItem(); // animação de mostrar o item ganho (mostrarItem.js)
   let combate = criarEstadoDeCombate();
   let estaAtiva = false;
@@ -133,6 +136,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const contagemDoFim = document.getElementById('contagemDoFim');
   const botaoVoltarNoFimDaMissao = document.getElementById('botaoVoltarNoFimDaMissao');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
+  const minimapa = criarMinimapa(document.getElementById('minimapa'));
+  // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
+  const estadoDoMinimapa = { jogador, missao: null, mobs: [], pontosDeColeta: [], chefe: null };
   // Ícones dos efeitos dos itens no HUD (valem a missão toda; só aparecem os ligados)
   const iconeDoEfeitoDeDano = document.getElementById('buffDeDano');
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
@@ -274,11 +280,25 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     contextoDosInimigos.limiteDoMapa = mapa.limite;
     contextoDosInimigos.obstaculos = mapa.obstaculos;
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
+    // O chefe só aparece na missão de chefe (versão 0.20.2, decisão do dono) e no teste do
+    // mapa do editor; nas outras ele fica escondido e parado
+    chefeDaMissao = mapa.chefe && (missao.tipo === 'chefe' || missao.id === 'testeDoMapa') ? mapa.chefe : null;
+    if (mapa.chefe) mapa.chefe.modelo.visible = Boolean(chefeDaMissao);
     alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos, ...(mapa.arvoresDoMapa?.arvores || [])];
-    if (mapa.chefe) alvosDaMira.push(mapa.chefe);
+    if (chefeDaMissao) alvosDaMira.push(chefeDaMissao);
     // A mira travada prefere chefe e mobs (combate.js); bonecos e pontos de coleta só se não houver nenhum
     for (const mob of mapa.mobsDoMapa.mobs) mob.temPrioridadeNaMira = true;
-    if (mapa.chefe) mapa.chefe.temPrioridadeNaMira = true;
+    if (chefeDaMissao) {
+      chefeDaMissao.temPrioridadeNaMira = true;
+      chefeDaMissao.alcanceDaMira = ALCANCE_DA_MIRA_NO_CHEFE;
+    }
+    for (const ponto of mapa.pontosDeColeta.pontos) ponto.alcanceDaMira = ALCANCE_DA_MIRA_NA_COLETA;
+    // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some
+    minimapa.prepararTerreno(mapa.terreno || null, idDoMapa);
+    estadoDoMinimapa.missao = missao;
+    estadoDoMinimapa.mobs = mapa.mobsDoMapa.mobs;
+    estadoDoMinimapa.pontosDeColeta = mapa.pontosDeColeta.pontos;
+    estadoDoMinimapa.chefe = chefeDaMissao;
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
@@ -456,7 +476,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     const posicaoDoJogador = jogador.modelo.position;
     verificarPisada(posicaoDoJogador, registroDasPisadasDoJogador);
     for (const mob of mapa.mobsDoMapa.mobs) if (mob.modelo.visible) verificarPisada(mob.modelo.position, obterRegistroDaPisada(mob.modelo.position));
-    if (mapa.chefe) verificarPisada(mapa.chefe.modelo.position, obterRegistroDaPisada(mapa.chefe.modelo.position));
+    if (chefeDaMissao) verificarPisada(chefeDaMissao.modelo.position, obterRegistroDaPisada(chefeDaMissao.modelo.position));
     pisadasNaAgua.atualizar(segundos);
     respingosNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
@@ -713,7 +733,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // ex.: teto da caverna some
       mapa.arvoresDoMapa?.atualizar(segundosDesdeUltimoQuadro, camera); // balanço e queda das árvores
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
-      mapa.chefe?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
+      chefeDaMissao?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.pontosDeColeta.atualizar(segundosDesdeUltimoQuadro);
 
       // Armadilhas: ferem quem estiver em cima quando os espinhos sobem 
@@ -760,6 +780,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       atualizarParticulas(segundosDoQuadro);
       atualizarHud();
       atualizarArmasNoHud();
+      minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
       mostrarMarcadorDaMira();
       contarTempoJogado(segundosDoQuadro);
     },

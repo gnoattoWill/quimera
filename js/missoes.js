@@ -2,32 +2,42 @@
 // Completar MAIS DA METADE das missões de uma dificuldade libera a próxima.
 // Tipos: 'cacada' (matar mobs), 'coleta' (pegar itens) e 'chefe' (derrotar um chefe).
 //
-// As missões do Cerrado acontecem no mapa grande do Cerrado (etapa 18, mapaDoCerrado.js);
-// o Treino continua no mapa de teste. As da Caatinga (★2, etapa 20) no mapa da Caatinga
-// (mapaDaCaatinga.js). ★3 a ★5 ainda não têm missões.
+// Versão 0.20.2 (decisão do dono): ★ = caçar e colher no Cerrado (sem chefe); ★★ = Capelobo no
+// Cerrado e caçar/colher na Caatinga; ★★★ = Mula-sem-cabeça. O chefe só aparece no mapa na
+// missão de chefe (telaDeMissao.js). No Quadro, cada dificuldade é uma pasta.
+// ★4 e ★5 ainda não têm missões.
 // idDaMiniatura: o modelo 3D do ícone no Quadro (miniaturasDosItens.js); sem ele, usa o do chefe.
+// bioma (opcional): o lugar da missão, quando a dificuldade mistura biomas.
 
 export const DIFICULDADES = [
   {
     estrelas: 1,
     bioma: 'Cerrado',
-    // Por enquanto uma missão só (decisão do dono): derrotar o Capelobo
+    // Missões leves, sem chefe no mapa (versão 0.20.2, decisão do dono)
     missoes: [
-      { id: 'chefeCapelobo1', tipo: 'chefe', nome: 'Derrotar o Capelobo', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Capelobo', idDoChefe: 'capelobo' },
+      { id: 'cacadaSeriemas1', tipo: 'cacada', nome: 'Caçar seriemas', idDoMapa: 'cerrado', quantidade: 3, nomeDoAlvo: 'Seriemas', idDaMiniatura: 'seriema' },
+      { id: 'coletaErvas1', tipo: 'coleta', nome: 'Colher ervas de agilidade', idDoMapa: 'cerrado', quantidade: 3, nomeDoAlvo: 'Ervas', item: 'ervaMedicinal', idDaMiniatura: 'ervaMedicinal' },
     ],
   },
   {
     estrelas: 2,
+    bioma: 'Cerrado e Caatinga',
+    missoes: [
+      { id: 'chefeCapelobo1', tipo: 'chefe', nome: 'Derrotar o Capelobo', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Capelobo', idDoChefe: 'capelobo', bioma: 'Cerrado' },
+      { id: 'cacadaCachorros2', tipo: 'cacada', nome: 'Caçar cachorros-do-mato', idDoMapa: 'caatinga', quantidade: 3, nomeDoAlvo: 'Cachorros', idDaMiniatura: 'cachorroDoMato', bioma: 'Caatinga' },
+      { id: 'coletaPimentas2', tipo: 'coleta', nome: 'Colher pimentas-de-cheiro', idDoMapa: 'caatinga', quantidade: 3, nomeDoAlvo: 'Pimentas', item: 'pimentaDeCheiro', idDaMiniatura: 'pimentaDeCheiro', bioma: 'Caatinga' },
+    ],
+  },
+  {
+    estrelas: 3,
     bioma: 'Caatinga',
     missoes: [
       { id: 'chefeMula2', tipo: 'chefe', nome: 'Derrotar a Mula-sem-cabeça', idDoMapa: 'caatinga', quantidade: 1, nomeDoAlvo: 'Mula-sem-cabeça', idDoChefe: 'mula' },
-      { id: 'cacadaCachorros2', tipo: 'cacada', nome: 'Caçar cachorros-do-mato', idDoMapa: 'caatinga', quantidade: 4, nomeDoAlvo: 'Cachorros', idDaMiniatura: 'cachorroDoMato' },
-      { id: 'coletaPimentas2', tipo: 'coleta', nome: 'Colher pimentas-de-cheiro', idDoMapa: 'caatinga', quantidade: 4, nomeDoAlvo: 'Pimentas', item: 'pimentaDeCheiro', idDaMiniatura: 'pimentaDeCheiro' },
     ],
   },
-  { estrelas: 3, bioma: 'Pantanal e Pampa', missoes: [] },
-  { estrelas: 4, bioma: 'Mata Atlântica', missoes: [] },
-  { estrelas: 5, bioma: 'Mata Amazônica', missoes: [] },
+  // Que bioma fica em cada estrela daqui para cima ainda vai ser decidido (GDD 8)
+  { estrelas: 4, bioma: 'A definir', missoes: [] },
+  { estrelas: 5, bioma: 'A definir', missoes: [] },
 ];
 
 // Treino livre (mapa de teste sem objetivo). Não conta para o desbloqueio.
@@ -35,9 +45,6 @@ export const TREINO = { id: 'treino', tipo: 'treino', nome: 'Treino', idDoMapa: 
 // Testar o mapa feito no editor de mapa: treino livre no mapa que está no editor (não conta
 // para nada; principal.js troca o idDoMapa pelo mapa que está sendo editado)
 export const TESTE_DO_MAPA = { id: 'testeDoMapa', tipo: 'treino', nome: 'Teste do mapa', idDoMapa: 'cerrado', quantidade: 0 };
-// Treino vertical (etapa 19): mapa pequeno com torre, ponte e degraus no ar, para treinar os
-// andares. Fica no Quadro de missões; não conta para o desbloqueio.
-export const TREINO_VERTICAL = { id: 'treinoVertical', tipo: 'treino', nome: 'Treino vertical', idDoMapa: 'treinoVertical', quantidade: 0, icone: '🗼' };
 
 export function escreverEstrelas(quantidade) {
   return '★'.repeat(quantidade);

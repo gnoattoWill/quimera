@@ -8,7 +8,7 @@
 // alguma coisa, aparece a silhueta dele (jogador.js), sem nada ficar transparente.
 // Os pontos de jogo (início, seriemas, Capelobo e coleta) também vêm do desenho, cada um no seu
 // andar; no andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre
-// mais perto. Usado pelo Cerrado (mapaDoCerrado.js), pelo Treino vertical (mapaTreinoVertical.js)
+// mais perto. Usado pelo Cerrado (mapaDoCerrado.js)
 // e pela Caatinga (mapaDaCaatinga.js).
 // Biomas (versão 0.20.0): o que muda de um mapa para o outro (céu, cores do chão, mob, árvores,
 // decoração) vem da ficha do bioma (biomas.js), escolhida por original.bioma.

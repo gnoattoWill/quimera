@@ -10,7 +10,7 @@ export const LIMITE_DE_INGREDIENTES = 3; // espaços no prato (decisão do dono)
 // Nomes de todos os itens do inventário (decisão do dono: nomes genéricos pelo efeito).
 // Os ids continuam os antigos, para os saves não mudarem.
 export const NOMES_DOS_ITENS = {
-  carne: 'Carne de vida',
+  carne: 'Carne crua', // era "Carne de vida" (versão 0.20.2, decisão do dono)
   fungoDeArvore: 'Cogumelo de força',
   ervaMedicinal: 'Erva de agilidade',
   sucataDeLatao: 'Sucata',
