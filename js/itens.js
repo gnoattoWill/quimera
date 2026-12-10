@@ -57,3 +57,13 @@ export function descreverEfeitos(idsDosIngredientes) {
   if (efeitos.velocidade > 0) textos.push(ICONES_DOS_EFEITOS.velocidade + ' +' + Math.round(efeitos.velocidade * 100) + '%');
   return textos;
 }
+
+// Igual, mas em palavras, sem emojis (cutscene do Cozinheiro; versão 0.20.3, decisão do dono)
+export function descreverEfeitosEmPalavras(idsDosIngredientes) {
+  const efeitos = somarEfeitos(idsDosIngredientes);
+  const textos = [];
+  if (efeitos.vida > 0) textos.push('Vida +' + efeitos.vida);
+  if (efeitos.dano > 0) textos.push('Dano +' + Math.round(efeitos.dano * 100) + '%');
+  if (efeitos.velocidade > 0) textos.push('Velocidade +' + Math.round(efeitos.velocidade * 100) + '%');
+  return textos;
+}
