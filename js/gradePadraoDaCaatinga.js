@@ -77,6 +77,8 @@ export const GRADE_PADRAO_DA_CAATINGA = [
 export const PONTOS_PADRAO_DA_CAATINGA = [
   // Início
   ['inicio', 31, 55],
+  // Mula-sem-cabeça (chefe): no descampado do noroeste, longe do início
+  ['mula', 24, 20],
   // Cachorros-do-mato (mob, 1 a 16)
   ['cachorroDoMato', 20, 12],
   ['cachorroDoMato', 34, 20],

@@ -319,10 +319,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Dificuldade | Missão | Tipo | Mapa | Objetivo |
 |---|---|---|---|---|
 | ★ Cerrado | Derrotar o Capelobo | Chefe | Cerrado | derrotar o Capelobo |
+| ★★ Caatinga | Derrotar a Mula-sem-cabeça | Chefe | Caatinga | derrotar a Mula-sem-cabeça (versão 0.20.1) |
 | ★★ Caatinga | Caçar cachorros-do-mato | Caçada | Caatinga | matar 4 cachorros-do-mato [PROPOSTA] |
 | ★★ Caatinga | Colher pimentas-de-cheiro | Coleta | Caatinga | pegar 4 pimentas-de-cheiro [PROPOSTA] |
 
-- A ★★ libera ao completar o Capelobo (mais da metade da ★, que tem 1 missão). A missão do chefe da Caatinga (**Mula-sem-cabeça**) entra na versão 0.20.1.
+- A ★★ libera ao completar o Capelobo (mais da metade da ★, que tem 1 missão). Com 3 missões na ★★, a ★★★ vai pedir 2 delas.
 - O ícone do cartão é a miniatura 3D do alvo: o chefe, o mob (cachorro-do-mato) ou o item (pimenta).
 
 - A caçada, a coleta de carne e o Treino saíram do Quadro. O jogo ainda sabe rodar missões de caçada e de coleta (para voltarem quando o dono quiser).
@@ -341,6 +342,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Tipos de arma (etapa 16.8, decisão do dono):**
   - **Facão** (1 mão, cortante): a arma inicial.
   - **Espadão** (2 mãos, cortante): um **facão gigante** (etapa 16.11, decisão do dono): lâmina de um fio só que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira.
+  - **Martelo-ferradura** (1 mão, contundente; versão 0.20.1, decisão do dono): **mais lento e mais forte que o facão**. Cabo de madeira com anel de latão, cabeça de ferro e uma **ferradura em brasa** da Mula na face que bate. O golpe sai de cima para baixo e demora **45% mais** (~0,32 s em vez de 0,22 s), com dano base **62**.
   - **Pistola de pederneira** (1 mão): pistola do século XVII, sem baioneta (decisão do dono, etapa 16.9). **Carregada, atacar atira** (perfurante, com ou sem mira travada); **descarregada, dá coronhada** (contundente).
   - **Canhão** (2 mãos, contundente): canhão de bronze do século XVII **normal, sem cabo** (etapa 16.10, decisão do dono), usado como **tacape gigante**: o personagem segura pela **parte mais fina (perto da boca)** e a culatra pesada é a cabeça do tacape. **Descarregado, ataca como clava**: as duas mãos levam o canhão por cima da cabeça e ele desce na frente. **Carregado** (com ou sem mira), o personagem **abraça o canhão** na frente do peito, com a boca para a frente: o **braço direito abraça** a culatra e a **mão esquerda ajuda a sustentar** por baixo (decisão do dono). Assim, **atacar atira** uma bala de ferro que **explode em área** (2,2 m); o coice empurra o canhão e o tronco para trás. Descarregado, ele volta a ser tacape.
 - **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina ou a culatra do canhão para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe, o tiro e a recarga**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro. O canhão só fica abraçado durante o tiro.
@@ -433,7 +435,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 | **Ervas** | ingrediente do prato (Erva de agilidade) |
 | **Fungos** | ingrediente do prato (Cogumelo de força) |
 | **Carne** (drop dos mobs) | ingrediente do prato (Carne de vida) |
-| **Partes de chefes** | forjar facões novos e melhorar o facão do mesmo chefe (Capelobo: garra) |
+| **Partes de chefes** | forjar armas novas e melhorar a arma do mesmo chefe (Capelobo: garra; Mula-sem-cabeça: ferradura em brasa) |
 
 - **Carne:** vai direto para a coleta quando o mob cai (com a mostra do item, ver 10.0). A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
 - Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
@@ -459,10 +461,11 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 |---|---|---|---|---|---|
 | **Espinho de mandacaru** | planta | cactinho de 3 gomos | 1 | 1 a 2 | ingrediente: **+40 de vida máxima** [PROPOSTA] |
 | **Pimenta-de-cheiro** | erva | pé de pimenta (moita com pimentas vermelhas) | 1 | 1 a 2 | ingrediente: **+25% de velocidade** [PROPOSTA] |
-| **Engrenagem de moinho** | metal | engrenagem grande meio enterrada | 1 | 1 | forja (o martelo-ferradura, versão 0.20.1) |
+| **Engrenagem de moinho** | metal | engrenagem grande meio enterrada | 1 | 1 | forja: 2 no martelo-ferradura (versão 0.20.1) |
 
   - Modelos (`js/modelosDosItens.js`): espinho = gomo de cacto com 3 espinhos claros; pimenta = gota vermelha com cabinho; engrenagem = roda de 8 dentes com o eixo de latão.
   - Ficam 4 de cada no mapa da Caatinga (13.1.4).
+  - **Ferradura em brasa** (parte da Mula-sem-cabeça, versão 0.20.1): ferradura de ferro em U, laranja brilhando. Forja o martelo-ferradura e entra nas melhorias dele.
 - Materiais dos outros biomas: [A DEFINIR]
 
 ### 10.2 Prato (comida)
@@ -509,6 +512,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 |---|---|---|---|---|---|---|
 | 🔪 Facão | 1 | 40 | cortante | 150 | (já vem) | só sucata |
 | 🗡️ Facão do Capelobo | 1 | 55 | cortante | 180 | 2 Garras do Capelobo | garra |
+| 🔨 Martelo-ferradura | 1 | 62 (golpe 45% mais lento) | contundente | 200 | 2 Ferraduras em brasa + 2 engrenagens | ferradura em brasa |
 | ⚔️ Espadão | 2 | 70 | cortante | 160 | 6 sucatas | só sucata |
 | 🔫 Pistola de pederneira | 1 | 35 (tiro 2,5x) | contundente (tiro perfurante) | 120 | 4 sucatas | só sucata |
 | 💣 Canhão-tacape | 2 | 65 (tiro 3x, em área) | contundente | 160 | 8 sucatas | só sucata |
@@ -552,7 +556,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - Anda em **trote** (pata da frente de um lado junto com a de trás do outro) e balança a cauda. Deixa **1 carne**.
 
 ## 12.1 Chefes — IA
-Cada chefe é uma **máquina de estados** (um estado por função, em `js/chefes.js`). A IA é inspirada nos monstros grandes de jogos de caçada (sem copiar ataques nem monstros), em quatro ideias: **escolha do golpe pela posição**, **humores**, **partes do corpo** e **vida baixa**. Todos os números ficam em constantes no topo de `js/chefes.js`; a lógica dos humores fica em `js/humoresDoChefe.js` e a das partes em `js/partesDoChefe.js`.
+Cada chefe é uma **máquina de estados** (um estado por função, em `js/chefes.js`). **A IA é uma só para todos os chefes** (versão 0.20.1): o que muda de um chefe para o outro (números, modelo, ataques, pesos da escolha, poses e partes) fica na **ficha** do chefe (a do Capelobo em `js/chefes.js`, a da Mula em `js/chefeMula.js`). A IA é inspirada nos monstros grandes de jogos de caçada (sem copiar ataques nem monstros), em quatro ideias: **escolha do golpe pela posição**, **humores**, **partes do corpo** e **vida baixa**. Todos os números ficam em constantes no topo de `js/chefes.js`; a lógica dos humores fica em `js/humoresDoChefe.js` e a das partes em `js/partesDoChefe.js`.
 
 Estados base:
 - **Patrulhando:** anda pela área dele.
@@ -560,18 +564,17 @@ Estados base:
 - **Virando / Aproximando:** ações sem golpe (gira rápido no lugar para ficar de frente / anda um pouco na direção do jogador).
 - **Telegrafando:** mostra a postura de preparo antes do ataque (sem marcas nem "!").
 - **Atacando:** executa o golpe. Se acerta, empurra o jogador e interrompe o golpe dele.
-- **Preso / Recuperando:** depois de certos ataques fica preso ou parado. Janela de vulnerabilidade.
+- **Preso / Recuperando / De costas:** depois de certos ataques fica preso, parado ou caído de costas (a Mula, depois de rolar). Janela de vulnerabilidade.
 - **Rugindo:** fica em pé e ruge (a câmera treme). Entra em fúria ou acorda.
-- **Tropeçando:** perdeu o equilíbrio. Vulnerável.
 - **Fugindo / Dormindo:** com pouca vida (ver abaixo).
 - **Derrotado:** animação de morte e drops.
 
 ### Escolha do ataque pela posição
 - **Zona:** frente (até 50° da frente dele), lado, ou atrás (mais de 130°).
 - **Distância:** perto (até 3 m), médio (até 5,5 m), longe.
-- Em cada situação ele **sorteia** entre as ações com pesos (peso maior = mais chance). Ataques em recarga ficam de fora.
+- Em cada situação ele **sorteia** entre as ações com pesos (peso maior = mais chance). Ataques em recarga ficam de fora. Os pesos são de cada chefe; os do Capelobo estão abaixo e os da Mula em 12.3.
 
-| Situação | Ações (peso) |
+| Situação (Capelobo) | Ações (peso) |
 |---|---|
 | Frente, perto | garra rápida 5, garrada 3 |
 | Frente, médio | língua 5, garrada 2 (dá passos no aviso para chegar perto) |
@@ -582,12 +585,12 @@ Estados base:
 
 ### Humores
 - **Fúria:** ao perder **35%** e **70%** da vida, ele ruge e fica furioso por **40 s**: tudo **25% mais rápido**, **20% mais dano** e pausa entre ataques bem menor. **Olhos vermelhos e crina avermelhada.**
-- **Cansaço:** depois de **90 s lutando** sem fúria, fica cansado por **20 s**: **30% mais lento**, cabeça e braços caídos, ofegando e **babando** (nuvenzinhas de bafo pela boca). A **garrada tem 40% de chance de falhar** e virar um tropeço. Não acontece durante a fúria; o relógio do cansaço volta a zero quando a fúria acaba. Dormir também tira o cansaço.
+- **Cansaço:** depois de **90 s lutando** sem fúria, fica cansado por **20 s**: **30% mais lento**, cabeça e braços caídos, ofegando e **babando** (nuvenzinhas de bafo pela boca). A **garrada do Capelobo tem 40% de chance de falhar**: não acerta nem prende as garras, e ele fica 1,2 s parado (vulnerável). Não acontece durante a fúria; o relógio do cansaço volta a zero quando a fúria acaba. Dormir também tira o cansaço.
 
 ### Partes do corpo
 - Cada golpe acerta uma parte pelo lado de onde vem: **frente = cabeça**, **lados = pata daquele lado**, **trás = rabo**.
-- **Tropeço:** a cada **120 de dano** numa mesma parte, ele tropeça e fica **2 s vulnerável** (leva o dano inteiro). Não tropeça rugindo, fugindo, preso ou dormindo.
-- **Quebra** (uma vez cada, muda a aparência):
+- **Sem tropeço** (decisão do dono, versão 0.20.1): o chefe não cambaleia mais com o dano acumulado numa parte. O golpe só faz o corpo dele achatar um instante (o "tranco"), sem interromper o ataque.
+- **Quebra** (uma vez cada, muda a aparência). No Capelobo:
   - **Cabeça** (260 de dano): o anel de latão do focinho cai.
   - **Patas** (220 cada): a garra do meio quebra e vira um toco.
   - **Rabo** (200, **só dano cortante**): o rabo fica curto.
@@ -605,7 +608,7 @@ Estados base:
   - **Manca** com pouca vida, **dorme** quase morrendo, partes quebradas, fúria e cansaço (ver acima).
   - O antigo "cansado abaixo de 15%" saiu (deu lugar ao humor Cansaço e ao mancar).
 - **Aviso:** todo ataque de chefe tem uma **postura de preparo** (sem marca no chão e sem "!": o jogador lê o corpo do chefe). Perto do fim do preparo ele **trava a direção**: é a hora de sair do caminho.
-- **Couro grosso [PROPOSTA]:** fora da janela de vulnerabilidade (preso, recuperando, tropeçando ou dormindo), o chefe leva só **metade do dano**. Isso faz a janela valer a pena.
+- **Couro grosso [PROPOSTA]:** fora da janela de vulnerabilidade (preso, recuperando, de costas ou dormindo), o chefe leva só **metade do dano**. Isso faz a janela valer a pena.
 
 ## 12.2 Capelobo (primeiro chefe)
 - **Visual:** tamanduá-bandeira gigante e monstruoso, andando curvado sobre duas pernas, ~2,7 m. Braços compridos com antebraços enormes, **três garras de osso** gigantes em cada mão, pulseiras de latão, focinho comprido com anel de latão, olhos pequenos que brilham, faixa preta e branca no ombro, crina pálida nas costas e um rabo enorme de bandeira. ~900 triângulos. Visualizador: `index.html?visualizar=capelobo` (o botão de expressão troca as poses de ataque).
@@ -625,6 +628,30 @@ Estados base:
 - Recargas: garra rápida 3 s, garrada 2,5 s, língua 4 s, investida 7 s, rabada 5 s, patada de lado 3,5 s. Há 0,5 s entre ataques (0,2 s na fúria).
 - **Saíram** (decisão do dono, versão 0.19.7): o **giro de garras** (deu lugar à garra rápida) e a **invocação** de seriemas com metade da vida.
 - **Derrotado:** cai de lado, aparece **"CAPELOBO DERROTADO!"** e deixa as partes, que vão direto para a coleta (com a mostra do item, ver 10.0): **1 Garra do Capelobo** sempre, outra com 50% de chance e **+1 por parte quebrada** (até 4). As partes vão para o inventário ao voltar ao HUB.
+
+
+## 12.3 Mula-sem-cabeça (segundo chefe, Caatinga, versão 0.20.1)
+- **Visual:** mula escura de quatro patas (~1,9 m nas costas, ~3 m até a ponta do fogo) com uma **carapaça de tatu-bola** nas costas (6 faixas de placas em dois tons), **labareda no lugar da cabeça** (três camadas de fogo, do laranja ao quase branco, tremendo sem parar) saindo de uma **coleira de latão** no toco do pescoço, **ferraduras em brasa** nos cascos e o **rabo com a ponta em fogo**. ~1800 triângulos (`js/mula.js`). Visualizador: `index.html?visualizar=mula` (o botão de expressão troca as poses).
+- **Mesma IA do Capelobo** (12.1: escolha pela posição, fúria, cansaço, partes, manca, foge e dorme), com a ficha dela em `js/chefeMula.js` [PROPOSTA nos valores]:
+  - **vida 1800**; anda a 1,4 m/s e corre a 3,2 m/s (o jogador corre a 5,5); vê o jogador a 10 m;
+  - **carapaça**: fora da janela leva metade do dano; **corte faz −30%**, **pancada faz +20%**, perfuração +10%.
+- **Fúria:** o fogo fica **vermelho por fora e amarelo-claro por dentro** e cresce 35%. **Cansada:** a fumaça sai pela labareda.
+- **Ataques** [PROPOSTA nos valores]:
+
+| Ataque | Quando | Aviso | O que faz | Dano | Depois |
+|---|---|---|---|---|---|
+| **Rolar** | longe; frente médio | 0,9 s: **enrola como tatu-bola** e gira no lugar | rola em linha reta (10 m/s, até 2,6 s) passando por cima das árvores; **bate na parede (ou pedra) e volta** como bola de bilhar, até 3 vezes; cada passada pode acertar uma vez | 24 | **de costas 2,8 s**: desenrola de barriga para cima, sacudindo as patas no ar (a janela grande; leva o dano inteiro) |
+| **Pisotão** | frente perto; lado perto; atrás perto | 0,8 s: **empina** nas patas de trás | bate as patas da frente no chão (raio 2,4 m) e solta uma **onda de choque** que se espalha até 7,5 m em 0,6 s. **Pular faz a onda passar por baixo** | 22 (pisão) / 14 (onda) | 0,8 s parada |
+| **Coice** | atrás perto | 0,55 s: abaixa o pescoço e encolhe as patas de trás | chuta para trás: acerta quem está nas costas dela, até 3,2 m | 26 | 0,6 s parada |
+| **Jato de fogo** | frente perto; frente médio | 0,7 s: abaixa o pescoço e a labareda incha | solta um **cone de fogo** de 5,5 m pela labareda por 1,4 s, **virando devagar** atrás do jogador; deixa **chão em brasa** onde o fogo bate | 7 a cada 0,25 s dentro do fogo | 0,7 s parada |
+
+- **Chão em brasa:** manchas laranja de 0,9 m que duram 5 s (até 8 ao mesmo tempo); quem pisa leva **6 a cada 0,6 s**. Pular por cima não queima.
+- **Fogo é só dano direto** (decisão do dono): sem queimadura que continua depois.
+- **Escolha pela posição:** frente perto: pisotão 4, jato 3; frente médio: jato 5, rolar 2; lado perto: pisotão 5, virar 2; atrás perto: coice 6, pisotão 2; lado ou atrás médio: virar 3, aproximar 2; longe: rolar 5, aproximar 3.
+- Recargas: rolar 7 s, pisotão 4 s, coice 4 s, jato 6 s. Pausa de 0,6 s entre ataques.
+- **Partes que quebram:** cabeça (280: a coleira cai e a labareda fica menor), patas da frente (240 cada: a ferradura daquele lado cai), rabo (200, só cortante: fica curto e o fogo da ponta apaga).
+- **Derrotada:** cai de lado, aparece **"MULA-SEM-CABEÇA DERROTADA!"** (em duas linhas: o aviso quebra a linha quando o nome é comprido) e deixa **1 Ferradura em brasa** sempre, outra com 50% e **+1 por parte quebrada**.
+- **No mapa:** ponto **Mula-sem-cabeça** (letra U) no editor de mapa, um só, obrigatório na Caatinga; no desenho original fica no descampado do noroeste.
 
 ## 13. Mapas
 ### 13.0 Mapa de teste (provisório)
@@ -774,7 +801,7 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
   - **Moinho** (até 12; 5 no mapa): torre de ferro enferrujado de 5,2 m com uma **roda de 12 pás de lata que gira** (cada moinho no seu ritmo e virado para um lado) e um leme atrás. **Dá para escalar** a torre e ficar na plataforma do alto. Não quebra;
   - **Ruína** (até 20; 11 no mapa): bloco de parede de pedra de 1 x 1 m, quebrado em cima (1,4 a 2 m). Várias lado a lado formam paredes e casinhas caídas (tem uma ao sul do mapa). Dá para escalar; não quebra;
   - **Engrenagem, Pimenta e Espinho** (pontos de coleta, 10.1).
-- **Ainda sem chefe** (temChefe: false): a Mula-sem-cabeça chega na versão 0.20.1.
+- **Chefe:** a **Mula-sem-cabeça** (12.3, versão 0.20.1), no descampado do noroeste. Mapa da Caatinga feito no editor antes da Mula existir (sem o ponto dela) ganha o ponto do desenho original sozinho.
 
 #### Os biomas
 **Caatinga — "Sertão de Latão"**

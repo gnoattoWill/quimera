@@ -12,6 +12,7 @@ import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
 import { criarModeloDoCapelobo, posarCapelobo } from './capelobo.js';
+import { criarModeloDaMula, posarMula } from './mula.js';
 import { criarModeloDosMateriaisParaVisualizar } from './materiais.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
@@ -51,9 +52,22 @@ const MONSTROS = {
       { nome: 'Patada', valores: { patadaDireita: 1, puxaEsquerda: 1 } },
     ],
   },
+  mula: {
+    nome: 'Mula-sem-cabeça', criar: criarModeloDaMula, posar: posarMula, velocidadeDoPasso: 5, distancia: 2.1,
+    poses: [
+      { nome: 'Normal', valores: {} },
+      { nome: 'Empina', valores: { empina: 1 } },
+      { nome: 'Pisão', valores: { pisao: 1 } },
+      { nome: 'Coice', valores: { coice: 1 } },
+      { nome: 'Jato de fogo', valores: { mira: 1, jato: 1 } },
+      { nome: 'Bola', valores: { bola: 1 } },
+      { nome: 'De costas', valores: { deCostas: 1 } },
+      { nome: 'Dormindo', valores: { dorme: 1 } },
+    ],
+  },
 };
 
-// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'cachorroDoMato', 'capelobo', 'materiais')
+// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'cachorroDoMato', 'capelobo', 'mula', 'materiais')
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);

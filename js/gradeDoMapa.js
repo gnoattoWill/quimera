@@ -55,6 +55,7 @@ export const PONTOS_DE_JOGO = {
   // Decoração: árvore 3D (arvores.js); o tronco bloqueia a passagem e dá para escalar
   arvore: { nome: 'Árvore', letra: 'A', maximo: 80 },
   // Caatinga (etapa 20, GDD 13.1.4)
+  mula: { nome: 'Mula-sem-cabeça', letra: 'U', unico: true, minimo: 1, ehChefe: true }, // chefe (versão 0.20.1)
   cachorroDoMato: { nome: 'Cachorro-do-mato', letra: 'K', minimo: 1, maximo: 16, ehMob: true },
   engrenagem: { nome: 'Engrenagem', coleta: true, maximo: 40 },
   pimentaDeCheiro: { nome: 'Pimenta', coleta: true, maximo: 40 },

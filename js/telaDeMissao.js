@@ -255,7 +255,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, 'leve');
         };
         chefe.aoSerDerrotado = () => {
-          avisoDeVitoria.textContent = chefe.nome.toUpperCase() + ' DERROTADO!';
+          avisoDeVitoria.textContent = chefe.nome.toUpperCase() + (chefe.ehFeminino ? ' DERROTADA!' : ' DERROTADO!');
           avisoDeVitoria.hidden = false;
           tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
           if (missao.tipo === 'chefe') avancarMissao(false);

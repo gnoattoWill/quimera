@@ -19,8 +19,8 @@ export const DIFICULDADES = [
   {
     estrelas: 2,
     bioma: 'Caatinga',
-    // A missão do chefe (Mula-sem-cabeça) entra na versão 0.20.1
     missoes: [
+      { id: 'chefeMula2', tipo: 'chefe', nome: 'Derrotar a Mula-sem-cabeça', idDoMapa: 'caatinga', quantidade: 1, nomeDoAlvo: 'Mula-sem-cabeça', idDoChefe: 'mula' },
       { id: 'cacadaCachorros2', tipo: 'cacada', nome: 'Caçar cachorros-do-mato', idDoMapa: 'caatinga', quantidade: 4, nomeDoAlvo: 'Cachorros', idDaMiniatura: 'cachorroDoMato' },
       { id: 'coletaPimentas2', tipo: 'coleta', nome: 'Colher pimentas-de-cheiro', idDoMapa: 'caatinga', quantidade: 4, nomeDoAlvo: 'Pimentas', item: 'pimentaDeCheiro', idDaMiniatura: 'pimentaDeCheiro' },
     ],

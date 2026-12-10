@@ -1,5 +1,6 @@
 // Armas (GDD 9.1 e 11). Antes eram as próprias mãos; hoje são:
 // - facões (1 mão, cortante); espadão (2 mãos, cortante);
+// - martelo-ferradura (1 mão, contundente): mais lento e mais forte que o facão (versão 0.20.1);
 // - pistola de pederneira (1 mão): sem mira, coronhada (contundente); com a mira travada, ATIRA (perfurante);
 // - canhão-tacape (2 mãos): sem mira, golpe de clava gigante (contundente); com a mira travada, ATIRA
 //   uma bala que acerta em área. As duas dão 1 tiro e precisam ser recarregadas (segurar o toque).
@@ -44,7 +45,9 @@ export const TIPOS_DE_DANO = {
 // tiro (só armas de fogo, com a mira travada): dano (multiplica o da arma), tipoDeDano, gasto de
 // durabilidade, velocidade da bala, raio da área (0 = um alvo) e distância da boca do cano até o
 // corpo (de onde a bala sai). 1 tiro por carga (decisão do dono).
-// golpe: 'corte', 'coronhada' ou 'clava' (as duas mãos por cima da cabeça).
+// golpe: 'corte', 'coronhada', 'martelada' (de cima para baixo, como a coronhada) ou 'clava'
+// (as duas mãos por cima da cabeça).
+// lentidaoDoGolpe: o golpe demora essa vez mais (martelo: 1,45 = 45% mais lento).
 // sequenciaDeGolpes (armas de corte): os golpes saem nessa ordem, um por toque (decisão do dono,
 // etapa 16.11): 'diagonal' e 'horizontal' (cortantes) e 'estocada' (perfurante).
 // inclinacao / abertura / giro / escala: como a arma fica na mão (ver criarModeloDaArma).
@@ -62,6 +65,12 @@ export const TIPOS_DE_ARMA = {
     parteComum: 'garraDoCapelobo', parteRara: null,
     maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 180, tiro: null,
     golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
+  },
+  marteloFerradura: {
+    nome: 'Martelo-ferradura', icone: '🔨', danoBase: 62,
+    custoParaCriar: { ferraduraEmBrasa: 2, engrenagem: 2 }, parteComum: 'ferraduraEmBrasa', parteRara: null,
+    maos: 1, tipoDeDano: 'contundente', durabilidadeMaxima: 200, tiro: null,
+    golpe: 'martelada', lentidaoDoGolpe: 1.45, inclinacao: -0.35, abertura: 0.4,
   },
   espadao: {
     nome: 'Espadão', icone: '⚔️', danoBase: 70, custoParaCriar: { sucataDeLatao: 6 }, parteComum: null, parteRara: null,
@@ -171,6 +180,7 @@ const COR_DO_OSSO = 0xe8dcc0;
 const COR_DO_PELO = 0x5a4a3e;
 const COR_DO_FERRO = 0x3a3a44;
 const COR_DA_BOCA_DO_CANO = 0x0c0610;
+const COR_DA_BRASA = 0xff6a1a;
 const ESPESSURA_DA_LAMINA = 0.012;
 // Cada tipo tem inclinacao (radianos: a ponta vai para a frente) e abertura (a ponta vai
 // para fora do corpo, em V), ver TIPOS_DE_ARMA.
@@ -212,6 +222,20 @@ const criarGuardaDoEspadao = () => criarPecaPorAneis([
   { y: -0.11, pontos: anelRedondo(5, 0.046, 0.054) },
   { y: -0.08, pontos: anelRedondo(5, 0.046, 0.054) },
 ]);
+// Martelo-ferradura: cabo de madeira com anel de latão e uma cabeça de ferro; na face que bate,
+// uma ferradura em brasa da Mula-sem-cabeça (a face fica para fora, como o fio do facão)
+const criarCaboDoMartelo = () => criarPecaPorAneis([
+  { y: -0.4, pontos: anelRedondo(5, 0.021, 0.021) },
+  { y: 0.1, pontos: anelRedondo(5, 0.024, 0.024) },
+]);
+const criarCabecaDoMartelo = () => criarPecaPorAneis([
+  { y: -0.53, pontos: anelChanfrado(0.06, 0.13, 0.02) },
+  { y: -0.35, pontos: anelChanfrado(0.06, 0.13, 0.02) },
+]);
+const criarFerraduraDoMartelo = () => criarTubo(Array.from({ length: 7 }, (_, i) => {
+  const angulo = -2.3 + (i / 6) * 4.6;
+  return [Math.sin(angulo) * 0.052, -0.44 + Math.cos(angulo) * 0.052, -0.136, 0.013];
+}), 4);
 // Tubo facetado que segue um caminho em 3D (para peças tortas: o cabo curvo da pistola, o cão,
 // os munhões do canhão). eixo: [[x, y, z, raio], ...]; cada anel fica de frente para o caminho.
 // No fim, garante as faces viradas para fora (o contorno preto depende disso).
@@ -376,6 +400,11 @@ export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
     }
     adicionarPecaComContorno(facao, 'canhao-munhoes', criarMunhoes, bronzeEscuro, opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'canhao-boca', criarBocaDoCanhao, obterMaterial(COR_DA_BOCA_DO_CANO, opcoes), opcoes, 0);
+  } else if (tipo === 'marteloFerradura') {
+    adicionarPecaComContorno(facao, 'martelo-cabo', criarCaboDoMartelo, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'martelo-anel', criarGuarda, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'martelo-cabeca', criarCabecaDoMartelo, obterMaterial(COR_DO_FERRO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(facao, 'martelo-ferradura', criarFerraduraDoMartelo, obterMaterial(COR_DA_BRASA, opcoes, { brilho: COR_DA_BRASA }), opcoes, CONTORNO_DOS_DETALHES);
   } else if (tipo === 'facaoDoCapelobo') {
     adicionarPecaComContorno(facao, 'facaoDoCapelobo-lamina', criarLaminaDoCapelobo, obterMaterial(COR_DO_OSSO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'facaoDoCapelobo-cabo', criarCabo, obterMaterial(COR_DO_PELO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
