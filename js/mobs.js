@@ -3,21 +3,30 @@
 // (Caatinga, versão 0.20.0), com a mesma IA e números próprios (TIPOS_DE_MOB).
 //
 //   patrulhando ──vê o jogador──▶ perseguindo ──chegou perto──▶ avisando ──▶ bicando ──▶ recuperando
-//        ▲                            │                                                      │
-//        └────jogador fugiu longe─────┘◀──────────────────────────────────────────────────────┘
+//        ▲                            │  │                                                   │
+//        └────jogador fugiu longe─────┘  └─(cachorro, de longe)─▶ avisandoACorrida ▶ correndoParaMorder
+//                                     ◀──────────────────────────────────────────────────────┘
 //   levou golpe ▶ atordoado ▶ (vida baixa? fugindo : perseguindo)
 //   fugindo ──depois de tempoDaFuga──▶ perseguindo (foge uma vez só; depois luta até o fim)
-//   vida zerada ▶ morrendo (cai e deixa carne) ▶ esperandoParaVoltar ▶ reaparece em casa
-//   (mobs invocados por chefes não voltam: ficam guardados até a próxima invocação)
+//   vida zerada ▶ morrendo (cai) ▶ morto: o corpo fica no chão com a carne crua, que só sai
+//   batendo nele (corpos.js). Não renasce (versão 0.20.6, decisão do dono): volta só quando o
+//   jogador entra de novo no mapa.
+//
+// Ataques (versão 0.20.6: um a mais cada, decisão do dono):
+// - seriema: bicada e CHUTE (agacha, pula e chuta com as duas patas: mais dano, mais curto);
+// - cachorro-do-mato: bote e CORRIDA (de longe, corre em linha reta e morde de passagem).
+// Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
+// desistem antes e demoram mais entre um ataque e outro.
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
 import { manterDentroDoMapa } from './jogador.js';
 import { lancarNoAr, estaNoAr } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
+import { criarCorpo } from './corpos.js';
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
-  vidaMaxima: 120, // 3 golpes
+  vidaMaxima: 200, // uns 5 golpes de facão (versão 0.20.6; antes 120)
   dano: 10,
   velocidadeAndando: 1.1,
   velocidadeCorrendo: 3.6,
@@ -35,8 +44,17 @@ const REGRAS_DA_SERIEMA = {
   proporcaoDeVidaParaFugir: 0.35, // depois de 2 golpes ela foge
   distanciaSegura: 7,
   tempoDaFuga: 3.5, // segundos fugindo/vigiando antes de voltar a lutar
-  tempoParaReaparecer: 10,
   raio: 0.35,
+  // Ataque a mais (versão 0.20.6): 'chute' (seriema) ou 'corrida' (cachorro-do-mato)
+  ataqueExtra: 'chute',
+  chanceDoAtaqueExtra: 0.35,
+  recargaDoAtaqueExtra: 4,
+  multiplicadorDoDanoDoExtra: 1.6,
+  tempoDeAvisoDoExtra: 0.6,
+  tempoDoChute: 0.3,
+  alcanceDoChute: 1.4,
+  avancoDoChute: 0.5,
+  carnesNoCorpo: [1, 2], // mínimo e máximo de carne crua no corpo
   // Tipos de dano (GDD 9.6): ave leve, de penas finas. 1 = normal, mais = fraca, menos = resiste [PROPOSTA]
   fraquezas: { cortante: 1, perfurante: 1.25, contundente: 1 },
   tempoAtordoadaComPancada: 0.8, // golpe contundente atordoa mais
@@ -46,7 +64,7 @@ const REGRAS_DA_SERIEMA = {
 // à pancada; a pele fina corta fácil.
 const REGRAS_DO_CACHORRO_DO_MATO = {
   ...REGRAS_DA_SERIEMA,
-  vidaMaxima: 140, // 3 a 4 golpes
+  vidaMaxima: 240, // uns 6 golpes de facão (versão 0.20.6; antes 140)
   dano: 12,
   velocidadeAndando: 1.3,
   velocidadeCorrendo: 4.2,
@@ -60,7 +78,23 @@ const REGRAS_DO_CACHORRO_DO_MATO = {
   tempoDeRecuperar: 0.7,
   raio: 0.4,
   fraquezas: { cortante: 1.25, perfurante: 1, contundente: 0.85 },
+  ataqueExtra: 'corrida',
+  chanceDoAtaqueExtra: 0.4, // por segundo, na distância certa
+  recargaDoAtaqueExtra: 5,
+  multiplicadorDoDanoDoExtra: 1.3,
+  tempoDeAvisoDoExtra: 0.65,
+  distanciaMinimaDaCorrida: 3.5,
+  distanciaMaximaDaCorrida: 7,
+  velocidadeDaCorrida: 8,
+  tempoMaximoDaCorrida: 1.1,
+  alcanceDaMordidaNaCorrida: 1.0,
+  carnesNoCorpo: [1, 2], // mínimo e máximo de carne crua no corpo
 };
+// Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
+const MULTIPLICADOR_DA_VISAO_COM_CHEFE = 0.5;
+const MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE = 0.6;
+const MULTIPLICADOR_DO_DESCANSO_COM_CHEFE = 2.5; // tempo parado depois de cada ataque
+const CHANCE_DO_EXTRA_COM_CHEFE = 0.3; // o ataque a mais sai bem menos
 
 // Cada tipo de mob: os números, o modelo e a pose (a IA é a mesma para todos)
 export const TIPOS_DE_MOB = {
@@ -90,15 +124,14 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
   }
   for (const mob of mobs) cena.add(mob.modelo);
 
-  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, y), soltarItens(tipos, x, z, y) }
+  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, y),
+  //   chefeEstaLutando (um chefe está brigando com o jogador: mobs mais calmos) }
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
     for (const mob of mobs) {
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
+      mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDesdeUltimoQuadro);
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
-      if (mob.carneParaSoltar) {
-        mob.carneParaSoltar = false;
-        contexto.soltarItens(['carne'], mob.x, mob.z, mob.modelo.position.y);
-      }
+      mob.corpo.atualizar(segundosDesdeUltimoQuadro);
     }
     separarMobs(mobs, contexto);
   }
@@ -112,9 +145,10 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
     return true;
   }
 
-  // Volta tudo ao começo (ao entrar de novo no mapa)
+  // Volta tudo ao começo (ao entrar de novo no mapa): os mortos levantam
   function reiniciar() {
     for (const mob of mobs) {
+      mob.corpo.esvaziar();
       if (mob.reaparece) {
         colocarMobEmCasa(mob, mob.casa.x, mob.casa.z, mob.casa.y);
         mudarDeEstado(mob, estadoPatrulhando);
@@ -155,7 +189,13 @@ function criarMob(tipo, x, z, y, opcoes) {
     empurraoZ: 0,
     podeSerAcertado: true,
     jaFugiu: false, // foge uma vez só por vida
-    carneParaSoltar: false,
+    ataqueAtual: 'bicada', // 'bicada' ou o ataque extra ('chute')
+    chute: 0, // pose do chute (0 a 1)
+    preparoDoChute: 0,
+    recargaDoExtra: 0,
+    direcaoDaCorridaX: 0,
+    direcaoDaCorridaZ: 1,
+    corpo: null, // corpo no chão depois de morrer (corpos.js)
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
@@ -187,7 +227,13 @@ function criarMob(tipo, x, z, y, opcoes) {
 
   };
   mob.modelo.rotation.y = mob.angulo;
+  mob.corpo = criarCorpo(modelo, regras.raio + 0.2, 0.5);
   return mob;
+}
+
+// Com um chefe brigando com o jogador, os mobs ficam mais calmos
+function medirVisao(mob, contexto) {
+  return mob.regras.distanciaDeVisao * (contexto.chefeEstaLutando ? MULTIPLICADOR_DA_VISAO_COM_CHEFE : 1);
 }
 
 function mudarDeEstado(mob, novoEstado) {
@@ -201,7 +247,7 @@ function mudarDeEstado(mob, novoEstado) {
 // Anda devagar entre pontos perto de casa, parando um pouco em cada um
 function estadoPatrulhando(mob, contexto, segundos) {
   const regras = mob.regras;
-  if (medirDistanciaAteOJogador(mob, contexto) < regras.distanciaDeVisao) {
+  if (medirDistanciaAteOJogador(mob, contexto) < medirVisao(mob, contexto)) {
     mudarDeEstado(mob, estadoPerseguindo);
     return;
   }
@@ -230,11 +276,25 @@ function estadoPatrulhando(mob, contexto, segundos) {
 function estadoPerseguindo(mob, contexto, segundos) {
   const regras = mob.regras;
   const distancia = medirDistanciaAteOJogador(mob, contexto);
-  if (distancia > regras.distanciaParaDesistir) {
+  const calmo = contexto.chefeEstaLutando;
+  if (distancia > regras.distanciaParaDesistir * (calmo ? MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE : 1)) {
     mudarDeEstado(mob, estadoPatrulhando);
     return;
   }
+  const chanceDoExtra = regras.chanceDoAtaqueExtra * (calmo ? CHANCE_DO_EXTRA_COM_CHEFE : 1);
+  // Cachorro: de longe, às vezes corre para morder de passagem
+  if (regras.ataqueExtra === 'corrida' && mob.recargaDoExtra <= 0
+    && distancia > regras.distanciaMinimaDaCorrida && distancia < regras.distanciaMaximaDaCorrida
+    && Math.random() < chanceDoExtra * segundos) {
+    mob.recargaDoExtra = regras.recargaDoAtaqueExtra;
+    mudarDeEstado(mob, estadoAvisandoACorrida);
+    return;
+  }
   if (distancia < regras.distanciaParaAtacar) {
+    // Seriema: às vezes o chute no lugar da bicada
+    const vaiChutar = regras.ataqueExtra === 'chute' && mob.recargaDoExtra <= 0 && Math.random() < chanceDoExtra;
+    mob.ataqueAtual = vaiChutar ? 'chute' : 'bicada';
+    if (vaiChutar) mob.recargaDoExtra = regras.recargaDoAtaqueExtra;
     mudarDeEstado(mob, estadoAvisando);
     return;
   }
@@ -243,14 +303,82 @@ function estadoPerseguindo(mob, contexto, segundos) {
 }
 
 // Para, mira no jogador, puxa o pescoço para trás e eriça o topete (o aviso do ataque)
+// No chute, agacha com as patas dobradas (o aviso é mais longo)
 function estadoAvisando(mob, contexto, segundos) {
   virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
   andar(mob, 0, 0, 0, segundos, contexto);
-  mob.aviso = Math.min(mob.tempoNoEstado / mob.regras.tempoDeAviso, 1);
+  const ehChute = mob.ataqueAtual === 'chute';
+  const tempoDeAviso = ehChute ? mob.regras.tempoDeAvisoDoExtra : mob.regras.tempoDeAviso;
+  const proporcao = Math.min(mob.tempoNoEstado / tempoDeAviso, 1);
+  if (ehChute) mob.preparoDoChute = proporcao;
+  else mob.aviso = proporcao;
   // Treme um pouco no fim do aviso
-  mob.modelo.position.x = mob.x + (mob.aviso > 0.7 ? Math.sin(mob.tempoNoEstado * 90) * 0.02 : 0);
+  mob.modelo.position.x = mob.x + (proporcao > 0.7 ? Math.sin(mob.tempoNoEstado * 90) * 0.02 : 0);
   posar(mob, segundos, 0);
-  if (mob.tempoNoEstado >= mob.regras.tempoDeAviso) mudarDeEstado(mob, estadoBicando);
+  if (proporcao >= 1) mudarDeEstado(mob, ehChute ? estadoChutando : estadoBicando);
+}
+
+// Chute da seriema: pula um pouco para a frente e chuta com as duas patas
+function estadoChutando(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDoChute, 1);
+  mob.preparoDoChute = 1 - proporcao;
+  mob.chute = Math.sin(proporcao * Math.PI * 0.5);
+  const frenteX = Math.sin(mob.angulo);
+  const frenteZ = Math.cos(mob.angulo);
+  moverMob(mob, frenteX, frenteZ, (regras.avancoDoChute / regras.tempoDoChute) * segundos, contexto);
+  // Pulinho: sobe e desce no meio do chute
+  mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z, mob.modelo.position.y) + Math.sin(proporcao * Math.PI) * 0.25;
+  if (!mob.jaBicou && proporcao >= 0.6) {
+    mob.jaBicou = true;
+    if (estaNaFrenteDoMob(mob, contexto, regras.alcanceDoChute)) {
+      contexto.ferirJogador(Math.round(regras.dano * regras.multiplicadorDoDanoDoExtra), mob.x, mob.z, 0.1, mob.modelo.position.y);
+    }
+  }
+  posar(mob, segundos, 0);
+  if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
+}
+
+// Corrida do cachorro: abaixa a frente e raspa as patas (o aviso), mirando no jogador
+function estadoAvisandoACorrida(mob, contexto, segundos) {
+  virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos * 2);
+  andar(mob, 0, 0, 0, segundos, contexto);
+  mob.aviso = Math.min(mob.tempoNoEstado / mob.regras.tempoDeAvisoDoExtra, 1);
+  mob.fasePasso += segundos * 12; // raspa as patas no lugar
+  posar(mob, segundos, 0.2);
+  if (mob.aviso >= 1) {
+    mob.direcaoDaCorridaX = Math.sin(mob.angulo);
+    mob.direcaoDaCorridaZ = Math.cos(mob.angulo);
+    mudarDeEstado(mob, estadoCorrendoParaMorder);
+  }
+}
+
+// Corre em linha reta (dá para sair do caminho) e morde quem passar perto, uma vez
+function estadoCorrendoParaMorder(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const xAntes = mob.x;
+  const zAntes = mob.z;
+  const distancia = regras.velocidadeDaCorrida * segundos;
+  moverMob(mob, mob.direcaoDaCorridaX * distancia, mob.direcaoDaCorridaZ * distancia, 1, contexto);
+  mob.fasePasso += distancia * PASSOS_POR_METRO;
+  mob.aviso = 0;
+  const pertoDoJogador = medirDistanciaAteOJogador(mob, contexto) < regras.alcanceDaMordidaNaCorrida + regras.raio;
+  mob.bicada = pertoDoJogador || mob.jaBicou ? Math.min(1, mob.bicada + segundos * 8) : 0;
+  if (!mob.jaBicou && pertoDoJogador) {
+    mob.jaBicou = true;
+    contexto.ferirJogador(Math.round(regras.dano * regras.multiplicadorDoDanoDoExtra), mob.x, mob.z, 0.12, mob.modelo.position.y);
+  }
+  posar(mob, segundos, 1);
+  const bateu = segundos > 0 && Math.hypot(mob.x - xAntes, mob.z - zAntes) < distancia * 0.3;
+  if (bateu || mob.tempoNoEstado >= regras.tempoMaximoDaCorrida) mudarDeEstado(mob, estadoRecuperando);
+}
+
+function estaNaFrenteDoMob(mob, contexto, alcance) {
+  const distanciaX = contexto.posicaoDoJogador.x - mob.x;
+  const distanciaZ = contexto.posicaoDoJogador.z - mob.z;
+  const distancia = Math.hypot(distanciaX, distanciaZ);
+  const cossenoDoAngulo = (distanciaX * Math.sin(mob.angulo) + distanciaZ * Math.cos(mob.angulo)) / (distancia || 1);
+  return distancia < alcance && cossenoDoAngulo > Math.cos(ANGULO_DA_BICADA);
 }
 
 // Bicada: o corpo avança um pouco e o pescoço é lançado para a frente
@@ -278,7 +406,9 @@ function estadoBicando(mob, contexto, segundos) {
 
 // Depois de bicar, fica parada um tempo, de bico baixo: a hora boa para bater
 function estadoRecuperando(mob, contexto, segundos) {
-  const proporcao = Math.min(mob.tempoNoEstado / mob.regras.tempoDeRecuperar, 1);
+  const tempoDeRecuperar = mob.regras.tempoDeRecuperar * (contexto.chefeEstaLutando ? MULTIPLICADOR_DO_DESCANSO_COM_CHEFE : 1);
+  const proporcao = Math.min(mob.tempoNoEstado / tempoDeRecuperar, 1);
+  mob.chute = Math.max(0, mob.chute - segundos * 4);
   mob.bicada = 1 - proporcao;
   andar(mob, 0, 0, 0, segundos, contexto);
   posar(mob, segundos, 0);
@@ -293,6 +423,8 @@ function estadoAtordoado(mob, contexto, segundos) {
   moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
   mob.aviso = 0;
   mob.bicada = 0;
+  mob.chute = 0;
+  mob.preparoDoChute = 0;
   posar(mob, segundos, 0);
   // Encolhe e estica rápido, como quem levou um tranco
   const tranco = Math.max(0, 1 - mob.tempoNoEstado / mob.tempoAtordoada);
@@ -325,12 +457,14 @@ function estadoFugindo(mob, contexto, segundos) {
   }
 }
 
-// Cai de lado, fica um instante no chão e some, deixando a carne
+// Cai de lado e fica no chão; o corpo guarda a carne crua (sai batendo nele)
 function estadoMorrendo(mob, contexto, segundos) {
   if (mob.podeSerAcertado) {
     mob.podeSerAcertado = false;
     mob.aviso = 0;
     mob.bicada = 0;
+    mob.chute = 0;
+    mob.preparoDoChute = 0;
     mob.modelo.scale.setScalar(1);
     mob.aoMorrer?.(mob);
   }
@@ -347,19 +481,19 @@ function estadoMorrendo(mob, contexto, segundos) {
   }
   mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z, mob.alturaDaQueda ??= mob.modelo.position.y) - 0.15 * tombo;
   if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
-    mob.modelo.visible = false;
-    mob.carneParaSoltar = true;
-    if (mob.reaparece) mudarDeEstado(mob, estadoEsperandoParaVoltar);
-    else guardarMob(mob);
+    if (!mob.reaparece) {
+      guardarMob(mob); // invocado por chefe: some
+      return;
+    }
+    const [minimo, maximo] = mob.regras.carnesNoCorpo || [1, 1];
+    const quantidade = minimo + Math.floor(Math.random() * (maximo - minimo + 1));
+    mob.corpo.encher(Array(quantidade).fill('carne'), mob.x, mob.z);
+    mudarDeEstado(mob, estadoMorto);
   }
 }
 
-// Escondida; depois de um tempo, aparece de novo em casa com a vida cheia
-function estadoEsperandoParaVoltar(mob) {
-  if (mob.tempoNoEstado < mob.regras.tempoParaReaparecer) return;
-  colocarMobEmCasa(mob, mob.casa.x, mob.casa.z, mob.casa.y);
-  mudarDeEstado(mob, estadoPatrulhando);
-}
+// Corpo caído no chão até o jogador sair do mapa (não renasce)
+function estadoMorto() {}
 
 // Mob guardado (escondido) esperando um chefe invocar
 function estadoGuardado() {}
@@ -390,6 +524,9 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.destino = null;
   mob.empurraoX = 0;
   mob.empurraoZ = 0;
+  mob.chute = 0;
+  mob.preparoDoChute = 0;
+  mob.recargaDoExtra = 0;
 }
 
 // Foge com pouca vida, mas uma vez só (depois da fuga, luta até o fim)
@@ -433,8 +570,9 @@ function virarPara(mob, direcaoX, direcaoZ, segundos) {
 // Suaviza a corrida até o valor pedido e aplica a pose
 function posar(mob, segundos, corridaDesejada) {
   mob.corrida += (corridaDesejada - mob.corrida) * (1 - Math.exp(-8 * segundos));
-  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
-  if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
+  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando && mob.estado !== estadoAvisandoACorrida) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
+  if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando && mob.estado !== estadoCorrendoParaMorder) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
+  if (mob.estado !== estadoAvisando && mob.estado !== estadoChutando) mob.preparoDoChute = Math.max(0, mob.preparoDoChute - segundos * 4);
   mob.posarModelo(mob.partes, mob);
 }
 

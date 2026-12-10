@@ -183,6 +183,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     limiteDoMapa: 0,
     obstaculos: [],
     mobsDoMapa: null,
+    chefeEstaLutando: false, // o chefe da missão está brigando com o jogador (mobs mais calmos)
     // Ataque do chefe acertou a área (x, z, raio): as árvores ali caem de uma vez (arvores.js)
     derrubarArvores(x, z, raio, origemX, origemZ) {
       mapa?.arvoresDoMapa?.derrubarNaArea(x, z, raio, origemX, origemZ);
@@ -198,10 +199,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
         tremerCamera(tremor);
       }
-    },
-    // Itens ganhos (carne dos mobs, partes do chefe): vão direto para a coleta
-    soltarItens(tipos) {
-      entregarItens(tipos);
     },
     tremerCamera,
   };
@@ -255,8 +252,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           if (Math.abs(posicao.x - arvore.x) < 1.1 && Math.abs(posicao.z - arvore.z) < 1.1) largarDaParede(jogador, combate);
         };
       }
-      if (novoMapa.chefe) {
-        const chefe = novoMapa.chefe;
+      // Chefes do mapa (o do bioma e o gigante do mob): número do dano e aviso de vitória
+      for (const chefe of Object.values(novoMapa.chefes || {})) {
         chefe.aoLevarGolpe = (dano) => {
           mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, 'leve');
         };
@@ -266,7 +263,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
           if (missao.tipo === 'chefe') avancarMissao(false);
         };
+        // Corpo no chão: cada golpe solta um item (corpos.js)
+        chefe.corpo.aoSoltarItens = (tipos) => entregarItens(tipos);
       }
+      for (const mob of novoMapa.mobsDoMapa.mobs) mob.corpo.aoSoltarItens = (tipos) => entregarItens(tipos);
       mapasCriados[idDoMapa] = novoMapa;
     }
     if (mapa) mapa.cena.remove(jogador.modelo);
@@ -282,10 +282,19 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
     // O chefe só aparece na missão de chefe (versão 0.20.2, decisão do dono) e no teste do
     // mapa do editor; nas outras ele fica escondido e parado
-    chefeDaMissao = mapa.chefe && (missao.tipo === 'chefe' || missao.id === 'testeDoMapa') ? mapa.chefe : null;
-    if (mapa.chefe) mapa.chefe.modelo.visible = Boolean(chefeDaMissao);
+    // Na missão de chefe, é o chefe dela (idDoChefe: o do bioma ou um gigante); no teste do mapa,
+    // o chefe do bioma. Os outros chefes do mapa ficam escondidos.
+    const chefesDoMapa = mapa.chefes || {};
+    chefeDaMissao = missao.tipo === 'chefe' ? chefesDoMapa[missao.idDoChefe] || null
+      : missao.id === 'testeDoMapa' ? mapa.chefe : null;
+    for (const chefe of Object.values(chefesDoMapa)) chefe.modelo.visible = chefe === chefeDaMissao;
     alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos, ...(mapa.arvoresDoMapa?.arvores || [])];
     if (chefeDaMissao) alvosDaMira.push(chefeDaMissao);
+    // Corpos no chão (mobs e o chefe): batendo neles saem os itens. Mira só de perto, como na coleta.
+    const corpos = mapa.mobsDoMapa.mobs.map((mob) => mob.corpo);
+    if (chefeDaMissao) corpos.push(chefeDaMissao.corpo);
+    for (const corpo of corpos) corpo.alcanceDaMira = ALCANCE_DA_MIRA_NA_COLETA;
+    alvosDaMira.push(...corpos);
     // A mira travada prefere chefe e mobs (combate.js); bonecos e pontos de coleta só se não houver nenhum
     for (const mob of mapa.mobsDoMapa.mobs) mob.temPrioridadeNaMira = true;
     if (chefeDaMissao) {
@@ -732,6 +741,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // ex.: teto da caverna some
       mapa.arvoresDoMapa?.atualizar(segundosDesdeUltimoQuadro, camera); // balanço e queda das árvores
+      // Brigando com o chefe, os mobs ficam mais calmos (mobs.js)
+      contextoDosInimigos.chefeEstaLutando = Boolean(chefeDaMissao?.estaLutando());
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       chefeDaMissao?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.pontosDeColeta.atualizar(segundosDesdeUltimoQuadro);

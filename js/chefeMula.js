@@ -1,6 +1,6 @@
 // Mula-sem-cabeça (GDD 12.3, Caatinga ★2): segundo chefe. Usa a mesma IA do Capelobo
-// (chefes.js: escolha do golpe pela posição, fúria, cansaço, partes que quebram, manca, foge e
-// dorme). Aqui fica só a FICHA dela: números, ataques, poses e os efeitos de fogo.
+// (chefes.js: escolha do golpe pela posição, fúria, cansaço, partes que quebram e manca com
+// pouca vida). Aqui fica só a FICHA dela: números, ataques, poses e os efeitos de fogo.
 //
 // Ataques:
 // - rolar: enrola como tatu-bola e rola em linha reta, quicando nas paredes (até 3 vezes).

@@ -18,7 +18,7 @@ import {
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMachucados } from './efeitosDoChefe.js';
-import { exportarModeloParaGlb, montarModeloDoArquivo } from './modelosEmArquivo.js';
+import { exportarModeloParaGlb, montarModeloDoArquivo, obterCenaDoModelo } from './modelosEmArquivo.js';
 
 const COR_DO_PELO = 0x5a4a3e; // marrom-acinzentado
 const COR_DO_PELO_CLARO = 0x8a7a68;
@@ -190,11 +190,25 @@ export const JUNTAS_OBRIGATORIAS_DO_CAPELOBO = [
   'pernaDireita', 'pernaEsquerda', 'joelhoDireito', 'joelhoEsquerdo', 'peDireito', 'peEsquerdo',
 ];
 
-// opcoes.cenaDoArquivo: modelo lido de um .glb (modelosEmArquivo.js); sem ela, o do código
+// opcoes.cenaDoArquivo: modelo lido de um .glb (botão Abrir .glb do visualizador).
+// Sem ela, usa modelos/capelobo.glb se existir (versão 0.20.5); se esse arquivo estiver com
+// defeito (ex.: falta junta), avisa no console e usa o modelo do código.
+// opcoes.usarModeloDoCodigo: ignora o arquivo (botão Baixar .glb e comparação no visualizador).
 export function criarModeloDoCapelobo(opcoes = {}) {
-  const montado = opcoes.cenaDoArquivo ? montarCapeloboDoArquivo(opcoes) : montarCapeloboPeloCodigo(opcoes);
-  return terminarCapelobo(montado, opcoes);
+  if (opcoes.cenaDoArquivo) return terminarCapelobo(montarCapeloboDoArquivo(opcoes), opcoes);
+  const cenaDaPasta = opcoes.usarModeloDoCodigo ? null : obterCenaDoModelo('capelobo');
+  if (cenaDaPasta) {
+    try {
+      const capelobo = terminarCapelobo(montarCapeloboDoArquivo({ ...opcoes, cenaDoArquivo: cenaDaPasta }), opcoes);
+      capelobo.vemDoArquivo = true; // o visualizador mostra de onde veio
+      return capelobo;
+    } catch (erro) {
+      console.warn('modelos/capelobo.glb com defeito, usando o modelo do código:', erro.message);
+    }
+  }
+  return terminarCapelobo(montarCapeloboPeloCodigo(opcoes), opcoes);
 }
+
 
 // Baixa o Capelobo do código como capelobo.glb (para editar no Blender)
 export function exportarCapelobo() {

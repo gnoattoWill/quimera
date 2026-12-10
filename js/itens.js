@@ -20,6 +20,9 @@ export const NOMES_DOS_ITENS = {
   pimentaDeCheiro: 'Pimenta-de-cheiro',
   engrenagem: 'Engrenagem de moinho',
   ferraduraEmBrasa: 'Ferradura em brasa', // parte da Mula-sem-cabeça (versão 0.20.1)
+  // Chefes gigantes (versão 0.20.6): viram armas e armaduras no futuro
+  penaDeSeriemaGigante: 'Pena gigante',
+  presaDeCachorroGigante: 'Presa gigante',
 };
 
 // Ingredientes: o id é o mesmo do material no inventário.

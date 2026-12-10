@@ -7,6 +7,9 @@
 //   modelo do código: material toon de 2 tons pela cor, contorno preto em cada peça e cada peça
 //   presa direto na sua junta. Quem usa (ex.: capelobo.js) acha as juntas pelo nome.
 //
+// - carregarModelosEmArquivo / obterCenaDoModelo (versão 0.20.5): no começo do jogo, lê os .glb
+//   da pasta modelos/ (os que existirem); sem o arquivo, o modelo do código é usado.
+//
 // Regras para editar no Blender: MODELAGEM.md, seção 10.
 import * as THREE from 'three';
 import { GLTFExporter } from '../lib/addons/exporters/GLTFExporter.js';
@@ -22,6 +25,33 @@ const AFASTAMENTO_PADRAO_DA_FOLHA = 0.006;
 // O Blender põe ".001", ".002" no fim de nomes repetidos: tira isso
 function limparNome(nome) {
   return (nome || '').replace(/\.\d{3}$/, '');
+}
+
+// Modelos que o jogo procura na pasta modelos/ (o que não existir fica com o do código)
+const ARQUIVOS_DOS_MODELOS = { capelobo: './modelos/capelobo.glb' };
+const TEMPO_MAXIMO_DE_CARREGAMENTO = 8000; // ms: rede lenta não trava a abertura do jogo
+const cenasCarregadas = {}; // id → cena do arquivo (molde; cada uso pega uma cópia)
+
+// Chamado uma vez no começo (principal.js). Nunca falha: arquivo que não existe ou com
+// defeito só deixa o modelo do código no lugar.
+export function carregarModelosEmArquivo() {
+  const carregamentos = Object.entries(ARQUIVOS_DOS_MODELOS).map(([id, endereco]) =>
+    fetch(endereco)
+      .then((resposta) => (resposta.ok ? resposta.arrayBuffer() : null))
+      .then((dados) => dados && lerArquivoGlb(dados))
+      .then((cena) => { if (cena) cenasCarregadas[id] = cena; })
+      .catch((erro) => console.warn('Modelo ' + endereco + ' não carregou:', erro.message)));
+  const limite = new Promise((resolver) => setTimeout(resolver, TEMPO_MAXIMO_DE_CARREGAMENTO));
+  return Promise.race([Promise.all(carregamentos), limite]);
+}
+
+// Cópia da cena do arquivo para montar um modelo (ou null se não há arquivo)
+export function obterCenaDoModelo(id) {
+  return cenasCarregadas[id] ? cenasCarregadas[id].clone(true) : null;
+}
+
+export function obterEnderecoDoModelo(id) {
+  return ARQUIVOS_DOS_MODELOS[id];
 }
 
 // ---------- Ida: do código para o .glb ----------

@@ -18,7 +18,7 @@ const COR_DAS_PENAS = 0x8a7a62; // cinza-pardo
 const COR_DA_BARRIGA = 0xd8c8a0;
 const COR_DA_CAUDA = 0x3a2e28;
 const COR_DO_BICO_E_PERNAS = 0xd8402a; // vermelho forte, marca da seriema
-const COR_DO_OLHO = 0xffd23a;
+export const COR_DO_OLHO = 0xffd23a;
 const COR_DA_PUPILA = 0x14101a;
 const COR_DO_LATAO = 0xc8963a;
 
@@ -185,24 +185,27 @@ export function criarModeloDaSeriema(opcoes = {}) {
 // - corrida: 0 parada, 1 correndo;
 // - aviso: 0 a 1, pescoço puxado para trás e topete eriçado antes da bicada;
 // - bicada: 0 a 1, pescoço e corpo lançados para a frente.
-export function posarSeriema(partes, { fasePasso = 0, corrida = 0, aviso = 0, bicada = 0 }) {
+// preparoDoChute / chute (versão 0.20.6): agacha com as patas dobradas e chuta com as duas
+// para a frente, o corpo jogado para trás. coice (seriema gigante): as duas patas para trás.
+export function posarSeriema(partes, { fasePasso = 0, corrida = 0, aviso = 0, bicada = 0, preparoDoChute = 0, chute = 0, coice = 0 }) {
   const balanco = Math.sin(fasePasso);
-  const abertura = 0.25 + 0.45 * corrida;
+  const abertura = (0.25 + 0.45 * corrida) * (1 - Math.max(chute, coice));
 
-  partes.pernaDireita.rotation.x = balanco * abertura;
-  partes.pernaEsquerda.rotation.x = -balanco * abertura;
+  partes.pernaDireita.rotation.x = balanco * abertura + 0.5 * preparoDoChute - 1.3 * chute + 0.9 * coice;
+  partes.pernaEsquerda.rotation.x = -balanco * abertura + 0.5 * preparoDoChute - 1.1 * chute + 0.9 * coice;
   // Joelho de ave: dobra para trás quando a perna sobe
-  partes.canelaDireita.rotation.x = -0.2 - Math.max(0, -balanco) * 0.9 * (0.4 + corrida);
-  partes.canelaEsquerda.rotation.x = -0.2 - Math.max(0, balanco) * 0.9 * (0.4 + corrida);
+  partes.canelaDireita.rotation.x = -0.2 - Math.max(0, -balanco) * 0.9 * (0.4 + corrida) * (1 - chute) - 1.0 * preparoDoChute + 0.15 * chute;
+  partes.canelaEsquerda.rotation.x = -0.2 - Math.max(0, balanco) * 0.9 * (0.4 + corrida) * (1 - chute) - 1.0 * preparoDoChute + 0.15 * chute;
 
   // Corpo sobe e desce a cada passo e inclina para a frente correndo
-  partes.corpo.position.y = ALTURA_DO_QUADRIL + 0.08 + Math.abs(Math.cos(fasePasso)) * 0.03 * (0.5 + corrida) - 0.06 * aviso;
-  partes.corpo.rotation.x = 0.12 * corrida - 0.15 * aviso + 0.25 * bicada;
+  partes.corpo.position.y = ALTURA_DO_QUADRIL + 0.08 + Math.abs(Math.cos(fasePasso)) * 0.03 * (0.5 + corrida) - 0.06 * aviso
+    - 0.12 * preparoDoChute;
+  partes.corpo.rotation.x = 0.12 * corrida - 0.15 * aviso + 0.25 * bicada - 0.5 * chute + 0.15 * preparoDoChute + 0.45 * coice;
 
   // Cabeça de ave: vai e volta com o passo; no aviso puxa para trás, na bicada é lançada
   partes.pescoco.rotation.x = 0.25 + Math.cos(fasePasso * 2) * 0.1 * (0.3 + corrida) - 0.75 * aviso + 1.1 * bicada;
   partes.cabeca.rotation.x = 0.35 * aviso - 0.5 * bicada;
-  partes.topete.rotation.x = -0.6 * aviso;
-  partes.topete.scale.setScalar(1 + 0.4 * aviso);
+  partes.topete.rotation.x = -0.6 * Math.max(aviso, preparoDoChute);
+  partes.topete.scale.setScalar(1 + 0.4 * Math.max(aviso, preparoDoChute));
   partes.cauda.rotation.x = 0.15 * corrida + 0.4 * aviso;
 }

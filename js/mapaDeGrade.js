@@ -20,6 +20,8 @@ import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
 import { criarMula } from './chefeMula.js';
+import { criarSeriemaGigante } from './chefeSeriemaGigante.js';
+import { criarCachorroGigante } from './chefeCachorroGigante.js';
 import { criarPontosDeColeta } from './materiais.js';
 import { criarArvores } from './arvores.js';
 import { criarDecoracaoDaCaatinga } from './decoracaoDaCaatinga.js';
@@ -43,6 +45,11 @@ const ESPESSURA_DO_CONTORNO_DO_CENARIO = 0.04;
 const QUANTIDADE_DE_MOBS_PARA_INVOCAR = 2;
 // Cada ponto de chefe (gradeDoMapa.js, ehChefe) e quem cria aquele chefe
 const CRIADORES_DOS_CHEFES = { capelobo: criarCapelobo, mula: criarMula };
+// Chefe gigante de cada mob (versão 0.20.6): aparece no mesmo ponto do chefe, só na missão dele
+const GIGANTES_DOS_MOBS = {
+  seriema: { id: 'seriemaGigante', criar: criarSeriemaGigante },
+  cachorroDoMato: { id: 'cachorroGigante', criar: criarCachorroGigante },
+};
 const DISTANCIA_MAXIMA_PARA_ACHAR_LUGAR = 12; // quadradinhos
 // Dentro da caverna: o teto some e a luz diminui
 const CLARIDADE_DENTRO_DA_CAVERNA = 0.12;
@@ -209,6 +216,12 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const tipoDoChefe = Object.keys(CRIADORES_DOS_CHEFES).find((tipo) => pontosDoTipo(tipo).length > 0);
   const lugarDoChefe = tipoDoChefe && pontosDoTipo(tipoDoChefe)[0];
   const chefe = lugarDoChefe ? CRIADORES_DOS_CHEFES[tipoDoChefe](cena, lugarDoChefe[0], lugarDoChefe[1], OPCOES_DOS_MAPAS) : null;
+  // Todos os chefes do mapa pelo id da missão (idDoChefe): o do bioma e o gigante do mob.
+  // A tela de missão mostra só o da missão e esconde os outros.
+  const chefes = {};
+  if (chefe) chefes[tipoDoChefe] = chefe;
+  const gigante = GIGANTES_DOS_MOBS[tipoDoMob];
+  if (lugarDoChefe && gigante) chefes[gigante.id] = gigante.criar(cena, lugarDoChefe[0], lugarDoChefe[1], OPCOES_DOS_MAPAS);
 
   // Luz (claridade 1 = fora da caverna) e teto: dentro da caverna o teto some
   function aplicarClaridade(valor) {
@@ -236,13 +249,14 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     armadilhas: [],
     mobsDoMapa,
     pontosDeColeta,
-    chefe,
+    chefe, // o chefe do bioma (Capelobo, Mula)
+    chefes, // { capelobo, seriemaGigante } etc.
     arvoresDoMapa, // null se o mapa não tem árvores (arvores.js)
     nivelDaAgua: relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0, // superfície da água (pisadas e respingos)
     // Toda vez que o jogador entra: chefe de pé, mobs de volta, teto das cavernas inteiro
     reiniciar() {
       mobsDoMapa.reiniciar();
-      chefe?.reiniciar();
+      for (const chefeDoMapa of Object.values(chefes)) chefeDoMapa.reiniciar();
       arvoresDoMapa?.reiniciar();
       decoracaoDoBioma?.reiniciar();
       aplicarClaridade(1);
