@@ -13,13 +13,13 @@
 // Comer o prato e forjar um facão tocam uma cutscene (cutscenes.js, pela tela do HUB).
 
 import { obterSaveAtual, forjarArmaNova, melhorarArma, consertarArma, equiparArma, cozinharPrato, contarIngredientes } from './save.js';
-import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos } from './itens.js';
+import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos, descreverEfeitosEmPalavras } from './itens.js';
 import {
   TIPOS_DE_ARMA, RARIDADES, calcularDanoDaArma, calcularCustoDaMelhoria, escreverNomeDaArma, temMateriais, temAlgumMaterial,
   descreverArma, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada, calcularCustoDoConserto,
 } from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, escreverEstrelas, estaLiberada, contarMissoesCompletas, contarQuantasFaltamParaLiberar } from './missoes.js';
+import { DIFICULDADES, escreverEstrelas, estaLiberada } from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois de escrito
@@ -496,7 +496,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       }
       pratoMontado.length = 0;
       esconderParaACutscene();
-      aoComerPrato(ingredientes, descreverEfeitos(ingredientes).join('  '), () => {
+      aoComerPrato(ingredientes, descreverEfeitosEmPalavras(ingredientes).join('   '), () => {
         listaDoNpc.hidden = false;
         mostrarPrato('Bom apetite!');
       });
@@ -513,25 +513,16 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   // ---------- Quadro de missões (GDD 8) ----------
 
-  // O quadro (versão 0.20.2, decisão do dono): uma PASTA por dificuldade (★, ★★, ★★★...) com
-  // quantas missões já foram feitas, e o editor de mapa embaixo. Pasta trancada (🔒) até
-  // completar mais da metade da anterior. A lista é refeita toda vez (o save muda).
+  // O quadro (versão 0.20.2, decisão do dono): uma PASTA por dificuldade ("Missões ★★") e o
+  // editor de mapa embaixo. Pasta trancada não aparece (versão 0.20.3) até completar mais da
+  // metade da anterior. A lista é refeita toda vez (o save muda).
   function mostrarQuadro() {
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
     const botoes = [];
     DIFICULDADES.forEach((dificuldade, indice) => {
-      if (dificuldade.missoes.length === 0) return; // sem missões ainda: não aparece
-      const feitas = contarMissoesCompletas(dificuldade, missoesCompletas);
-      const titulo = '📁 ' + escreverEstrelas(dificuldade.estrelas) + ' ' + dificuldade.bioma + '  ' + feitas + '/' + dificuldade.missoes.length;
-      if (estaLiberada(indice, missoesCompletas)) {
-        botoes.push(criarBotao(titulo, () => mostrarPastaDeMissoes(indice)));
-      } else {
-        const anterior = DIFICULDADES[indice - 1];
-        const faltam = contarQuantasFaltamParaLiberar(anterior, missoesCompletas);
-        botoes.push(criarBotao('🔒 ' + escreverEstrelas(dificuldade.estrelas) + ' ' + dificuldade.bioma, () => {
-          falar('Complete mais ' + faltam + (faltam === 1 ? ' missão' : ' missões') + ' da ' + escreverEstrelas(anterior.estrelas) + ' para liberar esta pasta.');
-        }, ' emBreve'));
-      }
+      // Sem missões ainda ou trancada: a pasta nem aparece (versão 0.20.3, decisão do dono)
+      if (dificuldade.missoes.length === 0 || !estaLiberada(indice, missoesCompletas)) return;
+      botoes.push(criarBotao('Missões ' + escreverEstrelas(dificuldade.estrelas), () => mostrarPastaDeMissoes(indice)));
     });
     botoes.push(criarBotao('🧱 Editor de mapa', () => {
       fechar();

@@ -16,7 +16,6 @@ import { animarPersonagem, aplicarPoseCarregado, aplicarPoseNoAr, somarPoseAgach
 import { mesaDoCozinheiro } from './lugaresDoHub.js';
 import { obterMaterial, definirExpressao } from './personagem.js';
 import { criarPecaPorAneis, anelRedondo } from './geometriaFacetada.js';
-import { INGREDIENTES } from './itens.js';
 import { obterMiniaturaDoItem } from './miniaturasDosItens.js';
 
 const camada = document.getElementById('camadaDaCutscene');
@@ -36,9 +35,10 @@ function reiniciarAnimacao(elemento, classe) {
 // Mostra o ícone grande e o texto do meio, com a animação de "pulo"
 function mostrarDestaque(icone, texto, detalhe) {
   iconeGrande.textContent = icone;
+  const temIcone = Boolean(icone); // sem ícone: só o texto (cutscene do Cozinheiro)
   textoDaCutscene.textContent = texto;
   detalheDaCutscene.textContent = detalhe;
-  iconeGrande.hidden = false;
+  iconeGrande.hidden = !temIcone;
   textoDaCutscene.hidden = false;
   detalheDaCutscene.hidden = !detalhe;
   reiniciarAnimacao(iconeGrande, 'pulando');
@@ -129,7 +129,7 @@ const posicaoGuardada = new THREE.Vector3();
 // O Cozinheiro mexe a panela e cada ingrediente do prato cai nela, um depois do outro. Depois o
 // personagem senta na cadeira da mesa da barraca (lugaresDoHub.js) e come a sopa de colher,
 // abrindo a boca a cada colherada; a câmera chega perto da mesa e o "Nham!" com os efeitos
-// aparece embaixo. textoDosEfeitos: ex.: "❤️ +60 ⚔️ +25%".
+// aparece embaixo (sem emojis). textoDosEfeitos: ex.: "Vida +60   Dano +25%".
 export function criarCenaDeComerPrato({ cozinheiro, jogador, camera, idsDosIngredientes, textoDosEfeitos, aoTerminar }) {
   let sentou = false;
   let mostrouONham = false;
@@ -188,16 +188,16 @@ export function criarCenaDeComerPrato({ cozinheiro, jogador, camera, idsDosIngre
       // Na primeira chamada, prepara os ingredientes caindo (cada um com um atraso no CSS)
       if (tempo > 0 && ingredientesCaindo.childElementCount === 0 && !sentou) {
         idsDosIngredientes.forEach((idDoIngrediente, indice) => {
-          // Miniatura do modelo 3D do ingrediente (o emoji só se não houver)
+          // Miniatura do modelo 3D do ingrediente (sem emoji: sem miniatura, não cai nada)
           const imagem = obterMiniaturaDoItem(idDoIngrediente);
-          const icone = document.createElement(imagem ? 'img' : 'span');
-          if (imagem) icone.src = imagem;
-          else icone.textContent = INGREDIENTES[idDoIngrediente].icone;
+          if (!imagem) return;
+          const icone = document.createElement('img');
+          icone.src = imagem;
           icone.style.animationDelay = (0.1 + indice * 0.28) + 's';
           icone.style.left = (38 + indice * 12) + '%';
           ingredientesCaindo.append(icone);
         });
-        mostrarDestaque('🥘', 'Mexendo...', '');
+        mostrarDestaque('', 'Mexendo...', '');
       }
       if (tempo < MOMENTO_DO_PRATO_PRONTO) {
         cozinheiro.aplicarAcao('mexer', tempo);
@@ -207,7 +207,7 @@ export function criarCenaDeComerPrato({ cozinheiro, jogador, camera, idsDosIngre
       if (!mostrouONham && tempo >= MOMENTO_DO_NHAM) {
         mostrouONham = true;
         camada.classList.add('textoEmbaixo'); // o personagem comendo fica visível no meio
-        mostrarDestaque('🍲', 'Nham!', textoDosEfeitos);
+        mostrarDestaque('', 'Nham!', textoDosEfeitos);
       }
       // Comendo: pose sentada (por cima da animação normal) e a boca abre a cada colherada
       const colherNaBoca = aplicarPoseSentadoComendo(jogador.juntas, tempo - MOMENTO_DO_PRATO_PRONTO);
