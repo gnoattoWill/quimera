@@ -1,6 +1,8 @@
 // Chefes (GDD 12.1): cada chefe é uma máquina de estados, um estado por função.
 // IA inspirada nos monstros grandes de caçada: o chefe escolhe o golpe pela POSIÇÃO do jogador,
-// tem HUMORES (fúria e cansaço), PARTES do corpo que quebram, e com pouca vida manca, foge e dorme.
+// tem HUMORES (fúria e cansaço), PARTES do corpo que quebram, e com pouca vida manca.
+// A fuga e o sono com pouca vida saíram na versão 0.20.6 (decisão do dono): luta até o fim.
+// Derrotado, o corpo fica no chão e as partes só saem batendo nele (corpos.js, versão 0.20.6).
 //
 // Fichas (versão 0.20.1): a IA é uma só para todos os chefes. O que muda de um para o outro
 // (números, modelo, ataques, pesos da escolha, poses do aviso, partes que caem) fica na FICHA
@@ -14,9 +16,8 @@
 //                                   │  │  ├──── recuperando ◀──────────────────────────────┤
 //                                   │  │  └──── preso (garras cravadas no chão) ◀───────────┘ (garrada)
 //                                   │  ├── virando / aproximando (ações sem golpe)
-//                                   │  └── rugindo (entra em fúria; também ao acordar)
-//                                   └──▶ fugindo ──▶ dormindo ──acorda──▶ rugindo
-//   vida zerada ▶ derrotado (cai e deixa partes)
+//                                   │  └── rugindo (entra em fúria)
+//   vida zerada ▶ derrotado (cai; o corpo fica com as partes, que saem batendo nele)
 //
 // Sem barra de vida: o jogador lê o corpo do chefe (machucados, olhos vermelhos na fúria,
 // baba no cansaço, manca com pouca vida, partes quebradas).
@@ -25,7 +26,8 @@
 import * as THREE from 'three';
 import { criarModeloDoCapelobo, posarCapelobo, ALCANCE_DA_LINGUA } from './capelobo.js';
 import { manterDentroDoMapa } from './jogador.js';
-import { obterAlturaDoChao, acharDirecaoDoCaminho, acharLugarMaisLongeAlcancavel } from './terreno.js';
+import { obterAlturaDoChao, acharDirecaoDoCaminho } from './terreno.js';
+import { criarCorpo } from './corpos.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 import {
   criarHumores, reiniciarHumores, estaFurioso, estaCansado, verificarGatilhoDaFuria, comecarFuria,
@@ -152,7 +154,6 @@ const MOMENTO_DO_RUGIDO = 0.35; // quando o rugido sai (a câmera treme)
 const TREMOR_DO_RUGIDO = 0.35;
 // Ofego/baba: respirações por segundo e uma nuvem de bafo a cada uma
 const RESPIRACOES_POR_SEGUNDO_CANSADO = 2.2;
-const RESPIRACOES_POR_SEGUNDO_DORMINDO = 0.35;
 const SUAVIDADE_DO_CANSACO = 3; // quão rápido entra na pose de cansado
 
 // ---------- Partes do corpo (partesDoChefe.js) ----------
@@ -169,20 +170,10 @@ const GARRAS_POR_PARTE_QUEBRADA = 1; // cada parte quebrada rende +1 garra no fi
 // ---------- Vida baixa ----------
 const PROPORCAO_DE_VIDA_MANCANDO = 0.25; // abaixo disso manca
 const MULTIPLICADOR_DA_VELOCIDADE_MANCANDO = 0.65;
-const PROPORCAO_DE_VIDA_PARA_FUGIR = 0.25; // foge uma vez
-const PROPORCAO_DE_VIDA_PARA_DORMIR = 0.12; // foge e dorme (uma vez)
-const VELOCIDADE_DA_FUGA = 3.2;
-const TEMPO_MAXIMO_DA_FUGA = 12;
-const DISTANCIA_PARA_CHEGAR_NA_FUGA = 1.2;
-const TEMPO_PARA_DEITAR = 0.8;
-const REGENERACAO_DORMINDO_POR_SEGUNDO = 0.015; // 1,5% da vida máxima por segundo
-const VIDA_MAXIMA_RECUPERADA_DORMINDO = 0.3; // acorda ao chegar em 30% da vida...
-const TEMPO_MAXIMO_DORMINDO = 20; // ...ou depois de 20 s
-const MULTIPLICADOR_DO_GOLPE_NO_SONO = 2; // o golpe que acorda dá dano dobrado
 
 // ---------- Derrota ----------
 const DURACAO_DA_QUEDA = 0.8;
-const MOMENTO_DE_SOLTAR_AS_PARTES = 1.0;
+const MOMENTO_DE_SOLTAR_AS_PARTES = 1.0; // o corpo fica com as partes a partir daqui
 const PASSOS_POR_METRO = 2.2; // passada (a ficha pode trocar)
 
 // ======================================================================
@@ -196,6 +187,8 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
   const { modelo, partes, machucados, mostrarFuria, mostrarParteQuebrada } = ficha.criarModelo(opcoes);
   cena.add(modelo);
   const bafo = criarBafo(cena);
+  // Corpo no chão depois da derrota: as partes saem batendo nele
+  const corpo = criarCorpo(modelo, ficha.regras.raio, ficha.regras.alturaDoNumero * 0.4);
   const nomesDosAtaques = Object.keys(ficha.ataques);
   const regrasDosHumores = ficha.regrasDosHumores || REGRAS_DOS_HUMORES;
 
@@ -208,6 +201,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     regrasDosHumores,
     modelo,
     partes,
+    corpo,
     casa: { x, z },
     x,
     z,
@@ -244,13 +238,6 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     garradaVaiFalhar: false,
     // Vida baixa
     estaMancando: false,
-    jaFugiu: false,
-    jaDormiu: false,
-    querFugir: false,
-    querDormir: false,
-    vaiDormirNaChegada: false,
-    destinoDaFuga: { x: 0, z: 0 },
-    vidaAoDormir: 0,
     // Ofego e baba
     cansaco: 0, // 0 a 1, suavizado (para a pose de cansado entrar aos poucos)
     tempoDoOfego: 0,
@@ -263,11 +250,9 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     // tipoDeDano: multiplica pelas fraquezas. Perfurante atravessa metade da proteção do couro.
     receberGolpe(dano, frenteX, frenteZ, forca = 0, tipoDeDano = 'cortante') {
       if (!chefe.podeSerAcertado) return;
-      const estavaDormindo = chefe.estado === estadoDormindo;
       let protecao = chefe.estado.ehVulneravel ? 1 : regras.proporcaoDoDanoProtegido;
       if (tipoDeDano === 'perfurante') protecao += (1 - protecao) * PERFURANTE_ATRAVESSA_A_PROTECAO;
-      const multiplicadorDoSono = estavaDormindo ? MULTIPLICADOR_DO_GOLPE_NO_SONO : 1;
-      const danoReal = Math.round(dano * protecao * (regras.fraquezas[tipoDeDano] ?? 1) * multiplicadorDoSono);
+      const danoReal = Math.round(dano * protecao * (regras.fraquezas[tipoDeDano] ?? 1));
       chefe.vida -= danoReal;
       chefe.tranco = 0.6 + 0.4 * forca;
       atualizarMachucados(chefe, machucados);
@@ -275,7 +260,9 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
 
       // A parte do corpo que levou o golpe
       const nomeDaParte = acharParteAtingida(chefe.angulo, frenteX, frenteZ, COSSENO_DA_FRENTE, COSSENO_DE_TRAS);
-      const quebrou = registrarDanoNaParte(chefe.partesDoCorpo[nomeDaParte], danoReal, tipoDeDano, ficha.regrasDasPartes[nomeDaParte]);
+      // Chefe sem aquela parte (ex.: os gigantes não têm partes que quebram): nada quebra
+      const parte = chefe.partesDoCorpo[nomeDaParte];
+      const quebrou = parte && registrarDanoNaParte(parte, danoReal, tipoDeDano, ficha.regrasDasPartes[nomeDaParte]);
       if (quebrou) {
         mostrarParteQuebrada(nomeDaParte, true);
         chefe.tremorPendente = TREMOR_DA_PARTE_QUEBRANDO;
@@ -285,23 +272,19 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
         mudarDeEstado(chefe, estadoDerrotado);
         return;
       }
-      // Humores e vida baixa (acontecem quando ele voltar a perseguir)
+      // Fúria (acontece quando ele voltar a perseguir)
       const proporcaoDeVida = chefe.vida / chefe.vidaMaxima;
       verificarGatilhoDaFuria(chefe.humores, 1 - proporcaoDeVida, regrasDosHumores);
-      if (!chefe.jaDormiu && proporcaoDeVida <= PROPORCAO_DE_VIDA_PARA_DORMIR) chefe.querDormir = true;
-      else if (!chefe.jaFugiu && proporcaoDeVida <= PROPORCAO_DE_VIDA_PARA_FUGIR) chefe.querFugir = true;
 
       if (!chefe.viuOJogador) {
         chefe.viuOJogador = true;
         mudarDeEstado(chefe, estadoPerseguindo);
       }
-      if (estavaDormindo) mudarDeEstado(chefe, estadoRugindo); // acorda rugindo
     },
 
     atualizar(segundosDesdeUltimoQuadro, contexto) {
       const humores = chefe.humores;
-      const estaLutando = chefe.viuOJogador && !chefe.foiDerrotado
-        && chefe.estado !== estadoFugindo && chefe.estado !== estadoDormindo;
+      const estaLutando = chefe.estaLutando();
       atualizarHumores(humores, segundosDesdeUltimoQuadro, estaLutando, regrasDosHumores);
       chefe.estaMancando = !chefe.foiDerrotado && chefe.vida <= chefe.vidaMaxima * PROPORCAO_DE_VIDA_MANCANDO;
       // Fúria acelera e cansaço atrasa o tempo do chefe: anda, vira e ataca nesse ritmo.
@@ -329,8 +312,14 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       chefe.tranco = Math.max(0, chefe.tranco - segundosDesdeUltimoQuadro * 5);
       modelo.scale.set(1 + 0.06 * chefe.tranco, 1 - 0.08 * chefe.tranco, 1 + 0.06 * chefe.tranco);
       ofegar(chefe, bafo, segundosDesdeUltimoQuadro);
-      if (chefe.estaMancando && chefe.estado !== estadoDormindo) chefe.pose.manca = 1;
+      if (chefe.estaMancando) chefe.pose.manca = 1;
       ficha.posar(partes, chefe.pose, chefe);
+      corpo.atualizar(segundosDesdeUltimoQuadro);
+    },
+
+    // Está brigando com o jogador agora? (os mobs ficam mais calmos enquanto isso)
+    estaLutando() {
+      return chefe.viuOJogador && !chefe.foiDerrotado;
     },
 
     // Volta ao começo (toda vez que o jogador entra na arena)
@@ -356,10 +345,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       chefe.pausaAteAtacar = 0;
       chefe.tremorPendente = 0;
       chefe.estaMancando = false;
-      chefe.jaFugiu = false;
-      chefe.jaDormiu = false;
-      chefe.querFugir = false;
-      chefe.querDormir = false;
+      corpo.esvaziar();
       for (const nome of nomesDosAtaques) chefe.recargas[nome] = 0;
       ficha.reiniciar?.(chefe);
       mudarDeEstado(chefe, estadoPatrulhando);
@@ -380,23 +366,22 @@ function atualizarMachucados(chefe, machucados) {
 // marcam os estados delas do mesmo jeito).
 
 // Cansado: pose caída, peito subindo e descendo rápido e uma nuvem de bafo (baba) a cada
-// respiração. Dormindo: respiração lenta, uma nuvem de vez em quando.
+// respiração.
 const posicaoDaBoca = new THREE.Vector3();
 const direcaoDaBoca = new THREE.Vector3();
 const quaternionDaCabeca = new THREE.Quaternion();
 function ofegar(chefe, bafo, segundos) {
-  const estaDormindo = chefe.estado === estadoDormindo;
-  const estaOfegando = estaCansado(chefe.humores) && !chefe.foiDerrotado && !estaDormindo;
+  const estaOfegando = estaCansado(chefe.humores) && !chefe.foiDerrotado;
   chefe.cansaco += ((estaOfegando ? 1 : 0) - chefe.cansaco) * (1 - Math.exp(-SUAVIDADE_DO_CANSACO * segundos));
   atualizarBafo(bafo, segundos);
-  if (chefe.cansaco < 0.05 && !estaDormindo) return;
-  chefe.tempoDoOfego += segundos * (estaDormindo ? RESPIRACOES_POR_SEGUNDO_DORMINDO : RESPIRACOES_POR_SEGUNDO_CANSADO);
+  if (chefe.cansaco < 0.05) return;
+  chefe.tempoDoOfego += segundos * RESPIRACOES_POR_SEGUNDO_CANSADO;
   const fase = chefe.tempoDoOfego * Math.PI * 2;
-  chefe.pose.cansaco = Math.max(chefe.cansaco, estaDormindo ? 0.6 : 0);
+  chefe.pose.cansaco = chefe.cansaco;
   chefe.pose.faseDoOfego = fase;
   // Uma nuvem por respiração, quando o peito esvazia (o ar sai pela boca)
   const respiracoes = Math.floor(fase / (Math.PI * 2) + 0.25);
-  if ((estaOfegando || estaDormindo) && respiracoes > chefe.respiracoesDadas) {
+  if (estaOfegando && respiracoes > chefe.respiracoesDadas) {
     chefe.ficha.acharBoca(chefe.partes, posicaoDaBoca, direcaoDaBoca, quaternionDaCabeca);
     soltarNuvem(bafo, posicaoDaBoca, direcaoDaBoca);
   }
@@ -512,14 +497,10 @@ function estadoPatrulhando(chefe, contexto, segundos) {
   chefe.pose.corrida = 0.3;
 }
 
-// O "centro" da luta: decide o que fazer. Primeiro o que ficou pendente (dormir, fugir, rugir);
+// O "centro" da luta: decide o que fazer. Primeiro o que ficou pendente (rugir);
 // depois, sem pausa, escolhe a ação pela posição do jogador; senão vai atrás dele.
 function estadoPerseguindo(chefe, contexto, segundos) {
   const regras = chefe.regras;
-  if (chefe.querDormir || chefe.querFugir) {
-    comecarFuga(chefe, contexto);
-    return;
-  }
   if (chefe.humores.querRugir) {
     mudarDeEstado(chefe, estadoRugindo);
     return;
@@ -843,7 +824,7 @@ function posarRecuperandoDoCapelobo(chefe, proporcao) {
 }
 
 // Rugido: fica em pé, estufa o peito e ruge (a câmera treme). Se passou de um limiar de vida,
-// entra em fúria. Também ruge ao acordar.
+// entra em fúria.
 function estadoRugindo(chefe, contexto, segundos) {
   const tempo = chefe.tempoNoEstado;
   virarPara(chefe, contexto.posicaoDoJogador.x - chefe.x, contexto.posicaoDoJogador.z - chefe.z, segundos);
@@ -859,51 +840,8 @@ function estadoRugindo(chefe, contexto, segundos) {
   if (tempo >= DURACAO_DO_RUGIDO) voltarAPerseguir(chefe, 0.3);
 }
 
-// Começa a fugir para o lugar alcançável mais longe do jogador (decisão do dono: sem ninho fixo)
-const lugarDaFuga = { x: 0, z: 0 };
-function comecarFuga(chefe, contexto) {
-  chefe.vaiDormirNaChegada = chefe.querDormir;
-  if (chefe.querDormir) chefe.jaDormiu = true;
-  chefe.jaFugiu = true; // fugir para dormir também conta como a fuga
-  chefe.querDormir = false;
-  chefe.querFugir = false;
-  acharLugarMaisLongeAlcancavel(chefe.x, chefe.z, contexto.posicaoDoJogador.x, contexto.posicaoDoJogador.z, lugarDaFuga);
-  // Sem grade (mapa sem terreno), o lugar pode cair fora do mapa: puxa para dentro
-  const limite = contexto.limiteDoMapa - 1.5;
-  chefe.destinoDaFuga.x = Math.min(Math.max(lugarDaFuga.x, -limite), limite);
-  chefe.destinoDaFuga.z = Math.min(Math.max(lugarDaFuga.z, -limite), limite);
-  mudarDeEstado(chefe, estadoFugindo);
-}
-
-// Fugindo: corre (mancando) até o lugar da fuga, sem atacar. Lá, dorme ou volta a lutar.
-function estadoFugindo(chefe, contexto, segundos) {
-  const destino = chefe.destinoDaFuga;
-  acharDirecaoDoCaminho(chefe.x, chefe.z, destino.x, destino.z, direcaoDoCaminho);
-  andar(chefe, direcaoDoCaminho.x, direcaoDoCaminho.z, VELOCIDADE_DA_FUGA, segundos, contexto);
-  chefe.pose.corrida = 1;
-  const chegou = Math.hypot(destino.x - chefe.x, destino.z - chefe.z) < DISTANCIA_PARA_CHEGAR_NA_FUGA;
-  if (chegou || chefe.tempoNoEstado >= TEMPO_MAXIMO_DA_FUGA) {
-    if (chefe.vaiDormirNaChegada) {
-      chefe.vidaAoDormir = chefe.vida;
-      chefe.humores.tempoDeCansaco = 0; // dormir descansa
-      mudarDeEstado(chefe, estadoDormindo);
-    } else {
-      voltarAPerseguir(chefe);
-    }
-  }
-}
-
-// Dormindo: encolhido no chão, respirando devagar, recupera vida. Acorda com 30% da vida,
-// depois de 20 s ou com um golpe (que dá dano dobrado; ver receberGolpe).
-function estadoDormindo(chefe, contexto, segundos) {
-  chefe.pose.dorme = Math.min(chefe.tempoNoEstado / TEMPO_PARA_DEITAR, 1);
-  if (chefe.tempoNoEstado < TEMPO_PARA_DEITAR) return;
-  const vidaLimite = Math.max(chefe.vidaAoDormir, chefe.vidaMaxima * VIDA_MAXIMA_RECUPERADA_DORMINDO);
-  chefe.vida = Math.min(chefe.vida + chefe.vidaMaxima * REGENERACAO_DORMINDO_POR_SEGUNDO * segundos, vidaLimite);
-  if (chefe.vida >= vidaLimite || chefe.tempoNoEstado >= TEMPO_MAXIMO_DORMINDO) mudarDeEstado(chefe, estadoRugindo);
-}
-
-// Cai de lado, fica no chão e deixa as partes (GDD 11: com chance, não garantidas)
+// Cai de lado e fica no chão; o corpo guarda as partes (GDD 11: com chance, não garantidas),
+// que saem uma por golpe no corpo (corpos.js)
 function estadoDerrotado(chefe, contexto) {
   if (chefe.podeSerAcertado) {
     chefe.podeSerAcertado = false;
@@ -916,14 +854,14 @@ function estadoDerrotado(chefe, contexto) {
   chefe.modelo.position.y = obterAlturaDoChao(chefe.x, chefe.z) - 0.25 * queda;
   chefe.pose.tremida = 0.3 * (1 - queda);
   if (!chefe.jaAcertou && chefe.tempoNoEstado >= MOMENTO_DE_SOLTAR_AS_PARTES) {
-    chefe.jaAcertou = true; // (reaproveitado: "já soltou as partes")
+    chefe.jaAcertou = true; // (reaproveitado: "o corpo já tem as partes")
     const partesQuebradas = contarPartesQuebradas(chefe.partesDoCorpo);
-    contexto.soltarItens(chefe.ficha.sortearPartes(partesQuebradas), chefe.x + Math.sin(chefe.angulo) * 1.5, chefe.z + Math.cos(chefe.angulo) * 1.5);
+    chefe.corpo.encher(chefe.ficha.sortearPartes(partesQuebradas), chefe.x, chefe.z);
   }
 }
 
 // Partes que ficam [PROPOSTA]: 1 garra sempre e outra com 50% (o pelo saiu do jogo, decisão do
-// dono), mais 1 garra por parte quebrada na luta (entregue aqui, no fim, para não pausar a luta)
+// dono), mais 1 garra por parte quebrada na luta (ficam no corpo, para não pausar a luta)
 function sortearPartesDoCapelobo(partesQuebradas) {
   const partes = ['garraDoCapelobo'];
   if (Math.random() < 0.5) partes.push('garraDoCapelobo');
@@ -997,7 +935,6 @@ function afastarDoJogador(chefe, contexto) {
 // Janelas de vulnerabilidade (leva o dano inteiro)
 estadoPreso.ehVulneravel = true;
 estadoRecuperando.ehVulneravel = true;
-estadoDormindo.ehVulneravel = true;
 
 // Ficha do Capelobo: tudo o que é só dele (ver criarChefe)
 const FICHA_DO_CAPELOBO = {
@@ -1032,5 +969,5 @@ const FICHA_DO_CAPELOBO = {
 // Para testes e depuração (?depurar): os estados pelo nome
 export const ESTADOS_DO_CHEFE = {
   estadoPatrulhando, estadoPerseguindo, estadoVirando, estadoAproximando, estadoTelegrafando, estadoAtacando,
-  estadoPreso, estadoRecuperando, estadoRugindo, estadoFugindo, estadoDormindo, estadoDerrotado,
+  estadoPreso, estadoRecuperando, estadoRugindo, estadoDerrotado,
 };

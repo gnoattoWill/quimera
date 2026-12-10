@@ -34,7 +34,9 @@ const MONSTROS = {
   },
   seriema: {
     nome: 'Seriema', criar: criarModeloDaSeriema, posar: posarSeriema, velocidadeDoPasso: 14, distancia: 1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Bicada', valores: { bicada: 1 } }],
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Bicada', valores: { bicada: 1 } },
+      { nome: 'Preparo do chute', valores: { preparoDoChute: 1 } }, { nome: 'Chute', valores: { chute: 1 } },
+      { nome: 'Coice (gigante)', valores: { coice: 1 } }],
   },
   cachorroDoMato: {
     nome: 'Cachorro-do-mato', criar: criarModeloDoCachorroDoMato, posar: posarCachorroDoMato, velocidadeDoPasso: 10, distancia: 1.1,

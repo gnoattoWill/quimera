@@ -19,7 +19,7 @@ import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 const COR_DO_PELO = 0x8a6448; // pardo puxado para o ruivo
 const COR_DA_BARRIGA = 0xc8ac88;
 const COR_DAS_PATAS = 0x3a2c24; // patas e focinho escuros, como no bicho real
-const COR_DO_OLHO = 0xffc23a;
+export const COR_DO_OLHO = 0xffc23a;
 const COR_DA_PUPILA = 0x14101a;
 const COR_DO_LATAO = 0xc8963a;
 const COR_DA_BOCA = 0x8a2a2a;

@@ -3,7 +3,8 @@
 // Tipos: 'cacada' (matar mobs), 'coleta' (pegar itens) e 'chefe' (derrotar um chefe).
 //
 // Versão 0.20.2 (decisão do dono): ★ = caçar e colher no Cerrado (sem chefe); ★★ = Capelobo no
-// Cerrado e caçar/colher na Caatinga; ★★★ = Mula-sem-cabeça. O chefe só aparece no mapa na
+// Cerrado e caçar/colher na Caatinga (versão 0.20.6: + Seriema gigante e Cachorro-do-mato
+// gigante); ★★★ = Mula-sem-cabeça. O chefe só aparece no mapa na
 // missão de chefe (telaDeMissao.js). No Quadro, cada dificuldade é uma pasta.
 // ★4 e ★5 ainda não têm missões.
 // idDaMiniatura: o modelo 3D do ícone no Quadro (miniaturasDosItens.js); sem ele, usa o do chefe.
@@ -26,6 +27,9 @@ export const DIFICULDADES = [
       { id: 'chefeCapelobo1', tipo: 'chefe', nome: 'Derrotar o Capelobo', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Capelobo', idDoChefe: 'capelobo', bioma: 'Cerrado' },
       { id: 'cacadaCachorros2', tipo: 'cacada', nome: 'Caçar cachorros-do-mato', idDoMapa: 'caatinga', quantidade: 3, nomeDoAlvo: 'Cachorros', idDaMiniatura: 'cachorroDoMato', bioma: 'Caatinga' },
       { id: 'coletaPimentas2', tipo: 'coleta', nome: 'Colher pimentas-de-cheiro', idDoMapa: 'caatinga', quantidade: 3, nomeDoAlvo: 'Pimentas', item: 'pimentaDeCheiro', idDaMiniatura: 'pimentaDeCheiro', bioma: 'Caatinga' },
+      // Chefes gigantes (versão 0.20.6, decisão do dono): versões grandes dos mobs, mais fáceis
+      { id: 'chefeSeriemaGigante2', tipo: 'chefe', nome: 'Derrotar a Seriema gigante', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Seriema gigante', idDoChefe: 'seriemaGigante', idDaMiniatura: 'seriema', bioma: 'Cerrado' },
+      { id: 'chefeCachorroGigante2', tipo: 'chefe', nome: 'Derrotar o Cachorro-do-mato gigante', idDoMapa: 'caatinga', quantidade: 1, nomeDoAlvo: 'Cachorro gigante', idDoChefe: 'cachorroGigante', idDaMiniatura: 'cachorroDoMato', bioma: 'Caatinga' },
     ],
   },
   {

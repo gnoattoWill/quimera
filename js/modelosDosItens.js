@@ -18,6 +18,24 @@ const COR_DA_PIMENTA = 0xe03a2a;
 const COR_DO_CABINHO = 0x4a7a2a;
 const COR_DO_FERRO_VELHO = 0x8a6a52;
 const COR_DA_BRASA = 0xff6a1a;
+const COR_DA_PENA = 0x8a7a68; // pena cinza-parda da seriema
+const COR_DA_PONTA_DA_PENA = 0x3a3028;
+const COR_DA_PRESA = 0xf4ecd8;
+const COR_DA_GENGIVA = 0x9a5a48;
+
+// Pena gigante (Seriema gigante): uma pena comprida e chata com a ponta escura
+const PONTOS_DA_PENA = [[0, -0.17, 0], [0.06, -0.04, 0.01], [0.05, 0.1, 0], [0, 0.18, 0], [-0.05, 0.1, 0], [-0.06, -0.04, 0.01]];
+const PONTOS_DA_PONTA_DA_PENA = [[0.05, 0.1, 0.004], [0, 0.18, 0.004], [-0.05, 0.1, 0.004]];
+// Presa gigante (Cachorro-do-mato gigante): um dente grande e curvo saindo de um pedaço de gengiva
+const criarPresa = () => criarPecaPorAneis([
+  { y: -0.08, pontos: anelRedondo(5, 0.05, 0.045) },
+  { y: 0.06, pontos: anelRedondo(5, 0.035, 0.03).map(([x, z]) => [x, z + 0.025]) },
+  { y: 0.17, pontos: [[0, 0.07]] },
+], { fecharEmCima: false });
+const criarGengiva = () => criarPecaPorAneis([
+  { y: -0.15, pontos: anelRedondo(5, 0.06, 0.05) },
+  { y: -0.07, pontos: anelRedondo(5, 0.07, 0.06) },
+]);
 
 // Ferradura em brasa (Mula-sem-cabeça): um U grosso de ferro em brasa, em pé
 const criarFerradura = () => criarTuboPorCaminho(Array.from({ length: 9 }, (_, i) => {
@@ -138,6 +156,16 @@ const CRIADORES = {
   ferraduraEmBrasa: (modelo, opcoes) => {
     modelo.rotation.z = 0.3;
     adicionarPecaComContorno(modelo, 'item-ferradura', criarFerradura, obterMaterial(COR_DA_BRASA, opcoes, { brilho: COR_DA_BRASA }), opcoes, CONTORNO_DOS_DETALHES);
+  },
+  penaDeSeriemaGigante: (modelo, opcoes) => {
+    modelo.rotation.z = -0.4;
+    adicionarFolhaComContorno(modelo, 'item-pena', PONTOS_DA_PENA, obterMaterial(COR_DA_PENA, opcoes), opcoes);
+    adicionarFolhaComContorno(modelo, 'item-ponta-da-pena', PONTOS_DA_PONTA_DA_PENA, obterMaterial(COR_DA_PONTA_DA_PENA, opcoes), opcoes);
+  },
+  presaDeCachorroGigante: (modelo, opcoes) => {
+    modelo.rotation.z = 0.35;
+    adicionarPecaComContorno(modelo, 'item-presa', criarPresa, obterMaterial(COR_DA_PRESA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(modelo, 'item-gengiva', criarGengiva, obterMaterial(COR_DA_GENGIVA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   },
   engrenagem: (modelo, opcoes) => {
     adicionarPecaComContorno(modelo, 'item-engrenagem', criarEngrenagem, obterMaterial(COR_DO_FERRO_VELHO, opcoes), opcoes, CONTORNO_DOS_DETALHES);

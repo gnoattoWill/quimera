@@ -310,7 +310,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Caçada:** matar mobs pequenos.
   - **Chefe:** matar um chefe específico.
 - **Itens:** não se leva item para a missão. As comidas comidas com o Cozinheiro antes de partir valem a missão inteira (ver 10.2). Escolher a missão começa a missão direto.
-- **O chefe só aparece na missão de chefe** (versão 0.20.2, decisão do dono): nas missões de caçada e coleta ele fica escondido e parado (nem a mira trava nele). Mobs e pontos de coleta aparecem sempre. No **Testar** do editor o chefe aparece.
+- **O chefe só aparece na missão de chefe** (versão 0.20.2, decisão do dono): nas missões de caçada e coleta ele fica escondido e parado (nem a mira trava nele). Cada mapa tem o chefe do bioma e o **gigante do mob** (versão 0.20.6), no mesmo lugar: a missão mostra só o dela (`idDoChefe`). Mobs e pontos de coleta aparecem sempre. No **Testar** do editor o chefe aparece.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, trazido pela harpia até o **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
 - **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono) e, embaixo, **🧱 Editor de mapa** e **Sair**.
@@ -327,10 +327,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | ★★ Cerrado e Caatinga | Derrotar o Capelobo | Chefe | Cerrado | derrotar o Capelobo |
 | ★★ Cerrado e Caatinga | Caçar cachorros-do-mato | Caçada | Caatinga | matar 3 cachorros-do-mato (sem chefe) |
 | ★★ Cerrado e Caatinga | Colher pimentas-de-cheiro | Coleta | Caatinga | pegar 3 pimentas-de-cheiro (sem chefe) |
+| ★★ Cerrado e Caatinga | Derrotar a Seriema gigante | Chefe | Cerrado | derrotar a Seriema gigante (versão 0.20.6) |
+| ★★ Cerrado e Caatinga | Derrotar o Cachorro-do-mato gigante | Chefe | Caatinga | derrotar o Cachorro-do-mato gigante (versão 0.20.6) |
 | ★★★ Caatinga | Derrotar a Mula-sem-cabeça | Chefe | Caatinga | derrotar a Mula-sem-cabeça |
 | ★★★★ e ★★★★★ | — | — | [A DEFINIR] | ainda sem missões |
 
-- **Desbloqueio:** a ★★ libera com as **2 missões da ★** (mais da metade de 2). A ★★★ libera com **2 das 3 da ★★**. As missões guardam os mesmos códigos de antes: quem já tinha derrotado o Capelobo ou a Mula continua com elas completas, mas precisa fazer as missões da ★ para abrir a pasta ★★.
+- **Desbloqueio:** a ★★ libera com as **2 missões da ★** (mais da metade de 2). A ★★★ libera com **3 das 5 da ★★** (versão 0.20.6: antes eram 2 de 3; quem tinha só 2 precisa de mais uma). As missões guardam os mesmos códigos de antes: quem já tinha derrotado o Capelobo ou a Mula continua com elas completas, mas precisa fazer as missões da ★ para abrir a pasta ★★.
 - O ícone do cartão é a miniatura 3D do alvo: o chefe, o mob (cachorro-do-mato) ou o item (pimenta).
 
 - O **Treino vertical** saiu do jogo (versão 0.20.2, decisão do dono).
@@ -442,9 +444,10 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 | **Ervas** | ingrediente do prato (Erva de agilidade) |
 | **Fungos** | ingrediente do prato (Cogumelo de força) |
 | **Carne** (drop dos mobs) | ingrediente do prato (Carne crua) |
-| **Partes de chefes** | forjar armas novas e melhorar a arma do mesmo chefe (Capelobo: garra; Mula-sem-cabeça: ferradura em brasa) |
+| **Partes de chefes** | forjar armas novas e melhorar a arma do mesmo chefe (Capelobo: garra; Mula-sem-cabeça: ferradura em brasa). Os gigantes deixam **Pena gigante** e **Presa gigante**, que viram armas e armaduras no futuro (versão 0.20.6) |
 
-- **Carne:** vai direto para a coleta quando o mob cai (com a mostra do item, ver 10.0). A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
+- **Corpo no chão** (versão 0.20.6, decisão do dono): mob ou chefe que morre **fica caído** até o jogador sair do mapa. A carne crua e as partes de chefe **só saem batendo no corpo**: **cada golpe solta um item**, que vai direto para a coleta (com a mostra do item, ver 10.0). O corpo entra na mira travada só de perto (5 m, como os pontos de coleta) e, vazio, continua no chão mas a mira e os golpes passam a ignorá-lo (`js/corpos.js`).
+- **Carne:** cada mob morto guarda **1 a 2 carnes cruas** no corpo. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
 - Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
 - **Materiais do Cerrado (etapa 14):**
 
@@ -473,6 +476,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
   - Modelos (`js/modelosDosItens.js`): espinho = gomo de cacto com 3 espinhos claros; pimenta = gota vermelha com cabinho; engrenagem = roda de 8 dentes com o eixo de latão.
   - Ficam 4 de cada no mapa da Caatinga (13.1.4).
   - **Ferradura em brasa** (parte da Mula-sem-cabeça, versão 0.20.1): ferradura de ferro em U, laranja brilhando. Forja o martelo-ferradura e entra nas melhorias dele.
+- **Pena gigante** (Seriema gigante) e **Presa gigante** (Cachorro-do-mato gigante), versão 0.20.6: pena comprida parda com a ponta escura / dente grande e curvo num pedaço de gengiva. Ainda sem uso: vão virar armas e armaduras no futuro (decisão do dono).
 - Materiais dos outros biomas: [A DEFINIR]
 
 ### 10.2 Prato (comida)
@@ -538,9 +542,11 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 ## 12. Mobs pequenos
 - São **animais da fauna do bioma** do mapa, na versão sombria e steampunk do jogo [PROPOSTA]. Exemplos: emas e seriemas no Cerrado, cachorros-do-mato na Caatinga, piranhas e capivaras no Pantanal.
-- Deixam cair **carne**.
+- Guardam **carne crua** no corpo (1 a 2), que sai batendo no corpo caído (10.1).
 - Comportamento: IA mais simples que a dos chefes, como **máquina de estados**: patrulhar, perseguir, avisar, atacar, recuperar, ficar atordoado, fugir e morrer.
-- Os mobs **voltam a aparecer** no lugar de onde vieram um tempo depois de morrer (10 s no mapa de teste) [PROPOSTA].
+- **Não renascem** (versão 0.20.6, decisão do dono; antes voltavam 10 s depois): o corpo fica no chão e eles só voltam quando o jogador entra no mapa de novo.
+- **Dois ataques cada** (versão 0.20.6): o de antes e um a mais, que sai às vezes (com recarga) e dá mais dano.
+- **Mais calmos com chefe** (versão 0.20.6, decisão do dono): enquanto o chefe da missão está brigando com o jogador, os mobs **veem pela metade da distância**, **desistem antes** (60% da distância), ficam **2,5 vezes mais tempo parados** depois de cada ataque e o ataque a mais sai bem menos (30% da chance).
 
 ### Seriema (primeiro mob, Cerrado)
 - Ave de pernas e bico vermelhos, topete em pé, cauda comprida e uma **coleira de latão** (toque steampunk). Cerca de 1,25 m: maior que a ave real, para não sumir atrás do jogador.
@@ -548,9 +554,10 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **Aviso:** para a 1,7 m, puxa o pescoço para trás, eriça o topete, treme (0,55 s: dá tempo de sair do caminho). Sem "!" em cima dela.
 - **Bicada:** bote de 0,6 m para a frente, dano **10**. Depois fica **0,8 s parada de bico baixo**: a hora boa de bater.
 - **Levar golpe:** é empurrada, perde o ataque que estava fazendo e fica atordoada 0,35 s.
-- **Fuga:** com **35% de vida ou menos** (depois de 2 golpes), corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando. Depois de **3,5 s** perde o medo e volta a perseguir; foge **uma vez só** por vida (depois luta até o fim).
-- **Vida 120:** 3 golpes.
-- **Morte:** cai de lado, some depois de 1 s e deixa **1 carne** no chão.
+- **Chute** (ataque a mais, versão 0.20.6): de perto, às vezes (35%, recarga 4 s) **agacha com as patas dobradas** e o topete em pé (0,6 s de aviso), dá um **pulinho e chuta com as duas patas** para a frente (alcance 1,4 m, avança 0,5 m), **dano 16** (1,6 vez a bicada).
+- **Fuga:** com **35% de vida ou menos**, corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando. Depois de **3,5 s** perde o medo e volta a perseguir; foge **uma vez só** por vida (depois luta até o fim).
+- **Vida 200** (versão 0.20.6; antes 120): uns 5 golpes de facão.
+- **Morte:** cai de lado e o corpo fica no chão com 1 a 2 carnes cruas (saem batendo).
 - Valores [PROPOSTA]: ajustar nos testes. Modelo com ~300 triângulos. Visualizador: `index.html?visualizar=seriema`.
 
 ### Cachorro-do-mato (Caatinga, versão 0.20.0)
@@ -559,22 +566,23 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
   - mais rápido: corre a **4,2 m/s** e foge a 5 m/s; vê o jogador a **6,5 m**;
   - **aviso** (0,5 s): abaixa a frente do corpo, encolhe as orelhas, estica as patas da frente e abre um pouco a boca;
   - **mordida em bote**: pula **1,1 m** para a frente, dano **12**; depois fica 0,7 s parado;
-  - **vida 140** (3 a 4 golpes); pelo grosso: **corte faz +25%**, pancada faz **−15%**.
-- Anda em **trote** (pata da frente de um lado junto com a de trás do outro) e balança a cauda. Deixa **1 carne**.
+  - **vida 240** (versão 0.20.6; antes 140; uns 6 golpes); pelo grosso: **corte faz +25%**, pancada faz **−15%**;
+  - **corrida** (ataque a mais, versão 0.20.6): de **3,5 a 7 m** do jogador, às vezes (recarga 5 s), abaixa e mostra os dentes (0,65 s de aviso), depois **corre em linha reta** (8 m/s, até 1,1 s) e **morde de passagem** quem estiver no caminho, **dano 16** (1,3 vez o bote).
+- Anda em **trote** (pata da frente de um lado junto com a de trás do outro) e balança a cauda. Corpo com 1 a 2 carnes cruas.
 
 ## 12.1 Chefes — IA
 Cada chefe é uma **máquina de estados** (um estado por função, em `js/chefes.js`). **A IA é uma só para todos os chefes** (versão 0.20.1): o que muda de um chefe para o outro (números, modelo, ataques, pesos da escolha, poses e partes) fica na **ficha** do chefe (a do Capelobo em `js/chefes.js`, a da Mula em `js/chefeMula.js`). A IA é inspirada nos monstros grandes de jogos de caçada (sem copiar ataques nem monstros), em quatro ideias: **escolha do golpe pela posição**, **humores**, **partes do corpo** e **vida baixa**. Todos os números ficam em constantes no topo de `js/chefes.js`; a lógica dos humores fica em `js/humoresDoChefe.js` e a das partes em `js/partesDoChefe.js`.
 
 Estados base:
 - **Patrulhando:** anda pela área dele.
-- **Perseguindo:** o "centro" da luta. Primeiro faz o que ficou pendente (fugir, dormir, rugir); depois, sem pausa, **escolhe a ação pela posição do jogador**; senão vai atrás dele.
+- **Perseguindo:** o "centro" da luta. Primeiro faz o que ficou pendente (rugir); depois, sem pausa, **escolhe a ação pela posição do jogador**; senão vai atrás dele.
 - **Virando / Aproximando:** ações sem golpe (gira rápido no lugar para ficar de frente / anda um pouco na direção do jogador).
 - **Telegrafando:** mostra a postura de preparo antes do ataque (sem marcas nem "!").
 - **Atacando:** executa o golpe. Se acerta, empurra o jogador e interrompe o golpe dele.
 - **Preso / Recuperando / De costas:** depois de certos ataques fica preso, parado ou caído de costas (a Mula, depois de rolar). Janela de vulnerabilidade.
-- **Rugindo:** fica em pé e ruge (a câmera treme). Entra em fúria ou acorda.
-- **Fugindo / Dormindo:** com pouca vida (ver abaixo).
-- **Derrotado:** animação de morte e drops.
+- **Rugindo:** fica em pé e ruge (a câmera treme). Entra em fúria.
+- **Derrotado:** cai de lado e o corpo fica no chão com as partes (saem batendo nele, 10.1).
+- **Saíram** (versão 0.20.6, decisão do dono): **fugir** e **dormir** com pouca vida.
 
 ### Escolha do ataque pela posição
 - **Zona:** frente (até 50° da frente dele), lado, ou atrás (mais de 130°).
@@ -592,7 +600,7 @@ Estados base:
 
 ### Humores
 - **Fúria:** ao perder **35%** e **70%** da vida, ele ruge e fica furioso por **40 s**: tudo **25% mais rápido**, **20% mais dano** e pausa entre ataques bem menor. **Olhos vermelhos e crina avermelhada.**
-- **Cansaço:** depois de **90 s lutando** sem fúria, fica cansado por **20 s**: **30% mais lento**, cabeça e braços caídos, ofegando e **babando** (nuvenzinhas de bafo pela boca). A **garrada do Capelobo tem 40% de chance de falhar**: não acerta nem prende as garras, e ele fica 1,2 s parado (vulnerável). Não acontece durante a fúria; o relógio do cansaço volta a zero quando a fúria acaba. Dormir também tira o cansaço.
+- **Cansaço:** depois de **90 s lutando** sem fúria, fica cansado por **20 s**: **30% mais lento**, cabeça e braços caídos, ofegando e **babando** (nuvenzinhas de bafo pela boca). A **garrada do Capelobo tem 40% de chance de falhar**: não acerta nem prende as garras, e ele fica 1,2 s parado (vulnerável). Não acontece durante a fúria; o relógio do cansaço volta a zero quando a fúria acaba.
 
 ### Partes do corpo
 - Cada golpe acerta uma parte pelo lado de onde vem: **frente = cabeça**, **lados = pata daquele lado**, **trás = rabo**.
@@ -601,26 +609,23 @@ Estados base:
   - **Cabeça** (260 de dano): o anel de latão do focinho cai.
   - **Patas** (220 cada): a garra do meio quebra e vira um toco.
   - **Rabo** (200, **só dano cortante**): o rabo fica curto.
-- **Cada parte quebrada rende +1 Garra do Capelobo**, entregue junto com as partes do fim da luta (decisão do dono: não pausa a luta com a mostra do item).
+- **Cada parte quebrada rende +1 Garra do Capelobo**, que fica no corpo junto com as partes do fim da luta (decisão do dono: não pausa a luta com a mostra do item).
 
 ### Vida baixa
-- **Abaixo de 25%:** **manca** (a perna direita dá passo curto e o quadril cai quando pisa nela; anda 35% mais devagar) e **foge uma vez**.
-- **Abaixo de 12%:** foge e **dorme** (uma vez).
-- **Para onde foge** (decisão do dono, sem ninho fixo): o **lugar alcançável a pé mais longe do jogador** (procurado na grade do mapa, `acharLugarMaisLongeAlcancavel` em `js/terreno.js`). Corre sem atacar, até 12 s.
-- **Dormindo:** encolhido no chão, respirando devagar (uma nuvem de bafo de vez em quando), **recupera 1,5% da vida por segundo**, até **30%** ou **20 s**. **O primeiro golpe no chefe dormindo dá dano dobrado e acorda** ele (acorda rugindo).
+- **Abaixo de 25%:** **manca** (a perna direita dá passo curto e o quadril cai quando pisa nela; anda 35% mais devagar). **Não foge nem dorme mais** (versão 0.20.6, decisão do dono): luta até o fim.
 
 ### Leitura da vida
 - **Sem barra de vida do chefe.** O jogador vê a vida dele pelo corpo:
   - **Machucados:** marcas desenhadas no corpo (cortes de garra e hematomas, vermelho vivo com traço preto grosso) vão aparecendo uma a uma conforme ele perde vida, espalhadas pelo corpo todo (todas à mostra com 85% da vida perdida). O Capelobo tem 12.
-  - **Manca** com pouca vida, **dorme** quase morrendo, partes quebradas, fúria e cansaço (ver acima).
+  - **Manca** com pouca vida, partes quebradas, fúria e cansaço (ver acima).
   - O antigo "cansado abaixo de 15%" saiu (deu lugar ao humor Cansaço e ao mancar).
 - **Aviso:** todo ataque de chefe tem uma **postura de preparo** (sem marca no chão e sem "!": o jogador lê o corpo do chefe). Perto do fim do preparo ele **trava a direção**: é a hora de sair do caminho.
-- **Couro grosso [PROPOSTA]:** fora da janela de vulnerabilidade (preso, recuperando, de costas ou dormindo), o chefe leva só **metade do dano**. Isso faz a janela valer a pena.
+- **Couro grosso [PROPOSTA]:** fora da janela de vulnerabilidade (preso, recuperando ou de costas), o chefe leva só **metade do dano**. Isso faz a janela valer a pena.
 
 ## 12.2 Capelobo (primeiro chefe)
 - **Visual:** tamanduá-bandeira gigante e monstruoso, andando curvado sobre duas pernas, ~2,7 m. Braços compridos com antebraços enormes, **três garras de osso** gigantes em cada mão, pulseiras de latão, focinho comprido com anel de latão, olhos pequenos que brilham, faixa preta e branca no ombro, crina pálida nas costas e um rabo enorme de bandeira. ~900 triângulos. Visualizador: `index.html?visualizar=capelobo` (o botão de expressão troca as poses de ataque).
 - **Vida:** 1500 [PROPOSTA]. Vira devagar e anda mais devagar que o jogador: dá para rodear.
-- **Estados:** todos os da 12.1. Não invoca seriemas (decisão do dono, versão 0.19.7). Foge dentro do mapa do Cerrado (para o lugar mais longe do jogador).
+- **Estados:** todos os da 12.1. Não invoca seriemas (decisão do dono, versão 0.19.7).
 - **Ataques** [PROPOSTA nos valores]:
 
 | Ataque | Quando (ver 12.1) | Aviso | O que faz | Dano | Depois |
@@ -634,12 +639,12 @@ Estados base:
 
 - Recargas: garra rápida 3 s, garrada 2,5 s, língua 4 s, investida 7 s, rabada 5 s, patada de lado 3,5 s. Há 0,5 s entre ataques (0,2 s na fúria).
 - **Saíram** (decisão do dono, versão 0.19.7): o **giro de garras** (deu lugar à garra rápida) e a **invocação** de seriemas com metade da vida.
-- **Derrotado:** cai de lado, aparece **"CAPELOBO DERROTADO!"** e deixa as partes, que vão direto para a coleta (com a mostra do item, ver 10.0): **1 Garra do Capelobo** sempre, outra com 50% de chance e **+1 por parte quebrada** (até 4). As partes vão para o inventário ao voltar ao HUB.
+- **Derrotado:** cai de lado, aparece **"CAPELOBO DERROTADO!"** e o corpo fica no chão com as partes, que saem **uma por golpe no corpo** (versão 0.20.6) e vão para a coleta (com a mostra do item, ver 10.0): **1 Garra do Capelobo** sempre, outra com 50% de chance e **+1 por parte quebrada** (até 4). As partes vão para o inventário ao voltar ao HUB.
 
 
 ## 12.3 Mula-sem-cabeça (segundo chefe, Caatinga, versão 0.20.1)
 - **Visual:** mula escura de quatro patas (~1,9 m nas costas, ~3 m até a ponta do fogo) com uma **carapaça de tatu-bola** nas costas (6 faixas de placas em dois tons), **labareda no lugar da cabeça** (três camadas de fogo, do laranja ao quase branco, tremendo sem parar) saindo de uma **coleira de latão** no toco do pescoço, **ferraduras em brasa** nos cascos e o **rabo com a ponta em fogo**. ~1800 triângulos (`js/mula.js`). Visualizador: `index.html?visualizar=mula` (o botão de expressão troca as poses).
-- **Mesma IA do Capelobo** (12.1: escolha pela posição, fúria, cansaço, partes, manca, foge e dorme), com a ficha dela em `js/chefeMula.js` [PROPOSTA nos valores]:
+- **Mesma IA do Capelobo** (12.1: escolha pela posição, fúria, cansaço, partes e manca), com a ficha dela em `js/chefeMula.js` [PROPOSTA nos valores]:
   - **vida 1800**; anda a 1,4 m/s e corre a 3,2 m/s (o jogador corre a 5,5); vê o jogador a 10 m;
   - **carapaça**: fora da janela leva metade do dano; **corte faz −30%**, **pancada faz +20%**, perfuração +10%.
 - **Fúria:** o fogo fica **vermelho por fora e amarelo-claro por dentro** e cresce 35%. **Cansada:** a fumaça sai pela labareda.
@@ -657,8 +662,39 @@ Estados base:
 - **Escolha pela posição:** frente perto: pisotão 4, jato 3; frente médio: jato 5, rolar 2; lado perto: pisotão 5, virar 2; atrás perto: coice 6, pisotão 2; lado ou atrás médio: virar 3, aproximar 2; longe: rolar 5, aproximar 3.
 - Recargas: rolar 7 s, pisotão 4 s, coice 4 s, jato 6 s. Pausa de 0,6 s entre ataques.
 - **Partes que quebram:** cabeça (280: a coleira cai e a labareda fica menor), patas da frente (240 cada: a ferradura daquele lado cai), rabo (200, só cortante: fica curto e o fogo da ponta apaga).
-- **Derrotada:** cai de lado, aparece **"MULA-SEM-CABEÇA DERROTADA!"** (em duas linhas: o aviso quebra a linha quando o nome é comprido) e deixa **1 Ferradura em brasa** sempre, outra com 50% e **+1 por parte quebrada**.
+- **Derrotada:** cai de lado, aparece **"MULA-SEM-CABEÇA DERROTADA!"** (em duas linhas: o aviso quebra a linha quando o nome é comprido) e o corpo guarda **1 Ferradura em brasa** sempre, outra com 50% e **+1 por parte quebrada** (saem batendo no corpo).
 - **No mapa:** ponto **Mula-sem-cabeça** (letra U) no editor de mapa, um só, obrigatório na Caatinga; no desenho original fica no descampado do noroeste.
+
+## 12.4 Chefes gigantes (versão 0.20.6, decisão do dono)
+- **Versões grandes dos mobs**, como chefes **mais fáceis** da pasta ★★: **Seriema gigante** (Cerrado) e **Cachorro-do-mato gigante** (Caatinga). O modelo é o do mob **2,5 vezes maior** (Seriema ~3,2 m; cachorro ~1,4 m no ombro). Fichas em `js/chefeSeriemaGigante.js` e `js/chefeCachorroGigante.js`; o que é comum em `js/chefesGigantes.js`.
+- **Mesma IA dos chefes** (12.1: escolha pela posição, fúria, cansaço, manca, machucados), mas **sem partes que quebram**, com **avisos mais longos** e **pouca proteção** (fora da janela leva 80% do dano, não 50%) [PROPOSTA nos valores].
+- **Fúria:** os olhos ficam vermelhos e brilhando.
+- **No mapa:** aparecem no mesmo ponto do chefe do bioma, **só na missão deles**.
+- **Corpo:** guarda **3 itens do gigante** (+1 com 50%) e **2 carnes cruas**, que saem batendo no corpo.
+
+### Seriema gigante
+- **Vida 900**; anda a 1,6 m/s e corre a 3,4 m/s; vê a 10 m. Corte +10%, pancada −10%.
+
+| Ataque | Quando | Aviso | O que faz | Dano | Depois |
+|---|---|---|---|---|---|
+| **Bicada forte** | frente perto; frente médio (dá passos no aviso) | 0,9 s: puxa o pescoço para trás, eriça o topete | bica na frente, até 3 m | 16 | 0,8 s parada |
+| **Chute duplo** | lado perto; atrás perto | 0,75 s: agacha e encolhe as patas | chuta com as duas patas **para trás**: acerta quem está atrás ou dos lados, até 3 m | 18 | 0,8 s parada |
+| **Corrida em zigue-zague** | longe; frente médio | 1 s: raspa as patas no lugar | corre a 7 m/s por 2,2 s na direção do jogador, **trocando de lado a cada 0,45 s**; acerta uma vez | 18 | **cansada 1,4 s** |
+| **Salto com pisão** | médio e longe; frente perto (raro) | 1,1 s: agacha para pular | pula num arco (2,4 m de altura, até 6 m) até onde o jogador estava e cai pisando (raio 2,2 m); solta uma **onda de choque** até 7 m. **Pular faz a onda passar por baixo** | 20 (pisão) / 12 (onda) | 1,1 s agachada |
+
+- Recargas: bicada 2,5 s, chute 4 s, zigue-zague 7 s, salto 6 s. Pausa de 0,9 s entre ataques.
+
+### Cachorro-do-mato gigante
+- **Vida 950**; anda a 1,8 m/s e corre a 3,8 m/s; vê a 10 m. Corte +10%, pancada −10%.
+
+| Ataque | Quando | Aviso | O que faz | Dano | Depois |
+|---|---|---|---|---|---|
+| **Mordida** | frente perto; frente médio (dá passos no aviso) | 0,8 s: abaixa a frente e mostra os dentes | morde na frente, até 2,7 m | 15 | 0,7 s parado |
+| **Bote longo** | frente médio; longe | 1 s: abaixa e raspa as patas | pula 6 m para a frente num arco baixo e morde quem estiver no caminho | 20 | 1,1 s parado |
+| **Cerco** | lado e atrás; longe | 0,5 s: abaixa | **corre em volta do jogador** (a 4,2 m) por 1,8 s, para virado para ele, **abaixa e treme** (0,55 s: a hora de se virar) e dá um **bote rápido** pelas costas | 18 | 1 s parado |
+| **Mordida tripla** | frente perto | 0,9 s: abaixa e mostra os dentes | **três mordidas** seguidas (a cada 0,35 s), andando um pouco e mirando de novo entre elas | 11 em cada | 1,1 s parado |
+
+- Recargas: mordida 2 s, bote 5 s, cerco 9 s, tripla 6 s. Pausa de 0,9 s entre ataques.
 
 ## 13. Mapas
 ### 13.0 Mapa de teste (provisório)
