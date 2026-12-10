@@ -6,7 +6,7 @@
 - Orientação: sempre retrato (vertical). Interface e controles pensados para uso com uma mão quando possível.
 - Jogo em JavaScript (HTML + CSS + JS), feito e testado só pelo celular.
 - Objetivo final: publicar na Google Play como PWA empacotado pelo PWABuilder (.aab para a loja, .apk para teste).
-- O dono do projeto não tem computador. Nunca sugira passos que exijam PC, Android Studio ou terminal local.
+- O dono testa o jogo pelo celular. Desde a versão 0.20.4 ele também tem um computador para modelar no **Blender** (modelos .glb, ver MODELAGEM.md seção 10): pode sugerir passos no Blender e no site do GitHub. Nada de Android Studio nem terminal local.
 
 ## Comunicação
 - Responda sempre em português.

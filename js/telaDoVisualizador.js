@@ -11,7 +11,8 @@ import { contarTriangulos } from './geometriaFacetada.js';
 import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
-import { criarModeloDoCapelobo, posarCapelobo } from './capelobo.js';
+import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
+import { lerArquivoGlb } from './modelosEmArquivo.js';
 import { criarModeloDaMula, posarMula } from './mula.js';
 import { criarModeloDosMateriaisParaVisualizar } from './materiais.js';
 
@@ -41,6 +42,7 @@ const MONSTROS = {
   },
   capelobo: {
     nome: 'Capelobo', criar: criarModeloDoCapelobo, posar: posarCapelobo, velocidadeDoPasso: 6, distancia: 2.1,
+    exportar: exportarCapelobo, // tem os botões Baixar .glb e Abrir .glb
     poses: [
       { nome: 'Normal', valores: {} },
       { nome: 'Ergue', valores: { ergue: 1 } },
@@ -111,13 +113,18 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   let fasePassoDoMonstro = 0;
   const valoresDaPose = {}; // reaproveitado a cada quadro
 
+  // Modelo aberto de um .glb (Abrir .glb): fica no lugar do modelo do código até sair da tela
+  let cenaDoArquivo = null;
+  let nomeDoArquivo = '';
+
   function remontar() {
     if (monstro) {
       // Monstro: o botão Correr faz ele andar; o de expressão troca a pose de ataque
       modelo.clear();
-      modeloDoMonstro = monstro.criar();
+      modeloDoMonstro = monstro.criar(cenaDoArquivo ? { cenaDoArquivo } : {});
       modelo.add(modeloDoMonstro.modelo);
-      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' + monstro.nome;
+      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' +
+        monstro.nome + (cenaDoArquivo ? ' · arquivo: ' + nomeDoArquivo : '');
       document.getElementById('botaoExpressao').textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
       return;
     }
@@ -190,6 +197,35 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       botao.textContent = NOMES_DAS_EXPRESSOES[EXPRESSOES[indiceDaExpressao]];
     },
   };
+  // Baixar .glb: o modelo do código vira arquivo (vai para os Downloads)
+  const botaoBaixarGlb = document.getElementById('botaoBaixarGlb');
+  const botaoAbrirGlb = document.getElementById('botaoAbrirGlb');
+  const campoDoArquivo = document.getElementById('arquivoGlb');
+  botaoBaixarGlb.hidden = botaoAbrirGlb.hidden = !monstro?.exportar;
+  botaoBaixarGlb.addEventListener('click', () => {
+    monstro.exportar()
+      .then((tamanho) => { informacao.textContent = 'Baixado: ' + Math.round(tamanho / 1024) + ' KB (veja nos Downloads)'; })
+      .catch((erro) => { informacao.textContent = 'Erro ao baixar: ' + erro.message; });
+  });
+  // Abrir .glb: escolhe um arquivo do aparelho e mostra no lugar do modelo do código
+  botaoAbrirGlb.addEventListener('click', () => campoDoArquivo.click());
+  campoDoArquivo.addEventListener('change', () => {
+    const arquivo = campoDoArquivo.files[0];
+    campoDoArquivo.value = ''; // deixa abrir o mesmo arquivo de novo depois de editar
+    if (!arquivo) return;
+    informacao.textContent = 'Abrindo ' + arquivo.name + '...';
+    arquivo.arrayBuffer().then(lerArquivoGlb).then((cena) => {
+      cenaDoArquivo = cena;
+      nomeDoArquivo = arquivo.name;
+      remontar();
+    }).catch((erro) => {
+      // Arquivo com defeito ou sem as juntas: volta para o modelo do código e diz o que falta
+      cenaDoArquivo = null;
+      remontar();
+      informacao.textContent = 'Não deu para abrir ' + arquivo.name + ': ' + erro.message;
+    });
+  });
+
   for (const [id, acao] of Object.entries(acoesDosBotoes)) {
     const botao = document.getElementById(id);
     botao.addEventListener('click', () => acao(botao));

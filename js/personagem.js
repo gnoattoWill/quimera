@@ -156,7 +156,10 @@ export function criarPeca(geometria, material, posicaoX = 0, posicaoY = 0, posic
 // Adiciona uma peça e o contorno dela (casco invertido) no mesmo lugar
 export function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, material, opcoes, espessuraDoContorno, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
   const geometria = obterGeometria(nomeDaGeometria, criarGeometria);
-  pai.add(criarPeca(geometria, material, posicaoX, posicaoY, posicaoZ));
+  const peca = criarPeca(geometria, material, posicaoX, posicaoY, posicaoZ);
+  peca.name = nomeDaGeometria; // nome e espessura vão junto no .glb (modelosEmArquivo.js)
+  peca.userData.espessuraDoContorno = espessuraDoContorno;
+  pai.add(peca);
   if (!opcoes.materialUnico && espessuraDoContorno > 0) {
     const geometriaDoContorno = obterGeometria(
       'contorno-' + nomeDaGeometria + '-' + espessuraDoContorno,
@@ -172,7 +175,11 @@ export function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, m
 // Folha (peça fina, sem volume) com o contorno preto: uma cópia maior, um pouco atrás.
 // deslocamentoParaTras: para onde fica o "atrás" da folha ([x, y, z]).
 export function adicionarFolhaComContorno(pai, nome, pontos, material, opcoes, aumentoDoContorno = 1.22, deslocamentoParaTras = [0, 0, -0.006]) {
-  pai.add(criarPeca(obterGeometria(nome, () => criarFolha(pontos)), material));
+  const folha = criarPeca(obterGeometria(nome, () => criarFolha(pontos)), material);
+  folha.name = nome; // nome e contorno vão junto no .glb (modelosEmArquivo.js)
+  folha.userData.aumentoDoContorno = aumentoDoContorno;
+  folha.userData.deslocamentoParaTras = deslocamentoParaTras;
+  pai.add(folha);
   if (opcoes.materialUnico) return;
   const contorno = criarPeca(
     obterGeometria('contorno-' + nome, () => criarGeometriaDoContornoDaFolha(pontos, aumentoDoContorno, deslocamentoParaTras)),

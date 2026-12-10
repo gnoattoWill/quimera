@@ -78,3 +78,36 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 ## 9. Visualizador
 - Mantenha uma tela de visualização (ex.: `index.html?visualizar=personagem`) que mostra o modelo **girando devagar**, com botões para frente, lado, costas e zoom. O dono avalia os modelos ali antes de entrarem no jogo.
+
+## 10. Editar no Blender (arquivos .glb)
+Desde a versão 0.20.4 os modelos podem ir e voltar do Blender (`js/modelosEmArquivo.js`). Por enquanto só o **Capelobo**; os outros entram aos poucos.
+
+**Tirar o modelo do jogo**
+1. Abra `index.html?visualizar=capelobo` e toque em **Baixar .glb**. O arquivo `capelobo.glb` vai para os Downloads.
+2. No Blender: **File → Import → glTF 2.0 (.glb/.gltf)**.
+
+**O que aparece no Blender**
+- **Juntas** são objetos vazios (Empties) chamados `junta_...` (`junta_quadril`, `junta_ombroDireito`, `junta_garraDireitaMeio`...). Elas estão na **pose reta**: o jogo põe a pose de cada animação por cima.
+- **Peças** são malhas filhas das juntas: `peca_...` (com volume) e `folha_...` (finas, sem volume: crina, orelhas, rabo, faixa).
+- **Materiais** têm nome de função: `pelo`, `peloClaro`, `crina`, `osso`, `latao`, `focinho`, `olhos`, `faixa`, `bordaDaFaixa`, `lingua`.
+- **Sem contorno preto**: o jogo cria o contorno sozinho ao carregar.
+
+**Regras**
+- **Não renomeie nem apague** as juntas `junta_...`. Se faltar uma obrigatória, o jogo avisa qual e usa o modelo do código.
+- **Não gire nem estique** as juntas. Pode **mover** uma junta para mudar onde a peça dobra (ex.: braço mais comprido → mova `junta_cotovelo...` para baixo). A altura do `junta_quadril` é do código.
+- Mexa à vontade nos vértices das peças. Peça nova: crie a malha, ponha como filha da junta certa (**Ctrl+P → Object (Keep Transform)**) e dê um nome começando com `peca_` ou `folha_`.
+- **Cor = Base Color do material.** Para uma cor nova, crie um material novo. **Emission** faz a peça brilhar no escuro (como os olhos). Texturas são ignoradas.
+- Os materiais `olhos` e `crina` mudam de cor na **fúria**: mantenha esses nomes.
+- Peças sem junta acima delas ficam paradas no corpo, sem animar.
+- 1 unidade = 1 m, com o modelo em tamanho "sem escala" (o jogo aumenta o Capelobo 1,2x).
+- Respeite o orçamento (seção 8): o visualizador mostra os triângulos.
+
+**Voltar para o jogo**
+1. **File → Export → glTF 2.0**:
+   - Format: **glTF Binary (.glb)**;
+   - Include: marque **Custom Properties** (guarda a espessura do contorno de cada peça);
+   - Transform: **+Y Up** marcado;
+   - Mesh: **Apply Modifiers** marcado;
+   - Animation: desmarcado.
+2. Teste: `index.html?visualizar=capelobo` → **Abrir .glb** → escolha o arquivo. O modelo aparece no lugar do do código, com as poses (botão da pose) e a corrida. Se faltar junta, aparece "Faltam as juntas: ...".
+3. Para entrar no jogo de verdade: o arquivo vai para a pasta `modelos/` do projeto (próxima etapa).

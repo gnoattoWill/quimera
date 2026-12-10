@@ -18,6 +18,7 @@ import {
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMachucados } from './efeitosDoChefe.js';
+import { exportarModeloParaGlb, montarModeloDoArquivo } from './modelosEmArquivo.js';
 
 const COR_DO_PELO = 0x5a4a3e; // marrom-acinzentado
 const COR_DO_PELO_CLARO = 0x8a7a68;
@@ -181,13 +182,62 @@ const PONTOS_DO_RABO_DEITADO = [[-0.1, 0, 0], [0.1, 0, 0], [0.25, -0.15, -0.8], 
 const PONTOS_DA_FRANJA = [[-0.5, -0.7], [-0.46, -1.0], [-0.42, -1.3]].map(([y, z]) => [[0, y + 0.06, z + 0.1], [0, y + 0.06, z - 0.1], [0, y - 0.25, z - 0.05]]);
 
 // opcoes: { usarCurvatura } (na arena a curvatura do mundo vale também para o chefe)
+// Juntas que o arquivo .glb precisa ter (junta_quadril, junta_tronco...): sem elas não dá
+// para animar. As garras do meio e o anel do focinho são opcionais (partes que quebram).
+export const JUNTAS_OBRIGATORIAS_DO_CAPELOBO = [
+  'quadril', 'tronco', 'pescoco', 'cabeca', 'lingua', 'cauda',
+  'ombroDireito', 'ombroEsquerdo', 'cotoveloDireito', 'cotoveloEsquerdo', 'maoDireita', 'maoEsquerda',
+  'pernaDireita', 'pernaEsquerda', 'joelhoDireito', 'joelhoEsquerdo', 'peDireito', 'peEsquerdo',
+];
+
+// opcoes.cenaDoArquivo: modelo lido de um .glb (modelosEmArquivo.js); sem ela, o do código
 export function criarModeloDoCapelobo(opcoes = {}) {
+  const montado = opcoes.cenaDoArquivo ? montarCapeloboDoArquivo(opcoes) : montarCapeloboPeloCodigo(opcoes);
+  return terminarCapelobo(montado, opcoes);
+}
+
+// Baixa o Capelobo do código como capelobo.glb (para editar no Blender)
+export function exportarCapelobo() {
+  const opcoes = {};
+  const montado = montarCapeloboPeloCodigo(opcoes);
+  const juntas = { ...montado.partes, anelDoFocinho: montado.anelDoFocinho };
+  montado.garras.forEach((garra, indice) => { juntas[garra.nome] = garra.junta; });
+  const nomesDosMateriais = new Map(Object.entries(montado.materiais).map(([nome, material]) => [material, nome]));
+  return exportarModeloParaGlb({ raiz: montado.modelo, juntas, nomesDosMateriais, nomeDoArquivo: 'capelobo.glb' });
+}
+
+// Do arquivo: acha as juntas pelo nome. Faltando alguma obrigatória, dá erro dizendo qual.
+function montarCapeloboDoArquivo(opcoes) {
+  const { raiz, juntas, materiais } = montarModeloDoArquivo(opcoes.cenaDoArquivo, opcoes);
+  const faltam = JUNTAS_OBRIGATORIAS_DO_CAPELOBO.filter((nome) => !juntas[nome]);
+  if (faltam.length) throw new Error('Faltam as juntas: ' + faltam.map((nome) => 'junta_' + nome).join(', '));
+  const partes = Object.fromEntries(JUNTAS_OBRIGATORIAS_DO_CAPELOBO.map((nome) => [nome, juntas[nome]]));
+  const anelDoFocinho = juntas.anelDoFocinho || null;
+  if (anelDoFocinho) anelDoFocinho.userData.naoJuntarAsPecas = true;
+  const modelo = new THREE.Group();
+  modelo.add(raiz);
+  return {
+    modelo, partes, anelDoFocinho,
+    garrasDoMeio: [juntas.garraDireitaMeio || null, juntas.garraEsquerdaMeio || null],
+    // Sem material "olhos" ou "crina" no arquivo, a fúria não troca a cor deles
+    materiais: { olhos: materiais.olhos || null, crina: materiais.crina || null },
+  };
+}
+
+// Do código: vértices à mão (o modelo de sempre)
+function montarCapeloboPeloCodigo(opcoes) {
   const modelo = new THREE.Group();
   const pelo = obterMaterial(COR_DO_PELO, opcoes);
   const peloClaro = obterMaterial(COR_DO_PELO_CLARO, opcoes);
   const crina = obterMaterial(COR_DA_CRINA, opcoes);
   const osso = obterMaterial(COR_DAS_GARRAS, opcoes);
   const latao = obterMaterial(COR_DO_LATAO, opcoes);
+  const focinho = obterMaterial(COR_DO_FOCINHO, opcoes);
+  const olhos = obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: COR_DOS_OLHOS });
+  const faixa = obterMaterial(COR_DA_FAIXA, opcoes);
+  const bordaDaFaixa = obterMaterial(COR_DA_BORDA_DA_FAIXA, opcoes);
+  const materialDaLingua = obterMaterial(COR_DA_LINGUA, opcoes);
+  const garras = []; // { nome, junta }: todas as garras, para o .glb
 
   const quadril = criarJunta(0, ALTURA_DO_QUADRIL, 0);
   modelo.add(quadril);
@@ -205,8 +255,8 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   quadril.add(tronco);
   adicionarPecaComContorno(tronco, 'capelobo-tronco', criarTronco, pelo, opcoes, CONTORNO_DO_CORPO);
   for (const lado of [-1, 1]) {
-    adicionarFolhaComContorno(tronco, 'capelobo-borda-da-faixa-' + lado, criarPontosDaFaixa(lado, 0.16, 0.008), obterMaterial(COR_DA_BORDA_DA_FAIXA, opcoes), opcoes, 1.0);
-    adicionarFolhaComContorno(tronco, 'capelobo-faixa-' + lado, criarPontosDaFaixa(lado, 0.0, 0.016), obterMaterial(COR_DA_FAIXA, opcoes), opcoes, 1.0);
+    adicionarFolhaComContorno(tronco, 'capelobo-borda-da-faixa-' + lado, criarPontosDaFaixa(lado, 0.16, 0.008), bordaDaFaixa, opcoes, 1.0);
+    adicionarFolhaComContorno(tronco, 'capelobo-faixa-' + lado, criarPontosDaFaixa(lado, 0.0, 0.016), faixa, opcoes, 1.0);
   }
   PONTOS_DA_CRINA.forEach((pontos, indice) => adicionarFolhaComContorno(tronco, 'capelobo-crina-' + indice, pontos, crina, opcoes, 1.25, [0.008, 0, 0]));
 
@@ -216,7 +266,7 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   adicionarPecaComContorno(pescoco, 'capelobo-pescoco', criarPescoco, pelo, opcoes, CONTORNO_DO_CORPO);
   const cabeca = criarJunta(0, 0.26, 0.06);
   pescoco.add(cabeca);
-  adicionarPecaComContorno(cabeca, 'capelobo-cabeca', criarCabeca, obterMaterial(COR_DO_FOCINHO, opcoes), opcoes, CONTORNO_DA_CABECA);
+  adicionarPecaComContorno(cabeca, 'capelobo-cabeca', criarCabeca, focinho, opcoes, CONTORNO_DA_CABECA);
   // O anel fica num grupo próprio (fora da junção de peças): cai quando a cabeça quebra
   const anelDoFocinho = new THREE.Group();
   anelDoFocinho.userData.naoJuntarAsPecas = true;
@@ -224,11 +274,11 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   cabeca.add(anelDoFocinho);
   for (const lado of [-1, 1]) {
     // Olhos pequenos que brilham no escuro
-    adicionarFolhaComContorno(cabeca, 'capelobo-olho-' + lado, criarPontosDoOlho(lado), obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: COR_DOS_OLHOS }), opcoes, 1.35, [-lado * 0.006, 0, 0]);
+    adicionarFolhaComContorno(cabeca, 'capelobo-olho-' + lado, criarPontosDoOlho(lado), olhos, opcoes, 1.35, [-lado * 0.006, 0, 0]);
     adicionarFolhaComContorno(cabeca, 'capelobo-orelha-' + lado, criarPontosDaOrelha(lado), pelo, opcoes, 1.25, [0, 0, -0.008]);
   }
   const lingua = criarJunta(0, -0.08, 0.86);
-  adicionarPecaComContorno(lingua, 'capelobo-lingua', criarLingua, obterMaterial(COR_DA_LINGUA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+  adicionarPecaComContorno(lingua, 'capelobo-lingua', criarLingua, materialDaLingua, opcoes, CONTORNO_DOS_DETALHES);
   lingua.visible = false;
   cabeca.add(lingua);
 
@@ -250,6 +300,8 @@ export function criarModeloDoCapelobo(opcoes = {}) {
       adicionarPecaComContorno(garra, 'capelobo-garra-' + comprimento, () => criarGeometriaDaGarra(comprimento), osso, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
       mao.add(garra);
       if (posicaoX === 0) garrasDoMeio.push(garra);
+      const nomeDoLado = lado === -1 ? 'Direita' : 'Esquerda'; // x negativo = lado direito dele
+      garras.push({ nome: 'garra' + nomeDoLado + (posicaoX === 0 ? 'Meio' : posicaoX * lado > 0 ? 'Fora' : 'Dentro'), junta: garra });
     }
     cotovelo.add(mao);
     ombro.add(cotovelo);
@@ -289,6 +341,16 @@ export function criarModeloDoCapelobo(opcoes = {}) {
     joelhoDireito: joelhos[0], joelhoEsquerdo: joelhos[1],
     peDireito: pes[0], peEsquerdo: pes[1],
   };
+  return {
+    modelo, partes, anelDoFocinho, garrasDoMeio, garras,
+    materiais: { pelo, peloClaro, crina, osso, latao, focinho, olhos, faixa, bordaDaFaixa, lingua: materialDaLingua },
+  };
+}
+
+// O que vale para os dois (código e arquivo): pose, machucados, juntar peças, tamanho, fúria
+// e partes que quebram
+function terminarCapelobo({ modelo, partes, anelDoFocinho, garrasDoMeio, materiais }, opcoes) {
+  const { cauda } = partes;
   posarCapelobo(partes, {});
   const machucados = criarMachucados(listarLocaisDosMachucados(partes), opcoes);
   // Menos pedidos de desenho: junta as peças paradas de cada junta (depois dos machucados,
@@ -301,14 +363,15 @@ export function criarModeloDoCapelobo(opcoes = {}) {
   grupoDeFora.add(modelo);
 
   // Fúria: troca o material dos olhos e da crina (depois de juntar, nas peças já juntas)
-  const olhosNormais = obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: COR_DOS_OLHOS });
+  const olhosNormais = materiais.olhos;
+  const crina = materiais.crina;
   const olhosNaFuria = obterMaterial(COR_DOS_OLHOS_NA_FURIA, opcoes, { brilho: COR_DOS_OLHOS_NA_FURIA });
   const crinaNaFuria = obterMaterial(COR_DA_CRINA_NA_FURIA, opcoes);
   const pecasDosOlhos = [];
   const pecasDaCrina = [];
   modelo.traverse((peca) => {
-    if (peca.material === olhosNormais) pecasDosOlhos.push(peca);
-    if (peca.material === crina) pecasDaCrina.push(peca);
+    if (olhosNormais && peca.material === olhosNormais) pecasDosOlhos.push(peca);
+    if (crina && peca.material === crina) pecasDaCrina.push(peca);
   });
   function mostrarFuria(estaFurioso) {
     for (const peca of pecasDosOlhos) peca.material = estaFurioso ? olhosNaFuria : olhosNormais;
@@ -317,7 +380,7 @@ export function criarModeloDoCapelobo(opcoes = {}) {
 
   // Partes que quebram: cabeça (o anel cai), patas (a garra do meio vira toco), rabo (encurta)
   function mostrarParteQuebrada(nomeDaParte, estaQuebrada) {
-    if (nomeDaParte === 'cabeca') anelDoFocinho.visible = !estaQuebrada;
+    if (nomeDaParte === 'cabeca' && anelDoFocinho) anelDoFocinho.visible = !estaQuebrada;
     const garra = nomeDaParte === 'pataDireita' ? garrasDoMeio[0] : nomeDaParte === 'pataEsquerda' ? garrasDoMeio[1] : null;
     if (garra) garra.scale.set(1, estaQuebrada ? ESCALA_DA_GARRA_QUEBRADA : 1, estaQuebrada ? ESCALA_DA_GARRA_QUEBRADA : 1);
     if (nomeDaParte === 'rabo') {
