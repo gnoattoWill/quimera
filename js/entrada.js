@@ -11,7 +11,7 @@
 
 // ---------- Limites dos gestos (ajustáveis testando) ----------
 const MOVIMENTO_MINIMO_PARA_ARRASTAR = 12; // px: abaixo disso, o dedo conta como parado
-const TEMPO_PARA_SEGURAR = 160; // ms parado para virar "segurar" (decisão do dono: mais rápido; era 250)
+const TEMPO_PARA_SEGURAR = 240; // ms parado para virar "segurar" (versão 0.20.6, decisão do dono: um pouco mais; era 160)
 const TEMPO_MAXIMO_DO_DESLIZE = 300; // ms: deslize precisa terminar antes disso
 const DISTANCIA_MINIMA_DO_DESLIZE = 40; // px: deslize precisa andar pelo menos isso
 const TEMPO_MAXIMO_DO_TOQUE_COM_DOIS_DEDOS = 400; // ms com os dois dedos na tela
@@ -99,6 +99,18 @@ export function iniciarEntrada(elementoDeToque, acoesDoJogo = {}) {
   elementoDeToque.addEventListener('pointermove', moverToque);
   elementoDeToque.addEventListener('pointerup', terminarToque);
   elementoDeToque.addEventListener('pointercancel', cancelarToque);
+}
+
+// Solta todos os dedos sem disparar gesto (ex.: abriu um tutorial; os dedos que estavam na
+// tela são ignorados até saírem)
+export function cancelarTodosOsGestos() {
+  dedosNaTela.clear();
+  pararTemporizadorDoSegurar();
+  desligarJoystick();
+  esconderVisualDoGesto();
+  estaComDoisDedos = false;
+  estadoDoDedoPrincipal = DEDO_CANCELADO;
+  idDoDedoPrincipal = null;
 }
 
 // ---------- Eventos do navegador ----------

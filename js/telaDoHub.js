@@ -38,6 +38,7 @@ import { criarMenuDoNpc, obterNomeDoNpc } from './menuDoNpc.js';
 import { descreverEfeitos } from './itens.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
+import { tentarMostrarTutorial } from './tutoriais.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela, escurecerTela } from './telaPreta.js';
 import { TIPOS_DE_ARMA } from './armas.js';
@@ -56,6 +57,8 @@ const VELOCIDADE_DO_ARREMESSO = 350;
 const GIRO_MAXIMO_DO_PERSONAGEM = 2.7; // radianos por segundo no círculo (cerca de 11 m/s)
 const FORCA_PARA_ALCANCAR_A_CAMERA = 10; // quanto mais longe da câmera, mais rápido (até o máximo)
 const ARRANCADA_DO_PERSONAGEM = 12; // quão rápido a velocidade dele muda (suaviza arrancada e freada)
+// Tutorial que aparece na primeira vez que abre cada NPC (tutoriais.js)
+const TUTORIAL_DE_CADA_NPC = { cozinheiro: 'cozinheiro', ferreiro: 'ferreiro', bauDeArmas: 'bau' };
 const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de despertar
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)
@@ -408,6 +411,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       colocarNoLugar(0);
       estado = 'parado';
       atualizarLiberacao(); // NPCs que o jogador já pode usar aparecem agora (com aviso)
+      tentarMostrarTutorial('hub'); // save novo: como andar no acampamento (tutoriais.js)
     }
   }
 
@@ -440,6 +444,9 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     npcDoMenu = npc;
     comecarTransicaoDeCamera();
     menuDoNpc.abrir(npc);
+    // Save novo: o tutorial daquele NPC na primeira vez (tutoriais.js)
+    const tutorialDoNpc = TUTORIAL_DE_CADA_NPC[npc.id];
+    if (tutorialDoNpc) tentarMostrarTutorial(tutorialDoNpc);
   }
 
   // Volta de uma missão: o tanque do jogador continua aberto e ele aparece no Poleiro da harpia.

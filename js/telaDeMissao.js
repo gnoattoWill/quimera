@@ -45,6 +45,7 @@ import {
   usarEfeitosDaProximaMissao, guardarDurabilidadeDasArmas,
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
+import { tentarMostrarTutorial, aindaVaiVerTutorial } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarPisadasNaAgua, criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
 import { TREINO } from './missoes.js';
@@ -54,7 +55,7 @@ import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade,
-  travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens,
+  travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, acertarTiro, recarregarArmas, tentarAtaquePesado,
 } from './combate.js';
 
@@ -122,6 +123,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
+  const preenchimentoDaComida = document.getElementById('preenchimentoDaComida');
   const textoDaVida = document.getElementById('textoDaVida');
   const marcadorDaMira = document.getElementById('marcadorDaMira');
   const camadaDosNumeros = document.getElementById('numerosDeDano');
@@ -296,9 +298,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     for (const corpo of corpos) corpo.alcanceDaMira = ALCANCE_DA_MIRA_NA_COLETA;
     alvosDaMira.push(...corpos);
     // A mira travada prefere chefe e mobs (combate.js); bonecos e pontos de coleta só se não houver nenhum
-    for (const mob of mapa.mobsDoMapa.mobs) mob.temPrioridadeNaMira = true;
+    for (const mob of mapa.mobsDoMapa.mobs) {
+      mob.temPrioridadeNaMira = true;
+      mob.devolveVida = true; // bater nele devolve um pouco de vida (combate.js)
+    }
     if (chefeDaMissao) {
       chefeDaMissao.temPrioridadeNaMira = true;
+      chefeDaMissao.devolveVida = true;
       chefeDaMissao.alcanceDaMira = ALCANCE_DA_MIRA_NO_CHEFE;
     }
     for (const ponto of mapa.pontosDeColeta.pontos) ponto.alcanceDaMira = ALCANCE_DA_MIRA_NA_COLETA;
@@ -404,9 +410,31 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return false;
   }
 
+  // Tutoriais da missão (save novo; tutoriais.js), cada um na primeira vez que a situação
+  // acontece. Um por vez: o pop-up para o jogo até o OK.
+  const DISTANCIA_PARA_O_TUTORIAL_DE_ATAQUE = 9;
+  function verificarTutoriaisDaMissao() {
+    if (missao.tipo === 'treino' || tempoDesmaiado >= 0) return;
+    if (tentarMostrarTutorial('movimento')) return;
+    const posicao = jogador.modelo.position;
+    const inimigosVivos = mapa.mobsDoMapa.mobs.filter((mob) => mob.podeSerAcertado && mob.modelo.visible);
+    if (chefeDaMissao?.podeSerAcertado) inimigosVivos.push(chefeDaMissao);
+    if (aindaVaiVerTutorial('ataques')
+      && inimigosVivos.some((inimigo) => Math.hypot(inimigo.x - posicao.x, inimigo.z - posicao.z) < DISTANCIA_PARA_O_TUTORIAL_DE_ATAQUE)
+      && tentarMostrarTutorial('ataques')) return;
+    // Mira: depois do primeiro golpe que acertou um inimigo
+    if (aindaVaiVerTutorial('mira') && inimigosVivos.some((inimigo) => inimigo.vida < (inimigo.vidaMaxima ?? inimigo.regras.vidaMaxima)) && tentarMostrarTutorial('mira')) return;
+    // No ar: jogado para o alto pelo ataque pesado
+    if (combate.ultimoAtaqueFoiPesado && estaNoAr(posicao) && tentarMostrarTutorial('noAr')) return;
+    if (jogador.escalada.fase === 'naParede' && tentarMostrarTutorial('escalada')) return;
+    if (aindaVaiVerTutorial('corpo') && alvosDaMira.some((alvo) => alvo.ehCorpo && alvo.podeSerAcertado)) tentarMostrarTutorial('corpo');
+  }
+
   function atualizarHud() {
     const proporcaoDaVida = combate.vida / combate.vidaMaxima;
-    preenchimentoDaVida.style.width = proporcaoDaVida * 100 + '%';
+    // Verde: vida de base; laranja logo depois: a vida a mais da comida (versão 0.20.6)
+    preenchimentoDaVida.style.width = medirVidaDeBase(combate) / combate.vidaMaxima * 100 + '%';
+    preenchimentoDaComida.style.width = combate.vidaDaComida / combate.vidaMaxima * 100 + '%';
     preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
     textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + combate.vidaMaxima;
   }
@@ -791,6 +819,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       atualizarParticulas(segundosDoQuadro);
       atualizarHud();
       atualizarArmasNoHud();
+      verificarTutoriaisDaMissao();
       minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
       mostrarMarcadorDaMira();
       contarTempoJogado(segundosDoQuadro);

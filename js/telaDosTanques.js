@@ -7,6 +7,7 @@ import {
 } from './save.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { enquadrarTanque } from './camera.js';
+import { TUTORIAIS, mostrarTutorial } from './tutoriais.js';
 
 // aoEscolherTanque(indiceDoTanque): chamada quando o jogador toca para escolher
 export function criarTelaDosTanques({ mundo, aoEscolherTanque }) {
@@ -21,6 +22,18 @@ export function criarTelaDosTanques({ mundo, aoEscolherTanque }) {
   const textoDaConfirmacao = document.getElementById('textoDaConfirmacao');
 
   let indiceEmFoco = 0;
+
+  // Ver tutoriais (decisão do dono): lista com cada tutorial; tocar abre o pop-up dele
+  const listaDeTutoriais = document.getElementById('listaDeTutoriais');
+  document.getElementById('botoesDosTutoriais').replaceChildren(...TUTORIAIS.map((tutorial) => {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.textContent = tutorial.titulo;
+    botao.addEventListener('click', () => mostrarTutorial(tutorial.id));
+    return botao;
+  }));
+  document.getElementById('botaoVerTutoriais').addEventListener('click', () => { listaDeTutoriais.hidden = false; });
+  document.getElementById('botaoFecharListaDeTutoriais').addEventListener('click', () => { listaDeTutoriais.hidden = true; });
 
   botaoApagar.addEventListener('click', () => {
     const save = obterSaveDoTanque(indiceEmFoco);
@@ -81,6 +94,7 @@ export function criarTelaDosTanques({ mundo, aoEscolherTanque }) {
 
     sair() {
       interfaceDosTanques.hidden = true;
+      listaDeTutoriais.hidden = true;
       caixaDeConfirmacao.hidden = true;
     },
 

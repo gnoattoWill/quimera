@@ -19,12 +19,13 @@ import { criarTelaDeMissao } from './telaDeMissao.js';
 import { criarTelaDoEditorDeMapa } from './telaDoEditorDeMapa.js';
 import { TESTE_DO_MAPA } from './missoes.js';
 import { carregarModelosEmArquivo } from './modelosEmArquivo.js';
+import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.20.5';
+const VERSAO_DO_JOGO = 'versão 0.20.6';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -131,6 +132,7 @@ window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, tel
 // ---------- Entrada ----------
 // Cada gesto vai para a tela atual, se ela usar esse gesto
 iniciarAvisoDeGesto();
+iniciarTutoriais();
 iniciarEntrada(canvas, {
   aoTocar: (x, y) => telaAtual.aoTocar?.(x, y),
   aoSegurar: (x, y) => telaAtual.aoSegurar?.(x, y),
@@ -183,7 +185,8 @@ function executarQuadro(momentoAtual) {
   );
   momentoDoQuadroAnterior = momentoAtual;
 
-  telaAtual.atualizar(segundosDesdeUltimoQuadro);
+  // Tutorial aberto: o jogo fica parado (só desenha) até o OK
+  if (!haTutorialAberto()) telaAtual.atualizar(segundosDesdeUltimoQuadro);
   renderizador.render(telaAtual.cena, telaAtual.camera);
   atualizarContadorDeFps(momentoAtual, milissegundosDoQuadro);
 

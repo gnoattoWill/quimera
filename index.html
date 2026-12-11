@@ -24,6 +24,7 @@
   <div id="hudDoCombate" hidden>
     <div id="barraDeVida">
       <div id="preenchimentoDaVida"></div>
+      <div id="preenchimentoDaComida"></div>
       <div id="textoDaVida"></div>
     </div>
     <!-- Minimapa visto de cima, à direita da barra de vida (minimapa.js) -->
@@ -96,6 +97,7 @@
   <!-- Tela dos tanques: informações do tanque em foco e botão de apagar -->
   <div id="interfaceDosTanques" hidden>
     <div class="tituloDosTanques">Escolha um tanque</div>
+    <button id="botaoVerTutoriais" type="button">Ver tutoriais</button>
     <div class="rodapeDosTanques">
       <div id="pontosDosTanques"></div>
       <div id="numeroDoTanque"></div>
@@ -184,6 +186,25 @@
       <p id="textoDaConfirmacao"></p>
       <button id="botaoConfirmarApagar" type="button">Apagar</button>
       <button id="botaoCancelarApagar" type="button">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Tutoriais (GDD 5.4): pop-up que para o jogo até o OK -->
+  <div id="popupDoTutorial" hidden>
+    <div class="caixaDoTutorial">
+      <div id="tituloDoTutorial"></div>
+      <ul id="linhasDoTutorial"></ul>
+      <label id="linhaDePularTutoriais"><input type="checkbox" id="caixaDePularTutoriais"> Pular os próximos tutoriais</label>
+      <div id="avisoDeReverTutoriais"></div>
+      <button id="botaoOkDoTutorial" type="button" class="botaoPrincipal">OK</button>
+    </div>
+  </div>
+  <!-- Lista dos tutoriais (menu principal: botão Ver tutoriais) -->
+  <div id="listaDeTutoriais" hidden>
+    <div class="caixaDoTutorial">
+      <div class="tituloDaListaDeTutoriais">Tutoriais</div>
+      <div id="botoesDosTutoriais"></div>
+      <button id="botaoFecharListaDeTutoriais" type="button" class="botaoSecundario">Voltar</button>
     </div>
   </div>
 
