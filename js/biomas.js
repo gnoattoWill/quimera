@@ -8,7 +8,7 @@
 // - ceu: qual céu de ceu.js; corDaNeblina: a cor do horizonte (o chão longe some nela);
 // - corDaLuzAmbiente / corDoSol: as luzes da cena;
 // - paletaDoRelevo: cores do chão, da rocha (relevoNatural.js) e da água (agua.js); o que faltar fica
-//   com as cores do Cerrado);
+//   com as cores do Cerrado;
 // - texturaDoChao: 'manchas' (Cerrado) ou 'rachado' (chão seco e rachado da Caatinga);
 // - detalhesDoBioma: multiplica os detalhes automáticos do relevo (1 = normal), por cima das
 //   porcentagens que o dono escolhe no editor (detalhesDoRelevo.js).
