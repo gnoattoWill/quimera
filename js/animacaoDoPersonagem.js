@@ -877,10 +877,11 @@ export function aplicarPoseNoAr(partes, tempo, peso = 1) {
 export function aplicarPoseCarregado(partes, tempo) {
   if (!partes) return;
   const balanco = Math.sin(tempo * 3.2);
-  partes.ombroDireito.rotation.set(-0.15, 0, -2.75);
-  partes.ombroEsquerdo.rotation.set(-0.15, 0, 2.75);
-  partes.cotoveloDireito.rotation.x = -0.3;
-  partes.cotoveloEsquerdo.rotation.x = -0.3;
+  // Preso pelos ombros nas garras da harpia: os braços ficam soltos, balançando
+  partes.ombroDireito.rotation.set(0.2 * balanco, 0, -0.25);
+  partes.ombroEsquerdo.rotation.set(-0.2 * balanco, 0, 0.25);
+  partes.cotoveloDireito.rotation.x = -0.35;
+  partes.cotoveloEsquerdo.rotation.x = -0.35;
   partes.pernaDireita.rotation.x = 0.15 + 0.25 * balanco;
   partes.pernaEsquerda.rotation.x = 0.15 - 0.25 * balanco;
   partes.joelhoDireito.rotation.x = 0.35 + 0.15 * Math.max(0, balanco);

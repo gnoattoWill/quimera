@@ -38,6 +38,7 @@ import { MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
 import { lerMapa } from './mapasEditados.js';
 import { adicionarCeuDoBioma } from './ceu.js';
 import { criarAguaDoMapa } from './agua.js';
+import { criarCicloDoDia } from './cicloDoDia.js';
 
 // Céu: skybox do bioma (ceu.js); a neblina tem a cor do horizonte dele
 const INICIO_DA_NEBLINA = 16;
@@ -202,7 +203,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const intensidadesNormais = luzes.map((luz) => luz.intensity);
   // O mar em volta: sem relevo natural, faixas de cor lisa; com ele, vem junto com a água (agua.js)
   if (!relevoNatural) adicionarAguaEmVolta(cena, tamanhoDoMapa, bioma.paletaDoRelevo.aguaFunda, 0);
-  adicionarCeuDoBioma(cena, bioma.ceu); // skybox (ceu.js). É uma ilha: sem paredes em volta
+  const ceu = adicionarCeuDoBioma(cena, bioma.ceu); // skybox (ceu.js). É uma ilha: sem paredes em volta
 
   // ----- Blocos da grade: relevo natural ou uma malha (e um contorno) por cor -----
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
@@ -236,6 +237,8 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     malhasQueEscondem.push(teto);
   }
   let claridade = 1; // 1 = fora da caverna; diminui aos poucos dentro dela
+  // Dia e noite de 3 minutos cada (versão 0.20.10): luzes, neblina, céu e água
+  const cicloDoDia = criarCicloDoDia(cena, ceu, agua);
 
   // O terreno já vale (para colocar mobs e pontos de coleta na altura certa)
   definirTerreno(grade);
@@ -268,11 +271,22 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const lugarDoChefe = tipoDoChefe && pontosDoTipo(tipoDoChefe)[0];
   const chefe = lugarDoChefe ? CRIADORES_DOS_CHEFES[tipoDoChefe](cena, lugarDoChefe[0], lugarDoChefe[1], OPCOES_DOS_MAPAS) : null;
   // Todos os chefes do mapa pelo id da missão (idDoChefe): o do bioma e o gigante do mob.
-  // A tela de missão mostra só o da missão e esconde os outros.
+  // A tela de missão mostra só o da missão (na exploração, todos) e esconde os outros.
   const chefes = {};
   if (chefe) chefes[tipoDoChefe] = chefe;
+  // O gigante mora no lugar de mob mais longe do chefe do bioma e do início (versão 0.20.10: na
+  // exploração os dois aparecem juntos no mapa e não podem ficar um em cima do outro)
   const gigante = GIGANTES_DOS_MOBS[tipoDoMob];
-  if (lugarDoChefe && gigante) chefes[gigante.id] = gigante.criar(cena, lugarDoChefe[0], lugarDoChefe[1], OPCOES_DOS_MAPAS);
+  if (lugarDoChefe && gigante) {
+    const distanciaAte = (lugar, [x, z]) => Math.hypot(lugar[0] - x, lugar[1] - z);
+    let lugarDoGigante = lugarDoChefe;
+    let maiorDistancia = -1;
+    for (const lugar of pontosDoTipo(tipoDoMob)) {
+      const distancia = Math.min(distanciaAte(lugar, lugarDoChefe), distanciaAte(lugar, [inicioX, inicioZ]));
+      if (distancia > maiorDistancia) { maiorDistancia = distancia; lugarDoGigante = lugar; }
+    }
+    chefes[gigante.id] = gigante.criar(cena, lugarDoGigante[0], lugarDoGigante[1], OPCOES_DOS_MAPAS);
+  }
 
   // Luz (claridade 1 = fora da caverna) e teto: dentro da caverna o teto some
   function aplicarClaridade(valor) {
@@ -283,7 +297,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     }
     const escuridao = (1 - valor) / (1 - CLARIDADE_DENTRO_DA_CAVERNA);
     const fatorDaLuz = 1 - (1 - LUZ_DENTRO_DA_CAVERNA) * escuridao;
-    luzes.forEach((luz, i) => { luz.intensity = intensidadesNormais[i] * fatorDaLuz; });
+    luzes.forEach((luz, i) => { luz.intensity = intensidadesNormais[i] * fatorDaLuz * cicloDoDia.fatorDaLuz(luz); });
   }
 
   return {
@@ -305,6 +319,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     arvoresDoMapa, // null se o mapa não tem árvores (arvores.js)
     nivelDaAgua: relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0, // superfície da água (pisadas e respingos)
     agua, // anéis e animação da água (agua.js); null sem relevo natural
+    cicloDoDia, // dia e noite (cicloDoDia.js)
     // Toda vez que o jogador entra: chefe de pé, mobs de volta, teto das cavernas inteiro
     reiniciar() {
       mobsDoMapa.reiniciar();
@@ -312,17 +327,17 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
       arvoresDoMapa?.reiniciar();
       decoracaoDoBioma?.reiniciar();
       agua?.reiniciar();
+      cicloDoDia.reiniciar(); // a missão começa de manhã
       aplicarClaridade(1);
     },
     // A cada quadro: debaixo da terra, o teto some e a luz diminui aos poucos
     atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
       decoracaoDoBioma?.atualizar(segundosDoQuadro); // rodas dos moinhos
+      cicloDoDia.atualizar(segundosDoQuadro);
       const claridadeDesejada = estaNaCaverna(posicaoDoJogador.x, posicaoDoJogador.z, posicaoDoJogador.y) ? CLARIDADE_DENTRO_DA_CAVERNA : 1;
-      if (Math.abs(claridade - claridadeDesejada) < 0.002) {
-        if (claridade !== claridadeDesejada) aplicarClaridade(claridadeDesejada);
-        return;
-      }
-      aplicarClaridade(claridade + (claridadeDesejada - claridade) * (1 - Math.exp(-RAPIDEZ_DO_TETO * segundosDoQuadro)));
+      // A luz é refeita todo quadro (o ciclo do dia muda devagar o tempo todo)
+      if (Math.abs(claridade - claridadeDesejada) < 0.002) aplicarClaridade(claridadeDesejada);
+      else aplicarClaridade(claridade + (claridadeDesejada - claridade) * (1 - Math.exp(-RAPIDEZ_DO_TETO * segundosDoQuadro)));
     },
   };
 }

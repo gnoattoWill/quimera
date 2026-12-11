@@ -46,7 +46,8 @@ export const DIFICULDADES = [
 ];
 
 // Exploração (versão 0.20.9, decisão do dono): uma pasta própria no Quadro, sempre aberta, com uma
-// missão por mapa. Sem objetivo: o jogador anda livre pelo mapa (com os mobs, sem chefe) e volta
+// missão por mapa. Sem objetivo: o jogador anda livre pelo mapa (com os mobs e, desde a 0.20.10,
+// todos os chefes do mapa: o do bioma e o gigante) e volta
 // pelo botão "Voltar ao HUB", levando o que coletou. A comida do Cozinheiro vale nela. Não conta
 // para liberar as pastas de estrelas e nunca fica "completa".
 export const EXPLORACOES = [

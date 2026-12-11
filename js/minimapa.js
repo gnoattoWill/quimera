@@ -75,7 +75,7 @@ export function criarMinimapa(canvas) {
     contexto.stroke();
   }
 
-  // estado: { jogador, missao, mobs, pontosDeColeta, chefe }
+  // estado: { jogador, missao, mobs, pontosDeColeta, chefes }
   function atualizar(segundos, estado) {
     if (!grade) return;
     tempoAteRedesenhar -= segundos;
@@ -103,7 +103,7 @@ export function criarMinimapa(canvas) {
         if (ponto.podeSerAcertado && ponto.regras.material === missao.item) desenharPonto(ponto.x, ponto.z, raioDoAlvo, COR_DO_ALVO);
       }
     }
-    if (estado.chefe && estado.chefe.podeSerAcertado !== false) desenharPonto(estado.chefe.x, estado.chefe.z, raioDoAlvo * 1.5, COR_DO_CHEFE);
+    for (const chefe of estado.chefes || []) if (chefe.podeSerAcertado !== false) desenharPonto(chefe.x, chefe.z, raioDoAlvo * 1.5, COR_DO_CHEFE);
 
     // Seta do jogador, apontando para onde o corpo olha
     const posicao = estado.jogador.modelo.position;

@@ -11,7 +11,7 @@
 // só, quando acaba ou quando o jogador pula.
 import * as THREE from 'three';
 import { DURACAO_DA_MARTELADA } from './npcs.js';
-import { animarHarpiaVoando, tirarDoPoleiro, devolverAoPoleiro, colocarPoseDePousada } from './harpia.js';
+import { animarHarpiaVoando, tirarDoPoleiro, devolverAoPoleiro, colocarPoseDePousada, colocarPernasAgarrando } from './harpia.js';
 import { animarPersonagem, aplicarPoseCarregado, aplicarPoseNoAr, somarPoseAgachado, aplicarPoseSentadoComendo } from './animacaoDoPersonagem.js';
 import { mesaDoCozinheiro } from './lugaresDoHub.js';
 import { obterMaterial, definirExpressao } from './personagem.js';
@@ -263,7 +263,8 @@ export function criarCenaDeForjarArma({ ferreiro, camera, aoTerminar }) {
 // ---------- Harpia ----------
 
 // Dos pés da harpia até os pés do personagem, quando ela o carrega pelos ombros
-const ALTURA_DO_PERSONAGEM_PENDURADO = 1.2;
+// (os pés dela ficam logo acima dos ombros dele, e as garras fecham em volta)
+const ALTURA_DO_PERSONAGEM_PENDURADO = 1.05;
 
 // Ponto numa curva suave (Bézier de 3 pontos): sai de inicio, puxada para controle, chega em fim
 function calcularPontoNaCurva(inicio, controle, fim, fracao, alvo) {
@@ -295,6 +296,7 @@ function pendurarPersonagem(jogador, harpia, tempo, segundosDoQuadro) {
   jogador.anguloDoCorpo = harpia.modelo.rotation.y;
   animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDoQuadro, 0);
   aplicarPoseCarregado(jogador.juntas, tempo);
+  colocarPernasAgarrando(harpia, true);
 }
 
 const DURACAO_DA_HARPIA_LEVANDO = 4.0;
@@ -425,6 +427,7 @@ export function criarCenaDaHarpiaTrazendo({ harpia, jogador, cena, pontoDeChegad
         pendurarPersonagem(jogador, harpia, tempo, segundosDoQuadro);
       } else {
         // Soltou: o personagem cai um pouquinho, aterrissa agachado e se levanta
+        colocarPernasAgarrando(harpia, false); // as garras abrem
         const desdeQueSoltou = tempo - MOMENTO_DE_SOLTAR;
         const quedaTotal = MOMENTO_DE_ATERRISSAR - MOMENTO_DE_SOLTAR;
         colocarPersonagemNoChao();

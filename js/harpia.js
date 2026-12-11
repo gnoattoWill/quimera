@@ -22,6 +22,18 @@ const COR_DOS_OLHOS = 0x1a0b10;
 
 const ALTURA_DO_CORPO = 0.45; // onde o corpo começa (acima das pernas)
 
+// Asas grandes: abertas no voo têm o dobro do comprimento da asa base; fechadas, ficam
+// dobradas (mais curtas) para não arrastarem no chão quando ela está pousada.
+const ESCALA_DA_ASA_ABERTA = { largura: 1.35, comprimento: 2.1 };
+const ESCALA_DA_ASA_FECHADA = { largura: 1.1, comprimento: 1.15 };
+// Garras 2,5 vezes maiores que as do primeiro modelo
+const RAIO_DA_GARRA = 0.07;
+const COMPRIMENTO_DA_GARRA = 0.4;
+// Agarrando: quanto as pernas abrem para os lados (para os pés caírem nos ombros do personagem)
+// e quanto cada garra fecha, curvando para baixo
+const ABERTURA_DAS_PERNAS_AGARRANDO = 0.36;
+const FECHAMENTO_DAS_GARRAS = 0.95;
+
 // ---------- Peças ----------
 
 // Corpo em pé (de quem está pousado): da base da cauda até o pescoço
@@ -134,29 +146,50 @@ export function criarHarpia(opcoes = { usarCurvatura: true }) {
     asa.rotation.set(0.22, 0, lado * 0.12);
     adicionarPeca(asa, 'harpia-asa', criarAsa, COR_DAS_COSTAS, opcoes, CONTORNO_DO_CORPO);
     adicionarPeca(asa, 'harpia-pontaDaAsa', criarPontaDaAsa, COR_DA_CRISTA, opcoes, CONTORNO_DOS_DETALHES, 0, -0.78, -0.1);
+    definirEscalaDaAsa(asa, ESCALA_DA_ASA_FECHADA);
     corpo.add(asa);
     asas.push(asa);
   }
 
-  // Pernas com 3 garras para a frente e 1 para trás
+  // Pernas com 3 garras grandes para a frente e 1 para trás.
+  // Cada garra guarda o giro aberto (giroAberto) e para que lado fecha (sentidoDeFechar).
   const pernas = [];
+  const criarGarra = () => criarCone(RAIO_DA_GARRA, COMPRIMENTO_DA_GARRA, 4);
   for (const lado of [-1, 1]) {
     const perna = criarJunta(lado * 0.14, ALTURA_DO_CORPO + 0.02, 0.02);
     adicionarPeca(perna, 'harpia-coxa', criarCoxa, COR_DAS_COSTAS, opcoes, CONTORNO_DOS_DETALHES);
     adicionarPeca(perna, 'harpia-canela', criarCanela, COR_DAS_PERNAS, opcoes, CONTORNO_DOS_DETALHES, 0, -0.2, 0);
     const pe = criarJunta(0, -ALTURA_DO_CORPO + 0.03, 0);
+    const garras = [];
     for (const giroY of [-0.45, 0, 0.45]) {
-      adicionarPecaGirada(pe, 'harpia-garra', () => criarCone(0.035, 0.16, 4), COR_DO_BICO, opcoes, [0, 0, 0], [Math.PI / 2 + 0.15, giroY, 0]);
+      const garra = adicionarPecaGirada(pe, 'harpia-garra', criarGarra, COR_DO_BICO, opcoes, [0, 0, 0], [Math.PI / 2 + 0.15, giroY, 0]);
+      garras.push({ garra, giroAberto: garra.rotation.x, sentidoDeFechar: 1 });
     }
-    adicionarPecaGirada(pe, 'harpia-garra', () => criarCone(0.035, 0.16, 4), COR_DO_BICO, opcoes, [0, 0, 0], [-Math.PI / 2 - 0.15, 0, 0]);
+    const garraDeTras = adicionarPecaGirada(pe, 'harpia-garra', criarGarra, COR_DO_BICO, opcoes, [0, 0, -0.04], [-Math.PI / 2 - 0.15, 0, 0]);
+    garras.push({ garra: garraDeTras, giroAberto: garraDeTras.rotation.x, sentidoDeFechar: -1 });
     perna.add(pe);
     modelo.add(perna);
-    pernas.push({ perna, pe });
+    pernas.push({ perna, pe, garras, lado });
   }
 
   // índice 0 = x negativo = lado DIREITO da ave (ela olha para +z)
   // poleiro: onde ela fica pousada ({ pai, posicao, escala }), preenchido por quem a pousa
   return { modelo, corpo, cabeca, asaDireita: asas[0], asaEsquerda: asas[1], pernas, estaVoando: false, poleiro: null };
+}
+
+function definirEscalaDaAsa(asa, escala) {
+  asa.scale.set(escala.largura, escala.comprimento, escala.largura);
+}
+
+// Pernas e garras. agarrando = true: as pernas abrem para os lados (os pés caem em cima dos
+// ombros do personagem) e as garras fecham, curvando para baixo em volta deles.
+export function colocarPernasAgarrando(harpia, agarrando) {
+  for (const { perna, garras, lado } of harpia.pernas) {
+    perna.rotation.z = agarrando ? lado * ABERTURA_DAS_PERNAS_AGARRANDO : 0;
+    for (const { garra, giroAberto, sentidoDeFechar } of garras) {
+      garra.rotation.x = giroAberto + (agarrando ? sentidoDeFechar * FECHAMENTO_DAS_GARRAS : 0);
+    }
+  }
 }
 
 let geometriaDoOlho = null;
@@ -178,6 +211,9 @@ export function colocarPoseDePousada(harpia) {
   harpia.cabeca.rotation.set(0, 0, 0);
   harpia.asaDireita.rotation.set(0.22, 0, -0.12);
   harpia.asaEsquerda.rotation.set(0.22, 0, 0.12);
+  definirEscalaDaAsa(harpia.asaDireita, ESCALA_DA_ASA_FECHADA);
+  definirEscalaDaAsa(harpia.asaEsquerda, ESCALA_DA_ASA_FECHADA);
+  colocarPernasAgarrando(harpia, false);
 }
 
 // Voando: asas abertas batendo. forcaDaBatida: 0 = planando, 1 = batendo forte.
@@ -188,6 +224,8 @@ export function animarHarpiaVoando(harpia, tempo, forcaDaBatida = 1, inclinacao 
   // A asa sai do ombro para baixo; girando em z ela abre para o lado (direita = -x)
   harpia.asaDireita.rotation.set(0, 0, -(1.45 + 0.6 * batida * forcaDaBatida));
   harpia.asaEsquerda.rotation.set(0, 0, 1.45 + 0.6 * batida * forcaDaBatida);
+  definirEscalaDaAsa(harpia.asaDireita, ESCALA_DA_ASA_ABERTA);
+  definirEscalaDaAsa(harpia.asaEsquerda, ESCALA_DA_ASA_ABERTA);
   harpia.corpo.rotation.set(inclinacao, 0, 0);
   harpia.corpo.scale.set(1, 1, 1);
   harpia.cabeca.rotation.set(-inclinacao * 0.7, 0, 0); // a cabeça continua olhando para a frente
