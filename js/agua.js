@@ -1,22 +1,25 @@
 // Água dos mapas de grade (versão 0.20.7, GDD 13.1.3): um shader próprio (programa que roda na
 // placa de vídeo e decide a cor de cada pixel), no estilo das águas claras e cartunescas de jogos
-// de praia, mas com cara de PS1 (padrões em "pixels" grandes e poucas cores). Nada de imagem de
-// textura: os padrões saem de contas.
-// - Profundidade: turquesa clara perto da margem, azul forte longe dela.
+// de praia. Versão 0.20.8 (decisão do dono): os padrões viraram desenhos em SVG, como o chão e a
+// rocha (texturasDoRelevo.js), com bordas lisas e cores em faixas (toon), no lugar dos "pixels"
+// grandes e do pontilhado do PS1, que não combinavam com o resto do jogo.
+// - Profundidade: turquesa clara perto da margem, azul forte longe dela, em faixas de cor.
 // - Transparência: na rasa dá para ver o fundo; na funda, quase nada.
-// - Cáusticas: manchas de luz que se mexem, desenhadas como se estivessem no fundo da água rasa.
-// - Espuma: faixa branca recortada que vai e vem na margem (e em volta de pedras e pilares), e
-//   linhas finas que andam em direção à margem.
-// - Superfície: ondinhas mexendo os pontos da malha e brilhos de sol piscando.
+// - Cáusticas: rede de luz (desenho SVG de células) que se mexe no fundo da água rasa.
+// - Espuma: faixa branca com borda de bolhas (desenho SVG) que vai e vem na margem (e em volta de
+//   pedras e pilares), com um contorno mais escuro, e linhas que andam em direção à margem.
+// - Superfície: ondinhas mexendo os pontos da malha e estrelinhas de sol (desenho SVG) piscando.
 // - Anéis: quem anda na água rasa (ou cai nela) abre anéis na própria superfície (emitirOnda).
 // Para saber "perto da margem" e "quão fundo", o jogo monta um mapa da água ao carregar o mapa: uma
 // tabela de números (4 por metro) com a distância até a margem e a profundidade. O shader só
 // consulta essa tabela.
 // O fundo da água é desenhado mais baixo do que a colisão (abaixarFundoNoDesenho, usado por
 // relevoNatural.js): dá o que ver através da água, e os pés continuam onde sempre estiveram.
-// Desempenho: um material só para toda a água (lagos e mar em volta), 2 malhas.
+// Desempenho: um material só para toda a água (lagos e mar em volta), 2 malhas e 3 desenhos SVG
+// pequenos (256 px), feitos uma vez só.
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
+import { criarTexturaDoSvg, montarSvgQueRepete, criarSorteio } from './texturasDoRelevo.js';
 import { acharQuadradinho, medirAlturaNoQuadradinho, NIVEL_DA_AGUA_NO_RELEVO, FUNDO_DA_AGUA_FUNDA_NO_RELEVO } from './gradeDoMapa.js';
 
 // ===== Valores para ajustar testando =====
@@ -37,41 +40,42 @@ const PROFUNDIDADE_OPACA = 1.6; // metros (no desenho) em que a água chega na o
 const FATOR_DO_FUNDO_NO_DESENHO = 2.4; // a água rasa (23 cm) vira uns 55 cm
 const DESCIDA_EXTRA_DA_FUNDA = 1.0; // a cada metro além da rasa, desce mais isto (a funda vira ~1,7 m)
 const FUNDURA_DA_RASA = 0.23; // a água rasa da colisão: do nível da água até os pés
-// Cáusticas
-const ESCALA_DAS_CAUSTICAS = 0.9; // manchas por metro (maior = menores)
-const VELOCIDADE_DAS_CAUSTICAS = 0.7;
-const FORCA_DAS_CAUSTICAS = 0.7;
+// Cores em faixas (toon, como os modelos do jogo): quantos tons da margem até o fundo
+const TONS_DA_AGUA = 4; // 0 ou 1 = degradê liso
+// Cáusticas (desenho de células: a luz é a linha entre elas)
+const METROS_POR_DESENHO_DAS_CAUSTICAS = 4; // o desenho (5 x 5 células) cobre este tanto
+const VELOCIDADE_DAS_CAUSTICAS = 0.5;
+const TORCAO_DAS_CAUSTICAS = 0.05; // quanto a rede ondula
+const FORCA_DAS_CAUSTICAS = 0.6;
 const PROFUNDIDADE_SEM_CAUSTICAS = 1.3; // metros: mais fundo que isto, sem cáusticas
 const DESVIO_DAS_CAUSTICAS = 0.6; // quanto elas "afundam" conforme o ângulo da câmera
 // Espuma
-const LARGURA_DA_ESPUMA = 0.32; // metros a partir da margem
+const LARGURA_DA_ESPUMA = 0.28; // metros a partir da margem
 const VAI_E_VEM_DA_ESPUMA = 0.35; // quanto a faixa encolhe e cresce (0 a 1)
 const VELOCIDADE_DO_VAI_E_VEM = 1.6;
-const RECORTE_DA_ESPUMA = 0.22; // metros: quanto a borda da espuma fica irregular
-const VELOCIDADE_DA_ESPUMA = 0.35; // o recorte desliza
+const RECORTE_DA_ESPUMA = 0.16; // metros: quanto as bolhas avançam para fora da faixa
+const METROS_POR_DESENHO_DA_ESPUMA = 2.5;
+const VELOCIDADE_DA_ESPUMA = 0.12; // as bolhas deslizam (metros por segundo)
+const LARGURA_DO_CONTORNO_DA_ESPUMA = 0.07; // risco mais escuro logo fora da espuma
+const ESCURO_DO_CONTORNO = 0.7; // 1 = sem contorno
 const ESPACO_DAS_LINHAS_DE_ESPUMA = 0.9; // metros entre as linhas que andam para a margem
 const VELOCIDADE_DAS_LINHAS_DE_ESPUMA = 0.45;
 const ALCANCE_DAS_LINHAS_DE_ESPUMA = 2.0; // metros da margem
+const LARGURA_DAS_LINHAS_DE_ESPUMA = 0.06; // em partes do espaço entre elas
 // Superfície
 const ALTURA_DAS_ONDINHAS = 0.035; // metros (para cima e para baixo)
 const TAMANHO_DAS_ONDINHAS = 2.2; // metros de uma crista à outra
 const VELOCIDADE_DAS_ONDINHAS = 1.3;
 const CLARIDADE_DAS_CRISTAS = 3.0; // as cristas ficam um pouco mais claras
-const BRILHOS_POR_METRO = 1.4; // densidade da grade de brilhos
-const PROPORCAO_DE_BRILHOS = 0.2; // fração das casas da grade que têm brilho
-const VELOCIDADE_DOS_BRILHOS = 0.8; // piscadas por segundo (mais ou menos)
-const DURACAO_DO_BRILHO = 0.14; // parte da piscada em que o brilho fica aceso
+const METROS_POR_DESENHO_DOS_BRILHOS = 6; // o desenho tem 7 estrelinhas
+const VELOCIDADE_DOS_BRILHOS = 0.5; // piscadas por segundo de cada estrelinha
+const DURACAO_DO_BRILHO = 0.18; // parte da piscada em que ela aparece
 // Anéis (pisadas e quedas)
 const QUANTIDADE_DE_ONDAS = 12; // anéis ao mesmo tempo
 const VIDA_DO_ANEL = 0.8; // segundos
 const RAIO_INICIAL_DO_ANEL = 0.25; // metros (vezes a força)
 const RAIO_FINAL_DO_ANEL = 1.0;
-const ESPESSURA_DO_ANEL = 0.09; // mais que meio "pixel" (senão o anel some entre eles)
-// Estilo PS1
-const PIXELS_POR_METRO = 8; // tamanho dos "pixels" dos padrões
-const QUADROS_POR_SEGUNDO_DOS_PADROES = 12; // os padrões andam aos trancos, como animação antiga
-const NIVEIS_DE_COR = 18;
-const FORCA_DO_PONTILHADO = 0.6; // 0 = sem pontilhado; 1 = forte // tons por canal de cor (menos = mais "8 bits")
+const ESPESSURA_DO_ANEL = 0.045;
 // Mapa da água
 const PONTOS_DO_MAPA_POR_METRO = 4;
 const MARGEM_DO_MAPA_DA_AGUA = 4; // metros em volta da grade (o mar perto da ilha)
@@ -238,6 +242,107 @@ function criarGeometriaDoMar(tamanhoDaIlha) {
   return geometria;
 }
 
+// ---------- Desenhos em SVG (como texturasDoRelevo.js; nada de arquivo de imagem) ----------
+// Brancos sobre preto (ou o contrário): o shader usa só o "quanto de branco" de cada ponto.
+const TAMANHO_DO_DESENHO = 100;
+
+// Corta o polígono pelo meio do caminho entre o ponto e um vizinho (fica do lado do ponto)
+function cortarPeloMeio(poligono, ponto, vizinho) {
+  const meioX = (ponto[0] + vizinho[0]) / 2;
+  const meioY = (ponto[1] + vizinho[1]) / 2;
+  const direcaoX = vizinho[0] - ponto[0];
+  const direcaoY = vizinho[1] - ponto[1];
+  const ladoDo = ([x, y]) => (x - meioX) * direcaoX + (y - meioY) * direcaoY; // <= 0: lado do ponto
+  const resultado = [];
+  for (let i = 0; i < poligono.length; i++) {
+    const atual = poligono[i];
+    const seguinte = poligono[(i + 1) % poligono.length];
+    const ladoAtual = ladoDo(atual);
+    const ladoSeguinte = ladoDo(seguinte);
+    if (ladoAtual <= 0) resultado.push(atual);
+    if ((ladoAtual <= 0) !== (ladoSeguinte <= 0)) {
+      const corte = ladoAtual / (ladoAtual - ladoSeguinte);
+      resultado.push([atual[0] + (seguinte[0] - atual[0]) * corte, atual[1] + (seguinte[1] - atual[1]) * corte]);
+    }
+  }
+  return resultado;
+}
+
+// Cáusticas: células tortas (cada uma é a área mais perto de um ponto sorteado), escuras e com
+// cantos redondos; o branco que sobra entre elas é a rede de luz. Repete sem emenda.
+function montarSvgDasCausticas() {
+  const sortear = criarSorteio(41);
+  const CELULAS_POR_LADO = 5;
+  const lado = TAMANHO_DO_DESENHO / CELULAS_POR_LADO;
+  const pontos = [];
+  for (let linha = 0; linha < CELULAS_POR_LADO; linha++) {
+    for (let coluna = 0; coluna < CELULAS_POR_LADO; coluna++) {
+      pontos.push([(coluna + 0.5 + (sortear() - 0.5) * 0.7) * lado, (linha + 0.5 + (sortear() - 0.5) * 0.7) * lado]);
+    }
+  }
+  // Vizinhos também do outro lado da emenda (o desenho repete)
+  const todos = [];
+  for (const deslocamentoY of [-100, 0, 100]) for (const deslocamentoX of [-100, 0, 100]) for (const [x, y] of pontos) todos.push([x + deslocamentoX, y + deslocamentoY]);
+  const formas = [];
+  for (const ponto of pontos) {
+    let celula = [[ponto[0] - 50, ponto[1] - 50], [ponto[0] + 50, ponto[1] - 50], [ponto[0] + 50, ponto[1] + 50], [ponto[0] - 50, ponto[1] + 50]];
+    for (const vizinho of todos) {
+      if (vizinho === ponto || Math.hypot(vizinho[0] - ponto[0], vizinho[1] - ponto[1]) > 60 || (vizinho[0] === ponto[0] && vizinho[1] === ponto[1])) continue;
+      celula = cortarPeloMeio(celula, ponto, vizinho);
+    }
+    // Encolhe um pouco para o centro (abre a linha de luz) e arredonda os cantos com o traço
+    const encolhida = celula.map(([x, y]) => (ponto[0] + (x - ponto[0]) * 0.74).toFixed(1) + ',' + (ponto[1] + (y - ponto[1]) * 0.74).toFixed(1)).join(' ');
+    formas.push(`<polygon points="${encolhida}" fill="black" stroke="black" stroke-width="5" stroke-linejoin="round"/>`);
+  }
+  return montarSvgQueRepete('white', formas);
+}
+
+// Espuma: bolhas brancas redondas de vários tamanhos sobre preto (a borda da espuma)
+function montarSvgDaEspuma() {
+  const sortear = criarSorteio(57);
+  const formas = [];
+  for (let i = 0; i < 16; i++) {
+    const raio = 5 + sortear() * 10;
+    formas.push(`<circle cx="${(sortear() * 100).toFixed(1)}" cy="${(sortear() * 100).toFixed(1)}" r="${raio.toFixed(1)}" fill="white"/>`);
+  }
+  return montarSvgQueRepete('black', formas);
+}
+
+// Brilhos: estrelinhas de 4 pontas. O vermelho é a forma; o verde guarda a "hora" em que cada uma
+// pisca (para não piscarem todas juntas)
+function montarSvgDosBrilhos() {
+  const sortear = criarSorteio(73);
+  const formas = [];
+  for (let i = 0; i < 7; i++) {
+    const x = 8 + sortear() * 84;
+    const y = 8 + sortear() * 84;
+    const raio = 3 + sortear() * 2.5;
+    const hora = Math.round(sortear() * 255);
+    const c = (valor) => valor.toFixed(1);
+    formas.push(`<path d="M${c(x)} ${c(y - raio)} Q${c(x)} ${c(y)} ${c(x + raio)} ${c(y)} Q${c(x)} ${c(y)} ${c(x)} ${c(y + raio)} Q${c(x)} ${c(y)} ${c(x - raio)} ${c(y)} Q${c(x)} ${c(y)} ${c(x)} ${c(y - raio)} Z" fill="rgb(255,${hora},0)"/>`);
+  }
+  return montarSvgQueRepete('black', formas);
+}
+
+// Feitos uma vez e reaproveitados por todos os mapas. Enquanto a imagem carrega, ficam pretos
+// (sem cáusticas, espuma de bolhas nem brilhos), não brancos.
+let desenhosGuardados = null;
+function obterDesenhosDaAgua() {
+  if (!desenhosGuardados) {
+    const criar = (svg) => {
+      const textura = criarTexturaDoSvg(svg, true, 256, 256, '#000000');
+      textura.colorSpace = THREE.NoColorSpace; // são valores (quanto de branco), não cores
+      return textura;
+    };
+    desenhosGuardados = {
+      causticas: criar(montarSvgDasCausticas()),
+      espuma: criar(montarSvgDaEspuma()),
+      brilhos: criar(montarSvgDosBrilhos()),
+    };
+  }
+  return desenhosGuardados;
+}
+
 // ---------- Shader ----------
 const CODIGO_COMUM = `
   uniform float tempoDaAgua;
@@ -265,10 +370,15 @@ const CODIGO_DAS_ONDINHAS = `
   }
 `;
 
+const paraOShader = (numero) => numero.toFixed(4); // número escrito do jeito que o shader entende
+
 const CODIGO_DO_PIXEL_ANTES = `
   uniform sampler2D mapaDaAgua;
   uniform vec4 areaDoMapaDaAgua; // origem x, origem z, tamanho x, tamanho z
   uniform vec4 ondasNaAgua[ ${QUANTIDADE_DE_ONDAS} ]; // x, z, idade, força (0 = apagada)
+  uniform sampler2D desenhoDasCausticas;
+  uniform sampler2D desenhoDaEspuma;
+  uniform sampler2D desenhoDosBrilhos;
   uniform vec3 corDaAguaRasa;
   uniform vec3 corDaAguaFunda;
   uniform vec3 corDaEspuma;
@@ -276,105 +386,84 @@ const CODIGO_DO_PIXEL_ANTES = `
   uniform vec3 corDosBrilhos;
   uniform vec3 corDosAneis;
 
-  float sortearNaAgua( vec2 ponto ) {
-    return fract( sin( dot( ponto, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
-  }
-  // Ruído de valor (manchas suaves de 0 a 1)
-  float medirRuidoNaAgua( vec2 ponto ) {
-    vec2 inteiro = floor( ponto );
-    vec2 resto = fract( ponto );
-    resto = resto * resto * ( 3.0 - 2.0 * resto );
-    float a = sortearNaAgua( inteiro );
-    float b = sortearNaAgua( inteiro + vec2( 1.0, 0.0 ) );
-    float c = sortearNaAgua( inteiro + vec2( 0.0, 1.0 ) );
-    float d = sortearNaAgua( inteiro + vec2( 1.0, 1.0 ) );
-    return mix( mix( a, b, resto.x ), mix( c, d, resto.x ), resto.y );
-  }
-  // Cáusticas: rede de células (pontos que passeiam); a luz fica nas bordas entre elas
-  float medirCausticas( vec2 ponto, float tempo ) {
-    vec2 inteiro = floor( ponto );
-    vec2 resto = fract( ponto );
-    float maisPerto = 8.0;
-    float segundoMaisPerto = 8.0;
-    for ( int j = -1; j <= 1; j++ ) {
-      for ( int i = -1; i <= 1; i++ ) {
-        vec2 casa = vec2( float( i ), float( j ) );
-        float sorteio = sortearNaAgua( inteiro + casa );
-        vec2 centro = casa + 0.5 + 0.4 * sin( tempo + 6.2832 * vec2( sorteio, fract( sorteio * 7.31 ) ) );
-        float distancia = length( centro - resto );
-        if ( distancia < maisPerto ) { segundoMaisPerto = maisPerto; maisPerto = distancia; }
-        else if ( distancia < segundoMaisPerto ) { segundoMaisPerto = distancia; }
-      }
-    }
-    return 1.0 - smoothstep( 0.0, 0.2, segundoMaisPerto - maisPerto );
-  }
-  // Matriz de pontilhado 4x4 (dither): troca degradê por pontinhos, como no PS1
-  float medirPontilhado( vec2 casa ) {
-    vec2 posicao = mod( casa, 4.0 );
-    int indice = int( posicao.x ) + int( posicao.y ) * 4;
-    float valores[ 16 ] = float[ 16 ]( 0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0 );
-    return valores[ indice ] / 16.0;
+  // Borda lisa (sem serrilhado nem "escadinha"): passa de 0 para 1 quando o valor cruza o limite,
+  // numa faixa do tamanho de um pixel da tela
+  float passarDoLimite( float valor, float limite ) {
+    float largura = fwidth( valor ) * 0.75 + 0.0001;
+    return smoothstep( limite - largura, limite + largura, valor );
   }
 `;
 
 const CODIGO_DO_PIXEL = `
   {
-    float tempo = floor( tempoDaAgua * ${QUADROS_POR_SEGUNDO_DOS_PADROES.toFixed(1)} ) / ${QUADROS_POR_SEGUNDO_DOS_PADROES.toFixed(1)};
-    // "Pixel" grande do padrão (estilo PS1): tudo é calculado no centro dele
-    vec2 casaDoPixel = floor( pontoNaAgua.xz * ${PIXELS_POR_METRO.toFixed(1)} );
-    vec2 ponto = ( casaDoPixel + 0.5 ) / ${PIXELS_POR_METRO.toFixed(1)};
+    float tempo = tempoDaAgua;
+    vec2 ponto = pontoNaAgua.xz;
 
     // Distância até a margem e profundidade (o mapa da água; fora dele, mar aberto)
     vec2 noMapa = ( ponto - areaDoMapaDaAgua.xy ) / areaDoMapaDaAgua.zw;
     bool estaNoMapa = noMapa.x >= 0.0 && noMapa.x <= 1.0 && noMapa.y >= 0.0 && noMapa.y <= 1.0;
     vec2 dados = estaNoMapa ? texture2D( mapaDaAgua, noMapa ).rg : vec2( 1.0 );
-    float distancia = dados.r * ${DISTANCIA_MAXIMA_GUARDADA.toFixed(2)};
-    float profundidade = dados.g * ${PROFUNDIDADE_MAXIMA_GUARDADA.toFixed(2)};
+    float distancia = dados.r * ${paraOShader(DISTANCIA_MAXIMA_GUARDADA)};
+    float profundidade = dados.g * ${paraOShader(PROFUNDIDADE_MAXIMA_GUARDADA)};
 
-    // Cor: turquesa na margem, azul forte longe dela
-    float longeDaMargem = mix( smoothstep( 0.0, ${DISTANCIA_ATE_A_COR_FUNDA.toFixed(2)}, distancia ),
-      smoothstep( 0.0, ${PROFUNDIDADE_OPACA.toFixed(2)}, profundidade ), ${PESO_DA_PROFUNDIDADE_NA_COR.toFixed(2)} );
-    vec3 cor = mix( corDaAguaRasa, corDaAguaFunda, longeDaMargem );
-    float opacidade = mix( ${OPACIDADE_NA_RASA.toFixed(3)}, ${OPACIDADE_NA_FUNDA.toFixed(3)}, smoothstep( 0.0, ${PROFUNDIDADE_OPACA.toFixed(2)}, profundidade ) );
+    // Cor: turquesa na margem, azul forte longe dela, em faixas (toon) com a borda lisa
+    float longeDaMargem = mix( smoothstep( 0.0, ${paraOShader(DISTANCIA_ATE_A_COR_FUNDA)}, distancia ),
+      smoothstep( 0.0, ${paraOShader(PROFUNDIDADE_OPACA)}, profundidade ), ${paraOShader(PESO_DA_PROFUNDIDADE_NA_COR)} );
+    float tom = longeDaMargem;
+    ${TONS_DA_AGUA > 1 ? `
+    float faixa = longeDaMargem * ${paraOShader(TONS_DA_AGUA - 1)};
+    float faixaDeBaixo = floor( faixa );
+    float larguraDaBorda = fwidth( faixa ) * 0.75 + 0.0001;
+    tom = ( faixaDeBaixo + smoothstep( 0.5 - larguraDaBorda, 0.5 + larguraDaBorda, faixa - faixaDeBaixo ) ) / ${paraOShader(TONS_DA_AGUA - 1)};` : ''}
+    vec3 cor = mix( corDaAguaRasa, corDaAguaFunda, tom );
+    float opacidade = mix( ${paraOShader(OPACIDADE_NA_RASA)}, ${paraOShader(OPACIDADE_NA_FUNDA)}, smoothstep( 0.0, ${paraOShader(PROFUNDIDADE_OPACA)}, profundidade ) );
     if ( !estaNoMapa ) opacidade = 1.0; // mar aberto: não há fundo desenhado embaixo
 
     // Cristas das ondinhas um pouco mais claras
-    cor *= 1.0 + alturaDaOndinha * ${CLARIDADE_DAS_CRISTAS.toFixed(2)};
+    cor *= 1.0 + alturaDaOndinha * ${paraOShader(CLARIDADE_DAS_CRISTAS)};
 
-    // Cáusticas no fundo da água rasa (o ponto do fundo que se vê depende do ângulo da câmera)
-    float pesoDasCausticas = 1.0 - smoothstep( 0.0, ${PROFUNDIDADE_SEM_CAUSTICAS.toFixed(2)}, profundidade );
+    // Cáusticas no fundo da água rasa (o ponto do fundo que se vê depende do ângulo da câmera):
+    // duas redes do desenho, de tamanhos diferentes, andando e ondulando para lados diferentes
+    float pesoDasCausticas = 1.0 - smoothstep( 0.0, ${paraOShader(PROFUNDIDADE_SEM_CAUSTICAS)}, profundidade );
     if ( pesoDasCausticas > 0.01 ) {
       vec3 olhar = normalize( pontoNaAgua - cameraPosition );
-      vec2 pontoNoFundo = ponto + olhar.xz / max( 0.3, -olhar.y ) * profundidade * ${DESVIO_DAS_CAUSTICAS.toFixed(2)};
-      pontoNoFundo = ( floor( pontoNoFundo * ${PIXELS_POR_METRO.toFixed(1)} ) + 0.5 ) / ${PIXELS_POR_METRO.toFixed(1)};
-      float luz = medirCausticas( pontoNoFundo * ${ESCALA_DAS_CAUSTICAS.toFixed(2)}, tempo * ${VELOCIDADE_DAS_CAUSTICAS.toFixed(2)} );
-      cor = mix( cor, corDasCausticas, luz * pesoDasCausticas * ${FORCA_DAS_CAUSTICAS.toFixed(2)} );
+      vec2 pontoNoFundo = ponto + olhar.xz / max( 0.3, -olhar.y ) * profundidade * ${paraOShader(DESVIO_DAS_CAUSTICAS)};
+      vec2 noDesenho = pontoNoFundo / ${paraOShader(METROS_POR_DESENHO_DAS_CAUSTICAS)};
+      float andar = tempo * ${paraOShader(VELOCIDADE_DAS_CAUSTICAS)};
+      vec2 torcao = vec2( sin( noDesenho.y * 9.0 + andar * 2.0 ), cos( noDesenho.x * 8.0 + andar * 1.7 ) ) * ${paraOShader(TORCAO_DAS_CAUSTICAS)};
+      float redeGrande = texture2D( desenhoDasCausticas, noDesenho + torcao + andar * vec2( 0.03, 0.02 ) ).r;
+      float redePequena = texture2D( desenhoDasCausticas, noDesenho * 1.6 - torcao + vec2( 0.37, 0.61 ) - andar * vec2( 0.025, 0.04 ) ).r;
+      float luz = min( 1.0, passarDoLimite( redeGrande, 0.5 ) + 0.55 * passarDoLimite( redePequena, 0.5 ) );
+      cor = mix( cor, corDasCausticas, luz * pesoDasCausticas * ${paraOShader(FORCA_DAS_CAUSTICAS)} );
     }
 
-    // Espuma: faixa que vai e vem na margem, com a borda recortada, e linhas que andam para ela
+    // Espuma: faixa que vai e vem na margem, com borda de bolhas e um risco mais escuro por fora,
+    // e linhas que andam para a margem (cortadas pelas bolhas)
     float espuma = 0.0;
-    if ( estaNoMapa && distancia < ${ALCANCE_DAS_LINHAS_DE_ESPUMA.toFixed(2)} ) {
-      float recorte = medirRuidoNaAgua( ponto * 2.6 + vec2( tempo, -tempo * 0.7 ) * ${VELOCIDADE_DA_ESPUMA.toFixed(2)} * 2.6 );
-      float vaiEVem = 1.0 - ${VAI_E_VEM_DA_ESPUMA.toFixed(2)} * ( 0.5 + 0.5 * sin( tempo * ${VELOCIDADE_DO_VAI_E_VEM.toFixed(2)} ) );
-      float largura = ${LARGURA_DA_ESPUMA.toFixed(3)} * vaiEVem + ( recorte - 0.5 ) * ${RECORTE_DA_ESPUMA.toFixed(3)};
-      espuma = step( distancia, largura );
-      float faixa = fract( distancia / ${ESPACO_DAS_LINHAS_DE_ESPUMA.toFixed(2)} + tempo * ${VELOCIDADE_DAS_LINHAS_DE_ESPUMA.toFixed(2)} );
-      float linha = step( faixa, 0.1 ) * step( 0.42, medirRuidoNaAgua( ponto * 1.8 - tempo * 0.2 ) )
-        * step( distancia / ${ALCANCE_DAS_LINHAS_DE_ESPUMA.toFixed(2)}, recorte + 0.25 );
-      espuma = max( espuma, linha * 0.8 );
+    if ( estaNoMapa && distancia < ${paraOShader(ALCANCE_DAS_LINHAS_DE_ESPUMA)} ) {
+      vec2 deslize = vec2( tempo, -tempo * 0.7 ) * ${paraOShader(VELOCIDADE_DA_ESPUMA)};
+      float bolhas = texture2D( desenhoDaEspuma, ( ponto + deslize ) / ${paraOShader(METROS_POR_DESENHO_DA_ESPUMA)} ).r;
+      float vaiEVem = 1.0 - ${paraOShader(VAI_E_VEM_DA_ESPUMA)} * ( 0.5 + 0.5 * sin( tempo * ${paraOShader(VELOCIDADE_DO_VAI_E_VEM)} ) );
+      float largura = ${paraOShader(LARGURA_DA_ESPUMA)} * vaiEVem + bolhas * ${paraOShader(RECORTE_DA_ESPUMA)};
+      espuma = 1.0 - passarDoLimite( distancia, largura );
+      float contorno = ( 1.0 - passarDoLimite( distancia, largura + ${paraOShader(LARGURA_DO_CONTORNO_DA_ESPUMA)} ) ) * ( 1.0 - espuma );
+      cor *= mix( 1.0, ${paraOShader(ESCURO_DO_CONTORNO)}, contorno );
+      float faixaDaLinha = fract( distancia / ${paraOShader(ESPACO_DAS_LINHAS_DE_ESPUMA)} + tempo * ${paraOShader(VELOCIDADE_DAS_LINHAS_DE_ESPUMA)} );
+      float bolhasDaLinha = texture2D( desenhoDaEspuma, ponto / ${paraOShader(METROS_POR_DESENHO_DA_ESPUMA * 1.7)} - deslize * 0.5 ).r;
+      float linha = ( 1.0 - passarDoLimite( abs( faixaDaLinha - 0.5 ), ${paraOShader(LARGURA_DAS_LINHAS_DE_ESPUMA)} ) )
+        * passarDoLimite( bolhasDaLinha, 0.5 ) * ( 1.0 - smoothstep( 0.5, ${paraOShader(ALCANCE_DAS_LINHAS_DE_ESPUMA)}, distancia ) );
+      espuma = max( espuma, linha * 0.85 );
     }
 
-    // Brilhos de sol: algumas casas de uma grade piscam uma cruzinha de pixels
-    vec2 casaDoBrilho = floor( ponto * ${BRILHOS_POR_METRO.toFixed(2)} );
-    float sorteioDoBrilho = sortearNaAgua( casaDoBrilho + 31.0 );
-    if ( sorteioDoBrilho < ${PROPORCAO_DE_BRILHOS.toFixed(2)} ) {
-      float piscada = fract( sorteioDoBrilho * 17.3 + tempo * ${VELOCIDADE_DOS_BRILHOS.toFixed(2)} * ( 0.6 + sorteioDoBrilho ) );
-      vec2 centroDoBrilho = ( casaDoBrilho + 0.25 + 0.5 * vec2( fract( sorteioDoBrilho * 13.1 ), fract( sorteioDoBrilho * 29.7 ) ) ) / ${BRILHOS_POR_METRO.toFixed(2)};
-      vec2 longeDoCentro = abs( floor( ponto * ${PIXELS_POR_METRO.toFixed(1)} ) - floor( centroDoBrilho * ${PIXELS_POR_METRO.toFixed(1)} ) );
-      float cruz = ( longeDoCentro.x + longeDoCentro.y <= 1.0 ) ? 1.0 : 0.0;
-      float aceso = step( piscada, ${DURACAO_DO_BRILHO.toFixed(3)} ) * cruz * ( 0.4 + 0.6 * longeDaMargem );
-      cor = mix( cor, corDosBrilhos, aceso );
-      opacidade = max( opacidade, aceso );
+    // Brilhos de sol: estrelinhas do desenho que aparecem e somem, cada uma na sua hora
+    vec4 desenhoDoBrilho = texture2D( desenhoDosBrilhos, ponto / ${paraOShader(METROS_POR_DESENHO_DOS_BRILHOS)} );
+    if ( desenhoDoBrilho.r > 0.01 ) {
+      float hora = desenhoDoBrilho.g / desenhoDoBrilho.r;
+      float momento = fract( hora + tempo * ${paraOShader(VELOCIDADE_DOS_BRILHOS)} );
+      float aceso = max( 0.0, 1.0 - abs( momento - ${paraOShader(DURACAO_DO_BRILHO / 2)} ) / ${paraOShader(DURACAO_DO_BRILHO / 2)} );
+      float estrela = passarDoLimite( desenhoDoBrilho.r, 0.5 ) * aceso * ( 0.35 + 0.65 * longeDaMargem );
+      cor = mix( cor, corDosBrilhos, estrela );
+      opacidade = max( opacidade, estrela );
     }
 
     // Anéis de quem anda ou cai na água
@@ -382,12 +471,13 @@ const CODIGO_DO_PIXEL = `
     for ( int i = 0; i < ${QUANTIDADE_DE_ONDAS}; i++ ) {
       vec4 onda = ondasNaAgua[ i ];
       if ( onda.w <= 0.0 ) continue;
-      float proporcao = onda.z / ${VIDA_DO_ANEL.toFixed(3)};
+      float proporcao = onda.z / ${paraOShader(VIDA_DO_ANEL)};
       float abertura = 1.0 - ( 1.0 - proporcao ) * ( 1.0 - proporcao );
-      float raio = ( ${RAIO_INICIAL_DO_ANEL.toFixed(3)} + ( ${RAIO_FINAL_DO_ANEL.toFixed(3)} - ${RAIO_INICIAL_DO_ANEL.toFixed(3)} ) * abertura ) * onda.w;
+      float raio = ( ${paraOShader(RAIO_INICIAL_DO_ANEL)} + ${paraOShader(RAIO_FINAL_DO_ANEL - RAIO_INICIAL_DO_ANEL)} * abertura ) * onda.w;
       float distanciaDoCentro = length( ponto - onda.xy );
-      float espessura = ${ESPESSURA_DO_ANEL.toFixed(3)} * ( 0.6 + 0.4 * onda.w );
-      float linhas = step( abs( distanciaDoCentro - raio ), espessura ) + 0.7 * step( abs( distanciaDoCentro - raio * 0.55 ), espessura * 0.8 );
+      float espessura = ${paraOShader(ESPESSURA_DO_ANEL)} * ( 0.6 + 0.4 * onda.w );
+      float linhas = 1.0 - passarDoLimite( abs( distanciaDoCentro - raio ), espessura );
+      linhas += 0.7 * ( 1.0 - passarDoLimite( abs( distanciaDoCentro - raio * 0.55 ), espessura * 0.8 ) );
       anel = max( anel, min( 1.0, linhas ) * ( 1.0 - proporcao ) );
     }
     cor = mix( cor, corDosAneis, anel * 0.85 );
@@ -396,11 +486,7 @@ const CODIGO_DO_PIXEL = `
     cor = mix( cor, corDaEspuma, espuma );
     opacidade = max( opacidade, espuma * 0.95 );
 
-    // Poucas cores, com pontilhado (estilo PS1): a conta é feita em "tons de tela" (sRGB)
-    float pontilhado = medirPontilhado( casaDoPixel ) - 0.5;
-    vec3 corNaTela = pow( max( cor, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) );
-    corNaTela = floor( corNaTela * ${NIVEIS_DE_COR.toFixed(1)} + 0.5 + pontilhado * ${FORCA_DO_PONTILHADO.toFixed(2)} ) / ${NIVEIS_DE_COR.toFixed(1)};
-    outgoingLight = pow( clamp( corNaTela, 0.0, 1.0 ), vec3( 2.2 ) );
+    outgoingLight = cor;
     diffuseColor.a = opacidade;
   }
   #include <opaque_fragment>
@@ -413,6 +499,7 @@ const CODIGO_DO_PIXEL = `
 // Devolve { malhas, emitirOnda(x, z, forca), atualizar(segundos), reiniciar() }
 export function criarAguaDoMapa(grade, quadradinhosDaAgua, paleta = {}, tamanhoDaIlha) {
   const mapaDaAgua = criarMapaDaAgua(grade);
+  const desenhos = obterDesenhosDaAgua();
   const ondas = Array.from({ length: QUANTIDADE_DE_ONDAS }, () => new THREE.Vector4(0, 0, 0, 0));
   let proximaOnda = 0;
   const uniformes = {
@@ -426,6 +513,9 @@ export function criarAguaDoMapa(grade, quadradinhosDaAgua, paleta = {}, tamanhoD
     corDasCausticas: { value: new THREE.Color(COR_DAS_CAUSTICAS) },
     corDosBrilhos: { value: new THREE.Color(COR_DOS_BRILHOS) },
     corDosAneis: { value: new THREE.Color(COR_DOS_ANEIS) },
+    desenhoDasCausticas: { value: desenhos.causticas },
+    desenhoDaEspuma: { value: desenhos.espuma },
+    desenhoDosBrilhos: { value: desenhos.brilhos },
   };
   // Material básico (sem luz: a água tem cor própria) com neblina, curvatura do mundo e o shader
   const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });

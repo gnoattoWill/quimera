@@ -11,7 +11,7 @@ const TAMANHO_DA_TEXTURA = 256; // pixels (a imagem final, desenhada a partir do
 const TAMANHO_DO_DESENHO = 100; // o SVG é pensado num quadrado de 100 x 100
 
 // Sorteio com semente: o mesmo desenho sempre (sem Math.random)
-function criarSorteio(semente) {
+export function criarSorteio(semente) {
   let estado = semente >>> 0;
   return () => {
     estado = (estado * 1664525 + 1013904223) >>> 0;
@@ -142,7 +142,7 @@ function montarSvgDoChaoRachado() {
 
 // Desenho que repete sem emenda: as formas são desenhadas 9 vezes (no meio e nos 8 vizinhos),
 // então o que sai por um lado entra pelo outro
-function montarSvgQueRepete(corDoFundo, formas) {
+export function montarSvgQueRepete(corDoFundo, formas) {
   const todasAsFormas = formas.join('');
   let copias = '';
   for (const deslocamentoY of [-100, 0, 100]) {
@@ -152,14 +152,15 @@ function montarSvgQueRepete(corDoFundo, formas) {
 }
 
 // SVG → textura. A imagem carrega em seguida (é rápido); até lá a textura fica branca.
-// largura/altura: tamanho da imagem em pixels (quadrada, se não disser)
-export function criarTexturaDoSvg(svg, repete, largura = TAMANHO_DA_TEXTURA, altura = largura) {
+// largura/altura: tamanho da imagem em pixels (quadrada, se não disser); corDeEspera: a cor até
+// o desenho carregar (o que repete fica branco, se não disser)
+export function criarTexturaDoSvg(svg, repete, largura = TAMANHO_DA_TEXTURA, altura = largura, corDeEspera = '#ffffff') {
   const canvas = document.createElement('canvas');
   canvas.width = largura;
   canvas.height = altura;
   const pincel = canvas.getContext('2d');
   if (repete) {
-    pincel.fillStyle = '#ffffff';
+    pincel.fillStyle = corDeEspera;
     pincel.fillRect(0, 0, largura, altura);
   }
   const textura = new THREE.CanvasTexture(canvas);
