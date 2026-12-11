@@ -220,7 +220,7 @@
 | No ar, apontar o joystick para uma parede alta encostada | **agarrar e escalar na hora** |
 | Soltar o dedo enquanto escala | **pulo da parede** para trás, virando para o lado oposto |
 | Toque rápido no ar | golpe normal (ou tiro), **caindo bem devagar** enquanto ataca |
-| Segurar o toque no ar | **ataque aéreo** (mergulho) |
+| Segurar o toque no ar | **mergulho** se o último ataque também foi pesado (dois pesados seguidos); senão, **ataque pesado no ar** (versão 0.20.6) |
 - **Não se usa item durante a missão** (decisão do dono): as comidas são comidas antes, no HUB (ver 10.2).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
@@ -236,15 +236,16 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **Ataque pesado** (segurar o toque, ver 9.1): golpe de baixo para cima que **joga o personagem ~3 m para o alto** e **joga junto os inimigos atingidos** (as seriemas sobem um pouco acima dele e ficam atordoadas até cair; **o chefe é pesado demais e não sobe**). Lá em cima dá para se mover, agarrar uma parede, golpear ou mergulhar.
 - **Golpe no ar** (decisão do dono): o **toque rápido no ar faz o golpe normal** (a sequência de sempre, ou o tiro) e, **enquanto ataca, o personagem cai bem devagar** (no máximo 1,2 m/s). Acertar um inimigo que está no ar faz ele **quicar para cima** e continuar lá: dá para emendar golpes no ar.
 - Levar um golpe na parede: solta e cai. Na parede não dá para atacar e a mira solta.
-- **Ataque aéreo (mergulho):** **segurar o toque** no ar (pulo da parede, ataque pesado ou caindo de uma beirada): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, no tipo de dano da arma, para todos no mesmo andar. Fica um instante agachado com a arma no chão, com tremor, "POW!" e uma onda de poeira.
+- **Dois pesados seguidos = mergulho** (versão 0.20.6, decisão do dono): segurar o toque no ar só mergulha se o **último ataque foi pesado**, sem golpe leve (nem tiro) no meio, **não importa quanto tempo passou** (ex.: pesado no chão que lança + segurar no ar). Pesado, leve, pesado: o segundo pesado vira **ataque pesado no ar**, o mesmo golpe de baixo para cima, mas **sem lançar o personagem**: ele cai devagar como no golpe leve, e os inimigos atingidos só quicam (ficam no ar com ele). Depois de um pesado no ar, segurar de novo mergulha.
+- **Ataque aéreo (mergulho):** **segurar o toque** no ar depois de um pesado (pulo da parede, ataque pesado ou caindo de uma beirada): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, no tipo de dano da arma, para todos no mesmo andar. Fica um instante agachado com a arma no chão, com tremor, "POW!" e uma onda de poeira.
 - **Arma de fogo no ar:** carregada, o toque atira (caindo devagar, como no golpe). O mergulho (segurar) usa a arma como porrete.
 - **Animações:** agarrar e subir (braços alternando, a perna do outro lado sobe junto, cabeça para cima), subir na beirada (empurra com os braços, joelho sobe, fica em pé), pulo da parede (agacha com os pés na parede, se empurra e voa arqueado com os braços abertos, girando), queda (braços abertos se equilibrando, pernas pedalando), agachadinha ao pousar de alto e o mergulho (arma lá em cima, pernas encolhidas; na batida os braços descem juntos e o corpo agacha). A sombra fica no chão embaixo do corpo.
 - No ar, o corpo pode pousar numa plataforma se estiver quase na altura dela.
 
 ### 5.3 Separação dos gestos
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
-- **Toque rápido:** dedo sai antes de 0,16 s e quase sem mover (menos de 12 px).
-- **Segurar:** dedo parado (menos de 12 px) por mais de **0,16 s** (decisão do dono, versão 0.19.17; antes 0,25 s e, antes ainda, 0,4 s). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
+- **Toque rápido:** dedo sai antes de 0,24 s e quase sem mover (menos de 12 px).
+- **Segurar:** dedo parado (menos de 12 px) por mais de **0,24 s** (versão 0.20.6, decisão do dono: um pouco mais demorado; antes 0,16 s, 0,25 s e, antes ainda, 0,4 s). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
 - **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa de esquerda/direita (trocar alvo, trocar de lugar no HUB) usa a direção principal.
 - **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
 - **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
@@ -252,7 +253,24 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - Quando o segundo dedo encosta, o gesto do primeiro é cancelado. O dedo que sobrar só volta a funcionar depois que todos saírem da tela.
 
 ### 5.4 Tutorial
-- **Sem tutorial** (decisão do dono, versão 0.19.7): os pop-ups de tutorial do HUB e das missões saíram do jogo (`js/tutorial.js` e `js/tutoriaisDeMissao.js` foram apagados).
+- **Tutoriais de volta** (versão 0.20.6, decisão do dono; na 0.19.7 tinham saído), em `js/tutoriais.js`:
+  - **Só para saves novos**: os saves antigos já começam pulando (save versão 13).
+  - **Pop-up que para o jogo** até tocar em **OK**. Cada tutorial aparece **uma vez por save**, na primeira vez que a situação acontece.
+  - No pop-up: a caixinha **"Pular os próximos tutoriais"** e o aviso de que todos podem ser revistos no menu principal.
+  - **Menu principal** (escolha do tanque): botão **Ver tutoriais**, com a lista de cada tutorial; tocar abre o pop-up dele (sem a caixinha).
+
+| Tutorial | Quando aparece |
+|---|---|
+| O acampamento | chegou no HUB depois de despertar (girar entre os lugares, deslizar, tocar no NPC, Quadro de missões) |
+| Cozinheiro | abriu o Cozinheiro (prato, efeitos, carne crua em laranja na barra, começa com 70% da vida) |
+| Ferreiro | abriu o Ferreiro (armas novas, melhorias, consertar) |
+| Trocar de arma | abriu o Baú de armas (escolher a mão e a arma) |
+| Andar | começo da primeira missão (arrastar, pinça, sem esquiva) |
+| Atacar | primeiro inimigo a menos de 9 m (toque, segurar, arma de fogo, ler a postura, golpe devolve vida) |
+| Mira travada | primeiro golpe que acertou um inimigo |
+| Ataques no ar | primeira vez no ar depois de um pesado (golpe no ar, pesado no ar, mergulho) |
+| Escalar | primeira vez agarrado numa parede |
+| Corpos | primeiro corpo caído com itens |
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
@@ -356,8 +374,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Canhão** (2 mãos, contundente): canhão de bronze do século XVII **normal, sem cabo** (etapa 16.10, decisão do dono), usado como **tacape gigante**: o personagem segura pela **parte mais fina (perto da boca)** e a culatra pesada é a cabeça do tacape. **Descarregado, ataca como clava**: as duas mãos levam o canhão por cima da cabeça e ele desce na frente. **Carregado** (com ou sem mira), o personagem **abraça o canhão** na frente do peito, com a boca para a frente: o **braço direito abraça** a culatra e a **mão esquerda ajuda a sustentar** por baixo (decisão do dono). Assim, **atacar atira** uma bala de ferro que **explode em área** (2,2 m); o coice empurra o canhão e o tronco para trás. Descarregado, ele volta a ser tacape.
 - **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina ou a culatra do canhão para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe, o tiro e a recarga**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro. O canhão só fica abraçado durante o tiro.
 - **Tiro** (decisão do dono): a arma **inteira** (quebrada não atira) e **carregada** atira **sem precisar da mira travada**. Com a mira travada, a bala vai no alvo; sem mira, vai **reto para a frente com ajuda na mira**: se houver um inimigo num cone estreito à frente (~20° para cada lado, até 15 m), o personagem vira e a bala vai nele; senão, voa reto 15 m e some (o canhão explode lá). **1 tiro por carga**: depois de atirar, a arma fica descarregada e o toque vira golpe corpo a corpo (coronhada ou clava).
-- **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** recarrega as armas de fogo descarregadas; **se não houver nada para recarregar** (já carregadas, quebradas ou sem arma de fogo), sai o **ataque pesado**: agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m), mais lento (~0,6 s), gasta 2 de durabilidade e **joga o personagem e os inimigos atingidos ~3 m para o alto** (o chefe não sobe; ver 5.2.1). No ar, segurar o toque faz o ataque aéreo (mergulho).
-- **Recarregar:** **segurar o dedo parado na tela** (0,16 s, o gesto "segurar") recarrega **na hora** todas as armas de fogo inteiras descarregadas (decisão do dono: sem barra de tempo). Aviso "Recarregou!". Sem nada para recarregar, o mesmo gesto é o ataque pesado. A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "segure" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
+- **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** recarrega as armas de fogo descarregadas; **se não houver nada para recarregar** (já carregadas, quebradas ou sem arma de fogo), sai o **ataque pesado**: agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m), mais lento (~0,6 s), gasta 2 de durabilidade e **joga o personagem e os inimigos atingidos ~3 m para o alto** (o chefe não sobe; ver 5.2.1). No ar, segurar o toque faz o pesado no ar, ou o mergulho se o último ataque já foi pesado (5.2.1).
+- **Recarregar:** **segurar o dedo parado na tela** (0,24 s, o gesto "segurar") recarrega **na hora** todas as armas de fogo inteiras descarregadas (decisão do dono: sem barra de tempo). Aviso "Recarregou!". Sem nada para recarregar, o mesmo gesto é o ataque pesado. A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "segure" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
 - **Animação de recarga** (etapa 16.10, só visual, decisão do dono): a arma já fica carregada na hora; a animação dura ~0,75 s (pistola) ou ~1 s (canhão) e **atacar interrompe** ela. Pistola: fica de cano para cima na frente da barriga e a outra mão soca a vareta pela boca. Canhão: fica em pé no chão, na frente do corpo, a mão direita segura o pescoço e a esquerda soca a carga pela boca.
 - **Modo de teste (etapa 16.10, pedido do dono):** enquanto `MODO_DE_TESTE_COM_TODAS_AS_ARMAS` (em `js/save.js`) estiver ligado, todo save ganha uma arma de cada tipo ao começar a partida. **Desligar antes de publicar.**
 - O personagem **começa o jogo com dois facões comuns** (aço, guarda de latão e cabo de madeira).
@@ -394,7 +412,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - Travado, o personagem **fica sempre de frente para o alvo**, como em Zelda e Dark Souls: o joystick só move. Ele anda de lado (as pernas abrem e cruzam), de costas (passadas ao contrário) ou em volta do alvo, sem tirar os olhos dele. Por isso **os golpes vão sempre na direção do alvo**.
   - A **câmera enquadra o jogador e o alvo juntos**: olha para o meio dos dois e se afasta conforme a distância entre eles.
   - A mira solta sozinha se o alvo morrer, sumir ou ficar a mais de 20 m.
-- **Vida:** 100 por enquanto. Ao levar dano, o jogador é empurrado para longe e fica 1 s sem levar dano de novo, piscando (só evita perder vida a cada instante em cima de uma armadilha).
+- **Vida:** 100 de base. **A missão começa com 70% da vida de base** (70), mais a vida da comida, que **começa cheia** (versão 0.20.6, decisão do dono; ex.: com 1 carne, 100 / 130).
+  - **Barra:** verde = vida de base; logo depois, em **laranja**, a vida a mais da comida. **O dano gasta a parte laranja primeiro.**
+  - **Golpe devolve vida** (versão 0.20.6, decisão do dono): cada golpe (ou tiro) que acerta um **mob ou chefe** devolve **5% do dano** (ex.: golpe de 40 = +2). Bonecos, pontos de coleta, árvores e corpos não devolvem. A cura enche primeiro o verde e depois o laranja, até a vida máxima.
+- Ao levar dano, o jogador é empurrado para longe e fica 1 s sem levar dano de novo, piscando (só evita perder vida a cada instante em cima de uma armadilha).
 - **Derrota (desmaio):** quando a vida acaba, o personagem **desmaia e volta para o cilindro no HUB**, e **perde tudo o que coletou naquela missão**.
   - Ele perde o controle e **cai de lado** (0,6 s); a mira e o modo de ataque desligam e ele não leva mais dano nem pega itens.
   - A tela **escurece** com **"DESMAIOU..."** em vermelho.
@@ -494,7 +515,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 | 🍄 **Cogumelo de força** | +25% de dano |
 | 🌿 **Erva de agilidade** | +20% de velocidade |
 
-- **Vida máxima:** a missão já começa com a barra cheia na vida nova (ex.: 130 / 130).
+- **Vida máxima:** a parte a mais da comida aparece em laranja na barra e começa cheia; a vida de base começa em 70% (ex.: 100 / 130; ver 9.4, versão 0.20.6).
 
 ## 11. Progressão
 1. O jogador derrota um chefe.
@@ -881,3 +902,4 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Prato comido para a próxima missão (`efeitosDaProximaMissao`: os ids dos até 3 ingredientes). Save versão 10: as comidas antigas guardadas viraram o ingrediente principal delas (Carne assada e Ensopado → carne, Espetinho → fungo, Suco → erva).
 - NPCs liberados (`npcsLiberados`, ver 3.2). Save versão 8.
 - Armas forjadas (raridade, nível de melhoria e durabilidade de cada uma) e armas equipadas (mão direita e esquerda; a de 2 mãos nas duas). Save versão 11 (durabilidade); na versão 10 a Costureira e o Armário de braços saíram da lista de NPCs liberados.
+- Tutoriais (`tutoriais`: `{ vistos: [ids], pular }`, ver 5.4). Save versão 13: os saves antigos ficaram com `pular: true` (só os novos têm tutorial).

@@ -1,0 +1,164 @@
+// Tutoriais (versão 0.20.6, decisão do dono; GDD 5.4): pop-ups que param o jogo até o jogador
+// tocar em OK. Cada um aparece UMA vez por save, na primeira vez que a situação acontece
+// (abrir o HUB, falar com o Cozinheiro, ver o primeiro inimigo...). Só os saves novos têm
+// tutorial; os antigos já começam com "pular".
+// No pop-up há uma caixinha "Pular os próximos tutoriais" e o aviso de que todos podem ser
+// revistos no menu principal (botão "Ver tutoriais" da escolha do tanque).
+// Enquanto um pop-up está aberto, principal.js não atualiza a tela (o jogo fica parado).
+import { obterSaveAtual, salvarAgora } from './save.js';
+import { cancelarTodosOsGestos } from './entrada.js';
+
+// Na ordem da lista do menu principal
+export const TUTORIAIS = [
+  {
+    id: 'hub', titulo: 'O acampamento',
+    linhas: [
+      'Arraste o dedo para os lados para girar entre os lugares do acampamento.',
+      'Deslize rápido para ir direto ao lugar vizinho.',
+      'Toque num personagem para falar com ele.',
+      'No Poleiro da harpia fica o Quadro de missões: é por ele que você parte.',
+    ],
+  },
+  {
+    id: 'cozinheiro', titulo: 'Cozinheiro',
+    linhas: [
+      'Monte um prato com até 3 ingredientes do seu inventário e coma antes de partir.',
+      'Os efeitos valem a próxima missão inteira.',
+      'Carne crua aumenta a vida máxima: essa parte a mais aparece em laranja na barra e começa cheia.',
+      'Sem comida, a missão começa com 70% da vida.',
+    ],
+  },
+  {
+    id: 'ferreiro', titulo: 'Ferreiro',
+    linhas: [
+      'Armas novas: forje com partes de chefes e materiais.',
+      'Melhorias: suba o nível da arma para ela dar mais dano.',
+      'Consertar: arma gasta quebra; quebrada, dá metade do dano e não atira.',
+    ],
+  },
+  {
+    id: 'bau', titulo: 'Trocar de arma',
+    linhas: [
+      'No Baú de armas você escolhe a arma de cada mão.',
+      'Escolha a mão e depois toque na arma: ela vai para a mão na hora.',
+      'O número é o dano e a barrinha é a durabilidade. Armas de 2 mãos ocupam as duas.',
+    ],
+  },
+  {
+    id: 'movimento', titulo: 'Andar',
+    linhas: [
+      'Arraste o dedo em qualquer parte da tela para andar.',
+      'Com dois dedos (pinça) você aproxima ou afasta a câmera.',
+      'Não existe esquiva: saia do caminho dos ataques andando.',
+    ],
+  },
+  {
+    id: 'ataques', titulo: 'Atacar',
+    linhas: [
+      'Toque rápido: ataque leve. As duas mãos se revezam.',
+      'Segure o dedo parado: ataque pesado, que joga você e o inimigo para o alto.',
+      'Arma de fogo: o toque atira e segurar recarrega.',
+      'O inimigo prepara o corpo antes de atacar: leia a postura dele.',
+      'Cada golpe em mob ou chefe devolve um pouco de vida.',
+    ],
+  },
+  {
+    id: 'mira', titulo: 'Mira travada',
+    linhas: [
+      'Deslize para cima para travar a mira no inimigo mais perto.',
+      'Com a mira travada, deslize para os lados para trocar de alvo.',
+      'Deslize para baixo para soltar a mira.',
+    ],
+  },
+  {
+    id: 'noAr', titulo: 'Ataques no ar',
+    linhas: [
+      'No ar, o toque faz o golpe normal e você cai bem devagar.',
+      'Segurar no ar faz um ataque pesado no ar.',
+      'Dois pesados seguidos, sem golpe leve no meio: o segundo vira um mergulho com pancada em volta.',
+    ],
+  },
+  {
+    id: 'escalada', titulo: 'Escalar',
+    linhas: [
+      'Corra contra uma parede alta para agarrar nela.',
+      'Aponte para a parede para subir. O fôlego acaba se você ficar muito tempo pendurado.',
+      'Solte o dedo para pular da parede para trás.',
+    ],
+  },
+  {
+    id: 'corpo', titulo: 'Corpos',
+    linhas: [
+      'Inimigo derrotado fica caído no chão.',
+      'Bata no corpo para pegar os itens: cada golpe solta um.',
+    ],
+  },
+];
+
+const AVISO_DE_REVER = 'Você pode rever todos os tutoriais no menu principal, em "Ver tutoriais".';
+
+let tutorialAberto = false;
+let aoFecharOTutorial = null;
+
+// O jogo fica parado enquanto isto for true (principal.js)
+export function haTutorialAberto() {
+  return tutorialAberto;
+}
+
+// Mostra o tutorial se este save ainda não viu e não pediu para pular. Devolve true se mostrou.
+export function tentarMostrarTutorial(idDoTutorial) {
+  const save = obterSaveAtual();
+  if (!save?.tutoriais || save.tutoriais.pular || tutorialAberto) return false;
+  if (save.tutoriais.vistos.includes(idDoTutorial)) return false;
+  save.tutoriais.vistos.push(idDoTutorial);
+  salvarAgora();
+  mostrarTutorial(idDoTutorial, { comCaixaDePular: true });
+  return true;
+}
+
+// Este save ainda vai ver este tutorial? (para não procurar a situação à toa a cada quadro)
+export function aindaVaiVerTutorial(idDoTutorial) {
+  const save = obterSaveAtual();
+  return Boolean(save?.tutoriais && !save.tutoriais.pular && !save.tutoriais.vistos.includes(idDoTutorial));
+}
+
+// comCaixaDePular: mostra a caixinha "Pular os próximos tutoriais" (no menu principal não tem)
+// aoFechar: chamado depois do OK
+export function mostrarTutorial(idDoTutorial, { comCaixaDePular = false, aoFechar = null } = {}) {
+  const tutorial = TUTORIAIS.find((cada) => cada.id === idDoTutorial);
+  if (!tutorial) return;
+  cancelarTodosOsGestos(); // o dedo que estava na tela não continua andando depois
+  document.getElementById('tituloDoTutorial').textContent = tutorial.titulo;
+  const lista = document.getElementById('linhasDoTutorial');
+  lista.replaceChildren(...tutorial.linhas.map((texto) => {
+    const item = document.createElement('li');
+    item.textContent = texto;
+    return item;
+  }));
+  document.getElementById('linhaDePularTutoriais').hidden = !comCaixaDePular;
+  document.getElementById('caixaDePularTutoriais').checked = false;
+  document.getElementById('avisoDeReverTutoriais').textContent = AVISO_DE_REVER;
+  document.getElementById('avisoDeReverTutoriais').hidden = !comCaixaDePular;
+  document.getElementById('popupDoTutorial').hidden = false;
+  tutorialAberto = true;
+  aoFecharOTutorial = aoFechar;
+}
+
+function fecharTutorial() {
+  const caixa = document.getElementById('caixaDePularTutoriais');
+  const save = obterSaveAtual();
+  if (!document.getElementById('linhaDePularTutoriais').hidden && caixa.checked && save?.tutoriais) {
+    save.tutoriais.pular = true;
+    salvarAgora();
+  }
+  document.getElementById('popupDoTutorial').hidden = true;
+  tutorialAberto = false;
+  const aoFechar = aoFecharOTutorial;
+  aoFecharOTutorial = null;
+  aoFechar?.();
+}
+
+// Liga o botão OK (uma vez, no começo do jogo)
+export function iniciarTutoriais() {
+  document.getElementById('botaoOkDoTutorial').addEventListener('click', fecharTutorial);
+}

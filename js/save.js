@@ -2,7 +2,7 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 12, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 13, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais, obterDurabilidadeMaxima, calcularCustoDoConserto } from './armas.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES } from './itens.js';
@@ -10,7 +10,7 @@ import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLibe
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 12;
+const VERSAO_ATUAL_DO_SAVE = 13;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
@@ -37,6 +37,8 @@ function criarPersonagemNovo(nome, aparencia) {
     ...criarArmasIniciais(),
     ...criarItensIniciais(),
     npcsLiberados: [...NPCS_LIBERADOS_NO_COMECO], // NPCs que já apareceram no HUB (GDD 3.2)
+    // Tutoriais (GDD 5.4): ids dos já vistos e se o jogador pediu para pular os próximos
+    tutoriais: { vistos: [], pular: false },
   };
 }
 
@@ -255,6 +257,14 @@ function migrarSave(dados) {
       if (garrasDosPelos > 0) personagem.inventario.garraDoCapelobo = (personagem.inventario.garraDoCapelobo || 0) + garrasDosPelos;
     }
     dados.versao = 12;
+  }
+  // Versão 12 -> 13: tutoriais (versão 0.20.6). Só os saves novos têm (decisão do dono): os
+  // antigos já começam pulando (dá para ver todos no menu principal)
+  if (dados.versao < 13) {
+    for (const personagem of dados.tanques) {
+      if (personagem) personagem.tutoriais = { vistos: [], pular: true };
+    }
+    dados.versao = 13;
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
