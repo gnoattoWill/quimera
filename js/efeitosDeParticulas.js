@@ -1,7 +1,8 @@
 // Efeitos pequenos de partículas na missão (sprites: imagens 2D que ficam sempre de frente
 // para a câmera):
-// - Pisadas na água rasa: anéis de água (só os círculos) que abrem e somem na superfície da
-//   água onde o pé pisou, e um respingo (splash) que sobe e cai (versão 0.19.13).
+// - Pisadas na água rasa: um respingo (splash) que sobe e cai (versão 0.19.13). Desde a 0.20.7
+//   os anéis da pisada são desenhados pela própria água (agua.js); o respingo pode vir maior
+//   quando alguém cai na água.
 // - Ondas de impacto: anel de poeira grande que abre no chão onde o ataque aéreo bateu.
 // Cada efeito tem uma "piscina" fixa de peças criadas uma vez só (nada é criado no loop):
 // emitir pega uma peça livre (ou a mais velha) e atualizar anima todas as que estão no ar.
@@ -9,11 +10,7 @@ import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo, medirQuedaDaCurvatura } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
-const QUANTIDADE_DE_PISADAS = 14;
-const VIDA_DA_PISADA = 0.7; // segundos
-const TAMANHO_INICIAL_DA_PISADA = 0.35; // metros
-const TAMANHO_FINAL_DA_PISADA = 1.1;
-const ALTURA_DA_PISADA = 0.03; // um pouco acima da água, para não piscar
+const ALTURA_DO_ANEL = 0.03; // um pouco acima do chão, para não piscar
 const QUANTIDADE_DE_RESPINGOS = 10;
 const VIDA_DO_RESPINGO = 0.45; // segundos
 const LARGURA_DO_RESPINGO = 0.75; // metros
@@ -34,20 +31,6 @@ function criarTexturaDesenhada(tamanho, desenhar) {
   const textura = new THREE.CanvasTexture(canvas);
   textura.colorSpace = THREE.SRGBColorSpace;
   return textura;
-}
-
-// Pisada: dois anéis de água, um dentro do outro (sem os pontinhos em volta)
-function desenharPisada(contexto, tamanho) {
-  const meio = tamanho / 2;
-  contexto.strokeStyle = 'rgba(225, 250, 245, 0.95)';
-  contexto.lineWidth = tamanho * 0.07;
-  contexto.beginPath();
-  contexto.arc(meio, meio, meio * 0.78, 0, Math.PI * 2);
-  contexto.stroke();
-  contexto.lineWidth = tamanho * 0.045;
-  contexto.beginPath();
-  contexto.arc(meio, meio, meio * 0.45, 0, Math.PI * 2);
-  contexto.stroke();
 }
 
 // Respingo (splash), cartunesco como o resto: coroa de água com 3 pontas e 2 gotas soltas em
@@ -109,7 +92,7 @@ function desenharOnda(contexto, tamanho) {
   }
 }
 
-// Anéis deitados no chão que abrem e somem (pisadas na água e ondas de impacto)
+// Anéis deitados no chão que abrem e somem (ondas de impacto)
 function criarAneisNoChao({ quantidade, vida, tamanhoInicial, tamanhoFinal, textura }) {
   const geometria = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const aneis = [];
@@ -132,7 +115,7 @@ function criarAneisNoChao({ quantidade, vida, tamanhoInicial, tamanhoFinal, text
       const anel = aneis[proximo];
       proximo = (proximo + 1) % aneis.length;
       anel.idade = 0;
-      anel.malha.position.set(x, y + ALTURA_DA_PISADA, z);
+      anel.malha.position.set(x, y + ALTURA_DO_ANEL, z);
       anel.malha.rotation.y = Math.random() * Math.PI * 2;
       anel.malha.scale.setScalar(tamanhoInicial);
       anel.malha.visible = true;
@@ -158,15 +141,6 @@ function criarAneisNoChao({ quantidade, vida, tamanhoInicial, tamanhoFinal, text
   };
 }
 
-// Pisadas na água rasa: emitir(x, y, z) abre um anel no chão
-export function criarPisadasNaAgua() {
-  return criarAneisNoChao({
-    quantidade: QUANTIDADE_DE_PISADAS, vida: VIDA_DA_PISADA,
-    tamanhoInicial: TAMANHO_INICIAL_DA_PISADA, tamanhoFinal: TAMANHO_FINAL_DA_PISADA,
-    textura: criarTexturaDesenhada(64, desenharPisada),
-  });
-}
-
 // Ondas de impacto do ataque aéreo: emitir(x, y, z) abre uma onda de poeira no chão
 export function criarOndasDeImpacto() {
   return criarAneisNoChao({
@@ -176,8 +150,8 @@ export function criarOndasDeImpacto() {
   });
 }
 
-// Respingos (splash) na água rasa: emitir(x, y, z) faz um respingo subir da superfície da água
-// e cair, sumindo. São sprites (sempre de frente para a câmera), com o pé na água.
+// Respingos (splash) na água rasa: emitir(x, y, z, tamanho) faz um respingo subir da superfície
+// da água e cair, sumindo (tamanho: 1 = o de uma pisada). São sprites (sempre de frente para a câmera), com o pé na água.
 export function criarRespingosNaAgua() {
   const textura = criarTexturaDesenhada(128, desenharRespingo);
   const respingos = [];
@@ -186,7 +160,7 @@ export function criarRespingosNaAgua() {
     sprite.center.set(0.5, 0); // o pé do desenho fica na água
     sprite.visible = false;
     sprite.renderOrder = 3;
-    respingos.push({ sprite, idade: 0, alturaInicial: 0, espelhado: false });
+    respingos.push({ sprite, idade: 0, alturaInicial: 0, espelhado: false, tamanho: 1 });
   }
   let proximo = 0;
   return {
@@ -196,8 +170,9 @@ export function criarRespingosNaAgua() {
         cena.add(respingo.sprite);
       }
     },
-    emitir(x, y, z) {
+    emitir(x, y, z, tamanho = 1) {
       const respingo = respingos[proximo];
+      respingo.tamanho = tamanho;
       proximo = (proximo + 1) % respingos.length;
       respingo.idade = 0;
       respingo.alturaInicial = y;
@@ -217,8 +192,8 @@ export function criarRespingosNaAgua() {
           continue;
         }
         // Sobe rápido até o meio da vida e depois baixa; vai abrindo para os lados e sumindo no fim
-        const altura = Math.sin(Math.PI * Math.min(1, proporcao * 1.15)) * ALTURA_MAXIMA_DO_RESPINGO;
-        const largura = LARGURA_DO_RESPINGO * (0.55 + 0.45 * Math.min(1, proporcao * 2));
+        const altura = Math.sin(Math.PI * Math.min(1, proporcao * 1.15)) * ALTURA_MAXIMA_DO_RESPINGO * respingo.tamanho;
+        const largura = LARGURA_DO_RESPINGO * (0.55 + 0.45 * Math.min(1, proporcao * 2)) * respingo.tamanho;
         respingo.sprite.scale.set(respingo.espelhado ? -largura : largura, Math.max(0.001, altura), 1);
         // O sprite não passa pelo shader curvado: desce aqui o mesmo que o chão desce ali
         const { x, z } = respingo.sprite.position;

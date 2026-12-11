@@ -8,19 +8,21 @@
 //   máximo uns 20 cm dela).
 // - Chão: sem quadriculado; manchas de grama, capim seco, terra e areia com transição suave (cor
 //   nos vértices, tingindo a textura clara de texturasDoRelevo.js).
-// - Água (0.19.12): lâmina lisa um pouco abaixo do chão; o fundo desce e a margem fica
-//   arredondada. A cor vai da rasa à funda aos poucos.
+// - Água (0.19.12): o fundo desce e a margem fica arredondada. Desde a 0.20.7 a água em si é
+//   desenhada por agua.js (shader próprio); daqui sai só a lista dos quadradinhos com água, e o
+//   chão embaixo dela é desenhado mais fundo (abaixarFundoNoDesenho), para aparecer através dela.
 // - Detalhes (rocha torta, beirada, pontas, manchas): porcentagens do editor (detalhesDoRelevo.js).
 // - Andares de cima: blocos viram rocha flutuante com o fundo em pontas; pontes viram pontes de
 //   ferro (chapas rebitadas; vigas e cano ficam na decoração).
 // - Decoração automática (decoracaoDoRelevo.js) usa as listas que saem daqui.
-// Desempenho: tudo vira poucas malhas (chão, rocha, ferro, água), cada uma um pedido de desenho.
+// Desempenho: tudo vira poucas malhas (chão, rocha, ferro), cada uma um pedido de desenho.
 import * as THREE from 'three';
 import {
   TIPOS_DE_BLOCO, TRIANGULOS_DO_QUADRADINHO, POSICAO_DOS_PONTOS, DIFERENCA_MAXIMA_DA_ENCOSTA,
   obterAlturaDoPonto, medirCantosDaGrade, NIVEL_DA_AGUA_NO_RELEVO, FUNDO_DA_AGUA_FUNDA_NO_RELEVO,
 } from './gradeDoMapa.js';
 import { ALTURA_DO_TETO_DAS_CAVERNAS, ALTURA_DE_BAIXO_DO_TETO } from './malhaDaGrade.js';
+import { abaixarFundoNoDesenho } from './agua.js';
 
 // Detalhes configuráveis no editor (detalhesDoRelevo.js): 1 = 100%. Valem para o mapa sendo montado.
 let detalhes = { rochaTorta: 1, beirada: 1, pontas: 1, terra: 1, areia: 1 };
@@ -50,19 +52,17 @@ const COR_DA_ROCHA = new THREE.Color(0x8c786a);
 const COR_DA_ROCHA_ESCURA = new THREE.Color(0x5e4e48);
 const COR_DO_FERRO = new THREE.Color(0x6a5a50);
 const COR_DO_FERRO_ENFERRUJADO = new THREE.Color(0x8a5a3a);
-const COR_DA_AGUA_RASA = new THREE.Color(0x5cbcaa);
-const COR_DA_AGUA_FUNDA = new THREE.Color(0x24606a);
 const COR_DO_CHAO_DA_CAVERNA = new THREE.Color(0x4a3638);
 const COR_DO_TETO = new THREE.Color(0x6e5a52);
 const COR_DA_MARGEM = new THREE.Color(0xb89a6a); // areia molhada onde o chão entra na água
-const COR_DO_FUNDO_DA_AGUA = new THREE.Color(0x6a5a3a);
+const COR_DO_FUNDO_DA_AGUA = new THREE.Color(0xc0a878); // areia clara (aparece através da água)
 
 // Paleta do bioma (biomas.js): as cores acima são as do Cerrado; cada mapa pode trocar algumas.
 // As cores são objetos reaproveitados: aplicarPaleta muda o valor deles antes de montar o relevo.
 const CORES_DA_PALETA = {
   grama: COR_DA_GRAMA, capimSeco: COR_DO_CAPIM_SECO, terra: COR_DA_TERRA, areia: COR_DA_AREIA, trilha: COR_DA_TRILHA,
   rocha: COR_DA_ROCHA, rochaEscura: COR_DA_ROCHA_ESCURA, ferro: COR_DO_FERRO, ferroEnferrujado: COR_DO_FERRO_ENFERRUJADO,
-  aguaRasa: COR_DA_AGUA_RASA, aguaFunda: COR_DA_AGUA_FUNDA, chaoDaCaverna: COR_DO_CHAO_DA_CAVERNA, teto: COR_DO_TETO,
+  chaoDaCaverna: COR_DO_CHAO_DA_CAVERNA, teto: COR_DO_TETO,
   margem: COR_DA_MARGEM, fundoDaAgua: COR_DO_FUNDO_DA_AGUA,
 };
 const CORES_DO_CERRADO = Object.fromEntries(Object.entries(CORES_DA_PALETA).map(([nome, cor]) => [nome, cor.getHex()]));
@@ -124,9 +124,9 @@ function calcularCorDaRocha(x, y, z, saida) {
 }
 
 // ---------- Lista de triângulos de um material (posição, textura e cor por vértice) ----------
-// abaixoDe: triângulo com os 3 pontos abaixo desta altura não é desenhado (fica escondido
-// embaixo da água, que não é transparente)
-function criarListaDeTriangulos(calcularCor, abaixoDe = -Infinity) {
+// fundoMaisBaixo: o que fica abaixo do nível da água desce no desenho (agua.js), para o fundo
+// aparecer através da água transparente
+function criarListaDeTriangulos(calcularCor, fundoMaisBaixo = false) {
   const posicoes = [];
   const coordenadasDaTextura = [];
   const cores = [];
@@ -138,7 +138,6 @@ function criarListaDeTriangulos(calcularCor, abaixoDe = -Infinity) {
     // Triângulo com a frente virada para a normal pedida. tipoDeTextura: 'chao' (de cima) ou
     // 'parede' (de lado, ao longo da parede)
     adicionarTriangulo(p0, p1, p2, normalX, normalY, normalZ, tipoDeTextura = 'chao') {
-      if (p0[1] < abaixoDe && p1[1] < abaixoDe && p2[1] < abaixoDe) return;
       vetorA.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
       vetorB.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]);
       vetorA.cross(vetorB);
@@ -162,6 +161,7 @@ function criarListaDeTriangulos(calcularCor, abaixoDe = -Infinity) {
     },
     criarGeometria() {
       if (posicoes.length === 0) return null;
+      if (fundoMaisBaixo) for (let i = 1; i < posicoes.length; i += 3) posicoes[i] = abaixarFundoNoDesenho(posicoes[i]);
       const geometria = new THREE.BufferGeometry();
       geometria.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
       geometria.setAttribute('uv', new THREE.Float32BufferAttribute(coordenadasDaTextura, 2));
@@ -270,18 +270,17 @@ const LADOS = [
 
 // Monta todas as geometrias do relevo natural. A grade precisa ter passado por
 // prepararRelevoNatural. detalhesDoMapa: porcentagens do editor (detalhesDoRelevo.js).
-// Devolve { geometrias: { chao, rocha, ferro, agua }, geometriaDoTeto, decoracao: listas para
-// decoracaoDoRelevo.js }
+// Devolve { geometrias: { chao, rocha, ferro }, quadradinhosDaAgua: [x0, z0] de cada quadradinho
+// com água (agua.js), geometriaDoTeto, decoracao: listas para decoracaoDoRelevo.js }
 // paleta: cores do bioma (biomas.js, paletaDoRelevo); sem ela, as do Cerrado.
 export function criarGeometriasDoRelevo(grade, detalhesDoMapa = {}, paleta = {}) {
   aplicarPaleta(paleta);
   detalhes = { ...detalhes, rochaTorta: 1, beirada: 1, pontas: 1, terra: 1, areia: 1, ...detalhesDoMapa };
   const relevo = grade.relevo;
-  const escondidoNaAgua = NIVEL_DA_AGUA_NO_RELEVO - 0.01;
-  const listaDoChao = criarListaDeTriangulos(comCorFixa(calcularCorDoChao), escondidoNaAgua);
-  const listaDaRocha = criarListaDeTriangulos(comCorFixa(calcularCorDaRocha), escondidoNaAgua);
+  const listaDoChao = criarListaDeTriangulos(comCorFixa(calcularCorDoChao), true);
+  const listaDaRocha = criarListaDeTriangulos(comCorFixa(calcularCorDaRocha), true);
   const listaDoFerro = criarListaDeTriangulos((x, y, z, saida) => saida.copy(COR_DO_FERRO).lerp(COR_DO_FERRO_ENFERRUJADO, medirRuido(x * 0.8, z * 0.8 + y, 10) * 0.6));
-  const listaDaAgua = criarListaDeTriangulos(comCorFixa((x, y, z, saida) => saida.copy(COR_DA_AGUA_RASA)));
+  const quadradinhosDaAgua = [];
   const listaDoTeto = criarListaDeTriangulos((x, y, z, saida) => saida.copy(COR_DO_TETO));
   const rocha = criarConstrutorDeRocha(listaDaRocha);
   const decoracao = { pesDosParedoes: [], paredesAltas: [], chaoPlano: [], pontes: [] };
@@ -363,10 +362,9 @@ export function criarGeometriasDoRelevo(grade, detalhesDoMapa = {}, paleta = {})
         for (const [a, b, c] of TRIANGULOS_DO_QUADRADINHO) listaDoChao.adicionarTriangulo(ponto(a, corFixa), ponto(b, corFixa), ponto(c, corFixa), 0, 1, 0);
       }
 
-      // Água: uma lâmina lisa no nível da água em todo quadradinho que tenha algum ponto abaixo
-      // dele. Onde o chão fica acima da lâmina, ele a esconde: a margem sai arredondada.
-      // A cor passa aos poucos da rasa para a funda (cada ponto mistura as águas em volta).
-      if (menor < NIVEL_DA_AGUA_NO_RELEVO) adicionarLaminaDeAgua(listaDaAgua, grade, coluna, linha, x0, z0);
+      // Água (agua.js): em todo quadradinho que tenha algum ponto abaixo do nível dela. Onde o
+      // chão fica acima da água, ele a esconde: a margem sai arredondada.
+      if (menor < NIVEL_DA_AGUA_NO_RELEVO) quadradinhosDaAgua.push([x0, z0]);
 
       // Chão plano (para o capim): todas as 9 alturas quase iguais, fora da água
       if (tipo === TIPOS_DE_BLOCO.chao && maior - menor < 0.05 && menor > -0.01) decoracao.chaoPlano.push([x0 + 0.5, alturas[8], z0 + 0.5]);
@@ -518,75 +516,11 @@ export function criarGeometriasDoRelevo(grade, detalhesDoMapa = {}, paleta = {})
       chao: listaDoChao.criarGeometria(),
       rocha: listaDaRocha.criarGeometria(),
       ferro: listaDoFerro.criarGeometria(),
-      agua: listaDaAgua.criarGeometria(),
     },
+    quadradinhosDaAgua,
     geometriaDoTeto: listaDoTeto.criarGeometria(),
     decoracao,
   };
 }
 
 
-// Profundidade da água de um quadradinho: 0 = rasa, 1 = funda, null = não é água (fora da
-// ilha: funda, o mar)
-function medirProfundidadeDaAgua(grade, coluna, linha) {
-  if (coluna < 0 || coluna >= grade.colunas || linha < 0 || linha >= grade.linhas) return 1;
-  const tipo = grade.tipos[linha * grade.colunas + coluna];
-  if (tipo === TIPOS_DE_BLOCO.aguaRasa) return 0;
-  if (tipo === TIPOS_DE_BLOCO.aguaFunda) return 1;
-  return null;
-}
-
-// Quadradinhos que encostam em cada um dos 9 pontos (passos de coluna e linha): cantos 4,
-// meios 2, centro só ele
-const QUADRADINHOS_EM_VOLTA_DO_PONTO = [
-  [[-1, -1], [0, -1], [-1, 0], [0, 0]], [[0, -1], [1, -1], [0, 0], [1, 0]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[-1, 0], [0, 0], [-1, 1], [0, 1]],
-  [[0, -1], [0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[-1, 0], [0, 0]],
-  [[0, 0]],
-];
-const coresDaAgua = Array.from({ length: 9 }, () => new THREE.Color());
-const profundidades = new Float32Array(9);
-
-// Lâmina de água de um quadradinho, no nível da água. Cada um dos 9 pontos tem a média da
-// profundidade das águas que encostam nele (sem água em volta: a da margem mais perto).
-function adicionarLaminaDeAgua(listaDaAgua, grade, coluna, linha, x0, z0) {
-  const profundidadeDaMargem = escolherCorDaAgua(grade, coluna, linha) === COR_DA_AGUA_FUNDA ? 1 : 0;
-  let todasIguais = true;
-  for (let ponto = 0; ponto < 9; ponto++) {
-    let soma = 0;
-    let quantidade = 0;
-    for (const [passoColuna, passoLinha] of QUADRADINHOS_EM_VOLTA_DO_PONTO[ponto]) {
-      const profundidade = medirProfundidadeDaAgua(grade, coluna + passoColuna, linha + passoLinha);
-      if (profundidade === null) continue;
-      soma += profundidade;
-      quantidade++;
-    }
-    profundidades[ponto] = quantidade ? soma / quantidade : profundidadeDaMargem;
-    coresDaAgua[ponto].copy(COR_DA_AGUA_RASA).lerp(COR_DA_AGUA_FUNDA, profundidades[ponto]);
-    if (profundidades[ponto] !== profundidades[0]) todasIguais = false;
-  }
-  const ponto = (numero) => [x0 + POSICAO_DOS_PONTOS[numero][0], NIVEL_DA_AGUA_NO_RELEVO, z0 + POSICAO_DOS_PONTOS[numero][1], coresDaAgua[numero]];
-  if (todasIguais) {
-    listaDaAgua.adicionarQuadrilatero(ponto(0), ponto(1), ponto(2), ponto(3), 0, 1, 0);
-    return;
-  }
-  for (const [a, b, c] of TRIANGULOS_DO_QUADRADINHO) listaDaAgua.adicionarTriangulo(ponto(a), ponto(b), ponto(c), 0, 1, 0);
-}
-
-// Cor da lâmina de água de um quadradinho: a do próprio (rasa ou funda) ou, no chão da margem, a
-// da água vizinha (rasa, se tiver; senão funda; fora da ilha, funda)
-function escolherCorDaAgua(grade, coluna, linha) {
-  const tipoEm = (outraColuna, outraLinha) => (outraColuna >= 0 && outraColuna < grade.colunas && outraLinha >= 0 && outraLinha < grade.linhas
-    ? grade.tipos[outraLinha * grade.colunas + outraColuna] : TIPOS_DE_BLOCO.aguaFunda);
-  const tipo = tipoEm(coluna, linha);
-  if (tipo === TIPOS_DE_BLOCO.aguaRasa) return COR_DA_AGUA_RASA;
-  if (tipo === TIPOS_DE_BLOCO.aguaFunda) return COR_DA_AGUA_FUNDA;
-  let temFunda = false;
-  for (let passoLinha = -1; passoLinha <= 1; passoLinha++) {
-    for (let passoColuna = -1; passoColuna <= 1; passoColuna++) {
-      const vizinho = tipoEm(coluna + passoColuna, linha + passoLinha);
-      if (vizinho === TIPOS_DE_BLOCO.aguaRasa) return COR_DA_AGUA_RASA;
-      if (vizinho === TIPOS_DE_BLOCO.aguaFunda) temFunda = true;
-    }
-  }
-  return temFunda ? COR_DA_AGUA_FUNDA : COR_DA_AGUA_RASA;
-}
