@@ -1223,7 +1223,7 @@ html, body {
   background: #3dff8a;
 }
 
-/* ---------- Armas no HUD da missão: miniatura e barra de durabilidade (GDD 9.7) ---------- */
+/* ---------- Armas no HUD da missão: miniatura e carga (GDD 9.1) ---------- */
 #armasNoHud {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 198px);
@@ -1249,30 +1249,6 @@ html, body {
   width: 44px;
   height: 44px;
   margin: 0 auto;
-}
-
-.barraDaDurabilidade {
-  height: 6px;
-  margin-top: 2px;
-  border-radius: 3px;
-  background: #2a1a3a;
-  overflow: hidden;
-}
-
-.barraDaDurabilidade div {
-  height: 100%;
-  background: #6fd0ff;
-}
-
-/* Arma quebrada: fundo vermelho e o 💥 no canto */
-.armaNoHud.quebrada { position: relative; background: rgba(150, 20, 30, 0.8); }
-.armaNoHud.quebrada img { opacity: 0.55; }
-.armaNoHud.quebrada::after {
-  content: '💥';
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  font-size: 18px;
 }
 
 /* Número do sangramento (cortante) */
@@ -1315,23 +1291,6 @@ html, body {
   60% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
   to { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
 }
-
-/* Barrinha de durabilidade da arma na célula da grade (GDD 9.7) */
-.durabilidadeDaCelula {
-  width: 80%;
-  height: 5px;
-  border-radius: 3px;
-  background: #2a1a3a;
-  overflow: hidden;
-}
-
-.durabilidadeDaCelula span {
-  display: block;
-  height: 100%;
-  background: #6fd0ff;
-}
-
-.durabilidadeDaCelula.quebrada { background: #c0202a; }
 
 /* Carga da arma de fogo no HUD: bolinha dourada (carregada) ou "segure" piscando (GDD 9.1) */
 .cargaDaArma {

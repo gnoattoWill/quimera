@@ -2,15 +2,15 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 13, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 14, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
-import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais, obterDurabilidadeMaxima, calcularCustoDoConserto } from './armas.js';
+import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES } from './itens.js';
 import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLiberar } from './liberacaoDosNpcs.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 13;
+const VERSAO_ATUAL_DO_SAVE = 14;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
@@ -108,12 +108,12 @@ function trocarNomes(objeto, nomesNovos) {
 }
 
 // Armas (GDD 11): lista de armas e qual está em cada mão (arma de 2 mãos: a mesma nas duas).
-// Cada arma: { id, tipo, raridade, nivel, durabilidade } (ver armas.js). Os dois facões iniciais existem sempre.
+// Cada arma: { id, tipo, raridade, nivel } (ver armas.js). Os dois facões iniciais existem sempre.
 function criarArmasIniciais() {
   return {
     armas: [
-      { id: 1, tipo: 'facao', raridade: 'comum', nivel: 0, durabilidade: TIPOS_DE_ARMA.facao.durabilidadeMaxima },
-      { id: 2, tipo: 'facao', raridade: 'comum', nivel: 0, durabilidade: TIPOS_DE_ARMA.facao.durabilidadeMaxima },
+      { id: 1, tipo: 'facao', raridade: 'comum', nivel: 0 },
+      { id: 2, tipo: 'facao', raridade: 'comum', nivel: 0 },
     ],
     armaDireita: 1,
     armaEsquerda: 2,
@@ -240,14 +240,8 @@ function migrarSave(dados) {
     }
     dados.versao = 10;
   }
-  // Versão 10 -> 11: armas ganham durabilidade (começam novas)
-  if (dados.versao < 11) {
-    for (const personagem of dados.tanques) {
-      if (!personagem) continue;
-      for (const arma of personagem.armas) arma.durabilidade = obterDurabilidadeMaxima(arma);
-    }
-    dados.versao = 11;
-  }
+  // Versão 10 -> 11: armas ganhavam durabilidade (saiu na versão 14; nada a fazer)
+  if (dados.versao < 11) dados.versao = 11;
   // Versão 11 -> 12: o Pelo do Capelobo saiu do jogo (decisão do dono); cada 2 pelos viram 1 garra
   if (dados.versao < 12) {
     for (const personagem of dados.tanques) {
@@ -265,6 +259,13 @@ function migrarSave(dados) {
       if (personagem) personagem.tutoriais = { vistos: [], pular: true };
     }
     dados.versao = 13;
+  }
+  // Versão 13 -> 14: a durabilidade das armas saiu do jogo (versão 0.20.13, decisão do dono)
+  if (dados.versao < 14) {
+    for (const personagem of dados.tanques) {
+      for (const arma of personagem?.armas || []) delete arma.durabilidade;
+    }
+    dados.versao = 14;
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
@@ -309,7 +310,7 @@ function darUmaArmaDeCadaTipo(personagem) {
   let ganhouAlguma = false;
   for (const tipo of Object.keys(TIPOS_DE_ARMA)) {
     if (personagem.armas.some((arma) => arma.tipo === tipo)) continue;
-    personagem.armas.push({ id: personagem.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0, durabilidade: TIPOS_DE_ARMA[tipo].durabilidadeMaxima });
+    personagem.armas.push({ id: personagem.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0 });
     personagem.proximoIdDeArma += 1;
     ganhouAlguma = true;
   }
@@ -356,7 +357,7 @@ export function forjarArmaNova(tipo) {
   const custo = TIPOS_DE_ARMA[tipo].custoParaCriar;
   if (!saveAtual || !custo || !temMateriais(saveAtual.inventario, custo)) return null;
   gastarMateriais(saveAtual.inventario, custo);
-  const arma = { id: saveAtual.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0, durabilidade: TIPOS_DE_ARMA[tipo].durabilidadeMaxima };
+  const arma = { id: saveAtual.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0 };
   saveAtual.proximoIdDeArma += 1;
   saveAtual.armas.push(arma);
   salvarAgora();
@@ -374,26 +375,6 @@ export function melhorarArma(idDaArma) {
   arma.nivel += 1;
   salvarAgora();
   return true;
-}
-
-// O Ferreiro conserta a arma (gasta sucata de latão, ver calcularCustoDoConserto).
-// Devolve 'consertou', 'nova' (nada a consertar) ou 'semMateriais'.
-export function consertarArma(idDaArma) {
-  const saveAtual = obterSaveAtual();
-  const arma = obterArmaPeloId(idDaArma);
-  if (!arma) return 'nova';
-  const custo = calcularCustoDoConserto(arma);
-  if (custo === 0) return 'nova';
-  if ((saveAtual.inventario.sucataDeLatao || 0) < custo) return 'semMateriais';
-  saveAtual.inventario.sucataDeLatao -= custo;
-  arma.durabilidade = obterDurabilidadeMaxima(arma);
-  salvarAgora();
-  return 'consertou';
-}
-
-// Grava a durabilidade gasta na missão (as armas do save já foram mudadas pelo combate)
-export function guardarDurabilidadeDasArmas() {
-  salvarAgora();
 }
 
 const ehDeDuasMaos = (arma) => TIPOS_DE_ARMA[arma.tipo].maos === 2;

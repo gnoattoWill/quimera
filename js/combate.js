@@ -5,12 +5,10 @@
 //   Arma de fogo com a mira travada e carregada: ATIRA (bala voando, a tela
 //   desenha). Arma de fogo CARREGADA atira sempre (decisão do dono): com a mira travada, no
 //   alvo; sem mira, reto para a frente, com ajuda na mira (o inimigo num cone estreito na
-//   frente). 1 tiro por carga. Descarregada ou quebrada: golpe corpo a corpo (coronhada, clava).
+//   frente). 1 tiro por carga. Descarregada: golpe corpo a corpo (coronhada, clava).
 // - Segurar o toque (decisão do dono): recarrega as armas de fogo descarregadas; se não houver
 //   nada para recarregar, sai o ATAQUE PESADO: golpe de baixo para cima com 1,3x o dano,
 //   que joga o personagem e os inimigos atingidos (menos o chefe) alto no ar.
-// - Durabilidade (GDD 9.7): cada golpe gasta 1 (até no ar ou errando); cada tiro gasta muito.
-//   Quebrada: metade do dano e não atira.
 // - Tipos de dano (GDD 9.6): cortante, perfurante (atravessa parte
 //   da proteção dos chefes) e contundente (empurra e atordoa mais). Os inimigos multiplicam
 //   o dano pelas fraquezas deles.
@@ -43,7 +41,7 @@ import {
 } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
 import {
-  TIPOS_DE_ARMA, GASTO_DE_DURABILIDADE_POR_GOLPE, estaQuebrada, gastarDurabilidade, calcularDanoAtual,
+  TIPOS_DE_ARMA, calcularDanoAtual,
 } from './armas.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda, limitarQueda } from './terreno.js';
 
@@ -126,7 +124,7 @@ export function criarEstadoDeCombate() {
     vidaMaximaDaComida: 0,
     ultimoAtaqueFoiPesado: false, // segurar no ar depois de um pesado = mergulho
     tempoSemAtacar: 99, // conta o tempo desde o último golpe (a sequência recomeça)
-    // Arma de cada mão (objetos do save: o combate gasta a durabilidade direto neles).
+    // Arma de cada mão (objetos do save).
     // estaCarregada: a arma de fogo daquela mão tem o tiro (1 por carga; segurar o toque recarrega).
     maos: { direita: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 }, esquerda: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 } },
     maoDaVez: 'direita',
@@ -144,7 +142,6 @@ export function criarEstadoDeCombate() {
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ x, z, tremor, lado }) => efeitos do acerto (quem chama coloca)
     aoAtirar: null, // (tiro) => a tela lança a bala e chama acertarTiro quando ela chegar
-    aoQuebrarArma: null, // (arma) => aviso "quebrou!" (quem chama coloca)
     // Bônus dos itens consumidos no HUB, valem a missão toda (0.25 = +25%)
     bonusDosItens: { dano: 0, velocidade: 0 },
   };
@@ -215,7 +212,6 @@ function atacarNoAr(combate, jogador) {
   combate.ultimoAtaqueFoiPesado = false; // o mergulho fecha a dupla de pesados
   combate.ataqueAereo = { lado: combate.maoDaVez, arma: mao.arma, tempo: 0, tempoNoChao: -1 };
   combate.tempoSemAtacar = 0;
-  if (gastarDurabilidade(mao.arma, GASTO_DE_DURABILIDADE_POR_GOLPE)) combate.aoQuebrarArma?.(mao.arma);
   // Desce reto: o impulso do pulo da parede acaba aqui
   jogador.escalada.impulsoX = 0;
   jogador.escalada.impulsoZ = 0;
@@ -229,9 +225,9 @@ function comecarGolpe(combate, jogador) {
   const mao = combate.maos[combate.maoDaVez];
   const arma = mao.arma;
   const regras = TIPOS_DE_ARMA[arma.tipo];
-  // Arma de fogo carregada e inteira atira (com ou sem mira); senão, golpe corpo a corpo
+  // Arma de fogo carregada atira (com ou sem mira); senão, golpe corpo a corpo
   // (coronhada ou clava)
-  const ehTiro = Boolean(regras.tiro && !estaQuebrada(arma) && mao.estaCarregada);
+  const ehTiro = Boolean(regras.tiro && mao.estaCarregada);
   // Qual movimento: o próximo da sequência da arma (arma de 2 mãos: uma sequência só)
   if (combate.tempoSemAtacar >= TEMPO_PARA_RECOMECAR_A_SEQUENCIA) {
     combate.maos.direita.posicaoNaSequencia = 0;
@@ -251,7 +247,6 @@ function comecarGolpe(combate, jogador) {
       if (combate.maos[lado].arma === arma) combate.maos[lado].estaCarregada = false;
     }
   }
-  if (gastarDurabilidade(arma, ehTiro ? regras.tiro.gasto : GASTO_DE_DURABILIDADE_POR_GOLPE)) combate.aoQuebrarArma?.(arma);
   virarParaOAlvo(combate, jogador);
 }
 
@@ -282,20 +277,17 @@ function comecarGolpePesado(combate, jogador) {
   combate.tempoSemAtacar = 0;
   combate.maos.direita.posicaoNaSequencia = 0; // depois do pesado, a sequência leve recomeça
   combate.maos.esquerda.posicaoNaSequencia = 0;
-  if (gastarDurabilidade(arma, GASTO_DE_DURABILIDADE_POR_GOLPE * 2)) combate.aoQuebrarArma?.(arma);
   virarParaOAlvo(combate, jogador);
 }
 
-// Segurar o toque: recarrega na hora as armas de fogo inteiras que já atiraram (decisão do dono).
-// Devolve 'recarregou', 'jaCarregada', 'quebrada' ou 'semArmaDeFogo' (para o aviso na tela).
+// Segurar o toque: recarrega na hora as armas de fogo que já atiraram (decisão do dono).
+// Devolve 'recarregou', 'jaCarregada' ou 'semArmaDeFogo' (para o aviso na tela).
 export function recarregarArmas(combate) {
   let resultado = 'semArmaDeFogo';
   for (const lado of ['direita', 'esquerda']) {
     const mao = combate.maos[lado];
     if (!mao.arma || !TIPOS_DE_ARMA[mao.arma.tipo].tiro) continue;
-    if (estaQuebrada(mao.arma)) {
-      if (resultado === 'semArmaDeFogo') resultado = 'quebrada';
-    } else if (!mao.estaCarregada) {
+    if (!mao.estaCarregada) {
       mao.estaCarregada = true;
       // Arma de 2 mãos: a mesma arma nos dois lados (recarrega uma vez só)
       if (resultado !== 'recarregou') {

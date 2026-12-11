@@ -131,7 +131,7 @@
 | Quadro de missões | sempre |
 | Baú de armas | sempre (o jogador sempre tem os 2 facões iniciais) |
 | Cozinheiro | tem algum ingrediente (carne, fungo ou erva) |
-| Ferreiro | tem **todos** os materiais de uma melhoria (ex.: 1 sucata para o +1), de uma arma nova ou do conserto de uma arma gasta (decisão do dono: só aparece quando dá para fazer algo) |
+| Ferreiro | tem **todos** os materiais de uma melhoria (ex.: 1 sucata para o +1), ou de uma arma nova (decisão do dono: só aparece quando dá para fazer algo) |
 
 - A verificação acontece ao voltar da missão, ao acordar no tanque e ao fechar o menu de um NPC.
 - Quando um NPC é liberado aparece um **aviso** (ex.: "Novo no acampamento: Cozinheiro!"). Liberado, ele **fica para sempre** (guardado no save), mesmo se os materiais acabarem.
@@ -263,7 +263,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 |---|---|
 | O acampamento | chegou no HUB depois de despertar (girar entre os lugares, deslizar, tocar no NPC, Quadro de missões) |
 | Cozinheiro | abriu o Cozinheiro (prato, efeitos, carne crua em laranja na barra, começa com 70% da vida) |
-| Ferreiro | abriu o Ferreiro (armas novas, melhorias, consertar) |
+| Ferreiro | abriu o Ferreiro (armas novas e melhorias) |
 | Trocar de arma | abriu o Baú de armas (escolher a mão e a arma) |
 | Andar | começo da primeira missão (arrastar, pinça, sem esquiva) |
 | Atacar | primeiro inimigo a menos de 9 m (toque, segurar, arma de fogo, ler a postura, golpe devolve vida) |
@@ -288,7 +288,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Lugar | NPC | O que faz |
 |---|---|---|
 | Tenda-laboratório | **Baú de armas** (objeto) | **Mão direita / Mão esquerda:** qual arma vai em cada mão (ver 11.2). Por enquanto só facões; depois virão outras armas |
-| Barraca do Ferreiro | **Ferreiro** | **Armas novas** (forja com sucata ou partes de chefe), **Melhorias** e **Consertar** (ver 9.7 e 11.2) |
+| Barraca do Ferreiro | **Ferreiro** | **Armas novas** (forja com sucata ou partes de chefe), e **Melhorias** (ver 11.2) |
 | Barraca do Cozinheiro | **Cozinheiro** | **Montar prato:** junta até 3 ingredientes num prato e o jogador come na hora, antes da missão (ver 10.2) |
 | Poleiro da harpia | **Quadro de missões** (objeto) | escolher a missão (ver 8) |
 
@@ -376,7 +376,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Canhão** (2 mãos, contundente): canhão de bronze do século XVII **normal, sem cabo** (etapa 16.10, decisão do dono), usado como **tacape gigante**: o personagem segura pela **parte mais fina (perto da boca)** e a culatra pesada é a cabeça do tacape. **Descarregado, ataca como clava**: as duas mãos levam o canhão por cima da cabeça e ele desce na frente. **Carregado** (com ou sem mira), o personagem **abraça o canhão** na frente do peito, com a boca para a frente: o **braço direito abraça** a culatra e a **mão esquerda ajuda a sustentar** por baixo (decisão do dono). Assim, **atacar atira** uma bala de ferro que **explode em área** (2,2 m); o coice empurra o canhão e o tronco para trás. Descarregado, ele volta a ser tacape.
 - **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina ou a culatra do canhão para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe, o tiro e a recarga**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro. O canhão só fica abraçado durante o tiro.
 - **Tiro** (decisão do dono): a arma **inteira** (quebrada não atira) e **carregada** atira **sem precisar da mira travada**. Com a mira travada, a bala vai no alvo; sem mira, vai **reto para a frente com ajuda na mira**: se houver um inimigo num cone estreito à frente (~20° para cada lado, até 15 m), o personagem vira e a bala vai nele; senão, voa reto 15 m e some (o canhão explode lá). **1 tiro por carga**: depois de atirar, a arma fica descarregada e o toque vira golpe corpo a corpo (coronhada ou clava).
-- **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** recarrega as armas de fogo descarregadas; **se não houver nada para recarregar** (já carregadas, quebradas ou sem arma de fogo), sai o **ataque pesado**: agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m), mais lento (~0,6 s), gasta 2 de durabilidade e **joga o personagem e os inimigos atingidos ~3 m para o alto** (o chefe não sobe; ver 5.2.1). No ar, segurar o toque faz o pesado no ar, ou o mergulho se o último ataque já foi pesado (5.2.1).
+- **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** recarrega as armas de fogo descarregadas; **se não houver nada para recarregar** (já carregadas ou sem arma de fogo), sai o **ataque pesado**: agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m), mais lento (~0,6 s) e **joga o personagem e os inimigos atingidos ~3 m para o alto** (o chefe não sobe; ver 5.2.1). No ar, segurar o toque faz o pesado no ar, ou o mergulho se o último ataque já foi pesado (5.2.1).
 - **Recarregar:** **segurar o dedo parado na tela** (0,24 s, o gesto "segurar") recarrega **na hora** todas as armas de fogo inteiras descarregadas (decisão do dono: sem barra de tempo). Aviso "Recarregou!". Sem nada para recarregar, o mesmo gesto é o ataque pesado. A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "segure" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
 - **Animação de recarga** (etapa 16.10, só visual, decisão do dono): a arma já fica carregada na hora; a animação dura ~0,75 s (pistola) ou ~1 s (canhão) e **atacar interrompe** ela. Pistola: fica de cano para cima na frente da barriga e a outra mão soca a vareta pela boca. Canhão: fica em pé no chão, na frente do corpo, a mão direita segura o pescoço e a esquerda soca a carga pela boca.
 - **Modo de teste (etapa 16.10, pedido do dono):** enquanto `MODO_DE_TESTE_COM_TODAS_AS_ARMAS` (em `js/save.js`) estiver ligado, todo save ganha uma arma de cada tipo ao começar a partida. **Desligar antes de publicar.**
@@ -385,7 +385,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Modelo:** o facão fica no punho fechado, com a lâmina continuando o antebraço, a ponta um pouco para a frente e para fora (em V) e o fio virado para fora, para a parte larga da lâmina aparecer de frente e de costas. Código: `js/armas.js`.
 
 - 1 toque = 1 golpe (ou 1 tiro), com **1x o dano base**. Não há carga.
-- O que varia entre as armas: **aparência, mãos, tipo de dano, dano base, durabilidade, raridade** (ver 9.6 e 9.7).
+- O que varia entre as armas: **aparência, mãos, tipo de dano, dano base, raridade** (ver 9.6). A durabilidade saiu do jogo (9.7).
 - **Dano base:** vem da origem da arma (o chefe ou material). Os facões iniciais dão **40**.
 - **Direção:** o golpe sai para onde o personagem está virado. Com a **mira travada**, o personagem se vira para o alvo a cada golpe.
 
@@ -404,7 +404,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ### 9.3 Sem stamina (decisão do dono, versão 0.19.19)
 - **A stamina saiu do jogo.** Golpes, tiros, ataque pesado e mergulho não gastam nada e **nunca erram por cansaço** (saíram a barra amarela e o "ERROU!").
-- O ritmo da luta fica por conta das animações, da recarga das armas de fogo e da durabilidade (9.7).
+- O ritmo da luta fica por conta das animações, e da recarga das armas de fogo.
 - A escalada continua com limite: um **fôlego escondido**, sem barra (ver 5.2.1).
 
 ### 9.4 Mira travada e vida
@@ -442,13 +442,9 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 
 - Código: `TIPOS_DE_DANO` em `js/armas.js`, `fraquezas` nas regras de `js/mobs.js` e `js/chefes.js`.
 
-### 9.7 Durabilidade (etapa 16.8)
-- **Toda arma tem durabilidade** (decisão do dono). **Todo golpe gasta 1**, mesmo o que erra ou vai no ar. **Tiro gasta muito:** pistola 8, canhão 16.
-- **Arma quebrada** (durabilidade 0): dá **metade do dano**, e as armas de fogo **não atiram** (só a coronhada ou a clava). Aparece o aviso "… quebrou!".
-- **Durabilidade máxima:** Facão 150, Facão do Capelobo 180, Espadão 160, Pistola 120, Canhão 160.
-- **Onde aparece:** barrinha embaixo de cada arma nos menus (Baú de armas e Ferreiro) e no HUD da missão (miniatura de cada arma, à direita, embaixo do botão Voltar). Quebrada: fundo vermelho e 💥.
-- **Conserto:** no **Ferreiro → Consertar**, qualquer arma gasta. Custa **1 sucata a cada 75 pontos** que faltam (arredondado para cima; conserto barato, decisão do dono). Ex.: Facão quebrado = 2 sucatas; a arma mais resistente (180) = 3.
-- O desgaste é guardado no save quando a missão termina (inclusive no desmaio).
+### 9.7 Durabilidade (removida)
+- **Saiu do jogo na versão 0.20.13** (decisão do dono): as armas **não gastam e não quebram**. Sumiram a barrinha das armas (menus e HUD), o aviso "… quebrou!" e a opção **Consertar** do Ferreiro.
+- De 0.16.8 a 0.20.12 cada golpe gastava 1 ponto e cada tiro gastava muito; arma quebrada dava metade do dano e não atirava, e o Ferreiro consertava com sucata.
 
 ## 10. Itens
 ### 10.0 Mostrar o item (versão 0.19.5, decisão do dono)
@@ -542,14 +538,14 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **Cada arma é uma só:** vai numa mão de cada vez (as de 2 mãos ocupam as duas). Para ter o mesmo facão nas duas mãos, o Ferreiro forja dois. Os dois **facões iniciais** existem sempre.
 - **Dano:** dano base × (1 + bônus da raridade + 10% por nível). Bônus: comum 0, incomum +20%, rara +40%.
 
-| Arma | Mãos | Dano base | Tipo de dano | Durabilidade | Para forjar | Partes nas melhorias |
-|---|---|---|---|---|---|---|
-| 🔪 Facão | 1 | 40 | cortante | 150 | (já vem) | só sucata |
-| 🗡️ Facão do Capelobo | 1 | 55 | cortante | 180 | 2 Garras do Capelobo | garra |
-| 🔨 Martelo-ferradura | 1 | 62 (golpe 45% mais lento) | contundente | 200 | 2 Ferraduras em brasa + 2 engrenagens | ferradura em brasa |
-| ⚔️ Espadão | 2 | 70 | cortante | 160 | 6 sucatas | só sucata |
-| 🔫 Pistola de pederneira | 1 | 35 (tiro 2,5x) | contundente (tiro perfurante) | 120 | 4 sucatas | só sucata |
-| 💣 Canhão-tacape | 2 | 65 (tiro 3x, em área) | contundente | 160 | 8 sucatas | só sucata |
+| Arma | Mãos | Dano base | Tipo de dano | Para forjar | Partes nas melhorias |
+|---|---|---|---|---|---|
+| 🔪 Facão | 1 | 40 | cortante | (já vem) | só sucata |
+| 🗡️ Facão do Capelobo | 1 | 55 | cortante | 2 Garras do Capelobo | garra |
+| 🔨 Martelo-ferradura | 1 | 62 (golpe 45% mais lento) | contundente | 2 Ferraduras em brasa + 2 engrenagens | ferradura em brasa |
+| ⚔️ Espadão | 2 | 70 | cortante | 6 sucatas | só sucata |
+| 🔫 Pistola de pederneira | 1 | 35 (tiro 2,5x) | contundente (tiro perfurante) | 4 sucatas | só sucata |
+| 💣 Canhão-tacape | 2 | 65 (tiro 3x, em área) | contundente | 8 sucatas | só sucata |
 
 - **Visual (low poly, ver MODELAGEM.md):** Espadão como um facão gigante (etapa 16.11): lâmina de aço de um fio só, que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira; Pistola de pederneira do século XVII (grande, 1,4x o tamanho de antes na etapa 16.10): cano longo de ferro com boca de latão, coronha de madeira por baixo, cabo curvo com pomo de latão, cão e fuzil de ferro, guarda-mato de latão; Canhão de bronze do século XVII, sem cabo (etapa 16.10): cascavel na ponta da culatra, culatra grossa, cano afinando até a boca em tulipa, três reforços em anel e os munhões dos lados.
 
@@ -559,9 +555,8 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **No Ferreiro e no Baú de armas (ver 7):**
   - **Armas novas:** mostra as armas para as quais o jogador tem pelo menos um dos materiais. Tocar mostra o dano, o tipo de dano, as mãos e o custo (com quanto o jogador tem de cada material); **Forjar** gasta os materiais e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar a arma no **Baú de armas**.
   - **Melhorias:** mostra as armas que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
-  - **Consertar:** mostra as armas gastas, com a barrinha de durabilidade e o custo em sucata (ver 9.7).
-  - **Baú de armas** (na Tenda-laboratório): escolher **Mão direita** ou **Mão esquerda** e depois a arma na grade, com o dano, "2 mãos" quando for o caso e a barrinha de durabilidade; **✓** no que está na mão. Tocar equipa na hora e o **personagem mostra a arma** (ver 10.0; o menu some e volta depois). Tocar na arma que já está na mão não mostra nada. Se a arma estava na outra mão, as duas mãos trocam. Uma arma de 2 mãos ocupa as duas; ao trocar uma delas por uma arma de 1 mão, a outra mão pega um facão livre.
-- **Save (versão 11):** `armas` (lista com id, tipo, raridade, nível e `durabilidade`), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 10 ganham durabilidade cheia; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
+  - **Baú de armas** (na Tenda-laboratório): escolher **Mão direita** ou **Mão esquerda** e depois a arma na grade, com o dano, "2 mãos" quando for o caso; **✓** no que está na mão. Tocar equipa na hora e o **personagem mostra a arma** (ver 10.0; o menu some e volta depois). Tocar na arma que já está na mão não mostra nada. Se a arma estava na outra mão, as duas mãos trocam. Uma arma de 2 mãos ocupa as duas; ao trocar uma delas por uma arma de 1 mão, a outra mão pega um facão livre.
+- **Save (versão 14):** `armas` (lista com id, tipo, raridade e nível; a `durabilidade` saiu na versão 14 do save), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 13 perdem o campo `durabilidade`; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
 - São **animais da fauna do bioma** do mapa, na versão sombria e steampunk do jogo [PROPOSTA]. Exemplos: emas e seriemas no Cerrado, cachorros-do-mato na Caatinga, piranhas e capivaras no Pantanal.
@@ -737,12 +732,12 @@ Estados base:
 Distribuição sugerida: ★1 Cerrado · ★2 Caatinga · ★3 Pantanal e Pampa · ★4 Mata Atlântica · ★5 Mata Amazônica.
 
 **Cerrado — "Chapada das Caldeiras"**
-Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes foram transformados em chaminés de fornalhas mortas. Uma ferrovia a vapor corta o mapa, com vagões tombados virando ninho de mobs. As veredas de buritis em volta de canos vazando são os únicos pontos verdes. Céu alaranjado de fuligem: **skybox** (`js/ceu.js`) pintada uma vez num canvas e posta dentro de um cilindro que acompanha a câmera, com degradê roxo-escuro → laranja, sol baixo, faixas de fumaça e chapadas ao longe no horizonte. A neblina tem a cor do horizonte, então o chão longe se funde com o céu.
+Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes foram transformados em chaminés de fornalhas mortas. Uma ferrovia a vapor corta o mapa, com vagões tombados virando ninho de mobs. As veredas de buritis em volta de canos vazando são os únicos pontos verdes. Céu alaranjado de fuligem: desde a versão 0.20.13 (decisão do dono) é **só um degradê de cores** (roxo-escuro em cima → laranja no horizonte, `js/ceu.js`) que muda com o ciclo de dia e noite, com **nuvens em SVG** voando na direção da tela (ver 13.1.3.1). A neblina tem a cor do horizonte, então o chão longe se funde com o céu.
 - Chefe: **Capelobo** (tamanduá-bandeira + criatura do folclore), com garras enormes que crava no chão e ficam presas. Arma: **garras**. Detalhes em 12.2.
 
 #### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js` e `js/mapaDeGrade.js`)
 - **Todo mapa de missão é uma ilha** (decisão do dono): sem paredes em volta; em volta é **água funda na mesma altura do chão e da mesma cor da água funda** dos canais (decisão do dono). O jogador para na beira. O mapa de Treino também virou ilha.
-- **Quadriculado de blocos** (decisão do dono): a ilha tem **192 × 192 quadradinhos de 1 m** (64 × 64 até a versão 0.20.8 e 128 × 128 até a 0.20.11; ver "Mapas 2 vezes maiores" e "Mapas 1,5 vez maiores" abaixo), e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
+- **Quadriculado de blocos** (decisão do dono): a ilha tem **128 × 128 quadradinhos de 1 m** (64 × 64 até a versão 0.20.8 e 192 × 192 só na 0.20.12; ver "Mapas 2 vezes maiores" e "Mapas 1,5 vez maiores" abaixo), e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
 - **Blocos de construção** (decisão do dono: começar pelo básico; a parede saiu, decisão do dono):
 
 | Símbolo | Bloco | Como funciona |
@@ -755,13 +750,14 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 | `~` | Água funda | **na altura do chão** (decisão do dono); ninguém entra (separa áreas), mas não tapa a vista nem os tiros |
 | `A` a `I` | Água no alto 1 a 9 (versão 0.20.12) | **água rasa em cima de uma plataforma** de 1 a 9 m (A = 1 m ... I = 9 m): funciona como a água rasa (atravessa a 75%, anéis, respingos), só que no alto. Serve para **rios e lagoinhas nas chapadas**. Onde ela encontra um degrau de **1,5 m ou mais** para baixo nasce uma **cachoeira** sozinha (13.1.3); a parede da cachoeira **não dá para escalar** (decisão do dono) |
 
-- **Desenho original (versão 0.20.12, decisão do dono: mapa 1,5 vez maior, com rios, colinas, mobs, partes altas e cachoeiras):** gerado por um programa com sorteio fixo e conferido (todo o chão dá para alcançar a pé a partir do início). Uma ilha de 192 × 192 cercada de água funda com:
+- **Desenho original (versão 0.20.13, decisão do dono: de volta a 128 × 128, mantendo o estilo da 0.20.12 com rios, colinas, partes altas e cachoeiras):** gerado por um programa com sorteio fixo e conferido (todo o chão dá para alcançar a pé a partir do início). Uma ilha de 128 × 128 cercada de água funda com:
   - **chapada grande de 5 m** a noroeste (rampa pelo sul), com uma **lagoinha no alto** e um **rio no alto** que corre para leste e cai numa **cachoeira de 3 m** num **terraço de 2 m** (rampa pelo sul); no terraço o rio continua e cai numa **cachoeira de 2 m** no rio do chão;
   - **chapada de 4 m** a nordeste (rampa pelo oeste), com lagoinha e uma **cachoeira de 4 m** para o sul, que vira um riacho até o rio grande;
   - **rio do chão** (com poços fundos) do pé das cachoeiras até o mar a leste;
   - **6 colinas suaves** (degraus de 1 m, que o relevo natural transforma em encosta), uma **lagoa** a sudoeste e a clareira do Capelobo no meio-leste;
-  - **18 seriemas**, 18 ervas, 12 fungos, 12 sucatas e 130 árvores. O jogador chega no sul (96, 172).
-  - Cópias do editor feitas no desenho anterior deixam de valer (o número do desenho subiu para 3).
+  - **12 seriemas**, 12 ervas, 8 fungos, 8 sucatas e 84 árvores. O jogador chega no sul (64, 115).
+  - Cópias do editor feitas nos desenhos anteriores deixam de valer (o número do desenho subiu para 4).
+  - Na 0.20.12 o mesmo desenho tinha 192 × 192, com 18 seriemas e 130 árvores.
 - **Desenho anterior (versão 0.20.2 a 0.20.11):** uma ilha cercada de água funda com:
   - **chapada** de 3 m a noroeste, com rampa subindo pelo sul (tem uma erva lá em cima);
   - **morro** de 2 m a nordeste, com rampa pelo oeste;
@@ -782,7 +778,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   Se um ponto cair numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
 - **Mapas 2 vezes maiores (versão 0.20.9, decisão do dono):** o Cerrado e a Caatinga passaram de 64 × 64 para **128 × 128** (área 4 vezes maior). O desenho foi **ampliado** (`js/ampliarMapa.js`): cada quadradinho virou 2 × 2 do mesmo bloco, em todos os andares, então os lugares ficaram onde estavam, só mais largos. **Alturas iguais** (plataformas, paredões e base dos andares; a escalada não muda); uma fila de rampas fica com o dobro do comprimento e sobe a mesma altura (rampa mais suave). Cada **mob, ponto de coleta e árvore/mandacaru ganhou uma cópia** perto (mesmo bloco e mesma altura, longe de beiradas e de outros pontos): Cerrado com 12 seriemas e 84 árvores, Caatinga com 12 cachorros e 48 mandacarus. Os máximos do editor dobraram (mobs 32, coleta 80, árvores 200, moinhos 24, ruínas 40). **Cópias feitas no editor** com o tamanho antigo são ampliadas do mesmo jeito ao abrir. No editor, o zoom mínimo baixou para o mapa inteiro caber na tela.
   - **Desempenho:** o chão, a rocha e o ferro (e o contorno) são cortados em **pedaços de 32 × 32 m**; o jogo só desenha os pedaços que a câmera vê (o que está atrás dela ou além do fim da câmera, 60 m, fica de fora).
-- **Mapas 1,5 vez maiores (versão 0.20.12, decisão do dono):** Cerrado e Caatinga passaram para **192 × 192** (área 2,25 vezes maior), **desenhados de novo** (não ampliados: esticar 1,5 vez entortaria rampas e beiradas). Têm mais elementos: rios no chão e **no alto**, **colinas**, **chapadas altas** e **cachoeiras**, e 1,5 vez mais mobs (18). Cópias do editor feitas nos desenhos anteriores ficam guardadas, mas o jogo usa o desenho novo ("Voltar ao original" também). O zoom mínimo do editor baixou para 1,5 pixel por quadradinho (o mapa inteiro cabe na tela).
+- **Mapas 1,5 vez maiores (só na versão 0.20.12, decisão do dono; na 0.20.13 o dono pediu 128 × 128 de novo e os desenhos foram refeitos menores, no mesmo estilo, com 12 mobs):** Cerrado e Caatinga passaram para **192 × 192** (área 2,25 vezes maior), **desenhados de novo** (não ampliados: esticar 1,5 vez entortaria rampas e beiradas). Têm mais elementos: rios no chão e **no alto**, **colinas**, **chapadas altas** e **cachoeiras**, e 1,5 vez mais mobs (18). Cópias do editor feitas nos desenhos anteriores ficam guardadas, mas o jogo usa o desenho novo ("Voltar ao original" também). O zoom mínimo do editor baixou para 1,5 pixel por quadradinho (o mapa inteiro cabe na tela).
   - **Desempenho:** além do chão, agora também a **água** (lagos, rios e mar), as **árvores e mandacarus** e a **decoração** (pedras, capim, cipós) são cortados em **pedaços de 32 m**, cada um com a sua "bolha"; o jogo só desenha os que a câmera vê. Antes a água e as árvores do mapa inteiro eram desenhadas a cada quadro. No navegador de teste, o mapa novo ficou mais leve que o antigo (no mesmo tipo de lugar).
 - **Editor de mapa** (decisão do dono: editar pelo celular, dentro do jogo): no **Quadro de missões → 🧱 Editor de mapa**.
   - Vista de cima com o quadriculado e linhas mais grossas nos 16 quadrantes. O toque cai exatamente no quadradinho debaixo do dedo, mesmo quando o painel muda de tamanho (troca de aba). Duas abas embaixo:
@@ -881,9 +877,11 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
 - Só nos **mapas de missão** (o HUB não muda). O ciclo é curto: **3 minutos de dia e 3 de noite**; a missão **começa de manhã**.
 - A troca é aos poucos (**~25 s** de entardecer no fim do dia e de amanhecer no fim da noite), com um **tom alaranjado** no meio da troca.
 - De noite: luz ambiente azulada e mais fraca, o sol vira uma **lua** azul-clara fraca, a neblina e o fundo ficam azul-escuros e a **água** escurece junto.
-- **O céu muda com o horário** (versão 0.20.11, decisão do dono): além do céu do bioma (dia), há um **céu de entardecer** (roxo → rosa → laranja, sol grande e vermelho encostado nas serras, nuvens iluminadas por baixo) e um **céu de noite** (azul-escuro, estrelas, lua crescente com brilho, serras quase pretas). Os três se misturam aos poucos no shader do céu: o entardecer aparece no meio de cada troca (entardecer e amanhecer) e a noite cresce junto com o escuro. A neblina e o fundo acompanham as cores do céu da vez.
+- **Céu sem pintura e nuvens voando (versão 0.20.13, decisão do dono):** a skybox pintada saiu dos mapas de missão. O céu é **só um degradê** da cor do horizonte (embaixo) para a cor do alto, e essas duas cores são as que o ciclo já muda (a neblina e o fundo), então o céu acompanha o dia, o entardecer e a noite sozinho (`js/ceu.js`). O HUB continua com o céu pintado do amanhecer.
+  - **Nuvens em SVG** (`js/nuvens.js`): fofas, sem contorno, com a barriga mais escura; 7 de cada vez. Nascem pequenas no horizonte, **voam na direção da tela** (crescem e sobem), passam por cima da câmera e renascem lá no fundo. Vêm sempre na direção da tela, para onde quer que a câmera esteja virada. Morros e árvores na frente tapam as nuvens. Cor: branca na Caatinga e cor de fumaça no Cerrado; **laranja no entardecer** e **azul-escura de noite**.
+- **O céu mudava com o horário** (só na versão 0.20.11, trocado pelo degradê acima): além do céu do bioma (dia), há um **céu de entardecer** (roxo → rosa → laranja, sol grande e vermelho encostado nas serras, nuvens iluminadas por baixo) e um **céu de noite** (azul-escuro, estrelas, lua crescente com brilho, serras quase pretas). Os três se misturam aos poucos no shader do céu: o entardecer aparece no meio de cada troca (entardecer e amanhecer) e a noite cresce junto com o escuro. A neblina e o fundo acompanham as cores do céu da vez.
 - **Só visual**: mobs e chefes não mudam de noite.
-- Código: `js/cicloDoDia.js` (valores para ajustar no topo); `mapaDeGrade.js` liga o ciclo às luzes, ao céu e à água.
+- Código: `js/cicloDoDia.js` (valores para ajustar no topo); `mapaDeGrade.js` liga o ciclo às luzes, à neblina e ao fundo (o céu lê os dois), às nuvens e à água.
 
 #### 13.1.4 Mapa da Caatinga (etapa 20, versão 0.20.0, `js/mapaDaCaatinga.js` e `js/gradePadraoDaCaatinga.js`)
 - **Ficha do bioma** (`js/biomas.js`): cada bioma tem uma ficha com tudo o que muda de um mapa para o outro. O mapa de grade (`js/mapaDeGrade.js`) é o mesmo para todos e lê a ficha:
@@ -891,12 +889,12 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
   - **cores do relevo** (chão, rocha, água, margem, caverna) e **textura do chão** ('manchas' no Cerrado, **'rachado'** na Caatinga: placas de terra seca com fendas escuras, em SVG);
   - um **multiplicador dos detalhes do relevo** (a Caatinga tem 35% do capim, nenhum cipó e mais manchas de terra e areia), por cima das porcentagens do editor;
   - os **tipos de ponto** que o mapa aceita (o editor de mapa só mostra esses na aba Pontos).
-- **Ilha de 192 x 192 m** (versão 0.20.12, decisão do dono: 1,5 vez maior e mais cheia; 128 x 128 de 0.20.9 a 0.20.11 e 64 x 64 antes), gerada por um programa com sorteio fixo (dá para mudar tudo no editor de mapa):
+- **Ilha de 128 x 128 m** (versão 0.20.13, decisão do dono: de volta a 128, no estilo da 0.20.12, que tinha 192 x 192; 64 x 64 antes da 0.20.9), gerada por um programa com sorteio fixo (dá para mudar tudo no editor de mapa):
   - **serra de 6 m** a nordeste (rampa pelo oeste) com um **açude no alto**: o riacho desce para o sul e cai numa **cachoeira de 3 m** num **terraço de 3 m** (rampa pelo oeste), onde cai de novo (**3 m**) no riacho do chão, que vai até o mar a sudeste;
   - **chapada de 3 m** a oeste (rampa pelo leste), **5 colinas suaves** e **dois açudes** no chão (o grande com poço fundo no meio);
-  - 18 cachorros-do-mato, 12 engrenagens, 12 pimentas, 12 espinhos, 75 mandacarus, 8 moinhos e 16 ruínas;
-  - o jogador começa no **sul** (96, 174), olhando para o norte; a Mula fica na clareira do meio.
-- **Céu de meio-dia quente**: azul desbotado em cima, faixa quase branca de calor no horizonte, sol branco e alto, poucas nuvens finas, serras secas e **silhuetas de moinhos** ao longe.
+  - 12 cachorros-do-mato, 8 engrenagens, 8 pimentas, 8 espinhos, 50 mandacarus, 6 moinhos e 10 ruínas;
+  - o jogador começa no **sul** (64, 116), olhando para o norte; a Mula fica na clareira do meio.
+- **Céu de meio-dia quente**: desde a 0.20.13 é só um degradê (azul desbotado em cima → bege quente no horizonte) com nuvens brancas em SVG (13.1.3.1). Até a 0.20.12 era uma pintura com sol, serras secas e silhuetas de moinhos.
 - **Pontos novos** (editor de mapa, aba Pontos):
   - **Cachorro-do-mato** (mob, 1 a 16; 6 no mapa);
   - **Mandacaru** (até 80; 24 no mapa): cacto colunar de 4,2 m com 3 braços que sobem e uma flor rosa no topo. **Funciona como a árvore**: escala, fica em pé em cima e cai com 3 golpes (ou 1 do chefe), na direção do golpe;
@@ -940,5 +938,5 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Inventário de partes de chefes e itens de coleta
 - Prato comido para a próxima missão (`efeitosDaProximaMissao`: os ids dos até 3 ingredientes). Save versão 10: as comidas antigas guardadas viraram o ingrediente principal delas (Carne assada e Ensopado → carne, Espetinho → fungo, Suco → erva).
 - NPCs liberados (`npcsLiberados`, ver 3.2). Save versão 8.
-- Armas forjadas (raridade, nível de melhoria e durabilidade de cada uma) e armas equipadas (mão direita e esquerda; a de 2 mãos nas duas). Save versão 11 (durabilidade); na versão 10 a Costureira e o Armário de braços saíram da lista de NPCs liberados.
+- Armas forjadas (raridade e nível de melhoria de cada uma) e armas equipadas (mão direita e esquerda; a de 2 mãos nas duas). Save versão 14 (a versão 11 trouxe a durabilidade e a 14 tirou); na versão 10 a Costureira e o Armário de braços saíram da lista de NPCs liberados.
 - Tutoriais (`tutoriais`: `{ vistos: [ids], pular }`, ver 5.4). Save versão 13: os saves antigos ficaram com `pular: true` (só os novos têm tutorial).

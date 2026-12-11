@@ -33,7 +33,6 @@ export const TUTORIAIS = [
     linhas: [
       'Armas novas: forje com partes de chefes e materiais.',
       'Melhorias: suba o nível da arma para ela dar mais dano.',
-      'Consertar: arma gasta quebra; quebrada, dá metade do dano e não atira.',
     ],
   },
   {
@@ -41,7 +40,7 @@ export const TUTORIAIS = [
     linhas: [
       'No Baú de armas você escolhe a arma de cada mão.',
       'Escolha a mão e depois toque na arma: ela vai para a mão na hora.',
-      'O número é o dano e a barrinha é a durabilidade. Armas de 2 mãos ocupam as duas.',
+      'O número é o dano. Armas de 2 mãos ocupam as duas.',
     ],
   },
   {

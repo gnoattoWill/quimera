@@ -3,7 +3,7 @@
 // os itens para fazer algo de verdade com ele, e depois de aparecer fica para sempre (save.npcsLiberados).
 // Lugar sem nenhum NPC liberado fica escondido (lugaresDoHub.js).
 import { INGREDIENTES } from './itens.js';
-import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, calcularCustoDoConserto, temMateriais } from './armas.js';
+import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js';
 
 // Quando cada NPC aparece. Cada condição recebe o save do personagem.
 const CONDICOES_DOS_NPCS = {
@@ -17,9 +17,7 @@ const CONDICOES_DOS_NPCS = {
   ferreiro: (save) => save.armas.some((arma) => {
     const custo = calcularCustoDaMelhoria(arma);
     return Boolean(custo) && temMateriais(save.inventario, custo);
-  }) || Object.values(TIPOS_DE_ARMA).some((tipo) => tipo.custoParaCriar && temMateriais(save.inventario, tipo.custoParaCriar))
-    // ...ou sucata para consertar uma arma gasta (GDD 9.7)
-    || save.armas.some((arma) => calcularCustoDoConserto(arma) > 0 && (save.inventario.sucataDeLatao || 0) >= calcularCustoDoConserto(arma)),
+  }) || Object.values(TIPOS_DE_ARMA).some((tipo) => tipo.custoParaCriar && temMateriais(save.inventario, tipo.custoParaCriar)),
 };
 
 export const IDS_DOS_NPCS_LIBERAVEIS = Object.keys(CONDICOES_DOS_NPCS);

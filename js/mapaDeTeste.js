@@ -7,7 +7,7 @@
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
 import { anelRedondo, criarPecaPorAneis, criarFolha } from './geometriaFacetada.js';
-import { adicionarCeuDoCerrado, COR_DO_HORIZONTE_DO_CERRADO } from './ceu.js';
+import { adicionarCeuDeCores, COR_DO_HORIZONTE_DO_CERRADO } from './ceu.js';
 import { OPCOES_DOS_MAPAS, criarCenaDoMapa, criarChao, adicionarPedras, adicionarAguaEmVolta } from './cenario.js';
 import { obterMaterial, adicionarPecaComContorno, criarPeca, obterGeometria, CONTORNO_DO_CORPO } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
@@ -32,7 +32,7 @@ export function criarMapaDeTeste() {
   const cena = criarCenaDoMapa({ corDoCeu: COR_DO_HORIZONTE_DO_CERRADO, inicioDaNeblina: INICIO_DA_NEBLINA_DO_MAPA, fimDaNeblina: FIM_DA_NEBLINA_DO_MAPA });
   cena.add(criarChao(TAMANHO_DO_CHAO, 2, 0x8a6a3a, 0x6a4a2a));
   adicionarAguaEmVolta(cena, TAMANHO_DO_CHAO);
-  adicionarCeuDoCerrado(cena); // é uma ilha, como todo mapa de missão
+  adicionarCeuDeCores(cena, 'cerrado'); // é uma ilha, como todo mapa de missão
   const obstaculos = [];
   adicionarPedras(cena, obstaculos, [[-8, -6, 1.2], [8, -5, 1], [-7, 6, 0.9], [7, 7, 1.3], [0, -9, 1.4], [-10, 0, 1], [10, 1, 1.1]]);
 
