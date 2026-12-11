@@ -78,21 +78,44 @@ function criarMaterialDeRecorte(textura, cor) {
   return aplicarCurvaturaDoMundo(material);
 }
 
-// InstancedMesh com as posições já prontas (e o contorno, se pedido, dividindo as posições)
+// InstancedMesh com as posições já prontas (e o contorno, se pedido, dividindo as posições).
+// Versão 0.20.12 (mapas de 192 x 192): uma InstancedMesh por pedaço do mapa, cada uma com a sua
+// "bolha" (boundingSphere): o Three.js deixa de desenhar os pedaços fora da vista.
+const LADO_DO_PEDACO = 32; // metros (como o chão, mapaDeGrade.js)
+const FOLGA_DA_BOLHA = 8; // metros: tamanho das peças + curvatura do mundo (que desce o que está longe)
 function criarInstancias(cena, geometria, material, matrizes, cores = null, geometriaDoContorno = null, opcoes = null) {
   if (matrizes.length === 0) return null;
-  const malha = new THREE.InstancedMesh(geometria, material, matrizes.length);
-  matrizes.forEach((matriz, i) => malha.setMatrixAt(i, matriz));
-  if (cores) cores.forEach((cor, i) => malha.setColorAt(i, cor));
-  malha.frustumCulled = false; // o mundo curva no shader: a caixa de corte não vale
-  cena.add(malha);
-  if (geometriaDoContorno) {
-    const contorno = new THREE.InstancedMesh(geometriaDoContorno, obterMaterialDoContorno(opcoes), matrizes.length);
-    contorno.instanceMatrix = malha.instanceMatrix;
-    contorno.frustumCulled = false;
-    cena.add(contorno);
+  const grupos = new Map(); // pedaço → índices das peças
+  const lugar = new THREE.Vector3();
+  matrizes.forEach((matriz, i) => {
+    lugar.setFromMatrixPosition(matriz);
+    const chave = Math.floor(lugar.x / LADO_DO_PEDACO) + '|' + Math.floor(lugar.z / LADO_DO_PEDACO);
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(i);
+  });
+  let primeira = null;
+  for (const indices of grupos.values()) {
+    const malha = new THREE.InstancedMesh(geometria, material, indices.length);
+    const centro = new THREE.Vector3();
+    indices.forEach((indice, i) => {
+      malha.setMatrixAt(i, matrizes[indice]);
+      if (cores) malha.setColorAt(i, cores[indice]);
+      centro.add(lugar.setFromMatrixPosition(matrizes[indice]));
+    });
+    centro.divideScalar(indices.length);
+    let raio = 0;
+    for (const indice of indices) raio = Math.max(raio, centro.distanceTo(lugar.setFromMatrixPosition(matrizes[indice])));
+    malha.boundingSphere = new THREE.Sphere(centro, raio + FOLGA_DA_BOLHA);
+    cena.add(malha);
+    if (geometriaDoContorno) {
+      const contorno = new THREE.InstancedMesh(geometriaDoContorno, obterMaterialDoContorno(opcoes), indices.length);
+      contorno.instanceMatrix = malha.instanceMatrix;
+      contorno.boundingSphere = malha.boundingSphere;
+      cena.add(contorno);
+    }
+    primeira = primeira || malha;
   }
-  return malha;
+  return primeira;
 }
 
 const posicao = new THREE.Vector3();

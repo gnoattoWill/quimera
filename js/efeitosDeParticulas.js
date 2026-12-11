@@ -12,7 +12,7 @@ import { criarTexturaDoSvg } from './texturasDoRelevo.js';
 
 // ===== Valores para ajustar testando =====
 const ALTURA_DO_ANEL = 0.03; // um pouco acima do chão, para não piscar
-const QUANTIDADE_DE_RESPINGOS = 10;
+const QUANTIDADE_DE_RESPINGOS = 16; // 16 desde a 0.20.12 (cachoeiras também soltam)
 const VIDA_DO_RESPINGO = 0.45; // segundos
 const LARGURA_DO_RESPINGO = 1.05; // metros (mais largo na versão 0.20.11)
 const ALTURA_MAXIMA_DO_RESPINGO = 0.45; // no ponto mais alto (no meio da vida); metade da de antes (versão 0.20.10)
@@ -34,8 +34,8 @@ function criarTexturaDesenhada(tamanho, desenhar) {
   return textura;
 }
 
-// Respingo (splash), versão 0.20.11 (decisão do dono): a coroa pontuda de antes (3 pontas e
-// 2 gotas soltas), agora em SVG com bordas lisas, sem contorno e no mesmo tom turquesa da água
+// Respingo (splash), versão 0.20.11 (decisão do dono): a coroa pontuda de antes (3 pontas;
+// sem as gotas soltas desde a 0.20.12), agora em SVG com bordas lisas, sem contorno e no mesmo tom turquesa da água
 // rasa (agua.js); um tom mais claro por dentro e um brilho no meio dão volume. Mais larga que a
 // da 0.20.10, com a mesma altura. Desenho com o pé embaixo, no meio (o pé fica na água).
 const COR_DO_RESPINGO = '#6ee0cc'; // a da água rasa (COR_DA_AGUA_RASA em agua.js)
@@ -50,10 +50,6 @@ function montarSvgDoRespingo() {
     <path d="${coroa}" fill="${COR_DO_RESPINGO}"/>
     <path d="${miolo}" fill="${COR_DE_DENTRO_DO_RESPINGO}"/>
     <path d="M46 86 Q46 58 50 40" stroke="${COR_DO_BRILHO_DO_RESPINGO}" stroke-width="4" stroke-linecap="round" fill="none"/>
-    <circle cx="26" cy="22" r="5.5" fill="${COR_DO_RESPINGO}"/>
-    <circle cx="25" cy="21" r="2.2" fill="${COR_DO_BRILHO_DO_RESPINGO}"/>
-    <circle cx="75" cy="14" r="4.5" fill="${COR_DO_RESPINGO}"/>
-    <circle cx="74" cy="13" r="1.8" fill="${COR_DO_BRILHO_DO_RESPINGO}"/>
   </svg>`;
 }
 
