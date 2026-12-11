@@ -8,14 +8,15 @@
 // emitir pega uma peça livre (ou a mais velha) e atualizar anima todas as que estão no ar.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo, medirQuedaDaCurvatura } from './curvatura.js';
+import { criarTexturaDoSvg } from './texturasDoRelevo.js';
 
 // ===== Valores para ajustar testando =====
 const ALTURA_DO_ANEL = 0.03; // um pouco acima do chão, para não piscar
 const QUANTIDADE_DE_RESPINGOS = 10;
 const VIDA_DO_RESPINGO = 0.45; // segundos
-const LARGURA_DO_RESPINGO = 0.75; // metros
-const ALTURA_MAXIMA_DO_RESPINGO = 0.9; // no ponto mais alto (no meio da vida)
-const SUBIDA_DO_RESPINGO = 0.12; // o respingo inteiro sobe um pouco enquanto vive
+const LARGURA_DO_RESPINGO = 0.7; // metros
+const ALTURA_MAXIMA_DO_RESPINGO = 0.45; // no ponto mais alto (no meio da vida); metade da de antes (versão 0.20.10)
+const SUBIDA_DO_RESPINGO = 0.06; // o respingo inteiro sobe um pouco enquanto vive
 const QUANTIDADE_DE_ONDAS = 3;
 const VIDA_DA_ONDA = 0.45;
 const TAMANHO_INICIAL_DA_ONDA = 0.6;
@@ -33,45 +34,34 @@ function criarTexturaDesenhada(tamanho, desenhar) {
   return textura;
 }
 
-// Respingo (splash), cartunesco como o resto: coroa de água com 3 pontas e 2 gotas soltas em
-// cima, cor clara com contorno escuro grosso. Desenho com o pé embaixo, no meio.
-function desenharRespingo(contexto, tamanho) {
-  const escala = tamanho / 100;
-  const caminhar = () => {
-    contexto.beginPath();
-    contexto.moveTo(12 * escala, 98 * escala);
-    contexto.quadraticCurveTo(14 * escala, 60 * escala, 4 * escala, 40 * escala); // ponta da esquerda
-    contexto.quadraticCurveTo(26 * escala, 52 * escala, 32 * escala, 64 * escala);
-    contexto.quadraticCurveTo(36 * escala, 30 * escala, 50 * escala, 14 * escala); // ponta do meio
-    contexto.quadraticCurveTo(64 * escala, 30 * escala, 68 * escala, 64 * escala);
-    contexto.quadraticCurveTo(74 * escala, 52 * escala, 96 * escala, 40 * escala); // ponta da direita
-    contexto.quadraticCurveTo(86 * escala, 60 * escala, 88 * escala, 98 * escala);
-    contexto.closePath();
-  };
-  contexto.lineJoin = 'round';
-  contexto.lineWidth = 7 * escala;
-  contexto.strokeStyle = 'rgb(28, 70, 76)';
-  contexto.fillStyle = 'rgb(205, 245, 238)';
-  caminhar();
-  contexto.stroke();
-  contexto.fill();
-  // Brilho branco no meio
-  contexto.strokeStyle = 'rgb(255, 255, 255)';
-  contexto.lineWidth = 4 * escala;
-  contexto.lineCap = 'round';
-  contexto.beginPath();
-  contexto.moveTo(44 * escala, 80 * escala);
-  contexto.quadraticCurveTo(44 * escala, 50 * escala, 50 * escala, 34 * escala);
-  contexto.stroke();
-  // Gotas soltas
-  for (const [x, y, raio] of [[28, 16, 6], [74, 10, 5]]) {
-    contexto.beginPath();
-    contexto.arc(x * escala, y * escala, raio * escala, 0, Math.PI * 2);
-    contexto.lineWidth = 3.5 * escala;
-    contexto.strokeStyle = 'rgb(28, 70, 76)';
-    contexto.stroke();
-    contexto.fill();
+// Respingo (splash), versão 0.20.10 (decisão do dono): no estilo da água nova (agua.js), em SVG
+// com bordas lisas. Línguas de água turquesa abrindo em leque, com borda branca, contorno
+// azul-petróleo fino (o mesmo tom escuro da borda da espuma), bolhas brancas na base e gotinhas.
+// Desenho com o pé embaixo, no meio (o sprite fica com o pé na água).
+const CONTORNO_DA_AGUA = '#2c7a82';
+function montarSvgDoRespingo() {
+  const formas = [];
+  // Línguas de água: [ângulo da ponta (graus, 0 = para cima), comprimento, largura]
+  for (const [angulo, comprimento, largura] of [[-62, 34, 13], [-30, 46, 15], [0, 54, 16], [30, 44, 15], [62, 32, 13]]) {
+    const radianos = (angulo * Math.PI) / 180;
+    const pontaX = 50 + Math.sin(radianos) * comprimento;
+    const pontaY = 86 - Math.cos(radianos) * comprimento;
+    const ladoX = Math.cos(radianos) * largura / 2;
+    const ladoY = Math.sin(radianos) * largura / 2;
+    const c = (valor) => valor.toFixed(1);
+    formas.push(`<path d="M${c(50 - ladoX)} ${c(86 - ladoY)} Q${c(pontaX - ladoX * 1.3)} ${c(pontaY - ladoY * 1.3 + 8)} ${c(pontaX)} ${c(pontaY)} Q${c(pontaX + ladoX * 1.3)} ${c(pontaY + ladoY * 1.3 + 8)} ${c(50 + ladoX)} ${c(86 + ladoY)} Z" fill="#8fe3d4" stroke="${CONTORNO_DA_AGUA}" stroke-width="2.4" stroke-linejoin="round"/>`);
+    // Brilho branco ao longo da língua
+    formas.push(`<path d="M${c(50 + Math.sin(radianos) * comprimento * 0.25)} ${c(86 - Math.cos(radianos) * comprimento * 0.25)} L${c(50 + Math.sin(radianos) * comprimento * 0.75)} ${c(86 - Math.cos(radianos) * comprimento * 0.75)}" stroke="white" stroke-width="3" stroke-linecap="round"/>`);
   }
+  // Gotinhas soltas acima das pontas
+  for (const [x, y, raio] of [[24, 30, 3.2], [50, 18, 3.6], [78, 28, 3], [36, 14, 2.2], [66, 12, 2.4]]) {
+    formas.push(`<circle cx="${x}" cy="${y}" r="${raio}" fill="#c8f5ee" stroke="${CONTORNO_DA_AGUA}" stroke-width="1.6"/>`);
+  }
+  // Bolhas de espuma na base
+  for (const [x, raio] of [[22, 7], [34, 9], [50, 10], [66, 9], [78, 7]]) {
+    formas.push(`<circle cx="${x}" cy="${92 - raio * 0.3}" r="${raio}" fill="white" stroke="${CONTORNO_DA_AGUA}" stroke-width="2.2"/>`);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${formas.join('')}</svg>`;
 }
 
 // Onda de impacto: anel grosso de poeira com pedrinhas voando para fora
@@ -153,7 +143,7 @@ export function criarOndasDeImpacto() {
 // Respingos (splash) na água rasa: emitir(x, y, z, tamanho) faz um respingo subir da superfície
 // da água e cair, sumindo (tamanho: 1 = o de uma pisada). São sprites (sempre de frente para a câmera), com o pé na água.
 export function criarRespingosNaAgua() {
-  const textura = criarTexturaDesenhada(128, desenharRespingo);
+  const textura = criarTexturaDoSvg(montarSvgDoRespingo(), false, 128, 128);
   const respingos = [];
   for (let i = 0; i < QUANTIDADE_DE_RESPINGOS; i++) {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, transparent: true, depthWrite: false }));

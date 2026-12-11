@@ -385,6 +385,7 @@ const CODIGO_DO_PIXEL_ANTES = `
   uniform vec3 corDasCausticas;
   uniform vec3 corDosBrilhos;
   uniform vec3 corDosAneis;
+  uniform vec3 luzDaAgua; // escurece de noite (cicloDoDia.js)
 
   // Borda lisa (sem serrilhado nem "escadinha"): passa de 0 para 1 quando o valor cruza o limite,
   // numa faixa do tamanho de um pixel da tela
@@ -486,7 +487,7 @@ const CODIGO_DO_PIXEL = `
     cor = mix( cor, corDaEspuma, espuma );
     opacidade = max( opacidade, espuma * 0.95 );
 
-    outgoingLight = cor;
+    outgoingLight = cor * luzDaAgua;
     diffuseColor.a = opacidade;
   }
   #include <opaque_fragment>
@@ -496,7 +497,7 @@ const CODIGO_DO_PIXEL = `
 // grade: a grade do mapa (com relevo natural); quadradinhosDaAgua: [x0, z0] de cada quadradinho
 // com água (relevoNatural.js); paleta: cores do bioma (aguaRasa, aguaFunda); tamanhoDaIlha: lado
 // do mapa (para o mar em volta).
-// Devolve { malhas, emitirOnda(x, z, forca), atualizar(segundos), reiniciar() }
+// Devolve { malhas, emitirOnda(x, z, forca), atualizar(segundos), reiniciar(), definirLuz(cor) }
 export function criarAguaDoMapa(grade, quadradinhosDaAgua, paleta = {}, tamanhoDaIlha) {
   const mapaDaAgua = criarMapaDaAgua(grade);
   const desenhos = obterDesenhosDaAgua();
@@ -513,6 +514,7 @@ export function criarAguaDoMapa(grade, quadradinhosDaAgua, paleta = {}, tamanhoD
     corDasCausticas: { value: new THREE.Color(COR_DAS_CAUSTICAS) },
     corDosBrilhos: { value: new THREE.Color(COR_DOS_BRILHOS) },
     corDosAneis: { value: new THREE.Color(COR_DOS_ANEIS) },
+    luzDaAgua: { value: new THREE.Color(0xffffff) },
     desenhoDasCausticas: { value: desenhos.causticas },
     desenhoDaEspuma: { value: desenhos.espuma },
     desenhoDosBrilhos: { value: desenhos.brilhos },
@@ -558,6 +560,10 @@ export function criarAguaDoMapa(grade, quadradinhosDaAgua, paleta = {}, tamanhoD
     },
     reiniciar() {
       for (const onda of ondas) onda.w = 0;
+    },
+    // A água não usa as luzes da cena: o ciclo do dia (cicloDoDia.js) diz quanto ela escurece
+    definirLuz(cor) {
+      uniformes.luzDaAgua.value.copy(cor);
     },
   };
 }

@@ -117,7 +117,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   jogador.mostraContornoEscondido = true; // atrás de parede, ponte ou plataforma: contorno preto
   const mapasCriados = {};
   let mapa = null;
-  let chefeDaMissao = null; // o chefe do mapa, só na missão de chefe (senão null)
+  // Chefes que aparecem: o da missão de chefe; na exploração (versão 0.20.10), todos os do mapa
+  let chefesAtivos = [];
   const mostraDeItem = criarMostraDeItem(); // animação de mostrar o item ganho (mostrarItem.js)
   let combate = criarEstadoDeCombate();
   let estaAtiva = false;
@@ -187,7 +188,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     limiteDoMapa: 0,
     obstaculos: [],
     mobsDoMapa: null,
-    chefeEstaLutando: false, // o chefe da missão está brigando com o jogador (mobs mais calmos)
+    chefeEstaLutando: false, // algum chefe está brigando com o jogador (mobs mais calmos)
     // Ataque do chefe acertou a área (x, z, raio): as árvores ali caem de uma vez (arvores.js)
     derrubarArvores(x, z, raio, origemX, origemZ) {
       mapa?.arvoresDoMapa?.derrubarNaArea(x, z, raio, origemX, origemZ);
@@ -284,19 +285,22 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     contextoDosInimigos.limiteDoMapa = mapa.limite;
     contextoDosInimigos.obstaculos = mapa.obstaculos;
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
-    // O chefe só aparece na missão de chefe (versão 0.20.2, decisão do dono) e no teste do
-    // mapa do editor; nas outras ele fica escondido e parado
-    // Na missão de chefe, é o chefe dela (idDoChefe: o do bioma ou um gigante); no teste do mapa,
-    // o chefe do bioma. Os outros chefes do mapa ficam escondidos.
+    // Quais chefes aparecem (versão 0.20.2, decisão do dono; exploração na 0.20.10):
+    // - missão de chefe: só o dela (idDoChefe: o do bioma ou um gigante);
+    // - exploração: todos os chefes do mapa (o do bioma e o gigante, cada um no seu lugar);
+    // - teste do mapa do editor: o chefe do bioma;
+    // - outras missões: nenhum. Os que não aparecem ficam escondidos e parados.
     const chefesDoMapa = mapa.chefes || {};
-    chefeDaMissao = missao.tipo === 'chefe' ? chefesDoMapa[missao.idDoChefe] || null
-      : missao.id === 'testeDoMapa' ? mapa.chefe : null;
-    for (const chefe of Object.values(chefesDoMapa)) chefe.modelo.visible = chefe === chefeDaMissao;
+    if (missao.tipo === 'chefe') chefesAtivos = chefesDoMapa[missao.idDoChefe] ? [chefesDoMapa[missao.idDoChefe]] : [];
+    else if (missao.tipo === 'exploracao') chefesAtivos = Object.values(chefesDoMapa);
+    else if (missao.id === 'testeDoMapa' && mapa.chefe) chefesAtivos = [mapa.chefe];
+    else chefesAtivos = [];
+    for (const chefe of Object.values(chefesDoMapa)) chefe.modelo.visible = chefesAtivos.includes(chefe);
     alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos, ...(mapa.arvoresDoMapa?.arvores || [])];
-    if (chefeDaMissao) alvosDaMira.push(chefeDaMissao);
-    // Corpos no chão (mobs e o chefe): batendo neles saem os itens. Mira só de perto, como na coleta.
+    alvosDaMira.push(...chefesAtivos);
+    // Corpos no chão (mobs e chefes): batendo neles saem os itens. Mira só de perto, como na coleta.
     const corpos = mapa.mobsDoMapa.mobs.map((mob) => mob.corpo);
-    if (chefeDaMissao) corpos.push(chefeDaMissao.corpo);
+    for (const chefe of chefesAtivos) corpos.push(chefe.corpo);
     for (const corpo of corpos) corpo.alcanceDaMira = ALCANCE_DA_MIRA_NA_COLETA;
     alvosDaMira.push(...corpos);
     // A mira travada prefere chefe e mobs (combate.js); bonecos e pontos de coleta só se não houver nenhum
@@ -304,10 +308,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mob.temPrioridadeNaMira = true;
       mob.devolveVida = true; // bater nele devolve um pouco de vida (combate.js)
     }
-    if (chefeDaMissao) {
-      chefeDaMissao.temPrioridadeNaMira = true;
-      chefeDaMissao.devolveVida = true;
-      chefeDaMissao.alcanceDaMira = ALCANCE_DA_MIRA_NO_CHEFE;
+    for (const chefe of chefesAtivos) {
+      chefe.temPrioridadeNaMira = true;
+      chefe.devolveVida = true;
+      chefe.alcanceDaMira = ALCANCE_DA_MIRA_NO_CHEFE;
     }
     for (const ponto of mapa.pontosDeColeta.pontos) ponto.alcanceDaMira = ALCANCE_DA_MIRA_NA_COLETA;
     // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some
@@ -315,11 +319,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     estadoDoMinimapa.missao = missao;
     estadoDoMinimapa.mobs = mapa.mobsDoMapa.mobs;
     estadoDoMinimapa.pontosDeColeta = mapa.pontosDeColeta.pontos;
-    estadoDoMinimapa.chefe = chefeDaMissao;
+    estadoDoMinimapa.chefes = chefesAtivos;
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
-      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, entregarItens, mostrarArma: (tipo) => mostraDeItem.comecarComArma(jogador, mapa.cena, tipo, OPCOES_DOS_MAPAS, tipo), lerProgresso: () => progressoDaMissao };
+      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, entregarItens, mostrarArma: (tipo) => mostraDeItem.comecarComArma(jogador, mapa.cena, tipo, OPCOES_DOS_MAPAS, tipo), lerProgresso: () => progressoDaMissao, lerChefes: () => chefesAtivos };
     }
   }
   document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
@@ -420,7 +424,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (tentarMostrarTutorial('movimento')) return;
     const posicao = jogador.modelo.position;
     const inimigosVivos = mapa.mobsDoMapa.mobs.filter((mob) => mob.podeSerAcertado && mob.modelo.visible);
-    if (chefeDaMissao?.podeSerAcertado) inimigosVivos.push(chefeDaMissao);
+    inimigosVivos.push(...chefesAtivos.filter((chefe) => chefe.podeSerAcertado));
     if (aindaVaiVerTutorial('ataques')
       && inimigosVivos.some((inimigo) => Math.hypot(inimigo.x - posicao.x, inimigo.z - posicao.z) < DISTANCIA_PARA_O_TUTORIAL_DE_ATAQUE)
       && tentarMostrarTutorial('ataques')) return;
@@ -525,7 +529,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     const posicaoDoJogador = jogador.modelo.position;
     verificarPisada(posicaoDoJogador, registroDasPisadasDoJogador);
     for (const mob of mapa.mobsDoMapa.mobs) if (mob.modelo.visible) verificarPisada(mob.modelo.position, obterRegistroDaPisada(mob.modelo.position));
-    if (chefeDaMissao) verificarPisada(chefeDaMissao.modelo.position, obterRegistroDaPisada(chefeDaMissao.modelo.position));
+    for (const chefe of chefesAtivos) verificarPisada(chefe.modelo.position, obterRegistroDaPisada(chefe.modelo.position));
     mapa.agua?.atualizar(segundos); // ondinhas, espuma, cáusticas e anéis (agua.js)
     respingosNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
@@ -780,9 +784,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // ex.: teto da caverna some
       mapa.arvoresDoMapa?.atualizar(segundosDesdeUltimoQuadro, camera); // balanço e queda das árvores
       // Brigando com o chefe, os mobs ficam mais calmos (mobs.js)
-      contextoDosInimigos.chefeEstaLutando = Boolean(chefeDaMissao?.estaLutando());
+      contextoDosInimigos.chefeEstaLutando = chefesAtivos.some((chefe) => chefe.estaLutando());
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
-      chefeDaMissao?.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
+      for (const chefe of chefesAtivos) chefe.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.pontosDeColeta.atualizar(segundosDesdeUltimoQuadro);
 
       // Armadilhas: ferem quem estiver em cima quando os espinhos sobem 
