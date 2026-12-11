@@ -6,7 +6,8 @@
 // Fim da missão (etapa 12, GDD 8 e 9.4):
 // - objetivo da missão cumprido (caçada, coleta ou chefe, etapa 13): a missão fica marcada
 //   como completa no save, contagem de 15 s e volta ao HUB guardando a coleta; durante a
-//   contagem dá para pegar itens e o jogador não leva dano. O treino não tem objetivo;
+//   contagem dá para pegar itens e o jogador não leva dano. O treino e a exploração (versão
+//   0.20.9) não têm objetivo: o jogador volta pelo botão, levando a coleta;
 // - vida zerada: desmaio. O personagem cai, a tela escurece e ele acorda no tanque do HUB,
 //   perdendo a coleta da missão.
 //
@@ -48,7 +49,7 @@ import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { tentarMostrarTutorial, aindaVaiVerTutorial } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
-import { TREINO } from './missoes.js';
+import { TREINO, naoTemObjetivo } from './missoes.js';
 import { criarMinimapa } from './minimapa.js';
 import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
 import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
@@ -330,9 +331,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   });
 
   // Objetivo da missão (ex.: "Seriemas 1/3") no canto esquerdo: aparece quando muda e some
-  // esmaecendo logo depois (animação do CSS). Escondido no treino.
+  // esmaecendo logo depois (animação do CSS). Escondido no treino e na exploração.
   function mostrarObjetivo() {
-    objetivoDaMissao.hidden = missao.tipo === 'treino';
+    objetivoDaMissao.hidden = naoTemObjetivo(missao); // treino e exploração: sem objetivo
     const cumprida = progressoDaMissao >= missao.quantidade;
     objetivoDaMissao.textContent = (cumprida ? '✓ ' : '') + missao.nomeDoAlvo + ' ' + Math.min(progressoDaMissao, missao.quantidade) + '/' + missao.quantidade;
     objetivoDaMissao.classList.toggle('cumprida', cumprida);
@@ -344,7 +345,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Mais um passo do objetivo. Ao completar: grava no save e começa a contagem.
   // mostrarAviso: false quando já há outro aviso na tela (ex.: "CAPELOBO DERROTADO!")
   function avancarMissao(mostrarAviso = true) {
-    if (tempoDesmaiado >= 0 || progressoDaMissao >= missao.quantidade) return;
+    if (tempoDesmaiado >= 0 || naoTemObjetivo(missao) || progressoDaMissao >= missao.quantidade) return;
     progressoDaMissao += 1;
     mostrarObjetivo();
     if (progressoDaMissao < missao.quantidade) return;

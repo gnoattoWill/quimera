@@ -331,9 +331,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **O chefe só aparece na missão de chefe** (versão 0.20.2, decisão do dono): nas missões de caçada e coleta ele fica escondido e parado (nem a mira trava nele). Cada mapa tem o chefe do bioma e o **gigante do mob** (versão 0.20.6), no mesmo lugar: a missão mostra só o dela (`idDoChefe`). Mobs e pontos de coleta aparecem sempre. No **Testar** do editor o chefe aparece.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, trazido pela harpia até o **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono) e, embaixo, **🧱 Editor de mapa** e **Sair**.
+- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono), a pasta **Exploração 🧭** (ver abaixo) e, embaixo, **🧱 Editor de mapa** e **Sair**.
   - Pasta trancada **não aparece** até ser liberada (versão 0.20.3, decisão do dono; antes aparecia apagada com 🔒). Dificuldades sem missões (★4 e ★5) também não aparecem.
   - Tocar numa pasta mostra **um cartão por missão** dela e o botão **Voltar** (volta para as pastas).
+- **Missões de exploração** (versão 0.20.9, decisão do dono): ficam na **pasta própria "Exploração 🧭"**, sempre aberta, com uma missão por mapa (**Explorar o Cerrado** e **Explorar a Caatinga**). O jogador fica **livre para explorar**: **sem objetivo**, sem contador e sem a contagem do fim; volta ao HUB pelo botão **Voltar ao HUB**, levando o que coletou. Os **mobs** estão no mapa; **chefes não aparecem**. A comida do Cozinheiro vale nela. **Não conta** para liberar as pastas de estrelas e nunca fica marcada como completa. Os tutoriais da missão aparecem normalmente. Código: `EXPLORACOES` em `js/missoes.js`.
   - O cartão tem um **ícone quadrado no canto esquerdo** com a miniatura 3D do alvo (o Capelobo), o nome da missão e o lugar ("★ Cerrado"). Missão já completa ganha **✓** e borda verde (dá para repetir).
   - Tocar no cartão parte na hora.
 - **Missões atuais** (versão 0.20.2, decisão do dono):
@@ -740,7 +741,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 
 #### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js` e `js/mapaDeGrade.js`)
 - **Todo mapa de missão é uma ilha** (decisão do dono): sem paredes em volta; em volta é **água funda na mesma altura do chão e da mesma cor da água funda** dos canais (decisão do dono). O jogador para na beira. O mapa de Treino também virou ilha.
-- **Quadriculado de blocos** (decisão do dono): a ilha tem **64 × 64 quadradinhos de 1 m**, e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
+- **Quadriculado de blocos** (decisão do dono): a ilha tem **128 × 128 quadradinhos de 1 m** (64 × 64 até a versão 0.20.8; ver "Mapas 2 vezes maiores" abaixo), e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
 - **Blocos de construção** (decisão do dono: começar pelo básico; a parede saiu, decisão do dono):
 
 | Símbolo | Bloco | Como funciona |
@@ -770,6 +771,8 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 | Sucata, Erva, Fungo | até 40 de cada |
 
   Se um ponto cair numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
+- **Mapas 2 vezes maiores (versão 0.20.9, decisão do dono):** o Cerrado e a Caatinga passaram de 64 × 64 para **128 × 128** (área 4 vezes maior). O desenho foi **ampliado** (`js/ampliarMapa.js`): cada quadradinho virou 2 × 2 do mesmo bloco, em todos os andares, então os lugares ficaram onde estavam, só mais largos. **Alturas iguais** (plataformas, paredões e base dos andares; a escalada não muda); uma fila de rampas fica com o dobro do comprimento e sobe a mesma altura (rampa mais suave). Cada **mob, ponto de coleta e árvore/mandacaru ganhou uma cópia** perto (mesmo bloco e mesma altura, longe de beiradas e de outros pontos): Cerrado com 12 seriemas e 84 árvores, Caatinga com 12 cachorros e 48 mandacarus. Os máximos do editor dobraram (mobs 32, coleta 80, árvores 200, moinhos 24, ruínas 40). **Cópias feitas no editor** com o tamanho antigo são ampliadas do mesmo jeito ao abrir. No editor, o zoom mínimo baixou para o mapa inteiro caber na tela.
+  - **Desempenho:** o chão, a rocha e o ferro (e o contorno) são cortados em **pedaços de 32 × 32 m**; o jogo só desenha os pedaços que a câmera vê (o que está atrás dela ou além do fim da câmera, 60 m, fica de fora).
 - **Editor de mapa** (decisão do dono: editar pelo celular, dentro do jogo): no **Quadro de missões → 🧱 Editor de mapa**.
   - Vista de cima com o quadriculado e linhas mais grossas nos 16 quadrantes. O toque cai exatamente no quadradinho debaixo do dedo, mesmo quando o painel muda de tamanho (troca de aba). Duas abas embaixo:
     - **🧱 Blocos:** escolhe o bloco e passa o dedo para pintar (o botão do pincel troca entre 1×1, 2×2 e 3×3). Tocar de novo na **Plataforma** sobe o nível (1 → 9 → 1). Tocar de novo na **Rampa** gira a seta.
@@ -864,7 +867,7 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
   - **cores do relevo** (chão, rocha, água, margem, caverna) e **textura do chão** ('manchas' no Cerrado, **'rachado'** na Caatinga: placas de terra seca com fendas escuras, em SVG);
   - um **multiplicador dos detalhes do relevo** (a Caatinga tem 35% do capim, nenhum cipó e mais manchas de terra e areia), por cima das porcentagens do editor;
   - os **tipos de ponto** que o mapa aceita (o editor de mapa só mostra esses na aba Pontos).
-- **Ilha de 64 x 64 m** desenhada para a primeira versão (dá para mudar tudo no editor de mapa, que agora tem **Cerrado e Caatinga**):
+- **Ilha de 128 x 128 m** (64 x 64 até a versão 0.20.8, ampliada) desenhada para a primeira versão (dá para mudar tudo no editor de mapa, que agora tem **Cerrado e Caatinga**):
   - **serra** a nordeste: plataforma de 3 m com um miolo de 5 m (rampas pelo sul);
   - **chapada** a oeste: plataforma de 2 m (rampas pelo leste); **morrinho** de 1 m a sudeste;
   - **dois açudes quase secos** (água rasa barrenta; o grande ainda tem um poço fundo no meio);

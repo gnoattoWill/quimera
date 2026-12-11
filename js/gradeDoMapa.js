@@ -45,24 +45,25 @@ for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
 
 // Pontos de jogo (ficam por cima dos blocos): onde o jogador começa, os mobs, o chefe e a coleta.
 // unico: só pode haver um (colocar outro muda ele de lugar); minimo: não dá para apagar o último.
+// Máximos dobrados na versão 0.20.9 (mapas 4 vezes maiores em área).
 export const PONTOS_DE_JOGO = {
   inicio: { nome: 'Início', letra: 'J', unico: true, minimo: 1 },
   capelobo: { nome: 'Capelobo', letra: 'C', unico: true, minimo: 1, ehChefe: true },
-  seriema: { nome: 'Seriema', letra: 'S', minimo: 1, maximo: 16, ehMob: true },
-  sucata: { nome: 'Sucata', coleta: true, maximo: 40 },
-  ervaMedicinal: { nome: 'Erva', coleta: true, maximo: 40 },
-  fungoDeArvore: { nome: 'Fungo', coleta: true, maximo: 40 },
+  seriema: { nome: 'Seriema', letra: 'S', minimo: 1, maximo: 32, ehMob: true },
+  sucata: { nome: 'Sucata', coleta: true, maximo: 80 },
+  ervaMedicinal: { nome: 'Erva', coleta: true, maximo: 80 },
+  fungoDeArvore: { nome: 'Fungo', coleta: true, maximo: 80 },
   // Decoração: árvore 3D (arvores.js); o tronco bloqueia a passagem e dá para escalar
-  arvore: { nome: 'Árvore', letra: 'A', maximo: 80 },
+  arvore: { nome: 'Árvore', letra: 'A', maximo: 200 },
   // Caatinga (etapa 20, GDD 13.1.4)
   mula: { nome: 'Mula-sem-cabeça', letra: 'U', unico: true, minimo: 1, ehChefe: true }, // chefe (versão 0.20.1)
-  cachorroDoMato: { nome: 'Cachorro-do-mato', letra: 'K', minimo: 1, maximo: 16, ehMob: true },
-  engrenagem: { nome: 'Engrenagem', coleta: true, maximo: 40 },
-  pimentaDeCheiro: { nome: 'Pimenta', coleta: true, maximo: 40 },
-  espinhoDeMandacaru: { nome: 'Espinho', coleta: true, maximo: 40 },
-  mandacaru: { nome: 'Mandacaru', letra: 'M', maximo: 80 }, // como a árvore: escala e derruba
-  moinho: { nome: 'Moinho', letra: 'W', maximo: 12 }, // moinho de vento enferrujado (bloqueia)
-  ruina: { nome: 'Ruína', letra: 'R', maximo: 20 }, // casinha de pedra em ruína (bloqueia)
+  cachorroDoMato: { nome: 'Cachorro-do-mato', letra: 'K', minimo: 1, maximo: 32, ehMob: true },
+  engrenagem: { nome: 'Engrenagem', coleta: true, maximo: 80 },
+  pimentaDeCheiro: { nome: 'Pimenta', coleta: true, maximo: 80 },
+  espinhoDeMandacaru: { nome: 'Espinho', coleta: true, maximo: 80 },
+  mandacaru: { nome: 'Mandacaru', letra: 'M', maximo: 200 }, // como a árvore: escala e derruba
+  moinho: { nome: 'Moinho', letra: 'W', maximo: 24 }, // moinho de vento enferrujado (bloqueia)
+  ruina: { nome: 'Ruína', letra: 'R', maximo: 40 }, // casinha de pedra em ruína (bloqueia)
 };
 // Pontos de cada bioma (o editor só mostra estes e o mapa só aceita estes; biomas.js).
 export const PONTOS_DO_CERRADO = ['inicio', 'capelobo', 'seriema', 'sucata', 'ervaMedicinal', 'fungoDeArvore', 'arvore'];
