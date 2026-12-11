@@ -37,6 +37,7 @@ import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
 import { lerMapa } from './mapasEditados.js';
 import { adicionarCeuDoBioma } from './ceu.js';
+import { criarAguaDoMapa } from './agua.js';
 
 // Céu: skybox do bioma (ceu.js); a neblina tem a cor do horizonte dele
 const INICIO_DA_NEBLINA = 16;
@@ -107,9 +108,10 @@ function obterMaterialDoRelevo(textura) {
 }
 
 // Relevo natural (relevoNatural.js): chão, rocha, ferro e água, com contorno só na rocha e no
-// ferro. Devolve { malhasQueEscondem, geometriaDoTeto, decoracao }
+// ferro. A água (agua.js) é desenhada à parte. Devolve { malhasQueEscondem, geometriaDoTeto,
+// decoracao, quadradinhosDaAgua }
 function adicionarRelevoNatural(cena, grade, detalhes, bioma) {
-  const { geometrias, geometriaDoTeto, decoracao } = criarGeometriasDoRelevo(grade, detalhes, bioma.paletaDoRelevo);
+  const { geometrias, geometriaDoTeto, decoracao, quadradinhosDaAgua } = criarGeometriasDoRelevo(grade, detalhes, bioma.paletaDoRelevo);
   const texturas = { ...obterTexturasDoRelevo(), chao: obterTexturaDoChao(bioma.texturaDoChao) };
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
   const malhasQueEscondem = [];
@@ -117,7 +119,6 @@ function adicionarRelevoNatural(cena, grade, detalhes, bioma) {
     [geometrias.chao, texturas.chao, false],
     [geometrias.rocha, texturas.rocha, true],
     [geometrias.ferro, texturas.ferro, true],
-    [geometrias.agua, null, false],
   ];
   for (const [geometria, textura, temContorno] of partes) {
     if (!geometria) continue;
@@ -126,7 +127,7 @@ function adicionarRelevoNatural(cena, grade, detalhes, bioma) {
     malhasQueEscondem.push(malha);
     if (temContorno) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
   }
-  return { malhasQueEscondem, geometriaDoTeto, decoracao };
+  return { malhasQueEscondem, geometriaDoTeto, decoracao, quadradinhosDaAgua };
 }
 
 // definicao: { id, original: { andares, pontos, temChefe, bioma, pontosPermitidos }, relevoNatural } (ver mapaDoCerrado.js).
@@ -153,8 +154,8 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   });
   const luzes = cena.children.filter((filho) => filho.isLight);
   const intensidadesNormais = luzes.map((luz) => luz.intensity);
-  // O mar em volta: no relevo natural, no nível da água (a beira da ilha desce até ele)
-  adicionarAguaEmVolta(cena, tamanhoDoMapa, bioma.paletaDoRelevo.aguaFunda, relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0);
+  // O mar em volta: sem relevo natural, faixas de cor lisa; com ele, vem junto com a água (agua.js)
+  if (!relevoNatural) adicionarAguaEmVolta(cena, tamanhoDoMapa, bioma.paletaDoRelevo.aguaFunda, 0);
   adicionarCeuDoBioma(cena, bioma.ceu); // skybox (ceu.js). É uma ilha: sem paredes em volta
 
   // ----- Blocos da grade: relevo natural ou uma malha (e um contorno) por cor -----
@@ -162,8 +163,12 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   let malhasQueEscondem = []; // o que pode ficar entre a câmera e o jogador (contornoEscondido.js)
   let geometriaDoTeto = null;
   let decoracaoDoRelevo = null;
+  let agua = null; // água com shader próprio (agua.js): lagos e o mar em volta
   if (relevoNatural) {
-    ({ malhasQueEscondem, geometriaDoTeto, decoracao: decoracaoDoRelevo } = adicionarRelevoNatural(cena, grade, detalhesDoRelevo, bioma));
+    let quadradinhosDaAgua;
+    ({ malhasQueEscondem, geometriaDoTeto, decoracao: decoracaoDoRelevo, quadradinhosDaAgua } = adicionarRelevoNatural(cena, grade, detalhesDoRelevo, bioma));
+    agua = criarAguaDoMapa(grade, quadradinhosDaAgua, bioma.paletaDoRelevo, tamanhoDoMapa);
+    cena.add(...agua.malhas);
   } else {
     const malhasDaGrade = criarMalhasDaGrade(grade, CORES);
     geometriaDoTeto = malhasDaGrade.geometriaDoTeto;
@@ -253,12 +258,14 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     chefes, // { capelobo, seriemaGigante } etc.
     arvoresDoMapa, // null se o mapa não tem árvores (arvores.js)
     nivelDaAgua: relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0, // superfície da água (pisadas e respingos)
+    agua, // anéis e animação da água (agua.js); null sem relevo natural
     // Toda vez que o jogador entra: chefe de pé, mobs de volta, teto das cavernas inteiro
     reiniciar() {
       mobsDoMapa.reiniciar();
       for (const chefeDoMapa of Object.values(chefes)) chefeDoMapa.reiniciar();
       arvoresDoMapa?.reiniciar();
       decoracaoDoBioma?.reiniciar();
+      agua?.reiniciar();
       aplicarClaridade(1);
     },
     // A cada quadro: debaixo da terra, o teto some e a luz diminui aos poucos

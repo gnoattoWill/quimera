@@ -47,7 +47,7 @@ import {
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { tentarMostrarTutorial, aindaVaiVerTutorial } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
-import { criarPisadasNaAgua, criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
+import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
 import { TREINO } from './missoes.js';
 import { criarMinimapa } from './minimapa.js';
 import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
@@ -89,6 +89,8 @@ const CRIADORES_DOS_MAPAS = {
 };
 // Partículas (efeitosDeParticulas.js)
 const DISTANCIA_ENTRE_PISADAS = 0.55; // metros andados na água rasa entre um anel e outro
+const FORCA_DO_ANEL_DA_QUEDA = 2.2; // anel de quem cai na água (1 = o de uma pisada; agua.js)
+const TAMANHO_DO_RESPINGO_DA_QUEDA = 1.8; // respingo de quem cai na água (1 = o de uma pisada)
 const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
 // Desmaio: tempo do tombo, quando a tela começa a escurecer e quando troca para o HUB
@@ -168,12 +170,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     balas.push({ malha, estaVoando: false, tempo: 0, tiro: null });
   }
   let cenaDasBalas = null;
-  // Partículas: anéis de quem pisa na água rasa
-  const pisadasNaAgua = criarPisadasNaAgua();
+  // Partículas (os anéis de quem pisa na água rasa são desenhados pela própria água: agua.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   const respingosNaAgua = criarRespingosNaAgua(); // splash que sobe a cada pisada na água rasa
   // Quanto cada um já andou desde a última pisada (o jogador e cada inimigo têm o seu)
-  const registroDasPisadasDoJogador = { x: 0, z: 0, andou: 0 };
+  const registroDasPisadasDoJogador = { x: 0, z: 0, andou: 0, estavaNoAr: false };
   const registrosDasPisadas = new Map(); // posição (Vector3) → registro
 
   let missao = TREINO; // missão atual (ver missoes.js)
@@ -485,26 +486,36 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     bala.tiro = null;
   }
 
-  // Quem anda na água rasa deixa um anel a cada passo (conta a distância andada desde o último)
+  // Quem anda na água rasa deixa um anel a cada passo (conta a distância andada desde o último);
+  // quem cai nela (pulo, mergulho, arremessado) faz um respingo grande e um anel maior
   function verificarPisada(posicao, registro) {
     const andouAgora = Math.hypot(posicao.x - registro.x, posicao.z - registro.z);
     registro.x = posicao.x;
     registro.z = posicao.z;
-    if (andouAgora > 1 || !estaNaAguaRasa(posicao.x, posicao.z, posicao.y) || estaNoAr(posicao)) {
+    const estaNoArAgora = estaNoAr(posicao);
+    const acabouDeCair = registro.estavaNoAr && !estaNoArAgora;
+    registro.estavaNoAr = estaNoArAgora;
+    if (andouAgora > 1 || !estaNaAguaRasa(posicao.x, posicao.z, posicao.y) || estaNoArAgora) {
       registro.andou = DISTANCIA_ENTRE_PISADAS; // ao entrar na água, a primeira pisada sai na hora
+      return;
+    }
+    // Na superfície da água (no relevo natural ela fica acima dos pés, que estão no fundo)
+    const alturaDaAgua = Math.max(posicao.y, mapa.nivelDaAgua ?? posicao.y);
+    if (acabouDeCair) {
+      registro.andou = 0;
+      mapa.agua?.emitirOnda(posicao.x, posicao.z, FORCA_DO_ANEL_DA_QUEDA);
+      respingosNaAgua.emitir(posicao.x, alturaDaAgua, posicao.z, TAMANHO_DO_RESPINGO_DA_QUEDA);
       return;
     }
     registro.andou += andouAgora;
     if (registro.andou >= DISTANCIA_ENTRE_PISADAS) {
       registro.andou = 0;
-      // Na superfície da água (no relevo natural ela fica acima dos pés, que estão no fundo)
-      const alturaDaAgua = Math.max(posicao.y, mapa.nivelDaAgua ?? posicao.y);
-      pisadasNaAgua.emitir(posicao.x, alturaDaAgua, posicao.z);
+      mapa.agua?.emitirOnda(posicao.x, posicao.z);
       respingosNaAgua.emitir(posicao.x, alturaDaAgua, posicao.z);
     }
   }
   function obterRegistroDaPisada(posicao) {
-    if (!registrosDasPisadas.has(posicao)) registrosDasPisadas.set(posicao, { x: posicao.x, z: posicao.z, andou: 0 });
+    if (!registrosDasPisadas.has(posicao)) registrosDasPisadas.set(posicao, { x: posicao.x, z: posicao.z, andou: 0, estavaNoAr: false });
     return registrosDasPisadas.get(posicao);
   }
 
@@ -514,7 +525,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     verificarPisada(posicaoDoJogador, registroDasPisadasDoJogador);
     for (const mob of mapa.mobsDoMapa.mobs) if (mob.modelo.visible) verificarPisada(mob.modelo.position, obterRegistroDaPisada(mob.modelo.position));
     if (chefeDaMissao) verificarPisada(chefeDaMissao.modelo.position, obterRegistroDaPisada(chefeDaMissao.modelo.position));
-    pisadasNaAgua.atualizar(segundos);
+    mapa.agua?.atualizar(segundos); // ondinhas, espuma, cáusticas e anéis (agua.js)
     respingosNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
   }
@@ -667,7 +678,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
       colocarBalasNaCena(mapa.cena);
-      pisadasNaAgua.colocarNaCena(mapa.cena);
       respingosNaAgua.colocarNaCena(mapa.cena);
       ondasDeImpacto.colocarNaCena(mapa.cena);
       pararEscalada(jogador, combate);
@@ -707,7 +717,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       guardarDurabilidadeDasArmas(); // o desgaste das armas fica no save (GDD 9.7)
       for (const bala of balas) terminarBala(bala);
-      pisadasNaAgua.esconderTudo();
       respingosNaAgua.esconderTudo();
       ondasDeImpacto.esconderTudo();
       coleta = {};
