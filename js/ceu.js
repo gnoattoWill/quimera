@@ -298,6 +298,131 @@ function pintarCeuDaCaatinga(contexto, cores) {
   for (let i = 0; i < 6; i++) pintarMoinhoAoLonge(contexto, sorteio() * LARGURA_DO_CEU, 14 + sorteio() * 10, cores.moinho);
 }
 
+// ---------- Entardecer e noite (ciclo do dia nos mapas, versão 0.20.11) ----------
+// Pintados uma vez e misturados por cima do céu do bioma pelo cicloDoDia.js (servem para todos
+// os biomas). Entardecer: degradê roxo → rosa → laranja, sol grande e vermelho encostado no
+// horizonte, nuvens iluminadas por baixo e serras em silhueta. Noite: azul-escuro com estrelas,
+// lua crescente com brilho e serras quase pretas.
+
+export const COR_DO_HORIZONTE_DO_POR_DO_SOL = 0xf08a5a; // a neblina vai para esta cor no meio da troca
+export const COR_DO_ALTO_DO_POR_DO_SOL = 0x3a2458;
+const CORES_DO_POR_DO_SOL = {
+  alto: '#' + new THREE.Color(COR_DO_ALTO_DO_POR_DO_SOL).getHexString(),
+  meio: '#8a4a7a',
+  rosa: '#e8707a',
+  horizonte: '#' + new THREE.Color(COR_DO_HORIZONTE_DO_POR_DO_SOL).getHexString(),
+  sol: '#ffcf70',
+  nuvem: '#ffb48a',
+  sombraDaNuvem: '#8a4a6a',
+  serraDeLonge: '#9a5a78',
+  serraDePerto: '#5a2e52',
+};
+
+export const COR_DO_HORIZONTE_DA_NOITE = 0x1a2650; // também é a neblina da noite
+export const COR_DO_ALTO_DA_NOITE = 0x050818;
+const CORES_DA_NOITE = {
+  alto: '#' + new THREE.Color(COR_DO_ALTO_DA_NOITE).getHexString(),
+  meio: '#0c1434',
+  horizonte: '#' + new THREE.Color(COR_DO_HORIZONTE_DA_NOITE).getHexString(),
+  lua: '#f4f0d8',
+  estrela: '#fffbe8',
+  nuvem: 'rgba(40, 56, 100, 0.55)',
+  serraDeLonge: '#141c3c',
+  serraDePerto: '#0a0f26',
+};
+
+function pintarCeuDoPorDoSol(contexto, cores) {
+  const sorteio = criarSorteio(909);
+  const degrade = contexto.createLinearGradient(0, 0, 0, HORIZONTE);
+  degrade.addColorStop(0, cores.alto);
+  degrade.addColorStop(linhaDoAngulo(-8) / HORIZONTE, cores.meio);
+  degrade.addColorStop(linhaDoAngulo(-19) / HORIZONTE, cores.rosa);
+  degrade.addColorStop(1, cores.horizonte);
+  contexto.fillStyle = degrade;
+  contexto.fillRect(0, 0, LARGURA_DO_CEU, HORIZONTE);
+  contexto.fillStyle = cores.horizonte;
+  contexto.fillRect(0, HORIZONTE, LARGURA_DO_CEU, ALTURA_DO_CEU - HORIZONTE);
+
+  // Sol grande, metade escondida atrás das serras, com um brilho largo
+  const solX = LARGURA_DO_CEU * 0.5;
+  const solY = linhaDoAngulo(-25);
+  desenharDandoAVolta((deslocamento) => {
+    const brilho = contexto.createRadialGradient(solX + deslocamento, solY, 14, solX + deslocamento, solY, 160);
+    brilho.addColorStop(0, 'rgba(255, 210, 120, 0.85)');
+    brilho.addColorStop(1, 'rgba(255, 120, 90, 0)');
+    contexto.fillStyle = brilho;
+    contexto.fillRect(solX + deslocamento - 160, solY - 160, 320, 320);
+    contexto.beginPath();
+    contexto.arc(solX + deslocamento, solY, 24, 0, Math.PI * 2);
+    contexto.fillStyle = cores.sol;
+    contexto.fill();
+  });
+
+  for (let i = 0; i < 14; i++) {
+    pintarNuvem(contexto, sorteio, cores, sorteio() * LARGURA_DO_CEU, linhaDoAngulo(-14 + sorteio() * 24), 12 + sorteio() * 18);
+  }
+  pintarSerra(contexto, sorteio, cores.serraDeLonge, 8, 20, 140, 320);
+  pintarSerra(contexto, sorteio, cores.serraDePerto, 4, 11, 90, 220);
+}
+
+function pintarCeuDaNoite(contexto, cores) {
+  const sorteio = criarSorteio(3131);
+  const degrade = contexto.createLinearGradient(0, 0, 0, HORIZONTE);
+  degrade.addColorStop(0, cores.alto);
+  degrade.addColorStop(linhaDoAngulo(-12) / HORIZONTE, cores.meio);
+  degrade.addColorStop(1, cores.horizonte);
+  contexto.fillStyle = degrade;
+  contexto.fillRect(0, 0, LARGURA_DO_CEU, HORIZONTE);
+  contexto.fillStyle = cores.horizonte;
+  contexto.fillRect(0, HORIZONTE, LARGURA_DO_CEU, ALTURA_DO_CEU - HORIZONTE);
+
+  // Estrelas: mais e mais fortes lá em cima, sumindo perto do horizonte
+  contexto.fillStyle = cores.estrela;
+  for (let i = 0; i < 420; i++) {
+    const x = sorteio() * LARGURA_DO_CEU;
+    const y = Math.pow(sorteio(), 1.6) * (HORIZONTE - 14);
+    contexto.globalAlpha = (0.35 + sorteio() * 0.65) * (1 - y / HORIZONTE);
+    const tamanho = sorteio() < 0.08 ? 2 : 1;
+    contexto.fillRect(x, y, tamanho, tamanho);
+  }
+  contexto.globalAlpha = 1;
+
+  // Lua crescente com brilho (o pedaço escuro é pintado com a cor do céu atrás)
+  const luaX = LARGURA_DO_CEU * 0.47;
+  const luaY = linhaDoAngulo(-8);
+  desenharDandoAVolta((deslocamento) => {
+    const brilho = contexto.createRadialGradient(luaX + deslocamento, luaY, 8, luaX + deslocamento, luaY, 80);
+    brilho.addColorStop(0, 'rgba(200, 215, 255, 0.45)');
+    brilho.addColorStop(1, 'rgba(120, 140, 220, 0)');
+    contexto.fillStyle = brilho;
+    contexto.fillRect(luaX + deslocamento - 80, luaY - 80, 160, 160);
+    contexto.beginPath();
+    contexto.arc(luaX + deslocamento, luaY, 13, 0, Math.PI * 2);
+    contexto.fillStyle = cores.lua;
+    contexto.fill();
+    contexto.beginPath();
+    contexto.arc(luaX + deslocamento + 6, luaY - 3, 11, 0, Math.PI * 2);
+    contexto.fillStyle = cores.meio;
+    contexto.fill();
+  });
+
+  // Nuvens finas, azuladas
+  for (let i = 0; i < 10; i++) {
+    const x = sorteio() * LARGURA_DO_CEU;
+    const y = linhaDoAngulo(-18 + sorteio() * 20);
+    const largura = 80 + sorteio() * 160;
+    const altura = 2 + sorteio() * 3;
+    desenharDandoAVolta((deslocamento) => {
+      contexto.beginPath();
+      contexto.ellipse(x + deslocamento, y, largura / 2, altura, 0, 0, Math.PI * 2);
+      contexto.fillStyle = cores.nuvem;
+      contexto.fill();
+    });
+  }
+  pintarSerra(contexto, sorteio, cores.serraDeLonge, 8, 20, 140, 320);
+  pintarSerra(contexto, sorteio, cores.serraDePerto, 4, 11, 90, 220);
+}
+
 // ---------- Peças do céu ----------
 
 // Cada céu é pintado uma vez e reaproveitado (por nome)
@@ -351,4 +476,39 @@ export function adicionarCeuDoBioma(cena, nomeDoCeu) {
 
 export function adicionarCeuDoAmanhecer(cena) {
   return adicionarCeu(cena, prepararCeu('amanhecer', pintarCeuDoAmanhecer, CORES_DO_AMANHECER), COR_DO_ALTO_DO_AMANHECER);
+}
+
+// Céu com horário (mapas de missão): o céu do bioma recebe um material próprio que mistura, no
+// próprio shader, a imagem do bioma (dia), a do entardecer e a da noite. Uma malha só: as três
+// imagens juntas custam o mesmo desenho do céu de antes.
+// Devolve { definirHorario(pesoDoPorDoSol, pesoDaNoite) } (pesos de 0 a 1).
+export function prepararCeuComHorario(ceu) {
+  const materialDoDia = ceu.material;
+  const materialDoPorDoSol = prepararCeu('porDoSol', pintarCeuDoPorDoSol, CORES_DO_POR_DO_SOL);
+  const materialDaNoite = prepararCeu('noite', pintarCeuDaNoite, CORES_DA_NOITE);
+  const uniformes = {
+    mapaDoPorDoSol: { value: materialDoPorDoSol.map },
+    mapaDaNoite: { value: materialDaNoite.map },
+    pesoDoPorDoSol: { value: 0 },
+    pesoDaNoite: { value: 0 },
+  };
+  const material = materialDoDia.clone();
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniformes);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform sampler2D mapaDoPorDoSol;\nuniform sampler2D mapaDaNoite;\nuniform float pesoDoPorDoSol;\nuniform float pesoDaNoite;\nvoid main() {')
+      .replace('#include <map_fragment>', `
+        vec4 corDoDia = texture2D( map, vMapUv );
+        vec4 corDoCeu = mix( corDoDia, texture2D( mapaDoPorDoSol, vMapUv ), pesoDoPorDoSol );
+        corDoCeu = mix( corDoCeu, texture2D( mapaDaNoite, vMapUv ), pesoDaNoite );
+        diffuseColor *= corDoCeu;`);
+  };
+  material.customProgramCacheKey = () => 'ceuComHorario';
+  ceu.material = material;
+  return {
+    definirHorario(pesoDoPorDoSol, pesoDaNoite) {
+      uniformes.pesoDoPorDoSol.value = pesoDoPorDoSol;
+      uniformes.pesoDaNoite.value = pesoDaNoite;
+    },
+  };
 }

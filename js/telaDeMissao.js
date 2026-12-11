@@ -531,6 +531,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     for (const mob of mapa.mobsDoMapa.mobs) if (mob.modelo.visible) verificarPisada(mob.modelo.position, obterRegistroDaPisada(mob.modelo.position));
     for (const chefe of chefesAtivos) verificarPisada(chefe.modelo.position, obterRegistroDaPisada(chefe.modelo.position));
     mapa.agua?.atualizar(segundos); // ondinhas, espuma, cáusticas e anéis (agua.js)
+    if (mapa.cicloDoDia) respingosNaAgua.definirLuz(mapa.cicloDoDia.corDaAgua);
     respingosNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
   }
