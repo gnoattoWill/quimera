@@ -14,7 +14,7 @@ import { criarTexturaDoSvg } from './texturasDoRelevo.js';
 const ALTURA_DO_ANEL = 0.03; // um pouco acima do chão, para não piscar
 const QUANTIDADE_DE_RESPINGOS = 10;
 const VIDA_DO_RESPINGO = 0.45; // segundos
-const LARGURA_DO_RESPINGO = 0.7; // metros
+const LARGURA_DO_RESPINGO = 1.05; // metros (mais largo na versão 0.20.11)
 const ALTURA_MAXIMA_DO_RESPINGO = 0.45; // no ponto mais alto (no meio da vida); metade da de antes (versão 0.20.10)
 const SUBIDA_DO_RESPINGO = 0.06; // o respingo inteiro sobe um pouco enquanto vive
 const QUANTIDADE_DE_ONDAS = 3;
@@ -34,34 +34,27 @@ function criarTexturaDesenhada(tamanho, desenhar) {
   return textura;
 }
 
-// Respingo (splash), versão 0.20.10 (decisão do dono): no estilo da água nova (agua.js), em SVG
-// com bordas lisas. Línguas de água turquesa abrindo em leque, com borda branca, contorno
-// azul-petróleo fino (o mesmo tom escuro da borda da espuma), bolhas brancas na base e gotinhas.
-// Desenho com o pé embaixo, no meio (o sprite fica com o pé na água).
-const CONTORNO_DA_AGUA = '#2c7a82';
+// Respingo (splash), versão 0.20.11 (decisão do dono): a coroa pontuda de antes (3 pontas e
+// 2 gotas soltas), agora em SVG com bordas lisas, sem contorno e no mesmo tom turquesa da água
+// rasa (agua.js); um tom mais claro por dentro e um brilho no meio dão volume. Mais larga que a
+// da 0.20.10, com a mesma altura. Desenho com o pé embaixo, no meio (o pé fica na água).
+const COR_DO_RESPINGO = '#6ee0cc'; // a da água rasa (COR_DA_AGUA_RASA em agua.js)
+const COR_DE_DENTRO_DO_RESPINGO = '#a8f0e2';
+const COR_DO_BRILHO_DO_RESPINGO = '#e8fff8';
 function montarSvgDoRespingo() {
-  const formas = [];
-  // Línguas de água: [ângulo da ponta (graus, 0 = para cima), comprimento, largura]
-  for (const [angulo, comprimento, largura] of [[-62, 34, 13], [-30, 46, 15], [0, 54, 16], [30, 44, 15], [62, 32, 13]]) {
-    const radianos = (angulo * Math.PI) / 180;
-    const pontaX = 50 + Math.sin(radianos) * comprimento;
-    const pontaY = 86 - Math.cos(radianos) * comprimento;
-    const ladoX = Math.cos(radianos) * largura / 2;
-    const ladoY = Math.sin(radianos) * largura / 2;
-    const c = (valor) => valor.toFixed(1);
-    formas.push(`<path d="M${c(50 - ladoX)} ${c(86 - ladoY)} Q${c(pontaX - ladoX * 1.3)} ${c(pontaY - ladoY * 1.3 + 8)} ${c(pontaX)} ${c(pontaY)} Q${c(pontaX + ladoX * 1.3)} ${c(pontaY + ladoY * 1.3 + 8)} ${c(50 + ladoX)} ${c(86 + ladoY)} Z" fill="#8fe3d4" stroke="${CONTORNO_DA_AGUA}" stroke-width="2.4" stroke-linejoin="round"/>`);
-    // Brilho branco ao longo da língua
-    formas.push(`<path d="M${c(50 + Math.sin(radianos) * comprimento * 0.25)} ${c(86 - Math.cos(radianos) * comprimento * 0.25)} L${c(50 + Math.sin(radianos) * comprimento * 0.75)} ${c(86 - Math.cos(radianos) * comprimento * 0.75)}" stroke="white" stroke-width="3" stroke-linecap="round"/>`);
-  }
-  // Gotinhas soltas acima das pontas
-  for (const [x, y, raio] of [[24, 30, 3.2], [50, 18, 3.6], [78, 28, 3], [36, 14, 2.2], [66, 12, 2.4]]) {
-    formas.push(`<circle cx="${x}" cy="${y}" r="${raio}" fill="#c8f5ee" stroke="${CONTORNO_DA_AGUA}" stroke-width="1.6"/>`);
-  }
-  // Bolhas de espuma na base
-  for (const [x, raio] of [[22, 7], [34, 9], [50, 10], [66, 9], [78, 7]]) {
-    formas.push(`<circle cx="${x}" cy="${92 - raio * 0.3}" r="${raio}" fill="white" stroke="${CONTORNO_DA_AGUA}" stroke-width="2.2"/>`);
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${formas.join('')}</svg>`;
+  // Coroa: 3 pontas (esquerda, meio e direita), com a base larga
+  const coroa = 'M10 98 Q12 62 2 40 Q24 52 31 64 Q35 30 50 12 Q65 30 69 64 Q76 52 98 40 Q88 62 90 98 Z';
+  // Miolo mais claro, um pouco menor, para dar volume
+  const miolo = 'M24 98 Q24 76 18 62 Q30 68 35 78 Q40 46 50 32 Q60 46 65 78 Q70 68 82 62 Q76 76 76 98 Z';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <path d="${coroa}" fill="${COR_DO_RESPINGO}"/>
+    <path d="${miolo}" fill="${COR_DE_DENTRO_DO_RESPINGO}"/>
+    <path d="M46 86 Q46 58 50 40" stroke="${COR_DO_BRILHO_DO_RESPINGO}" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <circle cx="26" cy="22" r="5.5" fill="${COR_DO_RESPINGO}"/>
+    <circle cx="25" cy="21" r="2.2" fill="${COR_DO_BRILHO_DO_RESPINGO}"/>
+    <circle cx="75" cy="14" r="4.5" fill="${COR_DO_RESPINGO}"/>
+    <circle cx="74" cy="13" r="1.8" fill="${COR_DO_BRILHO_DO_RESPINGO}"/>
+  </svg>`;
 }
 
 // Onda de impacto: anel grosso de poeira com pedrinhas voando para fora
@@ -190,6 +183,10 @@ export function criarRespingosNaAgua() {
         respingo.sprite.position.y = respingo.alturaInicial + SUBIDA_DO_RESPINGO * proporcao - medirQuedaDaCurvatura(x, z);
         respingo.sprite.material.opacity = proporcao < 0.6 ? 1 : 1 - (proporcao - 0.6) / 0.4;
       }
+    },
+    // De noite o respingo escurece junto com a água (cicloDoDia.js)
+    definirLuz(cor) {
+      for (const respingo of respingos) respingo.sprite.material.color.copy(cor);
     },
     esconderTudo() {
       for (const respingo of respingos) respingo.sprite.visible = false;
