@@ -1596,6 +1596,13 @@ html, body {
   border: 2px solid #f0c070;
   border-radius: 6px;
 }
+/* Ícone de texto (ex.: a bússola da Exploração): grande e no meio do quadrado */
+span.iconeDaMissao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+}
 .textosDaMissao {
   display: flex;
   flex-direction: column;

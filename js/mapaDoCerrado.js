@@ -1,4 +1,4 @@
-// Mapa do Cerrado (etapa 18, GDD 13.1.1): uma ilha de 64 x 64 m, montada por mapaDeGrade.js a
+// Mapa do Cerrado (etapa 18, GDD 13.1.1): uma ilha de 128 x 128 m (64 x 64 até a versão 0.20.8, ampliada por ampliarMapa.js), montada por mapaDeGrade.js a
 // partir do desenho original (gradePadraoDoCerrado.js) ou da cópia feita no editor de mapa.
 // O desenho original só tem o andar 0; no editor dá para criar andares de cima (etapa 19).
 // Versão 0.20.2: desenho refeito do zero (versaoDoDesenho 2: cópias do desenho antigo não valem mais).

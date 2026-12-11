@@ -6,9 +6,11 @@
 // Mapa guardado com mais andares que o máximo (3): fica só com os de baixo, e os pontos dos
 // andares que saíram descem para o andar 0.
 // Se não houver cópia editada (ou ela estiver estragada), vale o desenho original do jogo.
+// Cópias da metade do tamanho (antes da versão 0.20.9) são ampliadas ao ler (ampliarMapa.js).
 import {
   PONTOS_DE_JOGO, validarLinhas, validarPontos, validarLinhasDoAndar, validarBase, MAXIMO_DE_ANDARES,
 } from './gradeDoMapa.js';
+import { ampliarMapa, FATOR_DE_AMPLIACAO } from './ampliarMapa.js';
 
 const CHAVE_DOS_MAPAS = 'quimera.mapas';
 // Versões: 1 = só as linhas (tinha o bloco Parede '#'); 2 = linhas + pontos de jogo, sem parede;
@@ -90,6 +92,10 @@ export function lerMapa(idDoMapa, original) {
   // feita em cima do desenho antigo deixa de valer (fica guardada, mas o jogo usa o novo)
   const copiaEhDoDesenhoAtual = (mapa?.versaoDoDesenho || 1) === (original.versaoDoDesenho || 1);
   if (mapa && copiaEhDoDesenhoAtual) {
+    // Cópia feita antes dos mapas dobrarem de tamanho (versão 0.20.9): ampliada do mesmo jeito
+    const ehDoTamanhoAntigo = mapa.andares?.[0]?.linhas?.length * FATOR_DE_AMPLIACAO === quantidadeDeLinhas
+      && mapa.andares[0].linhas[0]?.length * FATOR_DE_AMPLIACAO === colunas && Array.isArray(mapa.pontos);
+    if (ehDoTamanhoAntigo) Object.assign(mapa, ampliarMapa(mapa.andares, mapa.pontos.filter(Array.isArray)));
     const andares = conferirAndares(mapa.andares, colunas, quantidadeDeLinhas);
     let pontos = andares && descerPontosSemAndar(mapa.pontos, andares.length);
     // Cópia feita antes do chefe chegar (ex.: Caatinga antes da Mula): ganha o chefe do original

@@ -19,7 +19,7 @@ import {
   descreverArma, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada, calcularCustoDoConserto,
 } from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, escreverEstrelas, estaLiberada } from './missoes.js';
+import { DIFICULDADES, EXPLORACOES, escreverEstrelas, estaLiberada } from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois de escrito
@@ -513,8 +513,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   // ---------- Quadro de missões (GDD 8) ----------
 
-  // O quadro (versão 0.20.2, decisão do dono): uma PASTA por dificuldade ("Missões ★★") e o
-  // editor de mapa embaixo. Pasta trancada não aparece (versão 0.20.3) até completar mais da
+  // O quadro (versão 0.20.2, decisão do dono): uma PASTA por dificuldade ("Missões ★★"), a pasta
+  // da Exploração (versão 0.20.9) e o editor de mapa embaixo. Pasta trancada não aparece (versão 0.20.3) até completar mais da
   // metade da anterior. A lista é refeita toda vez (o save muda).
   function mostrarQuadro() {
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
@@ -524,6 +524,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       if (dificuldade.missoes.length === 0 || !estaLiberada(indice, missoesCompletas)) return;
       botoes.push(criarBotao('Missões ' + escreverEstrelas(dificuldade.estrelas), () => mostrarPastaDeMissoes(indice)));
     });
+    // Exploração (versão 0.20.9): pasta sempre aberta, sem estrelas
+    botoes.push(criarBotao('Exploração 🧭', mostrarPastaDeExploracao));
     botoes.push(criarBotao('🧱 Editor de mapa', () => {
       fechar();
       aoAbrirEditorDeMapa();
@@ -542,6 +544,14 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     botoes.push(criarBotao('Voltar', mostrarQuadro));
     listaDoNpc.replaceChildren(...botoes);
     falar('Missões ' + escreverEstrelas(dificuldade.estrelas) + '. Escolha uma.');
+  }
+
+  // Pasta da Exploração: um cartão por mapa (andar livre, sem objetivo)
+  function mostrarPastaDeExploracao() {
+    const botoes = EXPLORACOES.map((missao) => criarCartaoDaMissao(missao, { estrelas: 0, bioma: missao.bioma }, false));
+    botoes.push(criarBotao('Voltar', mostrarQuadro));
+    listaDoNpc.replaceChildren(...botoes);
+    falar('Exploração: ande livre pelo mapa e volte quando quiser.');
   }
 
   // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e o lugar

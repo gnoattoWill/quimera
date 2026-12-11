@@ -107,6 +107,47 @@ function obterMaterialDoRelevo(textura) {
   return materiaisDoRelevo.get(chave);
 }
 
+// Pedaços do relevo (versão 0.20.9, mapas de 128 x 128): o chão, a rocha e o ferro são cortados
+// em quadrados de LADO_DO_PEDACO metros. Assim o Three.js deixa de desenhar o que está fora da
+// vista da câmera (atrás dela ou além do fim da câmera), em vez de desenhar o mapa inteiro.
+const LADO_DO_PEDACO = 32;
+const FOLGA_DA_CURVATURA = 6; // metros a mais na "bolha" de cada pedaço (a curvatura desce o mundo)
+// geometria (e o contorno dela, ponto a ponto igual, ou null): triângulos soltos, sem índice.
+// Cada triângulo vai para o pedaço onde fica o meio dele. Devolve [{ pedaco, pedacoDoContorno }]
+function dividirEmPedacos(geometria, contorno) {
+  const posicoes = geometria.attributes.position.array;
+  const pedacoDoTriangulo = new Map(); // chave do pedaço → lista de triângulos
+  for (let triangulo = 0; triangulo < posicoes.length / 9; triangulo++) {
+    const base = triangulo * 9;
+    const meioX = (posicoes[base] + posicoes[base + 3] + posicoes[base + 6]) / 3;
+    const meioZ = (posicoes[base + 2] + posicoes[base + 5] + posicoes[base + 8]) / 3;
+    const chave = Math.floor(meioX / LADO_DO_PEDACO) + '|' + Math.floor(meioZ / LADO_DO_PEDACO);
+    if (!pedacoDoTriangulo.has(chave)) pedacoDoTriangulo.set(chave, []);
+    pedacoDoTriangulo.get(chave).push(triangulo);
+  }
+  const copiarTriangulos = (origem, triangulos) => {
+    const copia = new THREE.BufferGeometry();
+    for (const [nome, atributo] of Object.entries(origem.attributes)) {
+      const tamanho = atributo.itemSize;
+      const valores = new Float32Array(triangulos.length * 3 * tamanho);
+      triangulos.forEach((triangulo, ordem) => {
+        valores.set(atributo.array.subarray(triangulo * 3 * tamanho, (triangulo + 1) * 3 * tamanho), ordem * 3 * tamanho);
+      });
+      copia.setAttribute(nome, new THREE.BufferAttribute(valores, tamanho));
+    }
+    copia.computeBoundingSphere();
+    copia.boundingSphere.radius += FOLGA_DA_CURVATURA;
+    return copia;
+  };
+  const pedacos = [];
+  for (const triangulos of pedacoDoTriangulo.values()) {
+    pedacos.push({ pedaco: copiarTriangulos(geometria, triangulos), pedacoDoContorno: contorno && copiarTriangulos(contorno, triangulos) });
+  }
+  geometria.dispose();
+  contorno?.dispose();
+  return pedacos;
+}
+
 // Relevo natural (relevoNatural.js): chão, rocha, ferro e água, com contorno só na rocha e no
 // ferro. A água (agua.js) é desenhada à parte. Devolve { malhasQueEscondem, geometriaDoTeto,
 // decoracao, quadradinhosDaAgua }
@@ -122,10 +163,15 @@ function adicionarRelevoNatural(cena, grade, detalhes, bioma) {
   ];
   for (const [geometria, textura, temContorno] of partes) {
     if (!geometria) continue;
-    const malha = new THREE.Mesh(geometria, obterMaterialDoRelevo(textura));
-    cena.add(malha);
-    malhasQueEscondem.push(malha);
-    if (temContorno) cena.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO), materialDoContorno));
+    // O contorno é feito com a peça inteira (sem frestas nas emendas) e depois cortado junto
+    const contorno = temContorno ? criarGeometriaDoContorno(geometria, ESPESSURA_DO_CONTORNO_DO_CENARIO) : null;
+    const pedacos = dividirEmPedacos(geometria, contorno);
+    for (const { pedaco, pedacoDoContorno } of pedacos) {
+      const malha = new THREE.Mesh(pedaco, obterMaterialDoRelevo(textura));
+      cena.add(malha);
+      malhasQueEscondem.push(malha);
+      if (pedacoDoContorno) cena.add(new THREE.Mesh(pedacoDoContorno, materialDoContorno));
+    }
   }
   return { malhasQueEscondem, geometriaDoTeto, decoracao, quadradinhosDaAgua };
 }

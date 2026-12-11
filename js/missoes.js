@@ -1,6 +1,7 @@
 // Missões (GDD 8): 5 dificuldades (estrelas), cada uma com uma lista de missões.
 // Completar MAIS DA METADE das missões de uma dificuldade libera a próxima.
-// Tipos: 'cacada' (matar mobs), 'coleta' (pegar itens) e 'chefe' (derrotar um chefe).
+// Tipos: 'cacada' (matar mobs), 'coleta' (pegar itens), 'chefe' (derrotar um chefe) e
+// 'exploracao' (sem objetivo, pasta própria: EXPLORACOES).
 //
 // Versão 0.20.2 (decisão do dono): ★ = caçar e colher no Cerrado (sem chefe); ★★ = Capelobo no
 // Cerrado e caçar/colher na Caatinga (versão 0.20.6: + Seriema gigante e Cachorro-do-mato
@@ -43,6 +44,18 @@ export const DIFICULDADES = [
   { estrelas: 4, bioma: 'A definir', missoes: [] },
   { estrelas: 5, bioma: 'A definir', missoes: [] },
 ];
+
+// Exploração (versão 0.20.9, decisão do dono): uma pasta própria no Quadro, sempre aberta, com uma
+// missão por mapa. Sem objetivo: o jogador anda livre pelo mapa (com os mobs, sem chefe) e volta
+// pelo botão "Voltar ao HUB", levando o que coletou. A comida do Cozinheiro vale nela. Não conta
+// para liberar as pastas de estrelas e nunca fica "completa".
+export const EXPLORACOES = [
+  { id: 'exploracaoCerrado', tipo: 'exploracao', nome: 'Explorar o Cerrado', idDoMapa: 'cerrado', quantidade: 0, icone: '🧭', bioma: 'Cerrado' },
+  { id: 'exploracaoCaatinga', tipo: 'exploracao', nome: 'Explorar a Caatinga', idDoMapa: 'caatinga', quantidade: 0, icone: '🧭', bioma: 'Caatinga' },
+];
+
+// Missões sem objetivo (treino e exploração): sem contador, sem contagem do fim
+export const naoTemObjetivo = (missao) => missao.tipo === 'treino' || missao.tipo === 'exploracao';
 
 // Treino livre (mapa de teste sem objetivo). Não conta para o desbloqueio.
 export const TREINO = { id: 'treino', tipo: 'treino', nome: 'Treino', idDoMapa: 'mapaDeTeste', quantidade: 0 };
