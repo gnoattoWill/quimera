@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { definirJoystickHabilitado } from './entrada.js';
 import {
-  BLOCOS, BLOCOS_DOS_ANDARES, SIMBOLO_DA_RAMPA, SIMBOLO_VAZIO, SIMBOLO_DA_PONTE, PONTOS_DE_JOGO, NIVEL_MAXIMO_DAS_PLATAFORMAS,
+  BLOCOS, BLOCOS_DOS_ANDARES, SIMBOLOS_DA_AGUA_NO_ALTO, SIMBOLO_DA_RAMPA, SIMBOLO_VAZIO, SIMBOLO_DA_PONTE, PONTOS_DE_JOGO, NIVEL_MAXIMO_DAS_PLATAFORMAS,
   MAXIMO_DE_ANDARES, BASE_MAXIMA_DOS_ANDARES, validarPontos, criarLinhasVazias, PONTOS_DO_CERRADO,
 } from './gradeDoMapa.js';
 import { guardarMapa, apagarMapaEditado, lerMapa, conferirAndares } from './mapasEditados.js';
@@ -35,7 +35,7 @@ const COR_DA_PONTE = '#8a6038';
 const DISTANCIA_ENTRE_ANDARES_NOVOS = 3; // metros: um andar novo fica 3 m acima do de baixo
 
 const QUANTIDADE_MAXIMA_DE_DESFAZER = 40;
-const ESCALA_MINIMA = 2; // pixels por quadradinho (2: o mapa de 128 inteiro cabe na tela)
+const ESCALA_MINIMA = 1.5; // pixels por quadradinho (1,5: o mapa de 192 inteiro cabe na tela)
 const ESCALA_MAXIMA = 60;
 const TAMANHO_DA_AREA = 16; // linhas mais grossas a cada 16 quadradinhos (as 16 áreas)
 const ESCALA_PARA_MOSTRAR_DETALHES = 11; // números das plataformas
@@ -54,6 +54,8 @@ const CORES_DOS_BLOCOS = {
 };
 for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
   CORES_DOS_BLOCOS[nivel] = '#' + CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, (nivel - 1) / (NIVEL_MAXIMO_DAS_PLATAFORMAS - 1)).getHexString();
+  // Água no alto: turquesa, mais clara quanto mais alta
+  CORES_DOS_BLOCOS[SIMBOLOS_DA_AGUA_NO_ALTO[nivel - 1]] = '#' + new THREE.Color(0x5aa89a).lerp(new THREE.Color(0xa8f0e2), (nivel - 1) / (NIVEL_MAXIMO_DAS_PLATAFORMAS - 1)).getHexString();
 }
 const CORES_DOS_PONTOS = {
   inicio: '#50e080', capelobo: '#e04040', seriema: '#d8b890', sucata: '#e0b040', ervaMedicinal: '#60c050', fungoDeArvore: '#ff8a30',
@@ -71,6 +73,7 @@ const PALETA_DE_BLOCOS = [
   { simbolo: 'c', rotulo: 'Caverna' },
   { simbolo: '.', rotulo: 'Água rasa' },
   { simbolo: '~', rotulo: 'Água funda' },
+  { simbolo: 'aguaNoAlto', rotulo: 'Água no alto' }, // versão 0.20.12: rios no alto e cachoeiras
 ];
 // Blocos dos andares de cima
 const PALETA_DOS_ANDARES = [
@@ -251,6 +254,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   const simboloAtual = () => {
     if (simboloEscolhido === 'rampa') return SIMBOLO_DA_RAMPA[direcaoDaRampa];
     if (simboloEscolhido === 'plataforma') return String(nivelDaPlataforma);
+    if (simboloEscolhido === 'aguaNoAlto') return SIMBOLOS_DA_AGUA_NO_ALTO[nivelDaPlataforma - 1];
     return simboloEscolhido;
   };
 
@@ -271,6 +275,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       // Tocar de novo: a rampa gira e a plataforma sobe um nível (depois do 9 volta ao 1)
       if (item.simbolo === 'rampa' && simboloEscolhido === 'rampa') direcaoDaRampa = (direcaoDaRampa + 1) % 4;
       if (item.simbolo === 'plataforma' && simboloEscolhido === 'plataforma') nivelDaPlataforma = (nivelDaPlataforma % NIVEL_MAXIMO_DAS_PLATAFORMAS) + 1;
+      if (item.simbolo === 'aguaNoAlto' && simboloEscolhido === 'aguaNoAlto') nivelDaPlataforma = (nivelDaPlataforma % NIVEL_MAXIMO_DAS_PLATAFORMAS) + 1;
       simboloEscolhido = item.simbolo;
     }),
   }));
@@ -308,6 +313,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         let rotulo = item.rotulo;
         if (simbolo === 'rampa') { simbolo = SIMBOLO_DA_RAMPA[direcaoDaRampa]; marca = SETAS[direcaoDaRampa]; }
         if (simbolo === 'plataforma') { simbolo = String(nivelDaPlataforma); marca = simbolo; rotulo += ' ' + nivelDaPlataforma + ' m'; }
+        if (simbolo === 'aguaNoAlto') { simbolo = SIMBOLOS_DA_AGUA_NO_ALTO[nivelDaPlataforma - 1]; marca = String(nivelDaPlataforma); rotulo += ' ' + nivelDaPlataforma + ' m'; }
         if (simbolo === SIMBOLO_VAZIO) marca = '✕';
         const fundo = simbolo === SIMBOLO_VAZIO ? '#1a1210' : CORES_DOS_BLOCOS[simbolo];
         botao.innerHTML = `<span class="amostraDoBloco" style="background:${fundo}">${marca}</span>${rotulo}`;
@@ -337,6 +343,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     } else {
       const nome = (ehAndarDeCima() ? BLOCOS_DOS_ANDARES : BLOCOS)[simboloAtual()].nome;
       const extra = simboloEscolhido === 'rampa' ? ' (sobe para ' + ['o norte', 'o leste', 'o sul', 'o oeste'][direcaoDaRampa] + '; toque de novo para girar)'
+        : simboloEscolhido === 'aguaNoAlto' ? ' (água rasa em cima da plataforma; degrau de 2 m ou mais vira cachoeira; toque de novo para subir)'
         : simboloEscolhido === 'plataforma' ? (ehAndarDeCima() ? ' (de ' + andar.base + ' a ' + (andar.base + nivelDaPlataforma) + ' m; toque de novo para subir)' : ' (toque de novo para subir o nível)')
           : simboloEscolhido === SIMBOLO_DA_PONTE ? ' (laje fina com o topo em ' + andar.base + ' m)' : '';
       dica.textContent = 'Pintando: ' + nome + extra + '. Dois dedos: mover e zoom.';
@@ -439,6 +446,9 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         } else if (mostrarDetalhes && simbolo >= '1' && simbolo <= '9') {
           contexto.fillStyle = 'rgba(40, 30, 10, 0.55)';
           contexto.fillText(simbolo, x + escala / 2, y + escala / 2);
+        } else if (mostrarDetalhes && SIMBOLOS_DA_AGUA_NO_ALTO.includes(simbolo)) {
+          contexto.fillStyle = 'rgba(20, 60, 70, 0.6)';
+          contexto.fillText(String(SIMBOLOS_DA_AGUA_NO_ALTO.indexOf(simbolo) + 1), x + escala / 2, y + escala / 2);
         } else if (mostrarDetalhes && simbolo === '~') {
           contexto.fillStyle = 'rgba(160, 220, 230, 0.35)';
           contexto.fillText('≈', x + escala / 2, y + escala / 2);

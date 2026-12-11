@@ -16,7 +16,7 @@
 // - Escalada (escalada.js): procurarParedeParaEscalar acha a parede alta na frente e
 //   prenderNaPosicao segura o corpo onde a escalada o colocou.
 // - Fora de um mapa com grade, o chão é plano (altura 0) e nada disso muda o jogo.
-import { TIPOS_DE_BLOCO, acharQuadradinho, medirAlturaNoQuadradinho } from './gradeDoMapa.js';
+import { TIPOS_DE_BLOCO, acharQuadradinho, medirAlturaNoQuadradinho, ehAguaNoAlto } from './gradeDoMapa.js';
 import { ALTURA_DO_TETO_DAS_CAVERNAS, ALTURA_DE_BAIXO_DO_TETO } from './malhaDaGrade.js';
 
 // Maior diferença de altura que dá para subir de uma vez (descer, dá qualquer uma: cai)
@@ -162,7 +162,8 @@ function ehAguaFunda(x, z) {
 export function estaNaAguaRasa(x, z, y = 0) {
   if (!gradeAtual) return false;
   const indice = acharQuadradinho(gradeAtual, x, z);
-  return indice >= 0 && gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa && y < 0.3;
+  // A água no alto (versão 0.20.12) fica em cima da plataforma dela
+  return indice >= 0 && gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa && y < gradeAtual.alturaAlta[indice] + 0.3;
 }
 
 // Está debaixo do teto de uma caverna? (y: altura dos pés; em cima do teto, não está)
@@ -371,6 +372,8 @@ function testarParede(x, z, alturaDoCorpo, ehNoEixoX, direcao, saida) {
   const depoisZ = ehNoEixoX ? z : borda + sinal * 0.3;
   const indice = acharQuadradinho(gradeAtual, depoisX, depoisZ);
   if (indice < 0) return false;
+  // Cachoeira (água no alto caindo pela parede): não dá para escalar (decisão do dono, 0.20.12)
+  if (ehAguaNoAlto(gradeAtual, indice)) return false;
   const alturaDoTopo = medirTopoDaParede(indice, depoisX, depoisZ, alturaDoCorpo);
   if (alturaDoTopo === null || alturaDoTopo - alturaDoCorpo <= DEGRAU_MAXIMO) return false;
   saida.ehNoEixoX = ehNoEixoX;

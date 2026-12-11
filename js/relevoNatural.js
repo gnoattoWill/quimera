@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import {
   TIPOS_DE_BLOCO, TRIANGULOS_DO_QUADRADINHO, POSICAO_DOS_PONTOS, DIFERENCA_MAXIMA_DA_ENCOSTA,
-  obterAlturaDoPonto, medirCantosDaGrade, NIVEL_DA_AGUA_NO_RELEVO, FUNDO_DA_AGUA_FUNDA_NO_RELEVO,
+  obterAlturaDoPonto, medirCantosDaGrade, NIVEL_DA_AGUA_NO_RELEVO, FUNDO_DA_AGUA_FUNDA_NO_RELEVO, medirNivelDaAgua,
 } from './gradeDoMapa.js';
 import { ALTURA_DO_TETO_DAS_CAVERNAS, ALTURA_DE_BAIXO_DO_TETO } from './malhaDaGrade.js';
 import { abaixarFundoNoDesenho } from './agua.js';
@@ -102,6 +102,10 @@ const transicao = (inicio, fim, valor) => {
 
 // Cor do chão num ponto: grama (mais seca no alto), manchas grandes de terra e de areia, e areia
 // molhada na margem da água. As manchas grandes e poucas deixam o chão mais cartunesco.
+// A grade que está sendo desenhada (para o nível da água de cada lugar: a água no alto tem o seu)
+let gradeDoDesenho = null;
+const medirNivelAqui = (x, z) => (gradeDoDesenho ? medirNivelDaAgua(gradeDoDesenho, x, z) : NIVEL_DA_AGUA_NO_RELEVO);
+
 function calcularCorDoChao(x, y, z, saida) {
   const manchaDeTerra = medirRuido(x * 0.09, z * 0.09, 1) * 0.8 + medirRuido(x * 0.3, z * 0.3, 2) * 0.2;
   const manchaDeAreia = medirRuido(x * 0.12 + 40, z * 0.12, 3);
@@ -111,8 +115,10 @@ function calcularCorDoChao(x, y, z, saida) {
   if (limiteDaTerra > 0) saida.lerp(COR_DA_TERRA, transicao(limiteDaTerra + 0.06, limiteDaTerra - 0.06, manchaDeTerra));
   const limiteDaAreia = 1 - 0.27 * detalhes.areia;
   if (detalhes.areia > 0) saida.lerp(COR_DA_AREIA, transicao(limiteDaAreia - 0.05, limiteDaAreia + 0.05, manchaDeAreia));
-  if (y < 0) saida.lerp(COR_DA_MARGEM, transicao(0, NIVEL_DA_AGUA_NO_RELEVO - 0.05, y));
-  if (y < NIVEL_DA_AGUA_NO_RELEVO - 0.1) saida.lerp(COR_DO_FUNDO_DA_AGUA, transicao(NIVEL_DA_AGUA_NO_RELEVO - 0.1, NIVEL_DA_AGUA_NO_RELEVO - 0.4, y));
+  // Margem e fundo: medidos a partir do nível da água daqui (a água no alto fica mais acima)
+  const yNaAgua = y - (medirNivelAqui(x, z) - NIVEL_DA_AGUA_NO_RELEVO);
+  if (yNaAgua < 0) saida.lerp(COR_DA_MARGEM, transicao(0, NIVEL_DA_AGUA_NO_RELEVO - 0.05, yNaAgua));
+  if (yNaAgua < NIVEL_DA_AGUA_NO_RELEVO - 0.1) saida.lerp(COR_DO_FUNDO_DA_AGUA, transicao(NIVEL_DA_AGUA_NO_RELEVO - 0.1, NIVEL_DA_AGUA_NO_RELEVO - 0.4, yNaAgua));
   return saida;
 }
 
@@ -161,7 +167,7 @@ function criarListaDeTriangulos(calcularCor, fundoMaisBaixo = false) {
     },
     criarGeometria() {
       if (posicoes.length === 0) return null;
-      if (fundoMaisBaixo) for (let i = 1; i < posicoes.length; i += 3) posicoes[i] = abaixarFundoNoDesenho(posicoes[i]);
+      if (fundoMaisBaixo) for (let i = 1; i < posicoes.length; i += 3) posicoes[i] = abaixarFundoNoDesenho(posicoes[i], medirNivelAqui(posicoes[i - 1], posicoes[i + 1]));
       const geometria = new THREE.BufferGeometry();
       geometria.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
       geometria.setAttribute('uv', new THREE.Float32BufferAttribute(coordenadasDaTextura, 2));
@@ -275,6 +281,7 @@ const LADOS = [
 // paleta: cores do bioma (biomas.js, paletaDoRelevo); sem ela, as do Cerrado.
 export function criarGeometriasDoRelevo(grade, detalhesDoMapa = {}, paleta = {}) {
   aplicarPaleta(paleta);
+  gradeDoDesenho = grade;
   detalhes = { ...detalhes, rochaTorta: 1, beirada: 1, pontas: 1, terra: 1, areia: 1, ...detalhesDoMapa };
   const relevo = grade.relevo;
   const listaDoChao = criarListaDeTriangulos(comCorFixa(calcularCorDoChao), true);
@@ -364,7 +371,8 @@ export function criarGeometriasDoRelevo(grade, detalhesDoMapa = {}, paleta = {})
 
       // Água (agua.js): em todo quadradinho que tenha algum ponto abaixo do nível dela. Onde o
       // chão fica acima da água, ele a esconde: a margem sai arredondada.
-      if (menor < NIVEL_DA_AGUA_NO_RELEVO) quadradinhosDaAgua.push([x0, z0]);
+      const nivelDaAguaAqui = medirNivelDaAgua(grade, x0 + 0.5, z0 + 0.5);
+      if (menor < nivelDaAguaAqui) quadradinhosDaAgua.push([x0, z0, nivelDaAguaAqui]);
 
       // Chão plano (para o capim): todas as 9 alturas quase iguais, fora da água
       if (tipo === TIPOS_DE_BLOCO.chao && maior - menor < 0.05 && menor > -0.01) decoracao.chaoPlano.push([x0 + 0.5, alturas[8], z0 + 0.5]);
@@ -382,11 +390,12 @@ export function criarGeometriasDoRelevo(grade, detalhesDoMapa = {}, paleta = {})
         const meioZ = (zA + zB) / 2;
         const base = Math.min(baseA, baseB);
         const topo = Math.min(topoA, topoB);
-        if (parede.vizinhoEstaDentro && topo - base >= 1.5 && base > NIVEL_DA_AGUA_NO_RELEVO) {
+        const nivelAoPe = medirNivelDaAgua(grade, meioX + lado.normalX * 0.3, meioZ + lado.normalZ * 0.3);
+        if (parede.vizinhoEstaDentro && topo - base >= 1.5 && base > nivelAoPe) {
           decoracao.pesDosParedoes.push({ x: meioX, z: meioZ, y: base, normalX: lado.normalX, normalZ: lado.normalZ });
         }
-        if (topo - Math.max(base, NIVEL_DA_AGUA_NO_RELEVO) >= 2) {
-          decoracao.paredesAltas.push({ x: meioX, z: meioZ, base: Math.max(base, NIVEL_DA_AGUA_NO_RELEVO), topo, normalX: lado.normalX, normalZ: lado.normalZ });
+        if (topo - Math.max(base, nivelAoPe) >= 2) {
+          decoracao.paredesAltas.push({ x: meioX, z: meioZ, base: Math.max(base, nivelAoPe), topo, normalX: lado.normalX, normalZ: lado.normalZ });
         }
       }
 

@@ -27,7 +27,7 @@ import { criarArvores } from './arvores.js';
 import { criarDecoracaoDaCaatinga } from './decoracaoDaCaatinga.js';
 import { obterBioma } from './biomas.js';
 import { definirTerreno, estaNaCaverna, obterAlturaNoAndar } from './terreno.js';
-import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural, NIVEL_DA_AGUA_NO_RELEVO } from './gradeDoMapa.js';
+import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural, medirNivelDaAgua } from './gradeDoMapa.js';
 import { lerDetalhesDoRelevo } from './detalhesDoRelevo.js';
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
 import { criarGeometriasDoRelevo } from './relevoNatural.js';
@@ -317,7 +317,8 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     chefe, // o chefe do bioma (Capelobo, Mula)
     chefes, // { capelobo, seriemaGigante } etc.
     arvoresDoMapa, // null se o mapa não tem árvores (arvores.js)
-    nivelDaAgua: relevoNatural ? NIVEL_DA_AGUA_NO_RELEVO : 0, // superfície da água (pisadas e respingos)
+    // Superfície da água em (x, z) (pisadas e respingos); a água no alto tem o seu nível
+    medirNivelDaAgua: (x, z) => (relevoNatural ? medirNivelDaAgua(grade, x, z) : grade.alturaAlta[Math.max(0, acharQuadradinho(grade, x, z))]),
     agua, // anéis e animação da água (agua.js); null sem relevo natural
     cicloDoDia, // dia e noite (cicloDoDia.js)
     // Toda vez que o jogador entra: chefe de pé, mobs de volta, teto das cavernas inteiro

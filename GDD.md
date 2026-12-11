@@ -742,7 +742,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 
 #### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js` e `js/mapaDeGrade.js`)
 - **Todo mapa de missão é uma ilha** (decisão do dono): sem paredes em volta; em volta é **água funda na mesma altura do chão e da mesma cor da água funda** dos canais (decisão do dono). O jogador para na beira. O mapa de Treino também virou ilha.
-- **Quadriculado de blocos** (decisão do dono): a ilha tem **128 × 128 quadradinhos de 1 m** (64 × 64 até a versão 0.20.8; ver "Mapas 2 vezes maiores" abaixo), e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
+- **Quadriculado de blocos** (decisão do dono): a ilha tem **192 × 192 quadradinhos de 1 m** (64 × 64 até a versão 0.20.8 e 128 × 128 até a 0.20.11; ver "Mapas 2 vezes maiores" e "Mapas 1,5 vez maiores" abaixo), e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
 - **Blocos de construção** (decisão do dono: começar pelo básico; a parede saiu, decisão do dono):
 
 | Símbolo | Bloco | Como funciona |
@@ -753,8 +753,16 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 | `c` | Caverna | chão debaixo de um teto; quando o jogador entra, o teto **some** e a luz diminui aos poucos (sem transparência) |
 | `.` | Água rasa | **na altura do chão** (decisão do dono); dá para atravessar, mas todos (jogador, seriemas, Capelobo) andam a **75% da velocidade**; cada passo deixa um **anel de água** que abre e some (decisão do dono; desenhado pela própria água desde a 0.20.7) |
 | `~` | Água funda | **na altura do chão** (decisão do dono); ninguém entra (separa áreas), mas não tapa a vista nem os tiros |
+| `A` a `I` | Água no alto 1 a 9 (versão 0.20.12) | **água rasa em cima de uma plataforma** de 1 a 9 m (A = 1 m ... I = 9 m): funciona como a água rasa (atravessa a 75%, anéis, respingos), só que no alto. Serve para **rios e lagoinhas nas chapadas**. Onde ela encontra um degrau de **1,5 m ou mais** para baixo nasce uma **cachoeira** sozinha (13.1.3); a parede da cachoeira **não dá para escalar** (decisão do dono) |
 
-- **Desenho original (refeito na versão 0.20.2, decisão do dono: desenhado do zero):** uma ilha cercada de água funda com:
+- **Desenho original (versão 0.20.12, decisão do dono: mapa 1,5 vez maior, com rios, colinas, mobs, partes altas e cachoeiras):** gerado por um programa com sorteio fixo e conferido (todo o chão dá para alcançar a pé a partir do início). Uma ilha de 192 × 192 cercada de água funda com:
+  - **chapada grande de 5 m** a noroeste (rampa pelo sul), com uma **lagoinha no alto** e um **rio no alto** que corre para leste e cai numa **cachoeira de 3 m** num **terraço de 2 m** (rampa pelo sul); no terraço o rio continua e cai numa **cachoeira de 2 m** no rio do chão;
+  - **chapada de 4 m** a nordeste (rampa pelo oeste), com lagoinha e uma **cachoeira de 4 m** para o sul, que vira um riacho até o rio grande;
+  - **rio do chão** (com poços fundos) do pé das cachoeiras até o mar a leste;
+  - **6 colinas suaves** (degraus de 1 m, que o relevo natural transforma em encosta), uma **lagoa** a sudoeste e a clareira do Capelobo no meio-leste;
+  - **18 seriemas**, 18 ervas, 12 fungos, 12 sucatas e 130 árvores. O jogador chega no sul (96, 172).
+  - Cópias do editor feitas no desenho anterior deixam de valer (o número do desenho subiu para 3).
+- **Desenho anterior (versão 0.20.2 a 0.20.11):** uma ilha cercada de água funda com:
   - **chapada** de 3 m a noroeste, com rampa subindo pelo sul (tem uma erva lá em cima);
   - **morro** de 2 m a nordeste, com rampa pelo oeste;
   - **morrinho** de 1 m no centro-sul, com rampa;
@@ -774,9 +782,11 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   Se um ponto cair numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
 - **Mapas 2 vezes maiores (versão 0.20.9, decisão do dono):** o Cerrado e a Caatinga passaram de 64 × 64 para **128 × 128** (área 4 vezes maior). O desenho foi **ampliado** (`js/ampliarMapa.js`): cada quadradinho virou 2 × 2 do mesmo bloco, em todos os andares, então os lugares ficaram onde estavam, só mais largos. **Alturas iguais** (plataformas, paredões e base dos andares; a escalada não muda); uma fila de rampas fica com o dobro do comprimento e sobe a mesma altura (rampa mais suave). Cada **mob, ponto de coleta e árvore/mandacaru ganhou uma cópia** perto (mesmo bloco e mesma altura, longe de beiradas e de outros pontos): Cerrado com 12 seriemas e 84 árvores, Caatinga com 12 cachorros e 48 mandacarus. Os máximos do editor dobraram (mobs 32, coleta 80, árvores 200, moinhos 24, ruínas 40). **Cópias feitas no editor** com o tamanho antigo são ampliadas do mesmo jeito ao abrir. No editor, o zoom mínimo baixou para o mapa inteiro caber na tela.
   - **Desempenho:** o chão, a rocha e o ferro (e o contorno) são cortados em **pedaços de 32 × 32 m**; o jogo só desenha os pedaços que a câmera vê (o que está atrás dela ou além do fim da câmera, 60 m, fica de fora).
+- **Mapas 1,5 vez maiores (versão 0.20.12, decisão do dono):** Cerrado e Caatinga passaram para **192 × 192** (área 2,25 vezes maior), **desenhados de novo** (não ampliados: esticar 1,5 vez entortaria rampas e beiradas). Têm mais elementos: rios no chão e **no alto**, **colinas**, **chapadas altas** e **cachoeiras**, e 1,5 vez mais mobs (18). Cópias do editor feitas nos desenhos anteriores ficam guardadas, mas o jogo usa o desenho novo ("Voltar ao original" também). O zoom mínimo do editor baixou para 1,5 pixel por quadradinho (o mapa inteiro cabe na tela).
+  - **Desempenho:** além do chão, agora também a **água** (lagos, rios e mar), as **árvores e mandacarus** e a **decoração** (pedras, capim, cipós) são cortados em **pedaços de 32 m**, cada um com a sua "bolha"; o jogo só desenha os que a câmera vê. Antes a água e as árvores do mapa inteiro eram desenhadas a cada quadro. No navegador de teste, o mapa novo ficou mais leve que o antigo (no mesmo tipo de lugar).
 - **Editor de mapa** (decisão do dono: editar pelo celular, dentro do jogo): no **Quadro de missões → 🧱 Editor de mapa**.
   - Vista de cima com o quadriculado e linhas mais grossas nos 16 quadrantes. O toque cai exatamente no quadradinho debaixo do dedo, mesmo quando o painel muda de tamanho (troca de aba). Duas abas embaixo:
-    - **🧱 Blocos:** escolhe o bloco e passa o dedo para pintar (o botão do pincel troca entre 1×1, 2×2 e 3×3). Tocar de novo na **Plataforma** sobe o nível (1 → 9 → 1). Tocar de novo na **Rampa** gira a seta.
+    - **🧱 Blocos:** escolhe o bloco e passa o dedo para pintar (o botão do pincel troca entre 1×1, 2×2 e 3×3). Tocar de novo na **Plataforma** sobe o nível (1 → 9 → 1); a **Água no alto** (versão 0.20.12) funciona igual (tocar de novo sobe o nível). Tocar de novo na **Rampa** gira a seta.
     - **📍 Pontos:** toca num quadradinho para pôr o ponto escolhido. **Apagar** tira o ponto **mais perto do dedo** (raio de ~2 quadradinhos, maior quando o mapa está afastado); dá para **passar o dedo** apagando vários (menos o início, o Capelobo e a última seriema).
   - Dois dedos arrastam e dão zoom; o modo **Mover** faz um dedo só arrastar.
   - **Desfazer** (até 40 mudanças), **Testar** (entra no mapa sem objetivo; o botão vira "Voltar ao editor").
@@ -849,7 +859,7 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
   - **Desenhos em SVG (versão 0.20.8, decisão do dono: o estilo PS1 pixelado não combinava com o resto do jogo):** cáusticas, bolhas da espuma e brilhos são **desenhos SVG feitos no código** (como o chão e a rocha, `texturasDoRelevo.js`), com bordas lisas. A cor da água vem em **4 faixas** da margem para o fundo (como o sombreado toon dos modelos), com a borda entre elas lisa. Sem "pixels" grandes, sem pontilhado e com animação contínua.
   - **Anéis:** os anéis das pisadas passaram a ser desenhados **dentro da água** (até 12 ao mesmo tempo, decisão do dono), no lugar dos anéis soltos de antes.
   - **Queda na água rasa:** quem cai nela (pulo, mergulho, inimigo arremessado; jogador, mobs e chefe) faz um **respingo grande** (1,8×) e um **anel maior** (2,2×).
-- **Pisadas na água rasa (versão 0.19.13):** a cada passo abre um anel duplo na superfície da água (desde a 0.20.7, desenhado pela própria água) e sobe um **respingo** que sobe, abre e some em ~0,45 s. Desde a 0.20.10 tem **metade da altura** de antes. Desde a 0.20.11 (decisão do dono) é a **coroa pontuda** (3 pontas e 2 gotas soltas) em **SVG**, **sem contorno**, no **mesmo tom turquesa da água rasa** (miolo um pouco mais claro e um brilho no meio), **mais larga** (1,05 m); de noite escurece junto com a água. Vale para o jogador, as seriemas e o Capelobo. Anéis e respingos descem junto com a curvatura do mundo.
+- **Pisadas na água rasa (versão 0.19.13):** a cada passo abre um anel duplo na superfície da água (desde a 0.20.7, desenhado pela própria água) e sobe um **respingo** que sobe, abre e some em ~0,45 s. Desde a 0.20.10 tem **metade da altura** de antes. Desde a 0.20.11 (decisão do dono) é a **coroa pontuda** (3 pontas; as 2 gotas soltas saíram na 0.20.12, decisão do dono) em **SVG**, **sem contorno**, no **mesmo tom turquesa da água rasa** (miolo um pouco mais claro e um brilho no meio), **mais larga** (1,05 m); de noite escurece junto com a água. Vale para o jogador, as seriemas e o Capelobo. Anéis e respingos descem junto com a curvatura do mundo.
 - **Paredões:** diferença **maior que 1 m** vira **parede de rocha irregular**: faixas de pedra a cada 1,1 m de altura, pontos tortos (até ~12 cm), uma **beirada saliente** no topo com uma aba para dentro logo abaixo. A colisão e a escalada continuam na linha reta da grade (o desenho sai no máximo uns 20 cm dela).
 - **Chão:** sem quadriculado. Manchas de **grama, capim seco, terra e areia** com transição suave (cor nos vértices, por ruído); quanto mais alto, mais seco. Rampas são trilhas de terra batida.
 - **Texturas em SVG** (decisão do dono: desenho vetorial, não pixel art), **cartunescas e com poucos detalhes** (versão 0.19.12, para combinar com os outros objetos): formas grandes, 2 ou 3 tons e contorno escuro grosso. Chão (manchas grandes e poucos tufinhos em V), rocha (placas grandes com junta escura e brilho em cima), ferro (4 chapas com rebites grandes), tufo de capim (5 folhas largas) e cipó (galho grosso com folhas grandes). O SVG é montado no código (`js/texturasDoRelevo.js`), vira imagem de 256 px e é tingido pela cor dos vértices. Sem arquivos para baixar.
@@ -861,6 +871,11 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
   - **árvores:** só as que o dono põe no editor (13.1.1). As árvores 3D automáticas saíram (versão 0.19.12).
 - **Detalhes configuráveis (versão 0.19.12):** no editor de mapa, **⋯ → 🌿 Detalhes do relevo**. Cada detalhe automático tem uma porcentagem (0% a 200%, de 10 em 10; 100% = o normal), guardada no celular para cada mapa: **capim, pedras, cipós, rocha torta, beirada saliente, pontas embaixo das plataformas, manchas de terra e manchas de areia**. "Tudo em 100%" volta ao normal. Vale ao testar ou entrar na missão (`js/detalhesDoRelevo.js`).
 - **Desempenho:** o terreno são 3 malhas (chão, rocha, ferro) mais as 2 da água (lagos e mar, um material só) + contorno da rocha e do ferro; cada tipo de decoração é uma peça instanciada (um pedido de desenho para todas as cópias). Quadradinho plano longe da rocha usa 2 triângulos em vez de 8 (o Cerrado inteiro fica em ~45 mil triângulos na cena toda).
+
+- **Água no alto e cachoeiras (versão 0.20.12, decisão do dono):** os blocos `A` a `I` são água rasa em cima de plataformas. Cada lugar tem o seu **nível de água** (`medirNivelDaAgua` em `js/gradeDoMapa.js`): a água do chão fica no nível de sempre e a do alto, na altura da plataforma dela; a margem e o fundo da água no alto são desenhados como os da água do chão.
+  - **Cachoeira** (`js/agua.js`): onde a água no alto encontra um degrau de 1,5 m ou mais para baixo, sai uma **cortina de água** da beira, com uma curvinha para fora (a água dobrando) e descendo reta até a água de baixo. Desenho em SVG como o resto da água: **fios claros descendo** sobre a cor da água, **espuma com bolhas** na beira de cima e no pé. De noite escurece junto com a água. No pé das cachoeiras perto do jogador saem **respingos** de vez em quando.
+  - **Não dá para escalar** a parede da cachoeira (decisão do dono); sobe-se pelas rampas do lado.
+  - Nos mapas originais, a água no alto só cai em água (o programa que gera o mapa transforma em margem a água que daria num chão seco).
 
 #### 13.1.3.1 Ciclo de dia e noite (versão 0.20.10, decisão do dono)
 - Só nos **mapas de missão** (o HUB não muda). O ciclo é curto: **3 minutos de dia e 3 de noite**; a missão **começa de manhã**.
@@ -876,11 +891,11 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
   - **cores do relevo** (chão, rocha, água, margem, caverna) e **textura do chão** ('manchas' no Cerrado, **'rachado'** na Caatinga: placas de terra seca com fendas escuras, em SVG);
   - um **multiplicador dos detalhes do relevo** (a Caatinga tem 35% do capim, nenhum cipó e mais manchas de terra e areia), por cima das porcentagens do editor;
   - os **tipos de ponto** que o mapa aceita (o editor de mapa só mostra esses na aba Pontos).
-- **Ilha de 128 x 128 m** (64 x 64 até a versão 0.20.8, ampliada) desenhada para a primeira versão (dá para mudar tudo no editor de mapa, que agora tem **Cerrado e Caatinga**):
-  - **serra** a nordeste: plataforma de 3 m com um miolo de 5 m (rampas pelo sul);
-  - **chapada** a oeste: plataforma de 2 m (rampas pelo leste); **morrinho** de 1 m a sudeste;
-  - **dois açudes quase secos** (água rasa barrenta; o grande ainda tem um poço fundo no meio);
-  - o jogador começa no **sul**, olhando para o norte.
+- **Ilha de 192 x 192 m** (versão 0.20.12, decisão do dono: 1,5 vez maior e mais cheia; 128 x 128 de 0.20.9 a 0.20.11 e 64 x 64 antes), gerada por um programa com sorteio fixo (dá para mudar tudo no editor de mapa):
+  - **serra de 6 m** a nordeste (rampa pelo oeste) com um **açude no alto**: o riacho desce para o sul e cai numa **cachoeira de 3 m** num **terraço de 3 m** (rampa pelo oeste), onde cai de novo (**3 m**) no riacho do chão, que vai até o mar a sudeste;
+  - **chapada de 3 m** a oeste (rampa pelo leste), **5 colinas suaves** e **dois açudes** no chão (o grande com poço fundo no meio);
+  - 18 cachorros-do-mato, 12 engrenagens, 12 pimentas, 12 espinhos, 75 mandacarus, 8 moinhos e 16 ruínas;
+  - o jogador começa no **sul** (96, 174), olhando para o norte; a Mula fica na clareira do meio.
 - **Céu de meio-dia quente**: azul desbotado em cima, faixa quase branca de calor no horizonte, sol branco e alto, poucas nuvens finas, serras secas e **silhuetas de moinhos** ao longe.
 - **Pontos novos** (editor de mapa, aba Pontos):
   - **Cachorro-do-mato** (mob, 1 a 16; 6 no mapa);

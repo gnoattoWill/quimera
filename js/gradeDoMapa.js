@@ -39,8 +39,14 @@ export const BLOCOS = {
   '.': { nome: 'Água rasa', tipo: TIPOS_DE_BLOCO.aguaRasa, altura: FUNDO_DA_AGUA_RASA },
   '~': { nome: 'Água funda', tipo: TIPOS_DE_BLOCO.aguaFunda, altura: FUNDO_DA_AGUA_FUNDA },
 };
+// Água rasa no alto (versão 0.20.12, decisão do dono: rios no alto e cachoeiras): 'A' a 'I' =
+// água rasa em cima de uma plataforma de 1 a 9 m. Funciona como a água rasa do chão (dá para
+// atravessar, faz respingo), só que mais alta. Onde ela encontra um degrau de 2 m ou mais para
+// baixo, nasce uma cachoeira (agua.js), que não dá para escalar (terreno.js).
+export const SIMBOLOS_DA_AGUA_NO_ALTO = 'ABCDEFGHI';
 for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
   BLOCOS[nivel] = { nome: 'Plataforma ' + nivel, tipo: TIPOS_DE_BLOCO.chao, altura: nivel };
+  BLOCOS[SIMBOLOS_DA_AGUA_NO_ALTO[nivel - 1]] = { nome: 'Água no alto ' + nivel, tipo: TIPOS_DE_BLOCO.aguaRasa, altura: nivel };
 }
 
 // Pontos de jogo (ficam por cima dos blocos): onde o jogador começa, os mobs, o chefe e a coleta.
@@ -267,9 +273,9 @@ export function entraNaEncosta(grade, indice) {
   return tipo === TIPOS_DE_BLOCO.chao || tipo === TIPOS_DE_BLOCO.aguaRasa || tipo === TIPOS_DE_BLOCO.aguaFunda;
 }
 
-// Altura do bloco para a suavização (na água, o fundo)
+// Altura do bloco para a suavização (na água, o fundo; a água no alto fica sobre a plataforma)
 function medirAlturaParaORelevo(grade, indice) {
-  if (grade.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa) return FUNDO_DA_AGUA_RASA_NO_RELEVO;
+  if (grade.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa) return grade.alturaAlta[indice] + FUNDO_DA_AGUA_RASA_NO_RELEVO;
   if (grade.tipos[indice] === TIPOS_DE_BLOCO.aguaFunda) return FUNDO_DA_AGUA_FUNDA_NO_RELEVO;
   return grade.alturaAlta[indice];
 }
@@ -400,4 +406,45 @@ function medirAlturaNoRelevo(grade, indice, x, z) {
   const pesoB = ((cz - az) * (u - cx) + (ax - cx) * (v - cz)) / determinante;
   const pesoC = 1 - pesoA - pesoB;
   return pesoA * obterAlturaDoPonto(relevo, indice, a) + pesoB * obterAlturaDoPonto(relevo, indice, b) + pesoC * obterAlturaDoPonto(relevo, indice, c);
+}
+
+// ---------- Nível da água em cada lugar (versão 0.20.12: água no alto) ----------
+// A água do chão fica em NIVEL_DA_AGUA_NO_RELEVO; a água no alto, na altura da plataforma dela
+// + esse nível. Na margem da água no alto (quadradinho seco vizinho, da mesma altura mais ou
+// menos 1 m) vale o nível dela, para a margem e o fundo serem desenhados certos. Embaixo de uma
+// cachoeira (vizinho 2 m ou mais abaixo), vale o nível do próprio lugar.
+export function ehAguaNoAlto(grade, indice) {
+  return indice >= 0 && grade.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa && grade.alturaAlta[indice] > 0;
+}
+
+export function medirNivelDaAgua(grade, x, z) {
+  const indice = acharQuadradinho(grade, x, z);
+  if (indice < 0) return NIVEL_DA_AGUA_NO_RELEVO;
+  // Guardado por quadradinho (o desenho do relevo pergunta muitas vezes)
+  if (!grade.niveisDaAgua) {
+    grade.niveisDaAgua = new Float32Array(grade.colunas * grade.linhas);
+    for (let i = 0; i < grade.niveisDaAgua.length; i++) grade.niveisDaAgua[i] = calcularNivelDoQuadradinho(grade, i);
+  }
+  return grade.niveisDaAgua[indice];
+}
+
+function calcularNivelDoQuadradinho(grade, indice) {
+  if (ehAguaNoAlto(grade, indice)) return grade.alturaAlta[indice] + NIVEL_DA_AGUA_NO_RELEVO;
+  const alturaAqui = grade.alturaAlta[indice];
+  if (alturaAqui < 0.5 || grade.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa) return NIVEL_DA_AGUA_NO_RELEVO;
+  const coluna = indice % grade.colunas;
+  const linha = Math.floor(indice / grade.colunas);
+  let nivel = NIVEL_DA_AGUA_NO_RELEVO;
+  for (let passoZ = -1; passoZ <= 1; passoZ++) {
+    for (let passoX = -1; passoX <= 1; passoX++) {
+      const outraColuna = coluna + passoX;
+      const outraLinha = linha + passoZ;
+      if (outraColuna < 0 || outraColuna >= grade.colunas || outraLinha < 0 || outraLinha >= grade.linhas) continue;
+      const vizinho = outraLinha * grade.colunas + outraColuna;
+      if (!ehAguaNoAlto(grade, vizinho)) continue;
+      const alturaDaAgua = grade.alturaAlta[vizinho];
+      if (Math.abs(alturaDaAgua - alturaAqui) <= DIFERENCA_MAXIMA_DA_ENCOSTA) nivel = Math.max(nivel, alturaDaAgua + NIVEL_DA_AGUA_NO_RELEVO);
+    }
+  }
+  return nivel;
 }

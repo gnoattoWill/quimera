@@ -182,6 +182,9 @@ function prepararPecas() {
   return pecasProntas;
 }
 
+const LADO_DO_PEDACO_DAS_ARVORES = 32; // metros (como o chão, mapaDeGrade.js)
+const FOLGA_DA_BOLHA_DAS_ARVORES = 14; // metros: árvore em pé ou tombada + curvatura do mundo
+
 // Peça instanciada + contorno instanciado que usa as MESMAS matrizes (mexe numa, mexe na outra)
 export function criarPecaInstanciada(geometria, geometriaDoContorno, material, materialDoContorno, quantidade) {
   const malha = new THREE.InstancedMesh(geometria, material, quantidade);
@@ -211,18 +214,34 @@ export function criarArvores(cena, grade, lugares) {
   if (lugares.length === 0) return null;
   const pecas = prepararPecas();
   const quantidade = lugares.length;
-  // Uma peça instanciada por tipo de árvore presente no mapa
+  // Uma peça instanciada por tipo de árvore e por pedaço do mapa (versão 0.20.12, mapas de
+  // 192 x 192): cada pedaço tem a sua "bolha" (boundingSphere), e o Three.js deixa de desenhar
+  // os pedaços fora da vista. Antes eram desenhadas todas as árvores do mapa a cada quadro.
   const tipoDoLugar = (lugar) => (TIPOS_DE_ARVORE[lugar[3]] ? lugar[3] : 'arvore');
+  const chaveDoGrupo = (lugar) => tipoDoLugar(lugar) + '|' + Math.floor(lugar[0] / LADO_DO_PEDACO_DAS_ARVORES) + '|' + Math.floor(lugar[1] / LADO_DO_PEDACO_DAS_ARVORES);
   const copasPorTipo = {};
   for (const lugar of lugares) {
-    const tipo = tipoDoLugar(lugar);
-    copasPorTipo[tipo] = copasPorTipo[tipo] || { quantidade: 0 };
-    copasPorTipo[tipo].quantidade += 1;
+    const chave = chaveDoGrupo(lugar);
+    copasPorTipo[chave] = copasPorTipo[chave] || { quantidade: 0, tipo: tipoDoLugar(lugar), lugares: [] };
+    copasPorTipo[chave].quantidade += 1;
+    copasPorTipo[chave].lugares.push(lugar);
   }
-  for (const [tipo, grupo] of Object.entries(copasPorTipo)) {
-    const { geometria, contorno } = prepararTipo(tipo);
+  for (const grupo of Object.values(copasPorTipo)) {
+    const { geometria, contorno } = prepararTipo(grupo.tipo);
     Object.assign(grupo, criarPecaInstanciada(geometria, contorno, pecas.material, pecas.materialDoContorno, grupo.quantidade));
     grupo.usados = 0;
+    // Bolha do pedaço: em volta de todas as árvores dele, com folga para a altura, a queda e a
+    // curvatura do mundo (que desce o que está longe)
+    const centro = new THREE.Vector3();
+    for (const [x, z, y] of grupo.lugares) centro.add(new THREE.Vector3(x, y || 0, z));
+    centro.divideScalar(grupo.lugares.length);
+    let raio = 0;
+    for (const [x, z, y] of grupo.lugares) raio = Math.max(raio, centro.distanceTo(new THREE.Vector3(x, y || 0, z)));
+    const bolha = new THREE.Sphere(centro, raio + FOLGA_DA_BOLHA_DAS_ARVORES);
+    for (const malha of [grupo.malha, grupo.contorno]) {
+      malha.boundingSphere = bolha;
+      malha.frustumCulled = true;
+    }
     cena.add(grupo.malha, grupo.contorno);
   }
   const tocos = criarPecaInstanciada(pecas.geometriaDoToco, pecas.contornoDoToco, pecas.material, pecas.materialDoContorno, quantidade);
@@ -234,7 +253,7 @@ export function criarArvores(cena, grade, lugares) {
     const [xDoPonto, zDoPonto, y] = lugar;
     const tipo = tipoDoLugar(lugar);
     const medidas = TIPOS_DE_ARVORE[tipo];
-    const copas = copasPorTipo[tipo];
+    const copas = copasPorTipo[chaveDoGrupo(lugar)];
     // A árvore fica no meio do quadradinho (a coluna para escalar ocupa ele inteiro)
     const [x, z] = acharCentroDoQuadradinho(grade, xDoPonto, zDoPonto);
     // Tamanho e giro "sorteados" pela posição: a mesma árvore fica sempre igual

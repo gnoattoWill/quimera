@@ -92,6 +92,10 @@ const CRIADORES_DOS_MAPAS = {
 const DISTANCIA_ENTRE_PISADAS = 0.55; // metros andados na água rasa entre um anel e outro
 const FORCA_DO_ANEL_DA_QUEDA = 2.2; // anel de quem cai na água (1 = o de uma pisada; agua.js)
 const TAMANHO_DO_RESPINGO_DA_QUEDA = 1.8; // respingo de quem cai na água (1 = o de uma pisada)
+// Pé das cachoeiras (versão 0.20.12): respingos de vez em quando, só nas perto do jogador
+const INTERVALO_DOS_RESPINGOS_DA_CACHOEIRA = 0.18; // segundos
+const DISTANCIA_DOS_RESPINGOS_DA_CACHOEIRA = 22; // metros
+const TAMANHO_DO_RESPINGO_DA_CACHOEIRA = 1.4;
 const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
 // Desmaio: tempo do tombo, quando a tela começa a escurecer e quando troca para o HUB
@@ -505,7 +509,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       return;
     }
     // Na superfície da água (no relevo natural ela fica acima dos pés, que estão no fundo)
-    const alturaDaAgua = Math.max(posicao.y, mapa.nivelDaAgua ?? posicao.y);
+    const alturaDaAgua = Math.max(posicao.y, mapa.medirNivelDaAgua?.(posicao.x, posicao.z) ?? posicao.y);
     if (acabouDeCair) {
       registro.andou = 0;
       mapa.agua?.emitirOnda(posicao.x, posicao.z, FORCA_DO_ANEL_DA_QUEDA);
@@ -532,8 +536,25 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     for (const chefe of chefesAtivos) verificarPisada(chefe.modelo.position, obterRegistroDaPisada(chefe.modelo.position));
     mapa.agua?.atualizar(segundos); // ondinhas, espuma, cáusticas e anéis (agua.js)
     if (mapa.cicloDoDia) respingosNaAgua.definirLuz(mapa.cicloDoDia.corDaAgua);
+    soltarRespingosDasCachoeiras(segundos, posicaoDoJogador);
     respingosNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
+  }
+
+  // A cada pouco, um respingo no pé de uma cachoeira perto (sorteada), meio fora do lugar
+  let tempoAteORespingoDaCachoeira = 0;
+  function soltarRespingosDasCachoeiras(segundos, posicaoDoJogador) {
+    const pes = mapa.agua?.pesDasCachoeiras;
+    if (!pes || pes.length === 0) return;
+    tempoAteORespingoDaCachoeira -= segundos;
+    if (tempoAteORespingoDaCachoeira > 0) return;
+    tempoAteORespingoDaCachoeira = INTERVALO_DOS_RESPINGOS_DA_CACHOEIRA;
+    for (let tentativa = 0; tentativa < 6; tentativa++) {
+      const [x, y, z] = pes[Math.floor(Math.random() * pes.length)];
+      if (Math.abs(x - posicaoDoJogador.x) > DISTANCIA_DOS_RESPINGOS_DA_CACHOEIRA || Math.abs(z - posicaoDoJogador.z) > DISTANCIA_DOS_RESPINGOS_DA_CACHOEIRA) continue;
+      respingosNaAgua.emitir(x + (Math.random() - 0.5) * 0.8, y, z + (Math.random() - 0.5) * 0.8, TAMANHO_DO_RESPINGO_DA_CACHOEIRA);
+      return;
+    }
   }
 
   // Coloca as balas na cena do mapa atual (cada mapa tem a sua cena)

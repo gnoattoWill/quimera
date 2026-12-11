@@ -15,12 +15,14 @@
 // consulta essa tabela.
 // O fundo da água é desenhado mais baixo do que a colisão (abaixarFundoNoDesenho, usado por
 // relevoNatural.js): dá o que ver através da água, e os pés continuam onde sempre estiveram.
-// Desempenho: um material só para toda a água (lagos e mar em volta), 2 malhas e 3 desenhos SVG
+// Desempenho: um material só para toda a água (lagos e mar em volta), cortada em pedaços de 32 m (só os que a câmera vê são desenhados) e 4 desenhos SVG
 // pequenos (256 px), feitos uma vez só.
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
 import { criarTexturaDoSvg, montarSvgQueRepete, criarSorteio } from './texturasDoRelevo.js';
-import { acharQuadradinho, medirAlturaNoQuadradinho, NIVEL_DA_AGUA_NO_RELEVO, FUNDO_DA_AGUA_FUNDA_NO_RELEVO } from './gradeDoMapa.js';
+import {
+  acharQuadradinho, medirAlturaNoQuadradinho, medirNivelDaAgua, ehAguaNoAlto, NIVEL_DA_AGUA_NO_RELEVO, FUNDO_DA_AGUA_FUNDA_NO_RELEVO, TIPOS_DE_BLOCO,
+} from './gradeDoMapa.js';
 
 // ===== Valores para ajustar testando =====
 // Cores (do Cerrado; a Caatinga usa as do bioma: açude barrento)
@@ -84,13 +86,21 @@ const PROFUNDIDADE_MAXIMA_GUARDADA = 2.5; // metros
 // Mar em volta da ilha
 const LARGURA_DO_MAR = 60;
 const LADO_DO_PEDACO_DO_MAR = 2; // metros: pedaços menores = ondinhas mais bonitas e curva certa
+// Cachoeiras (versão 0.20.12): onde a água no alto encontra um degrau para baixo
+const QUEDA_MINIMA_DA_CACHOEIRA = 1.5; // metros
+const VELOCIDADE_DA_CACHOEIRA = 2.2; // metros por segundo que os fios descem
+const METROS_POR_DESENHO_DOS_FIOS = { largura: 1.6, altura: 3.2 };
+const OPACIDADE_DA_CACHOEIRA = 0.86;
+const ESPUMA_DA_BORDA_DA_CACHOEIRA = 0.14; // metros de espuma no alto, onde a água dobra
+const ESPUMA_DO_PE_DA_CACHOEIRA = 0.45; // metros de espuma embaixo, onde ela bate
 // =========================================
 
-// Fundo da água no desenho: abaixo do nível da água, o chão desce mais do que na colisão
-export function abaixarFundoNoDesenho(altura) {
-  if (altura >= NIVEL_DA_AGUA_NO_RELEVO) return altura;
-  const fundura = NIVEL_DA_AGUA_NO_RELEVO - altura;
-  return NIVEL_DA_AGUA_NO_RELEVO - (fundura * FATOR_DO_FUNDO_NO_DESENHO + Math.max(0, fundura - FUNDURA_DA_RASA) * DESCIDA_EXTRA_DA_FUNDA);
+// Fundo da água no desenho: abaixo do nível da água, o chão desce mais do que na colisão.
+// nivel: o da água daquele lugar (a água no alto tem o seu; gradeDoMapa.js, medirNivelDaAgua)
+export function abaixarFundoNoDesenho(altura, nivel = NIVEL_DA_AGUA_NO_RELEVO) {
+  if (altura >= nivel) return altura;
+  const fundura = nivel - altura;
+  return nivel - (fundura * FATOR_DO_FUNDO_NO_DESENHO + Math.max(0, fundura - FUNDURA_DA_RASA) * DESCIDA_EXTRA_DA_FUNDA);
 }
 
 // ---------- Mapa da água (distância até a margem e profundidade) ----------
@@ -103,15 +113,17 @@ function criarMapaDaAgua(grade) {
   const quantidade = largura * altura;
   // Altura do chão (a da colisão) no centro de cada ponto; fora da grade, o fundo do mar
   const alturas = new Float32Array(quantidade);
+  const niveis = new Float32Array(quantidade); // nível da água em cada ponto (a água no alto tem o seu)
   for (let linha = 0; linha < altura; linha++) {
     for (let coluna = 0; coluna < largura; coluna++) {
       const x = origemX + (coluna + 0.5) / PONTOS_DO_MAPA_POR_METRO;
       const z = origemZ + (linha + 0.5) / PONTOS_DO_MAPA_POR_METRO;
       const indice = acharQuadradinho(grade, x, z);
       alturas[linha * largura + coluna] = indice < 0 ? FUNDO_DA_AGUA_FUNDA_NO_RELEVO : medirAlturaNoQuadradinho(grade, indice, x, z);
+      niveis[linha * largura + coluna] = medirNivelDaAgua(grade, x, z);
     }
   }
-  const ehTerra = (indice) => alturas[indice] >= NIVEL_DA_AGUA_NO_RELEVO;
+  const ehTerra = (indice) => alturas[indice] >= niveis[indice];
 
   // Distância (em pontos) até a margem. Na água do lado da terra, a margem fica onde o chão
   // cruza o nível da água (conta de regra de três entre os dois pontos): mais preciso que o
@@ -128,7 +140,7 @@ function criarMapaDaAgua(grade) {
         if (outraColuna < 0 || outraColuna >= largura || outraLinha < 0 || outraLinha >= altura) continue;
         const vizinho = outraLinha * largura + outraColuna;
         if (!ehTerra(vizinho)) continue;
-        const ateAMargem = (NIVEL_DA_AGUA_NO_RELEVO - alturas[indice]) / (alturas[vizinho] - alturas[indice]);
+        const ateAMargem = Math.min(1, (niveis[indice] - alturas[indice]) / Math.max(0.0001, alturas[vizinho] - alturas[indice]));
         distancias[indice] = Math.min(distancias[indice], ateAMargem);
       }
     }
@@ -164,7 +176,7 @@ function criarMapaDaAgua(grade) {
   const dados = new Uint8Array(quantidade * 2);
   for (let indice = 0; indice < quantidade; indice++) {
     const distanciaEmMetros = distancias[indice] / PONTOS_DO_MAPA_POR_METRO;
-    const profundidade = NIVEL_DA_AGUA_NO_RELEVO - abaixarFundoNoDesenho(alturas[indice]);
+    const profundidade = niveis[indice] - abaixarFundoNoDesenho(alturas[indice], niveis[indice]);
     dados[indice * 2] = Math.round(Math.min(1, distanciaEmMetros / DISTANCIA_MAXIMA_GUARDADA) * 255);
     dados[indice * 2 + 1] = Math.round(Math.min(1, Math.max(0, profundidade) / PROFUNDIDADE_MAXIMA_GUARDADA) * 255);
   }
@@ -179,22 +191,24 @@ function criarMapaDaAgua(grade) {
 }
 
 // ---------- Malhas ----------
-// Lagos: uma grade de 50 cm em cada quadradinho com água (lista [x0, z0] de relevoNatural.js),
-// com os pontos compartilhados entre vizinhos (as ondinhas não abrem frestas)
+// Lagos: uma grade de 50 cm em cada quadradinho com água (lista [x0, z0, nível da água] de
+// relevoNatural.js), com os pontos compartilhados entre vizinhos (as ondinhas não abrem frestas)
 function criarGeometriaDosLagos(quadradinhosDaAgua) {
   const DIVISOES = 2;
   const posicoes = [];
   const indices = [];
   const pontoPorChave = new Map();
+  let nivel = NIVEL_DA_AGUA_NO_RELEVO;
   const obterPonto = (x, z) => {
-    const chave = Math.round(x * DIVISOES) + '|' + Math.round(z * DIVISOES);
+    const chave = Math.round(x * DIVISOES) + '|' + Math.round(z * DIVISOES) + '|' + nivel.toFixed(2);
     if (!pontoPorChave.has(chave)) {
       pontoPorChave.set(chave, posicoes.length / 3);
-      posicoes.push(x, NIVEL_DA_AGUA_NO_RELEVO, z);
+      posicoes.push(x, nivel, z);
     }
     return pontoPorChave.get(chave);
   };
-  for (const [x0, z0] of quadradinhosDaAgua) {
+  for (const [x0, z0, nivelDoQuadradinho = NIVEL_DA_AGUA_NO_RELEVO] of quadradinhosDaAgua) {
+    nivel = nivelDoQuadradinho;
     for (let passoZ = 0; passoZ < DIVISOES; passoZ++) {
       for (let passoX = 0; passoX < DIVISOES; passoX++) {
         const x = x0 + passoX / DIVISOES;
@@ -208,14 +222,55 @@ function criarGeometriaDosLagos(quadradinhosDaAgua) {
       }
     }
   }
-  if (indices.length === 0) return null;
-  const geometria = new THREE.BufferGeometry();
-  geometria.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
-  geometria.setIndex(indices);
-  return geometria;
+  if (indices.length === 0) return [];
+  return dividirAguaEmPedacos(posicoes, indices);
 }
 
-// Mar: quatro faixas em volta da ilha, numa malha só
+// Pedaços da água (versão 0.20.12, mapas de 192 x 192): os triângulos são separados em quadrados
+// de LADO_DO_PEDACO_DA_AGUA metros, cada um com a sua "bolha" (boundingSphere, com folga para as
+// ondinhas e a curvatura do mundo). O Three.js deixa de desenhar os pedaços fora da vista; antes a
+// água do mapa inteiro (com o mar) era desenhada a cada quadro.
+const LADO_DO_PEDACO_DA_AGUA = 32;
+const FOLGA_DA_BOLHA_DA_AGUA = 6;
+function dividirAguaEmPedacos(posicoes, indices) {
+  const triangulosPorPedaco = new Map();
+  for (let i = 0; i < indices.length; i += 3) {
+    const a = indices[i] * 3;
+    const b = indices[i + 1] * 3;
+    const c = indices[i + 2] * 3;
+    const meioX = (posicoes[a] + posicoes[b] + posicoes[c]) / 3;
+    const meioZ = (posicoes[a + 2] + posicoes[b + 2] + posicoes[c + 2]) / 3;
+    const chave = Math.floor(meioX / LADO_DO_PEDACO_DA_AGUA) + '|' + Math.floor(meioZ / LADO_DO_PEDACO_DA_AGUA);
+    if (!triangulosPorPedaco.has(chave)) triangulosPorPedaco.set(chave, []);
+    triangulosPorPedaco.get(chave).push(i);
+  }
+  const geometrias = [];
+  for (const triangulos of triangulosPorPedaco.values()) {
+    // Cada pedaço com os seus próprios pontos (renumerados)
+    const novoNumero = new Map();
+    const posicoesDoPedaco = [];
+    const indicesDoPedaco = [];
+    for (const i of triangulos) {
+      for (let k = 0; k < 3; k++) {
+        const ponto = indices[i + k];
+        if (!novoNumero.has(ponto)) {
+          novoNumero.set(ponto, posicoesDoPedaco.length / 3);
+          posicoesDoPedaco.push(posicoes[ponto * 3], posicoes[ponto * 3 + 1], posicoes[ponto * 3 + 2]);
+        }
+        indicesDoPedaco.push(novoNumero.get(ponto));
+      }
+    }
+    const geometria = new THREE.BufferGeometry();
+    geometria.setAttribute('position', new THREE.Float32BufferAttribute(posicoesDoPedaco, 3));
+    geometria.setIndex(indicesDoPedaco);
+    geometria.computeBoundingSphere();
+    geometria.boundingSphere.radius += FOLGA_DA_BOLHA_DA_AGUA;
+    geometrias.push(geometria);
+  }
+  return geometrias;
+}
+
+// Mar: quatro faixas em volta da ilha (cortadas em pedaços, como os lagos)
 function criarGeometriaDoMar(tamanhoDaIlha) {
   const metade = tamanhoDaIlha / 2;
   const faixas = [
@@ -236,10 +291,87 @@ function criarGeometriaDoMar(tamanhoDaIlha) {
     for (const indice of geometria.index.array) indices.push(primeiro + indice);
     geometria.dispose();
   }
+  return dividirAguaEmPedacos(posicoes, indices);
+}
+
+// Cachoeiras: uma cortina em cada lado de quadradinho de água no alto que dá para um degrau de
+// QUEDA_MINIMA_DA_CACHOEIRA ou mais. A cortina sai da beira, faz uma curvinha para fora (a água
+// dobrando) e desce reta até a água (ou o chão) de baixo. Atributos para o shader: lugarNaQueda = (ao
+// longo da beira, metros desde o alto) e alturaDaQueda (para a espuma do pé).
+// Devolve { geometria, pes: [[x, y, z], ...] } (o pé de cada pedaço, para os respingos), ou null.
+const PERFIL_DA_CACHOEIRA = [[0.02, 0.02], [0.12, -0.12], [0.2, -0.45]]; // [para fora, para baixo] no alto
+const LADOS_DA_CACHOEIRA = [
+  { passo: [0, -1], inicio: [0, 0], fim: [1, 0] }, // norte
+  { passo: [1, 0], inicio: [1, 0], fim: [1, 1] }, // leste
+  { passo: [0, 1], inicio: [1, 1], fim: [0, 1] }, // sul
+  { passo: [-1, 0], inicio: [0, 1], fim: [0, 0] }, // oeste
+];
+function medirAlturaDeBaixo(grade, indice) {
+  const tipo = grade.tipos[indice];
+  if (tipo === TIPOS_DE_BLOCO.aguaRasa) return grade.alturaAlta[indice] + NIVEL_DA_AGUA_NO_RELEVO;
+  if (tipo === TIPOS_DE_BLOCO.aguaFunda) return NIVEL_DA_AGUA_NO_RELEVO;
+  if (tipo === TIPOS_DE_BLOCO.caverna) return 0;
+  return Math.min(grade.alturaBaixa[indice], grade.alturaAlta[indice]);
+}
+function criarGeometriaDasCachoeiras(grade) {
+  const posicoes = [];
+  const coordenadas = [];
+  const alturasDaQueda = [];
+  const indices = [];
+  const pes = [];
+  const DIVISOES_NA_LARGURA = 2;
+  for (let indice = 0; indice < grade.colunas * grade.linhas; indice++) {
+    if (!ehAguaNoAlto(grade, indice)) continue;
+    const coluna = indice % grade.colunas;
+    const linha = Math.floor(indice / grade.colunas);
+    const topo = grade.alturaAlta[indice] + NIVEL_DA_AGUA_NO_RELEVO;
+    for (const lado of LADOS_DA_CACHOEIRA) {
+      const outraColuna = coluna + lado.passo[0];
+      const outraLinha = linha + lado.passo[1];
+      if (outraColuna < 0 || outraColuna >= grade.colunas || outraLinha < 0 || outraLinha >= grade.linhas) continue;
+      const base = medirAlturaDeBaixo(grade, outraLinha * grade.colunas + outraColuna);
+      const queda = topo - base;
+      if (queda < QUEDA_MINIMA_DA_CACHOEIRA) continue;
+      // Linhas da cortina, de cima para baixo: [para fora, altura, metros desde o alto]
+      const fileiras = PERFIL_DA_CACHOEIRA.map(([fora, desce]) => [fora, topo + desce]);
+      fileiras.push([0.24, base - 0.08]);
+      let percorrido = 0;
+      const metrosDesdeOAlto = fileiras.map((fileira, i) => {
+        if (i > 0) percorrido += Math.hypot(fileira[0] - fileiras[i - 1][0], fileira[1] - fileiras[i - 1][1]);
+        return percorrido;
+      });
+      const x0 = grade.origemX + coluna;
+      const z0 = grade.origemZ + linha;
+      const primeiro = posicoes.length / 3;
+      for (let passo = 0; passo <= DIVISOES_NA_LARGURA; passo++) {
+        const fracao = passo / DIVISOES_NA_LARGURA;
+        const xNaBeira = x0 + lado.inicio[0] + (lado.fim[0] - lado.inicio[0]) * fracao;
+        const zNaBeira = z0 + lado.inicio[1] + (lado.fim[1] - lado.inicio[1]) * fracao;
+        const aoLongo = lado.passo[0] === 0 ? xNaBeira : zNaBeira;
+        fileiras.forEach(([fora, y], i) => {
+          posicoes.push(xNaBeira + lado.passo[0] * fora, y, zNaBeira + lado.passo[1] * fora);
+          coordenadas.push(aoLongo, metrosDesdeOAlto[i]);
+          alturasDaQueda.push(percorrido);
+        });
+      }
+      const porFileira = fileiras.length;
+      for (let passo = 0; passo < DIVISOES_NA_LARGURA; passo++) {
+        for (let i = 0; i < porFileira - 1; i++) {
+          const a = primeiro + passo * porFileira + i;
+          const b = a + porFileira;
+          indices.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+      pes.push([x0 + 0.5 + lado.passo[0] * 0.75, base, z0 + 0.5 + lado.passo[1] * 0.75]);
+    }
+  }
+  if (indices.length === 0) return null;
   const geometria = new THREE.BufferGeometry();
   geometria.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
+  geometria.setAttribute('lugarNaQueda', new THREE.Float32BufferAttribute(coordenadas, 2));
+  geometria.setAttribute('alturaDaQueda', new THREE.Float32BufferAttribute(alturasDaQueda, 1));
   geometria.setIndex(indices);
-  return geometria;
+  return { geometria, pes };
 }
 
 // ---------- Desenhos em SVG (como texturasDoRelevo.js; nada de arquivo de imagem) ----------
@@ -324,6 +456,20 @@ function montarSvgDosBrilhos() {
   return montarSvgQueRepete('black', formas);
 }
 
+// Fios da cachoeira: riscos compridos e arredondados, de larguras diferentes, descendo
+function montarSvgDosFios() {
+  const sortear = criarSorteio(91);
+  const formas = [];
+  for (let i = 0; i < 14; i++) {
+    const largura = 2.5 + sortear() * 5;
+    const comprimento = 18 + sortear() * 40;
+    const x = sortear() * 100;
+    const y = sortear() * 100;
+    formas.push(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${largura.toFixed(1)}" height="${comprimento.toFixed(1)}" rx="${(largura / 2).toFixed(1)}" fill="white"/>`);
+  }
+  return montarSvgQueRepete('black', formas);
+}
+
 // Feitos uma vez e reaproveitados por todos os mapas. Enquanto a imagem carrega, ficam pretos
 // (sem cáusticas, espuma de bolhas nem brilhos), não brancos.
 let desenhosGuardados = null;
@@ -338,6 +484,7 @@ function obterDesenhosDaAgua() {
       causticas: criar(montarSvgDasCausticas()),
       espuma: criar(montarSvgDaEspuma()),
       brilhos: criar(montarSvgDosBrilhos()),
+      fios: criar(montarSvgDosFios()),
     };
   }
   return desenhosGuardados;
@@ -493,6 +640,46 @@ const CODIGO_DO_PIXEL = `
   #include <opaque_fragment>
 `;
 
+// Cachoeira: fios claros descendo sobre a cor da água, espuma na beira de cima (onde dobra) e no
+// pé (onde bate), com borda de bolhas. Bordas lisas como no resto da água.
+const CODIGO_DO_PIXEL_DA_CACHOEIRA_ANTES = `
+  uniform float tempoDaAgua;
+  uniform vec3 corDaAguaRasa;
+  uniform vec3 corDaAguaFunda;
+  uniform vec3 corDaEspuma;
+  uniform vec3 luzDaAgua;
+  uniform sampler2D desenhoDosFios;
+  uniform sampler2D desenhoDaEspuma;
+  varying vec2 pontoNaCachoeira; // ao longo da beira, metros desde o alto
+  varying float quedaToda;
+  float passarDoLimite( float valor, float limite ) {
+    float largura = fwidth( valor ) * 0.75 + 0.0001;
+    return smoothstep( limite - largura, limite + largura, valor );
+  }
+`;
+const CODIGO_DO_PIXEL_DA_CACHOEIRA = `
+  {
+    float tempo = tempoDaAgua;
+    float aoLongo = pontoNaCachoeira.x;
+    float desdeOAlto = pontoNaCachoeira.y;
+    float ateOPe = quedaToda - desdeOAlto;
+    vec2 noDesenho = vec2( aoLongo / ${paraOShader(METROS_POR_DESENHO_DOS_FIOS.largura)}, ( desdeOAlto - tempo * ${paraOShader(VELOCIDADE_DA_CACHOEIRA)} ) / ${paraOShader(METROS_POR_DESENHO_DOS_FIOS.altura)} );
+    float fios = passarDoLimite( texture2D( desenhoDosFios, noDesenho ).r, 0.5 );
+    float fiosFinos = passarDoLimite( texture2D( desenhoDosFios, noDesenho * vec2( 1.7, 0.8 ) + vec2( 0.43, 0.0 ) ).r, 0.5 );
+    vec3 cor = mix( corDaAguaRasa, corDaAguaFunda, 0.45 );
+    cor = mix( cor, corDaAguaRasa, fiosFinos * 0.8 );
+    cor = mix( cor, mix( corDaAguaRasa, corDaEspuma, 0.55 ), fios );
+    float bolhas = texture2D( desenhoDaEspuma, vec2( aoLongo, desdeOAlto * 0.5 + tempo * 0.4 ) / 1.4 ).r;
+    float bolhasDoPe = texture2D( desenhoDaEspuma, vec2( aoLongo * 0.9, ateOPe - tempo * 0.6 ) / 1.2 ).r;
+    float espuma = 1.0 - passarDoLimite( desdeOAlto, ${paraOShader(ESPUMA_DA_BORDA_DA_CACHOEIRA)} + bolhas * 0.1 );
+    espuma = max( espuma, 1.0 - passarDoLimite( ateOPe, ${paraOShader(ESPUMA_DO_PE_DA_CACHOEIRA)} + bolhasDoPe * 0.3 ) );
+    cor = mix( cor, corDaEspuma, espuma );
+    outgoingLight = cor * luzDaAgua;
+    diffuseColor.a = max( ${paraOShader(OPACIDADE_DA_CACHOEIRA)}, espuma * 0.97 );
+  }
+  #include <opaque_fragment>
+`;
+
 // ---------- Água do mapa ----------
 // grade: a grade do mapa (com relevo natural); quadradinhosDaAgua: [x0, z0] de cada quadradinho
 // com água (relevoNatural.js); paleta: cores do bioma (aguaRasa, aguaFunda); tamanhoDaIlha: lado
@@ -534,16 +721,45 @@ export function criarAguaDoMapa(grade, quadradinhosDaAgua, paleta = {}, tamanhoD
   material.customProgramCacheKey = () => 'aguaDoMundo';
 
   const malhas = [];
-  const geometriaDosLagos = criarGeometriaDosLagos(quadradinhosDaAgua);
-  if (geometriaDosLagos) malhas.push(new THREE.Mesh(geometriaDosLagos, material));
-  malhas.push(new THREE.Mesh(criarGeometriaDoMar(tamanhoDaIlha), material));
-  for (const malha of malhas) {
+  for (const geometria of [...criarGeometriaDosLagos(quadradinhosDaAgua), ...criarGeometriaDoMar(tamanhoDaIlha)]) {
+    const malha = new THREE.Mesh(geometria, material);
     malha.renderOrder = 1; // depois do chão e dos bonecos (ela é transparente)
-    malha.frustumCulled = false; // as ondinhas mexem os pontos; a malha cobre o mapa todo
+    malhas.push(malha); // cada pedaço tem a sua bolha: o que está fora da vista não é desenhado
+  }
+
+  // Cachoeiras: outro material (cortina em pé), com as mesmas cores, hora e luz da água
+  const cachoeiras = criarGeometriaDasCachoeiras(grade);
+  if (cachoeiras) {
+    const uniformesDaCachoeira = {
+      tempoDaAgua: uniformes.tempoDaAgua,
+      corDaAguaRasa: uniformes.corDaAguaRasa,
+      corDaAguaFunda: uniformes.corDaAguaFunda,
+      corDaEspuma: uniformes.corDaEspuma,
+      luzDaAgua: uniformes.luzDaAgua,
+      desenhoDosFios: { value: desenhos.fios },
+      desenhoDaEspuma: uniformes.desenhoDaEspuma,
+    };
+    const materialDaCachoeira = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    materialDaCachoeira.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniformesDaCachoeira);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float alturaDaQueda;\nattribute vec2 lugarNaQueda;\nvarying vec2 pontoNaCachoeira;\nvarying float quedaToda;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\npontoNaCachoeira = lugarNaQueda;\nquedaToda = alturaDaQueda;');
+      curvarShader(shader);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\n' + CODIGO_DO_PIXEL_DA_CACHOEIRA_ANTES)
+        .replace('#include <opaque_fragment>', CODIGO_DO_PIXEL_DA_CACHOEIRA);
+    };
+    materialDaCachoeira.customProgramCacheKey = () => 'cachoeiraDoMundo';
+    const malhaDasCachoeiras = new THREE.Mesh(cachoeiras.geometria, materialDaCachoeira);
+    malhaDasCachoeiras.renderOrder = 2; // na frente da água de baixo
+    malhaDasCachoeiras.frustumCulled = false;
+    malhas.push(malhaDasCachoeiras);
   }
 
   return {
     malhas,
+    pesDasCachoeiras: cachoeiras ? cachoeiras.pes : [], // [x, y, z] onde cada cachoeira bate (respingos)
     // Abre um anel na superfície em (x, z). forca: 1 = pisada; maior = anel maior (queda)
     emitirOnda(x, z, forca = 1) {
       const onda = ondas[proximaOnda];
