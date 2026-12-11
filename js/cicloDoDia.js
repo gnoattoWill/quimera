@@ -2,12 +2,12 @@
 // e a noite também. A missão começa de manhã. A troca é aos poucos (entardecer e amanhecer), com
 // um tom alaranjado no meio da troca. A noite é só visual: os inimigos não mudam.
 // O ciclo mexe nas cores e na força das luzes (ambiente e sol), na cor da neblina e do fundo, no
-// céu (desde a 0.20.11 o desenho do céu se mistura com um céu de entardecer e um de noite, ceu.js) e na água (agua.js, que não usa as luzes da cena).
-// Uso: criarCicloDoDia(cena, ceu, agua) → { reiniciar(), atualizar(segundos), fatorDaLuz(luz) }.
+// céu (desde a 0.20.13 o céu é um degradê que lê o fundo e a neblina, ceu.js), nas nuvens (nuvens.js) e na água (agua.js, que não usa as luzes da cena).
+// Uso: criarCicloDoDia(cena, nuvens, agua) → { reiniciar(), atualizar(segundos), fatorDaLuz(luz) }.
 // A caverna (mapaDeGrade.js) multiplica a luz por cima do ciclo.
 import * as THREE from 'three';
 import {
-  prepararCeuComHorario, COR_DO_ALTO_DO_POR_DO_SOL, COR_DO_HORIZONTE_DO_POR_DO_SOL, COR_DO_ALTO_DA_NOITE, COR_DO_HORIZONTE_DA_NOITE,
+  COR_DO_ALTO_DO_POR_DO_SOL, COR_DO_HORIZONTE_DO_POR_DO_SOL, COR_DO_ALTO_DA_NOITE, COR_DO_HORIZONTE_DA_NOITE,
 } from './ceu.js';
 
 // ===== Valores para ajustar testando =====
@@ -37,9 +37,9 @@ export function medirNoite(tempo) {
   return amanhecer <= 0 ? 1 : 1 - suavizar(Math.min(1, amanhecer));
 }
 
-// cena: a do mapa (com AmbientLight e DirectionalLight, cenario.js); ceu: a malha do céu
-// (ceu.js) ou null; agua: a água do mapa (agua.js) ou null
-export function criarCicloDoDia(cena, ceu, agua) {
+// cena: a do mapa (com AmbientLight e DirectionalLight, cenario.js); nuvens: as nuvens
+// (nuvens.js) ou null; agua: a água do mapa (agua.js) ou null
+export function criarCicloDoDia(cena, nuvens, agua) {
   const luzAmbiente = cena.children.find((filho) => filho.isAmbientLight);
   const sol = cena.children.find((filho) => filho.isDirectionalLight);
   // Cores de dia (as que a cena já tem)
@@ -59,8 +59,6 @@ export function criarCicloDoDia(cena, ceu, agua) {
   const fundoDoPorDoSol = new THREE.Color(COR_DO_ALTO_DO_POR_DO_SOL);
   const branco = new THREE.Color(0xffffff);
   const corDaAgua = new THREE.Color();
-  // O céu ganha um material próprio que mistura dia, entardecer e noite (ceu.js)
-  const ceuComHorario = ceu ? prepararCeuComHorario(ceu) : null;
   const forcaDaLuz = new Map([[luzAmbiente, 1], [sol, 1]]);
   let tempo = 0;
 
@@ -75,7 +73,7 @@ export function criarCicloDoDia(cena, ceu, agua) {
     const pesoDoPorDoSol = Math.sin(Math.PI * noite);
     cena.fog.color.copy(corDaNeblinaDeDia).lerp(corDaNoite.neblina, noite).lerp(neblinaDoPorDoSol, pesoDoPorDoSol * 0.6);
     cena.background.copy(corDoFundoDeDia).lerp(corDaNoite.fundo, noite).lerp(fundoDoPorDoSol, pesoDoPorDoSol * 0.8);
-    ceuComHorario?.definirHorario(pesoDoPorDoSol * 0.9, noite);
+    nuvens?.definirHorario(noite, pesoDoPorDoSol * 0.7);
     agua?.definirLuz(corDaAgua.copy(branco).lerp(corDaNoite.agua, noite));
   }
 

@@ -12,11 +12,11 @@
 // O texto do balão aparece letra por letra; enquanto aparece, o NPC "fala" (gesticula).
 // Comer o prato e forjar um facão tocam uma cutscene (cutscenes.js, pela tela do HUB).
 
-import { obterSaveAtual, forjarArmaNova, melhorarArma, consertarArma, equiparArma, cozinharPrato, contarIngredientes } from './save.js';
+import { obterSaveAtual, forjarArmaNova, melhorarArma, equiparArma, cozinharPrato, contarIngredientes } from './save.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos, descreverEfeitosEmPalavras } from './itens.js';
 import {
   TIPOS_DE_ARMA, RARIDADES, calcularDanoDaArma, calcularCustoDaMelhoria, escreverNomeDaArma, temMateriais, temAlgumMaterial,
-  descreverArma, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada, calcularCustoDoConserto,
+  descreverArma,
 } from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import { DIFICULDADES, EXPLORACOES, escreverEstrelas, estaLiberada } from './missoes.js';
@@ -29,14 +29,13 @@ const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois d
 const DADOS_DOS_NPCS = {
   ferreiro: {
     nome: 'Ferreiro',
-    opcoes: [{ id: 'armasNovas', nome: 'Armas novas' }, { id: 'melhorias', nome: 'Melhorias' }, { id: 'consertar', nome: 'Consertar' }],
+    opcoes: [{ id: 'armasNovas', nome: 'Armas novas' }, { id: 'melhorias', nome: 'Melhorias' }],
     saudacoes: ['Ô de casa! Quer uma arma nova?', 'A forja está quente. O que vamos martelar hoje?'],
     conversas: [
       'Sucata é ouro para mim. Traga tudo o que achar!',
       'Um facão bem afiado vale mais que dez golpes tortos.',
       'Com a garra e o pelo do Capelobo eu forjo um facão de osso que corta qualquer coisa.',
       'Facões de chefe precisam de partes do mesmo chefe para melhorar.',
-      'Toda arma gasta com o uso. Tiro gasta muito! Arma quebrada bate fraco e não atira: traga aqui que eu conserto.',
       'Pistola e canhão dão um tiro com a mira travada. Depois, segure o dedo na tela para recarregar! Sem mira, a pistola dá coronhada e o canhão vira clava.',
     ],
   },
@@ -73,8 +72,6 @@ export function obterNomeDoNpc(idDoNpc) {
 const PERGUNTA_DA_ARMA_NOVA = 'Me traga sucata ou partes de chefe que eu forjo uma arma novinha!';
 const AVISO_SEM_PARTES = 'Você não tem nada que eu possa forjar. Traga sucata das missões, ou garras do Capelobo!';
 const PERGUNTA_DA_MELHORIA = 'Qual arma vamos deixar mais forte?';
-const PERGUNTA_DO_CONSERTO = 'Qual arma eu conserto? Cada sucata de latão devolve um bom pedaço.';
-const AVISO_SEM_CONSERTO = 'Suas armas estão inteiras! Volte quando elas estiverem gastas.';
 const AVISO_SEM_MELHORIAS = 'Para melhorar, preciso de sucata de latão (e partes do chefe, nos facões de chefe). Traga das missões!';
 const PERGUNTA_DO_PRATO = 'Toque nos ingredientes para pôr no prato (toque no prato para tirar). Você come na hora!';
 const AVISO_SEM_INGREDIENTES = 'Sua sacola está vazia! Traga carne, fungos ou ervas das missões.';
@@ -158,7 +155,6 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   // Grade de itens: cada célula tem ícone, nome e uma linha de detalhe (ex.: dano, "faltam").
   // celulas: [{ imagem, icone, nome, detalhe, arma, estaApagada, estaMarcada, estaSelecionada, aoTocar }]
-  // arma: se a célula é uma arma do jogador, mostra a barra de durabilidade dela.
   // imagem: miniatura do modelo 3D do item (miniaturasDosItens.js); icone (emoji) só se não houver imagem.
   function criarGrade(celulas, classeExtra = '') {
     const grade = document.createElement('div');
@@ -187,15 +183,6 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       detalhe.className = 'detalheDaCelula';
       detalhe.textContent = celula.detalhe || '';
       botao.append(icone, nome, detalhe);
-      // Armas: barrinha de durabilidade embaixo (vermelha com 💥 se quebrou, GDD 9.7)
-      if (celula.arma) {
-        const barra = document.createElement('span');
-        barra.className = 'durabilidadeDaCelula' + (estaQuebrada(celula.arma) ? ' quebrada' : '');
-        const preenchimento = document.createElement('span');
-        preenchimento.style.width = (obterDurabilidade(celula.arma) / obterDurabilidadeMaxima(celula.arma)) * 100 + '%';
-        barra.append(preenchimento);
-        botao.append(barra);
-      }
       botao.addEventListener('click', celula.aoTocar);
       grade.append(botao);
     }
@@ -227,7 +214,6 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   function abrirOpcao(idDaOpcao) {
     if (idDaOpcao === 'armasNovas') mostrarArmasNovas();
     else if (idDaOpcao === 'melhorias') mostrarMelhorias();
-    else if (idDaOpcao === 'consertar') mostrarConsertos();
     else if (idDaOpcao === 'maoDireita') mostrarTrocaDeArma('direita');
     else if (idDaOpcao === 'maoEsquerda') mostrarTrocaDeArma('esquerda');
     else if (idDaOpcao === 'cozinhar') {
@@ -355,46 +341,6 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     falar(fala || PERGUNTA_DA_MELHORIA);
   }
 
-  // ---------- Ferreiro: consertar (GDD 9.7) ----------
-
-  // Grade com as armas gastas. Tocar seleciona (o balão mostra durabilidade e custo em sucata);
-  // Consertar em cima da grade deixa a arma inteira de novo.
-  function mostrarConsertos(idSelecionado = null, fala = null) {
-    const save = obterSaveAtual();
-    const sucata = save.inventario.sucataDeLatao || 0;
-    const armas = save.armas.filter((arma) => calcularCustoDoConserto(arma) > 0);
-    if (armas.length === 0) {
-      mostrarSubmenu([], fala ? fala + ' ' + AVISO_SEM_CONSERTO : AVISO_SEM_CONSERTO);
-      return;
-    }
-    const armaSelecionada = armas.find((arma) => arma.id === idSelecionado) || null;
-    const celulas = armas.map((arma) => {
-      const custo = calcularCustoDoConserto(arma);
-      return {
-        imagem: obterMiniaturaDaArma(arma.tipo), icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: escreverNomeDaArma(arma) + escreverOndeEsta(arma),
-        detalhe: (estaQuebrada(arma) ? 'QUEBRADA · ' : '') + custo + ' sucata', estaApagada: sucata < custo, arma,
-        estaSelecionada: arma === armaSelecionada, aoTocar: () => mostrarConsertos(arma.id),
-      };
-    });
-    let botaoDeAcao = null;
-    if (armaSelecionada) {
-      const custo = calcularCustoDoConserto(armaSelecionada);
-      const descricao = escreverNomeDaArma(armaSelecionada) + ': durabilidade ' + obterDurabilidade(armaSelecionada) + '/' +
-        obterDurabilidadeMaxima(armaSelecionada) + '. Preciso de ' + escreverCusto({ sucataDeLatao: custo }) + '.';
-      botaoDeAcao = criarBotao('Consertar', () => {
-        if (consertarArma(armaSelecionada.id) !== 'consertou') {
-          falar('Falta sucata! ' + descricao);
-          return;
-        }
-        aoTrocarArmas();
-        mostrarConsertos(null, 'Pronto! ' + escreverNomeDaArma(armaSelecionada) + ' novinha em folha!');
-      }, sucata >= custo ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
-      fala = fala || descricao;
-    }
-    mostrarGrade(celulas, botaoDeAcao, voltarAoMenu);
-    falar(fala || PERGUNTA_DO_CONSERTO);
-  }
-
   // " (dir.)", " (esq.)" ou " (2 mãos)" se a arma está na mão
   function escreverOndeEsta(arma) {
     const save = obterSaveAtual();
@@ -436,7 +382,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       };
     });
     mostrarGrade(celulas, null, voltarAoMenu);
-    falar(fala || 'Qual arma vai na mão ' + nomeDaMao + '? O número é o dano; a barrinha é a durabilidade.');
+    falar(fala || 'Qual arma vai na mão ' + nomeDaMao + '? O número é o dano.');
   }
 
   // ---------- Cozinheiro: montar o prato e comer (GDD 10.2) ----------

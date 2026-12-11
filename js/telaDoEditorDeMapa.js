@@ -35,7 +35,7 @@ const COR_DA_PONTE = '#8a6038';
 const DISTANCIA_ENTRE_ANDARES_NOVOS = 3; // metros: um andar novo fica 3 m acima do de baixo
 
 const QUANTIDADE_MAXIMA_DE_DESFAZER = 40;
-const ESCALA_MINIMA = 1.5; // pixels por quadradinho (1,5: o mapa de 192 inteiro cabe na tela)
+const ESCALA_MINIMA = 1.5; // pixels por quadradinho (o mapa inteiro cabe na tela)
 const ESCALA_MAXIMA = 60;
 const TAMANHO_DA_AREA = 16; // linhas mais grossas a cada 16 quadradinhos (as 16 áreas)
 const ESCALA_PARA_MOSTRAR_DETALHES = 11; // números das plataformas

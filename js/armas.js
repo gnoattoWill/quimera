@@ -5,8 +5,8 @@
 // - canhão-tacape (2 mãos): sem mira, golpe de clava gigante (contundente); com a mira travada, ATIRA
 //   uma bala que acerta em área. As duas dão 1 tiro e precisam ser recarregadas (segurar o toque).
 // - Cada arma é UMA só (vai numa mão de cada vez; as de 2 mãos ocupam as duas), com raridade,
-//   nível de melhoria e DURABILIDADE: cada golpe gasta 1 (até errando), cada tiro gasta muito.
-//   Sem durabilidade a arma QUEBRA: dá metade do dano e as de fogo não atiram. O Ferreiro conserta.
+//   nível de melhoria. Armas não gastam nem quebram (a durabilidade saiu na versão 0.20.13,
+//   decisão do dono).
 // - O jogador sempre tem os dois facões iniciais (um para cada mão).
 // - Arma nova: o Ferreiro forja (Facão do Capelobo: partes do chefe; as outras: sucata de latão).
 // - Melhoria: cada nível soma 10% do dano base. Custo do nível N: N sucatas de latão e,
@@ -27,10 +27,6 @@ export const RARIDADES = {
 };
 const AUMENTO_POR_NIVEL = 0.1; // 10% do dano base por nível de melhoria
 const NIVEL_QUE_PEDE_PARTE_RARA = 4;
-// Durabilidade [PROPOSTA, ajustar testando]
-export const GASTO_DE_DURABILIDADE_POR_GOLPE = 1; // cada golpe, até o que erra ou vai no ar
-export const DANO_DA_ARMA_QUEBRADA = 0.5; // quebrada: metade do dano
-const DURABILIDADE_POR_SUCATA_NO_CONSERTO = 75; // 1 sucata de latão conserta 75 pontos (conserto barato, decisão do dono)
 // Tipos de dano (GDD 9.6): cada golpe e cada tiro tem um
 export const TIPOS_DE_DANO = {
   cortante: { nome: 'Cortante', icone: '🗡️' },
@@ -42,8 +38,7 @@ export const TIPOS_DE_DANO = {
 // o Ferreiro precisa para forjar (null = não se forja). parteComum / parteRara: partes do chefe
 // usadas nas melhorias. maos: 1 ou 2. tipoDeDano: do golpe.
 // (as de 2 mãos gastam mais; a velocidade é a mesma, decisão do dono).
-// tiro (só armas de fogo, com a mira travada): dano (multiplica o da arma), tipoDeDano, gasto de
-// durabilidade, velocidade da bala, raio da área (0 = um alvo) e distância da boca do cano até o
+// tiro (só armas de fogo, com a mira travada): dano (multiplica o da arma), tipoDeDano, velocidade da bala, raio da área (0 = um alvo) e distância da boca do cano até o
 // corpo (de onde a bala sai). 1 tiro por carga (decisão do dono).
 // golpe: 'corte', 'coronhada', 'martelada' (de cima para baixo, como a coronhada) ou 'clava'
 // (as duas mãos por cima da cabeça).
@@ -56,72 +51,44 @@ export const TIPOS_DE_DANO = {
 export const TIPOS_DE_ARMA = {
   facao: {
     nome: 'Facão', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
-    maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 150, tiro: null,
+    maos: 1, tipoDeDano: 'cortante', tiro: null,
     golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
   },
   facaoDoCapelobo: {
     nome: 'Facão do Capelobo', icone: '🗡️', danoBase: 55,
     custoParaCriar: { garraDoCapelobo: 2 }, // o Pelo do Capelobo saiu do jogo (decisão do dono)
     parteComum: 'garraDoCapelobo', parteRara: null,
-    maos: 1, tipoDeDano: 'cortante', durabilidadeMaxima: 180, tiro: null,
+    maos: 1, tipoDeDano: 'cortante', tiro: null,
     golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
   },
   marteloFerradura: {
     nome: 'Martelo-ferradura', icone: '🔨', danoBase: 62,
     custoParaCriar: { ferraduraEmBrasa: 2, engrenagem: 2 }, parteComum: 'ferraduraEmBrasa', parteRara: null,
-    maos: 1, tipoDeDano: 'contundente', durabilidadeMaxima: 200, tiro: null,
+    maos: 1, tipoDeDano: 'contundente', tiro: null,
     golpe: 'martelada', lentidaoDoGolpe: 1.45, inclinacao: -0.35, abertura: 0.4,
   },
   espadao: {
     nome: 'Espadão', icone: '⚔️', danoBase: 70, custoParaCriar: { sucataDeLatao: 6 }, parteComum: null, parteRara: null,
-    maos: 2, tipoDeDano: 'cortante', durabilidadeMaxima: 160, tiro: null,
+    maos: 2, tipoDeDano: 'cortante', tiro: null,
     golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'horizontal', 'estocada'], inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
   },
   pistola: {
     nome: 'Pistola de pederneira', icone: '🔫', danoBase: 35, custoParaCriar: { sucataDeLatao: 4 }, parteComum: null, parteRara: null,
-    maos: 1, tipoDeDano: 'contundente', durabilidadeMaxima: 120,
-    tiro: { dano: 2.5, tipoDeDano: 'perfurante', gasto: 8, velocidade: 32, raioDaArea: 0, distanciaDaBoca: 1.0 },
+    maos: 1, tipoDeDano: 'contundente',
+    tiro: { dano: 2.5, tipoDeDano: 'perfurante', velocidade: 32, raioDaArea: 0, distanciaDaBoca: 1.0 },
     golpe: 'coronhada', inclinacao: 0, abertura: 0, giro: 0, escala: 1.4,
   },
   canhao: {
     nome: 'Canhão-tacape', icone: '💣', danoBase: 65, custoParaCriar: { sucataDeLatao: 8 }, parteComum: null, parteRara: null,
-    maos: 2, tipoDeDano: 'contundente', durabilidadeMaxima: 160,
-    tiro: { dano: 3, tipoDeDano: 'contundente', gasto: 16, velocidade: 20, raioDaArea: 2.2, distanciaDaBoca: 1.5 },
+    maos: 2, tipoDeDano: 'contundente',
+    tiro: { dano: 3, tipoDeDano: 'contundente', velocidade: 20, raioDaArea: 2.2, distanciaDaBoca: 1.5 },
     golpe: 'clava', inclinacao: -0.25, abertura: 0.1, giro: 0, deslocamentoNoCabo: 0,
   },
 };
 
-// ---------- Durabilidade ----------
-
-export function obterDurabilidadeMaxima(arma) {
-  return TIPOS_DE_ARMA[arma.tipo].durabilidadeMaxima;
-}
-
-// Durabilidade atual (saves antigos sem o campo contam como nova)
-export function obterDurabilidade(arma) {
-  return arma.durabilidade ?? obterDurabilidadeMaxima(arma);
-}
-
-export function estaQuebrada(arma) {
-  return obterDurabilidade(arma) <= 0;
-}
-
-// Gasta durabilidade (golpe ou tiro). Devolve true se a arma quebrou AGORA.
-export function gastarDurabilidade(arma, quantidade) {
-  const antes = obterDurabilidade(arma);
-  arma.durabilidade = Math.max(0, antes - quantidade);
-  return antes > 0 && arma.durabilidade <= 0;
-}
-
-// Sucatas de latão para consertar tudo o que falta (0 = está nova)
-export function calcularCustoDoConserto(arma) {
-  const falta = obterDurabilidadeMaxima(arma) - obterDurabilidade(arma);
-  return falta <= 0 ? 0 : Math.ceil(falta / DURABILIDADE_POR_SUCATA_NO_CONSERTO);
-}
-
-// Dano de um golpe agora (quebrada: metade)
+// Dano de um golpe agora
 export function calcularDanoAtual(arma) {
-  return Math.round(calcularDanoDaArma(arma) * (estaQuebrada(arma) ? DANO_DA_ARMA_QUEBRADA : 1));
+  return Math.round(calcularDanoDaArma(arma));
 }
 
 // Ex.: "🗡️ cortante · 2 mãos" ou "🔨 contundente · tiro 📌 perfurante"

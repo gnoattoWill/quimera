@@ -1,5 +1,5 @@
-// Mapa da Caatinga (etapa 20, GDD 13.1.4): ilha de 192 x 192 m (versão 0.20.12; 128 x 128 de 0.20.9 a
-// 0.20.11 e 64 x 64 antes), montada por mapaDeGrade.js a partir
+// Mapa da Caatinga (etapa 20, GDD 13.1.4): ilha de 128 x 128 m (desde a 0.20.9; 192 x 192 só na
+// 0.20.12 e 64 x 64 antes), montada por mapaDeGrade.js a partir
 // do desenho original (gradePadraoDaCaatinga.js) ou da cópia feita no editor de mapa.
 // O que é da Caatinga (céu quente, chão rachado, cachorros-do-mato, mandacarus, moinhos e
 // ruínas) vem da ficha do bioma (biomas.js).
@@ -15,7 +15,7 @@ export const MAPA_ORIGINAL_DA_CAATINGA = {
   temChefe: true,
   bioma: 'caatinga',
   pontosPermitidos: BIOMAS.caatinga.pontos,
-  versaoDoDesenho: 2, // versão 0.20.12: desenho novo (cópias do editor feitas no antigo não valem mais)
+  versaoDoDesenho: 3, // 0.20.12: desenho novo; 0.20.13: de volta a 128 (cópias do editor de desenhos antigos não valem mais)
 };
 
 export function criarMapaDaCaatinga() {

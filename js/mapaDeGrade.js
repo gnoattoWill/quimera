@@ -36,11 +36,12 @@ import { obterTexturasDoRelevo, obterTexturaDoChao } from './texturasDoRelevo.js
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
 import { lerMapa } from './mapasEditados.js';
-import { adicionarCeuDoBioma } from './ceu.js';
+import { adicionarCeuDeCores } from './ceu.js';
+import { criarNuvens } from './nuvens.js';
 import { criarAguaDoMapa } from './agua.js';
 import { criarCicloDoDia } from './cicloDoDia.js';
 
-// Céu: skybox do bioma (ceu.js); a neblina tem a cor do horizonte dele
+// Céu: degradê de cores do bioma (ceu.js) com nuvens em SVG (nuvens.js); a neblina tem a cor do horizonte dele
 const INICIO_DA_NEBLINA = 16;
 const FIM_DA_NEBLINA = 40;
 const ESPESSURA_DO_CONTORNO_DO_CENARIO = 0.04;
@@ -203,7 +204,9 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const intensidadesNormais = luzes.map((luz) => luz.intensity);
   // O mar em volta: sem relevo natural, faixas de cor lisa; com ele, vem junto com a água (agua.js)
   if (!relevoNatural) adicionarAguaEmVolta(cena, tamanhoDoMapa, bioma.paletaDoRelevo.aguaFunda, 0);
-  const ceu = adicionarCeuDoBioma(cena, bioma.ceu); // skybox (ceu.js). É uma ilha: sem paredes em volta
+  adicionarCeuDeCores(cena, bioma.ceu); // degradê (ceu.js). É uma ilha: sem paredes em volta
+  const nuvens = criarNuvens(bioma.ceu); // voam do horizonte na direção da tela
+  cena.add(...nuvens.malhas);
 
   // ----- Blocos da grade: relevo natural ou uma malha (e um contorno) por cor -----
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
@@ -238,7 +241,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   }
   let claridade = 1; // 1 = fora da caverna; diminui aos poucos dentro dela
   // Dia e noite de 3 minutos cada (versão 0.20.10): luzes, neblina, céu e água
-  const cicloDoDia = criarCicloDoDia(cena, ceu, agua);
+  const cicloDoDia = criarCicloDoDia(cena, nuvens, agua);
 
   // O terreno já vale (para colocar mobs e pontos de coleta na altura certa)
   definirTerreno(grade);
@@ -328,6 +331,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
       arvoresDoMapa?.reiniciar();
       decoracaoDoBioma?.reiniciar();
       agua?.reiniciar();
+      nuvens.reiniciar();
       cicloDoDia.reiniciar(); // a missão começa de manhã
       aplicarClaridade(1);
     },
@@ -335,6 +339,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
       decoracaoDoBioma?.atualizar(segundosDoQuadro); // rodas dos moinhos
       cicloDoDia.atualizar(segundosDoQuadro);
+      nuvens.atualizar(segundosDoQuadro);
       const claridadeDesejada = estaNaCaverna(posicaoDoJogador.x, posicaoDoJogador.z, posicaoDoJogador.y) ? CLARIDADE_DENTRO_DA_CAVERNA : 1;
       // A luz é refeita todo quadro (o ciclo do dia muda devagar o tempo todo)
       if (Math.abs(claridade - claridadeDesejada) < 0.002) aplicarClaridade(claridadeDesejada);

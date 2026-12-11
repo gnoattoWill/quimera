@@ -43,7 +43,7 @@ import { criarTocadorDeCutscene, criarCenaDaHarpiaTrazendo } from './cutscenes.j
 import { criarHarpia } from './harpia.js';
 import {
   contarTempoJogado, obterSaveAtual, obterArmasEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta,
-  usarEfeitosDaProximaMissao, guardarDurabilidadeDasArmas,
+  usarEfeitosDaProximaMissao,
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { tentarMostrarTutorial, aindaVaiVerTutorial } from './tutoriais.js';
@@ -51,7 +51,7 @@ import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_
 import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
 import { TREINO, naoTemObjetivo } from './missoes.js';
 import { criarMinimapa } from './minimapa.js';
-import { TIPOS_DE_ARMA, obterDurabilidade, obterDurabilidadeMaxima, estaQuebrada } from './armas.js';
+import { TIPOS_DE_ARMA } from './armas.js';
 import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
@@ -154,17 +154,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
   iconeDoEfeitoDeDano.textContent = ICONES_DOS_EFEITOS.dano;
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
-  // Armas no HUD: miniatura e barra de durabilidade de cada mão (arma de 2 mãos: uma só)
+  // Armas no HUD: miniatura e carga de cada mão (arma de 2 mãos: uma só)
   const armasNoHud = document.getElementById('armasNoHud');
   const espacosDasArmasNoHud = [];
   for (let i = 0; i < 2; i++) {
     const espaco = document.createElement('div');
     espaco.className = 'armaNoHud';
-    espaco.innerHTML = '<img alt=""><div class="barraDaDurabilidade"><div></div></div><div class="cargaDaArma"></div>';
+    espaco.innerHTML = '<img alt=""><div class="cargaDaArma"></div>';
     armasNoHud.append(espaco);
     espacosDasArmasNoHud.push({
-      espaco, imagem: espaco.querySelector('img'), preenchimento: espaco.querySelector('.barraDaDurabilidade div'),
-      carga: espaco.querySelector('.cargaDaArma'), arma: null, durabilidadeMostrada: -1, cargaMostrada: null,
+      espaco, imagem: espaco.querySelector('img'), carga: espaco.querySelector('.cargaDaArma'), arma: null, cargaMostrada: null,
     });
   }
 
@@ -576,7 +575,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     espacosDasArmasNoHud.forEach((espacoDaArma, indice) => {
       const arma = armasDiferentes[indice] || null;
       espacoDaArma.arma = arma;
-      espacoDaArma.durabilidadeMostrada = -1;
       espacoDaArma.cargaMostrada = null;
       espacoDaArma.espaco.hidden = !arma;
       // Armas de fogo: aparece "carregada" (bolinha) ou "segure" (precisa recarregar)
@@ -586,7 +584,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     atualizarArmasNoHud();
   }
 
-  // Barra de durabilidade e carga: só mexe no HTML quando o valor muda
+  // Carga das armas de fogo: só mexe no HTML quando o valor muda
   function atualizarArmasNoHud() {
     for (const espacoDaArma of espacosDasArmasNoHud) {
       const arma = espacoDaArma.arma;
@@ -597,11 +595,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         espacoDaArma.carga.textContent = estaCarregada ? '●' : 'segure';
         espacoDaArma.carga.classList.toggle('descarregada', !estaCarregada);
       }
-      const durabilidade = obterDurabilidade(arma);
-      if (durabilidade === espacoDaArma.durabilidadeMostrada) continue;
-      espacoDaArma.durabilidadeMostrada = durabilidade;
-      espacoDaArma.preenchimento.style.width = (durabilidade / obterDurabilidadeMaxima(arma)) * 100 + '%';
-      espacoDaArma.espaco.classList.toggle('quebrada', estaQuebrada(arma));
     }
   }
 
@@ -670,10 +663,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.aoPousarDoMergulho = ({ x, y, z }) => ondasDeImpacto.emitir(x, y, z);
     // Bala saindo: a tela pega uma bala livre e ela voa até o alvo
     combate.aoAtirar = (tiro) => lancarBala(tiro);
-    // Arma chegou a zero de durabilidade: aviso e o HUD fica vermelho
-    combate.aoQuebrarArma = (arma) => {
-      mostrarAvisoDeGesto(TIPOS_DE_ARMA[arma.tipo].nome + ' quebrou!');
-    };
   }
 
   return {
@@ -742,7 +731,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       estaAtiva = false;
       mostraDeItem.parar(jogador);
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
-      guardarDurabilidadeDasArmas(); // o desgaste das armas fica no save (GDD 9.7)
       for (const bala of balas) terminarBala(bala);
       respingosNaAgua.esconderTudo();
       ondasDeImpacto.esconderTudo();
