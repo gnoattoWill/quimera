@@ -36,7 +36,7 @@ const DADOS_DOS_NPCS = {
       'Um facão bem afiado vale mais que dez golpes tortos.',
       'Com a garra e o pelo do Capelobo eu forjo um facão de osso que corta qualquer coisa.',
       'Facões de chefe precisam de partes do mesmo chefe para melhorar.',
-      'Pistola e canhão dão um tiro e esvaziam. Deslize o dedo para baixo para recarregar! Vazios, a pistola dá coronhada e o canhão vira clava.',
+      'Toque para um golpe rápido; segure para um golpe forte. Arma boa é a que acerta!',
     ],
   },
   cozinheiro: {

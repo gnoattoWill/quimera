@@ -1,9 +1,9 @@
 // Armas (GDD 9.1 e 11). Antes eram as próprias mãos; hoje são:
-// - facões (1 mão, cortante); espadão (2 mãos, cortante);
-// - martelo-ferradura (1 mão, contundente): mais lento e mais forte que o facão (versão 0.20.1);
-// - pistola de pederneira (1 mão): carregada, ATIRA (perfurante); descarregada, coronhada (contundente);
-// - canhão-tacape (2 mãos): carregado, ATIRA uma bala que acerta em área; descarregado, golpe de
-//   clava gigante (contundente). As duas dão 1 tiro e são recarregadas deslizando para baixo.
+// - facões (1 mão); espadão (2 mãos);
+// - martelo-ferradura (1 mão): mais lento e mais forte que o facão (versão 0.20.1).
+// - Sem tipos de dano, sem sequência de golpes e sem armas de fogo (versão 0.20.21, decisão do
+//   dono): cada arma tem só o golpe fraco (toque) e o forte (segurar), ver combate.js. A pistola
+//   e o canhão saíram por enquanto (estão no histórico do git, versão 0.20.20).
 // - Cada arma é UMA só (vai numa mão de cada vez; as de 2 mãos ocupam as duas), com raridade,
 //   nível de melhoria. Armas não gastam nem quebram (a durabilidade saiu na versão 0.20.13,
 //   decisão do dono).
@@ -27,62 +27,32 @@ export const RARIDADES = {
 };
 const AUMENTO_POR_NIVEL = 0.1; // 10% do dano base por nível de melhoria
 const NIVEL_QUE_PEDE_PARTE_RARA = 4;
-// Tipos de dano (GDD 9.6): cada golpe e cada tiro tem um
-export const TIPOS_DE_DANO = {
-  cortante: { nome: 'Cortante', icone: '🗡️' },
-  perfurante: { nome: 'Perfurante', icone: '📌' },
-  contundente: { nome: 'Contundente', icone: '🔨' },
-};
-
 // Tipos de arma. icone: reserva da grade (os menus usam a miniatura 3D). custoParaCriar: o que
 // o Ferreiro precisa para forjar (null = não se forja). parteComum / parteRara: partes do chefe
-// usadas nas melhorias. maos: 1 ou 2. tipoDeDano: do golpe.
-// (as de 2 mãos gastam mais; a velocidade é a mesma, decisão do dono).
-// tiro (só armas de fogo, carregadas): dano (multiplica o da arma), tipoDeDano, velocidade da bala, raio da área (0 = um alvo) e distância da boca do cano até o
-// corpo (de onde a bala sai). 1 tiro por carga (decisão do dono).
-// golpe: 'corte', 'coronhada', 'martelada' (de cima para baixo, como a coronhada) ou 'clava'
-// (as duas mãos por cima da cabeça).
+// usadas nas melhorias. maos: 1 ou 2.
 // lentidaoDoGolpe: o golpe demora essa vez mais (martelo: 1,45 = 45% mais lento).
-// sequenciaDeGolpes (armas de corte): os golpes saem nessa ordem, um por toque (decisão do dono,
-// etapa 16.11): 'diagonal' e 'horizontal' (cortantes) e 'estocada' (perfurante).
-// inclinacao / abertura / giro / escala: como a arma fica na mão (ver criarModeloDaArma).
+// inclinacao / abertura: como a arma fica na mão (ver criarModeloDaArma).
 // deslocamentoNoCabo (2 mãos): quanto o modelo sobe para a mão direita ficar no alto do cabo
 // e a esquerda logo abaixo (ver PONTO_DA_SEGUNDA_MAO).
 export const TIPOS_DE_ARMA = {
   facao: {
     nome: 'Facão', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
-    maos: 1, tipoDeDano: 'cortante', tiro: null,
-    golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
+    maos: 1, inclinacao: -0.35, abertura: 0.4,
   },
   facaoDoCapelobo: {
     nome: 'Facão do Capelobo', icone: '🗡️', danoBase: 55,
     custoParaCriar: { garraDoCapelobo: 2 }, // o Pelo do Capelobo saiu do jogo (decisão do dono)
     parteComum: 'garraDoCapelobo', parteRara: null,
-    maos: 1, tipoDeDano: 'cortante', tiro: null,
-    golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'estocada'], inclinacao: -0.35, abertura: 0.4,
+    maos: 1, inclinacao: -0.35, abertura: 0.4,
   },
   marteloFerradura: {
     nome: 'Martelo-ferradura', icone: '🔨', danoBase: 62,
     custoParaCriar: { ferraduraEmBrasa: 2, engrenagem: 2 }, parteComum: 'ferraduraEmBrasa', parteRara: null,
-    maos: 1, tipoDeDano: 'contundente', tiro: null,
-    golpe: 'martelada', lentidaoDoGolpe: 1.45, inclinacao: -0.35, abertura: 0.4,
+    maos: 1, lentidaoDoGolpe: 1.45, inclinacao: -0.35, abertura: 0.4,
   },
   espadao: {
     nome: 'Espadão', icone: '⚔️', danoBase: 70, custoParaCriar: { sucataDeLatao: 6 }, parteComum: null, parteRara: null,
-    maos: 2, tipoDeDano: 'cortante', tiro: null,
-    golpe: 'corte', sequenciaDeGolpes: ['diagonal', 'horizontal', 'estocada'], inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
-  },
-  pistola: {
-    nome: 'Pistola de pederneira', icone: '🔫', danoBase: 35, custoParaCriar: { sucataDeLatao: 4 }, parteComum: null, parteRara: null,
-    maos: 1, tipoDeDano: 'contundente',
-    tiro: { dano: 2.5, tipoDeDano: 'perfurante', velocidade: 32, raioDaArea: 0, distanciaDaBoca: 1.0 },
-    golpe: 'coronhada', inclinacao: 0, abertura: 0, giro: 0, escala: 1.4,
-  },
-  canhao: {
-    nome: 'Canhão-tacape', icone: '💣', danoBase: 65, custoParaCriar: { sucataDeLatao: 8 }, parteComum: null, parteRara: null,
-    maos: 2, tipoDeDano: 'contundente',
-    tiro: { dano: 3, tipoDeDano: 'contundente', velocidade: 20, raioDaArea: 2.2, distanciaDaBoca: 1.5 },
-    golpe: 'clava', inclinacao: -0.25, abertura: 0.1, giro: 0, deslocamentoNoCabo: 0,
+    maos: 2, inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
   },
 };
 
@@ -91,12 +61,9 @@ export function calcularDanoAtual(arma) {
   return Math.round(calcularDanoDaArma(arma));
 }
 
-// Ex.: "🗡️ cortante · 2 mãos" ou "🔨 contundente · tiro 📌 perfurante"
+// Ex.: "1 mão" ou "2 mãos" (sem tipos de dano desde a versão 0.20.21)
 export function descreverArma(tipo) {
-  const regras = TIPOS_DE_ARMA[tipo];
-  const tipoDoTiro = regras.tiro && TIPOS_DE_DANO[regras.tiro.tipoDeDano];
-  return TIPOS_DE_DANO[regras.tipoDeDano].icone + ' ' + TIPOS_DE_DANO[regras.tipoDeDano].nome.toLowerCase() +
-    (regras.maos === 2 ? ' · 2 mãos' : '') + (tipoDoTiro ? ' · tiro ' + tipoDoTiro.icone + ' ' + tipoDoTiro.nome.toLowerCase() : '');
+  return TIPOS_DE_ARMA[tipo].maos === 2 ? '2 mãos' : '1 mão';
 }
 
 // Dano de um golpe com essa arma (dano base + raridade + melhorias)
@@ -146,7 +113,6 @@ const COR_DO_LATAO = 0xc8963a;
 const COR_DO_OSSO = 0xe8dcc0;
 const COR_DO_PELO = 0x5a4a3e;
 const COR_DO_FERRO = 0x3a3a44;
-const COR_DA_BOCA_DO_CANO = 0x0c0610;
 const COR_DA_BRASA = 0xff6a1a;
 const ESPESSURA_DA_LAMINA = 0.012;
 // Cada tipo tem inclinacao (radianos: a ponta vai para a frente) e abertura (a ponta vai
@@ -203,8 +169,7 @@ const criarFerraduraDoMartelo = () => criarTubo(Array.from({ length: 7 }, (_, i)
   const angulo = -2.3 + (i / 6) * 4.6;
   return [Math.sin(angulo) * 0.052, -0.44 + Math.cos(angulo) * 0.052, -0.136, 0.013];
 }), 4);
-// Tubo facetado que segue um caminho em 3D (para peças tortas: o cabo curvo da pistola, o cão,
-// os munhões do canhão). eixo: [[x, y, z, raio], ...]; cada anel fica de frente para o caminho.
+// Tubo facetado que segue um caminho em 3D (para peças tortas: a ferradura do martelo). eixo: [[x, y, z, raio], ...]; cada anel fica de frente para o caminho.
 // No fim, garante as faces viradas para fora (o contorno preto depende disso).
 const vetorDoEixo = new THREE.Vector3();
 const vetorDeReferencia = new THREE.Vector3();
@@ -262,82 +227,8 @@ function virarFacesParaFora(geometria) {
   geometria.computeVertexNormals();
 }
 
-// Pistola de pederneira do século XVII (decisão do dono: maior, sem baioneta).
-// Montada como a mão segura: o cano corre ao longo de -y (para a frente quando o braço mira)
-// por cima do punho (+z = para cima na mira); o cabo curvo desce pelo punho fechado e termina
-// num pomo de latão (usado na coronhada). Coronha de madeira por baixo do cano, cão e fuzil de
-// ferro atrás, guarda-mato de latão embaixo.
-const ALTURA_DO_CANO_DA_PISTOLA = 0.1;
-const criarCaboDaPistola = () => criarTubo([
-  [0, 0.0, 0.09, 0.03], [0, 0.03, 0.03, 0.027], [0, 0.055, -0.04, 0.025], [0, 0.07, -0.09, 0.027],
-]);
-const criarPomoDaPistola = () => criarTubo([
-  [0, 0.07, -0.085, 0.025], [0, 0.075, -0.105, 0.042], [0, 0.08, -0.135, 0.038], [0, 0.082, -0.15, 0.015],
-], 8);
-const criarCoronhaDaPistola = () => criarPecaPorAneis([
-  { y: 0.02, pontos: anelChanfrado(0.026, 0.03, 0.008, 0, 0.075) },
-  { y: -0.36, pontos: anelChanfrado(0.02, 0.022, 0.006, 0, 0.082) },
-  { y: -0.38, pontos: anelChanfrado(0.012, 0.012, 0.004, 0, 0.088) },
-]);
-const criarCanoDaPistola = () => criarPecaPorAneis([
-  { y: -0.47, pontos: anelRedondo(8, 0.02, 0.02).map(([x, z]) => [x, z + ALTURA_DO_CANO_DA_PISTOLA]) },
-  { y: 0.04, pontos: anelRedondo(8, 0.025, 0.025).map(([x, z]) => [x, z + ALTURA_DO_CANO_DA_PISTOLA]) },
-]);
-const criarBocaDaPistola = () => criarPecaPorAneis([
-  { y: -0.475, pontos: anelRedondo(8, 0.028, 0.028).map(([x, z]) => [x, z + ALTURA_DO_CANO_DA_PISTOLA]) },
-  { y: -0.44, pontos: anelRedondo(8, 0.026, 0.026).map(([x, z]) => [x, z + ALTURA_DO_CANO_DA_PISTOLA]) },
-]);
-const criarCaoDaPistola = () => criarTubo([
-  [0, 0.035, 0.115, 0.01], [0, 0.045, 0.15, 0.011], [0, 0.03, 0.175, 0.013], [0, 0.012, 0.172, 0.01],
-], 5);
-const criarFuzilDaPistola = () => criarTubo([[0, -0.005, 0.115, 0.012], [0, -0.012, 0.15, 0.01]], 5);
-const criarGuardaMato = () => criarTubo([
-  [0, -0.07, 0.055, 0.007], [0, -0.055, 0.005, 0.007], [0, -0.01, -0.01, 0.007], [0, 0.02, 0.03, 0.007],
-], 5, false);
-const criarGatilho = () => criarTubo([[0, -0.03, 0.055, 0.006], [0, -0.025, 0.015, 0.005]], 4);
-
-// Canhão de bronze do século XVII, sem cabo (decisão do dono): é um canhão normal, que o jogador
-// segura pela parte mais fina (o pescoço, logo atrás da boca) e usa como clava: a culatra grossa
-// e o cascavel (botão de trás) são a "cabeça" da clava. Montado com a boca em cima (+y, perto
-// do punho) e a culatra embaixo (-y). Reforços em anel e os munhões (pinos dos lados, onde o
-// canhão se apoiava na carreta). Para atirar, a animação vira o canhão (ver animacaoDoPersonagem.js).
-const RAIO_DA_BOCA_DO_CANHAO = 0.068;
-const ALTURA_DA_BOCA_DO_CANHAO = 0.19;
-const criarCorpoDoCanhao = () => criarPecaPorAneis([
-  { y: -1.17, pontos: anelRedondo(10, 0.03, 0.03) },
-  { y: -1.13, pontos: anelRedondo(10, 0.075, 0.075) },
-  { y: -1.09, pontos: anelRedondo(10, 0.045, 0.045) },
-  { y: -1.06, pontos: anelRedondo(10, 0.12, 0.12) },
-  { y: -1.02, pontos: anelRedondo(10, 0.155, 0.155) },
-  { y: -0.98, pontos: anelRedondo(10, 0.145, 0.145) },
-  { y: -0.6, pontos: anelRedondo(10, 0.12, 0.12) },
-  { y: -0.25, pontos: anelRedondo(10, 0.09, 0.09) },
-  { y: -0.05, pontos: anelRedondo(10, 0.078, 0.078) },
-  { y: 0.06, pontos: anelRedondo(10, 0.075, 0.075) },
-  { y: 0.11, pontos: anelRedondo(10, 0.1, 0.1) },
-  { y: 0.17, pontos: anelRedondo(10, 0.112, 0.112) },
-  { y: ALTURA_DA_BOCA_DO_CANHAO, pontos: anelRedondo(10, 0.1, 0.1) },
-]);
-const criarReforcoDoCanhao = (y, raio) => () => criarPecaPorAneis([
-  { y: y - 0.04, pontos: anelRedondo(10, raio, raio) },
-  { y, pontos: anelRedondo(10, raio, raio) },
-]);
-const REFORCOS_DO_CANHAO = [[-0.9, 0.155], [-0.6, 0.13], [-0.28, 0.1]];
-const criarMunhoes = () => criarTubo([[-0.2, -0.62, 0, 0.04], [0.2, -0.62, 0, 0.04]], 6);
-const criarBocaDoCanhao = () => criarPecaPorAneis([
-  { y: ALTURA_DA_BOCA_DO_CANHAO + 0.001, pontos: anelRedondo(10, RAIO_DA_BOCA_DO_CANHAO, RAIO_DA_BOCA_DO_CANHAO) },
-  { y: ALTURA_DA_BOCA_DO_CANHAO + 0.002, pontos: anelRedondo(10, RAIO_DA_BOCA_DO_CANHAO, RAIO_DA_BOCA_DO_CANHAO) },
-]);
-const COR_DO_BRONZE = 0xb8783a;
-const COR_DO_BRONZE_ESCURO = 0x7e4e24;
 // Onde a mão esquerda segura as armas de 2 mãos (no cabo, logo abaixo da direita)
 const PONTO_DA_SEGUNDA_MAO = new THREE.Vector3(0, -0.13, 0);
-// Boca do cano (de onde sai a bala e onde a vareta entra na recarga), no espaço das peças
-const PONTOS_DA_BOCA = {
-  pistola: new THREE.Vector3(0, -0.475, ALTURA_DO_CANO_DA_PISTOLA),
-  canhao: new THREE.Vector3(0, ALTURA_DA_BOCA_DO_CANHAO, 0),
-};
-
 // Modelo do facão (já girado), para pôr na mão. lado: 'direita' ou 'esquerda' (o fio vira para fora)
 export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
   const facao = new THREE.Group();
@@ -345,28 +236,6 @@ export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
     adicionarPecaComContorno(facao, 'espadao-lamina', criarLaminaDoEspadao, obterMaterial(COR_DA_LAMINA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'espadao-cabo', criarCaboDoEspadao, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'espadao-guarda2', criarGuardaDoEspadao, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-  } else if (tipo === 'pistola') {
-    const madeira = obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes);
-    const latao = obterMaterial(COR_DO_LATAO, opcoes);
-    const ferro = obterMaterial(COR_DO_FERRO, opcoes);
-    adicionarPecaComContorno(facao, 'pistola-cabo', criarCaboDaPistola, madeira, opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'pistola-pomo', criarPomoDaPistola, latao, opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'pistola-coronha', criarCoronhaDaPistola, madeira, opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'pistola-cano', criarCanoDaPistola, ferro, opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'pistola-boca', criarBocaDaPistola, latao, opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'pistola-cao', criarCaoDaPistola, ferro, opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'pistola-fuzil', criarFuzilDaPistola, ferro, opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'pistola-guardaMato', criarGuardaMato, latao, opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'pistola-gatilho', criarGatilho, ferro, opcoes, 0);
-  } else if (tipo === 'canhao') {
-    const bronze = obterMaterial(COR_DO_BRONZE, opcoes);
-    const bronzeEscuro = obterMaterial(COR_DO_BRONZE_ESCURO, opcoes);
-    adicionarPecaComContorno(facao, 'canhao-corpo', criarCorpoDoCanhao, bronze, opcoes, CONTORNO_DOS_DETALHES);
-    for (const [y, raio] of REFORCOS_DO_CANHAO) {
-      adicionarPecaComContorno(facao, 'canhao-reforco' + y, criarReforcoDoCanhao(y, raio), bronzeEscuro, opcoes, CONTORNO_DOS_DETALHES);
-    }
-    adicionarPecaComContorno(facao, 'canhao-munhoes', criarMunhoes, bronzeEscuro, opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'canhao-boca', criarBocaDoCanhao, obterMaterial(COR_DA_BOCA_DO_CANO, opcoes), opcoes, 0);
   } else if (tipo === 'marteloFerradura') {
     adicionarPecaComContorno(facao, 'martelo-cabo', criarCaboDoMartelo, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'martelo-anel', criarGuarda, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
@@ -390,14 +259,11 @@ export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
   // Armas de 2 mãos sobem no cabo: a mão direita fica no alto e a esquerda logo abaixo
   if (regras.deslocamentoNoCabo) for (const peca of facao.children) peca.position.y += regras.deslocamentoNoCabo;
   // Fio (-z da montagem) para fora: a mão direita fica em -x, a esquerda em +x. Ponta para baixo e à frente.
-  // giro 0 (pistola, canhão): o que fica em +z na montagem fica para cima quando o braço mira.
-  const giro = regras.giro ?? Math.PI / 2;
-  // As peças ficam num grupo próprio (a animação mexe nele: o canhão vira para atirar)
+  const giro = Math.PI / 2;
+  // As peças ficam num grupo próprio (a animação mexe nele: arma de 2 mãos no ombro)
   const pecas = facao;
   juntarPecasParadas(pecas); // as peças da arma viram poucas (menos pedidos de desenho)
-  pecas.scale.setScalar(regras.escala ?? 1);
   if (regras.maos === 2) pecas.userData.pontoDaSegundaMao = PONTO_DA_SEGUNDA_MAO.clone();
-  if (PONTOS_DA_BOCA[tipo]) pecas.userData.pontoDaBoca = PONTOS_DA_BOCA[tipo];
   const girada = new THREE.Group();
   girada.rotation.set(regras.inclinacao, lado === 'direita' ? giro : -giro, 0);
   girada.add(pecas);

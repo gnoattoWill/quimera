@@ -5,7 +5,7 @@
 // Escalar e destruir (decisão do dono, versão 0.19.10):
 // - o tronco é uma coluna invisível de 1 x 1 m (o quadradinho da grade, terreno.js): agarra
 //   igual a uma parede, sobe e fica em pé em cima da copa;
-// - 3 acertos do jogador (golpe, pesado, mergulho ou tiro) ou 1 de qualquer ataque do chefe
+// - 3 acertos do jogador (golpe, pesado ou mergulho) ou 1 de qualquer ataque do chefe
 //   derrubam a árvore: ela tomba NA DIREÇÃO DO GOLPE (para longe de quem bateu), fica um pouco
 //   deitada no chão e some, deixando um toco baixo (dá para passar por cima). Quem estava nela
 //   cai. Todas voltam ao entrar de novo no mapa.

@@ -54,12 +54,9 @@ const REGRAS_DO_CAPELOBO = {
   distanciaMinimaDoJogador: 1.5,
   // Couro grosso: fora da janela de vulnerabilidade leva só metade do dano
   proporcaoDoDanoProtegido: 0.5,
-  // Tipos de dano (GDD 9.6): pelo grosso resiste a corte, pancada atravessa [PROPOSTA]
-  fraquezas: { cortante: 0.75, perfurante: 1, contundente: 1.3 },
   pausaEntreAtaques: 0.5, // segundos andando antes de poder atacar de novo
   vidaPerdidaComTodosOsMachucados: 0.85, // perdeu 85%: todos os machucados à mostra
 };
-const PERFURANTE_ATRAVESSA_A_PROTECAO = 0.5; // perfurante: ignora metade da proteção do couro
 
 // ---------- Escolha do ataque pela posição do jogador ----------
 // Zona: frente (até 50° da frente dele), trás (mais de 130°) ou lado (o resto).
@@ -161,12 +158,11 @@ const PROPORCAO_DE_VIDA_OFEGANTE = 0.15;
 const INTERVALO_DO_BAFO_DA_VIDA_BAIXA = 0.5; // segundos entre uma fumacinha e outra
 
 // ---------- Partes do corpo (partesDoChefe.js) ----------
-// Cada parte quebra uma vez só. rabo: só dano cortante corta o rabo.
+// Cada parte quebra uma vez só. O rabo não quebra mais (versão 0.20.21, decisão do dono).
 const REGRAS_DAS_PARTES = {
   cabeca: { danoParaQuebrar: 260 }, // o anel de latão do focinho cai
   pataDireita: { danoParaQuebrar: 220 }, // a garra do meio quebra
   pataEsquerda: { danoParaQuebrar: 220 },
-  rabo: { danoParaQuebrar: 200, tipoQueQuebra: 'cortante' }, // o rabo fica curto
 };
 const TREMOR_DA_PARTE_QUEBRANDO = 0.3;
 const GARRAS_POR_PARTE_QUEBRADA = 1; // cada parte quebrada rende +1 garra no fim da luta
@@ -251,12 +247,12 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     aoSerDerrotado: null, // a tela coloca aqui: mostrar o aviso de vitória
 
     // Chamado pelo combate (mesma forma dos bonecos e mobs)
-    // tipoDeDano: multiplica pelas fraquezas. Perfurante atravessa metade da proteção do couro.
-    receberGolpe(dano, frenteX, frenteZ, forca = 0, tipoDeDano = 'cortante') {
+    // forca: 0 (golpe fraco) a 1 (golpe forte): só o tranco visual muda.
+    // Sem tipos de dano nem fraquezas (versão 0.20.21, decisão do dono): todo golpe vale o dano normal.
+    receberGolpe(dano, frenteX, frenteZ, forca = 0) {
       if (!chefe.podeSerAcertado) return;
-      let protecao = chefe.estado.ehVulneravel ? 1 : regras.proporcaoDoDanoProtegido;
-      if (tipoDeDano === 'perfurante') protecao += (1 - protecao) * PERFURANTE_ATRAVESSA_A_PROTECAO;
-      const danoReal = Math.round(dano * protecao * (regras.fraquezas[tipoDeDano] ?? 1));
+      const protecao = chefe.estado.ehVulneravel ? 1 : regras.proporcaoDoDanoProtegido;
+      const danoReal = Math.round(dano * protecao);
       chefe.vida -= danoReal;
       chefe.tranco = 0.6 + 0.4 * forca;
       atualizarMachucados(chefe, machucados);
@@ -266,7 +262,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       const nomeDaParte = acharParteAtingida(chefe.angulo, frenteX, frenteZ, COSSENO_DA_FRENTE, COSSENO_DE_TRAS);
       // Chefe sem aquela parte (ex.: os gigantes não têm partes que quebram): nada quebra
       const parte = chefe.partesDoCorpo[nomeDaParte];
-      const quebrou = parte && registrarDanoNaParte(parte, danoReal, tipoDeDano, ficha.regrasDasPartes[nomeDaParte]);
+      const quebrou = parte && registrarDanoNaParte(parte, danoReal, ficha.regrasDasPartes[nomeDaParte]);
       if (quebrou) {
         mostrarParteQuebrada(nomeDaParte, true);
         chefe.tremorPendente = TREMOR_DA_PARTE_QUEBRANDO;

@@ -593,52 +593,6 @@ html, body {
   filter: drop-shadow(2px 2px 0 #0c0610);
 }
 
-/* Estrela de impacto: duas estrelas sobrepostas (preta por fora, amarela por dentro) */
-.arranhao {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  animation: sumirArranhao 0.3s ease-out forwards;
-}
-
-/* Esquerda: os riscos vão para o outro lado */
-.arranhao.espelhado {
-  transform: translate(-50%, -50%) scaleX(-1);
-}
-
-/* O risco: faixa branca grossa com borda preta, fina nas pontas, desenhada de cima para baixo */
-.arranhao .risco {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  width: 100%;
-  height: 14px;
-  margin-top: -7px;
-  background: #0c0610;
-  clip-path: polygon(0% 50%, 20% 0%, 85% 15%, 100% 50%, 85% 85%, 20% 100%);
-  transform-origin: 100% 50%;
-  animation: riscarArranhao 0.08s ease-out both;
-}
-
-.arranhao .risco::after {
-  content: '';
-  position: absolute;
-  inset: 3px 6px;
-  background: #fff4d6;
-  clip-path: inherit;
-}
-
-/* Corte de facão: um risco só, mais longo, na diagonal */
-.arranhao .risco { transform: scaleX(1.35) rotate(-50deg); height: 18px; margin-top: -9px; }
-
-@keyframes riscarArranhao {
-  from { clip-path: polygon(100% 50%, 100% 50%, 100% 50%, 100% 50%, 100% 50%, 100% 50%); }
-}
-
-@keyframes sumirArranhao {
-  0%, 60% { opacity: 1; }
-  to { opacity: 0; }
-}
-
 #avisoDeVitoria {
   position: absolute;
   /* Preso pela base da primeira linha: com duas linhas, cresce para cima (a contagem fica embaixo) */
@@ -659,13 +613,6 @@ html, body {
 
 @keyframes entrarVitoria {
   from { transform: scale(2.2); opacity: 0; }
-}
-
-/* Camada das marcas dos golpes (corte, furo, POW, BUM) */
-#numerosDeDano {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
 }
 
 /* ---------- HUB em lugares ---------- */
@@ -1206,47 +1153,6 @@ html, body {
 
 #objetivoDaMissao.cumprida {
   background: #3dff8a;
-}
-
-/* Número do sangramento (cortante) */
-
-/* ---------- Marcas de impacto por tipo de dano (GDD 9.6) ---------- */
-.marcaDeImpacto {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font: 900 30px sans-serif;
-  -webkit-text-stroke: 3px #0c0610;
-  paint-order: stroke fill;
-  animation: aparecerMarcaDeImpacto 0.35s ease-out forwards;
-}
-
-/* Perfurante: furo redondo escuro com borda clara */
-.marcaDeImpacto.furo {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: radial-gradient(circle, #0c0610 35%, #fff4d6 40%, #fff4d6 55%, #0c0610 60%, transparent 65%);
-}
-
-/* Contundente: "POW!" amarelo */
-.marcaDeImpacto.pancada { color: #ffd23a; }
-
-/* Clarão do tiro na boca da arma */
-.marcaDeImpacto.claraoDoTiro {
-  width: 40px;
-  height: 40px;
-  background: #fff0a0;
-  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-  animation-duration: 0.12s;
-}
-
-/* Bala de canhão explodindo: "BUM!" laranja maior */
-.marcaDeImpacto.explosao { font-size: 40px; color: #ff8a2a; }
-
-@keyframes aparecerMarcaDeImpacto {
-  from { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
-  60% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
-  to { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
 }
 
 /* Aviso quando o jogo não carrega (ver o carregador no index.html) */

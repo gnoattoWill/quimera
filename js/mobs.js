@@ -59,9 +59,6 @@ const REGRAS_DA_SERIEMA = {
   alcanceDoChute: 1.4,
   avancoDoChute: 0.5,
   carnesNoCorpo: [1, 2], // mínimo e máximo de carne crua no corpo
-  // Tipos de dano (GDD 9.6): ave leve, de penas finas. 1 = normal, mais = fraca, menos = resiste [PROPOSTA]
-  fraquezas: { cortante: 1, perfurante: 1.25, contundente: 1 },
-  tempoAtordoadaComPancada: 0.8, // golpe contundente atordoa mais
 };
 // Cachorro-do-mato [PROPOSTA]: mais rápido e com um bote mais comprido que a bicada da seriema,
 // mas avisa do mesmo jeito (abaixa a frente e mostra os dentes). Pelo grosso: resiste um pouco
@@ -81,7 +78,6 @@ const REGRAS_DO_CACHORRO_DO_MATO = {
   tempoDaBicada: 0.24,
   tempoDeRecuperar: 0.7,
   raio: 0.4,
-  fraquezas: { cortante: 1.25, perfurante: 1, contundente: 0.85 },
   ataqueExtra: 'corrida',
   chanceDoAtaqueExtra: 0.4, // por segundo, na distância certa
   recargaDoAtaqueExtra: 5,
@@ -204,7 +200,7 @@ function criarMob(tipo, x, z, y, opcoes) {
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
 
-    tempoAtordoada: regras.tempoAtordoada, // muda com o tipo de dano do golpe
+    tempoAtordoada: regras.tempoAtordoada,
 
     // Golpe num mob que está no ar: quica e continua lá em cima (o pesado não lança mais
     // ninguém desde a versão 0.20.15).
@@ -216,14 +212,13 @@ function criarMob(tipo, x, z, y, opcoes) {
       return estaNoAr(mob.modelo.position);
     },
 
-    // Chamado pelo combate (mesma forma dos bonecos). tipoDeDano: 'cortante', 'perfurante' ou
-    // 'contundente' (multiplica pelas fraquezas; a pancada atordoa mais).
-    receberGolpe(dano, frenteX, frenteZ, forca = 0, tipoDeDano = 'cortante') {
+    // Chamado pelo combate (mesma forma dos bonecos). Sem tipos de dano nem fraquezas
+    // (versão 0.20.21, decisão do dono): todo golpe tira o dano normal.
+    receberGolpe(dano) {
       if (!mob.podeSerAcertado) return;
-      const danoReal = Math.round(dano * (mob.regras.fraquezas[tipoDeDano] ?? 1));
+      const danoReal = Math.round(dano);
       mob.vida -= danoReal;
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
-      mob.tempoAtordoada = tipoDeDano === 'contundente' ? mob.regras.tempoAtordoadaComPancada : mob.regras.tempoAtordoada;
       mob.aoLevarGolpe?.(danoReal, mob);
       mudarDeEstado(mob, mob.vida <= 0 ? estadoMorrendo : estadoAtordoado);
     },

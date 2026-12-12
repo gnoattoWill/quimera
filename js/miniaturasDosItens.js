@@ -9,7 +9,7 @@ import { criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaMula } from './mula.js';
 import { criarModeloDoCachorroDoMato } from './cachorroDoMato.js';
 import { criarModeloDaSeriema } from './seriema.js';
-import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
+import { criarModeloDaArma } from './armas.js';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 
@@ -51,8 +51,6 @@ function criarModeloDaArmaDeitada(tipo) {
   const deitada = new THREE.Group();
   deitada.rotation.z = 0.9;
   const arma = criarModeloDaArma(tipo, OPCOES);
-  // Pistola e canhão são montados com o "para cima" em +z: vira de lado para mostrar o perfil
-  if (TIPOS_DE_ARMA[tipo].giro === 0) arma.rotation.y = -Math.PI / 2;
   deitada.add(arma);
   modelo.add(deitada);
   return modelo;

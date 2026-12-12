@@ -16,15 +16,15 @@
 // chefe (ou null) e,
 // se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
-// - toque rápido = golpe (mãos se revezando); segurar = ataque pesado;
-// - deslizar para cima = pular; para baixo = no ar, mergulho; no chão, recarregar (versão 0.20.14);
+// - toque rápido = golpe fraco (mãos se revezando); segurar = golpe forte;
+// - deslizar para cima = pular (no chão); para baixo = mergulho (no ar); no chão não faz nada
+//   (versão 0.20.21: a pistola e o canhão saíram e não há mais o que recarregar);
 // - arrastar = andar; pinça = zoom.
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono). No lugar, o
 // contador do combo; e com um chefe perto a câmera mostra os dois juntos.
 // Itens (GDD 10.2): não se usa item na missão. Os itens consumidos com o Cozinheiro no HUB
 // ligam os efeitos no começo da missão (o treino não usa nem gasta os efeitos).
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
-import * as THREE from 'three';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
 import { criarMapaDaCaatinga } from './mapaDaCaatinga.js';
@@ -38,7 +38,6 @@ import {
   criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, definirAproximacaoDoCombo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
 import { joystick } from './entrada.js';
-import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
 import { escurecerTela, clarearTela } from './telaPreta.js';
 import { criarTocadorDeCutscene, criarCenaDaHarpiaTrazendo } from './cutscenes.js';
 import { criarHarpia } from './harpia.js';
@@ -56,27 +55,10 @@ import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade,
   tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, TEMPO_PARA_PERDER_O_COMBO, ligarEfeitosDosItens, medirVidaDeBase,
-  equiparArmasNoCombate, acertarTiro, recarregarArmas, tentarAtaquePesado,
+  equiparArmasNoCombate, tentarAtaquePesado,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
-const DURACAO_DO_ARRANHAO = 300; // milissegundos
-const TAMANHO_DO_ARRANHAO = 100; // pixels
-const DURACAO_DA_MARCA_DE_IMPACTO = 350; // milissegundos (furo, pancada, clarão, explosão)
-// Avisos de deslizar para baixo no chão (recarga)
-const AVISOS_DA_RECARGA = {
-  recarregou: 'Recarregou!',
-  jaCarregada: 'Já está carregada',
-  semArmaDeFogo: 'Sem arma de fogo',
-};
-// Balas (pistola e canhão): poucas, criadas uma vez e reaproveitadas
-const QUANTIDADE_DE_BALAS = 6;
-const ALTURA_DA_BALA = 1.1; // metros acima do chão
-const TEMPO_MAXIMO_DA_BALA = 2; // segundos: some se não chegar (alvo morreu, etc.)
-const DISTANCIA_PARA_ACERTAR_A_BALA = 0.35; // metros (somados ao raio do alvo)
-const GEOMETRIA_DA_BALA = new THREE.IcosahedronGeometry(0.07, 0);
-const GEOMETRIA_DA_BALA_DE_CANHAO = new THREE.IcosahedronGeometry(0.18, 0);
-const MATERIAL_DA_BALA = new THREE.MeshBasicMaterial({ color: 0x2a2030 });
 // Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
 // Combo (versão 0.20.16, decisão do dono): a câmera chega até 30% mais perto, no máximo com
 // 30 golpes; o número cinza do combo que acabou fica um instante na tela
@@ -134,7 +116,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const mostraDeItem = criarMostraDeItem(); // animação de mostrar o item ganho (mostrarItem.js)
   let combate = criarEstadoDeCombate();
   let estaAtiva = false;
-  const pontoNaTela = new THREE.Vector3();
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
@@ -155,7 +136,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let deslizesParaBaixoSeguidos = 0;
   let momentoDoUltimoDeslizeParaBaixo = 0;
   let chefeEnquadrado = null; // chefe que a câmera está mostrando junto com o personagem
-  const camadaDosNumeros = document.getElementById('numerosDeDano');
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
   // Quem apanha dos golpes: bonecos de treino, mobs, chefe, pontos de coleta, árvores e corpos
@@ -174,14 +154,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
   iconeDoEfeitoDeDano.textContent = ICONES_DOS_EFEITOS.dano;
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
-  // Balas voando (pool: as mesmas 6 malhas a missão toda, sem criar nada no loop)
-  const balas = [];
-  for (let i = 0; i < QUANTIDADE_DE_BALAS; i++) {
-    const malha = new THREE.Mesh(GEOMETRIA_DA_BALA, MATERIAL_DA_BALA);
-    malha.visible = false;
-    balas.push({ malha, estaVoando: false, tempo: 0, tiro: null });
-  }
-  let cenaDasBalas = null;
   // Partículas (os anéis de quem pisa na água rasa são desenhados pela própria água: agua.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   const respingosNaAgua = criarRespingosNaAgua(); // splash que sobe a cada pisada na água rasa
@@ -495,52 +467,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
 
-  function lancarBala(tiro) {
-    const bala = balas.find((cadaBala) => !cadaBala.estaVoando);
-    if (!bala) {
-      acertarTiro(combate, tiro, alvosDosGolpes, tiro.alvo.x, tiro.alvo.z); // sem bala livre: acerta na hora
-      return;
-    }
-    bala.estaVoando = true;
-    bala.tempo = 0;
-    bala.tiro = tiro;
-    bala.malha.geometry = tiro.ehCanhao ? GEOMETRIA_DA_BALA_DE_CANHAO : GEOMETRIA_DA_BALA;
-    bala.malha.position.set(tiro.deX, jogador.modelo.position.y + ALTURA_DA_BALA, tiro.deZ);
-    bala.malha.visible = true;
-  }
-
-  // Cada bala persegue o seu alvo; chegando perto, acerta (no canhão, explode em área)
-  function atualizarBalas(segundosDoQuadro) {
-    for (const bala of balas) {
-      if (!bala.estaVoando) continue;
-      const tiro = bala.tiro;
-      const posicao = bala.malha.position;
-      const distanciaX = tiro.alvo.x - posicao.x;
-      const distanciaZ = tiro.alvo.z - posicao.z;
-      const distancia = Math.hypot(distanciaX, distanciaZ);
-      const passo = tiro.velocidade * segundosDoQuadro;
-      bala.tempo += segundosDoQuadro;
-      if (distancia <= passo + DISTANCIA_PARA_ACERTAR_A_BALA + (tiro.alvo.raio || 0) * 0.5) {
-        terminarBala(bala);
-        acertarTiro(combate, tiro, alvosDosGolpes, posicao.x + distanciaX * 0.7, posicao.z + distanciaZ * 0.7);
-      } else if (bala.tempo > TEMPO_MAXIMO_DA_BALA) {
-        terminarBala(bala);
-      } else {
-        posicao.x += (distanciaX / distancia) * passo;
-        posicao.z += (distanciaZ / distancia) * passo;
-        // Sobe ou desce aos poucos até a altura do alvo (planaltos)
-        const alturaDoAlvo = (tiro.alvo.modelo ? tiro.alvo.modelo.position.y : obterAlturaDoChao(tiro.alvo.x, tiro.alvo.z, jogador.modelo.position.y)) + ALTURA_DA_BALA;
-        posicao.y += (alturaDoAlvo - posicao.y) * Math.min(1, passo / distancia);
-      }
-    }
-  }
-
-  function terminarBala(bala) {
-    bala.estaVoando = false;
-    bala.malha.visible = false;
-    bala.tiro = null;
-  }
-
   // Quem anda na água rasa deixa um anel a cada passo (conta a distância andada desde o último);
   // quem cai nela (pulo, mergulho, arremessado) faz um respingo grande e um anel maior
   function verificarPisada(posicao, registro) {
@@ -603,16 +529,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     }
   }
 
-  // Coloca as balas na cena do mapa atual (cada mapa tem a sua cena)
-  function colocarBalasNaCena(cena) {
-    for (const bala of balas) {
-      terminarBala(bala);
-      if (cenaDasBalas) cenaDasBalas.remove(bala.malha);
-      cena.add(bala.malha);
-    }
-    cenaDasBalas = cena;
-  }
-
   // Chefe que a câmera deve enquadrar junto com o personagem: o ativo e de pé mais perto,
   // até DISTANCIA_PARA_ENQUADRAR_O_CHEFE; o que já está enquadrado só sai a partir de
   // DISTANCIA_PARA_SOLTAR_O_CHEFE (para a câmera não ficar indo e voltando na beirada).
@@ -633,47 +549,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return maisPerto;
   }
 
-  // Marca do corte de facão (1 risco, estilo quadrinho) no ponto do golpe.
-  // A mão direita corta de cima à direita para baixo à esquerda; a esquerda, espelhado.
-  function mostrarArranhao(x, z, lado) {
-    pontoNaTela.set(x, obterAlturaDoChao(x, z, jogador.modelo.position.y) + 1.15, z).project(camera);
-    const arranhao = document.createElement('div');
-    arranhao.className = 'arranhao' + (lado === 'esquerda' ? ' espelhado' : '');
-    arranhao.style.width = TAMANHO_DO_ARRANHAO + 'px';
-    arranhao.style.height = TAMANHO_DO_ARRANHAO + 'px';
-    arranhao.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
-    arranhao.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
-    arranhao.innerHTML = '<div class="risco"></div>'; // corte de facão: um risco só
-    camadaDosNumeros.appendChild(arranhao);
-    setTimeout(() => arranhao.remove(), DURACAO_DO_ARRANHAO);
-  }
-
-  // Marca de impacto por tipo (GDD 9.6): furo (perfurante), "POW!" (contundente),
-  // clarão na boca da arma (disparo) e "BUM!" (bala de canhão explodindo)
-  function mostrarMarcaDeImpacto(x, z, classe, texto) {
-    pontoNaTela.set(x, obterAlturaDoChao(x, z, jogador.modelo.position.y) + 1.15, z).project(camera);
-    const marca = document.createElement('div');
-    marca.className = 'marcaDeImpacto ' + classe;
-    marca.textContent = texto;
-    marca.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
-    marca.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
-    camadaDosNumeros.appendChild(marca);
-    setTimeout(() => marca.remove(), DURACAO_DA_MARCA_DE_IMPACTO);
-  }
-
   function prepararEfeitosDeImpacto() {
-    combate.aoImpactar = ({ x, z, tremor, lado, tipoDeDano, ehDoTiro }) => {
-      if (tipoDeDano === 'disparo') mostrarMarcaDeImpacto(x, z, 'claraoDoTiro', '');
-      else if (ehDoTiro && tipoDeDano === 'contundente') mostrarMarcaDeImpacto(x, z, 'explosao', 'BUM!');
-      else if (tipoDeDano === 'perfurante') mostrarMarcaDeImpacto(x, z, 'furo', '');
-      else if (tipoDeDano === 'contundente' || tipoDeDano === 'mergulho') mostrarMarcaDeImpacto(x, z, 'pancada', 'POW!');
-      else mostrarArranhao(x, z, lado);
-      tremerCamera(tremor);
-    };
+    // Acerto: só o tremor da câmera (as marcas de corte, furo, "POW!" e "BUM!" saíram na
+    // versão 0.20.21, decisão do dono; a pausa de impacto o combate já liga sozinho)
+    combate.aoImpactar = ({ tremor }) => tremerCamera(tremor);
     // Ataque aéreo bateu no chão: onda de poeira
     combate.aoPousarDoMergulho = ({ x, y, z }) => ondasDeImpacto.emitir(x, y, z);
-    // Bala saindo: a tela pega uma bala livre e ela voa até o alvo
-    combate.aoAtirar = (tiro) => lancarBala(tiro);
   }
 
   return {
@@ -705,7 +586,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       combate = criarEstadoDeCombate();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
-      colocarBalasNaCena(mapa.cena);
       respingosNaAgua.colocarNaCena(mapa.cena);
       ondasDeImpacto.colocarNaCena(mapa.cena);
       pararEscalada(jogador, combate);
@@ -742,7 +622,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       estaAtiva = false;
       mostraDeItem.parar(jogador);
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
-      for (const bala of balas) terminarBala(bala);
       respingosNaAgua.esconderTudo();
       ondasDeImpacto.esconderTudo();
       coleta = {};
@@ -750,7 +629,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
       hud.hidden = true;
-      camadaDosNumeros.replaceChildren();
       jogador.modelo.visible = true;
       contadorDoCombo.hidden = true;
       golpesDoComboMostrados = -1;
@@ -858,7 +736,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)
       mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem));
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
-      atualizarBalas(segundosDesdeUltimoQuadro);
       atualizarParticulas(segundosDoQuadro);
       atualizarHud(segundosDoQuadro);
       verificarTutoriaisDaMissao();
@@ -872,17 +749,15 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       tentarAtacar(combate, jogador);
     },
-    // Deslizar (decisão do dono, versão 0.20.14): para cima pula; para baixo, no ar, mergulha
-    // e, no chão, recarrega a pistola e o canhão. 5 para baixo seguidos: pergunta se volta ao HUB.
+    // Deslizar (decisão do dono): para cima pula (só no chão); para baixo mergulha (só no ar).
+    // Deslizar para baixo no chão não faz nada (versão 0.20.21). 5 para baixo seguidos, no chão
+    // ou no ar: pergunta se volta ao HUB.
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
       if (nomeDaDirecao !== 'baixo') deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       if (nomeDaDirecao === 'baixo' && contarDeslizeParaBaixo()) return;
       if (nomeDaDirecao === 'cima') tentarPular(combate, jogador);
-      else if (nomeDaDirecao === 'baixo' && !tentarMergulho(combate, jogador) && !estaNoAr(jogador.modelo.position)) {
-        const resultado = recarregarArmas(combate);
-        mostrarAvisoDeGesto(AVISOS_DA_RECARGA[resultado]);
-      }
+      else if (nomeDaDirecao === 'baixo') tentarMergulho(combate, jogador);
     },
     // Segurar o dedo parado (decisão do dono): ataque pesado (GDD 5.2)
     aoSegurar() {

@@ -34,7 +34,6 @@ const REGRAS_DA_SERIEMA_GIGANTE = {
   distanciaDeVisao: 10,
   distanciaMinimaDoJogador: 1.6,
   proporcaoDoDanoProtegido: 0.8, // penas: fora da janela leva 80% do dano (mais fácil)
-  fraquezas: { cortante: 1.1, perfurante: 1, contundente: 0.9 },
   pausaEntreAtaques: 0.9,
   vidaPerdidaComTodosOsMachucados: 0.85,
 };

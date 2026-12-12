@@ -212,18 +212,18 @@
 | Gesto | Ação |
 |---|---|
 | Arrastar | joystick (andar) |
-| Toque rápido | **ataque leve** (arma de fogo carregada atira) |
-| Deslizar para cima | **pular** (~2,2 m; só com os pés no chão; versão 0.20.14, decisão do dono) |
-| Deslizar para baixo no chão | **recarregar** a pistola e o canhão (versão 0.20.14, decisão do dono) |
-| Deslizar para baixo **5 vezes seguidas** (no máximo 1,2 s entre um e outro) | abre a pergunta **"Voltar e encerrar a missão?"** com **Voltar ao HUB** e **Continuar**; o jogo fica parado enquanto ela está aberta (versão 0.20.16, decisão do dono). Cada deslize ainda recarrega ou mergulha; um toque, segurar ou outro deslize recomeça a conta |
+| Toque rápido (chão ou ar) | **golpe fraco e rápido**; com duas armas de 1 mão, as mãos se revezam (direita, esquerda...) |
+| Segurar o toque (chão ou ar) | **golpe forte e demorado** (ver 9.1) |
+| Deslizar para cima no chão | **pular** (~2,2 m; versão 0.20.14, decisão do dono) |
+| Deslizar para cima no ar | nada |
 | Deslizar para baixo no ar | **mergulho** (ataque aéreo, ver 5.2.1; versão 0.20.14) |
+| Deslizar para baixo no chão | nada (versão 0.20.21, decisão do dono; de 0.20.14 a 0.20.20 recarregava a pistola e o canhão, que saíram) |
+| Deslizar para baixo **5 vezes seguidas** (no máximo 1,2 s entre um e outro, no chão ou no ar) | abre a pergunta **"Voltar e encerrar a missão?"** com **Voltar ao HUB** e **Continuar**; o jogo fica parado enquanto ela está aberta (versão 0.20.16, decisão do dono). No ar, cada deslize ainda mergulha; um toque, segurar ou outro deslize recomeça a conta |
 | Deslizar para esquerda/direita | sem ação (a mira travada saiu na versão 0.20.14) |
-| Segurar o toque | **ataque pesado** (ver 9.1) |
 | Correr (joystick a 60% ou mais) contra uma parede alta por 0,3 s | **escalar** (ver 5.2.1) |
 | No ar, apontar o joystick para uma parede alta encostada | **agarrar e escalar na hora** |
 | Soltar o dedo enquanto escala | **pulo da parede** para trás, virando para o lado oposto |
-| Toque rápido no ar | golpe normal (ou tiro), **caindo bem devagar** enquanto ataca |
-| Segurar o toque no ar | **ataque pesado no ar** (o mergulho agora é deslizar para baixo) |
+- **Controles da versão 0.20.21** (decisão do dono): cada arma tem **só o golpe fraco (toque) e o golpe forte (segurar)**, iguais no chão e no ar. Saíram os tipos de dano, a sequência de golpes, as marcas de acerto e as armas de fogo (ver 9.1, 9.2 e 9.6). Planos antigos de lançador e de estocada controlada estão descartados.
 - **Não se usa item durante a missão** (decisão do dono): as comidas são comidas antes, no HUB (ver 10.2).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
@@ -236,13 +236,12 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **Pulo da parede:** **soltou o dedo** na parede, ele se empurra para trás e para cima, **gira e fica virado para o lado oposto** à parede, e cai com gravidade.
 - **No ar** (pulo da parede, ataque pesado, queda): o joystick move o personagem e, encostando numa parede alta com o joystick apontando para ela, ele **agarra na hora**, sem precisar correr contra ela (decisão do dono). Agarrar no meio do ataque pesado termina o golpe.
 - **Queda mais lenta** (decisão do dono): gravidade de 14 m/s² (era 25), em `js/terreno.js`. O mergulho do ataque aéreo continua rápido.
-- **Ataque pesado** (segurar o toque, ver 9.1): desde a **versão 0.20.15** (decisão do dono) é **só um golpe forte normal**, igual no chão e no ar: **não lança mais o personagem nem os inimigos** para o alto. Antes (0.20.4 a 0.20.14) jogava o personagem ~3 m para cima e os inimigos atingidos junto.
-- **Golpe no ar** (decisão do dono): o **toque rápido no ar faz o golpe normal** (a sequência de sempre, ou o tiro) e, **enquanto ataca, o personagem cai bem devagar** (no máximo 1,2 m/s). Acertar um inimigo que está no ar faz ele **quicar para cima** e continuar lá: dá para emendar golpes no ar.
+- **Golpe forte** (segurar o toque, ver 9.1; antes chamado ataque pesado): desde a **versão 0.20.15** (decisão do dono) é **só um golpe forte normal**, igual no chão e no ar: **não lança mais o personagem nem os inimigos** para o alto. Antes (0.20.4 a 0.20.14) jogava o personagem ~3 m para cima e os inimigos atingidos junto.
+- **Golpe no ar** (decisão do dono): o **toque rápido no ar faz o mesmo golpe fraco do chão** e, **enquanto ataca, o personagem cai bem devagar** (no máximo 1,2 m/s). Acertar um inimigo que está no ar faz ele **quicar para cima** e continuar lá: dá para emendar golpes no ar.
 - Levar um golpe na parede: solta e cai. Na parede não dá para atacar.
-- **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe no ar, o pesado (golpe normal, cai devagar), o mergulho e agarrar parede. Escalando, mergulhando ou sendo empurrado não pula.
+- **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe fraco, o golpe forte (os dois caindo devagar), o mergulho e agarrar parede. Deslizar para cima no ar não faz nada. Escalando, mergulhando ou sendo empurrado não pula.
 - **Dois pesados seguidos = mergulho** (só de 0.20.6 a 0.20.13; na 0.20.14 o mergulho passou para o gesto de deslizar para baixo no ar e segurar no ar é sempre o pesado no ar): segurar o toque no ar só mergulhava se o **último ataque foi pesado**, sem golpe leve (nem tiro) no meio, **não importa quanto tempo passou** (ex.: pesado no chão, que ainda lançava, + segurar no ar). Pesado, leve, pesado: o segundo pesado vira **ataque pesado no ar**, o mesmo golpe de baixo para cima, mas **sem lançar o personagem**: ele cai devagar como no golpe leve, e os inimigos atingidos só quicam (ficam no ar com ele). Depois de um pesado no ar, segurar de novo mergulha.
-- **Ataque aéreo (mergulho):** **deslizar para baixo** no ar (versão 0.20.14; pulo, pulo da parede, ataque pesado ou caindo de uma beirada; corta o golpe que estava no meio): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, no tipo de dano da arma, para todos no mesmo andar. Fica um instante agachado com a arma no chão, com tremor, "POW!" e uma onda de poeira.
-- **Arma de fogo no ar:** carregada, o toque atira (caindo devagar, como no golpe). O mergulho (deslizar para baixo) usa a arma como porrete.
+- **Ataque aéreo (mergulho):** **deslizar para baixo** no ar (versão 0.20.14; pulo, pulo da parede, ataque pesado ou caindo de uma beirada; corta o golpe que estava no meio): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, para todos no mesmo andar. Fica um instante agachado com a arma no chão, com tremor e uma onda de poeira (o "POW!" saiu na versão 0.20.21).
 - **Animações:** agarrar e subir (braços alternando, a perna do outro lado sobe junto, cabeça para cima), subir na beirada (empurra com os braços, joelho sobe, fica em pé), pulo da parede (agacha com os pés na parede, se empurra e voa arqueado com os braços abertos, girando), queda (braços abertos se equilibrando, pernas pedalando), agachadinha ao pousar de alto e o mergulho (arma lá em cima, pernas encolhidas; na batida os braços descem juntos e o corpo agacha). A sombra fica no chão embaixo do corpo.
 - No ar, o corpo pode pousar numa plataforma se estiver quase na altura dela.
 
@@ -250,7 +249,7 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
 - **Toque rápido:** dedo sai antes de 0,24 s e quase sem mover (menos de 12 px).
 - **Segurar:** dedo parado (menos de 12 px) por mais de **0,24 s** (versão 0.20.6, decisão do dono: um pouco mais demorado; antes 0,16 s, 0,25 s e, antes ainda, 0,4 s). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
-- **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa da direção principal (pular, mergulhar e recarregar nas missões; trocar de lugar no HUB) usa a direção principal.
+- **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa da direção principal (pular e mergulhar nas missões; trocar de lugar no HUB) usa a direção principal.
 - **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
 - **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
 - **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de **15 px** (ver 5.0).
@@ -270,9 +269,9 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Ferreiro | abriu o Ferreiro (armas novas e melhorias) |
 | Trocar de arma | abriu o Baú de armas (escolher a mão e a arma) |
 | Andar | começo da primeira missão (arrastar, pinça, sem esquiva) |
-| Atacar | primeiro inimigo a menos de 9 m (toque, segurar, arma de fogo, ler a postura, ataque devolve vida) |
-| Pular, mergulhar e recarregar | primeiro golpe que acertou um inimigo (deslizar para cima/baixo e o combo; no lugar do tutorial da mira travada, versão 0.20.14) |
-| Ataques no ar | primeira vez no ar depois de um pesado (golpe no ar, pesado no ar, mergulho) |
+| Atacar | primeiro inimigo a menos de 9 m (toque = golpe fraco, segurar = golpe forte, ler a postura, ataque devolve vida) |
+| Pular e mergulhar | primeiro golpe que acertou um inimigo (deslizar para cima no chão, para baixo no ar, o combo e os 5 deslizes para voltar ao HUB; a parte de recarregar saiu na versão 0.20.21) |
+| Ataques no ar | primeira vez no ar depois de um golpe forte (o mesmo golpe fraco e forte do chão, caindo devagar, e o mergulho) |
 | Escalar | primeira vez agarrado numa parede |
 | Corpos | primeiro corpo caído com itens |
 
@@ -282,7 +281,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - **Efeitos das comidas**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da barra de vida, a missão toda. A vida extra aparece na própria barra de vida (ex.: "130 / 130").
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
 - **Sem contador de carne**: a mostra do item ("+1 Carne crua", ver 10.0) já avisa.
-- **Sem números de dano** (versão 0.20.14, decisão do dono) e sem marcador de mira (a mira travada saiu). As marcas dos golpes (corte, furo, "POW!", "BUM!") continuam.
+- **Sem números de dano** (versão 0.20.14, decisão do dono) e sem marcador de mira (a mira travada saiu). **Sem marcas dos golpes** (corte, furo, "POW!", "BUM!"; saíram na versão 0.20.21, decisão do dono). No acerto ficam só a pausa de impacto e o tremor da câmera.
 - **Contador do combo** (versão 0.20.16, decisão do dono): **ao lado da barra de vida** (no lugar do minimapa), número grande **branco** com "golpes" embaixo, **sem o texto do bônus**. Conforme o tempo do combo passa, o branco **escoa para baixo** e o número vai ficando **cinza** (cinza por cima, branco embaixo); quando o tempo acaba, fica todo cinza por 0,8 s e some. Cada acerto enche de branco de novo e dá um pulinho. Aparece a partir de 2 acertos seguidos. Regras em 9.4. (De 0.20.14 a 0.20.15: amarelo, à esquerda, com "+10% dano" em laranja.)
 - **Contagem regressiva** no fim da missão (ver 8).
 
@@ -365,7 +364,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - As missões ficam em `js/missoes.js`.
 
 ### 8.1 Missões tutoriais
-- **Removidas** (decisão do dono, versão 0.19.7): os passos e o guia dos tutoriais saíram do código.
+- **Removidas** (decisão do dono, versão 0.19.7): os passos e o guia dos tutoriais saíram do código. Hoje os tutoriais são **só os avisos (pop-ups) da 5.4**, que ensinam os controles da versão 0.20.21 (toque = golpe fraco, segurar = golpe forte, deslizar para cima pula, para baixo no ar mergulha).
 
 - **Voltar ao HUB no meio da missão:** **deslizar para baixo 5 vezes seguidas** abre a pergunta (ver 5.2), e **Voltar ao HUB** sai guardando a coleta (versão 0.20.16, decisão do dono; antes era um botão no canto da tela, que saiu). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
@@ -373,53 +372,48 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 ### 9.1 Armas
 - O jogador usa **uma arma em cada mão** (direita e esquerda, escolhidas separadamente) **ou uma arma de 2 mãos** que ocupa as duas. Não há ataque com punhos nem mãos trocáveis (decisão do dono).
 - **Tipos de arma (etapa 16.8, decisão do dono):**
-  - **Facão** (1 mão, cortante): a arma inicial.
-  - **Espadão** (2 mãos, cortante): um **facão gigante** (etapa 16.11, decisão do dono): lâmina de um fio só que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira.
-  - **Martelo-ferradura** (1 mão, contundente; versão 0.20.1, decisão do dono): **mais lento e mais forte que o facão**. Cabo de madeira com anel de latão, cabeça de ferro e uma **ferradura em brasa** da Mula na face que bate. O golpe sai de cima para baixo e demora **45% mais** (~0,32 s em vez de 0,22 s), com dano base **62**.
-  - **Pistola de pederneira** (1 mão): pistola do século XVII, sem baioneta (decisão do dono, etapa 16.9). **Carregada, atacar atira** (perfurante); **descarregada, dá coronhada** (contundente).
-  - **Canhão** (2 mãos, contundente): canhão de bronze do século XVII **normal, sem cabo** (etapa 16.10, decisão do dono), usado como **tacape gigante**: o personagem segura pela **parte mais fina (perto da boca)** e a culatra pesada é a cabeça do tacape. **Descarregado, ataca como clava**: as duas mãos levam o canhão por cima da cabeça e ele desce na frente. **Carregado**, o personagem **abraça o canhão** na frente do peito, com a boca para a frente: o **braço direito abraça** a culatra e a **mão esquerda ajuda a sustentar** por baixo (decisão do dono). Assim, **atacar atira** uma bala de ferro que **explode em área** (2,2 m); o coice empurra o canhão e o tronco para trás. Descarregado, ele volta a ser tacape.
-- **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina ou a culatra do canhão para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe, o tiro e a recarga**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro. O canhão só fica abraçado durante o tiro.
-- **Tiro** (decisão do dono): a arma **carregada** atira; a bala vai **reto para a frente com ajuda na mira**: se houver um inimigo num cone estreito à frente (~20° para cada lado, até 15 m), o personagem vira e a bala vai nele; senão, voa reto 15 m e some (o canhão explode lá). **1 tiro por carga**: depois de atirar, a arma fica descarregada e o toque vira golpe corpo a corpo (coronhada ou clava).
-- **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** é o **ataque pesado** (desde a 0.20.14 não recarrega mais): agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m) e mais lento (~0,6 s). **Não lança ninguém para o alto** (versão 0.20.15, decisão do dono; antes jogava o personagem e os inimigos ~3 m para cima). No ar é o mesmo golpe, e o personagem cai devagar enquanto ataca.
-- **Área do golpe** (versão 0.20.15, decisão do dono): golpe leve, pesado e coronhada acertam todos os inimigos num **leque de 160°** (80° para cada lado; versão 0.20.20, antes 120°) **para onde o personagem está virado**, até o alcance da arma (antes ~103°).
-- **Recarregar:** **deslizar para baixo com os pés no chão** (versão 0.20.14, decisão do dono; antes era segurar o dedo) recarrega **na hora** todas as armas de fogo descarregadas (sem barra de tempo). Avisos: "Recarregou!", "Já está carregada" ou "Sem arma de fogo". A missão começa com as armas carregadas. **Sem ícone da arma no HUD** (versão 0.20.15, decisão do dono; antes a miniatura de cada arma ficava no canto direito com a carga embaixo). A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
-- **Animação de recarga** (etapa 16.10, só visual, decisão do dono): a arma já fica carregada na hora; a animação dura ~0,75 s (pistola) ou ~1 s (canhão) e **atacar interrompe** ela. Pistola: fica de cano para cima na frente da barriga e a outra mão soca a vareta pela boca. Canhão: fica em pé no chão, na frente do corpo, a mão direita segura o pescoço e a esquerda soca a carga pela boca.
+  - **Facão** (1 mão): a arma inicial.
+  - **Espadão** (2 mãos): um **facão gigante** (etapa 16.11, decisão do dono): lâmina de um fio só que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira.
+  - **Martelo-ferradura** (1 mão; versão 0.20.1, decisão do dono): **mais lento e mais forte que o facão**. Cabo de madeira com anel de latão, cabeça de ferro e uma **ferradura em brasa** da Mula na face que bate. O golpe demora **45% mais** (~0,32 s em vez de 0,22 s), com dano base **62**.
+  - **Pistola e canhão: fora por enquanto** (versão 0.20.21, decisão do dono). Saíram do Ferreiro, do Baú, do combate (tiro, bala, ajuda na mira, recarga e as animações deles) e do modo de teste. Quem tinha ficou com um **facão comum** no lugar (save versão 15). O código está guardado no histórico do git (versão 0.20.20), para voltar quando houver um jeito novo de recarregar.
+- **Armas de 2 mãos** (espadão): o golpe tem a **mesma velocidade**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro.
+- **Só dois ataques por arma** (versão 0.20.21, decisão do dono), iguais no chão e no ar:
+  - **Golpe fraco** = **toque rápido**: rápido (0,22 s), **1x o dano** da arma. Com duas armas de 1 mão, as mãos se revezam (ver 9.2).
+  - **Golpe forte** = **segurar o toque** (o antigo ataque pesado): agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** (decisão do dono, antes 2x), alcance um pouco maior (1,6 m) e mais lento (~0,6 s). **Não lança ninguém para o alto** (versão 0.20.15, decisão do dono). O chefe e o boneco de treino reagem um pouco mais a ele (só visual).
+  - No ar, os dois são os mesmos golpes, e o personagem cai devagar enquanto ataca. Deslizar para baixo no ar faz o mergulho (5.2.1).
+- **Área do golpe** (versão 0.20.15, decisão do dono): golpe fraco e forte acertam todos os inimigos num **leque de 160°** (80° para cada lado; versão 0.20.20, antes 120°) **para onde o personagem está virado**, até o alcance da arma (antes ~103°).
+- **Sem ícone da arma no HUD** (versão 0.20.15, decisão do dono).
 - **Modo de teste (etapa 16.10, pedido do dono):** enquanto `MODO_DE_TESTE_COM_TODAS_AS_ARMAS` (em `js/save.js`) estiver ligado, todo save ganha uma arma de cada tipo ao começar a partida. **Desligar antes de publicar.**
 - O personagem **começa o jogo com dois facões comuns** (aço, guarda de latão e cabo de madeira).
 - A aparência de cada facão vem do chefe derrotado (ex.: Facão do Capelobo, de osso, com dentes no dorso e cabo de pelo).
 - **Modelo:** o facão fica no punho fechado, com a lâmina continuando o antebraço, a ponta um pouco para a frente e para fora (em V) e o fio virado para fora, para a parte larga da lâmina aparecer de frente e de costas. Código: `js/armas.js`.
 
-- 1 toque = 1 golpe (ou 1 tiro), com **1x o dano base**. Não há carga.
-- O que varia entre as armas: **aparência, mãos, tipo de dano, dano base, raridade** (ver 9.6). A durabilidade saiu do jogo (9.7).
+- 1 toque = 1 golpe fraco, com **1x o dano base**. Não há carga.
+- O que varia entre as armas: **aparência, mãos, dano base, velocidade do golpe (martelo) e raridade**. Os tipos de dano (9.6) e a durabilidade (9.7) saíram do jogo.
 - **Dano base:** vem da origem da arma (o chefe ou material). Os facões iniciais dão **40**.
-- **Direção:** o golpe sai para onde o personagem está virado (o tiro vira para o inimigo da ajuda na mira).
+- **Direção:** o golpe sai para onde o personagem está virado.
 
-### 9.2 Alternância e sequência de golpes
-- Os facões sempre se revezam entre **direita e esquerda**. Não há outros modos.
-- **Sequência de golpes (etapa 16.11, decisão do dono):** cada toque faz o **próximo golpe da sequência** da arma, cada um com animação própria:
-  - **Facão** (e Facão do Capelobo): **corte diagonal** (cortante) → **estocada** (perfurante: a mão recua até a cintura e o braço estica reto para a frente, com passo largo).
-  - **Espadão:** **corte diagonal** (cortante) → **corte horizontal** (cortante: o braço abre na altura do ombro e varre a frente do corpo) → **estocada** (perfurante).
-  - Cada mão tem a sua sequência (com dois facões: direita corta, esquerda corta, direita estoca, esquerda estoca...). O espadão tem uma sequência só.
-  - **Parar de atacar por 1 s** volta a sequência ao começo.
-  - O tipo de dano é o do golpe (a estocada conta como perfurante nas fraquezas, 9.6). Pistola (coronhada) e canhão (clava) continuam com um golpe só.
+### 9.2 Alternância de golpes
+- Com duas armas de 1 mão, os golpes fracos sempre se revezam entre **direita e esquerda**. Com uma arma de 2 mãos, o golpe sai sempre da direita.
+- **Sem sequência de golpes** (versão 0.20.21, decisão do dono): cada toque faz **sempre o mesmo golpe** da arma (o corte diagonal). Saíram o corte horizontal e a estocada, e a regra de voltar ao começo depois de 1 s parado. (De 16.11 a 0.20.20: facão cortava e estocava; espadão cortava na diagonal, na horizontal e estocava.)
 - Uma mão precisa **terminar o golpe** antes de passar a vez para a outra. Um toque durante o golpe fica guardado e sai assim que a mão termina.
 - **Valores atuais do golpe** (facões iniciais): dano 40, golpe de 0,22 s (antes 0,34 s; é o tempo até o próximo golpe sair), avanço do corpo 0,3 m, alcance 1,35 m, pausa no acerto 0,06 s, tremor fraco. Golpeando, o personagem anda a 50% da velocidade.
-- **Os golpes são cortes de facão.** Preparo: o facão sobe por fora, acima do ombro, e o tronco torce. Corte: a mão desce na diagonal cruzando a frente do corpo, com passada, quadril e ombro girando. Depois, recuperação.
-- **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto), a **câmera treme** e aparece uma **marca de corte** (1 risco desenhado com traço preto grosso) no ponto do golpe. A mão direita risca de cima à direita para baixo à esquerda; a esquerda, espelhado.
+- **O golpe fraco é um corte de facão** (o martelo usa o mesmo movimento, mais lento). Preparo: o facão sobe por fora, acima do ombro, e o tronco torce. Corte: a mão desce na diagonal cruzando a frente do corpo, com passada, quadril e ombro girando. Depois, recuperação.
+- **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto) e a **câmera treme** (mantidos na versão 0.20.21, decisão do dono; o golpe forte treme mais). **Sem marca na tela**: o risco de corte, o furo, o "POW!" e o "BUM!" saíram na versão 0.20.21 (decisão do dono).
 
 ### 9.3 Sem stamina (decisão do dono, versão 0.19.19)
-- **A stamina saiu do jogo.** Golpes, tiros, ataque pesado e mergulho não gastam nada e **nunca erram por cansaço** (saíram a barra amarela e o "ERROU!").
-- O ritmo da luta fica por conta das animações, e da recarga das armas de fogo.
+- **A stamina saiu do jogo.** Golpe fraco, golpe forte e mergulho não gastam nada e **nunca erram por cansaço** (saíram a barra amarela e o "ERROU!").
+- O ritmo da luta fica por conta das animações.
 - A escalada continua com limite: um **fôlego escondido**, sem barra (ver 5.2.1).
 
 ### 9.4 Combo, câmera com chefe e vida
 - **Sem mira travada** (versão 0.20.14, decisão do dono). De 0.16 a 0.20.13, deslizar para cima travava no inimigo mais perto (o corpo ficava de frente para ele e a câmera enquadrava os dois), para os lados trocava de alvo e para baixo soltava.
 - **Câmera com chefe** (versão 0.20.14, decisão do dono): com um chefe da missão de pé a **16 m ou menos**, a câmera **enquadra o personagem e o chefe juntos** (olha para o meio dos dois e se afasta conforme a distância entre eles). Ela só volta a seguir só o personagem quando o chefe passa de **22 m** (folga para não ficar indo e voltando). Com dois chefes (exploração), vale o mais perto.
-- **Combo** (versão 0.20.14, decisão do dono: mostra e dá bônus): cada acerto em **mob, chefe ou boneco** soma 1 (um golpe que pega dois inimigos soma 2; tiro e mergulho contam). **Zera** com **2,5 s sem acertar** ou ao **levar dano**. **Bônus:** a cada **10 golpes seguidos**, **+5% de dano**, até **+25%** (50 golpes). Vale para golpe, pesado, mergulho e tiro, multiplicando junto com o bônus das comidas. Valores no topo de `js/combate.js` (a ajustar testando).
+- **Combo** (versão 0.20.14, decisão do dono: mostra e dá bônus): cada acerto em **mob, chefe ou boneco** soma 1 (um golpe que pega dois inimigos soma 2; o mergulho conta). **Zera** com **2,5 s sem acertar** ou ao **levar dano**. **Bônus:** a cada **10 golpes seguidos**, **+5% de dano**, até **+25%** (50 golpes). Vale para golpe fraco, forte e mergulho, multiplicando junto com o bônus das comidas. Valores no topo de `js/combate.js` (a ajustar testando).
 - **Câmera do combo** (versão 0.20.16, decisão do dono): **quanto maior o combo, mais perto a câmera** do personagem, aos poucos, até **30% mais perto com 30 golpes**. Quando o combo zera, ela volta devagar para a distância normal (a pinça de zoom continua valendo por cima).
 - **Vida:** 100 de base. **A missão começa com 70% da vida de base** (70), mais a vida da comida, que **começa cheia** (versão 0.20.6, decisão do dono; ex.: com 1 carne, 100 / 130).
   - **Barra:** verde = vida de base; logo depois, em **laranja**, a vida a mais da comida. **O dano gasta a parte laranja primeiro.**
-  - **Ataque devolve vida** (versão 0.20.15, decisão do dono; de 0.20.6 a 0.20.14 eram 5% do dano): cada ataque (golpe leve, pesado, tiro ou mergulho) que acerta **pelo menos um mob ou chefe** devolve **1 ponto de vida**, não importa o dano nem quantos acertou. Bonecos, pontos de coleta, árvores e corpos não devolvem. A cura enche primeiro o verde e depois o laranja, até a vida máxima.
+  - **Ataque devolve vida** (versão 0.20.15, decisão do dono; de 0.20.6 a 0.20.14 eram 5% do dano): cada ataque (golpe fraco, forte ou mergulho) que acerta **pelo menos um mob ou chefe** devolve **1 ponto de vida**, não importa o dano nem quantos acertou. Bonecos, pontos de coleta, árvores e corpos não devolvem. A cura enche primeiro o verde e depois o laranja, até a vida máxima.
 - **Golpe de chefe lança o personagem longe** (versão 0.20.16, decisão do dono): todo ataque de chefe que acerta (e as ondas de choque) joga o personagem **~5,5 m para longe** do chefe e **~0,9 m para cima**, em 0,55 s, rápido no começo e freando no fim; o joystick espera o voo acabar e o mergulho é cortado. O fogo no chão da Mula só queima (não lança).
 - **Dano dos chefes pela metade** (versão 0.20.16, decisão do dono): todo dano de chefe vale **50%** do que está nas fichas (`MULTIPLICADOR_DO_DANO_DOS_CHEFES` em `js/chefes.js`). As tabelas de ataques abaixo continuam mostrando o valor da ficha.
 - Ao levar dano de mob ou armadilha, o jogador é empurrado um pouco e fica 1 s sem levar dano de novo, piscando (só evita perder vida a cada instante em cima de uma armadilha).
@@ -434,21 +428,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 ### 9.5 Efeitos de status
 - **Removidos** (decisão do dono, versão 0.19.7): sem fogo, veneno, paralisia nem sangramento. Todo dano é na hora. O Capelobo e o Facão do Capelobo não envenenam mais, e a Erva de agilidade não protege mais contra veneno. `js/status.js` e as bolhas de veneno foram apagados.
 
-### 9.6 Tipos de dano (etapa 16.8)
-Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os inimigos têm **fraquezas** (multiplicam o dano) (decisão do dono).
-
-| Tipo | Armas | Efeito próprio | Marca na tela |
-|---|---|---|---|
-| 🗡️ **Cortante** | facões, espadão | nenhum (o sangramento saiu na versão 0.19.7, decisão do dono) | risco de corte |
-| 📌 **Perfurante** | tiro da pistola | **atravessa a proteção:** ignora metade da proteção do chefe | furo |
-| 🔨 **Contundente** | coronhada da pistola, canhão (clava e bala) | **atordoa mais:** câmera treme o dobro (desde a 0.20.15 nenhum golpe empurra o inimigo); a seriema fica atordoada 0,8 s | "POW!" (bala: "BUM!") |
-
-| Inimigo | Cortante | Perfurante | Contundente |
-|---|---|---|---|
-| Seriema | 1x | **1,25x** | 1x |
-| Capelobo | 0,75x (pelo grosso) | 1x | **1,3x** |
-
-- Código: `TIPOS_DE_DANO` em `js/armas.js`, `fraquezas` nas regras de `js/mobs.js` e `js/chefes.js`.
+### 9.6 Tipos de dano (removidos)
+- **Saíram na versão 0.20.21** (decisão do dono): **todo golpe causa o dano normal** da arma. Não existem mais cortante, perfurante e contundente, nem as **fraquezas** dos inimigos.
+- O que dependia deles e mudou junto:
+  - **Fraquezas:** a seriema levava 1,25x do perfurante, o cachorro-do-mato 1,25x do cortante, o Capelobo 0,75x do cortante e 1,3x do contundente (a Mula e os gigantes parecido). Agora todos levam 1x de tudo: os facões tiram mais do Capelobo e da Mula do que antes.
+  - **Couro do chefe:** continua protegendo (metade do dano fora da janela de vulnerabilidade), mas nada atravessa a proteção (antes o perfurante atravessava metade).
+  - **Atordoamento:** todo golpe atordoa a seriema e o cachorro-do-mato o tempo normal (antes a pancada atordoava 0,8 s).
+  - **Tremor:** igual para todas as armas (antes a pancada tremia o dobro).
+  - **Rabo dos chefes:** só quebrava com corte; agora **não quebra mais** (ver 12.1).
+  - **Marcas na tela** (risco, furo, "POW!", "BUM!"): saíram.
 
 ### 9.7 Durabilidade (removida)
 - **Saiu do jogo na versão 0.20.13** (decisão do dono): as armas **não gastam e não quebram**. Sumiram a barrinha das armas (menus e HUD), o aviso "… quebrou!" e a opção **Consertar** do Ferreiro.
@@ -545,25 +533,25 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **Cada arma é uma só:** vai numa mão de cada vez (as de 2 mãos ocupam as duas). Para ter o mesmo facão nas duas mãos, o Ferreiro forja dois. Os dois **facões iniciais** existem sempre.
 - **Dano:** dano base × (1 + bônus da raridade + 10% por nível). Bônus: comum 0, incomum +20%, rara +40%.
 
-| Arma | Mãos | Dano base | Tipo de dano | Para forjar | Partes nas melhorias |
-|---|---|---|---|---|---|
-| 🔪 Facão | 1 | 40 | cortante | (já vem) | só sucata |
-| 🗡️ Facão do Capelobo | 1 | 55 | cortante | 2 Garras do Capelobo | garra |
-| 🔨 Martelo-ferradura | 1 | 62 (golpe 45% mais lento) | contundente | 2 Ferraduras em brasa + 2 engrenagens | ferradura em brasa |
-| ⚔️ Espadão | 2 | 70 | cortante | 6 sucatas | só sucata |
-| 🔫 Pistola de pederneira | 1 | 35 (tiro 2,5x) | contundente (tiro perfurante) | 4 sucatas | só sucata |
-| 💣 Canhão-tacape | 2 | 65 (tiro 3x, em área) | contundente | 8 sucatas | só sucata |
+| Arma | Mãos | Dano base | Para forjar | Partes nas melhorias |
+|---|---|---|---|---|
+| Facão | 1 | 40 | (já vem) | só sucata |
+| Facão do Capelobo | 1 | 55 | 2 Garras do Capelobo | garra |
+| Martelo-ferradura | 1 | 62 (golpe 45% mais lento) | 2 Ferraduras em brasa + 2 engrenagens | ferradura em brasa |
+| Espadão | 2 | 70 | 6 sucatas | só sucata |
 
-- **Visual (low poly, ver MODELAGEM.md):** Espadão como um facão gigante (etapa 16.11): lâmina de aço de um fio só, que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira; Pistola de pederneira do século XVII (grande, 1,4x o tamanho de antes na etapa 16.10): cano longo de ferro com boca de latão, coronha de madeira por baixo, cabo curvo com pomo de latão, cão e fuzil de ferro, guarda-mato de latão; Canhão de bronze do século XVII, sem cabo (etapa 16.10): cascavel na ponta da culatra, culatra grossa, cano afinando até a boca em tulipa, três reforços em anel e os munhões dos lados.
+- **Pistola de pederneira e Canhão-tacape: fora por enquanto** (versão 0.20.21, decisão do dono; ver 9.1). Custavam 4 e 8 sucatas.
+
+- **Visual (low poly, ver MODELAGEM.md):** Espadão como um facão gigante (etapa 16.11): lâmina de aço de um fio só, que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira. (Fora por enquanto: Pistola de pederneira do século XVII (grande, 1,4x o tamanho de antes na etapa 16.10): cano longo de ferro com boca de latão, coronha de madeira por baixo, cabo curvo com pomo de latão, cão e fuzil de ferro, guarda-mato de latão; Canhão de bronze do século XVII, sem cabo (etapa 16.10): cascavel na ponta da culatra, culatra grossa, cano afinando até a boca em tulipa, três reforços em anel e os munhões dos lados.)
 
 - **Custo da melhoria para o nível N:** N sucatas + (N ÷ 2, arredondado para cima) partes do chefe. Os facões iniciais pedem só a sucata. Exemplos: +1 = 1 sucata + 1 garra; +4 = 4 sucatas + 2 garras. (O Pelo do Capelobo saiu na versão 0.19.5: o save antigo troca cada 2 pelos por 1 garra.)
 - **Visual do Facão do Capelobo:** lâmina de osso mais larga e comprida, com a ponta curvada, três dentes de osso no dorso e cabo enrolado em pelo marrom.
 - **Tanques:** dentro dos tanques os personagens aparecem **sem os facões** (não atravessam o vidro). Os facões aparecem quando o personagem sai do tanque.
 - **No Ferreiro e no Baú de armas (ver 7):**
-  - **Armas novas:** mostra as armas para as quais o jogador tem pelo menos um dos materiais. Tocar mostra o dano, o tipo de dano, as mãos e o custo (com quanto o jogador tem de cada material); **Forjar** gasta os materiais e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar a arma no **Baú de armas**.
+  - **Armas novas:** mostra as armas para as quais o jogador tem pelo menos um dos materiais. Tocar mostra o dano, as mãos ("1 mão" ou "2 mãos") e o custo (com quanto o jogador tem de cada material); **Forjar** gasta os materiais e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar a arma no **Baú de armas**.
   - **Melhorias:** mostra as armas que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
   - **Baú de armas** (na Tenda-laboratório): escolher **Mão direita** ou **Mão esquerda** e depois a arma na grade, com o dano, "2 mãos" quando for o caso; **✓** no que está na mão. Tocar equipa na hora e o **personagem mostra a arma** (ver 10.0; o menu some e volta depois). Tocar na arma que já está na mão não mostra nada. Se a arma estava na outra mão, as duas mãos trocam. Uma arma de 2 mãos ocupa as duas; ao trocar uma delas por uma arma de 1 mão, a outra mão pega um facão livre.
-- **Save (versão 14):** `armas` (lista com id, tipo, raridade e nível; a `durabilidade` saiu na versão 14 do save), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 13 perdem o campo `durabilidade`; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
+- **Save (versão 15):** `armas` (lista com id, tipo, raridade e nível; a `durabilidade` saiu na versão 14 do save), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 14 trocam cada pistola e canhão por um facão comum (mesmo id, nível até 7; quem estava com o canhão nas duas mãos fica com outra arma de 1 mão na esquerda); da 13 perdem o campo `durabilidade`; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
 - **Dano dos mobs a 40%** (versão 0.20.20, decisão do dono): todo dano de mob vale 40% do que está nas regras abaixo (`MULTIPLICADOR_DO_DANO_DOS_MOBS` em `js/mobs.js`): bicada 10 → 4, chute 16 → 6, mordida 12 → 5, corrida do cachorro 12 × 1,3 → 6.
@@ -631,12 +619,12 @@ Estados base:
 - **Cansaço:** depois de **90 s lutando** sem fúria, fica cansado por **20 s**: **30% mais lento**, cabeça e braços caídos, ofegando e **babando** (nuvenzinhas de bafo pela boca). A **garrada do Capelobo tem 40% de chance de falhar**: não acerta nem prende as garras, e ele fica 1,2 s parado (vulnerável). Não acontece durante a fúria; o relógio do cansaço volta a zero quando a fúria acaba.
 
 ### Partes do corpo
-- Cada golpe acerta uma parte pelo lado de onde vem: **frente = cabeça**, **lados = pata daquele lado**, **trás = rabo**.
+- Cada golpe acerta uma parte pelo lado de onde vem: **frente = cabeça**, **lados = pata daquele lado**, **trás = rabo** (o rabo não quebra mais desde a versão 0.20.21: golpes por trás só tiram vida).
 - **Sem tropeço** (decisão do dono, versão 0.20.1): o chefe não cambaleia mais com o dano acumulado numa parte. O golpe só faz o corpo dele achatar um instante (o "tranco"), sem interromper o ataque.
 - **Quebra** (uma vez cada, muda a aparência). No Capelobo:
   - **Cabeça** (260 de dano): o anel de latão do focinho cai.
   - **Patas** (220 cada): a garra do meio quebra e vira um toco.
-  - **Rabo** (200, **só dano cortante**): o rabo fica curto.
+  - **Rabo:** **não quebra mais** (versão 0.20.21, decisão do dono; antes quebrava com 200 de dano cortante e ficava curto).
 - **Cada parte quebrada rende +1 Garra do Capelobo**, que fica no corpo junto com as partes do fim da luta (decisão do dono: não pausa a luta com a mostra do item).
 
 ### Vida baixa
@@ -690,7 +678,7 @@ Estados base:
 - **Fogo é só dano direto** (decisão do dono): sem queimadura que continua depois.
 - **Escolha pela posição:** frente perto: pisotão 4, jato 3; frente médio: jato 5, rolar 2; lado perto: pisotão 5, virar 2; atrás perto: coice 6, pisotão 2; lado ou atrás médio: virar 3, aproximar 2; longe: rolar 5, aproximar 3.
 - Recargas: rolar 7 s, pisotão 4 s, coice 4 s, jato 6 s. Pausa de 0,6 s entre ataques.
-- **Partes que quebram:** cabeça (280: a coleira cai e a labareda fica menor), patas da frente (240 cada: a ferradura daquele lado cai), rabo (200, só cortante: fica curto e o fogo da ponta apaga).
+- **Partes que quebram:** cabeça (280: a coleira cai e a labareda fica menor), patas da frente (240 cada: a ferradura daquele lado cai). O rabo **não quebra mais** (versão 0.20.21, decisão do dono; antes ficava curto e o fogo da ponta apagava).
 - **Derrotada:** cai de lado, aparece **"MULA-SEM-CABEÇA DERROTADA!"** (em duas linhas: o aviso quebra a linha quando o nome é comprido) e o corpo guarda **1 Ferradura em brasa** sempre, outra com 50% e **+1 por parte quebrada** (saem batendo no corpo).
 - **No mapa:** ponto **Mula-sem-cabeça** (letra U) no editor de mapa, um só, obrigatório na Caatinga; no desenho original fica no descampado do noroeste.
 

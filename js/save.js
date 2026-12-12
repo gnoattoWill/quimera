@@ -2,7 +2,7 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 14, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 15, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES } from './itens.js';
@@ -10,7 +10,7 @@ import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLibe
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 14;
+const VERSAO_ATUAL_DO_SAVE = 15;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
@@ -266,6 +266,27 @@ function migrarSave(dados) {
       for (const arma of personagem?.armas || []) delete arma.durabilidade;
     }
     dados.versao = 14;
+  }
+  // Versão 14 -> 15: a pistola e o canhão saíram por enquanto (versão 0.20.21, decisão do dono).
+  // Quem tinha fica com um facão comum no lugar (mesmo id, então o equipamento continua valendo),
+  // com o nível limitado ao máximo do facão. O canhão ocupava as duas mãos: a esquerda pega
+  // outra arma de 1 mão.
+  if (dados.versao < 15) {
+    for (const personagem of dados.tanques) {
+      if (!personagem) continue;
+      for (const arma of personagem.armas || []) {
+        if (arma.tipo !== 'pistola' && arma.tipo !== 'canhao') continue;
+        arma.tipo = 'facao';
+        arma.raridade = 'comum';
+        arma.nivel = Math.min(arma.nivel || 0, 7);
+      }
+      const armaDasDuasMaos = personagem.armas?.find((arma) => arma.id === personagem.armaDireita);
+      if (personagem.armaDireita === personagem.armaEsquerda && armaDasDuasMaos && TIPOS_DE_ARMA[armaDasDuasMaos.tipo].maos !== 2) {
+        const livre = personagem.armas.find((arma) => arma.id !== personagem.armaDireita && TIPOS_DE_ARMA[arma.tipo].maos !== 2);
+        if (livre) personagem.armaEsquerda = livre.id;
+      }
+    }
+    dados.versao = 15;
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;

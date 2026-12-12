@@ -54,19 +54,17 @@ export const TUTORIAIS = [
   {
     id: 'ataques', titulo: 'Atacar',
     linhas: [
-      'Toque rápido: ataque leve. As duas mãos se revezam.',
-      'Segure o dedo parado: ataque pesado, mais forte e mais lento.',
-      'Arma de fogo: o toque atira; deslize para baixo para recarregar.',
+      'Toque rápido: golpe fraco e rápido. Com duas armas, as mãos se revezam.',
+      'Segure o dedo parado: golpe forte, mais lento.',
       'O inimigo prepara o corpo antes de atacar: leia a postura dele.',
       'Cada ataque que acerta mob ou chefe devolve 1 ponto de vida.',
     ],
   },
   {
-    id: 'gestos', titulo: 'Pular, mergulhar e recarregar',
+    id: 'gestos', titulo: 'Pular e mergulhar',
     linhas: [
-      'Deslize para cima para pular.',
+      'No chão, deslize para cima para pular.',
       'No ar, deslize para baixo para mergulhar com uma pancada em volta.',
-      'No chão, deslize para baixo para recarregar a pistola e o canhão.',
       'Acertos seguidos enchem o combo: a cada 10, o dano sobe um pouco. O número fica cinza quando o tempo do combo acaba.',
       'Para voltar ao HUB, deslize para baixo 5 vezes seguidas.',
     ],
@@ -74,8 +72,8 @@ export const TUTORIAIS = [
   {
     id: 'noAr', titulo: 'Ataques no ar',
     linhas: [
-      'No ar, o toque faz o golpe normal e você cai bem devagar.',
-      'Segurar no ar faz um ataque pesado no ar.',
+      'No ar, o toque faz o mesmo golpe fraco do chão e você cai bem devagar.',
+      'Segurar no ar faz o mesmo golpe forte do chão.',
       'Deslizar para baixo no ar faz o mergulho com pancada em volta.',
     ],
   },
