@@ -60,6 +60,8 @@ export const naoTemObjetivo = (missao) => missao.tipo === 'treino' || missao.tip
 
 // Treino livre (mapa de teste sem objetivo). Não conta para o desbloqueio.
 export const TREINO = { id: 'treino', tipo: 'treino', nome: 'Treino', idDoMapa: 'mapaDeTeste', quantidade: 0 };
+// Treino de combos (versão 0.20.18): arena com um boneco e o painel das rotas (painelDeTreino.js)
+export const TREINO_DE_COMBOS = { id: 'treinoDeCombos', tipo: 'treino', nome: 'Treino de combos', idDoMapa: 'arenaDeTreino', quantidade: 0 };
 // Testar o mapa feito no editor de mapa: treino livre no mapa que está no editor (não conta
 // para nada; principal.js troca o idDoMapa pelo mapa que está sendo editado)
 export const TESTE_DO_MAPA = { id: 'testeDoMapa', tipo: 'treino', nome: 'Teste do mapa', idDoMapa: 'cerrado', quantidade: 0 };
