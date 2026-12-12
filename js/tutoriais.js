@@ -54,8 +54,9 @@ export const TUTORIAIS = [
   {
     id: 'ataques', titulo: 'Atacar',
     linhas: [
-      'Toque rápido: golpe fraco e rápido. Com duas armas, as mãos se revezam.',
-      'Segure o dedo parado: golpe forte, mais lento.',
+      'Toque rápido: golpe fraco e rápido. Segure o dedo parado: golpe forte, mais lento.',
+      'Combos: a ordem dos toques e dos seguros muda o golpe. Com facões: 4 toques, toque e segurar, 2 toques e segurar, 2 seguros.',
+      'Emende o próximo durante o golpe ou logo depois. Esperou demais, o combo recomeça.',
       'O inimigo prepara o corpo antes de atacar: leia a postura dele.',
       'Cada ataque que acerta mob ou chefe devolve 1 ponto de vida.',
     ],
