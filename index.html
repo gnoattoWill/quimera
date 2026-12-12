@@ -27,10 +27,14 @@
       <div id="preenchimentoDaComida"></div>
       <div id="textoDaVida"></div>
     </div>
-    <!-- Minimapa visto de cima, à direita da barra de vida (minimapa.js) -->
+    <!-- Minimapa visto de cima (minimapa.js): fora por enquanto (versão 0.20.16) -->
     <canvas id="minimapa" hidden></canvas>
-    <!-- Contador do combo (acertos seguidos) e o bônus de dano dele -->
-    <div id="contadorDoCombo" hidden><span id="numeroDoCombo"></span><span class="rotuloDoCombo">golpes</span><span id="bonusDoCombo"></span></div>
+    <!-- Contador do combo ao lado da barra de vida: número branco que escoa para baixo e fica
+         cinza conforme o tempo do combo acaba (a camada branca por cima da cinza é cortada) -->
+    <div id="contadorDoCombo" hidden>
+      <div id="numeroDoCombo"><span id="numeroCinzaDoCombo"></span><span id="numeroBrancoDoCombo"></span></div>
+      <span class="rotuloDoCombo">golpes</span>
+    </div>
     <!-- Objetivo da missão (ex.: "Seriemas 1/3"): aparece quando muda e some esmaecendo -->
     <div id="objetivoDaMissao" hidden></div>
     <div id="avisoDeVitoria" hidden></div>
@@ -38,7 +42,6 @@
     <div id="contagemDoFim" hidden></div>
     <!-- Fim da missão: voltar ao HUB na hora, sem esperar a contagem -->
     <button type="button" id="botaoVoltarNoFimDaMissao" hidden>Voltar ao HUB</button>
-    <button type="button" id="botaoVoltarAoHub">Voltar ao HUB</button>
     <!-- Efeitos dos itens consumidos no HUB (valem a missão toda) -->
     <div id="buffsAtivos"><span id="buffDeDano" hidden></span><span id="buffDeVelocidade" hidden></span></div>
   </div>
@@ -179,6 +182,14 @@
   </div>
 
   <!-- Pergunta antes de apagar um save -->
+  <!-- Missão: deslizar para baixo 5 vezes seguidas abre esta pergunta (versão 0.20.16) -->
+  <div id="confirmacaoDeVoltar" hidden>
+    <div class="caixaDeConfirmacao">
+      <p>Voltar e encerrar a missão?</p>
+      <button id="botaoConfirmarVoltar" type="button">Voltar ao HUB</button>
+      <button id="botaoContinuarNaMissao" type="button">Continuar</button>
+    </div>
+  </div>
   <div id="confirmacaoDeApagar" hidden>
     <div class="caixaDeConfirmacao">
       <p id="textoDaConfirmacao"></p>

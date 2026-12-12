@@ -67,7 +67,8 @@ export const TUTORIAIS = [
       'Deslize para cima para pular.',
       'No ar, deslize para baixo para mergulhar com uma pancada em volta.',
       'No chão, deslize para baixo para recarregar a pistola e o canhão.',
-      'Acertos seguidos enchem o combo: a cada 10, o dano sobe um pouco.',
+      'Acertos seguidos enchem o combo: a cada 10, o dano sobe um pouco. O número fica cinza quando o tempo do combo acaba.',
+      'Para voltar ao HUB, deslize para baixo 5 vezes seguidas.',
     ],
   },
   {

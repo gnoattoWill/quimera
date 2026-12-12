@@ -155,6 +155,10 @@ const TREMOR_DO_RUGIDO = 0.35;
 // Ofego/baba: respirações por segundo e uma nuvem de bafo a cada uma
 const RESPIRACOES_POR_SEGUNDO_CANSADO = 2.2;
 const SUAVIDADE_DO_CANSACO = 3; // quão rápido entra na pose de cansado
+// Vida baixa (versão 0.20.16, decisão do dono): abaixo de 15% o chefe solta uma fumacinha
+// pela boca a cada respiração. Só visual: não muda pose, ritmo nem ataques.
+const PROPORCAO_DE_VIDA_OFEGANTE = 0.15;
+const INTERVALO_DO_BAFO_DA_VIDA_BAIXA = 0.5; // segundos entre uma fumacinha e outra
 
 // ---------- Partes do corpo (partesDoChefe.js) ----------
 // Cada parte quebra uma vez só. rabo: só dano cortante corta o rabo.
@@ -374,6 +378,7 @@ function ofegar(chefe, bafo, segundos) {
   const estaOfegando = estaCansado(chefe.humores) && !chefe.foiDerrotado;
   chefe.cansaco += ((estaOfegando ? 1 : 0) - chefe.cansaco) * (1 - Math.exp(-SUAVIDADE_DO_CANSACO * segundos));
   atualizarBafo(bafo, segundos);
+  soltarBafoDaVidaBaixa(chefe, bafo, segundos);
   if (chefe.cansaco < 0.05) return;
   chefe.tempoDoOfego += segundos * RESPIRACOES_POR_SEGUNDO_CANSADO;
   const fase = chefe.tempoDoOfego * Math.PI * 2;
@@ -388,6 +393,19 @@ function ofegar(chefe, bafo, segundos) {
   chefe.respiracoesDadas = respiracoes;
 }
 
+// Vida abaixo de 15%: fumacinha pela boca de tempos em tempos (só o efeito, sem pose)
+function soltarBafoDaVidaBaixa(chefe, bafo, segundos) {
+  if (chefe.foiDerrotado || chefe.vida > chefe.vidaMaxima * PROPORCAO_DE_VIDA_OFEGANTE) {
+    chefe.tempoAteOBafoDaVidaBaixa = 0;
+    return;
+  }
+  chefe.tempoAteOBafoDaVidaBaixa = (chefe.tempoAteOBafoDaVidaBaixa || 0) - segundos;
+  if (chefe.tempoAteOBafoDaVidaBaixa > 0) return;
+  chefe.tempoAteOBafoDaVidaBaixa = INTERVALO_DO_BAFO_DA_VIDA_BAIXA;
+  chefe.ficha.acharBoca(chefe.partes, posicaoDaBoca, direcaoDaBoca, quaternionDaCabeca);
+  soltarNuvem(bafo, posicaoDaBoca, direcaoDaBoca);
+}
+
 export function mudarDeEstado(chefe, novoEstado) {
   chefe.estado = novoEstado;
   chefe.tempoNoEstado = 0;
@@ -400,10 +418,13 @@ export function voltarAPerseguir(chefe, pausa = chefe.regras.pausaEntreAtaques) 
   mudarDeEstado(chefe, estadoPerseguindo);
 }
 
-// Dano do ataque, com o bônus da fúria
+// Versão 0.20.16 (decisão do dono): todo dano de chefe vale a metade do que está nas fichas
+export const MULTIPLICADOR_DO_DANO_DOS_CHEFES = 0.5;
+
+// Dano do ataque, com o bônus da fúria. Golpe de chefe lança o personagem longe.
 export function ferirComOAtaque(chefe, contexto, nomeDoAtaque, tremor, ehASegunda = false) {
-  const dano = Math.round(chefe.ficha.ataques[nomeDoAtaque].dano * medirMultiplicadorDeDano(chefe.humores, chefe.regrasDosHumores));
-  contexto.ferirJogador(dano, chefe.x, chefe.z, tremor, undefined, ehASegunda);
+  const dano = Math.round(chefe.ficha.ataques[nomeDoAtaque].dano * MULTIPLICADOR_DO_DANO_DOS_CHEFES * medirMultiplicadorDeDano(chefe.humores, chefe.regrasDosHumores));
+  contexto.ferirJogador(dano, chefe.x, chefe.z, tremor, undefined, ehASegunda, true);
 }
 
 // Direção do caminho (reaproveitada a cada quadro, sem criar objeto novo)
