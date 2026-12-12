@@ -1,6 +1,8 @@
-// Minimapa: quadradinho no canto de cima, à direita da barra de vida (versão 0.20.2).
-// Mostra o mapa visto de cima (chão, água, plataformas), uma seta para o jogador e pontinhos
-// só nos alvos da missão: mobs (caçada), pontos do item pedido (coleta) ou o chefe.
+// Minimapa: quadradinho no canto de cima, à direita da barra de vida (versão 0.20.2; de volta
+// na 0.20.27). Mostra o mapa visto de cima (chão, água, plataformas), uma seta para o jogador e
+// pontinhos (versão 0.20.27, decisão do dono): todos os mobs vivos (vermelho), todos os itens
+// (azul-claro: pontos de coleta e corpos com itens) e os chefes (amarelo, maior). Os alvos da
+// missão (mobs na caçada, o item pedido na coleta) ficam um pouco maiores.
 // O norte fica para cima, igual à câmera do jogo (que olha para -z).
 import { TIPOS_DE_BLOCO } from './gradeDoMapa.js';
 
@@ -14,7 +16,8 @@ const COR_DO_CHAO_PADRAO = [112, 150, 66];
 const COR_DA_AGUA_RASA = [96, 170, 210];
 const COR_DA_AGUA_FUNDA = [40, 90, 170];
 const COR_DA_CAVERNA = [60, 48, 44];
-const COR_DO_ALVO = '#ff3d3d';
+const COR_DO_MOB = '#ff3d3d';
+const COR_DO_ITEM = '#5ce1ff';
 const COR_DO_CHEFE = '#ffd23d';
 const COR_DO_JOGADOR = '#ffffff';
 
@@ -75,7 +78,7 @@ export function criarMinimapa(canvas) {
     contexto.stroke();
   }
 
-  // estado: { jogador, missao, mobs, pontosDeColeta, chefes }
+  // estado: { jogador, missao, mobs, pontosDeColeta, corpos, chefes }
   function atualizar(segundos, estado) {
     if (!grade) return;
     tempoAteRedesenhar -= segundos;
@@ -89,19 +92,23 @@ export function criarMinimapa(canvas) {
     contexto.clearRect(0, 0, tamanho, tamanho);
     contexto.drawImage(desenhoDoTerreno, 0, 0, grade.colunas * pixelsPorMetro, grade.linhas * pixelsPorMetro);
 
-    // Alvos da missão (borda escura para aparecer em cima de qualquer cor)
-    const raioDoAlvo = tamanho * 0.028;
+    // Pontinhos (borda escura para aparecer em cima de qualquer cor). Os itens vão primeiro,
+    // embaixo; os alvos da missão ficam maiores.
+    const raioDoPonto = tamanho * 0.022;
+    const raioDoAlvo = tamanho * 0.03;
     contexto.lineWidth = Math.max(1, tamanho * 0.008);
     contexto.strokeStyle = '#1a0d12';
     const { missao } = estado;
-    if (missao.tipo === 'cacada') {
-      for (const mob of estado.mobs) {
-        if (mob.podeSerAcertado && mob.modelo.visible) desenharPonto(mob.x, mob.z, raioDoAlvo, COR_DO_ALVO);
-      }
-    } else if (missao.tipo === 'coleta') {
-      for (const ponto of estado.pontosDeColeta) {
-        if (ponto.podeSerAcertado && ponto.regras.material === missao.item) desenharPonto(ponto.x, ponto.z, raioDoAlvo, COR_DO_ALVO);
-      }
+    for (const ponto of estado.pontosDeColeta) {
+      if (!ponto.podeSerAcertado) continue;
+      const ehAlvo = missao.tipo === 'coleta' && ponto.regras.material === missao.item;
+      desenharPonto(ponto.x, ponto.z, ehAlvo ? raioDoAlvo : raioDoPonto, COR_DO_ITEM);
+    }
+    for (const corpo of estado.corpos || []) {
+      if (corpo.podeSerAcertado) desenharPonto(corpo.x, corpo.z, raioDoPonto, COR_DO_ITEM);
+    }
+    for (const mob of estado.mobs) {
+      if (mob.podeSerAcertado && mob.modelo.visible) desenharPonto(mob.x, mob.z, missao.tipo === 'cacada' ? raioDoAlvo : raioDoPonto, COR_DO_MOB);
     }
     for (const chefe of estado.chefes || []) if (chefe.podeSerAcertado !== false) desenharPonto(chefe.x, chefe.z, raioDoAlvo * 1.5, COR_DO_CHEFE);
 

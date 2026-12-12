@@ -24,6 +24,7 @@
 // contador do combo; e com um chefe perto a câmera mostra os dois juntos.
 // Itens (GDD 10.2): não se usa item na missão. Os itens consumidos com o Cozinheiro no HUB
 // ligam os efeitos no começo da missão (o treino não usa nem gasta os efeitos).
+import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
@@ -55,21 +56,25 @@ import { criarMinimapa } from './minimapa.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade,
-  tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, TEMPO_PARA_PERDER_O_COMBO, ligarEfeitosDosItens, medirVidaDeBase,
+  tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, tentarAtaquePesado,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 // Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
 // Combo (versão 0.20.16, decisão do dono): a câmera chega até 30% mais perto, no máximo com
-// 30 golpes; o número cinza do combo que acabou fica um instante na tela
+// 30 golpes. O número do combo sobe em cima de quem levou o golpe (versão 0.20.27).
 const APROXIMACAO_MAXIMA_DO_COMBO = 0.3;
 const GOLPES_PARA_A_APROXIMACAO_MAXIMA = 30;
-const TEMPO_DO_COMBO_CINZA_NA_TELA = 0.8;
+const GOLPES_PARA_MOSTRAR_O_COMBO = 2;
+const GOLPES_POR_FAIXA_DO_COMBO = 10; // a cada 10 o bônus de dano sobe (combate.js): número dourado
+const QUANTIDADE_DE_NUMEROS_DO_COMBO = 8;
+const ALTURA_DO_NUMERO_NO_BONECO = 1.7; // metros acima do chão
+const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 // Voltar ao HUB: 5 deslizes para baixo seguidos (no máximo 1,2 s entre um e outro)
 const DESLIZES_PARA_BAIXO_PARA_VOLTAR = 5;
 const INTERVALO_MAXIMO_ENTRE_DESLIZES_PARA_VOLTAR = 1.2;
-const MOSTRAR_MINIMAPA = false; // fora por enquanto (versão 0.20.16, decisão do dono)
+const MOSTRAR_MINIMAPA = true; // de volta na versão 0.20.27 (decisão do dono; saiu de 0.20.16 a 0.20.26)
 const DISTANCIA_PARA_ENQUADRAR_O_CHEFE = 16; // metros: começa a enquadrar
 const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o personagem (folga para não ficar trocando)
 
@@ -135,13 +140,24 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const preenchimentoDaComida = document.getElementById('preenchimentoDaComida');
   const textoDaVida = document.getElementById('textoDaVida');
-  const contadorDoCombo = document.getElementById('contadorDoCombo');
-  const numeroDoCombo = document.getElementById('numeroDoCombo');
-  const numeroCinzaDoCombo = document.getElementById('numeroCinzaDoCombo');
-  const numeroBrancoDoCombo = document.getElementById('numeroBrancoDoCombo');
-  let golpesDoComboMostrados = -1;
-  let corteMostradoDoCombo = -1; // % da camada branca já cortada (só mexe no estilo quando muda)
-  let tempoDoComboAcabado = 0; // > 0: o combo acabou e o número cinza ainda fica um instante
+  // Números do combo (mostrarNumeroDoCombo): criados uma vez, reaproveitados em roda
+  const camadaDosNumerosDoCombo = document.getElementById('numerosDoCombo');
+  const numerosDoCombo = [];
+  for (let i = 0; i < QUANTIDADE_DE_NUMEROS_DO_COMBO; i++) {
+    const elemento = document.createElement('div');
+    elemento.className = 'numeroDoCombo';
+    elemento.hidden = true;
+    const valor = document.createElement('span');
+    const rotulo = document.createElement('span');
+    rotulo.className = 'rotuloDoNumeroDoCombo';
+    rotulo.textContent = 'golpes';
+    elemento.append(valor, rotulo);
+    elemento.addEventListener('animationend', () => { elemento.hidden = true; });
+    camadaDosNumerosDoCombo.append(elemento);
+    numerosDoCombo.push({ elemento, valor });
+  }
+  let indiceDoProximoNumeroDoCombo = 0;
+  const pontoNaTelaDoCombo = new Vector3();
   // Voltar ao HUB (versão 0.20.16, decisão do dono): deslizar para baixo 5 vezes seguidas abre
   // a pergunta. Sem botão no canto. Um deslize mais de 1,2 s depois do outro recomeça a conta.
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
@@ -165,7 +181,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const passoDoTutorial = document.getElementById('passoDoTutorial');
   const minimapa = criarMinimapa(document.getElementById('minimapa'));
   // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
-  const estadoDoMinimapa = { jogador, missao: null, mobs: [], pontosDeColeta: [], chefe: null };
+  const estadoDoMinimapa = { jogador, missao: null, mobs: [], pontosDeColeta: [], corpos: [], chefes: [] };
   // Ícones dos efeitos dos itens no HUD (valem a missão toda; só aparecem os ligados)
   const iconeDoEfeitoDeDano = document.getElementById('buffDeDano');
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
@@ -232,10 +248,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (!mapasCriados[idDoMapa]) {
       const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
       for (const boneco of novoMapa.bonecos) {
-        boneco.aoLevarGolpe = () => registrarAcertoNoCombo(combate);
+        boneco.aoLevarGolpe = () => {
+          registrarAcertoNoCombo(combate);
+          mostrarNumeroDoCombo(boneco, ALTURA_DO_NUMERO_NO_BONECO);
+        };
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
-        mob.aoLevarGolpe = () => registrarAcertoNoCombo(combate);
+        mob.aoLevarGolpe = () => {
+          registrarAcertoNoCombo(combate);
+          mostrarNumeroDoCombo(mob, ALTURA_DO_NUMERO_NO_MOB);
+        };
         mob.aoMorrer = () => {
           if (missao.tipo === 'cacada') avancarMissao();
         };
@@ -254,7 +276,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       // Chefes do mapa (o do bioma e o gigante do mob): combo e aviso de vitória
       for (const chefe of Object.values(novoMapa.chefes || {})) {
-        chefe.aoLevarGolpe = () => registrarAcertoNoCombo(combate);
+        chefe.aoLevarGolpe = () => {
+          registrarAcertoNoCombo(combate);
+          mostrarNumeroDoCombo(chefe, chefe.alturaDoNumero);
+        };
         chefe.aoSerDerrotado = () => {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + (chefe.ehFeminino ? ' DERROTADA!' : ' DERROTADO!');
           avisoDeVitoria.hidden = false;
@@ -306,6 +331,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     estadoDoMinimapa.mobs = mapa.mobsDoMapa.mobs;
     estadoDoMinimapa.pontosDeColeta = mapa.pontosDeColeta.pontos;
     estadoDoMinimapa.chefes = chefesAtivos;
+    estadoDoMinimapa.corpos = corpos;
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
@@ -520,45 +546,30 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     preenchimentoDaComida.style.width = combate.vidaDaComida / combate.vidaMaxima * 100 + '%';
     preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
     textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + combate.vidaMaxima;
-    atualizarContadorDoCombo(segundosDoQuadro);
   }
 
-  // Contador do combo (versão 0.20.16): aparece a partir de 2 golpes seguidos, ao lado da
-  // barra de vida. O número é branco e a cor escoa para baixo conforme o tempo do combo passa
-  // (a camada branca é cortada por cima); quando o combo acaba, fica cinza um instante e some.
-  // Só mexe no HTML quando o valor muda. A cada golpe o número dá um pulinho.
-  function atualizarContadorDoCombo(segundosDoQuadro) {
+  // Número do combo (versão 0.20.27, decisão do dono): como o antigo número de dano, sobe e
+  // some em cima de quem levou o golpe, a partir de 2 acertos seguidos. Uma pequena reserva de
+  // elementos é reaproveitada (nada é criado durante o jogo). A cada 10 (quando o bônus de dano
+  // sobe) o número sai maior e dourado.
+  function mostrarNumeroDoCombo(alvo, alturaAcimaDoChao) {
     const golpes = combate.golpesDoCombo;
-    if (golpes !== golpesDoComboMostrados) {
-      const acabou = golpes < golpesDoComboMostrados && golpesDoComboMostrados >= 2;
-      if (golpes >= 2) {
-        numeroCinzaDoCombo.textContent = String(golpes);
-        numeroBrancoDoCombo.textContent = String(golpes);
-        contadorDoCombo.hidden = false;
-        tempoDoComboAcabado = 0;
-        numeroDoCombo.classList.remove('pulinho');
-        void numeroDoCombo.offsetWidth; // faz o navegador esquecer a animação anterior
-        numeroDoCombo.classList.add('pulinho');
-      } else if (acabou) {
-        tempoDoComboAcabado = TEMPO_DO_COMBO_CINZA_NA_TELA; // fica o número antigo, todo cinza
-      } else if (tempoDoComboAcabado <= 0) {
-        contadorDoCombo.hidden = true;
-      }
-      golpesDoComboMostrados = golpes;
-    }
-    if (contadorDoCombo.hidden) return;
-    let corte = 100; // combo acabado: sem branco nenhum
-    if (golpes >= 2) corte = Math.round(Math.min(1, combate.tempoSemAcertar / TEMPO_PARA_PERDER_O_COMBO) * 100);
-    if (corte !== corteMostradoDoCombo) {
-      corteMostradoDoCombo = corte;
-      numeroBrancoDoCombo.style.clipPath = 'inset(' + corte + '% 0 0 0)';
-    }
-    if (golpes < 2 && tempoDoComboAcabado > 0) {
-      tempoDoComboAcabado -= segundosDoQuadro;
-      if (tempoDoComboAcabado <= 0) contadorDoCombo.hidden = true;
-    }
+    if (golpes < GOLPES_PARA_MOSTRAR_O_COMBO) return;
+    const alturaDoChao = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z, jogador.modelo.position.y);
+    pontoNaTelaDoCombo.set(alvo.x, alturaDoChao + alturaAcimaDoChao, alvo.z).project(camera);
+    const numero = numerosDoCombo[indiceDoProximoNumeroDoCombo];
+    indiceDoProximoNumeroDoCombo = (indiceDoProximoNumeroDoCombo + 1) % numerosDoCombo.length;
+    numero.valor.textContent = String(golpes);
+    numero.elemento.classList.toggle('faixaNova', golpes % GOLPES_POR_FAIXA_DO_COMBO === 0);
+    // Um pouquinho para o lado a cada número, para dois seguidos não ficarem um em cima do outro
+    const desvio = (golpes % 3 - 1) * 14;
+    numero.elemento.style.left = ((pontoNaTelaDoCombo.x + 1) / 2) * window.innerWidth + desvio + 'px';
+    numero.elemento.style.top = ((1 - pontoNaTelaDoCombo.y) / 2) * window.innerHeight + 'px';
+    numero.elemento.hidden = false;
+    numero.elemento.classList.remove('subindo');
+    void numero.elemento.offsetWidth; // recomeça a animação
+    numero.elemento.classList.add('subindo');
   }
-
 
   // Quem anda na água rasa deixa um anel a cada passo (conta a distância andada desde o último);
   // quem cai nela (pulo, mergulho, arremessado) faz um respingo grande e um anel maior
@@ -725,10 +736,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       botaoVoltarNoFimDaMissao.hidden = true;
       hud.hidden = true;
       jogador.modelo.visible = true;
-      contadorDoCombo.hidden = true;
-      golpesDoComboMostrados = -1;
-      corteMostradoDoCombo = -1;
-      tempoDoComboAcabado = 0;
+      for (const numero of numerosDoCombo) numero.elemento.hidden = true;
       confirmacaoDeVoltar.hidden = true;
       definirAproximacaoDoCombo(1);
     },
