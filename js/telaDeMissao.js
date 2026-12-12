@@ -25,8 +25,7 @@
 // ligam os efeitos no começo da missão (o treino não usa nem gasta os efeitos).
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import * as THREE from 'three';
-import { criarMapaDeTeste, criarArenaDeTreino } from './mapaDeTeste.js';
-import { criarPainelDeTreino } from './painelDeTreino.js';
+import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
 import { criarMapaDaCaatinga } from './mapaDaCaatinga.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
@@ -51,7 +50,7 @@ import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import { tentarMostrarTutorial, aindaVaiVerTutorial } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
-import { TREINO, TREINO_DE_COMBOS, naoTemObjetivo } from './missoes.js';
+import { TREINO, naoTemObjetivo } from './missoes.js';
 import { criarMinimapa } from './minimapa.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
@@ -94,7 +93,6 @@ const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o person
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
 const CRIADORES_DOS_MAPAS = {
   mapaDeTeste: criarMapaDeTeste,
-  arenaDeTreino: criarArenaDeTreino, // treino de combos (versão 0.20.18)
   cerrado: criarMapaDoCerrado,
   caatinga: criarMapaDaCaatinga,
 };
@@ -134,13 +132,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Chefes que aparecem: o da missão de chefe; na exploração (versão 0.20.10), todos os do mapa
   let chefesAtivos = [];
   const mostraDeItem = criarMostraDeItem(); // animação de mostrar o item ganho (mostrarItem.js)
-  // Treino de combos: histórico dos gestos, rotas da árvore e reiniciar o boneco
-  const painelDeTreino = criarPainelDeTreino({
-    aoReiniciarBoneco() {
-      for (const boneco of mapa.bonecos) boneco.reiniciar();
-      zerarCombo(combate);
-    },
-  });
   let combate = criarEstadoDeCombate();
   let estaAtiva = false;
   const pontoNaTela = new THREE.Vector3();
@@ -252,10 +243,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (!mapasCriados[idDoMapa]) {
       const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
       for (const boneco of novoMapa.bonecos) {
-        boneco.aoLevarGolpe = (dano) => {
-          registrarAcertoNoCombo(combate);
-          painelDeTreino.somarDano(dano);
-        };
+        boneco.aoLevarGolpe = () => registrarAcertoNoCombo(combate);
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
         mob.aoLevarGolpe = () => registrarAcertoNoCombo(combate);
@@ -746,7 +734,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       pularCameraParaOEnquadramento();
       clarearTela(); // a cutscene de entrada escureceu a tela no HUB
       hud.hidden = false;
-      painelDeTreino.mostrar(missao.id === TREINO_DE_COMBOS.id);
       atualizarHud();
     },
 
@@ -763,7 +750,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
       hud.hidden = true;
-      painelDeTreino.mostrar(false);
       camadaDosNumeros.replaceChildren();
       jogador.modelo.visible = true;
       contadorDoCombo.hidden = true;
@@ -875,7 +861,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       atualizarBalas(segundosDesdeUltimoQuadro);
       atualizarParticulas(segundosDoQuadro);
       atualizarHud(segundosDoQuadro);
-      painelDeTreino.atualizar(segundosDoQuadro, estaNoAr(jogador.modelo.position));
       verificarTutoriaisDaMissao();
       if (MOSTRAR_MINIMAPA) minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
       contarTempoJogado(segundosDoQuadro);
@@ -885,7 +870,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     aoTocar() {
       deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
-      painelDeTreino.registrarGesto('TAP');
       tentarAtacar(combate, jogador);
     },
     // Deslizar (decisão do dono, versão 0.20.14): para cima pula; para baixo, no ar, mergulha
@@ -894,19 +878,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (nomeDaDirecao !== 'baixo') deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       if (nomeDaDirecao === 'baixo' && contarDeslizeParaBaixo()) return;
-      if (nomeDaDirecao === 'cima' || nomeDaDirecao === 'baixo') painelDeTreino.registrarGesto(nomeDaDirecao === 'cima' ? 'UP' : 'DOWN');
       if (nomeDaDirecao === 'cima') tentarPular(combate, jogador);
       else if (nomeDaDirecao === 'baixo' && !tentarMergulho(combate, jogador) && !estaNoAr(jogador.modelo.position)) {
         const resultado = recarregarArmas(combate);
-        // No treino de combos o aviso da recarga não aparece (tela limpa)
-        if (!painelDeTreino.estaVisivel()) mostrarAvisoDeGesto(AVISOS_DA_RECARGA[resultado]);
+        mostrarAvisoDeGesto(AVISOS_DA_RECARGA[resultado]);
       }
     },
     // Segurar o dedo parado (decisão do dono): ataque pesado (GDD 5.2)
     aoSegurar() {
       deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
-      painelDeTreino.registrarGesto('HOLD');
       tentarAtaquePesado(combate, jogador);
     },
 
