@@ -53,6 +53,7 @@
     - [x] Parte 3 (versão 0.20.24): combos do espadão (F F F "Giro de 360°", F S "Estocada longa", S S "Corte vertical"; no ar F F e S "Queda de lâmina", que vira mergulho).
     - [x] Parte 4 (versão 0.20.25): combos do martelo-ferradura (F F F "Batida por cima", S S "Tremor" em volta) e pasta Tutoriais no Quadro com a missão "Combos dos facões" (GDD 8 e 8.1).
   - [x] Mira automática (versão 0.20.26, decisão do dono): perto de um alvo (3,5 m, solta a 5 m) o personagem fica de frente para ele e anda de lado ou de costas; mobs e chefes primeiro, depois bonecos, coleta e corpos; sem marcador (GDD 9.4).
+  - [x] HUD (versão 0.20.27, decisão do dono): número do combo subindo em cima de quem levou o golpe (como o antigo número de dano) e minimapa de volta à direita da barra de vida, com todos os mobs, itens e chefes (GDD 6 e 9.4).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

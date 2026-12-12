@@ -68,7 +68,7 @@ export const TUTORIAIS = [
     linhas: [
       'No chão, deslize para cima para pular.',
       'No ar, deslize para baixo para mergulhar com uma pancada em volta.',
-      'Acertos seguidos enchem o combo: a cada 10, o dano sobe um pouco. O número fica cinza quando o tempo do combo acaba.',
+      'Acertos seguidos enchem o combo: o número sobe em cima do inimigo. A cada 10, o dano sobe um pouco.',
       'Para voltar ao HUB, deslize para baixo 5 vezes seguidas.',
     ],
   },
