@@ -248,9 +248,10 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 
 ### 5.3 Separação dos gestos
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
-- **Toque rápido:** dedo sai antes de 0,24 s e quase sem mover (menos de 12 px).
-- **Segurar:** dedo parado (menos de 12 px) por mais de **0,24 s** (versão 0.20.6, decisão do dono: um pouco mais demorado; antes 0,16 s, 0,25 s e, antes ainda, 0,4 s). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
+- **Toque rápido:** dedo sai antes de 0,19 s e quase sem mover (menos de 12 px).
+- **Segurar:** dedo parado (menos de 12 px) por mais de **0,19 s** (versão 0.20.28, decisão do dono: gestos mais rápidos; antes 0,24 s, 0,16 s, 0,25 s e, antes ainda, 0,4 s). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
 - **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa da direção principal (pular e mergulhar nas missões; trocar de lugar no HUB) usa a direção principal.
+- **Deslize na hora para cima/baixo** (versão 0.20.28, decisão do dono: pulo e mergulho mais rápidos): se o dedo andar **45 px** em até **0,16 s**, quase na vertical (o vertical pelo menos 1,5x o horizontal), o deslize dispara **na mesma hora**, sem esperar o dedo sair da tela. Esquerda/direita continuam ao soltar (HUB).
 - **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
 - **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
 - **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de **15 px** (ver 5.0).
@@ -405,6 +406,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPassoDoCombo`, `atualizarPassoDoCombo`); poses em `js/animacaoDoPersonagem.js` (`aplicarPoseDoCombo`). Visualizador: `index.html?visualizar=combos`.
 - **F** = toque rápido (golpe fraco); **S** = segurar o toque (golpe forte). **O combo é a ordem de F e S.** Cada passo tem animação própria: **preparo → golpe → recuperação**.
 - **Janela do combo:** o próximo F/S precisa vir **durante o golpe ou até 0,35 s depois** dele; senão o combo volta ao começo (`JANELA_DO_COMBO`).
+- **Rapidez dos golpes** (versão 0.20.28, decisão do dono): todos os golpes de todas as armas andam **35% mais rápido** que os tempos das tabelas (`RAPIDEZ_DOS_GOLPES` em `js/combate.js`; o martelo continua mais lento que as outras armas). Pular no meio de um golpe e mergulhar logo depois de pular funcionam na hora (o golpe é cortado). A pancada do mergulho deixa o personagem parado 0,3 s (antes 0,4 s).
 - **Toque guardado:** um F/S feito durante o golpe fica guardado (só o último) e sai quando o golpe atual termina.
 - **O dano sai no momento do golpe** (quando a lâmina passa), não no começo do passo.
 - **Fora da lista = combo novo** (decisão do dono): se a sequência não existe (ex.: S F), a entrada começa um combo novo (S F = golpe forte, depois o primeiro F).
@@ -456,7 +458,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | F F | Corte horizontal no ar | 1,1x | |
 | S | **FINAL "Queda de lâmina"** | 2x + batida | corte vertical para baixo que **vira o mergulho na hora** (5.2.1): o corte acerta quem estiver perto no ar, e a batida no chão acerta em volta com 1,5x |
 
-**Martelo-ferradura** (etapa 4, versão 0.20.25; 1 mão, dano base 62). Mais lento: todos os tempos do passo ficam 45% maiores (`lentidaoDoGolpe`). Sem lista do ar: no ar vale a do chão.
+**Martelo-ferradura** (etapa 4, versão 0.20.25; 1 mão, dano base 62). Mais lento: todos os tempos do passo ficam 45% maiores (`lentidaoDoGolpe`, por cima da rapidez geral). Sem lista do ar: no ar vale a do chão.
 
 | Sequência | Golpe | Dano | Detalhe |
 |---|---|---|---|
@@ -489,7 +491,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
   - Histórico: de 0.16 a 0.20.13 havia a **mira travada** por gesto (deslizar para cima travava no mais perto, para os lados trocava, para baixo soltava; alcance de 9 m, 16 m no chefe, com seta vermelha). Saiu na versão 0.20.14 e voltou automática na 0.20.26.
 - **Câmera com chefe** (versão 0.20.14, decisão do dono): com um chefe da missão de pé a **16 m ou menos**, a câmera **enquadra o personagem e o chefe juntos** (olha para o meio dos dois e se afasta conforme a distância entre eles). Ela só volta a seguir só o personagem quando o chefe passa de **22 m** (folga para não ficar indo e voltando). Com dois chefes (exploração), vale o mais perto.
 - **Combo** (versão 0.20.14, decisão do dono: mostra e dá bônus): cada acerto em **mob, chefe ou boneco** soma 1 (um golpe que pega dois inimigos soma 2; o mergulho conta). **Zera** com **2,5 s sem acertar** ou ao **levar dano**. **Bônus:** a cada **10 golpes seguidos**, **+5% de dano**, até **+25%** (50 golpes). Vale para golpe fraco, forte e mergulho, multiplicando junto com o bônus das comidas. Valores no topo de `js/combate.js` (a ajustar testando).
-- **Câmera do combo** (versão 0.20.16, decisão do dono): **quanto maior o combo, mais perto a câmera** do personagem, aos poucos, até **30% mais perto com 30 golpes**. Quando o combo zera, ela volta devagar para a distância normal (a pinça de zoom continua valendo por cima).
+- **Câmera do combo** (versão 0.20.16, decisão do dono): **quanto maior o combo, mais perto a câmera** do personagem, aos poucos, até **50% mais perto com 20 golpes** (versão 0.20.28, decisão do dono: mais zoom; antes 30% com 30 golpes). Quando o combo zera, ela volta devagar para a distância normal (a pinça de zoom continua valendo por cima).
 - **Vida:** 100 de base. **A missão começa com 70% da vida de base** (70), mais a vida da comida, que **começa cheia** (versão 0.20.6, decisão do dono; ex.: com 1 carne, 100 / 130).
   - **Barra:** verde = vida de base; logo depois, em **laranja**, a vida a mais da comida. **O dano gasta a parte laranja primeiro.**
   - **Ataque devolve vida** (versão 0.20.15, decisão do dono; de 0.20.6 a 0.20.14 eram 5% do dano): cada ataque (golpe fraco, forte ou mergulho) que acerta **pelo menos um mob ou chefe** devolve **1 ponto de vida**, não importa o dano nem quantos acertou. Bonecos, pontos de coleta, árvores e corpos não devolvem. A cura enche primeiro o verde e depois o laranja, até a vida máxima.

@@ -62,10 +62,10 @@ import {
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 // Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
-// Combo (versão 0.20.16, decisão do dono): a câmera chega até 30% mais perto, no máximo com
-// 30 golpes. O número do combo sobe em cima de quem levou o golpe (versão 0.20.27).
-const APROXIMACAO_MAXIMA_DO_COMBO = 0.3;
-const GOLPES_PARA_A_APROXIMACAO_MAXIMA = 30;
+// Combo (versão 0.20.16, decisão do dono; 0.20.28: mais zoom): a câmera chega até 50% mais perto, no máximo com
+// 20 golpes. O número do combo sobe em cima de quem levou o golpe (versão 0.20.27).
+const APROXIMACAO_MAXIMA_DO_COMBO = 0.5; // versão 0.20.28 (decisão do dono: mais zoom); era 0.3
+const GOLPES_PARA_A_APROXIMACAO_MAXIMA = 20; // era 30
 const GOLPES_PARA_MOSTRAR_O_COMBO = 2;
 const GOLPES_POR_FAIXA_DO_COMBO = 10; // a cada 10 o bônus de dano sobe (combate.js): número dourado
 const QUANTIDADE_DE_NUMEROS_DO_COMBO = 8;

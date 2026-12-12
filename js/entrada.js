@@ -11,9 +11,14 @@
 
 // ---------- Limites dos gestos (ajustáveis testando) ----------
 const MOVIMENTO_MINIMO_PARA_ARRASTAR = 12; // px: abaixo disso, o dedo conta como parado
-const TEMPO_PARA_SEGURAR = 240; // ms parado para virar "segurar" (versão 0.20.6, decisão do dono: um pouco mais; era 160)
+const TEMPO_PARA_SEGURAR = 190; // ms parado para virar "segurar" (versão 0.20.28: mais rápido; era 240, antes 160)
 const TEMPO_MAXIMO_DO_DESLIZE = 300; // ms: deslize precisa terminar antes disso
 const DISTANCIA_MINIMA_DO_DESLIZE = 40; // px: deslize precisa andar pelo menos isso
+// Deslize na hora (versão 0.20.28, decisão do dono: gestos mais rápidos): para cima ou para baixo,
+// rápido assim, dispara no meio do movimento, sem esperar o dedo sair da tela
+const TEMPO_PARA_DESLIZE_NA_HORA = 160; // ms desde que o dedo encostou
+const DISTANCIA_DO_DESLIZE_NA_HORA = 45; // px
+const PROPORCAO_VERTICAL_DO_DESLIZE_NA_HORA = 1.5; // o vertical precisa ser 1,5x o horizontal
 const TEMPO_MAXIMO_DO_TOQUE_COM_DOIS_DEDOS = 400; // ms com os dois dedos na tela
 const MUDANCA_MINIMA_PARA_PINCA = 15; // px de mudança na distância entre os dedos
 
@@ -199,6 +204,20 @@ function moverDedoPrincipal(evento) {
     estadoDoDedoPrincipal = DEDO_ARRASTANDO;
     pararTemporizadorDoSegurar();
     ligarJoystick();
+  }
+
+  // Deslize rápido para cima/baixo: dispara já (pulo e mergulho sem esperar o dedo sair)
+  if ((estadoDoDedoPrincipal === DEDO_INDEFINIDO || estadoDoDedoPrincipal === DEDO_ARRASTANDO) &&
+      performance.now() - momentoDoInicioDoToque <= TEMPO_PARA_DESLIZE_NA_HORA &&
+      Math.abs(deslocamentoY) >= DISTANCIA_DO_DESLIZE_NA_HORA &&
+      Math.abs(deslocamentoY) >= Math.abs(deslocamentoX) * PROPORCAO_VERTICAL_DO_DESLIZE_NA_HORA) {
+    pararTemporizadorDoSegurar();
+    desligarJoystick();
+    sumirVisualDoGesto();
+    estadoDoDedoPrincipal = DEDO_CANCELADO; // ao sair, o dedo não faz mais nada
+    const distancia = Math.hypot(deslocamentoX, deslocamentoY);
+    acoes.aoDeslizar(deslocamentoX / distancia, deslocamentoY / distancia, deslocamentoY > 0 ? 'baixo' : 'cima');
+    return;
   }
 
   if (estadoDoDedoPrincipal === DEDO_ARRASTANDO) {

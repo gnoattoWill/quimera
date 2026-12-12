@@ -47,6 +47,8 @@ const RAPIDEZ_PARA_SAIR_DO_OMBRO = 40;
 const RAPIDEZ_PARA_VOLTAR_AO_OMBRO = 9;
 
 // Combos: os números de cada golpe ficam na tabela COMBOS (armas.js)
+// Todos os golpes andam mais rápido que os tempos da tabela COMBOS (versão 0.20.28, decisão do dono)
+const RAPIDEZ_DOS_GOLPES = 1.35;
 export const JANELA_DO_COMBO = 0.35; // segundos depois do golpe para o próximo F/S continuar o combo
 const POSE_SEGURADA_NO_FINAL = 0.22; // segundos com a pose final parada nos finalizadores
 const POSE_SEGURADA_NORMAL = 0.03;
@@ -58,7 +60,7 @@ const ATAQUE_AEREO = {
   levantada: 0.08, // segundos para erguer a arma
   raio: 1.8, // metros em volta de onde pousou
   multiplicadorDoDano: 1.5,
-  duracaoDaBatida: 0.4, // segundos no chão depois da pancada (sem andar)
+  duracaoDaBatida: 0.3, // segundos no chão depois da pancada (sem andar; versão 0.20.28, era 0.4)
   pausaDeImpacto: 0.09,
   tremor: 0.2,
 };
@@ -363,7 +365,7 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   const passo = golpe.passo;
   const posicao = jogador.modelo.position;
   // Armas pesadas (martelo) golpeiam mais devagar: o tempo do golpe anda mais devagar
-  const segundosDoGolpe = segundosDesdeUltimoQuadro / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
+  const segundosDoGolpe = segundosDesdeUltimoQuadro * RAPIDEZ_DOS_GOLPES / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
   golpe.tempo += segundosDoGolpe;
   // Passo com queda (Cruz descendente): depois do preparo cai rápido; a pose para no instante
   // do golpe até pousar, e aí sai o dano
