@@ -69,7 +69,7 @@ const GOLPE = {
   preparo: 0.05, impacto: 0.1, duracao: 0.22, // preparo: o facão sobe rapidinho antes de descer
   passo: 0.3, alcance: 1.35, pausaDeImpacto: 0.06, tremor: 0.05,
 };
-const ANGULO_DO_GOLPE = Math.PI / 3; // 60° para cada lado: acerta num leque de 120° na frente (versão 0.20.15)
+const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // 80° para cada lado: acerta num leque de 160° na frente (versão 0.20.20; 120° na 0.20.15)
 const VELOCIDADE_DURANTE_O_GOLPE = 0.5;
 
 // Ataque aéreo: mergulho reto para baixo e pancada em área ao pousar

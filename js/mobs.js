@@ -24,6 +24,10 @@ import { lancarNoAr, estaNoAr } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { criarCorpo } from './corpos.js';
 
+// Versão 0.20.20 (decisão do dono): todo dano de mob vale 40% do que está nas regras
+// (bicada da seriema 10 → 4, chute 16 → 6; mordida do cachorro 12 → 5)
+const MULTIPLICADOR_DO_DANO_DOS_MOBS = 0.4;
+
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
   vidaMaxima: 400, // uns 10 golpes de facão (versão 0.20.15; antes 200)
@@ -331,7 +335,7 @@ function estadoChutando(mob, contexto, segundos) {
   if (!mob.jaBicou && proporcao >= 0.6) {
     mob.jaBicou = true;
     if (estaNaFrenteDoMob(mob, contexto, regras.alcanceDoChute)) {
-      contexto.ferirJogador(Math.round(regras.dano * regras.multiplicadorDoDanoDoExtra), mob.x, mob.z, 0.1, mob.modelo.position.y);
+      contexto.ferirJogador(Math.round(regras.dano * regras.multiplicadorDoDanoDoExtra * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y);
     }
   }
   posar(mob, segundos, 0);
@@ -365,7 +369,7 @@ function estadoCorrendoParaMorder(mob, contexto, segundos) {
   mob.bicada = pertoDoJogador || mob.jaBicou ? Math.min(1, mob.bicada + segundos * 8) : 0;
   if (!mob.jaBicou && pertoDoJogador) {
     mob.jaBicou = true;
-    contexto.ferirJogador(Math.round(regras.dano * regras.multiplicadorDoDanoDoExtra), mob.x, mob.z, 0.12, mob.modelo.position.y);
+    contexto.ferirJogador(Math.round(regras.dano * regras.multiplicadorDoDanoDoExtra * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, mob.modelo.position.y);
   }
   posar(mob, segundos, 1);
   const bateu = segundos > 0 && Math.hypot(mob.x - xAntes, mob.z - zAntes) < distancia * 0.3;
@@ -396,7 +400,7 @@ function estadoBicando(mob, contexto, segundos) {
     const distancia = Math.hypot(distanciaX, distanciaZ);
     const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
     if (distancia < regras.alcanceDaBicada && cossenoDoAngulo > Math.cos(ANGULO_DA_BICADA)) {
-      contexto.ferirJogador(regras.dano, mob.x, mob.z, undefined, mob.modelo.position.y);
+      contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, undefined, mob.modelo.position.y);
     }
   }
   posar(mob, segundos, 0);
