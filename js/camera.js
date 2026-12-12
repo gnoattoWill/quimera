@@ -116,7 +116,7 @@ export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQu
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
-// Mira travada: enquadra o jogador e o alvo juntos. A câmera olha para o meio dos dois
+// Chefe perto (antes: mira travada): enquadra o jogador e o alvo juntos. A câmera olha para o meio dos dois
 // e se afasta conforme a distância entre eles, para os dois caberem na tela (em retrato a
 // tela é estreita, então a distância para os lados pesa mais).
 const MEIA_LARGURA_VISIVEL = 2.3; // metros visíveis para cada lado, na distância normal

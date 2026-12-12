@@ -9,9 +9,9 @@
 // Cada mudança é guardada no celular na hora (mapasEditados.js); Desfazer volta a última.
 // Testar: entra no mapa para andar nele; "Voltar ao editor" volta para cá.
 // Mais (⋯): copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto, voltar ao
-// original ou apagar o andar escolhido. "🌿 Detalhes do relevo" (versão 0.19.12): porcentagem de
+// original ou apagar o andar escolhido. "Detalhes do relevo" (versão 0.19.12): porcentagem de
 // cada detalhe automático do mapa (capim, pedras, cipós, rocha torta...), em detalhesDoRelevo.js.
-// Andares (etapa 19): a barra de andares troca o mapa editado (🗺: Cerrado ou Caatinga)
+// Andares (etapa 19): a barra de andares troca o mapa editado (botão do mapa: Cerrado ou Caatinga)
 // e o andar (▼ ▲; ▲ no andar mais alto cria um andar novo). Nos andares de cima, − e + mudam a
 // base (a altura do andar) e os blocos são Vazio, Bloco (1 a 9 m acima da base), Rampa e Ponte.
 // Os andares de baixo aparecem escurecidos por baixo, e os de cima, como uma sombra clara.
@@ -26,7 +26,7 @@ import { DETALHES_DO_RELEVO, PORCENTAGEM_MAXIMA, lerDetalhesDoRelevo, guardarDet
 import { ID_DO_MAPA_DO_CERRADO, MAPA_ORIGINAL_DO_CERRADO } from './mapaDoCerrado.js';
 import { ID_DO_MAPA_DA_CAATINGA, MAPA_ORIGINAL_DA_CAATINGA } from './mapaDaCaatinga.js';
 
-// Mapas que dá para editar (o botão 🗺 passa de um para o outro)
+// Mapas que dá para editar (o botão do mapa passa de um para o outro)
 const MAPAS_EDITAVEIS = [
   { id: ID_DO_MAPA_DO_CERRADO, nome: 'Cerrado', original: MAPA_ORIGINAL_DO_CERRADO },
   { id: ID_DO_MAPA_DA_CAATINGA, nome: 'Caatinga', original: MAPA_ORIGINAL_DA_CAATINGA },
@@ -96,7 +96,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   painel.innerHTML = `
     <div class="barraDoEditor">
       <button type="button" data-acao="voltar">Voltar</button>
-      <button type="button" data-acao="desfazer">↶ Desfazer</button>
+      <button type="button" data-acao="desfazer">Desfazer</button>
       <button type="button" data-acao="testar" class="botaoDeTestar">▶ Testar</button>
       <button type="button" data-acao="mais">⋯</button>
     </div>
@@ -115,11 +115,11 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
       <button type="button" data-acao="pincel"></button>
       <button type="button" data-acao="afastar">−</button>
       <button type="button" data-acao="aproximar">+</button>
-      <button type="button" data-acao="enquadrar">⛶</button>
+      <button type="button" data-acao="enquadrar">Ver tudo</button>
     </div>
     <div class="abasDoEditor">
-      <button type="button" data-acao="abaBlocos">🧱 Blocos</button>
-      <button type="button" data-acao="abaPontos">📍 Pontos</button>
+      <button type="button" data-acao="abaBlocos">Blocos</button>
+      <button type="button" data-acao="abaPontos">Pontos</button>
     </div>
     <div class="paletaDoEditor"></div>
     <div class="maisDoEditor" hidden>
@@ -130,7 +130,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
         <button type="button" data-acao="usarTexto">Usar o texto colado</button>
         <button type="button" data-acao="original">Voltar ao original</button>
         <button type="button" data-acao="apagarAndar">Apagar este andar</button>
-        <button type="button" data-acao="abrirDetalhes">🌿 Detalhes do relevo</button>
+        <button type="button" data-acao="abrirDetalhes">Detalhes do relevo</button>
         <button type="button" data-acao="fecharMais">Fechar</button>
       </div>
       <p class="avisoDoMais"></p>
@@ -168,7 +168,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
   // Mostra os valores guardados do mapa editado
   const mostrarDetalhes = () => {
     const detalhes = lerDetalhesDoRelevo(mapaEditado.id);
-    painelDeDetalhes.querySelector('.tituloDosDetalhes').textContent = '🌿 Detalhes do relevo · ' + mapaEditado.nome;
+    painelDeDetalhes.querySelector('.tituloDosDetalhes').textContent = 'Detalhes do relevo · ' + mapaEditado.nome;
     for (const controle of listaDeDetalhes.querySelectorAll('input')) {
       const porcentagem = Math.round(detalhes[controle.dataset.detalhe] * 100);
       controle.value = porcentagem;
@@ -322,7 +322,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     }
     // Barra dos andares
     const andar = andares[andarAtual];
-    botaoDoMapa.textContent = '🗺 ' + mapaEditado.nome;
+    botaoDoMapa.textContent = 'Mapa: ' + mapaEditado.nome;
     nomeDoAndar.textContent = andarAtual === 0 ? 'Andar 0 · chão' : 'Andar ' + andarAtual + ' · base ' + andar.base + ' m';
     botaoDoAndarDeBaixo.disabled = andarAtual === 0;
     const ehOMaisAlto = andarAtual === andares.length - 1;
@@ -331,7 +331,7 @@ export function criarTelaDoEditorDeMapa({ camera, aoMudarOMapa, aoVoltar, aoTest
     botaoDeBaixarBase.disabled = !ehAndarDeCima() || andar.base <= 1;
     botaoDeSubirBase.disabled = !ehAndarDeCima() || andar.base >= BASE_MAXIMA_DOS_ANDARES;
     botaoDeApagarAndar.disabled = !ehAndarDeCima();
-    botaoDoModo.textContent = estaNoModoMover ? '✋ Mover' : (aba === 'pontos' ? '📍 Pôr' : '✏️ Pintar');
+    botaoDoModo.textContent = estaNoModoMover ? 'Mover' : (aba === 'pontos' ? 'Pôr' : 'Pintar');
     botaoDoPincel.textContent = 'Pincel ' + tamanhoDoPincel + '×' + tamanhoDoPincel;
     botaoDoPincel.disabled = aba === 'pontos';
     if (estaNoModoMover) {

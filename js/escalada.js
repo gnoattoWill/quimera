@@ -134,7 +134,6 @@ function agarrarAParede(jogador, combate) {
   jogador.velocidadeDeGiro = 0;
   prenderNaPosicao(posicao);
   combate.bracosOcupados = true; // sem guarda e sem ataque enquanto escala
-  combate.alvoTravado = null; // de frente para a parede, a mira solta
 }
 
 // Chamado a cada quadro ANTES de moverJogador. Devolve true se a escalada moveu o personagem

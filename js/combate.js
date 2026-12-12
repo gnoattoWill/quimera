@@ -2,21 +2,22 @@
 // - Nas missões o jogador está sempre no modo de ataque (não há modo normal nem troca de modo).
 // - Toque rápido = 1 golpe com a mão da vez (1x o dano da arma daquela mão, armas.js).
 //   Arma de 2 mãos: a mesma arma nos dois lados (golpes alternam de lado, mesma velocidade).
-//   Arma de fogo com a mira travada e carregada: ATIRA (bala voando, a tela
-//   desenha). Arma de fogo CARREGADA atira sempre (decisão do dono): com a mira travada, no
-//   alvo; sem mira, reto para a frente, com ajuda na mira (o inimigo num cone estreito na
-//   frente). 1 tiro por carga. Descarregada: golpe corpo a corpo (coronhada, clava).
-// - Segurar o toque (decisão do dono): recarrega as armas de fogo descarregadas; se não houver
-//   nada para recarregar, sai o ATAQUE PESADO: golpe de baixo para cima com 1,3x o dano,
+//   Arma de fogo CARREGADA atira sempre (decisão do dono; bala voando, a tela desenha): reto
+//   para a frente, com ajuda na mira (o inimigo num cone estreito na frente). 1 tiro por carga. Descarregada: golpe corpo a corpo (coronhada, clava).
+// - Segurar o toque (decisão do dono): ATAQUE PESADO, golpe de baixo para cima com 1,3x o dano,
 //   que joga o personagem e os inimigos atingidos (menos o chefe) alto no ar.
+// - Gestos (versão 0.20.14, decisão do dono): deslizar para cima PULA; deslizar para baixo no
+//   chão RECARREGA as armas de fogo e no ar faz o MERGULHO (ataque aéreo).
+// - Combo (versão 0.20.14, decisão do dono): cada acerto em mob, chefe ou boneco soma 1 no
+//   contador; ficar um tempo sem acertar ou levar dano zera. A cada 10 golpes seguidos o dano
+//   sobe 5%, até +25%.
 // - Tipos de dano (GDD 9.6): cortante, perfurante (atravessa parte
 //   da proteção dos chefes) e contundente (empurra e atordoa mais). Os inimigos multiplicam
 //   o dano pelas fraquezas deles.
 //   As mãos se revezam (direita, esquerda...). Uma mão só passa a vez quando termina o golpe;
 //   um toque durante o golpe fica guardado e sai logo depois.
 // - Sem stamina (decisão do dono, versão 0.19.19): todo golpe que pega alguém acerta.
-// - Mira travada (GDD 9.4): deslizar para cima trava no inimigo mais perto; travado, os golpes
-//   vão na direção dele. Deslizar para os lados troca de alvo; para baixo destrava.
+// - Sem mira travada (saiu na versão 0.20.14, decisão do dono).
 // - Sequência de golpes (etapa 16.11): cada toque faz o próximo golpe da arma (facão: corte
 //   diagonal e estocada; espadão: diagonal, horizontal e estocada). A estocada é perfurante.
 //   Cada mão tem a sua sequência; parar de atacar um tempinho volta ao começo.
@@ -26,9 +27,8 @@
 // - Sem efeitos de status nem sangramento (decisão do dono, versão 0.19.7): todo dano é na hora.
 // - No ar (decisão do dono): o toque faz o golpe normal (ou o tiro) e, enquanto ataca, o
 //   personagem cai bem devagar. Acertando um inimigo que está no ar, ele quica e fica no alto.
-//   Segurar o toque no ar (versão 0.20.6, decisão do dono): se o último ataque foi pesado
-//   (dois pesados seguidos, sem leve no meio, não importa o tempo), mergulho reto para baixo com
-//   pancada em área ao pousar; senão, ataque pesado no ar (sem lançar o personagem).
+//   Segurar o toque no ar: ataque pesado no ar (sem lançar o personagem). Deslizar para baixo
+//   no ar: mergulho reto para baixo com pancada em área ao pousar.
 // - Vida (versão 0.20.6): a missão começa com 70% da vida de base, mais a vida da comida
 //   cheia (a barra mostra essa parte em outra cor). A comida é gasta primeiro. Cada golpe que
 //   acerta mob ou chefe devolve 5% do dano.
@@ -49,11 +49,6 @@ import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNo
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
 const PROPORCAO_DA_VIDA_NO_COMECO = 0.7; // começa a missão com 70% da vida de base (decisão do dono)
 const PROPORCAO_DO_DANO_QUE_VIRA_VIDA = 0.05; // bater em mob ou chefe devolve 5% do dano
-// Mira travada
-// Cada alvo pode ter o seu alcance (alvo.alcanceDaMira, versão 0.20.2, decisão do dono): chefe de
-// longe (16 m), pontos de coleta só de perto (5 m); mobs e bonecos usam o padrão.
-const DISTANCIA_MAXIMA_PARA_TRAVAR = 9; // metros: alcance padrão (era 15: ia longe demais)
-const FOLGA_PARA_SOLTAR_A_MIRA = 4; // a mira solta sozinha 4 m além do alcance do alvo
 // ========================================
 
 // Tiro: tempos da pose (o braço sobe, dispara, segura e desce)
@@ -108,6 +103,14 @@ const ALCANCE_DO_TIRO_LIVRE = 15; // metros
 const ANGULO_DA_AJUDA_NA_MIRA = 0.35; // radianos para cada lado da frente (~20°)
 const DIFERENCA_DE_ALTURA_PARA_O_TIRO = 3.5; // atira em quem está um pouco acima ou abaixo
 
+// Pulo (deslizar para cima)
+const VELOCIDADE_DO_PULO = 7.8; // m/s para cima: sobe ~2,2 m com a gravidade do terreno.js
+// Combo [PROPOSTA, ajustar testando]
+const TEMPO_PARA_PERDER_O_COMBO = 2.5; // segundos sem acertar ninguém
+const GOLPES_POR_FAIXA_DO_COMBO = 10; // a cada 10 golpes seguidos...
+const BONUS_POR_FAIXA_DO_COMBO = 0.05; // ...+5% de dano
+const BONUS_MAXIMO_DO_COMBO = 0.25;
+
 // Ao levar dano: empurrão e um tempinho sem levar dano de novo
 const DISTANCIA_DO_EMPURRAO = 1.6;
 const DURACAO_DO_EMPURRAO = 0.25;
@@ -122,10 +125,13 @@ export function criarEstadoDeCombate() {
     vidaMaxima: VIDA_MAXIMA_DO_JOGADOR, // maior com as comidas de vida
     vidaDaComida: 0, // parte da vida que veio da comida (fica no fim da barra, em outra cor)
     vidaMaximaDaComida: 0,
-    ultimoAtaqueFoiPesado: false, // segurar no ar depois de um pesado = mergulho
+    ultimoAtaqueFoiPesado: false, // o último ataque foi o pesado (aviso dos ataques no ar)
+    golpesDoCombo: 0, // acertos seguidos (zera sem acertar por um tempo ou levando dano)
+    tempoSemAcertar: 0,
+    bonusDoCombo: 0, // 0.1 = +10% de dano
     tempoSemAtacar: 99, // conta o tempo desde o último golpe (a sequência recomeça)
     // Arma de cada mão (objetos do save).
-    // estaCarregada: a arma de fogo daquela mão tem o tiro (1 por carga; segurar o toque recarrega).
+    // estaCarregada: a arma de fogo daquela mão tem o tiro (1 por carga; deslizar para baixo recarrega).
     maos: { direita: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 }, esquerda: { arma: null, estaCarregada: true, posicaoNaSequencia: 0 } },
     maoDaVez: 'direita',
     golpe: null, // { lado, tempo, jaAcertou, arma, ehTiro, ehPesado, alvoDoTiro }
@@ -135,7 +141,6 @@ export function criarEstadoDeCombate() {
     animacaoDeRecarga: null, // { lado, tempo, duracao, ehCanhao } enquanto a recarga anima
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe, tiro, recarga)
     temToqueGuardado: false, // true = golpe leve guardado; 'pesado' = ataque pesado guardado
-    alvoTravado: null, // inimigo da mira travada (ou null)
     tempoFlutuando: 0, // > 0: atacou no ar há pouco, cai devagar
     empurrao: null,
     tempoSemDano: 0,
@@ -205,7 +210,25 @@ export function tentarAtacar(combate, jogador) {
   comecarGolpe(combate, jogador);
 }
 
-// Segurar o toque no ar depois de um pesado: mergulho (ataque aéreo)
+// Deslizar para baixo no ar: mergulho (ataque aéreo). Devolve true se mergulhou.
+export function tentarMergulho(combate, jogador) {
+  if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo) return false;
+  if (!estaNoAr(jogador.modelo.position)) return false;
+  combate.animacaoDeRecarga = null;
+  combate.golpe = null; // o mergulho corta o golpe que estava no meio
+  atacarNoAr(combate, jogador);
+  return true;
+}
+
+// Deslizar para cima: pulo (só com os pés no chão). Devolve true se pulou.
+export function tentarPular(combate, jogador) {
+  if (combate.bracosOcupados || combate.ataqueAereo || combate.empurrao) return false;
+  if (estaNoAr(jogador.modelo.position)) return false;
+  lancarNoAr(jogador.modelo.position, VELOCIDADE_DO_PULO);
+  return true;
+}
+
+// Mergulho (ataque aéreo)
 function atacarNoAr(combate, jogador) {
   const mao = combate.maos[combate.maoDaVez];
   combate.temToqueGuardado = false;
@@ -250,8 +273,7 @@ function comecarGolpe(combate, jogador) {
   virarParaOAlvo(combate, jogador);
 }
 
-// Segurar o toque sem nada para recarregar: ataque pesado. No ar: mergulho se o último ataque
-// também foi pesado; senão, pesado no ar.
+// Segurar o toque: ataque pesado (no ar, pesado no ar)
 export function tentarAtaquePesado(combate, jogador) {
   if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo) return;
   combate.animacaoDeRecarga = null;
@@ -259,12 +281,7 @@ export function tentarAtaquePesado(combate, jogador) {
     combate.temToqueGuardado = 'pesado'; // sai assim que a mão atual terminar
     return;
   }
-  comecarPesadoOuMergulho(combate, jogador);
-}
-
-function comecarPesadoOuMergulho(combate, jogador) {
-  if (estaNoAr(jogador.modelo.position) && combate.ultimoAtaqueFoiPesado) atacarNoAr(combate, jogador);
-  else comecarGolpePesado(combate, jogador);
+  comecarGolpePesado(combate, jogador);
 }
 
 // No ar, o pesado não lança o personagem: ele cai devagar, como no golpe leve
@@ -280,7 +297,7 @@ function comecarGolpePesado(combate, jogador) {
   virarParaOAlvo(combate, jogador);
 }
 
-// Segurar o toque: recarrega na hora as armas de fogo que já atiraram (decisão do dono).
+// Deslizar para baixo no chão: recarrega na hora as armas de fogo que já atiraram (decisão do dono).
 // Devolve 'recarregou', 'jaCarregada' ou 'semArmaDeFogo' (para o aviso na tela).
 export function recarregarArmas(combate) {
   let resultado = 'semArmaDeFogo';
@@ -300,78 +317,10 @@ export function recarregarArmas(combate) {
   return resultado;
 }
 
-// ---------- Mira travada ----------
-
-// Quem pode ser travado: inimigos de pé e visíveis, até o alcance deles (mais a folga, se pedida)
-function podeSerTravado(alvo, posicao, folga = 0) {
-  if (alvo.podeSerAcertado === false || alvo.naoTravaAMira) return false; // árvores: só apanham
-  const alcance = (alvo.alcanceDaMira ?? DISTANCIA_MAXIMA_PARA_TRAVAR) + folga;
-  return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) <= alcance;
-}
-
-// Custo para escolher o alvo: a distância, mais um "atraso" para quem não tem prioridade.
-// Chefe e mobs (temPrioridadeNaMira) sempre ganham de bonecos e pontos de coleta no alcance.
-function medirCustoDoAlvo(alvo, posicao) {
-  const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z);
-  return alvo.temPrioridadeNaMira ? distancia : distancia + DISTANCIA_MAXIMA_PARA_TRAVAR * 2;
-}
-
-// Deslizar para cima: trava no inimigo mais perto, dando prioridade a chefe e mobs
-// (se já estava travado, passa para o mais perto). Devolve true se travou em alguém.
-export function travarMiraNoMaisPerto(combate, jogador, alvos) {
-  const posicao = jogador.modelo.position;
-  let maisPerto = null;
-  let menorDistancia = Infinity;
-  for (const alvo of alvos) {
-    if (!podeSerTravado(alvo, posicao)) continue;
-    const distancia = medirCustoDoAlvo(alvo, posicao);
-    if (distancia < menorDistancia) {
-      menorDistancia = distancia;
-      maisPerto = alvo;
-    }
-  }
-  if (maisPerto) combate.alvoTravado = maisPerto;
-  return Boolean(maisPerto);
-}
-
-// Deslizar para baixo: solta a mira. Devolve true se estava travada.
-export function destravarMira(combate) {
-  const estavaTravada = Boolean(combate.alvoTravado);
-  combate.alvoTravado = null;
-  return estavaTravada;
-}
-
-// Deslizar para os lados, com a mira travada: passa para o próximo inimigo daquele lado.
-// lado: -1 = esquerda, 1 = direita. A câmera olha sempre na mesma direção (para -z),
-// então esquerda/direita na tela é o x do mundo. Devolve true se trocou.
-export function trocarAlvoTravado(combate, jogador, alvos, lado) {
-  const atual = combate.alvoTravado;
-  if (!atual) return false;
-  const posicao = jogador.modelo.position;
-  let proximo = null;
-  let menorDiferenca = Infinity;
-  for (const alvo of alvos) {
-    if (alvo === atual || !podeSerTravado(alvo, posicao)) continue;
-    const diferenca = (alvo.x - atual.x) * lado; // > 0: está do lado pedido
-    if (diferenca <= 0.05) continue;
-    // O mais perto naquele lado (conta um pouco a diferença de profundidade também);
-    // chefe e mobs antes de bonecos e pontos de coleta
-    const custo = diferenca + Math.abs(alvo.z - atual.z) * 0.3 + (alvo.temPrioridadeNaMira ? 0 : DISTANCIA_MAXIMA_PARA_TRAVAR * 2);
-    if (custo < menorDiferenca) {
-      menorDiferenca = custo;
-      proximo = alvo;
-    }
-  }
-  if (!proximo) return false;
-  combate.alvoTravado = proximo;
-  return true;
-}
-
-// Vira o corpo para o alvo travado (os golpes vão na direção dele)
+// Atirando: vira o corpo para o alvo da ajuda na mira (se houver)
 function virarParaOAlvo(combate, jogador) {
-  // Atirando sem mira, vira para o alvo da ajuda na mira (se houver)
   const alvoDoTiro = combate.golpe?.alvoDoTiro;
-  const alvo = alvoDoTiro && !alvoDoTiro.ehPonto ? alvoDoTiro : combate.alvoTravado;
+  const alvo = alvoDoTiro && !alvoDoTiro.ehPonto ? alvoDoTiro : null;
   if (!alvo) return;
   const posicao = jogador.modelo.position;
   if (Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) < 0.01) return;
@@ -392,6 +341,7 @@ function medirAlturaDoAlvo(alvo) {
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
   combate.vida = Math.max(0, combate.vida - dano);
+  zerarCombo(combate);
   combate.vidaDaComida = Math.max(0, combate.vidaDaComida - dano); // a comida é gasta primeiro
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
@@ -401,6 +351,27 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   combate.golpe = null;
   combate.temToqueGuardado = false;
   return true;
+}
+
+// ---------- Combo ----------
+
+// Um acerto em mob, chefe ou boneco (a tela de missão chama em cada golpe que pegou)
+export function registrarAcertoNoCombo(combate) {
+  combate.golpesDoCombo += 1;
+  combate.tempoSemAcertar = 0;
+  const faixas = Math.floor(combate.golpesDoCombo / GOLPES_POR_FAIXA_DO_COMBO);
+  combate.bonusDoCombo = Math.min(BONUS_MAXIMO_DO_COMBO, faixas * BONUS_POR_FAIXA_DO_COMBO);
+}
+
+export function zerarCombo(combate) {
+  combate.golpesDoCombo = 0;
+  combate.tempoSemAcertar = 0;
+  combate.bonusDoCombo = 0;
+}
+
+// Multiplicador do dano agora: itens do HUB e combo
+function medirBonusDeDano(combate) {
+  return (combate.bonusDosItens.dano + 1) * (combate.bonusDoCombo + 1);
 }
 
 // ---------- A cada quadro ----------
@@ -413,11 +384,8 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   combate.tempoSemDano = Math.max(0, combate.tempoSemDano - segundosDesdeUltimoQuadro);
 
   combate.tempoSemAtacar += segundosDesdeUltimoQuadro;
-
-  // Mira travada solta sozinha se o alvo caiu ou ficou longe demais
-  if (combate.alvoTravado && !podeSerTravado(combate.alvoTravado, posicao, FOLGA_PARA_SOLTAR_A_MIRA)) {
-    combate.alvoTravado = null;
-  }
+  combate.tempoSemAcertar += segundosDesdeUltimoQuadro;
+  if (combate.golpesDoCombo > 0 && combate.tempoSemAcertar > TEMPO_PARA_PERDER_O_COMBO) zerarCombo(combate);
 
   // Guarda relaxada no modo de ataque: armas prontas
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
@@ -592,7 +560,7 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
   combate.aoImpactar?.({ x: posicao.x + frenteX * 0.6, z: posicao.z + frenteZ * 0.6, tremor: ATAQUE_AEREO.tremor, lado: ataque.lado, tipoDeDano: 'mergulho' });
   if (atingidos.length === 0) return;
-  const dano = Math.round(calcularDanoAtual(ataque.arma) * ATAQUE_AEREO.multiplicadorDoDano * (1 + combate.bonusDosItens.dano));
+  const dano = Math.round(calcularDanoAtual(ataque.arma) * ATAQUE_AEREO.multiplicadorDoDano * medirBonusDeDano(combate));
   for (const alvo of atingidos) {
     // Empurra cada um para longe de onde caiu
     aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ);
@@ -605,15 +573,15 @@ function terminarGolpe(combate, jogador) {
   combate.golpe = null;
   if (!combate.temToqueGuardado) return;
   if (combate.temToqueGuardado !== 'pesado') comecarGolpe(combate, jogador);
-  else comecarPesadoOuMergulho(combate, jogador);
+  else comecarGolpePesado(combate, jogador);
 }
 
 // Tiro: o braço sobe apontando, dispara (coice), segura um instante e volta.
 // A bala é lançada pela tela (aoAtirar) e acerta quando chegar (acertarTiro).
 function atualizarTiro(combate, jogador, golpe, alvos) {
-  // No começo do tiro escolhe o alvo: o travado, ou o da ajuda na mira, ou um ponto reto à frente
+  // No começo do tiro escolhe o alvo: o da ajuda na mira, ou um ponto reto à frente
   if (!golpe.alvoDoTiro) {
-    golpe.alvoDoTiro = combate.alvoTravado || acharAlvoNaFrente(jogador, alvos) || criarPontoNaFrente(jogador);
+    golpe.alvoDoTiro = acharAlvoNaFrente(jogador, alvos) || criarPontoNaFrente(jogador);
     virarParaOAlvo(combate, jogador);
   }
   const regras = TIPOS_DE_ARMA[golpe.arma.tipo];
@@ -674,7 +642,7 @@ function dispararTiro(combate, jogador, arma, lado, alvo) {
   combate.aoAtirar?.({
     deX: posicao.x + frenteX * regras.tiro.distanciaDaBoca, deZ: posicao.z + frenteZ * regras.tiro.distanciaDaBoca,
     alvo, frenteX, frenteZ, lado,
-    dano: Math.round(calcularDanoAtual(arma) * regras.tiro.dano * (1 + combate.bonusDosItens.dano)),
+    dano: Math.round(calcularDanoAtual(arma) * regras.tiro.dano * medirBonusDeDano(combate)),
     tipoDeDano: regras.tiro.tipoDeDano,
     raioDaArea: regras.tiro.raioDaArea,
     velocidade: regras.tiro.velocidade,
@@ -735,7 +703,7 @@ function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento, multipli
   }
   if (atingidos.length === 0) return; // golpe no ar: nada a mostrar
 
-  const danoComBuff = Math.round(calcularDanoAtual(arma) * multiplicadorDoDano * (1 + combate.bonusDosItens.dano));
+  const danoComBuff = Math.round(calcularDanoAtual(arma) * multiplicadorDoDano * medirBonusDeDano(combate));
   for (const alvo of atingidos) {
     aplicarDanoNoAlvo(combate, alvo, danoComBuff, tipoDeDano, frenteX, frenteZ);
     // Pesado: joga o inimigo para o alto. Leve num inimigo no ar: quica e continua lá em cima.

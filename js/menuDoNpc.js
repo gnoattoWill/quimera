@@ -36,7 +36,7 @@ const DADOS_DOS_NPCS = {
       'Um facão bem afiado vale mais que dez golpes tortos.',
       'Com a garra e o pelo do Capelobo eu forjo um facão de osso que corta qualquer coisa.',
       'Facões de chefe precisam de partes do mesmo chefe para melhorar.',
-      'Pistola e canhão dão um tiro com a mira travada. Depois, segure o dedo na tela para recarregar! Sem mira, a pistola dá coronhada e o canhão vira clava.',
+      'Pistola e canhão dão um tiro e esvaziam. Deslize o dedo para baixo para recarregar! Vazios, a pistola dá coronhada e o canhão vira clava.',
     ],
   },
   cozinheiro: {
@@ -471,8 +471,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       botoes.push(criarBotao('Missões ' + escreverEstrelas(dificuldade.estrelas), () => mostrarPastaDeMissoes(indice)));
     });
     // Exploração (versão 0.20.9): pasta sempre aberta, sem estrelas
-    botoes.push(criarBotao('Exploração 🧭', mostrarPastaDeExploracao));
-    botoes.push(criarBotao('🧱 Editor de mapa', () => {
+    botoes.push(criarBotao('Exploração', mostrarPastaDeExploracao));
+    botoes.push(criarBotao('Editor de mapa', () => {
       fechar();
       aoAbrirEditorDeMapa();
     }));

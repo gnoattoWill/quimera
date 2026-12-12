@@ -56,17 +56,18 @@ export const TUTORIAIS = [
     linhas: [
       'Toque rápido: ataque leve. As duas mãos se revezam.',
       'Segure o dedo parado: ataque pesado, que joga você e o inimigo para o alto.',
-      'Arma de fogo: o toque atira e segurar recarrega.',
+      'Arma de fogo: o toque atira; deslize para baixo para recarregar.',
       'O inimigo prepara o corpo antes de atacar: leia a postura dele.',
       'Cada golpe em mob ou chefe devolve um pouco de vida.',
     ],
   },
   {
-    id: 'mira', titulo: 'Mira travada',
+    id: 'gestos', titulo: 'Pular, mergulhar e recarregar',
     linhas: [
-      'Deslize para cima para travar a mira no inimigo mais perto.',
-      'Com a mira travada, deslize para os lados para trocar de alvo.',
-      'Deslize para baixo para soltar a mira.',
+      'Deslize para cima para pular.',
+      'No ar, deslize para baixo para mergulhar com uma pancada em volta.',
+      'No chão, deslize para baixo para recarregar a pistola e o canhão.',
+      'Acertos seguidos enchem o combo: a cada 10, o dano sobe um pouco.',
     ],
   },
   {
@@ -74,7 +75,7 @@ export const TUTORIAIS = [
     linhas: [
       'No ar, o toque faz o golpe normal e você cai bem devagar.',
       'Segurar no ar faz um ataque pesado no ar.',
-      'Dois pesados seguidos, sem golpe leve no meio: o segundo vira um mergulho com pancada em volta.',
+      'Deslizar para baixo no ar faz o mergulho com pancada em volta.',
     ],
   },
   {

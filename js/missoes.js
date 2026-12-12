@@ -51,8 +51,8 @@ export const DIFICULDADES = [
 // pelo botão "Voltar ao HUB", levando o que coletou. A comida do Cozinheiro vale nela. Não conta
 // para liberar as pastas de estrelas e nunca fica "completa".
 export const EXPLORACOES = [
-  { id: 'exploracaoCerrado', tipo: 'exploracao', nome: 'Explorar o Cerrado', idDoMapa: 'cerrado', quantidade: 0, icone: '🧭', bioma: 'Cerrado' },
-  { id: 'exploracaoCaatinga', tipo: 'exploracao', nome: 'Explorar a Caatinga', idDoMapa: 'caatinga', quantidade: 0, icone: '🧭', bioma: 'Caatinga' },
+  { id: 'exploracaoCerrado', tipo: 'exploracao', nome: 'Explorar o Cerrado', idDoMapa: 'cerrado', quantidade: 0, bioma: 'Cerrado' },
+  { id: 'exploracaoCaatinga', tipo: 'exploracao', nome: 'Explorar a Caatinga', idDoMapa: 'caatinga', quantidade: 0, bioma: 'Caatinga' },
 ];
 
 // Missões sem objetivo (treino e exploração): sem contador, sem contagem do fim

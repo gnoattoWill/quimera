@@ -16,10 +16,11 @@
 // chefe (ou null) e,
 // se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
-// - toque rápido = golpe (mãos se revezando);
-// - deslizar para cima = travar a mira; para baixo = destravar;
-//   para os lados = com a mira travada, trocar o alvo;
+// - toque rápido = golpe (mãos se revezando); segurar = ataque pesado;
+// - deslizar para cima = pular; para baixo = no ar, mergulho; no chão, recarregar (versão 0.20.14);
 // - arrastar = andar; pinça = zoom.
+// Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono). No lugar, o
+// contador do combo; e com um chefe perto a câmera mostra os dois juntos.
 // Itens (GDD 10.2): não se usa item na missão. Os itens consumidos com o Cozinheiro no HUB
 // ligam os efeitos no começo da missão (o treino não usa nem gasta os efeitos).
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
@@ -56,19 +57,19 @@ import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade,
-  travarMiraNoMaisPerto, destravarMira, trocarAlvoTravado, ligarEfeitosDosItens, medirVidaDeBase,
+  tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, acertarTiro, recarregarArmas, tentarAtaquePesado,
 } from './combate.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
-const DURACAO_DO_NUMERO_DE_DANO = 800; // milissegundos
 const DURACAO_DO_ARRANHAO = 300; // milissegundos
 const TAMANHO_DO_ARRANHAO = 100; // pixels
-const ALTURA_DO_MARCADOR_EM_MOBS = 1.9; // metros acima do chão (chefes usam alturaDoNumero)
 const DURACAO_DA_MARCA_DE_IMPACTO = 350; // milissegundos (furo, pancada, clarão, explosão)
-// Avisos de segurar o toque (recarga, decisão do dono)
+// Avisos de deslizar para baixo no chão (recarga)
 const AVISOS_DA_RECARGA = {
   recarregou: 'Recarregou!',
+  jaCarregada: 'Já está carregada',
+  semArmaDeFogo: 'Sem arma de fogo',
 };
 // Balas (pistola e canhão): poucas, criadas uma vez e reaproveitadas
 const QUANTIDADE_DE_BALAS = 6;
@@ -78,9 +79,9 @@ const DISTANCIA_PARA_ACERTAR_A_BALA = 0.35; // metros (somados ao raio do alvo)
 const GEOMETRIA_DA_BALA = new THREE.IcosahedronGeometry(0.07, 0);
 const GEOMETRIA_DA_BALA_DE_CANHAO = new THREE.IcosahedronGeometry(0.18, 0);
 const MATERIAL_DA_BALA = new THREE.MeshBasicMaterial({ color: 0x2a2030 });
-// Alcance da mira travada (versão 0.20.2, decisão do dono): chefe de longe, coleta só de perto
-const ALCANCE_DA_MIRA_NO_CHEFE = 16; // metros (mobs: 9, ver combate.js)
-const ALCANCE_DA_MIRA_NA_COLETA = 5;
+// Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
+const DISTANCIA_PARA_ENQUADRAR_O_CHEFE = 16; // metros: começa a enquadrar
+const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o personagem (folga para não ficar trocando)
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
 const CRIADORES_DOS_MAPAS = {
@@ -133,13 +134,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const preenchimentoDaComida = document.getElementById('preenchimentoDaComida');
   const textoDaVida = document.getElementById('textoDaVida');
-  const marcadorDaMira = document.getElementById('marcadorDaMira');
+  const contadorDoCombo = document.getElementById('contadorDoCombo');
+  const numeroDoCombo = document.getElementById('numeroDoCombo');
+  const bonusDoCombo = document.getElementById('bonusDoCombo');
+  let golpesDoComboMostrados = -1;
+  let chefeEnquadrado = null; // chefe que a câmera está mostrando junto com o personagem
   const camadaDosNumeros = document.getElementById('numerosDeDano');
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
-  // Quem apanha e pode ser travado: bonecos de treino, mobs, chefe e pontos de coleta
-  // (a mira também trava nos pontos de coleta, decisão do dono)
-  let alvosDaMira = [];
+  // Quem apanha dos golpes: bonecos de treino, mobs, chefe, pontos de coleta, árvores e corpos
+  let alvosDosGolpes = [];
   let tempoDoAvisoDeVitoria = 0;
   let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
@@ -204,7 +208,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       // Um em cima do planalto e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
       if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia)) {
-        mostrarNumeroDeDano(dano, jogador.modelo.position.x, 1.9, jogador.modelo.position.z);
         tremerCamera(tremor);
       }
     },
@@ -236,14 +239,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (!mapasCriados[idDoMapa]) {
       const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
       for (const boneco of novoMapa.bonecos) {
-        boneco.aoLevarGolpe = (dano) => {
-          mostrarNumeroDeDano(dano, boneco.x, 1.7, boneco.z, 'leve');
-        };
+        boneco.aoLevarGolpe = () => registrarAcertoNoCombo(combate);
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
-        mob.aoLevarGolpe = (dano) => {
-          mostrarNumeroDeDano(dano, mob.x, 1.6, mob.z, 'leve', mob.modelo.position.y);
-        };
+        mob.aoLevarGolpe = () => registrarAcertoNoCombo(combate);
         mob.aoMorrer = () => {
           if (missao.tipo === 'cacada') avancarMissao();
         };
@@ -260,11 +259,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           if (Math.abs(posicao.x - arvore.x) < 1.1 && Math.abs(posicao.z - arvore.z) < 1.1) largarDaParede(jogador, combate);
         };
       }
-      // Chefes do mapa (o do bioma e o gigante do mob): número do dano e aviso de vitória
+      // Chefes do mapa (o do bioma e o gigante do mob): combo e aviso de vitória
       for (const chefe of Object.values(novoMapa.chefes || {})) {
-        chefe.aoLevarGolpe = (dano) => {
-          mostrarNumeroDeDano(dano, chefe.x, chefe.alturaDoNumero, chefe.z, 'leve');
-        };
+        chefe.aoLevarGolpe = () => registrarAcertoNoCombo(combate);
         chefe.aoSerDerrotado = () => {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + (chefe.ehFeminino ? ' DERROTADA!' : ' DERROTADO!');
           avisoDeVitoria.hidden = false;
@@ -299,24 +296,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     else if (missao.id === 'testeDoMapa' && mapa.chefe) chefesAtivos = [mapa.chefe];
     else chefesAtivos = [];
     for (const chefe of Object.values(chefesDoMapa)) chefe.modelo.visible = chefesAtivos.includes(chefe);
-    alvosDaMira = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos, ...(mapa.arvoresDoMapa?.arvores || [])];
-    alvosDaMira.push(...chefesAtivos);
-    // Corpos no chão (mobs e chefes): batendo neles saem os itens. Mira só de perto, como na coleta.
+    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos, ...(mapa.arvoresDoMapa?.arvores || [])];
+    alvosDosGolpes.push(...chefesAtivos);
+    // Corpos no chão (mobs e chefes): batendo neles saem os itens
     const corpos = mapa.mobsDoMapa.mobs.map((mob) => mob.corpo);
     for (const chefe of chefesAtivos) corpos.push(chefe.corpo);
-    for (const corpo of corpos) corpo.alcanceDaMira = ALCANCE_DA_MIRA_NA_COLETA;
-    alvosDaMira.push(...corpos);
-    // A mira travada prefere chefe e mobs (combate.js); bonecos e pontos de coleta só se não houver nenhum
-    for (const mob of mapa.mobsDoMapa.mobs) {
-      mob.temPrioridadeNaMira = true;
-      mob.devolveVida = true; // bater nele devolve um pouco de vida (combate.js)
-    }
-    for (const chefe of chefesAtivos) {
-      chefe.temPrioridadeNaMira = true;
-      chefe.devolveVida = true;
-      chefe.alcanceDaMira = ALCANCE_DA_MIRA_NO_CHEFE;
-    }
-    for (const ponto of mapa.pontosDeColeta.pontos) ponto.alcanceDaMira = ALCANCE_DA_MIRA_NA_COLETA;
+    alvosDosGolpes.push(...corpos);
+    for (const mob of mapa.mobsDoMapa.mobs) mob.devolveVida = true; // bater nele devolve um pouco de vida (combate.js)
+    for (const chefe of chefesAtivos) chefe.devolveVida = true;
     // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some
     minimapa.prepararTerreno(mapa.terreno || null, idDoMapa);
     estadoDoMinimapa.missao = missao;
@@ -398,7 +385,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.temToqueGuardado = false;
     combate.empurrao = null;
     combate.ataqueAereo = null;
-    combate.alvoTravado = null;
+    zerarCombo(combate);
+    chefeEnquadrado = null;
     combate.estaEmModoDeAtaque = false;
     pararEscalada(jogador, combate);
     jogador.modelo.visible = true;
@@ -431,12 +419,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (aindaVaiVerTutorial('ataques')
       && inimigosVivos.some((inimigo) => Math.hypot(inimigo.x - posicao.x, inimigo.z - posicao.z) < DISTANCIA_PARA_O_TUTORIAL_DE_ATAQUE)
       && tentarMostrarTutorial('ataques')) return;
-    // Mira: depois do primeiro golpe que acertou um inimigo
-    if (aindaVaiVerTutorial('mira') && inimigosVivos.some((inimigo) => inimigo.vida < (inimigo.vidaMaxima ?? inimigo.regras.vidaMaxima)) && tentarMostrarTutorial('mira')) return;
+    // Gestos (pulo, mergulho, recarga): depois do primeiro golpe que acertou um inimigo
+    if (aindaVaiVerTutorial('gestos') && inimigosVivos.some((inimigo) => inimigo.vida < (inimigo.vidaMaxima ?? inimigo.regras.vidaMaxima)) && tentarMostrarTutorial('gestos')) return;
     // No ar: jogado para o alto pelo ataque pesado
     if (combate.ultimoAtaqueFoiPesado && estaNoAr(posicao) && tentarMostrarTutorial('noAr')) return;
     if (jogador.escalada.fase === 'naParede' && tentarMostrarTutorial('escalada')) return;
-    if (aindaVaiVerTutorial('corpo') && alvosDaMira.some((alvo) => alvo.ehCorpo && alvo.podeSerAcertado)) tentarMostrarTutorial('corpo');
+    if (aindaVaiVerTutorial('corpo') && alvosDosGolpes.some((alvo) => alvo.ehCorpo && alvo.podeSerAcertado)) tentarMostrarTutorial('corpo');
   }
 
   function atualizarHud() {
@@ -446,12 +434,28 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     preenchimentoDaComida.style.width = combate.vidaDaComida / combate.vidaMaxima * 100 + '%';
     preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
     textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + combate.vidaMaxima;
+    atualizarContadorDoCombo();
+  }
+
+  // Contador do combo: aparece a partir de 2 golpes seguidos; só mexe no HTML quando muda.
+  // A cada golpe o número dá um pulinho (a animação recomeça trocando a classe).
+  function atualizarContadorDoCombo() {
+    const golpes = combate.golpesDoCombo;
+    if (golpes === golpesDoComboMostrados) return;
+    golpesDoComboMostrados = golpes;
+    contadorDoCombo.hidden = golpes < 2;
+    if (golpes < 2) return;
+    numeroDoCombo.textContent = String(golpes);
+    bonusDoCombo.textContent = combate.bonusDoCombo > 0 ? '+' + Math.round(combate.bonusDoCombo * 100) + '% dano' : '';
+    contadorDoCombo.classList.remove('pulinho');
+    void contadorDoCombo.offsetWidth; // faz o navegador esquecer a animação anterior
+    contadorDoCombo.classList.add('pulinho');
   }
 
   function lancarBala(tiro) {
     const bala = balas.find((cadaBala) => !cadaBala.estaVoando);
     if (!bala) {
-      acertarTiro(combate, tiro, alvosDaMira, tiro.alvo.x, tiro.alvo.z); // sem bala livre: acerta na hora
+      acertarTiro(combate, tiro, alvosDosGolpes, tiro.alvo.x, tiro.alvo.z); // sem bala livre: acerta na hora
       return;
     }
     bala.estaVoando = true;
@@ -475,7 +479,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       bala.tempo += segundosDoQuadro;
       if (distancia <= passo + DISTANCIA_PARA_ACERTAR_A_BALA + (tiro.alvo.raio || 0) * 0.5) {
         terminarBala(bala);
-        acertarTiro(combate, tiro, alvosDaMira, posicao.x + distanciaX * 0.7, posicao.z + distanciaZ * 0.7);
+        acertarTiro(combate, tiro, alvosDosGolpes, posicao.x + distanciaX * 0.7, posicao.z + distanciaZ * 0.7);
       } else if (bala.tempo > TEMPO_MAXIMO_DA_BALA) {
         terminarBala(bala);
       } else {
@@ -577,7 +581,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       espacoDaArma.arma = arma;
       espacoDaArma.cargaMostrada = null;
       espacoDaArma.espaco.hidden = !arma;
-      // Armas de fogo: aparece "carregada" (bolinha) ou "segure" (precisa recarregar)
+      // Armas de fogo: aparece "carregada" (bolinha) ou "deslize" (precisa recarregar: deslizar para baixo)
       espacoDaArma.carga.hidden = !arma || !TIPOS_DE_ARMA[arma.tipo].tiro;
       if (arma) espacoDaArma.imagem.src = obterMiniaturaDaArma(arma.tipo) || '';
     });
@@ -592,20 +596,30 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       const estaCarregada = combate.maos.direita.arma === arma ? combate.maos.direita.estaCarregada : combate.maos.esquerda.estaCarregada;
       if (estaCarregada !== espacoDaArma.cargaMostrada) {
         espacoDaArma.cargaMostrada = estaCarregada;
-        espacoDaArma.carga.textContent = estaCarregada ? '●' : 'segure';
+        espacoDaArma.carga.textContent = estaCarregada ? '●' : 'deslize';
         espacoDaArma.carga.classList.toggle('descarregada', !estaCarregada);
       }
     }
   }
 
-  // Seta em cima do inimigo da mira travada
-  function mostrarMarcadorDaMira() {
-    const alvo = combate.alvoTravado;
-    marcadorDaMira.hidden = !alvo;
-    if (!alvo) return;
-    pontoNaTela.set(alvo.x, (alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z, jogador.modelo.position.y)) + (alvo.alturaDoNumero ?? ALTURA_DO_MARCADOR_EM_MOBS) + 0.4, alvo.z).project(camera);
-    marcadorDaMira.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
-    marcadorDaMira.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
+  // Chefe que a câmera deve enquadrar junto com o personagem: o ativo e de pé mais perto,
+  // até DISTANCIA_PARA_ENQUADRAR_O_CHEFE; o que já está enquadrado só sai a partir de
+  // DISTANCIA_PARA_SOLTAR_O_CHEFE (para a câmera não ficar indo e voltando na beirada).
+  function acharChefeParaEnquadrar() {
+    const posicao = jogador.modelo.position;
+    let maisPerto = null;
+    let menorDistancia = Infinity;
+    for (const chefe of chefesAtivos) {
+      if (!chefe.podeSerAcertado || !chefe.modelo.visible) continue;
+      const distancia = Math.hypot(chefe.x - posicao.x, chefe.z - posicao.z);
+      const limite = chefe === chefeEnquadrado ? DISTANCIA_PARA_SOLTAR_O_CHEFE : DISTANCIA_PARA_ENQUADRAR_O_CHEFE;
+      if (distancia <= limite && distancia < menorDistancia) {
+        maisPerto = chefe;
+        menorDistancia = distancia;
+      }
+    }
+    chefeEnquadrado = maisPerto;
+    return maisPerto;
   }
 
   // Marca do corte de facão (1 risco, estilo quadrinho) no ponto do golpe.
@@ -621,20 +635,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     arranhao.innerHTML = '<div class="risco"></div>'; // corte de facão: um risco só
     camadaDosNumeros.appendChild(arranhao);
     setTimeout(() => arranhao.remove(), DURACAO_DO_ARRANHAO);
-  }
-
-  // Número de dano subindo e sumindo em cima do que levou o golpe.
-  // estilo: 'leve' (dano normal), 'carne' (item pego) ou 'errou' (texto cinza, ex.: o chefe que falhou)
-  // alturaDoChao: altura dos pés de quem levou (andares); sem ela, o chão perto da altura do jogador
-  function mostrarNumeroDeDano(dano, x, altura, z, estilo = 'leve', alturaDoChao = obterAlturaDoChao(x, z, jogador.modelo.position.y)) {
-    pontoNaTela.set(x, alturaDoChao + altura, z).project(camera);
-    const numero = document.createElement('div');
-    numero.className = 'numeroDeDano dano-' + estilo;
-    numero.textContent = String(dano);
-    numero.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px';
-    numero.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
-    camadaDosNumeros.appendChild(numero);
-    setTimeout(() => numero.remove(), DURACAO_DO_NUMERO_DE_DANO);
   }
 
   // Marca de impacto por tipo (GDD 9.6): furo (perfurante), "POW!" (contundente),
@@ -741,7 +741,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       hud.hidden = true;
       camadaDosNumeros.replaceChildren();
       jogador.modelo.visible = true;
-      marcadorDaMira.hidden = true;
+      contadorDoCombo.hidden = true;
+      golpesDoComboMostrados = -1;
     },
 
     atualizar(segundosDoQuadro) {
@@ -776,18 +777,17 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         if (atualizarDesmaio(segundosDoQuadro)) return;
       } else {
         // Escalando, quem move o corpo é a escalada (escalada.js). Senão: durante o empurrão,
-        // o joystick espera; golpeando, anda mais devagar. Com a mira travada, o corpo fica
-        // sempre de frente para o alvo (GDD 9.4).
+        // o joystick espera; golpeando, anda mais devagar.
         const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate);
         if (!atualizarEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro, multiplicadorDeVelocidade > 0)) {
           moverJogador(
             jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
-            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoTravado
+            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade
           );
           verificarComecoDaEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro);
         }
         animarNoAr(jogador, segundosDesdeUltimoQuadro);
-        atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDaMira, mapa.limite, mapa.obstaculos);
+        atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
       }
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
@@ -832,8 +832,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         jogador.modelo.visible = combate.tempoSemDano <= 0 || Math.floor(combate.tempoSemDano * 12) % 2 === 0;
       }
 
-      // Mira travada: a câmera enquadra o jogador e o alvo juntos
-      const alvo = combate.alvoTravado;
+      // Chefe perto: a câmera enquadra o jogador e o chefe juntos (decisão do dono)
+      const alvo = acharChefeParaEnquadrar();
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)
@@ -845,7 +845,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       atualizarArmasNoHud();
       verificarTutoriaisDaMissao();
       minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
-      mostrarMarcadorDaMira();
       contarTempoJogado(segundosDoQuadro);
     },
 
@@ -854,27 +853,20 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       tentarAtacar(combate, jogador);
     },
+    // Deslizar (decisão do dono, versão 0.20.14): para cima pula; para baixo, no ar, mergulha
+    // e, no chão, recarrega a pistola e o canhão
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
-      if (nomeDaDirecao === 'cima') {
-        if (travarMiraNoMaisPerto(combate, jogador, alvosDaMira)) {
-          mostrarAvisoDeGesto('Mira travada');
-        } else mostrarAvisoDeGesto('Nenhum inimigo perto');
-      } else if (nomeDaDirecao === 'baixo') {
-        if (destravarMira(combate)) {
-          mostrarAvisoDeGesto('Mira solta');
-        }
-      } else if (combate.alvoTravado) {
-        if (!trocarAlvoTravado(combate, jogador, alvosDaMira, nomeDaDirecao === 'direita' ? 1 : -1)) mostrarAvisoDeGesto('Nenhum inimigo para a ' + nomeDaDirecao);
+      if (nomeDaDirecao === 'cima') tentarPular(combate, jogador);
+      else if (nomeDaDirecao === 'baixo' && !tentarMergulho(combate, jogador) && !estaNoAr(jogador.modelo.position)) {
+        const resultado = recarregarArmas(combate);
+        mostrarAvisoDeGesto(AVISOS_DA_RECARGA[resultado]);
       }
     },
-    // Segurar o dedo parado (decisão do dono): recarrega a pistola e o canhão; se não houver
-    // nada para recarregar, ataque pesado (GDD 9.1 e 5.2)
+    // Segurar o dedo parado (decisão do dono): ataque pesado (GDD 5.2)
     aoSegurar() {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
-      const resultado = recarregarArmas(combate);
-      if (resultado === 'recarregou') mostrarAvisoDeGesto(AVISOS_DA_RECARGA.recarregou);
-      else tentarAtaquePesado(combate, jogador);
+      tentarAtaquePesado(combate, jogador);
     },
 
     aoFazerPinca(fator) {

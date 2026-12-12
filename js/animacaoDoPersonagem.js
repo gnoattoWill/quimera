@@ -708,7 +708,7 @@ export function aplicarPoseDeClava(partes, recuo, extensao) {
   segurarComAsDuasMaos(partes);
 }
 
-// Tiro (pistola ou canhão, com a mira travada): o braço sobe esticado para a frente, apontando
+// Tiro (pistola ou canhão carregados): o braço sobe esticado para a frente, apontando
 // o cano para o alvo; no disparo, o coice joga o braço para cima e o tronco para trás.
 // - mira (0 a 1): quanto o braço já subiu;
 // - coice (0 a 1): o tranco do disparo;
