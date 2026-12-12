@@ -270,7 +270,7 @@ export function criarModeloDaMula(opcoes = {}) {
     atualizarEscalaDoFogo();
   }
   // Partes que quebram: cabeça (a coleira cai e o fogo diminui), patas (a ferradura da frente
-  // daquele lado cai) e rabo (fica curto e o fogo da ponta apaga)
+  // daquele lado cai)
   function mostrarParteQuebrada(nomeDaParte, estaQuebrada) {
     if (nomeDaParte === 'cabeca') {
       coleira.visible = !estaQuebrada;
@@ -279,10 +279,6 @@ export function criarModeloDaMula(opcoes = {}) {
     }
     if (nomeDaParte === 'pataDireita') ferraduras.DianteiraDireita.visible = !estaQuebrada;
     if (nomeDaParte === 'pataEsquerda') ferraduras.DianteiraEsquerda.visible = !estaQuebrada;
-    if (nomeDaParte === 'rabo') {
-      cauda.scale.set(1, estaQuebrada ? 0.5 : 1, estaQuebrada ? 0.5 : 1);
-      fogoDoRabo.visible = !estaQuebrada;
-    }
   }
 
   posarMula(partes, {});

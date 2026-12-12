@@ -35,7 +35,6 @@ const REGRAS_DA_MULA = {
   distanciaMinimaDoJogador: 1.7,
   proporcaoDoDanoProtegido: 0.5, // carapaça: fora da janela leva metade do dano
   // Carapaça de tatu resiste a corte; pancada racha as placas [PROPOSTA]
-  fraquezas: { cortante: 0.7, perfurante: 1.1, contundente: 1.2 },
   pausaEntreAtaques: 0.6,
   vidaPerdidaComTodosOsMachucados: 0.85,
 };
@@ -98,12 +97,12 @@ const INTERVALO_DAS_BRASAS = 0.3;
 const DANO_DA_BRASA = 6;
 const INTERVALO_DO_DANO_DA_BRASA = 0.6;
 
-// Partes: cabeça (a coleira de latão cai), patas da frente (a ferradura cai) e rabo
+// Partes: cabeça (a coleira de latão cai) e patas da frente (a ferradura cai). O rabo não quebra
+// mais (versão 0.20.21, decisão do dono).
 const REGRAS_DAS_PARTES = {
   cabeca: { danoParaQuebrar: 280 },
   pataDireita: { danoParaQuebrar: 240 },
   pataEsquerda: { danoParaQuebrar: 240 },
-  rabo: { danoParaQuebrar: 200, tipoQueQuebra: 'cortante' },
 };
 const FERRADURAS_POR_PARTE_QUEBRADA = 1;
 

@@ -122,7 +122,7 @@ function criarBonecoDeTreino(x, z) {
     z,
     raio: 0.35,
     // dano: quanto o golpe tirou; frenteX/frenteZ: direção do golpe; forca: 0 (leve) a 1 (pesada)
-    receberGolpe(dano, frenteX, frenteZ, forca = 0) { // boneco: todos os tipos de dano valem igual
+    receberGolpe(dano, frenteX, frenteZ, forca = 0) { // boneco: forca 1 = golpe forte (balança mais)
       const empurrao = 6 + 8 * forca;
       balanco.velocidadeX += frenteZ * empurrao;
       balanco.velocidadeZ -= frenteX * empurrao;

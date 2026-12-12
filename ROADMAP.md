@@ -34,10 +34,10 @@
 - [x] 16.5. Facões no lugar das mãos (Ferreiro forja, melhora e equipa; Costureira, Armário e Laboratório removidos), prato com 3 ingredientes, cutscenes rápidas (comer, forjar, entrar na missão) e corpo sem costura (GDD 7, 7.1, 9.1, 10.2 e 11.2).
 - [x] 16.6. Mira nos pontos de coleta, Ferreiro só com materiais completos, listas no meio da tela de cima para baixo, caminhada calma entre os lugares do HUB e botão Voltar ao HUB no fim da missão (GDD 3.1, 3.2, 7, 8 e 9.4).
 - [x] 16.7. Baú de armas nos Tanques (equipar saiu do Ferreiro), miniaturas 3D dos itens nos menus, prato em cima, efeitos à esquerda, cutscenes sem faixas pretas, corrida atrás da câmera no HUB e visualizador de animações dos NPCs (GDD 3.1, 7, 7.1 e 11.2).
-- [x] 16.8. Novas armas (Espadão de 2 mãos, Pistola com baioneta que atira com a mira travada, Canhão-tacape que atira bala explosiva), tipos de dano (cortante, perfurante, contundente) com fraquezas, durabilidade com conserto no Ferreiro (GDD 9.1, 9.6, 9.7 e 11.2).
-- [x] 16.9. Recarga segurando o toque (1 tiro por carga), coronhada da pistola e clava do canhão sem mira, armas de 2 mãos seguradas com as duas mãos, pistola e canhão do século XVII e corrida mais rápida no HUB (GDD 3.1, 9.1, 9.6 e 11.2).
-- [x] 16.10. Tiros mais fortes (pistola 2,5x, canhão 3x), pistola e canhão maiores, canhão sem cabo (tacape pela parte fina e abraçado para atirar), animação de recarga, corrida ainda mais rápida no HUB e modo de teste com todas as armas (GDD 3.1, 9.1 e 11.2).
-- [x] 16.11. Coleta com 1 golpe, armas de 2 mãos apoiadas no ombro, sequência de golpes com animações próprias (facão: corte e estocada; espadão: diagonal, horizontal e estocada) e espadão com cara de facão gigante (GDD 9.1, 9.2, 10.1 e 11.2).
+- [x] 16.8. Novas armas (Espadão de 2 mãos, Pistola com baioneta que atira com a mira travada, Canhão-tacape que atira bala explosiva), tipos de dano (cortante, perfurante, contundente) com fraquezas, durabilidade com conserto no Ferreiro (GDD 9.1, 9.6, 9.7 e 11.2). *Na versão 0.20.21 saíram os tipos de dano, as fraquezas, a pistola e o canhão (decisão do dono).*
+- [x] 16.9. Recarga segurando o toque (1 tiro por carga), coronhada da pistola e clava do canhão sem mira, armas de 2 mãos seguradas com as duas mãos, pistola e canhão do século XVII e corrida mais rápida no HUB (GDD 3.1, 9.1, 9.6 e 11.2). *Pistola, canhão e recarga saíram na versão 0.20.21.*
+- [x] 16.10. Tiros mais fortes (pistola 2,5x, canhão 3x), pistola e canhão maiores, canhão sem cabo (tacape pela parte fina e abraçado para atirar), animação de recarga, corrida ainda mais rápida no HUB e modo de teste com todas as armas (GDD 3.1, 9.1 e 11.2). *Tiros, canhão e recarga saíram na versão 0.20.21.*
+- [x] 16.11. Coleta com 1 golpe, armas de 2 mãos apoiadas no ombro, sequência de golpes com animações próprias (facão: corte e estocada; espadão: diagonal, horizontal e estocada) e espadão com cara de facão gigante (GDD 9.1, 9.2, 10.1 e 11.2). *A sequência de golpes saiu na versão 0.20.21: cada arma tem só o golpe fraco e o forte.*
 - [x] 17. Efeitos de status (fogo, veneno, paralisia) em jogador, inimigos e mãos: Capelobo e Facão do Capelobo envenenam, Erva medicinal protege do veneno (GDD 9.5 e 10.2).
 
 ## Mundo
@@ -46,6 +46,7 @@
 - [ ] 20. Demais biomas e chefes, um por vez.
   - [x] Caatinga, parte 1 (versão 0.20.0): ficha de bioma, mapa, céu, chão rachado, mandacaru, moinhos, ruínas, cachorro-do-mato, materiais e missões ★★ (GDD 8, 10.1, 12 e 13.1.4).
   - [x] Caatinga, parte 2 (versão 0.20.1): Mula-sem-cabeça (mesma IA do Capelobo, por fichas), martelo-ferradura e o tropeço dos chefes saiu (GDD 8, 9.1, 10.1, 11.2, 12.1, 12.3 e 13.1.4).
+  - [x] Combate simplificado (versão 0.20.21, decisão do dono): só golpe fraco (toque) e golpe forte (segurar) em cada arma, iguais no chão e no ar; sem tipos de dano, fraquezas, sequência de golpes, marcas de acerto, pistola e canhão; rabo dos chefes não quebra; deslizar para baixo no chão não faz nada. Planos de lançador e de estocada controlada descartados (GDD 5.2, 5.2.1, 5.4, 8.1, 9.1, 9.2, 9.6, 11.2 e 12).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

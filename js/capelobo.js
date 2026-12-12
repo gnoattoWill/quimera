@@ -35,7 +35,6 @@ const COR_DOS_OLHOS_NA_FURIA = 0xff1408;
 const COR_DA_CRINA_NA_FURIA = 0xc8544a;
 // Partes quebradas (GDD 12.1): garra do meio fica um toco; rabo fica curto
 const ESCALA_DA_GARRA_QUEBRADA = 0.35;
-const ESCALA_DO_RABO_QUEBRADO = [1, 0.7, 0.45];
 
 export const ESCALA_DO_CAPELOBO = 1.2;
 const ALTURA_DO_QUADRIL = 1.05;
@@ -364,7 +363,6 @@ function montarCapeloboPeloCodigo(opcoes) {
 // O que vale para os dois (código e arquivo): pose, machucados, juntar peças, tamanho, fúria
 // e partes que quebram
 function terminarCapelobo({ modelo, partes, anelDoFocinho, garrasDoMeio, materiais }, opcoes) {
-  const { cauda } = partes;
   posarCapelobo(partes, {});
   const machucados = criarMachucados(listarLocaisDosMachucados(partes), opcoes);
   // Menos pedidos de desenho: junta as peças paradas de cada junta (depois dos machucados,
@@ -392,15 +390,11 @@ function terminarCapelobo({ modelo, partes, anelDoFocinho, garrasDoMeio, materia
     for (const peca of pecasDaCrina) peca.material = estaFurioso ? crinaNaFuria : crina;
   }
 
-  // Partes que quebram: cabeça (o anel cai), patas (a garra do meio vira toco), rabo (encurta)
+  // Partes que quebram: cabeça (o anel cai) e patas (a garra do meio vira toco)
   function mostrarParteQuebrada(nomeDaParte, estaQuebrada) {
     if (nomeDaParte === 'cabeca' && anelDoFocinho) anelDoFocinho.visible = !estaQuebrada;
     const garra = nomeDaParte === 'pataDireita' ? garrasDoMeio[0] : nomeDaParte === 'pataEsquerda' ? garrasDoMeio[1] : null;
     if (garra) garra.scale.set(1, estaQuebrada ? ESCALA_DA_GARRA_QUEBRADA : 1, estaQuebrada ? ESCALA_DA_GARRA_QUEBRADA : 1);
-    if (nomeDaParte === 'rabo') {
-      if (estaQuebrada) cauda.scale.set(...ESCALA_DO_RABO_QUEBRADO);
-      else cauda.scale.set(1, 1, 1);
-    }
   }
 
   return { modelo: grupoDeFora, partes, machucados, mostrarFuria, mostrarParteQuebrada };

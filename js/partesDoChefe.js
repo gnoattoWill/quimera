@@ -2,7 +2,7 @@
 // o golpe veio (frente = cabeça, lados = pata daquele lado, trás = rabo).
 // - Cada parte junta o dano que levou. (O tropeço a cada tanto de dano saiu na versão 0.20.1,
 //   decisão do dono: o chefe não cambaleia mais com os golpes.)
-// - Com dano suficiente (e, se a parte pedir, do tipo certo), a parte QUEBRA, uma vez só:
+// - Com dano suficiente, a parte QUEBRA, uma vez só:
 //   muda a aparência do chefe e rende uma parte a mais no fim da luta.
 //
 // Os números ficam nas regras de cada chefe (topo do chefes.js); aqui só a lógica.
@@ -41,10 +41,9 @@ export function acharParteAtingida(anguloDoChefe, frenteX, frenteZ, cossenoDaFre
 }
 
 // Soma o dano na parte. Devolve true se ela quebrou agora.
-// regrasDaParte: { danoParaQuebrar, tipoQueQuebra (opcional: só esse tipo de dano conta para quebrar) }
-export function registrarDanoNaParte(parte, dano, tipoDeDano, regrasDaParte) {
-  const contaParaQuebrar = !regrasDaParte.tipoQueQuebra || regrasDaParte.tipoQueQuebra === tipoDeDano;
-  if (!parte.estaQuebrada && contaParaQuebrar) {
+// regrasDaParte: { danoParaQuebrar }
+export function registrarDanoNaParte(parte, dano, regrasDaParte) {
+  if (!parte.estaQuebrada) {
     parte.danoParaQuebrar += dano;
     if (parte.danoParaQuebrar >= regrasDaParte.danoParaQuebrar) {
       parte.estaQuebrada = true;
