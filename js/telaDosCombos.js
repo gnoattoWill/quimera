@@ -11,6 +11,7 @@ import { montarPersonagem } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { APARENCIA_PADRAO, clonarAparencia } from './aparencia.js';
 import { equiparArmasNoModelo, obterListaDeCombos } from './armas.js';
+import { criarRastrosDaArma, atualizarRastrosDaArma } from './rastroDaArma.js';
 import {
   criarEstadoDeCombate, equiparArmasNoCombate, atualizarCombate, tentarAtacar, tentarAtaquePesado,
 } from './combate.js';
@@ -46,6 +47,8 @@ export function criarTelaDosCombos() {
   const partesDoCorpo = new THREE.Group();
   modelo.add(partesDoCorpo);
   cena.add(modelo);
+  const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe
+  cena.add(rastrosDaArma.grupo);
   const jogador = {
     modelo, partesDoCorpo, juntas: null, estadoDaAnimacao: criarEstadoDaAnimacao(),
     anguloDoCorpo: Math.PI * 0.75, velocidadeDeGiro: 0,
@@ -212,6 +215,7 @@ export function criarTelaDosCombos() {
         if (simulacaoDoAr.altura === 0) simulacaoDoAr.velocidadeDaQueda = 0;
       }
       modelo.position.y = simulacaoDoAr.altura;
+      atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundos);
       escreverGolpeAtual();
 
       if (!combate.golpe && entradasQueFaltam.length === 0 && comboTocando) {

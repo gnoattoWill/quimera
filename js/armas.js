@@ -351,6 +351,13 @@ function virarFacesParaFora(geometria) {
 
 // Onde a mão esquerda segura as armas de 2 mãos (no cabo, logo abaixo da direita)
 const PONTO_DA_SEGUNDA_MAO = new THREE.Vector3(0, -0.13, 0);
+// Rastro do golpe (rastroDaArma.js): [y do meio, y da ponta, z] na montagem "pendurada" da arma
+const PONTOS_DO_RASTRO = {
+  facao: [-0.25, -0.6, -0.04],
+  facaoDoCapelobo: [-0.27, -0.68, -0.06],
+  espadao: [-0.45, -1.15, -0.06],
+  marteloFerradura: [-0.35, -0.53, -0.13], // a face da cabeça que bate
+};
 // Modelo do facão (já girado), para pôr na mão. lado: 'direita' ou 'esquerda' (o fio vira para fora)
 export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
   const facao = new THREE.Group();
@@ -386,6 +393,16 @@ export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
   const pecas = facao;
   juntarPecasParadas(pecas); // as peças da arma viram poucas (menos pedidos de desenho)
   if (regras.maos === 2) pecas.userData.pontoDaSegundaMao = PONTO_DA_SEGUNDA_MAO.clone();
+  const pontosDoRastro = PONTOS_DO_RASTRO[tipo];
+  if (pontosDoRastro) {
+    const [yDoMeio, yDaPonta, z] = pontosDoRastro;
+    const deslocamento = regras.deslocamentoNoCabo ?? 0;
+    pecas.userData.pontosDoRastro = {
+      tipo,
+      meio: new THREE.Vector3(0, yDoMeio + deslocamento, z),
+      ponta: new THREE.Vector3(0, yDaPonta + deslocamento, z),
+    };
+  }
   const girada = new THREE.Group();
   girada.rotation.set(regras.inclinacao, lado === 'direita' ? giro : -giro, 0);
   girada.add(pecas);

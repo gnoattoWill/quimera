@@ -59,8 +59,10 @@ import {
   tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, tentarAtaquePesado,
 } from './combate.js';
+import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma } from './rastroDaArma.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
+const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastroDaArma.js)
 // Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
 // Combo (versão 0.20.16, decisão do dono; 0.20.28: mais zoom): a câmera chega até 50% mais perto, no máximo com
 // 20 golpes. O número do combo sobe em cima de quem levou o golpe (versão 0.20.27).
@@ -296,6 +298,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     mapa = mapasCriados[idDoMapa];
     definirTerreno(mapa.terreno || null); // chão com altura (mapa do Cerrado) ou plano
     mapa.cena.add(jogador.modelo);
+    mapa.cena.add(rastrosDaArma.grupo);
+    limparRastrosDaArma(rastrosDaArma);
     mostraDeItem.parar(jogador);
     mapa.reiniciar?.();
     mapa.pontosDeColeta.reiniciar();
@@ -789,6 +793,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         }
         animarNoAr(jogador, segundosDesdeUltimoQuadro);
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
+        atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
         verificarPassoDoTutorial();
       }
 
