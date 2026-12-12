@@ -19,14 +19,14 @@
 // desistem antes e demoram mais entre um ataque e outro.
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
-import { manterDentroDoMapa } from './jogador.js';
+import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { criarCorpo } from './corpos.js';
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
-  vidaMaxima: 200, // uns 5 golpes de facão (versão 0.20.6; antes 120)
+  vidaMaxima: 400, // uns 10 golpes de facão (versão 0.20.15; antes 200)
   dano: 10,
   velocidadeAndando: 1.1,
   velocidadeCorrendo: 3.6,
@@ -64,7 +64,7 @@ const REGRAS_DA_SERIEMA = {
 // à pancada; a pele fina corta fácil.
 const REGRAS_DO_CACHORRO_DO_MATO = {
   ...REGRAS_DA_SERIEMA,
-  vidaMaxima: 240, // uns 6 golpes de facão (versão 0.20.6; antes 140)
+  vidaMaxima: 480, // uns 12 golpes de facão (versão 0.20.15; antes 240)
   dano: 12,
   velocidadeAndando: 1.3,
   velocidadeCorrendo: 4.2,
@@ -202,8 +202,8 @@ function criarMob(tipo, x, z, y, opcoes) {
 
     tempoAtordoada: regras.tempoAtordoada, // muda com o tipo de dano do golpe
 
-    // Ataque pesado do jogador (decisão do dono): joga a seriema para o alto. Fica atordoada
-    // até cair no chão. Golpes no ar dão um quique e mantêm ela lá em cima.
+    // Golpe num mob que está no ar: quica e continua lá em cima (o pesado não lança mais
+    // ninguém desde a versão 0.20.15).
     lancarParaCima(velocidade) {
       if (!mob.podeSerAcertado) return;
       lancarNoAr(mob.modelo.position, velocidade);
@@ -218,8 +218,7 @@ function criarMob(tipo, x, z, y, opcoes) {
       if (!mob.podeSerAcertado) return;
       const danoReal = Math.round(dano * (mob.regras.fraquezas[tipoDeDano] ?? 1));
       mob.vida -= danoReal;
-      mob.empurraoX = frenteX * (3 + 4 * forca);
-      mob.empurraoZ = frenteZ * (3 + 4 * forca);
+      // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.tempoAtordoada = tipoDeDano === 'contundente' ? mob.regras.tempoAtordoadaComPancada : mob.regras.tempoAtordoada;
       mob.aoLevarGolpe?.(danoReal, mob);
       mudarDeEstado(mob, mob.vida <= 0 ? estadoMorrendo : estadoAtordoado);
@@ -581,14 +580,9 @@ function separarMobs(mobs, contexto) {
   for (const mob of mobs) {
     if (!mob.podeSerAcertado) continue;
     // Um em cima de uma ponte e o outro embaixo: não se empurram
+    // O jogador não empurra o mob (versão 0.20.15, decisão do dono): quem sai é o jogador
     const estaNaMesmaAltura = Math.abs(mob.modelo.position.y - contexto.posicaoDoJogador.y) < ALTURA_PARA_SE_EMPURRAR;
-    const distanciaX = estaNaMesmaAltura ? mob.x - contexto.posicaoDoJogador.x : Infinity;
-    const distanciaZ = mob.z - contexto.posicaoDoJogador.z;
-    const distancia = Math.hypot(distanciaX, distanciaZ);
-    if (distancia < DISTANCIA_MINIMA_DO_JOGADOR && distancia > 0.0001) {
-      const empurrao = (DISTANCIA_MINIMA_DO_JOGADOR - distancia) / distancia;
-      moverMob(mob, distanciaX * empurrao, distanciaZ * empurrao, 1, contexto);
-    }
+    if (estaNaMesmaAltura) afastarJogadorDoInimigo(contexto, mob.x, mob.z, DISTANCIA_MINIMA_DO_JOGADOR);
     for (const outro of mobs) {
       if (outro === mob || !outro.podeSerAcertado || Math.abs(mob.modelo.position.y - outro.modelo.position.y) >= ALTURA_PARA_SE_EMPURRAR) continue;
       const entreX = mob.x - outro.x;

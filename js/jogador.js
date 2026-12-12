@@ -111,6 +111,20 @@ export function manterDentroDoMapa(posicao, limiteDoMapa, obstaculos) {
   seguirOChao(posicao);
 }
 
+// Mob ou chefe encostado: o jogador não empurra o inimigo (versão 0.20.15, decisão do dono).
+// Quem sai do lugar é o jogador, até a distância mínima. Os obstáculos e o chão são acertados
+// no próximo quadro, quando o jogador se move (manterDentroDoMapa).
+export function afastarJogadorDoInimigo(contexto, inimigoX, inimigoZ, distanciaMinima) {
+  const posicao = contexto.posicaoDoJogador;
+  const distanciaX = posicao.x - inimigoX;
+  const distanciaZ = posicao.z - inimigoZ;
+  const distancia = Math.hypot(distanciaX, distanciaZ);
+  if (distancia >= distanciaMinima || distancia < 0.0001) return;
+  const empurrao = (distanciaMinima - distancia) / distancia;
+  posicao.x += distanciaX * empurrao;
+  posicao.z += distanciaZ * empurrao;
+}
+
 // Se o jogador entrou num obstáculo, empurra ele até a borda
 function empurrarParaForaDosObstaculos(posicao, obstaculos) {
   for (const obstaculo of obstaculos) {
