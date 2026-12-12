@@ -53,7 +53,7 @@ export const TIPOS_DE_ARMA = {
   },
   espadao: {
     nome: 'Espadão', icone: '⚔️', danoBase: 70, custoParaCriar: { sucataDeLatao: 6 }, parteComum: null, parteRara: null,
-    maos: 2, inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
+    maos: 2, familiaDeCombo: 'espadao', inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
   },
 };
 
@@ -75,7 +75,9 @@ export const TIPOS_DE_ARMA = {
 // - ehFinal: finalizador (pausa e tremor maiores, pose segurada, fica parado até o fim);
 // - pausa / tremor: pausa de impacto e tremor da câmera no acerto;
 // - queda (só no ar): metros por segundo para baixo a partir do fim do preparo; a pose para no
-//   instante do golpe até pousar, e o dano sai no pouso.
+//   instante do golpe até pousar, e o dano sai no pouso;
+// - viraMergulho (só no ar): depois do dano, vira o mergulho na hora (com a batida no chão);
+// - poseSegurada: segundos parado na pose do golpe (sem ela: 0,22 no FINAL, 0,03 nos outros).
 const PASSO_DO_GOLPE_FORTE = {
   sequencia: 'S', nome: 'Golpe forte', animacao: 'golpeForte', mao: 'daVez', multiplicador: 1.3,
   preparo: 0.2, golpe: 0.32, duracao: 0.6, alcance: 1.6, avanco: 0.4, area: 'leque', pausa: 0.06, tremor: 0.12,
@@ -113,7 +115,31 @@ export const COMBOS = {
       { ...PASSO_DO_GOLPE_FORTE, mao: 'direita' },
     ],
   },
-  // Armas ainda sem combos próprios (espadão e martelo, próximas etapas): golpe fraco e forte
+  // Espadão (2 mãos, versão 0.20.24): golpes largos e mais lentos; a mão esquerda segura o cabo
+  espadao: {
+    chao: [
+      { sequencia: 'F', nome: 'Corte diagonal', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
+        preparo: 0.1, golpe: 0.18, duracao: 0.36, alcance: 1.8, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.08 },
+      { sequencia: 'FF', nome: 'Corte horizontal de volta', animacao: 'corteHorizontal', mao: 'direita', multiplicador: 1.1,
+        preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.09 },
+      { sequencia: 'FFF', nome: 'Giro de 360°', animacao: 'giroDoEspadao', mao: 'direita', multiplicador: 2, ehFinal: true,
+        preparo: 0.26, golpe: 0.56, duracao: 1.05, alcance: 2, avanco: 0.2, area: 'volta', pausa: 0.13, tremor: 0.2 },
+      { sequencia: 'FS', nome: 'Estocada longa', animacao: 'estocadaDupla', mao: 'direita', multiplicador: 1.8,
+        preparo: 0.18, golpe: 0.28, duracao: 0.6, alcance: 2.4, avanco: 1, area: 'leque', pausa: 0.09, tremor: 0.12 },
+      { ...PASSO_DO_GOLPE_FORTE, mao: 'direita', alcance: 1.9 },
+      { sequencia: 'SS', nome: 'Corte vertical', animacao: 'corteVertical', mao: 'direita', multiplicador: 2.5, ehFinal: true,
+        preparo: 0.45, golpe: 0.62, duracao: 1.5, alcance: 2, avanco: 0.4, area: 'leque', pausa: 0.16, tremor: 0.32, poseSegurada: 0.45 },
+    ],
+    ar: [
+      { sequencia: 'F', nome: 'Corte no ar', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
+        preparo: 0.1, golpe: 0.18, duracao: 0.36, alcance: 1.8, avanco: 0.2, area: 'leque', pausa: 0.07, tremor: 0.08 },
+      { sequencia: 'FF', nome: 'Corte horizontal no ar', animacao: 'corteHorizontal', mao: 'direita', multiplicador: 1.1,
+        preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.2, area: 'leque', pausa: 0.07, tremor: 0.09 },
+      { sequencia: 'S', nome: 'Queda de lâmina', animacao: 'corteVertical', mao: 'direita', multiplicador: 2, ehFinal: true,
+        preparo: 0.16, golpe: 0.26, duracao: 0.5, alcance: 1.9, avanco: 0.2, area: 'leque', pausa: 0.12, tremor: 0.15, viraMergulho: true },
+    ],
+  },
+  // Armas ainda sem combos próprios (martelo, próxima etapa): golpe fraco e forte
   basica: {
     chao: [
       { sequencia: 'F', nome: 'Golpe', animacao: 'corteDiagonal', mao: 'daVez', multiplicador: 1,

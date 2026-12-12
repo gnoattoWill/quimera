@@ -49,6 +49,7 @@ export function criarTelaDosCombos() {
   const jogador = {
     modelo, partesDoCorpo, juntas: null, estadoDaAnimacao: criarEstadoDaAnimacao(),
     anguloDoCorpo: Math.PI * 0.75, velocidadeDeGiro: 0,
+    escalada: { impulsoX: 0, impulsoZ: 0 }, // o mergulho zera o impulso do pulo da parede
   };
   modelo.rotation.y = jogador.anguloDoCorpo;
   const combate = criarEstadoDeCombate();

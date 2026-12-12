@@ -75,7 +75,7 @@ export const TUTORIAIS = [
     linhas: [
       'No ar, os toques cortam e você cai bem devagar. Com facões, o 3º toque é um giro.',
       'Toque e depois segure no ar (facões): as lâminas descem em X e você cai rápido.',
-      'Segurar no ar faz o mesmo golpe forte do chão.',
+      'Segurar no ar faz o golpe forte. Com o espadão, ele vira um mergulho com a lâmina.',
       'Deslizar para baixo no ar faz o mergulho com pancada em volta.',
     ],
   },

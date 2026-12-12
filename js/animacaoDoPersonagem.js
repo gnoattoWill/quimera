@@ -880,6 +880,50 @@ function aplicarPoseDeDescidaDupla(partes, recuo, extensao) {
   }
 }
 
+// Giro de 360° do espadão (final do F F F): o espadão vai para trás do lado esquerdo, o corpo
+// torce como uma mola e solta numa volta inteira com a lâmina reta para fora. Só o braço
+// direito é posto aqui; a mão esquerda vai ao cabo depois (segurarComAsDuasMaos).
+function aplicarPoseDeGiroDoEspadao(partes, recuo, extensao, progresso) {
+  if (recuo > 0) {
+    moverBraco(partes, 'direita', -1.1, -0.7, -1.2, recuo); // espadão do lado esquerdo
+    misturar(partes.tronco.rotation, 'y', 1.0, recuo);
+    misturar(partes.tronco.rotation, 'x', 0.2, recuo);
+    misturar(partes.quadril.rotation, 'y', -0.45, recuo);
+    misturar(partes.cabeca.rotation, 'y', -0.7, recuo); // os olhos continuam na frente
+    somarPoseAgachado(partes, 0.5 * recuo);
+  }
+  if (extensao > 0) {
+    moverBraco(partes, 'direita', -1.4, 0.55, -0.15, extensao); // lâmina reta para fora
+    misturar(partes.tronco.rotation, 'y', -0.3, extensao);
+    misturar(partes.tronco.rotation, 'x', 0.15, extensao);
+    misturar(partes.cabeca.rotation, 'y', 0, extensao);
+    somarPoseAgachado(partes, 0.3 * extensao);
+  }
+  const giro = progresso * progresso * (3 - 2 * progresso);
+  partes.quadril.rotation.y += Math.PI * 2 * giro;
+}
+
+// Corte vertical (espadão, final do S S; e a Queda de lâmina no ar): ergue o espadão bem alto
+// atrás da cabeça, arqueando, e desce reto até cravar no chão, dobrando o tronco e agachando
+function aplicarPoseDeCorteVertical(partes, recuo, extensao) {
+  if (recuo > 0) {
+    moverBraco(partes, 'direita', -3.0, 0.1, -1.2, recuo); // atrás da cabeça
+    misturar(partes.tronco.rotation, 'x', -0.3, recuo);
+    misturar(partes.tronco.rotation, 'y', 0.15, recuo);
+    misturar(partes.tronco.rotation, 'z', 0, recuo);
+    misturar(partes.cabeca.rotation, 'x', -0.2, recuo);
+    darPassada(partes, 0.4, 0, recuo);
+  }
+  if (extensao > 0) {
+    moverBraco(partes, 'direita', -0.55, 0.05, -0.1, extensao); // lâmina lá embaixo, no chão
+    misturar(partes.tronco.rotation, 'x', 0.75, extensao);
+    misturar(partes.tronco.rotation, 'y', 0, extensao);
+    misturar(partes.cabeca.rotation, 'x', -0.45, extensao); // a cabeça levanta para ver o alvo
+    darPassada(partes, 1.1, 0.12, extensao);
+    somarPoseAgachado(partes, 0.4 * extensao);
+  }
+}
+
 // Pernas encolhidas no ar (giro e cruz descendente): coxas para a frente e joelhos dobrados
 function encolherPernas(partes, quanto, peso) {
   for (const perna of [partes.pernaEsquerda, partes.pernaDireita]) misturar(perna.rotation, 'x', -0.9 * quanto, peso);
@@ -918,6 +962,8 @@ const POSES_DO_COMBO = {
   descidaDupla: (partes, lado, recuo, extensao) => aplicarPoseDeDescidaDupla(partes, recuo, extensao),
   giroNoAr: (partes, lado, recuo, extensao, progresso) => aplicarPoseDeGiroNoAr(partes, lado, recuo, extensao, progresso),
   cruzDescendente: (partes, lado, recuo, extensao) => aplicarPoseDeCruzDescendente(partes, recuo, extensao),
+  giroDoEspadao: (partes, lado, recuo, extensao, progresso) => aplicarPoseDeGiroDoEspadao(partes, recuo, extensao, progresso),
+  corteVertical: (partes, lado, recuo, extensao) => aplicarPoseDeCorteVertical(partes, recuo, extensao),
 };
 export function aplicarPoseDoCombo(partes, animacao, lado, recuo, extensao, progresso, duasMaos = false) {
   if (!partes) return;
