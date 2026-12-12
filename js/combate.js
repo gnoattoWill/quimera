@@ -109,7 +109,7 @@ export function criarEstadoDeCombate() {
     tempoDesdeOGolpe: 99, // segundos desde o fim do último golpe (janela do combo)
     ataqueAereo: null, // { lado, arma, tempo, tempoNoChao (-1 = ainda no ar) } durante o mergulho
     bracosOcupados: false, // escalando: sem guarda e sem ataque (escalada.js)
-    aoPousarDoMergulho: null, // ({ x, y, z }) => onda de impacto no chão (quem chama coloca)
+    aoPousarDoMergulho: null, // ({ x, y, z }) => onda de impacto no chão (mergulho e Tremor; quem chama coloca)
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe)
     temToqueGuardado: false, // 'F' ou 'S' guardado para sair quando o golpe atual terminar
     tempoFlutuando: 0, // > 0: atacou no ar há pouco, cai devagar
@@ -397,6 +397,8 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
     acertarOuErrar(combate, jogador, alvos, passo.mao === 'duas' ? combate.maos.direita.arma : golpe.arma, passo);
+    // Tremor (martelo): a onda de poeira do mergulho sai onde bateu
+    if (passo.ondaNoChao) combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
     // Queda de lâmina (espadão no ar): o corte vira o mergulho na hora
     if (passo.viraMergulho) {
       interromperCombo(combate);

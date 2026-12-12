@@ -19,7 +19,7 @@ import {
   descreverArma,
 } from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, EXPLORACOES, escreverEstrelas, estaLiberada } from './missoes.js';
+import { DIFICULDADES, EXPLORACOES, TUTORIAIS, escreverEstrelas, estaLiberada } from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois de escrito
@@ -472,6 +472,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     });
     // Exploração (versão 0.20.9): pasta sempre aberta, sem estrelas
     botoes.push(criarBotao('Exploração', mostrarPastaDeExploracao));
+    // Tutoriais (versão 0.20.25): pasta sempre aberta
+    botoes.push(criarBotao('Tutoriais', mostrarPastaDeTutoriais));
     botoes.push(criarBotao('Editor de mapa', () => {
       fechar();
       aoAbrirEditorDeMapa();
@@ -500,13 +502,23 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     falar('Exploração: ande livre pelo mapa e volte quando quiser.');
   }
 
+  // Pasta dos Tutoriais: um cartão por tutorial (✓ depois de concluído; dá para repetir)
+  function mostrarPastaDeTutoriais() {
+    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
+    const botoes = TUTORIAIS.map((missao) => criarCartaoDaMissao(missao, { estrelas: 0, bioma: missao.bioma }, missoesCompletas.includes(missao.id)));
+    botoes.push(criarBotao('Voltar', mostrarQuadro));
+    listaDoNpc.replaceChildren(...botoes);
+    falar('Tutoriais: treine os combos nos bonecos.');
+  }
+
   // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e o lugar
   function criarCartaoDaMissao(missao, dificuldade, estaCompleta) {
     const cartao = document.createElement('button');
     cartao.type = 'button';
     cartao.className = 'cartaoDaMissao' + (estaCompleta ? ' completa' : '');
     const idDaMiniatura = missao.idDaMiniatura || missao.idDoChefe;
-    const imagem = idDaMiniatura ? obterMiniaturaDoItem(idDaMiniatura) : null;
+    const imagem = missao.armaDaMiniatura ? obterMiniaturaDaArma(missao.armaDaMiniatura)
+      : idDaMiniatura ? obterMiniaturaDoItem(idDaMiniatura) : null;
     const icone = document.createElement(imagem ? 'img' : 'span');
     icone.className = 'iconeDaMissao';
     if (!imagem && missao.icone) icone.textContent = missao.icone;
