@@ -55,7 +55,7 @@ import { obterListaDeCombos } from './armas.js';
 import { criarMinimapa } from './minimapa.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
-  atualizarCombate, medirMultiplicadorDeVelocidade,
+  atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
   tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, tentarAtaquePesado,
 } from './combate.js';
@@ -776,6 +776,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       } else {
         // Escalando, quem move o corpo é a escalada (escalada.js). Senão: durante o empurrão,
         // o joystick espera; golpeando, fica parado. Com um alvo perto, fica de frente para ele.
+        // Responsivo (versão 0.20.29): mexer o joystick corta o fim do golpe e já anda
+        cortarRecuperacaoParaAndar(combate, joystick.estaAtivo && !combate.empurrao);
         const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate);
         atualizarMiraAutomatica();
         if (!atualizarEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro, multiplicadorDeVelocidade > 0)) {
