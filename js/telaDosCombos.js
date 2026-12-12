@@ -4,6 +4,8 @@
 // da missão (combate.js): a próxima entrada vai durante o golpe e fica guardada, como um
 // jogador tocando rápido. Assim o que aparece aqui é exatamente o que acontece no jogo.
 // "Lento" deixa tudo 4 vezes mais devagar; "Repetir" toca o último combo de novo sozinho.
+// "No ar" mostra a lista do ar: o personagem flutua parado (sem mapa não há gravidade de verdade)
+// e só desce nos golpes com queda (Cruz descendente).
 import * as THREE from 'three';
 import { montarPersonagem } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
@@ -15,6 +17,7 @@ import {
 
 const VELOCIDADE_LENTA = 0.25;
 const ESPERA_PARA_REPETIR = 0.8; // segundos parado antes de repetir o combo
+const ALTURA_NO_AR = 1.4; // metros acima do chão no modo "No ar"
 const LIMITE_DO_PALCO = 40; // metros: o personagem anda um pouco a cada golpe
 const SEM_OBSTACULOS = [];
 const PASSO_PARA_A_FRENTE = { frente: 1, lado: 0 };
@@ -50,6 +53,14 @@ export function criarTelaDosCombos() {
   modelo.rotation.y = jogador.anguloDoCorpo;
   const combate = criarEstadoDeCombate();
   combate.aoImpactar = () => {};
+  // Ar de mentira para o motor de combate (ver estaNoArNoCombate em combate.js)
+  let estaNoModoAr = false;
+  const simulacaoDoAr = {
+    altura: 0, velocidadeDaQueda: 0,
+    estaNoAr: () => simulacaoDoAr.altura > 0,
+    cair: (velocidade) => { simulacaoDoAr.velocidadeDaQueda = velocidade; },
+  };
+  combate.simulacaoDoAr = simulacaoDoAr;
 
   // Interface (mesmo estilo do visualizador de animações)
   const interfaceDosCombos = document.createElement('div');
@@ -99,12 +110,18 @@ export function criarTelaDosCombos() {
       botaoRepetir.classList.toggle('botaoEscolhido', estaRepetindo);
     });
     botaoRepetir.classList.toggle('botaoEscolhido', estaRepetindo);
+    const botaoAr = criarBotao(estaNoModoAr ? 'No chão' : 'No ar', () => {
+      estaNoModoAr = !estaNoModoAr;
+      montarBotoes();
+      voltarAoComeco();
+    });
+    botaoAr.classList.toggle('botaoEscolhido', estaNoModoAr);
     criarBotao('Frente', () => {
       jogador.anguloDoCorpo = jogador.anguloDoCorpo === 0 ? Math.PI * 0.75 : 0;
       modelo.rotation.y = jogador.anguloDoCorpo;
     });
     // Um botão para cada combo da lista da mão direita (só os que levam a um passo novo)
-    const lista = obterListaDeCombos(CONJUNTOS_DE_ARMAS[indiceDoConjunto].direita, false);
+    const lista = obterListaDeCombos(CONJUNTOS_DE_ARMAS[indiceDoConjunto].direita, estaNoModoAr);
     botoesDosCombos = lista.map((passo) => {
       const botao = criarBotao(passo.sequencia.split('').join(' '), () => tocarCombo(passo));
       botao.title = passo.nome;
@@ -125,9 +142,17 @@ export function criarTelaDosCombos() {
     combate.maoDaVez = 'direita';
     comboTocando = null;
     entradasQueFaltam = [];
+    voltarAoComeco();
     informacao.textContent = conjunto.nome + ' · toque num combo (F = toque, S = segurar)';
     informacaoDoGolpe.textContent = '';
     montarBotoes();
+  }
+
+  // No chão ou flutuando no ar, parado
+  function voltarAoComeco() {
+    simulacaoDoAr.altura = estaNoModoAr ? ALTURA_NO_AR : 0;
+    simulacaoDoAr.velocidadeDaQueda = 0;
+    modelo.position.y = simulacaoDoAr.altura;
   }
 
   // Começa o combo do zero: volta ao meio e manda a primeira entrada
@@ -140,6 +165,7 @@ export function criarTelaDosCombos() {
     combate.tempoDesdeOGolpe = 99;
     combate.maoDaVez = 'direita';
     modelo.position.set(0, 0, 0);
+    voltarAoComeco();
     entradasQueFaltam = passo.sequencia.split('');
     mandarProximaEntrada();
     tempoParado = 0;
@@ -179,6 +205,12 @@ export function criarTelaDosCombos() {
       if (combate.golpe && entradasQueFaltam.length > 0 && !combate.temToqueGuardado) mandarProximaEntrada();
       animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundos, 0, 0, PASSO_PARA_A_FRENTE);
       atualizarCombate(combate, jogador, segundos, [], LIMITE_DO_PALCO, SEM_OBSTACULOS);
+      // Queda simulada (só nos golpes com queda): desce até o chão
+      if (simulacaoDoAr.velocidadeDaQueda > 0) {
+        simulacaoDoAr.altura = Math.max(0, simulacaoDoAr.altura - simulacaoDoAr.velocidadeDaQueda * segundos);
+        if (simulacaoDoAr.altura === 0) simulacaoDoAr.velocidadeDaQueda = 0;
+      }
+      modelo.position.y = simulacaoDoAr.altura;
       escreverGolpeAtual();
 
       if (!combate.golpe && entradasQueFaltam.length === 0 && comboTocando) {
@@ -187,8 +219,9 @@ export function criarTelaDosCombos() {
       }
 
       // A câmera acompanha o personagem de lado, um pouco de cima
-      camera.position.set(modelo.position.x + 3.2, 2.3, modelo.position.z + 4.2);
-      camera.lookAt(modelo.position.x, 0.9, modelo.position.z);
+      const alturaDaCamera = estaNoModoAr ? ALTURA_NO_AR * 0.6 : 0; // no ar, olha um pouco mais para cima
+      camera.position.set(modelo.position.x + 3.2, 2.3 + alturaDaCamera, modelo.position.z + 4.2);
+      camera.lookAt(modelo.position.x, 0.9 + alturaDaCamera, modelo.position.z);
       chao.position.set(modelo.position.x, 0.001, modelo.position.z);
     },
 

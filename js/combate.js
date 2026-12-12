@@ -226,7 +226,7 @@ function comecarPassoDoCombo(combate, jogador, entrada) {
   combate.temToqueGuardado = false;
   combate.ultimoAtaqueFoiPesado = entrada === 'S';
   const armaDaDireita = combate.maos.direita.arma;
-  const lista = obterListaDeCombos(armaDaDireita, estaNoAr(jogador.modelo.position));
+  const lista = obterListaDeCombos(armaDaDireita, estaNoArNoCombate(combate, jogador.modelo.position));
   const sequenciaAtual = combate.tempoDesdeOGolpe <= JANELA_DO_COMBO ? combate.sequenciaDoCombo : '';
   const passo = acharPassoDoCombo(lista, sequenciaAtual, entrada);
   if (!passo) return;
@@ -239,6 +239,16 @@ function comecarPassoDoCombo(combate, jogador, entrada) {
   if (TIPOS_DE_ARMA[armaDaDireita.tipo].maos === 2) lado = 'direita'; // arma de 2 mãos fica na direita
   const arma = lado === 'esquerda' ? combate.maos.esquerda.arma : armaDaDireita;
   combate.golpe = { passo, lado, arma, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo };
+}
+
+// No ar? O visualizador dos combos (sem mapa) simula o ar com combate.simulacaoDoAr
+function estaNoArNoCombate(combate, posicao) {
+  return combate.simulacaoDoAr ? combate.simulacaoDoAr.estaNoAr() : estaNoAr(posicao);
+}
+
+function cairRapido(combate, posicao, velocidade) {
+  if (combate.simulacaoDoAr) combate.simulacaoDoAr.cair(velocidade);
+  else acelerarAQueda(posicao, velocidade);
 }
 
 // Altura dos pés do alvo: a do corpo (pode estar no ar, lançado) ou a do chão
@@ -325,7 +335,8 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   }
 
   // Atacando no ar (e um tempinho depois): cai bem devagar
-  if (combate.golpe && estaNoAr(posicao)) combate.tempoFlutuando = TEMPO_FLUTUANDO_DEPOIS_DO_GOLPE;
+  // (passo com queda, como a Cruz descendente: cai rápido, sem flutuar)
+  if (combate.golpe && estaNoAr(posicao)) combate.tempoFlutuando = combate.golpe.passo.queda ? 0 : TEMPO_FLUTUANDO_DEPOIS_DO_GOLPE;
   if (combate.tempoFlutuando > 0) {
     combate.tempoFlutuando -= segundosDesdeUltimoQuadro;
     if (estaNoAr(posicao)) limitarQueda(posicao, VELOCIDADE_DA_QUEDA_ATACANDO);
@@ -349,6 +360,12 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   // Armas pesadas (martelo) golpeiam mais devagar: o tempo do golpe anda mais devagar
   const segundosDoGolpe = segundosDesdeUltimoQuadro / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
   golpe.tempo += segundosDoGolpe;
+  // Passo com queda (Cruz descendente): depois do preparo cai rápido; a pose para no instante
+  // do golpe até pousar, e aí sai o dano
+  if (passo.queda && golpe.tempo >= passo.preparo) {
+    cairRapido(combate, posicao, passo.queda);
+    if (estaNoArNoCombate(combate, posicao)) golpe.tempo = Math.min(golpe.tempo, passo.golpe - 0.001);
+  }
   // Golpeando, o corpo não vira (o joystick vira entre um golpe e outro)
   jogador.anguloDoCorpo = golpe.angulo;
   jogador.modelo.rotation.y = golpe.angulo;

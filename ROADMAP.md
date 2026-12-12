@@ -49,7 +49,7 @@
   - [x] Combate simplificado (versão 0.20.21, decisão do dono): só golpe fraco (toque) e golpe forte (segurar) em cada arma, iguais no chão e no ar; sem tipos de dano, fraquezas, sequência de golpes, marcas de acerto, pistola e canhão; rabo dos chefes não quebra; deslizar para baixo no chão não faz nada. Planos de lançador e de estocada controlada descartados (GDD 5.2, 5.2.1, 5.4, 8.1, 9.1, 9.2, 9.6, 11.2 e 12).
   - [ ] Combos com F (toque) e S (segurar), em 4 partes (decisão do dono; GDD 5.2, 5.2.1, 9.1 e 9.2):
     - [x] Parte 1 (versão 0.20.22): regras gerais (janela de 0,35 s, toque guardado, dano no instante do golpe, finalizadores, passinho), tabela `COMBOS`, combos dos facões no chão e visualizador `?visualizar=combos`.
-    - [ ] Parte 2: combos dos facões no ar.
+    - [x] Parte 2 (versão 0.20.23): combos dos facões no ar (F F F com giro, F S "Cruz descendente" caindo rápido) e botão "No ar" no visualizador.
     - [ ] Parte 3: combos do espadão (chão e ar).
     - [ ] Parte 4: combos do martelo-ferradura e missão tutorial dos combos.
 

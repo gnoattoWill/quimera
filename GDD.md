@@ -237,7 +237,7 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **No ar** (pulo da parede, ataque pesado, queda): o joystick move o personagem e, encostando numa parede alta com o joystick apontando para ela, ele **agarra na hora**, sem precisar correr contra ela (decisão do dono). Agarrar no meio do ataque pesado termina o golpe.
 - **Queda mais lenta** (decisão do dono): gravidade de 14 m/s² (era 25), em `js/terreno.js`. O mergulho do ataque aéreo continua rápido.
 - **Golpe forte** (segurar o toque, ver 9.1; antes chamado ataque pesado): desde a **versão 0.20.15** (decisão do dono) é **só um golpe forte normal**, igual no chão e no ar: **não lança mais o personagem nem os inimigos** para o alto. Antes (0.20.4 a 0.20.14) jogava o personagem ~3 m para cima e os inimigos atingidos junto.
-- **Combos no ar** (versão 0.20.22): até existir a lista do ar de cada arma (facão na próxima etapa), os golpes no ar seguem a **lista do chão** (ver 9.2). Deslizar para baixo no ar **interrompe o combo** e mergulha; deslizar para cima no chão interrompe e pula.
+- **Combos no ar** (versão 0.20.23): os facões têm **lista própria no ar** (F F F com giro, F S "Cruz descendente", ver 9.2); as armas sem lista do ar (espadão e martelo, por enquanto) seguem a **lista do chão**. Pousou no meio do combo: o próximo passo sai da lista do chão, continuando a sequência. Deslizar para baixo no ar **interrompe o combo** e mergulha; deslizar para cima no chão interrompe e pula.
 - **Golpe no ar** (decisão do dono): o **toque rápido no ar faz o mesmo golpe fraco do chão** e, **enquanto ataca, o personagem cai bem devagar** (no máximo 1,2 m/s). Acertar um inimigo que está no ar faz ele **quicar para cima** e continuar lá: dá para emendar golpes no ar.
 - Levar um golpe na parede: solta e cai. Na parede não dá para atacar.
 - **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe fraco, o golpe forte (os dois caindo devagar), o mergulho e agarrar parede. Deslizar para cima no ar não faz nada. Escalando, mergulhando ou sendo empurrado não pula.
@@ -422,9 +422,19 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | S | Golpe forte de baixo para cima | direita | 1,3x | |
 | S S | **FINAL "Descida dupla"** | duas | 2x | as duas lâminas descem de cima |
 
-- **Próximas etapas (planejadas, decisão do dono):** facões no ar (F F F com giro, F S "Cruz descendente"), espadão (F F F "Giro de 360°", F S "Estocada longa", S S "Corte vertical"; no ar F F e S "Queda de lâmina") e martelo-ferradura (F F F com batida por cima, S S "Tremor"). Até lá, **espadão e martelo** usam a lista básica: F (mãos se revezando) e S (golpe forte); e no ar todos usam a lista do chão.
+**Facões no ar** (etapa 2, versão 0.20.23). Golpeando no ar o personagem cai devagar, como antes:
+
+| Sequência | Golpe | Mão | Dano | Detalhe |
+|---|---|---|---|---|
+| F | Corte no ar (diagonal) | direita | 1x | |
+| F F | Corte no ar (diagonal) | esquerda | 1x | |
+| F F F | Giro no ar: corte horizontal dando uma volta inteira | direita | 1,2x | pernas encolhidas, acerta em volta (360°) |
+| F S | **FINAL "Cruz descendente"** | duas | 1,8x | as lâminas sobem e descem em X enquanto ele **cai rápido** (16 m/s); a pose para no X até pousar e **o dano sai no pouso** |
+| S | Golpe forte normal (decisão do dono) | direita | 1,3x | S S no ar não existe: o segundo S começa outro golpe forte |
+
+- **Próximas etapas (planejadas, decisão do dono):** espadão (F F F "Giro de 360°", F S "Estocada longa", S S "Corte vertical"; no ar F F e S "Queda de lâmina") e martelo-ferradura (F F F com batida por cima, S S "Tremor"). Até lá, **espadão e martelo** usam a lista básica: F (mãos se revezando) e S (golpe forte), no chão e no ar.
 - **Animações:** o corpo inteiro participa (passada, quadril, ombros, tronco torcendo e cabeça acompanhando). A mão que bate é a mão do passo. No espadão a mão esquerda segura o cabo.
-- **Visualizador dos combos** (`?visualizar=combos`): um botão para cada combo da arma escolhida (o botão manda F/S para o mesmo motor da missão), troca de arma, **Lento** (4x mais devagar) e **Repetir**.
+- **Visualizador dos combos** (`?visualizar=combos`): um botão para cada combo da arma escolhida (o botão manda F/S para o mesmo motor da missão), troca de arma, **Lento** (4x mais devagar), **Repetir** e **No ar / No chão** (versão 0.20.23: no ar o personagem flutua parado e só desce na Cruz descendente).
 - **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto) e a **câmera treme**, com a força do passo. **Sem marca na tela**.
 - (Até a 0.20.21 cada toque fazia sempre o mesmo corte diagonal, com as mãos se revezando; de 16.11 a 0.20.20 havia uma sequência fixa de golpes.)
 
