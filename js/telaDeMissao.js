@@ -16,7 +16,7 @@
 // chefe (ou null) e,
 // se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
-// - toque rápido = golpe fraco (mãos se revezando); segurar = golpe forte;
+// - toque rápido = F (golpe fraco); segurar = S (golpe forte); a ordem faz os combos (armas.js);
 // - deslizar para cima = pular (no chão); para baixo = mergulho (no ar); no chão não faz nada
 //   (versão 0.20.21: a pistola e o canhão saíram e não há mais o que recarregar);
 // - arrastar = andar; pinça = zoom.

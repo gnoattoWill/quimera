@@ -1,10 +1,14 @@
 // Combate do jogador (GDD 5.2 e 9):
 // - Nas missões o jogador está sempre no modo de ataque (não há modo normal nem troca de modo).
-// - Cada arma tem só dois ataques (versão 0.20.21, decisão do dono):
-//   - TOQUE = golpe fraco e rápido com a mão da vez (1x o dano da arma daquela mão, armas.js).
-//     As mãos se revezam (direita, esquerda...). Arma de 2 mãos: a mesma arma nos dois lados.
-//     Uma mão só passa a vez quando termina o golpe; um toque durante o golpe fica guardado.
-//   - SEGURAR = golpe forte e demorado, de baixo para cima, com 1,3x o dano (não lança ninguém).
+// - Combos (versão 0.20.22, decisão do dono; GDD 9.2): TOQUE = F (golpe fraco), SEGURAR = S
+//   (golpe forte). A ordem de F e S escolhe o próximo passo na tabela COMBOS (armas.js), cada um
+//   com a sua animação (preparo, golpe, recuperação), dano, alcance e passinho para a frente.
+//   - Janela: o próximo F/S precisa vir durante o golpe ou até JANELA_DO_COMBO depois dele;
+//     senão o combo volta ao começo. Um toque durante o golpe fica guardado e sai no fim dele.
+//   - O dano sai no instante do golpe (quando a lâmina passa), não no começo.
+//   - Finalizadores: dano, pausa e tremor maiores, pose segurada e recuperação longa (parado).
+//   - Golpeando, o personagem não anda nem vira; entre os golpes o joystick vira o corpo.
+//   - Ninguém é lançado para o alto (versão 0.20.15).
 // - Gestos: deslizar para cima PULA (só no chão); deslizar para baixo no ar faz o MERGULHO
 //   (ataque aéreo). Deslizar para baixo no chão e para cima no ar não fazem nada.
 // - Sem tipos de dano, fraquezas, sequência de golpes nem armas de fogo (saíram na versão
@@ -24,11 +28,11 @@
 //   acerta mob ou chefe devolve 1 ponto de vida (versão 0.20.15).
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante) e tremor.
 import {
-  aplicarPoseDeGolpe, somarPoseDeGuarda, aplicarPoseDeMergulho, somarPoseAgachado, aplicarPoseDeGolpePesado,
+  aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeMergulho, somarPoseAgachado,
 } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
 import {
-  TIPOS_DE_ARMA, calcularDanoAtual,
+  TIPOS_DE_ARMA, calcularDanoAtual, obterListaDeCombos, acharPassoDoCombo,
 } from './armas.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda, limitarQueda } from './terreno.js';
 
@@ -42,14 +46,11 @@ const CURA_POR_ATAQUE = 1; // cada ataque que acerta mob ou chefe devolve 1 pont
 const RAPIDEZ_PARA_SAIR_DO_OMBRO = 40;
 const RAPIDEZ_PARA_VOLTAR_AO_OMBRO = 9;
 
-// Como o golpe acontece. Tempos em segundos, distâncias em metros.
-const GOLPE = {
-  // duracao = tempo até a outra mão poder golpear (o "cooldown" do ataque)
-  preparo: 0.05, impacto: 0.1, duracao: 0.22, // preparo: o facão sobe rapidinho antes de descer
-  passo: 0.3, alcance: 1.35, pausaDeImpacto: 0.06, tremor: 0.05,
-};
-const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // 80° para cada lado: acerta num leque de 160° na frente (versão 0.20.20; 120° na 0.20.15)
-const VELOCIDADE_DURANTE_O_GOLPE = 0.5;
+// Combos: os números de cada golpe ficam na tabela COMBOS (armas.js)
+export const JANELA_DO_COMBO = 0.35; // segundos depois do golpe para o próximo F/S continuar o combo
+const POSE_SEGURADA_NO_FINAL = 0.22; // segundos com a pose final parada nos finalizadores
+const POSE_SEGURADA_NORMAL = 0.03;
+const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // área 'leque': 80° para cada lado = 160° na frente (versão 0.20.20)
 
 // Ataque aéreo: mergulho reto para baixo e pancada em área ao pousar
 const ATAQUE_AEREO = {
@@ -67,15 +68,7 @@ const TEMPO_FLUTUANDO_DEPOIS_DO_GOLPE = 0.4; // segundos caindo devagar depois d
 // Golpe leve num inimigo que está no ar: ele quica para cima e continua lá
 const VELOCIDADE_DO_QUIQUE_DO_INIMIGO = 3.5;
 
-// Ataque pesado (segurar o toque): golpe forte de baixo para cima. Desde a versão 0.20.15
-// (decisão do dono) não lança mais ninguém para o alto: nem o personagem nem o inimigo.
-const GOLPE_PESADO = {
-  preparo: 0.2, impacto: 0.32, duracao: 0.6, // mais lento que o leve (0,05 / 0,1 / 0,22)
-  passo: 0.4, alcance: 1.6,
-  multiplicadorDoDano: 1.3, // decisão do dono (era 2x)
-  tremor: 0.12,
-};
-const FORCA_DO_GOLPE_FORTE = 1; // golpe forte e mergulho: o chefe e o boneco reagem mais
+const FORCA_DO_GOLPE_FORTE = 1; // golpes S, finalizadores e mergulho: o chefe e o boneco reagem mais
 
 // Pulo (deslizar para cima)
 const VELOCIDADE_DO_PULO = 7.8; // m/s para cima: sobe ~2,2 m com a gravidade do terreno.js
@@ -111,12 +104,14 @@ export function criarEstadoDeCombate() {
     // Arma de cada mão (objetos do save)
     maos: { direita: { arma: null }, esquerda: { arma: null } },
     maoDaVez: 'direita',
-    golpe: null, // { lado, tempo, jaAcertou, arma, ehPesado }
+    golpe: null, // { passo (linha de COMBOS), lado, arma, tempo, jaAcertou, angulo }
+    sequenciaDoCombo: '', // F e S do combo até agora (ex.: 'FF'); '' = começo
+    tempoDesdeOGolpe: 99, // segundos desde o fim do último golpe (janela do combo)
     ataqueAereo: null, // { lado, arma, tempo, tempoNoChao (-1 = ainda no ar) } durante o mergulho
     bracosOcupados: false, // escalando: sem guarda e sem ataque (escalada.js)
     aoPousarDoMergulho: null, // ({ x, y, z }) => onda de impacto no chão (quem chama coloca)
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe)
-    temToqueGuardado: false, // true = golpe leve guardado; 'pesado' = ataque pesado guardado
+    temToqueGuardado: false, // 'F' ou 'S' guardado para sair quando o golpe atual terminar
     tempoFlutuando: 0, // > 0: atacou no ar há pouco, cai devagar
     empurrao: null,
     tempoSemDano: 0,
@@ -127,11 +122,11 @@ export function criarEstadoDeCombate() {
   };
 }
 
-// Velocidade de andar agora (mais lento golpeando, mais rápido com o buff de velocidade)
+// Velocidade de andar agora: parado golpeando (o golpe tem o próprio passinho) e no mergulho;
+// mais rápido com o buff de velocidade
 export function medirMultiplicadorDeVelocidade(combate) {
-  const multiplicadorDoItem = 1 + combate.bonusDosItens.velocidade;
-  if (combate.ataqueAereo) return 0; // mergulho reto para baixo, e parado na batida
-  return (combate.golpe ? VELOCIDADE_DURANTE_O_GOLPE : 1) * multiplicadorDoItem;
+  if (combate.ataqueAereo || combate.golpe) return 0;
+  return 1 + combate.bonusDosItens.velocidade;
 }
 
 // ---------- Itens ----------
@@ -168,22 +163,38 @@ function curarJogador(combate, quantidade) {
   combate.vida = Math.min(combate.vidaMaxima, combate.vida + naBase + Math.max(0, naComida));
 }
 
-// Toque rápido no modo de ataque
+// Toque rápido = F; segurar o toque = S (GDD 5.2)
 export function tentarAtacar(combate, jogador) {
+  receberEntradaDoCombo(combate, jogador, 'F');
+}
+
+export function tentarAtaquePesado(combate, jogador) {
+  receberEntradaDoCombo(combate, jogador, 'S');
+}
+
+// Golpeando: guarda a entrada para sair no fim do golpe. Parado: começa o passo na hora.
+function receberEntradaDoCombo(combate, jogador, entrada) {
   if (!combate.estaEmModoDeAtaque) return;
   if (combate.bracosOcupados || combate.ataqueAereo) return; // escalando ou já mergulhando
   if (combate.golpe) {
-    combate.temToqueGuardado = true; // sai assim que a mão atual terminar
+    combate.temToqueGuardado = entrada;
     return;
   }
-  comecarGolpe(combate, jogador);
+  comecarPassoDoCombo(combate, jogador, entrada);
+}
+
+// Interrompe o combo (pulo, mergulho, dano): o próximo golpe começa do zero
+function interromperCombo(combate) {
+  combate.golpe = null;
+  combate.temToqueGuardado = false;
+  combate.sequenciaDoCombo = '';
 }
 
 // Deslizar para baixo no ar: mergulho (ataque aéreo). Devolve true se mergulhou.
 export function tentarMergulho(combate, jogador) {
   if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo) return false;
   if (!estaNoAr(jogador.modelo.position)) return false;
-  combate.golpe = null; // o mergulho corta o golpe que estava no meio
+  interromperCombo(combate); // o mergulho corta o golpe e o combo
   atacarNoAr(combate, jogador);
   return true;
 }
@@ -192,6 +203,7 @@ export function tentarMergulho(combate, jogador) {
 export function tentarPular(combate, jogador) {
   if (combate.bracosOcupados || combate.ataqueAereo || combate.empurrao) return false;
   if (estaNoAr(jogador.modelo.position)) return false;
+  interromperCombo(combate); // pular corta o golpe e o combo
   lancarNoAr(jogador.modelo.position, VELOCIDADE_DO_PULO);
   return true;
 }
@@ -208,30 +220,25 @@ function atacarNoAr(combate, jogador) {
   acelerarAQueda(jogador.modelo.position, ATAQUE_AEREO.velocidadeDoMergulho);
 }
 
-// Golpe fraco (toque): sempre o mesmo golpe da arma, com a mão da vez
-function comecarGolpe(combate, jogador) {
+// Começa o próximo passo do combo com a entrada ('F' ou 'S'). Quem escolhe a lista é a arma da
+// mão direita; a mão do passo bate com a própria arma (dano e velocidade dela).
+function comecarPassoDoCombo(combate, jogador, entrada) {
   combate.temToqueGuardado = false;
-  combate.ultimoAtaqueFoiPesado = false;
-  const arma = combate.maos[combate.maoDaVez].arma;
-  combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehPesado: false };
-}
-
-// Segurar o toque: ataque pesado (no ar, pesado no ar)
-export function tentarAtaquePesado(combate, jogador) {
-  if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo) return;
-  if (combate.golpe) {
-    combate.temToqueGuardado = 'pesado'; // sai assim que a mão atual terminar
-    return;
+  combate.ultimoAtaqueFoiPesado = entrada === 'S';
+  const armaDaDireita = combate.maos.direita.arma;
+  const lista = obterListaDeCombos(armaDaDireita, estaNoAr(jogador.modelo.position));
+  const sequenciaAtual = combate.tempoDesdeOGolpe <= JANELA_DO_COMBO ? combate.sequenciaDoCombo : '';
+  const passo = acharPassoDoCombo(lista, sequenciaAtual, entrada);
+  if (!passo) return;
+  combate.sequenciaDoCombo = passo.ehFinal ? '' : passo.sequencia;
+  let lado = passo.mao === 'esquerda' ? 'esquerda' : 'direita';
+  if (passo.mao === 'daVez') {
+    lado = combate.maoDaVez;
+    combate.maoDaVez = lado === 'direita' ? 'esquerda' : 'direita';
   }
-  comecarGolpePesado(combate, jogador);
-}
-
-// Pesado: o mesmo golpe no chão e no ar (no ar, cai devagar como no golpe leve)
-function comecarGolpePesado(combate, jogador) {
-  combate.temToqueGuardado = false;
-  combate.ultimoAtaqueFoiPesado = true;
-  const arma = combate.maos[combate.maoDaVez].arma;
-  combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehPesado: true };
+  if (TIPOS_DE_ARMA[armaDaDireita.tipo].maos === 2) lado = 'direita'; // arma de 2 mãos fica na direita
+  const arma = lado === 'esquerda' ? combate.maos.esquerda.arma : armaDaDireita;
+  combate.golpe = { passo, lado, arma, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo };
 }
 
 // Altura dos pés do alvo: a do corpo (pode estar no ar, lançado) ou a do chão
@@ -263,8 +270,7 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
     combate.ataqueAereo = null; // o mergulho é cortado
     lancarNoAr(jogador.modelo.position, VELOCIDADE_PARA_CIMA_NO_LANCAMENTO);
   }
-  combate.golpe = null;
-  combate.temToqueGuardado = false;
+  interromperCombo(combate);
   return true;
 }
 
@@ -299,6 +305,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   combate.tempoSemDano = Math.max(0, combate.tempoSemDano - segundosDesdeUltimoQuadro);
 
   combate.tempoSemAcertar += segundosDesdeUltimoQuadro;
+  if (!combate.golpe) combate.tempoDesdeOGolpe += segundosDesdeUltimoQuadro;
   if (combate.golpesDoCombo > 0 && combate.tempoSemAcertar > TEMPO_PARA_PERDER_O_COMBO) zerarCombo(combate);
 
   // Guarda relaxada no modo de ataque: armas prontas
@@ -330,71 +337,51 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   }
   if (!combate.golpe) return;
 
-  const golpe = combate.golpe;
-  // Armas pesadas (martelo) golpeiam mais devagar: o tempo do golpe anda mais devagar
-  golpe.tempo += segundosDesdeUltimoQuadro / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
-
-  if (golpe.ehPesado) {
-    atualizarGolpePesado(combate, jogador, golpe, segundosDesdeUltimoQuadro, alvos, limiteDoMapa, obstaculos);
-    return;
-  }
-
-  // Golpe fraco: preparo (a arma sobe) → desce na diagonal com passo à frente → segura e volta
-  let recuo;
-  let extensao;
-  if (golpe.tempo < GOLPE.preparo) {
-    recuo = golpe.tempo / GOLPE.preparo;
-    extensao = 0;
-  } else if (golpe.tempo < GOLPE.impacto) {
-    const proporcao = (golpe.tempo - GOLPE.preparo) / (GOLPE.impacto - GOLPE.preparo);
-    recuo = 1 - proporcao;
-    extensao = proporcao * proporcao;
-    const passo = (GOLPE.passo / (GOLPE.impacto - GOLPE.preparo)) * segundosDesdeUltimoQuadro;
-    moverPara(posicao, Math.sin(jogador.anguloDoCorpo), Math.cos(jogador.anguloDoCorpo), passo, limiteDoMapa, obstaculos);
-  } else {
-    const proporcaoDaVolta = Math.max(0, (golpe.tempo - GOLPE.impacto - 0.03) / (GOLPE.duracao - GOLPE.impacto - 0.03));
-    recuo = 0;
-    extensao = 1 - proporcaoDaVolta * proporcaoDaVolta;
-  }
-  // Arma de 2 mãos: o golpe sai sempre do lado direito (onde ela está), com mais peso
-  const ehDeDuasMaos = TIPOS_DE_ARMA[golpe.arma.tipo].maos === 2;
-  const ladoDoGolpe = ehDeDuasMaos ? 'direita' : golpe.lado;
-  const forca = ehDeDuasMaos ? 0.6 : 0;
-  aplicarPoseDeGolpe(partes, ladoDoGolpe, recuo, extensao, forca, ehDeDuasMaos);
-
-  if (!golpe.jaAcertou && golpe.tempo >= GOLPE.impacto) {
-    golpe.jaAcertou = true;
-    acertarOuErrar(combate, jogador, alvos, golpe.arma);
-  }
-  if (golpe.tempo >= GOLPE.duracao) terminarGolpe(combate, jogador);
+  atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvos, limiteDoMapa, obstaculos);
 }
 
-// Ataque pesado: agacha com a arma lá embaixo e atrás (preparo), sobe varrendo de baixo para
-// cima (impacto: acerta mais forte e mais longe) e fica esticado lá em cima
-function atualizarGolpePesado(combate, jogador, golpe, segundosDesdeUltimoQuadro, alvos, limiteDoMapa, obstaculos) {
+// Um passo do combo: preparo (a arma recua) → golpe (passinho à frente; o dano sai no fim) →
+// recuperação (no finalizador a pose fica parada um instante antes de voltar)
+function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvos, limiteDoMapa, obstaculos) {
+  const golpe = combate.golpe;
+  const passo = golpe.passo;
   const posicao = jogador.modelo.position;
+  // Armas pesadas (martelo) golpeiam mais devagar: o tempo do golpe anda mais devagar
+  const segundosDoGolpe = segundosDesdeUltimoQuadro / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
+  golpe.tempo += segundosDoGolpe;
+  // Golpeando, o corpo não vira (o joystick vira entre um golpe e outro)
+  jogador.anguloDoCorpo = golpe.angulo;
+  jogador.modelo.rotation.y = golpe.angulo;
+
   let recuo;
   let extensao;
-  if (golpe.tempo < GOLPE_PESADO.preparo) {
-    recuo = Math.min(1, golpe.tempo / (GOLPE_PESADO.preparo * 0.6));
+  let progresso; // 0 a 1 durante o golpe (ex.: quanto do giro do pião já foi)
+  if (golpe.tempo < passo.preparo) {
+    const proporcao = golpe.tempo / passo.preparo;
+    recuo = proporcao * proporcao * (3 - 2 * proporcao); // sai e chega devagar
     extensao = 0;
-  } else if (golpe.tempo < GOLPE_PESADO.impacto) {
-    const proporcao = (golpe.tempo - GOLPE_PESADO.preparo) / (GOLPE_PESADO.impacto - GOLPE_PESADO.preparo);
-    recuo = 1 - proporcao;
-    extensao = proporcao;
-    const passo = (GOLPE_PESADO.passo / (GOLPE_PESADO.impacto - GOLPE_PESADO.preparo)) * segundosDesdeUltimoQuadro;
-    moverPara(posicao, Math.sin(jogador.anguloDoCorpo), Math.cos(jogador.anguloDoCorpo), passo, limiteDoMapa, obstaculos);
+    progresso = 0;
+  } else if (golpe.tempo < passo.golpe) {
+    progresso = (golpe.tempo - passo.preparo) / (passo.golpe - passo.preparo);
+    recuo = 1 - progresso;
+    extensao = progresso * progresso; // acelera até a lâmina passar
+    const distancia = (passo.avanco / (passo.golpe - passo.preparo)) * segundosDoGolpe;
+    moverPara(posicao, Math.sin(golpe.angulo), Math.cos(golpe.angulo), distancia, limiteDoMapa, obstaculos);
   } else {
+    const poseSegurada = passo.ehFinal ? POSE_SEGURADA_NO_FINAL : POSE_SEGURADA_NORMAL;
+    const volta = Math.max(0, (golpe.tempo - passo.golpe - poseSegurada) / Math.max(0.01, passo.duracao - passo.golpe - poseSegurada));
     recuo = 0;
-    extensao = 1 - Math.max(0, (golpe.tempo - GOLPE_PESADO.impacto - 0.12) / (GOLPE_PESADO.duracao - GOLPE_PESADO.impacto - 0.12));
+    extensao = 1 - volta * volta;
+    progresso = 1;
   }
   const ehDeDuasMaos = TIPOS_DE_ARMA[golpe.arma.tipo].maos === 2;
-  aplicarPoseDeGolpePesado(jogador.juntas, ehDeDuasMaos ? 'direita' : golpe.lado, recuo, extensao, ehDeDuasMaos);
-  if (!golpe.jaAcertou && golpe.tempo >= GOLPE_PESADO.impacto) {
+  aplicarPoseDoCombo(jogador.juntas, passo.animacao, golpe.lado, recuo, extensao, progresso, ehDeDuasMaos);
+
+  if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
-    acertarOuErrar(combate, jogador, alvos, golpe.arma, GOLPE_PESADO.multiplicadorDoDano, GOLPE_PESADO.alcance, GOLPE_PESADO.tremor, FORCA_DO_GOLPE_FORTE);
+    acertarOuErrar(combate, jogador, alvos, passo.mao === 'duas' ? combate.maos.direita.arma : golpe.arma, passo);
   }
-  if (golpe.tempo >= GOLPE_PESADO.duracao) terminarGolpe(combate, jogador);
+  if (golpe.tempo >= passo.duracao) terminarGolpe(combate, jogador);
 }
 
 // Arma de 2 mãos: sai do ombro rápido para o golpe e volta depois
@@ -458,13 +445,12 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   curarPeloAtaque(combate, atingidos);
 }
 
-// Terminou: a outra mão fica com a vez (com arma de 2 mãos, o próximo golpe vem do outro lado)
+// Terminou o passo: abre a janela do combo e solta o toque guardado, se houver
 function terminarGolpe(combate, jogador) {
-  combate.maoDaVez = combate.golpe.lado === 'direita' ? 'esquerda' : 'direita';
   combate.golpe = null;
-  if (!combate.temToqueGuardado) return;
-  if (combate.temToqueGuardado !== 'pesado') comecarGolpe(combate, jogador);
-  else comecarGolpePesado(combate, jogador);
+  combate.tempoDesdeOGolpe = 0;
+  const guardado = combate.temToqueGuardado;
+  if (guardado) comecarPassoDoCombo(combate, jogador, guardado);
 }
 
 // Dano no alvo. forca: 0 (golpe fraco) ou 1 (forte e mergulho): só muda a reação visual
@@ -486,9 +472,11 @@ function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstacu
   manterDentroDoMapa(posicao, limiteDoMapa, obstaculos);
 }
 
-// No momento do impacto: acha quem está na frente e acerta todos.
-// multiplicadorDoDano, alcance, tremor e forca: o golpe forte bate mais forte e mais longe
-function acertarOuErrar(combate, jogador, alvos, arma, multiplicadorDoDano = 1, alcance = GOLPE.alcance, tremor = GOLPE.tremor, forca = 0) {
+// No instante do golpe: acha quem está na área do passo (leque na frente ou volta inteira)
+// e acerta todos, com o multiplicador, a pausa e o tremor do passo
+function acertarOuErrar(combate, jogador, alvos, arma, passo) {
+  const alcance = passo.alcance;
+  const forca = passo.ehFinal || passo.sequencia.endsWith('S') ? FORCA_DO_GOLPE_FORTE : 0;
   const posicao = jogador.modelo.position;
   const frenteX = Math.sin(jogador.anguloDoCorpo);
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
@@ -502,17 +490,17 @@ function acertarOuErrar(combate, jogador, alvos, arma, multiplicadorDoDano = 1, 
     const distancia = Math.hypot(distanciaX, distanciaZ);
     if (distancia > alcance + (alvo.raio || 0)) continue;
     const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
-    if (cossenoDoAngulo >= Math.cos(ANGULO_DO_GOLPE)) atingidos.push(alvo);
+    if (passo.area === 'volta' || cossenoDoAngulo >= Math.cos(ANGULO_DO_GOLPE)) atingidos.push(alvo);
   }
   if (atingidos.length === 0) return; // golpe no ar: nada a mostrar
 
-  const danoComBuff = Math.round(calcularDanoAtual(arma) * multiplicadorDoDano * medirBonusDeDano(combate));
+  const danoComBuff = Math.round(calcularDanoAtual(arma) * passo.multiplicador * medirBonusDeDano(combate));
   for (const alvo of atingidos) {
     aplicarDanoNoAlvo(alvo, danoComBuff, frenteX, frenteZ, forca);
     // Inimigo que está no ar (pulou ou caiu): quica e continua lá em cima
     if (alvo.estaNoAr?.()) alvo.lancarParaCima?.(VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
   }
   curarPeloAtaque(combate, atingidos);
-  combate.pausaDeImpacto = GOLPE.pausaDeImpacto;
-  combate.aoImpactar?.({ tremor });
+  combate.pausaDeImpacto = passo.pausa;
+  combate.aoImpactar?.({ tremor: passo.tremor });
 }

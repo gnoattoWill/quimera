@@ -1,9 +1,9 @@
 // Armas (GDD 9.1 e 11). Antes eram as próprias mãos; hoje são:
 // - facões (1 mão); espadão (2 mãos);
 // - martelo-ferradura (1 mão): mais lento e mais forte que o facão (versão 0.20.1).
-// - Sem tipos de dano, sem sequência de golpes e sem armas de fogo (versão 0.20.21, decisão do
-//   dono): cada arma tem só o golpe fraco (toque) e o forte (segurar), ver combate.js. A pistola
-//   e o canhão saíram por enquanto (estão no histórico do git, versão 0.20.20).
+// - Sem tipos de dano e sem armas de fogo (versão 0.20.21, decisão do dono). A pistola e o
+//   canhão saíram por enquanto (estão no histórico do git, versão 0.20.20).
+// - Combos (versão 0.20.22): a ordem de toques (F) e seguros (S) escolhe o golpe (COMBOS, abaixo).
 // - Cada arma é UMA só (vai numa mão de cada vez; as de 2 mãos ocupam as duas), com raridade,
 //   nível de melhoria. Armas não gastam nem quebram (a durabilidade saiu na versão 0.20.13,
 //   decisão do dono).
@@ -31,19 +31,20 @@ const NIVEL_QUE_PEDE_PARTE_RARA = 4;
 // o Ferreiro precisa para forjar (null = não se forja). parteComum / parteRara: partes do chefe
 // usadas nas melhorias. maos: 1 ou 2.
 // lentidaoDoGolpe: o golpe demora essa vez mais (martelo: 1,45 = 45% mais lento).
+// familiaDeCombo: qual lista de COMBOS a arma usa (sem ela: a lista 'basica').
 // inclinacao / abertura: como a arma fica na mão (ver criarModeloDaArma).
 // deslocamentoNoCabo (2 mãos): quanto o modelo sobe para a mão direita ficar no alto do cabo
 // e a esquerda logo abaixo (ver PONTO_DA_SEGUNDA_MAO).
 export const TIPOS_DE_ARMA = {
   facao: {
     nome: 'Facão', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
-    maos: 1, inclinacao: -0.35, abertura: 0.4,
+    maos: 1, familiaDeCombo: 'facao', inclinacao: -0.35, abertura: 0.4,
   },
   facaoDoCapelobo: {
     nome: 'Facão do Capelobo', icone: '🗡️', danoBase: 55,
     custoParaCriar: { garraDoCapelobo: 2 }, // o Pelo do Capelobo saiu do jogo (decisão do dono)
     parteComum: 'garraDoCapelobo', parteRara: null,
-    maos: 1, inclinacao: -0.35, abertura: 0.4,
+    maos: 1, familiaDeCombo: 'facao', inclinacao: -0.35, abertura: 0.4,
   },
   marteloFerradura: {
     nome: 'Martelo-ferradura', icone: '🔨', danoBase: 62,
@@ -55,6 +56,69 @@ export const TIPOS_DE_ARMA = {
     maos: 2, inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
   },
 };
+
+// ---------- Combos (versão 0.20.22, decisão do dono; GDD 9.2) ----------
+// F = toque (golpe fraco), S = segurar (golpe forte). O combo é a ordem de F e S: cada linha é
+// um passo, achado pela sequência inteira até ele (ex.: 'FFS'). Uma entrada que não continua
+// nenhuma linha começa um combo novo com ela. Depois de um FINAL o combo volta ao começo.
+// Quem manda é a arma da mão DIREITA (decisão do dono); nos passos da mão esquerda, ela bate
+// com o dano e a velocidade da própria arma. Os golpes com as duas mãos usam o dano da direita.
+//
+// Números para ajustar testando (tempos em segundos, distâncias em metros):
+// - mao: 'direita', 'esquerda', 'duas' (as duas lâminas juntas) ou 'daVez' (alterna as mãos);
+// - animacao: a pose (animacaoDoPersonagem.js, aplicarPoseDoCombo);
+// - multiplicador: vezes o dano da arma;
+// - preparo: fim da preparação (a arma recua); golpe: o instante do dano (a lâmina passa);
+//   duracao: fim da recuperação (o próximo passo só sai depois disso);
+// - alcance: até onde acerta; avanco: o passinho para a frente entre o preparo e o golpe;
+// - area: 'leque' (160° na frente) ou 'volta' (360°, todos em volta);
+// - ehFinal: finalizador (pausa e tremor maiores, pose segurada, fica parado até o fim);
+// - pausa / tremor: pausa de impacto e tremor da câmera no acerto.
+const PASSO_DO_GOLPE_FORTE = {
+  sequencia: 'S', nome: 'Golpe forte', animacao: 'golpeForte', mao: 'daVez', multiplicador: 1.3,
+  preparo: 0.2, golpe: 0.32, duracao: 0.6, alcance: 1.6, avanco: 0.4, area: 'leque', pausa: 0.06, tremor: 0.12,
+};
+export const COMBOS = {
+  facao: {
+    chao: [
+      { sequencia: 'F', nome: 'Corte diagonal', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
+        preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.3, area: 'leque', pausa: 0.06, tremor: 0.05 },
+      { sequencia: 'FF', nome: 'Corte diagonal', animacao: 'corteDiagonal', mao: 'esquerda', multiplicador: 1,
+        preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.3, area: 'leque', pausa: 0.06, tremor: 0.05 },
+      { sequencia: 'FFF', nome: 'Corte horizontal', animacao: 'corteHorizontal', mao: 'direita', multiplicador: 1.1,
+        preparo: 0.09, golpe: 0.16, duracao: 0.32, alcance: 1.45, avanco: 0.35, area: 'leque', pausa: 0.06, tremor: 0.06 },
+      { sequencia: 'FFFF', nome: 'Corte em X', animacao: 'corteEmX', mao: 'duas', multiplicador: 2, ehFinal: true,
+        preparo: 0.22, golpe: 0.32, duracao: 0.85, alcance: 1.5, avanco: 0.45, area: 'leque', pausa: 0.12, tremor: 0.18 },
+      { sequencia: 'FS', nome: 'Estocada dupla', animacao: 'estocadaDupla', mao: 'duas', multiplicador: 1.6,
+        preparo: 0.14, golpe: 0.24, duracao: 0.5, alcance: 1.8, avanco: 0.8, area: 'leque', pausa: 0.08, tremor: 0.1 },
+      { sequencia: 'FFS', nome: 'Pião', animacao: 'piao', mao: 'duas', multiplicador: 1.5, ehFinal: true,
+        preparo: 0.2, golpe: 0.46, duracao: 0.9, alcance: 1.7, avanco: 0.2, area: 'volta', pausa: 0.12, tremor: 0.16 },
+      { ...PASSO_DO_GOLPE_FORTE, mao: 'direita' },
+      { sequencia: 'SS', nome: 'Descida dupla', animacao: 'descidaDupla', mao: 'duas', multiplicador: 2, ehFinal: true,
+        preparo: 0.22, golpe: 0.34, duracao: 0.85, alcance: 1.6, avanco: 0.4, area: 'leque', pausa: 0.12, tremor: 0.2 },
+    ],
+  },
+  // Armas ainda sem combos próprios (espadão e martelo, próximas etapas): golpe fraco e forte
+  basica: {
+    chao: [
+      { sequencia: 'F', nome: 'Golpe', animacao: 'corteDiagonal', mao: 'daVez', multiplicador: 1,
+        preparo: 0.05, golpe: 0.1, duracao: 0.22, alcance: 1.35, avanco: 0.3, area: 'leque', pausa: 0.06, tremor: 0.05 },
+      PASSO_DO_GOLPE_FORTE,
+    ],
+  },
+};
+
+// Lista de passos da arma da mão direita no chão ou no ar (sem lista do ar: usa a do chão)
+export function obterListaDeCombos(arma, estaNoAr) {
+  const familia = COMBOS[TIPOS_DE_ARMA[arma.tipo].familiaDeCombo] || COMBOS.basica;
+  return (estaNoAr && familia.ar) || familia.chao;
+}
+
+// O próximo passo: continua a sequência, ou começa um combo novo com a entrada ('F' ou 'S')
+export function acharPassoDoCombo(lista, sequenciaAtual, entrada) {
+  return lista.find((passo) => passo.sequencia === sequenciaAtual + entrada)
+    || lista.find((passo) => passo.sequencia === entrada);
+}
 
 // Dano de um golpe agora
 export function calcularDanoAtual(arma) {

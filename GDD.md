@@ -212,18 +212,18 @@
 | Gesto | Ação |
 |---|---|
 | Arrastar | joystick (andar) |
-| Toque rápido (chão ou ar) | **golpe fraco e rápido**; com duas armas de 1 mão, as mãos se revezam (direita, esquerda...) |
-| Segurar o toque (chão ou ar) | **golpe forte e demorado** (ver 9.1) |
-| Deslizar para cima no chão | **pular** (~2,2 m; versão 0.20.14, decisão do dono) |
+| Toque rápido (chão ou ar) | **F**: golpe fraco e rápido; a ordem de F e S forma os **combos** (ver 9.2) |
+| Segurar o toque (chão ou ar) | **S**: golpe forte e demorado (ver 9.1 e 9.2) |
+| Deslizar para cima no chão | **pular** (~2,2 m; versão 0.20.14, decisão do dono); interrompe o combo |
 | Deslizar para cima no ar | nada |
-| Deslizar para baixo no ar | **mergulho** (ataque aéreo, ver 5.2.1; versão 0.20.14) |
+| Deslizar para baixo no ar | **mergulho** (ataque aéreo, ver 5.2.1; versão 0.20.14); interrompe o combo |
 | Deslizar para baixo no chão | nada (versão 0.20.21, decisão do dono; de 0.20.14 a 0.20.20 recarregava a pistola e o canhão, que saíram) |
 | Deslizar para baixo **5 vezes seguidas** (no máximo 1,2 s entre um e outro, no chão ou no ar) | abre a pergunta **"Voltar e encerrar a missão?"** com **Voltar ao HUB** e **Continuar**; o jogo fica parado enquanto ela está aberta (versão 0.20.16, decisão do dono). No ar, cada deslize ainda mergulha; um toque, segurar ou outro deslize recomeça a conta |
 | Deslizar para esquerda/direita | sem ação (a mira travada saiu na versão 0.20.14) |
 | Correr (joystick a 60% ou mais) contra uma parede alta por 0,3 s | **escalar** (ver 5.2.1) |
 | No ar, apontar o joystick para uma parede alta encostada | **agarrar e escalar na hora** |
 | Soltar o dedo enquanto escala | **pulo da parede** para trás, virando para o lado oposto |
-- **Controles da versão 0.20.21** (decisão do dono): cada arma tem **só o golpe fraco (toque) e o golpe forte (segurar)**, iguais no chão e no ar. Saíram os tipos de dano, a sequência de golpes, as marcas de acerto e as armas de fogo (ver 9.1, 9.2 e 9.6). Planos antigos de lançador e de estocada controlada estão descartados.
+- **Controles da versão 0.20.21** (decisão do dono): só dois gestos de ataque, **toque (F)** e **segurar (S)**. Desde a **versão 0.20.22** a ordem deles forma **combos** (ver 9.2). Saíram os tipos de dano, a sequência de golpes, as marcas de acerto e as armas de fogo (ver 9.1, 9.2 e 9.6). Planos antigos de lançador e de estocada controlada estão descartados.
 - **Não se usa item durante a missão** (decisão do dono): as comidas são comidas antes, no HUB (ver 10.2).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
@@ -237,6 +237,7 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **No ar** (pulo da parede, ataque pesado, queda): o joystick move o personagem e, encostando numa parede alta com o joystick apontando para ela, ele **agarra na hora**, sem precisar correr contra ela (decisão do dono). Agarrar no meio do ataque pesado termina o golpe.
 - **Queda mais lenta** (decisão do dono): gravidade de 14 m/s² (era 25), em `js/terreno.js`. O mergulho do ataque aéreo continua rápido.
 - **Golpe forte** (segurar o toque, ver 9.1; antes chamado ataque pesado): desde a **versão 0.20.15** (decisão do dono) é **só um golpe forte normal**, igual no chão e no ar: **não lança mais o personagem nem os inimigos** para o alto. Antes (0.20.4 a 0.20.14) jogava o personagem ~3 m para cima e os inimigos atingidos junto.
+- **Combos no ar** (versão 0.20.22): até existir a lista do ar de cada arma (facão na próxima etapa), os golpes no ar seguem a **lista do chão** (ver 9.2). Deslizar para baixo no ar **interrompe o combo** e mergulha; deslizar para cima no chão interrompe e pula.
 - **Golpe no ar** (decisão do dono): o **toque rápido no ar faz o mesmo golpe fraco do chão** e, **enquanto ataca, o personagem cai bem devagar** (no máximo 1,2 m/s). Acertar um inimigo que está no ar faz ele **quicar para cima** e continuar lá: dá para emendar golpes no ar.
 - Levar um golpe na parede: solta e cai. Na parede não dá para atacar.
 - **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe fraco, o golpe forte (os dois caindo devagar), o mergulho e agarrar parede. Deslizar para cima no ar não faz nada. Escalando, mergulhando ou sendo empurrado não pula.
@@ -377,8 +378,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Martelo-ferradura** (1 mão; versão 0.20.1, decisão do dono): **mais lento e mais forte que o facão**. Cabo de madeira com anel de latão, cabeça de ferro e uma **ferradura em brasa** da Mula na face que bate. O golpe demora **45% mais** (~0,32 s em vez de 0,22 s), com dano base **62**.
   - **Pistola e canhão: fora por enquanto** (versão 0.20.21, decisão do dono). Saíram do Ferreiro, do Baú, do combate (tiro, bala, ajuda na mira, recarga e as animações deles) e do modo de teste. Quem tinha ficou com um **facão comum** no lugar (save versão 15). O código está guardado no histórico do git (versão 0.20.20), para voltar quando houver um jeito novo de recarregar.
 - **Armas de 2 mãos** (espadão): o golpe tem a **mesma velocidade**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro.
-- **Só dois ataques por arma** (versão 0.20.21, decisão do dono), iguais no chão e no ar:
-  - **Golpe fraco** = **toque rápido**: rápido (0,22 s), **1x o dano** da arma. Com duas armas de 1 mão, as mãos se revezam (ver 9.2).
+- **Dois gestos de ataque** (versão 0.20.21, decisão do dono), que desde a **versão 0.20.22** se juntam em **combos** (ver 9.2):
+  - **Golpe fraco (F)** = **toque rápido**: rápido, **1x o dano** da arma. Com duas armas de 1 mão, as mãos se revezam.
   - **Golpe forte** = **segurar o toque** (o antigo ataque pesado): agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** (decisão do dono, antes 2x), alcance um pouco maior (1,6 m) e mais lento (~0,6 s). **Não lança ninguém para o alto** (versão 0.20.15, decisão do dono). O chefe e o boneco de treino reagem um pouco mais a ele (só visual).
   - No ar, os dois são os mesmos golpes, e o personagem cai devagar enquanto ataca. Deslizar para baixo no ar faz o mergulho (5.2.1).
 - **Área do golpe** (versão 0.20.15, decisão do dono): golpe fraco e forte acertam todos os inimigos num **leque de 160°** (80° para cada lado; versão 0.20.20, antes 120°) **para onde o personagem está virado**, até o alcance da arma (antes ~103°).
@@ -388,18 +389,44 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - A aparência de cada facão vem do chefe derrotado (ex.: Facão do Capelobo, de osso, com dentes no dorso e cabo de pelo).
 - **Modelo:** o facão fica no punho fechado, com a lâmina continuando o antebraço, a ponta um pouco para a frente e para fora (em V) e o fio virado para fora, para a parte larga da lâmina aparecer de frente e de costas. Código: `js/armas.js`.
 
-- 1 toque = 1 golpe fraco, com **1x o dano base**. Não há carga.
-- O que varia entre as armas: **aparência, mãos, dano base, velocidade do golpe (martelo) e raridade**. Os tipos de dano (9.6) e a durabilidade (9.7) saíram do jogo.
+- 1 toque = 1 passo do combo (ver 9.2). Não há carga.
+- O que varia entre as armas: **aparência, mãos, dano base, velocidade do golpe (martelo), lista de combos e raridade**. Os tipos de dano (9.6) e a durabilidade (9.7) saíram do jogo.
 - **Dano base:** vem da origem da arma (o chefe ou material). Os facões iniciais dão **40**.
 - **Direção:** o golpe sai para onde o personagem está virado.
 
-### 9.2 Alternância de golpes
-- Com duas armas de 1 mão, os golpes fracos sempre se revezam entre **direita e esquerda**. Com uma arma de 2 mãos, o golpe sai sempre da direita.
-- **Sem sequência de golpes** (versão 0.20.21, decisão do dono): cada toque faz **sempre o mesmo golpe** da arma (o corte diagonal). Saíram o corte horizontal e a estocada, e a regra de voltar ao começo depois de 1 s parado. (De 16.11 a 0.20.20: facão cortava e estocava; espadão cortava na diagonal, na horizontal e estocava.)
-- Uma mão precisa **terminar o golpe** antes de passar a vez para a outra. Um toque durante o golpe fica guardado e sai assim que a mão termina.
-- **Valores atuais do golpe** (facões iniciais): dano 40, golpe de 0,22 s (antes 0,34 s; é o tempo até o próximo golpe sair), avanço do corpo 0,3 m, alcance 1,35 m, pausa no acerto 0,06 s, tremor fraco. Golpeando, o personagem anda a 50% da velocidade.
-- **O golpe fraco é um corte de facão** (o martelo usa o mesmo movimento, mais lento). Preparo: o facão sobe por fora, acima do ombro, e o tronco torce. Corte: a mão desce na diagonal cruzando a frente do corpo, com passada, quadril e ombro girando. Depois, recuperação.
-- **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto) e a **câmera treme** (mantidos na versão 0.20.21, decisão do dono; o golpe forte treme mais). **Sem marca na tela**: o risco de corte, o furo, o "POW!" e o "BUM!" saíram na versão 0.20.21 (decisão do dono).
+### 9.2 Combos (versão 0.20.22, decisão do dono)
+Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPassoDoCombo`, `atualizarPassoDoCombo`); poses em `js/animacaoDoPersonagem.js` (`aplicarPoseDoCombo`). Visualizador: `index.html?visualizar=combos`.
+- **F** = toque rápido (golpe fraco); **S** = segurar o toque (golpe forte). **O combo é a ordem de F e S.** Cada passo tem animação própria: **preparo → golpe → recuperação**.
+- **Janela do combo:** o próximo F/S precisa vir **durante o golpe ou até 0,35 s depois** dele; senão o combo volta ao começo (`JANELA_DO_COMBO`).
+- **Toque guardado:** um F/S feito durante o golpe fica guardado (só o último) e sai quando o golpe atual termina.
+- **O dano sai no momento do golpe** (quando a lâmina passa), não no começo do passo.
+- **Fora da lista = combo novo** (decisão do dono): se a sequência não existe (ex.: S F), a entrada começa um combo novo (S F = golpe forte, depois o primeiro F).
+- **Finalizadores (FINAL):** dano maior, pausa de impacto e tremor maiores, preparo mais longo, **pose final segurada um instante** e recuperação longa (o personagem fica parado e vulnerável). Depois do finalizador o combo recomeça.
+- **Ninguém é lançado para o alto** (0.20.15) e **sem marcas na tela** (0.20.21).
+- **Passinho:** cada golpe dá um passo para a frente (`avanco`). **Durante o golpe o personagem não anda nem vira** (antes andava a 50%); **entre os golpes o joystick vira o personagem**.
+- **Interromper:** deslizar para cima no chão (pulo), deslizar para baixo no ar (mergulho) e levar dano cortam o combo.
+- **Armas diferentes em cada mão** (decisão do dono): vale a **lista da arma da mão direita** (sequência e finalizadores). Cada mão faz a versão da sua arma no passo dela (pose, dano, velocidade). Os golpes **com as duas mãos** usam a arma da mão direita.
+- **Área:** "leque" = 160° na frente (ver 9.1); "volta" = 360° em volta do personagem.
+- **Tabela** (cada linha: sequência, nome, animação, mão, multiplicador, preparo, golpe, duração, alcance, avanço, área, pausa, tremor). Os tempos são em segundos desde o começo do passo.
+
+**Facões no chão** (etapa 1, versão 0.20.22):
+
+| Sequência | Golpe | Mão | Dano | Detalhe |
+|---|---|---|---|---|
+| F | Corte diagonal direita | direita | 1x | |
+| F F | Corte diagonal esquerda | esquerda | 1x | |
+| F F F | Corte horizontal direita, com giro de quadril | direita | 1,1x | |
+| F F F F | **FINAL "Corte em X"** | duas | 2x | as duas lâminas cruzam na frente |
+| F S | "Estocada dupla" | duas | 1,6x | passo largo, alcance 1,8 m |
+| F F S | **FINAL "Pião"** | duas | 1,5x | giro de 360°, acerta em volta |
+| S | Golpe forte de baixo para cima | direita | 1,3x | |
+| S S | **FINAL "Descida dupla"** | duas | 2x | as duas lâminas descem de cima |
+
+- **Próximas etapas (planejadas, decisão do dono):** facões no ar (F F F com giro, F S "Cruz descendente"), espadão (F F F "Giro de 360°", F S "Estocada longa", S S "Corte vertical"; no ar F F e S "Queda de lâmina") e martelo-ferradura (F F F com batida por cima, S S "Tremor"). Até lá, **espadão e martelo** usam a lista básica: F (mãos se revezando) e S (golpe forte); e no ar todos usam a lista do chão.
+- **Animações:** o corpo inteiro participa (passada, quadril, ombros, tronco torcendo e cabeça acompanhando). A mão que bate é a mão do passo. No espadão a mão esquerda segura o cabo.
+- **Visualizador dos combos** (`?visualizar=combos`): um botão para cada combo da arma escolhida (o botão manda F/S para o mesmo motor da missão), troca de arma, **Lento** (4x mais devagar) e **Repetir**.
+- **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto) e a **câmera treme**, com a força do passo. **Sem marca na tela**.
+- (Até a 0.20.21 cada toque fazia sempre o mesmo corte diagonal, com as mãos se revezando; de 16.11 a 0.20.20 havia uma sequência fixa de golpes.)
 
 ### 9.3 Sem stamina (decisão do dono, versão 0.19.19)
 - **A stamina saiu do jogo.** Golpe fraco, golpe forte e mergulho não gastam nada e **nunca erram por cansaço** (saíram a barra amarela e o "ERROU!").
