@@ -55,6 +55,7 @@ export const TUTORIAIS = [
     id: 'ataques', titulo: 'Atacar',
     linhas: [
       'Toque rápido: golpe fraco e rápido. Segure o dedo parado: golpe forte, mais lento.',
+      'Perto de um inimigo, você fica de frente para ele e anda de lado ou de costas.',
       'Combos: a ordem dos toques e dos seguros muda o golpe. Com facões: 4 toques, toque e segurar, 2 toques e segurar, 2 seguros.',
       'Emende o próximo durante o golpe ou logo depois. Esperou demais, o combo recomeça.',
       'Para treinar: no Quadro de missões, pasta Tutoriais.',

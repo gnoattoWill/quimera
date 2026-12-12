@@ -88,6 +88,10 @@ const INTERVALO_DOS_RESPINGOS_DA_CACHOEIRA = 0.18; // segundos
 const DISTANCIA_DOS_RESPINGOS_DA_CACHOEIRA = 22; // metros
 const TAMANHO_DO_RESPINGO_DA_CACHOEIRA = 1.4;
 const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
+// Mira automática (versão 0.20.26, decisão do dono): perto de um alvo, o personagem fica sempre
+// de frente para ele. Distâncias até a borda do alvo (o raio dele conta), em metros.
+const ALCANCE_DA_MIRA = 3.5; // começa a mirar
+const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
 // Tutorial dos combos dos facões (versão 0.20.25): usa dois facões comuns, mesmo que o jogador
 // tenha outra arma equipada (as armas do save não mudam)
 const ARMAS_DOS_TUTORIAIS = {
@@ -149,6 +153,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
   // Quem apanha dos golpes: bonecos de treino, mobs, chefe, pontos de coleta, árvores e corpos
   let alvosDosGolpes = [];
+  // Mira automática: mobs e chefes primeiro; sem nenhum perto, bonecos, pontos de coleta e corpos
+  let alvosPrincipaisDaMira = [];
+  let alvosSecundariosDaMira = [];
   let tempoDoAvisoDeVitoria = 0;
   let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
@@ -288,6 +295,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     const corpos = mapa.mobsDoMapa.mobs.map((mob) => mob.corpo);
     for (const chefe of chefesAtivos) corpos.push(chefe.corpo);
     alvosDosGolpes.push(...corpos);
+    alvosPrincipaisDaMira = [...mapa.mobsDoMapa.mobs, ...chefesAtivos];
+    alvosSecundariosDaMira = [...mapa.bonecos, ...mapa.pontosDeColeta.pontos, ...corpos];
     for (const mob of mapa.mobsDoMapa.mobs) mob.devolveVida = true; // bater nele devolve um pouco de vida (combate.js)
     for (const chefe of chefesAtivos) chefe.devolveVida = true;
     // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some.
@@ -337,6 +346,48 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     objetivoDaMissao.classList.remove('mostrando');
     void objetivoDaMissao.offsetWidth; // reinicia a animação
     objetivoDaMissao.classList.add('mostrando');
+  }
+
+  // ---------- Mira automática (versão 0.20.26, GDD 9.4) ----------
+
+  // O alvo ainda conta: vivo, visível, no mesmo andar e a até "alcance" metros da borda dele
+  function podeMirarEm(alvo, alcance) {
+    if (alvo.podeSerAcertado === false || (alvo.modelo && !alvo.modelo.visible)) return false;
+    const posicao = jogador.modelo.position;
+    const alturaDoAlvo = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
+    if (Math.abs(alturaDoAlvo - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
+    return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0) <= alcance;
+  }
+
+  // O mais perto da lista que está no alcance (ou null)
+  function acharAlvoMaisPerto(alvos) {
+    const posicao = jogador.modelo.position;
+    let maisPerto = null;
+    let menorDistancia = Infinity;
+    for (const alvo of alvos) {
+      if (!podeMirarEm(alvo, ALCANCE_DA_MIRA)) continue;
+      const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0);
+      if (distancia < menorDistancia) {
+        menorDistancia = distancia;
+        maisPerto = alvo;
+      }
+    }
+    return maisPerto;
+  }
+
+  // A cada quadro: mantém o alvo enquanto ele estiver a até 5 m; senão procura outro a até 3,5 m.
+  // Um mob ou chefe chegando perto tira a mira de um boneco, ponto de coleta ou corpo.
+  function atualizarMiraAutomatica() {
+    const alvoAtual = combate.alvoDaMira;
+    const alvoAtualEhPrincipal = alvoAtual && alvosPrincipaisDaMira.includes(alvoAtual);
+    if (alvoAtual && podeMirarEm(alvoAtual, ALCANCE_PARA_SOLTAR_A_MIRA) && alvoAtualEhPrincipal) return;
+    const principal = acharAlvoMaisPerto(alvosPrincipaisDaMira);
+    if (principal) {
+      combate.alvoDaMira = principal;
+      return;
+    }
+    if (alvoAtual && podeMirarEm(alvoAtual, ALCANCE_PARA_SOLTAR_A_MIRA)) return;
+    combate.alvoDaMira = acharAlvoMaisPerto(alvosSecundariosDaMira);
   }
 
   // ---------- Tutoriais (versão 0.20.25; missoes.js, TUTORIAIS) ----------
@@ -716,12 +767,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         if (atualizarDesmaio(segundosDoQuadro)) return;
       } else {
         // Escalando, quem move o corpo é a escalada (escalada.js). Senão: durante o empurrão,
-        // o joystick espera; golpeando, anda mais devagar.
+        // o joystick espera; golpeando, fica parado. Com um alvo perto, fica de frente para ele.
         const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate);
+        atualizarMiraAutomatica();
         if (!atualizarEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro, multiplicadorDeVelocidade > 0)) {
           moverJogador(
             jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
-            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade
+            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira
           );
           verificarComecoDaEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro);
         }

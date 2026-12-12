@@ -479,8 +479,14 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - O ritmo da luta fica por conta das animações.
 - A escalada continua com limite: um **fôlego escondido**, sem barra (ver 5.2.1).
 
-### 9.4 Combo, câmera com chefe e vida
-- **Sem mira travada** (versão 0.20.14, decisão do dono). De 0.16 a 0.20.13, deslizar para cima travava no inimigo mais perto (o corpo ficava de frente para ele e a câmera enquadrava os dois), para os lados trocava de alvo e para baixo soltava.
+### 9.4 Mira automática, combo, câmera com chefe e vida
+- **Mira automática** (versão 0.20.26, decisão do dono): **sem gesto**. Chegando perto de um alvo, o personagem **fica sempre de frente para ele**, como na mira travada antiga. Código: `atualizarMiraAutomatica` em `js/telaDeMissao.js` e `moverJogador` em `js/jogador.js`.
+  - **Distância:** começa a mirar com o alvo a **3,5 m ou menos** (da borda dele: o tamanho do chefe conta) e **solta passando de 5 m**. Também solta se o alvo morrer, sumir ou ficar em outro andar.
+  - **Alvos:** **mobs e chefes primeiro** (o mais perto). Sem nenhum perto, mira no **boneco de treino, ponto de coleta ou corpo** mais perto. Um mob ou chefe chegando a 3,5 m tira a mira do boneco, ponto ou corpo. Árvores não entram.
+  - **Movimento:** mirando, o joystick só move: o personagem anda **de lado** (as pernas abrem e cruzam), **de costas** ou **em volta do alvo**, sem tirar os olhos dele. Para fugir de verdade, basta passar de 5 m.
+  - **Golpes:** cada passo do combo sai **direto na direção do alvo**, mesmo que o corpo ainda esteja virando. Durante o golpe o corpo continua parado (9.2).
+  - **Sem marcador** na tela (regra da 0.20.21) e **a câmera não muda**: ela só enquadra os dois juntos com chefe (abaixo).
+  - Histórico: de 0.16 a 0.20.13 havia a **mira travada** por gesto (deslizar para cima travava no mais perto, para os lados trocava, para baixo soltava; alcance de 9 m, 16 m no chefe, com seta vermelha). Saiu na versão 0.20.14 e voltou automática na 0.20.26.
 - **Câmera com chefe** (versão 0.20.14, decisão do dono): com um chefe da missão de pé a **16 m ou menos**, a câmera **enquadra o personagem e o chefe juntos** (olha para o meio dos dois e se afasta conforme a distância entre eles). Ela só volta a seguir só o personagem quando o chefe passa de **22 m** (folga para não ficar indo e voltando). Com dois chefes (exploração), vale o mais perto.
 - **Combo** (versão 0.20.14, decisão do dono: mostra e dá bônus): cada acerto em **mob, chefe ou boneco** soma 1 (um golpe que pega dois inimigos soma 2; o mergulho conta). **Zera** com **2,5 s sem acertar** ou ao **levar dano**. **Bônus:** a cada **10 golpes seguidos**, **+5% de dano**, até **+25%** (50 golpes). Vale para golpe fraco, forte e mergulho, multiplicando junto com o bônus das comidas. Valores no topo de `js/combate.js` (a ajustar testando).
 - **Câmera do combo** (versão 0.20.16, decisão do dono): **quanto maior o combo, mais perto a câmera** do personagem, aos poucos, até **30% mais perto com 30 golpes**. Quando o combo zera, ela volta devagar para a distância normal (a pinça de zoom continua valendo por cima).
