@@ -55,10 +55,10 @@ export const TUTORIAIS = [
     id: 'ataques', titulo: 'Atacar',
     linhas: [
       'Toque rápido: ataque leve. As duas mãos se revezam.',
-      'Segure o dedo parado: ataque pesado, que joga você e o inimigo para o alto.',
+      'Segure o dedo parado: ataque pesado, mais forte e mais lento.',
       'Arma de fogo: o toque atira; deslize para baixo para recarregar.',
       'O inimigo prepara o corpo antes de atacar: leia a postura dele.',
-      'Cada golpe em mob ou chefe devolve um pouco de vida.',
+      'Cada ataque que acerta mob ou chefe devolve 1 ponto de vida.',
     ],
   },
   {

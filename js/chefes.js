@@ -25,7 +25,7 @@
 // TODOS os números de ajuste do Capelobo ficam aqui no topo.
 import * as THREE from 'three';
 import { criarModeloDoCapelobo, posarCapelobo, ALCANCE_DA_LINGUA } from './capelobo.js';
-import { manterDentroDoMapa } from './jogador.js';
+import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { obterAlturaDoChao, acharDirecaoDoCaminho } from './terreno.js';
 import { criarCorpo } from './corpos.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
@@ -43,7 +43,7 @@ import {
 
 const REGRAS_DO_CAPELOBO = {
   nome: 'Capelobo',
-  vidaMaxima: 1500,
+  vidaMaxima: 3000, // versão 0.20.15: o dobro (antes 1500)
   raio: 0.9,
   alturaDoNumero: 3.1, // onde aparecem o dano e o "!"
   velocidadeAndando: 1.2,
@@ -920,16 +920,10 @@ export function virarPara(chefe, direcaoX, direcaoZ, segundos) {
   chefe.modelo.rotation.y = chefe.angulo;
 }
 
-// O chefe não entra dentro do jogador
+// O chefe e o jogador não se atravessam. O jogador não empurra o chefe (versão 0.20.15,
+// decisão do dono): quem sai do lugar é o jogador.
 function afastarDoJogador(chefe, contexto) {
-  const distanciaX = chefe.x - contexto.posicaoDoJogador.x;
-  const distanciaZ = chefe.z - contexto.posicaoDoJogador.z;
-  const distancia = Math.hypot(distanciaX, distanciaZ);
-  const minimo = chefe.raio + 0.4;
-  if (distancia < minimo && distancia > 0.0001) {
-    const empurrao = (minimo - distancia) / distancia;
-    moverChefe(chefe, distanciaX * empurrao, distanciaZ * empurrao, contexto);
-  }
+  afastarJogadorDoInimigo(contexto, chefe.x, chefe.z, chefe.raio + 0.4);
 }
 
 // Janelas de vulnerabilidade (leva o dano inteiro)

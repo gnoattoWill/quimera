@@ -27,11 +27,11 @@
 // - Sem efeitos de status nem sangramento (decisão do dono, versão 0.19.7): todo dano é na hora.
 // - No ar (decisão do dono): o toque faz o golpe normal (ou o tiro) e, enquanto ataca, o
 //   personagem cai bem devagar. Acertando um inimigo que está no ar, ele quica e fica no alto.
-//   Segurar o toque no ar: ataque pesado no ar (sem lançar o personagem). Deslizar para baixo
+//   Segurar o toque: ataque pesado, igual no chão e no ar (não lança ninguém). Deslizar para baixo
 //   no ar: mergulho reto para baixo com pancada em área ao pousar.
 // - Vida (versão 0.20.6): a missão começa com 70% da vida de base, mais a vida da comida
-//   cheia (a barra mostra essa parte em outra cor). A comida é gasta primeiro. Cada golpe que
-//   acerta mob ou chefe devolve 5% do dano.
+//   cheia (a barra mostra essa parte em outra cor). A comida é gasta primeiro. Cada ataque que
+//   acerta mob ou chefe devolve 1 ponto de vida (versão 0.20.15).
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante), tremor e
 //   marca do corte (1 risco).
 import {
@@ -48,7 +48,7 @@ import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNo
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
 const PROPORCAO_DA_VIDA_NO_COMECO = 0.7; // começa a missão com 70% da vida de base (decisão do dono)
-const PROPORCAO_DO_DANO_QUE_VIRA_VIDA = 0.05; // bater em mob ou chefe devolve 5% do dano
+const CURA_POR_ATAQUE = 1; // cada ataque que acerta mob ou chefe devolve 1 ponto de vida (versão 0.20.15)
 // ========================================
 
 // Tiro: tempos da pose (o braço sobe, dispara, segura e desce)
@@ -69,7 +69,7 @@ const GOLPE = {
   preparo: 0.05, impacto: 0.1, duracao: 0.22, // preparo: o facão sobe rapidinho antes de descer
   passo: 0.3, alcance: 1.35, pausaDeImpacto: 0.06, tremor: 0.05,
 };
-const ANGULO_DO_GOLPE = 0.9; // radianos para cada lado da frente do personagem
+const ANGULO_DO_GOLPE = Math.PI / 3; // 60° para cada lado: acerta num leque de 120° na frente (versão 0.20.15)
 const VELOCIDADE_DURANTE_O_GOLPE = 0.5;
 
 // Ataque aéreo: mergulho reto para baixo e pancada em área ao pousar
@@ -88,13 +88,12 @@ const TEMPO_FLUTUANDO_DEPOIS_DO_GOLPE = 0.4; // segundos caindo devagar depois d
 // Golpe leve num inimigo que está no ar: ele quica para cima e continua lá
 const VELOCIDADE_DO_QUIQUE_DO_INIMIGO = 3.5;
 
-// Ataque pesado (segurar o toque): golpe de baixo para cima que lança o personagem
+// Ataque pesado (segurar o toque): golpe forte de baixo para cima. Desde a versão 0.20.15
+// (decisão do dono) não lança mais ninguém para o alto: nem o personagem nem o inimigo.
 const GOLPE_PESADO = {
   preparo: 0.2, impacto: 0.32, duracao: 0.6, // mais lento que o leve (0,05 / 0,1 / 0,22)
   passo: 0.4, alcance: 1.6,
   multiplicadorDoDano: 1.3, // decisão do dono (era 2x)
-  velocidadeDoLancamento: 9.2, // m/s para cima: sobe ~3 m com a gravidade do terreno.js
-  lancamentoDoInimigo: 9.6, // um pouco mais que o jogador: o inimigo sobe junto, um tico acima
   tremor: 0.12,
 };
 
@@ -284,13 +283,12 @@ export function tentarAtaquePesado(combate, jogador) {
   comecarGolpePesado(combate, jogador);
 }
 
-// No ar, o pesado não lança o personagem: ele cai devagar, como no golpe leve
+// Pesado: o mesmo golpe no chão e no ar (no ar, cai devagar como no golpe leve)
 function comecarGolpePesado(combate, jogador) {
   combate.temToqueGuardado = false;
   combate.ultimoAtaqueFoiPesado = true;
   const arma = combate.maos[combate.maoDaVez].arma;
-  const noAr = estaNoAr(jogador.modelo.position);
-  combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehTiro: false, ehPesado: true, noAr, alvoDoTiro: null, movimento: 'pesado' };
+  combate.golpe = { lado: combate.maoDaVez, tempo: 0, jaAcertou: false, arma, ehTiro: false, ehPesado: true, alvoDoTiro: null, movimento: 'pesado' };
   combate.tempoSemAtacar = 0;
   combate.maos.direita.posicaoNaSequencia = 0; // depois do pesado, a sequência leve recomeça
   combate.maos.esquerda.posicaoNaSequencia = 0;
@@ -401,8 +399,8 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     if (empurrao.tempo >= DURACAO_DO_EMPURRAO) combate.empurrao = null;
   }
 
-  // Atacando no ar (e um tempinho depois): cai bem devagar (o pesado do chão lança e cai normal)
-  if (combate.golpe && (!combate.golpe.ehPesado || combate.golpe.noAr) && estaNoAr(posicao)) combate.tempoFlutuando = TEMPO_FLUTUANDO_DEPOIS_DO_GOLPE;
+  // Atacando no ar (e um tempinho depois): cai bem devagar
+  if (combate.golpe && estaNoAr(posicao)) combate.tempoFlutuando = TEMPO_FLUTUANDO_DEPOIS_DO_GOLPE;
   if (combate.tempoFlutuando > 0) {
     combate.tempoFlutuando -= segundosDesdeUltimoQuadro;
     if (estaNoAr(posicao)) limitarQueda(posicao, VELOCIDADE_DA_QUEDA_ATACANDO);
@@ -463,7 +461,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
 }
 
 // Ataque pesado: agacha com a arma lá embaixo e atrás (preparo), sobe varrendo de baixo para
-// cima (impacto: acerta e lança o personagem para o alto) e fica esticado lá em cima
+// cima (impacto: acerta mais forte e mais longe) e fica esticado lá em cima
 function atualizarGolpePesado(combate, jogador, golpe, segundosDesdeUltimoQuadro, alvos, limiteDoMapa, obstaculos) {
   const posicao = jogador.modelo.position;
   let recuo;
@@ -485,10 +483,7 @@ function atualizarGolpePesado(combate, jogador, golpe, segundosDesdeUltimoQuadro
   aplicarPoseDeGolpePesado(jogador.juntas, ehDeDuasMaos ? 'direita' : golpe.lado, recuo, extensao, ehDeDuasMaos);
   if (!golpe.jaAcertou && golpe.tempo >= GOLPE_PESADO.impacto) {
     golpe.jaAcertou = true;
-    // No ar: os inimigos só quicam (ficam lá em cima com ele) e o personagem não sobe mais
-    const lancamento = golpe.noAr ? 0 : GOLPE_PESADO.lancamentoDoInimigo;
-    acertarOuErrar(combate, jogador, alvos, golpe.arma, null, GOLPE_PESADO.multiplicadorDoDano, GOLPE_PESADO.alcance, GOLPE_PESADO.tremor, lancamento);
-    if (!golpe.noAr) lancarNoAr(posicao, GOLPE_PESADO.velocidadeDoLancamento); // decisão do dono: joga alto no ar
+    acertarOuErrar(combate, jogador, alvos, golpe.arma, null, GOLPE_PESADO.multiplicadorDoDano, GOLPE_PESADO.alcance, GOLPE_PESADO.tremor);
   }
   if (golpe.tempo >= GOLPE_PESADO.duracao) terminarGolpe(combate, jogador);
 }
@@ -565,6 +560,7 @@ function baterNoChao(combate, jogador, alvos, ataque) {
     // Empurra cada um para longe de onde caiu
     aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ);
   }
+  curarPeloAtaque(combate, atingidos);
 }
 
 // Terminou: a outra mão fica com a vez (com arma de 2 mãos, o próximo golpe vem do outro lado)
@@ -655,13 +651,19 @@ function dispararTiro(combate, jogador, arma, lado, alvo) {
 export function acertarTiro(combate, tiro, alvos, x, z) {
   if (tiro.raioDaArea <= 0) {
     if (tiro.alvo.ehPonto) return; // tiro no vazio
-    if (tiro.alvo.podeSerAcertado !== false) aplicarDanoNoAlvo(combate, tiro.alvo, tiro.dano, tiro.tipoDeDano, tiro.frenteX, tiro.frenteZ);
+    if (tiro.alvo.podeSerAcertado !== false) {
+      aplicarDanoNoAlvo(combate, tiro.alvo, tiro.dano, tiro.tipoDeDano, tiro.frenteX, tiro.frenteZ);
+      curarPeloAtaque(combate, [tiro.alvo]);
+    }
   } else {
+    const atingidos = [];
     for (const alvo of alvos) {
       if (alvo.podeSerAcertado === false) continue;
       if (Math.hypot(alvo.x - x, alvo.z - z) > tiro.raioDaArea + (alvo.raio || 0)) continue;
       aplicarDanoNoAlvo(combate, alvo, tiro.dano, tiro.tipoDeDano, alvo.x - x || tiro.frenteX, alvo.z - z || tiro.frenteZ);
+      atingidos.push(alvo);
     }
+    curarPeloAtaque(combate, atingidos);
   }
   combate.aoImpactar?.({ x, z, tremor: tiro.raioDaArea > 0 ? TIRO.tremorDoCanhao : 0, lado: 'direita', tipoDeDano: tiro.tipoDeDano, ehDoTiro: true });
 }
@@ -670,8 +672,12 @@ export function acertarTiro(combate, tiro, alvos, x, z) {
 function aplicarDanoNoAlvo(combate, alvo, dano, tipoDeDano, frenteX, frenteZ) {
   const tamanho = Math.hypot(frenteX, frenteZ) || 1;
   alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho, tipoDeDano === 'contundente' ? 1 : 0, tipoDeDano);
-  // Bater em mob ou chefe (alvo.devolveVida: a tela de missão marca) devolve um pouco de vida
-  if (alvo.devolveVida) curarJogador(combate, dano * PROPORCAO_DO_DANO_QUE_VIRA_VIDA);
+}
+
+// Cada ataque (golpe, tiro ou mergulho) que acertou ao menos um mob ou chefe devolve 1 ponto
+// de vida, não importa quantos acertou nem o dano (alvo.devolveVida: a tela de missão marca)
+function curarPeloAtaque(combate, atingidos) {
+  if (atingidos.some((alvo) => alvo.devolveVida)) curarJogador(combate, CURA_POR_ATAQUE);
 }
 
 function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstaculos) {
@@ -683,8 +689,7 @@ function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstacu
 // No momento do impacto: acha quem está na frente e acerta todos.
 // tipoDoMovimento: tipo de dano do movimento da sequência (estocada = perfurante), se houver.
 // multiplicadorDoDano, alcance e tremor: o ataque pesado bate mais forte e mais longe
-// lancamento: velocidade para cima dos inimigos atingidos (ataque pesado); 0 = não lança
-function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento, multiplicadorDoDano = 1, alcance = GOLPE.alcance, tremor = GOLPE.tremor, lancamento = 0) {
+function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento, multiplicadorDoDano = 1, alcance = GOLPE.alcance, tremor = GOLPE.tremor) {
   const tipoDeDano = tipoDoMovimento || TIPOS_DE_ARMA[arma.tipo].tipoDeDano;
   const posicao = jogador.modelo.position;
   const frenteX = Math.sin(jogador.anguloDoCorpo);
@@ -706,10 +711,10 @@ function acertarOuErrar(combate, jogador, alvos, arma, tipoDoMovimento, multipli
   const danoComBuff = Math.round(calcularDanoAtual(arma) * multiplicadorDoDano * medirBonusDeDano(combate));
   for (const alvo of atingidos) {
     aplicarDanoNoAlvo(combate, alvo, danoComBuff, tipoDeDano, frenteX, frenteZ);
-    // Pesado: joga o inimigo para o alto. Leve num inimigo no ar: quica e continua lá em cima.
-    if (lancamento > 0) alvo.lancarParaCima?.(lancamento);
-    else if (alvo.estaNoAr?.()) alvo.lancarParaCima?.(VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
+    // Inimigo que está no ar (pulou ou caiu): quica e continua lá em cima
+    if (alvo.estaNoAr?.()) alvo.lancarParaCima?.(VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
   }
+  curarPeloAtaque(combate, atingidos);
   combate.pausaDeImpacto = GOLPE.pausaDeImpacto;
   combate.aoImpactar?.({ x: posicao.x + frenteX * 0.9, z: posicao.z + frenteZ * 0.9, tremor: tremor * (tipoDeDano === 'contundente' ? 2 : 1), lado: combate.golpe?.lado, tipoDeDano });
 }

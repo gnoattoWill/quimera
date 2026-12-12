@@ -52,8 +52,6 @@ import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_
 import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
 import { TREINO, naoTemObjetivo } from './missoes.js';
 import { criarMinimapa } from './minimapa.js';
-import { TIPOS_DE_ARMA } from './armas.js';
-import { obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade,
@@ -158,19 +156,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
   iconeDoEfeitoDeDano.textContent = ICONES_DOS_EFEITOS.dano;
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
-  // Armas no HUD: miniatura e carga de cada mão (arma de 2 mãos: uma só)
-  const armasNoHud = document.getElementById('armasNoHud');
-  const espacosDasArmasNoHud = [];
-  for (let i = 0; i < 2; i++) {
-    const espaco = document.createElement('div');
-    espaco.className = 'armaNoHud';
-    espaco.innerHTML = '<img alt=""><div class="cargaDaArma"></div>';
-    armasNoHud.append(espaco);
-    espacosDasArmasNoHud.push({
-      espaco, imagem: espaco.querySelector('img'), carga: espaco.querySelector('.cargaDaArma'), arma: null, cargaMostrada: null,
-    });
-  }
-
   // Balas voando (pool: as mesmas 6 malhas a missão toda, sem criar nada no loop)
   const balas = [];
   for (let i = 0; i < QUANTIDADE_DE_BALAS; i++) {
@@ -570,38 +555,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     cenaDasBalas = cena;
   }
 
-  // Monta as armas do HUD no começo da missão (miniatura de cada arma equipada)
-  function montarArmasNoHud() {
-    const armasEquipadas = obterArmasEquipadas();
-    const armasDiferentes = armasEquipadas.direita === armasEquipadas.esquerda
-      ? [armasEquipadas.direita]
-      : [armasEquipadas.direita, armasEquipadas.esquerda];
-    espacosDasArmasNoHud.forEach((espacoDaArma, indice) => {
-      const arma = armasDiferentes[indice] || null;
-      espacoDaArma.arma = arma;
-      espacoDaArma.cargaMostrada = null;
-      espacoDaArma.espaco.hidden = !arma;
-      // Armas de fogo: aparece "carregada" (bolinha) ou "deslize" (precisa recarregar: deslizar para baixo)
-      espacoDaArma.carga.hidden = !arma || !TIPOS_DE_ARMA[arma.tipo].tiro;
-      if (arma) espacoDaArma.imagem.src = obterMiniaturaDaArma(arma.tipo) || '';
-    });
-    atualizarArmasNoHud();
-  }
-
-  // Carga das armas de fogo: só mexe no HTML quando o valor muda
-  function atualizarArmasNoHud() {
-    for (const espacoDaArma of espacosDasArmasNoHud) {
-      const arma = espacoDaArma.arma;
-      if (!arma) continue;
-      const estaCarregada = combate.maos.direita.arma === arma ? combate.maos.direita.estaCarregada : combate.maos.esquerda.estaCarregada;
-      if (estaCarregada !== espacoDaArma.cargaMostrada) {
-        espacoDaArma.cargaMostrada = estaCarregada;
-        espacoDaArma.carga.textContent = estaCarregada ? '●' : 'deslize';
-        espacoDaArma.carga.classList.toggle('descarregada', !estaCarregada);
-      }
-    }
-  }
-
   // Chefe que a câmera deve enquadrar junto com o personagem: o ativo e de pé mais perto,
   // até DISTANCIA_PARA_ENQUADRAR_O_CHEFE; o que já está enquadrado só sai a partir de
   // DISTANCIA_PARA_SOLTAR_O_CHEFE (para a câmera não ficar indo e voltando na beirada).
@@ -697,7 +650,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       respingosNaAgua.colocarNaCena(mapa.cena);
       ondasDeImpacto.colocarNaCena(mapa.cena);
       pararEscalada(jogador, combate);
-      montarArmasNoHud();
       prepararEfeitosDeImpacto();
       ligarEfeitosDaMissao();
       coleta = {};
@@ -842,7 +794,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       atualizarBalas(segundosDesdeUltimoQuadro);
       atualizarParticulas(segundosDoQuadro);
       atualizarHud();
-      atualizarArmasNoHud();
       verificarTutoriaisDaMissao();
       minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
       contarTempoJogado(segundosDoQuadro);

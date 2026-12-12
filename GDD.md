@@ -235,11 +235,11 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **Pulo da parede:** **soltou o dedo** na parede, ele se empurra para trás e para cima, **gira e fica virado para o lado oposto** à parede, e cai com gravidade.
 - **No ar** (pulo da parede, ataque pesado, queda): o joystick move o personagem e, encostando numa parede alta com o joystick apontando para ela, ele **agarra na hora**, sem precisar correr contra ela (decisão do dono). Agarrar no meio do ataque pesado termina o golpe.
 - **Queda mais lenta** (decisão do dono): gravidade de 14 m/s² (era 25), em `js/terreno.js`. O mergulho do ataque aéreo continua rápido.
-- **Ataque pesado** (segurar o toque, ver 9.1): golpe de baixo para cima que **joga o personagem ~3 m para o alto** e **joga junto os inimigos atingidos** (as seriemas sobem um pouco acima dele e ficam atordoadas até cair; **o chefe é pesado demais e não sobe**). Lá em cima dá para se mover, agarrar uma parede, golpear ou mergulhar.
+- **Ataque pesado** (segurar o toque, ver 9.1): desde a **versão 0.20.15** (decisão do dono) é **só um golpe forte normal**, igual no chão e no ar: **não lança mais o personagem nem os inimigos** para o alto. Antes (0.20.4 a 0.20.14) jogava o personagem ~3 m para cima e os inimigos atingidos junto.
 - **Golpe no ar** (decisão do dono): o **toque rápido no ar faz o golpe normal** (a sequência de sempre, ou o tiro) e, **enquanto ataca, o personagem cai bem devagar** (no máximo 1,2 m/s). Acertar um inimigo que está no ar faz ele **quicar para cima** e continuar lá: dá para emendar golpes no ar.
 - Levar um golpe na parede: solta e cai. Na parede não dá para atacar.
-- **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe no ar, o pesado no ar, o mergulho e agarrar parede. Escalando, mergulhando ou sendo empurrado não pula.
-- **Dois pesados seguidos = mergulho** (só de 0.20.6 a 0.20.13; na 0.20.14 o mergulho passou para o gesto de deslizar para baixo no ar e segurar no ar é sempre o pesado no ar): segurar o toque no ar só mergulhava se o **último ataque foi pesado**, sem golpe leve (nem tiro) no meio, **não importa quanto tempo passou** (ex.: pesado no chão que lança + segurar no ar). Pesado, leve, pesado: o segundo pesado vira **ataque pesado no ar**, o mesmo golpe de baixo para cima, mas **sem lançar o personagem**: ele cai devagar como no golpe leve, e os inimigos atingidos só quicam (ficam no ar com ele). Depois de um pesado no ar, segurar de novo mergulha.
+- **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe no ar, o pesado (golpe normal, cai devagar), o mergulho e agarrar parede. Escalando, mergulhando ou sendo empurrado não pula.
+- **Dois pesados seguidos = mergulho** (só de 0.20.6 a 0.20.13; na 0.20.14 o mergulho passou para o gesto de deslizar para baixo no ar e segurar no ar é sempre o pesado no ar): segurar o toque no ar só mergulhava se o **último ataque foi pesado**, sem golpe leve (nem tiro) no meio, **não importa quanto tempo passou** (ex.: pesado no chão, que ainda lançava, + segurar no ar). Pesado, leve, pesado: o segundo pesado vira **ataque pesado no ar**, o mesmo golpe de baixo para cima, mas **sem lançar o personagem**: ele cai devagar como no golpe leve, e os inimigos atingidos só quicam (ficam no ar com ele). Depois de um pesado no ar, segurar de novo mergulha.
 - **Ataque aéreo (mergulho):** **deslizar para baixo** no ar (versão 0.20.14; pulo, pulo da parede, ataque pesado ou caindo de uma beirada; corta o golpe que estava no meio): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, no tipo de dano da arma, para todos no mesmo andar. Fica um instante agachado com a arma no chão, com tremor, "POW!" e uma onda de poeira.
 - **Arma de fogo no ar:** carregada, o toque atira (caindo devagar, como no golpe). O mergulho (deslizar para baixo) usa a arma como porrete.
 - **Animações:** agarrar e subir (braços alternando, a perna do outro lado sobe junto, cabeça para cima), subir na beirada (empurra com os braços, joelho sobe, fica em pé), pulo da parede (agacha com os pés na parede, se empurra e voa arqueado com os braços abertos, girando), queda (braços abertos se equilibrando, pernas pedalando), agachadinha ao pousar de alto e o mergulho (arma lá em cima, pernas encolhidas; na batida os braços descem juntos e o corpo agacha). A sombra fica no chão embaixo do corpo.
@@ -269,7 +269,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Ferreiro | abriu o Ferreiro (armas novas e melhorias) |
 | Trocar de arma | abriu o Baú de armas (escolher a mão e a arma) |
 | Andar | começo da primeira missão (arrastar, pinça, sem esquiva) |
-| Atacar | primeiro inimigo a menos de 9 m (toque, segurar, arma de fogo, ler a postura, golpe devolve vida) |
+| Atacar | primeiro inimigo a menos de 9 m (toque, segurar, arma de fogo, ler a postura, ataque devolve vida) |
 | Pular, mergulhar e recarregar | primeiro golpe que acertou um inimigo (deslizar para cima/baixo e o combo; no lugar do tutorial da mira travada, versão 0.20.14) |
 | Ataques no ar | primeira vez no ar depois de um pesado (golpe no ar, pesado no ar, mergulho) |
 | Escalar | primeira vez agarrado numa parede |
@@ -379,8 +379,9 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Canhão** (2 mãos, contundente): canhão de bronze do século XVII **normal, sem cabo** (etapa 16.10, decisão do dono), usado como **tacape gigante**: o personagem segura pela **parte mais fina (perto da boca)** e a culatra pesada é a cabeça do tacape. **Descarregado, ataca como clava**: as duas mãos levam o canhão por cima da cabeça e ele desce na frente. **Carregado**, o personagem **abraça o canhão** na frente do peito, com a boca para a frente: o **braço direito abraça** a culatra e a **mão esquerda ajuda a sustentar** por baixo (decisão do dono). Assim, **atacar atira** uma bala de ferro que **explode em área** (2,2 m); o coice empurra o canhão e o tronco para trás. Descarregado, ele volta a ser tacape.
 - **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina ou a culatra do canhão para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe, o tiro e a recarga**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro. O canhão só fica abraçado durante o tiro.
 - **Tiro** (decisão do dono): a arma **carregada** atira; a bala vai **reto para a frente com ajuda na mira**: se houver um inimigo num cone estreito à frente (~20° para cada lado, até 15 m), o personagem vira e a bala vai nele; senão, voa reto 15 m e some (o canhão explode lá). **1 tiro por carga**: depois de atirar, a arma fica descarregada e o toque vira golpe corpo a corpo (coronhada ou clava).
-- **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** é o **ataque pesado** (desde a 0.20.14 não recarrega mais): agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m), mais lento (~0,6 s) e **joga o personagem e os inimigos atingidos ~3 m para o alto** (o chefe não sobe; ver 5.2.1). No ar, segurar o toque faz o pesado no ar (5.2.1).
-- **Recarregar:** **deslizar para baixo com os pés no chão** (versão 0.20.14, decisão do dono; antes era segurar o dedo) recarrega **na hora** todas as armas de fogo descarregadas (sem barra de tempo). Avisos: "Recarregou!", "Já está carregada" ou "Sem arma de fogo". A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "deslize" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
+- **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** é o **ataque pesado** (desde a 0.20.14 não recarrega mais): agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m) e mais lento (~0,6 s). **Não lança ninguém para o alto** (versão 0.20.15, decisão do dono; antes jogava o personagem e os inimigos ~3 m para cima). No ar é o mesmo golpe, e o personagem cai devagar enquanto ataca.
+- **Área do golpe** (versão 0.20.15, decisão do dono): golpe leve, pesado e coronhada acertam todos os inimigos num **leque de 120°** (60° para cada lado) **para onde o personagem está virado**, até o alcance da arma (antes ~103°).
+- **Recarregar:** **deslizar para baixo com os pés no chão** (versão 0.20.14, decisão do dono; antes era segurar o dedo) recarrega **na hora** todas as armas de fogo descarregadas (sem barra de tempo). Avisos: "Recarregou!", "Já está carregada" ou "Sem arma de fogo". A missão começa com as armas carregadas. **Sem ícone da arma no HUD** (versão 0.20.15, decisão do dono; antes a miniatura de cada arma ficava no canto direito com a carga embaixo). A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
 - **Animação de recarga** (etapa 16.10, só visual, decisão do dono): a arma já fica carregada na hora; a animação dura ~0,75 s (pistola) ou ~1 s (canhão) e **atacar interrompe** ela. Pistola: fica de cano para cima na frente da barriga e a outra mão soca a vareta pela boca. Canhão: fica em pé no chão, na frente do corpo, a mão direita segura o pescoço e a esquerda soca a carga pela boca.
 - **Modo de teste (etapa 16.10, pedido do dono):** enquanto `MODO_DE_TESTE_COM_TODAS_AS_ARMAS` (em `js/save.js`) estiver ligado, todo save ganha uma arma de cada tipo ao começar a partida. **Desligar antes de publicar.**
 - O personagem **começa o jogo com dois facões comuns** (aço, guarda de latão e cabo de madeira).
@@ -416,8 +417,9 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Combo** (versão 0.20.14, decisão do dono: mostra e dá bônus): cada acerto em **mob, chefe ou boneco** soma 1 (um golpe que pega dois inimigos soma 2; tiro e mergulho contam). **Zera** com **2,5 s sem acertar** ou ao **levar dano**. **Bônus:** a cada **10 golpes seguidos**, **+5% de dano**, até **+25%** (50 golpes). Vale para golpe, pesado, mergulho e tiro, multiplicando junto com o bônus das comidas. Valores no topo de `js/combate.js` (a ajustar testando).
 - **Vida:** 100 de base. **A missão começa com 70% da vida de base** (70), mais a vida da comida, que **começa cheia** (versão 0.20.6, decisão do dono; ex.: com 1 carne, 100 / 130).
   - **Barra:** verde = vida de base; logo depois, em **laranja**, a vida a mais da comida. **O dano gasta a parte laranja primeiro.**
-  - **Golpe devolve vida** (versão 0.20.6, decisão do dono): cada golpe (ou tiro) que acerta um **mob ou chefe** devolve **5% do dano** (ex.: golpe de 40 = +2). Bonecos, pontos de coleta, árvores e corpos não devolvem. A cura enche primeiro o verde e depois o laranja, até a vida máxima.
+  - **Ataque devolve vida** (versão 0.20.15, decisão do dono; de 0.20.6 a 0.20.14 eram 5% do dano): cada ataque (golpe leve, pesado, tiro ou mergulho) que acerta **pelo menos um mob ou chefe** devolve **1 ponto de vida**, não importa o dano nem quantos acertou. Bonecos, pontos de coleta, árvores e corpos não devolvem. A cura enche primeiro o verde e depois o laranja, até a vida máxima.
 - Ao levar dano, o jogador é empurrado para longe e fica 1 s sem levar dano de novo, piscando (só evita perder vida a cada instante em cima de uma armadilha).
+- **O jogador não empurra mobs nem chefes** (versão 0.20.15, decisão do dono): andando contra um deles, **o personagem para** (quem sai do lugar é ele, não o inimigo), e os golpes **não jogam o inimigo para trás** (sem recuo ao levar golpe).
 - **Derrota (desmaio):** quando a vida acaba, o personagem **desmaia e volta para o cilindro no HUB**, e **perde tudo o que coletou naquela missão**.
   - Ele perde o controle e **cai de lado** (0,6 s); a mira e o modo de ataque desligam e ele não leva mais dano nem pega itens.
   - A tela **escurece** com **"DESMAIOU..."** em vermelho.
@@ -433,7 +435,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 |---|---|---|---|
 | 🗡️ **Cortante** | facões, espadão | nenhum (o sangramento saiu na versão 0.19.7, decisão do dono) | risco de corte |
 | 📌 **Perfurante** | tiro da pistola | **atravessa a proteção:** ignora metade da proteção do chefe | furo |
-| 🔨 **Contundente** | coronhada da pistola, canhão (clava e bala) | **empurra mais e atordoa:** empurrão forte, câmera treme o dobro; a seriema fica atordoada 0,8 s | "POW!" (bala: "BUM!") |
+| 🔨 **Contundente** | coronhada da pistola, canhão (clava e bala) | **atordoa mais:** câmera treme o dobro (desde a 0.20.15 nenhum golpe empurra o inimigo); a seriema fica atordoada 0,8 s | "POW!" (bala: "BUM!") |
 
 | Inimigo | Cortante | Perfurante | Contundente |
 |---|---|---|---|
@@ -570,10 +572,10 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **Patrulha** perto de casa (2,5 m). **Vê** o jogador a 5,5 m e **persegue** correndo. Desiste se ele se afastar mais de 9 m.
 - **Aviso:** para a 1,7 m, puxa o pescoço para trás, eriça o topete, treme (0,55 s: dá tempo de sair do caminho). Sem "!" em cima dela.
 - **Bicada:** bote de 0,6 m para a frente, dano **10**. Depois fica **0,8 s parada de bico baixo**: a hora boa de bater.
-- **Levar golpe:** é empurrada, perde o ataque que estava fazendo e fica atordoada 0,35 s.
+- **Levar golpe:** não é empurrada (versão 0.20.15), perde o ataque que estava fazendo e fica atordoada 0,35 s.
 - **Chute** (ataque a mais, versão 0.20.6): de perto, às vezes (35%, recarga 4 s) **agacha com as patas dobradas** e o topete em pé (0,6 s de aviso), dá um **pulinho e chuta com as duas patas** para a frente (alcance 1,4 m, avança 0,5 m), **dano 16** (1,6 vez a bicada).
 - **Fuga:** com **35% de vida ou menos**, corre para longe do jogador (4,6 m/s, um pouco mais lenta que ele) até ficar a 7 m e fica vigiando. Depois de **3,5 s** perde o medo e volta a perseguir; foge **uma vez só** por vida (depois luta até o fim).
-- **Vida 200** (versão 0.20.6; antes 120): uns 5 golpes de facão.
+- **Vida 400** (versão 0.20.15, o dobro; antes 200, e 120 antes da 0.20.6): uns 10 golpes de facão.
 - **Morte:** cai de lado e o corpo fica no chão com 1 a 2 carnes cruas (saem batendo).
 - Valores [PROPOSTA]: ajustar nos testes. Modelo com ~300 triângulos. Visualizador: `index.html?visualizar=seriema`.
 
@@ -583,7 +585,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
   - mais rápido: corre a **4,2 m/s** e foge a 5 m/s; vê o jogador a **6,5 m**;
   - **aviso** (0,5 s): abaixa a frente do corpo, encolhe as orelhas, estica as patas da frente e abre um pouco a boca;
   - **mordida em bote**: pula **1,1 m** para a frente, dano **12**; depois fica 0,7 s parado;
-  - **vida 240** (versão 0.20.6; antes 140; uns 6 golpes); pelo grosso: **corte faz +25%**, pancada faz **−15%**;
+  - **vida 480** (versão 0.20.15, o dobro; antes 240; uns 12 golpes); pelo grosso: **corte faz +25%**, pancada faz **−15%**;
   - **corrida** (ataque a mais, versão 0.20.6): de **3,5 a 7 m** do jogador, às vezes (recarga 5 s), abaixa e mostra os dentes (0,65 s de aviso), depois **corre em linha reta** (8 m/s, até 1,1 s) e **morde de passagem** quem estiver no caminho, **dano 16** (1,3 vez o bote).
 - Anda em **trote** (pata da frente de um lado junto com a de trás do outro) e balança a cauda. Corpo com 1 a 2 carnes cruas.
 
@@ -641,7 +643,7 @@ Estados base:
 
 ## 12.2 Capelobo (primeiro chefe)
 - **Visual:** tamanduá-bandeira gigante e monstruoso, andando curvado sobre duas pernas, ~2,7 m. Braços compridos com antebraços enormes, **três garras de osso** gigantes em cada mão, pulseiras de latão, focinho comprido com anel de latão, olhos pequenos que brilham, faixa preta e branca no ombro, crina pálida nas costas e um rabo enorme de bandeira. ~900 triângulos. Visualizador: `index.html?visualizar=capelobo` (o botão de expressão troca as poses de ataque).
-- **Vida:** 1500 [PROPOSTA]. Vira devagar e anda mais devagar que o jogador: dá para rodear.
+- **Vida:** 3000 (versão 0.20.15, o dobro; antes 1500) [PROPOSTA]. Vira devagar e anda mais devagar que o jogador: dá para rodear.
 - **Estados:** todos os da 12.1. Não invoca seriemas (decisão do dono, versão 0.19.7).
 - **Ataques** [PROPOSTA nos valores]:
 
@@ -662,7 +664,7 @@ Estados base:
 ## 12.3 Mula-sem-cabeça (segundo chefe, Caatinga, versão 0.20.1)
 - **Visual:** mula escura de quatro patas (~1,9 m nas costas, ~3 m até a ponta do fogo) com uma **carapaça de tatu-bola** nas costas (6 faixas de placas em dois tons), **labareda no lugar da cabeça** (três camadas de fogo, do laranja ao quase branco, tremendo sem parar) saindo de uma **coleira de latão** no toco do pescoço, **ferraduras em brasa** nos cascos e o **rabo com a ponta em fogo**. ~1800 triângulos (`js/mula.js`). Visualizador: `index.html?visualizar=mula` (o botão de expressão troca as poses).
 - **Mesma IA do Capelobo** (12.1: escolha pela posição, fúria, cansaço, partes e manca), com a ficha dela em `js/chefeMula.js` [PROPOSTA nos valores]:
-  - **vida 1800**; anda a 1,4 m/s e corre a 3,2 m/s (o jogador corre a 5,5); vê o jogador a 10 m;
+  - **vida 3600** (versão 0.20.15, o dobro; antes 1800); anda a 1,4 m/s e corre a 3,2 m/s (o jogador corre a 5,5); vê o jogador a 10 m;
   - **carapaça**: fora da janela leva metade do dano; **corte faz −30%**, **pancada faz +20%**, perfuração +10%.
 - **Fúria:** o fogo fica **vermelho por fora e amarelo-claro por dentro** e cresce 35%. **Cansada:** a fumaça sai pela labareda.
 - **Ataques** [PROPOSTA nos valores]:
@@ -690,7 +692,7 @@ Estados base:
 - **Corpo:** guarda **3 itens do gigante** (+1 com 50%) e **2 carnes cruas**, que saem batendo no corpo.
 
 ### Seriema gigante
-- **Vida 900**; anda a 1,6 m/s e corre a 3,4 m/s; vê a 10 m. Corte +10%, pancada −10%.
+- **Vida 1800** (versão 0.20.15, o dobro; antes 900); anda a 1,6 m/s e corre a 3,4 m/s; vê a 10 m. Corte +10%, pancada −10%.
 
 | Ataque | Quando | Aviso | O que faz | Dano | Depois |
 |---|---|---|---|---|---|
@@ -702,7 +704,7 @@ Estados base:
 - Recargas: bicada 2,5 s, chute 4 s, zigue-zague 7 s, salto 6 s. Pausa de 0,9 s entre ataques.
 
 ### Cachorro-do-mato gigante
-- **Vida 950**; anda a 1,8 m/s e corre a 3,8 m/s; vê a 10 m. Corte +10%, pancada −10%.
+- **Vida 1900** (versão 0.20.15, o dobro; antes 950); anda a 1,8 m/s e corre a 3,8 m/s; vê a 10 m. Corte +10%, pancada −10%.
 
 | Ataque | Quando | Aviso | O que faz | Dano | Depois |
 |---|---|---|---|---|---|
@@ -823,7 +825,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - O **teto da caverna** agora é sólido: dá para andar em cima dele, e pular dentro da caverna bate a cabeça. O teto **some** enquanto o jogador está embaixo dele.
   - **Água funda e água rasa** só valem no andar 0: numa ponte sobre a água, anda-se normal.
   - **Escalada e pulo da parede** funcionam nos blocos dos andares: a parede é o sólido na altura do corpo, e blocos colados um em cima do outro contam como uma parede só. Só se sobe numa beirada se lá em cima couber o corpo em pé.
-  - Golpes, mordidas, itens soltos, pontos de coleta e o empurrão entre jogador e mobs levam a altura em conta: quem está numa ponte não acerta quem está embaixo.
+  - Golpes, mordidas, itens soltos, pontos de coleta e o encontrão entre jogador e mobs levam a altura em conta: quem está numa ponte não acerta quem está embaixo.
   - O **Capelobo** continua no andar 0 (decisão do dono: a IA dele vai ser refeita depois).
 - **Altura:** sem o limite de 9 m. Um andar pode ter base até 60 m, e um bloco vai até 9 m acima da base (até 69 m).
 - **Câmera:** já acompanhava a altura do jogador (suavizada).

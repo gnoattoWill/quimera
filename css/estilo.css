@@ -1217,34 +1217,6 @@ html, body {
   background: #3dff8a;
 }
 
-/* ---------- Armas no HUD da missão: miniatura e carga (GDD 9.1) ---------- */
-#armasNoHud {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 198px);
-  right: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  pointer-events: none;
-}
-
-.armaNoHud {
-  width: 52px;
-  padding: 2px;
-  border: 2px solid #0c0610;
-  border-radius: 8px;
-  background: rgba(20, 10, 40, 0.7);
-}
-
-.armaNoHud[hidden] { display: none; }
-
-.armaNoHud img {
-  display: block;
-  width: 44px;
-  height: 44px;
-  margin: 0 auto;
-}
-
 /* Número do sangramento (cortante) */
 
 /* ---------- Marcas de impacto por tipo de dano (GDD 9.6) ---------- */
@@ -1284,26 +1256,6 @@ html, body {
   from { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
   60% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
   to { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
-}
-
-/* Carga da arma de fogo no HUD: bolinha dourada (carregada) ou "segure" piscando (GDD 9.1) */
-.cargaDaArma {
-  margin-top: 2px;
-  text-align: center;
-  font: bold 10px sans-serif;
-  line-height: 12px;
-  color: #ffd23a;
-}
-
-.cargaDaArma[hidden] { display: none; }
-
-.cargaDaArma.descarregada {
-  color: #ff6a6a;
-  animation: piscarCarga 0.8s ease-in-out infinite alternate;
-}
-
-@keyframes piscarCarga {
-  to { opacity: 0.35; }
 }
 
 /* Aviso quando o jogo não carrega (ver o carregador no index.html) */

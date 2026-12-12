@@ -933,8 +933,8 @@ export function aplicarPoseDeMergulho(partes, levantada, batida) {
 }
 
 // Ataque pesado (segurar o toque): agacha com a arma lá embaixo e para trás, e sobe varrendo de
-// baixo para cima com o corpo inteiro, terminando esticado com a arma lá no alto (o golpe
-// lança o personagem para o ar).
+// baixo para cima com o corpo inteiro, terminando esticado com a arma lá no alto (desde a
+// versão 0.20.15 não lança mais o personagem para o ar).
 // - recuo (0 a 1): agachado, braço da arma baixo e para trás, tronco dobrado e torcido;
 // - extensao (0 a 1): esticado para cima, braço da arma lá no alto, pernas estendidas.
 // lado: mão que bate; duasMaos: espadão ou canhão (a outra mão segura o cabo).
