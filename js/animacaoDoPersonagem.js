@@ -880,6 +880,32 @@ function aplicarPoseDeDescidaDupla(partes, recuo, extensao) {
   }
 }
 
+// Pernas encolhidas no ar (giro e cruz descendente): coxas para a frente e joelhos dobrados
+function encolherPernas(partes, quanto, peso) {
+  for (const perna of [partes.pernaEsquerda, partes.pernaDireita]) misturar(perna.rotation, 'x', -0.9 * quanto, peso);
+  for (const joelho of [partes.joelhoEsquerdo, partes.joelhoDireito]) misturar(joelho.rotation, 'x', 1.4 * quanto, peso);
+}
+
+// Giro no ar (3º F no ar): o corte horizontal da mão do passo, com o corpo dando uma volta
+// inteira e as pernas encolhidas
+function aplicarPoseDeGiroNoAr(partes, lado, recuo, extensao, progresso) {
+  aplicarPoseDeCorteHorizontal(partes, lado, recuo, extensao, 0.3, false);
+  encolherPernas(partes, 1, Math.max(recuo, extensao));
+  const giro = progresso * progresso * (3 - 2 * progresso);
+  partes.quadril.rotation.y += Math.PI * 2 * giro;
+}
+
+// Cruz descendente (F S no ar): as duas lâminas sobem bem alto com as pernas encolhidas e
+// descem cruzando em X enquanto o corpo cai; as pernas esticam para o pouso
+function aplicarPoseDeCruzDescendente(partes, recuo, extensao) {
+  aplicarPoseDeCorteEmX(partes, recuo, extensao);
+  if (recuo > 0) {
+    for (const lado of ['direita', 'esquerda']) moverBraco(partes, lado, -2.8, 0.45, -1.0, recuo); // bem no alto
+    encolherPernas(partes, 1, recuo);
+  }
+  if (extensao > 0) encolherPernas(partes, 0.25, extensao); // quase esticadas para pousar
+}
+
 // Pose de um passo do combo pelo nome da animação (tabela COMBOS em armas.js).
 // lado: a mão do passo; progresso: 0 a 1 durante o golpe; duasMaos: arma de 2 mãos.
 const POSES_DO_COMBO = {
@@ -890,6 +916,8 @@ const POSES_DO_COMBO = {
   estocadaDupla: (partes, lado, recuo, extensao) => aplicarPoseDeEstocadaDupla(partes, recuo, extensao),
   piao: (partes, lado, recuo, extensao, progresso) => aplicarPoseDePiao(partes, recuo, extensao, progresso),
   descidaDupla: (partes, lado, recuo, extensao) => aplicarPoseDeDescidaDupla(partes, recuo, extensao),
+  giroNoAr: (partes, lado, recuo, extensao, progresso) => aplicarPoseDeGiroNoAr(partes, lado, recuo, extensao, progresso),
+  cruzDescendente: (partes, lado, recuo, extensao) => aplicarPoseDeCruzDescendente(partes, recuo, extensao),
 };
 export function aplicarPoseDoCombo(partes, animacao, lado, recuo, extensao, progresso, duasMaos = false) {
   if (!partes) return;

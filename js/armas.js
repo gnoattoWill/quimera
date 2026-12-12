@@ -73,7 +73,9 @@ export const TIPOS_DE_ARMA = {
 // - alcance: até onde acerta; avanco: o passinho para a frente entre o preparo e o golpe;
 // - area: 'leque' (160° na frente) ou 'volta' (360°, todos em volta);
 // - ehFinal: finalizador (pausa e tremor maiores, pose segurada, fica parado até o fim);
-// - pausa / tremor: pausa de impacto e tremor da câmera no acerto.
+// - pausa / tremor: pausa de impacto e tremor da câmera no acerto;
+// - queda (só no ar): metros por segundo para baixo a partir do fim do preparo; a pose para no
+//   instante do golpe até pousar, e o dano sai no pouso.
 const PASSO_DO_GOLPE_FORTE = {
   sequencia: 'S', nome: 'Golpe forte', animacao: 'golpeForte', mao: 'daVez', multiplicador: 1.3,
   preparo: 0.2, golpe: 0.32, duracao: 0.6, alcance: 1.6, avanco: 0.4, area: 'leque', pausa: 0.06, tremor: 0.12,
@@ -96,6 +98,19 @@ export const COMBOS = {
       { ...PASSO_DO_GOLPE_FORTE, mao: 'direita' },
       { sequencia: 'SS', nome: 'Descida dupla', animacao: 'descidaDupla', mao: 'duas', multiplicador: 2, ehFinal: true,
         preparo: 0.22, golpe: 0.34, duracao: 0.85, alcance: 1.6, avanco: 0.4, area: 'leque', pausa: 0.12, tremor: 0.2 },
+    ],
+    // No ar (versão 0.20.23): três cortes alternando, o terceiro girando; F S cai cortando em X.
+    // S sozinho no ar = golpe forte normal (decisão do dono).
+    ar: [
+      { sequencia: 'F', nome: 'Corte no ar', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
+        preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.2, area: 'leque', pausa: 0.06, tremor: 0.05 },
+      { sequencia: 'FF', nome: 'Corte no ar', animacao: 'corteDiagonal', mao: 'esquerda', multiplicador: 1,
+        preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.2, area: 'leque', pausa: 0.06, tremor: 0.05 },
+      { sequencia: 'FFF', nome: 'Giro no ar', animacao: 'giroNoAr', mao: 'direita', multiplicador: 1.2,
+        preparo: 0.08, golpe: 0.26, duracao: 0.4, alcance: 1.5, avanco: 0.2, area: 'volta', pausa: 0.07, tremor: 0.08 },
+      { sequencia: 'FS', nome: 'Cruz descendente', animacao: 'cruzDescendente', mao: 'duas', multiplicador: 1.8, ehFinal: true,
+        preparo: 0.18, golpe: 0.3, duracao: 0.8, alcance: 1.6, avanco: 0.3, area: 'leque', pausa: 0.12, tremor: 0.2, queda: 16 },
+      { ...PASSO_DO_GOLPE_FORTE, mao: 'direita' },
     ],
   },
   // Armas ainda sem combos próprios (espadão e martelo, próximas etapas): golpe fraco e forte
