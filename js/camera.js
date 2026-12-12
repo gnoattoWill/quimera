@@ -44,6 +44,9 @@ const RAPIDEZ_PARA_VOLTAR_A_SER_AGIL = 0.8;
 const ZOOM_MINIMO = 0.55;
 const ZOOM_MAXIMO = 1.6;
 const SUAVIDADE_DO_ZOOM = 10;
+// Combo (versão 0.20.16, decisão do dono): quanto maior o combo, mais perto a câmera fica.
+// A tela de missão diz o fator (1 = normal; 0,7 = 30% mais perto); a câmera chega devagar.
+const SUAVIDADE_DA_APROXIMACAO_DO_COMBO = 2.5;
 
 // Distância normal entre a câmera e o ponto que ela olha (no jogo, sem zoom)
 const DISTANCIA_PADRAO_DA_CAMERA = Math.hypot(DISTANCIA_ATRAS + MIRA_A_FRENTE, ALTURA_ACIMA - ALTURA_DO_ALVO);
@@ -61,6 +64,8 @@ let deslocamentoNaTelaAtual = 0;
 let suavidadeAtual = SUAVIDADE_NO_JOGO;
 let zoomDesejado = 1;
 let zoomAtual = 1;
+let aproximacaoDoComboDesejada = 1;
+let aproximacaoDoComboAtual = 1;
 let precisaPularDireto = true; // na primeira vez, a câmera vai direto para o lugar
 let forcaDoTremor = 0; // tremor de impacto (golpes fortes), diminui sozinho
 const tremor = new THREE.Vector3();
@@ -81,6 +86,18 @@ export function multiplicarZoom(fator) {
   zoomDesejado = THREE.MathUtils.clamp(zoomDesejado * fator, ZOOM_MINIMO, ZOOM_MAXIMO);
 }
 
+// Fator do combo: 1 = distância normal; menor = mais perto do personagem
+export function definirAproximacaoDoCombo(fator) {
+  aproximacaoDoComboDesejada = fator;
+}
+
+// Zoom da pinça e aproximação do combo andam suaves até o valor pedido
+function suavizarZoom(segundosDesdeUltimoQuadro) {
+  zoomAtual += (zoomDesejado - zoomAtual) * (1 - Math.exp(-SUAVIDADE_DO_ZOOM * segundosDesdeUltimoQuadro));
+  aproximacaoDoComboAtual += (aproximacaoDoComboDesejada - aproximacaoDoComboAtual) * (1 - Math.exp(-SUAVIDADE_DA_APROXIMACAO_DO_COMBO * segundosDesdeUltimoQuadro));
+  return zoomAtual * aproximacaoDoComboAtual;
+}
+
 // Na próxima vez, a câmera vai direto para o enquadramento, sem viajar (ex.: ao entrar
 // num mapa diferente, onde não faz sentido deslizar do lugar anterior)
 export function pularCameraParaOEnquadramento() {
@@ -95,8 +112,7 @@ export function comecarTransicaoDeCamera() {
 
 // Enquadramento de jogo (ou de cena, se estaEmCena) seguindo o jogador
 export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro, estaEmCena = false) {
-  const fracaoDoZoom = 1 - Math.exp(-SUAVIDADE_DO_ZOOM * segundosDesdeUltimoQuadro);
-  zoomAtual += (zoomDesejado - zoomAtual) * fracaoDoZoom;
+  const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
 
   if (estaEmCena) {
     posicaoDesejada.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_ACIMA_NA_CENA, posicaoDoJogador.z + DISTANCIA_ATRAS_NA_CENA);
@@ -105,10 +121,10 @@ export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQu
     // As distâncias crescem juntas com o zoom, então o ângulo da câmera quase não muda
     posicaoDesejada.set(
       posicaoDoJogador.x,
-      posicaoDoJogador.y + ALTURA_ACIMA * zoomAtual,
-      posicaoDoJogador.z + DISTANCIA_ATRAS * zoomAtual
+      posicaoDoJogador.y + ALTURA_ACIMA * distancia,
+      posicaoDoJogador.z + DISTANCIA_ATRAS * distancia
     );
-    alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO, posicaoDoJogador.z - MIRA_A_FRENTE * zoomAtual);
+    alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO, posicaoDoJogador.z - MIRA_A_FRENTE * distancia);
   }
   // O "topo do tronco" fica onde está o jogador, para ele estar sempre na parte reta
   centroDaCurvaturaDesejado.set(posicaoDoJogador.x, posicaoDoJogador.z);
@@ -124,13 +140,12 @@ const MEIA_PROFUNDIDADE_VISIVEL = 4.5; // metros visíveis para frente/trás, na
 const FOLGA_NAS_BORDAS = 1.8; // metros de folga em volta dos dois
 const AFASTAMENTO_MAXIMO_DA_MIRA = 2.2;
 export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, segundosDesdeUltimoQuadro) {
-  const fracaoDoZoom = 1 - Math.exp(-SUAVIDADE_DO_ZOOM * segundosDesdeUltimoQuadro);
-  zoomAtual += (zoomDesejado - zoomAtual) * fracaoDoZoom;
+  const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
   const meioX = (posicaoDoJogador.x + alvoX) / 2;
   const meioZ = (posicaoDoJogador.z + alvoZ) / 2;
   const afastamentoPelosLados = (Math.abs(alvoX - posicaoDoJogador.x) / 2 + FOLGA_NAS_BORDAS) / MEIA_LARGURA_VISIVEL;
   const afastamentoPelaFrente = (Math.abs(alvoZ - posicaoDoJogador.z) / 2 + FOLGA_NAS_BORDAS) / MEIA_PROFUNDIDADE_VISIVEL;
-  const afastamento = zoomAtual * THREE.MathUtils.clamp(Math.max(afastamentoPelosLados, afastamentoPelaFrente), 1, AFASTAMENTO_MAXIMO_DA_MIRA);
+  const afastamento = distancia * THREE.MathUtils.clamp(Math.max(afastamentoPelosLados, afastamentoPelaFrente), 1, AFASTAMENTO_MAXIMO_DA_MIRA);
   posicaoDesejada.set(meioX, posicaoDoJogador.y + ALTURA_ACIMA * afastamento, meioZ + DISTANCIA_ATRAS * afastamento);
   alvoDesejado.set(meioX, posicaoDoJogador.y + ALTURA_DO_ALVO, meioZ);
   centroDaCurvaturaDesejado.set(meioX, meioZ);

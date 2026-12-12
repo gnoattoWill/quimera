@@ -167,7 +167,8 @@ html, body {
 /* Botões: área de toque de pelo menos 48px */
 #interfaceDosTanques button,
 #confirmacaoDeApagar button,
-#confirmacaoDeCriacao button {
+#confirmacaoDeCriacao button,
+#confirmacaoDeVoltar button {
   pointer-events: auto;
   min-height: 48px;
   min-width: 120px;
@@ -181,7 +182,8 @@ html, body {
 }
 
 #confirmacaoDeApagar,
-#confirmacaoDeCriacao {
+#confirmacaoDeCriacao,
+#confirmacaoDeVoltar {
   position: fixed;
   inset: 0;
   display: flex;
@@ -202,7 +204,8 @@ html, body {
 }
 
 #confirmacaoDeApagar #botaoConfirmarApagar,
-#confirmacaoDeCriacao #botaoConfirmarCriacao {
+#confirmacaoDeCriacao #botaoConfirmarCriacao,
+#confirmacaoDeVoltar #botaoConfirmarVoltar {
   color: #fff;
   background: #c2185b;
 }
@@ -495,7 +498,7 @@ html, body {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 40px);
   left: 12px;
-  right: 118px; /* espaço para o minimapa */
+  right: 118px; /* espaço para o contador do combo */
   height: 22px;
   border: 3px solid #0c0610;
   border-radius: 8px;
@@ -531,29 +534,31 @@ html, body {
   color: #0c0610;
 }
 
-/* Contador do combo (versão 0.20.14): número grande à esquerda, embaixo dos efeitos dos itens */
+/* Contador do combo (versão 0.20.16): ao lado da barra de vida, no lugar do minimapa.
+   Número branco por cima de um cinza; a camada branca é cortada de cima para baixo conforme o
+   tempo do combo acaba (a cor "escoa" para baixo) e, no fim, fica só o cinza. */
 #contadorDoCombo {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 112px);
-  left: 12px;
+  top: calc(env(safe-area-inset-top) + 30px);
+  right: 12px;
+  width: 96px;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   pointer-events: none;
-  color: #ffd23a;
   font-family: sans-serif;
   -webkit-text-stroke: 3px #0c0610;
   paint-order: stroke fill;
-  transform-origin: left center;
 }
 
 #contadorDoCombo[hidden] { display: none; }
-#numeroDoCombo { font-size: 40px; font-weight: 900; line-height: 1; }
-.rotuloDoCombo { font-size: 16px; font-weight: bold; color: #fff4d6; }
-#bonusDoCombo { font-size: 14px; font-weight: bold; color: #ff8a2a; }
+#numeroDoCombo { position: relative; font-size: 44px; font-weight: 900; line-height: 1; }
+#numeroCinzaDoCombo { color: #8a8a8a; }
+#numeroBrancoDoCombo { position: absolute; left: 0; top: 0; color: #ffffff; }
+.rotuloDoCombo { font-size: 14px; font-weight: bold; color: #fff4d6; }
 
-/* A cada golpe o contador dá um pulinho */
-#contadorDoCombo.pulinho { animation: pulinhoDoCombo 0.18s ease-out; }
+/* A cada golpe o número dá um pulinho */
+#numeroDoCombo.pulinho { animation: pulinhoDoCombo 0.18s ease-out; }
 
 @keyframes pulinhoDoCombo {
   from { transform: scale(1.35); }
@@ -575,20 +580,6 @@ html, body {
 
 #minimapa[hidden] {
   display: none;
-}
-
-#botaoVoltarAoHub {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 142px);
-  right: 12px;
-  min-height: 48px;
-  padding: 0 12px;
-  pointer-events: auto;
-  font: bold 14px sans-serif;
-  color: #3dff8a;
-  background: rgba(20, 10, 40, 0.85);
-  border: 2px solid #3dff8a;
-  border-radius: 10px;
 }
 
 /* Efeitos dos itens consumidos no HUB: ícones embaixo da vida, a missão toda */

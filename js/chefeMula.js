@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { criarModeloDaMula, posarMula } from './mula.js';
 import {
-  criarChefe, mudarDeEstado, voltarAPerseguir, ferirComOAtaque, estadoRecuperando, medirDistanciaAteOJogador,
+  criarChefe, mudarDeEstado, voltarAPerseguir, ferirComOAtaque, MULTIPLICADOR_DO_DANO_DOS_CHEFES, estadoRecuperando, medirDistanciaAteOJogador,
   moverChefe, virarPara, ESTADOS_DO_CHEFE,
 } from './chefes.js';
 import { obterAlturaDoChao } from './terreno.js';
@@ -205,7 +205,7 @@ function atualizarEfeitosDoFogo(chefe, segundos, contexto) {
     if (efeitos.tempoAteQueimar <= 0 && !chefe.foiDerrotado && estaNoChao(contexto)
       && Math.hypot(jogador.x - brasa.x, jogador.z - brasa.z) < RAIO_DA_BRASA) {
       efeitos.tempoAteQueimar = INTERVALO_DO_DANO_DA_BRASA;
-      contexto.ferirJogador(DANO_DA_BRASA, brasa.x, brasa.z, 0.05);
+      contexto.ferirJogador(Math.round(DANO_DA_BRASA * MULTIPLICADOR_DO_DANO_DOS_CHEFES), brasa.x, brasa.z, 0.05); // fogo no chão: só queima, não lança
     }
   }
   // Onda de choque: cresce do pisão até longe; acerta uma vez quem está no chão no anel
@@ -219,7 +219,7 @@ function atualizarEfeitosDoFogo(chefe, segundos, contexto) {
     const distancia = Math.hypot(jogador.x - onda.x, jogador.z - onda.z);
     if (!onda.jaAcertou && !chefe.foiDerrotado && Math.abs(distancia - raio) < LARGURA_DA_ONDA && estaNoChao(contexto)) {
       onda.jaAcertou = true;
-      contexto.ferirJogador(DANO_DA_ONDA, onda.x, onda.z, 0.1);
+      contexto.ferirJogador(Math.round(DANO_DA_ONDA * MULTIPLICADOR_DO_DANO_DOS_CHEFES), onda.x, onda.z, 0.1, undefined, false, true);
     }
     if (proporcao >= 1) {
       onda.ativa = false;

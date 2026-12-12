@@ -8,6 +8,7 @@ import { obterMaterial } from './personagem.js';
 import { criarMachucados } from './efeitosDoChefe.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { MULTIPLICADOR_DO_DANO_DOS_CHEFES } from './chefes.js';
 
 export const ESCALA_DOS_GIGANTES = 2.5; // 2,5 vezes o tamanho do mob
 const COR_DO_OLHO_NA_FURIA = 0xff2a1a;
@@ -99,7 +100,7 @@ export function atualizarOndaDeChoque(onda, chefe, segundos, contexto) {
   const distancia = Math.hypot(jogador.x - onda.x, jogador.z - onda.z);
   if (!onda.jaAcertou && !chefe.foiDerrotado && Math.abs(distancia - raio) < LARGURA_DA_ONDA && estaNoChao(contexto)) {
     onda.jaAcertou = true;
-    contexto.ferirJogador(onda.dano, onda.x, onda.z, 0.1);
+    contexto.ferirJogador(Math.round(onda.dano * MULTIPLICADOR_DO_DANO_DOS_CHEFES), onda.x, onda.z, 0.1, undefined, false, true);
   }
   if (proporcao >= 1) esconderOndaDeChoque(onda);
 }

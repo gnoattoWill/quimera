@@ -35,7 +35,7 @@ import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada, largarDaParede } from './escalada.js';
 import {
-  criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
+  criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, definirAproximacaoDoCombo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
 import { joystick } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
@@ -55,7 +55,7 @@ import { criarMinimapa } from './minimapa.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade,
-  tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, ligarEfeitosDosItens, medirVidaDeBase,
+  tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, TEMPO_PARA_PERDER_O_COMBO, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, acertarTiro, recarregarArmas, tentarAtaquePesado,
 } from './combate.js';
 
@@ -78,6 +78,15 @@ const GEOMETRIA_DA_BALA = new THREE.IcosahedronGeometry(0.07, 0);
 const GEOMETRIA_DA_BALA_DE_CANHAO = new THREE.IcosahedronGeometry(0.18, 0);
 const MATERIAL_DA_BALA = new THREE.MeshBasicMaterial({ color: 0x2a2030 });
 // Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
+// Combo (versão 0.20.16, decisão do dono): a câmera chega até 30% mais perto, no máximo com
+// 30 golpes; o número cinza do combo que acabou fica um instante na tela
+const APROXIMACAO_MAXIMA_DO_COMBO = 0.3;
+const GOLPES_PARA_A_APROXIMACAO_MAXIMA = 30;
+const TEMPO_DO_COMBO_CINZA_NA_TELA = 0.8;
+// Voltar ao HUB: 5 deslizes para baixo seguidos (no máximo 1,2 s entre um e outro)
+const DESLIZES_PARA_BAIXO_PARA_VOLTAR = 5;
+const INTERVALO_MAXIMO_ENTRE_DESLIZES_PARA_VOLTAR = 1.2;
+const MOSTRAR_MINIMAPA = false; // fora por enquanto (versão 0.20.16, decisão do dono)
 const DISTANCIA_PARA_ENQUADRAR_O_CHEFE = 16; // metros: começa a enquadrar
 const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o personagem (folga para não ficar trocando)
 
@@ -134,8 +143,17 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const textoDaVida = document.getElementById('textoDaVida');
   const contadorDoCombo = document.getElementById('contadorDoCombo');
   const numeroDoCombo = document.getElementById('numeroDoCombo');
-  const bonusDoCombo = document.getElementById('bonusDoCombo');
+  const numeroCinzaDoCombo = document.getElementById('numeroCinzaDoCombo');
+  const numeroBrancoDoCombo = document.getElementById('numeroBrancoDoCombo');
   let golpesDoComboMostrados = -1;
+  let corteMostradoDoCombo = -1; // % da camada branca já cortada (só mexe no estilo quando muda)
+  let tempoDoComboAcabado = 0; // > 0: o combo acabou e o número cinza ainda fica um instante
+  // Voltar ao HUB (versão 0.20.16, decisão do dono): deslizar para baixo 5 vezes seguidas abre
+  // a pergunta. Sem botão no canto. Um deslize mais de 1,2 s depois do outro recomeça a conta.
+  const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
+  const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
+  let deslizesParaBaixoSeguidos = 0;
+  let momentoDoUltimoDeslizeParaBaixo = 0;
   let chefeEnquadrado = null; // chefe que a câmera está mostrando junto com o personagem
   const camadaDosNumeros = document.getElementById('numerosDeDano');
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
@@ -187,12 +205,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false) {
+    // lancaLonge: golpe de chefe, que joga o personagem longe (combate.js)
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false) {
       // Desmaiado ou com o objetivo cumprido, não leva mais dano
       if (tempoDesmaiado >= 0 || tempoDaContagemDoFim > 0) return;
       // Um em cima do planalto e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
-      if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia)) {
+      if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge)) {
         tremerCamera(tremor);
       }
     },
@@ -289,8 +308,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     alvosDosGolpes.push(...corpos);
     for (const mob of mapa.mobsDoMapa.mobs) mob.devolveVida = true; // bater nele devolve um pouco de vida (combate.js)
     for (const chefe of chefesAtivos) chefe.devolveVida = true;
-    // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some
-    minimapa.prepararTerreno(mapa.terreno || null, idDoMapa);
+    // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some.
+    // Fora por enquanto (versão 0.20.16, decisão do dono): o lugar dele é do contador do combo.
+    if (MOSTRAR_MINIMAPA) minimapa.prepararTerreno(mapa.terreno || null, idDoMapa);
     estadoDoMinimapa.missao = missao;
     estadoDoMinimapa.mobs = mapa.mobsDoMapa.mobs;
     estadoDoMinimapa.pontosDeColeta = mapa.pontosDeColeta.pontos;
@@ -301,9 +321,25 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, entregarItens, mostrarArma: (tipo) => mostraDeItem.comecarComArma(jogador, mapa.cena, tipo, OPCOES_DOS_MAPAS, tipo), lerProgresso: () => progressoDaMissao, lerChefes: () => chefesAtivos };
     }
   }
-  document.getElementById('botaoVoltarAoHub').addEventListener('click', () => {
+  botaoConfirmarVoltar.addEventListener('click', () => {
+    confirmacaoDeVoltar.hidden = true;
     if (estaAtiva && tempoDesmaiado < 0) aoVoltar();
   });
+  document.getElementById('botaoContinuarNaMissao').addEventListener('click', () => {
+    confirmacaoDeVoltar.hidden = true;
+  });
+
+  // Conta os deslizes para baixo seguidos; no quinto, pergunta se quer voltar ao HUB
+  function contarDeslizeParaBaixo() {
+    const agora = performance.now() / 1000;
+    if (agora - momentoDoUltimoDeslizeParaBaixo > INTERVALO_MAXIMO_ENTRE_DESLIZES_PARA_VOLTAR) deslizesParaBaixoSeguidos = 0;
+    momentoDoUltimoDeslizeParaBaixo = agora;
+    deslizesParaBaixoSeguidos += 1;
+    if (deslizesParaBaixoSeguidos < DESLIZES_PARA_BAIXO_PARA_VOLTAR) return false;
+    deslizesParaBaixoSeguidos = 0;
+    confirmacaoDeVoltar.hidden = false;
+    return true;
+  }
   // Botão grande embaixo, que aparece com a missão cumprida: volta sem esperar a contagem
   botaoVoltarNoFimDaMissao.addEventListener('click', () => {
     if (estaAtiva && tempoDaContagemDoFim > 0) aoVoltar();
@@ -412,30 +448,52 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (aindaVaiVerTutorial('corpo') && alvosDosGolpes.some((alvo) => alvo.ehCorpo && alvo.podeSerAcertado)) tentarMostrarTutorial('corpo');
   }
 
-  function atualizarHud() {
+  function atualizarHud(segundosDoQuadro = 0) {
     const proporcaoDaVida = combate.vida / combate.vidaMaxima;
     // Verde: vida de base; laranja logo depois: a vida a mais da comida (versão 0.20.6)
     preenchimentoDaVida.style.width = medirVidaDeBase(combate) / combate.vidaMaxima * 100 + '%';
     preenchimentoDaComida.style.width = combate.vidaDaComida / combate.vidaMaxima * 100 + '%';
     preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
     textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + combate.vidaMaxima;
-    atualizarContadorDoCombo();
+    atualizarContadorDoCombo(segundosDoQuadro);
   }
 
-  // Contador do combo: aparece a partir de 2 golpes seguidos; só mexe no HTML quando muda.
-  // A cada golpe o número dá um pulinho (a animação recomeça trocando a classe).
-  function atualizarContadorDoCombo() {
+  // Contador do combo (versão 0.20.16): aparece a partir de 2 golpes seguidos, ao lado da
+  // barra de vida. O número é branco e a cor escoa para baixo conforme o tempo do combo passa
+  // (a camada branca é cortada por cima); quando o combo acaba, fica cinza um instante e some.
+  // Só mexe no HTML quando o valor muda. A cada golpe o número dá um pulinho.
+  function atualizarContadorDoCombo(segundosDoQuadro) {
     const golpes = combate.golpesDoCombo;
-    if (golpes === golpesDoComboMostrados) return;
-    golpesDoComboMostrados = golpes;
-    contadorDoCombo.hidden = golpes < 2;
-    if (golpes < 2) return;
-    numeroDoCombo.textContent = String(golpes);
-    bonusDoCombo.textContent = combate.bonusDoCombo > 0 ? '+' + Math.round(combate.bonusDoCombo * 100) + '% dano' : '';
-    contadorDoCombo.classList.remove('pulinho');
-    void contadorDoCombo.offsetWidth; // faz o navegador esquecer a animação anterior
-    contadorDoCombo.classList.add('pulinho');
+    if (golpes !== golpesDoComboMostrados) {
+      const acabou = golpes < golpesDoComboMostrados && golpesDoComboMostrados >= 2;
+      if (golpes >= 2) {
+        numeroCinzaDoCombo.textContent = String(golpes);
+        numeroBrancoDoCombo.textContent = String(golpes);
+        contadorDoCombo.hidden = false;
+        tempoDoComboAcabado = 0;
+        numeroDoCombo.classList.remove('pulinho');
+        void numeroDoCombo.offsetWidth; // faz o navegador esquecer a animação anterior
+        numeroDoCombo.classList.add('pulinho');
+      } else if (acabou) {
+        tempoDoComboAcabado = TEMPO_DO_COMBO_CINZA_NA_TELA; // fica o número antigo, todo cinza
+      } else if (tempoDoComboAcabado <= 0) {
+        contadorDoCombo.hidden = true;
+      }
+      golpesDoComboMostrados = golpes;
+    }
+    if (contadorDoCombo.hidden) return;
+    let corte = 100; // combo acabado: sem branco nenhum
+    if (golpes >= 2) corte = Math.round(Math.min(1, combate.tempoSemAcertar / TEMPO_PARA_PERDER_O_COMBO) * 100);
+    if (corte !== corteMostradoDoCombo) {
+      corteMostradoDoCombo = corte;
+      numeroBrancoDoCombo.style.clipPath = 'inset(' + corte + '% 0 0 0)';
+    }
+    if (golpes < 2 && tempoDoComboAcabado > 0) {
+      tempoDoComboAcabado -= segundosDoQuadro;
+      if (tempoDoComboAcabado <= 0) contadorDoCombo.hidden = true;
+    }
   }
+
 
   function lancarBala(tiro) {
     const bala = balas.find((cadaBala) => !cadaBala.estaVoando);
@@ -633,7 +691,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       estaAtiva = true;
       missao = parametros.missao || TREINO;
       // Testando um mapa do editor: o botão volta para o editor
-      document.getElementById('botaoVoltarAoHub').textContent = missao.id === 'testeDoMapa' ? 'Voltar ao editor' : 'Voltar ao HUB';
+      botaoConfirmarVoltar.textContent = missao.id === 'testeDoMapa' ? 'Voltar ao editor' : 'Voltar ao HUB';
+      deslizesParaBaixoSeguidos = 0;
       progressoDaMissao = 0;
       prepararMapa(missao.idDoMapa);
       this.cena = mapa.cena;
@@ -695,6 +754,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       jogador.modelo.visible = true;
       contadorDoCombo.hidden = true;
       golpesDoComboMostrados = -1;
+      corteMostradoDoCombo = -1;
+      tempoDoComboAcabado = 0;
+      confirmacaoDeVoltar.hidden = true;
+      definirAproximacaoDoCombo(1);
     },
 
     atualizar(segundosDoQuadro) {
@@ -706,6 +769,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         atualizarParticulas(segundosDoQuadro);
         return;
       }
+      // Perguntando se volta ao HUB: o jogo espera parado
+      if (!confirmacaoDeVoltar.hidden) return;
       // Mostrando um item: o jogo pausa; só o personagem (com o item) e a câmera se mexem
       if (mostraDeItem.estaMostrando()) {
         animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDoQuadro, 0);
@@ -784,6 +849,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         jogador.modelo.visible = combate.tempoSemDano <= 0 || Math.floor(combate.tempoSemDano * 12) % 2 === 0;
       }
 
+      // Quanto maior o combo, mais perto a câmera (versão 0.20.16, decisão do dono)
+      definirAproximacaoDoCombo(1 - APROXIMACAO_MAXIMA_DO_COMBO * Math.min(1, combate.golpesDoCombo / GOLPES_PARA_A_APROXIMACAO_MAXIMA));
       // Chefe perto: a câmera enquadra o jogador e o chefe juntos (decisão do dono)
       const alvo = acharChefeParaEnquadrar();
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, segundosDoQuadro);
@@ -793,21 +860,24 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarBalas(segundosDesdeUltimoQuadro);
       atualizarParticulas(segundosDoQuadro);
-      atualizarHud();
+      atualizarHud(segundosDoQuadro);
       verificarTutoriaisDaMissao();
-      minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
+      if (MOSTRAR_MINIMAPA) minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
       contarTempoJogado(segundosDoQuadro);
     },
 
     // Gestos da missão (sempre modo de ataque, GDD 5.2)
     aoTocar() {
+      deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       tentarAtacar(combate, jogador);
     },
     // Deslizar (decisão do dono, versão 0.20.14): para cima pula; para baixo, no ar, mergulha
-    // e, no chão, recarrega a pistola e o canhão
+    // e, no chão, recarrega a pistola e o canhão. 5 para baixo seguidos: pergunta se volta ao HUB.
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
+      if (nomeDaDirecao !== 'baixo') deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
+      if (nomeDaDirecao === 'baixo' && contarDeslizeParaBaixo()) return;
       if (nomeDaDirecao === 'cima') tentarPular(combate, jogador);
       else if (nomeDaDirecao === 'baixo' && !tentarMergulho(combate, jogador) && !estaNoAr(jogador.modelo.position)) {
         const resultado = recarregarArmas(combate);
@@ -816,6 +886,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
     // Segurar o dedo parado (decisão do dono): ataque pesado (GDD 5.2)
     aoSegurar() {
+      deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       tentarAtaquePesado(combate, jogador);
     },

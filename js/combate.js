@@ -105,7 +105,7 @@ const DIFERENCA_DE_ALTURA_PARA_O_TIRO = 3.5; // atira em quem está um pouco aci
 // Pulo (deslizar para cima)
 const VELOCIDADE_DO_PULO = 7.8; // m/s para cima: sobe ~2,2 m com a gravidade do terreno.js
 // Combo [PROPOSTA, ajustar testando]
-const TEMPO_PARA_PERDER_O_COMBO = 2.5; // segundos sem acertar ninguém
+export const TEMPO_PARA_PERDER_O_COMBO = 2.5; // segundos sem acertar ninguém
 const GOLPES_POR_FAIXA_DO_COMBO = 10; // a cada 10 golpes seguidos...
 const BONUS_POR_FAIXA_DO_COMBO = 0.05; // ...+5% de dano
 const BONUS_MAXIMO_DO_COMBO = 0.25;
@@ -113,6 +113,11 @@ const BONUS_MAXIMO_DO_COMBO = 0.25;
 // Ao levar dano: empurrão e um tempinho sem levar dano de novo
 const DISTANCIA_DO_EMPURRAO = 1.6;
 const DURACAO_DO_EMPURRAO = 0.25;
+// Golpe de chefe (versão 0.20.16, decisão do dono): lança o personagem para longe e um
+// pouco para cima; o joystick espera até o fim do voo
+const DISTANCIA_DO_LANCAMENTO_PELO_CHEFE = 5.5;
+const DURACAO_DO_LANCAMENTO_PELO_CHEFE = 0.55;
+const VELOCIDADE_PARA_CIMA_NO_LANCAMENTO = 5; // m/s: sobe ~0,9 m
 const TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO = 1.0;
 const SUAVIDADE_DA_GUARDA = 10;
 
@@ -336,7 +341,8 @@ function medirAlturaDoAlvo(alvo) {
 // Dano no jogador vindo de "origem": perde vida e é empurrado para longe.
 // Devolve true se tirou vida (false se estava no tempinho sem dano).
 // emSequencia: golpe seguido do mesmo ataque (garra rápida): acerta mesmo no tempo sem dano
-export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false) {
+// lancaLonge: golpe de chefe, que joga o personagem longe (senão, o empurrãozinho de sempre)
+export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
   combate.vida = Math.max(0, combate.vida - dano);
   zerarCombo(combate);
@@ -345,7 +351,15 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;
   const distancia = Math.hypot(distanciaX, distanciaZ) || 1;
-  combate.empurrao = { direcaoX: distanciaX / distancia, direcaoZ: distanciaZ / distancia, tempo: 0 };
+  combate.empurrao = {
+    direcaoX: distanciaX / distancia, direcaoZ: distanciaZ / distancia, tempo: 0,
+    distancia: lancaLonge ? DISTANCIA_DO_LANCAMENTO_PELO_CHEFE : DISTANCIA_DO_EMPURRAO,
+    duracao: lancaLonge ? DURACAO_DO_LANCAMENTO_PELO_CHEFE : DURACAO_DO_EMPURRAO,
+  };
+  if (lancaLonge) {
+    combate.ataqueAereo = null; // o mergulho é cortado
+    lancarNoAr(jogador.modelo.position, VELOCIDADE_PARA_CIMA_NO_LANCAMENTO);
+  }
   combate.golpe = null;
   combate.temToqueGuardado = false;
   return true;
@@ -395,8 +409,10 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   if (combate.empurrao) {
     const empurrao = combate.empurrao;
     empurrao.tempo += segundosDesdeUltimoQuadro;
-    moverPara(posicao, empurrao.direcaoX, empurrao.direcaoZ, (DISTANCIA_DO_EMPURRAO / DURACAO_DO_EMPURRAO) * segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos);
-    if (empurrao.tempo >= DURACAO_DO_EMPURRAO) combate.empurrao = null;
+    // O voo desacelera no fim (mais rápido no começo, como uma pancada)
+    const velocidade = (empurrao.distancia / empurrao.duracao) * 2 * (1 - Math.min(1, empurrao.tempo / empurrao.duracao));
+    moverPara(posicao, empurrao.direcaoX, empurrao.direcaoZ, velocidade * segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos);
+    if (empurrao.tempo >= empurrao.duracao) combate.empurrao = null;
   }
 
   // Atacando no ar (e um tempinho depois): cai bem devagar

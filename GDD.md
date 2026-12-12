@@ -215,6 +215,7 @@
 | Toque rápido | **ataque leve** (arma de fogo carregada atira) |
 | Deslizar para cima | **pular** (~2,2 m; só com os pés no chão; versão 0.20.14, decisão do dono) |
 | Deslizar para baixo no chão | **recarregar** a pistola e o canhão (versão 0.20.14, decisão do dono) |
+| Deslizar para baixo **5 vezes seguidas** (no máximo 1,2 s entre um e outro) | abre a pergunta **"Voltar e encerrar a missão?"** com **Voltar ao HUB** e **Continuar**; o jogo fica parado enquanto ela está aberta (versão 0.20.16, decisão do dono). Cada deslize ainda recarrega ou mergulha; um toque, segurar ou outro deslize recomeça a conta |
 | Deslizar para baixo no ar | **mergulho** (ataque aéreo, ver 5.2.1; versão 0.20.14) |
 | Deslizar para esquerda/direita | sem ação (a mira travada saiu na versão 0.20.14) |
 | Segurar o toque | **ataque pesado** (ver 9.1) |
@@ -277,12 +278,12 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
-- **Minimapa** (versão 0.20.2, decisão do dono): quadrado pequeno (~90 px) **à direita da barra de vida**. Mostra o mapa visto de cima (chão, água rasa e funda, caverna; plataformas mais claras quanto mais altas), uma **seta branca** para o jogador (aponta para onde ele olha) e **pontinhos só nos alvos da missão**: vermelhos nos mobs vivos (caçada) ou nos pontos do item pedido (coleta), amarelo maior no chefe. Norte para cima, igual à câmera. Só aparece em mapas de grade (some no Treino plano). O botão **Voltar ao HUB** e as armas desceram para baixo dele. Código: `js/minimapa.js`.
+- **Minimapa: fora por enquanto** (versão 0.20.16, decisão do dono; o código em `js/minimapa.js` fica guardado, desligado por `MOSTRAR_MINIMAPA` em `js/telaDeMissao.js`). Como era: quadrado pequeno (~90 px) **à direita da barra de vida**. Mostra o mapa visto de cima (chão, água rasa e funda, caverna; plataformas mais claras quanto mais altas), uma **seta branca** para o jogador (aponta para onde ele olha) e **pontinhos só nos alvos da missão**: vermelhos nos mobs vivos (caçada) ou nos pontos do item pedido (coleta), amarelo maior no chefe. Norte para cima, igual à câmera. Só aparece em mapas de grade (some no Treino plano). O botão **Voltar ao HUB** e as armas desceram para baixo dele. Código: `js/minimapa.js`.
 - **Efeitos das comidas**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da barra de vida, a missão toda. A vida extra aparece na própria barra de vida (ex.: "130 / 130").
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
 - **Sem contador de carne**: a mostra do item ("+1 Carne crua", ver 10.0) já avisa.
 - **Sem números de dano** (versão 0.20.14, decisão do dono) e sem marcador de mira (a mira travada saiu). As marcas dos golpes (corte, furo, "POW!", "BUM!") continuam.
-- **Contador do combo** (versão 0.20.14, decisão do dono): à esquerda, embaixo dos efeitos das comidas, número grande amarelo com "golpes" embaixo e, com bônus, "+10% dano" em laranja. Aparece a partir de 2 acertos seguidos e dá um pulinho a cada acerto. Regras em 9.4.
+- **Contador do combo** (versão 0.20.16, decisão do dono): **ao lado da barra de vida** (no lugar do minimapa), número grande **branco** com "golpes" embaixo, **sem o texto do bônus**. Conforme o tempo do combo passa, o branco **escoa para baixo** e o número vai ficando **cinza** (cinza por cima, branco embaixo); quando o tempo acaba, fica todo cinza por 0,8 s e some. Cada acerto enche de branco de novo e dá um pulinho. Aparece a partir de 2 acertos seguidos. Regras em 9.4. (De 0.20.14 a 0.20.15: amarelo, à esquerda, com "+10% dano" em laranja.)
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. NPCs do HUB
@@ -366,7 +367,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 ### 8.1 Missões tutoriais
 - **Removidas** (decisão do dono, versão 0.19.7): os passos e o guia dos tutoriais saíram do código.
 
-- **Botão "Voltar ao HUB" (provisório, de teste):** sai da missão a qualquer momento guardando a coleta.
+- **Voltar ao HUB no meio da missão:** **deslizar para baixo 5 vezes seguidas** abre a pergunta (ver 5.2), e **Voltar ao HUB** sai guardando a coleta (versão 0.20.16, decisão do dono; antes era um botão no canto da tela, que saiu). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
 ### 9.1 Armas
@@ -415,10 +416,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Sem mira travada** (versão 0.20.14, decisão do dono). De 0.16 a 0.20.13, deslizar para cima travava no inimigo mais perto (o corpo ficava de frente para ele e a câmera enquadrava os dois), para os lados trocava de alvo e para baixo soltava.
 - **Câmera com chefe** (versão 0.20.14, decisão do dono): com um chefe da missão de pé a **16 m ou menos**, a câmera **enquadra o personagem e o chefe juntos** (olha para o meio dos dois e se afasta conforme a distância entre eles). Ela só volta a seguir só o personagem quando o chefe passa de **22 m** (folga para não ficar indo e voltando). Com dois chefes (exploração), vale o mais perto.
 - **Combo** (versão 0.20.14, decisão do dono: mostra e dá bônus): cada acerto em **mob, chefe ou boneco** soma 1 (um golpe que pega dois inimigos soma 2; tiro e mergulho contam). **Zera** com **2,5 s sem acertar** ou ao **levar dano**. **Bônus:** a cada **10 golpes seguidos**, **+5% de dano**, até **+25%** (50 golpes). Vale para golpe, pesado, mergulho e tiro, multiplicando junto com o bônus das comidas. Valores no topo de `js/combate.js` (a ajustar testando).
+- **Câmera do combo** (versão 0.20.16, decisão do dono): **quanto maior o combo, mais perto a câmera** do personagem, aos poucos, até **30% mais perto com 30 golpes**. Quando o combo zera, ela volta devagar para a distância normal (a pinça de zoom continua valendo por cima).
 - **Vida:** 100 de base. **A missão começa com 70% da vida de base** (70), mais a vida da comida, que **começa cheia** (versão 0.20.6, decisão do dono; ex.: com 1 carne, 100 / 130).
   - **Barra:** verde = vida de base; logo depois, em **laranja**, a vida a mais da comida. **O dano gasta a parte laranja primeiro.**
   - **Ataque devolve vida** (versão 0.20.15, decisão do dono; de 0.20.6 a 0.20.14 eram 5% do dano): cada ataque (golpe leve, pesado, tiro ou mergulho) que acerta **pelo menos um mob ou chefe** devolve **1 ponto de vida**, não importa o dano nem quantos acertou. Bonecos, pontos de coleta, árvores e corpos não devolvem. A cura enche primeiro o verde e depois o laranja, até a vida máxima.
-- Ao levar dano, o jogador é empurrado para longe e fica 1 s sem levar dano de novo, piscando (só evita perder vida a cada instante em cima de uma armadilha).
+- **Golpe de chefe lança o personagem longe** (versão 0.20.16, decisão do dono): todo ataque de chefe que acerta (e as ondas de choque) joga o personagem **~5,5 m para longe** do chefe e **~0,9 m para cima**, em 0,55 s, rápido no começo e freando no fim; o joystick espera o voo acabar e o mergulho é cortado. O fogo no chão da Mula só queima (não lança).
+- **Dano dos chefes pela metade** (versão 0.20.16, decisão do dono): todo dano de chefe vale **50%** do que está nas fichas (`MULTIPLICADOR_DO_DANO_DOS_CHEFES` em `js/chefes.js`). As tabelas de ataques abaixo continuam mostrando o valor da ficha.
+- Ao levar dano de mob ou armadilha, o jogador é empurrado um pouco e fica 1 s sem levar dano de novo, piscando (só evita perder vida a cada instante em cima de uma armadilha).
 - **O jogador não empurra mobs nem chefes** (versão 0.20.15, decisão do dono): andando contra um deles, **o personagem para** (quem sai do lugar é ele, não o inimigo), e os golpes **não jogam o inimigo para trás** (sem recuo ao levar golpe).
 - **Derrota (desmaio):** quando a vida acaba, o personagem **desmaia e volta para o cilindro no HUB**, e **perde tudo o que coletou naquela missão**.
   - Ele perde o controle e **cai de lado** (0,6 s); a mira e o modo de ataque desligam e ele não leva mais dano nem pega itens.
@@ -468,7 +472,7 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 | **Partes de chefes** | forjar armas novas e melhorar a arma do mesmo chefe (Capelobo: garra; Mula-sem-cabeça: ferradura em brasa). Os gigantes deixam **Pena gigante** e **Presa gigante**, que viram armas e armaduras no futuro (versão 0.20.6) |
 
 - **Corpo no chão** (versão 0.20.6, decisão do dono): mob ou chefe que morre **fica caído** até o jogador sair do mapa. A carne crua e as partes de chefe **só saem batendo no corpo**: **cada golpe solta um item**, que vai direto para a coleta (com a mostra do item, ver 10.0). O corpo entra na mira travada só de perto (5 m, como os pontos de coleta) e, vazio, continua no chão mas a mira e os golpes passam a ignorá-lo (`js/corpos.js`).
-- **Carne:** cada mob morto guarda **1 a 2 carnes cruas** no corpo. A carne pega na missão vai para o **inventário do save** quando a missão termina (por enquanto, ao tocar em Voltar ao HUB). Se o jogador desmaiar, perde a coleta (etapa 12).
+- **Carne:** cada mob morto guarda **1 a 2 carnes cruas** no corpo. A carne pega na missão vai para o **inventário do save** quando a missão termina (ou ao voltar pela pergunta de 5 deslizes para baixo). Se o jogador desmaiar, perde a coleta (etapa 12).
 - Os materiais têm raridades. Os mais raros aparecem em mapas de dificuldade mais alta [PROPOSTA].
 - **Materiais do Cerrado (etapa 14):**
 
@@ -592,6 +596,8 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 ## 12.1 Chefes — IA
 Cada chefe é uma **máquina de estados** (um estado por função, em `js/chefes.js`). **A IA é uma só para todos os chefes** (versão 0.20.1): o que muda de um chefe para o outro (números, modelo, ataques, pesos da escolha, poses e partes) fica na **ficha** do chefe (a do Capelobo em `js/chefes.js`, a da Mula em `js/chefeMula.js`). A IA é inspirada nos monstros grandes de jogos de caçada (sem copiar ataques nem monstros), em quatro ideias: **escolha do golpe pela posição**, **humores**, **partes do corpo** e **vida baixa**. Todos os números ficam em constantes no topo de `js/chefes.js`; a lógica dos humores fica em `js/humoresDoChefe.js` e a das partes em `js/partesDoChefe.js`.
 
+**Dano:** todo dano de chefe vale a metade do que está nas fichas e todo golpe de chefe lança o personagem longe (versão 0.20.16, ver 9.4).
+
 Estados base:
 - **Patrulhando:** anda pela área dele.
 - **Perseguindo:** o "centro" da luta. Primeiro faz o que ficou pendente (rugir); depois, sem pausa, **escolhe a ação pela posição do jogador**; senão vai atrás dele.
@@ -638,6 +644,7 @@ Estados base:
   - **Machucados:** marcas desenhadas no corpo (cortes de garra e hematomas, vermelho vivo com traço preto grosso) vão aparecendo uma a uma conforme ele perde vida, espalhadas pelo corpo todo (todas à mostra com 85% da vida perdida). O Capelobo tem 12.
   - **Manca** com pouca vida, partes quebradas, fúria e cansaço (ver acima).
   - O antigo "cansado abaixo de 15%" saiu (deu lugar ao humor Cansaço e ao mancar).
+  - **Ofegante com vida abaixo de 15%** (versão 0.20.16, decisão do dono): solta uma **fumacinha pela boca** a cada 0,5 s (a mesma nuvem do bafo do cansaço; na Mula, pela labareda). **Só visual**: não muda pose, velocidade nem ataques.
 - **Aviso:** todo ataque de chefe tem uma **postura de preparo** (sem marca no chão e sem "!": o jogador lê o corpo do chefe). Perto do fim do preparo ele **trava a direção**: é a hora de sair do caminho.
 - **Couro grosso [PROPOSTA]:** fora da janela de vulnerabilidade (preso, recuperando ou de costas), o chefe leva só **metade do dano**. Isso faz a janela valer a pena.
 
@@ -717,7 +724,7 @@ Estados base:
 
 ## 13. Mapas
 ### 13.0 Mapa de teste (provisório)
-- Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje está fora do Quadro de missões (decisão do dono: uma missão só); o Treino era a entrada dele. Botão **Voltar ao HUB** no canto; ao voltar, o jogador aparece no Poleiro da harpia, sem o despertar, e o que coletou vai para o inventário.
+- Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje está fora do Quadro de missões (decisão do dono: uma missão só); o Treino era a entrada dele. Para sair, **5 deslizes para baixo** e **Voltar ao HUB** (versão 0.20.16; antes um botão no canto); ao voltar, o jogador aparece no Poleiro da harpia, sem o despertar, e o que coletou vai para o inventário.
 - **Seriemas** nos cantos do mapa, longe dos bonecos, para não atrapalhar o treino.
 - **Bonecos de treino**: balançam e mostram o dano ao levar golpe (não morrem).
 - **Armadilha de espinhos**: escondida → aviso (pontas aparecem tremendo) → espinhos em cima (15 de dano) → desce, em ciclo.
@@ -796,7 +803,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - **Caminho do Capelobo** (decisão do dono: não tentar atravessar paredes): ao perseguir ou patrulhar, ele segue o caminho pelo chão até o jogador, contornando beiradas e água funda e subindo pelas rampas. Usa uma "onda" de passos sobre o quadriculado, refeita só quando o jogador muda de quadradinho. O caminho é conferido em pedacinhos de 20 cm, para ninguém atravessar um quadradinho num quadro lento.
   - Golpes e ataques não alcançam quem está mais de 1,3 m acima ou abaixo.
   - As seriemas não procuram a rampa: se o jogador sobe, elas ficam embaixo (simples, de propósito).
-- **Minimapa** desde a versão 0.20.2 (ver 6; antes não havia orientação nenhuma).
+- **Minimapa** de 0.20.2 a 0.20.15 (ver 6; fora por enquanto desde a 0.20.16).
 - **Jogador atrás de algo** (plataforma, rampa, ponte): sem transparência (decisão do dono). Aparece o **contorno preto** do jogador por cima do cenário (ver 2.3).
 - **Missões:** ★ Caçar seriemas, ★ Colher ervas e ★★ Derrotar o Capelobo acontecem aqui (ver 8).
 - **Desempenho:** o 3D (inclusive o chão) desenha só o topo de cada bloco e os lados onde o vizinho é mais baixo, numa malha por cor; só os blocos altos ganham contorno. O mapa todo monta em menos de 0,1 s.
