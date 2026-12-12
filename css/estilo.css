@@ -1151,6 +1151,31 @@ html, body {
   100% { opacity: 0; }
 }
 
+/* Tutorial: o combo que falta, faixa fixa no alto da tela (não some) */
+#passoDoTutorial {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 172px);
+  left: 10px;
+  right: 10px;
+  padding: 6px 10px;
+  border: 3px solid #0c0610;
+  border-radius: 8px;
+  font: bold 15px sans-serif;
+  text-align: center;
+  white-space: pre-line; /* a sequência numa linha e a explicação na outra */
+  color: #0c0610;
+  background: #fff4d6;
+}
+
+#passoDoTutorial.mostrando {
+  animation: entrarPassoDoTutorial 0.35s ease-out;
+}
+
+@keyframes entrarPassoDoTutorial {
+  0% { opacity: 0; transform: translateY(-10px) scale(0.95); }
+  100% { opacity: 1; transform: none; }
+}
+
 #objetivoDaMissao.cumprida {
   background: #3dff8a;
 }

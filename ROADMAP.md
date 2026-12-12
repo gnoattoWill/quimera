@@ -47,11 +47,11 @@
   - [x] Caatinga, parte 1 (versão 0.20.0): ficha de bioma, mapa, céu, chão rachado, mandacaru, moinhos, ruínas, cachorro-do-mato, materiais e missões ★★ (GDD 8, 10.1, 12 e 13.1.4).
   - [x] Caatinga, parte 2 (versão 0.20.1): Mula-sem-cabeça (mesma IA do Capelobo, por fichas), martelo-ferradura e o tropeço dos chefes saiu (GDD 8, 9.1, 10.1, 11.2, 12.1, 12.3 e 13.1.4).
   - [x] Combate simplificado (versão 0.20.21, decisão do dono): só golpe fraco (toque) e golpe forte (segurar) em cada arma, iguais no chão e no ar; sem tipos de dano, fraquezas, sequência de golpes, marcas de acerto, pistola e canhão; rabo dos chefes não quebra; deslizar para baixo no chão não faz nada. Planos de lançador e de estocada controlada descartados (GDD 5.2, 5.2.1, 5.4, 8.1, 9.1, 9.2, 9.6, 11.2 e 12).
-  - [ ] Combos com F (toque) e S (segurar), em 4 partes (decisão do dono; GDD 5.2, 5.2.1, 9.1 e 9.2):
+  - [x] Combos com F (toque) e S (segurar), em 4 partes (decisão do dono; GDD 5.2, 5.2.1, 9.1 e 9.2):
     - [x] Parte 1 (versão 0.20.22): regras gerais (janela de 0,35 s, toque guardado, dano no instante do golpe, finalizadores, passinho), tabela `COMBOS`, combos dos facões no chão e visualizador `?visualizar=combos`.
     - [x] Parte 2 (versão 0.20.23): combos dos facões no ar (F F F com giro, F S "Cruz descendente" caindo rápido) e botão "No ar" no visualizador.
     - [x] Parte 3 (versão 0.20.24): combos do espadão (F F F "Giro de 360°", F S "Estocada longa", S S "Corte vertical"; no ar F F e S "Queda de lâmina", que vira mergulho).
-    - [ ] Parte 4: combos do martelo-ferradura e missão tutorial dos combos.
+    - [x] Parte 4 (versão 0.20.25): combos do martelo-ferradura (F F F "Batida por cima", S S "Tremor" em volta) e pasta Tutoriais no Quadro com a missão "Combos dos facões" (GDD 8 e 8.1).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

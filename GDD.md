@@ -237,7 +237,7 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **No ar** (pulo da parede, ataque pesado, queda): o joystick move o personagem e, encostando numa parede alta com o joystick apontando para ela, ele **agarra na hora**, sem precisar correr contra ela (decisão do dono). Agarrar no meio do ataque pesado termina o golpe.
 - **Queda mais lenta** (decisão do dono): gravidade de 14 m/s² (era 25), em `js/terreno.js`. O mergulho do ataque aéreo continua rápido.
 - **Golpe forte** (segurar o toque, ver 9.1; antes chamado ataque pesado): desde a **versão 0.20.15** (decisão do dono) é **só um golpe forte normal**, igual no chão e no ar: **não lança mais o personagem nem os inimigos** para o alto. Antes (0.20.4 a 0.20.14) jogava o personagem ~3 m para cima e os inimigos atingidos junto.
-- **Combos no ar** (versão 0.20.23): os facões têm **lista própria no ar** (F F F com giro, F S "Cruz descendente", ver 9.2); o espadão também (versão 0.20.24: F F e S "Queda de lâmina", que vira mergulho); as armas sem lista do ar (o martelo, por enquanto) seguem a **lista do chão**. Pousou no meio do combo: o próximo passo sai da lista do chão, continuando a sequência. Deslizar para baixo no ar **interrompe o combo** e mergulha; deslizar para cima no chão interrompe e pula.
+- **Combos no ar** (versão 0.20.23): os facões têm **lista própria no ar** (F F F com giro, F S "Cruz descendente", ver 9.2); o espadão também (versão 0.20.24: F F e S "Queda de lâmina", que vira mergulho); o **martelo não tem lista do ar** (decisão do dono): no ar ele usa a **lista do chão**. Pousou no meio do combo: o próximo passo sai da lista do chão, continuando a sequência. Deslizar para baixo no ar **interrompe o combo** e mergulha; deslizar para cima no chão interrompe e pula.
 - **Golpe no ar** (decisão do dono): o **toque rápido no ar faz o mesmo golpe fraco do chão** e, **enquanto ataca, o personagem cai bem devagar** (no máximo 1,2 m/s). Acertar um inimigo que está no ar faz ele **quicar para cima** e continuar lá: dá para emendar golpes no ar.
 - Levar um golpe na parede: solta e cai. Na parede não dá para atacar.
 - **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe fraco, o golpe forte (os dois caindo devagar), o mergulho e agarrar parede. Deslizar para cima no ar não faz nada. Escalando, mergulhando ou sendo empurrado não pula.
@@ -336,7 +336,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **O chefe só aparece na missão de chefe** (versão 0.20.2, decisão do dono): nas missões de caçada e coleta ele fica escondido e parado (nem a mira trava nele). Cada mapa tem o chefe do bioma e o **gigante do mob** (versão 0.20.6), a missão de chefe mostra só o dela (`idDoChefe`); a exploração mostra os dois (versão 0.20.10: o gigante fica no ponto de mob mais longe do chefe do bioma e do início). Mobs e pontos de coleta aparecem sempre. No **Testar** do editor o chefe aparece.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, trazido pela harpia até o **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono), a pasta **Exploração** (ver abaixo) e, embaixo, **Editor de mapa** e **Sair**.
+- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono), a pasta **Exploração** (ver abaixo), a pasta **Tutoriais** (versão 0.20.25, ver 8.1) e, embaixo, **Editor de mapa** e **Sair**.
   - Pasta trancada **não aparece** até ser liberada (versão 0.20.3, decisão do dono; antes aparecia apagada com 🔒). Dificuldades sem missões (★4 e ★5) também não aparecem.
   - Tocar numa pasta mostra **um cartão por missão** dela e o botão **Voltar** (volta para as pastas).
 - **Missões de exploração** (versão 0.20.9, decisão do dono): ficam na **pasta própria "Exploração"**, sempre aberta, com uma missão por mapa (**Explorar o Cerrado** e **Explorar a Caatinga**). O jogador fica **livre para explorar**: **sem objetivo**, sem contador e sem a contagem do fim; volta ao HUB pelo botão **Voltar ao HUB**, levando o que coletou. Os **mobs** estão no mapa e **os dois chefes do mapa aparecem** (versão 0.20.10, decisão do dono): o chefe do bioma e o gigante do mob, prontos para lutar (aparecem no minimapa e a mira trava neles); vencê-los não encerra a exploração. Para não ficarem juntos, o **gigante fica no ponto de mob mais longe** do chefe do bioma e do início. A comida do Cozinheiro vale nela. **Não conta** para liberar as pastas de estrelas e nunca fica marcada como completa. Os tutoriais da missão aparecem normalmente. Código: `EXPLORACOES` em `js/missoes.js`.
@@ -365,7 +365,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - As missões ficam em `js/missoes.js`.
 
 ### 8.1 Missões tutoriais
-- **Removidas** (decisão do dono, versão 0.19.7): os passos e o guia dos tutoriais saíram do código. Hoje os tutoriais são **só os avisos (pop-ups) da 5.4**, que ensinam os controles da versão 0.20.21 (toque = golpe fraco, segurar = golpe forte, deslizar para cima pula, para baixo no ar mergulha).
+- De 0.19.7 a 0.20.24 não havia missões tutoriais, só os **avisos (pop-ups) da 5.4**, que continuam ensinando os controles.
+- **Pasta "Tutoriais"** no Quadro (versão 0.20.25, decisão do dono): sempre aberta, com um cartão por tutorial (ícone da arma). Código: `TUTORIAIS` em `js/missoes.js`.
+- **Combos dos facões** (o primeiro tutorial):
+  - No **mapa do Treino**, com os bonecos (e as seriemas nos cantos). Usa **dois facões comuns**, mesmo que o jogador tenha outra arma equipada (as armas do save não mudam).
+  - Uma **faixa fixa no alto da tela** pede um combo por vez: "Passo 1/4 · F F F F / Corte em X: toque 4 vezes seguidas". Os passos são **F F F F** (Corte em X), **F S** (Estocada dupla), **F F S** (Pião) e **S S** (Descida dupla).
+  - O passo conta quando o combo pedido **chega no instante do golpe** no chão, acertando ou não um boneco. Aí a faixa passa para o próximo (o objetivo "Combos 1/4" aparece no canto).
+  - No fim: **"CONCLUÍDO!"** e a contagem de volta ao HUB, como numa missão (com o botão Voltar ao HUB). **Sem recompensa**. Fica com ✓ no cartão e dá para repetir. **Não conta** para liberar as pastas de estrelas.
+  - Sem os pop-ups da 5.4 e sem gastar a comida do Cozinheiro (fica para a próxima missão).
 
 - **Voltar ao HUB no meio da missão:** **deslizar para baixo 5 vezes seguidas** abre a pergunta (ver 5.2), e **Voltar ao HUB** sai guardando a coleta (versão 0.20.16, decisão do dono; antes era um botão no canto da tela, que saiu). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
@@ -375,7 +382,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Tipos de arma (etapa 16.8, decisão do dono):**
   - **Facão** (1 mão): a arma inicial.
   - **Espadão** (2 mãos): um **facão gigante** (etapa 16.11, decisão do dono): lâmina de um fio só que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira.
-  - **Martelo-ferradura** (1 mão; versão 0.20.1, decisão do dono): **mais lento e mais forte que o facão**. Cabo de madeira com anel de latão, cabeça de ferro e uma **ferradura em brasa** da Mula na face que bate. O golpe demora **45% mais** (~0,32 s em vez de 0,22 s), com dano base **62**.
+  - **Martelo-ferradura** (1 mão; versão 0.20.1, decisão do dono): **mais lento e mais forte que o facão**. Cabo de madeira com anel de latão, cabeça de ferro e uma **ferradura em brasa** da Mula na face que bate. Cada passo do combo demora **45% mais** que o tempo da tabela, com dano base **62** (combos próprios desde a versão 0.20.25, ver 9.2).
   - **Pistola e canhão: fora por enquanto** (versão 0.20.21, decisão do dono). Saíram do Ferreiro, do Baú, do combate (tiro, bala, ajuda na mira, recarga e as animações deles) e do modo de teste. Quem tinha ficou com um **facão comum** no lugar (save versão 15). O código está guardado no histórico do git (versão 0.20.20), para voltar quando houver um jeito novo de recarregar.
 - **Armas de 2 mãos** (espadão): golpes mais largos e um pouco mais lentos, com combos próprios (versão 0.20.24, ver 9.2). O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro.
 - **Dois gestos de ataque** (versão 0.20.21, decisão do dono), que desde a **versão 0.20.22** se juntam em **combos** (ver 9.2):
@@ -449,7 +456,19 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | F F | Corte horizontal no ar | 1,1x | |
 | S | **FINAL "Queda de lâmina"** | 2x + batida | corte vertical para baixo que **vira o mergulho na hora** (5.2.1): o corte acerta quem estiver perto no ar, e a batida no chão acerta em volta com 1,5x |
 
-- **Próxima etapa (planejada, decisão do dono):** martelo-ferradura (F F F com batida por cima, S S "Tremor"). Até lá o **martelo** usa a lista básica: F (mãos se revezando) e S (golpe forte), no chão e no ar.
+**Martelo-ferradura** (etapa 4, versão 0.20.25; 1 mão, dano base 62). Mais lento: todos os tempos do passo ficam 45% maiores (`lentidaoDoGolpe`). Sem lista do ar: no ar vale a do chão.
+
+| Sequência | Golpe | Dano | Detalhe |
+|---|---|---|---|
+| F | Batida | 1x | |
+| F F | Batida de volta | 1x | |
+| F F F | **FINAL "Batida por cima"** | 2x | ergue atrás da cabeça e desce reto |
+| S | Golpe forte | 1,3x | |
+| S S | **FINAL "Tremor"** | 2x | ergue bem alto e bate no chão: acerta **todos em volta** (2,4 m), com a onda de poeira do mergulho |
+
+- Com **armas diferentes em cada mão**, vale a lista da mão direita. Martelo na direita: todos os passos do martelo saem com ele (os combos do martelo são de uma mão só). Facão na direita e martelo na esquerda: a lista é a dos facões, e os passos da mão esquerda batem com o martelo (dano e velocidade dele).
+- **Lista básica** (`COMBOS.basica`): para armas novas sem família de combos; F (mãos se revezando) e S (golpe forte).
+- **Treino dos combos:** missão tutorial **Combos dos facões**, na pasta **Tutoriais** do Quadro (ver 8.1).
 - **Animações:** o corpo inteiro participa (passada, quadril, ombros, tronco torcendo e cabeça acompanhando). A mão que bate é a mão do passo. No espadão a mão esquerda segura o cabo.
 - **Visualizador dos combos** (`?visualizar=combos`): um botão para cada combo da arma escolhida (o botão manda F/S para o mesmo motor da missão), troca de arma, **Lento** (4x mais devagar), **Repetir** e **No ar / No chão** (versão 0.20.23: no ar o personagem flutua parado e só desce na Cruz descendente).
 - **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto) e a **câmera treme**, com a força do passo. **Sem marca na tela**.

@@ -49,7 +49,7 @@ export const TIPOS_DE_ARMA = {
   marteloFerradura: {
     nome: 'Martelo-ferradura', icone: '🔨', danoBase: 62,
     custoParaCriar: { ferraduraEmBrasa: 2, engrenagem: 2 }, parteComum: 'ferraduraEmBrasa', parteRara: null,
-    maos: 1, lentidaoDoGolpe: 1.45, inclinacao: -0.35, abertura: 0.4,
+    maos: 1, lentidaoDoGolpe: 1.45, familiaDeCombo: 'martelo', inclinacao: -0.35, abertura: 0.4,
   },
   espadao: {
     nome: 'Espadão', icone: '⚔️', danoBase: 70, custoParaCriar: { sucataDeLatao: 6 }, parteComum: null, parteRara: null,
@@ -77,7 +77,9 @@ export const TIPOS_DE_ARMA = {
 // - queda (só no ar): metros por segundo para baixo a partir do fim do preparo; a pose para no
 //   instante do golpe até pousar, e o dano sai no pouso;
 // - viraMergulho (só no ar): depois do dano, vira o mergulho na hora (com a batida no chão);
-// - poseSegurada: segundos parado na pose do golpe (sem ela: 0,22 no FINAL, 0,03 nos outros).
+// - poseSegurada: segundos parado na pose do golpe (sem ela: 0,22 no FINAL, 0,03 nos outros);
+// - ondaNoChao: no instante do golpe sai a onda de poeira no chão (a mesma do mergulho).
+// Armas lentas (lentidaoDoGolpe, o martelo) esticam todos os tempos do passo.
 const PASSO_DO_GOLPE_FORTE = {
   sequencia: 'S', nome: 'Golpe forte', animacao: 'golpeForte', mao: 'daVez', multiplicador: 1.3,
   preparo: 0.2, golpe: 0.32, duracao: 0.6, alcance: 1.6, avanco: 0.4, area: 'leque', pausa: 0.06, tremor: 0.12,
@@ -139,7 +141,22 @@ export const COMBOS = {
         preparo: 0.16, golpe: 0.26, duracao: 0.5, alcance: 1.9, avanco: 0.2, area: 'leque', pausa: 0.12, tremor: 0.15, viraMergulho: true },
     ],
   },
-  // Armas ainda sem combos próprios (martelo, próxima etapa): golpe fraco e forte
+  // Martelo-ferradura (1 mão, versão 0.20.25): batidas mais lentas (lentidaoDoGolpe 1,45 estica os
+  // tempos). Sem lista do ar: no ar usa a do chão (decisão do dono).
+  martelo: {
+    chao: [
+      { sequencia: 'F', nome: 'Batida', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
+        preparo: 0.07, golpe: 0.13, duracao: 0.27, alcance: 1.45, avanco: 0.3, area: 'leque', pausa: 0.08, tremor: 0.08 },
+      { sequencia: 'FF', nome: 'Batida de volta', animacao: 'corteHorizontal', mao: 'direita', multiplicador: 1,
+        preparo: 0.07, golpe: 0.13, duracao: 0.27, alcance: 1.45, avanco: 0.3, area: 'leque', pausa: 0.08, tremor: 0.08 },
+      { sequencia: 'FFF', nome: 'Batida por cima', animacao: 'corteVertical', mao: 'direita', multiplicador: 2, ehFinal: true,
+        preparo: 0.22, golpe: 0.34, duracao: 0.8, alcance: 1.6, avanco: 0.35, area: 'leque', pausa: 0.13, tremor: 0.22 },
+      { ...PASSO_DO_GOLPE_FORTE, mao: 'direita' },
+      { sequencia: 'SS', nome: 'Tremor', animacao: 'batidaNoChao', mao: 'direita', multiplicador: 2, ehFinal: true,
+        preparo: 0.3, golpe: 0.44, duracao: 1, alcance: 2.4, avanco: 0.1, area: 'volta', pausa: 0.15, tremor: 0.3, ondaNoChao: true },
+    ],
+  },
+  // Arma sem família de combos (nenhuma hoje; para armas novas): golpe fraco e forte
   basica: {
     chao: [
       { sequencia: 'F', nome: 'Golpe', animacao: 'corteDiagonal', mao: 'daVez', multiplicador: 1,

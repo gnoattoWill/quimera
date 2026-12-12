@@ -9,6 +9,7 @@
 // missão de chefe (telaDeMissao.js). No Quadro, cada dificuldade é uma pasta.
 // ★4 e ★5 ainda não têm missões.
 // idDaMiniatura: o modelo 3D do ícone no Quadro (miniaturasDosItens.js); sem ele, usa o do chefe.
+// armaDaMiniatura (tutoriais): o tipo de arma desenhado no ícone.
 // bioma (opcional): o lugar da missão, quando a dificuldade mistura biomas.
 
 export const DIFICULDADES = [
@@ -54,6 +55,25 @@ export const EXPLORACOES = [
   { id: 'exploracaoCerrado', tipo: 'exploracao', nome: 'Explorar o Cerrado', idDoMapa: 'cerrado', quantidade: 0, bioma: 'Cerrado' },
   { id: 'exploracaoCaatinga', tipo: 'exploracao', nome: 'Explorar a Caatinga', idDoMapa: 'caatinga', quantidade: 0, bioma: 'Caatinga' },
 ];
+
+// Tutoriais (versão 0.20.25, decisão do dono): pasta própria no Quadro, sempre aberta. No mapa do
+// Treino, com os bonecos; um aviso pede um combo por vez e passa para o próximo quando ele sai
+// (o golpe chega no instante do dano, acertando ou não). No fim, "CONCLUÍDO!" e volta ao HUB.
+// Sem recompensa e não conta para liberar as pastas. armasDoTutorial: as armas usadas nele
+// (o jogador não precisa ter equipado).
+export const TUTORIAIS = [
+  {
+    id: 'tutorialCombosDosFacoes', tipo: 'tutorial', nome: 'Combos dos facões', idDoMapa: 'mapaDeTeste',
+    nomeDoAlvo: 'Combos', armasDoTutorial: 'facoes', armaDaMiniatura: 'facao', bioma: 'Treino',
+    passos: [
+      { sequencia: 'FFFF', texto: 'Corte em X: toque 4 vezes seguidas' },
+      { sequencia: 'FS', texto: 'Estocada dupla: toque e depois segure' },
+      { sequencia: 'FFS', texto: 'Pião: toque 2 vezes e depois segure' },
+      { sequencia: 'SS', texto: 'Descida dupla: segure 2 vezes seguidas' },
+    ],
+  },
+];
+for (const tutorial of TUTORIAIS) tutorial.quantidade = tutorial.passos.length;
 
 // Missões sem objetivo (treino e exploração): sem contador, sem contagem do fim
 export const naoTemObjetivo = (missao) => missao.tipo === 'treino' || missao.tipo === 'exploracao';

@@ -924,6 +924,26 @@ function aplicarPoseDeCorteVertical(partes, recuo, extensao) {
   }
 }
 
+// Batida no chão (martelo, final do S S "Tremor"): ergue o martelo bem alto com o corpo
+// esticado e bate no chão ao lado do pé, agachando fundo, o braço esquerdo abrindo para equilibrar
+function aplicarPoseDeBatidaNoChao(partes, recuo, extensao) {
+  if (recuo > 0) {
+    moverBraco(partes, 'direita', -3.0, 0.25, -1.3, recuo);
+    moverBraco(partes, 'esquerda', -0.6, 0.5, -0.4, recuo);
+    misturar(partes.tronco.rotation, 'x', -0.3, recuo);
+    misturar(partes.tronco.rotation, 'y', 0.2, recuo);
+    misturar(partes.cabeca.rotation, 'x', -0.2, recuo);
+  }
+  if (extensao > 0) {
+    moverBraco(partes, 'direita', -0.35, 0.15, -0.1, extensao); // martelo no chão
+    moverBraco(partes, 'esquerda', -0.3, 1.0, -0.2, extensao); // braço aberto
+    misturar(partes.tronco.rotation, 'x', 0.85, extensao);
+    misturar(partes.tronco.rotation, 'y', -0.1, extensao);
+    misturar(partes.cabeca.rotation, 'x', -0.55, extensao);
+    somarPoseAgachado(partes, 0.8 * extensao);
+  }
+}
+
 // Pernas encolhidas no ar (giro e cruz descendente): coxas para a frente e joelhos dobrados
 function encolherPernas(partes, quanto, peso) {
   for (const perna of [partes.pernaEsquerda, partes.pernaDireita]) misturar(perna.rotation, 'x', -0.9 * quanto, peso);
@@ -964,6 +984,7 @@ const POSES_DO_COMBO = {
   cruzDescendente: (partes, lado, recuo, extensao) => aplicarPoseDeCruzDescendente(partes, recuo, extensao),
   giroDoEspadao: (partes, lado, recuo, extensao, progresso) => aplicarPoseDeGiroDoEspadao(partes, recuo, extensao, progresso),
   corteVertical: (partes, lado, recuo, extensao) => aplicarPoseDeCorteVertical(partes, recuo, extensao),
+  batidaNoChao: (partes, lado, recuo, extensao) => aplicarPoseDeBatidaNoChao(partes, recuo, extensao),
 };
 export function aplicarPoseDoCombo(partes, animacao, lado, recuo, extensao, progresso, duasMaos = false) {
   if (!partes) return;
