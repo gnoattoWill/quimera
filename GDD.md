@@ -13,6 +13,7 @@
 - **Ciclo principal:** HUB → Quadro de missões → explorar o mapa e lutar → derrotar o chefe e pegar as partes → levar ao Ferreiro (facão novo ou melhoria) e ao Cozinheiro (prato) → missões mais difíceis.
 
 ## 2. Estilo visual
+- **Nunca usar emoji em botões, menus e rótulos da interface** (versão 0.20.14, decisão do dono): só texto. Saíram o da Exploração e o do Editor de mapa no Quadro de missões, o ícone dos cartões de exploração e os das abas e botões do editor (Blocos, Pontos, Detalhes do relevo, Mapa, Pintar/Pôr/Mover, Ver tudo). Os outros ícones da interface (itens, efeitos das comidas) ainda são emoji e vão ser trocados aos poucos.
 - **Personagens:** mistura de punk, fofo, estilizado e atlético.
 - **Marca registrada:** os **cílios de costura** no rosto. O corpo **não tem mais linha de costura** (decisão do dono: removida dos antebraços e das panturrilhas).
 - **NPCs do HUB:** proporções cômicas e exageradas, cada um com um ofício que se vê de longe (ver 7).
@@ -212,15 +213,16 @@
 |---|---|
 | Arrastar | joystick (andar) |
 | Toque rápido | **ataque leve** (arma de fogo carregada atira) |
-| Deslizar para cima | travar a mira no chefe ou mob mais perto (sem nenhum, no boneco ou ponto de coleta) |
-| Deslizar para baixo | destravar a mira |
-| Deslizar para esquerda/direita | **mira travada:** trocar o alvo para o próximo inimigo daquele lado. Mira solta: sem ação |
-| Segurar o toque | recarregar a pistola e o canhão; se não houver nada para recarregar, **ataque pesado** (ver 9.1) |
+| Deslizar para cima | **pular** (~2,2 m; só com os pés no chão; versão 0.20.14, decisão do dono) |
+| Deslizar para baixo no chão | **recarregar** a pistola e o canhão (versão 0.20.14, decisão do dono) |
+| Deslizar para baixo no ar | **mergulho** (ataque aéreo, ver 5.2.1; versão 0.20.14) |
+| Deslizar para esquerda/direita | sem ação (a mira travada saiu na versão 0.20.14) |
+| Segurar o toque | **ataque pesado** (ver 9.1) |
 | Correr (joystick a 60% ou mais) contra uma parede alta por 0,3 s | **escalar** (ver 5.2.1) |
 | No ar, apontar o joystick para uma parede alta encostada | **agarrar e escalar na hora** |
 | Soltar o dedo enquanto escala | **pulo da parede** para trás, virando para o lado oposto |
 | Toque rápido no ar | golpe normal (ou tiro), **caindo bem devagar** enquanto ataca |
-| Segurar o toque no ar | **mergulho** se o último ataque também foi pesado (dois pesados seguidos); senão, **ataque pesado no ar** (versão 0.20.6) |
+| Segurar o toque no ar | **ataque pesado no ar** (o mergulho agora é deslizar para baixo) |
 - **Não se usa item durante a missão** (decisão do dono): as comidas são comidas antes, no HUB (ver 10.2).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
@@ -235,10 +237,11 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **Queda mais lenta** (decisão do dono): gravidade de 14 m/s² (era 25), em `js/terreno.js`. O mergulho do ataque aéreo continua rápido.
 - **Ataque pesado** (segurar o toque, ver 9.1): golpe de baixo para cima que **joga o personagem ~3 m para o alto** e **joga junto os inimigos atingidos** (as seriemas sobem um pouco acima dele e ficam atordoadas até cair; **o chefe é pesado demais e não sobe**). Lá em cima dá para se mover, agarrar uma parede, golpear ou mergulhar.
 - **Golpe no ar** (decisão do dono): o **toque rápido no ar faz o golpe normal** (a sequência de sempre, ou o tiro) e, **enquanto ataca, o personagem cai bem devagar** (no máximo 1,2 m/s). Acertar um inimigo que está no ar faz ele **quicar para cima** e continuar lá: dá para emendar golpes no ar.
-- Levar um golpe na parede: solta e cai. Na parede não dá para atacar e a mira solta.
-- **Dois pesados seguidos = mergulho** (versão 0.20.6, decisão do dono): segurar o toque no ar só mergulha se o **último ataque foi pesado**, sem golpe leve (nem tiro) no meio, **não importa quanto tempo passou** (ex.: pesado no chão que lança + segurar no ar). Pesado, leve, pesado: o segundo pesado vira **ataque pesado no ar**, o mesmo golpe de baixo para cima, mas **sem lançar o personagem**: ele cai devagar como no golpe leve, e os inimigos atingidos só quicam (ficam no ar com ele). Depois de um pesado no ar, segurar de novo mergulha.
-- **Ataque aéreo (mergulho):** **segurar o toque** no ar depois de um pesado (pulo da parede, ataque pesado ou caindo de uma beirada): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, no tipo de dano da arma, para todos no mesmo andar. Fica um instante agachado com a arma no chão, com tremor, "POW!" e uma onda de poeira.
-- **Arma de fogo no ar:** carregada, o toque atira (caindo devagar, como no golpe). O mergulho (segurar) usa a arma como porrete.
+- Levar um golpe na parede: solta e cai. Na parede não dá para atacar.
+- **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe no ar, o pesado no ar, o mergulho e agarrar parede. Escalando, mergulhando ou sendo empurrado não pula.
+- **Dois pesados seguidos = mergulho** (só de 0.20.6 a 0.20.13; na 0.20.14 o mergulho passou para o gesto de deslizar para baixo no ar e segurar no ar é sempre o pesado no ar): segurar o toque no ar só mergulhava se o **último ataque foi pesado**, sem golpe leve (nem tiro) no meio, **não importa quanto tempo passou** (ex.: pesado no chão que lança + segurar no ar). Pesado, leve, pesado: o segundo pesado vira **ataque pesado no ar**, o mesmo golpe de baixo para cima, mas **sem lançar o personagem**: ele cai devagar como no golpe leve, e os inimigos atingidos só quicam (ficam no ar com ele). Depois de um pesado no ar, segurar de novo mergulha.
+- **Ataque aéreo (mergulho):** **deslizar para baixo** no ar (versão 0.20.14; pulo, pulo da parede, ataque pesado ou caindo de uma beirada; corta o golpe que estava no meio): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, no tipo de dano da arma, para todos no mesmo andar. Fica um instante agachado com a arma no chão, com tremor, "POW!" e uma onda de poeira.
+- **Arma de fogo no ar:** carregada, o toque atira (caindo devagar, como no golpe). O mergulho (deslizar para baixo) usa a arma como porrete.
 - **Animações:** agarrar e subir (braços alternando, a perna do outro lado sobe junto, cabeça para cima), subir na beirada (empurra com os braços, joelho sobe, fica em pé), pulo da parede (agacha com os pés na parede, se empurra e voa arqueado com os braços abertos, girando), queda (braços abertos se equilibrando, pernas pedalando), agachadinha ao pousar de alto e o mergulho (arma lá em cima, pernas encolhidas; na batida os braços descem juntos e o corpo agacha). A sombra fica no chão embaixo do corpo.
 - No ar, o corpo pode pousar numa plataforma se estiver quase na altura dela.
 
@@ -246,7 +249,7 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
 - **Toque rápido:** dedo sai antes de 0,24 s e quase sem mover (menos de 12 px).
 - **Segurar:** dedo parado (menos de 12 px) por mais de **0,24 s** (versão 0.20.6, decisão do dono: um pouco mais demorado; antes 0,16 s, 0,25 s e, antes ainda, 0,4 s). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
-- **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa de esquerda/direita (trocar alvo, trocar de lugar no HUB) usa a direção principal.
+- **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa da direção principal (pular, mergulhar e recarregar nas missões; trocar de lugar no HUB) usa a direção principal.
 - **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
 - **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
 - **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de **15 px** (ver 5.0).
@@ -267,7 +270,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Trocar de arma | abriu o Baú de armas (escolher a mão e a arma) |
 | Andar | começo da primeira missão (arrastar, pinça, sem esquiva) |
 | Atacar | primeiro inimigo a menos de 9 m (toque, segurar, arma de fogo, ler a postura, golpe devolve vida) |
-| Mira travada | primeiro golpe que acertou um inimigo |
+| Pular, mergulhar e recarregar | primeiro golpe que acertou um inimigo (deslizar para cima/baixo e o combo; no lugar do tutorial da mira travada, versão 0.20.14) |
 | Ataques no ar | primeira vez no ar depois de um pesado (golpe no ar, pesado no ar, mergulho) |
 | Escalar | primeira vez agarrado numa parede |
 | Corpos | primeiro corpo caído com itens |
@@ -278,8 +281,8 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - **Efeitos das comidas**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da barra de vida, a missão toda. A vida extra aparece na própria barra de vida (ex.: "130 / 130").
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
 - **Sem contador de carne**: a mostra do item ("+1 Carne crua", ver 10.0) já avisa.
-- **Marcador da mira travada**: seta vermelha pulando em cima do inimigo travado.
-- **Números de dano** sobem e somem em cima de quem levou o golpe (traço preto grosso).
+- **Sem números de dano** (versão 0.20.14, decisão do dono) e sem marcador de mira (a mira travada saiu). As marcas dos golpes (corte, furo, "POW!", "BUM!") continuam.
+- **Contador do combo** (versão 0.20.14, decisão do dono): à esquerda, embaixo dos efeitos das comidas, número grande amarelo com "golpes" embaixo e, com bônus, "+10% dano" em laranja. Aparece a partir de 2 acertos seguidos e dá um pulinho a cada acerto. Regras em 9.4.
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. NPCs do HUB
@@ -332,10 +335,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **O chefe só aparece na missão de chefe** (versão 0.20.2, decisão do dono): nas missões de caçada e coleta ele fica escondido e parado (nem a mira trava nele). Cada mapa tem o chefe do bioma e o **gigante do mob** (versão 0.20.6), a missão de chefe mostra só o dela (`idDoChefe`); a exploração mostra os dois (versão 0.20.10: o gigante fica no ponto de mob mais longe do chefe do bioma e do início). Mobs e pontos de coleta aparecem sempre. No **Testar** do editor o chefe aparece.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, trazido pela harpia até o **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono), a pasta **Exploração 🧭** (ver abaixo) e, embaixo, **🧱 Editor de mapa** e **Sair**.
+- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono), a pasta **Exploração** (ver abaixo) e, embaixo, **Editor de mapa** e **Sair**.
   - Pasta trancada **não aparece** até ser liberada (versão 0.20.3, decisão do dono; antes aparecia apagada com 🔒). Dificuldades sem missões (★4 e ★5) também não aparecem.
   - Tocar numa pasta mostra **um cartão por missão** dela e o botão **Voltar** (volta para as pastas).
-- **Missões de exploração** (versão 0.20.9, decisão do dono): ficam na **pasta própria "Exploração 🧭"**, sempre aberta, com uma missão por mapa (**Explorar o Cerrado** e **Explorar a Caatinga**). O jogador fica **livre para explorar**: **sem objetivo**, sem contador e sem a contagem do fim; volta ao HUB pelo botão **Voltar ao HUB**, levando o que coletou. Os **mobs** estão no mapa e **os dois chefes do mapa aparecem** (versão 0.20.10, decisão do dono): o chefe do bioma e o gigante do mob, prontos para lutar (aparecem no minimapa e a mira trava neles); vencê-los não encerra a exploração. Para não ficarem juntos, o **gigante fica no ponto de mob mais longe** do chefe do bioma e do início. A comida do Cozinheiro vale nela. **Não conta** para liberar as pastas de estrelas e nunca fica marcada como completa. Os tutoriais da missão aparecem normalmente. Código: `EXPLORACOES` em `js/missoes.js`.
+- **Missões de exploração** (versão 0.20.9, decisão do dono): ficam na **pasta própria "Exploração"**, sempre aberta, com uma missão por mapa (**Explorar o Cerrado** e **Explorar a Caatinga**). O jogador fica **livre para explorar**: **sem objetivo**, sem contador e sem a contagem do fim; volta ao HUB pelo botão **Voltar ao HUB**, levando o que coletou. Os **mobs** estão no mapa e **os dois chefes do mapa aparecem** (versão 0.20.10, decisão do dono): o chefe do bioma e o gigante do mob, prontos para lutar (aparecem no minimapa e a mira trava neles); vencê-los não encerra a exploração. Para não ficarem juntos, o **gigante fica no ponto de mob mais longe** do chefe do bioma e do início. A comida do Cozinheiro vale nela. **Não conta** para liberar as pastas de estrelas e nunca fica marcada como completa. Os tutoriais da missão aparecem normalmente. Código: `EXPLORACOES` em `js/missoes.js`.
   - O cartão tem um **ícone quadrado no canto esquerdo** com a miniatura 3D do alvo (o Capelobo), o nome da missão e o lugar ("★ Cerrado"). Missão já completa ganha **✓** e borda verde (dá para repetir).
   - Tocar no cartão parte na hora.
 - **Missões atuais** (versão 0.20.2, decisão do dono):
@@ -372,12 +375,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Facão** (1 mão, cortante): a arma inicial.
   - **Espadão** (2 mãos, cortante): um **facão gigante** (etapa 16.11, decisão do dono): lâmina de um fio só que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira.
   - **Martelo-ferradura** (1 mão, contundente; versão 0.20.1, decisão do dono): **mais lento e mais forte que o facão**. Cabo de madeira com anel de latão, cabeça de ferro e uma **ferradura em brasa** da Mula na face que bate. O golpe sai de cima para baixo e demora **45% mais** (~0,32 s em vez de 0,22 s), com dano base **62**.
-  - **Pistola de pederneira** (1 mão): pistola do século XVII, sem baioneta (decisão do dono, etapa 16.9). **Carregada, atacar atira** (perfurante, com ou sem mira travada); **descarregada, dá coronhada** (contundente).
-  - **Canhão** (2 mãos, contundente): canhão de bronze do século XVII **normal, sem cabo** (etapa 16.10, decisão do dono), usado como **tacape gigante**: o personagem segura pela **parte mais fina (perto da boca)** e a culatra pesada é a cabeça do tacape. **Descarregado, ataca como clava**: as duas mãos levam o canhão por cima da cabeça e ele desce na frente. **Carregado** (com ou sem mira), o personagem **abraça o canhão** na frente do peito, com a boca para a frente: o **braço direito abraça** a culatra e a **mão esquerda ajuda a sustentar** por baixo (decisão do dono). Assim, **atacar atira** uma bala de ferro que **explode em área** (2,2 m); o coice empurra o canhão e o tronco para trás. Descarregado, ele volta a ser tacape.
+  - **Pistola de pederneira** (1 mão): pistola do século XVII, sem baioneta (decisão do dono, etapa 16.9). **Carregada, atacar atira** (perfurante); **descarregada, dá coronhada** (contundente).
+  - **Canhão** (2 mãos, contundente): canhão de bronze do século XVII **normal, sem cabo** (etapa 16.10, decisão do dono), usado como **tacape gigante**: o personagem segura pela **parte mais fina (perto da boca)** e a culatra pesada é a cabeça do tacape. **Descarregado, ataca como clava**: as duas mãos levam o canhão por cima da cabeça e ele desce na frente. **Carregado**, o personagem **abraça o canhão** na frente do peito, com a boca para a frente: o **braço direito abraça** a culatra e a **mão esquerda ajuda a sustentar** por baixo (decisão do dono). Assim, **atacar atira** uma bala de ferro que **explode em área** (2,2 m); o coice empurra o canhão e o tronco para trás. Descarregado, ele volta a ser tacape.
 - **Armas de 2 mãos** (espadão e canhão): o golpe tem a **mesma velocidade**. O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina ou a culatra do canhão para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe, o tiro e a recarga**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro. O canhão só fica abraçado durante o tiro.
-- **Tiro** (decisão do dono): a arma **inteira** (quebrada não atira) e **carregada** atira **sem precisar da mira travada**. Com a mira travada, a bala vai no alvo; sem mira, vai **reto para a frente com ajuda na mira**: se houver um inimigo num cone estreito à frente (~20° para cada lado, até 15 m), o personagem vira e a bala vai nele; senão, voa reto 15 m e some (o canhão explode lá). **1 tiro por carga**: depois de atirar, a arma fica descarregada e o toque vira golpe corpo a corpo (coronhada ou clava).
-- **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** recarrega as armas de fogo descarregadas; **se não houver nada para recarregar** (já carregadas ou sem arma de fogo), sai o **ataque pesado**: agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m), mais lento (~0,6 s) e **joga o personagem e os inimigos atingidos ~3 m para o alto** (o chefe não sobe; ver 5.2.1). No ar, segurar o toque faz o pesado no ar, ou o mergulho se o último ataque já foi pesado (5.2.1).
-- **Recarregar:** **segurar o dedo parado na tela** (0,24 s, o gesto "segurar") recarrega **na hora** todas as armas de fogo inteiras descarregadas (decisão do dono: sem barra de tempo). Aviso "Recarregou!". Sem nada para recarregar, o mesmo gesto é o ataque pesado. A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "segure" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
+- **Tiro** (decisão do dono): a arma **carregada** atira; a bala vai **reto para a frente com ajuda na mira**: se houver um inimigo num cone estreito à frente (~20° para cada lado, até 15 m), o personagem vira e a bala vai nele; senão, voa reto 15 m e some (o canhão explode lá). **1 tiro por carga**: depois de atirar, a arma fica descarregada e o toque vira golpe corpo a corpo (coronhada ou clava).
+- **Ataque leve e pesado** (decisão do dono): o **toque rápido é o ataque leve** (a sequência de golpes de sempre, ou o tiro). **Segurar o toque** é o **ataque pesado** (desde a 0.20.14 não recarrega mais): agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** do golpe leve (decisão do dono, antes 2x), alcance um pouco maior (1,6 m), mais lento (~0,6 s) e **joga o personagem e os inimigos atingidos ~3 m para o alto** (o chefe não sobe; ver 5.2.1). No ar, segurar o toque faz o pesado no ar (5.2.1).
+- **Recarregar:** **deslizar para baixo com os pés no chão** (versão 0.20.14, decisão do dono; antes era segurar o dedo) recarrega **na hora** todas as armas de fogo descarregadas (sem barra de tempo). Avisos: "Recarregou!", "Já está carregada" ou "Sem arma de fogo". A missão começa com as armas carregadas. No HUD, embaixo da arma de fogo: bolinha dourada = carregada; "deslize" piscando = descarregada. A bala voa até o alvo; o clarão aparece na boca da arma. Dano do tiro (etapa 16.10, decisão do dono): **pistola 2,5x** o dano da arma (perfurante), **canhão 3x** (contundente, em área).
 - **Animação de recarga** (etapa 16.10, só visual, decisão do dono): a arma já fica carregada na hora; a animação dura ~0,75 s (pistola) ou ~1 s (canhão) e **atacar interrompe** ela. Pistola: fica de cano para cima na frente da barriga e a outra mão soca a vareta pela boca. Canhão: fica em pé no chão, na frente do corpo, a mão direita segura o pescoço e a esquerda soca a carga pela boca.
 - **Modo de teste (etapa 16.10, pedido do dono):** enquanto `MODO_DE_TESTE_COM_TODAS_AS_ARMAS` (em `js/save.js`) estiver ligado, todo save ganha uma arma de cada tipo ao começar a partida. **Desligar antes de publicar.**
 - O personagem **começa o jogo com dois facões comuns** (aço, guarda de latão e cabo de madeira).
@@ -387,7 +390,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - 1 toque = 1 golpe (ou 1 tiro), com **1x o dano base**. Não há carga.
 - O que varia entre as armas: **aparência, mãos, tipo de dano, dano base, raridade** (ver 9.6). A durabilidade saiu do jogo (9.7).
 - **Dano base:** vem da origem da arma (o chefe ou material). Os facões iniciais dão **40**.
-- **Direção:** o golpe sai para onde o personagem está virado. Com a **mira travada**, o personagem se vira para o alvo a cada golpe.
+- **Direção:** o golpe sai para onde o personagem está virado (o tiro vira para o inimigo da ajuda na mira).
 
 ### 9.2 Alternância e sequência de golpes
 - Os facões sempre se revezam entre **direita e esquerda**. Não há outros modos.
@@ -407,13 +410,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - O ritmo da luta fica por conta das animações, e da recarga das armas de fogo.
 - A escalada continua com limite: um **fôlego escondido**, sem barra (ver 5.2.1).
 
-### 9.4 Mira travada e vida
-- **Mira travada (missões):** **deslizar para cima** trava no **chefe ou mob mais perto**; só se não houver nenhum no alcance, trava no **boneco de treino ou ponto de coleta** mais perto (prioridade e alcance: versão 0.19.17, decisão do dono). Alcance de **9 m** para mobs e bonecos, **16 m para o chefe** e **5 m para pontos de coleta** (versão 0.20.2, decisão do dono: antes era 9 m para todos); passando de **alcance + 4 m**, a mira solta sozinha. Deslizar para cima já travado passa para o mais perto (com a mesma prioridade).
-  - **Deslizar para esquerda/direita** troca para o próximo inimigo naquele lado da tela (chefe e mobs antes de bonecos e pontos de coleta).
-  - **Deslizar para baixo** destrava. O desmaio também destrava.
-  - Travado, o personagem **fica sempre de frente para o alvo**, como em Zelda e Dark Souls: o joystick só move. Ele anda de lado (as pernas abrem e cruzam), de costas (passadas ao contrário) ou em volta do alvo, sem tirar os olhos dele. Por isso **os golpes vão sempre na direção do alvo**.
-  - A **câmera enquadra o jogador e o alvo juntos**: olha para o meio dos dois e se afasta conforme a distância entre eles.
-  - A mira solta sozinha se o alvo morrer, sumir ou ficar a mais de 20 m.
+### 9.4 Combo, câmera com chefe e vida
+- **Sem mira travada** (versão 0.20.14, decisão do dono). De 0.16 a 0.20.13, deslizar para cima travava no inimigo mais perto (o corpo ficava de frente para ele e a câmera enquadrava os dois), para os lados trocava de alvo e para baixo soltava.
+- **Câmera com chefe** (versão 0.20.14, decisão do dono): com um chefe da missão de pé a **16 m ou menos**, a câmera **enquadra o personagem e o chefe juntos** (olha para o meio dos dois e se afasta conforme a distância entre eles). Ela só volta a seguir só o personagem quando o chefe passa de **22 m** (folga para não ficar indo e voltando). Com dois chefes (exploração), vale o mais perto.
+- **Combo** (versão 0.20.14, decisão do dono: mostra e dá bônus): cada acerto em **mob, chefe ou boneco** soma 1 (um golpe que pega dois inimigos soma 2; tiro e mergulho contam). **Zera** com **2,5 s sem acertar** ou ao **levar dano**. **Bônus:** a cada **10 golpes seguidos**, **+5% de dano**, até **+25%** (50 golpes). Vale para golpe, pesado, mergulho e tiro, multiplicando junto com o bônus das comidas. Valores no topo de `js/combate.js` (a ajustar testando).
 - **Vida:** 100 de base. **A missão começa com 70% da vida de base** (70), mais a vida da comida, que **começa cheia** (versão 0.20.6, decisão do dono; ex.: com 1 carne, 100 / 130).
   - **Barra:** verde = vida de base; logo depois, em **laranja**, a vida a mais da comida. **O dano gasta a parte laranja primeiro.**
   - **Golpe devolve vida** (versão 0.20.6, decisão do dono): cada golpe (ou tiro) que acerta um **mob ou chefe** devolve **5% do dano** (ex.: golpe de 40 = +2). Bonecos, pontos de coleta, árvores e corpos não devolvem. A cura enche primeiro o verde e depois o laranja, até a vida máxima.
@@ -480,7 +480,6 @@ Cada arma bate com um tipo de dano. Cada tipo tem **um efeito próprio** e os in
 - **Modelos bem simples** (versão 0.19.5, `js/modelosDosItens.js`): Carne crua = coxa com osso; Sucata = porca sextavada; Erva de agilidade = uma folha; Cogumelo de força = chapéu e pé; Garra do Capelobo = garra curva. Os mesmos modelos aparecem na mostra do item e nas miniaturas dos menus.
 
 - **Como coletar:** bater no ponto de coleta. **Um golpe basta** (etapa 16.11, decisão do dono): ele treme, some e o material vai **direto para a coleta** (o personagem mostra o item, ver 10.0). Os pontos voltam toda vez que o jogador entra no mapa.
-- Os pontos de coleta **também entram na mira travada** (decisão do dono), como os inimigos: a seta aparece em cima deles e a mira solta quando o ponto some. O golpe vale igual.
 - **Onde (etapa 18):** 12 pontos espalhados pelo mapa do Cerrado (13.1.1): alguns em cima das plataformas (D3 e o 2º andar de A1) e na arena debaixo da terra. O mapa de teste (Treino) ainda tem 6 pontos.
 - O material pego vai para o **inventário** ao voltar ao HUB (e se perde no desmaio), como a carne.
 - Visualizador: `index.html?visualizar=materiais` (pontos atrás, itens na frente).
@@ -780,10 +779,10 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
   - **Desempenho:** o chão, a rocha e o ferro (e o contorno) são cortados em **pedaços de 32 × 32 m**; o jogo só desenha os pedaços que a câmera vê (o que está atrás dela ou além do fim da câmera, 60 m, fica de fora).
 - **Mapas 1,5 vez maiores (só na versão 0.20.12, decisão do dono; na 0.20.13 o dono pediu 128 × 128 de novo e os desenhos foram refeitos menores, no mesmo estilo, com 12 mobs):** Cerrado e Caatinga passaram para **192 × 192** (área 2,25 vezes maior), **desenhados de novo** (não ampliados: esticar 1,5 vez entortaria rampas e beiradas). Têm mais elementos: rios no chão e **no alto**, **colinas**, **chapadas altas** e **cachoeiras**, e 1,5 vez mais mobs (18). Cópias do editor feitas nos desenhos anteriores ficam guardadas, mas o jogo usa o desenho novo ("Voltar ao original" também). O zoom mínimo do editor baixou para 1,5 pixel por quadradinho (o mapa inteiro cabe na tela).
   - **Desempenho:** além do chão, agora também a **água** (lagos, rios e mar), as **árvores e mandacarus** e a **decoração** (pedras, capim, cipós) são cortados em **pedaços de 32 m**, cada um com a sua "bolha"; o jogo só desenha os que a câmera vê. Antes a água e as árvores do mapa inteiro eram desenhadas a cada quadro. No navegador de teste, o mapa novo ficou mais leve que o antigo (no mesmo tipo de lugar).
-- **Editor de mapa** (decisão do dono: editar pelo celular, dentro do jogo): no **Quadro de missões → 🧱 Editor de mapa**.
+- **Editor de mapa** (decisão do dono: editar pelo celular, dentro do jogo): no **Quadro de missões → Editor de mapa**.
   - Vista de cima com o quadriculado e linhas mais grossas nos 16 quadrantes. O toque cai exatamente no quadradinho debaixo do dedo, mesmo quando o painel muda de tamanho (troca de aba). Duas abas embaixo:
-    - **🧱 Blocos:** escolhe o bloco e passa o dedo para pintar (o botão do pincel troca entre 1×1, 2×2 e 3×3). Tocar de novo na **Plataforma** sobe o nível (1 → 9 → 1); a **Água no alto** (versão 0.20.12) funciona igual (tocar de novo sobe o nível). Tocar de novo na **Rampa** gira a seta.
-    - **📍 Pontos:** toca num quadradinho para pôr o ponto escolhido. **Apagar** tira o ponto **mais perto do dedo** (raio de ~2 quadradinhos, maior quando o mapa está afastado); dá para **passar o dedo** apagando vários (menos o início, o Capelobo e a última seriema).
+    - **Blocos:** escolhe o bloco e passa o dedo para pintar (o botão do pincel troca entre 1×1, 2×2 e 3×3). Tocar de novo na **Plataforma** sobe o nível (1 → 9 → 1); a **Água no alto** (versão 0.20.12) funciona igual (tocar de novo sobe o nível). Tocar de novo na **Rampa** gira a seta.
+    - **Pontos:** toca num quadradinho para pôr o ponto escolhido. **Apagar** tira o ponto **mais perto do dedo** (raio de ~2 quadradinhos, maior quando o mapa está afastado); dá para **passar o dedo** apagando vários (menos o início, o Capelobo e a última seriema).
   - Dois dedos arrastam e dão zoom; o modo **Mover** faz um dedo só arrastar.
   - **Desfazer** (até 40 mudanças), **Testar** (entra no mapa sem objetivo; o botão vira "Voltar ao editor").
   - **⋯**: copiar o texto do mapa (para colar no GitHub ou mandar), colar um texto e **voltar ao original**. O texto tem as 64 linhas e, depois de `pontos:`, um ponto por linha (`seriema 40 59`). Colar um texto sem uma das partes mantém a parte atual. Partes `texturas:` de textos antigos são ignoradas.
@@ -831,7 +830,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 - **Sombra** (decisão do dono, essencial para pular entre plataformas): a sombra redonda do jogador fica **no chão embaixo dele**, também no ar e caindo de um andar. Quanto mais alto, menor e mais clara.
 - **Pontos de jogo** guardam o andar: `[tipo, coluna, linha, andar]` (sem andar = andar 0). Num andar de cima, o ponto fica no topo do bloco daquele andar (ou no que houver embaixo, se ali for vazio). O Capelobo só pode ficar no andar 0.
 - **Editor de mapa:** uma barra nova embaixo dos botões de cima:
-  - **🗺** troca o mapa editado (**Cerrado** ou **Caatinga**; o Treino vertical saiu na versão 0.20.2).
+  - O botão **Mapa: …** troca o mapa editado (**Cerrado** ou **Caatinga**; o Treino vertical saiu na versão 0.20.2).
   - **▼ ▲** trocam de andar; no andar mais alto o ▲ vira **＋** e cria um andar novo 3 m acima do último (até o andar 3). Mapas antigos com mais andares perdem os de cima, e os pontos deles descem para o andar 0.
   - **−1m / +1m** mudam a base do andar escolhido.
   - **⋯ → Apagar este andar** apaga o andar (dá para desfazer); os pontos obrigatórios dele descem para o andar 0.
@@ -865,7 +864,7 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
   - **tufos de capim** em manchas no chão plano (não embaixo de laje);
   - **cipós e raízes** pendurados em parte das paredes de 2 m ou mais (as que se escalam);
   - **árvores:** só as que o dono põe no editor (13.1.1). As árvores 3D automáticas saíram (versão 0.19.12).
-- **Detalhes configuráveis (versão 0.19.12):** no editor de mapa, **⋯ → 🌿 Detalhes do relevo**. Cada detalhe automático tem uma porcentagem (0% a 200%, de 10 em 10; 100% = o normal), guardada no celular para cada mapa: **capim, pedras, cipós, rocha torta, beirada saliente, pontas embaixo das plataformas, manchas de terra e manchas de areia**. "Tudo em 100%" volta ao normal. Vale ao testar ou entrar na missão (`js/detalhesDoRelevo.js`).
+- **Detalhes configuráveis (versão 0.19.12):** no editor de mapa, **⋯ → Detalhes do relevo**. Cada detalhe automático tem uma porcentagem (0% a 200%, de 10 em 10; 100% = o normal), guardada no celular para cada mapa: **capim, pedras, cipós, rocha torta, beirada saliente, pontas embaixo das plataformas, manchas de terra e manchas de areia**. "Tudo em 100%" volta ao normal. Vale ao testar ou entrar na missão (`js/detalhesDoRelevo.js`).
 - **Desempenho:** o terreno são 3 malhas (chão, rocha, ferro) mais as 2 da água (lagos e mar, um material só) + contorno da rocha e do ferro; cada tipo de decoração é uma peça instanciada (um pedido de desenho para todas as cópias). Quadradinho plano longe da rocha usa 2 triângulos em vez de 8 (o Cerrado inteiro fica em ~45 mil triângulos na cena toda).
 
 - **Água no alto e cachoeiras (versão 0.20.12, decisão do dono):** os blocos `A` a `I` são água rasa em cima de plataformas. Cada lugar tem o seu **nível de água** (`medirNivelDaAgua` em `js/gradeDoMapa.js`): a água do chão fica no nível de sempre e a do alto, na altura da plataforma dela; a margem e o fundo da água no alto são desenhados como os da água do chão.

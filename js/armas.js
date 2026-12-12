@@ -1,9 +1,9 @@
 // Armas (GDD 9.1 e 11). Antes eram as próprias mãos; hoje são:
 // - facões (1 mão, cortante); espadão (2 mãos, cortante);
 // - martelo-ferradura (1 mão, contundente): mais lento e mais forte que o facão (versão 0.20.1);
-// - pistola de pederneira (1 mão): sem mira, coronhada (contundente); com a mira travada, ATIRA (perfurante);
-// - canhão-tacape (2 mãos): sem mira, golpe de clava gigante (contundente); com a mira travada, ATIRA
-//   uma bala que acerta em área. As duas dão 1 tiro e precisam ser recarregadas (segurar o toque).
+// - pistola de pederneira (1 mão): carregada, ATIRA (perfurante); descarregada, coronhada (contundente);
+// - canhão-tacape (2 mãos): carregado, ATIRA uma bala que acerta em área; descarregado, golpe de
+//   clava gigante (contundente). As duas dão 1 tiro e são recarregadas deslizando para baixo.
 // - Cada arma é UMA só (vai numa mão de cada vez; as de 2 mãos ocupam as duas), com raridade,
 //   nível de melhoria. Armas não gastam nem quebram (a durabilidade saiu na versão 0.20.13,
 //   decisão do dono).
@@ -38,7 +38,7 @@ export const TIPOS_DE_DANO = {
 // o Ferreiro precisa para forjar (null = não se forja). parteComum / parteRara: partes do chefe
 // usadas nas melhorias. maos: 1 ou 2. tipoDeDano: do golpe.
 // (as de 2 mãos gastam mais; a velocidade é a mesma, decisão do dono).
-// tiro (só armas de fogo, com a mira travada): dano (multiplica o da arma), tipoDeDano, velocidade da bala, raio da área (0 = um alvo) e distância da boca do cano até o
+// tiro (só armas de fogo, carregadas): dano (multiplica o da arma), tipoDeDano, velocidade da bala, raio da área (0 = um alvo) e distância da boca do cano até o
 // corpo (de onde a bala sai). 1 tiro por carga (decisão do dono).
 // golpe: 'corte', 'coronhada', 'martelada' (de cima para baixo, como a coronhada) ou 'clava'
 // (as duas mãos por cima da cabeça).

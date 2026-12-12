@@ -29,8 +29,8 @@
     </div>
     <!-- Minimapa visto de cima, à direita da barra de vida (minimapa.js) -->
     <canvas id="minimapa" hidden></canvas>
-    <!-- Marcador em cima do inimigo da mira travada -->
-    <div id="marcadorDaMira" hidden></div>
+    <!-- Contador do combo (acertos seguidos) e o bônus de dano dele -->
+    <div id="contadorDoCombo" hidden><span id="numeroDoCombo"></span><span class="rotuloDoCombo">golpes</span><span id="bonusDoCombo"></span></div>
     <!-- Objetivo da missão (ex.: "Seriemas 1/3"): aparece quando muda e some esmaecendo -->
     <div id="objetivoDaMissao" hidden></div>
     <div id="avisoDeVitoria" hidden></div>
@@ -40,11 +40,11 @@
     <button type="button" id="botaoVoltarNoFimDaMissao" hidden>Voltar ao HUB</button>
     <button type="button" id="botaoVoltarAoHub">Voltar ao HUB</button>
     <!-- Efeitos dos itens consumidos no HUB (valem a missão toda) -->
-    <!-- Armas equipadas e a durabilidade delas (GDD 9.7) -->
+    <!-- Armas equipadas e a carga das armas de fogo -->
     <div id="armasNoHud"></div>
     <div id="buffsAtivos"><span id="buffDeDano" hidden></span><span id="buffDeVelocidade" hidden></span></div>
   </div>
-  <!-- Números de dano subindo em cima de quem levou o golpe -->
+  <!-- Marcas dos golpes (corte, furo, POW) em cima de quem levou -->
   <div id="numerosDeDano"></div>
 
   <!-- Efeitos dos itens consumidos com o Cozinheiro, que valem a próxima missão (GDD 10.2) -->

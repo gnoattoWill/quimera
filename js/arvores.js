@@ -268,7 +268,6 @@ export function criarArvores(cena, grade, lugares) {
       giro: new THREE.Quaternion().setFromAxisAngle(PARA_CIMA, sorteio * 37.7),
       raio: 0.5, // meio quadradinho: o golpe alcança a beira da coluna
       alturaDoNumero: medidas.alturaDoNumero,
-      naoTravaAMira: true, // a mira travada não pega árvore (só inimigos)
       podeSerAcertado: true,
       golpesQueFaltam: GOLPES_PARA_DERRUBAR,
       tempoDaTremida: 0,

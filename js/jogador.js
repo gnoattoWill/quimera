@@ -53,9 +53,7 @@ export function vestirJogador(jogador, aparencia, armasEquipadas = null) {
 // Move o jogador conforme o joystick. A câmera não gira, então
 // "para cima na tela" é sempre "para frente no mundo" (z negativo).
 // multiplicadorDeVelocidade: menor que 1 deixa o jogador mais lento (ex.: golpeando)
-// alvoTravado (opcional, mira travada): o corpo fica sempre de frente para ele, como em
-// Zelda e Dark Souls; o joystick só move (de lado, de costas ou em volta do alvo).
-export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos, multiplicadorDeVelocidade = 1, alvoTravado = null) {
+export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos, multiplicadorDeVelocidade = 1) {
   const posicao = jogador.modelo.position;
   const intensidade = Math.min(Math.hypot(joystick.direcaoX, joystick.direcaoY), 1);
   const estaAndando = intensidade > 0;
@@ -66,26 +64,15 @@ export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limit
     posicao.z += joystick.direcaoY * passo;
   }
 
-  const estaTravado = alvoTravado && Math.hypot(alvoTravado.x - posicao.x, alvoTravado.z - posicao.z) > 0.01;
-  if (estaTravado) {
-    virarCorpoPara(jogador, Math.atan2(alvoTravado.x - posicao.x, alvoTravado.z - posicao.z), segundosDesdeUltimoQuadro);
-  } else if (estaAndando) {
+  if (estaAndando) {
     virarCorpoPara(jogador, Math.atan2(joystick.direcaoX, joystick.direcaoY), segundosDesdeUltimoQuadro);
   } else {
     jogador.velocidadeDeGiro = 0;
   }
 
-  // Para onde o corpo anda em relação a onde ele olha (só muda algo com a mira travada):
-  // frente 1 = para a frente, -1 = de costas; lado ±1 = de lado
+  // Para onde o corpo anda em relação a onde ele olha: sem mira travada, sempre para a frente
   direcaoDoPasso.frente = 1;
   direcaoDoPasso.lado = 0;
-  if (estaTravado && estaAndando) {
-    const comprimento = Math.hypot(joystick.direcaoX, joystick.direcaoY);
-    const senoDoCorpo = Math.sin(jogador.anguloDoCorpo);
-    const cossenoDoCorpo = Math.cos(jogador.anguloDoCorpo);
-    direcaoDoPasso.frente = (joystick.direcaoX * senoDoCorpo + joystick.direcaoY * cossenoDoCorpo) / comprimento;
-    direcaoDoPasso.lado = (joystick.direcaoX * cossenoDoCorpo - joystick.direcaoY * senoDoCorpo) / comprimento;
-  }
 
   // Pulo da parede: o corpo continua indo para longe dela até pousar (escalada.js)
   const escalada = jogador.escalada;

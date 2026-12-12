@@ -531,21 +531,33 @@ html, body {
   color: #0c0610;
 }
 
-/* Mira travada: seta vermelha girando em cima do alvo */
-#marcadorDaMira {
+/* Contador do combo (versão 0.20.14): número grande à esquerda, embaixo dos efeitos dos itens */
+#contadorDoCombo {
   position: absolute;
-  width: 0;
-  height: 0;
-  border-left: 14px solid transparent;
-  border-right: 14px solid transparent;
-  border-top: 20px solid #ff3d3d;
-  filter: drop-shadow(0 0 0 #0c0610) drop-shadow(2px 2px 0 #0c0610);
-  transform: translate(-50%, -100%);
-  animation: pularMarcador 0.5s ease-in-out infinite alternate;
+  top: calc(env(safe-area-inset-top) + 112px);
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+  color: #ffd23a;
+  font-family: sans-serif;
+  -webkit-text-stroke: 3px #0c0610;
+  paint-order: stroke fill;
+  transform-origin: left center;
 }
 
-@keyframes pularMarcador {
-  to { margin-top: -8px; }
+#contadorDoCombo[hidden] { display: none; }
+#numeroDoCombo { font-size: 40px; font-weight: 900; line-height: 1; }
+.rotuloDoCombo { font-size: 16px; font-weight: bold; color: #fff4d6; }
+#bonusDoCombo { font-size: 14px; font-weight: bold; color: #ff8a2a; }
+
+/* A cada golpe o contador dá um pulinho */
+#contadorDoCombo.pulinho { animation: pulinhoDoCombo 0.18s ease-out; }
+
+@keyframes pulinhoDoCombo {
+  from { transform: scale(1.35); }
+  to { transform: scale(1); }
 }
 
 /* Minimapa: quadrado à direita da barra de vida */
@@ -658,29 +670,11 @@ html, body {
   from { transform: scale(2.2); opacity: 0; }
 }
 
-.numeroDeDano.dano-carne { font-size: 20px; color: #ffb0c0; }
-
-.numeroDeDano.dano-errou { font-size: 24px; color: #b0a8c0; font-style: italic; }
-
+/* Camada das marcas dos golpes (corte, furo, POW, BUM) */
 #numerosDeDano {
   position: fixed;
   inset: 0;
   pointer-events: none;
-}
-
-.numeroDeDano {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font: bold 26px sans-serif;
-  color: #fff4d6;
-  -webkit-text-stroke: 3px #0c0610;
-  paint-order: stroke fill;
-  animation: subirNumeroDeDano 0.8s ease-out forwards;
-}
-
-@keyframes subirNumeroDeDano {
-  from { margin-top: 0; opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
-  to { margin-top: -50px; opacity: 0; transform: translate(-50%, -50%) scale(1); }
 }
 
 /* ---------- HUB em lugares ---------- */
