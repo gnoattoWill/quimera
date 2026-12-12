@@ -25,7 +25,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.20.17';
+const VERSAO_DO_JOGO = 'versão 0.20.18';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;

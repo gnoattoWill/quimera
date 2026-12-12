@@ -72,6 +72,37 @@ export function criarMapaDeTeste() {
   };
 }
 
+// ---------- Arena de treino de combos (versão 0.20.18, decisão do dono) ----------
+// Arena redonda e lisa, só com um boneco no meio: sem mobs, armadilha nem coleta (GDD 13).
+const TAMANHO_DA_ARENA = 18;
+
+export function criarArenaDeTreino() {
+  const cena = criarCenaDoMapa({ corDoCeu: COR_DO_HORIZONTE_DO_CERRADO, inicioDaNeblina: INICIO_DA_NEBLINA_DO_MAPA, fimDaNeblina: FIM_DA_NEBLINA_DO_MAPA });
+  cena.add(criarChao(TAMANHO_DA_ARENA, 2, 0x8a6a3a, 0x6a4a2a));
+  adicionarAguaEmVolta(cena, TAMANHO_DA_ARENA);
+  adicionarCeuDeCores(cena, 'cerrado');
+  const obstaculos = [];
+  // Pedras só na beirada, para marcar a arena
+  adicionarPedras(cena, obstaculos, [[-7, -7, 1], [7, -7, 1.1], [-7.5, 6.5, 0.9], [7.5, 6.5, 1]]);
+  const boneco = criarBonecoDeTreino(0, -1.5);
+  cena.add(boneco.grupo);
+  obstaculos.push({ x: 0, z: -1.5, raio: 0.45 });
+  return {
+    cena,
+    obstaculos,
+    limite: TAMANHO_DA_ARENA / 2 - 1,
+    posicaoInicial: { x: 0, z: 2.5 },
+    anguloInicial: Math.PI, // olhando para o boneco
+    inicioDaNeblina: INICIO_DA_NEBLINA_DO_MAPA,
+    fimDaNeblina: FIM_DA_NEBLINA_DO_MAPA,
+    bonecos: [boneco],
+    armadilhas: [],
+    mobsDoMapa: criarMobsDoMapa(cena, [], OPCOES_DO_MAPA),
+    pontosDeColeta: criarPontosDeColeta(cena, obstaculos, [], OPCOES_DO_MAPA),
+    chefe: null,
+  };
+}
+
 // ---------- Boneco de treino ----------
 // Poste de madeira com um saco de pano no lugar do corpo e da cabeça e uma trave de braços.
 // Ao levar golpe, balança (como uma mola) e dá um "pulinho" de tamanho.
@@ -130,6 +161,12 @@ function criarBonecoDeTreino(x, z) {
       this.aoLevarGolpe?.(dano, this);
     },
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
+    // Treino de combos: botão de reiniciar o boneco (para de balançar na hora)
+    reiniciar() {
+      Object.assign(balanco, { anguloX: 0, anguloZ: 0, velocidadeX: 0, velocidadeZ: 0, pulinho: 0 });
+      corpo.rotation.set(0, 0, 0);
+      corpo.scale.setScalar(1);
+    },
     atualizar(segundosDesdeUltimoQuadro) {
       // Mola amortecida: volta para o lugar balançando
       balanco.velocidadeX += (-RIGIDEZ_DO_BALANCO * balanco.anguloX - AMORTECIMENTO_DO_BALANCO * balanco.velocidadeX) * segundosDesdeUltimoQuadro;

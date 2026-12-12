@@ -19,7 +19,7 @@ import {
   descreverArma,
 } from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, EXPLORACOES, escreverEstrelas, estaLiberada } from './missoes.js';
+import { DIFICULDADES, EXPLORACOES, TREINO_DE_COMBOS, escreverEstrelas, estaLiberada } from './missoes.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois de escrito
@@ -472,6 +472,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     });
     // Exploração (versão 0.20.9): pasta sempre aberta, sem estrelas
     botoes.push(criarBotao('Exploração', mostrarPastaDeExploracao));
+    botoes.push(criarBotao('Treino de combos', () => partirParaAMissao(TREINO_DE_COMBOS)));
     botoes.push(criarBotao('Editor de mapa', () => {
       fechar();
       aoAbrirEditorDeMapa();

@@ -150,3 +150,27 @@ export function criarMaquinaDeCombos(arvore = ARVORE_DE_COMBOS, eventos = {}) {
 
   return maquina;
 }
+
+// Rotas nomeadas (para o painel do treino): a sequência de nós a partir do parado
+export const ROTAS_DE_COMBOS = [
+  { nome: 'Base', nos: ['base1', 'base2', 'base3', 'base4'] },
+  { nome: 'Veloz', nos: ['base1', 'base2', 'veloz1', 'veloz2', 'veloz3'] },
+  { nome: 'Finalizador', nos: ['base1', 'base2', 'finalizador'] },
+  { nome: 'Avanço', nos: ['base1', 'avanco1', 'avanco2'] },
+  { nome: 'Quebra-guarda', nos: ['quebraGuarda1', 'quebraGuarda2', 'quebraGuarda3'] },
+  { nome: 'Aéreo', nos: ['base1', 'base2', 'lancador', 'mergulhoEmArea'] },
+  { nome: 'Flutuante', nos: ['pulo', 'aereo1', 'aereo2', 'descidaDiagonal'] },
+  { nome: 'Aterrissagem', nos: ['mergulho', 'corteAscendente'] },
+  { nome: 'Esquiva', nos: ['deslize', 'corteRasteiro', 'recuperacao'] },
+  { nome: 'Roda', nos: ['pulo', 'roda'] },
+];
+
+// Input de cada passo da rota (a chave da transição: 'TAP', 'TAP_RAPIDO', 'DOWN_AR'...)
+export function listarInputsDaRota(rota, arvore = ARVORE_DE_COMBOS) {
+  let anterior = arvore.parado;
+  return rota.nos.map((id) => {
+    const chave = Object.keys(anterior.transicoes).find((nome) => anterior.transicoes[nome] === id);
+    anterior = arvore[id];
+    return chave;
+  });
+}

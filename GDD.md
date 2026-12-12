@@ -433,6 +433,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Grafo de nós em `js/arvoreDeCombos.js`, só dados. Cada nó: animação, hitbox (ângulo e alcance), dano (x o da arma), impulso, tempos (impactos, quando aceita o próximo, janela) e transições por input (**TAP, HOLD, UP, DOWN**; variantes `_RAPIDO` = TAP cedo, `_AR`/`_CHAO`).
 - **Buffer de input de 0,25 s**: o input apertado antes da hora espera e vale assim que o golpe permite. **Reset para parado** quando a janela acaba ou quando o input não tem transição (aí ele começa uma rota nova a partir do parado).
 - **Rotas:** 1 Base TAP×4 · 2 Veloz (TAP cedo no 2º golpe) TAP×3 · 3 Finalizador TAP TAP HOLD (empurrão) · 4 Avanço TAP HOLD TAP · 5 Quebra-guarda HOLD TAP TAP · 6 Aéreo TAP TAP UP (lança o alvo) DOWN (mergulho em área) · 7 Flutuante UP TAP TAP DOWN (diagonal) · 8 Aterrissagem DOWN no ar, HOLD ao pousar · 9 Esquiva DOWN no chão (deslize) TAP TAP · 10 Roda UP HOLD.
+- **Treino de combos** (versão 0.20.18, decisão do dono): botão **Treino de combos** no Quadro de missões (embaixo de Exploração). Leva à **arena de treino** (`criarArenaDeTreino` em `js/mapaDeTeste.js`): arena redonda e lisa numa ilha, com **um boneco** no meio e nada mais (sem mobs, armadilha ou coleta). Painel limpo (`js/painelDeTreino.js`), só nessa arena:
+  - **Histórico** dos últimos 6 gestos, embaixo no meio, em fichinhas redondas sem emoji: TAP •, HOLD ◉ (laranja), UP ↑ (azul), DOWN ↓ (rosa); o mais novo fica maior.
+  - **Rotas** à esquerda, com o botão **Rotas +/−**. Recolhida, mostra só as rotas que batem com o que foi feito; aberta, as 10. Os passos feitos ficam claros, o **passo atual** amarelo e a rota terminada fica **verde** por 1,2 s. TAP cedo (rota Veloz) tem a borda tracejada.
+  - **Dano** somado no boneco e botão **Reiniciar boneco** à direita (para o balanço, zera o dano, o combo e a rota).
+  - A árvore roda **em paralelo** ao combate: lê os gestos para acender as rotas, mas os golpes na tela ainda são os do combate atual. No treino, o aviso da recarga não aparece.
 - **[A DEFINIR] ao ligar no combate:** DOWN no chão hoje recarrega (vira deslize?) e 5 DOWN seguidos abrem a volta ao HUB; segurar hoje é o pesado.
 
 ### 9.5 Efeitos de status
