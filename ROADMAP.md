@@ -50,7 +50,7 @@
   - [ ] Combos com F (toque) e S (segurar), em 4 partes (decisão do dono; GDD 5.2, 5.2.1, 9.1 e 9.2):
     - [x] Parte 1 (versão 0.20.22): regras gerais (janela de 0,35 s, toque guardado, dano no instante do golpe, finalizadores, passinho), tabela `COMBOS`, combos dos facões no chão e visualizador `?visualizar=combos`.
     - [x] Parte 2 (versão 0.20.23): combos dos facões no ar (F F F com giro, F S "Cruz descendente" caindo rápido) e botão "No ar" no visualizador.
-    - [ ] Parte 3: combos do espadão (chão e ar).
+    - [x] Parte 3 (versão 0.20.24): combos do espadão (F F F "Giro de 360°", F S "Estocada longa", S S "Corte vertical"; no ar F F e S "Queda de lâmina", que vira mergulho).
     - [ ] Parte 4: combos do martelo-ferradura e missão tutorial dos combos.
 
 ## Arte e publicação

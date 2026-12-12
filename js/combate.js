@@ -217,7 +217,7 @@ function atacarNoAr(combate, jogador) {
   // Desce reto: o impulso do pulo da parede acaba aqui
   jogador.escalada.impulsoX = 0;
   jogador.escalada.impulsoZ = 0;
-  acelerarAQueda(jogador.modelo.position, ATAQUE_AEREO.velocidadeDoMergulho);
+  cairRapido(combate, jogador.modelo.position, ATAQUE_AEREO.velocidadeDoMergulho);
 }
 
 // Começa o próximo passo do combo com a entrada ('F' ou 'S'). Quem escolhe a lista é a arma da
@@ -385,7 +385,7 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
     const distancia = (passo.avanco / (passo.golpe - passo.preparo)) * segundosDoGolpe;
     moverPara(posicao, Math.sin(golpe.angulo), Math.cos(golpe.angulo), distancia, limiteDoMapa, obstaculos);
   } else {
-    const poseSegurada = passo.ehFinal ? POSE_SEGURADA_NO_FINAL : POSE_SEGURADA_NORMAL;
+    const poseSegurada = passo.poseSegurada ?? (passo.ehFinal ? POSE_SEGURADA_NO_FINAL : POSE_SEGURADA_NORMAL);
     const volta = Math.max(0, (golpe.tempo - passo.golpe - poseSegurada) / Math.max(0.01, passo.duracao - passo.golpe - poseSegurada));
     recuo = 0;
     extensao = 1 - volta * volta;
@@ -397,6 +397,13 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
     acertarOuErrar(combate, jogador, alvos, passo.mao === 'duas' ? combate.maos.direita.arma : golpe.arma, passo);
+    // Queda de lâmina (espadão no ar): o corte vira o mergulho na hora
+    if (passo.viraMergulho) {
+      interromperCombo(combate);
+      combate.maoDaVez = 'direita';
+      atacarNoAr(combate, jogador);
+      return;
+    }
   }
   if (golpe.tempo >= passo.duracao) terminarGolpe(combate, jogador);
 }
@@ -418,8 +425,8 @@ function atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos
   const partes = jogador.juntas;
   ataque.tempo += segundosDesdeUltimoQuadro;
   if (ataque.tempoNoChao < 0) {
-    if (estaNoAr(posicao)) {
-      acelerarAQueda(posicao, ATAQUE_AEREO.velocidadeDoMergulho);
+    if (estaNoArNoCombate(combate, posicao)) {
+      cairRapido(combate, posicao, ATAQUE_AEREO.velocidadeDoMergulho);
       aplicarPoseDeMergulho(partes, Math.min(1, ataque.tempo / ATAQUE_AEREO.levantada), 0);
       return;
     }
