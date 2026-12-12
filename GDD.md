@@ -429,6 +429,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - A tela **escurece** com **"DESMAIOU..."** em vermelho.
   - Ele **acorda no próprio tanque** do HUB com a mesma cena do despertar (vidro descendo, água vazando) e aparece o aviso "Desmaiou! Perdeu o que coletou".
 
+### 9.4.1 Árvore de combos (versão 0.20.17, decisão do dono; ainda não ligada ao combate)
+- Grafo de nós em `js/arvoreDeCombos.js`, só dados. Cada nó: animação, hitbox (ângulo e alcance), dano (x o da arma), impulso, tempos (impactos, quando aceita o próximo, janela) e transições por input (**TAP, HOLD, UP, DOWN**; variantes `_RAPIDO` = TAP cedo, `_AR`/`_CHAO`).
+- **Buffer de input de 0,25 s**: o input apertado antes da hora espera e vale assim que o golpe permite. **Reset para parado** quando a janela acaba ou quando o input não tem transição (aí ele começa uma rota nova a partir do parado).
+- **Rotas:** 1 Base TAP×4 · 2 Veloz (TAP cedo no 2º golpe) TAP×3 · 3 Finalizador TAP TAP HOLD (empurrão) · 4 Avanço TAP HOLD TAP · 5 Quebra-guarda HOLD TAP TAP · 6 Aéreo TAP TAP UP (lança o alvo) DOWN (mergulho em área) · 7 Flutuante UP TAP TAP DOWN (diagonal) · 8 Aterrissagem DOWN no ar, HOLD ao pousar · 9 Esquiva DOWN no chão (deslize) TAP TAP · 10 Roda UP HOLD.
+- **[A DEFINIR] ao ligar no combate:** DOWN no chão hoje recarrega (vira deslize?) e 5 DOWN seguidos abrem a volta ao HUB; segurar hoje é o pesado.
+
 ### 9.5 Efeitos de status
 - **Removidos** (decisão do dono, versão 0.19.7): sem fogo, veneno, paralisia nem sangramento. Todo dano é na hora. O Capelobo e o Facão do Capelobo não envenenam mais, e a Erva de agilidade não protege mais contra veneno. `js/status.js` e as bolhas de veneno foram apagados.
 
