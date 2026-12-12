@@ -52,6 +52,7 @@ const RAPIDEZ_DOS_GOLPES = 1.35;
 export const JANELA_DO_COMBO = 0.35; // segundos depois do golpe para o próximo F/S continuar o combo
 const POSE_SEGURADA_NO_FINAL = 0.22; // segundos com a pose final parada nos finalizadores
 const POSE_SEGURADA_NORMAL = 0.03;
+const PROPORCAO_DA_BATIDA_PARADA = 0.35; // parte da batida do mergulho com a pancada parada no chão
 const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // área 'leque': 80° para cada lado = 160° na frente (versão 0.20.20)
 
 // Ataque aéreo: mergulho reto para baixo e pancada em área ao pousar
@@ -178,6 +179,7 @@ export function tentarAtaquePesado(combate, jogador) {
 // Golpeando: guarda a entrada para sair no fim do golpe. Parado: começa o passo na hora.
 function receberEntradaDoCombo(combate, jogador, entrada) {
   if (!combate.estaEmModoDeAtaque) return;
+  if (estaLevantandoDoMergulho(combate)) encerrarAtaqueAereo(combate); // corta o fim do mergulho
   if (combate.bracosOcupados || combate.ataqueAereo) return; // escalando ou já mergulhando
   if (combate.golpe) {
     combate.temToqueGuardado = entrada;
@@ -204,6 +206,7 @@ export function tentarMergulho(combate, jogador) {
 
 // Deslizar para cima: pulo (só com os pés no chão). Devolve true se pulou.
 export function tentarPular(combate, jogador) {
+  if (estaLevantandoDoMergulho(combate) && !estaNoAr(jogador.modelo.position)) encerrarAtaqueAereo(combate);
   if (combate.bracosOcupados || combate.ataqueAereo || combate.empurrao) return false;
   if (estaNoAr(jogador.modelo.position)) return false;
   interromperCombo(combate); // pular corta o golpe e o combo
@@ -414,7 +417,39 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
       return;
     }
   }
-  if (golpe.tempo >= passo.duracao) terminarGolpe(combate, jogador);
+  // Responsivo (versão 0.20.29, decisão do dono): com o próximo toque guardado, o golpe não espera
+  // a volta da pose: o próximo passo sai logo depois do acerto
+  if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && estaNaRecuperacao(golpe))) terminarGolpe(combate, jogador);
+}
+
+// Depois do acerto e da pose parada: falta só a volta da pose (pode ser cortada)
+function estaNaRecuperacao(golpe) {
+  const passo = golpe.passo;
+  const poseSegurada = passo.poseSegurada ?? (passo.ehFinal ? POSE_SEGURADA_NO_FINAL : POSE_SEGURADA_NORMAL);
+  return golpe.jaAcertou && golpe.tempo >= passo.golpe + poseSegurada;
+}
+
+// Mergulho que já bateu no chão: o resto é só o corpo levantando (pode ser cortado)
+function estaLevantandoDoMergulho(combate) {
+  return combate.ataqueAereo !== null && combate.ataqueAereo.tempoNoChao >= ATAQUE_AEREO.duracaoDaBatida * PROPORCAO_DA_BATIDA_PARADA;
+}
+
+// Corta o fim do mergulho: o corpo já pode fazer outra coisa
+function encerrarAtaqueAereo(combate) {
+  const ataque = combate.ataqueAereo;
+  combate.ataqueAereo = null;
+  combate.maoDaVez = ataque.lado === 'direita' ? 'esquerda' : 'direita';
+}
+
+// Joystick na volta do golpe (ou levantando do mergulho): para o golpe e já sai andando.
+// O combo continua valendo (a janela do combo conta a partir daqui).
+export function cortarRecuperacaoParaAndar(combate, querAndar) {
+  if (!querAndar) return;
+  if (combate.golpe && !combate.temToqueGuardado && estaNaRecuperacao(combate.golpe)) {
+    combate.golpe = null;
+    combate.tempoDesdeOGolpe = 0;
+  }
+  if (estaLevantandoDoMergulho(combate)) encerrarAtaqueAereo(combate);
 }
 
 // Arma de 2 mãos: sai do ombro rápido para o golpe e volta depois
@@ -445,13 +480,10 @@ function atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos
   ataque.tempoNoChao += segundosDesdeUltimoQuadro;
   const proporcao = ataque.tempoNoChao / ATAQUE_AEREO.duracaoDaBatida;
   // A pancada fica um instante e depois o corpo levanta
-  const batida = proporcao < 0.35 ? 1 : Math.max(0, 1 - (proporcao - 0.35) / 0.65);
+  const batida = proporcao < PROPORCAO_DA_BATIDA_PARADA ? 1 : Math.max(0, 1 - (proporcao - PROPORCAO_DA_BATIDA_PARADA) / (1 - PROPORCAO_DA_BATIDA_PARADA));
   aplicarPoseDeMergulho(partes, 0, batida);
   somarPoseAgachado(partes, 0.8 * batida);
-  if (proporcao >= 1) {
-    combate.ataqueAereo = null;
-    combate.maoDaVez = ataque.lado === 'direita' ? 'esquerda' : 'direita';
-  }
+  if (proporcao >= 1) encerrarAtaqueAereo(combate);
 }
 
 // Pousou do mergulho: acerta todo mundo em volta (mesmo andar)

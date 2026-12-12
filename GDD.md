@@ -248,10 +248,9 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 
 ### 5.3 Separação dos gestos
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
-- **Toque rápido:** dedo sai antes de 0,19 s e quase sem mover (menos de 12 px).
-- **Segurar:** dedo parado (menos de 12 px) por mais de **0,19 s** (versão 0.20.28, decisão do dono: gestos mais rápidos; antes 0,24 s, 0,16 s, 0,25 s e, antes ainda, 0,4 s). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
+- **Toque rápido:** dedo sai antes de 0,24 s e quase sem mover (menos de 12 px).
+- **Segurar:** dedo parado (menos de 12 px) por mais de **0,24 s** (versão 0.20.6, decisão do dono: um pouco mais demorado; antes 0,16 s, 0,25 s e, antes ainda, 0,4 s; na 0.20.28 foi 0,19 s e voltou na 0.20.29). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
 - **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa da direção principal (pular e mergulhar nas missões; trocar de lugar no HUB) usa a direção principal.
-- **Deslize na hora para cima/baixo** (versão 0.20.28, decisão do dono: pulo e mergulho mais rápidos): se o dedo andar **45 px** em até **0,16 s**, quase na vertical (o vertical pelo menos 1,5x o horizontal), o deslize dispara **na mesma hora**, sem esperar o dedo sair da tela. Esquerda/direita continuam ao soltar (HUB).
 - **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
 - **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
 - **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de **15 px** (ver 5.0).
@@ -406,7 +405,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPassoDoCombo`, `atualizarPassoDoCombo`); poses em `js/animacaoDoPersonagem.js` (`aplicarPoseDoCombo`). Visualizador: `index.html?visualizar=combos`.
 - **F** = toque rápido (golpe fraco); **S** = segurar o toque (golpe forte). **O combo é a ordem de F e S.** Cada passo tem animação própria: **preparo → golpe → recuperação**.
 - **Janela do combo:** o próximo F/S precisa vir **durante o golpe ou até 0,35 s depois** dele; senão o combo volta ao começo (`JANELA_DO_COMBO`).
-- **Rapidez dos golpes** (versão 0.20.28, decisão do dono): todos os golpes de todas as armas andam **35% mais rápido** que os tempos das tabelas (`RAPIDEZ_DOS_GOLPES` em `js/combate.js`; o martelo continua mais lento que as outras armas). Pular no meio de um golpe e mergulhar logo depois de pular funcionam na hora (o golpe é cortado). A pancada do mergulho deixa o personagem parado 0,3 s (antes 0,4 s).
+- **Rapidez dos golpes** (versão 0.20.28, decisão do dono): todos os golpes de todas as armas andam **35% mais rápido** que os tempos das tabelas (`RAPIDEZ_DOS_GOLPES` em `js/combate.js`; o martelo continua mais lento que as outras armas). Pular no meio de um golpe e mergulhar logo depois de pular funcionam na hora (o golpe é cortado). A pancada do mergulho deixa o personagem parado 0,3 s (antes 0,4 s). (Na 0.20.28 o deslize para cima/baixo disparava no meio do movimento; voltou a contar ao soltar na 0.20.29, decisão do dono.)
+- **Cortar o fim do golpe** (versão 0.20.29, decisão do dono: personagem mais responsivo): depois que o golpe acerta (e da pose parada dos finalizadores), a volta da pose pode ser cortada: **mexer o joystick** já sai andando (o combo continua valendo pela janela), e um **toque ou segurar guardado** começa o próximo passo na hora, sem esperar a pose voltar. No mergulho, depois da pancada parada no chão, andar, pular ou golpear corta o corpo levantando.
 - **Toque guardado:** um F/S feito durante o golpe fica guardado (só o último) e sai quando o golpe atual termina.
 - **O dano sai no momento do golpe** (quando a lâmina passa), não no começo do passo.
 - **Fora da lista = combo novo** (decisão do dono): se a sequência não existe (ex.: S F), a entrada começa um combo novo (S F = golpe forte, depois o primeiro F).
