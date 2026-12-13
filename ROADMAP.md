@@ -59,6 +59,7 @@
   - [x] Rastro 3D da arma (versão 0.20.30, decisão do dono): fita que segue a lâmina no golpe e no mergulho, com a cor de cada arma (GDD 5.2).
   - [x] Número do combo maior (um por vez), sangue na direção do corte e tutoriais como pop-up de ação: some depois de fazer a ação 3 vezes, também nos passos dos combos (versão 0.20.31, decisão do dono; GDD 5.2, 5.4, 6 e 8.1).
   - [x] Tutoriais bem menores (pílula com a ação e as bolinhas), pulo no mapa plano do Treino e barrinha do menu embaixo (Inventário, Mapa, Configurações com qualidade gráfica, Voltar ao HUB) (versão 0.20.32, decisão do dono; GDD 5.4, 6 e 8.1).
+  - [x] Barrinha do menu de ponta a ponta com os botões preenchendo a barra, e interface em marrom alaranjado escuro no lugar do roxo (versão 0.20.33, decisão do dono; GDD 6).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

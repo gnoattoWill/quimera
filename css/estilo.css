@@ -1,3 +1,5 @@
+/* Cores da interface (versão 0.20.33, decisão do dono): marrom alaranjado escuro no lugar do roxo;
+   o rosa dos detalhes virou laranja */
 /* Ocupa a tela toda, sem rolagem, sem seleção de texto e sem gestos do navegador */
 html, body {
   margin: 0;
@@ -5,7 +7,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #0b0614;
+  background: #140a04;
   overscroll-behavior: none;
   touch-action: none;
   user-select: none;
@@ -92,7 +94,7 @@ html, body {
   padding: 8px 16px;
   font: bold 18px sans-serif;
   color: #fff;
-  background: rgba(255, 61, 138, 0.85);
+  background: rgba(224, 122, 46, 0.85);
   border-radius: 8px;
   white-space: nowrap;
   pointer-events: none;
@@ -176,9 +178,9 @@ html, body {
   margin: 12px 6px 0;
   font: bold 16px sans-serif;
   border-radius: 10px;
-  border: 2px solid #ff3d8a;
-  color: #ff3d8a;
-  background: rgba(20, 10, 40, 0.7);
+  border: 2px solid #e07a2e;
+  color: #e07a2e;
+  background: rgba(52, 26, 10, 0.7);
 }
 
 #confirmacaoDeApagar,
@@ -196,8 +198,8 @@ html, body {
   max-width: 300px;
   padding: 20px;
   border-radius: 12px;
-  background: #1a0b2e;
-  border: 2px solid #ff3d8a;
+  background: #3a1f0f;
+  border: 2px solid #e07a2e;
   color: #fff;
   font: 16px sans-serif;
   text-align: center;
@@ -207,7 +209,7 @@ html, body {
 #confirmacaoDeCriacao #botaoConfirmarCriacao,
 #confirmacaoDeVoltar #botaoConfirmarVoltar {
   color: #fff;
-  background: #c2185b;
+  background: #a04a14;
 }
 
 /* ---------- Criação de personagem ---------- */
@@ -227,7 +229,7 @@ html, body {
   pointer-events: auto;
   padding: 16px;
   border-radius: 12px;
-  background: rgba(20, 10, 40, 0.85);
+  background: rgba(52, 26, 10, 0.85);
   border: 2px solid #3dff8a;
   text-align: center;
 }
@@ -247,7 +249,7 @@ html, body {
   font: bold 22px sans-serif; /* 16px ou mais evita zoom automático ao digitar */
   text-align: center;
   color: #fff;
-  background: #0b0614;
+  background: #140a04;
   border: 2px solid #3dff8a;
   border-radius: 10px;
   user-select: text;
@@ -315,7 +317,7 @@ html, body {
   flex-shrink: 0;
   font: bold 17px sans-serif;
   color: #fff;
-  background: rgba(20, 10, 40, 0.8);
+  background: rgba(52, 26, 10, 0.8);
   border: 2px solid #3dff8a;
   border-radius: 10px;
 }
@@ -346,7 +348,7 @@ html, body {
   width: 100%;
   height: 40px;
   margin: 0;
-  accent-color: #ff3d8a;
+  accent-color: #e07a2e;
   touch-action: none; /* o dedo arrasta o controle, não rola a lista */
 }
 
@@ -355,7 +357,7 @@ html, body {
   min-height: 48px;
   font: 12px sans-serif;
   color: #fff;
-  background: rgba(20, 10, 40, 0.8);
+  background: rgba(52, 26, 10, 0.8);
   border: 2px solid transparent;
   border-radius: 8px;
 }
@@ -367,8 +369,8 @@ html, body {
 }
 
 .opcaoDaGrade.escolhida {
-  border-color: #ff3d8a;
-  box-shadow: 0 0 8px rgba(255, 61, 138, 0.8);
+  border-color: #e07a2e;
+  box-shadow: 0 0 8px rgba(224, 122, 46, 0.8);
 }
 
 .botoesDeBaixo {
@@ -397,14 +399,14 @@ html, body {
 }
 
 .botaoPrincipal {
-  color: #0b0614;
+  color: #140a04;
   background: #3dff8a;
   border: 2px solid #3dff8a;
 }
 
 .botaoSecundario {
   color: #3dff8a;
-  background: rgba(20, 10, 40, 0.8);
+  background: rgba(52, 26, 10, 0.8);
   border: 2px solid #3dff8a;
 }
 
@@ -445,7 +447,7 @@ html, body {
 }
 
 .botoesDoVisualizador button.botaoEscolhido {
-  color: #0c0610;
+  color: #140a04;
   background: #3dff8a;
 }
 
@@ -480,7 +482,7 @@ html, body {
   min-height: 48px;
   font: bold 14px sans-serif;
   color: #3dff8a;
-  background: rgba(20, 10, 40, 0.85);
+  background: rgba(52, 26, 10, 0.85);
   border: 2px solid #3dff8a;
   border-radius: 10px;
 }
@@ -500,11 +502,11 @@ html, body {
   left: 12px;
   right: 114px; /* espaço para o minimapa */
   height: 22px;
-  border: 3px solid #0c0610;
+  border: 3px solid #140a04;
   border-radius: 8px;
-  background: #3a1020;
+  background: #3a1c0c;
   overflow: hidden;
-  box-shadow: 0 3px 0 #0c0610;
+  box-shadow: 0 3px 0 #140a04;
   display: flex; /* vida de base (verde) e, logo depois, a vida da comida (laranja) */
 }
 
@@ -531,7 +533,7 @@ html, body {
   inset: 0;
   text-align: center;
   font: bold 14px/22px sans-serif;
-  color: #0c0610;
+  color: #140a04;
 }
 
 /* Número do combo (versão 0.20.27): como o antigo número de dano, sobe e some em cima de
@@ -550,12 +552,12 @@ html, body {
   transform: translate(-50%, -50%);
   font: 900 48px/1 sans-serif; /* maior (versão 0.20.31, decisão do dono) */
   color: #ffffff;
-  -webkit-text-stroke: 4px #0c0610;
+  -webkit-text-stroke: 4px #140a04;
   paint-order: stroke fill;
 }
 
 .numeroDoCombo[hidden] { display: none; }
-.rotuloDoNumeroDoCombo { font-size: 17px; font-weight: bold; color: #fff4d6; -webkit-text-stroke: 2px #0c0610; }
+.rotuloDoNumeroDoCombo { font-size: 17px; font-weight: bold; color: #fff4d6; -webkit-text-stroke: 2px #140a04; }
 .numeroDoCombo.faixaNova { font-size: 64px; color: #ffd23a; }
 .numeroDoCombo.subindo { animation: subirNumeroDoCombo 0.8s ease-out forwards; }
 
@@ -572,9 +574,9 @@ html, body {
   right: 12px;
   width: 90px;
   height: 90px;
-  border: 3px solid #0c0610;
+  border: 3px solid #140a04;
   border-radius: 8px;
-  background: #0c0610;
+  background: #140a04;
   pointer-events: none;
 }
 
@@ -590,7 +592,7 @@ html, body {
   display: flex;
   gap: 6px;
   font-size: 24px;
-  filter: drop-shadow(2px 2px 0 #0c0610);
+  filter: drop-shadow(2px 2px 0 #140a04);
 }
 
 #avisoDeVitoria {
@@ -606,8 +608,8 @@ html, body {
   padding: 0 12px;
   line-height: 1.15;
   color: #ffd23a;
-  -webkit-text-stroke: 2px #0c0610;
-  text-shadow: 3px 3px 0 #0c0610;
+  -webkit-text-stroke: 2px #140a04;
+  text-shadow: 3px 3px 0 #140a04;
   animation: entrarVitoria 0.4s ease-out;
 }
 
@@ -628,9 +630,9 @@ html, body {
   transform: translate(-50%, -100%);
   padding: 4px 10px;
   border-radius: 10px;
-  border: 3px solid #0c0610;
+  border: 3px solid #140a04;
   background: #fff4d6;
-  color: #1a1020;
+  color: #26140a;
   font: bold 13px sans-serif;
   white-space: nowrap;
   animation: pulsarAviso 1s ease-in-out infinite alternate;
@@ -647,10 +649,10 @@ html, body {
   top: calc(env(safe-area-inset-top) + 40px);
   left: 10px;
   padding: 4px 12px 6px;
-  border: 3px solid #0c0610;
+  border: 3px solid #140a04;
   border-radius: 14px;
   background: rgba(255, 244, 214, 0.92);
-  color: #1a1020;
+  color: #26140a;
   text-align: left;
   white-space: nowrap;
   pointer-events: none;
@@ -681,7 +683,7 @@ html, body {
 #nomeDoLugar {
   font: 900 20px sans-serif;
   color: #fff4d6;
-  -webkit-text-stroke: 4px #0c0610;
+  -webkit-text-stroke: 4px #140a04;
   paint-order: stroke fill;
 }
 
@@ -695,7 +697,7 @@ html, body {
 .bolinhaDoLugar {
   width: 14px;
   height: 14px;
-  border: 3px solid #0c0610;
+  border: 3px solid #140a04;
   border-radius: 50%;
   background: rgba(255, 244, 214, 0.35);
   transition: background 0.2s, transform 0.2s;
@@ -722,12 +724,12 @@ html, body {
   box-sizing: border-box; /* a largura já inclui a borda e o espaço de dentro: não passa por baixo da lista */
   padding: 12px 14px;
   border-radius: 16px;
-  border: 3px solid #0c0610;
+  border: 3px solid #140a04;
   background: #ffffff;
-  color: #1a1020;
+  color: #26140a;
   font: bold 16px sans-serif;
   line-height: 1.3;
-  box-shadow: 0 4px 0 #0c0610;
+  box-shadow: 0 4px 0 #140a04;
   pointer-events: auto;
 }
 
@@ -738,7 +740,7 @@ html, body {
   left: 30%;
   border-width: 18px 12px 0 12px;
   border-style: solid;
-  border-color: #0c0610 transparent transparent transparent;
+  border-color: #140a04 transparent transparent transparent;
 }
 
 /* Objetos (armário, quadro) não falam: o balão vira uma placa de madeira, sem rabinho */
@@ -798,7 +800,7 @@ html, body {
   padding: 0 8px;
   font: bold 15px sans-serif;
   color: #fff;
-  background: rgba(20, 10, 40, 0.85);
+  background: rgba(52, 26, 10, 0.85);
   border: 2px solid #3dff8a;
   border-radius: 10px;
 }
@@ -826,7 +828,7 @@ html, body {
   min-height: 84px;
   padding: 6px 4px;
   color: #fff;
-  background: rgba(20, 10, 40, 0.85);
+  background: rgba(52, 26, 10, 0.85);
   border: 2px solid #3dff8a;
   border-radius: 10px;
 }
@@ -903,12 +905,12 @@ html, body {
 
 /* Botão da ação (Criar, Melhorar, Cozinhar e comer): cheio, embaixo da grade */
 .opcaoDoNpc.botaoDeAcao {
-  color: #0b0614;
+  color: #140a04;
   background: #3dff8a;
 }
 
 .opcaoDoNpc.botaoDeAcao.emBreve {
-  color: rgba(11, 6, 20, 0.6);
+  color: rgba(20, 10, 4, 0.6);
   background: rgba(61, 255, 138, 0.4);
 }
 
@@ -944,7 +946,7 @@ html, body {
   justify-content: center;
   font: bold 22px sans-serif;
   color: #fff;
-  background: #0b0614;
+  background: #140a04;
   text-align: center;
 }
 
@@ -964,8 +966,8 @@ html, body {
   text-align: center;
   font: 900 22px sans-serif;
   color: #fff4d6;
-  -webkit-text-stroke: 1px #0c0610;
-  text-shadow: 2px 2px 0 #0c0610;
+  -webkit-text-stroke: 1px #140a04;
+  text-shadow: 2px 2px 0 #140a04;
 }
 
 /* Fim da missão: botão grande embaixo, no meio, perto do polegar */
@@ -979,11 +981,11 @@ html, body {
   padding: 0 20px;
   pointer-events: auto;
   font: bold 18px sans-serif;
-  color: #0c0610;
+  color: #140a04;
   background: #3dff8a;
-  border: 3px solid #0c0610;
+  border: 3px solid #140a04;
   border-radius: 12px;
-  box-shadow: 3px 3px 0 #0c0610;
+  box-shadow: 3px 3px 0 #140a04;
 }
 
 #botaoVoltarNoFimDaMissao[hidden] {
@@ -1018,7 +1020,7 @@ html, body {
   margin-top: 8px;
   font: 900 34px sans-serif;
   color: #fff4d6;
-  text-shadow: 3px 3px 0 #0c0610, -2px -2px 0 #0c0610, 2px -2px 0 #0c0610, -2px 2px 0 #0c0610;
+  text-shadow: 3px 3px 0 #140a04, -2px -2px 0 #140a04, 2px -2px 0 #140a04, -2px 2px 0 #140a04;
   text-align: center;
   padding: 0 16px;
 }
@@ -1026,11 +1028,11 @@ html, body {
 #detalheDaCutscene {
   margin-top: 6px;
   padding: 6px 14px;
-  border: 3px solid #0c0610;
+  border: 3px solid #140a04;
   border-radius: 12px;
   background: #fff4d6;
   font: bold 20px sans-serif;
-  color: #1a1020;
+  color: #26140a;
 }
 
 /* Forja: o facão 3D gira no meio da tela e o texto desce */
@@ -1117,7 +1119,7 @@ html, body {
   font: 900 30px sans-serif;
   letter-spacing: 4px;
   color: #ff3d5a;
-  text-shadow: 3px 3px 0 #3a1020;
+  text-shadow: 3px 3px 0 #3a1c0c;
 }
 
 /* Missão já completada (✓) */
@@ -1132,10 +1134,10 @@ html, body {
   top: calc(env(safe-area-inset-top) + 140px);
   left: 10px;
   padding: 3px 8px;
-  border: 3px solid #0c0610;
+  border: 3px solid #140a04;
   border-radius: 6px;
   font: bold 13px sans-serif;
-  color: #0c0610;
+  color: #140a04;
   background: #fff4d6;
   opacity: 0;
 }
@@ -1165,9 +1167,9 @@ html, body {
   align-items: center;
   gap: 10px;
   padding: 4px 6px 4px 14px;
-  border: 2px solid #0c0610;
+  border: 2px solid #140a04;
   border-radius: 999px;
-  color: #0c0610;
+  color: #140a04;
   background: rgba(255, 244, 214, 0.9);
   font: bold 14px/1.2 sans-serif;
   white-space: nowrap;
@@ -1185,9 +1187,9 @@ html, body {
   padding: 0 8px;
   border: 0;
   order: 3; /* fica à direita, depois das bolinhas */
-  border-left: 2px solid rgba(12, 6, 16, 0.3);
+  border-left: 2px solid rgba(20, 10, 4, 0.3);
   background: transparent;
-  color: #6a5a60;
+  color: #6a5448;
   font: bold 12px sans-serif;
 }
 #botaoPularPopupDeAcao[hidden] { display: none; }
@@ -1219,7 +1221,7 @@ html, body {
   padding: 24px;
   text-align: center;
   color: #fff4d6;
-  background: #0b0614;
+  background: #140a04;
   font: 15px sans-serif;
 }
 
@@ -1234,7 +1236,7 @@ html, body {
   padding: 0 24px;
   font: bold 16px sans-serif;
   color: #3dff8a;
-  background: rgba(20, 10, 40, 0.85);
+  background: rgba(52, 26, 10, 0.85);
   border: 2px solid #3dff8a;
   border-radius: 10px;
 }
@@ -1261,7 +1263,7 @@ html, body {
   padding: 0 10px;
   font: bold 14px sans-serif;
   color: #3dff8a;
-  background: rgba(20, 10, 40, 0.85);
+  background: rgba(52, 26, 10, 0.85);
   border: 2px solid #3dff8a;
   border-radius: 10px;
 }
@@ -1275,7 +1277,7 @@ html, body {
   flex: 1;
 }
 #editorDeMapa .botaoDeTestar {
-  color: #0b0614;
+  color: #140a04;
   background: #3dff8a;
 }
 /* Andares (etapa 19): mapa, andar de baixo/de cima e a base do andar */
@@ -1316,7 +1318,7 @@ html, body {
   flex: 1;
 }
 #editorDeMapa .abasDoEditor button.escolhido {
-  color: #0b0614;
+  color: #140a04;
   background: #f0c070;
   border-color: #f0c070;
 }
@@ -1433,7 +1435,7 @@ html, body {
   padding: 6px;
   text-align: left;
   color: #fff;
-  background: rgba(20, 10, 40, 0.85);
+  background: rgba(52, 26, 10, 0.85);
   border: 2px solid #f0c070;
   border-radius: 10px;
 }
@@ -1479,7 +1481,7 @@ span.iconeDaMissao {
   z-index: 30;
   padding: 8px 18px;
   border-radius: 14px;
-  background: rgba(20, 16, 30, 0.75);
+  background: rgba(42, 22, 10, 0.75);
   color: #ffe9a8;
   font-size: 22px;
   font-weight: bold;
@@ -1505,7 +1507,7 @@ span.iconeDaMissao {
   border-radius: 10px;
   border: 2px solid #3dff8a;
   color: #3dff8a;
-  background: rgba(20, 10, 40, 0.7);
+  background: rgba(52, 26, 10, 0.7);
   pointer-events: auto;
 }
 
@@ -1533,7 +1535,7 @@ span.iconeDaMissao {
   overflow-y: auto;
   padding: 20px;
   border-radius: 12px;
-  background: #1a0b2e;
+  background: #3a1f0f;
   border: 3px solid #3dff8a;
   color: #fff;
   text-align: center;
@@ -1595,24 +1597,28 @@ span.iconeDaMissao {
   background: rgba(61, 255, 138, 0.12);
 }
 
-/* Barrinha do menu da missão (versão 0.20.32): alça embaixo; apagada quando parada */
+/* Barrinha do menu da missão (versão 0.20.32; de ponta a ponta desde a 0.20.33, decisão do
+   dono): faixa colada na borda de baixo; apagada quando parada. Aberta, os 4 botões dividem
+   a largura toda em partes iguais. */
 #barraDoMenu {
   position: absolute;
-  left: 50%;
-  bottom: env(safe-area-inset-bottom);
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(58, 31, 15, 0.92);
+  border-top: 2px solid #140a04;
   pointer-events: auto; /* segura o toque: não vira golpe */
   transition: opacity 0.4s;
 }
 #barraDoMenu[hidden] { display: none; }
-#barraDoMenu.apagada { opacity: 0.3; }
+#barraDoMenu.apagada { opacity: 0.35; }
 #alcaDaBarraDoMenu {
-  width: 120px;
-  height: 48px; /* área de toque; o desenho da alça é bem menor */
-  min-height: 48px;
+  width: 100%;
+  height: 34px; /* a faixa inteira é a área de toque */
+  min-height: 34px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1622,32 +1628,30 @@ span.iconeDaMissao {
 }
 #alcaDaBarraDoMenu span {
   display: block;
-  width: 72px;
-  height: 7px;
-  border-radius: 4px;
-  background: #fff4d6;
-  border: 2px solid #0c0610;
+  width: 64px;
+  height: 6px;
+  border-radius: 3px;
+  background: #f0c070;
 }
 #opcoesDaBarraDoMenu {
   display: none;
-  gap: 6px;
-  padding: 6px;
-  margin-bottom: 2px;
-  border: 2px solid #0c0610;
-  border-radius: 12px;
-  background: rgba(26, 11, 46, 0.92);
+  order: 2; /* embaixo da alça */
+  border-top: 2px solid #140a04;
 }
 #barraDoMenu.aberta #opcoesDaBarraDoMenu { display: flex; }
 #opcoesDaBarraDoMenu button {
-  min-height: 48px;
-  min-width: 64px;
-  padding: 0 8px;
-  border: 2px solid #ff3d8a;
-  border-radius: 8px;
-  background: rgba(20, 10, 40, 0.7);
+  flex: 1; /* cada opção ocupa a sua parte inteira da barra */
+  min-height: 56px;
+  padding: 0 4px;
+  border: 0;
+  border-left: 2px solid #140a04;
+  border-radius: 0;
+  background: transparent;
   color: #fff4d6;
   font: bold 13px sans-serif;
 }
+#opcoesDaBarraDoMenu button:first-child { border-left: 0; }
+#opcoesDaBarraDoMenu button:active { background: rgba(224, 122, 46, 0.5); }
 
 /* Painel do menu: por cima de tudo, pausa o jogo */
 #painelDoMenu {
@@ -1666,8 +1670,8 @@ span.iconeDaMissao {
   overflow-y: auto;
   padding: 14px;
   border-radius: 12px;
-  border: 2px solid #ff3d8a;
-  background: #1a0b2e;
+  border: 2px solid #e07a2e;
+  background: #3a1f0f;
   color: #fff4d6;
   font: 15px sans-serif;
   text-align: center;
@@ -1680,17 +1684,17 @@ span.iconeDaMissao {
 .listaDeItensDoPainel li img { width: 32px; height: 32px; }
 .listaDeItensDoPainel li span { flex: 1; }
 .listaDeItensDoPainel li.vazio { opacity: 0.7; }
-#mapaGrande { display: block; width: min(84vw, 340px); height: min(84vw, 340px); margin: 0 auto; image-rendering: pixelated; border: 2px solid #0c0610; }
+#mapaGrande { display: block; width: min(84vw, 340px); height: min(84vw, 340px); margin: 0 auto; image-rendering: pixelated; border: 2px solid #140a04; }
 #mapaGrande[hidden] { display: none; }
 #botoesDeQualidade { display: flex; gap: 6px; justify-content: center; }
 #botoesDeQualidade button {
   min-height: 48px;
   flex: 1;
-  border: 2px solid #ff3d8a;
+  border: 2px solid #e07a2e;
   border-radius: 8px;
-  background: rgba(20, 10, 40, 0.7);
+  background: rgba(52, 26, 10, 0.7);
   color: #fff4d6;
   font: bold 15px sans-serif;
 }
-#botoesDeQualidade button.escolhida { background: #ff3d8a; color: #1a0b2e; }
+#botoesDeQualidade button.escolhida { background: #e07a2e; color: #3a1f0f; }
 #botaoFecharPainelDoMenu { margin-top: 12px; min-height: 48px; min-width: 140px; }
