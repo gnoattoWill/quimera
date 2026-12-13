@@ -102,6 +102,10 @@ const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
 // de frente para ele. Distâncias até a borda do alvo (o raio dele conta), em metros.
 const ALCANCE_DA_MIRA = 3.5; // começa a mirar
 const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
+// Pontos de coleta e corpos (versão 0.20.38, decisão do dono): metade da distância, para a mira
+// não puxar o personagem para um item de longe
+const ALCANCE_DA_MIRA_EM_ITENS = ALCANCE_DA_MIRA / 2;
+const ALCANCE_PARA_SOLTAR_A_MIRA_EM_ITENS = ALCANCE_PARA_SOLTAR_A_MIRA / 2;
 // Tutorial dos combos dos facões (versão 0.20.25): usa dois facões comuns, mesmo que o jogador
 // tenha outra arma equipada (as armas do save não mudam)
 const ARMAS_DOS_TUTORIAIS = {
@@ -383,8 +387,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (estaAtiva && tempoDaContagemDoFim > 0) aoVoltar();
   });
 
-  // Objetivo da missão (ex.: "Seriemas 1/3") no canto esquerdo: aparece quando muda e some
-  // esmaecendo logo depois (animação do CSS). Escondido no treino e na exploração.
+  // Objetivo da missão (ex.: "Seriemas 1/3") no canto esquerdo: sempre na tela, meio transparente
+  // (versão 0.20.38); quando muda, acende um instante (animação do CSS). Escondido no treino e na exploração.
   function mostrarObjetivo() {
     objetivoDaMissao.hidden = naoTemObjetivo(missao); // treino e exploração: sem objetivo
     const cumprida = progressoDaMissao >= missao.quantidade;
@@ -406,13 +410,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0) <= alcance;
   }
 
+  // Ponto de coleta (tem material) ou corpo de inimigo: a mira vai só na metade da distância
+  const ehItemOuCorpo = (alvo) => Boolean(alvo.ehCorpo || alvo.regras?.material);
+
   // O mais perto da lista que está no alcance (ou null)
   function acharAlvoMaisPerto(alvos) {
     const posicao = jogador.modelo.position;
     let maisPerto = null;
     let menorDistancia = Infinity;
     for (const alvo of alvos) {
-      if (!podeMirarEm(alvo, ALCANCE_DA_MIRA)) continue;
+      if (!podeMirarEm(alvo, ehItemOuCorpo(alvo) ? ALCANCE_DA_MIRA_EM_ITENS : ALCANCE_DA_MIRA)) continue;
       const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0);
       if (distancia < menorDistancia) {
         menorDistancia = distancia;
@@ -422,7 +429,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return maisPerto;
   }
 
-  // A cada quadro: mantém o alvo enquanto ele estiver a até 5 m; senão procura outro a até 3,5 m.
+  // A cada quadro: mantém o alvo enquanto ele estiver a até 5 m; senão procura outro a até 3,5 m
+  // (pontos de coleta e corpos: 2,5 m e 1,75 m).
   // Um mob ou chefe chegando perto tira a mira de um boneco, ponto de coleta ou corpo.
   function atualizarMiraAutomatica() {
     const alvoAtual = combate.alvoDaMira;
@@ -433,7 +441,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       combate.alvoDaMira = principal;
       return;
     }
-    if (alvoAtual && podeMirarEm(alvoAtual, ALCANCE_PARA_SOLTAR_A_MIRA)) return;
+    if (alvoAtual && podeMirarEm(alvoAtual, ehItemOuCorpo(alvoAtual) ? ALCANCE_PARA_SOLTAR_A_MIRA_EM_ITENS : ALCANCE_PARA_SOLTAR_A_MIRA)) return;
     combate.alvoDaMira = acharAlvoMaisPerto(alvosSecundariosDaMira);
   }
 
