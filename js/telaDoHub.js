@@ -39,7 +39,7 @@ import { descreverEfeitos } from './itens.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import {
-  tentarMostrarTutorial, tentarMostrarTutorialDeAcao, registrarAcaoDoTutorial, esconderPopupDeAcao,
+  tentarMostrarProximoTutorial, TUTORIAIS_DO_HUB, TUTORIAIS_DOS_NPCS, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela, escurecerTela } from './telaPreta.js';
@@ -59,8 +59,18 @@ const VELOCIDADE_DO_ARREMESSO = 350;
 const GIRO_MAXIMO_DO_PERSONAGEM = 2.7; // radianos por segundo no círculo (cerca de 11 m/s)
 const FORCA_PARA_ALCANCAR_A_CAMERA = 10; // quanto mais longe da câmera, mais rápido (até o máximo)
 const ARRANCADA_DO_PERSONAGEM = 12; // quão rápido a velocidade dele muda (suaviza arrancada e freada)
-// Tutorial que aparece na primeira vez que abre cada NPC (tutoriais.js)
-const TUTORIAL_DE_CADA_NPC = { cozinheiro: 'cozinheiro', ferreiro: 'ferreiro', bauDeArmas: 'bau' };
+// Tutoriais (tutoriais.js): abrir cada NPC conta como a ação do passo "toque no ..."
+const ACAO_DE_ABRIR_CADA_NPC = {
+  quadroDeMissoes: 'abrirQuadro', bauDeArmas: 'abrirBau', cozinheiro: 'abrirCozinheiro', ferreiro: 'abrirFerreiro',
+};
+// O NPC de cada tutorial de NPC: o tutorial só aparece depois que o NPC apareceu no acampamento
+const NPC_DE_CADA_TUTORIAL = { bau: 'bauDeArmas', cozinheiro: 'cozinheiro', ferreiro: 'ferreiro' };
+// Lugar de um NPC que ainda não apareceu (versão 0.20.36, decisão do dono): o cenário fica, com
+// uma dica do que trazer
+const DICA_DE_CADA_NPC_QUE_FALTA = {
+  cozinheiro: 'Traga ingredientes da missão para o Cozinheiro aparecer',
+  ferreiro: 'Traga materiais da missão para o Ferreiro aparecer',
+};
 const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de despertar
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)
@@ -101,6 +111,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   const navegacao = document.getElementById('navegacaoDoHub');
   const nomesDosNpcs = [...document.querySelectorAll('#nomesDosNpcs .nomeDoNpc')];
   const nomeDoLugar = document.getElementById('nomeDoLugar');
+  const dicaDoLugarVazio = document.getElementById('dicaDoLugarVazio');
   const bolinhasDosLugares = document.getElementById('bolinhasDosLugares');
   let bolinhas = [];
 
@@ -156,6 +167,11 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       nome.hidden = !npc;
       if (npc) nome.textContent = obterNomeDoNpc(npc.id);
     });
+    // Lugar cujo NPC ainda não apareceu: dica do que trazer
+    const npcQueFalta = npcsPorLugar[lugaresVisiveis[indiceDoLugar]].find((npc) => !npc.estaLiberado);
+    const dica = npcQueFalta && npcsDoLugar.length === 0 ? DICA_DE_CADA_NPC_QUE_FALTA[npcQueFalta.id] : null;
+    dicaDoLugarVazio.hidden = !dica;
+    if (dica) dicaDoLugarVazio.textContent = dica;
   }
 
   // Posição no círculo (0 até a quantidade de lugares que aparecem) de um ângulo qualquer
@@ -170,6 +186,17 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     if (indice === indiceDoLugar) return;
     indiceDoLugar = indice;
     mostrarPosicaoNoHub();
+  }
+
+  // Tutoriais do HUB em ordem fixa (versão 0.20.36, decisão do dono): primeiro navegar e partir;
+  // depois de voltar de uma missão (o do acampamento termina ao partir), como usar cada NPC,
+  // cada um só quando o NPC dele já apareceu. Só começa um novo com o personagem parado.
+  const podeMostrarTutorialDeNpc = (idDoTutorial) => obterSaveAtual().npcsLiberados.includes(NPC_DE_CADA_TUTORIAL[idDoTutorial]);
+  function verificarTutoriaisDoHub() {
+    if (estado !== 'parado' || estaOcupado()) return;
+    if (tentarMostrarProximoTutorial(TUTORIAIS_DO_HUB)) return;
+    if (!obterSaveAtual()?.tutoriais?.vistos.includes('hub')) return;
+    tentarMostrarProximoTutorial(TUTORIAIS_DOS_NPCS, podeMostrarTutorialDeNpc);
   }
 
   // Gesto escondido do Editor de mapa: 5 deslizes para baixo seguidos, fora do menu e das cenas.
@@ -215,7 +242,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       npcDoMenu = null;
       comecarTransicaoDeCamera();
       atualizarLiberacao(); // ex.: trouxe ingredientes: aparece o Cozinheiro
-      tentarMostrarTutorialDeAcao('hub'); // o tutorial do HUB volta se ainda não terminou
     },
     aoEscolherMissao: comecarEntradaNaMissao,
     // Trocou ou melhorou um facão: veste o personagem de novo
@@ -261,6 +287,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   // Escolheu a missão no Quadro: a harpia desce, agarra o personagem e sobe com ele (cutscene)
   function comecarEntradaNaMissao(missao) {
     estado = 'entrandoNaMissao';
+    registrarAcaoDoTutorial('partir'); // último passo do tutorial do acampamento
     tocadorDeCutscene.tocar(criarCenaDaHarpiaLevando({
       harpia: obterHarpia(),
       jogador,
@@ -439,7 +466,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       colocarNoLugar(0);
       estado = 'parado';
       atualizarLiberacao(); // NPCs que o jogador já pode usar aparecem agora (com aviso)
-      tentarMostrarTutorialDeAcao('hub'); // save novo: popup de ação, como trocar de lugar (tutoriais.js)
     }
   }
 
@@ -471,11 +497,9 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     estado = 'comNpc';
     npcDoMenu = npc;
     comecarTransicaoDeCamera();
-    esconderPopupDeAcao(); // o popup do HUB some enquanto o menu do NPC está aberto
     menuDoNpc.abrir(npc);
-    // Save novo: o tutorial daquele NPC na primeira vez (tutoriais.js)
-    const tutorialDoNpc = TUTORIAL_DE_CADA_NPC[npc.id];
-    if (tutorialDoNpc) tentarMostrarTutorial(tutorialDoNpc);
+    // Tutoriais (tutoriais.js): abrir o NPC é um passo (ex.: "toque no Quadro de missões")
+    registrarAcaoDoTutorial(ACAO_DE_ABRIR_CADA_NPC[npc.id]);
   }
 
   // Volta de uma missão: o tanque do jogador continua aberto e ele aparece no Poleiro da harpia.
@@ -597,6 +621,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       // Por último: a cutscene mexe nos NPCs, no personagem e na câmera por cima do resto
       tocadorDeCutscene.atualizar(segundosDesdeUltimoQuadro);
       atualizarNavegacao();
+      verificarTutoriaisDoHub();
       contarTempoJogado(segundosDesdeUltimoQuadro);
     },
 

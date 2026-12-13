@@ -20,6 +20,7 @@ import {
 } from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import { DIFICULDADES, EXPLORACOES, TUTORIAIS, escreverEstrelas, estaLiberada } from './missoes.js';
+import { registrarAcaoDoTutorial } from './tutoriais.js';
 
 const LETRAS_POR_SEGUNDO = 38;
 const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois de escrito
@@ -210,7 +211,11 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     listaDoNpc.replaceChildren(...botoes);
   }
 
+  // Cada opção também é um passo dos tutoriais dos NPCs (tutoriais.js, versão 0.20.36)
   function abrirOpcao(idDaOpcao) {
+    if (idDaOpcao === 'armasNovas' || idDaOpcao === 'melhorias') registrarAcaoDoTutorial('abrirForja');
+    else if (idDaOpcao === 'maoDireita' || idDaOpcao === 'maoEsquerda') registrarAcaoDoTutorial('escolherMao');
+    else if (idDaOpcao === 'cozinhar') registrarAcaoDoTutorial('montarPrato');
     if (idDaOpcao === 'armasNovas') mostrarArmasNovas();
     else if (idDaOpcao === 'melhorias') mostrarMelhorias();
     else if (idDaOpcao === 'maoDireita') mostrarTrocaDeArma('direita');
@@ -284,6 +289,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
           falar('Faltam partes! ' + descricao);
           return;
         }
+        registrarAcaoDoTutorial('forjarOuMelhorar');
         esconderParaACutscene();
         aoForjarArma(arma, () => {
           listaDoNpc.hidden = false;
@@ -332,6 +338,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
           return;
         }
         aoTrocarArmas();
+        registrarAcaoDoTutorial('forjarOuMelhorar');
         mostrarMelhorias(armaSelecionada.id, 'Pronto! ' + escreverNomeDaArma(armaSelecionada) + ' agora dá ' + calcularDanoDaArma(armaSelecionada) + ' de dano!');
       }, podeMelhorar ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
       fala = fala || descricao;
@@ -365,6 +372,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
         aoTocar: () => {
           equiparArma(lado, arma.id);
           aoTrocarArmas();
+          registrarAcaoDoTutorial('trocarArma');
           const ehDeDuasMaos = TIPOS_DE_ARMA[arma.tipo].maos === 2;
           const fala = escreverNomeDaArma(arma) + (ehDeDuasMaos ? ' nas duas mãos.' : ' na mão ' + nomeDaMao + '.');
           if (estaNaMao) {
@@ -424,6 +432,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
         aoTocar: () => {
           if (sobra <= 0 || pratoCheio) return;
           pratoMontado.push(id);
+          registrarAcaoDoTutorial('porIngrediente');
           mostrarPrato();
         },
       };
@@ -440,6 +449,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
         return;
       }
       pratoMontado.length = 0;
+      registrarAcaoDoTutorial('comerPrato');
       esconderParaACutscene();
       aoComerPrato(ingredientes, descreverEfeitosEmPalavras(ingredientes).join('   '), () => {
         listaDoNpc.hidden = false;

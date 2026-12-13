@@ -62,6 +62,7 @@
   - [x] Barrinha do menu de ponta a ponta com os botões preenchendo a barra, e interface em marrom alaranjado escuro no lugar do roxo (versão 0.20.33, decisão do dono; GDD 6).
   - [x] Cantos retos e sem verde na interface; tópicos da barrinha abrem dentro dela e inventário em grade (versão 0.20.34, decisão do dono; GDD 6).
   - [x] Contornos amarelos, tutoriais para rever em Configurações, tutorial do HUB como pílula de ação, Editor de mapa escondido (5 deslizes para baixo no HUB) e sem os 5 deslizes para voltar da missão (versão 0.20.35, decisão do dono; GDD 5.2, 5.4, 6, 8 e 13).
+  - [x] Lugares dos NPCs visíveis desde o save novo (NPC só com o item, dica no lugar vazio) e todos os tutoriais como pílula em ordem fixa: HUB e partida, missão (andar, escalar, combate, coleta, corpos) e cada NPC ao voltar (versão 0.20.36, decisão do dono; GDD 3.2 e 5.4).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
