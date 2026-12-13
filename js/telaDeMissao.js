@@ -48,7 +48,7 @@ import {
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import {
-  aindaVaiVerTutorial, tentarMostrarTutorialDeAcao, registrarAcaoDoTutorial, mostrarPopupDeAcao,
+  tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, registrarAcaoDoTutorial, mostrarPopupDeAcao,
   atualizarContagemDoPopupDeAcao, concluirPopupDeAcao, esconderPopupDeAcao, VEZES_PARA_O_TUTORIAL,
 } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
@@ -289,7 +289,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       // Pontos de coleta: o material vai direto para a coleta (com a animação de mostrar)
       for (const ponto of novoMapa.pontosDeColeta.pontos) {
-        ponto.aoSoltarMaterial = (tipos) => entregarItens(tipos);
+        ponto.aoSoltarMaterial = (tipos) => { registrarAcaoDoTutorial('coletar'); entregarItens(tipos); };
       }
       // Árvore derrubada: tremidinha e, se o jogador estava escalando ela, ele cai
       if (novoMapa.arvoresDoMapa) {
@@ -560,25 +560,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return false;
   }
 
-  // Tutoriais da missão (save novo; tutoriais.js), cada um na primeira vez que a situação
-  // acontece. Um por vez: o pop-up não para o jogo e some depois de fazer a ação 3 vezes
-  // (versão 0.20.31; antes parava o jogo até o OK).
-  const DISTANCIA_PARA_O_TUTORIAL_DE_ATAQUE = 9;
+  // Tutoriais da missão (save novo; tutoriais.js): desde a versão 0.20.36 (decisão do dono)
+  // em ordem fixa (andar, escalar, combate, coleta, corpos), cada um logo depois do anterior.
+  // Não aparecem no Treino nem nas missões da pasta Tutoriais (que usam a pílula para os passos).
   function verificarTutoriaisDaMissao() {
     if (missao.tipo === 'treino' || missao.tipo === 'tutorial' || tempoDesmaiado >= 0) return;
-    if (tentarMostrarTutorialDeAcao('movimento')) return;
-    const posicao = jogador.modelo.position;
-    const inimigosVivos = mapa.mobsDoMapa.mobs.filter((mob) => mob.podeSerAcertado && mob.modelo.visible);
-    inimigosVivos.push(...chefesAtivos.filter((chefe) => chefe.podeSerAcertado));
-    if (aindaVaiVerTutorial('ataques')
-      && inimigosVivos.some((inimigo) => Math.hypot(inimigo.x - posicao.x, inimigo.z - posicao.z) < DISTANCIA_PARA_O_TUTORIAL_DE_ATAQUE)
-      && tentarMostrarTutorialDeAcao('ataques')) return;
-    // Gestos (pulo, mergulho, recarga): depois do primeiro golpe que acertou um inimigo
-    if (aindaVaiVerTutorial('gestos') && inimigosVivos.some((inimigo) => inimigo.vida < (inimigo.vidaMaxima ?? inimigo.regras.vidaMaxima)) && tentarMostrarTutorialDeAcao('gestos')) return;
-    // No ar: jogado para o alto pelo ataque pesado
-    if (combate.ultimoAtaqueFoiPesado && estaNoAr(posicao) && tentarMostrarTutorialDeAcao('noAr')) return;
-    if (jogador.escalada.fase === 'naParede' && tentarMostrarTutorialDeAcao('escalada')) return;
-    if (aindaVaiVerTutorial('corpo') && alvosDosGolpes.some((alvo) => alvo.ehCorpo && alvo.podeSerAcertado)) tentarMostrarTutorialDeAcao('corpo');
+    tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO);
   }
 
   function atualizarHud(segundosDoQuadro = 0) {

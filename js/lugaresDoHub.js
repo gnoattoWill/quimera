@@ -6,9 +6,9 @@
 // - Barraca do Ferreiro (forja e bigorna) e Barraca do Cozinheiro (fogão e caldeirão).
 // Entre os lugares ficam barraquinhas e varais de enfeite.
 //
-// Liberação aos poucos (GDD 3.2): NPC não liberado fica escondido, e lugar sem nenhum NPC
-// liberado também (a Tenda-laboratório sempre aparece). Os lugares que aparecem se dividem por igual
-// no círculo: organizarLugares() refaz os ângulos, gira o cenário de cada lugar e move os NPCs.
+// Liberação aos poucos (GDD 3.2): NPC não liberado fica escondido; desde a versão 0.20.36 o lugar
+// dele aparece mesmo assim (vazio, com uma dica). Os lugares se dividem por igual no círculo:
+// organizarLugares() refaz os ângulos, gira o cenário de cada lugar e move os NPCs.
 //
 // Geometria: cada lugar tem um ângulo. "frente" é a direção do centro até o lugar, no chão.
 // - a câmera fica atrás do centro, olhando para a frente do lugar;
@@ -119,15 +119,14 @@ export function organizarLugares(idsDosNpcsLiberados) {
   const lugaresAntes = lugaresVisiveis.join(',');
   lugaresVisiveis.length = 0;
   LUGARES_DO_HUB.forEach((lugar, indice) => {
-    let temAlgumNpc = false;
     for (const npc of npcsDeTodosOsLugares[indice]) {
       npc.estaLiberado = !idsDosNpcsLiberados || idsDosNpcsLiberados.includes(npc.id);
       npc.modelo.visible = npc.estaLiberado;
-      if (npc.estaLiberado) temAlgumNpc = true;
     }
-    const apareceNoCirculo = indice === INDICE_DOS_TANQUES || temAlgumNpc;
-    lugar.cenario.visible = apareceNoCirculo;
-    if (apareceNoCirculo) lugaresVisiveis.push(indice);
+    // Desde a versão 0.20.36 (decisão do dono) todos os lugares aparecem desde o save novo;
+    // só o NPC fica escondido até ser liberado (o lugar mostra uma dica, telaDoHub.js)
+    lugar.cenario.visible = true;
+    lugaresVisiveis.push(indice);
   });
 
   // Ângulos novos: os lugares que aparecem se dividem por igual no círculo

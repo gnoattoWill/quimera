@@ -1,20 +1,19 @@
-// Tutoriais (versão 0.20.6, decisão do dono; GDD 5.4): pop-ups que param o jogo até o jogador
-// tocar em OK. Cada um aparece UMA vez por save, na primeira vez que a situação acontece
-// (abrir o HUB, falar com o Cozinheiro, ver o primeiro inimigo...). Só os saves novos têm
-// tutorial; os antigos já começam com "pular".
-// No pop-up há uma caixinha "Pular os próximos tutoriais" e o aviso de que todos podem ser
-// revistos na barra do menu, em Configurações (versão 0.20.35; antes era na escolha do tanque).
-// Enquanto um pop-up está aberto, principal.js não atualiza a tela (o jogo fica parado).
-// Tutoriais de ação (versão 0.20.31, decisão do dono): os das missões (os que têm "acao") não
-// param o jogo nem têm OK: o pop-up fica em cima da tela e some depois que o jogador faz a
-// ação ensinada VEZES_PARA_O_TUTORIAL vezes. Só conta como visto quando termina. Desde a 0.20.32
-// o pop-up só tem a frase da ação (textoDaAcao) e as bolinhas; as linhas ficam em Configurações.
-// Desde a 0.20.35 o do HUB também é de ação (trocar de lugar 3 vezes).
-// O mesmo pop-up mostra os passos da missão "Combos dos facões" (telaDeMissao.js).
+// Tutoriais (GDD 5.4). Só os saves novos têm; os antigos já começam com "pular".
+// Desde a versão 0.20.36 (decisão do dono) TODOS são a pílula de ação, que não para o jogo:
+// uma frase curta com o que fazer e as bolinhas da contagem. Cada tutorial tem passos; cada passo
+// some depois de feito "vezes" vezes ("Feito!") e o próximo aparece. Só conta como visto quando
+// o último passo termina. Aparecem numa ORDEM FIXA, um logo depois do outro, sem esperar a
+// situação acontecer: no HUB, navegar e partir; na missão, andar, escalar, combate, coleta e
+// corpos; depois de voltar, como usar cada NPC (quando o NPC já apareceu).
+// O botão Pular da pílula desliga todos. As explicações completas (linhas) abrem com OK em
+// Configurações → Tutoriais (barra do menu); enquanto essa janela está aberta o jogo fica parado
+// (principal.js). A mesma pílula mostra os passos da missão "Combos dos facões" (telaDeMissao.js).
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { cancelarTodosOsGestos } from './entrada.js';
 
-// Na ordem da lista do menu principal
+// Na ordem em que aparecem no jogo (é também a ordem da lista em Configurações).
+// passos: o que a pílula pede, um de cada vez; cada passo some depois de feito "vezes" vezes.
+// linhas: a explicação completa, vista em Configurações → Tutoriais.
 export const TUTORIAIS = [
   {
     id: 'hub', titulo: 'O acampamento',
@@ -24,45 +23,32 @@ export const TUTORIAIS = [
       'Toque num personagem para falar com ele.',
       'No Poleiro da harpia fica o Quadro de missões: é por ele que você parte.',
     ],
-    // Versão 0.20.35: igual aos das missões (pop-up de ação, some depois de 3 trocas de lugar)
-    acao: 'trocarDeLugar', textoDaAcao: 'Arraste para trocar de lugar',
-  },
-  {
-    id: 'cozinheiro', titulo: 'Cozinheiro',
-    linhas: [
-      'Monte um prato com até 3 ingredientes do seu inventário e coma antes de partir.',
-      'Os efeitos valem a próxima missão inteira.',
-      'Carne crua aumenta a vida máxima: essa parte a mais aparece em laranja na barra e começa cheia.',
-      'Sem comida, a missão começa com 70% da vida.',
-    ],
-  },
-  {
-    id: 'ferreiro', titulo: 'Ferreiro',
-    linhas: [
-      'Armas novas: forje com partes de chefes e materiais.',
-      'Melhorias: suba o nível da arma para ela dar mais dano.',
-    ],
-  },
-  {
-    id: 'bau', titulo: 'Trocar de arma',
-    linhas: [
-      'No Baú de armas você escolhe a arma de cada mão.',
-      'Escolha a mão e depois toque na arma: ela vai para a mão na hora.',
-      'O número é o dano. Armas de 2 mãos ocupam as duas.',
+    passos: [
+      { acao: 'trocarDeLugar', texto: 'Arraste para trocar de lugar', vezes: 3 },
+      { acao: 'abrirQuadro', texto: 'No Poleiro, toque no Quadro de missões', vezes: 1 },
+      { acao: 'partir', texto: 'Escolha uma missão para partir', vezes: 1 },
     ],
   },
   {
     id: 'movimento', titulo: 'Andar',
-    acao: 'andar', textoDaAcao: 'Arraste o dedo para andar',
     linhas: [
       'Arraste o dedo em qualquer parte da tela para andar.',
       'Com dois dedos (pinça) você aproxima ou afasta a câmera.',
       'Não existe esquiva: saia do caminho dos ataques andando.',
     ],
+    passos: [{ acao: 'andar', texto: 'Arraste o dedo para andar', vezes: 3 }],
+  },
+  {
+    id: 'escalada', titulo: 'Escalar',
+    linhas: [
+      'Corra contra uma parede alta para agarrar nela.',
+      'Aponte para a parede para subir. O fôlego acaba se você ficar muito tempo pendurado.',
+      'Solte o dedo para pular da parede para trás.',
+    ],
+    passos: [{ acao: 'agarrar', texto: 'Ache uma parede alta e ande contra ela', vezes: 3 }],
   },
   {
     id: 'ataques', titulo: 'Atacar',
-    acao: 'golpe', textoDaAcao: 'Toque ou segure para golpear',
     linhas: [
       'Toque rápido: golpe fraco e rápido. Segure o dedo parado: golpe forte, mais lento.',
       'Perto de um inimigo, você fica de frente para ele e anda de lado ou de costas.',
@@ -72,45 +58,93 @@ export const TUTORIAIS = [
       'O inimigo prepara o corpo antes de atacar: leia a postura dele.',
       'Cada ataque que acerta mob ou chefe devolve 1 ponto de vida.',
     ],
+    passos: [{ acao: 'golpe', texto: 'Toque ou segure para golpear', vezes: 3 }],
   },
   {
     id: 'gestos', titulo: 'Pular e mergulhar',
-    acao: 'pulo', textoDaAcao: 'Deslize para cima para pular',
     linhas: [
       'No chão, deslize para cima para pular.',
       'No ar, deslize para baixo para mergulhar com uma pancada em volta.',
       'Acertos seguidos enchem o combo: o número sobe em cima do inimigo. A cada 10, o dano sobe um pouco.',
       'Para voltar ao HUB: barrinha do menu embaixo, Voltar ao HUB.',
     ],
+    passos: [{ acao: 'pulo', texto: 'Deslize para cima para pular', vezes: 3 }],
   },
   {
     id: 'noAr', titulo: 'Ataques no ar',
-    acao: 'ataqueNoAr', textoDaAcao: 'No ar: toque, segure ou deslize para baixo',
     linhas: [
       'No ar, os toques cortam e você cai bem devagar. Com facões, o 3º toque é um giro.',
       'Toque e depois segure no ar (facões): as lâminas descem em X e você cai rápido.',
       'Segurar no ar faz o golpe forte. Com o espadão, ele vira um mergulho com a lâmina.',
       'Deslizar para baixo no ar faz o mergulho com pancada em volta.',
     ],
+    passos: [{ acao: 'ataqueNoAr', texto: 'Pule e, no ar, toque, segure ou deslize para baixo', vezes: 3 }],
   },
   {
-    id: 'escalada', titulo: 'Escalar',
-    acao: 'agarrar', textoDaAcao: 'Ande contra a parede para agarrar',
+    id: 'coleta', titulo: 'Coletar',
     linhas: [
-      'Corra contra uma parede alta para agarrar nela.',
-      'Aponte para a parede para subir. O fôlego acaba se você ficar muito tempo pendurado.',
-      'Solte o dedo para pular da parede para trás.',
+      'Plantas, cogumelos e sucata espalhados pelo mapa são pontos de coleta.',
+      'Um golpe num ponto de coleta solta o material.',
+      'O que você pega vai para o inventário quando volta ao acampamento. Se desmaiar, perde.',
     ],
+    passos: [{ acao: 'coletar', texto: 'Ache um ponto de coleta e bata nele', vezes: 1 }],
   },
   {
     id: 'corpo', titulo: 'Corpos',
-    acao: 'baterNoCorpo', textoDaAcao: 'Bata no corpo para pegar itens',
     linhas: [
       'Inimigo derrotado fica caído no chão.',
       'Bata no corpo para pegar os itens: cada golpe solta um.',
     ],
+    passos: [{ acao: 'baterNoCorpo', texto: 'Derrote um inimigo e bata no corpo', vezes: 1 }],
+  },
+  {
+    id: 'bau', titulo: 'Trocar de arma',
+    linhas: [
+      'No Baú de armas você escolhe a arma de cada mão.',
+      'Escolha a mão e depois toque na arma: ela vai para a mão na hora.',
+      'O número é o dano. Armas de 2 mãos ocupam as duas.',
+    ],
+    passos: [
+      { acao: 'abrirBau', texto: 'Na Tenda, toque no Baú de armas', vezes: 1 },
+      { acao: 'escolherMao', texto: 'Escolha uma mão', vezes: 1 },
+      { acao: 'trocarArma', texto: 'Toque numa arma para pôr na mão', vezes: 1 },
+    ],
+  },
+  {
+    id: 'cozinheiro', titulo: 'Cozinheiro',
+    linhas: [
+      'Monte um prato com até 3 ingredientes do seu inventário e coma antes de partir.',
+      'Os efeitos valem a próxima missão inteira.',
+      'Carne crua aumenta a vida máxima: essa parte a mais aparece em laranja na barra e começa cheia.',
+      'Sem comida, a missão começa com 70% da vida.',
+    ],
+    passos: [
+      { acao: 'abrirCozinheiro', texto: 'Toque no Cozinheiro', vezes: 1 },
+      { acao: 'montarPrato', texto: 'Toque em Montar prato', vezes: 1 },
+      { acao: 'porIngrediente', texto: 'Toque num ingrediente para pôr no prato', vezes: 1 },
+      { acao: 'comerPrato', texto: 'Toque em Cozinhar e comer', vezes: 1 },
+    ],
+  },
+  {
+    id: 'ferreiro', titulo: 'Ferreiro',
+    linhas: [
+      'Armas novas: forje com partes de chefes e materiais.',
+      'Melhorias: suba o nível da arma para ela dar mais dano.',
+    ],
+    passos: [
+      { acao: 'abrirFerreiro', texto: 'Toque no Ferreiro', vezes: 1 },
+      { acao: 'abrirForja', texto: 'Toque em Armas novas ou Melhorias', vezes: 1 },
+      { acao: 'forjarOuMelhorar', texto: 'Escolha a arma e toque em Forjar ou Melhorar', vezes: 1 },
+    ],
   },
 ];
+
+// Ordem fixa (versão 0.20.36, decisão do dono): cada tela mostra o primeiro da sua lista que o
+// save ainda não terminou, logo depois que o anterior some (não espera a situação acontecer).
+export const TUTORIAIS_DO_HUB = ['hub'];
+export const TUTORIAIS_DA_MISSAO = ['movimento', 'escalada', 'ataques', 'gestos', 'noAr', 'coleta', 'corpo'];
+// Depois de voltar da primeira missão; cada um só quando o NPC dele já apareceu (telaDoHub.js)
+export const TUTORIAIS_DOS_NPCS = ['bau', 'cozinheiro', 'ferreiro'];
 
 export const VEZES_PARA_O_TUTORIAL = 3;
 const TEMPO_DO_FEITO = 700; // ms mostrando "Feito!" antes de sumir
@@ -123,23 +157,6 @@ let aoFecharOTutorial = null;
 // O jogo fica parado enquanto isto for true (principal.js)
 export function haTutorialAberto() {
   return tutorialAberto;
-}
-
-// Mostra o tutorial se este save ainda não viu e não pediu para pular. Devolve true se mostrou.
-export function tentarMostrarTutorial(idDoTutorial) {
-  const save = obterSaveAtual();
-  if (!save?.tutoriais || save.tutoriais.pular || tutorialAberto) return false;
-  if (save.tutoriais.vistos.includes(idDoTutorial)) return false;
-  save.tutoriais.vistos.push(idDoTutorial);
-  salvarAgora();
-  mostrarTutorial(idDoTutorial, { comCaixaDePular: true });
-  return true;
-}
-
-// Este save ainda vai ver este tutorial? (para não procurar a situação à toa a cada quadro)
-export function aindaVaiVerTutorial(idDoTutorial) {
-  const save = obterSaveAtual();
-  return Boolean(save?.tutoriais && !save.tutoriais.pular && !save.tutoriais.vistos.includes(idDoTutorial));
 }
 
 // comCaixaDePular: mostra a caixinha "Pular os próximos tutoriais" (no menu principal não tem)
@@ -189,7 +206,7 @@ export function iniciarTutoriais() {
 
 // ---------- Pop-up de ação (não para o jogo) ----------
 
-let tutorialDeAcaoAberto = null; // { id, acao, feitas }
+let tutorialDeAcaoAberto = null; // { id, passos, indiceDoPasso, feitas }
 let temporizadorDoFeito = 0;
 
 // Mostra o pop-up de ação (versão 0.20.32, decisão do dono: bem pequeno e direto): uma frase
@@ -234,25 +251,49 @@ export function esconderPopupDeAcao() {
   tutorialDeAcaoAberto = null;
 }
 
-// Missões e HUB: mostra o tutorial de ação se este save ainda não terminou ele. Devolve true se mostrou.
-export function tentarMostrarTutorialDeAcao(idDoTutorial) {
+// Mostra o primeiro tutorial da lista (na ordem) que o save ainda não terminou. podeMostrar(id):
+// opcional; um tutorial que ainda não pode (ex.: o NPC dele não apareceu) é pulado por enquanto.
+// Chamada a cada quadro pelas telas: sai rápido quando já há um aberto. Devolve true se mostrou.
+export function tentarMostrarProximoTutorial(idsNaOrdem, podeMostrar = null) {
+  if (tutorialDeAcaoAberto || tutorialAberto) return false;
   const save = obterSaveAtual();
-  if (!save?.tutoriais || save.tutoriais.pular || tutorialDeAcaoAberto || tutorialAberto) return false;
-  if (save.tutoriais.vistos.includes(idDoTutorial)) return false;
-  const tutorial = TUTORIAIS.find((cada) => cada.id === idDoTutorial);
-  if (!tutorial?.acao) return false;
-  tutorialDeAcaoAberto = { id: tutorial.id, acao: tutorial.acao, feitas: 0 };
-  mostrarPopupDeAcao({ texto: tutorial.textoDaAcao, feitas: 0, total: VEZES_PARA_O_TUTORIAL, comBotaoDePular: true });
-  return true;
+  if (!save?.tutoriais || save.tutoriais.pular) return false;
+  for (let i = 0; i < idsNaOrdem.length; i++) {
+    const id = idsNaOrdem[i];
+    if (save.tutoriais.vistos.includes(id)) continue;
+    if (podeMostrar && !podeMostrar(id)) continue;
+    const tutorial = TUTORIAIS.find((cada) => cada.id === id);
+    tutorialDeAcaoAberto = { id, passos: tutorial.passos, indiceDoPasso: 0, feitas: 0 };
+    mostrarPassoDoTutorialDeAcao();
+    return true;
+  }
+  return false;
 }
 
-// A tela da missão avisa cada ação feita ('andar', 'golpe', 'pulo'...). Conta se for a do pop-up aberto.
+function mostrarPassoDoTutorialDeAcao() {
+  const aberto = tutorialDeAcaoAberto;
+  const passo = aberto.passos[aberto.indiceDoPasso];
+  mostrarPopupDeAcao({ texto: passo.texto, feitas: aberto.feitas, total: passo.vezes, comBotaoDePular: true });
+}
+
+// As telas avisam cada ação feita ('andar', 'golpe', 'abrirQuadro'...). Conta se for a do passo
+// aberto. Passo cumprido: "Feito!" e o próximo passo; no último, o tutorial fica visto no save.
 export function registrarAcaoDoTutorial(acao) {
   const aberto = tutorialDeAcaoAberto;
-  if (!aberto || aberto.acao !== acao || aberto.feitas >= VEZES_PARA_O_TUTORIAL) return;
+  if (!aberto) return;
+  const passo = aberto.passos[aberto.indiceDoPasso];
+  if (passo.acao !== acao || aberto.feitas >= passo.vezes) return;
   aberto.feitas += 1;
-  atualizarContagemDoPopupDeAcao(aberto.feitas, VEZES_PARA_O_TUTORIAL);
-  if (aberto.feitas < VEZES_PARA_O_TUTORIAL) return;
+  atualizarContagemDoPopupDeAcao(aberto.feitas, passo.vezes);
+  if (aberto.feitas < passo.vezes) return;
+  if (aberto.indiceDoPasso < aberto.passos.length - 1) {
+    concluirPopupDeAcao(() => {
+      aberto.indiceDoPasso += 1;
+      aberto.feitas = 0;
+      mostrarPassoDoTutorialDeAcao();
+    });
+    return;
+  }
   const save = obterSaveAtual();
   if (save?.tutoriais && !save.tutoriais.vistos.includes(aberto.id)) {
     save.tutoriais.vistos.push(aberto.id);
@@ -261,7 +302,6 @@ export function registrarAcaoDoTutorial(acao) {
   concluirPopupDeAcao(() => { tutorialDeAcaoAberto = null; });
 }
 
-// Botão "Pular tutoriais" do pop-up de ação: não mostra mais nenhum
 function pularTutoriaisDeAcao() {
   const save = obterSaveAtual();
   if (save?.tutoriais) {

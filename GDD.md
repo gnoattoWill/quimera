@@ -125,7 +125,7 @@
 - Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
 
 ### 3.2 NPCs liberados aos poucos
-- Num **save novo**, só o **Quadro de missões** (no Poleiro) e o **Baú de armas** (na Tenda) estão liberados: o HUB mostra só a **Tenda-laboratório** e o **Poleiro da harpia**. Os outros NPCs aparecem quando o jogador tem com o que usar cada um (decisão do dono: "pelos materiais"):
+- Num **save novo**, só o **Quadro de missões** (no Poleiro) e o **Baú de armas** (na Tenda) estão liberados. Desde a versão 0.20.36 (decisão do dono) **os 4 lugares aparecem desde o começo**; o lugar de um NPC que ainda não apareceu fica com o cenário e uma **dica** no meio da tela ("Traga ingredientes da missão para o Cozinheiro aparecer" / "Traga materiais da missão para o Ferreiro aparecer"). Os outros NPCs aparecem quando o jogador tem com o que usar cada um (decisão do dono: "pelos materiais"):
 
 | NPC | Aparece quando o jogador... |
 |---|---|
@@ -136,7 +136,7 @@
 
 - A verificação acontece ao voltar da missão, ao acordar no tanque e ao fechar o menu de um NPC.
 - Quando um NPC é liberado aparece um **aviso** (ex.: "Novo no acampamento: Cozinheiro!"). Liberado, ele **fica para sempre** (guardado no save), mesmo se os materiais acabarem.
-- Lugares de NPCs ainda trancados ficam **escondidos**.
+- Lugares de NPCs ainda trancados aparecem vazios, com a dica (até a versão 0.20.35 ficavam escondidos).
 - Saves antigos (antes da versão 8) já começam com todos os NPCs liberados.
 - Código: `js/liberacaoDosNpcs.js` (regras) e `liberarNpcsNovos()` em `js/save.js`.
 
@@ -259,26 +259,31 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - Quando o segundo dedo encosta, o gesto do primeiro é cancelado. O dedo que sobrar só volta a funcionar depois que todos saírem da tela.
 
 ### 5.4 Tutorial
-- **Tutoriais de volta** (versão 0.20.6, decisão do dono; na 0.19.7 tinham saído), em `js/tutoriais.js`:
+- **Tutoriais** em `js/tutoriais.js` (de volta na versão 0.20.6; na 0.19.7 tinham saído).
   - **Só para saves novos**: os saves antigos já começam pulando (save versão 13).
-  - **Nas missões: pop-up de ação** (versão 0.20.31, decisão do dono): **não para o jogo** e não tem OK. Desde a 0.20.32 (decisão do dono: bem menor e direto) é uma **pílula no alto** só com a frase da ação (ex.: "Deslize para cima para pular") e as bolinhas da contagem (●●○); as explicações completas ficam em **Configurações → Tutoriais** (barrinha do menu). Some depois que o jogador faz a ação **3 vezes** (mostra "Feito!" um instante). Só conta como visto quando termina: se a missão acabar antes, ele volta na próxima. Um por vez. No fim da pílula, o botão **Pular** desliga todos os tutoriais.
-  - **O acampamento** (versão 0.20.35, decisão do dono: igual aos outros): também é a **pílula de ação** ("Arraste para trocar de lugar"); some depois de **trocar de lugar 3 vezes** (conta quando a câmera chega num lugar diferente). Some enquanto o menu de um NPC está aberto e volta ao fechar, se ainda não terminou.
-  - **Cozinheiro, Ferreiro e Baú**: continuam como **pop-up que para o jogo** até tocar em **OK** (são explicações de menu, sem uma ação para repetir), com a caixinha **"Pular os próximos tutoriais"** e o aviso de que todos podem ser revistos em Configurações.
-  - Cada tutorial aparece **uma vez por save**, na primeira vez que a situação acontece.
-  - **Rever os tutoriais**: na barrinha do menu, **Configurações → Tutoriais**, um botão por tutorial; tocar abre o pop-up dele (sem a caixinha). Versão 0.20.35, decisão do dono; antes era o botão **Ver tutoriais** da escolha do tanque, que saiu.
+  - **Todos são a pílula de ação** (versão 0.20.36, decisão do dono: todos consistentes; o pop-up com OK só ficou para rever em Configurações). A pílula fica no alto, **não para o jogo** e não tem OK: só a frase do que fazer e as bolinhas da contagem (●●○), desde a 0.20.32.
+  - Cada tutorial tem **passos**. Cada passo some depois de feito o número de vezes dele (mostra "Feito!" um instante) e o próximo aparece. Ações que se repetem (andar, agarrar, golpear, pular, atacar no ar, trocar de lugar) pedem **3 vezes**; as de achar ou escolher algo (coletar, bater num corpo, tocar num NPC, escolher no menu) pedem **1 vez** (decisão do dono: comer ou forjar 3 vezes gastaria itens demais).
+  - **Ordem fixa** (versão 0.20.36, decisão do dono; antes cada um esperava a situação acontecer): um aparece **logo depois** que o anterior some, sem esperar parede, inimigo ou corpo por perto. A frase diz o que procurar.
+    1. **No HUB, ao chegar**: navegar e partir numa missão.
+    2. **Na missão**: andar → escalar → combate (golpear, pular, atacar no ar) → coletar → corpos (loot). Não aparecem no Treino nem nas missões da pasta Tutoriais.
+    3. **Depois de voltar** (quando o do acampamento já terminou): como usar cada NPC, na ordem Baú → Cozinheiro → Ferreiro. Cada um só aparece quando o NPC dele já apareceu (o Ferreiro pode vir antes do Cozinheiro). No HUB, um tutorial novo só começa com o personagem parado; o que já começou continua dentro do menu do NPC.
+  - Só conta como visto quando o último passo termina: se a missão acabar antes, ele recomeça na próxima.
+  - O botão **Pular** da pílula desliga todos os tutoriais.
+  - **Rever os tutoriais**: na barrinha do menu, **Configurações → Tutoriais**, um botão por tutorial, na ordem acima; tocar abre a explicação completa com **OK** (o jogo fica parado). Desde a versão 0.20.35; antes era o botão **Ver tutoriais** da escolha do tanque.
 
-| Tutorial | Quando aparece | Ação (3 vezes) |
-|---|---|---|
-| O acampamento | chegou no HUB depois de despertar (girar entre os lugares, deslizar, tocar no NPC, Quadro de missões) | trocar de lugar |
-| Cozinheiro | abriu o Cozinheiro (prato, efeitos, carne crua em laranja na barra, começa com 70% da vida) |
-| Ferreiro | abriu o Ferreiro (armas novas e melhorias) |
-| Trocar de arma | abriu o Baú de armas (escolher a mão e a arma) | — |
-| Andar | começo da primeira missão (arrastar, pinça, sem esquiva) | começar a arrastar o dedo (andar) |
-| Atacar | primeiro inimigo a menos de 9 m (toque = golpe fraco, segurar = golpe forte, ler a postura, ataque devolve vida) | dar um golpe (toque ou segurar) |
-| Pular e mergulhar | primeiro golpe que acertou um inimigo (deslizar para cima no chão, para baixo no ar, o combo; a parte de recarregar saiu na versão 0.20.21) | pular |
-| Ataques no ar | primeira vez no ar depois de um golpe forte (o mesmo golpe fraco e forte do chão, caindo devagar, e o mergulho) | golpe no ar ou mergulho |
-| Escalar | primeira vez agarrado numa parede | agarrar numa parede |
-| Corpos | primeiro corpo caído com itens | bater num corpo que solta item |
+| Tutorial | Passos da pílula |
+|---|---|
+| O acampamento | "Arraste para trocar de lugar" (3) → "No Poleiro, toque no Quadro de missões" (1) → "Escolha uma missão para partir" (1) |
+| Andar | "Arraste o dedo para andar" (3) |
+| Escalar | "Ache uma parede alta e ande contra ela" (3, agarrar) |
+| Atacar | "Toque ou segure para golpear" (3) |
+| Pular e mergulhar | "Deslize para cima para pular" (3) |
+| Ataques no ar | "Pule e, no ar, toque, segure ou deslize para baixo" (3) |
+| Coletar | "Ache um ponto de coleta e bata nele" (1) |
+| Corpos | "Derrote um inimigo e bata no corpo" (1, quando o corpo solta item) |
+| Trocar de arma (Baú) | "Na Tenda, toque no Baú de armas" → "Escolha uma mão" → "Toque numa arma para pôr na mão" (1 cada) |
+| Cozinheiro | "Toque no Cozinheiro" → "Toque em Montar prato" → "Toque num ingrediente para pôr no prato" → "Toque em Cozinhar e comer" (1 cada) |
+| Ferreiro | "Toque no Ferreiro" → "Toque em Armas novas ou Melhorias" → "Escolha a arma e toque em Forjar ou Melhorar" (1 cada) |
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
