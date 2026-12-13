@@ -57,6 +57,7 @@
   - [x] Golpes e gestos mais rápidos (versão 0.20.28, decisão do dono): todos os golpes 35% mais rápidos, deslize para cima/baixo dispara no meio do movimento (pulo e mergulho na hora), segurar em 0,19 s e câmera do combo até 50% mais perto (GDD 5.3, 9.2 e 9.4).
   - [x] Personagem mais responsivo (versão 0.20.29, decisão do dono): gestos de volta como na 0.20.27; joystick, toque, segurar e pulo cortam a volta da pose depois do acerto do golpe e do mergulho (GDD 9.2).
   - [x] Rastro 3D da arma (versão 0.20.30, decisão do dono): fita que segue a lâmina no golpe e no mergulho, com a cor de cada arma (GDD 5.2).
+  - [x] Número do combo maior (um por vez), sangue na direção do corte e tutoriais como pop-up de ação: some depois de fazer a ação 3 vezes, também nos passos dos combos (versão 0.20.31, decisão do dono; GDD 5.2, 5.4, 6 e 8.1).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
