@@ -6,7 +6,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#140a04">
   <title>Quimera</title>
-  <link rel="stylesheet" href="./css/estilo.css">
+  <!-- O estilo do jogo (css/estilo.css) é posto pelo carregador no fim da página (versão 0.20.39):
+       num <link> aqui ele trava o desenho da tela até chegar, e com internet fraca a tela
+       ficava toda branca, sem aviso. Este estilo pequeno vem junto com a página e já pinta o
+       fundo, o aviso "Carregando" e o aviso de erro. -->
+  <style>
+    html, body { margin: 0; background: #140a04; }
+    /* Até o estilo do jogo chegar, só os avisos do carregador aparecem */
+    html:not(.estiloCarregado) body > :not(#avisoDeCarregando):not(#erroAoCarregar) { visibility: hidden; }
+    #avisoDeCarregando {
+      position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center;
+      color: #f0c070; background: #140a04; font: bold 18px sans-serif;
+    }
+    #avisoDeCarregando[hidden] { display: none; }
+    #detalheDoCarregando { font: 14px sans-serif; color: #fff4d6; opacity: 0.7; }
+    #erroAoCarregar {
+      position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center;
+      color: #fff4d6; background: #140a04; font: 15px sans-serif;
+    }
+    #erroAoCarregar[hidden] { display: none; }
+    #erroAoCarregar .tituloDoErro { font: bold 22px sans-serif; color: #ff6a6a; }
+    #textoDoErro { max-width: 100%; word-break: break-word; opacity: 0.8; }
+    #botaoRecarregar {
+      min-height: 48px; padding: 0 24px; font: bold 16px sans-serif; color: #f0c070;
+      background: rgba(52, 26, 10, 0.85); border: 2px solid #f0c070; border-radius: 0;
+    }
+  </style>
 
   <!-- Mapa de importação: faz "three" apontar para a cópia local da biblioteca (funciona offline e no GitHub Pages) -->
   <script type="importmap">
@@ -14,6 +41,11 @@
   </script>
 </head>
 <body>
+  <!-- Aviso enquanto os arquivos chegam (o carregador no fim da página conta o progresso) -->
+  <div id="avisoDeCarregando">
+    <div>Carregando...</div>
+    <div id="detalheDoCarregando"></div>
+  </div>
   <canvas id="telaDoJogo"></canvas>
 
   <!-- Visual dos gestos (missões): círculo onde o dedo encosta e seta até onde ele está -->
@@ -267,11 +299,48 @@
     (function () {
       var ARQUIVO_PRINCIPAL = './js/principal.js';
       var ARQUIVOS_FIXOS = ['./lib/three.module.min.js', './css/estilo.css'];
+      // Tempo máximo para conferir cada arquivo: passou disso, usa a cópia guardada (internet fraca)
+      var SEGUNDOS_PARA_CONFERIR_UM_ARQUIVO = 8;
+      // Passou disso carregando: o aviso pede para conferir a internet
+      var SEGUNDOS_ATE_AVISAR_DEMORA = 20;
       var arquivosVistos = {};
+      var arquivosConferidos = 0;
       var jogoAbriu = false;
+      var avisoDeCarregando = document.getElementById('avisoDeCarregando');
+      var detalheDoCarregando = document.getElementById('detalheDoCarregando');
+      var estaDemorando = false;
+
+      function mostrarProgresso() {
+        detalheDoCarregando.textContent = arquivosConferidos + ' arquivos'
+          + (estaDemorando ? ' · está demorando: confira a internet' : '');
+      }
+      setTimeout(function () { estaDemorando = true; mostrarProgresso(); }, SEGUNDOS_ATE_AVISAR_DEMORA * 1000);
+
+      // Põe o estilo do jogo e espera ele chegar (ver o comentário no <head>)
+      function carregarEstilo() {
+        return new Promise(function (pronto, falhou) {
+          var estilo = document.createElement('link');
+          estilo.rel = 'stylesheet';
+          estilo.href = './css/estilo.css';
+          estilo.onload = function () { document.documentElement.classList.add('estiloCarregado'); pronto(); };
+          estilo.onerror = function () { falhou(new Error('não baixou o arquivo de estilo (css/estilo.css)')); };
+          document.head.appendChild(estilo);
+        });
+      }
+
+      // fetch que desiste depois de alguns segundos (um download empacado não trava o jogo)
+      function baixarComLimite(endereco) {
+        var controle = window.AbortController ? new AbortController() : null;
+        var limite = setTimeout(function () { if (controle) controle.abort(); }, SEGUNDOS_PARA_CONFERIR_UM_ARQUIVO * 1000);
+        return fetch(endereco, { cache: 'no-cache', signal: controle ? controle.signal : undefined }).then(function (resposta) {
+          clearTimeout(limite);
+          return resposta;
+        });
+      }
 
       function mostrarErro(mensagem) {
         if (jogoAbriu) return;
+        avisoDeCarregando.hidden = true;
         document.getElementById('textoDoErro').textContent = String(mensagem);
         document.getElementById('erroAoCarregar').hidden = false;
       }
@@ -286,7 +355,9 @@
       function atualizarArquivos(endereco) {
         if (arquivosVistos[endereco]) return Promise.resolve();
         arquivosVistos[endereco] = true;
-        return fetch(endereco, { cache: 'no-cache' }).then(function (resposta) {
+        return baixarComLimite(endereco).then(function (resposta) {
+          arquivosConferidos++;
+          mostrarProgresso();
           if (!resposta.ok || !/\.js$/.test(endereco)) return;
           return resposta.text().then(function (codigo) {
             var importados = [];
@@ -301,9 +372,12 @@
       Promise.all([atualizarArquivos(new URL(ARQUIVO_PRINCIPAL, location.href).href)].concat(ARQUIVOS_FIXOS.map(function (arquivo) {
         return atualizarArquivos(new URL(arquivo, location.href).href);
       }))).then(function () {
+        return carregarEstilo();
+      }).then(function () {
         return import(ARQUIVO_PRINCIPAL);
       }).then(function () {
         jogoAbriu = true;
+        avisoDeCarregando.hidden = true;
       }).catch(function (erro) {
         mostrarErro(erro && erro.message || erro);
       });
