@@ -38,6 +38,8 @@ let gradeAtual = null; // null = chão plano
 
 // Liga a grade do mapa atual (montarMapaComAndares, em gradeDoMapa.js) ou null para chão plano
 export function definirTerreno(grade) {
+  // Outro mapa: esquece as alturas e quedas do mapa de antes (no plano, elas atrapalhariam o pulo)
+  if (grade !== gradeAtual) ultimosLugares = new WeakMap();
   gradeAtual = grade;
   passagens = null; // as passagens entre quadradinhos são calculadas no primeiro caminho pedido
   indiceDoDestino = -1;
@@ -193,7 +195,7 @@ export function obterAlturaNoAndar(x, z, numeroDoAndar) {
 
 // Guarda o último lugar válido de cada posição (jogador, mob, chefe), para voltar se ela
 // tentar subir ou descer um degrau alto
-const ultimosLugares = new WeakMap();
+let ultimosLugares = new WeakMap(); // recomeça a cada troca de mapa (definirTerreno)
 const DISTANCIA_DE_TELETRANSPORTE = 1.5; // mudou mais que isso de uma vez: foi colocado ali (não bloqueia)
 // Num quadro lento o passo pode ser maior que um quadradinho de 1 m, então o caminho é conferido
 // em pedacinhos deste tamanho
@@ -224,7 +226,10 @@ function medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ, alturaDoC
 // Na água rasa, encurta o passo (todos andam mais devagar).
 // Chamado por manterDentroDoMapa (jogador.js) depois de mover a posição.
 export function seguirOChao(posicao) {
-  if (!gradeAtual) return;
+  if (!gradeAtual) {
+    seguirOChaoPlano(posicao);
+    return;
+  }
   let ultimo = ultimosLugares.get(posicao);
   if (!ultimo || Math.hypot(posicao.x - ultimo.x, posicao.z - ultimo.z) > DISTANCIA_DE_TELETRANSPORTE) {
     if (!ultimo) {
@@ -295,11 +300,29 @@ export function seguirOChao(posicao) {
 
 // ---------- No ar (pulos e ataque aéreo) ----------
 
+// Mapa plano, sem grade (ex.: o Treino dos tutoriais; versão 0.20.32): só quem pulou tem
+// registro. O chão é a altura de onde pulou; ao pousar, o registro sai e tudo volta ao normal.
+function seguirOChaoPlano(posicao) {
+  const ultimo = ultimosLugares.get(posicao);
+  if (!ultimo) return;
+  const agora = performance.now();
+  const segundos = Math.min(MAIOR_INTERVALO_DA_QUEDA, Math.max(0, (agora - ultimo.momento) / 1000));
+  ultimo.momento = agora;
+  ultimo.x = posicao.x;
+  ultimo.z = posicao.z;
+  ultimo.velocidadeDaQueda += GRAVIDADE * segundos;
+  ultimo.alturaDoCorpo = Math.max(ultimo.altura, ultimo.alturaDoCorpo - ultimo.velocidadeDaQueda * segundos);
+  posicao.y = ultimo.alturaDoCorpo;
+  if (ultimo.alturaDoCorpo <= ultimo.altura && ultimo.velocidadeDaQueda > 0) ultimosLugares.delete(posicao); // pousou
+}
+
 // Registro da posição (cria se ainda não tiver, como no primeiro seguirOChao)
 function obterRegistro(posicao) {
   let ultimo = ultimosLugares.get(posicao);
   if (!ultimo) {
-    ultimo = { x: posicao.x, z: posicao.z, altura: obterAlturaDoChao(posicao.x, posicao.z, posicao.y), alturaDoCorpo: posicao.y, velocidadeDaQueda: 0, momento: performance.now() };
+    // Sem grade (chão plano), o chão é onde o corpo está agora (só se cria o registro no pulo)
+    const altura = gradeAtual ? obterAlturaDoChao(posicao.x, posicao.z, posicao.y) : posicao.y;
+    ultimo = { x: posicao.x, z: posicao.z, altura, alturaDoCorpo: posicao.y, velocidadeDaQueda: 0, momento: performance.now() };
     ultimosLugares.set(posicao, ultimo);
   }
   return ultimo;
@@ -308,25 +331,24 @@ function obterRegistro(posicao) {
 // Está no ar? (caindo de uma beirada, pulando ou mergulhando)
 export function estaNoAr(posicao) {
   const ultimo = ultimosLugares.get(posicao);
-  return Boolean(gradeAtual && ultimo) && (ultimo.velocidadeDaQueda < 0 || ultimo.alturaDoCorpo > ultimo.altura + 0.001);
+  return Boolean(ultimo) && (ultimo.velocidadeDaQueda < 0 || ultimo.alturaDoCorpo > ultimo.altura + 0.001);
 }
 
 // Joga o corpo para cima (metros por segundo); a gravidade traz de volta
 export function lancarNoAr(posicao, velocidadeParaCima) {
-  if (!gradeAtual) return;
   obterRegistro(posicao).velocidadeDaQueda = -velocidadeParaCima;
 }
 
 // Faz o corpo descer pelo menos a esta velocidade (ataque aéreo: mergulho)
 export function acelerarAQueda(posicao, velocidadeParaBaixo) {
-  if (!gradeAtual) return;
+  if (!gradeAtual && !ultimosLugares.has(posicao)) return; // chão plano: só quem está no ar
   const ultimo = obterRegistro(posicao);
   ultimo.velocidadeDaQueda = Math.max(ultimo.velocidadeDaQueda, velocidadeParaBaixo);
 }
 
 // Não deixa o corpo cair mais rápido que isso (atacando no ar: cai bem devagar)
 export function limitarQueda(posicao, velocidadeMaxima) {
-  if (!gradeAtual) return;
+  if (!gradeAtual && !ultimosLugares.has(posicao)) return; // chão plano: só quem está no ar
   const ultimo = obterRegistro(posicao);
   if (ultimo.velocidadeDaQueda > velocidadeMaxima) ultimo.velocidadeDaQueda = velocidadeMaxima;
 }

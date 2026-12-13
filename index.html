@@ -39,10 +39,18 @@
     <div id="popupDeAcao" hidden>
       <!-- No canto de cima, longe de onde se toca para atacar -->
       <button type="button" id="botaoPularPopupDeAcao" hidden>Pular</button>
-      <div id="tituloDoPopupDeAcao"></div>
-      <ul id="linhasDoPopupDeAcao"></ul>
       <div id="acaoDoPopupDeAcao"></div>
       <div id="contagemDoPopupDeAcao"></div>
+    </div>
+    <!-- Barrinha do menu (versão 0.20.32, barraDoMenu.js): alça embaixo que apaga parada; tocar abre as opções -->
+    <div id="barraDoMenu" hidden>
+      <div id="opcoesDaBarraDoMenu">
+        <button type="button" data-opcao="inventario">Inventário</button>
+        <button type="button" data-opcao="mapa">Mapa</button>
+        <button type="button" data-opcao="configuracoes">Configurações</button>
+        <button type="button" data-opcao="voltar">Voltar ao HUB</button>
+      </div>
+      <button type="button" id="alcaDaBarraDoMenu" aria-label="Menu"><span></span></button>
     </div>
     <!-- Fim da missão: contagem regressiva até voltar ao HUB -->
     <div id="contagemDoFim" hidden></div>
@@ -187,6 +195,28 @@
 
   <!-- Pergunta antes de apagar um save -->
   <!-- Missão: deslizar para baixo 5 vezes seguidas abre esta pergunta (versão 0.20.16) -->
+  <!-- Painel da barrinha do menu: pausa o jogo enquanto está aberto -->
+  <div id="painelDoMenu" hidden>
+    <div class="caixaDoPainelDoMenu">
+      <div id="tituloDoPainelDoMenu"></div>
+      <div id="conteudoDoInventario" hidden>
+        <div class="subtituloDoPainel">Nesta missão</div>
+        <ul id="listaDaColeta" class="listaDeItensDoPainel"></ul>
+        <div class="subtituloDoPainel">No acampamento</div>
+        <ul id="listaDoInventario" class="listaDeItensDoPainel"></ul>
+      </div>
+      <div id="conteudoDoMapa" hidden>
+        <canvas id="mapaGrande"></canvas>
+        <div id="avisoSemMapa" hidden>Este lugar não tem mapa.</div>
+      </div>
+      <div id="conteudoDasConfiguracoes" hidden>
+        <div class="subtituloDoPainel">Qualidade gráfica</div>
+        <div id="botoesDeQualidade"></div>
+        <div class="dicaDoPainel">Baixa deixa o jogo mais leve em celulares fracos.</div>
+      </div>
+      <button type="button" id="botaoFecharPainelDoMenu" class="botaoPrincipal">Fechar</button>
+    </div>
+  </div>
   <div id="confirmacaoDeVoltar" hidden>
     <div class="caixaDeConfirmacao">
       <p>Voltar e encerrar a missão?</p>

@@ -56,6 +56,7 @@ import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas
 import { TREINO, naoTemObjetivo } from './missoes.js';
 import { obterListaDeCombos } from './armas.js';
 import { criarMinimapa } from './minimapa.js';
+import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
@@ -186,6 +187,20 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const botaoVoltarNoFimDaMissao = document.getElementById('botaoVoltarNoFimDaMissao');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
   const minimapa = criarMinimapa(document.getElementById('minimapa'));
+  // Mapa grande do menu (barraDoMenu.js): o mesmo desenho do minimapa, num canvas maior
+  const mapaGrande = criarMinimapa(document.getElementById('mapaGrande'));
+  let lugarTemMapa = false;
+  const barraDoMenu = criarBarraDoMenu({
+    lerColeta: () => coleta,
+    lerInventario: () => obterSaveAtual()?.inventario,
+    desenharMapaGrande: () => {
+      if (lugarTemMapa) mapaGrande.atualizar(1, estadoDoMinimapa); // 1 s: redesenha na hora
+      return lugarTemMapa;
+    },
+    aoPedirVoltar: () => {
+      if (estaAtiva && tempoDesmaiado < 0) confirmacaoDeVoltar.hidden = false;
+    },
+  });
   // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
   const estadoDoMinimapa = { jogador, missao: null, mobs: [], pontosDeColeta: [], corpos: [], chefes: [] };
   // Ícones dos efeitos dos itens no HUD (valem a missão toda; só aparecem os ligados)
@@ -348,6 +363,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some.
     // Fora por enquanto (versão 0.20.16, decisão do dono): o lugar dele é do contador do combo.
     if (MOSTRAR_MINIMAPA) minimapa.prepararTerreno(mapa.terreno || null, idDoMapa);
+    mapaGrande.prepararTerreno(mapa.terreno || null, idDoMapa);
+    lugarTemMapa = Boolean(mapa.terreno);
     estadoDoMinimapa.missao = missao;
     estadoDoMinimapa.mobs = mapa.mobsDoMapa.mobs;
     estadoDoMinimapa.pontosDeColeta = mapa.pontosDeColeta.pontos;
@@ -449,13 +466,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   function mostrarPassoDoTutorial() {
     const passo = missao.tipo === 'tutorial' ? missao.passos[progressoDaMissao] : null;
     if (!passo) return;
-    mostrarPopupDeAcao({
-      titulo: 'Passo ' + (progressoDaMissao + 1) + '/' + missao.quantidade + ' · ' + passo.sequencia.split('').join(' '),
-      linhas: [passo.texto],
-      textoDaAcao: 'Faça ' + VEZES_PARA_O_TUTORIAL + ' vezes',
-      feitas: repeticoesDoPasso,
-      total: VEZES_PARA_O_TUTORIAL,
-    });
+    mostrarPopupDeAcao({ texto: passo.texto, feitas: repeticoesDoPasso, total: VEZES_PARA_O_TUTORIAL });
   }
 
   // O combo pedido saiu (o passo dele chegou no instante do golpe, no chão): conta; na última
@@ -512,6 +523,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   // Objetivo cumprido: 15 s para pegar o que sobrou no chão e voltar sozinho ao HUB
   function comecarContagemDoFim() {
+    barraDoMenu.esconder(); // o botão Voltar ao HUB do fim fica embaixo, no lugar da alça
     if (tempoDaContagemDoFim > 0 || tempoDesmaiado >= 0) return;
     tempoDaContagemDoFim = DURACAO_DA_CONTAGEM_DO_FIM;
     contagemDoFim.hidden = false;
@@ -792,12 +804,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       pularCameraParaOEnquadramento();
       clarearTela(); // a cutscene de entrada escureceu a tela no HUB
       hud.hidden = false;
+      barraDoMenu.mostrar();
       atualizarHud();
     },
 
     sair() {
       // Fim da missão (provisório: o botão Voltar ao HUB): a coleta vai para o inventário
       estaAtiva = false;
+      barraDoMenu.esconder();
       esconderPopupDeAcao(); // tutorial que não terminou volta na próxima missão
       mostraDeItem.parar(jogador);
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
@@ -824,8 +838,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         atualizarParticulas(segundosDoQuadro);
         return;
       }
-      // Perguntando se volta ao HUB: o jogo espera parado
-      if (!confirmacaoDeVoltar.hidden) return;
+      // Perguntando se volta ao HUB ou com um painel do menu aberto: o jogo espera parado
+      if (!confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto()) return;
       // Mostrando um item: o jogo pausa; só o personagem (com o item) e a câmera se mexem
       if (mostraDeItem.estaMostrando()) {
         animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDoQuadro, 0);

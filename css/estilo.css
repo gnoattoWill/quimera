@@ -1152,48 +1152,48 @@ html, body {
 }
 
 /* Tutorial: o combo que falta, faixa fixa no alto da tela (não some) */
-/* Tutorial de ação (versão 0.20.31): pop-up em cima, não para o jogo nem segura o toque */
+/* Tutorial de ação (versão 0.20.31; bem pequeno desde a 0.20.32): uma pílula no alto com a
+   frase da ação e as bolinhas; não para o jogo nem segura o toque */
 #popupDeAcao {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 150px);
   left: 12px;
   right: 12px;
-  padding: 8px 10px;
-  border: 3px solid #0c0610;
-  border-radius: 10px;
+  width: fit-content; /* do tamanho do texto, no meio da tela */
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 14px;
+  border: 2px solid #0c0610;
+  border-radius: 999px;
   color: #0c0610;
-  background: rgba(255, 244, 214, 0.93);
-  text-align: center;
-  font: 13px/1.25 sans-serif;
+  background: rgba(255, 244, 214, 0.9);
+  font: bold 14px/1.2 sans-serif;
+  white-space: nowrap;
 }
 #popupDeAcao[hidden] { display: none; }
-#popupDeAcao.mostrando { animation: entrarPopupDeAcao 0.35s ease-out; }
+#popupDeAcao.mostrando { animation: entrarPopupDeAcao 0.3s ease-out; }
 #popupDeAcao.feito { background: rgba(61, 255, 138, 0.95); }
-#tituloDoPopupDeAcao { font-weight: bold; font-size: 17px; margin: 0 64px 4px; min-height: 40px; display: flex; align-items: center; justify-content: center; }
-#linhasDoPopupDeAcao { margin: 0 0 6px; padding-left: 18px; text-align: left; }
-#linhasDoPopupDeAcao li { margin: 2px 0; }
-#acaoDoPopupDeAcao { font-weight: bold; font-size: 15px; color: #8e0d16; }
-#popupDeAcao.feito #acaoDoPopupDeAcao { color: #0c0610; font-size: 20px; }
-#contagemDoPopupDeAcao { font-weight: bold; font-size: 20px; letter-spacing: 2px; }
+#acaoDoPopupDeAcao { white-space: normal; }
+#contagemDoPopupDeAcao { font-size: 16px; letter-spacing: 1px; color: #8e0d16; }
 #contagemDoPopupDeAcao.pulando { animation: pularContagemDoTutorial 0.3s ease-out; }
 #botaoPularPopupDeAcao {
   pointer-events: auto; /* o resto do HUD deixa o toque passar; o botão não */
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  min-width: 64px;
-  min-height: 48px;
-  padding: 0 10px;
-  border: 2px solid #0c0610;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #0c0610;
-  font: bold 14px sans-serif;
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  order: 3; /* fica à direita, depois das bolinhas */
+  border-left: 2px solid rgba(12, 6, 16, 0.3);
+  background: transparent;
+  color: #6a5a60;
+  font: bold 12px sans-serif;
 }
 #botaoPularPopupDeAcao[hidden] { display: none; }
 
 @keyframes entrarPopupDeAcao {
-  0% { opacity: 0; transform: translateY(-10px) scale(0.95); }
+  0% { opacity: 0; transform: translateY(-8px) scale(0.95); }
   100% { opacity: 1; transform: none; }
 }
 
@@ -1594,3 +1594,103 @@ span.iconeDaMissao {
   color: #fff;
   background: rgba(61, 255, 138, 0.12);
 }
+
+/* Barrinha do menu da missão (versão 0.20.32): alça embaixo; apagada quando parada */
+#barraDoMenu {
+  position: absolute;
+  left: 50%;
+  bottom: env(safe-area-inset-bottom);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto; /* segura o toque: não vira golpe */
+  transition: opacity 0.4s;
+}
+#barraDoMenu[hidden] { display: none; }
+#barraDoMenu.apagada { opacity: 0.3; }
+#alcaDaBarraDoMenu {
+  width: 120px;
+  height: 48px; /* área de toque; o desenho da alça é bem menor */
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#alcaDaBarraDoMenu span {
+  display: block;
+  width: 72px;
+  height: 7px;
+  border-radius: 4px;
+  background: #fff4d6;
+  border: 2px solid #0c0610;
+}
+#opcoesDaBarraDoMenu {
+  display: none;
+  gap: 6px;
+  padding: 6px;
+  margin-bottom: 2px;
+  border: 2px solid #0c0610;
+  border-radius: 12px;
+  background: rgba(26, 11, 46, 0.92);
+}
+#barraDoMenu.aberta #opcoesDaBarraDoMenu { display: flex; }
+#opcoesDaBarraDoMenu button {
+  min-height: 48px;
+  min-width: 64px;
+  padding: 0 8px;
+  border: 2px solid #ff3d8a;
+  border-radius: 8px;
+  background: rgba(20, 10, 40, 0.7);
+  color: #fff4d6;
+  font: bold 13px sans-serif;
+}
+
+/* Painel do menu: por cima de tudo, pausa o jogo */
+#painelDoMenu {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 40;
+}
+#painelDoMenu[hidden] { display: none; }
+.caixaDoPainelDoMenu {
+  width: min(92vw, 380px);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid #ff3d8a;
+  background: #1a0b2e;
+  color: #fff4d6;
+  font: 15px sans-serif;
+  text-align: center;
+}
+#tituloDoPainelDoMenu { font-weight: bold; font-size: 20px; margin-bottom: 8px; }
+.subtituloDoPainel { font-weight: bold; margin: 10px 0 4px; color: #ffd23a; text-align: left; }
+.dicaDoPainel { font-size: 12px; opacity: 0.8; margin-top: 6px; }
+.listaDeItensDoPainel { list-style: none; margin: 0; padding: 0; text-align: left; }
+.listaDeItensDoPainel li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.listaDeItensDoPainel li img { width: 32px; height: 32px; }
+.listaDeItensDoPainel li span { flex: 1; }
+.listaDeItensDoPainel li.vazio { opacity: 0.7; }
+#mapaGrande { display: block; width: min(84vw, 340px); height: min(84vw, 340px); margin: 0 auto; image-rendering: pixelated; border: 2px solid #0c0610; }
+#mapaGrande[hidden] { display: none; }
+#botoesDeQualidade { display: flex; gap: 6px; justify-content: center; }
+#botoesDeQualidade button {
+  min-height: 48px;
+  flex: 1;
+  border: 2px solid #ff3d8a;
+  border-radius: 8px;
+  background: rgba(20, 10, 40, 0.7);
+  color: #fff4d6;
+  font: bold 15px sans-serif;
+}
+#botoesDeQualidade button.escolhida { background: #ff3d8a; color: #1a0b2e; }
+#botaoFecharPainelDoMenu { margin-top: 12px; min-height: 48px; min-width: 140px; }
