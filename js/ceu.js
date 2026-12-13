@@ -30,9 +30,10 @@ function linhaDoAngulo(angulo) {
 }
 const HORIZONTE = linhaDoAngulo(ANGULO_DO_HORIZONTE);
 
-// Cores do Cerrado (degradê de dia: fumaça escura em cima, laranja no horizonte)
-export const COR_DO_HORIZONTE_DO_CERRADO = 0x8a4024; // também é a cor da neblina
-const COR_DO_ALTO_DO_CERRADO = 0x1c0c16; // lá em cima: roxo quase preto
+// Cores do Cerrado (degradê de dia: fumaça escura em cima, fumaça parda no horizonte). Desde a
+// versão 0.20.37 (decisão do dono) o meio-dia é menos laranja (antes 0x8a4024 e 0x1c0c16).
+export const COR_DO_HORIZONTE_DO_CERRADO = 0x7c6454; // também é a cor da neblina (biomas.js)
+const COR_DO_ALTO_DO_CERRADO = 0x1e1a22; // lá em cima: cinza-fumaça quase preto
 
 // Sorteio com semente (o céu sai sempre igual)
 function criarSorteio(semente) {

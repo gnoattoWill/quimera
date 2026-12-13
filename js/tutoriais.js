@@ -83,11 +83,13 @@ export const TUTORIAIS = [
   {
     id: 'coleta', titulo: 'Coletar',
     linhas: [
-      'Plantas, cogumelos e sucata espalhados pelo mapa são pontos de coleta.',
-      'Um golpe num ponto de coleta solta o material.',
+      'Pontos de coleta são coisas no chão que soltam material quando você bate nelas.',
+      'No Cerrado: tufo de erva (folhas compridas no chão), toco com cogumelos e monte de sucata (com um cano).',
+      'Na Caatinga: cactinho de 3 gomos (espinho), moita com pimentas vermelhas, engrenagem meio enterrada e monte de sucata.',
+      'Um golpe num ponto de coleta solta o material; o minimapa mostra os pontos em azul-claro.',
       'O que você pega vai para o inventário quando volta ao acampamento. Se desmaiar, perde.',
     ],
-    passos: [{ acao: 'coletar', texto: 'Ache um ponto de coleta e bata nele', vezes: 1 }],
+    passos: [{ acao: 'coletar', texto: 'Bata numa planta, cogumelo ou monte de sucata', vezes: 1 }],
   },
   {
     id: 'corpo', titulo: 'Corpos',

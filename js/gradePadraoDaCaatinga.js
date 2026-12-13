@@ -6,7 +6,7 @@
 //   sul e cai numa cachoeira de 3 m no terraço de 3 m (rampa pelo oeste);
 // - no terraço o riacho ('C') cai de novo, 3 m, no riacho do chão, que vai até o mar a sudeste;
 // - chapada de 3 m a oeste (rampa pelo leste), colinas suaves, dois açudes no chão;
-// - 12 cachorros-do-mato, 24 pontos de coleta, 50 mandacarus, 6 moinhos e 10 ruínas; a clareira
+// - 12 cachorros-do-mato, 32 pontos de coleta (8 de sucata desde a versão 0.20.37), 50 mandacarus, 6 moinhos e 10 ruínas; a clareira
 //   da Mula fica no meio; o jogador começa no sul, olhando para o norte.
 export const GRADE_PADRAO_DA_CAATINGA = [
   '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
@@ -178,6 +178,14 @@ export const PONTOS_PADRAO_DA_CAATINGA = [
   ['engrenagem', 85, 42],
   ['engrenagem', 104, 52],
   ['engrenagem', 92, 86],
+  ['sucata', 50, 15],
+  ['sucata', 72, 88],
+  ['sucata', 30, 39],
+  ['sucata', 17, 81],
+  ['sucata', 60, 113],
+  ['sucata', 70, 57],
+  ['sucata', 52, 104],
+  ['sucata', 111, 58],
   ['pimentaDeCheiro', 77, 69],
   ['pimentaDeCheiro', 79, 97],
   ['pimentaDeCheiro', 65, 11],
