@@ -9,6 +9,7 @@
 import { NOMES_DOS_ITENS } from './itens.js';
 import { obterMiniaturaDoItem } from './miniaturasDosItens.js';
 import { QUALIDADES_GRAFICAS, obterQualidadeGrafica, definirQualidadeGrafica } from './configuracoes.js';
+import { TUTORIAIS, mostrarTutorial } from './tutoriais.js';
 
 const TEMPO_ATE_APAGAR = 3000; // ms parada até a alça ficar apagada
 const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fechar sozinha
@@ -157,6 +158,16 @@ export function criarBarraDoMenu({ lerColeta, lerInventario, desenharMapaGrande,
     });
     document.getElementById('botoesDeQualidade').replaceChildren(...botoes);
   }
+
+  // Tutoriais (versão 0.20.35, decisão do dono): um botão por tutorial; tocar abre o pop-up
+  // dele (com OK), por cima da barra. O jogo já está parado pelo tópico aberto.
+  document.getElementById('botoesDosTutoriais').replaceChildren(...TUTORIAIS.map((tutorial) => {
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.textContent = tutorial.titulo;
+    botao.addEventListener('click', () => mostrarTutorial(tutorial.id));
+    return botao;
+  }));
 
   return {
     // Começo da missão: a alça aparece (e depois apaga)
