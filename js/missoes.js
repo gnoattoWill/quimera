@@ -20,6 +20,8 @@ export const DIFICULDADES = [
     missoes: [
       { id: 'cacadaSeriemas1', tipo: 'cacada', nome: 'Caçar seriemas', idDoMapa: 'cerrado', quantidade: 3, nomeDoAlvo: 'Seriemas', idDaMiniatura: 'seriema' },
       { id: 'coletaErvas1', tipo: 'coleta', nome: 'Colher ervas de agilidade', idDoMapa: 'cerrado', quantidade: 3, nomeDoAlvo: 'Ervas', item: 'ervaMedicinal', idDaMiniatura: 'ervaMedicinal' },
+      // Sucata em cada mapa (versão 0.20.37, decisão do dono)
+      { id: 'coletaSucata1', tipo: 'coleta', nome: 'Coletar sucata no Cerrado', idDoMapa: 'cerrado', quantidade: 3, nomeDoAlvo: 'Sucatas', item: 'sucataDeLatao', idDaMiniatura: 'sucataDeLatao' },
     ],
   },
   {
@@ -29,6 +31,7 @@ export const DIFICULDADES = [
       { id: 'chefeCapelobo1', tipo: 'chefe', nome: 'Derrotar o Capelobo', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Capelobo', idDoChefe: 'capelobo', bioma: 'Cerrado' },
       { id: 'cacadaCachorros2', tipo: 'cacada', nome: 'Caçar cachorros-do-mato', idDoMapa: 'caatinga', quantidade: 3, nomeDoAlvo: 'Cachorros', idDaMiniatura: 'cachorroDoMato', bioma: 'Caatinga' },
       { id: 'coletaPimentas2', tipo: 'coleta', nome: 'Colher pimentas-de-cheiro', idDoMapa: 'caatinga', quantidade: 3, nomeDoAlvo: 'Pimentas', item: 'pimentaDeCheiro', idDaMiniatura: 'pimentaDeCheiro', bioma: 'Caatinga' },
+      { id: 'coletaSucata2', tipo: 'coleta', nome: 'Coletar sucata na Caatinga', idDoMapa: 'caatinga', quantidade: 3, nomeDoAlvo: 'Sucatas', item: 'sucataDeLatao', idDaMiniatura: 'sucataDeLatao', bioma: 'Caatinga' },
       // Chefes gigantes (versão 0.20.6, decisão do dono): versões grandes dos mobs, mais fáceis
       { id: 'chefeSeriemaGigante2', tipo: 'chefe', nome: 'Derrotar a Seriema gigante', idDoMapa: 'cerrado', quantidade: 1, nomeDoAlvo: 'Seriema gigante', idDoChefe: 'seriemaGigante', idDaMiniatura: 'seriema', bioma: 'Cerrado' },
       { id: 'chefeCachorroGigante2', tipo: 'chefe', nome: 'Derrotar o Cachorro-do-mato gigante', idDoMapa: 'caatinga', quantidade: 1, nomeDoAlvo: 'Cachorro gigante', idDoChefe: 'cachorroGigante', idDaMiniatura: 'cachorroDoMato', bioma: 'Caatinga' },

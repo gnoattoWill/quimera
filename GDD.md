@@ -279,7 +279,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Atacar | "Toque ou segure para golpear" (3) |
 | Pular e mergulhar | "Deslize para cima para pular" (3) |
 | Ataques no ar | "Pule e, no ar, toque, segure ou deslize para baixo" (3) |
-| Coletar | "Ache um ponto de coleta e bata nele" (1) |
+| Coletar | "Bata numa planta, cogumelo ou monte de sucata" (1); a explicação completa dá exemplos de cada ponto de coleta do Cerrado e da Caatinga (versão 0.20.37) |
 | Corpos | "Derrote um inimigo e bata no corpo" (1, quando o corpo solta item) |
 | Trocar de arma (Baú) | "Na Tenda, toque no Baú de armas" → "Escolha uma mão" → "Toque numa arma para pôr na mão" (1 cada) |
 | Cozinheiro | "Toque no Cozinheiro" → "Toque em Montar prato" → "Toque num ingrediente para pôr no prato" → "Toque em Cozinhar e comer" (1 cada) |
@@ -364,9 +364,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 |---|---|---|---|---|
 | ★ Cerrado | Caçar seriemas | Caçada | Cerrado | matar 3 seriemas (sem chefe) |
 | ★ Cerrado | Colher ervas de agilidade | Coleta | Cerrado | pegar 3 ervas (sem chefe) |
+| ★ Cerrado | Coletar sucata no Cerrado | Coleta | Cerrado | pegar 3 sucatas (versão 0.20.37, decisão do dono: uma de sucata em cada mapa) |
 | ★★ Cerrado e Caatinga | Derrotar o Capelobo | Chefe | Cerrado | derrotar o Capelobo |
 | ★★ Cerrado e Caatinga | Caçar cachorros-do-mato | Caçada | Caatinga | matar 3 cachorros-do-mato (sem chefe) |
 | ★★ Cerrado e Caatinga | Colher pimentas-de-cheiro | Coleta | Caatinga | pegar 3 pimentas-de-cheiro (sem chefe) |
+| ★★ Cerrado e Caatinga | Coletar sucata na Caatinga | Coleta | Caatinga | pegar 3 sucatas (versão 0.20.37; com ela a ★★ tem 6 missões e precisa de 4 para liberar a ★★★) |
 | ★★ Cerrado e Caatinga | Derrotar a Seriema gigante | Chefe | Cerrado | derrotar a Seriema gigante (versão 0.20.6) |
 | ★★ Cerrado e Caatinga | Derrotar o Cachorro-do-mato gigante | Chefe | Caatinga | derrotar o Cachorro-do-mato gigante (versão 0.20.6) |
 | ★★★ Caatinga | Derrotar a Mula-sem-cabeça | Chefe | Caatinga | derrotar a Mula-sem-cabeça |
@@ -586,6 +588,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 
   - Modelos (`js/modelosDosItens.js`): espinho = gomo de cacto com 3 espinhos claros; pimenta = gota vermelha com cabinho; engrenagem = roda de 8 dentes com o eixo de latão.
   - Ficam 4 de cada no mapa da Caatinga (13.1.4).
+  - **Sucata também na Caatinga** (versão 0.20.37, decisão do dono): 8 montes de sucata no mapa da Caatinga (o mesmo ponto do Cerrado), para a missão de coletar sucata.
   - **Ferradura em brasa** (parte da Mula-sem-cabeça, versão 0.20.1): ferradura de ferro em U, laranja brilhando. Forja o martelo-ferradura e entra nas melhorias dele.
 - **Pena gigante** (Seriema gigante) e **Presa gigante** (Cachorro-do-mato gigante), versão 0.20.6: pena comprida parda com a ponta escura / dente grande e curvo num pedaço de gengiva. Ainda sem uso: vão virar armas e armaduras no futuro (decisão do dono).
 - Materiais dos outros biomas: [A DEFINIR]
@@ -828,10 +831,11 @@ Estados base:
 Distribuição sugerida: ★1 Cerrado · ★2 Caatinga · ★3 Pantanal e Pampa · ★4 Mata Atlântica · ★5 Mata Amazônica.
 
 **Cerrado — "Chapada das Caldeiras"**
-Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes foram transformados em chaminés de fornalhas mortas. Uma ferrovia a vapor corta o mapa, com vagões tombados virando ninho de mobs. As veredas de buritis em volta de canos vazando são os únicos pontos verdes. Céu alaranjado de fuligem: desde a versão 0.20.13 (decisão do dono) é **só um degradê de cores** (roxo-escuro em cima → laranja no horizonte, `js/ceu.js`) que muda com o ciclo de dia e noite, com **nuvens em SVG** voando na direção da tela (ver 13.1.3.1). A neblina tem a cor do horizonte, então o chão longe se funde com o céu.
+Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes foram transformados em chaminés de fornalhas mortas. Uma ferrovia a vapor corta o mapa, com vagões tombados virando ninho de mobs. As veredas de buritis em volta de canos vazando são os únicos pontos verdes. Céu de fuligem: desde a versão 0.20.13 (decisão do dono) é **só um degradê de cores** (`js/ceu.js`); desde a 0.20.37 (decisão do dono: meio-dia menos laranja) vai de cinza-fumaça quase preto em cima a **pardo-fumaça no horizonte** (antes roxo-escuro → laranja), com o sol e a luz ambiente menos alaranjados que muda com o ciclo de dia e noite, com **nuvens em SVG** voando na direção da tela (ver 13.1.3.1). A neblina tem a cor do horizonte, então o chão longe se funde com o céu.
 - Chefe: **Capelobo** (tamanduá-bandeira + criatura do folclore), com garras enormes que crava no chão e ficam presas. Arma: **garras**. Detalhes em 12.2.
 
 #### 13.1.1 Mapa do Cerrado (etapa 18, `js/mapaDoCerrado.js` e `js/mapaDeGrade.js`)
+- **Montanha com cachoeira na frente do início** (versão 0.20.37, decisão do dono): uns 12 m ao norte de onde o jogador nasce (e para onde ele olha), uma montanha de **8 m** em degraus de 2 m (dá para escalar pelos lados), com um rio no topo que cai numa **cachoeira de 8 m** pela face sul, num poço raso. É a primeira coisa que se vê ao chegar. Cinco árvores e um toco de cogumelo foram afastados dali.
 - **Todo mapa de missão é uma ilha** (decisão do dono): sem paredes em volta; em volta é **água funda na mesma altura do chão e da mesma cor da água funda** dos canais (decisão do dono). O jogador para na beira. O mapa de Treino também virou ilha.
 - **Quadriculado de blocos** (decisão do dono): a ilha tem **128 × 128 quadradinhos de 1 m** (64 × 64 até a versão 0.20.8 e 192 × 192 só na 0.20.12; ver "Mapas 2 vezes maiores" e "Mapas 1,5 vez maiores" abaixo), e cada quadradinho recebe um **bloco de construção**. O chão mostra o quadriculado. O desenho fica guardado como texto, um símbolo por quadradinho (`js/gradePadraoDoCerrado.js`; linha de cima = norte).
 - **Blocos de construção** (decisão do dono: começar pelo básico; a parede saiu, decisão do dono):

@@ -20,9 +20,10 @@ export const BIOMAS = {
     nome: 'Cerrado',
     pontos: PONTOS_DO_CERRADO,
     ceu: 'cerrado',
-    corDaNeblina: 0x8a4024,
-    corDaLuzAmbiente: 0x8a5a4a,
-    corDoSol: 0xffa870,
+    // Meio-dia menos laranja (versão 0.20.37, decisão do dono): fumaça parda no lugar do laranja
+    corDaNeblina: 0x7c6454,
+    corDaLuzAmbiente: 0x84766a,
+    corDoSol: 0xffdcb8,
     paletaDoRelevo: {},
     texturaDoChao: 'manchas',
     detalhesDoBioma: {},
@@ -33,7 +34,8 @@ export const BIOMAS = {
   caatinga: {
     id: 'caatinga',
     nome: 'Caatinga',
-    pontos: ['inicio', 'mula', 'cachorroDoMato', 'engrenagem', 'pimentaDeCheiro', 'espinhoDeMandacaru', 'mandacaru', 'moinho', 'ruina'],
+    // sucata: também na Caatinga desde a versão 0.20.37 (missão de coletar sucata em cada mapa)
+    pontos: ['inicio', 'mula', 'cachorroDoMato', 'sucata', 'engrenagem', 'pimentaDeCheiro', 'espinhoDeMandacaru', 'mandacaru', 'moinho', 'ruina'],
     ceu: 'caatinga',
     corDaNeblina: 0xe0b888,
     corDaLuzAmbiente: 0xa08a70,
