@@ -809,6 +809,8 @@ html, body {
   flex-direction: column;
   gap: 7px;
   overflow-y: auto; /* muitas mãos: a lista rola */
+  overflow-x: hidden; /* só rola para baixo (versão 0.20.38: nome comprido rolava para o lado) */
+  overscroll-behavior: contain;
   pointer-events: auto;
 }
 
@@ -1149,28 +1151,30 @@ html, body {
 
 /* Objetivo da missão: retângulo pequeno no canto esquerdo. Aparece quando o objetivo
    muda (ex.: pegou carne, matou um mob) e some esmaecendo logo depois. */
+/* Objetivo da missão: desde a versão 0.20.38 (decisão do dono) fica SEMPRE na tela, meio
+   transparente, embaixo da barra de vida; quando muda, acende um instante e volta a ficar claro */
 #objetivoDaMissao {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 140px);
-  left: 10px;
+  top: calc(env(safe-area-inset-top) + 100px);
+  left: 12px;
   padding: 3px 8px;
   border: 3px solid #140a04;
   border-radius: 0;
   font: bold 13px sans-serif;
   color: #140a04;
   background: #fff4d6;
-  opacity: 0;
+  opacity: 0.6;
 }
 
 #objetivoDaMissao.mostrando {
-  animation: mostrarObjetivo 3s ease-out forwards;
+  animation: mostrarObjetivo 2s ease-out forwards;
 }
 
 @keyframes mostrarObjetivo {
   0% { opacity: 0; transform: translateX(-16px); }
   10% { opacity: 1; transform: none; }
-  70% { opacity: 1; }
-  100% { opacity: 0; }
+  60% { opacity: 1; }
+  100% { opacity: 0.6; }
 }
 
 /* Tutorial: o combo que falta, faixa fixa no alto da tela (não some) */
@@ -1484,9 +1488,11 @@ span.iconeDaMissao {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0; /* pode encolher dentro do cartão (sem isso o texto empurrava a largura) */
 }
 .nomeDaMissao {
   font: bold 16px sans-serif;
+  overflow-wrap: anywhere; /* "Cachorro-do-mato" quebra em vez de passar da borda */
 }
 .lugarDaMissao {
   font: 13px sans-serif;
