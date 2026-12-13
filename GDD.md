@@ -281,10 +281,10 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
-- **Cores da interface** (versão 0.20.33, decisão do dono): fundos de menus, painéis, HUD e botões em **marrom alaranjado escuro** (antes roxo); os detalhes que eram rosa viraram **laranja**. O verde-neon dos botões principais continua.
+- **Cores da interface** (versão 0.20.33, decisão do dono): fundos de menus, painéis, HUD e botões em **marrom alaranjado escuro** (antes roxo); os detalhes que eram rosa viraram **laranja**. Desde a 0.20.34 (decisão do dono) o **verde-neon dos botões e contornos também virou laranja** (o verde só ficou na barra de vida) e **todos os cantos são retos** (só o que é círculo continua redondo: o círculo do toque e o prato do Cozinheiro).
 - **Barrinha do menu** (versão 0.20.32, decisão do dono; `js/barraDoMenu.js`): uma **faixa marrom de ponta a ponta, colada na borda de baixo** (versão 0.20.33; antes uma alça solta no meio), com um tracinho no meio. Parada 3 s, fica apagada (continua tocável). Tocar nela abre embaixo a fileira **Inventário · Mapa · Configurações · Voltar ao HUB**, com os 4 botões **dividindo a largura toda** em partes iguais; sem tocar em nada por 5 s, a fileira fecha sozinha. Tocar na barra não vira golpe nem joystick. Some quando a missão é cumprida (no lugar fica o botão Voltar ao HUB do fim).
-  - **Inventário**, **Mapa** e **Configurações** abrem um painel que **pausa o jogo** até tocar em **Fechar**.
-  - **Inventário**: "Nesta missão" (a coleta, que vai para o inventário ao voltar) e "No acampamento" (o inventário do save), com a miniatura, o nome e a quantidade.
+  - **Inventário**, **Mapa** e **Configurações** abrem **dentro da própria barra**, que cresce para cima (versão 0.20.34, decisão do dono; antes era uma janela). O botão do tópico aberto fica laranja. Tocar no mesmo botão (ou na alça) fecha. Com um tópico aberto, **o jogo fica pausado**.
+  - **Inventário**: em **grade** (versão 0.20.34): "Nesta missão" (a coleta, que vai para o inventário ao voltar) e "No acampamento" (o inventário do save); cada quadrado tem a miniatura, a quantidade no canto e o nome embaixo.
   - **Mapa**: o mesmo desenho do minimapa, grande (o Treino plano não tem mapa: aparece um aviso).
   - **Configurações**: **Qualidade gráfica** Baixa / Média / Alta (1x, 1,5x ou 2x pixels por pixel da tela; Alta é o padrão). Vale para o aparelho, não para o tanque: fica guardada fora do save (`js/configuracoes.js`).
   - **Voltar ao HUB**: abre a mesma pergunta dos 5 deslizes para baixo.
