@@ -548,15 +548,15 @@ html, body {
   flex-direction: column;
   align-items: center;
   transform: translate(-50%, -50%);
-  font: 900 30px/1 sans-serif;
+  font: 900 48px/1 sans-serif; /* maior (versão 0.20.31, decisão do dono) */
   color: #ffffff;
-  -webkit-text-stroke: 3px #0c0610;
+  -webkit-text-stroke: 4px #0c0610;
   paint-order: stroke fill;
 }
 
 .numeroDoCombo[hidden] { display: none; }
-.rotuloDoNumeroDoCombo { font-size: 12px; font-weight: bold; color: #fff4d6; -webkit-text-stroke: 2px #0c0610; }
-.numeroDoCombo.faixaNova { font-size: 42px; color: #ffd23a; }
+.rotuloDoNumeroDoCombo { font-size: 17px; font-weight: bold; color: #fff4d6; -webkit-text-stroke: 2px #0c0610; }
+.numeroDoCombo.faixaNova { font-size: 64px; color: #ffd23a; }
 .numeroDoCombo.subindo { animation: subirNumeroDoCombo 0.8s ease-out forwards; }
 
 @keyframes subirNumeroDoCombo {
@@ -1152,28 +1152,54 @@ html, body {
 }
 
 /* Tutorial: o combo que falta, faixa fixa no alto da tela (não some) */
-#passoDoTutorial {
+/* Tutorial de ação (versão 0.20.31): pop-up em cima, não para o jogo nem segura o toque */
+#popupDeAcao {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 172px);
-  left: 10px;
-  right: 10px;
-  padding: 6px 10px;
+  top: calc(env(safe-area-inset-top) + 150px);
+  left: 12px;
+  right: 12px;
+  padding: 8px 10px;
   border: 3px solid #0c0610;
-  border-radius: 8px;
-  font: bold 15px sans-serif;
-  text-align: center;
-  white-space: pre-line; /* a sequência numa linha e a explicação na outra */
+  border-radius: 10px;
   color: #0c0610;
-  background: #fff4d6;
+  background: rgba(255, 244, 214, 0.93);
+  text-align: center;
+  font: 13px/1.25 sans-serif;
 }
-
-#passoDoTutorial.mostrando {
-  animation: entrarPassoDoTutorial 0.35s ease-out;
+#popupDeAcao[hidden] { display: none; }
+#popupDeAcao.mostrando { animation: entrarPopupDeAcao 0.35s ease-out; }
+#popupDeAcao.feito { background: rgba(61, 255, 138, 0.95); }
+#tituloDoPopupDeAcao { font-weight: bold; font-size: 17px; margin: 0 64px 4px; min-height: 40px; display: flex; align-items: center; justify-content: center; }
+#linhasDoPopupDeAcao { margin: 0 0 6px; padding-left: 18px; text-align: left; }
+#linhasDoPopupDeAcao li { margin: 2px 0; }
+#acaoDoPopupDeAcao { font-weight: bold; font-size: 15px; color: #8e0d16; }
+#popupDeAcao.feito #acaoDoPopupDeAcao { color: #0c0610; font-size: 20px; }
+#contagemDoPopupDeAcao { font-weight: bold; font-size: 20px; letter-spacing: 2px; }
+#contagemDoPopupDeAcao.pulando { animation: pularContagemDoTutorial 0.3s ease-out; }
+#botaoPularPopupDeAcao {
+  pointer-events: auto; /* o resto do HUD deixa o toque passar; o botão não */
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 64px;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 2px solid #0c0610;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0c0610;
+  font: bold 14px sans-serif;
 }
+#botaoPularPopupDeAcao[hidden] { display: none; }
 
-@keyframes entrarPassoDoTutorial {
+@keyframes entrarPopupDeAcao {
   0% { opacity: 0; transform: translateY(-10px) scale(0.95); }
   100% { opacity: 1; transform: none; }
+}
+
+@keyframes pularContagemDoTutorial {
+  0% { transform: scale(1.35); }
+  100% { transform: none; }
 }
 
 #objetivoDaMissao.cumprida {

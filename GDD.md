@@ -131,8 +131,8 @@
 |---|---|
 | Quadro de missões | sempre |
 | Baú de armas | sempre (o jogador sempre tem os 2 facões iniciais) |
-| Cozinheiro | tem algum ingrediente (carne, fungo ou erva) |
-| Ferreiro | tem **todos** os materiais de uma melhoria (ex.: 1 sucata para o +1), ou de uma arma nova (decisão do dono: só aparece quando dá para fazer algo) |
+| Cozinheiro | tem algum ingrediente (carne, fungo ou erva) | — |
+| Ferreiro | tem **todos** os materiais de uma melhoria (ex.: 1 sucata para o +1), ou de uma arma nova (decisão do dono: só aparece quando dá para fazer algo) | — |
 
 - A verificação acontece ao voltar da missão, ao acordar no tanque e ao fechar o menu de um NPC.
 - Quando um NPC é liberado aparece um **aviso** (ex.: "Novo no acampamento: Cozinheiro!"). Liberado, ele **fica para sempre** (guardado no save), mesmo se os materiais acabarem.
@@ -243,6 +243,7 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe fraco, o golpe forte (os dois caindo devagar), o mergulho e agarrar parede. Deslizar para cima no ar não faz nada. Escalando, mergulhando ou sendo empurrado não pula.
 - **Dois pesados seguidos = mergulho** (só de 0.20.6 a 0.20.13; na 0.20.14 o mergulho passou para o gesto de deslizar para baixo no ar e segurar no ar é sempre o pesado no ar): segurar o toque no ar só mergulhava se o **último ataque foi pesado**, sem golpe leve (nem tiro) no meio, **não importa quanto tempo passou** (ex.: pesado no chão, que ainda lançava, + segurar no ar). Pesado, leve, pesado: o segundo pesado vira **ataque pesado no ar**, o mesmo golpe de baixo para cima, mas **sem lançar o personagem**: ele cai devagar como no golpe leve, e os inimigos atingidos só quicam (ficam no ar com ele). Depois de um pesado no ar, segurar de novo mergulha.
 - **Ataque aéreo (mergulho):** **deslizar para baixo** no ar (versão 0.20.14; pulo, pulo da parede, ataque pesado ou caindo de uma beirada; corta o golpe que estava no meio): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, para todos no mesmo andar. Fica um instante agachado com a arma no chão, com tremor e uma onda de poeira (o "POW!" saiu na versão 0.20.21).
+- **Sangue** (versão 0.20.31, decisão do dono): quando um golpe acerta **mob ou chefe** (não os bonecos), sai um jato de gotas vermelhas **na direção em que a lâmina estava passando** (paralelo ao corte, lida do rastro da arma), na altura da lâmina e do lado do alvo virado para o jogador. Umas poucas gotas saem para o lado contrário. As gotas são esticadas na direção do voo, caem com a gravidade e somem em ~0,7 s. No mergulho, o jato sai do jogador para fora. Código: `js/sangue.js` (uma malha instanciada com 60 gotas reaproveitadas).
 - **Rastro da arma** (versão 0.20.30, decisão do dono): durante o golpe (do fim do preparo até logo depois do acerto) e na descida do mergulho, a lâmina deixa uma **fita 3D** do meio até a ponta, que some em 0,16 s: forte na ponta, quase transparente perto da mão. Branco-azulado no aço (facão, espadão), creme no osso (facão do Capelobo) e laranja-brasa no martelo. Golpe com as duas mãos: as duas lâminas deixam rastro. Aparece também no visualizador de combos. Código: `js/rastroDaArma.js`; o meio e a ponta de cada arma ficam em `PONTOS_DO_RASTRO` (`js/armas.js`).
 - **Animações:** agarrar e subir (braços alternando, a perna do outro lado sobe junto, cabeça para cima), subir na beirada (empurra com os braços, joelho sobe, fica em pé), pulo da parede (agacha com os pés na parede, se empurra e voa arqueado com os braços abertos, girando), queda (braços abertos se equilibrando, pernas pedalando), agachadinha ao pousar de alto e o mergulho (arma lá em cima, pernas encolhidas; na batida os braços descem juntos e o corpo agacha). A sombra fica no chão embaixo do corpo.
 - No ar, o corpo pode pousar numa plataforma se estiver quase na altura dela.
@@ -260,22 +261,23 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 ### 5.4 Tutorial
 - **Tutoriais de volta** (versão 0.20.6, decisão do dono; na 0.19.7 tinham saído), em `js/tutoriais.js`:
   - **Só para saves novos**: os saves antigos já começam pulando (save versão 13).
-  - **Pop-up que para o jogo** até tocar em **OK**. Cada tutorial aparece **uma vez por save**, na primeira vez que a situação acontece.
-  - No pop-up: a caixinha **"Pular os próximos tutoriais"** e o aviso de que todos podem ser revistos no menu principal.
+  - **Nas missões: pop-up de ação** (versão 0.20.31, decisão do dono): **não para o jogo** e não tem OK. Fica no alto da tela com o título, as 3 primeiras linhas, a ação pedida (ex.: "Pule (deslize para cima) 3 vezes") e a contagem em bolinhas (●●○ 2/3). Some depois que o jogador faz a ação **3 vezes** (mostra "Feito!" um instante, em verde). Só conta como visto quando termina: se a missão acabar antes, ele volta na próxima. Um por vez. No canto de cima do pop-up, o botão **Pular** desliga todos os tutoriais.
+  - **No HUB** (acampamento, Cozinheiro, Ferreiro, Baú): continuam como **pop-up que para o jogo** até tocar em **OK**, com a caixinha **"Pular os próximos tutoriais"** e o aviso de que todos podem ser revistos no menu principal.
+  - Cada tutorial aparece **uma vez por save**, na primeira vez que a situação acontece.
   - **Menu principal** (escolha do tanque): botão **Ver tutoriais**, com a lista de cada tutorial; tocar abre o pop-up dele (sem a caixinha).
 
-| Tutorial | Quando aparece |
-|---|---|
-| O acampamento | chegou no HUB depois de despertar (girar entre os lugares, deslizar, tocar no NPC, Quadro de missões) |
+| Tutorial | Quando aparece | Ação (3 vezes) |
+|---|---|---|
+| O acampamento | chegou no HUB depois de despertar (girar entre os lugares, deslizar, tocar no NPC, Quadro de missões) | — |
 | Cozinheiro | abriu o Cozinheiro (prato, efeitos, carne crua em laranja na barra, começa com 70% da vida) |
 | Ferreiro | abriu o Ferreiro (armas novas e melhorias) |
-| Trocar de arma | abriu o Baú de armas (escolher a mão e a arma) |
-| Andar | começo da primeira missão (arrastar, pinça, sem esquiva) |
-| Atacar | primeiro inimigo a menos de 9 m (toque = golpe fraco, segurar = golpe forte, ler a postura, ataque devolve vida) |
-| Pular e mergulhar | primeiro golpe que acertou um inimigo (deslizar para cima no chão, para baixo no ar, o combo e os 5 deslizes para voltar ao HUB; a parte de recarregar saiu na versão 0.20.21) |
-| Ataques no ar | primeira vez no ar depois de um golpe forte (o mesmo golpe fraco e forte do chão, caindo devagar, e o mergulho) |
-| Escalar | primeira vez agarrado numa parede |
-| Corpos | primeiro corpo caído com itens |
+| Trocar de arma | abriu o Baú de armas (escolher a mão e a arma) | — |
+| Andar | começo da primeira missão (arrastar, pinça, sem esquiva) | começar a arrastar o dedo (andar) |
+| Atacar | primeiro inimigo a menos de 9 m (toque = golpe fraco, segurar = golpe forte, ler a postura, ataque devolve vida) | dar um golpe (toque ou segurar) |
+| Pular e mergulhar | primeiro golpe que acertou um inimigo (deslizar para cima no chão, para baixo no ar, o combo e os 5 deslizes para voltar ao HUB; a parte de recarregar saiu na versão 0.20.21) | pular |
+| Ataques no ar | primeira vez no ar depois de um golpe forte (o mesmo golpe fraco e forte do chão, caindo devagar, e o mergulho) | golpe no ar ou mergulho |
+| Escalar | primeira vez agarrado numa parede | agarrar numa parede |
+| Corpos | primeiro corpo caído com itens | bater num corpo que solta item |
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
@@ -284,7 +286,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
 - **Sem contador de carne**: a mostra do item ("+1 Carne crua", ver 10.0) já avisa.
 - **Sem números de dano** (versão 0.20.14, decisão do dono) e sem marcador de mira (a mira travada saiu). **Sem marcas dos golpes** (corte, furo, "POW!", "BUM!"; saíram na versão 0.20.21, decisão do dono). No acerto ficam só a pausa de impacto e o tremor da câmera.
-- **Número do combo** (versão 0.20.27, decisão do dono): como o antigo número de dano, **sobe e some em cima de quem levou o golpe** (mob, chefe ou boneco), a partir de **2 acertos seguidos**: número branco grande com "golpes" embaixo, 0,8 s. A cada **10** (quando o bônus de dano sobe, ver 9.4) ele sai **maior e dourado**. Um golpe que pega dois alvos mostra dois números. Regras em 9.4. (De 0.20.16 a 0.20.26 era um contador fixo ao lado da barra de vida, que ficava cinza conforme o tempo do combo passava; de 0.20.14 a 0.20.15, amarelo, à esquerda, com "+10% dano".)
+- **Número do combo** (versão 0.20.27, decisão do dono): como o antigo número de dano, **sobe e some em cima de quem levou o golpe** (mob, chefe ou boneco), a partir de **2 acertos seguidos**: número branco grande com "golpes" embaixo, 0,8 s. **Maior** desde a 0.20.31 (48 px; 64 px dourado) e **só um por vez**: um número novo apaga o anterior. A cada **10** (quando o bônus de dano sobe, ver 9.4) ele sai **maior e dourado**. Regras em 9.4. (De 0.20.16 a 0.20.26 era um contador fixo ao lado da barra de vida, que ficava cinza conforme o tempo do combo passava; de 0.20.14 a 0.20.15, amarelo, à esquerda, com "+10% dano".)
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. NPCs do HUB
@@ -370,8 +372,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Pasta "Tutoriais"** no Quadro (versão 0.20.25, decisão do dono): sempre aberta, com um cartão por tutorial (ícone da arma). Código: `TUTORIAIS` em `js/missoes.js`.
 - **Combos dos facões** (o primeiro tutorial):
   - No **mapa do Treino**, com os bonecos (e as seriemas nos cantos). Usa **dois facões comuns**, mesmo que o jogador tenha outra arma equipada (as armas do save não mudam).
-  - Uma **faixa fixa no alto da tela** pede um combo por vez: "Passo 1/4 · F F F F / Corte em X: toque 4 vezes seguidas". Os passos são **F F F F** (Corte em X), **F S** (Estocada dupla), **F F S** (Pião) e **S S** (Descida dupla).
-  - O passo conta quando o combo pedido **chega no instante do golpe** no chão, acertando ou não um boneco. Aí a faixa passa para o próximo (o objetivo "Combos 1/4" aparece no canto).
+  - Um **pop-up de ação** (o mesmo da 5.4, sem o botão Pular; versão 0.20.31, decisão do dono; antes uma faixa fixa) pede um combo por vez: "Passo 1/4 · F F F F", "Corte em X: toque 4 vezes seguidas", "Faça 3 vezes" e a contagem ●○○. Os passos são **F F F F** (Corte em X), **F S** (Estocada dupla), **F F S** (Pião) e **S S** (Descida dupla).
+  - Conta uma vez quando o combo pedido **chega no instante do golpe** no chão, acertando ou não um boneco. Na **3ª vez** o pop-up mostra "Feito!" e passa para o próximo passo (o objetivo "Combos 1/4" aparece no canto).
   - No fim: **"CONCLUÍDO!"** e a contagem de volta ao HUB, como numa missão (com o botão Voltar ao HUB). **Sem recompensa**. Fica com ✓ no cartão e dá para repetir. **Não conta** para liberar as pastas de estrelas.
   - Sem os pop-ups da 5.4 e sem gastar a comida do Cozinheiro (fica para a próxima missão).
 

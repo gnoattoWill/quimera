@@ -47,7 +47,10 @@ import {
   usarEfeitosDaProximaMissao,
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
-import { tentarMostrarTutorial, aindaVaiVerTutorial } from './tutoriais.js';
+import {
+  aindaVaiVerTutorial, tentarMostrarTutorialDeAcao, registrarAcaoDoTutorial, mostrarPopupDeAcao,
+  atualizarContagemDoPopupDeAcao, concluirPopupDeAcao, esconderPopupDeAcao, VEZES_PARA_O_TUTORIAL,
+} from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
 import { TREINO, naoTemObjetivo } from './missoes.js';
@@ -59,7 +62,8 @@ import {
   tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, tentarAtaquePesado,
 } from './combate.js';
-import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma } from './rastroDaArma.js';
+import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
+import { criarSangue } from './sangue.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastroDaArma.js)
@@ -70,7 +74,8 @@ const APROXIMACAO_MAXIMA_DO_COMBO = 0.5; // versão 0.20.28 (decisão do dono: m
 const GOLPES_PARA_A_APROXIMACAO_MAXIMA = 20; // era 30
 const GOLPES_PARA_MOSTRAR_O_COMBO = 2;
 const GOLPES_POR_FAIXA_DO_COMBO = 10; // a cada 10 o bônus de dano sobe (combate.js): número dourado
-const QUANTIDADE_DE_NUMEROS_DO_COMBO = 8;
+const QUANTIDADE_DE_NUMEROS_DO_COMBO = 2; // só um aparece por vez (versão 0.20.31)
+const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_BONECO = 1.7; // metros acima do chão
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 // Voltar ao HUB: 5 deslizes para baixo seguidos (no máximo 1,2 s entre um e outro)
@@ -180,7 +185,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const contagemDoFim = document.getElementById('contagemDoFim');
   const botaoVoltarNoFimDaMissao = document.getElementById('botaoVoltarNoFimDaMissao');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
-  const passoDoTutorial = document.getElementById('passoDoTutorial');
   const minimapa = criarMinimapa(document.getElementById('minimapa'));
   // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
   const estadoDoMinimapa = { jogador, missao: null, mobs: [], pontosDeColeta: [], corpos: [], chefes: [] };
@@ -191,6 +195,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
   // Partículas (os anéis de quem pisa na água rasa são desenhados pela própria água: agua.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
+  const sangue = criarSangue(); // jato de sangue quando o golpe acerta mob ou chefe (sangue.js)
+  const direcaoDoCorte = new Vector3();
+  const pontaDaLamina = new Vector3();
   const respingosNaAgua = criarRespingosNaAgua(); // splash que sobe a cada pisada na água rasa
   // Quanto cada um já andou desde a última pisada (o jogador e cada inimigo têm o seu)
   const registroDasPisadasDoJogador = { x: 0, z: 0, andou: 0, estavaNoAr: false };
@@ -198,6 +205,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   let missao = TREINO; // missão atual (ver missoes.js)
   let progressoDaMissao = 0; // seriemas mortas, carnes pegas, chefes derrotados ou passos
+  let repeticoesDoPasso = 0; // missão de combos: quantas vezes o passo atual já saiu
+  let golpeContadoNoPasso = null; // o golpe que já contou (ele continua acertado por vários quadros)
+  // Ações para os tutoriais (verificarAcoesDoTutorial): como estava no quadro anterior
+  let golpeDoQuadroAnterior = null;
+  let estavaAndando = false;
+  let estavaNaParede = false;
 
   // O que mobs e chefes precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
   const contextoDosInimigos = {
@@ -259,6 +272,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         mob.aoLevarGolpe = () => {
           registrarAcertoNoCombo(combate);
           mostrarNumeroDoCombo(mob, ALTURA_DO_NUMERO_NO_MOB);
+          espirrarSangue(mob, ALTURA_DO_NUMERO_NO_MOB);
         };
         mob.aoMorrer = () => {
           if (missao.tipo === 'cacada') avancarMissao();
@@ -281,6 +295,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         chefe.aoLevarGolpe = () => {
           registrarAcertoNoCombo(combate);
           mostrarNumeroDoCombo(chefe, chefe.alturaDoNumero);
+          espirrarSangue(chefe, chefe.alturaDoNumero);
         };
         chefe.aoSerDerrotado = () => {
           avisoDeVitoria.textContent = chefe.nome.toUpperCase() + (chefe.ehFeminino ? ' DERROTADA!' : ' DERROTADO!');
@@ -289,9 +304,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           if (missao.tipo === 'chefe') avancarMissao(false);
         };
         // Corpo no chão: cada golpe solta um item (corpos.js)
-        chefe.corpo.aoSoltarItens = (tipos) => entregarItens(tipos);
+        chefe.corpo.aoSoltarItens = (tipos) => { registrarAcaoDoTutorial('baterNoCorpo'); entregarItens(tipos); };
       }
-      for (const mob of novoMapa.mobsDoMapa.mobs) mob.corpo.aoSoltarItens = (tipos) => entregarItens(tipos);
+      for (const mob of novoMapa.mobsDoMapa.mobs) {
+        mob.corpo.aoSoltarItens = (tipos) => { registrarAcaoDoTutorial('baterNoCorpo'); entregarItens(tipos); };
+      }
       mapasCriados[idDoMapa] = novoMapa;
     }
     if (mapa) mapa.cena.remove(jogador.modelo);
@@ -427,29 +444,54 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return ARMAS_DOS_TUTORIAIS[missao.armasDoTutorial] || obterArmasEquipadas();
   }
 
-  // Aviso fixo em cima: o combo que falta (ex.: "Passo 1/4 · F F F F" e "Corte em X: toque 4 vezes seguidas")
+  // Pop-up do passo (versão 0.20.31, decisão do dono): o combo que falta, com a contagem;
+  // cada combo precisa sair VEZES_PARA_O_TUTORIAL vezes
   function mostrarPassoDoTutorial() {
     const passo = missao.tipo === 'tutorial' ? missao.passos[progressoDaMissao] : null;
-    passoDoTutorial.hidden = !passo;
     if (!passo) return;
-    // Duas linhas: o número do passo com a sequência, e a explicação
-    passoDoTutorial.textContent = 'Passo ' + (progressoDaMissao + 1) + '/' + missao.quantidade + ' · ' +
-      passo.sequencia.split('').join(' ') + '\n' + passo.texto;
-    passoDoTutorial.classList.remove('mostrando');
-    void passoDoTutorial.offsetWidth; // reinicia a animação de entrada
-    passoDoTutorial.classList.add('mostrando');
+    mostrarPopupDeAcao({
+      titulo: 'Passo ' + (progressoDaMissao + 1) + '/' + missao.quantidade + ' · ' + passo.sequencia.split('').join(' '),
+      linhas: [passo.texto],
+      textoDaAcao: 'Faça ' + VEZES_PARA_O_TUTORIAL + ' vezes',
+      feitas: repeticoesDoPasso,
+      total: VEZES_PARA_O_TUTORIAL,
+    });
   }
 
-  // O combo pedido saiu (o passo dele chegou no instante do golpe, no chão): próximo passo
+  // O combo pedido saiu (o passo dele chegou no instante do golpe, no chão): conta; na última
+  // vez, próximo passo
   function verificarPassoDoTutorial() {
     if (missao.tipo !== 'tutorial' || progressoDaMissao >= missao.quantidade) return;
     const golpe = combate.golpe;
-    if (!golpe || !golpe.jaAcertou) return;
+    if (!golpe || !golpe.jaAcertou || golpe === golpeContadoNoPasso) return;
     const sequenciaPedida = missao.passos[progressoDaMissao].sequencia;
     const passoPedido = obterListaDeCombos(combate.maos.direita.arma, false).find((passo) => passo.sequencia === sequenciaPedida);
     if (golpe.passo !== passoPedido) return;
+    golpeContadoNoPasso = golpe;
+    repeticoesDoPasso += 1;
+    atualizarContagemDoPopupDeAcao(repeticoesDoPasso, VEZES_PARA_O_TUTORIAL);
+    if (repeticoesDoPasso < VEZES_PARA_O_TUTORIAL) return;
+    repeticoesDoPasso = 0;
     avancarMissao();
-    mostrarPassoDoTutorial();
+    // Mostra "Feito!" e depois o próximo passo
+    concluirPopupDeAcao(() => { if (estaAtiva) mostrarPassoDoTutorial(); });
+  }
+
+  // Ações que os tutoriais das missões contam (tutoriais.js): começar a andar, um golpe novo,
+  // atacar no ar, agarrar numa parede. Pulo e corpo são avisados onde acontecem.
+  function verificarAcoesDoTutorial() {
+    const estaAndando = joystick.estaAtivo;
+    if (estaAndando && !estavaAndando) registrarAcaoDoTutorial('andar');
+    estavaAndando = estaAndando;
+    const golpe = combate.golpe;
+    if (golpe && golpe !== golpeDoQuadroAnterior) {
+      registrarAcaoDoTutorial('golpe');
+      if (estaNoAr(jogador.modelo.position)) registrarAcaoDoTutorial('ataqueNoAr');
+    }
+    golpeDoQuadroAnterior = golpe;
+    const estaNaParede = jogador.escalada.fase === 'naParede';
+    if (estaNaParede && !estavaNaParede) registrarAcaoDoTutorial('agarrar');
+    estavaNaParede = estaNaParede;
   }
 
   // Mais um passo do objetivo. Ao completar: grava no save e começa a contagem.
@@ -524,23 +566,24 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   // Tutoriais da missão (save novo; tutoriais.js), cada um na primeira vez que a situação
-  // acontece. Um por vez: o pop-up para o jogo até o OK.
+  // acontece. Um por vez: o pop-up não para o jogo e some depois de fazer a ação 3 vezes
+  // (versão 0.20.31; antes parava o jogo até o OK).
   const DISTANCIA_PARA_O_TUTORIAL_DE_ATAQUE = 9;
   function verificarTutoriaisDaMissao() {
     if (missao.tipo === 'treino' || missao.tipo === 'tutorial' || tempoDesmaiado >= 0) return;
-    if (tentarMostrarTutorial('movimento')) return;
+    if (tentarMostrarTutorialDeAcao('movimento')) return;
     const posicao = jogador.modelo.position;
     const inimigosVivos = mapa.mobsDoMapa.mobs.filter((mob) => mob.podeSerAcertado && mob.modelo.visible);
     inimigosVivos.push(...chefesAtivos.filter((chefe) => chefe.podeSerAcertado));
     if (aindaVaiVerTutorial('ataques')
       && inimigosVivos.some((inimigo) => Math.hypot(inimigo.x - posicao.x, inimigo.z - posicao.z) < DISTANCIA_PARA_O_TUTORIAL_DE_ATAQUE)
-      && tentarMostrarTutorial('ataques')) return;
+      && tentarMostrarTutorialDeAcao('ataques')) return;
     // Gestos (pulo, mergulho, recarga): depois do primeiro golpe que acertou um inimigo
-    if (aindaVaiVerTutorial('gestos') && inimigosVivos.some((inimigo) => inimigo.vida < (inimigo.vidaMaxima ?? inimigo.regras.vidaMaxima)) && tentarMostrarTutorial('gestos')) return;
+    if (aindaVaiVerTutorial('gestos') && inimigosVivos.some((inimigo) => inimigo.vida < (inimigo.vidaMaxima ?? inimigo.regras.vidaMaxima)) && tentarMostrarTutorialDeAcao('gestos')) return;
     // No ar: jogado para o alto pelo ataque pesado
-    if (combate.ultimoAtaqueFoiPesado && estaNoAr(posicao) && tentarMostrarTutorial('noAr')) return;
-    if (jogador.escalada.fase === 'naParede' && tentarMostrarTutorial('escalada')) return;
-    if (aindaVaiVerTutorial('corpo') && alvosDosGolpes.some((alvo) => alvo.ehCorpo && alvo.podeSerAcertado)) tentarMostrarTutorial('corpo');
+    if (combate.ultimoAtaqueFoiPesado && estaNoAr(posicao) && tentarMostrarTutorialDeAcao('noAr')) return;
+    if (jogador.escalada.fase === 'naParede' && tentarMostrarTutorialDeAcao('escalada')) return;
+    if (aindaVaiVerTutorial('corpo') && alvosDosGolpes.some((alvo) => alvo.ehCorpo && alvo.podeSerAcertado)) tentarMostrarTutorialDeAcao('corpo');
   }
 
   function atualizarHud(segundosDoQuadro = 0) {
@@ -561,18 +604,39 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (golpes < GOLPES_PARA_MOSTRAR_O_COMBO) return;
     const alturaDoChao = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z, jogador.modelo.position.y);
     pontoNaTelaDoCombo.set(alvo.x, alturaDoChao + alturaAcimaDoChao, alvo.z).project(camera);
+    // Só um número por vez (versão 0.20.31, decisão do dono): o novo apaga o anterior
+    for (const outro of numerosDoCombo) {
+      outro.elemento.hidden = true;
+      outro.elemento.classList.remove('subindo');
+    }
     const numero = numerosDoCombo[indiceDoProximoNumeroDoCombo];
     indiceDoProximoNumeroDoCombo = (indiceDoProximoNumeroDoCombo + 1) % numerosDoCombo.length;
     numero.valor.textContent = String(golpes);
     numero.elemento.classList.toggle('faixaNova', golpes % GOLPES_POR_FAIXA_DO_COMBO === 0);
-    // Um pouquinho para o lado a cada número, para dois seguidos não ficarem um em cima do outro
-    const desvio = (golpes % 3 - 1) * 14;
-    numero.elemento.style.left = ((pontoNaTelaDoCombo.x + 1) / 2) * window.innerWidth + desvio + 'px';
+    numero.elemento.style.left = ((pontoNaTelaDoCombo.x + 1) / 2) * window.innerWidth + 'px';
     numero.elemento.style.top = ((1 - pontoNaTelaDoCombo.y) / 2) * window.innerHeight + 'px';
     numero.elemento.hidden = false;
     numero.elemento.classList.remove('subindo');
     void numero.elemento.offsetWidth; // recomeça a animação
     numero.elemento.classList.add('subindo');
+  }
+
+  // Sangue (versão 0.20.31, decisão do dono): sai na direção em que a lâmina estava passando
+  // (paralelo ao corte), na altura da lâmina, do lado do alvo virado para o jogador.
+  // No mergulho (ou sem rastro), sai do jogador para fora.
+  function espirrarSangue(alvo, alturaDoAlvo) {
+    const posicaoDoJogador = jogador.modelo.position;
+    const alturaDoChao = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z, posicaoDoJogador.y);
+    const temCorte = !combate.ataqueAereo && lerCorteDaArma(rastrosDaArma, direcaoDoCorte, pontaDaLamina);
+    if (!temCorte) {
+      direcaoDoCorte.set(alvo.x - posicaoDoJogador.x, 0.3, alvo.z - posicaoDoJogador.z);
+      pontaDaLamina.set(alvo.x, alturaDoChao + alturaDoAlvo * 0.45, alvo.z);
+    }
+    const alturaDoSangue = Math.min(alturaDoChao + alturaDoAlvo * 0.8, Math.max(alturaDoChao + 0.3, pontaDaLamina.y));
+    // Um pouco para fora do alvo, na direção do jogador (aparece na superfície, não dentro)
+    const x = alvo.x + (posicaoDoJogador.x - alvo.x) * FRACAO_DO_SANGUE_PARA_FORA;
+    const z = alvo.z + (posicaoDoJogador.z - alvo.z) * FRACAO_DO_SANGUE_PARA_FORA;
+    sangue.espirrar(x, alturaDoSangue, z, direcaoDoCorte);
   }
 
   // Quem anda na água rasa deixa um anel a cada passo (conta a distância andada desde o último);
@@ -619,6 +683,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     soltarRespingosDasCachoeiras(segundos, posicaoDoJogador);
     respingosNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
+    sangue.atualizar(segundos);
   }
 
   // A cada pouco, um respingo no pé de uma cachoeira perto (sorteada), meio fora do lugar
@@ -696,6 +761,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       equiparArmasNoCombate(combate, obterArmasDaMissao());
       respingosNaAgua.colocarNaCena(mapa.cena);
       ondasDeImpacto.colocarNaCena(mapa.cena);
+      sangue.colocarNaCena(mapa.cena);
       pararEscalada(jogador, combate);
       prepararEfeitosDeImpacto();
       ligarEfeitosDaMissao();
@@ -707,6 +773,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
       mostrarObjetivo();
+      esconderPopupDeAcao();
+      repeticoesDoPasso = 0;
+      golpeContadoNoPasso = null;
       mostrarPassoDoTutorial();
       // A harpia traz o personagem (menos no teste do editor, para testar rápido)
       if (missao.id !== 'testeDoMapa') {
@@ -729,11 +798,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     sair() {
       // Fim da missão (provisório: o botão Voltar ao HUB): a coleta vai para o inventário
       estaAtiva = false;
-      passoDoTutorial.hidden = true;
+      esconderPopupDeAcao(); // tutorial que não terminou volta na próxima missão
       mostraDeItem.parar(jogador);
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       respingosNaAgua.esconderTudo();
       ondasDeImpacto.esconderTudo();
+      sangue.esconderTudo();
       coleta = {};
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
@@ -850,6 +920,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarParticulas(segundosDoQuadro);
       atualizarHud(segundosDoQuadro);
+      verificarAcoesDoTutorial();
       verificarTutoriaisDaMissao();
       if (MOSTRAR_MINIMAPA) minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
       contarTempoJogado(segundosDoQuadro);
@@ -868,8 +939,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (nomeDaDirecao !== 'baixo') deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       if (nomeDaDirecao === 'baixo' && contarDeslizeParaBaixo()) return;
-      if (nomeDaDirecao === 'cima') tentarPular(combate, jogador);
-      else if (nomeDaDirecao === 'baixo') tentarMergulho(combate, jogador);
+      if (nomeDaDirecao === 'cima') {
+        if (tentarPular(combate, jogador)) registrarAcaoDoTutorial('pulo');
+      } else if (nomeDaDirecao === 'baixo' && tentarMergulho(combate, jogador)) registrarAcaoDoTutorial('ataqueNoAr');
     },
     // Segurar o dedo parado (decisão do dono): ataque pesado (GDD 5.2)
     aoSegurar() {
