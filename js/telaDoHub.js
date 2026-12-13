@@ -38,7 +38,9 @@ import { criarMenuDoNpc, obterNomeDoNpc } from './menuDoNpc.js';
 import { descreverEfeitos } from './itens.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
-import { tentarMostrarTutorial } from './tutoriais.js';
+import {
+  tentarMostrarTutorial, tentarMostrarTutorialDeAcao, registrarAcaoDoTutorial, esconderPopupDeAcao,
+} from './tutoriais.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela, escurecerTela } from './telaPreta.js';
 import { TIPOS_DE_ARMA } from './armas.js';
@@ -63,9 +65,13 @@ const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de de
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)
 const LARGURA_DO_TOQUE_NO_NPC = 0.17;
+// Editor de mapa (versão 0.20.35, decisão do dono): escondido; abre com 5 deslizes para baixo
+// seguidos no HUB (no máximo 1,2 s entre um e outro)
+const DESLIZES_PARA_BAIXO_PARA_O_EDITOR = 5;
+const INTERVALO_MAXIMO_ENTRE_DESLIZES_PARA_O_EDITOR = 1.2;
 
 // aoIrParaAMissao(missao): o jogador escolheu uma missão no Quadro de missões (ver missoes.js)
-// aoAbrirEditorDeMapa(): escolheu o Editor de mapa no Quadro de missões
+// aoAbrirEditorDeMapa(): fez o gesto escondido do Editor de mapa (5 deslizes para baixo)
 export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) {
   const { jogador, despertar, npcsPorLugar } = mundo;
   let estado = 'despertando';
@@ -166,6 +172,25 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     mostrarPosicaoNoHub();
   }
 
+  // Gesto escondido do Editor de mapa: 5 deslizes para baixo seguidos, fora do menu e das cenas.
+  // Um deslize mais de 1,2 s depois do outro recomeça a conta.
+  let deslizesParaBaixoSeguidos = 0;
+  let momentoDoUltimoDeslizeParaBaixo = 0;
+  function contarDeslizeParaOEditor() {
+    const podeAbrir = estado === 'parado' || estado === 'arrastando' || estado === 'trocandoDeLugar';
+    if (!podeAbrir) {
+      deslizesParaBaixoSeguidos = 0;
+      return;
+    }
+    const agora = performance.now() / 1000;
+    if (agora - momentoDoUltimoDeslizeParaBaixo > INTERVALO_MAXIMO_ENTRE_DESLIZES_PARA_O_EDITOR) deslizesParaBaixoSeguidos = 0;
+    momentoDoUltimoDeslizeParaBaixo = agora;
+    deslizesParaBaixoSeguidos += 1;
+    if (deslizesParaBaixoSeguidos < DESLIZES_PARA_BAIXO_PARA_O_EDITOR) return;
+    deslizesParaBaixoSeguidos = 0;
+    aoAbrirEditorDeMapa();
+  }
+
   // A navegação (bolinhas, nomes) aparece fora do menu e da cena do despertar
   function atualizarNavegacao() {
     const deveAparecer = estado === 'parado' || estado === 'arrastando' || estado === 'trocandoDeLugar';
@@ -190,9 +215,9 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       npcDoMenu = null;
       comecarTransicaoDeCamera();
       atualizarLiberacao(); // ex.: trouxe ingredientes: aparece o Cozinheiro
+      tentarMostrarTutorialDeAcao('hub'); // o tutorial do HUB volta se ainda não terminou
     },
     aoEscolherMissao: comecarEntradaNaMissao,
-    aoAbrirEditorDeMapa: () => aoAbrirEditorDeMapa(),
     // Trocou ou melhorou um facão: veste o personagem de novo
     aoTrocarArmas: () => vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas()),
     aoComerPrato: (idsDosIngredientes, textoDosEfeitos, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeComerPrato({
@@ -367,8 +392,11 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       : 1 - (1 - proporcao) ** 3; // já sai rápido (continua o embalo do dedo) e freia no fim
     anguloDaCamera = troca.anguloInicial + (troca.anguloFinal - troca.anguloInicial) * suave;
     if (proporcao >= 1) {
-      colocarNoLugar(calcularIndiceDoAngulo(troca.anguloFinal), true); // volta o ângulo para 0 a 2π
+      const indiceFinal = calcularIndiceDoAngulo(troca.anguloFinal);
+      colocarNoLugar(indiceFinal, true); // volta o ângulo para 0 a 2π
       estado = 'parado';
+      // Tutorial do HUB (tutoriais.js): conta quando chega num lugar diferente
+      if (indiceFinal !== troca.indiceAntes) registrarAcaoDoTutorial('trocarDeLugar');
     }
   }
 
@@ -411,7 +439,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       colocarNoLugar(0);
       estado = 'parado';
       atualizarLiberacao(); // NPCs que o jogador já pode usar aparecem agora (com aviso)
-      tentarMostrarTutorial('hub'); // save novo: como andar no acampamento (tutoriais.js)
+      tentarMostrarTutorialDeAcao('hub'); // save novo: popup de ação, como trocar de lugar (tutoriais.js)
     }
   }
 
@@ -443,6 +471,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     estado = 'comNpc';
     npcDoMenu = npc;
     comecarTransicaoDeCamera();
+    esconderPopupDeAcao(); // o popup do HUB some enquanto o menu do NPC está aberto
     menuDoNpc.abrir(npc);
     // Save novo: o tutorial daquele NPC na primeira vez (tutoriais.js)
     const tutorialDoNpc = TUTORIAL_DE_CADA_NPC[npc.id];
@@ -521,6 +550,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     },
 
     sair() {
+      esconderPopupDeAcao();
       mostraDeItem.parar(jogador);
       aoTerminarDeMostrar = null;
       menuDoNpc.esconder();
@@ -582,10 +612,13 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     aoTerminarArrasto: () => soltarCamera(),
     // Deslize tão rápido que nem chegou a ser arrasto: vai para o lugar daquele lado
     // (com arrasto, o soltarCamera já cuidou e este é ignorado, porque o estado não é 'parado')
+    // Para baixo: conta para o gesto escondido do Editor de mapa
     aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) => {
+      if (nomeDaDirecao !== 'baixo') deslizesParaBaixoSeguidos = 0;
       if (estaOcupado()) return;
       if (nomeDaDirecao === 'esquerda') comecarTrocaDeLugar(-1);
       else if (nomeDaDirecao === 'direita') comecarTrocaDeLugar(1);
+      else if (nomeDaDirecao === 'baixo') contarDeslizeParaOEditor();
     },
   };
 }

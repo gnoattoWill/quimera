@@ -1,7 +1,8 @@
 /* Cores da interface (versão 0.20.33, decisão do dono): marrom alaranjado escuro no lugar do roxo;
    o rosa dos detalhes virou laranja. Versão 0.20.34: o verde-neon dos botões e contornos também
    virou laranja (o verde só ficou na barra de vida) e os cantos ficaram retos (só os círculos
-   continuam redondos). */
+   continuam redondos). Versão 0.20.35: os contornos laranja ficaram amarelos (#f0c070, a cor
+   do contorno dos cartões de missão); os preenchimentos laranja continuam. */
 /* Ocupa a tela toda, sem rolagem, sem seleção de texto e sem gestos do navegador */
 html, body {
   margin: 0;
@@ -144,7 +145,7 @@ html, body {
 #pontosDosTanques {
   font-size: 18px;
   letter-spacing: 6px;
-  color: #e07a2e;
+  color: #f0c070;
 }
 
 #numeroDoTanque {
@@ -159,7 +160,7 @@ html, body {
 
 #tempoNoTanque {
   font: 18px monospace;
-  color: #e07a2e;
+  color: #f0c070;
 }
 
 .dicaDosTanques {
@@ -180,8 +181,8 @@ html, body {
   margin: 12px 6px 0;
   font: bold 16px sans-serif;
   border-radius: 0;
-  border: 2px solid #e07a2e;
-  color: #e07a2e;
+  border: 2px solid #f0c070;
+  color: #f0c070;
   background: rgba(52, 26, 10, 0.7);
 }
 
@@ -201,7 +202,7 @@ html, body {
   padding: 20px;
   border-radius: 0;
   background: #3a1f0f;
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   color: #fff;
   font: 16px sans-serif;
   text-align: center;
@@ -232,7 +233,7 @@ html, body {
   padding: 16px;
   border-radius: 0;
   background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   text-align: center;
 }
 
@@ -252,7 +253,7 @@ html, body {
   text-align: center;
   color: #fff;
   background: #140a04;
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   border-radius: 0;
   user-select: text;
   -webkit-user-select: text;
@@ -320,7 +321,7 @@ html, body {
   font: bold 17px sans-serif;
   color: #fff;
   background: rgba(52, 26, 10, 0.8);
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   border-radius: 0;
 }
 
@@ -371,8 +372,8 @@ html, body {
 }
 
 .opcaoDaGrade.escolhida {
-  border-color: #e07a2e;
-  box-shadow: 0 0 8px rgba(224, 122, 46, 0.8);
+  border-color: #f0c070;
+  box-shadow: 0 0 8px rgba(240, 192, 112, 0.8);
 }
 
 .botoesDeBaixo {
@@ -403,13 +404,13 @@ html, body {
 .botaoPrincipal {
   color: #140a04;
   background: #e07a2e;
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
 }
 
 .botaoSecundario {
-  color: #e07a2e;
+  color: #f0c070;
   background: rgba(52, 26, 10, 0.8);
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
 }
 
 
@@ -483,9 +484,9 @@ html, body {
   pointer-events: auto;
   min-height: 48px;
   font: bold 14px sans-serif;
-  color: #e07a2e;
+  color: #f0c070;
   background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   border-radius: 0;
 }
 
@@ -803,14 +804,14 @@ html, body {
   font: bold 15px sans-serif;
   color: #fff;
   background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   border-radius: 0;
 }
 
 /* Opções indisponíveis (faltam materiais, missão trancada) ficam apagadas */
 .opcaoDoNpc.emBreve {
   color: rgba(255, 255, 255, 0.55);
-  border-color: rgba(224, 122, 46, 0.4);
+  border-color: rgba(240, 192, 112, 0.4);
 }
 
 /* Grade de itens dos NPCs (comidas, mãos): 2 colunas de quadradinhos */
@@ -831,7 +832,7 @@ html, body {
   padding: 6px 4px;
   color: #fff;
   background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   border-radius: 0;
 }
 
@@ -861,7 +862,7 @@ html, body {
 
 .celulaDaGrade.emBreve {
   color: rgba(255, 255, 255, 0.55);
-  border-color: rgba(224, 122, 46, 0.4);
+  border-color: rgba(240, 192, 112, 0.4);
 }
 
 .celulaDaGrade.emBreve .iconeDaCelula {
@@ -996,7 +997,7 @@ html, body {
 
 #contagemDoFim span {
   font-size: 34px;
-  color: #e07a2e;
+  color: #f0c070;
 }
 
 /* Tela preta do desmaio */
@@ -1159,7 +1160,9 @@ html, body {
 /* Tutorial de ação (versão 0.20.31; bem pequeno desde a 0.20.32): uma pílula no alto com a
    frase da ação e as bolinhas; não para o jogo nem segura o toque */
 #popupDeAcao {
-  position: absolute;
+  position: fixed; /* fora do HUD desde a 0.20.35: aparece na missão e no HUB */
+  z-index: 20;
+  pointer-events: none; /* o toque passa para o jogo; só o botão Pular segura */
   top: calc(env(safe-area-inset-top) + 150px);
   left: 12px;
   right: 12px;
@@ -1237,9 +1240,9 @@ html, body {
   min-height: 48px;
   padding: 0 24px;
   font: bold 16px sans-serif;
-  color: #e07a2e;
+  color: #f0c070;
   background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   border-radius: 0;
 }
 
@@ -1264,9 +1267,9 @@ html, body {
   min-width: 48px;
   padding: 0 10px;
   font: bold 14px sans-serif;
-  color: #e07a2e;
+  color: #f0c070;
   background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   border-radius: 0;
 }
 .barraDoEditor,
@@ -1342,8 +1345,8 @@ html, body {
   border-color: #6a5a50;
 }
 #editorDeMapa .paletaDoEditor button.escolhido {
-  border-color: #e07a2e;
-  box-shadow: 0 0 0 2px #e07a2e;
+  border-color: #f0c070;
+  box-shadow: 0 0 0 2px #f0c070;
 }
 .amostraDoBloco {
   display: inline-flex;
@@ -1442,7 +1445,7 @@ html, body {
   border-radius: 0;
 }
 .cartaoDaMissao.completa {
-  border-color: #e07a2e;
+  border-color: #f0c070;
 }
 .iconeDaMissao {
   flex: none;
@@ -1501,20 +1504,7 @@ span.iconeDaMissao {
 }
 
 /* ---------- Tutoriais (GDD 5.4) ---------- */
-#botaoVerTutoriais {
-  margin-top: 12px;
-  min-height: 48px;
-  padding: 0 20px;
-  font: bold 16px sans-serif;
-  border-radius: 0;
-  border: 2px solid #e07a2e;
-  color: #e07a2e;
-  background: rgba(52, 26, 10, 0.7);
-  pointer-events: auto;
-}
-
-#popupDoTutorial,
-#listaDeTutoriais {
+#popupDoTutorial {
   position: fixed;
   inset: 0;
   z-index: 50; /* por cima de tudo, também dos menus do HUB */
@@ -1526,10 +1516,6 @@ span.iconeDaMissao {
   font-family: sans-serif;
 }
 
-#listaDeTutoriais {
-  z-index: 49; /* o pop-up de um tutorial abre por cima da lista */
-}
-
 .caixaDoTutorial {
   width: 100%;
   max-width: 340px;
@@ -1538,13 +1524,12 @@ span.iconeDaMissao {
   padding: 20px;
   border-radius: 0;
   background: #3a1f0f;
-  border: 3px solid #e07a2e;
+  border: 3px solid #f0c070;
   color: #fff;
   text-align: center;
 }
 
-#tituloDoTutorial,
-.tituloDaListaDeTutoriais {
+#tituloDoTutorial {
   font: bold 22px sans-serif;
   color: #f0c070;
   margin-bottom: 10px;
@@ -1583,20 +1568,22 @@ span.iconeDaMissao {
   margin-bottom: 12px;
 }
 
+/* Tutoriais em Configurações da barra do menu (versão 0.20.35): grade de 2 colunas */
 #botoesDosTutoriais {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 #botoesDosTutoriais button {
   min-height: 48px;
-  font: bold 16px sans-serif;
+  padding: 4px 6px;
+  font: bold 14px sans-serif;
   border-radius: 0;
-  border: 2px solid #e07a2e;
-  color: #fff;
-  background: rgba(224, 122, 46, 0.12);
+  border: 2px solid #f0c070;
+  color: #fff4d6;
+  background: rgba(52, 26, 10, 0.7);
 }
 
 /* Barrinha do menu da missão (versão 0.20.32; de ponta a ponta desde a 0.20.33, decisão do
@@ -1705,7 +1692,7 @@ span.iconeDaMissao {
 #botoesDeQualidade button {
   min-height: 48px;
   flex: 1;
-  border: 2px solid #e07a2e;
+  border: 2px solid #f0c070;
   border-left-width: 0;
   border-radius: 0;
   background: rgba(52, 26, 10, 0.7);

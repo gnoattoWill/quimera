@@ -79,9 +79,6 @@ const QUANTIDADE_DE_NUMEROS_DO_COMBO = 2; // só um aparece por vez (versão 0.2
 const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_BONECO = 1.7; // metros acima do chão
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
-// Voltar ao HUB: 5 deslizes para baixo seguidos (no máximo 1,2 s entre um e outro)
-const DESLIZES_PARA_BAIXO_PARA_VOLTAR = 5;
-const INTERVALO_MAXIMO_ENTRE_DESLIZES_PARA_VOLTAR = 1.2;
 const MOSTRAR_MINIMAPA = true; // de volta na versão 0.20.27 (decisão do dono; saiu de 0.20.16 a 0.20.26)
 const DISTANCIA_PARA_ENQUADRAR_O_CHEFE = 16; // metros: começa a enquadrar
 const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o personagem (folga para não ficar trocando)
@@ -166,12 +163,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
   let indiceDoProximoNumeroDoCombo = 0;
   const pontoNaTelaDoCombo = new Vector3();
-  // Voltar ao HUB (versão 0.20.16, decisão do dono): deslizar para baixo 5 vezes seguidas abre
-  // a pergunta. Sem botão no canto. Um deslize mais de 1,2 s depois do outro recomeça a conta.
+  // Voltar ao HUB: a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
-  let deslizesParaBaixoSeguidos = 0;
-  let momentoDoUltimoDeslizeParaBaixo = 0;
   let chefeEnquadrado = null; // chefe que a câmera está mostrando junto com o personagem
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
@@ -384,17 +378,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     confirmacaoDeVoltar.hidden = true;
   });
 
-  // Conta os deslizes para baixo seguidos; no quinto, pergunta se quer voltar ao HUB
-  function contarDeslizeParaBaixo() {
-    const agora = performance.now() / 1000;
-    if (agora - momentoDoUltimoDeslizeParaBaixo > INTERVALO_MAXIMO_ENTRE_DESLIZES_PARA_VOLTAR) deslizesParaBaixoSeguidos = 0;
-    momentoDoUltimoDeslizeParaBaixo = agora;
-    deslizesParaBaixoSeguidos += 1;
-    if (deslizesParaBaixoSeguidos < DESLIZES_PARA_BAIXO_PARA_VOLTAR) return false;
-    deslizesParaBaixoSeguidos = 0;
-    confirmacaoDeVoltar.hidden = false;
-    return true;
-  }
   // Botão grande embaixo, que aparece com a missão cumprida: volta sem esperar a contagem
   botaoVoltarNoFimDaMissao.addEventListener('click', () => {
     if (estaAtiva && tempoDaContagemDoFim > 0) aoVoltar();
@@ -758,7 +741,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       missao = parametros.missao || TREINO;
       // Testando um mapa do editor: o botão volta para o editor
       botaoConfirmarVoltar.textContent = missao.id === 'testeDoMapa' ? 'Voltar ao editor' : 'Voltar ao HUB';
-      deslizesParaBaixoSeguidos = 0;
       progressoDaMissao = 0;
       prepararMapa(missao.idDoMapa);
       this.cena = mapa.cena;
@@ -942,24 +924,20 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
     // Gestos da missão (sempre modo de ataque, GDD 5.2)
     aoTocar() {
-      deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       tentarAtacar(combate, jogador);
     },
     // Deslizar (decisão do dono): para cima pula (só no chão); para baixo mergulha (só no ar).
-    // Deslizar para baixo no chão não faz nada (versão 0.20.21). 5 para baixo seguidos, no chão
-    // ou no ar: pergunta se volta ao HUB.
+    // Deslizar para baixo no chão não faz nada (versão 0.20.21). Voltar ao HUB agora é só pela
+    // barra do menu (versão 0.20.35).
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
-      if (nomeDaDirecao !== 'baixo') deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
-      if (nomeDaDirecao === 'baixo' && contarDeslizeParaBaixo()) return;
       if (nomeDaDirecao === 'cima') {
         if (tentarPular(combate, jogador)) registrarAcaoDoTutorial('pulo');
       } else if (nomeDaDirecao === 'baixo' && tentarMergulho(combate, jogador)) registrarAcaoDoTutorial('ataqueNoAr');
     },
     // Segurar o dedo parado (decisão do dono): ataque pesado (GDD 5.2)
     aoSegurar() {
-      deslizesParaBaixoSeguidos = 0;
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       tentarAtaquePesado(combate, jogador);
     },

@@ -3,12 +3,13 @@
 // (abrir o HUB, falar com o Cozinheiro, ver o primeiro inimigo...). Só os saves novos têm
 // tutorial; os antigos já começam com "pular".
 // No pop-up há uma caixinha "Pular os próximos tutoriais" e o aviso de que todos podem ser
-// revistos no menu principal (botão "Ver tutoriais" da escolha do tanque).
+// revistos na barra do menu, em Configurações (versão 0.20.35; antes era na escolha do tanque).
 // Enquanto um pop-up está aberto, principal.js não atualiza a tela (o jogo fica parado).
 // Tutoriais de ação (versão 0.20.31, decisão do dono): os das missões (os que têm "acao") não
 // param o jogo nem têm OK: o pop-up fica em cima da tela e some depois que o jogador faz a
 // ação ensinada VEZES_PARA_O_TUTORIAL vezes. Só conta como visto quando termina. Desde a 0.20.32
-// o pop-up só tem a frase da ação (textoDaAcao) e as bolinhas; as linhas ficam em "Ver tutoriais".
+// o pop-up só tem a frase da ação (textoDaAcao) e as bolinhas; as linhas ficam em Configurações.
+// Desde a 0.20.35 o do HUB também é de ação (trocar de lugar 3 vezes).
 // O mesmo pop-up mostra os passos da missão "Combos dos facões" (telaDeMissao.js).
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { cancelarTodosOsGestos } from './entrada.js';
@@ -23,6 +24,8 @@ export const TUTORIAIS = [
       'Toque num personagem para falar com ele.',
       'No Poleiro da harpia fica o Quadro de missões: é por ele que você parte.',
     ],
+    // Versão 0.20.35: igual aos das missões (pop-up de ação, some depois de 3 trocas de lugar)
+    acao: 'trocarDeLugar', textoDaAcao: 'Arraste para trocar de lugar',
   },
   {
     id: 'cozinheiro', titulo: 'Cozinheiro',
@@ -77,7 +80,7 @@ export const TUTORIAIS = [
       'No chão, deslize para cima para pular.',
       'No ar, deslize para baixo para mergulhar com uma pancada em volta.',
       'Acertos seguidos enchem o combo: o número sobe em cima do inimigo. A cada 10, o dano sobe um pouco.',
-      'Para voltar ao HUB, deslize para baixo 5 vezes seguidas.',
+      'Para voltar ao HUB: barrinha do menu embaixo, Voltar ao HUB.',
     ],
   },
   {
@@ -112,7 +115,7 @@ export const TUTORIAIS = [
 export const VEZES_PARA_O_TUTORIAL = 3;
 const TEMPO_DO_FEITO = 700; // ms mostrando "Feito!" antes de sumir
 
-const AVISO_DE_REVER = 'Você pode rever todos os tutoriais no menu principal, em "Ver tutoriais".';
+const AVISO_DE_REVER = 'Você pode rever todos os tutoriais na barra do menu, em Configurações.';
 
 let tutorialAberto = false;
 let aoFecharOTutorial = null;
@@ -231,7 +234,7 @@ export function esconderPopupDeAcao() {
   tutorialDeAcaoAberto = null;
 }
 
-// Missões: mostra o tutorial de ação se este save ainda não terminou ele. Devolve true se mostrou.
+// Missões e HUB: mostra o tutorial de ação se este save ainda não terminou ele. Devolve true se mostrou.
 export function tentarMostrarTutorialDeAcao(idDoTutorial) {
   const save = obterSaveAtual();
   if (!save?.tutoriais || save.tutoriais.pular || tutorialDeAcaoAberto || tutorialAberto) return false;
