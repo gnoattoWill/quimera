@@ -7,7 +7,8 @@
 // Enquanto um pop-up está aberto, principal.js não atualiza a tela (o jogo fica parado).
 // Tutoriais de ação (versão 0.20.31, decisão do dono): os das missões (os que têm "acao") não
 // param o jogo nem têm OK: o pop-up fica em cima da tela e some depois que o jogador faz a
-// ação ensinada VEZES_PARA_O_TUTORIAL vezes. Só conta como visto quando termina.
+// ação ensinada VEZES_PARA_O_TUTORIAL vezes. Só conta como visto quando termina. Desde a 0.20.32
+// o pop-up só tem a frase da ação (textoDaAcao) e as bolinhas; as linhas ficam em "Ver tutoriais".
 // O mesmo pop-up mostra os passos da missão "Combos dos facões" (telaDeMissao.js).
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { cancelarTodosOsGestos } from './entrada.js';
@@ -58,7 +59,7 @@ export const TUTORIAIS = [
   },
   {
     id: 'ataques', titulo: 'Atacar',
-    acao: 'golpe', textoDaAcao: 'Dê golpes (toque ou segure)',
+    acao: 'golpe', textoDaAcao: 'Toque ou segure para golpear',
     linhas: [
       'Toque rápido: golpe fraco e rápido. Segure o dedo parado: golpe forte, mais lento.',
       'Perto de um inimigo, você fica de frente para ele e anda de lado ou de costas.',
@@ -71,7 +72,7 @@ export const TUTORIAIS = [
   },
   {
     id: 'gestos', titulo: 'Pular e mergulhar',
-    acao: 'pulo', textoDaAcao: 'Pule (deslize para cima)',
+    acao: 'pulo', textoDaAcao: 'Deslize para cima para pular',
     linhas: [
       'No chão, deslize para cima para pular.',
       'No ar, deslize para baixo para mergulhar com uma pancada em volta.',
@@ -81,7 +82,7 @@ export const TUTORIAIS = [
   },
   {
     id: 'noAr', titulo: 'Ataques no ar',
-    acao: 'ataqueNoAr', textoDaAcao: 'Ataque no ar (toque, segure ou mergulhe)',
+    acao: 'ataqueNoAr', textoDaAcao: 'No ar: toque, segure ou deslize para baixo',
     linhas: [
       'No ar, os toques cortam e você cai bem devagar. Com facões, o 3º toque é um giro.',
       'Toque e depois segure no ar (facões): as lâminas descem em X e você cai rápido.',
@@ -91,7 +92,7 @@ export const TUTORIAIS = [
   },
   {
     id: 'escalada', titulo: 'Escalar',
-    acao: 'agarrar', textoDaAcao: 'Agarre numa parede',
+    acao: 'agarrar', textoDaAcao: 'Ande contra a parede para agarrar',
     linhas: [
       'Corra contra uma parede alta para agarrar nela.',
       'Aponte para a parede para subir. O fôlego acaba se você ficar muito tempo pendurado.',
@@ -100,7 +101,7 @@ export const TUTORIAIS = [
   },
   {
     id: 'corpo', titulo: 'Corpos',
-    acao: 'baterNoCorpo', textoDaAcao: 'Bata num corpo',
+    acao: 'baterNoCorpo', textoDaAcao: 'Bata no corpo para pegar itens',
     linhas: [
       'Inimigo derrotado fica caído no chão.',
       'Bata no corpo para pegar os itens: cada golpe solta um.',
@@ -109,7 +110,6 @@ export const TUTORIAIS = [
 ];
 
 export const VEZES_PARA_O_TUTORIAL = 3;
-const MAXIMO_DE_LINHAS_NO_POPUP_DE_ACAO = 3; // as primeiras; a lista inteira fica em "Ver tutoriais"
 const TEMPO_DO_FEITO = 700; // ms mostrando "Feito!" antes de sumir
 
 const AVISO_DE_REVER = 'Você pode rever todos os tutoriais no menu principal, em "Ver tutoriais".';
@@ -189,17 +189,12 @@ export function iniciarTutoriais() {
 let tutorialDeAcaoAberto = null; // { id, acao, feitas }
 let temporizadorDoFeito = 0;
 
-// Mostra o pop-up de ação. comBotaoDePular: o botão "Pular tutoriais" (não aparece no tutorial dos combos)
-export function mostrarPopupDeAcao({ titulo, linhas, textoDaAcao, feitas, total, comBotaoDePular = false }) {
+// Mostra o pop-up de ação (versão 0.20.32, decisão do dono: bem pequeno e direto): uma frase
+// com a ação e as bolinhas da contagem. comBotaoDePular: o botão "Pular" (não no tutorial dos combos)
+export function mostrarPopupDeAcao({ texto, feitas, total, comBotaoDePular = false }) {
   clearTimeout(temporizadorDoFeito);
   const popup = document.getElementById('popupDeAcao');
-  document.getElementById('tituloDoPopupDeAcao').textContent = titulo;
-  document.getElementById('linhasDoPopupDeAcao').replaceChildren(...linhas.map((texto) => {
-    const item = document.createElement('li');
-    item.textContent = texto;
-    return item;
-  }));
-  document.getElementById('acaoDoPopupDeAcao').textContent = textoDaAcao;
+  document.getElementById('acaoDoPopupDeAcao').textContent = texto;
   document.getElementById('botaoPularPopupDeAcao').hidden = !comBotaoDePular;
   popup.classList.remove('feito');
   popup.hidden = false;
@@ -212,7 +207,7 @@ export function mostrarPopupDeAcao({ titulo, linhas, textoDaAcao, feitas, total,
 // Bolinhas da contagem (ex.: ●●○) e o número "2/3"
 export function atualizarContagemDoPopupDeAcao(feitas, total) {
   const contagem = document.getElementById('contagemDoPopupDeAcao');
-  contagem.textContent = '●'.repeat(feitas) + '○'.repeat(Math.max(0, total - feitas)) + '  ' + feitas + '/' + total;
+  contagem.textContent = '●'.repeat(feitas) + '○'.repeat(Math.max(0, total - feitas));
   contagem.classList.remove('pulando');
   void contagem.offsetWidth;
   contagem.classList.add('pulando');
@@ -244,10 +239,7 @@ export function tentarMostrarTutorialDeAcao(idDoTutorial) {
   const tutorial = TUTORIAIS.find((cada) => cada.id === idDoTutorial);
   if (!tutorial?.acao) return false;
   tutorialDeAcaoAberto = { id: tutorial.id, acao: tutorial.acao, feitas: 0 };
-  mostrarPopupDeAcao({
-    titulo: tutorial.titulo, linhas: tutorial.linhas.slice(0, MAXIMO_DE_LINHAS_NO_POPUP_DE_ACAO), textoDaAcao: tutorial.textoDaAcao + ' ' + VEZES_PARA_O_TUTORIAL + ' vezes',
-    feitas: 0, total: VEZES_PARA_O_TUTORIAL, comBotaoDePular: true,
-  });
+  mostrarPopupDeAcao({ texto: tutorial.textoDaAcao, feitas: 0, total: VEZES_PARA_O_TUTORIAL, comBotaoDePular: true });
   return true;
 }
 

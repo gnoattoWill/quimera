@@ -261,7 +261,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 ### 5.4 Tutorial
 - **Tutoriais de volta** (versão 0.20.6, decisão do dono; na 0.19.7 tinham saído), em `js/tutoriais.js`:
   - **Só para saves novos**: os saves antigos já começam pulando (save versão 13).
-  - **Nas missões: pop-up de ação** (versão 0.20.31, decisão do dono): **não para o jogo** e não tem OK. Fica no alto da tela com o título, as 3 primeiras linhas, a ação pedida (ex.: "Pule (deslize para cima) 3 vezes") e a contagem em bolinhas (●●○ 2/3). Some depois que o jogador faz a ação **3 vezes** (mostra "Feito!" um instante, em verde). Só conta como visto quando termina: se a missão acabar antes, ele volta na próxima. Um por vez. No canto de cima do pop-up, o botão **Pular** desliga todos os tutoriais.
+  - **Nas missões: pop-up de ação** (versão 0.20.31, decisão do dono): **não para o jogo** e não tem OK. Desde a 0.20.32 (decisão do dono: bem menor e direto) é uma **pílula no alto** só com a frase da ação (ex.: "Deslize para cima para pular") e as bolinhas da contagem (●●○); as explicações completas ficam em "Ver tutoriais". Some depois que o jogador faz a ação **3 vezes** (mostra "Feito!" um instante, em verde). Só conta como visto quando termina: se a missão acabar antes, ele volta na próxima. Um por vez. No fim da pílula, o botão **Pular** desliga todos os tutoriais.
   - **No HUB** (acampamento, Cozinheiro, Ferreiro, Baú): continuam como **pop-up que para o jogo** até tocar em **OK**, com a caixinha **"Pular os próximos tutoriais"** e o aviso de que todos podem ser revistos no menu principal.
   - Cada tutorial aparece **uma vez por save**, na primeira vez que a situação acontece.
   - **Menu principal** (escolha do tanque): botão **Ver tutoriais**, com a lista de cada tutorial; tocar abre o pop-up dele (sem a caixinha).
@@ -281,6 +281,12 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 
 ## 6. HUD
 - **Barra de vida** no topo da tela.
+- **Barrinha do menu** (versão 0.20.32, decisão do dono; `js/barraDoMenu.js`): uma alça pequena no meio da borda de baixo. Parada 3 s, fica apagada (continua tocável). Tocar nela abre a fileira **Inventário · Mapa · Configurações · Voltar ao HUB**; sem tocar em nada por 5 s, a fileira fecha sozinha. Tocar na barra não vira golpe nem joystick. Some quando a missão é cumprida (no lugar fica o botão Voltar ao HUB do fim).
+  - **Inventário**, **Mapa** e **Configurações** abrem um painel que **pausa o jogo** até tocar em **Fechar**.
+  - **Inventário**: "Nesta missão" (a coleta, que vai para o inventário ao voltar) e "No acampamento" (o inventário do save), com a miniatura, o nome e a quantidade.
+  - **Mapa**: o mesmo desenho do minimapa, grande (o Treino plano não tem mapa: aparece um aviso).
+  - **Configurações**: **Qualidade gráfica** Baixa / Média / Alta (1x, 1,5x ou 2x pixels por pixel da tela; Alta é o padrão). Vale para o aparelho, não para o tanque: fica guardada fora do save (`js/configuracoes.js`).
+  - **Voltar ao HUB**: abre a mesma pergunta dos 5 deslizes para baixo.
 - **Minimapa** (de volta na versão 0.20.27, decisão do dono; fora de 0.20.16 a 0.20.26): quadrado pequeno (~90 px) **à direita da barra de vida**. Mostra o mapa visto de cima (chão, água rasa e funda, caverna; plataformas mais claras quanto mais altas), uma **seta branca** para o jogador (aponta para onde ele olha) e pontinhos: **todos os mobs vivos** (vermelho), **todos os itens** (azul-claro: pontos de coleta e corpos que ainda têm itens) e os **chefes** da missão (amarelo, maior). Os alvos da missão (mobs na caçada, o item pedido na coleta) ficam um pouco maiores. Norte para cima, igual à câmera. Só aparece em mapas de grade (some no Treino plano). Código: `js/minimapa.js`.
 - **Efeitos das comidas**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da barra de vida, a missão toda. A vida extra aparece na própria barra de vida (ex.: "130 / 130").
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo** (ex.: "Seriemas 1/3"). Aparece no começo da missão e **sempre que o objetivo muda** (pegou carne, matou um mob, derrotou o chefe) e **some esmaecendo** uns 2 segundos depois. Não aparece no treino.
@@ -372,7 +378,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Pasta "Tutoriais"** no Quadro (versão 0.20.25, decisão do dono): sempre aberta, com um cartão por tutorial (ícone da arma). Código: `TUTORIAIS` em `js/missoes.js`.
 - **Combos dos facões** (o primeiro tutorial):
   - No **mapa do Treino**, com os bonecos (e as seriemas nos cantos). Usa **dois facões comuns**, mesmo que o jogador tenha outra arma equipada (as armas do save não mudam).
-  - Um **pop-up de ação** (o mesmo da 5.4, sem o botão Pular; versão 0.20.31, decisão do dono; antes uma faixa fixa) pede um combo por vez: "Passo 1/4 · F F F F", "Corte em X: toque 4 vezes seguidas", "Faça 3 vezes" e a contagem ●○○. Os passos são **F F F F** (Corte em X), **F S** (Estocada dupla), **F F S** (Pião) e **S S** (Descida dupla).
+  - Um **pop-up de ação** (o mesmo da 5.4, sem o botão Pular; versão 0.20.31, decisão do dono; antes uma faixa fixa) pede um combo por vez: "Corte em X: toque 4 vezes seguidas" e a contagem ●○○ (versão 0.20.32: só isso). Os passos são **F F F F** (Corte em X), **F S** (Estocada dupla), **F F S** (Pião) e **S S** (Descida dupla).
   - Conta uma vez quando o combo pedido **chega no instante do golpe** no chão, acertando ou não um boneco. Na **3ª vez** o pop-up mostra "Feito!" e passa para o próximo passo (o objetivo "Combos 1/4" aparece no canto).
   - No fim: **"CONCLUÍDO!"** e a contagem de volta ao HUB, como numa missão (com o botão Voltar ao HUB). **Sem recompensa**. Fica com ✓ no cartão e dá para repetir. **Não conta** para liberar as pastas de estrelas.
   - Sem os pop-ups da 5.4 e sem gastar a comida do Cozinheiro (fica para a próxima missão).
