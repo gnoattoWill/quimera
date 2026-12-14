@@ -1,13 +1,15 @@
 // Armas (GDD 9.1 e 11). Antes eram as próprias mãos; hoje são:
 // - facões (1 mão); espadão (2 mãos);
-// - martelo-ferradura (1 mão): mais lento e mais forte que o facão (versão 0.20.1).
+// - o martelo-ferradura saiu na versão 0.20.43 (decisão do dono).
 // - Sem tipos de dano e sem armas de fogo (versão 0.20.21, decisão do dono). A pistola e o
 //   canhão saíram por enquanto (estão no histórico do git, versão 0.20.20).
 // - Combos (versão 0.20.22): a ordem de toques (F) e seguros (S) escolhe o golpe (COMBOS, abaixo).
-// - Cada arma é UMA só (vai numa mão de cada vez; as de 2 mãos ocupam as duas), com raridade,
+// - Sem mão direita e esquerda (versão 0.20.43, decisão do dono): o jogador escolhe UMA arma,
+//   que já vem com o que vai em cada mão: Facões duplos (um facão em cada mão), Facões do
+//   Capelobo (o par feito com garras do chefe) ou Espadão (2 mãos). Cada arma tem raridade e
 //   nível de melhoria. Armas não gastam nem quebram (a durabilidade saiu na versão 0.20.13,
 //   decisão do dono).
-// - O jogador sempre tem os dois facões iniciais (um para cada mão).
+// - O jogador sempre tem os Facões duplos iniciais.
 // - Arma nova: o Ferreiro forja (Facão do Capelobo: partes do chefe; as outras: sucata de latão).
 // - Melhoria: cada nível soma 10% do dano base. Custo do nível N: N sucatas de latão e,
 //   nos facões de chefe, (N ÷ 2, para cima) partes comuns do chefe e, a partir do nível 4, 1 parte rara.
@@ -17,7 +19,7 @@
 // - Modelo: o facão fica preso na mão de pele, com a lâmina saindo do punho para baixo e um pouco para a frente.
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
-import { anelRedondo, anelChanfrado, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
+import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES, METADE_DO_ANTEBRACO } from './personagem.js';
 
 export const RARIDADES = {
@@ -30,26 +32,34 @@ const NIVEL_QUE_PEDE_PARTE_RARA = 4;
 // Tipos de arma. icone: reserva da grade (os menus usam a miniatura 3D). custoParaCriar: o que
 // o Ferreiro precisa para forjar (null = não se forja). parteComum / parteRara: partes do chefe
 // usadas nas melhorias. maos: 1 ou 2.
-// lentidaoDoGolpe: o golpe demora essa vez mais (martelo: 1,45 = 45% mais lento).
+// lentidaoDoGolpe (opcional): o golpe demora essa vez mais (ex.: 1,45 = 45% mais lento).
 // familiaDeCombo: qual lista de COMBOS a arma usa (sem ela: a lista 'basica').
 // inclinacao / abertura: como a arma fica na mão (ver criarModeloDaArma).
+// tipoEmCadaMao (pares, versão 0.20.43): o tipo que vai em cada mão (o modelo, os combos e o
+// rastro são os dele). soNaMao: tipo que só existe dentro de um par (não aparece no Baú nem no
+// Ferreiro).
 // deslocamentoNoCabo (2 mãos): quanto o modelo sobe para a mão direita ficar no alto do cabo
 // e a esquerda logo abaixo (ver PONTO_DA_SEGUNDA_MAO).
 export const TIPOS_DE_ARMA = {
-  facao: {
-    nome: 'Facão', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
-    maos: 1, familiaDeCombo: 'facao', inclinacao: -0.35, abertura: 0.4,
+  facoesDuplos: {
+    nome: 'Facões duplos', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
+    tipoEmCadaMao: 'facao', familiaDeCombo: 'facao',
   },
-  facaoDoCapelobo: {
-    nome: 'Facão do Capelobo', icone: '🗡️', danoBase: 55,
+  facoesDoCapelobo: {
+    nome: 'Facões do Capelobo', icone: '🗡️', danoBase: 55,
     custoParaCriar: { garraDoCapelobo: 2 }, // o Pelo do Capelobo saiu do jogo (decisão do dono)
     parteComum: 'garraDoCapelobo', parteRara: null,
-    maos: 1, familiaDeCombo: 'facao', inclinacao: -0.35, abertura: 0.4,
+    tipoEmCadaMao: 'facaoDoCapelobo', familiaDeCombo: 'facao',
   },
-  marteloFerradura: {
-    nome: 'Martelo-ferradura', icone: '🔨', danoBase: 62,
-    custoParaCriar: { ferraduraEmBrasa: 2, engrenagem: 2 }, parteComum: 'ferraduraEmBrasa', parteRara: null,
-    maos: 1, lentidaoDoGolpe: 1.45, familiaDeCombo: 'martelo', inclinacao: -0.35, abertura: 0.4,
+  // Só dentro dos pares acima (uma em cada mão)
+  facao: {
+    nome: 'Facão', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
+    maos: 1, soNaMao: true, familiaDeCombo: 'facao', inclinacao: -0.35, abertura: 0.4,
+  },
+  facaoDoCapelobo: {
+    nome: 'Facão do Capelobo', icone: '🗡️', danoBase: 55, custoParaCriar: null,
+    parteComum: 'garraDoCapelobo', parteRara: null,
+    maos: 1, soNaMao: true, familiaDeCombo: 'facao', inclinacao: -0.35, abertura: 0.4,
   },
   espadao: {
     nome: 'Espadão', icone: '⚔️', danoBase: 70, custoParaCriar: { sucataDeLatao: 6 }, parteComum: null, parteRara: null,
@@ -79,7 +89,7 @@ export const TIPOS_DE_ARMA = {
 // - viraMergulho (só no ar): depois do dano, vira o mergulho na hora (com a batida no chão);
 // - poseSegurada: segundos parado na pose do golpe (sem ela: 0,22 no FINAL, 0,03 nos outros);
 // - ondaNoChao: no instante do golpe sai a onda de poeira no chão (a mesma do mergulho).
-// Armas lentas (lentidaoDoGolpe, o martelo) esticam todos os tempos do passo.
+// Armas lentas (lentidaoDoGolpe) esticam todos os tempos do passo.
 const PASSO_DO_GOLPE_FORTE = {
   sequencia: 'S', nome: 'Golpe forte', animacao: 'golpeForte', mao: 'daVez', multiplicador: 1.3,
   preparo: 0.2, golpe: 0.32, duracao: 0.6, alcance: 1.6, avanco: 0.4, area: 'leque', pausa: 0.06, tremor: 0.12,
@@ -141,21 +151,6 @@ export const COMBOS = {
         preparo: 0.16, golpe: 0.26, duracao: 0.5, alcance: 1.9, avanco: 0.2, area: 'leque', pausa: 0.12, tremor: 0.15, viraMergulho: true },
     ],
   },
-  // Martelo-ferradura (1 mão, versão 0.20.25): batidas mais lentas (lentidaoDoGolpe 1,45 estica os
-  // tempos). Sem lista do ar: no ar usa a do chão (decisão do dono).
-  martelo: {
-    chao: [
-      { sequencia: 'F', nome: 'Batida', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
-        preparo: 0.07, golpe: 0.13, duracao: 0.27, alcance: 1.45, avanco: 0.3, area: 'leque', pausa: 0.08, tremor: 0.08 },
-      { sequencia: 'FF', nome: 'Batida de volta', animacao: 'corteHorizontal', mao: 'direita', multiplicador: 1,
-        preparo: 0.07, golpe: 0.13, duracao: 0.27, alcance: 1.45, avanco: 0.3, area: 'leque', pausa: 0.08, tremor: 0.08 },
-      { sequencia: 'FFF', nome: 'Batida por cima', animacao: 'corteVertical', mao: 'direita', multiplicador: 2, ehFinal: true,
-        preparo: 0.22, golpe: 0.34, duracao: 0.8, alcance: 1.6, avanco: 0.35, area: 'leque', pausa: 0.13, tremor: 0.22 },
-      { ...PASSO_DO_GOLPE_FORTE, mao: 'direita' },
-      { sequencia: 'SS', nome: 'Tremor', animacao: 'batidaNoChao', mao: 'direita', multiplicador: 2, ehFinal: true,
-        preparo: 0.3, golpe: 0.44, duracao: 1, alcance: 2.4, avanco: 0.1, area: 'volta', pausa: 0.15, tremor: 0.3, ondaNoChao: true },
-    ],
-  },
   // Arma sem família de combos (nenhuma hoje; para armas novas): golpe fraco e forte
   basica: {
     chao: [
@@ -185,6 +180,7 @@ export function calcularDanoAtual(arma) {
 
 // Ex.: "1 mão" ou "2 mãos" (sem tipos de dano desde a versão 0.20.21)
 export function descreverArma(tipo) {
+  if (TIPOS_DE_ARMA[tipo].tipoEmCadaMao) return 'um em cada mão';
   return TIPOS_DE_ARMA[tipo].maos === 2 ? '2 mãos' : '1 mão';
 }
 
@@ -234,8 +230,6 @@ const COR_DO_CABO_DE_MADEIRA = 0x6a4024;
 const COR_DO_LATAO = 0xc8963a;
 const COR_DO_OSSO = 0xe8dcc0;
 const COR_DO_PELO = 0x5a4a3e;
-const COR_DO_FERRO = 0x3a3a44;
-const COR_DA_BRASA = 0xff6a1a;
 const ESPESSURA_DA_LAMINA = 0.012;
 // Cada tipo tem inclinacao (radianos: a ponta vai para a frente) e abertura (a ponta vai
 // para fora do corpo, em V), ver TIPOS_DE_ARMA.
@@ -277,78 +271,6 @@ const criarGuardaDoEspadao = () => criarPecaPorAneis([
   { y: -0.11, pontos: anelRedondo(5, 0.046, 0.054) },
   { y: -0.08, pontos: anelRedondo(5, 0.046, 0.054) },
 ]);
-// Martelo-ferradura: cabo de madeira com anel de latão e uma cabeça de ferro; na face que bate,
-// uma ferradura em brasa da Mula-sem-cabeça (a face fica para fora, como o fio do facão)
-const criarCaboDoMartelo = () => criarPecaPorAneis([
-  { y: -0.4, pontos: anelRedondo(5, 0.021, 0.021) },
-  { y: 0.1, pontos: anelRedondo(5, 0.024, 0.024) },
-]);
-const criarCabecaDoMartelo = () => criarPecaPorAneis([
-  { y: -0.53, pontos: anelChanfrado(0.06, 0.13, 0.02) },
-  { y: -0.35, pontos: anelChanfrado(0.06, 0.13, 0.02) },
-]);
-const criarFerraduraDoMartelo = () => criarTubo(Array.from({ length: 7 }, (_, i) => {
-  const angulo = -2.3 + (i / 6) * 4.6;
-  return [Math.sin(angulo) * 0.052, -0.44 + Math.cos(angulo) * 0.052, -0.136, 0.013];
-}), 4);
-// Tubo facetado que segue um caminho em 3D (para peças tortas: a ferradura do martelo). eixo: [[x, y, z, raio], ...]; cada anel fica de frente para o caminho.
-// No fim, garante as faces viradas para fora (o contorno preto depende disso).
-const vetorDoEixo = new THREE.Vector3();
-const vetorDeReferencia = new THREE.Vector3();
-const primeiroLadoDoAnel = new THREE.Vector3();
-const segundoLadoDoAnel = new THREE.Vector3();
-function criarTubo(eixo, lados = 6, tamparAsPontas = true) {
-  const aneis = eixo.map(([x, y, z, raio], indice) => {
-    const anterior = eixo[Math.max(indice - 1, 0)];
-    const proximo = eixo[Math.min(indice + 1, eixo.length - 1)];
-    vetorDoEixo.set(proximo[0] - anterior[0], proximo[1] - anterior[1], proximo[2] - anterior[2]).normalize();
-    vetorDeReferencia.set(Math.abs(vetorDoEixo.y) < 0.9 ? 0 : 1, Math.abs(vetorDoEixo.y) < 0.9 ? 1 : 0, 0);
-    primeiroLadoDoAnel.crossVectors(vetorDoEixo, vetorDeReferencia).normalize();
-    segundoLadoDoAnel.crossVectors(vetorDoEixo, primeiroLadoDoAnel).normalize();
-    const pontos = [];
-    for (let i = 0; i < lados; i++) {
-      const angulo = (i + 0.5) / lados * Math.PI * 2;
-      const seno = Math.sin(angulo) * raio;
-      const cosseno = Math.cos(angulo) * raio;
-      pontos.push([
-        x + primeiroLadoDoAnel.x * seno + segundoLadoDoAnel.x * cosseno,
-        y + primeiroLadoDoAnel.y * seno + segundoLadoDoAnel.y * cosseno,
-        z + primeiroLadoDoAnel.z * seno + segundoLadoDoAnel.z * cosseno,
-      ]);
-    }
-    return { pontos };
-  });
-  const geometria = criarPecaPorAneis3D(aneis, { fecharEmbaixo: tamparAsPontas, fecharEmCima: tamparAsPontas });
-  virarFacesParaFora(geometria);
-  return geometria;
-}
-
-// Se o volume deu negativo, as faces estão viradas para dentro: troca a ordem dos cantos
-function virarFacesParaFora(geometria) {
-  const posicoes = geometria.attributes.position;
-  let volume = 0;
-  for (let i = 0; i < posicoes.count; i += 3) {
-    const ax = posicoes.getX(i), ay = posicoes.getY(i), az = posicoes.getZ(i);
-    const bx = posicoes.getX(i + 1), by = posicoes.getY(i + 1), bz = posicoes.getZ(i + 1);
-    const cx = posicoes.getX(i + 2), cy = posicoes.getY(i + 2), cz = posicoes.getZ(i + 2);
-    volume += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx);
-  }
-  if (volume >= 0) return;
-  for (const atributo of Object.values(geometria.attributes)) {
-    const tamanho = atributo.itemSize;
-    for (let i = 0; i < atributo.count; i += 3) {
-      for (let componente = 0; componente < tamanho; componente++) {
-        const indiceB = (i + 1) * tamanho + componente;
-        const indiceC = (i + 2) * tamanho + componente;
-        const guardado = atributo.array[indiceB];
-        atributo.array[indiceB] = atributo.array[indiceC];
-        atributo.array[indiceC] = guardado;
-      }
-    }
-  }
-  geometria.computeVertexNormals();
-}
-
 // Onde a mão esquerda segura as armas de 2 mãos (no cabo, logo abaixo da direita)
 const PONTO_DA_SEGUNDA_MAO = new THREE.Vector3(0, -0.13, 0);
 // Rastro do golpe (rastroDaArma.js): [y do meio, y da ponta, z] na montagem "pendurada" da arma
@@ -356,20 +278,15 @@ const PONTOS_DO_RASTRO = {
   facao: [-0.25, -0.6, -0.04],
   facaoDoCapelobo: [-0.27, -0.68, -0.06],
   espadao: [-0.45, -1.15, -0.06],
-  marteloFerradura: [-0.35, -0.53, -0.13], // a face da cabeça que bate
 };
 // Modelo do facão (já girado), para pôr na mão. lado: 'direita' ou 'esquerda' (o fio vira para fora)
-export function criarModeloDaArma(tipo, opcoes = {}, lado = 'direita') {
+export function criarModeloDaArma(tipoPedido, opcoes = {}, lado = 'direita') {
+  const tipo = TIPOS_DE_ARMA[tipoPedido]?.tipoEmCadaMao || tipoPedido; // par: o modelo de uma das armas
   const facao = new THREE.Group();
   if (tipo === 'espadao') {
     adicionarPecaComContorno(facao, 'espadao-lamina', criarLaminaDoEspadao, obterMaterial(COR_DA_LAMINA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'espadao-cabo', criarCaboDoEspadao, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'espadao-guarda2', criarGuardaDoEspadao, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-  } else if (tipo === 'marteloFerradura') {
-    adicionarPecaComContorno(facao, 'martelo-cabo', criarCaboDoMartelo, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'martelo-anel', criarGuarda, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'martelo-cabeca', criarCabecaDoMartelo, obterMaterial(COR_DO_FERRO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'martelo-ferradura', criarFerraduraDoMartelo, obterMaterial(COR_DA_BRASA, opcoes, { brilho: COR_DA_BRASA }), opcoes, CONTORNO_DOS_DETALHES);
   } else if (tipo === 'facaoDoCapelobo') {
     adicionarPecaComContorno(facao, 'facaoDoCapelobo-lamina', criarLaminaDoCapelobo, obterMaterial(COR_DO_OSSO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'facaoDoCapelobo-cabo', criarCabo, obterMaterial(COR_DO_PELO, opcoes), opcoes, CONTORNO_DOS_DETALHES);

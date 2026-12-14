@@ -19,7 +19,6 @@ const CORES_DO_RASTRO = {
   facao: new THREE.Color(0xe4f4ff),
   espadao: new THREE.Color(0xe4f4ff),
   facaoDoCapelobo: new THREE.Color(0xfff0d4),
-  marteloFerradura: new THREE.Color(0xff8a3a), // brasa da ferradura
 };
 const COR_PADRAO = new THREE.Color(0xffffff);
 

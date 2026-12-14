@@ -367,7 +367,7 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   const golpe = combate.golpe;
   const passo = golpe.passo;
   const posicao = jogador.modelo.position;
-  // Armas pesadas (martelo) golpeiam mais devagar: o tempo do golpe anda mais devagar
+  // Armas pesadas (lentidaoDoGolpe) golpeiam mais devagar: o tempo do golpe anda mais devagar
   const segundosDoGolpe = segundosDesdeUltimoQuadro * RAPIDEZ_DOS_GOLPES / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
   golpe.tempo += segundosDoGolpe;
   // Passo com queda (Cruz descendente): depois do preparo cai rápido; a pose para no instante
@@ -407,7 +407,7 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
     acertarOuErrar(combate, jogador, alvos, passo.mao === 'duas' ? combate.maos.direita.arma : golpe.arma, passo);
-    // Tremor (martelo): a onda de poeira do mergulho sai onde bateu
+    // Golpe com ondaNoChao: a onda de poeira do mergulho sai onde bateu
     if (passo.ondaNoChao) combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
     // Queda de lâmina (espadão no ar): o corte vira o mergulho na hora
     if (passo.viraMergulho) {
