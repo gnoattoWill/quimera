@@ -265,10 +265,10 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
   - Cada tutorial tem **passos**. Cada passo some depois de feito o número de vezes dele (mostra "Feito!" um instante) e o próximo aparece. Ações que se repetem (andar, agarrar, golpear, pular, atacar no ar, trocar de lugar) pedem **3 vezes**; as de achar ou escolher algo (coletar, bater num corpo, tocar num NPC, escolher no menu) pedem **1 vez** (decisão do dono: comer ou forjar 3 vezes gastaria itens demais).
   - **Ordem fixa** (versão 0.20.36, decisão do dono; antes cada um esperava a situação acontecer): um aparece **logo depois** que o anterior some, sem esperar parede, inimigo ou corpo por perto. A frase diz o que procurar.
     1. **No HUB, ao chegar**: navegar e partir numa missão.
-    2. **Na missão**: andar → escalar → combate (golpear, pular, atacar no ar) → coletar → corpos (loot). Não aparecem no Treino nem nas missões da pasta Tutoriais.
+    2. **Na missão**: andar → escalar → combate (golpear, pular, atacar no ar) → coletar → corpos (loot). Não aparecem no teste do mapa do editor.
     3. **Depois de voltar** (quando o do acampamento já terminou): como usar cada NPC, na ordem Baú → Cozinheiro → Ferreiro. Cada um só aparece quando o NPC dele já apareceu (o Ferreiro pode vir antes do Cozinheiro). No HUB, um tutorial novo só começa com o personagem parado; o que já começou continua dentro do menu do NPC.
   - Só conta como visto quando o último passo termina: se a missão acabar antes, ele recomeça na próxima.
-  - O botão **Pular** da pílula desliga todos os tutoriais.
+  - O botão **Pular** da pílula pula **só o tutorial aberto** (versão 0.20.40, decisão do dono; antes desligava todos): ele fica como visto e o próximo da ordem aparece.
   - **Rever os tutoriais**: na barrinha do menu, **Configurações → Tutoriais**, um botão por tutorial, na ordem acima; tocar abre a explicação completa com **OK** (o jogo fica parado). Desde a versão 0.20.35; antes era o botão **Ver tutoriais** da escolha do tanque.
 
 | Tutorial | Passos da pílula |
@@ -352,7 +352,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **O chefe só aparece na missão de chefe** (versão 0.20.2, decisão do dono): nas missões de caçada e coleta ele fica escondido e parado (nem a mira trava nele). Cada mapa tem o chefe do bioma e o **gigante do mob** (versão 0.20.6), a missão de chefe mostra só o dela (`idDoChefe`); a exploração mostra os dois (versão 0.20.10: o gigante fica no ponto de mob mais longe do chefe do bioma e do início). Mobs e pontos de coleta aparecem sempre. No **Testar** do editor o chefe aparece.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, trazido pela harpia até o **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono), a pasta **Exploração** (ver abaixo), a pasta **Tutoriais** (versão 0.20.25, ver 8.1) e, embaixo, **Sair**. O botão **Editor de mapa** saiu do Quadro na versão 0.20.35 (decisão do dono): o editor ficou escondido, ver 13.
+- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra a pasta **Missões**, a pasta **Exploração** (ver abaixo) e, embaixo, **Sair**. Dentro de **Missões** (versão 0.20.40, decisão do dono: antes ficavam soltas no Quadro) fica **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono), e **Voltar**; o Voltar de dentro de uma pasta de estrelas volta para **Missões**. A pasta **Tutoriais** saiu na versão 0.20.40 (ver 8.1). O botão **Editor de mapa** saiu do Quadro na versão 0.20.35 (decisão do dono): o editor ficou escondido, ver 13.
   - Pasta trancada **não aparece** até ser liberada (versão 0.20.3, decisão do dono; antes aparecia apagada com 🔒). Dificuldades sem missões (★4 e ★5) também não aparecem.
   - Tocar numa pasta mostra **um cartão por missão** dela e o botão **Voltar** (volta para as pastas). A lista só rola para baixo: nome comprido quebra a linha em vez de empurrar o cartão para o lado (versão 0.20.38).
 - **Missões de exploração** (versão 0.20.9, decisão do dono): ficam na **pasta própria "Exploração"**, sempre aberta, com uma missão por mapa (**Explorar o Cerrado** e **Explorar a Caatinga**). O jogador fica **livre para explorar**: **sem objetivo**, sem contador e sem a contagem do fim; volta ao HUB pelo botão **Voltar ao HUB**, levando o que coletou. Os **mobs** estão no mapa e **os dois chefes do mapa aparecem** (versão 0.20.10, decisão do dono): o chefe do bioma e o gigante do mob, prontos para lutar (aparecem no minimapa e a mira trava neles); vencê-los não encerra a exploração. Para não ficarem juntos, o **gigante fica no ponto de mob mais longe** do chefe do bioma e do início. A comida do Cozinheiro vale nela. **Não conta** para liberar as pastas de estrelas e nunca fica marcada como completa. Os tutoriais da missão aparecem normalmente. Código: `EXPLORACOES` em `js/missoes.js`.
@@ -384,13 +384,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ### 8.1 Missões tutoriais
 - De 0.19.7 a 0.20.24 não havia missões tutoriais, só os **avisos (pop-ups) da 5.4**, que continuam ensinando os controles.
-- **Pasta "Tutoriais"** no Quadro (versão 0.20.25, decisão do dono): sempre aberta, com um cartão por tutorial (ícone da arma). Código: `TUTORIAIS` em `js/missoes.js`.
-- **Combos dos facões** (o primeiro tutorial):
-  - No **mapa do Treino**, com os bonecos (e as seriemas nos cantos). Usa **dois facões comuns**, mesmo que o jogador tenha outra arma equipada (as armas do save não mudam).
-  - Um **pop-up de ação** (o mesmo da 5.4, sem o botão Pular; versão 0.20.31, decisão do dono; antes uma faixa fixa) pede um combo por vez: "Corte em X: toque 4 vezes seguidas" e a contagem ●○○ (versão 0.20.32: só isso). Os passos são **F F F F** (Corte em X), **F S** (Estocada dupla), **F F S** (Pião) e **S S** (Descida dupla).
-  - Conta uma vez quando o combo pedido **chega no instante do golpe** no chão, acertando ou não um boneco. Na **3ª vez** o pop-up mostra "Feito!" e passa para o próximo passo (o objetivo "Combos 1/4" aparece no canto).
-  - No fim: **"CONCLUÍDO!"** e a contagem de volta ao HUB, como numa missão (com o botão Voltar ao HUB). **Sem recompensa**. Fica com ✓ no cartão e dá para repetir. **Não conta** para liberar as pastas de estrelas.
-  - Sem os pop-ups da 5.4 e sem gastar a comida do Cozinheiro (fica para a próxima missão).
+- **Pasta "Tutoriais"** e a missão **Combos dos facões** (versões 0.20.25 a 0.20.39) **saíram na versão 0.20.40** (decisão do dono), junto com o **mapa do Treino** onde ela acontecia. Os combos continuam explicados no tutorial "Atacar" (Configurações → Tutoriais).
 
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
@@ -488,7 +482,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 
 - Com **armas diferentes em cada mão**, vale a lista da mão direita. Martelo na direita: todos os passos do martelo saem com ele (os combos do martelo são de uma mão só). Facão na direita e martelo na esquerda: a lista é a dos facões, e os passos da mão esquerda batem com o martelo (dano e velocidade dele).
 - **Lista básica** (`COMBOS.basica`): para armas novas sem família de combos; F (mãos se revezando) e S (golpe forte).
-- **Treino dos combos:** missão tutorial **Combos dos facões**, na pasta **Tutoriais** do Quadro (ver 8.1).
+- **Treino dos combos:** a missão tutorial **Combos dos facões** saiu na versão 0.20.40 (ver 8.1).
 - **Animações:** o corpo inteiro participa (passada, quadril, ombros, tronco torcendo e cabeça acompanhando). A mão que bate é a mão do passo. No espadão a mão esquerda segura o cabo.
 - **Visualizador dos combos** (`?visualizar=combos`): um botão para cada combo da arma escolhida (o botão manda F/S para o mesmo motor da missão), troca de arma, **Lento** (4x mais devagar), **Repetir** e **No ar / No chão** (versão 0.20.23: no ar o personagem flutua parado e só desce na Cruz descendente).
 - **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto) e a **câmera treme**, com a força do passo. **Sem marca na tela**.
@@ -510,7 +504,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
   - Histórico: de 0.16 a 0.20.13 havia a **mira travada** por gesto (deslizar para cima travava no mais perto, para os lados trocava, para baixo soltava; alcance de 9 m, 16 m no chefe, com seta vermelha). Saiu na versão 0.20.14 e voltou automática na 0.20.26.
 - **Câmera com chefe** (versão 0.20.14, decisão do dono): com um chefe da missão de pé a **16 m ou menos**, a câmera **enquadra o personagem e o chefe juntos** (olha para o meio dos dois e se afasta conforme a distância entre eles). Ela só volta a seguir só o personagem quando o chefe passa de **22 m** (folga para não ficar indo e voltando). Com dois chefes (exploração), vale o mais perto.
 - **Combo** (versão 0.20.14, decisão do dono: mostra e dá bônus): cada acerto em **mob, chefe ou boneco** soma 1 (um golpe que pega dois inimigos soma 2; o mergulho conta). **Zera** com **2,5 s sem acertar** ou ao **levar dano**. **Bônus:** a cada **10 golpes seguidos**, **+5% de dano**, até **+25%** (50 golpes). Vale para golpe fraco, forte e mergulho, multiplicando junto com o bônus das comidas. Valores no topo de `js/combate.js` (a ajustar testando).
-- **Câmera do combo** (versão 0.20.16, decisão do dono): **quanto maior o combo, mais perto a câmera** do personagem, aos poucos, até **50% mais perto com 20 golpes** (versão 0.20.28, decisão do dono: mais zoom; antes 30% com 30 golpes). Quando o combo zera, ela volta devagar para a distância normal (a pinça de zoom continua valendo por cima).
+- **Câmera do combo** (versão 0.20.16, decisão do dono): **quanto maior o combo, mais perto a câmera** do personagem, aos poucos, até **40% mais perto com 20 golpes** (versão 0.20.40, decisão do dono: um pouco menos; 50% na 0.20.28, 30% com 30 golpes antes). Quando o combo zera, ela volta devagar para a distância normal (a pinça de zoom continua valendo por cima).
 - **Vida:** 100 de base. **A missão começa com 70% da vida de base** (70), mais a vida da comida, que **começa cheia** (versão 0.20.6, decisão do dono; ex.: com 1 carne, 100 / 130).
   - **Barra:** verde = vida de base; logo depois, em **laranja**, a vida a mais da comida. **O dano gasta a parte laranja primeiro.**
   - **Ataque devolve vida** (versão 0.20.15, decisão do dono; de 0.20.6 a 0.20.14 eram 5% do dano): cada ataque (golpe fraco, forte ou mergulho) que acerta **pelo menos um mob ou chefe** devolve **1 ponto de vida**, não importa o dano nem quantos acertou. Bonecos, pontos de coleta, árvores e corpos não devolvem. A cura enche primeiro o verde e depois o laranja, até a vida máxima.
@@ -815,7 +809,7 @@ Estados base:
 - Recargas: mordida 2 s, bote 5 s, cerco 9 s, tripla 6 s. Pausa de 0,9 s entre ataques.
 
 ## 13. Mapas
-### 13.0 Mapa de teste (provisório)
+### 13.0 Mapa de teste (removido na versão 0.20.40, decisão do dono; `js/mapaDeTeste.js` saiu)
 - Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje está fora do Quadro de missões (decisão do dono: uma missão só); o Treino era a entrada dele. Para sair, **Voltar ao HUB** na barrinha do menu (versão 0.20.35; de 0.20.16 a 0.20.34 eram 5 deslizes para baixo); ao voltar, o jogador aparece no Poleiro da harpia, sem o despertar, e o que coletou vai para o inventário.
 - **Seriemas** nos cantos do mapa, longe dos bonecos, para não atrapalhar o treino.
 - **Bonecos de treino**: balançam e mostram o dano ao levar golpe (não morrem).

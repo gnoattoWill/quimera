@@ -1,6 +1,5 @@
 // Tela de missão: o jogador escolhe uma missão no Quadro de missões (missoes.js) e luta num mapa.
 // Mapas:
-// - 'mapaDeTeste' (etapa 8): bonecos, armadilha e seriemas;
 // - 'cerrado' (etapa 18): o mapa grande do Cerrado, com as missões de caçada, coleta e o Capelobo.
 // O que é coletado (carne, partes de chefe) vai para o inventário ao voltar ao HUB.
 // Fim da missão (etapa 12, GDD 8 e 9.4):
@@ -26,7 +25,6 @@
 // ligam os efeitos no começo da missão (o treino não usa nem gasta os efeitos).
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
-import { criarMapaDeTeste } from './mapaDeTeste.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
 import { criarMapaDaCaatinga } from './mapaDaCaatinga.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
@@ -48,13 +46,11 @@ import {
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import {
-  tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, registrarAcaoDoTutorial, mostrarPopupDeAcao,
-  atualizarContagemDoPopupDeAcao, concluirPopupDeAcao, esconderPopupDeAcao, VEZES_PARA_O_TUTORIAL,
+  tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
-import { TREINO, naoTemObjetivo } from './missoes.js';
-import { obterListaDeCombos } from './armas.js';
+import { TESTE_DO_MAPA, naoTemObjetivo } from './missoes.js';
 import { criarMinimapa } from './minimapa.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
@@ -69,9 +65,9 @@ import { criarSangue } from './sangue.js';
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastroDaArma.js)
 // Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
-// Combo (versão 0.20.16, decisão do dono; 0.20.28: mais zoom): a câmera chega até 50% mais perto, no máximo com
+// Combo (versão 0.20.16, decisão do dono; 0.20.28: mais zoom): a câmera chega até 40% mais perto (0.20.40), no máximo com
 // 20 golpes. O número do combo sobe em cima de quem levou o golpe (versão 0.20.27).
-const APROXIMACAO_MAXIMA_DO_COMBO = 0.5; // versão 0.20.28 (decisão do dono: mais zoom); era 0.3
+const APROXIMACAO_MAXIMA_DO_COMBO = 0.4; // versão 0.20.40 (decisão do dono: um pouco menos de zoom); era 0.5 (0.20.28) e 0.3 antes
 const GOLPES_PARA_A_APROXIMACAO_MAXIMA = 20; // era 30
 const GOLPES_PARA_MOSTRAR_O_COMBO = 2;
 const GOLPES_POR_FAIXA_DO_COMBO = 10; // a cada 10 o bônus de dano sobe (combate.js): número dourado
@@ -85,7 +81,6 @@ const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o person
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
 const CRIADORES_DOS_MAPAS = {
-  mapaDeTeste: criarMapaDeTeste,
   cerrado: criarMapaDoCerrado,
   caatinga: criarMapaDaCaatinga,
 };
@@ -106,14 +101,6 @@ const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
 // não puxar o personagem para um item de longe
 const ALCANCE_DA_MIRA_EM_ITENS = ALCANCE_DA_MIRA / 2;
 const ALCANCE_PARA_SOLTAR_A_MIRA_EM_ITENS = ALCANCE_PARA_SOLTAR_A_MIRA / 2;
-// Tutorial dos combos dos facões (versão 0.20.25): usa dois facões comuns, mesmo que o jogador
-// tenha outra arma equipada (as armas do save não mudam)
-const ARMAS_DOS_TUTORIAIS = {
-  facoes: {
-    direita: { id: -1, tipo: 'facao', raridade: 'comum', nivel: 0 },
-    esquerda: { id: -2, tipo: 'facao', raridade: 'comum', nivel: 0 },
-  },
-};
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
 // Desmaio: tempo do tombo, quando a tela começa a escurecer e quando troca para o HUB
 const DURACAO_DO_TOMBO = 0.6;
@@ -216,10 +203,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const registroDasPisadasDoJogador = { x: 0, z: 0, andou: 0, estavaNoAr: false };
   const registrosDasPisadas = new Map(); // posição (Vector3) → registro
 
-  let missao = TREINO; // missão atual (ver missoes.js)
+  let missao = TESTE_DO_MAPA; // missão atual (ver missoes.js)
   let progressoDaMissao = 0; // seriemas mortas, carnes pegas, chefes derrotados ou passos
-  let repeticoesDoPasso = 0; // missão de combos: quantas vezes o passo atual já saiu
-  let golpeContadoNoPasso = null; // o golpe que já contou (ele continua acertado por vários quadros)
   // Ações para os tutoriais (verificarAcoesDoTutorial): como estava no quadro anterior
   let golpeDoQuadroAnterior = null;
   let estavaAndando = false;
@@ -445,40 +430,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.alvoDaMira = acharAlvoMaisPerto(alvosSecundariosDaMira);
   }
 
-  // ---------- Tutoriais (versão 0.20.25; missoes.js, TUTORIAIS) ----------
-
-  // Armas da missão: as do tutorial (ex.: dois facões) ou as equipadas no save
-  function obterArmasDaMissao() {
-    return ARMAS_DOS_TUTORIAIS[missao.armasDoTutorial] || obterArmasEquipadas();
-  }
-
-  // Pop-up do passo (versão 0.20.31, decisão do dono): o combo que falta, com a contagem;
-  // cada combo precisa sair VEZES_PARA_O_TUTORIAL vezes
-  function mostrarPassoDoTutorial() {
-    const passo = missao.tipo === 'tutorial' ? missao.passos[progressoDaMissao] : null;
-    if (!passo) return;
-    mostrarPopupDeAcao({ texto: passo.texto, feitas: repeticoesDoPasso, total: VEZES_PARA_O_TUTORIAL });
-  }
-
-  // O combo pedido saiu (o passo dele chegou no instante do golpe, no chão): conta; na última
-  // vez, próximo passo
-  function verificarPassoDoTutorial() {
-    if (missao.tipo !== 'tutorial' || progressoDaMissao >= missao.quantidade) return;
-    const golpe = combate.golpe;
-    if (!golpe || !golpe.jaAcertou || golpe === golpeContadoNoPasso) return;
-    const sequenciaPedida = missao.passos[progressoDaMissao].sequencia;
-    const passoPedido = obterListaDeCombos(combate.maos.direita.arma, false).find((passo) => passo.sequencia === sequenciaPedida);
-    if (golpe.passo !== passoPedido) return;
-    golpeContadoNoPasso = golpe;
-    repeticoesDoPasso += 1;
-    atualizarContagemDoPopupDeAcao(repeticoesDoPasso, VEZES_PARA_O_TUTORIAL);
-    if (repeticoesDoPasso < VEZES_PARA_O_TUTORIAL) return;
-    repeticoesDoPasso = 0;
-    avancarMissao();
-    // Mostra "Feito!" e depois o próximo passo
-    concluirPopupDeAcao(() => { if (estaAtiva) mostrarPassoDoTutorial(); });
-  }
-
   // Ações que os tutoriais das missões contam (tutoriais.js): começar a andar, um golpe novo,
   // atacar no ar, agarrar numa parede. Pulo e corpo são avisados onde acontecem.
   function verificarAcoesDoTutorial() {
@@ -505,7 +456,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     if (progressoDaMissao < missao.quantidade) return;
     marcarMissaoComoCompleta(missao.id);
     if (mostrarAviso) {
-      avisoDeVitoria.textContent = missao.tipo === 'tutorial' ? 'CONCLUÍDO!' : 'MISSÃO CUMPRIDA!';
+      avisoDeVitoria.textContent = 'MISSÃO CUMPRIDA!';
       avisoDeVitoria.hidden = false;
       tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
     }
@@ -530,7 +481,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Começo da missão: liga os efeitos dos itens consumidos no HUB e mostra os ícones.
   // O treino não usa os efeitos (ficam guardados para a próxima missão de verdade).
   function ligarEfeitosDaMissao() {
-    const usaOsEfeitos = missao.tipo !== 'treino' && missao.tipo !== 'tutorial'; // a comida fica para a próxima
+    const usaOsEfeitos = missao.tipo !== 'treino'; // a comida fica para a próxima
     const idsDosItens = usaOsEfeitos ? usarEfeitosDaProximaMissao() : [];
     const efeitos = somarEfeitos(idsDosItens);
     ligarEfeitosDosItens(combate, efeitos);
@@ -570,9 +521,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   // Tutoriais da missão (save novo; tutoriais.js): desde a versão 0.20.36 (decisão do dono)
   // em ordem fixa (andar, escalar, combate, coleta, corpos), cada um logo depois do anterior.
-  // Não aparecem no Treino nem nas missões da pasta Tutoriais (que usam a pílula para os passos).
+  // Não aparecem no teste do mapa do editor.
   function verificarTutoriaisDaMissao() {
-    if (missao.tipo === 'treino' || missao.tipo === 'tutorial' || tempoDesmaiado >= 0) return;
+    if (missao.tipo === 'treino' || tempoDesmaiado >= 0) return;
     tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO);
   }
 
@@ -733,13 +684,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // parametros.missao: a missão escolhida (ver missoes.js); sem missão = treino
     entrar(parametros = {}) {
       estaAtiva = true;
-      missao = parametros.missao || TREINO;
+      missao = parametros.missao || TESTE_DO_MAPA;
       // Testando um mapa do editor: o botão volta para o editor
       botaoConfirmarVoltar.textContent = missao.id === 'testeDoMapa' ? 'Voltar ao editor' : 'Voltar ao HUB';
       progressoDaMissao = 0;
       prepararMapa(missao.idDoMapa);
       this.cena = mapa.cena;
-      vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasDaMissao());
+      vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
       jogador.modelo.position.set(mapa.posicaoInicial.x, mapa.posicaoInicial.y ?? obterAlturaDoChao(mapa.posicaoInicial.x, mapa.posicaoInicial.z), mapa.posicaoInicial.z);
       jogador.alturaDoDesmaio = undefined;
       jogador.anguloDoCorpo = mapa.anguloInicial;
@@ -747,7 +698,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       jogador.modelo.rotation.z = 0;
       combate = criarEstadoDeCombate();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
-      equiparArmasNoCombate(combate, obterArmasDaMissao());
+      equiparArmasNoCombate(combate, obterArmasEquipadas());
       respingosNaAgua.colocarNaCena(mapa.cena);
       ondasDeImpacto.colocarNaCena(mapa.cena);
       sangue.colocarNaCena(mapa.cena);
@@ -763,9 +714,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       botaoVoltarNoFimDaMissao.hidden = true;
       mostrarObjetivo();
       esconderPopupDeAcao();
-      repeticoesDoPasso = 0;
-      golpeContadoNoPasso = null;
-      mostrarPassoDoTutorial();
       // A harpia traz o personagem (menos no teste do editor, para testar rápido)
       if (missao.id !== 'testeDoMapa') {
         tocadorDeCutscene.tocar(criarCenaDaHarpiaTrazendo({
@@ -855,7 +803,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         animarNoAr(jogador, segundosDesdeUltimoQuadro);
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
-        verificarPassoDoTutorial();
       }
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
