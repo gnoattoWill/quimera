@@ -8,8 +8,14 @@
 // - Soltando o dedo na parede, ele pula para trás, gira e fica virado para o lado oposto à
 //   parede, e cai com gravidade (dá para fazer o ataque aéreo no ar, ver combate.js).
 // - No ar (pulo ou queda de beirada) há uma pose própria e, ao cair de alto, uma agachadinha.
+// - Andando no ar (versão 0.20.45, decisão do dono): o corpo se joga para a frente, na direção
+//   em que vai; pousando assim, dá uma cambalhota.
+// - Deslizar para baixo no chão (versão 0.20.45): agacha até o fim da janela do lançador.
 // Fases: null (no chão, normal), 'naParede', 'subindoNaBeirada', 'pulandoDaParede', 'caindo'.
-import { animarPersonagem, aplicarPoseEscalando, aplicarPoseSubindoNaBeirada, aplicarPosePuloDaParede, aplicarPoseNoAr, somarPoseAgachado } from './animacaoDoPersonagem.js';
+import {
+  animarPersonagem, aplicarPoseEscalando, aplicarPoseSubindoNaBeirada, aplicarPosePuloDaParede, aplicarPoseNoAr, somarPoseAgachado,
+  aplicarPoseSeJogando, aplicarPoseDeCambalhota,
+} from './animacaoDoPersonagem.js';
 import { procurarParedeParaEscalar, prenderNaPosicao, lancarNoAr, estaNoAr, obterAlturaDoChao } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -32,6 +38,12 @@ const PASSADAS_DA_SUBIDA_POR_METRO = 1.4; // ritmo dos braços e pernas subindo
 const TEMPO_NO_AR_PARA_AGACHAR = 0.3; // caiu de alto: agacha um instante ao pousar
 const DURACAO_DA_AGACHADA = 0.25;
 const SUAVIDADE_DA_POSE_NO_AR = 8;
+const INTENSIDADE_PARA_SE_JOGAR = 0.3; // joystick a partir de 30% no ar: se joga para a frente
+const PESO_PARA_A_CAMBALHOTA = 0.5; // pousou bem jogado para a frente: cambalhota
+const DURACAO_DA_CAMBALHOTA = 0.5; // segundos
+const ENTRADA_DO_AGACHADO_DO_DESLIZE = 0.08; // segundos para descer
+const SAIDA_DO_AGACHADO_DO_DESLIZE = 0.15; // segundos para levantar no fim
+const QUANTO_AGACHA_NO_DESLIZE = 0.6;
 // =========================================
 
 // Saída de procurarParedeParaEscalar (reaproveitada, nada é criado no loop)
@@ -62,6 +74,10 @@ export function criarEstadoDaEscalada() {
     tempoNoAr: 0,
     pesoDaPoseNoAr: 0,
     agachada: 0,
+    pesoDoSeJogar: 0, // 0 a 1: andando no ar, o corpo se joga para a frente
+    tempoDaCambalhota: -1, // segundos desde o começo da cambalhota (-1 = sem cambalhota)
+    duracaoDoAgachadoDoDeslize: 0, // deslizou para baixo no chão: agacha por esse tempo
+    tempoAgachadoPeloDeslize: 0,
   };
 }
 
@@ -75,6 +91,9 @@ export function pararEscalada(jogador, combate) {
   escalada.tempoNoAr = 0;
   escalada.pesoDaPoseNoAr = 0;
   escalada.agachada = 0;
+  escalada.pesoDoSeJogar = 0;
+  escalada.tempoDaCambalhota = -1;
+  escalada.duracaoDoAgachadoDoDeslize = 0;
   if (combate) combate.bracosOcupados = false;
 }
 
@@ -235,9 +254,18 @@ function soltarDaParede(jogador, combate, velocidadeParaTras, velocidadeParaCima
   }
 }
 
-// Chamado a cada quadro depois de moverJogador (fora da parede): pose no ar, giro do pulo e
-// agachadinha ao pousar de alto. Também ajusta a sombra no chão.
-export function animarNoAr(jogador, segundos) {
+// Deslizou para baixo no chão (telaDeMissao.js): agacha por esse tempo (0 = levanta já)
+export function agacharPeloDeslize(jogador, duracao) {
+  const escalada = jogador.escalada;
+  escalada.duracaoDoAgachadoDoDeslize = duracao;
+  escalada.tempoAgachadoPeloDeslize = 0;
+}
+
+// Chamado a cada quadro depois de moverJogador (fora da parede): pose no ar, giro do pulo,
+// se jogar no ar e cambalhota, agachadinha ao pousar de alto e o agachado do deslize.
+// Também ajusta a sombra no chão. intensidadeDoJoystick: 0 a 1; combate: para não brigar com
+// os golpes e o mergulho.
+export function animarNoAr(jogador, segundos, intensidadeDoJoystick = 0, combate = null) {
   const escalada = jogador.escalada;
   const posicao = jogador.modelo.position;
   const partes = jogador.juntas;
@@ -249,16 +277,28 @@ export function animarNoAr(jogador, segundos) {
   const encolhida = 1 / (1 + alturaAcimaDoChao * 0.08);
   jogador.sombra.scale.setScalar(Math.max(0.5, encolhida));
   jogador.sombra.material.opacity = 0.4 * Math.max(0.45, encolhida);
-  if (estaEscalando(jogador)) return;
+  if (estaEscalando(jogador)) {
+    escalada.pesoDoSeJogar = 0;
+    escalada.tempoDaCambalhota = -1;
+    return;
+  }
 
   const estaNoArAgora = estaNoAr(posicao);
+  const estaAtacando = Boolean(combate && (combate.golpe || combate.ataqueAereo));
   if (estaNoArAgora) {
     escalada.tempoNoAr += segundos;
+    escalada.tempoDaCambalhota = -1;
   } else {
     // Pousou: o pulo e o impulso acabam; caiu de alto, agacha um instante. O fôlego da escalada volta.
+    // Pousou se jogando para a frente: cambalhota no lugar da agachadinha.
     escalada.folego = 1;
-    if (escalada.tempoNoAr >= TEMPO_NO_AR_PARA_AGACHAR) escalada.agachada = 1;
+    if (escalada.tempoNoAr > 0 && escalada.pesoDoSeJogar >= PESO_PARA_A_CAMBALHOTA && !estaAtacando) {
+      escalada.tempoDaCambalhota = 0;
+    } else if (escalada.tempoNoAr >= TEMPO_NO_AR_PARA_AGACHAR) {
+      escalada.agachada = 1;
+    }
     escalada.tempoNoAr = 0;
+    escalada.pesoDoSeJogar = 0;
     if (escalada.fase === 'pulandoDaParede' || escalada.fase === 'caindo') {
       escalada.fase = null;
       escalada.impulsoX = 0;
@@ -278,6 +318,31 @@ export function animarNoAr(jogador, segundos) {
     if (giro >= 1) jogador.modelo.rotation.y = jogador.anguloDoCorpo;
   } else if (escalada.pesoDaPoseNoAr > 0.01 && escalada.tempoNoAr > 0.08) {
     aplicarPoseNoAr(partes, escalada.tempoNoAr, escalada.pesoDaPoseNoAr);
+    // Andando no ar (sem golpe nem mergulho): se joga para a frente, por cima da pose no ar
+    const querSeJogar = intensidadeDoJoystick >= INTENSIDADE_PARA_SE_JOGAR && !estaAtacando;
+    escalada.pesoDoSeJogar += ((querSeJogar ? 1 : 0) - escalada.pesoDoSeJogar) * fracao;
+    if (escalada.pesoDoSeJogar > 0.01) aplicarPoseSeJogando(partes, escalada.tempoNoAr, escalada.pesoDoSeJogar * escalada.pesoDaPoseNoAr);
+  }
+
+  // Cambalhota: um golpe, um pulo ou a escalada cortam
+  if (escalada.tempoDaCambalhota >= 0) {
+    escalada.tempoDaCambalhota += segundos;
+    const progresso = escalada.tempoDaCambalhota / DURACAO_DA_CAMBALHOTA;
+    if (progresso >= 1 || estaAtacando || escalada.fase) escalada.tempoDaCambalhota = -1;
+    else aplicarPoseDeCambalhota(partes, progresso);
+  }
+
+  // Agachado do deslize para baixo: desce rápido e levanta no fim (no ar não agacha)
+  if (escalada.duracaoDoAgachadoDoDeslize > 0) {
+    escalada.tempoAgachadoPeloDeslize += segundos;
+    const tempo = escalada.tempoAgachadoPeloDeslize;
+    const duracao = escalada.duracaoDoAgachadoDoDeslize;
+    if (tempo >= duracao || estaNoArAgora) {
+      escalada.duracaoDoAgachadoDoDeslize = 0;
+    } else {
+      const peso = Math.min(1, tempo / ENTRADA_DO_AGACHADO_DO_DESLIZE, (duracao - tempo) / SAIDA_DO_AGACHADO_DO_DESLIZE);
+      somarPoseAgachado(partes, QUANTO_AGACHA_NO_DESLIZE * peso);
+    }
   }
 
   if (escalada.agachada > 0) {

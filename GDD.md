@@ -218,7 +218,7 @@
 | Deslizar para cima no chão | **pular** (~2,2 m; versão 0.20.14, decisão do dono); interrompe o combo |
 | Deslizar para cima no ar | nada |
 | Deslizar para baixo no ar | **mergulho** (ataque aéreo, ver 5.2.1; versão 0.20.14); interrompe o combo |
-| Deslizar para baixo no chão | sozinho, nada; é o começo do **lançador** (versão 0.20.44). De 0.20.14 a 0.20.20 recarregava a pistola e o canhão, que saíram |
+| Deslizar para baixo no chão | o personagem **agacha** até o fim da janela do lançador (0,6 s; versão 0.20.45, decisão do dono) e levanta; é o começo do **lançador** (versão 0.20.44). De 0.20.14 a 0.20.20 recarregava a pistola e o canhão, que saíram |
 | ~~Deslizar para baixo 5 vezes seguidas~~ | **saiu na versão 0.20.35** (decisão do dono; existia desde a 0.20.16): agora a pergunta **"Voltar e encerrar a missão?"** só abre pelo botão **Voltar ao HUB** da barrinha do menu (ver 6). Deslizar para baixo só mergulha (no ar) |
 | Deslizar para esquerda/direita | sem ação (a mira travada saiu na versão 0.20.14) |
 | Correr (joystick a 60% ou mais) contra uma parede alta por 0,3 s | **escalar** (ver 5.2.1) |
@@ -247,6 +247,8 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **Sangue** (versão 0.20.31, decisão do dono): quando um golpe acerta **mob ou chefe** (não os bonecos), sai um jato de gotas vermelhas **na direção em que a lâmina estava passando** (paralelo ao corte, lida do rastro da arma), na altura da lâmina e do lado do alvo virado para o jogador. Umas poucas gotas saem para o lado contrário. As gotas são esticadas na direção do voo, caem com a gravidade e somem em ~0,7 s. No mergulho, o jato sai do jogador para fora. Código: `js/sangue.js` (uma malha instanciada com 60 gotas reaproveitadas).
 - **Rastro da arma** (versão 0.20.30, decisão do dono): durante o golpe (do fim do preparo até logo depois do acerto) e na descida do mergulho, a lâmina deixa uma **fita 3D** do meio até a ponta, que some em 0,16 s: forte na ponta, quase transparente perto da mão. Branco-azulado no aço (facão, espadão), creme no osso (facão do Capelobo) e laranja-brasa no martelo. Golpe com as duas mãos: as duas lâminas deixam rastro. Aparece também no visualizador de combos. Código: `js/rastroDaArma.js`; o meio e a ponta de cada arma ficam em `PONTOS_DO_RASTRO` (`js/armas.js`).
 - **Animações:** agarrar e subir (braços alternando, a perna do outro lado sobe junto, cabeça para cima), subir na beirada (empurra com os braços, joelho sobe, fica em pé), pulo da parede (agacha com os pés na parede, se empurra e voa arqueado com os braços abertos, girando), queda (braços abertos se equilibrando, pernas pedalando), agachadinha ao pousar de alto e o mergulho (arma lá em cima, pernas encolhidas; na batida os braços descem juntos e o corpo agacha). A sombra fica no chão embaixo do corpo.
+- **Se jogando no ar** (versão 0.20.45, decisão do dono): no ar, com o joystick a 30% ou mais (sem golpe nem mergulho), o corpo inteiro **tomba para a frente, na direção em que vai**, braços esticados à frente e pernas para trás. Soltou o joystick, volta à pose normal do ar.
+- **Cambalhota ao pousar** (versão 0.20.45, decisão do dono): pousou **se jogando** (pose acima pela metade ou mais), o personagem **encolhe e dá uma volta inteira para a frente** rente ao chão (0,5 s), no lugar da agachadinha. Continua andando com o joystick; golpear, pular ou agarrar uma parede corta a cambalhota. Pousando de um golpe ou do mergulho, não rola. Código: `animarNoAr` (`js/escalada.js`), poses `aplicarPoseSeJogando` e `aplicarPoseDeCambalhota` (`js/animacaoDoPersonagem.js`).
 - No ar, o corpo pode pousar numa plataforma se estiver quase na altura dela.
 
 ### 5.3 Separação dos gestos
@@ -419,6 +421,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **F** = toque; **L** = **lançador** (deslizar para baixo e, em até 0,6 s, para cima, no chão; versão 0.20.44). Toques seguidos formam o combo. Cada passo tem animação própria: **preparo → golpe → recuperação**.
 - **Sem segurar** (versão 0.20.44, decisão do dono): o **S** (segurar o toque) e todos os golpes com ele saíram: Golpe forte, Estocada dupla, Pião, Descida dupla, Cruz descendente, Estocada longa, Corte vertical e Queda de lâmina.
 - **Lançador** (versão 0.20.44, decisão do dono): corte de baixo para cima com a mão direita (agacha com a lâmina embaixo e atrás e sobe esticando até o alto), **1,2x o dano**, alcance 1,6 m (espadão 1,9 m). **Os mobs atingidos sobem** (8,5 m/s, ~2,6 m) e **o jogador sobe junto** com a mesma força, para continuar o combo no ar com toques (a lista do ar). **Chefes e gigantes levam o dano mas não sobem.** Errou ou só pegou chefe: o jogador fica no chão. Começa um combo novo (no meio de um combo, o lançador sai no lugar do próximo passo). No ar não sai (deslizar para cima no ar não faz nada). Constantes: `VELOCIDADE_DO_LANCADOR` (`js/combate.js`) e `JANELA_DO_LANCADOR` (`js/telaDeMissao.js`).
+- **Curva do golpe** (versão 0.20.45, decisão do dono: mais quadros no final): entre o preparo e o instante do golpe, a lâmina **sai rápido e desacelera no fim do corte** (antes acelerava até o fim), então o final do movimento fica mais tempo na tela. Os tempos (preparo, golpe, duração) não mudaram.
 - **Janela do combo:** o próximo toque precisa vir **durante o golpe ou até 0,35 s depois** dele; senão o combo volta ao começo (`JANELA_DO_COMBO`).
 - **Rapidez dos golpes** (versão 0.20.28, decisão do dono): todos os golpes de todas as armas andam **35% mais rápido** que os tempos das tabelas (`RAPIDEZ_DOS_GOLPES` em `js/combate.js`; o martelo continua mais lento que as outras armas). Pular no meio de um golpe e mergulhar logo depois de pular funcionam na hora (o golpe é cortado). A pancada do mergulho deixa o personagem parado 0,3 s (antes 0,4 s). (Na 0.20.28 o deslize para cima/baixo disparava no meio do movimento; voltou a contar ao soltar na 0.20.29, decisão do dono.)
 - **Cortar o fim do golpe** (versão 0.20.29, decisão do dono: personagem mais responsivo): depois que o golpe acerta (e da pose parada dos finalizadores), a volta da pose pode ser cortada: **mexer o joystick** já sai andando (o combo continua valendo pela janela), e um **toque guardado** começa o próximo passo na hora, sem esperar a pose voltar. No mergulho, depois da pancada parada no chão, andar, pular ou golpear corta o corpo levantando.
@@ -457,16 +460,16 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 
 | Sequência | Golpe | Dano | Detalhe |
 |---|---|---|---|
-| F | Corte diagonal | 1x | alcance 1,8 m |
-| F F | Corte horizontal de volta | 1,1x | |
+| F | Corte horizontal, da direita para a esquerda | 1x | alcance 1,8 m (versão 0.20.45; antes corte diagonal) |
+| F F | Corte horizontal de volta, da esquerda para a direita | 1,1x | o mesmo braço volta pelo outro lado (versão 0.20.45) |
 | F F F | **FINAL "Giro de 360°"** | 2x | torce como mola e dá uma volta inteira com a lâmina para fora; acerta em volta (2 m) |
 | L | **Lançador** (versão 0.20.44) | 1,2x | alcance 1,9 m |
 | ~~F S, S, S S~~ | Estocada longa, Golpe forte, Corte vertical | | **saíram na 0.20.44** (segurar) |
 
 | No ar | Golpe | Dano | Detalhe |
 |---|---|---|---|
-| F | Corte no ar | 1x | |
-| F F | Corte horizontal no ar | 1,1x | |
+| F | Corte horizontal no ar, da direita para a esquerda | 1x | (versão 0.20.45) |
+| F F | Corte horizontal de volta no ar, da esquerda para a direita | 1,1x | (versão 0.20.45) |
 | ~~S~~ | Queda de lâmina | | **saiu na 0.20.44** (segurar) |
 
 **Martelo-ferradura**: saiu na versão 0.20.43 (decisão do dono), com os combos dele (Batida, Batida de volta, Batida por cima e o Tremor).

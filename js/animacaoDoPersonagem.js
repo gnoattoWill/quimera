@@ -617,6 +617,50 @@ export function aplicarPoseNoAr(partes, tempo, peso = 1) {
   misturar(partes.cabeca.rotation, 'x', 0.2, peso); // olha para o chão
 }
 
+// Se jogando no ar (versão 0.20.45, decisão do dono): andando no ar, o corpo inteiro tomba para
+// a frente, na direção em que vai, com os braços esticados à frente e as pernas para trás
+export function aplicarPoseSeJogando(partes, tempo, peso = 1) {
+  if (!partes || peso <= 0) return;
+  const balanco = Math.sin(tempo * 9) * 0.12; // as pernas mexem um pouco no ar
+  misturar(partes.quadril.rotation, 'x', 0.8, peso); // o corpo todo tomba para a frente
+  misturar(partes.tronco.rotation, 'x', 0.15, peso);
+  misturar(partes.tronco.rotation, 'y', 0, peso);
+  misturar(partes.cabeca.rotation, 'x', -0.75, peso); // olha para a frente, não para o chão
+  misturar(partes.ombroDireito.rotation, 'x', -2.5, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'x', -2.3, peso);
+  misturar(partes.ombroDireito.rotation, 'z', -0.35, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'z', 0.35, peso);
+  misturar(partes.cotoveloDireito.rotation, 'x', -0.25, peso);
+  misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.35, peso);
+  misturar(partes.pernaDireita.rotation, 'x', 0.35 + balanco, peso);
+  misturar(partes.pernaEsquerda.rotation, 'x', -0.1 - balanco, peso);
+  misturar(partes.joelhoDireito.rotation, 'x', 0.9, peso);
+  misturar(partes.joelhoEsquerdo.rotation, 'x', 0.35, peso);
+}
+
+// Cambalhota ao pousar (versão 0.20.45, decisão do dono): encolhido, o corpo dá uma volta
+// inteira para a frente rente ao chão. progresso: 0 a 1 durante a cambalhota.
+export function aplicarPoseDeCambalhota(partes, progresso) {
+  if (!partes) return;
+  const giro = progresso * progresso * (3 - 2 * progresso);
+  const encolhido = Math.min(1, Math.sin(Math.PI * progresso) * 1.8); // encolhe logo e solta no fim
+  partes.quadril.rotation.x += Math.PI * 2 * giro;
+  partes.quadril.position.y -= 0.3 * encolhido; // rente ao chão enquanto rola
+  misturar(partes.tronco.rotation, 'x', 0.8, encolhido);
+  misturar(partes.tronco.rotation, 'y', 0, encolhido);
+  misturar(partes.cabeca.rotation, 'x', 0.6, encolhido); // queixo no peito
+  misturar(partes.pernaDireita.rotation, 'x', -1.7, encolhido); // joelhos no peito
+  misturar(partes.pernaEsquerda.rotation, 'x', -1.6, encolhido);
+  misturar(partes.joelhoDireito.rotation, 'x', 2.1, encolhido);
+  misturar(partes.joelhoEsquerdo.rotation, 'x', 2.0, encolhido);
+  misturar(partes.ombroDireito.rotation, 'x', -0.9, encolhido); // abraça as pernas
+  misturar(partes.ombroEsquerdo.rotation, 'x', -0.9, encolhido);
+  misturar(partes.ombroDireito.rotation, 'z', -0.3, encolhido);
+  misturar(partes.ombroEsquerdo.rotation, 'z', 0.3, encolhido);
+  misturar(partes.cotoveloDireito.rotation, 'x', -1.3, encolhido);
+  misturar(partes.cotoveloEsquerdo.rotation, 'x', -1.3, encolhido);
+}
+
 // Carregado pela harpia (GDD 3.1): braços para cima segurando as pernas dela, pernas soltas
 // balançando. Por cima da pose parada.
 export function aplicarPoseCarregado(partes, tempo) {
@@ -679,10 +723,12 @@ export function aplicarPoseDeMergulho(partes, levantada, batida) {
 
 // Corte horizontal (facão no 3º F; espadão nas próximas etapas): o braço abre para o lado, na altura do ombro, e varre na frente
 // do corpo até o outro lado, com o tronco girando junto. Parâmetros como no corte diagonal.
-function aplicarPoseDeCorteHorizontal(partes, lado, recuo, extensao, forca = 0, duasMaos = false) {
+// deVolta (versão 0.20.45, espadão F F): o mesmo braço corta ao contrário, de dentro para fora
+// (com a direita: da esquerda para a direita)
+function aplicarPoseDeCorteHorizontal(partes, lado, recuo, extensao, forca = 0, duasMaos = false, deVolta = false) {
   if (!partes || (recuo <= 0 && extensao <= 0)) return;
   const ehDireita = lado === 'direita';
-  const sinal = ehDireita ? -1 : 1;
+  const sinal = (ehDireita ? -1 : 1) * (deVolta ? -1 : 1);
   const ombroQueBate = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
   const cotoveloQueBate = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
   const ombroDoOutroLado = ehDireita ? partes.ombroEsquerdo : partes.ombroDireito;
@@ -834,6 +880,7 @@ function aplicarPoseDeCorteParaCima(partes, recuo, extensao) {
 const POSES_DO_COMBO = {
   corteDiagonal: (partes, lado, recuo, extensao, progresso, duasMaos) => aplicarPoseDeGolpe(partes, lado, recuo, extensao, duasMaos ? 0.6 : 0, duasMaos),
   corteHorizontal: (partes, lado, recuo, extensao, progresso, duasMaos) => aplicarPoseDeCorteHorizontal(partes, lado, recuo, extensao, duasMaos ? 0.6 : 0.3, duasMaos),
+  corteHorizontalDeVolta: (partes, lado, recuo, extensao, progresso, duasMaos) => aplicarPoseDeCorteHorizontal(partes, lado, recuo, extensao, duasMaos ? 0.6 : 0.3, duasMaos, true),
   corteEmX: (partes, lado, recuo, extensao) => aplicarPoseDeCorteEmX(partes, recuo, extensao),
   giroNoAr: (partes, lado, recuo, extensao, progresso) => aplicarPoseDeGiroNoAr(partes, lado, recuo, extensao, progresso),
   giroDoEspadao: (partes, lado, recuo, extensao, progresso) => aplicarPoseDeGiroDoEspadao(partes, recuo, extensao, progresso),
