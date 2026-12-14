@@ -57,7 +57,7 @@ import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
   tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, ligarEfeitosDosItens, medirVidaDeBase,
-  equiparArmasNoCombate, tentarAtaquePesado,
+  equiparArmasNoCombate, tentarLancador,
 } from './combate.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
 import { criarSangue } from './sangue.js';
@@ -101,6 +101,8 @@ const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
 // não puxar o personagem para um item de longe
 const ALCANCE_DA_MIRA_EM_ITENS = ALCANCE_DA_MIRA / 2;
 const ALCANCE_PARA_SOLTAR_A_MIRA_EM_ITENS = ALCANCE_PARA_SOLTAR_A_MIRA / 2;
+// Lançador: segundos entre o deslize para baixo (no chão) e o para cima (versão 0.20.44)
+const JANELA_DO_LANCADOR = 0.6;
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
 // Desmaio: tempo do tombo, quando a tela começa a escurecer e quando troca para o HUB
 const DURACAO_DO_TOMBO = 0.6;
@@ -166,6 +168,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let alvosPrincipaisDaMira = [];
   let alvosSecundariosDaMira = [];
   let tempoDoAvisoDeVitoria = 0;
+  let momentoDoDeslizeParaBaixoNoChao = -Infinity; // ms (performance.now): começo do lançador
   let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const contagemDoFim = document.getElementById('contagemDoFim');
@@ -181,7 +184,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let lugarTemMapa = false;
   const barraDoMenu = criarBarraDoMenu({
     lerColeta: () => coleta,
-    lerInventario: () => obterSaveAtual()?.inventario,
     desenharMapaGrande: () => {
       if (lugarTemMapa) mapaGrande.atualizar(1, estadoDoMinimapa); // 1 s: redesenha na hora
       return lugarTemMapa;
@@ -887,18 +889,21 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       tentarAtacar(combate, jogador);
     },
     // Deslizar (decisão do dono): para cima pula (só no chão); para baixo mergulha (só no ar).
-    // Deslizar para baixo no chão não faz nada (versão 0.20.21). Voltar ao HUB agora é só pela
-    // barra do menu (versão 0.20.35).
+    // Lançador (versão 0.20.44): no chão, para baixo e, em até JANELA_DO_LANCADOR, para cima:
+    // o deslize para cima vira o lançador no lugar do pulo. Voltar ao HUB agora é só pela
+    // barra do menu (versão 0.20.35). Segurar não faz nada (versão 0.20.44).
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
+      const agora = performance.now();
       if (nomeDaDirecao === 'cima') {
-        if (tentarPular(combate, jogador)) registrarAcaoDoTutorial('pulo');
-      } else if (nomeDaDirecao === 'baixo' && tentarMergulho(combate, jogador)) registrarAcaoDoTutorial('ataqueNoAr');
-    },
-    // Segurar o dedo parado (decisão do dono): ataque pesado (GDD 5.2)
-    aoSegurar() {
-      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
-      tentarAtaquePesado(combate, jogador);
+        const vemDeUmDeslizeParaBaixo = agora - momentoDoDeslizeParaBaixoNoChao <= JANELA_DO_LANCADOR * 1000;
+        momentoDoDeslizeParaBaixoNoChao = -Infinity;
+        if (vemDeUmDeslizeParaBaixo && tentarLancador(combate, jogador)) registrarAcaoDoTutorial('lancador');
+        else if (tentarPular(combate, jogador)) registrarAcaoDoTutorial('pulo');
+      } else if (nomeDaDirecao === 'baixo') {
+        if (tentarMergulho(combate, jogador)) registrarAcaoDoTutorial('ataqueNoAr');
+        else momentoDoDeslizeParaBaixoNoChao = agora; // no chão: talvez seja o começo do lançador
+      }
     },
 
     aoFazerPinca(fator) {

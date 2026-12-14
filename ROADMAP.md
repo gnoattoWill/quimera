@@ -70,6 +70,7 @@
   - [x] Nome do personagem em cima da barra de vida, maior combo da missão embaixo e minimapa retangular da altura desse bloco, seguindo o jogador, com a beira de cima e de baixo esmaecendo (versão 0.20.41, decisão do dono; GDD 6).
   - [x] Seta do joystick e círculo do toque/segurar grossos, brancos e transparentes; minimapa com mais zoom (48 m) seguindo o jogador nos dois sentidos e só com o objetivo nas missões (versão 0.20.42, decisão do dono; GDD 5 e 6).
   - [x] Martelo removido; sem mão direita e esquerda: as armas viram Facões duplos, Facões do Capelobo e Espadão (save 16); Baú com Escolher arma e Inventário em grade com Excluir; minimapa com um pouco menos de zoom (64 m) (versão 0.20.43, decisão do dono; GDD 4, 5.4, 6, 9, 10 e 11).
+  - [x] Inventário da missão só com os itens da missão; ícone dos pares com os dois facões em X; sem golpes de segurar (S); lançador novo (deslizar para baixo e para cima no chão: mobs sobem e o jogador sobe junto) (versão 0.20.44, decisão do dono; GDD 5, 6, 8, 9.2 e 11.2).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

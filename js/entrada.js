@@ -1,8 +1,8 @@
 // Entrada por toque: reconhece os gestos do GDD 5.3 e avisa o resto do jogo.
 //
 // Um dedo:
-// - Toque rápido: sai rápido e quase sem mover.
-// - Segurar: fica parado por mais de TEMPO_PARA_SEGURAR.
+// - Toque: sai quase sem mover (segurar parado não é mais gesto desde a versão 0.20.44:
+//   soltar depois de segurar também é toque).
 // - Deslizar: movimento rápido e curto, e o dedo sai logo.
 // - Arrastar: o dedo fica na tela e se move. Vira o joystick flutuante.
 // Dois dedos:
@@ -11,7 +11,6 @@
 
 // ---------- Limites dos gestos (ajustáveis testando) ----------
 const MOVIMENTO_MINIMO_PARA_ARRASTAR = 12; // px: abaixo disso, o dedo conta como parado
-const TEMPO_PARA_SEGURAR = 240; // ms parado para virar "segurar" (versão 0.20.6, decisão do dono: um pouco mais; era 160)
 const TEMPO_MAXIMO_DO_DESLIZE = 300; // ms: deslize precisa terminar antes disso
 const DISTANCIA_MINIMA_DO_DESLIZE = 40; // px: deslize precisa andar pelo menos isso
 const TEMPO_MAXIMO_DO_TOQUE_COM_DOIS_DEDOS = 400; // ms com os dois dedos na tela
@@ -32,13 +31,11 @@ export const joystick = {
 // Estados possíveis do dedo principal
 const DEDO_INDEFINIDO = 'indefinido'; // acabou de encostar, ainda não se sabe o gesto
 const DEDO_ARRASTANDO = 'arrastando';
-const DEDO_SEGURANDO = 'segurando';
 const DEDO_CANCELADO = 'cancelado'; // outro dedo encostou: virou gesto de dois dedos
 
 // Funções chamadas quando um gesto é reconhecido. Começam vazias.
 const acoes = {
   aoTocar: () => {}, // (x, y) em pixels da tela
-  aoSegurar: () => {}, // (x, y)
   aoDeslizar: () => {}, // (direcaoX, direcaoY, nomeDaDirecao): direção com tamanho 1
   aoTocarComDoisDedos: () => {}, // ()
   aoFazerPinca: () => {}, // (fator): < 1 dedos se afastaram, > 1 se aproximaram
@@ -61,7 +58,6 @@ let origemY = 0;
 let posicaoAnteriorX = 0;
 let posicaoAnteriorY = 0;
 let momentoDoInicioDoToque = 0;
-let temporizadorDoSegurar = null;
 
 // Gesto de dois dedos
 let estaComDoisDedos = false;
@@ -105,7 +101,6 @@ export function iniciarEntrada(elementoDeToque, acoesDoJogo = {}) {
 // tela são ignorados até saírem)
 export function cancelarTodosOsGestos() {
   dedosNaTela.clear();
-  pararTemporizadorDoSegurar();
   desligarJoystick();
   esconderVisualDoGesto();
   estaComDoisDedos = false;
@@ -157,7 +152,6 @@ function terminarToque(evento) {
 function cancelarToque(evento) {
   if (!dedosNaTela.has(evento.pointerId)) return;
   dedosNaTela.delete(evento.pointerId);
-  pararTemporizadorDoSegurar();
   desligarJoystick();
   esconderVisualDoGesto();
   estaComDoisDedos = false;
@@ -176,29 +170,18 @@ function comecarDedoPrincipal(evento) {
   posicaoAnteriorY = origemY;
   momentoDoInicioDoToque = performance.now();
 
-  // Se o dedo ficar parado até o tempo acabar, vira "segurar"
-  temporizadorDoSegurar = setTimeout(dispararSegurar, TEMPO_PARA_SEGURAR);
   mostrarCirculoDoToque();
-}
-
-function dispararSegurar() {
-  temporizadorDoSegurar = null;
-  if (estadoDoDedoPrincipal !== DEDO_INDEFINIDO) return;
-  estadoDoDedoPrincipal = DEDO_SEGURANDO;
-  elementoDoCirculo?.classList.add('segurando'); // o círculo cresce um pouquinho e fica vermelho
-  acoes.aoSegurar(origemX, origemY);
 }
 
 function moverDedoPrincipal(evento) {
   const deslocamentoX = evento.clientX - origemX;
   const deslocamentoY = evento.clientY - origemY;
 
-  // O dedo saiu do lugar: agora é arrasto (joystick), não toque nem segurar
+  // O dedo saiu do lugar: agora é arrasto (joystick), não toque
   if (estadoDoDedoPrincipal === DEDO_INDEFINIDO &&
       Math.hypot(deslocamentoX, deslocamentoY) >= MOVIMENTO_MINIMO_PARA_ARRASTAR) {
     estadoDoDedoPrincipal = DEDO_ARRASTANDO;
-    pararTemporizadorDoSegurar();
-    ligarJoystick();
+      ligarJoystick();
   }
 
   if (estadoDoDedoPrincipal === DEDO_ARRASTANDO) {
@@ -214,13 +197,12 @@ function moverDedoPrincipal(evento) {
 }
 
 function terminarDedoPrincipal(evento) {
-  pararTemporizadorDoSegurar();
   const estadoFinal = estadoDoDedoPrincipal;
   estadoDoDedoPrincipal = DEDO_CANCELADO;
   desligarJoystick();
   sumirVisualDoGesto();
 
-  if (estadoFinal === DEDO_CANCELADO || estadoFinal === DEDO_SEGURANDO) return;
+  if (estadoFinal === DEDO_CANCELADO) return;
   if (estadoFinal === DEDO_ARRASTANDO && !joystickEstaHabilitado) acoes.aoTerminarArrasto();
 
   const duracao = performance.now() - momentoDoInicioDoToque;
@@ -236,18 +218,11 @@ function terminarDedoPrincipal(evento) {
     return;
   }
 
-  // Saiu sem se mover e antes de virar "segurar": toque rápido
+  // Saiu sem se mover (rápido ou depois de segurar parado): toque
   if (estadoFinal === DEDO_INDEFINIDO) {
     acoes.aoTocar(origemX, origemY);
   }
   // Se estava arrastando, o arrasto só termina: nada a avisar
-}
-
-function pararTemporizadorDoSegurar() {
-  if (temporizadorDoSegurar !== null) {
-    clearTimeout(temporizadorDoSegurar);
-    temporizadorDoSegurar = null;
-  }
 }
 
 // Direção principal do deslize, para quem só liga para esquerda/direita (trocar item)
@@ -264,8 +239,7 @@ function comecarGestoDeDoisDedos() {
   // Só é toque com dois dedos se o primeiro dedo ainda não estava fazendo outro gesto
   podeSerToqueComDoisDedos = estadoDoDedoPrincipal === DEDO_INDEFINIDO;
 
-  // O gesto do primeiro dedo é cancelado: personagem para, nada de toque ou segurar
-  pararTemporizadorDoSegurar();
+  // O gesto do primeiro dedo é cancelado: personagem para, nada de toque
   desligarJoystick();
   esconderVisualDoGesto();
   estadoDoDedoPrincipal = DEDO_CANCELADO;
@@ -344,7 +318,7 @@ function desligarJoystick() {
 }
 
 // ---------- Visual dos gestos (decisão do dono) ----------
-// Toque: círculo pequeno no ponto A; segurando, ele cresce um pouquinho e fica vermelho neon.
+// Toque: círculo pequeno no ponto A.
 // Arrastando: seta de neon de A até o dedo (B). Amarela = joystick; vermelha = se o dedo sair
 // agora, vira deslize (rápido e comprido o bastante). Só nas telas com joystick (missões).
 
@@ -353,7 +327,7 @@ function mostrarCirculoDoToque() {
   clearTimeout(temporizadorDeEsconderOCirculo);
   clearTimeout(temporizadorDeEsconderASeta);
   elementoDaSeta.style.display = 'none';
-  elementoDoCirculo.classList.remove('segurando', 'sumindo');
+  elementoDoCirculo.classList.remove('sumindo');
   elementoDoCirculo.style.left = origemX + 'px';
   elementoDoCirculo.style.top = origemY + 'px';
   elementoDoCirculo.style.display = 'block';

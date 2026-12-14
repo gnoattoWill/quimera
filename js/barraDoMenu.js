@@ -14,10 +14,10 @@ import { TUTORIAIS, mostrarTutorial } from './tutoriais.js';
 const TEMPO_ATE_APAGAR = 3000; // ms parada até a alça ficar apagada
 const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fechar sozinha
 
-// lerColeta(): { idDoItem: quantidade } pego nesta missão; lerInventario(): o do save;
+// lerColeta(): { idDoItem: quantidade } pego nesta missão;
 // desenharMapaGrande(canvas): desenha o mapa (devolve false se o lugar não tem mapa);
 // aoPedirVoltar(): abre a pergunta de voltar ao HUB
-export function criarBarraDoMenu({ lerColeta, lerInventario, desenharMapaGrande, aoPedirVoltar }) {
+export function criarBarraDoMenu({ lerColeta, desenharMapaGrande, aoPedirVoltar }) {
   const barra = document.getElementById('barraDoMenu');
   const alca = document.getElementById('alcaDaBarraDoMenu');
   const painel = document.getElementById('painelDaBarraDoMenu');
@@ -104,10 +104,10 @@ export function criarBarraDoMenu({ lerColeta, lerInventario, desenharMapaGrande,
     acordar();
   }
 
-  // Duas grades: o que foi pego nesta missão (vai para o inventário ao voltar) e o inventário
+  // Só o que foi pego nesta missão (vai para o inventário ao voltar); o inventário do
+  // acampamento saiu daqui na versão 0.20.44 (decisão do dono): ele fica no baú do HUB
   function montarInventario() {
     preencherGradeDeItens(document.getElementById('gradeDaColeta'), lerColeta(), 'Nada ainda.');
-    preencherGradeDeItens(document.getElementById('gradeDoInventario'), lerInventario(), 'Vazio.');
   }
 
   // Uma célula por item: miniatura, quantidade no canto e o nome embaixo

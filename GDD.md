@@ -185,7 +185,7 @@
 ## 5. Controles
 - **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte. Nas missões a câmera fica atrás e acima do personagem; no HUB ela fica perto da fogueira olhando para o lugar atual (ver 3.1). **No HUB a curva é redonda** (versão 0.19.18, decisão do dono): o chão é plano até 5 m da fogueira e depois desce igual para todos os lados, então, girando a câmera entre os lugares, o horizonte não se mexe nem entorta. A fogueira fica meio afundada para não tapar a parte de baixo da tela.
 - **Movimento (só nas missões):** em 360°, com um **joystick flutuante** que começa onde o dedo encosta, em qualquer parte da tela. No HUB não se anda livre: troca-se de lugar (ver 3.1).
-- **Visual dos gestos nas missões** (decisão do dono, `js/entrada.js`): no lugar do círculo do joystick, uma **seta de neon** vai do ponto onde o dedo encostou (A) até onde ele está (B). **Amarelo neon** arrastando (joystick; versão 0.19.17, antes azul); **vermelho neon** quando, soltando agora, o gesto vira **deslize** (rápido e comprido; ver 5.3). Ao soltar, a seta some em 0,2 s (vermelha, se saiu um deslize). **Tocar** mostra um **círculo pequeno** amarelo no ponto do toque; **segurando**, ele **cresce um pouquinho e fica vermelho neon** (decisão do dono). Nos menus e no HUB não aparece. **Desde a versão 0.20.42 (decisão do dono)** a seta é **mais grossa (12 px), branca e transparente**, sem brilho: bem fraca arrastando e mais forte quando vira deslize; o círculo do toque também é um **aro branco grosso e transparente**, que cresce e fica mais forte segurando (as cores neon acima são as de antes).
+- **Visual dos gestos nas missões** (decisão do dono, `js/entrada.js`): no lugar do círculo do joystick, uma **seta de neon** vai do ponto onde o dedo encostou (A) até onde ele está (B). **Amarelo neon** arrastando (joystick; versão 0.19.17, antes azul); **vermelho neon** quando, soltando agora, o gesto vira **deslize** (rápido e comprido; ver 5.3). Ao soltar, a seta some em 0,2 s (vermelha, se saiu um deslize). **Tocar** mostra um **círculo pequeno** amarelo no ponto do toque; **segurando**, ele **cresce um pouquinho e fica vermelho neon** (decisão do dono). Nos menus e no HUB não aparece. **Desde a versão 0.20.42 (decisão do dono)** a seta é **mais grossa (12 px), branca e transparente**, sem brilho: bem fraca arrastando e mais forte quando vira deslize; o círculo do toque também é um **aro branco grosso e transparente**, que cresce e fica mais forte segurando (as cores neon acima são as de antes). **Desde a versão 0.20.44** segurar não é mais gesto: o círculo não cresce mais.
 
 ### 5.0 Zoom da câmera (pinça)
 - Funciona **só nas missões** (no HUB a câmera de cada lugar é fixa).
@@ -212,18 +212,19 @@
 | Gesto | Ação |
 |---|---|
 | Arrastar | joystick (andar) |
-| Toque rápido (chão ou ar) | **F**: golpe fraco e rápido; a ordem de F e S forma os **combos** (ver 9.2) |
-| Segurar o toque (chão ou ar) | **S**: golpe forte e demorado (ver 9.1 e 9.2) |
+| Toque (chão ou ar) | **F**: golpe; toques seguidos formam os **combos** (ver 9.2) |
+| ~~Segurar o toque~~ | **saiu na versão 0.20.44** (decisão do dono): segurar parado não ataca; soltar depois de segurar conta como toque, e mexer o dedo depois de segurar vira joystick. Antes era o **S** (golpe forte) |
+| Deslizar para baixo e, em até **0,6 s**, para cima, no chão | **Lançador** (versão 0.20.44, decisão do dono; ver 9.2): o deslize para cima vira o lançador no lugar do pulo |
 | Deslizar para cima no chão | **pular** (~2,2 m; versão 0.20.14, decisão do dono); interrompe o combo |
 | Deslizar para cima no ar | nada |
 | Deslizar para baixo no ar | **mergulho** (ataque aéreo, ver 5.2.1; versão 0.20.14); interrompe o combo |
-| Deslizar para baixo no chão | nada (versão 0.20.21, decisão do dono; de 0.20.14 a 0.20.20 recarregava a pistola e o canhão, que saíram) |
+| Deslizar para baixo no chão | sozinho, nada; é o começo do **lançador** (versão 0.20.44). De 0.20.14 a 0.20.20 recarregava a pistola e o canhão, que saíram |
 | ~~Deslizar para baixo 5 vezes seguidas~~ | **saiu na versão 0.20.35** (decisão do dono; existia desde a 0.20.16): agora a pergunta **"Voltar e encerrar a missão?"** só abre pelo botão **Voltar ao HUB** da barrinha do menu (ver 6). Deslizar para baixo só mergulha (no ar) |
 | Deslizar para esquerda/direita | sem ação (a mira travada saiu na versão 0.20.14) |
 | Correr (joystick a 60% ou mais) contra uma parede alta por 0,3 s | **escalar** (ver 5.2.1) |
 | No ar, apontar o joystick para uma parede alta encostada | **agarrar e escalar na hora** |
 | Soltar o dedo enquanto escala | **pulo da parede** para trás, virando para o lado oposto |
-- **Controles da versão 0.20.21** (decisão do dono): só dois gestos de ataque, **toque (F)** e **segurar (S)**. Desde a **versão 0.20.22** a ordem deles forma **combos** (ver 9.2). Saíram os tipos de dano, a sequência de golpes, as marcas de acerto e as armas de fogo (ver 9.1, 9.2 e 9.6). Planos antigos de lançador e de estocada controlada estão descartados.
+- **Controles da versão 0.20.21** (decisão do dono): só dois gestos de ataque, **toque (F)** e **segurar (S)**. Desde a **versão 0.20.22** a ordem deles forma **combos** (ver 9.2). Saíram os tipos de dano, a sequência de golpes, as marcas de acerto e as armas de fogo (ver 9.1, 9.2 e 9.6). O plano antigo de estocada controlada está descartado. **Versão 0.20.44** (decisão do dono): o segurar (S) saiu e entrou o **lançador** (deslizar para baixo e para cima, ver 9.2).
 - **Não se usa item durante a missão** (decisão do dono): as comidas são comidas antes, no HUB (ver 10.2).
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
@@ -236,11 +237,11 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **Pulo da parede:** **soltou o dedo** na parede, ele se empurra para trás e para cima, **gira e fica virado para o lado oposto** à parede, e cai com gravidade.
 - **No ar** (pulo da parede, ataque pesado, queda): o joystick move o personagem e, encostando numa parede alta com o joystick apontando para ela, ele **agarra na hora**, sem precisar correr contra ela (decisão do dono). Agarrar no meio do ataque pesado termina o golpe.
 - **Queda mais lenta** (decisão do dono): gravidade de 14 m/s² (era 25), em `js/terreno.js`. O mergulho do ataque aéreo continua rápido.
-- **Golpe forte** (segurar o toque, ver 9.1; antes chamado ataque pesado): desde a **versão 0.20.15** (decisão do dono) é **só um golpe forte normal**, igual no chão e no ar: **não lança mais o personagem nem os inimigos** para o alto. Antes (0.20.4 a 0.20.14) jogava o personagem ~3 m para cima e os inimigos atingidos junto.
-- **Combos no ar** (versão 0.20.23): os facões têm **lista própria no ar** (F F F com giro, F S "Cruz descendente", ver 9.2); o espadão também (versão 0.20.24: F F e S "Queda de lâmina", que vira mergulho); o **martelo não tem lista do ar** (decisão do dono): no ar ele usa a **lista do chão**. Pousou no meio do combo: o próximo passo sai da lista do chão, continuando a sequência. Deslizar para baixo no ar **interrompe o combo** e mergulha; deslizar para cima no chão interrompe e pula.
+- **Golpe forte** (segurar o toque; antes chamado ataque pesado): **saiu na versão 0.20.44** (decisão do dono), com todos os golpes de segurar. Desde a **versão 0.20.15** (decisão do dono) é **só um golpe forte normal**, igual no chão e no ar: **não lança mais o personagem nem os inimigos** para o alto. Antes (0.20.4 a 0.20.14) jogava o personagem ~3 m para cima e os inimigos atingidos junto.
+- **Combos no ar** (versão 0.20.23): os facões têm **lista própria no ar** (F F F com giro, ver 9.2); o espadão também (F F). A Cruz descendente (F S) e a Queda de lâmina (S) saíram na 0.20.44, com o segurar. Pousou no meio do combo: o próximo passo sai da lista do chão, continuando a sequência. Deslizar para baixo no ar **interrompe o combo** e mergulha; deslizar para cima no chão interrompe e pula.
 - **Golpe no ar** (decisão do dono): o **toque rápido no ar faz o mesmo golpe fraco do chão** e, **enquanto ataca, o personagem cai bem devagar** (no máximo 1,2 m/s). Acertar um inimigo que está no ar faz ele **quicar para cima** e continuar lá: dá para emendar golpes no ar.
 - Levar um golpe na parede: solta e cai. Na parede não dá para atacar.
-- **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe fraco, o golpe forte (os dois caindo devagar), o mergulho e agarrar parede. Deslizar para cima no ar não faz nada. Escalando, mergulhando ou sendo empurrado não pula.
+- **Pulo** (versão 0.20.14, decisão do dono): **deslizar para cima** com os pés no chão pula ~2,2 m (7,8 m/s para cima). No ar valem o golpe (caindo devagar), o mergulho e agarrar parede. Deslizar para cima no ar não faz nada. Escalando, mergulhando ou sendo empurrado não pula.
 - **Dois pesados seguidos = mergulho** (só de 0.20.6 a 0.20.13; na 0.20.14 o mergulho passou para o gesto de deslizar para baixo no ar e segurar no ar é sempre o pesado no ar): segurar o toque no ar só mergulhava se o **último ataque foi pesado**, sem golpe leve (nem tiro) no meio, **não importa quanto tempo passou** (ex.: pesado no chão, que ainda lançava, + segurar no ar). Pesado, leve, pesado: o segundo pesado vira **ataque pesado no ar**, o mesmo golpe de baixo para cima, mas **sem lançar o personagem**: ele cai devagar como no golpe leve, e os inimigos atingidos só quicam (ficam no ar com ele). Depois de um pesado no ar, segurar de novo mergulha.
 - **Ataque aéreo (mergulho):** **deslizar para baixo** no ar (versão 0.20.14; pulo, pulo da parede, ataque pesado ou caindo de uma beirada; corta o golpe que estava no meio): ergue a arma com as duas mãos e **mergulha reto para baixo bem mais rápido** (20 m/s). Ao bater no chão: **pancada em área** (raio 1,8 m) com **1,5x o dano** da arma, para todos no mesmo andar. Fica um instante agachado com a arma no chão, com tremor e uma onda de poeira (o "POW!" saiu na versão 0.20.21).
 - **Sangue** (versão 0.20.31, decisão do dono): quando um golpe acerta **mob ou chefe** (não os bonecos), sai um jato de gotas vermelhas **na direção em que a lâmina estava passando** (paralelo ao corte, lida do rastro da arma), na altura da lâmina e do lado do alvo virado para o jogador. Umas poucas gotas saem para o lado contrário. As gotas são esticadas na direção do voo, caem com a gravidade e somem em ~0,7 s. No mergulho, o jato sai do jogador para fora. Código: `js/sangue.js` (uma malha instanciada com 60 gotas reaproveitadas).
@@ -250,8 +251,8 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 
 ### 5.3 Separação dos gestos
 O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáveis testando, no topo de `js/entrada.js`):
-- **Toque rápido:** dedo sai antes de 0,24 s e quase sem mover (menos de 12 px).
-- **Segurar:** dedo parado (menos de 12 px) por mais de **0,24 s** (versão 0.20.6, decisão do dono: um pouco mais demorado; antes 0,16 s, 0,25 s e, antes ainda, 0,4 s; na 0.20.28 foi 0,19 s e voltou na 0.20.29). Dispara na hora, com o dedo ainda na tela. Depois disso, mexer o dedo não vira joystick.
+- **Toque:** dedo sai quase sem mover (menos de 12 px), em qualquer tempo (antes da 0.20.44, só antes de 0,24 s).
+- **Segurar: saiu na versão 0.20.44** (decisão do dono). Dedo parado e solto depois de qualquer tempo é **toque**; mexer depois de segurar parado vira joystick. (Antes: parado por mais de 0,24 s disparava o segurar, e depois mexer o dedo não virava joystick.)
 - **Deslizar:** dedo sai em até **0,3 s** depois de encostar e andou pelo menos **40 px**. A direção vale em 360°; quem só precisa da direção principal (pular e mergulhar nas missões; trocar de lugar no HUB) usa a direção principal.
 - **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
 - **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
@@ -276,9 +277,9 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | O acampamento | "Arraste para trocar de lugar" (3) → "No Poleiro, toque no Quadro de missões" (1) → "Escolha uma missão para partir" (1) |
 | Andar | "Arraste o dedo para andar" (3) |
 | Escalar | "Ache uma parede alta e ande contra ela" (3, agarrar) |
-| Atacar | "Toque ou segure para golpear" (3) |
+| Atacar | "Toque para golpear" (3) |
 | Pular e mergulhar | "Deslize para cima para pular" (3) |
-| Ataques no ar | "Pule e, no ar, toque, segure ou deslize para baixo" (3) |
+| Ataques no ar | "Pule e, no ar, toque ou deslize para baixo" (3); depois "No chão: deslize para baixo e logo para cima" (2, o lançador; versão 0.20.44) |
 | Coletar | "Bata numa planta, cogumelo ou monte de sucata" (1); a explicação completa dá exemplos de cada ponto de coleta do Cerrado e da Caatinga (versão 0.20.37) |
 | Corpos | "Derrote um inimigo e bata no corpo" (1, quando o corpo solta item) |
 | Trocar de arma (Baú) | "Na Tenda, toque no Baú de armas" → "Toque em Escolher arma" → "Toque numa arma para usar" (1 cada; versão 0.20.43) |
@@ -290,7 +291,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - **Cores da interface** (versão 0.20.33, decisão do dono): fundos de menus, painéis, HUD e botões em **marrom alaranjado escuro** (antes roxo); os detalhes que eram rosa viraram **laranja**. Desde a 0.20.34 (decisão do dono) o **verde-neon dos botões e contornos também virou laranja** (o verde só ficou na barra de vida) e **todos os cantos são retos** (só o que é círculo continua redondo: o círculo do toque e o prato do Cozinheiro). Desde a 0.20.35 (decisão do dono) os **contornos e textos de destaque são amarelos** (`#f0c070`, a mesma cor do contorno dos cartões de exploração); o laranja ficou só nos fundos (botão escolhido, "Feito!", objetivo cumprido).
 - **Barrinha do menu** (versão 0.20.32, decisão do dono; `js/barraDoMenu.js`): uma **faixa marrom de ponta a ponta, colada na borda de baixo** (versão 0.20.33; antes uma alça solta no meio), com um tracinho no meio. Parada 3 s, fica apagada (continua tocável). Tocar nela abre embaixo a fileira **Inventário · Mapa · Configurações · Voltar ao HUB**, com os 4 botões **dividindo a largura toda** em partes iguais; sem tocar em nada por 5 s, a fileira fecha sozinha. Tocar na barra não vira golpe nem joystick. Some quando a missão é cumprida (no lugar fica o botão Voltar ao HUB do fim).
   - **Inventário**, **Mapa** e **Configurações** abrem **dentro da própria barra**, que cresce para cima (versão 0.20.34, decisão do dono; antes era uma janela). O botão do tópico aberto fica laranja. Tocar no mesmo botão (ou na alça) fecha. Com um tópico aberto, **o jogo fica pausado**.
-  - **Inventário**: em **grade** (versão 0.20.34): "Nesta missão" (a coleta, que vai para o inventário ao voltar) e "No acampamento" (o inventário do save); cada quadrado tem a miniatura, a quantidade no canto e o nome embaixo.
+  - **Inventário**: em **grade** (versão 0.20.34): "Nesta missão" (a coleta, que vai para o inventário ao voltar); **desde a versão 0.20.44 (decisão do dono) só mostra os itens da missão** (antes também mostrava "No acampamento"; o inventário do acampamento fica no Baú de armas, ver 7); cada quadrado tem a miniatura, a quantidade no canto e o nome embaixo.
   - **Mapa**: o mesmo desenho do minimapa, grande (o Treino plano não tem mapa: aparece um aviso).
   - **Configurações**: **Qualidade gráfica** Baixa / Média / Alta (1x, 1,5x ou 2x pixels por pixel da tela; Alta é o padrão). Vale para o aparelho, não para o tanque: fica guardada fora do save (`js/configuracoes.js`). Embaixo, **Tutoriais** (versão 0.20.35): um botão por tutorial, em 2 colunas; tocar abre o pop-up dele com OK.
   - **Voltar ao HUB**: abre a pergunta **"Voltar e encerrar a missão?"** (**Voltar ao HUB** / **Continuar**; o jogo fica parado). Desde a 0.20.35 é o único jeito de sair no meio da missão (os 5 deslizes para baixo saíram).
@@ -399,7 +400,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Armas de 2 mãos** (espadão): golpes mais largos e um pouco mais lentos, com combos próprios (versão 0.20.24, ver 9.2). O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro.
 - **Dois gestos de ataque** (versão 0.20.21, decisão do dono), que desde a **versão 0.20.22** se juntam em **combos** (ver 9.2):
   - **Golpe fraco (F)** = **toque rápido**: rápido, **1x o dano** da arma. Com duas armas de 1 mão, as mãos se revezam.
-  - **Golpe forte** = **segurar o toque** (o antigo ataque pesado): agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** (decisão do dono, antes 2x), alcance um pouco maior (1,6 m) e mais lento (~0,6 s). **Não lança ninguém para o alto** (versão 0.20.15, decisão do dono). O chefe e o boneco de treino reagem um pouco mais a ele (só visual).
+  - **Golpe forte** = segurar o toque: **saiu na versão 0.20.44** (decisão do dono). Era o antigo ataque pesado: agacha com a arma lá embaixo e sobe varrendo de baixo para cima, terminando esticado com a arma no alto. **1,3x o dano** (decisão do dono, antes 2x), alcance um pouco maior (1,6 m) e mais lento (~0,6 s). **Não lança ninguém para o alto** (versão 0.20.15, decisão do dono). O chefe e o boneco de treino reagem um pouco mais a ele (só visual).
   - No ar, os dois são os mesmos golpes, e o personagem cai devagar enquanto ataca. Deslizar para baixo no ar faz o mergulho (5.2.1).
 - **Área do golpe** (versão 0.20.15, decisão do dono): golpe fraco e forte acertam todos os inimigos num **leque de 160°** (80° para cada lado; versão 0.20.20, antes 120°) **para onde o personagem está virado**, até o alcance da arma (antes ~103°).
 - **Sem ícone da arma no HUD** (versão 0.20.15, decisão do dono).
@@ -415,15 +416,17 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ### 9.2 Combos (versão 0.20.22, decisão do dono)
 Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPassoDoCombo`, `atualizarPassoDoCombo`); poses em `js/animacaoDoPersonagem.js` (`aplicarPoseDoCombo`). Visualizador: `index.html?visualizar=combos`.
-- **F** = toque rápido (golpe fraco); **S** = segurar o toque (golpe forte). **O combo é a ordem de F e S.** Cada passo tem animação própria: **preparo → golpe → recuperação**.
-- **Janela do combo:** o próximo F/S precisa vir **durante o golpe ou até 0,35 s depois** dele; senão o combo volta ao começo (`JANELA_DO_COMBO`).
+- **F** = toque; **L** = **lançador** (deslizar para baixo e, em até 0,6 s, para cima, no chão; versão 0.20.44). Toques seguidos formam o combo. Cada passo tem animação própria: **preparo → golpe → recuperação**.
+- **Sem segurar** (versão 0.20.44, decisão do dono): o **S** (segurar o toque) e todos os golpes com ele saíram: Golpe forte, Estocada dupla, Pião, Descida dupla, Cruz descendente, Estocada longa, Corte vertical e Queda de lâmina.
+- **Lançador** (versão 0.20.44, decisão do dono): corte de baixo para cima com a mão direita (agacha com a lâmina embaixo e atrás e sobe esticando até o alto), **1,2x o dano**, alcance 1,6 m (espadão 1,9 m). **Os mobs atingidos sobem** (8,5 m/s, ~2,6 m) e **o jogador sobe junto** com a mesma força, para continuar o combo no ar com toques (a lista do ar). **Chefes e gigantes levam o dano mas não sobem.** Errou ou só pegou chefe: o jogador fica no chão. Começa um combo novo (no meio de um combo, o lançador sai no lugar do próximo passo). No ar não sai (deslizar para cima no ar não faz nada). Constantes: `VELOCIDADE_DO_LANCADOR` (`js/combate.js`) e `JANELA_DO_LANCADOR` (`js/telaDeMissao.js`).
+- **Janela do combo:** o próximo toque precisa vir **durante o golpe ou até 0,35 s depois** dele; senão o combo volta ao começo (`JANELA_DO_COMBO`).
 - **Rapidez dos golpes** (versão 0.20.28, decisão do dono): todos os golpes de todas as armas andam **35% mais rápido** que os tempos das tabelas (`RAPIDEZ_DOS_GOLPES` em `js/combate.js`; o martelo continua mais lento que as outras armas). Pular no meio de um golpe e mergulhar logo depois de pular funcionam na hora (o golpe é cortado). A pancada do mergulho deixa o personagem parado 0,3 s (antes 0,4 s). (Na 0.20.28 o deslize para cima/baixo disparava no meio do movimento; voltou a contar ao soltar na 0.20.29, decisão do dono.)
-- **Cortar o fim do golpe** (versão 0.20.29, decisão do dono: personagem mais responsivo): depois que o golpe acerta (e da pose parada dos finalizadores), a volta da pose pode ser cortada: **mexer o joystick** já sai andando (o combo continua valendo pela janela), e um **toque ou segurar guardado** começa o próximo passo na hora, sem esperar a pose voltar. No mergulho, depois da pancada parada no chão, andar, pular ou golpear corta o corpo levantando.
-- **Toque guardado:** um F/S feito durante o golpe fica guardado (só o último) e sai quando o golpe atual termina.
+- **Cortar o fim do golpe** (versão 0.20.29, decisão do dono: personagem mais responsivo): depois que o golpe acerta (e da pose parada dos finalizadores), a volta da pose pode ser cortada: **mexer o joystick** já sai andando (o combo continua valendo pela janela), e um **toque guardado** começa o próximo passo na hora, sem esperar a pose voltar. No mergulho, depois da pancada parada no chão, andar, pular ou golpear corta o corpo levantando.
+- **Toque guardado:** um toque (ou o lançador) feito durante o golpe fica guardado (só o último) e sai quando o golpe atual termina.
 - **O dano sai no momento do golpe** (quando a lâmina passa), não no começo do passo.
-- **Fora da lista = combo novo** (decisão do dono): se a sequência não existe (ex.: S F), a entrada começa um combo novo (S F = golpe forte, depois o primeiro F).
+- **Fora da lista = combo novo** (decisão do dono): se a sequência não existe (ex.: F L), a entrada começa um combo novo (F L = primeiro corte, depois o lançador).
 - **Finalizadores (FINAL):** dano maior, pausa de impacto e tremor maiores, preparo mais longo, **pose final segurada um instante** e recuperação longa (o personagem fica parado e vulnerável). Depois do finalizador o combo recomeça.
-- **Ninguém é lançado para o alto** (0.20.15) e **sem marcas na tela** (0.20.21).
+- **Só o lançador joga para o alto** (de 0.20.15 a 0.20.43 ninguém era lançado) e **sem marcas na tela** (0.20.21).
 - **Passinho:** cada golpe dá um passo para a frente (`avanco`). **Durante o golpe o personagem não anda nem vira** (antes andava a 50%); **entre os golpes o joystick vira o personagem**.
 - **Interromper:** deslizar para cima no chão (pulo), deslizar para baixo no ar (mergulho) e levar dano cortam o combo.
 - **Cada mão com a sua arma** (de 0.20.22 a 0.20.42): valia a lista da mão direita. Desde a 0.20.43 as duas mãos têm sempre a mesma arma (um par ou uma de 2 mãos).
@@ -438,10 +441,8 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | F F | Corte diagonal esquerda | esquerda | 1x | |
 | F F F | Corte horizontal direita, com giro de quadril | direita | 1,1x | |
 | F F F F | **FINAL "Corte em X"** | duas | 2x | as duas lâminas cruzam na frente |
-| F S | "Estocada dupla" | duas | 1,6x | passo largo, alcance 1,8 m |
-| F F S | **FINAL "Pião"** | duas | 1,5x | giro de 360°, acerta em volta |
-| S | Golpe forte de baixo para cima | direita | 1,3x | |
-| S S | **FINAL "Descida dupla"** | duas | 2x | as duas lâminas descem de cima |
+| L | **Lançador** (versão 0.20.44) | direita | 1,2x | de baixo para cima; mobs sobem e o jogador sobe junto |
+| ~~F S, F F S, S, S S~~ | Estocada dupla, Pião, Golpe forte, Descida dupla | | | **saíram na 0.20.44** (segurar) |
 
 **Facões no ar** (etapa 2, versão 0.20.23). Golpeando no ar o personagem cai devagar, como antes:
 
@@ -450,8 +451,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | F | Corte no ar (diagonal) | direita | 1x | |
 | F F | Corte no ar (diagonal) | esquerda | 1x | |
 | F F F | Giro no ar: corte horizontal dando uma volta inteira | direita | 1,2x | pernas encolhidas, acerta em volta (360°) |
-| F S | **FINAL "Cruz descendente"** | duas | 1,8x | as lâminas sobem e descem em X enquanto ele **cai rápido** (16 m/s); a pose para no X até pousar e **o dano sai no pouso** |
-| S | Golpe forte normal (decisão do dono) | direita | 1,3x | S S no ar não existe: o segundo S começa outro golpe forte |
+| ~~F S, S~~ | Cruz descendente, Golpe forte | | | **saíram na 0.20.44** (segurar) |
 
 **Espadão** (etapa 3, versão 0.20.24; 2 mãos, dano base 70). A mão direita leva o espadão e a esquerda segura o cabo logo abaixo em todos os golpes:
 
@@ -460,15 +460,14 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | F | Corte diagonal | 1x | alcance 1,8 m |
 | F F | Corte horizontal de volta | 1,1x | |
 | F F F | **FINAL "Giro de 360°"** | 2x | torce como mola e dá uma volta inteira com a lâmina para fora; acerta em volta (2 m) |
-| F S | "Estocada longa" | 1,8x | passo de 1 m, alcance 2,4 m |
-| S | Golpe forte | 1,3x | |
-| S S | **FINAL "Corte vertical"** | 2,5x | bem lento: ergue atrás da cabeça, desce reto e **crava no chão**, tremor forte; fica 0,45 s cravado |
+| L | **Lançador** (versão 0.20.44) | 1,2x | alcance 1,9 m |
+| ~~F S, S, S S~~ | Estocada longa, Golpe forte, Corte vertical | | **saíram na 0.20.44** (segurar) |
 
 | No ar | Golpe | Dano | Detalhe |
 |---|---|---|---|
 | F | Corte no ar | 1x | |
 | F F | Corte horizontal no ar | 1,1x | |
-| S | **FINAL "Queda de lâmina"** | 2x + batida | corte vertical para baixo que **vira o mergulho na hora** (5.2.1): o corte acerta quem estiver perto no ar, e a batida no chão acerta em volta com 1,5x |
+| ~~S~~ | Queda de lâmina | | **saiu na 0.20.44** (segurar) |
 
 **Martelo-ferradura**: saiu na versão 0.20.43 (decisão do dono), com os combos dele (Batida, Batida de volta, Batida por cima e o Tremor).
 
@@ -481,10 +480,10 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | S S | **FINAL "Tremor"** | 2x | ergue bem alto e bate no chão: acerta **todos em volta** (2,4 m), com a onda de poeira do mergulho |
 
 - (Armas diferentes em cada mão não existem mais desde a 0.20.43.)
-- **Lista básica** (`COMBOS.basica`): para armas novas sem família de combos; F (mãos se revezando) e S (golpe forte).
+- **Lista básica** (`COMBOS.basica`): para armas novas sem família de combos; F (mãos se revezando) e L (lançador).
 - **Treino dos combos:** a missão tutorial **Combos dos facões** saiu na versão 0.20.40 (ver 8.1).
 - **Animações:** o corpo inteiro participa (passada, quadril, ombros, tronco torcendo e cabeça acompanhando). A mão que bate é a mão do passo. No espadão a mão esquerda segura o cabo.
-- **Visualizador dos combos** (`?visualizar=combos`): um botão para cada combo da arma escolhida (o botão manda F/S para o mesmo motor da missão), troca de arma, **Lento** (4x mais devagar), **Repetir** e **No ar / No chão** (versão 0.20.23: no ar o personagem flutua parado e só desce na Cruz descendente).
+- **Visualizador dos combos** (`?visualizar=combos`): um botão para cada combo da arma escolhida (o botão manda F/L para o mesmo motor da missão), troca de arma, **Lento** (4x mais devagar), **Repetir** e **No ar / No chão** (versão 0.20.23: no ar o personagem flutua parado). Sem alvos, o lançador do visualizador não sobe.
 - **Impacto:** no acerto, o jogo **congela um instante** (pausa de impacto) e a **câmera treme**, com a força do passo. **Sem marca na tela**.
 - (Até a 0.20.21 cada toque fazia sempre o mesmo corte diagonal, com as mãos se revezando; de 16.11 a 0.20.20 havia uma sequência fixa de golpes.)
 
@@ -626,6 +625,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 
 ### 11.2 Armas forjadas (etapa 15; armas no lugar das mãos na 16.5; novos tipos na 16.8)
 - **Cada arma já traz as duas mãos** (versão 0.20.43): os pares (Facões duplos, Facões do Capelobo) põem um facão em cada mão; o Espadão ocupa as duas. Os **Facões duplos iniciais** existem sempre.
+- **Ícone dos pares** (versão 0.20.44, decisão do dono): nos menus (Baú, Ferreiro), os Facões duplos e os Facões do Capelobo aparecem com **os dois facões cruzados em X**, cabos em cima. O Espadão continua deitado na diagonal.
 - **Dano:** dano base × (1 + bônus da raridade + 10% por nível). Bônus: comum 0, incomum +20%, rara +40%.
 
 | Arma | Mãos | Dano base | Para forjar | Partes nas melhorias |

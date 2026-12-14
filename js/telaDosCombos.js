@@ -1,6 +1,6 @@
 // Visualizador dos combos: abre com index.html?visualizar=combos.
 // Mostra o personagem com as armas escolhidas e um botão para cada combo da lista da arma.
-// O botão manda as entradas (F = golpe fraco, S = golpe forte) para o MESMO motor de combate
+// O botão manda as entradas (F = toque, L = lançador) para o MESMO motor de combate
 // da missão (combate.js): a próxima entrada vai durante o golpe e fica guardada, como um
 // jogador tocando rápido. Assim o que aparece aqui é exatamente o que acontece no jogo.
 // "Lento" deixa tudo 4 vezes mais devagar; "Repetir" toca o último combo de novo sozinho.
@@ -13,7 +13,7 @@ import { APARENCIA_PADRAO, clonarAparencia } from './aparencia.js';
 import { equiparArmasNoModelo, obterListaDeCombos } from './armas.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma } from './rastroDaArma.js';
 import {
-  criarEstadoDeCombate, equiparArmasNoCombate, atualizarCombate, tentarAtacar, tentarAtaquePesado,
+  criarEstadoDeCombate, equiparArmasNoCombate, atualizarCombate, tentarAtacar, tentarLancador,
 } from './combate.js';
 
 const VELOCIDADE_LENTA = 0.25;
@@ -146,7 +146,7 @@ export function criarTelaDosCombos() {
     comboTocando = null;
     entradasQueFaltam = [];
     voltarAoComeco();
-    informacao.textContent = conjunto.nome + ' · toque num combo (F = toque, S = segurar)';
+    informacao.textContent = conjunto.nome + ' · toque num combo (F = toque, L = lançador)';
     informacaoDoGolpe.textContent = '';
     montarBotoes();
   }
@@ -177,7 +177,7 @@ export function criarTelaDosCombos() {
   function mandarProximaEntrada() {
     const entrada = entradasQueFaltam.shift();
     if (entrada === 'F') tentarAtacar(combate, jogador);
-    else if (entrada === 'S') tentarAtaquePesado(combate, jogador);
+    else if (entrada === 'L') tentarLancador(combate, jogador);
   }
 
   function escreverGolpeAtual() {
