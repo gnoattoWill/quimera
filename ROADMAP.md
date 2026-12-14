@@ -68,6 +68,7 @@
   - [x] Tela "Carregando..." no lugar da tela branca: o estilo não trava mais o desenho da página, cada arquivo tem 8 s para chegar e, passando de 20 s, o aviso pede para conferir a internet (versão 0.20.39).
   - [x] Pular passa só para o próximo tutorial, zoom do combo um pouco menor (40%), sem a pasta Tutoriais, a missão de combos e o mapa do Treino, e as pastas de estrelas dentro da pasta Missões (versão 0.20.40, decisão do dono; GDD 5.4, 8, 8.1, 9 e 13.0).
   - [x] Nome do personagem em cima da barra de vida, maior combo da missão embaixo e minimapa retangular da altura desse bloco, seguindo o jogador, com a beira de cima e de baixo esmaecendo (versão 0.20.41, decisão do dono; GDD 6).
+  - [x] Seta do joystick e círculo do toque/segurar grossos, brancos e transparentes; minimapa com mais zoom (48 m) seguindo o jogador nos dois sentidos e só com o objetivo nas missões (versão 0.20.42, decisão do dono; GDD 5 e 6).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

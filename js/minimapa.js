@@ -4,6 +4,10 @@
 // pontinhos (versão 0.20.27, decisão do dono): todos os mobs vivos (vermelho), todos os itens
 // (azul-claro: pontos de coleta e corpos com itens) e os chefes (amarelo, maior). Os alvos da
 // missão (mobs na caçada, o item pedido na coleta) ficam um pouco maiores.
+// Versão 0.20.42 (decisão do dono): o minimapa tem mais zoom (mostra uns METROS_VISIVEIS em
+// volta do jogador, nos dois sentidos) e, nas missões com objetivo, mostra SÓ o objetivo:
+// caçada = os mobs; coleta = os pontos do item pedido; chefe = o chefe. Exploração e teste do
+// mapa (sem objetivo) mostram tudo. O mapa grande do menu usa o mesmo filtro, sem o zoom.
 // O norte fica para cima, igual à câmera do jogo (que olha para -z).
 import { TIPOS_DE_BLOCO } from './gradeDoMapa.js';
 
@@ -22,12 +26,17 @@ const COR_DO_ITEM = '#5ce1ff';
 const COR_DO_CHEFE = '#ffd23d';
 const COR_DO_JOGADOR = '#ffffff';
 
-export function criarMinimapa(canvas) {
+// Quanto do mapa cabe na largura do minimapa (o mapa tem 128 m)
+export const METROS_VISIVEIS_NO_MINIMAPA = 48;
+
+// metrosVisiveis: metros na largura do canvas (zoom); sem ele, o mapa inteiro cabe na largura
+export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
   const contexto = canvas.getContext('2d');
   const desenhoDoTerreno = document.createElement('canvas'); // feito uma vez por mapa
   let grade = null;
   let tempoAteRedesenhar = 0;
   let pixelsPorMetro = 1;
+  let deslocamentoHorizontal = 0; // pixels do mapa escondidos à esquerda da janela (segue o jogador)
   let deslocamentoVertical = 0; // pixels do mapa escondidos acima da janela (segue o jogador)
 
   // Ajusta a resolução do canvas ao tamanho dele na tela
@@ -68,7 +77,7 @@ export function criarMinimapa(canvas) {
 
   // Posição no mundo → pixel do canvas
   function converterX(x) {
-    return (x - grade.origemX) * pixelsPorMetro;
+    return (x - grade.origemX) * pixelsPorMetro - deslocamentoHorizontal;
   }
   function converterZ(z) {
     return (z - grade.origemZ) * pixelsPorMetro - deslocamentoVertical;
@@ -92,16 +101,18 @@ export function criarMinimapa(canvas) {
     ajustarResolucao();
     const tamanho = canvas.width; // a largura: os pontos e a seta seguem ela
     const altura = canvas.height;
-    pixelsPorMetro = tamanho / Math.max(grade.colunas, grade.linhas);
-    // Janela centrada no jogador na vertical, sem passar das beiras do mapa
+    pixelsPorMetro = tamanho / (metrosVisiveis || Math.max(grade.colunas, grade.linhas));
+    // Janela centrada no jogador, sem passar das beiras do mapa
+    const larguraDoMapa = grade.colunas * pixelsPorMetro;
     const alturaDoMapa = grade.linhas * pixelsPorMetro;
     const posicaoDoJogador = estado.jogador.modelo.position;
+    deslocamentoHorizontal = 0;
     deslocamentoVertical = 0;
-    const centroDoJogador = converterZ(posicaoDoJogador.z);
-    deslocamentoVertical = Math.max(0, Math.min(alturaDoMapa - altura, centroDoJogador - altura / 2));
+    deslocamentoHorizontal = Math.max(0, Math.min(larguraDoMapa - tamanho, converterX(posicaoDoJogador.x) - tamanho / 2));
+    deslocamentoVertical = Math.max(0, Math.min(alturaDoMapa - altura, converterZ(posicaoDoJogador.z) - altura / 2));
     contexto.imageSmoothingEnabled = false;
     contexto.clearRect(0, 0, tamanho, altura);
-    contexto.drawImage(desenhoDoTerreno, 0, -deslocamentoVertical, grade.colunas * pixelsPorMetro, alturaDoMapa);
+    contexto.drawImage(desenhoDoTerreno, -deslocamentoHorizontal, -deslocamentoVertical, larguraDoMapa, alturaDoMapa);
 
     // Pontinhos (borda escura para aparecer em cima de qualquer cor). Os itens vão primeiro,
     // embaixo; os alvos da missão ficam maiores.
@@ -110,18 +121,28 @@ export function criarMinimapa(canvas) {
     contexto.lineWidth = Math.max(1, tamanho * 0.008);
     contexto.strokeStyle = '#1a0d12';
     const { missao } = estado;
-    for (const ponto of estado.pontosDeColeta) {
-      if (!ponto.podeSerAcertado) continue;
-      const ehAlvo = missao.tipo === 'coleta' && ponto.regras.material === missao.item;
-      desenharPonto(ponto.x, ponto.z, ehAlvo ? raioDoAlvo : raioDoPonto, COR_DO_ITEM);
+    // Missão com objetivo: só os alvos dela; sem objetivo (exploração, teste do mapa): tudo
+    const mostraTudo = !['cacada', 'coleta', 'chefe'].includes(missao.tipo);
+    if (mostraTudo || missao.tipo === 'coleta') {
+      for (const ponto of estado.pontosDeColeta) {
+        if (!ponto.podeSerAcertado) continue;
+        const ehAlvo = missao.tipo === 'coleta' && ponto.regras.material === missao.item;
+        if (ehAlvo || mostraTudo) desenharPonto(ponto.x, ponto.z, ehAlvo ? raioDoAlvo : raioDoPonto, COR_DO_ITEM);
+      }
     }
-    for (const corpo of estado.corpos || []) {
-      if (corpo.podeSerAcertado) desenharPonto(corpo.x, corpo.z, raioDoPonto, COR_DO_ITEM);
+    if (mostraTudo) {
+      for (const corpo of estado.corpos || []) {
+        if (corpo.podeSerAcertado) desenharPonto(corpo.x, corpo.z, raioDoPonto, COR_DO_ITEM);
+      }
     }
-    for (const mob of estado.mobs) {
-      if (mob.podeSerAcertado && mob.modelo.visible) desenharPonto(mob.x, mob.z, missao.tipo === 'cacada' ? raioDoAlvo : raioDoPonto, COR_DO_MOB);
+    if (mostraTudo || missao.tipo === 'cacada') {
+      for (const mob of estado.mobs) {
+        if (mob.podeSerAcertado && mob.modelo.visible) desenharPonto(mob.x, mob.z, missao.tipo === 'cacada' ? raioDoAlvo : raioDoPonto, COR_DO_MOB);
+      }
     }
-    for (const chefe of estado.chefes || []) if (chefe.podeSerAcertado !== false) desenharPonto(chefe.x, chefe.z, raioDoAlvo * 1.5, COR_DO_CHEFE);
+    if (mostraTudo || missao.tipo === 'chefe') {
+      for (const chefe of estado.chefes || []) if (chefe.podeSerAcertado !== false) desenharPonto(chefe.x, chefe.z, raioDoAlvo * 1.5, COR_DO_CHEFE);
+    }
 
     // Seta do jogador, apontando para onde o corpo olha
     const posicao = estado.jogador.modelo.position;
