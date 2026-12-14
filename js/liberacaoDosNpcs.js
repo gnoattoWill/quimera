@@ -9,7 +9,7 @@ import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js
 const CONDICOES_DOS_NPCS = {
   // Desde o começo
   quadroDeMissoes: () => true,
-  // Desde o começo: o jogador sempre tem os 2 facões iniciais para trocar de mão
+  // Desde o começo: o jogador sempre tem os Facões duplos (e o inventário fica no Baú)
   bauDeArmas: () => true,
   // Tem algum ingrediente para o prato
   cozinheiro: (save) => Object.keys(INGREDIENTES).some((id) => (save.inventario[id] || 0) > 0),

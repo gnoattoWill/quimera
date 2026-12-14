@@ -281,7 +281,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Ataques no ar | "Pule e, no ar, toque, segure ou deslize para baixo" (3) |
 | Coletar | "Bata numa planta, cogumelo ou monte de sucata" (1); a explicação completa dá exemplos de cada ponto de coleta do Cerrado e da Caatinga (versão 0.20.37) |
 | Corpos | "Derrote um inimigo e bata no corpo" (1, quando o corpo solta item) |
-| Trocar de arma (Baú) | "Na Tenda, toque no Baú de armas" → "Escolha uma mão" → "Toque numa arma para pôr na mão" (1 cada) |
+| Trocar de arma (Baú) | "Na Tenda, toque no Baú de armas" → "Toque em Escolher arma" → "Toque numa arma para usar" (1 cada; versão 0.20.43) |
 | Cozinheiro | "Toque no Cozinheiro" → "Toque em Montar prato" → "Toque num ingrediente para pôr no prato" → "Toque em Cozinhar e comer" (1 cada) |
 | Ferreiro | "Toque no Ferreiro" → "Toque em Armas novas ou Melhorias" → "Escolha a arma e toque em Forjar ou Melhorar" (1 cada) |
 
@@ -294,7 +294,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
   - **Mapa**: o mesmo desenho do minimapa, grande (o Treino plano não tem mapa: aparece um aviso).
   - **Configurações**: **Qualidade gráfica** Baixa / Média / Alta (1x, 1,5x ou 2x pixels por pixel da tela; Alta é o padrão). Vale para o aparelho, não para o tanque: fica guardada fora do save (`js/configuracoes.js`). Embaixo, **Tutoriais** (versão 0.20.35): um botão por tutorial, em 2 colunas; tocar abre o pop-up dele com OK.
   - **Voltar ao HUB**: abre a pergunta **"Voltar e encerrar a missão?"** (**Voltar ao HUB** / **Continuar**; o jogo fica parado). Desde a 0.20.35 é o único jeito de sair no meio da missão (os 5 deslizes para baixo saíram).
-- **Minimapa** (de volta na versão 0.20.27, decisão do dono; fora de 0.20.16 a 0.20.26): **retângulo à direita do bloco do topo** (nome, barra de vida e maior combo), com a mesma altura dele (90 x 66 px; versão 0.20.41, decisão do dono; antes um quadrado de 90 px). Desde a versão 0.20.42 (decisão do dono) tem **mais zoom**: mostra uns **48 m** de largura em volta do jogador (antes o mapa todo, 128 m) e **corre nos dois sentidos seguindo o jogador** (para nas beiras do mapa); a **beira de cima e a de baixo somem esmaecendo** numa faixa de 10 px, e só os lados têm traço. Mostra o mapa visto de cima (chão, água rasa e funda, caverna; plataformas mais claras quanto mais altas), uma **seta branca** para o jogador (aponta para onde ele olha) e pontinhos. **Nas missões com objetivo, só o objetivo** (versão 0.20.42, decisão do dono): na **caçada** os mobs (vermelho), na **coleta** os pontos do item pedido (azul-claro), no **chefe** o chefe (amarelo, maior). Na **exploração** e no teste do mapa do editor aparece tudo: **todos os mobs vivos**, **todos os itens** (pontos de coleta e corpos que ainda têm itens) e os **chefes**. O **mapa grande** do menu usa o mesmo filtro, sem o zoom. Norte para cima, igual à câmera. Só aparece em mapas de grade (o Treino plano saiu na 0.20.40). Código: `js/minimapa.js`.
+- **Minimapa** (de volta na versão 0.20.27, decisão do dono; fora de 0.20.16 a 0.20.26): **retângulo à direita do bloco do topo** (nome, barra de vida e maior combo), com a mesma altura dele (90 x 66 px; versão 0.20.41, decisão do dono; antes um quadrado de 90 px). Desde a versão 0.20.42 (decisão do dono) tem **mais zoom**: mostra uns **64 m** de largura (48 m na 0.20.42; um pouco menos de zoom na 0.20.43) em volta do jogador (antes o mapa todo, 128 m) e **corre nos dois sentidos seguindo o jogador** (para nas beiras do mapa); a **beira de cima e a de baixo somem esmaecendo** numa faixa de 10 px, e só os lados têm traço. Mostra o mapa visto de cima (chão, água rasa e funda, caverna; plataformas mais claras quanto mais altas), uma **seta branca** para o jogador (aponta para onde ele olha) e pontinhos. **Nas missões com objetivo, só o objetivo** (versão 0.20.42, decisão do dono): na **caçada** os mobs (vermelho), na **coleta** os pontos do item pedido (azul-claro), no **chefe** o chefe (amarelo, maior). Na **exploração** e no teste do mapa do editor aparece tudo: **todos os mobs vivos**, **todos os itens** (pontos de coleta e corpos que ainda têm itens) e os **chefes**. O **mapa grande** do menu usa o mesmo filtro, sem o zoom. Norte para cima, igual à câmera. Só aparece em mapas de grade (o Treino plano saiu na 0.20.40). Código: `js/minimapa.js`.
 - **Efeitos das comidas**: só os **ícones** (⚔️ dano, 👟 velocidade), sem números, embaixo da barra de vida, a missão toda. A vida extra aparece na própria barra de vida (ex.: "130 / 130").
 - **Objetivo da missão**: retângulo pequeno no **canto esquerdo**, logo abaixo da barra de vida (ex.: "Seriemas 1/3"). **Fica sempre na tela, meio transparente** (versão 0.20.38, decisão do dono; antes sumia). Quando o objetivo muda (pegou carne, matou um mob, derrotou o chefe), ele entra deslizando, fica forte por um instante e volta a ficar meio transparente. Não aparece no treino nem nas missões de exploração.
 - **Sem contador de carne**: a mostra do item ("+1 Carne crua", ver 10.0) já avisa.
@@ -307,7 +307,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 | Lugar | NPC | O que faz |
 |---|---|---|
-| Tenda-laboratório | **Baú de armas** (objeto) | **Mão direita / Mão esquerda:** qual arma vai em cada mão (ver 11.2). Por enquanto só facões; depois virão outras armas |
+| Tenda-laboratório | **Baú de armas** (objeto) | **Escolher arma** (Facões duplos, Facões do Capelobo ou Espadão; ver 11.2) e **Inventário** em grade, com **Excluir** (versão 0.20.43) |
 | Barraca do Ferreiro | **Ferreiro** | **Armas novas** (forja com sucata ou partes de chefe), e **Melhorias** (ver 11.2) |
 | Barraca do Cozinheiro | **Cozinheiro** | **Montar prato:** junta até 3 ingredientes num prato e o jogador come na hora, antes da missão (ver 10.2) |
 | Poleiro da harpia | **Quadro de missões** (objeto) | escolher a missão (ver 8) |
@@ -320,7 +320,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Grade de itens** (decisão do dono): criar ou escolher um item (Cozinheiro e Ferreiro) mostra uma **grade de quadradinhos** em 2 colunas, cada um com **ícone, nome e uma linha de detalhe** (efeito, dano ou "faltam materiais"). O que não dá para fazer fica apagado.
   - **Tocar** num quadradinho **seleciona** (fica verde) e o balão mostra os detalhes (receita, dano antes → depois, custo).
   - O **botão da ação** (**Cozinhar e comer**, **Forjar**, **Melhorar**) fica **embaixo da grade**, perto do polegar, e **Voltar** em cima.
-  - No **Baú de armas**, o jogador escolhe **Mão direita** ou **Mão esquerda** e tocar numa arma da grade já coloca na mão (a arma da mão fica com borda amarela e ✓).
+  - No **Baú de armas**, o jogador toca **Escolher arma** e tocar numa arma da grade já a coloca nas mãos (a escolhida fica com borda amarela e ✓). Antes da 0.20.43 era Mão direita / Mão esquerda.
   - **Ícones = modelos 3D** (decisão do dono, vale para os NPCs futuros também): cada item, ingrediente, parte de chefe e arma aparece na grade como uma **miniatura do próprio modelo 3D**, desenhada uma vez só, quando aparece pela primeira vez (`js/miniaturasDosItens.js`). O espaço vazio do prato mostra um prato de barro. Os emojis só ficam como reserva para item sem modelo.
 - **Montar prato** (Cozinheiro): em cima, o **prato com 3 espaços** redondos; embaixo dele, a grade dos ingredientes que o jogador tem; depois **Cozinhar e comer** e **Voltar**. Tocar num ingrediente põe no prato; tocar no prato tira. O balão mostra os efeitos somados. **Cozinhar e comer** gasta os ingredientes e o jogador come na hora (não existe estoque de comida). Depois de comer, o Cozinheiro diz que a barriga está cheia até a próxima missão.
 - **Facões novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
@@ -390,11 +390,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ## 9. Combate
 ### 9.1 Armas
-- O jogador usa **uma arma em cada mão** (direita e esquerda, escolhidas separadamente) **ou uma arma de 2 mãos** que ocupa as duas. Não há ataque com punhos nem mãos trocáveis (decisão do dono).
+- **Sem mão direita e esquerda** (versão 0.20.43, decisão do dono): o jogador escolhe **uma arma**, que já diz o que vai em cada mão: **Facões duplos** (um facão em cada mão), **Facões do Capelobo** (o par de facões de osso) ou **Espadão** (2 mãos). Não há ataque com punhos (decisão do dono). (Antes da 0.20.43 cada mão tinha a sua arma.)
 - **Tipos de arma (etapa 16.8, decisão do dono):**
   - **Facão** (1 mão): a arma inicial.
   - **Espadão** (2 mãos): um **facão gigante** (etapa 16.11, decisão do dono): lâmina de um fio só que alarga perto da ponta, guarda de latão em anel e cabo longo de madeira.
-  - **Martelo-ferradura** (1 mão; versão 0.20.1, decisão do dono): **mais lento e mais forte que o facão**. Cabo de madeira com anel de latão, cabeça de ferro e uma **ferradura em brasa** da Mula na face que bate. Cada passo do combo demora **45% mais** que o tempo da tabela, com dano base **62** (combos próprios desde a versão 0.20.25, ver 9.2).
+  - **Martelo-ferradura: saiu na versão 0.20.43** (decisão do dono; existiu de 0.20.1 a 0.20.42, 1 mão, mais lento e mais forte que o facão). Quem tinha perdeu o martelo, sem devolver materiais.
   - **Pistola e canhão: fora por enquanto** (versão 0.20.21, decisão do dono). Saíram do Ferreiro, do Baú, do combate (tiro, bala, ajuda na mira, recarga e as animações deles) e do modo de teste. Quem tinha ficou com um **facão comum** no lugar (save versão 15). O código está guardado no histórico do git (versão 0.20.20), para voltar quando houver um jeito novo de recarregar.
 - **Armas de 2 mãos** (espadão): golpes mais largos e um pouco mais lentos, com combos próprios (versão 0.20.24, ver 9.2). O modelo fica preso na mão direita. **Fica apoiada no ombro direito** o tempo todo (etapa 16.11, decisão do dono: parado, correndo, na guarda e no HUB), com a lâmina para trás, por cima do ombro, e a mão esquerda livre. **Só sai do ombro durante o golpe**: aí vem rápido para a frente, **a mão esquerda segura o cabo logo abaixo** (a animação calcula o braço esquerdo até o cabo) e depois volta para o ombro.
 - **Dois gestos de ataque** (versão 0.20.21, decisão do dono), que desde a **versão 0.20.22** se juntam em **combos** (ver 9.2):
@@ -409,7 +409,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Modelo:** o facão fica no punho fechado, com a lâmina continuando o antebraço, a ponta um pouco para a frente e para fora (em V) e o fio virado para fora, para a parte larga da lâmina aparecer de frente e de costas. Código: `js/armas.js`.
 
 - 1 toque = 1 passo do combo (ver 9.2). Não há carga.
-- O que varia entre as armas: **aparência, mãos, dano base, velocidade do golpe (martelo), lista de combos e raridade**. Os tipos de dano (9.6) e a durabilidade (9.7) saíram do jogo.
+- O que varia entre as armas: **aparência, mãos, dano base, lista de combos e raridade**. Os tipos de dano (9.6) e a durabilidade (9.7) saíram do jogo.
 - **Dano base:** vem da origem da arma (o chefe ou material). Os facões iniciais dão **40**.
 - **Direção:** o golpe sai para onde o personagem está virado.
 
@@ -426,7 +426,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Ninguém é lançado para o alto** (0.20.15) e **sem marcas na tela** (0.20.21).
 - **Passinho:** cada golpe dá um passo para a frente (`avanco`). **Durante o golpe o personagem não anda nem vira** (antes andava a 50%); **entre os golpes o joystick vira o personagem**.
 - **Interromper:** deslizar para cima no chão (pulo), deslizar para baixo no ar (mergulho) e levar dano cortam o combo.
-- **Armas diferentes em cada mão** (decisão do dono): vale a **lista da arma da mão direita** (sequência e finalizadores). Cada mão faz a versão da sua arma no passo dela (pose, dano, velocidade). Os golpes **com as duas mãos** usam a arma da mão direita.
+- **Cada mão com a sua arma** (de 0.20.22 a 0.20.42): valia a lista da mão direita. Desde a 0.20.43 as duas mãos têm sempre a mesma arma (um par ou uma de 2 mãos).
 - **Área:** "leque" = 160° na frente (ver 9.1); "volta" = 360° em volta do personagem.
 - **Tabela** (cada linha: sequência, nome, animação, mão, multiplicador, preparo, golpe, duração, alcance, avanço, área, pausa, tremor). Os tempos são em segundos desde o começo do passo.
 
@@ -470,7 +470,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | F F | Corte horizontal no ar | 1,1x | |
 | S | **FINAL "Queda de lâmina"** | 2x + batida | corte vertical para baixo que **vira o mergulho na hora** (5.2.1): o corte acerta quem estiver perto no ar, e a batida no chão acerta em volta com 1,5x |
 
-**Martelo-ferradura** (etapa 4, versão 0.20.25; 1 mão, dano base 62). Mais lento: todos os tempos do passo ficam 45% maiores (`lentidaoDoGolpe`, por cima da rapidez geral). Sem lista do ar: no ar vale a do chão.
+**Martelo-ferradura**: saiu na versão 0.20.43 (decisão do dono), com os combos dele (Batida, Batida de volta, Batida por cima e o Tremor).
 
 | Sequência | Golpe | Dano | Detalhe |
 |---|---|---|---|
@@ -480,7 +480,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | S | Golpe forte | 1,3x | |
 | S S | **FINAL "Tremor"** | 2x | ergue bem alto e bate no chão: acerta **todos em volta** (2,4 m), com a onda de poeira do mergulho |
 
-- Com **armas diferentes em cada mão**, vale a lista da mão direita. Martelo na direita: todos os passos do martelo saem com ele (os combos do martelo são de uma mão só). Facão na direita e martelo na esquerda: a lista é a dos facões, e os passos da mão esquerda batem com o martelo (dano e velocidade dele).
+- (Armas diferentes em cada mão não existem mais desde a 0.20.43.)
 - **Lista básica** (`COMBOS.basica`): para armas novas sem família de combos; F (mãos se revezando) e S (golpe forte).
 - **Treino dos combos:** a missão tutorial **Combos dos facões** saiu na versão 0.20.40 (ver 8.1).
 - **Animações:** o corpo inteiro participa (passada, quadril, ombros, tronco torcendo e cabeça acompanhando). A mão que bate é a mão do passo. No espadão a mão esquerda segura o cabo.
@@ -579,12 +579,12 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 |---|---|---|---|---|---|
 | **Espinho de mandacaru** | planta | cactinho de 3 gomos | 1 | 1 a 2 | ingrediente: **+40 de vida máxima** [PROPOSTA] |
 | **Pimenta-de-cheiro** | erva | pé de pimenta (moita com pimentas vermelhas) | 1 | 1 a 2 | ingrediente: **+25% de velocidade** [PROPOSTA] |
-| **Engrenagem de moinho** | metal | engrenagem grande meio enterrada | 1 | 1 | forja: 2 no martelo-ferradura (versão 0.20.1) |
+| **Engrenagem de moinho** | metal | engrenagem grande meio enterrada | 1 | 1 | sem uso por enquanto (era do martelo-ferradura, que saiu na 0.20.43) |
 
   - Modelos (`js/modelosDosItens.js`): espinho = gomo de cacto com 3 espinhos claros; pimenta = gota vermelha com cabinho; engrenagem = roda de 8 dentes com o eixo de latão.
   - Ficam 4 de cada no mapa da Caatinga (13.1.4).
   - **Sucata também na Caatinga** (versão 0.20.37, decisão do dono): 8 montes de sucata no mapa da Caatinga (o mesmo ponto do Cerrado), para a missão de coletar sucata.
-  - **Ferradura em brasa** (parte da Mula-sem-cabeça, versão 0.20.1): ferradura de ferro em U, laranja brilhando. Forja o martelo-ferradura e entra nas melhorias dele.
+  - **Ferradura em brasa** (parte da Mula-sem-cabeça, versão 0.20.1): ferradura de ferro em U, laranja brilhando. Sem uso por enquanto: forjava o martelo-ferradura, que saiu na versão 0.20.43.
 - **Pena gigante** (Seriema gigante) e **Presa gigante** (Cachorro-do-mato gigante), versão 0.20.6: pena comprida parda com a ponta escura / dente grande e curvo num pedaço de gengiva. Ainda sem uso: vão virar armas e armaduras no futuro (decisão do dono).
 - Materiais dos outros biomas: [A DEFINIR]
 
@@ -625,15 +625,15 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **A dificuldade da missão define a raridade** do facão feito com aquele chefe. Sugestão: ★1–2 comum, ★3–4 incomum, ★5 rara [PROPOSTA]. Por enquanto só há missões ★, então todo facão forjado é **comum** (as partes ainda não guardam de que dificuldade vieram).
 
 ### 11.2 Armas forjadas (etapa 15; armas no lugar das mãos na 16.5; novos tipos na 16.8)
-- **Cada arma é uma só:** vai numa mão de cada vez (as de 2 mãos ocupam as duas). Para ter o mesmo facão nas duas mãos, o Ferreiro forja dois. Os dois **facões iniciais** existem sempre.
+- **Cada arma já traz as duas mãos** (versão 0.20.43): os pares (Facões duplos, Facões do Capelobo) põem um facão em cada mão; o Espadão ocupa as duas. Os **Facões duplos iniciais** existem sempre.
 - **Dano:** dano base × (1 + bônus da raridade + 10% por nível). Bônus: comum 0, incomum +20%, rara +40%.
 
 | Arma | Mãos | Dano base | Para forjar | Partes nas melhorias |
 |---|---|---|---|---|
-| Facão | 1 | 40 | (já vem) | só sucata |
-| Facão do Capelobo | 1 | 55 | 2 Garras do Capelobo | garra |
-| Martelo-ferradura | 1 | 62 (golpe 45% mais lento) | 2 Ferraduras em brasa + 2 engrenagens | ferradura em brasa |
+| Facões duplos | um em cada mão | 40 | (já vem) | só sucata |
+| Facões do Capelobo | um em cada mão | 55 | 2 Garras do Capelobo | garra |
 | Espadão | 2 | 70 | 6 sucatas | só sucata |
+- Versão 0.20.43 (decisão do dono): o **Facão do Capelobo virou o par Facões do Capelobo** (mesmo custo) e os facões soltos viraram os **Facões duplos**. Saves antigos (versão 16): os facões soltos viram um par de Facões duplos com o **maior nível** entre eles; os Facões do Capelobo soltos viram um par; o **martelo e os facões a mais são apagados, sem devolver materiais** (decisão do dono). A arma escolhida é a que estava na mão direita.
 
 - **Pistola de pederneira e Canhão-tacape: fora por enquanto** (versão 0.20.21, decisão do dono; ver 9.1). Custavam 4 e 8 sucatas.
 
@@ -643,9 +643,9 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Visual do Facão do Capelobo:** lâmina de osso mais larga e comprida, com a ponta curvada, três dentes de osso no dorso e cabo enrolado em pelo marrom.
 - **Tanques:** dentro dos tanques os personagens aparecem **sem os facões** (não atravessam o vidro). Os facões aparecem quando o personagem sai do tanque.
 - **No Ferreiro e no Baú de armas (ver 7):**
-  - **Armas novas:** mostra as armas para as quais o jogador tem pelo menos um dos materiais. Tocar mostra o dano, as mãos ("1 mão" ou "2 mãos") e o custo (com quanto o jogador tem de cada material); **Forjar** gasta os materiais e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar a arma no **Baú de armas**.
+  - **Armas novas:** mostra as armas para as quais o jogador tem pelo menos um dos materiais. Tocar mostra o dano, as mãos ("um em cada mão" ou "2 mãos") e o custo (com quanto o jogador tem de cada material); **Forjar** gasta os materiais e toca a cutscene (ver 7.1). Depois o Ferreiro lembra de pegar a arma no **Baú de armas**.
   - **Melhorias:** mostra as armas que ainda não estão no nível máximo e para as quais há pelo menos um material. Mostra o dano antes → depois e o custo.
-  - **Baú de armas** (na Tenda-laboratório): escolher **Mão direita** ou **Mão esquerda** e depois a arma na grade, com o dano, "2 mãos" quando for o caso; **✓** no que está na mão. Tocar equipa na hora e o **personagem mostra a arma** (ver 10.0; o menu some e volta depois). Tocar na arma que já está na mão não mostra nada. Se a arma estava na outra mão, as duas mãos trocam. Uma arma de 2 mãos ocupa as duas; ao trocar uma delas por uma arma de 1 mão, a outra mão pega um facão livre.
+  - **Baú de armas** (na Tenda-laboratório; versão 0.20.43, decisão do dono): **Escolher arma** mostra as armas na grade, com o dano; **✓** na escolhida. Tocar escolhe na hora e o **personagem mostra a arma** (ver 10.0; o menu some e volta depois). Tocar na que já está escolhida não mostra nada. **Inventário** mostra os itens guardados em grade (miniatura, nome e quantidade); tocar num item seleciona e aparece o botão **Excluir**, que pergunta "Excluir 2 Cogumelo de força? Não dá para desfazer." (**Sim, excluir** / **Cancelar**) e apaga a **pilha toda**.
 - **Save (versão 15):** `armas` (lista com id, tipo, raridade e nível; a `durabilidade` saiu na versão 14 do save), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 14 trocam cada pistola e canhão por um facão comum (mesmo id, nível até 7; quem estava com o canhão nas duas mãos fica com outra arma de 1 mão na esquerda); da 13 perdem o campo `durabilidade`; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
@@ -1033,5 +1033,5 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Inventário de partes de chefes e itens de coleta
 - Prato comido para a próxima missão (`efeitosDaProximaMissao`: os ids dos até 3 ingredientes). Save versão 10: as comidas antigas guardadas viraram o ingrediente principal delas (Carne assada e Ensopado → carne, Espetinho → fungo, Suco → erva).
 - NPCs liberados (`npcsLiberados`, ver 3.2). Save versão 8.
-- Armas forjadas (raridade e nível de melhoria de cada uma) e armas equipadas (mão direita e esquerda; a de 2 mãos nas duas). Save versão 14 (a versão 11 trouxe a durabilidade e a 14 tirou); na versão 10 a Costureira e o Armário de braços saíram da lista de NPCs liberados.
+- Armas forjadas (raridade e nível de melhoria de cada uma) e a **arma escolhida** (`armaEquipada`; até a 0.20.42 era uma por mão). Save versão 16 (a 16 trocou as mãos pela arma escolhida; a versão 11 trouxe a durabilidade e a 14 tirou); na versão 10 a Costureira e o Armário de braços saíram da lista de NPCs liberados.
 - Tutoriais (`tutoriais`: `{ vistos: [ids], pular }`, ver 5.4). Save versão 13: os saves antigos ficaram com `pular: true` (só os novos têm tutorial).

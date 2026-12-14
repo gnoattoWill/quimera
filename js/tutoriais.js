@@ -103,14 +103,14 @@ export const TUTORIAIS = [
   {
     id: 'bau', titulo: 'Trocar de arma',
     linhas: [
-      'No Baú de armas você escolhe a arma de cada mão.',
-      'Escolha a mão e depois toque na arma: ela vai para a mão na hora.',
-      'O número é o dano. Armas de 2 mãos ocupam as duas.',
+      'No Baú de armas você escolhe a arma: Facões duplos (um em cada mão) ou Espadão (2 mãos).',
+      'Toque em Escolher arma e depois na arma: ela vai para a mão na hora.',
+      'O número é o dano. Em Inventário você vê seus itens e pode excluir os que não quer.',
     ],
     passos: [
       { acao: 'abrirBau', texto: 'Na Tenda, toque no Baú de armas', vezes: 1 },
-      { acao: 'escolherMao', texto: 'Escolha uma mão', vezes: 1 },
-      { acao: 'trocarArma', texto: 'Toque numa arma para pôr na mão', vezes: 1 },
+      { acao: 'abrirEscolherArma', texto: 'Toque em Escolher arma', vezes: 1 },
+      { acao: 'trocarArma', texto: 'Toque numa arma para usar', vezes: 1 },
     ],
   },
   {

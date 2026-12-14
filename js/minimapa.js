@@ -27,7 +27,7 @@ const COR_DO_CHEFE = '#ffd23d';
 const COR_DO_JOGADOR = '#ffffff';
 
 // Quanto do mapa cabe na largura do minimapa (o mapa tem 128 m)
-export const METROS_VISIVEIS_NO_MINIMAPA = 48;
+export const METROS_VISIVEIS_NO_MINIMAPA = 64; // versão 0.20.43 (decisão do dono: um pouco menos de zoom); era 48
 
 // metrosVisiveis: metros na largura do canvas (zoom); sem ele, o mapa inteiro cabe na largura
 export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {

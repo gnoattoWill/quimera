@@ -12,7 +12,7 @@
 // O texto do balão aparece letra por letra; enquanto aparece, o NPC "fala" (gesticula).
 // Comer o prato e forjar um facão tocam uma cutscene (cutscenes.js, pela tela do HUB).
 
-import { obterSaveAtual, forjarArmaNova, melhorarArma, equiparArma, cozinharPrato, contarIngredientes } from './save.js';
+import { obterSaveAtual, forjarArmaNova, melhorarArma, equiparArma, cozinharPrato, contarIngredientes, excluirItemDoInventario } from './save.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos, descreverEfeitosEmPalavras } from './itens.js';
 import {
   TIPOS_DE_ARMA, RARIDADES, calcularDanoDaArma, calcularCustoDaMelhoria, escreverNomeDaArma, temMateriais, temAlgumMaterial,
@@ -54,8 +54,10 @@ const DADOS_DOS_NPCS = {
   bauDeArmas: {
     nome: 'Baú de armas',
     ehObjeto: true,
-    opcoes: [{ id: 'maoDireita', nome: 'Mão direita' }, { id: 'maoEsquerda', nome: 'Mão esquerda' }],
-    titulo: 'Baú de armas: escolha a mão para trocar a arma.',
+    // Versão 0.20.43 (decisão do dono): sem mão direita e esquerda; a arma já diz o que vai em
+    // cada mão. Inventário: os itens em grade, com o botão Excluir.
+    opcoes: [{ id: 'escolherArma', nome: 'Escolher arma' }, { id: 'inventario', nome: 'Inventário' }],
+    titulo: 'Baú de armas: escolha a arma ou veja o inventário.',
   },
   quadroDeMissoes: {
     nome: 'Quadro de missões',
@@ -214,12 +216,12 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   // Cada opção também é um passo dos tutoriais dos NPCs (tutoriais.js, versão 0.20.36)
   function abrirOpcao(idDaOpcao) {
     if (idDaOpcao === 'armasNovas' || idDaOpcao === 'melhorias') registrarAcaoDoTutorial('abrirForja');
-    else if (idDaOpcao === 'maoDireita' || idDaOpcao === 'maoEsquerda') registrarAcaoDoTutorial('escolherMao');
+    else if (idDaOpcao === 'escolherArma') registrarAcaoDoTutorial('abrirEscolherArma');
     else if (idDaOpcao === 'cozinhar') registrarAcaoDoTutorial('montarPrato');
     if (idDaOpcao === 'armasNovas') mostrarArmasNovas();
     else if (idDaOpcao === 'melhorias') mostrarMelhorias();
-    else if (idDaOpcao === 'maoDireita') mostrarTrocaDeArma('direita');
-    else if (idDaOpcao === 'maoEsquerda') mostrarTrocaDeArma('esquerda');
+    else if (idDaOpcao === 'escolherArma') mostrarEscolhaDeArma();
+    else if (idDaOpcao === 'inventario') mostrarInventario();
     else if (idDaOpcao === 'cozinhar') {
       pratoMontado.length = 0;
       mostrarPrato();
@@ -274,7 +276,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
       const podeForjar = temMateriais(inventario, tipo.custoParaCriar);
       return {
         imagem: obterMiniaturaDaArma(idDoTipo), icone: tipo.icone, nome: tipo.nome,
-        detalhe: podeForjar ? 'dano ' + tipo.danoBase + (tipo.maos === 2 ? ' · 2 mãos' : '') : 'faltam materiais', estaApagada: !podeForjar,
+        detalhe: podeForjar ? 'dano ' + tipo.danoBase : 'faltam materiais', estaApagada: !podeForjar,
         estaSelecionada: idDoTipo === idSelecionado, aoTocar: () => mostrarArmasNovas(idDoTipo),
       };
     });
@@ -293,7 +295,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
         esconderParaACutscene();
         aoForjarArma(arma, () => {
           listaDoNpc.hidden = false;
-          mostrarArmasNovas(null, 'Pronto! ' + tipo.nome + ' novinho! Pegue no Baú de armas, perto dos tanques.');
+          mostrarArmasNovas(null, 'Pronto! ' + tipo.nome + ' saindo da forja! Escolha no Baú de armas, perto dos tanques.');
         });
       }, podeForjar ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
       fala = fala || descricao;
@@ -347,49 +349,79 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     falar(fala || PERGUNTA_DA_MELHORIA);
   }
 
-  // " (dir.)", " (esq.)" ou " (2 mãos)" se a arma está na mão
+  // " (escolhida)" se é a arma que o jogador está usando
   function escreverOndeEsta(arma) {
-    const save = obterSaveAtual();
-    if (save.armaDireita === arma.id && save.armaEsquerda === arma.id) return ' (2 mãos)';
-    if (save.armaDireita === arma.id) return ' (dir.)';
-    if (save.armaEsquerda === arma.id) return ' (esq.)';
-    return '';
+    return obterSaveAtual().armaEquipada === arma.id ? ' (escolhida)' : '';
   }
 
-  // ---------- Baú de armas: equipar (qual arma vai em cada mão) ----------
+  // ---------- Baú de armas: escolher a arma e ver o inventário ----------
 
-  // Grade com todas as armas; a da mão fica marcada. Tocar equipa na hora (o personagem muda).
-  // Arma de 2 mãos ocupa as duas mãos (save.js equiparArma cuida disso).
-  function mostrarTrocaDeArma(lado, fala = null) {
+  // Grade com todas as armas; a escolhida fica marcada. Tocar escolhe na hora (o personagem
+  // muda e mostra a arma nova).
+  function mostrarEscolhaDeArma(fala = null) {
     const save = obterSaveAtual();
-    const idNaMao = lado === 'direita' ? save.armaDireita : save.armaEsquerda;
-    const nomeDaMao = lado; // 'direita' ou 'esquerda'
     const celulas = save.armas.map((arma) => {
-      const estaNaMao = arma.id === idNaMao;
+      const estaEscolhida = arma.id === save.armaEquipada;
       return {
-        imagem: obterMiniaturaDaArma(arma.tipo), icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: (estaNaMao ? '✓ ' : '') + escreverNomeDaArma(arma) + (estaNaMao ? '' : escreverOndeEsta(arma)),
-        detalhe: 'dano ' + calcularDanoDaArma(arma) + (TIPOS_DE_ARMA[arma.tipo].maos === 2 ? ' · 2 mãos' : ''), estaMarcada: estaNaMao, arma,
+        imagem: obterMiniaturaDaArma(arma.tipo), icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: (estaEscolhida ? '✓ ' : '') + escreverNomeDaArma(arma),
+        detalhe: 'dano ' + calcularDanoDaArma(arma), estaMarcada: estaEscolhida, arma,
         aoTocar: () => {
-          equiparArma(lado, arma.id);
+          equiparArma(arma.id);
           aoTrocarArmas();
           registrarAcaoDoTutorial('trocarArma');
-          const ehDeDuasMaos = TIPOS_DE_ARMA[arma.tipo].maos === 2;
-          const fala = escreverNomeDaArma(arma) + (ehDeDuasMaos ? ' nas duas mãos.' : ' na mão ' + nomeDaMao + '.');
-          if (estaNaMao) {
-            mostrarTrocaDeArma(lado, fala);
+          const fala = escreverNomeDaArma(arma) + ' na mão.';
+          if (estaEscolhida) {
+            mostrarEscolhaDeArma(fala);
             return;
           }
           // Arma nova na mão: o personagem mostra a arma e o menu volta depois
           esconderParaACutscene();
           aoMostrarArma(arma, () => {
             listaDoNpc.hidden = false;
-            mostrarTrocaDeArma(lado, fala);
+            mostrarEscolhaDeArma(fala);
           });
         },
       };
     });
     mostrarGrade(celulas, null, voltarAoMenu);
-    falar(fala || 'Qual arma vai na mão ' + nomeDaMao + '? O número é o dano.');
+    falar(fala || 'Qual arma você vai usar? O número é o dano.');
+  }
+
+  // Inventário em grade (versão 0.20.43, decisão do dono): tocar num item seleciona; o botão
+  // Excluir (em cima) pergunta antes e apaga a pilha toda.
+  function mostrarInventario(idSelecionado = null, fala = null) {
+    const inventario = obterSaveAtual().inventario;
+    const itens = Object.entries(inventario).filter(([, quantidade]) => quantidade > 0);
+    if (itens.length === 0) {
+      mostrarSubmenu([], fala || 'O inventário está vazio.');
+      return;
+    }
+    const celulas = itens.map(([idDoItem, quantidade]) => ({
+      imagem: obterMiniaturaDoItem(idDoItem), icone: '📦', nome: NOMES_DOS_ITENS[idDoItem] || idDoItem,
+      detalhe: '×' + quantidade, estaSelecionada: idDoItem === idSelecionado,
+      aoTocar: () => mostrarInventario(idDoItem),
+    }));
+    let botaoDeAcao = null;
+    if (idSelecionado && inventario[idSelecionado] > 0) {
+      botaoDeAcao = criarBotao('Excluir', () => perguntarSeExclui(idSelecionado), ' botaoDeAcao');
+      fala = fala || (NOMES_DOS_ITENS[idSelecionado] || idSelecionado) + ': ' + inventario[idSelecionado] + '.';
+    }
+    mostrarGrade(celulas, botaoDeAcao, voltarAoMenu);
+    falar(fala || 'Seu inventário. Toque num item para excluir.');
+  }
+
+  // Confirmação antes de apagar a pilha toda (não dá para desfazer)
+  function perguntarSeExclui(idDoItem) {
+    const quantidade = obterSaveAtual().inventario[idDoItem] || 0;
+    const nome = NOMES_DOS_ITENS[idDoItem] || idDoItem;
+    listaDoNpc.replaceChildren(
+      criarBotao('Sim, excluir', () => {
+        excluirItemDoInventario(idDoItem);
+        mostrarInventario(null, quantidade + ' ' + nome + ' excluído.');
+      }, ' botaoDeAcao'),
+      criarBotao('Cancelar', () => mostrarInventario(idDoItem)),
+    );
+    falar('Excluir ' + quantidade + ' ' + nome + '? Não dá para desfazer.');
   }
 
   // ---------- Cozinheiro: montar o prato e comer (GDD 10.2) ----------

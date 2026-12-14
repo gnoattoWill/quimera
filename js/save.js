@@ -2,7 +2,7 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 15, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 16, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
 import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES } from './itens.js';
@@ -10,7 +10,7 @@ import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLibe
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 15;
+const VERSAO_ATUAL_DO_SAVE = 16;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
@@ -107,17 +107,14 @@ function trocarNomes(objeto, nomesNovos) {
   return resultado;
 }
 
-// Armas (GDD 11): lista de armas e qual está em cada mão (arma de 2 mãos: a mesma nas duas).
-// Cada arma: { id, tipo, raridade, nivel } (ver armas.js). Os dois facões iniciais existem sempre.
+// Armas (GDD 11): lista de armas e a arma escolhida (versão 0.20.43, decisão do dono: sem mão
+// direita e esquerda; a arma já diz o que vai em cada mão). Cada arma: { id, tipo, raridade,
+// nivel } (ver armas.js). Os Facões duplos iniciais existem sempre.
 function criarArmasIniciais() {
   return {
-    armas: [
-      { id: 1, tipo: 'facao', raridade: 'comum', nivel: 0 },
-      { id: 2, tipo: 'facao', raridade: 'comum', nivel: 0 },
-    ],
-    armaDireita: 1,
-    armaEsquerda: 2,
-    proximoIdDeArma: 3,
+    armas: [{ id: 1, tipo: 'facoesDuplos', raridade: 'comum', nivel: 0 }],
+    armaEquipada: 1,
+    proximoIdDeArma: 2,
   };
 }
 
@@ -288,8 +285,46 @@ function migrarSave(dados) {
     }
     dados.versao = 15;
   }
+  // Versão 15 -> 16 (versão 0.20.43, decisão do dono): sem mão direita e esquerda. Os facões
+  // soltos viram UM par de Facões duplos (com o maior nível entre eles); os Facões do Capelobo
+  // soltos viram UM par de Facões do Capelobo; o martelo some. O resto é apagado, sem devolver
+  // materiais (decisão do dono). A arma escolhida é a que estava na mão direita.
+  if (dados.versao < 16) {
+    for (const personagem of dados.tanques) {
+      if (personagem) migrarArmasParaPares(personagem);
+    }
+    dados.versao = 16;
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
+}
+
+function migrarArmasParaPares(personagem) {
+  const armasAntigas = personagem.armas || [];
+  const armaDaDireita = armasAntigas.find((arma) => arma.id === personagem.armaDireita);
+  // Ids novos para os pares (maiores que todos os antigos: o espadão guarda o id dele)
+  let proximoId = Math.max(personagem.proximoIdDeArma || 1, ...armasAntigas.map((arma) => arma.id + 1));
+  const armas = [];
+  let armaEquipada = null;
+  // Um par por tipo antigo de facão; nível = o maior entre os facões desse tipo
+  for (const [tipoAntigo, tipoDoPar] of [['facao', 'facoesDuplos'], ['facaoDoCapelobo', 'facoesDoCapelobo']]) {
+    const soltos = armasAntigas.filter((arma) => arma.tipo === tipoAntigo);
+    if (soltos.length === 0 && tipoDoPar !== 'facoesDuplos') continue;
+    const par = { id: proximoId, tipo: tipoDoPar, raridade: 'comum', nivel: Math.max(0, ...soltos.map((arma) => arma.nivel || 0)) };
+    proximoId += 1;
+    armas.push(par);
+    if (armaDaDireita?.tipo === tipoAntigo) armaEquipada = par.id;
+  }
+  for (const arma of armasAntigas) {
+    if (arma.tipo !== 'espadao') continue;
+    armas.push(arma);
+    if (armaDaDireita === arma) armaEquipada = arma.id;
+  }
+  personagem.armas = armas;
+  personagem.armaEquipada = armaEquipada ?? armas[0].id;
+  personagem.proximoIdDeArma = Math.max(proximoId, ...armas.map((arma) => arma.id + 1));
+  delete personagem.armaDireita;
+  delete personagem.armaEsquerda;
 }
 
 export function salvarAgora() {
@@ -330,12 +365,21 @@ function darUmaArmaDeCadaTipo(personagem) {
   if (!personagem) return;
   let ganhouAlguma = false;
   for (const tipo of Object.keys(TIPOS_DE_ARMA)) {
+    if (TIPOS_DE_ARMA[tipo].soNaMao) continue; // só existe dentro de um par
     if (personagem.armas.some((arma) => arma.tipo === tipo)) continue;
     personagem.armas.push({ id: personagem.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0 });
     personagem.proximoIdDeArma += 1;
     ganhouAlguma = true;
   }
   if (ganhouAlguma) salvarAgora();
+}
+
+// Apaga a pilha toda de um item do inventário (Baú de armas → Inventário → Excluir)
+export function excluirItemDoInventario(idDoItem) {
+  const saveAtual = obterSaveAtual();
+  if (!saveAtual || !(idDoItem in saveAtual.inventario)) return;
+  saveAtual.inventario[idDoItem] = 0;
+  salvarAgora();
 }
 
 // Guarda no inventário o que foi coletado numa missão (ex.: { carne: 2 }) e salva
@@ -362,10 +406,15 @@ export function obterArmaPeloId(idDaArma, save = obterSaveAtual()) {
   return save?.armas.find((arma) => arma.id === idDaArma) || null;
 }
 
-// { direita: arma, esquerda: arma } do save atual (ou de outro save)
+// { direita, esquerda }: o que vai em cada mão, a partir da arma escolhida. Par (Facões
+// duplos): um facão em cada mão (dois objetos, cada um com o tipo da mão e o nível do par).
+// Arma de 2 mãos: o MESMO objeto nas duas (é assim que o modelo e o combate reconhecem).
 export function obterArmasEquipadas(save = obterSaveAtual()) {
   if (!save) return null;
-  return { direita: obterArmaPeloId(save.armaDireita, save), esquerda: obterArmaPeloId(save.armaEsquerda, save) };
+  const arma = obterArmaPeloId(save.armaEquipada, save) || save.armas[0];
+  const tipoEmCadaMao = TIPOS_DE_ARMA[arma.tipo].tipoEmCadaMao;
+  if (!tipoEmCadaMao) return { direita: arma, esquerda: arma };
+  return { direita: { ...arma, tipo: tipoEmCadaMao }, esquerda: { ...arma, tipo: tipoEmCadaMao } };
 }
 
 function gastarMateriais(inventario, custo) {
@@ -398,29 +447,11 @@ export function melhorarArma(idDaArma) {
   return true;
 }
 
-const ehDeDuasMaos = (arma) => TIPOS_DE_ARMA[arma.tipo].maos === 2;
-
-// Põe a arma numa mão. Cada arma é uma só:
-// - arma de 2 mãos ocupa as duas;
-// - arma de 1 mão que estava na outra mão: as duas mãos trocam;
-// - tirar uma arma de 2 mãos: a outra mão pega uma arma de 1 mão livre (os facões iniciais existem sempre).
-export function equiparArma(lado, idDaArma) {
+// Escolhe a arma (Baú de armas): ela já diz o que vai em cada mão
+export function equiparArma(idDaArma) {
   const saveAtual = obterSaveAtual();
-  const arma = obterArmaPeloId(idDaArma);
-  if (!saveAtual || !arma) return;
-  const campo = lado === 'direita' ? 'armaDireita' : 'armaEsquerda';
-  const campoDoOutroLado = lado === 'direita' ? 'armaEsquerda' : 'armaDireita';
-  if (ehDeDuasMaos(arma)) {
-    saveAtual.armaDireita = idDaArma;
-    saveAtual.armaEsquerda = idDaArma;
-  } else if (saveAtual.armaDireita === saveAtual.armaEsquerda) {
-    saveAtual[campo] = idDaArma;
-    const livre = saveAtual.armas.find((outra) => outra.id !== idDaArma && !ehDeDuasMaos(outra));
-    saveAtual[campoDoOutroLado] = livre.id;
-  } else {
-    if (saveAtual[campoDoOutroLado] === idDaArma) saveAtual[campoDoOutroLado] = saveAtual[campo];
-    saveAtual[campo] = idDaArma;
-  }
+  if (!saveAtual || !obterArmaPeloId(idDaArma)) return;
+  saveAtual.armaEquipada = idDaArma;
   salvarAgora();
 }
 
