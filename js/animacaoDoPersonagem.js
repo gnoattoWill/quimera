@@ -677,54 +677,6 @@ export function aplicarPoseDeMergulho(partes, levantada, batida) {
   segurarComAsDuasMaos(partes);
 }
 
-// Ataque pesado (segurar o toque): agacha com a arma lá embaixo e para trás, e sobe varrendo de
-// baixo para cima com o corpo inteiro, terminando esticado com a arma lá no alto (desde a
-// versão 0.20.15 não lança mais o personagem para o ar).
-// - recuo (0 a 1): agachado, braço da arma baixo e para trás, tronco dobrado e torcido;
-// - extensao (0 a 1): esticado para cima, braço da arma lá no alto, pernas estendidas.
-// lado: mão que bate; duasMaos: espadão (a outra mão segura o cabo).
-function aplicarPoseDeGolpePesado(partes, lado, recuo, extensao, duasMaos = false) {
-  if (!partes || (recuo <= 0 && extensao <= 0)) return;
-  const ehDireita = lado === 'direita';
-  const sinal = ehDireita ? -1 : 1;
-  const ombroQueBate = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
-  const cotoveloQueBate = ehDireita ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
-  const ombroDoOutroLado = ehDireita ? partes.ombroEsquerdo : partes.ombroDireito;
-  const cotoveloDoOutroLado = ehDireita ? partes.cotoveloEsquerdo : partes.cotoveloDireito;
-  if (recuo > 0) {
-    misturar(ombroQueBate.rotation, 'x', 0.7, recuo); // arma lá embaixo, para trás
-    misturar(ombroQueBate.rotation, 'z', sinal * 0.35, recuo);
-    misturar(cotoveloQueBate.rotation, 'x', -0.25, recuo);
-    misturar(ombroDoOutroLado.rotation, 'x', duasMaos ? 0.5 : -0.9, recuo);
-    misturar(cotoveloDoOutroLado.rotation, 'x', -0.9, recuo);
-    misturar(partes.tronco.rotation, 'x', 0.55, recuo); // dobrado para a frente
-    misturar(partes.tronco.rotation, 'y', sinal * 0.5, recuo); // torcido para o lado da arma
-    misturar(partes.cabeca.rotation, 'x', -0.35, recuo);
-    misturar(partes.cabeca.rotation, 'y', -sinal * 0.4, recuo);
-    somarPoseAgachado(partes, 0.6 * recuo);
-  }
-  if (extensao > 0) {
-    misturar(ombroQueBate.rotation, 'x', -2.85, extensao); // arma lá no alto
-    misturar(ombroQueBate.rotation, 'z', -sinal * 0.15, extensao);
-    misturar(cotoveloQueBate.rotation, 'x', -0.2, extensao);
-    misturar(ombroDoOutroLado.rotation, 'x', duasMaos ? -2.7 : -0.3, extensao);
-    misturar(ombroDoOutroLado.rotation, 'z', -sinal * (duasMaos ? 0.2 : -0.9), extensao); // abre para equilibrar
-    misturar(cotoveloDoOutroLado.rotation, 'x', -0.5, extensao);
-    misturar(partes.tronco.rotation, 'x', -0.3, extensao); // arqueado para trás
-    misturar(partes.tronco.rotation, 'y', -sinal * 0.35, extensao);
-    misturar(partes.cabeca.rotation, 'x', -0.4, extensao); // olhando para cima
-    misturar(partes.cabeca.rotation, 'y', 0, extensao);
-    misturar(partes.pernaDireita.rotation, 'x', 0.15, extensao); // pernas esticadas, pés apontando
-    misturar(partes.pernaEsquerda.rotation, 'x', -0.35, extensao);
-    misturar(partes.joelhoDireito.rotation, 'x', 0.15, extensao);
-    misturar(partes.joelhoEsquerdo.rotation, 'x', 0.6, extensao);
-    misturar(partes.tornozeloDireito.rotation, 'x', 0.4, extensao);
-    misturar(partes.tornozeloEsquerdo.rotation, 'x', 0.4, extensao);
-  }
-  limitarDobraDosCotovelos(partes);
-  segurarComAsDuasMaos(partes);
-}
-
 // Corte horizontal (facão no 3º F; espadão nas próximas etapas): o braço abre para o lado, na altura do ombro, e varre na frente
 // do corpo até o outro lado, com o tronco girando junto. Parâmetros como no corte diagonal.
 function aplicarPoseDeCorteHorizontal(partes, lado, recuo, extensao, forca = 0, duasMaos = false) {
@@ -818,68 +770,6 @@ function aplicarPoseDeCorteEmX(partes, recuo, extensao) {
   }
 }
 
-// Estocada dupla (F S): as duas mãos recuam até a cintura e avançam retas com um passo largo
-function aplicarPoseDeEstocadaDupla(partes, recuo, extensao) {
-  if (recuo > 0) {
-    for (const lado of ['direita', 'esquerda']) moverBraco(partes, lado, 0.4, 0.2, -1.5, recuo); // mãos na cintura
-    misturar(partes.tronco.rotation, 'x', -0.05, recuo);
-    misturar(partes.tronco.rotation, 'y', 0, recuo);
-    misturar(partes.tronco.rotation, 'z', 0, recuo);
-    misturar(partes.cabeca.rotation, 'y', 0, recuo);
-    somarPoseAgachado(partes, 0.35 * recuo); // junta força nas pernas
-  }
-  if (extensao > 0) {
-    for (const lado of ['direita', 'esquerda']) moverBraco(partes, lado, -1.5, -0.1, -0.05, extensao); // braços retos à frente
-    misturar(partes.tronco.rotation, 'x', 0.3, extensao); // o corpo empurra as pontas
-    misturar(partes.tronco.rotation, 'y', 0, extensao);
-    misturar(partes.cabeca.rotation, 'x', -0.15, extensao);
-    darPassada(partes, 1.2, 0.15, extensao);
-  }
-}
-
-// Pião (final do F F S): agacha torcido com os braços cruzados e gira 360° com os braços abertos.
-// progresso (0 a 1) é quanto do giro já foi; o quadril leva o corpo todo junto.
-function aplicarPoseDePiao(partes, recuo, extensao, progresso) {
-  if (recuo > 0) {
-    for (const lado of ['direita', 'esquerda']) moverBraco(partes, lado, -1.3, -0.5, -1.4, recuo); // braços cruzados
-    misturar(partes.tronco.rotation, 'y', 0.9, recuo); // torcido, como uma mola
-    misturar(partes.tronco.rotation, 'x', 0.15, recuo);
-    misturar(partes.quadril.rotation, 'y', -0.4, recuo);
-    misturar(partes.cabeca.rotation, 'y', -0.6, recuo);
-    somarPoseAgachado(partes, 0.45 * recuo);
-  }
-  if (extensao > 0) {
-    for (const lado of ['direita', 'esquerda']) moverBraco(partes, lado, -1.45, 1.25, -0.1, extensao); // braços abertos
-    misturar(partes.tronco.rotation, 'y', 0, extensao);
-    misturar(partes.tronco.rotation, 'x', 0.1, extensao);
-    misturar(partes.cabeca.rotation, 'y', 0, extensao);
-    somarPoseAgachado(partes, 0.25 * extensao);
-  }
-  // O giro: sai devagar, acelera e freia no fim (2π = de volta de frente)
-  const giro = progresso * progresso * (3 - 2 * progresso);
-  partes.quadril.rotation.y += Math.PI * 2 * giro;
-}
-
-// Descida dupla (final do S S): depois do forte, as duas lâminas vão para trás da cabeça e
-// descem juntas de cima para baixo, com o tronco dobrando e o quadril baixando
-function aplicarPoseDeDescidaDupla(partes, recuo, extensao) {
-  if (recuo > 0) {
-    for (const lado of ['direita', 'esquerda']) moverBraco(partes, lado, -2.9, 0.15, -1.3, recuo); // atrás da cabeça
-    misturar(partes.tronco.rotation, 'x', -0.25, recuo);
-    misturar(partes.tronco.rotation, 'y', 0, recuo);
-    misturar(partes.tronco.rotation, 'z', 0, recuo);
-    misturar(partes.cabeca.rotation, 'x', -0.15, recuo);
-    darPassada(partes, 0.3, 0, recuo);
-  }
-  if (extensao > 0) {
-    for (const lado of ['direita', 'esquerda']) moverBraco(partes, lado, -0.75, -0.12, -0.25, extensao); // desceram na frente
-    misturar(partes.tronco.rotation, 'x', 0.55, extensao);
-    misturar(partes.tronco.rotation, 'y', 0, extensao);
-    misturar(partes.cabeca.rotation, 'x', -0.3, extensao);
-    darPassada(partes, 1, 0.16, extensao);
-  }
-}
-
 // Giro de 360° do espadão (final do F F F): o espadão vai para trás do lado esquerdo, o corpo
 // torce como uma mola e solta numa volta inteira com a lâmina reta para fora. Só o braço
 // direito é posto aqui; a mão esquerda vai ao cabo depois (segurarComAsDuasMaos).
@@ -903,27 +793,6 @@ function aplicarPoseDeGiroDoEspadao(partes, recuo, extensao, progresso) {
   partes.quadril.rotation.y += Math.PI * 2 * giro;
 }
 
-// Corte vertical (espadão, final do S S; e a Queda de lâmina no ar): ergue o espadão bem alto
-// atrás da cabeça, arqueando, e desce reto até cravar no chão, dobrando o tronco e agachando
-function aplicarPoseDeCorteVertical(partes, recuo, extensao) {
-  if (recuo > 0) {
-    moverBraco(partes, 'direita', -3.0, 0.1, -1.2, recuo); // atrás da cabeça
-    misturar(partes.tronco.rotation, 'x', -0.3, recuo);
-    misturar(partes.tronco.rotation, 'y', 0.15, recuo);
-    misturar(partes.tronco.rotation, 'z', 0, recuo);
-    misturar(partes.cabeca.rotation, 'x', -0.2, recuo);
-    darPassada(partes, 0.4, 0, recuo);
-  }
-  if (extensao > 0) {
-    moverBraco(partes, 'direita', -0.55, 0.05, -0.1, extensao); // lâmina lá embaixo, no chão
-    misturar(partes.tronco.rotation, 'x', 0.75, extensao);
-    misturar(partes.tronco.rotation, 'y', 0, extensao);
-    misturar(partes.cabeca.rotation, 'x', -0.45, extensao); // a cabeça levanta para ver o alvo
-    darPassada(partes, 1.1, 0.12, extensao);
-    somarPoseAgachado(partes, 0.4 * extensao);
-  }
-}
-
 // Pernas encolhidas no ar (giro e cruz descendente): coxas para a frente e joelhos dobrados
 function encolherPernas(partes, quanto, peso) {
   for (const perna of [partes.pernaEsquerda, partes.pernaDireita]) misturar(perna.rotation, 'x', -0.9 * quanto, peso);
@@ -939,15 +808,25 @@ function aplicarPoseDeGiroNoAr(partes, lado, recuo, extensao, progresso) {
   partes.quadril.rotation.y += Math.PI * 2 * giro;
 }
 
-// Cruz descendente (F S no ar): as duas lâminas sobem bem alto com as pernas encolhidas e
-// descem cruzando em X enquanto o corpo cai; as pernas esticam para o pouso
-function aplicarPoseDeCruzDescendente(partes, recuo, extensao) {
-  aplicarPoseDeCorteEmX(partes, recuo, extensao);
+// Lançador (versão 0.20.44): agachado, com a lâmina lá embaixo e atrás, sobe cortando de
+// baixo para cima até o alto, esticando o corpo (o inimigo e o jogador sobem logo depois)
+function aplicarPoseDeCorteParaCima(partes, recuo, extensao) {
   if (recuo > 0) {
-    for (const lado of ['direita', 'esquerda']) moverBraco(partes, lado, -2.8, 0.45, -1.0, recuo); // bem no alto
-    encolherPernas(partes, 1, recuo);
+    moverBraco(partes, 'direita', 0.7, 0.35, -0.5, recuo); // lâmina embaixo, para trás
+    misturar(partes.tronco.rotation, 'x', 0.45, recuo);
+    misturar(partes.tronco.rotation, 'y', 0.35, recuo);
+    misturar(partes.tronco.rotation, 'z', 0, recuo);
+    misturar(partes.cabeca.rotation, 'x', -0.3, recuo);
+    darPassada(partes, 0.7, 0.1, recuo);
+    somarPoseAgachado(partes, 0.5 * recuo);
   }
-  if (extensao > 0) encolherPernas(partes, 0.25, extensao); // quase esticadas para pousar
+  if (extensao > 0) {
+    moverBraco(partes, 'direita', -2.9, 0.15, -0.3, extensao); // lâmina lá no alto
+    misturar(partes.tronco.rotation, 'x', -0.35, extensao);
+    misturar(partes.tronco.rotation, 'y', -0.1, extensao);
+    misturar(partes.cabeca.rotation, 'x', -0.35, extensao); // olha o inimigo subindo
+    darPassada(partes, 0.5, 0, extensao);
+  }
 }
 
 // Pose de um passo do combo pelo nome da animação (tabela COMBOS em armas.js).
@@ -955,15 +834,10 @@ function aplicarPoseDeCruzDescendente(partes, recuo, extensao) {
 const POSES_DO_COMBO = {
   corteDiagonal: (partes, lado, recuo, extensao, progresso, duasMaos) => aplicarPoseDeGolpe(partes, lado, recuo, extensao, duasMaos ? 0.6 : 0, duasMaos),
   corteHorizontal: (partes, lado, recuo, extensao, progresso, duasMaos) => aplicarPoseDeCorteHorizontal(partes, lado, recuo, extensao, duasMaos ? 0.6 : 0.3, duasMaos),
-  golpeForte: (partes, lado, recuo, extensao, progresso, duasMaos) => aplicarPoseDeGolpePesado(partes, lado, recuo, extensao, duasMaos),
   corteEmX: (partes, lado, recuo, extensao) => aplicarPoseDeCorteEmX(partes, recuo, extensao),
-  estocadaDupla: (partes, lado, recuo, extensao) => aplicarPoseDeEstocadaDupla(partes, recuo, extensao),
-  piao: (partes, lado, recuo, extensao, progresso) => aplicarPoseDePiao(partes, recuo, extensao, progresso),
-  descidaDupla: (partes, lado, recuo, extensao) => aplicarPoseDeDescidaDupla(partes, recuo, extensao),
   giroNoAr: (partes, lado, recuo, extensao, progresso) => aplicarPoseDeGiroNoAr(partes, lado, recuo, extensao, progresso),
-  cruzDescendente: (partes, lado, recuo, extensao) => aplicarPoseDeCruzDescendente(partes, recuo, extensao),
   giroDoEspadao: (partes, lado, recuo, extensao, progresso) => aplicarPoseDeGiroDoEspadao(partes, recuo, extensao, progresso),
-  corteVertical: (partes, lado, recuo, extensao) => aplicarPoseDeCorteVertical(partes, recuo, extensao),
+  corteParaCima: (partes, lado, recuo, extensao) => aplicarPoseDeCorteParaCima(partes, recuo, extensao),
 };
 export function aplicarPoseDoCombo(partes, animacao, lado, recuo, extensao, progresso, duasMaos = false) {
   if (!partes) return;

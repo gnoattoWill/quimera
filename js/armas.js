@@ -68,9 +68,10 @@ export const TIPOS_DE_ARMA = {
 };
 
 // ---------- Combos (versão 0.20.22, decisão do dono; GDD 9.2) ----------
-// F = toque (golpe fraco), S = segurar (golpe forte). O combo é a ordem de F e S: cada linha é
-// um passo, achado pela sequência inteira até ele (ex.: 'FFS'). Uma entrada que não continua
-// nenhuma linha começa um combo novo com ela. Depois de um FINAL o combo volta ao começo.
+// F = toque. L = lançador (deslizar para baixo e logo para cima, no chão; versão 0.20.44).
+// Segurar não ataca mais (versão 0.20.44, decisão do dono). Cada linha é um passo, achado pela
+// sequência inteira até ele (ex.: 'FFF'). Uma entrada que não continua nenhuma linha começa um
+// combo novo com ela. Depois de um FINAL o combo volta ao começo.
 // Quem manda é a arma da mão DIREITA (decisão do dono); nos passos da mão esquerda, ela bate
 // com o dano e a velocidade da própria arma. Os golpes com as duas mãos usam o dano da direita.
 //
@@ -88,11 +89,14 @@ export const TIPOS_DE_ARMA = {
 //   instante do golpe até pousar, e o dano sai no pouso;
 // - viraMergulho (só no ar): depois do dano, vira o mergulho na hora (com a batida no chão);
 // - poseSegurada: segundos parado na pose do golpe (sem ela: 0,22 no FINAL, 0,03 nos outros);
-// - ondaNoChao: no instante do golpe sai a onda de poeira no chão (a mesma do mergulho).
+// - ondaNoChao: no instante do golpe sai a onda de poeira no chão (a mesma do mergulho);
+// - lancaParaCima: o lançador; os mobs atingidos sobem e o jogador sobe junto (combate.js).
 // Armas lentas (lentidaoDoGolpe) esticam todos os tempos do passo.
-const PASSO_DO_GOLPE_FORTE = {
-  sequencia: 'S', nome: 'Golpe forte', animacao: 'golpeForte', mao: 'daVez', multiplicador: 1.3,
-  preparo: 0.2, golpe: 0.32, duracao: 0.6, alcance: 1.6, avanco: 0.4, area: 'leque', pausa: 0.06, tremor: 0.12,
+// Lançador (versão 0.20.44, decisão do dono): corte de baixo para cima que joga os mobs para o
+// alto (chefes e gigantes levam o dano, mas não sobem); o jogador sobe junto e segue no ar
+const PASSO_DO_LANCADOR = {
+  sequencia: 'L', nome: 'Lançador', animacao: 'corteParaCima', mao: 'direita', multiplicador: 1.2, lancaParaCima: true,
+  preparo: 0.1, golpe: 0.18, duracao: 0.42, alcance: 1.6, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.1,
 };
 export const COMBOS = {
   facao: {
@@ -105,16 +109,9 @@ export const COMBOS = {
         preparo: 0.09, golpe: 0.16, duracao: 0.32, alcance: 1.45, avanco: 0.35, area: 'leque', pausa: 0.06, tremor: 0.06 },
       { sequencia: 'FFFF', nome: 'Corte em X', animacao: 'corteEmX', mao: 'duas', multiplicador: 2, ehFinal: true,
         preparo: 0.22, golpe: 0.32, duracao: 0.85, alcance: 1.5, avanco: 0.45, area: 'leque', pausa: 0.12, tremor: 0.18 },
-      { sequencia: 'FS', nome: 'Estocada dupla', animacao: 'estocadaDupla', mao: 'duas', multiplicador: 1.6,
-        preparo: 0.14, golpe: 0.24, duracao: 0.5, alcance: 1.8, avanco: 0.8, area: 'leque', pausa: 0.08, tremor: 0.1 },
-      { sequencia: 'FFS', nome: 'Pião', animacao: 'piao', mao: 'duas', multiplicador: 1.5, ehFinal: true,
-        preparo: 0.2, golpe: 0.46, duracao: 0.9, alcance: 1.7, avanco: 0.2, area: 'volta', pausa: 0.12, tremor: 0.16 },
-      { ...PASSO_DO_GOLPE_FORTE, mao: 'direita' },
-      { sequencia: 'SS', nome: 'Descida dupla', animacao: 'descidaDupla', mao: 'duas', multiplicador: 2, ehFinal: true,
-        preparo: 0.22, golpe: 0.34, duracao: 0.85, alcance: 1.6, avanco: 0.4, area: 'leque', pausa: 0.12, tremor: 0.2 },
+      PASSO_DO_LANCADOR,
     ],
-    // No ar (versão 0.20.23): três cortes alternando, o terceiro girando; F S cai cortando em X.
-    // S sozinho no ar = golpe forte normal (decisão do dono).
+    // No ar (versão 0.20.23): três cortes alternando, o terceiro girando
     ar: [
       { sequencia: 'F', nome: 'Corte no ar', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
         preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.2, area: 'leque', pausa: 0.06, tremor: 0.05 },
@@ -122,9 +119,6 @@ export const COMBOS = {
         preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.2, area: 'leque', pausa: 0.06, tremor: 0.05 },
       { sequencia: 'FFF', nome: 'Giro no ar', animacao: 'giroNoAr', mao: 'direita', multiplicador: 1.2,
         preparo: 0.08, golpe: 0.26, duracao: 0.4, alcance: 1.5, avanco: 0.2, area: 'volta', pausa: 0.07, tremor: 0.08 },
-      { sequencia: 'FS', nome: 'Cruz descendente', animacao: 'cruzDescendente', mao: 'duas', multiplicador: 1.8, ehFinal: true,
-        preparo: 0.18, golpe: 0.3, duracao: 0.8, alcance: 1.6, avanco: 0.3, area: 'leque', pausa: 0.12, tremor: 0.2, queda: 16 },
-      { ...PASSO_DO_GOLPE_FORTE, mao: 'direita' },
     ],
   },
   // Espadão (2 mãos, versão 0.20.24): golpes largos e mais lentos; a mão esquerda segura o cabo
@@ -136,27 +130,21 @@ export const COMBOS = {
         preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.09 },
       { sequencia: 'FFF', nome: 'Giro de 360°', animacao: 'giroDoEspadao', mao: 'direita', multiplicador: 2, ehFinal: true,
         preparo: 0.26, golpe: 0.56, duracao: 1.05, alcance: 2, avanco: 0.2, area: 'volta', pausa: 0.13, tremor: 0.2 },
-      { sequencia: 'FS', nome: 'Estocada longa', animacao: 'estocadaDupla', mao: 'direita', multiplicador: 1.8,
-        preparo: 0.18, golpe: 0.28, duracao: 0.6, alcance: 2.4, avanco: 1, area: 'leque', pausa: 0.09, tremor: 0.12 },
-      { ...PASSO_DO_GOLPE_FORTE, mao: 'direita', alcance: 1.9 },
-      { sequencia: 'SS', nome: 'Corte vertical', animacao: 'corteVertical', mao: 'direita', multiplicador: 2.5, ehFinal: true,
-        preparo: 0.45, golpe: 0.62, duracao: 1.5, alcance: 2, avanco: 0.4, area: 'leque', pausa: 0.16, tremor: 0.32, poseSegurada: 0.45 },
+      { ...PASSO_DO_LANCADOR, alcance: 1.9 },
     ],
     ar: [
       { sequencia: 'F', nome: 'Corte no ar', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
         preparo: 0.1, golpe: 0.18, duracao: 0.36, alcance: 1.8, avanco: 0.2, area: 'leque', pausa: 0.07, tremor: 0.08 },
       { sequencia: 'FF', nome: 'Corte horizontal no ar', animacao: 'corteHorizontal', mao: 'direita', multiplicador: 1.1,
         preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.2, area: 'leque', pausa: 0.07, tremor: 0.09 },
-      { sequencia: 'S', nome: 'Queda de lâmina', animacao: 'corteVertical', mao: 'direita', multiplicador: 2, ehFinal: true,
-        preparo: 0.16, golpe: 0.26, duracao: 0.5, alcance: 1.9, avanco: 0.2, area: 'leque', pausa: 0.12, tremor: 0.15, viraMergulho: true },
     ],
   },
-  // Arma sem família de combos (nenhuma hoje; para armas novas): golpe fraco e forte
+  // Arma sem família de combos (nenhuma hoje; para armas novas): golpe e lançador
   basica: {
     chao: [
       { sequencia: 'F', nome: 'Golpe', animacao: 'corteDiagonal', mao: 'daVez', multiplicador: 1,
         preparo: 0.05, golpe: 0.1, duracao: 0.22, alcance: 1.35, avanco: 0.3, area: 'leque', pausa: 0.06, tremor: 0.05 },
-      PASSO_DO_GOLPE_FORTE,
+      PASSO_DO_LANCADOR,
     ],
   },
 };
@@ -167,7 +155,7 @@ export function obterListaDeCombos(arma, estaNoAr) {
   return (estaNoAr && familia.ar) || familia.chao;
 }
 
-// O próximo passo: continua a sequência, ou começa um combo novo com a entrada ('F' ou 'S')
+// O próximo passo: continua a sequência, ou começa um combo novo com a entrada ('F' ou 'L')
 export function acharPassoDoCombo(lista, sequenciaAtual, entrada) {
   return lista.find((passo) => passo.sequencia === sequenciaAtual + entrada)
     || lista.find((passo) => passo.sequencia === entrada);

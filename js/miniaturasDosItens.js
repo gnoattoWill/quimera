@@ -9,7 +9,7 @@ import { criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaMula } from './mula.js';
 import { criarModeloDoCachorroDoMato } from './cachorroDoMato.js';
 import { criarModeloDaSeriema } from './seriema.js';
-import { criarModeloDaArma } from './armas.js';
+import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 
@@ -45,14 +45,43 @@ function criarModeloDoPrato() {
   return modelo;
 }
 
-// Arma: deitada na diagonal, como na vitrine da forja
+// Arma: deitada na diagonal, como na vitrine da forja. Par (um em cada mão, ex.: Facões
+// duplos): as duas armas cruzadas em X, cabos em cima (versão 0.20.44, decisão do dono)
+const INCLINACAO_DA_ARMA_DEITADA = 0.9;
+const INCLINACAO_DO_PAR_EM_X = 0.7; // radianos de cada lâmina em relação à vertical
+const EIXO_Y = new THREE.Vector3(0, 1, 0);
 function criarModeloDaArmaDeitada(tipo) {
   const modelo = new THREE.Group();
-  const deitada = new THREE.Group();
-  deitada.rotation.z = 0.9;
-  const arma = criarModeloDaArma(tipo, OPCOES);
-  deitada.add(arma);
-  modelo.add(deitada);
+  if (!TIPOS_DE_ARMA[tipo]?.tipoEmCadaMao) {
+    const deitada = new THREE.Group();
+    deitada.rotation.z = INCLINACAO_DA_ARMA_DEITADA;
+    deitada.add(criarModeloDaArma(tipo, OPCOES));
+    modelo.add(deitada);
+    return modelo;
+  }
+  for (const lado of ['direita', 'esquerda']) {
+    const arma = criarModeloDaArma(tipo, OPCOES, lado); // a da esquerda já vem espelhada
+    const deitada = new THREE.Group();
+    deitada.add(arma);
+    // A arma vem inclinada como na mão: mede a direção do cabo até a ponta e gira a arma para
+    // essa direção ficar de frente para a câmera da miniatura, com a ponta para baixo
+    arma.updateMatrixWorld(true);
+    const pecas = arma.userData.pecas;
+    const ponta = pecas.userData.pontosDoRastro?.ponta;
+    if (ponta) {
+      const direcaoDaLamina = pecas.localToWorld(ponta.clone()).sub(pecas.localToWorld(new THREE.Vector3())).normalize();
+      const sinal = lado === 'direita' ? 1 : -1;
+      const direcaoNaTela = new THREE.Vector3(sinal * Math.sin(INCLINACAO_DO_PAR_EM_X), -Math.cos(INCLINACAO_DO_PAR_EM_X), 0)
+        .applyAxisAngle(EIXO_Y, -GIRO_PARA_MOSTRAR_VOLUME); // desfaz o giro de lado da miniatura
+      deitada.quaternion.setFromUnitVectors(direcaoDaLamina, direcaoNaTela);
+    }
+    // Cada uma com o meio no centro: assim as duas se cruzam no meio, em X
+    deitada.updateMatrixWorld(true);
+    caixa.setFromObject(deitada);
+    caixa.getCenter(centro);
+    deitada.position.sub(centro);
+    modelo.add(deitada);
+  }
   return modelo;
 }
 

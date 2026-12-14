@@ -65,8 +65,7 @@ html, body {
   border-left: 24px solid currentColor;
 }
 
-/* Círculo onde o dedo encosta (toque): aro branco grosso e transparente (versão 0.20.42);
-   segurando, cresce e fica mais forte */
+/* Círculo onde o dedo encosta (toque): aro branco grosso e transparente (versão 0.20.42) */
 #circuloDoToque {
   display: none;
   position: fixed;
@@ -78,11 +77,6 @@ html, body {
   pointer-events: none;
   transform: scale(1);
   transition: transform 0.2s ease-out, opacity 0.2s, border-color 0.15s;
-}
-/* Toque segurado: cresce e fica mais forte (o mesmo branco do deslize) */
-#circuloDoToque.segurando {
-  transform: scale(1.6);
-  border-color: rgba(255, 255, 255, 0.85);
 }
 #circuloDoToque.sumindo {
   opacity: 0;

@@ -27,7 +27,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.20.43';
+const VERSAO_DO_JOGO = 'versão 0.20.44';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -45,7 +45,7 @@ carregarSaves();
 
 // ---------- Telas ----------
 // Cada tela tem: cena, camera, usaJoystick, entrar(), sair(), atualizar(segundos)
-// e, se quiser, as ações de gesto (aoTocar, aoSegurar, aoDeslizar, aoTocarComDoisDedos, aoFazerPinca).
+// e, se quiser, as ações de gesto (aoTocar, aoDeslizar, aoTocarComDoisDedos, aoFazerPinca).
 // As três telas usam o MESMO laboratório (mesma cena e câmera): trocar de tela é só a
 // câmera se movendo, então escolher o save, criar o personagem e jogar parecem uma coisa só.
 
@@ -138,7 +138,6 @@ iniciarAvisoDeGesto();
 iniciarTutoriais();
 iniciarEntrada(canvas, {
   aoTocar: (x, y) => telaAtual.aoTocar?.(x, y),
-  aoSegurar: (x, y) => telaAtual.aoSegurar?.(x, y),
   aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) =>
     telaAtual.aoDeslizar?.(direcaoX, direcaoY, nomeDaDirecao),
   aoTocarComDoisDedos: () => telaAtual.aoTocarComDoisDedos?.(),
