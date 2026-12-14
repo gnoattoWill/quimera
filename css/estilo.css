@@ -498,10 +498,31 @@ html, body {
   font-family: sans-serif;
 }
 
+/* Topo da missão (versão 0.20.41, decisão do dono): à esquerda, o nome do personagem, a barra
+   de vida e o maior combo da missão, um embaixo do outro; à direita, o minimapa com a altura
+   desses três juntos (40 a 106 px do alto) */
+#nomeNaMissao,
+#maiorComboDaMissao {
+  position: absolute;
+  left: 12px;
+  right: 114px;
+  height: 16px;
+  font: bold 14px/16px sans-serif;
+  color: #fff4d6;
+  -webkit-text-stroke: 3px #140a04;
+  paint-order: stroke fill;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#nomeNaMissao { top: calc(env(safe-area-inset-top) + 40px); }
+#maiorComboDaMissao { top: calc(env(safe-area-inset-top) + 90px); font-size: 13px; }
+
 /* Barra de vida no topo: traço preto grosso, como o resto do jogo */
 #barraDeVida {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 40px);
+  top: calc(env(safe-area-inset-top) + 58px);
   left: 12px;
   right: 114px; /* espaço para o minimapa */
   height: 22px;
@@ -570,17 +591,22 @@ html, body {
   to { margin-top: -50px; opacity: 0; transform: translate(-50%, -50%) scale(1); }
 }
 
-/* Minimapa: quadrado à direita da barra de vida */
+/* Minimapa: retângulo à direita do nome, da barra e do maior combo, com a altura dos três
+   (versão 0.20.41, decisão do dono; antes um quadrado de 90 px). Mostra a largura toda do mapa
+   e corre para cima e para baixo seguindo o jogador; a beira de cima e a de baixo somem
+   esmaecendo numa faixa (máscara), por isso só tem traço dos lados. */
 #minimapa {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 40px);
   right: 12px;
   width: 90px;
-  height: 90px;
-  border: 3px solid #140a04;
+  height: 66px;
+  border-left: 3px solid #140a04;
+  border-right: 3px solid #140a04;
   border-radius: 0;
-  background: #140a04;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
 }
 
 #minimapa[hidden] {
@@ -590,11 +616,11 @@ html, body {
 /* Efeitos dos itens consumidos no HUB: ícones embaixo da vida, a missão toda */
 #buffsAtivos {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 74px);
-  left: 12px;
+  top: calc(env(safe-area-inset-top) + 86px); /* na linha do maior combo, à direita (0.20.41) */
+  right: 114px;
   display: flex;
   gap: 6px;
-  font-size: 24px;
+  font-size: 18px;
   filter: drop-shadow(2px 2px 0 #140a04);
 }
 
@@ -1155,7 +1181,7 @@ html, body {
    transparente, embaixo da barra de vida; quando muda, acende um instante e volta a ficar claro */
 #objetivoDaMissao {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 100px);
+  top: calc(env(safe-area-inset-top) + 112px);
   left: 12px;
   padding: 3px 8px;
   border: 3px solid #140a04;
