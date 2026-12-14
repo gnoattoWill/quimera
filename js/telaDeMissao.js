@@ -51,7 +51,7 @@ import {
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
 import { TESTE_DO_MAPA, naoTemObjetivo } from './missoes.js';
-import { criarMinimapa } from './minimapa.js';
+import { criarMinimapa, METROS_VISIVEIS_NO_MINIMAPA } from './minimapa.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
@@ -175,7 +175,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const nomeNaMissao = document.getElementById('nomeNaMissao');
   const maiorComboDaMissao = document.getElementById('maiorComboDaMissao');
   let maiorCombo = 0;
-  const minimapa = criarMinimapa(document.getElementById('minimapa'));
+  const minimapa = criarMinimapa(document.getElementById('minimapa'), { metrosVisiveis: METROS_VISIVEIS_NO_MINIMAPA });
   // Mapa grande do menu (barraDoMenu.js): o mesmo desenho do minimapa, num canvas maior
   const mapaGrande = criarMinimapa(document.getElementById('mapaGrande'));
   let lugarTemMapa = false;

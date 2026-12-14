@@ -357,7 +357,7 @@ function mostrarCirculoDoToque() {
   elementoDoCirculo.style.left = origemX + 'px';
   elementoDoCirculo.style.top = origemY + 'px';
   elementoDoCirculo.style.display = 'block';
-  // Parado no meio do arrasto, o tempo do deslize passa: a seta volta a ser amarela sozinha
+  // Parado no meio do arrasto, o tempo do deslize passa: a seta volta a ficar fraca sozinha
   clearTimeout(temporizadorDaCorDaSeta);
   temporizadorDaCorDaSeta = setTimeout(atualizarCorDaSeta, TEMPO_MAXIMO_DO_DESLIZE + 10);
 }
@@ -369,8 +369,8 @@ function desenharSeta(deslocamentoX, deslocamentoY) {
   elementoDaSeta.classList.remove('sumindo');
   elementoDaSeta.style.left = origemX + 'px';
   elementoDaSeta.style.top = origemY + 'px';
-  // A ponta tem 18 px: a linha para antes, para a ponta encostar no dedo
-  elementoDaSeta.style.width = Math.max(0, comprimento - 18) + 'px';
+  // A ponta tem 24 px: a linha para antes, para a ponta encostar no dedo
+  elementoDaSeta.style.width = Math.max(0, comprimento - 24) + 'px';
   elementoDaSeta.style.transform = 'rotate(' + Math.atan2(deslocamentoY, deslocamentoX) + 'rad)';
   atualizarCorDaSeta(deslocamentoX, deslocamentoY);
 }

@@ -28,60 +28,61 @@ html, body {
   display: block;
 }
 
-/* Visual dos gestos (decisão do dono): seta de neon do começo do toque (A) até o dedo (B).
-   Amarela arrastando (joystick); vermelha quando o movimento vale como deslize. */
+/* Visual dos gestos (decisão do dono): seta do começo do toque (A) até o dedo (B).
+   Versão 0.20.42 (decisão do dono): mais grossa, BRANCA e transparente, sem brilho de neon
+   (antes amarela/vermelha neon). Arrastando (joystick) fica bem transparente; quando o movimento
+   vale como deslize, fica mais forte. A transparência vem da cor (rgba), para o "sumindo"
+   (opacity) continuar funcionando. */
 #setaDoGesto {
   display: none;
   position: fixed;
-  height: 6px;
-  margin-top: -3px;
+  height: 12px;
+  margin-top: -6px;
   border-radius: 0;
-  color: #f2ff1a; /* amarelo neon */
+  color: rgba(255, 255, 255, 0.45);
   background: currentColor;
-  box-shadow: 0 0 8px currentColor, 0 0 18px currentColor;
   transform-origin: 0 50%;
   pointer-events: none; /* o toque continua indo para o canvas */
   transition: color 0.08s, opacity 0.18s;
 }
 #setaDoGesto.deslize {
-  color: #ff2e4d; /* vermelho neon */
+  color: rgba(255, 255, 255, 0.85);
 }
 #setaDoGesto.sumindo {
   opacity: 0;
 }
-/* Ponta da seta: triângulo na ponta B */
+/* Ponta da seta: triângulo logo depois da ponta B (sem encostar no corpo, para a transparência
+   não somar e ficar uma faixa mais forte) */
 #pontaDaSeta {
   position: absolute;
-  right: -14px;
+  right: -24px;
   top: 50%;
   width: 0;
   height: 0;
-  margin-top: -11px;
-  border-top: 11px solid transparent;
-  border-bottom: 11px solid transparent;
-  border-left: 18px solid currentColor;
-  filter: drop-shadow(0 0 6px currentColor);
+  margin-top: -16px;
+  border-top: 16px solid transparent;
+  border-bottom: 16px solid transparent;
+  border-left: 24px solid currentColor;
 }
 
-/* Círculo pequeno onde o dedo encosta; segurando, cresce um pouquinho */
+/* Círculo onde o dedo encosta (toque): aro branco grosso e transparente (versão 0.20.42);
+   segurando, cresce e fica mais forte */
 #circuloDoToque {
   display: none;
   position: fixed;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
   border-radius: 50%;
-  border: 3px solid #f2ff1a;
-  box-shadow: 0 0 8px #f2ff1a, inset 0 0 6px #f2ff1a;
+  border: 6px solid rgba(255, 255, 255, 0.45);
   pointer-events: none;
   transform: scale(1);
-  transition: transform 0.2s ease-out, opacity 0.2s, border-color 0.15s, box-shadow 0.15s;
+  transition: transform 0.2s ease-out, opacity 0.2s, border-color 0.15s;
 }
-/* Toque segurado: cresce um pouquinho e fica vermelho neon (igual à seta do deslize) */
+/* Toque segurado: cresce e fica mais forte (o mesmo branco do deslize) */
 #circuloDoToque.segurando {
   transform: scale(1.6);
-  border-color: #ff2e4d;
-  box-shadow: 0 0 8px #ff2e4d, inset 0 0 6px #ff2e4d;
+  border-color: rgba(255, 255, 255, 0.85);
 }
 #circuloDoToque.sumindo {
   opacity: 0;
