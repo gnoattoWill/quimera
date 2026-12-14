@@ -5,9 +5,10 @@
 // o último passo termina. Aparecem numa ORDEM FIXA, um logo depois do outro, sem esperar a
 // situação acontecer: no HUB, navegar e partir; na missão, andar, escalar, combate, coleta e
 // corpos; depois de voltar, como usar cada NPC (quando o NPC já apareceu).
-// O botão Pular da pílula desliga todos. As explicações completas (linhas) abrem com OK em
+// O botão Pular da pílula pula só o tutorial aberto (versão 0.20.40, decisão do dono; antes desligava
+// todos): ele fica como visto e o próximo da ordem aparece. As explicações completas (linhas) abrem com OK em
 // Configurações → Tutoriais (barra do menu); enquanto essa janela está aberta o jogo fica parado
-// (principal.js). A mesma pílula mostra os passos da missão "Combos dos facões" (telaDeMissao.js).
+// (principal.js).
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { cancelarTodosOsGestos } from './entrada.js';
 
@@ -203,7 +204,7 @@ export function iniciarTutoriais() {
   // O botão fica dentro da área do jogo: o toque nele não vira golpe
   const botaoPular = document.getElementById('botaoPularPopupDeAcao');
   botaoPular.addEventListener('pointerdown', (evento) => evento.stopPropagation());
-  botaoPular.addEventListener('click', pularTutoriaisDeAcao);
+  botaoPular.addEventListener('click', pularTutorialDeAcao);
 }
 
 // ---------- Pop-up de ação (não para o jogo) ----------
@@ -212,7 +213,7 @@ let tutorialDeAcaoAberto = null; // { id, passos, indiceDoPasso, feitas }
 let temporizadorDoFeito = 0;
 
 // Mostra o pop-up de ação (versão 0.20.32, decisão do dono: bem pequeno e direto): uma frase
-// com a ação e as bolinhas da contagem. comBotaoDePular: o botão "Pular" (não no tutorial dos combos)
+// com a ação e as bolinhas da contagem. comBotaoDePular: o botão "Pular"
 export function mostrarPopupDeAcao({ texto, feitas, total, comBotaoDePular = false }) {
   clearTimeout(temporizadorDoFeito);
   const popup = document.getElementById('popupDeAcao');
@@ -304,10 +305,13 @@ export function registrarAcaoDoTutorial(acao) {
   concluirPopupDeAcao(() => { tutorialDeAcaoAberto = null; });
 }
 
-function pularTutoriaisDeAcao() {
+// Pular (versão 0.20.40): só o tutorial aberto fica como visto; o próximo da ordem aparece logo
+// depois (as telas chamam tentarMostrarProximoTutorial a cada quadro)
+function pularTutorialDeAcao() {
+  const aberto = tutorialDeAcaoAberto;
   const save = obterSaveAtual();
-  if (save?.tutoriais) {
-    save.tutoriais.pular = true;
+  if (aberto && save?.tutoriais && !save.tutoriais.vistos.includes(aberto.id)) {
+    save.tutoriais.vistos.push(aberto.id);
     salvarAgora();
   }
   esconderPopupDeAcao();

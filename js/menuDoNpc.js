@@ -19,7 +19,7 @@ import {
   descreverArma,
 } from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, EXPLORACOES, TUTORIAIS, escreverEstrelas, estaLiberada } from './missoes.js';
+import { DIFICULDADES, EXPLORACOES, escreverEstrelas, estaLiberada } from './missoes.js';
 import { registrarAcaoDoTutorial } from './tutoriais.js';
 
 const LETRAS_POR_SEGUNDO = 38;
@@ -468,25 +468,33 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   // ---------- Quadro de missões (GDD 8) ----------
 
-  // O quadro (versão 0.20.2, decisão do dono): uma PASTA por dificuldade ("Missões ★★"), a pasta
-  // da Exploração (versão 0.20.9) e o editor de mapa embaixo. Pasta trancada não aparece (versão 0.20.3) até completar mais da
-  // metade da anterior. A lista é refeita toda vez (o save muda).
+  // O quadro (versão 0.20.2, decisão do dono): a pasta "Missões" (versão 0.20.40, decisão do dono:
+  // as pastas de estrelas ficam DENTRO dela) e a pasta da Exploração (versão 0.20.9). A pasta
+  // Tutoriais saiu na versão 0.20.40. A lista é refeita toda vez (o save muda).
   function mostrarQuadro() {
+    const botoes = [
+      criarBotao('Missões', mostrarPastaDasMissoes),
+      // Exploração (versão 0.20.9): pasta sempre aberta, sem estrelas
+      criarBotao('Exploração', mostrarPastaDeExploracao),
+      // O quadro abre direto aqui: o último botão fecha o menu
+      dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu),
+    ];
+    listaDoNpc.replaceChildren(...botoes);
+    falar(dados.titulo || PERGUNTA_DA_MISSAO);
+  }
+
+  // Pasta "Missões": uma pasta por dificuldade ("Missões ★★"). Pasta trancada não aparece
+  // (versão 0.20.3) até completar mais da metade da anterior.
+  function mostrarPastaDasMissoes() {
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
     const botoes = [];
     DIFICULDADES.forEach((dificuldade, indice) => {
-      // Sem missões ainda ou trancada: a pasta nem aparece (versão 0.20.3, decisão do dono)
       if (dificuldade.missoes.length === 0 || !estaLiberada(indice, missoesCompletas)) return;
       botoes.push(criarBotao('Missões ' + escreverEstrelas(dificuldade.estrelas), () => mostrarPastaDeMissoes(indice)));
     });
-    // Exploração (versão 0.20.9): pasta sempre aberta, sem estrelas
-    botoes.push(criarBotao('Exploração', mostrarPastaDeExploracao));
-    // Tutoriais (versão 0.20.25): pasta sempre aberta
-    botoes.push(criarBotao('Tutoriais', mostrarPastaDeTutoriais));
-    // O quadro abre direto aqui: o último botão fecha o menu
-    botoes.push(dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu));
+    botoes.push(criarBotao('Voltar', mostrarQuadro));
     listaDoNpc.replaceChildren(...botoes);
-    falar(dados.titulo || PERGUNTA_DA_MISSAO);
+    falar('Missões: escolha a dificuldade.');
   }
 
   // Dentro da pasta: um cartão por missão (ícone quadrado do alvo no canto) e Voltar
@@ -494,7 +502,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
     const dificuldade = DIFICULDADES[indiceDaDificuldade];
     const botoes = dificuldade.missoes.map((missao) => criarCartaoDaMissao(missao, dificuldade, missoesCompletas.includes(missao.id)));
-    botoes.push(criarBotao('Voltar', mostrarQuadro));
+    botoes.push(criarBotao('Voltar', mostrarPastaDasMissoes));
     listaDoNpc.replaceChildren(...botoes);
     falar('Missões ' + escreverEstrelas(dificuldade.estrelas) + '. Escolha uma.');
   }
@@ -505,15 +513,6 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     botoes.push(criarBotao('Voltar', mostrarQuadro));
     listaDoNpc.replaceChildren(...botoes);
     falar('Exploração: ande livre pelo mapa e volte quando quiser.');
-  }
-
-  // Pasta dos Tutoriais: um cartão por tutorial (✓ depois de concluído; dá para repetir)
-  function mostrarPastaDeTutoriais() {
-    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
-    const botoes = TUTORIAIS.map((missao) => criarCartaoDaMissao(missao, { estrelas: 0, bioma: missao.bioma }, missoesCompletas.includes(missao.id)));
-    botoes.push(criarBotao('Voltar', mostrarQuadro));
-    listaDoNpc.replaceChildren(...botoes);
-    falar('Tutoriais: treine os combos nos bonecos.');
   }
 
   // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e o lugar

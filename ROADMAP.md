@@ -66,6 +66,7 @@
   - [x] Meio-dia do Cerrado menos laranja, montanha com cachoeira na frente do início no Cerrado, missões de coletar sucata nos dois mapas e exemplos de pontos de coleta no tutorial (versão 0.20.37, decisão do dono; GDD 5.4, 8, 10 e 13.1).
   - [x] Mapa do Cerrado desenhado pelo dono, lista de missões sem rolar para o lado, objetivo sempre na tela (meio transparente) e mira automática em itens e corpos com metade da distância (versão 0.20.38, decisão do dono; GDD 6, 10 e 13.1).
   - [x] Tela "Carregando..." no lugar da tela branca: o estilo não trava mais o desenho da página, cada arquivo tem 8 s para chegar e, passando de 20 s, o aviso pede para conferir a internet (versão 0.20.39).
+  - [x] Pular passa só para o próximo tutorial, zoom do combo um pouco menor (40%), sem a pasta Tutoriais, a missão de combos e o mapa do Treino, e as pastas de estrelas dentro da pasta Missões (versão 0.20.40, decisão do dono; GDD 5.4, 8, 8.1, 9 e 13.0).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
