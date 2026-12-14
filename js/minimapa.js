@@ -1,5 +1,6 @@
-// Minimapa: quadradinho no canto de cima, à direita da barra de vida (versão 0.20.2; de volta
-// na 0.20.27). Mostra o mapa visto de cima (chão, água, plataformas), uma seta para o jogador e
+// Minimapa: no canto de cima, à direita da barra de vida (versão 0.20.2; de volta na 0.20.27).
+// Desde a versão 0.20.41 (decisão do dono) é um retângulo mais baixo que largo: mostra a largura
+// toda do mapa e corre para cima e para baixo seguindo o jogador (a beira some esmaecendo, CSS). Mostra o mapa visto de cima (chão, água, plataformas), uma seta para o jogador e
 // pontinhos (versão 0.20.27, decisão do dono): todos os mobs vivos (vermelho), todos os itens
 // (azul-claro: pontos de coleta e corpos com itens) e os chefes (amarelo, maior). Os alvos da
 // missão (mobs na caçada, o item pedido na coleta) ficam um pouco maiores.
@@ -27,12 +28,15 @@ export function criarMinimapa(canvas) {
   let grade = null;
   let tempoAteRedesenhar = 0;
   let pixelsPorMetro = 1;
+  let deslocamentoVertical = 0; // pixels do mapa escondidos acima da janela (segue o jogador)
 
   // Ajusta a resolução do canvas ao tamanho dele na tela
   function ajustarResolucao() {
     const resolucao = Math.min(window.devicePixelRatio || 1, RESOLUCAO_MAXIMA);
-    const tamanho = Math.round((canvas.clientWidth || 90) * resolucao);
-    if (canvas.width !== tamanho) canvas.width = canvas.height = tamanho;
+    const largura = Math.round((canvas.clientWidth || 90) * resolucao);
+    const altura = Math.round((canvas.clientHeight || 66) * resolucao);
+    if (canvas.width !== largura) canvas.width = largura;
+    if (canvas.height !== altura) canvas.height = altura;
   }
 
   // Desenha o terreno uma vez (1 pixel por quadradinho; depois é esticado sem borrar)
@@ -67,7 +71,7 @@ export function criarMinimapa(canvas) {
     return (x - grade.origemX) * pixelsPorMetro;
   }
   function converterZ(z) {
-    return (z - grade.origemZ) * pixelsPorMetro;
+    return (z - grade.origemZ) * pixelsPorMetro - deslocamentoVertical;
   }
 
   function desenharPonto(x, z, raio, cor) {
@@ -86,11 +90,18 @@ export function criarMinimapa(canvas) {
     tempoAteRedesenhar = 1 / QUADROS_POR_SEGUNDO_DO_MINIMAPA;
 
     ajustarResolucao();
-    const tamanho = canvas.width;
+    const tamanho = canvas.width; // a largura: os pontos e a seta seguem ela
+    const altura = canvas.height;
     pixelsPorMetro = tamanho / Math.max(grade.colunas, grade.linhas);
+    // Janela centrada no jogador na vertical, sem passar das beiras do mapa
+    const alturaDoMapa = grade.linhas * pixelsPorMetro;
+    const posicaoDoJogador = estado.jogador.modelo.position;
+    deslocamentoVertical = 0;
+    const centroDoJogador = converterZ(posicaoDoJogador.z);
+    deslocamentoVertical = Math.max(0, Math.min(alturaDoMapa - altura, centroDoJogador - altura / 2));
     contexto.imageSmoothingEnabled = false;
-    contexto.clearRect(0, 0, tamanho, tamanho);
-    contexto.drawImage(desenhoDoTerreno, 0, 0, grade.colunas * pixelsPorMetro, grade.linhas * pixelsPorMetro);
+    contexto.clearRect(0, 0, tamanho, altura);
+    contexto.drawImage(desenhoDoTerreno, 0, -deslocamentoVertical, grade.colunas * pixelsPorMetro, alturaDoMapa);
 
     // Pontinhos (borda escura para aparecer em cima de qualquer cor). Os itens vão primeiro,
     // embaixo; os alvos da missão ficam maiores.

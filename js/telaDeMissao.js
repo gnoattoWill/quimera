@@ -171,6 +171,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const contagemDoFim = document.getElementById('contagemDoFim');
   const botaoVoltarNoFimDaMissao = document.getElementById('botaoVoltarNoFimDaMissao');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
+  // Nome do personagem (em cima da barra) e maior combo da missão (embaixo), versão 0.20.41
+  const nomeNaMissao = document.getElementById('nomeNaMissao');
+  const maiorComboDaMissao = document.getElementById('maiorComboDaMissao');
+  let maiorCombo = 0;
   const minimapa = criarMinimapa(document.getElementById('minimapa'));
   // Mapa grande do menu (barraDoMenu.js): o mesmo desenho do minimapa, num canvas maior
   const mapaGrande = criarMinimapa(document.getElementById('mapaGrande'));
@@ -263,12 +267,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       for (const boneco of novoMapa.bonecos) {
         boneco.aoLevarGolpe = () => {
           registrarAcertoNoCombo(combate);
+          atualizarMaiorCombo();
           mostrarNumeroDoCombo(boneco, ALTURA_DO_NUMERO_NO_BONECO);
         };
       }
       for (const mob of novoMapa.mobsDoMapa.mobs) {
         mob.aoLevarGolpe = () => {
           registrarAcertoNoCombo(combate);
+          atualizarMaiorCombo();
           mostrarNumeroDoCombo(mob, ALTURA_DO_NUMERO_NO_MOB);
           espirrarSangue(mob, ALTURA_DO_NUMERO_NO_MOB);
         };
@@ -292,6 +298,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       for (const chefe of Object.values(novoMapa.chefes || {})) {
         chefe.aoLevarGolpe = () => {
           registrarAcertoNoCombo(combate);
+          atualizarMaiorCombo();
           mostrarNumeroDoCombo(chefe, chefe.alturaDoNumero);
           espirrarSangue(chefe, chefe.alturaDoNumero);
         };
@@ -371,6 +378,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   botaoVoltarNoFimDaMissao.addEventListener('click', () => {
     if (estaAtiva && tempoDaContagemDoFim > 0) aoVoltar();
   });
+
+  // Maior sequência de acertos desta missão (o texto só muda quando o recorde sobe)
+  function atualizarMaiorCombo() {
+    if (combate.golpesDoCombo <= maiorCombo) return;
+    maiorCombo = combate.golpesDoCombo;
+    maiorComboDaMissao.textContent = 'Maior combo: ' + maiorCombo;
+  }
 
   // Objetivo da missão (ex.: "Seriemas 1/3") no canto esquerdo: sempre na tela, meio transparente
   // (versão 0.20.38); quando muda, acende um instante (animação do CSS). Escondido no treino e na exploração.
@@ -713,6 +727,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
       mostrarObjetivo();
+      nomeNaMissao.textContent = obterSaveAtual()?.nome || '';
+      maiorCombo = 0;
+      maiorComboDaMissao.textContent = 'Maior combo: 0';
       esconderPopupDeAcao();
       // A harpia traz o personagem (menos no teste do editor, para testar rápido)
       if (missao.id !== 'testeDoMapa') {
