@@ -395,8 +395,11 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
     progresso = 0;
   } else if (golpe.tempo < passo.golpe) {
     progresso = (golpe.tempo - passo.preparo) / (passo.golpe - passo.preparo);
-    recuo = 1 - progresso;
-    extensao = progresso * progresso; // acelera até a lâmina passar
+    // Curva do golpe (versão 0.20.45, decisão do dono: mais quadros no final): a lâmina sai
+    // rápido e desacelera chegando ao fim do corte, que fica mais tempo na tela
+    const falta = 1 - progresso;
+    extensao = 1 - falta * falta * falta;
+    recuo = 1 - extensao;
     const distancia = (passo.avanco / (passo.golpe - passo.preparo)) * segundosDoGolpe;
     moverPara(posicao, Math.sin(golpe.angulo), Math.cos(golpe.angulo), distancia, limiteDoMapa, obstaculos);
   } else {

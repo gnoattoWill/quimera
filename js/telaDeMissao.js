@@ -32,7 +32,7 @@ import { NOMES_DOS_ITENS } from './itens.js';
 import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
-import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada, largarDaParede } from './escalada.js';
+import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada, largarDaParede, agacharPeloDeslize } from './escalada.js';
 import {
   criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, definirAproximacaoDoCombo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
@@ -819,7 +819,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           );
           verificarComecoDaEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro);
         }
-        animarNoAr(jogador, segundosDesdeUltimoQuadro);
+        animarNoAr(jogador, segundosDesdeUltimoQuadro, combate.empurrao ? 0 : Math.min(1, Math.hypot(joystick.direcaoX, joystick.direcaoY)), combate);
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
       }
@@ -898,11 +898,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (nomeDaDirecao === 'cima') {
         const vemDeUmDeslizeParaBaixo = agora - momentoDoDeslizeParaBaixoNoChao <= JANELA_DO_LANCADOR * 1000;
         momentoDoDeslizeParaBaixoNoChao = -Infinity;
+        agacharPeloDeslize(jogador, 0); // levanta: vai pular ou lançar
         if (vemDeUmDeslizeParaBaixo && tentarLancador(combate, jogador)) registrarAcaoDoTutorial('lancador');
         else if (tentarPular(combate, jogador)) registrarAcaoDoTutorial('pulo');
       } else if (nomeDaDirecao === 'baixo') {
         if (tentarMergulho(combate, jogador)) registrarAcaoDoTutorial('ataqueNoAr');
-        else momentoDoDeslizeParaBaixoNoChao = agora; // no chão: talvez seja o começo do lançador
+        else {
+          // No chão: talvez seja o começo do lançador; agacha enquanto a janela dura (versão 0.20.45)
+          momentoDoDeslizeParaBaixoNoChao = agora;
+          agacharPeloDeslize(jogador, JANELA_DO_LANCADOR);
+        }
       }
     },
 
