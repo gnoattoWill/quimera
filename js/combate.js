@@ -22,8 +22,9 @@
 // - Arma de 2 mãos fica apoiada no ombro e só sai dele durante o golpe.
 // - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (vida máxima
 //   maior, mais dano, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
-// - No ar (decisão do dono): o toque faz o golpe fraco e, enquanto ataca, o personagem cai bem
-//   devagar. Acertando um inimigo que está no ar, ele quica e fica no alto. Deslizar para
+// - No ar (decisão do dono): o toque faz o golpe e o personagem cai como os mobs (versão
+//   0.20.46; antes caía bem devagar atacando). Acertando um inimigo que está no ar, ele quica
+//   e fica no alto, e o jogador no ar quica junto. Deslizar para
 //   baixo: mergulho reto com pancada em área ao pousar.
 // - Vida (versão 0.20.6): a missão começa com 70% da vida de base, mais a vida da comida
 //   cheia (a barra mostra essa parte em outra cor). A comida é gasta primeiro. Cada ataque que
@@ -36,7 +37,7 @@ import { manterDentroDoMapa } from './jogador.js';
 import {
   TIPOS_DE_ARMA, calcularDanoAtual, obterListaDeCombos, acharPassoDoCombo,
 } from './armas.js';
-import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda, limitarQueda } from './terreno.js';
+import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
@@ -68,8 +69,9 @@ const ATAQUE_AEREO = {
   tremor: 0.2,
 };
 // Atacando no ar (golpe fraco ou forte): cai no máximo a esta velocidade (bem devagar)
-const VELOCIDADE_DA_QUEDA_ATACANDO = 1.2; // metros por segundo (a queda normal chega a ~10)
-const TEMPO_FLUTUANDO_DEPOIS_DO_GOLPE = 0.4; // segundos caindo devagar depois de cada golpe no ar
+// Atacando no ar o jogador cai como os mobs (versão 0.20.46, decisão do dono): sem flutuar.
+// Para o combo no ar continuar, quando um golpe faz um mob no ar quicar, o jogador no ar quica
+// junto, com a mesma velocidade (VELOCIDADE_DO_QUIQUE_DO_INIMIGO). (Antes caía a 1,2 m/s por 0,4 s.)
 // Golpe leve num inimigo que está no ar: ele quica para cima e continua lá
 const VELOCIDADE_DO_QUIQUE_DO_INIMIGO = 3.5;
 
@@ -119,7 +121,6 @@ export function criarEstadoDeCombate() {
     aoPousarDoMergulho: null, // ({ x, y, z }) => onda de impacto no chão (mergulho e Tremor; quem chama coloca)
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe)
     temToqueGuardado: false, // 'F' ou 'L' guardado para sair quando o golpe atual terminar
-    tempoFlutuando: 0, // > 0: atacou no ar há pouco, cai devagar
     empurrao: null,
     tempoSemDano: 0,
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
@@ -349,14 +350,6 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     if (empurrao.tempo >= empurrao.duracao) combate.empurrao = null;
   }
 
-  // Atacando no ar (e um tempinho depois): cai bem devagar
-  // (passo com queda, como a Cruz descendente: cai rápido, sem flutuar)
-  if (combate.golpe && estaNoAr(posicao)) combate.tempoFlutuando = combate.golpe.passo.queda ? 0 : TEMPO_FLUTUANDO_DEPOIS_DO_GOLPE;
-  if (combate.tempoFlutuando > 0) {
-    combate.tempoFlutuando -= segundosDesdeUltimoQuadro;
-    if (estaNoAr(posicao)) limitarQueda(posicao, VELOCIDADE_DA_QUEDA_ATACANDO);
-    else combate.tempoFlutuando = 0;
-  }
   if (combate.ataqueAereo) {
     atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos);
     return;
@@ -397,8 +390,10 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
     progresso = (golpe.tempo - passo.preparo) / (passo.golpe - passo.preparo);
     // Curva do golpe (versão 0.20.45, decisão do dono: mais quadros no final): a lâmina sai
     // rápido e desacelera chegando ao fim do corte, que fica mais tempo na tela
+    // Versão 0.20.46 (decisão do dono): curva mais exagerada; quase todo o caminho sai logo no
+    // começo e o resto vai bem devagar até o fim do corte
     const falta = 1 - progresso;
-    extensao = 1 - falta * falta * falta;
+    extensao = 1 - falta * falta * falta * falta * falta;
     recuo = 1 - extensao;
     const distancia = (passo.avanco / (passo.golpe - passo.preparo)) * segundosDoGolpe;
     moverPara(posicao, Math.sin(golpe.angulo), Math.cos(golpe.angulo), distancia, limiteDoMapa, obstaculos);
@@ -431,8 +426,9 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
     }
   }
   // Responsivo (versão 0.20.29, decisão do dono): com o próximo toque guardado, o golpe não espera
-  // a volta da pose: o próximo passo sai logo depois do acerto
-  if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && estaNaRecuperacao(golpe))) terminarGolpe(combate, jogador);
+  // a volta da pose. Sem espera (versão 0.20.46, decisão do dono): o próximo passo sai logo no
+  // instante do acerto, sem a pose parada (antes esperava a pose segurada do passo)
+  if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && golpe.jaAcertou)) terminarGolpe(combate, jogador);
 }
 
 // Depois do acerto e da pose parada: falta só a volta da pose (pode ser cortada)
@@ -575,6 +571,7 @@ function acertarOuErrar(combate, jogador, alvos, arma, passo) {
 
   const danoComBuff = Math.round(calcularDanoAtual(arma) * passo.multiplicador * medirBonusDeDano(combate));
   let lancouAlguem = false;
+  let quicouAlguem = false;
   for (const alvo of atingidos) {
     aplicarDanoNoAlvo(alvo, danoComBuff, frenteX, frenteZ, forca);
     // Lançador: só os mobs (só eles têm lancarParaCima) sobem, se ainda estiverem de pé
@@ -584,8 +581,11 @@ function acertarOuErrar(combate, jogador, alvos, arma, passo) {
     } else if (alvo.estaNoAr?.()) {
       // Inimigo que está no ar (pulou ou caiu): quica e continua lá em cima
       alvo.lancarParaCima?.(VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
+      if (alvo.lancarParaCima) quicouAlguem = true;
     }
   }
+  // O jogador no ar quica junto com o mob (os dois caem igual e continuam juntos lá em cima)
+  if (quicouAlguem && !combate.simulacaoDoAr && estaNoAr(posicao)) lancarNoAr(posicao, VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
   curarPeloAtaque(combate, atingidos);
   combate.pausaDeImpacto = passo.pausa;
   combate.aoImpactar?.({ tremor: passo.tremor });
