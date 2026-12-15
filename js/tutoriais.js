@@ -5,6 +5,8 @@
 // o último passo termina. Aparecem numa ORDEM FIXA, um logo depois do outro, sem esperar a
 // situação acontecer: no HUB, navegar e partir; na missão, andar, escalar, combate, coleta e
 // corpos; depois de voltar, como usar cada NPC (quando o NPC já apareceu).
+// Versão 0.20.51 (decisão do dono): mais quatro, também só para saves novos: começar uma missão,
+// terminar uma missão (quando o objetivo é cumprido), missões mais difíceis liberadas e Explorar.
 // O botão Pular da pílula pula só o tutorial aberto (versão 0.20.40, decisão do dono; antes desligava
 // todos): ele fica como visto e o próximo da ordem aparece. As explicações completas (linhas) abrem com OK em
 // Configurações → Tutoriais (barra do menu); enquanto essa janela está aberta o jogo fica parado
@@ -28,6 +30,20 @@ export const TUTORIAIS = [
       { acao: 'trocarDeLugar', texto: 'Arraste para trocar de lugar', vezes: 3 },
       { acao: 'abrirQuadro', texto: 'No Poleiro, toque no Quadro de missões', vezes: 1 },
       { acao: 'partir', texto: 'Escolha uma missão para partir', vezes: 1 },
+    ],
+  },
+  {
+    // Versão 0.20.51 (decisão do dono): o começo da missão. Passos com "segundos" somem sozinhos
+    id: 'comecoDaMissao', titulo: 'Começar uma missão',
+    linhas: [
+      'Escolher uma missão no Quadro de missões já começa a missão: a harpia leva você até o mapa.',
+      'O objetivo fica à esquerda, embaixo da barra de vida (ex.: "Seriemas 1/3").',
+      'Nas missões, o minimapa mostra só o que a missão pede.',
+      'Para desistir no meio: barrinha do menu embaixo, Voltar ao HUB. Você leva o que coletou.',
+    ],
+    passos: [
+      { acao: 'lerObjetivo', texto: 'Seu objetivo fica à esquerda, embaixo da vida', segundos: 4 },
+      { acao: 'lerComoTerminar', texto: 'Cumpra o objetivo para terminar a missão', segundos: 4 },
     ],
   },
   {
@@ -103,6 +119,45 @@ export const TUTORIAIS = [
     passos: [{ acao: 'baterNoCorpo', texto: 'Derrote um inimigo e bata no corpo', vezes: 1 }],
   },
   {
+    // Versão 0.20.51 (decisão do dono): aparece quando o objetivo é cumprido
+    id: 'fimDaMissao', titulo: 'Terminar uma missão',
+    linhas: [
+      'Cumpriu o objetivo: a missão acabou e começa a contagem de 15 segundos.',
+      'Aproveite para pegar o que ficou no chão e bater nos corpos.',
+      'Toque em Voltar ao HUB para voltar na hora, ou espere a contagem: a harpia leva você de volta com tudo o que coletou.',
+    ],
+    passos: [{ acao: 'voltarAoHub', texto: 'Missão cumprida! Pegue o que quiser e toque em Voltar ao HUB', vezes: 1 }],
+  },
+  {
+    // Versão 0.20.51 (decisão do dono): aparece no acampamento quando a ★★ é liberada
+    id: 'missoesLiberadas', titulo: 'Missões mais difíceis',
+    linhas: [
+      'Completar mais da metade das missões de uma dificuldade libera a próxima (★ → ★★ → ★★★).',
+      'A pasta nova aparece no Quadro de missões, dentro de Missões.',
+      'Missões mais difíceis levam a mapas novos, com monstros e chefes mais fortes e materiais novos.',
+      'Prepare-se antes: coma no Cozinheiro e melhore a arma no Ferreiro.',
+    ],
+    passos: [
+      { acao: 'abrirQuadro', texto: 'Missões novas! No Poleiro, toque no Quadro de missões', vezes: 1 },
+      { acao: 'abrirPastaDasMissoes', texto: 'Toque em Missões', vezes: 1 },
+      { acao: 'abrirPastaDificil', texto: 'Toque na pasta nova, com mais estrelas', vezes: 1 },
+    ],
+  },
+  {
+    // Versão 0.20.51 (decisão do dono): aparece no acampamento depois da primeira missão cumprida
+    id: 'explorar', titulo: 'Explorar',
+    linhas: [
+      'No Quadro de missões, a pasta Exploração tem um mapa livre de cada lugar.',
+      'Explorando não há objetivo nem contagem: ande, colete e lute o quanto quiser.',
+      'Os mobs e os chefes do mapa estão lá. Volte pela barrinha do menu, em Voltar ao HUB, levando o que coletou.',
+      'Bom para juntar materiais para o Ferreiro e ingredientes para o Cozinheiro.',
+    ],
+    passos: [
+      { acao: 'abrirQuadro', texto: 'Novo: Exploração! No Poleiro, toque no Quadro de missões', vezes: 1 },
+      { acao: 'abrirExploracao', texto: 'Toque em Exploração: mapa livre, sem objetivo', vezes: 1 },
+    ],
+  },
+  {
     id: 'bau', titulo: 'Trocar de arma',
     linhas: [
       'No Baú de armas você escolhe a arma: Facões duplos (um em cada mão) ou Espadão (2 mãos).',
@@ -147,9 +202,13 @@ export const TUTORIAIS = [
 // Ordem fixa (versão 0.20.36, decisão do dono): cada tela mostra o primeiro da sua lista que o
 // save ainda não terminou, logo depois que o anterior some (não espera a situação acontecer).
 export const TUTORIAIS_DO_HUB = ['hub'];
-export const TUTORIAIS_DA_MISSAO = ['movimento', 'escalada', 'ataques', 'gestos', 'noAr', 'coleta', 'corpo'];
-// Depois de voltar da primeira missão; cada um só quando o NPC dele já apareceu (telaDoHub.js)
-export const TUTORIAIS_DOS_NPCS = ['bau', 'cozinheiro', 'ferreiro'];
+// 'comecoDaMissao' só nas missões com objetivo (telaDeMissao.js)
+export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'escalada', 'ataques', 'gestos', 'noAr', 'coleta', 'corpo'];
+// Objetivo cumprido (versão 0.20.51): o tutorial aberto some e este aparece no lugar
+export const TUTORIAIS_DO_FIM_DA_MISSAO = ['fimDaMissao'];
+// Depois de voltar da primeira missão: missões novas (quando a ★★ é liberada), os NPCs (cada um
+// só quando o NPC dele já apareceu) e a Exploração (depois da primeira missão cumprida). telaDoHub.js
+export const TUTORIAIS_DEPOIS_DE_VOLTAR = ['missoesLiberadas', 'bau', 'explorar', 'cozinheiro', 'ferreiro'];
 
 export const VEZES_PARA_O_TUTORIAL = 3;
 const TEMPO_DO_FEITO = 700; // ms mostrando "Feito!" antes de sumir
@@ -213,6 +272,7 @@ export function iniciarTutoriais() {
 
 let tutorialDeAcaoAberto = null; // { id, passos, indiceDoPasso, feitas }
 let temporizadorDoFeito = 0;
+let temporizadorDoPassoSozinho = 0; // passo com "segundos": conta sozinho (versão 0.20.51)
 
 // Mostra o pop-up de ação (versão 0.20.32, decisão do dono: bem pequeno e direto): uma frase
 // com a ação e as bolinhas da contagem. comBotaoDePular: o botão "Pular"
@@ -252,6 +312,7 @@ export function concluirPopupDeAcao(aoSumir = null) {
 
 export function esconderPopupDeAcao() {
   clearTimeout(temporizadorDoFeito);
+  clearTimeout(temporizadorDoPassoSozinho);
   document.getElementById('popupDeAcao').hidden = true;
   tutorialDeAcaoAberto = null;
 }
@@ -278,7 +339,12 @@ export function tentarMostrarProximoTutorial(idsNaOrdem, podeMostrar = null) {
 function mostrarPassoDoTutorialDeAcao() {
   const aberto = tutorialDeAcaoAberto;
   const passo = aberto.passos[aberto.indiceDoPasso];
-  mostrarPopupDeAcao({ texto: passo.texto, feitas: aberto.feitas, total: passo.vezes, comBotaoDePular: true });
+  // Passo só de aviso (versão 0.20.51): sem bolinhas; depois de "segundos" conta como feito
+  mostrarPopupDeAcao({ texto: passo.texto, feitas: aberto.feitas, total: passo.segundos ? 0 : passo.vezes, comBotaoDePular: true });
+  if (passo.segundos) {
+    clearTimeout(temporizadorDoPassoSozinho);
+    temporizadorDoPassoSozinho = setTimeout(() => registrarAcaoDoTutorial(passo.acao), passo.segundos * 1000);
+  }
 }
 
 // As telas avisam cada ação feita ('andar', 'golpe', 'abrirQuadro'...). Conta se for a do passo
@@ -287,10 +353,11 @@ export function registrarAcaoDoTutorial(acao) {
   const aberto = tutorialDeAcaoAberto;
   if (!aberto) return;
   const passo = aberto.passos[aberto.indiceDoPasso];
-  if (passo.acao !== acao || aberto.feitas >= passo.vezes) return;
+  const vezes = passo.vezes ?? 1;
+  if (passo.acao !== acao || aberto.feitas >= vezes) return;
   aberto.feitas += 1;
-  atualizarContagemDoPopupDeAcao(aberto.feitas, passo.vezes);
-  if (aberto.feitas < passo.vezes) return;
+  if (!passo.segundos) atualizarContagemDoPopupDeAcao(aberto.feitas, vezes);
+  if (aberto.feitas < vezes) return;
   if (aberto.indiceDoPasso < aberto.passos.length - 1) {
     concluirPopupDeAcao(() => {
       aberto.indiceDoPasso += 1;

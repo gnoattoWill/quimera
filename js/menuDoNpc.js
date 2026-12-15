@@ -518,6 +518,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   // Pasta "Missões": uma pasta por dificuldade ("Missões ★★"). Pasta trancada não aparece
   // (versão 0.20.3) até completar mais da metade da anterior.
   function mostrarPastaDasMissoes() {
+    registrarAcaoDoTutorial('abrirPastaDasMissoes');
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
     const botoes = [];
     DIFICULDADES.forEach((dificuldade, indice) => {
@@ -531,6 +532,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   // Dentro da pasta: um cartão por missão (ícone quadrado do alvo no canto) e Voltar
   function mostrarPastaDeMissoes(indiceDaDificuldade) {
+    if (indiceDaDificuldade > 0) registrarAcaoDoTutorial('abrirPastaDificil');
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
     const dificuldade = DIFICULDADES[indiceDaDificuldade];
     const botoes = dificuldade.missoes.map((missao) => criarCartaoDaMissao(missao, dificuldade, missoesCompletas.includes(missao.id)));
@@ -541,6 +543,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
   // Pasta da Exploração: um cartão por mapa (andar livre, sem objetivo)
   function mostrarPastaDeExploracao() {
+    registrarAcaoDoTutorial('abrirExploracao');
     const botoes = EXPLORACOES.map((missao) => criarCartaoDaMissao(missao, { estrelas: 0, bioma: missao.bioma }, false));
     botoes.push(criarBotao('Voltar', mostrarQuadro));
     listaDoNpc.replaceChildren(...botoes);

@@ -203,7 +203,7 @@ const CHANCE_DO_EXTRA_COM_CHEFE = 0.3; // o ataque a mais sai bem menos
 
 // Versão 0.20.50 (decisão do dono): todos os mobs com o DOBRO do tamanho e o TRIPLO da vida.
 // O corpo (raio) e o alcance dos ataques crescem junto com o tamanho.
-export const ESCALA_DOS_MOBS = 2;
+export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na 0.20.50 (era 2)
 const MULTIPLICADOR_DA_VIDA_DOS_MOBS = 3;
 const MEDIDAS_QUE_CRESCEM = [
   'raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alcanceDoChute', 'avancoDoChute',
