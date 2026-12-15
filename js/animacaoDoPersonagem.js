@@ -572,10 +572,10 @@ export function aplicarPoseSubindoNaBeirada(partes, proporcao) {
 export function aplicarPosePuloDaParede(partes, tempo, peso = 1) {
   if (!partes || peso <= 0) return;
   const esticada = Math.min(1, Math.max(0, (tempo - 0.04) / 0.14)); // 0 = encolhido, 1 = esticado
-  const balanco = Math.sin(tempo * 9) * 0.12 * esticada;
+  // Sem balanço dos braços no voo (versão 0.20.47: a tremedeira do pulo saiu)
   const entre = (encolhido, esticado) => encolhido + (esticado - encolhido) * esticada;
-  misturar(partes.ombroDireito.rotation, 'x', entre(-2.2, -0.9 + balanco), peso);
-  misturar(partes.ombroEsquerdo.rotation, 'x', entre(-2.2, -0.9 - balanco), peso);
+  misturar(partes.ombroDireito.rotation, 'x', entre(-2.2, -0.9), peso);
+  misturar(partes.ombroEsquerdo.rotation, 'x', entre(-2.2, -0.9), peso);
   misturar(partes.ombroDireito.rotation, 'z', entre(-0.4, -2.2), peso);
   misturar(partes.ombroEsquerdo.rotation, 'z', entre(0.4, 2.2), peso);
   misturar(partes.ombroDireito.rotation, 'y', 0, peso);
@@ -598,21 +598,21 @@ export function aplicarPosePuloDaParede(partes, tempo, peso = 1) {
   misturarQuadril(partes, entre(-0.12, 0), peso);
 }
 
-// No ar (caindo de uma beirada): braços abertos para cima se equilibrando, pernas pedalando
+// No ar (pulo ou queda de beirada): braços abertos se equilibrando, uma perna à frente e a
+// outra atrás. Pose parada: a tremedeira (braços sacudindo e pernas pedalando) saiu na
+// versão 0.20.47, decisão do dono. (tempo fica para quem chama; não é mais usado aqui.)
 export function aplicarPoseNoAr(partes, tempo, peso = 1) {
   if (!partes || peso <= 0) return;
-  const pedalada = Math.sin(tempo * 11);
-  const sacudida = Math.sin(tempo * 17) * 0.15;
-  misturar(partes.ombroDireito.rotation, 'x', -0.5 + sacudida, peso);
-  misturar(partes.ombroEsquerdo.rotation, 'x', -0.5 - sacudida, peso);
-  misturar(partes.ombroDireito.rotation, 'z', -1.9 - sacudida, peso);
-  misturar(partes.ombroEsquerdo.rotation, 'z', 1.9 - sacudida, peso);
+  misturar(partes.ombroDireito.rotation, 'x', -0.5, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'x', -0.5, peso);
+  misturar(partes.ombroDireito.rotation, 'z', -1.9, peso);
+  misturar(partes.ombroEsquerdo.rotation, 'z', 1.9, peso);
   misturar(partes.cotoveloDireito.rotation, 'x', -0.5, peso);
   misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.5, peso);
-  misturar(partes.pernaDireita.rotation, 'x', -0.35 - 0.35 * pedalada, peso);
-  misturar(partes.pernaEsquerda.rotation, 'x', -0.35 + 0.35 * pedalada, peso);
-  misturar(partes.joelhoDireito.rotation, 'x', 0.7 + 0.4 * Math.max(0, pedalada), peso);
-  misturar(partes.joelhoEsquerdo.rotation, 'x', 0.7 + 0.4 * Math.max(0, -pedalada), peso);
+  misturar(partes.pernaDireita.rotation, 'x', -0.6, peso);
+  misturar(partes.pernaEsquerda.rotation, 'x', -0.15, peso);
+  misturar(partes.joelhoDireito.rotation, 'x', 0.95, peso);
+  misturar(partes.joelhoEsquerdo.rotation, 'x', 0.7, peso);
   misturar(partes.tronco.rotation, 'x', 0.05, peso);
   misturar(partes.cabeca.rotation, 'x', 0.2, peso); // olha para o chão
 }
@@ -621,7 +621,6 @@ export function aplicarPoseNoAr(partes, tempo, peso = 1) {
 // a frente, na direção em que vai, com os braços esticados à frente e as pernas para trás
 export function aplicarPoseSeJogando(partes, tempo, peso = 1) {
   if (!partes || peso <= 0) return;
-  const balanco = Math.sin(tempo * 9) * 0.12; // as pernas mexem um pouco no ar
   misturar(partes.quadril.rotation, 'x', 0.8, peso); // o corpo todo tomba para a frente
   misturar(partes.tronco.rotation, 'x', 0.15, peso);
   misturar(partes.tronco.rotation, 'y', 0, peso);
@@ -632,8 +631,8 @@ export function aplicarPoseSeJogando(partes, tempo, peso = 1) {
   misturar(partes.ombroEsquerdo.rotation, 'z', 0.35, peso);
   misturar(partes.cotoveloDireito.rotation, 'x', -0.25, peso);
   misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.35, peso);
-  misturar(partes.pernaDireita.rotation, 'x', 0.35 + balanco, peso);
-  misturar(partes.pernaEsquerda.rotation, 'x', -0.1 - balanco, peso);
+  misturar(partes.pernaDireita.rotation, 'x', 0.35, peso); // pernas paradas (sem tremedeira)
+  misturar(partes.pernaEsquerda.rotation, 'x', -0.1, peso);
   misturar(partes.joelhoDireito.rotation, 'x', 0.9, peso);
   misturar(partes.joelhoEsquerdo.rotation, 'x', 0.35, peso);
 }
