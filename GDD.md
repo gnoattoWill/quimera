@@ -10,7 +10,7 @@
 - **Nome:** Quimera
 - **Gênero:** action RPG 3D, low poly, em modo retrato.
 - **Premissa:** o personagem nasce num tanque de vidro de um laboratório escondido, onde vivem outras criaturas costuradas. Ele sai em missões para derrotar chefes quiméricos (fauna + folclore brasileiro) e os moradores do laboratório usam as partes desses chefes para forjar e melhorar **facões**, que são as armas do jogo (um em cada mão).
-- **Ciclo principal:** HUB → Quadro de missões → explorar o mapa e lutar → derrotar o chefe e pegar as partes → levar ao Ferreiro (facão novo ou melhoria) e ao Cozinheiro (prato) → missões mais difíceis.
+- **Ciclo principal:** HUB → Quadro de missões → explorar o mapa e lutar → derrotar o chefe e pegar as partes → levar ao Ferreiro (facão novo ou melhoria) e ao Cozinheiro (espeto) → missões mais difíceis.
 
 ## 2. Estilo visual
 - **Nunca usar emoji em botões, menus e rótulos da interface** (versão 0.20.14, decisão do dono): só texto. Saíram o da Exploração e o do Editor de mapa no Quadro de missões, o ícone dos cartões de exploração e os das abas e botões do editor (Blocos, Pontos, Detalhes do relevo, Mapa, Pintar/Pôr/Mover, Ver tudo). Os outros ícones da interface (itens, efeitos das comidas) ainda são emoji e vão ser trocados aos poucos.
@@ -103,12 +103,12 @@
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
 ### 3.1 HUB em lugares
-- **Acampamento nômade** (versão 0.19.14, decisão do dono): o HUB é um acampamento com chão de terra e uma **fogueira no meio**. **Céu de amanhecer** (versão 0.19.16, decisão do dono; um tom mais morno na 0.19.17): azul puxado para o lilás em cima, rosa e pêssego no horizonte, sol nascendo atrás de serras azuladas e nuvens fofas com a barriga rosada (`js/ceu.js`, o mesmo tipo de skybox do Cerrado). A neblina tem a cor do horizonte e a luz é a do sol baixo, rosada. **Tendas de fundo** (versão 0.19.16): um anel de ~46 tendas desenhadas (billboards em SVG: cônica com a porta acesa, de cumeeira, iurta com fumaça e pavilhão de 2 pontas, em tamanhos e tons variados) entre 12,5 e 21 m do centro, atrás dos lugares, deixa o acampamento cheio; as mais longe somem na neblina. As barracas do **Ferreiro** e do **Cozinheiro** são **1,35x maiores** (versão 0.19.18, decisão do dono), e a do Cozinheiro tem uma **mesa com 2 cadeiras** à esquerda do personagem, onde ele senta para comer. Cada NPC tem a **sua barraca** de lona e couro (varas de madeira, toldo na frente, bandeirolas, flâmula no alto, tapete), com um toque steampunk (forja a vapor, lampiões de latão). Entre os lugares ficam **barraquinhas cônicas, varais com panos e barris** de enfeite.
+- **Acampamento nômade** (versão 0.19.14, decisão do dono): o HUB é um acampamento com chão de terra e uma **fogueira no meio**. **Céu de amanhecer** (versão 0.19.16, decisão do dono; um tom mais morno na 0.19.17): azul puxado para o lilás em cima, rosa e pêssego no horizonte, sol nascendo atrás de serras azuladas e nuvens fofas com a barriga rosada (`js/ceu.js`, o mesmo tipo de skybox do Cerrado). A neblina tem a cor do horizonte e a luz é a do sol baixo, rosada. **Tendas de fundo** (versão 0.19.16): um anel de ~46 tendas desenhadas (billboards em SVG: cônica com a porta acesa, de cumeeira, iurta com fumaça e pavilhão de 2 pontas, em tamanhos e tons variados) entre 12,5 e 21 m do centro, atrás dos lugares, deixa o acampamento cheio; as mais longe somem na neblina. As barracas do **Ferreiro** e do **Cozinheiro** são **1,35x maiores** (versão 0.19.18, decisão do dono), e a do Cozinheiro tem uma **churrasqueira** (desde a 0.20.55, decisão do dono; a mesa com cadeiras saiu). Cada NPC tem a **sua barraca** de lona e couro (varas de madeira, toldo na frente, bandeirolas, flâmula no alto, tapete), com um toque steampunk (forja a vapor, lampiões de latão). Entre os lugares ficam **barraquinhas cônicas, varais com panos e barris** de enfeite.
 - O HUB é dividido em até **4 lugares**, dispostos em **círculo** em volta da fogueira, nesta ordem (arrastando para a direita): **Tenda-laboratório**, **Poleiro da harpia**, **Barraca do Ferreiro** e **Barraca do Cozinheiro**. Do último volta ao primeiro. O Portão foi removido (decisão do dono).
 - Só aparecem os lugares que já têm algum NPC liberado (ver 3.2); os lugares visíveis dividem o círculo em partes iguais e as **bolinhas** aumentam quando um lugar novo aparece.
 - **Tenda-laboratório** (decisão do dono, versão 0.19.16; antes era uma carroça): os 3 tanques de vidro dos saves ficam dentro de uma **barraca grande** (pavilhão de lona listrada creme e vermelho, fundo e lados fechados, frente aberta com as cortinas amarradas nos postes, sanefa de pontas na beira, 2 mastros que furam a cumeeira com flâmulas e bandeirolas entre eles, lampiões e um tapete grande embaixo dos tanques). Ao lado, o **Baú de armas** (à esquerda do personagem), onde se troca a arma de cada mão (ver 7).
 - **Poleiro da harpia** (decisão do dono): o **Quadro de missões** fica pregado num poste alto (à direita do personagem) e, na travessa do alto, fica pousada a **águia-harpia**, que leva o jogador até as missões e o traz de volta (ver 7.1). Em volta: poste de lampião, caixotes e um ninho de galhos.
-- **Barraca do Ferreiro:** lona de couro; dentro, a forja a vapor (fornalha redonda com a boca acesa e a chaminé saindo pelo telhado), a bigorna num toco, barril e caixote. **Barraca do Cozinheiro:** lona clara com faixa vermelha; dentro, o fogão de pedra com o caldeirão de sopa e a panela, almofadas, sacos de mantimentos e um lampião.
+- **Barraca do Ferreiro:** lona de couro; dentro, a forja a vapor (fornalha redonda com a boca acesa e a chaminé saindo pelo telhado), a bigorna num toco, barril e caixote. **Barraca do Cozinheiro:** lona clara com faixa vermelha; dentro, a **churrasqueira** (braseiro de pedra com brasas acesas, grelha e espetinhos assando; versão 0.20.55, decisão do dono, no lugar do fogão com caldeirão), a tábua com o pote de tempero, almofadas, sacos de mantimentos e um lampião.
 - **Um lugar por tela:** a câmera fica no centro da sala, olhando para o lugar. O personagem fica **no meio, em pé, de frente para a câmera**, e o **NPC do lugar** fica atrás dele, de um lado, com o nome escrito em cima (só os já liberados, ver 3.2).
 - **Trocar de lugar (arrastando):** a câmera **gira junto com o dedo**: dedo para a **esquerda** = a câmera vira para a esquerda (vai para o lugar da esquerda); dedo para a **direita** = vira para a direita. Arrastar ~80% da largura da tela gira de um lugar ao vizinho; dá para passar por mais de um lugar sem soltar.
   - **Ao soltar**, a câmera termina de girar sozinha até o **lugar mais perto**. Se o dedo foi **solto rápido** (jogado), ela vai para o **próximo lugar naquela direção**, mesmo com pouco arrasto.
@@ -116,7 +116,7 @@
   - O **personagem corre atrás da câmera**, mais devagar que ela (decisão do dono): fica para trás na tela e chega ao meio um pouco depois de a câmera parar (até 2,7 rad/s no círculo, cerca de 11 m/s; mais rápido nas etapas 16.9 e 16.10, decisão do dono). Quando chega, vira de frente para a câmera.
   - **Deslize rápido** (o dedo sai antes de arrastar) também leva ao lugar vizinho daquele lado (~1,2 s).
   - **Sem setas na tela** (decisão do dono): só o dedo troca de lugar.
-- **Barra de efeitos:** no alto da tela, **à esquerda**, aparece **"Próxima missão"** com os efeitos do prato já comido, **um embaixo do outro** (ex.: ❤️ +30, ⚔️ +50%; decisão do dono). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
+- **Barra de efeitos:** no alto da tela, **à esquerda**, aparece **"Próxima missão"** com os efeitos do espeto já comido, **um embaixo do outro** (ex.: ❤️ +30, ⚔️ +50%; decisão do dono). Só aparece se houver efeito, e some com o menu de um NPC aberto (ver 10.2).
 - **Indicadores:** o **nome do lugar** e **bolinhas** (● ○ ○ ○) embaixo da tela mostram onde o jogador está. Durante o giro mostram o lugar mais perto.
 - No HUB **não há joystick** nem pinça: arrastar só gira entre os lugares e tocar num NPC abre o menu dele.
 - **Despertar** (e acordar depois de um desmaio): depois de sair do tanque, o personagem corre sozinho até o meio da **Tenda-laboratório** e o controle começa.
@@ -293,12 +293,12 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Missões mais difíceis (0.20.51) | "Missões novas! No Poleiro, toque no Quadro de missões" → "Toque em Missões" → "Toque na pasta nova, com mais estrelas" (1 cada) |
 | Explorar (0.20.51) | "Novo: Exploração! No Poleiro, toque no Quadro de missões" → "Toque em Exploração: mapa livre, sem objetivo" (1 cada) |
 | Trocar de arma (Baú) | "Na Tenda, toque no Baú de armas" → "Toque em Escolher arma" → "Toque numa arma para usar" (1 cada; versão 0.20.43) |
-| Cozinheiro | "Toque no Cozinheiro" → "Toque em Montar prato" → "Toque num ingrediente para pôr no prato" → "Toque em Cozinhar e comer" (1 cada) |
+| Cozinheiro | "Toque no Cozinheiro" → "Toque em Montar espeto" → "Toque num ingrediente para pôr no espeto" → "Toque em Comer" (1 cada) |
 | Ferreiro | "Toque no Ferreiro" → "Toque em Armas novas ou Melhorias" → "Escolha a arma e toque em Forjar ou Melhorar" (1 cada) |
 
 ## 6. HUD
 - **Barra de vida** no topo da tela. Desde a versão 0.20.41 (decisão do dono), **em cima dela o nome do personagem** e **embaixo, à esquerda, "Maior combo: N"**, a maior sequência de acertos desta missão (começa em 0 a cada missão). Os três juntos formam o bloco do topo; os ícones dos efeitos da comida ficam na linha do maior combo, à direita, e o objetivo logo abaixo.
-- **Cores da interface** (versão 0.20.33, decisão do dono): fundos de menus, painéis, HUD e botões em **marrom alaranjado escuro** (antes roxo); os detalhes que eram rosa viraram **laranja**. Desde a 0.20.34 (decisão do dono) o **verde-neon dos botões e contornos também virou laranja** (o verde só ficou na barra de vida) e **todos os cantos são retos** (só o que é círculo continua redondo: o círculo do toque e o prato do Cozinheiro). Desde a 0.20.35 (decisão do dono) os **contornos e textos de destaque são amarelos** (`#f0c070`, a mesma cor do contorno dos cartões de exploração); o laranja ficou só nos fundos (botão escolhido, "Feito!", objetivo cumprido).
+- **Cores da interface** (versão 0.20.33, decisão do dono): fundos de menus, painéis, HUD e botões em **marrom alaranjado escuro** (antes roxo); os detalhes que eram rosa viraram **laranja**. Desde a 0.20.34 (decisão do dono) o **verde-neon dos botões e contornos também virou laranja** (o verde só ficou na barra de vida) e **todos os cantos são retos** (só o que é círculo continua redondo: o círculo do toque). Desde a 0.20.35 (decisão do dono) os **contornos e textos de destaque são amarelos** (`#f0c070`, a mesma cor do contorno dos cartões de exploração); o laranja ficou só nos fundos (botão escolhido, "Feito!", objetivo cumprido).
 - **Barrinha do menu** (versão 0.20.32, decisão do dono; `js/barraDoMenu.js`): uma **faixa marrom de ponta a ponta, colada na borda de baixo** (versão 0.20.33; antes uma alça solta no meio), com um tracinho no meio. Parada 3 s, fica apagada (continua tocável). Tocar nela abre embaixo a fileira **Inventário · Mapa · Configurações · Voltar ao HUB**, com os 4 botões **dividindo a largura toda** em partes iguais; sem tocar em nada por 5 s, a fileira fecha sozinha. Tocar na barra não vira golpe nem joystick. Some quando a missão é cumprida (no lugar fica o botão Voltar ao HUB do fim).
   - **Inventário**, **Mapa** e **Configurações** abrem **dentro da própria barra**, que cresce para cima (versão 0.20.34, decisão do dono; antes era uma janela). O botão do tópico aberto fica laranja. Tocar no mesmo botão (ou na alça) fecha. Com um tópico aberto, **o jogo fica pausado**.
   - **Inventário**: em **grade** (versão 0.20.34): "Nesta missão" (a coleta, que vai para o inventário ao voltar); **desde a versão 0.20.44 (decisão do dono) só mostra os itens da missão** (antes também mostrava "No acampamento"; o inventário do acampamento fica no Baú de armas, ver 7); cada quadrado tem a miniatura, a quantidade no canto e o nome embaixo.
@@ -320,20 +320,20 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 |---|---|---|
 | Tenda-laboratório | **Baú de armas** (objeto) | **Escolher arma** (Facões duplos, Facões do Capelobo ou Espadão; ver 11.2) e **Inventário** em grade, com **Excluir** (versão 0.20.43) |
 | Barraca do Ferreiro | **Ferreiro** | **Armas novas** (forja com sucata ou partes de chefe), e **Melhorias** (ver 11.2) |
-| Barraca do Cozinheiro | **Cozinheiro** | **Montar prato:** junta até 3 ingredientes num prato e o jogador come na hora, antes da missão (ver 10.2) |
+| Barraca do Cozinheiro | **Cozinheiro** | **Montar espeto:** põe até 3 ingredientes num espeto e o jogador come na hora, antes da missão (ver 10.2) |
 | Poleiro da harpia | **Quadro de missões** (objeto) | escolher a missão (ver 8) |
 
 - **Liberação:** os NPCs aparecem aos poucos (ver 3.2).
-- **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**, **no meio da altura da tela** e montada **de cima para baixo** (a 1ª opção fica em cima; Sair e Voltar ficam embaixo; decisão do dono). Nas grades, o botão da ação fica logo depois da grade (no prato: prato, ingredientes, Cozinhar e comer, Voltar). A lista de categorias da criação de personagem segue a mesma regra. O personagem fica no meio do lugar, fora do zoom.
+- **Abrir:** um **toque rápido** no NPC (ou no nome em cima dele). A câmera **dá zoom** no NPC: ele fica **à esquerda** e a **lista de opções** fica **à direita**, **no meio da altura da tela** e montada **de cima para baixo** (a 1ª opção fica em cima; Sair e Voltar ficam embaixo; decisão do dono). Nas grades, o botão da ação fica logo depois da grade (no espeto: ingredientes, Comer, Voltar). A lista de categorias da criação de personagem segue a mesma regra. O personagem fica no meio do lugar, fora do zoom.
 - **Pessoas** cumprimentam no balão de fala (uma frase sorteada) e a lista tem as opções delas + **Conversar** + **Sair**.
 - **Objetos** não falam: no lugar do balão aparece uma **placa de madeira** com o título, e a lista tem as opções + **Sair**. O Quadro de missões já abre direto nas dificuldades.
 - **Conversar:** a lista some, o NPC vai para o **centro da tela** e aparece o **balão de fala no topo**, com **Mais uma** e **Voltar**. O texto aparece letra por letra enquanto o NPC gesticula (balança a cabeça e mexe o braço); tocar no balão mostra o texto inteiro na hora.
 - **Grade de itens** (decisão do dono): criar ou escolher um item (Cozinheiro e Ferreiro) mostra uma **grade de quadradinhos** em 2 colunas, cada um com **ícone, nome e uma linha de detalhe** (efeito, dano ou "faltam materiais"). O que não dá para fazer fica apagado.
   - **Tocar** num quadradinho **seleciona** (fica verde) e o balão mostra os detalhes (receita, dano antes → depois, custo).
-  - O **botão da ação** (**Cozinhar e comer**, **Forjar**, **Melhorar**) fica **embaixo da grade**, perto do polegar, e **Voltar** em cima.
+  - O **botão da ação** (**Comer**, **Forjar**, **Melhorar**) fica **embaixo da grade**, perto do polegar, e **Voltar** em cima.
   - No **Baú de armas**, o jogador toca **Escolher arma** e tocar numa arma da grade já a coloca nas mãos (a escolhida fica com borda amarela e ✓). Antes da 0.20.43 era Mão direita / Mão esquerda.
-  - **Ícones = modelos 3D** (decisão do dono, vale para os NPCs futuros também): cada item, ingrediente, parte de chefe e arma aparece na grade como uma **miniatura do próprio modelo 3D**, desenhada uma vez só, quando aparece pela primeira vez (`js/miniaturasDosItens.js`). O espaço vazio do prato mostra um prato de barro. Os emojis só ficam como reserva para item sem modelo.
-- **Montar prato** (Cozinheiro): em cima, o **prato com 3 espaços** redondos; embaixo dele, a grade dos ingredientes que o jogador tem; depois **Cozinhar e comer** e **Voltar**. Tocar num ingrediente põe no prato; tocar no prato tira. O balão mostra os efeitos somados. **Cozinhar e comer** gasta os ingredientes e o jogador come na hora (não existe estoque de comida). Depois de comer, o Cozinheiro diz que a barriga está cheia até a próxima missão.
+  - **Ícones = modelos 3D** (decisão do dono, vale para os NPCs futuros também): cada item, ingrediente, parte de chefe e arma aparece na grade como uma **miniatura do próprio modelo 3D**, desenhada uma vez só, quando aparece pela primeira vez (`js/miniaturasDosItens.js`). Os emojis só ficam como reserva para item sem modelo.
+- **Montar espeto** (Cozinheiro; versão 0.20.55, decisão do dono, no lugar do prato): a câmera vira a **visão do personagem** na frente da churrasqueira. Só aparece a **mão do jogador segurando o espeto, do lado direito da tela**, e os **ingredientes ficam do lado esquerdo** (a grade da sacola, depois **Comer** e **Voltar**). Tocar num ingrediente faz ele **aparecer assado no espeto** (com um pulinho); **tocar num pedaço no espeto tira** ele. O espeto leva até 3 pedaços. O balão mostra os efeitos somados. **Comer** gasta os ingredientes e o jogador come na hora (não existe estoque de comida). Depois de comer, o Cozinheiro diz que a barriga está cheia até a próxima missão.
 - **Facões novos** e **Melhorias** só mostram opções para as quais o jogador já tem **pelo menos um** dos materiais necessários.
 - **Modelos** (MODELAGEM.md: toon de 2 tons e contorno preto), em `js/npcs.js`. **As pessoas usam o mesmo corpo do personagem do jogador** (decisão do dono, versão 0.19.14): corpo, cabeça, rosto, cabelo e roupa de `js/personagem.js`, cada uma com aparência e cores de roupa fixas, mais os acessórios do ofício. Paradas, respiram como o jogador; falando, **abrem e fecham a boca**, balançam a cabeça e gesticulam.
   - Ferreiro: forte, pele canela, careca, barba ruiva, óculos de proteção de latão na testa, camisa cinza, avental de couro e martelo.
@@ -345,7 +345,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ### 7.1 Cutscenes rápidas
 - Cada interação importante tem uma **cutscene curta (~2 s)**, sem faixas pretas (decisão do dono). **Um toque na tela pula** para o fim (decisão do dono). Código: `js/cutscenes.js`.
-- **Cozinhar e comer** (4,4 s): o Cozinheiro mexe a panela e os ingredientes do prato caem nela ("Mexendo..."). Depois (versão 0.19.18, decisão do dono) o personagem **senta à mesa** da barraca, sem as armas, e **come a sopa de colher**, abrindo a boca a cada colherada; a câmera chega na frente da mesa e "Nham!" com os efeitos aparece embaixo. **Sem emojis** nessa cutscene (versão 0.20.3, decisão do dono): os efeitos vêm em palavras ("Vida +30   Velocidade +20%") e só caem na panela as miniaturas 3D dos ingredientes. No fim ele volta a ficar de pé no lugar.
+- **Comer o espeto** (3,9 s; versão 0.20.55, decisão do dono, no lugar da sopa à mesa): a câmera, que enquadrava só a mão, sai para o lado e mostra o **personagem inteiro** de frente para o Cozinheiro, sem as armas. Ele leva o espeto à boca e **come tudo de uma vez** (cada pedaço some quando chega na boca), mastiga, e aparece "Nham!" com os efeitos embaixo. **Sem emojis** (versão 0.20.3): os efeitos vêm em palavras ("Vida +30   Velocidade +20%"). Depois ele dá um passo e faz um **toca aqui** com o Cozinheiro (clarão entre as mãos e um tremor), e a **câmera volta deslizando para o lugar de sempre** no HUB.
 - **Forjar arma:** o Ferreiro dá 3 marteladas, com faíscas e um tremor da câmera em cada batida; depois o **personagem mostra a arma nova** (ver 10.0).
 - **Harpia levando** (4 s, ao escolher a missão; decisão do dono): a águia-harpia sai do Poleiro, desce num arco até o personagem (que olha para cima), **agarra-o pelos ombros** e sobe com ele para longe, cada vez mais rápido; a câmera ergue o olhar atrás dos dois, aparece o nome da missão com "Partindo..." e a tela escurece.
 - **Harpia trazendo** (3,6 s, sem texto): no **começo da missão**, a tela clareia com a harpia descendo do céu (da frente e da direita) com o personagem pendurado; perto do chão ela freia e o **solta no ponto de início**: ele cai um pouquinho, aterrissa agachado e se levanta, e a harpia sobe e some. O jogo (chefe, mobs) espera a cena acabar. Na **volta ao HUB**, a mesma cena acontece no Poleiro, e a harpia volta para o poste. O teste de mapa do editor não tem a cena.
@@ -560,9 +560,9 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 | Tipo | Uso |
 |---|---|
 | **Metais** | melhorias de facões |
-| **Ervas** | ingrediente do prato (Erva de agilidade) |
-| **Fungos** | ingrediente do prato (Cogumelo de força) |
-| **Carne** (drop dos mobs) | ingrediente do prato (Carne crua) |
+| **Ervas** | ingrediente do espeto (Erva de agilidade) |
+| **Fungos** | ingrediente do espeto (Cogumelo de força) |
+| **Carne** (drop dos mobs) | ingrediente do espeto (Carne crua) |
 | **Partes de chefes** | forjar armas novas e melhorar a arma do mesmo chefe (Capelobo: garra; Mula-sem-cabeça: ferradura em brasa). Os gigantes deixam **Pena gigante** e **Presa gigante**, que viram armas e armaduras no futuro (versão 0.20.6) |
 
 - **Corpo no chão** (versão 0.20.6, decisão do dono): mob ou chefe que morre **fica caído** até o jogador sair do mapa. A carne crua e as partes de chefe **só saem batendo no corpo**: **cada golpe solta um item**, que vai direto para a coleta (com a mostra do item, ver 10.0). O corpo entra na mira travada só de perto (5 m, como os pontos de coleta) e, vazio, continua no chão mas a mira e os golpes passam a ignorá-lo (`js/corpos.js`).
@@ -598,16 +598,16 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Pena gigante** (Seriema gigante) e **Presa gigante** (Cachorro-do-mato gigante), versão 0.20.6: pena comprida parda com a ponta escura / dente grande e curvo num pedaço de gengiva. Ainda sem uso: vão virar armas e armaduras no futuro (decisão do dono).
 - Materiais dos outros biomas: [A DEFINIR]
 
-### 10.2 Prato (comida)
-- A comida é **uma só: o prato**, que o jogador monta com os ingredientes (decisão do dono). Não há mais receitas fixas.
-- O **Cozinheiro** (na barraca dele) tem **Montar prato**: o prato tem **3 espaços**, e cada espaço leva um ingrediente de coleta. Dá para repetir o mesmo ingrediente, e os efeitos **se somam** (2 Fungos = +50% de dano).
-- **Cozinhar = comer:** ao tocar em **Cozinhar e comer**, os ingredientes são gastos e o jogador **come na hora**, no HUB (com a cutscene do 7.1). Não existe estoque de comida pronta. **Um prato por missão.**
+### 10.2 Espeto (comida)
+- A comida é **uma só: o espeto** (até a 0.20.54 era um prato), que o jogador monta com os ingredientes (decisão do dono). Não há mais receitas fixas.
+- O **Cozinheiro** (na barraca dele) tem **Montar espeto**: o espeto leva **3 pedaços**, e cada pedaço é um ingrediente de coleta. Dá para repetir o mesmo ingrediente, e os efeitos **se somam** (2 Fungos = +50% de dano).
+- **Cozinhar = comer:** ao tocar em **Comer**, os ingredientes são gastos e o jogador **come na hora**, no HUB (com a cutscene do 7.1). Não existe estoque de comida pronta. **Um espeto por missão.**
   - O efeito vale a **próxima missão inteira**: liga no começo e **acaba com ela** (ao cumprir, desmaiar ou voltar pelo botão).
-  - O **Treino** e os **tutoriais** não usam nem gastam o prato (fica guardado para a próxima missão de verdade).
+  - O **Treino** e os **tutoriais** não usam nem gastam o espeto (fica guardado para a próxima missão de verdade).
   - No HUB, a **barra "Próxima missão"** no alto mostra os efeitos guardados (ver 3.1). Na missão, os ícones ficam embaixo da barra de vida (ver 6).
 - **Ingredientes** (valores para ajustar testando, em `js/itens.js`):
 
-| Ingrediente | Efeito de cada um no prato |
+| Ingrediente | Efeito de cada um no espeto |
 |---|---|
 | 🍖 **Carne crua** | +30 de vida máxima |
 | 🍄 **Cogumelo de força** | +25% de dano |
@@ -1063,7 +1063,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Missões completas (`missoesCompletas`: lista com o id de cada missão completada; a dificuldade liberada é calculada a partir dela). Save versão 4.
 - Mapas liberados (vêm das dificuldades liberadas)
 - Inventário de partes de chefes e itens de coleta
-- Prato comido para a próxima missão (`efeitosDaProximaMissao`: os ids dos até 3 ingredientes). Save versão 10: as comidas antigas guardadas viraram o ingrediente principal delas (Carne assada e Ensopado → carne, Espetinho → fungo, Suco → erva).
+- Espeto comido para a próxima missão (`efeitosDaProximaMissao`: os ids dos até 3 ingredientes). Save versão 10: as comidas antigas guardadas viraram o ingrediente principal delas (Carne assada e Ensopado → carne, Espetinho → fungo, Suco → erva).
 - NPCs liberados (`npcsLiberados`, ver 3.2). Save versão 8.
 - Armas forjadas (raridade e nível de melhoria de cada uma) e a **arma escolhida** (`armaEquipada`; até a 0.20.42 era uma por mão). Save versão 16 (a 16 trocou as mãos pela arma escolhida; a versão 11 trouxe a durabilidade e a 14 tirou); na versão 10 a Costureira e o Armário de braços saíram da lista de NPCs liberados.
 - Tutoriais (`tutoriais`: `{ vistos: [ids], pular }`, ver 5.4). Save versão 13: os saves antigos ficaram com `pular: true` (só os novos têm tutorial).

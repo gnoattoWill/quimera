@@ -3,7 +3,7 @@
 // (do último volta ao primeiro). Cada lugar tem 1 NPC (npcs.js):
 // - Tenda-laboratório: os 3 tanques (hub.js) dentro de uma tenda grande e o Baú de armas;
 // - Poleiro da harpia: o Quadro de missões num poste, com a águia-harpia pousada em cima;
-// - Barraca do Ferreiro (forja e bigorna) e Barraca do Cozinheiro (fogão e caldeirão).
+// - Barraca do Ferreiro (forja e bigorna) e Barraca do Cozinheiro (churrasqueira de espetos).
 // Entre os lugares ficam barraquinhas e varais de enfeite.
 //
 // Liberação aos poucos (GDD 3.2): NPC não liberado fica escondido; desde a versão 0.20.36 o lugar
@@ -362,32 +362,53 @@ function criarCenarioDaBarracaDoFerreiro(grupo, angulo) {
   grupo.add(caixote);
 }
 
+// A churrasqueira montada (a vista do espeto olha para ela; espeto.js)
+export const churrasqueiraDoCozinheiro = { grupo: null };
 function criarCenarioDaBarracaDoCozinheiro(grupo, angulo) {
   const barraca = criarBarraca({ corDaLona: 0xd8c8a0, corDaFaixa: 0xb0303a, corDoTapete: 0x8a3a2a, corDaBeiraDoTapete: 0xd0a040 });
   barraca.scale.setScalar(ESCALA_DAS_BARRACAS_GRANDES);
   colocarNoLugar(barraca, angulo, RAIO_DAS_BARRACAS_GRANDES, 0);
   grupo.add(barraca);
 
-  // Fogão: bancada de pedra com brasas, o caldeirão de sopa e uma panela
-  const mesa = new THREE.Group();
-  adicionarPeca(mesa, 'hub-bancada', () => criarBloco(1.8, 0.9, 0.8), 0x5a5058);
-  adicionarCasca(mesa, criarBloco(0.7, 0.05, 0.5, 0.02), 0xff6a20, -0.4, 0.9, 0, 0xff4a10);
-  adicionarPeca(mesa, 'hub-caldeirao', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(8, 0.2, 0.2) },
-    { y: 0.15, pontos: anelRedondo(8, 0.34, 0.34) },
-    { y: 0.4, pontos: anelRedondo(8, 0.32, 0.32) },
-    { y: 0.44, pontos: anelRedondo(8, 0.35, 0.35) },
-  ], { fecharEmCima: false }), 0x3a3a42, -0.4, 0.95, 0);
-  adicionarCasca(mesa, criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(8, 0.3, 0.3) },
-    { y: 0.02, pontos: anelRedondo(8, 0.3, 0.3) },
-  ]), 0xe0a040, -0.4, 1.3, 0, 0x803010);
-  adicionarPeca(mesa, 'hub-panela', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(7, 0.18, 0.18) },
-    { y: 0.2, pontos: anelRedondo(7, 0.2, 0.2) },
-  ]), 0xb06a30, 0.5, 0.9, 0);
-  colocarNoLugar(mesa, angulo, RAIO_DAS_BARRACAS - 0.2, -1.0);
-  grupo.add(mesa);
+  // Churrasqueira (versão 0.20.55, decisão do dono: o restaurante virou de espetinhos):
+  // braseiro de pedra com as brasas acesas, a grelha de ferro e 3 espetos assando
+  const churrasqueira = new THREE.Group();
+  adicionarPeca(churrasqueira, 'hub-braseiro', () => criarBloco(1.7, 0.72, 0.62), 0x5a5058);
+  adicionarPeca(churrasqueira, 'hub-bordaDoBraseiro', () => criarPecaPorAneis([
+    { y: 0, pontos: anelChanfrado(0.9, 0.36, 0.05) },
+    { y: 0.08, pontos: anelChanfrado(0.9, 0.36, 0.05) },
+  ], { fecharEmCima: false }), 0x6a6068, 0, 0.72, 0);
+  adicionarCasca(churrasqueira, criarBloco(1.6, 0.05, 0.54, 0.02), 0xff6a20, 0, 0.72, 0, 0xff4a10);
+  // Grelha: barras de ferro de ponta a ponta, por cima das brasas
+  for (let i = 0; i < 6; i++) {
+    adicionarCasca(churrasqueira, criarBloco(1.7, 0.03, 0.03, 0.005), 0x2a2a30, 0, 0.82, -0.25 + i * 0.1);
+  }
+  // Espetos deitados na grelha (cada um com 3 pedaços assados de cores diferentes)
+  const CORES_DOS_PEDACOS_ASSADOS = [0x8a4a28, 0xb0482a, 0x7a5a30, 0x5a6a2a];
+  for (let k = 0; k < 3; k++) {
+    const espeto = new THREE.Group();
+    adicionarPeca(espeto, 'hub-varetaDoEspeto', () => criarBloco(0.03, 0.03, 0.95, 0.008), 0xc8a070, 0, 0, 0, 0x000000, CONTORNO_DOS_DETALHES);
+    for (let i = 0; i < 3; i++) {
+      adicionarPeca(espeto, 'hub-pedacoAssado', () => criarPecaPorAneis([
+        { y: -0.06, pontos: anelRedondo(6, 0.06, 0.07) },
+        { y: 0.06, pontos: anelRedondo(6, 0.08, 0.075) },
+        { y: 0.12, pontos: anelRedondo(6, 0.05, 0.05) },
+      ]), CORES_DOS_PEDACOS_ASSADOS[(i + k) % CORES_DOS_PEDACOS_ASSADOS.length], 0, -0.02, -0.25 + i * 0.22, 0x000000, CONTORNO_DOS_DETALHES);
+    }
+    espeto.position.set(-0.45 + k * 0.45, 0.86, 0);
+    espeto.rotation.y = 0.12 * (k - 1);
+    churrasqueira.add(espeto);
+  }
+  // Pote de temperos e a tábua com a faca, na ponta direita
+  adicionarPeca(churrasqueira, 'hub-tabua', () => criarBloco(0.4, 0.04, 0.3, 0.01), 0x9a6a3c, 1.1, 0.0, 0.1);
+  adicionarPeca(churrasqueira, 'hub-poteDeTempero', () => criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(7, 0.12, 0.12) },
+    { y: 0.22, pontos: anelRedondo(7, 0.14, 0.14) },
+    { y: 0.26, pontos: anelRedondo(7, 0.1, 0.1) },
+  ]), 0xb06a30, 1.1, 0.04, 0.1);
+  colocarNoLugar(churrasqueira, angulo, RAIO_DAS_BARRACAS - 0.2, -1.0);
+  grupo.add(churrasqueira);
+  churrasqueiraDoCozinheiro.grupo = churrasqueira;
 
   // Almofadas no tapete e sacos de mantimentos no fundo
   const almofadas = new THREE.Group();
@@ -415,76 +436,6 @@ function criarCenarioDaBarracaDoCozinheiro(grupo, angulo) {
   adicionarLampiao(lampiao, 0, 0, 0);
   colocarNoLugar(lampiao, angulo, 6.4, -3.3);
   grupo.add(lampiao);
-
-  // Mesa de comer com 2 cadeiras, à esquerda do personagem (versão 0.19.18, decisão do dono):
-  // ao pedir um prato, o personagem senta na cadeira de trás e come (cutscenes.js)
-  const refeitorio = criarMesaDeComer();
-  colocarNoLugar(refeitorio, angulo, 7.0, -1.9);
-  grupo.add(refeitorio);
-}
-
-// Mesa e cadeiras do tamanho do personagem (quadril a 0,62 m; sentado, a 0,40 m).
-// Montada com a frente em +z (virada para o centro). A cadeira de trás é a do personagem:
-// mesaDoCozinheiro.pontoDeSentar marca o meio do assento (lá ficam os pés do modelo, que
-// estica as coxas para a frente) e mesaDoCozinheiro.tigela aparece só na hora de comer.
-export const ALTURA_DO_ASSENTO = 0.36;
-const ALTURA_DA_MESA = 0.62;
-export const mesaDoCozinheiro = { pontoDeSentar: null, tigela: null };
-function criarCadeira() {
-  const cadeira = new THREE.Group();
-  const madeira = 0x8a5a34;
-  adicionarPeca(cadeira, 'hub-assentoDaCadeira', () => criarBloco(0.44, 0.06, 0.42, 0.02), madeira, 0, ALTURA_DO_ASSENTO - 0.06, 0);
-  for (const [x, z] of [[-0.18, -0.17], [0.18, -0.17], [-0.18, 0.17], [0.18, 0.17]]) {
-    adicionarPeca(cadeira, 'hub-pernaDaCadeira', () => criarBloco(0.06, ALTURA_DO_ASSENTO - 0.06, 0.06, 0.01), 0x5a3a22, x, 0, z);
-  }
-  adicionarPeca(cadeira, 'hub-encostoDaCadeira', () => criarBloco(0.44, 0.42, 0.06, 0.02), madeira, 0, ALTURA_DO_ASSENTO, -0.2);
-  return cadeira;
-}
-function criarMesaDeComer() {
-  const refeitorio = new THREE.Group();
-  const mesa = new THREE.Group();
-  adicionarPeca(mesa, 'hub-tampoDaMesa', () => criarBloco(1.2, 0.07, 0.8, 0.03), 0x9a6a3c, 0, ALTURA_DA_MESA - 0.07, 0);
-  for (const [x, z] of [[-0.5, -0.32], [0.5, -0.32], [-0.5, 0.32], [0.5, 0.32]]) {
-    adicionarPeca(mesa, 'hub-pernaDaMesa', () => criarBloco(0.08, ALTURA_DA_MESA - 0.07, 0.08, 0.015), 0x5a3a22, x, 0, z);
-  }
-  // Toalhinha e uma caneca de enfeite
-  adicionarCasca(mesa, criarBloco(0.7, 0.01, 0.82, 0.02), 0xb0303a, 0, ALTURA_DA_MESA, 0);
-  adicionarPeca(mesa, 'hub-caneca', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(7, 0.06, 0.06) },
-    { y: 0.12, pontos: anelRedondo(7, 0.065, 0.065) },
-  ], { fecharEmCima: false }), 0xc8963a, 0.42, ALTURA_DA_MESA, 0.2, 0x000000, CONTORNO_DOS_DETALHES);
-  refeitorio.add(mesa);
-
-  // Cadeira do personagem, atrás da mesa (de frente para o centro), e outra do lado
-  const cadeiraDoPersonagem = criarCadeira();
-  cadeiraDoPersonagem.position.set(0, 0, -0.62);
-  refeitorio.add(cadeiraDoPersonagem);
-  const outraCadeira = criarCadeira();
-  outraCadeira.position.set(-0.85, 0, 0);
-  outraCadeira.rotation.y = Math.PI / 2;
-  refeitorio.add(outraCadeira);
-  const pontoDeSentar = new THREE.Object3D();
-  pontoDeSentar.position.set(0, 0, -0.66);
-  refeitorio.add(pontoDeSentar);
-  mesaDoCozinheiro.pontoDeSentar = pontoDeSentar;
-
-  // Tigela de sopa na frente da cadeira (escondida até a hora de comer)
-  const tigela = new THREE.Group();
-  tigela.userData.naoJuntarAsPecas = true;
-  adicionarPeca(tigela, 'hub-tigela', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(8, 0.08, 0.08) },
-    { y: 0.03, pontos: anelRedondo(8, 0.13, 0.13) },
-    { y: 0.09, pontos: anelRedondo(8, 0.15, 0.15) },
-  ], { fecharEmCima: false }), 0xd8c8a8, 0, 0, 0, 0x000000, CONTORNO_DOS_DETALHES);
-  adicionarCasca(tigela, criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(8, 0.135, 0.135) },
-    { y: 0.01, pontos: anelRedondo(8, 0.135, 0.135) },
-  ]), 0xe08a30, 0, 0.065, 0);
-  tigela.position.set(0, ALTURA_DA_MESA, -0.2);
-  tigela.visible = false;
-  refeitorio.add(tigela);
-  mesaDoCozinheiro.tigela = tigela;
-  return refeitorio;
 }
 
 // Tenda-laboratório (versão 0.19.16, no lugar da carroça): um pavilhão grande de lona listrada

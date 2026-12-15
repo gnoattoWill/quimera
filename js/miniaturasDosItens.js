@@ -10,8 +10,6 @@ import { criarModeloDaMula } from './mula.js';
 import { criarModeloDoCachorroDoMato } from './cachorroDoMato.js';
 import { criarModeloDaSeriema } from './seriema.js';
 import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
-import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
-import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 
 const TAMANHO_DA_MINIATURA = 96; // pixels (aparece com ~44 px na tela: fica nítida em telas 2x)
 const SOBRA_EM_VOLTA = 1.15; // espaço vazio em volta do modelo (1 = encostado na borda)
@@ -19,11 +17,10 @@ const GIRO_PARA_MOSTRAR_VOLUME = 0.5; // radianos: o modelo fica um pouco de lad
 const OPCOES = {}; // sem a curvatura do mundo
 
 // Como montar o modelo de cada miniatura. A chave é o id do item no inventário,
-// 'arma:' + tipo da arma, ou 'pratoVazio'.
+// ou 'arma:' + tipo da arma.
 const CRIADORES_DAS_MINIATURAS = {
   // Itens do inventário (modelosDosItens.js)
   ...Object.fromEntries(TIPOS_DE_ITEM_COM_MODELO.map((tipo) => [tipo, () => criarModeloDoItem(tipo, OPCOES)])),
-  pratoVazio: criarModeloDoPrato,
   // Chefes (ícone da missão no Quadro): o corpo inteiro, de pé
   capelobo: () => criarModeloDoCapelobo(OPCOES).modelo,
   mula: () => criarModeloDaMula(OPCOES).modelo,
@@ -31,19 +28,6 @@ const CRIADORES_DAS_MINIATURAS = {
   cachorroDoMato: () => criarModeloDoCachorroDoMato(OPCOES).modelo,
   seriema: () => criarModeloDaSeriema(OPCOES).modelo,
 };
-
-// Prato vazio (espaço livre no prato do Cozinheiro): prato raso de barro
-function criarModeloDoPrato() {
-  const modelo = new THREE.Group();
-  const criarPrato = () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(10, 0.22, 0.22) },
-    { y: 0.03, pontos: anelRedondo(10, 0.36, 0.36) },
-    { y: 0.07, pontos: anelRedondo(10, 0.42, 0.42) },
-  ], { fecharEmCima: true });
-  adicionarPecaComContorno(modelo, 'miniatura-prato', criarPrato, obterMaterial(0xe0b080, OPCOES), OPCOES, CONTORNO_DO_CORPO);
-  modelo.rotation.x = 0.55; // inclinado para a câmera ver o fundo
-  return modelo;
-}
 
 // Arma: deitada na diagonal, como na vitrine da forja. Par (um em cada mão, ex.: Facões
 // duplos): as duas armas cruzadas em X, cabos em cima (versão 0.20.44, decisão do dono)

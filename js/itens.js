@@ -1,11 +1,11 @@
-// Comida (GDD 10.2): um PRATO só, que o jogador monta com o Cozinheiro escolhendo até
+// Comida (GDD 10.2): um ESPETO só (o antigo prato), que o jogador monta com o Cozinheiro escolhendo até
 // LIMITE_DE_INGREDIENTES ingredientes do inventário (pode repetir). Cozinhar gasta os
 // ingredientes e o jogador come na hora; os efeitos de todos os ingredientes se somam e
-// valem a PRÓXIMA missão inteira (o treino não conta). Um prato por missão.
+// valem a PRÓXIMA missão inteira (o treino não conta). Um espeto por missão.
 // - vida: aumenta a vida máxima (a missão começa com a barra cheia);
 // - dano / velocidade: aumentam o dano dos golpes ou a velocidade de andar.
 
-export const LIMITE_DE_INGREDIENTES = 3; // espaços no prato (decisão do dono)
+export const LIMITE_DE_INGREDIENTES = 3; // pedaços no espeto (decisão do dono)
 
 // Nomes de todos os itens do inventário (decisão do dono: nomes genéricos pelo efeito).
 // Os ids continuam os antigos, para os saves não mudarem.
@@ -39,7 +39,7 @@ export const INGREDIENTES = {
 // Ícone de cada tipo de efeito (barra de efeitos no HUB e HUD da missão)
 export const ICONES_DOS_EFEITOS = { vida: '❤️', dano: '⚔️', velocidade: '👟' };
 
-// Soma os efeitos de uma lista de ids de ingredientes (o prato comido).
+// Soma os efeitos de uma lista de ids de ingredientes (o espeto comido).
 // Devolve { vida: vida máxima extra, dano: bônus de dano, velocidade: bônus de velocidade }.
 export function somarEfeitos(idsDosIngredientes) {
   const efeitos = { vida: 0, dano: 0, velocidade: 0 };

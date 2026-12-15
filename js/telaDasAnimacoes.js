@@ -1,8 +1,8 @@
 // Visualizador das animações dos NPCs: abre com index.html?visualizar=animacoes.
 // Mostra um NPC por vez, grande no meio da tela, e botões para tocar cada animação:
-// parado (respirando), falar (gestos de conversa), martelar (cutscene da forja) e mexer
-// (cutscene do prato). Os botões ‹ e › trocam de NPC. Objetos (Baú, Quadro) não se mexem,
-// então os botões de animação ficam apagados neles.
+// parado (respirando), falar (gestos de conversa), martelar (cutscene da forja) e mexer (sem
+// uso desde que o restaurante virou de espetos, versão 0.20.55). Os botões ‹ e › trocam de NPC.
+// Objetos (Baú, Quadro) não se mexem, então os botões de animação ficam apagados neles.
 import * as THREE from 'three';
 import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 
