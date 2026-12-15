@@ -341,7 +341,11 @@ export function estaNoAr(posicao) {
 
 // Joga o corpo para cima (metros por segundo); a gravidade traz de volta
 export function lancarNoAr(posicao, velocidadeParaCima) {
-  obterRegistro(posicao).velocidadeDaQueda = -velocidadeParaCima;
+  const ultimo = obterRegistro(posicao);
+  ultimo.velocidadeDaQueda = -velocidadeParaCima;
+  // O voo conta daqui (versão 0.20.53): quem estava parado (registro antigo) não dá um salto
+  // de uma vez no primeiro quadro, e o mob lançado sobe junto com o jogador
+  ultimo.momento = performance.now();
 }
 
 // Faz o corpo descer pelo menos a esta velocidade (ataque aéreo: mergulho)

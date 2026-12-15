@@ -281,6 +281,10 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDesdeUltimoQuadro);
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
+      // Quem está no ar sobe e cai mesmo se o estado não andar (versão 0.20.53). Chamar de
+      // novo no mesmo quadro não dobra a gravidade: o tempo vem do último registro.
+      // Na pausa de impacto (segundos = 0) fica parado, igual ao jogador.
+      if (segundosDesdeUltimoQuadro > 0 && !mob.voando && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
       mob.corpo.atualizar(segundosDesdeUltimoQuadro);
@@ -379,8 +383,9 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     lancarParaCima(velocidade) {
       if (!mob.podeSerAcertado) return;
       lancarNoAr(mob.modelo.position, velocidade);
-      // No ar não anda (versão 0.20.52); o ataque que já começou continua
-      if (!mob.estaContraAtacando && !ESTADOS_DE_ATAQUE.has(mob.estado) && mob.vida > 0) mudarDeEstado(mob, estadoNoAr);
+      // Lançado, sobe junto com o jogador (versão 0.20.53): o ataque comum é cortado; só o
+      // contra-ataque continua
+      if (!mob.estaContraAtacando && mob.vida > 0) mudarDeEstado(mob, estadoNoAr);
     },
     // Mergulho do jogador (versão 0.20.52): desce rápido; ao bater no chão leva danoAoBater e quica
     jogarParaBaixo(velocidade, danoAoBater) {

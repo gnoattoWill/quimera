@@ -190,6 +190,9 @@ export function tentarAtacar(combate, jogador) {
 export function tentarLancador(combate, jogador) {
   if (!combate.estaEmModoDeAtaque || combate.empurrao) return false;
   if (estaNoArNoCombate(combate, jogador.modelo.position)) return false;
+  // Vem logo depois de um toque (versão 0.20.53): corta o golpe que o toque começou, para o
+  // lançador sair na hora em vez de esperar o fim dele
+  if (!combate.bracosOcupados && !combate.ataqueAereo) interromperCombo(combate);
   receberEntradaDoCombo(combate, jogador, 'L');
   return true;
 }
@@ -440,10 +443,10 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
 
   if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
-    const lancouAlguem = acertarOuErrar(combate, jogador, alvos, passo.mao === 'duas' ? combate.maos.direita.arma : golpe.arma, passo);
-    // Lançador que jogou algum mob para cima: o jogador sobe junto (decisão do dono) e os
-    // toques seguintes já usam a lista do ar
-    if (passo.lancaParaCima && lancouAlguem) {
+    acertarOuErrar(combate, jogador, alvos, passo.mao === 'duas' ? combate.maos.direita.arma : golpe.arma, passo);
+    // Lançador: o jogador sempre sobe, tenha lançado alguém ou não (versão 0.20.53), e os
+    // toques seguintes já usam a lista do ar. O visualizador dos combos simula o ar sozinho.
+    if (passo.lancaParaCima && !combate.simulacaoDoAr) {
       lancarNoAr(posicao, VELOCIDADE_DO_LANCADOR);
     }
     // Golpe com ondaNoChao: a onda de poeira do mergulho sai onde bateu

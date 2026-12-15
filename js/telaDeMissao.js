@@ -32,7 +32,7 @@ import { NOMES_DOS_ITENS } from './itens.js';
 import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
-import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada, largarDaParede, agacharPeloDeslize } from './escalada.js';
+import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada, largarDaParede } from './escalada.js';
 import {
   criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, definirAproximacaoDoCombo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
@@ -101,8 +101,8 @@ const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
 // não puxar o personagem para um item de longe
 const ALCANCE_DA_MIRA_EM_ITENS = ALCANCE_DA_MIRA / 2;
 const ALCANCE_PARA_SOLTAR_A_MIRA_EM_ITENS = ALCANCE_PARA_SOLTAR_A_MIRA / 2;
-// Lançador: segundos entre o deslize para baixo (no chão) e o para cima (versão 0.20.44)
-const JANELA_DO_LANCADOR = 0.6;
+// Lançador: segundos entre o toque e o deslize para cima (versão 0.20.53)
+const JANELA_DO_LANCADOR = 0.5;
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
 // Desmaio: tempo do tombo, quando a tela começa a escurecer e quando troca para o HUB
 const DURACAO_DO_TOMBO = 0.6;
@@ -168,7 +168,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let alvosPrincipaisDaMira = [];
   let alvosSecundariosDaMira = [];
   let tempoDoAvisoDeVitoria = 0;
-  let momentoDoDeslizeParaBaixoNoChao = -Infinity; // ms (performance.now): começo do lançador
+  let momentoDoUltimoToque = -Infinity; // ms (performance.now): começo do lançador
   let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const contagemDoFim = document.getElementById('contagemDoFim');
@@ -899,28 +899,22 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // Gestos da missão (sempre modo de ataque, GDD 5.2)
     aoTocar() {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
+      momentoDoUltimoToque = performance.now();
       tentarAtacar(combate, jogador);
     },
     // Deslizar (decisão do dono): para cima pula (só no chão); para baixo mergulha (só no ar).
-    // Lançador (versão 0.20.44): no chão, para baixo e, em até JANELA_DO_LANCADOR, para cima:
-    // o deslize para cima vira o lançador no lugar do pulo. Voltar ao HUB agora é só pela
-    // barra do menu (versão 0.20.35). Segurar não faz nada (versão 0.20.44).
+    // Lançador (versão 0.20.53): no chão, tocar e, em até JANELA_DO_LANCADOR, deslizar para
+    // cima: o deslize vira o lançador no lugar do pulo. Voltar ao HUB agora é só pela barra
+    // do menu (versão 0.20.35). Segurar não faz nada (versão 0.20.44).
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
-      const agora = performance.now();
       if (nomeDaDirecao === 'cima') {
-        const vemDeUmDeslizeParaBaixo = agora - momentoDoDeslizeParaBaixoNoChao <= JANELA_DO_LANCADOR * 1000;
-        momentoDoDeslizeParaBaixoNoChao = -Infinity;
-        agacharPeloDeslize(jogador, 0); // levanta: vai pular ou lançar
-        if (vemDeUmDeslizeParaBaixo && tentarLancador(combate, jogador)) registrarAcaoDoTutorial('lancador');
+        const vemDeUmToque = performance.now() - momentoDoUltimoToque <= JANELA_DO_LANCADOR * 1000;
+        momentoDoUltimoToque = -Infinity;
+        if (vemDeUmToque && tentarLancador(combate, jogador)) registrarAcaoDoTutorial('lancador');
         else if (tentarPular(combate, jogador)) registrarAcaoDoTutorial('pulo');
       } else if (nomeDaDirecao === 'baixo') {
         if (tentarMergulho(combate, jogador)) registrarAcaoDoTutorial('ataqueNoAr');
-        else {
-          // No chão: talvez seja o começo do lançador; agacha enquanto a janela dura (versão 0.20.45)
-          momentoDoDeslizeParaBaixoNoChao = agora;
-          agacharPeloDeslize(jogador, JANELA_DO_LANCADOR);
-        }
       }
     },
 
