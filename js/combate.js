@@ -31,7 +31,7 @@
 //   acerta mob ou chefe devolve 1 ponto de vida (versão 0.20.15).
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante) e tremor.
 import {
-  aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeMergulho, somarPoseAgachado,
+  aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeMergulho, somarPoseAgachado, aplicarPoseDeCambalhota,
 } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
 import {
@@ -95,7 +95,10 @@ const DURACAO_DO_EMPURRAO = 0.25;
 const DISTANCIA_DO_LANCAMENTO_PELO_CHEFE = 5.5;
 const DURACAO_DO_LANCAMENTO_PELO_CHEFE = 0.55;
 const VELOCIDADE_PARA_CIMA_NO_LANCAMENTO = 5; // m/s: sobe ~0,9 m
-const TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO = 1.0;
+const TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO = 1.0; // (sem piscar desde a versão 0.20.48)
+// Jogado longe pelo chefe (versão 0.20.48, decisão do dono): dá uma cambalhota para trás no ar,
+// de frente para quem bateu
+const DURACAO_DA_CAMBALHOTA_PARA_TRAS = 0.65; // segundos (o voo dura ~0,7 s)
 const SUAVIDADE_DA_GUARDA = 10;
 
 export function criarEstadoDeCombate() {
@@ -122,6 +125,7 @@ export function criarEstadoDeCombate() {
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe)
     temToqueGuardado: false, // 'F' ou 'L' guardado para sair quando o golpe atual terminar
     empurrao: null,
+    tempoDaCambalhotaParaTras: -1, // segundos desde que foi jogado longe (-1 = sem cambalhota)
     tempoSemDano: 0,
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
@@ -295,6 +299,10 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   if (lancaLonge) {
     combate.ataqueAereo = null; // o mergulho é cortado
     lancarNoAr(jogador.modelo.position, VELOCIDADE_PARA_CIMA_NO_LANCAMENTO);
+    // Vira de frente para quem bateu: assim voa de costas e a cambalhota é para trás
+    jogador.anguloDoCorpo = Math.atan2(-distanciaX, -distanciaZ);
+    jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+    combate.tempoDaCambalhotaParaTras = 0;
   }
   interromperCombo(combate);
   return true;
@@ -336,7 +344,9 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
 
   // Guarda relaxada no modo de ataque: armas prontas
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
-  combate.pesoDaGuarda += ((combate.estaEmModoDeAtaque && !combate.bracosOcupados ? 1 : 0) - combate.pesoDaGuarda) * fracaoDaGuarda;
+  // No ar não há guarda (versão 0.20.48): a pose do pulo aparece inteira
+  const querGuarda = combate.estaEmModoDeAtaque && !combate.bracosOcupados && !estaNoArNoCombate(combate, posicao);
+  combate.pesoDaGuarda += ((querGuarda ? 1 : 0) - combate.pesoDaGuarda) * fracaoDaGuarda;
   somarPoseDeGuarda(partes, combate.pesoDaGuarda);
   animarArmaNoOmbro(combate, partes, segundosDesdeUltimoQuadro);
 
@@ -348,6 +358,13 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     const velocidade = (empurrao.distancia / empurrao.duracao) * 2 * (1 - Math.min(1, empurrao.tempo / empurrao.duracao));
     moverPara(posicao, empurrao.direcaoX, empurrao.direcaoZ, velocidade * segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos);
     if (empurrao.tempo >= empurrao.duracao) combate.empurrao = null;
+  }
+  // Cambalhota para trás de quem foi jogado longe (acaba ao golpear, mergulhar ou agarrar parede)
+  if (combate.tempoDaCambalhotaParaTras >= 0) {
+    combate.tempoDaCambalhotaParaTras += segundosDesdeUltimoQuadro;
+    const progresso = combate.tempoDaCambalhotaParaTras / DURACAO_DA_CAMBALHOTA_PARA_TRAS;
+    if (progresso >= 1 || combate.golpe || combate.ataqueAereo || combate.bracosOcupados) combate.tempoDaCambalhotaParaTras = -1;
+    else aplicarPoseDeCambalhota(partes, progresso, -1, 0);
   }
 
   if (combate.ataqueAereo) {
