@@ -132,20 +132,26 @@ export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQu
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
-// Chefe perto (antes: mira travada): enquadra o jogador e o alvo juntos. A câmera olha para o meio dos dois
-// e se afasta conforme a distância entre eles, para os dois caberem na tela (em retrato a
-// tela é estreita, então a distância para os lados pesa mais).
+// Chefe perto, ou o mob/item da mira automática (versão 0.20.54): enquadra o jogador e o
+// alvo juntos. A câmera olha para o meio dos dois e se afasta conforme a distância entre
+// eles, para os dois caberem na tela (em retrato a tela é estreita, então a distância para
+// os lados pesa mais). O tamanho do alvo (raio) entra na folga, para o chefe grande caber.
+// A aproximação do combo e a pinça só valem enquanto os dois ainda cabem: nunca cortam o
+// alvo para fora da tela (antes, no combo longo, o chefe saía do quadro).
 const MEIA_LARGURA_VISIVEL = 2.3; // metros visíveis para cada lado, na distância normal
 const MEIA_PROFUNDIDADE_VISIVEL = 4.5; // metros visíveis para frente/trás, na distância normal
-const FOLGA_NAS_BORDAS = 1.8; // metros de folga em volta dos dois
+const FOLGA_NAS_BORDAS = 1.8; // metros de folga em volta dos dois (chefe)
+const FOLGA_NAS_BORDAS_NA_MIRA = 0.9; // mob ou item da mira: perto, a câmera quase não recua
 const AFASTAMENTO_MAXIMO_DA_MIRA = 2.2;
-export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, segundosDesdeUltimoQuadro) {
+export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, raioDoAlvo, ehChefe, segundosDesdeUltimoQuadro) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
   const meioX = (posicaoDoJogador.x + alvoX) / 2;
   const meioZ = (posicaoDoJogador.z + alvoZ) / 2;
-  const afastamentoPelosLados = (Math.abs(alvoX - posicaoDoJogador.x) / 2 + FOLGA_NAS_BORDAS) / MEIA_LARGURA_VISIVEL;
-  const afastamentoPelaFrente = (Math.abs(alvoZ - posicaoDoJogador.z) / 2 + FOLGA_NAS_BORDAS) / MEIA_PROFUNDIDADE_VISIVEL;
-  const afastamento = distancia * THREE.MathUtils.clamp(Math.max(afastamentoPelosLados, afastamentoPelaFrente), 1, AFASTAMENTO_MAXIMO_DA_MIRA);
+  const folga = (ehChefe ? FOLGA_NAS_BORDAS : FOLGA_NAS_BORDAS_NA_MIRA) + raioDoAlvo;
+  const afastamentoPelosLados = (Math.abs(alvoX - posicaoDoJogador.x) / 2 + folga) / MEIA_LARGURA_VISIVEL;
+  const afastamentoPelaFrente = (Math.abs(alvoZ - posicaoDoJogador.z) / 2 + folga) / MEIA_PROFUNDIDADE_VISIVEL;
+  const afastamentoParaCaber = Math.min(AFASTAMENTO_MAXIMO_DA_MIRA, Math.max(afastamentoPelosLados, afastamentoPelaFrente));
+  const afastamento = Math.max(distancia, afastamentoParaCaber);
   posicaoDesejada.set(meioX, posicaoDoJogador.y + ALTURA_ACIMA * afastamento, meioZ + DISTANCIA_ATRAS * afastamento);
   alvoDesejado.set(meioX, posicaoDoJogador.y + ALTURA_DO_ALVO, meioZ);
   centroDaCurvaturaDesejado.set(meioX, meioZ);

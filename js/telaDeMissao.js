@@ -881,9 +881,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
       // Quanto maior o combo, mais perto a câmera (versão 0.20.16, decisão do dono)
       definirAproximacaoDoCombo(1 - APROXIMACAO_MAXIMA_DO_COMBO * Math.min(1, combate.golpesDoCombo / GOLPES_PARA_A_APROXIMACAO_MAXIMA));
-      // Chefe perto: a câmera enquadra o jogador e o chefe juntos (decisão do dono)
-      const alvo = acharChefeParaEnquadrar();
-      if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, segundosDoQuadro);
+      // Chefe perto: a câmera enquadra o jogador e o chefe juntos (decisão do dono). Sem
+      // chefe, enquadra o mob ou item da mira automática (versão 0.20.54, decisão do dono)
+      const chefe = acharChefeParaEnquadrar();
+      const alvo = chefe || combate.alvoDaMira;
+      if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, Boolean(chefe), segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)
       mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem));
