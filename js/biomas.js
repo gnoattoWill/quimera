@@ -35,7 +35,7 @@ export const BIOMAS = {
     id: 'caatinga',
     nome: 'Caatinga',
     // sucata: também na Caatinga desde a versão 0.20.37 (missão de coletar sucata em cada mapa)
-    pontos: ['inicio', 'mula', 'cachorroDoMato', 'teiu', 'carcara', 'sucata', 'engrenagem', 'pimentaDeCheiro', 'espinhoDeMandacaru', 'mandacaru', 'moinho', 'ruina'],
+    pontos: ['inicio', 'mula', 'cachorroDoMato', 'teiu', 'urubu', 'sucata', 'engrenagem', 'pimentaDeCheiro', 'espinhoDeMandacaru', 'mandacaru', 'moinho', 'ruina'],
     ceu: 'caatinga',
     corDaNeblina: 0xe0b888,
     corDaLuzAmbiente: 0xa08a70,

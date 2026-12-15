@@ -76,7 +76,7 @@ export const PONTOS_DE_JOGO = {
   ema: { nome: 'Ema', letra: 'E', maximo: 32, ehOutroMob: true },
   gaviao: { nome: 'Gavião', letra: 'G', maximo: 32, ehOutroMob: true }, // voa
   teiu: { nome: 'Teiú', letra: 'T', maximo: 32, ehOutroMob: true },
-  carcara: { nome: 'Carcará', letra: 'Q', maximo: 32, ehOutroMob: true }, // voa
+  urubu: { nome: 'Urubu', letra: 'B', maximo: 32, ehOutroMob: true }, // voa (versão 0.20.50: no lugar do carcará)
 };
 // Pontos de cada bioma (o editor só mostra estes e o mapa só aceita estes; biomas.js).
 export const PONTOS_DO_CERRADO = ['inicio', 'capelobo', 'seriema', 'ema', 'gaviao', 'sucata', 'ervaMedicinal', 'fungoDeArvore', 'arvore'];

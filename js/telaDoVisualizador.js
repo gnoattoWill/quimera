@@ -61,8 +61,8 @@ const MONSTROS = {
       { nome: 'Aviso no ar', valores: { pesoDoVoo: 1, aviso: 1 } }, { nome: 'Rasante', valores: { pesoDoVoo: 1, rasante: 1 } },
       { nome: 'No chão', valores: {} }, { nome: 'Bicada', valores: { bicada: 1 } }],
   },
-  carcara: {
-    nome: 'Carcará', criar: (opcoes) => criarModeloDaAveDeRapina('carcara', opcoes), posar: posarAveDeRapina, velocidadeDoPasso: 12, distancia: 1,
+  urubu: {
+    nome: 'Urubu', criar: (opcoes) => criarModeloDaAveDeRapina('urubu', opcoes), posar: posarAveDeRapina, velocidadeDoPasso: 12, distancia: 1,
     poses: [{ nome: 'Voando', valores: { pesoDoVoo: 1 } }, { nome: 'Planando', valores: { pesoDoVoo: 1, planando: 1 } },
       { nome: 'Aviso no ar', valores: { pesoDoVoo: 1, aviso: 1 } }, { nome: 'Rasante', valores: { pesoDoVoo: 1, rasante: 1 } },
       { nome: 'No chão', valores: {} }, { nome: 'Bicada', valores: { bicada: 1 } }],

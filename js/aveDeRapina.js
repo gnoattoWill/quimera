@@ -1,8 +1,9 @@
 // Aves de rapina (GDD 12, versão 0.20.49): os mobs que voam. Um modelo só, com cores e
 // detalhes de cada ave:
 // - Gavião (Cerrado): pardo-acinzentado, peito claro com listras e um monóculo de latão;
-// - Carcará (Caatinga): marrom-escuro, peito claro, boné preto no alto da cabeça, cara
-//   vermelho-alaranjada e anilhas de latão nas pernas.
+// - Urubu-de-cabeça-vermelha (Caatinga, versão 0.20.50 no lugar do carcará, decisão do dono):
+//   preto-amarronzado, cabeça pelada vermelha e pequena, bico claro, as penas grandes das asas
+//   prateadas e anilhas de latão nas pernas.
 // Modelo segundo o MODELAGEM.md: vértices à mão (anéis facetados), asas, cauda e garras em
 // polígonos-folha, contorno grosso e toon de 2 tons. Olha para +z.
 //
@@ -26,10 +27,10 @@ export const PALETAS_DAS_AVES = {
     pernas: 0xe8c040, olho: 0xffb020, cauda: 0x5a4a3c, faixaDaCauda: 0xc8b898, escala: 1.55,
     temMonoculo: true, temBone: false,
   },
-  carcara: {
-    costas: 0x4a3a2e, peito: 0xe8dcc0, listras: 0x6a5440, cabeca: 0xe8dcc0, bico: 0xc8c0a8,
-    pernas: 0xf0c040, olho: 0xffd060, cauda: 0x3a2e26, faixaDaCauda: 0xe8dcc0, escala: 1.6,
-    temMonoculo: false, temBone: true, bone: 0x1e1a18, cara: 0xe85a2a,
+  urubu: {
+    costas: 0x2e2622, peito: 0x3a302a, listras: 0x2e2622, cabeca: 0xc8402e, bico: 0xe8e0c8,
+    pontaDoBico: 0xd8d0b8, pernas: 0xc8a090, olho: 0x8a3020, cauda: 0x262020, faixaDaCauda: 0x3a302a,
+    penasDasAsas: 0xa8a098, escala: 1.7, escalaDaCabeca: 0.8, temMonoculo: false, temBone: false, temAnilha: true,
   },
 };
 
@@ -108,7 +109,7 @@ const PONTOS_DAS_GARRAS = [
   [[-0.01, 0, 0], [0.01, 0, 0], [0, -0.01, -0.06]],
 ];
 
-// idDaAve: 'gaviao' ou 'carcara' (PALETAS_DAS_AVES). opcoes: { usarCurvatura }
+// idDaAve: 'gaviao' ou 'urubu' (PALETAS_DAS_AVES). opcoes: { usarCurvatura }
 export function criarModeloDaAveDeRapina(idDaAve, opcoes = {}) {
   const paleta = PALETAS_DAS_AVES[idDaAve];
   const nome = (peca) => idDaAve + '-' + peca;
@@ -128,10 +129,11 @@ export function criarModeloDaAveDeRapina(idDaAve, opcoes = {}) {
   corpo.add(cauda);
 
   const cabeca = criarJunta(0, 0.06, 0.22);
+  cabeca.scale.setScalar(paleta.escalaDaCabeca ?? 1); // urubu: cabeça pelada pequena
   corpo.add(cabeca);
   adicionarPecaComContorno(cabeca, nome('cabeca'), criarCabeca, obterMaterial(paleta.cabeca, opcoes), opcoes, CONTORNO_DO_CORPO);
   adicionarPecaComContorno(cabeca, nome('bico'), criarBico, obterMaterial(paleta.bico, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-  adicionarPecaComContorno(cabeca, nome('ponta-do-bico'), criarPontaDoBico, obterMaterial(COR_DA_PONTA_DO_BICO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+  adicionarPecaComContorno(cabeca, nome('ponta-do-bico'), criarPontaDoBico, obterMaterial(paleta.pontaDoBico ?? COR_DA_PONTA_DO_BICO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   for (const lado of [-1, 1]) {
     if (paleta.temBone) adicionarFolhaComContorno(cabeca, nome('cara-' + lado), criarPontosDaCara(lado), obterMaterial(paleta.cara, opcoes), opcoes, 1.0);
     // Monóculo de latão do gavião: um aro maior atrás do olho direito
@@ -154,7 +156,7 @@ export function criarModeloDaAveDeRapina(idDaAve, opcoes = {}) {
     adicionarFolhaComContorno(asa, nome('asa-' + lado), criarPontosDaAsa(lado), costas, opcoes, 1.12, [0, -0.006, 0]);
     const ponta = criarJunta(lado * 0.34, 0, 0);
     adicionarFolhaComContorno(ponta, nome('ponta-da-asa-' + lado), criarPontosDaPonta(lado), costas, opcoes, 1.12, [0, -0.006, 0]);
-    criarPenasDaPonta(lado).forEach((pontos, i) => adicionarFolhaComContorno(ponta, nome('pena-' + lado + '-' + i), pontos, obterMaterial(paleta.cauda, opcoes), opcoes, 1.15, [0, -0.006, 0]));
+    criarPenasDaPonta(lado).forEach((pontos, i) => adicionarFolhaComContorno(ponta, nome('pena-' + lado + '-' + i), pontos, obterMaterial(paleta.penasDasAsas ?? paleta.cauda, opcoes), opcoes, 1.15, [0, -0.006, 0]));
     asa.add(ponta);
     corpo.add(asa);
     asas.push(asa);
@@ -167,8 +169,8 @@ export function criarModeloDaAveDeRapina(idDaAve, opcoes = {}) {
     const perna = criarJunta(lado * 0.06, ALTURA_DO_QUADRIL, 0);
     adicionarPecaComContorno(perna, nome('coxa'), criarCoxa, costas, opcoes, CONTORNO_DO_CORPO);
     adicionarPecaComContorno(perna, nome('canela'), criarCanela, amarelo, opcoes, CONTORNO_DOS_DETALHES);
-    // Anilha de latão na perna do carcará (o toque steampunk dele)
-    if (paleta.temBone) adicionarPecaComContorno(perna, nome('anilha'), criarAnilha, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    // Anilha de latão na perna do urubu (o toque steampunk dele)
+    if (paleta.temAnilha) adicionarPecaComContorno(perna, nome('anilha'), criarAnilha, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     const pe = criarJunta(0, -COMPRIMENTO_DA_PERNA - 0.05, 0);
     PONTOS_DAS_GARRAS.forEach((pontos, i) => adicionarFolhaComContorno(pe, nome('garra-' + i), pontos, amarelo, opcoes, 1.35, [0, -0.004, 0]));
     perna.add(pe);

@@ -207,6 +207,14 @@ function interromperCombo(combate) {
   combate.sequenciaDoCombo = '';
 }
 
+// Agarrado por um chefe (versão 0.20.50): o golpe, o combo, o mergulho e o empurrão acabam
+export function soltarTudoNoAgarrao(combate) {
+  interromperCombo(combate);
+  combate.ataqueAereo = null;
+  combate.empurrao = null;
+  combate.tempoDaCambalhotaParaTras = -1;
+}
+
 // Deslizar para baixo no ar: mergulho (ataque aéreo). Devolve true se mergulhou.
 export function tentarMergulho(combate, jogador) {
   if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo) return false;

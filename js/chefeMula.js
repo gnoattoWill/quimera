@@ -322,7 +322,8 @@ const ATAQUES_EM_ACAO = {
       contexto.tremerCamera(0.35);
       contexto.derrubarArvores?.(centroX, centroZ, RAIO_DO_PISAO, chefe.x, chefe.z);
       const distancia = Math.hypot(contexto.posicaoDoJogador.x - centroX, contexto.posicaoDoJogador.z - centroZ);
-      comecarOnda(chefe.efeitosDoFogo, centroX, centroZ);
+      // A onda de fogo nasce no lugar de verdade (a Mula cresceu 1,5 vez na versão 0.20.50)
+      comecarOnda(chefe.efeitosDoFogo, chefe.x + chefe.direcaoX * DISTANCIA_DO_PISAO * chefe.escala, chefe.z + chefe.direcaoZ * DISTANCIA_DO_PISAO * chefe.escala);
       if (distancia < RAIO_DO_PISAO) {
         ferirComOAtaque(chefe, contexto, 'pisotao', 0.15);
         chefe.efeitosDoFogo.onda.jaAcertou = true; // quem levou o pisão não leva a onda junto
@@ -392,7 +393,7 @@ const ATAQUES_EM_ACAO = {
     efeitos.tempoAteABrasa -= segundos;
     if (efeitos.tempoAteABrasa <= 0) {
       efeitos.tempoAteABrasa = INTERVALO_DAS_BRASAS;
-      const distanciaDaBrasa = ALCANCE_DO_JATO * (0.6 + 0.3 * Math.random());
+      const distanciaDaBrasa = ALCANCE_DO_JATO * (0.6 + 0.3 * Math.random()) * chefe.escala; // no tamanho de verdade
       soltarBrasa(efeitos, chefe.x + chefe.direcaoX * distanciaDaBrasa, chefe.z + chefe.direcaoZ * distanciaDaBrasa);
     }
     if (chefe.tempoNoEstado >= DURACAO_DO_JATO) {

@@ -101,6 +101,8 @@ export function lerMapa(idDoMapa, original) {
     // Cópia feita antes do chefe chegar (ex.: Caatinga antes da Mula): ganha o chefe do original
     const ehChefe = (ponto) => Array.isArray(ponto) && PONTOS_DE_JOGO[ponto[0]]?.ehChefe;
     if (temChefe && Array.isArray(pontos) && !pontos.some(ehChefe)) pontos = [...pontos, ...original.pontos.filter(ehChefe)];
+    // Carcará virou urubu (versão 0.20.50): os pontos dele na cópia passam a ser de urubu
+    if (Array.isArray(pontos)) pontos = pontos.map((ponto) => (Array.isArray(ponto) && ponto[0] === 'carcara' ? ['urubu', ...ponto.slice(1)] : ponto));
     if (andares && validarPontos(pontos, colunas, quantidadeDeLinhas, andares.length, temChefe, original.pontosPermitidos)) {
       return { andares, pontos: pontos.map((ponto) => ponto.slice()) };
     }

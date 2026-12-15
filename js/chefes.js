@@ -38,6 +38,38 @@ import {
 } from './partesDoChefe.js';
 
 // ======================================================================
+// Todos os chefes (versão 0.20.50, decisão do dono)
+// ======================================================================
+
+// 1,5 vez maiores e com o dobro da vida. O tamanho vale para tudo: a IA de cada chefe mede as
+// distâncias no tamanho antigo (o jogador é "visto" 1,5 vez mais perto, ver
+// obterContextoDoChefe), então os alcances, as zonas e as distâncias de ataque crescem junto.
+export const ESCALA_DOS_CHEFES = 1.5;
+const MULTIPLICADOR_DA_VIDA_DOS_CHEFES = 2;
+
+// Contra-ataque: levou GOLPES_PARA_O_CONTRA_ATAQUE seguidos (menos de JANELA_DOS_GOLPES_SEGUIDOS
+// entre um e outro) enquanto andava, virava ou se recuperava: ataca na hora, sem esperar a
+// pausa nem a recarga, com o aviso mais curto.
+const GOLPES_PARA_O_CONTRA_ATAQUE = 4;
+const JANELA_DOS_GOLPES_SEGUIDOS = 2; // segundos
+const PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE = 0.55;
+
+// Agarrão: com o jogador no ar e perto, empina (aviso curto), agarra, aperta duas vezes e
+// arremessa longe. Se o jogador já tiver caído ou saído do alcance, erra e fica parado um pouco.
+// (Distâncias no tamanho antigo, como as outras; dano antes da metade dos chefes.)
+const AGARRAO = {
+  alcance: 3.0,
+  alturaMinimaDoJogador: 0.5, // metros acima do chão para contar como "no ar"
+  tempoDeAviso: 0.35,
+  recarga: 5,
+  tempoSegurando: 1.1,
+  momentosDosApertos: [0.35, 0.7],
+  danoDoAperto: 8,
+  danoDoArremesso: 22,
+  tempoParadoQuandoErra: 0.9,
+};
+
+// ======================================================================
 // Números de ajuste do Capelobo [PROPOSTA]
 // ======================================================================
 
@@ -185,14 +217,21 @@ export function criarCapelobo(cena, x, z, opcoes) {
 // Cria um chefe a partir da ficha dele (ver FICHA_DO_CAPELOBO, no fim deste arquivo)
 export function criarChefe(cena, x, z, opcoes, ficha) {
   const { modelo, partes, machucados, mostrarFuria, mostrarParteQuebrada } = ficha.criarModelo(opcoes);
+  modelo.rotation.order = 'YXZ'; // a inclinação do agarrão (x) é no corpo dele, depois de virar (y)
   cena.add(modelo);
   const bafo = criarBafo(cena);
+  // Maior e com mais vida (versão 0.20.50): corpo, altura do número e vida
+  const regras = {
+    ...ficha.regras,
+    vidaMaxima: ficha.regras.vidaMaxima * MULTIPLICADOR_DA_VIDA_DOS_CHEFES,
+    raio: ficha.regras.raio * ESCALA_DOS_CHEFES,
+    alturaDoNumero: ficha.regras.alturaDoNumero * ESCALA_DOS_CHEFES,
+  };
   // Corpo no chão depois da derrota: as partes saem batendo nele
-  const corpo = criarCorpo(modelo, ficha.regras.raio, ficha.regras.alturaDoNumero * 0.4);
+  const corpo = criarCorpo(modelo, regras.raio, regras.alturaDoNumero * 0.4);
   const nomesDosAtaques = Object.keys(ficha.ataques);
   const regrasDosHumores = ficha.regrasDosHumores || REGRAS_DOS_HUMORES;
 
-  const regras = ficha.regras;
   const chefe = {
     nome: regras.nome,
     ehFeminino: Boolean(regras.ehFeminino), // "A Mula ... DERROTADA!"
@@ -206,7 +245,16 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     x,
     z,
     raio: regras.raio,
-    alturaAMaisDoAlvo: ALTURA_A_MAIS_PARA_ACERTAR_CHEFES, // dá para acertar pulando (versão 0.20.49)
+    escala: ESCALA_DOS_CHEFES,
+    alturaAMaisDoAlvo: ALTURA_A_MAIS_PARA_ACERTAR_CHEFES * ESCALA_DOS_CHEFES, // dá para acertar pulando (versão 0.20.49)
+    // Contra-ataque e agarrão (versão 0.20.50)
+    golpesSeguidos: 0,
+    tempoDesdeOUltimoGolpe: 99,
+    estaContraAtacando: false,
+    recargaDoAgarrao: 0,
+    apertosDados: 0,
+    contextoReal: null, // ver obterContextoDoChefe
+    contextoDoChefe: null,
     alturaDoNumero: regras.alturaDoNumero,
     vidaMaxima: regras.vidaMaxima,
     vida: regras.vidaMaxima,
@@ -243,7 +291,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     cansaco: 0, // 0 a 1, suavizado (para a pose de cansado entrar aos poucos)
     tempoDoOfego: 0,
     respiracoesDadas: 0,
-    pose: { ...ficha.poseInicial, fasePasso: 0, corrida: 0, tremida: 0, cansaco: 0, faseDoOfego: 0, ruge: 0, manca: 0, dorme: 0 },
+    pose: { ...ficha.poseInicial, fasePasso: 0, corrida: 0, tremida: 0, cansaco: 0, faseDoOfego: 0, ruge: 0, manca: 0, dorme: 0, inclinacao: 0 },
     aoLevarGolpe: null, // a tela coloca aqui: mostrar o número do dano
     aoSerDerrotado: null, // a tela coloca aqui: mostrar o aviso de vitória
 
@@ -270,9 +318,13 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       }
 
       if (chefe.vida <= 0) {
+        if (chefe.estado === estadoAgarrando) chefe.contextoReal?.soltarJogador?.();
         mudarDeEstado(chefe, estadoDerrotado);
         return;
       }
+      // Golpes seguidos: no 4º ele contra-ataca (ver atualizar)
+      chefe.golpesSeguidos = chefe.tempoDesdeOUltimoGolpe <= JANELA_DOS_GOLPES_SEGUIDOS ? chefe.golpesSeguidos + 1 : 1;
+      chefe.tempoDesdeOUltimoGolpe = 0;
       // Fúria (acontece quando ele voltar a perseguir)
       const proporcaoDeVida = chefe.vida / chefe.vidaMaxima;
       verificarGatilhoDaFuria(chefe.humores, 1 - proporcaoDeVida, regrasDosHumores);
@@ -296,7 +348,16 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       for (const nome of nomesDosAtaques) chefe.recargas[nome] = Math.max(0, chefe.recargas[nome] - segundos);
       chefe.pausaAteAtacar = Math.max(0, chefe.pausaAteAtacar - segundos);
       zerarPose(chefe.pose);
-      chefe.estado(chefe, contexto, segundos);
+      chefe.tempoDesdeOUltimoGolpe += segundosDesdeUltimoQuadro;
+      chefe.recargaDoAgarrao = Math.max(0, chefe.recargaDoAgarrao - segundos);
+      // A IA vê o jogador no tamanho antigo (versão 0.20.50: o chefe cresceu 1,5 vez)
+      const contextoDoChefe = obterContextoDoChefe(chefe, contexto);
+      if (chefe.estado.podeReagir && !chefe.foiDerrotado) {
+        if (deveAgarrar(chefe, contextoDoChefe)) mudarDeEstado(chefe, estadoAvisandoOAgarrao);
+        else if (chefe.golpesSeguidos >= GOLPES_PARA_O_CONTRA_ATAQUE) contraAtacar(chefe, contextoDoChefe);
+      }
+      chefe.estado(chefe, contextoDoChefe, segundos);
+      modelo.rotation.x = chefe.pose.inclinacao;
       if (chefe.podeSerAcertado && !chefe.naoAfastaDoJogador) afastarDoJogador(chefe, contexto);
       ficha.atualizarSempre?.(chefe, segundosDesdeUltimoQuadro, contexto); // efeitos da ficha (fogo no chão...)
       if (chefe.tremorPendente > 0) {
@@ -311,7 +372,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       }
       // Tranco de quem levou golpe: achata e volta
       chefe.tranco = Math.max(0, chefe.tranco - segundosDesdeUltimoQuadro * 5);
-      modelo.scale.set(1 + 0.06 * chefe.tranco, 1 - 0.08 * chefe.tranco, 1 + 0.06 * chefe.tranco);
+      modelo.scale.set(ESCALA_DOS_CHEFES * (1 + 0.06 * chefe.tranco), ESCALA_DOS_CHEFES * (1 - 0.08 * chefe.tranco), ESCALA_DOS_CHEFES * (1 + 0.06 * chefe.tranco));
       ofegar(chefe, bafo, segundosDesdeUltimoQuadro);
       if (chefe.estaMancando) chefe.pose.manca = 1;
       ficha.posar(partes, chefe.pose, chefe);
@@ -346,6 +407,9 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       chefe.pausaAteAtacar = 0;
       chefe.tremorPendente = 0;
       chefe.estaMancando = false;
+      chefe.golpesSeguidos = 0;
+      chefe.estaContraAtacando = false;
+      chefe.recargaDoAgarrao = 0;
       corpo.esvaziar();
       for (const nome of nomesDosAtaques) chefe.recargas[nome] = 0;
       ficha.reiniciar?.(chefe);
@@ -569,7 +633,8 @@ function estadoAproximando(chefe, contexto, segundos) {
 // passos para a frente no aviso.
 function estadoTelegrafando(chefe, contexto, segundos) {
   const ataque = chefe.ficha.ataques[chefe.ataqueAtual];
-  const proporcao = Math.min(chefe.tempoNoEstado / ataque.tempoDeAviso, 1);
+  const tempoDeAviso = ataque.tempoDeAviso * (chefe.estaContraAtacando ? PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE : 1);
+  const proporcao = Math.min(chefe.tempoNoEstado / tempoDeAviso, 1);
   const pose = chefe.pose;
   if (proporcao < 0.7) {
     if (ataque.giraNoAviso) {
@@ -578,7 +643,7 @@ function estadoTelegrafando(chefe, contexto, segundos) {
       chefe.direcaoZ = Math.cos(chefe.angulo);
     }
     if (chefe.avancoNoAviso > 0) {
-      const passo = chefe.avancoNoAviso / (0.7 * ataque.tempoDeAviso) * segundos;
+      const passo = chefe.avancoNoAviso / (0.7 * tempoDeAviso) * segundos;
       moverChefe(chefe, chefe.direcaoX * passo, chefe.direcaoZ * passo, contexto);
       pose.fasePasso += passo * (chefe.ficha.passosPorMetro || PASSOS_POR_METRO);
       pose.corrida = 0.6;
@@ -588,6 +653,7 @@ function estadoTelegrafando(chefe, contexto, segundos) {
   const tremidaDoAviso = proporcao > 0.6 ? 0.25 : 0;
   chefe.ficha.posarAviso(chefe, subida, tremidaDoAviso, proporcao);
   if (proporcao >= 1) {
+    chefe.estaContraAtacando = false;
     chefe.recargas[chefe.ataqueAtual] = ataque.recarga;
     chefe.patadasDadas = 0;
     chefe.anguloNoComecoDaRabada = chefe.angulo;
@@ -887,6 +953,107 @@ function sortearPartesDoCapelobo(partesQuebradas) {
   return partes;
 }
 
+// ---------- Contra-ataque e agarrão (versão 0.20.50, decisão do dono) ----------
+
+// A IA de cada chefe mede tudo no tamanho antigo: aqui ela recebe um "contexto" igual ao da tela,
+// mas com o jogador 1,5 vez mais perto do chefe (do ponto de vista dele). As árvores derrubadas
+// voltam para o tamanho de verdade. Criado uma vez só (nada novo a cada quadro).
+function obterContextoDoChefe(chefe, contexto) {
+  if (chefe.contextoReal !== contexto) {
+    chefe.contextoReal = contexto;
+    chefe.contextoDoChefe = Object.create(contexto);
+    chefe.contextoDoChefe.posicaoDoJogador = { x: 0, y: 0, z: 0 };
+    chefe.contextoDoChefe.derrubarArvores = (x, z, raio, origemX, origemZ) => contexto.derrubarArvores?.(
+      chefe.x + (x - chefe.x) * chefe.escala, chefe.z + (z - chefe.z) * chefe.escala, raio * chefe.escala, origemX, origemZ);
+  }
+  const jogador = contexto.posicaoDoJogador;
+  const visto = chefe.contextoDoChefe.posicaoDoJogador;
+  visto.x = chefe.x + (jogador.x - chefe.x) / chefe.escala;
+  visto.z = chefe.z + (jogador.z - chefe.z) / chefe.escala;
+  visto.y = jogador.y;
+  return chefe.contextoDoChefe;
+}
+
+// O jogador está no ar (pulando, caindo, lançado)?
+function jogadorEstaNoAr(contexto) {
+  const jogador = contexto.contextoReal?.posicaoDoJogador || contexto.posicaoDoJogador;
+  return jogador.y - obterAlturaDoChao(jogador.x, jogador.z, jogador.y) > AGARRAO.alturaMinimaDoJogador;
+}
+
+function deveAgarrar(chefe, contexto) {
+  return chefe.viuOJogador && chefe.recargaDoAgarrao <= 0 && jogadorEstaNoAr(chefe.contextoReal)
+    && medirDistanciaAteOJogador(chefe, contexto) < AGARRAO.alcance + chefe.regras.raio / chefe.escala;
+}
+
+// Ataca na hora, com o golpe que serve para onde o jogador está (fora da recarga ou não)
+function contraAtacar(chefe, contexto) {
+  chefe.golpesSeguidos = 0;
+  const posicao = medirPosicaoDoJogador(chefe, contexto);
+  const ataques = chefe.ficha.ataques;
+  const daSituacao = chefe.ficha.escolhas[posicao.zona + '-' + posicao.faixa] || {};
+  let escolhas = Object.keys(daSituacao).filter((nome) => nome in ataques);
+  if (escolhas.length === 0) escolhas = Object.keys(chefe.ficha.escolhas['frente-perto'] || ataques).filter((nome) => nome in ataques);
+  if (escolhas.length === 0) return;
+  const nome = escolhas[Math.floor(Math.random() * escolhas.length)];
+  chefe.estaContraAtacando = true;
+  chefe.pausaAteAtacar = 0;
+  comecarAcao(chefe, nome, posicao);
+}
+
+// Aviso do agarrão: vira rápido para o jogador e empina (curto: o pulo dura menos de 1 s)
+function estadoAvisandoOAgarrao(chefe, contexto, segundos) {
+  virarPara(chefe, contexto.posicaoDoJogador.x - chefe.x, contexto.posicaoDoJogador.z - chefe.z, segundos * 4);
+  const proporcao = Math.min(chefe.tempoNoEstado / AGARRAO.tempoDeAviso, 1);
+  chefe.pose.inclinacao = -0.3 * proporcao;
+  chefe.pose.tremida = 0.3 * proporcao;
+  if (proporcao < 1) return;
+  chefe.recargaDoAgarrao = AGARRAO.recarga;
+  const alcanca = medirDistanciaAteOJogador(chefe, contexto) < AGARRAO.alcance + chefe.regras.raio / chefe.escala;
+  if (alcanca && jogadorEstaNoAr(chefe.contextoReal) && chefe.contextoReal.agarrarJogador?.()) {
+    chefe.apertosDados = 0;
+    mudarDeEstado(chefe, estadoAgarrando);
+  } else {
+    mudarDeEstado(chefe, estadoErrouOAgarrao);
+  }
+}
+
+// Segura o jogador na frente do corpo, lá no alto, aperta duas vezes e arremessa
+function estadoAgarrando(chefe, contexto, segundos) {
+  const real = chefe.contextoReal;
+  const frenteX = Math.sin(chefe.angulo);
+  const frenteZ = Math.cos(chefe.angulo);
+  const distanciaDaMao = chefe.regras.raio + 0.5;
+  const sacudida = Math.sin(chefe.tempoNoEstado * 30) * 0.08;
+  real.segurarJogador?.(
+    chefe.x + frenteX * distanciaDaMao + frenteZ * sacudida,
+    chefe.modelo.position.y + chefe.regras.alturaDoNumero * 0.5,
+    chefe.z + frenteZ * distanciaDaMao - frenteX * sacudida,
+  );
+  chefe.pose.inclinacao = -0.3 + 0.1 * Math.sin(chefe.tempoNoEstado * 12);
+  chefe.pose.tremida = 0.5;
+  const multiplicador = MULTIPLICADOR_DO_DANO_DOS_CHEFES * medirMultiplicadorDeDano(chefe.humores, chefe.regrasDosHumores);
+  const alturaDoJogador = real.posicaoDoJogador.y;
+  if (chefe.apertosDados < AGARRAO.momentosDosApertos.length && chefe.tempoNoEstado >= AGARRAO.momentosDosApertos[chefe.apertosDados]) {
+    chefe.apertosDados++;
+    real.ferirJogador(Math.round(AGARRAO.danoDoAperto * multiplicador), chefe.x, chefe.z, 0.15, alturaDoJogador, true, false);
+  }
+  if (chefe.tempoNoEstado >= AGARRAO.tempoSegurando) {
+    real.soltarJogador?.();
+    // Arremesso: joga longe para a frente dele (com a cambalhota para trás do combate.js)
+    real.ferirJogador(Math.round(AGARRAO.danoDoArremesso * multiplicador), chefe.x, chefe.z, 0.3, alturaDoJogador, true, true);
+    chefe.pose.inclinacao = 0.25;
+    voltarAPerseguir(chefe, 0.6);
+  }
+}
+
+// Errou o agarrão: fica parado um pouco, inclinado para a frente (a hora de bater)
+function estadoErrouOAgarrao(chefe) {
+  const proporcao = Math.min(chefe.tempoNoEstado / AGARRAO.tempoParadoQuandoErra, 1);
+  chefe.pose.inclinacao = 0.2 * (1 - proporcao);
+  if (proporcao >= 1) voltarAPerseguir(chefe);
+}
+estadoErrouOAgarrao.ehVulneravel = true;
+
 // ---------- Ajudantes ----------
 
 function zerarPose(pose) {
@@ -947,6 +1114,8 @@ function afastarDoJogador(chefe, contexto) {
 // Janelas de vulnerabilidade (leva o dano inteiro)
 estadoPreso.ehVulneravel = true;
 estadoRecuperando.ehVulneravel = true;
+// Estados em que o chefe reage: contra-ataca (golpes seguidos) ou agarra (jogador no ar)
+for (const estado of [estadoPerseguindo, estadoVirando, estadoAproximando, estadoRecuperando]) estado.podeReagir = true;
 
 // Ficha do Capelobo: tudo o que é só dele (ver criarChefe)
 const FICHA_DO_CAPELOBO = {
