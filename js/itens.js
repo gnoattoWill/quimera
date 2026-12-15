@@ -1,7 +1,7 @@
 // Comida (GDD 10.2): um ESPETO só (o antigo prato), que o jogador monta com o Cozinheiro escolhendo até
 // LIMITE_DE_INGREDIENTES ingredientes do inventário (pode repetir). Cozinhar gasta os
 // ingredientes e o jogador come na hora; os efeitos de todos os ingredientes se somam e
-// valem a PRÓXIMA missão inteira (o treino não conta). Um espeto por missão.
+// valem a PRÓXIMA missão inteira (o treino não conta). Comer de novo troca os efeitos (0.20.56).
 // - vida: aumenta a vida máxima (a missão começa com a barra cheia);
 // - dano / velocidade: aumentam o dano dos golpes ou a velocidade de andar.
 

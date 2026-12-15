@@ -90,24 +90,40 @@ export function criarTocadorDeCutscene() {
 
 // ---------- Cenas ----------
 
-// Comer o espeto (versão 0.20.55, decisão do dono). Tempos em segundos desde o começo:
-const DURACAO_DA_SAIDA_DA_MAO = 0.6; // a câmera sai dos olhos e mostra os dois de lado
+// Comer o espeto (versão 0.20.55; câmera e toca aqui refeitos na 0.20.56, decisão do dono).
+// A câmera fica sempre em terceira pessoa, da cintura para cima: primeiro só o personagem
+// comendo (o Cozinheiro fica fora do quadro), depois de perfil para o toca aqui, com a mão
+// do Cozinheiro entrando pelo lado. Tempos em segundos desde o começo:
+const DURACAO_DA_SAIDA_DA_MAO = 0.6; // a câmera sai da mão e enquadra o personagem
 const COMECO_DA_MORDIDA = 0.35; // o espeto sobe até a boca
 const FIM_DA_MORDIDA = 1.25; // ... e entra todo de uma vez (os pedaços somem na boca)
 const FIM_DA_MASTIGADA = 2.0;
-const COMECO_DO_TOCA_AQUI = 2.1; // os dois levantam a mão direita
+const COMECO_DO_TOCA_AQUI = 2.1; // os dois esticam a mão direita
 const MOMENTO_DO_TAPA = 2.55;
 const FIM_DO_TOCA_AQUI = 3.3;
 const DURACAO_DO_ESPETO = 3.9;
-const DISTANCIA_DA_CAMERA_DE_LADO = 4.2;
-const ALTURA_DA_CAMERA_DE_LADO = 1.7;
-const ALTURA_DO_OLHAR_DE_LADO = 1.2;
+// Câmera comendo: na diagonal da frente, do lado da mão esquerda (a do espeto), bem perto
+const ANGULO_DA_CAMERA_COMENDO = 0.95; // radianos, a partir da frente do personagem
+const DISTANCIA_DA_CAMERA_COMENDO = 1.7; // a cabeça é grande: mais perto ela não cabe na largura da tela
+const ALTURA_DA_CAMERA_COMENDO = 1.55;
+const ALTURA_DO_OLHAR_COMENDO = 1.3;
+// Câmera do toca aqui: de perfil, mirando um pouco à frente do personagem (onde as mãos batem)
+const DISTANCIA_DA_CAMERA_DO_TOCA_AQUI = 2.2;
+const ALTURA_DA_CAMERA_DO_TOCA_AQUI = 1.3;
+const ALTURA_DO_OLHAR_DO_TOCA_AQUI = 1.1; // as mãos batem nessa altura: ficam no meio da tela, acima do texto
+const MIRA_A_FRENTE_NO_TOCA_AQUI = 0.45; // metros à frente do personagem
+const DURACAO_DA_VIRADA_DA_CAMERA = 0.4;
 const ALCANCE_DA_BOCA = 0.16; // metros: o pedaço que chega a essa distância da boca some
-const PASSO_DO_TOCA_AQUI = 0.45; // metros: o personagem chega perto para as mãos se encontrarem
+// Toca aqui esticado (valores medidos para as mãos se tocarem a DISTANCIA_ATE_O_COZINHEIRO):
+// o corpo gira de lado, levando o ombro direito à frente, e o tronco inclina só um pouco
+const INCLINACAO_DO_TRONCO_NO_TOCA_AQUI = 0.15;
+const GIRO_DO_CORPO_NO_TOCA_AQUI = 0.9;
 
 const cameraNoComeco = new THREE.Vector3();
-const posicaoDaCameraDeLado = new THREE.Vector3();
-const alvoDaCameraDeLado = new THREE.Vector3();
+const posicaoDaCameraComendo = new THREE.Vector3();
+const alvoDaCameraComendo = new THREE.Vector3();
+const posicaoDaCameraDoTocaAqui = new THREE.Vector3();
+const alvoDaCameraDoTocaAqui = new THREE.Vector3();
 const alvoNoComeco = new THREE.Vector3();
 const alvoDaCamera = new THREE.Vector3();
 const posicaoGuardada = new THREE.Vector3();
@@ -115,25 +131,29 @@ const pontoDaBoca = new THREE.Vector3();
 const pontoDoPedaco = new THREE.Vector3();
 const pontoDoTapa = new THREE.Vector3();
 const direcaoDaCamera = new THREE.Vector3();
-const direcaoAteOCozinheiro = new THREE.Vector3();
+const frenteDoPersonagem = new THREE.Vector3();
+const esquerdaDoPersonagem = new THREE.Vector3();
 
 // Espeto da cutscene: um só, na mão do corpo (com a curva do chão, como o resto do HUB)
 let espetoDaCena = null;
 
-// Braço direito levando o espeto à boca. mordida: 0 = espeto erguido na frente do peito,
-// 1 = punho colado no queixo (a vareta já entrou toda). O braço esquerdo fica na cintura.
+// Braço ESQUERDO levando o espeto à boca (é a mão que segura o espeto na vista de montar).
+// mordida: 0 = espeto erguido na frente do peito, 1 = punho colado no queixo (a vareta já
+// entrou toda). No braço esquerdo, o giro para dentro é o z negativo.
 function aplicarPoseComendoEspeto(partes, mordida) {
-  partes.ombroDireito.rotation.set(-0.55 - 0.35 * mordida, 0, 0.35 + 0.15 * mordida);
-  partes.cotoveloDireito.rotation.set(-1.55 - 0.6 * mordida, 0, 0);
+  partes.ombroEsquerdo.rotation.set(-0.55 - 0.35 * mordida, 0, -0.35 - 0.15 * mordida);
+  partes.cotoveloEsquerdo.rotation.set(-1.55 - 0.6 * mordida, 0, 0);
   partes.cabeca.rotation.x = -0.15 * mordida;
 }
 
-// Toca aqui: a mão direita sobe à altura da cabeça e cruza para a frente do corpo,
-// onde encontra a do outro (valores medidos para as duas mãos se tocarem)
-function aplicarPoseTocaAqui(partes, subida) {
-  partes.ombroDireito.rotation.set(-2.4 * subida, 0.4 * subida, 0.9 * subida);
+// Toca aqui esticado: braço direito reto para a frente e um pouco para o alto, tronco inclinado e o
+// corpo girado (anguloDoCorpo = para onde ele olha parado)
+function aplicarPoseTocaAqui(partes, modelo, anguloDoCorpo, subida) {
+  partes.ombroDireito.rotation.set(-1.9 * subida, 0, -0.3 * subida);
   partes.cotoveloDireito.rotation.set(0, 0, 0);
-  partes.cabeca.rotation.x = -0.12 * subida;
+  partes.tronco.rotation.x = INCLINACAO_DO_TRONCO_NO_TOCA_AQUI * subida;
+  partes.cabeca.rotation.x = -0.25 * subida; // olha para a mão do outro
+  modelo.rotation.y = anguloDoCorpo + GIRO_DO_CORPO_NO_TOCA_AQUI * subida;
 }
 
 // Sobe 0 → 1, fica, desce 1 → 0 dentro da janela [comeco, fim]
@@ -151,6 +171,7 @@ export function criarCenaDeComerEspeto({ cozinheiro, jogador, camera, vista, ids
   let mostrouONham = false;
   let deuOTapa = false;
   let anguloGuardado = 0;
+  let anguloDoCozinheiro = 0;
   let armasEscondidas = [];
   let bocaAberta = false;
 
@@ -173,23 +194,27 @@ export function criarCenaDeComerEspeto({ cozinheiro, jogador, camera, vista, ids
     if (!espetoDaCena) espetoDaCena = criarModeloDoEspeto({ usarCurvatura: true });
     espetoDaCena.mostrarPedacos(idsDosIngredientes, false);
     espetoDaCena.grupo.visible = true;
-    prenderEspetoNaMao(jogador.juntas.encaixeDaMaoDireita, espetoDaCena);
-    // Câmera de lado: no meio dos dois, na diagonal entre o lado e o centro do HUB
-    // (só de lado ela entraria na barraca vizinha; na diagonal vê os dois de 3/4)
-    const meioX = (jogador.modelo.position.x + cozinheiro.modelo.position.x) / 2;
-    const meioZ = (jogador.modelo.position.z + cozinheiro.modelo.position.z) / 2;
-    const paraOCentroX = jogador.modelo.position.x - cozinheiro.modelo.position.x;
-    const paraOCentroZ = jogador.modelo.position.z - cozinheiro.modelo.position.z;
-    let ladoX = 0.45 * paraOCentroX + paraOCentroZ;
-    let ladoZ = 0.45 * paraOCentroZ - paraOCentroX;
-    const tamanho = Math.hypot(ladoX, ladoZ) || 1;
-    ladoX /= tamanho;
-    ladoZ /= tamanho;
-    posicaoDaCameraDeLado.set(meioX + ladoX * DISTANCIA_DA_CAMERA_DE_LADO, ALTURA_DA_CAMERA_DE_LADO, meioZ + ladoZ * DISTANCIA_DA_CAMERA_DE_LADO);
-    alvoDaCameraDeLado.set(meioX, ALTURA_DO_OLHAR_DE_LADO, meioZ);
+    prenderEspetoNaMao(jogador.juntas.encaixeDaMaoEsquerda, espetoDaCena);
+    anguloDoCozinheiro = cozinheiro.modelo.rotation.y;
+    // Frente e esquerda do personagem (ele olha para +z do modelo; a esquerda é +x)
+    const angulo = jogador.modelo.rotation.y;
+    frenteDoPersonagem.set(Math.sin(angulo), 0, Math.cos(angulo));
+    esquerdaDoPersonagem.set(Math.cos(angulo), 0, -Math.sin(angulo));
+    const posicao = jogador.modelo.position;
+    // Comendo: só ele no quadro (o Cozinheiro fica fora, à frente dele)
+    posicaoDaCameraComendo.copy(posicao)
+      .addScaledVector(frenteDoPersonagem, Math.cos(ANGULO_DA_CAMERA_COMENDO) * DISTANCIA_DA_CAMERA_COMENDO)
+      .addScaledVector(esquerdaDoPersonagem, Math.sin(ANGULO_DA_CAMERA_COMENDO) * DISTANCIA_DA_CAMERA_COMENDO);
+    posicaoDaCameraComendo.y = ALTURA_DA_CAMERA_COMENDO;
+    alvoDaCameraComendo.set(posicao.x, ALTURA_DO_OLHAR_COMENDO, posicao.z);
+    // Toca aqui: de perfil, do mesmo lado, mirando onde as mãos se encontram
+    alvoDaCameraDoTocaAqui.copy(posicao).addScaledVector(frenteDoPersonagem, MIRA_A_FRENTE_NO_TOCA_AQUI);
+    alvoDaCameraDoTocaAqui.y = ALTURA_DO_OLHAR_DO_TOCA_AQUI;
+    posicaoDaCameraDoTocaAqui.copy(alvoDaCameraDoTocaAqui).addScaledVector(esquerdaDoPersonagem, DISTANCIA_DA_CAMERA_DO_TOCA_AQUI);
+    posicaoDaCameraDoTocaAqui.y = ALTURA_DA_CAMERA_DO_TOCA_AQUI;
     cameraNoComeco.copy(camera.position);
     camera.getWorldDirection(direcaoDaCamera);
-    alvoNoComeco.copy(camera.position).addScaledVector(direcaoDaCamera, cameraNoComeco.distanceTo(alvoDaCameraDeLado));
+    alvoNoComeco.copy(camera.position).addScaledVector(direcaoDaCamera, cameraNoComeco.distanceTo(alvoDaCameraComendo));
   }
 
   function terminarACena() {
@@ -199,20 +224,29 @@ export function criarCenaDeComerEspeto({ cozinheiro, jogador, camera, vista, ids
     espetoDaCena.grupo.parent?.removeFromParent();
     for (const arma of armasEscondidas) arma.visible = true;
     definirExpressao(jogador.juntas.rosto, 'normal');
+    // Os dois voltam ao normal (a animação de parado segue daqui)
+    aplicarPoseTocaAqui(cozinheiro.partes, cozinheiro.modelo, anguloDoCozinheiro, 0);
+    jogador.juntas.tronco.rotation.x = 0;
     // A câmera volta para o lugar de sempre a partir daqui, deslizando
-    assumirPosicaoDaCamera(camera, alvoDaCameraDeLado);
+    assumirPosicaoDaCamera(camera, alvoDaCameraDoTocaAqui);
   }
 
   return {
     duracao: DURACAO_DO_ESPETO,
     atualizar(tempo) {
-      if (window.depuracaoDoEspeto) window.depuracaoDoEspeto.tempoDaCena = tempo;
+      if (window.depuracaoDoEspeto) Object.assign(window.depuracaoDoEspeto, { tempoDaCena: tempo, camera });
       if (!comecou) comecar();
 
-      // Câmera: dos olhos até o plano de lado, e lá fica
+      // Câmera: da mão até o personagem comendo; no toca aqui, vira de perfil
       const saida = suavizar(limitar(tempo / DURACAO_DA_SAIDA_DA_MAO));
-      camera.position.lerpVectors(cameraNoComeco, posicaoDaCameraDeLado, saida);
-      alvoDaCamera.lerpVectors(alvoNoComeco, alvoDaCameraDeLado, saida);
+      const virada = suavizar(limitar((tempo - COMECO_DO_TOCA_AQUI + 0.2) / DURACAO_DA_VIRADA_DA_CAMERA));
+      if (virada > 0) {
+        camera.position.lerpVectors(posicaoDaCameraComendo, posicaoDaCameraDoTocaAqui, virada);
+        alvoDaCamera.lerpVectors(alvoDaCameraComendo, alvoDaCameraDoTocaAqui, virada);
+      } else {
+        camera.position.lerpVectors(cameraNoComeco, posicaoDaCameraComendo, saida);
+        alvoDaCamera.lerpVectors(alvoNoComeco, alvoDaCameraComendo, saida);
+      }
       camera.lookAt(alvoDaCamera);
       if (camera.view?.enabled) {
         camera.clearViewOffset();
@@ -226,8 +260,8 @@ export function criarCenaDeComerEspeto({ cozinheiro, jogador, camera, vista, ids
         const mordida = suavizar(limitar((tempo - COMECO_DA_MORDIDA) / (FIM_DA_MORDIDA - COMECO_DA_MORDIDA)));
         const erguida = suavizar(limitar(tempo / COMECO_DA_MORDIDA));
         aplicarPoseComendoEspeto(partes, mordida);
-        partes.ombroDireito.rotation.x *= erguida;
-        partes.cotoveloDireito.rotation.x *= erguida;
+        partes.ombroEsquerdo.rotation.x *= erguida;
+        partes.cotoveloEsquerdo.rotation.x *= erguida;
         partes.cabeca.updateWorldMatrix(true, false);
         pontoDaBoca.set(0, 0.05, 0.35).applyMatrix4(partes.cabeca.matrixWorld);
         espetoDaCena.encaixes.forEach((encaixe, indice) => {
@@ -246,19 +280,21 @@ export function criarCenaDeComerEspeto({ cozinheiro, jogador, camera, vista, ids
       }
       if (!mostrouONham && tempo >= FIM_DA_MORDIDA) {
         mostrouONham = true;
-        camada.classList.add('textoEmbaixo'); // os dois ficam visíveis no meio
+        camada.classList.add('textoEmbaixo'); // o rosto fica visível no meio
         mostrarDestaque('', 'Nham!', textoDosEfeitos);
       }
 
-      // Toca aqui: os dois levantam a mão direita; no tapa, um clarão entre as mãos e um tremor
+      // Toca aqui esticado: os dois se inclinam e esticam a mão direita; no tapa, um clarão
+      // entre as mãos e um tremor
       const subida = medirSubidaDoTocaAqui(tempo);
       if (subida > 0) {
-        aplicarPoseTocaAqui(partes, subida);
-        aplicarPoseTocaAqui(cozinheiro.partes, subida);
-        // Um passo na direção do Cozinheiro (e volta junto com a mão)
-        jogador.modelo.position.copy(vista.posicaoDoPersonagem);
-        direcaoAteOCozinheiro.copy(cozinheiro.modelo.position).sub(vista.posicaoDoPersonagem).setY(0).normalize();
-        jogador.modelo.position.addScaledVector(direcaoAteOCozinheiro, PASSO_DO_TOCA_AQUI * subida);
+        // O braço esquerdo (do espeto) desce enquanto o direito sobe
+        aplicarPoseComendoEspeto(partes, 1);
+        partes.ombroEsquerdo.rotation.x *= 1 - subida;
+        partes.ombroEsquerdo.rotation.z *= 1 - subida;
+        partes.cotoveloEsquerdo.rotation.x *= 1 - subida;
+        aplicarPoseTocaAqui(partes, jogador.modelo, vista.obterAnguloDoPersonagem(), subida);
+        aplicarPoseTocaAqui(cozinheiro.partes, cozinheiro.modelo, anguloDoCozinheiro, subida);
       }
       if (!deuOTapa && tempo >= MOMENTO_DO_TAPA) {
         deuOTapa = true;

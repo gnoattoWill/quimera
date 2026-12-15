@@ -1,7 +1,7 @@
 // Espeto do Cozinheiro (versão 0.20.55, decisão do dono; GDD 10.2). O restaurante virou de
 // espetinhos: em "Montar espeto" a câmera vira os olhos do personagem e só aparece a mão
-// direita dele segurando o espeto, do lado direito da tela (os ingredientes ficam do lado
-// esquerdo, no menu). Cada ingrediente escolhido entra no espeto já assado; tocar num pedaço
+// esquerda dele segurando o espeto, do lado esquerdo da tela (os ingredientes ficam do lado
+// direito, no menu; versão 0.20.56, decisão do dono). Cada ingrediente escolhido entra no espeto já assado; tocar num pedaço
 // tira ele. Depois, a cutscene de comer (cutscenes.js) usa um espeto igual na mão do corpo.
 //
 // - criarModeloDoEspeto: a vareta com 3 encaixes para os pedaços (um por ingrediente);
@@ -126,12 +126,12 @@ export function prenderEspetoNaMao(encaixeDaMao, espeto) {
 // ---------- Vista em primeira pessoa ----------
 
 // Onde fica a mão, no espaço da câmera (x para a direita, y para cima, -z para a frente)
-const POSICAO_DO_COTOVELO_NA_TELA = new THREE.Vector3(0.17, -0.72, -1.0);
-// O antebraço sobe da borda de baixo, quase em pé, um pouco inclinado para longe e para a esquerda
-const GIRO_DO_ANTEBRACO = new THREE.Euler(-0.45, 0, Math.PI + 0.12);
-const TORCAO_DO_ANTEBRACO = 1.3; // gira no próprio eixo: os dedos do punho ficam virados para a câmera
+const POSICAO_DO_COTOVELO_NA_TELA = new THREE.Vector3(-0.17, -0.72, -1.0);
+// O antebraço sobe da borda de baixo, quase em pé, um pouco inclinado para longe e para a direita
+const GIRO_DO_ANTEBRACO = new THREE.Euler(-0.45, 0, Math.PI - 0.12);
+const TORCAO_DO_ANTEBRACO = -1.3; // gira no próprio eixo: os dedos do punho ficam virados para a câmera
 // O personagem fica a essa distância do Cozinheiro, de frente para ele (a cutscene usa)
-export const DISTANCIA_ATE_O_COZINHEIRO = 1.0;
+export const DISTANCIA_ATE_O_COZINHEIRO = 1.2; // afastados: o toca aqui é de braço esticado (0.20.56)
 // Os "olhos" ficam na frente da churrasqueira, olhando para a grelha (o Cozinheiro fica ao lado)
 const DISTANCIA_DOS_OLHOS_ATE_A_GRELHA = 3.0;
 const ALTURA_DOS_OLHOS = 1.6;
@@ -186,7 +186,7 @@ export function criarVistaDoEspeto({ cena, aoTocarNoPedaco }) {
     abrir(cozinheiro, jogador, aparencia, idsNoEspeto) {
       estaAberta = true;
       antebraco?.removeFromParent();
-      antebraco = criarAntebracoSolto(aparencia, opcoes);
+      antebraco = criarAntebracoSolto(aparencia, opcoes, 1); // 1 = mão esquerda
       antebraco.rotation.y = TORCAO_DO_ANTEBRACO;
       suporteDoAntebraco.add(antebraco);
       espeto.grupo.removeFromParent();

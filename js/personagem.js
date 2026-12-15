@@ -376,12 +376,12 @@ export function montarPersonagem(grupo, aparencia, opcoes = {}) {
 // Antebraço inteiro e a mão direita, soltos do corpo (versão 0.20.55): a mão que segura o
 // espeto na tela do Cozinheiro (espeto.js). A raiz é o cotovelo; o antebraço desce em -y e o
 // encaixe da mão (onde vai o espeto) fica em userData.encaixeDaMao, como no corpo.
-export function criarAntebracoSolto(aparencia, opcoes = {}) {
+export function criarAntebracoSolto(aparencia, opcoes = {}, lado = -1) {
   const materialDaPele = obterMaterial(obterCorDaPele(completarAparencia(aparencia).corDaPele), opcoes);
   const cotovelo = new THREE.Group();
   adicionarPecaComContorno(cotovelo, 'antebracoDeCima', () => criarMembro(METADE_DO_ANTEBRACO, 0.085, RAIO_DO_MEIO_DO_ANTEBRACO), materialDaPele, opcoes, CONTORNO_DO_CORPO);
   const encaixeDaMao = criarJunta(0, -METADE_DO_ANTEBRACO, 0);
-  encaixeDaMao.add(criarMaoDePele(-1, materialDaPele, opcoes));
+  encaixeDaMao.add(criarMaoDePele(lado, materialDaPele, opcoes));
   cotovelo.add(encaixeDaMao);
   cotovelo.userData.encaixeDaMao = encaixeDaMao;
   return cotovelo;

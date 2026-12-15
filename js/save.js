@@ -464,13 +464,13 @@ export function contarIngredientes(idsDosIngredientes) {
   return quantidades;
 }
 
-// O Cozinheiro cozinha o prato montado e o jogador come na hora: gasta os ingredientes e os
-// efeitos ficam guardados para a próxima missão. Um prato por missão.
-// Devolve 'comeu', 'vazio', 'semMateriais' ou 'jaComeu'.
+// O Cozinheiro assa o espeto montado e o jogador come na hora: gasta os ingredientes e os
+// efeitos ficam guardados para a próxima missão. Dá para comer de novo (versão 0.20.56,
+// decisão do dono): o espeto mais novo SUBSTITUI os efeitos do anterior.
+// Devolve 'comeu', 'vazio' ou 'semMateriais'.
 export function cozinharPrato(idsDosIngredientes) {
   const saveAtual = obterSaveAtual();
   if (!saveAtual || idsDosIngredientes.length === 0) return 'vazio';
-  if (saveAtual.efeitosDaProximaMissao.length > 0) return 'jaComeu';
   const ingredientesValidos = idsDosIngredientes.slice(0, LIMITE_DE_INGREDIENTES).filter((id) => INGREDIENTES[id]);
   const quantidades = contarIngredientes(ingredientesValidos);
   if (!temMateriais(saveAtual.inventario, quantidades)) return 'semMateriais';
