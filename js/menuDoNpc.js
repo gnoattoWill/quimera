@@ -3,14 +3,14 @@
 // Cada NPC cuida de uma parte do jogo:
 // - Ferreiro: forjar facões novos (com partes de chefe, armas.js) e melhorar;
 // - Baú de armas (na Tenda-laboratório, ao lado dos tanques): escolher a arma de cada mão;
-// - Cozinheiro: montar o prato com até 3 ingredientes (itens.js), comido na hora (vale a próxima missão);
+// - Cozinheiro: montar o espeto com até 3 ingredientes (itens.js), comido na hora (vale a próxima missão);
 // - Quadro de missões: o cartão da missão (com o ícone do alvo) → partir; e o editor de mapa;
 // Pessoas têm Conversar (a lista some, o NPC vai para o centro e fala uma frase por vez).
 // Objetos (quadro) não falam: no lugar do balão aparece uma placa com o título.
 // Criar ou escolher um item (ingrediente, facão) usa uma GRADE de quadradinhos: tocar seleciona,
 // o balão mostra os detalhes e o botão de baixo faz a ação.
 // O texto do balão aparece letra por letra; enquanto aparece, o NPC "fala" (gesticula).
-// Comer o prato e forjar um facão tocam uma cutscene (cutscenes.js, pela tela do HUB).
+// Comer o espeto e forjar um facão tocam uma cutscene (cutscenes.js, pela tela do HUB).
 
 import { obterSaveAtual, forjarArmaNova, melhorarArma, equiparArma, cozinharPrato, contarIngredientes, excluirItemDoInventario } from './save.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos, descreverEfeitosEmPalavras } from './itens.js';
@@ -42,13 +42,13 @@ const DADOS_DOS_NPCS = {
   },
   cozinheiro: {
     nome: 'Cozinheiro',
-    opcoes: [{ id: 'cozinhar', nome: 'Montar prato' }],
-    saudacoes: ['Chegou na hora! O caldeirão está fervendo.', 'Saco vazio não para em pé. Vai comer algo antes de sair?'],
+    opcoes: [{ id: 'cozinhar', nome: 'Montar espeto' }],
+    saudacoes: ['Chegou na hora! A brasa está no ponto.', 'Saco vazio não para em pé. Bora de espetinho antes de sair?'],
     conversas: [
       'Carne dá sustância: mais vida para aguentar pancada!',
-      'Cogumelo de força cozido dá uma força nos braços... não pergunte como.',
+      'Cogumelo de força na brasa dá uma força nos braços... não pergunte como.',
       'Erva de agilidade deixa as pernas leves. Corre que é uma beleza!',
-      'Cabem só ' + LIMITE_DE_INGREDIENTES + ' ingredientes no prato. Escolha bem!',
+      'Cabem só ' + LIMITE_DE_INGREDIENTES + ' pedaços no espeto. Escolha bem!',
     ],
   },
   bauDeArmas: {
@@ -76,18 +76,21 @@ const PERGUNTA_DA_ARMA_NOVA = 'Me traga sucata ou partes de chefe que eu forjo u
 const AVISO_SEM_PARTES = 'Você não tem nada que eu possa forjar. Traga sucata das missões, ou garras do Capelobo!';
 const PERGUNTA_DA_MELHORIA = 'Qual arma vamos deixar mais forte?';
 const AVISO_SEM_MELHORIAS = 'Para melhorar, preciso de sucata de latão (e partes do chefe, nos facões de chefe). Traga das missões!';
-const PERGUNTA_DO_PRATO = 'Toque nos ingredientes para pôr no prato (toque no prato para tirar). Você come na hora!';
+const PERGUNTA_DO_ESPETO = 'Toque nos ingredientes para pôr no espeto (toque no pedaço para tirar). Você come na hora!';
 const AVISO_SEM_INGREDIENTES = 'Sua sacola está vazia! Traga carne, fungos ou ervas das missões.';
 const PERGUNTA_DA_MISSAO = 'Escolha uma pasta de missões.';
 
 
 // aoEscolherMissao(missao): o jogador escolheu uma missão (ou o treino), ver missoes.js
 // aoTrocarArmas(): os facões equipados mudaram (a tela veste o personagem de novo)
-// aoComerPrato(idsDosIngredientes, textoDosEfeitos, aoTerminar): toca a cutscene do prato
+// aoAbrirEspeto(ids) / aoMudarEspeto(ids) / aoFecharEspeto(): a vista da mão com o espeto (espeto.js)
+// aoComerEspeto(idsDosIngredientes, textoDosEfeitos, aoTerminar): toca a cutscene de comer o espeto
 // aoForjarArma(arma, aoTerminar): toca a cutscene do facão novo
 // aoMostrarArma(arma, aoTerminar): o personagem mostra a arma escolhida no Baú
 // aoSair(): o menu fechou
-export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoComerPrato, aoForjarArma, aoMostrarArma }) {
+export function criarMenuDoNpc({
+  aoSair, aoEscolherMissao, aoTrocarArmas, aoAbrirEspeto, aoMudarEspeto, aoFecharEspeto, aoComerEspeto, aoForjarArma, aoMostrarArma,
+}) {
   const interfaceDoNpc = document.getElementById('interfaceDoNpc');
   const listaDoNpc = document.getElementById('listaDoNpc');
   const balao = document.getElementById('balaoDoNpc');
@@ -223,8 +226,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     else if (idDaOpcao === 'escolherArma') mostrarEscolhaDeArma();
     else if (idDaOpcao === 'inventario') mostrarInventario();
     else if (idDaOpcao === 'cozinhar') {
-      pratoMontado.length = 0;
-      mostrarPrato();
+      espetoMontado.length = 0;
+      mostrarEspeto();
     }
     else if (idDaOpcao === 'missoes') mostrarQuadro();
   }
@@ -424,78 +427,97 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
     falar('Excluir ' + quantidade + ' ' + nome + '? Não dá para desfazer.');
   }
 
-  // ---------- Cozinheiro: montar o prato e comer (GDD 10.2) ----------
+  // ---------- Cozinheiro: montar o espeto e comer (GDD 10.2) ----------
 
-  const pratoMontado = []; // ids dos ingredientes já postos no prato (até LIMITE_DE_INGREDIENTES)
+  const espetoMontado = []; // ids dos ingredientes já no espeto (até LIMITE_DE_INGREDIENTES)
+  let estaMontandoEspeto = false;
 
-  // De cima para baixo: o prato com 3 espaços (tocar num espaço tira o ingrediente), a grade
-  // de ingredientes da sacola (tocar põe no prato), o botão "Cozinhar e comer" e Voltar.
-  // "Cozinhar e comer" gasta os ingredientes, toca a cutscene e guarda os efeitos para a próxima missão.
-  function mostrarPrato(fala = null) {
+  // Vista do espeto (versão 0.20.55, decisão do dono): a câmera mostra só a mão segurando o
+  // espeto, à direita; a lista vai para a esquerda com a grade de ingredientes da sacola
+  // (tocar põe no espeto, já assado), "Comer" e Voltar. Tocar num pedaço do espeto tira ele
+  // (tirarDoEspeto, chamado pela tela do HUB). "Comer" gasta os ingredientes, toca a cutscene
+  // e os efeitos ficam para a próxima missão.
+  function mostrarEspeto(fala = null) {
     const save = obterSaveAtual();
     if (save.efeitosDaProximaMissao.length > 0) {
+      sairDoEspeto();
       mostrarSubmenu([], (fala ? fala + ' ' : '') + 'Barriga cheia: ' + descreverEfeitos(save.efeitosDaProximaMissao).join(' ') +
         ' na próxima missão. Agora vá lutar!');
       return;
     }
     const idsDaSacola = Object.keys(INGREDIENTES).filter((id) => (save.inventario[id] || 0) > 0);
-    if (idsDaSacola.length === 0) {
+    if (idsDaSacola.length === 0 && espetoMontado.length === 0) {
+      sairDoEspeto();
       mostrarSubmenu([], AVISO_SEM_INGREDIENTES);
       return;
     }
-    const noPrato = contarIngredientes(pratoMontado);
-    const pratoCheio = pratoMontado.length >= LIMITE_DE_INGREDIENTES;
-    const celulasDoPrato = [];
-    for (let i = 0; i < LIMITE_DE_INGREDIENTES; i++) {
-      const idNoEspaco = pratoMontado[i];
-      celulasDoPrato.push(idNoEspaco ? {
-        imagem: obterMiniaturaDoItem(idNoEspaco), icone: INGREDIENTES[idNoEspaco].icone, nome: INGREDIENTES[idNoEspaco].nome, detalhe: 'tocar tira', estaMarcada: true,
-        aoTocar: () => {
-          pratoMontado.splice(i, 1);
-          mostrarPrato();
-        },
-      } : { imagem: obterMiniaturaDoItem('pratoVazio'), icone: '🍽️', nome: 'vazio', detalhe: '', estaApagada: true, aoTocar: () => {} });
+    if (!estaMontandoEspeto) {
+      estaMontandoEspeto = true;
+      interfaceDoNpc.classList.add('modoEspeto');
+      aoAbrirEspeto([...espetoMontado]);
+    } else {
+      aoMudarEspeto([...espetoMontado]);
     }
+    const noEspeto = contarIngredientes(espetoMontado);
+    const espetoCheio = espetoMontado.length >= LIMITE_DE_INGREDIENTES;
     const celulasDaSacola = idsDaSacola.map((id) => {
-      const sobra = save.inventario[id] - (noPrato[id] || 0);
+      const sobra = save.inventario[id] - (noEspeto[id] || 0);
       return {
         imagem: obterMiniaturaDoItem(id), icone: INGREDIENTES[id].icone, nome: INGREDIENTES[id].nome + ' (' + sobra + ')', detalhe: INGREDIENTES[id].descricao,
-        estaApagada: sobra <= 0 || pratoCheio,
+        estaApagada: sobra <= 0 || espetoCheio,
         aoTocar: () => {
-          if (sobra <= 0 || pratoCheio) return;
-          pratoMontado.push(id);
+          if (sobra <= 0 || espetoCheio) return;
+          espetoMontado.push(id);
           registrarAcaoDoTutorial('porIngrediente');
-          mostrarPrato();
+          mostrarEspeto();
         },
       };
     });
-    const botaoDeAcao = criarBotao('Cozinhar e comer', () => {
-      const ingredientes = [...pratoMontado];
+    const botaoDeAcao = criarBotao('Comer', () => {
+      const ingredientes = [...espetoMontado];
       const resultado = cozinharPrato(ingredientes);
       if (resultado === 'vazio') {
-        falar('Ponha pelo menos um ingrediente no prato!');
+        falar('Ponha pelo menos um pedaço no espeto!');
         return;
       }
       if (resultado !== 'comeu') {
-        mostrarPrato();
+        mostrarEspeto();
         return;
       }
-      pratoMontado.length = 0;
+      espetoMontado.length = 0;
       registrarAcaoDoTutorial('comerPrato');
       esconderParaACutscene();
-      aoComerPrato(ingredientes, descreverEfeitosEmPalavras(ingredientes).join('   '), () => {
+      // Depois de comer, o menu fecha e a câmera volta para o lugar de sempre
+      aoComerEspeto(ingredientes, descreverEfeitosEmPalavras(ingredientes).join('   '), () => {
+        sairDoEspeto();
         listaDoNpc.hidden = false;
-        mostrarPrato('Bom apetite!');
+        fechar();
       });
-    }, pratoMontado.length > 0 ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
+    }, espetoMontado.length > 0 ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
     listaDoNpc.replaceChildren(
-      criarGrade(celulasDoPrato, ' gradeDoPrato'),
       criarGrade(celulasDaSacola),
       botaoDeAcao,
-      criarBotao('Voltar', voltarAoMenu)
+      criarBotao('Voltar', () => {
+        sairDoEspeto();
+        voltarAoMenu();
+      })
     );
-    const efeitos = descreverEfeitos(pratoMontado);
-    falar(fala || (pratoMontado.length > 0 ? 'No prato: ' + efeitos.join(' ') + ' (' + pratoMontado.length + '/' + LIMITE_DE_INGREDIENTES + ')' : PERGUNTA_DO_PRATO));
+    const efeitos = descreverEfeitos(espetoMontado);
+    falar(fala || (espetoMontado.length > 0 ? 'No espeto: ' + efeitos.join(' ') + ' (' + espetoMontado.length + '/' + LIMITE_DE_INGREDIENTES + ')' : PERGUNTA_DO_ESPETO));
+  }
+
+  // Tocou num pedaço do espeto: tira ele
+  function tirarDoEspeto(indice) {
+    if (!estaMontandoEspeto || indice >= espetoMontado.length) return;
+    espetoMontado.splice(indice, 1);
+    mostrarEspeto();
+  }
+
+  function sairDoEspeto() {
+    if (!estaMontandoEspeto) return;
+    estaMontandoEspeto = false;
+    interfaceDoNpc.classList.remove('modoEspeto');
+    aoFecharEspeto();
   }
 
   // ---------- Quadro de missões (GDD 8) ----------
@@ -604,6 +626,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   });
 
   function fechar() {
+    sairDoEspeto();
     npcAberto = null;
     interfaceDoNpc.hidden = true;
     balao.hidden = true;
@@ -613,6 +636,8 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
   return {
     estaAberto: () => npcAberto !== null,
     estaConversando: () => estaConversando,
+    estaMontandoEspeto: () => estaMontandoEspeto,
+    tirarDoEspeto,
     // O NPC fala enquanto o texto ainda está aparecendo no balão (objetos nunca falam)
     npcEstaFalando: () => npcAberto !== null && !dados.ehObjeto && !balao.hidden && letrasVisiveis < textoCompleto.length,
 
@@ -640,6 +665,7 @@ export function criarMenuDoNpc({ aoSair, aoEscolherMissao, aoTrocarArmas, aoCome
 
     // Fecha sem avisar (ex.: saiu da tela)
     esconder() {
+      sairDoEspeto();
       npcAberto = null;
       interfaceDoNpc.hidden = true;
       balao.hidden = true;

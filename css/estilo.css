@@ -913,31 +913,42 @@ html, body {
   border-color: #ffd23a;
 }
 
-/* Prato do Cozinheiro: 3 espaços numa linha, menores */
-.gradeDoNpc.gradeDoPrato {
-  grid-template-columns: repeat(3, 1fr);
-  padding: 6px;
-  border-radius: 50px;
-  background: rgba(255, 244, 214, 0.18);
+/* Montar espeto (versão 0.20.55): a mão com o espeto fica à direita, então a lista vai para a
+   esquerda e o balão ocupa o topo inteiro (sem rabinho: o Cozinheiro está no fundo) */
+#interfaceDoNpc.modoEspeto #listaDoNpc {
+  right: auto;
+  left: 8px;
+  width: 48%;
 }
 
-.gradeDoPrato .celulaDaGrade {
-  min-height: 64px;
-  border-radius: 50%;
+#interfaceDoNpc.modoEspeto #balaoDoNpc {
+  left: 10px;
+  right: 10px;
+  width: auto;
 }
 
-.gradeDoPrato .iconeDaCelula {
-  font-size: 24px;
-}
-
-.gradeDoPrato .imagemDaCelula {
-  width: 36px;
-  height: 36px;
-}
-
-.gradeDoPrato .nomeDaCelula,
-.gradeDoPrato .detalheDaCelula {
+#interfaceDoNpc.modoEspeto #balaoDoNpc::after {
   display: none;
+}
+
+/* Áreas de toque em cima dos pedaços do espeto (seguem o pedaço; um anel claro mostra onde tocar) */
+#toquesDoEspeto {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.toqueNoPedaco {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 2px dashed rgba(240, 192, 112, 0.55);
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: manipulation;
 }
 
 /* Célula tocada: fundo verde-claro e borda grossa */
@@ -1094,35 +1105,13 @@ html, body {
   100% { transform: scale(1); }
 }
 
-/* Ingredientes caindo na panela (cada um com seu atraso, posto no JS) */
-#ingredientesDaCutscene {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-#ingredientesDaCutscene span,
-#ingredientesDaCutscene img {
-  position: absolute;
-  top: 0;
-  width: 72px; /* miniatura 3D do ingrediente (o emoji usa o font-size) */
-  font-size: 54px;
-  opacity: 0;
-  animation: cairNaPanela 0.55s ease-in forwards;
-}
-
-@keyframes cairNaPanela {
-  0% { transform: translate(-50%, 8vh) rotate(0deg); opacity: 1; }
-  85% { opacity: 1; }
-  100% { transform: translate(-50%, 50vh) rotate(200deg); opacity: 0; }
-}
-
 /* Faíscas da martelada: um clarão laranja que some rápido */
 #faiscasDaCutscene {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 30% 62%, rgba(255, 210, 90, 0.9) 0, rgba(255, 120, 30, 0.5) 12%, transparent 30%);
+  /* onde brilha: na forja (padrão) ou entre as mãos do toca aqui (o JS põe as variáveis) */
+  background: radial-gradient(circle at var(--xDaFaisca, 30%) var(--yDaFaisca, 62%), rgba(255, 210, 90, 0.9) 0, rgba(255, 120, 30, 0.5) 12%, transparent 30%);
   opacity: 0;
 }
 

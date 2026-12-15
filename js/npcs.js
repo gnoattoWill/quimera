@@ -252,6 +252,7 @@ export function criarNpc(id) {
     ehObjeto: Boolean(npc.ehObjeto),
     alturaDoNome: npc.alturaDoNome ?? (npc.ehObjeto ? 2.45 : 2.05), // onde o nome aparece, acima da cabeça
     harpia: npc.harpia ?? null, // a águia-harpia do Poleiro (só no Quadro de missões)
+    partes: npc.partes ?? null, // juntas das pessoas (cutscenes fazem poses, ex.: o toca aqui)
     atualizar(segundosDesdeUltimoQuadro, estaFalando) {
       tempo += segundosDesdeUltimoQuadro;
       if (npc.ehObjeto) npc.animarObjeto?.(tempo);
@@ -267,7 +268,7 @@ export function criarNpc(id) {
 }
 
 // Martelar: levanta o braço devagar e desce rápido, uma batida a cada DURACAO_DA_MARTELADA.
-// Mexer: o braço da concha gira em círculos na frente do corpo e a cabeça olha para a panela.
+// Mexer: o braço da concha gira em círculos na frente do corpo e a cabeça olha para baixo.
 export const DURACAO_DA_MARTELADA = 0.4;
 function aplicarAcaoNaPessoa(pessoa, nomeDaAcao, tempoDaAcao) {
   const partes = pessoa.partes;

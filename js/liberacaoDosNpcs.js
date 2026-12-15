@@ -11,7 +11,7 @@ const CONDICOES_DOS_NPCS = {
   quadroDeMissoes: () => true,
   // Desde o começo: o jogador sempre tem os Facões duplos (e o inventário fica no Baú)
   bauDeArmas: () => true,
-  // Tem algum ingrediente para o prato
+  // Tem algum ingrediente para o espeto
   cozinheiro: (save) => Object.keys(INGREDIENTES).some((id) => (save.inventario[id] || 0) > 0),
   // Tem TODOS os materiais para melhorar uma arma (ex.: 1 sucata de latão para o +1) ou forjar um novo
   ferreiro: (save) => save.armas.some((arma) => {

@@ -46,8 +46,9 @@ import { clarearTela, escurecerTela } from './telaPreta.js';
 import { TIPOS_DE_ARMA } from './armas.js';
 import { estaLiberada } from './missoes.js';
 import {
-  criarTocadorDeCutscene, criarCenaDeComerPrato, criarCenaDeForjarArma, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo,
+  criarTocadorDeCutscene, criarCenaDeComerEspeto, criarCenaDeForjarArma, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo,
 } from './cutscenes.js';
+import { criarVistaDoEspeto } from './espeto.js';
 
 const DURACAO_DA_TROCA_DE_LUGAR = 1.2; // segundos para girar de um lugar ao vizinho (deslize rápido)
 const DURACAO_MINIMA_DO_GIRO = 0.3; // segundos, quando falta pouco para chegar
@@ -241,8 +242,11 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
 
   // Pop-ups da primeira vez; ao terminar, o save guarda que já foram vistos
 
-  // Cutscenes rápidas (cutscenes.js): comer o prato, forjar um facão e partir para a missão
+  // Cutscenes rápidas (cutscenes.js): comer o espeto, forjar um facão e partir para a missão
   const tocadorDeCutscene = criarTocadorDeCutscene();
+
+  // Mão com o espeto em primeira pessoa (tocar num pedaço tira ele do espeto)
+  const vistaDoEspeto = criarVistaDoEspeto({ cena: mundo.cena, aoTocarNoPedaco: (indice) => menuDoNpc.tirarDoEspeto(indice) });
 
   const menuDoNpc = criarMenuDoNpc({
     aoSair: () => {
@@ -254,8 +258,19 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     aoEscolherMissao: comecarEntradaNaMissao,
     // Trocou ou melhorou um facão: veste o personagem de novo
     aoTrocarArmas: () => vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas()),
-    aoComerPrato: (idsDosIngredientes, textoDosEfeitos, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeComerPrato({
-      cozinheiro: npcDoMenu, jogador, camera: mundo.camera, idsDosIngredientes, textoDosEfeitos, aoTerminar,
+    // Montar espeto (espeto.js): a câmera vira os olhos do personagem, com a mão e o espeto
+    aoAbrirEspeto: (idsNoEspeto) => {
+      vistaDoEspeto.abrir(npcDoMenu, jogador, obterSaveAtual().aparencia, idsNoEspeto);
+      comecarTransicaoDeCamera();
+    },
+    aoMudarEspeto: (idsNoEspeto) => vistaDoEspeto.mostrarPedacos(idsNoEspeto),
+    aoFecharEspeto: () => {
+      vistaDoEspeto.fechar(jogador);
+      comecarTransicaoDeCamera();
+    },
+    // Comer: o personagem come o espeto todo e dá um toca aqui no Cozinheiro
+    aoComerEspeto: (idsDosIngredientes, textoDosEfeitos, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeComerEspeto({
+      cozinheiro: npcDoMenu, jogador, camera: mundo.camera, vista: vistaDoEspeto, idsDosIngredientes, textoDosEfeitos, aoTerminar,
     })),
     // Forjou: marteladas do Ferreiro e depois o personagem mostra a arma nova
     aoForjarArma: (arma, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeForjarArma({
@@ -609,8 +624,15 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
         // A câmera aproxima do NPC, olhando na direção do lugar
         menuDoNpc.atualizar(segundosDesdeUltimoQuadro);
         animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, 0);
-        const tipo = menuDoNpc.estaConversando() ? 'npcConversa' : 'npcMenu';
-        enquadrarTanque(mundo.camera, npcDoMenu.modelo.position, tipo, segundosDesdeUltimoQuadro, obterLugarAtual().angulo);
+        if (vistaDoEspeto.estaAberta()) {
+          // Montando o espeto: a câmera fica nos olhos e a mão segue a câmera
+          vistaDoEspeto.obterPontoDeVista(posicaoDaCamera, alvoDaCamera);
+          enquadrarLugar(mundo.camera, posicaoDaCamera, alvoDaCamera, segundosDesdeUltimoQuadro);
+          vistaDoEspeto.atualizar(mundo.camera, segundosDesdeUltimoQuadro);
+        } else {
+          const tipo = menuDoNpc.estaConversando() ? 'npcConversa' : 'npcMenu';
+          enquadrarTanque(mundo.camera, npcDoMenu.modelo.position, tipo, segundosDesdeUltimoQuadro, obterLugarAtual().angulo);
+        }
       } else {
         if (estado === 'indoAoLugar') {
           atualizarCorridaAteOLugar(segundosDesdeUltimoQuadro);

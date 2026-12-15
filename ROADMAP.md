@@ -81,6 +81,7 @@
   - [x] Sem atordoamento nos mobs (só o tranco), sem agarrão nos chefes, contra-ataque também no ar e o mergulho jogando o mob da frente para baixo, com quique no chão (versão 0.20.52, decisão do dono; GDD 5.2.1, 12 e 12.1).
   - [x] Lançador com o gesto novo (tocar e logo deslizar para cima), o jogador sempre sobe com ele, o mob lançado sobe junto mesmo no meio de um ataque (correção) e saiu o agachar do deslize para baixo (versão 0.20.53, decisão do dono; GDD 5.2 e 9.2).
   - [x] Câmera enquadra o personagem e o chefe juntos mesmo no combo longo (conta o tamanho do chefe) e foca no mob ou item da mira automática (versão 0.20.54, decisão do dono; GDD 9.4).
+  - [x] Restaurante vira churrasco: churrasqueira na barraca do Cozinheiro (sem mesa), "Montar espeto" com a mão segurando o espeto à direita e os ingredientes à esquerda (pedaço aparece assado; tocar no pedaço tira), e cutscene de comer o espeto todo de uma vez com toca aqui no Cozinheiro (versão 0.20.55, decisão do dono; GDD 7.1, 10.2).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

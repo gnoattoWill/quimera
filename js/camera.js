@@ -186,6 +186,13 @@ export function enquadrarLugar(camera, posicaoDaCamera, alvo, segundosDesdeUltim
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Uma cutscene mexeu na câmera por fora: o próximo enquadramento parte de onde ela está agora
+// (olhando para alvo), em vez de pular de volta para onde estava antes da cena
+export function assumirPosicaoDaCamera(camera, alvo) {
+  posicaoAtual.copy(camera.position);
+  alvoAtual.copy(alvo);
+}
+
 // Leva a câmera uma fração do caminho até o enquadramento pedido
 function moverCamera(camera, segundosDesdeUltimoQuadro) {
   if (precisaPularDireto) {

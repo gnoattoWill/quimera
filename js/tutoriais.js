@@ -173,16 +173,16 @@ export const TUTORIAIS = [
   {
     id: 'cozinheiro', titulo: 'Cozinheiro',
     linhas: [
-      'Monte um prato com até 3 ingredientes do seu inventário e coma antes de partir.',
+      'Monte um espeto com até 3 ingredientes do seu inventário e coma antes de partir.',
       'Os efeitos valem a próxima missão inteira.',
       'Carne crua aumenta a vida máxima: essa parte a mais aparece em laranja na barra e começa cheia.',
       'Sem comida, a missão começa com 70% da vida.',
     ],
     passos: [
       { acao: 'abrirCozinheiro', texto: 'Toque no Cozinheiro', vezes: 1 },
-      { acao: 'montarPrato', texto: 'Toque em Montar prato', vezes: 1 },
-      { acao: 'porIngrediente', texto: 'Toque num ingrediente para pôr no prato', vezes: 1 },
-      { acao: 'comerPrato', texto: 'Toque em Cozinhar e comer', vezes: 1 },
+      { acao: 'montarPrato', texto: 'Toque em Montar espeto', vezes: 1 },
+      { acao: 'porIngrediente', texto: 'Toque num ingrediente para pôr no espeto', vezes: 1 },
+      { acao: 'comerPrato', texto: 'Toque em Comer', vezes: 1 },
     ],
   },
   {

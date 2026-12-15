@@ -1,6 +1,6 @@
 // Cutscenes rápidas do HUB (GDD 7.1), cerca de 2 segundos cada. Um toque na tela pula para o fim.
-// - comerPrato: o Cozinheiro mexe a panela, os ingredientes caem nela; depois o personagem senta à
-//   mesa da barraca e come a sopa de colher, com o "Nham!" e os efeitos embaixo;
+// - comerEspeto: a câmera sai da mão com o espeto e mostra o personagem comendo o espeto todo de
+//   uma vez ("Nham!" e os efeitos embaixo); depois ele dá um "toca aqui" no Cozinheiro;
 // - forjarArma: o Ferreiro martela (faíscas a cada batida); depois o personagem mostra a arma (mostrarItem.js);
 // - harpiaLevando: a águia-harpia desce do Poleiro, agarra o personagem pelos ombros e sobe
 //   com ele para longe enquanto a tela escurece (ao escolher a missão);
@@ -12,17 +12,15 @@
 import * as THREE from 'three';
 import { DURACAO_DA_MARTELADA } from './npcs.js';
 import { animarHarpiaVoando, tirarDoPoleiro, devolverAoPoleiro, colocarPoseDePousada, colocarPernasAgarrando } from './harpia.js';
-import { animarPersonagem, aplicarPoseCarregado, aplicarPoseNoAr, somarPoseAgachado, aplicarPoseSentadoComendo } from './animacaoDoPersonagem.js';
-import { mesaDoCozinheiro } from './lugaresDoHub.js';
-import { obterMaterial, definirExpressao } from './personagem.js';
-import { criarPecaPorAneis, anelRedondo } from './geometriaFacetada.js';
-import { obterMiniaturaDoItem } from './miniaturasDosItens.js';
+import { animarPersonagem, aplicarPoseCarregado, aplicarPoseNoAr, somarPoseAgachado } from './animacaoDoPersonagem.js';
+import { definirExpressao } from './personagem.js';
+import { criarModeloDoEspeto, prenderEspetoNaMao } from './espeto.js';
+import { assumirPosicaoDaCamera } from './camera.js';
 
 const camada = document.getElementById('camadaDaCutscene');
 const iconeGrande = document.getElementById('iconeDaCutscene');
 const textoDaCutscene = document.getElementById('textoDaCutscene');
 const detalheDaCutscene = document.getElementById('detalheDaCutscene');
-const ingredientesCaindo = document.getElementById('ingredientesDaCutscene');
 const faiscas = document.getElementById('faiscasDaCutscene');
 
 // Reinicia uma animação do CSS num elemento (tirar e pôr a classe)
@@ -49,7 +47,6 @@ function limparCamada() {
   iconeGrande.hidden = true;
   textoDaCutscene.hidden = true;
   detalheDaCutscene.hidden = true;
-  ingredientesCaindo.replaceChildren();
   faiscas.classList.remove('brilhando');
   camada.classList.remove('textoEmbaixo');
 }
@@ -93,68 +90,79 @@ export function criarTocadorDeCutscene() {
 
 // ---------- Cenas ----------
 
-const MOMENTO_DO_PRATO_PRONTO = 1.15; // os ingredientes já caíram: o personagem senta
-const MOMENTO_DO_NHAM = 1.5;
-const DURACAO_DO_PRATO = 4.4;
-const DURACAO_DA_IDA_DA_CAMERA = 0.5;
+// Comer o espeto (versão 0.20.55, decisão do dono). Tempos em segundos desde o começo:
+const DURACAO_DA_SAIDA_DA_MAO = 0.6; // a câmera sai dos olhos e mostra os dois de lado
+const COMECO_DA_MORDIDA = 0.35; // o espeto sobe até a boca
+const FIM_DA_MORDIDA = 1.25; // ... e entra todo de uma vez (os pedaços somem na boca)
+const FIM_DA_MASTIGADA = 2.0;
+const COMECO_DO_TOCA_AQUI = 2.1; // os dois levantam a mão direita
+const MOMENTO_DO_TAPA = 2.55;
+const FIM_DO_TOCA_AQUI = 3.3;
+const DURACAO_DO_ESPETO = 3.9;
+const DISTANCIA_DA_CAMERA_DE_LADO = 4.2;
+const ALTURA_DA_CAMERA_DE_LADO = 1.7;
+const ALTURA_DO_OLHAR_DE_LADO = 1.2;
+const ALCANCE_DA_BOCA = 0.16; // metros: o pedaço que chega a essa distância da boca some
+const PASSO_DO_TOCA_AQUI = 0.45; // metros: o personagem chega perto para as mãos se encontrarem
 
-// Colher na mão direita durante a refeição (uma só, reaproveitada)
-let colher = null;
-function obterColher() {
-  if (colher) return colher;
-  colher = new THREE.Group();
-  const material = obterMaterial(0xb8b8c0, { usarCurvatura: true });
-  const cabo = new THREE.Mesh(criarPecaPorAneis([
-    { y: -0.02, pontos: anelRedondo(4, 0.012, 0.012) },
-    { y: 0.14, pontos: anelRedondo(4, 0.012, 0.012) },
-  ]), material);
-  const concha = new THREE.Mesh(criarPecaPorAneis([
-    { y: 0.13, pontos: anelRedondo(6, 0.02, 0.012) },
-    { y: 0.16, pontos: anelRedondo(6, 0.035, 0.02) },
-    { y: 0.2, pontos: [[0, 0]] },
-  ]), material);
-  colher.add(cabo, concha);
-  colher.rotation.x = Math.PI; // a ponta da colher sai da mão para baixo/frente, como as armas
-  return colher;
+const cameraNoComeco = new THREE.Vector3();
+const posicaoDaCameraDeLado = new THREE.Vector3();
+const alvoDaCameraDeLado = new THREE.Vector3();
+const alvoNoComeco = new THREE.Vector3();
+const alvoDaCamera = new THREE.Vector3();
+const posicaoGuardada = new THREE.Vector3();
+const pontoDaBoca = new THREE.Vector3();
+const pontoDoPedaco = new THREE.Vector3();
+const pontoDoTapa = new THREE.Vector3();
+const direcaoDaCamera = new THREE.Vector3();
+const direcaoAteOCozinheiro = new THREE.Vector3();
+
+// Espeto da cutscene: um só, na mão do corpo (com a curva do chão, como o resto do HUB)
+let espetoDaCena = null;
+
+// Braço direito levando o espeto à boca. mordida: 0 = espeto erguido na frente do peito,
+// 1 = punho colado no queixo (a vareta já entrou toda). O braço esquerdo fica na cintura.
+function aplicarPoseComendoEspeto(partes, mordida) {
+  partes.ombroDireito.rotation.set(-0.55 - 0.35 * mordida, 0, 0.35 + 0.15 * mordida);
+  partes.cotoveloDireito.rotation.set(-1.55 - 0.6 * mordida, 0, 0);
+  partes.cabeca.rotation.x = -0.15 * mordida;
 }
 
-const pontoDaCadeira = new THREE.Vector3();
-const frenteDaCadeira = new THREE.Vector3();
-const giroDaCadeira = new THREE.Quaternion();
-const cameraNoComeco = new THREE.Vector3();
-const posicaoDaCameraComendo = new THREE.Vector3();
-const alvoDaCameraComendo = new THREE.Vector3();
-const posicaoGuardada = new THREE.Vector3();
+// Toca aqui: a mão direita sobe à altura da cabeça e cruza para a frente do corpo,
+// onde encontra a do outro (valores medidos para as duas mãos se tocarem)
+function aplicarPoseTocaAqui(partes, subida) {
+  partes.ombroDireito.rotation.set(-2.4 * subida, 0.4 * subida, 0.9 * subida);
+  partes.cotoveloDireito.rotation.set(0, 0, 0);
+  partes.cabeca.rotation.x = -0.12 * subida;
+}
 
-// O Cozinheiro mexe a panela e cada ingrediente do prato cai nela, um depois do outro. Depois o
-// personagem senta na cadeira da mesa da barraca (lugaresDoHub.js) e come a sopa de colher,
-// abrindo a boca a cada colherada; a câmera chega perto da mesa e o "Nham!" com os efeitos
-// aparece embaixo (sem emojis). textoDosEfeitos: ex.: "Vida +60   Dano +25%".
-export function criarCenaDeComerPrato({ cozinheiro, jogador, camera, idsDosIngredientes, textoDosEfeitos, aoTerminar }) {
-  let sentou = false;
+// Sobe 0 → 1, fica, desce 1 → 0 dentro da janela [comeco, fim]
+function medirSubidaDoTocaAqui(tempo) {
+  if (tempo <= COMECO_DO_TOCA_AQUI || tempo >= FIM_DO_TOCA_AQUI) return 0;
+  if (tempo < MOMENTO_DO_TAPA) return suavizar((tempo - COMECO_DO_TOCA_AQUI) / (MOMENTO_DO_TAPA - COMECO_DO_TOCA_AQUI));
+  const descida = (tempo - MOMENTO_DO_TAPA - 0.25) / (FIM_DO_TOCA_AQUI - MOMENTO_DO_TAPA - 0.25);
+  return 1 - suavizar(limitar(descida));
+}
+
+// cozinheiro: o NPC; vista: a vista do espeto (espeto.js), que diz onde o personagem fica.
+// textoDosEfeitos: ex.: "Vida +60   Dano +25%".
+export function criarCenaDeComerEspeto({ cozinheiro, jogador, camera, vista, idsDosIngredientes, textoDosEfeitos, aoTerminar }) {
+  let comecou = false;
   let mostrouONham = false;
+  let deuOTapa = false;
   let anguloGuardado = 0;
   let armasEscondidas = [];
   let bocaAberta = false;
 
-  function sentar() {
-    sentou = true;
-    ingredientesCaindo.replaceChildren();
-    iconeGrande.hidden = true;
-    textoDaCutscene.hidden = true;
+  function comecar() {
+    comecou = true;
+    vista.esconderAMao();
     posicaoGuardada.copy(jogador.modelo.position);
     anguloGuardado = jogador.modelo.rotation.y;
-    // A cadeira olha para +z dela; o personagem senta virado para o mesmo lado
-    const { pontoDeSentar, tigela } = mesaDoCozinheiro;
-    pontoDeSentar.updateWorldMatrix(true, false);
-    pontoDeSentar.getWorldPosition(pontoDaCadeira);
-    pontoDeSentar.getWorldQuaternion(giroDaCadeira);
-    frenteDaCadeira.set(0, 0, 1).applyQuaternion(giroDaCadeira);
-    jogador.modelo.position.copy(pontoDaCadeira);
-    jogador.modelo.rotation.y = Math.atan2(frenteDaCadeira.x, frenteDaCadeira.z);
-    if (jogador.sombra) jogador.sombra.visible = false;
-    tigela.visible = true;
-    // Guarda as armas e põe a colher na mão
+    // O corpo aparece na frente do Cozinheiro, de frente para ele, com o espeto na mão
+    jogador.modelo.position.copy(vista.posicaoDoPersonagem);
+    jogador.modelo.rotation.y = vista.obterAnguloDoPersonagem();
+    jogador.modelo.visible = true;
     armasEscondidas = [];
     jogador.modelo.traverse((objeto) => {
       if (objeto.userData.ehArma && objeto.visible) {
@@ -162,71 +170,111 @@ export function criarCenaDeComerPrato({ cozinheiro, jogador, camera, idsDosIngre
         armasEscondidas.push(objeto);
       }
     });
-    jogador.juntas.encaixeDaMaoDireita.add(obterColher());
-    // Câmera: na frente da mesa, um pouco acima, olhando o personagem sentado
+    if (!espetoDaCena) espetoDaCena = criarModeloDoEspeto({ usarCurvatura: true });
+    espetoDaCena.mostrarPedacos(idsDosIngredientes, false);
+    espetoDaCena.grupo.visible = true;
+    prenderEspetoNaMao(jogador.juntas.encaixeDaMaoDireita, espetoDaCena);
+    // Câmera de lado: no meio dos dois, na diagonal entre o lado e o centro do HUB
+    // (só de lado ela entraria na barraca vizinha; na diagonal vê os dois de 3/4)
+    const meioX = (jogador.modelo.position.x + cozinheiro.modelo.position.x) / 2;
+    const meioZ = (jogador.modelo.position.z + cozinheiro.modelo.position.z) / 2;
+    const paraOCentroX = jogador.modelo.position.x - cozinheiro.modelo.position.x;
+    const paraOCentroZ = jogador.modelo.position.z - cozinheiro.modelo.position.z;
+    let ladoX = 0.45 * paraOCentroX + paraOCentroZ;
+    let ladoZ = 0.45 * paraOCentroZ - paraOCentroX;
+    const tamanho = Math.hypot(ladoX, ladoZ) || 1;
+    ladoX /= tamanho;
+    ladoZ /= tamanho;
+    posicaoDaCameraDeLado.set(meioX + ladoX * DISTANCIA_DA_CAMERA_DE_LADO, ALTURA_DA_CAMERA_DE_LADO, meioZ + ladoZ * DISTANCIA_DA_CAMERA_DE_LADO);
+    alvoDaCameraDeLado.set(meioX, ALTURA_DO_OLHAR_DE_LADO, meioZ);
     cameraNoComeco.copy(camera.position);
-    posicaoDaCameraComendo.copy(pontoDaCadeira).addScaledVector(frenteDaCadeira, 4.6);
-    posicaoDaCameraComendo.y = 1.8;
-    alvoDaCameraComendo.copy(pontoDaCadeira).addScaledVector(frenteDaCadeira, 0.25);
-    alvoDaCameraComendo.y = 0.6;
+    camera.getWorldDirection(direcaoDaCamera);
+    alvoNoComeco.copy(camera.position).addScaledVector(direcaoDaCamera, cameraNoComeco.distanceTo(alvoDaCameraDeLado));
   }
 
-  function levantar() {
-    if (!sentou) return;
+  function terminarACena() {
+    if (!comecou) return;
     jogador.modelo.position.copy(posicaoGuardada);
     jogador.modelo.rotation.y = anguloGuardado;
-    if (jogador.sombra) jogador.sombra.visible = true;
-    mesaDoCozinheiro.tigela.visible = false;
-    colher?.removeFromParent();
+    espetoDaCena.grupo.parent?.removeFromParent();
     for (const arma of armasEscondidas) arma.visible = true;
     definirExpressao(jogador.juntas.rosto, 'normal');
+    // A câmera volta para o lugar de sempre a partir daqui, deslizando
+    assumirPosicaoDaCamera(camera, alvoDaCameraDeLado);
   }
 
   return {
-    duracao: DURACAO_DO_PRATO,
+    duracao: DURACAO_DO_ESPETO,
     atualizar(tempo) {
-      // Na primeira chamada, prepara os ingredientes caindo (cada um com um atraso no CSS)
-      if (tempo > 0 && ingredientesCaindo.childElementCount === 0 && !sentou) {
-        idsDosIngredientes.forEach((idDoIngrediente, indice) => {
-          // Miniatura do modelo 3D do ingrediente (sem emoji: sem miniatura, não cai nada)
-          const imagem = obterMiniaturaDoItem(idDoIngrediente);
-          if (!imagem) return;
-          const icone = document.createElement('img');
-          icone.src = imagem;
-          icone.style.animationDelay = (0.1 + indice * 0.28) + 's';
-          icone.style.left = (38 + indice * 12) + '%';
-          ingredientesCaindo.append(icone);
-        });
-        mostrarDestaque('', 'Mexendo...', '');
-      }
-      if (tempo < MOMENTO_DO_PRATO_PRONTO) {
-        cozinheiro.aplicarAcao('mexer', tempo);
-        return;
-      }
-      if (!sentou) sentar();
-      if (!mostrouONham && tempo >= MOMENTO_DO_NHAM) {
-        mostrouONham = true;
-        camada.classList.add('textoEmbaixo'); // o personagem comendo fica visível no meio
-        mostrarDestaque('', 'Nham!', textoDosEfeitos);
-      }
-      // Comendo: pose sentada (por cima da animação normal) e a boca abre a cada colherada
-      const colherNaBoca = aplicarPoseSentadoComendo(jogador.juntas, tempo - MOMENTO_DO_PRATO_PRONTO);
-      if (colherNaBoca !== bocaAberta) {
-        bocaAberta = colherNaBoca;
-        definirExpressao(jogador.juntas.rosto, bocaAberta ? 'bocaAberta' : 'normal');
-      }
-      const ida = suavizar(limitar((tempo - MOMENTO_DO_PRATO_PRONTO) / DURACAO_DA_IDA_DA_CAMERA));
-      camera.position.lerpVectors(cameraNoComeco, posicaoDaCameraComendo, ida);
-      camera.lookAt(alvoDaCameraComendo);
-      // O menu do NPC empurra a imagem para o lado (camera.js); comendo, a mesa fica no meio
+      if (window.depuracaoDoEspeto) window.depuracaoDoEspeto.tempoDaCena = tempo;
+      if (!comecou) comecar();
+
+      // Câmera: dos olhos até o plano de lado, e lá fica
+      const saida = suavizar(limitar(tempo / DURACAO_DA_SAIDA_DA_MAO));
+      camera.position.lerpVectors(cameraNoComeco, posicaoDaCameraDeLado, saida);
+      alvoDaCamera.lerpVectors(alvoNoComeco, alvoDaCameraDeLado, saida);
+      camera.lookAt(alvoDaCamera);
       if (camera.view?.enabled) {
         camera.clearViewOffset();
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
       }
+
+      // Comendo: o espeto sobe à boca e entra todo; cada pedaço some quando chega na boca
+      const partes = jogador.juntas;
+      if (tempo < COMECO_DO_TOCA_AQUI) {
+        const mordida = suavizar(limitar((tempo - COMECO_DA_MORDIDA) / (FIM_DA_MORDIDA - COMECO_DA_MORDIDA)));
+        const erguida = suavizar(limitar(tempo / COMECO_DA_MORDIDA));
+        aplicarPoseComendoEspeto(partes, mordida);
+        partes.ombroDireito.rotation.x *= erguida;
+        partes.cotoveloDireito.rotation.x *= erguida;
+        partes.cabeca.updateWorldMatrix(true, false);
+        pontoDaBoca.set(0, 0.05, 0.35).applyMatrix4(partes.cabeca.matrixWorld);
+        espetoDaCena.encaixes.forEach((encaixe, indice) => {
+          if (!encaixe.visible || !encaixe.userData.idDoIngrediente) return;
+          encaixe.getWorldPosition(pontoDoPedaco);
+          if (pontoDoPedaco.distanceTo(pontoDaBoca) < ALCANCE_DA_BOCA) espetoDaCena.esconderPedaco(indice);
+        });
+        if (tempo >= FIM_DA_MORDIDA) espetoDaCena.grupo.visible = false; // a vareta vazia sai junto
+        // Boca: aberta na mordida, depois mastiga (abre e fecha rápido)
+        const mastigando = tempo >= FIM_DA_MORDIDA && tempo < FIM_DA_MASTIGADA;
+        const deveAbrir = (tempo >= COMECO_DA_MORDIDA && tempo < FIM_DA_MORDIDA) || (mastigando && Math.sin(tempo * 30) > 0);
+        if (deveAbrir !== bocaAberta) {
+          bocaAberta = deveAbrir;
+          definirExpressao(partes.rosto, bocaAberta ? 'bocaAberta' : 'normal');
+        }
+      }
+      if (!mostrouONham && tempo >= FIM_DA_MORDIDA) {
+        mostrouONham = true;
+        camada.classList.add('textoEmbaixo'); // os dois ficam visíveis no meio
+        mostrarDestaque('', 'Nham!', textoDosEfeitos);
+      }
+
+      // Toca aqui: os dois levantam a mão direita; no tapa, um clarão entre as mãos e um tremor
+      const subida = medirSubidaDoTocaAqui(tempo);
+      if (subida > 0) {
+        aplicarPoseTocaAqui(partes, subida);
+        aplicarPoseTocaAqui(cozinheiro.partes, subida);
+        // Um passo na direção do Cozinheiro (e volta junto com a mão)
+        jogador.modelo.position.copy(vista.posicaoDoPersonagem);
+        direcaoAteOCozinheiro.copy(cozinheiro.modelo.position).sub(vista.posicaoDoPersonagem).setY(0).normalize();
+        jogador.modelo.position.addScaledVector(direcaoAteOCozinheiro, PASSO_DO_TOCA_AQUI * subida);
+      }
+      if (!deuOTapa && tempo >= MOMENTO_DO_TAPA) {
+        deuOTapa = true;
+        partes.encaixeDaMaoDireita.getWorldPosition(pontoDoTapa);
+        cozinheiro.partes.encaixeDaMaoDireita.getWorldPosition(pontoDaBoca);
+        pontoDoTapa.add(pontoDaBoca).multiplyScalar(0.5).project(camera);
+        faiscas.style.setProperty('--xDaFaisca', ((pontoDoTapa.x * 0.5 + 0.5) * 100).toFixed(1) + '%');
+        faiscas.style.setProperty('--yDaFaisca', ((-pontoDoTapa.y * 0.5 + 0.5) * 100).toFixed(1) + '%');
+        reiniciarAnimacao(faiscas, 'brilhando');
+      }
+      if (deuOTapa && tempo < MOMENTO_DO_TAPA + 0.12) camera.position.y += 0.03 * Math.sin(tempo * 90);
     },
     terminar() {
-      levantar();
+      terminarACena();
+      faiscas.style.removeProperty('--xDaFaisca');
+      faiscas.style.removeProperty('--yDaFaisca');
       aoTerminar();
     },
   };
