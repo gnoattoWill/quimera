@@ -258,7 +258,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const [[inicioX, inicioZ, inicioY]] = pontosDoTipo('inicio');
   // Mob do bioma: o tipo de ponto de mob que o mapa aceita (seriema, cachorro-do-mato...)
   const tipoDoMob = bioma.pontos.find((tipo) => PONTOS_DE_JOGO[tipo].ehMob) || 'seriema';
-  // Os outros mobs do bioma (versão 0.20.49: ema e gavião; teiú e carcará). Cópia do editor feita
+  // Os outros mobs do bioma (versão 0.20.49: ema e gavião; teiú e urubu, que trocou o carcará na 0.20.50). Cópia do editor feita
   // antes deles existirem (sem nenhum): usa os do desenho original.
   const outrosMobs = bioma.pontos.filter((tipo) => PONTOS_DE_JOGO[tipo].ehOutroMob).map((tipo) => {
     const daCopia = pontos.filter(([tipoDoPonto]) => tipoDoPonto === tipo);

@@ -27,7 +27,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.20.49';
+const VERSAO_DO_JOGO = 'versão 0.20.50';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -203,7 +203,7 @@ if (modeloParaVisualizar === 'animacoes') {
   trocarDeTela(criarTelaDasAnimacoes()); // animações dos NPCs (?visualizar=animacoes)
 } else if (modeloParaVisualizar === 'combos') {
   trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
-} else if (['personagem', 'seriema', 'cachorroDoMato', 'ema', 'teiu', 'gaviao', 'carcara', 'capelobo', 'mula', 'materiais', ...IDS_DOS_NPCS].includes(modeloParaVisualizar)) {
+} else if (['personagem', 'seriema', 'cachorroDoMato', 'ema', 'teiu', 'gaviao', 'urubu', 'capelobo', 'mula', 'materiais', ...IDS_DOS_NPCS].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDosTanques);

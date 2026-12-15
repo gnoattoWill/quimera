@@ -18,7 +18,7 @@
 // Versão 0.20.49 (decisão do dono): mais dois mobs por mapa.
 // - ema (Cerrado): bicada e CORRIDA (atropela), como o cachorro;
 // - teiú (Caatinga): mordida e RABADA (enrola a cauda e gira o corpo: acerta em volta toda);
-// - gavião (Cerrado) e carcará (Caatinga) VOAM, alto demais para um golpe do chão: é preciso
+// - gavião (Cerrado) e urubu (Caatinga; carcará até a 0.20.49) VOAM, alto demais para um golpe do chão: é preciso
 //   pular para acertar. No ar:
 //     voandoPatrulhando (círculos em volta de casa) ──vê──▶ voandoPerseguindo ──▶ avisandoORasante
 //     ──▶ dandoRasante (mergulha com as garras e sobe de novo) ──▶ voandoRecuperando ──▶ voandoPerseguindo
@@ -42,6 +42,7 @@ const MULTIPLICADOR_DO_DANO_DOS_MOBS = 0.4;
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
+  alturaDoNumero: 0.8, // onde aparecem o dano e o sangue (metros acima dos pés, antes do aumento)
   vidaMaxima: 400, // uns 10 golpes de facão (versão 0.20.15; antes 200)
   dano: 10,
   velocidadeAndando: 1.1,
@@ -78,6 +79,7 @@ const REGRAS_DA_SERIEMA = {
 const REGRAS_DO_CACHORRO_DO_MATO = {
   ...REGRAS_DA_SERIEMA,
   vidaMaxima: 480, // uns 12 golpes de facão (versão 0.20.15; antes 240)
+  alturaDoNumero: 0.6,
   dano: 12,
   velocidadeAndando: 1.3,
   velocidadeCorrendo: 4.2,
@@ -106,6 +108,7 @@ const REGRAS_DO_CACHORRO_DO_MATO = {
 const REGRAS_DA_EMA = {
   ...REGRAS_DO_CACHORRO_DO_MATO,
   vidaMaxima: 560, // uns 14 golpes de facão
+  alturaDoNumero: 1.1,
   dano: 12,
   velocidadeAndando: 1.2,
   velocidadeCorrendo: 4.0,
@@ -130,6 +133,7 @@ const REGRAS_DA_EMA = {
 const REGRAS_DO_TEIU = {
   ...REGRAS_DA_SERIEMA,
   vidaMaxima: 520, // uns 13 golpes
+  alturaDoNumero: 0.35,
   dano: 12,
   velocidadeAndando: 0.9,
   velocidadeCorrendo: 3.4,
@@ -154,6 +158,7 @@ const REGRAS_DO_GAVIAO = {
   ...REGRAS_DA_SERIEMA,
   voa: true,
   vidaMaxima: 320,
+  alturaDoNumero: 0.5,
   dano: 10,
   velocidadeAndando: 1.0,
   velocidadeCorrendo: 2.8, // no chão, aos pulinhos
@@ -178,16 +183,17 @@ const REGRAS_DO_GAVIAO = {
   recargaDoRasante: 1.5,
   carnesNoCorpo: [1, 2],
 };
-// Carcará [PROPOSTA] (versão 0.20.49): igual ao gavião, um pouco mais forte e insistente
-const REGRAS_DO_CARCARA = {
+// Urubu-de-cabeça-vermelha [PROPOSTA] (versão 0.20.50, no lugar do carcará): plana mais, voa
+// um pouco mais devagar, mais vida e o rasante pesado
+const REGRAS_DO_URUBU = {
   ...REGRAS_DO_GAVIAO,
   vidaMaxima: 360,
   dano: 11,
-  velocidadeCorrendo: 3.2, // anda bem no chão (o carcará caça andando)
-  velocidadeVoando: 4.2,
-  velocidadeDoRasante: 9,
-  tempoDeAvisoDoRasante: 0.6,
-  recargaDoRasante: 1.2,
+  velocidadeCorrendo: 2.6,
+  velocidadeVoando: 3.4,
+  velocidadeDoRasante: 8,
+  tempoDeAvisoDoRasante: 0.7,
+  recargaDoRasante: 1.4,
 };
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DA_VISAO_COM_CHEFE = 0.5;
@@ -195,14 +201,35 @@ const MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE = 0.6;
 const MULTIPLICADOR_DO_DESCANSO_COM_CHEFE = 2.5; // tempo parado depois de cada ataque
 const CHANCE_DO_EXTRA_COM_CHEFE = 0.3; // o ataque a mais sai bem menos
 
+// Versão 0.20.50 (decisão do dono): todos os mobs com o DOBRO do tamanho e o TRIPLO da vida.
+// O corpo (raio) e o alcance dos ataques crescem junto com o tamanho.
+export const ESCALA_DOS_MOBS = 2;
+const MULTIPLICADOR_DA_VIDA_DOS_MOBS = 3;
+const MEDIDAS_QUE_CRESCEM = [
+  'raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alcanceDoChute', 'avancoDoChute',
+  'alcanceDaMordidaNaCorrida', 'alcanceDaRabada', 'alcanceDoRasante', 'alturaDoNumero',
+];
+function aumentarRegras(regras) {
+  const aumentadas = { ...regras, vidaMaxima: regras.vidaMaxima * MULTIPLICADOR_DA_VIDA_DOS_MOBS };
+  for (const nome of MEDIDAS_QUE_CRESCEM) if (nome in regras) aumentadas[nome] = regras[nome] * ESCALA_DOS_MOBS;
+  return aumentadas;
+}
+
+// Contra-ataque (versão 0.20.50, decisão do dono): levou GOLPES_PARA_O_CONTRA_ATAQUE seguidos
+// (com menos de JANELA_DOS_GOLPES_SEGUIDOS entre um e outro): ignora o atordoamento e ataca na
+// hora, com um aviso bem curto. Enquanto contra-ataca, os golpes tiram vida mas não o param.
+const GOLPES_PARA_O_CONTRA_ATAQUE = 3;
+const JANELA_DOS_GOLPES_SEGUIDOS = 1.5; // segundos
+const PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE = 0.4;
+
 // Cada tipo de mob: os números, o modelo e a pose (a IA é a mesma para todos)
 export const TIPOS_DE_MOB = {
-  seriema: { regras: REGRAS_DA_SERIEMA, criarModelo: criarModeloDaSeriema, posar: posarSeriema },
-  cachorroDoMato: { regras: REGRAS_DO_CACHORRO_DO_MATO, criarModelo: criarModeloDoCachorroDoMato, posar: posarCachorroDoMato },
-  ema: { regras: REGRAS_DA_EMA, criarModelo: criarModeloDaEma, posar: posarSeriema },
-  teiu: { regras: REGRAS_DO_TEIU, criarModelo: criarModeloDoTeiu, posar: posarTeiu },
-  gaviao: { regras: REGRAS_DO_GAVIAO, criarModelo: (opcoes) => criarModeloDaAveDeRapina('gaviao', opcoes), posar: posarAveDeRapina },
-  carcara: { regras: REGRAS_DO_CARCARA, criarModelo: (opcoes) => criarModeloDaAveDeRapina('carcara', opcoes), posar: posarAveDeRapina },
+  seriema: { regras: aumentarRegras(REGRAS_DA_SERIEMA), criarModelo: criarModeloDaSeriema, posar: posarSeriema },
+  cachorroDoMato: { regras: aumentarRegras(REGRAS_DO_CACHORRO_DO_MATO), criarModelo: criarModeloDoCachorroDoMato, posar: posarCachorroDoMato },
+  ema: { regras: aumentarRegras(REGRAS_DA_EMA), criarModelo: criarModeloDaEma, posar: posarSeriema },
+  teiu: { regras: aumentarRegras(REGRAS_DO_TEIU), criarModelo: criarModeloDoTeiu, posar: posarTeiu },
+  gaviao: { regras: aumentarRegras(REGRAS_DO_GAVIAO), criarModelo: (opcoes) => criarModeloDaAveDeRapina('gaviao', opcoes), posar: posarAveDeRapina },
+  urubu: { regras: aumentarRegras(REGRAS_DO_URUBU), criarModelo: (opcoes) => criarModeloDaAveDeRapina('urubu', opcoes), posar: posarAveDeRapina },
 };
 
 // Estados das aves no ar (preenchido junto com as funções deles, mais abaixo)
@@ -212,7 +239,7 @@ const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
 const DURACAO_DO_TOMBO = 0.35;
 const TEMPO_CAIDA_NO_CHAO = 1.0;
-const DISTANCIA_MINIMA_DO_JOGADOR = 0.75; // a seriema não entra dentro do jogador
+const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
 
 // posicoes: [[x, z, y], ...] onde cada mob mora (y: altura do chão dela; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
@@ -238,6 +265,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
   //   chefeEstaLutando (um chefe está brigando com o jogador: mobs mais calmos) }
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
     for (const mob of mobs) {
+      mob.tempoDesdeOUltimoGolpe += segundosDesdeUltimoQuadro;
       // Ave derrubada não volta a voar: os estados do ar passam para os do chão
       if (!mob.voando && ESTADOS_DO_VOO.has(mob.estado)) mudarDeEstado(mob, estadoPerseguindo);
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
@@ -278,9 +306,14 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   const { modelo, partes } = tipo.criarModelo(opcoes);
   const regras = tipo.regras;
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
+  modelo.scale.setScalar(ESCALA_DOS_MOBS);
   const mob = {
     idDoTipo, // 'seriema', 'ema', 'gaviao'... (a caçada conta só os do tipo pedido)
     modelo,
+    escala: ESCALA_DOS_MOBS,
+    golpesSeguidos: 0, // para o contra-ataque
+    tempoDesdeOUltimoGolpe: 99,
+    estaContraAtacando: false,
     partes,
     regras,
     posarModelo: tipo.posar,
@@ -348,7 +381,19 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       if (mob.voando) derrubarAve(mob);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.aoLevarGolpe?.(danoReal, mob);
-      mudarDeEstado(mob, mob.vida <= 0 ? estadoMorrendo : estadoAtordoado);
+      if (mob.vida <= 0) {
+        mudarDeEstado(mob, estadoMorrendo);
+        return;
+      }
+      // Contra-atacando: o golpe tira vida, mas não para o ataque
+      if (mob.estaContraAtacando) return;
+      mob.golpesSeguidos = mob.tempoDesdeOUltimoGolpe <= JANELA_DOS_GOLPES_SEGUIDOS ? mob.golpesSeguidos + 1 : 1;
+      mob.tempoDesdeOUltimoGolpe = 0;
+      if (mob.golpesSeguidos >= GOLPES_PARA_O_CONTRA_ATAQUE && !mob.voando && !estaNoAr(mob.modelo.position)) {
+        comecarContraAtaque(mob);
+        return;
+      }
+      mudarDeEstado(mob, estadoAtordoado);
     },
 
   };
@@ -436,10 +481,12 @@ function estadoPerseguindo(mob, contexto, segundos) {
 // Para, mira no jogador, puxa o pescoço para trás e eriça o topete (o aviso do ataque)
 // No chute, agacha com as patas dobradas (o aviso é mais longo)
 function estadoAvisando(mob, contexto, segundos) {
-  virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
+  // No contra-ataque vira bem mais rápido (o aviso é curto)
+  virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos * (mob.estaContraAtacando ? 4 : 1));
   andar(mob, 0, 0, 0, segundos, contexto);
   const ehChute = mob.ataqueAtual === 'chute' || mob.ataqueAtual === 'rabada';
-  const tempoDeAviso = ehChute ? mob.regras.tempoDeAvisoDoExtra : mob.regras.tempoDeAviso;
+  const tempoDeAviso = (ehChute ? mob.regras.tempoDeAvisoDoExtra : mob.regras.tempoDeAviso)
+    * (mob.estaContraAtacando ? PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE : 1);
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeAviso, 1);
   if (ehChute) mob.preparoDoChute = proporcao;
   else mob.aviso = proporcao;
@@ -616,7 +663,7 @@ function estadoCorrendoParaMorder(mob, contexto, segundos) {
   const zAntes = mob.z;
   const distancia = regras.velocidadeDaCorrida * segundos;
   moverMob(mob, mob.direcaoDaCorridaX * distancia, mob.direcaoDaCorridaZ * distancia, 1, contexto);
-  mob.fasePasso += distancia * PASSOS_POR_METRO;
+  mob.fasePasso += distancia * PASSOS_POR_METRO / mob.escala; // bicho grande: passada mais longa
   mob.aviso = 0;
   const pertoDoJogador = medirDistanciaAteOJogador(mob, contexto) < regras.alcanceDaMordidaNaCorrida + regras.raio;
   mob.bicada = pertoDoJogador || mob.jaBicou ? Math.min(1, mob.bicada + segundos * 8) : 0;
@@ -662,6 +709,8 @@ function estadoBicando(mob, contexto, segundos) {
 
 // Depois de bicar, fica parada um tempo, de bico baixo: a hora boa para bater
 function estadoRecuperando(mob, contexto, segundos) {
+  mob.estaContraAtacando = false;
+  mob.golpesSeguidos = 0;
   const tempoDeRecuperar = mob.regras.tempoDeRecuperar * (contexto.chefeEstaLutando ? MULTIPLICADOR_DO_DESCANSO_COM_CHEFE : 1);
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeRecuperar, 1);
   mob.chute = Math.max(0, mob.chute - segundos * 4);
@@ -684,11 +733,11 @@ function estadoAtordoado(mob, contexto, segundos) {
   posar(mob, segundos, 0);
   // Encolhe e estica rápido, como quem levou um tranco
   const tranco = Math.max(0, 1 - mob.tempoNoEstado / mob.tempoAtordoada);
-  mob.modelo.scale.set(1 + 0.15 * tranco, 1 - 0.2 * tranco, 1 + 0.15 * tranco);
+  mob.modelo.scale.set(mob.escala * (1 + 0.15 * tranco), mob.escala * (1 - 0.2 * tranco), mob.escala * (1 + 0.15 * tranco));
   // No ar (lançada pelo ataque pesado): continua atordoada até cair
   if (estaNoAr(mob.modelo.position)) mob.tempoNoEstado = Math.min(mob.tempoNoEstado, mob.tempoAtordoada * 0.5);
   if (mob.tempoNoEstado >= mob.tempoAtordoada) {
-    mob.modelo.scale.setScalar(1);
+    mob.modelo.scale.setScalar(mob.escala);
     mudarDeEstado(mob, deveFugir(mob) ? estadoFugindo : estadoPerseguindo);
   }
 }
@@ -721,7 +770,7 @@ function estadoMorrendo(mob, contexto, segundos) {
     mob.bicada = 0;
     mob.chute = 0;
     mob.preparoDoChute = 0;
-    mob.modelo.scale.setScalar(1);
+    mob.modelo.scale.setScalar(mob.escala);
     mob.aoMorrer?.(mob);
   }
   const amortecimento = Math.exp(-8 * segundos);
@@ -772,7 +821,7 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.alturaDaQueda = undefined;
   mob.modelo.position.set(x, altura, z);
   mob.modelo.rotation.z = 0;
-  mob.modelo.scale.setScalar(1);
+  mob.modelo.scale.setScalar(mob.escala);
   mob.modelo.visible = true;
   mob.vida = mob.regras.vidaMaxima;
   mob.podeSerAcertado = true;
@@ -784,6 +833,8 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.preparoDoChute = 0;
   mob.recargaDoExtra = 0;
   mob.rabada = 0;
+  mob.golpesSeguidos = 0;
+  mob.estaContraAtacando = false;
   // Ave: volta a voar lá no alto
   mob.voando = Boolean(mob.regras.voa);
   mob.pesoDoVoo = mob.voando ? 1 : 0;
@@ -840,6 +891,16 @@ function derrubarAve(mob) {
   mob.destino = null;
 }
 
+// Contra-ataque: vira para o jogador e ataca com o aviso curto. O teiú contra-ataca com a
+// rabada (pega em volta toda); os outros, com o ataque de perto.
+function comecarContraAtaque(mob) {
+  mob.estaContraAtacando = true;
+  mob.golpesSeguidos = 0;
+  mob.modelo.scale.setScalar(mob.escala);
+  mob.ataqueAtual = mob.regras.ataqueExtra === 'rabada' ? 'rabada' : 'bicada';
+  mudarDeEstado(mob, estadoAvisando);
+}
+
 // Foge com pouca vida, mas uma vez só (depois da fuga, luta até o fim)
 function deveFugir(mob) {
   return !mob.jaFugiu && mob.vida <= mob.regras.vidaMaxima * mob.regras.proporcaoDeVidaParaFugir;
@@ -857,7 +918,7 @@ function andar(mob, direcaoX, direcaoZ, velocidade, segundos, contexto) {
     virarPara(mob, direcaoX, direcaoZ, segundos);
     const distancia = velocidade * segundos;
     moverMob(mob, (direcaoX / tamanho) * distancia, (direcaoZ / tamanho) * distancia, 1, contexto);
-    mob.fasePasso += distancia * PASSOS_POR_METRO;
+    mob.fasePasso += distancia * PASSOS_POR_METRO / mob.escala; // bicho grande: passada mais longa
   }
 }
 
@@ -902,7 +963,7 @@ function separarMobs(mobs, contexto) {
     // Um em cima de uma ponte e o outro embaixo: não se empurram
     // O jogador não empurra o mob (versão 0.20.15, decisão do dono): quem sai é o jogador
     const estaNaMesmaAltura = Math.abs(mob.modelo.position.y - contexto.posicaoDoJogador.y) < ALTURA_PARA_SE_EMPURRAR;
-    if (estaNaMesmaAltura) afastarJogadorDoInimigo(contexto, mob.x, mob.z, DISTANCIA_MINIMA_DO_JOGADOR);
+    if (estaNaMesmaAltura) afastarJogadorDoInimigo(contexto, mob.x, mob.z, mob.raio + DISTANCIA_MINIMA_DO_JOGADOR);
     for (const outro of mobs) {
       if (outro === mob || !outro.podeSerAcertado || Math.abs(mob.modelo.position.y - outro.modelo.position.y) >= ALTURA_PARA_SE_EMPURRAR) continue;
       const entreX = mob.x - outro.x;
