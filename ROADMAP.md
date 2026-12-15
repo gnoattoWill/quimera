@@ -80,6 +80,7 @@
   - [x] Chefes de volta ao tamanho de antes (vida 2× continua), mobs 1,5 vez menores (≈1,33×), animação do agarrão para cada chefe e quatro tutoriais novos: começar e terminar uma missão, missões mais difíceis e Explorar (versão 0.20.51, decisão do dono; GDD 5.4, 12 e 12.1).
   - [x] Sem atordoamento nos mobs (só o tranco), sem agarrão nos chefes, contra-ataque também no ar e o mergulho jogando o mob da frente para baixo, com quique no chão (versão 0.20.52, decisão do dono; GDD 5.2.1, 12 e 12.1).
   - [x] Lançador com o gesto novo (tocar e logo deslizar para cima), o jogador sempre sobe com ele, o mob lançado sobe junto mesmo no meio de um ataque (correção) e saiu o agachar do deslize para baixo (versão 0.20.53, decisão do dono; GDD 5.2 e 9.2).
+  - [x] Câmera enquadra o personagem e o chefe juntos mesmo no combo longo (conta o tamanho do chefe) e foca no mob ou item da mira automática (versão 0.20.54, decisão do dono; GDD 9.4).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
