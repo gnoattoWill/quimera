@@ -39,11 +39,12 @@ import { descreverEfeitos } from './itens.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import {
-  tentarMostrarProximoTutorial, TUTORIAIS_DO_HUB, TUTORIAIS_DOS_NPCS, registrarAcaoDoTutorial, esconderPopupDeAcao,
+  tentarMostrarProximoTutorial, TUTORIAIS_DO_HUB, TUTORIAIS_DEPOIS_DE_VOLTAR, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela, escurecerTela } from './telaPreta.js';
 import { TIPOS_DE_ARMA } from './armas.js';
+import { estaLiberada } from './missoes.js';
 import {
   criarTocadorDeCutscene, criarCenaDeComerPrato, criarCenaDeForjarArma, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo,
 } from './cutscenes.js';
@@ -191,12 +192,19 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   // Tutoriais do HUB em ordem fixa (versão 0.20.36, decisão do dono): primeiro navegar e partir;
   // depois de voltar de uma missão (o do acampamento termina ao partir), como usar cada NPC,
   // cada um só quando o NPC dele já apareceu. Só começa um novo com o personagem parado.
-  const podeMostrarTutorialDeNpc = (idDoTutorial) => obterSaveAtual().npcsLiberados.includes(NPC_DE_CADA_TUTORIAL[idDoTutorial]);
+  // Versão 0.20.51: "Missões mais difíceis" quando a ★★ é liberada; "Explorar" depois da primeira
+  // missão cumprida
+  function podeMostrarTutorialDepoisDeVoltar(idDoTutorial) {
+    const save = obterSaveAtual();
+    if (idDoTutorial === 'missoesLiberadas') return estaLiberada(1, save.missoesCompletas || []);
+    if (idDoTutorial === 'explorar') return (save.missoesCompletas || []).length > 0;
+    return save.npcsLiberados.includes(NPC_DE_CADA_TUTORIAL[idDoTutorial]);
+  }
   function verificarTutoriaisDoHub() {
     if (estado !== 'parado' || estaOcupado()) return;
     if (tentarMostrarProximoTutorial(TUTORIAIS_DO_HUB)) return;
     if (!obterSaveAtual()?.tutoriais?.vistos.includes('hub')) return;
-    tentarMostrarProximoTutorial(TUTORIAIS_DOS_NPCS, podeMostrarTutorialDeNpc);
+    tentarMostrarProximoTutorial(TUTORIAIS_DEPOIS_DE_VOLTAR, podeMostrarTutorialDepoisDeVoltar);
   }
 
   // Gesto escondido do Editor de mapa: 5 deslizes para baixo seguidos, fora do menu e das cenas.

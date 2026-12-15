@@ -13,7 +13,7 @@
 //
 // TODOS os números de ajuste da Mula ficam aqui no topo.
 import * as THREE from 'three';
-import { criarModeloDaMula, posarMula } from './mula.js';
+import { criarModeloDaMula, posarMula, posarAgarraoDaMula } from './mula.js';
 import {
   criarChefe, mudarDeEstado, voltarAPerseguir, ferirComOAtaque, MULTIPLICADOR_DO_DANO_DOS_CHEFES, estadoRecuperando, medirDistanciaAteOJogador,
   moverChefe, virarPara, ESTADOS_DO_CHEFE,
@@ -440,6 +440,8 @@ const FICHA_DA_MULA = {
   regrasDasPartes: REGRAS_DAS_PARTES,
   criarModelo: criarModeloDaMula,
   posar: posarMula,
+  posarAgarrao: posarAgarraoDaMula,
+  acharPontoDoAgarrao: acharPontoDoAgarraoDaMula,
   passosPorMetro: 1.8,
   poseInicial: {
     bola: 0, giroDaBola: 0, deCostas: 0, empina: 0, pisao: 0, preparoCoice: 0, coice: 0, mira: 0, jato: 0, tempoDoFogo: 0,
@@ -473,3 +475,11 @@ const FICHA_DA_MULA = {
   },
   sortearPartes: sortearPartesDaMula,
 };
+
+// O peito de quem está agarrado: entre os joelhos das patas da frente
+const posicaoDoOutroJoelho = new THREE.Vector3();
+function acharPontoDoAgarraoDaMula(partes, ponto) {
+  partes.canelaDianteiraDireita.getWorldPosition(ponto);
+  partes.canelaDianteiraEsquerda.getWorldPosition(posicaoDoOutroJoelho);
+  ponto.add(posicaoDoOutroJoelho).multiplyScalar(0.5);
+}

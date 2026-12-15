@@ -251,6 +251,8 @@ const FICHA_DA_SERIEMA_GIGANTE = {
   regrasDasPartes: {}, // sem partes que quebram
   criarModelo: criarModeloDaSeriemaGigante,
   posar: posarSeriemaGigante,
+  posarAgarrao: posarAgarraoDaSeriemaGigante,
+  acharPontoDoAgarrao: acharPontoDoAgarraoDaSeriemaGigante,
   passosPorMetro: 1.4,
   poseInicial: { aviso: 0, bicada: 0, preparoDoChute: 0, chute: 0, coice: 0, alturaDoPulo: 0 },
   posarAviso: posarAvisoDaSeriemaGigante,
@@ -272,3 +274,26 @@ const FICHA_DA_SERIEMA_GIGANTE = {
   },
   sortearPartes: () => sortearItensDoGigante('penaDeSeriemaGigante'),
 };
+
+// Agarrão (versão 0.20.51), por cima da pose normal: no preparo recolhe o pescoço com o bico
+// aberto para a frente (topete em pé); agarrando, pega com o bico, ergue o pescoço e sacode a
+// cabeça de um lado para o outro (mais forte a cada aperto); no arremesso, joga a cabeça para cima
+function posarAgarraoDaSeriemaGigante(partes, { preparoDoAgarrao = 0, agarra = 0, aperto = 0, arremessa = 0, faseDoAgarrao = 0 }) {
+  partes.cabeca.rotation.z = 0; // (a pose normal não mexe no giro de lado)
+  partes.pescoco.rotation.z = 0;
+  if (preparoDoAgarrao === 0 && agarra === 0) return;
+  const segurando = agarra * (1 - arremessa);
+  const sacudida = Math.sin(faseDoAgarrao * 22) * (0.15 * segurando + 0.35 * aperto);
+  partes.pescoco.rotation.x += -0.5 * preparoDoAgarrao * (1 - agarra) + 0.5 * segurando - 1.0 * arremessa;
+  partes.pescoco.rotation.z = sacudida;
+  partes.cabeca.rotation.x += 0.4 * preparoDoAgarrao * (1 - agarra) - 0.3 * segurando - 0.5 * arremessa;
+  partes.cabeca.rotation.z = 1.5 * sacudida;
+  partes.corpo.rotation.x += 0.1 * segurando - 0.2 * arremessa;
+  partes.topete.rotation.x = -0.6 * Math.max(preparoDoAgarrao, agarra);
+}
+
+// O jogador fica preso no bico, pendurado logo abaixo da cabeça
+function acharPontoDoAgarraoDaSeriemaGigante(partes, ponto) {
+  partes.cabeca.getWorldPosition(ponto);
+  ponto.y -= 0.25;
+}

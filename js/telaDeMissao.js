@@ -46,7 +46,7 @@ import {
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import {
-  tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, registrarAcaoDoTutorial, esconderPopupDeAcao,
+  tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DO_FIM_DA_MISSAO, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR, prenderNaPosicao } from './terreno.js';
 import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
@@ -249,17 +249,19 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       soltarTudoNoAgarrao(combate);
       return true;
     },
-    segurarJogador(x, y, z) {
+    // anguloParaOlhar: o jogador fica virado para o chefe (versão 0.20.51)
+    segurarJogador(x, y, z, anguloParaOlhar) {
       agarrao.x = x;
       agarrao.y = y;
       agarrao.z = z;
+      agarrao.angulo = anguloParaOlhar;
     },
     soltarJogador() {
       agarrao.estaAgarrado = false;
     },
   };
   // Onde o chefe está segurando o jogador (reaproveitado)
-  const agarrao = { estaAgarrado: false, x: 0, y: 0, z: 0 };
+  const agarrao = { estaAgarrado: false, x: 0, y: 0, z: 0, angulo: undefined };
 
   // Nada cai no chão (decisão do dono): cada item vai para a coleta na hora e o personagem
   // mostra o item (um de cada tipo, com a quantidade: "+2 Sucata"). O jogo pausa enquanto isso.
@@ -398,7 +400,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   // Botão grande embaixo, que aparece com a missão cumprida: volta sem esperar a contagem
   botaoVoltarNoFimDaMissao.addEventListener('click', () => {
-    if (estaAtiva && tempoDaContagemDoFim > 0) aoVoltar();
+    if (!estaAtiva || tempoDaContagemDoFim <= 0) return;
+    registrarAcaoDoTutorial('voltarAoHub');
+    aoVoltar();
   });
 
   // Maior sequência de acertos desta missão (o texto só muda quando o recorde sobe)
@@ -506,6 +510,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     tempoDaContagemDoFim = DURACAO_DA_CONTAGEM_DO_FIM;
     contagemDoFim.hidden = false;
     botaoVoltarNoFimDaMissao.hidden = false;
+    // O tutorial aberto some (volta na próxima missão) e o do fim da missão aparece no lugar
+    if (!obterSaveAtual()?.tutoriais?.vistos.includes('fimDaMissao')) esconderPopupDeAcao();
   }
 
   function mostrarContagemDoFim() {
@@ -559,9 +565,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Tutoriais da missão (save novo; tutoriais.js): desde a versão 0.20.36 (decisão do dono)
   // em ordem fixa (andar, escalar, combate, coleta, corpos), cada um logo depois do anterior.
   // Não aparecem no teste do mapa do editor.
+  // Versão 0.20.51: "Começar uma missão" só nas missões com objetivo (não na exploração); com o
+  // objetivo cumprido, só "Terminar uma missão"
+  const podeMostrarTutorialDaMissao = (idDoTutorial) => idDoTutorial !== 'comecoDaMissao' || missao.tipo !== 'exploracao';
   function verificarTutoriaisDaMissao() {
     if (missao.tipo === 'treino' || tempoDesmaiado >= 0) return;
-    tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO);
+    if (tempoDaContagemDoFim > 0) tentarMostrarProximoTutorial(TUTORIAIS_DO_FIM_DA_MISSAO);
+    else tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO, podeMostrarTutorialDaMissao);
   }
 
   function atualizarHud(segundosDoQuadro = 0) {
@@ -833,6 +843,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         const posicao = jogador.modelo.position;
         posicao.set(agarrao.x || posicao.x, agarrao.y || posicao.y, agarrao.z || posicao.z);
         prenderNaPosicao(posicao);
+        if (agarrao.angulo !== undefined) { jogador.anguloDoCorpo = agarrao.angulo; jogador.modelo.rotation.y = agarrao.angulo; }
         animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, 1);
         animarNoAr(jogador, segundosDesdeUltimoQuadro, 1, combate);
       } else {
@@ -883,6 +894,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         tempoDaContagemDoFim -= segundosDoQuadro;
         mostrarContagemDoFim();
         if (tempoDaContagemDoFim <= 0) {
+          registrarAcaoDoTutorial('voltarAoHub'); // voltou sozinho: o tutorial do fim conta como visto
           aoVoltar();
           return;
         }

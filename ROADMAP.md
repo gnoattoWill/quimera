@@ -77,6 +77,7 @@
   - [x] Pulo e agachada bem exagerados, cabeça parada no ar, sem piscar ao levar dano e cambalhota para trás quando é jogado longe (versão 0.20.48, decisão do dono; GDD 5.2.1 e dano no jogador).
   - [x] Gravidade 25 (pulos na mesma altura), chefes acertáveis pulando e dois mobs novos por mapa: Ema e Gavião no Cerrado, Teiú e Carcará na Caatinga; as aves voam e caem no chão no primeiro golpe (versão 0.20.49, decisão do dono; GDD 5.2.1 e 12).
   - [x] Mobs 2× maiores com 3× a vida, chefes 1,5× maiores com 2× a vida, contra-ataque depois de golpes seguidos, agarrão dos chefes contra quem está no ar e Urubu no lugar do Carcará (versão 0.20.50, decisão do dono; GDD 12 e 12.1).
+  - [x] Chefes de volta ao tamanho de antes (vida 2× continua), mobs 1,5 vez menores (≈1,33×), animação do agarrão para cada chefe e quatro tutoriais novos: começar e terminar uma missão, missões mais difíceis e Explorar (versão 0.20.51, decisão do dono; GDD 5.4, 12 e 12.1).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
