@@ -15,12 +15,24 @@
 // Ataques (versão 0.20.6: um a mais cada, decisão do dono):
 // - seriema: bicada e CHUTE (agacha, pula e chuta com as duas patas: mais dano, mais curto);
 // - cachorro-do-mato: bote e CORRIDA (de longe, corre em linha reta e morde de passagem).
+// Versão 0.20.49 (decisão do dono): mais dois mobs por mapa.
+// - ema (Cerrado): bicada e CORRIDA (atropela), como o cachorro;
+// - teiú (Caatinga): mordida e RABADA (enrola a cauda e gira o corpo: acerta em volta toda);
+// - gavião (Cerrado) e carcará (Caatinga) VOAM, alto demais para um golpe do chão: é preciso
+//   pular para acertar. No ar:
+//     voandoPatrulhando (círculos em volta de casa) ──vê──▶ voandoPerseguindo ──▶ avisandoORasante
+//     ──▶ dandoRasante (mergulha com as garras e sobe de novo) ──▶ voandoRecuperando ──▶ voandoPerseguindo
+//   O primeiro golpe que pega derruba a ave: ela cai e daí em diante luta no chão (os estados de
+//   sempre, só com a bicada) até morrer.
 // Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
 // desistem antes e demoram mais entre um ataque e outro.
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
+import { criarModeloDaEma } from './ema.js';
+import { criarModeloDoTeiu, posarTeiu } from './teiu.js';
+import { criarModeloDaAveDeRapina, posarAveDeRapina } from './aveDeRapina.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
-import { lancarNoAr, estaNoAr } from './terreno.js';
+import { lancarNoAr, estaNoAr, prenderNaPosicao } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { criarCorpo } from './corpos.js';
 
@@ -90,6 +102,93 @@ const REGRAS_DO_CACHORRO_DO_MATO = {
   alcanceDaMordidaNaCorrida: 1.0,
   carnesNoCorpo: [1, 2], // mínimo e máximo de carne crua no corpo
 };
+// Ema [PROPOSTA] (versão 0.20.49): grande, com bicada comprida e a corrida que atropela
+const REGRAS_DA_EMA = {
+  ...REGRAS_DO_CACHORRO_DO_MATO,
+  vidaMaxima: 560, // uns 14 golpes de facão
+  dano: 12,
+  velocidadeAndando: 1.2,
+  velocidadeCorrendo: 4.0,
+  velocidadeFugindo: 5.0,
+  distanciaDeVisao: 6,
+  distanciaParaAtacar: 2.1,
+  alcanceDaBicada: 1.9,
+  avancoDaBicada: 0.7,
+  tempoDeAviso: 0.6,
+  tempoDaBicada: 0.22,
+  tempoDeRecuperar: 0.8,
+  raio: 0.45,
+  multiplicadorDoDanoDoExtra: 1.4,
+  tempoDeAvisoDoExtra: 0.7,
+  distanciaMaximaDaCorrida: 8,
+  velocidadeDaCorrida: 9,
+  tempoMaximoDaCorrida: 1.2,
+  alcanceDaMordidaNaCorrida: 1.1,
+  carnesNoCorpo: [2, 3],
+};
+// Teiú [PROPOSTA] (versão 0.20.49): lagarto lento, mordida curta e a rabada que pega em volta
+const REGRAS_DO_TEIU = {
+  ...REGRAS_DA_SERIEMA,
+  vidaMaxima: 520, // uns 13 golpes
+  dano: 12,
+  velocidadeAndando: 0.9,
+  velocidadeCorrendo: 3.4,
+  velocidadeFugindo: 4.4,
+  distanciaParaAtacar: 1.6,
+  alcanceDaBicada: 1.5,
+  avancoDaBicada: 0.5,
+  tempoDeAviso: 0.5,
+  tempoDeRecuperar: 0.9,
+  raio: 0.45,
+  ataqueExtra: 'rabada',
+  chanceDoAtaqueExtra: 0.4,
+  recargaDoAtaqueExtra: 4,
+  multiplicadorDoDanoDoExtra: 1.5,
+  tempoDeAvisoDoExtra: 0.55,
+  tempoDaRabada: 0.45,
+  alcanceDaRabada: 2.0,
+};
+// Gavião [PROPOSTA] (versão 0.20.49): voa a 2,6 m do chão (o pulo sobe ~2,2 m: o golpe alcança
+// 1,3 m acima dos pés). Menos vida: é mais difícil de acertar. Derrubado, luta no chão com a bicada.
+const REGRAS_DO_GAVIAO = {
+  ...REGRAS_DA_SERIEMA,
+  voa: true,
+  vidaMaxima: 320,
+  dano: 10,
+  velocidadeAndando: 1.0,
+  velocidadeCorrendo: 2.8, // no chão, aos pulinhos
+  velocidadeFugindo: 3.6,
+  distanciaDeVisao: 8,
+  distanciaParaDesistir: 12,
+  distanciaParaAtacar: 1.5,
+  alcanceDaBicada: 1.3,
+  avancoDaBicada: 0.4,
+  raio: 0.35,
+  ataqueExtra: null, // no chão, só a bicada
+  alturaDoVoo: 2.6,
+  raioDoCirculo: 2.5, // patrulha: voa em círculos em volta de casa
+  velocidadeVoando: 3.8,
+  distanciaDoRasante: 4.5, // fica rodeando o jogador a esta distância antes de mergulhar
+  tempoDeAvisoDoRasante: 0.65, // empina, abre as asas e grita
+  velocidadeDoRasante: 8.5,
+  alturaMinimaDoRasante: 1.45, // as garras passam na altura da cabeça do jogador
+  passaDoAlvo: 3, // metros que segue depois de passar pelo jogador, subindo
+  alcanceDoRasante: 0.9,
+  tempoDeRecuperarNoAr: 1.2,
+  recargaDoRasante: 1.5,
+  carnesNoCorpo: [1, 2],
+};
+// Carcará [PROPOSTA] (versão 0.20.49): igual ao gavião, um pouco mais forte e insistente
+const REGRAS_DO_CARCARA = {
+  ...REGRAS_DO_GAVIAO,
+  vidaMaxima: 360,
+  dano: 11,
+  velocidadeCorrendo: 3.2, // anda bem no chão (o carcará caça andando)
+  velocidadeVoando: 4.2,
+  velocidadeDoRasante: 9,
+  tempoDeAvisoDoRasante: 0.6,
+  recargaDoRasante: 1.2,
+};
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DA_VISAO_COM_CHEFE = 0.5;
 const MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE = 0.6;
@@ -100,8 +199,14 @@ const CHANCE_DO_EXTRA_COM_CHEFE = 0.3; // o ataque a mais sai bem menos
 export const TIPOS_DE_MOB = {
   seriema: { regras: REGRAS_DA_SERIEMA, criarModelo: criarModeloDaSeriema, posar: posarSeriema },
   cachorroDoMato: { regras: REGRAS_DO_CACHORRO_DO_MATO, criarModelo: criarModeloDoCachorroDoMato, posar: posarCachorroDoMato },
+  ema: { regras: REGRAS_DA_EMA, criarModelo: criarModeloDaEma, posar: posarSeriema },
+  teiu: { regras: REGRAS_DO_TEIU, criarModelo: criarModeloDoTeiu, posar: posarTeiu },
+  gaviao: { regras: REGRAS_DO_GAVIAO, criarModelo: (opcoes) => criarModeloDaAveDeRapina('gaviao', opcoes), posar: posarAveDeRapina },
+  carcara: { regras: REGRAS_DO_CARCARA, criarModelo: (opcoes) => criarModeloDaAveDeRapina('carcara', opcoes), posar: posarAveDeRapina },
 };
 
+// Estados das aves no ar (preenchido junto com as funções deles, mais abaixo)
+const ESTADOS_DO_VOO = new Set();
 const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
@@ -113,11 +218,16 @@ const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um 
 // posicoes: [[x, z, y], ...] onde cada mob mora (y: altura do chão dela; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
 // quantidadeGuardada: mobs a mais, escondidos, para os chefes invocarem (etapa 11).
 // tipoDoMob: 'seriema' ou 'cachorroDoMato' (TIPOS_DE_MOB).
-export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, tipoDoMob = 'seriema') {
-  const tipo = TIPOS_DE_MOB[tipoDoMob] || TIPOS_DE_MOB.seriema;
-  const mobs = posicoes.map(([x, z, y]) => criarMob(tipo, x, z, y, opcoes));
+// outrosMobs (versão 0.20.49): os outros mobs do bioma, [{ tipoDoMob, posicoes }] (não são invocados).
+export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, tipoDoMob = 'seriema', outrosMobs = []) {
+  const idDoTipo = TIPOS_DE_MOB[tipoDoMob] ? tipoDoMob : 'seriema';
+  const mobs = posicoes.map(([x, z, y]) => criarMob(idDoTipo, x, z, y, opcoes));
+  for (const grupo of outrosMobs) {
+    if (!TIPOS_DE_MOB[grupo.tipoDoMob]) continue;
+    for (const [x, z, y] of grupo.posicoes) mobs.push(criarMob(grupo.tipoDoMob, x, z, y, opcoes));
+  }
   for (let i = 0; i < quantidadeGuardada; i++) {
-    const mob = criarMob(tipo, 0, 0, undefined, opcoes);
+    const mob = criarMob(idDoTipo, 0, 0, undefined, opcoes);
     mob.reaparece = false;
     guardarMob(mob);
     mobs.push(mob);
@@ -128,6 +238,8 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
   //   chefeEstaLutando (um chefe está brigando com o jogador: mobs mais calmos) }
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
     for (const mob of mobs) {
+      // Ave derrubada não volta a voar: os estados do ar passam para os do chão
+      if (!mob.voando && ESTADOS_DO_VOO.has(mob.estado)) mudarDeEstado(mob, estadoPerseguindo);
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDesdeUltimoQuadro);
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
@@ -151,7 +263,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
       mob.corpo.esvaziar();
       if (mob.reaparece) {
         colocarMobEmCasa(mob, mob.casa.x, mob.casa.z, mob.casa.y);
-        mudarDeEstado(mob, estadoPatrulhando);
+        mudarDeEstado(mob, mob.regras.voa ? estadoVoandoPatrulhando : estadoPatrulhando);
       } else {
         guardarMob(mob);
       }
@@ -161,11 +273,13 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
   return { mobs, atualizar, invocarMob, reiniciar };
 }
 
-function criarMob(tipo, x, z, y, opcoes) {
+function criarMob(idDoTipo, x, z, y, opcoes) {
+  const tipo = TIPOS_DE_MOB[idDoTipo];
   const { modelo, partes } = tipo.criarModelo(opcoes);
   const regras = tipo.regras;
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   const mob = {
+    idDoTipo, // 'seriema', 'ema', 'gaviao'... (a caçada conta só os do tipo pedido)
     modelo,
     partes,
     regras,
@@ -195,6 +309,18 @@ function criarMob(tipo, x, z, y, opcoes) {
     recargaDoExtra: 0,
     direcaoDaCorridaX: 0,
     direcaoDaCorridaZ: 1,
+    rabada: 0, // pose da rabada do teiú (0 a 1)
+    // Aves (versão 0.20.49): voando (lá no alto) até o primeiro golpe que pega
+    voando: Boolean(regras.voa),
+    pesoDoVoo: regras.voa ? 1 : 0, // pose: 0 no chão, 1 voando
+    faseDasAsas: Math.random() * 6,
+    planando: 0,
+    rasante: 0, // pose do mergulho (0 a 1)
+    anguloDoCirculo: Math.random() * Math.PI * 2,
+    sentidoDoCirculo: Math.random() < 0.5 ? -1 : 1,
+    rasanteDe: { x: 0, z: 0 }, // de onde saiu o mergulho
+    rasantePara: { x: 0, z: 0 }, // onde estava o jogador
+    recargaDoRasante: 0,
     corpo: null, // corpo no chão depois de morrer (corpos.js)
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
@@ -218,6 +344,8 @@ function criarMob(tipo, x, z, y, opcoes) {
       if (!mob.podeSerAcertado) return;
       const danoReal = Math.round(dano);
       mob.vida -= danoReal;
+      // Ave voando: o golpe derruba (cai com a gravidade e daí em diante luta no chão)
+      if (mob.voando) derrubarAve(mob);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.aoLevarGolpe?.(danoReal, mob);
       mudarDeEstado(mob, mob.vida <= 0 ? estadoMorrendo : estadoAtordoado);
@@ -226,6 +354,10 @@ function criarMob(tipo, x, z, y, opcoes) {
   };
   mob.modelo.rotation.y = mob.angulo;
   mob.corpo = criarCorpo(modelo, regras.raio + 0.2, 0.5);
+  if (mob.voando) {
+    mob.estado = estadoVoandoPatrulhando;
+    subirParaOVoo(mob);
+  }
   return mob;
 }
 
@@ -289,9 +421,10 @@ function estadoPerseguindo(mob, contexto, segundos) {
     return;
   }
   if (distancia < regras.distanciaParaAtacar) {
-    // Seriema: às vezes o chute no lugar da bicada
-    const vaiChutar = regras.ataqueExtra === 'chute' && mob.recargaDoExtra <= 0 && Math.random() < chanceDoExtra;
-    mob.ataqueAtual = vaiChutar ? 'chute' : 'bicada';
+    // Seriema: às vezes o chute no lugar da bicada; teiú: a rabada
+    const temExtraDePerto = regras.ataqueExtra === 'chute' || regras.ataqueExtra === 'rabada';
+    const vaiChutar = temExtraDePerto && mob.recargaDoExtra <= 0 && Math.random() < chanceDoExtra;
+    mob.ataqueAtual = vaiChutar ? regras.ataqueExtra : 'bicada';
     if (vaiChutar) mob.recargaDoExtra = regras.recargaDoAtaqueExtra;
     mudarDeEstado(mob, estadoAvisando);
     return;
@@ -305,7 +438,7 @@ function estadoPerseguindo(mob, contexto, segundos) {
 function estadoAvisando(mob, contexto, segundos) {
   virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
   andar(mob, 0, 0, 0, segundos, contexto);
-  const ehChute = mob.ataqueAtual === 'chute';
+  const ehChute = mob.ataqueAtual === 'chute' || mob.ataqueAtual === 'rabada';
   const tempoDeAviso = ehChute ? mob.regras.tempoDeAvisoDoExtra : mob.regras.tempoDeAviso;
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeAviso, 1);
   if (ehChute) mob.preparoDoChute = proporcao;
@@ -313,8 +446,133 @@ function estadoAvisando(mob, contexto, segundos) {
   // Treme um pouco no fim do aviso
   mob.modelo.position.x = mob.x + (proporcao > 0.7 ? Math.sin(mob.tempoNoEstado * 90) * 0.02 : 0);
   posar(mob, segundos, 0);
-  if (proporcao >= 1) mudarDeEstado(mob, ehChute ? estadoChutando : estadoBicando);
+  if (proporcao >= 1) mudarDeEstado(mob, mob.ataqueAtual === 'rabada' ? estadoDandoRabada : ehChute ? estadoChutando : estadoBicando);
 }
+
+// Rabada do teiú (versão 0.20.49): solta a cauda enrolada e gira o corpo uma volta inteira;
+// acerta quem estiver em volta (qualquer lado), uma vez
+function estadoDandoRabada(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDaRabada, 1);
+  const giro = 1 - (1 - proporcao) * (1 - proporcao); // rápido no começo, freando no fim
+  mob.modelo.rotation.y = mob.angulo + giro * Math.PI * 2;
+  mob.preparoDoChute = 0;
+  mob.rabada = Math.sin(proporcao * Math.PI);
+  andar(mob, 0, 0, 0, segundos, contexto);
+  if (!mob.jaBicou && proporcao >= 0.35) {
+    mob.jaBicou = true;
+    if (medirDistanciaAteOJogador(mob, contexto) < regras.alcanceDaRabada) {
+      contexto.ferirJogador(Math.round(regras.dano * regras.multiplicadorDoDanoDoExtra * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, mob.modelo.position.y);
+    }
+  }
+  posar(mob, segundos, 0);
+  if (proporcao >= 1) {
+    mob.modelo.rotation.y = mob.angulo;
+    mudarDeEstado(mob, estadoRecuperando);
+  }
+}
+
+// ---------- Aves no ar (versão 0.20.49) ----------
+
+// Voa em círculos em volta de casa, planando de vez em quando
+function estadoVoandoPatrulhando(mob, contexto, segundos) {
+  const regras = mob.regras;
+  if (medirDistanciaAteOJogador(mob, contexto) < medirVisao(mob, contexto)) {
+    mudarDeEstado(mob, estadoVoandoPerseguindo);
+    return;
+  }
+  mob.anguloDoCirculo += mob.sentidoDoCirculo * (regras.velocidadeVoando * 0.6 / regras.raioDoCirculo) * segundos;
+  const alvoX = mob.casa.x + Math.sin(mob.anguloDoCirculo) * regras.raioDoCirculo;
+  const alvoZ = mob.casa.z + Math.cos(mob.anguloDoCirculo) * regras.raioDoCirculo;
+  voarAte(mob, alvoX, alvoZ, regras.velocidadeVoando * 0.6, regras.alturaDoVoo, segundos, contexto);
+  mob.planando += ((Math.sin(mob.anguloDoCirculo * 1.5) > 0 ? 1 : 0) - mob.planando) * (1 - Math.exp(-3 * segundos));
+  posar(mob, segundos, 0);
+}
+
+// Rodeia o jogador lá do alto, a uma distância boa para o mergulho
+function estadoVoandoPerseguindo(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const distancia = medirDistanciaAteOJogador(mob, contexto);
+  const calmo = contexto.chefeEstaLutando;
+  if (distancia > regras.distanciaParaDesistir * (calmo ? MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE : 1)) {
+    mudarDeEstado(mob, estadoVoandoPatrulhando);
+    return;
+  }
+  mob.recargaDoRasante = Math.max(0, mob.recargaDoRasante - segundos);
+  // Ponto na volta do jogador (girando devagar), na distância do mergulho
+  const jogador = contexto.posicaoDoJogador;
+  const anguloAtual = Math.atan2(mob.x - jogador.x, mob.z - jogador.z) + mob.sentidoDoCirculo * 0.5;
+  const alvoX = jogador.x + Math.sin(anguloAtual) * regras.distanciaDoRasante;
+  const alvoZ = jogador.z + Math.cos(anguloAtual) * regras.distanciaDoRasante;
+  voarAte(mob, alvoX, alvoZ, regras.velocidadeVoando, regras.alturaDoVoo, segundos, contexto);
+  mob.planando += (0 - mob.planando) * (1 - Math.exp(-4 * segundos));
+  posar(mob, segundos, 0);
+  const descanso = calmo ? MULTIPLICADOR_DO_DESCANSO_COM_CHEFE : 1;
+  if (mob.recargaDoRasante <= 0 && Math.abs(distancia - regras.distanciaDoRasante) < 1.5) {
+    mob.recargaDoRasante = regras.recargaDoRasante * descanso;
+    mudarDeEstado(mob, estadoAvisandoORasante);
+  }
+}
+
+// Para no ar de frente para o jogador, empina, abre as asas e mostra as garras (o aviso)
+function estadoAvisandoORasante(mob, contexto, segundos) {
+  const regras = mob.regras;
+  virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos * 2);
+  voarAte(mob, mob.x, mob.z, 0, regras.alturaDoVoo, segundos, contexto);
+  mob.aviso = Math.min(mob.tempoNoEstado / regras.tempoDeAvisoDoRasante, 1);
+  posar(mob, segundos, 0);
+  if (mob.aviso >= 1) {
+    mob.rasanteDe.x = mob.x;
+    mob.rasanteDe.z = mob.z;
+    mob.rasantePara.x = contexto.posicaoDoJogador.x;
+    mob.rasantePara.z = contexto.posicaoDoJogador.z;
+    mudarDeEstado(mob, estadoDandoRasante);
+  }
+}
+
+// Mergulha em linha reta para onde o jogador estava (dá para sair do caminho), com as garras
+// passando na altura da cabeça dele, e sobe de novo do outro lado
+function estadoDandoRasante(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const ateOAlvoX = mob.rasantePara.x - mob.rasanteDe.x;
+  const ateOAlvoZ = mob.rasantePara.z - mob.rasanteDe.z;
+  const distanciaAteOAlvo = Math.max(0.5, Math.hypot(ateOAlvoX, ateOAlvoZ));
+  const distanciaTotal = distanciaAteOAlvo + regras.passaDoAlvo;
+  const percorrido = Math.min(regras.velocidadeDoRasante * mob.tempoNoEstado, distanciaTotal);
+  const direcaoX = ateOAlvoX / distanciaAteOAlvo;
+  const direcaoZ = ateOAlvoZ / distanciaAteOAlvo;
+  // Altura em V: desce até a cabeça do jogador e sobe depois de passar
+  const descida = percorrido < distanciaAteOAlvo
+    ? 1 - percorrido / distanciaAteOAlvo
+    : (percorrido - distanciaAteOAlvo) / regras.passaDoAlvo;
+  const altura = regras.alturaMinimaDoRasante + (regras.alturaDoVoo - regras.alturaMinimaDoRasante) * descida;
+  const posicao = mob.modelo.position;
+  posicao.x = mob.rasanteDe.x + direcaoX * percorrido;
+  posicao.z = mob.rasanteDe.z + direcaoZ * percorrido;
+  colocarNoAr(mob, altura, contexto);
+  virarPara(mob, direcaoX, direcaoZ, segundos * 3);
+  mob.aviso = 0;
+  mob.rasante = Math.min(1, mob.rasante + segundos * 6) * (percorrido < distanciaAteOAlvo + 0.5 ? 1 : 0.9);
+  // Garras: pega o jogador uma vez, se ele estiver no caminho e não tiver pulado por cima
+  const jogador = contexto.posicaoDoJogador;
+  const alturaDoJogadorAcimaDoChao = jogador.y - obterAlturaDoChao(jogador.x, jogador.z, jogador.y);
+  if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < regras.alcanceDoRasante + regras.raio && alturaDoJogadorAcimaDoChao < 2) {
+    mob.jaBicou = true;
+    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, jogador.y);
+  }
+  mob.fasePasso += segundos * 4;
+  posar(mob, segundos, 0);
+  if (percorrido >= distanciaTotal) mudarDeEstado(mob, estadoVoandoRecuperando);
+}
+
+// Depois do mergulho, bate as asas no lugar subindo de volta: a hora boa de pular e bater
+function estadoVoandoRecuperando(mob, contexto, segundos) {
+  voarAte(mob, mob.x, mob.z, 0, mob.regras.alturaDoVoo, segundos, contexto);
+  mob.rasante = Math.max(0, mob.rasante - segundos * 3);
+  posar(mob, segundos, 0);
+  if (mob.tempoNoEstado >= mob.regras.tempoDeRecuperarNoAr) mudarDeEstado(mob, estadoVoandoPerseguindo);
+}
+for (const estado of [estadoVoandoPatrulhando, estadoVoandoPerseguindo, estadoAvisandoORasante, estadoDandoRasante, estadoVoandoRecuperando]) ESTADOS_DO_VOO.add(estado);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
 function estadoChutando(mob, contexto, segundos) {
@@ -525,6 +783,61 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.chute = 0;
   mob.preparoDoChute = 0;
   mob.recargaDoExtra = 0;
+  mob.rabada = 0;
+  // Ave: volta a voar lá no alto
+  mob.voando = Boolean(mob.regras.voa);
+  mob.pesoDoVoo = mob.voando ? 1 : 0;
+  mob.rasante = 0;
+  mob.recargaDoRasante = 0;
+  mob.modelo.rotation.x = 0;
+  if (mob.voando) subirParaOVoo(mob);
+}
+
+// Ave: voa até (alvoX, alvoZ) na velocidade pedida (0 = parada no ar), subindo ou descendo
+// devagar até "alturaDoVoo" metros acima do chão. Passa por cima dos obstáculos.
+function voarAte(mob, alvoX, alvoZ, velocidade, alturaDoVoo, segundos, contexto) {
+  const distanciaX = alvoX - mob.x;
+  const distanciaZ = alvoZ - mob.z;
+  const distancia = Math.hypot(distanciaX, distanciaZ);
+  const posicao = mob.modelo.position;
+  if (velocidade > 0 && distancia > 0.05) {
+    const passo = Math.min(distancia, velocidade * segundos);
+    posicao.x = mob.x + (distanciaX / distancia) * passo;
+    posicao.z = mob.z + (distanciaZ / distancia) * passo;
+    virarPara(mob, distanciaX, distanciaZ, segundos);
+  }
+  const chao = obterAlturaDoChao(posicao.x, posicao.z, posicao.y + 2);
+  const alturaDesejada = chao + alturaDoVoo;
+  colocarNoAr(mob, posicao.y + (alturaDesejada - posicao.y) * (1 - Math.exp(-3 * segundos)), contexto, true);
+}
+
+// Põe a ave na altura pedida (absoluta se jaEhAbsoluta; senão, acima do chão) dentro do mapa e
+// avisa o terreno que ela está presa ali (quando for derrubada, cai daqui)
+function colocarNoAr(mob, altura, contexto, jaEhAbsoluta = false) {
+  const posicao = mob.modelo.position;
+  const limite = contexto.limiteDoMapa;
+  posicao.x = Math.max(-limite, Math.min(limite, posicao.x));
+  posicao.z = Math.max(-limite, Math.min(limite, posicao.z));
+  posicao.y = jaEhAbsoluta ? altura : obterAlturaDoChao(posicao.x, posicao.z, posicao.y + 2) + altura;
+  mob.x = posicao.x;
+  mob.z = posicao.z;
+  prenderNaPosicao(posicao);
+}
+
+// Ave no começo (ou de volta em casa): já está lá no alto
+function subirParaOVoo(mob) {
+  const posicao = mob.modelo.position;
+  posicao.y = obterAlturaDoChao(posicao.x, posicao.z, posicao.y) + mob.regras.alturaDoVoo;
+  prenderNaPosicao(posicao);
+}
+
+// O golpe derrubou a ave: para de voar e cai (a gravidade do terreno a leva até o chão)
+function derrubarAve(mob) {
+  mob.voando = false;
+  mob.aviso = 0;
+  mob.rasante = 0;
+  mob.planando = 0;
+  mob.destino = null;
 }
 
 // Foge com pouca vida, mas uma vez só (depois da fuga, luta até o fim)
@@ -568,7 +881,15 @@ function virarPara(mob, direcaoX, direcaoZ, segundos) {
 // Suaviza a corrida até o valor pedido e aplica a pose
 function posar(mob, segundos, corridaDesejada) {
   mob.corrida += (corridaDesejada - mob.corrida) * (1 - Math.exp(-8 * segundos));
-  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando && mob.estado !== estadoAvisandoACorrida) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
+  // Aves: as asas batem sempre (no chão, só se ela estiver caindo); a pose vai do voo ao chão
+  if (mob.regras.voa) {
+    const estaCaindo = !mob.voando && estaNoAr(mob.modelo.position);
+    mob.pesoDoVoo += ((mob.voando || estaCaindo ? 1 : 0) - mob.pesoDoVoo) * (1 - Math.exp(-6 * segundos));
+    mob.faseDasAsas += segundos * (estaCaindo ? 22 : 11);
+    if (mob.estado !== estadoDandoRasante) mob.rasante = Math.max(0, mob.rasante - segundos * 3);
+  }
+  if (mob.estado !== estadoDandoRabada) mob.rabada = Math.max(0, mob.rabada - segundos * 4);
+  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando && mob.estado !== estadoAvisandoACorrida && mob.estado !== estadoAvisandoORasante) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
   if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando && mob.estado !== estadoCorrendoParaMorder) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoChutando) mob.preparoDoChute = Math.max(0, mob.preparoDoChute - segundos * 4);
   mob.posarModelo(mob.partes, mob);

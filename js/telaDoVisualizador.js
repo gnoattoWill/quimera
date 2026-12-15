@@ -11,6 +11,9 @@ import { contarTriangulos } from './geometriaFacetada.js';
 import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
+import { criarModeloDaEma } from './ema.js';
+import { criarModeloDoTeiu, posarTeiu } from './teiu.js';
+import { criarModeloDaAveDeRapina, posarAveDeRapina } from './aveDeRapina.js';
 import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 import { criarModeloDaMula, posarMula } from './mula.js';
@@ -41,6 +44,28 @@ const MONSTROS = {
   cachorroDoMato: {
     nome: 'Cachorro-do-mato', criar: criarModeloDoCachorroDoMato, posar: posarCachorroDoMato, velocidadeDoPasso: 10, distancia: 1.1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Mordida', valores: { bicada: 1 } }],
+  },
+  // Mobs da versão 0.20.49
+  ema: {
+    nome: 'Ema', criar: criarModeloDaEma, posar: posarSeriema, velocidadeDoPasso: 12, distancia: 1.3,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Bicada', valores: { bicada: 1 } }],
+  },
+  teiu: {
+    nome: 'Teiú', criar: criarModeloDoTeiu, posar: posarTeiu, velocidadeDoPasso: 10, distancia: 1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Mordida', valores: { bicada: 1 } },
+      { nome: 'Preparo da rabada', valores: { preparoDoChute: 1 } }, { nome: 'Rabada', valores: { rabada: 1 } }],
+  },
+  gaviao: {
+    nome: 'Gavião', criar: (opcoes) => criarModeloDaAveDeRapina('gaviao', opcoes), posar: posarAveDeRapina, velocidadeDoPasso: 12, distancia: 1,
+    poses: [{ nome: 'Voando', valores: { pesoDoVoo: 1 } }, { nome: 'Planando', valores: { pesoDoVoo: 1, planando: 1 } },
+      { nome: 'Aviso no ar', valores: { pesoDoVoo: 1, aviso: 1 } }, { nome: 'Rasante', valores: { pesoDoVoo: 1, rasante: 1 } },
+      { nome: 'No chão', valores: {} }, { nome: 'Bicada', valores: { bicada: 1 } }],
+  },
+  carcara: {
+    nome: 'Carcará', criar: (opcoes) => criarModeloDaAveDeRapina('carcara', opcoes), posar: posarAveDeRapina, velocidadeDoPasso: 12, distancia: 1,
+    poses: [{ nome: 'Voando', valores: { pesoDoVoo: 1 } }, { nome: 'Planando', valores: { pesoDoVoo: 1, planando: 1 } },
+      { nome: 'Aviso no ar', valores: { pesoDoVoo: 1, aviso: 1 } }, { nome: 'Rasante', valores: { pesoDoVoo: 1, rasante: 1 } },
+      { nome: 'No chão', valores: {} }, { nome: 'Bicada', valores: { bicada: 1 } }],
   },
   capelobo: {
     nome: 'Capelobo', criar: criarModeloDoCapelobo, posar: posarCapelobo, velocidadeDoPasso: 6, distancia: 2.1,
@@ -278,6 +303,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
         Object.assign(valoresDaPose, monstro.poses[indiceDaPoseDoMonstro].valores);
         valoresDaPose.fasePasso = fasePassoDoMonstro;
         valoresDaPose.corrida = estaCorrendo ? 1 : 0;
+        valoresDaPose.faseDasAsas = performance.now() * 0.011; // aves: as asas batem sempre
         monstro.posar(modeloDoMonstro.partes, valoresDaPose);
       } else if (npc) npc.atualizar(segundosDesdeUltimoQuadro, estaCorrendo);
       else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);

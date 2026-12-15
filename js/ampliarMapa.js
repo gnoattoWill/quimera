@@ -29,7 +29,7 @@ function ampliarLinhas(linhas) {
 // Este tipo de ponto ganha uma cópia no mapa ampliado?
 const ganhaCopia = (tipo) => {
   const regra = PONTOS_DE_JOGO[tipo];
-  return Boolean(regra && (regra.ehMob || regra.coleta || tipo === 'arvore' || tipo === 'mandacaru'));
+  return Boolean(regra && (regra.ehMob || regra.ehOutroMob || regra.coleta || tipo === 'arvore' || tipo === 'mandacaru'));
 };
 
 // Sorteio com semente (a cópia sai sempre no mesmo lugar)

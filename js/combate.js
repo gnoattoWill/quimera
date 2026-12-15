@@ -73,14 +73,14 @@ const ATAQUE_AEREO = {
 // Para o combo no ar continuar, quando um golpe faz um mob no ar quicar, o jogador no ar quica
 // junto, com a mesma velocidade (VELOCIDADE_DO_QUIQUE_DO_INIMIGO). (Antes caía a 1,2 m/s por 0,4 s.)
 // Golpe leve num inimigo que está no ar: ele quica para cima e continua lá
-const VELOCIDADE_DO_QUIQUE_DO_INIMIGO = 3.5;
+const VELOCIDADE_DO_QUIQUE_DO_INIMIGO = 4.7; // (×1,34 com a gravidade 25 da versão 0.20.49)
 
 const FORCA_DO_GOLPE_FORTE = 1; // finalizadores, lançador e mergulho: o chefe e o boneco reagem mais
 
 // Pulo (deslizar para cima)
-const VELOCIDADE_DO_PULO = 7.8; // m/s para cima: sobe ~2,2 m com a gravidade do terreno.js
+const VELOCIDADE_DO_PULO = 10.4; // m/s para cima: sobe ~2,2 m com a gravidade do terreno.js (25)
 // Lançador: o mob e o jogador sobem com a mesma velocidade (sobem ~2,6 m juntos)
-const VELOCIDADE_DO_LANCADOR = 8.5;
+const VELOCIDADE_DO_LANCADOR = 11.4; // (×1,34 com a gravidade 25)
 // Combo [PROPOSTA, ajustar testando]
 export const TEMPO_PARA_PERDER_O_COMBO = 2.5; // segundos sem acertar ninguém
 const GOLPES_POR_FAIXA_DO_COMBO = 10; // a cada 10 golpes seguidos...
@@ -94,7 +94,7 @@ const DURACAO_DO_EMPURRAO = 0.25;
 // pouco para cima; o joystick espera até o fim do voo
 const DISTANCIA_DO_LANCAMENTO_PELO_CHEFE = 5.5;
 const DURACAO_DO_LANCAMENTO_PELO_CHEFE = 0.55;
-const VELOCIDADE_PARA_CIMA_NO_LANCAMENTO = 5; // m/s: sobe ~0,9 m
+const VELOCIDADE_PARA_CIMA_NO_LANCAMENTO = 6.7; // m/s: sobe ~0,9 m
 const TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO = 1.0; // (sem piscar desde a versão 0.20.48)
 // Jogado longe pelo chefe (versão 0.20.48, decisão do dono): dá uma cambalhota para trás no ar,
 // de frente para quem bateu
@@ -274,6 +274,14 @@ function cairRapido(combate, posicao, velocidade) {
 // Altura dos pés do alvo: a do corpo (pode estar no ar, lançado) ou a do chão
 function medirAlturaDoAlvo(alvo) {
   return alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
+}
+
+// O golpe dado com os pés em alturaDoJogador alcança o alvo? Um em cima do planalto e o outro
+// embaixo (ou um no ar) não se alcançam. alturaAMaisDoAlvo (chefes, versão 0.20.49): o corpo é
+// alto, então o golpe pega também com o jogador pulando na altura do corpo dele.
+export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
+  const diferenca = alturaDoJogador - medirAlturaDoAlvo(alvo);
+  return diferenca >= -DIFERENCA_DE_ALTURA_PARA_ACERTAR && diferenca <= DIFERENCA_DE_ALTURA_PARA_ACERTAR + (alvo.alturaAMaisDoAlvo || 0);
 }
 
 // ---------- Dano no jogador ----------
@@ -520,7 +528,7 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   const atingidos = [];
   for (const alvo of alvos) {
     if (alvo.podeSerAcertado === false) continue;
-    if (Math.abs(medirAlturaDoAlvo(alvo) - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
+    if (!estaNaAlturaDoGolpe(alvo, posicao.y)) continue;
     if (Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > ATAQUE_AEREO.raio + (alvo.raio || 0)) continue;
     atingidos.push(alvo);
   }
@@ -576,7 +584,7 @@ function acertarOuErrar(combate, jogador, alvos, arma, passo) {
   for (const alvo of alvos) {
     if (alvo.podeSerAcertado === false) continue; // caído ou esperando para voltar
     // Um em cima do planalto e o outro embaixo (ou um no ar): o golpe não alcança
-    if (Math.abs(medirAlturaDoAlvo(alvo) - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
+    if (!estaNaAlturaDoGolpe(alvo, posicao.y)) continue;
     const distanciaX = alvo.x - posicao.x;
     const distanciaZ = alvo.z - posicao.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);

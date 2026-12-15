@@ -70,9 +70,16 @@ export const PONTOS_DE_JOGO = {
   mandacaru: { nome: 'Mandacaru', letra: 'M', maximo: 200 }, // como a árvore: escala e derruba
   moinho: { nome: 'Moinho', letra: 'W', maximo: 24 }, // moinho de vento enferrujado (bloqueia)
   ruina: { nome: 'Ruína', letra: 'R', maximo: 40 }, // casinha de pedra em ruína (bloqueia)
+  // Mais dois mobs por bioma (versão 0.20.49, decisão do dono): ehOutroMob = mob que não é o
+  // principal do bioma (não é invocado pelo chefe nem tem gigante). Sem mínimo: um mapa sem eles
+  // (cópia antiga do editor) usa os do desenho original.
+  ema: { nome: 'Ema', letra: 'E', maximo: 32, ehOutroMob: true },
+  gaviao: { nome: 'Gavião', letra: 'G', maximo: 32, ehOutroMob: true }, // voa
+  teiu: { nome: 'Teiú', letra: 'T', maximo: 32, ehOutroMob: true },
+  carcara: { nome: 'Carcará', letra: 'Q', maximo: 32, ehOutroMob: true }, // voa
 };
 // Pontos de cada bioma (o editor só mostra estes e o mapa só aceita estes; biomas.js).
-export const PONTOS_DO_CERRADO = ['inicio', 'capelobo', 'seriema', 'sucata', 'ervaMedicinal', 'fungoDeArvore', 'arvore'];
+export const PONTOS_DO_CERRADO = ['inicio', 'capelobo', 'seriema', 'ema', 'gaviao', 'sucata', 'ervaMedicinal', 'fungoDeArvore', 'arvore'];
 
 // Os pontos são válidos? ([tipo, coluna, linha, andar] dentro da grade, com os obrigatórios).
 // O andar é opcional (sem ele, andar 0). temChefe: false nos mapas sem chefe.
