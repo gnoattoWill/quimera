@@ -433,18 +433,13 @@ export function criarMenuDoNpc({
   let estaMontandoEspeto = false;
 
   // Vista do espeto (versão 0.20.55, decisão do dono): a câmera mostra só a mão segurando o
-  // espeto, à direita; a lista vai para a esquerda com a grade de ingredientes da sacola
-  // (tocar põe no espeto, já assado), "Comer" e Voltar. Tocar num pedaço do espeto tira ele
-  // (tirarDoEspeto, chamado pela tela do HUB). "Comer" gasta os ingredientes, toca a cutscene
-  // e os efeitos ficam para a próxima missão.
+  // espeto, à esquerda (versão 0.20.56); a lista fica à direita com a grade de ingredientes da
+  // sacola (tocar põe no espeto, já assado), "Comer" e Voltar. Tocar num pedaço do espeto tira
+  // ele (tirarDoEspeto, chamado pela tela do HUB). "Comer" gasta os ingredientes, toca a
+  // cutscene e os efeitos ficam para a próxima missão. Dá para comer de novo (versão 0.20.56):
+  // os efeitos do espeto mais novo SUBSTITUEM os do anterior.
   function mostrarEspeto(fala = null) {
     const save = obterSaveAtual();
-    if (save.efeitosDaProximaMissao.length > 0) {
-      sairDoEspeto();
-      mostrarSubmenu([], (fala ? fala + ' ' : '') + 'Barriga cheia: ' + descreverEfeitos(save.efeitosDaProximaMissao).join(' ') +
-        ' na próxima missão. Agora vá lutar!');
-      return;
-    }
     const idsDaSacola = Object.keys(INGREDIENTES).filter((id) => (save.inventario[id] || 0) > 0);
     if (idsDaSacola.length === 0 && espetoMontado.length === 0) {
       sairDoEspeto();
@@ -503,7 +498,9 @@ export function criarMenuDoNpc({
       })
     );
     const efeitos = descreverEfeitos(espetoMontado);
-    falar(fala || (espetoMontado.length > 0 ? 'No espeto: ' + efeitos.join(' ') + ' (' + espetoMontado.length + '/' + LIMITE_DE_INGREDIENTES + ')' : PERGUNTA_DO_ESPETO));
+    const jaComido = save.efeitosDaProximaMissao;
+    const textoDoQueJaComeu = jaComido.length > 0 ? 'Já comeu: ' + descreverEfeitos(jaComido).join(' ') + '. O espeto novo troca esses efeitos.' : PERGUNTA_DO_ESPETO;
+    falar(fala || (espetoMontado.length > 0 ? 'No espeto: ' + efeitos.join(' ') + ' (' + espetoMontado.length + '/' + LIMITE_DE_INGREDIENTES + ')' : textoDoQueJaComeu));
   }
 
   // Tocou num pedaço do espeto: tira ele

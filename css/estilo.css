@@ -913,11 +913,9 @@ html, body {
   border-color: #ffd23a;
 }
 
-/* Montar espeto (versão 0.20.55): a mão com o espeto fica à direita, então a lista vai para a
-   esquerda e o balão ocupa o topo inteiro (sem rabinho: o Cozinheiro está no fundo) */
+/* Montar espeto (versão 0.20.56): a mão com o espeto fica à esquerda e a lista à direita
+   (um pouco mais larga, para a grade); o balão ocupa o topo inteiro (sem rabinho) */
 #interfaceDoNpc.modoEspeto #listaDoNpc {
-  right: auto;
-  left: 8px;
   width: 48%;
 }
 
