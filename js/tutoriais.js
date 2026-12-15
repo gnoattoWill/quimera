@@ -90,7 +90,7 @@ export const TUTORIAIS = [
     id: 'noAr', titulo: 'Ataques no ar',
     linhas: [
       'No ar, os toques cortam e você cai bem devagar. Com facões, o 3º toque é um giro.',
-      'Deslizar para baixo no ar faz o mergulho com pancada em volta.',
+      'Deslizar para baixo no ar faz o mergulho com pancada em volta. O inimigo no ar na sua frente desce junto e quica no chão.',
       'Lançador: no chão, deslize para baixo e logo para cima. O inimigo sobe e você sobe junto.',
       'Chefes e gigantes levam o dano do lançador, mas não sobem.',
     ],

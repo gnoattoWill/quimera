@@ -67,6 +67,12 @@ const ATAQUE_AEREO = {
   duracaoDaBatida: 0.3, // segundos no chão depois da pancada (sem andar; versão 0.20.28, era 0.4)
   pausaDeImpacto: 0.09,
   tremor: 0.2,
+  // Descendo, joga para baixo o mob no ar que estiver na frente (versão 0.20.52, decisão do dono)
+  alcanceParaJogarParaBaixo: 1.6, // metros na frente (mais o raio do mob)
+  multiplicadorDoDanoAoJogar: 1, // dano na hora de jogar
+  multiplicadorDoDanoAoBater: 0.6, // dano a mais quando o mob bate no chão (e quica)
+  velocidadeDoMobJogado: 22, // metros por segundo para baixo (um pouco mais que o mergulho)
+  tremorAoJogar: 0.12,
 };
 // Atacando no ar (golpe fraco ou forte): cai no máximo a esta velocidade (bem devagar)
 // Atacando no ar o jogador cai como os mobs (versão 0.20.46, decisão do dono): sem flutuar.
@@ -205,14 +211,6 @@ function interromperCombo(combate) {
   combate.golpe = null;
   combate.temToqueGuardado = false;
   combate.sequenciaDoCombo = '';
-}
-
-// Agarrado por um chefe (versão 0.20.50): o golpe, o combo, o mergulho e o empurrão acabam
-export function soltarTudoNoAgarrao(combate) {
-  interromperCombo(combate);
-  combate.ataqueAereo = null;
-  combate.empurrao = null;
-  combate.tempoDaCambalhotaParaTras = -1;
 }
 
 // Deslizar para baixo no ar: mergulho (ataque aéreo). Devolve true se mergulhou.
@@ -514,6 +512,7 @@ function atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos
     if (estaNoArNoCombate(combate, posicao)) {
       cairRapido(combate, posicao, ATAQUE_AEREO.velocidadeDoMergulho);
       aplicarPoseDeMergulho(partes, Math.min(1, ataque.tempo / ATAQUE_AEREO.levantada), 0);
+      jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque);
       return;
     }
     ataque.tempoNoChao = 0;
@@ -526,6 +525,38 @@ function atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos
   aplicarPoseDeMergulho(partes, 0, batida);
   somarPoseAgachado(partes, 0.8 * batida);
   if (proporcao >= 1) encerrarAtaqueAereo(combate);
+}
+
+// Descendo no mergulho (versão 0.20.52, decisão do dono): o mob no ar (lançado, pulando ou
+// voando) que estiver na frente leva o golpe e desce junto, mais rápido; ao bater no chão leva o
+// dano da batida e quica (mobs.js). Chefes não têm jogarParaBaixo: não são afetados.
+function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
+  if (!alvos) return;
+  const posicao = jogador.modelo.position;
+  const frenteX = Math.sin(jogador.anguloDoCorpo);
+  const frenteZ = Math.cos(jogador.anguloDoCorpo);
+  let jogouAlguem = false;
+  let devolveVida = false;
+  for (const alvo of alvos) {
+    if (!alvo.jogarParaBaixo || alvo.podeSerAcertado === false || alvo.foiJogadoParaBaixo()) continue;
+    if (!alvo.estaNoAr() && !alvo.voando) continue;
+    if (!estaNaAlturaDoGolpe(alvo, posicao.y)) continue;
+    const distanciaX = alvo.x - posicao.x;
+    const distanciaZ = alvo.z - posicao.z;
+    const distancia = Math.hypot(distanciaX, distanciaZ);
+    if (distancia > ATAQUE_AEREO.alcanceParaJogarParaBaixo + (alvo.raio || 0)) continue;
+    const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
+    if (distancia > 0.3 && cossenoDoAngulo < Math.cos(ANGULO_DO_GOLPE)) continue;
+    const danoBase = calcularDanoAtual(ataque.arma) * medirBonusDeDano(combate);
+    aplicarDanoNoAlvo(alvo, Math.round(danoBase * ATAQUE_AEREO.multiplicadorDoDanoAoJogar), frenteX, frenteZ, FORCA_DO_GOLPE_FORTE);
+    alvo.jogarParaBaixo(ATAQUE_AEREO.velocidadeDoMobJogado, Math.round(danoBase * ATAQUE_AEREO.multiplicadorDoDanoAoBater));
+    jogouAlguem = true;
+    if (alvo.devolveVida) devolveVida = true;
+  }
+  if (!jogouAlguem) return;
+  if (devolveVida) curarJogador(combate, CURA_POR_ATAQUE);
+  combate.pausaDeImpacto = ATAQUE_AEREO.pausaDeImpacto;
+  combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremorAoJogar });
 }
 
 // Pousou do mergulho: acerta todo mundo em volta (mesmo andar)

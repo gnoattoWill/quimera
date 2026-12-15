@@ -254,8 +254,6 @@ const FICHA_DO_CACHORRO_GIGANTE = {
   regrasDasPartes: {}, // sem partes que quebram
   criarModelo: criarModeloDoCachorroGigante,
   posar: posarCachorroGigante,
-  posarAgarrao: posarAgarraoDoCachorroGigante,
-  acharPontoDoAgarrao: acharPontoDoAgarraoDoCachorroGigante,
   passosPorMetro: 1.2,
   poseInicial: { aviso: 0, bicada: 0, alturaDoPulo: 0 },
   posarAviso: posarAvisoDoCachorroGigante,
@@ -281,28 +279,3 @@ const FICHA_DO_CACHORRO_GIGANTE = {
   },
   sortearPartes: () => sortearItensDoGigante('presaDeCachorroGigante'),
 };
-
-// Agarrão (versão 0.20.51), por cima da pose normal: no preparo ergue a cabeça com a boca bem
-// aberta; agarrando, morde (boca quase fechada), levanta a cabeça e sacode de um lado para o
-// outro como cachorro com brinquedo (mais forte a cada aperto); no arremesso, joga a cabeça
-// para cima e abre a boca
-function posarAgarraoDoCachorroGigante(partes, { preparoDoAgarrao = 0, agarra = 0, aperto = 0, arremessa = 0, faseDoAgarrao = 0 }) {
-  partes.cabeca.rotation.y = 0; // (a pose normal não mexe no giro de lado)
-  partes.cabeca.rotation.z = 0;
-  if (preparoDoAgarrao === 0 && agarra === 0) return;
-  const segurando = agarra * (1 - arremessa);
-  const sacudida = Math.sin(faseDoAgarrao * 20) * (0.25 * segurando + 0.45 * aperto);
-  partes.cabeca.rotation.x += -0.35 * preparoDoAgarrao * (1 - agarra) - 0.35 * segurando - 0.6 * arremessa;
-  partes.cabeca.rotation.y = sacudida;
-  partes.cabeca.rotation.z = 0.5 * sacudida;
-  partes.mandibula.rotation.x = 0.9 * preparoDoAgarrao * (1 - agarra) + 0.15 * segurando + 0.8 * arremessa;
-  partes.corpo.rotation.x += -0.12 * segurando - 0.1 * arremessa;
-  partes.pernaDianteiraDireita.rotation.x += -0.2 * segurando; // apoia firme para puxar
-  partes.pernaDianteiraEsquerda.rotation.x += -0.2 * segurando;
-}
-
-// O jogador fica preso na boca, pendurado logo abaixo dela
-function acharPontoDoAgarraoDoCachorroGigante(partes, ponto) {
-  partes.mandibula.getWorldPosition(ponto);
-  ponto.y -= 0.2;
-}

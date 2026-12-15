@@ -14,9 +14,9 @@ import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMa
 import { criarModeloDaEma } from './ema.js';
 import { criarModeloDoTeiu, posarTeiu } from './teiu.js';
 import { criarModeloDaAveDeRapina, posarAveDeRapina } from './aveDeRapina.js';
-import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo, posarAgarraoDoCapelobo } from './capelobo.js';
+import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
-import { criarModeloDaMula, posarMula, posarAgarraoDaMula } from './mula.js';
+import { criarModeloDaMula, posarMula } from './mula.js';
 import { criarModeloDosMateriaisParaVisualizar } from './materiais.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
@@ -68,8 +68,7 @@ const MONSTROS = {
       { nome: 'No chão', valores: {} }, { nome: 'Bicada', valores: { bicada: 1 } }],
   },
   capelobo: {
-    nome: 'Capelobo', criar: criarModeloDoCapelobo,
-    posar: (partes, valores) => { posarCapelobo(partes, valores); posarAgarraoDoCapelobo(partes, valores); }, velocidadeDoPasso: 6, distancia: 2.1,
+    nome: 'Capelobo', criar: criarModeloDoCapelobo, posar: posarCapelobo, velocidadeDoPasso: 6, distancia: 2.1,
     exportar: exportarCapelobo, // tem os botões Baixar .glb e Abrir .glb
     poses: [
       { nome: 'Normal', valores: {} },
@@ -80,13 +79,10 @@ const MONSTROS = {
       { nome: 'Língua', valores: { mira: 1, lingua: 0.5 } },
       { nome: 'Puxa garra', valores: { puxaDireita: 1 } },
       { nome: 'Patada', valores: { patadaDireita: 1, puxaEsquerda: 1 } },
-      { nome: 'Vai agarrar', valores: { preparoDoAgarrao: 1 } },
-      { nome: 'Agarrando', valores: { preparoDoAgarrao: 1, agarra: 1, aperto: 0.5 } },
     ],
   },
   mula: {
-    nome: 'Mula-sem-cabeça', criar: criarModeloDaMula,
-    posar: (partes, valores) => { posarMula(partes, valores); posarAgarraoDaMula(partes, valores); }, velocidadeDoPasso: 5, distancia: 2.1,
+    nome: 'Mula-sem-cabeça', criar: criarModeloDaMula, posar: posarMula, velocidadeDoPasso: 5, distancia: 2.1,
     poses: [
       { nome: 'Normal', valores: {} },
       { nome: 'Empina', valores: { empina: 1 } },
@@ -96,8 +92,6 @@ const MONSTROS = {
       { nome: 'Bola', valores: { bola: 1 } },
       { nome: 'De costas', valores: { deCostas: 1 } },
       { nome: 'Dormindo', valores: { dorme: 1 } },
-      { nome: 'Vai agarrar', valores: { preparoDoAgarrao: 1 } },
-      { nome: 'Agarrando', valores: { preparoDoAgarrao: 1, agarra: 1, aperto: 0.5 } },
     ],
   },
 };

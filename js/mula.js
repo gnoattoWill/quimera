@@ -374,28 +374,3 @@ export function posarMula(partes, {
   partes.cauda.rotation.x = 0.15 * corrida - 0.5 * coice + 0.1 * Math.sin(tempoDoFogo * 3);
   partes.cauda.rotation.z = Math.sin(fasePasso * 0.5) * 0.25;
 }
-
-// Agarrão (versão 0.20.51), por cima da pose normal: no preparo empina com as patas da frente
-// abertas; agarrando, fica empinada e dobra as duas patas da frente em volta do jogador
-// (apertando a cada tranco); no arremesso, estica as patas com força para a frente e desce
-export function posarAgarraoDaMula(partes, { preparoDoAgarrao = 0, agarra = 0, aperto = 0, arremessa = 0 }) {
-  partes.pernaDianteiraDireita.rotation.z = 0; // (a pose normal não mexe no giro de lado)
-  partes.pernaDianteiraEsquerda.rotation.z = 0;
-  if (preparoDoAgarrao === 0 && agarra === 0) return;
-  const empinada = Math.max(preparoDoAgarrao, agarra) * (1 - 0.6 * arremessa);
-  const segurando = agarra * (1 - arremessa);
-  partes.corpo.position.y += 0.3 * empinada;
-  partes.corpo.position.z -= 0.2 * empinada;
-  partes.corpo.rotation.x += -0.7 * empinada - 0.08 * aperto;
-  for (const [perna, canela, sinal] of [
-    [partes.pernaDianteiraDireita, partes.canelaDianteiraDireita, -1],
-    [partes.pernaDianteiraEsquerda, partes.canelaDianteiraEsquerda, 1],
-  ]) {
-    perna.rotation.x += -0.6 * preparoDoAgarrao * (1 - agarra) - 0.7 * segurando - 1.2 * arremessa;
-    perna.rotation.z = sinal * (0.35 * preparoDoAgarrao * (1 - agarra) - 0.15 * segurando);
-    canela.rotation.x += -0.4 * preparoDoAgarrao * (1 - agarra) + 1.1 * segurando + 0.35 * aperto - 0.8 * arremessa;
-  }
-  // As patas de trás seguram o corpo empinado
-  partes.pernaTraseiraDireita.rotation.x += 0.5 * empinada;
-  partes.pernaTraseiraEsquerda.rotation.x += 0.5 * empinada;
-}

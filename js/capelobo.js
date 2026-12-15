@@ -502,30 +502,3 @@ export function posarCapelobo(partes, {
   partes.lingua.visible = lingua > 0.02;
   partes.lingua.scale.set(1, 1, Math.max(0.01, lingua * ALCANCE_DA_LINGUA / ESCALA_DO_CAPELOBO));
 }
-
-// Agarrão (versão 0.20.51), por cima da pose normal: no preparo abre os braços para os lados e
-// para a frente; agarrando, fecha os dois braços na frente do peito (abraço) e aperta com
-// trancos; no arremesso, ergue os braços e joga o tronco para trás
-export function posarAgarraoDoCapelobo(partes, { preparoDoAgarrao = 0, agarra = 0, aperto = 0, arremessa = 0 }) {
-  if (preparoDoAgarrao === 0 && agarra === 0) return;
-  const segurando = agarra * (1 - arremessa);
-  for (const [ombro, cotovelo, sinal] of [
-    [partes.ombroDireito, partes.cotoveloDireito, -1],
-    [partes.ombroEsquerdo, partes.cotoveloEsquerdo, 1],
-  ]) {
-    ombro.rotation.x += -1.1 * preparoDoAgarrao * (1 - agarra) - 0.7 * segurando - 0.1 * aperto - 1.6 * arremessa;
-    ombro.rotation.z += sinal * (1.0 * preparoDoAgarrao * (1 - agarra) - 0.55 * segurando - 0.2 * aperto);
-    cotovelo.rotation.x += -0.2 * preparoDoAgarrao - 1.2 * segurando - 0.3 * aperto + 0.5 * arremessa;
-  }
-  partes.tronco.rotation.x += -0.15 * preparoDoAgarrao + 0.12 * segurando + 0.08 * aperto - 0.35 * arremessa;
-  partes.cabeca.rotation.x += -0.2 * aperto; // focinho para cima a cada aperto (rosnando)
-}
-
-// O peito de quem está agarrado: entre as duas mãos
-const posicaoDaOutraMao = new THREE.Vector3();
-export function acharPontoDoAgarraoDoCapelobo(partes, ponto) {
-  partes.maoDireita.getWorldPosition(ponto);
-  partes.maoEsquerda.getWorldPosition(posicaoDaOutraMao);
-  ponto.add(posicaoDaOutraMao).multiplyScalar(0.5);
-}
-
