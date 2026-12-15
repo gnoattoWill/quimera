@@ -861,10 +861,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       // Vida zerada: desmaio
       if (combate.vida <= 0 && tempoDesmaiado < 0) comecarDesmaio();
 
-      // Pisca enquanto está no tempinho sem dano depois de um acerto
-      if (tempoDesmaiado < 0) {
-        jogador.modelo.visible = combate.tempoSemDano <= 0 || Math.floor(combate.tempoSemDano * 12) % 2 === 0;
-      }
+      // Não pisca mais depois de um acerto (versão 0.20.48, decisão do dono); o tempinho sem
+      // dano continua valendo
+      if (tempoDesmaiado < 0) jogador.modelo.visible = true;
 
       // Quanto maior o combo, mais perto a câmera (versão 0.20.16, decisão do dono)
       definirAproximacaoDoCombo(1 - APROXIMACAO_MAXIMA_DO_COMBO * Math.min(1, combate.golpesDoCombo / GOLPES_PARA_A_APROXIMACAO_MAXIMA));

@@ -74,6 +74,7 @@
   - [x] Andando no ar o personagem se joga para a frente e, pousando assim, dá uma cambalhota; agacha ao deslizar para baixo; golpes desaceleram no fim do corte; espadão corta direita→esquerda, esquerda→direita e gira (versão 0.20.45, decisão do dono; GDD 5.2, 5.2.1 e 9.2).
   - [x] Curva dos golpes mais exagerada (mais quadros no fim); o jogador cai como os mobs e quica junto com o mob no ar; o toque guardado sai no instante do acerto, sem espera (versão 0.20.46, decisão do dono; GDD 5.2.1 e 9.2).
   - [x] Sem tremedeira no pulo: a pose no ar fica parada, sem braços sacudindo nem pernas pedalando (versão 0.20.47, decisão do dono; GDD 5.2.1).
+  - [x] Pulo e agachada bem exagerados, cabeça parada no ar, sem piscar ao levar dano e cambalhota para trás quando é jogado longe (versão 0.20.48, decisão do dono; GDD 5.2.1 e dano no jogador).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

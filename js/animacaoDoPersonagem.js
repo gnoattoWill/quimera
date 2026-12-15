@@ -598,23 +598,41 @@ export function aplicarPosePuloDaParede(partes, tempo, peso = 1) {
   misturarQuadril(partes, entre(-0.12, 0), peso);
 }
 
-// No ar (pulo ou queda de beirada): braços abertos se equilibrando, uma perna à frente e a
-// outra atrás. Pose parada: a tremedeira (braços sacudindo e pernas pedalando) saiu na
-// versão 0.20.47, decisão do dono. (tempo fica para quem chama; não é mais usado aqui.)
-export function aplicarPoseNoAr(partes, tempo, peso = 1) {
+// No ar (pulo ou queda de beirada). Versão 0.20.48 (decisão do dono): poses bem exageradas,
+// para serem notadas, e nada balançando (nem a cabeça, nem o quadril da corrida):
+// - subindo (subida = 1): estica o corpo todo, braços bem para cima, uma perna encolhida no peito
+//   e a outra esticada para baixo, olhando para cima;
+// - caindo (subida = 0): braços bem abertos para os lados e para cima, as duas pernas encolhidas
+//   à frente, prontas para o pouso, olhando para o chão.
+// (tempo fica para quem chama; não é mais usado aqui.)
+export function aplicarPoseNoAr(partes, tempo, peso = 1, subida = 0) {
   if (!partes || peso <= 0) return;
-  misturar(partes.ombroDireito.rotation, 'x', -0.5, peso);
-  misturar(partes.ombroEsquerdo.rotation, 'x', -0.5, peso);
-  misturar(partes.ombroDireito.rotation, 'z', -1.9, peso);
-  misturar(partes.ombroEsquerdo.rotation, 'z', 1.9, peso);
-  misturar(partes.cotoveloDireito.rotation, 'x', -0.5, peso);
-  misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.5, peso);
-  misturar(partes.pernaDireita.rotation, 'x', -0.6, peso);
-  misturar(partes.pernaEsquerda.rotation, 'x', -0.15, peso);
-  misturar(partes.joelhoDireito.rotation, 'x', 0.95, peso);
-  misturar(partes.joelhoEsquerdo.rotation, 'x', 0.7, peso);
-  misturar(partes.tronco.rotation, 'x', 0.05, peso);
-  misturar(partes.cabeca.rotation, 'x', 0.2, peso); // olha para o chão
+  const entre = (caindo, subindo) => caindo + (subindo - caindo) * subida;
+  // Tira o que sobra da corrida (o quique e a torção do quadril, a cabeça balançando)
+  misturar(partes.quadril.position, 'y', ALTURA_DO_QUADRIL, peso);
+  misturar(partes.quadril.position, 'x', 0, peso);
+  misturar(partes.quadril.rotation, 'x', 0, peso);
+  misturar(partes.quadril.rotation, 'y', 0, peso);
+  misturar(partes.quadril.rotation, 'z', 0, peso);
+  for (const eixo of ['x', 'y', 'z']) misturar(partes.quadril.scale, eixo, 1, peso);
+  misturar(partes.tronco.rotation, 'x', entre(0.15, -0.25), peso); // subindo arqueia para trás
+  misturar(partes.tronco.rotation, 'y', 0, peso);
+  misturar(partes.tronco.rotation, 'z', 0, peso);
+  misturar(partes.cabeca.rotation, 'x', entre(0.35, -0.4), peso);
+  misturar(partes.cabeca.rotation, 'y', 0, peso);
+  misturar(partes.cabeca.rotation, 'z', 0, peso);
+  misturar(partes.ombroDireito.rotation, 'x', entre(-0.7, -2.9), peso);
+  misturar(partes.ombroEsquerdo.rotation, 'x', entre(-0.7, -2.7), peso);
+  misturar(partes.ombroDireito.rotation, 'z', entre(-2.3, -0.35), peso);
+  misturar(partes.ombroEsquerdo.rotation, 'z', entre(2.3, 0.35), peso);
+  misturar(partes.cotoveloDireito.rotation, 'x', entre(-0.45, -0.2), peso);
+  misturar(partes.cotoveloEsquerdo.rotation, 'x', entre(-0.45, -0.2), peso);
+  misturar(partes.pernaDireita.rotation, 'x', entre(-1.0, -1.45), peso);
+  misturar(partes.pernaEsquerda.rotation, 'x', entre(-0.8, 0.25), peso);
+  misturar(partes.joelhoDireito.rotation, 'x', entre(1.6, 2.0), peso);
+  misturar(partes.joelhoEsquerdo.rotation, 'x', entre(1.4, 0.25), peso);
+  misturar(partes.tornozeloDireito.rotation, 'x', 0, peso);
+  misturar(partes.tornozeloEsquerdo.rotation, 'x', entre(0, 0.5), peso); // ponta do pé para baixo
 }
 
 // Se jogando no ar (versão 0.20.45, decisão do dono): andando no ar, o corpo inteiro tomba para
@@ -639,12 +657,14 @@ export function aplicarPoseSeJogando(partes, tempo, peso = 1) {
 
 // Cambalhota ao pousar (versão 0.20.45, decisão do dono): encolhido, o corpo dá uma volta
 // inteira para a frente rente ao chão. progresso: 0 a 1 durante a cambalhota.
-export function aplicarPoseDeCambalhota(partes, progresso) {
+// sentido: 1 = para a frente, -1 = para trás (jogado longe, versão 0.20.48); rebaixar: metros
+// que o quadril desce (rente ao chão; no ar, 0).
+export function aplicarPoseDeCambalhota(partes, progresso, sentido = 1, rebaixar = 0.3) {
   if (!partes) return;
   const giro = progresso * progresso * (3 - 2 * progresso);
   const encolhido = Math.min(1, Math.sin(Math.PI * progresso) * 1.8); // encolhe logo e solta no fim
-  partes.quadril.rotation.x += Math.PI * 2 * giro;
-  partes.quadril.position.y -= 0.3 * encolhido; // rente ao chão enquanto rola
+  partes.quadril.rotation.x += Math.PI * 2 * giro * sentido;
+  partes.quadril.position.y -= rebaixar * encolhido;
   misturar(partes.tronco.rotation, 'x', 0.8, encolhido);
   misturar(partes.tronco.rotation, 'y', 0, encolhido);
   misturar(partes.cabeca.rotation, 'x', 0.6, encolhido); // queixo no peito
