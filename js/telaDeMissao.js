@@ -48,13 +48,13 @@ import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import {
   tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DO_FIM_DA_MISSAO, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
-import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR, prenderNaPosicao } from './terreno.js';
+import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
 import { TESTE_DO_MAPA, naoTemObjetivo } from './missoes.js';
 import { criarMinimapa, METROS_VISIVEIS_NO_MINIMAPA } from './minimapa.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
-  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador, soltarTudoNoAgarrao,
+  criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
   tentarPular, tentarMergulho, registrarAcertoNoCombo, zerarCombo, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, tentarLancador,
@@ -240,28 +240,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
     },
     tremerCamera,
-    // Agarrão dos chefes (versão 0.20.50): o chefe segura o jogador (a tela para o movimento e
-    // os golpes dele) e solta para arremessar. agarrarJogador devolve false se não deu.
-    agarrarJogador() {
-      if (tempoDesmaiado >= 0 || tempoDaContagemDoFim > 0 || agarrao.estaAgarrado) return false;
-      agarrao.estaAgarrado = true;
-      largarDaParede(jogador, combate); // escalando: sai da parede
-      soltarTudoNoAgarrao(combate);
-      return true;
-    },
-    // anguloParaOlhar: o jogador fica virado para o chefe (versão 0.20.51)
-    segurarJogador(x, y, z, anguloParaOlhar) {
-      agarrao.x = x;
-      agarrao.y = y;
-      agarrao.z = z;
-      agarrao.angulo = anguloParaOlhar;
-    },
-    soltarJogador() {
-      agarrao.estaAgarrado = false;
+    // Mob jogado para baixo pelo mergulho batendo no chão (versão 0.20.52): a mesma poeira
+    mostrarImpactoNoChao(x, y, z) {
+      ondasDeImpacto.emitir(x, y, z);
     },
   };
-  // Onde o chefe está segurando o jogador (reaproveitado)
-  const agarrao = { estaAgarrado: false, x: 0, y: 0, z: 0, angulo: undefined };
 
   // Nada cai no chão (decisão do dono): cada item vai para a coleta na hora e o personagem
   // mostra o item (um de cada tipo, com a quantidade: "+2 Sucata"). O jogo pausa enquanto isso.
@@ -538,7 +521,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.golpe = null;
     combate.temToqueGuardado = false;
     combate.empurrao = null;
-    agarrao.estaAgarrado = false;
     combate.ataqueAereo = null;
     zerarCombo(combate);
     chefeEnquadrado = null;
@@ -757,7 +739,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       tempoDoAvisoDeVitoria = 0;
       tempoDaContagemDoFim = 0;
       tempoDesmaiado = -1;
-      agarrao.estaAgarrado = false;
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
       mostrarObjetivo();
@@ -836,16 +817,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
 
       if (tempoDesmaiado >= 0) {
-        agarrao.estaAgarrado = false;
         if (atualizarDesmaio(segundosDoQuadro)) return;
-      } else if (agarrao.estaAgarrado) {
-        // Agarrado por um chefe: fica onde a mão dele está, se debatendo
-        const posicao = jogador.modelo.position;
-        posicao.set(agarrao.x || posicao.x, agarrao.y || posicao.y, agarrao.z || posicao.z);
-        prenderNaPosicao(posicao);
-        if (agarrao.angulo !== undefined) { jogador.anguloDoCorpo = agarrao.angulo; jogador.modelo.rotation.y = agarrao.angulo; }
-        animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, 1);
-        animarNoAr(jogador, segundosDesdeUltimoQuadro, 1, combate);
       } else {
         // Escalando, quem move o corpo é a escalada (escalada.js). Senão: durante o empurrão,
         // o joystick espera; golpeando, fica parado. Com um alvo perto, fica de frente para ele.
@@ -926,7 +898,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
     // Gestos da missão (sempre modo de ataque, GDD 5.2)
     aoTocar() {
-      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando() || agarrao.estaAgarrado) return;
+      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       tentarAtacar(combate, jogador);
     },
     // Deslizar (decisão do dono): para cima pula (só no chão); para baixo mergulha (só no ar).
@@ -934,7 +906,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // o deslize para cima vira o lançador no lugar do pulo. Voltar ao HUB agora é só pela
     // barra do menu (versão 0.20.35). Segurar não faz nada (versão 0.20.44).
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
-      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando() || agarrao.estaAgarrado) return;
+      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
       const agora = performance.now();
       if (nomeDaDirecao === 'cima') {
         const vemDeUmDeslizeParaBaixo = agora - momentoDoDeslizeParaBaixoNoChao <= JANELA_DO_LANCADOR * 1000;
