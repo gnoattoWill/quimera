@@ -24,10 +24,15 @@ export const DEGRAU_MAXIMO = 0.45;
 // Altura do corpo: um sólido entre o degrau e esta altura bloqueia o passo; a cabeça bate aqui
 export const ALTURA_DO_CORPO = 1.6;
 // Queda das beiradas: aceleração para baixo (m/s²) e o maior intervalo entre dois quadros
-const GRAVIDADE = 14; // decisão do dono: queda mais lenta (era 25)
+// Versão 0.20.49 (decisão do dono): de volta a 25, para o personagem e os mobs caírem mais rápido
+// (era 14 desde a queda mais lenta). Os pulos foram acelerados junto (×1,34) para subirem a mesma altura.
+export const GRAVIDADE = 25;
 const MAIOR_INTERVALO_DA_QUEDA = 0.1;
 // Diferença de altura a partir da qual um golpe não alcança (um em cima da plataforma, outro embaixo)
 export const DIFERENCA_DE_ALTURA_PARA_ACERTAR = 1.3;
+// Chefes (versão 0.20.49, decisão do dono): o golpe pega do pé até esta altura acima da cabeça
+// do alcance normal, para dar para acertá-los pulando
+export const ALTURA_A_MAIS_PARA_ACERTAR_CHEFES = 2.2;
 // Na água rasa, cada passo anda só esta fração
 const RAPIDEZ_NA_AGUA_RASA = 0.75;
 // Caminhos: quantos quadradinhos à frente o chefe tenta mirar direto (se o caminho reto estiver livre)

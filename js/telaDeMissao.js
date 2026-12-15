@@ -280,8 +280,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           mostrarNumeroDoCombo(mob, ALTURA_DO_NUMERO_NO_MOB);
           espirrarSangue(mob, ALTURA_DO_NUMERO_NO_MOB);
         };
+        // A caçada conta só os mobs do tipo pedido (idDaMiniatura da missão: 'seriema'...)
         mob.aoMorrer = () => {
-          if (missao.tipo === 'cacada') avancarMissao();
+          if (missao.tipo === 'cacada' && mob.idDoTipo === missao.idDaMiniatura) avancarMissao();
         };
       }
       // Pontos de coleta: o material vai direto para a coleta (com a animação de mostrar)

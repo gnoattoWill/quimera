@@ -258,7 +258,14 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const [[inicioX, inicioZ, inicioY]] = pontosDoTipo('inicio');
   // Mob do bioma: o tipo de ponto de mob que o mapa aceita (seriema, cachorro-do-mato...)
   const tipoDoMob = bioma.pontos.find((tipo) => PONTOS_DE_JOGO[tipo].ehMob) || 'seriema';
-  const mobsDoMapa = criarMobsDoMapa(cena, pontosDoTipo(tipoDoMob), OPCOES_DOS_MAPAS, original.temChefe === false ? 0 : QUANTIDADE_DE_MOBS_PARA_INVOCAR, tipoDoMob);
+  // Os outros mobs do bioma (versão 0.20.49: ema e gavião; teiú e carcará). Cópia do editor feita
+  // antes deles existirem (sem nenhum): usa os do desenho original.
+  const outrosMobs = bioma.pontos.filter((tipo) => PONTOS_DE_JOGO[tipo].ehOutroMob).map((tipo) => {
+    const daCopia = pontos.filter(([tipoDoPonto]) => tipoDoPonto === tipo);
+    const lugares = daCopia.length > 0 ? daCopia : original.pontos.filter(([tipoDoPonto]) => tipoDoPonto === tipo);
+    return { tipoDoMob: tipo, posicoes: lugares.map(colocarPonto) };
+  });
+  const mobsDoMapa = criarMobsDoMapa(cena, pontosDoTipo(tipoDoMob), OPCOES_DOS_MAPAS, original.temChefe === false ? 0 : QUANTIDADE_DE_MOBS_PARA_INVOCAR, tipoDoMob, outrosMobs);
   // Árvores e mandacarus (arvores.js). Mapa editado no celular antes das árvores existirem (sem
   // nenhuma): usa as do desenho original, para elas aparecerem do mesmo jeito.
   const ehArvore = ([tipo]) => tipo === 'arvore' || tipo === 'mandacaru';

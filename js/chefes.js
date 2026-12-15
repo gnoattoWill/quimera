@@ -26,7 +26,7 @@
 import * as THREE from 'three';
 import { criarModeloDoCapelobo, posarCapelobo, ALCANCE_DA_LINGUA } from './capelobo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
-import { obterAlturaDoChao, acharDirecaoDoCaminho } from './terreno.js';
+import { obterAlturaDoChao, acharDirecaoDoCaminho, ALTURA_A_MAIS_PARA_ACERTAR_CHEFES } from './terreno.js';
 import { criarCorpo } from './corpos.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 import {
@@ -206,6 +206,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     x,
     z,
     raio: regras.raio,
+    alturaAMaisDoAlvo: ALTURA_A_MAIS_PARA_ACERTAR_CHEFES, // dá para acertar pulando (versão 0.20.49)
     alturaDoNumero: regras.alturaDoNumero,
     vidaMaxima: regras.vidaMaxima,
     vida: regras.vidaMaxima,

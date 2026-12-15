@@ -137,7 +137,9 @@ export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
     }
     if (mostraTudo || missao.tipo === 'cacada') {
       for (const mob of estado.mobs) {
-        if (mob.podeSerAcertado && mob.modelo.visible) desenharPonto(mob.x, mob.z, missao.tipo === 'cacada' ? raioDoAlvo : raioDoPonto, COR_DO_MOB);
+        // Na caçada, só os mobs do tipo pedido são alvo (versão 0.20.49: há mais de um tipo por mapa)
+        const ehAlvo = missao.tipo === 'cacada' && mob.idDoTipo === missao.idDaMiniatura;
+        if (mob.podeSerAcertado && mob.modelo.visible && (ehAlvo || mostraTudo)) desenharPonto(mob.x, mob.z, ehAlvo ? raioDoAlvo : raioDoPonto, COR_DO_MOB);
       }
     }
     if (mostraTudo || missao.tipo === 'chefe') {
