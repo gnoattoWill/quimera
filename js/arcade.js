@@ -1,37 +1,19 @@
 // Modo Arcade (versão 0.20.58, decisão do dono; GDD 8.1): ajudantes das ondas.
 // A tela de missão (telaDeMissao.js) cuida do estado da fase (qual onda, quantos faltam, quando
-// o chefe entra); aqui ficam as contas: onde o jogador começa, quais mobs vêm em cada onda e onde
-// cada um aparece.
+// o chefe entra); aqui ficam as contas: quais mobs vêm em cada onda e onde cada um aparece.
+// A arena redonda é o mapaDaArena.js (versão 0.20.60).
 
 import { obterAlturaDoChao, medirChaoNoCaminhoReto } from './terreno.js';
 
-export const DISTANCIA_DO_INICIO_ATE_O_CHEFE = 7; // metros: o jogador começa perto do covil
 // Ritmo (versão 0.20.59, decisão do dono: nasciam e atacavam rápido demais)
 export const RAIO_DE_ONDE_OS_MOBS_NASCEM = 9; // metros em volta do jogador (era 7)
 export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois que a harpia solta o jogador (era 1,2)
-export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos de folga entre uma onda e a próxima (era 3)
+// Intervalo com contador (versão 0.20.60, decisão do dono): 10 s para pegar a carne dos corpos
+export const TEMPO_ENTRE_AS_ONDAS = 10; // segundos entre uma onda e a próxima (era 5; antes 3)
 export const TEMPO_PARADO_AO_APARECER = 1.5; // segundos olhando para o jogador antes de ir atrás dele
 export const ATRASO_DO_ATAQUE_NO_ARCADE = 1; // segundos perto do jogador antes de cada ataque
 const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 7, 5.5, 4, 2.5];
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
-
-// Onde o jogador começa: no covil do chefe, a alguns metros dele, do lado do começo normal do mapa
-// (que é sempre um lugar aberto). Escreve x e z em "saida".
-export function calcularInicioNoCovil(casaDoChefe, posicaoInicialDoMapa, saida) {
-  const paraOInicioX = posicaoInicialDoMapa.x - casaDoChefe.x;
-  const paraOInicioZ = posicaoInicialDoMapa.z - casaDoChefe.z;
-  const distancia = Math.hypot(paraOInicioX, paraOInicioZ) || 1;
-  const passo = Math.min(DISTANCIA_DO_INICIO_ATE_O_CHEFE, distancia);
-  saida.x = casaDoChefe.x + (paraOInicioX / distancia) * passo;
-  saida.z = casaDoChefe.z + (paraOInicioZ / distancia) * passo;
-  // Com o caminho até o chefe bloqueado (parede, água funda), fica no começo normal
-  const alturaDoChefe = obterAlturaDoChao(casaDoChefe.x, casaDoChefe.z);
-  if (medirChaoNoCaminhoReto(casaDoChefe.x, casaDoChefe.z, alturaDoChefe, saida.x, saida.z) === null) {
-    saida.x = posicaoInicialDoMapa.x;
-    saida.z = posicaoInicialDoMapa.z;
-  }
-  return saida;
-}
 
 // Os mobs guardados que vêm na onda: os do mapa (os que deixam corpo com carne), alternando os
 // tipos (seriema, ema, gavião...) para a onda ficar variada. Faltando, usa os guardados extras.
