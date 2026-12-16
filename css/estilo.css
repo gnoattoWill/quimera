@@ -1443,6 +1443,11 @@ html, body {
 .cartaoDaMissao.completa {
   border-color: #f0c070;
 }
+/* Fase do arcade ainda trancada (versão 0.20.58): mais escura, sem reagir ao toque */
+.cartaoDaMissao.trancada {
+  filter: brightness(0.4) grayscale(0.6);
+  cursor: default;
+}
 .iconeDaMissao {
   flex: none;
   width: 64px;

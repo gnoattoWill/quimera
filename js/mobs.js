@@ -293,8 +293,9 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
   }
 
   // Um chefe chama um mob guardado para o lugar (x, z). Devolve false se não houver nenhum livre.
+  // Só os extras (reaparece = false): no arcade os mobs do mapa também ficam guardados, esperando as ondas
   function invocarMob(x, z, y = 0) {
-    const mob = mobs.find((mobDaLista) => mobDaLista.estado === estadoGuardado);
+    const mob = mobs.find((mobDaLista) => mobDaLista.estado === estadoGuardado && !mobDaLista.reaparece);
     if (!mob) return false;
     colocarMobEmCasa(mob, x, z, y);
     mudarDeEstado(mob, estadoPerseguindo);
@@ -306,7 +307,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
     for (const mob of mobs) {
       mob.corpo.esvaziar();
       if (mob.reaparece) {
-        colocarMobEmCasa(mob, mob.casa.x, mob.casa.z, mob.casa.y);
+        colocarMobEmCasa(mob, mob.casaDoMapa.x, mob.casaDoMapa.z, mob.casaDoMapa.y);
         mudarDeEstado(mob, mob.regras.voa ? estadoVoandoPatrulhando : estadoPatrulhando);
       } else {
         guardarMob(mob);
@@ -314,7 +315,23 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
     }
   }
 
-  return { mobs, atualizar, invocarMob, reiniciar };
+  // Arcade (versão 0.20.58): todos os mobs do mapa somem; as ondas chamam um por um
+  function guardarTodos() {
+    for (const mob of mobs) {
+      mob.corpo.esvaziar();
+      guardarMob(mob);
+    }
+  }
+
+  // Arcade: traz um mob guardado para (x, z), já correndo (ou voando) atrás do jogador
+  function chamarMob(mob, x, z, y = 0) {
+    colocarMobEmCasa(mob, x, z, y);
+    mudarDeEstado(mob, mob.voando ? estadoVoandoPerseguindo : estadoPerseguindo);
+  }
+
+  const estaGuardado = (mob) => mob.estado === estadoGuardado;
+
+  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, chamarMob, estaGuardado };
 }
 
 function criarMob(idDoTipo, x, z, y, opcoes) {
@@ -336,6 +353,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     regras,
     posarModelo: tipo.posar,
     casa: { x, z, y: modelo.position.y },
+    casaDoMapa: { x, z, y: modelo.position.y }, // o lugar dele no mapa (o arcade muda a casa)
     x,
     z,
     raio: regras.raio,

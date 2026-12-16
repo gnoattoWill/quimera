@@ -208,7 +208,9 @@ export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'escalada', '
 export const TUTORIAIS_DO_FIM_DA_MISSAO = ['fimDaMissao'];
 // Depois de voltar da primeira missão: missões novas (quando a ★★ é liberada), os NPCs (cada um
 // só quando o NPC dele já apareceu) e a Exploração (depois da primeira missão cumprida). telaDoHub.js
-export const TUTORIAIS_DEPOIS_DE_VOLTAR = ['missoesLiberadas', 'bau', 'explorar', 'cozinheiro', 'ferreiro'];
+// Versão 0.20.58: 'missoesLiberadas' e 'explorar' saíram da lista (o Quadro mostra só o Arcade;
+// os botões que eles pediam para tocar estão escondidos)
+export const TUTORIAIS_DEPOIS_DE_VOLTAR = ['bau', 'cozinheiro', 'ferreiro'];
 
 export const VEZES_PARA_O_TUTORIAL = 3;
 const TEMPO_DO_FEITO = 700; // ms mostrando "Feito!" antes de sumir
