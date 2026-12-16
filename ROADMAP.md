@@ -84,6 +84,7 @@
   - [x] Restaurante vira churrasco: churrasqueira na barraca do Cozinheiro (sem mesa), "Montar espeto" com a mão segurando o espeto à direita e os ingredientes à esquerda (pedaço aparece assado; tocar no pedaço tira), e cutscene de comer o espeto todo de uma vez com toca aqui no Cozinheiro (versão 0.20.55, decisão do dono; GDD 7.1, 10.2).
   - [x] Espeto: mão à esquerda e opções à direita; cutscene sempre em terceira pessoa da cintura para cima (só o personagem comendo, depois toca aqui esticado com os dois afastados); dá para comer de novo e o espeto novo substitui os efeitos (versão 0.20.56, decisão do dono; GDD 7.1, 10.2).
   - [x] Espeto em terceira pessoa: o personagem anda até o Cozinheiro e a câmera mostra a mão segurando o espeto (pedaços maiores); ao comer, a câmera gira para a frente dele, que puxa o espeto pela boca e come tudo de uma vez; depois o toca aqui, e no fim ele volta andando ao meio do lugar (versão 0.20.57, decisão do dono; GDD 7.1, 7.2).
+  - [x] Modo Arcade: o Quadro mostra só uma lista de fases, uma por chefe (Seriema gigante → Cachorro-do-mato gigante → Capelobo → Mula-sem-cabeça); cada fase tem 3 ondas de mobs do bioma (3, 4 e 5) no covil do chefe e depois o chefe; fases trancadas aparecem mais escuras; Missões e Exploração escondidas (versão 0.20.58, decisão do dono; GDD 8.2).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

@@ -225,6 +225,13 @@ function medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ, alturaDoC
   return alturaAnterior;
 }
 
+// Dá para ir andando em linha reta de (deX, deZ) até (ateX, ateZ)? Devolve a altura do chão no
+// fim, ou null se houver parede, degrau alto ou água funda no meio (arcade: onde nascem os mobs)
+export function medirChaoNoCaminhoReto(deX, deZ, alturaDoComeco, ateX, ateZ) {
+  if (!gradeAtual) return alturaDoComeco;
+  return medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ);
+}
+
 // Segue a altura do chão e não deixa subir degraus altos, atravessar o lado dos blocos nem
 // entrar na água funda (desliza ao longo da beirada). Saindo de uma beirada, o corpo cai com
 // gravidade até o chão de baixo; subindo no ar, para ao bater a cabeça.

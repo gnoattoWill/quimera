@@ -91,3 +91,20 @@ export function estaLiberada(indiceDaDificuldade, missoesCompletas) {
     && anterior.missoes.length > 0
     && contarQuantasFaltamParaLiberar(anterior, missoesCompletas) === 0;
 }
+
+// Arcade (versão 0.20.58, decisão do dono): no Quadro só aparece esta lista (Missões e Exploração
+// ficaram escondidas). Uma fase por chefe, da mais fácil para a mais difícil. Cada fase: 3 ondas
+// de mobs do bioma (3, 4 e 5 mobs) em volta do jogador, no covil do chefe, e depois o chefe.
+// A primeira fase está sempre liberada; cada fase vencida libera a próxima. Recompensas iguais às
+// das missões (carne e partes do chefe batendo nos corpos; a comida do Cozinheiro vale).
+export const ARCADES = [
+  { id: 'arcadeSeriemaGigante', tipo: 'arcade', nome: 'Seriema gigante', idDoMapa: 'cerrado', idDoChefe: 'seriemaGigante', idDaMiniatura: 'seriema', bioma: 'Cerrado', ondas: [3, 4, 5], quantidade: 1, nomeDoAlvo: 'Seriema gigante' },
+  { id: 'arcadeCachorroGigante', tipo: 'arcade', nome: 'Cachorro-do-mato gigante', idDoMapa: 'caatinga', idDoChefe: 'cachorroGigante', idDaMiniatura: 'cachorroDoMato', bioma: 'Caatinga', ondas: [3, 4, 5], quantidade: 1, nomeDoAlvo: 'Cachorro gigante' },
+  { id: 'arcadeCapelobo', tipo: 'arcade', nome: 'Capelobo', idDoMapa: 'cerrado', idDoChefe: 'capelobo', bioma: 'Cerrado', ondas: [3, 4, 5], quantidade: 1, nomeDoAlvo: 'Capelobo' },
+  { id: 'arcadeMula', tipo: 'arcade', nome: 'Mula-sem-cabeça', idDoMapa: 'caatinga', idDoChefe: 'mula', bioma: 'Caatinga', ondas: [3, 4, 5], quantidade: 1, nomeDoAlvo: 'Mula-sem-cabeça' },
+];
+
+// A fase do arcade está liberada? A primeira sempre; as outras, depois de vencer a anterior.
+export function estaLiberadoNoArcade(indiceDaFase, missoesCompletas) {
+  return indiceDaFase === 0 || missoesCompletas.includes(ARCADES[indiceDaFase - 1].id);
+}

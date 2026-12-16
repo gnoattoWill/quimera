@@ -19,7 +19,7 @@ import {
   descreverArma,
 } from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, EXPLORACOES, escreverEstrelas, estaLiberada } from './missoes.js';
+import { DIFICULDADES, EXPLORACOES, ARCADES, escreverEstrelas, estaLiberada, estaLiberadoNoArcade } from './missoes.js';
 import { registrarAcaoDoTutorial } from './tutoriais.js';
 
 const LETRAS_POR_SEGUNDO = 38;
@@ -519,16 +519,29 @@ export function criarMenuDoNpc({
 
   // ---------- Quadro de missões (GDD 8) ----------
 
-  // O quadro (versão 0.20.2, decisão do dono): a pasta "Missões" (versão 0.20.40, decisão do dono:
-  // as pastas de estrelas ficam DENTRO dela) e a pasta da Exploração (versão 0.20.9). A pasta
-  // Tutoriais saiu na versão 0.20.40. A lista é refeita toda vez (o save muda).
+  // O quadro (versão 0.20.58, decisão do dono): mostra direto a lista do Arcade, uma fase por
+  // chefe. As fases ainda trancadas aparecem mais escuras e não abrem. As pastas Missões e
+  // Exploração ficaram escondidas (o código delas continua aqui, para voltar se o dono quiser).
+  // A lista é refeita toda vez (o save muda).
   function mostrarQuadro() {
+    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
+    const botoes = ARCADES.map((fase, indice) => {
+      const estaTrancada = !estaLiberadoNoArcade(indice, missoesCompletas);
+      return criarCartaoDaMissao(fase, { estrelas: 0, bioma: fase.bioma }, missoesCompletas.includes(fase.id), estaTrancada);
+    });
+    // O quadro abre direto aqui: o último botão fecha o menu
+    botoes.push(dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu));
+    listaDoNpc.replaceChildren(...botoes);
+    falar('Arcade: 3 ondas de inimigos e o chefe. Vença uma fase para liberar a próxima.');
+  }
+
+  // Botões antigos do quadro (escondidos desde a versão 0.20.58): Missões e Exploração
+  function mostrarQuadroDeMissoes() {
     const botoes = [
       criarBotao('Missões', mostrarPastaDasMissoes),
       // Exploração (versão 0.20.9): pasta sempre aberta, sem estrelas
       criarBotao('Exploração', mostrarPastaDeExploracao),
-      // O quadro abre direto aqui: o último botão fecha o menu
-      dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu),
+      criarBotao('Voltar', mostrarQuadro),
     ];
     listaDoNpc.replaceChildren(...botoes);
     falar(dados.titulo || PERGUNTA_DA_MISSAO);
@@ -544,7 +557,7 @@ export function criarMenuDoNpc({
       if (dificuldade.missoes.length === 0 || !estaLiberada(indice, missoesCompletas)) return;
       botoes.push(criarBotao('Missões ' + escreverEstrelas(dificuldade.estrelas), () => mostrarPastaDeMissoes(indice)));
     });
-    botoes.push(criarBotao('Voltar', mostrarQuadro));
+    botoes.push(criarBotao('Voltar', mostrarQuadroDeMissoes));
     listaDoNpc.replaceChildren(...botoes);
     falar('Missões: escolha a dificuldade.');
   }
@@ -564,16 +577,17 @@ export function criarMenuDoNpc({
   function mostrarPastaDeExploracao() {
     registrarAcaoDoTutorial('abrirExploracao');
     const botoes = EXPLORACOES.map((missao) => criarCartaoDaMissao(missao, { estrelas: 0, bioma: missao.bioma }, false));
-    botoes.push(criarBotao('Voltar', mostrarQuadro));
+    botoes.push(criarBotao('Voltar', mostrarQuadroDeMissoes));
     listaDoNpc.replaceChildren(...botoes);
     falar('Exploração: ande livre pelo mapa e volte quando quiser.');
   }
 
-  // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e o lugar
-  function criarCartaoDaMissao(missao, dificuldade, estaCompleta) {
+  // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e o lugar.
+  // estaTrancada (arcade): mais escuro, com cadeado, e o toque não faz nada
+  function criarCartaoDaMissao(missao, dificuldade, estaCompleta, estaTrancada = false) {
     const cartao = document.createElement('button');
     cartao.type = 'button';
-    cartao.className = 'cartaoDaMissao' + (estaCompleta ? ' completa' : '');
+    cartao.className = 'cartaoDaMissao' + (estaCompleta ? ' completa' : '') + (estaTrancada ? ' trancada' : '');
     const idDaMiniatura = missao.idDaMiniatura || missao.idDoChefe;
     const imagem = missao.armaDaMiniatura ? obterMiniaturaDaArma(missao.armaDaMiniatura)
       : idDaMiniatura ? obterMiniaturaDoItem(idDaMiniatura) : null;
@@ -592,10 +606,12 @@ export function criarMenuDoNpc({
     nome.textContent = (estaCompleta ? '✓ ' : '') + missao.nome;
     const lugar = document.createElement('span');
     lugar.className = 'lugarDaMissao';
-    lugar.textContent = (dificuldade.estrelas ? escreverEstrelas(dificuldade.estrelas) + ' ' : '') + (missao.bioma || dificuldade.bioma);
+    lugar.textContent = estaTrancada ? '🔒 Vença a fase anterior'
+      : (dificuldade.estrelas ? escreverEstrelas(dificuldade.estrelas) + ' ' : '') + (missao.bioma || dificuldade.bioma);
     textos.append(nome, lugar);
     cartao.append(icone, textos);
-    cartao.addEventListener('click', () => entrarNaMissao(missao));
+    if (estaTrancada) cartao.setAttribute('aria-disabled', 'true');
+    else cartao.addEventListener('click', () => entrarNaMissao(missao));
     return cartao;
   }
 

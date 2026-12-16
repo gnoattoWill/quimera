@@ -363,7 +363,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **O chefe só aparece na missão de chefe** (versão 0.20.2, decisão do dono): nas missões de caçada e coleta ele fica escondido e parado (nem a mira trava nele). Cada mapa tem o chefe do bioma e o **gigante do mob** (versão 0.20.6), a missão de chefe mostra só o dela (`idDoChefe`); a exploração mostra os dois (versão 0.20.10: o gigante fica no ponto de mob mais longe do chefe do bioma e do início). Mobs e pontos de coleta aparecem sempre. No **Testar** do editor o chefe aparece.
 - Pode haver **mais de um chefe** no mapa, mas a missão só termina quando o objetivo for cumprido.
 - **Fim da missão:** ao cumprir o objetivo, aparece uma **contagem regressiva de 15 segundos** na tela ("Voltando ao HUB em 15", embaixo do aviso de vitória) e o jogador volta ao HUB sozinho, trazido pela harpia até o **Poleiro da harpia**, **guardando a coleta**. Junto aparece um botão grande **Voltar ao HUB** embaixo da tela, no meio, para voltar na hora sem esperar. Durante a contagem ele ainda pode coletar itens e **não leva mais dano** [PROPOSTA].
-- **Quadro de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra a pasta **Missões**, a pasta **Exploração** (ver abaixo) e, embaixo, **Sair**. Dentro de **Missões** (versão 0.20.40, decisão do dono: antes ficavam soltas no Quadro) fica **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono), e **Voltar**; o Voltar de dentro de uma pasta de estrelas volta para **Missões**. A pasta **Tutoriais** saiu na versão 0.20.40 (ver 8.1). O botão **Editor de mapa** saiu do Quadro na versão 0.20.35 (decisão do dono): o editor ficou escondido, ver 13.
+- **Modo Arcade** (versão 0.20.58, decisão do dono): agora o **Quadro de missões mostra só a lista do Arcade**; os botões **Missões** e **Exploração** ficaram **escondidos** (o código continua no jogo, para voltar se o dono quiser). Detalhes em **8.2**.
+- **Quadro (até a versão 0.20.57) de missões** (no Poleiro da harpia): **separado em pastas** (versão 0.20.2, decisão do dono; antes era um cartão por missão sem pastas). Mostra a pasta **Missões**, a pasta **Exploração** (ver abaixo) e, embaixo, **Sair**. Dentro de **Missões** (versão 0.20.40, decisão do dono: antes ficavam soltas no Quadro) fica **uma pasta por dificuldade**, com o nome **"Missões ★★"** (só a palavra e as estrelas, sem ícone nem progresso; versão 0.20.3, decisão do dono), e **Voltar**; o Voltar de dentro de uma pasta de estrelas volta para **Missões**. A pasta **Tutoriais** saiu na versão 0.20.40 (ver 8.1). O botão **Editor de mapa** saiu do Quadro na versão 0.20.35 (decisão do dono): o editor ficou escondido, ver 13.
   - Pasta trancada **não aparece** até ser liberada (versão 0.20.3, decisão do dono; antes aparecia apagada com 🔒). Dificuldades sem missões (★4 e ★5) também não aparecem.
   - Tocar numa pasta mostra **um cartão por missão** dela e o botão **Voltar** (volta para as pastas). A lista só rola para baixo: nome comprido quebra a linha em vez de empurrar o cartão para o lado (versão 0.20.38).
 - **Missões de exploração** (versão 0.20.9, decisão do dono): ficam na **pasta própria "Exploração"**, sempre aberta, com uma missão por mapa (**Explorar o Cerrado** e **Explorar a Caatinga**). O jogador fica **livre para explorar**: **sem objetivo**, sem contador e sem a contagem do fim; volta ao HUB pelo botão **Voltar ao HUB**, levando o que coletou. Os **mobs** estão no mapa e **os dois chefes do mapa aparecem** (versão 0.20.10, decisão do dono): o chefe do bioma e o gigante do mob, prontos para lutar (aparecem no minimapa e a mira trava neles); vencê-los não encerra a exploração. Para não ficarem juntos, o **gigante fica no ponto de mob mais longe** do chefe do bioma e do início. A comida do Cozinheiro vale nela. **Não conta** para liberar as pastas de estrelas e nunca fica marcada como completa. Os tutoriais da missão aparecem normalmente. Código: `EXPLORACOES` em `js/missoes.js`.
@@ -392,6 +393,25 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **HUD:** o objetivo aparece à esquerda, embaixo da barra de vida ("Seriemas 1/3"), e fica verde com ✓ ao cumprir. Ao cumprir aparece **"MISSÃO CUMPRIDA!"** (na missão de chefe, o "CAPELOBO DERROTADO!") e começa a contagem.
 - A missão é **gravada como completa no momento em que o objetivo é cumprido** (durante a contagem o jogador não leva dano, então não pode mais perder).
 - As missões ficam em `js/missoes.js`.
+
+### 8.2 Modo Arcade (versão 0.20.58, decisão do dono)
+- **Lista no Quadro:** uma fase por chefe, um cartão por fase (miniatura 3D do chefe, nome e bioma), da mais fácil para a mais difícil, e **Sair** embaixo:
+
+| Ordem | Fase | Mapa |
+|---|---|---|
+| 1 | Seriema gigante | Cerrado |
+| 2 | Cachorro-do-mato gigante | Caatinga |
+| 3 | Capelobo | Cerrado |
+| 4 | Mula-sem-cabeça | Caatinga |
+
+- **Desbloqueio:** a primeira está sempre aberta; **vencer uma fase libera a próxima**. As fases ainda trancadas **aparecem na lista mais escuras**, com "🔒 Vença a fase anterior", e o toque nelas não faz nada. Fase vencida ganha **✓** e dá para repetir.
+- **Arena:** o **covil do chefe**, no mapa do bioma dele. A harpia deixa o jogador a **7 m do chefe** (do lado do começo normal do mapa), virado para lá. Os **mobs do mapa somem** no começo; o chefe fica escondido até as ondas acabarem.
+- **Ondas:** **3 ondas** de mobs do bioma do chefe, com **3, 4 e 5 mobs** (tipos alternados: no Cerrado seriema, ema e gavião; na Caatinga cachorro-do-mato, teiú e urubu). Cada onda **aparece em volta do jogador** (a uns 7 m, em lugares de onde dá para chegar andando até ele) e já vem correndo (ou voando) atrás dele. A primeira vem pouco depois da chegada; matar o último mob da onda mostra "ONDA VENCIDA!" e a próxima vem **3 segundos** depois (aviso "ONDA 2", "ONDA 3").
+- **Chefe:** depois da 3ª onda aparece o aviso **"CHEFE: <NOME>!"** e o chefe surge no covil dele. Derrotá-lo cumpre a fase ("<CHEFE> DERROTADO!", contagem de 15 s do fim igual às missões) e libera a próxima.
+- **Objetivo no HUD:** "Onda 1/3: 0/3" (mortos/total da onda) e depois "Chefe: <nome>".
+- **Recompensas:** iguais às das missões: os mobs deixam corpo com carne e o chefe deixa as partes dele (batendo nos corpos); a comida do Cozinheiro vale na fase inteira. **Desmaiar** volta ao HUB **perdendo o que pegou** e a fase não conta.
+- **Tutoriais:** "Missões mais difíceis" e "Explorar" não aparecem mais (pediam botões que ficaram escondidos).
+- Código: `ARCADES` e `estaLiberadoNoArcade` em `js/missoes.js`; contas das ondas em `js/arcade.js`; estado das ondas em `js/telaDeMissao.js`; lista no Quadro em `js/menuDoNpc.js`.
 
 ### 8.1 Missões tutoriais
 - De 0.19.7 a 0.20.24 não havia missões tutoriais, só os **avisos (pop-ups) da 5.4**, que continuam ensinando os controles.
