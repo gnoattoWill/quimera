@@ -27,6 +27,7 @@ import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
 import { criarMapaDaCaatinga } from './mapaDaCaatinga.js';
+import { criarArenaDoCerrado, criarArenaDaCaatinga } from './mapaDaArena.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { NOMES_DOS_ITENS } from './itens.js';
 import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
@@ -53,7 +54,7 @@ import { criarOndasDeImpacto, criarRespingosNaAgua, criarNuvensDeFumaca } from '
 import { criarEstrelinhas } from './estrelinhas.js';
 import { TESTE_DO_MAPA, naoTemObjetivo } from './missoes.js';
 import {
-  calcularInicioNoCovil, escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
+  escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
   TEMPO_PARADO_AO_APARECER, ATRASO_DO_ATAQUE_NO_ARCADE,
 } from './arcade.js';
 import { criarMinimapa, METROS_VISIVEIS_NO_MINIMAPA } from './minimapa.js';
@@ -89,6 +90,9 @@ const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o person
 const CRIADORES_DOS_MAPAS = {
   cerrado: criarMapaDoCerrado,
   caatinga: criarMapaDaCaatinga,
+  // Arenas redondas do Arcade (versão 0.20.60, mapaDaArena.js)
+  arenaDoCerrado: criarArenaDoCerrado,
+  arenaDaCaatinga: criarArenaDaCaatinga,
 };
 // Partículas (efeitosDeParticulas.js)
 const DISTANCIA_ENTRE_PISADAS = 0.55; // metros andados na água rasa entre um anel e outro
@@ -226,8 +230,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let mortosNaOnda = 0;
   let chefeDoArcade = null; // o chefe da fase, escondido até as ondas acabarem
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
+  const mobsChamadosNaOnda = []; // todos os da onda atual, vivos ou mortos (os corpos somem no fim do intervalo)
   const lugarDoMobDaOnda = { x: 0, z: 0, y: 0 };
-  const inicioNoCovil = { x: 0, z: 0 };
   // Ações para os tutoriais (verificarAcoesDoTutorial): como estava no quadro anterior
   let golpeDoQuadroAnterior = null;
   let estavaAndando = false;
@@ -307,8 +311,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           if (missao.tipo === 'cacada' && mob.idDoTipo === missao.idDaMiniatura) avancarMissao();
           if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
         };
-        // Mob das ondas do arcade: some numa fumaça, sem deixar corpo
-        mob.aoSumir = () => nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, 1.2);
       }
       // Pontos de coleta: o material vai direto para a coleta (com a animação de mostrar)
       for (const ponto of novoMapa.pontosDeColeta.pontos) {
@@ -454,12 +456,20 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     totalDaOnda = 0;
     mortosNaOnda = 0;
     mobsDaOnda.clear();
+    mobsChamadosNaOnda.length = 0;
     tempoAteAProximaOnda = missao.tipo === 'arcade' ? TEMPO_ANTES_DA_PRIMEIRA_ONDA : -1;
   }
 
   // Próxima onda: os mobs aparecem em volta do jogador, já correndo (ou voando) atrás dele.
   // Depois da última onda, entra o chefe.
   function comecarProximaOnda() {
+    contagemDoFim.hidden = true;
+    // Acabou o intervalo: os corpos da onda que passou somem numa fumaça (com ou sem itens)
+    for (const mob of mobsChamadosNaOnda) {
+      if (mob.modelo.visible) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, 1.2);
+    }
+    mobsChamadosNaOnda.length = 0;
+    mapa.mobsDoMapa.guardarTodos();
     indiceDaOnda += 1;
     if (indiceDaOnda >= missao.ondas.length) {
       chamarChefeDoArcade();
@@ -473,6 +483,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       nuvensDeFumaca.emitir(lugarDoMobDaOnda.x, lugarDoMobDaOnda.y, lugarDoMobDaOnda.z, mob.voando ? 0.8 : 1.2);
       if (mob.voando) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y - 0.4, mob.z, 0.8); // a ave aparece lá no alto
       mobsDaOnda.add(mob);
+      mobsChamadosNaOnda.push(mob);
     });
     totalDaOnda = escolhidos.length;
     mortosNaOnda = 0;
@@ -489,12 +500,23 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     mortosNaOnda += 1;
     mostrarObjetivo();
     if (mobsDaOnda.size > 0) return;
+    // Onda vencida (versão 0.20.60, decisão do dono): 10 s de intervalo, com contador, para
+    // bater nos corpos e pegar a carne; só agora os corpos abrem
     tempoAteAProximaOnda = TEMPO_ENTRE_AS_ONDAS;
+    for (const mobDaOnda of mobsChamadosNaOnda) mobDaOnda.corpo.destrancar();
     const ehAUltima = indiceDaOnda + 1 >= missao.ondas.length;
     mostrarAvisoGrande(ehAUltima ? 'ONDAS VENCIDAS!' : 'ONDA VENCIDA!');
   }
 
-  // O chefe da fase aparece no covil dele e passa a contar como alvo (golpes, mira, minimapa)
+  // Contador do intervalo ("Onda 2 em 7", "Chefe em 3"), no lugar da contagem do fim da missão
+  function mostrarContagemDaOnda() {
+    const proxima = indiceDaOnda + 1;
+    const nome = proxima >= missao.ondas.length ? 'Chefe' : 'Onda ' + (proxima + 1);
+    contagemDoFim.innerHTML = nome + ' em <span>' + Math.ceil(tempoAteAProximaOnda) + '</span>';
+    contagemDoFim.hidden = false;
+  }
+
+  // O chefe da fase aparece no lugar dele na arena e passa a contar como alvo (golpes, mira, minimapa)
   function chamarChefeDoArcade() {
     mostrarObjetivo();
     const chefe = chefeDoArcade;
@@ -512,7 +534,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   function atualizarOndas(segundos) {
     if (tempoAteAProximaOnda < 0) return;
     tempoAteAProximaOnda -= segundos;
-    if (tempoAteAProximaOnda > 0) return;
+    if (tempoAteAProximaOnda > 0) {
+      mostrarContagemDaOnda();
+      return;
+    }
     tempoAteAProximaOnda = -1;
     comecarProximaOnda();
   }
@@ -627,6 +652,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Vida zerada: perde o controle e cai. A coleta será perdida.
   function comecarDesmaio() {
     tempoDesmaiado = 0;
+    contagemDoFim.hidden = true; // arcade: o contador do intervalo para
     coleta = {};
     combate.golpe = null;
     combate.temToqueGuardado = false;
@@ -834,13 +860,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       this.cena = mapa.cena;
       vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
       jogador.modelo.position.set(mapa.posicaoInicial.x, mapa.posicaoInicial.y ?? obterAlturaDoChao(mapa.posicaoInicial.x, mapa.posicaoInicial.z), mapa.posicaoInicial.z);
-      let anguloDaChegada = mapa.anguloInicial;
-      // Arcade: começa no covil do chefe da fase, olhando para lá
-      if (chefeDoArcade) {
-        calcularInicioNoCovil(chefeDoArcade.casa, mapa.posicaoInicial, inicioNoCovil);
-        jogador.modelo.position.set(inicioNoCovil.x, obterAlturaDoChao(inicioNoCovil.x, inicioNoCovil.z), inicioNoCovil.z);
-        anguloDaChegada = Math.atan2(chefeDoArcade.casa.x - inicioNoCovil.x, chefeDoArcade.casa.z - inicioNoCovil.z);
-      }
+      // Arcade: a arena (mapaDaArena.js) já põe o início no meio, olhando para o norte
+      const anguloDaChegada = mapa.anguloInicial;
       jogador.alturaDoDesmaio = undefined;
       jogador.anguloDoCorpo = anguloDaChegada;
       jogador.modelo.rotation.y = jogador.anguloDoCorpo;

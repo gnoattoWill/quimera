@@ -250,7 +250,6 @@ const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
 const DURACAO_DO_TOMBO = 0.35;
 const TEMPO_CAIDA_NO_CHAO = 1.0;
-const TEMPO_CAIDA_ANTES_DE_SUMIR = 0.15; // mob das ondas do arcade: some na fumaça logo depois do tombo
 // Atordoamento (versão 0.20.59, decisão do dono): lançador e pancada do mergulho atordoam.
 // Parado, sem atacar, com as estrelinhas girando. O tempo só conta com os pés no chão.
 const DURACAO_DO_ATORDOAMENTO_DO_MOB = 2;
@@ -315,7 +314,6 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
   function reiniciar() {
     for (const mob of mobs) {
       mob.corpo.esvaziar();
-      mob.semCorpo = false;
       mob.atrasoDoAtaque = 0;
       if (mob.reaparece) {
         colocarMobEmCasa(mob, mob.casaDoMapa.x, mob.casaDoMapa.z, mob.casaDoMapa.y);
@@ -336,10 +334,11 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
 
   // Arcade: traz um mob guardado para (x, z). Ele fica "tempoParado" segundos olhando para o
   // jogador antes de ir atrás dele; perto, espera "atrasoDoAtaque" segundos antes de cada ataque.
-  // Morrendo, some (aoSumir: a tela solta a fumaça) e não deixa corpo nem itens.
+  // Morto, deixa o corpo com carne, trancado até a onda acabar (versão 0.20.60).
   function chamarMob(mob, x, z, y = 0, tempoParado = 0, atrasoDoAtaque = 0) {
     colocarMobEmCasa(mob, x, z, y);
-    mob.semCorpo = true;
+    mob.corpo.esvaziar();
+    mob.corpo.trancar(); // o corpo só abre quando a onda acabar (a tela destranca)
     mob.atrasoDoAtaque = atrasoDoAtaque;
     mob.tempoParaAparecer = tempoParado;
     mob.recargaDoRasante = ESPERA_DO_RASANTE_AO_APARECER;
@@ -412,8 +411,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
-    aoSumir: null, // mob sem corpo (arcade): a tela solta a fumaça onde ele sumiu
-    semCorpo: false, // arcade: morre e some, sem deixar corpo nem itens
     tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
     atrasoDoAtaque: 0, // arcade: segundos perto do jogador antes de cada ataque
     tempoPerto: 0,
@@ -934,9 +931,8 @@ function estadoMorrendo(mob, contexto, segundos) {
     return;
   }
   mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z, mob.alturaDaQueda ??= mob.modelo.position.y) - 0.15 * tombo;
-  if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + (mob.semCorpo ? TEMPO_CAIDA_ANTES_DE_SUMIR : TEMPO_CAIDA_NO_CHAO)) {
-    if (!mob.reaparece || mob.semCorpo) {
-      if (mob.semCorpo) mob.aoSumir?.(mob); // arcade: some na fumaça, sem corpo nem itens
+  if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
+    if (!mob.reaparece) {
       guardarMob(mob); // invocado por chefe: some
       return;
     }

@@ -21,6 +21,7 @@ export function criarCorpo(modelo, raio, alturaDoNumero) {
     raio,
     alturaDoNumero,
     podeSerAcertado: false, // só depois de cair e enquanto tiver itens
+    estaTrancado: false, // arcade (versão 0.20.60): os corpos da onda só abrem quando ela acaba
     itens: [],
     tempoDaTremida: 0,
     xDoModelo: 0,
@@ -32,12 +33,23 @@ export function criarCorpo(modelo, raio, alturaDoNumero) {
       corpo.x = x;
       corpo.z = z;
       corpo.xDoModelo = modelo.position.x;
+      corpo.podeSerAcertado = corpo.itens.length > 0 && !corpo.estaTrancado;
+    },
+
+    // Arcade: trancado, o corpo guarda os itens mas não solta nada ao apanhar
+    trancar() {
+      corpo.estaTrancado = true;
+      corpo.podeSerAcertado = false;
+    },
+    destrancar() {
+      corpo.estaTrancado = false;
       corpo.podeSerAcertado = corpo.itens.length > 0;
     },
 
     // De volta ao começo (o dono levantou de novo)
     esvaziar() {
       corpo.itens.length = 0;
+      corpo.estaTrancado = false;
       corpo.podeSerAcertado = false;
       corpo.tempoDaTremida = 0;
     },
