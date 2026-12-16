@@ -184,6 +184,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const contagemDoFim = document.getElementById('contagemDoFim');
   const botaoVoltarNoFimDaMissao = document.getElementById('botaoVoltarNoFimDaMissao');
+  const botaoProximaOnda = document.getElementById('botaoProximaOnda');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
   // Nome do personagem (em cima da barra) e maior combo da missão (embaixo), versão 0.20.41
   const nomeNaMissao = document.getElementById('nomeNaMissao');
@@ -413,6 +414,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     aoVoltar();
   });
 
+  // Arcade (versão 0.20.61, pedido do dono): pula o resto do intervalo e chama já a próxima onda
+  // (ou o chefe). Os corpos somem na fumaça como no fim do contador.
+  botaoProximaOnda.addEventListener('click', () => {
+    if (!estaAtiva || tempoAteAProximaOnda <= 0 || tempoDesmaiado >= 0) return;
+    tempoAteAProximaOnda = -1;
+    comecarProximaOnda();
+  });
+
   // Maior sequência de acertos desta missão (o texto só muda quando o recorde sobe)
   function atualizarMaiorCombo() {
     if (combate.golpesDoCombo <= maiorCombo) return;
@@ -464,6 +473,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Depois da última onda, entra o chefe.
   function comecarProximaOnda() {
     contagemDoFim.hidden = true;
+    botaoProximaOnda.hidden = true;
     // Acabou o intervalo: os corpos da onda que passou somem numa fumaça (com ou sem itens)
     for (const mob of mobsChamadosNaOnda) {
       if (mob.modelo.visible) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, 1.2);
@@ -514,6 +524,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     const nome = proxima >= missao.ondas.length ? 'Chefe' : 'Onda ' + (proxima + 1);
     contagemDoFim.innerHTML = nome + ' em <span>' + Math.ceil(tempoAteAProximaOnda) + '</span>';
     contagemDoFim.hidden = false;
+    botaoProximaOnda.hidden = false;
   }
 
   // O chefe da fase aparece no lugar dele na arena e passa a contar como alvo (golpes, mira, minimapa)
@@ -653,6 +664,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   function comecarDesmaio() {
     tempoDesmaiado = 0;
     contagemDoFim.hidden = true; // arcade: o contador do intervalo para
+    botaoProximaOnda.hidden = true;
     coleta = {};
     combate.golpe = null;
     combate.temToqueGuardado = false;
@@ -883,6 +895,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       tempoDesmaiado = -1;
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
+      botaoProximaOnda.hidden = true;
       mostrarObjetivo();
       nomeNaMissao.textContent = obterSaveAtual()?.nome || '';
       maiorCombo = 0;
@@ -923,6 +936,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
+      botaoProximaOnda.hidden = true;
       hud.hidden = true;
       jogador.modelo.visible = true;
       for (const numero of numerosDoCombo) numero.elemento.hidden = true;

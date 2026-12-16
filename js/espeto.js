@@ -176,6 +176,10 @@ export function criarVistaDoEspeto({ aoTocarNoPedaco }) {
   const posicaoDoPersonagem = new THREE.Vector3();
   let anguloDoPersonagem = 0;
   let armasEscondidas = []; // os facões saem das mãos enquanto ele segura o espeto
+  // Versão 0.20.61 (pedido do dono): montando o espeto só aparecem a mão e o antebraço que
+  // seguram o espeto; o resto do corpo (ombro) e o Cozinheiro somem até a cutscene de comer
+  const pecasDoCorpoEscondidas = [];
+  let cozinheiroDaVista = null;
 
   // Áreas de toque em cima dos pedaços (botões redondos invisíveis, seguem o pedaço na tela)
   const toques = document.createElement('div');
@@ -201,6 +205,27 @@ export function criarVistaDoEspeto({ aoTocarNoPedaco }) {
     partesComSuporte = jogador.juntas;
   }
 
+  // Esconde as peças do corpo fora do antebraço esquerdo (a mão do espeto) e fora do espeto
+  function esconderOCorpoMenosAMao(jogador) {
+    const antebraco = jogador.juntas.cotoveloEsquerdo;
+    jogador.modelo.traverse((objeto) => {
+      if (!objeto.isMesh || !objeto.visible) return;
+      for (let pai = objeto; pai; pai = pai.parent) {
+        if (pai === antebraco || pai === suporte) return;
+      }
+      objeto.visible = false;
+      pecasDoCorpoEscondidas.push(objeto);
+    });
+  }
+
+  // Corpo inteiro e Cozinheiro de volta (cutscene de comer ou Voltar)
+  function mostrarOCorpoEOCozinheiro() {
+    for (const peca of pecasDoCorpoEscondidas) peca.visible = true;
+    pecasDoCorpoEscondidas.length = 0;
+    if (cozinheiroDaVista) cozinheiroDaVista.modelo.visible = true;
+    cozinheiroDaVista = null;
+  }
+
   return {
     estaAberta: () => estaAberta,
     espeto,
@@ -223,6 +248,10 @@ export function criarVistaDoEspeto({ aoTocarNoPedaco }) {
       });
       suporte.visible = true;
       espeto.grupo.visible = true;
+      mostrarOCorpoEOCozinheiro(); // por garantia, se abrir duas vezes seguidas
+      esconderOCorpoMenosAMao(jogador);
+      cozinheiroDaVista = cozinheiro;
+      cozinheiro.modelo.visible = false;
       espeto.mostrarPedacos(idsNoEspeto, false);
       // Do Cozinheiro para o centro do HUB (de onde o personagem vem), no chão
       const posicaoDoCozinheiro = cozinheiro.modelo.position;
@@ -238,9 +267,11 @@ export function criarVistaDoEspeto({ aoTocarNoPedaco }) {
       espeto.mostrarPedacos(idsNoEspeto);
     },
 
-    // A cutscene de comer começa: os toques somem (o espeto continua na mão)
+    // A cutscene de comer começa: os toques somem (o espeto continua na mão) e o corpo inteiro
+    // e o Cozinheiro voltam (a câmera vira para o personagem de frente)
     esconderOsToques() {
       toques.hidden = true;
+      mostrarOCorpoEOCozinheiro();
     },
 
     // Fecha a vista (Voltar): o espeto some da mão
@@ -250,6 +281,7 @@ export function criarVistaDoEspeto({ aoTocarNoPedaco }) {
       if (suporte) suporte.visible = false;
       for (const arma of armasEscondidas) arma.visible = true;
       armasEscondidas = [];
+      mostrarOCorpoEOCozinheiro();
     },
 
     // Câmera atrás e à esquerda da mão, com o espeto do lado esquerdo da tela

@@ -26,9 +26,8 @@
 //   0.20.46; antes caía bem devagar atacando). Acertando um inimigo que está no ar, ele quica
 //   e fica no alto, e o jogador no ar quica junto. Deslizar para
 //   baixo: mergulho reto com pancada em área ao pousar.
-// - Vida (versão 0.20.6): a missão começa com 70% da vida de base, mais a vida da comida
-//   cheia (a barra mostra essa parte em outra cor). A comida é gasta primeiro. Cada ataque que
-//   acerta mob ou chefe devolve 1 ponto de vida (versão 0.20.15).
+// - Vida: a missão começa com a vida de base cheia (versão 0.20.61; antes 70%), mais a vida da
+//   comida cheia (a barra mostra essa parte em outra cor). A comida é gasta primeiro.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante) e tremor.
 import {
   aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeMergulho, somarPoseAgachado, aplicarPoseDeCambalhota,
@@ -41,7 +40,7 @@ import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNo
 
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
-const PROPORCAO_DA_VIDA_NO_COMECO = 0.7; // começa a missão com 70% da vida de base (decisão do dono)
+const PROPORCAO_DA_VIDA_NO_COMECO = 1; // começa a missão com a vida cheia (0.20.61, decisão do dono; antes 70%)
 // A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
 const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================

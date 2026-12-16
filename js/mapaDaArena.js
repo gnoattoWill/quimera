@@ -1,16 +1,15 @@
 // Arena do Arcade (versão 0.20.60, decisão do dono; GDD 8.2): um mapa próprio, plano e redondo,
-// com 20 m de raio, cercado por um paredão de rocha alto demais para escalar. Chão, céu e mobs do
+// com 20 m de raio. Desde a 0.20.61 (pedido do dono) não tem mais paredão: o chão acaba direto na
+// água funda que cerca a ilha (sem nada tapando a vista). Chão, céu e mobs do
 // bioma do chefe (uma arena para o Cerrado e outra para a Caatinga). Sem árvores nem coleta no
 // meio. O desenho é gerado aqui (não vem do editor de mapa) e montado por mapaDeGrade.js.
 import { criarMapaDeGrade } from './mapaDeGrade.js';
 
 const TAMANHO_DA_ARENA = 56; // quadradinhos de 1 m (a ilha inteira)
 const RAIO_DA_ARENA = 20; // metros: o chão onde se luta
-const RAIO_DO_PAREDAO = 24; // metros: do fim do chão até aqui, rocha; depois, água funda
-const ALTURA_DO_PAREDAO = '7'; // plataforma de 7 m (o fôlego da escalada só dá ~5 m)
 const RAIO_DOS_MOBS = 13; // metros: onde os mobs ficam guardados (as ondas os chamam)
 
-// Um símbolo por quadradinho (gradeDoMapa.js): '0' chão, '7' rocha, '~' água funda
+// Um símbolo por quadradinho (gradeDoMapa.js): '0' chão, '~' água funda
 function desenharArena() {
   const meio = TAMANHO_DA_ARENA / 2;
   const linhas = [];
@@ -18,7 +17,7 @@ function desenharArena() {
     let texto = '';
     for (let coluna = 0; coluna < TAMANHO_DA_ARENA; coluna++) {
       const distancia = Math.hypot(coluna + 0.5 - meio, linha + 0.5 - meio);
-      texto += distancia <= RAIO_DA_ARENA ? '0' : distancia <= RAIO_DO_PAREDAO ? ALTURA_DO_PAREDAO : '~';
+      texto += distancia <= RAIO_DA_ARENA ? '0' : '~';
     }
     linhas.push(texto);
   }
@@ -48,7 +47,7 @@ function criarArena(id, bioma, idDoChefe, tiposDosMobs) {
       pontos: marcarPontos(idDoChefe, tiposDosMobs),
       temChefe: true,
       bioma,
-      versaoDoDesenho: 1,
+      versaoDoDesenho: 2,
     },
     relevoNatural: true,
   });

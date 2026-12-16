@@ -87,6 +87,7 @@
   - [x] Modo Arcade: o Quadro mostra só uma lista de fases, uma por chefe (Seriema gigante → Cachorro-do-mato gigante → Capelobo → Mula-sem-cabeça); cada fase tem 3 ondas de mobs do bioma (3, 4 e 5) no covil do chefe e depois o chefe; fases trancadas aparecem mais escuras; Missões e Exploração escondidas (versão 0.20.58, decisão do dono; GDD 8.2).
   - [x] Arcade com fumaça (mobs das ondas aparecem e somem nela, sem deixar itens) e ritmo mais calmo (nascem mais longe, esperam antes de perseguir e de atacar); atordoamento com estrelinhas na cabeça (lançador e mergulho atordoam mobs e chefes; golpes fortes dos chefes atordoam o jogador); bater não devolve mais vida (versão 0.20.59, decisão do dono; GDD 8.2, 9.4, 9.4.1).
   - [x] Arena redonda do Arcade (mapa próprio de 20 m de raio com paredão de rocha, uma por bioma); intervalo de 10 s com contador entre as ondas; os corpos ficam trancados durante a onda, abrem no intervalo para pegar a carne e somem na fumaça quando o contador zera (versão 0.20.60, decisão do dono; GDD 8.2).
+  - [x] Arena do Arcade sem paredes (só água em volta); botão Próxima onda no intervalo; a missão começa com a vida cheia; montando o espeto só aparecem a mão e o antebraço (sem ombro nem Cozinheiro); toca aqui com as mãos (antes nos antebraços); ✓ grande à direita do cartão da fase vencida (versão 0.20.61, decisão do dono; GDD 8.2 e 10.0).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
