@@ -911,3 +911,12 @@ export function aplicarPoseDoCombo(partes, animacao, lado, recuo, extensao, prog
   limitarDobraDosCotovelos(partes);
   segurarComAsDuasMaos(partes);
 }
+
+// Para outros arquivos (espeto.js): leva a mão até um ponto no espaço do tronco e converte
+// um ponto de uma peça do corpo para o espaço do tronco
+export function alcancarPontoNoTronco(partes, lado, ponto, peso = 1) {
+  alcancarPonto(partes, lado, ponto, peso);
+}
+export function levarPontoAteOTronco(partes, objeto, ponto) {
+  return levarAteOTronco(partes, objeto, ponto);
+}

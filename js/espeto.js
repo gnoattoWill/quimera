@@ -1,24 +1,26 @@
 // Espeto do Cozinheiro (versão 0.20.55, decisão do dono; GDD 10.2). O restaurante virou de
-// espetinhos: em "Montar espeto" a câmera vira os olhos do personagem e só aparece a mão
-// esquerda dele segurando o espeto, do lado esquerdo da tela (os ingredientes ficam do lado
-// direito, no menu; versão 0.20.56, decisão do dono). Cada ingrediente escolhido entra no espeto já assado; tocar num pedaço
-// tira ele. Depois, a cutscene de comer (cutscenes.js) usa um espeto igual na mão do corpo.
+// espetinhos. Em "Montar espeto" (terceira pessoa desde a 0.20.57, decisão do dono) o
+// personagem vai até a frente do Cozinheiro e a câmera fica por cima do ombro esquerdo,
+// mostrando a mão dele segurando o espeto do lado esquerdo da tela (as opções ficam do lado
+// direito). Cada ingrediente escolhido entra no espeto já assado; tocar num pedaço tira ele.
+// A cutscene de comer (cutscenes.js) usa o mesmo espeto, na mesma mão.
 //
 // - criarModeloDoEspeto: a vareta com 3 encaixes para os pedaços (um por ingrediente);
-// - criarVistaDoEspeto: a mão em primeira pessoa, a câmera e os toques nos pedaços.
+// - segurarEspeto: a mão esquerda do corpo segura o espeto (cinemática inversa);
+// - criarVistaDoEspeto: o espeto na mão, a câmera e os toques nos pedaços.
 import * as THREE from 'three';
 import { criarModeloDoItem } from './modelosDosItens.js';
-import { obterMaterial, adicionarPecaComContorno, criarAntebracoSolto, METADE_DO_ANTEBRACO, CONTORNO_DOS_DETALHES } from './personagem.js';
+import { obterMaterial, adicionarPecaComContorno, METADE_DO_ANTEBRACO, CONTORNO_DOS_DETALHES } from './personagem.js';
+import { alcancarPontoNoTronco, levarPontoAteOTronco } from './animacaoDoPersonagem.js';
 import { criarPecaPorAneis, anelRedondo } from './geometriaFacetada.js';
-import { churrasqueiraDoCozinheiro } from './lugaresDoHub.js';
 
 // ---------- Modelo do espeto ----------
 
-const COMPRIMENTO_DA_VARETA = 0.66; // metros, do cabo até a ponta
+const COMPRIMENTO_DA_VARETA = 0.84; // metros, do cabo até a ponta
 const COR_DA_VARETA = 0xd0a870;
 // Onde fica cada pedaço na vareta (a partir do cabo): o primeiro escolhido fica perto da mão
-export const ALTURAS_DOS_PEDACOS = [0.3, 0.42, 0.54];
-const TAMANHO_DO_PEDACO = 0.13; // maior medida de cada pedaço, em metros
+export const ALTURAS_DOS_PEDACOS = [0.3, 0.49, 0.68]; // pedaços maiores na 0.20.57
+const TAMANHO_DO_PEDACO = 0.19; // maior medida de cada pedaço, em metros (0.13 até a 0.20.56)
 const DURACAO_DO_PULO_DO_PEDACO = 0.28; // segundos: o pedaço entra no espeto dando um "pulo"
 
 // Assado: a cor do ingrediente escurece e puxa para o marrom tostado
@@ -112,53 +114,68 @@ export function criarModeloDoEspeto(opcoes) {
   };
 }
 
-// Espeto preso no encaixe de uma mão (do corpo ou da mão solta): a vareta sai do punho fechado
-// para cima, como uma tocha. Devolve o grupo que segura o espeto.
-export function prenderEspetoNaMao(encaixeDaMao, espeto) {
-  const naMao = new THREE.Group();
-  naMao.position.set(0, -METADE_DO_ANTEBRACO - 0.09, 0);
-  naMao.rotation.x = Math.PI; // +y da vareta = -y do encaixe (para longe do braço)
-  naMao.add(espeto.grupo);
-  encaixeDaMao.add(naMao);
-  return naMao;
+// ---------- Espeto na mão do corpo (terceira pessoa) ----------
+//
+// O espeto não fica preso na mão: fica num suporte dentro do TRONCO, e o braço esquerdo vai
+// até ele (alcancarPontoNoTronco). Assim a cutscene escolhe para onde a vareta aponta (em pé
+// para montar, deitada na frente da boca para comer) e a mão sempre acompanha.
+
+// Pontos no espaço do tronco (x = esquerda do personagem, y = para cima, z = para a frente)
+export const PONTO_DA_MAO_SEGURANDO = new THREE.Vector3(0.42, 0.66, 0.24); // erguido na frente do ombro esquerdo, mostrando o espeto
+export const GIRO_DO_ESPETO_SEGURANDO = new THREE.Euler(0.2, 0, -0.3); // em pé, um pouco para a frente e para fora
+const PARTE_DO_CABO_ABAIXO_DA_MAO = 0.1; // metros da vareta que ficam abaixo do punho
+const pontoDaPegada = new THREE.Vector3();
+
+// Cria o suporte do espeto no tronco do personagem (chame de novo se o corpo for refeito)
+export function criarSuporteDoEspeto(partes, espeto) {
+  const suporte = new THREE.Group();
+  espeto.grupo.position.y = -PARTE_DO_CABO_ABAIXO_DA_MAO;
+  suporte.add(espeto.grupo);
+  partes.tronco.add(suporte);
+  return suporte;
 }
 
-// ---------- Vista em primeira pessoa ----------
+// Pose: a mão esquerda vai até pontoDaMao (tronco) e o espeto fica no punho, virado com giro.
+// Chamar depois da animação do corpo (respirar, andar), que mexe nos braços.
+export function segurarEspeto(partes, suporte, pontoDaMao, giro) {
+  alcancarPontoNoTronco(partes, 'esquerda', pontoDaMao, 1);
+  // Onde o punho ficou de verdade (o braço pode não alcançar o ponto inteiro)
+  pontoDaPegada.set(0, -METADE_DO_ANTEBRACO - 0.09, 0);
+  levarPontoAteOTronco(partes, partes.encaixeDaMaoEsquerda, pontoDaPegada);
+  suporte.position.copy(pontoDaPegada);
+  suporte.rotation.copy(giro);
+}
 
-// Onde fica a mão, no espaço da câmera (x para a direita, y para cima, -z para a frente)
-const POSICAO_DO_COTOVELO_NA_TELA = new THREE.Vector3(-0.17, -0.72, -1.0);
-// O antebraço sobe da borda de baixo, quase em pé, um pouco inclinado para longe e para a direita
-const GIRO_DO_ANTEBRACO = new THREE.Euler(-0.45, 0, Math.PI - 0.12);
-const TORCAO_DO_ANTEBRACO = -1.3; // gira no próprio eixo: os dedos do punho ficam virados para a câmera
-// O personagem fica a essa distância do Cozinheiro, de frente para ele (a cutscene usa)
+// ---------- Montar espeto em terceira pessoa ----------
+
+// O personagem fica a essa distância do Cozinheiro, de frente para ele
 export const DISTANCIA_ATE_O_COZINHEIRO = 1.2; // afastados: o toca aqui é de braço esticado (0.20.56)
-// Os "olhos" ficam na frente da churrasqueira, olhando para a grelha (o Cozinheiro fica ao lado)
-const DISTANCIA_DOS_OLHOS_ATE_A_GRELHA = 3.0;
-const ALTURA_DOS_OLHOS = 1.6;
-const ALTURA_DO_OLHAR = 1.05; // a grelha com os espetos assando
+// Câmera atrás do espeto (um pouco à esquerda), olhando a mão que segura (versão 0.20.57). Medida a
+// partir do espeto: o Cozinheiro fica à direita, embaixo das opções, e não tampa os pedaços
+const CAMERA_PARA_A_ESQUERDA = 0.3; // metros, para o lado esquerdo do personagem
+const CAMERA_PARA_TRAS = 1.35;
+const CAMERA_ACIMA_DO_ESPETO = -0.2; // um pouco abaixo: o espeto aparece contra o céu
+const ESPETO_PARA_A_ESQUERDA_NA_TELA = 0.26; // metros: a câmera mira à direita do espeto, que fica à esquerda da tela
 const TAMANHO_DO_TOQUE = 72; // pixels: área de toque de cada pedaço (no mínimo 48)
 
 const pontoNaTela = new THREE.Vector3();
 const frenteAteOCozinheiro = new THREE.Vector3();
-const frenteAteAGrelha = new THREE.Vector3();
+const meioDoEspeto = new THREE.Vector3();
+const frenteDoPersonagem = new THREE.Vector3();
+const esquerdaDoPersonagem = new THREE.Vector3();
+const direitaDaCamera = new THREE.Vector3();
+const PARA_CIMA = new THREE.Vector3(0, 1, 0);
 
-// cena: onde a mão é desenhada. aoTocarNoPedaco(indice): o jogador tocou num pedaço do espeto.
-export function criarVistaDoEspeto({ cena, aoTocarNoPedaco }) {
-  const opcoes = { usarCurvatura: false }; // pertinho da câmera: sem a curva do chão
-  const raiz = new THREE.Group(); // segue a câmera
-  raiz.visible = false;
-  cena.add(raiz);
-  let antebraco = null;
-  const suporteDoAntebraco = new THREE.Group(); // põe o antebraço no canto da tela, inclinado
-  suporteDoAntebraco.position.copy(POSICAO_DO_COTOVELO_NA_TELA);
-  suporteDoAntebraco.rotation.copy(GIRO_DO_ANTEBRACO);
-  raiz.add(suporteDoAntebraco);
-  const espeto = criarModeloDoEspeto(opcoes);
+// aoTocarNoPedaco(indice): o jogador tocou num pedaço do espeto.
+export function criarVistaDoEspeto({ aoTocarNoPedaco }) {
+  const espeto = criarModeloDoEspeto({ usarCurvatura: true });
+  let suporte = null;
+  let partesComSuporte = null;
   let estaAberta = false;
-  const posicaoDosOlhos = new THREE.Vector3();
-  const alvoDosOlhos = new THREE.Vector3();
-  const posicaoDoPersonagem = new THREE.Vector3(); // onde o corpo fica (escondido) durante a vista
+  let jogadorDaVista = null;
+  const posicaoDoPersonagem = new THREE.Vector3();
   let anguloDoPersonagem = 0;
+  let armasEscondidas = []; // os facões saem das mãos enquanto ele segura o espeto
 
   // Áreas de toque em cima dos pedaços (botões redondos invisíveis, seguem o pedaço na tela)
   const toques = document.createElement('div');
@@ -176,21 +193,36 @@ export function criarVistaDoEspeto({ cena, aoTocarNoPedaco }) {
   });
   document.body.append(toques);
 
+  // O suporte fica no tronco do corpo atual (o corpo é refeito quando troca de arma)
+  function prenderNoCorpo(jogador) {
+    if (partesComSuporte === jogador.juntas && suporte) return;
+    suporte?.removeFromParent();
+    suporte = criarSuporteDoEspeto(jogador.juntas, espeto);
+    partesComSuporte = jogador.juntas;
+  }
+
   return {
     estaAberta: () => estaAberta,
     espeto,
+    obterSuporte: () => suporte,
     posicaoDoPersonagem,
     obterAnguloDoPersonagem: () => anguloDoPersonagem,
 
-    // Abre a vista: o corpo vai para a frente do Cozinheiro (escondido) e a câmera vira os olhos
-    abrir(cozinheiro, jogador, aparencia, idsNoEspeto) {
+    // Abre a vista: o espeto aparece na mão e o personagem vai (andando, pela tela do HUB)
+    // até a frente do Cozinheiro
+    abrir(cozinheiro, jogador, idsNoEspeto) {
       estaAberta = true;
-      antebraco?.removeFromParent();
-      antebraco = criarAntebracoSolto(aparencia, opcoes, 1); // 1 = mão esquerda
-      antebraco.rotation.y = TORCAO_DO_ANTEBRACO;
-      suporteDoAntebraco.add(antebraco);
-      espeto.grupo.removeFromParent();
-      prenderEspetoNaMao(antebraco.userData.encaixeDaMao, espeto);
+      jogadorDaVista = jogador;
+      prenderNoCorpo(jogador);
+      armasEscondidas = [];
+      jogador.modelo.traverse((objeto) => {
+        if (objeto.userData.ehArma && objeto.visible) {
+          objeto.visible = false;
+          armasEscondidas.push(objeto);
+        }
+      });
+      suporte.visible = true;
+      espeto.grupo.visible = true;
       espeto.mostrarPedacos(idsNoEspeto, false);
       // Do Cozinheiro para o centro do HUB (de onde o personagem vem), no chão
       const posicaoDoCozinheiro = cozinheiro.modelo.position;
@@ -198,16 +230,7 @@ export function criarVistaDoEspeto({ cena, aoTocarNoPedaco }) {
       posicaoDoPersonagem.copy(posicaoDoCozinheiro).addScaledVector(frenteAteOCozinheiro, DISTANCIA_ATE_O_COZINHEIRO);
       posicaoDoPersonagem.y = 0;
       anguloDoPersonagem = Math.atan2(-frenteAteOCozinheiro.x, -frenteAteOCozinheiro.z);
-      const grelha = churrasqueiraDoCozinheiro.grupo;
-      if (grelha) grelha.getWorldPosition(alvoDosOlhos);
-      else alvoDosOlhos.copy(posicaoDoCozinheiro);
-      frenteAteAGrelha.set(-alvoDosOlhos.x, 0, -alvoDosOlhos.z).normalize();
-      posicaoDosOlhos.copy(alvoDosOlhos).addScaledVector(frenteAteAGrelha, DISTANCIA_DOS_OLHOS_ATE_A_GRELHA);
-      posicaoDosOlhos.y = ALTURA_DOS_OLHOS;
-      alvoDosOlhos.y = ALTURA_DO_OLHAR;
-      jogador.modelo.visible = false;
-      raiz.visible = true;
-      if (location.search.includes('depurar')) window.depuracaoDoEspeto = { jogador, cozinheiro, posicaoDosOlhos, alvoDosOlhos, posicaoDoPersonagem, raiz, espeto };
+      if (location.search.includes('depurar')) window.depuracaoDoEspeto = { jogador, cozinheiro, posicaoDoPersonagem, espeto };
       toques.hidden = false;
     },
 
@@ -215,32 +238,38 @@ export function criarVistaDoEspeto({ cena, aoTocarNoPedaco }) {
       espeto.mostrarPedacos(idsNoEspeto);
     },
 
-    // A cutscene de comer começa: some a mão (o corpo aparece com o espeto dele)
-    esconderAMao() {
-      raiz.visible = false;
+    // A cutscene de comer começa: os toques somem (o espeto continua na mão)
+    esconderOsToques() {
       toques.hidden = true;
     },
 
-    fechar(jogador) {
-      if (!estaAberta) return;
+    // Fecha a vista (Voltar): o espeto some da mão
+    fechar() {
       estaAberta = false;
-      raiz.visible = false;
       toques.hidden = true;
-      jogador.modelo.visible = true;
+      if (suporte) suporte.visible = false;
+      for (const arma of armasEscondidas) arma.visible = true;
+      armasEscondidas = [];
     },
 
-    // Câmera nos olhos (desliza até lá: enquadrarLugar suaviza)
+    // Câmera atrás e à esquerda da mão, com o espeto do lado esquerdo da tela
     obterPontoDeVista(posicao, alvo) {
-      posicao.copy(posicaoDosOlhos);
-      alvo.copy(alvoDosOlhos);
+      frenteDoPersonagem.set(Math.sin(anguloDoPersonagem), 0, Math.cos(anguloDoPersonagem));
+      esquerdaDoPersonagem.set(Math.cos(anguloDoPersonagem), 0, -Math.sin(anguloDoPersonagem));
+      espeto.encaixes[1].getWorldPosition(meioDoEspeto);
+      posicao.copy(meioDoEspeto)
+        .addScaledVector(esquerdaDoPersonagem, CAMERA_PARA_A_ESQUERDA)
+        .addScaledVector(frenteDoPersonagem, -CAMERA_PARA_TRAS);
+      posicao.y = meioDoEspeto.y + CAMERA_ACIMA_DO_ESPETO;
+      direitaDaCamera.subVectors(meioDoEspeto, posicao).cross(PARA_CIMA).setY(0).normalize();
+      alvo.copy(meioDoEspeto).addScaledVector(direitaDaCamera, ESPETO_PARA_A_ESQUERDA_NA_TELA);
     },
 
-    // Depois de a câmera andar: a mão segue a câmera e os toques seguem os pedaços na tela
+    // Depois da animação do corpo: a mão segura o espeto em pé; os toques seguem os pedaços
     atualizar(camera, segundos) {
-      if (!raiz.visible) return;
-      raiz.position.copy(camera.position);
-      raiz.quaternion.copy(camera.quaternion);
-      raiz.updateMatrixWorld(true);
+      if (!estaAberta) return;
+      segurarEspeto(jogadorDaVista.juntas, suporte, PONTO_DA_MAO_SEGURANDO, GIRO_DO_ESPETO_SEGURANDO);
+      if (window.depuracaoDoEspeto) window.depuracaoDoEspeto.camera = camera;
       espeto.animar(segundos);
       espeto.encaixes.forEach((encaixe, indice) => {
         const botao = botoesDosPedacos[indice];

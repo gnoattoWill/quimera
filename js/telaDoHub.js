@@ -75,6 +75,9 @@ const DICA_DE_CADA_NPC_QUE_FALTA = {
 };
 const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de despertar
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
+// Caminhada até a frente do Cozinheiro e de volta ao meio do lugar (versão 0.20.57, decisão do dono)
+const VELOCIDADE_DA_CAMINHADA = 2.2; // metros por segundo
+const INTENSIDADE_DA_CAMINHADA = 0.55; // animação de andar (1 = correndo)
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)
 const LARGURA_DO_TOQUE_NO_NPC = 0.17;
 // Editor de mapa (versão 0.20.35, decisão do dono): escondido; abre com 5 deslizes para baixo
@@ -103,11 +106,14 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   const troca = { anguloInicial: 0, anguloFinal: 0, tempo: 0, duracao: 1, comecaDevagar: true, indiceAntes: 0 };
   // Corrida do tanque até o meio da Tenda (depois de despertar)
   const corrida = { inicio: new THREE.Vector3(), fim: new THREE.Vector3(), tempo: 0, duracao: 1 };
+  // Caminhada curta dentro de um lugar (até o Cozinheiro e de volta); anguloFinal: para onde olha ao chegar
+  const caminhada = { estaAndando: false, inicio: new THREE.Vector3(), fim: new THREE.Vector3(), tempo: 0, duracao: 1, anguloFinal: 0 };
 
   // Vetores reaproveitados a cada quadro (para não criar lixo de memória)
   const posicaoDaCamera = new THREE.Vector3();
   const alvoDaCamera = new THREE.Vector3();
   const pontoNaTela = new THREE.Vector3();
+  const posicaoDoLugar = new THREE.Vector3();
 
   // ---------- Interface: nomes dos NPCs, bolinhas e barra de efeitos ----------
   const navegacao = document.getElementById('navegacaoDoHub');
@@ -245,27 +251,67 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   // Cutscenes rápidas (cutscenes.js): comer o espeto, forjar um facão e partir para a missão
   const tocadorDeCutscene = criarTocadorDeCutscene();
 
-  // Mão com o espeto em primeira pessoa (tocar num pedaço tira ele do espeto)
-  const vistaDoEspeto = criarVistaDoEspeto({ cena: mundo.cena, aoTocarNoPedaco: (indice) => menuDoNpc.tirarDoEspeto(indice) });
+  // Espeto na mão do personagem, em terceira pessoa (tocar num pedaço tira ele do espeto)
+  const vistaDoEspeto = criarVistaDoEspeto({ aoTocarNoPedaco: (indice) => menuDoNpc.tirarDoEspeto(indice) });
+
+  // Anda do ponto onde está até "destino" e no fim vira para anguloFinal
+  function comecarCaminhada(destino, anguloFinal) {
+    caminhada.inicio.copy(jogador.modelo.position);
+    caminhada.fim.copy(destino);
+    caminhada.tempo = 0;
+    caminhada.duracao = caminhada.inicio.distanceTo(caminhada.fim) / VELOCIDADE_DA_CAMINHADA;
+    caminhada.anguloFinal = anguloFinal;
+    caminhada.estaAndando = true;
+  }
+
+  // Volta andando para o meio do lugar atual, de frente para a câmera
+  function voltarAndandoParaOLugar() {
+    calcularPosicaoDoPersonagem(anguloDaCamera, posicaoDoLugar);
+    comecarCaminhada(posicaoDoLugar, calcularAnguloDeFrenteParaACamera(anguloDaCamera));
+  }
+
+  // Um passo da caminhada; devolve a intensidade da animação (0 = parado)
+  function atualizarCaminhada(segundosDesdeUltimoQuadro) {
+    if (!caminhada.estaAndando) return 0;
+    caminhada.tempo += segundosDesdeUltimoQuadro;
+    const proporcao = Math.min(caminhada.tempo / Math.max(caminhada.duracao, 0.001), 1);
+    jogador.modelo.position.lerpVectors(caminhada.inicio, caminhada.fim, proporcao);
+    const anguloDoPasso = Math.atan2(caminhada.fim.x - caminhada.inicio.x, caminhada.fim.z - caminhada.inicio.z);
+    const chegando = proporcao >= 0.85 || caminhada.duracao < 0.15;
+    virarCorpoPara(chegando ? caminhada.anguloFinal : anguloDoPasso, segundosDesdeUltimoQuadro);
+    if (proporcao >= 1 && Math.abs(calcularDiferencaDeAngulo(jogador.anguloDoCorpo, caminhada.anguloFinal)) < 0.05) {
+      caminhada.estaAndando = false;
+      jogador.anguloDoCorpo = caminhada.anguloFinal;
+      jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+    }
+    return proporcao < 1 ? INTENSIDADE_DA_CAMINHADA : 0;
+  }
 
   const menuDoNpc = criarMenuDoNpc({
     aoSair: () => {
       estado = 'parado';
       npcDoMenu = null;
+      // Ficou na frente do Cozinheiro (montou ou comeu o espeto): volta andando ao meio do lugar
+      calcularPosicaoDoPersonagem(anguloDaCamera, posicaoDoLugar);
+      if (jogador.modelo.position.distanceTo(posicaoDoLugar) > 0.05 && !caminhada.estaAndando) voltarAndandoParaOLugar();
       comecarTransicaoDeCamera();
       atualizarLiberacao(); // ex.: trouxe ingredientes: aparece o Cozinheiro
     },
     aoEscolherMissao: comecarEntradaNaMissao,
     // Trocou ou melhorou um facão: veste o personagem de novo
     aoTrocarArmas: () => vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas()),
-    // Montar espeto (espeto.js): a câmera vira os olhos do personagem, com a mão e o espeto
+    // Montar espeto (espeto.js): o personagem anda até a frente do Cozinheiro com o espeto na
+    // mão e a câmera fica por cima do ombro dele
     aoAbrirEspeto: (idsNoEspeto) => {
-      vistaDoEspeto.abrir(npcDoMenu, jogador, obterSaveAtual().aparencia, idsNoEspeto);
+      vistaDoEspeto.abrir(npcDoMenu, jogador, idsNoEspeto);
+      comecarCaminhada(vistaDoEspeto.posicaoDoPersonagem, vistaDoEspeto.obterAnguloDoPersonagem());
       comecarTransicaoDeCamera();
     },
     aoMudarEspeto: (idsNoEspeto) => vistaDoEspeto.mostrarPedacos(idsNoEspeto),
+    // Voltar (ou depois de comer): o espeto some e ele volta andando ao meio do lugar
     aoFecharEspeto: () => {
-      vistaDoEspeto.fechar(jogador);
+      vistaDoEspeto.fechar();
+      if (!tocadorDeCutscene.estaTocando()) voltarAndandoParaOLugar();
       comecarTransicaoDeCamera();
     },
     // Comer: o personagem come o espeto todo e dá um toca aqui no Cozinheiro
@@ -302,7 +348,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       aoTerminar();
     }
   }
-  const estaOcupado = () => tocadorDeCutscene.estaTocando() || mostraDeItem.estaMostrando();
+  const estaOcupado = () => tocadorDeCutscene.estaTocando() || mostraDeItem.estaMostrando() || caminhada.estaAndando;
 
   // A águia-harpia pousada no Poleiro (em cima do Quadro de missões)
   const obterHarpia = () => npcsPorLugar[INDICE_DO_POLEIRO][0].harpia;
@@ -623,9 +669,10 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       } else if (estado === 'comNpc') {
         // A câmera aproxima do NPC, olhando na direção do lugar
         menuDoNpc.atualizar(segundosDesdeUltimoQuadro);
-        animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, 0);
+        const intensidade = atualizarCaminhada(segundosDesdeUltimoQuadro);
+        animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidade);
         if (vistaDoEspeto.estaAberta()) {
-          // Montando o espeto: a câmera fica nos olhos e a mão segue a câmera
+          // Montando o espeto: a câmera fica por cima do ombro, olhando a mão com o espeto
           vistaDoEspeto.obterPontoDeVista(posicaoDaCamera, alvoDaCamera);
           enquadrarLugar(mundo.camera, posicaoDaCamera, alvoDaCamera, segundosDesdeUltimoQuadro);
           vistaDoEspeto.atualizar(mundo.camera, segundosDesdeUltimoQuadro);
@@ -641,7 +688,13 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
         } else {
           if (estado === 'trocandoDeLugar') atualizarTrocaDeLugar(segundosDesdeUltimoQuadro);
           if (estado !== 'parado') atualizarLugarMaisPerto();
-          atualizarPersonagemNoCirculo(segundosDesdeUltimoQuadro); // parado: respira de frente
+          if (caminhada.estaAndando) {
+            // Voltando do Cozinheiro para o meio do lugar
+            const intensidade = atualizarCaminhada(segundosDesdeUltimoQuadro);
+            animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidade);
+          } else {
+            atualizarPersonagemNoCirculo(segundosDesdeUltimoQuadro); // parado: respira de frente
+          }
         }
         calcularPontoDeVista(anguloDaCamera, posicaoDaCamera, alvoDaCamera);
         enquadrarLugar(mundo.camera, posicaoDaCamera, alvoDaCamera, segundosDesdeUltimoQuadro);
