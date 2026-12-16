@@ -72,7 +72,7 @@ export const TUTORIAIS = [
       'Combos: toques seguidos mudam o golpe. Com facões, o 4º toque corta em X; com o espadão, o 3º gira.',
       'Emende o próximo durante o golpe ou logo depois. Esperou demais, o combo recomeça.',
       'O inimigo prepara o corpo antes de atacar: leia a postura dele.',
-      'Cada ataque que acerta mob ou chefe devolve 1 ponto de vida.',
+      'O lançador e a pancada do mergulho atordoam: o inimigo fica parado com estrelinhas na cabeça.',
     ],
     passos: [{ acao: 'golpe', texto: 'Toque para golpear', vezes: 3 }],
   },

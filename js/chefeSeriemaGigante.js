@@ -54,8 +54,8 @@ const ESCOLHAS_DA_SERIEMA_GIGANTE = {
 const ATAQUES_DA_SERIEMA_GIGANTE = {
   bicadaForte: { tempoDeAviso: 0.9, recarga: 2.5, dano: 16, giraNoAviso: true, distanciaIdeal: 2.2 },
   chuteDuplo: { tempoDeAviso: 0.75, recarga: 4, dano: 18, giraNoAviso: false },
-  corridaZigueZague: { tempoDeAviso: 1.0, recarga: 7, dano: 18, giraNoAviso: true },
-  saltoComPisao: { tempoDeAviso: 1.1, recarga: 6, dano: 20, giraNoAviso: true },
+  corridaZigueZague: { tempoDeAviso: 1.0, recarga: 7, dano: 18, giraNoAviso: true, atordoa: true },
+  saltoComPisao: { tempoDeAviso: 1.1, recarga: 6, dano: 20, giraNoAviso: true, atordoa: true },
 };
 
 // Bicada forte

@@ -49,9 +49,13 @@ import {
   tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DO_FIM_DA_MISSAO, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
-import { criarOndasDeImpacto, criarRespingosNaAgua } from './efeitosDeParticulas.js';
+import { criarOndasDeImpacto, criarRespingosNaAgua, criarNuvensDeFumaca } from './efeitosDeParticulas.js';
+import { criarEstrelinhas } from './estrelinhas.js';
 import { TESTE_DO_MAPA, naoTemObjetivo } from './missoes.js';
-import { calcularInicioNoCovil, escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS } from './arcade.js';
+import {
+  calcularInicioNoCovil, escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
+  TEMPO_PARADO_AO_APARECER, ATRASO_DO_ATAQUE_NO_ARCADE,
+} from './arcade.js';
 import { criarMinimapa, METROS_VISIVEIS_NO_MINIMAPA } from './minimapa.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
@@ -76,6 +80,7 @@ const QUANTIDADE_DE_NUMEROS_DO_COMBO = 2; // só um aparece por vez (versão 0.2
 const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_BONECO = 1.7; // metros acima do chão
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
+const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
 const MOSTRAR_MINIMAPA = true; // de volta na versão 0.20.27 (decisão do dono; saiu de 0.20.16 a 0.20.26)
 const DISTANCIA_PARA_ENQUADRAR_O_CHEFE = 16; // metros: começa a enquadrar
 const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o personagem (folga para não ficar trocando)
@@ -125,6 +130,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const camera = criarCamera();
   const detectarJogadorEscondido = criarDetectorDeJogadorEscondido();
   const jogador = criarJogador();
+  const estrelinhasDoJogador = criarEstrelinhas(jogador.modelo, ALTURA_DAS_ESTRELINHAS_NO_JOGADOR); // atordoado (versão 0.20.59)
   jogador.mostraContornoEscondido = true; // atrás de parede, ponte ou plataforma: contorno preto
   const mapasCriados = {};
   let mapa = null;
@@ -202,6 +208,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
   // Partículas (os anéis de quem pisa na água rasa são desenhados pela própria água: agua.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
+  const nuvensDeFumaca = criarNuvensDeFumaca(); // arcade: mobs das ondas aparecem e somem nela
   const sangue = criarSangue(); // jato de sangue quando o golpe acerta mob ou chefe (sangue.js)
   const direcaoDoCorte = new Vector3();
   const pontaDaLamina = new Vector3();
@@ -240,12 +247,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge: golpe de chefe, que joga o personagem longe (combate.js)
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false) {
+    // atordoa (versão 0.20.59): golpe forte de chefe, que deixa o jogador atordoado
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false) {
       // Desmaiado ou com o objetivo cumprido, não leva mais dano
       if (tempoDesmaiado >= 0 || tempoDaContagemDoFim > 0) return;
       // Um em cima do planalto e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
-      if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge)) {
+      if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa)) {
         tremerCamera(tremor);
       }
     },
@@ -299,6 +307,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           if (missao.tipo === 'cacada' && mob.idDoTipo === missao.idDaMiniatura) avancarMissao();
           if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
         };
+        // Mob das ondas do arcade: some numa fumaça, sem deixar corpo
+        mob.aoSumir = () => nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, 1.2);
       }
       // Pontos de coleta: o material vai direto para a coleta (com a animação de mostrar)
       for (const ponto of novoMapa.pontosDeColeta.pontos) {
@@ -370,8 +380,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     alvosDosGolpes.push(...corpos);
     alvosPrincipaisDaMira = [...mapa.mobsDoMapa.mobs, ...chefesAtivos];
     alvosSecundariosDaMira = [...mapa.bonecos, ...mapa.pontosDeColeta.pontos, ...corpos];
-    for (const mob of mapa.mobsDoMapa.mobs) mob.devolveVida = true; // bater nele devolve um pouco de vida (combate.js)
-    for (const chefe of chefesAtivos) chefe.devolveVida = true;
     // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some.
     // Fora por enquanto (versão 0.20.16, decisão do dono): o lugar dele é do contador do combo.
     if (MOSTRAR_MINIMAPA) minimapa.prepararTerreno(mapa.terreno || null, idDoMapa);
@@ -461,7 +469,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     mobsDaOnda.clear();
     escolhidos.forEach((mob, indice) => {
       acharLugarEmVolta(jogador.modelo.position, indice, escolhidos.length, mapa.limite, lugarDoMobDaOnda);
-      mapa.mobsDoMapa.chamarMob(mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y);
+      mapa.mobsDoMapa.chamarMob(mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y, TEMPO_PARADO_AO_APARECER, ATRASO_DO_ATAQUE_NO_ARCADE);
+      nuvensDeFumaca.emitir(lugarDoMobDaOnda.x, lugarDoMobDaOnda.y, lugarDoMobDaOnda.z, mob.voando ? 0.8 : 1.2);
+      if (mob.voando) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y - 0.4, mob.z, 0.8); // a ave aparece lá no alto
       mobsDaOnda.add(mob);
     });
     totalDaOnda = escolhidos.length;
@@ -490,7 +500,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     const chefe = chefeDoArcade;
     if (!chefe || chefesAtivos.includes(chefe)) return;
     chefe.modelo.visible = true;
-    chefe.devolveVida = true;
+    nuvensDeFumaca.emitir(chefe.x, chefe.modelo.position.y, chefe.z, 3); // entra numa fumaça grande
     chefesAtivos.push(chefe); // a mesma lista que o minimapa usa (estadoDoMinimapa.chefes)
     alvosDosGolpes.push(chefe, chefe.corpo);
     alvosPrincipaisDaMira.push(chefe);
@@ -753,6 +763,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     soltarRespingosDasCachoeiras(segundos, posicaoDoJogador);
     respingosNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
+    nuvensDeFumaca.atualizar(segundos);
+    estrelinhasDoJogador.atualizar(segundos, combate.tempoAtordoado > 0 && tempoDesmaiado < 0);
     sangue.atualizar(segundos);
   }
 
@@ -838,6 +850,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       equiparArmasNoCombate(combate, obterArmasEquipadas());
       respingosNaAgua.colocarNaCena(mapa.cena);
       ondasDeImpacto.colocarNaCena(mapa.cena);
+      nuvensDeFumaca.colocarNaCena(mapa.cena);
       sangue.colocarNaCena(mapa.cena);
       pararEscalada(jogador, combate);
       prepararEfeitosDeImpacto();
@@ -882,6 +895,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       respingosNaAgua.esconderTudo();
       ondasDeImpacto.esconderTudo();
+      nuvensDeFumaca.esconderTudo();
+      estrelinhasDoJogador.atualizar(0, false);
       sangue.esconderTudo();
       coleta = {};
       avisoDeVitoria.hidden = true;
@@ -931,17 +946,19 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         // Escalando, quem move o corpo é a escalada (escalada.js). Senão: durante o empurrão,
         // o joystick espera; golpeando, fica parado. Com um alvo perto, fica de frente para ele.
         // Responsivo (versão 0.20.29): mexer o joystick corta o fim do golpe e já anda
-        cortarRecuperacaoParaAndar(combate, joystick.estaAtivo && !combate.empurrao);
+        // Atordoado (versão 0.20.59): o joystick não move o personagem
+        const controle = combate.empurrao || combate.tempoAtordoado > 0 ? JOYSTICK_PARADO : joystick;
+        cortarRecuperacaoParaAndar(combate, controle.estaAtivo);
         const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate);
         atualizarMiraAutomatica();
-        if (!atualizarEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro, multiplicadorDeVelocidade > 0)) {
+        if (!atualizarEscalada(jogador, combate, controle, segundosDesdeUltimoQuadro, multiplicadorDeVelocidade > 0)) {
           moverJogador(
-            jogador, combate.empurrao ? JOYSTICK_PARADO : joystick, segundosDesdeUltimoQuadro,
+            jogador, controle, segundosDesdeUltimoQuadro,
             mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira
           );
-          verificarComecoDaEscalada(jogador, combate, joystick, segundosDesdeUltimoQuadro);
+          verificarComecoDaEscalada(jogador, combate, controle, segundosDesdeUltimoQuadro);
         }
-        animarNoAr(jogador, segundosDesdeUltimoQuadro, combate.empurrao ? 0 : Math.min(1, Math.hypot(joystick.direcaoX, joystick.direcaoY)), combate);
+        animarNoAr(jogador, segundosDesdeUltimoQuadro, Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY)), combate);
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
       }

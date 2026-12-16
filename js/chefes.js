@@ -30,6 +30,7 @@ import {
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { obterAlturaDoChao, acharDirecaoDoCaminho, ALTURA_A_MAIS_PARA_ACERTAR_CHEFES } from './terreno.js';
 import { criarCorpo } from './corpos.js';
+import { criarEstrelinhas } from './estrelinhas.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 import {
   criarHumores, reiniciarHumores, estaFurioso, estaCansado, verificarGatilhoDaFuria, comecarFuria,
@@ -106,9 +107,10 @@ const ESCOLHAS_POR_SITUACAO = {
 const ATAQUES_DO_CAPELOBO = {
   // Garra rápida: dano de CADA uma das duas patadas (decisão do dono, versão 0.19.7)
   garraRapida: { tempoDeAviso: 0.45, recarga: 3, dano: 12, giraNoAviso: true },
-  garrada: { tempoDeAviso: 0.85, recarga: 2.5, dano: 25, giraNoAviso: true, distanciaIdeal: 2.4 },
+  // atordoa (versão 0.20.59): golpe forte que deixa o jogador atordoado
+  garrada: { tempoDeAviso: 0.85, recarga: 2.5, dano: 25, giraNoAviso: true, distanciaIdeal: 2.4, atordoa: true },
   lingua: { tempoDeAviso: 0.6, recarga: 4, dano: 15, giraNoAviso: true, distanciaIdeal: 4.0 },
-  investida: { tempoDeAviso: 0.9, recarga: 7, dano: 20, giraNoAviso: true },
+  investida: { tempoDeAviso: 0.9, recarga: 7, dano: 20, giraNoAviso: true, atordoa: true },
   rabada: { tempoDeAviso: 0.6, recarga: 5, dano: 18, giraNoAviso: false },
   patadaDeLado: { tempoDeAviso: 0.45, recarga: 3.5, dano: 16, giraNoAviso: false },
 };
@@ -195,6 +197,10 @@ const MULTIPLICADOR_DA_VELOCIDADE_MANCANDO = 0.65;
 const DURACAO_DA_QUEDA = 0.8;
 const MOMENTO_DE_SOLTAR_AS_PARTES = 1.0; // o corpo fica com as partes a partir daqui
 const PASSOS_POR_METRO = 2.2; // passada (a ficha pode trocar)
+// Atordoamento (versão 0.20.59, decisão do dono): o lançador e a pancada do mergulho atordoam o
+// chefe; parado, sem atacar e levando o dano inteiro. Depois, um tempo sem poder ser atordoado de novo.
+const DURACAO_DO_ATORDOAMENTO_DO_CHEFE = 3;
+const RECARGA_DO_ATORDOAMENTO_DO_CHEFE = 8; // segundos (contados do fim do atordoamento)
 
 // ======================================================================
 
@@ -279,6 +285,20 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     pose: { ...ficha.poseInicial, fasePasso: 0, corrida: 0, tremida: 0, cansaco: 0, faseDoOfego: 0, ruge: 0, manca: 0, dorme: 0 },
     aoLevarGolpe: null, // a tela coloca aqui: mostrar o número do dano
     aoSerDerrotado: null, // a tela coloca aqui: mostrar o aviso de vitória
+    tempoAtordoado: 0,
+    recargaDoAtordoamento: 0,
+    estrelinhas: null,
+
+    // Ataque forte do jogador (lançador, pancada do mergulho): fica atordoado, se a recarga deixar
+    atordoar() {
+      if (!chefe.podeSerAcertado || chefe.foiDerrotado || chefe.recargaDoAtordoamento > 0) return;
+      chefe.tempoAtordoado = DURACAO_DO_ATORDOAMENTO_DO_CHEFE;
+      chefe.recargaDoAtordoamento = DURACAO_DO_ATORDOAMENTO_DO_CHEFE + RECARGA_DO_ATORDOAMENTO_DO_CHEFE;
+      chefe.viuOJogador = true;
+      chefe.estaContraAtacando = false;
+      chefe.golpesSeguidos = 0;
+      mudarDeEstado(chefe, estadoAtordoado);
+    },
 
     // Chamado pelo combate (mesma forma dos bonecos e mobs)
     // forca: 0 (golpe fraco) a 1 (golpe forte): só o tranco visual muda.
@@ -333,6 +353,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       chefe.pausaAteAtacar = Math.max(0, chefe.pausaAteAtacar - segundos);
       zerarPose(chefe.pose);
       chefe.tempoDesdeOUltimoGolpe += segundosDesdeUltimoQuadro;
+      chefe.recargaDoAtordoamento = Math.max(0, chefe.recargaDoAtordoamento - segundosDesdeUltimoQuadro);
       // A IA vê o jogador no tamanho antigo (versão 0.20.50: o chefe cresceu 1,5 vez)
       const contextoDoChefe = obterContextoDoChefe(chefe, contexto);
       if (chefe.estado.podeReagir && !chefe.foiDerrotado && chefe.golpesSeguidos >= GOLPES_PARA_O_CONTRA_ATAQUE) {
@@ -358,6 +379,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       if (chefe.estaMancando) chefe.pose.manca = 1;
       ficha.posar(partes, chefe.pose, chefe);
       corpo.atualizar(segundosDesdeUltimoQuadro);
+      chefe.estrelinhas.atualizar(segundosDesdeUltimoQuadro, chefe.estado === estadoAtordoado && modelo.visible);
     },
 
     // Está brigando com o jogador agora? (os mobs ficam mais calmos enquanto isso)
@@ -390,12 +412,16 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       chefe.estaMancando = false;
       chefe.golpesSeguidos = 0;
       chefe.estaContraAtacando = false;
+      chefe.tempoAtordoado = 0;
+      chefe.recargaDoAtordoamento = 0;
       corpo.esvaziar();
       for (const nome of nomesDosAtaques) chefe.recargas[nome] = 0;
       ficha.reiniciar?.(chefe);
       mudarDeEstado(chefe, estadoPatrulhando);
     },
   };
+  // Estrelinhas onde aparece o número do dano (acima da cabeça), maiores que as dos mobs
+  chefe.estrelinhas = criarEstrelinhas(modelo, regras.alturaDoNumero / ESCALA_DOS_CHEFES, ESCALA_DOS_CHEFES, 2);
   chefe.reiniciar();
   return chefe;
 }
@@ -465,7 +491,7 @@ export const MULTIPLICADOR_DO_DANO_DOS_CHEFES = 0.5;
 // Dano do ataque, com o bônus da fúria. Golpe de chefe lança o personagem longe.
 export function ferirComOAtaque(chefe, contexto, nomeDoAtaque, tremor, ehASegunda = false) {
   const dano = Math.round(chefe.ficha.ataques[nomeDoAtaque].dano * MULTIPLICADOR_DO_DANO_DOS_CHEFES * medirMultiplicadorDeDano(chefe.humores, chefe.regrasDosHumores));
-  contexto.ferirJogador(dano, chefe.x, chefe.z, tremor, undefined, ehASegunda, true);
+  contexto.ferirJogador(dano, chefe.x, chefe.z, tremor, undefined, ehASegunda, true, Boolean(chefe.ficha.ataques[nomeDoAtaque].atordoa));
 }
 
 // Direção do caminho (reaproveitada a cada quadro, sem criar objeto novo)
@@ -904,6 +930,14 @@ function estadoRugindo(chefe, contexto, segundos) {
   if (tempo >= DURACAO_DO_RUGIDO) voltarAPerseguir(chefe, 0.3);
 }
 
+// Atordoado (versão 0.20.59): parado no chão, meio tremendo, com as estrelinhas; leva o dano inteiro
+function estadoAtordoado(chefe, contexto, segundos) {
+  chefe.modelo.position.y = obterAlturaDoChao(chefe.x, chefe.z); // atordoado no meio de um pulo: desce
+  chefe.pose.tremida = 0.25;
+  chefe.tempoAtordoado -= segundos;
+  if (chefe.tempoAtordoado <= 0) voltarAPerseguir(chefe);
+}
+
 // Cai de lado e fica no chão; o corpo guarda as partes (GDD 11: com chance, não garantidas),
 // que saem uma por golpe no corpo (corpos.js)
 function estadoDerrotado(chefe, contexto) {
@@ -1029,6 +1063,7 @@ function afastarDoJogador(chefe, contexto) {
 // Janelas de vulnerabilidade (leva o dano inteiro)
 estadoPreso.ehVulneravel = true;
 estadoRecuperando.ehVulneravel = true;
+estadoAtordoado.ehVulneravel = true;
 // Estados em que o chefe contra-ataca (golpes seguidos)
 for (const estado of [estadoPerseguindo, estadoVirando, estadoAproximando, estadoRecuperando]) estado.podeReagir = true;
 

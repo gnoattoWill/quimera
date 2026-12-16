@@ -53,9 +53,9 @@ const ESCOLHAS_DA_MULA = {
 };
 
 const ATAQUES_DA_MULA = {
-  rolar: { tempoDeAviso: 0.9, recarga: 7, dano: 24, giraNoAviso: true },
-  pisotao: { tempoDeAviso: 0.8, recarga: 4, dano: 22, giraNoAviso: true },
-  coice: { tempoDeAviso: 0.55, recarga: 4, dano: 26, giraNoAviso: false },
+  rolar: { tempoDeAviso: 0.9, recarga: 7, dano: 24, giraNoAviso: true, atordoa: true },
+  pisotao: { tempoDeAviso: 0.8, recarga: 4, dano: 22, giraNoAviso: true, atordoa: true },
+  coice: { tempoDeAviso: 0.55, recarga: 4, dano: 26, giraNoAviso: false, atordoa: true },
   // dano de CADA toque do jato (a cada 0,25 s dentro do fogo)
   jatoDeFogo: { tempoDeAviso: 0.7, recarga: 6, dano: 7, giraNoAviso: true },
 };

@@ -49,9 +49,9 @@ const ESCOLHAS_DO_CACHORRO_GIGANTE = {
 
 const ATAQUES_DO_CACHORRO_GIGANTE = {
   mordida: { tempoDeAviso: 0.8, recarga: 2, dano: 15, giraNoAviso: true, distanciaIdeal: 2.0 },
-  boteLongo: { tempoDeAviso: 1.0, recarga: 5, dano: 20, giraNoAviso: true },
+  boteLongo: { tempoDeAviso: 1.0, recarga: 5, dano: 20, giraNoAviso: true, atordoa: true },
   // o aviso do cerco é só agachar antes de começar a correr em volta (o bote tem aviso próprio)
-  cerco: { tempoDeAviso: 0.5, recarga: 9, dano: 18, giraNoAviso: false },
+  cerco: { tempoDeAviso: 0.5, recarga: 9, dano: 18, giraNoAviso: false, atordoa: true },
   mordidaTripla: { tempoDeAviso: 0.9, recarga: 6, dano: 11, giraNoAviso: true, distanciaIdeal: 1.8 },
 };
 
