@@ -189,3 +189,103 @@ export function criarRespingosNaAgua() {
     },
   };
 }
+
+// ---------- Fumaça (versão 0.20.59, decisão do dono) ----------
+// Nuvem de fumaça cinza: os mobs das ondas do arcade aparecem e somem dentro dela.
+// Cada nuvem são alguns sprites (bolotas) que incham, sobem um pouco e somem.
+const QUANTIDADE_DE_NUVENS = 8;
+const BOLOTAS_POR_NUVEM = 8;
+const VIDA_DA_FUMACA = 0.8; // segundos
+const RAIO_DA_NUVEM = 0.55; // metros: até onde as bolotas se espalham
+const TAMANHO_DA_BOLOTA = 1.5; // metros, no fim
+const SUBIDA_DA_FUMACA = 0.7; // metros que a nuvem sobe enquanto vive
+
+function desenharBolotaDeFumaca(contexto, tamanho) {
+  const meio = tamanho / 2;
+  const gradiente = contexto.createRadialGradient(meio * 0.85, meio * 0.8, 0, meio, meio, meio);
+  gradiente.addColorStop(0, 'rgba(245, 240, 232, 1)');
+  gradiente.addColorStop(0.55, 'rgba(200, 192, 184, 0.9)');
+  gradiente.addColorStop(1, 'rgba(160, 150, 145, 0)');
+  contexto.fillStyle = gradiente;
+  contexto.fillRect(0, 0, tamanho, tamanho);
+}
+
+// emitir(x, y, z, tamanho): uma nuvem nos pés de quem aparece ou some (tamanho: 1 = um mob)
+export function criarNuvensDeFumaca() {
+  const textura = criarTexturaDesenhada(64, desenharBolotaDeFumaca);
+  const nuvens = [];
+  for (let i = 0; i < QUANTIDADE_DE_NUVENS; i++) {
+    const bolotas = [];
+    for (let j = 0; j < BOLOTAS_POR_NUVEM; j++) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, transparent: true, depthWrite: false }));
+      sprite.visible = false;
+      sprite.renderOrder = 3;
+      bolotas.push({ sprite, direcaoX: 0, direcaoZ: 0, alturaDaBolota: 0, atraso: 0 });
+    }
+    nuvens.push({ bolotas, idade: 0, x: 0, y: 0, z: 0, tamanho: 1, viva: false });
+  }
+  let proxima = 0;
+  return {
+    colocarNaCena(cena) {
+      for (const nuvem of nuvens) {
+        nuvem.viva = false;
+        for (const bolota of nuvem.bolotas) {
+          bolota.sprite.visible = false;
+          cena.add(bolota.sprite);
+        }
+      }
+    },
+    emitir(x, y, z, tamanho = 1) {
+      const nuvem = nuvens[proxima];
+      proxima = (proxima + 1) % nuvens.length;
+      nuvem.idade = 0;
+      nuvem.x = x;
+      nuvem.y = y;
+      nuvem.z = z;
+      nuvem.tamanho = tamanho;
+      nuvem.viva = true;
+      nuvem.bolotas.forEach((bolota, indice) => {
+        const angulo = (indice / BOLOTAS_POR_NUVEM) * Math.PI * 2 + Math.random() * 0.8;
+        bolota.direcaoX = Math.sin(angulo);
+        bolota.direcaoZ = Math.cos(angulo);
+        bolota.alturaDaBolota = 0.15 + Math.random() * 0.6;
+        bolota.atraso = Math.random() * 0.12;
+        bolota.sprite.visible = false;
+      });
+    },
+    atualizar(segundos) {
+      for (const nuvem of nuvens) {
+        if (!nuvem.viva) continue;
+        nuvem.idade += segundos;
+        if (nuvem.idade >= VIDA_DA_FUMACA + 0.12) {
+          nuvem.viva = false;
+          for (const bolota of nuvem.bolotas) bolota.sprite.visible = false;
+          continue;
+        }
+        const quedaDaCurvatura = medirQuedaDaCurvatura(nuvem.x, nuvem.z);
+        for (const bolota of nuvem.bolotas) {
+          const proporcao = Math.min(1, Math.max(0, (nuvem.idade - bolota.atraso) / VIDA_DA_FUMACA));
+          const sprite = bolota.sprite;
+          sprite.visible = proporcao > 0 && proporcao < 1;
+          if (!sprite.visible) continue;
+          // Abre rápido no começo e devagar no fim
+          const abertura = 1 - (1 - proporcao) * (1 - proporcao);
+          const raio = RAIO_DA_NUVEM * nuvem.tamanho * abertura;
+          sprite.position.set(
+            nuvem.x + bolota.direcaoX * raio,
+            nuvem.y + (bolota.alturaDaBolota + SUBIDA_DA_FUMACA * proporcao) * nuvem.tamanho - quedaDaCurvatura,
+            nuvem.z + bolota.direcaoZ * raio,
+          );
+          sprite.scale.setScalar(TAMANHO_DA_BOLOTA * nuvem.tamanho * (0.4 + 0.6 * abertura));
+          sprite.material.opacity = proporcao < 0.5 ? 1 : 1 - (proporcao - 0.5) / 0.5;
+        }
+      }
+    },
+    esconderTudo() {
+      for (const nuvem of nuvens) {
+        nuvem.viva = false;
+        for (const bolota of nuvem.bolotas) bolota.sprite.visible = false;
+      }
+    },
+  };
+}

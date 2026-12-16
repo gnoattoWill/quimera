@@ -42,7 +42,8 @@ import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNo
 // ===== Valores para ajustar testando =====
 export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
 const PROPORCAO_DA_VIDA_NO_COMECO = 0.7; // começa a missão com 70% da vida de base (decisão do dono)
-const CURA_POR_ATAQUE = 1; // cada ataque que acerta mob ou chefe devolve 1 ponto de vida (versão 0.20.15)
+// A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
+const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================
 
 // Arma de 2 mãos no ombro: quão rápido sai dele (golpe) e volta (depois do golpe)
@@ -133,6 +134,7 @@ export function criarEstadoDeCombate() {
     empurrao: null,
     tempoDaCambalhotaParaTras: -1, // segundos desde que foi jogado longe (-1 = sem cambalhota)
     tempoSemDano: 0,
+    tempoAtordoado: 0, // > 0: atordoado (estrelinhas na cabeça), sem andar nem atacar
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     // Bônus dos itens consumidos no HUB, valem a missão toda (0.25 = +25%)
@@ -171,15 +173,6 @@ export function medirVidaDeBase(combate) {
   return combate.vida - combate.vidaDaComida;
 }
 
-// Cura: enche primeiro a vida de base, depois a da comida
-function curarJogador(combate, quantidade) {
-  const espacoNaBase = VIDA_MAXIMA_DO_JOGADOR - medirVidaDeBase(combate);
-  const naBase = Math.min(quantidade, Math.max(0, espacoNaBase));
-  const naComida = Math.min(quantidade - naBase, combate.vidaMaximaDaComida - combate.vidaDaComida);
-  combate.vidaDaComida += Math.max(0, naComida);
-  combate.vida = Math.min(combate.vidaMaxima, combate.vida + naBase + Math.max(0, naComida));
-}
-
 // Toque rápido = F (GDD 5.2)
 export function tentarAtacar(combate, jogador) {
   receberEntradaDoCombo(combate, jogador, 'F');
@@ -188,7 +181,7 @@ export function tentarAtacar(combate, jogador) {
 // Deslizar para baixo e logo para cima, no chão = lançador (L). Devolve true se valeu
 // (no ar não vale: a tela não faz nada, como o pulo no ar).
 export function tentarLancador(combate, jogador) {
-  if (!combate.estaEmModoDeAtaque || combate.empurrao) return false;
+  if (!combate.estaEmModoDeAtaque || combate.empurrao || combate.tempoAtordoado > 0) return false;
   if (estaNoArNoCombate(combate, jogador.modelo.position)) return false;
   // Vem logo depois de um toque (versão 0.20.53): corta o golpe que o toque começou, para o
   // lançador sair na hora em vez de esperar o fim dele
@@ -199,7 +192,7 @@ export function tentarLancador(combate, jogador) {
 
 // Golpeando: guarda a entrada para sair no fim do golpe. Parado: começa o passo na hora.
 function receberEntradaDoCombo(combate, jogador, entrada) {
-  if (!combate.estaEmModoDeAtaque) return;
+  if (!combate.estaEmModoDeAtaque || combate.tempoAtordoado > 0) return; // atordoado não ataca
   if (estaLevantandoDoMergulho(combate)) encerrarAtaqueAereo(combate); // corta o fim do mergulho
   if (combate.bracosOcupados || combate.ataqueAereo) return; // escalando ou já mergulhando
   if (combate.golpe) {
@@ -218,7 +211,7 @@ function interromperCombo(combate) {
 
 // Deslizar para baixo no ar: mergulho (ataque aéreo). Devolve true se mergulhou.
 export function tentarMergulho(combate, jogador) {
-  if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo) return false;
+  if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo || combate.tempoAtordoado > 0) return false;
   if (!estaNoAr(jogador.modelo.position)) return false;
   interromperCombo(combate); // o mergulho corta o golpe e o combo
   atacarNoAr(combate, jogador);
@@ -228,7 +221,7 @@ export function tentarMergulho(combate, jogador) {
 // Deslizar para cima: pulo (só com os pés no chão). Devolve true se pulou.
 export function tentarPular(combate, jogador) {
   if (estaLevantandoDoMergulho(combate) && !estaNoAr(jogador.modelo.position)) encerrarAtaqueAereo(combate);
-  if (combate.bracosOcupados || combate.ataqueAereo || combate.empurrao) return false;
+  if (combate.bracosOcupados || combate.ataqueAereo || combate.empurrao || combate.tempoAtordoado > 0) return false;
   if (estaNoAr(jogador.modelo.position)) return false;
   interromperCombo(combate); // pular corta o golpe e o combo
   lancarNoAr(jogador.modelo.position, VELOCIDADE_DO_PULO);
@@ -299,7 +292,8 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 // Devolve true se tirou vida (false se estava no tempinho sem dano).
 // emSequencia: golpe seguido do mesmo ataque (garra rápida): acerta mesmo no tempo sem dano
 // lancaLonge: golpe de chefe, que joga o personagem longe (senão, o empurrãozinho de sempre)
-export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false) {
+// atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
+export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
   combate.vida = Math.max(0, combate.vida - dano);
   zerarCombo(combate);
@@ -322,6 +316,11 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
     combate.tempoDaCambalhotaParaTras = 0;
   }
   interromperCombo(combate);
+  if (atordoa) {
+    // Conta depois do voo do lançamento; enquanto isso não leva outro golpe
+    combate.tempoAtordoado = (lancaLonge ? DURACAO_DO_LANCAMENTO_PELO_CHEFE : 0) + DURACAO_DO_ATORDOAMENTO_DO_JOGADOR;
+    combate.tempoSemDano = Math.max(combate.tempoSemDano, combate.tempoAtordoado);
+  }
   return true;
 }
 
@@ -354,6 +353,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   const partes = jogador.juntas;
   const posicao = jogador.modelo.position;
   combate.tempoSemDano = Math.max(0, combate.tempoSemDano - segundosDesdeUltimoQuadro);
+  combate.tempoAtordoado = Math.max(0, combate.tempoAtordoado - segundosDesdeUltimoQuadro);
 
   combate.tempoSemAcertar += segundosDesdeUltimoQuadro;
   if (!combate.golpe) combate.tempoDesdeOGolpe += segundosDesdeUltimoQuadro;
@@ -539,7 +539,6 @@ function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
   const frenteX = Math.sin(jogador.anguloDoCorpo);
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
   let jogouAlguem = false;
-  let devolveVida = false;
   for (const alvo of alvos) {
     if (!alvo.jogarParaBaixo || alvo.podeSerAcertado === false || alvo.foiJogadoParaBaixo()) continue;
     if (!alvo.estaNoAr() && !alvo.voando) continue;
@@ -554,10 +553,8 @@ function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
     aplicarDanoNoAlvo(alvo, Math.round(danoBase * ATAQUE_AEREO.multiplicadorDoDanoAoJogar), frenteX, frenteZ, FORCA_DO_GOLPE_FORTE);
     alvo.jogarParaBaixo(ATAQUE_AEREO.velocidadeDoMobJogado, Math.round(danoBase * ATAQUE_AEREO.multiplicadorDoDanoAoBater));
     jogouAlguem = true;
-    if (alvo.devolveVida) devolveVida = true;
   }
   if (!jogouAlguem) return;
-  if (devolveVida) curarJogador(combate, CURA_POR_ATAQUE);
   combate.pausaDeImpacto = ATAQUE_AEREO.pausaDeImpacto;
   combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremorAoJogar });
 }
@@ -582,8 +579,9 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   for (const alvo of atingidos) {
     // Empurra cada um para longe de onde caiu
     aplicarDanoNoAlvo(alvo, dano, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, FORCA_DO_GOLPE_FORTE);
+    // Ataque forte (versão 0.20.59, decisão do dono): a pancada do mergulho atordoa mobs e chefes
+    alvo.atordoar?.();
   }
-  curarPeloAtaque(combate, atingidos);
 }
 
 // Terminou o passo: abre a janela do combo e solta o toque guardado, se houver
@@ -599,12 +597,6 @@ function terminarGolpe(combate, jogador) {
 function aplicarDanoNoAlvo(alvo, dano, frenteX, frenteZ, forca) {
   const tamanho = Math.hypot(frenteX, frenteZ) || 1;
   alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho, forca);
-}
-
-// Cada ataque (golpe ou mergulho) que acertou ao menos um mob ou chefe devolve 1 ponto
-// de vida, não importa quantos acertou nem o dano (alvo.devolveVida: a tela de missão marca)
-function curarPeloAtaque(combate, atingidos) {
-  if (atingidos.some((alvo) => alvo.devolveVida)) curarJogador(combate, CURA_POR_ATAQUE);
 }
 
 function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstaculos) {
@@ -641,6 +633,9 @@ function acertarOuErrar(combate, jogador, alvos, arma, passo) {
   let quicouAlguem = false;
   for (const alvo of atingidos) {
     aplicarDanoNoAlvo(alvo, danoComBuff, frenteX, frenteZ, forca);
+    // Ataque forte (versão 0.20.59, decisão do dono): o lançador atordoa mobs e chefes (o mob
+    // lançado fica atordoado quando cair)
+    if (passo.lancaParaCima && alvo.podeSerAcertado !== false) alvo.atordoar?.();
     // Lançador: só os mobs (só eles têm lancarParaCima) sobem, se ainda estiverem de pé
     if (passo.lancaParaCima && alvo.lancarParaCima && alvo.podeSerAcertado !== false) {
       alvo.lancarParaCima(VELOCIDADE_DO_LANCADOR);
@@ -653,7 +648,6 @@ function acertarOuErrar(combate, jogador, alvos, arma, passo) {
   }
   // O jogador no ar quica junto com o mob (os dois caem igual e continuam juntos lá em cima)
   if (quicouAlguem && !combate.simulacaoDoAr && estaNoAr(posicao)) lancarNoAr(posicao, VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
-  curarPeloAtaque(combate, atingidos);
   combate.pausaDeImpacto = passo.pausa;
   combate.aoImpactar?.({ tremor: passo.tremor });
   return lancouAlguem;

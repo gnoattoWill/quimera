@@ -6,10 +6,13 @@
 import { obterAlturaDoChao, medirChaoNoCaminhoReto } from './terreno.js';
 
 export const DISTANCIA_DO_INICIO_ATE_O_CHEFE = 7; // metros: o jogador começa perto do covil
-export const RAIO_DE_ONDE_OS_MOBS_NASCEM = 7; // metros em volta do jogador
-export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 1.2; // segundos depois que a harpia solta o jogador
-export const TEMPO_ENTRE_AS_ONDAS = 3; // segundos de folga entre uma onda e a próxima
-const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 5.5, 4, 2.5];
+// Ritmo (versão 0.20.59, decisão do dono: nasciam e atacavam rápido demais)
+export const RAIO_DE_ONDE_OS_MOBS_NASCEM = 9; // metros em volta do jogador (era 7)
+export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois que a harpia solta o jogador (era 1,2)
+export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos de folga entre uma onda e a próxima (era 3)
+export const TEMPO_PARADO_AO_APARECER = 1.5; // segundos olhando para o jogador antes de ir atrás dele
+export const ATRASO_DO_ATAQUE_NO_ARCADE = 1; // segundos perto do jogador antes de cada ataque
+const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 7, 5.5, 4, 2.5];
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
 // Onde o jogador começa: no covil do chefe, a alguns metros dele, do lado do começo normal do mapa

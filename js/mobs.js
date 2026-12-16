@@ -37,6 +37,7 @@ import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { criarCorpo } from './corpos.js';
+import { criarEstrelinhas } from './estrelinhas.js';
 
 // Versão 0.20.20 (decisão do dono): todo dano de mob vale 40% do que está nas regras
 // (bicada da seriema 10 → 4, chute 16 → 6; mordida do cachorro 12 → 5)
@@ -249,6 +250,12 @@ const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
 const DURACAO_DO_TOMBO = 0.35;
 const TEMPO_CAIDA_NO_CHAO = 1.0;
+const TEMPO_CAIDA_ANTES_DE_SUMIR = 0.15; // mob das ondas do arcade: some na fumaça logo depois do tombo
+// Atordoamento (versão 0.20.59, decisão do dono): lançador e pancada do mergulho atordoam.
+// Parado, sem atacar, com as estrelinhas girando. O tempo só conta com os pés no chão.
+const DURACAO_DO_ATORDOAMENTO_DO_MOB = 2;
+const ESPERA_DO_RASANTE_AO_APARECER = 2.5; // arcade: a ave nasce sem mergulhar logo
+const ESPERA_DA_CORRIDA_AO_APARECER = 3; // arcade: o cachorro nasce sem a corrida de longe logo
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
 
@@ -280,6 +287,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
       if (!mob.voando && ESTADOS_DO_VOO.has(mob.estado)) mudarDeEstado(mob, estadoPerseguindo);
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDesdeUltimoQuadro);
+      if (mob.tempoAtordoado > 0 && !estaNoAr(mob.modelo.position)) mob.tempoAtordoado -= segundosDesdeUltimoQuadro;
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
       // Quem está no ar sobe e cai mesmo se o estado não andar (versão 0.20.53). Chamar de
       // novo no mesmo quadro não dobra a gravidade: o tempo vem do último registro.
@@ -288,6 +296,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
       mob.corpo.atualizar(segundosDesdeUltimoQuadro);
+      mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, mob.tempoAtordoado > 0 && mob.podeSerAcertado && mob.modelo.visible);
     }
     separarMobs(mobs, contexto);
   }
@@ -306,6 +315,8 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
   function reiniciar() {
     for (const mob of mobs) {
       mob.corpo.esvaziar();
+      mob.semCorpo = false;
+      mob.atrasoDoAtaque = 0;
       if (mob.reaparece) {
         colocarMobEmCasa(mob, mob.casaDoMapa.x, mob.casaDoMapa.z, mob.casaDoMapa.y);
         mudarDeEstado(mob, mob.regras.voa ? estadoVoandoPatrulhando : estadoPatrulhando);
@@ -323,10 +334,17 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
     }
   }
 
-  // Arcade: traz um mob guardado para (x, z), já correndo (ou voando) atrás do jogador
-  function chamarMob(mob, x, z, y = 0) {
+  // Arcade: traz um mob guardado para (x, z). Ele fica "tempoParado" segundos olhando para o
+  // jogador antes de ir atrás dele; perto, espera "atrasoDoAtaque" segundos antes de cada ataque.
+  // Morrendo, some (aoSumir: a tela solta a fumaça) e não deixa corpo nem itens.
+  function chamarMob(mob, x, z, y = 0, tempoParado = 0, atrasoDoAtaque = 0) {
     colocarMobEmCasa(mob, x, z, y);
-    mudarDeEstado(mob, mob.voando ? estadoVoandoPerseguindo : estadoPerseguindo);
+    mob.semCorpo = true;
+    mob.atrasoDoAtaque = atrasoDoAtaque;
+    mob.tempoParaAparecer = tempoParado;
+    mob.recargaDoRasante = ESPERA_DO_RASANTE_AO_APARECER;
+    mob.recargaDoExtra = ESPERA_DA_CORRIDA_AO_APARECER;
+    mudarDeEstado(mob, estadoAparecendo);
   }
 
   const estaGuardado = (mob) => mob.estado === estadoGuardado;
@@ -394,6 +412,21 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
+    aoSumir: null, // mob sem corpo (arcade): a tela solta a fumaça onde ele sumiu
+    semCorpo: false, // arcade: morre e some, sem deixar corpo nem itens
+    tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
+    atrasoDoAtaque: 0, // arcade: segundos perto do jogador antes de cada ataque
+    tempoPerto: 0,
+    tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
+    estrelinhas: null,
+
+    // Ataque forte do jogador (lançador, pancada do mergulho): fica atordoado. No ar, quando cair.
+    atordoar() {
+      if (!mob.podeSerAcertado || mob.vida <= 0 || mob.estaContraAtacando) return;
+      mob.tempoAtordoado = DURACAO_DO_ATORDOAMENTO_DO_MOB;
+      if (mob.voando) derrubarAve(mob);
+      if (!estaNoAr(mob.modelo.position)) mudarDeEstado(mob, estadoAtordoado);
+    },
 
 
     // Golpe num mob que está no ar: quica e continua lá em cima (o pesado não lança mais
@@ -440,7 +473,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.golpesSeguidos = mob.tempoDesdeOUltimoGolpe <= JANELA_DOS_GOLPES_SEGUIDOS ? mob.golpesSeguidos + 1 : 1;
       mob.tempoDesdeOUltimoGolpe = 0;
       // No 3º golpe seguido contra-ataca, no chão ou no ar (versão 0.20.52), se já não estiver atacando
-      if (mob.golpesSeguidos >= GOLPES_PARA_O_CONTRA_ATAQUE && !mob.voando && !ESTADOS_DE_ATAQUE.has(mob.estado)) {
+      if (mob.golpesSeguidos >= GOLPES_PARA_O_CONTRA_ATAQUE && !mob.voando && !ESTADOS_DE_ATAQUE.has(mob.estado) && mob.tempoAtordoado <= 0) {
         comecarContraAtaque(mob);
       }
     },
@@ -448,6 +481,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   };
   mob.modelo.rotation.y = mob.angulo;
   mob.corpo = criarCorpo(modelo, regras.raio + 0.2, 0.5);
+  // Estrelinhas onde aparece o número do dano (logo acima da cabeça)
+  mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / ESCALA_DOS_MOBS, ESCALA_DOS_MOBS);
   if (mob.voando) {
     mob.estado = estadoVoandoPatrulhando;
     subirParaOVoo(mob);
@@ -515,6 +550,14 @@ function estadoPerseguindo(mob, contexto, segundos) {
     return;
   }
   if (distancia < regras.distanciaParaAtacar) {
+    // Arcade: perto, ainda espera um pouco antes de cada ataque (olhando para o jogador)
+    mob.tempoPerto += segundos;
+    if (mob.tempoPerto < mob.atrasoDoAtaque) {
+      virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
+      posar(mob, segundos, 0);
+      return;
+    }
+    mob.tempoPerto = 0;
     // Seriema: às vezes o chute no lugar da bicada; teiú: a rabada
     const temExtraDePerto = regras.ataqueExtra === 'chute' || regras.ataqueExtra === 'rabada';
     const vaiChutar = temExtraDePerto && mob.recargaDoExtra <= 0 && Math.random() < chanceDoExtra;
@@ -523,8 +566,36 @@ function estadoPerseguindo(mob, contexto, segundos) {
     mudarDeEstado(mob, estadoAvisando);
     return;
   }
+  mob.tempoPerto = 0;
   andar(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, regras.velocidadeCorrendo, segundos, contexto);
   posar(mob, segundos, 1);
+}
+
+// Arcade: acabou de aparecer na fumaça; fica parado (ou pairando no ar) olhando para o jogador
+function estadoAparecendo(mob, contexto, segundos) {
+  const jogador = contexto.posicaoDoJogador;
+  if (mob.voando) voarAte(mob, mob.x, mob.z, 0, mob.regras.alturaDoVoo, segundos, contexto);
+  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos);
+  posar(mob, segundos, 0);
+  if (mob.tempoNoEstado >= mob.tempoParaAparecer) mudarDeEstado(mob, mob.voando ? estadoVoandoPerseguindo : estadoPerseguindo);
+}
+
+// Atordoado (versão 0.20.59): parado no chão, sem atacar, com as estrelinhas girando
+function estadoAtordoado(mob, contexto, segundos) {
+  const amortecimento = Math.exp(-10 * segundos);
+  mob.empurraoX *= amortecimento;
+  mob.empurraoZ *= amortecimento;
+  moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
+  mob.aviso = 0;
+  mob.bicada = 0;
+  mob.chute = 0;
+  mob.preparoDoChute = 0;
+  mob.rabada = 0;
+  posar(mob, segundos, 0);
+  if (mob.tempoAtordoado <= 0) {
+    mob.tempoAtordoado = 0;
+    mudarDeEstado(mob, deveFugir(mob) ? estadoFugindo : estadoPerseguindo);
+  }
 }
 
 // Para, mira no jogador, puxa o pescoço para trás e eriça o topete (o aviso do ataque)
@@ -783,7 +854,8 @@ function estadoNoAr(mob, contexto, segundos) {
   mob.preparoDoChute = 0;
   posar(mob, segundos, 0);
   if (!estaNoAr(mob.modelo.position) && mob.tempoNoEstado > 0.05) {
-    mudarDeEstado(mob, deveFugir(mob) ? estadoFugindo : estadoPerseguindo);
+    if (mob.tempoAtordoado > 0) mudarDeEstado(mob, estadoAtordoado); // lançado: cai atordoado
+    else mudarDeEstado(mob, deveFugir(mob) ? estadoFugindo : estadoPerseguindo);
   }
 }
 
@@ -862,8 +934,9 @@ function estadoMorrendo(mob, contexto, segundos) {
     return;
   }
   mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z, mob.alturaDaQueda ??= mob.modelo.position.y) - 0.15 * tombo;
-  if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
-    if (!mob.reaparece) {
+  if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + (mob.semCorpo ? TEMPO_CAIDA_ANTES_DE_SUMIR : TEMPO_CAIDA_NO_CHAO)) {
+    if (!mob.reaparece || mob.semCorpo) {
+      if (mob.semCorpo) mob.aoSumir?.(mob); // arcade: some na fumaça, sem corpo nem itens
       guardarMob(mob); // invocado por chefe: some
       return;
     }
@@ -914,6 +987,8 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.estaContraAtacando = false;
   mob.tranco = 0;
   mob.danoAoBaterNoChao = 0;
+  mob.tempoAtordoado = 0;
+  mob.tempoPerto = 0;
   // Ave: volta a voar lá no alto
   mob.voando = Boolean(mob.regras.voa);
   mob.pesoDoVoo = mob.voando ? 1 : 0;
