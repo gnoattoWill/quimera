@@ -1,9 +1,10 @@
 // Lugares do HUB (GDD 3.1): o acampamento é dividido em lugares fixos, um por tela, em CÍRCULO
 // em volta da fogueira. Arrastar o dedo para os lados gira a câmera até o lugar vizinho
-// (do último volta ao primeiro). Cada lugar tem 1 NPC (npcs.js):
+// (do último volta ao primeiro). Cada lugar tem 1 ou 2 NPCs (npcs.js):
 // - Tenda-laboratório: os 3 tanques (hub.js) dentro de uma tenda grande e o Baú de armas;
 // - Poleiro da harpia: o Quadro de missões num poste, com a águia-harpia pousada em cima;
-// - Barraca do Ferreiro (forja e bigorna) e Barraca do Cozinheiro (churrasqueira de espetos).
+// - Ferreiro e Cozinheiro (versão 0.20.62, juntos): a barraca do Ferreiro (forja e bigorna) à
+//   esquerda e só a churrasqueira de espetos do Cozinheiro à direita.
 // Entre os lugares ficam barraquinhas e varais de enfeite.
 //
 // Liberação aos poucos (GDD 3.2): NPC não liberado fica escondido; desde a versão 0.20.36 o lugar
@@ -22,12 +23,12 @@ import { juntarPecasParadas } from './juntarPecas.js';
 
 // Ordem do círculo: cada lugar fica à DIREITA do anterior (ângulo maior = mais para a direita).
 // angulo: muda em organizarLugares (posição no círculo × ângulo entre os lugares que aparecem).
-// ladoDoNpc: -1 o NPC fica à esquerda do personagem, 1 à direita.
+// ladoDoNpc: -1 o NPC fica à esquerda do personagem, 1 à direita (ladosDosNpcs: um por NPC).
 export const LUGARES_DO_HUB = [
   { id: 'tendaLaboratorio', nome: 'Tenda-laboratório', npcs: ['bauDeArmas'], ladoDoNpc: -1, angulo: 0 },
   { id: 'poleiro', nome: 'Poleiro da harpia', npcs: ['quadroDeMissoes'], ladoDoNpc: 1, angulo: 0 },
-  { id: 'barracaDoFerreiro', nome: 'Barraca do Ferreiro', npcs: ['ferreiro'], ladoDoNpc: -1, angulo: 0 },
-  { id: 'barracaDoCozinheiro', nome: 'Barraca do Cozinheiro', npcs: ['cozinheiro'], ladoDoNpc: 1, angulo: 0 },
+  // Versão 0.20.62 (decisão do dono): Ferreiro (à esquerda) e Cozinheiro (à direita) juntos
+  { id: 'ferreiroECozinheiro', nome: 'Ferreiro e Cozinheiro', npcs: ['ferreiro', 'cozinheiro'], ladosDosNpcs: [-1, 1], angulo: 0 },
 ];
 export const INDICE_DOS_TANQUES = 0; // a tenda com os tanques fica em -z (hub.js), ângulo 0 (sempre a 1ª)
 export const INDICE_DO_POLEIRO = 1;
@@ -89,9 +90,9 @@ let enfeitesEntreOsLugares = [];
 let npcsDeTodosOsLugares = [];
 
 export function criarLugaresDoHub(cena) {
-  npcsDeTodosOsLugares = LUGARES_DO_HUB.map((lugar) => lugar.npcs.map((idDoNpc) => {
+  npcsDeTodosOsLugares = LUGARES_DO_HUB.map((lugar) => lugar.npcs.map((idDoNpc, indice) => {
     const npc = criarNpc(idDoNpc);
-    npc.lado = lugar.ladoDoNpc;
+    npc.lado = lugar.ladosDosNpcs?.[indice] ?? lugar.ladoDoNpc;
     npc.estaLiberado = true;
     cena.add(npc.modelo);
     return npc;
@@ -99,8 +100,7 @@ export function criarLugaresDoHub(cena) {
   const criadoresDoCenario = {
     tendaLaboratorio: criarCenarioDaTendaLaboratorio,
     poleiro: criarCenarioDoPoleiro,
-    barracaDoFerreiro: criarCenarioDaBarracaDoFerreiro,
-    barracaDoCozinheiro: criarCenarioDaBarracaDoCozinheiro,
+    ferreiroECozinheiro: criarCenarioDoFerreiroEDoCozinheiro,
   };
   for (const lugar of LUGARES_DO_HUB) {
     lugar.cenario = new THREE.Group();
@@ -304,10 +304,18 @@ const RAIO_DAS_BARRACAS = 8.8; // onde ficam as coisas de cada barraca (forja, f
 const ESCALA_DAS_BARRACAS_GRANDES = 1.35;
 const RAIO_DAS_BARRACAS_GRANDES = RAIO_DAS_BARRACAS + 0.7;
 
-function criarCenarioDaBarracaDoFerreiro(grupo, angulo) {
+// Versão 0.20.62 (decisão do dono): Ferreiro e Cozinheiro no mesmo lugar. A barraca do Ferreiro
+// e as coisas dele vão para a esquerda (DESLOCAMENTO_DO_FERREIRO); a churrasqueira, à direita.
+const DESLOCAMENTO_DO_FERREIRO = -2.0;
+function criarCenarioDoFerreiroEDoCozinheiro(grupo, angulo) {
+  criarCenarioDaBarracaDoFerreiro(grupo, angulo, DESLOCAMENTO_DO_FERREIRO);
+  criarChurrasqueiraDoCozinheiro(grupo, angulo);
+}
+
+function criarCenarioDaBarracaDoFerreiro(grupo, angulo, deslocamento) {
   const barraca = criarBarraca({ corDaLona: 0x8a5a3a, corDaFaixa: 0xc8963a, corDoTapete: 0x5a2a20, corDaBeiraDoTapete: 0x3a1a14 });
   barraca.scale.setScalar(ESCALA_DAS_BARRACAS_GRANDES);
-  colocarNoLugar(barraca, angulo, RAIO_DAS_BARRACAS_GRANDES, 0);
+  colocarNoLugar(barraca, angulo, RAIO_DAS_BARRACAS_GRANDES, deslocamento);
   grupo.add(barraca);
 
   // Forja a vapor: fornalha redonda de ferro com a boca acesa, cintas de latão e a chaminé
@@ -332,7 +340,7 @@ function criarCenarioDaBarracaDoFerreiro(grupo, angulo) {
     { y: 2.05, pontos: anelRedondo(6, 0.2, 0.2) },
     { y: 2.25, pontos: anelRedondo(6, 0.2, 0.2) },
   ]), 0x2a2a32, 0, 1.1, 0);
-  colocarNoLugar(forja, angulo, RAIO_DAS_BARRACAS + 0.5, 0.9);
+  colocarNoLugar(forja, angulo, RAIO_DAS_BARRACAS + 0.5, deslocamento + 0.9);
   grupo.add(forja);
 
   // Bigorna num toco, embaixo do toldo
@@ -347,29 +355,28 @@ function criarCenarioDaBarracaDoFerreiro(grupo, angulo) {
     { y: 0.62, pontos: anelChanfrado(0.36, 0.13, 0.03) },
     { y: 0.74, pontos: anelChanfrado(0.4, 0.14, 0.03) },
   ]), 0x4a4a54);
-  colocarNoLugar(bigorna, angulo, 7.2, 0.6);
+  colocarNoLugar(bigorna, angulo, 7.2, deslocamento + 0.6);
   grupo.add(bigorna);
 
   // Barril de água para temperar e caixote de sucata
   const barril = new THREE.Group();
   adicionarPeca(barril, 'hub-barril', criarBarril, 0x7a5432);
-  colocarNoLugar(barril, angulo, RAIO_DAS_BARRACAS + 0.6, -1.3);
+  colocarNoLugar(barril, angulo, RAIO_DAS_BARRACAS + 0.6, deslocamento - 1.3);
   grupo.add(barril);
   const caixote = new THREE.Group();
   adicionarPeca(caixote, 'hub-caixote', criarCaixote, 0x9a7040);
-  colocarNoLugar(caixote, angulo, RAIO_DAS_BARRACAS - 0.2, 1.9);
+  colocarNoLugar(caixote, angulo, RAIO_DAS_BARRACAS - 0.2, deslocamento - 2.4);
   caixote.rotation.y += 0.3;
   grupo.add(caixote);
 }
 
 // A churrasqueira montada (a vista do espeto olha para ela; espeto.js)
 export const churrasqueiraDoCozinheiro = { grupo: null };
-function criarCenarioDaBarracaDoCozinheiro(grupo, angulo) {
-  const barraca = criarBarraca({ corDaLona: 0xd8c8a0, corDaFaixa: 0xb0303a, corDoTapete: 0x8a3a2a, corDaBeiraDoTapete: 0xd0a040 });
-  barraca.scale.setScalar(ESCALA_DAS_BARRACAS_GRANDES);
-  colocarNoLugar(barraca, angulo, RAIO_DAS_BARRACAS_GRANDES, 0);
-  grupo.add(barraca);
-
+// Versão 0.20.62 (decisão do dono): o Cozinheiro tem só a churrasqueira (sem barraca, almofadas
+// nem sacos), atrás dele, do lado direito do lugar que divide com o Ferreiro
+const LADO_DA_CHURRASQUEIRA = 2.2;
+const RAIO_DA_CHURRASQUEIRA = 7.7;
+function criarChurrasqueiraDoCozinheiro(grupo, angulo) {
   // Churrasqueira (versão 0.20.55, decisão do dono: o restaurante virou de espetinhos):
   // braseiro de pedra com as brasas acesas, a grelha de ferro e 3 espetos assando
   const churrasqueira = new THREE.Group();
@@ -406,37 +413,11 @@ function criarCenarioDaBarracaDoCozinheiro(grupo, angulo) {
     { y: 0.22, pontos: anelRedondo(7, 0.14, 0.14) },
     { y: 0.26, pontos: anelRedondo(7, 0.1, 0.1) },
   ]), 0xb06a30, 1.1, 0.04, 0.1);
-  colocarNoLugar(churrasqueira, angulo, RAIO_DAS_BARRACAS - 0.2, -1.0);
+  colocarNoLugar(churrasqueira, angulo, RAIO_DA_CHURRASQUEIRA, LADO_DA_CHURRASQUEIRA);
   grupo.add(churrasqueira);
   churrasqueiraDoCozinheiro.grupo = churrasqueira;
-
-  // Almofadas no tapete e sacos de mantimentos no fundo
-  const almofadas = new THREE.Group();
-  const criarAlmofada = () => criarPecaPorAneis([
-    { y: 0, pontos: anelChanfrado(0.3, 0.3, 0.12) },
-    { y: 0.1, pontos: anelChanfrado(0.35, 0.35, 0.14) },
-    { y: 0.2, pontos: anelChanfrado(0.28, 0.28, 0.12) },
-  ]);
-  adicionarPeca(almofadas, 'hub-almofada', criarAlmofada, 0xd0a040, 0, 0.05, 0);
-  adicionarPeca(almofadas, 'hub-almofada', criarAlmofada, 0x6a2a5a, 0.75, 0.05, -0.3);
-  colocarNoLugar(almofadas, angulo, RAIO_DAS_BARRACAS + 0.2, 0.6);
-  grupo.add(almofadas);
-  const sacos = new THREE.Group();
-  const criarSaco = () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(6, 0.28, 0.24) },
-    { y: 0.35, pontos: anelRedondo(6, 0.3, 0.26) },
-    { y: 0.6, pontos: anelRedondo(6, 0.12, 0.1) },
-    { y: 0.7, pontos: anelRedondo(6, 0.16, 0.14) },
-  ]);
-  adicionarPeca(sacos, 'hub-saco', criarSaco, 0xc0a070, 0, 0, 0);
-  adicionarPeca(sacos, 'hub-saco', criarSaco, 0xb09060, 0.55, 0, 0.15);
-  colocarNoLugar(sacos, angulo, RAIO_DAS_BARRACAS + 0.9, 1.0);
-  grupo.add(sacos);
-  const lampiao = new THREE.Group();
-  adicionarLampiao(lampiao, 0, 0, 0);
-  colocarNoLugar(lampiao, angulo, 6.4, -3.3);
-  grupo.add(lampiao);
 }
+
 
 // Tenda-laboratório (versão 0.19.16, no lugar da carroça): um pavilhão grande de lona listrada
 // sobre os 3 tanques (hub.js, em x = -2,5, 0 e 2,5; z = -8). Fundo e lados fechados, frente

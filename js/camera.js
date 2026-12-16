@@ -44,9 +44,6 @@ const RAPIDEZ_PARA_VOLTAR_A_SER_AGIL = 0.8;
 const ZOOM_MINIMO = 0.55;
 const ZOOM_MAXIMO = 1.6;
 const SUAVIDADE_DO_ZOOM = 10;
-// Combo (versão 0.20.16, decisão do dono): quanto maior o combo, mais perto a câmera fica.
-// A tela de missão diz o fator (1 = normal; 0,7 = 30% mais perto); a câmera chega devagar.
-const SUAVIDADE_DA_APROXIMACAO_DO_COMBO = 2.5;
 
 // Distância normal entre a câmera e o ponto que ela olha (no jogo, sem zoom)
 const DISTANCIA_PADRAO_DA_CAMERA = Math.hypot(DISTANCIA_ATRAS + MIRA_A_FRENTE, ALTURA_ACIMA - ALTURA_DO_ALVO);
@@ -64,8 +61,6 @@ let deslocamentoNaTelaAtual = 0;
 let suavidadeAtual = SUAVIDADE_NO_JOGO;
 let zoomDesejado = 1;
 let zoomAtual = 1;
-let aproximacaoDoComboDesejada = 1;
-let aproximacaoDoComboAtual = 1;
 let precisaPularDireto = true; // na primeira vez, a câmera vai direto para o lugar
 let forcaDoTremor = 0; // tremor de impacto (golpes fortes), diminui sozinho
 const tremor = new THREE.Vector3();
@@ -86,16 +81,11 @@ export function multiplicarZoom(fator) {
   zoomDesejado = THREE.MathUtils.clamp(zoomDesejado * fator, ZOOM_MINIMO, ZOOM_MAXIMO);
 }
 
-// Fator do combo: 1 = distância normal; menor = mais perto do personagem
-export function definirAproximacaoDoCombo(fator) {
-  aproximacaoDoComboDesejada = fator;
-}
-
-// Zoom da pinça e aproximação do combo andam suaves até o valor pedido
+// Zoom da pinça anda suave até o valor pedido. A câmera chegando perto no combo saiu na
+// versão 0.20.62 (decisão do dono: sem contador de combo).
 function suavizarZoom(segundosDesdeUltimoQuadro) {
   zoomAtual += (zoomDesejado - zoomAtual) * (1 - Math.exp(-SUAVIDADE_DO_ZOOM * segundosDesdeUltimoQuadro));
-  aproximacaoDoComboAtual += (aproximacaoDoComboDesejada - aproximacaoDoComboAtual) * (1 - Math.exp(-SUAVIDADE_DA_APROXIMACAO_DO_COMBO * segundosDesdeUltimoQuadro));
-  return zoomAtual * aproximacaoDoComboAtual;
+  return zoomAtual;
 }
 
 // Na próxima vez, a câmera vai direto para o enquadramento, sem viajar (ex.: ao entrar
@@ -136,8 +126,7 @@ export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQu
 // alvo juntos. A câmera olha para o meio dos dois e se afasta conforme a distância entre
 // eles, para os dois caberem na tela (em retrato a tela é estreita, então a distância para
 // os lados pesa mais). O tamanho do alvo (raio) entra na folga, para o chefe grande caber.
-// A aproximação do combo e a pinça só valem enquanto os dois ainda cabem: nunca cortam o
-// alvo para fora da tela (antes, no combo longo, o chefe saía do quadro).
+// A pinça só vale enquanto os dois ainda cabem: nunca corta o alvo para fora da tela.
 const MEIA_LARGURA_VISIVEL = 2.3; // metros visíveis para cada lado, na distância normal
 const MEIA_PROFUNDIDADE_VISIVEL = 4.5; // metros visíveis para frente/trás, na distância normal
 const FOLGA_NAS_BORDAS = 1.8; // metros de folga em volta dos dois (chefe)
