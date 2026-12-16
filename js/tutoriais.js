@@ -81,7 +81,8 @@ export const TUTORIAIS = [
     linhas: [
       'No chão, deslize para cima para pular.',
       'No ar, deslize para baixo para mergulhar com uma pancada em volta.',
-      'Acertos seguidos enchem o combo: o número sobe em cima do inimigo. A cada 10, o dano sobe um pouco.',
+      'Cada golpe mostra o dano em cima do inimigo, e a barrinha em cima dele mostra a vida que sobra.',
+      'Contorno vermelho piscando: o inimigo vai atacar. Saia do caminho!',
       'Para voltar ao HUB: barrinha do menu embaixo, Voltar ao HUB.',
     ],
     passos: [{ acao: 'pulo', texto: 'Deslize para cima para pular', vezes: 3 }],

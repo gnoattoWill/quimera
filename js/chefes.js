@@ -19,7 +19,7 @@
 //                                   │  └── rugindo (entra em fúria)
 //   vida zerada ▶ derrotado (cai; o corpo fica com as partes, que saem batendo nele)
 //
-// Sem barra de vida: o jogador lê o corpo do chefe (machucados, olhos vermelhos na fúria,
+// Desde a 0.20.62 tem barra de vida em cima (telaDeMissao.js). O jogador também lê o corpo do chefe (machucados, olhos vermelhos na fúria,
 // baba no cansaço, manca com pouca vida, partes quebradas).
 //
 // TODOS os números de ajuste do Capelobo ficam aqui no topo.
@@ -31,6 +31,7 @@ import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { obterAlturaDoChao, acharDirecaoDoCaminho, ALTURA_A_MAIS_PARA_ACERTAR_CHEFES } from './terreno.js';
 import { criarCorpo } from './corpos.js';
 import { criarEstrelinhas } from './estrelinhas.js';
+import { criarBrilhoDoAviso } from './brilhoDoAviso.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 import {
   criarHumores, reiniciarHumores, estaFurioso, estaCansado, verificarGatilhoDaFuria, comecarFuria,
@@ -288,6 +289,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     tempoAtordoado: 0,
     recargaDoAtordoamento: 0,
     estrelinhas: null,
+    brilhoDoAviso: null, // contorno vermelho enquanto prepara um golpe (versão 0.20.62)
 
     // Ataque forte do jogador (lançador, pancada do mergulho): fica atordoado, se a recarga deixar
     atordoar() {
@@ -380,6 +382,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       ficha.posar(partes, chefe.pose, chefe);
       corpo.atualizar(segundosDesdeUltimoQuadro);
       chefe.estrelinhas.atualizar(segundosDesdeUltimoQuadro, chefe.estado === estadoAtordoado && modelo.visible);
+      chefe.brilhoDoAviso.mostrar(chefe.estado === estadoTelegrafando && !chefe.foiDerrotado);
     },
 
     // Está brigando com o jogador agora? (os mobs ficam mais calmos enquanto isso)
@@ -422,6 +425,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
   };
   // Estrelinhas onde aparece o número do dano (acima da cabeça), maiores que as dos mobs
   chefe.estrelinhas = criarEstrelinhas(modelo, regras.alturaDoNumero / ESCALA_DOS_CHEFES, ESCALA_DOS_CHEFES, 2);
+  chefe.brilhoDoAviso = criarBrilhoDoAviso(modelo);
   chefe.reiniciar();
   return chefe;
 }
@@ -485,8 +489,12 @@ export function voltarAPerseguir(chefe, pausa = chefe.regras.pausaEntreAtaques) 
   mudarDeEstado(chefe, estadoPerseguindo);
 }
 
-// Versão 0.20.16 (decisão do dono): todo dano de chefe vale a metade do que está nas fichas
-export const MULTIPLICADOR_DO_DANO_DOS_CHEFES = 0.5;
+// Versão 0.20.16 (decisão do dono): todo dano de chefe valia a metade do que está nas fichas.
+// Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, o valor cheio da ficha
+export const MULTIPLICADOR_DO_DANO_DOS_CHEFES = 1;
+// Versão 0.20.62 (decisão do dono: golpe mais telegrafado): o aviso dura 50% a mais que na
+// ficha, com o contorno vermelho pulsando (brilhoDoAviso.js)
+const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
 
 // Dano do ataque, com o bônus da fúria. Golpe de chefe lança o personagem longe.
 export function ferirComOAtaque(chefe, contexto, nomeDoAtaque, tremor, ehASegunda = false) {
@@ -639,7 +647,7 @@ function estadoAproximando(chefe, contexto, segundos) {
 // passos para a frente no aviso.
 function estadoTelegrafando(chefe, contexto, segundos) {
   const ataque = chefe.ficha.ataques[chefe.ataqueAtual];
-  const tempoDeAviso = ataque.tempoDeAviso * (chefe.estaContraAtacando ? PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE : 1);
+  const tempoDeAviso = ataque.tempoDeAviso * MULTIPLICADOR_DO_TEMPO_DE_AVISO * (chefe.estaContraAtacando ? PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE : 1);
   const proporcao = Math.min(chefe.tempoNoEstado / tempoDeAviso, 1);
   const pose = chefe.pose;
   if (proporcao < 0.7) {

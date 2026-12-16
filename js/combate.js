@@ -15,9 +15,8 @@
 //   (ataque aéreo). No chão, para baixo e logo para cima = lançador (no lugar do pulo).
 // - Sem tipos de dano, fraquezas, sequência de golpes nem armas de fogo (saíram na versão
 //   0.20.21, decisão do dono): todo golpe tira o dano normal da arma.
-// - Combo (versão 0.20.14, decisão do dono): cada acerto em mob, chefe ou boneco soma 1 no
-//   contador; ficar um tempo sem acertar ou levar dano zera. A cada 10 golpes seguidos o dano
-//   sobe 5%, até +25%.
+// - Sem contador de combo (saiu na versão 0.20.62, decisão do dono): o dano não sobe com os
+//   acertos seguidos; a tela mostra o dano de cada golpe (telaDeMissao.js).
 // - Sem stamina (decisão do dono, versão 0.19.19): todo golpe que pega alguém acerta.
 // - Arma de 2 mãos fica apoiada no ombro e só sai dele durante o golpe.
 // - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (vida máxima
@@ -87,11 +86,6 @@ const FORCA_DO_GOLPE_FORTE = 1; // finalizadores, lançador e mergulho: o chefe 
 const VELOCIDADE_DO_PULO = 10.4; // m/s para cima: sobe ~2,2 m com a gravidade do terreno.js (25)
 // Lançador: o mob e o jogador sobem com a mesma velocidade (sobem ~2,6 m juntos)
 const VELOCIDADE_DO_LANCADOR = 11.4; // (×1,34 com a gravidade 25)
-// Combo [PROPOSTA, ajustar testando]
-export const TEMPO_PARA_PERDER_O_COMBO = 2.5; // segundos sem acertar ninguém
-const GOLPES_POR_FAIXA_DO_COMBO = 10; // a cada 10 golpes seguidos...
-const BONUS_POR_FAIXA_DO_COMBO = 0.05; // ...+5% de dano
-const BONUS_MAXIMO_DO_COMBO = 0.25;
 
 // Ao levar dano: empurrão e um tempinho sem levar dano de novo
 const DISTANCIA_DO_EMPURRAO = 1.6;
@@ -115,9 +109,6 @@ export function criarEstadoDeCombate() {
     vidaMaxima: VIDA_MAXIMA_DO_JOGADOR, // maior com as comidas de vida
     vidaDaComida: 0, // parte da vida que veio da comida (fica no fim da barra, em outra cor)
     vidaMaximaDaComida: 0,
-    golpesDoCombo: 0, // acertos seguidos (zera sem acertar por um tempo ou levando dano)
-    tempoSemAcertar: 0,
-    bonusDoCombo: 0, // 0.1 = +10% de dano
     // Arma de cada mão (objetos do save)
     maos: { direita: { arma: null }, esquerda: { arma: null } },
     maoDaVez: 'direita',
@@ -295,7 +286,6 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
   combate.vida = Math.max(0, combate.vida - dano);
-  zerarCombo(combate);
   combate.vidaDaComida = Math.max(0, combate.vidaDaComida - dano); // a comida é gasta primeiro
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
@@ -323,25 +313,9 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   return true;
 }
 
-// ---------- Combo ----------
-
-// Um acerto em mob, chefe ou boneco (a tela de missão chama em cada golpe que pegou)
-export function registrarAcertoNoCombo(combate) {
-  combate.golpesDoCombo += 1;
-  combate.tempoSemAcertar = 0;
-  const faixas = Math.floor(combate.golpesDoCombo / GOLPES_POR_FAIXA_DO_COMBO);
-  combate.bonusDoCombo = Math.min(BONUS_MAXIMO_DO_COMBO, faixas * BONUS_POR_FAIXA_DO_COMBO);
-}
-
-export function zerarCombo(combate) {
-  combate.golpesDoCombo = 0;
-  combate.tempoSemAcertar = 0;
-  combate.bonusDoCombo = 0;
-}
-
-// Multiplicador do dano agora: itens do HUB e combo
+// Multiplicador do dano agora: itens do HUB
 function medirBonusDeDano(combate) {
-  return (combate.bonusDosItens.dano + 1) * (combate.bonusDoCombo + 1);
+  return combate.bonusDosItens.dano + 1;
 }
 
 // ---------- A cada quadro ----------
@@ -354,9 +328,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   combate.tempoSemDano = Math.max(0, combate.tempoSemDano - segundosDesdeUltimoQuadro);
   combate.tempoAtordoado = Math.max(0, combate.tempoAtordoado - segundosDesdeUltimoQuadro);
 
-  combate.tempoSemAcertar += segundosDesdeUltimoQuadro;
   if (!combate.golpe) combate.tempoDesdeOGolpe += segundosDesdeUltimoQuadro;
-  if (combate.golpesDoCombo > 0 && combate.tempoSemAcertar > TEMPO_PARA_PERDER_O_COMBO) zerarCombo(combate);
 
   // Guarda relaxada no modo de ataque: armas prontas
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);

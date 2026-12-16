@@ -124,8 +124,9 @@ function criarFerreiro() {
   return pessoa;
 }
 
-// Cozinheiro: rechonchudo, bigodudo, chapéu de cozinheiro, lenço vermelho, concha de pau na
-// mão direita e a frigideira levantada na esquerda
+// Cozinheiro: rechonchudo, bigodudo, chapéu de cozinheiro, lenço vermelho e um espeto de
+// churrasco na mão esquerda
+const CORES_DO_ESPETO_DO_COZINHEIRO = [0x8a4a28, 0xb0482a, 0x7a5a30]; // carne, linguiça, pão de alho
 function criarCozinheiro() {
   const pessoa = criarPessoa('cozinheiro', {
     aparencia: {
@@ -156,23 +157,21 @@ function criarCozinheiro() {
     { y: 0, pontos: anelRedondo(8, 0.15, 0.12) },
     { y: 0.08, pontos: anelRedondo(8, 0.12, 0.1) },
   ]), 0xc8282a, 0, 0.34, 0.01);
-  // Concha de pau pendurada na mão direita
-  adicionarPeca(partes.encaixeDaMaoDireita, 'npc-cabo', () => criarBastao(0.025, 0.025, 0.45, 5), 0x8a5a30, 0, -0.62, 0.03);
-  adicionarPeca(partes.encaixeDaMaoDireita, 'npc-colher', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(6, 0.02, 0.02) },
-    { y: 0.05, pontos: anelRedondo(6, 0.07, 0.05) },
-    { y: 0.12, pontos: [[0, 0]] },
-  ]), 0x8a5a30, 0, -0.74, 0.03);
-  // Frigideira na mão esquerda: o antebraço aponta para a frente, então a panela fica deitada
-  const frigideira = new THREE.Group();
-  adicionarPeca(frigideira, 'npc-panela', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(8, 0.15, 0.15) },
-    { y: 0.06, pontos: anelRedondo(8, 0.18, 0.18) },
-  ]), 0x2a2a30);
-  adicionarPeca(frigideira, 'npc-caboDaFrigideira', () => criarCaixa(0.05, 0.03, 0.26, 0.01), 0x2a2a30, 0, 0.02, -0.28);
-  frigideira.position.set(0, -0.45, 0);
-  frigideira.rotation.x = Math.PI / 2;
-  partes.encaixeDaMaoEsquerda.add(frigideira);
+  // Espeto de churrasco em pé na mão esquerda (versão 0.20.62, decisão do dono; antes concha
+  // e frigideira): vareta de pau com 3 pedaços assados. O antebraço aponta para a frente, então
+  // a vareta vai no eixo z da mão (para cima). A mão direita fica livre para o toca aqui.
+  const espeto = new THREE.Group();
+  adicionarPeca(espeto, 'npc-varetaDoEspeto', () => criarBastao(0.012, 0.012, 0.75, 5), 0xc8a070, 0, -0.18, 0);
+  CORES_DO_ESPETO_DO_COZINHEIRO.forEach((cor, indice) => {
+    adicionarPeca(espeto, 'npc-pedacoAssado', () => criarPecaPorAneis([
+      { y: -0.06, pontos: anelRedondo(6, 0.055, 0.06) },
+      { y: 0.04, pontos: anelRedondo(6, 0.07, 0.065) },
+      { y: 0.09, pontos: anelRedondo(6, 0.045, 0.045) },
+    ]), cor, 0, 0.18 + indice * 0.14, 0);
+  });
+  espeto.position.set(0, -0.08, 0.02);
+  espeto.rotation.x = Math.PI / 2;
+  partes.encaixeDaMaoEsquerda.add(espeto);
   return pessoa;
 }
 

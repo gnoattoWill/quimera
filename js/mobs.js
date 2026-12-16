@@ -38,10 +38,15 @@ import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda } from './terren
 import { obterAlturaDoChao } from './terreno.js';
 import { criarCorpo } from './corpos.js';
 import { criarEstrelinhas } from './estrelinhas.js';
+import { criarBrilhoDoAviso } from './brilhoDoAviso.js';
 
-// Versão 0.20.20 (decisão do dono): todo dano de mob vale 40% do que está nas regras
-// (bicada da seriema 10 → 4, chute 16 → 6; mordida do cachorro 12 → 5)
-const MULTIPLICADOR_DO_DANO_DOS_MOBS = 0.4;
+// Versão 0.20.20 (decisão do dono): todo dano de mob valia 40% do que está nas regras.
+// Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%
+// (bicada da seriema 10 → 8, chute 16 → 13; mordida do cachorro 12 → 10)
+const MULTIPLICADOR_DO_DANO_DOS_MOBS = 0.8;
+// Versão 0.20.62 (decisão do dono: golpe mais telegrafado): todo aviso de ataque dura 50% a
+// mais que nas regras, e o contorno fica vermelho pulsando enquanto isso (brilhoDoAviso.js)
+const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
@@ -296,6 +301,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
       mob.corpo.atualizar(segundosDesdeUltimoQuadro);
       mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, mob.tempoAtordoado > 0 && mob.podeSerAcertado && mob.modelo.visible);
+      mob.brilhoDoAviso.mostrar(ESTADOS_DE_AVISO.has(mob.estado) && mob.vida > 0);
     }
     separarMobs(mobs, contexto);
   }
@@ -416,6 +422,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     tempoPerto: 0,
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
     estrelinhas: null,
+    brilhoDoAviso: null, // contorno vermelho enquanto prepara um golpe (versão 0.20.62)
 
     // Ataque forte do jogador (lançador, pancada do mergulho): fica atordoado. No ar, quando cair.
     atordoar() {
@@ -480,6 +487,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   mob.corpo = criarCorpo(modelo, regras.raio + 0.2, 0.5);
   // Estrelinhas onde aparece o número do dano (logo acima da cabeça)
   mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / ESCALA_DOS_MOBS, ESCALA_DOS_MOBS);
+  mob.brilhoDoAviso = criarBrilhoDoAviso(modelo);
   if (mob.voando) {
     mob.estado = estadoVoandoPatrulhando;
     subirParaOVoo(mob);
@@ -603,7 +611,7 @@ function estadoAvisando(mob, contexto, segundos) {
   andar(mob, 0, 0, 0, segundos, contexto);
   const ehChute = mob.ataqueAtual === 'chute' || mob.ataqueAtual === 'rabada';
   const tempoDeAviso = (ehChute ? mob.regras.tempoDeAvisoDoExtra : mob.regras.tempoDeAviso)
-    * (mob.estaContraAtacando ? PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE : 1);
+    * MULTIPLICADOR_DO_TEMPO_DE_AVISO * (mob.estaContraAtacando ? PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE : 1);
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeAviso, 1);
   if (ehChute) mob.preparoDoChute = proporcao;
   else mob.aviso = proporcao;
@@ -683,7 +691,7 @@ function estadoAvisandoORasante(mob, contexto, segundos) {
   const regras = mob.regras;
   virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos * 2);
   voarAte(mob, mob.x, mob.z, 0, regras.alturaDoVoo, segundos, contexto);
-  mob.aviso = Math.min(mob.tempoNoEstado / regras.tempoDeAvisoDoRasante, 1);
+  mob.aviso = Math.min(mob.tempoNoEstado / (regras.tempoDeAvisoDoRasante * MULTIPLICADOR_DO_TEMPO_DE_AVISO), 1);
   posar(mob, segundos, 0);
   if (mob.aviso >= 1) {
     mob.rasanteDe.x = mob.x;
@@ -738,6 +746,8 @@ function estadoVoandoRecuperando(mob, contexto, segundos) {
 }
 for (const estado of [estadoVoandoPatrulhando, estadoVoandoPerseguindo, estadoAvisandoORasante, estadoDandoRasante, estadoVoandoRecuperando]) ESTADOS_DO_VOO.add(estado);
 for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoDandoRabada, estadoAvisandoACorrida, estadoCorrendoParaMorder]) ESTADOS_DE_ATAQUE.add(estado);
+// Preparando um golpe: o contorno fica vermelho (versão 0.20.62)
+const ESTADOS_DE_AVISO = new Set([estadoAvisando, estadoAvisandoORasante, estadoAvisandoACorrida]);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
 function estadoChutando(mob, contexto, segundos) {
@@ -764,7 +774,7 @@ function estadoChutando(mob, contexto, segundos) {
 function estadoAvisandoACorrida(mob, contexto, segundos) {
   virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos * 2);
   andar(mob, 0, 0, 0, segundos, contexto);
-  mob.aviso = Math.min(mob.tempoNoEstado / mob.regras.tempoDeAvisoDoExtra, 1);
+  mob.aviso = Math.min(mob.tempoNoEstado / (mob.regras.tempoDeAvisoDoExtra * MULTIPLICADOR_DO_TEMPO_DE_AVISO), 1);
   mob.fasePasso += segundos * 12; // raspa as patas no lugar
   posar(mob, segundos, 0.2);
   if (mob.aviso >= 1) {

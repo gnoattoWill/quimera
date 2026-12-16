@@ -496,8 +496,7 @@ html, body {
 /* Topo da missão (versão 0.20.41, decisão do dono): à esquerda, o nome do personagem, a barra
    de vida e o maior combo da missão, um embaixo do outro; à direita, o minimapa com a altura
    desses três juntos (40 a 106 px do alto) */
-#nomeNaMissao,
-#maiorComboDaMissao {
+#nomeNaMissao {
   position: absolute;
   left: 12px;
   right: 114px;
@@ -512,7 +511,6 @@ html, body {
 }
 
 #nomeNaMissao { top: calc(env(safe-area-inset-top) + 40px); }
-#maiorComboDaMissao { top: calc(env(safe-area-inset-top) + 90px); font-size: 13px; }
 
 /* Barra de vida no topo: traço preto grosso, como o resto do jogo */
 #barraDeVida {
@@ -529,7 +527,20 @@ html, body {
   display: flex; /* vida de base (verde) e, logo depois, a vida da comida (laranja) */
 }
 
+/* Rastro vermelho (versão 0.20.62, decisão do dono): fica atrás da vida e, quando ela cai,
+   espera um pouco e desce devagar, mostrando o pedaço que acabou de perder */
+#rastroDaVida {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 100%;
+  background: #e8202a;
+  transition: width 0.5s ease-in 0.45s;
+}
+
 #preenchimentoDaComida {
+  position: relative; /* na frente do rastro */
   height: 100%;
   width: 0;
   background: #ffa83d;
@@ -537,6 +548,7 @@ html, body {
 }
 
 #preenchimentoDaVida {
+  position: relative; /* na frente do rastro */
   height: 100%;
   width: 100%;
   background: #3dff8a;
@@ -555,35 +567,66 @@ html, body {
   color: #140a04;
 }
 
-/* Número do combo (versão 0.20.27): como o antigo número de dano, sobe e some em cima de
-   quem levou o golpe. Branco com "golpes" embaixo; a cada 10 (bônus novo) maior e dourado. */
-#numerosDoCombo {
+/* Número do dano (versão 0.20.62, no lugar do número do combo): sobe e some em cima de quem
+   levou o golpe. Vários podem subir ao mesmo tempo. */
+#numerosDeDano,
+#barrasDosInimigos {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  overflow: hidden;
 }
 
-.numeroDoCombo {
+.numeroDeDano {
   position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   transform: translate(-50%, -50%);
-  font: 900 48px/1 sans-serif; /* maior (versão 0.20.31, decisão do dono) */
+  font: 900 34px/1 sans-serif;
   color: #ffffff;
   -webkit-text-stroke: 4px #140a04;
   paint-order: stroke fill;
 }
 
-.numeroDoCombo[hidden] { display: none; }
-.rotuloDoNumeroDoCombo { font-size: 17px; font-weight: bold; color: #fff4d6; -webkit-text-stroke: 2px #140a04; }
-.numeroDoCombo.faixaNova { font-size: 64px; color: #ffd23a; }
-.numeroDoCombo.subindo { animation: subirNumeroDoCombo 0.8s ease-out forwards; }
+.numeroDeDano[hidden] { display: none; }
+.numeroDeDano.subindo { animation: subirNumeroDeDano 0.8s ease-out forwards; }
 
-@keyframes subirNumeroDoCombo {
+@keyframes subirNumeroDeDano {
   from { margin-top: 0; opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
   70% { opacity: 1; }
   to { margin-top: -50px; opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* Barra de vida em cima de cada inimigo (versão 0.20.62): fundo escuro, rastro vermelho que
+   desce atrasado e a vida em verde por cima. Aparece depois do primeiro golpe. */
+.barraDoInimigo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 58px;
+  height: 9px;
+  border: 2px solid #140a04;
+  background: #3a1c0c;
+}
+.barraDoInimigo.doChefe {
+  width: 120px;
+  height: 13px;
+  border-width: 3px;
+}
+.barraDoInimigo[hidden] { display: none; }
+.rastroDoInimigo,
+.vidaDoInimigo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 100%;
+}
+.rastroDoInimigo {
+  background: #e8202a;
+  transition: width 0.5s ease-in 0.45s; /* espera um pouco e desce */
+}
+.vidaDoInimigo {
+  background: #ff9a3d;
+  transition: width 0.1s ease-out;
 }
 
 /* Minimapa: retângulo à direita do nome, da barra e do maior combo, com a altura dos três
