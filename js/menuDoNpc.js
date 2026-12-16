@@ -603,13 +603,20 @@ export function criarMenuDoNpc({
     textos.className = 'textosDaMissao';
     const nome = document.createElement('span');
     nome.className = 'nomeDaMissao';
-    nome.textContent = (estaCompleta ? '✓ ' : '') + missao.nome;
+    nome.textContent = missao.nome;
     const lugar = document.createElement('span');
     lugar.className = 'lugarDaMissao';
     lugar.textContent = estaTrancada ? '🔒 Vença a fase anterior'
       : (dificuldade.estrelas ? escreverEstrelas(dificuldade.estrelas) + ' ' : '') + (missao.bioma || dificuldade.bioma);
     textos.append(nome, lugar);
     cartao.append(icone, textos);
+    // Fase vencida (versão 0.20.61, pedido do dono): um ✓ grande no lado direito do cartão
+    if (estaCompleta) {
+      const marca = document.createElement('span');
+      marca.className = 'marcaDeCompleta';
+      marca.setAttribute('aria-label', 'Vencida');
+      cartao.append(marca);
+    }
     if (estaTrancada) cartao.setAttribute('aria-disabled', 'true');
     else cartao.addEventListener('click', () => entrarNaMissao(missao));
     return cartao;

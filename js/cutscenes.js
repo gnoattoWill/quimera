@@ -124,10 +124,14 @@ const PUXADA_NO_COMECO = 0.08; // metros entre a boca e a mão
 const PUXADA_NO_FIM = 0.72;
 const GIRO_DO_ESPETO_NA_BOCA = new THREE.Euler(0, -0.25, Math.PI / 2 + 0.35); // deitado, ponta para a direita
 const PONTO_DA_MAO_DESCANSANDO = new THREE.Vector3(0.32, 0.12, 0.12); // depois de comer, mão baixa
-// Toca aqui esticado (valores medidos para as mãos se tocarem a DISTANCIA_ATE_O_COZINHEIRO):
-// o corpo gira de lado, levando o ombro direito à frente, e o tronco inclina só um pouco
+// Toca aqui esticado (valores medidos no jogo para as mãos se tocarem a DISTANCIA_ATE_O_COZINHEIRO):
+// o corpo gira de lado, levando o ombro direito à frente, e o tronco inclina só um pouco.
+// Versão 0.20.61 (decisão do dono: batia no antebraço): braço erguido e as mãos param a ~22 cm
+// uma da outra (de encaixe a encaixe), palma com palma, em vez de passarem uma pela outra
 const INCLINACAO_DO_TRONCO_NO_TOCA_AQUI = 0.15;
-const GIRO_DO_CORPO_NO_TOCA_AQUI = 0.9;
+const GIRO_DO_CORPO_NO_TOCA_AQUI = 1.15; // era 0,9
+const ERGUIDA_DO_BRACO_NO_TOCA_AQUI = -2.75; // era -1,9 (braço reto para a frente)
+const ABERTURA_DO_BRACO_NO_TOCA_AQUI = -0.35; // era -0,3
 
 const cameraNoComeco = new THREE.Vector3();
 const alvoNoComeco = new THREE.Vector3();
@@ -147,10 +151,10 @@ const esquerdaDoPersonagem = new THREE.Vector3();
 const giroDoEspeto = new THREE.Euler();
 const BOCA_NA_CABECA = new THREE.Vector3(0, 0.05, 0.35); // a boca, no espaço da cabeça
 
-// Toca aqui esticado: braço direito reto para a frente e um pouco para o alto, tronco inclinado e o
+// Toca aqui esticado: braço direito erguido para a frente e para o alto, tronco inclinado e o
 // corpo girado (anguloDoCorpo = para onde ele olha parado)
 function aplicarPoseTocaAqui(partes, modelo, anguloDoCorpo, subida) {
-  partes.ombroDireito.rotation.set(-1.9 * subida, 0, -0.3 * subida);
+  partes.ombroDireito.rotation.set(ERGUIDA_DO_BRACO_NO_TOCA_AQUI * subida, 0, ABERTURA_DO_BRACO_NO_TOCA_AQUI * subida);
   partes.cotoveloDireito.rotation.set(0, 0, 0);
   partes.tronco.rotation.x = INCLINACAO_DO_TRONCO_NO_TOCA_AQUI * subida;
   partes.cabeca.rotation.x = -0.25 * subida; // olha para a mão do outro

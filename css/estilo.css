@@ -919,6 +919,11 @@ html, body {
   width: 48%;
 }
 
+/* Quadro do Arcade (versão 0.20.61): lista mais larga, para o nome do chefe caber ao lado do ✓ */
+#listaDoNpc:has(.cartaoDaMissao) {
+  width: 58%;
+}
+
 #interfaceDoNpc.modoEspeto #balaoDoNpc {
   left: 10px;
   right: 10px;
@@ -1041,6 +1046,29 @@ html, body {
 }
 
 #botaoVoltarNoFimDaMissao[hidden] {
+  display: none;
+}
+
+/* Arcade (versão 0.20.61): no intervalo entre as ondas, chama a próxima sem esperar o contador.
+   Embaixo, no meio, logo acima da barra do menu */
+#botaoProximaOnda {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 180px;
+  min-height: 52px;
+  padding: 0 18px;
+  pointer-events: auto;
+  font: bold 18px sans-serif;
+  color: #140a04;
+  background: #e07a2e;
+  border: 3px solid #140a04;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #140a04;
+}
+
+#botaoProximaOnda[hidden] {
   display: none;
 }
 
@@ -1443,6 +1471,18 @@ html, body {
 .cartaoDaMissao.completa {
   border-color: #f0c070;
 }
+/* Fase vencida: ✓ grande e verde no lado direito do cartão (versão 0.20.61). Desenhado com
+   duas bordas giradas (a letra ✓ sai fina e sem cor em alguns celulares) */
+.marcaDeCompleta {
+  flex: none;
+  width: 16px;
+  height: 32px;
+  margin: 0 14px 8px 4px;
+  border-right: 8px solid #7ed957;
+  border-bottom: 8px solid #7ed957;
+  transform: rotate(45deg);
+  filter: drop-shadow(2px 2px 0 #140a04);
+}
 /* Fase do arcade ainda trancada (versão 0.20.58): mais escura, sem reagir ao toque */
 .cartaoDaMissao.trancada {
   filter: brightness(0.4) grayscale(0.6);
@@ -1468,6 +1508,7 @@ span.iconeDaMissao {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  flex: 1;
   min-width: 0; /* pode encolher dentro do cartão (sem isso o texto empurrava a largura) */
 }
 .nomeDaMissao {
