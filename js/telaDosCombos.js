@@ -25,7 +25,6 @@ const PASSO_PARA_A_FRENTE = { frente: 1, lado: 0 };
 // Conjuntos de armas para escolher (o mesmo objeto nas duas mãos = arma de 2 mãos)
 const ESPADAO = { id: 3, tipo: 'espadao', raridade: 'comum', nivel: 0 };
 const CONJUNTOS_DE_ARMAS = [
-  { nome: 'Facões', direita: { id: 1, tipo: 'facao', raridade: 'comum', nivel: 0 }, esquerda: { id: 2, tipo: 'facao', raridade: 'comum', nivel: 0 } },
   { nome: 'Espadão', direita: ESPADAO, esquerda: ESPADAO },
 ];
 

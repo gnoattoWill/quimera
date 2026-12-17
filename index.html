@@ -56,18 +56,12 @@
   <div id="hudDoCombate" hidden>
     <!-- Nome do personagem em cima da barra (versão 0.20.41) -->
     <div id="nomeNaMissao"></div>
-    <div id="barraDeVida">
-      <!-- Rastro vermelho: o pedaço que acabou de perder, descendo atrasado (versão 0.20.62) -->
-      <div id="rastroDaVida"></div>
-      <div id="preenchimentoDaVida"></div>
-      <div id="preenchimentoDaComida"></div>
-      <div id="textoDaVida"></div>
-    </div>
+    <!-- Pontos de vida (versão 0.20.63): quadradinhos criados pelo telaDeMissao.js -->
+    <div id="pontosDaVida"></div>
     <!-- Minimapa visto de cima (minimapa.js), à direita da barra de vida (de volta na 0.20.27) -->
     <canvas id="minimapa" hidden></canvas>
-    <!-- Barras de vida em cima dos inimigos e números do dano, que sobem e somem (versão 0.20.62) -->
-    <div id="barrasDosInimigos"></div>
-    <div id="numerosDeDano"></div>
+    <!-- Pontos de vida em cima dos inimigos (versão 0.20.63) -->
+    <div id="pontosDosInimigos"></div>
     <!-- Objetivo da missão (ex.: "Seriemas 1/3"): aparece quando muda e some esmaecendo -->
     <div id="objetivoDaMissao" hidden></div>
     <div id="avisoDeVitoria" hidden></div>
@@ -106,7 +100,7 @@
     <button type="button" id="botaoVoltarNoFimDaMissao" hidden>Voltar ao HUB</button>
     <button type="button" id="botaoProximaOnda" hidden>Próxima onda ▶</button>
     <!-- Efeitos dos itens consumidos no HUB (valem a missão toda) -->
-    <div id="buffsAtivos"><span id="buffDeDano" hidden></span><span id="buffDeVelocidade" hidden></span></div>
+    <div id="buffsAtivos"><span id="buffDeVelocidade" hidden></span></div>
   </div>
   <!-- Tutorial de ação (versão 0.20.31): pop-up que não para o jogo e some depois de fazer a
        ação 3 vezes (tutoriais.js); também mostra os passos da missão de combos. Fora do HUD

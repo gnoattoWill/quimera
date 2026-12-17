@@ -29,8 +29,8 @@ const CRIADORES_DAS_MINIATURAS = {
   seriema: () => criarModeloDaSeriema(OPCOES).modelo,
 };
 
-// Arma: deitada na diagonal, como na vitrine da forja. Par (um em cada mão, ex.: Facões
-// duplos): as duas armas cruzadas em X, cabos em cima (versão 0.20.44, decisão do dono)
+// Arma: deitada na diagonal, como na vitrine da forja. Par (um em cada mão; hoje não há
+// nenhum, só o Espadão): as duas armas cruzadas em X, cabos em cima (versão 0.20.44, decisão do dono)
 const INCLINACAO_DA_ARMA_DEITADA = 0.9;
 const INCLINACAO_DO_PAR_EM_X = 0.7; // radianos de cada lâmina em relação à vertical
 const EIXO_Y = new THREE.Vector3(0, 1, 0);

@@ -10,9 +10,11 @@
 //   um tranco no corpo. No 3º golpe seguido contra-ataca (no chão ou no ar).
 //   jogado no ar (lançador ou mergulho do jogador) ▶ noAr ▶ caiu ▶ (vida baixa? fugindo : perseguindo)
 //   fugindo ──depois de tempoDaFuga──▶ perseguindo (foge uma vez só; depois luta até o fim)
-//   vida zerada ▶ morrendo (cai) ▶ morto: o corpo fica no chão com a carne crua, que só sai
-//   batendo nele (corpos.js). Não renasce (versão 0.20.6, decisão do dono): volta só quando o
-//   jogador entra de novo no mapa.
+//   vida zerada ▶ some na hora numa fumaça (versão 0.20.63, decisão do dono; a tela solta a
+//   fumaça) e a carne crua vai direto para a coleta. Não renasce (versão 0.20.6, decisão do
+//   dono): volta só quando o jogador entra de novo no mapa.
+// Vida em PONTOS (versão 0.20.63, decisão do dono): todo mob tem 9; cada golpe que pega tira 1
+// (o mergulho não tira: só atordoa e faz quicar).
 //
 // Ataques (versão 0.20.6: um a mais cada, decisão do dono):
 // - seriema: bicada e CHUTE (agacha, pula e chuta com as duas patas: mais dano, mais curto);
@@ -36,16 +38,14 @@ import { criarModeloDaAveDeRapina, posarAveDeRapina } from './aveDeRapina.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
-import { criarCorpo } from './corpos.js';
 import { criarEstrelinhas } from './estrelinhas.js';
-import { criarBrilhoDoAviso } from './brilhoDoAviso.js';
 
 // Versão 0.20.20 (decisão do dono): todo dano de mob valia 40% do que está nas regras.
 // Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%
 // (bicada da seriema 10 → 8, chute 16 → 13; mordida do cachorro 12 → 10)
 const MULTIPLICADOR_DO_DANO_DOS_MOBS = 0.8;
 // Versão 0.20.62 (decisão do dono: golpe mais telegrafado): todo aviso de ataque dura 50% a
-// mais que nas regras, e o contorno fica vermelho pulsando enquanto isso (brilhoDoAviso.js)
+// mais que nas regras (o contorno vermelho que vinha junto saiu na 0.20.63, decisão do dono)
 const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
 
 // Valores da seriema [PROPOSTA]
@@ -211,13 +211,15 @@ const CHANCE_DO_EXTRA_COM_CHEFE = 0.3; // o ataque a mais sai bem menos
 // Versão 0.20.50 (decisão do dono): todos os mobs com o DOBRO do tamanho e o TRIPLO da vida.
 // O corpo (raio) e o alcance dos ataques crescem junto com o tamanho.
 export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na 0.20.50 (era 2)
-const MULTIPLICADOR_DA_VIDA_DOS_MOBS = 3;
+// Vida em pontos (versão 0.20.63): os números vidaMaxima de cada tipo ficaram só de registro
+export const PONTOS_DE_VIDA_DOS_MOBS = 9;
+const PONTOS_POR_GOLPE = 1;
 const MEDIDAS_QUE_CRESCEM = [
   'raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alcanceDoChute', 'avancoDoChute',
   'alcanceDaMordidaNaCorrida', 'alcanceDaRabada', 'alcanceDoRasante', 'alturaDoNumero',
 ];
 function aumentarRegras(regras) {
-  const aumentadas = { ...regras, vidaMaxima: regras.vidaMaxima * MULTIPLICADOR_DA_VIDA_DOS_MOBS };
+  const aumentadas = { ...regras, vidaMaxima: PONTOS_DE_VIDA_DOS_MOBS };
   for (const nome of MEDIDAS_QUE_CRESCEM) if (nome in regras) aumentadas[nome] = regras[nome] * ESCALA_DOS_MOBS;
   return aumentadas;
 }
@@ -253,8 +255,6 @@ const ESTADOS_DE_ATAQUE = new Set();
 const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
-const DURACAO_DO_TOMBO = 0.35;
-const TEMPO_CAIDA_NO_CHAO = 1.0;
 // Atordoamento (versão 0.20.59, decisão do dono): lançador e pancada do mergulho atordoam.
 // Parado, sem atacar, com as estrelinhas girando. O tempo só conta com os pés no chão.
 const DURACAO_DO_ATORDOAMENTO_DO_MOB = 2;
@@ -299,9 +299,7 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
       if (segundosDesdeUltimoQuadro > 0 && !mob.voando && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
-      mob.corpo.atualizar(segundosDesdeUltimoQuadro);
       mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, mob.tempoAtordoado > 0 && mob.podeSerAcertado && mob.modelo.visible);
-      mob.brilhoDoAviso.mostrar(ESTADOS_DE_AVISO.has(mob.estado) && mob.vida > 0);
     }
     separarMobs(mobs, contexto);
   }
@@ -319,7 +317,6 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
   // Volta tudo ao começo (ao entrar de novo no mapa): os mortos levantam
   function reiniciar() {
     for (const mob of mobs) {
-      mob.corpo.esvaziar();
       mob.atrasoDoAtaque = 0;
       if (mob.reaparece) {
         colocarMobEmCasa(mob, mob.casaDoMapa.x, mob.casaDoMapa.z, mob.casaDoMapa.y);
@@ -333,18 +330,14 @@ export function criarMobsDoMapa(cena, posicoes, opcoes, quantidadeGuardada = 0, 
   // Arcade (versão 0.20.58): todos os mobs do mapa somem; as ondas chamam um por um
   function guardarTodos() {
     for (const mob of mobs) {
-      mob.corpo.esvaziar();
       guardarMob(mob);
     }
   }
 
   // Arcade: traz um mob guardado para (x, z). Ele fica "tempoParado" segundos olhando para o
   // jogador antes de ir atrás dele; perto, espera "atrasoDoAtaque" segundos antes de cada ataque.
-  // Morto, deixa o corpo com carne, trancado até a onda acabar (versão 0.20.60).
   function chamarMob(mob, x, z, y = 0, tempoParado = 0, atrasoDoAtaque = 0) {
     colocarMobEmCasa(mob, x, z, y);
-    mob.corpo.esvaziar();
-    mob.corpo.trancar(); // o corpo só abre quando a onda acabar (a tela destranca)
     mob.atrasoDoAtaque = atrasoDoAtaque;
     mob.tempoParaAparecer = tempoParado;
     mob.recargaDoRasante = ESPERA_DO_RASANTE_AO_APARECER;
@@ -371,7 +364,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     tempoDesdeOUltimoGolpe: 99,
     estaContraAtacando: false,
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
-    danoAoBaterNoChao: 0, // > 0: foi jogado para baixo pelo mergulho e ainda não bateu no chão
+    vaiQuicarNoChao: false, // foi jogado para baixo pelo mergulho e ainda não bateu no chão
     partes,
     regras,
     posarModelo: tipo.posar,
@@ -413,16 +406,14 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     rasanteDe: { x: 0, z: 0 }, // de onde saiu o mergulho
     rasantePara: { x: 0, z: 0 }, // onde estava o jogador
     recargaDoRasante: 0,
-    corpo: null, // corpo no chão depois de morrer (corpos.js)
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
-    aoLevarGolpe: null, // a tela coloca aqui o que fazer (mostrar o número do dano)
-    aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre (contar na caçada)
+    aoLevarGolpe: null, // a tela coloca aqui o que fazer (sangue, pontos de vida em cima)
+    aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre: (mob, itens) → fumaça, coleta, caçada
     tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
     atrasoDoAtaque: 0, // arcade: segundos perto do jogador antes de cada ataque
     tempoPerto: 0,
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
     estrelinhas: null,
-    brilhoDoAviso: null, // contorno vermelho enquanto prepara um golpe (versão 0.20.62)
 
     // Ataque forte do jogador (lançador, pancada do mergulho): fica atordoado. No ar, quando cair.
     atordoar() {
@@ -442,37 +433,38 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       // contra-ataque continua
       if (!mob.estaContraAtacando && mob.vida > 0) mudarDeEstado(mob, estadoNoAr);
     },
-    // Mergulho do jogador (versão 0.20.52): desce rápido; ao bater no chão leva danoAoBater e quica
-    jogarParaBaixo(velocidade, danoAoBater) {
+    // Mergulho do jogador (versão 0.20.52): desce rápido e quica ao bater no chão (sem tirar
+    // ponto desde a versão 0.20.63)
+    jogarParaBaixo(velocidade) {
       if (!mob.podeSerAcertado || mob.vida <= 0) return;
       if (mob.voando) derrubarAve(mob);
-      mob.danoAoBaterNoChao = danoAoBater;
+      mob.vaiQuicarNoChao = true;
       acelerarAQueda(mob.modelo.position, velocidade);
       if (!mob.estaContraAtacando && !ESTADOS_DE_ATAQUE.has(mob.estado)) mudarDeEstado(mob, estadoNoAr);
     },
     foiJogadoParaBaixo() {
-      return mob.danoAoBaterNoChao > 0;
+      return mob.vaiQuicarNoChao;
     },
     estaNoAr() {
       return estaNoAr(mob.modelo.position);
     },
 
-    // Chamado pelo combate (mesma forma dos bonecos). Sem tipos de dano nem fraquezas
-    // (versão 0.20.21, decisão do dono): todo golpe tira o dano normal.
+    // Chamado pelo combate (mesma forma dos bonecos). Todo golpe tira 1 ponto, qualquer que
+    // seja o número do dano (versão 0.20.63, decisão do dono). dano 0 (mergulho): não tira ponto.
     receberGolpe(dano) {
       if (!mob.podeSerAcertado) return;
-      const danoReal = Math.round(dano);
-      mob.vida -= danoReal;
       // Ave voando: o golpe derruba (cai com a gravidade e daí em diante luta no chão)
       if (mob.voando) derrubarAve(mob);
-      // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
-      mob.aoLevarGolpe?.(danoReal, mob);
-      if (mob.vida <= 0) {
-        mudarDeEstado(mob, estadoMorrendo);
-        return;
-      }
       // Sem atordoamento (versão 0.20.52): só o tranco no corpo; o mob continua o que fazia
       mob.tranco = 1;
+      if (dano <= 0) return;
+      mob.vida -= PONTOS_POR_GOLPE;
+      // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
+      mob.aoLevarGolpe?.(PONTOS_POR_GOLPE, mob);
+      if (mob.vida <= 0) {
+        morrerNaHora(mob);
+        return;
+      }
       if (mob.estaContraAtacando) return;
       mob.golpesSeguidos = mob.tempoDesdeOUltimoGolpe <= JANELA_DOS_GOLPES_SEGUIDOS ? mob.golpesSeguidos + 1 : 1;
       mob.tempoDesdeOUltimoGolpe = 0;
@@ -484,10 +476,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
 
   };
   mob.modelo.rotation.y = mob.angulo;
-  mob.corpo = criarCorpo(modelo, regras.raio + 0.2, 0.5);
   // Estrelinhas onde aparece o número do dano (logo acima da cabeça)
   mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / ESCALA_DOS_MOBS, ESCALA_DOS_MOBS);
-  mob.brilhoDoAviso = criarBrilhoDoAviso(modelo);
   if (mob.voando) {
     mob.estado = estadoVoandoPatrulhando;
     subirParaOVoo(mob);
@@ -746,8 +736,6 @@ function estadoVoandoRecuperando(mob, contexto, segundos) {
 }
 for (const estado of [estadoVoandoPatrulhando, estadoVoandoPerseguindo, estadoAvisandoORasante, estadoDandoRasante, estadoVoandoRecuperando]) ESTADOS_DO_VOO.add(estado);
 for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoDandoRabada, estadoAvisandoACorrida, estadoCorrendoParaMorder]) ESTADOS_DE_ATAQUE.add(estado);
-// Preparando um golpe: o contorno fica vermelho (versão 0.20.62)
-const ESTADOS_DE_AVISO = new Set([estadoAvisando, estadoAvisandoORasante, estadoAvisandoACorrida]);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
 function estadoChutando(mob, contexto, segundos) {
@@ -878,22 +866,16 @@ function mostrarTranco(mob, segundos) {
   mob.modelo.scale.set(mob.escala * (1 + 0.15 * tranco), mob.escala * (1 - 0.2 * tranco), mob.escala * (1 + 0.15 * tranco));
 }
 
-// Jogado para baixo pelo mergulho: ao bater no chão, poeira, tremor, o dano da batida e um quique
+// Jogado para baixo pelo mergulho: ao bater no chão, poeira, tremor e um quique (sem tirar
+// ponto desde a versão 0.20.63)
 function verificarBatidaNoChao(mob, contexto) {
-  if (mob.danoAoBaterNoChao <= 0 || estaNoAr(mob.modelo.position)) return;
-  const dano = mob.danoAoBaterNoChao;
-  mob.danoAoBaterNoChao = 0;
+  if (!mob.vaiQuicarNoChao || estaNoAr(mob.modelo.position)) return;
+  mob.vaiQuicarNoChao = false;
   if (!mob.podeSerAcertado || mob.vida <= 0) return;
   const posicao = mob.modelo.position;
   contexto.mostrarImpactoNoChao?.(posicao.x, posicao.y, posicao.z);
   contexto.tremerCamera?.(TREMOR_DO_QUIQUE_NO_CHAO);
-  mob.vida -= dano;
   mob.tranco = 1;
-  mob.aoLevarGolpe?.(dano, mob);
-  if (mob.vida <= 0) {
-    mudarDeEstado(mob, estadoMorrendo);
-    return;
-  }
   lancarNoAr(posicao, VELOCIDADE_DO_QUIQUE_NO_CHAO);
   if (!mob.estaContraAtacando && !ESTADOS_DE_ATAQUE.has(mob.estado)) mudarDeEstado(mob, estadoNoAr);
 }
@@ -918,42 +900,29 @@ function estadoFugindo(mob, contexto, segundos) {
   }
 }
 
-// Cai de lado e fica no chão; o corpo guarda a carne crua (sai batendo nele)
-function estadoMorrendo(mob, contexto, segundos) {
-  if (mob.podeSerAcertado) {
-    mob.podeSerAcertado = false;
-    mob.aviso = 0;
-    mob.bicada = 0;
-    mob.chute = 0;
-    mob.preparoDoChute = 0;
-    mob.modelo.scale.setScalar(mob.escala);
-    mob.aoMorrer?.(mob);
-  }
-  const amortecimento = Math.exp(-8 * segundos);
-  mob.empurraoX *= amortecimento;
-  mob.empurraoZ *= amortecimento;
-  moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
-  const tombo = Math.min(mob.tempoNoEstado / DURACAO_DO_TOMBO, 1);
-  mob.modelo.rotation.z = tombo * tombo * 1.5;
-  // Morreu no ar: cai tombada até o chão (o tempo caída no chão só conta depois)
-  if (estaNoAr(mob.modelo.position)) {
-    mob.tempoNoEstado = Math.min(mob.tempoNoEstado, DURACAO_DO_TOMBO);
-    return;
-  }
-  mob.modelo.position.y = obterAlturaDoChao(mob.x, mob.z, mob.alturaDaQueda ??= mob.modelo.position.y) - 0.15 * tombo;
-  if (mob.tempoNoEstado >= DURACAO_DO_TOMBO + TEMPO_CAIDA_NO_CHAO) {
-    if (!mob.reaparece) {
-      guardarMob(mob); // invocado por chefe: some
-      return;
-    }
+// Vida zerada (versão 0.20.63, decisão do dono): some na hora (a tela solta a fumaça em
+// aoMorrer) e a carne crua do corpo vai direto para a coleta. O invocado por chefe não deixa nada.
+function morrerNaHora(mob) {
+  mob.podeSerAcertado = false;
+  mob.aviso = 0;
+  mob.bicada = 0;
+  mob.chute = 0;
+  mob.preparoDoChute = 0;
+  mob.tranco = 0;
+  mob.vaiQuicarNoChao = false;
+  mob.modelo.scale.setScalar(mob.escala);
+  mob.modelo.visible = false;
+  let itens = [];
+  if (mob.reaparece) {
     const [minimo, maximo] = mob.regras.carnesNoCorpo || [1, 1];
-    const quantidade = minimo + Math.floor(Math.random() * (maximo - minimo + 1));
-    mob.corpo.encher(Array(quantidade).fill('carne'), mob.x, mob.z);
-    mudarDeEstado(mob, estadoMorto);
+    itens = Array(minimo + Math.floor(Math.random() * (maximo - minimo + 1))).fill('carne');
   }
+  // Os do mapa ficam "mortos" até o jogador entrar de novo; os invocados voltam a ficar guardados
+  mudarDeEstado(mob, mob.reaparece ? estadoMorto : estadoGuardado);
+  mob.aoMorrer?.(mob, itens);
 }
 
-// Corpo caído no chão até o jogador sair do mapa (não renasce)
+// Sumiu na fumaça: fica escondido até o jogador sair do mapa (não renasce)
 function estadoMorto() {}
 
 // Mob guardado (escondido) esperando um chefe invocar
@@ -992,7 +961,7 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.golpesSeguidos = 0;
   mob.estaContraAtacando = false;
   mob.tranco = 0;
-  mob.danoAoBaterNoChao = 0;
+  mob.vaiQuicarNoChao = false;
   mob.tempoAtordoado = 0;
   mob.tempoPerto = 0;
   // Ave: volta a voar lá no alto

@@ -37,7 +37,7 @@ export const TUTORIAIS = [
     id: 'comecoDaMissao', titulo: 'Começar uma missão',
     linhas: [
       'Escolher uma missão no Quadro de missões já começa a missão: a harpia leva você até o mapa.',
-      'O objetivo fica à esquerda, embaixo da barra de vida (ex.: "Seriemas 1/3").',
+      'O objetivo fica à esquerda, embaixo dos seus pontos de vida (ex.: "Seriemas 1/3").',
       'Nas missões, o minimapa mostra só o que a missão pede.',
       'Para desistir no meio: barrinha do menu embaixo, Voltar ao HUB. Você leva o que coletou.',
     ],
@@ -80,9 +80,9 @@ export const TUTORIAIS = [
     id: 'gestos', titulo: 'Pular e mergulhar',
     linhas: [
       'No chão, deslize para cima para pular.',
-      'No ar, deslize para baixo para mergulhar com uma pancada em volta.',
-      'Cada golpe mostra o dano em cima do inimigo, e a barrinha em cima dele mostra a vida que sobra.',
-      'Contorno vermelho piscando: o inimigo vai atacar. Saia do caminho!',
+      'No ar, deslize para baixo para mergulhar: a pancada atordoa, mas não tira ponto.',
+      'Vida em pontos: você e cada mob têm 9. Cada acerto tira 1 ponto (chefes têm 30).',
+      'O pulo tem prioridade: deslizar para cima corta o golpe na hora.',
       'Para voltar ao HUB: barrinha do menu embaixo, Voltar ao HUB.',
     ],
     passos: [{ acao: 'pulo', texto: 'Deslize para cima para pular', vezes: 3 }],
@@ -90,10 +90,10 @@ export const TUTORIAIS = [
   {
     id: 'noAr', titulo: 'Ataques no ar',
     linhas: [
-      'No ar, os toques cortam e você cai bem devagar. Com facões, o 3º toque é um giro.',
+      'No ar, os toques cortam e você cai bem devagar.',
       'Deslizar para baixo no ar faz o mergulho com pancada em volta. O inimigo no ar na sua frente desce junto e quica no chão.',
       'Lançador: no chão, toque e logo deslize para cima. O inimigo sobe e você sobe junto.',
-      'Chefes e gigantes levam o dano do lançador, mas não sobem.',
+      'Chefes e gigantes perdem o ponto do lançador, mas não sobem.',
     ],
     passos: [
       { acao: 'ataqueNoAr', texto: 'Pule e, no ar, toque ou deslize para baixo', vezes: 3 },
@@ -112,19 +112,20 @@ export const TUTORIAIS = [
     passos: [{ acao: 'coletar', texto: 'Bata numa planta, cogumelo ou monte de sucata', vezes: 1 }],
   },
   {
-    id: 'corpo', titulo: 'Corpos',
+    id: 'corpo', titulo: 'Inimigo derrotado',
     linhas: [
-      'Inimigo derrotado fica caído no chão.',
-      'Bata no corpo para pegar os itens: cada golpe solta um.',
+      'Inimigo com os 9 pontos apagados some numa fumaça.',
+      'A carne dele vai direto para a sua coleta.',
+      'Chefe derrotado fica caído: bata no corpo para pegar as partes.',
     ],
-    passos: [{ acao: 'baterNoCorpo', texto: 'Derrote um inimigo e bata no corpo', vezes: 1 }],
+    passos: [{ acao: 'derrotarMob', texto: 'Derrote um inimigo', vezes: 1 }],
   },
   {
     // Versão 0.20.51 (decisão do dono): aparece quando o objetivo é cumprido
     id: 'fimDaMissao', titulo: 'Terminar uma missão',
     linhas: [
       'Cumpriu o objetivo: a missão acabou e começa a contagem de 15 segundos.',
-      'Aproveite para pegar o que ficou no chão e bater nos corpos.',
+      'Aproveite para pegar o que ficou no chão e bater no corpo do chefe.',
       'Toque em Voltar ao HUB para voltar na hora, ou espere a contagem: a harpia leva você de volta com tudo o que coletou.',
     ],
     passos: [{ acao: 'voltarAoHub', texto: 'Missão cumprida! Pegue o que quiser e toque em Voltar ao HUB', vezes: 1 }],
@@ -159,16 +160,13 @@ export const TUTORIAIS = [
     ],
   },
   {
-    id: 'bau', titulo: 'Trocar de arma',
+    id: 'bau', titulo: 'Inventário',
     linhas: [
-      'No Baú de armas você escolhe a arma: Facões duplos (um em cada mão) ou Espadão (2 mãos).',
-      'Toque em Escolher arma e depois na arma: ela vai para a mão na hora.',
-      'O número é o dano. Em Inventário você vê seus itens e pode excluir os que não quer.',
+      'No Baú de armas fica o seu Inventário: veja seus itens e exclua os que não quer.',
+      'Sua arma é o Espadão (2 mãos).',
     ],
     passos: [
       { acao: 'abrirBau', texto: 'Na Tenda, toque no Baú de armas', vezes: 1 },
-      { acao: 'abrirEscolherArma', texto: 'Toque em Escolher arma', vezes: 1 },
-      { acao: 'trocarArma', texto: 'Toque numa arma para usar', vezes: 1 },
     ],
   },
   {
@@ -176,25 +174,13 @@ export const TUTORIAIS = [
     linhas: [
       'Monte um espeto com até 3 ingredientes do seu inventário e coma antes de partir.',
       'Os efeitos valem a próxima missão inteira.',
-      'Carne crua aumenta a vida máxima: essa parte a mais aparece em laranja na barra e começa cheia.',
+      'Carne crua, cogumelo e espinho de mandacaru dão +1 ponto de vida cada: os pontos a mais aparecem em laranja.',
     ],
     passos: [
       { acao: 'abrirCozinheiro', texto: 'Toque no Cozinheiro', vezes: 1 },
       { acao: 'montarPrato', texto: 'Toque em Montar espeto', vezes: 1 },
       { acao: 'porIngrediente', texto: 'Toque num ingrediente para pôr no espeto', vezes: 1 },
       { acao: 'comerPrato', texto: 'Toque em Comer', vezes: 1 },
-    ],
-  },
-  {
-    id: 'ferreiro', titulo: 'Ferreiro',
-    linhas: [
-      'Armas novas: forje com partes de chefes e materiais.',
-      'Melhorias: suba o nível da arma para ela dar mais dano.',
-    ],
-    passos: [
-      { acao: 'abrirFerreiro', texto: 'Toque no Ferreiro', vezes: 1 },
-      { acao: 'abrirForja', texto: 'Toque em Armas novas ou Melhorias', vezes: 1 },
-      { acao: 'forjarOuMelhorar', texto: 'Escolha a arma e toque em Forjar ou Melhorar', vezes: 1 },
     ],
   },
 ];
@@ -210,7 +196,8 @@ export const TUTORIAIS_DO_FIM_DA_MISSAO = ['fimDaMissao'];
 // só quando o NPC dele já apareceu) e a Exploração (depois da primeira missão cumprida). telaDoHub.js
 // Versão 0.20.58: 'missoesLiberadas' e 'explorar' saíram da lista (o Quadro mostra só o Arcade;
 // os botões que eles pediam para tocar estão escondidos)
-export const TUTORIAIS_DEPOIS_DE_VOLTAR = ['bau', 'cozinheiro', 'ferreiro'];
+// Versão 0.20.63: o tutorial do Ferreiro saiu (ele só conversa)
+export const TUTORIAIS_DEPOIS_DE_VOLTAR = ['bau', 'cozinheiro'];
 
 export const VEZES_PARA_O_TUTORIAL = 3;
 const TEMPO_DO_FEITO = 700; // ms mostrando "Feito!" antes de sumir

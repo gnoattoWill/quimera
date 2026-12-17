@@ -31,7 +31,6 @@ import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { obterAlturaDoChao, acharDirecaoDoCaminho, ALTURA_A_MAIS_PARA_ACERTAR_CHEFES } from './terreno.js';
 import { criarCorpo } from './corpos.js';
 import { criarEstrelinhas } from './estrelinhas.js';
-import { criarBrilhoDoAviso } from './brilhoDoAviso.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 import {
   criarHumores, reiniciarHumores, estaFurioso, estaCansado, verificarGatilhoDaFuria, comecarFuria,
@@ -50,7 +49,11 @@ import {
 // distâncias no tamanho antigo (o jogador é "visto" 1,5 vez mais perto, ver
 // obterContextoDoChefe), então os alcances, as zonas e as distâncias de ataque crescem junto.
 export const ESCALA_DOS_CHEFES = 1; // versão 0.20.51: de volta ao tamanho de antes (na 0.20.50 era 1,5)
-const MULTIPLICADOR_DA_VIDA_DOS_CHEFES = 2;
+// Vida em PONTOS (versão 0.20.63, decisão do dono): todo chefe tem 30 e cada golpe tira 1, em
+// qualquer estado (a proteção só diminui o desgaste das partes). O mergulho não tira ponto.
+// Os números vidaMaxima das fichas ficaram só de registro.
+export const PONTOS_DE_VIDA_DOS_CHEFES = 30;
+const PONTOS_POR_GOLPE = 1;
 
 // Contra-ataque: levou GOLPES_PARA_O_CONTRA_ATAQUE seguidos (menos de JANELA_DOS_GOLPES_SEGUIDOS
 // entre um e outro) enquanto andava, virava ou se recuperava: ataca na hora, sem esperar a
@@ -214,10 +217,10 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
   const { modelo, partes, machucados, mostrarFuria, mostrarParteQuebrada } = ficha.criarModelo(opcoes);
   cena.add(modelo);
   const bafo = criarBafo(cena);
-  // Maior e com mais vida (versão 0.20.50): corpo, altura do número e vida
+  // Maior (versão 0.20.50): corpo e altura do número. Vida: 30 pontos (versão 0.20.63)
   const regras = {
     ...ficha.regras,
-    vidaMaxima: ficha.regras.vidaMaxima * MULTIPLICADOR_DA_VIDA_DOS_CHEFES,
+    vidaMaxima: PONTOS_DE_VIDA_DOS_CHEFES,
     raio: ficha.regras.raio * ESCALA_DOS_CHEFES,
     alturaDoNumero: ficha.regras.alturaDoNumero * ESCALA_DOS_CHEFES,
   };
@@ -289,7 +292,6 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     tempoAtordoado: 0,
     recargaDoAtordoamento: 0,
     estrelinhas: null,
-    brilhoDoAviso: null, // contorno vermelho enquanto prepara um golpe (versão 0.20.62)
 
     // Ataque forte do jogador (lançador, pancada do mergulho): fica atordoado, se a recarga deixar
     atordoar() {
@@ -304,15 +306,17 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
 
     // Chamado pelo combate (mesma forma dos bonecos e mobs)
     // forca: 0 (golpe fraco) a 1 (golpe forte): só o tranco visual muda.
-    // Sem tipos de dano nem fraquezas (versão 0.20.21, decisão do dono): todo golpe vale o dano normal.
+    // Todo golpe tira 1 ponto (versão 0.20.63, decisão do dono); dano 0 (mergulho) só dá o tranco.
+    // O número do dano (com a proteção) ainda gasta as partes do corpo, que quebram.
     receberGolpe(dano, frenteX, frenteZ, forca = 0) {
       if (!chefe.podeSerAcertado) return;
+      chefe.tranco = 0.6 + 0.4 * forca;
+      if (dano <= 0) return;
       const protecao = chefe.estado.ehVulneravel ? 1 : regras.proporcaoDoDanoProtegido;
       const danoReal = Math.round(dano * protecao);
-      chefe.vida -= danoReal;
-      chefe.tranco = 0.6 + 0.4 * forca;
+      chefe.vida -= PONTOS_POR_GOLPE;
       atualizarMachucados(chefe, machucados);
-      chefe.aoLevarGolpe?.(danoReal, chefe);
+      chefe.aoLevarGolpe?.(PONTOS_POR_GOLPE, chefe);
 
       // A parte do corpo que levou o golpe
       const nomeDaParte = acharParteAtingida(chefe.angulo, frenteX, frenteZ, COSSENO_DA_FRENTE, COSSENO_DE_TRAS);
@@ -382,7 +386,6 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       ficha.posar(partes, chefe.pose, chefe);
       corpo.atualizar(segundosDesdeUltimoQuadro);
       chefe.estrelinhas.atualizar(segundosDesdeUltimoQuadro, chefe.estado === estadoAtordoado && modelo.visible);
-      chefe.brilhoDoAviso.mostrar(chefe.estado === estadoTelegrafando && !chefe.foiDerrotado);
     },
 
     // Está brigando com o jogador agora? (os mobs ficam mais calmos enquanto isso)
@@ -425,7 +428,6 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
   };
   // Estrelinhas onde aparece o número do dano (acima da cabeça), maiores que as dos mobs
   chefe.estrelinhas = criarEstrelinhas(modelo, regras.alturaDoNumero / ESCALA_DOS_CHEFES, ESCALA_DOS_CHEFES, 2);
-  chefe.brilhoDoAviso = criarBrilhoDoAviso(modelo);
   chefe.reiniciar();
   return chefe;
 }
@@ -493,7 +495,7 @@ export function voltarAPerseguir(chefe, pausa = chefe.regras.pausaEntreAtaques) 
 // Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, o valor cheio da ficha
 export const MULTIPLICADOR_DO_DANO_DOS_CHEFES = 1;
 // Versão 0.20.62 (decisão do dono: golpe mais telegrafado): o aviso dura 50% a mais que na
-// ficha, com o contorno vermelho pulsando (brilhoDoAviso.js)
+// ficha (o contorno vermelho saiu na 0.20.63)
 const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
 
 // Dano do ataque, com o bônus da fúria. Golpe de chefe lança o personagem longe.

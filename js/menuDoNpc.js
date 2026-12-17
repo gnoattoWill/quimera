@@ -1,23 +1,19 @@
 // Menu dos NPCs do HUB (GDD 7): balão de fala no topo e lista de opções à direita
 // (o NPC fica na metade esquerda da tela, com zoom).
 // Cada NPC cuida de uma parte do jogo:
-// - Ferreiro: forjar facões novos (com partes de chefe, armas.js) e melhorar;
-// - Baú de armas (na Tenda-laboratório, ao lado dos tanques): escolher a arma de cada mão;
+// - Ferreiro: só conversa (versão 0.20.63: só existe o Espadão, sem forja nem melhorias);
+// - Baú de armas (na Tenda-laboratório, ao lado dos tanques): o inventário;
 // - Cozinheiro: montar o espeto com até 3 ingredientes (itens.js), comido na hora (vale a próxima missão);
 // - Quadro de missões: o cartão da missão (com o ícone do alvo) → partir; e o editor de mapa;
 // Pessoas têm Conversar (a lista some, o NPC vai para o centro e fala uma frase por vez).
 // Objetos (quadro) não falam: no lugar do balão aparece uma placa com o título.
-// Criar ou escolher um item (ingrediente, facão) usa uma GRADE de quadradinhos: tocar seleciona,
+// Escolher um item (ingrediente, item do inventário) usa uma GRADE de quadradinhos: tocar seleciona,
 // o balão mostra os detalhes e o botão de baixo faz a ação.
 // O texto do balão aparece letra por letra; enquanto aparece, o NPC "fala" (gesticula).
-// Comer o espeto e forjar um facão tocam uma cutscene (cutscenes.js, pela tela do HUB).
+// Comer o espeto toca uma cutscene (cutscenes.js, pela tela do HUB).
 
-import { obterSaveAtual, forjarArmaNova, melhorarArma, equiparArma, cozinharPrato, contarIngredientes, excluirItemDoInventario } from './save.js';
+import { obterSaveAtual, cozinharPrato, contarIngredientes, excluirItemDoInventario } from './save.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos, descreverEfeitosEmPalavras } from './itens.js';
-import {
-  TIPOS_DE_ARMA, RARIDADES, calcularDanoDaArma, calcularCustoDaMelhoria, escreverNomeDaArma, temMateriais, temAlgumMaterial,
-  descreverArma,
-} from './armas.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
 import { DIFICULDADES, EXPLORACOES, ARCADES, escreverEstrelas, estaLiberada, estaLiberadoNoArcade } from './missoes.js';
 import { registrarAcaoDoTutorial } from './tutoriais.js';
@@ -30,14 +26,12 @@ const TEMPO_DO_AVISO_NA_TELA = 2.5; // segundos que um aviso curto fica depois d
 const DADOS_DOS_NPCS = {
   ferreiro: {
     nome: 'Ferreiro',
-    opcoes: [{ id: 'armasNovas', nome: 'Armas novas' }, { id: 'melhorias', nome: 'Melhorias' }],
-    saudacoes: ['Ô de casa! Quer uma arma nova?', 'A forja está quente. O que vamos martelar hoje?'],
+    opcoes: [], // Armas novas e Melhorias saíram na versão 0.20.63 (só o Espadão)
+    saudacoes: ['Ô de casa! Como vai esse espadão?', 'A forja está quente. Cuidado onde pisa!'],
     conversas: [
-      'Sucata é ouro para mim. Traga tudo o que achar!',
-      'Um facão bem afiado vale mais que dez golpes tortos.',
-      'Com a garra e o pelo do Capelobo eu forjo um facão de osso que corta qualquer coisa.',
-      'Facões de chefe precisam de partes do mesmo chefe para melhorar.',
-      'Toque para um golpe rápido; segure para um golpe forte. Arma boa é a que acerta!',
+      'Espadão pesa, mas acerta quem estiver em volta. Arma boa é a que acerta!',
+      'Bicho que apanha nove vezes cai. Você também: não fique parado na frente deles.',
+      'Pule! Pular é mais rápido que terminar um golpe.',
     ],
   },
   cozinheiro: {
@@ -45,8 +39,7 @@ const DADOS_DOS_NPCS = {
     opcoes: [{ id: 'cozinhar', nome: 'Montar espeto' }],
     saudacoes: ['Chegou na hora! A brasa está no ponto.', 'Saco vazio não para em pé. Bora de espetinho antes de sair?'],
     conversas: [
-      'Carne dá sustância: mais vida para aguentar pancada!',
-      'Cogumelo de força na brasa dá uma força nos braços... não pergunte como.',
+      'Carne dá sustância: um ponto de vida a mais para aguentar pancada!',
       'Erva de agilidade deixa as pernas leves. Corre que é uma beleza!',
       'Cabem só ' + LIMITE_DE_INGREDIENTES + ' pedaços no espeto. Escolha bem!',
     ],
@@ -54,10 +47,10 @@ const DADOS_DOS_NPCS = {
   bauDeArmas: {
     nome: 'Baú de armas',
     ehObjeto: true,
-    // Versão 0.20.43 (decisão do dono): sem mão direita e esquerda; a arma já diz o que vai em
-    // cada mão. Inventário: os itens em grade, com o botão Excluir.
-    opcoes: [{ id: 'escolherArma', nome: 'Escolher arma' }, { id: 'inventario', nome: 'Inventário' }],
-    titulo: 'Baú de armas: escolha a arma ou veja o inventário.',
+    // Inventário: os itens em grade, com o botão Excluir. O Escolher arma saiu na versão 0.20.63
+    // (só o Espadão).
+    opcoes: [{ id: 'inventario', nome: 'Inventário' }],
+    titulo: 'Baú de armas: veja o inventário.',
   },
   quadroDeMissoes: {
     nome: 'Quadro de missões',
@@ -72,24 +65,17 @@ export function obterNomeDoNpc(idDoNpc) {
   return DADOS_DOS_NPCS[idDoNpc].nome;
 }
 
-const PERGUNTA_DA_ARMA_NOVA = 'Me traga sucata ou partes de chefe que eu forjo uma arma novinha!';
-const AVISO_SEM_PARTES = 'Você não tem nada que eu possa forjar. Traga sucata das missões, ou garras do Capelobo!';
-const PERGUNTA_DA_MELHORIA = 'Qual arma vamos deixar mais forte?';
-const AVISO_SEM_MELHORIAS = 'Para melhorar, preciso de sucata de latão (e partes do chefe, nos facões de chefe). Traga das missões!';
 const PERGUNTA_DO_ESPETO = 'Toque nos ingredientes para pôr no espeto (toque no pedaço para tirar). Você come na hora!';
 const AVISO_SEM_INGREDIENTES = 'Sua sacola está vazia! Traga carne, fungos ou ervas das missões.';
 const PERGUNTA_DA_MISSAO = 'Escolha uma pasta de missões.';
 
 
 // aoEscolherMissao(missao): o jogador escolheu uma missão (ou o treino), ver missoes.js
-// aoTrocarArmas(): os facões equipados mudaram (a tela veste o personagem de novo)
 // aoAbrirEspeto(ids) / aoMudarEspeto(ids) / aoFecharEspeto(): a vista da mão com o espeto (espeto.js)
 // aoComerEspeto(idsDosIngredientes, textoDosEfeitos, aoTerminar): toca a cutscene de comer o espeto
-// aoForjarArma(arma, aoTerminar): toca a cutscene do facão novo
-// aoMostrarArma(arma, aoTerminar): o personagem mostra a arma escolhida no Baú
 // aoSair(): o menu fechou
 export function criarMenuDoNpc({
-  aoSair, aoEscolherMissao, aoTrocarArmas, aoAbrirEspeto, aoMudarEspeto, aoFecharEspeto, aoComerEspeto, aoForjarArma, aoMostrarArma,
+  aoSair, aoEscolherMissao, aoAbrirEspeto, aoMudarEspeto, aoFecharEspeto, aoComerEspeto,
 }) {
   const interfaceDoNpc = document.getElementById('interfaceDoNpc');
   const listaDoNpc = document.getElementById('listaDoNpc');
@@ -218,13 +204,8 @@ export function criarMenuDoNpc({
 
   // Cada opção também é um passo dos tutoriais dos NPCs (tutoriais.js, versão 0.20.36)
   function abrirOpcao(idDaOpcao) {
-    if (idDaOpcao === 'armasNovas' || idDaOpcao === 'melhorias') registrarAcaoDoTutorial('abrirForja');
-    else if (idDaOpcao === 'escolherArma') registrarAcaoDoTutorial('abrirEscolherArma');
-    else if (idDaOpcao === 'cozinhar') registrarAcaoDoTutorial('montarPrato');
-    if (idDaOpcao === 'armasNovas') mostrarArmasNovas();
-    else if (idDaOpcao === 'melhorias') mostrarMelhorias();
-    else if (idDaOpcao === 'escolherArma') mostrarEscolhaDeArma();
-    else if (idDaOpcao === 'inventario') mostrarInventario();
+    if (idDaOpcao === 'cozinhar') registrarAcaoDoTutorial('montarPrato');
+    if (idDaOpcao === 'inventario') mostrarInventario();
     else if (idDaOpcao === 'cozinhar') {
       espetoMontado.length = 0;
       mostrarEspeto();
@@ -250,145 +231,15 @@ export function criarMenuDoNpc({
     falar(fala);
   }
 
-  // "3 Sucata (tem 1), 2 Garra do Capelobo (tem 0)"
-  function escreverCusto(custo) {
-    const inventario = obterSaveAtual().inventario;
-    return Object.entries(custo)
-      .map(([material, quantidade]) => quantidade + ' ' + NOMES_DOS_ITENS[material] + ' (tem ' + (inventario[material] || 0) + ')')
-      .join(', ');
-  }
-
   // Esconde o menu enquanto uma cutscene toca; mostrar() é chamado quando ela acaba
   function esconderParaACutscene() {
     listaDoNpc.hidden = true;
     balao.hidden = true;
   }
 
-  // ---------- Ferreiro: armas novas (GDD 11) ----------
-
-  // Grade com os tipos para os quais o jogador tem pelo menos um material.
-  // Tocar seleciona (o balão mostra a receita); o botão Forjar (em cima da grade) forja e toca a cutscene.
-  function mostrarArmasNovas(idSelecionado = null, fala = null) {
-    const inventario = obterSaveAtual().inventario;
-    const tipos = Object.entries(TIPOS_DE_ARMA).filter(([, tipo]) => tipo.custoParaCriar && temAlgumMaterial(inventario, tipo.custoParaCriar));
-    if (tipos.length === 0) {
-      mostrarSubmenu([], fala ? fala + ' ' + AVISO_SEM_PARTES : AVISO_SEM_PARTES);
-      return;
-    }
-    const celulas = tipos.map(([idDoTipo, tipo]) => {
-      const podeForjar = temMateriais(inventario, tipo.custoParaCriar);
-      return {
-        imagem: obterMiniaturaDaArma(idDoTipo), icone: tipo.icone, nome: tipo.nome,
-        detalhe: podeForjar ? 'dano ' + tipo.danoBase : 'faltam materiais', estaApagada: !podeForjar,
-        estaSelecionada: idDoTipo === idSelecionado, aoTocar: () => mostrarArmasNovas(idDoTipo),
-      };
-    });
-    let botaoDeAcao = null;
-    if (idSelecionado) {
-      const tipo = TIPOS_DE_ARMA[idSelecionado];
-      const podeForjar = temMateriais(inventario, tipo.custoParaCriar);
-      const descricao = tipo.nome + ': dano ' + tipo.danoBase + ' · ' + descreverArma(idSelecionado) + '. Preciso de ' + escreverCusto(tipo.custoParaCriar) + '.';
-      botaoDeAcao = criarBotao('Forjar', () => {
-        const arma = forjarArmaNova(idSelecionado);
-        if (!arma) {
-          falar('Faltam partes! ' + descricao);
-          return;
-        }
-        registrarAcaoDoTutorial('forjarOuMelhorar');
-        esconderParaACutscene();
-        aoForjarArma(arma, () => {
-          listaDoNpc.hidden = false;
-          mostrarArmasNovas(null, 'Pronto! ' + tipo.nome + ' saindo da forja! Escolha no Baú de armas, perto dos tanques.');
-        });
-      }, podeForjar ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
-      fala = fala || descricao;
-    }
-    mostrarGrade(celulas, botaoDeAcao, voltarAoMenu);
-    falar(fala || PERGUNTA_DA_ARMA_NOVA);
-  }
-
-  // ---------- Ferreiro: melhorias ----------
-
-  // Grade com as armas que ainda podem subir de nível e para os quais há algum material.
-  // Tocar seleciona (o balão mostra dano antes → depois e o custo); Melhorar em cima da grade.
-  function mostrarMelhorias(idSelecionado = null, fala = null) {
-    const save = obterSaveAtual();
-    const armas = save.armas.filter((arma) => {
-      const custo = calcularCustoDaMelhoria(arma);
-      return custo && temAlgumMaterial(save.inventario, custo);
-    });
-    if (armas.length === 0) {
-      mostrarSubmenu([], fala ? fala + ' ' + AVISO_SEM_MELHORIAS : AVISO_SEM_MELHORIAS);
-      return;
-    }
-    const armaSelecionada = armas.find((arma) => arma.id === idSelecionado) || null;
-    const celulas = armas.map((arma) => {
-      const podeMelhorar = temMateriais(save.inventario, calcularCustoDaMelhoria(arma));
-      return {
-        imagem: obterMiniaturaDaArma(arma.tipo), icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: escreverNomeDaArma(arma) + escreverOndeEsta(arma),
-        detalhe: 'dano ' + calcularDanoDaArma(arma) + (podeMelhorar ? '' : ' · faltam'), estaApagada: !podeMelhorar, arma,
-        estaSelecionada: arma === armaSelecionada, aoTocar: () => mostrarMelhorias(arma.id),
-      };
-    });
-    let botaoDeAcao = null;
-    if (armaSelecionada) {
-      const custo = calcularCustoDaMelhoria(armaSelecionada);
-      const podeMelhorar = temMateriais(save.inventario, custo);
-      const descricao = escreverNomeDaArma(armaSelecionada) + ' (' + RARIDADES[armaSelecionada.raridade].nome + ', máx. +' +
-        RARIDADES[armaSelecionada.raridade].nivelMaximo + '): dano ' + calcularDanoDaArma(armaSelecionada) + ' → ' +
-        calcularDanoDaArma({ ...armaSelecionada, nivel: armaSelecionada.nivel + 1 }) + '. Preciso de ' + escreverCusto(custo) + '.';
-      botaoDeAcao = criarBotao('Melhorar', () => {
-        if (!melhorarArma(armaSelecionada.id)) {
-          falar('Faltam materiais! ' + descricao);
-          return;
-        }
-        aoTrocarArmas();
-        registrarAcaoDoTutorial('forjarOuMelhorar');
-        mostrarMelhorias(armaSelecionada.id, 'Pronto! ' + escreverNomeDaArma(armaSelecionada) + ' agora dá ' + calcularDanoDaArma(armaSelecionada) + ' de dano!');
-      }, podeMelhorar ? ' botaoDeAcao' : ' botaoDeAcao emBreve');
-      fala = fala || descricao;
-    }
-    mostrarGrade(celulas, botaoDeAcao, voltarAoMenu);
-    falar(fala || PERGUNTA_DA_MELHORIA);
-  }
-
-  // " (escolhida)" se é a arma que o jogador está usando
-  function escreverOndeEsta(arma) {
-    return obterSaveAtual().armaEquipada === arma.id ? ' (escolhida)' : '';
-  }
-
-  // ---------- Baú de armas: escolher a arma e ver o inventário ----------
-
-  // Grade com todas as armas; a escolhida fica marcada. Tocar escolhe na hora (o personagem
-  // muda e mostra a arma nova).
-  function mostrarEscolhaDeArma(fala = null) {
-    const save = obterSaveAtual();
-    const celulas = save.armas.map((arma) => {
-      const estaEscolhida = arma.id === save.armaEquipada;
-      return {
-        imagem: obterMiniaturaDaArma(arma.tipo), icone: TIPOS_DE_ARMA[arma.tipo].icone, nome: (estaEscolhida ? '✓ ' : '') + escreverNomeDaArma(arma),
-        detalhe: 'dano ' + calcularDanoDaArma(arma), estaMarcada: estaEscolhida, arma,
-        aoTocar: () => {
-          equiparArma(arma.id);
-          aoTrocarArmas();
-          registrarAcaoDoTutorial('trocarArma');
-          const fala = escreverNomeDaArma(arma) + ' na mão.';
-          if (estaEscolhida) {
-            mostrarEscolhaDeArma(fala);
-            return;
-          }
-          // Arma nova na mão: o personagem mostra a arma e o menu volta depois
-          esconderParaACutscene();
-          aoMostrarArma(arma, () => {
-            listaDoNpc.hidden = false;
-            mostrarEscolhaDeArma(fala);
-          });
-        },
-      };
-    });
-    mostrarGrade(celulas, null, voltarAoMenu);
-    falar(fala || 'Qual arma você vai usar? O número é o dano.');
-  }
+  // ---------- Baú de armas: inventário ----------
+  // Versão 0.20.63 (decisão do dono): só existe o Espadão. Saíram as Armas novas e as Melhorias
+  // do Ferreiro e o Escolher arma do Baú (estão no histórico do git, versão 0.20.62).
 
   // Inventário em grade (versão 0.20.43, decisão do dono): tocar num item seleciona; o botão
   // Excluir (em cima) pergunta antes e apaga a pilha toda.

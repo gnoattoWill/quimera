@@ -19,14 +19,15 @@
 //   acertos seguidos; a tela mostra o dano de cada golpe (telaDeMissao.js).
 // - Sem stamina (decisão do dono, versão 0.19.19): todo golpe que pega alguém acerta.
 // - Arma de 2 mãos fica apoiada no ombro e só sai dele durante o golpe.
-// - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (vida máxima
-//   maior, mais dano, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
+// - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (pontos de vida a
+//   mais, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
 // - No ar (decisão do dono): o toque faz o golpe e o personagem cai como os mobs (versão
 //   0.20.46; antes caía bem devagar atacando). Acertando um inimigo que está no ar, ele quica
 //   e fica no alto, e o jogador no ar quica junto. Deslizar para
-//   baixo: mergulho reto com pancada em área ao pousar.
-// - Vida: a missão começa com a vida de base cheia (versão 0.20.61; antes 70%), mais a vida da
-//   comida cheia (a barra mostra essa parte em outra cor). A comida é gasta primeiro.
+//   baixo: mergulho reto com pancada em área ao pousar (atordoa, mas não tira ponto: 0.20.63).
+// - Vida em PONTOS (versão 0.20.63, decisão do dono): o jogador tem 9 pontos (mais os da comida,
+//   em laranja). Todo acerto que ele leva tira 1 ponto, qualquer que seja o ataque; 9 acertos e
+//   ele desmaia. A comida é gasta primeiro. Os golpes dele também tiram 1 ponto dos inimigos.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante) e tremor.
 import {
   aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeMergulho, somarPoseAgachado, aplicarPoseDeCambalhota,
@@ -38,8 +39,8 @@ import {
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
-export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
-const PROPORCAO_DA_VIDA_NO_COMECO = 1; // começa a missão com a vida cheia (0.20.61, decisão do dono; antes 70%)
+export const VIDA_MAXIMA_DO_JOGADOR = 9; // pontos, sem itens (as comidas de vida dão pontos a mais)
+const PONTOS_POR_ACERTO = 1; // quanto cada acerto tira, de qualquer ataque (versão 0.20.63)
 // A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
 const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================
@@ -49,8 +50,9 @@ const RAPIDEZ_PARA_SAIR_DO_OMBRO = 40;
 const RAPIDEZ_PARA_VOLTAR_AO_OMBRO = 9;
 
 // Combos: os números de cada golpe ficam na tabela COMBOS (armas.js)
-// Todos os golpes andam mais rápido que os tempos da tabela COMBOS (versão 0.20.28, decisão do dono)
-const RAPIDEZ_DOS_GOLPES = 1.35;
+// Rapidez dos golpes em relação aos tempos da tabela COMBOS. Era 1,35 (versão 0.20.28); na
+// versão 0.20.63 (decisão do dono) os golpes ficaram mais lentos: os tempos da tabela, sem pressa
+const RAPIDEZ_DOS_GOLPES = 1;
 export const JANELA_DO_COMBO = 0.35; // segundos depois do golpe para o próximo toque continuar o combo
 const POSE_SEGURADA_NO_FINAL = 0.22; // segundos com a pose final parada nos finalizadores
 const POSE_SEGURADA_NORMAL = 0.03;
@@ -62,14 +64,11 @@ const ATAQUE_AEREO = {
   velocidadeDoMergulho: 20, // metros por segundo para baixo (a queda normal chega a ~10)
   levantada: 0.08, // segundos para erguer a arma
   raio: 1.8, // metros em volta de onde pousou
-  multiplicadorDoDano: 1.5,
   duracaoDaBatida: 0.3, // segundos no chão depois da pancada (sem andar; versão 0.20.28, era 0.4)
   pausaDeImpacto: 0.09,
   tremor: 0.2,
   // Descendo, joga para baixo o mob no ar que estiver na frente (versão 0.20.52, decisão do dono)
   alcanceParaJogarParaBaixo: 1.6, // metros na frente (mais o raio do mob)
-  multiplicadorDoDanoAoJogar: 1, // dano na hora de jogar
-  multiplicadorDoDanoAoBater: 0.6, // dano a mais quando o mob bate no chão (e quica)
   velocidadeDoMobJogado: 22, // metros por segundo para baixo (um pouco mais que o mergulho)
   tremorAoJogar: 0.12,
 };
@@ -128,7 +127,7 @@ export function criarEstadoDeCombate() {
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     // Bônus dos itens consumidos no HUB, valem a missão toda (0.25 = +25%)
-    bonusDosItens: { dano: 0, velocidade: 0 },
+    bonusDosItens: { velocidade: 0 },
   };
 }
 
@@ -146,8 +145,7 @@ export function ligarEfeitosDosItens(combate, efeitos) {
   combate.vidaMaxima = VIDA_MAXIMA_DO_JOGADOR + efeitos.vida;
   combate.vidaMaximaDaComida = efeitos.vida;
   combate.vidaDaComida = efeitos.vida; // a parte da comida começa cheia
-  combate.vida = Math.round(VIDA_MAXIMA_DO_JOGADOR * PROPORCAO_DA_VIDA_NO_COMECO) + efeitos.vida;
-  combate.bonusDosItens.dano = efeitos.dano;
+  combate.vida = VIDA_MAXIMA_DO_JOGADOR + efeitos.vida; // começa com todos os pontos
   combate.bonusDosItens.velocidade = efeitos.velocidade;
 }
 
@@ -156,11 +154,6 @@ export function equiparArmasNoCombate(combate, armasEquipadas) {
   combate.maos.direita.arma = armasEquipadas.direita;
   combate.maos.esquerda.arma = armasEquipadas.esquerda;
   combate.pesoNoOmbro = 1;
-}
-
-// Vida de base (sem a comida): a parte verde da barra
-export function medirVidaDeBase(combate) {
-  return combate.vida - combate.vidaDaComida;
 }
 
 // Toque rápido = F (GDD 5.2)
@@ -209,8 +202,10 @@ export function tentarMergulho(combate, jogador) {
 }
 
 // Deslizar para cima: pulo (só com os pés no chão). Devolve true se pulou.
+// O pulo tem PRIORIDADE (versão 0.20.63, decisão do dono): corta na hora qualquer golpe, em
+// qualquer parte dele (preparo, corte ou volta), e o fim do mergulho.
 export function tentarPular(combate, jogador) {
-  if (estaLevantandoDoMergulho(combate) && !estaNoAr(jogador.modelo.position)) encerrarAtaqueAereo(combate);
+  if (combate.ataqueAereo && !estaNoAr(jogador.modelo.position)) encerrarAtaqueAereo(combate);
   if (combate.bracosOcupados || combate.ataqueAereo || combate.empurrao || combate.tempoAtordoado > 0) return false;
   if (estaNoAr(jogador.modelo.position)) return false;
   interromperCombo(combate); // pular corta o golpe e o combo
@@ -278,15 +273,16 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 
 // ---------- Dano no jogador ----------
 
-// Dano no jogador vindo de "origem": perde vida e é empurrado para longe.
-// Devolve true se tirou vida (false se estava no tempinho sem dano).
+// Acerto no jogador vindo de "origem": perde 1 ponto de vida e é empurrado para longe.
+// dano: o número do ataque (só serve para os ataques continuarem iguais; desde a versão 0.20.63
+// todo acerto tira PONTOS_POR_ACERTO). Devolve true se tirou vida (false no tempinho sem dano).
 // emSequencia: golpe seguido do mesmo ataque (garra rápida): acerta mesmo no tempo sem dano
 // lancaLonge: golpe de chefe, que joga o personagem longe (senão, o empurrãozinho de sempre)
 // atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
-  combate.vida = Math.max(0, combate.vida - dano);
-  combate.vidaDaComida = Math.max(0, combate.vidaDaComida - dano); // a comida é gasta primeiro
+  combate.vida = Math.max(0, combate.vida - PONTOS_POR_ACERTO);
+  combate.vidaDaComida = Math.max(0, combate.vidaDaComida - PONTOS_POR_ACERTO); // a comida é gasta primeiro
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;
@@ -311,11 +307,6 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
     combate.tempoSemDano = Math.max(combate.tempoSemDano, combate.tempoAtordoado);
   }
   return true;
-}
-
-// Multiplicador do dano agora: itens do HUB
-function medirBonusDeDano(combate) {
-  return combate.bonusDosItens.dano + 1;
 }
 
 // ---------- A cada quadro ----------
@@ -502,8 +493,8 @@ function atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos
 }
 
 // Descendo no mergulho (versão 0.20.52, decisão do dono): o mob no ar (lançado, pulando ou
-// voando) que estiver na frente leva o golpe e desce junto, mais rápido; ao bater no chão leva o
-// dano da batida e quica (mobs.js). Chefes não têm jogarParaBaixo: não são afetados.
+// voando) que estiver na frente desce junto, mais rápido, e quica no chão (mobs.js). Desde a
+// versão 0.20.63 o mergulho não tira ponto (dano 0). Chefes não têm jogarParaBaixo.
 function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
   if (!alvos) return;
   const posicao = jogador.modelo.position;
@@ -520,9 +511,8 @@ function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
     if (distancia > ATAQUE_AEREO.alcanceParaJogarParaBaixo + (alvo.raio || 0)) continue;
     const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
     if (distancia > 0.3 && cossenoDoAngulo < Math.cos(ANGULO_DO_GOLPE)) continue;
-    const danoBase = calcularDanoAtual(ataque.arma) * medirBonusDeDano(combate);
-    aplicarDanoNoAlvo(alvo, Math.round(danoBase * ATAQUE_AEREO.multiplicadorDoDanoAoJogar), frenteX, frenteZ, FORCA_DO_GOLPE_FORTE);
-    alvo.jogarParaBaixo(ATAQUE_AEREO.velocidadeDoMobJogado, Math.round(danoBase * ATAQUE_AEREO.multiplicadorDoDanoAoBater));
+    aplicarDanoNoAlvo(alvo, 0, frenteX, frenteZ, FORCA_DO_GOLPE_FORTE);
+    alvo.jogarParaBaixo(ATAQUE_AEREO.velocidadeDoMobJogado);
     jogouAlguem = true;
   }
   if (!jogouAlguem) return;
@@ -530,7 +520,7 @@ function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
   combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremorAoJogar });
 }
 
-// Pousou do mergulho: acerta todo mundo em volta (mesmo andar)
+// Pousou do mergulho: empurra e atordoa todo mundo em volta (mesmo andar), sem tirar ponto
 function baterNoChao(combate, jogador, alvos, ataque) {
   const posicao = jogador.modelo.position;
   combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
@@ -546,10 +536,9 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
   combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremor });
   if (atingidos.length === 0) return;
-  const dano = Math.round(calcularDanoAtual(ataque.arma) * ATAQUE_AEREO.multiplicadorDoDano * medirBonusDeDano(combate));
   for (const alvo of atingidos) {
-    // Empurra cada um para longe de onde caiu
-    aplicarDanoNoAlvo(alvo, dano, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, FORCA_DO_GOLPE_FORTE);
+    // Empurra cada um para longe de onde caiu (dano 0: o mergulho não tira ponto, versão 0.20.63)
+    aplicarDanoNoAlvo(alvo, 0, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, FORCA_DO_GOLPE_FORTE);
     // Ataque forte (versão 0.20.59, decisão do dono): a pancada do mergulho atordoa mobs e chefes
     alvo.atordoar?.();
   }
@@ -599,7 +588,7 @@ function acertarOuErrar(combate, jogador, alvos, arma, passo) {
   }
   if (atingidos.length === 0) return false; // golpe no ar: nada a mostrar
 
-  const danoComBuff = Math.round(calcularDanoAtual(arma) * passo.multiplicador * medirBonusDeDano(combate));
+  const danoComBuff = Math.round(calcularDanoAtual(arma) * passo.multiplicador);
   let lancouAlguem = false;
   let quicouAlguem = false;
   for (const alvo of atingidos) {

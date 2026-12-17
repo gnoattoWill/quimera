@@ -16,9 +16,7 @@ const OPACIDADE_NO_MEIO = 0.08; // perto da mão o rastro quase some
 const COMECO_NO_PREPARO = 0.6; // fração do preparo
 const SOBRA_DEPOIS_DO_GOLPE = 0.05; // segundos (tempo do golpe)
 const CORES_DO_RASTRO = {
-  facao: new THREE.Color(0xe4f4ff),
   espadao: new THREE.Color(0xe4f4ff),
-  facaoDoCapelobo: new THREE.Color(0xfff0d4),
 };
 const COR_PADRAO = new THREE.Color(0xffffff);
 

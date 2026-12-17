@@ -1,68 +1,29 @@
-// Armas (GDD 9.1 e 11). Antes eram as próprias mãos; hoje são:
-// - facões (1 mão); espadão (2 mãos);
-// - o martelo-ferradura saiu na versão 0.20.43 (decisão do dono).
-// - Sem tipos de dano e sem armas de fogo (versão 0.20.21, decisão do dono). A pistola e o
-//   canhão saíram por enquanto (estão no histórico do git, versão 0.20.20).
-// - Combos (versão 0.20.22): a ordem de toques (F) e seguros (S) escolhe o golpe (COMBOS, abaixo).
-// - Sem mão direita e esquerda (versão 0.20.43, decisão do dono): o jogador escolhe UMA arma,
-//   que já vem com o que vai em cada mão: Facões duplos (um facão em cada mão), Facões do
-//   Capelobo (o par feito com garras do chefe) ou Espadão (2 mãos). Cada arma tem raridade e
-//   nível de melhoria. Armas não gastam nem quebram (a durabilidade saiu na versão 0.20.13,
-//   decisão do dono).
-// - O jogador sempre tem os Facões duplos iniciais.
-// - Arma nova: o Ferreiro forja (Facão do Capelobo: partes do chefe; as outras: sucata de latão).
-// - Melhoria: cada nível soma 10% do dano base. Custo do nível N: N sucatas de latão e,
-//   nos facões de chefe, (N ÷ 2, para cima) partes comuns do chefe e, a partir do nível 4, 1 parte rara.
-//   Os facões iniciais pedem só sucata.
-// - Raridade: comum (até nível 7), incomum (até 5, começa +20%), rara (até 3, começa +40%).
-//   Por enquanto só há missões ★, então todo facão criado é comum (GDD 11.1).
-// - Modelo: o facão fica preso na mão de pele, com a lâmina saindo do punho para baixo e um pouco para a frente.
+// Armas (GDD 9.1 e 11). Desde a versão 0.20.63 (decisão do dono) só existe o ESPADÃO (2 mãos).
+// Os facões, o Forjar e o Melhorar do Ferreiro e o Escolher arma do Baú saíram (estão no
+// histórico do git, versão 0.20.62). O martelo saiu na 0.20.43; a pistola e o canhão, na 0.20.21.
+// - Combos (versão 0.20.22): a ordem de toques (F) e o lançador (L) escolhem o golpe (COMBOS, abaixo).
+// - Sem dano por arma na prática: desde a versão 0.20.63 todo acerto tira 1 ponto (combate.js).
+//   Raridade e nível continuam no save (para não mexer no formato), sem uso.
+// - Armas não gastam nem quebram (a durabilidade saiu na versão 0.20.13).
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES, METADE_DO_ANTEBRACO } from './personagem.js';
+import { obterMaterial, adicionarPecaComContorno, CONTORNO_DOS_DETALHES, METADE_DO_ANTEBRACO } from './personagem.js';
 
 export const RARIDADES = {
   comum: { nome: 'Comum', nivelMaximo: 7, bonus: 0 },
   incomum: { nome: 'Incomum', nivelMaximo: 5, bonus: 0.2 },
   rara: { nome: 'Rara', nivelMaximo: 3, bonus: 0.4 },
 };
-const AUMENTO_POR_NIVEL = 0.1; // 10% do dano base por nível de melhoria
-const NIVEL_QUE_PEDE_PARTE_RARA = 4;
-// Tipos de arma. icone: reserva da grade (os menus usam a miniatura 3D). custoParaCriar: o que
-// o Ferreiro precisa para forjar (null = não se forja). parteComum / parteRara: partes do chefe
-// usadas nas melhorias. maos: 1 ou 2.
-// lentidaoDoGolpe (opcional): o golpe demora essa vez mais (ex.: 1,45 = 45% mais lento).
+const AUMENTO_POR_NIVEL = 0.1; // 10% do dano base por nível (saves antigos)
+// Tipos de arma. icone: reserva da grade (os menus usam a miniatura 3D). maos: 1 ou 2.
 // familiaDeCombo: qual lista de COMBOS a arma usa (sem ela: a lista 'basica').
 // inclinacao / abertura: como a arma fica na mão (ver criarModeloDaArma).
-// tipoEmCadaMao (pares, versão 0.20.43): o tipo que vai em cada mão (o modelo, os combos e o
-// rastro são os dele). soNaMao: tipo que só existe dentro de um par (não aparece no Baú nem no
-// Ferreiro).
 // deslocamentoNoCabo (2 mãos): quanto o modelo sobe para a mão direita ficar no alto do cabo
 // e a esquerda logo abaixo (ver PONTO_DA_SEGUNDA_MAO).
 export const TIPOS_DE_ARMA = {
-  facoesDuplos: {
-    nome: 'Facões duplos', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
-    tipoEmCadaMao: 'facao', familiaDeCombo: 'facao',
-  },
-  facoesDoCapelobo: {
-    nome: 'Facões do Capelobo', icone: '🗡️', danoBase: 55,
-    custoParaCriar: { garraDoCapelobo: 2 }, // o Pelo do Capelobo saiu do jogo (decisão do dono)
-    parteComum: 'garraDoCapelobo', parteRara: null,
-    tipoEmCadaMao: 'facaoDoCapelobo', familiaDeCombo: 'facao',
-  },
-  // Só dentro dos pares acima (uma em cada mão)
-  facao: {
-    nome: 'Facão', icone: '🔪', danoBase: 40, custoParaCriar: null, parteComum: null, parteRara: null,
-    maos: 1, soNaMao: true, familiaDeCombo: 'facao', inclinacao: -0.35, abertura: 0.4,
-  },
-  facaoDoCapelobo: {
-    nome: 'Facão do Capelobo', icone: '🗡️', danoBase: 55, custoParaCriar: null,
-    parteComum: 'garraDoCapelobo', parteRara: null,
-    maos: 1, soNaMao: true, familiaDeCombo: 'facao', inclinacao: -0.35, abertura: 0.4,
-  },
   espadao: {
-    nome: 'Espadão', icone: '⚔️', danoBase: 70, custoParaCriar: { sucataDeLatao: 6 }, parteComum: null, parteRara: null,
+    nome: 'Espadão', icone: '⚔️', danoBase: 70,
     maos: 2, familiaDeCombo: 'espadao', inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
   },
 };
@@ -72,8 +33,6 @@ export const TIPOS_DE_ARMA = {
 // Segurar não ataca mais (versão 0.20.44, decisão do dono). Cada linha é um passo, achado pela
 // sequência inteira até ele (ex.: 'FFF'). Uma entrada que não continua nenhuma linha começa um
 // combo novo com ela. Depois de um FINAL o combo volta ao começo.
-// Quem manda é a arma da mão DIREITA (decisão do dono); nos passos da mão esquerda, ela bate
-// com o dano e a velocidade da própria arma. Os golpes com as duas mãos usam o dano da direita.
 //
 // Números para ajustar testando (tempos em segundos, distâncias em metros):
 // - mao: 'direita', 'esquerda', 'duas' (as duas lâminas juntas) ou 'daVez' (alterna as mãos);
@@ -99,28 +58,6 @@ const PASSO_DO_LANCADOR = {
   preparo: 0.1, golpe: 0.18, duracao: 0.42, alcance: 1.6, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.1,
 };
 export const COMBOS = {
-  facao: {
-    chao: [
-      { sequencia: 'F', nome: 'Corte diagonal', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
-        preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.3, area: 'leque', pausa: 0.06, tremor: 0.05 },
-      { sequencia: 'FF', nome: 'Corte diagonal', animacao: 'corteDiagonal', mao: 'esquerda', multiplicador: 1,
-        preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.3, area: 'leque', pausa: 0.06, tremor: 0.05 },
-      { sequencia: 'FFF', nome: 'Corte horizontal', animacao: 'corteHorizontal', mao: 'direita', multiplicador: 1.1,
-        preparo: 0.09, golpe: 0.16, duracao: 0.32, alcance: 1.45, avanco: 0.35, area: 'leque', pausa: 0.06, tremor: 0.06 },
-      { sequencia: 'FFFF', nome: 'Corte em X', animacao: 'corteEmX', mao: 'duas', multiplicador: 2, ehFinal: true,
-        preparo: 0.22, golpe: 0.32, duracao: 0.85, alcance: 1.5, avanco: 0.45, area: 'leque', pausa: 0.12, tremor: 0.18 },
-      PASSO_DO_LANCADOR,
-    ],
-    // No ar (versão 0.20.23): três cortes alternando, o terceiro girando
-    ar: [
-      { sequencia: 'F', nome: 'Corte no ar', animacao: 'corteDiagonal', mao: 'direita', multiplicador: 1,
-        preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.2, area: 'leque', pausa: 0.06, tremor: 0.05 },
-      { sequencia: 'FF', nome: 'Corte no ar', animacao: 'corteDiagonal', mao: 'esquerda', multiplicador: 1,
-        preparo: 0.06, golpe: 0.12, duracao: 0.26, alcance: 1.35, avanco: 0.2, area: 'leque', pausa: 0.06, tremor: 0.05 },
-      { sequencia: 'FFF', nome: 'Giro no ar', animacao: 'giroNoAr', mao: 'direita', multiplicador: 1.2,
-        preparo: 0.08, golpe: 0.26, duracao: 0.4, alcance: 1.5, avanco: 0.2, area: 'volta', pausa: 0.07, tremor: 0.08 },
-    ],
-  },
   // Espadão (2 mãos, versão 0.20.24): golpes largos e mais lentos; a mão esquerda segura o cabo.
   // Versão 0.20.45 (decisão do dono): corta da direita para a esquerda, volta da esquerda para a
   // direita e depois gira
@@ -170,7 +107,6 @@ export function calcularDanoAtual(arma) {
 
 // Ex.: "1 mão" ou "2 mãos" (sem tipos de dano desde a versão 0.20.21)
 export function descreverArma(tipo) {
-  if (TIPOS_DE_ARMA[tipo].tipoEmCadaMao) return 'um em cada mão';
   return TIPOS_DE_ARMA[tipo].maos === 2 ? '2 mãos' : '1 mão';
 }
 
@@ -185,41 +121,19 @@ export function escreverNomeDaArma(arma) {
   return TIPOS_DE_ARMA[arma.tipo].nome + (arma.nivel > 0 ? ' +' + arma.nivel : '');
 }
 
-export function estaNoNivelMaximo(arma) {
-  return arma.nivel >= RARIDADES[arma.raridade].nivelMaximo;
-}
-
-// O que custa o próximo nível (null se já está no máximo). Ex.: { sucataDeLatao: 3, garraDoCapelobo: 2 }
-export function calcularCustoDaMelhoria(arma) {
-  if (estaNoNivelMaximo(arma)) return null;
-  const tipo = TIPOS_DE_ARMA[arma.tipo];
-  const proximoNivel = arma.nivel + 1;
-  const custo = { sucataDeLatao: proximoNivel };
-  if (tipo.parteComum) custo[tipo.parteComum] = Math.ceil(proximoNivel / 2);
-  if (tipo.parteRara && proximoNivel >= NIVEL_QUE_PEDE_PARTE_RARA) custo[tipo.parteRara] = 1;
-  return custo;
-}
-
 export function temMateriais(inventario, custo) {
   return Object.entries(custo).every(([material, quantidade]) => (inventario[material] || 0) >= quantidade);
 }
 
-// GDD 7: Armas novas e Melhorias só mostram opções para as quais há pelo menos um dos materiais
-export function temAlgumMaterial(inventario, custo) {
-  return Object.keys(custo).some((material) => (inventario[material] || 0) > 0);
-}
-
 // ---------- Modelos ----------
 //
-// O facão é montado "pendurado" (cabo em cima, lâmina descendo em -y; dorso em +z, fio em -z)
+// A arma é montada "pendurada" (cabo em cima, lâmina descendo em -y; dorso em +z, fio em -z)
 // e depois girado: a lâmina continua o antebraço, um pouco inclinada para a frente, com o fio
 // virado para FORA do corpo. Assim a parte larga da lâmina aparece de frente e de costas
 // (para quem olha da câmera), e não só o fio fininho.
 const COR_DA_LAMINA = 0xc4ccd4;
 const COR_DO_CABO_DE_MADEIRA = 0x6a4024;
 const COR_DO_LATAO = 0xc8963a;
-const COR_DO_OSSO = 0xe8dcc0;
-const COR_DO_PELO = 0x5a4a3e;
 const ESPESSURA_DA_LAMINA = 0.012;
 // Cada tipo tem inclinacao (radianos: a ponta vai para a frente) e abertura (a ponta vai
 // para fora do corpo, em V), ver TIPOS_DE_ARMA.
@@ -234,21 +148,6 @@ function criarLamina(medidas, ponta) {
   aneis.push({ y: ponta[0], pontos: [[0, ponta[1]]] });
   return criarPecaPorAneis(aneis, { fecharEmCima: true });
 }
-
-// Facão comum: lâmina de aço que alarga perto da ponta, guarda de latão e cabo de madeira
-const criarLaminaDoFacao = () => criarLamina([[-0.07, 0.03, -0.03], [-0.38, 0.035, -0.055], [-0.52, 0.025, -0.065]], [-0.6, -0.03]);
-// Lâmina do Capelobo: de osso, mais larga e mais comprida, com a ponta curvada para baixo
-const criarLaminaDoCapelobo = () => criarLamina([[-0.07, 0.034, -0.034], [-0.4, 0.045, -0.068], [-0.58, 0.028, -0.078]], [-0.68, -0.06]);
-const criarCabo = () => criarPecaPorAneis([
-  { y: -0.06, pontos: anelRedondo(5, 0.024, 0.024) },
-  { y: 0.1, pontos: anelRedondo(5, 0.022, 0.022) },
-]);
-const criarGuarda = () => criarPecaPorAneis([
-  { y: -0.075, pontos: anelRedondo(5, 0.034, 0.04) },
-  { y: -0.055, pontos: anelRedondo(5, 0.034, 0.04) },
-]);
-// Dentes no dorso da lâmina do Capelobo (folhas triangulares): [y de cima, y de baixo, altura]
-const DENTES_DO_CAPELOBO = [[-0.16, -0.22, 0.06], [-0.26, -0.32, 0.065], [-0.36, -0.42, 0.06]];
 
 // Espadão: um facão gigante (decisão do dono, etapa 16.11): lâmina de um fio só que alarga
 // perto da ponta, guarda de latão em anel e cabo longo de madeira (para as duas mãos)
@@ -265,31 +164,16 @@ const criarGuardaDoEspadao = () => criarPecaPorAneis([
 const PONTO_DA_SEGUNDA_MAO = new THREE.Vector3(0, -0.13, 0);
 // Rastro do golpe (rastroDaArma.js): [y do meio, y da ponta, z] na montagem "pendurada" da arma
 const PONTOS_DO_RASTRO = {
-  facao: [-0.25, -0.6, -0.04],
-  facaoDoCapelobo: [-0.27, -0.68, -0.06],
   espadao: [-0.45, -1.15, -0.06],
 };
-// Modelo do facão (já girado), para pôr na mão. lado: 'direita' ou 'esquerda' (o fio vira para fora)
+// Modelo da arma (já girado), para pôr na mão. lado: 'direita' ou 'esquerda' (o fio vira para fora)
 export function criarModeloDaArma(tipoPedido, opcoes = {}, lado = 'direita') {
-  const tipo = TIPOS_DE_ARMA[tipoPedido]?.tipoEmCadaMao || tipoPedido; // par: o modelo de uma das armas
+  const tipo = tipoPedido;
   const facao = new THREE.Group();
   if (tipo === 'espadao') {
     adicionarPecaComContorno(facao, 'espadao-lamina', criarLaminaDoEspadao, obterMaterial(COR_DA_LAMINA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'espadao-cabo', criarCaboDoEspadao, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(facao, 'espadao-guarda2', criarGuardaDoEspadao, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-  } else if (tipo === 'facaoDoCapelobo') {
-    adicionarPecaComContorno(facao, 'facaoDoCapelobo-lamina', criarLaminaDoCapelobo, obterMaterial(COR_DO_OSSO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'facaoDoCapelobo-cabo', criarCabo, obterMaterial(COR_DO_PELO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-    for (const [yDeCima, yDeBaixo, altura] of DENTES_DO_CAPELOBO) {
-      adicionarFolhaComContorno(facao, 'facaoDoCapelobo-dente' + yDeCima, [[0, yDeCima, 0.03], [0, yDeBaixo, 0.03], [0, yDeCima - 0.01, altura + 0.02]],
-        obterMaterial(COR_DO_OSSO, opcoes), opcoes, 1.25, [0, 0, -0.004]);
-    }
-  } else {
-    adicionarPecaComContorno(facao, 'facao-lamina', criarLaminaDoFacao, obterMaterial(COR_DA_LAMINA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-    adicionarPecaComContorno(facao, 'facao-cabo', criarCabo, obterMaterial(COR_DO_CABO_DE_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-  }
-  if (tipo === 'facao' || tipo === 'facaoDoCapelobo') {
-    adicionarPecaComContorno(facao, 'facao-guarda', criarGuarda, obterMaterial(COR_DO_LATAO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   }
   const regras = TIPOS_DE_ARMA[tipo];
   // Armas de 2 mãos sobem no cabo: a mão direita fica no alto e a esquerda logo abaixo
