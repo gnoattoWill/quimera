@@ -3,25 +3,21 @@
 // os itens para fazer algo de verdade com ele, e depois de aparecer fica para sempre (save.npcsLiberados).
 // Lugar sem nenhum NPC liberado fica escondido (lugaresDoHub.js).
 import { INGREDIENTES } from './itens.js';
-import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js';
 
 // Quando cada NPC aparece. Cada condição recebe o save do personagem.
 const CONDICOES_DOS_NPCS = {
   // Desde o começo
   quadroDeMissoes: () => true,
-  // Desde o começo: o jogador sempre tem os Facões duplos (e o inventário fica no Baú)
+  // Desde o começo: o inventário fica no Baú
   bauDeArmas: () => true,
+  // Desde o começo (versão 0.20.63: sem forja nem melhorias, ele só conversa)
+  ferreiro: () => true,
   // Tem algum ingrediente para o espeto
   cozinheiro: (save) => Object.keys(INGREDIENTES).some((id) => (save.inventario[id] || 0) > 0),
-  // Tem TODOS os materiais para melhorar uma arma (ex.: 1 sucata de latão para o +1) ou forjar um novo
-  ferreiro: (save) => save.armas.some((arma) => {
-    const custo = calcularCustoDaMelhoria(arma);
-    return Boolean(custo) && temMateriais(save.inventario, custo);
-  }) || Object.values(TIPOS_DE_ARMA).some((tipo) => tipo.custoParaCriar && temMateriais(save.inventario, tipo.custoParaCriar)),
 };
 
 export const IDS_DOS_NPCS_LIBERAVEIS = Object.keys(CONDICOES_DOS_NPCS);
-export const NPCS_LIBERADOS_NO_COMECO = ['quadroDeMissoes', 'bauDeArmas'];
+export const NPCS_LIBERADOS_NO_COMECO = ['quadroDeMissoes', 'bauDeArmas', 'ferreiro'];
 
 // Ids dos NPCs que o save já pode liberar e ainda não liberou
 export function procurarNpcsParaLiberar(save) {

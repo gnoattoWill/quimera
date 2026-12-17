@@ -2,15 +2,15 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 16, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 17, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
-import { TIPOS_DE_ARMA, calcularCustoDaMelhoria, temMateriais } from './armas.js';
+import { TIPOS_DE_ARMA, temMateriais } from './armas.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES } from './itens.js';
 import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLiberar } from './liberacaoDosNpcs.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 16;
+const VERSAO_ATUAL_DO_SAVE = 17;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
@@ -107,12 +107,11 @@ function trocarNomes(objeto, nomesNovos) {
   return resultado;
 }
 
-// Armas (GDD 11): lista de armas e a arma escolhida (versão 0.20.43, decisão do dono: sem mão
-// direita e esquerda; a arma já diz o que vai em cada mão). Cada arma: { id, tipo, raridade,
-// nivel } (ver armas.js). Os Facões duplos iniciais existem sempre.
+// Armas (GDD 11): lista de armas e a arma escolhida. Cada arma: { id, tipo, raridade, nivel }
+// (ver armas.js). Desde a versão 0.20.63 (decisão do dono) só existe o Espadão.
 function criarArmasIniciais() {
   return {
-    armas: [{ id: 1, tipo: 'facoesDuplos', raridade: 'comum', nivel: 0 }],
+    armas: [{ id: 1, tipo: 'espadao', raridade: 'comum', nivel: 0 }],
     armaEquipada: 1,
     proximoIdDeArma: 2,
   };
@@ -278,8 +277,8 @@ function migrarSave(dados) {
         arma.nivel = Math.min(arma.nivel || 0, 7);
       }
       const armaDasDuasMaos = personagem.armas?.find((arma) => arma.id === personagem.armaDireita);
-      if (personagem.armaDireita === personagem.armaEsquerda && armaDasDuasMaos && TIPOS_DE_ARMA[armaDasDuasMaos.tipo].maos !== 2) {
-        const livre = personagem.armas.find((arma) => arma.id !== personagem.armaDireita && TIPOS_DE_ARMA[arma.tipo].maos !== 2);
+      if (personagem.armaDireita === personagem.armaEsquerda && armaDasDuasMaos && TIPOS_DE_ARMA[armaDasDuasMaos.tipo]?.maos !== 2) {
+        const livre = personagem.armas.find((arma) => arma.id !== personagem.armaDireita && TIPOS_DE_ARMA[arma.tipo]?.maos !== 2);
         if (livre) personagem.armaEsquerda = livre.id;
       }
     }
@@ -295,8 +294,24 @@ function migrarSave(dados) {
     }
     dados.versao = 16;
   }
+  // Versão 16 -> 17 (versão 0.20.63, decisão do dono): só existe o Espadão. Todo personagem
+  // fica com um Espadão só (o que já tinha, se tinha; senão um novo), e ele é a arma escolhida.
+  if (dados.versao < 17) {
+    for (const personagem of dados.tanques) {
+      if (personagem) deixarSoOEspadao(personagem);
+    }
+    dados.versao = 17;
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
+}
+
+function deixarSoOEspadao(personagem) {
+  const espadao = (personagem.armas || []).find((arma) => arma.tipo === 'espadao')
+    || { id: personagem.proximoIdDeArma || 1, tipo: 'espadao', raridade: 'comum', nivel: 0 };
+  personagem.armas = [espadao];
+  personagem.armaEquipada = espadao.id;
+  personagem.proximoIdDeArma = espadao.id + 1;
 }
 
 function migrarArmasParaPares(personagem) {
@@ -360,12 +375,12 @@ export function comecarPartida(indiceDoTanque) {
   if (MODO_DE_TESTE_COM_TODAS_AS_ARMAS) darUmaArmaDeCadaTipo(dadosDoArquivo.tanques[indiceDoTanque]);
 }
 
-// Modo de teste: põe no save uma arma de cada tipo que ele ainda não tem
+// Modo de teste: põe no save uma arma de cada tipo que ele ainda não tem (hoje só existe o
+// Espadão, que todo save já tem; continua aqui para quando voltarem armas novas)
 function darUmaArmaDeCadaTipo(personagem) {
   if (!personagem) return;
   let ganhouAlguma = false;
   for (const tipo of Object.keys(TIPOS_DE_ARMA)) {
-    if (TIPOS_DE_ARMA[tipo].soNaMao) continue; // só existe dentro de um par
     if (personagem.armas.some((arma) => arma.tipo === tipo)) continue;
     personagem.armas.push({ id: personagem.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0 });
     personagem.proximoIdDeArma += 1;
@@ -406,53 +421,16 @@ export function obterArmaPeloId(idDaArma, save = obterSaveAtual()) {
   return save?.armas.find((arma) => arma.id === idDaArma) || null;
 }
 
-// { direita, esquerda }: o que vai em cada mão, a partir da arma escolhida. Par (Facões
-// duplos): um facão em cada mão (dois objetos, cada um com o tipo da mão e o nível do par).
-// Arma de 2 mãos: o MESMO objeto nas duas (é assim que o modelo e o combate reconhecem).
+// { direita, esquerda }: o que vai em cada mão. O Espadão é de 2 mãos: o MESMO objeto nas
+// duas (é assim que o modelo e o combate reconhecem).
 export function obterArmasEquipadas(save = obterSaveAtual()) {
   if (!save) return null;
   const arma = obterArmaPeloId(save.armaEquipada, save) || save.armas[0];
-  const tipoEmCadaMao = TIPOS_DE_ARMA[arma.tipo].tipoEmCadaMao;
-  if (!tipoEmCadaMao) return { direita: arma, esquerda: arma };
-  return { direita: { ...arma, tipo: tipoEmCadaMao }, esquerda: { ...arma, tipo: tipoEmCadaMao } };
+  return { direita: arma, esquerda: arma };
 }
 
 function gastarMateriais(inventario, custo) {
   for (const [material, quantidade] of Object.entries(custo)) inventario[material] -= quantidade;
-}
-
-// O Ferreiro forja uma arma nova (gasta os materiais). Devolve a arma criada, ou null se faltam materiais.
-export function forjarArmaNova(tipo) {
-  const saveAtual = obterSaveAtual();
-  const custo = TIPOS_DE_ARMA[tipo].custoParaCriar;
-  if (!saveAtual || !custo || !temMateriais(saveAtual.inventario, custo)) return null;
-  gastarMateriais(saveAtual.inventario, custo);
-  const arma = { id: saveAtual.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0 };
-  saveAtual.proximoIdDeArma += 1;
-  saveAtual.armas.push(arma);
-  salvarAgora();
-  return arma;
-}
-
-// Sobe um nível da arma (gasta os materiais). Devolve true se melhorou.
-export function melhorarArma(idDaArma) {
-  const saveAtual = obterSaveAtual();
-  const arma = obterArmaPeloId(idDaArma);
-  if (!arma) return false;
-  const custo = calcularCustoDaMelhoria(arma);
-  if (!custo || !temMateriais(saveAtual.inventario, custo)) return false;
-  gastarMateriais(saveAtual.inventario, custo);
-  arma.nivel += 1;
-  salvarAgora();
-  return true;
-}
-
-// Escolhe a arma (Baú de armas): ela já diz o que vai em cada mão
-export function equiparArma(idDaArma) {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual || !obterArmaPeloId(idDaArma)) return;
-  saveAtual.armaEquipada = idDaArma;
-  salvarAgora();
 }
 
 // ---------- Prato ----------

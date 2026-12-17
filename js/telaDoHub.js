@@ -27,7 +27,6 @@ import {
 } from './lugaresDoHub.js';
 import { vestirJogador } from './jogador.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
-import { criarMostraDeItem } from './mostrarItem.js';
 import {
   enquadrarJogador, enquadrarTanque, enquadrarLugar, comecarTransicaoDeCamera, pularCameraParaOEnquadramento,
 } from './camera.js';
@@ -43,10 +42,9 @@ import {
 } from './tutoriais.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela, escurecerTela } from './telaPreta.js';
-import { TIPOS_DE_ARMA } from './armas.js';
 import { estaLiberada } from './missoes.js';
 import {
-  criarTocadorDeCutscene, criarCenaDeComerEspeto, criarCenaDeForjarArma, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo,
+  criarTocadorDeCutscene, criarCenaDeComerEspeto, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo,
 } from './cutscenes.js';
 import { criarVistaDoEspeto } from './espeto.js';
 
@@ -66,12 +64,11 @@ const ACAO_DE_ABRIR_CADA_NPC = {
   quadroDeMissoes: 'abrirQuadro', bauDeArmas: 'abrirBau', cozinheiro: 'abrirCozinheiro', ferreiro: 'abrirFerreiro',
 };
 // O NPC de cada tutorial de NPC: o tutorial só aparece depois que o NPC apareceu no acampamento
-const NPC_DE_CADA_TUTORIAL = { bau: 'bauDeArmas', cozinheiro: 'cozinheiro', ferreiro: 'ferreiro' };
+const NPC_DE_CADA_TUTORIAL = { bau: 'bauDeArmas', cozinheiro: 'cozinheiro' };
 // Lugar de um NPC que ainda não apareceu (versão 0.20.36, decisão do dono): o cenário fica, com
 // uma dica do que trazer
 const DICA_DE_CADA_NPC_QUE_FALTA = {
   cozinheiro: 'Traga ingredientes da missão para o Cozinheiro aparecer',
-  ferreiro: 'Traga materiais da missão para o Ferreiro aparecer',
 };
 const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de despertar
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
@@ -248,7 +245,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
 
   // Pop-ups da primeira vez; ao terminar, o save guarda que já foram vistos
 
-  // Cutscenes rápidas (cutscenes.js): comer o espeto, forjar um facão e partir para a missão
+  // Cutscenes rápidas (cutscenes.js): comer o espeto e partir para a missão
   const tocadorDeCutscene = criarTocadorDeCutscene();
 
   // Espeto na mão do personagem, em terceira pessoa (tocar num pedaço tira ele do espeto)
@@ -298,8 +295,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
       atualizarLiberacao(); // ex.: trouxe ingredientes: aparece o Cozinheiro
     },
     aoEscolherMissao: comecarEntradaNaMissao,
-    // Trocou ou melhorou um facão: veste o personagem de novo
-    aoTrocarArmas: () => vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas()),
     // Montar espeto (espeto.js): o personagem anda até a frente do Cozinheiro com o espeto na
     // mão e a câmera fica por cima do ombro dele
     aoAbrirEspeto: (idsNoEspeto) => {
@@ -318,37 +313,9 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     aoComerEspeto: (idsDosIngredientes, textoDosEfeitos, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeComerEspeto({
       cozinheiro: npcDoMenu, jogador, camera: mundo.camera, vista: vistaDoEspeto, idsDosIngredientes, textoDosEfeitos, aoTerminar,
     })),
-    // Forjou: marteladas do Ferreiro e depois o personagem mostra a arma nova
-    aoForjarArma: (arma, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeForjarArma({
-      ferreiro: npcDoMenu, camera: mundo.camera,
-      aoTerminar: () => {
-        vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
-        mostrarArma(arma, 'Nova arma: ' + TIPOS_DE_ARMA[arma.tipo].nome + '!', aoTerminar);
-      },
-    })),
-    // Escolheu uma arma no Baú: o personagem mostra a arma
-    aoMostrarArma: (arma, aoTerminar) => mostrarArma(arma, TIPOS_DE_ARMA[arma.tipo].nome, aoTerminar),
   });
 
-  // Mostrar a arma (mostrarItem.js): o personagem vira para a câmera segurando a arma na mão direita
-  const mostraDeItem = criarMostraDeItem();
-  let aoTerminarDeMostrar = null;
-  function mostrarArma(arma, texto, aoTerminar) {
-    aoTerminarDeMostrar = aoTerminar;
-    mostraDeItem.comecarComArma(jogador, mundo.cena, arma.tipo, { usarCurvatura: true }, texto);
-  }
-  function atualizarMostraDeItem(segundosDesdeUltimoQuadro) {
-    if (!mostraDeItem.estaMostrando()) return;
-    const posicao = jogador.modelo.position;
-    mostraDeItem.atualizar(segundosDesdeUltimoQuadro, jogador, Math.atan2(mundo.camera.position.x - posicao.x, mundo.camera.position.z - posicao.z));
-    mostraDeItem.aproximarCamera(mundo.camera, jogador);
-    if (!mostraDeItem.estaMostrando() && aoTerminarDeMostrar) {
-      const aoTerminar = aoTerminarDeMostrar;
-      aoTerminarDeMostrar = null;
-      aoTerminar();
-    }
-  }
-  const estaOcupado = () => tocadorDeCutscene.estaTocando() || mostraDeItem.estaMostrando() || caminhada.estaAndando;
+  const estaOcupado = () => tocadorDeCutscene.estaTocando() || caminhada.estaAndando;
 
   // A águia-harpia pousada no Poleiro (em cima do Quadro de missões)
   const obterHarpia = () => npcsPorLugar[INDICE_DO_POLEIRO][0].harpia;
@@ -644,8 +611,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
 
     sair() {
       esconderPopupDeAcao();
-      mostraDeItem.parar(jogador);
-      aoTerminarDeMostrar = null;
       menuDoNpc.esconder();
       navegacao.hidden = true;
       barraDeEfeitos.hidden = true;
@@ -700,7 +665,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
         enquadrarLugar(mundo.camera, posicaoDaCamera, alvoDaCamera, segundosDesdeUltimoQuadro);
       }
 
-      atualizarMostraDeItem(segundosDesdeUltimoQuadro);
       // Por último: a cutscene mexe nos NPCs, no personagem e na câmera por cima do resto
       tocadorDeCutscene.atualizar(segundosDesdeUltimoQuadro);
       atualizarNavegacao();

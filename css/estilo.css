@@ -512,122 +512,76 @@ html, body {
 
 #nomeNaMissao { top: calc(env(safe-area-inset-top) + 40px); }
 
-/* Barra de vida no topo: traço preto grosso, como o resto do jogo */
-#barraDeVida {
+/* Pontos de vida no topo (versão 0.20.63, decisão do dono; no lugar da barra): quadradinhos
+   com traço preto grosso, como o resto do jogo. Vermelhos = os 9 de base; laranjas = os da comida
+   (gastos primeiro); vazios = perdidos. O que acabou de perder pisca. */
+#pontosDaVida {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 58px);
   left: 12px;
   right: 114px; /* espaço para o minimapa */
   height: 22px;
+  display: flex;
+  gap: 4px;
+}
+
+.pontoDeVida {
+  flex: 0 1 22px;
+  min-width: 0;
+  height: 100%;
   border: 3px solid #140a04;
-  border-radius: 0;
-  background: #3a1c0c;
-  overflow: hidden;
-  box-shadow: 0 3px 0 #140a04;
-  display: flex; /* vida de base (verde) e, logo depois, a vida da comida (laranja) */
-}
-
-/* Rastro vermelho (versão 0.20.62, decisão do dono): fica atrás da vida e, quando ela cai,
-   espera um pouco e desce devagar, mostrando o pedaço que acabou de perder */
-#rastroDaVida {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: 100%;
   background: #e8202a;
-  transition: width 0.5s ease-in 0.45s;
+  box-shadow: 0 3px 0 #140a04;
+}
+.pontoDeVida[hidden] { display: none; }
+.pontoDeVida.daComida { background: #ffa83d; }
+.pontoDeVida.vazio { background: #3a1c0c; }
+/* Com 3 pontos ou menos, os que sobram pulsam */
+#pontosDaVida.vidaBaixa .pontoDeVida:not(.vazio) { animation: pulsarVidaBaixa 0.8s ease-in-out infinite alternate; }
+
+@keyframes pulsarVidaBaixa {
+  to { filter: brightness(1.5); }
 }
 
-#preenchimentoDaComida {
-  position: relative; /* na frente do rastro */
-  height: 100%;
-  width: 0;
-  background: #ffa83d;
-  transition: width 0.2s ease-out;
+/* Ponto que acabou de sair (jogador e inimigos): pisca branco e vermelho e fica vazio */
+.acabouDePerder { animation: piscarPontoPerdido 0.45s steps(1) 1; }
+
+@keyframes piscarPontoPerdido {
+  0% { background: #ffffff; }
+  25% { background: #e8202a; }
+  50% { background: #ffffff; }
+  75% { background: #e8202a; }
 }
 
-#preenchimentoDaVida {
-  position: relative; /* na frente do rastro */
-  height: 100%;
-  width: 100%;
-  background: #3dff8a;
-  transition: width 0.2s ease-out;
-}
-
-#preenchimentoDaVida.vidaBaixa {
-  background: #ff3d5a;
-}
-
-#textoDaVida {
-  position: absolute;
-  inset: 0;
-  text-align: center;
-  font: bold 14px/22px sans-serif;
-  color: #140a04;
-}
-
-/* Número do dano (versão 0.20.62, no lugar do número do combo): sobe e some em cima de quem
-   levou o golpe. Vários podem subir ao mesmo tempo. */
-#numerosDeDano,
-#barrasDosInimigos {
+/* Pontos de vida em cima de cada inimigo (versão 0.20.63): mob 9 numa fileira; chefe 30 em
+   3 fileiras de 10. Aparecem depois do primeiro golpe. */
+#pontosDosInimigos {
   position: absolute;
   inset: 0;
   pointer-events: none;
   overflow: hidden;
 }
 
-.numeroDeDano {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font: 900 34px/1 sans-serif;
-  color: #ffffff;
-  -webkit-text-stroke: 4px #140a04;
-  paint-order: stroke fill;
-}
-
-.numeroDeDano[hidden] { display: none; }
-.numeroDeDano.subindo { animation: subirNumeroDeDano 0.8s ease-out forwards; }
-
-@keyframes subirNumeroDeDano {
-  from { margin-top: 0; opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
-  70% { opacity: 1; }
-  to { margin-top: -50px; opacity: 0; transform: translate(-50%, -50%) scale(1); }
-}
-
-/* Barra de vida em cima de cada inimigo (versão 0.20.62): fundo escuro, rastro vermelho que
-   desce atrasado e a vida em verde por cima. Aparece depois do primeiro golpe. */
-.barraDoInimigo {
+.pontosDoInimigo {
   position: absolute;
   left: 0;
   top: 0;
-  width: 58px;
-  height: 9px;
+  display: grid;
+  gap: 2px;
+}
+.pontosDoInimigo[hidden] { display: none; }
+
+.pontoDoInimigo {
+  width: 6px;
+  height: 8px;
   border: 2px solid #140a04;
-  background: #3a1c0c;
-}
-.barraDoInimigo.doChefe {
-  width: 120px;
-  height: 13px;
-  border-width: 3px;
-}
-.barraDoInimigo[hidden] { display: none; }
-.rastroDoInimigo,
-.vidaDoInimigo {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: 100%;
-}
-.rastroDoInimigo {
-  background: #e8202a;
-  transition: width 0.5s ease-in 0.45s; /* espera um pouco e desce */
-}
-.vidaDoInimigo {
   background: #ff9a3d;
-  transition: width 0.1s ease-out;
 }
+.pontosDoInimigo.doChefe .pontoDoInimigo {
+  width: 9px;
+  height: 9px;
+}
+.pontoDoInimigo.vazio { background: #3a1c0c; }
 
 /* Minimapa: retângulo à direita do nome, da barra e do maior combo, com a altura dos três
    (versão 0.20.41, decisão do dono; antes um quadrado de 90 px). Mostra a largura toda do mapa
