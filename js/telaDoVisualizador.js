@@ -1,18 +1,16 @@
 // Visualizador de modelos (MODELAGEM.md 9): abre com index.html?visualizar=personagem.
 // Mostra o modelo girando devagar, com botões para frente, lado, costas, zoom, animação
-// parado/correndo, trocar o cabelo e sortear uma aparência. O dono avalia os modelos aqui
+// parado/correndo e trocar a expressão (ou a pose dos monstros). O dono avalia os modelos aqui
 // antes de entrarem no jogo. Também mostra quantos triângulos o modelo tem (orçamento).
 import * as THREE from 'three';
 import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { contarTriangulos } from './geometriaFacetada.js';
-import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
-import { criarModeloDaMula, posarMula } from './mula.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
 const SUAVIDADE_DA_CAMERA = 6;
@@ -59,22 +57,9 @@ const MONSTROS = {
       { nome: 'Patada', valores: { patadaDireita: 1, puxaEsquerda: 1 } },
     ],
   },
-  mula: {
-    nome: 'Mula-sem-cabeça', criar: criarModeloDaMula, posar: posarMula, velocidadeDoPasso: 5, distancia: 2.1,
-    poses: [
-      { nome: 'Normal', valores: {} },
-      { nome: 'Empina', valores: { empina: 1 } },
-      { nome: 'Pisão', valores: { pisao: 1 } },
-      { nome: 'Coice', valores: { coice: 1 } },
-      { nome: 'Jato de fogo', valores: { mira: 1, jato: 1 } },
-      { nome: 'Bola', valores: { bola: 1 } },
-      { nome: 'De costas', valores: { deCostas: 1 } },
-      { nome: 'Dormindo', valores: { dorme: 1 } },
-    ],
-  },
 };
 
-// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo', 'mula')
+// tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo')
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
@@ -109,8 +94,6 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   let indiceDaExpressao = 0;
   const NOMES_DAS_EXPRESSOES = { normal: 'Normal', bocaAberta: 'Boca aberta', olhosFechados: 'Olhos fechados' };
 
-  let npc = null;
-  const ehNpc = IDS_DOS_NPCS.includes(tipoDoModelo);
   const monstro = MONSTROS[tipoDoModelo] || null;
   let modeloDoMonstro = null;
   let indiceDaPoseDoMonstro = 0;
@@ -131,15 +114,6 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
         monstro.nome + (cenaDoArquivo ? ' · arquivo: ' + nomeDoArquivo
           : modeloDoMonstro.vemDoArquivo ? ' · arquivo: ' + obterEnderecoDoModelo(tipoDoModelo).replace('./', '') : '');
       document.getElementById('botaoExpressao').textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
-      return;
-    }
-    if (ehNpc) {
-      // NPC do HUB: o botão Correr vira "Falar" (gestos de conversa)
-      modelo.clear();
-      npc = criarNpc(tipoDoModelo);
-      modelo.add(npc.modelo);
-      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' + tipoDoModelo;
-      document.getElementById('botaoAnimacao').textContent = 'Falar';
       return;
     }
     juntas = montarPersonagem(modelo, { expressao: EXPRESSOES[indiceDaExpressao] });
@@ -168,8 +142,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
     botaoAfastar: () => mudarZoom(1.25),
     botaoAnimacao: (botao) => {
       estaCorrendo = !estaCorrendo;
-      if (ehNpc) botao.textContent = estaCorrendo ? 'Calar' : 'Falar';
-      else botao.textContent = estaCorrendo ? 'Parar' : 'Correr';
+      botao.textContent = estaCorrendo ? 'Parar' : 'Correr';
     },
     botaoExpressao: (botao) => {
       if (monstro) {
@@ -177,7 +150,6 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
         botao.textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
         return;
       }
-      if (ehNpc) return; // os NPCs não trocam de expressão
       indiceDaExpressao = (indiceDaExpressao + 1) % EXPRESSOES.length;
       definirExpressao(juntas.rosto, EXPRESSOES[indiceDaExpressao]);
       botao.textContent = NOMES_DAS_EXPRESSOES[EXPRESSOES[indiceDaExpressao]];
@@ -258,8 +230,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
         valoresDaPose.corrida = estaCorrendo ? 1 : 0;
         valoresDaPose.faseDasAsas = performance.now() * 0.011; // aves: as asas batem sempre
         monstro.posar(modeloDoMonstro.partes, valoresDaPose);
-      } else if (npc) npc.atualizar(segundosDesdeUltimoQuadro);
-      else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
+      } else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
     },
 
     // Gestos: deslizar gira 45 graus, pinça dá zoom

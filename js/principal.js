@@ -2,19 +2,11 @@
 import { criarRenderizador, ajustarAoTamanhoDaTela } from './renderizador.js';
 import { ligarConfiguracoes } from './configuracoes.js';
 import { iniciarEntrada, definirJoystickHabilitado } from './entrada.js';
-import { usarCurvaturaRedonda } from './curvatura.js';
 import { iniciarAvisoDeGesto } from './avisoDeGesto.js';
-import {
-  carregarSaves, salvarAgora, obterSaveDoTanque, criarSaveNoTanque, comecarPartida,
-} from './save.js';
-import { criarTelaDosTanques } from './telaDosTanques.js';
-import { criarTelaDoHub } from './telaDoHub.js';
-import { prepararMiniaturas } from './miniaturasDosChefes.js';
+import { carregarSaves, salvarAgora, comecarPartida } from './save.js';
 import { criarTelaDosCombos } from './telaDosCombos.js';
-import { criarMundoDoHub } from './mundoDoHub.js';
 import { comecarTransicaoDeCamera } from './camera.js';
 import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
-import { IDS_DOS_NPCS } from './npcs.js';
 import { criarTelaDeMissao } from './telaDeMissao.js';
 import { carregarModelosEmArquivo } from './modelosEmArquivo.js';
 import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
@@ -22,7 +14,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 1.0.N: soma 1 a cada pull request juntado à main (ver CLAUDE.md, "Versão do jogo").
-const VERSAO_DO_JOGO = 'versão 1.0.2';
+const VERSAO_DO_JOGO = 'versão 1.0.3';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -33,33 +25,25 @@ document.getElementById('versaoDoJogo').textContent = VERSAO_DO_JOGO;
 
 const renderizador = criarRenderizador(canvas);
 ligarConfiguracoes(renderizador); // qualidade gráfica gravada no aparelho (configuracoes.js)
-prepararMiniaturas(renderizador); // imagens 3D dos chefes para o Quadro de missões (desenhadas quando forem usadas)
 // Modelos editados no Blender (pasta modelos/): lidos antes de montar qualquer tela
 await carregarModelosEmArquivo();
 carregarSaves();
+comecarPartida(); // um save só desde a versão 1.0.3 (sem tanques): cria na primeira vez
 
 // ---------- Telas ----------
 // Cada tela tem: cena, camera, usaJoystick, entrar(), sair(), atualizar(segundos)
 // e, se quiser, as ações de gesto (aoTocar, aoDeslizar, aoTocarComDoisDedos, aoFazerPinca).
-// Os tanques e o HUB usam o MESMO laboratório (mesma cena e câmera): trocar de tela é só a
-// câmera se movendo, então escolher o save e jogar parecem uma coisa só.
+// Desde a versão 1.0.3 (decisão do dono) o jogo é uma tela só: a fase do Capelobo, que abre
+// na tela de início (telaDeMissao.js). Sem HUB, tanques nem Quadro de missões.
 
-const mundo = criarMundoDoHub();
-const telaDoHub = criarTelaDoHub({
-  mundo,
-  aoIrParaAMissao: (missao) => trocarDeTela(telaDeMissao, { missao }),
-});
-// Missões (fases do Arcade, escolhidas no Quadro de missões)
+// Fim da fase (vitória, desmaio ou desistência): a mesma tela entra de novo, na tela de início
 const telaDeMissao = criarTelaDeMissao({
-  aoVoltar: () => trocarDeTela(telaDoHub, { voltandoDaMissao: true, trazidoPelaHarpia: true }),
-  aoDesmaiar: () => trocarDeTela(telaDoHub, { desmaiou: true }),
+  aoRecomecar: (parametros) => trocarDeTela(telaDeMissao, parametros),
 });
-const telaDosTanques = criarTelaDosTanques({ mundo, aoEscolherTanque: entrarNoTanque });
 let telaAtual = null;
 
 // "Clique fantasma": depois que o dedo sai da tela, o navegador ainda manda um clique no mesmo
-// lugar. Se a tela acabou de trocar, esse clique cairia num botão da tela nova (ex.: tocar no
-// tubo abria direto uma categoria da criação). Por isso, logo depois de trocar de tela,
+// lugar. Se a tela acabou de trocar, esse clique cairia num botão da tela nova. Por isso, logo depois de trocar de tela,
 // os cliques são ignorados por um instante.
 const TEMPO_SEM_CLIQUES_DEPOIS_DE_TROCAR_DE_TELA = 500; // milissegundos
 let momentoDaUltimaTrocaDeTela = 0;
@@ -79,19 +63,8 @@ function trocarDeTela(novaTela, parametros = {}) {
   }
   telaAtual = novaTela;
   definirJoystickHabilitado(novaTela.usaJoystick);
-  // HUB: curva redonda em volta da fogueira (não entorta ao girar); missões: rolling log
-  const curva = novaTela.curvaturaRedonda;
-  usarCurvaturaRedonda(Boolean(curva), curva?.centroX, curva?.centroZ, curva?.raioSemCurva);
   ajustarAoTamanhoDaTela(renderizador, novaTela.camera);
   novaTela.entrar(parametros);
-}
-
-// Tanque com save continua de onde parou. Tanque vazio (versão 1.0.2, sem criação de
-// personagem): o macaquinho acorda na hora, com o nome padrão.
-function entrarNoTanque(indiceDoTanque) {
-  if (!obterSaveDoTanque(indiceDoTanque)) criarSaveNoTanque(indiceDoTanque);
-  comecarPartida(indiceDoTanque);
-  trocarDeTela(telaDoHub, { indiceDoTanque });
 }
 
 window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, telaAtual.camera));
@@ -159,15 +132,15 @@ function executarQuadro(momentoAtual) {
   requestAnimationFrame(executarQuadro);
 }
 
-// O jogo abre na escolha do save. Com ?visualizar=personagem no endereço,
+// O jogo abre na tela de início da fase. Com ?visualizar=personagem no endereço,
 // abre o visualizador de modelos (para avaliar o modelo girando).
 const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
 if (modeloParaVisualizar === 'combos') {
   trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
-} else if (['personagem', 'seriema', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo', 'mula', ...IDS_DOS_NPCS].includes(modeloParaVisualizar)) {
+} else if (['personagem', 'seriema', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo'].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
-  trocarDeTela(telaDosTanques);
+  trocarDeTela(telaDeMissao);
 }
 requestAnimationFrame(executarQuadro);

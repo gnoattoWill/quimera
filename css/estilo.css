@@ -108,65 +108,11 @@ html, body {
   100% { opacity: 0; }
 }
 
-/* ---------- Tela dos tanques ---------- */
 [hidden] {
   display: none !important;
 }
 
-#interfaceDosTanques {
-  position: fixed;
-  inset: 0;
-  pointer-events: none; /* toques passam para o canvas (deslizar e tocar) */
-  font-family: sans-serif;
-  color: #fff;
-  text-align: center;
-}
-
-.tituloDosTanques {
-  margin-top: calc(env(safe-area-inset-top) + 48px);
-  font: bold 22px sans-serif;
-  color: #f0c070;
-  text-shadow: 0 0 10px rgba(240, 192, 112, 0.6);
-}
-
-.rodapeDosTanques {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + 20px);
-  padding: 0 16px;
-}
-
-#pontosDosTanques {
-  font-size: 18px;
-  letter-spacing: 6px;
-  color: #f0c070;
-}
-
-#numeroDoTanque {
-  margin-top: 4px;
-  font-size: 14px;
-  opacity: 0.7;
-}
-
-#nomeNoTanque {
-  font: bold 28px sans-serif;
-}
-
-#tempoNoTanque {
-  font: 18px monospace;
-  color: #f0c070;
-}
-
-.dicaDosTanques {
-  margin-top: 10px;
-  font-size: 13px;
-  opacity: 0.6;
-}
-
 /* Botões: área de toque de pelo menos 48px */
-#interfaceDosTanques button,
-#confirmacaoDeApagar button,
 #confirmacaoDeVoltar button {
   pointer-events: auto;
   min-height: 48px;
@@ -180,7 +126,6 @@ html, body {
   background: rgba(52, 26, 10, 0.7);
 }
 
-#confirmacaoDeApagar,
 #confirmacaoDeVoltar {
   position: fixed;
   inset: 0;
@@ -201,7 +146,6 @@ html, body {
   text-align: center;
 }
 
-#confirmacaoDeApagar #botaoConfirmarApagar,
 #confirmacaoDeVoltar #botaoConfirmarVoltar {
   color: #fff;
   background: #a04a14;
@@ -229,7 +173,7 @@ html, body {
   text-align: center;
 }
 
-/* Animações dos NPCs (?visualizar=animacoes, telaDasAnimacoes.js) */
+/* Visualizador dos combos (?visualizar=combos, telaDosCombos.js) */
 #interfaceDasAnimacoes {
   position: fixed;
   inset: 0;
@@ -473,148 +417,6 @@ html, body {
   from { transform: scale(2.2); opacity: 0; }
 }
 
-/* ---------- HUB em lugares ---------- */
-#navegacaoDoHub {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* Nome em cima de cada NPC do lugar: mostra quem é e que dá para tocar */
-.nomeDoNpc {
-  position: absolute;
-  transform: translate(-50%, -100%);
-  padding: 4px 10px;
-  border-radius: 0;
-  border: 3px solid #140a04;
-  background: #fff4d6;
-  color: #26140a;
-  font: bold 13px sans-serif;
-  white-space: nowrap;
-  animation: pulsarAviso 1s ease-in-out infinite alternate;
-}
-
-@keyframes pulsarAviso {
-  from { margin-top: 0; }
-  to { margin-top: -5px; }
-}
-/* Embaixo: nome do lugar e uma bolinha por lugar (a cheia é onde o jogador está) */
-#posicaoNoHub {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + 22px);
-  text-align: center;
-}
-#nomeDoLugar {
-  font: 900 20px sans-serif;
-  color: #fff4d6;
-  -webkit-text-stroke: 4px #140a04;
-  paint-order: stroke fill;
-}
-
-#bolinhasDosLugares {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 6px;
-}
-
-.bolinhaDoLugar {
-  width: 14px;
-  height: 14px;
-  border: 3px solid #140a04;
-  border-radius: 50%;
-  background: rgba(255, 244, 214, 0.35);
-  transition: background 0.2s, transform 0.2s;
-}
-
-.bolinhaDoLugar.atual {
-  background: #ffd23a;
-  transform: scale(1.25);
-}
-
-/* ---------- Menu dos NPCs ---------- */
-#interfaceDoNpc {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* Balão de fala em quadrinho: borda preta grossa e "rabinho" apontando para o NPC */
-#balaoDoNpc {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 44px);
-  left: 10px;
-  width: 52%;
-  box-sizing: border-box; /* a largura já inclui a borda e o espaço de dentro: não passa por baixo da lista */
-  padding: 12px 14px;
-  border-radius: 0;
-  border: 3px solid #140a04;
-  background: #ffffff;
-  color: #26140a;
-  font: bold 16px sans-serif;
-  line-height: 1.3;
-  box-shadow: 0 4px 0 #140a04;
-  pointer-events: auto;
-}
-
-#balaoDoNpc::after {
-  content: '';
-  position: absolute;
-  bottom: -18px;
-  left: 30%;
-  border-width: 18px 12px 0 12px;
-  border-style: solid;
-  border-color: #140a04 transparent transparent transparent;
-}
-
-/* Objetos (armário, quadro) não falam: o balão vira uma placa de madeira, sem rabinho */
-#balaoDoNpc.placa {
-  background: #e8c890;
-  border-radius: 0;
-}
-
-#balaoDoNpc.placa::after {
-  display: none;
-}
-#textoDoBalaoDoNpc {
-  min-height: 42px;
-}
-/* Opções de cima para baixo, no meio da altura da tela (decisão do dono):
-   a primeira opção fica em cima e "Sair"/"Voltar" fica embaixo */
-#listaDoNpc {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 8px;
-  width: 42%;
-  max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 80px);
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  overflow-y: auto; /* muitas mãos: a lista rola */
-  overflow-x: hidden; /* só rola para baixo (versão 0.20.38: nome comprido rolava para o lado) */
-  overscroll-behavior: contain;
-  pointer-events: auto;
-}
-
-.opcaoDoNpc {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  flex-shrink: 0;
-  padding: 0 8px;
-  font: bold 15px sans-serif;
-  color: #fff;
-  background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #f0c070;
-  border-radius: 0;
-}
-/* Quadro do Arcade (versão 0.20.61): lista mais larga, para o nome do chefe caber ao lado do ✓ */
-#listaDoNpc:has(.cartaoDaMissao) {
-  width: 58%;
-}
 #contadorDeFps {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 8px);
@@ -722,65 +524,6 @@ html, body {
 }
 
 /* Tela preta do desmaio */
-/* ---------- Cutscenes (cutscenes.js) ---------- */
-/* Camada inteira: pega o toque (para pular). Sem faixas pretas (decisão do dono) */
-#camadaDaCutscene {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: auto;
-}
-
-#iconeDaCutscene {
-  font-size: 92px;
-  line-height: 1;
-  margin-top: 16vh;
-}
-
-#textoDaCutscene {
-  margin-top: 8px;
-  font: 900 34px sans-serif;
-  color: #fff4d6;
-  text-shadow: 3px 3px 0 #140a04, -2px -2px 0 #140a04, 2px -2px 0 #140a04, -2px 2px 0 #140a04;
-  text-align: center;
-  padding: 0 16px;
-}
-
-#detalheDaCutscene {
-  margin-top: 6px;
-  padding: 6px 14px;
-  border: 3px solid #140a04;
-  border-radius: 0;
-  background: #fff4d6;
-  font: bold 20px sans-serif;
-  color: #26140a;
-}
-
-/* Forja: o facão 3D gira no meio da tela e o texto desce */
-#camadaDaCutscene.textoEmbaixo #textoDaCutscene {
-  margin-top: 40vh;
-}
-
-#iconeDaCutscene.pulando,
-#textoDaCutscene.pulando {
-  animation: pularNaCutscene 0.35s ease-out;
-}
-
-@keyframes pularNaCutscene {
-  0% { transform: scale(0.3); opacity: 0; }
-  70% { transform: scale(1.15); opacity: 1; }
-  100% { transform: scale(1); }
-}
-#dicaDaCutscene {
-  position: absolute;
-  bottom: 12px;
-  font: bold 14px sans-serif;
-  color: rgba(255, 255, 255, 0.75);
-}
-
 #telaPreta {
   position: fixed;
   inset: 0;
@@ -802,11 +545,6 @@ html, body {
   letter-spacing: 4px;
   color: #ff3d5a;
   text-shadow: 3px 3px 0 #3a1c0c;
-}
-
-/* Missão já completada (✓) */
-.opcaoDoNpc.completa {
-  border-color: #ffd23a;
 }
 
 /* Objetivo da missão: retângulo pequeno no canto esquerdo. Aparece quando o objetivo
@@ -841,7 +579,7 @@ html, body {
 /* Tutorial de ação (versão 0.20.31; bem pequeno desde a 0.20.32): uma pílula no alto com a
    frase da ação e as bolinhas; não para o jogo nem segura o toque */
 #popupDeAcao {
-  position: fixed; /* fora do HUD desde a 0.20.35: aparece na missão e no HUB */
+  position: fixed; /* fora do HUD desde a 0.20.35 */
   z-index: 20;
   pointer-events: none; /* o toque passa para o jogo; só o botão Pular segura */
   top: calc(env(safe-area-inset-top) + 150px);
@@ -894,77 +632,47 @@ html, body {
   background: #e07a2e;
 }
 
-/* ---------- Quadro de missões ---------- */
-/* Quadro de missões: cartão da missão com o ícone quadrado do alvo no canto */
-.cartaoDaMissao {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 76px;
-  flex-shrink: 0;
-  padding: 6px;
-  text-align: left;
-  color: #fff;
-  background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #f0c070;
-  border-radius: 0;
+/* ---------- Tela de início (versão 1.0.3) ---------- */
+/* Por cima do jogo, sem pegar o toque: o toque vai para o canvas e começa a fase */
+#telaDeBloqueio {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
 }
-.cartaoDaMissao.completa {
-  border-color: #f0c070;
+
+#tituloDoBloqueio {
+  margin-top: calc(env(safe-area-inset-top) + 64px);
+  font: 900 48px sans-serif;
+  letter-spacing: 6px;
+  color: #fff4d6;
+  -webkit-text-stroke: 2px #140a04;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #140a04;
 }
-/* Fase vencida: ✓ grande e verde no lado direito do cartão (versão 0.20.61). Desenhado com
-   duas bordas giradas (a letra ✓ sai fina e sem cor em alguns celulares) */
-.marcaDeCompleta {
-  flex: none;
-  width: 16px;
-  height: 32px;
-  margin: 0 14px 8px 4px;
-  border-right: 8px solid #7ed957;
-  border-bottom: 8px solid #7ed957;
-  transform: rotate(45deg);
-  filter: drop-shadow(2px 2px 0 #140a04);
+
+#dicaDoBloqueio {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 72px);
+  font: 900 22px sans-serif;
+  color: #fff4d6;
+  -webkit-text-stroke: 1px #140a04;
+  text-shadow: 2px 2px 0 #140a04;
+  animation: piscarDica 1.1s ease-in-out infinite alternate;
 }
-/* Fase do arcade ainda trancada (versão 0.20.58): mais escura, sem reagir ao toque */
-.cartaoDaMissao.trancada {
-  filter: brightness(0.4) grayscale(0.6);
-  cursor: default;
+
+@keyframes piscarDica {
+  from { opacity: 1; }
+  to { opacity: 0.2; }
 }
-.iconeDaMissao {
-  flex: none;
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-  background: radial-gradient(circle at 50% 40%, #6a4a3a, #2a1a1a);
-  border: 2px solid #f0c070;
-  border-radius: 0;
-}
-/* Ícone de texto (ex.: a bússola da Exploração): grande e no meio do quadrado */
-span.iconeDaMissao {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 38px;
-}
-.textosDaMissao {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-width: 0; /* pode encolher dentro do cartão (sem isso o texto empurrava a largura) */
-}
-.nomeDaMissao {
-  font: bold 16px sans-serif;
-  overflow-wrap: anywhere; /* "Cachorro-do-mato" quebra em vez de passar da borda */
-}
-.lugarDaMissao {
-  font: 13px sans-serif;
-  color: #f0c070;
-}/* ---------- Tutoriais (GDD 5.4) ---------- */
+
+/* ---------- Tutoriais (GDD 5.4) ---------- */
 #popupDoTutorial {
   position: fixed;
   inset: 0;
-  z-index: 50; /* por cima de tudo, também dos menus do HUB */
+  z-index: 50; /* por cima de tudo */
   display: flex;
   align-items: center;
   justify-content: center;

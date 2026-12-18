@@ -1,12 +1,14 @@
-// Tela de missão: o jogador escolhe uma missão no Quadro de missões (missoes.js) e luta num mapa.
+// Tela da fase (desde a versão 1.0.3 é a única tela do jogo: sem HUB, tanques nem Quadro de
+// missões). Abre na tela de início: câmera perto do macaquinho, "QUIMERA" e "Toque para
+// começar". O toque afasta a câmera e já começa a contagem para a primeira onda.
 // Mapas (versão 0.20.65: os mapas grandes do Cerrado e da Caatinga saíram):
 // - 'arena' (mapaDaArena.js): as fases do Arcade (o Labirinto saiu na versão 0.20.67).
 // Sem itens nem coleta desde a versão 1.0.1 (decisão do dono): mob derrotado some na fumaça.
-// Fim da missão (etapa 12, GDD 8 e 9.4):
-// - objetivo cumprido (fase do Arcade vencida): a missão fica marcada como completa no save,
-//   contagem de 15 s e volta ao HUB; durante a contagem o jogador não leva dano;
-// - vida zerada: desmaio. O personagem cai, a tela escurece e ele acorda no tanque do HUB,
-//   sem perder nada.
+// Fim da fase (GDD 8 e 9.4):
+// - chefe derrotado: a fase fica marcada como completa no save, contagem de 15 s e volta à
+//   tela de início; durante a contagem o jogador não leva dano;
+// - vida zerada: desmaio. O personagem cai, a tela escurece e volta a tela de início (a fase
+//   recomeça do zero), sem perder nada.
 //
 // Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
 // inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null), chefes e,
@@ -21,16 +23,14 @@
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarArena } from './mapaDaArena.js';
-import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
   criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
+  enquadrarRostoDoJogador, comecarTransicaoDeCamera,
 } from './camera.js';
-import { joystick } from './entrada.js';
+import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { escurecerTela, clarearTela } from './telaPreta.js';
-import { criarTocadorDeCutscene, criarCenaDaHarpiaTrazendo } from './cutscenes.js';
-import { criarHarpia } from './harpia.js';
 import {
   contarTempoJogado, obterSaveAtual, obterArmasEquipadas, marcarMissaoComoCompleta,
 } from './save.js';
@@ -93,23 +93,15 @@ const PIXELS_DO_TOQUE_NO_MOB = 90;
 // Dano no jogador (versão 0.20.70, decisão do dono): ele pisca enquanto não pode levar outro golpe
 const PISCADAS_POR_SEGUNDO = 8;
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
-// Desmaio: tempo do tombo, quando a tela começa a escurecer e quando troca para o HUB
+// Desmaio: tempo do tombo, quando a tela começa a escurecer e quando volta à tela de início
 const DURACAO_DO_TOMBO = 0.6;
 const MOMENTO_DE_ESCURECER = 0.9;
-const MOMENTO_DE_IR_PARA_O_TANQUE = 3.0;
+const MOMENTO_DE_RECOMECAR = 3.0;
 
-// aoVoltar(): volta ao HUB. aoDesmaiar(): volta ao tanque.
-// De onde a harpia chega no começo da missão: do céu à frente e à direita (a câmera olha para -z)
-const DIRECAO_DA_CHEGADA_DA_HARPIA = { x: 0.5, z: -0.87 };
 
-export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
-  // Chegada (GDD 3.1): a águia-harpia traz o personagem e o solta no ponto de início.
-  // Um toque na tela pula a cena. A mesma ave serve para todos os mapas (muda de cena).
-  const tocadorDeCutscene = criarTocadorDeCutscene();
-  const harpiaDaMissao = criarHarpia(OPCOES_DOS_MAPAS);
-  harpiaDaMissao.modelo.scale.setScalar(0.95);
-  harpiaDaMissao.modelo.visible = false;
-
+// aoRecomecar(): fim da fase (vitória, desmaio ou desistência): a tela entra de novo e volta à
+// tela de início, com a fase do zero.
+export function criarTelaDeMissao({ aoRecomecar }) {
   const camera = criarCamera();
   const detectarJogadorEscondido = criarDetectorDeJogadorEscondido();
   const jogador = criarJogador();
@@ -121,6 +113,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let chefesAtivos = [];
   let combate = criarEstadoDeCombate();
   let estaAtiva = false;
+  // Tela de início (versão 1.0.3): câmera perto do macaquinho, esperando o toque
+  let estaNaTelaDeInicio = false;
+  const telaDeBloqueio = document.getElementById('telaDeBloqueio');
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
@@ -145,7 +140,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Barras de vida dos inimigos (versão 0.20.62): uma por mob e por chefe, criadas quando o
   // mapa é montado (criarBarraDoInimigo), guardadas no próprio mapa (mapa.barrasDosInimigos)
   const camadaDasBarrasDosInimigos = document.getElementById('barrasDosInimigos');
-  // Voltar ao HUB: a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
+  // Voltar ao início (desistir): a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
   let chefeEnquadrado = null; // chefe que a câmera está mostrando junto com o personagem
@@ -372,7 +367,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   botaoConfirmarVoltar.addEventListener('click', () => {
     confirmacaoDeVoltar.hidden = true;
-    if (estaAtiva && tempoDesmaiado < 0) aoVoltar();
+    if (estaAtiva && tempoDesmaiado < 0) aoRecomecar();
   });
   document.getElementById('botaoContinuarNaMissao').addEventListener('click', () => {
     confirmacaoDeVoltar.hidden = true;
@@ -381,8 +376,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Botão grande embaixo, que aparece com a missão cumprida: volta sem esperar a contagem
   botaoVoltarNoFimDaMissao.addEventListener('click', () => {
     if (!estaAtiva || tempoDaContagemDoFim <= 0) return;
-    registrarAcaoDoTutorial('voltarAoHub');
-    aoVoltar();
+    registrarAcaoDoTutorial('voltarAoInicio');
+    aoRecomecar();
   });
 
   // Arcade (versão 0.20.61, pedido do dono): pula o resto do intervalo e chama já a próxima onda
@@ -424,7 +419,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
   }
 
-  // Começo da fase: nenhuma onda ainda; a primeira vem logo depois que a harpia solta o jogador
+  // Começo da fase: nenhuma onda ainda; a primeira vem logo depois do toque na tela de início
   function prepararArcade() {
     indiceDaOnda = -1;
     totalDaOnda = 0;
@@ -579,9 +574,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     comecarContagemDoFim();
   }
 
-  // Objetivo cumprido: 15 s para pegar o que sobrou no chão e voltar sozinho ao HUB
+  // Objetivo cumprido: 15 s e volta sozinho à tela de início
   function comecarContagemDoFim() {
-    barraDoMenu.esconder(); // o botão Voltar ao HUB do fim fica embaixo, no lugar da alça
+    barraDoMenu.esconder(); // o botão Voltar ao início do fim fica embaixo, no lugar da alça
     if (tempoDaContagemDoFim > 0 || tempoDesmaiado >= 0) return;
     tempoDaContagemDoFim = DURACAO_DA_CONTAGEM_DO_FIM;
     contagemDoFim.hidden = false;
@@ -591,7 +586,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   function mostrarContagemDoFim() {
-    contagemDoFim.innerHTML = 'Voltando ao HUB em <span>' + Math.ceil(tempoDaContagemDoFim) + '</span>';
+    contagemDoFim.innerHTML = 'Voltando ao início em <span>' + Math.ceil(tempoDaContagemDoFim) + '</span>';
   }
 
   // Vida zerada: perde o controle e cai.
@@ -609,7 +604,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     jogador.modelo.visible = true;
   }
 
-  // Tombo de lado (igual à seriema), depois a tela escurece e o jogador vai para o tanque
+  // Tombo de lado (igual à seriema), depois a tela escurece e volta a tela de início
   function atualizarDesmaio(segundosDoQuadro) {
     const tempoAntes = tempoDesmaiado;
     tempoDesmaiado += segundosDoQuadro;
@@ -617,9 +612,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     jogador.modelo.rotation.z = tombo * tombo * 1.45;
     jogador.modelo.position.y = obterAlturaDoChao(jogador.modelo.position.x, jogador.modelo.position.z, jogador.alturaDoDesmaio ??= jogador.modelo.position.y) + 0.12 * tombo;
     if (tempoAntes < MOMENTO_DE_ESCURECER && tempoDesmaiado >= MOMENTO_DE_ESCURECER) escurecerTela('DESMAIOU...');
-    if (tempoAntes < MOMENTO_DE_IR_PARA_O_TANQUE && tempoDesmaiado >= MOMENTO_DE_IR_PARA_O_TANQUE) {
-      aoDesmaiar();
-      return true; // trocou de tela
+    if (tempoAntes < MOMENTO_DE_RECOMECAR && tempoDesmaiado >= MOMENTO_DE_RECOMECAR) {
+      aoRecomecar({ desmaiou: true });
+      return true; // a fase recomeçou
     }
     return false;
   }
@@ -774,15 +769,52 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.aoPousarDoMergulho = ({ x, y, z }) => ondasDeImpacto.emitir(x, y, z);
   }
 
+  // ---------- Tela de início (versão 1.0.3, decisão do dono) ----------
+
+  // Câmera perto do macaquinho, de frente para ele; sem HUD, joystick nem menu. As ondas
+  // esperam o toque (atualizarOndas não roda aqui).
+  function mostrarTelaDeInicio() {
+    estaNaTelaDeInicio = true;
+    hud.hidden = true;
+    barraDoMenu.esconder();
+    telaDeBloqueio.hidden = false;
+    definirJoystickHabilitado(false);
+    // Vira de frente para a câmera (a câmera da fase fica do lado +z, atrás do início)
+    jogador.anguloDoCorpo = 0;
+    jogador.modelo.rotation.y = 0;
+  }
+
+  // O macaquinho respira e olha em volta (a animação de parado já faz isso); o mapa segue vivo
+  function atualizarTelaDeInicio(segundosDoQuadro) {
+    moverJogador(jogador, JOYSTICK_PARADO, segundosDoQuadro, mapa.limite, mapa.obstaculos, 1, null);
+    mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
+    enquadrarRostoDoJogador(camera, jogador.modelo.position, segundosDoQuadro);
+    ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
+    atualizarParticulas(segundosDoQuadro);
+  }
+
+  // Toque na tela de início: a câmera se afasta devagar até o enquadramento da fase e a
+  // contagem da primeira onda já começa (prepararArcade deixou o tempo pronto)
+  function comecarFase() {
+    estaNaTelaDeInicio = false;
+    telaDeBloqueio.hidden = true;
+    hud.hidden = false;
+    barraDoMenu.mostrar();
+    definirJoystickHabilitado(true);
+    comecarTransicaoDeCamera();
+    atualizarHud();
+  }
+
   const tela = {
     cena: null, // trocada a cada entrada, conforme o mapa
     camera,
     usaJoystick: true,
 
-    // parametros.missao: a missão escolhida (ver missoes.js); sem missão = a primeira fase do Arcade
+    // Entra sempre na tela de início, com a fase do Capelobo do zero.
+    // parametros.desmaiou: a tela está preta, então a câmera pula direto para o rosto (sem viajar)
     entrar(parametros = {}) {
       estaAtiva = true;
-      missao = parametros.missao || ARCADES[0];
+      missao = ARCADES[0];
       progressoDaMissao = 0;
       prepararMapa(missao.idDoMapa);
       prepararArcade();
@@ -790,7 +822,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       vestirJogador(jogador, obterArmasEquipadas());
       // Arcade: a arena (mapaDaArena.js) já põe o início no meio, olhando para o norte
       colocarJogadorNoInicio();
-      const anguloDaChegada = mapa.anguloInicial;
       combate = criarEstadoDeCombate();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
@@ -808,26 +839,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mostrarObjetivo();
       nomeNaMissao.textContent = obterSaveAtual()?.nome || '';
       esconderPopupDeAcao();
-      // A harpia traz o personagem
-      tocadorDeCutscene.tocar(criarCenaDaHarpiaTrazendo({
-        harpia: harpiaDaMissao,
-        jogador,
-        cena: mapa.cena,
-        pontoDeChegada: jogador.modelo.position.clone(),
-        anguloNoFim: anguloDaChegada,
-        direcaoDeOndeVem: DIRECAO_DA_CHEGADA_DA_HARPIA,
-        aoTerminar: () => {},
-      }));
-      pularCameraParaOEnquadramento();
-      clarearTela(); // a cutscene de entrada escureceu a tela no HUB
-      hud.hidden = false;
-      barraDoMenu.mostrar();
+      mostrarTelaDeInicio();
+      if (parametros.desmaiou) pularCameraParaOEnquadramento();
+      clarearTela(); // o desmaio escureceu a tela
       atualizarHud();
     },
 
     sair() {
-      // Fim da missão (botão Voltar ao HUB, contagem do fim ou desmaio)
+      // Fim da fase (Voltar ao início, contagem do fim ou desmaio)
       estaAtiva = false;
+      telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
       esconderPopupDeAcao(); // tutorial que não terminou volta na próxima missão
       ondasDeImpacto.esconderTudo();
@@ -846,15 +867,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
 
     atualizar(segundosDoQuadro) {
-      // Chegada com a harpia: o jogo espera; só a cena da harpia e a câmera se mexem
-      if (tocadorDeCutscene.estaTocando()) {
-        tocadorDeCutscene.atualizar(segundosDoQuadro);
-        enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
-        ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
-        atualizarParticulas(segundosDoQuadro);
+      if (estaNaTelaDeInicio) {
+        atualizarTelaDeInicio(segundosDoQuadro);
         return;
       }
-      // Perguntando se volta ao HUB ou com um painel do menu aberto: o jogo espera parado
+      // Perguntando se volta ao início ou com um painel do menu aberto: o jogo espera parado
       if (!confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto()) return;
       // Pausa de impacto: o jogo congela um instante no acerto (a câmera continua tremendo)
       let segundosDesdeUltimoQuadro = segundosDoQuadro;
@@ -911,13 +928,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         if (tempoDoAvisoDeVitoria <= 0) avisoDeVitoria.hidden = true;
       }
 
-      // Contagem do fim: chegou a zero, volta ao HUB
+      // Contagem do fim: chegou a zero, volta à tela de início
       if (tempoDaContagemDoFim > 0) {
         tempoDaContagemDoFim -= segundosDoQuadro;
         mostrarContagemDoFim();
         if (tempoDaContagemDoFim <= 0) {
-          registrarAcaoDoTutorial('voltarAoHub'); // voltou sozinho: o tutorial do fim conta como visto
-          aoVoltar();
+          registrarAcaoDoTutorial('voltarAoInicio'); // voltou sozinho: o tutorial do fim conta como visto
+          aoRecomecar();
           return;
         }
       }
@@ -951,6 +968,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // mergulho nem lançador. Tocar: com um bicho na mão, ataca com ele; sem bicho, captura o mob
     // tocado, se ele estiver perto.
     aoTocar(x, y) {
+      if (estaNaTelaDeInicio) {
+        comecarFase();
+        return;
+      }
       if (tempoDesmaiado >= 0) return;
       if (combate.mobPego) {
         tentarAtacar(combate, jogador);
@@ -960,13 +981,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (mob) capturarMob(combate, jogador, mob);
     },
     // Deslizar: esquiva para o lado do deslize (na tela: para cima = para longe da câmera, como o
-    // joystick). Voltar ao HUB é só pela barra do menu (versão 0.20.35).
+    // joystick). Voltar ao início é só pela barra do menu (versão 0.20.35).
     aoDeslizar(direcaoX, direcaoY) {
-      if (tempoDesmaiado >= 0) return;
+      if (estaNaTelaDeInicio || tempoDesmaiado >= 0) return;
       if (tentarEsquivar(combate, jogador, direcaoX, direcaoY)) registrarAcaoDoTutorial('esquiva');
     },
 
     aoFazerPinca(fator) {
+      if (estaNaTelaDeInicio) return;
       multiplicarZoom(fator);
     },
   };

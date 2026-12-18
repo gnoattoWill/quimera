@@ -7,7 +7,7 @@ import { obterAlturaDoChao, medirChaoNoCaminhoReto } from './terreno.js';
 
 // Ritmo (versão 0.20.59, decisão do dono: nasciam e atacavam rápido demais)
 export const RAIO_DE_ONDE_OS_MOBS_NASCEM = 7.5; // metros em volta do jogador (era 9; arena menor na 0.20.64)
-export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois que a harpia solta o jogador (era 1,2)
+export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois do toque na tela de início (versão 1.0.3; antes contava da chegada da harpia)
 // Intervalo com contador (versão 0.20.60, decisão do dono): 5 s
 export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos entre uma onda e a próxima (o botão pula)
 export const TEMPO_PARADO_AO_APARECER = 1.5; // segundos olhando para o jogador antes de ir atrás dele

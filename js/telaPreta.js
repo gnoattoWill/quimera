@@ -1,5 +1,5 @@
 // Tela preta que cobre o jogo (usada no desmaio): escurece aos poucos com um texto no meio
-// e depois clareia. Fica fora das telas porque atravessa a troca da missão para o HUB.
+// e depois clareia. Fica fora das telas porque atravessa o recomeço da fase.
 
 const telaPreta = document.getElementById('telaPreta');
 const textoDaTelaPreta = document.getElementById('textoDaTelaPreta');

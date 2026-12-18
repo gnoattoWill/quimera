@@ -1,10 +1,10 @@
 // Barrinha do menu da missão (versão 0.20.32, decisão do dono): uma faixa embaixo da tela.
 // Parada um tempo, ela quase some (fica bem apagada, mas continua tocável). Tocar nela abre a
-// fileira com Mapa, Configurações e Voltar ao HUB; sem uso, a fileira fecha sozinha (o
+// fileira com Mapa, Configurações e Voltar ao início; sem uso, a fileira fecha sozinha (o
 // Inventário saiu na versão 1.0.1). Mapa e Configurações abrem DENTRO da barra, que cresce para
 // cima (versão 0.20.34; antes era uma janela) e pausa o jogo (telaDeMissao.js pergunta
-// estaComPainelAberto). Tocar no mesmo tópico (ou na alça) fecha. Voltar ao HUB abre a
-// pergunta de sempre ("Voltar e encerrar?").
+// estaComPainelAberto). Tocar no mesmo tópico (ou na alça) fecha. Voltar ao início (desde a
+// versão 1.0.3; era Voltar ao HUB) abre a pergunta "Desistir e voltar ao início?".
 // A alça e os botões seguram o toque: tocar neles não vira golpe nem joystick.
 import { QUALIDADES_GRAFICAS, obterQualidadeGrafica, definirQualidadeGrafica } from './configuracoes.js';
 import { TUTORIAIS, mostrarTutorial } from './tutoriais.js';
@@ -13,7 +13,7 @@ const TEMPO_ATE_APAGAR = 3000; // ms parada até a alça ficar apagada
 const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fechar sozinha
 
 // desenharMapaGrande(canvas): desenha o mapa (devolve false se o lugar não tem mapa);
-// aoPedirVoltar(): abre a pergunta de voltar ao HUB
+// aoPedirVoltar(): abre a pergunta de voltar à tela de início
 export function criarBarraDoMenu({ desenharMapaGrande, aoPedirVoltar }) {
   const barra = document.getElementById('barraDoMenu');
   const alca = document.getElementById('alcaDaBarraDoMenu');

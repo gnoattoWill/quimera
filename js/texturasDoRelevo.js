@@ -177,9 +177,9 @@ export function criarTexturaDoSvg(svg, repete, largura = TAMANHO_DA_TEXTURA, alt
   return textura;
 }
 
-// Textura do chão só para quem precisa de uma própria (o HUB repete diferente dos mapas).
+// Textura do chão só para quem precisa de uma própria (repetição diferente dos mapas).
 // Não use .clone() da textura guardada: quando o desenho termina de carregar, só a original é
-// avisada, e a cópia ficaria branca (era o chão do HUB que só aparecia depois de uma missão).
+// avisada, e a cópia ficaria branca (aconteceu com o chão do antigo HUB).
 export function criarTexturaDoChao() {
   return criarTexturaDoSvg(montarSvgDoChao(), true);
 }

@@ -45,11 +45,10 @@ function desenharArena() {
 // Tipos de mob da arena, alternados na roda
 const TIPOS_DOS_MOBS_DA_ARENA = ['seriema', 'sapoSaltador', 'tatu', 'sapoDeBolhas']; // o gavião saiu na versão 0.20.72 (decisão do dono)
 
-// Pontos: o jogador no meio (um pouco ao sul, olhando para o norte), os chefes ao norte (no mesmo
-// lugar: só um aparece por fase) e os mobs numa roda em volta (todos ficam guardados até as ondas)
+// Pontos: o jogador no meio (um pouco ao sul, olhando para o norte), o chefe ao norte e os mobs numa roda em volta (todos ficam guardados até as ondas)
 function marcarPontos(tiposDosMobs) {
   const meio = TAMANHO_DA_ARENA / 2;
-  const pontos = [['inicio', meio, meio + 3], ['capelobo', meio, meio - 8], ['mula', meio, meio - 8]];
+  const pontos = [['inicio', meio, meio + 3], ['capelobo', meio, meio - 8]];
   const quantidade = QUANTIDADE_DE_MOBS_NA_ARENA;
   for (let i = 0; i < quantidade; i++) {
     const angulo = (i / quantidade) * Math.PI * 2;

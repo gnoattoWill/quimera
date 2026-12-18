@@ -92,7 +92,16 @@
   - Resultado na luta do Capelobo: de ~400 para ~160–220 pedidos de desenho por quadro (cada peça separada é um pedido, e no celular eles pesam mais que os triângulos).
   - **Contador de FPS** mostra a média e o mínimo do último segundo: "60 FPS (mín 42)". Média boa com mínimo baixo = travadas; os dois baixos = peso constante.
 
-## 3. Tela inicial e saves
+## 3. Tela de início (versão 1.0.3, decisão do dono)
+- Pedido do dono: "Remova hub e criação de personagem. Faça uma tela de bloqueio com zoom no macaquinho; quando toca, dá zoom out e já começa a contagem pra primeira onda".
+- O jogo **abre direto na arena do Capelobo**, na **tela de início**: a câmera fica **perto e de frente para o macaquinho** (ele respira e olha em volta), com **"QUIMERA"** grande em cima e **"Toque para começar"** piscando embaixo. Sem HUD, joystick nem menu.
+- **Tocar em qualquer lugar:** a câmera **se afasta devagar** até o enquadramento normal da fase, o HUD e a barrinha do menu aparecem e a **contagem da primeira onda já começa** ("Onda 1 em 3"). Não há mais a chegada com a harpia.
+- **Fim da fase:** vencer (contagem de 15 s "Voltando ao início em…" ou o botão **Voltar ao início**), **desmaiar** (decisão do dono: "Volta à tela de bloqueio") ou desistir pela barrinha do menu (**Voltar ao início**, com a pergunta "Desistir e voltar ao início?") **volta à tela de início**, com a fase do zero. Um novo toque recomeça.
+- **Um save só** (decisão do dono): guarda sozinho o tempo jogado, a fase vencida e os tutoriais vistos (ver 15). Sem tanques, sem escolher save e sem apagar save.
+- Código: `mostrarTelaDeInicio`, `atualizarTelaDeInicio` e `comecarFase` em `js/telaDeMissao.js`; câmera `enquadrarRostoDoJogador` em `js/camera.js`; `#telaDeBloqueio` em `index.html`.
+
+### 3.0 Tanques, saves e despertar — SAIU na versão 1.0.3
+(Histórico: como era até a versão 1.0.2.)
 - O jogo abre **no acampamento (HUB)**, olhando os **3 tanques cilíndricos de vidro** da tenda-laboratório. Não existe uma tela de menu separada: escolher o save e jogar acontecem no mesmo lugar, e a câmera desliza entre um e outro sem cortes. Os tanques são cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
 - **Tanque vazio:** desde a versão 1.0.2 (pedido do dono: "Remova customização de personagem"; decisão do dono: "nem nome") **tocar acorda o macaquinho na hora**, com o nome **"Filho"**, sem nenhuma tela no meio. A tela dos tanques diz "Toque para acordar um macaquinho".
 - **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
@@ -102,7 +111,7 @@
 - **Apagar save:** botão **"Apagar save"** na tela, visível só quando o tanque em foco tem save. Pede confirmação antes de apagar.
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
-### 3.1 HUB em lugares
+### 3.1 HUB em lugares — SAIU na versão 1.0.3 (o jogo não tem mais HUB)
 - **Versão 1.0.1 (decisão do dono):** o HUB tem só **2 lugares**: a **Tenda-laboratório** (os 3 tanques, sem NPC) e o **Poleiro da harpia** (Quadro de missões). O lugar **Ferreiro e Cozinheiro** (barraca, forja, churrasqueira), o **Baú de armas**, a **barra de efeitos** "Próxima missão" e a **dica do lugar vazio** saíram. O texto abaixo ficou como registro.
 - **Acampamento nômade** (versão 0.19.14, decisão do dono): o HUB é um acampamento com chão de terra e uma **fogueira no meio**. **Céu de amanhecer** (versão 0.19.16, decisão do dono; um tom mais morno na 0.19.17): azul puxado para o lilás em cima, rosa e pêssego no horizonte, sol nascendo atrás de serras azuladas e nuvens fofas com a barriga rosada (`js/ceu.js`, o mesmo tipo de skybox do Cerrado). A neblina tem a cor do horizonte e a luz é a do sol baixo, rosada. **Tendas de fundo** (versão 0.19.16): um anel de ~46 tendas desenhadas (billboards em SVG: cônica com a porta acesa, de cumeeira, iurta com fumaça e pavilhão de 2 pontas, em tamanhos e tons variados) entre 12,5 e 21 m do centro, atrás dos lugares, deixa o acampamento cheio; as mais longe somem na neblina. As barracas do **Ferreiro** e do **Cozinheiro** são **1,35x maiores** (versão 0.19.18, decisão do dono), e a do Cozinheiro tem uma **churrasqueira** (desde a 0.20.55, decisão do dono; a mesa com cadeiras saiu). Cada NPC tem a **sua barraca** de lona e couro (varas de madeira, toldo na frente, bandeirolas, flâmula no alto, tapete), com um toque steampunk (forja a vapor, lampiões de latão). Entre os lugares ficam **barraquinhas cônicas, varais com panos e barris** de enfeite.
 - O HUB é dividido em **3 lugares**, dispostos em **círculo** em volta da fogueira, nesta ordem (arrastando para a direita): **Tenda-laboratório**, **Poleiro da harpia** e **Ferreiro e Cozinheiro** (versão 0.20.62, decisão do dono: os dois juntos no mesmo lugar, o Ferreiro à esquerda e o Cozinheiro à direita; antes eram 2 barracas separadas). Do último volta ao primeiro. O Portão foi removido (decisão do dono).
@@ -191,7 +200,8 @@
 - **Cabeça** bem maior que a do personagem antigo (escala 0,92 em vez de 0,74), com **máscara clara em forma de coração** em volta dos olhos, **focinho claro saltado** (narinas e boca desenhadas nele) e um **topete de 3 pontas**. **Orelhas redondas e grandes** dos lados, abertas para a frente (parte de dentro clara; vista de trás, marrom com borda preta).
 - **Mãos 35% maiores** e **pés 30% maiores**.
 - **Rabo**: 7 pedaços em corrente saindo de trás do quadril, curvando para cima e enrolando na ponta. **Balança** sempre (uma onda da base até a ponta) e mais forte e rápido andando (`balancarRabo` em `js/animacaoDoPersonagem.js`).
-- As juntas têm os mesmos nomes do personagem antigo, então todas as animações e o bicho capturado continuam iguais. ~450 triângulos. Código: `js/personagem.js`. Visualizador: `index.html?visualizar=personagem`.
+- **Versão 1.0.3 (pedido do dono):** **tronco retangular** (caixa de 4 lados) e **mais baixo** (0,24 m, era 0,38), bacia também em caixa; **pés retangulares** (sola em caixa) e **60% maiores**; **mãos 70% maiores**; **braços sem ombro** (saem direto dos cantos de cima do tronco; a junta continua se chamando ombro para as animações); **olhos maiores e mais separados** (máscara maior); **orelhas maiores** (raio 0,16, era 0,12). A cabeça desceu junto com o tronco.
+- As juntas têm os mesmos nomes do personagem antigo, então todas as animações e o bicho capturado continuam iguais. ~415 triângulos. Código: `js/personagem.js`. Visualizador: `index.html?visualizar=personagem`.
 
 ## 5. Controles
 - **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte. Nas missões a câmera fica atrás e acima do personagem; no HUB ela fica perto da fogueira olhando para o lugar atual (ver 3.1). **No HUB a curva é redonda** (versão 0.19.18, decisão do dono): o chão é plano até 5 m da fogueira e depois desce igual para todos os lados, então, girando a câmera entre os lugares, o horizonte não se mexe nem entorta. A fogueira fica meio afundada para não tapar a parte de baixo da tela.
@@ -207,7 +217,7 @@
 - Quando o segundo dedo encosta, o joystick some e o personagem para. O joystick só volta depois que todos os dedos saírem da tela.
 - A neblina acompanha o zoom, para o cenário em volta do jogador ficar igualmente visível.
 
-### 5.1 Gestos no HUB
+### 5.1 Gestos no HUB — SAIU na versão 1.0.3
 | Gesto | Ação |
 |---|---|
 | Arrastar para os lados | a câmera gira junto com o dedo (esquerda = vira para a esquerda); ao soltar, para no lugar mais perto |
@@ -277,6 +287,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - Quando o segundo dedo encosta, o gesto do primeiro é cancelado. O dedo que sobrar só volta a funcionar depois que todos saírem da tela.
 
 ### 5.4 Tutorial
+- **Versão 1.0.3:** o tutorial **O acampamento** saiu com o HUB. **Começar uma missão** virou **Começar a fase** ("Seu objetivo fica à esquerda, embaixo da vida" → "Vença as ondas e o chefe") e **Terminar uma missão** virou **Vencer a fase** ("Fase vencida! Toque em Voltar ao início"). Nenhum tutorial aparece na tela de início: eles começam depois do toque.
 - **Tutoriais** em `js/tutoriais.js` (de volta na versão 0.20.6; na 0.19.7 tinham saído).
   - **Só para saves novos**: os saves antigos já começam pulando (save versão 13).
   - **Todos são a pílula de ação** (versão 0.20.36, decisão do dono: todos consistentes; o pop-up com OK só ficou para rever em Configurações). A pílula fica no alto, **não para o jogo** e não tem OK: só a frase do que fazer e as bolinhas da contagem (●●○), desde a 0.20.32.
@@ -311,6 +322,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Ferreiro | "Toque no Ferreiro" → "Toque em Armas novas ou Melhorias" → "Escolha a arma e toque em Forjar ou Melhorar" (1 cada) |
 
 ## 6. HUD
+- **Versão 1.0.3:** a barrinha do menu tem **Mapa · Configurações · Voltar ao início**. Na tela de início o HUD fica escondido.
 - **Versão 1.0.1 (decisão do dono):** sem itens. A barrinha do menu tem só **Mapa · Configurações · Voltar ao HUB** (o Inventário saiu), a barra de vida não tem mais o pedaço laranja da comida e o ícone 👟 dos efeitos saiu.
 - **Barra de vida de volta** (versão 0.20.64, decisão do dono: "volte com um sistema de vida mais balanceado"): a barra do topo (com o nome em cima, o "vida / máxima", o pedaço laranja da comida e o **rastro vermelho** da 0.20.62), os **números do dano** subindo de quem apanha e as **barrinhas de vida em cima dos mobs e chefes** voltaram. Os pontos de vida da 0.20.63 saíram. Números em 9.0.1.
 - (Só na 0.20.63) **Pontos de vida** (versão 0.20.63, decisão do dono; no lugar da barra de vida): no topo da tela, com o **nome do personagem em cima**, **9 quadradinhos vermelhos** com traço preto, mais **1 laranja para cada ingrediente de vida** do espeto (gastos primeiro). **Cada acerto que o personagem leva apaga 1**, qualquer que seja o ataque (mob, chefe, onda de choque, fogo, armadilha); com os 9 apagados ele desmaia. O ponto perdido pisca branco e vermelho e fica escuro; com 3 ou menos, os que sobram pulsam. Saíram o número "x / y" e o rastro vermelho.
@@ -332,7 +344,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - **Pontos de vida dos inimigos** (versão 0.20.63, decisão do dono; de 0.20.62 era uma barrinha): **todo mob tem 9** quadradinhos laranjas numa fileira **em cima da cabeça**, e **todo chefe tem 30**, em **3 fileiras de 10**. Aparecem **depois do primeiro golpe** e somem quando ele morre ou sai da tela; o ponto perdido pisca e fica escuro.
 - **Contagem regressiva** no fim da missão (ver 8).
 
-## 7. NPCs do HUB
+## 7. NPCs do HUB — SAIU na versão 1.0.3 (com o HUB, o Quadro de missões e a harpia)
 - **Versão 1.0.1 (decisão do dono):** sobrou **um NPC só, o Quadro de missões** (objeto, no Poleiro da harpia). O **Ferreiro**, o **Cozinheiro** e o **Baú de armas** saíram, junto com a conversa, a grade de itens, o espeto e o visualizador de animações dos NPCs (`?visualizar=animacoes`, `js/telaDasAnimacoes.js`). `js/npcs.js` só monta o Quadro; `js/menuDoNpc.js` só mostra os cartões das fases. As miniaturas dos chefes nos cartões ficam em `js/miniaturasDosChefes.js` (antes `miniaturasDosItens.js`). O texto abaixo ficou como registro.
 O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre NPCs, um em cada lugar do HUB (ver 3.1). A Costureira, o Armário de braços e o **Contador de histórias** foram removidos (decisão do dono): o Ferreiro forja e melhora, e o **Baú de armas** equipa. Hoje são **4 NPCs** (2 deles são objetos):
 
@@ -363,7 +375,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - Visualizador: `index.html?visualizar=ferreiro` (ou `cozinheiro`, `quadroDeMissoes`, `bauDeArmas`).
   - **Animações dos NPCs:** `index.html?visualizar=animacoes` mostra um NPC por vez, com botões **‹ NPC / NPC ›**, **Girar**, **Frente** e as animações **Parado**, **Falar**, **Martelar** e **Mexer** (deslizar para os lados também troca de NPC). Código: `js/telaDasAnimacoes.js`.
 
-### 7.1 Cutscenes rápidas
+### 7.1 Cutscenes rápidas — SAIU na versão 1.0.3
 - **Versão 1.0.1:** só sobraram as cenas da **harpia** (levando e trazendo). Comer o espeto e forjar arma saíram.
 - Cada interação importante tem uma **cutscene curta (~2 s)**, sem faixas pretas (decisão do dono). **Um toque na tela pula** para o fim (decisão do dono). Código: `js/cutscenes.js`.
 - **Comer o espeto** (3,9 s; versão 0.20.55, refeita na 0.20.56 e na 0.20.57, decisões do dono): sempre em **terceira pessoa**. A câmera sai de trás da mão e **gira para a frente do personagem**, que se vira um pouco para ela (o Cozinheiro fica fora do quadro). Ele põe o espeto **deitado na frente da boca** e **puxa rápido** para o lado: cada pedaço some quando passa pela boca, e ele come tudo de uma vez. Mastiga, e aparece "Nham!" com os efeitos embaixo. **Sem emojis** (versão 0.20.3): os efeitos vêm em palavras ("Vida +30   Velocidade +20%"). Depois a câmera vira de **perfil**, da cintura para cima, e os dois fazem um **toca aqui esticado**: ficam **afastados** (1,2 m), giram o corpo de lado e erguem o braço direito até as **mãos** se encontrarem no meio, palma com palma, na altura do rosto (clarão e tremor). Versão 0.20.61 (decisão do dono): antes batiam nos antebraços. No fim, a câmera volta deslizando para o lugar de sempre e o personagem **volta andando** ao meio do lugar (versão 0.20.57; antes ele pulava de uma vez).
@@ -417,6 +429,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - As missões ficam em `js/missoes.js`.
 
 ### 8.2 Modo Arcade (versão 0.20.58, decisão do dono)
+- **Versão 1.0.3 (decisão do dono: "Só o Capelobo"):** o jogo tem **uma fase só, a do Capelobo**, que começa na tela de início (3). A fase da Mula-sem-cabeça, o Quadro de missões e o desbloqueio de fases saíram. A primeira onda vem **3 s depois do toque** na tela de início. Vencer ou desmaiar volta à tela de início. O que está abaixo sobre Quadro, harpia, HUB e Mula ficou só como histórico.
 - **Obstáculos na arena (versão 0.20.68, decisão do dono: para o tatu ricochetear):** **4 blocos de rocha de 2 × 2 m e 2 m de altura**, nas diagonais, a uns 4 a 5 m do meio, fora do caminho do início (sul) até os chefes (norte). São paredão (ninguém passa andando; dá para escalar): o tatu e a Mula rolando **quicam** neles, as bolhas estouram. `js/mapaDaArena.js` (`ehObstaculo`).
 - **Versão 0.20.65 (decisão do dono):** as fases da **Seriema gigante** e do **Cachorro-do-mato gigante** saíram (os chefes gigantes saíram do jogo). Ficaram **2 fases: 1. Capelobo, 2. Mula-sem-cabeça**, as duas na **mesma arena**, agora com o **visual neutro de pedra e terra** (13). Os dois chefes moram na arena (ao norte); só o da fase aparece. As ondas **misturam todos os mobs**: seriema, gavião, sapo saltador, sapo de bolhas e tatu (2 de cada guardados na arena). O cartão mostra "3 ondas e o chefe" no lugar do bioma. O chefe derrotado solta **carne crua** (as partes de chefe saíram, ver 10).
 - **Lista no Quadro:** uma fase por chefe, um cartão por fase (miniatura 3D do chefe, nome e bioma), da mais fácil para a mais difícil, e **Sair** embaixo:
@@ -943,7 +956,7 @@ Estados base:
 - **Derrotado:** cai de lado, aparece **"CAPELOBO DERROTADO!"** e o corpo fica no chão com as partes, que saem **uma por golpe no corpo** (versão 0.20.6) e vão para a coleta (com a mostra do item, ver 10.0): **1 Garra do Capelobo** sempre, outra com 50% de chance e **+1 por parte quebrada** (até 4). As partes vão para o inventário ao voltar ao HUB.
 
 
-## 12.3 Mula-sem-cabeça (segundo chefe, Caatinga, versão 0.20.1)
+## 12.3 Mula-sem-cabeça (segundo chefe, Caatinga, versão 0.20.1) — SAIU na versão 1.0.3 (decisão do dono: só o Capelobo)
 - **Visual:** mula escura de quatro patas (~1,9 m nas costas, ~3 m até a ponta do fogo) com uma **carapaça de tatu-bola** nas costas (6 faixas de placas em dois tons), **labareda no lugar da cabeça** (três camadas de fogo, do laranja ao quase branco, tremendo sem parar) saindo de uma **coleira de latão** no toco do pescoço, **ferraduras em brasa** nos cascos e o **rabo com a ponta em fogo**. ~1800 triângulos (`js/mula.js`). Visualizador: `index.html?visualizar=mula` (o botão de expressão troca as poses).
 - **Mesma IA do Capelobo** (12.1: escolha pela posição, fúria, cansaço, partes e manca), com a ficha dela em `js/chefeMula.js` [PROPOSTA nos valores]:
   - **vida 3600** (versão 0.20.15, o dobro; antes 1800); anda a 1,4 m/s e corre a 3,2 m/s (o jogador corre a 5,5); vê o jogador a 10 m;
@@ -1217,6 +1230,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Mapas e biomas novos depois da saída do Cerrado e da Caatinga (versão 0.20.65).
 
 ## 15. Save (dados mínimos)
+- **Save versão 21** (versão 1.0.3, decisão do dono: "Um save só"): os 3 tanques viram **um save só** (`{ versao: 21, personagem }`); fica o primeiro tanque que tinha personagem (o tanque 1, se tiver). Sem save, o jogo cria um sozinho ao abrir. Guarda: nome ("Filho"), tempo jogado, missões completas (a fase do Capelobo), tutoriais e a arma escondida.
 - **Save versão 20** (versão 1.0.2): apaga a `aparencia` (não há mais personalização). Hoje o save guarda: nome ("Filho"), tempo jogado, missões completas, tutoriais e a arma escondida.
 - **Save versão 19** (versão 1.0.1): apaga do save `inventario`, `efeitosDaProximaMissao` e `npcsLiberados` (e os nomes antigos `itens` e `mochila`). Hoje o save guarda: nome, aparência, tempo jogado, missões completas, tutoriais e a arma (o Espadão, usado por dentro no combo da seriema).
 - Nome do personagem e aparência
