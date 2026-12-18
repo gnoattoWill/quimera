@@ -12,10 +12,10 @@
 // O texto do balão aparece letra por letra; enquanto aparece, o NPC "fala" (gesticula).
 // Comer o espeto toca uma cutscene (cutscenes.js, pela tela do HUB).
 
-import { obterSaveAtual, cozinharPrato, contarIngredientes, excluirItemDoInventario } from './save.js';
+import { obterSaveAtual, lerRecordeDoLabirinto, cozinharPrato, contarIngredientes, excluirItemDoInventario } from './save.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos, descreverEfeitosEmPalavras } from './itens.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, EXPLORACOES, ARCADES, escreverEstrelas, estaLiberada, estaLiberadoNoArcade } from './missoes.js';
+import { DIFICULDADES, EXPLORACOES, ARCADES, LABIRINTO, escreverEstrelas, estaLiberada, estaLiberadoNoArcade } from './missoes.js';
 import { registrarAcaoDoTutorial } from './tutoriais.js';
 
 const LETRAS_POR_SEGUNDO = 38;
@@ -39,7 +39,7 @@ const DADOS_DOS_NPCS = {
     opcoes: [{ id: 'cozinhar', nome: 'Montar espeto' }],
     saudacoes: ['Chegou na hora! A brasa está no ponto.', 'Saco vazio não para em pé. Bora de espetinho antes de sair?'],
     conversas: [
-      'Carne dá sustância: um ponto de vida a mais para aguentar pancada!',
+      'Carne dá sustância: mais vida para aguentar pancada!',
       'Erva de agilidade deixa as pernas leves. Corre que é uma beleza!',
       'Cabem só ' + LIMITE_DE_INGREDIENTES + ' pedaços no espeto. Escolha bem!',
     ],
@@ -380,10 +380,13 @@ export function criarMenuDoNpc({
       const estaTrancada = !estaLiberadoNoArcade(indice, missoesCompletas);
       return criarCartaoDaMissao(fase, { estrelas: 0, bioma: fase.bioma }, missoesCompletas.includes(fase.id), estaTrancada);
     });
+    // Labirinto (versão 0.20.64, pedido do dono): embaixo das fases, sempre liberado, com o recorde
+    const recorde = lerRecordeDoLabirinto();
+    botoes.push(criarCartaoDaMissao(LABIRINTO, { estrelas: 0, bioma: recorde > 0 ? 'Recorde: andar ' + recorde : 'Desça o mais fundo que puder' }, false));
     // O quadro abre direto aqui: o último botão fecha o menu
     botoes.push(dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu));
     listaDoNpc.replaceChildren(...botoes);
-    falar('Arcade: 3 ondas de inimigos e o chefe. Vença uma fase para liberar a próxima.');
+    falar('Arcade: 3 ondas de inimigos e o chefe. Vença uma fase para liberar a próxima. Ou entre no Labirinto e desça andar por andar!');
   }
 
   // Botões antigos do quadro (escondidos desde a versão 0.20.58): Missões e Exploração

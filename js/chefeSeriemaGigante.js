@@ -24,7 +24,7 @@ import {
 const REGRAS_DA_SERIEMA_GIGANTE = {
   nome: 'Seriema gigante',
   ehFeminino: true, // "SERIEMA GIGANTE DERROTADA!"
-  vidaMaxima: 1800, // versão 0.20.15: o dobro (antes 900)
+  vidaMaxima: 2300, // versão 0.20.64: uns 25-30 golpes do Espadão (era 1800 ×2)
   raio: 0.9,
   alturaDoNumero: 3.6,
   velocidadeAndando: 1.6,

@@ -28,6 +28,7 @@ import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './con
 import { criarMapaDoCerrado } from './mapaDoCerrado.js';
 import { criarMapaDaCaatinga } from './mapaDaCaatinga.js';
 import { criarArenaDoCerrado, criarArenaDaCaatinga } from './mapaDaArena.js';
+import { criarAndarDoLabirinto, descartarAndarDoLabirinto, ID_DO_LABIRINTO, DISTANCIA_PARA_DESCER } from './labirinto.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { NOMES_DOS_ITENS } from './itens.js';
 import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
@@ -43,7 +44,7 @@ import { criarTocadorDeCutscene, criarCenaDaHarpiaTrazendo } from './cutscenes.j
 import { criarHarpia } from './harpia.js';
 import {
   contarTempoJogado, obterSaveAtual, obterArmasEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta,
-  usarEfeitosDaProximaMissao,
+  usarEfeitosDaProximaMissao, lerRecordeDoLabirinto, registrarAndarDoLabirinto,
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import {
@@ -62,7 +63,7 @@ import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
-  tentarPular, tentarMergulho, ligarEfeitosDosItens,
+  tentarPular, tentarMergulho, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, tentarLancador,
 } from './combate.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
@@ -71,13 +72,14 @@ import { criarSangue } from './sangue.js';
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastroDaArma.js)
 // Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
-// Vida em PONTOS (versão 0.20.63, decisão do dono; no lugar das barras e dos números do dano):
-// o jogador tem 9 quadradinhos no topo (mais os laranjas da comida); cada mob tem 9 e cada chefe
-// 30 (3 fileiras de 10) em cima da cabeça. Cada acerto apaga um.
-const MAXIMO_DE_PONTOS_DO_JOGADOR = 12; // 9 + até 3 ingredientes de vida no espeto
-const PONTOS_POR_FILEIRA_NO_CHEFE = 10;
-const ALTURA_DOS_PONTOS_ACIMA_DO_NUMERO_NO_MOB = 0.45; // metros acima da altura do número (acima das estrelinhas)
-const ALTURA_DOS_PONTOS_ACIMA_DO_NUMERO_NO_CHEFE = 0.6;
+// Vida (versão 0.20.64, decisão do dono: volta a vida em barras, mais equilibrada; na 0.20.63
+// era em pontos): barra do jogador no topo com o rastro vermelho, barrinha em cima de cada mob e
+// chefe, e o número do dano de cada golpe subindo e sumindo.
+const QUANTIDADE_DE_NUMEROS_DE_DANO = 8; // reaproveitados em roda (vários podem estar subindo)
+const ESPALHAMENTO_DOS_NUMEROS = 36; // px para os lados, para não ficarem um em cima do outro
+const ALTURA_DA_BARRA_ACIMA_DO_NUMERO_NO_MOB = 0.45; // metros acima da altura do número (acima das estrelinhas)
+const ALTURA_DA_BARRA_ACIMA_DO_NUMERO_NO_CHEFE = 0.6;
+const ALTURA_DO_NUMERO_NO_BONECO = 1.7; // metros acima do chão
 const TAMANHO_DA_FUMACA_DO_MOB = 1.2; // mob morto some numa fumaça (versão 0.20.63)
 const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
@@ -118,6 +120,9 @@ const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
 const DURACAO_DO_TOMBO = 0.6;
 const MOMENTO_DE_ESCURECER = 0.9;
 const MOMENTO_DE_IR_PARA_O_TANQUE = 3.0;
+// Labirinto (versão 0.20.64): descendo a escada, a tela escurece (1,2 s no CSS) e o andar novo
+// é montado com ela preta
+const MOMENTO_DE_TROCAR_DE_ANDAR = 1.3; // segundos
 
 // aoVoltar(): volta ao HUB guardando a coleta. aoDesmaiar(): volta ao tanque, sem a coleta.
 // De onde a harpia chega no começo da missão: do céu à frente e à direita (a câmera olha para -z)
@@ -146,22 +151,28 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
-  // Pontos de vida do jogador (versão 0.20.63): quadradinhos criados uma vez; só os da vida
-  // máxima da missão aparecem (os depois do 9º são os da comida, laranjas)
-  const caixaDosPontosDaVida = document.getElementById('pontosDaVida');
-  const pontosDaVida = [];
-  for (let i = 0; i < MAXIMO_DE_PONTOS_DO_JOGADOR; i++) {
-    const ponto = document.createElement('div');
-    ponto.className = 'pontoDeVida';
-    caixaDosPontosDaVida.append(ponto);
-    pontosDaVida.push(ponto);
+  const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
+  const preenchimentoDaComida = document.getElementById('preenchimentoDaComida');
+  const textoDaVida = document.getElementById('textoDaVida');
+  // Rastro vermelho da barra de vida (versão 0.20.62): fica atrás do verde e desce atrasado
+  // (transição do CSS), mostrando o pedaço que acabou de perder
+  const rastroDaVida = document.getElementById('rastroDaVida');
+  // Números do dano (mostrarNumeroDeDano): criados uma vez, reaproveitados em roda
+  const camadaDosNumerosDeDano = document.getElementById('numerosDeDano');
+  const numerosDeDano = [];
+  for (let i = 0; i < QUANTIDADE_DE_NUMEROS_DE_DANO; i++) {
+    const elemento = document.createElement('div');
+    elemento.className = 'numeroDeDano';
+    elemento.hidden = true;
+    elemento.addEventListener('animationend', () => { elemento.hidden = true; });
+    camadaDosNumerosDeDano.append(elemento);
+    numerosDeDano.push(elemento);
   }
-  let vidaMostrada = -1; // para mexer nos quadradinhos só quando a vida muda
-  let vidaMaximaMostrada = -1;
+  let indiceDoProximoNumeroDeDano = 0;
   const pontoNaTela = new Vector3();
-  // Pontos de vida dos inimigos: um grupo por mob e por chefe, criados quando o mapa é montado
-  // (criarPontosDoInimigo), guardados no próprio mapa (mapa.pontosDosInimigos)
-  const camadaDosPontosDosInimigos = document.getElementById('pontosDosInimigos');
+  // Barras de vida dos inimigos (versão 0.20.62): uma por mob e por chefe, criadas quando o
+  // mapa é montado (criarBarraDoInimigo), guardadas no próprio mapa (mapa.barrasDosInimigos)
+  const camadaDasBarrasDosInimigos = document.getElementById('barrasDosInimigos');
   // Voltar ao HUB: a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
@@ -194,7 +205,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       return lugarTemMapa;
     },
     aoPedirVoltar: () => {
-      if (estaAtiva && tempoDesmaiado < 0) confirmacaoDeVoltar.hidden = false;
+      if (estaAtiva && tempoDesmaiado < 0 && tempoDaDescida < 0) confirmacaoDeVoltar.hidden = false;
     },
   });
   // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
@@ -222,6 +233,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let mortosNaOnda = 0;
   let chefeDoArcade = null; // o chefe da fase, escondido até as ondas acabarem
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
+  // Labirinto (versão 0.20.64, GDD 8.3): o andar atual e a descida da escada (-1 = parado)
+  let andarDoLabirinto = 1;
+  let tempoDaDescida = -1;
   const lugarDoMobDaOnda = { x: 0, z: 0, y: 0 };
   // Ações para os tutoriais (verificarAcoesDoTutorial): como estava no quadro anterior
   let golpeDoQuadroAnterior = null;
@@ -277,57 +291,71 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return Math.atan2(camera.position.x - jogador.modelo.position.x, camera.position.z - jogador.modelo.position.z);
   }
 
-  // Monta (ou reaproveita) o mapa pedido e liga tudo nele
-  function prepararMapa(idDoMapa) {
-    if (!mapasCriados[idDoMapa]) {
-      const novoMapa = CRIADORES_DOS_MAPAS[idDoMapa]();
-      for (const mob of novoMapa.mobsDoMapa.mobs) {
-        mob.aoLevarGolpe = () => espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
-        // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça e a carne vai
-        // direto para a coleta (sem a animação de mostrar, para não parar a luta).
-        // A caçada conta só os mobs do tipo pedido (idDaMiniatura da missão: 'seriema'...)
-        mob.aoMorrer = (mobQueMorreu, itens) => {
-          registrarAcaoDoTutorial('derrotarMob');
-          nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
-          for (const tipo of itens) {
-            coleta[tipo] = (coleta[tipo] || 0) + 1;
-            if (missao.tipo === 'coleta' && tipo === missao.item) avancarMissao();
-          }
-          if (missao.tipo === 'cacada' && mob.idDoTipo === missao.idDaMiniatura) avancarMissao();
-          if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
-        };
-      }
-      // Pontos de coleta: o material vai direto para a coleta (com a animação de mostrar)
-      for (const ponto of novoMapa.pontosDeColeta.pontos) {
-        ponto.aoSoltarMaterial = (tipos) => { registrarAcaoDoTutorial('coletar'); entregarItens(tipos); };
-      }
-      // Árvore derrubada: tremidinha e, se o jogador estava escalando ela, ele cai
-      if (novoMapa.arvoresDoMapa) {
-        novoMapa.arvoresDoMapa.aoDerrubar = (arvore) => {
-          tremerCamera(0.12);
-          const posicao = jogador.modelo.position;
-          if (Math.abs(posicao.x - arvore.x) < 1.1 && Math.abs(posicao.z - arvore.z) < 1.1) largarDaParede(jogador, combate);
-        };
-      }
-      // Chefes do mapa (o do bioma e o gigante do mob): sangue e aviso de vitória
-      for (const chefe of Object.values(novoMapa.chefes || {})) {
-        chefe.aoLevarGolpe = () => espirrarSangue(chefe, chefe.alturaDoNumero);
-        chefe.aoSerDerrotado = () => {
-          avisoDeVitoria.textContent = chefe.nome.toUpperCase() + (chefe.ehFeminino ? ' DERROTADA!' : ' DERROTADO!');
-          avisoDeVitoria.hidden = false;
-          tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
-          if (missao.tipo === 'chefe' || missao.tipo === 'arcade') avancarMissao(false);
-        };
-        // Corpo no chão: cada golpe solta um item (corpos.js)
-        chefe.corpo.aoSoltarItens = (tipos) => { registrarAcaoDoTutorial('baterNoCorpo'); entregarItens(tipos); };
-      }
-      // Pontos de vida em cima de cada mob e chefe (versão 0.20.63)
-      novoMapa.pontosDosInimigos = [
-        ...novoMapa.mobsDoMapa.mobs.map((mob) => criarPontosDoInimigo(mob, false)),
-        ...Object.values(novoMapa.chefes || {}).map((chefe) => criarPontosDoInimigo(chefe, true)),
-      ];
-      mapasCriados[idDoMapa] = novoMapa;
+  // Liga os avisos do mapa recém-criado (golpes, mortes, coleta, chefes) e cria as barras de vida
+  function ligarMapaNovo(novoMapa) {
+    for (const boneco of novoMapa.bonecos) {
+      boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(boneco, ALTURA_DO_NUMERO_NO_BONECO, dano);
     }
+    for (const mob of novoMapa.mobsDoMapa.mobs) {
+      mob.aoLevarGolpe = (dano) => {
+        mostrarNumeroDeDano(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB, dano);
+        espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
+      };
+      // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça e a carne vai
+      // direto para a coleta (sem a animação de mostrar, para não parar a luta).
+      // A caçada conta só os mobs do tipo pedido (idDaMiniatura da missão: 'seriema'...)
+      mob.aoMorrer = (mobQueMorreu, itens) => {
+        registrarAcaoDoTutorial('derrotarMob');
+        nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
+        for (const tipo of itens) {
+          coleta[tipo] = (coleta[tipo] || 0) + 1;
+          if (missao.tipo === 'coleta' && tipo === missao.item) avancarMissao();
+        }
+        if (missao.tipo === 'cacada' && mob.idDoTipo === missao.idDaMiniatura) avancarMissao();
+        if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
+      };
+    }
+    // Pontos de coleta: o material vai direto para a coleta (com a animação de mostrar)
+    for (const ponto of novoMapa.pontosDeColeta.pontos) {
+      ponto.aoSoltarMaterial = (tipos) => { registrarAcaoDoTutorial('coletar'); entregarItens(tipos); };
+    }
+    // Árvore derrubada: tremidinha e, se o jogador estava escalando ela, ele cai
+    if (novoMapa.arvoresDoMapa) {
+      novoMapa.arvoresDoMapa.aoDerrubar = (arvore) => {
+        tremerCamera(0.12);
+        const posicao = jogador.modelo.position;
+        if (Math.abs(posicao.x - arvore.x) < 1.1 && Math.abs(posicao.z - arvore.z) < 1.1) largarDaParede(jogador, combate);
+      };
+    }
+    // Chefes do mapa (o do bioma e o gigante do mob): sangue e aviso de vitória
+    for (const chefe of Object.values(novoMapa.chefes || {})) {
+      chefe.aoLevarGolpe = (dano) => {
+        mostrarNumeroDeDano(chefe, chefe.alturaDoNumero, dano);
+        espirrarSangue(chefe, chefe.alturaDoNumero);
+      };
+      chefe.aoSerDerrotado = () => {
+        avisoDeVitoria.textContent = chefe.nome.toUpperCase() + (chefe.ehFeminino ? ' DERROTADA!' : ' DERROTADO!');
+        avisoDeVitoria.hidden = false;
+        tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
+        if (missao.tipo === 'chefe' || missao.tipo === 'arcade') avancarMissao(false);
+      };
+      // Corpo no chão: cada golpe solta um item (corpos.js)
+      chefe.corpo.aoSoltarItens = (tipos) => { registrarAcaoDoTutorial('baterNoCorpo'); entregarItens(tipos); };
+    }
+    // Barras de vida em cima de cada mob e chefe (versão 0.20.62; de volta na 0.20.64)
+    novoMapa.barrasDosInimigos = [
+      ...novoMapa.mobsDoMapa.mobs.map((mob) => criarBarraDoInimigo(mob, false)),
+      ...Object.values(novoMapa.chefes || {}).map((chefe) => criarBarraDoInimigo(chefe, true)),
+    ];
+    return novoMapa;
+  }
+
+  // Monta (ou reaproveita) o mapa pedido e liga tudo nele. O labirinto é montado de novo a cada
+  // andar (andarDoLabirinto) e o andar de antes é jogado fora.
+  function prepararMapa(idDoMapa) {
+    const andarAntigoDoLabirinto = idDoMapa === ID_DO_LABIRINTO ? mapasCriados[idDoMapa] : null;
+    if (idDoMapa === ID_DO_LABIRINTO) mapasCriados[idDoMapa] = ligarMapaNovo(criarAndarDoLabirinto(andarDoLabirinto));
+    else if (!mapasCriados[idDoMapa]) mapasCriados[idDoMapa] = ligarMapaNovo(CRIADORES_DOS_MAPAS[idDoMapa]());
     if (mapa) mapa.cena.remove(jogador.modelo);
     mapa = mapasCriados[idDoMapa];
     definirTerreno(mapa.terreno || null); // chão com altura (mapa do Cerrado) ou plano
@@ -373,12 +401,83 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     estadoDoMinimapa.pontosDeColeta = mapa.pontosDeColeta.pontos;
     estadoDoMinimapa.chefes = chefesAtivos;
     estadoDoMinimapa.corpos = corpos;
+    estadoDoMinimapa.escada = mapa.escada || null;
+    if (andarAntigoDoLabirinto) jogarForaAndarDoLabirinto(andarAntigoDoLabirinto);
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
       window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, entregarItens, mostrarArma: (tipo) => mostraDeItem.comecarComArma(jogador, mapa.cena, tipo, OPCOES_DOS_MAPAS, tipo), lerProgresso: () => progressoDaMissao, lerChefes: () => chefesAtivos };
     }
   }
+  // Andar do labirinto que ficou para trás: some com as barras de vida dele e libera a memória
+  function jogarForaAndarDoLabirinto(andarAntigo) {
+    for (const barra of andarAntigo.barrasDosInimigos) barra.elemento.remove();
+    descartarAndarDoLabirinto(andarAntigo);
+  }
+
+  // Partículas na cena do mapa atual (entrada na missão e cada andar novo do labirinto)
+  function colocarEfeitosNaCena() {
+    respingosNaAgua.colocarNaCena(mapa.cena);
+    ondasDeImpacto.colocarNaCena(mapa.cena);
+    nuvensDeFumaca.colocarNaCena(mapa.cena);
+    sangue.colocarNaCena(mapa.cena);
+  }
+
+  // Põe o personagem no ponto de início do mapa, de pé, olhando para o norte
+  function colocarJogadorNoInicio() {
+    jogador.modelo.position.set(mapa.posicaoInicial.x, mapa.posicaoInicial.y ?? obterAlturaDoChao(mapa.posicaoInicial.x, mapa.posicaoInicial.z), mapa.posicaoInicial.z);
+    jogador.alturaDoDesmaio = undefined;
+    jogador.anguloDoCorpo = mapa.anguloInicial;
+    jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+    jogador.modelo.rotation.z = 0;
+  }
+
+  // ---------- Labirinto (versão 0.20.64, GDD 8.3) ----------
+
+  // No chão, perto do meio da escada: começa a descer (a tela escurece com o número do andar)
+  function verificarEscada() {
+    if (!mapa.escada || tempoDaDescida >= 0 || tempoDesmaiado >= 0) return;
+    const posicao = jogador.modelo.position;
+    if (estaNoAr(posicao) || jogador.escalada.fase !== null) return; // no ar ou escalando: não desce
+    if (Math.hypot(posicao.x - mapa.escada.x, posicao.z - mapa.escada.z) > DISTANCIA_PARA_DESCER) return;
+    tempoDaDescida = 0;
+    combate.golpe = null;
+    combate.temToqueGuardado = false;
+    escurecerTela('ANDAR ' + (andarDoLabirinto + 1));
+  }
+
+  // Descendo: o jogo espera; com a tela preta, troca o andar e clareia. Devolve true enquanto desce.
+  function atualizarDescida(segundosDoQuadro) {
+    if (tempoDaDescida < 0) return false;
+    tempoDaDescida += segundosDoQuadro;
+    if (tempoDaDescida < MOMENTO_DE_TROCAR_DE_ANDAR) return true;
+    tempoDaDescida = -1;
+    descerParaOProximoAndar();
+    return true;
+  }
+
+  // Monta o andar de baixo e põe o personagem no começo dele. A vida, a coleta e a comida
+  // continuam as mesmas (é a mesma descida).
+  function descerParaOProximoAndar() {
+    andarDoLabirinto += 1;
+    const bateuORecorde = registrarAndarDoLabirinto(andarDoLabirinto);
+    prepararMapa(ID_DO_LABIRINTO);
+    tela.cena = mapa.cena; // principal.js desenha a cena da tela
+    colocarJogadorNoInicio();
+    pararEscalada(jogador, combate);
+    combate.golpe = null;
+    combate.empurrao = null;
+    combate.ataqueAereo = null;
+    combate.alvoDaMira = null;
+    chefeEnquadrado = null;
+    registrosDasPisadas.clear();
+    colocarEfeitosNaCena();
+    pularCameraParaOEnquadramento();
+    mostrarObjetivo();
+    mostrarAvisoGrande('ANDAR ' + andarDoLabirinto + (bateuORecorde && andarDoLabirinto > 2 ? ' — RECORDE!' : ''));
+    clarearTela();
+  }
+
   botaoConfirmarVoltar.addEventListener('click', () => {
     confirmacaoDeVoltar.hidden = true;
     if (estaAtiva && tempoDesmaiado < 0) aoVoltar();
@@ -417,6 +516,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   // Texto do objetivo: "Seriemas 1/3"; no arcade, "Onda 2/3: 1/4" e depois o nome do chefe
   function escreverObjetivo() {
+    if (missao.tipo === 'labirinto') return 'Andar ' + andarDoLabirinto + ' (recorde ' + Math.max(andarDoLabirinto, lerRecordeDoLabirinto()) + ')';
     if (missao.tipo !== 'arcade') return missao.nomeDoAlvo + ' ' + Math.min(progressoDaMissao, missao.quantidade) + '/' + missao.quantidade;
     const quantidadeDeOndas = missao.ondas.length;
     if (indiceDaOnda < 0) return 'Prepare-se!';
@@ -668,98 +768,93 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     else tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO, podeMostrarTutorialDaMissao);
   }
 
-  // Pontos de vida do jogador (versão 0.20.63): vermelhos (os 9 de base), laranjas (os da
-  // comida, gastos primeiro, por isso ficam no fim) e vazios. O que acabou de perder pisca.
-  // Só mexe nos elementos quando a vida muda.
-  function atualizarHud() {
-    const vida = Math.max(0, Math.ceil(combate.vida));
-    if (vida === vidaMostrada && combate.vidaMaxima === vidaMaximaMostrada) return;
-    const vidaDeBase = combate.vidaMaxima - combate.vidaMaximaDaComida;
-    for (let i = 0; i < pontosDaVida.length; i++) {
-      const ponto = pontosDaVida[i];
-      ponto.hidden = i >= combate.vidaMaxima;
-      ponto.classList.toggle('daComida', i >= vidaDeBase);
-      const estaCheio = i < vida;
-      // Perdeu agora: pisca branco e vermelho antes de ficar vazio (animação do CSS)
-      if (!estaCheio && i < vidaMostrada && combate.vidaMaxima === vidaMaximaMostrada) {
-        ponto.classList.remove('acabouDePerder');
-        void ponto.offsetWidth; // recomeça a animação
-        ponto.classList.add('acabouDePerder');
-      }
-      ponto.classList.toggle('vazio', !estaCheio);
-    }
-    caixaDosPontosDaVida.classList.toggle('vidaBaixa', vida <= 3);
-    vidaMostrada = vida;
-    vidaMaximaMostrada = combate.vidaMaxima;
+  function atualizarHud(segundosDoQuadro = 0) {
+    const proporcaoDaVida = combate.vida / combate.vidaMaxima;
+    // Verde: vida de base; laranja logo depois: a vida a mais da comida (versão 0.20.6)
+    preenchimentoDaVida.style.width = medirVidaDeBase(combate) / combate.vidaMaxima * 100 + '%';
+    preenchimentoDaComida.style.width = combate.vidaDaComida / combate.vidaMaxima * 100 + '%';
+    preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
+    textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + combate.vidaMaxima;
+    rastroDaVida.style.width = proporcaoDaVida * 100 + '%';
   }
 
-  // ---------- Pontos de vida dos inimigos (versão 0.20.63, decisão do dono) ----------
+  // ---------- Barras de vida dos inimigos (versão 0.20.62, decisão do dono) ----------
 
-  // Os quadradinhos de um mob (9) ou chefe (30, em fileiras de 10), criados uma vez
-  function criarPontosDoInimigo(alvo, ehChefe) {
+  // Uma barrinha (fundo, rastro vermelho e o verde) para um mob ou chefe, criada uma vez
+  function criarBarraDoInimigo(alvo, ehChefe) {
     const elemento = document.createElement('div');
-    elemento.className = 'pontosDoInimigo' + (ehChefe ? ' doChefe' : '');
+    elemento.className = 'barraDoInimigo' + (ehChefe ? ' doChefe' : '');
     elemento.hidden = true;
-    const vidaMaxima = ehChefe ? alvo.vidaMaxima : alvo.regras.vidaMaxima;
-    if (ehChefe) elemento.style.gridTemplateColumns = 'repeat(' + Math.min(PONTOS_POR_FILEIRA_NO_CHEFE, vidaMaxima) + ', auto)';
-    else elemento.style.gridTemplateColumns = 'repeat(' + vidaMaxima + ', auto)';
-    const pontos = [];
-    for (let i = 0; i < vidaMaxima; i++) {
-      const ponto = document.createElement('div');
-      ponto.className = 'pontoDoInimigo';
-      elemento.append(ponto);
-      pontos.push(ponto);
-    }
-    camadaDosPontosDosInimigos.append(elemento);
+    const rastro = document.createElement('div');
+    rastro.className = 'rastroDoInimigo';
+    const preenchimento = document.createElement('div');
+    preenchimento.className = 'vidaDoInimigo';
+    elemento.append(rastro, preenchimento);
+    camadaDasBarrasDosInimigos.append(elemento);
     const alturaDoNumero = ehChefe ? alvo.alturaDoNumero : alvo.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB;
     return {
-      alvo, elemento, pontos, ehChefe, vidaMaxima,
-      altura: alturaDoNumero + (ehChefe ? ALTURA_DOS_PONTOS_ACIMA_DO_NUMERO_NO_CHEFE : ALTURA_DOS_PONTOS_ACIMA_DO_NUMERO_NO_MOB),
-      vidaMostrada: -1,
+      alvo, elemento, rastro, preenchimento, ehChefe,
+      altura: alturaDoNumero + (ehChefe ? ALTURA_DA_BARRA_ACIMA_DO_NUMERO_NO_CHEFE : ALTURA_DA_BARRA_ACIMA_DO_NUMERO_NO_MOB),
+      proporcaoMostrada: -1,
     };
   }
 
-  function esconderPontosDoInimigo(grupo) {
-    grupo.elemento.hidden = true;
-    grupo.vidaMostrada = -1;
+  function esconderBarraDoInimigo(barra) {
+    barra.elemento.hidden = true;
+    barra.proporcaoMostrada = -1;
   }
 
-  // Aparecem depois do primeiro golpe (vida abaixo da máxima) e somem quando o inimigo morre,
+  // Aparece depois do primeiro golpe (vida abaixo da máxima) e some quando o inimigo morre,
   // some da tela ou fica escondido (mobs guardados do arcade)
-  function atualizarPontosDosInimigos() {
-    for (const grupo of mapa.pontosDosInimigos) {
-      const alvo = grupo.alvo;
-      const estaVivo = grupo.ehChefe ? !alvo.foiDerrotado && chefesAtivos.includes(alvo) : alvo.podeSerAcertado;
-      if (!estaVivo || alvo.vida <= 0 || alvo.vida >= grupo.vidaMaxima || !alvo.modelo.visible || tempoDesmaiado >= 0) {
-        if (!grupo.elemento.hidden) esconderPontosDoInimigo(grupo);
+  function atualizarBarrasDosInimigos() {
+    for (const barra of mapa.barrasDosInimigos) {
+      const alvo = barra.alvo;
+      const vidaMaxima = barra.ehChefe ? alvo.vidaMaxima : alvo.regras.vidaMaxima;
+      const estaVivo = barra.ehChefe ? !alvo.foiDerrotado && chefesAtivos.includes(alvo) : alvo.podeSerAcertado;
+      if (!estaVivo || alvo.vida <= 0 || alvo.vida >= vidaMaxima || !alvo.modelo.visible || tempoDesmaiado >= 0) {
+        if (!barra.elemento.hidden) esconderBarraDoInimigo(barra);
         continue;
       }
-      pontoNaTela.set(alvo.x, alvo.modelo.position.y + grupo.altura, alvo.z).project(camera);
+      pontoNaTela.set(alvo.x, alvo.modelo.position.y + barra.altura, alvo.z).project(camera);
       if (pontoNaTela.z > 1 || Math.abs(pontoNaTela.x) > 1.2 || Math.abs(pontoNaTela.y) > 1.2) {
-        if (!grupo.elemento.hidden) esconderPontosDoInimigo(grupo);
+        if (!barra.elemento.hidden) esconderBarraDoInimigo(barra);
         continue;
       }
-      const vida = Math.max(0, Math.ceil(alvo.vida));
-      if (vida !== grupo.vidaMostrada) {
-        // Primeira vez que aparece, todos os perdidos piscam; depois só o que acabou de sair
-        const vidaAntes = grupo.vidaMostrada < 0 ? grupo.vidaMaxima : grupo.vidaMostrada;
-        for (let i = 0; i < grupo.pontos.length; i++) {
-          const ponto = grupo.pontos[i];
-          const estaCheio = i < vida;
-          if (!estaCheio && i < vidaAntes) {
-            ponto.classList.remove('acabouDePerder');
-            void ponto.offsetWidth;
-            ponto.classList.add('acabouDePerder');
-          }
-          ponto.classList.toggle('vazio', !estaCheio);
-        }
-        grupo.vidaMostrada = vida;
-        grupo.elemento.hidden = false;
+      const proporcao = Math.max(0, alvo.vida / vidaMaxima);
+      if (barra.elemento.hidden) {
+        // Primeira vez que aparece: o rastro começa cheio, para mostrar o pedaço do 1º golpe
+        barra.rastro.style.width = '100%';
+        barra.elemento.hidden = false;
+        void barra.rastro.offsetWidth; // o navegador guarda os 100% antes de a largura descer
+      }
+      if (proporcao !== barra.proporcaoMostrada) {
+        barra.proporcaoMostrada = proporcao;
+        barra.preenchimento.style.width = proporcao * 100 + '%';
+        barra.rastro.style.width = proporcao * 100 + '%';
       }
       const x = ((pontoNaTela.x + 1) / 2) * window.innerWidth;
       const y = ((1 - pontoNaTela.y) / 2) * window.innerHeight;
-      grupo.elemento.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) translate(-50%, -50%)';
+      barra.elemento.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) translate(-50%, -50%)';
     }
+  }
+
+  // Número do dano (versão 0.20.62, decisão do dono; no lugar do número do combo): sobe e some
+  // em cima de quem levou o golpe. Vários podem subir juntos, um pouco espalhados para os lados.
+  // Uma reserva de elementos é reaproveitada (nada é criado durante o jogo).
+  function mostrarNumeroDeDano(alvo, alturaAcimaDoChao, dano) {
+    if (!(dano > 0)) return;
+    const alturaDoChao = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z, jogador.modelo.position.y);
+    pontoNaTela.set(alvo.x, alturaDoChao + alturaAcimaDoChao, alvo.z).project(camera);
+    const numero = numerosDeDano[indiceDoProximoNumeroDeDano];
+    indiceDoProximoNumeroDeDano = (indiceDoProximoNumeroDeDano + 1) % numerosDeDano.length;
+    numero.textContent = String(Math.round(dano));
+    const espalhamento = (Math.random() * 2 - 1) * ESPALHAMENTO_DOS_NUMEROS;
+    numero.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + espalhamento + 'px';
+    numero.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
+    numero.hidden = false;
+    numero.classList.remove('subindo');
+    void numero.offsetWidth; // recomeça a animação
+    numero.classList.add('subindo');
   }
 
   // Sangue (versão 0.20.31, decisão do dono): sai na direção em que a lâmina estava passando
@@ -873,7 +968,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.aoPousarDoMergulho = ({ x, y, z }) => ondasDeImpacto.emitir(x, y, z);
   }
 
-  return {
+  const tela = {
     // O mapa mudou (editor de mapa): na próxima entrada ele é montado de novo
     esquecerMapa(idDoMapa) {
       if (mapasCriados[idDoMapa] && mapasCriados[idDoMapa] === mapa) mapa = null;
@@ -890,24 +985,20 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       // Testando um mapa do editor: o botão volta para o editor
       botaoConfirmarVoltar.textContent = missao.id === 'testeDoMapa' ? 'Voltar ao editor' : 'Voltar ao HUB';
       progressoDaMissao = 0;
+      andarDoLabirinto = 1;
+      tempoDaDescida = -1;
+      if (missao.tipo === 'labirinto') registrarAndarDoLabirinto(1);
       prepararMapa(missao.idDoMapa);
       prepararArcade();
       this.cena = mapa.cena;
       vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
-      jogador.modelo.position.set(mapa.posicaoInicial.x, mapa.posicaoInicial.y ?? obterAlturaDoChao(mapa.posicaoInicial.x, mapa.posicaoInicial.z), mapa.posicaoInicial.z);
       // Arcade: a arena (mapaDaArena.js) já põe o início no meio, olhando para o norte
+      colocarJogadorNoInicio();
       const anguloDaChegada = mapa.anguloInicial;
-      jogador.alturaDoDesmaio = undefined;
-      jogador.anguloDoCorpo = anguloDaChegada;
-      jogador.modelo.rotation.y = jogador.anguloDoCorpo;
-      jogador.modelo.rotation.z = 0;
       combate = criarEstadoDeCombate();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
-      respingosNaAgua.colocarNaCena(mapa.cena);
-      ondasDeImpacto.colocarNaCena(mapa.cena);
-      nuvensDeFumaca.colocarNaCena(mapa.cena);
-      sangue.colocarNaCena(mapa.cena);
+      colocarEfeitosNaCena();
       pararEscalada(jogador, combate);
       prepararEfeitosDeImpacto();
       ligarEfeitosDaMissao();
@@ -960,8 +1051,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       botaoProximaOnda.hidden = true;
       hud.hidden = true;
       jogador.modelo.visible = true;
-      for (const grupo of mapa?.pontosDosInimigos || []) esconderPontosDoInimigo(grupo);
+      for (const numero of numerosDeDano) numero.hidden = true;
+      for (const barra of mapa?.barrasDosInimigos || []) esconderBarraDoInimigo(barra);
       confirmacaoDeVoltar.hidden = true;
+      if (tempoDaDescida >= 0) clarearTela(); // saiu no meio da descida do labirinto
+      tempoDaDescida = -1;
     },
 
     atualizar(segundosDoQuadro) {
@@ -971,6 +1065,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
         ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
         atualizarParticulas(segundosDoQuadro);
+        return;
+      }
+      // Descendo a escada do labirinto: o jogo espera a tela escurecer e o andar novo ficar pronto
+      if (atualizarDescida(segundosDoQuadro)) {
+        enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
         return;
       }
       // Perguntando se volta ao HUB ou com um painel do menu aberto: o jogo espera parado
@@ -1016,6 +1115,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         animarNoAr(jogador, segundosDesdeUltimoQuadro, Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY)), combate);
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
+        verificarEscada();
       }
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
@@ -1070,8 +1170,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem));
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarParticulas(segundosDoQuadro);
-      atualizarHud();
-      atualizarPontosDosInimigos();
+      atualizarHud(segundosDoQuadro);
+      atualizarBarrasDosInimigos();
       verificarAcoesDoTutorial();
       verificarTutoriaisDaMissao();
       if (MOSTRAR_MINIMAPA) minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
@@ -1104,4 +1204,5 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       multiplicarZoom(fator);
     },
   };
+  return tela;
 }

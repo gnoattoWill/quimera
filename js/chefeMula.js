@@ -24,7 +24,7 @@ import { aplicarCurvaturaDoMundo } from './curvatura.js';
 const REGRAS_DA_MULA = {
   nome: 'Mula-sem-cabeça',
   ehFeminino: true, // "MULA-SEM-CABEÇA DERROTADA!"
-  vidaMaxima: 3600, // versão 0.20.15: o dobro (antes 1800)
+  vidaMaxima: 2100, // versão 0.20.64: uns 25-30 golpes do Espadão (era 3600 ×2)
   raio: 1.1,
   alturaDoNumero: 3.2,
   velocidadeAndando: 1.4,

@@ -2,7 +2,8 @@
 // Os facões, o Forjar e o Melhorar do Ferreiro e o Escolher arma do Baú saíram (estão no
 // histórico do git, versão 0.20.62). O martelo saiu na 0.20.43; a pistola e o canhão, na 0.20.21.
 // - Combos (versão 0.20.22): a ordem de toques (F) e o lançador (L) escolhem o golpe (COMBOS, abaixo).
-// - Sem dano por arma na prática: desde a versão 0.20.63 todo acerto tira 1 ponto (combate.js).
+// - Dano: o danoBase do Espadão vezes o multiplicador de cada passo do combo (a vida em pontos
+//   da 0.20.63 voltou a ser em números na 0.20.64).
 //   Raridade e nível continuam no save (para não mexer no formato), sem uso.
 // - Armas não gastam nem quebram (a durabilidade saiu na versão 0.20.13).
 import * as THREE from 'three';

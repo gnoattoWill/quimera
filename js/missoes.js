@@ -109,3 +109,11 @@ export const ARCADES = [
 export function estaLiberadoNoArcade(indiceDaFase, missoesCompletas) {
   return indiceDaFase === 0 || missoesCompletas.includes(ARCADES[indiceDaFase - 1].id);
 }
+
+// Labirinto (versão 0.20.64, pedido do dono; GDD 8.3): modo sem fim, aberto pelo cartão embaixo
+// das fases do Arcade (sempre liberado). Cada andar é gerado na hora (labirinto.js) e a escada
+// desce para o próximo. Nunca fica "completo": o Quadro mostra o recorde (o andar mais fundo).
+export const LABIRINTO = {
+  id: 'labirinto', tipo: 'labirinto', nome: 'Labirinto', idDoMapa: 'labirinto', idDaMiniatura: 'seriema',
+  quantidade: Infinity, nomeDoAlvo: 'Andar',
+};

@@ -20,7 +20,7 @@ import { criarModeloGigante, posarExtrasDoGigante, sortearItensDoGigante, medirP
 const REGRAS_DO_CACHORRO_GIGANTE = {
   nome: 'Cachorro-do-mato gigante',
   ehFeminino: false, // "CACHORRO-DO-MATO GIGANTE DERROTADO!"
-  vidaMaxima: 1900, // versão 0.20.15: o dobro (antes 950)
+  vidaMaxima: 2400, // versão 0.20.64: uns 25-30 golpes do Espadão (era 1900 ×2)
   raio: 1.0,
   alturaDoNumero: 3.0,
   velocidadeAndando: 1.8,

@@ -12,6 +12,9 @@ import {
 } from './gradeDoMapa.js';
 import { ampliarMapa, FATOR_DE_AMPLIACAO } from './ampliarMapa.js';
 
+// Mobs que saíram do jogo (versão 0.20.64, decisão do dono; o carcará já tinha saído na 0.20.50)
+const MOBS_QUE_SAIRAM = ['carcara', 'ema', 'teiu', 'urubu'];
+
 const CHAVE_DOS_MAPAS = 'quimera.mapas';
 // Versões: 1 = só as linhas (tinha o bloco Parede '#'); 2 = linhas + pontos de jogo, sem parede;
 // 3 = + texturas (mapas da versão 2 ficam sem textura); 4 = andares (etapa 19): o desenho
@@ -101,8 +104,9 @@ export function lerMapa(idDoMapa, original) {
     // Cópia feita antes do chefe chegar (ex.: Caatinga antes da Mula): ganha o chefe do original
     const ehChefe = (ponto) => Array.isArray(ponto) && PONTOS_DE_JOGO[ponto[0]]?.ehChefe;
     if (temChefe && Array.isArray(pontos) && !pontos.some(ehChefe)) pontos = [...pontos, ...original.pontos.filter(ehChefe)];
-    // Carcará virou urubu (versão 0.20.50): os pontos dele na cópia passam a ser de urubu
-    if (Array.isArray(pontos)) pontos = pontos.map((ponto) => (Array.isArray(ponto) && ponto[0] === 'carcara' ? ['urubu', ...ponto.slice(1)] : ponto));
+    // Carcará (virou urubu na 0.20.50), ema, teiú e urubu saíram na versão 0.20.64: os pontos
+    // deles na cópia somem (o resto da cópia continua valendo)
+    if (Array.isArray(pontos)) pontos = pontos.filter((ponto) => !(Array.isArray(ponto) && MOBS_QUE_SAIRAM.includes(ponto[0])));
     if (andares && validarPontos(pontos, colunas, quantidadeDeLinhas, andares.length, temChefe, original.pontosPermitidos)) {
       return { andares, pontos: pontos.map((ponto) => ponto.slice()) };
     }

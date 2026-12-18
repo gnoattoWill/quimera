@@ -13,8 +13,8 @@
 //   vida zerada ▶ some na hora numa fumaça (versão 0.20.63, decisão do dono; a tela solta a
 //   fumaça) e a carne crua vai direto para a coleta. Não renasce (versão 0.20.6, decisão do
 //   dono): volta só quando o jogador entra de novo no mapa.
-// Vida em PONTOS (versão 0.20.63, decisão do dono): todo mob tem 9; cada golpe que pega tira 1
-// (o mergulho não tira: só atordoa e faz quicar).
+// Vida (versão 0.20.64, decisão do dono: de volta em números, mais equilibrada): um mob morre
+// com uns 5 ou 6 golpes do Espadão (o mergulho não tira vida: só atordoa e faz quicar).
 //
 // Ataques (versão 0.20.6: um a mais cada, decisão do dono):
 // - seriema: bicada e CHUTE (agacha, pula e chuta com as duas patas: mais dano, mais curto);
@@ -32,8 +32,6 @@
 // desistem antes e demoram mais entre um ataque e outro.
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
-import { criarModeloDaEma } from './ema.js';
-import { criarModeloDoTeiu, posarTeiu } from './teiu.js';
 import { criarModeloDaAveDeRapina, posarAveDeRapina } from './aveDeRapina.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda } from './terreno.js';
@@ -41,9 +39,10 @@ import { obterAlturaDoChao } from './terreno.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 
 // Versão 0.20.20 (decisão do dono): todo dano de mob valia 40% do que está nas regras.
-// Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%
-// (bicada da seriema 10 → 8, chute 16 → 13; mordida do cachorro 12 → 10)
-const MULTIPLICADOR_DO_DANO_DOS_MOBS = 0.8;
+// Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%.
+// Versão 0.20.64 (vida equilibrada): o número das regras (bicada da seriema 10, chute 16;
+// mordida do cachorro 12): com 100 de vida, uns 10 acertos para desmaiar
+const MULTIPLICADOR_DO_DANO_DOS_MOBS = 1;
 // Versão 0.20.62 (decisão do dono: golpe mais telegrafado): todo aviso de ataque dura 50% a
 // mais que nas regras (o contorno vermelho que vinha junto saiu na 0.20.63, decisão do dono)
 const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
@@ -111,54 +110,7 @@ const REGRAS_DO_CACHORRO_DO_MATO = {
   alcanceDaMordidaNaCorrida: 1.0,
   carnesNoCorpo: [1, 2], // mínimo e máximo de carne crua no corpo
 };
-// Ema [PROPOSTA] (versão 0.20.49): grande, com bicada comprida e a corrida que atropela
-const REGRAS_DA_EMA = {
-  ...REGRAS_DO_CACHORRO_DO_MATO,
-  vidaMaxima: 560, // uns 14 golpes de facão
-  alturaDoNumero: 1.1,
-  dano: 12,
-  velocidadeAndando: 1.2,
-  velocidadeCorrendo: 4.0,
-  velocidadeFugindo: 5.0,
-  distanciaDeVisao: 6,
-  distanciaParaAtacar: 2.1,
-  alcanceDaBicada: 1.9,
-  avancoDaBicada: 0.7,
-  tempoDeAviso: 0.6,
-  tempoDaBicada: 0.22,
-  tempoDeRecuperar: 0.8,
-  raio: 0.45,
-  multiplicadorDoDanoDoExtra: 1.4,
-  tempoDeAvisoDoExtra: 0.7,
-  distanciaMaximaDaCorrida: 8,
-  velocidadeDaCorrida: 9,
-  tempoMaximoDaCorrida: 1.2,
-  alcanceDaMordidaNaCorrida: 1.1,
-  carnesNoCorpo: [2, 3],
-};
-// Teiú [PROPOSTA] (versão 0.20.49): lagarto lento, mordida curta e a rabada que pega em volta
-const REGRAS_DO_TEIU = {
-  ...REGRAS_DA_SERIEMA,
-  vidaMaxima: 520, // uns 13 golpes
-  alturaDoNumero: 0.35,
-  dano: 12,
-  velocidadeAndando: 0.9,
-  velocidadeCorrendo: 3.4,
-  velocidadeFugindo: 4.4,
-  distanciaParaAtacar: 1.6,
-  alcanceDaBicada: 1.5,
-  avancoDaBicada: 0.5,
-  tempoDeAviso: 0.5,
-  tempoDeRecuperar: 0.9,
-  raio: 0.45,
-  ataqueExtra: 'rabada',
-  chanceDoAtaqueExtra: 0.4,
-  recargaDoAtaqueExtra: 4,
-  multiplicadorDoDanoDoExtra: 1.5,
-  tempoDeAvisoDoExtra: 0.55,
-  tempoDaRabada: 0.45,
-  alcanceDaRabada: 2.0,
-};
+// Ema e teiú (versão 0.20.49) saíram na 0.20.64 (decisão do dono)
 // Gavião [PROPOSTA] (versão 0.20.49): voa a 2,6 m do chão (o pulo sobe ~2,2 m: o golpe alcança
 // 1,3 m acima dos pés). Menos vida: é mais difícil de acertar. Derrubado, luta no chão com a bicada.
 const REGRAS_DO_GAVIAO = {
@@ -190,18 +142,7 @@ const REGRAS_DO_GAVIAO = {
   recargaDoRasante: 1.5,
   carnesNoCorpo: [1, 2],
 };
-// Urubu-de-cabeça-vermelha [PROPOSTA] (versão 0.20.50, no lugar do carcará): plana mais, voa
-// um pouco mais devagar, mais vida e o rasante pesado
-const REGRAS_DO_URUBU = {
-  ...REGRAS_DO_GAVIAO,
-  vidaMaxima: 360,
-  dano: 11,
-  velocidadeCorrendo: 2.6,
-  velocidadeVoando: 3.4,
-  velocidadeDoRasante: 8,
-  tempoDeAvisoDoRasante: 0.7,
-  recargaDoRasante: 1.4,
-};
+// Urubu (versão 0.20.50) saiu na 0.20.64 (decisão do dono)
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DA_VISAO_COM_CHEFE = 0.5;
 const MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE = 0.6;
@@ -211,15 +152,16 @@ const CHANCE_DO_EXTRA_COM_CHEFE = 0.3; // o ataque a mais sai bem menos
 // Versão 0.20.50 (decisão do dono): todos os mobs com o DOBRO do tamanho e o TRIPLO da vida.
 // O corpo (raio) e o alcance dos ataques crescem junto com o tamanho.
 export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na 0.20.50 (era 2)
-// Vida em pontos (versão 0.20.63): os números vidaMaxima de cada tipo ficaram só de registro
-export const PONTOS_DE_VIDA_DOS_MOBS = 9;
-const PONTOS_POR_GOLPE = 1;
+// Vida dos mobs (versão 0.20.64, decisão do dono): 1,25 vez o número das regras (seriema 500,
+// cachorro-do-mato 600, gavião 400: uns 5 ou 6 golpes do Espadão, que tira ~70 a 140).
+// Era o triplo de 0.20.50 a 0.20.62 e 9 pontos na 0.20.63.
+const MULTIPLICADOR_DA_VIDA_DOS_MOBS = 1.25;
 const MEDIDAS_QUE_CRESCEM = [
   'raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alcanceDoChute', 'avancoDoChute',
   'alcanceDaMordidaNaCorrida', 'alcanceDaRabada', 'alcanceDoRasante', 'alturaDoNumero',
 ];
 function aumentarRegras(regras) {
-  const aumentadas = { ...regras, vidaMaxima: PONTOS_DE_VIDA_DOS_MOBS };
+  const aumentadas = { ...regras, vidaMaxima: Math.round(regras.vidaMaxima * MULTIPLICADOR_DA_VIDA_DOS_MOBS) };
   for (const nome of MEDIDAS_QUE_CRESCEM) if (nome in regras) aumentadas[nome] = regras[nome] * ESCALA_DOS_MOBS;
   return aumentadas;
 }
@@ -242,10 +184,7 @@ const TREMOR_DO_QUIQUE_NO_CHAO = 0.15;
 export const TIPOS_DE_MOB = {
   seriema: { regras: aumentarRegras(REGRAS_DA_SERIEMA), criarModelo: criarModeloDaSeriema, posar: posarSeriema },
   cachorroDoMato: { regras: aumentarRegras(REGRAS_DO_CACHORRO_DO_MATO), criarModelo: criarModeloDoCachorroDoMato, posar: posarCachorroDoMato },
-  ema: { regras: aumentarRegras(REGRAS_DA_EMA), criarModelo: criarModeloDaEma, posar: posarSeriema },
-  teiu: { regras: aumentarRegras(REGRAS_DO_TEIU), criarModelo: criarModeloDoTeiu, posar: posarTeiu },
   gaviao: { regras: aumentarRegras(REGRAS_DO_GAVIAO), criarModelo: (opcoes) => criarModeloDaAveDeRapina('gaviao', opcoes), posar: posarAveDeRapina },
-  urubu: { regras: aumentarRegras(REGRAS_DO_URUBU), criarModelo: (opcoes) => criarModeloDaAveDeRapina('urubu', opcoes), posar: posarAveDeRapina },
 };
 
 // Estados das aves no ar (preenchido junto com as funções deles, mais abaixo)
@@ -407,7 +346,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     rasantePara: { x: 0, z: 0 }, // onde estava o jogador
     recargaDoRasante: 0,
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
-    aoLevarGolpe: null, // a tela coloca aqui o que fazer (sangue, pontos de vida em cima)
+    aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano e sangue)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre: (mob, itens) → fumaça, coleta, caçada
     tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
     atrasoDoAtaque: 0, // arcade: segundos perto do jogador antes de cada ataque
@@ -449,8 +388,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       return estaNoAr(mob.modelo.position);
     },
 
-    // Chamado pelo combate (mesma forma dos bonecos). Todo golpe tira 1 ponto, qualquer que
-    // seja o número do dano (versão 0.20.63, decisão do dono). dano 0 (mergulho): não tira ponto.
+    // Chamado pelo combate (mesma forma dos bonecos): tira o dano do golpe. dano 0 (mergulho,
+    // versão 0.20.63): só o tranco, sem tirar vida.
     receberGolpe(dano) {
       if (!mob.podeSerAcertado) return;
       // Ave voando: o golpe derruba (cai com a gravidade e daí em diante luta no chão)
@@ -458,9 +397,10 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       // Sem atordoamento (versão 0.20.52): só o tranco no corpo; o mob continua o que fazia
       mob.tranco = 1;
       if (dano <= 0) return;
-      mob.vida -= PONTOS_POR_GOLPE;
+      const danoReal = Math.round(dano);
+      mob.vida -= danoReal;
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
-      mob.aoLevarGolpe?.(PONTOS_POR_GOLPE, mob);
+      mob.aoLevarGolpe?.(danoReal, mob);
       if (mob.vida <= 0) {
         morrerNaHora(mob);
         return;

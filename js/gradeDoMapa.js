@@ -73,13 +73,11 @@ export const PONTOS_DE_JOGO = {
   // Mais dois mobs por bioma (versão 0.20.49, decisão do dono): ehOutroMob = mob que não é o
   // principal do bioma (não é invocado pelo chefe nem tem gigante). Sem mínimo: um mapa sem eles
   // (cópia antiga do editor) usa os do desenho original.
-  ema: { nome: 'Ema', letra: 'E', maximo: 32, ehOutroMob: true },
   gaviao: { nome: 'Gavião', letra: 'G', maximo: 32, ehOutroMob: true }, // voa
-  teiu: { nome: 'Teiú', letra: 'T', maximo: 32, ehOutroMob: true },
-  urubu: { nome: 'Urubu', letra: 'B', maximo: 32, ehOutroMob: true }, // voa (versão 0.20.50: no lugar do carcará)
+  // Ema, teiú e urubu saíram na versão 0.20.64 (decisão do dono)
 };
 // Pontos de cada bioma (o editor só mostra estes e o mapa só aceita estes; biomas.js).
-export const PONTOS_DO_CERRADO = ['inicio', 'capelobo', 'seriema', 'ema', 'gaviao', 'sucata', 'ervaMedicinal', 'fungoDeArvore', 'arvore'];
+export const PONTOS_DO_CERRADO = ['inicio', 'capelobo', 'seriema', 'gaviao', 'sucata', 'ervaMedicinal', 'fungoDeArvore', 'arvore'];
 
 // Os pontos são válidos? ([tipo, coluna, linha, andar] dentro da grade, com os obrigatórios).
 // O andar é opcional (sem ele, andar 0). temChefe: false nos mapas sem chefe.
