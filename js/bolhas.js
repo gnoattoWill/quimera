@@ -3,44 +3,41 @@
 // peito, virando aos poucos atrás do jogador. Encostou nele: estoura e machuca. Também estoura
 // numa parede ou depois de TEMPO_DE_VIDA. Dá para fugir dela (é mais lenta que o jogador) ou
 // pular por cima (a mesma regra de altura dos outros ataques).
-// Versão 0.20.66 (decisão do dono): billboard (sprite: imagem SVG sempre de frente para a câmera),
-// maiores, andando em zigue-zague, e um golpe do jogador estoura a bolha (cada uma é um alvo dos
-// golpes: lista "alvos", com a mesma forma dos mobs).
+// Versão 0.20.66 (decisão do dono): maiores, andando em zigue-zague, e um golpe do jogador estoura
+// a bolha (cada uma é um alvo dos golpes: lista "alvos", com a mesma forma dos mobs).
+// Versão 0.20.68 (decisão do dono): de volta ao 3D (era billboard na 0.20.66 e 0.20.67) e bem
+// mais devagar. Modelo segundo o MODELAGEM.md: bola facetada em anéis (nada de primitiva pronta),
+// azul-clara, com um brilho-folha branco e contorno.
 import * as THREE from 'three';
+import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES } from './personagem.js';
+import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { obterAlturaDoChao } from './terreno.js';
-import { medirQuedaDaCurvatura } from './curvatura.js';
-import { criarTexturaDoSvg } from './texturasDoRelevo.js';
 
 const RAIO_DA_BOLHA = 0.4; // metros (0,26 até a versão 0.20.65)
 const ALTURA_DA_BOLHA = 0.9; // metros acima do chão de onde saiu
-const VELOCIDADE_DA_BOLHA = 2.3; // m/s (o jogador anda a ~5,5)
-const VIRADA_MAXIMA = 1.1; // radianos por segundo virando atrás do jogador
-const LARGURA_DO_ZIGUE_ZAGUE = 0.9; // metros para cada lado do caminho
-const TEMPO_DE_CADA_ZIGUE = 0.55; // segundos indo para um lado
-const TEMPO_DE_VIDA = 5; // segundos
+const VELOCIDADE_DA_BOLHA = 1.0; // m/s (o jogador anda a ~5,5; era 2,3 até a versão 0.20.67)
+const VIRADA_MAXIMA = 0.8; // radianos por segundo virando atrás do jogador
+const LARGURA_DO_ZIGUE_ZAGUE = 0.7; // metros para cada lado do caminho
+const TEMPO_DE_CADA_ZIGUE = 1.0; // segundos indo para um lado (mais lento junto com a bolha)
+const TEMPO_DE_VIDA = 10; // segundos (mais lenta, precisa de mais tempo para chegar)
 const TEMPO_PARA_SUBIR = 0.35; // segundos da boca até a altura de flutuar
 const DURACAO_DO_ESTOURO = 0.15;
 const ALCANCE_NO_JOGADOR = 0.3; // além do raio da bolha
 const DEGRAU_QUE_ESTOURA = 0.6; // metros: o chão subindo mais que isso é uma parede
 
-// Desenho da bolha: círculo azul-claro com contorno preto, um miolo mais claro e o brilho branco
-function montarSvgDaBolha() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-    <circle cx="50" cy="50" r="44" fill="#9ad8ea" fill-opacity="0.85" stroke="#000" stroke-width="5"/>
-    <circle cx="54" cy="55" r="30" fill="#c8eef7" fill-opacity="0.7"/>
-    <path d="M28 40 Q32 26 46 22" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/>
-    <circle cx="28" cy="52" r="4" fill="#fff"/>
-  </svg>`;
-}
+const COR_DA_BOLHA = 0x9ad8ea;
+const COR_DO_BRILHO = 0xffffff;
+const LADOS_DA_BOLHA = 8; // facetas em volta
 
-// Material único, criado na primeira bolha e dividido por todas
-let materialDasBolhas = null;
-function obterMaterialDasBolhas() {
-  if (!materialDasBolhas) {
-    materialDasBolhas = new THREE.SpriteMaterial({ map: criarTexturaDoSvg(montarSvgDaBolha(), false, 128), transparent: true, depthWrite: false });
-  }
-  return materialDasBolhas;
-}
+const criarBola = () => criarPecaPorAneis([
+  { y: -RAIO_DA_BOLHA, pontos: anelRedondo(LADOS_DA_BOLHA, 0.06, 0.06) },
+  { y: -RAIO_DA_BOLHA * 0.6, pontos: anelRedondo(LADOS_DA_BOLHA, RAIO_DA_BOLHA * 0.8, RAIO_DA_BOLHA * 0.8) },
+  { y: 0, pontos: anelRedondo(LADOS_DA_BOLHA, RAIO_DA_BOLHA, RAIO_DA_BOLHA) },
+  { y: RAIO_DA_BOLHA * 0.6, pontos: anelRedondo(LADOS_DA_BOLHA, RAIO_DA_BOLHA * 0.8, RAIO_DA_BOLHA * 0.8) },
+  { y: RAIO_DA_BOLHA, pontos: anelRedondo(LADOS_DA_BOLHA, 0.06, 0.06) },
+]);
+// Reflexo branco no alto da bolha, de frente (folha); proporcional ao raio
+const PONTOS_DO_BRILHO = [[-0.46, 0.65, 0.5], [-0.15, 0.85, 0.46], [-0.35, 0.42, 0.77]].map((ponto) => ponto.map((valor) => valor * RAIO_DA_BOLHA));
 
 // Onda triangular entre -1 e 1 (o zigue-zague: vai reto para um lado e vira de uma vez)
 function medirZigueZague(tempo) {
@@ -48,12 +45,13 @@ function medirZigueZague(tempo) {
   return fase < 1 ? fase * 2 - 1 : 3 - fase * 2;
 }
 
-export function criarBolhasDoSapo(quantidade) {
+export function criarBolhasDoSapo(quantidade, opcoes = {}) {
   const bolhas = [];
   for (let i = 0; i < quantidade; i++) {
-    const malha = new THREE.Sprite(obterMaterialDasBolhas());
+    const malha = new THREE.Group();
+    adicionarPecaComContorno(malha, 'bolha', criarBola, obterMaterial(COR_DA_BOLHA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+    adicionarFolhaComContorno(malha, 'bolha-brilho', PONTOS_DO_BRILHO, obterMaterial(COR_DO_BRILHO, opcoes), opcoes, 1.0);
     malha.visible = false;
-    malha.renderOrder = 2; // transparente: desenhada depois do cenário
     const bolha = {
       malha, ativa: false, estourando: 0, tempo: 0, x: 0, z: 0, chao: 0, direcaoX: 0, direcaoZ: 1,
       caminhoX: 0, caminhoZ: 0, // o ponto do meio do zigue-zague (a bolha anda dos lados dele)
@@ -98,7 +96,7 @@ export function criarBolhasDoSapo(quantidade) {
       bolha.ladoDoZigue = ladoDaProxima;
       ladoDaProxima = -ladoDaProxima;
       bolha.malha.visible = true;
-      bolha.malha.scale.setScalar(RAIO_DA_BOLHA * 2 * 0.4);
+      bolha.malha.scale.setScalar(0.4);
       bolha.malha.position.set(x, y + 0.35, z);
       bolha.alvo.x = x;
       bolha.alvo.z = z;
@@ -114,7 +112,7 @@ export function criarBolhasDoSapo(quantidade) {
         // Estourando: incha rápido e some
         if (bolha.estourando > 0) {
           bolha.estourando -= segundos;
-          malha.scale.setScalar(RAIO_DA_BOLHA * 2 * (1 + 0.8 * (1 - Math.max(0, bolha.estourando) / DURACAO_DO_ESTOURO)));
+          malha.scale.setScalar((1 + 0.8 * (1 - Math.max(0, bolha.estourando) / DURACAO_DO_ESTOURO)));
           if (bolha.estourando <= 0) {
             bolha.ativa = false;
             malha.visible = false;
@@ -148,11 +146,11 @@ export function criarBolhasDoSapo(quantidade) {
           continue;
         }
         bolha.chao += (chaoAqui - bolha.chao) * (1 - Math.exp(-6 * segundos));
-        // Sobe da boca até a altura de flutuar e balança um pouco. A imagem desce junto com a
-        // curvatura do mundo (rolling log), como o chão longe do jogador.
+        // Sobe da boca até a altura de flutuar e balança um pouco (a curvatura do mundo vem do
+        // material, como nos outros modelos)
         const altura = bolha.chao + 0.35 + (ALTURA_DA_BOLHA - 0.35) * subida + Math.sin(bolha.tempo * 5) * 0.06;
-        malha.position.set(bolha.x, altura - medirQuedaDaCurvatura(bolha.x, bolha.z), bolha.z);
-        malha.scale.setScalar(RAIO_DA_BOLHA * 2 * (0.4 + 0.6 * subida));
+        malha.position.set(bolha.x, altura, bolha.z);
+        malha.scale.setScalar((0.4 + 0.6 * subida));
         // Encostou no jogador: estoura e machuca (pulando alto por cima, não pega)
         if (Math.hypot(jogador.x - bolha.x, jogador.z - bolha.z) < RAIO_DA_BOLHA + ALCANCE_NO_JOGADOR
           && jogador.y < altura + RAIO_DA_BOLHA && jogador.y > altura - 1.8) {

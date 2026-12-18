@@ -10,7 +10,23 @@ const RAIO_DA_ARENA = 14; // metros: o chão onde se luta (era 20)
 const RAIO_DOS_MOBS = 9;
 const QUANTIDADE_DE_MOBS_NA_ARENA = 10; // guardados; a maior onda chama 5 // metros: onde os mobs ficam guardados (as ondas os chamam)
 
-// Um símbolo por quadradinho (gradeDoMapa.js): '0' chão, '~' água funda
+// Obstáculos (versão 0.20.68, decisão do dono: para o tatu ricochetear): 4 blocos de rocha de
+// 2x2 m e ALTURA_DOS_OBSTACULOS de altura, nas diagonais, a uns 6 m do meio. Mais altos que 1 m
+// viram paredão (gradeDoMapa.js): ninguém passa andando, o tatu quica, as bolhas estouram e dá
+// para escalar. Ficam fora do caminho do início (sul) até os chefes (norte).
+const ALTURA_DOS_OBSTACULOS = 2; // metros ('2' na grade)
+const DISTANCIA_DOS_OBSTACULOS = 5; // quadradinhos do meio até o canto de dentro de cada bloco (nos dois eixos)
+const LADO_DOS_OBSTACULOS = 2;
+
+// O quadradinho (coluna, linha) é de um dos blocos de rocha?
+function ehObstaculo(coluna, linha, meio) {
+  const deslocamentoX = Math.abs(coluna + 0.5 - meio);
+  const deslocamentoZ = Math.abs(linha + 0.5 - meio);
+  const dentro = (deslocamento) => deslocamento > DISTANCIA_DOS_OBSTACULOS - LADO_DOS_OBSTACULOS && deslocamento < DISTANCIA_DOS_OBSTACULOS;
+  return dentro(deslocamentoX) && dentro(deslocamentoZ);
+}
+
+// Um símbolo por quadradinho (gradeDoMapa.js): '0' chão, '2' rocha de 2 m, '~' água funda
 function desenharArena() {
   const meio = TAMANHO_DA_ARENA / 2;
   const linhas = [];
@@ -18,7 +34,8 @@ function desenharArena() {
     let texto = '';
     for (let coluna = 0; coluna < TAMANHO_DA_ARENA; coluna++) {
       const distancia = Math.hypot(coluna + 0.5 - meio, linha + 0.5 - meio);
-      texto += distancia <= RAIO_DA_ARENA ? '0' : '~';
+      if (distancia > RAIO_DA_ARENA) texto += '~';
+      else texto += ehObstaculo(coluna, linha, meio) ? String(ALTURA_DOS_OBSTACULOS) : '0';
     }
     linhas.push(texto);
   }
