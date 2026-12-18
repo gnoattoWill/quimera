@@ -1,9 +1,7 @@
 // Aves de rapina (GDD 12, versão 0.20.49): os mobs que voam. Um modelo só, com cores e
 // detalhes de cada ave:
 // - Gavião (Cerrado): pardo-acinzentado, peito claro com listras e um monóculo de latão;
-// - Urubu-de-cabeça-vermelha (Caatinga, versão 0.20.50 no lugar do carcará, decisão do dono):
-//   preto-amarronzado, cabeça pelada vermelha e pequena, bico claro, as penas grandes das asas
-//   prateadas e anilhas de latão nas pernas.
+// (O urubu, da Caatinga, saiu na versão 0.20.64, decisão do dono.)
 // Modelo segundo o MODELAGEM.md: vértices à mão (anéis facetados), asas, cauda e garras em
 // polígonos-folha, contorno grosso e toon de 2 tons. Olha para +z.
 //
@@ -26,11 +24,6 @@ export const PALETAS_DAS_AVES = {
     costas: 0x6e6050, peito: 0xdccca8, listras: 0x8a6a4a, cabeca: 0x7a6c5c, bico: 0xe8c040,
     pernas: 0xe8c040, olho: 0xffb020, cauda: 0x5a4a3c, faixaDaCauda: 0xc8b898, escala: 1.55,
     temMonoculo: true, temBone: false,
-  },
-  urubu: {
-    costas: 0x2e2622, peito: 0x3a302a, listras: 0x2e2622, cabeca: 0xc8402e, bico: 0xe8e0c8,
-    pontaDoBico: 0xd8d0b8, pernas: 0xc8a090, olho: 0x8a3020, cauda: 0x262020, faixaDaCauda: 0x3a302a,
-    penasDasAsas: 0xa8a098, escala: 1.7, escalaDaCabeca: 0.8, temMonoculo: false, temBone: false, temAnilha: true,
   },
 };
 
@@ -109,7 +102,7 @@ const PONTOS_DAS_GARRAS = [
   [[-0.01, 0, 0], [0.01, 0, 0], [0, -0.01, -0.06]],
 ];
 
-// idDaAve: 'gaviao' ou 'urubu' (PALETAS_DAS_AVES). opcoes: { usarCurvatura }
+// idDaAve: 'gaviao' (PALETAS_DAS_AVES). opcoes: { usarCurvatura }
 export function criarModeloDaAveDeRapina(idDaAve, opcoes = {}) {
   const paleta = PALETAS_DAS_AVES[idDaAve];
   const nome = (peca) => idDaAve + '-' + peca;

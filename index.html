@@ -56,12 +56,18 @@
   <div id="hudDoCombate" hidden>
     <!-- Nome do personagem em cima da barra (versão 0.20.41) -->
     <div id="nomeNaMissao"></div>
-    <!-- Pontos de vida (versão 0.20.63): quadradinhos criados pelo telaDeMissao.js -->
-    <div id="pontosDaVida"></div>
+    <div id="barraDeVida">
+      <!-- Rastro vermelho: o pedaço que acabou de perder, descendo atrasado (versão 0.20.62) -->
+      <div id="rastroDaVida"></div>
+      <div id="preenchimentoDaVida"></div>
+      <div id="preenchimentoDaComida"></div>
+      <div id="textoDaVida"></div>
+    </div>
     <!-- Minimapa visto de cima (minimapa.js), à direita da barra de vida (de volta na 0.20.27) -->
     <canvas id="minimapa" hidden></canvas>
-    <!-- Pontos de vida em cima dos inimigos (versão 0.20.63) -->
-    <div id="pontosDosInimigos"></div>
+    <!-- Barras de vida em cima dos inimigos e números do dano, que sobem e somem (versão 0.20.62) -->
+    <div id="barrasDosInimigos"></div>
+    <div id="numerosDeDano"></div>
     <!-- Objetivo da missão (ex.: "Seriemas 1/3"): aparece quando muda e some esmaecendo -->
     <div id="objetivoDaMissao" hidden></div>
     <div id="avisoDeVitoria" hidden></div>

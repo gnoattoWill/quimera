@@ -37,7 +37,7 @@ export const TUTORIAIS = [
     id: 'comecoDaMissao', titulo: 'Começar uma missão',
     linhas: [
       'Escolher uma missão no Quadro de missões já começa a missão: a harpia leva você até o mapa.',
-      'O objetivo fica à esquerda, embaixo dos seus pontos de vida (ex.: "Seriemas 1/3").',
+      'O objetivo fica à esquerda, embaixo da barra de vida (ex.: "Seriemas 1/3").',
       'Nas missões, o minimapa mostra só o que a missão pede.',
       'Para desistir no meio: barrinha do menu embaixo, Voltar ao HUB. Você leva o que coletou.',
     ],
@@ -80,8 +80,8 @@ export const TUTORIAIS = [
     id: 'gestos', titulo: 'Pular e mergulhar',
     linhas: [
       'No chão, deslize para cima para pular.',
-      'No ar, deslize para baixo para mergulhar: a pancada atordoa, mas não tira ponto.',
-      'Vida em pontos: você e cada mob têm 9. Cada acerto tira 1 ponto (chefes têm 30).',
+      'No ar, deslize para baixo para mergulhar: a pancada atordoa, mas não tira vida.',
+      'Cada golpe mostra o dano em cima do inimigo, e a barrinha em cima dele mostra a vida que sobra.',
       'O pulo tem prioridade: deslizar para cima corta o golpe na hora.',
       'Para voltar ao HUB: barrinha do menu embaixo, Voltar ao HUB.',
     ],
@@ -93,7 +93,7 @@ export const TUTORIAIS = [
       'No ar, os toques cortam e você cai bem devagar.',
       'Deslizar para baixo no ar faz o mergulho com pancada em volta. O inimigo no ar na sua frente desce junto e quica no chão.',
       'Lançador: no chão, toque e logo deslize para cima. O inimigo sobe e você sobe junto.',
-      'Chefes e gigantes perdem o ponto do lançador, mas não sobem.',
+      'Chefes e gigantes levam o dano do lançador, mas não sobem.',
     ],
     passos: [
       { acao: 'ataqueNoAr', texto: 'Pule e, no ar, toque ou deslize para baixo', vezes: 3 },
@@ -114,7 +114,7 @@ export const TUTORIAIS = [
   {
     id: 'corpo', titulo: 'Inimigo derrotado',
     linhas: [
-      'Inimigo com os 9 pontos apagados some numa fumaça.',
+      'Inimigo sem vida some numa fumaça.',
       'A carne dele vai direto para a sua coleta.',
       'Chefe derrotado fica caído: bata no corpo para pegar as partes.',
     ],
@@ -174,7 +174,7 @@ export const TUTORIAIS = [
     linhas: [
       'Monte um espeto com até 3 ingredientes do seu inventário e coma antes de partir.',
       'Os efeitos valem a próxima missão inteira.',
-      'Carne crua, cogumelo e espinho de mandacaru dão +1 ponto de vida cada: os pontos a mais aparecem em laranja.',
+      'Carne crua, cogumelo e espinho de mandacaru aumentam a vida máxima: essa parte a mais aparece em laranja na barra.',
     ],
     passos: [
       { acao: 'abrirCozinheiro', texto: 'Toque no Cozinheiro', vezes: 1 },

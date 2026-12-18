@@ -19,15 +19,15 @@
 //   acertos seguidos; a tela mostra o dano de cada golpe (telaDeMissao.js).
 // - Sem stamina (decisão do dono, versão 0.19.19): todo golpe que pega alguém acerta.
 // - Arma de 2 mãos fica apoiada no ombro e só sai dele durante o golpe.
-// - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (pontos de vida a
+// - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (vida a
 //   mais, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
 // - No ar (decisão do dono): o toque faz o golpe e o personagem cai como os mobs (versão
 //   0.20.46; antes caía bem devagar atacando). Acertando um inimigo que está no ar, ele quica
 //   e fica no alto, e o jogador no ar quica junto. Deslizar para
-//   baixo: mergulho reto com pancada em área ao pousar (atordoa, mas não tira ponto: 0.20.63).
-// - Vida em PONTOS (versão 0.20.63, decisão do dono): o jogador tem 9 pontos (mais os da comida,
-//   em laranja). Todo acerto que ele leva tira 1 ponto, qualquer que seja o ataque; 9 acertos e
-//   ele desmaia. A comida é gasta primeiro. Os golpes dele também tiram 1 ponto dos inimigos.
+//   baixo: mergulho reto com pancada em área ao pousar (atordoa, mas não tira vida: 0.20.63).
+// - Vida (versão 0.20.64, decisão do dono: de volta em barra, mais equilibrada; na 0.20.63 era
+//   em pontos): 100 de vida, mais a da comida (laranja na barra, gasta primeiro). A missão começa
+//   com tudo cheio. Um mob tira ~10 por ataque (~10 acertos para desmaiar); um chefe, ~10 a 20.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante) e tremor.
 import {
   aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeMergulho, somarPoseAgachado, aplicarPoseDeCambalhota,
@@ -39,8 +39,7 @@ import {
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
-export const VIDA_MAXIMA_DO_JOGADOR = 9; // pontos, sem itens (as comidas de vida dão pontos a mais)
-const PONTOS_POR_ACERTO = 1; // quanto cada acerto tira, de qualquer ataque (versão 0.20.63)
+export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
 // A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
 const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================
@@ -145,11 +144,16 @@ export function ligarEfeitosDosItens(combate, efeitos) {
   combate.vidaMaxima = VIDA_MAXIMA_DO_JOGADOR + efeitos.vida;
   combate.vidaMaximaDaComida = efeitos.vida;
   combate.vidaDaComida = efeitos.vida; // a parte da comida começa cheia
-  combate.vida = VIDA_MAXIMA_DO_JOGADOR + efeitos.vida; // começa com todos os pontos
+  combate.vida = VIDA_MAXIMA_DO_JOGADOR + efeitos.vida; // começa com a vida cheia
   combate.bonusDosItens.velocidade = efeitos.velocidade;
 }
 
 // Começo da missão: as armas de cada mão (do save). Arma de 2 mãos vem nos dois lados.
+// Vida de base (sem a comida): a parte vermelha/verde da barra
+export function medirVidaDeBase(combate) {
+  return combate.vida - combate.vidaDaComida;
+}
+
 export function equiparArmasNoCombate(combate, armasEquipadas) {
   combate.maos.direita.arma = armasEquipadas.direita;
   combate.maos.esquerda.arma = armasEquipadas.esquerda;
@@ -273,16 +277,15 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 
 // ---------- Dano no jogador ----------
 
-// Acerto no jogador vindo de "origem": perde 1 ponto de vida e é empurrado para longe.
-// dano: o número do ataque (só serve para os ataques continuarem iguais; desde a versão 0.20.63
-// todo acerto tira PONTOS_POR_ACERTO). Devolve true se tirou vida (false no tempinho sem dano).
+// Dano no jogador vindo de "origem": perde vida e é empurrado para longe.
+// Devolve true se tirou vida (false se estava no tempinho sem dano).
 // emSequencia: golpe seguido do mesmo ataque (garra rápida): acerta mesmo no tempo sem dano
 // lancaLonge: golpe de chefe, que joga o personagem longe (senão, o empurrãozinho de sempre)
 // atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
-  combate.vida = Math.max(0, combate.vida - PONTOS_POR_ACERTO);
-  combate.vidaDaComida = Math.max(0, combate.vidaDaComida - PONTOS_POR_ACERTO); // a comida é gasta primeiro
+  combate.vida = Math.max(0, combate.vida - dano);
+  combate.vidaDaComida = Math.max(0, combate.vidaDaComida - dano); // a comida é gasta primeiro
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;
@@ -494,7 +497,7 @@ function atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos
 
 // Descendo no mergulho (versão 0.20.52, decisão do dono): o mob no ar (lançado, pulando ou
 // voando) que estiver na frente desce junto, mais rápido, e quica no chão (mobs.js). Desde a
-// versão 0.20.63 o mergulho não tira ponto (dano 0). Chefes não têm jogarParaBaixo.
+// versão 0.20.63 o mergulho não tira vida (dano 0). Chefes não têm jogarParaBaixo.
 function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
   if (!alvos) return;
   const posicao = jogador.modelo.position;
@@ -520,7 +523,7 @@ function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
   combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremorAoJogar });
 }
 
-// Pousou do mergulho: empurra e atordoa todo mundo em volta (mesmo andar), sem tirar ponto
+// Pousou do mergulho: empurra e atordoa todo mundo em volta (mesmo andar), sem tirar vida
 function baterNoChao(combate, jogador, alvos, ataque) {
   const posicao = jogador.modelo.position;
   combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
@@ -537,7 +540,7 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremor });
   if (atingidos.length === 0) return;
   for (const alvo of atingidos) {
-    // Empurra cada um para longe de onde caiu (dano 0: o mergulho não tira ponto, versão 0.20.63)
+    // Empurra cada um para longe de onde caiu (dano 0: o mergulho não tira vida, versão 0.20.63)
     aplicarDanoNoAlvo(alvo, 0, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, FORCA_DO_GOLPE_FORTE);
     // Ataque forte (versão 0.20.59, decisão do dono): a pancada do mergulho atordoa mobs e chefes
     alvo.atordoar?.();

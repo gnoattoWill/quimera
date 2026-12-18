@@ -24,6 +24,7 @@ const COR_DA_CAVERNA = [60, 48, 44];
 const COR_DO_MOB = '#ff3d3d';
 const COR_DO_ITEM = '#5ce1ff';
 const COR_DO_CHEFE = '#ffd23d';
+const COR_DA_ESCADA = '#1a0d12'; // escada do labirinto (versão 0.20.64): quadradinho escuro de borda clara
 const COR_DO_JOGADOR = '#ffffff';
 
 // Quanto do mapa cabe na largura do minimapa (o mapa tem 128 m)
@@ -91,7 +92,7 @@ export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
     contexto.stroke();
   }
 
-  // estado: { jogador, missao, mobs, pontosDeColeta, corpos, chefes }
+  // estado: { jogador, missao, mobs, pontosDeColeta, corpos, chefes, escada }
   function atualizar(segundos, estado) {
     if (!grade) return;
     tempoAteRedesenhar -= segundos;
@@ -144,6 +145,16 @@ export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
     }
     if (mostraTudo || missao.tipo === 'chefe') {
       for (const chefe of estado.chefes || []) if (chefe.podeSerAcertado !== false) desenharPonto(chefe.x, chefe.z, raioDoAlvo * 1.5, COR_DO_CHEFE);
+    }
+
+    // Labirinto (versão 0.20.64): a escada que desce, um quadrado escuro de borda clara
+    if (estado.escada) {
+      const ladoDaEscada = raioDoAlvo * 2.2;
+      contexto.fillStyle = COR_DA_ESCADA;
+      contexto.fillRect(converterX(estado.escada.x) - ladoDaEscada / 2, converterZ(estado.escada.z) - ladoDaEscada / 2, ladoDaEscada, ladoDaEscada);
+      contexto.strokeStyle = '#f4e4c0';
+      contexto.strokeRect(converterX(estado.escada.x) - ladoDaEscada / 2, converterZ(estado.escada.z) - ladoDaEscada / 2, ladoDaEscada, ladoDaEscada);
+      contexto.strokeStyle = '#1a0d12';
     }
 
     // Seta do jogador, apontando para onde o corpo olha
