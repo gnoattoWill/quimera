@@ -7,7 +7,6 @@
 //     ricocheteia nele e vai para o próximo (no máximo 2) e VOLTA ROLANDO para a mão
 //     sempre em linha reta (mobs.js, estadoArremessado; versões 1.0.2 e 1.0.4).
 //   - Sapo saltador: monta nele e salta em cima dos inimigos; o pouso pega todo mundo em volta.
-//   - Peixe de bolhas (id sapoDeBolhas): segura na frente do peito e solta bolhas que vão atrás dos inimigos.
 //   - Seriema: segura pelo pescoço e bate com ela (o combo do Espadão, que ficou escondido).
 // - Trocar: o bicho derrotou um inimigo? O personagem pega o derrotado, e o antigo some numa
 //   fumaça (trocarMobCapturado, chamado pelo mob que morreu).
@@ -27,14 +26,12 @@ import {
 const JEITOS_DE_USAR = {
   tatu: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.2 },
   sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado', recarga: 0.15 },
-  sapoDeBolhas: { multiplicadorDoDano: 2, segura: 'naFrente', recarga: 0.45 },
   seriema: { multiplicadorDoDano: 1.5, segura: 'comoArma', recarga: 0 },
 };
 const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
 // Segurando
 const ALTURA_EM_CIMA_DA_CABECA = 1.75; // metros acima dos pés do jogador (pés do mob)
-const DISTANCIA_NA_FRENTE = 0.55; // metros na frente do peito
-const ALTURA_NA_FRENTE = 0.45;
+const ALTURA_NA_FRENTE = 0.45; // metros: seriema sem arma escondida para seguir
 const ALTURA_MONTADO = 0.6; // metros que o corpo do jogador sobe, sentado no sapo
 // Tatu jogado: sai daqui
 const DISTANCIA_DO_ARREMESSO = 0.9;
@@ -117,9 +114,6 @@ export function usarMobPego(combate, jogador) {
       pego.acao = 'arremesso';
       combate.aoImpactar?.({ tremor: 0.08 });
       break;
-    case 'sapoDeBolhas':
-      mob.soltarBolhaDoJogador(direcaoDoUso.x, direcaoDoUso.z, dano);
-      break;
     case 'sapoSaltador': {
       // Salta (com o sapo embaixo) até o inimigo; o dano sai no pouso
       const distancia = direcaoDoUso.distancia > 0 ? Math.min(direcaoDoUso.distancia, ALCANCE_DO_SALTO_MONTADO) : SALTO_SEM_ALVO;
@@ -160,16 +154,10 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   const partes = jogador.juntas;
   const posicao = jogador.modelo.position;
   const angulo = jogador.anguloDoCorpo;
-  const frenteX = Math.sin(angulo);
-  const frenteZ = Math.cos(angulo);
   switch (pego.jeito.segura) {
     case 'emCima':
       posarBracosParaCima(partes);
       mob.posicionarPego(posicao.x, posicao.y + ALTURA_EM_CIMA_DA_CABECA, posicao.z, angulo);
-      break;
-    case 'naFrente':
-      posarBracosNaFrente(partes);
-      mob.posicionarPego(posicao.x + frenteX * DISTANCIA_NA_FRENTE, posicao.y + ALTURA_NA_FRENTE, posicao.z + frenteZ * DISTANCIA_NA_FRENTE, angulo);
       break;
     case 'montado':
       posarMontado(partes);

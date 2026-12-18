@@ -205,7 +205,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     obstaculos: [],
     mobsDoMapa: null,
     chefeEstaLutando: false, // algum chefe está brigando com o jogador (mobs mais calmos)
-    inimigos: [], // mobs e chefes: o tatu jogado e as bolhas soltas pelo jogador acertam estes (versão 0.20.69)
+    inimigos: [], // mobs e chefes: o tatu jogado acerta estes (versão 0.20.69)
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge: golpe de chefe, que joga o personagem longe (combate.js)
@@ -304,8 +304,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     chefeDoArcade = missao.tipo === 'arcade' ? chefesDoMapa[missao.idDoChefe] || null : null;
     chefesAtivos = [];
     for (const chefe of Object.values(chefesDoMapa)) chefe.modelo.visible = false;
-    // As bolhas soltas do sapo também levam golpe (estouram), mas a mira não vai nelas
-    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...(mapa.mobsDoMapa.alvosDasBolhas || [])];
+    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
     alvosDosGolpes.push(...chefesAtivos);
     alvosPrincipaisDaMira = [...mapa.mobsDoMapa.mobs, ...chefesAtivos];
     alvosSecundariosDaMira = [...mapa.bonecos];
@@ -896,7 +895,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // ex.: teto da caverna some
       // Brigando com o chefe, os mobs ficam mais calmos (mobs.js)
       contextoDosInimigos.chefeEstaLutando = chefesAtivos.some((chefe) => chefe.estaLutando());
-      contextoDosInimigos.inimigos = alvosPrincipaisDaMira; // o tatu jogado e as bolhas do jogador acertam estes
+      contextoDosInimigos.inimigos = alvosPrincipaisDaMira; // o tatu jogado acerta estes
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       for (const chefe of chefesAtivos) chefe.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
 
