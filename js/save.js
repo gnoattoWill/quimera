@@ -425,20 +425,7 @@ export function marcarMissaoComoCompleta(idDaMissao) {
   salvarAgora();
 }
 
-// Labirinto (versão 0.20.64, GDD 8.3): o andar mais fundo já alcançado (0 = nunca entrou).
-// Campo novo e opcional: saves antigos ficam sem ele e valem 0 (não precisa migrar).
-export function lerRecordeDoLabirinto(save = obterSaveAtual()) {
-  return save?.recordeDoLabirinto || 0;
-}
-
-// Chegou ao andar: se for mais fundo que o recorde, grava. Devolve true se bateu o recorde.
-export function registrarAndarDoLabirinto(andar) {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual || andar <= lerRecordeDoLabirinto(saveAtual)) return false;
-  saveAtual.recordeDoLabirinto = andar;
-  salvarAgora();
-  return true;
-}
+// O recorde do Labirinto (campo recordeDoLabirinto) ficou sem uso na versão 0.20.67: o modo saiu.
 
 // ---------- Armas ----------
 

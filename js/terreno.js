@@ -412,8 +412,6 @@ function testarParede(x, z, alturaDoCorpo, ehNoEixoX, direcao, saida) {
   if (indice < 0) return false;
   // Cachoeira (água no alto caindo pela parede): não dá para escalar (decisão do dono, 0.20.12)
   if (ehAguaNoAlto(gradeAtual, indice)) return false;
-  // Labirinto (versão 0.20.64): as paredes não dão para escalar (senão era só passar por cima)
-  if (gradeAtual.semEscalada) return false;
   const alturaDoTopo = medirTopoDaParede(indice, depoisX, depoisZ, alturaDoCorpo);
   if (alturaDoTopo === null || alturaDoTopo - alturaDoCorpo <= DEGRAU_MAXIMO) return false;
   saida.ehNoEixoX = ehNoEixoX;

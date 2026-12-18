@@ -30,7 +30,8 @@ const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 const MONSTROS = {
   seriema: {
     nome: 'Seriema', criar: criarModeloDaSeriema, posar: posarSeriema, velocidadeDoPasso: 14, distancia: 1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Bicada', valores: { bicada: 1 } },
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Pêndulo: esquerda', valores: { aviso: 1, bicada: 0.5, pendulo: -1 } },
+      { nome: 'Pêndulo: meio', valores: { bicada: 0.5 } }, { nome: 'Pêndulo: direita', valores: { bicada: 0.5, pendulo: 1 } },
       { nome: 'Preparo do chute', valores: { preparoDoChute: 1 } }, { nome: 'Chute', valores: { chute: 1 } }],
   },
   // Mob da versão 0.20.49 (ema e teiú saíram na 0.20.64)

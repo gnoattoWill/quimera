@@ -1,6 +1,6 @@
 // Grade do mapa (etapa 18): o mapa é um quadriculado de quadradinhos de 1 m, e cada um recebe
 // um bloco de construção (chão, plataformas de 1 a 9 m, rampa, caverna, água rasa e água funda). O desenho fica guardado como texto: uma linha por fileira, um
-// símbolo por quadradinho (ex.: mapaDaArena.js, labirinto.js). A linha de cima é o norte (longe da
+// símbolo por quadradinho (ex.: mapaDaArena.js). A linha de cima é o norte (longe da
 // câmera) e a primeira coluna é o oeste.
 // Daqui saem as alturas de cada quadradinho; terreno.js usa para quem anda, malhaDaGrade.js
 // para o 3D (o editor de mapa saiu na versão 0.20.65).

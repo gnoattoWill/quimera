@@ -187,7 +187,9 @@ export function criarModeloDaSeriema(opcoes = {}) {
 // - bicada: 0 a 1, pescoço e corpo lançados para a frente.
 // preparoDoChute / chute (versão 0.20.6): agacha com as patas dobradas e chuta com as duas
 // para a frente, o corpo jogado para trás. coice (seriema gigante): as duas patas para trás.
-export function posarSeriema(partes, { fasePasso = 0, corrida = 0, aviso = 0, bicada = 0, preparoDoChute = 0, chute = 0, coice = 0 }) {
+// pendulo (versão 0.20.67): -1 a 1, o pescoço balançando para um lado e para o outro (o ataque
+// em pêndulo: a cabeça varre a frente de um lado ao outro e volta).
+export function posarSeriema(partes, { fasePasso = 0, corrida = 0, aviso = 0, bicada = 0, preparoDoChute = 0, chute = 0, coice = 0, pendulo = 0 }) {
   const balanco = Math.sin(fasePasso);
   const abertura = (0.25 + 0.45 * corrida) * (1 - Math.max(chute, coice));
 
@@ -204,7 +206,13 @@ export function posarSeriema(partes, { fasePasso = 0, corrida = 0, aviso = 0, bi
 
   // Cabeça de ave: vai e volta com o passo; no aviso puxa para trás, na bicada é lançada
   partes.pescoco.rotation.x = 0.25 + Math.cos(fasePasso * 2) * 0.1 * (0.3 + corrida) - 0.75 * aviso + 1.1 * bicada;
+  // Pêndulo: gira o pescoço em volta do eixo de pé (ordem YXZ: primeiro inclina, depois varre
+  // para o lado); o corpo torce um pouco para o lado contrário
+  partes.pescoco.rotation.order = 'YXZ';
+  partes.pescoco.rotation.y = 1.1 * pendulo;
+  partes.corpo.rotation.y = -0.25 * pendulo;
   partes.cabeca.rotation.x = 0.35 * aviso - 0.5 * bicada;
+  partes.cabeca.rotation.z = -0.3 * pendulo;
   partes.topete.rotation.x = -0.6 * Math.max(aviso, preparoDoChute);
   partes.topete.scale.setScalar(1 + 0.4 * Math.max(aviso, preparoDoChute));
   partes.cauda.rotation.x = 0.15 * corrida + 0.4 * aviso;

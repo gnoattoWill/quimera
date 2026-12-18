@@ -93,6 +93,7 @@
   - [x] Arena do Arcade menor (14 m de raio); Ema, Teiú e Urubu removidos; vida de volta em barras, balanceada (personagem 100, mob morre em ~5-6 golpes, chefe em ~25-30); modo **Labirinto** gerado na hora, sem fim, com escada para o andar de baixo e recorde no Quadro (versão 0.20.64, decisão do dono; GDD 6, 8.3, 9.0.1).
   - [x] Mobs mais fracos (metade da vida e do dano, sem fuga); ave derrubada volta a voar e não ataca no chão; Cerrado, Caatinga, editor de mapa, cachorro-do-mato, chefes gigantes e todos os itens menos a carne crua removidos (visual neutro de pedra e terra, Arcade com Capelobo e Mula); mobs novos: **sapo saltador**, **sapo de bolhas** e **tatu** que ricocheteia (versão 0.20.65, decisão do dono; GDD 8, 9.0.2, 10, 12, 13).
   - [x] Sapos e tatu 1,5 vez maiores; sapo saltador pula 3 vezes seguidas; bolhas em billboard, maiores, em zigue-zague e estouradas por golpe; atordoamento por golpe (todo golpe trava 0,4 s e corta o ataque, o 3º seguido atordoa 1,5 s) no lugar do contra-ataque; mergulho não atordoa mais; giro de 360° do espadão removido (versão 0.20.66, decisão do dono; GDD 9.2, 9.4.1, 12).
+  - [x] Bolhas que sumiam logo corrigidas; fila de ataque (no máximo 2 mobs atacando, os outros rodeiam esperando a vez); mobs atacando mais vezes; seriema ataca em pêndulo (vai e volta); golpes dos mobs jogam o personagem longe (metade da força do chefe); Labirinto removido (versão 0.20.67, decisão do dono; GDD 8.3, 9.4, 12).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

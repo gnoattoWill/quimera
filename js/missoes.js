@@ -1,7 +1,7 @@
 // Missões (GDD 8). Desde a versão 0.20.65 (decisão do dono: sem Cerrado e Caatinga) só
-// existem dois modos, os dois no Quadro de missões:
+// existe o Arcade, no Quadro de missões:
 // - Arcade: uma fase por chefe (Capelobo e Mula), na arena (mapaDaArena.js);
-// - Labirinto: andares sem fim gerados na hora (labirinto.js).
+// (O Labirinto saiu na versão 0.20.67, decisão do dono.)
 // As missões de caçada, coleta e chefe (pastas de estrelas) e a Exploração saíram junto com os
 // mapas grandes.
 // idDaMiniatura: o modelo 3D do ícone no Quadro (miniaturasDosItens.js); sem ele, usa o do chefe.
@@ -22,10 +22,3 @@ export function estaLiberadoNoArcade(indiceDaFase, missoesCompletas) {
   return indiceDaFase === 0 || missoesCompletas.includes(ARCADES[indiceDaFase - 1].id);
 }
 
-// Labirinto (versão 0.20.64, pedido do dono; GDD 8.3): modo sem fim, aberto pelo cartão embaixo
-// das fases do Arcade (sempre liberado). Cada andar é gerado na hora (labirinto.js) e a escada
-// desce para o próximo. Nunca fica "completo": o Quadro mostra o recorde (o andar mais fundo).
-export const LABIRINTO = {
-  id: 'labirinto', tipo: 'labirinto', nome: 'Labirinto', idDoMapa: 'labirinto', idDaMiniatura: 'seriema',
-  quantidade: Infinity, nomeDoAlvo: 'Andar',
-};

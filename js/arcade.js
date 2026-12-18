@@ -12,7 +12,7 @@ export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois que a harpia s
 // corpos; na versão 0.20.63 a carne vai direto para a coleta e o intervalo voltou a 5 s
 export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos entre uma onda e a próxima (o botão pula)
 export const TEMPO_PARADO_AO_APARECER = 1.5; // segundos olhando para o jogador antes de ir atrás dele
-export const ATRASO_DO_ATAQUE_NO_ARCADE = 1; // segundos perto do jogador antes de cada ataque
+export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.3; // segundos perto do jogador antes de cada ataque (1 até a versão 0.20.66: atacavam pouco)
 const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 6, 4.5, 3];
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 

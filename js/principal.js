@@ -25,7 +25,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.20.66';
+const VERSAO_DO_JOGO = 'versão 0.20.67';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -52,7 +52,7 @@ const telaDoHub = criarTelaDoHub({
   mundo,
   aoIrParaAMissao: (missao) => trocarDeTela(telaDeMissao, { missao }),
 });
-// Missões (Arcade e Labirinto, escolhidos no Quadro de missões)
+// Missões (fases do Arcade, escolhidas no Quadro de missões)
 const telaDeMissao = criarTelaDeMissao({
   aoVoltar: () => trocarDeTela(telaDoHub, { voltandoDaMissao: true, trazidoPelaHarpia: true }),
   aoDesmaiar: () => trocarDeTela(telaDoHub, { desmaiou: true }),
