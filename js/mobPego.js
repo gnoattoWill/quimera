@@ -8,7 +8,6 @@
 //   - Sapo saltador: monta nele e salta em cima dos inimigos; o pouso pega todo mundo em volta.
 //   - Sapo de bolhas: segura na frente do peito e solta bolhas que vão atrás dos inimigos.
 //   - Seriema: segura pelo pescoço e bate com ela (o combo do Espadão, que ficou escondido).
-//   - Gavião: segura em cima da cabeça e dá um rasante até o inimigo.
 // - Trocar: o bicho derrotou um inimigo? O personagem pega o derrotado, e o antigo some numa
 //   fumaça deixando a carne (trocarMobCapturado, chamado pelo mob que morreu).
 // - Perder: levando um golpe (combate.js), o bicho cai atordoado e volta a lutar.
@@ -33,7 +32,6 @@ const JEITOS_DE_USAR = {
   sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado', recarga: 0.15 },
   sapoDeBolhas: { multiplicadorDoDano: 2, segura: 'naFrente', recarga: 0.45 },
   seriema: { multiplicadorDoDano: 1.5, segura: 'comoArma', recarga: 0 },
-  gaviao: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.35 },
 };
 const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
 // Segurando
@@ -50,17 +48,10 @@ const ALCANCE_DO_SALTO_MONTADO = 8; // metros: inimigo mais longe que isso, salt
 const SALTO_SEM_ALVO = 4;
 const RAIO_DO_POUSO_MONTADO = 2.2; // metros em volta de onde pousou
 const TREMOR_DO_POUSO_MONTADO = 0.25;
-// Rasante com o gavião
-const DISTANCIA_DO_RASANTE = 7; // metros (menos, se o inimigo estiver mais perto)
-const DURACAO_DO_RASANTE = 0.45; // segundos
-const SUBIDA_DO_RASANTE = 4; // m/s para cima no começo (um pulinho)
-const LARGURA_DO_RASANTE = 1.3; // metros para cada lado do caminho
 const PAUSA_DO_ACERTO = 0.08;
-const TREMOR_DO_ACERTO = 0.15;
 // ========================================
 
 // Reaproveitados (nada é criado a cada quadro)
-const atingidosNoRasante = new Set();
 const posicaoDaMao = new THREE.Vector3();
 const giroDaArma = new THREE.Quaternion();
 const posicaoDaCabeca = new THREE.Vector3();
@@ -83,7 +74,7 @@ export function pegarAoChegarPerto(combate, jogador, mobs, segundos) {
   let menorFolga = DISTANCIA_PARA_PEGAR_SOZINHO;
   for (const mob of mobs) {
     if (!mob.podeSerPego?.() || !JEITOS_DE_USAR[mob.idDoTipo]) continue;
-    if (Math.abs(mob.modelo.position.y - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue; // ave lá no alto: não
+    if (Math.abs(mob.modelo.position.y - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue; // num andar de cima: não
     const folga = Math.hypot(mob.x - posicao.x, mob.z - posicao.z) - (mob.raio || 0);
     if (folga < menorFolga) {
       menorFolga = folga;
@@ -104,7 +95,7 @@ export function capturarMob(combate, jogador, mob) {
     mob,
     jeito,
     recarga: 0,
-    acao: null, // 'salto' (sapo saltador), 'rasante' (gavião) ou 'arremesso' (tatu rolando)
+    acao: null, // 'salto' (sapo saltador) ou 'arremesso' (tatu rolando)
     tempoDaAcao: 0,
     direcaoX: 0,
     direcaoZ: 1,
@@ -162,13 +153,6 @@ export function usarMobPego(combate, jogador) {
       comecarAcao(pego, 'salto', distancia / tempoNoAr);
       break;
     }
-    case 'gaviao': {
-      const distancia = direcaoDoUso.distancia > 0 ? Math.min(direcaoDoUso.distancia + 1, DISTANCIA_DO_RASANTE) : DISTANCIA_DO_RASANTE;
-      lancarNoAr(posicao, SUBIDA_DO_RASANTE);
-      atingidosNoRasante.clear();
-      comecarAcao(pego, 'rasante', distancia / DURACAO_DO_RASANTE);
-      break;
-    }
     default:
       break;
   }
@@ -176,7 +160,7 @@ export function usarMobPego(combate, jogador) {
 }
 
 // A cada quadro, DEPOIS de atualizarCombate (a pose do golpe já está pronta): põe o bicho na mão,
-// faz a pose de segurar e cuida do salto e do rasante.
+// faz a pose de segurar e cuida do salto.
 // alvos: os mesmos dos golpes (combate.js).
 export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa, obstaculos) {
   const pego = combate.mobPego;
@@ -223,7 +207,6 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
       break;
   }
   if (pego.acao === 'salto') atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
-  else if (pego.acao === 'rasante') atualizarRasante(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
 }
 
 // Perde o bicho (golpe no jogador, desmaio): ele cai atordoado e volta a lutar
@@ -350,28 +333,14 @@ function atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDo
   combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
   combate.pausaDeImpacto = PAUSA_DO_ACERTO;
   combate.aoImpactar?.({ tremor: TREMOR_DO_POUSO_MONTADO });
-  acertarEmVolta(combate, alvos, posicao, RAIO_DO_POUSO_MONTADO, medirDanoDoUso(combate, pego), null);
+  acertarEmVolta(alvos, posicao, RAIO_DO_POUSO_MONTADO, medirDanoDoUso(combate, pego));
 }
 
-// Rasante com o gavião: voa baixo e rápido, acertando uma vez cada inimigo do caminho
-function atualizarRasante(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos) {
-  const posicao = jogador.modelo.position;
-  pego.tempoDaAcao += segundos;
-  moverJogadorReto(posicao, pego.direcaoX, pego.direcaoZ, pego.velocidade * segundos, limiteDoMapa, obstaculos);
-  pego.mob.rasante = 1;
-  posarBracosParaCima(jogador.juntas);
-  pego.mob.posicionarPego(posicao.x, posicao.y + ALTURA_EM_CIMA_DA_CABECA, posicao.z, jogador.anguloDoCorpo);
-  if (pego.tempoDaAcao >= DURACAO_DO_RASANTE) pego.acao = null;
-  acertarEmVolta(combate, alvos, posicao, LARGURA_DO_RASANTE, medirDanoDoUso(combate, pego), atingidosNoRasante);
-}
-
-// Acerta quem estiver a até "raio" metros (mesma altura). jaAtingidos (opcional): quem já levou
-// não leva de novo (e quem levar agora entra na lista). Um acerto pode derrotar alguém e trocar o
-// bicho da mão (trocarMobCapturado): por isso é a última coisa que o salto e o rasante fazem.
-function acertarEmVolta(combate, alvos, posicao, raio, dano, jaAtingidos) {
-  let acertouAlguem = false;
+// Acerta quem estiver a até "raio" metros (mesma altura). Um acerto pode derrotar alguém e trocar
+// o bicho da mão (trocarMobCapturado): por isso é a última coisa que o salto faz.
+function acertarEmVolta(alvos, posicao, raio, dano) {
   for (const alvo of alvos || []) {
-    if (alvo.podeSerAcertado === false || jaAtingidos?.has(alvo)) continue;
+    if (alvo.podeSerAcertado === false) continue;
     const alturaDoAlvo = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
     const diferenca = posicao.y - alturaDoAlvo;
     if (diferenca < -DIFERENCA_DE_ALTURA_PARA_ACERTAR || diferenca > DIFERENCA_DE_ALTURA_PARA_ACERTAR + (alvo.alturaAMaisDoAlvo || 0)) continue;
@@ -379,14 +348,8 @@ function acertarEmVolta(combate, alvos, posicao, raio, dano, jaAtingidos) {
     const distanciaZ = alvo.z - posicao.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);
     if (distancia > raio + (alvo.raio || 0)) continue;
-    jaAtingidos?.add(alvo);
     alvo.receberGolpe(dano, distanciaX / (distancia || 1), distanciaZ / (distancia || 1), 1);
-    acertouAlguem = true;
   }
-  if (!acertouAlguem || !jaAtingidos) return;
-  // Rasante: cada acerto tem a sua pausa (o pouso já tem a dele)
-  combate.pausaDeImpacto = PAUSA_DO_ACERTO;
-  combate.aoImpactar?.({ tremor: TREMOR_DO_ACERTO });
 }
 
 function moverJogadorReto(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstaculos) {

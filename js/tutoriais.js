@@ -70,7 +70,7 @@ export const TUTORIAIS = [
     id: 'ataques', titulo: 'Capturar e atacar',
     linhas: [
       'Você não tem arma: toque num bicho perto de você para capturá-lo.',
-      'Com o bicho na mão, toque na tela para usar o ataque dele: tatu jogado, sapo saltando, bolhas, seriema como porrete ou rasante do gavião.',
+      'Com o bicho na mão, toque na tela para usar o ataque dele: tatu jogado, sapo saltando, bolhas, ou seriema como porrete.',
       'O ataque vai na direção do inimigo mais perto.',
       'Derrotou um inimigo? Você pega o derrotado, e o bicho antigo vira fumaça.',
       'O bicho continua com você de uma onda para a outra.',

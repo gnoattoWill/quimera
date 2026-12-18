@@ -57,7 +57,6 @@ export const PONTOS_DE_JOGO = {
   capelobo: { nome: 'Capelobo', unico: true, ehChefe: true },
   mula: { nome: 'Mula-sem-cabeça', unico: true, ehChefe: true },
   seriema: { nome: 'Seriema', ehMob: true },
-  gaviao: { nome: 'Gavião', ehMob: true }, // voa
   sapoSaltador: { nome: 'Sapo saltador', ehMob: true },
   sapoDeBolhas: { nome: 'Sapo de bolhas', ehMob: true },
   tatu: { nome: 'Tatu', ehMob: true },

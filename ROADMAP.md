@@ -98,6 +98,7 @@
   - [x] Números de vida e dano ÷ 10 (vida dos mobs × 3, dos chefes × 2); mergulho em cima de um mob pega o mob e usa o ataque dele: tatu jogado, sapo montado, bolhas, seriema como espadão e rasante do gavião (versão 0.20.69, decisão do dono; GDD 9.0.3, 9.0.4).
   - [x] Sem espada, pulo nem mergulho: tocar num mob perto o captura e o bicho fica na mão até derrotar o próximo (aí troca por ele); deslizar esquiva; levar dano pisca e perde o bicho; o bicho passa de uma onda para a outra (versão 0.20.70, decisão do dono; GDD 5.2, 9.0.5).
   - [x] Sem o espadão no HUB; de mãos vazias, o personagem pega sozinho o mob em que encosta (1,5 s sem pegar depois de perder o bicho) (versão 0.20.71, decisão do dono; GDD 9.0.5).
+  - [x] Gavião removido: sem mobs voando nem rasante; ondas com seriema, sapos e tatu (versão 0.20.72, decisão do dono; GDD 12).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

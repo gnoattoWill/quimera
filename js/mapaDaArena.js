@@ -42,8 +42,8 @@ function desenharArena() {
   return linhas;
 }
 
-// Tipos de mob da arena, alternados na roda (2 de cada)
-const TIPOS_DOS_MOBS_DA_ARENA = ['seriema', 'sapoSaltador', 'gaviao', 'tatu', 'sapoDeBolhas'];
+// Tipos de mob da arena, alternados na roda
+const TIPOS_DOS_MOBS_DA_ARENA = ['seriema', 'sapoSaltador', 'tatu', 'sapoDeBolhas']; // o gavião saiu na versão 0.20.72 (decisão do dono)
 
 // Pontos: o jogador no meio (um pouco ao sul, olhando para o norte), os chefes ao norte (no mesmo
 // lugar: só um aparece por fase) e os mobs numa roda em volta (todos ficam guardados até as ondas)

@@ -17,7 +17,7 @@ const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 6, 4.5, 3];
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
 // Os mobs guardados que vêm na onda: os do mapa (os que deixam carne), alternando os
-// tipos (seriema, gavião...) para a onda ficar variada. Faltando, usa os guardados extras.
+// tipos (seriema, sapos, tatu) para a onda ficar variada. Faltando, usa os guardados extras.
 export function escolherMobsDaOnda(mobsDoMapa, quantidade) {
   const livres = mobsDoMapa.mobs.filter((mob) => mobsDoMapa.estaGuardado(mob));
   const porTipo = new Map();
