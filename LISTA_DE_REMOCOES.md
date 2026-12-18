@@ -1,6 +1,7 @@
 # Lista de coisas que podem ser removidas (versão 1.0.1)
 
 > Na versão 1.0.2 já saíram: a escalada, a água e as cachoeiras, a pasta `referencias/` e a criação de personagem com as prévias.
+> Na versão 1.0.3 já saíram: o HUB inteiro (tanques, despertar, NPCs, Quadro de missões, harpia, cutscenes, tendas de fundo, céu do amanhecer, curvatura redonda) e a Mula-sem-cabeça.
 
 Nada desta lista foi removido ainda. É só a lista para o dono decidir.
 Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca vê.
@@ -30,10 +31,7 @@ Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca 
 - **Humores e partes do corpo** (`humoresDoChefe.js`, `partesDoChefe.js`): sem itens, quebrar uma parte só muda o visual.
 - **Chefes gigantes** (texto no GDD 12.4): os modelos já saíram, mas sobraram restos nos textos.
 
-## HUB e personagem
-- **Tendas de fundo, nuvens e fogueira** do HUB: são só enfeite e custam desempenho.
-
 ## Arquivos e pastas
 - **Leitura de modelos .glb** (`js/modelosEmArquivo.js`, ~230 linhas): a pasta `modelos/` está vazia. Por isso o jogo tenta baixar `modelos/capelobo.glb` e dá erro 404 toda vez que abre. Pode remover o arquivo ou manter para os modelos do Blender que virão.
-- **Migrações antigas do save** (`js/save.js`, versões 1 a 18): só servem para saves bem antigos. Se ninguém tiver um save antigo, dá para começar do zero.
-- **Avisos pequenos**: `CONTORNO_DAS_MAOS_E_BOTAS` em `seriema.js`, `VEZES_PARA_O_TUTORIAL` e `INDICE_DOS_TANQUES` (exportados, mas sem uso).
+- **Migrações antigas do save** (`js/save.js`, versões 1 a 20): só servem para saves bem antigos. Se ninguém tiver um save antigo, dá para começar do zero.
+- **Avisos pequenos**: `CONTORNO_DAS_MAOS_E_BOTAS` em `seriema.js`, `VEZES_PARA_O_TUTORIAL` (exportado, mas sem uso).

@@ -3,8 +3,8 @@
 // uma frase curta com o que fazer e as bolinhas da contagem. Cada tutorial tem passos; cada passo
 // some depois de feito "vezes" vezes ("Feito!") e o próximo aparece. Só conta como visto quando
 // o último passo termina. Aparecem numa ORDEM FIXA, um logo depois do outro, sem esperar a
-// situação acontecer: no HUB, navegar e partir; na missão, andar, escalar, combate e inimigo
-// derrotado. Os tutoriais do Baú e do Cozinheiro saíram com eles na versão 1.0.1.
+// situação acontecer: na fase, andar, combate e inimigo derrotado (o do HUB saiu com ele na
+// versão 1.0.3). Os tutoriais do Baú e do Cozinheiro saíram com eles na versão 1.0.1.
 // Versão 0.20.51 (decisão do dono): mais quatro, também só para saves novos: começar uma missão,
 // terminar uma missão (quando o objetivo é cumprido), missões mais difíceis liberadas e Explorar
 // (estes dois saíram na versão 0.20.65).
@@ -20,31 +20,17 @@ import { cancelarTodosOsGestos } from './entrada.js';
 // linhas: a explicação completa, vista em Configurações → Tutoriais.
 export const TUTORIAIS = [
   {
-    id: 'hub', titulo: 'O acampamento',
-    linhas: [
-      'Arraste o dedo para os lados para girar entre os lugares do acampamento.',
-      'Deslize rápido para ir direto ao lugar vizinho.',
-      'Toque num personagem para falar com ele.',
-      'No Poleiro da harpia fica o Quadro de missões: é por ele que você parte.',
-    ],
-    passos: [
-      { acao: 'trocarDeLugar', texto: 'Arraste para trocar de lugar', vezes: 3 },
-      { acao: 'abrirQuadro', texto: 'No Poleiro, toque no Quadro de missões', vezes: 1 },
-      { acao: 'partir', texto: 'Escolha uma missão para partir', vezes: 1 },
-    ],
-  },
-  {
     // Versão 0.20.51 (decisão do dono): o começo da missão. Passos com "segundos" somem sozinhos
-    id: 'comecoDaMissao', titulo: 'Começar uma missão',
+    id: 'comecoDaMissao', titulo: 'Começar a fase',
     linhas: [
-      'Escolher uma missão no Quadro de missões já começa a missão: a harpia leva você até o mapa.',
-      'O objetivo fica à esquerda, embaixo da barra de vida (ex.: "Seriemas 1/3").',
-      'Nas missões, o minimapa mostra só o que a missão pede.',
-      'Para desistir no meio: barrinha do menu embaixo, Voltar ao HUB.',
+      'Na tela de início, toque em qualquer lugar: a câmera se afasta e a contagem da primeira onda começa.',
+      'O objetivo fica à esquerda, embaixo da barra de vida (ex.: "Onda 1/3: 0/2").',
+      'Vença as ondas e depois o chefe.',
+      'Para desistir no meio: barrinha do menu embaixo, Voltar ao início.',
     ],
     passos: [
       { acao: 'lerObjetivo', texto: 'Seu objetivo fica à esquerda, embaixo da vida', segundos: 4 },
-      { acao: 'lerComoTerminar', texto: 'Cumpra o objetivo para terminar a missão', segundos: 4 },
+      { acao: 'lerComoTerminar', texto: 'Vença as ondas e o chefe', segundos: 4 },
     ],
   },
   {
@@ -73,7 +59,6 @@ export const TUTORIAIS = [
     linhas: [
       'Deslize rápido para esquivar para aquele lado: durante a esquiva você não leva dano.',
       'Levou um golpe? Você pisca e perde o bicho, que cai tonto e volta a lutar.',
-      'Para voltar ao HUB: barrinha do menu embaixo, Voltar ao HUB.',
     ],
     passos: [{ acao: 'esquiva', texto: 'Deslize rápido para esquivar', vezes: 3 }],
   },
@@ -88,18 +73,17 @@ export const TUTORIAIS = [
   },
   {
     // Versão 0.20.51 (decisão do dono): aparece quando o objetivo é cumprido
-    id: 'fimDaMissao', titulo: 'Terminar uma missão',
+    id: 'fimDaMissao', titulo: 'Vencer a fase',
     linhas: [
-      'Cumpriu o objetivo: a missão acabou e começa a contagem de 15 segundos.',
-      'Toque em Voltar ao HUB para voltar na hora, ou espere a contagem: a harpia leva você de volta.',
+      'Venceu o chefe: a fase acabou e começa a contagem de 15 segundos.',
+      'Toque em Voltar ao início para voltar na hora, ou espere a contagem: você volta à tela de início.',
     ],
-    passos: [{ acao: 'voltarAoHub', texto: 'Missão cumprida! Toque em Voltar ao HUB', vezes: 1 }],
+    passos: [{ acao: 'voltarAoInicio', texto: 'Fase vencida! Toque em Voltar ao início', vezes: 1 }],
   },
 ];
 
 // Ordem fixa (versão 0.20.36, decisão do dono): cada tela mostra o primeiro da sua lista que o
 // save ainda não terminou, logo depois que o anterior some (não espera a situação acontecer).
-export const TUTORIAIS_DO_HUB = ['hub'];
 // 'comecoDaMissao' só nas missões com objetivo (telaDeMissao.js)
 export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'ataques', 'gestos', 'corpo'];
 // Objetivo cumprido (versão 0.20.51): o tutorial aberto some e este aparece no lugar

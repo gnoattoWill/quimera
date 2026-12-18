@@ -46,7 +46,6 @@ for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
 export const PONTOS_DE_JOGO = {
   inicio: { nome: 'Início', unico: true },
   capelobo: { nome: 'Capelobo', unico: true, ehChefe: true },
-  mula: { nome: 'Mula-sem-cabeça', unico: true, ehChefe: true },
   seriema: { nome: 'Seriema', ehMob: true },
   sapoSaltador: { nome: 'Sapo saltador', ehMob: true },
   sapoDeBolhas: { nome: 'Sapo de bolhas', ehMob: true },

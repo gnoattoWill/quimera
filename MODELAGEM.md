@@ -26,7 +26,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - Crie uma função reutilizável, por exemplo `criarMecha(base, direcao, comprimento, largura, curva)`, e monte os penteados combinando mechas.
 
 ## 4. Proporções dos personagens
-- **O personagem do jogador é um macaquinho** (versão 1.0.2, GDD 4.3): cabeça ainda maior (mais de 1/3 da altura), mãos, pés e orelhas grandes, pelo marrom com cara, barriga, mãos e pés cor de pêssego, sem roupa e com rabo comprido enrolado na ponta (corrente de juntas que balança).
+- **O personagem do jogador é um macaquinho** (versão 1.0.2, GDD 4.3): cabeça ainda maior (mais de 1/3 da altura), mãos, pés e orelhas grandes, pelo marrom com cara, barriga, mãos e pés cor de pêssego, sem roupa e com rabo comprido enrolado na ponta (corrente de juntas que balança). Desde a versão 1.0.3 (pedido do dono): **tronco e pés retangulares** (caixas de 4 lados), **tronco baixo**, **braços sem ombro** (saem dos cantos de cima do tronco), **mãos e pés bem grandes**, **olhos grandes e separados** e **orelhas maiores**.
 - Cabeça grande: cerca de 1/4 a 1/3 da altura.
 - Ombros largos e quadrados, cintura fina.
 - **Antebraços e mãos grandes**, que seguram as armas (facões, um em cada mão). O corpo não tem linha de costura.

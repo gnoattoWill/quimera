@@ -147,7 +147,7 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
 
   // ----- Arma de 2 mãos: apoiada no ombro (decisão do dono, etapa 16.11). Só sai dele no
   // golpe, no tiro e na recarga: o combate baixa partes.pesoNoOmbro (0 = na frente da barriga,
-  // com as duas mãos no cabo, de onde os golpes partem). Sem combate (HUB), fica no ombro.
+  // com as duas mãos no cabo, de onde os golpes partem). Sem combate, fica no ombro.
   devolverPecasParaAMao(partes);
   if (partes.armaDeDuasMaos) {
     const pesoNoOmbro = partes.pesoNoOmbro ?? 1;
@@ -300,62 +300,6 @@ function colocarPecasNoTronco(partes, pecas, giroNoTronco, posicaoNoTronco, peso
   matrizDesejada.decompose(posicaoCalculada, giroCalculado, escalaCalculada);
   if (posicaoNoTronco) pecas.position.lerp(posicaoCalculada, peso);
   pecas.quaternion.slerp(giroCalculado, peso);
-}
-
-// ---------- Poses especiais (usadas no despertar do tanque) ----------
-
-// Volta todas as juntas para a posição neutra (em pé, braços retos)
-function zerarPose(partes) {
-  for (const junta of [
-    partes.tronco, partes.cabeca, partes.pernaDireita, partes.pernaEsquerda,
-    partes.joelhoDireito, partes.joelhoEsquerdo, partes.tornozeloDireito, partes.tornozeloEsquerdo,
-    partes.ombroDireito, partes.ombroEsquerdo, partes.cotoveloDireito, partes.cotoveloEsquerdo,
-  ]) {
-    junta.rotation.set(0, 0, 0);
-  }
-  partes.quadril.rotation.set(0, 0, 0);
-  partes.quadril.position.set(0, ALTURA_DO_QUADRIL, 0);
-  partes.quadril.scale.set(1, 1, 1);
-  partes.peito.scale.set(1, 1, 1);
-}
-
-// Dormindo no líquido: cabeça baixa, braços boiando um pouco abertos, pernas soltas.
-// Os braços ficam perto do corpo para as mãos (e as garras) não atravessarem o vidro do tanque.
-export function aplicarPoseFlutuando(partes, tempo) {
-  if (!partes) return;
-  zerarPose(partes);
-  const ondulacao = Math.sin(tempo * 1.2);
-  partes.cabeca.rotation.x = 0.35;
-  partes.tronco.rotation.x = 0.08;
-  partes.ombroDireito.rotation.z = -0.22 - 0.05 * ondulacao;
-  partes.ombroEsquerdo.rotation.z = 0.22 + 0.05 * ondulacao;
-  partes.ombroDireito.rotation.x = -0.15;
-  partes.ombroEsquerdo.rotation.x = -0.15;
-  partes.cotoveloDireito.rotation.x = -0.5;
-  partes.cotoveloEsquerdo.rotation.x = -0.5;
-  partes.pernaDireita.rotation.x = -0.15 + 0.06 * ondulacao;
-  partes.pernaEsquerda.rotation.x = 0.05 - 0.06 * ondulacao;
-  partes.joelhoDireito.rotation.x = 0.3;
-  partes.joelhoEsquerdo.rotation.x = 0.45;
-  partes.tornozeloDireito.rotation.x = 0.4; // pés apontando para baixo
-  partes.tornozeloEsquerdo.rotation.x = 0.4;
-}
-
-// Caindo: acorda assustado, braços para cima, pernas encolhidas
-export function aplicarPoseCaindo(partes, tempo) {
-  if (!partes) return;
-  zerarPose(partes);
-  // Braços quase retos para cima (bem abertos, as mãos e garras atravessariam o vidro do tanque)
-  const sacudida = Math.sin(tempo * 25) * 0.1; // braços se debatendo
-  partes.cabeca.rotation.x = -0.25;
-  partes.ombroDireito.rotation.z = -2.75 - sacudida;
-  partes.ombroEsquerdo.rotation.z = 2.75 - sacudida;
-  partes.cotoveloDireito.rotation.x = -0.4;
-  partes.cotoveloEsquerdo.rotation.x = -0.4;
-  partes.pernaDireita.rotation.x = -0.5;
-  partes.pernaEsquerda.rotation.x = -0.2;
-  partes.joelhoDireito.rotation.x = 0.9;
-  partes.joelhoEsquerdo.rotation.x = 0.6;
 }
 
 // Agachado depois da queda: joelhos bem dobrados, tronco para a frente, mãos perto do chão.
@@ -566,26 +510,6 @@ export function aplicarPoseDeCambalhota(partes, progresso, sentido = 1, rebaixar
   misturar(partes.ombroEsquerdo.rotation, 'z', 0.3, encolhido);
   misturar(partes.cotoveloDireito.rotation, 'x', -1.3, encolhido);
   misturar(partes.cotoveloEsquerdo.rotation, 'x', -1.3, encolhido);
-}
-
-// Carregado pela harpia (GDD 3.1): braços para cima segurando as pernas dela, pernas soltas
-// balançando. Por cima da pose parada.
-export function aplicarPoseCarregado(partes, tempo) {
-  if (!partes) return;
-  const balanco = Math.sin(tempo * 3.2);
-  // Preso pelos ombros nas garras da harpia: os braços ficam soltos, balançando
-  partes.ombroDireito.rotation.set(0.2 * balanco, 0, -0.25);
-  partes.ombroEsquerdo.rotation.set(-0.2 * balanco, 0, 0.25);
-  partes.cotoveloDireito.rotation.x = -0.35;
-  partes.cotoveloEsquerdo.rotation.x = -0.35;
-  partes.pernaDireita.rotation.x = 0.15 + 0.25 * balanco;
-  partes.pernaEsquerda.rotation.x = 0.15 - 0.25 * balanco;
-  partes.joelhoDireito.rotation.x = 0.35 + 0.15 * Math.max(0, balanco);
-  partes.joelhoEsquerdo.rotation.x = 0.35 + 0.15 * Math.max(0, -balanco);
-  partes.tornozeloDireito.rotation.x = 0.4; // pés apontando para baixo
-  partes.tornozeloEsquerdo.rotation.x = 0.4;
-  partes.tronco.rotation.x = 0.05;
-  partes.cabeca.rotation.x = 0.25; // olha para baixo
 }
 
 // Ataque aéreo: levanta a arma com as duas mãos bem acima da cabeça, encolhe as pernas e

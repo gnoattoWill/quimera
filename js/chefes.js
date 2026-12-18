@@ -6,8 +6,8 @@
 //
 // Fichas (versão 0.20.1): a IA é uma só para todos os chefes. O que muda de um para o outro
 // (números, modelo, ataques, pesos da escolha, poses do aviso, partes que quebram) fica na FICHA
-// do chefe. Aqui está a ficha do Capelobo (o primeiro chefe, etapa 11); a da Mula-sem-cabeça
-// fica em chefeMula.js e usa as peças exportadas daqui.
+// do chefe. Aqui está a ficha do Capelobo (o único chefe desde a versão 1.0.3: a Mula-sem-cabeça
+// saiu).
 // O tropeço (o chefe cambaleava a cada tanto de dano numa parte) saiu na versão 0.20.1
 // (decisão do dono).
 //

@@ -1,11 +1,10 @@
-// Câmera do laboratório (HUB). É uma câmera só para tudo: escolher o tanque, criar o
-// personagem, a cena do despertar e o jogo. Cada parte pede um "enquadramento" (onde a
-// câmera quer estar e para onde quer olhar) e a câmera desliza até lá sem pular.
-// Assim, trocar de tela parece um movimento contínuo dentro do mesmo lugar.
+// Câmera do jogo. Cada momento pede um "enquadramento" (onde a câmera quer estar e para onde
+// quer olhar) e a câmera desliza até lá sem pular.
 //
-// Nas missões, o enquadramento é o "rolling log": atrás e acima do jogador, sempre no mesmo
-// ângulo. No HUB, a câmera fica parada em cada lugar e gira de um lugar para o outro
-// (enquadrarLugar). A curva do chão vem de curvatura.js e segue a direção da câmera.
+// Na fase, o enquadramento é o "rolling log": atrás e acima do jogador, sempre no mesmo
+// ângulo. Na tela de início (versão 1.0.3), a câmera fica perto e de frente para o macaquinho
+// (enquadrarRostoDoJogador); ao tocar, ela se afasta devagar até o enquadramento da fase.
+// A curva do chão vem de curvatura.js e segue a direção da câmera.
 import * as THREE from 'three';
 import { definirCentroDaCurvatura } from './curvatura.js';
 
@@ -15,20 +14,10 @@ const ALTURA_ACIMA = 7.5;
 const ALTURA_DO_ALVO = 1.0; // a câmera mira um pouco acima dos pés
 const MIRA_A_FRENTE = 1.5; // mira à frente do jogador, para ele ficar mais embaixo na tela e mostrar o caminho
 
-// ----- Enquadramento de cena (despertar): mais baixa e de frente, para ver o rosto -----
-const DISTANCIA_ATRAS_NA_CENA = 6;
-const ALTURA_ACIMA_NA_CENA = 2.6;
-const ALTURA_DO_ALVO_NA_CENA = 1.4;
-
-// ----- Enquadramentos de um tanque do laboratório -----
-const ENQUADRAMENTOS_DO_TANQUE = {
-  // Escolha do save: tanque inteiro no meio, vizinhos aparecendo nas bordas
-  escolha: { distancia: 6.6, altura: 2.0, alturaDoAlvo: 0.95, deslocamentoNaTela: 0 },
-  // Menu de um NPC do HUB: perto dele, com o NPC na metade esquerda (a direita é das opções)
-  npcMenu: { distancia: 3.9, altura: 1.6, alturaDoAlvo: 1.0, deslocamentoNaTela: 0.22 },
-  // Conversa: o NPC no centro e mais embaixo, deixando o topo para o balão de fala
-  npcConversa: { distancia: 3.6, altura: 1.4, alturaDoAlvo: 1.35, deslocamentoNaTela: 0 },
-};
+// ----- Tela de início: perto e de frente, para ver o rosto (versão 1.0.3) -----
+const DISTANCIA_NA_FRENTE_NO_INICIO = 2.6;
+const ALTURA_ACIMA_NO_INICIO = 1.25;
+const ALTURA_DO_ALVO_NO_INICIO = 0.85;
 
 // Suavidade: maior = chega mais rápido. Depois de cada troca de enquadramento, a câmera
 // começa devagar e vai ficando mais ágil, para a transição ser lenta e o jogo responsivo.
@@ -52,8 +41,6 @@ const alvoAtual = new THREE.Vector3();
 
 const centroDaCurvaturaDesejado = new THREE.Vector2(); // (x, z) do topo do "tronco"
 const centroDaCurvaturaAtual = new THREE.Vector2();
-let deslocamentoNaTelaDesejado = 0;
-let deslocamentoNaTelaAtual = 0;
 let suavidadeAtual = SUAVIDADE_NO_JOGO;
 let zoomDesejado = 1;
 let zoomAtual = 1;
@@ -90,31 +77,34 @@ export function pularCameraParaOEnquadramento() {
   precisaPularDireto = true;
 }
 
-// Chamar quando o enquadramento mudar (ex.: de escolher tanque para criar personagem):
+// Chamar quando o enquadramento mudar (ex.: da tela de início para a fase):
 // a câmera faz a viagem devagar e depois volta a ser ágil.
 export function comecarTransicaoDeCamera() {
   suavidadeAtual = SUAVIDADE_NA_TRANSICAO;
 }
 
-// Enquadramento de jogo (ou de cena, se estaEmCena) seguindo o jogador
-export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro, estaEmCena = false) {
+// Enquadramento de jogo seguindo o jogador
+export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
-
-  if (estaEmCena) {
-    posicaoDesejada.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_ACIMA_NA_CENA, posicaoDoJogador.z + DISTANCIA_ATRAS_NA_CENA);
-    alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO_NA_CENA, posicaoDoJogador.z);
-  } else {
-    // As distâncias crescem juntas com o zoom, então o ângulo da câmera quase não muda
-    posicaoDesejada.set(
-      posicaoDoJogador.x,
-      posicaoDoJogador.y + ALTURA_ACIMA * distancia,
-      posicaoDoJogador.z + DISTANCIA_ATRAS * distancia
-    );
-    alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO, posicaoDoJogador.z - MIRA_A_FRENTE * distancia);
-  }
+  // As distâncias crescem juntas com o zoom, então o ângulo da câmera quase não muda
+  posicaoDesejada.set(
+    posicaoDoJogador.x,
+    posicaoDoJogador.y + ALTURA_ACIMA * distancia,
+    posicaoDoJogador.z + DISTANCIA_ATRAS * distancia
+  );
+  alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO, posicaoDoJogador.z - MIRA_A_FRENTE * distancia);
   // O "topo do tronco" fica onde está o jogador, para ele estar sempre na parte reta
   centroDaCurvaturaDesejado.set(posicaoDoJogador.x, posicaoDoJogador.z);
-  deslocamentoNaTelaDesejado = 0;
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
+// Tela de início (versão 1.0.3): perto do macaquinho, do mesmo lado da câmera da fase (+z),
+// um pouco acima do rosto. Como a câmera da fase também fica em +z, o afastamento ao tocar é
+// um movimento só, para trás e para cima.
+export function enquadrarRostoDoJogador(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
+  posicaoDesejada.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_ACIMA_NO_INICIO, posicaoDoJogador.z + DISTANCIA_NA_FRENTE_NO_INICIO);
+  alvoDesejado.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO_NO_INICIO, posicaoDoJogador.z);
+  centroDaCurvaturaDesejado.set(posicaoDoJogador.x, posicaoDoJogador.z);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -140,34 +130,6 @@ export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, ra
   posicaoDesejada.set(meioX, posicaoDoJogador.y + ALTURA_ACIMA * afastamento, meioZ + DISTANCIA_ATRAS * afastamento);
   alvoDesejado.set(meioX, posicaoDoJogador.y + ALTURA_DO_ALVO, meioZ);
   centroDaCurvaturaDesejado.set(meioX, meioZ);
-  deslocamentoNaTelaDesejado = 0;
-  moverCamera(camera, segundosDesdeUltimoQuadro);
-}
-
-// Enquadramento de um tanque (ou de outro ponto do HUB, como um NPC).
-// tipo: 'escolha', 'npcMenu' ou 'npcConversa'.
-// anguloDaFrente: de que lado a câmera olha (0 = olhando para -z, como nos tanques).
-// A câmera fica do lado oposto a essa direção, de frente para o objeto.
-export function enquadrarTanque(camera, posicaoDoTanque, tipo, segundosDesdeUltimoQuadro, anguloDaFrente = 0) {
-  const enquadramento = ENQUADRAMENTOS_DO_TANQUE[tipo];
-  const frenteX = Math.sin(anguloDaFrente);
-  const frenteZ = -Math.cos(anguloDaFrente);
-  posicaoDesejada.set(
-    posicaoDoTanque.x - frenteX * enquadramento.distancia, enquadramento.altura, posicaoDoTanque.z - frenteZ * enquadramento.distancia
-  );
-  alvoDesejado.set(posicaoDoTanque.x, enquadramento.alturaDoAlvo, posicaoDoTanque.z);
-  centroDaCurvaturaDesejado.set(posicaoDoTanque.x, posicaoDoTanque.z);
-  deslocamentoNaTelaDesejado = enquadramento.deslocamentoNaTela;
-  moverCamera(camera, segundosDesdeUltimoQuadro);
-}
-
-// HUB: a câmera fica em posicaoDaCamera olhando para alvo (os dois calculados pela tela,
-// que gira os dois juntos ao trocar de lugar)
-export function enquadrarLugar(camera, posicaoDaCamera, alvo, segundosDesdeUltimoQuadro) {
-  posicaoDesejada.copy(posicaoDaCamera);
-  alvoDesejado.copy(alvo);
-  centroDaCurvaturaDesejado.set(alvo.x, alvo.z);
-  deslocamentoNaTelaDesejado = 0;
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -177,7 +139,6 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
     posicaoAtual.copy(posicaoDesejada);
     alvoAtual.copy(alvoDesejado);
     centroDaCurvaturaAtual.copy(centroDaCurvaturaDesejado);
-    deslocamentoNaTelaAtual = deslocamentoNaTelaDesejado;
     precisaPularDireto = false;
   }
 
@@ -186,7 +147,6 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
   posicaoAtual.lerp(posicaoDesejada, fracao);
   alvoAtual.lerp(alvoDesejado, fracao);
   centroDaCurvaturaAtual.lerp(centroDaCurvaturaDesejado, fracao);
-  deslocamentoNaTelaAtual += (deslocamentoNaTelaDesejado - deslocamentoNaTelaAtual) * fracao;
 
   camera.position.copy(posicaoAtual);
   camera.lookAt(alvoAtual);
@@ -198,22 +158,10 @@ function moverCamera(camera, segundosDesdeUltimoQuadro) {
   }
   // O chão curva na direção para onde a câmera olha
   definirCentroDaCurvatura(centroDaCurvaturaAtual.x, centroDaCurvaturaAtual.y, alvoAtual.x - posicaoAtual.x, alvoAtual.z - posicaoAtual.z);
-
-  // Desloca a imagem para o lado (na criação, o tanque fica na metade esquerda).
-  // Atenção: setViewOffset também muda a proporção da câmera para largura/altura que
-  // recebe. Por isso passamos a proporção real da tela; senão a imagem fica esticada.
-  const proporcaoDaTela = window.innerWidth / window.innerHeight;
-  if (Math.abs(deslocamentoNaTelaAtual) > 0.001) {
-    camera.setViewOffset(proporcaoDaTela, 1, deslocamentoNaTelaAtual * proporcaoDaTela, 0, proporcaoDaTela, 1);
-  } else if (camera.view && camera.view.enabled) {
-    camera.clearViewOffset();
-    camera.aspect = proporcaoDaTela;
-    camera.updateProjectionMatrix();
-  }
 }
 
 // A neblina é medida a partir da câmera. Quando a câmera se afasta (zoom) ou chega perto
-// (escolha do tanque), a neblina acompanha, para o lugar ficar igualmente visível.
+// (tela de início), a neblina acompanha, para o lugar ficar igualmente visível.
 // Recebe as distâncias da neblina com a câmera na distância normal de jogo.
 export function ajustarNeblinaACamera(neblina, inicioBase, fimBase) {
   const diferencaDeDistancia = posicaoAtual.distanceTo(alvoAtual) - DISTANCIA_PADRAO_DA_CAMERA;

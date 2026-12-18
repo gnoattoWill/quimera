@@ -1,5 +1,5 @@
 // Configurações do jogo (versão 0.20.32, decisão do dono): por enquanto só a qualidade gráfica.
-// Valem para o aparelho, não para o tanque: ficam numa chave própria do localStorage, fora do save.
+// Valem para o aparelho, não para o save: ficam numa chave própria do localStorage, fora do save.
 // Qualidade gráfica = quantos pixels o jogo desenha por pixel de tela (menos pixels = mais leve).
 const CHAVE_DAS_CONFIGURACOES = 'quimera.configuracoes';
 export const QUALIDADES_GRAFICAS = [

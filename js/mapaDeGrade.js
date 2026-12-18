@@ -16,7 +16,6 @@ import { OPCOES_DOS_MAPAS, criarCenaDoMapa } from './cenario.js';
 import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
-import { criarMula } from './chefeMula.js';
 import { obterBioma } from './biomas.js';
 import { definirTerreno, estaNaCaverna, obterAlturaNoAndar } from './terreno.js';
 import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural } from './gradeDoMapa.js';
@@ -36,7 +35,7 @@ const FIM_DA_NEBLINA = 40;
 const ESPESSURA_DO_CONTORNO_DO_CENARIO = 0.04;
 const QUANTIDADE_DE_MOBS_PARA_INVOCAR = 2;
 // Cada ponto de chefe (gradeDoMapa.js, ehChefe) e quem cria aquele chefe
-const CRIADORES_DOS_CHEFES = { capelobo: criarCapelobo, mula: criarMula };
+const CRIADORES_DOS_CHEFES = { capelobo: criarCapelobo }; // a Mula saiu na versão 1.0.3
 // Detalhes automáticos do relevo natural (relevoNatural.js e decoracaoDoRelevo.js): 1 = normal
 const DETALHES_NORMAIS_DO_RELEVO = { capim: 1, pedras: 1, cipos: 1, rochaTorta: 1, beirada: 1, pontas: 1, terra: 1, areia: 1 };
 const DISTANCIA_MAXIMA_PARA_ACHAR_LUGAR = 12; // quadradinhos
@@ -274,7 +273,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     armadilhas: [],
     mobsDoMapa,
     chefe, // o primeiro chefe do mapa
-    chefes, // { capelobo, mula }
+    chefes, // { capelobo }
     cicloDoDia, // dia e noite (cicloDoDia.js)
     // Toda vez que o jogador entra: chefe de pé, mobs de volta, teto das cavernas inteiro
     reiniciar() {

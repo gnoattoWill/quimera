@@ -247,7 +247,7 @@ const DESENHOS_DOS_OLHOS = {
   },
   vazios: (contexto) => desenharOlhoComContorno(contexto, { raioDaPupila: 0, cilios: false }),
   fechados: (contexto) => {
-    // Olho fechado: arco grosso com cílios de costura (também usado dormindo no tanque)
+    // Olho fechado: arco grosso com cílios de costura (piscada e desmaio)
     const formato = { dentro: [14, 70], fora: [114, 70], cima: [[40, 92], [88, 92]] };
     contexto.strokeStyle = COR_DO_TRACO;
     contexto.lineWidth = ESPESSURA_DA_PALPEBRA;

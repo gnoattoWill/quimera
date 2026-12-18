@@ -1,27 +1,28 @@
-// Sistema de save: 3 espaços (um por tanque), guardados no localStorage
-// (memória do navegador que continua lá depois de fechar o jogo).
+// Sistema de save: um save só (desde a versão 1.0.3, sem tanques nem HUB), guardado no
+// localStorage (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 20, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 21, personagem: dadosDoPersonagem | null }
+// (até a versão 20 eram 3 espaços: { tanques: [ ... 3 itens ] })
 import { TIPOS_DE_ARMA } from './armas.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 20;
-// Nome de quem acorda num tanque vazio (desde a versão 1.0.2 não há tela de criação)
-export const NOME_PADRAO = 'Filho';
-export const QUANTIDADE_DE_TANQUES = 3;
+const VERSAO_ATUAL_DO_SAVE = 21;
+// Nome do personagem (desde a versão 1.0.2 não há tela de criação)
+const NOME_PADRAO = 'Filho';
+const QUANTIDADE_DE_TANQUES_ANTIGOS = 3; // saves até a versão 20
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
 // Mudar para false antes de publicar na Google Play.
 const MODO_DE_TESTE_COM_TODAS_AS_ARMAS = true;
 
 let dadosDoArquivo = criarArquivoVazio();
-let indiceDoSaveAtual = null; // tanque em uso na partida atual
+let estaJogando = false; // a partida começou (comecarPartida)
 let segundosDesdeUltimoSalvamento = 0;
 
 function criarArquivoVazio() {
-  return { versao: VERSAO_ATUAL_DO_SAVE, tanques: [null, null, null] };
+  return { versao: VERSAO_ATUAL_DO_SAVE, personagem: null };
 }
 
 // Personagem novo, com os dados mínimos do GDD 15.
@@ -101,10 +102,12 @@ export function carregarSaves() {
 
 // Atualiza saves de versões antigas para a versão atual, um passo de cada vez.
 function migrarSave(dados) {
-  if (!dados || !Array.isArray(dados.tanques)) throw new Error('formato desconhecido');
+  if (!dados || typeof dados.versao !== 'number') throw new Error('formato desconhecido');
   if (dados.versao > VERSAO_ATUAL_DO_SAVE) throw new Error('save de uma versão mais nova do jogo');
-
-  while (dados.tanques.length < QUANTIDADE_DE_TANQUES) dados.tanques.push(null);
+  if (dados.versao >= 21) return dados;
+  // Até a versão 20: 3 tanques
+  if (!Array.isArray(dados.tanques)) throw new Error('formato desconhecido');
+  while (dados.tanques.length < QUANTIDADE_DE_TANQUES_ANTIGOS) dados.tanques.push(null);
 
   // Versão 1 -> 2: completava a aparência (saiu na versão 20; nada a fazer)
   if (dados.versao < 2) dados.versao = 2;
@@ -211,6 +214,13 @@ function migrarSave(dados) {
     }
     dados.versao = 20;
   }
+  // Versão 20 -> 21 (versão 1.0.3 do jogo, decisão do dono): sem HUB nem tanques, um save só.
+  // Fica o primeiro tanque com personagem (o tanque 1, se tiver).
+  if (dados.versao < 21) {
+    dados.personagem = dados.tanques.find(Boolean) || null;
+    delete dados.tanques;
+    dados.versao = 21;
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
 }
@@ -260,28 +270,16 @@ export function salvarAgora() {
   }
 }
 
-// Devolve os dados do personagem do tanque, ou null se o tanque estiver vazio
-export function obterSaveDoTanque(indiceDoTanque) {
-  return dadosDoArquivo.tanques[indiceDoTanque];
-}
-
-export function criarSaveNoTanque(indiceDoTanque, nome = NOME_PADRAO) {
-  dadosDoArquivo.tanques[indiceDoTanque] = criarPersonagemNovo(nome);
-  salvarAgora();
-  return dadosDoArquivo.tanques[indiceDoTanque];
-}
-
-export function apagarSaveDoTanque(indiceDoTanque) {
-  dadosDoArquivo.tanques[indiceDoTanque] = null;
-  if (indiceDoSaveAtual === indiceDoTanque) indiceDoSaveAtual = null;
-  salvarAgora();
-}
-
-// Começa a jogar com o save do tanque escolhido
-export function comecarPartida(indiceDoTanque) {
-  indiceDoSaveAtual = indiceDoTanque;
+// Começa a jogar com o save (chamado uma vez ao abrir o jogo). Sem save ainda (primeira vez),
+// cria um personagem novo.
+export function comecarPartida() {
+  if (!dadosDoArquivo.personagem) {
+    dadosDoArquivo.personagem = criarPersonagemNovo(NOME_PADRAO);
+    salvarAgora();
+  }
+  estaJogando = true;
   segundosDesdeUltimoSalvamento = 0;
-  if (MODO_DE_TESTE_COM_TODAS_AS_ARMAS) darUmaArmaDeCadaTipo(dadosDoArquivo.tanques[indiceDoTanque]);
+  if (MODO_DE_TESTE_COM_TODAS_AS_ARMAS) darUmaArmaDeCadaTipo(dadosDoArquivo.personagem);
 }
 
 // Modo de teste: põe no save uma arma de cada tipo que ele ainda não tem (hoje só existe o
@@ -323,24 +321,15 @@ export function obterArmasEquipadas(save = obterSaveAtual()) {
 }
 
 export function obterSaveAtual() {
-  return indiceDoSaveAtual === null ? null : dadosDoArquivo.tanques[indiceDoSaveAtual];
+  return estaJogando ? dadosDoArquivo.personagem : null;
 }
 
 // Soma o tempo de jogo. Chamado a cada quadro enquanto o jogador está jogando
-// (HUB e missões, não nos menus). Salva sozinho a cada alguns segundos.
+// (na fase, não nos menus). Salva sozinho a cada alguns segundos.
 export function contarTempoJogado(segundos) {
   const saveAtual = obterSaveAtual();
   if (!saveAtual) return;
   saveAtual.segundosJogados += segundos;
   segundosDesdeUltimoSalvamento += segundos;
   if (segundosDesdeUltimoSalvamento >= SEGUNDOS_ENTRE_SALVAMENTOS) salvarAgora();
-}
-
-// 3725 segundos -> "01:02:05"
-export function formatarTempoJogado(segundosJogados) {
-  const segundosInteiros = Math.floor(segundosJogados);
-  const horas = Math.floor(segundosInteiros / 3600);
-  const minutos = Math.floor((segundosInteiros % 3600) / 60);
-  const segundos = segundosInteiros % 60;
-  return [horas, minutos, segundos].map((parte) => String(parte).padStart(2, '0')).join(':');
 }
