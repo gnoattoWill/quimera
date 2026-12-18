@@ -8,6 +8,7 @@ import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.
 import { contarTriangulos } from './geometriaFacetada.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
+import { criarModeloDoPeixe, posarPeixe } from './peixe.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
@@ -35,9 +36,8 @@ const MONSTROS = {
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso do salto', valores: { aviso: 1 } }, { nome: 'Saltando', valores: { pernasEsticadas: 1 } }],
   },
   sapoDeBolhas: {
-    nome: 'Sapo de bolhas', criar: (opcoes) => criarModeloDoSapo('sapoDeBolhas', opcoes), posar: posarSapo, velocidadeDoPasso: 9, distancia: 0.8,
-    poses: [{ nome: 'Normal', valores: { regras: { ataque: 'bolhas' } } }, { nome: 'Papo inchado', valores: { aviso: 1, regras: { ataque: 'bolhas' } } },
-      { nome: 'Soltando bolha', valores: { bicada: 1, regras: { ataque: 'bolhas' } } }],
+    nome: 'Peixe de bolhas', criar: criarModeloDoPeixe, posar: posarPeixe, velocidadeDoPasso: 9, distancia: 0.8,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Papo inchado', valores: { aviso: 1 } }, { nome: 'Soltando bolha', valores: { bicada: 1 } }],
   },
   tatu: {
     nome: 'Tatu', criar: criarModeloDoTatu, posar: posarTatu, velocidadeDoPasso: 10, distancia: 0.9,

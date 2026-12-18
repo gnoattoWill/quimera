@@ -54,8 +54,10 @@ import {
   equiparArmasNoCombate,
 } from './combate.js';
 import {
-  atualizarMobPego, capturarMob, podeCapturar, trocarMobCapturado, esconderArmaDoJogador, pegarAoChegarPerto,
+  atualizarMobPego, trocarMobCapturado, esconderArmaDoJogador,
 } from './mobPego.js';
+import { comecarTapa, atualizarTapa, cancelarTapa } from './tapa.js';
+import { comecarProximaDanca, dancar, pararDeDancar, lerDancaAtual } from './dancas.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
 import { criarSangue } from './sangue.js';
 
@@ -89,7 +91,6 @@ const ALCANCE_DA_MIRA = 3.5; // começa a mirar
 const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
 // Lançador: segundos entre o toque e o deslize para cima (versão 0.20.53)
 // Captura pelo toque (versão 0.20.70): o dedo precisa cair a até tantos pixels do meio do mob
-const PIXELS_DO_TOQUE_NO_MOB = 90;
 // Dano no jogador (versão 0.20.70, decisão do dono): ele pisca enquanto não pode levar outro golpe
 const PISCADAS_POR_SEGUNDO = 8;
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
@@ -319,7 +320,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
-      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerProgresso: () => progressoDaMissao, lerChefes: () => chefesAtivos };
+      window.depuracaoDoMapa = { mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, lerProgresso: () => progressoDaMissao, lerChefes: () => chefesAtivos };
     }
   }
   // Partículas na cena do mapa atual (entrada na missão)
@@ -327,25 +328,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     ondasDeImpacto.colocarNaCena(mapa.cena);
     nuvensDeFumaca.colocarNaCena(mapa.cena);
     sangue.colocarNaCena(mapa.cena);
-  }
-
-  // Mob que o jogador tocou na tela (x, y em pixels) e que está perto o bastante para capturar:
-  // o mais perto do dedo, a até PIXELS_DO_TOQUE_NO_MOB do meio do corpo dele
-  function acharMobNoToque(x, y) {
-    let maisPerto = null;
-    let menorDistancia = PIXELS_DO_TOQUE_NO_MOB;
-    for (const mob of mapa.mobsDoMapa.mobs) {
-      if (!podeCapturar(jogador, mob)) continue;
-      pontoNaTela.set(mob.x, mob.modelo.position.y + (mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB) * 0.5, mob.z).project(camera);
-      const telaX = (pontoNaTela.x + 1) * 0.5 * window.innerWidth;
-      const telaY = (1 - pontoNaTela.y) * 0.5 * window.innerHeight;
-      const distancia = Math.hypot(telaX - x, telaY - y);
-      if (distancia < menorDistancia) {
-        menorDistancia = distancia;
-        maisPerto = mob;
-      }
-    }
-    return maisPerto;
   }
 
   // Levou dano: pisca enquanto não pode levar outro golpe (a esquiva também protege, sem piscar)
@@ -779,14 +761,18 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     barraDoMenu.esconder();
     telaDeBloqueio.hidden = false;
     definirJoystickHabilitado(false);
+    cancelarTapa(combate, jogador);
     // Vira de frente para a câmera (a câmera da fase fica do lado +z, atrás do início)
     jogador.anguloDoCorpo = 0;
     jogador.modelo.rotation.y = 0;
+    // Uma dança diferente da última cada vez que a tela de início aparece (versão 1.0.4)
+    comecarProximaDanca();
   }
 
-  // O macaquinho respira e olha em volta (a animação de parado já faz isso); o mapa segue vivo
+  // O macaquinho dança (dancas.js) por cima da animação de parado; o mapa segue vivo
   function atualizarTelaDeInicio(segundosDoQuadro) {
     moverJogador(jogador, JOYSTICK_PARADO, segundosDoQuadro, mapa.limite, mapa.obstaculos, 1, null);
+    dancar(jogador, segundosDoQuadro);
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
     enquadrarRostoDoJogador(camera, jogador.modelo.position, segundosDoQuadro);
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
@@ -797,6 +783,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // contagem da primeira onda já começa (prepararArcade deixou o tempo pronto)
   function comecarFase() {
     estaNaTelaDeInicio = false;
+    pararDeDancar(jogador);
     telaDeBloqueio.hidden = true;
     hud.hidden = false;
     barraDoMenu.mostrar();
@@ -900,8 +887,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Bicho capturado (versão 0.20.70): depois do golpe, para a seriema seguir a mão
         atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
-        // De mãos vazias, encostou num mob: pega sozinho (versão 0.20.71)
-        pegarAoChegarPerto(combate, jogador, mapa.mobsDoMapa.mobs, segundosDesdeUltimoQuadro);
+        // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
+        atualizarTapa(combate, jogador, mapa.mobsDoMapa.mobs, segundosDesdeUltimoQuadro);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
       }
 
@@ -977,8 +964,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         tentarAtacar(combate, jogador);
         return;
       }
-      const mob = acharMobNoToque(x, y);
-      if (mob) capturarMob(combate, jogador, mob);
+      // Mãos vazias: tapa (versão 1.0.4); o bicho acertado é capturado
+      comecarTapa(combate, jogador, mapa.mobsDoMapa.mobs);
     },
     // Deslizar: esquiva para o lado do deslize (na tela: para cima = para longe da câmera, como o
     // joystick). Voltar ao início é só pela barra do menu (versão 0.20.35).
