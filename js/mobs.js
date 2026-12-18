@@ -373,9 +373,11 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     }
   }
 
-  // Arcade (versão 0.20.58): todos os mobs do mapa somem; as ondas chamam um por um
-  function guardarTodos() {
+  // Arcade (versão 0.20.58): todos os mobs do mapa somem; as ondas chamam um por um.
+  // manterCapturado (versão 0.20.70): o bicho do jogador passa para a próxima onda com ele
+  function guardarTodos(manterCapturado = false) {
     for (const mob of mobs) {
+      if (manterCapturado && mob.capturado) continue;
       guardarMob(mob);
     }
   }
@@ -473,6 +475,10 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
     estrelinhas: null,
     estaPego: false, // na mão do jogador (versão 0.20.69, mobPego.js)
+    capturado: false, // é do jogador (na mão ou rolando, o tatu jogado; versão 0.20.70)
+    aoSerDerrotado: null, // a tela coloca: (mob) => true se o jogador capturou o mob em vez de ele morrer
+    aoSerCapturado: null, // a tela coloca: (mob) => conta para a onda
+    aoSerSoltoPeloJogador: null, // a tela coloca: (mob) => volta a contar na onda
     danoDoArremesso: 0, // tatu jogado pelo jogador: o dano em cada inimigo
     atingidosPeloArremesso: new Set(), // tatu jogado: quem já levou (limpa a cada ricochete)
 
@@ -522,6 +528,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.aoLevarGolpe?.(danoReal, mob);
       if (mob.vida <= 0) {
+        // Versão 0.20.70 (decisão do dono): derrotado pelo bicho do jogador, vira o novo bicho dele
+        if (mob.aoSerDerrotado?.(mob)) return;
         morrerNaHora(mob);
         return;
       }
@@ -540,11 +548,14 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
 
     // ----- Pego pelo jogador no mergulho (versão 0.20.69, decisão do dono; mobPego.js) -----
     podeSerPego() {
-      return mob.podeSerAcertado && mob.vida > 0 && !mob.estaPego && mob.modelo.visible;
+      return mob.podeSerAcertado && mob.vida > 0 && !mob.capturado && mob.modelo.visible;
     },
     // Vai para a mão do jogador: não é mais alvo, não anda nem ataca (o combate o coloca no lugar)
     serPego() {
       mob.estaPego = true;
+      mob.capturado = true;
+      mob.vida = mob.regras.vidaMaxima; // derrotado e capturado: volta inteiro
+      mob.modelo.visible = true;
       mob.podeSerAcertado = false;
       mob.vaiQuicarNoChao = false;
       mob.tempoAtordoado = 0;
@@ -557,6 +568,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.modelo.scale.setScalar(mob.escala);
       mob.voando = Boolean(mob.regras.voa); // a ave bate as asas na mão do jogador
       mudarDeEstado(mob, estadoPego);
+      mob.aoSerCapturado?.(mob);
     },
     // Coloca o mob na mão (x, y, z: onde ficam os pés dele) virado para "angulo"
     posicionarPego(x, y, z, angulo) {
@@ -568,17 +580,20 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     },
     // Solto antes de usar (o jogador apanhou ou demorou): cai de onde está, atordoado
     soltarPego() {
-      if (!mob.estaPego) return;
+      if (!mob.capturado) return;
       mob.estaPego = false;
+      mob.capturado = false;
       mob.voando = false;
       mob.modelo.rotation.set(0, mob.angulo, 0);
       mob.podeSerAcertado = true;
       prenderNaPosicao(mob.modelo.position);
       ficarAtordoado(mob, DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO);
+      mob.aoSerSoltoPeloJogador?.(mob);
     },
     // Usado até o fim: vira fumaça e deixa a carne, como se tivesse sido derrotado
     morrerPeloJogador() {
       mob.estaPego = false;
+      mob.capturado = false;
       mob.voando = false;
       mob.modelo.rotation.set(0, mob.angulo, 0);
       mob.vida = 0;
@@ -1145,7 +1160,8 @@ function estadoPego(mob, contexto, segundos) {
 }
 
 // Tatu jogado pelo jogador: rola rápido, ricocheteia mirando um pouco no inimigo mais perto e
-// acerta cada inimigo que encostar (de novo depois de cada ricochete). No fim, vira fumaça.
+// acerta cada inimigo que encostar (de novo depois de cada ricochete). No fim, volta para a mão
+// do jogador (versão 0.20.70; na 0.20.69 virava fumaça).
 function estadoArremessado(mob, contexto, segundos) {
   const alvo = acharInimigoMaisPerto(mob, contexto.inimigos);
   if (rolarABola(mob, contexto, VELOCIDADE_DO_TATU_ARREMESSADO * segundos, alvo ? alvo.x : mob.x, alvo ? alvo.z : mob.z, alvo ? MIRA_DO_TATU_ARREMESSADO : 0)) {
@@ -1163,6 +1179,12 @@ function estadoArremessado(mob, contexto, segundos) {
   }
   posar(mob, segundos, 0);
   if (mob.ricochetes > RICOCHETES_DO_TATU_ARREMESSADO || mob.tempoNoEstado >= DURACAO_DO_TATU_ARREMESSADO) {
+    // Versão 0.20.70: o tatu do jogador volta para a mão dele (mobPego.js o põe no lugar)
+    if (mob.capturado) {
+      mob.estaPego = true;
+      mudarDeEstado(mob, estadoPego);
+      return;
+    }
     mob.vida = 0;
     morrerNaHora(mob);
   }
@@ -1279,6 +1301,7 @@ function verificarBatidaNoChao(mob, contexto) {
 // aoMorrer) e a carne crua do corpo vai direto para a coleta. O invocado por chefe não deixa nada.
 function morrerNaHora(mob) {
   mob.estaPego = false;
+  mob.capturado = false;
   mob.podeSerAcertado = false;
   mob.aviso = 0;
   mob.bicada = 0;
@@ -1308,6 +1331,7 @@ function estadoGuardado() {}
 
 function guardarMob(mob) {
   mob.estaPego = false;
+  mob.capturado = false;
   mob.bolhas?.estourarTodas();
   mob.modelo.visible = false;
   mob.podeSerAcertado = false;
@@ -1324,6 +1348,7 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.alturaDaQueda = undefined;
   mob.modelo.position.set(x, altura, z);
   mob.estaPego = false;
+  mob.capturado = false;
   mob.modelo.rotation.set(0, mob.angulo, 0);
   mob.modelo.scale.setScalar(mob.escala);
   mob.modelo.visible = true;

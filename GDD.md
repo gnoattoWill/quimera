@@ -205,6 +205,7 @@
 | Segurar, pinça | sem ação |
 
 ### 5.2 Modo de ataque (missões)
+- **Versão 0.20.70 (decisão do dono):** sem espada, pulo nem mergulho. **Tocar** num mob perto o captura e, com ele na mão, tocar usa o ataque dele; **deslizar** faz a **esquiva** para aquele lado (ver 9.0.5). O que está abaixo sobre guarda, golpes e pulo ficou como registro.
 - **Nas missões o jogador está sempre no modo de ataque.** Não existe modo normal nas missões nem gesto para trocar de modo. No HUB não há combate (ver 5.1).
 - Com o modo de ataque, o personagem fica de **guarda relaxada**: braços baixos, meio dobrados e um pouco abertos, facões abaixo da barriga, com as lâminas um pouco abertas para fora, tronco levemente curvado.
 - Os cotovelos nunca dobram demais (nem correndo de guarda), para a mão e o facão não entrarem no braço.
@@ -442,7 +443,18 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
-### 9.0.4 Pegar o mob no mergulho (versão 0.20.69, decisão do dono)
+### 9.0.5 Bicho capturado, sem espada (versão 0.20.70, decisão do dono)
+- Pedido do dono: "Remova a espada e o pulo, o personagem pega o inimigo quando o jogador toca nele e fica com aquele bicho até derrotar o próximo e quando derrotar o próximo pega ele". Código em `js/mobPego.js`; gestos em `js/telaDeMissao.js`.
+- **Sem espada, pulo, mergulho nem lançador nas missões.** O Espadão continua equipado só por dentro (escondido): dá o dano de base (7) e o combo que a seriema usa. No HUB ele continua aparecendo.
+- **Capturar:** sem bicho na mão, **tocar num mob** faz o personagem pegá-lo, **só se ele estiver perto** (até 3,5 m mais o corpo do mob; o toque precisa cair a até 90 px do meio dele na tela). Mob longe: o toque não faz nada. A ave voando também pode ser pega, se estiver perto. Chefes não são pegos.
+- **Atacar:** com o bicho na mão, **cada toque usa o ataque dele, sem limite** (os ataques e danos de 9.0.4 continuam). O **tatu** jogado rola e **volta para a mão**; o **gavião** volta para cima da cabeça depois do rasante. Há uma recarga curta entre os ataques (bolhas 0,45 s, rasante 0,35 s).
+- **Trocar:** quando o bicho **derrota um inimigo**, o personagem **pega o derrotado** (ele volta inteiro, já do lado do jogador) e o **bicho antigo some numa fumaça, deixando a carne** (decisão do dono).
+- **Ondas:** capturar um mob **conta como derrotá-lo** para a onda. O bicho **continua na mão de uma onda para a outra** e também na luta com o chefe.
+- **Levar dano:** o personagem **pisca** enquanto não pode levar outro golpe (1 s; o piscar tinha saído na 0.20.48) e **perde o bicho**, que cai **atordoado 1,5 s** e volta a lutar (decisão do dono). Se ele era da onda atual, volta a faltar; se veio de uma onda anterior, vira um inimigo a mais nela.
+- **Esquiva (deslizar):** um deslize rápido faz uma **cambalhota de 3,2 m em 0,32 s** para aquele lado (na tela: para cima = para longe da câmera, como o joystick). Durante a esquiva não leva dano. Recarga de 0,25 s.
+- O que está em 9.0.4 sobre o mergulho e os usos contados ficou como registro.
+
+### 9.0.4 Pegar o mob no mergulho (versão 0.20.69, decisão do dono; trocado pela 9.0.5 na 0.20.70)
 - Pedido do dono: "Se o personagem fizer um mergulho em um mob, ele pega o mob e usa o ataque dele". Código em `js/mobPego.js`.
 - **Pegar:** a pancada do mergulho que pega mobs no chão **pega o mais perto deles** (os outros são empurrados como antes). Chefes não são pegos. Ave voando não é pega: primeiro precisa ser derrubada.
 - **Usar:** com o mob na mão, **cada toque de ataque gasta um uso** (o combo normal não sai, exceto com a seriema). O ataque vai na direção do **inimigo mais perto** (até 10 m) ou, sem inimigo, para a frente.
