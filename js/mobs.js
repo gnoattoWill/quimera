@@ -49,9 +49,10 @@ const MULTIPLICADOR_DO_DANO_DOS_MOBS = 0.5;
 // Versão 0.20.62 (decisão do dono: golpe mais telegrafado): todo aviso de ataque dura 50% a
 // mais que nas regras (o contorno vermelho que vinha junto saiu na 0.20.63, decisão do dono)
 const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
-// Versão 0.20.67 (decisão do dono): os golpes dos mobs também jogam o personagem longe, com metade
-// da força dos chefes (voa uns 2,7 m, sem atordoar). As bolhas só dão o empurrãozinho.
-const FORCA_DO_LANCAMENTO_PELOS_MOBS = 0.5;
+// Versão 0.20.67 (decisão do dono): os golpes dos mobs também jogam o personagem longe (sem
+// atordoar). As bolhas só dão o empurrãozinho. Desde a versão 0.20.68 (decisão do dono) tão longe
+// quanto o golpe de chefe (força 1, ~5,5 m; era 0,5).
+const FORCA_DO_LANCAMENTO_PELOS_MOBS = 1;
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
@@ -274,7 +275,7 @@ const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 1.5; // arcade: salto, bolhas e bo
 // Fila de ataque (versão 0.20.67, decisão do dono: "os mobs atacam todos de uma vez"): no máximo
 // MAXIMO_DE_MOBS_ATACANDO atacam ao mesmo tempo (do aviso ao fim do golpe), e um começa pelo menos
 // INTERVALO_ENTRE_ATAQUES depois do outro. Quem está esperando a vez rodeia o jogador de longe.
-const MAXIMO_DE_MOBS_ATACANDO = 2;
+const MAXIMO_DE_MOBS_ATACANDO = 1; // um de cada vez desde a versão 0.20.68 (decisão do dono; era 2)
 const INTERVALO_ENTRE_ATAQUES = 0.4; // segundos
 const DISTANCIA_DE_ESPERA = 3.2; // metros do jogador, rodeando
 const VELOCIDADE_RODEANDO = 1.3; // m/s
@@ -303,7 +304,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     cena.add(mob.modelo);
     // Sapo de bolhas: as bolhas dele, criadas uma vez (bolhas.js)
     if (mob.regras.ataque === 'bolhas') {
-      mob.bolhas = criarBolhasDoSapo(QUANTIDADE_DE_BOLHAS);
+      mob.bolhas = criarBolhasDoSapo(QUANTIDADE_DE_BOLHAS, opcoes);
       cena.add(...mob.bolhas.malhas);
       alvosDasBolhas.push(...mob.bolhas.alvos);
     }
@@ -345,6 +346,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     const mob = mobs.find((mobDaLista) => mobDaLista.estado === estadoGuardado && !mobDaLista.reaparece);
     if (!mob) return false;
     colocarMobEmCasa(mob, x, z, y);
+    mob.vemSempre = true; // chamado pelo chefe: vem direto
     mudarDeEstado(mob, estadoPerseguindo);
     return true;
   }
@@ -375,6 +377,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     colocarMobEmCasa(mob, x, z, y);
     mob.atrasoDoAtaque = atrasoDoAtaque;
     mob.tempoParaAparecer = tempoParado;
+    mob.vemSempre = true; // onda do arcade: nunca perde o jogador de vista
     mob.recargaDoRasante = ESPERA_DO_RASANTE_AO_APARECER;
     mob.recargaDoExtra = ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER;
     mudarDeEstado(mob, estadoAparecendo);
@@ -457,6 +460,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
     atrasoDoAtaque: 0, // arcade: segundos perto do jogador antes de cada ataque
     tempoPerto: 0,
+    vemSempre: false, // chamado por uma onda do arcade (versão 0.20.68): persegue de qualquer distância (o golpe agora joga o jogador 5,5 m)
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
     estrelinhas: null,
 
@@ -535,6 +539,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
 
 // Com um chefe brigando com o jogador, os mobs ficam mais calmos
 function medirVisao(mob, contexto) {
+  if (mob.vemSempre) return Infinity;
   return mob.regras.distanciaDeVisao * (contexto.chefeEstaLutando ? MULTIPLICADOR_DA_VISAO_COM_CHEFE : 1);
 }
 
@@ -579,7 +584,7 @@ function estadoPerseguindo(mob, contexto, segundos) {
   const regras = mob.regras;
   const distancia = medirDistanciaAteOJogador(mob, contexto);
   const calmo = contexto.chefeEstaLutando;
-  if (distancia > regras.distanciaParaDesistir * (calmo ? MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE : 1)) {
+  if (!mob.vemSempre && distancia > regras.distanciaParaDesistir * (calmo ? MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE : 1)) {
     mudarDeEstado(mob, estadoPatrulhando);
     return;
   }
@@ -740,7 +745,7 @@ function estadoVoandoPerseguindo(mob, contexto, segundos) {
   const regras = mob.regras;
   const distancia = medirDistanciaAteOJogador(mob, contexto);
   const calmo = contexto.chefeEstaLutando;
-  if (distancia > regras.distanciaParaDesistir * (calmo ? MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE : 1)) {
+  if (!mob.vemSempre && distancia > regras.distanciaParaDesistir * (calmo ? MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE : 1)) {
     mudarDeEstado(mob, estadoVoandoPatrulhando);
     return;
   }
