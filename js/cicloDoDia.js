@@ -86,6 +86,10 @@ export function criarCicloDoDia(cena, nuvens) {
     fatorDaLuz(luz) {
       return forcaDaLuz.get(luz) ?? 1;
     },
+    // 0 = dia, 1 = noite (a água da ilha escurece junto; aguaDaIlha.js)
+    lerNoite() {
+      return medirNoite(tempo);
+    },
     // Para testes: pular para um momento do ciclo (segundos desde a manhã)
     irPara(segundos) {
       tempo = segundos;

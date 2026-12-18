@@ -138,6 +138,7 @@ export function criarEstadoDeCombate() {
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
     esquiva: null, // { direcaoX, direcaoZ, tempo } durante a esquiva
+    tapa: null, // { tempo, angulo, esticada, jaGolpeou } durante o tapa de mão aberta (tapa.js)
     recargaDaEsquiva: 0,
     inimigos: [], // mobs e chefes (a tela coloca): para onde vai o ataque do mob pego
   };

@@ -46,13 +46,13 @@ export const TUTORIAIS = [
     // Versão 0.20.70 (decisão do dono): sem espada, pulo nem mergulho; o ataque é o do bicho capturado
     id: 'ataques', titulo: 'Capturar e atacar',
     linhas: [
-      'Você não tem arma: toque num bicho perto de você para capturá-lo.',
-      'Com o bicho na mão, toque na tela para usar o ataque dele: tatu jogado, sapo saltando, bolhas, ou seriema como porrete.',
+      'De mãos vazias, toque na tela para dar um tapa: o bicho que levar o tapa é capturado.',
+      'Com o bicho na mão, toque na tela para usar o ataque dele: tatu jogado, sapo saltando, bolhas do peixe, ou seriema como porrete.',
       'O ataque vai na direção do inimigo mais perto.',
       'Derrotou um inimigo? Você pega o derrotado, e o bicho antigo vira fumaça.',
       'O bicho continua com você de uma onda para a outra.',
     ],
-    passos: [{ acao: 'capturar', texto: 'Toque num bicho perto de você', vezes: 1 }],
+    passos: [{ acao: 'capturar', texto: 'Toque na tela para dar um tapa num bicho perto', vezes: 1 }],
   },
   {
     id: 'gestos', titulo: 'Esquivar',

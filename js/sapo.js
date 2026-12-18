@@ -1,4 +1,6 @@
-// Sapos (GDD 12, versão 0.20.65, decisão do dono): dois mobs com o mesmo modelo e cores próprias.
+// Sapos (GDD 12, versão 0.20.65, decisão do dono): eram dois mobs com o mesmo modelo e cores
+// próprias. Desde a versão 1.0.4 o sapo de bolhas virou PEIXE (peixe.js); aqui ficou o saltador
+// (a paleta do de bolhas continua, sem uso no jogo).
 // - Sapo saltador: verde-musgo com manchas escuras e uma argola de latão na pata. Ataca com um
 //   salto em cima do jogador (mobs.js, ataque 'salto').
 // - Sapo de bolhas: azul-acinzentado, com um papo enorme e uma válvula de latão nas costas.

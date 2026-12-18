@@ -38,6 +38,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - **Chifres:** tubos facetados com 4 a 6 lados que afinam até a ponta e fazem curva.
 - **Espinhos e garras:** triângulos finos e pontudos saindo do corpo.
 - Corpos com formas irregulares (barriga redonda facetada, costas encurvadas), nunca esferas perfeitas.
+- **Peixe de bolhas** (versão 1.0.4, `js/peixe.js`): corpo de anéis de 8 lados, alto e achatado dos lados (o ponto mais largo no meio da altura, onde o olho e as manchas encostam); nadadeiras, rabo em forquilha, olho e guelras em polígonos-folha; juntas `corpo`, `rabo`, `boca`, `papo`, `nadadeiraDireita/Esquerda`. ~317 triângulos.
 
 ## 6. Cor, traço e textura: anime de traço grosso
 > Estilo de desenho animado ocidental-anime: **traços pretos grossos e dinâmicos**, cores chapadas e fortes, expressões exageradas. Só o estilo; nunca copie personagens.

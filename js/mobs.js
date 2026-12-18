@@ -19,7 +19,7 @@
 // - seriema: bicada e CHUTE (agacha, pula e chuta com as duas patas: mais dano, mais curto);
 // - sapo saltador (0.20.65): agacha e SALTA em cima do jogador (avisandoOSalto ▶ saltando); o
 //   pouso fere em volta;
-// - sapo de bolhas (0.20.65): fica longe, incha o papo e SOLTA 3 BOLHAS em leque que flutuam
+// - sapo de bolhas (0.20.65; desde a 1.0.4 com o modelo de PEIXE que pula no chão, peixe.js): fica longe, incha o papo e SOLTA 3 BOLHAS em leque que flutuam
 //   atrás do jogador (inchandoOPapo ▶ soltandoBolhas; bolhas.js); pulando, elas passam por baixo;
 // - tatu (0.20.65): vira bola e sai RICOCHETEANDO (enrolando ▶ rolando): bate nas paredes e
 //   beiradas e volta, às vezes mirando no jogador; rolando, o casco leva pouco dano;
@@ -27,6 +27,7 @@
 // desistem antes e demoram mais entre um ataque e outro.
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
+import { criarModeloDoPeixe, posarPeixe } from './peixe.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { criarBolhasDoSapo } from './bolhas.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
@@ -207,7 +208,8 @@ const TREMOR_DO_QUIQUE_NO_CHAO = 0.15;
 export const TIPOS_DE_MOB = {
   seriema: { regras: aumentarRegras(REGRAS_DA_SERIEMA), criarModelo: criarModeloDaSeriema, posar: posarSeriema },
   sapoSaltador: { regras: aumentarRegras(REGRAS_DO_SAPO_SALTADOR), criarModelo: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo },
-  sapoDeBolhas: { regras: aumentarRegras(REGRAS_DO_SAPO_DE_BOLHAS), criarModelo: (opcoes) => criarModeloDoSapo('sapoDeBolhas', opcoes), posar: posarSapo },
+  // Peixe de bolhas (versão 1.0.4): o modelo virou peixe; o id e as regras continuam os do sapo de bolhas
+  sapoDeBolhas: { regras: aumentarRegras(REGRAS_DO_SAPO_DE_BOLHAS), criarModelo: criarModeloDoPeixe, posar: posarPeixe },
   tatu: { regras: aumentarRegras(REGRAS_DO_TATU), criarModelo: criarModeloDoTatu, posar: posarTatu },
 };
 
@@ -226,9 +228,9 @@ const RAIO_DA_BOLA_DO_TATU = 0.29; // metros (o raio da bola de tatu.js vezes a 
 const DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO = 1.5; // segundos
 const VELOCIDADE_DO_TATU_ARREMESSADO = 11; // m/s (o tatu rolando sozinho anda mais devagar)
 const INIMIGOS_DO_TATU_ARREMESSADO = 2; // acerta no máximo 2 inimigos e volta (versão 1.0.2)
-const VIRADA_DO_TATU_ARREMESSADO = 7; // radianos por segundo virando para o alvo
 const DURACAO_DO_TATU_ARREMESSADO = 5; // segundos, no máximo: depois disso aparece na mão
 const MIRA_DO_TATU_ARREMESSADO = 0.6; // de 0 a 1: quanto o ricochete na parede vira para o alvo
+const TEMPO_RETO_DEPOIS_DA_PAREDE = 0.25; // segundos: o tatu jogado segue o quique antes de mirar de novo
 const DISTANCIA_PARA_PEGAR_O_TATU_DE_VOLTA = 0.9; // metros do jogador: ele pega a bola
 const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
@@ -401,6 +403,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     saltosFeitos: 0, // sapo: saltos já dados na sequência de 3
     saltoDeX: 0, saltoDeZ: 0, saltoParaX: 0, saltoParaZ: 0, // salto do sapo: de onde e para onde
     bolhas: null, // sapo de bolhas: as bolhas dele (bolhas.js)
+    tempoSemMirar: 0, // tatu jogado: segundos seguindo o quique da parede sem mirar
     bolhasSoltas: 0,
     enrolado: 0, // tatu: 0 aberto, 1 bola
     giroDaBola: 0,
@@ -986,8 +989,14 @@ function estadoArremessado(mob, contexto, segundos) {
   if (!alvo) mob.estaVoltando = true;
   const alvoX = alvo ? alvo.x : jogador.x;
   const alvoZ = alvo ? alvo.z : jogador.z;
-  virarABolaPara(mob, alvoX, alvoZ, VIRADA_DO_TATU_ARREMESSADO * segundos);
+  // Linha reta (versão 1.0.4, decisão do dono): a bola aponta direto para o alvo, sem fazer curva.
+  // Bateu numa parede: segue reto na direção do quique um instante antes de mirar de novo
+  // (senão ficava empurrando a parede).
+  mob.tempoSemMirar = Math.max(0, mob.tempoSemMirar - segundos);
+  if (mob.tempoSemMirar <= 0) virarABolaPara(mob, alvoX, alvoZ, Math.PI);
+  const ricochetesAntes = mob.ricochetes;
   rolarABola(mob, contexto, VELOCIDADE_DO_TATU_ARREMESSADO * segundos, alvoX, alvoZ, MIRA_DO_TATU_ARREMESSADO);
+  if (mob.ricochetes > ricochetesAntes) mob.tempoSemMirar = TEMPO_RETO_DEPOIS_DA_PAREDE;
   if (!mob.estaVoltando) {
     for (const inimigo of contexto.inimigos || []) {
       if (inimigo === mob || inimigo.podeSerAcertado === false || mob.atingidosPeloArremesso.has(inimigo)) continue;
@@ -997,9 +1006,7 @@ function estadoArremessado(mob, contexto, segundos) {
       inimigo.receberGolpe(mob.danoDoArremesso, mob.direcaoDaBolaX, mob.direcaoDaBolaZ, 1);
       contexto.mostrarImpactoNoChao?.(inimigo.x, posicao.y, inimigo.z);
       contexto.tremerCamera?.(0.1);
-      // Ricochete no inimigo: a bola volta para trás (depois vira para o próximo alvo)
-      mob.direcaoDaBolaX = -mob.direcaoDaBolaX;
-      mob.direcaoDaBolaZ = -mob.direcaoDaBolaZ;
+      // Ricochete no inimigo: no próximo quadro a bola já sai reta para o próximo alvo (ou o jogador)
       if (mob.atingidosPeloArremesso.size >= INIMIGOS_DO_TATU_ARREMESSADO) mob.estaVoltando = true;
       break;
     }

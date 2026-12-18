@@ -1,10 +1,12 @@
 // Arena do Arcade (versão 0.20.60, decisão do dono; GDD 8.2): um mapa próprio, plano e redondo,
 // com 14 m de raio (versão 0.20.64, decisão do dono; antes 20 m). Desde a 0.20.61 (pedido do dono) não tem mais paredão: o chão acaba direto na
-// beira da ilha (sem nada tapando a vista). Desde a 1.0.2 (decisão do dono) não há água: a ilha
-// flutua no céu, com um penhasco de rocha embaixo, e a beira segura todo mundo. Desde a 0.20.65 (sem Cerrado e
+// beira da ilha (sem nada tapando a vista). Na 1.0.2 a água saiu e a ilha flutuava no céu; desde a 1.0.4
+// (decisão do dono) é uma ilha no mar de novo (aguaDaIlha.js, só cenário): o penhasco desce para
+// dentro da água e a beira continua segurando todo mundo. Desde a 0.20.65 (sem Cerrado e
 // Caatinga) é uma arena só, de pedra e terra, com os dois chefes (a tela de missão mostra só o da
 // fase) e mobs de todos os tipos. O desenho é gerado aqui (não vem do editor de mapa) e montado por mapaDeGrade.js.
 import { criarMapaDeGrade } from './mapaDeGrade.js';
+import { criarAguaDaIlha } from './aguaDaIlha.js';
 
 const TAMANHO_DA_ARENA = 40; // quadradinhos de 1 m (a ilha inteira)
 const RAIO_DA_ARENA = 14; // metros: o chão onde se luta (era 20)
@@ -26,7 +28,7 @@ function ehObstaculo(coluna, linha, meio) {
   return dentro(deslocamentoX) && dentro(deslocamentoZ);
 }
 
-// Um símbolo por quadradinho (gradeDoMapa.js): '0' chão, '2' rocha de 2 m, '~' vazio (céu)
+// Um símbolo por quadradinho (gradeDoMapa.js): '0' chão, '2' rocha de 2 m, '~' vazio (o penhasco desce até o mar)
 function desenharArena() {
   const meio = TAMANHO_DA_ARENA / 2;
   const linhas = [];
@@ -60,7 +62,7 @@ function marcarPontos(tiposDosMobs) {
 const LINHAS_DA_ARENA = desenharArena();
 
 export function criarArena() {
-  return criarMapaDeGrade({
+  const mapa = criarMapaDeGrade({
     id: 'arena',
     original: {
       andares: [{ base: 0, linhas: LINHAS_DA_ARENA }],
@@ -69,4 +71,13 @@ export function criarArena() {
     },
     relevoNatural: true,
   });
+  // Ilha no mar de novo (versão 1.0.4, decisão do dono): a água é só cenário em volta
+  const agua = criarAguaDaIlha();
+  mapa.cena.add(agua.malha);
+  const atualizarCenarioDoMapa = mapa.atualizarCenario;
+  mapa.atualizarCenario = (posicaoDoJogador, segundosDoQuadro, camera) => {
+    atualizarCenarioDoMapa(posicaoDoJogador, segundosDoQuadro, camera);
+    agua.atualizar(segundosDoQuadro, mapa.cicloDoDia.lerNoite());
+  };
+  return mapa;
 }

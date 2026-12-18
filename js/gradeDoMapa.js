@@ -48,7 +48,7 @@ export const PONTOS_DE_JOGO = {
   capelobo: { nome: 'Capelobo', unico: true, ehChefe: true },
   seriema: { nome: 'Seriema', ehMob: true },
   sapoSaltador: { nome: 'Sapo saltador', ehMob: true },
-  sapoDeBolhas: { nome: 'Sapo de bolhas', ehMob: true },
+  sapoDeBolhas: { nome: 'Peixe de bolhas', ehMob: true }, // o id ficou do sapo (versão 1.0.4)
   tatu: { nome: 'Tatu', ehMob: true },
 };
 export const SIMBOLO_DA_RAMPA = ['^', '>', 'v', '<']; // por direção

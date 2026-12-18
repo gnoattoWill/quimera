@@ -1,13 +1,13 @@
 // Bicho capturado (versão 0.20.70, decisão do dono; GDD 9.0.4). Na 0.20.69 o mob era pego no
 // mergulho e tinha usos contados; agora não há espada, pulo nem mergulho:
-// - Capturar: o jogador TOCA num mob perto (até ALCANCE_PARA_CAPTURAR) e o personagem o pega.
-//   A tela acha o mob embaixo do dedo (telaDeMissao.js) e chama capturarMob.
+// - Capturar (versão 1.0.4): de mãos vazias, o toque dá um TAPA de mão aberta (tapa.js); o
+//   bicho que o tapa acerta é pego (capturarMob). Não pega mais sozinho ao encostar.
 // - Atacar: com o bicho na mão, cada toque usa o ataque dele, SEM LIMITE:
 //   - Tatu: segura a bola em cima da cabeça e joga; ela rola rápido até o inimigo mais perto,
 //     ricocheteia nele e vai para o próximo (no máximo 2) e VOLTA ROLANDO para a mão
-//     (mobs.js, estadoArremessado; versão 1.0.2).
+//     sempre em linha reta (mobs.js, estadoArremessado; versões 1.0.2 e 1.0.4).
 //   - Sapo saltador: monta nele e salta em cima dos inimigos; o pouso pega todo mundo em volta.
-//   - Sapo de bolhas: segura na frente do peito e solta bolhas que vão atrás dos inimigos.
+//   - Peixe de bolhas (id sapoDeBolhas): segura na frente do peito e solta bolhas que vão atrás dos inimigos.
 //   - Seriema: segura pelo pescoço e bate com ela (o combo do Espadão, que ficou escondido).
 // - Trocar: o bicho derrotou um inimigo? O personagem pega o derrotado, e o antigo some numa
 //   fumaça (trocarMobCapturado, chamado pelo mob que morreu).
@@ -22,10 +22,6 @@ import {
 } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
-export const ALCANCE_PARA_CAPTURAR = 3.5; // metros (mais o raio do mob) entre o personagem e o mob tocado
-// De mãos vazias, encostou num mob: pega sozinho (versão 0.20.71, decisão do dono)
-const DISTANCIA_PARA_PEGAR_SOZINHO = 1.5; // metros além do raio do mob (eles esperam a 3,2 m: é preciso ir até eles)
-const TEMPO_SEM_PEGAR_DEPOIS_DE_PERDER = 1.5; // segundos: o bicho perdido (tonto do lado) não volta na hora
 // Cada tipo: dano de cada ataque (vezes o dano do Espadão escondido, 7), jeito de segurar e
 // recarga (segundos entre um ataque e outro)
 const JEITOS_DE_USAR = {
@@ -58,34 +54,12 @@ const giroDaArma = new THREE.Quaternion();
 const posicaoDaCabeca = new THREE.Vector3();
 const direcaoDoUso = { x: 0, z: 1, distancia: 0 };
 
-// O mob está perto o bastante para o personagem pegar?
-export function podeCapturar(jogador, mob) {
-  if (!mob.podeSerPego?.() || !JEITOS_DE_USAR[mob.idDoTipo]) return false;
-  const posicao = jogador.modelo.position;
-  return Math.hypot(mob.x - posicao.x, mob.z - posicao.z) <= ALCANCE_PARA_CAPTURAR + (mob.raio || 0);
+// O mob pode ser pego por um tapa? (tapa.js mede a distância e a frente)
+export function podeSerCapturadoPeloTapa(mob) {
+  return Boolean(mob.podeSerPego?.() && JEITOS_DE_USAR[mob.idDoTipo]);
 }
 
-// De mãos vazias (versão 0.20.71, decisão do dono): chegou perto de um mob, pega o mais perto.
-// Chamado a cada quadro pela tela. Depois de perder o bicho, espera um pouco.
-export function pegarAoChegarPerto(combate, jogador, mobs, segundos) {
-  combate.tempoSemPegar = Math.max(0, (combate.tempoSemPegar || 0) - segundos);
-  if (combate.mobPego || combate.tempoSemPegar > 0 || !combate.estaEmModoDeAtaque || combate.tempoAtordoado > 0) return;
-  const posicao = jogador.modelo.position;
-  let maisPerto = null;
-  let menorFolga = DISTANCIA_PARA_PEGAR_SOZINHO;
-  for (const mob of mobs) {
-    if (!mob.podeSerPego?.() || !JEITOS_DE_USAR[mob.idDoTipo]) continue;
-    if (Math.abs(mob.modelo.position.y - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue; // num andar de cima: não
-    const folga = Math.hypot(mob.x - posicao.x, mob.z - posicao.z) - (mob.raio || 0);
-    if (folga < menorFolga) {
-      menorFolga = folga;
-      maisPerto = mob;
-    }
-  }
-  if (maisPerto) capturarMob(combate, jogador, maisPerto);
-}
-
-// O personagem pega o mob (tocado pelo jogador, ou derrotado pelo bicho que ele já tinha)
+// O personagem pega o mob (acertado pelo tapa, ou derrotado pelo bicho que ele já tinha)
 export function capturarMob(combate, jogador, mob) {
   if (combate.mobPego) return;
   const jeito = JEITOS_DE_USAR[mob.idDoTipo];
@@ -215,7 +189,6 @@ export function soltarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return;
   soltarDaMao(combate, jogador);
-  combate.tempoSemPegar = TEMPO_SEM_PEGAR_DEPOIS_DE_PERDER;
   pego.mob.soltarPego();
 }
 

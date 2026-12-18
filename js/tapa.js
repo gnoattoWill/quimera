@@ -1,0 +1,172 @@
+// Tapa de mão aberta (versão 1.0.4, decisão do dono; GDD 9.0.4).
+// De mãos vazias, cada toque na tela dá um tapa com a mão direita:
+// - o corpo vira para o bicho mais perto que dá para pegar (até ALCANCE_PARA_VIRAR);
+// - o braço vai para trás, depois varre para a frente ESTICANDO (de borracha) até o bicho,
+//   e a mão cresce;
+// - no momento do golpe, o bicho que estiver na frente, ao alcance, é CAPTURADO (capturarMob);
+// - o braço encolhe e a mão volta ao tamanho normal.
+// Com um bicho na mão, o toque usa o ataque dele (mobPego.js), não o tapa.
+// A pose do tapa é feita DEPOIS das outras (animação, golpe, bicho na mão).
+import * as THREE from 'three';
+import { capturarMob, podeSerCapturadoPeloTapa } from './mobPego.js';
+import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+
+// ===== Valores para ajustar testando =====
+const DURACAO_DO_TAPA = 0.45; // segundos do começo ao braço de volta
+const FIM_DA_PREPARACAO = 0.12; // segundos: braço para trás
+const MOMENTO_DO_GOLPE = 0.2; // segundos: a mão chega na frente (é aqui que captura)
+const FIM_DA_ESPERA = 0.27; // segundos: o braço fica esticado um instante
+const ALCANCE_DO_TAPA = 3.4; // metros (mais o raio do bicho) que a mão de borracha alcança
+const ALCANCE_PARA_VIRAR = 4.5; // metros (mais o raio): o corpo vira para o bicho ao começar
+const ANGULO_DO_GOLPE = 1.05; // radianos (~60°) para cada lado da frente
+const ESTICADA_SEM_ALVO = 1.6; // sem bicho na frente: o braço estica 2,6 vezes
+const ESTICADA_MAXIMA = 7;
+const TAMANHO_MAXIMO_DA_MAO = 1.9; // vezes o tamanho normal no golpe
+const TREMOR_DO_TAPA = 0.12;
+// ========================================
+
+// Reaproveitados (nada é criado a cada quadro)
+const posicaoDoOmbro = new THREE.Vector3();
+const posicaoDaMao = new THREE.Vector3();
+
+// Começa um tapa (toque com as mãos vazias). Devolve true se começou.
+export function comecarTapa(combate, jogador, mobs) {
+  if (!combate.estaEmModoDeAtaque || combate.mobPego || combate.tapa) return false;
+  if (combate.tempoAtordoado > 0 || combate.esquiva || combate.empurrao) return false;
+  const posicao = jogador.modelo.position;
+  // Vira para o bicho mais perto que dá para pegar
+  const alvo = acharBichoMaisPerto(mobs, posicao, ALCANCE_PARA_VIRAR, null);
+  if (alvo) {
+    jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
+    jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+  }
+  combate.tapa = {
+    tempo: 0,
+    angulo: jogador.anguloDoCorpo,
+    esticada: medirEsticada(jogador, alvo),
+    jaGolpeou: false,
+  };
+  return true;
+}
+
+// A cada quadro, depois de atualizarMobPego: pose do braço e captura no momento do golpe
+export function atualizarTapa(combate, jogador, mobs, segundos) {
+  const tapa = combate.tapa;
+  const partes = jogador.juntas;
+  if (!tapa) return;
+  // Levou um golpe ou desmaiou no meio: para o tapa
+  if (!combate.estaEmModoDeAtaque || combate.tempoAtordoado > 0 || combate.esquiva) {
+    terminarTapa(combate, partes);
+    return;
+  }
+  tapa.tempo += segundos;
+  if (tapa.tempo >= DURACAO_DO_TAPA) {
+    terminarTapa(combate, partes);
+    return;
+  }
+  // O corpo fica virado para onde o tapa vai
+  jogador.anguloDoCorpo = tapa.angulo;
+  jogador.modelo.rotation.y = tapa.angulo;
+  posarTapa(partes, tapa);
+  if (!tapa.jaGolpeou && tapa.tempo >= MOMENTO_DO_GOLPE) {
+    tapa.jaGolpeou = true;
+    const alvo = acharBichoMaisPerto(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
+    combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
+    if (alvo) capturarMob(combate, jogador, alvo);
+  }
+}
+
+// O tapa acabou (ou foi cortado): braço e mão voltam ao tamanho normal
+function terminarTapa(combate, partes) {
+  combate.tapa = null;
+  partes.ombroDireito.scale.set(1, 1, 1);
+  partes.encaixeDaMaoDireita.scale.set(1, 1, 1);
+}
+
+// Quanto o braço precisa esticar para a mão chegar no bicho (ou um tanto fixo, sem bicho)
+function medirEsticada(jogador, alvo) {
+  if (!alvo) return ESTICADA_SEM_ALVO;
+  const partes = jogador.juntas;
+  jogador.modelo.updateMatrixWorld(true);
+  partes.ombroDireito.getWorldPosition(posicaoDoOmbro);
+  partes.encaixeDaMaoDireita.getWorldPosition(posicaoDaMao);
+  const comprimentoDoBraco = posicaoDoOmbro.distanceTo(posicaoDaMao) || 0.4;
+  const distancia = Math.hypot(alvo.x - posicaoDoOmbro.x, alvo.z - posicaoDoOmbro.z) - (alvo.raio || 0) * 0.5;
+  return THREE.MathUtils.clamp(distancia / comprimentoDoBraco - 1, 0.6, ESTICADA_MAXIMA);
+}
+
+// Bicho que dá para pegar mais perto, até "alcance" metros (mais o raio dele). Com "angulo",
+// só os que estão na frente (ANGULO_DO_GOLPE para cada lado).
+function acharBichoMaisPerto(mobs, posicao, alcance, angulo) {
+  let maisPerto = null;
+  let menorFolga = Infinity;
+  for (const mob of mobs) {
+    if (!podeSerCapturadoPeloTapa(mob)) continue;
+    if (Math.abs(mob.modelo.position.y - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
+    const distanciaX = mob.x - posicao.x;
+    const distanciaZ = mob.z - posicao.z;
+    const folga = Math.hypot(distanciaX, distanciaZ) - (mob.raio || 0);
+    if (folga > alcance || folga >= menorFolga) continue;
+    if (angulo !== null) {
+      let diferenca = Math.atan2(distanciaX, distanciaZ) - angulo;
+      diferenca = Math.atan2(Math.sin(diferenca), Math.cos(diferenca));
+      if (Math.abs(diferenca) > ANGULO_DO_GOLPE && folga > 0.3) continue; // colado no corpo vale de qualquer lado
+    }
+    menorFolga = folga;
+    maisPerto = mob;
+  }
+  return maisPerto;
+}
+
+// Braço direito: para trás e para o lado, varre para a frente esticando, segura, encolhe.
+// O ombro com rotation.x = -PI/2 aponta o braço para a frente; rotation.z negativo abre para o lado.
+function posarTapa(partes, tapa) {
+  const tempo = tapa.tempo;
+  let giroParaAFrente; // rotation.x do ombro
+  let aberturaParaOLado; // rotation.z do ombro
+  let esticada; // braço: 1 + esticada de comprimento
+  let tamanhoDaMao;
+  if (tempo < FIM_DA_PREPARACAO) {
+    const fracao = suavizar(tempo / FIM_DA_PREPARACAO);
+    giroParaAFrente = THREE.MathUtils.lerp(0, -0.9, fracao);
+    aberturaParaOLado = THREE.MathUtils.lerp(0, -1.5, fracao);
+    esticada = 0;
+    tamanhoDaMao = THREE.MathUtils.lerp(1, 1.3, fracao);
+  } else if (tempo < MOMENTO_DO_GOLPE) {
+    const fracao = suavizar((tempo - FIM_DA_PREPARACAO) / (MOMENTO_DO_GOLPE - FIM_DA_PREPARACAO));
+    giroParaAFrente = THREE.MathUtils.lerp(-0.9, -1.45, fracao);
+    aberturaParaOLado = THREE.MathUtils.lerp(-1.5, 0.1, fracao);
+    esticada = tapa.esticada * fracao;
+    tamanhoDaMao = THREE.MathUtils.lerp(1.3, TAMANHO_MAXIMO_DA_MAO, fracao);
+  } else if (tempo < FIM_DA_ESPERA) {
+    giroParaAFrente = -1.45;
+    aberturaParaOLado = 0.1;
+    esticada = tapa.esticada;
+    tamanhoDaMao = TAMANHO_MAXIMO_DA_MAO;
+  } else {
+    const fracao = suavizar((tempo - FIM_DA_ESPERA) / (DURACAO_DO_TAPA - FIM_DA_ESPERA));
+    giroParaAFrente = THREE.MathUtils.lerp(-1.45, 0, fracao);
+    aberturaParaOLado = THREE.MathUtils.lerp(0.1, 0, fracao);
+    esticada = tapa.esticada * (1 - fracao);
+    tamanhoDaMao = THREE.MathUtils.lerp(TAMANHO_MAXIMO_DA_MAO, 1, fracao);
+  }
+  partes.ombroDireito.rotation.set(giroParaAFrente, 0, aberturaParaOLado);
+  partes.cotoveloDireito.rotation.set(0, 0, 0); // braço reto
+  partes.ombroDireito.scale.set(1, 1 + esticada, 1);
+  // A mão não pode esticar junto com o braço: desfaz o comprimento e aumenta por igual
+  partes.encaixeDaMaoDireita.scale.set(tamanhoDaMao, tamanhoDaMao / (1 + esticada), tamanhoDaMao);
+  // A mão fica aberta, de palma para a frente
+  partes.encaixeDaMaoDireita.rotation.set(0, 0, 0);
+  // O tronco gira junto com o braço
+  partes.tronco.rotation.y = aberturaParaOLado * 0.25;
+}
+
+function suavizar(fracao) {
+  const limitada = Math.min(1, Math.max(0, fracao));
+  return limitada * limitada * (3 - 2 * limitada);
+}
+
+// Corta o tapa na hora (volta à tela de início, recomeço): braço e mão ao normal
+export function cancelarTapa(combate, jogador) {
+  if (jogador.juntas) terminarTapa(combate, jogador.juntas);
+}
