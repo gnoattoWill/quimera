@@ -15,7 +15,7 @@ const QUANTIDADE_DE_MOBS_NA_ARENA = 10; // guardados; a maior onda chama 5 // me
 
 // Obstáculos (versão 0.20.68, decisão do dono: para o tatu ricochetear): 4 blocos de rocha de
 // 2x2 m e ALTURA_DOS_OBSTACULOS de altura, nas diagonais, a uns 6 m do meio. Mais altos que 1 m
-// viram paredão (gradeDoMapa.js): ninguém passa andando, o tatu quica, as bolhas estouram. Ficam fora do caminho do início (sul) até os chefes (norte).
+// viram paredão (gradeDoMapa.js): ninguém passa andando, o tatu quica. Ficam fora do caminho do início (sul) até os chefes (norte).
 const ALTURA_DOS_OBSTACULOS = 2; // metros ('2' na grade)
 const DISTANCIA_DOS_OBSTACULOS = 5; // quadradinhos do meio até o canto de dentro de cada bloco (nos dois eixos)
 const LADO_DOS_OBSTACULOS = 2;
@@ -45,7 +45,7 @@ function desenharArena() {
 }
 
 // Tipos de mob da arena, alternados na roda
-const TIPOS_DOS_MOBS_DA_ARENA = ['seriema', 'sapoSaltador', 'tatu', 'sapoDeBolhas']; // o gavião saiu na versão 0.20.72 (decisão do dono)
+const TIPOS_DOS_MOBS_DA_ARENA = ['seriema', 'sapoSaltador', 'tatu']; // o gavião saiu na 0.20.72 e o peixe de bolhas na 1.0.5 (decisões do dono)
 
 // Pontos: o jogador no meio (um pouco ao sul, olhando para o norte), o chefe ao norte e os mobs numa roda em volta (todos ficam guardados até as ondas)
 function marcarPontos(tiposDosMobs) {

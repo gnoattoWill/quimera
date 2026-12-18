@@ -2,6 +2,7 @@
 
 > Na versão 1.0.2 já saíram: a escalada, a água e as cachoeiras, a pasta `referencias/` e a criação de personagem com as prévias.
 > Na versão 1.0.3 já saíram: o HUB inteiro (tanques, despertar, NPCs, Quadro de missões, harpia, cutscenes, tendas de fundo, céu do amanhecer, curvatura redonda) e a Mula-sem-cabeça.
+> Na versão 1.0.5 já saíram: o peixe (antes sapo) de bolhas e as bolhas (`js/peixe.js`, `js/bolhas.js`).
 
 Nada desta lista foi removido ainda. É só a lista para o dono decidir.
 Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca vê.

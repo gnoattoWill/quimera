@@ -8,7 +8,6 @@ import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.
 import { contarTriangulos } from './geometriaFacetada.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
-import { criarModeloDoPeixe, posarPeixe } from './peixe.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
@@ -35,10 +34,6 @@ const MONSTROS = {
     nome: 'Sapo saltador', criar: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo, velocidadeDoPasso: 9, distancia: 0.8,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso do salto', valores: { aviso: 1 } }, { nome: 'Saltando', valores: { pernasEsticadas: 1 } }],
   },
-  sapoDeBolhas: {
-    nome: 'Peixe de bolhas', criar: criarModeloDoPeixe, posar: posarPeixe, velocidadeDoPasso: 9, distancia: 0.8,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Papo inchado', valores: { aviso: 1 } }, { nome: 'Soltando bolha', valores: { bicada: 1 } }],
-  },
   tatu: {
     nome: 'Tatu', criar: criarModeloDoTatu, posar: posarTatu, velocidadeDoPasso: 10, distancia: 0.9,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Enrolando', valores: { aviso: 1, enrolado: 0.5 } }, { nome: 'Bola', valores: { enrolado: 1 } }],
@@ -59,7 +54,7 @@ const MONSTROS = {
   },
 };
 
-// tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo')
+// tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'tatu', 'capelobo')
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);

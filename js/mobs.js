@@ -1,6 +1,6 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). Mobs desde a versão 0.20.65: seriema, sapo saltador, sapo de bolhas
-// e tatu (o gavião saiu na 0.20.72, decisão do dono), com a mesma IA e números próprios (TIPOS_DE_MOB).
+// (um estado por função). Mobs desde a versão 0.20.65: seriema, sapo saltador e tatu (o gavião
+// saiu na 0.20.72 e o sapo/peixe de bolhas na 1.0.5, decisões do dono), com a mesma IA e números próprios (TIPOS_DE_MOB).
 //
 //   patrulhando ──vê o jogador──▶ perseguindo ──chegou perto──▶ avisando ──▶ ataque ──▶ recuperando
 //        ▲                            │                                                      │
@@ -19,17 +19,13 @@
 // - seriema: bicada e CHUTE (agacha, pula e chuta com as duas patas: mais dano, mais curto);
 // - sapo saltador (0.20.65): agacha e SALTA em cima do jogador (avisandoOSalto ▶ saltando); o
 //   pouso fere em volta;
-// - sapo de bolhas (0.20.65; desde a 1.0.4 com o modelo de PEIXE que pula no chão, peixe.js): fica longe, incha o papo e SOLTA 3 BOLHAS em leque que flutuam
-//   atrás do jogador (inchandoOPapo ▶ soltandoBolhas; bolhas.js); pulando, elas passam por baixo;
 // - tatu (0.20.65): vira bola e sai RICOCHETEANDO (enrolando ▶ rolando): bate nas paredes e
 //   beiradas e volta, às vezes mirando no jogador; rolando, o casco leva pouco dano;
 // Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
 // desistem antes e demoram mais entre um ataque e outro.
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
-import { criarModeloDoPeixe, posarPeixe } from './peixe.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
-import { criarBolhasDoSapo } from './bolhas.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda, GRAVIDADE } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
@@ -105,29 +101,6 @@ const REGRAS_DO_SAPO_SALTADOR = {
   recargaDoAtaque: 0.8, // 1,2 até a versão 0.20.66 (mobs atacando mais)
   tempoDeRecuperar: 1.0,
   raio: 0.38,
-  ataqueExtra: null,
-};
-// Sapo de bolhas: fica longe (entre distanciaMinima e distanciaParaAtacar), incha o papo (o aviso)
-// e solta QUANTIDADE_DE_BOLHAS bolhas, uma de cada vez, que flutuam devagar atrás do jogador. Bolha
-// que encosta estoura e machuca; dá para fugir dela ou pular por cima.
-const REGRAS_DO_SAPO_DE_BOLHAS = {
-  ...REGRAS_DA_SERIEMA,
-  tamanho: 1.5, // 1,5 vez maior que os outros mobs (versão 0.20.66, decisão do dono)
-  ataque: 'bolhas',
-  vidaMaxima: 300,
-  alturaDoNumero: 0.55,
-  dano: 12,
-  velocidadeAndando: 0.8,
-  velocidadeCorrendo: 1.8,
-  distanciaDeVisao: 8,
-  distanciaParaDesistir: 12,
-  distanciaParaAtacar: 5, // solta as bolhas daqui (cresce: ~6,7 m)
-  distanciaMinima: 3, // mais perto que isso, se afasta (cresce: 4 m)
-  tempoDeAviso: 0.8,
-  intervaloDasBolhas: 0.35,
-  recargaDoAtaque: 1.8, // 2,5 até a versão 0.20.66
-  tempoDeRecuperar: 0.6,
-  raio: 0.36,
   ataqueExtra: null,
 };
 // Tatu: perto, se enrola numa bola (o aviso) e sai ROLANDO na direção do jogador, ricocheteando
@@ -208,8 +181,6 @@ const TREMOR_DO_QUIQUE_NO_CHAO = 0.15;
 export const TIPOS_DE_MOB = {
   seriema: { regras: aumentarRegras(REGRAS_DA_SERIEMA), criarModelo: criarModeloDaSeriema, posar: posarSeriema },
   sapoSaltador: { regras: aumentarRegras(REGRAS_DO_SAPO_SALTADOR), criarModelo: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo },
-  // Peixe de bolhas (versão 1.0.4): o modelo virou peixe; o id e as regras continuam os do sapo de bolhas
-  sapoDeBolhas: { regras: aumentarRegras(REGRAS_DO_SAPO_DE_BOLHAS), criarModelo: criarModeloDoPeixe, posar: posarPeixe },
   tatu: { regras: aumentarRegras(REGRAS_DO_TATU), criarModelo: criarModeloDoTatu, posar: posarTatu },
 };
 
@@ -220,8 +191,6 @@ const ESTADOS_QUE_OCUPAM_A_VEZ = new Set();
 // Estados dos mobs novos que cuidam do próprio aviso (posar não o apaga; preenchido abaixo)
 const AVISOS_DOS_MOBS_NOVOS = new Set();
 // Mobs novos (versão 0.20.65)
-const QUANTIDADE_DE_BOLHAS = 3; // por ataque do sapo de bolhas
-const ABERTURA_DO_LEQUE_DAS_BOLHAS = 0.35; // radianos entre uma bolha e a outra
 const ALTURA_DA_BEIRADA_DO_TATU = 0.6; // chão descendo mais que isso na frente: ricocheteia
 const RAIO_DA_BOLA_DO_TATU = 0.29; // metros (o raio da bola de tatu.js vezes a escala dele)
 // Mob pego pelo jogador (versão 0.20.69): solto antes de usar, fica atordoado; tatu jogado
@@ -238,7 +207,7 @@ const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrid
 // Atordoamento pelo lançador (versão 0.20.59; o mergulho deixou de atordoar na 0.20.66).
 // Parado, sem atacar, com as estrelinhas girando. O tempo só conta com os pés no chão.
 const DURACAO_DO_ATORDOAMENTO_DO_MOB = 2;
-const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 1.5; // arcade: salto, bolhas e bola não saem logo
+const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 1.5; // arcade: salto e bola não saem logo
 // Fila de ataque (versão 0.20.67, decisão do dono: "os mobs atacam todos de uma vez"): no máximo
 // MAXIMO_DE_MOBS_ATACANDO atacam ao mesmo tempo (do aviso ao fim do golpe), e um começa pelo menos
 // INTERVALO_ENTRE_ATAQUES depois do outro. Quem está esperando a vez rodeia o jogador de longe.
@@ -265,17 +234,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     guardarMob(mob);
     mobs.push(mob);
   }
-  // Bolhas soltas: alvos dos golpes também (um golpe estoura; versão 0.20.66)
-  const alvosDasBolhas = [];
-  for (const mob of mobs) {
-    cena.add(mob.modelo);
-    // Sapo de bolhas: as bolhas dele, criadas uma vez (bolhas.js)
-    if (mob.regras.ataque === 'bolhas') {
-      mob.bolhas = criarBolhasDoSapo(QUANTIDADE_DE_BOLHAS * 2, opcoes); // as dele e as que o jogador solta com ele na mão
-      cena.add(...mob.bolhas.malhas);
-      alvosDasBolhas.push(...mob.bolhas.alvos);
-    }
-  }
+  for (const mob of mobs) cena.add(mob.modelo);
 
   // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, y),
   //   chefeEstaLutando (um chefe está brigando com o jogador: mobs mais calmos) }
@@ -293,7 +252,6 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDesdeUltimoQuadro);
       if (mob.tempoAtordoado > 0 && !estaNoAr(mob.modelo.position)) mob.tempoAtordoado -= segundosDesdeUltimoQuadro;
       mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
-      mob.bolhas?.atualizar(segundosDesdeUltimoQuadro, contexto, Math.round(mob.regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS));
       // Quem está no ar sobe e cai mesmo se o estado não andar (versão 0.20.53). Chamar de
       // novo no mesmo quadro não dobra a gravidade: o tempo vem do último registro.
       // Na pausa de impacto (segundos = 0) fica parado, igual ao jogador.
@@ -352,7 +310,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
 
   const estaGuardado = (mob) => mob.estado === estadoGuardado;
 
-  return { mobs, alvosDasBolhas, atualizar, invocarMob, reiniciar, guardarTodos, chamarMob, estaGuardado };
+  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, chamarMob, estaGuardado };
 }
 
 function criarMob(idDoTipo, x, z, y, opcoes) {
@@ -402,9 +360,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     pernasEsticadas: 0, // sapo: pernas de trás esticadas no salto (0 a 1)
     saltosFeitos: 0, // sapo: saltos já dados na sequência de 3
     saltoDeX: 0, saltoDeZ: 0, saltoParaX: 0, saltoParaZ: 0, // salto do sapo: de onde e para onde
-    bolhas: null, // sapo de bolhas: as bolhas dele (bolhas.js)
     tempoSemMirar: 0, // tatu jogado: segundos seguindo o quique da parede sem mirar
-    bolhasSoltas: 0,
     enrolado: 0, // tatu: 0 aberto, 1 bola
     giroDaBola: 0,
     direcaoDaBolaX: 0,
@@ -558,12 +514,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.estaVoltando = false;
       mudarDeEstado(mob, estadoArremessado);
     },
-    // Sapo de bolhas: o jogador solta uma bolha da boca dele, que vai atrás dos inimigos
-    soltarBolhaDoJogador(direcaoX, direcaoZ, dano) {
-      const posicao = mob.modelo.position;
-      mob.bicada = 1; // o papo murcha (pose)
-      mob.bolhas?.soltarDoJogador(posicao.x, posicao.y, posicao.z, direcaoX, direcaoZ, dano);
-    },
 
   };
   mob.modelo.rotation.y = mob.angulo;
@@ -625,14 +575,9 @@ function estadoPerseguindo(mob, contexto, segundos) {
   }
   const chanceDoExtra = regras.chanceDoAtaqueExtra * (calmo ? CHANCE_DO_EXTRA_COM_CHEFE : 1);
   // Fila cheia (já tem gente atacando): perto, rodeia o jogador de longe esperando a vez
-  const distanciaDeEspera = Math.max(DISTANCIA_DE_ESPERA, regras.ataque === 'bolhas' ? regras.distanciaParaAtacar * 0.8 : 0);
+  const distanciaDeEspera = DISTANCIA_DE_ESPERA;
   if (!haVagaDeAtaque(contexto) && distancia < distanciaDeEspera + 1.5) {
     rodearOJogador(mob, contexto, segundos, distancia, distanciaDeEspera);
-    return;
-  }
-  // Sapo de bolhas: luta de longe (perseguirDeLonge)
-  if (regras.ataque === 'bolhas') {
-    perseguirDeLonge(mob, contexto, segundos, distancia);
     return;
   }
   // Sapo saltador e tatu: atacam de longe quando o ataque está pronto (senão chegam mais perto)
@@ -671,33 +616,6 @@ function estadoPerseguindo(mob, contexto, segundos) {
   posar(mob, segundos, 1);
 }
 
-// Sapo de bolhas: chega até a distância de tiro, se afasta se o jogador chegar perto demais
-// e, com o ataque pronto, incha o papo para soltar as bolhas
-function perseguirDeLonge(mob, contexto, segundos, distancia) {
-  const regras = mob.regras;
-  const paraOJogadorX = contexto.posicaoDoJogador.x - mob.x;
-  const paraOJogadorZ = contexto.posicaoDoJogador.z - mob.z;
-  if (distancia > regras.distanciaParaAtacar) {
-    andar(mob, paraOJogadorX, paraOJogadorZ, regras.velocidadeCorrendo, segundos, contexto);
-    posar(mob, segundos, 1);
-    mob.tempoPerto = 0;
-    return;
-  }
-  if (distancia < regras.distanciaMinima) {
-    andar(mob, -paraOJogadorX, -paraOJogadorZ, regras.velocidadeCorrendo, segundos, contexto);
-    virarPara(mob, paraOJogadorX, paraOJogadorZ, segundos * 2); // anda de costas, olhando o jogador
-  } else {
-    andar(mob, 0, 0, 0, segundos, contexto);
-    virarPara(mob, paraOJogadorX, paraOJogadorZ, segundos);
-  }
-  posar(mob, segundos, distancia < regras.distanciaMinima ? 0.6 : 0);
-  if (mob.recargaDoExtra > 0) return;
-  mob.tempoPerto += segundos; // arcade: espera um pouco antes de cada ataque
-  if (mob.tempoPerto < mob.atrasoDoAtaque) return;
-  if (!pegarVezDeAtacar(contexto)) return;
-  mob.tempoPerto = 0;
-  mudarDeEstado(mob, estadoInchandoOPapo);
-}
 
 // Arcade: acabou de aparecer na fumaça; fica parado olhando para o jogador
 function estadoAparecendo(mob, contexto, segundos) {
@@ -757,8 +675,8 @@ function estadoAvisando(mob, contexto, segundos) {
   if (proporcao >= 1) mudarDeEstado(mob, ehChute ? estadoChutando : estadoBicando);
 }
 
-for (const estado of [estadoAvisandoOSalto, estadoInchandoOPapo, estadoSoltandoBolhas, estadoEnrolando]) AVISOS_DOS_MOBS_NOVOS.add(estado);
-for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoAvisandoOSalto, estadoSaltando, estadoInchandoOPapo, estadoSoltandoBolhas, estadoEnrolando, estadoRolando]) ESTADOS_DE_ATAQUE.add(estado);
+for (const estado of [estadoAvisandoOSalto, estadoEnrolando]) AVISOS_DOS_MOBS_NOVOS.add(estado);
+for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoAvisandoOSalto, estadoSaltando, estadoEnrolando, estadoRolando]) ESTADOS_DE_ATAQUE.add(estado);
 for (const estado of ESTADOS_DE_ATAQUE) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
@@ -842,47 +760,6 @@ function estadoSaltando(mob, contexto, segundos) {
   mob.saltosFeitos = 0;
   mob.recargaDoExtra = regras.recargaDoAtaque;
   mudarDeEstado(mob, estadoRecuperando);
-}
-
-// ---------- Sapo de bolhas (versão 0.20.65, decisão do dono) ----------
-
-// Incha o papo de frente para o jogador (o aviso)
-function estadoInchandoOPapo(mob, contexto, segundos) {
-  const jogador = contexto.posicaoDoJogador;
-  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos * 2);
-  andar(mob, 0, 0, 0, segundos, contexto);
-  mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, mob.regras.tempoDeAviso), 1);
-  posar(mob, segundos, 0);
-  if (mob.aviso < 1) return;
-  mob.bolhasSoltas = 0;
-  mudarDeEstado(mob, estadoSoltandoBolhas);
-}
-
-// Cospe as bolhas uma de cada vez, em leque (a do meio reto no jogador); o papo vai murchando
-function estadoSoltandoBolhas(mob, contexto, segundos) {
-  const regras = mob.regras;
-  const jogador = contexto.posicaoDoJogador;
-  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos);
-  andar(mob, 0, 0, 0, segundos, contexto);
-  const quantidade = mob.bolhas?.quantidade || 0;
-  const devemTerSaido = Math.min(quantidade, 1 + Math.floor(mob.tempoNoEstado / regras.intervaloDasBolhas));
-  while (mob.bolhasSoltas < devemTerSaido) {
-    const abertura = (mob.bolhasSoltas - (quantidade - 1) / 2) * ABERTURA_DO_LEQUE_DAS_BOLHAS;
-    const angulo = mob.angulo + abertura;
-    const frenteX = Math.sin(mob.angulo);
-    const frenteZ = Math.cos(mob.angulo);
-    const posicao = mob.modelo.position;
-    mob.bolhas.soltar(posicao.x + frenteX * mob.raio * 1.3, posicao.y, posicao.z + frenteZ * mob.raio * 1.3, Math.sin(angulo), Math.cos(angulo));
-    mob.bolhasSoltas += 1;
-    mob.bicada = 1;
-  }
-  mob.bicada = Math.max(0, mob.bicada - segundos * 4);
-  mob.aviso = 1 - mob.bolhasSoltas / Math.max(1, quantidade);
-  posar(mob, segundos, 0);
-  if (mob.bolhasSoltas >= quantidade && mob.tempoNoEstado >= quantidade * regras.intervaloDasBolhas) {
-    mob.recargaDoExtra = regras.recargaDoAtaque;
-    mudarDeEstado(mob, estadoRecuperando);
-  }
 }
 
 // ---------- Tatu (versão 0.20.65, decisão do dono) ----------
@@ -996,7 +873,11 @@ function estadoArremessado(mob, contexto, segundos) {
   if (mob.tempoSemMirar <= 0) virarABolaPara(mob, alvoX, alvoZ, Math.PI);
   const ricochetesAntes = mob.ricochetes;
   rolarABola(mob, contexto, VELOCIDADE_DO_TATU_ARREMESSADO * segundos, alvoX, alvoZ, MIRA_DO_TATU_ARREMESSADO);
-  if (mob.ricochetes > ricochetesAntes) mob.tempoSemMirar = TEMPO_RETO_DEPOIS_DA_PAREDE;
+  if (mob.ricochetes > ricochetesAntes) {
+    mob.tempoSemMirar = TEMPO_RETO_DEPOIS_DA_PAREDE;
+    // Voltando e bateu (parede ou beira da ilha): não fica preso, aparece na mão logo (versão 1.0.5)
+    if (mob.estaVoltando) mob.tempoNoEstado = Math.max(mob.tempoNoEstado, DURACAO_DO_TATU_ARREMESSADO - TEMPO_RETO_DEPOIS_DA_PAREDE);
+  }
   if (!mob.estaVoltando) {
     for (const inimigo of contexto.inimigos || []) {
       if (inimigo === mob || inimigo.podeSerAcertado === false || mob.atingidosPeloArremesso.has(inimigo)) continue;
@@ -1173,7 +1054,6 @@ function estadoGuardado() {}
 function guardarMob(mob) {
   mob.estaPego = false;
   mob.capturado = false;
-  mob.bolhas?.estourarTodas();
   mob.modelo.visible = false;
   mob.podeSerAcertado = false;
   mudarDeEstado(mob, estadoGuardado);
@@ -1203,7 +1083,6 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.recargaDoExtra = 0;
   mob.pernasEsticadas = 0;
   mob.enrolado = 0;
-  mob.bolhas?.estourarTodas();
   mob.golpesSeguidos = 0;
   mob.tranco = 0;
   mob.vaiQuicarNoChao = false;
@@ -1299,7 +1178,7 @@ function posar(mob, segundos, corridaDesejada) {
   if (mob.estado !== estadoSaltando) mob.pernasEsticadas = Math.max(0, mob.pernasEsticadas - segundos * 5);
   if (mob.estado !== estadoEnrolando && mob.estado !== estadoRolando && mob.estado !== estadoArremessado && !mob.estaPego) mob.enrolado = Math.max(0, mob.enrolado - segundos * 3);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando && !AVISOS_DOS_MOBS_NOVOS.has(mob.estado)) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
-  if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando && mob.estado !== estadoSoltandoBolhas) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
+  if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando ) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.pendulo *= Math.exp(-8 * segundos);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoChutando) mob.preparoDoChute = Math.max(0, mob.preparoDoChute - segundos * 4);
   mob.posarModelo(mob.partes, mob);

@@ -1,10 +1,7 @@
-// Sapos (GDD 12, versão 0.20.65, decisão do dono): eram dois mobs com o mesmo modelo e cores
-// próprias. Desde a versão 1.0.4 o sapo de bolhas virou PEIXE (peixe.js); aqui ficou o saltador
-// (a paleta do de bolhas continua, sem uso no jogo).
-// - Sapo saltador: verde-musgo com manchas escuras e uma argola de latão na pata. Ataca com um
-//   salto em cima do jogador (mobs.js, ataque 'salto').
-// - Sapo de bolhas: azul-acinzentado, com um papo enorme e uma válvula de latão nas costas.
-//   Fica longe e solta bolhas que flutuam até o jogador (mobs.js, ataque 'bolhas').
+// Sapo saltador (GDD 12, versão 0.20.65, decisão do dono): verde-musgo com manchas escuras e uma
+// argola de latão na pata. Ataca com um salto em cima do jogador (mobs.js, ataque 'salto').
+// O sapo de bolhas usava este modelo até a 1.0.3, virou peixe na 1.0.4 e saiu na 1.0.5 (decisão
+// do dono); a válvula de latão continua aqui como opção da paleta (temValvula).
 // Modelo segundo o MODELAGEM.md: vértices à mão (anéis facetados), corpo achatado e corcunda,
 // boca enorme com dentes-folha, olhos saltados, dedos em polígonos-folha, contorno grosso e
 // toon de 2 tons. Olha para +z.
@@ -28,10 +25,6 @@ export const PALETAS_DOS_SAPOS = {
   sapoSaltador: {
     costas: 0x5a7a3a, barriga: 0xd8d08a, manchas: 0x2e4220, olho: 0xffc030, papo: 0xc8c070,
     escala: 1.25, temValvula: false, temArgola: true, tamanhoDoPapo: 1,
-  },
-  sapoDeBolhas: {
-    costas: 0x4a6a7e, barriga: 0xc8d8d0, manchas: 0x2a3a4a, olho: 0xff7a3a, papo: 0x9ad0e0,
-    escala: 1.15, temValvula: true, temArgola: false, tamanhoDoPapo: 1.5,
   },
 };
 
@@ -139,7 +132,7 @@ const PONTOS_DOS_DENTES = criarPontosDosDentes();
 const PONTOS_DO_CEU_DA_BOCA = [[-0.17, -0.06, 0.02], [0.17, -0.06, 0.02], [0.09, -0.06, 0.24], [-0.09, -0.06, 0.24]];
 const criarPontosDoOlho = (raio, lado) => anelRedondo(6, raio, raio, false).map(([y, z]) => [lado * 0.05, y + 0.035, z + 0.01]);
 
-// idDoSapo: 'sapoSaltador' ou 'sapoDeBolhas'. opcoes: { usarCurvatura }
+// idDoSapo: 'sapoSaltador'. opcoes: { usarCurvatura }
 export function criarModeloDoSapo(idDoSapo, opcoes = {}) {
   const paleta = PALETAS_DOS_SAPOS[idDoSapo] || PALETAS_DOS_SAPOS.sapoSaltador;
   const prefixo = idDoSapo + '-';
@@ -232,17 +225,16 @@ export function criarModeloDoSapo(idDoSapo, opcoes = {}) {
 
 // Pose do sapo a cada quadro (valores do mob, mobs.js):
 // - fasePasso / corrida: anda aos pulinhos (o corpo sobe e desce, as pernas esticam um pouco);
-// - aviso: agacha e levanta o focinho (salto) ou incha o papo (bolhas);
-// - bicada: a boca abre (cuspindo bolha ou mordendo no pouso);
+// - aviso: agacha e levanta o focinho (vai saltar);
+// - bicada: a boca abre (mordendo no pouso);
 // - pernasEsticadas: 0 a 1, as pernas de trás esticadas para trás (no ar, saltando).
-export function posarSapo(partes, { fasePasso = 0, corrida = 0, aviso = 0, bicada = 0, pernasEsticadas = 0, regras }) {
+export function posarSapo(partes, { fasePasso = 0, corrida = 0, aviso = 0, bicada = 0, pernasEsticadas = 0 }) {
   const pulinho = Math.max(0, Math.sin(fasePasso)) * (0.3 + corrida);
   const esticado = Math.max(pernasEsticadas, pulinho * 0.5);
-  const ehDeBolhas = regras?.ataque === 'bolhas';
-  const agachado = ehDeBolhas ? 0 : aviso;
+  const agachado = aviso;
 
   partes.corpo.position.y = ALTURA_DO_CORPO + pulinho * 0.06 - 0.06 * agachado;
-  partes.corpo.rotation.x = -0.25 * agachado - 0.2 * pernasEsticadas - 0.1 * pulinho + (ehDeBolhas ? -0.15 * aviso : 0);
+  partes.corpo.rotation.x = -0.25 * agachado - 0.2 * pernasEsticadas - 0.1 * pulinho;
   for (const coxa of [partes.coxaDireita, partes.coxaEsquerda]) {
     coxa.rotation.x = 0.35 - 0.2 * agachado + 2.4 * esticado;
     coxa.position.y = ALTURA_DO_CORPO - 0.06 - 0.05 * agachado;
@@ -254,8 +246,8 @@ export function posarSapo(partes, { fasePasso = 0, corrida = 0, aviso = 0, bicad
   partes.bracoDireito.rotation.x = 0.3 * pernasEsticadas - 0.2 * pulinho;
   partes.bracoEsquerdo.rotation.x = 0.3 * pernasEsticadas - 0.2 * pulinho;
   partes.boca.rotation.x = 0.7 * bicada;
-  // Papo: respira devagar; no sapo de bolhas, incha bastante no aviso
+  // Papo: respira devagar e incha um pouco no aviso
   const respiracao = 1 + Math.sin(fasePasso * 0.7 + performance.now() * 0.004) * 0.06;
-  const inchaco = ehDeBolhas ? 1 + 0.9 * aviso : 1 + 0.15 * aviso;
+  const inchaco = 1 + 0.15 * aviso;
   partes.papo.scale.setScalar(partes.tamanhoDoPapo * respiracao * inchaco);
 }
