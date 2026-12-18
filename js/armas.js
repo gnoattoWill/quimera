@@ -61,15 +61,13 @@ const PASSO_DO_LANCADOR = {
 export const COMBOS = {
   // Espadão (2 mãos, versão 0.20.24): golpes largos e mais lentos; a mão esquerda segura o cabo.
   // Versão 0.20.45 (decisão do dono): corta da direita para a esquerda, volta da esquerda para a
-  // direita e depois gira
+  // direita. O giro de 360° (F F F) saiu na versão 0.20.66 (decisão do dono): o F F emenda no F.
   espadao: {
     chao: [
       { sequencia: 'F', nome: 'Corte horizontal', animacao: 'corteHorizontal', mao: 'direita', multiplicador: 1,
         preparo: 0.1, golpe: 0.18, duracao: 0.36, alcance: 1.8, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.08 },
       { sequencia: 'FF', nome: 'Corte horizontal de volta', animacao: 'corteHorizontalDeVolta', mao: 'direita', multiplicador: 1.1,
         preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.09 },
-      { sequencia: 'FFF', nome: 'Giro de 360°', animacao: 'giroDoEspadao', mao: 'direita', multiplicador: 2, ehFinal: true,
-        preparo: 0.26, golpe: 0.56, duracao: 1.05, alcance: 2, avanco: 0.2, area: 'volta', pausa: 0.13, tremor: 0.2 },
       { ...PASSO_DO_LANCADOR, alcance: 1.9 },
     ],
     ar: [
