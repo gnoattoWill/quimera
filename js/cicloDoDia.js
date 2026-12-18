@@ -2,8 +2,8 @@
 // e a noite também. A missão começa de manhã. A troca é aos poucos (entardecer e amanhecer), com
 // um tom alaranjado no meio da troca. A noite é só visual: os inimigos não mudam.
 // O ciclo mexe nas cores e na força das luzes (ambiente e sol), na cor da neblina e do fundo, no
-// céu (desde a 0.20.13 o céu é um degradê que lê o fundo e a neblina, ceu.js), nas nuvens (nuvens.js) e na água (agua.js, que não usa as luzes da cena).
-// Uso: criarCicloDoDia(cena, nuvens, agua) → { reiniciar(), atualizar(segundos), fatorDaLuz(luz) }.
+// céu (desde a 0.20.13 o céu é um degradê que lê o fundo e a neblina, ceu.js), nas nuvens (nuvens.js).
+// Uso: criarCicloDoDia(cena, nuvens) → { reiniciar(), atualizar(segundos), fatorDaLuz(luz) }.
 // A caverna (mapaDeGrade.js) multiplica a luz por cima do ciclo.
 import * as THREE from 'three';
 import {
@@ -20,7 +20,6 @@ const COR_DA_LUA = 0x9ab0ff;
 const FORCA_DA_LUA = 0.35; // vezes o sol
 const COR_DO_POR_DO_SOL = 0xff8a4a; // tom no meio do entardecer e do amanhecer
 const FORCA_DO_POR_DO_SOL = 0.35;
-const LUZ_DA_AGUA_DE_NOITE = 0x4a5a8a; // a água (sem luz própria) escurece com esta cor
 // =========================================
 
 const DURACAO_DO_CICLO = DURACAO_DO_DIA + DURACAO_DA_NOITE;
@@ -38,8 +37,8 @@ export function medirNoite(tempo) {
 }
 
 // cena: a do mapa (com AmbientLight e DirectionalLight, cenario.js); nuvens: as nuvens
-// (nuvens.js) ou null; agua: a água do mapa (agua.js) ou null
-export function criarCicloDoDia(cena, nuvens, agua) {
+// (nuvens.js) ou null
+export function criarCicloDoDia(cena, nuvens) {
   const luzAmbiente = cena.children.find((filho) => filho.isAmbientLight);
   const sol = cena.children.find((filho) => filho.isDirectionalLight);
   // Cores de dia (as que a cena já tem)
@@ -52,13 +51,10 @@ export function criarCicloDoDia(cena, nuvens, agua) {
     lua: new THREE.Color(COR_DA_LUA),
     neblina: new THREE.Color(COR_DO_HORIZONTE_DA_NOITE),
     fundo: new THREE.Color(COR_DO_ALTO_DA_NOITE),
-    agua: new THREE.Color(LUZ_DA_AGUA_DE_NOITE),
   };
   const corDoPorDoSol = new THREE.Color(COR_DO_POR_DO_SOL);
   const neblinaDoPorDoSol = new THREE.Color(COR_DO_HORIZONTE_DO_POR_DO_SOL);
   const fundoDoPorDoSol = new THREE.Color(COR_DO_ALTO_DO_POR_DO_SOL);
-  const branco = new THREE.Color(0xffffff);
-  const corDaAgua = new THREE.Color();
   const forcaDaLuz = new Map([[luzAmbiente, 1], [sol, 1]]);
   let tempo = 0;
 
@@ -74,7 +70,6 @@ export function criarCicloDoDia(cena, nuvens, agua) {
     cena.fog.color.copy(corDaNeblinaDeDia).lerp(corDaNoite.neblina, noite).lerp(neblinaDoPorDoSol, pesoDoPorDoSol * 0.6);
     cena.background.copy(corDoFundoDeDia).lerp(corDaNoite.fundo, noite).lerp(fundoDoPorDoSol, pesoDoPorDoSol * 0.8);
     nuvens?.definirHorario(noite, pesoDoPorDoSol * 0.7);
-    agua?.definirLuz(corDaAgua.copy(branco).lerp(corDaNoite.agua, noite));
   }
 
   return {
@@ -91,8 +86,6 @@ export function criarCicloDoDia(cena, nuvens, agua) {
     fatorDaLuz(luz) {
       return forcaDaLuz.get(luz) ?? 1;
     },
-    // Cor da luz na água agora (branco de dia); os respingos usam a mesma
-    corDaAgua,
     // Para testes: pular para um momento do ciclo (segundos desde a manhã)
     irPara(segundos) {
       tempo = segundos;

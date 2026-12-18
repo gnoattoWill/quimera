@@ -126,7 +126,6 @@ export function criarEstadoDeCombate() {
     tempoDesdeOGolpe: 99, // segundos desde o fim do último golpe (janela do combo)
     alvoDaMira: null, // mira automática: alvo perto (quem chama escolhe; o golpe sai na direção dele)
     ataqueAereo: null, // { lado, arma, tempo, tempoNoChao (-1 = ainda no ar) } durante o mergulho
-    bracosOcupados: false, // escalando: sem guarda e sem ataque (escalada.js)
     aoPousarDoMergulho: null, // ({ x, y, z }) => onda de impacto no chão (mergulho e Tremor; quem chama coloca)
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe)
     temToqueGuardado: false, // 'F' ou 'L' guardado para sair quando o golpe atual terminar
@@ -172,7 +171,7 @@ export function tentarLancador(combate, jogador) {
   if (estaNoArNoCombate(combate, jogador.modelo.position)) return false;
   // Vem logo depois de um toque (versão 0.20.53): corta o golpe que o toque começou, para o
   // lançador sair na hora em vez de esperar o fim dele
-  if (!combate.bracosOcupados && !combate.ataqueAereo) interromperCombo(combate);
+  if (!combate.ataqueAereo) interromperCombo(combate);
   receberEntradaDoCombo(combate, jogador, 'L');
   return true;
 }
@@ -181,7 +180,7 @@ export function tentarLancador(combate, jogador) {
 function receberEntradaDoCombo(combate, jogador, entrada) {
   if (!combate.estaEmModoDeAtaque || combate.tempoAtordoado > 0) return; // atordoado não ataca
   if (estaLevantandoDoMergulho(combate)) encerrarAtaqueAereo(combate); // corta o fim do mergulho
-  if (combate.bracosOcupados || combate.ataqueAereo) return; // escalando ou já mergulhando
+  if (combate.ataqueAereo) return; // já mergulhando
   if (combate.golpe) {
     combate.temToqueGuardado = entrada;
     return;
@@ -198,7 +197,7 @@ function interromperCombo(combate) {
 
 // Deslizar para baixo no ar: mergulho (ataque aéreo). Devolve true se mergulhou.
 export function tentarMergulho(combate, jogador) {
-  if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo || combate.tempoAtordoado > 0) return false;
+  if (!combate.estaEmModoDeAtaque || combate.ataqueAereo || combate.tempoAtordoado > 0) return false;
   if (combate.mobPego || !estaNoAr(jogador.modelo.position)) return false; // com um mob na mão não mergulha
   interromperCombo(combate); // o mergulho corta o golpe e o combo
   atacarNoAr(combate, jogador);
@@ -210,7 +209,7 @@ export function tentarMergulho(combate, jogador) {
 // qualquer parte dele (preparo, corte ou volta), e o fim do mergulho.
 export function tentarPular(combate, jogador) {
   if (combate.ataqueAereo && !estaNoAr(jogador.modelo.position)) encerrarAtaqueAereo(combate);
-  if (combate.bracosOcupados || combate.ataqueAereo || combate.empurrao || combate.tempoAtordoado > 0) return false;
+  if (combate.ataqueAereo || combate.empurrao || combate.tempoAtordoado > 0) return false;
   if (estaNoAr(jogador.modelo.position)) return false;
   interromperCombo(combate); // pular corta o golpe e o combo
   lancarNoAr(jogador.modelo.position, VELOCIDADE_DO_PULO);
@@ -219,7 +218,7 @@ export function tentarPular(combate, jogador) {
 
 // Deslizar (versão 0.20.70): esquiva na direção (direcaoX, direcaoZ) do mundo. Devolve true se esquivou.
 export function tentarEsquivar(combate, jogador, direcaoX, direcaoZ) {
-  if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.empurrao || combate.tempoAtordoado > 0) return false;
+  if (!combate.estaEmModoDeAtaque || combate.empurrao || combate.tempoAtordoado > 0) return false;
   if (combate.esquiva || combate.recargaDaEsquiva > 0 || combate.mobPego?.acao === 'salto' || combate.mobPego?.acao === 'rasante') return false;
   const tamanho = Math.hypot(direcaoX, direcaoZ);
   if (tamanho < 0.001) return false;
@@ -252,9 +251,6 @@ function atacarNoAr(combate, jogador) {
   const mao = combate.maos[combate.maoDaVez];
   combate.temToqueGuardado = false;
   combate.ataqueAereo = { lado: combate.maoDaVez, arma: mao.arma, tempo: 0, tempoNoChao: -1 };
-  // Desce reto: o impulso do pulo da parede acaba aqui
-  jogador.escalada.impulsoX = 0;
-  jogador.escalada.impulsoZ = 0;
   cairRapido(combate, jogador.modelo.position, ATAQUE_AEREO.velocidadeDoMergulho);
 }
 
@@ -367,7 +363,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   // Guarda relaxada no modo de ataque: armas prontas
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
   // No ar não há guarda (versão 0.20.48): a pose do pulo aparece inteira
-  const querGuarda = combate.estaEmModoDeAtaque && !combate.bracosOcupados && !estaNoArNoCombate(combate, posicao);
+  const querGuarda = combate.estaEmModoDeAtaque && !estaNoArNoCombate(combate, posicao);
   combate.pesoDaGuarda += ((querGuarda ? 1 : 0) - combate.pesoDaGuarda) * fracaoDaGuarda;
   somarPoseDeGuarda(partes, combate.pesoDaGuarda);
   animarArmaNoOmbro(combate, partes, segundosDesdeUltimoQuadro);
@@ -381,11 +377,11 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     moverPara(posicao, empurrao.direcaoX, empurrao.direcaoZ, velocidade * segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos);
     if (empurrao.tempo >= empurrao.duracao) combate.empurrao = null;
   }
-  // Cambalhota para trás de quem foi jogado longe (acaba ao golpear, mergulhar ou agarrar parede)
+  // Cambalhota para trás de quem foi jogado longe (acaba ao golpear ou mergulhar)
   if (combate.tempoDaCambalhotaParaTras >= 0) {
     combate.tempoDaCambalhotaParaTras += segundosDesdeUltimoQuadro;
     const progresso = combate.tempoDaCambalhotaParaTras / (combate.duracaoDaCambalhota || DURACAO_DA_CAMBALHOTA_PARA_TRAS);
-    if (progresso >= 1 || combate.golpe || combate.ataqueAereo || combate.bracosOcupados) combate.tempoDaCambalhotaParaTras = -1;
+    if (progresso >= 1 || combate.golpe || combate.ataqueAereo) combate.tempoDaCambalhotaParaTras = -1;
     else aplicarPoseDeCambalhota(partes, progresso, -1, 0);
   }
 

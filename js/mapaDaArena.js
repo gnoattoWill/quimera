@@ -1,6 +1,7 @@
 // Arena do Arcade (versão 0.20.60, decisão do dono; GDD 8.2): um mapa próprio, plano e redondo,
 // com 14 m de raio (versão 0.20.64, decisão do dono; antes 20 m). Desde a 0.20.61 (pedido do dono) não tem mais paredão: o chão acaba direto na
-// água funda que cerca a ilha (sem nada tapando a vista). Desde a 0.20.65 (sem Cerrado e
+// beira da ilha (sem nada tapando a vista). Desde a 1.0.2 (decisão do dono) não há água: a ilha
+// flutua no céu, com um penhasco de rocha embaixo, e a beira segura todo mundo. Desde a 0.20.65 (sem Cerrado e
 // Caatinga) é uma arena só, de pedra e terra, com os dois chefes (a tela de missão mostra só o da
 // fase) e mobs de todos os tipos. O desenho é gerado aqui (não vem do editor de mapa) e montado por mapaDeGrade.js.
 import { criarMapaDeGrade } from './mapaDeGrade.js';
@@ -12,8 +13,7 @@ const QUANTIDADE_DE_MOBS_NA_ARENA = 10; // guardados; a maior onda chama 5 // me
 
 // Obstáculos (versão 0.20.68, decisão do dono: para o tatu ricochetear): 4 blocos de rocha de
 // 2x2 m e ALTURA_DOS_OBSTACULOS de altura, nas diagonais, a uns 6 m do meio. Mais altos que 1 m
-// viram paredão (gradeDoMapa.js): ninguém passa andando, o tatu quica, as bolhas estouram e dá
-// para escalar. Ficam fora do caminho do início (sul) até os chefes (norte).
+// viram paredão (gradeDoMapa.js): ninguém passa andando, o tatu quica, as bolhas estouram. Ficam fora do caminho do início (sul) até os chefes (norte).
 const ALTURA_DOS_OBSTACULOS = 2; // metros ('2' na grade)
 const DISTANCIA_DOS_OBSTACULOS = 5; // quadradinhos do meio até o canto de dentro de cada bloco (nos dois eixos)
 const LADO_DOS_OBSTACULOS = 2;
@@ -26,7 +26,7 @@ function ehObstaculo(coluna, linha, meio) {
   return dentro(deslocamentoX) && dentro(deslocamentoZ);
 }
 
-// Um símbolo por quadradinho (gradeDoMapa.js): '0' chão, '2' rocha de 2 m, '~' água funda
+// Um símbolo por quadradinho (gradeDoMapa.js): '0' chão, '2' rocha de 2 m, '~' vazio (céu)
 function desenharArena() {
   const meio = TAMANHO_DA_ARENA / 2;
   const linhas = [];

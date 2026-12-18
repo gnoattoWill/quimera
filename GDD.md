@@ -24,7 +24,7 @@
 > As referências são só inspiração de estilo. Nunca copiar personagens, criaturas ou artes de outros jogos e animações.
 
 **Gráfico: modelo low poly + anime de traço grosso (regra principal)**
-> Detalhes técnicos no **MODELAGEM.md** (seção 6). Referências: arquivos `anime-*` em `referencias/` (só o estilo).
+> Detalhes técnicos no **MODELAGEM.md** (seção 6). A pasta `referencias/` saiu na versão 1.0.2.
 - **O MODELO 3D é low poly:** poucos polígonos (personagem com cerca de 400 triângulos), formas facetadas com quinas visíveis, como na era PS1/PS2.
 - **Contorno preto grosso** em volta de cada peça, feito com **casco invertido** (cópia da peça um pouco maior, preta, desenhada pelo lado de dentro). Mais grosso na silhueta, na cabeça, no cabelo, nas mãos e nas botas; mais fino nos detalhes. Mechas e orelhas (folhas) também têm contorno, com as pontas afinando como pincelada.
 - **Sombra toon de 2 tons:** cada cor tem só a cor e um tom de sombra, com troca seca entre eles. Cores **chapadas e fortes**, sem ruído. **Degradê só em áreas grandes escolhidas**, como o cabelo (raiz mais escura, ponta mais clara).
@@ -93,10 +93,10 @@
   - **Contador de FPS** mostra a média e o mínimo do último segundo: "60 FPS (mín 42)". Média boa com mínimo baixo = travadas; os dois baixos = peso constante.
 
 ## 3. Tela inicial e saves
-- O jogo abre **no acampamento (HUB)**, olhando os **3 tanques cilíndricos de vidro** da tenda-laboratório. Não existe uma tela de menu separada: escolher o save, criar o personagem e jogar acontecem no mesmo lugar, e a câmera desliza entre um e outro sem cortes. Os tanques são cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
-- **Tanque vazio:** escolher leva para a customização (a câmera se aproxima do tanque) e, no final, pede o **nome do personagem**.
+- O jogo abre **no acampamento (HUB)**, olhando os **3 tanques cilíndricos de vidro** da tenda-laboratório. Não existe uma tela de menu separada: escolher o save e jogar acontecem no mesmo lugar, e a câmera desliza entre um e outro sem cortes. Os tanques são cheios de líquido verde, cada um com uma pessoa dentro. Cada tanque é um espaço de save.
+- **Tanque vazio:** desde a versão 1.0.2 (pedido do dono: "Remova customização de personagem"; decisão do dono: "nem nome") **tocar acorda o macaquinho na hora**, com o nome **"Filho"**, sem nenhuma tela no meio. A tela dos tanques diz "Toque para acordar um macaquinho".
 - **Tanque com save:** mostra o **nome do personagem** e o **tempo jogado (hh:mm:ss)**. Escolher abre o tanque e o personagem já sai no HUB.
-- **Despertar no HUB** (ao criar o personagem ou escolher um save): o jogador começa dormindo, flutuando dentro do tanque dele na tenda-laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves **dormindo de olhos fechados** (ou a silhueta, se vazios).
+- **Despertar no HUB** (ao escolher um tanque, vazio ou com save): o jogador começa dormindo, flutuando dentro do tanque dele na tenda-laboratório. O **vidro desce para dentro do chão**, a **água vaza rapidamente** (espirra e forma uma poça que seca aos poucos), o personagem **cai, aterrissa agachado e se levanta**, e só então o jogador assume o controle. Durante a cena a câmera fica mais baixa e de frente; depois volta suave para a posição de jogo. Os outros tanques do HUB mostram os personagens dos outros saves **dormindo de olhos fechados** (ou a silhueta, se vazios).
 - **Navegação:** um tanque fica em foco no centro, com os vizinhos aparecendo nas bordas. **Deslizar para a esquerda/direita** troca o tanque em foco e **tocar** escolhe o tanque. Pontinhos (● ○ ○) mostram em qual dos 3 tanques o jogador está.
 - **Visual:** tanque com save mostra o personagem flutuando no líquido; **tanque vazio mostra uma silhueta apagada**. Bolhas sobem nos dois. São os mesmos tanques que o jogador vê depois na Tenda-laboratório do HUB.
 - **Apagar save:** botão **"Apagar save"** na tela, visível só quando o tanque em foco tem save. Pede confirmação antes de apagar.
@@ -142,7 +142,9 @@
 - Saves antigos (antes da versão 8) já começam com todos os NPCs liberados.
 - Código: `js/liberacaoDosNpcs.js` (regras) e `liberarNpcsNovos()` em `js/save.js`.
 
-## 4. Criação de personagem
+## 4. Criação de personagem — SAIU na versão 1.0.2
+> Pedido do dono: "Remova customização de personagem". Não há mais escolha de aparência nem de nome: **todo personagem é o macaquinho** (4.3) e se chama **"Filho"** (`NOME_PADRAO` em `js/save.js`). Saíram `js/telaDeCriacao.js`, `js/aparencia.js` e `js/previasDeAparencia.js`, com o HTML e o CSS da tela. O texto abaixo fica como histórico.
+
 - Acontece no próprio tanque do laboratório: a câmera se aproxima e o deixa **à esquerda**; a **lista de categorias fica à direita**.
 - **Ordem:** aparência → **Criar save** → nome → aviso de confirmação → despertar.
 - **Botões:** na lista de categorias, **Voltar** (volta aos tanques) e **Criar save**. Dentro da grade de opções, **Cancelar** (desfaz) e **Escolher** (fica com a opção marcada); tocar numa opção só experimenta no personagem.
@@ -183,6 +185,13 @@
 - **Girar o personagem:** arrastar o dedo para os lados na área do tubo gira o personagem, para ver os lados e a nuca. Ele fica virado para onde o jogador deixar.
 - **Zoom no rosto:** ao abrir Cabeça, Cabelo, Orelhas, Sobrancelha, Olhos, Nariz ou Boca, a câmera se aproxima do rosto, que vira para a frente sozinho (e as bolhas do tubo somem para não atrapalhar). Ao fechar a grade, a câmera volta a mostrar o corpo inteiro. Pele mostra o corpo inteiro.
 - A cor do cabelo é fixa por enquanto (não é uma categoria).
+
+### 4.3 O macaquinho (versão 1.0.2)
+- Pedido do dono: "Faça o personagem um macaquinho com as proporções da cabeça maior e as maos pes e orelhas maiores tambem". Decisões do dono: **pelo marrom** com **cara, barriga, mãos e pés cor de pêssego**; **sem roupa**; **rabo comprido enrolado na ponta**.
+- **Cabeça** bem maior que a do personagem antigo (escala 0,92 em vez de 0,74), com **máscara clara em forma de coração** em volta dos olhos, **focinho claro saltado** (narinas e boca desenhadas nele) e um **topete de 3 pontas**. **Orelhas redondas e grandes** dos lados, abertas para a frente (parte de dentro clara; vista de trás, marrom com borda preta).
+- **Mãos 35% maiores** e **pés 30% maiores**.
+- **Rabo**: 7 pedaços em corrente saindo de trás do quadril, curvando para cima e enrolando na ponta. **Balança** sempre (uma onda da base até a ponta) e mais forte e rápido andando (`balancarRabo` em `js/animacaoDoPersonagem.js`).
+- As juntas têm os mesmos nomes do personagem antigo, então todas as animações e o bicho capturado continuam iguais. ~450 triângulos. Código: `js/personagem.js`. Visualizador: `index.html?visualizar=personagem`.
 
 ## 5. Controles
 - **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte. Nas missões a câmera fica atrás e acima do personagem; no HUB ela fica perto da fogueira olhando para o lugar atual (ver 3.1). **No HUB a curva é redonda** (versão 0.19.18, decisão do dono): o chão é plano até 5 m da fogueira e depois desce igual para todos os lados, então, girando a câmera entre os lugares, o horizonte não se mexe nem entorta. A fogueira fica meio afundada para não tapar a parte de baixo da tela.
@@ -233,7 +242,9 @@
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
 
 ### 5.2.1 Escalada, pulo da parede e ataque aéreo (decisão do dono)
-Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), poses em `js/animacaoDoPersonagem.js`.
+> **A escalada e o pulo da parede SAÍRAM na versão 1.0.2** (pedido do dono: "Remova a escalada"). Paredes altas agora só bloqueiam. Do antigo `js/escalada.js` sobrou só a pose no ar e no pouso (sombra, se jogar, cambalhota, agachadinha), em `js/poseNoAr.js`. O texto abaixo sobre escalar fica como histórico.
+
+Código: `js/combate.js` (ataque aéreo), `js/poseNoAr.js` (pose no ar), poses em `js/animacaoDoPersonagem.js`.
 - **Escalar:** correndo contra uma parede mais alta que um degrau (beirada de plataforma ou lado de rampa) por **0,3 s**, o personagem agarra a parede, vira de frente para ela e **sobe enquanto o joystick apontar para a parede** (2,2 m/s). Com o joystick para outro lado, fica pendurado. Só o jogador escala.
 - **Fôlego escondido** (decisão do dono, versão 0.19.19: a stamina saiu do jogo, mas a escalada continua com limite): **sem barra na tela**. Subindo, o fôlego dura ~2,2 s (~5 m); pendurado parado, ~5 s. **Acabou, escorrega e cai.** Precisa de um restinho (15%) para agarrar de novo. **Pisou no chão, o fôlego volta inteiro.** Constantes `FOLEGO_*` no topo de `js/escalada.js`.
 - **Topo:** quando a beirada chega ao alcance das mãos, ele sobe nela (0,45 s) e fica em pé lá em cima.
@@ -252,7 +263,7 @@ Código: `js/escalada.js` (escalada e pulo), `js/combate.js` (ataque aéreo), po
 - **Rastro da arma** (versão 0.20.30, decisão do dono): durante o golpe (do fim do preparo até logo depois do acerto) e na descida do mergulho, a lâmina deixa uma **fita 3D** do meio até a ponta, que some em 0,16 s: forte na ponta, quase transparente perto da mão. Branco-azulado no aço (facão, espadão), creme no osso (facão do Capelobo) e laranja-brasa no martelo. Golpe com as duas mãos: as duas lâminas deixam rastro. Aparece também no visualizador de combos. Código: `js/rastroDaArma.js`; o meio e a ponta de cada arma ficam em `PONTOS_DO_RASTRO` (`js/armas.js`).
 - **Animações:** agarrar e subir (braços alternando, a perna do outro lado sobe junto, cabeça para cima), subir na beirada (empurra com os braços, joelho sobe, fica em pé), pulo da parede (agacha com os pés na parede, se empurra e voa arqueado com os braços abertos, girando), queda (braços abertos se equilibrando, uma perna à frente e a outra atrás; **parada desde a versão 0.20.47**, decisão do dono: saiu a tremedeira dos braços sacudindo e das pernas pedalando no pulo e na queda); **poses exageradas desde a versão 0.20.48**, decisão do dono, para serem notadas: subindo, os dois braços esticados para o alto, um joelho bem dobrado para cima e a cabeça olhando para cima; caindo, braços abertos bem para os lados, pernas dobradas e cabeça para baixo; a pose troca sozinha conforme o corpo sobe ou desce e a cabeça e o quadril param de balançar no ar (sem a postura de guarda no ar). A agachadinha ao pousar ficou bem mais funda e dura 0,4 s (a do deslize para baixo saiu na versão 0.20.53), agachadinha ao pousar de alto e o mergulho (arma lá em cima, pernas encolhidas; na batida os braços descem juntos e o corpo agacha). A sombra fica no chão embaixo do corpo.
 - **Se jogando no ar** (versão 0.20.45, decisão do dono): no ar, com o joystick a 30% ou mais (sem golpe nem mergulho), o corpo inteiro **tomba para a frente, na direção em que vai**, braços esticados à frente e pernas para trás. Soltou o joystick, volta à pose normal do ar.
-- **Cambalhota ao pousar** (versão 0.20.45, decisão do dono): pousou **se jogando** (pose acima pela metade ou mais), o personagem **encolhe e dá uma volta inteira para a frente** rente ao chão (0,5 s), no lugar da agachadinha. Continua andando com o joystick; golpear, pular ou agarrar uma parede corta a cambalhota. Pousando de um golpe ou do mergulho, não rola. Código: `animarNoAr` (`js/escalada.js`), poses `aplicarPoseSeJogando` e `aplicarPoseDeCambalhota` (`js/animacaoDoPersonagem.js`).
+- **Cambalhota ao pousar** (versão 0.20.45, decisão do dono): pousou **se jogando** (pose acima pela metade ou mais), o personagem **encolhe e dá uma volta inteira para a frente** rente ao chão (0,5 s), no lugar da agachadinha. Continua andando com o joystick; golpear, pular ou agarrar uma parede corta a cambalhota. Pousando de um golpe ou do mergulho, não rola. Código: `animarNoAr` (`js/poseNoAr.js`), poses `aplicarPoseSeJogando` e `aplicarPoseDeCambalhota` (`js/animacaoDoPersonagem.js`).
 - No ar, o corpo pode pousar numa plataforma se estiver quase na altura dela.
 
 ### 5.3 Separação dos gestos
@@ -453,7 +464,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Sem espada, pulo, mergulho nem lançador nas missões.** O Espadão continua equipado só por dentro (escondido): dá o dano de base (7) e o combo que a seriema usa. **No HUB também fica escondido** (versão 0.20.71, pedido do dono: "Remova o espadão quando o personagem esta no hub").
 - **Capturar:** sem bicho na mão, **tocar num mob** faz o personagem pegá-lo, **só se ele estiver perto** (até 3,5 m mais o corpo do mob; o toque precisa cair a até 90 px do meio dele na tela). Mob longe: o toque não faz nada. A ave voando também pode ser pega, se estiver perto. Chefes não são pegos.
 - **Pegar ao encostar (versão 0.20.71, pedido do dono: "Quando ele nao esta segurando um monstro faça ele segurar quando chegar perto"):** de mãos vazias, quando o personagem **chega a até 1,5 m do corpo de um mob** (na mesma altura: a ave voando lá no alto não conta), **pega sozinho** o mais perto. Os mobs esperam a 3,2 m, então é preciso andar até eles. Depois de **perder o bicho** (dano), fica **1,5 s sem pegar sozinho**, para o bicho atordoado do lado não voltar na hora. O toque continua pegando de mais longe (até 3,5 m).
-- **Atacar:** com o bicho na mão, **cada toque usa o ataque dele, sem limite** (os ataques e danos de 9.0.4 continuam). O **tatu** jogado rola e **volta para a mão**; o **gavião** (saiu na 0.20.72) volta para cima da cabeça depois do rasante. Há uma recarga curta entre os ataques (bolhas 0,45 s, rasante 0,35 s).
+- **Atacar:** com o bicho na mão, **cada toque usa o ataque dele, sem limite** (os ataques e danos de 9.0.4 continuam). O **tatu** jogado rola e **volta para a mão** (desde a versão 1.0.2 ricocheteia de inimigo em inimigo, ver abaixo); o **gavião** (saiu na 0.20.72) volta para cima da cabeça depois do rasante. Há uma recarga curta entre os ataques (bolhas 0,45 s, rasante 0,35 s).
+- **Tatu ricocheteando (versão 1.0.2, pedido do dono: "Quando o jogador captura o tatu faça o tatu ricochetear em outros inimigos, no maximo 2 e voltar para o jogador"):** jogado, o tatu **rola (11 m/s) virando na direção do inimigo mais perto**. Ao acertar, **quica para trás e vira para o próximo inimigo que ainda não levou**. Depois de **2 inimigos** (ou se não houver mais nenhum), ele **volta rolando até o personagem**, que o pega de novo a menos de 0,9 m. Nas paredes e na beira da ilha ele ricocheteia como antes. Se demorar mais de 5 s, aparece direto na mão. Dano 3× por acerto, como antes. Código: `estadoArremessado` (`js/mobs.js`), constantes `*_DO_TATU_ARREMESSADO`.
 - **Trocar:** quando o bicho **derrota um inimigo**, o personagem **pega o derrotado** (ele volta inteiro, já do lado do jogador) e o **bicho antigo some numa fumaça, deixando a carne** (decisão do dono).
 - **Ondas:** capturar um mob **conta como derrotá-lo** para a onda. O bicho **continua na mão de uma onda para a outra** e também na luta com o chefe.
 - **Levar dano:** o personagem **pisca** enquanto não pode levar outro golpe (1 s; o piscar tinha saído na 0.20.48) e **perde o bicho**, que cai **atordoado 1,5 s** e volta a lutar (decisão do dono). Se ele era da onda atual, volta a faltar; se veio de uma onda anterior, vira um inimigo a mais nela.
@@ -1116,6 +1128,7 @@ Savana de árvores retorcidas com casca de ferro oxidado. Cupinzeiros gigantes f
 #### 13.1.3 Relevo natural (versões 0.19.11 e 0.19.12, decisão do dono: inspirado em morros suaves de plataforma 3D e em paredões de rocha de caçada, low poly, cartunesco)
 A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D gerado a partir dela (`js/relevoNatural.js`) e a altura onde se pisa, que segue exatamente o desenho. Vale em **todos os mapas de grade** (Cerrado e Caatinga). Um mapa liga com `relevoNatural: true` (sem ele, os blocos retos antigos de `js/malhaDaGrade.js`).
 - **Encostas:** diferença de **até 1 m** entre vizinhos (chão e plataformas) vira **encosta andável** (decisão do dono), não degrau. Cada quadradinho vira 8 triângulos em volta do centro: o centro fica na altura do bloco e o meio dos lados e os cantos ficam na média dos vizinhos. Uma escada de degraus de 1 m vira um morro. Rampas e cavernas ficam como eram. O chefe e as seriemas também sobem as encostas (o caminho deles usa as mesmas alturas).
+- **Sem água desde a versão 1.0.2** (pedido do dono: "Remova a água"; decisão do dono: "penhasco, ilha no céu"): a ilha **flutua no céu**. O símbolo `~` do desenho virou **vazio**: não tem chão desenhado, a beira da ilha vira um **penhasco de rocha** que desce 16 m e some na neblina, e **ninguém cai**: a beira segura o jogador e os mobs como uma parede. `js/agua.js`, os respingos, as pisadas na água e os blocos `.` e `A`–`I` saíram. Os itens de água abaixo ficam como histórico.
 - **Água (versão 0.19.12):** a superfície da água fica **12 cm abaixo do chão** e o fundo mais abaixo (rasa: 35 cm; funda: 70 cm). O fundo se junta com o chão em volta: a **margem vira uma rampinha** e a linha onde o chão encontra a água sai **arredondada**, com areia molhada. Na água rasa os pés ficam dentro da água (quem anda nela continua mais devagar); na funda ninguém entra (como antes). A beira da ilha também desce até o mar, que fica no mesmo nível da água. (O visual da água mudou na 0.20.7: ver abaixo.)
 - **Água com shader próprio (versão 0.20.7, decisão do dono: estilo de água clara de praia cartunesca, mas low poly PS1; código em `js/agua.js`, com cores e velocidades em constantes no topo):**
   - **Um material só** para toda a água (lagos e o mar em volta), sem imagens de textura: todos os padrões saem de contas no shader (programa da placa de vídeo).
@@ -1137,7 +1150,7 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
 - **Decoração automática** (`js/decoracaoDoRelevo.js`), sem colisão e baixa na área de jogo:
   - **pedras** no pé dos paredões de 1,5 m ou mais;
   - **tufos de capim** em manchas no chão plano (não embaixo de laje);
-  - **cipós e raízes** pendurados em parte das paredes de 2 m ou mais (as que se escalam);
+  - **cipós e raízes** pendurados em parte das paredes de 2 m ou mais (menos no penhasco da beira da ilha);
   - **árvores:** só as que o dono põe no editor (13.1.1). As árvores 3D automáticas saíram (versão 0.19.12).
 - **Detalhes configuráveis (versão 0.19.12):** no editor de mapa, **⋯ → Detalhes do relevo**. Cada detalhe automático tem uma porcentagem (0% a 200%, de 10 em 10; 100% = o normal), guardada no celular para cada mapa: **capim, pedras, cipós, rocha torta, beirada saliente, pontas embaixo das plataformas, manchas de terra e manchas de areia**. "Tudo em 100%" volta ao normal. Vale ao testar ou entrar na missão (`js/detalhesDoRelevo.js`).
 - **Desempenho:** o terreno são 3 malhas (chão, rocha, ferro) mais as 2 da água (lagos e mar, um material só) + contorno da rocha e do ferro; cada tipo de decoração é uma peça instanciada (um pedido de desenho para todas as cópias). Quadradinho plano longe da rocha usa 2 triângulos em vez de 8 (o Cerrado inteiro fica em ~45 mil triângulos na cena toda).
@@ -1204,6 +1217,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Mapas e biomas novos depois da saída do Cerrado e da Caatinga (versão 0.20.65).
 
 ## 15. Save (dados mínimos)
+- **Save versão 20** (versão 1.0.2): apaga a `aparencia` (não há mais personalização). Hoje o save guarda: nome ("Filho"), tempo jogado, missões completas, tutoriais e a arma escondida.
 - **Save versão 19** (versão 1.0.1): apaga do save `inventario`, `efeitosDaProximaMissao` e `npcsLiberados` (e os nomes antigos `itens` e `mochila`). Hoje o save guarda: nome, aparência, tempo jogado, missões completas, tutoriais e a arma (o Espadão, usado por dentro no combo da seriema).
 - Nome do personagem e aparência
 - Tempo jogado

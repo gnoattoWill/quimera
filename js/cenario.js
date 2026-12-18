@@ -1,5 +1,5 @@
 // Peças de cenário usadas por mais de um mapa (a arena e os que vierem):
-// a cena com céu, neblina e luzes; o chão de ladrilhos; a água em volta da ilha; e as pedras.
+// a cena com céu, neblina e luzes; o chão de ladrilhos; e as pedras.
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
@@ -39,32 +39,6 @@ export function criarChao(tamanho, ladoDoLadrilho, corClara, corEscura) {
   const chao = new THREE.Mesh(geometria, criarMaterialCurvado({ vertexColors: true }));
   chao.rotation.x = -Math.PI / 2;
   return chao;
-}
-
-// Todo mapa de missão é uma ilha (decisão do dono): em volta do chão, água funda na mesma altura
-// do chão e da mesma cor da água funda dos mapas. O jogador para na beira (limite do mapa); não há
-// paredes em volta.
-export const COR_DA_AGUA_FUNDA = 0x24606a;
-const LARGURA_DO_MAR = 60; // metros de água em volta da ilha (some na neblina)
-const LADO_DO_LADRILHO_DO_MAR = 4; // dividido em pedaços para curvar junto com o mundo
-// altura: onde fica a superfície (0 = na altura do chão; relevo natural: um pouco abaixo)
-export function adicionarAguaEmVolta(cena, tamanhoDaIlha, corDaAgua = COR_DA_AGUA_FUNDA, altura = 0) {
-  const metade = tamanhoDaIlha / 2;
-  const material = obterMaterial(corDaAgua, OPCOES_DOS_MAPAS);
-  // Quatro faixas em volta da ilha (sem passar por baixo dela: lá ficam os canais de água funda)
-  const faixas = [
-    [tamanhoDaIlha + 2 * LARGURA_DO_MAR, LARGURA_DO_MAR, 0, -(metade + LARGURA_DO_MAR / 2)], // norte
-    [tamanhoDaIlha + 2 * LARGURA_DO_MAR, LARGURA_DO_MAR, 0, metade + LARGURA_DO_MAR / 2], // sul
-    [LARGURA_DO_MAR, tamanhoDaIlha, -(metade + LARGURA_DO_MAR / 2), 0], // oeste
-    [LARGURA_DO_MAR, tamanhoDaIlha, metade + LARGURA_DO_MAR / 2, 0], // leste
-  ];
-  for (const [largura, profundidade, centroX, centroZ] of faixas) {
-    const geometria = new THREE.PlaneGeometry(largura, profundidade,
-      Math.ceil(largura / LADO_DO_LADRILHO_DO_MAR), Math.ceil(profundidade / LADO_DO_LADRILHO_DO_MAR));
-    geometria.rotateX(-Math.PI / 2);
-    geometria.translate(centroX, altura, centroZ);
-    cena.add(new THREE.Mesh(geometria, material));
-  }
 }
 
 // Pedra irregular de 6 lados

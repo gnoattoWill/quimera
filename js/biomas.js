@@ -5,7 +5,7 @@
 // Campos:
 // - ceu: qual céu de ceu.js; corDaNeblina: a cor do horizonte (o chão longe some nela);
 // - corDaLuzAmbiente / corDoSol: as luzes da cena;
-// - paletaDoRelevo: cores do chão, da rocha (relevoNatural.js) e da água (agua.js); o que faltar
+// - paletaDoRelevo: cores do chão, e da rocha (relevoNatural.js); o que faltar
 //   fica com as cores padrão;
 // - texturaDoChao: 'rachado' (terra seca partida em placas, texturasDoRelevo.js);
 // - detalhesDoBioma: multiplica os detalhes automáticos do relevo (1 = normal).

@@ -1,5 +1,5 @@
 // Tanque de vidro com líquido verde e bolhas, onde o personagem nasce.
-// Usado na tela dos tanques, na criação de personagem e no HUB (onde ele abre).
+// Usado na tela dos tanques e no HUB (onde ele abre).
 import * as THREE from 'three';
 import { montarPersonagem } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
@@ -91,13 +91,13 @@ export function criarTanqueDeVidro(opcoes = {}) {
   return tanque;
 }
 
-// aparencia: mostra o personagem com essa aparência. null: mostra a silhueta apagada.
-// expressao: dentro do tubo, os personagens dormem de olhos fechados (a criação usa 'normal').
-// Dentro do tanque a pessoa dorme sem os facões (eles ficam no HUB e nas missões).
-export function mostrarPessoaNoTanque(tanque, aparencia, expressao = 'olhosFechados') {
+// temPersonagem: true mostra o macaquinho do save; false mostra a silhueta apagada (tanque vazio).
+// expressao: dentro do tubo, os personagens dormem de olhos fechados.
+// Dentro do tanque a pessoa dorme sem arma.
+export function mostrarPessoaNoTanque(tanque, temPersonagem, expressao = 'olhosFechados') {
   const opcoes = { usarCurvatura: tanque.usarCurvatura, expressao };
-  if (!aparencia) opcoes.materialUnico = obterMateriaisDoTanque(tanque.usarCurvatura).silhueta;
-  tanque.juntas = montarPersonagem(tanque.pessoa, aparencia, opcoes);
+  if (!temPersonagem) opcoes.materialUnico = obterMateriaisDoTanque(tanque.usarCurvatura).silhueta;
+  tanque.juntas = montarPersonagem(tanque.pessoa, opcoes);
 }
 
 // Tira a pessoa de dentro (no HUB, o tanque escolhido é ocupado pelo próprio jogador)

@@ -23,7 +23,7 @@ import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './con
 import { criarArena } from './mapaDaArena.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
-import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada } from './escalada.js';
+import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
   criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
@@ -37,8 +37,8 @@ import {
 import {
   tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DO_FIM_DA_MISSAO, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
-import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
-import { criarOndasDeImpacto, criarRespingosNaAgua, criarNuvensDeFumaca } from './efeitosDeParticulas.js';
+import { definirTerreno, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+import { criarOndasDeImpacto, criarNuvensDeFumaca } from './efeitosDeParticulas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import { ARCADES } from './missoes.js';
 import {
@@ -82,14 +82,6 @@ const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o person
 const CRIADORES_DOS_MAPAS = {
   arena: criarArena, // arena redonda do Arcade (versão 0.20.60, mapaDaArena.js)
 };
-// Partículas (efeitosDeParticulas.js)
-const DISTANCIA_ENTRE_PISADAS = 0.55; // metros andados na água rasa entre um anel e outro
-const FORCA_DO_ANEL_DA_QUEDA = 2.2; // anel de quem cai na água (1 = o de uma pisada; agua.js)
-const TAMANHO_DO_RESPINGO_DA_QUEDA = 1.8; // respingo de quem cai na água (1 = o de uma pisada)
-// Pé das cachoeiras (versão 0.20.12): respingos de vez em quando, só nas perto do jogador
-const INTERVALO_DOS_RESPINGOS_DA_CACHOEIRA = 0.18; // segundos
-const DISTANCIA_DOS_RESPINGOS_DA_CACHOEIRA = 22; // metros
-const TAMANHO_DO_RESPINGO_DA_CACHOEIRA = 1.4;
 const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
 // Mira automática (versão 0.20.26, decisão do dono): perto de um alvo, o personagem fica sempre
 // de frente para ele. Distâncias até a borda do alvo (o raio dele conta), em metros.
@@ -188,16 +180,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   });
   // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
   const estadoDoMinimapa = { jogador, missao: null, mobs: [], chefes: [] };
-  // Partículas (os anéis de quem pisa na água rasa são desenhados pela própria água: agua.js)
+  // Partículas (efeitosDeParticulas.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela; no arcade, os das ondas aparecem nela
   const sangue = criarSangue(); // jato de sangue quando o golpe acerta mob ou chefe (sangue.js)
   const direcaoDoCorte = new Vector3();
   const pontaDaLamina = new Vector3();
-  const respingosNaAgua = criarRespingosNaAgua(); // splash que sobe a cada pisada na água rasa
-  // Quanto cada um já andou desde a última pisada (o jogador e cada inimigo têm o seu)
-  const registroDasPisadasDoJogador = { x: 0, z: 0, andou: 0, estavaNoAr: false };
-  const registrosDasPisadas = new Map(); // posição (Vector3) → registro
 
   let missao = ARCADES[0]; // missão atual (ver missoes.js)
   let progressoDaMissao = 0; // chefes derrotados (o arcade conta as ondas à parte)
@@ -213,7 +201,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Ações para os tutoriais (verificarAcoesDoTutorial): como estava no quadro anterior
   let golpeDoQuadroAnterior = null;
   let estavaAndando = false;
-  let estavaNaParede = false;
 
   // O que mobs e chefes precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
   const contextoDosInimigos = {
@@ -342,7 +329,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
   // Partículas na cena do mapa atual (entrada na missão)
   function colocarEfeitosNaCena() {
-    respingosNaAgua.colocarNaCena(mapa.cena);
     ondasDeImpacto.colocarNaCena(mapa.cena);
     nuvensDeFumaca.colocarNaCena(mapa.cena);
     sangue.colocarNaCena(mapa.cena);
@@ -564,7 +550,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   // Ações que os tutoriais das missões contam (tutoriais.js): começar a andar, um golpe novo,
-  // atacar no ar, agarrar numa parede. Pulo e corpo são avisados onde acontecem.
+  // atacar no ar. Pulo e corpo são avisados onde acontecem.
   function verificarAcoesDoTutorial() {
     const estaAndando = joystick.estaAtivo;
     if (estaAndando && !estavaAndando) registrarAcaoDoTutorial('andar');
@@ -575,9 +561,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       if (estaNoAr(jogador.modelo.position)) registrarAcaoDoTutorial('ataqueNoAr');
     }
     golpeDoQuadroAnterior = golpe;
-    const estaNaParede = jogador.escalada.fase === 'naParede';
-    if (estaNaParede && !estavaNaParede) registrarAcaoDoTutorial('agarrar');
-    estavaNaParede = estaNaParede;
   }
 
   // Mais um passo do objetivo. Ao completar: grava no save e começa a contagem.
@@ -622,7 +605,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     combate.ataqueAereo = null;
     chefeEnquadrado = null;
     combate.estaEmModoDeAtaque = false;
-    pararEscalada(jogador, combate);
+    pararPoseNoAr(jogador);
     jogador.modelo.visible = true;
   }
 
@@ -755,69 +738,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     sangue.espirrar(x, alturaDoSangue, z, direcaoDoCorte);
   }
 
-  // Quem anda na água rasa deixa um anel a cada passo (conta a distância andada desde o último);
-  // quem cai nela (pulo, mergulho, arremessado) faz um respingo grande e um anel maior
-  function verificarPisada(posicao, registro) {
-    const andouAgora = Math.hypot(posicao.x - registro.x, posicao.z - registro.z);
-    registro.x = posicao.x;
-    registro.z = posicao.z;
-    const estaNoArAgora = estaNoAr(posicao);
-    const acabouDeCair = registro.estavaNoAr && !estaNoArAgora;
-    registro.estavaNoAr = estaNoArAgora;
-    if (andouAgora > 1 || !estaNaAguaRasa(posicao.x, posicao.z, posicao.y) || estaNoArAgora) {
-      registro.andou = DISTANCIA_ENTRE_PISADAS; // ao entrar na água, a primeira pisada sai na hora
-      return;
-    }
-    // Na superfície da água (no relevo natural ela fica acima dos pés, que estão no fundo)
-    const alturaDaAgua = Math.max(posicao.y, mapa.medirNivelDaAgua?.(posicao.x, posicao.z) ?? posicao.y);
-    if (acabouDeCair) {
-      registro.andou = 0;
-      mapa.agua?.emitirOnda(posicao.x, posicao.z, FORCA_DO_ANEL_DA_QUEDA);
-      respingosNaAgua.emitir(posicao.x, alturaDaAgua, posicao.z, TAMANHO_DO_RESPINGO_DA_QUEDA);
-      return;
-    }
-    registro.andou += andouAgora;
-    if (registro.andou >= DISTANCIA_ENTRE_PISADAS) {
-      registro.andou = 0;
-      mapa.agua?.emitirOnda(posicao.x, posicao.z);
-      respingosNaAgua.emitir(posicao.x, alturaDaAgua, posicao.z);
-    }
-  }
-  function obterRegistroDaPisada(posicao) {
-    if (!registrosDasPisadas.has(posicao)) registrosDasPisadas.set(posicao, { x: posicao.x, z: posicao.z, andou: 0, estavaNoAr: false });
-    return registrosDasPisadas.get(posicao);
-  }
-
-  // Pisadas de todos na água rasa (a cada quadro)
+  // Partículas de todos (a cada quadro)
   function atualizarParticulas(segundos) {
-    const posicaoDoJogador = jogador.modelo.position;
-    verificarPisada(posicaoDoJogador, registroDasPisadasDoJogador);
-    for (const mob of mapa.mobsDoMapa.mobs) if (mob.modelo.visible) verificarPisada(mob.modelo.position, obterRegistroDaPisada(mob.modelo.position));
-    for (const chefe of chefesAtivos) verificarPisada(chefe.modelo.position, obterRegistroDaPisada(chefe.modelo.position));
-    mapa.agua?.atualizar(segundos); // ondinhas, espuma, cáusticas e anéis (agua.js)
-    if (mapa.cicloDoDia) respingosNaAgua.definirLuz(mapa.cicloDoDia.corDaAgua);
-    soltarRespingosDasCachoeiras(segundos, posicaoDoJogador);
-    respingosNaAgua.atualizar(segundos);
     ondasDeImpacto.atualizar(segundos);
     nuvensDeFumaca.atualizar(segundos);
     estrelinhasDoJogador.atualizar(segundos, combate.tempoAtordoado > 0 && tempoDesmaiado < 0);
     sangue.atualizar(segundos);
-  }
-
-  // A cada pouco, um respingo no pé de uma cachoeira perto (sorteada), meio fora do lugar
-  let tempoAteORespingoDaCachoeira = 0;
-  function soltarRespingosDasCachoeiras(segundos, posicaoDoJogador) {
-    const pes = mapa.agua?.pesDasCachoeiras;
-    if (!pes || pes.length === 0) return;
-    tempoAteORespingoDaCachoeira -= segundos;
-    if (tempoAteORespingoDaCachoeira > 0) return;
-    tempoAteORespingoDaCachoeira = INTERVALO_DOS_RESPINGOS_DA_CACHOEIRA;
-    for (let tentativa = 0; tentativa < 6; tentativa++) {
-      const [x, y, z] = pes[Math.floor(Math.random() * pes.length)];
-      if (Math.abs(x - posicaoDoJogador.x) > DISTANCIA_DOS_RESPINGOS_DA_CACHOEIRA || Math.abs(z - posicaoDoJogador.z) > DISTANCIA_DOS_RESPINGOS_DA_CACHOEIRA) continue;
-      respingosNaAgua.emitir(x + (Math.random() - 0.5) * 0.8, y, z + (Math.random() - 0.5) * 0.8, TAMANHO_DO_RESPINGO_DA_CACHOEIRA);
-      return;
-    }
   }
 
   // Chefe que a câmera deve enquadrar junto com o personagem: o ativo e de pé mais perto,
@@ -861,7 +787,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       prepararMapa(missao.idDoMapa);
       prepararArcade();
       this.cena = mapa.cena;
-      vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
+      vestirJogador(jogador, obterArmasEquipadas());
       // Arcade: a arena (mapaDaArena.js) já põe o início no meio, olhando para o norte
       colocarJogadorNoInicio();
       const anguloDaChegada = mapa.anguloInicial;
@@ -870,7 +796,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       equiparArmasNoCombate(combate, obterArmasEquipadas());
       esconderArmaDoJogador(jogador); // sem espada nas missões (versão 0.20.70, decisão do dono)
       colocarEfeitosNaCena();
-      pararEscalada(jogador, combate);
+      pararPoseNoAr(jogador);
       prepararEfeitosDeImpacto();
       avisoDeVitoria.hidden = true;
       tempoDoAvisoDeVitoria = 0;
@@ -904,7 +830,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       estaAtiva = false;
       barraDoMenu.esconder();
       esconderPopupDeAcao(); // tutorial que não terminou volta na próxima missão
-      respingosNaAgua.esconderTudo();
       ondasDeImpacto.esconderTudo();
       nuvensDeFumaca.esconderTudo();
       estrelinhasDoJogador.atualizar(0, false);
@@ -942,21 +867,17 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         if (atualizarDesmaio(segundosDoQuadro)) return;
       } else {
         atualizarOndas(segundosDesdeUltimoQuadro);
-        // Escalando, quem move o corpo é a escalada (escalada.js). Senão: durante o empurrão,
-        // o joystick espera; golpeando, fica parado. Com um alvo perto, fica de frente para ele.
+        // Durante o empurrão o joystick espera; golpeando, fica parado. Com um alvo perto, fica de frente para ele.
         // Responsivo (versão 0.20.29): mexer o joystick corta o fim do golpe e já anda
         // Atordoado (versão 0.20.59): o joystick não move o personagem
         const controle = combate.empurrao || combate.tempoAtordoado > 0 ? JOYSTICK_PARADO : joystick;
         cortarRecuperacaoParaAndar(combate, controle.estaAtivo);
         const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate);
         atualizarMiraAutomatica();
-        if (!atualizarEscalada(jogador, combate, controle, segundosDesdeUltimoQuadro, multiplicadorDeVelocidade > 0)) {
-          moverJogador(
-            jogador, controle, segundosDesdeUltimoQuadro,
-            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira
-          );
-          verificarComecoDaEscalada(jogador, combate, controle, segundosDesdeUltimoQuadro);
-        }
+        moverJogador(
+          jogador, controle, segundosDesdeUltimoQuadro,
+          mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira
+        );
         animarNoAr(jogador, segundosDesdeUltimoQuadro, Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY)), combate);
         combate.inimigos = alvosPrincipaisDaMira; // para onde vai o ataque do mob pego (mobPego.js)
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);

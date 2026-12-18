@@ -1,5 +1,5 @@
 // Chão com altura (etapa 18) e andares (etapa 19): o mapa é uma grade de quadradinhos de 1 m
-// (gradeDoMapa.js) com chão, plataformas, rampas, cavernas, água rasa e água funda, e por cima
+// (gradeDoMapa.js) com chão, plataformas, rampas, cavernas e vazio, e por cima
 // andares com blocos que flutuam (pontes, plataformas no ar, rampas).
 // - Cada quadradinho vira uma pilha de "sólidos" (de uma altura até outra): o chão do andar 0
 //   (vai lá para baixo), o teto da caverna (de 2,4 m a 3 m) e um sólido por andar de cima.
@@ -7,16 +7,14 @@
 //   degrau acima). Um sólido na altura do corpo bloqueia o passo (lado de plataforma, de ponte
 //   baixa...): desliza ao longo dele. Subindo no ar, bate a cabeça no fundo do que estiver em cima.
 // - Para baixo, dá para cair de qualquer beirada: o corpo cai com gravidade até o chão de baixo.
-// - Água funda (no andar 0) ninguém atravessa; por cima dela, numa ponte, pode.
-// - Na água rasa, todos andam um pouco mais devagar.
-// - Caminhos (acharDirecaoDoCaminho): o chefe contorna beiradas e água funda e procura a rampa
+// - O vazio (no andar 0; a beira da ilha no céu) ninguém atravessa; por cima dele, numa ponte, pode.
+//   A água saiu na versão 1.0.2 (decisão do dono).
+// - Caminhos (acharDirecaoDoCaminho): o chefe contorna beiradas e o vazio e procura a rampa
 //   (só no andar 0).
-// - No ar (pulo da parede, ataque aéreo): lancarNoAr, acelerarAQueda e estaNoAr; quem está no ar
+// - No ar (salto, ataque aéreo, golpe que joga longe): lancarNoAr, acelerarAQueda e estaNoAr; quem está no ar
 //   pode pousar numa plataforma se o corpo estiver quase na altura dela.
-// - Escalada (escalada.js): procurarParedeParaEscalar acha a parede alta na frente e
-//   prenderNaPosicao segura o corpo onde a escalada o colocou.
 // - Fora de um mapa com grade, o chão é plano (altura 0) e nada disso muda o jogo.
-import { TIPOS_DE_BLOCO, acharQuadradinho, medirAlturaNoQuadradinho, ehAguaNoAlto } from './gradeDoMapa.js';
+import { TIPOS_DE_BLOCO, acharQuadradinho, medirAlturaNoQuadradinho } from './gradeDoMapa.js';
 import { ALTURA_DO_TETO_DAS_CAVERNAS, ALTURA_DE_BAIXO_DO_TETO } from './malhaDaGrade.js';
 
 // Maior diferença de altura que dá para subir de uma vez (descer, dá qualquer uma: cai)
@@ -33,8 +31,6 @@ export const DIFERENCA_DE_ALTURA_PARA_ACERTAR = 1.3;
 // Chefes (versão 0.20.49, decisão do dono): o golpe pega do pé até esta altura acima da cabeça
 // do alcance normal, para dar para acertá-los pulando
 export const ALTURA_A_MAIS_PARA_ACERTAR_CHEFES = 2.2;
-// Na água rasa, cada passo anda só esta fração
-const RAPIDEZ_NA_AGUA_RASA = 0.75;
 // Caminhos: quantos quadradinhos à frente o chefe tenta mirar direto (se o caminho reto estiver livre)
 const QUADRADINHOS_DE_ANTECIPACAO = 4;
 const FUNDO_DO_MUNDO = -1000; // o chão do andar 0 vai até aqui embaixo
@@ -56,7 +52,7 @@ export function temTerreno() {
 
 // ---------- Sólidos extras (árvores, arvores.js) ----------
 // Uma coluna de fundo a topo ocupando um quadradinho inteiro, por cima do que a grade já tem.
-// Conta como parede (escalada), chão (dá para ficar em cima) e bloqueio (ninguém atravessa).
+// Conta como parede, chão (dá para ficar em cima) e bloqueio (ninguém atravessa).
 // Fica guardada na própria grade (cada mapa tem as suas). Devolve o índice do quadradinho.
 export function colocarSolidoExtra(grade, x, z, fundo, topo) {
   const indice = acharQuadradinho(grade, x, z);
@@ -111,7 +107,7 @@ function listarSolidos(indice, x, z) {
   return quantidade;
 }
 
-// O último chão medido é o do andar 0? (para a água funda e a água rasa)
+// O último chão medido é o do andar 0? (para o vazio)
 let ultimoChaoEhDoAndarZero = true;
 
 // Topo mais alto que esteja até a altura "limite" (fora da grade: 0). Se nenhum estiver
@@ -158,19 +154,10 @@ function medirTetoAcima(x, z, pes) {
   return teto;
 }
 
-// É água funda? (ninguém entra; só vale com os pés no andar 0)
-function ehAguaFunda(x, z) {
+// É o vazio? (ninguém entra; só vale com os pés no andar 0). Fora da grade também é.
+function ehVazio(x, z) {
   const indice = acharQuadradinho(gradeAtual, x, z);
-  return indice >= 0 && gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.aguaFunda;
-}
-
-// Está na água rasa? (também usado pela tela de missão para as pisadas na água)
-// y: altura dos pés (em cima de uma ponte sobre a água, não está na água)
-export function estaNaAguaRasa(x, z, y = 0) {
-  if (!gradeAtual) return false;
-  const indice = acharQuadradinho(gradeAtual, x, z);
-  // A água no alto (versão 0.20.12) fica em cima da plataforma dela
-  return indice >= 0 && gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa && y < gradeAtual.alturaAlta[indice] + 0.3;
+  return indice < 0 || gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.vazio;
 }
 
 // Está debaixo do teto de uma caverna? (y: altura dos pés; em cima do teto, não está)
@@ -207,7 +194,7 @@ const DISTANCIA_DE_TELETRANSPORTE = 1.5; // mudou mais que isso de uma vez: foi 
 const PASSO_DA_CONFERENCIA = 0.2;
 
 // Altura do chão no fim de um passo em linha reta, ou null se no meio houver um sólido na
-// altura do corpo (degrau alto, lado de um bloco do andar de cima) ou água funda (descer
+// altura do corpo (degrau alto, lado de um bloco do andar de cima) ou o vazio (descer
 // qualquer altura pode: quem anda cai da beirada).
 // alturaDoCorpo: no ar, o corpo pode pousar em chão até um degrau acima dele
 function medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ, alturaDoCorpo = alturaDoComeco) {
@@ -219,23 +206,22 @@ function medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ, alturaDoC
     const pes = Math.max(alturaAnterior, alturaDoCorpo);
     if (temSolidoNoCorpo(x, z, pes)) return null;
     const altura = medirChaoAbaixo(x, z, pes + DEGRAU_MAXIMO);
-    if (ultimoChaoEhDoAndarZero && ehAguaFunda(x, z)) return null;
+    if (ultimoChaoEhDoAndarZero && ehVazio(x, z)) return null;
     alturaAnterior = altura;
   }
   return alturaAnterior;
 }
 
 // Dá para ir andando em linha reta de (deX, deZ) até (ateX, ateZ)? Devolve a altura do chão no
-// fim, ou null se houver parede, degrau alto ou água funda no meio (arcade: onde nascem os mobs)
+// fim, ou null se houver parede, degrau alto ou vazio no meio (arcade: onde nascem os mobs)
 export function medirChaoNoCaminhoReto(deX, deZ, alturaDoComeco, ateX, ateZ) {
   if (!gradeAtual) return alturaDoComeco;
   return medirAlturaNoFimDoPasso(deX, deZ, alturaDoComeco, ateX, ateZ);
 }
 
 // Segue a altura do chão e não deixa subir degraus altos, atravessar o lado dos blocos nem
-// entrar na água funda (desliza ao longo da beirada). Saindo de uma beirada, o corpo cai com
+// entrar no vazio (desliza ao longo da beirada). Saindo de uma beirada, o corpo cai com
 // gravidade até o chão de baixo; subindo no ar, para ao bater a cabeça.
-// Na água rasa, encurta o passo (todos andam mais devagar).
 // Chamado por manterDentroDoMapa (jogador.js) depois de mover a posição.
 export function seguirOChao(posicao) {
   if (!gradeAtual) {
@@ -257,10 +243,6 @@ export function seguirOChao(posicao) {
     ultimo.momento = performance.now();
     posicao.y = ultimo.altura;
     return;
-  }
-  if (estaNaAguaRasa(ultimo.x, ultimo.z, ultimo.alturaDoCorpo)) {
-    posicao.x = ultimo.x + (posicao.x - ultimo.x) * RAPIDEZ_NA_AGUA_RASA;
-    posicao.z = ultimo.z + (posicao.z - ultimo.z) * RAPIDEZ_NA_AGUA_RASA;
   }
   const corpo = ultimo.alturaDoCorpo;
   let altura = medirAlturaNoFimDoPasso(ultimo.x, ultimo.z, ultimo.altura, posicao.x, posicao.z, corpo);
@@ -369,8 +351,8 @@ export function limitarQueda(posicao, velocidadeMaxima) {
   if (ultimo.velocidadeDaQueda > velocidadeMaxima) ultimo.velocidadeDaQueda = velocidadeMaxima;
 }
 
-// O corpo fica exatamente onde está (escalada: quem move é a escalada, não o chão).
-// Parado no ar: quando a escalada soltar, ele começa a cair daqui.
+// O corpo fica exatamente onde está (quem move é quem chama, não o chão).
+// Parado no ar: quando soltar, ele começa a cair daqui.
 export function prenderNaPosicao(posicao) {
   if (!gradeAtual) return;
   const ultimo = obterRegistro(posicao);
@@ -383,77 +365,10 @@ export function prenderNaPosicao(posicao) {
   posicao.y = ultimo.alturaDoCorpo;
 }
 
-// ---------- Escalada ----------
-// Procura uma parede para escalar logo na frente, na direção (direcaoX, direcaoZ): o
-// quadradinho vizinho (em x ou em z, as paredes da grade são retas) mais alto que um degrau
-// acima do corpo. Preenche saida = { ehNoEixoX, sinal (+1/-1, para onde fica a parede),
-// borda (x ou z da parede), alturaDoTopo } e devolve true se achou.
-const DISTANCIA_MAXIMA_ATE_A_PAREDE = 0.55; // metros do meio do corpo até a parede
-const DIRECAO_MINIMA_PARA_A_PAREDE = 0.35; // quanto o joystick precisa apontar para ela
-export function procurarParedeParaEscalar(x, z, alturaDoCorpo, direcaoX, direcaoZ, saida) {
-  if (!gradeAtual) return false;
-  // Testa primeiro o eixo para onde o joystick mais aponta
-  const xPrimeiro = Math.abs(direcaoX) >= Math.abs(direcaoZ);
-  return testarParede(x, z, alturaDoCorpo, xPrimeiro, xPrimeiro ? direcaoX : direcaoZ, saida) ||
-    testarParede(x, z, alturaDoCorpo, !xPrimeiro, xPrimeiro ? direcaoZ : direcaoX, saida);
-}
-
-function testarParede(x, z, alturaDoCorpo, ehNoEixoX, direcao, saida) {
-  if (Math.abs(direcao) < DIRECAO_MINIMA_PARA_A_PAREDE) return false;
-  const sinal = Math.sign(direcao);
-  const coordenada = ehNoEixoX ? x : z;
-  const origem = ehNoEixoX ? gradeAtual.origemX : gradeAtual.origemZ;
-  const borda = origem + Math.floor(coordenada - origem) + (sinal > 0 ? 1 : 0);
-  if (Math.abs(borda - coordenada) > DISTANCIA_MAXIMA_ATE_A_PAREDE) return false;
-  // Um pouquinho depois da parede: o sólido na altura do corpo e o topo dele lá em cima
-  const depoisX = ehNoEixoX ? borda + sinal * 0.3 : x;
-  const depoisZ = ehNoEixoX ? z : borda + sinal * 0.3;
-  const indice = acharQuadradinho(gradeAtual, depoisX, depoisZ);
-  if (indice < 0) return false;
-  // Cachoeira (água no alto caindo pela parede): não dá para escalar (decisão do dono, 0.20.12)
-  if (ehAguaNoAlto(gradeAtual, indice)) return false;
-  const alturaDoTopo = medirTopoDaParede(indice, depoisX, depoisZ, alturaDoCorpo);
-  if (alturaDoTopo === null || alturaDoTopo - alturaDoCorpo <= DEGRAU_MAXIMO) return false;
-  saida.ehNoEixoX = ehNoEixoX;
-  saida.sinal = sinal;
-  saida.borda = borda;
-  saida.alturaDoTopo = alturaDoTopo;
-  return true;
-}
-
-// Topo da parede que fica na altura do corpo (blocos encostados um em cima do outro contam
-// como uma parede só), ou null se não houver parede ou se lá em cima não couber o corpo
-function medirTopoDaParede(indice, x, z, alturaDoCorpo) {
-  const quantidade = listarSolidos(indice, x, z);
-  const baixo = alturaDoCorpo + DEGRAU_MAXIMO;
-  const alto = alturaDoCorpo + ALTURA_DO_CORPO;
-  let topo = null;
-  for (let i = 0; i < quantidade; i++) {
-    if (solidos[i * 2] < alto && solidos[i * 2 + 1] > baixo) topo = Math.max(topo ?? -Infinity, solidos[i * 2 + 1]);
-  }
-  if (topo === null) return null;
-  // Junta o que estiver colado em cima
-  let juntou = true;
-  while (juntou) {
-    juntou = false;
-    for (let i = 0; i < quantidade; i++) {
-      if (solidos[i * 2] <= topo + 0.05 && solidos[i * 2 + 1] > topo) {
-        topo = solidos[i * 2 + 1];
-        juntou = true;
-      }
-    }
-  }
-  // Lá em cima precisa caber o corpo em pé
-  for (let i = 0; i < quantidade; i++) {
-    if (solidos[i * 2] > topo && solidos[i * 2] < topo + ALTURA_DO_CORPO) return null;
-  }
-  return topo;
-}
-
 // ---------- Caminhos (o chefe contorna beiradas e acha a rampa) ----------
 // A grade vira um labirinto: de cada quadradinho dá para ir para o vizinho (norte, leste, sul,
-// oeste) se o passo reto de centro a centro for permitido (não sobe degrau alto, não entra na
-// água funda; descer pode). A partir do destino, uma "onda" conta quantos passos cada
+// oeste) se o passo reto de centro a centro for permitido (não sobe degrau alto, não entra no
+// vazio; descer pode). A partir do destino, uma "onda" conta quantos passos cada
 // quadradinho está dele; quem anda segue sempre para o vizinho mais perto. A onda só é refeita
 // quando o destino muda de quadradinho.
 const PASSOS_DOS_VIZINHOS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -472,7 +387,7 @@ function calcularPassagens() {
   passosAteODestino = new Int16Array(total);
   filaDaOnda = new Int32Array(total);
   for (let indice = 0; indice < total; indice++) {
-    if (gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.aguaFunda) continue;
+    if (gradeAtual.tipos[indice] === TIPOS_DE_BLOCO.vazio) continue;
     const coluna = indice % gradeAtual.colunas;
     const linha = Math.floor(indice / gradeAtual.colunas);
     const [x, z] = centroDoQuadradinho(indice);

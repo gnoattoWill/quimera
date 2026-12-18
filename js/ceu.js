@@ -238,6 +238,10 @@ export function adicionarCeuDeCores(cena, nomeDoCeu) {
   });
   prepararGeometriaDoCeu();
   const ceu = new THREE.Mesh(geometriaDoCeu, material);
+  // Metade do tamanho (versão 1.0.2): como o céu segue a câmera e é desenhado antes de tudo, o
+  // tamanho não muda o desenho. Inteiro, a parte de baixo passava do alcance da câmera (60 m) e
+  // sumia; antes o mar tapava esse buraco, agora a ilha flutua no céu.
+  ceu.scale.setScalar(0.5);
   ceu.renderOrder = -10;
   ceu.frustumCulled = false;
   ceu.onBeforeRender = (renderizador, cenaDesenhada, camera) => {
@@ -247,5 +251,23 @@ export function adicionarCeuDeCores(cena, nomeDoCeu) {
     ceu.updateMatrixWorld();
   };
   cena.add(ceu);
+  // Fundo do céu (versão 1.0.2: a ilha flutua no céu, sem mar embaixo): um disco fechando o
+  // cilindro por baixo, na cor do horizonte. Sem ele, olhando da beira para baixo aparecia a cor
+  // escura do alto. Também com a metade do tamanho, como o cilindro.
+  const materialDoFundo = material.clone();
+  materialDoFundo.uniforms = uniformes; // os mesmos valores (o ciclo do dia muda os dois)
+  materialDoFundo.side = THREE.DoubleSide;
+  const geometriaDoFundo = new THREE.CircleGeometry(RAIO_DO_CEU, 24);
+  geometriaDoFundo.rotateX(-Math.PI / 2);
+  geometriaDoFundo.translate(0, ALTURA_DE_BAIXO, 0);
+  const fundo = new THREE.Mesh(geometriaDoFundo, materialDoFundo);
+  fundo.scale.setScalar(0.5);
+  fundo.renderOrder = -10;
+  fundo.frustumCulled = false;
+  fundo.onBeforeRender = (renderizador, cenaDesenhada, camera) => {
+    fundo.position.copy(camera.position);
+    fundo.updateMatrixWorld();
+  };
+  cena.add(fundo);
   return ceu;
 }

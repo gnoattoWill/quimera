@@ -158,46 +158,6 @@
     </div>
   </div>
 
-  <!-- Criação de personagem: primeiro o nome, depois a aparência -->
-  <div id="interfaceDeCriacao" hidden>
-    <!-- Parte 1: aparência -->
-    <div id="faseDaAparencia">
-      <div id="tituloDaCriacao">Novo personagem</div>
-      <div id="painelDaDireita">
-        <div id="listaDeCategorias"></div>
-        <div id="gradeDeOpcoes" hidden>
-          <div id="tituloDaGrade"></div>
-          <!-- Controles de tamanho e posição da parte escolhida -->
-          <div id="ajustesDaGrade"></div>
-          <div id="itensDaGrade"></div>
-        </div>
-      </div>
-      <!-- Na lista de categorias -->
-      <div id="botoesDasCategorias" class="botoesDeBaixo">
-        <button type="button" id="botaoVoltarDaAparencia" class="botaoSecundario">Voltar</button>
-        <button type="button" id="botaoCriarSave" class="botaoPrincipal">Criar save</button>
-      </div>
-      <!-- Dentro da grade de opções -->
-      <div id="botoesDaGrade" class="botoesDeBaixo" hidden>
-        <button type="button" id="botaoCancelarOpcao" class="botaoSecundario">Cancelar</button>
-        <button type="button" id="botaoEscolherOpcao" class="botaoPrincipal">Escolher</button>
-      </div>
-    </div>
-
-    <!-- Parte 2: nome (no final) -->
-    <div id="faseDoNome" hidden>
-      <form id="formularioDoNome" autocomplete="off">
-        <label for="campoDoNome">Qual o nome do personagem?</label>
-        <input id="campoDoNome" type="text" enterkeyhint="done" autocapitalize="words" spellcheck="false">
-        <div class="dicaDoNome"><span id="contadorDoNome">0/12</span> · Em branco, vira "Filho".</div>
-        <div class="botoesDeBaixo">
-          <button type="button" id="botaoVoltarDoNome" class="botaoSecundario">Voltar</button>
-          <button type="submit" class="botaoPrincipal">Criar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Visualizador de modelos (index.html?visualizar=personagem) -->
   <div id="interfaceDoVisualizador" hidden>
     <div id="tituloDoVisualizador">Visualizador</div>
@@ -210,23 +170,11 @@
       <button type="button" id="botaoAfastar">Zoom −</button>
       <button type="button" id="botaoAproximar">Zoom +</button>
       <button type="button" id="botaoAnimacao">Correr</button>
-      <button type="button" id="botaoAleatorio">Sortear</button>
-      <button type="button" id="botaoCabeloAnterior">‹ Cabelo</button>
-      <button type="button" id="botaoCabeloSeguinte">Cabelo ›</button>
       <button type="button" id="botaoExpressao">Normal</button>
       <!-- Ida e volta com o Blender (modelosEmArquivo.js): só nos modelos que já aceitam -->
       <button type="button" id="botaoBaixarGlb" hidden>Baixar .glb</button>
       <button type="button" id="botaoAbrirGlb" hidden>Abrir .glb</button>
       <input type="file" id="arquivoGlb" accept=".glb,model/gltf-binary" hidden>
-    </div>
-  </div>
-
-  <!-- Aviso antes de criar o personagem -->
-  <div id="confirmacaoDeCriacao" hidden>
-    <div class="caixaDeConfirmacao">
-      <p id="textoDaConfirmacaoDeCriacao"></p>
-      <button id="botaoCancelarCriacao" type="button">Voltar</button>
-      <button id="botaoConfirmarCriacao" type="button">Criar</button>
     </div>
   </div>
 

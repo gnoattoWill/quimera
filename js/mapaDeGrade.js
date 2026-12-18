@@ -1,25 +1,25 @@
 // Mapa feito de grade (etapas 18 e 19, GDD 13.1.1 e 13.1.2): uma ilha num quadriculado de
 // quadradinhos de 1 m. Cada quadradinho do andar 0 é um bloco de construção (chão, plataforma de
-// 1 a 9 m, rampa, caverna, água rasa ou água funda), lido do desenho em texto; os andares de cima têm blocos que flutuam (pontes,
-// plataformas no ar). Em volta, água escura: todo mapa de missão é uma ilha.
+// 1 a 9 m, rampa, caverna ou vazio), lido do desenho em texto; os andares de cima têm blocos que flutuam (pontes,
+// plataformas no ar). Em volta, o vazio: todo mapa de missão é uma ilha no céu (versão 1.0.2).
 // Relevo natural em todos os mapas de grade (versão 0.19.12): encostas, paredões de rocha, margens
 // arredondadas e texturas SVG (relevoNatural.js). Tudo sólido: quando o jogador fica atrás de
 // alguma coisa, aparece a silhueta dele (jogador.js), sem nada ficar transparente.
 // Os pontos de jogo (início, mobs e chefes) também vêm do desenho, cada um no seu andar; no
-// andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
+// andar 0, se um cair numa rampa ou no vazio, ele vai para o quadradinho livre mais perto.
 // Usado pela arena (mapaDaArena.js).
 // Visual (versão 0.20.65): um só, neutro, de pedra e terra (biomas.js), sem árvores nem coleta.
 // Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto e geometria reta e simples.
 import * as THREE from 'three';
 import { criarGeometriaDoContorno } from './geometriaFacetada.js';
-import { OPCOES_DOS_MAPAS, criarCenaDoMapa, adicionarAguaEmVolta, COR_DA_AGUA_FUNDA } from './cenario.js';
+import { OPCOES_DOS_MAPAS, criarCenaDoMapa } from './cenario.js';
 import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
 import { criarMula } from './chefeMula.js';
 import { obterBioma } from './biomas.js';
 import { definirTerreno, estaNaCaverna, obterAlturaNoAndar } from './terreno.js';
-import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural, medirNivelDaAgua } from './gradeDoMapa.js';
+import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural } from './gradeDoMapa.js';
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
 import { criarGeometriasDoRelevo } from './relevoNatural.js';
 import { criarDecoracaoDoRelevo } from './decoracaoDoRelevo.js';
@@ -28,7 +28,6 @@ import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
-import { criarAguaDoMapa } from './agua.js';
 import { criarCicloDoDia } from './cicloDoDia.js';
 
 // Céu: degradê de cores do bioma (ceu.js) com nuvens em SVG (nuvens.js); a neblina tem a cor do horizonte dele
@@ -52,7 +51,6 @@ const CAPIM_ALTO = new THREE.Color(0xc8bc84);
 const CORES = {
   chao: [0x86583a, 0x7c5034], // quadriculado de 1 m, bem suave
   chaoDaCaverna: 0x4a3638,
-  aguaRasa: 0x5aa89a, aguaFunda: COR_DA_AGUA_FUNDA,
   topoDaPlataforma: Array.from({ length: 9 }, (_, i) => CAPIM_BAIXO.clone().lerp(CAPIM_ALTO, i / 8).getHex()),
   topoDaRampa: 0xb08a58,
   paredeDaPlataforma: 0x7a6a5e, // pedra
@@ -61,15 +59,15 @@ const CORES = {
   teto: 0x6e5a52,
 };
 // Cores grandes e planas não ganham contorno (economiza e não muda o visual)
-const CORES_SEM_CONTORNO = [...CORES.chao, CORES.chaoDaCaverna, CORES.aguaRasa, CORES.aguaFunda];
+const CORES_SEM_CONTORNO = [...CORES.chao, CORES.chaoDaCaverna];
 
-// Centro do quadradinho (coluna, linha) no mundo; se ele for rampa ou água funda, o centro do
+// Centro do quadradinho (coluna, linha) no mundo; se ele for rampa ou vazio, o centro do
 // quadradinho livre mais perto
 function acharLugarLivre(grade, coluna, linha) {
   const x = grade.origemX + coluna + 0.5;
   const z = grade.origemZ + linha + 0.5;
   const tipo = (indice) => grade.tipos[indice];
-  const ehLivre = (indice) => indice >= 0 && tipo(indice) !== TIPOS_DE_BLOCO.rampa && tipo(indice) !== TIPOS_DE_BLOCO.aguaFunda;
+  const ehLivre = (indice) => indice >= 0 && tipo(indice) !== TIPOS_DE_BLOCO.rampa && tipo(indice) !== TIPOS_DE_BLOCO.vazio;
   if (ehLivre(acharQuadradinho(grade, x, z))) return [x, z];
   for (let raio = 1; raio <= DISTANCIA_MAXIMA_PARA_ACHAR_LUGAR; raio++) {
     for (let passoZ = -raio; passoZ <= raio; passoZ++) {
@@ -137,11 +135,10 @@ function dividirEmPedacos(geometria, contorno) {
   return pedacos;
 }
 
-// Relevo natural (relevoNatural.js): chão, rocha, ferro e água, com contorno só na rocha e no
-// ferro. A água (agua.js) é desenhada à parte. Devolve { malhasQueEscondem, geometriaDoTeto,
-// decoracao, quadradinhosDaAgua }
+// Relevo natural (relevoNatural.js): chão, rocha e ferro, com contorno só na rocha e no ferro.
+// Devolve { malhasQueEscondem, geometriaDoTeto, decoracao }
 function adicionarRelevoNatural(cena, grade, detalhes, bioma) {
-  const { geometrias, geometriaDoTeto, decoracao, quadradinhosDaAgua } = criarGeometriasDoRelevo(grade, detalhes, bioma.paletaDoRelevo);
+  const { geometrias, geometriaDoTeto, decoracao } = criarGeometriasDoRelevo(grade, detalhes, bioma.paletaDoRelevo);
   const texturas = { ...obterTexturasDoRelevo(), chao: obterTexturaDoChao(bioma.texturaDoChao) };
   const materialDoContorno = obterMaterialDoContorno(OPCOES_DOS_MAPAS);
   const malhasQueEscondem = [];
@@ -162,7 +159,7 @@ function adicionarRelevoNatural(cena, grade, detalhes, bioma) {
       if (pedacoDoContorno) cena.add(new THREE.Mesh(pedacoDoContorno, materialDoContorno));
     }
   }
-  return { malhasQueEscondem, geometriaDoTeto, decoracao, quadradinhosDaAgua };
+  return { malhasQueEscondem, geometriaDoTeto, decoracao };
 }
 
 // definicao: { id, original: { andares, pontos, temChefe }, relevoNatural } (ver mapaDaArena.js).
@@ -178,7 +175,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const detalhesDoRelevo = { ...DETALHES_NORMAIS_DO_RELEVO, ...bioma.detalhesDoBioma };
   const tamanhoDoMapa = Math.max(grade.colunas, grade.linhas);
   const limiteDoMapa = tamanhoDoMapa / 2 - 0.4; // a beira da ilha
-  // Lugar de cada ponto no mundo: [x, z] (no andar 0, fora da rampa e da água funda)
+  // Lugar de cada ponto no mundo: [x, z] (no andar 0, fora da rampa e do vazio)
   const acharLugarDoPonto = ([, coluna, linha, andar = 0]) => (andar === 0
     ? acharLugarLivre(grade, coluna, linha)
     : [grade.origemX + coluna + 0.5, grade.origemZ + linha + 0.5]);
@@ -188,9 +185,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   });
   const luzes = cena.children.filter((filho) => filho.isLight);
   const intensidadesNormais = luzes.map((luz) => luz.intensity);
-  // O mar em volta: sem relevo natural, faixas de cor lisa; com ele, vem junto com a água (agua.js)
-  if (!relevoNatural) adicionarAguaEmVolta(cena, tamanhoDoMapa, bioma.paletaDoRelevo.aguaFunda, 0);
-  adicionarCeuDeCores(cena, bioma.ceu); // degradê (ceu.js). É uma ilha: sem paredes em volta
+  adicionarCeuDeCores(cena, bioma.ceu); // degradê (ceu.js). É uma ilha no céu (versão 1.0.2): sem paredes em volta
   const nuvens = criarNuvens(bioma.ceu); // voam do horizonte na direção da tela
   cena.add(...nuvens.malhas);
 
@@ -199,12 +194,8 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   let malhasQueEscondem = []; // o que pode ficar entre a câmera e o jogador (contornoEscondido.js)
   let geometriaDoTeto = null;
   let decoracaoDoRelevo = null;
-  let agua = null; // água com shader próprio (agua.js): lagos e o mar em volta
   if (relevoNatural) {
-    let quadradinhosDaAgua;
-    ({ malhasQueEscondem, geometriaDoTeto, decoracao: decoracaoDoRelevo, quadradinhosDaAgua } = adicionarRelevoNatural(cena, grade, detalhesDoRelevo, bioma));
-    agua = criarAguaDoMapa(grade, quadradinhosDaAgua, bioma.paletaDoRelevo, tamanhoDoMapa);
-    cena.add(...agua.malhas);
+    ({ malhasQueEscondem, geometriaDoTeto, decoracao: decoracaoDoRelevo } = adicionarRelevoNatural(cena, grade, detalhesDoRelevo, bioma));
   } else {
     const malhasDaGrade = criarMalhasDaGrade(grade, CORES);
     geometriaDoTeto = malhasDaGrade.geometriaDoTeto;
@@ -226,8 +217,8 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     malhasQueEscondem.push(teto);
   }
   let claridade = 1; // 1 = fora da caverna; diminui aos poucos dentro dela
-  // Dia e noite de 3 minutos cada (versão 0.20.10): luzes, neblina, céu e água
-  const cicloDoDia = criarCicloDoDia(cena, nuvens, agua);
+  // Dia e noite de 3 minutos cada (versão 0.20.10): luzes, neblina e céu
+  const cicloDoDia = criarCicloDoDia(cena, nuvens);
 
   // O terreno já vale (para colocar os mobs na altura certa)
   definirTerreno(grade);
@@ -284,15 +275,11 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     mobsDoMapa,
     chefe, // o primeiro chefe do mapa
     chefes, // { capelobo, mula }
-    // Superfície da água em (x, z) (pisadas e respingos); a água no alto tem o seu nível
-    medirNivelDaAgua: (x, z) => (relevoNatural ? medirNivelDaAgua(grade, x, z) : grade.alturaAlta[Math.max(0, acharQuadradinho(grade, x, z))]),
-    agua, // anéis e animação da água (agua.js); null sem relevo natural
     cicloDoDia, // dia e noite (cicloDoDia.js)
     // Toda vez que o jogador entra: chefe de pé, mobs de volta, teto das cavernas inteiro
     reiniciar() {
       mobsDoMapa.reiniciar();
       for (const chefeDoMapa of Object.values(chefes)) chefeDoMapa.reiniciar();
-      agua?.reiniciar();
       nuvens.reiniciar();
       cicloDoDia.reiniciar(); // a missão começa de manhã
       aplicarClaridade(1);

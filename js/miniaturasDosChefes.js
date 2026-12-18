@@ -3,7 +3,7 @@
 // modelo 3D numa imagem pequena fora da tela, com fundo transparente.
 // Até a versão 0.20.72 o arquivo também desenhava os itens e as armas (miniaturasDosItens.js). A imagem vira um
 // endereço de dados (data URL) guardado num mapa e é reaproveitada em todas as grades.
-// Como em previasDeAparencia.js: desenha numa imagem fora da tela e lê os pixels de volta.
+// Desenha numa imagem fora da tela e lê os pixels de volta.
 import * as THREE from 'three';
 import { criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaMula } from './mula.js';

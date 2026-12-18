@@ -70,7 +70,7 @@ function criarListaDeTriangulos() {
   };
 }
 
-// cores: { chao: [claro, escuro], chaoDaCaverna, aguaRasa, aguaFunda,
+// cores: { chao: [claro, escuro], chaoDaCaverna,
 //   topoDaPlataforma: [nível 1 ... 9], topoDaRampa, ponte, paredeDaPlataforma, paredeDaRampa }
 // Devolve { geometriasPorCor: Map(cor → geometria), geometriaDoTeto (cavernas) ou null }
 export function criarMalhasDaGrade(grade, cores) {
@@ -88,6 +88,7 @@ export function criarMalhasDaGrade(grade, cores) {
     for (let coluna = 0; coluna < grade.colunas; coluna++) {
       const indice = linha * grade.colunas + coluna;
       const tipo = grade.tipos[indice];
+      if (tipo === TIPOS_DE_BLOCO.vazio) continue; // o céu em volta da ilha: nada para desenhar
       const x0 = grade.origemX + coluna;
       const z0 = grade.origemZ + linha;
       // Posição (x, z) de cada canto
@@ -99,8 +100,6 @@ export function criarMalhasDaGrade(grade, cores) {
       let corDoTopo;
       if (tipo === TIPOS_DE_BLOCO.rampa) corDoTopo = cores.topoDaRampa;
       else if (tipo === TIPOS_DE_BLOCO.caverna) corDoTopo = cores.chaoDaCaverna;
-      else if (tipo === TIPOS_DE_BLOCO.aguaRasa) corDoTopo = cores.aguaRasa;
-      else if (tipo === TIPOS_DE_BLOCO.aguaFunda) corDoTopo = cores.aguaFunda;
       else if (nivel <= 0) corDoTopo = cores.chao[(coluna + linha) % 2]; // quadriculado
       else corDoTopo = cores.topoDaPlataforma[Math.min(cores.topoDaPlataforma.length, nivel) - 1];
       const pontos = posicaoDosCantos.map(([x, z], i) => [x, cantos[i], z]);

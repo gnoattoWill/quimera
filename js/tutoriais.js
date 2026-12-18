@@ -57,15 +57,6 @@ export const TUTORIAIS = [
     passos: [{ acao: 'andar', texto: 'Arraste o dedo para andar', vezes: 3 }],
   },
   {
-    id: 'escalada', titulo: 'Escalar',
-    linhas: [
-      'Corra contra uma parede alta para agarrar nela.',
-      'Aponte para a parede para subir. O fôlego acaba se você ficar muito tempo pendurado.',
-      'Solte o dedo para pular da parede para trás.',
-    ],
-    passos: [{ acao: 'agarrar', texto: 'Ache uma parede alta e ande contra ela', vezes: 3 }],
-  },
-  {
     // Versão 0.20.70 (decisão do dono): sem espada, pulo nem mergulho; o ataque é o do bicho capturado
     id: 'ataques', titulo: 'Capturar e atacar',
     linhas: [
@@ -110,7 +101,7 @@ export const TUTORIAIS = [
 // save ainda não terminou, logo depois que o anterior some (não espera a situação acontecer).
 export const TUTORIAIS_DO_HUB = ['hub'];
 // 'comecoDaMissao' só nas missões com objetivo (telaDeMissao.js)
-export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'escalada', 'ataques', 'gestos', 'corpo'];
+export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'ataques', 'gestos', 'corpo'];
 // Objetivo cumprido (versão 0.20.51): o tutorial aberto some e este aparece no lugar
 export const TUTORIAIS_DO_FIM_DA_MISSAO = ['fimDaMissao'];
 
