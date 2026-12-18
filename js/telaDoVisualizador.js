@@ -12,7 +12,6 @@ import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
-import { criarModeloDaAveDeRapina, posarAveDeRapina } from './aveDeRapina.js';
 import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 import { criarModeloDaMula, posarMula } from './mula.js';
@@ -33,13 +32,6 @@ const MONSTROS = {
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Pêndulo: esquerda', valores: { aviso: 1, bicada: 0.5, pendulo: -1 } },
       { nome: 'Pêndulo: meio', valores: { bicada: 0.5 } }, { nome: 'Pêndulo: direita', valores: { bicada: 0.5, pendulo: 1 } },
       { nome: 'Preparo do chute', valores: { preparoDoChute: 1 } }, { nome: 'Chute', valores: { chute: 1 } }],
-  },
-  // Mob da versão 0.20.49 (ema e teiú saíram na 0.20.64)
-  gaviao: {
-    nome: 'Gavião', criar: (opcoes) => criarModeloDaAveDeRapina('gaviao', opcoes), posar: posarAveDeRapina, velocidadeDoPasso: 12, distancia: 1,
-    poses: [{ nome: 'Voando', valores: { pesoDoVoo: 1 } }, { nome: 'Planando', valores: { pesoDoVoo: 1, planando: 1 } },
-      { nome: 'Aviso no ar', valores: { pesoDoVoo: 1, aviso: 1 } }, { nome: 'Rasante', valores: { pesoDoVoo: 1, rasante: 1 } },
-      { nome: 'No chão', valores: {} }, { nome: 'Bicada', valores: { bicada: 1 } }],
   },
   // Mobs da versão 0.20.65 (pedido do dono)
   sapoSaltador: {
@@ -84,7 +76,7 @@ const MONSTROS = {
   },
 };
 
-// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'gaviao', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo', 'mula')
+// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo', 'mula')
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);

@@ -242,7 +242,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const pontosDoTipo = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).map(colocarPonto);
   const obstaculos = [];
   const [[inicioX, inicioZ, inicioY]] = pontosDoTipo('inicio');
-  // Um grupo para cada tipo de mob que aparece nos pontos (seriema, gavião, sapos, tatu)
+  // Um grupo para cada tipo de mob que aparece nos pontos (seriema, sapos, tatu)
   const gruposDeMobs = Object.keys(PONTOS_DE_JOGO)
     .filter((tipo) => PONTOS_DE_JOGO[tipo].ehMob)
     .map((tipo) => ({ tipoDoMob: tipo, posicoes: pontosDoTipo(tipo) }))

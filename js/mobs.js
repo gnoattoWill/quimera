@@ -1,6 +1,6 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). Mobs desde a versão 0.20.65: seriema, gavião, sapo saltador, sapo de
-// bolhas e tatu, com a mesma IA e números próprios (TIPOS_DE_MOB).
+// (um estado por função). Mobs desde a versão 0.20.65: seriema, sapo saltador, sapo de bolhas
+// e tatu (o gavião saiu na 0.20.72, decisão do dono), com a mesma IA e números próprios (TIPOS_DE_MOB).
 //
 //   patrulhando ──vê o jogador──▶ perseguindo ──chegou perto──▶ avisando ──▶ ataque ──▶ recuperando
 //        ▲                            │                                                      │
@@ -23,18 +23,12 @@
 //   atrás do jogador (inchandoOPapo ▶ soltandoBolhas; bolhas.js); pulando, elas passam por baixo;
 // - tatu (0.20.65): vira bola e sai RICOCHETEANDO (enrolando ▶ rolando): bate nas paredes e
 //   beiradas e volta, às vezes mirando no jogador; rolando, o casco leva pouco dano;
-// - gavião (0.20.49) VOA, alto demais para um golpe do chão: é preciso pular para acertar. No ar:
-//     voandoPatrulhando (círculos em volta de casa) ──vê──▶ voandoPerseguindo ──▶ avisandoORasante
-//     ──▶ dandoRasante (mergulha com as garras e sobe de novo) ──▶ voandoRecuperando ──▶ voandoPerseguindo
-//   O primeiro golpe que pega derruba a ave. No chão ela não ataca (versão 0.20.65, decisão do
-//   dono): bate as asas aos pulinhos e, pouco depois, volta lá para o alto (estadoTentandoVoar).
 // Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
 // desistem antes e demoram mais entre um ataque e outro.
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { criarBolhasDoSapo } from './bolhas.js';
-import { criarModeloDaAveDeRapina, posarAveDeRapina } from './aveDeRapina.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda, GRAVIDADE } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
@@ -86,36 +80,6 @@ const REGRAS_DA_SERIEMA = {
   carnesNoCorpo: [1, 2], // mínimo e máximo de carne crua no corpo
 };
 // Ema e teiú (versão 0.20.49) saíram na 0.20.64 (decisão do dono)
-// Gavião [PROPOSTA] (versão 0.20.49): voa a 2,6 m do chão (o pulo sobe ~2,2 m: o golpe alcança
-// 1,3 m acima dos pés). Menos vida: é mais difícil de acertar. Derrubado, luta no chão com a bicada.
-const REGRAS_DO_GAVIAO = {
-  ...REGRAS_DA_SERIEMA,
-  voa: true,
-  vidaMaxima: 320,
-  alturaDoNumero: 0.5,
-  dano: 10,
-  velocidadeAndando: 1.0,
-  velocidadeCorrendo: 2.8, // no chão, aos pulinhos
-  distanciaDeVisao: 8,
-  distanciaParaDesistir: 12,
-  distanciaParaAtacar: 1.5,
-  alcanceDaBicada: 1.3,
-  avancoDaBicada: 0.4,
-  raio: 0.35,
-  ataqueExtra: null, // no chão, só a bicada
-  alturaDoVoo: 2.6,
-  raioDoCirculo: 2.5, // patrulha: voa em círculos em volta de casa
-  velocidadeVoando: 3.8,
-  distanciaDoRasante: 4.5, // fica rodeando o jogador a esta distância antes de mergulhar
-  tempoDeAvisoDoRasante: 0.65, // empina, abre as asas e grita
-  velocidadeDoRasante: 8.5,
-  alturaMinimaDoRasante: 1.45, // as garras passam na altura da cabeça do jogador
-  passaDoAlvo: 3, // metros que segue depois de passar pelo jogador, subindo
-  alcanceDoRasante: 0.9,
-  tempoDeRecuperarNoAr: 1.2,
-  recargaDoRasante: 1.0, // 1,5 até a versão 0.20.66
-  carnesNoCorpo: [1, 2],
-};
 // Urubu (versão 0.20.50) saiu na 0.20.64 (decisão do dono); o cachorro-do-mato, na 0.20.65.
 
 // ---------- Mobs novos (versão 0.20.65, decisão do dono) [PROPOSTA nos números] ----------
@@ -211,7 +175,7 @@ export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na
 const MULTIPLICADOR_DA_VIDA_DOS_MOBS = 0.18;
 const MEDIDAS_QUE_CRESCEM = [
   'raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alcanceDoChute', 'avancoDoChute',
-  'alcanceDaRabada', 'alcanceDoRasante', 'alturaDoNumero', 'alcanceDoSalto', 'alcanceDoPouso', 'distanciaMinima',
+  'alcanceDaRabada', 'alturaDoNumero', 'alcanceDoSalto', 'alcanceDoPouso', 'distanciaMinima',
   'alcanceDaBola',
 ];
 // Tamanho a mais de alguns tipos (regras.tamanho, versão 0.20.66: sapos e tatu 1,5 vez maiores).
@@ -246,14 +210,11 @@ export const TIPOS_DE_MOB = {
   sapoSaltador: { regras: aumentarRegras(REGRAS_DO_SAPO_SALTADOR), criarModelo: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo },
   sapoDeBolhas: { regras: aumentarRegras(REGRAS_DO_SAPO_DE_BOLHAS), criarModelo: (opcoes) => criarModeloDoSapo('sapoDeBolhas', opcoes), posar: posarSapo },
   tatu: { regras: aumentarRegras(REGRAS_DO_TATU), criarModelo: criarModeloDoTatu, posar: posarTatu },
-  gaviao: { regras: aumentarRegras(REGRAS_DO_GAVIAO), criarModelo: (opcoes) => criarModeloDaAveDeRapina('gaviao', opcoes), posar: posarAveDeRapina },
 };
 
-// Estados das aves no ar (preenchido junto com as funções deles, mais abaixo)
-const ESTADOS_DO_VOO = new Set();
 // Estados em que o mob já está atacando: o contra-ataque não recomeça o ataque (preenchido abaixo)
 const ESTADOS_DE_ATAQUE = new Set();
-// Estados que ocupam uma vaga da fila de ataque: os de ataque e o rasante das aves (preenchido abaixo)
+// Estados que ocupam uma vaga da fila de ataque: os de ataque (preenchido abaixo)
 const ESTADOS_QUE_OCUPAM_A_VEZ = new Set();
 // Estados dos mobs novos que cuidam do próprio aviso (posar não o apaga; preenchido abaixo)
 const AVISOS_DOS_MOBS_NOVOS = new Set();
@@ -274,11 +235,6 @@ const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrid
 // Atordoamento pelo lançador (versão 0.20.59; o mergulho deixou de atordoar na 0.20.66).
 // Parado, sem atacar, com as estrelinhas girando. O tempo só conta com os pés no chão.
 const DURACAO_DO_ATORDOAMENTO_DO_MOB = 2;
-const ESPERA_DO_RASANTE_AO_APARECER = 2.5;
-// Ave derrubada (versão 0.20.65): segundos no chão até voltar a voar e os pulinhos de tentativa
-const TEMPO_PARA_VOLTAR_A_VOAR = 2.5;
-const INTERVALO_DOS_PULINHOS = 0.7;
-const VELOCIDADE_DO_PULINHO = 3.2; // arcade: a ave nasce sem mergulhar logo
 const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 1.5; // arcade: salto, bolhas e bola não saem logo
 // Fila de ataque (versão 0.20.67, decisão do dono: "os mobs atacam todos de uma vez"): no máximo
 // MAXIMO_DE_MOBS_ATACANDO atacam ao mesmo tempo (do aviso ao fim do golpe), e um começa pelo menos
@@ -330,8 +286,6 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     contexto.filaDeAtaque = filaDeAtaque;
     for (const mob of mobs) {
       mob.tempoDesdeOUltimoGolpe += segundosDesdeUltimoQuadro;
-      // Ave derrubada: cai (estadoNoAr) e, no chão, tenta voltar a voar (estadoTentandoVoar)
-      if (!mob.voando && ESTADOS_DO_VOO.has(mob.estado)) mudarDeEstado(mob, estadoNoAr);
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDesdeUltimoQuadro);
       if (mob.tempoAtordoado > 0 && !estaNoAr(mob.modelo.position)) mob.tempoAtordoado -= segundosDesdeUltimoQuadro;
@@ -341,7 +295,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       // novo no mesmo quadro não dobra a gravidade: o tempo vem do último registro.
       // Na pausa de impacto (segundos = 0) fica parado, igual ao jogador.
       // O mob na mão do jogador (versão 0.20.69) não cai: quem o coloca no lugar é o combate.
-      if (segundosDesdeUltimoQuadro > 0 && !mob.voando && !mob.estaPego && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
+      if (segundosDesdeUltimoQuadro > 0 && !mob.estaPego && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
       mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, mob.tempoAtordoado > 0 && mob.podeSerAcertado && mob.modelo.visible);
@@ -366,7 +320,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       mob.atrasoDoAtaque = 0;
       if (mob.reaparece) {
         colocarMobEmCasa(mob, mob.casaDoMapa.x, mob.casaDoMapa.z, mob.casaDoMapa.y);
-        mudarDeEstado(mob, mob.regras.voa ? estadoVoandoPatrulhando : estadoPatrulhando);
+        mudarDeEstado(mob, estadoPatrulhando);
       } else {
         guardarMob(mob);
       }
@@ -389,7 +343,6 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     mob.atrasoDoAtaque = atrasoDoAtaque;
     mob.tempoParaAparecer = tempoParado;
     mob.vemSempre = true; // onda do arcade: nunca perde o jogador de vista
-    mob.recargaDoRasante = ESPERA_DO_RASANTE_AO_APARECER;
     mob.recargaDoExtra = ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER;
     mudarDeEstado(mob, estadoAparecendo);
   }
@@ -406,7 +359,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   modelo.scale.setScalar(regras.escala);
   const mob = {
-    idDoTipo, // 'seriema', 'ema', 'gaviao'... (a caçada conta só os do tipo pedido)
+    idDoTipo, // 'seriema', 'sapoSaltador', 'tatu'... (a caçada conta só os do tipo pedido)
     modelo,
     escala: regras.escala,
     golpesSeguidos: 0, // o 3º seguido atordoa
@@ -453,18 +406,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     direcaoDaBolaX: 0,
     direcaoDaBolaZ: 1,
     ricochetes: 0,
-    // Aves (versão 0.20.49): voando (lá no alto) até o primeiro golpe que pega
-    voando: Boolean(regras.voa),
-    pesoDoVoo: regras.voa ? 1 : 0, // pose: 0 no chão, 1 voando
-    faseDasAsas: Math.random() * 6,
-    planando: 0,
-    rasante: 0, // pose do mergulho (0 a 1)
-    anguloDoCirculo: Math.random() * Math.PI * 2,
-    sentidoDoCirculo: Math.random() < 0.5 ? -1 : 1,
-    rasanteDe: { x: 0, z: 0 }, // de onde saiu o mergulho
-    rasantePara: { x: 0, z: 0 }, // onde estava o jogador
-    recargaDoRasante: 0,
-    tempoAteOPulinho: 0, // ave derrubada: segundos até o próximo pulinho
+    sentidoDoCirculo: Math.random() < 0.5 ? -1 : 1, // lado para onde rodeia o jogador esperando a vez
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano e sangue)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre: (mob, itens) → fumaça, coleta, caçada
@@ -501,7 +443,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // ponto desde a versão 0.20.63)
     jogarParaBaixo(velocidade) {
       if (!mob.podeSerAcertado || mob.vida <= 0) return;
-      if (mob.voando) derrubarAve(mob);
       mob.vaiQuicarNoChao = true;
       acelerarAQueda(mob.modelo.position, velocidade);
       if (!ESTADOS_DE_ATAQUE.has(mob.estado)) mudarDeEstado(mob, estadoNoAr);
@@ -517,8 +458,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // versão 0.20.63): só o tranco, sem tirar vida nem travar.
     receberGolpe(dano) {
       if (!mob.podeSerAcertado) return;
-      // Ave voando: o golpe derruba (cai com a gravidade e daí em diante luta no chão)
-      if (mob.voando) derrubarAve(mob);
       mob.tranco = 1;
       if (dano <= 0) return;
       // Tatu rolando (versão 0.20.65): o casco fechado segura boa parte do golpe
@@ -566,7 +505,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.preparoDoChute = 0;
       mob.tranco = 0;
       mob.modelo.scale.setScalar(mob.escala);
-      mob.voando = Boolean(mob.regras.voa); // a ave bate as asas na mão do jogador
       mudarDeEstado(mob, estadoPego);
       mob.aoSerCapturado?.(mob);
     },
@@ -583,7 +521,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       if (!mob.capturado) return;
       mob.estaPego = false;
       mob.capturado = false;
-      mob.voando = false;
       mob.modelo.rotation.set(0, mob.angulo, 0);
       mob.podeSerAcertado = true;
       prenderNaPosicao(mob.modelo.position);
@@ -594,7 +531,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     morrerPeloJogador() {
       mob.estaPego = false;
       mob.capturado = false;
-      mob.voando = false;
       mob.modelo.rotation.set(0, mob.angulo, 0);
       mob.vida = 0;
       morrerNaHora(mob);
@@ -626,10 +562,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   mob.modelo.rotation.y = mob.angulo;
   // Estrelinhas onde aparece o número do dano (logo acima da cabeça)
   mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / regras.escala, regras.escala);
-  if (mob.voando) {
-    mob.estado = estadoVoandoPatrulhando;
-    subirParaOVoo(mob);
-  }
   return mob;
 }
 
@@ -760,13 +692,12 @@ function perseguirDeLonge(mob, contexto, segundos, distancia) {
   mudarDeEstado(mob, estadoInchandoOPapo);
 }
 
-// Arcade: acabou de aparecer na fumaça; fica parado (ou pairando no ar) olhando para o jogador
+// Arcade: acabou de aparecer na fumaça; fica parado olhando para o jogador
 function estadoAparecendo(mob, contexto, segundos) {
   const jogador = contexto.posicaoDoJogador;
-  if (mob.voando) voarAte(mob, mob.x, mob.z, 0, mob.regras.alturaDoVoo, segundos, contexto);
   virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos);
   posar(mob, segundos, 0);
-  if (mob.tempoNoEstado >= mob.tempoParaAparecer) mudarDeEstado(mob, mob.voando ? estadoVoandoPerseguindo : estadoPerseguindo);
+  if (mob.tempoNoEstado >= mob.tempoParaAparecer) mudarDeEstado(mob, estadoPerseguindo);
 }
 
 // Atordoado (versão 0.20.59): parado no chão, sem atacar, com as estrelinhas girando
@@ -819,129 +750,9 @@ function estadoAvisando(mob, contexto, segundos) {
   if (proporcao >= 1) mudarDeEstado(mob, ehChute ? estadoChutando : estadoBicando);
 }
 
-// ---------- Aves no ar (versão 0.20.49) ----------
-
-// Voa em círculos em volta de casa, planando de vez em quando
-function estadoVoandoPatrulhando(mob, contexto, segundos) {
-  const regras = mob.regras;
-  if (medirDistanciaAteOJogador(mob, contexto) < medirVisao(mob, contexto)) {
-    mudarDeEstado(mob, estadoVoandoPerseguindo);
-    return;
-  }
-  mob.anguloDoCirculo += mob.sentidoDoCirculo * (regras.velocidadeVoando * 0.6 / regras.raioDoCirculo) * segundos;
-  const alvoX = mob.casa.x + Math.sin(mob.anguloDoCirculo) * regras.raioDoCirculo;
-  const alvoZ = mob.casa.z + Math.cos(mob.anguloDoCirculo) * regras.raioDoCirculo;
-  voarAte(mob, alvoX, alvoZ, regras.velocidadeVoando * 0.6, regras.alturaDoVoo, segundos, contexto);
-  mob.planando += ((Math.sin(mob.anguloDoCirculo * 1.5) > 0 ? 1 : 0) - mob.planando) * (1 - Math.exp(-3 * segundos));
-  posar(mob, segundos, 0);
-}
-
-// Rodeia o jogador lá do alto, a uma distância boa para o mergulho
-function estadoVoandoPerseguindo(mob, contexto, segundos) {
-  const regras = mob.regras;
-  const distancia = medirDistanciaAteOJogador(mob, contexto);
-  const calmo = contexto.chefeEstaLutando;
-  if (!mob.vemSempre && distancia > regras.distanciaParaDesistir * (calmo ? MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE : 1)) {
-    mudarDeEstado(mob, estadoVoandoPatrulhando);
-    return;
-  }
-  mob.recargaDoRasante = Math.max(0, mob.recargaDoRasante - segundos);
-  // Ponto na volta do jogador (girando devagar), na distância do mergulho
-  const jogador = contexto.posicaoDoJogador;
-  const anguloAtual = Math.atan2(mob.x - jogador.x, mob.z - jogador.z) + mob.sentidoDoCirculo * 0.5;
-  const alvoX = jogador.x + Math.sin(anguloAtual) * regras.distanciaDoRasante;
-  const alvoZ = jogador.z + Math.cos(anguloAtual) * regras.distanciaDoRasante;
-  voarAte(mob, alvoX, alvoZ, regras.velocidadeVoando, regras.alturaDoVoo, segundos, contexto);
-  mob.planando += (0 - mob.planando) * (1 - Math.exp(-4 * segundos));
-  posar(mob, segundos, 0);
-  const descanso = calmo ? MULTIPLICADOR_DO_DESCANSO_COM_CHEFE : 1;
-  if (mob.recargaDoRasante <= 0 && Math.abs(distancia - regras.distanciaDoRasante) < 1.5 && pegarVezDeAtacar(contexto)) {
-    mob.recargaDoRasante = regras.recargaDoRasante * descanso;
-    mudarDeEstado(mob, estadoAvisandoORasante);
-  }
-}
-
-// Para no ar de frente para o jogador, empina, abre as asas e mostra as garras (o aviso)
-function estadoAvisandoORasante(mob, contexto, segundos) {
-  const regras = mob.regras;
-  virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos * 2);
-  voarAte(mob, mob.x, mob.z, 0, regras.alturaDoVoo, segundos, contexto);
-  mob.aviso = Math.min(mob.tempoNoEstado / (regras.tempoDeAvisoDoRasante * MULTIPLICADOR_DO_TEMPO_DE_AVISO), 1);
-  posar(mob, segundos, 0);
-  if (mob.aviso >= 1) {
-    mob.rasanteDe.x = mob.x;
-    mob.rasanteDe.z = mob.z;
-    mob.rasantePara.x = contexto.posicaoDoJogador.x;
-    mob.rasantePara.z = contexto.posicaoDoJogador.z;
-    mudarDeEstado(mob, estadoDandoRasante);
-  }
-}
-
-// Mergulha em linha reta para onde o jogador estava (dá para sair do caminho), com as garras
-// passando na altura da cabeça dele, e sobe de novo do outro lado
-function estadoDandoRasante(mob, contexto, segundos) {
-  const regras = mob.regras;
-  const ateOAlvoX = mob.rasantePara.x - mob.rasanteDe.x;
-  const ateOAlvoZ = mob.rasantePara.z - mob.rasanteDe.z;
-  const distanciaAteOAlvo = Math.max(0.5, Math.hypot(ateOAlvoX, ateOAlvoZ));
-  const distanciaTotal = distanciaAteOAlvo + regras.passaDoAlvo;
-  const percorrido = Math.min(regras.velocidadeDoRasante * mob.tempoNoEstado, distanciaTotal);
-  const direcaoX = ateOAlvoX / distanciaAteOAlvo;
-  const direcaoZ = ateOAlvoZ / distanciaAteOAlvo;
-  // Altura em V: desce até a cabeça do jogador e sobe depois de passar
-  const descida = percorrido < distanciaAteOAlvo
-    ? 1 - percorrido / distanciaAteOAlvo
-    : (percorrido - distanciaAteOAlvo) / regras.passaDoAlvo;
-  const altura = regras.alturaMinimaDoRasante + (regras.alturaDoVoo - regras.alturaMinimaDoRasante) * descida;
-  const posicao = mob.modelo.position;
-  posicao.x = mob.rasanteDe.x + direcaoX * percorrido;
-  posicao.z = mob.rasanteDe.z + direcaoZ * percorrido;
-  colocarNoAr(mob, altura, contexto);
-  virarPara(mob, direcaoX, direcaoZ, segundos * 3);
-  mob.aviso = 0;
-  mob.rasante = Math.min(1, mob.rasante + segundos * 6) * (percorrido < distanciaAteOAlvo + 0.5 ? 1 : 0.9);
-  // Garras: pega o jogador uma vez, se ele estiver no caminho e não tiver pulado por cima
-  const jogador = contexto.posicaoDoJogador;
-  const alturaDoJogadorAcimaDoChao = jogador.y - obterAlturaDoChao(jogador.x, jogador.z, jogador.y);
-  if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < regras.alcanceDoRasante + regras.raio && alturaDoJogadorAcimaDoChao < 2) {
-    mob.jaBicou = true;
-    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, jogador.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
-  }
-  mob.fasePasso += segundos * 4;
-  posar(mob, segundos, 0);
-  if (percorrido >= distanciaTotal) mudarDeEstado(mob, estadoVoandoRecuperando);
-}
-
-// Depois do mergulho, bate as asas no lugar subindo de volta: a hora boa de pular e bater
-// Ave derrubada no chão (versão 0.20.65, decisão do dono): não ataca. Bate as asas aos pulinhos
-// tentando subir e, depois de TEMPO_PARA_VOLTAR_A_VOAR, sobe de volta (é a hora boa de bater)
-function estadoTentandoVoar(mob, contexto, segundos) {
-  andar(mob, 0, 0, 0, segundos, contexto);
-  virarPara(mob, mob.x - contexto.posicaoDoJogador.x, mob.z - contexto.posicaoDoJogador.z, segundos * 0.5); // de costas para o jogador
-  const estaNoChao = !estaNoAr(mob.modelo.position);
-  if (estaNoChao && mob.tempoNoEstado >= TEMPO_PARA_VOLTAR_A_VOAR) {
-    mob.voando = true;
-    mudarDeEstado(mob, estadoVoandoRecuperando); // sobe devagar até a altura do voo
-    return;
-  }
-  mob.tempoAteOPulinho -= segundos;
-  if (estaNoChao && mob.tempoAteOPulinho <= 0) {
-    mob.tempoAteOPulinho = INTERVALO_DOS_PULINHOS;
-    lancarNoAr(mob.modelo.position, VELOCIDADE_DO_PULINHO);
-  }
-  posar(mob, segundos, 0);
-}
-
-function estadoVoandoRecuperando(mob, contexto, segundos) {
-  voarAte(mob, mob.x, mob.z, 0, mob.regras.alturaDoVoo, segundos, contexto);
-  mob.rasante = Math.max(0, mob.rasante - segundos * 3);
-  posar(mob, segundos, 0);
-  if (mob.tempoNoEstado >= mob.regras.tempoDeRecuperarNoAr) mudarDeEstado(mob, estadoVoandoPerseguindo);
-}
-for (const estado of [estadoVoandoPatrulhando, estadoVoandoPerseguindo, estadoAvisandoORasante, estadoDandoRasante, estadoVoandoRecuperando]) ESTADOS_DO_VOO.add(estado);
 for (const estado of [estadoAvisandoOSalto, estadoInchandoOPapo, estadoSoltandoBolhas, estadoEnrolando]) AVISOS_DOS_MOBS_NOVOS.add(estado);
 for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoAvisandoOSalto, estadoSaltando, estadoInchandoOPapo, estadoSoltandoBolhas, estadoEnrolando, estadoRolando]) ESTADOS_DE_ATAQUE.add(estado);
-for (const estado of [...ESTADOS_DE_ATAQUE, estadoAvisandoORasante, estadoDandoRasante]) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
+for (const estado of ESTADOS_DE_ATAQUE) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
 function estadoChutando(mob, contexto, segundos) {
@@ -1368,76 +1179,21 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.vaiQuicarNoChao = false;
   mob.tempoAtordoado = 0;
   mob.tempoPerto = 0;
-  // Ave: volta a voar lá no alto
-  mob.voando = Boolean(mob.regras.voa);
-  mob.pesoDoVoo = mob.voando ? 1 : 0;
-  mob.rasante = 0;
-  mob.recargaDoRasante = 0;
   mob.modelo.rotation.x = 0;
-  if (mob.voando) subirParaOVoo(mob);
 }
 
-// Ave: voa até (alvoX, alvoZ) na velocidade pedida (0 = parada no ar), subindo ou descendo
-// devagar até "alturaDoVoo" metros acima do chão. Passa por cima dos obstáculos.
-function voarAte(mob, alvoX, alvoZ, velocidade, alturaDoVoo, segundos, contexto) {
-  const distanciaX = alvoX - mob.x;
-  const distanciaZ = alvoZ - mob.z;
-  const distancia = Math.hypot(distanciaX, distanciaZ);
-  const posicao = mob.modelo.position;
-  if (velocidade > 0 && distancia > 0.05) {
-    const passo = Math.min(distancia, velocidade * segundos);
-    posicao.x = mob.x + (distanciaX / distancia) * passo;
-    posicao.z = mob.z + (distanciaZ / distancia) * passo;
-    virarPara(mob, distanciaX, distanciaZ, segundos);
-  }
-  const chao = obterAlturaDoChao(posicao.x, posicao.z, posicao.y + 2);
-  const alturaDesejada = chao + alturaDoVoo;
-  colocarNoAr(mob, posicao.y + (alturaDesejada - posicao.y) * (1 - Math.exp(-3 * segundos)), contexto, true);
-}
-
-// Põe a ave na altura pedida (absoluta se jaEhAbsoluta; senão, acima do chão) dentro do mapa e
-// avisa o terreno que ela está presa ali (quando for derrubada, cai daqui)
-function colocarNoAr(mob, altura, contexto, jaEhAbsoluta = false) {
-  const posicao = mob.modelo.position;
-  const limite = contexto.limiteDoMapa;
-  posicao.x = Math.max(-limite, Math.min(limite, posicao.x));
-  posicao.z = Math.max(-limite, Math.min(limite, posicao.z));
-  posicao.y = jaEhAbsoluta ? altura : obterAlturaDoChao(posicao.x, posicao.z, posicao.y + 2) + altura;
-  mob.x = posicao.x;
-  mob.z = posicao.z;
-  prenderNaPosicao(posicao);
-}
-
-// Ave no começo (ou de volta em casa): já está lá no alto
-function subirParaOVoo(mob) {
-  const posicao = mob.modelo.position;
-  posicao.y = obterAlturaDoChao(posicao.x, posicao.z, posicao.y) + mob.regras.alturaDoVoo;
-  prenderNaPosicao(posicao);
-}
-
-// O golpe derrubou a ave: para de voar e cai (a gravidade do terreno a leva até o chão)
-function derrubarAve(mob) {
-  mob.voando = false;
-  mob.aviso = 0;
-  mob.rasante = 0;
-  mob.planando = 0;
-  mob.destino = null;
-}
-
-// Atordoa por "duracao" segundos (lançador ou 3º golpe seguido): o ataque é cortado; a ave cai.
+// Atordoa por "duracao" segundos (lançador ou 3º golpe seguido): o ataque é cortado.
 // No ar, fica atordoado quando bater no chão (estadoNoAr).
 function ficarAtordoado(mob, duracao) {
   mob.tempoAtordoado = Math.max(mob.tempoAtordoado, duracao);
-  if (mob.voando) derrubarAve(mob);
   mudarDeEstado(mob, estaNoAr(mob.modelo.position) ? estadoNoAr : estadoAtordoado);
 }
 
 // Depois de um ataque, de cair ou do atordoamento: volta a lutar. A fuga com vida baixa saiu na
-// versão 0.20.65 (decisão do dono). A ave derrubada tenta voltar a voar.
+// versão 0.20.65 (decisão do dono).
 function voltarALutar(mob) {
   mob.saltosFeitos = 0; // sequência de saltos interrompida: a próxima começa do zero
-  if (mob.regras.voa && !mob.voando) mudarDeEstado(mob, estadoTentandoVoar);
-  else mudarDeEstado(mob, mob.voando ? estadoVoandoPerseguindo : estadoPerseguindo);
+  mudarDeEstado(mob, estadoPerseguindo);
 }
 
 // Fila de ataque: ainda cabe mais um atacando agora?
@@ -1510,17 +1266,9 @@ function virarPara(mob, direcaoX, direcaoZ, segundos) {
 // Suaviza a corrida até o valor pedido e aplica a pose
 function posar(mob, segundos, corridaDesejada) {
   mob.corrida += (corridaDesejada - mob.corrida) * (1 - Math.exp(-8 * segundos));
-  // Aves: as asas batem sempre (no chão, só se ela estiver caindo); a pose vai do voo ao chão
-  if (mob.regras.voa) {
-    // Caindo ou tentando voltar a voar (no chão): as asas batem rápido
-    const estaCaindo = !mob.voando && (estaNoAr(mob.modelo.position) || mob.estado === estadoTentandoVoar);
-    mob.pesoDoVoo += ((mob.voando || estaCaindo ? 1 : 0) - mob.pesoDoVoo) * (1 - Math.exp(-6 * segundos));
-    mob.faseDasAsas += segundos * (estaCaindo ? 22 : 11);
-    if (mob.estado !== estadoDandoRasante) mob.rasante = Math.max(0, mob.rasante - segundos * 3);
-  }
   if (mob.estado !== estadoSaltando) mob.pernasEsticadas = Math.max(0, mob.pernasEsticadas - segundos * 5);
   if (mob.estado !== estadoEnrolando && mob.estado !== estadoRolando && mob.estado !== estadoArremessado && !mob.estaPego) mob.enrolado = Math.max(0, mob.enrolado - segundos * 3);
-  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando && mob.estado !== estadoAvisandoORasante && !AVISOS_DOS_MOBS_NOVOS.has(mob.estado)) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
+  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando && !AVISOS_DOS_MOBS_NOVOS.has(mob.estado)) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
   if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando && mob.estado !== estadoSoltandoBolhas) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.pendulo *= Math.exp(-8 * segundos);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoChutando) mob.preparoDoChute = Math.max(0, mob.preparoDoChute - segundos * 4);

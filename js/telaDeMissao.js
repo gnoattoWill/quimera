@@ -508,8 +508,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     escolhidos.forEach((mob, indice) => {
       acharLugarEmVolta(jogador.modelo.position, indice, escolhidos.length, mapa.limite, lugarDoMobDaOnda);
       mapa.mobsDoMapa.chamarMob(mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y, TEMPO_PARADO_AO_APARECER, ATRASO_DO_ATAQUE_NO_ARCADE);
-      nuvensDeFumaca.emitir(lugarDoMobDaOnda.x, lugarDoMobDaOnda.y, lugarDoMobDaOnda.z, mob.voando ? 0.8 : 1.2);
-      if (mob.voando) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y - 0.4, mob.z, 0.8); // a ave aparece lá no alto
+      nuvensDeFumaca.emitir(lugarDoMobDaOnda.x, lugarDoMobDaOnda.y, lugarDoMobDaOnda.z, 1.2);
       mobsDaOnda.add(mob);
     });
     totalDaOnda = escolhidos.length;

@@ -569,7 +569,7 @@ function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
   let jogouAlguem = false;
   for (const alvo of alvos) {
     if (!alvo.jogarParaBaixo || alvo.podeSerAcertado === false || alvo.foiJogadoParaBaixo()) continue;
-    if (!alvo.estaNoAr() && !alvo.voando) continue;
+    if (!alvo.estaNoAr()) continue;
     if (!estaNaAlturaDoGolpe(alvo, posicao.y)) continue;
     const distanciaX = alvo.x - posicao.x;
     const distanciaZ = alvo.z - posicao.z;
