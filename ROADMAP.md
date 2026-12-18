@@ -99,6 +99,7 @@
   - [x] Sem espada, pulo nem mergulho: tocar num mob perto o captura e o bicho fica na mão até derrotar o próximo (aí troca por ele); deslizar esquiva; levar dano pisca e perde o bicho; o bicho passa de uma onda para a outra (versão 0.20.70, decisão do dono; GDD 5.2, 9.0.5).
   - [x] Sem o espadão no HUB; de mãos vazias, o personagem pega sozinho o mob em que encosta (1,5 s sem pegar depois de perder o bicho) (versão 0.20.71, decisão do dono; GDD 9.0.5).
   - [x] Gavião removido: sem mobs voando nem rasante; ondas com seriema, sapos e tatu (versão 0.20.72, decisão do dono; GDD 12).
+  - [x] **Versão 1.0.1:** Ferreiro, Cozinheiro, Baú de armas, inventário, carne, coleta, espeto e todos os itens removidos; HUB com 2 lugares (Tenda-laboratório e Poleiro da harpia); save versão 19 (decisão do dono; GDD 3.1, 7, 10, 15).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

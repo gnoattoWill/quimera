@@ -1,12 +1,12 @@
 // Tela de missão: o jogador escolhe uma missão no Quadro de missões (missoes.js) e luta num mapa.
 // Mapas (versão 0.20.65: os mapas grandes do Cerrado e da Caatinga saíram):
 // - 'arena' (mapaDaArena.js): as fases do Arcade (o Labirinto saiu na versão 0.20.67).
-// O que é pego (carne) vai para o inventário ao voltar ao HUB.
+// Sem itens nem coleta desde a versão 1.0.1 (decisão do dono): mob derrotado some na fumaça.
 // Fim da missão (etapa 12, GDD 8 e 9.4):
 // - objetivo cumprido (fase do Arcade vencida): a missão fica marcada como completa no save,
-//   contagem de 15 s e volta ao HUB guardando a coleta; durante a contagem o jogador não leva dano;
+//   contagem de 15 s e volta ao HUB; durante a contagem o jogador não leva dano;
 // - vida zerada: desmaio. O personagem cai, a tela escurece e ele acorda no tanque do HUB,
-//   perdendo a coleta da missão.
+//   sem perder nada.
 //
 // Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
 // inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null), chefes e,
@@ -18,15 +18,10 @@
 // - arrastar = andar; pinça = zoom.
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono). No lugar, o
 // contador do combo; e com um chefe perto a câmera mostra os dois juntos.
-// Itens (GDD 10.2): não se usa item na missão. Os itens consumidos com o Cozinheiro no HUB
-// ligam os efeitos no começo da missão.
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarArena } from './mapaDaArena.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
-import { NOMES_DOS_ITENS } from './itens.js';
-import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
-import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada } from './escalada.js';
 import {
@@ -37,10 +32,8 @@ import { escurecerTela, clarearTela } from './telaPreta.js';
 import { criarTocadorDeCutscene, criarCenaDaHarpiaTrazendo } from './cutscenes.js';
 import { criarHarpia } from './harpia.js';
 import {
-  contarTempoJogado, obterSaveAtual, obterArmasEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta,
-  usarEfeitosDaProximaMissao, 
+  contarTempoJogado, obterSaveAtual, obterArmasEquipadas, marcarMissaoComoCompleta,
 } from './save.js';
-import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import {
   tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DO_FIM_DA_MISSAO, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
@@ -57,7 +50,7 @@ import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
-  tentarEsquivar, ligarEfeitosDosItens, medirVidaDeBase,
+  tentarEsquivar,
   equiparArmasNoCombate,
 } from './combate.js';
 import {
@@ -102,10 +95,6 @@ const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
 // de frente para ele. Distâncias até a borda do alvo (o raio dele conta), em metros.
 const ALCANCE_DA_MIRA = 3.5; // começa a mirar
 const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
-// Corpos (versão 0.20.38, decisão do dono): metade da distância, para a mira não puxar o
-// personagem para um corpo de longe
-const ALCANCE_DA_MIRA_EM_ITENS = ALCANCE_DA_MIRA / 2;
-const ALCANCE_PARA_SOLTAR_A_MIRA_EM_ITENS = ALCANCE_PARA_SOLTAR_A_MIRA / 2;
 // Lançador: segundos entre o toque e o deslize para cima (versão 0.20.53)
 // Captura pelo toque (versão 0.20.70): o dedo precisa cair a até tantos pixels do meio do mob
 const PIXELS_DO_TOQUE_NO_MOB = 90;
@@ -117,7 +106,7 @@ const DURACAO_DO_TOMBO = 0.6;
 const MOMENTO_DE_ESCURECER = 0.9;
 const MOMENTO_DE_IR_PARA_O_TANQUE = 3.0;
 
-// aoVoltar(): volta ao HUB guardando a coleta. aoDesmaiar(): volta ao tanque, sem a coleta.
+// aoVoltar(): volta ao HUB. aoDesmaiar(): volta ao tanque.
 // De onde a harpia chega no começo da missão: do céu à frente e à direita (a câmera olha para -z)
 const DIRECAO_DA_CHEGADA_DA_HARPIA = { x: 0.5, z: -0.87 };
 
@@ -138,14 +127,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let mapa = null;
   // Chefes que aparecem: o da missão de chefe; na exploração (versão 0.20.10), todos os do mapa
   let chefesAtivos = [];
-  const mostraDeItem = criarMostraDeItem(); // animação de mostrar o item ganho (mostrarItem.js)
   let combate = criarEstadoDeCombate();
   let estaAtiva = false;
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
-  const preenchimentoDaComida = document.getElementById('preenchimentoDaComida');
   const textoDaVida = document.getElementById('textoDaVida');
   // Rastro vermelho da barra de vida (versão 0.20.62): fica atrás do verde e desce atrasado
   // (transição do CSS), mostrando o pedaço que acabou de perder
@@ -171,10 +158,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
   let chefeEnquadrado = null; // chefe que a câmera está mostrando junto com o personagem
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
-  let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
-  // Quem apanha dos golpes: mobs, chefe e corpos
+  // Quem apanha dos golpes: bonecos, mobs e chefes
   let alvosDosGolpes = [];
-  // Mira automática: mobs e chefes primeiro; sem nenhum perto, os corpos
+  // Mira automática: mobs e chefes primeiro; sem nenhum perto, os bonecos
   let alvosPrincipaisDaMira = [];
   let alvosSecundariosDaMira = [];
   let tempoDoAvisoDeVitoria = 0;
@@ -192,7 +178,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const mapaGrande = criarMinimapa(document.getElementById('mapaGrande'));
   let lugarTemMapa = false;
   const barraDoMenu = criarBarraDoMenu({
-    lerColeta: () => coleta,
     desenharMapaGrande: () => {
       if (lugarTemMapa) mapaGrande.atualizar(1, estadoDoMinimapa); // 1 s: redesenha na hora
       return lugarTemMapa;
@@ -202,10 +187,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
   });
   // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
-  const estadoDoMinimapa = { jogador, missao: null, mobs: [], corpos: [], chefes: [] };
-  // Ícones dos efeitos dos itens no HUD (valem a missão toda; só aparecem os ligados)
-  const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
-  iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
+  const estadoDoMinimapa = { jogador, missao: null, mobs: [], chefes: [] };
   // Partículas (os anéis de quem pisa na água rasa são desenhados pela própria água: agua.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela; no arcade, os das ondas aparecem nela
@@ -218,7 +200,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const registrosDasPisadas = new Map(); // posição (Vector3) → registro
 
   let missao = ARCADES[0]; // missão atual (ver missoes.js)
-  let progressoDaMissao = 0; // seriemas mortas, carnes pegas, chefes derrotados ou passos
+  let progressoDaMissao = 0; // chefes derrotados (o arcade conta as ondas à parte)
   // Arcade (versão 0.20.58, GDD 8.1): -1 antes da primeira onda; igual a ondas.length = o chefe
   let indiceDaOnda = -1;
   let tempoAteAProximaOnda = -1; // > 0: contando para a próxima onda (ou o chefe)
@@ -261,24 +243,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
   };
 
-  // Nada cai no chão (decisão do dono): cada item vai para a coleta na hora e o personagem
-  // mostra o item (um de cada tipo, com a quantidade: "+2 Carne crua"). O jogo pausa enquanto isso.
-  function entregarItens(tipos) {
-    const quantidades = {};
-    for (const tipo of tipos) quantidades[tipo] = (quantidades[tipo] || 0) + 1;
-    for (const [tipo, quantidade] of Object.entries(quantidades)) {
-      coleta[tipo] = (coleta[tipo] || 0) + quantidade;
-      const modelo = criarModeloDoItemParaMostrar(tipo, OPCOES_DOS_MAPAS);
-      if (modelo) mostraDeItem.comecar(jogador, mapa.cena, modelo, '+' + quantidade + ' ' + NOMES_DOS_ITENS[tipo]);
-    }
-  }
-
-  // Vira o personagem para a câmera (para mostrar o item)
-  function medirAnguloParaACamera() {
-    return Math.atan2(camera.position.x - jogador.modelo.position.x, camera.position.z - jogador.modelo.position.z);
-  }
-
-  // Liga os avisos do mapa recém-criado (golpes, mortes, coleta, chefes) e cria as barras de vida
+  // Liga os avisos do mapa recém-criado (golpes, mortes, chefes) e cria as barras de vida
   function ligarMapaNovo(novoMapa) {
     for (const boneco of novoMapa.bonecos) {
       boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(boneco, ALTURA_DO_NUMERO_NO_BONECO, dano);
@@ -288,8 +253,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         mostrarNumeroDeDano(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB, dano);
         espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
       };
-      // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça e a carne vai
-      // direto para a coleta (sem a animação de mostrar, para não parar a luta).
+      // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça (sem carne desde a 1.0.1).
       // Bicho capturado (versão 0.20.70, mobPego.js): o derrotado pelo bicho vira o bicho novo;
       // capturar conta como derrotar para a onda; perdido (o jogador apanhou), volta a contar
       mob.aoSerDerrotado = (mobDerrotado) => tempoDesmaiado < 0 && trocarMobCapturado(combate, jogador, mobDerrotado);
@@ -308,10 +272,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         else totalDaOnda += 1;
         mostrarObjetivo();
       };
-      mob.aoMorrer = (mobQueMorreu, itens) => {
+      mob.aoMorrer = () => {
         registrarAcaoDoTutorial('derrotarMob');
         nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
-        for (const tipo of itens) coleta[tipo] = (coleta[tipo] || 0) + 1;
         if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
       };
     }
@@ -327,8 +290,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
         if (missao.tipo === 'chefe' || missao.tipo === 'arcade') avancarMissao(false);
       };
-      // Corpo no chão: cada golpe solta um item (corpos.js)
-      chefe.corpo.aoSoltarItens = (tipos) => { registrarAcaoDoTutorial('baterNoCorpo'); entregarItens(tipos); };
     }
     // Barras de vida em cima de cada mob e chefe (versão 0.20.62; de volta na 0.20.64)
     novoMapa.barrasDosInimigos = [
@@ -347,7 +308,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     mapa.cena.add(jogador.modelo);
     mapa.cena.add(rastrosDaArma.grupo);
     limparRastrosDaArma(rastrosDaArma);
-    mostraDeItem.parar(jogador);
     mapa.reiniciar?.();
     // Arcade: os mobs do mapa somem; eles voltam aos poucos, nas ondas
     if (missao.tipo === 'arcade') mapa.mobsDoMapa.guardarTodos();
@@ -364,11 +324,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // As bolhas soltas do sapo também levam golpe (estouram), mas a mira não vai nelas
     alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...(mapa.mobsDoMapa.alvosDasBolhas || [])];
     alvosDosGolpes.push(...chefesAtivos);
-    // Corpos no chão (só dos chefes desde a versão 0.20.63): batendo neles saem os itens
-    const corpos = chefesAtivos.map((chefe) => chefe.corpo);
-    alvosDosGolpes.push(...corpos);
     alvosPrincipaisDaMira = [...mapa.mobsDoMapa.mobs, ...chefesAtivos];
-    alvosSecundariosDaMira = [...mapa.bonecos, ...corpos];
+    alvosSecundariosDaMira = [...mapa.bonecos];
     // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some.
     // Fora por enquanto (versão 0.20.16, decisão do dono): o lugar dele é do contador do combo.
     if (MOSTRAR_MINIMAPA) minimapa.prepararTerreno(mapa.terreno || null, idDoMapa);
@@ -377,11 +334,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     estadoDoMinimapa.missao = missao;
     estadoDoMinimapa.mobs = mapa.mobsDoMapa.mobs;
     estadoDoMinimapa.chefes = chefesAtivos;
-    estadoDoMinimapa.corpos = corpos;
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
-      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, entregarItens, mostrarArma: (tipo) => mostraDeItem.comecarComArma(jogador, mapa.cena, tipo, OPCOES_DOS_MAPAS, tipo), lerProgresso: () => progressoDaMissao, lerChefes: () => chefesAtivos };
+      window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerProgresso: () => progressoDaMissao, lerChefes: () => chefesAtivos };
     }
   }
   // Partículas na cena do mapa atual (entrada na missão)
@@ -526,8 +482,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     mortosNaOnda += 1;
     mostrarObjetivo();
     if (mobsDaOnda.size > 0) return;
-    // Onda vencida (versão 0.20.60, decisão do dono): intervalo com contador (a carne já foi
-    // direto para a coleta desde a versão 0.20.63)
+    // Onda vencida (versão 0.20.60, decisão do dono): intervalo com contador
     tempoAteAProximaOnda = TEMPO_ENTRE_AS_ONDAS;
     const ehAUltima = indiceDaOnda + 1 >= missao.ondas.length;
     mostrarAvisoGrande(ehAUltima ? 'ONDAS VENCIDAS!' : 'ONDA VENCIDA!');
@@ -550,10 +505,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     chefe.modelo.visible = true;
     nuvensDeFumaca.emitir(chefe.x, chefe.modelo.position.y, chefe.z, 3); // entra numa fumaça grande
     chefesAtivos.push(chefe); // a mesma lista que o minimapa usa (estadoDoMinimapa.chefes)
-    alvosDosGolpes.push(chefe, chefe.corpo);
+    alvosDosGolpes.push(chefe);
     alvosPrincipaisDaMira.push(chefe);
-    alvosSecundariosDaMira.push(chefe.corpo);
-    estadoDoMinimapa.corpos.push(chefe.corpo);
     mostrarAvisoGrande('CHEFE: ' + chefe.nome.toUpperCase() + '!');
   }
 
@@ -579,16 +532,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0) <= alcance;
   }
 
-  // Corpo de inimigo: a mira vai só na metade da distância
-  const ehItemOuCorpo = (alvo) => Boolean(alvo.ehCorpo);
-
   // O mais perto da lista que está no alcance (ou null)
   function acharAlvoMaisPerto(alvos) {
     const posicao = jogador.modelo.position;
     let maisPerto = null;
     let menorDistancia = Infinity;
     for (const alvo of alvos) {
-      if (!podeMirarEm(alvo, ehItemOuCorpo(alvo) ? ALCANCE_DA_MIRA_EM_ITENS : ALCANCE_DA_MIRA)) continue;
+      if (!podeMirarEm(alvo, ALCANCE_DA_MIRA)) continue;
       const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0);
       if (distancia < menorDistancia) {
         menorDistancia = distancia;
@@ -599,8 +549,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   // A cada quadro: mantém o alvo enquanto ele estiver a até 5 m; senão procura outro a até 3,5 m
-  // (corpos: 2,5 m e 1,75 m).
-  // Um mob ou chefe chegando perto tira a mira de um corpo.
+  // Um mob ou chefe chegando perto tira a mira de um boneco.
   function atualizarMiraAutomatica() {
     const alvoAtual = combate.alvoDaMira;
     const alvoAtualEhPrincipal = alvoAtual && alvosPrincipaisDaMira.includes(alvoAtual);
@@ -610,7 +559,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       combate.alvoDaMira = principal;
       return;
     }
-    if (alvoAtual && podeMirarEm(alvoAtual, ehItemOuCorpo(alvoAtual) ? ALCANCE_PARA_SOLTAR_A_MIRA_EM_ITENS : ALCANCE_PARA_SOLTAR_A_MIRA)) return;
+    if (alvoAtual && podeMirarEm(alvoAtual, ALCANCE_PARA_SOLTAR_A_MIRA)) return;
     combate.alvoDaMira = acharAlvoMaisPerto(alvosSecundariosDaMira);
   }
 
@@ -662,22 +611,11 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     contagemDoFim.innerHTML = 'Voltando ao HUB em <span>' + Math.ceil(tempoDaContagemDoFim) + '</span>';
   }
 
-  // ---------- Itens (GDD 10.2) ----------
-
-  // Começo da missão: liga os efeitos dos itens consumidos no HUB e mostra os ícones.
-  function ligarEfeitosDaMissao() {
-    const idsDosItens = usarEfeitosDaProximaMissao();
-    const efeitos = somarEfeitos(idsDosItens);
-    ligarEfeitosDosItens(combate, efeitos);
-    iconeDoEfeitoDeVelocidade.hidden = efeitos.velocidade <= 0;
-  }
-
-  // Vida zerada: perde o controle e cai. A coleta será perdida.
+  // Vida zerada: perde o controle e cai.
   function comecarDesmaio() {
     tempoDesmaiado = 0;
     contagemDoFim.hidden = true; // arcade: o contador do intervalo para
     botaoProximaOnda.hidden = true;
-    coleta = {};
     combate.golpe = null;
     combate.temToqueGuardado = false;
     combate.empurrao = null;
@@ -704,7 +642,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   // Tutoriais da missão (save novo; tutoriais.js): desde a versão 0.20.36 (decisão do dono)
-  // em ordem fixa (andar, escalar, combate, corpos), cada um logo depois do anterior.
+  // em ordem fixa (andar, combate, captura...), cada um logo depois do anterior.
   // Versão 0.20.51: com o objetivo cumprido, só "Terminar uma missão"
   function verificarTutoriaisDaMissao() {
     if (tempoDesmaiado >= 0) return;
@@ -714,9 +652,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   function atualizarHud(segundosDoQuadro = 0) {
     const proporcaoDaVida = combate.vida / combate.vidaMaxima;
-    // Verde: vida de base; laranja logo depois: a vida a mais da comida (versão 0.20.6)
-    preenchimentoDaVida.style.width = medirVidaDeBase(combate) / combate.vidaMaxima * 100 + '%';
-    preenchimentoDaComida.style.width = combate.vidaDaComida / combate.vidaMaxima * 100 + '%';
+    preenchimentoDaVida.style.width = proporcaoDaVida * 100 + '%';
     preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
     textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + combate.vidaMaxima;
     rastroDaVida.style.width = proporcaoDaVida * 100 + '%';
@@ -936,8 +872,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       colocarEfeitosNaCena();
       pararEscalada(jogador, combate);
       prepararEfeitosDeImpacto();
-      ligarEfeitosDaMissao();
-      coleta = {};
       avisoDeVitoria.hidden = true;
       tempoDoAvisoDeVitoria = 0;
       tempoDaContagemDoFim = 0;
@@ -966,18 +900,15 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
 
     sair() {
-      // Fim da missão (provisório: o botão Voltar ao HUB): a coleta vai para o inventário
+      // Fim da missão (botão Voltar ao HUB, contagem do fim ou desmaio)
       estaAtiva = false;
       barraDoMenu.esconder();
       esconderPopupDeAcao(); // tutorial que não terminou volta na próxima missão
-      mostraDeItem.parar(jogador);
-      if (Object.keys(coleta).length > 0) guardarColetaNoInventario(coleta);
       respingosNaAgua.esconderTudo();
       ondasDeImpacto.esconderTudo();
       nuvensDeFumaca.esconderTudo();
       estrelinhasDoJogador.atualizar(0, false);
       sangue.esconderTudo();
-      coleta = {};
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
       botaoVoltarNoFimDaMissao.hidden = true;
@@ -1000,18 +931,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       }
       // Perguntando se volta ao HUB ou com um painel do menu aberto: o jogo espera parado
       if (!confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto()) return;
-      // Mostrando um item: o jogo pausa; só o personagem (com o item) e a câmera se mexem
-      if (mostraDeItem.estaMostrando()) {
-        animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDoQuadro, 0);
-        mostraDeItem.atualizar(segundosDoQuadro, jogador, medirAnguloParaACamera());
-        jogador.modelo.visible = true;
-        enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
-        mostraDeItem.aproximarCamera(camera, jogador);
-        ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
-        atualizarParticulas(segundosDoQuadro);
-        atualizarHud();
-        return;
-      }
       // Pausa de impacto: o jogo congela um instante no acerto (a câmera continua tremendo)
       let segundosDesdeUltimoQuadro = segundosDoQuadro;
       if (combate.pausaDeImpacto > 0) {
@@ -1071,7 +990,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         if (tempoDoAvisoDeVitoria <= 0) avisoDeVitoria.hidden = true;
       }
 
-      // Contagem do fim: chegou a zero, volta ao HUB guardando a coleta
+      // Contagem do fim: chegou a zero, volta ao HUB
       if (tempoDaContagemDoFim > 0) {
         tempoDaContagemDoFim -= segundosDoQuadro;
         mostrarContagemDoFim();
@@ -1111,7 +1030,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // mergulho nem lançador. Tocar: com um bicho na mão, ataca com ele; sem bicho, captura o mob
     // tocado, se ele estiver perto.
     aoTocar(x, y) {
-      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
+      if (tempoDesmaiado >= 0) return;
       if (combate.mobPego) {
         tentarAtacar(combate, jogador);
         return;
@@ -1122,7 +1041,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     // Deslizar: esquiva para o lado do deslize (na tela: para cima = para longe da câmera, como o
     // joystick). Voltar ao HUB é só pela barra do menu (versão 0.20.35).
     aoDeslizar(direcaoX, direcaoY) {
-      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
+      if (tempoDesmaiado >= 0) return;
       if (tentarEsquivar(combate, jogador, direcaoX, direcaoY)) registrarAcaoDoTutorial('esquiva');
     },
 

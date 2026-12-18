@@ -46,11 +46,10 @@
 - Depois de cada mudança, diga exatamente o que testar no celular.
 
 ## Versão do jogo
-- O canto da tela mostra a versão no formato **0.ETAPA.MERGES** (constante `VERSAO_DO_JOGO` em `js/principal.js`):
-  - **ETAPA** = número da etapa atual do ROADMAP (a última marcada com [x]).
-  - **MERGES** = quantos pull requests já foram juntados à `main` nessa etapa, **sem contar** o da própria etapa.
-- Exemplos: o PR que faz a etapa 18 → `0.18.0`; o próximo PR (ajustes) → `0.18.1`, depois `0.18.2`... O PR que faz a etapa 19 volta para `0.19.0`.
-- **Em todo pull request, atualize a versão** para o número que ela terá quando esse PR for juntado (conte os merges da etapa no `git log` da `main`).
+- O canto da tela mostra a versão (constante `VERSAO_DO_JOGO` em `js/principal.js`).
+- **Desde a versão 1.0.1** (decisão do dono) o formato é **1.0.N**: cada pull request juntado à `main` soma 1 no último número (1.0.1 → 1.0.2 → 1.0.3...).
+- **Em todo pull request, atualize a versão** para o número que ela terá quando esse PR for juntado (veja a versão atual na `main` e some 1).
+- Antes da 1.0.1 o formato era 0.ETAPA.MERGES (etapa do ROADMAP e merges nessa etapa); ficou só no histórico.
 
 ## Entrega de cada tarefa
 - Ao terminar qualquer tarefa: faça commit, push e abra um pull request para a `main`.

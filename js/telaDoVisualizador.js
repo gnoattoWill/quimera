@@ -285,7 +285,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
         valoresDaPose.corrida = estaCorrendo ? 1 : 0;
         valoresDaPose.faseDasAsas = performance.now() * 0.011; // aves: as asas batem sempre
         monstro.posar(modeloDoMonstro.partes, valoresDaPose);
-      } else if (npc) npc.atualizar(segundosDesdeUltimoQuadro, estaCorrendo);
+      } else if (npc) npc.atualizar(segundosDesdeUltimoQuadro);
       else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
     },
 

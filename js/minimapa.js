@@ -1,8 +1,8 @@
 // Minimapa: no canto de cima, à direita da barra de vida (versão 0.20.2; de volta na 0.20.27).
 // Desde a versão 0.20.41 (decisão do dono) é um retângulo mais baixo que largo: mostra a largura
 // toda do mapa e corre para cima e para baixo seguindo o jogador (a beira some esmaecendo, CSS). Mostra o mapa visto de cima (chão, água, plataformas), uma seta para o jogador e
-// pontinhos (versão 0.20.27, decisão do dono): todos os mobs vivos (vermelho), os corpos com
-// itens (azul-claro) e os chefes (amarelo, maior).
+// pontinhos (versão 0.20.27, decisão do dono): todos os mobs vivos (vermelho) e os chefes
+// (amarelo, maior).
 // Versão 0.20.42 (decisão do dono): o minimapa tem mais zoom (mostra uns METROS_VISIVEIS em
 // volta do jogador, nos dois sentidos). O mapa grande do menu mostra o mesmo, sem o zoom.
 // O norte fica para cima, igual à câmera do jogo (que olha para -z).
@@ -18,7 +18,6 @@ const COR_DA_AGUA_RASA = [96, 170, 210];
 const COR_DA_AGUA_FUNDA = [40, 90, 170];
 const COR_DA_CAVERNA = [60, 48, 44];
 const COR_DO_MOB = '#ff3d3d';
-const COR_DO_ITEM = '#5ce1ff';
 const COR_DO_CHEFE = '#ffd23d';
 const COR_DO_JOGADOR = '#ffffff';
 
@@ -87,7 +86,7 @@ export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
     contexto.stroke();
   }
 
-  // estado: { jogador, missao, mobs, corpos, chefes }
+  // estado: { jogador, missao, mobs, chefes }
   function atualizar(segundos, estado) {
     if (!grade) return;
     tempoAteRedesenhar -= segundos;
@@ -116,10 +115,7 @@ export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
     const raioDoAlvo = tamanho * 0.03;
     contexto.lineWidth = Math.max(1, tamanho * 0.008);
     contexto.strokeStyle = '#1a0d12';
-    // Desde a versão 0.20.65 (só Arcade) mostra tudo: corpos, mobs e chefes
-    for (const corpo of estado.corpos || []) {
-      if (corpo.podeSerAcertado) desenharPonto(corpo.x, corpo.z, raioDoPonto, COR_DO_ITEM);
-    }
+    // Desde a versão 0.20.65 (só Arcade) mostra tudo: mobs e chefes
     for (const mob of estado.mobs) {
       if (mob.podeSerAcertado && mob.modelo.visible) desenharPonto(mob.x, mob.z, raioDoPonto, COR_DO_MOB);
     }

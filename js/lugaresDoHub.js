@@ -1,15 +1,13 @@
 // Lugares do HUB (GDD 3.1): o acampamento é dividido em lugares fixos, um por tela, em CÍRCULO
 // em volta da fogueira. Arrastar o dedo para os lados gira a câmera até o lugar vizinho
-// (do último volta ao primeiro). Cada lugar tem 1 ou 2 NPCs (npcs.js):
-// - Tenda-laboratório: os 3 tanques (hub.js) dentro de uma tenda grande e o Baú de armas;
-// - Poleiro da harpia: o Quadro de missões num poste, com a águia-harpia pousada em cima;
-// - Ferreiro e Cozinheiro (versão 0.20.62, juntos): a barraca do Ferreiro (forja e bigorna) à
-//   esquerda e só a churrasqueira de espetos do Cozinheiro à direita.
+// (do último volta ao primeiro). Desde a versão 1.0.1 (decisão do dono) são só dois lugares:
+// - Tenda-laboratório: os 3 tanques (hub.js) dentro de uma tenda grande (o Baú de armas saiu);
+// - Poleiro da harpia: o Quadro de missões num poste, com a águia-harpia pousada em cima.
+// O lugar do Ferreiro e do Cozinheiro saiu na versão 1.0.1, junto com os dois NPCs.
 // Entre os lugares ficam barraquinhas e varais de enfeite.
 //
-// Liberação aos poucos (GDD 3.2): NPC não liberado fica escondido; desde a versão 0.20.36 o lugar
-// dele aparece mesmo assim (vazio, com uma dica). Os lugares se dividem por igual no círculo:
-// organizarLugares() refaz os ângulos, gira o cenário de cada lugar e move os NPCs.
+// Os lugares se dividem por igual no círculo: organizarLugares() calcula os ângulos uma vez,
+// gira o cenário de cada lugar e põe os NPCs no lugar.
 //
 // Geometria: cada lugar tem um ângulo. "frente" é a direção do centro até o lugar, no chão.
 // - a câmera fica atrás do centro, olhando para a frente do lugar;
@@ -17,23 +15,21 @@
 // - o NPC fica mais longe, de um lado; o cenário de cada lugar fica atrás dele.
 import * as THREE from 'three';
 import { criarNpc } from './npcs.js';
-import { anelRedondo, anelChanfrado, criarPecaPorAneis, criarPecaPorAneis3D, criarFolha } from './geometriaFacetada.js';
+import { anelRedondo, anelChanfrado, criarPecaPorAneis, criarFolha } from './geometriaFacetada.js';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 
 // Ordem do círculo: cada lugar fica à DIREITA do anterior (ângulo maior = mais para a direita).
 // angulo: muda em organizarLugares (posição no círculo × ângulo entre os lugares que aparecem).
-// ladoDoNpc: -1 o NPC fica à esquerda do personagem, 1 à direita (ladosDosNpcs: um por NPC).
+// ladoDoNpc: -1 o NPC fica à esquerda do personagem, 1 à direita.
 export const LUGARES_DO_HUB = [
-  { id: 'tendaLaboratorio', nome: 'Tenda-laboratório', npcs: ['bauDeArmas'], ladoDoNpc: -1, angulo: 0 },
+  { id: 'tendaLaboratorio', nome: 'Tenda-laboratório', npcs: [], ladoDoNpc: -1, angulo: 0 },
   { id: 'poleiro', nome: 'Poleiro da harpia', npcs: ['quadroDeMissoes'], ladoDoNpc: 1, angulo: 0 },
-  // Versão 0.20.62 (decisão do dono): Ferreiro (à esquerda) e Cozinheiro (à direita) juntos
-  { id: 'ferreiroECozinheiro', nome: 'Ferreiro e Cozinheiro', npcs: ['ferreiro', 'cozinheiro'], ladosDosNpcs: [-1, 1], angulo: 0 },
 ];
 export const INDICE_DOS_TANQUES = 0; // a tenda com os tanques fica em -z (hub.js), ângulo 0 (sempre a 1ª)
 export const INDICE_DO_POLEIRO = 1;
 
-// Índices (em LUGARES_DO_HUB) dos lugares que aparecem agora, na ordem do círculo.
+// Índices (em LUGARES_DO_HUB) dos lugares, na ordem do círculo (hoje, todos).
 // A posição de um lugar nesta lista é a posição dele no círculo.
 export const lugaresVisiveis = LUGARES_DO_HUB.map((lugar, indice) => indice);
 
@@ -83,24 +79,21 @@ export function calcularPontoDeVista(angulo, posicaoDaCamera, alvoDaCamera) {
 }
 
 // Cria os NPCs e o cenário de cada lugar. Devolve, por lugar, a lista dos NPCs:
-// [[npc], [npc], [npc], [npc]]. Cada NPC ganha "lado" (-1 esquerda, 1 direita)
-// e "estaLiberado". O cenário de cada lugar fica num grupo montado no ângulo 0 e girado
-// até o ângulo do lugar (lugar.cenario).
+// [[], [npc]]. Cada NPC ganha "lado" (-1 esquerda, 1 direita). O cenário de cada lugar fica
+// num grupo montado no ângulo 0 e girado até o ângulo do lugar (lugar.cenario).
 let enfeitesEntreOsLugares = [];
 let npcsDeTodosOsLugares = [];
 
 export function criarLugaresDoHub(cena) {
-  npcsDeTodosOsLugares = LUGARES_DO_HUB.map((lugar) => lugar.npcs.map((idDoNpc, indice) => {
+  npcsDeTodosOsLugares = LUGARES_DO_HUB.map((lugar) => lugar.npcs.map((idDoNpc) => {
     const npc = criarNpc(idDoNpc);
-    npc.lado = lugar.ladosDosNpcs?.[indice] ?? lugar.ladoDoNpc;
-    npc.estaLiberado = true;
+    npc.lado = lugar.ladoDoNpc;
     cena.add(npc.modelo);
     return npc;
   }));
   const criadoresDoCenario = {
     tendaLaboratorio: criarCenarioDaTendaLaboratorio,
     poleiro: criarCenarioDoPoleiro,
-    ferreiroECozinheiro: criarCenarioDoFerreiroEDoCozinheiro,
   };
   for (const lugar of LUGARES_DO_HUB) {
     lugar.cenario = new THREE.Group();
@@ -109,27 +102,13 @@ export function criarLugaresDoHub(cena) {
     cena.add(lugar.cenario);
   }
   enfeitesEntreOsLugares = criarEnfeitesEntreOsLugares(cena);
-  organizarLugares(null);
+  organizarLugares();
   return npcsDeTodosOsLugares;
 }
 
-// Mostra só os NPCs liberados (lista de ids; null = todos) e os lugares que têm algum,
-// e divide o círculo entre esses lugares. Devolve true se os lugares que aparecem mudaram.
-export function organizarLugares(idsDosNpcsLiberados) {
-  const lugaresAntes = lugaresVisiveis.join(',');
-  lugaresVisiveis.length = 0;
-  LUGARES_DO_HUB.forEach((lugar, indice) => {
-    for (const npc of npcsDeTodosOsLugares[indice]) {
-      npc.estaLiberado = !idsDosNpcsLiberados || idsDosNpcsLiberados.includes(npc.id);
-      npc.modelo.visible = npc.estaLiberado;
-    }
-    // Desde a versão 0.20.36 (decisão do dono) todos os lugares aparecem desde o save novo;
-    // só o NPC fica escondido até ser liberado (o lugar mostra uma dica, telaDoHub.js)
-    lugar.cenario.visible = true;
-    lugaresVisiveis.push(indice);
-  });
-
-  // Ângulos novos: os lugares que aparecem se dividem por igual no círculo
+// Divide o círculo entre os lugares e põe cenário, NPCs e enfeites no lugar. Chamada uma vez,
+// ao criar o HUB (a liberação aos poucos dos NPCs saiu na versão 1.0.1).
+function organizarLugares() {
   const anguloEntreLugares = obterAnguloEntreLugares();
   const ponto = new THREE.Vector3();
   lugaresVisiveis.forEach((indiceDoLugar, posicaoNoCirculo) => {
@@ -149,7 +128,6 @@ export function organizarLugares(idsDosNpcsLiberados) {
     enfeite.visible = indice < lugaresVisiveis.length;
     if (enfeite.visible) colocarNoLugar(enfeite, (indice + 0.5) * anguloEntreLugares, 9.4, 0);
   });
-  return lugaresVisiveis.join(',') !== lugaresAntes;
 }
 
 // ---------- Cenário do acampamento ----------
@@ -183,33 +161,6 @@ function adicionarCasca(pai, geometria, cor, posicaoX = 0, posicaoY = 0, posicao
   casca.position.set(posicaoX, posicaoY, posicaoZ);
   pai.add(casca);
   return casca;
-}
-
-// Prisma: um perfil no plano xy (pontos [x, y]) esticado de zDeTras até zDaFrente
-function criarPrisma(perfil, zDeTras, zDaFrente, fecharAtras = true, fecharNaFrente = true) {
-  return criarPecaPorAneis3D([
-    { pontos: perfil.map(([x, y]) => [x, y, zDeTras]) },
-    { pontos: perfil.map(([x, y]) => [x, y, zDaFrente]) },
-  ], { fecharEmbaixo: fecharAtras, fecharEmCima: fecharNaFrente });
-}
-
-// Arco grosso no plano zy, esticado em x: lona da carroça e os aros dela.
-// anguloInicial/anguloFinal: 0 = embaixo na frente (+z), π/2 = no alto, π = embaixo atrás.
-function criarArco(raioDeFora, raioDeDentro, alturaDoCentro, xDaEsquerda, xDaDireita, segmentos = 8, anguloInicial = 0, anguloFinal = Math.PI) {
-  const perfil = [];
-  const anguloEm = (i) => anguloInicial + (i / segmentos) * (anguloFinal - anguloInicial);
-  for (let i = 0; i <= segmentos; i++) {
-    const angulo = anguloEm(i);
-    perfil.push([Math.cos(angulo) * raioDeFora, alturaDoCentro + Math.sin(angulo) * raioDeFora]);
-  }
-  for (let i = segmentos; i >= 0; i--) {
-    const angulo = anguloEm(i);
-    perfil.push([Math.cos(angulo) * raioDeDentro, alturaDoCentro + Math.sin(angulo) * raioDeDentro]);
-  }
-  return criarPecaPorAneis3D([
-    { pontos: perfil.map(([z, y]) => [xDaEsquerda, y, z]) },
-    { pontos: perfil.map(([z, y]) => [xDaDireita, y, z]) },
-  ], { fecharEmbaixo: false, fecharEmCima: false });
 }
 
 const criarBarril = () => criarPecaPorAneis([
@@ -249,175 +200,6 @@ function adicionarBandeirolas(pai, inicio, fim, quantidade, cores) {
     adicionarCasca(pai, criarFolha([pontaDeCima1, pontaDeCima2, pontaDeBaixo]), cores[i % cores.length]);
   }
 }
-
-// Barraca grande de um NPC: lona com a frente aberta, toldo na frente apoiado em 2 varas,
-// bandeirolas na beira do toldo, flâmula no alto e tapete no chão. Montada com a frente em +z.
-const LARGURA_DA_BARRACA = 2.0; // metade
-const ALTURA_DA_PAREDE = 1.3;
-const ALTURA_DA_CUMEEIRA = 2.8;
-const FUNDO_DA_BARRACA = 1.4; // metade
-const COMPRIMENTO_DO_TOLDO = 1.0;
-function criarBarraca({ corDaLona, corDaFaixa, corDoTapete, corDaBeiraDoTapete }) {
-  const barraca = new THREE.Group();
-  const perfil = [
-    [-LARGURA_DA_BARRACA, 0.02], [-LARGURA_DA_BARRACA, ALTURA_DA_PAREDE], [0, ALTURA_DA_CUMEEIRA],
-    [LARGURA_DA_BARRACA, ALTURA_DA_PAREDE], [LARGURA_DA_BARRACA, 0.02],
-  ];
-  adicionarCasca(barraca, criarPrisma(perfil, -FUNDO_DA_BARRACA, FUNDO_DA_BARRACA, true, false), corDaLona);
-  // Faixa colorida na parte de baixo das paredes
-  for (const lado of [-1, 1]) {
-    adicionarCasca(barraca, criarPrisma([
-      [lado * (LARGURA_DA_BARRACA + 0.01), 0.35], [lado * (LARGURA_DA_BARRACA + 0.01), 0.6],
-      [lado * (LARGURA_DA_BARRACA + 0.03), 0.6], [lado * (LARGURA_DA_BARRACA + 0.03), 0.35],
-    ], -FUNDO_DA_BARRACA, FUNDO_DA_BARRACA), corDaFaixa);
-  }
-  // Toldo: continua o telhado para a frente, numa casca fina
-  const fimDoToldo = FUNDO_DA_BARRACA + COMPRIMENTO_DO_TOLDO;
-  const larguraDoToldo = LARGURA_DA_BARRACA + 0.25;
-  const beiraDoToldo = ALTURA_DA_PAREDE - 0.2;
-  adicionarCasca(barraca, criarPrisma([
-    [-larguraDoToldo, beiraDoToldo], [0, ALTURA_DA_CUMEEIRA + 0.04], [larguraDoToldo, beiraDoToldo],
-    [larguraDoToldo, beiraDoToldo - 0.06], [0, ALTURA_DA_CUMEEIRA - 0.02], [-larguraDoToldo, beiraDoToldo - 0.06],
-  ], FUNDO_DA_BARRACA - 0.3, fimDoToldo, false, false), corDaLona);
-  // Varas do toldo e a da flâmula, no alto da frente
-  for (const lado of [-1, 1]) {
-    adicionarPeca(barraca, 'hub-varaDoToldo', () => criarBloco(0.1, beiraDoToldo, 0.1, 0.02), 0x6a4428, lado * (larguraDoToldo - 0.1), 0, fimDoToldo - 0.08);
-  }
-  adicionarPeca(barraca, 'hub-varaDaFlamula', () => criarBloco(0.07, 0.8, 0.07, 0.015), 0x6a4428, 0, ALTURA_DA_CUMEEIRA - 0.1, fimDoToldo - 0.1);
-  const topoDaVara = ALTURA_DA_CUMEEIRA + 0.66;
-  adicionarCasca(barraca, criarFolha([
-    [0.03, topoDaVara, fimDoToldo - 0.1], [0.03, topoDaVara - 0.3, fimDoToldo - 0.1], [0.6, topoDaVara - 0.12, fimDoToldo - 0.1],
-  ]), corDaFaixa);
-  // Bandeirolas penduradas na beira da frente do toldo
-  const cores = [corDaFaixa, 0xf0e0b0];
-  adicionarBandeirolas(barraca, [-larguraDoToldo, beiraDoToldo, fimDoToldo + 0.01], [0, ALTURA_DA_CUMEEIRA, fimDoToldo + 0.01], 4, cores);
-  adicionarBandeirolas(barraca, [0, ALTURA_DA_CUMEEIRA, fimDoToldo + 0.01], [larguraDoToldo, beiraDoToldo, fimDoToldo + 0.01], 4, cores);
-  // Tapete de 2 cores no chão
-  adicionarCasca(barraca, criarBloco(3.2, 0.03, 2.2, 0.1), corDaBeiraDoTapete, 0, 0.02, 0.2);
-  adicionarCasca(barraca, criarBloco(2.7, 0.035, 1.7, 0.1), corDoTapete, 0, 0.02, 0.2);
-  return barraca;
-}
-
-const RAIO_DAS_BARRACAS = 8.8; // onde ficam as coisas de cada barraca (forja, fogão...)
-// Barracas do Ferreiro e do Cozinheiro maiores (versão 0.19.18, decisão do dono): 1,35x, e um
-// pouco mais para trás, para a frente do toldo não chegar perto demais do personagem
-const ESCALA_DAS_BARRACAS_GRANDES = 1.35;
-const RAIO_DAS_BARRACAS_GRANDES = RAIO_DAS_BARRACAS + 0.7;
-
-// Versão 0.20.62 (decisão do dono): Ferreiro e Cozinheiro no mesmo lugar. A barraca do Ferreiro
-// e as coisas dele vão para a esquerda (DESLOCAMENTO_DO_FERREIRO); a churrasqueira, à direita.
-const DESLOCAMENTO_DO_FERREIRO = -2.0;
-function criarCenarioDoFerreiroEDoCozinheiro(grupo, angulo) {
-  criarCenarioDaBarracaDoFerreiro(grupo, angulo, DESLOCAMENTO_DO_FERREIRO);
-  criarChurrasqueiraDoCozinheiro(grupo, angulo);
-}
-
-function criarCenarioDaBarracaDoFerreiro(grupo, angulo, deslocamento) {
-  const barraca = criarBarraca({ corDaLona: 0x8a5a3a, corDaFaixa: 0xc8963a, corDoTapete: 0x5a2a20, corDaBeiraDoTapete: 0x3a1a14 });
-  barraca.scale.setScalar(ESCALA_DAS_BARRACAS_GRANDES);
-  colocarNoLugar(barraca, angulo, RAIO_DAS_BARRACAS_GRANDES, deslocamento);
-  grupo.add(barraca);
-
-  // Forja a vapor: fornalha redonda de ferro com a boca acesa, cintas de latão e a chaminé
-  // que sai pelo telhado
-  const forja = new THREE.Group();
-  adicionarPeca(forja, 'hub-fornalha', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(8, 0.55, 0.55) },
-    { y: 0.15, pontos: anelRedondo(8, 0.6, 0.6) },
-    { y: 0.95, pontos: anelRedondo(8, 0.58, 0.58) },
-    { y: 1.15, pontos: anelRedondo(8, 0.35, 0.35) },
-  ]), 0x3a3a44);
-  for (const altura of [0.25, 0.8]) {
-    adicionarCasca(forja, criarPecaPorAneis([
-      { y: 0, pontos: anelRedondo(8, 0.62, 0.62) },
-      { y: 0.07, pontos: anelRedondo(8, 0.62, 0.62) },
-    ]), 0xc8963a, 0, altura, 0);
-  }
-  adicionarCasca(forja, criarBloco(0.5, 0.32, 0.1, 0.03), 0xff6a20, 0, 0.38, 0.55, 0xff4a10);
-  adicionarPeca(forja, 'hub-chamineDaForja', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(6, 0.14, 0.14) },
-    { y: 2.0, pontos: anelRedondo(6, 0.14, 0.14) },
-    { y: 2.05, pontos: anelRedondo(6, 0.2, 0.2) },
-    { y: 2.25, pontos: anelRedondo(6, 0.2, 0.2) },
-  ]), 0x2a2a32, 0, 1.1, 0);
-  colocarNoLugar(forja, angulo, RAIO_DAS_BARRACAS + 0.5, deslocamento + 0.9);
-  grupo.add(forja);
-
-  // Bigorna num toco, embaixo do toldo
-  const bigorna = new THREE.Group();
-  adicionarPeca(bigorna, 'hub-tocoDaBigorna', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(7, 0.3, 0.3) },
-    { y: 0.45, pontos: anelRedondo(7, 0.26, 0.26) },
-  ]), 0x7a5432);
-  adicionarPeca(bigorna, 'hub-bigorna', () => criarPecaPorAneis([
-    { y: 0.45, pontos: anelChanfrado(0.2, 0.12, 0.03) },
-    { y: 0.58, pontos: anelChanfrado(0.16, 0.1, 0.03) },
-    { y: 0.62, pontos: anelChanfrado(0.36, 0.13, 0.03) },
-    { y: 0.74, pontos: anelChanfrado(0.4, 0.14, 0.03) },
-  ]), 0x4a4a54);
-  colocarNoLugar(bigorna, angulo, 7.2, deslocamento + 0.6);
-  grupo.add(bigorna);
-
-  // Barril de água para temperar e caixote de sucata
-  const barril = new THREE.Group();
-  adicionarPeca(barril, 'hub-barril', criarBarril, 0x7a5432);
-  colocarNoLugar(barril, angulo, RAIO_DAS_BARRACAS + 0.6, deslocamento - 1.3);
-  grupo.add(barril);
-  const caixote = new THREE.Group();
-  adicionarPeca(caixote, 'hub-caixote', criarCaixote, 0x9a7040);
-  colocarNoLugar(caixote, angulo, RAIO_DAS_BARRACAS - 0.2, deslocamento - 2.4);
-  caixote.rotation.y += 0.3;
-  grupo.add(caixote);
-}
-
-// A churrasqueira montada (a vista do espeto olha para ela; espeto.js)
-export const churrasqueiraDoCozinheiro = { grupo: null };
-// Versão 0.20.62 (decisão do dono): o Cozinheiro tem só a churrasqueira (sem barraca, almofadas
-// nem sacos), atrás dele, do lado direito do lugar que divide com o Ferreiro
-const LADO_DA_CHURRASQUEIRA = 2.2;
-const RAIO_DA_CHURRASQUEIRA = 7.7;
-function criarChurrasqueiraDoCozinheiro(grupo, angulo) {
-  // Churrasqueira (versão 0.20.55, decisão do dono: o restaurante virou de espetinhos):
-  // braseiro de pedra com as brasas acesas, a grelha de ferro e 3 espetos assando
-  const churrasqueira = new THREE.Group();
-  adicionarPeca(churrasqueira, 'hub-braseiro', () => criarBloco(1.7, 0.72, 0.62), 0x5a5058);
-  adicionarPeca(churrasqueira, 'hub-bordaDoBraseiro', () => criarPecaPorAneis([
-    { y: 0, pontos: anelChanfrado(0.9, 0.36, 0.05) },
-    { y: 0.08, pontos: anelChanfrado(0.9, 0.36, 0.05) },
-  ], { fecharEmCima: false }), 0x6a6068, 0, 0.72, 0);
-  adicionarCasca(churrasqueira, criarBloco(1.6, 0.05, 0.54, 0.02), 0xff6a20, 0, 0.72, 0, 0xff4a10);
-  // Grelha: barras de ferro de ponta a ponta, por cima das brasas
-  for (let i = 0; i < 6; i++) {
-    adicionarCasca(churrasqueira, criarBloco(1.7, 0.03, 0.03, 0.005), 0x2a2a30, 0, 0.82, -0.25 + i * 0.1);
-  }
-  // Espetos deitados na grelha (cada um com 3 pedaços assados de cores diferentes)
-  const CORES_DOS_PEDACOS_ASSADOS = [0x8a4a28, 0xb0482a, 0x7a5a30, 0x5a6a2a];
-  for (let k = 0; k < 3; k++) {
-    const espeto = new THREE.Group();
-    adicionarPeca(espeto, 'hub-varetaDoEspeto', () => criarBloco(0.03, 0.03, 0.95, 0.008), 0xc8a070, 0, 0, 0, 0x000000, CONTORNO_DOS_DETALHES);
-    for (let i = 0; i < 3; i++) {
-      adicionarPeca(espeto, 'hub-pedacoAssado', () => criarPecaPorAneis([
-        { y: -0.06, pontos: anelRedondo(6, 0.06, 0.07) },
-        { y: 0.06, pontos: anelRedondo(6, 0.08, 0.075) },
-        { y: 0.12, pontos: anelRedondo(6, 0.05, 0.05) },
-      ]), CORES_DOS_PEDACOS_ASSADOS[(i + k) % CORES_DOS_PEDACOS_ASSADOS.length], 0, -0.02, -0.25 + i * 0.22, 0x000000, CONTORNO_DOS_DETALHES);
-    }
-    espeto.position.set(-0.45 + k * 0.45, 0.86, 0);
-    espeto.rotation.y = 0.12 * (k - 1);
-    churrasqueira.add(espeto);
-  }
-  // Pote de temperos e a tábua com a faca, na ponta direita
-  adicionarPeca(churrasqueira, 'hub-tabua', () => criarBloco(0.4, 0.04, 0.3, 0.01), 0x9a6a3c, 1.1, 0.0, 0.1);
-  adicionarPeca(churrasqueira, 'hub-poteDeTempero', () => criarPecaPorAneis([
-    { y: 0, pontos: anelRedondo(7, 0.12, 0.12) },
-    { y: 0.22, pontos: anelRedondo(7, 0.14, 0.14) },
-    { y: 0.26, pontos: anelRedondo(7, 0.1, 0.1) },
-  ]), 0xb06a30, 1.1, 0.04, 0.1);
-  colocarNoLugar(churrasqueira, angulo, RAIO_DA_CHURRASQUEIRA, LADO_DA_CHURRASQUEIRA);
-  grupo.add(churrasqueira);
-  churrasqueiraDoCozinheiro.grupo = churrasqueira;
-}
-
 
 // Tenda-laboratório (versão 0.19.16, no lugar da carroça): um pavilhão grande de lona listrada
 // sobre os 3 tanques (hub.js, em x = -2,5, 0 e 2,5; z = -8). Fundo e lados fechados, frente

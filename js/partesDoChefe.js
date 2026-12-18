@@ -21,10 +21,6 @@ export function reiniciarPartesDoCorpo(partes) {
   }
 }
 
-export function contarPartesQuebradas(partes) {
-  return Object.values(partes).filter((parte) => parte.estaQuebrada).length;
-}
-
 // Qual parte o golpe acertou. frenteX/frenteZ: para onde o golpe vai (do atacante para o chefe).
 // anguloDoChefe: para onde ele olha (0 = +z). cossenoDaFrente / cossenoDeTras: limites das zonas.
 export function acharParteAtingida(anguloDoChefe, frenteX, frenteZ, cossenoDaFrente, cossenoDeTras) {

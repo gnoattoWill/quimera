@@ -4,14 +4,13 @@
 // (O Labirinto saiu na versão 0.20.67, decisão do dono.)
 // As missões de caçada, coleta e chefe (pastas de estrelas) e a Exploração saíram junto com os
 // mapas grandes.
-// idDaMiniatura: o modelo 3D do ícone no Quadro (miniaturasDosItens.js); sem ele, usa o do chefe.
 
 // Arcade (versão 0.20.58, decisão do dono). Uma fase por chefe, da mais fácil para a mais difícil.
 // Cada fase: 3 ondas de mobs (3, 4 e 5 mobs) em volta do jogador e depois o chefe, na arena
 // redonda (versão 0.20.60, mapaDaArena.js). Desde a 0.20.65 só Capelobo e Mula (os gigantes
 // saíram) e as ondas misturam todos os tipos de mob.
-// A primeira fase está sempre liberada; cada fase vencida libera a próxima. Recompensas: carne dos
-// mobs (só no intervalo entre as ondas) e do chefe, batendo no corpo dele; a comida do Cozinheiro vale.
+// A primeira fase está sempre liberada; cada fase vencida libera a próxima (sem itens de recompensa
+// desde a versão 1.0.1).
 export const ARCADES = [
   { id: 'arcadeCapelobo', tipo: 'arcade', nome: 'Capelobo', idDoMapa: 'arena', idDoChefe: 'capelobo', ondas: [3, 4, 5], quantidade: 1, nomeDoAlvo: 'Capelobo' },
   { id: 'arcadeMula', tipo: 'arcade', nome: 'Mula-sem-cabeça', idDoMapa: 'arena', idDoChefe: 'mula', ondas: [3, 4, 5], quantidade: 1, nomeDoAlvo: 'Mula-sem-cabeça' },

@@ -2,10 +2,10 @@
 // IA inspirada nos monstros grandes de caçada: o chefe escolhe o golpe pela POSIÇÃO do jogador,
 // tem HUMORES (fúria e cansaço), PARTES do corpo que quebram, e com pouca vida manca.
 // A fuga e o sono com pouca vida saíram na versão 0.20.6 (decisão do dono): luta até o fim.
-// Derrotado, o corpo fica no chão e as partes só saem batendo nele (corpos.js, versão 0.20.6).
+// Derrotado, cai e fica no chão (o corpo com itens saiu na versão 1.0.1, junto com os itens).
 //
 // Fichas (versão 0.20.1): a IA é uma só para todos os chefes. O que muda de um para o outro
-// (números, modelo, ataques, pesos da escolha, poses do aviso, partes que caem) fica na FICHA
+// (números, modelo, ataques, pesos da escolha, poses do aviso, partes que quebram) fica na FICHA
 // do chefe. Aqui está a ficha do Capelobo (o primeiro chefe, etapa 11); a da Mula-sem-cabeça
 // fica em chefeMula.js e usa as peças exportadas daqui.
 // O tropeço (o chefe cambaleava a cada tanto de dano numa parte) saiu na versão 0.20.1
@@ -17,7 +17,7 @@
 //                                   │  │  └──── preso (garras cravadas no chão) ◀───────────┘ (garrada)
 //                                   │  ├── virando / aproximando (ações sem golpe)
 //                                   │  └── rugindo (entra em fúria)
-//   vida zerada ▶ derrotado (cai; o corpo fica com as partes, que saem batendo nele)
+//   vida zerada ▶ derrotado (cai e fica no chão)
 //
 // Desde a 0.20.62 tem barra de vida em cima (telaDeMissao.js). O jogador também lê o corpo do chefe (machucados, olhos vermelhos na fúria,
 // baba no cansaço, manca com pouca vida, partes quebradas).
@@ -29,7 +29,6 @@ import {
 } from './capelobo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { obterAlturaDoChao, acharDirecaoDoCaminho, ALTURA_A_MAIS_PARA_ACERTAR_CHEFES } from './terreno.js';
-import { criarCorpo } from './corpos.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 import {
@@ -37,7 +36,7 @@ import {
   atualizarHumores, medirRitmoDoHumor, medirMultiplicadorDeDano, medirPausaEntreAtaques,
 } from './humoresDoChefe.js';
 import {
-  criarPartesDoCorpo, reiniciarPartesDoCorpo, contarPartesQuebradas, acharParteAtingida, registrarDanoNaParte,
+  criarPartesDoCorpo, reiniciarPartesDoCorpo, acharParteAtingida, registrarDanoNaParte,
 } from './partesDoChefe.js';
 
 // ======================================================================
@@ -191,7 +190,6 @@ const REGRAS_DAS_PARTES = {
   pataEsquerda: { danoParaQuebrar: 22 },
 };
 const TREMOR_DA_PARTE_QUEBRANDO = 0.3;
-const GARRAS_POR_PARTE_QUEBRADA = 1; // cada parte quebrada rende +1 garra no fim da luta
 
 // ---------- Vida baixa ----------
 const PROPORCAO_DE_VIDA_MANCANDO = 0.25; // abaixo disso manca
@@ -199,7 +197,6 @@ const MULTIPLICADOR_DA_VELOCIDADE_MANCANDO = 0.65;
 
 // ---------- Derrota ----------
 const DURACAO_DA_QUEDA = 0.8;
-const MOMENTO_DE_SOLTAR_AS_PARTES = 1.0; // o corpo fica com as partes a partir daqui
 const PASSOS_POR_METRO = 2.2; // passada (a ficha pode trocar)
 // Atordoamento (versão 0.20.59, decisão do dono): o lançador e a pancada do mergulho atordoam o
 // chefe; parado, sem atacar e levando o dano inteiro. Depois, um tempo sem poder ser atordoado de novo.
@@ -223,8 +220,6 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     raio: ficha.regras.raio * ESCALA_DOS_CHEFES,
     alturaDoNumero: ficha.regras.alturaDoNumero * ESCALA_DOS_CHEFES,
   };
-  // Corpo no chão depois da derrota: as partes saem batendo nele
-  const corpo = criarCorpo(modelo, regras.raio, regras.alturaDoNumero * 0.4);
   const nomesDosAtaques = Object.keys(ficha.ataques);
   const regrasDosHumores = ficha.regrasDosHumores || REGRAS_DOS_HUMORES;
 
@@ -236,7 +231,6 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     regrasDosHumores,
     modelo,
     partes,
-    corpo,
     casa: { x, z },
     x,
     z,
@@ -383,7 +377,6 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       ofegar(chefe, bafo, segundosDesdeUltimoQuadro);
       if (chefe.estaMancando) chefe.pose.manca = 1;
       ficha.posar(partes, chefe.pose, chefe);
-      corpo.atualizar(segundosDesdeUltimoQuadro);
       chefe.estrelinhas.atualizar(segundosDesdeUltimoQuadro, chefe.estado === estadoAtordoado && modelo.visible);
     },
 
@@ -419,7 +412,6 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       chefe.estaContraAtacando = false;
       chefe.tempoAtordoado = 0;
       chefe.recargaDoAtordoamento = 0;
-      corpo.esvaziar();
       for (const nome of nomesDosAtaques) chefe.recargas[nome] = 0;
       ficha.reiniciar?.(chefe);
       mudarDeEstado(chefe, estadoPatrulhando);
@@ -947,8 +939,7 @@ function estadoAtordoado(chefe, contexto, segundos) {
   if (chefe.tempoAtordoado <= 0) voltarAPerseguir(chefe);
 }
 
-// Cai de lado e fica no chão; o corpo guarda as partes (GDD 11: com chance, não garantidas),
-// que saem uma por golpe no corpo (corpos.js)
+// Cai de lado e fica no chão
 function estadoDerrotado(chefe, contexto) {
   if (chefe.podeSerAcertado) {
     chefe.podeSerAcertado = false;
@@ -960,21 +951,6 @@ function estadoDerrotado(chefe, contexto) {
   chefe.modelo.rotation.z = queda * queda * 1.45;
   chefe.modelo.position.y = obterAlturaDoChao(chefe.x, chefe.z) - 0.25 * queda;
   chefe.pose.tremida = 0.3 * (1 - queda);
-  if (!chefe.jaAcertou && chefe.tempoNoEstado >= MOMENTO_DE_SOLTAR_AS_PARTES) {
-    chefe.jaAcertou = true; // (reaproveitado: "o corpo já tem as partes")
-    const partesQuebradas = contarPartesQuebradas(chefe.partesDoCorpo);
-    chefe.corpo.encher(chefe.ficha.sortearPartes(partesQuebradas), chefe.x, chefe.z);
-  }
-}
-
-// O que fica no corpo [PROPOSTA]: 1 carne crua sempre e outra com 50%, mais 1 por parte quebrada
-// na luta. Desde a versão 0.20.65 (decisão do dono) a carne crua é o único item do jogo (antes
-// eram garras do Capelobo).
-function sortearPartesDoCapelobo(partesQuebradas) {
-  const partes = ['carne'];
-  if (Math.random() < 0.5) partes.push('carne');
-  for (let i = 0; i < partesQuebradas * GARRAS_POR_PARTE_QUEBRADA; i++) partes.push('carne');
-  return partes;
 }
 
 // ---------- Contra-ataque (versão 0.20.50, decisão do dono; o agarrão saiu na 0.20.52) ----------
@@ -1104,7 +1080,6 @@ const FICHA_DO_CAPELOBO = {
     partes.cabeca.getWorldQuaternion(giroDaCabeca);
     direcao.set(0, -0.3, 1).applyQuaternion(giroDaCabeca).normalize();
   },
-  sortearPartes: sortearPartesDoCapelobo,
 };
 
 // Para testes e depuração (?depurar): os estados pelo nome

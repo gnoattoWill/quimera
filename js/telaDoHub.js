@@ -1,11 +1,11 @@
 // Tela do HUB (jogando). O HUB é um acampamento nômade dividido em LUGARES fixos em círculo
-// (lugaresDoHub.js): Tenda-laboratório (tanques), Poleiro da harpia e as barracas dos NPCs. Num save novo, os NPCs (e os lugares deles) aparecem
-// aos poucos (liberacaoDosNpcs.js, GDD 3.2). Não há joystick aqui:
+// (lugaresDoHub.js): Tenda-laboratório (tanques) e Poleiro da harpia (Quadro de missões). Desde a
+// versão 1.0.1 (decisão do dono) não há Ferreiro, Cozinheiro nem Baú. Não há joystick aqui:
 // - arrastar o dedo para os lados gira a câmera JUNTO com o dedo (dedo para a esquerda = a
 //   câmera vira para a esquerda) e o personagem corre junto pelo círculo. Ao soltar, a câmera
 //   termina de girar até o lugar mais perto (ou até o próximo, se o dedo foi "jogado" rápido);
 // - um deslize rápido (sem chegar a arrastar) leva ao lugar vizinho daquele lado;
-// - tocar num NPC abre o menu dele (menuDoNpc.js), com zoom.
+// - tocar no Quadro de missões abre o menu dele (menuDoNpc.js), com zoom.
 // Usa a mesma cena e câmera da escolha do save (mundoDoHub.js).
 //
 // Estados:
@@ -14,7 +14,7 @@
 // - 'parado': no meio do lugar, de frente para a câmera; aceita arrastar e tocar;
 // - 'arrastando': o dedo está girando a câmera;
 // - 'trocandoDeLugar': o dedo soltou (ou foi um deslize rápido): a câmera termina de girar sozinha;
-// - 'comNpc': menu de um NPC aberto (GDD 7).
+// - 'comNpc': menu do Quadro de missões aberto (GDD 7).
 // - 'entrandoNaMissao' / 'chegandoComAHarpia': cutscene da harpia levando ou trazendo o personagem.
 //
 // indiceDoLugar é a POSIÇÃO no círculo dos lugares que aparecem (lugaresVisiveis); o lugar
@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { ESCALA_DOS_TANQUES_DO_HUB, CURVATURA_DO_HUB } from './hub.js';
 import {
-  LUGARES_DO_HUB, INDICE_DO_POLEIRO, lugaresVisiveis, obterAnguloEntreLugares, organizarLugares,
+  LUGARES_DO_HUB, INDICE_DO_POLEIRO, lugaresVisiveis, obterAnguloEntreLugares,
   calcularPosicaoDoPersonagem, calcularAnguloDeFrenteParaACamera, calcularPontoDeVista, calcularFrente,
 } from './lugaresDoHub.js';
 import { vestirJogador } from './jogador.js';
@@ -32,20 +32,16 @@ import {
 } from './camera.js';
 import { definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado, obterSaveAtual, obterArmasEquipadas, liberarNpcsNovos } from './save.js';
+import { contarTempoJogado, obterSaveAtual, obterArmasEquipadas } from './save.js';
 import { criarMenuDoNpc, obterNomeDoNpc } from './menuDoNpc.js';
-import { descreverEfeitos } from './itens.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
 import {
-  tentarMostrarProximoTutorial, TUTORIAIS_DO_HUB, TUTORIAIS_DEPOIS_DE_VOLTAR, registrarAcaoDoTutorial, esconderPopupDeAcao,
+  tentarMostrarProximoTutorial, TUTORIAIS_DO_HUB, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela, escurecerTela } from './telaPreta.js';
-import {
-  criarTocadorDeCutscene, criarCenaDeComerEspeto, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo,
-} from './cutscenes.js';
-import { criarVistaDoEspeto } from './espeto.js';
+import { criarTocadorDeCutscene, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo } from './cutscenes.js';
 import { esconderArmaDoJogador } from './mobPego.js';
 
 const DURACAO_DA_TROCA_DE_LUGAR = 1.2; // segundos para girar de um lugar ao vizinho (deslize rápido)
@@ -59,22 +55,10 @@ const VELOCIDADE_DO_ARREMESSO = 350;
 const GIRO_MAXIMO_DO_PERSONAGEM = 2.7; // radianos por segundo no círculo (cerca de 11 m/s)
 const FORCA_PARA_ALCANCAR_A_CAMERA = 10; // quanto mais longe da câmera, mais rápido (até o máximo)
 const ARRANCADA_DO_PERSONAGEM = 12; // quão rápido a velocidade dele muda (suaviza arrancada e freada)
-// Tutoriais (tutoriais.js): abrir cada NPC conta como a ação do passo "toque no ..."
-const ACAO_DE_ABRIR_CADA_NPC = {
-  quadroDeMissoes: 'abrirQuadro', bauDeArmas: 'abrirBau', cozinheiro: 'abrirCozinheiro', ferreiro: 'abrirFerreiro',
-};
-// O NPC de cada tutorial de NPC: o tutorial só aparece depois que o NPC apareceu no acampamento
-const NPC_DE_CADA_TUTORIAL = { bau: 'bauDeArmas', cozinheiro: 'cozinheiro' };
-// Lugar de um NPC que ainda não apareceu (versão 0.20.36, decisão do dono): o cenário fica, com
-// uma dica do que trazer
-const DICA_DE_CADA_NPC_QUE_FALTA = {
-  cozinheiro: 'Traga ingredientes da missão para o Cozinheiro aparecer',
-};
+// Tutoriais (tutoriais.js): abrir o Quadro de missões conta como a ação do passo "toque no Quadro"
+const ACAO_DE_ABRIR_CADA_NPC = { quadroDeMissoes: 'abrirQuadro' };
 const VELOCIDADE_DA_CORRIDA_ATE_O_LUGAR = 5; // metros por segundo, depois de despertar
 const VELOCIDADE_DE_VIRAR = 10; // quão rápido o corpo gira para a direção desejada
-// Caminhada até a frente do Cozinheiro e de volta ao meio do lugar (versão 0.20.57, decisão do dono)
-const VELOCIDADE_DA_CAMINHADA = 2.2; // metros por segundo
-const INTENSIDADE_DA_CAMINHADA = 0.55; // animação de andar (1 = correndo)
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)
 const LARGURA_DO_TOQUE_NO_NPC = 0.17;
 
@@ -98,24 +82,20 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   const troca = { anguloInicial: 0, anguloFinal: 0, tempo: 0, duracao: 1, comecaDevagar: true, indiceAntes: 0 };
   // Corrida do tanque até o meio da Tenda (depois de despertar)
   const corrida = { inicio: new THREE.Vector3(), fim: new THREE.Vector3(), tempo: 0, duracao: 1 };
-  // Caminhada curta dentro de um lugar (até o Cozinheiro e de volta); anguloFinal: para onde olha ao chegar
-  const caminhada = { estaAndando: false, inicio: new THREE.Vector3(), fim: new THREE.Vector3(), tempo: 0, duracao: 1, anguloFinal: 0 };
 
   // Vetores reaproveitados a cada quadro (para não criar lixo de memória)
   const posicaoDaCamera = new THREE.Vector3();
   const alvoDaCamera = new THREE.Vector3();
   const pontoNaTela = new THREE.Vector3();
-  const posicaoDoLugar = new THREE.Vector3();
 
-  // ---------- Interface: nomes dos NPCs, bolinhas e barra de efeitos ----------
+  // ---------- Interface: nomes dos NPCs e bolinhas ----------
   const navegacao = document.getElementById('navegacaoDoHub');
   const nomesDosNpcs = [...document.querySelectorAll('#nomesDosNpcs .nomeDoNpc')];
   const nomeDoLugar = document.getElementById('nomeDoLugar');
-  const dicaDoLugarVazio = document.getElementById('dicaDoLugarVazio');
   const bolinhasDosLugares = document.getElementById('bolinhasDosLugares');
   let bolinhas = [];
 
-  // Uma bolinha por lugar que aparece (refeita quando um lugar novo é liberado)
+  // Uma bolinha por lugar
   function montarBolinhas() {
     bolinhas = lugaresVisiveis.map(() => {
       const bolinha = document.createElement('div');
@@ -129,49 +109,29 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     return LUGARES_DO_HUB[lugaresVisiveis[indiceDoLugar]];
   }
 
-  // NPCs liberados do lugar atual. Refeita só quando o lugar muda (em mostrarPosicaoNoHub),
-  // para não criar uma lista nova a cada quadro.
+  // NPCs do lugar atual (troca só quando o lugar muda, em mostrarPosicaoNoHub)
   let npcsDoLugarAtual = [];
   function obterNpcsDoLugarAtual() {
     return npcsDoLugarAtual;
   }
 
-  // Barra dos efeitos da próxima missão (itens consumidos com o Cozinheiro, GDD 10.2)
-  const barraDeEfeitos = document.getElementById('barraDeEfeitos');
-  const efeitosNaBarra = document.getElementById('efeitosNaBarra');
-  let efeitosMostrados = null; // ids dos itens que a barra mostra agora (texto, para comparar)
-
-  // Só aparece com a navegação (no menu do NPC, o balão ocupa o alto da tela)
-  function atualizarBarraDeEfeitos(navegacaoEstaAparecendo) {
-    const idsDosItens = obterSaveAtual()?.efeitosDaProximaMissao || [];
-    const deveAparecer = navegacaoEstaAparecendo && idsDosItens.length > 0;
-    if (barraDeEfeitos.hidden === deveAparecer) barraDeEfeitos.hidden = !deveAparecer;
-    const chave = idsDosItens.join(',');
-    if (!deveAparecer || chave === efeitosMostrados) return;
-    efeitosMostrados = chave;
-    efeitosNaBarra.replaceChildren(...descreverEfeitos(idsDosItens).map((texto) => {
-      const efeito = document.createElement('span');
-      efeito.textContent = texto;
-      return efeito;
-    }));
+  // A escolha do save esconde os NPCs (mundoDoHub.js); no HUB eles aparecem sempre
+  function mostrarNpcs() {
+    for (const npcsDoLugar of npcsPorLugar) {
+      for (const npc of npcsDoLugar) npc.modelo.visible = true;
+    }
   }
 
   function mostrarPosicaoNoHub() {
     nomeDoLugar.textContent = obterLugarAtual().nome;
     bolinhas.forEach((bolinha, indice) => bolinha.classList.toggle('atual', indice === indiceDoLugar));
-    // Os Tanques não têm NPC (e alguns NPCs ainda não apareceram): os nomes que sobram somem
-    npcsDoLugarAtual = npcsPorLugar[lugaresVisiveis[indiceDoLugar]].filter((npc) => npc.estaLiberado);
-    const npcsDoLugar = npcsDoLugarAtual;
+    // Os Tanques não têm NPC: os nomes que sobram somem
+    npcsDoLugarAtual = npcsPorLugar[lugaresVisiveis[indiceDoLugar]];
     nomesDosNpcs.forEach((nome, indice) => {
-      const npc = npcsDoLugar[indice];
+      const npc = npcsDoLugarAtual[indice];
       nome.hidden = !npc;
       if (npc) nome.textContent = obterNomeDoNpc(npc.id);
     });
-    // Lugar cujo NPC ainda não apareceu: dica do que trazer
-    const npcQueFalta = npcsPorLugar[lugaresVisiveis[indiceDoLugar]].find((npc) => !npc.estaLiberado);
-    const dica = npcQueFalta && npcsDoLugar.length === 0 ? DICA_DE_CADA_NPC_QUE_FALTA[npcQueFalta.id] : null;
-    dicaDoLugarVazio.hidden = !dica;
-    if (dica) dicaDoLugarVazio.textContent = dica;
   }
 
   // Posição no círculo (0 até a quantidade de lugares que aparecem) de um ângulo qualquer
@@ -188,25 +148,16 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     mostrarPosicaoNoHub();
   }
 
-  // Tutoriais do HUB em ordem fixa (versão 0.20.36, decisão do dono): primeiro navegar e partir;
-  // depois de voltar de uma missão (o do acampamento termina ao partir), como usar cada NPC,
-  // cada um só quando o NPC dele já apareceu. Só começa um novo com o personagem parado.
-  function podeMostrarTutorialDepoisDeVoltar(idDoTutorial) {
-    const save = obterSaveAtual();
-    return save.npcsLiberados.includes(NPC_DE_CADA_TUTORIAL[idDoTutorial]);
-  }
+  // Tutorial do HUB (navegar e partir). Só começa com o personagem parado.
   function verificarTutoriaisDoHub() {
     if (estado !== 'parado' || estaOcupado()) return;
-    if (tentarMostrarProximoTutorial(TUTORIAIS_DO_HUB)) return;
-    if (!obterSaveAtual()?.tutoriais?.vistos.includes('hub')) return;
-    tentarMostrarProximoTutorial(TUTORIAIS_DEPOIS_DE_VOLTAR, podeMostrarTutorialDepoisDeVoltar);
+    tentarMostrarProximoTutorial(TUTORIAIS_DO_HUB);
   }
 
   // A navegação (bolinhas, nomes) aparece fora do menu e da cena do despertar
   function atualizarNavegacao() {
     const deveAparecer = estado === 'parado' || estado === 'arrastando' || estado === 'trocandoDeLugar';
     if (navegacao.hidden === deveAparecer) navegacao.hidden = !deveAparecer;
-    atualizarBarraDeEfeitos(deveAparecer);
     if (!deveAparecer) return;
     obterNpcsDoLugarAtual().forEach((npc, indice) => {
       pontoNaTela.set(npc.modelo.position.x, npc.alturaDoNome, npc.modelo.position.z).project(mundo.camera);
@@ -215,79 +166,19 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     });
   }
 
-  // Pop-ups da primeira vez; ao terminar, o save guarda que já foram vistos
-
-  // Cutscenes rápidas (cutscenes.js): comer o espeto e partir para a missão
+  // Cutscenes rápidas (cutscenes.js): a harpia levando e trazendo o personagem
   const tocadorDeCutscene = criarTocadorDeCutscene();
-
-  // Espeto na mão do personagem, em terceira pessoa (tocar num pedaço tira ele do espeto)
-  const vistaDoEspeto = criarVistaDoEspeto({ aoTocarNoPedaco: (indice) => menuDoNpc.tirarDoEspeto(indice) });
-
-  // Anda do ponto onde está até "destino" e no fim vira para anguloFinal
-  function comecarCaminhada(destino, anguloFinal) {
-    caminhada.inicio.copy(jogador.modelo.position);
-    caminhada.fim.copy(destino);
-    caminhada.tempo = 0;
-    caminhada.duracao = caminhada.inicio.distanceTo(caminhada.fim) / VELOCIDADE_DA_CAMINHADA;
-    caminhada.anguloFinal = anguloFinal;
-    caminhada.estaAndando = true;
-  }
-
-  // Volta andando para o meio do lugar atual, de frente para a câmera
-  function voltarAndandoParaOLugar() {
-    calcularPosicaoDoPersonagem(anguloDaCamera, posicaoDoLugar);
-    comecarCaminhada(posicaoDoLugar, calcularAnguloDeFrenteParaACamera(anguloDaCamera));
-  }
-
-  // Um passo da caminhada; devolve a intensidade da animação (0 = parado)
-  function atualizarCaminhada(segundosDesdeUltimoQuadro) {
-    if (!caminhada.estaAndando) return 0;
-    caminhada.tempo += segundosDesdeUltimoQuadro;
-    const proporcao = Math.min(caminhada.tempo / Math.max(caminhada.duracao, 0.001), 1);
-    jogador.modelo.position.lerpVectors(caminhada.inicio, caminhada.fim, proporcao);
-    const anguloDoPasso = Math.atan2(caminhada.fim.x - caminhada.inicio.x, caminhada.fim.z - caminhada.inicio.z);
-    const chegando = proporcao >= 0.85 || caminhada.duracao < 0.15;
-    virarCorpoPara(chegando ? caminhada.anguloFinal : anguloDoPasso, segundosDesdeUltimoQuadro);
-    if (proporcao >= 1 && Math.abs(calcularDiferencaDeAngulo(jogador.anguloDoCorpo, caminhada.anguloFinal)) < 0.05) {
-      caminhada.estaAndando = false;
-      jogador.anguloDoCorpo = caminhada.anguloFinal;
-      jogador.modelo.rotation.y = jogador.anguloDoCorpo;
-    }
-    return proporcao < 1 ? INTENSIDADE_DA_CAMINHADA : 0;
-  }
 
   const menuDoNpc = criarMenuDoNpc({
     aoSair: () => {
       estado = 'parado';
       npcDoMenu = null;
-      // Ficou na frente do Cozinheiro (montou ou comeu o espeto): volta andando ao meio do lugar
-      calcularPosicaoDoPersonagem(anguloDaCamera, posicaoDoLugar);
-      if (jogador.modelo.position.distanceTo(posicaoDoLugar) > 0.05 && !caminhada.estaAndando) voltarAndandoParaOLugar();
       comecarTransicaoDeCamera();
-      atualizarLiberacao(); // ex.: trouxe ingredientes: aparece o Cozinheiro
     },
     aoEscolherMissao: comecarEntradaNaMissao,
-    // Montar espeto (espeto.js): o personagem anda até a frente do Cozinheiro com o espeto na
-    // mão e a câmera fica por cima do ombro dele
-    aoAbrirEspeto: (idsNoEspeto) => {
-      vistaDoEspeto.abrir(npcDoMenu, jogador, idsNoEspeto);
-      comecarCaminhada(vistaDoEspeto.posicaoDoPersonagem, vistaDoEspeto.obterAnguloDoPersonagem());
-      comecarTransicaoDeCamera();
-    },
-    aoMudarEspeto: (idsNoEspeto) => vistaDoEspeto.mostrarPedacos(idsNoEspeto),
-    // Voltar (ou depois de comer): o espeto some e ele volta andando ao meio do lugar
-    aoFecharEspeto: () => {
-      vistaDoEspeto.fechar();
-      if (!tocadorDeCutscene.estaTocando()) voltarAndandoParaOLugar();
-      comecarTransicaoDeCamera();
-    },
-    // Comer: o personagem come o espeto todo e dá um toca aqui no Cozinheiro
-    aoComerEspeto: (idsDosIngredientes, textoDosEfeitos, aoTerminar) => tocadorDeCutscene.tocar(criarCenaDeComerEspeto({
-      cozinheiro: npcDoMenu, jogador, camera: mundo.camera, vista: vistaDoEspeto, idsDosIngredientes, textoDosEfeitos, aoTerminar,
-    })),
   });
 
-  const estaOcupado = () => tocadorDeCutscene.estaTocando() || caminhada.estaAndando;
+  const estaOcupado = () => tocadorDeCutscene.estaTocando();
 
   // A águia-harpia pousada no Poleiro (em cima do Quadro de missões)
   const obterHarpia = () => npcsPorLugar[INDICE_DO_POLEIRO][0].harpia;
@@ -309,25 +200,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   }
 
   // ---------- Lugares ----------
-
-  // Libera os NPCs que o jogador já pode usar (GDD 3.2), mostra/esconde NPCs e lugares e,
-  // se o círculo mudou, recoloca o personagem no mesmo lugar em que estava. Avisa quem apareceu.
-  function atualizarLiberacao() {
-    const save = obterSaveAtual();
-    if (!save) return;
-    const novos = liberarNpcsNovos();
-    const lugarAntes = lugaresVisiveis[indiceDoLugar];
-    if (organizarLugares(save.npcsLiberados)) {
-      montarBolinhas();
-      colocarNoLugar(Math.max(0, lugaresVisiveis.indexOf(lugarAntes)));
-    } else {
-      mostrarPosicaoNoHub();
-    }
-    if (novos.length === 0) return;
-    // Ex.: "Novo no acampamento: Ferreiro!"
-    const nomes = novos.map((idDoNpc) => obterNomeDoNpc(idDoNpc));
-    mostrarAvisoDeGesto((novos.length === 1 ? 'Novo no acampamento: ' : 'Novos no acampamento: ') + nomes.join(' · ') + '!');
-  }
 
   // Coloca o personagem parado no meio do lugar, de frente para a câmera
   // Põe a câmera no lugar. manterAtrasoDoPersonagem: no fim de um giro, o personagem continua
@@ -473,7 +345,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     if (proporcao >= 1) {
       colocarNoLugar(0);
       estado = 'parado';
-      atualizarLiberacao(); // NPCs que o jogador já pode usar aparecem agora (com aviso)
     }
   }
 
@@ -521,7 +392,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     esconderArmaDoJogador(jogador); // sem espada no HUB também (versão 0.20.71, decisão do dono)
     jogador.modelo.visible = true;
     jogador.sombra.visible = true;
-    atualizarLiberacao(); // o que trouxe da missão pode liberar NPCs novos
+    mostrarNpcs();
     colocarNoLugar(lugaresVisiveis.indexOf(INDICE_DO_POLEIRO));
     estado = 'parado';
     pularCameraParaOEnquadramento();
@@ -562,8 +433,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
         clarearTela(); // a tela preta do desmaio clareia já com o tanque fechado
       }
       indiceDoTanqueAtual = indiceDoTanque;
-      // Mostra só os NPCs e lugares já liberados neste save (os novos aparecem depois do despertar)
-      organizarLugares(obterSaveAtual().npcsLiberados);
+      mostrarNpcs();
       montarBolinhas();
       indiceDoLugar = 0;
       anguloDaCamera = 0;
@@ -587,38 +457,26 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       esconderPopupDeAcao();
       menuDoNpc.esconder();
       navegacao.hidden = true;
-      barraDeEfeitos.hidden = true;
       mundo.npcFalando = null;
       jogador.modelo.visible = false;
     },
 
     atualizar(segundosDesdeUltimoQuadro) {
-      mundo.npcFalando = menuDoNpc.npcEstaFalando() ? npcDoMenu : null;
       atualizarMundoDoHub(mundo, segundosDesdeUltimoQuadro);
 
       const aindaDespertando = atualizarDespertar(despertar, segundosDesdeUltimoQuadro);
       if (estado === 'despertando' && !aindaDespertando) {
         comecarCorridaAteOLugar();
-        if (voltouDeUmDesmaio) mostrarAvisoDeGesto('Desmaiou! Perdeu o que coletou');
+        if (voltouDeUmDesmaio) mostrarAvisoDeGesto('Desmaiou!');
         voltouDeUmDesmaio = false;
       }
 
       if (estado === 'despertando') {
         enquadrarJogador(mundo.camera, jogador.modelo.position, segundosDesdeUltimoQuadro, true);
       } else if (estado === 'comNpc') {
-        // A câmera aproxima do NPC, olhando na direção do lugar
-        menuDoNpc.atualizar(segundosDesdeUltimoQuadro);
-        const intensidade = atualizarCaminhada(segundosDesdeUltimoQuadro);
-        animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidade);
-        if (vistaDoEspeto.estaAberta()) {
-          // Montando o espeto: a câmera fica por cima do ombro, olhando a mão com o espeto
-          vistaDoEspeto.obterPontoDeVista(posicaoDaCamera, alvoDaCamera);
-          enquadrarLugar(mundo.camera, posicaoDaCamera, alvoDaCamera, segundosDesdeUltimoQuadro);
-          vistaDoEspeto.atualizar(mundo.camera, segundosDesdeUltimoQuadro);
-        } else {
-          const tipo = menuDoNpc.estaConversando() ? 'npcConversa' : 'npcMenu';
-          enquadrarTanque(mundo.camera, npcDoMenu.modelo.position, tipo, segundosDesdeUltimoQuadro, obterLugarAtual().angulo);
-        }
+        // A câmera aproxima do Quadro, olhando na direção do lugar
+        animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, 0);
+        enquadrarTanque(mundo.camera, npcDoMenu.modelo.position, 'npcMenu', segundosDesdeUltimoQuadro, obterLugarAtual().angulo);
       } else {
         if (estado === 'indoAoLugar') {
           atualizarCorridaAteOLugar(segundosDesdeUltimoQuadro);
@@ -627,13 +485,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
         } else {
           if (estado === 'trocandoDeLugar') atualizarTrocaDeLugar(segundosDesdeUltimoQuadro);
           if (estado !== 'parado') atualizarLugarMaisPerto();
-          if (caminhada.estaAndando) {
-            // Voltando do Cozinheiro para o meio do lugar
-            const intensidade = atualizarCaminhada(segundosDesdeUltimoQuadro);
-            animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundosDesdeUltimoQuadro, intensidade);
-          } else {
-            atualizarPersonagemNoCirculo(segundosDesdeUltimoQuadro); // parado: respira de frente
-          }
+          atualizarPersonagemNoCirculo(segundosDesdeUltimoQuadro); // parado: respira de frente
         }
         calcularPontoDeVista(anguloDaCamera, posicaoDaCamera, alvoDaCamera);
         enquadrarLugar(mundo.camera, posicaoDaCamera, alvoDaCamera, segundosDesdeUltimoQuadro);
@@ -646,7 +498,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       contarTempoJogado(segundosDesdeUltimoQuadro);
     },
 
-    // Gestos do HUB: arrastar gira a câmera junto com o dedo; tocar num NPC abre o menu dele.
+    // Gestos do HUB: arrastar gira a câmera junto com o dedo; tocar no Quadro abre o menu dele.
     aoTocar: (toqueX, toqueY) => {
       if (estado !== 'parado' || estaOcupado()) return;
       const npc = procurarNpcTocado(toqueX, toqueY);

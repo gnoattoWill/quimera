@@ -120,10 +120,6 @@ export function escreverNomeDaArma(arma) {
   return TIPOS_DE_ARMA[arma.tipo].nome + (arma.nivel > 0 ? ' +' + arma.nivel : '');
 }
 
-export function temMateriais(inventario, custo) {
-  return Object.entries(custo).every(([material, quantidade]) => (inventario[material] || 0) >= quantidade);
-}
-
 // ---------- Modelos ----------
 //
 // A arma é montada "pendurada" (cabo em cima, lâmina descendo em -y; dorso em +z, fio em -z)

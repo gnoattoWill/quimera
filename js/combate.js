@@ -19,8 +19,6 @@
 //   acertos seguidos; a tela mostra o dano de cada golpe (telaDeMissao.js).
 // - Sem stamina (decisão do dono, versão 0.19.19): todo golpe que pega alguém acerta.
 // - Arma de 2 mãos fica apoiada no ombro e só sai dele durante o golpe.
-// - Efeitos dos itens consumidos no HUB (GDD 10.2): valem a missão inteira (vida a
-//   mais, mais velocidade). Ligados no começo com ligarEfeitosDosItens.
 // - No ar (decisão do dono): o toque faz o golpe e o personagem cai como os mobs (versão
 //   0.20.46; antes caía bem devagar atacando). Acertando um inimigo que está no ar, ele quica
 //   e fica no alto, e o jogador no ar quica junto. Deslizar para
@@ -119,9 +117,7 @@ export function criarEstadoDeCombate() {
     estaEmModoDeAtaque: true, // nas missões é sempre modo de ataque (só o desmaio desliga)
     pesoDaGuarda: 0,
     vida: VIDA_MAXIMA_DO_JOGADOR,
-    vidaMaxima: VIDA_MAXIMA_DO_JOGADOR, // maior com as comidas de vida
-    vidaDaComida: 0, // parte da vida que veio da comida (fica no fim da barra, em outra cor)
-    vidaMaximaDaComida: 0,
+    vidaMaxima: VIDA_MAXIMA_DO_JOGADOR,
     // Arma de cada mão (objetos do save)
     maos: { direita: { arma: null }, esquerda: { arma: null } },
     maoDaVez: 'direita',
@@ -141,8 +137,6 @@ export function criarEstadoDeCombate() {
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas na cabeça), sem andar nem atacar
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
-    // Bônus dos itens consumidos no HUB, valem a missão toda (0.25 = +25%)
-    bonusDosItens: { velocidade: 0 },
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
     esquiva: null, // { direcaoX, direcaoZ, tempo } durante a esquiva
     recargaDaEsquiva: 0,
@@ -150,30 +144,14 @@ export function criarEstadoDeCombate() {
   };
 }
 
-// Velocidade de andar agora: parado golpeando (o golpe tem o próprio passinho) e no mergulho;
-// mais rápido com o buff de velocidade
+// Velocidade de andar agora: parado golpeando (o golpe tem o próprio passinho), no mergulho
+// e na esquiva (ela tem o próprio movimento)
 export function medirMultiplicadorDeVelocidade(combate) {
   if (combate.ataqueAereo || combate.golpe || combate.esquiva) return 0;
-  return 1 + combate.bonusDosItens.velocidade;
-}
-
-// ---------- Itens ----------
-
-// Começo da missão: liga os efeitos dos itens consumidos no HUB (ver itens.js, somarEfeitos)
-export function ligarEfeitosDosItens(combate, efeitos) {
-  combate.vidaMaxima = VIDA_MAXIMA_DO_JOGADOR + efeitos.vida;
-  combate.vidaMaximaDaComida = efeitos.vida;
-  combate.vidaDaComida = efeitos.vida; // a parte da comida começa cheia
-  combate.vida = VIDA_MAXIMA_DO_JOGADOR + efeitos.vida; // começa com a vida cheia
-  combate.bonusDosItens.velocidade = efeitos.velocidade;
+  return 1;
 }
 
 // Começo da missão: as armas de cada mão (do save). Arma de 2 mãos vem nos dois lados.
-// Vida de base (sem a comida): a parte vermelha/verde da barra
-export function medirVidaDeBase(combate) {
-  return combate.vida - combate.vidaDaComida;
-}
-
 export function equiparArmasNoCombate(combate, armasEquipadas) {
   combate.maos.direita.arma = armasEquipadas.direita;
   combate.maos.esquerda.arma = armasEquipadas.esquerda;
@@ -339,7 +317,6 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
   dano = Math.max(1, Math.round(dano / FATOR_DOS_NUMEROS)); // escala antiga → nova (versão 0.20.69)
   combate.vida = Math.max(0, combate.vida - dano);
-  combate.vidaDaComida = Math.max(0, combate.vidaDaComida - dano); // a comida é gasta primeiro
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;

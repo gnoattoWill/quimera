@@ -3,8 +3,8 @@
 // uma frase curta com o que fazer e as bolinhas da contagem. Cada tutorial tem passos; cada passo
 // some depois de feito "vezes" vezes ("Feito!") e o próximo aparece. Só conta como visto quando
 // o último passo termina. Aparecem numa ORDEM FIXA, um logo depois do outro, sem esperar a
-// situação acontecer: no HUB, navegar e partir; na missão, andar, escalar, combate e
-// corpos; depois de voltar, como usar cada NPC (quando o NPC já apareceu).
+// situação acontecer: no HUB, navegar e partir; na missão, andar, escalar, combate e inimigo
+// derrotado. Os tutoriais do Baú e do Cozinheiro saíram com eles na versão 1.0.1.
 // Versão 0.20.51 (decisão do dono): mais quatro, também só para saves novos: começar uma missão,
 // terminar uma missão (quando o objetivo é cumprido), missões mais difíceis liberadas e Explorar
 // (estes dois saíram na versão 0.20.65).
@@ -40,7 +40,7 @@ export const TUTORIAIS = [
       'Escolher uma missão no Quadro de missões já começa a missão: a harpia leva você até o mapa.',
       'O objetivo fica à esquerda, embaixo da barra de vida (ex.: "Seriemas 1/3").',
       'Nas missões, o minimapa mostra só o que a missão pede.',
-      'Para desistir no meio: barrinha do menu embaixo, Voltar ao HUB. Você leva o que coletou.',
+      'Para desistir no meio: barrinha do menu embaixo, Voltar ao HUB.',
     ],
     passos: [
       { acao: 'lerObjetivo', texto: 'Seu objetivo fica à esquerda, embaixo da vida', segundos: 4 },
@@ -89,9 +89,9 @@ export const TUTORIAIS = [
   {
     id: 'corpo', titulo: 'Inimigo derrotado',
     linhas: [
-      'O bicho que você solta (trocando por outro) some numa fumaça.',
-      'A carne dele vai direto para a sua coleta.',
-      'Chefe derrotado fica caído: bata no corpo para pegar as partes.',
+      'Inimigo derrotado some numa fumaça.',
+      'O bicho na sua mão que derrota outro é trocado por ele.',
+      'Chefe derrotado fica caído.',
     ],
     passos: [{ acao: 'derrotarMob', texto: 'Derrote um inimigo', vezes: 1 }],
   },
@@ -100,33 +100,9 @@ export const TUTORIAIS = [
     id: 'fimDaMissao', titulo: 'Terminar uma missão',
     linhas: [
       'Cumpriu o objetivo: a missão acabou e começa a contagem de 15 segundos.',
-      'Aproveite para pegar o que ficou no chão e bater no corpo do chefe.',
-      'Toque em Voltar ao HUB para voltar na hora, ou espere a contagem: a harpia leva você de volta com tudo o que coletou.',
+      'Toque em Voltar ao HUB para voltar na hora, ou espere a contagem: a harpia leva você de volta.',
     ],
-    passos: [{ acao: 'voltarAoHub', texto: 'Missão cumprida! Pegue o que quiser e toque em Voltar ao HUB', vezes: 1 }],
-  },
-  {
-    id: 'bau', titulo: 'Inventário',
-    linhas: [
-      'No Baú de armas fica o seu Inventário: veja seus itens e exclua os que não quer.',
-    ],
-    passos: [
-      { acao: 'abrirBau', texto: 'Na Tenda, toque no Baú de armas', vezes: 1 },
-    ],
-  },
-  {
-    id: 'cozinheiro', titulo: 'Cozinheiro',
-    linhas: [
-      'Monte um espeto com até 3 ingredientes do seu inventário e coma antes de partir.',
-      'Os efeitos valem a próxima missão inteira.',
-      'Carne crua aumenta a vida máxima: essa parte a mais aparece em laranja na barra.',
-    ],
-    passos: [
-      { acao: 'abrirCozinheiro', texto: 'Toque no Cozinheiro', vezes: 1 },
-      { acao: 'montarPrato', texto: 'Toque em Montar espeto', vezes: 1 },
-      { acao: 'porIngrediente', texto: 'Toque num ingrediente para pôr no espeto', vezes: 1 },
-      { acao: 'comerPrato', texto: 'Toque em Comer', vezes: 1 },
-    ],
+    passos: [{ acao: 'voltarAoHub', texto: 'Missão cumprida! Toque em Voltar ao HUB', vezes: 1 }],
   },
 ];
 
@@ -137,12 +113,6 @@ export const TUTORIAIS_DO_HUB = ['hub'];
 export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'escalada', 'ataques', 'gestos', 'corpo'];
 // Objetivo cumprido (versão 0.20.51): o tutorial aberto some e este aparece no lugar
 export const TUTORIAIS_DO_FIM_DA_MISSAO = ['fimDaMissao'];
-// Depois de voltar da primeira missão: missões novas (quando a ★★ é liberada), os NPCs (cada um
-// só quando o NPC dele já apareceu) e a Exploração (depois da primeira missão cumprida). telaDoHub.js
-// Versão 0.20.58: 'missoesLiberadas' e 'explorar' saíram da lista; na 0.20.65 saíram de vez,
-// junto com 'coleta' (sem pontos de coleta)
-// Versão 0.20.63: o tutorial do Ferreiro saiu (ele só conversa)
-export const TUTORIAIS_DEPOIS_DE_VOLTAR = ['bau', 'cozinheiro'];
 
 export const VEZES_PARA_O_TUTORIAL = 3;
 const TEMPO_DO_FEITO = 700; // ms mostrando "Feito!" antes de sumir
