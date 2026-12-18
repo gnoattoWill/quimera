@@ -269,7 +269,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
   - Cada tutorial tem **passos**. Cada passo some depois de feito o número de vezes dele (mostra "Feito!" um instante) e o próximo aparece. Ações que se repetem (andar, agarrar, golpear, pular, atacar no ar, trocar de lugar) pedem **3 vezes**; as de achar ou escolher algo (coletar, bater num corpo, tocar num NPC, escolher no menu) pedem **1 vez** (decisão do dono: comer ou forjar 3 vezes gastaria itens demais).
   - **Ordem fixa** (versão 0.20.36, decisão do dono; antes cada um esperava a situação acontecer): um aparece **logo depois** que o anterior some, sem esperar parede, inimigo ou corpo por perto. A frase diz o que procurar.
     1. **No HUB, ao chegar**: navegar e partir numa missão.
-    2. **Na missão**: **começar uma missão** (só nas missões com objetivo, não na exploração; versão 0.20.51) → andar → escalar → combate (golpear, pular, atacar no ar) → coletar → corpos (loot). Não aparecem no teste do mapa do editor.
+    2. **Na missão**: **começar uma missão** (versão 0.20.51) → andar → escalar → combate (golpear, pular, atacar no ar) → corpos (loot). O tutorial **Coletar** saiu na versão 0.20.65 (sem pontos de coleta), junto com **Missões mais difíceis** e **Explorar**.
     3. **Objetivo cumprido** (versão 0.20.51): o tutorial que estava aberto some (volta na próxima missão) e aparece **terminar uma missão**. Conta como visto ao tocar em Voltar ao HUB ou quando a contagem acaba.
     4. **Depois de voltar** (quando o do acampamento já terminou), nesta ordem, cada um só quando pode: **missões mais difíceis** (quando a ★★ é liberada; versão 0.20.51) → Baú → **Explorar** (depois da primeira missão cumprida; versão 0.20.51) → Cozinheiro → Ferreiro. Os de NPC só aparecem quando o NPC já apareceu (o Ferreiro pode vir antes do Cozinheiro).
   - **Passos só de aviso** (versão 0.20.51): sem bolinhas, somem sozinhos depois de alguns segundos (os do começo da missão, 4 s cada).
@@ -357,6 +357,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Carregado (versão 0.20.10), a harpia o **prende pelos ombros com as garras**: as pernas dela abrem para os lados, os pés ficam em cima dos ombros dele e as garras fecham em volta; ao soltá-lo, as garras abrem. Os **braços dele ficam soltos**, balançando, e as pernas também; a sombra redonda some enquanto ele está no ar. Código: `js/cutscenes.js` (cenas), `js/harpia.js` (modelo, voo e pouso).
 
 ## 8. Missões
+- **Versão 0.20.65 (decisão do dono): só Arcade e Labirinto.** Com o Cerrado e a Caatinga fora do jogo (ver 13), saíram também as **missões de caçada, coleta e chefe** (pastas de estrelas), a **Exploração** e o **editor de mapa** (e o "Testar" dele). O Quadro mostra as fases do Arcade (**Capelobo** e **Mula-sem-cabeça**, ver 8.2) e o **Labirinto** (8.3). O texto abaixo sobre pastas, estrelas e exploração ficou como registro.
 - **Dificuldades:** de 1 a 5 estrelas. Cada dificuldade tem uma lista de missões.
 - **Desbloqueio:** completar **mais da metade** das missões de uma dificuldade libera a próxima.
 - **Tipos de missão:**
@@ -399,6 +400,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - As missões ficam em `js/missoes.js`.
 
 ### 8.2 Modo Arcade (versão 0.20.58, decisão do dono)
+- **Versão 0.20.65 (decisão do dono):** as fases da **Seriema gigante** e do **Cachorro-do-mato gigante** saíram (os chefes gigantes saíram do jogo). Ficaram **2 fases: 1. Capelobo, 2. Mula-sem-cabeça**, as duas na **mesma arena**, agora com o **visual neutro de pedra e terra** (13). Os dois chefes moram na arena (ao norte); só o da fase aparece. As ondas **misturam todos os mobs**: seriema, gavião, sapo saltador, sapo de bolhas e tatu (2 de cada guardados na arena). O cartão mostra "3 ondas e o chefe" no lugar do bioma. O chefe derrotado solta **carne crua** (as partes de chefe saíram, ver 10).
 - **Lista no Quadro:** uma fase por chefe, um cartão por fase (miniatura 3D do chefe, nome e bioma), da mais fácil para a mais difícil, e **Sair** embaixo:
 
 | Ordem | Fase | Mapa |
@@ -424,8 +426,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Onde fica:** um cartão **"Labirinto"** no Quadro de missões, **embaixo das fases do Arcade**, sempre liberado. Em vez do bioma, o cartão mostra o **recorde** ("Recorde: andar 4"; sem recorde, "Desça o mais fundo que puder").
 - **Cada andar:** um labirinto de **5 × 5 salas** (cresce 1 a cada 3 andares, até 7 × 7) com **corredores de 4 m** e **paredes de pedra de 3 m**, que **não dá para escalar** e o pulo não passa por cima. Algumas paredes a mais caem, para ter voltas (dá para fugir por outro lado). Em volta, a água do mapa.
 - **Início e escada:** o personagem começa num **canto de baixo**, olhando para o norte; a **escada** fica na sala **mais longe pelo caminho**. Ela é um buraco com moldura de pedra e degraus que escurecem até o fundo. Pisando nela (no chão, sem estar escalando), a tela escurece com **"ANDAR N"** e o andar de baixo é montado; o personagem chega no começo dele com **a mesma vida, coleta e comida**. Não precisa matar os mobs para descer.
-- **Mobs:** **2 + o número do andar** (andar 1: 3; até 10), espalhados longe do início. **Andares ímpares no Cerrado** (seriemas), **pares na Caatinga** (cachorros-do-mato). Sem chefes.
-- **Coleta:** **2 pontos de coleta** do bioma nos becos sem saída; a carne dos mobs vai direto para a coleta.
+- **Mobs:** **2 + o número do andar** (andar 1: 3; até 10), espalhados longe do início. Desde a versão 0.20.65 **cada mob é sorteado entre todos os tipos** (seriema, gavião, sapo saltador, sapo de bolhas e tatu) e todo andar tem o **visual neutro de pedra e terra** (até a 0.20.64: andares ímpares no Cerrado com seriemas, pares na Caatinga com cachorros-do-mato). Sem chefes.
+- **Coleta:** a carne dos mobs vai direto para a coleta. Os **pontos de coleta** dos becos sem saída saíram na versão 0.20.65.
 - **Sem fim:** dura até o jogador **desmaiar** (volta ao tanque **perdendo a coleta**) ou **voltar ao HUB pelo menu** (guarda a coleta). Nunca fica "completo".
 - **Recorde:** o andar mais fundo alcançado fica no save (`recordeDoLabirinto`; campo novo e opcional, sem mudar a versão do save). Bater o recorde a partir do andar 3 mostra "ANDAR N — RECORDE!".
 - **HUD:** objetivo "Andar 2 (recorde 4)"; no minimapa a escada é um **quadradinho escuro de borda clara**.
@@ -438,6 +440,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.2 Mobs mais fracos (versão 0.20.65, decisão do dono)
+- **Vida dos mobs pela metade:** **0,6 × as regras** (`MULTIPLICADOR_DA_VIDA_DOS_MOBS`; era 1,25): seriema **240**, gavião **192**, sapo saltador **210**, sapo de bolhas **180**, tatu **270**. Morrem com **uns 3 golpes** do Espadão.
+- **Dano dos mobs pela metade:** **0,5 × as regras** (`MULTIPLICADOR_DO_DANO_DOS_MOBS`; era 1): bicada da seriema 5, chute 8. O personagem (100 de vida) aguenta **uns 16 a 20 acertos**.
+- **Sem fuga:** o mob não foge mais com a vida baixa; luta até o fim.
+- Chefes sem mudança.
+
 ### 9.0.1 Vida balanceada (versão 0.20.64, decisão do dono)
 - A vida em pontos (abaixo, 9.0) saiu: **voltou a vida em números, com barras** (HUD em 6). O dano da arma volta a contar.
 - **Metas do dono:** mob morre em **uns 5 a 6 golpes**, o personagem aguenta **uns 8 a 10 acertos**, chefe aguenta **uns 25 a 30 golpes**.
@@ -609,6 +617,8 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - De 0.16.8 a 0.20.12 cada golpe gastava 1 ponto e cada tiro gastava muito; arma quebrada dava metade do dano e não atirava, e o Ferreiro consertava com sucata.
 
 ## 10. Itens
+- **Versão 0.20.65 (decisão do dono): só existe a Carne crua.** Os materiais de coleta (sucata, erva, cogumelo, espinho, pimenta, engrenagem), os pontos de coleta nos mapas e as partes de chefe (garra, ferradura, pena e presa gigantes) saíram. Os mobs e os chefes soltam **carne crua**; o espeto só leva carne (+20 de vida máxima cada). Saves antigos (versão 18): o inventário fica só com a carne e o espeto já comido perde os outros ingredientes. O texto abaixo sobre os outros itens ficou como registro.
+
 ### 10.0 Mostrar o item (versão 0.19.5, decisão do dono)
 - **Nada cai no chão:** o material do ponto de coleta, a carne dos mobs e as partes do chefe vão **direto para a coleta** da missão.
 - Ao ganhar um item, o **personagem mostra o item**: vira de frente para a câmera, ergue o braço direito com o item (3D, girando) em cima da mão, a **câmera chega perto** dele e depois volta ao normal (~1,6 s). Embaixo aparece o texto, ex.: **"+2 Sucata"** (itens iguais de uma vez aparecem juntos). Vários tipos ao mesmo tempo entram numa fila.
@@ -722,6 +732,24 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Save (versão 15):** `armas` (lista com id, tipo, raridade e nível; a `durabilidade` saiu na versão 14 do save), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 14 trocam cada pistola e canhão por um facão comum (mesmo id, nível até 7; quem estava com o canhão nas duas mãos fica com outra arma de 1 mão na esquerda); da 13 perdem o campo `durabilidade`; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
+- **Versão 0.20.65 (decisão do dono): os mobs do jogo são seriema, gavião, sapo saltador, sapo de bolhas e tatu.** O **cachorro-do-mato saiu**. Todos aparecem misturados no Arcade e no Labirinto. Vida e dano pela metade e **sem fuga** (9.0.2). O que está abaixo sobre fuga, cachorro, ema, teiú e urubu ficou como registro.
+
+### Sapo saltador (versão 0.20.65, pedido do dono: "um monstro sapo que pula pra atacar")
+- Sapo **verde** grande e atarracado, olhos amarelos saltados, barriga clara e um **anel de latão** na coxa. ~420 triângulos (`js/sapo.js`). Anda aos pulinhos.
+- **Ataque — salto:** a até 4 m do jogador, **agacha** (aviso) e **salta num arco** (0,75 s no ar, até 7 m) para onde o jogador estava; ao **pousar** fere quem estiver a até 1,2 m (dano 18 nas regras = 9) e levanta poeira. Depois fica 1,2 s parado: a hora de bater. Sair do lugar durante o aviso desvia.
+- **Vida 350** nas regras (210 no jogo).
+
+### Sapo de bolhas (versão 0.20.65, pedido do dono: "um monstro sapo que solta bolhas pra atacar")
+- Sapo **azulado** com um **papo grande** claro e uma **válvula de latão** nas costas. ~460 triângulos (`js/sapo.js`).
+- **Fica longe:** a mais de 3 m do jogador (se ele chega perto, recua) e a até 5 m para atacar.
+- **Ataque — bolhas:** **incha o papo** (aviso) e solta **3 bolhas em leque**, uma de cada vez. As bolhas **flutuam devagar atrás do jogador** (2,3 m/s, virando um pouco na direção dele), **na altura do peito**; estouram ao **tocar no jogador** (dano 12 nas regras = 6), numa **parede** ou depois de 5 s. **Pulando, elas passam por baixo.** Recarga 2,5 s. No Arcade, só ataca 3 s depois de aparecer. `js/bolhas.js`.
+- **Vida 300** nas regras (180 no jogo).
+
+### Tatu (versão 0.20.65, pedido do dono: "um monstro tatu que sai ricocheteando pra atacar")
+- Tatu-bola **pardo** com cintas no casco, **rebites de latão**, focinho comprido e rabo. Vira uma **bola** para atacar. ~420 triângulos (`js/tatu.js`).
+- **Ataque — ricochete:** **se enrola** (aviso) e sai **rolando** em linha reta (8,5 m/s, até 2,6 s). Batendo numa **parede** ou na **beira** (água funda, buraco ou degrau de mais de 0,6 m para baixo) ele **volta como uma bola de bilhar**, e em cada batida mira um pouco no jogador (metade do caminho). Até **3 ricochetes**. Fere quem estiver no caminho (dano 16 nas regras = 8), uma vez por ricochete. Depois desenrola e fica 1,4 s parado.
+- **Casco:** rolando, leva só **30% do dano** (melhor bater quando ele para).
+- **Vida 450** nas regras (270 no jogo).
 - **Tamanho 1,33× e vida 3×** (versão 0.20.50, decisão do dono; na 0.20.51 o tamanho ficou **1,5 vez menor**, de 2× para 2 ÷ 1,5 ≈ 1,33×): todos os mobs ficaram **maiores** e com **três vezes mais vida** que os números abaixo (`ESCALA_DOS_MOBS` e `MULTIPLICADOR_DA_VIDA_DOS_MOBS` em `js/mobs.js`). O **corpo (raio) e o alcance de todos os ataques crescem junto (×1,33)** (bicada, chute, mordida, corrida, rabada, rasante), assim como a altura do número do combo. As distâncias de ver, perseguir e desistir e a altura do voo das aves **não mudaram**.
 - **Contra-ataque** (versão 0.20.50, decisão do dono: "eles estão deixando eu atacar bastante"): se o mob leva **3 golpes seguidos** (cada um a menos de 1,5 s do outro), no terceiro ele vira para o jogador na hora e ataca com um **aviso bem mais curto** (40% do normal). O teiú contra-ataca com a **rabada**, os outros com o ataque de sempre (bicada/mordida). **Desde a versão 0.20.52 (decisão do dono) também no ar**: jogado pelo lançador e golpeado no ar, no 3º golpe seguido ele ataca ali mesmo. Se já estiver atacando, o golpe não recomeça o ataque. Aves voando não contra-atacam (o golpe as derruba).
 - **Sem atordoamento nos golpes comuns** (versão 0.20.52, decisão do dono; na 0.20.59 o atordoamento voltou só para os ataques fortes, ver 9.4.1): o golpe comum **não para mais o mob** (antes ficava atordoado 0,35 s e perdia o ataque). Ele continua o que estava fazendo; só o corpo dá um **tranco** (encolhe e estica em 0,3 s). Jogado no ar (lançador ou mergulho), o mob **não anda** até cair (estado `noAr`). No mergulho, um ataque que já tinha começado continua; o **lançador corta o ataque** e leva o mob para o ar (versão 0.20.53).
@@ -765,7 +793,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Gavião** (Cerrado) e **Urubu** (Caatinga, versão 0.20.50, decisão do dono: no lugar do carcará): o mesmo modelo de ave com cores e detalhes próprios (`js/aveDeRapina.js`, ~320–360 triângulos). Gavião: pardo, peito claro listrado e **monóculo de latão**. Urubu: **preto**, maior, **cabeça pelada vermelha** (urubu-de-cabeça-vermelha), bico claro, penas das pontas das asas acinzentadas e **anilhas de latão** nas pernas.
   - **Voam a 2,6 m do chão**: um golpe do chão não alcança (1,3 m); **é preciso pular** (o pulo sobe ~2,2 m) e golpear no ar. A mira só pega a ave com o jogador no ar.
   - **No ar:** patrulham **em círculos** em volta de casa (planando de vez em quando); veem o jogador a 8 m e ficam **rodeando a ~4,5 m**. Então param no ar, **empinam, abrem as asas e mostram as garras** (aviso de 0,65 s) e dão um **rasante**: mergulham em linha reta para onde o jogador estava (8,5 m/s), com as garras **na altura da cabeça dele** (1,45 m), e sobem de novo 3 m depois (dá para sair do caminho, ou pular por cima). Dano 10 (urubu 11). Depois ficam **1,2 s batendo as asas no lugar**, subindo: a hora boa de pular e bater.
-  - **O primeiro golpe que pega derruba a ave** (decisão do dono): ela cai batendo as asas e **daí em diante fica no chão**, lutando a pé com a **bicada** (como a seriema) até morrer; não volta a voar. Ao entrar de novo no mapa, volta voando.
+  - **O primeiro golpe que pega derruba a ave** (decisão do dono): ela cai batendo as asas. **Desde a versão 0.20.65 (decisão do dono) ela não ataca no chão:** bate as asas dando **pulinhos** (a cada 0,7 s), de costas para o jogador, e **depois de 2,5 s volta lá para o alto** e recomeça os rasantes. (Até a 0.20.64 ficava no chão lutando com a bicada.)
   - Menos vida (gavião **320**, urubu **360**, antes do 3×), porque são mais difíceis de acertar. O urubu é **mais lento e pesado** que o gavião (voa a 3,4 m/s, rasante a 8 m/s com aviso de 0,7 s), mas aguenta mais e bate um pouco mais forte.
 - Visualizador: `index.html?visualizar=ema`, `teiu`, `gaviao` e `urubu` (com as poses de cada um).
 
@@ -874,6 +902,7 @@ Estados base:
 - **No mapa:** ponto **Mula-sem-cabeça** (letra U) no editor de mapa, um só, obrigatório na Caatinga; no desenho original fica no descampado do noroeste.
 
 ## 12.4 Chefes gigantes (versão 0.20.6, decisão do dono)
+- **Saíram na versão 0.20.65** (decisão do dono), junto com as fases deles no Arcade. O texto abaixo ficou como registro.
 - **Versões grandes dos mobs**, como chefes **mais fáceis** da pasta ★★: **Seriema gigante** (Cerrado) e **Cachorro-do-mato gigante** (Caatinga). O modelo é o do mob **2,5 vezes maior** (Seriema ~3,2 m; cachorro ~1,4 m no ombro). Fichas em `js/chefeSeriemaGigante.js` e `js/chefeCachorroGigante.js`; o que é comum em `js/chefesGigantes.js`.
 - **Mesma IA dos chefes** (12.1: escolha pela posição, fúria, cansaço, manca, machucados), mas **sem partes que quebram**, com **avisos mais longos** e **pouca proteção** (fora da janela leva 80% do dano, não 50%) [PROPOSTA nos valores].
 - **Fúria:** os olhos ficam vermelhos e brilhando.
@@ -905,6 +934,7 @@ Estados base:
 - Recargas: mordida 2 s, bote 5 s, cerco 9 s, tripla 6 s. Pausa de 0,9 s entre ataques.
 
 ## 13. Mapas
+- **Versão 0.20.65 (decisão do dono): o Cerrado e a Caatinga saíram.** Os dois mapas grandes, as missões e a exploração deles, as árvores, mandacarus, moinhos, ruínas, pontos de coleta e o **editor de mapa** saíram do jogo. Ficaram só a **arena do Arcade** (8.2) e o **Labirinto** (8.3), com **um visual neutro de pedra e terra** (`js/biomas.js`): chão de terra seca rachada em placas, rocha cinza, céu de fumaça (o antigo céu do Cerrado), pouco capim e sem cipós. O texto abaixo sobre os mapas e biomas ficou como registro (e como ideia para mapas futuros).
 ### 13.0 Mapa de teste (removido na versão 0.20.40, decisão do dono; `js/mapaDeTeste.js` saiu)
 - Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje está fora do Quadro de missões (decisão do dono: uma missão só); o Treino era a entrada dele. Para sair, **Voltar ao HUB** na barrinha do menu (versão 0.20.35; de 0.20.16 a 0.20.34 eram 5 deslizes para baixo); ao voltar, o jogador aparece no Poleiro da harpia, sem o despertar, e o que coletou vai para o inventário.
 - **Seriemas** nos cantos do mapa, longe dos bonecos, para não atrapalhar o treino.
@@ -1118,8 +1148,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 ## 14. Perguntas em aberto
 - O que os NPCs falam: por enquanto, frases fixas sorteadas (ver 7). Mais tarde: mudar conforme o progresso?
 - Nomes próprios e arte final dos NPCs do HUB (hoje são só o ofício: Ferreiro, Cozinheiro...).
-- Lista de mobs de cada bioma. (Cerrado: seriema já feita; os outros ainda em aberto.)
-- Nomes e lista de materiais (metais, ervas, fungos) de cada bioma.
+- Mapas e biomas novos depois da saída do Cerrado e da Caatinga (versão 0.20.65).
 
 ## 15. Save (dados mínimos)
 - Nome do personagem e aparência
@@ -1131,3 +1160,4 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - NPCs liberados (`npcsLiberados`, ver 3.2). Save versão 8.
 - Armas forjadas (raridade e nível de melhoria de cada uma) e a **arma escolhida** (`armaEquipada`; até a 0.20.42 era uma por mão). Save versão 16 (a 16 trocou as mãos pela arma escolhida; a versão 11 trouxe a durabilidade e a 14 tirou); na versão 10 a Costureira e o Armário de braços saíram da lista de NPCs liberados.
 - Tutoriais (`tutoriais`: `{ vistos: [ids], pular }`, ver 5.4). Save versão 13: os saves antigos ficaram com `pular: true` (só os novos têm tutorial).
+- **Save versão 18** (versão 0.20.65): o inventário fica só com a carne crua e o espeto comido perde os outros ingredientes (ver 10).

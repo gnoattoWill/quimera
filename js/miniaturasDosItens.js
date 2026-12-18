@@ -1,5 +1,5 @@
 // Miniaturas dos itens para os menus (decisão do dono: modelos 3D em vez de emojis).
-// Cada item (ingrediente, material, parte de chefe, arma) é desenhado UMA vez com o seu
+// Cada item (carne, arma) e chefe é desenhado UMA vez com o seu
 // modelo 3D numa imagem pequena fora da tela, com fundo transparente. A imagem vira um
 // endereço de dados (data URL) guardado num mapa e é reaproveitada em todas as grades.
 // Como em previasDeAparencia.js: desenha numa imagem fora da tela e lê os pixels de volta.
@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { criarModeloDoItem, TIPOS_DE_ITEM_COM_MODELO } from './modelosDosItens.js';
 import { criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaMula } from './mula.js';
-import { criarModeloDoCachorroDoMato } from './cachorroDoMato.js';
 import { criarModeloDaSeriema } from './seriema.js';
 import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
 
@@ -24,8 +23,7 @@ const CRIADORES_DAS_MINIATURAS = {
   // Chefes (ícone da missão no Quadro): o corpo inteiro, de pé
   capelobo: () => criarModeloDoCapelobo(OPCOES).modelo,
   mula: () => criarModeloDaMula(OPCOES).modelo,
-  // Mobs (ícone das missões de caçada)
-  cachorroDoMato: () => criarModeloDoCachorroDoMato(OPCOES).modelo,
+  // Mob (ícone do Labirinto)
   seriema: () => criarModeloDaSeriema(OPCOES).modelo,
 };
 

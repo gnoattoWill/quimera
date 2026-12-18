@@ -18,8 +18,6 @@ import { comecarTransicaoDeCamera } from './camera.js';
 import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
 import { IDS_DOS_NPCS } from './npcs.js';
 import { criarTelaDeMissao } from './telaDeMissao.js';
-import { criarTelaDoEditorDeMapa } from './telaDoEditorDeMapa.js';
-import { TESTE_DO_MAPA } from './missoes.js';
 import { carregarModelosEmArquivo } from './modelosEmArquivo.js';
 import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 
@@ -27,7 +25,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.20.64';
+const VERSAO_DO_JOGO = 'versão 0.20.65';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -53,30 +51,11 @@ const mundo = criarMundoDoHub();
 const telaDoHub = criarTelaDoHub({
   mundo,
   aoIrParaAMissao: (missao) => trocarDeTela(telaDeMissao, { missao }),
-  aoAbrirEditorDeMapa: () => trocarDeTela(telaDoEditorDeMapa),
 });
-// Missões (mapa de teste e mapa do Cerrado, escolhidos no Quadro de missões)
-let estaTestandoOMapa = false; // entrou na missão pelo botão Testar do editor: volta para o editor
+// Missões (Arcade e Labirinto, escolhidos no Quadro de missões)
 const telaDeMissao = criarTelaDeMissao({
-  aoVoltar: () => {
-    if (estaTestandoOMapa) trocarDeTela(telaDoEditorDeMapa);
-    else trocarDeTela(telaDoHub, { voltandoDaMissao: true, trazidoPelaHarpia: true });
-    estaTestandoOMapa = false;
-  },
-  aoDesmaiar: () => {
-    estaTestandoOMapa = false;
-    trocarDeTela(telaDoHub, { desmaiou: true });
-  },
-});
-// Editor de mapa (etapa 18): desenha o mapa do Cerrado em quadradinhos; Testar entra nele
-const telaDoEditorDeMapa = criarTelaDoEditorDeMapa({
-  camera: mundo.camera,
-  aoMudarOMapa: (idDoMapa) => telaDeMissao.esquecerMapa(idDoMapa),
-  aoVoltar: () => trocarDeTela(telaDoHub, { voltandoDaMissao: true }),
-  aoTestar: (idDoMapa) => {
-    estaTestandoOMapa = true;
-    trocarDeTela(telaDeMissao, { missao: { ...TESTE_DO_MAPA, idDoMapa } });
-  },
+  aoVoltar: () => trocarDeTela(telaDoHub, { voltandoDaMissao: true, trazidoPelaHarpia: true }),
+  aoDesmaiar: () => trocarDeTela(telaDoHub, { desmaiou: true }),
 });
 const telaDosTanques = criarTelaDosTanques({ mundo, aoEscolherTanque: entrarNoTanque });
 const telaDeCriacao = criarTelaDeCriacao({
@@ -203,7 +182,7 @@ if (modeloParaVisualizar === 'animacoes') {
   trocarDeTela(criarTelaDasAnimacoes()); // animações dos NPCs (?visualizar=animacoes)
 } else if (modeloParaVisualizar === 'combos') {
   trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
-} else if (['personagem', 'seriema', 'cachorroDoMato', 'gaviao', 'capelobo', 'mula', 'materiais', ...IDS_DOS_NPCS].includes(modeloParaVisualizar)) {
+} else if (['personagem', 'seriema', 'gaviao', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo', 'mula', ...IDS_DOS_NPCS].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDosTanques);

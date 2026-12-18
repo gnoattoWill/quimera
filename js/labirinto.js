@@ -2,8 +2,9 @@
 // cartão "Labirinto" do Quadro de missões. Cada andar é um labirinto pequeno, gerado na hora
 // (nunca sai igual), com corredores largos, alguns mobs e uma escada no canto mais longe do
 // início. Descendo a escada, nasce o andar de baixo, com mais mobs. Não tem fim: acaba quando o
-// jogador desmaia (perde a coleta) ou volta ao HUB pelo menu (guarda a coleta).
-// O desenho sai no mesmo formato dos mapas do editor (símbolos por quadradinho, gradeDoMapa.js)
+// jogador desmaia (perde a carne pega) ou volta ao HUB pelo menu (guarda a carne).
+// Desde a versão 0.20.65: visual neutro (pedra e terra), sem coleta, mobs de todos os tipos.
+// O desenho sai no formato dos mapas de grade (símbolos por quadradinho, gradeDoMapa.js)
 // e é montado por mapaDeGrade.js, como a arena do Arcade (mapaDaArena.js).
 import * as THREE from 'three';
 import { criarMapaDeGrade } from './mapaDeGrade.js';
@@ -28,12 +29,8 @@ const FRACAO_DE_ABERTURAS_EXTRAS = 0.15;
 const MOBS_NO_COMECO = 2;
 const MOBS_NO_MAXIMO = 10;
 const DISTANCIA_MINIMA_DOS_MOBS = 2; // células (contadas pelo caminho) longe do início
-const QUANTIDADE_DE_PONTOS_DE_COLETA = 2; // nos becos sem saída
-// Andares ímpares no Cerrado, pares na Caatinga
-const BIOMAS_DOS_ANDARES = [
-  { bioma: 'cerrado', mob: 'seriema', coleta: ['sucata', 'ervaMedicinal'] },
-  { bioma: 'caatinga', mob: 'cachorroDoMato', coleta: ['engrenagem', 'pimentaDeCheiro', 'espinhoDeMandacaru'] },
-];
+// Tipos de mob sorteados em cada andar (versão 0.20.65: todos misturados)
+const TIPOS_DOS_MOBS = ['seriema', 'gaviao', 'sapoSaltador', 'sapoDeBolhas', 'tatu'];
 
 // Escada (o buraco com degraus que desce): em metros
 const LADO_DO_BURACO = 2.6;
@@ -206,20 +203,18 @@ export function criarAndarDoLabirinto(andar) {
   let celulaDaEscada = 0;
   for (let celula = 0; celula < distancias.length; celula++) if (distancias[celula] > distancias[celulaDaEscada]) celulaDaEscada = celula;
 
-  const { bioma, mob, coleta } = BIOMAS_DOS_ANDARES[(andar - 1) % BIOMAS_DOS_ANDARES.length];
   const pontos = [['inicio', ...acharMeioDaCelula(celulaDoInicio, celulas)]];
-  // Coleta nos becos sem saída (uma abertura só), fora do início e da escada
-  const becos = embaralhar([...distancias.keys()].filter((celula) => celula !== celulaDoInicio && celula !== celulaDaEscada
-    && listarVizinhasAbertas(celula, celulas, caminhos).length === 1));
-  becos.slice(0, QUANTIDADE_DE_PONTOS_DE_COLETA).forEach((celula, i) => pontos.push([coleta[(andar + i) % coleta.length], ...acharMeioDaCelula(celula, celulas)]));
   // Mobs nas células longe do início (repete células se faltar lugar)
   const lugaresDosMobs = embaralhar([...distancias.keys()].filter((celula) => distancias[celula] >= DISTANCIA_MINIMA_DOS_MOBS));
   const quantidadeDeMobs = Math.min(MOBS_NO_MAXIMO, MOBS_NO_COMECO + andar);
-  for (let i = 0; i < quantidadeDeMobs; i++) pontos.push([mob, ...acharMeioDaCelula(lugaresDosMobs[i % lugaresDosMobs.length], celulas, 1)]);
+  for (let i = 0; i < quantidadeDeMobs; i++) {
+    const tipoDoMob = TIPOS_DOS_MOBS[sortearInteiro(TIPOS_DOS_MOBS.length)];
+    pontos.push([tipoDoMob, ...acharMeioDaCelula(lugaresDosMobs[i % lugaresDosMobs.length], celulas, 1)]);
+  }
 
   const mapa = criarMapaDeGrade({
-    id: ID_DO_LABIRINTO + andar, // id novo por andar: nenhuma cópia do editor vale para ele
-    original: { andares: [{ base: 0, linhas }], pontos, temChefe: false, bioma, versaoDoDesenho: 1 },
+    id: ID_DO_LABIRINTO + andar,
+    original: { andares: [{ base: 0, linhas }], pontos, temChefe: false },
     relevoNatural: true,
   });
   mapa.terreno.semEscalada = true; // as paredes não dão para escalar (terreno.js)

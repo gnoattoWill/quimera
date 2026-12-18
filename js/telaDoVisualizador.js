@@ -10,12 +10,12 @@ import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
-import { criarModeloDoCachorroDoMato, posarCachorroDoMato } from './cachorroDoMato.js';
+import { criarModeloDoSapo, posarSapo } from './sapo.js';
+import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { criarModeloDaAveDeRapina, posarAveDeRapina } from './aveDeRapina.js';
 import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 import { criarModeloDaMula, posarMula } from './mula.js';
-import { criarModeloDosMateriaisParaVisualizar } from './materiais.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
 const SUAVIDADE_DA_CAMERA = 6;
@@ -28,27 +28,31 @@ const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 // Monstros (mobs e chefes): como criar, como posar, e as poses que o botão de expressão mostra.
 // Cada pose é { nome, valores } com os valores passados para a função de posar.
 const MONSTROS = {
-  // Não é monstro, mas usa a mesma tela: pontos de coleta atrás e materiais soltos na frente
-  materiais: {
-    nome: 'Materiais (Cerrado e Caatinga)', criar: criarModeloDosMateriaisParaVisualizar, posar: () => {}, velocidadeDoPasso: 0, distancia: 3.2,
-    poses: [{ nome: 'Normal', valores: {} }],
-  },
   seriema: {
     nome: 'Seriema', criar: criarModeloDaSeriema, posar: posarSeriema, velocidadeDoPasso: 14, distancia: 1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Bicada', valores: { bicada: 1 } },
-      { nome: 'Preparo do chute', valores: { preparoDoChute: 1 } }, { nome: 'Chute', valores: { chute: 1 } },
-      { nome: 'Coice (gigante)', valores: { coice: 1 } }],
+      { nome: 'Preparo do chute', valores: { preparoDoChute: 1 } }, { nome: 'Chute', valores: { chute: 1 } }],
   },
-  cachorroDoMato: {
-    nome: 'Cachorro-do-mato', criar: criarModeloDoCachorroDoMato, posar: posarCachorroDoMato, velocidadeDoPasso: 10, distancia: 1.1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Mordida', valores: { bicada: 1 } }],
-  },
-  // Mobs da versão 0.20.49 (ema e teiú saíram na 0.20.64)
+  // Mob da versão 0.20.49 (ema e teiú saíram na 0.20.64)
   gaviao: {
     nome: 'Gavião', criar: (opcoes) => criarModeloDaAveDeRapina('gaviao', opcoes), posar: posarAveDeRapina, velocidadeDoPasso: 12, distancia: 1,
     poses: [{ nome: 'Voando', valores: { pesoDoVoo: 1 } }, { nome: 'Planando', valores: { pesoDoVoo: 1, planando: 1 } },
       { nome: 'Aviso no ar', valores: { pesoDoVoo: 1, aviso: 1 } }, { nome: 'Rasante', valores: { pesoDoVoo: 1, rasante: 1 } },
       { nome: 'No chão', valores: {} }, { nome: 'Bicada', valores: { bicada: 1 } }],
+  },
+  // Mobs da versão 0.20.65 (pedido do dono)
+  sapoSaltador: {
+    nome: 'Sapo saltador', criar: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo, velocidadeDoPasso: 9, distancia: 0.8,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso do salto', valores: { aviso: 1 } }, { nome: 'Saltando', valores: { pernasEsticadas: 1 } }],
+  },
+  sapoDeBolhas: {
+    nome: 'Sapo de bolhas', criar: (opcoes) => criarModeloDoSapo('sapoDeBolhas', opcoes), posar: posarSapo, velocidadeDoPasso: 9, distancia: 0.8,
+    poses: [{ nome: 'Normal', valores: { regras: { ataque: 'bolhas' } } }, { nome: 'Papo inchado', valores: { aviso: 1, regras: { ataque: 'bolhas' } } },
+      { nome: 'Soltando bolha', valores: { bicada: 1, regras: { ataque: 'bolhas' } } }],
+  },
+  tatu: {
+    nome: 'Tatu', criar: criarModeloDoTatu, posar: posarTatu, velocidadeDoPasso: 10, distancia: 0.9,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Enrolando', valores: { aviso: 1, enrolado: 0.5 } }, { nome: 'Bola', valores: { enrolado: 1 } }],
   },
   capelobo: {
     nome: 'Capelobo', criar: criarModeloDoCapelobo, posar: posarCapelobo, velocidadeDoPasso: 6, distancia: 2.1,
@@ -79,7 +83,7 @@ const MONSTROS = {
   },
 };
 
-// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'cachorroDoMato', 'capelobo', 'mula', 'materiais')
+// tipoDoModelo: 'personagem', o id de um NPC (npcs.js) ou um dos MONSTROS ('seriema', 'gaviao', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo', 'mula')
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);

@@ -1,18 +1,16 @@
 // Tela de missão: o jogador escolhe uma missão no Quadro de missões (missoes.js) e luta num mapa.
-// Mapas:
-// - 'cerrado' (etapa 18): o mapa grande do Cerrado, com as missões de caçada, coleta e o Capelobo.
-// O que é coletado (carne, partes de chefe) vai para o inventário ao voltar ao HUB.
+// Mapas (versão 0.20.65: os mapas grandes do Cerrado e da Caatinga saíram):
+// - 'arena' (mapaDaArena.js): as fases do Arcade;
+// - 'labirinto' (labirinto.js): um andar novo a cada escada.
+// O que é pego (carne) vai para o inventário ao voltar ao HUB.
 // Fim da missão (etapa 12, GDD 8 e 9.4):
-// - objetivo da missão cumprido (caçada, coleta ou chefe, etapa 13): a missão fica marcada
-//   como completa no save, contagem de 15 s e volta ao HUB guardando a coleta; durante a
-//   contagem dá para pegar itens e o jogador não leva dano. O treino e a exploração (versão
-//   0.20.9) não têm objetivo: o jogador volta pelo botão, levando a coleta;
+// - objetivo cumprido (fase do Arcade vencida): a missão fica marcada como completa no save,
+//   contagem de 15 s e volta ao HUB guardando a coleta; durante a contagem o jogador não leva dano;
 // - vida zerada: desmaio. O personagem cai, a tela escurece e ele acorda no tanque do HUB,
 //   perdendo a coleta da missão.
 //
 // Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
-// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, pontosDeColeta (materiais.js),
-// chefe (ou null) e,
+// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null), chefes e,
 // se quiser, reiniciar() (chamado toda vez que o jogador entra).
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
 // - toque rápido = F (golpe fraco); segurar = S (golpe forte); a ordem faz os combos (armas.js);
@@ -22,19 +20,17 @@
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono). No lugar, o
 // contador do combo; e com um chefe perto a câmera mostra os dois juntos.
 // Itens (GDD 10.2): não se usa item na missão. Os itens consumidos com o Cozinheiro no HUB
-// ligam os efeitos no começo da missão (o treino não usa nem gasta os efeitos).
+// ligam os efeitos no começo da missão.
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
-import { criarMapaDoCerrado } from './mapaDoCerrado.js';
-import { criarMapaDaCaatinga } from './mapaDaCaatinga.js';
-import { criarArenaDoCerrado, criarArenaDaCaatinga } from './mapaDaArena.js';
+import { criarArena } from './mapaDaArena.js';
 import { criarAndarDoLabirinto, descartarAndarDoLabirinto, ID_DO_LABIRINTO, DISTANCIA_PARA_DESCER } from './labirinto.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { NOMES_DOS_ITENS } from './itens.js';
 import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
-import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada, largarDaParede } from './escalada.js';
+import { atualizarEscalada, verificarComecoDaEscalada, animarNoAr, pararEscalada } from './escalada.js';
 import {
   criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
 } from './camera.js';
@@ -53,7 +49,7 @@ import {
 import { definirTerreno, obterAlturaDoChao, estaNaAguaRasa, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarRespingosNaAgua, criarNuvensDeFumaca } from './efeitosDeParticulas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
-import { TESTE_DO_MAPA, naoTemObjetivo } from './missoes.js';
+import { ARCADES } from './missoes.js';
 import {
   escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
   TEMPO_PARADO_AO_APARECER, ATRASO_DO_ATAQUE_NO_ARCADE,
@@ -89,12 +85,9 @@ const DISTANCIA_PARA_ENQUADRAR_O_CHEFE = 16; // metros: começa a enquadrar
 const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o personagem (folga para não ficar trocando)
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
+// (o Labirinto é criado à parte, um andar por vez)
 const CRIADORES_DOS_MAPAS = {
-  cerrado: criarMapaDoCerrado,
-  caatinga: criarMapaDaCaatinga,
-  // Arenas redondas do Arcade (versão 0.20.60, mapaDaArena.js)
-  arenaDoCerrado: criarArenaDoCerrado,
-  arenaDaCaatinga: criarArenaDaCaatinga,
+  arena: criarArena, // arena redonda do Arcade (versão 0.20.60, mapaDaArena.js)
 };
 // Partículas (efeitosDeParticulas.js)
 const DISTANCIA_ENTRE_PISADAS = 0.55; // metros andados na água rasa entre um anel e outro
@@ -109,8 +102,8 @@ const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
 // de frente para ele. Distâncias até a borda do alvo (o raio dele conta), em metros.
 const ALCANCE_DA_MIRA = 3.5; // começa a mirar
 const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
-// Pontos de coleta e corpos (versão 0.20.38, decisão do dono): metade da distância, para a mira
-// não puxar o personagem para um item de longe
+// Corpos (versão 0.20.38, decisão do dono): metade da distância, para a mira não puxar o
+// personagem para um corpo de longe
 const ALCANCE_DA_MIRA_EM_ITENS = ALCANCE_DA_MIRA / 2;
 const ALCANCE_PARA_SOLTAR_A_MIRA_EM_ITENS = ALCANCE_PARA_SOLTAR_A_MIRA / 2;
 // Lançador: segundos entre o toque e o deslize para cima (versão 0.20.53)
@@ -179,9 +172,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let chefeEnquadrado = null; // chefe que a câmera está mostrando junto com o personagem
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
   let coleta = {}; // o que foi pego nesta missão (vai para o inventário ao voltar)
-  // Quem apanha dos golpes: bonecos de treino, mobs, chefe, pontos de coleta, árvores e corpos
+  // Quem apanha dos golpes: mobs, chefe e corpos
   let alvosDosGolpes = [];
-  // Mira automática: mobs e chefes primeiro; sem nenhum perto, bonecos, pontos de coleta e corpos
+  // Mira automática: mobs e chefes primeiro; sem nenhum perto, os corpos
   let alvosPrincipaisDaMira = [];
   let alvosSecundariosDaMira = [];
   let tempoDoAvisoDeVitoria = 0;
@@ -209,7 +202,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     },
   });
   // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
-  const estadoDoMinimapa = { jogador, missao: null, mobs: [], pontosDeColeta: [], corpos: [], chefes: [] };
+  const estadoDoMinimapa = { jogador, missao: null, mobs: [], corpos: [], chefes: [] };
   // Ícones dos efeitos dos itens no HUD (valem a missão toda; só aparecem os ligados)
   const iconeDoEfeitoDeVelocidade = document.getElementById('buffDeVelocidade');
   iconeDoEfeitoDeVelocidade.textContent = ICONES_DOS_EFEITOS.velocidade;
@@ -224,7 +217,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   const registroDasPisadasDoJogador = { x: 0, z: 0, andou: 0, estavaNoAr: false };
   const registrosDasPisadas = new Map(); // posição (Vector3) → registro
 
-  let missao = TESTE_DO_MAPA; // missão atual (ver missoes.js)
+  let missao = ARCADES[0]; // missão atual (ver missoes.js)
   let progressoDaMissao = 0; // seriemas mortas, carnes pegas, chefes derrotados ou passos
   // Arcade (versão 0.20.58, GDD 8.1): -1 antes da primeira onda; igual a ondas.length = o chefe
   let indiceDaOnda = -1;
@@ -249,10 +242,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     obstaculos: [],
     mobsDoMapa: null,
     chefeEstaLutando: false, // algum chefe está brigando com o jogador (mobs mais calmos)
-    // Ataque do chefe acertou a área (x, z, raio): as árvores ali caem de uma vez (arvores.js)
-    derrubarArvores(x, z, raio, origemX, origemZ) {
-      mapa?.arvoresDoMapa?.derrubarNaArea(x, z, raio, origemX, origemZ);
-    },
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge: golpe de chefe, que joga o personagem longe (combate.js)
@@ -274,9 +263,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   };
 
   // Nada cai no chão (decisão do dono): cada item vai para a coleta na hora e o personagem
-  // mostra o item (um de cada tipo, com a quantidade: "+2 Sucata"). O jogo pausa enquanto isso.
+  // mostra o item (um de cada tipo, com a quantidade: "+2 Carne crua"). O jogo pausa enquanto isso.
   function entregarItens(tipos) {
-    for (const tipo of tipos) if (missao.tipo === 'coleta' && tipo === missao.item) avancarMissao();
     const quantidades = {};
     for (const tipo of tipos) quantidades[tipo] = (quantidades[tipo] || 0) + 1;
     for (const [tipo, quantidade] of Object.entries(quantidades)) {
@@ -303,31 +291,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       };
       // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça e a carne vai
       // direto para a coleta (sem a animação de mostrar, para não parar a luta).
-      // A caçada conta só os mobs do tipo pedido (idDaMiniatura da missão: 'seriema'...)
       mob.aoMorrer = (mobQueMorreu, itens) => {
         registrarAcaoDoTutorial('derrotarMob');
         nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
-        for (const tipo of itens) {
-          coleta[tipo] = (coleta[tipo] || 0) + 1;
-          if (missao.tipo === 'coleta' && tipo === missao.item) avancarMissao();
-        }
-        if (missao.tipo === 'cacada' && mob.idDoTipo === missao.idDaMiniatura) avancarMissao();
+        for (const tipo of itens) coleta[tipo] = (coleta[tipo] || 0) + 1;
         if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
       };
     }
-    // Pontos de coleta: o material vai direto para a coleta (com a animação de mostrar)
-    for (const ponto of novoMapa.pontosDeColeta.pontos) {
-      ponto.aoSoltarMaterial = (tipos) => { registrarAcaoDoTutorial('coletar'); entregarItens(tipos); };
-    }
-    // Árvore derrubada: tremidinha e, se o jogador estava escalando ela, ele cai
-    if (novoMapa.arvoresDoMapa) {
-      novoMapa.arvoresDoMapa.aoDerrubar = (arvore) => {
-        tremerCamera(0.12);
-        const posicao = jogador.modelo.position;
-        if (Math.abs(posicao.x - arvore.x) < 1.1 && Math.abs(posicao.z - arvore.z) < 1.1) largarDaParede(jogador, combate);
-      };
-    }
-    // Chefes do mapa (o do bioma e o gigante do mob): sangue e aviso de vitória
+    // Chefes do mapa (Capelobo e Mula): sangue e aviso de vitória
     for (const chefe of Object.values(novoMapa.chefes || {})) {
       chefe.aoLevarGolpe = (dano) => {
         mostrarNumeroDeDano(chefe, chefe.alturaDoNumero, dano);
@@ -364,33 +335,25 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     limparRastrosDaArma(rastrosDaArma);
     mostraDeItem.parar(jogador);
     mapa.reiniciar?.();
-    mapa.pontosDeColeta.reiniciar();
     // Arcade: os mobs do mapa somem; eles voltam aos poucos, nas ondas
     if (missao.tipo === 'arcade') mapa.mobsDoMapa.guardarTodos();
 
     contextoDosInimigos.limiteDoMapa = mapa.limite;
     contextoDosInimigos.obstaculos = mapa.obstaculos;
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
-    // Quais chefes aparecem (versão 0.20.2, decisão do dono; exploração na 0.20.10):
-    // - missão de chefe: só o dela (idDoChefe: o do bioma ou um gigante);
-    // - exploração: todos os chefes do mapa (o do bioma e o gigante, cada um no seu lugar);
-    // - teste do mapa do editor: o chefe do bioma;
-    // - outras missões: nenhum. Os que não aparecem ficam escondidos e parados.
+    // Chefes: nenhum no começo. No arcade, o da fase entra depois da última onda
+    // (chamarChefeDoArcade); os outros ficam escondidos e parados.
     const chefesDoMapa = mapa.chefes || {};
-    // - arcade: nenhum no começo; o da fase entra depois da última onda (chamarChefeDoArcade).
     chefeDoArcade = missao.tipo === 'arcade' ? chefesDoMapa[missao.idDoChefe] || null : null;
-    if (missao.tipo === 'chefe') chefesAtivos = chefesDoMapa[missao.idDoChefe] ? [chefesDoMapa[missao.idDoChefe]] : [];
-    else if (missao.tipo === 'exploracao') chefesAtivos = Object.values(chefesDoMapa);
-    else if (missao.id === 'testeDoMapa' && mapa.chefe) chefesAtivos = [mapa.chefe];
-    else chefesAtivos = [];
-    for (const chefe of Object.values(chefesDoMapa)) chefe.modelo.visible = chefesAtivos.includes(chefe);
-    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...mapa.pontosDeColeta.pontos, ...(mapa.arvoresDoMapa?.arvores || [])];
+    chefesAtivos = [];
+    for (const chefe of Object.values(chefesDoMapa)) chefe.modelo.visible = false;
+    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
     alvosDosGolpes.push(...chefesAtivos);
     // Corpos no chão (só dos chefes desde a versão 0.20.63): batendo neles saem os itens
     const corpos = chefesAtivos.map((chefe) => chefe.corpo);
     alvosDosGolpes.push(...corpos);
     alvosPrincipaisDaMira = [...mapa.mobsDoMapa.mobs, ...chefesAtivos];
-    alvosSecundariosDaMira = [...mapa.bonecos, ...mapa.pontosDeColeta.pontos, ...corpos];
+    alvosSecundariosDaMira = [...mapa.bonecos, ...corpos];
     // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some.
     // Fora por enquanto (versão 0.20.16, decisão do dono): o lugar dele é do contador do combo.
     if (MOSTRAR_MINIMAPA) minimapa.prepararTerreno(mapa.terreno || null, idDoMapa);
@@ -398,7 +361,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     lugarTemMapa = Boolean(mapa.terreno);
     estadoDoMinimapa.missao = missao;
     estadoDoMinimapa.mobs = mapa.mobsDoMapa.mobs;
-    estadoDoMinimapa.pontosDeColeta = mapa.pontosDeColeta.pontos;
     estadoDoMinimapa.chefes = chefesAtivos;
     estadoDoMinimapa.corpos = corpos;
     estadoDoMinimapa.escada = mapa.escada || null;
@@ -503,9 +465,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
 
   // Objetivo da missão (ex.: "Seriemas 1/3") no canto esquerdo: sempre na tela, meio transparente
-  // (versão 0.20.38); quando muda, acende um instante (animação do CSS). Escondido no treino e na exploração.
+  // (versão 0.20.38); quando muda, acende um instante (animação do CSS). 
   function mostrarObjetivo() {
-    objetivoDaMissao.hidden = naoTemObjetivo(missao); // treino e exploração: sem objetivo
+    objetivoDaMissao.hidden = false;
     const cumprida = progressoDaMissao >= missao.quantidade;
     objetivoDaMissao.textContent = (cumprida ? '✓ ' : '') + escreverObjetivo();
     objetivoDaMissao.classList.toggle('cumprida', cumprida);
@@ -630,8 +592,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0) <= alcance;
   }
 
-  // Ponto de coleta (tem material) ou corpo de inimigo: a mira vai só na metade da distância
-  const ehItemOuCorpo = (alvo) => Boolean(alvo.ehCorpo || alvo.regras?.material);
+  // Corpo de inimigo: a mira vai só na metade da distância
+  const ehItemOuCorpo = (alvo) => Boolean(alvo.ehCorpo);
 
   // O mais perto da lista que está no alcance (ou null)
   function acharAlvoMaisPerto(alvos) {
@@ -650,8 +612,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   // A cada quadro: mantém o alvo enquanto ele estiver a até 5 m; senão procura outro a até 3,5 m
-  // (pontos de coleta e corpos: 2,5 m e 1,75 m).
-  // Um mob ou chefe chegando perto tira a mira de um boneco, ponto de coleta ou corpo.
+  // (corpos: 2,5 m e 1,75 m).
+  // Um mob ou chefe chegando perto tira a mira de um corpo.
   function atualizarMiraAutomatica() {
     const alvoAtual = combate.alvoDaMira;
     const alvoAtualEhPrincipal = alvoAtual && alvosPrincipaisDaMira.includes(alvoAtual);
@@ -685,7 +647,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // Mais um passo do objetivo. Ao completar: grava no save e começa a contagem.
   // mostrarAviso: false quando já há outro aviso na tela (ex.: "CAPELOBO DERROTADO!")
   function avancarMissao(mostrarAviso = true) {
-    if (tempoDesmaiado >= 0 || naoTemObjetivo(missao) || progressoDaMissao >= missao.quantidade) return;
+    if (tempoDesmaiado >= 0 || progressoDaMissao >= missao.quantidade) return;
     progressoDaMissao += 1;
     mostrarObjetivo();
     if (progressoDaMissao < missao.quantidade) return;
@@ -716,10 +678,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   // ---------- Itens (GDD 10.2) ----------
 
   // Começo da missão: liga os efeitos dos itens consumidos no HUB e mostra os ícones.
-  // O treino não usa os efeitos (ficam guardados para a próxima missão de verdade).
   function ligarEfeitosDaMissao() {
-    const usaOsEfeitos = missao.tipo !== 'treino'; // a comida fica para a próxima
-    const idsDosItens = usaOsEfeitos ? usarEfeitosDaProximaMissao() : [];
+    const idsDosItens = usarEfeitosDaProximaMissao();
     const efeitos = somarEfeitos(idsDosItens);
     ligarEfeitosDosItens(combate, efeitos);
     iconeDoEfeitoDeVelocidade.hidden = efeitos.velocidade <= 0;
@@ -757,15 +717,12 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   // Tutoriais da missão (save novo; tutoriais.js): desde a versão 0.20.36 (decisão do dono)
-  // em ordem fixa (andar, escalar, combate, coleta, corpos), cada um logo depois do anterior.
-  // Não aparecem no teste do mapa do editor.
-  // Versão 0.20.51: "Começar uma missão" só nas missões com objetivo (não na exploração); com o
-  // objetivo cumprido, só "Terminar uma missão"
-  const podeMostrarTutorialDaMissao = (idDoTutorial) => idDoTutorial !== 'comecoDaMissao' || missao.tipo !== 'exploracao';
+  // em ordem fixa (andar, escalar, combate, corpos), cada um logo depois do anterior.
+  // Versão 0.20.51: com o objetivo cumprido, só "Terminar uma missão"
   function verificarTutoriaisDaMissao() {
-    if (missao.tipo === 'treino' || tempoDesmaiado >= 0) return;
+    if (tempoDesmaiado >= 0) return;
     if (tempoDaContagemDoFim > 0) tentarMostrarProximoTutorial(TUTORIAIS_DO_FIM_DA_MISSAO);
-    else tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO, podeMostrarTutorialDaMissao);
+    else tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO);
   }
 
   function atualizarHud(segundosDoQuadro = 0) {
@@ -969,21 +926,14 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   }
 
   const tela = {
-    // O mapa mudou (editor de mapa): na próxima entrada ele é montado de novo
-    esquecerMapa(idDoMapa) {
-      if (mapasCriados[idDoMapa] && mapasCriados[idDoMapa] === mapa) mapa = null;
-      delete mapasCriados[idDoMapa];
-    },
     cena: null, // trocada a cada entrada, conforme o mapa
     camera,
     usaJoystick: true,
 
-    // parametros.missao: a missão escolhida (ver missoes.js); sem missão = treino
+    // parametros.missao: a missão escolhida (ver missoes.js); sem missão = a primeira fase do Arcade
     entrar(parametros = {}) {
       estaAtiva = true;
-      missao = parametros.missao || TESTE_DO_MAPA;
-      // Testando um mapa do editor: o botão volta para o editor
-      botaoConfirmarVoltar.textContent = missao.id === 'testeDoMapa' ? 'Voltar ao editor' : 'Voltar ao HUB';
+      missao = parametros.missao || ARCADES[0];
       progressoDaMissao = 0;
       andarDoLabirinto = 1;
       tempoDaDescida = -1;
@@ -1013,18 +963,16 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mostrarObjetivo();
       nomeNaMissao.textContent = obterSaveAtual()?.nome || '';
       esconderPopupDeAcao();
-      // A harpia traz o personagem (menos no teste do editor, para testar rápido)
-      if (missao.id !== 'testeDoMapa') {
-        tocadorDeCutscene.tocar(criarCenaDaHarpiaTrazendo({
-          harpia: harpiaDaMissao,
-          jogador,
-          cena: mapa.cena,
-          pontoDeChegada: jogador.modelo.position.clone(),
-          anguloNoFim: anguloDaChegada,
-          direcaoDeOndeVem: DIRECAO_DA_CHEGADA_DA_HARPIA,
-          aoTerminar: () => {},
-        }));
-      }
+      // A harpia traz o personagem
+      tocadorDeCutscene.tocar(criarCenaDaHarpiaTrazendo({
+        harpia: harpiaDaMissao,
+        jogador,
+        cena: mapa.cena,
+        pontoDeChegada: jogador.modelo.position.clone(),
+        anguloNoFim: anguloDaChegada,
+        direcaoDeOndeVem: DIRECAO_DA_CHEGADA_DA_HARPIA,
+        aoTerminar: () => {},
+      }));
       pularCameraParaOEnquadramento();
       clarearTela(); // a cutscene de entrada escureceu a tela no HUB
       hud.hidden = false;
@@ -1120,12 +1068,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // ex.: teto da caverna some
-      mapa.arvoresDoMapa?.atualizar(segundosDesdeUltimoQuadro, camera); // balanço e queda das árvores
       // Brigando com o chefe, os mobs ficam mais calmos (mobs.js)
       contextoDosInimigos.chefeEstaLutando = chefesAtivos.some((chefe) => chefe.estaLutando());
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       for (const chefe of chefesAtivos) chefe.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
-      mapa.pontosDeColeta.atualizar(segundosDesdeUltimoQuadro);
 
       // Armadilhas: ferem quem estiver em cima quando os espinhos sobem 
       for (const armadilha of mapa.armadilhas) {

@@ -8,33 +8,18 @@
 
 export const LIMITE_DE_INGREDIENTES = 3; // pedaços no espeto (decisão do dono)
 
-// Nomes de todos os itens do inventário (decisão do dono: nomes genéricos pelo efeito).
-// Os ids continuam os antigos, para os saves não mudarem.
+// Nomes de todos os itens do inventário. Desde a versão 0.20.65 (decisão do dono) só existe a
+// carne crua: os materiais de coleta, os ingredientes do Cerrado e da Caatinga e as partes dos
+// chefes saíram (os chefes também soltam carne; save.js tira os itens antigos do inventário).
 export const NOMES_DOS_ITENS = {
   carne: 'Carne crua', // era "Carne de vida" (versão 0.20.2, decisão do dono)
-  fungoDeArvore: 'Cogumelo', // era "Cogumelo de força" (sem efeito de dano desde a 0.20.63; +20 de vida)
-  ervaMedicinal: 'Erva de agilidade',
-  sucataDeLatao: 'Sucata',
-  garraDoCapelobo: 'Garra do Capelobo',
-  // Caatinga (★2, versão 0.20.0)
-  espinhoDeMandacaru: 'Espinho de mandacaru',
-  pimentaDeCheiro: 'Pimenta-de-cheiro',
-  engrenagem: 'Engrenagem de moinho',
-  ferraduraEmBrasa: 'Ferradura em brasa', // parte da Mula-sem-cabeça (versão 0.20.1)
-  // Chefes gigantes (versão 0.20.6): viram armas e armaduras no futuro
-  penaDeSeriemaGigante: 'Pena gigante',
-  presaDeCachorroGigante: 'Presa gigante',
 };
 
-// Ingredientes: o id é o mesmo do material no inventário.
-// efeito.tipo: 'vida' (vida máxima a mais) ou 'velocidade' (bônus: 0.25 = +25%)
+// Ingredientes: o id é o mesmo do item no inventário.
+// efeito.tipo: 'vida' (vida máxima a mais) ou 'velocidade' (bônus: 0.25 = +25%; nenhum
+// ingrediente dá velocidade desde a versão 0.20.65)
 export const INGREDIENTES = {
   carne: { nome: NOMES_DOS_ITENS.carne, icone: '🍖', efeito: { tipo: 'vida', valor: 20 }, descricao: '+20 de vida máxima' },
-  fungoDeArvore: { nome: NOMES_DOS_ITENS.fungoDeArvore, icone: '🍄', efeito: { tipo: 'vida', valor: 20 }, descricao: '+20 de vida máxima' },
-  ervaMedicinal: { nome: NOMES_DOS_ITENS.ervaMedicinal, icone: '🌿', efeito: { tipo: 'velocidade', valor: 0.2 }, descricao: '+20% de velocidade' },
-  // Caatinga: um pouco mais fortes que os do Cerrado [PROPOSTA]
-  espinhoDeMandacaru: { nome: NOMES_DOS_ITENS.espinhoDeMandacaru, icone: '🌵', efeito: { tipo: 'vida', valor: 25 }, descricao: '+25 de vida máxima' },
-  pimentaDeCheiro: { nome: NOMES_DOS_ITENS.pimentaDeCheiro, icone: '🌶️', efeito: { tipo: 'velocidade', valor: 0.25 }, descricao: '+25% de velocidade' },
 };
 
 // Ícone de cada tipo de efeito (barra de efeitos no HUB e HUD da missão)

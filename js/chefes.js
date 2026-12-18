@@ -966,12 +966,13 @@ function estadoDerrotado(chefe, contexto) {
   }
 }
 
-// Partes que ficam [PROPOSTA]: 1 garra sempre e outra com 50% (o pelo saiu do jogo, decisão do
-// dono), mais 1 garra por parte quebrada na luta (ficam no corpo, para não pausar a luta)
+// O que fica no corpo [PROPOSTA]: 1 carne crua sempre e outra com 50%, mais 1 por parte quebrada
+// na luta. Desde a versão 0.20.65 (decisão do dono) a carne crua é o único item do jogo (antes
+// eram garras do Capelobo).
 function sortearPartesDoCapelobo(partesQuebradas) {
-  const partes = ['garraDoCapelobo'];
-  if (Math.random() < 0.5) partes.push('garraDoCapelobo');
-  for (let i = 0; i < partesQuebradas * GARRAS_POR_PARTE_QUEBRADA; i++) partes.push('garraDoCapelobo');
+  const partes = ['carne'];
+  if (Math.random() < 0.5) partes.push('carne');
+  for (let i = 0; i < partesQuebradas * GARRAS_POR_PARTE_QUEBRADA; i++) partes.push('carne');
   return partes;
 }
 

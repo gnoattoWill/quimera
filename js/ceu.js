@@ -139,11 +139,6 @@ function pintarCeuDoAmanhecer(contexto, cores) {
   pintarSerra(contexto, sorteio, cores.serraDePerto, 4, 12, 90, 220);
 }
 
-// ---------- Caatinga (sertão de latão): cores do degradê de dia ----------
-
-export const COR_DO_HORIZONTE_DA_CAATINGA = 0xe0b888; // também é a cor da neblina
-const COR_DO_ALTO_DA_CAATINGA = 0x5a8ab8;
-
 // ---------- Entardecer e noite (ciclo do dia nos mapas) ----------
 // O cicloDoDia.js leva o fundo e a neblina para estas cores (servem para todos os biomas).
 
@@ -203,8 +198,8 @@ export function adicionarCeuDoAmanhecer(cena) {
 const ANGULO_DO_COMECO_DO_DEGRADE = -28;
 const ANGULO_DO_FIM_DO_DEGRADE = -4;
 const CORES_DO_DIA_DOS_CEUS = {
-  cerrado: { alto: COR_DO_ALTO_DO_CERRADO, horizonte: COR_DO_HORIZONTE_DO_CERRADO },
-  caatinga: { alto: COR_DO_ALTO_DA_CAATINGA, horizonte: COR_DO_HORIZONTE_DA_CAATINGA },
+  // Visual neutro (versão 0.20.65): o mesmo céu de fumaça que era o do Cerrado
+  neutro: { alto: COR_DO_ALTO_DO_CERRADO, horizonte: COR_DO_HORIZONTE_DO_CERRADO },
 };
 
 const CODIGO_DOS_VERTICES_DO_DEGRADE = `
@@ -228,7 +223,7 @@ const CODIGO_DOS_PIXELS_DO_DEGRADE = `
 // Põe o céu de cores na cena. O fundo vira a cor do alto do bioma; a cada quadro o degradê lê o
 // fundo e a neblina da cena (que o ciclo do dia muda), sem criar nada novo.
 export function adicionarCeuDeCores(cena, nomeDoCeu) {
-  const cores = CORES_DO_DIA_DOS_CEUS[nomeDoCeu] || CORES_DO_DIA_DOS_CEUS.cerrado;
+  const cores = CORES_DO_DIA_DOS_CEUS[nomeDoCeu] || CORES_DO_DIA_DOS_CEUS.neutro;
   cena.background = new THREE.Color(cores.alto);
   const corDoHorizontePadrao = new THREE.Color(cores.horizonte);
   const uniformes = {
