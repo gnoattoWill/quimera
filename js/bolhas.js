@@ -6,7 +6,8 @@
 // Versão 0.20.66 (decisão do dono): maiores, andando em zigue-zague, e um golpe do jogador estoura
 // a bolha (cada uma é um alvo dos golpes: lista "alvos", com a mesma forma dos mobs).
 // Versão 0.20.68 (decisão do dono): de volta ao 3D (era billboard na 0.20.66 e 0.20.67) e bem
-// mais devagar. Modelo segundo o MODELAGEM.md: bola facetada em anéis (nada de primitiva pronta),
+// mais devagar. Versão 0.20.69: o jogador com o sapo na mão também solta bolhas (as "do jogador",
+// rápidas, que vão atrás dos inimigos). Modelo segundo o MODELAGEM.md: bola facetada em anéis (nada de primitiva pronta),
 // azul-clara, com um brilho-folha branco e contorno.
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES } from './personagem.js';
@@ -24,6 +25,12 @@ const TEMPO_PARA_SUBIR = 0.35; // segundos da boca até a altura de flutuar
 const DURACAO_DO_ESTOURO = 0.15;
 const ALCANCE_NO_JOGADOR = 0.3; // além do raio da bolha
 const DEGRAU_QUE_ESTOURA = 0.6; // metros: o chão subindo mais que isso é uma parede
+// Bolhas soltas pelo jogador com o sapo na mão (versão 0.20.69): rápidas, viram forte atrás do
+// inimigo mais perto e não machucam o jogador
+const VELOCIDADE_DA_BOLHA_DO_JOGADOR = 4.5; // m/s
+const VIRADA_DA_BOLHA_DO_JOGADOR = 3.5; // radianos por segundo
+const TEMPO_DE_VIDA_DA_BOLHA_DO_JOGADOR = 4; // segundos
+const ALCANCE_DA_MIRA_DA_BOLHA_DO_JOGADOR = 12; // metros: inimigo mais longe que isso não puxa a bolha
 
 const COR_DA_BOLHA = 0x9ad8ea;
 const COR_DO_BRILHO = 0xffffff;
@@ -56,6 +63,8 @@ export function criarBolhasDoSapo(quantidade, opcoes = {}) {
       malha, ativa: false, estourando: 0, tempo: 0, x: 0, z: 0, chao: 0, direcaoX: 0, direcaoZ: 1,
       caminhoX: 0, caminhoZ: 0, // o ponto do meio do zigue-zague (a bolha anda dos lados dele)
       ladoDoZigue: 1, // 1 ou -1: as bolhas do leque não ziguezagueiam todas juntas
+      doJogador: false, // solta pelo jogador (versão 0.20.69): vai atrás dos inimigos
+      danoDoJogador: 0,
     };
     // Alvo dos golpes (mesma forma dos mobs, para o combate): o golpe estoura a bolha. Sem
     // "modelo": a altura do golpe é a do chão embaixo dela (pega com o jogador no chão).
@@ -74,6 +83,76 @@ export function criarBolhasDoSapo(quantidade, opcoes = {}) {
     bolha.alvo.podeSerAcertado = false;
   }
 
+  // Bolha do jogador: reta e rápida, virando forte para o inimigo mais perto; estoura no primeiro
+  // inimigo que encostar (tirando o dano dela), numa parede ou no fim do tempo
+  function moverBolhaDoJogador(bolha, segundos, contexto) {
+    const malha = bolha.malha;
+    let alvoDaBolha = null;
+    let menorDistancia = ALCANCE_DA_MIRA_DA_BOLHA_DO_JOGADOR;
+    for (const inimigo of contexto.inimigos || []) {
+      if (inimigo.podeSerAcertado === false) continue;
+      const distancia = Math.hypot(inimigo.x - bolha.x, inimigo.z - bolha.z);
+      if (distancia < menorDistancia) {
+        menorDistancia = distancia;
+        alvoDaBolha = inimigo;
+      }
+    }
+    if (alvoDaBolha) {
+      const anguloAtual = Math.atan2(bolha.direcaoX, bolha.direcaoZ);
+      const anguloDoAlvo = Math.atan2(alvoDaBolha.x - bolha.x, alvoDaBolha.z - bolha.z);
+      const diferenca = Math.atan2(Math.sin(anguloDoAlvo - anguloAtual), Math.cos(anguloDoAlvo - anguloAtual));
+      const virada = Math.max(-VIRADA_DA_BOLHA_DO_JOGADOR * segundos, Math.min(VIRADA_DA_BOLHA_DO_JOGADOR * segundos, diferenca));
+      bolha.direcaoX = Math.sin(anguloAtual + virada);
+      bolha.direcaoZ = Math.cos(anguloAtual + virada);
+    }
+    bolha.x += bolha.direcaoX * VELOCIDADE_DA_BOLHA_DO_JOGADOR * segundos;
+    bolha.z += bolha.direcaoZ * VELOCIDADE_DA_BOLHA_DO_JOGADOR * segundos;
+    const chaoAqui = obterAlturaDoChao(bolha.x, bolha.z, bolha.chao + 1);
+    if (chaoAqui > bolha.chao + DEGRAU_QUE_ESTOURA || bolha.tempo >= TEMPO_DE_VIDA_DA_BOLHA_DO_JOGADOR) {
+      estourar(bolha);
+      return;
+    }
+    bolha.chao += (chaoAqui - bolha.chao) * (1 - Math.exp(-6 * segundos));
+    const subida = Math.min(1, bolha.tempo / TEMPO_PARA_SUBIR);
+    const altura = bolha.chao + 0.5 + Math.sin(bolha.tempo * 8) * 0.05;
+    malha.position.set(bolha.x, altura, bolha.z);
+    malha.scale.setScalar(0.4 + 0.6 * subida);
+    for (const inimigo of contexto.inimigos || []) {
+      if (inimigo.podeSerAcertado === false) continue;
+      if (Math.hypot(inimigo.x - bolha.x, inimigo.z - bolha.z) > RAIO_DA_BOLHA + (inimigo.raio || 0)) continue;
+      if (inimigo.modelo && Math.abs(inimigo.modelo.position.y - bolha.chao) > 1.5) continue;
+      inimigo.receberGolpe(bolha.danoDoJogador, bolha.direcaoX, bolha.direcaoZ, 0);
+      contexto.tremerCamera?.(0.06);
+      estourar(bolha);
+      return;
+    }
+  }
+
+  function soltarBolha(x, y, z, direcaoX, direcaoZ, doJogador, dano) {
+    const bolha = bolhas.find((candidata) => !candidata.ativa);
+    if (!bolha) return;
+    bolha.ativa = true;
+    bolha.doJogador = doJogador;
+    bolha.danoDoJogador = dano;
+    bolha.estourando = 0;
+    bolha.tempo = 0;
+    bolha.x = x;
+    bolha.z = z;
+    bolha.caminhoX = x;
+    bolha.caminhoZ = z;
+    bolha.chao = y;
+    bolha.direcaoX = direcaoX;
+    bolha.direcaoZ = direcaoZ;
+    bolha.ladoDoZigue = ladoDaProxima;
+    ladoDaProxima = -ladoDaProxima;
+    bolha.malha.visible = true;
+    bolha.malha.scale.setScalar(0.4);
+    bolha.malha.position.set(x, y + 0.35, z);
+    bolha.alvo.x = x;
+    bolha.alvo.z = z;
+    bolha.alvo.podeSerAcertado = !doJogador; // a do jogador não é alvo dos golpes
+  }
+
   return {
     quantidade,
     malhas: bolhas.map((bolha) => bolha.malha),
@@ -81,26 +160,11 @@ export function criarBolhasDoSapo(quantidade, opcoes = {}) {
 
     // Solta uma bolha livre da boca (x, y, z: y é o chão embaixo do sapo), indo na direção dada
     soltar(x, y, z, direcaoX, direcaoZ) {
-      const bolha = bolhas.find((candidata) => !candidata.ativa);
-      if (!bolha) return;
-      bolha.ativa = true;
-      bolha.estourando = 0;
-      bolha.tempo = 0;
-      bolha.x = x;
-      bolha.z = z;
-      bolha.caminhoX = x;
-      bolha.caminhoZ = z;
-      bolha.chao = y;
-      bolha.direcaoX = direcaoX;
-      bolha.direcaoZ = direcaoZ;
-      bolha.ladoDoZigue = ladoDaProxima;
-      ladoDaProxima = -ladoDaProxima;
-      bolha.malha.visible = true;
-      bolha.malha.scale.setScalar(0.4);
-      bolha.malha.position.set(x, y + 0.35, z);
-      bolha.alvo.x = x;
-      bolha.alvo.z = z;
-      bolha.alvo.podeSerAcertado = true;
+      soltarBolha(x, y, z, direcaoX, direcaoZ, false, 0);
+    },
+    // O jogador, com o sapo na mão, solta uma bolha (versão 0.20.69): y é a altura do sapo
+    soltarDoJogador(x, y, z, direcaoX, direcaoZ, dano) {
+      soltarBolha(x, y, z, direcaoX, direcaoZ, true, dano);
     },
 
     // contexto (o mesmo dos mobs): posicaoDoJogador e ferirJogador. dano: o de cada bolha.
@@ -120,6 +184,10 @@ export function criarBolhasDoSapo(quantidade, opcoes = {}) {
           continue;
         }
         bolha.tempo += segundos;
+        if (bolha.doJogador) {
+          moverBolhaDoJogador(bolha, segundos, contexto);
+          continue;
+        }
         // O meio do caminho vira aos poucos para o jogador
         const anguloAtual = Math.atan2(bolha.direcaoX, bolha.direcaoZ);
         const anguloDoJogador = Math.atan2(jogador.x - bolha.caminhoX, jogador.z - bolha.caminhoZ);

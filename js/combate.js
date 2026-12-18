@@ -25,6 +25,8 @@
 //   0.20.46; antes caía bem devagar atacando). Acertando um inimigo que está no ar, ele quica
 //   e fica no alto, e o jogador no ar quica junto. Deslizar para
 //   baixo: mergulho reto com pancada em área ao pousar (atordoa, mas não tira vida: 0.20.63).
+// - Mergulho em cima de um mob (versão 0.20.69, decisão do dono): PEGA o mob e os toques de ataque
+//   passam a usar o ataque dele (mobPego.js).
 // - Vida (versão 0.20.64, decisão do dono: de volta em barra, mais equilibrada; na 0.20.63 era
 //   em pontos): 100 de vida, mais a da comida (laranja na barra, gasta primeiro). A missão começa
 //   com tudo cheio. Um mob tira ~10 por ataque (~10 acertos para desmaiar); um chefe, ~10 a 20.
@@ -37,9 +39,14 @@ import {
   TIPOS_DE_ARMA, calcularDanoAtual, obterListaDeCombos, acharPassoDoCombo,
 } from './armas.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda } from './terreno.js';
+import { pegarMobNoMergulho, usarMobPego, soltarMobPego, medirMultiplicadorDoMobPego } from './mobPego.js';
 
 // ===== Valores para ajustar testando =====
-export const VIDA_MAXIMA_DO_JOGADOR = 100; // sem itens (as comidas de vida aumentam)
+// Versão 0.20.69 (decisão do dono): números de vida e dano ÷ 10. A vida do jogador cai de 100 para
+// 10, o Espadão de 70 para 7. As fichas dos mobs e chefes continuam escritas na escala antiga: o
+// dano que chega no jogador é dividido aqui por FATOR_DOS_NUMEROS (arredondado, no mínimo 1).
+export const VIDA_MAXIMA_DO_JOGADOR = 10; // sem itens (as comidas de vida aumentam)
+const FATOR_DOS_NUMEROS = 10;
 // A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
 const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================
@@ -128,6 +135,8 @@ export function criarEstadoDeCombate() {
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     // Bônus dos itens consumidos no HUB, valem a missão toda (0.25 = +25%)
     bonusDosItens: { velocidade: 0 },
+    mobPego: null, // mob pego no mergulho (mobPego.js, versão 0.20.69)
+    inimigos: [], // mobs e chefes (a tela coloca): para onde vai o ataque do mob pego
   };
 }
 
@@ -162,14 +171,16 @@ export function equiparArmasNoCombate(combate, armasEquipadas) {
 }
 
 // Toque rápido = F (GDD 5.2)
+// Com um mob na mão (versão 0.20.69), o toque usa o ataque dele (mobPego.js)
 export function tentarAtacar(combate, jogador) {
+  if (combate.mobPego && usarMobPego(combate, jogador)) return;
   receberEntradaDoCombo(combate, jogador, 'F');
 }
 
 // Deslizar para baixo e logo para cima, no chão = lançador (L). Devolve true se valeu
 // (no ar não vale: a tela não faz nada, como o pulo no ar).
 export function tentarLancador(combate, jogador) {
-  if (!combate.estaEmModoDeAtaque || combate.empurrao || combate.tempoAtordoado > 0) return false;
+  if (!combate.estaEmModoDeAtaque || combate.empurrao || combate.tempoAtordoado > 0 || combate.mobPego) return false;
   if (estaNoArNoCombate(combate, jogador.modelo.position)) return false;
   // Vem logo depois de um toque (versão 0.20.53): corta o golpe que o toque começou, para o
   // lançador sair na hora em vez de esperar o fim dele
@@ -200,7 +211,7 @@ function interromperCombo(combate) {
 // Deslizar para baixo no ar: mergulho (ataque aéreo). Devolve true se mergulhou.
 export function tentarMergulho(combate, jogador) {
   if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.ataqueAereo || combate.tempoAtordoado > 0) return false;
-  if (!estaNoAr(jogador.modelo.position)) return false;
+  if (combate.mobPego || !estaNoAr(jogador.modelo.position)) return false; // com um mob na mão não mergulha
   interromperCombo(combate); // o mergulho corta o golpe e o combo
   atacarNoAr(combate, jogador);
   return true;
@@ -286,6 +297,7 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 // atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
+  dano = Math.max(1, Math.round(dano / FATOR_DOS_NUMEROS)); // escala antiga → nova (versão 0.20.69)
   combate.vida = Math.max(0, combate.vida - dano);
   combate.vidaDaComida = Math.max(0, combate.vidaDaComida - dano); // a comida é gasta primeiro
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
@@ -311,6 +323,7 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
     combate.tempoDaCambalhotaParaTras = 0;
   }
   interromperCombo(combate);
+  soltarMobPego(combate, jogador); // apanhou: solta o mob que estava na mão (versão 0.20.69)
   if (atordoa) {
     // Conta depois do voo do lançamento; enquanto isso não leva outro golpe
     combate.tempoAtordoado = (forca > 0 ? DURACAO_DO_LANCAMENTO_PELO_CHEFE * raizDaForca : 0) + DURACAO_DO_ATORDOAMENTO_DO_JOGADOR;
@@ -546,7 +559,10 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
   combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremor });
   if (atingidos.length === 0) return;
+  // Versão 0.20.69 (decisão do dono): o mob mais perto é pego (mobPego.js); os outros são empurrados
+  const pego = pegarMobNoMergulho(combate, jogador, atingidos);
   for (const alvo of atingidos) {
+    if (alvo === pego) continue;
     // Empurra cada um para longe de onde caiu (dano 0: o mergulho não tira vida, versão 0.20.63)
     // Não atordoa mais (versão 0.20.66, decisão do dono)
     aplicarDanoNoAlvo(alvo, 0, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, FORCA_DO_GOLPE_FORTE);
@@ -597,7 +613,8 @@ function acertarOuErrar(combate, jogador, alvos, arma, passo) {
   }
   if (atingidos.length === 0) return false; // golpe no ar: nada a mostrar
 
-  const danoComBuff = Math.round(calcularDanoAtual(arma) * passo.multiplicador);
+  // Seriema na mão (versão 0.20.69): bate mais forte que a arma
+  const danoComBuff = Math.round(calcularDanoAtual(arma) * passo.multiplicador * medirMultiplicadorDoMobPego(combate));
   let lancouAlguem = false;
   let quicouAlguem = false;
   for (const alvo of atingidos) {

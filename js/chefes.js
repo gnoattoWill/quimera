@@ -67,7 +67,7 @@ const PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE = 0.55;
 
 const REGRAS_DO_CAPELOBO = {
   nome: 'Capelobo',
-  vidaMaxima: 1800, // versão 0.20.64: uns 25-30 golpes do Espadão (era 3000 ×2)
+  vidaMaxima: 360, // versão 0.20.69 (decisão do dono): ÷ 10 e × 2 (era 1800): uns 50 golpes do Espadão
   raio: 0.9,
   alturaDoNumero: 3.1, // onde aparecem o dano e o "!"
   velocidadeAndando: 1.2,
@@ -185,9 +185,10 @@ const INTERVALO_DO_BAFO_DA_VIDA_BAIXA = 0.5; // segundos entre uma fumacinha e o
 // ---------- Partes do corpo (partesDoChefe.js) ----------
 // Cada parte quebra uma vez só. O rabo não quebra mais (versão 0.20.21, decisão do dono).
 const REGRAS_DAS_PARTES = {
-  cabeca: { danoParaQuebrar: 260 }, // o anel de latão do focinho cai
-  pataDireita: { danoParaQuebrar: 220 }, // a garra do meio quebra
-  pataEsquerda: { danoParaQuebrar: 220 },
+  // Números ÷ 10 na versão 0.20.69 (eram 260 e 220)
+  cabeca: { danoParaQuebrar: 26 }, // o anel de latão do focinho cai
+  pataDireita: { danoParaQuebrar: 22 }, // a garra do meio quebra
+  pataEsquerda: { danoParaQuebrar: 22 },
 };
 const TREMOR_DA_PARTE_QUEBRANDO = 0.3;
 const GARRAS_POR_PARTE_QUEBRADA = 1; // cada parte quebrada rende +1 garra no fim da luta
@@ -311,7 +312,7 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       chefe.tranco = 0.6 + 0.4 * forca;
       if (dano <= 0) return;
       const protecao = chefe.estado.ehVulneravel ? 1 : regras.proporcaoDoDanoProtegido;
-      const danoReal = Math.round(dano * protecao);
+      const danoReal = Math.max(1, Math.round(dano * protecao));
       chefe.vida -= danoReal;
       atualizarMachucados(chefe, machucados);
       chefe.aoLevarGolpe?.(danoReal, chefe);

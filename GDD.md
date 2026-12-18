@@ -442,6 +442,26 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.4 Pegar o mob no mergulho (versão 0.20.69, decisão do dono)
+- Pedido do dono: "Se o personagem fizer um mergulho em um mob, ele pega o mob e usa o ataque dele". Código em `js/mobPego.js`.
+- **Pegar:** a pancada do mergulho que pega mobs no chão **pega o mais perto deles** (os outros são empurrados como antes). Chefes não são pegos. Ave voando não é pega: primeiro precisa ser derrubada.
+- **Usar:** com o mob na mão, **cada toque de ataque gasta um uso** (o combo normal não sai, exceto com a seriema). O ataque vai na direção do **inimigo mais perto** (até 10 m) ou, sem inimigo, para a frente.
+  - **Tatu (1 uso):** segura a bola **em cima da cabeça** e **joga**. Ela rola rápido (11 m/s), ricocheteia até 3 vezes mirando no inimigo mais perto e acerta cada inimigo que encostar (de novo depois de cada ricochete), **dano 3×** a arma. Depois vira fumaça.
+  - **Sapo saltador (3 usos):** o jogador **monta** nele. Cada toque é um **salto** até o inimigo (até 8 m; sem inimigo, 4 m para a frente); no pouso, pancada em volta (2,2 m) com **dano 2×** e a onda de poeira.
+  - **Sapo de bolhas (3 usos):** segura **na frente do peito**. Cada toque solta **uma bolha** rápida (4,5 m/s) que vira atrás do inimigo mais perto e estoura nele, **dano 2×**. Não machuca o jogador nem pode ser estourada por ele.
+  - **Seriema (3 usos):** segura **pelo pescoço** e bate com ela **como se fosse o Espadão**: cada toque é um golpe do combo normal, com **dano 1,5×**. O Espadão some enquanto isso.
+  - **Gavião (1 uso):** segura **em cima da cabeça** batendo as asas e dá um **rasante**: voa baixo e rápido (até 7 m em 0,45 s) até o inimigo, acertando uma vez cada um no caminho, **dano 3×**.
+- **Depois do último uso, o mob morre** (decisão do dono): vira fumaça, deixa a carne e conta para a onda, como se tivesse sido derrotado.
+- **Soltar:** sem usar por **6 s**, levando um golpe, ou começando a escalar, o jogador **solta** o mob, que cai **atordoado 1,5 s** e volta a lutar.
+- Com um mob na mão não há mergulho nem lançador (deslizar para cima vira só pulo). A arma some da mão enquanto ele está lá.
+
+### 9.0.3 Números ÷ 10 (versão 0.20.69, decisão do dono)
+- **Vida e dano divididos por 10**, arredondados, **mínimo 1** (decisão do dono): o personagem tem **10 de vida**; o Espadão tira **7**; a carne do espeto dá **+2** de vida máxima.
+- As fichas dos mobs e dos chefes continuam na escala antiga: o dano que chega ao jogador é dividido por 10 num lugar só (`FATOR_DOS_NUMEROS`, em `causarDanoNoJogador`, `js/combate.js`). Todo ataque de mob tira **1** (o personagem aguenta 10); os golpes dos chefes tiram **1 ou 2**.
+- **Vida dos mobs × 3** (decisão do dono): 0,6 × 3 ÷ 10 = **0,18 × as regras** (`MULTIPLICADOR_DA_VIDA_DOS_MOBS`): seriema **72**, gavião **58**, sapo saltador **63**, sapo de bolhas **54**, tatu **81** (uns 10 golpes do Espadão).
+- **Vida dos chefes × 2** (decisão do dono): Capelobo **360**, Mula **420** (a ficha ÷ 10 × 2). As partes do corpo quebram com 26/22/22 (Capelobo) e 28/24/24 (Mula).
+- O que está abaixo com números de 100 de vida e 70 de dano ficou como registro.
+
 ### 9.0.2 Mobs mais fracos (versão 0.20.65, decisão do dono)
 - **Vida dos mobs pela metade:** **0,6 × as regras** (`MULTIPLICADOR_DA_VIDA_DOS_MOBS`; era 1,25): seriema **240**, gavião **192**, sapo saltador **210**, sapo de bolhas **180**, tatu **270**. Morrem com **uns 3 golpes** do Espadão.
 - **Dano dos mobs pela metade:** **0,5 × as regras** (`MULTIPLICADOR_DO_DANO_DOS_MOBS`; era 1): bicada da seriema 5, chute 8. O personagem (100 de vida) aguenta **uns 16 a 20 acertos**.

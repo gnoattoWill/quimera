@@ -60,6 +60,7 @@ import {
   tentarPular, tentarMergulho, ligarEfeitosDosItens, medirVidaDeBase,
   equiparArmasNoCombate, tentarLancador,
 } from './combate.js';
+import { atualizarMobPego } from './mobPego.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
 import { criarSangue } from './sangue.js';
 
@@ -233,6 +234,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     obstaculos: [],
     mobsDoMapa: null,
     chefeEstaLutando: false, // algum chefe está brigando com o jogador (mobs mais calmos)
+    inimigos: [], // mobs e chefes: o tatu jogado e as bolhas soltas pelo jogador acertam estes (versão 0.20.69)
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge: golpe de chefe, que joga o personagem longe (combate.js)
@@ -985,7 +987,10 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
           verificarComecoDaEscalada(jogador, combate, controle, segundosDesdeUltimoQuadro);
         }
         animarNoAr(jogador, segundosDesdeUltimoQuadro, Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY)), combate);
+        combate.inimigos = alvosPrincipaisDaMira; // para onde vai o ataque do mob pego (mobPego.js)
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
+        // Mob pego no mergulho (versão 0.20.69): depois do golpe, para a seriema seguir a arma
+        atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
       }
 
@@ -993,6 +998,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // ex.: teto da caverna some
       // Brigando com o chefe, os mobs ficam mais calmos (mobs.js)
       contextoDosInimigos.chefeEstaLutando = chefesAtivos.some((chefe) => chefe.estaLutando());
+      contextoDosInimigos.inimigos = alvosPrincipaisDaMira; // o tatu jogado e as bolhas do jogador acertam estes
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       for (const chefe of chefesAtivos) chefe.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
 

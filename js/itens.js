@@ -19,7 +19,7 @@ export const NOMES_DOS_ITENS = {
 // efeito.tipo: 'vida' (vida máxima a mais) ou 'velocidade' (bônus: 0.25 = +25%; nenhum
 // ingrediente dá velocidade desde a versão 0.20.65)
 export const INGREDIENTES = {
-  carne: { nome: NOMES_DOS_ITENS.carne, icone: '🍖', efeito: { tipo: 'vida', valor: 20 }, descricao: '+20 de vida máxima' },
+  carne: { nome: NOMES_DOS_ITENS.carne, icone: '🍖', efeito: { tipo: 'vida', valor: 2 }, descricao: '+2 de vida máxima' } // +20 até a versão 0.20.68,
 };
 
 // Ícone de cada tipo de efeito (barra de efeitos no HUB e HUD da missão)

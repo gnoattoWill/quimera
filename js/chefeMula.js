@@ -24,7 +24,7 @@ import { aplicarCurvaturaDoMundo } from './curvatura.js';
 const REGRAS_DA_MULA = {
   nome: 'Mula-sem-cabeça',
   ehFeminino: true, // "MULA-SEM-CABEÇA DERROTADA!"
-  vidaMaxima: 2100, // versão 0.20.64: uns 25-30 golpes do Espadão (era 3600 ×2)
+  vidaMaxima: 420, // versão 0.20.69 (decisão do dono): ÷ 10 e × 2 (era 2100): uns 55 golpes do Espadão
   raio: 1.1,
   alturaDoNumero: 3.2,
   velocidadeAndando: 1.4,
@@ -100,9 +100,10 @@ const INTERVALO_DO_DANO_DA_BRASA = 0.6;
 // Partes: cabeça (a coleira de latão cai) e patas da frente (a ferradura cai). O rabo não quebra
 // mais (versão 0.20.21, decisão do dono).
 const REGRAS_DAS_PARTES = {
-  cabeca: { danoParaQuebrar: 280 },
-  pataDireita: { danoParaQuebrar: 240 },
-  pataEsquerda: { danoParaQuebrar: 240 },
+  // Números ÷ 10 na versão 0.20.69 (eram 280 e 240)
+  cabeca: { danoParaQuebrar: 28 },
+  pataDireita: { danoParaQuebrar: 24 },
+  pataEsquerda: { danoParaQuebrar: 24 },
 };
 const FERRADURAS_POR_PARTE_QUEBRADA = 1;
 
