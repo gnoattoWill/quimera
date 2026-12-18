@@ -1,7 +1,6 @@
 // Tela de missão: o jogador escolhe uma missão no Quadro de missões (missoes.js) e luta num mapa.
 // Mapas (versão 0.20.65: os mapas grandes do Cerrado e da Caatinga saíram):
-// - 'arena' (mapaDaArena.js): as fases do Arcade;
-// - 'labirinto' (labirinto.js): um andar novo a cada escada.
+// - 'arena' (mapaDaArena.js): as fases do Arcade (o Labirinto saiu na versão 0.20.67).
 // O que é pego (carne) vai para o inventário ao voltar ao HUB.
 // Fim da missão (etapa 12, GDD 8 e 9.4):
 // - objetivo cumprido (fase do Arcade vencida): a missão fica marcada como completa no save,
@@ -24,7 +23,6 @@
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarArena } from './mapaDaArena.js';
-import { criarAndarDoLabirinto, descartarAndarDoLabirinto, ID_DO_LABIRINTO, DISTANCIA_PARA_DESCER } from './labirinto.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { NOMES_DOS_ITENS } from './itens.js';
 import { criarMostraDeItem, criarModeloDoItemParaMostrar } from './mostrarItem.js';
@@ -40,7 +38,7 @@ import { criarTocadorDeCutscene, criarCenaDaHarpiaTrazendo } from './cutscenes.j
 import { criarHarpia } from './harpia.js';
 import {
   contarTempoJogado, obterSaveAtual, obterArmasEquipadas, guardarColetaNoInventario, marcarMissaoComoCompleta,
-  usarEfeitosDaProximaMissao, lerRecordeDoLabirinto, registrarAndarDoLabirinto,
+  usarEfeitosDaProximaMissao, 
 } from './save.js';
 import { ICONES_DOS_EFEITOS, somarEfeitos } from './itens.js';
 import {
@@ -85,7 +83,6 @@ const DISTANCIA_PARA_ENQUADRAR_O_CHEFE = 16; // metros: começa a enquadrar
 const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o personagem (folga para não ficar trocando)
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
-// (o Labirinto é criado à parte, um andar por vez)
 const CRIADORES_DOS_MAPAS = {
   arena: criarArena, // arena redonda do Arcade (versão 0.20.60, mapaDaArena.js)
 };
@@ -113,9 +110,6 @@ const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
 const DURACAO_DO_TOMBO = 0.6;
 const MOMENTO_DE_ESCURECER = 0.9;
 const MOMENTO_DE_IR_PARA_O_TANQUE = 3.0;
-// Labirinto (versão 0.20.64): descendo a escada, a tela escurece (1,2 s no CSS) e o andar novo
-// é montado com ela preta
-const MOMENTO_DE_TROCAR_DE_ANDAR = 1.3; // segundos
 
 // aoVoltar(): volta ao HUB guardando a coleta. aoDesmaiar(): volta ao tanque, sem a coleta.
 // De onde a harpia chega no começo da missão: do céu à frente e à direita (a câmera olha para -z)
@@ -198,7 +192,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       return lugarTemMapa;
     },
     aoPedirVoltar: () => {
-      if (estaAtiva && tempoDesmaiado < 0 && tempoDaDescida < 0) confirmacaoDeVoltar.hidden = false;
+      if (estaAtiva && tempoDesmaiado < 0) confirmacaoDeVoltar.hidden = false;
     },
   });
   // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
@@ -226,9 +220,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let mortosNaOnda = 0;
   let chefeDoArcade = null; // o chefe da fase, escondido até as ondas acabarem
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
-  // Labirinto (versão 0.20.64, GDD 8.3): o andar atual e a descida da escada (-1 = parado)
-  let andarDoLabirinto = 1;
-  let tempoDaDescida = -1;
   const lugarDoMobDaOnda = { x: 0, z: 0, y: 0 };
   // Ações para os tutoriais (verificarAcoesDoTutorial): como estava no quadro anterior
   let golpeDoQuadroAnterior = null;
@@ -321,12 +312,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     return novoMapa;
   }
 
-  // Monta (ou reaproveita) o mapa pedido e liga tudo nele. O labirinto é montado de novo a cada
-  // andar (andarDoLabirinto) e o andar de antes é jogado fora.
+  // Monta (ou reaproveita) o mapa pedido e liga tudo nele
   function prepararMapa(idDoMapa) {
-    const andarAntigoDoLabirinto = idDoMapa === ID_DO_LABIRINTO ? mapasCriados[idDoMapa] : null;
-    if (idDoMapa === ID_DO_LABIRINTO) mapasCriados[idDoMapa] = ligarMapaNovo(criarAndarDoLabirinto(andarDoLabirinto));
-    else if (!mapasCriados[idDoMapa]) mapasCriados[idDoMapa] = ligarMapaNovo(CRIADORES_DOS_MAPAS[idDoMapa]());
+    if (!mapasCriados[idDoMapa]) mapasCriados[idDoMapa] = ligarMapaNovo(CRIADORES_DOS_MAPAS[idDoMapa]());
     if (mapa) mapa.cena.remove(jogador.modelo);
     mapa = mapasCriados[idDoMapa];
     definirTerreno(mapa.terreno || null); // chão com altura (mapa do Cerrado) ou plano
@@ -364,21 +352,13 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     estadoDoMinimapa.mobs = mapa.mobsDoMapa.mobs;
     estadoDoMinimapa.chefes = chefesAtivos;
     estadoDoMinimapa.corpos = corpos;
-    estadoDoMinimapa.escada = mapa.escada || null;
-    if (andarAntigoDoLabirinto) jogarForaAndarDoLabirinto(andarAntigoDoLabirinto);
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
       window.depuracaoDoMapa = { mapa, jogador, camera, lerCombate: () => combate, lerColeta: () => coleta, entregarItens, mostrarArma: (tipo) => mostraDeItem.comecarComArma(jogador, mapa.cena, tipo, OPCOES_DOS_MAPAS, tipo), lerProgresso: () => progressoDaMissao, lerChefes: () => chefesAtivos };
     }
   }
-  // Andar do labirinto que ficou para trás: some com as barras de vida dele e libera a memória
-  function jogarForaAndarDoLabirinto(andarAntigo) {
-    for (const barra of andarAntigo.barrasDosInimigos) barra.elemento.remove();
-    descartarAndarDoLabirinto(andarAntigo);
-  }
-
-  // Partículas na cena do mapa atual (entrada na missão e cada andar novo do labirinto)
+  // Partículas na cena do mapa atual (entrada na missão)
   function colocarEfeitosNaCena() {
     respingosNaAgua.colocarNaCena(mapa.cena);
     ondasDeImpacto.colocarNaCena(mapa.cena);
@@ -393,52 +373,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     jogador.anguloDoCorpo = mapa.anguloInicial;
     jogador.modelo.rotation.y = jogador.anguloDoCorpo;
     jogador.modelo.rotation.z = 0;
-  }
-
-  // ---------- Labirinto (versão 0.20.64, GDD 8.3) ----------
-
-  // No chão, perto do meio da escada: começa a descer (a tela escurece com o número do andar)
-  function verificarEscada() {
-    if (!mapa.escada || tempoDaDescida >= 0 || tempoDesmaiado >= 0) return;
-    const posicao = jogador.modelo.position;
-    if (estaNoAr(posicao) || jogador.escalada.fase !== null) return; // no ar ou escalando: não desce
-    if (Math.hypot(posicao.x - mapa.escada.x, posicao.z - mapa.escada.z) > DISTANCIA_PARA_DESCER) return;
-    tempoDaDescida = 0;
-    combate.golpe = null;
-    combate.temToqueGuardado = false;
-    escurecerTela('ANDAR ' + (andarDoLabirinto + 1));
-  }
-
-  // Descendo: o jogo espera; com a tela preta, troca o andar e clareia. Devolve true enquanto desce.
-  function atualizarDescida(segundosDoQuadro) {
-    if (tempoDaDescida < 0) return false;
-    tempoDaDescida += segundosDoQuadro;
-    if (tempoDaDescida < MOMENTO_DE_TROCAR_DE_ANDAR) return true;
-    tempoDaDescida = -1;
-    descerParaOProximoAndar();
-    return true;
-  }
-
-  // Monta o andar de baixo e põe o personagem no começo dele. A vida, a coleta e a comida
-  // continuam as mesmas (é a mesma descida).
-  function descerParaOProximoAndar() {
-    andarDoLabirinto += 1;
-    const bateuORecorde = registrarAndarDoLabirinto(andarDoLabirinto);
-    prepararMapa(ID_DO_LABIRINTO);
-    tela.cena = mapa.cena; // principal.js desenha a cena da tela
-    colocarJogadorNoInicio();
-    pararEscalada(jogador, combate);
-    combate.golpe = null;
-    combate.empurrao = null;
-    combate.ataqueAereo = null;
-    combate.alvoDaMira = null;
-    chefeEnquadrado = null;
-    registrosDasPisadas.clear();
-    colocarEfeitosNaCena();
-    pularCameraParaOEnquadramento();
-    mostrarObjetivo();
-    mostrarAvisoGrande('ANDAR ' + andarDoLabirinto + (bateuORecorde && andarDoLabirinto > 2 ? ' — RECORDE!' : ''));
-    clarearTela();
   }
 
   botaoConfirmarVoltar.addEventListener('click', () => {
@@ -479,7 +413,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
 
   // Texto do objetivo: "Seriemas 1/3"; no arcade, "Onda 2/3: 1/4" e depois o nome do chefe
   function escreverObjetivo() {
-    if (missao.tipo === 'labirinto') return 'Andar ' + andarDoLabirinto + ' (recorde ' + Math.max(andarDoLabirinto, lerRecordeDoLabirinto()) + ')';
     if (missao.tipo !== 'arcade') return missao.nomeDoAlvo + ' ' + Math.min(progressoDaMissao, missao.quantidade) + '/' + missao.quantidade;
     const quantidadeDeOndas = missao.ondas.length;
     if (indiceDaOnda < 0) return 'Prepare-se!';
@@ -936,9 +869,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       estaAtiva = true;
       missao = parametros.missao || ARCADES[0];
       progressoDaMissao = 0;
-      andarDoLabirinto = 1;
-      tempoDaDescida = -1;
-      if (missao.tipo === 'labirinto') registrarAndarDoLabirinto(1);
       prepararMapa(missao.idDoMapa);
       prepararArcade();
       this.cena = mapa.cena;
@@ -1003,8 +933,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       for (const numero of numerosDeDano) numero.hidden = true;
       for (const barra of mapa?.barrasDosInimigos || []) esconderBarraDoInimigo(barra);
       confirmacaoDeVoltar.hidden = true;
-      if (tempoDaDescida >= 0) clarearTela(); // saiu no meio da descida do labirinto
-      tempoDaDescida = -1;
     },
 
     atualizar(segundosDoQuadro) {
@@ -1014,11 +942,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
         ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
         atualizarParticulas(segundosDoQuadro);
-        return;
-      }
-      // Descendo a escada do labirinto: o jogo espera a tela escurecer e o andar novo ficar pronto
-      if (atualizarDescida(segundosDoQuadro)) {
-        enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
         return;
       }
       // Perguntando se volta ao HUB ou com um painel do menu aberto: o jogo espera parado
@@ -1064,7 +987,6 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         animarNoAr(jogador, segundosDesdeUltimoQuadro, Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY)), combate);
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
-        verificarEscada();
       }
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);

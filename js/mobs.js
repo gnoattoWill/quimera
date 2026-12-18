@@ -49,6 +49,9 @@ const MULTIPLICADOR_DO_DANO_DOS_MOBS = 0.5;
 // Versão 0.20.62 (decisão do dono: golpe mais telegrafado): todo aviso de ataque dura 50% a
 // mais que nas regras (o contorno vermelho que vinha junto saiu na 0.20.63, decisão do dono)
 const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
+// Versão 0.20.67 (decisão do dono): os golpes dos mobs também jogam o personagem longe, com metade
+// da força dos chefes (voa uns 2,7 m, sem atordoar). As bolhas só dão o empurrãozinho.
+const FORCA_DO_LANCAMENTO_PELOS_MOBS = 0.5;
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
@@ -64,8 +67,11 @@ const REGRAS_DA_SERIEMA = {
   alcanceDaBicada: 1.5,
   avancoDaBicada: 0.6, // bote para a frente
   tempoDeAviso: 0.55, // dá tempo de sair do caminho
-  tempoDaBicada: 0.2,
-  tempoDeRecuperar: 0.8, // a hora boa para bater
+  // Ataque em pêndulo (versão 0.20.67, decisão do dono: "vai e volta"): no lugar da bicada reta,
+  // a cabeça varre a frente de um lado ao outro e volta, acertando uma vez em cada passada
+  tempoDoPendulo: 0.75, // segundos das duas passadas
+  anguloDoPendulo: 1.0, // radianos para cada lado da frente que a cabeça varre
+  tempoDeRecuperar: 0.6, // a hora boa para bater (0,8 até a versão 0.20.66)
   raio: 0.35,
   // Ataque a mais (versão 0.20.6): 'chute' (seriema)
   ataqueExtra: 'chute',
@@ -106,7 +112,7 @@ const REGRAS_DO_GAVIAO = {
   passaDoAlvo: 3, // metros que segue depois de passar pelo jogador, subindo
   alcanceDoRasante: 0.9,
   tempoDeRecuperarNoAr: 1.2,
-  recargaDoRasante: 1.5,
+  recargaDoRasante: 1.0, // 1,5 até a versão 0.20.66
   carnesNoCorpo: [1, 2],
 };
 // Urubu (versão 0.20.50) saiu na 0.20.64 (decisão do dono); o cachorro-do-mato, na 0.20.65.
@@ -131,7 +137,7 @@ const REGRAS_DO_SAPO_SALTADOR = {
   tempoEntreSaltos: 0.2, // agachado entre um salto e o próximo (aviso curto, mira de novo)
   alcanceDoSalto: 7, // metros no máximo
   alcanceDoPouso: 1.2, // raio do baque no pouso (cresce com o tamanho)
-  recargaDoAtaque: 1.2,
+  recargaDoAtaque: 0.8, // 1,2 até a versão 0.20.66 (mobs atacando mais)
   tempoDeRecuperar: 1.0,
   raio: 0.38,
   ataqueExtra: null,
@@ -154,7 +160,7 @@ const REGRAS_DO_SAPO_DE_BOLHAS = {
   distanciaMinima: 3, // mais perto que isso, se afasta (cresce: 4 m)
   tempoDeAviso: 0.8,
   intervaloDasBolhas: 0.35,
-  recargaDoAtaque: 2.5,
+  recargaDoAtaque: 1.8, // 2,5 até a versão 0.20.66
   tempoDeRecuperar: 0.6,
   raio: 0.36,
   ataqueExtra: null,
@@ -180,8 +186,8 @@ const REGRAS_DO_TATU = {
   mirarNoJogadorNoRicochete: 0.5, // 0 = só reflete; 1 = volta reto para o jogador
   alcanceDaBola: 0.5, // além do raio
   multiplicadorDoDanoRolando: 0.3, // o casco fechado segura 70% do golpe
-  recargaDoAtaque: 1.5,
-  tempoDeRecuperar: 1.4,
+  recargaDoAtaque: 1.0, // 1,5 até a versão 0.20.66
+  tempoDeRecuperar: 1.1, // 1,4 até a versão 0.20.66
   raio: 0.38,
   ataqueExtra: null,
 };
@@ -244,6 +250,8 @@ export const TIPOS_DE_MOB = {
 const ESTADOS_DO_VOO = new Set();
 // Estados em que o mob já está atacando: o contra-ataque não recomeça o ataque (preenchido abaixo)
 const ESTADOS_DE_ATAQUE = new Set();
+// Estados que ocupam uma vaga da fila de ataque: os de ataque e o rasante das aves (preenchido abaixo)
+const ESTADOS_QUE_OCUPAM_A_VEZ = new Set();
 // Estados dos mobs novos que cuidam do próprio aviso (posar não o apaga; preenchido abaixo)
 const AVISOS_DOS_MOBS_NOVOS = new Set();
 // Mobs novos (versão 0.20.65)
@@ -262,7 +270,14 @@ const ESPERA_DO_RASANTE_AO_APARECER = 2.5;
 const TEMPO_PARA_VOLTAR_A_VOAR = 2.5;
 const INTERVALO_DOS_PULINHOS = 0.7;
 const VELOCIDADE_DO_PULINHO = 3.2; // arcade: a ave nasce sem mergulhar logo
-const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 3; // arcade: salto, bolhas e bola não saem logo
+const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 1.5; // arcade: salto, bolhas e bola não saem logo
+// Fila de ataque (versão 0.20.67, decisão do dono: "os mobs atacam todos de uma vez"): no máximo
+// MAXIMO_DE_MOBS_ATACANDO atacam ao mesmo tempo (do aviso ao fim do golpe), e um começa pelo menos
+// INTERVALO_ENTRE_ATAQUES depois do outro. Quem está esperando a vez rodeia o jogador de longe.
+const MAXIMO_DE_MOBS_ATACANDO = 2;
+const INTERVALO_ENTRE_ATAQUES = 0.4; // segundos
+const DISTANCIA_DE_ESPERA = 3.2; // metros do jogador, rodeando
+const VELOCIDADE_RODEANDO = 1.3; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
 
@@ -296,7 +311,14 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
 
   // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, y),
   //   chefeEstaLutando (um chefe está brigando com o jogador: mobs mais calmos) }
+  const filaDeAtaque = { atacando: 0, espera: 0 };
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
+    // Fila de ataque: conta quem já está atacando (os estados mudam no meio do quadro; quem
+    // começa um ataque soma 1 em pegarVezDeAtacar)
+    filaDeAtaque.espera = Math.max(0, filaDeAtaque.espera - segundosDesdeUltimoQuadro);
+    filaDeAtaque.atacando = 0;
+    for (const mob of mobs) if (mob.podeSerAcertado && ESTADOS_QUE_OCUPAM_A_VEZ.has(mob.estado)) filaDeAtaque.atacando += 1;
+    contexto.filaDeAtaque = filaDeAtaque;
     for (const mob of mobs) {
       mob.tempoDesdeOUltimoGolpe += segundosDesdeUltimoQuadro;
       // Ave derrubada: cai (estadoNoAr) e, no chão, tenta voltar a voar (estadoTentandoVoar)
@@ -396,6 +418,9 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     aviso: 0,
     bicada: 0,
     jaBicou: false,
+    pendulo: 0, // seriema: -1 a 1, o pescoço balançando no ataque em pêndulo
+    ladoDoPendulo: 1, // 1 ou -1: o lado de onde a cabeça começa
+    passadasQueAcertaram: 0,
     empurraoX: 0,
     empurraoZ: 0,
     podeSerAcertado: true,
@@ -559,6 +584,12 @@ function estadoPerseguindo(mob, contexto, segundos) {
     return;
   }
   const chanceDoExtra = regras.chanceDoAtaqueExtra * (calmo ? CHANCE_DO_EXTRA_COM_CHEFE : 1);
+  // Fila cheia (já tem gente atacando): perto, rodeia o jogador de longe esperando a vez
+  const distanciaDeEspera = Math.max(DISTANCIA_DE_ESPERA, regras.ataque === 'bolhas' ? regras.distanciaParaAtacar * 0.8 : 0);
+  if (!haVagaDeAtaque(contexto) && distancia < distanciaDeEspera + 1.5) {
+    rodearOJogador(mob, contexto, segundos, distancia, distanciaDeEspera);
+    return;
+  }
   // Sapo de bolhas: luta de longe (perseguirDeLonge)
   if (regras.ataque === 'bolhas') {
     perseguirDeLonge(mob, contexto, segundos, distancia);
@@ -574,6 +605,7 @@ function estadoPerseguindo(mob, contexto, segundos) {
       posar(mob, segundos, 0);
       return;
     }
+    if (!pegarVezDeAtacar(contexto)) return; // outro começou neste quadro: espera o próximo
     mob.tempoPerto = 0;
     if (temAtaqueDeLonge) {
       mudarDeEstado(mob, regras.ataque === 'salto' ? estadoAvisandoOSalto : estadoEnrolando);
@@ -622,6 +654,7 @@ function perseguirDeLonge(mob, contexto, segundos, distancia) {
   if (mob.recargaDoExtra > 0) return;
   mob.tempoPerto += segundos; // arcade: espera um pouco antes de cada ataque
   if (mob.tempoPerto < mob.atrasoDoAtaque) return;
+  if (!pegarVezDeAtacar(contexto)) return;
   mob.tempoPerto = 0;
   mudarDeEstado(mob, estadoInchandoOPapo);
 }
@@ -673,7 +706,12 @@ function estadoAvisando(mob, contexto, segundos) {
     * MULTIPLICADOR_DO_TEMPO_DE_AVISO;
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeAviso, 1);
   if (ehChute) mob.preparoDoChute = proporcao;
-  else mob.aviso = proporcao;
+  else {
+    // Pêndulo: no aviso puxa a cabeça para um lado (sorteado), pronta para varrer
+    if (mob.tempoNoEstado <= segundos) mob.ladoDoPendulo = Math.random() < 0.5 ? -1 : 1;
+    mob.aviso = proporcao;
+    mob.pendulo = -mob.ladoDoPendulo * proporcao;
+  }
   // Treme um pouco no fim do aviso
   mob.modelo.position.x = mob.x + (proporcao > 0.7 ? Math.sin(mob.tempoNoEstado * 90) * 0.02 : 0);
   posar(mob, segundos, 0);
@@ -716,7 +754,7 @@ function estadoVoandoPerseguindo(mob, contexto, segundos) {
   mob.planando += (0 - mob.planando) * (1 - Math.exp(-4 * segundos));
   posar(mob, segundos, 0);
   const descanso = calmo ? MULTIPLICADOR_DO_DESCANSO_COM_CHEFE : 1;
-  if (mob.recargaDoRasante <= 0 && Math.abs(distancia - regras.distanciaDoRasante) < 1.5) {
+  if (mob.recargaDoRasante <= 0 && Math.abs(distancia - regras.distanciaDoRasante) < 1.5 && pegarVezDeAtacar(contexto)) {
     mob.recargaDoRasante = regras.recargaDoRasante * descanso;
     mudarDeEstado(mob, estadoAvisandoORasante);
   }
@@ -766,7 +804,7 @@ function estadoDandoRasante(mob, contexto, segundos) {
   const alturaDoJogadorAcimaDoChao = jogador.y - obterAlturaDoChao(jogador.x, jogador.z, jogador.y);
   if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < regras.alcanceDoRasante + regras.raio && alturaDoJogadorAcimaDoChao < 2) {
     mob.jaBicou = true;
-    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, jogador.y);
+    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, jogador.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
   }
   mob.fasePasso += segundos * 4;
   posar(mob, segundos, 0);
@@ -802,6 +840,7 @@ function estadoVoandoRecuperando(mob, contexto, segundos) {
 for (const estado of [estadoVoandoPatrulhando, estadoVoandoPerseguindo, estadoAvisandoORasante, estadoDandoRasante, estadoVoandoRecuperando]) ESTADOS_DO_VOO.add(estado);
 for (const estado of [estadoAvisandoOSalto, estadoInchandoOPapo, estadoSoltandoBolhas, estadoEnrolando]) AVISOS_DOS_MOBS_NOVOS.add(estado);
 for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoAvisandoOSalto, estadoSaltando, estadoInchandoOPapo, estadoSoltandoBolhas, estadoEnrolando, estadoRolando]) ESTADOS_DE_ATAQUE.add(estado);
+for (const estado of [...ESTADOS_DE_ATAQUE, estadoAvisandoORasante, estadoDandoRasante]) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
 function estadoChutando(mob, contexto, segundos) {
@@ -817,7 +856,7 @@ function estadoChutando(mob, contexto, segundos) {
   if (!mob.jaBicou && proporcao >= 0.6) {
     mob.jaBicou = true;
     if (estaNaFrenteDoMob(mob, contexto, regras.alcanceDoChute)) {
-      contexto.ferirJogador(Math.round(regras.dano * regras.multiplicadorDoDanoDoExtra * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y);
+      contexto.ferirJogador(Math.round(regras.dano * regras.multiplicadorDoDanoDoExtra * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
     }
   }
   posar(mob, segundos, 0);
@@ -873,7 +912,7 @@ function estadoSaltando(mob, contexto, segundos) {
   contexto.mostrarImpactoNoChao?.(posicao.x, posicao.y, posicao.z);
   contexto.tremerCamera?.(0.06);
   if (medirDistanciaAteOJogador(mob, contexto) < regras.alcanceDoPouso + regras.raio) {
-    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, posicao.y);
+    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, posicao.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
   }
   // Salta 3 vezes seguidas (versão 0.20.66, decisão do dono), mirando de novo antes de cada um
   mob.saltosFeitos += 1;
@@ -996,7 +1035,7 @@ function estadoRolando(mob, contexto, segundos) {
   mob.aviso = 0;
   if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDaBola) {
     mob.jaBicou = true;
-    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, posicao.y);
+    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, posicao.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
   }
   posar(mob, segundos, 0);
   if (mob.ricochetes > regras.ricochetesMaximos || mob.tempoNoEstado >= regras.tempoMaximoRolando) {
@@ -1013,23 +1052,29 @@ function estaNaFrenteDoMob(mob, contexto, alcance) {
   return distancia < alcance && cossenoDoAngulo > Math.cos(ANGULO_DA_BICADA);
 }
 
-// Bicada: o corpo avança um pouco e o pescoço é lançado para a frente
+// Pêndulo (versão 0.20.67, no lugar da bicada reta): o pescoço esticado varre a frente de um
+// lado ao outro e volta (pendulo = -cos), com o corpo andando um pouco para a frente. Cada uma das
+// duas passadas acerta uma vez, se o jogador estiver na frente e perto quando a cabeça passa pelo meio.
 function estadoBicando(mob, contexto, segundos) {
   const regras = mob.regras;
-  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDaBicada, 1);
-  mob.aviso = 1 - proporcao;
-  mob.bicada = Math.sin(proporcao * Math.PI * 0.5);
+  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDoPendulo, 1);
+  if (mob.tempoNoEstado <= segundos) mob.passadasQueAcertaram = 0;
+  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
+  mob.bicada = Math.min(0.6, mob.bicada + segundos * 6); // pescoço esticado para a frente
+  mob.pendulo = -mob.ladoDoPendulo * Math.cos(proporcao * Math.PI * 2);
   const frenteX = Math.sin(mob.angulo);
   const frenteZ = Math.cos(mob.angulo);
-  moverMob(mob, frenteX, frenteZ, (regras.avancoDaBicada / regras.tempoDaBicada) * segundos, contexto);
-  if (!mob.jaBicou && proporcao >= 0.6) {
-    mob.jaBicou = true;
+  moverMob(mob, frenteX, frenteZ, (regras.avancoDaBicada / regras.tempoDoPendulo) * segundos, contexto);
+  // A cabeça passa pelo meio em 1/4 e 3/4 do tempo: a passada acerta quem estiver no leque dela
+  const passadasPeloMeio = proporcao >= 0.75 ? 2 : proporcao >= 0.25 ? 1 : 0;
+  while (mob.passadasQueAcertaram < passadasPeloMeio) {
+    mob.passadasQueAcertaram += 1;
     const distanciaX = contexto.posicaoDoJogador.x - mob.x;
     const distanciaZ = contexto.posicaoDoJogador.z - mob.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);
     const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
-    if (distancia < regras.alcanceDaBicada && cossenoDoAngulo > Math.cos(ANGULO_DA_BICADA)) {
-      contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, undefined, mob.modelo.position.y);
+    if (distancia < regras.alcanceDaBicada && cossenoDoAngulo > Math.cos(regras.anguloDoPendulo)) {
+      contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
     }
   }
   posar(mob, segundos, 0);
@@ -1228,6 +1273,40 @@ function voltarALutar(mob) {
   else mudarDeEstado(mob, mob.voando ? estadoVoandoPerseguindo : estadoPerseguindo);
 }
 
+// Fila de ataque: ainda cabe mais um atacando agora?
+function haVagaDeAtaque(contexto) {
+  const fila = contexto.filaDeAtaque;
+  return !fila || (fila.atacando < MAXIMO_DE_MOBS_ATACANDO && fila.espera <= 0);
+}
+
+// Pega a vaga para começar um ataque (devolve false se não tem)
+function pegarVezDeAtacar(contexto) {
+  if (!haVagaDeAtaque(contexto)) return false;
+  const fila = contexto.filaDeAtaque;
+  if (fila) {
+    fila.atacando += 1;
+    fila.espera = INTERVALO_ENTRE_ATAQUES;
+  }
+  return true;
+}
+
+// Esperando a vez: anda de lado em volta do jogador (cada mob num sentido), chegando ou se
+// afastando até "distanciaDesejada", sempre de frente para ele
+function rodearOJogador(mob, contexto, segundos, distancia, distanciaDesejada) {
+  const jogador = contexto.posicaoDoJogador;
+  const paraForaX = (mob.x - jogador.x) / (distancia || 1);
+  const paraForaZ = (mob.z - jogador.z) / (distancia || 1);
+  const afastar = Math.max(-1, Math.min(1, (distanciaDesejada - distancia) * 1.5));
+  const direcaoX = paraForaX * afastar - paraForaZ * mob.sentidoDoCirculo * 0.7;
+  const direcaoZ = paraForaZ * afastar + paraForaX * mob.sentidoDoCirculo * 0.7;
+  const tamanho = Math.hypot(direcaoX, direcaoZ) || 1;
+  const passo = VELOCIDADE_RODEANDO * segundos;
+  moverMob(mob, (direcaoX / tamanho) * passo, (direcaoZ / tamanho) * passo, 1, contexto);
+  mob.fasePasso += passo * PASSOS_POR_METRO / mob.escala;
+  virarPara(mob, -paraForaX, -paraForaZ, segundos);
+  posar(mob, segundos, 0.3);
+}
+
 function medirDistanciaAteOJogador(mob, contexto) {
   return Math.hypot(contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z);
 }
@@ -1276,6 +1355,7 @@ function posar(mob, segundos, corridaDesejada) {
   if (mob.estado !== estadoEnrolando && mob.estado !== estadoRolando) mob.enrolado = Math.max(0, mob.enrolado - segundos * 3);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando && mob.estado !== estadoAvisandoORasante && !AVISOS_DOS_MOBS_NOVOS.has(mob.estado)) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
   if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando && mob.estado !== estadoSoltandoBolhas) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
+  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.pendulo *= Math.exp(-8 * segundos);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoChutando) mob.preparoDoChute = Math.max(0, mob.preparoDoChute - segundos * 4);
   mob.posarModelo(mob.partes, mob);
 }

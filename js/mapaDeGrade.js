@@ -7,7 +7,7 @@
 // alguma coisa, aparece a silhueta dele (jogador.js), sem nada ficar transparente.
 // Os pontos de jogo (início, mobs e chefes) também vêm do desenho, cada um no seu andar; no
 // andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
-// Usado pela arena (mapaDaArena.js) e pelo Labirinto (labirinto.js).
+// Usado pela arena (mapaDaArena.js).
 // Visual (versão 0.20.65): um só, neutro, de pedra e terra (biomas.js), sem árvores nem coleta.
 // Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto e geometria reta e simples.
 import * as THREE from 'three';

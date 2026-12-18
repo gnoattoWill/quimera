@@ -12,10 +12,10 @@
 // O texto do balão aparece letra por letra; enquanto aparece, o NPC "fala" (gesticula).
 // Comer o espeto toca uma cutscene (cutscenes.js, pela tela do HUB).
 
-import { obterSaveAtual, lerRecordeDoLabirinto, cozinharPrato, contarIngredientes, excluirItemDoInventario } from './save.js';
+import { obterSaveAtual, cozinharPrato, contarIngredientes, excluirItemDoInventario } from './save.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos, descreverEfeitosEmPalavras } from './itens.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { ARCADES, LABIRINTO, estaLiberadoNoArcade } from './missoes.js';
+import { ARCADES, estaLiberadoNoArcade } from './missoes.js';
 import { registrarAcaoDoTutorial } from './tutoriais.js';
 
 const LETRAS_POR_SEGUNDO = 38;
@@ -379,13 +379,11 @@ export function criarMenuDoNpc({
       const estaTrancada = !estaLiberadoNoArcade(indice, missoesCompletas);
       return criarCartaoDaMissao(fase, '3 ondas e o chefe', missoesCompletas.includes(fase.id), estaTrancada);
     });
-    // Labirinto (versão 0.20.64, pedido do dono): embaixo das fases, sempre liberado, com o recorde
-    const recorde = lerRecordeDoLabirinto();
-    botoes.push(criarCartaoDaMissao(LABIRINTO, recorde > 0 ? 'Recorde: andar ' + recorde : 'Desça o mais fundo que puder', false));
+    // O Labirinto (versão 0.20.64) saiu na versão 0.20.67 (decisão do dono)
     // O quadro abre direto aqui: o último botão fecha o menu
     botoes.push(dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu));
     listaDoNpc.replaceChildren(...botoes);
-    falar('Arcade: 3 ondas de inimigos e o chefe. Vença uma fase para liberar a próxima. Ou entre no Labirinto e desça andar por andar!');
+    falar('Arcade: 3 ondas de inimigos e o chefe. Vença uma fase para liberar a próxima.');
   }
 
   // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e uma

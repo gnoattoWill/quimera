@@ -21,6 +21,7 @@ const TEMPO_DE_VIDA = 5; // segundos
 const TEMPO_PARA_SUBIR = 0.35; // segundos da boca até a altura de flutuar
 const DURACAO_DO_ESTOURO = 0.15;
 const ALCANCE_NO_JOGADOR = 0.3; // além do raio da bolha
+const DEGRAU_QUE_ESTOURA = 0.6; // metros: o chão subindo mais que isso é uma parede
 
 // Desenho da bolha: círculo azul-claro com contorno preto, um miolo mais claro e o brilho branco
 function montarSvgDaBolha() {
@@ -138,16 +139,20 @@ export function criarBolhasDoSapo(quantidade) {
         bolha.z = bolha.caminhoZ - bolha.direcaoX * lado;
         bolha.alvo.x = bolha.x;
         bolha.alvo.z = bolha.z;
+        // Parede na frente (o chão sobe de repente mais que DEGRAU_QUE_ESTOURA): estoura. Num
+        // chão que sobe e desce devagar ela acompanha a altura dele (versão 0.20.67: antes uma
+        // ondinha de poucos centímetros no chão já estourava a bolha logo depois de sair).
+        const chaoAqui = obterAlturaDoChao(bolha.x, bolha.z, bolha.chao + ALTURA_DA_BOLHA + 1);
+        if (chaoAqui > bolha.chao + DEGRAU_QUE_ESTOURA || bolha.tempo >= TEMPO_DE_VIDA) {
+          estourar(bolha);
+          continue;
+        }
+        bolha.chao += (chaoAqui - bolha.chao) * (1 - Math.exp(-6 * segundos));
         // Sobe da boca até a altura de flutuar e balança um pouco. A imagem desce junto com a
         // curvatura do mundo (rolling log), como o chão longe do jogador.
         const altura = bolha.chao + 0.35 + (ALTURA_DA_BOLHA - 0.35) * subida + Math.sin(bolha.tempo * 5) * 0.06;
         malha.position.set(bolha.x, altura - medirQuedaDaCurvatura(bolha.x, bolha.z), bolha.z);
         malha.scale.setScalar(RAIO_DA_BOLHA * 2 * (0.4 + 0.6 * subida));
-        // Parede na frente (o chão mais alto que a bolha) ou tempo acabou: estoura
-        if (obterAlturaDoChao(bolha.x, bolha.z, altura + 10) > altura - RAIO_DA_BOLHA || bolha.tempo >= TEMPO_DE_VIDA) {
-          estourar(bolha);
-          continue;
-        }
         // Encostou no jogador: estoura e machuca (pulando alto por cima, não pega)
         if (Math.hypot(jogador.x - bolha.x, jogador.z - bolha.z) < RAIO_DA_BOLHA + ALCANCE_NO_JOGADOR
           && jogador.y < altura + RAIO_DA_BOLHA && jogador.y > altura - 1.8) {

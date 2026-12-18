@@ -121,6 +121,7 @@ export function criarEstadoDeCombate() {
     temToqueGuardado: false, // 'F' ou 'L' guardado para sair quando o golpe atual terminar
     empurrao: null,
     tempoDaCambalhotaParaTras: -1, // segundos desde que foi jogado longe (-1 = sem cambalhota)
+    duracaoDaCambalhota: 0, // segundos da cambalhota (menor quando o golpe é mais fraco)
     tempoSemDano: 0,
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas na cabeça), sem andar nem atacar
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
@@ -280,7 +281,8 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 // Dano no jogador vindo de "origem": perde vida e é empurrado para longe.
 // Devolve true se tirou vida (false se estava no tempinho sem dano).
 // emSequencia: golpe seguido do mesmo ataque (garra rápida): acerta mesmo no tempo sem dano
-// lancaLonge: golpe de chefe, que joga o personagem longe (senão, o empurrãozinho de sempre)
+// lancaLonge: golpe de chefe, que joga o personagem longe (senão, o empurrãozinho de sempre).
+// Também pode ser um número: a fração da força do chefe (os golpes dos mobs usam 0,5, versão 0.20.67).
 // atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
@@ -290,14 +292,19 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;
   const distancia = Math.hypot(distanciaX, distanciaZ) || 1;
+  // Força do lançamento: 1 = chefe. Menor: voa mais perto e mais baixo (a altura e o tempo no ar
+  // crescem com a raiz da força, como num pulo de verdade)
+  const forca = lancaLonge === true ? 1 : Number(lancaLonge) || 0;
+  const raizDaForca = Math.sqrt(forca);
   combate.empurrao = {
     direcaoX: distanciaX / distancia, direcaoZ: distanciaZ / distancia, tempo: 0,
-    distancia: lancaLonge ? DISTANCIA_DO_LANCAMENTO_PELO_CHEFE : DISTANCIA_DO_EMPURRAO,
-    duracao: lancaLonge ? DURACAO_DO_LANCAMENTO_PELO_CHEFE : DURACAO_DO_EMPURRAO,
+    distancia: forca > 0 ? DISTANCIA_DO_LANCAMENTO_PELO_CHEFE * forca : DISTANCIA_DO_EMPURRAO,
+    duracao: forca > 0 ? DURACAO_DO_LANCAMENTO_PELO_CHEFE * raizDaForca : DURACAO_DO_EMPURRAO,
   };
-  if (lancaLonge) {
+  if (forca > 0) {
     combate.ataqueAereo = null; // o mergulho é cortado
-    lancarNoAr(jogador.modelo.position, VELOCIDADE_PARA_CIMA_NO_LANCAMENTO);
+    lancarNoAr(jogador.modelo.position, VELOCIDADE_PARA_CIMA_NO_LANCAMENTO * raizDaForca);
+    combate.duracaoDaCambalhota = DURACAO_DA_CAMBALHOTA_PARA_TRAS * raizDaForca;
     // Vira de frente para quem bateu: assim voa de costas e a cambalhota é para trás
     jogador.anguloDoCorpo = Math.atan2(-distanciaX, -distanciaZ);
     jogador.modelo.rotation.y = jogador.anguloDoCorpo;
@@ -306,7 +313,7 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   interromperCombo(combate);
   if (atordoa) {
     // Conta depois do voo do lançamento; enquanto isso não leva outro golpe
-    combate.tempoAtordoado = (lancaLonge ? DURACAO_DO_LANCAMENTO_PELO_CHEFE : 0) + DURACAO_DO_ATORDOAMENTO_DO_JOGADOR;
+    combate.tempoAtordoado = (forca > 0 ? DURACAO_DO_LANCAMENTO_PELO_CHEFE * raizDaForca : 0) + DURACAO_DO_ATORDOAMENTO_DO_JOGADOR;
     combate.tempoSemDano = Math.max(combate.tempoSemDano, combate.tempoAtordoado);
   }
   return true;
@@ -344,7 +351,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   // Cambalhota para trás de quem foi jogado longe (acaba ao golpear, mergulhar ou agarrar parede)
   if (combate.tempoDaCambalhotaParaTras >= 0) {
     combate.tempoDaCambalhotaParaTras += segundosDesdeUltimoQuadro;
-    const progresso = combate.tempoDaCambalhotaParaTras / DURACAO_DA_CAMBALHOTA_PARA_TRAS;
+    const progresso = combate.tempoDaCambalhotaParaTras / (combate.duracaoDaCambalhota || DURACAO_DA_CAMBALHOTA_PARA_TRAS);
     if (progresso >= 1 || combate.golpe || combate.ataqueAereo || combate.bracosOcupados) combate.tempoDaCambalhotaParaTras = -1;
     else aplicarPoseDeCambalhota(partes, progresso, -1, 0);
   }

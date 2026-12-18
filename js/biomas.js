@@ -1,6 +1,6 @@
 // Bioma (GDD 13.1): a "ficha" com o visual do mapa (céu, cores do chão, luzes).
 // Versão 0.20.65 (decisão do dono): o Cerrado e a Caatinga saíram. Sobrou um visual neutro, de
-// pedra e terra, sem árvores nem decoração, usado pela arena e pelo Labirinto.
+// pedra e terra, sem árvores nem decoração, usado pela arena.
 //
 // Campos:
 // - ceu: qual céu de ceu.js; corDaNeblina: a cor do horizonte (o chão longe some nela);

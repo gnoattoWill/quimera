@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { criarModeloDoItem, TIPOS_DE_ITEM_COM_MODELO } from './modelosDosItens.js';
 import { criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaMula } from './mula.js';
-import { criarModeloDaSeriema } from './seriema.js';
 import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
 
 const TAMANHO_DA_MINIATURA = 96; // pixels (aparece com ~44 px na tela: fica nítida em telas 2x)
@@ -23,8 +22,6 @@ const CRIADORES_DAS_MINIATURAS = {
   // Chefes (ícone da missão no Quadro): o corpo inteiro, de pé
   capelobo: () => criarModeloDoCapelobo(OPCOES).modelo,
   mula: () => criarModeloDaMula(OPCOES).modelo,
-  // Mob (ícone do Labirinto)
-  seriema: () => criarModeloDaSeriema(OPCOES).modelo,
 };
 
 // Arma: deitada na diagonal, como na vitrine da forja. Par (um em cada mão; hoje não há

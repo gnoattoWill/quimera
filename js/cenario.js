@@ -1,4 +1,4 @@
-// Peças de cenário usadas por mais de um mapa (arena, Labirinto...):
+// Peças de cenário usadas por mais de um mapa (a arena e os que vierem):
 // a cena com céu, neblina e luzes; o chão de ladrilhos; a água em volta da ilha; e as pedras.
 // Modelos segundo o MODELAGEM.md: vértices à mão, contorno grosso e toon de 2 tons.
 import * as THREE from 'three';
