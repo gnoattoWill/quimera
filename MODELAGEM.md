@@ -1,7 +1,7 @@
 # Quimera — Guia de Modelagem 3D
 
 > Estilo alvo: modelos de personagens e monstros do **Final Fantasy 7 (PS1)** e de RPGs da era PS1/PS2.
-> Referências na pasta `referencias/` (arquivos `personagem-*` e `monstro-*`). Use só o **estilo**; nunca copie personagens ou monstros.
+> Use só o **estilo**; nunca copie personagens ou monstros. (A pasta `referencias/` com imagens saiu na versão 1.0.2.)
 
 ## 1. Regra principal: nada de primitivas prontas
 - **Não** monte personagens e monstros com `BoxGeometry`, `SphereGeometry`, `CylinderGeometry` ou `CapsuleGeometry`. Isso gera o visual de "bonecos de blocos" que o dono não quer.
@@ -26,6 +26,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - Crie uma função reutilizável, por exemplo `criarMecha(base, direcao, comprimento, largura, curva)`, e monte os penteados combinando mechas.
 
 ## 4. Proporções dos personagens
+- **O personagem do jogador é um macaquinho** (versão 1.0.2, GDD 4.3): cabeça ainda maior (mais de 1/3 da altura), mãos, pés e orelhas grandes, pelo marrom com cara, barriga, mãos e pés cor de pêssego, sem roupa e com rabo comprido enrolado na ponta (corrente de juntas que balança).
 - Cabeça grande: cerca de 1/4 a 1/3 da altura.
 - Ombros largos e quadrados, cintura fina.
 - **Antebraços e mãos grandes**, que seguram as armas (facões, um em cada mão). O corpo não tem linha de costura.
@@ -39,7 +40,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - Corpos com formas irregulares (barriga redonda facetada, costas encurvadas), nunca esferas perfeitas.
 
 ## 6. Cor, traço e textura: anime de traço grosso
-> Referências: arquivos `anime-*` na pasta `referencias/`. Estilo de desenho animado ocidental-anime: **traços pretos grossos e dinâmicos**, cores chapadas e fortes, expressões exageradas. Só o estilo; nunca copie personagens.
+> Estilo de desenho animado ocidental-anime: **traços pretos grossos e dinâmicos**, cores chapadas e fortes, expressões exageradas. Só o estilo; nunca copie personagens.
 
 **Problema a evitar:** traços finos somem ou viram um risco fraco quando o jogo renderiza em baixa resolução. Todo traço precisa ter **pelo menos 2–3 pixels na resolução de renderização**.
 

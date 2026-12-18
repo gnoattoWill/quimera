@@ -9,7 +9,6 @@
 import * as THREE from 'three';
 import { montarPersonagem } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
-import { APARENCIA_PADRAO, clonarAparencia } from './aparencia.js';
 import { equiparArmasNoModelo, obterListaDeCombos } from './armas.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma } from './rastroDaArma.js';
 import {
@@ -50,7 +49,6 @@ export function criarTelaDosCombos() {
   const jogador = {
     modelo, partesDoCorpo, juntas: null, estadoDaAnimacao: criarEstadoDaAnimacao(),
     anguloDoCorpo: Math.PI * 0.75, velocidadeDeGiro: 0,
-    escalada: { impulsoX: 0, impulsoZ: 0 }, // o mergulho zera o impulso do pulo da parede
   };
   modelo.rotation.y = jogador.anguloDoCorpo;
   const combate = criarEstadoDeCombate();
@@ -135,7 +133,7 @@ export function criarTelaDosCombos() {
     indiceDoConjunto = (indice + CONJUNTOS_DE_ARMAS.length) % CONJUNTOS_DE_ARMAS.length;
     const conjunto = CONJUNTOS_DE_ARMAS[indiceDoConjunto];
     partesDoCorpo.clear();
-    jogador.juntas = montarPersonagem(partesDoCorpo, clonarAparencia(APARENCIA_PADRAO));
+    jogador.juntas = montarPersonagem(partesDoCorpo);
     equiparArmasNoModelo(jogador.juntas, conjunto);
     equiparArmasNoCombate(combate, conjunto);
     combate.golpe = null;

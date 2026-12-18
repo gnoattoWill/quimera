@@ -9,7 +9,6 @@ import {
 } from './save.js';
 import { criarTelaDosTanques } from './telaDosTanques.js';
 import { criarTelaDoHub } from './telaDoHub.js';
-import { criarTelaDeCriacao } from './telaDeCriacao.js';
 import { prepararMiniaturas } from './miniaturasDosChefes.js';
 import { criarTelaDosCombos } from './telaDosCombos.js';
 import { criarMundoDoHub } from './mundoDoHub.js';
@@ -22,9 +21,8 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
-// Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
-// nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 1.0.1';
+// Versão 1.0.N: soma 1 a cada pull request juntado à main (ver CLAUDE.md, "Versão do jogo").
+const VERSAO_DO_JOGO = 'versão 1.0.2';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -43,8 +41,8 @@ carregarSaves();
 // ---------- Telas ----------
 // Cada tela tem: cena, camera, usaJoystick, entrar(), sair(), atualizar(segundos)
 // e, se quiser, as ações de gesto (aoTocar, aoDeslizar, aoTocarComDoisDedos, aoFazerPinca).
-// As três telas usam o MESMO laboratório (mesma cena e câmera): trocar de tela é só a
-// câmera se movendo, então escolher o save, criar o personagem e jogar parecem uma coisa só.
+// Os tanques e o HUB usam o MESMO laboratório (mesma cena e câmera): trocar de tela é só a
+// câmera se movendo, então escolher o save e jogar parecem uma coisa só.
 
 const mundo = criarMundoDoHub();
 const telaDoHub = criarTelaDoHub({
@@ -57,16 +55,6 @@ const telaDeMissao = criarTelaDeMissao({
   aoDesmaiar: () => trocarDeTela(telaDoHub, { desmaiou: true }),
 });
 const telaDosTanques = criarTelaDosTanques({ mundo, aoEscolherTanque: entrarNoTanque });
-const telaDeCriacao = criarTelaDeCriacao({
-  mundo,
-  renderizador,
-  aoVoltar: () => trocarDeTela(telaDosTanques),
-  aoConcluir: (indiceDoTanque, nome, aparencia) => {
-    criarSaveNoTanque(indiceDoTanque, nome, aparencia);
-    comecarPartida(indiceDoTanque);
-    trocarDeTela(telaDoHub, { indiceDoTanque });
-  },
-});
 let telaAtual = null;
 
 // "Clique fantasma": depois que o dedo sai da tela, o navegador ainda manda um clique no mesmo
@@ -98,12 +86,10 @@ function trocarDeTela(novaTela, parametros = {}) {
   novaTela.entrar(parametros);
 }
 
-// Tanque vazio vai para a criação de personagem; tanque com save continua de onde parou
+// Tanque com save continua de onde parou. Tanque vazio (versão 1.0.2, sem criação de
+// personagem): o macaquinho acorda na hora, com o nome padrão.
 function entrarNoTanque(indiceDoTanque) {
-  if (!obterSaveDoTanque(indiceDoTanque)) {
-    trocarDeTela(telaDeCriacao, { indiceDoTanque });
-    return;
-  }
+  if (!obterSaveDoTanque(indiceDoTanque)) criarSaveNoTanque(indiceDoTanque);
   comecarPartida(indiceDoTanque);
   trocarDeTela(telaDoHub, { indiceDoTanque });
 }

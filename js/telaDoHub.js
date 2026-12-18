@@ -32,7 +32,7 @@ import {
 } from './camera.js';
 import { definirJoystickHabilitado } from './entrada.js';
 import { mostrarAvisoDeGesto } from './avisoDeGesto.js';
-import { contarTempoJogado, obterSaveAtual, obterArmasEquipadas } from './save.js';
+import { contarTempoJogado, obterArmasEquipadas } from './save.js';
 import { criarMenuDoNpc, obterNomeDoNpc } from './menuDoNpc.js';
 import { esvaziarTanque, posicionarAberturaDoTanque } from './tanqueDeVidro.js';
 import { comecarDespertar, atualizarDespertar } from './despertar.js';
@@ -388,7 +388,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     const { tanque } = mundo.tanquesDoHub[indiceDoTanqueAtual];
     esvaziarTanque(tanque);
     posicionarAberturaDoTanque(tanque, 1, 0, 1);
-    vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
+    vestirJogador(jogador, obterArmasEquipadas());
     esconderArmaDoJogador(jogador); // sem espada no HUB também (versão 0.20.71, decisão do dono)
     jogador.modelo.visible = true;
     jogador.sombra.visible = true;
@@ -446,7 +446,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       mostrarSavesNosTanques(mundo);
       esvaziarTanque(mundo.tanquesDoHub[indiceDoTanque].tanque);
 
-      vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
+      vestirJogador(jogador, obterArmasEquipadas());
       esconderArmaDoJogador(jogador); // sem espada no HUB também (versão 0.20.71, decisão do dono)
       jogador.modelo.visible = true;
       comecarDespertar(despertar, mundo.tanquesDoHub[indiceDoTanque], ESCALA_DOS_TANQUES_DO_HUB, jogador);

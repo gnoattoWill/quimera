@@ -2,13 +2,14 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 19, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
-import { completarAparencia } from './aparencia.js';
+// { versao: 20, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { TIPOS_DE_ARMA } from './armas.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 19;
+const VERSAO_ATUAL_DO_SAVE = 20;
+// Nome de quem acorda num tanque vazio (desde a versão 1.0.2 não há tela de criação)
+export const NOME_PADRAO = 'Filho';
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
@@ -25,10 +26,9 @@ function criarArquivoVazio() {
 
 // Personagem novo, com os dados mínimos do GDD 15.
 // Campos das próximas etapas entram junto com elas.
-function criarPersonagemNovo(nome, aparencia) {
+function criarPersonagemNovo(nome) {
   return {
-    nome,
-    aparencia: completarAparencia(aparencia), // id escolhido em cada categoria (ver aparencia.js)
+    nome, // desde a versão 1.0.2 é sempre NOME_PADRAO (não há mais tela de criação)
     segundosJogados: 0,
     missoesCompletas: [], // ids das missões já completadas (GDD 8, ver missoes.js)
     ...criarArmasIniciais(),
@@ -106,13 +106,8 @@ function migrarSave(dados) {
 
   while (dados.tanques.length < QUANTIDADE_DE_TANQUES) dados.tanques.push(null);
 
-  // Versão 1 -> 2: a aparência era vazia; agora tem uma opção por categoria
-  if (dados.versao < 2) {
-    for (const personagem of dados.tanques) {
-      if (personagem) personagem.aparencia = completarAparencia(personagem.aparencia);
-    }
-    dados.versao = 2;
-  }
+  // Versão 1 -> 2: completava a aparência (saiu na versão 20; nada a fazer)
+  if (dados.versao < 2) dados.versao = 2;
   // Versão 2 -> 3: ganhava o inventário (saiu na versão 19; nada a fazer)
   if (dados.versao < 3) dados.versao = 3;
   // Versão 3 -> 4: ganhou a lista de missões completadas (etapa 13)
@@ -208,6 +203,14 @@ function migrarSave(dados) {
     }
     dados.versao = 19;
   }
+  // Versão 19 -> 20 (versão 1.0.2 do jogo, pedido do dono: "Remova customização de
+  // personagem"): todo personagem é o macaquinho, então a aparência escolhida é apagada.
+  if (dados.versao < 20) {
+    for (const personagem of dados.tanques) {
+      if (personagem) delete personagem.aparencia;
+    }
+    dados.versao = 20;
+  }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
 }
@@ -262,8 +265,8 @@ export function obterSaveDoTanque(indiceDoTanque) {
   return dadosDoArquivo.tanques[indiceDoTanque];
 }
 
-export function criarSaveNoTanque(indiceDoTanque, nome, aparencia) {
-  dadosDoArquivo.tanques[indiceDoTanque] = criarPersonagemNovo(nome, aparencia);
+export function criarSaveNoTanque(indiceDoTanque, nome = NOME_PADRAO) {
+  dadosDoArquivo.tanques[indiceDoTanque] = criarPersonagemNovo(nome);
   salvarAgora();
   return dadosDoArquivo.tanques[indiceDoTanque];
 }

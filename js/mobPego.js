@@ -3,8 +3,9 @@
 // - Capturar: o jogador TOCA num mob perto (até ALCANCE_PARA_CAPTURAR) e o personagem o pega.
 //   A tela acha o mob embaixo do dedo (telaDeMissao.js) e chama capturarMob.
 // - Atacar: com o bicho na mão, cada toque usa o ataque dele, SEM LIMITE:
-//   - Tatu: segura a bola em cima da cabeça e joga; ela rola rápido, ricocheteia, acerta os
-//     inimigos no caminho (mobs.js, estadoArremessado) e VOLTA para a mão.
+//   - Tatu: segura a bola em cima da cabeça e joga; ela rola rápido até o inimigo mais perto,
+//     ricocheteia nele e vai para o próximo (no máximo 2) e VOLTA ROLANDO para a mão
+//     (mobs.js, estadoArremessado; versão 1.0.2).
 //   - Sapo saltador: monta nele e salta em cima dos inimigos; o pouso pega todo mundo em volta.
 //   - Sapo de bolhas: segura na frente do peito e solta bolhas que vão atrás dos inimigos.
 //   - Seriema: segura pelo pescoço e bate com ela (o combo do Espadão, que ficou escondido).

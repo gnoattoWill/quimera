@@ -49,7 +49,7 @@ export function criarTelaDosTanques({ mundo, aoEscolherTanque }) {
       botaoApagar.hidden = false;
     } else {
       elementoDoNome.textContent = 'Vazio';
-      elementoDoTempo.textContent = 'Toque para criar um personagem';
+      elementoDoTempo.textContent = 'Toque para acordar um macaquinho';
       botaoApagar.hidden = true;
     }
 

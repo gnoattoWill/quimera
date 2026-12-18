@@ -167,7 +167,6 @@ html, body {
 /* Botões: área de toque de pelo menos 48px */
 #interfaceDosTanques button,
 #confirmacaoDeApagar button,
-#confirmacaoDeCriacao button,
 #confirmacaoDeVoltar button {
   pointer-events: auto;
   min-height: 48px;
@@ -182,7 +181,6 @@ html, body {
 }
 
 #confirmacaoDeApagar,
-#confirmacaoDeCriacao,
 #confirmacaoDeVoltar {
   position: fixed;
   inset: 0;
@@ -204,207 +202,20 @@ html, body {
 }
 
 #confirmacaoDeApagar #botaoConfirmarApagar,
-#confirmacaoDeCriacao #botaoConfirmarCriacao,
 #confirmacaoDeVoltar #botaoConfirmarVoltar {
   color: #fff;
   background: #a04a14;
 }
 
-/* ---------- Criação de personagem ---------- */
-#interfaceDeCriacao {
-  position: fixed;
-  inset: 0;
-  pointer-events: none; /* só os painéis e botões recebem toque */
-  font-family: sans-serif;
-  color: #fff;
-}
-
-#faseDoNome {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: calc(env(safe-area-inset-bottom) + 24px);
-  pointer-events: auto;
-  padding: 16px;
-  border-radius: 0;
-  background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #f0c070;
-  text-align: center;
-}
-
-#faseDoNome label {
-  display: block;
-  font: bold 20px sans-serif;
-  color: #f0c070;
-  margin-bottom: 12px;
-}
-
-#campoDoNome {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 52px;
-  padding: 0 12px;
-  font: bold 22px sans-serif; /* 16px ou mais evita zoom automático ao digitar */
-  text-align: center;
-  color: #fff;
-  background: #140a04;
-  border: 2px solid #f0c070;
-  border-radius: 0;
-  user-select: text;
-  -webkit-user-select: text;
-}
-
-.dicaDoNome {
-  margin-top: 8px;
-  font-size: 13px;
-  opacity: 0.7;
-}
-
-#tituloDaCriacao {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 44px);
-  left: 0;
-  width: 52%;
-  text-align: center;
-  font: bold 24px sans-serif;
-  color: #f0c070;
-  text-shadow: 0 0 10px rgba(240, 192, 112, 0.5);
-}
-
-/* Coluna da direita: lista de categorias ou grade de opções.
-   Tudo fica colado EMBAIXO, perto do polegar (margin-top: auto empurra para baixo e,
-   se não couber, a coluna rola normalmente). */
-#painelDaDireita {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 44px);
-  bottom: calc(env(safe-area-inset-bottom) + 84px);
-  right: 8px;
-  width: 46%;
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  touch-action: pan-y; /* permite rolar a grade com o dedo */
-  overscroll-behavior: contain;
-  pointer-events: none; /* o espaço vazio em cima não bloqueia o toque */
-}
-
-/* Categorias de cima para baixo, no meio da altura da tela (decisão do dono) */
-#listaDeCategorias {
-  margin-top: auto;
-  margin-bottom: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  pointer-events: auto;
-}
-
-#gradeDeOpcoes {
-  margin-top: auto;
-  pointer-events: auto;
-}
-
-#gradeDeOpcoes[hidden],
-#listaDeCategorias[hidden] {
-  display: none;
-}
-
-.botaoDeCategoria {
-  display: block;
-  width: 100%;
-  min-height: 52px;
-  flex-shrink: 0;
-  font: bold 17px sans-serif;
-  color: #fff;
-  background: rgba(52, 26, 10, 0.8);
-  border: 2px solid #f0c070;
-  border-radius: 0;
-}
-
-#tituloDaGrade {
-  margin: 8px 0;
-  text-align: center;
-  font: bold 18px sans-serif;
-  color: #f0c070;
-}
-
-#itensDaGrade {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.ajusteDaGrade {
-  display: block;
-  margin: 0 2px 6px;
-  font: bold 13px sans-serif;
-  color: #f0c070;
-}
-
-/* Controle deslizante com área de toque grande (48px) */
-.ajusteDaGrade input[type=range] {
-  display: block;
-  width: 100%;
-  height: 40px;
-  margin: 0;
-  accent-color: #e07a2e;
-  touch-action: none; /* o dedo arrasta o controle, não rola a lista */
-}
-
-.opcaoDaGrade {
-  padding: 4px;
-  min-height: 48px;
-  font: 12px sans-serif;
-  color: #fff;
-  background: rgba(52, 26, 10, 0.8);
-  border: 2px solid transparent;
-  border-radius: 0;
-}
-
-.opcaoDaGrade canvas {
-  display: block;
-  width: 100%;
-  border-radius: 0;
-}
-
-.opcaoDaGrade.escolhida {
-  border-color: #f0c070;
-  box-shadow: 0 0 8px rgba(240, 192, 112, 0.8);
-}
-
-.botoesDeBaixo {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-  margin-top: 14px;
-}
-
-#faseDaAparencia .botoesDeBaixo {
-  /* (os dois grupos de botões ficam no mesmo lugar; só um aparece por vez) */
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + 16px);
-  pointer-events: auto;
-}
-
-.botaoPrincipal,
-.botaoSecundario {
+/* Botão principal (laranja), usado no tutorial */
+.botaoPrincipal {
   min-height: 52px;
   min-width: 130px;
   padding: 0 18px;
   font: bold 17px sans-serif;
   border-radius: 0;
-}
-
-.botaoPrincipal {
   color: #140a04;
   background: #e07a2e;
-  border: 2px solid #f0c070;
-}
-
-.botaoSecundario {
-  color: #f0c070;
-  background: rgba(52, 26, 10, 0.8);
   border: 2px solid #f0c070;
 }
 

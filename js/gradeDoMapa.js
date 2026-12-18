@@ -1,12 +1,12 @@
 // Grade do mapa (etapa 18): o mapa é um quadriculado de quadradinhos de 1 m, e cada um recebe
-// um bloco de construção (chão, plataformas de 1 a 9 m, rampa, caverna, água rasa e água funda). O desenho fica guardado como texto: uma linha por fileira, um
+// um bloco de construção (chão, plataformas de 1 a 9 m, rampa, caverna e vazio). O desenho fica guardado como texto: uma linha por fileira, um
 // símbolo por quadradinho (ex.: mapaDaArena.js). A linha de cima é o norte (longe da
 // câmera) e a primeira coluna é o oeste.
 // Daqui saem as alturas de cada quadradinho; terreno.js usa para quem anda, malhaDaGrade.js
 // para o 3D (o editor de mapa saiu na versão 0.20.65).
 //
 // Andares (etapa 19, GDD 13.1.2): o mapa é uma pilha de grades do mesmo tamanho. O andar 0 é a
-// grade de sempre (chão, plataformas, rampas, cavernas, água). Cada andar de cima tem uma
+// grade de sempre (chão, plataformas, rampas, cavernas, vazio). Cada andar de cima tem uma
 // "base" (altura em metros) e só blocos que flutuam: '-' vazio (o ar), '=' ponte (laje fina
 // com o topo na base), '1' a '9' bloco que vai da base até base + N, e rampas que sobem a
 // partir da base. Todo bloco de um andar de cima tem o fundo em base - ESPESSURA_DO_ANDAR:
@@ -14,12 +14,10 @@
 
 export const TAMANHO_DO_QUADRADINHO = 1; // metros
 export const NIVEL_MAXIMO_DAS_PLATAFORMAS = 9; // plataformas de 1 a 9 m
-// Água: as duas ficam na altura do chão (decisão do dono). A rasa dá para atravessar (um pouco
-// mais devagar); na funda ninguém entra (terreno.js), mas ela não tapa a vista nem os tiros.
-export const FUNDO_DA_AGUA_RASA = 0;
-export const FUNDO_DA_AGUA_FUNDA = 0;
+// Vazio (versão 1.0.2, decisão do dono: no lugar da água, que saiu): o céu em volta da ilha. Ninguém
+// entra nele (terreno.js); o relevo desenha a beira da ilha como um penhasco de rocha descendo.
 
-export const TIPOS_DE_BLOCO = { chao: 0, rampa: 2, caverna: 3, aguaRasa: 4, aguaFunda: 5 };
+export const TIPOS_DE_BLOCO = { chao: 0, rampa: 2, caverna: 3, vazio: 5 };
 // Direções da rampa (para onde ela sobe): 0 = norte (-z), 1 = leste (+x), 2 = sul (+z), 3 = oeste (-x)
 const PASSO_DA_DIRECAO = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -36,17 +34,10 @@ export const BLOCOS = {
   '<': { nome: 'Rampa', tipo: TIPOS_DE_BLOCO.rampa, direcao: 3 },
   // Caverna: chão na altura 0 debaixo de um teto (o teto some quando o jogador entra)
   c: { nome: 'Caverna', tipo: TIPOS_DE_BLOCO.caverna, altura: 0 },
-  '.': { nome: 'Água rasa', tipo: TIPOS_DE_BLOCO.aguaRasa, altura: FUNDO_DA_AGUA_RASA },
-  '~': { nome: 'Água funda', tipo: TIPOS_DE_BLOCO.aguaFunda, altura: FUNDO_DA_AGUA_FUNDA },
+  '~': { nome: 'Vazio', tipo: TIPOS_DE_BLOCO.vazio, altura: 0 },
 };
-// Água rasa no alto (versão 0.20.12, decisão do dono: rios no alto e cachoeiras): 'A' a 'I' =
-// água rasa em cima de uma plataforma de 1 a 9 m. Funciona como a água rasa do chão (dá para
-// atravessar, faz respingo), só que mais alta. Onde ela encontra um degrau de 2 m ou mais para
-// baixo, nasce uma cachoeira (agua.js), que não dá para escalar (terreno.js).
-export const SIMBOLOS_DA_AGUA_NO_ALTO = 'ABCDEFGHI';
 for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
   BLOCOS[nivel] = { nome: 'Plataforma ' + nivel, tipo: TIPOS_DE_BLOCO.chao, altura: nivel };
-  BLOCOS[SIMBOLOS_DA_AGUA_NO_ALTO[nivel - 1]] = { nome: 'Água no alto ' + nivel, tipo: TIPOS_DE_BLOCO.aguaRasa, altura: nivel };
 }
 
 // Pontos de jogo (ficam por cima dos blocos): onde o jogador começa, os mobs e os chefes.
@@ -163,7 +154,7 @@ export function montarGrade(linhas) {
     if (!estaDentro(coluna, linha)) return null;
     const indice = indiceDe(coluna, linha);
     const tipo = grade.tipos[indice];
-    return tipo === TIPOS_DE_BLOCO.chao || tipo === TIPOS_DE_BLOCO.caverna || tipo === TIPOS_DE_BLOCO.aguaRasa ? grade.alturaAlta[indice] : null;
+    return tipo === TIPOS_DE_BLOCO.chao || tipo === TIPOS_DE_BLOCO.caverna ? grade.alturaAlta[indice] : null;
   };
   const jaResolvida = new Uint8Array(total);
   for (let indice = 0; indice < total; indice++) {
@@ -220,30 +211,25 @@ export function medirAlturaNoQuadradinho(grade, indice, x, z) {
 // - vizinhos com diferença de até 1 m (DIFERENCA_MAXIMA_DA_ENCOSTA) se juntam: o meio do lado e
 //   os cantos ficam na média deles. Assim um degrau de 1 m vira encosta (dá para subir andando)
 //   e uma escada de degraus de 1 m vira um morro;
-// - diferença maior que 1 m continua parede (paredão de rocha no desenho, escalada igual);
+// - diferença maior que 1 m continua parede (paredão de rocha no desenho);
 // - o centro fica na altura do bloco (o topo de uma plataforma larga continua plano);
-// - água (versão 0.19.12): o fundo da água rasa e da funda fica abaixo do nível da água e se
-//   junta com o chão em volta. A margem vira uma rampinha que desce para dentro da água, e a
-//   linha onde o chão encontra a água fica arredondada. Fora da grade conta como água funda
-//   (a beira da ilha também desce para o mar);
+// - vazio (versão 1.0.2): fica FUNDO_DO_VAZIO_NO_RELEVO abaixo do chão, e a beira da ilha vira
+//   um penhasco de rocha. Fora da grade também conta como vazio;
 // - rampa e caverna ficam como eram.
 export const DIFERENCA_MAXIMA_DA_ENCOSTA = 1.001;
-export const NIVEL_DA_AGUA_NO_RELEVO = -0.12; // a superfície da água (o chão fica em 0)
-const FUNDO_DA_AGUA_RASA_NO_RELEVO = -0.35; // os pés ficam aqui dentro da água rasa
-export const FUNDO_DA_AGUA_FUNDA_NO_RELEVO = -0.7;
+export const FUNDO_DO_VAZIO_NO_RELEVO = -16; // metros: o penhasco some na neblina antes disso
 // Cantos: 0 = noroeste, 1 = nordeste, 2 = sudeste, 3 = sudoeste.
 // Meios dos lados: 0 = norte, 1 = leste, 2 = sul, 3 = oeste.
 
-// O quadradinho entra na suavização? (chão, plataforma e água; não rampa nem caverna)
+// O quadradinho entra na suavização? (chão, plataforma e vazio; não rampa nem caverna)
 export function entraNaEncosta(grade, indice) {
   const tipo = grade.tipos[indice];
-  return tipo === TIPOS_DE_BLOCO.chao || tipo === TIPOS_DE_BLOCO.aguaRasa || tipo === TIPOS_DE_BLOCO.aguaFunda;
+  return tipo === TIPOS_DE_BLOCO.chao || tipo === TIPOS_DE_BLOCO.vazio;
 }
 
-// Altura do bloco para a suavização (na água, o fundo; a água no alto fica sobre a plataforma)
+// Altura do bloco para a suavização (o vazio fica lá embaixo)
 function medirAlturaParaORelevo(grade, indice) {
-  if (grade.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa) return grade.alturaAlta[indice] + FUNDO_DA_AGUA_RASA_NO_RELEVO;
-  if (grade.tipos[indice] === TIPOS_DE_BLOCO.aguaFunda) return FUNDO_DA_AGUA_FUNDA_NO_RELEVO;
+  if (grade.tipos[indice] === TIPOS_DE_BLOCO.vazio) return FUNDO_DO_VAZIO_NO_RELEVO;
   return grade.alturaAlta[indice];
 }
 
@@ -286,9 +272,9 @@ export function prepararRelevoNatural(grade) {
       const altura = medirAlturaParaORelevo(grade, indice);
       for (let lado = 0; lado < 4; lado++) {
         const vizinho = indiceDe(coluna + PASSOS[lado][0], linha + PASSOS[lado][1]);
-        // Fora da grade: água funda (o mar em volta da ilha)
+        // Fora da grade: o vazio em volta da ilha
         let alturaDoVizinho = null;
-        if (vizinho < 0) alturaDoVizinho = FUNDO_DA_AGUA_FUNDA_NO_RELEVO;
+        if (vizinho < 0) alturaDoVizinho = FUNDO_DO_VAZIO_NO_RELEVO;
         else if (entraNaEncosta(grade, vizinho)) alturaDoVizinho = medirAlturaParaORelevo(grade, vizinho);
         const juntaComOVizinho = alturaDoVizinho !== null && Math.abs(alturaDoVizinho - altura) <= DIFERENCA_MAXIMA_DA_ENCOSTA;
         meios[indice * 4 + lado] = juntaComOVizinho ? (altura + alturaDoVizinho) / 2 : altura;
@@ -306,7 +292,7 @@ export function prepararRelevoNatural(grade) {
       const emVolta = [[-1, -1, 2], [0, -1, 3], [-1, 0, 1], [0, 0, 0]];
       for (const [passoColuna, passoLinha, canto] of emVolta) {
         const indice = indiceDe(colunaDoPonto + passoColuna, linhaDoPonto + passoLinha);
-        if (indice < 0) alturasNoPonto.push([FUNDO_DA_AGUA_FUNDA_NO_RELEVO, -1]); // fora: o mar
+        if (indice < 0) alturasNoPonto.push([FUNDO_DO_VAZIO_NO_RELEVO, -1]); // fora: o vazio
         else if (entraNaEncosta(grade, indice)) alturasNoPonto.push([medirAlturaParaORelevo(grade, indice), indice * 4 + canto]);
       }
       if (alturasNoPonto.length < 1) continue;
@@ -373,45 +359,4 @@ function medirAlturaNoRelevo(grade, indice, x, z) {
   const pesoB = ((cz - az) * (u - cx) + (ax - cx) * (v - cz)) / determinante;
   const pesoC = 1 - pesoA - pesoB;
   return pesoA * obterAlturaDoPonto(relevo, indice, a) + pesoB * obterAlturaDoPonto(relevo, indice, b) + pesoC * obterAlturaDoPonto(relevo, indice, c);
-}
-
-// ---------- Nível da água em cada lugar (versão 0.20.12: água no alto) ----------
-// A água do chão fica em NIVEL_DA_AGUA_NO_RELEVO; a água no alto, na altura da plataforma dela
-// + esse nível. Na margem da água no alto (quadradinho seco vizinho, da mesma altura mais ou
-// menos 1 m) vale o nível dela, para a margem e o fundo serem desenhados certos. Embaixo de uma
-// cachoeira (vizinho 2 m ou mais abaixo), vale o nível do próprio lugar.
-export function ehAguaNoAlto(grade, indice) {
-  return indice >= 0 && grade.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa && grade.alturaAlta[indice] > 0;
-}
-
-export function medirNivelDaAgua(grade, x, z) {
-  const indice = acharQuadradinho(grade, x, z);
-  if (indice < 0) return NIVEL_DA_AGUA_NO_RELEVO;
-  // Guardado por quadradinho (o desenho do relevo pergunta muitas vezes)
-  if (!grade.niveisDaAgua) {
-    grade.niveisDaAgua = new Float32Array(grade.colunas * grade.linhas);
-    for (let i = 0; i < grade.niveisDaAgua.length; i++) grade.niveisDaAgua[i] = calcularNivelDoQuadradinho(grade, i);
-  }
-  return grade.niveisDaAgua[indice];
-}
-
-function calcularNivelDoQuadradinho(grade, indice) {
-  if (ehAguaNoAlto(grade, indice)) return grade.alturaAlta[indice] + NIVEL_DA_AGUA_NO_RELEVO;
-  const alturaAqui = grade.alturaAlta[indice];
-  if (alturaAqui < 0.5 || grade.tipos[indice] === TIPOS_DE_BLOCO.aguaRasa) return NIVEL_DA_AGUA_NO_RELEVO;
-  const coluna = indice % grade.colunas;
-  const linha = Math.floor(indice / grade.colunas);
-  let nivel = NIVEL_DA_AGUA_NO_RELEVO;
-  for (let passoZ = -1; passoZ <= 1; passoZ++) {
-    for (let passoX = -1; passoX <= 1; passoX++) {
-      const outraColuna = coluna + passoX;
-      const outraLinha = linha + passoZ;
-      if (outraColuna < 0 || outraColuna >= grade.colunas || outraLinha < 0 || outraLinha >= grade.linhas) continue;
-      const vizinho = outraLinha * grade.colunas + outraColuna;
-      if (!ehAguaNoAlto(grade, vizinho)) continue;
-      const alturaDaAgua = grade.alturaAlta[vizinho];
-      if (Math.abs(alturaDaAgua - alturaAqui) <= DIFERENCA_MAXIMA_DA_ENCOSTA) nivel = Math.max(nivel, alturaDaAgua + NIVEL_DA_AGUA_NO_RELEVO);
-    }
-  }
-  return nivel;
 }

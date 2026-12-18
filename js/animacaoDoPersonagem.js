@@ -143,6 +143,8 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
   partes.cabeca.rotation.x = -(0.08 + 0.18 * paraAFrente) * corrida - estado.inclinacaoDaArrancada * 0.6 * paraAFrente + 0.03 * respiracao * parado;
   partes.cabeca.rotation.z = 0;
 
+  balancarRabo(partes, estado, corrida);
+
   // ----- Arma de 2 mãos: apoiada no ombro (decisão do dono, etapa 16.11). Só sai dele no
   // golpe, no tiro e na recarga: o combate baixa partes.pesoNoOmbro (0 = na frente da barriga,
   // com as duas mãos no cabo, de onde os golpes partem). Sem combate (HUB), fica no ombro.
@@ -156,6 +158,22 @@ export function animarPersonagem(partes, estado, segundosDesdeUltimoQuadro, inte
       segurarComAsDuasMaos(partes);
     }
     aplicarPoseDaArmaNoOmbro(partes, pesoNoOmbro);
+  }
+}
+
+// ----- Rabo do macaquinho (versão 1.0.2): uma onda passa da base até a ponta, de um lado para
+// o outro; andando, balança mais e mais rápido. Cada pedaço gira em volta da curva dele.
+const RITMO_DO_RABO_PARADO = 1.6; // radianos por segundo
+const BALANCO_DO_RABO_PARADO = 0.12; // radianos por pedaço
+const BALANCO_DO_RABO_CORRENDO = 0.22;
+function balancarRabo(partes, estado, corrida) {
+  if (!partes.rabo) return;
+  const tempo = estado.tempoParado * RITMO_DO_RABO_PARADO + estado.faseDaPassada * 0.5;
+  const balanco = BALANCO_DO_RABO_PARADO + BALANCO_DO_RABO_CORRENDO * corrida;
+  for (let indice = 0; indice < partes.rabo.length; indice++) {
+    const pedaco = partes.rabo[indice];
+    pedaco.rotation.z = Math.sin(tempo - indice * 0.55) * balanco;
+    pedaco.rotation.x = pedaco.userData.curva + Math.sin(tempo * 0.7 - indice * 0.4) * 0.06;
   }
 }
 
@@ -464,116 +482,9 @@ function aplicarPoseDeGolpe(partes, lado, recuo, extensao, forca = 0, duasMaos =
   segurarComAsDuasMaos(partes);
 }
 
-// ---------- Escalada, pulo da parede e ataque aéreo (substituem a pose normal) ----------
+// ---------- No ar e ataque aéreo (substituem a pose normal) ----------
 // peso (0 a 1): quanto a pose manda (entra e sai suave). Usam misturar, então funcionam por cima
 // de qualquer pose que já esteja no corpo.
-
-// Pernas, quadril e cabeça no lugar de partida das poses de corpo inteiro
-function misturarQuadril(partes, alturaExtra, peso) {
-  misturar(partes.quadril.position, 'y', ALTURA_DO_QUADRIL + alturaExtra, peso);
-  misturar(partes.quadril.position, 'x', 0, peso);
-  misturar(partes.quadril.rotation, 'x', 0, peso);
-  misturar(partes.quadril.rotation, 'y', 0, peso);
-  misturar(partes.quadril.rotation, 'z', 0, peso);
-  partes.quadril.scale.set(1, 1, 1);
-  partes.peito.scale.set(1, 1, 1);
-}
-
-// Escalando: de frente para a parede, os braços sobem um de cada vez (o de cima agarra, o de
-// baixo puxa) e a perna do outro lado sobe junto, empurrando. Cabeça olhando para cima.
-// faseDaSubida: anda enquanto sobe (parado na parede, fica pendurado com as duas mãos no alto).
-export function aplicarPoseEscalando(partes, faseDaSubida, peso = 1) {
-  if (!partes || peso <= 0) return;
-  const troca = Math.sin(faseDaSubida); // 1: braço direito no alto e perna esquerda em cima
-  const direitaEmCima = Math.max(0, troca);
-  const esquerdaEmCima = Math.max(0, -troca);
-  misturar(partes.ombroDireito.rotation, 'x', -2.5 - 0.45 * troca, peso);
-  misturar(partes.ombroEsquerdo.rotation, 'x', -2.5 + 0.45 * troca, peso);
-  misturar(partes.ombroDireito.rotation, 'z', -0.35, peso);
-  misturar(partes.ombroEsquerdo.rotation, 'z', 0.35, peso);
-  misturar(partes.ombroDireito.rotation, 'y', 0, peso);
-  misturar(partes.ombroEsquerdo.rotation, 'y', 0, peso);
-  // O braço de baixo dobra mais (está puxando o corpo)
-  misturar(partes.cotoveloDireito.rotation, 'x', -(0.35 + 0.9 * esquerdaEmCima), peso);
-  misturar(partes.cotoveloEsquerdo.rotation, 'x', -(0.35 + 0.9 * direitaEmCima), peso);
-  // Perna do lado contrário ao braço de cima sobe, joelho dobrado contra a parede
-  misturar(partes.pernaEsquerda.rotation, 'x', -0.15 - 0.95 * direitaEmCima, peso);
-  misturar(partes.pernaDireita.rotation, 'x', -0.15 - 0.95 * esquerdaEmCima, peso);
-  misturar(partes.joelhoEsquerdo.rotation, 'x', 0.35 + 1.3 * direitaEmCima, peso);
-  misturar(partes.joelhoDireito.rotation, 'x', 0.35 + 1.3 * esquerdaEmCima, peso);
-  misturar(partes.pernaDireita.rotation, 'z', -0.18, peso);
-  misturar(partes.pernaEsquerda.rotation, 'z', 0.18, peso);
-  misturar(partes.tornozeloDireito.rotation, 'x', 0.2, peso); // pontas dos pés na parede
-  misturar(partes.tornozeloEsquerdo.rotation, 'x', 0.2, peso);
-  // Tronco colado na parede, torcendo um pouco para o braço que sobe
-  misturar(partes.tronco.rotation, 'x', 0.12, peso);
-  misturar(partes.tronco.rotation, 'y', 0.15 * troca, peso);
-  misturar(partes.tronco.rotation, 'z', 0, peso);
-  misturar(partes.cabeca.rotation, 'x', -0.4, peso);
-  misturar(partes.cabeca.rotation, 'y', 0, peso);
-  misturar(partes.cabeca.rotation, 'z', 0, peso);
-  misturarQuadril(partes, 0.03 * Math.cos(faseDaSubida * 2), peso);
-}
-
-// Subindo na beirada (proporcao 0 a 1): primeiro os braços empurram a beirada para baixo e o
-// joelho direito sobe até o topo; depois o corpo fica em pé lá em cima.
-export function aplicarPoseSubindoNaBeirada(partes, proporcao) {
-  if (!partes) return;
-  const puxada = Math.min(1, proporcao / 0.5); // 0 → 1 na primeira metade
-  const levantada = Math.max(0, (proporcao - 0.5) / 0.5); // 0 → 1 na segunda metade
-  const misturarEntre = (inicio, meio, fim) => (levantada > 0 ? meio + (fim - meio) * levantada : inicio + (meio - inicio) * puxada);
-  for (const ombro of [partes.ombroDireito, partes.ombroEsquerdo]) misturar(ombro.rotation, 'x', misturarEntre(-2.6, -0.5, -0.15), 1);
-  misturar(partes.ombroDireito.rotation, 'z', misturarEntre(-0.35, -0.45, -0.2), 1);
-  misturar(partes.ombroEsquerdo.rotation, 'z', misturarEntre(0.35, 0.45, 0.2), 1);
-  partes.ombroDireito.rotation.y = 0;
-  partes.ombroEsquerdo.rotation.y = 0;
-  for (const cotovelo of [partes.cotoveloDireito, partes.cotoveloEsquerdo]) misturar(cotovelo.rotation, 'x', misturarEntre(-0.5, -1.3, -0.4), 1);
-  misturar(partes.tronco.rotation, 'x', misturarEntre(0.1, 0.75, 0.08), 1);
-  misturar(partes.tronco.rotation, 'y', 0, 1);
-  misturar(partes.tronco.rotation, 'z', 0, 1);
-  misturar(partes.pernaDireita.rotation, 'x', misturarEntre(-0.3, -1.35, 0), 1);
-  misturar(partes.joelhoDireito.rotation, 'x', misturarEntre(0.5, 1.9, 0.1), 1);
-  misturar(partes.pernaEsquerda.rotation, 'x', misturarEntre(-0.1, 0.25, 0), 1);
-  misturar(partes.joelhoEsquerdo.rotation, 'x', misturarEntre(0.3, 0.35, 0.1), 1);
-  misturar(partes.pernaDireita.rotation, 'z', 0, 1);
-  misturar(partes.pernaEsquerda.rotation, 'z', 0, 1);
-  misturar(partes.tornozeloDireito.rotation, 'x', 0, 1);
-  misturar(partes.tornozeloEsquerdo.rotation, 'x', 0, 1);
-  misturar(partes.cabeca.rotation, 'x', misturarEntre(-0.35, 0.15, 0), 1);
-  misturar(partes.cabeca.rotation, 'y', 0, 1);
-  misturarQuadril(partes, -0.05 * puxada * (1 - levantada), 1);
-}
-
-// Pulo da parede (tempo desde o pulo): agacha com os pés na parede e se empurra (0 a 0,1 s),
-// depois voa de costas arqueado, braços abertos para cima e pernas esticadas.
-export function aplicarPosePuloDaParede(partes, tempo, peso = 1) {
-  if (!partes || peso <= 0) return;
-  const esticada = Math.min(1, Math.max(0, (tempo - 0.04) / 0.14)); // 0 = encolhido, 1 = esticado
-  // Sem balanço dos braços no voo (versão 0.20.47: a tremedeira do pulo saiu)
-  const entre = (encolhido, esticado) => encolhido + (esticado - encolhido) * esticada;
-  misturar(partes.ombroDireito.rotation, 'x', entre(-2.2, -0.9), peso);
-  misturar(partes.ombroEsquerdo.rotation, 'x', entre(-2.2, -0.9), peso);
-  misturar(partes.ombroDireito.rotation, 'z', entre(-0.4, -2.2), peso);
-  misturar(partes.ombroEsquerdo.rotation, 'z', entre(0.4, 2.2), peso);
-  misturar(partes.ombroDireito.rotation, 'y', 0, peso);
-  misturar(partes.ombroEsquerdo.rotation, 'y', 0, peso);
-  misturar(partes.cotoveloDireito.rotation, 'x', entre(-1.1, -0.35), peso);
-  misturar(partes.cotoveloEsquerdo.rotation, 'x', entre(-1.1, -0.35), peso);
-  misturar(partes.pernaDireita.rotation, 'x', entre(-1.0, 0.3), peso);
-  misturar(partes.pernaEsquerda.rotation, 'x', entre(-0.8, 0.15), peso);
-  misturar(partes.joelhoDireito.rotation, 'x', entre(1.6, 0.5), peso);
-  misturar(partes.joelhoEsquerdo.rotation, 'x', entre(1.4, 0.3), peso);
-  misturar(partes.pernaDireita.rotation, 'z', -0.1, peso);
-  misturar(partes.pernaEsquerda.rotation, 'z', 0.1, peso);
-  misturar(partes.tornozeloDireito.rotation, 'x', entre(0, 0.45), peso); // pontas dos pés esticadas
-  misturar(partes.tornozeloEsquerdo.rotation, 'x', entre(0, 0.45), peso);
-  misturar(partes.tronco.rotation, 'x', entre(0.35, -0.4), peso); // arqueia para trás
-  misturar(partes.tronco.rotation, 'y', 0, peso);
-  misturar(partes.tronco.rotation, 'z', 0, peso);
-  misturar(partes.cabeca.rotation, 'x', entre(0.1, -0.3), peso);
-  misturar(partes.cabeca.rotation, 'y', 0, peso);
-  misturarQuadril(partes, entre(-0.12, 0), peso);
-}
 
 // No ar (pulo ou queda de beirada). Versão 0.20.48 (decisão do dono): poses bem exageradas,
 // para serem notadas, e nada balançando (nem a cabeça, nem o quadril da corrida):

@@ -1,22 +1,13 @@
 // Efeitos pequenos de partículas na missão (sprites: imagens 2D que ficam sempre de frente
 // para a câmera):
-// - Pisadas na água rasa: um respingo (splash) que sobe e cai (versão 0.19.13). Desde a 0.20.7
-//   os anéis da pisada são desenhados pela própria água (agua.js); o respingo pode vir maior
-//   quando alguém cai na água.
 // - Ondas de impacto: anel de poeira grande que abre no chão onde o ataque aéreo bateu.
 // Cada efeito tem uma "piscina" fixa de peças criadas uma vez só (nada é criado no loop):
 // emitir pega uma peça livre (ou a mais velha) e atualizar anima todas as que estão no ar.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo, medirQuedaDaCurvatura } from './curvatura.js';
-import { criarTexturaDoSvg } from './texturasDoRelevo.js';
 
 // ===== Valores para ajustar testando =====
 const ALTURA_DO_ANEL = 0.03; // um pouco acima do chão, para não piscar
-const QUANTIDADE_DE_RESPINGOS = 16; // 16 desde a 0.20.12 (cachoeiras também soltam)
-const VIDA_DO_RESPINGO = 0.45; // segundos
-const LARGURA_DO_RESPINGO = 1.05; // metros (mais largo na versão 0.20.11)
-const ALTURA_MAXIMA_DO_RESPINGO = 0.45; // no ponto mais alto (no meio da vida); metade da de antes (versão 0.20.10)
-const SUBIDA_DO_RESPINGO = 0.06; // o respingo inteiro sobe um pouco enquanto vive
 const QUANTIDADE_DE_ONDAS = 3;
 const VIDA_DA_ONDA = 0.45;
 const TAMANHO_INICIAL_DA_ONDA = 0.6;
@@ -32,25 +23,6 @@ function criarTexturaDesenhada(tamanho, desenhar) {
   const textura = new THREE.CanvasTexture(canvas);
   textura.colorSpace = THREE.SRGBColorSpace;
   return textura;
-}
-
-// Respingo (splash), versão 0.20.11 (decisão do dono): a coroa pontuda de antes (3 pontas;
-// sem as gotas soltas desde a 0.20.12), agora em SVG com bordas lisas, sem contorno e no mesmo tom turquesa da água
-// rasa (agua.js); um tom mais claro por dentro e um brilho no meio dão volume. Mais larga que a
-// da 0.20.10, com a mesma altura. Desenho com o pé embaixo, no meio (o pé fica na água).
-const COR_DO_RESPINGO = '#6ee0cc'; // a da água rasa (COR_DA_AGUA_RASA em agua.js)
-const COR_DE_DENTRO_DO_RESPINGO = '#a8f0e2';
-const COR_DO_BRILHO_DO_RESPINGO = '#e8fff8';
-function montarSvgDoRespingo() {
-  // Coroa: 3 pontas (esquerda, meio e direita), com a base larga
-  const coroa = 'M10 98 Q12 62 2 40 Q24 52 31 64 Q35 30 50 12 Q65 30 69 64 Q76 52 98 40 Q88 62 90 98 Z';
-  // Miolo mais claro, um pouco menor, para dar volume
-  const miolo = 'M24 98 Q24 76 18 62 Q30 68 35 78 Q40 46 50 32 Q60 46 65 78 Q70 68 82 62 Q76 76 76 98 Z';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-    <path d="${coroa}" fill="${COR_DO_RESPINGO}"/>
-    <path d="${miolo}" fill="${COR_DE_DENTRO_DO_RESPINGO}"/>
-    <path d="M46 86 Q46 58 50 40" stroke="${COR_DO_BRILHO_DO_RESPINGO}" stroke-width="4" stroke-linecap="round" fill="none"/>
-  </svg>`;
 }
 
 // Onda de impacto: anel grosso de poeira com pedrinhas voando para fora
@@ -127,67 +99,6 @@ export function criarOndasDeImpacto() {
     tamanhoInicial: TAMANHO_INICIAL_DA_ONDA, tamanhoFinal: TAMANHO_FINAL_DA_ONDA,
     textura: criarTexturaDesenhada(64, desenharOnda),
   });
-}
-
-// Respingos (splash) na água rasa: emitir(x, y, z, tamanho) faz um respingo subir da superfície
-// da água e cair, sumindo (tamanho: 1 = o de uma pisada). São sprites (sempre de frente para a câmera), com o pé na água.
-export function criarRespingosNaAgua() {
-  const textura = criarTexturaDoSvg(montarSvgDoRespingo(), false, 128, 128);
-  const respingos = [];
-  for (let i = 0; i < QUANTIDADE_DE_RESPINGOS; i++) {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, transparent: true, depthWrite: false }));
-    sprite.center.set(0.5, 0); // o pé do desenho fica na água
-    sprite.visible = false;
-    sprite.renderOrder = 3;
-    respingos.push({ sprite, idade: 0, alturaInicial: 0, espelhado: false, tamanho: 1 });
-  }
-  let proximo = 0;
-  return {
-    colocarNaCena(cena) {
-      for (const respingo of respingos) {
-        respingo.sprite.visible = false;
-        cena.add(respingo.sprite);
-      }
-    },
-    emitir(x, y, z, tamanho = 1) {
-      const respingo = respingos[proximo];
-      respingo.tamanho = tamanho;
-      proximo = (proximo + 1) % respingos.length;
-      respingo.idade = 0;
-      respingo.alturaInicial = y;
-      respingo.espelhado = !respingo.espelhado; // um para cada lado: não fica repetitivo
-      respingo.sprite.position.set(x, y, z);
-      respingo.sprite.scale.set(0.001, 0.001, 1);
-      respingo.sprite.material.opacity = 1;
-      respingo.sprite.visible = true;
-    },
-    atualizar(segundos) {
-      for (const respingo of respingos) {
-        if (!respingo.sprite.visible) continue;
-        respingo.idade += segundos;
-        const proporcao = respingo.idade / VIDA_DO_RESPINGO;
-        if (proporcao >= 1) {
-          respingo.sprite.visible = false;
-          continue;
-        }
-        // Sobe rápido até o meio da vida e depois baixa; vai abrindo para os lados e sumindo no fim
-        const altura = Math.sin(Math.PI * Math.min(1, proporcao * 1.15)) * ALTURA_MAXIMA_DO_RESPINGO * respingo.tamanho;
-        const largura = LARGURA_DO_RESPINGO * (0.55 + 0.45 * Math.min(1, proporcao * 2)) * respingo.tamanho;
-        respingo.sprite.scale.set(respingo.espelhado ? -largura : largura, Math.max(0.001, altura), 1);
-        // O sprite não passa pelo shader curvado: desce aqui o mesmo que o chão desce ali
-        const { x, z } = respingo.sprite.position;
-        respingo.sprite.position.y = respingo.alturaInicial + SUBIDA_DO_RESPINGO * proporcao - medirQuedaDaCurvatura(x, z);
-        respingo.sprite.material.opacity = proporcao < 0.6 ? 1 : 1 - (proporcao - 0.6) / 0.4;
-      }
-    },
-    // De noite o respingo escurece junto com a água (cicloDoDia.js)
-    definirLuz(cor) {
-      for (const respingo of respingos) respingo.sprite.material.color.copy(cor);
-    },
-    esconderTudo() {
-      for (const respingo of respingos) respingo.sprite.visible = false;
-    },
-  };
 }
 
 // ---------- Fumaça (versão 0.20.59, decisão do dono) ----------

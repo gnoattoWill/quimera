@@ -225,9 +225,11 @@ const RAIO_DA_BOLA_DO_TATU = 0.29; // metros (o raio da bola de tatu.js vezes a 
 // Mob pego pelo jogador (versão 0.20.69): solto antes de usar, fica atordoado; tatu jogado
 const DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO = 1.5; // segundos
 const VELOCIDADE_DO_TATU_ARREMESSADO = 11; // m/s (o tatu rolando sozinho anda mais devagar)
-const RICOCHETES_DO_TATU_ARREMESSADO = 3;
-const DURACAO_DO_TATU_ARREMESSADO = 2.2; // segundos rolando, no máximo
-const MIRA_DO_TATU_ARREMESSADO = 0.6; // de 0 a 1: quanto o ricochete vira para o inimigo mais perto
+const INIMIGOS_DO_TATU_ARREMESSADO = 2; // acerta no máximo 2 inimigos e volta (versão 1.0.2)
+const VIRADA_DO_TATU_ARREMESSADO = 7; // radianos por segundo virando para o alvo
+const DURACAO_DO_TATU_ARREMESSADO = 5; // segundos, no máximo: depois disso aparece na mão
+const MIRA_DO_TATU_ARREMESSADO = 0.6; // de 0 a 1: quanto o ricochete na parede vira para o alvo
+const DISTANCIA_PARA_PEGAR_O_TATU_DE_VOLTA = 0.9; // metros do jogador: ele pega a bola
 const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
@@ -421,7 +423,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     aoSerCapturado: null, // a tela coloca: (mob) => conta para a onda
     aoSerSoltoPeloJogador: null, // a tela coloca: (mob) => volta a contar na onda
     danoDoArremesso: 0, // tatu jogado pelo jogador: o dano em cada inimigo
-    atingidosPeloArremesso: new Set(), // tatu jogado: quem já levou (limpa a cada ricochete)
+    atingidosPeloArremesso: new Set(), // tatu jogado: quem já levou (no máximo 2)
+    estaVoltando: false, // tatu jogado: já acertou os inimigos e volta para o jogador
 
     // Lançador do jogador: fica atordoado. No ar, quando cair.
     atordoar() {
@@ -534,7 +537,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.vida = 0;
       morrerNaHora(mob);
     },
-    // Tatu: o jogador joga a bola de (x, y, z) na direção dada; cada inimigo que ela pegar leva "dano"
+    // Tatu: o jogador joga a bola de (x, y, z) na direção dada; cada inimigo que ela pegar (até 2)
+    // leva "dano", e depois ela volta rolando para o jogador
     arremessar(x, y, z, direcaoX, direcaoZ, dano) {
       mob.estaPego = false;
       mob.modelo.rotation.set(0, mob.angulo, 0);
@@ -548,6 +552,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.ricochetes = 0;
       mob.danoDoArremesso = dano;
       mob.atingidosPeloArremesso.clear();
+      mob.estaVoltando = false;
       mudarDeEstado(mob, estadoArremessado);
     },
     // Sapo de bolhas: o jogador solta uma bolha da boca dele, que vai atrás dos inimigos
@@ -969,27 +974,40 @@ function estadoPego(mob, contexto, segundos) {
   posar(mob, segundos, 0);
 }
 
-// Tatu jogado pelo jogador: rola rápido, ricocheteia mirando um pouco no inimigo mais perto e
-// acerta cada inimigo que encostar (de novo depois de cada ricochete). No fim, volta para a mão
-// do jogador (versão 0.20.70; na 0.20.69 virava fumaça).
+// Tatu jogado pelo jogador (versão 1.0.2, pedido do dono: "faça o tatu ricochetear em outros
+// inimigos, no máximo 2 e voltar para o jogador"): rola rápido virando na direção do inimigo mais
+// perto que ainda não levou; acertou, quica para o próximo. Depois de INIMIGOS_DO_TATU_ARREMESSADO
+// acertos (ou sem ninguém para acertar) volta rolando até o jogador e ele pega de novo
+// (mobPego.js o põe na mão). Nas paredes ele ricocheteia como o tatu rolando.
 function estadoArremessado(mob, contexto, segundos) {
-  const alvo = acharInimigoMaisPerto(mob, contexto.inimigos);
-  if (rolarABola(mob, contexto, VELOCIDADE_DO_TATU_ARREMESSADO * segundos, alvo ? alvo.x : mob.x, alvo ? alvo.z : mob.z, alvo ? MIRA_DO_TATU_ARREMESSADO : 0)) {
-    mob.atingidosPeloArremesso.clear();
-  }
   const posicao = mob.modelo.position;
-  for (const inimigo of contexto.inimigos || []) {
-    if (inimigo === mob || inimigo.podeSerAcertado === false || mob.atingidosPeloArremesso.has(inimigo)) continue;
-    if (Math.hypot(inimigo.x - mob.x, inimigo.z - mob.z) > mob.raio + (inimigo.raio || 0) + 0.2) continue;
-    if (inimigo.modelo && Math.abs(inimigo.modelo.position.y - posicao.y) > ALTURA_PARA_SE_EMPURRAR) continue;
-    mob.atingidosPeloArremesso.add(inimigo);
-    inimigo.receberGolpe(mob.danoDoArremesso, mob.direcaoDaBolaX, mob.direcaoDaBolaZ, 1);
-    contexto.mostrarImpactoNoChao?.(inimigo.x, posicao.y, inimigo.z);
-    contexto.tremerCamera?.(0.1);
+  const jogador = contexto.posicaoDoJogador;
+  const alvo = mob.estaVoltando ? null : acharInimigoMaisPerto(mob, contexto.inimigos, mob.atingidosPeloArremesso);
+  if (!alvo) mob.estaVoltando = true;
+  const alvoX = alvo ? alvo.x : jogador.x;
+  const alvoZ = alvo ? alvo.z : jogador.z;
+  virarABolaPara(mob, alvoX, alvoZ, VIRADA_DO_TATU_ARREMESSADO * segundos);
+  rolarABola(mob, contexto, VELOCIDADE_DO_TATU_ARREMESSADO * segundos, alvoX, alvoZ, MIRA_DO_TATU_ARREMESSADO);
+  if (!mob.estaVoltando) {
+    for (const inimigo of contexto.inimigos || []) {
+      if (inimigo === mob || inimigo.podeSerAcertado === false || mob.atingidosPeloArremesso.has(inimigo)) continue;
+      if (Math.hypot(inimigo.x - mob.x, inimigo.z - mob.z) > mob.raio + (inimigo.raio || 0) + 0.2) continue;
+      if (inimigo.modelo && Math.abs(inimigo.modelo.position.y - posicao.y) > ALTURA_PARA_SE_EMPURRAR) continue;
+      mob.atingidosPeloArremesso.add(inimigo);
+      inimigo.receberGolpe(mob.danoDoArremesso, mob.direcaoDaBolaX, mob.direcaoDaBolaZ, 1);
+      contexto.mostrarImpactoNoChao?.(inimigo.x, posicao.y, inimigo.z);
+      contexto.tremerCamera?.(0.1);
+      // Ricochete no inimigo: a bola volta para trás (depois vira para o próximo alvo)
+      mob.direcaoDaBolaX = -mob.direcaoDaBolaX;
+      mob.direcaoDaBolaZ = -mob.direcaoDaBolaZ;
+      if (mob.atingidosPeloArremesso.size >= INIMIGOS_DO_TATU_ARREMESSADO) mob.estaVoltando = true;
+      break;
+    }
   }
   posar(mob, segundos, 0);
-  if (mob.ricochetes > RICOCHETES_DO_TATU_ARREMESSADO || mob.tempoNoEstado >= DURACAO_DO_TATU_ARREMESSADO) {
-    // Versão 0.20.70: o tatu do jogador volta para a mão dele (mobPego.js o põe no lugar)
+  const chegouNoJogador = mob.estaVoltando && Math.hypot(jogador.x - mob.x, jogador.z - mob.z) < DISTANCIA_PARA_PEGAR_O_TATU_DE_VOLTA;
+  if (chegouNoJogador || mob.tempoNoEstado >= DURACAO_DO_TATU_ARREMESSADO) {
+    // O tatu do jogador volta para a mão dele (se demorou demais, aparece direto na mão)
     if (mob.capturado) {
       mob.estaPego = true;
       mudarDeEstado(mob, estadoPego);
@@ -1000,12 +1018,23 @@ function estadoArremessado(mob, contexto, segundos) {
   }
 }
 
-// Inimigo de pé mais perto do mob (para onde o tatu jogado mira), ou null
-function acharInimigoMaisPerto(mob, inimigos) {
+// Vira a direção da bola de tatu na direção de (alvoX, alvoZ), no máximo "giro" radianos
+function virarABolaPara(mob, alvoX, alvoZ, giro) {
+  const anguloAtual = Math.atan2(mob.direcaoDaBolaX, mob.direcaoDaBolaZ);
+  const anguloDoAlvo = Math.atan2(alvoX - mob.x, alvoZ - mob.z);
+  let diferenca = anguloDoAlvo - anguloAtual;
+  diferenca = Math.atan2(Math.sin(diferenca), Math.cos(diferenca)); // entre -π e π
+  const novoAngulo = anguloAtual + Math.max(-giro, Math.min(giro, diferenca));
+  mob.direcaoDaBolaX = Math.sin(novoAngulo);
+  mob.direcaoDaBolaZ = Math.cos(novoAngulo);
+}
+
+// Inimigo de pé mais perto do mob (para onde o tatu jogado mira), fora os de "jaAcertados", ou null
+function acharInimigoMaisPerto(mob, inimigos, jaAcertados) {
   let maisPerto = null;
   let menorDistancia = Infinity;
   for (const inimigo of inimigos || []) {
-    if (inimigo === mob || inimigo.podeSerAcertado === false) continue;
+    if (inimigo === mob || inimigo.podeSerAcertado === false || jaAcertados.has(inimigo)) continue;
     const distancia = Math.hypot(inimigo.x - mob.x, inimigo.z - mob.z);
     if (distancia < menorDistancia) {
       menorDistancia = distancia;

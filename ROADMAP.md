@@ -100,6 +100,7 @@
   - [x] Sem o espadão no HUB; de mãos vazias, o personagem pega sozinho o mob em que encosta (1,5 s sem pegar depois de perder o bicho) (versão 0.20.71, decisão do dono; GDD 9.0.5).
   - [x] Gavião removido: sem mobs voando nem rasante; ondas com seriema, sapos e tatu (versão 0.20.72, decisão do dono; GDD 12).
   - [x] **Versão 1.0.1:** Ferreiro, Cozinheiro, Baú de armas, inventário, carne, coleta, espeto e todos os itens removidos; HUB com 2 lugares (Tenda-laboratório e Poleiro da harpia); save versão 19 (decisão do dono; GDD 3.1, 7, 10, 15).
+  - [x] **Versão 1.0.2:** escalada, água do mapa e pasta `referencias/` removidas (a arena virou uma ilha flutuando no céu, com penhasco); o tatu capturado ricocheteia em até 2 inimigos e volta rolando para a mão; o personagem virou um macaquinho marrom, sem roupa, com cabeça, mãos, pés e orelhas grandes e rabo enrolado; sem criação de personagem: o tanque vazio acorda o macaquinho "Filho" na hora; save versão 20 (pedido do dono; GDD 3, 4, 5.2.1, 9.0.5, 13.1.3, 15; MODELAGEM 4).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

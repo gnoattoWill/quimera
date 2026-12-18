@@ -1,5 +1,7 @@
 # Lista de coisas que podem ser removidas (versão 1.0.1)
 
+> Na versão 1.0.2 já saíram: a escalada, a água e as cachoeiras, a pasta `referencias/` e a criação de personagem com as prévias.
+
 Nada desta lista foi removido ainda. É só a lista para o dono decidir.
 Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca vê.
 
@@ -16,8 +18,6 @@ Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca 
 - **Pulo e mergulho** no combate (`tentarPular` e `tentarMergulho` em `js/combate.js`): não são mais chamados desde a 0.20.70. O lançador e o ataque aéreo também saíram dos gestos.
 
 ## Mapa e cenário
-- **Escalada** (`js/escalada.js`, ~330 linhas, mais o tutorial "Escalar"): a arena só tem obstáculos baixos.
-- **Água e cachoeiras** (`js/agua.js`, ~785 linhas, mais os respingos): a arena não tem água.
 - **Relevo natural, decoração do relevo e ciclo do dia** (`relevoNatural.js`, `decoracaoDoRelevo.js`, `cicloDoDia.js`): eram dos mapas grandes. Precisa conferir o que a arena ainda usa (ela liga `relevoNatural`).
 - **Biomas** (`js/biomas.js`): só sobrou um, o neutro.
 - **Bonecos de treino e armadilhas** (em `mapaDeGrade.js`, `mobs.js` e `telaDeMissao.js`): a arena não tem nenhum.
@@ -32,10 +32,8 @@ Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca 
 
 ## HUB e personagem
 - **Tendas de fundo, nuvens e fogueira** do HUB: são só enfeite e custam desempenho.
-- **Opções da criação de personagem** com prévias (`previasDeAparencia.js`): dá para reduzir se nem todas forem usadas.
 
 ## Arquivos e pastas
-- **Pasta `referencias/`** (6,7 MB de imagens de referência): o jogo não usa, mas ela entra no site e no pacote.
 - **Leitura de modelos .glb** (`js/modelosEmArquivo.js`, ~230 linhas): a pasta `modelos/` está vazia. Por isso o jogo tenta baixar `modelos/capelobo.glb` e dá erro 404 toda vez que abre. Pode remover o arquivo ou manter para os modelos do Blender que virão.
 - **Migrações antigas do save** (`js/save.js`, versões 1 a 18): só servem para saves bem antigos. Se ninguém tiver um save antigo, dá para começar do zero.
 - **Avisos pequenos**: `CONTORNO_DAS_MAOS_E_BOTAS` em `seriema.js`, `VEZES_PARA_O_TUTORIAL` e `INDICE_DOS_TANQUES` (exportados, mas sem uso).

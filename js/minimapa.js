@@ -1,6 +1,6 @@
 // Minimapa: no canto de cima, à direita da barra de vida (versão 0.20.2; de volta na 0.20.27).
 // Desde a versão 0.20.41 (decisão do dono) é um retângulo mais baixo que largo: mostra a largura
-// toda do mapa e corre para cima e para baixo seguindo o jogador (a beira some esmaecendo, CSS). Mostra o mapa visto de cima (chão, água, plataformas), uma seta para o jogador e
+// toda do mapa e corre para cima e para baixo seguindo o jogador (a beira some esmaecendo, CSS). Mostra o mapa visto de cima (chão, plataformas), uma seta para o jogador e
 // pontinhos (versão 0.20.27, decisão do dono): todos os mobs vivos (vermelho) e os chefes
 // (amarelo, maior).
 // Versão 0.20.42 (decisão do dono): o minimapa tem mais zoom (mostra uns METROS_VISIVEIS em
@@ -14,8 +14,6 @@ const ALTURA_MAXIMA_DAS_CORES = 6; // plataformas acima disso ficam todas com a 
 
 // Cor do chão (o resto clareia conforme a altura). Terra, desde a versão 0.20.65 (visual neutro).
 const COR_DO_CHAO = [138, 118, 86];
-const COR_DA_AGUA_RASA = [96, 170, 210];
-const COR_DA_AGUA_FUNDA = [40, 90, 170];
 const COR_DA_CAVERNA = [60, 48, 44];
 const COR_DO_MOB = '#ff3d3d';
 const COR_DO_CHEFE = '#ffd23d';
@@ -55,10 +53,13 @@ export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
     const corDoChao = COR_DO_CHAO;
     for (let indice = 0; indice < grade.tipos.length; indice++) {
       const tipo = grade.tipos[indice];
+      // O vazio (céu em volta da ilha) fica transparente
+      if (tipo === TIPOS_DE_BLOCO.vazio) {
+        imagem.data[indice * 4 + 3] = 0;
+        continue;
+      }
       let cor = corDoChao;
-      if (tipo === TIPOS_DE_BLOCO.aguaRasa) cor = COR_DA_AGUA_RASA;
-      else if (tipo === TIPOS_DE_BLOCO.aguaFunda) cor = COR_DA_AGUA_FUNDA;
-      else if (tipo === TIPOS_DE_BLOCO.caverna) cor = COR_DA_CAVERNA;
+      if (tipo === TIPOS_DE_BLOCO.caverna) cor = COR_DA_CAVERNA;
       // Mais alto = mais claro (as rampas ficam no meio do caminho entre os dois níveis)
       const clareado = cor === corDoChao ? Math.min(grade.alturaAlta[indice], ALTURA_MAXIMA_DAS_CORES) / ALTURA_MAXIMA_DAS_CORES * 0.55 : 0;
       imagem.data[indice * 4] = cor[0] + (255 - cor[0]) * clareado;

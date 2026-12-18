@@ -24,10 +24,6 @@ const ALTURA_DO_ALVO_NA_CENA = 1.4;
 const ENQUADRAMENTOS_DO_TANQUE = {
   // Escolha do save: tanque inteiro no meio, vizinhos aparecendo nas bordas
   escolha: { distancia: 6.6, altura: 2.0, alturaDoAlvo: 0.95, deslocamentoNaTela: 0 },
-  // Criação: tanque mais perto e na metade esquerda da tela (a direita é das categorias)
-  criacao: { distancia: 5.0, altura: 2.0, alturaDoAlvo: 1.7, deslocamentoNaTela: 0.22 },
-  // Criação, escolhendo partes da cabeça: bem perto do rosto (que fica a ~1,78 m do chão no tubo)
-  criacaoRosto: { distancia: 2.15, altura: 1.9, alturaDoAlvo: 1.78, deslocamentoNaTela: 0.22 },
   // Menu de um NPC do HUB: perto dele, com o NPC na metade esquerda (a direita é das opções)
   npcMenu: { distancia: 3.9, altura: 1.6, alturaDoAlvo: 1.0, deslocamentoNaTela: 0.22 },
   // Conversa: o NPC no centro e mais embaixo, deixando o topo para o balão de fala
@@ -149,7 +145,7 @@ export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, ra
 }
 
 // Enquadramento de um tanque (ou de outro ponto do HUB, como um NPC).
-// tipo: 'escolha', 'criacao', 'criacaoRosto', 'npcMenu' ou 'npcConversa'.
+// tipo: 'escolha', 'npcMenu' ou 'npcConversa'.
 // anguloDaFrente: de que lado a câmera olha (0 = olhando para -z, como nos tanques).
 // A câmera fica do lado oposto a essa direção, de frente para o objeto.
 export function enquadrarTanque(camera, posicaoDoTanque, tipo, segundosDesdeUltimoQuadro, anguloDaFrente = 0) {

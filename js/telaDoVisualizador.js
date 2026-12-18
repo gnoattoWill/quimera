@@ -5,8 +5,6 @@
 import * as THREE from 'three';
 import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
-import { CATEGORIAS_DE_APARENCIA, APARENCIA_PADRAO, clonarAparencia } from './aparencia.js';
-import { obterSaveDoTanque, QUANTIDADE_DE_TANQUES } from './save.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { criarNpc, IDS_DOS_NPCS } from './npcs.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
@@ -100,7 +98,6 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const interfaceDoVisualizador = document.getElementById('interfaceDoVisualizador');
   const informacao = document.getElementById('informacaoDoVisualizador');
 
-  let aparencia = clonarAparencia(APARENCIA_PADRAO);
   let juntas = null;
   const estadoDaAnimacao = criarEstadoDaAnimacao();
   let estaGirando = true;
@@ -145,25 +142,9 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       document.getElementById('botaoAnimacao').textContent = 'Falar';
       return;
     }
-    juntas = montarPersonagem(modelo, aparencia, { expressao: EXPRESSOES[indiceDaExpressao] });
-    const categoriaDoCabelo = CATEGORIAS_DE_APARENCIA.find((categoria) => categoria.id === 'cabelo');
-    const nomeDoCabelo = categoriaDoCabelo.opcoes.find((opcao) => opcao.id === aparencia.cabelo).nome;
+    juntas = montarPersonagem(modelo, { expressao: EXPRESSOES[indiceDaExpressao] });
     informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) +
-      ' do contorno) · cabelo: ' + nomeDoCabelo;
-  }
-
-  function trocarCabelo(passo) {
-    const opcoes = CATEGORIAS_DE_APARENCIA.find((categoria) => categoria.id === 'cabelo').opcoes;
-    const indiceAtual = opcoes.findIndex((opcao) => opcao.id === aparencia.cabelo);
-    aparencia.cabelo = opcoes[(indiceAtual + passo + opcoes.length) % opcoes.length].id;
-    remontar();
-  }
-
-  function sortearAparencia() {
-    for (const categoria of CATEGORIAS_DE_APARENCIA) {
-      aparencia[categoria.id] = categoria.opcoes[Math.floor(Math.random() * categoria.opcoes.length)].id;
-    }
-    remontar();
+      ' do contorno) · macaquinho';
   }
 
   function mostrarVista(nomeDaVista) {
@@ -190,9 +171,6 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       if (ehNpc) botao.textContent = estaCorrendo ? 'Calar' : 'Falar';
       else botao.textContent = estaCorrendo ? 'Parar' : 'Correr';
     },
-    botaoCabeloAnterior: () => trocarCabelo(-1),
-    botaoCabeloSeguinte: () => trocarCabelo(1),
-    botaoAleatorio: sortearAparencia,
     botaoExpressao: (botao) => {
       if (monstro) {
         indiceDaPoseDoMonstro = (indiceDaPoseDoMonstro + 1) % monstro.poses.length;
@@ -246,11 +224,6 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
 
     entrar() {
       interfaceDoVisualizador.hidden = false;
-      // Começa com o personagem do primeiro save, se houver
-      for (let i = 0; i < QUANTIDADE_DE_TANQUES; i++) {
-        const save = obterSaveDoTanque(i);
-        if (save) { aparencia = clonarAparencia(save.aparencia); break; }
-      }
       remontar();
     },
 

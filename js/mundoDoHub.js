@@ -1,5 +1,5 @@
 // O HUB (laboratório e os lugares em volta), criado uma vez só e compartilhado por três telas:
-// escolha do save (telaDosTanques), criação de personagem (telaDeCriacao) e jogo (telaDoHub).
+// escolha do save (telaDosTanques) e jogo (telaDoHub).
 // Como todas usam a mesma cena e a mesma câmera, trocar de tela é só a câmera se movendo
 // dentro do mesmo lugar: a escolha do save e o HUB são uma coisa contínua.
 import { criarHub, tanquesDoHub, animarFogueira, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB } from './hub.js';
@@ -41,7 +41,7 @@ export function mostrarSavesNosTanques(mundo) {
     posicionarAberturaDoTanque(tanque, 0, 1, 0);
     obstaculo.raio = RAIO_DE_COLISAO_DO_TANQUE_FECHADO;
     const save = obterSaveDoTanque(i);
-    mostrarPessoaNoTanque(tanque, save ? save.aparencia : null, 'olhosFechados');
+    mostrarPessoaNoTanque(tanque, Boolean(save), 'olhosFechados');
   }
   // Na escolha do save não aparece NPC; a tela do HUB mostra o Quadro de missões ao entrar.
   for (const npcsDoLugar of mundo.npcsPorLugar) {

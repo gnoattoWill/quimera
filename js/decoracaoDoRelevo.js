@@ -3,7 +3,7 @@
 // de jogo (não atrapalha a câmera nem quem anda).
 // - Pedras: no pé dos paredões (paredes de 1,5 m ou mais).
 // - Capim: tufos no chão plano, em manchas (ruído), menos onde tem um andar logo em cima.
-// - Cipós e raízes: pendurados nas paredes altas (2 m ou mais, as que dá para escalar).
+// - Cipós e raízes: pendurados nas paredes altas (2 m ou mais).
 // (Árvores: só as de billboard, arvores.js, decisão do dono na versão 0.19.12.)
 // Quantidade de capim, pedras e cipós: multiplicadores (mapaDeGrade.js, 1 = normal).
 // - Pontes de ferro: vigas embaixo da laje, travessas e um cano de cobre (estilo steampunk).
