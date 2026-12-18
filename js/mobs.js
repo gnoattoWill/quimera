@@ -116,6 +116,7 @@ const REGRAS_DO_GAVIAO = {
 // alto em cima de onde o jogador estava; no pouso, acerta quem estiver em volta.
 const REGRAS_DO_SAPO_SALTADOR = {
   ...REGRAS_DA_SERIEMA,
+  tamanho: 1.5, // 1,5 vez maior que os outros mobs (versão 0.20.66, decisão do dono)
   ataque: 'salto',
   vidaMaxima: 350,
   alturaDoNumero: 0.55,
@@ -126,6 +127,8 @@ const REGRAS_DO_SAPO_SALTADOR = {
   distanciaParaAtacar: 4, // começa o salto daqui (cresce com o tamanho: ~5,3 m)
   tempoDeAviso: 0.6,
   tempoDoSalto: 0.75, // segundos no ar
+  saltosPorAtaque: 3, // saltos seguidos (versão 0.20.66, decisão do dono)
+  tempoEntreSaltos: 0.2, // agachado entre um salto e o próximo (aviso curto, mira de novo)
   alcanceDoSalto: 7, // metros no máximo
   alcanceDoPouso: 1.2, // raio do baque no pouso (cresce com o tamanho)
   recargaDoAtaque: 1.2,
@@ -138,6 +141,7 @@ const REGRAS_DO_SAPO_SALTADOR = {
 // que encosta estoura e machuca; dá para fugir dela ou pular por cima.
 const REGRAS_DO_SAPO_DE_BOLHAS = {
   ...REGRAS_DA_SERIEMA,
+  tamanho: 1.5, // 1,5 vez maior que os outros mobs (versão 0.20.66, decisão do dono)
   ataque: 'bolhas',
   vidaMaxima: 300,
   alturaDoNumero: 0.55,
@@ -160,6 +164,7 @@ const REGRAS_DO_SAPO_DE_BOLHAS = {
 // parte do golpe. Depois fica tonto um tempo (a hora boa de bater).
 const REGRAS_DO_TATU = {
   ...REGRAS_DA_SERIEMA,
+  tamanho: 1.5, // 1,5 vez maior que os outros mobs (versão 0.20.66, decisão do dono)
   ataque: 'ricochete',
   vidaMaxima: 450,
   alturaDoNumero: 0.5,
@@ -200,19 +205,25 @@ const MEDIDAS_QUE_CRESCEM = [
   'alcanceDaRabada', 'alcanceDoRasante', 'alturaDoNumero', 'alcanceDoSalto', 'alcanceDoPouso', 'distanciaMinima',
   'alcanceDaBola',
 ];
+// Tamanho a mais de alguns tipos (regras.tamanho, versão 0.20.66: sapos e tatu 1,5 vez maiores).
+// Ele cresce o modelo e as medidas do corpo; as distâncias de ataque ficam como estavam.
+const MEDIDAS_DO_CORPO = ['raio', 'alturaDoNumero', 'alcanceDoPouso', 'alcanceDaBola'];
 function aumentarRegras(regras) {
-  const aumentadas = { ...regras, vidaMaxima: Math.round(regras.vidaMaxima * MULTIPLICADOR_DA_VIDA_DOS_MOBS) };
+  const tamanho = regras.tamanho || 1;
+  const aumentadas = { ...regras, vidaMaxima: Math.round(regras.vidaMaxima * MULTIPLICADOR_DA_VIDA_DOS_MOBS), escala: ESCALA_DOS_MOBS * tamanho };
   for (const nome of MEDIDAS_QUE_CRESCEM) if (nome in regras) aumentadas[nome] = regras[nome] * ESCALA_DOS_MOBS;
+  for (const nome of MEDIDAS_DO_CORPO) if (nome in regras) aumentadas[nome] *= tamanho;
   return aumentadas;
 }
 
-// Contra-ataque (versão 0.20.50, decisão do dono): levou GOLPES_PARA_O_CONTRA_ATAQUE seguidos
-// (com menos de JANELA_DOS_GOLPES_SEGUIDOS entre um e outro): ataca na hora, com um aviso bem
-// curto. Desde a versão 0.20.52 (decisão do dono) também no ar, jogado pelo lançador. Golpe
-// nenhum para o mob (o atordoamento saiu): só o tranco no corpo (DURACAO_DO_TRANCO).
-const GOLPES_PARA_O_CONTRA_ATAQUE = 3;
+// Atordoamento por golpe (versão 0.20.66, decisão do dono; no lugar do contra-ataque): todo golpe
+// que acerta corta o ataque do mob (até o aviso) e o trava DURACAO_DA_TRAVA. O GOLPES_PARA_ATORDOAR
+// º golpe seguido (menos de JANELA_DOS_GOLPES_SEGUIDOS entre um e outro) atordoa de verdade, com
+// as estrelinhas. Só nos mobs: os chefes só ficam atordoados com o lançador.
+const DURACAO_DA_TRAVA = 0.4; // segundos
+const GOLPES_PARA_ATORDOAR = 3;
 const JANELA_DOS_GOLPES_SEGUIDOS = 1.5; // segundos
-const PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE = 0.4;
+const DURACAO_DO_ATORDOAMENTO_POR_GOLPES = 1.5; // segundos
 const DURACAO_DO_TRANCO = 0.3; // segundos: o corpo encolhe e estica quando apanha
 
 // Mergulho do jogador (versão 0.20.52, decisão do dono): o mob da frente desce rápido e, ao bater
@@ -243,7 +254,7 @@ const RAIO_DA_BOLA_DO_TATU = 0.29; // metros (o raio da bola de tatu.js vezes a 
 const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
-// Atordoamento (versão 0.20.59, decisão do dono): lançador e pancada do mergulho atordoam.
+// Atordoamento pelo lançador (versão 0.20.59; o mergulho deixou de atordoar na 0.20.66).
 // Parado, sem atacar, com as estrelinhas girando. O tempo só conta com os pés no chão.
 const DURACAO_DO_ATORDOAMENTO_DO_MOB = 2;
 const ESPERA_DO_RASANTE_AO_APARECER = 2.5;
@@ -271,12 +282,15 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     guardarMob(mob);
     mobs.push(mob);
   }
+  // Bolhas soltas: alvos dos golpes também (um golpe estoura; versão 0.20.66)
+  const alvosDasBolhas = [];
   for (const mob of mobs) {
     cena.add(mob.modelo);
     // Sapo de bolhas: as bolhas dele, criadas uma vez (bolhas.js)
     if (mob.regras.ataque === 'bolhas') {
-      mob.bolhas = criarBolhasDoSapo(QUANTIDADE_DE_BOLHAS, opcoes);
+      mob.bolhas = criarBolhasDoSapo(QUANTIDADE_DE_BOLHAS);
       cena.add(...mob.bolhas.malhas);
+      alvosDasBolhas.push(...mob.bolhas.alvos);
     }
   }
 
@@ -346,7 +360,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
 
   const estaGuardado = (mob) => mob.estado === estadoGuardado;
 
-  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, chamarMob, estaGuardado };
+  return { mobs, alvosDasBolhas, atualizar, invocarMob, reiniciar, guardarTodos, chamarMob, estaGuardado };
 }
 
 function criarMob(idDoTipo, x, z, y, opcoes) {
@@ -354,14 +368,13 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   const { modelo, partes } = tipo.criarModelo(opcoes);
   const regras = tipo.regras;
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
-  modelo.scale.setScalar(ESCALA_DOS_MOBS);
+  modelo.scale.setScalar(regras.escala);
   const mob = {
     idDoTipo, // 'seriema', 'ema', 'gaviao'... (a caçada conta só os do tipo pedido)
     modelo,
-    escala: ESCALA_DOS_MOBS,
-    golpesSeguidos: 0, // para o contra-ataque
+    escala: regras.escala,
+    golpesSeguidos: 0, // o 3º seguido atordoa
     tempoDesdeOUltimoGolpe: 99,
-    estaContraAtacando: false,
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
     vaiQuicarNoChao: false, // foi jogado para baixo pelo mergulho e ainda não bateu no chão
     partes,
@@ -392,6 +405,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     recargaDoExtra: 0,
     // Mobs novos (versão 0.20.65)
     pernasEsticadas: 0, // sapo: pernas de trás esticadas no salto (0 a 1)
+    saltosFeitos: 0, // sapo: saltos já dados na sequência de 3
     saltoDeX: 0, saltoDeZ: 0, saltoParaX: 0, saltoParaZ: 0, // salto do sapo: de onde e para onde
     bolhas: null, // sapo de bolhas: as bolhas dele (bolhas.js)
     bolhasSoltas: 0,
@@ -421,12 +435,10 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
     estrelinhas: null,
 
-    // Ataque forte do jogador (lançador, pancada do mergulho): fica atordoado. No ar, quando cair.
+    // Lançador do jogador: fica atordoado. No ar, quando cair.
     atordoar() {
-      if (!mob.podeSerAcertado || mob.vida <= 0 || mob.estaContraAtacando) return;
-      mob.tempoAtordoado = DURACAO_DO_ATORDOAMENTO_DO_MOB;
-      if (mob.voando) derrubarAve(mob);
-      if (!estaNoAr(mob.modelo.position)) mudarDeEstado(mob, estadoAtordoado);
+      if (!mob.podeSerAcertado || mob.vida <= 0) return;
+      ficarAtordoado(mob, DURACAO_DO_ATORDOAMENTO_DO_MOB);
     },
 
 
@@ -435,9 +447,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     lancarParaCima(velocidade) {
       if (!mob.podeSerAcertado) return;
       lancarNoAr(mob.modelo.position, velocidade);
-      // Lançado, sobe junto com o jogador (versão 0.20.53): o ataque comum é cortado; só o
-      // contra-ataque continua
-      if (!mob.estaContraAtacando && mob.vida > 0) mudarDeEstado(mob, estadoNoAr);
+      // Lançado, sobe junto com o jogador (versão 0.20.53): o ataque é cortado
+      if (mob.vida > 0) mudarDeEstado(mob, estadoNoAr);
     },
     // Mergulho do jogador (versão 0.20.52): desce rápido e quica ao bater no chão (sem tirar
     // ponto desde a versão 0.20.63)
@@ -446,7 +457,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       if (mob.voando) derrubarAve(mob);
       mob.vaiQuicarNoChao = true;
       acelerarAQueda(mob.modelo.position, velocidade);
-      if (!mob.estaContraAtacando && !ESTADOS_DE_ATAQUE.has(mob.estado)) mudarDeEstado(mob, estadoNoAr);
+      if (!ESTADOS_DE_ATAQUE.has(mob.estado)) mudarDeEstado(mob, estadoNoAr);
     },
     foiJogadoParaBaixo() {
       return mob.vaiQuicarNoChao;
@@ -456,12 +467,11 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     },
 
     // Chamado pelo combate (mesma forma dos bonecos): tira o dano do golpe. dano 0 (mergulho,
-    // versão 0.20.63): só o tranco, sem tirar vida.
+    // versão 0.20.63): só o tranco, sem tirar vida nem travar.
     receberGolpe(dano) {
       if (!mob.podeSerAcertado) return;
       // Ave voando: o golpe derruba (cai com a gravidade e daí em diante luta no chão)
       if (mob.voando) derrubarAve(mob);
-      // Sem atordoamento (versão 0.20.52): só o tranco no corpo; o mob continua o que fazia
       mob.tranco = 1;
       if (dano <= 0) return;
       // Tatu rolando (versão 0.20.65): o casco fechado segura boa parte do golpe
@@ -474,19 +484,23 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
         morrerNaHora(mob);
         return;
       }
-      if (mob.estaContraAtacando) return;
       mob.golpesSeguidos = mob.tempoDesdeOUltimoGolpe <= JANELA_DOS_GOLPES_SEGUIDOS ? mob.golpesSeguidos + 1 : 1;
       mob.tempoDesdeOUltimoGolpe = 0;
-      // No 3º golpe seguido contra-ataca, no chão ou no ar (versão 0.20.52), se já não estiver atacando
-      if (mob.golpesSeguidos >= GOLPES_PARA_O_CONTRA_ATAQUE && !mob.regras.voa && !ESTADOS_DE_ATAQUE.has(mob.estado) && mob.tempoAtordoado <= 0) {
-        comecarContraAtaque(mob);
+      // 3º golpe seguido: atordoa (estrelinhas). Os outros: trava um instante, cortando o ataque
+      if (mob.golpesSeguidos >= GOLPES_PARA_ATORDOAR) {
+        mob.golpesSeguidos = 0;
+        ficarAtordoado(mob, DURACAO_DO_ATORDOAMENTO_POR_GOLPES);
+        return;
       }
+      if (mob.tempoAtordoado > 0) return; // já atordoado: continua (o golpe não encurta)
+      if (estaNoAr(mob.modelo.position)) mudarDeEstado(mob, estadoNoAr); // no ar: cai sem atacar
+      else mudarDeEstado(mob, estadoTravado);
     },
 
   };
   mob.modelo.rotation.y = mob.angulo;
   // Estrelinhas onde aparece o número do dano (logo acima da cabeça)
-  mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / ESCALA_DOS_MOBS, ESCALA_DOS_MOBS);
+  mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / regras.escala, regras.escala);
   if (mob.voando) {
     mob.estado = estadoVoandoPatrulhando;
     subirParaOVoo(mob);
@@ -638,15 +652,25 @@ function estadoAtordoado(mob, contexto, segundos) {
   }
 }
 
+// Golpe que acertou (versão 0.20.66): fica parado um instante, sem atacar, e volta a lutar
+function estadoTravado(mob, contexto, segundos) {
+  mob.aviso = 0;
+  mob.bicada = 0;
+  mob.chute = 0;
+  mob.preparoDoChute = 0;
+  andar(mob, 0, 0, 0, segundos, contexto);
+  posar(mob, segundos, 0);
+  if (mob.tempoNoEstado >= DURACAO_DA_TRAVA) voltarALutar(mob);
+}
+
 // Para, mira no jogador, puxa o pescoço para trás e eriça o topete (o aviso do ataque)
 // No chute, agacha com as patas dobradas (o aviso é mais longo)
 function estadoAvisando(mob, contexto, segundos) {
-  // No contra-ataque vira bem mais rápido (o aviso é curto)
-  virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos * (mob.estaContraAtacando ? 4 : 1));
+  virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
   andar(mob, 0, 0, 0, segundos, contexto);
   const ehChute = mob.ataqueAtual === 'chute';
   const tempoDeAviso = (ehChute ? mob.regras.tempoDeAvisoDoExtra : mob.regras.tempoDeAviso)
-    * MULTIPLICADOR_DO_TEMPO_DE_AVISO * (mob.estaContraAtacando ? PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE : 1);
+    * MULTIPLICADOR_DO_TEMPO_DE_AVISO;
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeAviso, 1);
   if (ehChute) mob.preparoDoChute = proporcao;
   else mob.aviso = proporcao;
@@ -802,18 +826,20 @@ function estadoChutando(mob, contexto, segundos) {
 
 // ---------- Sapo saltador (versão 0.20.65, decisão do dono) ----------
 
-// Tempo do aviso (mais longo para ser telegrafado; bem curto no contra-ataque)
+// Tempo do aviso (mais longo para ser telegrafado)
 function medirTempoDeAviso(mob, tempoDasRegras) {
-  return tempoDasRegras * MULTIPLICADOR_DO_TEMPO_DE_AVISO * (mob.estaContraAtacando ? PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE : 1);
+  return tempoDasRegras * MULTIPLICADOR_DO_TEMPO_DE_AVISO;
 }
 
 // Agacha mirando no jogador e levanta o focinho (o aviso); no fim, pula
 function estadoAvisandoOSalto(mob, contexto, segundos) {
   const regras = mob.regras;
   const jogador = contexto.posicaoDoJogador;
-  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos * (mob.estaContraAtacando ? 4 : 2));
+  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos * 2);
   andar(mob, 0, 0, 0, segundos, contexto);
-  mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, regras.tempoDeAviso), 1);
+  // O 2º e o 3º salto da sequência têm um aviso bem curto
+  const tempoDeAviso = mob.saltosFeitos > 0 ? regras.tempoEntreSaltos : regras.tempoDeAviso;
+  mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, tempoDeAviso), 1);
   posar(mob, segundos, 0);
   if (mob.aviso < 1) return;
   // Mira onde o jogador está agora (dá para sair do lugar durante o salto), até o alcance
@@ -849,6 +875,13 @@ function estadoSaltando(mob, contexto, segundos) {
   if (medirDistanciaAteOJogador(mob, contexto) < regras.alcanceDoPouso + regras.raio) {
     contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, posicao.y);
   }
+  // Salta 3 vezes seguidas (versão 0.20.66, decisão do dono), mirando de novo antes de cada um
+  mob.saltosFeitos += 1;
+  if (mob.saltosFeitos < (regras.saltosPorAtaque || 1)) {
+    mudarDeEstado(mob, estadoAvisandoOSalto);
+    return;
+  }
+  mob.saltosFeitos = 0;
   mob.recargaDoExtra = regras.recargaDoAtaque;
   mudarDeEstado(mob, estadoRecuperando);
 }
@@ -858,7 +891,7 @@ function estadoSaltando(mob, contexto, segundos) {
 // Incha o papo de frente para o jogador (o aviso)
 function estadoInchandoOPapo(mob, contexto, segundos) {
   const jogador = contexto.posicaoDoJogador;
-  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos * (mob.estaContraAtacando ? 4 : 2));
+  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos * 2);
   andar(mob, 0, 0, 0, segundos, contexto);
   mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, mob.regras.tempoDeAviso), 1);
   posar(mob, segundos, 0);
@@ -899,7 +932,7 @@ function estadoSoltandoBolhas(mob, contexto, segundos) {
 // Encolhe e se fecha numa bola (o aviso), já girando no lugar; no fim sai rolando no jogador
 function estadoEnrolando(mob, contexto, segundos) {
   const jogador = contexto.posicaoDoJogador;
-  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos * (mob.estaContraAtacando ? 4 : 2));
+  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos * 2);
   andar(mob, 0, 0, 0, segundos, contexto);
   mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, mob.regras.tempoDeAviso), 1);
   mob.enrolado = mob.aviso > 0.6 ? 1 : 0;
@@ -1005,8 +1038,6 @@ function estadoBicando(mob, contexto, segundos) {
 
 // Depois de bicar, fica parada um tempo, de bico baixo: a hora boa para bater
 function estadoRecuperando(mob, contexto, segundos) {
-  mob.estaContraAtacando = false;
-  mob.golpesSeguidos = 0;
   const tempoDeRecuperar = mob.regras.tempoDeRecuperar * (contexto.chefeEstaLutando ? MULTIPLICADOR_DO_DESCANSO_COM_CHEFE : 1);
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeRecuperar, 1);
   mob.chute = Math.max(0, mob.chute - segundos * 4);
@@ -1016,8 +1047,8 @@ function estadoRecuperando(mob, contexto, segundos) {
   if (proporcao >= 1) voltarALutar(mob);
 }
 
-// Jogado no ar (lançador ou mergulho do jogador; versão 0.20.52, no lugar do atordoamento): voa
-// sem andar nem atacar até cair. No 3º golpe seguido no ar, contra-ataca ali mesmo (receberGolpe).
+// Jogado no ar (lançador ou mergulho do jogador; versão 0.20.52) ou golpeado no ar: voa sem andar
+// nem atacar até cair. Se foi atordoado (lançador ou 3º golpe seguido), cai atordoado.
 function estadoNoAr(mob, contexto, segundos) {
   const amortecimento = Math.exp(-10 * segundos);
   mob.empurraoX *= amortecimento;
@@ -1057,7 +1088,7 @@ function verificarBatidaNoChao(mob, contexto) {
   contexto.tremerCamera?.(TREMOR_DO_QUIQUE_NO_CHAO);
   mob.tranco = 1;
   lancarNoAr(posicao, VELOCIDADE_DO_QUIQUE_NO_CHAO);
-  if (!mob.estaContraAtacando && !ESTADOS_DE_ATAQUE.has(mob.estado)) mudarDeEstado(mob, estadoNoAr);
+  if (!ESTADOS_DE_ATAQUE.has(mob.estado)) mudarDeEstado(mob, estadoNoAr);
 }
 
 // Vida zerada (versão 0.20.63, decisão do dono): some na hora (a tela solta a fumaça em
@@ -1121,7 +1152,6 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.enrolado = 0;
   mob.bolhas?.estourarTodas();
   mob.golpesSeguidos = 0;
-  mob.estaContraAtacando = false;
   mob.tranco = 0;
   mob.vaiQuicarNoChao = false;
   mob.tempoAtordoado = 0;
@@ -1182,20 +1212,18 @@ function derrubarAve(mob) {
   mob.destino = null;
 }
 
-// Contra-ataque: vira para o jogador e ataca com o aviso curto. Os mobs novos (versão 0.20.65)
-// contra-atacam com o ataque deles: o sapo salta, o de bolhas cospe, o tatu rola.
-function comecarContraAtaque(mob) {
-  mob.estaContraAtacando = true;
-  mob.golpesSeguidos = 0;
-  mob.modelo.scale.setScalar(mob.escala);
-  mob.ataqueAtual = 'bicada';
-  const ataque = mob.regras.ataque;
-  mudarDeEstado(mob, ataque === 'salto' ? estadoAvisandoOSalto : ataque === 'bolhas' ? estadoInchandoOPapo : ataque === 'ricochete' ? estadoEnrolando : estadoAvisando);
+// Atordoa por "duracao" segundos (lançador ou 3º golpe seguido): o ataque é cortado; a ave cai.
+// No ar, fica atordoado quando bater no chão (estadoNoAr).
+function ficarAtordoado(mob, duracao) {
+  mob.tempoAtordoado = Math.max(mob.tempoAtordoado, duracao);
+  if (mob.voando) derrubarAve(mob);
+  mudarDeEstado(mob, estaNoAr(mob.modelo.position) ? estadoNoAr : estadoAtordoado);
 }
 
 // Depois de um ataque, de cair ou do atordoamento: volta a lutar. A fuga com vida baixa saiu na
 // versão 0.20.65 (decisão do dono). A ave derrubada tenta voltar a voar.
 function voltarALutar(mob) {
+  mob.saltosFeitos = 0; // sequência de saltos interrompida: a próxima começa do zero
   if (mob.regras.voa && !mob.voando) mudarDeEstado(mob, estadoTentandoVoar);
   else mudarDeEstado(mob, mob.voando ? estadoVoandoPerseguindo : estadoPerseguindo);
 }

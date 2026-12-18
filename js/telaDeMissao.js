@@ -347,7 +347,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     chefeDoArcade = missao.tipo === 'arcade' ? chefesDoMapa[missao.idDoChefe] || null : null;
     chefesAtivos = [];
     for (const chefe of Object.values(chefesDoMapa)) chefe.modelo.visible = false;
-    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
+    // As bolhas soltas do sapo também levam golpe (estouram), mas a mira não vai nelas
+    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...(mapa.mobsDoMapa.alvosDasBolhas || [])];
     alvosDosGolpes.push(...chefesAtivos);
     // Corpos no chão (só dos chefes desde a versão 0.20.63): batendo neles saem os itens
     const corpos = chefesAtivos.map((chefe) => chefe.corpo);

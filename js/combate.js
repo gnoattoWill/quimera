@@ -523,7 +523,7 @@ function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
   combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremorAoJogar });
 }
 
-// Pousou do mergulho: empurra e atordoa todo mundo em volta (mesmo andar), sem tirar vida
+// Pousou do mergulho: empurra todo mundo em volta (mesmo andar), sem tirar vida nem atordoar
 function baterNoChao(combate, jogador, alvos, ataque) {
   const posicao = jogador.modelo.position;
   combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
@@ -541,9 +541,8 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   if (atingidos.length === 0) return;
   for (const alvo of atingidos) {
     // Empurra cada um para longe de onde caiu (dano 0: o mergulho não tira vida, versão 0.20.63)
+    // Não atordoa mais (versão 0.20.66, decisão do dono)
     aplicarDanoNoAlvo(alvo, 0, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, FORCA_DO_GOLPE_FORTE);
-    // Ataque forte (versão 0.20.59, decisão do dono): a pancada do mergulho atordoa mobs e chefes
-    alvo.atordoar?.();
   }
 }
 
