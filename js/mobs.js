@@ -206,7 +206,9 @@ export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na
 // Era o triplo de 0.20.50 a 0.20.62 e 9 pontos na 0.20.63.
 // Versão 0.20.65 (decisão do dono: mobs mais fracos): metade disso, 0,6 vez as regras (seriema
 // 240, gavião 190: uns 3 golpes)
-const MULTIPLICADOR_DA_VIDA_DOS_MOBS = 0.6;
+// Versão 0.20.69 (decisão do dono): números ÷ 10 e vida dos mobs × 3: 0,6 × 3 ÷ 10 = 0,18 (seriema
+// 72, gavião 58, sapo saltador 63, sapo de bolhas 54, tatu 81: uns 10 golpes do Espadão, que tira 7 a 8)
+const MULTIPLICADOR_DA_VIDA_DOS_MOBS = 0.18;
 const MEDIDAS_QUE_CRESCEM = [
   'raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alcanceDoChute', 'avancoDoChute',
   'alcanceDaRabada', 'alcanceDoRasante', 'alturaDoNumero', 'alcanceDoSalto', 'alcanceDoPouso', 'distanciaMinima',
@@ -260,6 +262,12 @@ const QUANTIDADE_DE_BOLHAS = 3; // por ataque do sapo de bolhas
 const ABERTURA_DO_LEQUE_DAS_BOLHAS = 0.35; // radianos entre uma bolha e a outra
 const ALTURA_DA_BEIRADA_DO_TATU = 0.6; // chão descendo mais que isso na frente: ricocheteia
 const RAIO_DA_BOLA_DO_TATU = 0.29; // metros (o raio da bola de tatu.js vezes a escala dele)
+// Mob pego pelo jogador (versão 0.20.69): solto antes de usar, fica atordoado; tatu jogado
+const DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO = 1.5; // segundos
+const VELOCIDADE_DO_TATU_ARREMESSADO = 11; // m/s (o tatu rolando sozinho anda mais devagar)
+const RICOCHETES_DO_TATU_ARREMESSADO = 3;
+const DURACAO_DO_TATU_ARREMESSADO = 2.2; // segundos rolando, no máximo
+const MIRA_DO_TATU_ARREMESSADO = 0.6; // de 0 a 1: quanto o ricochete vira para o inimigo mais perto
 const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
@@ -304,7 +312,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     cena.add(mob.modelo);
     // Sapo de bolhas: as bolhas dele, criadas uma vez (bolhas.js)
     if (mob.regras.ataque === 'bolhas') {
-      mob.bolhas = criarBolhasDoSapo(QUANTIDADE_DE_BOLHAS, opcoes);
+      mob.bolhas = criarBolhasDoSapo(QUANTIDADE_DE_BOLHAS * 2, opcoes); // as dele e as que o jogador solta com ele na mão
       cena.add(...mob.bolhas.malhas);
       alvosDasBolhas.push(...mob.bolhas.alvos);
     }
@@ -332,7 +340,8 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       // Quem está no ar sobe e cai mesmo se o estado não andar (versão 0.20.53). Chamar de
       // novo no mesmo quadro não dobra a gravidade: o tempo vem do último registro.
       // Na pausa de impacto (segundos = 0) fica parado, igual ao jogador.
-      if (segundosDesdeUltimoQuadro > 0 && !mob.voando && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
+      // O mob na mão do jogador (versão 0.20.69) não cai: quem o coloca no lugar é o combate.
+      if (segundosDesdeUltimoQuadro > 0 && !mob.voando && !mob.estaPego && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
       mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, mob.tempoAtordoado > 0 && mob.podeSerAcertado && mob.modelo.visible);
@@ -463,6 +472,9 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     vemSempre: false, // chamado por uma onda do arcade (versão 0.20.68): persegue de qualquer distância (o golpe agora joga o jogador 5,5 m)
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
     estrelinhas: null,
+    estaPego: false, // na mão do jogador (versão 0.20.69, mobPego.js)
+    danoDoArremesso: 0, // tatu jogado pelo jogador: o dano em cada inimigo
+    atingidosPeloArremesso: new Set(), // tatu jogado: quem já levou (limpa a cada ricochete)
 
     // Lançador do jogador: fica atordoado. No ar, quando cair.
     atordoar() {
@@ -524,6 +536,75 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       if (mob.tempoAtordoado > 0) return; // já atordoado: continua (o golpe não encurta)
       if (estaNoAr(mob.modelo.position)) mudarDeEstado(mob, estadoNoAr); // no ar: cai sem atacar
       else mudarDeEstado(mob, estadoTravado);
+    },
+
+    // ----- Pego pelo jogador no mergulho (versão 0.20.69, decisão do dono; mobPego.js) -----
+    podeSerPego() {
+      return mob.podeSerAcertado && mob.vida > 0 && !mob.estaPego && mob.modelo.visible;
+    },
+    // Vai para a mão do jogador: não é mais alvo, não anda nem ataca (o combate o coloca no lugar)
+    serPego() {
+      mob.estaPego = true;
+      mob.podeSerAcertado = false;
+      mob.vaiQuicarNoChao = false;
+      mob.tempoAtordoado = 0;
+      mob.golpesSeguidos = 0;
+      mob.aviso = 0;
+      mob.bicada = 0;
+      mob.chute = 0;
+      mob.preparoDoChute = 0;
+      mob.tranco = 0;
+      mob.modelo.scale.setScalar(mob.escala);
+      mob.voando = Boolean(mob.regras.voa); // a ave bate as asas na mão do jogador
+      mudarDeEstado(mob, estadoPego);
+    },
+    // Coloca o mob na mão (x, y, z: onde ficam os pés dele) virado para "angulo"
+    posicionarPego(x, y, z, angulo) {
+      mob.modelo.position.set(x, y, z);
+      mob.x = x;
+      mob.z = z;
+      mob.angulo = angulo;
+      mob.modelo.rotation.set(0, angulo, 0);
+    },
+    // Solto antes de usar (o jogador apanhou ou demorou): cai de onde está, atordoado
+    soltarPego() {
+      if (!mob.estaPego) return;
+      mob.estaPego = false;
+      mob.voando = false;
+      mob.modelo.rotation.set(0, mob.angulo, 0);
+      mob.podeSerAcertado = true;
+      prenderNaPosicao(mob.modelo.position);
+      ficarAtordoado(mob, DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO);
+    },
+    // Usado até o fim: vira fumaça e deixa a carne, como se tivesse sido derrotado
+    morrerPeloJogador() {
+      mob.estaPego = false;
+      mob.voando = false;
+      mob.modelo.rotation.set(0, mob.angulo, 0);
+      mob.vida = 0;
+      morrerNaHora(mob);
+    },
+    // Tatu: o jogador joga a bola de (x, y, z) na direção dada; cada inimigo que ela pegar leva "dano"
+    arremessar(x, y, z, direcaoX, direcaoZ, dano) {
+      mob.estaPego = false;
+      mob.modelo.rotation.set(0, mob.angulo, 0);
+      mob.modelo.position.set(x, y, z);
+      mob.x = x;
+      mob.z = z;
+      prenderNaPosicao(mob.modelo.position);
+      const tamanho = Math.hypot(direcaoX, direcaoZ) || 1;
+      mob.direcaoDaBolaX = direcaoX / tamanho;
+      mob.direcaoDaBolaZ = direcaoZ / tamanho;
+      mob.ricochetes = 0;
+      mob.danoDoArremesso = dano;
+      mob.atingidosPeloArremesso.clear();
+      mudarDeEstado(mob, estadoArremessado);
+    },
+    // Sapo de bolhas: o jogador solta uma bolha da boca dele, que vai atrás dos inimigos
+    soltarBolhaDoJogador(direcaoX, direcaoZ, dano) {
+      const posicao = mob.modelo.position;
+      mob.bicada = 1; // o papo murcha (pose)
+      mob.bolhas?.soltarDoJogador(posicao.x, posicao.y, posicao.z, direcaoX, direcaoZ, dano);
     },
 
   };
@@ -996,8 +1077,24 @@ function estadoEnrolando(mob, contexto, segundos) {
 // (reflete e mira um pouco no jogador). Acerta quem encostar (de novo depois de cada ricochete).
 function estadoRolando(mob, contexto, segundos) {
   const regras = mob.regras;
+  const jogador = contexto.posicaoDoJogador;
+  if (rolarABola(mob, contexto, regras.velocidadeRolando * segundos, jogador.x, jogador.z, regras.mirarNoJogadorNoRicochete)) mob.jaBicou = false;
+  if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDaBola) {
+    mob.jaBicou = true;
+    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
+  }
+  posar(mob, segundos, 0);
+  if (mob.ricochetes > regras.ricochetesMaximos || mob.tempoNoEstado >= regras.tempoMaximoRolando) {
+    mob.recargaDoExtra = regras.recargaDoAtaque;
+    mudarDeEstado(mob, estadoRecuperando);
+  }
+}
+
+// A bola de tatu anda "passo" metros em linha reta. Bateu numa parede ou chegou numa beirada:
+// ricocheteia (reflete e mira um pouco, "mira" de 0 a 1, no ponto alvoX, alvoZ). Devolve true se
+// ricocheteou. Usada pelo tatu rolando e pelo tatu jogado pelo jogador (versão 0.20.69).
+function rolarABola(mob, contexto, passo, alvoX, alvoZ, mira) {
   const posicao = mob.modelo.position;
-  const passo = regras.velocidadeRolando * segundos;
   const xAntes = mob.x;
   const zAntes = mob.z;
   const chaoAntes = obterAlturaDoChao(mob.x, mob.z, posicao.y);
@@ -1015,21 +1112,20 @@ function estadoRolando(mob, contexto, segundos) {
     bateuNoX = Math.abs(querX) > passo * 0.2;
     bateuNoZ = Math.abs(querZ) > passo * 0.2;
   }
-  if (bateuNoX || bateuNoZ) {
+  const ricocheteou = bateuNoX || bateuNoZ;
+  if (ricocheteou) {
     if (bateuNoX) mob.direcaoDaBolaX = -mob.direcaoDaBolaX;
     if (bateuNoZ) mob.direcaoDaBolaZ = -mob.direcaoDaBolaZ;
-    // Mira um pouco no jogador (senão ficava quicando longe dele)
-    const paraX = contexto.posicaoDoJogador.x - mob.x;
-    const paraZ = contexto.posicaoDoJogador.z - mob.z;
+    // Mira um pouco no alvo (senão ficava quicando longe dele)
+    const paraX = alvoX - mob.x;
+    const paraZ = alvoZ - mob.z;
     const distancia = Math.hypot(paraX, paraZ) || 1;
-    const mira = regras.mirarNoJogadorNoRicochete;
     const novaX = mob.direcaoDaBolaX * (1 - mira) + (paraX / distancia) * mira;
     const novaZ = mob.direcaoDaBolaZ * (1 - mira) + (paraZ / distancia) * mira;
     const tamanho = Math.hypot(novaX, novaZ) || 1;
     mob.direcaoDaBolaX = novaX / tamanho;
     mob.direcaoDaBolaZ = novaZ / tamanho;
     mob.ricochetes += 1;
-    mob.jaBicou = false;
     contexto.mostrarImpactoNoChao?.(posicao.x, posicao.y, posicao.z);
     contexto.tremerCamera?.(0.04);
   }
@@ -1038,15 +1134,53 @@ function estadoRolando(mob, contexto, segundos) {
   mob.giroDaBola += passo / (RAIO_DA_BOLA_DO_TATU * mob.escala);
   mob.enrolado = 1;
   mob.aviso = 0;
-  if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDaBola) {
-    mob.jaBicou = true;
-    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, posicao.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
+  return ricocheteou;
+}
+
+// ---------- Pego pelo jogador (versão 0.20.69, decisão do dono) ----------
+// O mergulho do jogador que cai em cima de um mob pega o mob (mobPego.js). Enquanto está na mão
+// (ou embaixo do jogador, no sapo saltador), quem move o mob é o combate: aqui ele só faz a pose.
+function estadoPego(mob, contexto, segundos) {
+  posar(mob, segundos, 0);
+}
+
+// Tatu jogado pelo jogador: rola rápido, ricocheteia mirando um pouco no inimigo mais perto e
+// acerta cada inimigo que encostar (de novo depois de cada ricochete). No fim, vira fumaça.
+function estadoArremessado(mob, contexto, segundos) {
+  const alvo = acharInimigoMaisPerto(mob, contexto.inimigos);
+  if (rolarABola(mob, contexto, VELOCIDADE_DO_TATU_ARREMESSADO * segundos, alvo ? alvo.x : mob.x, alvo ? alvo.z : mob.z, alvo ? MIRA_DO_TATU_ARREMESSADO : 0)) {
+    mob.atingidosPeloArremesso.clear();
+  }
+  const posicao = mob.modelo.position;
+  for (const inimigo of contexto.inimigos || []) {
+    if (inimigo === mob || inimigo.podeSerAcertado === false || mob.atingidosPeloArremesso.has(inimigo)) continue;
+    if (Math.hypot(inimigo.x - mob.x, inimigo.z - mob.z) > mob.raio + (inimigo.raio || 0) + 0.2) continue;
+    if (inimigo.modelo && Math.abs(inimigo.modelo.position.y - posicao.y) > ALTURA_PARA_SE_EMPURRAR) continue;
+    mob.atingidosPeloArremesso.add(inimigo);
+    inimigo.receberGolpe(mob.danoDoArremesso, mob.direcaoDaBolaX, mob.direcaoDaBolaZ, 1);
+    contexto.mostrarImpactoNoChao?.(inimigo.x, posicao.y, inimigo.z);
+    contexto.tremerCamera?.(0.1);
   }
   posar(mob, segundos, 0);
-  if (mob.ricochetes > regras.ricochetesMaximos || mob.tempoNoEstado >= regras.tempoMaximoRolando) {
-    mob.recargaDoExtra = regras.recargaDoAtaque;
-    mudarDeEstado(mob, estadoRecuperando);
+  if (mob.ricochetes > RICOCHETES_DO_TATU_ARREMESSADO || mob.tempoNoEstado >= DURACAO_DO_TATU_ARREMESSADO) {
+    mob.vida = 0;
+    morrerNaHora(mob);
   }
+}
+
+// Inimigo de pé mais perto do mob (para onde o tatu jogado mira), ou null
+function acharInimigoMaisPerto(mob, inimigos) {
+  let maisPerto = null;
+  let menorDistancia = Infinity;
+  for (const inimigo of inimigos || []) {
+    if (inimigo === mob || inimigo.podeSerAcertado === false) continue;
+    const distancia = Math.hypot(inimigo.x - mob.x, inimigo.z - mob.z);
+    if (distancia < menorDistancia) {
+      menorDistancia = distancia;
+      maisPerto = inimigo;
+    }
+  }
+  return maisPerto;
 }
 
 function estaNaFrenteDoMob(mob, contexto, alcance) {
@@ -1144,6 +1278,7 @@ function verificarBatidaNoChao(mob, contexto) {
 // Vida zerada (versão 0.20.63, decisão do dono): some na hora (a tela solta a fumaça em
 // aoMorrer) e a carne crua do corpo vai direto para a coleta. O invocado por chefe não deixa nada.
 function morrerNaHora(mob) {
+  mob.estaPego = false;
   mob.podeSerAcertado = false;
   mob.aviso = 0;
   mob.bicada = 0;
@@ -1172,6 +1307,7 @@ function estadoGuardado() {}
 // ---------- Ajudantes ----------
 
 function guardarMob(mob) {
+  mob.estaPego = false;
   mob.bolhas?.estourarTodas();
   mob.modelo.visible = false;
   mob.podeSerAcertado = false;
@@ -1187,7 +1323,8 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.z = z;
   mob.alturaDaQueda = undefined;
   mob.modelo.position.set(x, altura, z);
-  mob.modelo.rotation.z = 0;
+  mob.estaPego = false;
+  mob.modelo.rotation.set(0, mob.angulo, 0);
   mob.modelo.scale.setScalar(mob.escala);
   mob.modelo.visible = true;
   mob.vida = mob.regras.vidaMaxima;
@@ -1357,7 +1494,7 @@ function posar(mob, segundos, corridaDesejada) {
     if (mob.estado !== estadoDandoRasante) mob.rasante = Math.max(0, mob.rasante - segundos * 3);
   }
   if (mob.estado !== estadoSaltando) mob.pernasEsticadas = Math.max(0, mob.pernasEsticadas - segundos * 5);
-  if (mob.estado !== estadoEnrolando && mob.estado !== estadoRolando) mob.enrolado = Math.max(0, mob.enrolado - segundos * 3);
+  if (mob.estado !== estadoEnrolando && mob.estado !== estadoRolando && mob.estado !== estadoArremessado && !mob.estaPego) mob.enrolado = Math.max(0, mob.enrolado - segundos * 3);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando && mob.estado !== estadoAvisandoORasante && !AVISOS_DOS_MOBS_NOVOS.has(mob.estado)) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
   if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando && mob.estado !== estadoSoltandoBolhas) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.pendulo *= Math.exp(-8 * segundos);

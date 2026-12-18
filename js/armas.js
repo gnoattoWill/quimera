@@ -24,7 +24,7 @@ const AUMENTO_POR_NIVEL = 0.1; // 10% do dano base por nível (saves antigos)
 // e a esquerda logo abaixo (ver PONTO_DA_SEGUNDA_MAO).
 export const TIPOS_DE_ARMA = {
   espadao: {
-    nome: 'Espadão', icone: '⚔️', danoBase: 70,
+    nome: 'Espadão', icone: '⚔️', danoBase: 7, // 70 até a versão 0.20.68 (números ÷ 10 na 0.20.69)
     maos: 2, familiaDeCombo: 'espadao', inclinacao: -0.3, abertura: 0.15, deslocamentoNoCabo: -0.16,
   },
 };
