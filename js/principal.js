@@ -10,8 +10,7 @@ import {
 import { criarTelaDosTanques } from './telaDosTanques.js';
 import { criarTelaDoHub } from './telaDoHub.js';
 import { criarTelaDeCriacao } from './telaDeCriacao.js';
-import { prepararMiniaturas } from './miniaturasDosItens.js';
-import { criarTelaDasAnimacoes } from './telaDasAnimacoes.js';
+import { prepararMiniaturas } from './miniaturasDosChefes.js';
 import { criarTelaDosCombos } from './telaDosCombos.js';
 import { criarMundoDoHub } from './mundoDoHub.js';
 import { comecarTransicaoDeCamera } from './camera.js';
@@ -25,7 +24,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // antiga guardada (cache).
 // Versão 0.ETAPA.MERGES: a etapa atual do ROADMAP e quantos pull requests foram juntados à main
 // nela depois do da própria etapa (ver CLAUDE.md, "Versão do jogo"). Muda a cada entrega.
-const VERSAO_DO_JOGO = 'versão 0.20.72';
+const VERSAO_DO_JOGO = 'versão 1.0.1';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -36,7 +35,7 @@ document.getElementById('versaoDoJogo').textContent = VERSAO_DO_JOGO;
 
 const renderizador = criarRenderizador(canvas);
 ligarConfiguracoes(renderizador); // qualidade gráfica gravada no aparelho (configuracoes.js)
-prepararMiniaturas(renderizador); // imagens dos itens 3D para os menus (desenhadas quando forem usadas)
+prepararMiniaturas(renderizador); // imagens 3D dos chefes para o Quadro de missões (desenhadas quando forem usadas)
 // Modelos editados no Blender (pasta modelos/): lidos antes de montar qualquer tela
 await carregarModelosEmArquivo();
 carregarSaves();
@@ -178,9 +177,7 @@ function executarQuadro(momentoAtual) {
 // abre o visualizador de modelos (para avaliar o modelo girando).
 const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
-if (modeloParaVisualizar === 'animacoes') {
-  trocarDeTela(criarTelaDasAnimacoes()); // animações dos NPCs (?visualizar=animacoes)
-} else if (modeloParaVisualizar === 'combos') {
+if (modeloParaVisualizar === 'combos') {
   trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
 } else if (['personagem', 'seriema', 'sapoSaltador', 'sapoDeBolhas', 'tatu', 'capelobo', 'mula', ...IDS_DOS_NPCS].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));

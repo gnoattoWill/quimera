@@ -323,29 +323,6 @@ export function aplicarPoseFlutuando(partes, tempo) {
   partes.tornozeloEsquerdo.rotation.x = 0.4;
 }
 
-// Mostrando um item (mostrarItem.js): braço direito esticado para cima segurando o item,
-// peito estufado e o outro braço na cintura. SOMA por cima da pose atual: peso 0 = sem efeito,
-// 1 = pose inteira (mistura aos poucos para entrar e sair sem pulo).
-const POSE_MOSTRANDO_ITEM = [
-  ['ombroDireito', 'z', -2.6], ['ombroDireito', 'x', -0.25], ['cotoveloDireito', 'x', -0.35],
-  ['ombroEsquerdo', 'z', 0.45], ['cotoveloEsquerdo', 'x', -1.3],
-  ['tronco', 'x', -0.12], ['cabeca', 'x', -0.15],
-];
-// Mostrando uma arma: o braço direito sobe pelo lado e vem um pouco para a frente, com a lâmina em pé, como quem
-// apresenta a arma para a câmera (segurada do jeito de sempre, na mão direita).
-const POSE_MOSTRANDO_ARMA = [
-  ['ombroDireito', 'x', 0], ['ombroDireito', 'z', -1.6], ['ombroDireito', 'y', 1.0], ['cotoveloDireito', 'x', 0],
-  ['ombroEsquerdo', 'z', 0.45], ['cotoveloEsquerdo', 'x', -1.3],
-  ['tronco', 'x', -0.08], ['cabeca', 'x', -0.1],
-];
-export function aplicarPoseMostrandoItem(partes, peso, ehArma = false) {
-  if (!partes || peso <= 0) return;
-  for (const [nomeDaJunta, eixo, angulo] of (ehArma ? POSE_MOSTRANDO_ARMA : POSE_MOSTRANDO_ITEM)) {
-    const rotacao = partes[nomeDaJunta].rotation;
-    rotacao[eixo] += (angulo - rotacao[eixo]) * peso;
-  }
-}
-
 // Caindo: acorda assustado, braços para cima, pernas encolhidas
 export function aplicarPoseCaindo(partes, tempo) {
   if (!partes) return;
@@ -886,13 +863,4 @@ export function aplicarPoseDoCombo(partes, animacao, lado, recuo, extensao, prog
   (POSES_DO_COMBO[animacao] || POSES_DO_COMBO.corteDiagonal)(partes, lado, recuo, extensao, progresso, duasMaos);
   limitarDobraDosCotovelos(partes);
   segurarComAsDuasMaos(partes);
-}
-
-// Para outros arquivos (espeto.js): leva a mão até um ponto no espaço do tronco e converte
-// um ponto de uma peça do corpo para o espaço do tronco
-export function alcancarPontoNoTronco(partes, lado, ponto, peso = 1) {
-  alcancarPonto(partes, lado, ponto, peso);
-}
-export function levarPontoAteOTronco(partes, objeto, ponto) {
-  return levarAteOTronco(partes, objeto, ponto);
 }

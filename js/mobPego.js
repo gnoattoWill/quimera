@@ -9,7 +9,7 @@
 //   - Sapo de bolhas: segura na frente do peito e solta bolhas que vão atrás dos inimigos.
 //   - Seriema: segura pelo pescoço e bate com ela (o combo do Espadão, que ficou escondido).
 // - Trocar: o bicho derrotou um inimigo? O personagem pega o derrotado, e o antigo some numa
-//   fumaça deixando a carne (trocarMobCapturado, chamado pelo mob que morreu).
+//   fumaça (trocarMobCapturado, chamado pelo mob que morreu).
 // - Perder: levando um golpe (combate.js), o bicho cai atordoado e volta a lutar.
 // - O bicho continua na mão de uma onda para a outra (a tela não o guarda).
 // Enquanto está na mão, o mob não é alvo nem ataca: quem o coloca no lugar é este arquivo.
@@ -106,7 +106,7 @@ export function capturarMob(combate, jogador, mob) {
 }
 
 // Um inimigo foi derrotado. Se foi pelo bicho do jogador, o derrotado vira o bicho novo e o antigo
-// some numa fumaça (deixando a carne). Devolve true se trocou (o derrotado não morre).
+// some numa fumaça. Devolve true se trocou (o derrotado não morre).
 export function trocarMobCapturado(combate, jogador, mobDerrotado) {
   const pego = combate.mobPego;
   if (!pego || pego.mob === mobDerrotado || !JEITOS_DE_USAR[mobDerrotado.idDoTipo]) return false;

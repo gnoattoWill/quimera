@@ -2,15 +2,13 @@
 // (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 17, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
+// { versao: 19, tanques: [ dadosDoPersonagem | null, ... 3 itens ] }
 import { completarAparencia } from './aparencia.js';
-import { TIPOS_DE_ARMA, temMateriais } from './armas.js';
-import { INGREDIENTES, LIMITE_DE_INGREDIENTES } from './itens.js';
-import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLiberar } from './liberacaoDosNpcs.js';
+import { TIPOS_DE_ARMA } from './armas.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 18;
+const VERSAO_ATUAL_DO_SAVE = 19;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
@@ -32,79 +30,23 @@ function criarPersonagemNovo(nome, aparencia) {
     nome,
     aparencia: completarAparencia(aparencia), // id escolhido em cada categoria (ver aparencia.js)
     segundosJogados: 0,
-    inventario: criarInventarioVazio(),
     missoesCompletas: [], // ids das missões já completadas (GDD 8, ver missoes.js)
     ...criarArmasIniciais(),
-    ...criarItensIniciais(),
-    npcsLiberados: [...NPCS_LIBERADOS_NO_COMECO], // NPCs que já apareceram no HUB (GDD 3.2)
     // Tutoriais (GDD 5.4): ids dos já vistos e se o jogador pediu para pular os próximos
     tutoriais: { vistos: [], pular: false },
   };
 }
 
-// Prato (GDD 10.2): os ids dos ingredientes do prato já comido com o Cozinheiro, que valem
-// na próxima missão (até LIMITE_DE_INGREDIENTES). Lista vazia = ainda não comeu.
-function criarItensIniciais() {
-  return { efeitosDaProximaMissao: [] };
-}
-
-// Versão 8 -> 9: os tônicos viraram comidas, cozidas e comidas na hora (sem estoque).
-// Tônicos que estavam guardados voltam a ser os materiais da receita deles.
-const COMIDAS_NO_LUGAR_DOS_TONICOS = {
-  tonicoDeVida: 'carneAssada', tonicoDeVidaForte: 'ensopadoDeErvas',
-  tonicoDeForca: 'espetinhoDeCogumelo', tonicoDeAgilidade: 'sucoDeErvas',
-};
-const RECEITAS_DAS_COMIDAS_ANTIGAS = {
-  carneAssada: { carne: 2 }, ensopadoDeErvas: { ervaMedicinal: 2, carne: 1 },
-  espetinhoDeCogumelo: { fungoDeArvore: 2 }, sucoDeErvas: { ervaMedicinal: 1, fungoDeArvore: 1 },
-};
-function devolverMateriaisDosTonicos(personagem) {
-  for (const [idDoTonico, quantidade] of Object.entries(personagem.itens || {})) {
-    const receita = RECEITAS_DAS_COMIDAS_ANTIGAS[COMIDAS_NO_LUGAR_DOS_TONICOS[idDoTonico]];
-    if (!receita || !(quantidade > 0)) continue;
-    for (const [material, porReceita] of Object.entries(receita)) {
-      personagem.inventario[material] = (personagem.inventario[material] || 0) + porReceita * quantidade;
-    }
-  }
-  delete personagem.itens;
-  personagem.efeitosDaProximaMissao = (personagem.efeitosDaProximaMissao || [])
-    .map((id) => COMIDAS_NO_LUGAR_DOS_TONICOS[id] || id)
-    .filter((id) => RECEITAS_DAS_COMIDAS_ANTIGAS[id]);
-}
-
 // Versão 9 -> 10: as mãos viraram facões (mesmos ids e níveis; garras viram Facão do
-// Capelobo), saem a Costureira e o Armário, e as comidas viram o prato de ingredientes
-// (cada comida já comida vira o ingrediente principal dela).
+// Capelobo). As partes desta migração que mexiam em NPCs e comidas saíram na versão 1.0.1:
+// a versão 19 apaga esses campos de qualquer jeito.
 const TIPOS_DE_ARMA_NO_LUGAR_DAS_MAOS = { inicial: 'facao', garrasDoCapelobo: 'facaoDoCapelobo' };
-const INGREDIENTE_NO_LUGAR_DA_COMIDA = {
-  carneAssada: 'carne', ensopadoDeErvas: 'carne', espetinhoDeCogumelo: 'fungoDeArvore', sucoDeErvas: 'ervaMedicinal',
-};
 function trocarMaosPorFacoes(personagem) {
   personagem.armas = (personagem.maos || []).map((mao) => ({ ...mao, tipo: TIPOS_DE_ARMA_NO_LUGAR_DAS_MAOS[mao.tipo] || 'facao' }));
   personagem.armaDireita = personagem.maoDireita;
   personagem.armaEsquerda = personagem.maoEsquerda;
   personagem.proximoIdDeArma = personagem.proximoIdDeMao;
   for (const campo of ['maos', 'maoDireita', 'maoEsquerda', 'proximoIdDeMao']) delete personagem[campo];
-  personagem.npcsLiberados = (personagem.npcsLiberados || []).filter((id) => id !== 'costureira' && id !== 'armarioDeBracos');
-  personagem.efeitosDaProximaMissao = (personagem.efeitosDaProximaMissao || [])
-    .map((id) => INGREDIENTE_NO_LUGAR_DA_COMIDA[id])
-    .filter(Boolean)
-    .slice(0, LIMITE_DE_INGREDIENTES);
-}
-
-// Versão 6 -> 7: materiais e itens com nomes novos; a mochila virou efeitos da próxima missão
-const NOMES_NOVOS_DOS_MATERIAIS = { barbatimao: 'ervaMedicinal', orelhaDePau: 'fungoDeArvore' };
-const NOMES_NOVOS_DOS_ITENS = {
-  carneAssada: 'tonicoDeVida', pomadaDeBarbatimao: 'tonicoDeVidaForte',
-  chaDeOrelhaDePau: 'tonicoDeForca', tonicoDoCerrado: 'tonicoDeAgilidade',
-};
-function trocarNomes(objeto, nomesNovos) {
-  const resultado = {};
-  for (const [nome, quantidade] of Object.entries(objeto || {})) {
-    const nomeNovo = nomesNovos[nome] || nome;
-    resultado[nomeNovo] = (resultado[nomeNovo] || 0) + quantidade;
-  }
-  return resultado;
 }
 
 // Armas (GDD 11): lista de armas e a arma escolhida. Cada arma: { id, tipo, raridade, nivel }
@@ -128,11 +70,6 @@ function criarMaosIniciaisAntigas() {
     maoEsquerda: 2,
     proximoIdDeMao: 3,
   };
-}
-
-// Materiais guardados (GDD 15). Os outros materiais entram nas próximas etapas.
-function criarInventarioVazio() {
-  return { carne: 0 };
 }
 
 // Lê o save do navegador. Chamar uma vez ao abrir o jogo.
@@ -176,13 +113,8 @@ function migrarSave(dados) {
     }
     dados.versao = 2;
   }
-  // Versão 2 -> 3: ganhou o inventário (carne dos mobs, etapa 10)
-  if (dados.versao < 3) {
-    for (const personagem of dados.tanques) {
-      if (personagem) personagem.inventario = criarInventarioVazio();
-    }
-    dados.versao = 3;
-  }
+  // Versão 2 -> 3: ganhava o inventário (saiu na versão 19; nada a fazer)
+  if (dados.versao < 3) dados.versao = 3;
   // Versão 3 -> 4: ganhou a lista de missões completadas (etapa 13)
   if (dados.versao < 4) {
     for (const personagem of dados.tanques) {
@@ -197,38 +129,9 @@ function migrarSave(dados) {
     }
     dados.versao = 5;
   }
-  // Versão 5 -> 6: ganhou os itens fabricados e a mochila (etapa 16)
-  if (dados.versao < 6) {
-    for (const personagem of dados.tanques) {
-      if (personagem) Object.assign(personagem, criarItensIniciais());
-    }
-    dados.versao = 6;
-  }
-  // Versão 6 -> 7: nomes novos de materiais e itens; sai a mochila, entram os efeitos
-  if (dados.versao < 7) {
-    for (const personagem of dados.tanques) {
-      if (!personagem) continue;
-      personagem.inventario = trocarNomes(personagem.inventario, NOMES_NOVOS_DOS_MATERIAIS);
-      personagem.itens = trocarNomes(personagem.itens, NOMES_NOVOS_DOS_ITENS);
-      delete personagem.mochila;
-      personagem.efeitosDaProximaMissao = [];
-    }
-    dados.versao = 7;
-  }
-  // Versão 7 -> 8: NPCs liberados aos poucos. Quem já jogava fica com todos liberados.
-  if (dados.versao < 8) {
-    for (const personagem of dados.tanques) {
-      if (personagem) personagem.npcsLiberados = [...IDS_DOS_NPCS_LIBERAVEIS];
-    }
-    dados.versao = 8;
-  }
-  // Versão 8 -> 9: tônicos viram comidas (os guardados voltam a ser materiais)
-  if (dados.versao < 9) {
-    for (const personagem of dados.tanques) {
-      if (personagem) devolverMateriaisDosTonicos(personagem);
-    }
-    dados.versao = 9;
-  }
+  // Versões 5 -> 9: itens, mochila, comidas e NPCs liberados aos poucos. Tudo isso saiu na
+  // versão 19 (versão 1.0.1 do jogo), que apaga esses campos: nada a fazer aqui.
+  if (dados.versao < 9) dados.versao = 9;
   // Versão 9 -> 10: facões no lugar das mãos; prato de ingredientes no lugar das comidas
   if (dados.versao < 10) {
     for (const personagem of dados.tanques) {
@@ -238,16 +141,8 @@ function migrarSave(dados) {
   }
   // Versão 10 -> 11: armas ganhavam durabilidade (saiu na versão 14; nada a fazer)
   if (dados.versao < 11) dados.versao = 11;
-  // Versão 11 -> 12: o Pelo do Capelobo saiu do jogo (decisão do dono); cada 2 pelos viram 1 garra
-  if (dados.versao < 12) {
-    for (const personagem of dados.tanques) {
-      if (!personagem?.inventario?.peloDoCapelobo) continue;
-      const garrasDosPelos = Math.floor(personagem.inventario.peloDoCapelobo / 2);
-      delete personagem.inventario.peloDoCapelobo;
-      if (garrasDosPelos > 0) personagem.inventario.garraDoCapelobo = (personagem.inventario.garraDoCapelobo || 0) + garrasDosPelos;
-    }
-    dados.versao = 12;
-  }
+  // Versão 11 -> 12: trocava pelos do Capelobo por garras no inventário (saiu na versão 19)
+  if (dados.versao < 12) dados.versao = 12;
   // Versão 12 -> 13: tutoriais (versão 0.20.6). Só os saves novos têm (decisão do dono): os
   // antigos já começam pulando (dá para ver todos no menu principal)
   if (dados.versao < 13) {
@@ -302,15 +197,16 @@ function migrarSave(dados) {
     }
     dados.versao = 17;
   }
-  // Versão 17 -> 18 (versão 0.20.65, decisão do dono): só existe a carne crua. Os outros itens
-  // somem do inventário e do espeto já comido.
-  if (dados.versao < 18) {
+  // Versão 17 -> 18: deixava só a carne crua no inventário (saiu na versão 19)
+  if (dados.versao < 18) dados.versao = 18;
+  // Versão 18 -> 19 (versão 1.0.1 do jogo, decisão do dono): sem inventário, itens, comida nem
+  // liberação de NPCs (o Ferreiro, o Cozinheiro e o Baú saíram). Os campos antigos são apagados.
+  if (dados.versao < 19) {
     for (const personagem of dados.tanques) {
       if (!personagem) continue;
-      personagem.inventario = { carne: personagem.inventario?.carne || 0 };
-      personagem.efeitosDaProximaMissao = (personagem.efeitosDaProximaMissao || []).filter((id) => id === 'carne');
+      for (const campo of ['inventario', 'itens', 'mochila', 'efeitosDaProximaMissao', 'npcsLiberados']) delete personagem[campo];
     }
-    dados.versao = 18;
+    dados.versao = 19;
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
@@ -399,24 +295,6 @@ function darUmaArmaDeCadaTipo(personagem) {
   if (ganhouAlguma) salvarAgora();
 }
 
-// Apaga a pilha toda de um item do inventário (Baú de armas → Inventário → Excluir)
-export function excluirItemDoInventario(idDoItem) {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual || !(idDoItem in saveAtual.inventario)) return;
-  saveAtual.inventario[idDoItem] = 0;
-  salvarAgora();
-}
-
-// Guarda no inventário o que foi coletado numa missão (ex.: { carne: 2 }) e salva
-export function guardarColetaNoInventario(coleta) {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual) return;
-  for (const [material, quantidade] of Object.entries(coleta)) {
-    saveAtual.inventario[material] = (saveAtual.inventario[material] || 0) + quantidade;
-  }
-  salvarAgora();
-}
-
 // Grava que a missão foi completada (uma vez só, mesmo repetindo a missão) e salva
 export function marcarMissaoComoCompleta(idDaMissao) {
   const saveAtual = obterSaveAtual();
@@ -439,59 +317,6 @@ export function obterArmasEquipadas(save = obterSaveAtual()) {
   if (!save) return null;
   const arma = obterArmaPeloId(save.armaEquipada, save) || save.armas[0];
   return { direita: arma, esquerda: arma };
-}
-
-function gastarMateriais(inventario, custo) {
-  for (const [material, quantidade] of Object.entries(custo)) inventario[material] -= quantidade;
-}
-
-// ---------- Prato ----------
-
-// Quantos de cada ingrediente o prato pede: ['carne', 'carne', 'fungoDeArvore'] → { carne: 2, fungoDeArvore: 1 }
-export function contarIngredientes(idsDosIngredientes) {
-  const quantidades = {};
-  for (const id of idsDosIngredientes) quantidades[id] = (quantidades[id] || 0) + 1;
-  return quantidades;
-}
-
-// O Cozinheiro assa o espeto montado e o jogador come na hora: gasta os ingredientes e os
-// efeitos ficam guardados para a próxima missão. Dá para comer de novo (versão 0.20.56,
-// decisão do dono): o espeto mais novo SUBSTITUI os efeitos do anterior.
-// Devolve 'comeu', 'vazio' ou 'semMateriais'.
-export function cozinharPrato(idsDosIngredientes) {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual || idsDosIngredientes.length === 0) return 'vazio';
-  const ingredientesValidos = idsDosIngredientes.slice(0, LIMITE_DE_INGREDIENTES).filter((id) => INGREDIENTES[id]);
-  const quantidades = contarIngredientes(ingredientesValidos);
-  if (!temMateriais(saveAtual.inventario, quantidades)) return 'semMateriais';
-  gastarMateriais(saveAtual.inventario, quantidades);
-  saveAtual.efeitosDaProximaMissao = ingredientesValidos;
-  salvarAgora();
-  return 'comeu';
-}
-
-// A missão começou: devolve os ingredientes do prato comido (para ligar os efeitos) e limpa a lista.
-// Os efeitos acabam com a missão, mesmo se o jogador desmaiar ou voltar antes.
-export function usarEfeitosDaProximaMissao() {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual) return [];
-  const idsDosItens = saveAtual.efeitosDaProximaMissao;
-  saveAtual.efeitosDaProximaMissao = [];
-  salvarAgora();
-  return idsDosItens;
-}
-
-// Libera os NPCs que o jogador já pode usar (GDD 3.2). Devolve os ids dos que acabaram de
-// aparecer (lista vazia se nenhum).
-export function liberarNpcsNovos() {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual) return [];
-  const novos = procurarNpcsParaLiberar(saveAtual);
-  if (novos.length > 0) {
-    saveAtual.npcsLiberados.push(...novos);
-    salvarAgora();
-  }
-  return novos;
 }
 
 export function obterSaveAtual() {

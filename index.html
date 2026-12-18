@@ -60,7 +60,6 @@
       <!-- Rastro vermelho: o pedaço que acabou de perder, descendo atrasado (versão 0.20.62) -->
       <div id="rastroDaVida"></div>
       <div id="preenchimentoDaVida"></div>
-      <div id="preenchimentoDaComida"></div>
       <div id="textoDaVida"></div>
     </div>
     <!-- Minimapa visto de cima (minimapa.js), à direita da barra de vida (de volta na 0.20.27) -->
@@ -75,10 +74,6 @@
     <div id="barraDoMenu" hidden>
       <!-- O tópico escolhido abre aqui dentro, em cima da fileira (versão 0.20.34); pausa o jogo -->
       <div id="painelDaBarraDoMenu" hidden>
-        <div id="conteudoDoInventario" hidden>
-          <div class="subtituloDoPainel">Nesta missão</div>
-          <div id="gradeDaColeta" class="gradeDeItensDoPainel"></div>
-        </div>
         <div id="conteudoDoMapa" hidden>
           <canvas id="mapaGrande"></canvas>
           <div id="avisoSemMapa" hidden>Este lugar não tem mapa.</div>
@@ -93,7 +88,6 @@
         </div>
       </div>
       <div id="opcoesDaBarraDoMenu">
-        <button type="button" data-opcao="inventario">Inventário</button>
         <button type="button" data-opcao="mapa">Mapa</button>
         <button type="button" data-opcao="configuracoes">Configurações</button>
         <button type="button" data-opcao="voltar">Voltar ao HUB</button>
@@ -105,8 +99,6 @@
     <!-- Fim da missão: voltar ao HUB na hora, sem esperar a contagem -->
     <button type="button" id="botaoVoltarNoFimDaMissao" hidden>Voltar ao HUB</button>
     <button type="button" id="botaoProximaOnda" hidden>Próxima onda ▶</button>
-    <!-- Efeitos dos itens consumidos no HUB (valem a missão toda) -->
-    <div id="buffsAtivos"><span id="buffDeVelocidade" hidden></span></div>
   </div>
   <!-- Tutorial de ação (versão 0.20.31): pop-up que não para o jogo e some depois de fazer a
        ação 3 vezes (tutoriais.js); também mostra os passos da missão de combos. Fora do HUD
@@ -118,20 +110,12 @@
     <div id="contagemDoPopupDeAcao"></div>
   </div>
 
-  <!-- Efeitos dos itens consumidos com o Cozinheiro, que valem a próxima missão (GDD 10.2) -->
-  <div id="barraDeEfeitos" hidden>
-    <div class="tituloDaBarraDeEfeitos">Próxima missão</div>
-    <div id="efeitosNaBarra"></div>
-  </div>
-
   <!-- HUB em lugares (GDD 3.1): nomes em cima dos NPCs do lugar e bolinhas de posição -->
   <div id="navegacaoDoHub" hidden>
     <div id="nomesDosNpcs">
       <div class="nomeDoNpc"></div>
       <div class="nomeDoNpc"></div>
     </div>
-    <!-- Lugar de um NPC que ainda não apareceu: o que trazer (versão 0.20.36) -->
-    <div id="dicaDoLugarVazio" hidden></div>
     <div id="posicaoNoHub">
       <div id="nomeDoLugar"></div>
       <div id="bolinhasDosLugares"></div>
@@ -142,10 +126,6 @@
   <div id="interfaceDoNpc" hidden>
     <div id="balaoDoNpc" hidden>
       <div id="textoDoBalaoDoNpc"></div>
-      <div id="botoesDaConversa" hidden>
-        <button type="button" id="botaoVoltarDaConversa" class="botaoSecundario">Voltar</button>
-        <button type="button" id="botaoOutraFala" class="botaoPrincipal">Mais uma</button>
-      </div>
     </div>
     <div id="listaDoNpc"></div>
   </div>
@@ -156,7 +136,6 @@
 
   <!-- Cutscenes rápidas do HUB (cutscenes.js): ícone, texto e efeitos por cima do jogo -->
   <div id="camadaDaCutscene" hidden>
-    <div id="faiscasDaCutscene"></div>
     <div id="iconeDaCutscene" hidden></div>
     <div id="textoDaCutscene" hidden></div>
     <div id="detalheDaCutscene" hidden></div>

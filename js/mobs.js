@@ -10,7 +10,7 @@
 //   jogado no ar (lançador ou mergulho do jogador) ▶ noAr ▶ caiu ▶ perseguindo (a fuga com vida
 //   baixa saiu na versão 0.20.65, decisão do dono)
 //   vida zerada ▶ some na hora numa fumaça (versão 0.20.63, decisão do dono; a tela solta a
-//   fumaça) e a carne crua vai direto para a coleta. Não renasce (versão 0.20.6, decisão do
+//   fumaça; sem carne desde a versão 1.0.1). Não renasce (versão 0.20.6, decisão do
 //   dono): volta só quando o jogador entra de novo no mapa.
 // Vida (versão 0.20.64, decisão do dono: de volta em números, mais equilibrada): um mob morre
 // com uns 5 ou 6 golpes do Espadão (o mergulho não tira vida: só atordoa e faz quicar).
@@ -77,7 +77,6 @@ const REGRAS_DA_SERIEMA = {
   tempoDoChute: 0.3,
   alcanceDoChute: 1.4,
   avancoDoChute: 0.5,
-  carnesNoCorpo: [1, 2], // mínimo e máximo de carne crua no corpo
 };
 // Ema e teiú (versão 0.20.49) saíram na 0.20.64 (decisão do dono)
 // Urubu (versão 0.20.50) saiu na 0.20.64 (decisão do dono); o cachorro-do-mato, na 0.20.65.
@@ -409,7 +408,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     sentidoDoCirculo: Math.random() < 0.5 ? -1 : 1, // lado para onde rodeia o jogador esperando a vez
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano e sangue)
-    aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre: (mob, itens) → fumaça, coleta, caçada
+    aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre: (mob) → fumaça, conta na onda
     tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
     atrasoDoAtaque: 0, // arcade: segundos perto do jogador antes de cada ataque
     tempoPerto: 0,
@@ -527,7 +526,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       ficarAtordoado(mob, DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO);
       mob.aoSerSoltoPeloJogador?.(mob);
     },
-    // Usado até o fim: vira fumaça e deixa a carne, como se tivesse sido derrotado
+    // Usado até o fim: vira fumaça, como se tivesse sido derrotado
     morrerPeloJogador() {
       mob.estaPego = false;
       mob.capturado = false;
@@ -1109,7 +1108,7 @@ function verificarBatidaNoChao(mob, contexto) {
 }
 
 // Vida zerada (versão 0.20.63, decisão do dono): some na hora (a tela solta a fumaça em
-// aoMorrer) e a carne crua do corpo vai direto para a coleta. O invocado por chefe não deixa nada.
+// aoMorrer).
 function morrerNaHora(mob) {
   mob.estaPego = false;
   mob.capturado = false;
@@ -1122,14 +1121,9 @@ function morrerNaHora(mob) {
   mob.vaiQuicarNoChao = false;
   mob.modelo.scale.setScalar(mob.escala);
   mob.modelo.visible = false;
-  let itens = [];
-  if (mob.reaparece) {
-    const [minimo, maximo] = mob.regras.carnesNoCorpo || [1, 1];
-    itens = Array(minimo + Math.floor(Math.random() * (maximo - minimo + 1))).fill('carne');
-  }
   // Os do mapa ficam "mortos" até o jogador entrar de novo; os invocados voltam a ficar guardados
   mudarDeEstado(mob, mob.reaparece ? estadoMorto : estadoGuardado);
-  mob.aoMorrer?.(mob, itens);
+  mob.aoMorrer?.(mob);
 }
 
 // Sumiu na fumaça: fica escondido até o jogador sair do mapa (não renasce)

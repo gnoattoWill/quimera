@@ -408,7 +408,6 @@ html, body {
   border: 2px solid #f0c070;
 }
 
-
 /* ---------- Visualizador de modelos ---------- */
 #interfaceDoVisualizador {
   position: fixed;
@@ -538,15 +537,6 @@ html, body {
   background: #e8202a;
   transition: width 0.5s ease-in 0.45s;
 }
-
-#preenchimentoDaComida {
-  position: relative; /* na frente do rastro */
-  height: 100%;
-  width: 0;
-  background: #ffa83d;
-  transition: width 0.2s ease-out;
-}
-
 #preenchimentoDaVida {
   position: relative; /* na frente do rastro */
   height: 100%;
@@ -650,18 +640,6 @@ html, body {
 #minimapa[hidden] {
   display: none;
 }
-
-/* Efeitos dos itens consumidos no HUB: ícones embaixo da vida, a missão toda */
-#buffsAtivos {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 86px); /* na linha do maior combo, à direita (0.20.41) */
-  right: 114px;
-  display: flex;
-  gap: 6px;
-  font-size: 18px;
-  filter: drop-shadow(2px 2px 0 #140a04);
-}
-
 #avisoDeVitoria {
   position: absolute;
   /* Preso pela base da primeira linha: com duas linhas, cresce para cima (a contagem fica embaixo) */
@@ -709,35 +687,6 @@ html, body {
   from { margin-top: 0; }
   to { margin-top: -5px; }
 }
-
-/* Efeitos da próxima missão: no alto do HUB, à esquerda, um efeito embaixo do outro */
-#barraDeEfeitos {
-  position: fixed;
-  top: calc(env(safe-area-inset-top) + 40px);
-  left: 10px;
-  padding: 4px 12px 6px;
-  border: 3px solid #140a04;
-  border-radius: 0;
-  background: rgba(255, 244, 214, 0.92);
-  color: #26140a;
-  text-align: left;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.tituloDaBarraDeEfeitos {
-  font: bold 11px sans-serif;
-  text-transform: uppercase;
-  opacity: 0.7;
-}
-
-#efeitosNaBarra {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font: 900 18px sans-serif;
-}
-
 /* Embaixo: nome do lugar e uma bolinha por lugar (a cheia é onde o jogador está) */
 #posicaoNoHub {
   position: absolute;
@@ -746,24 +695,6 @@ html, body {
   bottom: calc(env(safe-area-inset-bottom) + 22px);
   text-align: center;
 }
-
-/* Lugar sem o NPC ainda (versão 0.20.36): dica no meio da tela */
-#dicaDoLugarVazio {
-  position: absolute;
-  top: 30%;
-  left: 24px;
-  right: 24px;
-  width: fit-content;
-  margin: 0 auto;
-  padding: 8px 14px;
-  border: 2px solid #f0c070;
-  background: rgba(52, 26, 10, 0.85);
-  color: #fff4d6;
-  font: bold 15px/1.3 sans-serif;
-  text-align: center;
-}
-#dicaDoLugarVazio[hidden] { display: none; }
-
 #nomeDoLugar {
   font: 900 20px sans-serif;
   color: #fff4d6;
@@ -836,30 +767,9 @@ html, body {
 #balaoDoNpc.placa::after {
   display: none;
 }
-
-/* Na conversa, o NPC vai para o centro e o balão ocupa o topo inteiro */
-#balaoDoNpc.balaoNoCentro {
-  left: 16px;
-  right: 16px;
-  width: auto;
-  font-size: 18px;
-}
-
-#balaoDoNpc.balaoNoCentro::after {
-  left: 46%;
-}
-
 #textoDoBalaoDoNpc {
   min-height: 42px;
 }
-
-#botoesDaConversa {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-  margin-top: 10px;
-}
-
 /* Opções de cima para baixo, no meio da altura da tela (decisão do dono):
    a primeira opção fica em cima e "Sair"/"Voltar" fica embaixo */
 #listaDoNpc {
@@ -890,130 +800,10 @@ html, body {
   border: 2px solid #f0c070;
   border-radius: 0;
 }
-
-/* Opções indisponíveis (faltam materiais, missão trancada) ficam apagadas */
-.opcaoDoNpc.emBreve {
-  color: rgba(255, 255, 255, 0.55);
-  border-color: rgba(240, 192, 112, 0.4);
-}
-
-/* Grade de itens dos NPCs (comidas, mãos): 2 colunas de quadradinhos */
-.gradeDoNpc {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.celulaDaGrade {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 84px;
-  padding: 6px 4px;
-  color: #fff;
-  background: rgba(52, 26, 10, 0.85);
-  border: 2px solid #f0c070;
-  border-radius: 0;
-}
-
-.iconeDaCelula {
-  font-size: 28px;
-  line-height: 1.1;
-}
-
-/* Miniatura do modelo 3D do item (miniaturasDosItens.js) */
-.imagemDaCelula {
-  display: block;
-  width: 44px;
-  height: 44px;
-  margin: 0 auto;
-  pointer-events: none;
-}
-
-.nomeDaCelula {
-  font: bold 12px sans-serif;
-  line-height: 1.15;
-}
-
-.detalheDaCelula {
-  font: 11px sans-serif;
-  opacity: 0.8;
-}
-
-.celulaDaGrade.emBreve {
-  color: rgba(255, 255, 255, 0.55);
-  border-color: rgba(240, 192, 112, 0.4);
-}
-
-.celulaDaGrade.emBreve .iconeDaCelula {
-  opacity: 0.5;
-}
-
-.celulaDaGrade.completa {
-  border-color: #ffd23a;
-}
-
-/* Montar espeto (versão 0.20.56): a mão com o espeto fica à esquerda e a lista à direita
-   (um pouco mais larga, para a grade); o balão ocupa o topo inteiro (sem rabinho) */
-#interfaceDoNpc.modoEspeto #listaDoNpc {
-  width: 48%;
-}
-
 /* Quadro do Arcade (versão 0.20.61): lista mais larga, para o nome do chefe caber ao lado do ✓ */
 #listaDoNpc:has(.cartaoDaMissao) {
   width: 58%;
 }
-
-#interfaceDoNpc.modoEspeto #balaoDoNpc {
-  left: 10px;
-  right: 10px;
-  width: auto;
-}
-
-#interfaceDoNpc.modoEspeto #balaoDoNpc::after {
-  display: none;
-}
-
-/* Áreas de toque em cima dos pedaços do espeto (seguem o pedaço; um anel claro mostra onde tocar) */
-#toquesDoEspeto {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
-}
-
-.toqueNoPedaco {
-  position: absolute;
-  left: 0;
-  top: 0;
-  padding: 0;
-  border: 2px dashed rgba(240, 192, 112, 0.55);
-  border-radius: 50%;
-  background: transparent;
-  pointer-events: auto;
-  touch-action: manipulation;
-}
-
-/* Célula tocada: fundo verde-claro e borda grossa */
-.celulaDaGrade.selecionada {
-  background: rgba(224, 122, 46, 0.28);
-  border-width: 3px;
-}
-
-/* Botão da ação (Criar, Melhorar, Cozinhar e comer): cheio, embaixo da grade */
-.opcaoDoNpc.botaoDeAcao {
-  color: #140a04;
-  background: #e07a2e;
-}
-
-.opcaoDoNpc.botaoDeAcao.emBreve {
-  color: rgba(20, 10, 4, 0.6);
-  background: rgba(224, 122, 46, 0.4);
-}
-
 #contadorDeFps {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 8px);
@@ -1173,26 +963,6 @@ html, body {
   70% { transform: scale(1.15); opacity: 1; }
   100% { transform: scale(1); }
 }
-
-/* Faíscas da martelada: um clarão laranja que some rápido */
-#faiscasDaCutscene {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* onde brilha: na forja (padrão) ou entre as mãos do toca aqui (o JS põe as variáveis) */
-  background: radial-gradient(circle at var(--xDaFaisca, 30%) var(--yDaFaisca, 62%), rgba(255, 210, 90, 0.9) 0, rgba(255, 120, 30, 0.5) 12%, transparent 30%);
-  opacity: 0;
-}
-
-#faiscasDaCutscene.brilhando {
-  animation: brilharFaisca 0.25s ease-out;
-}
-
-@keyframes brilharFaisca {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
 #dicaDaCutscene {
   position: absolute;
   bottom: 12px;
@@ -1379,35 +1149,7 @@ span.iconeDaMissao {
 .lugarDaMissao {
   font: 13px sans-serif;
   color: #f0c070;
-}
-
-/* Texto do item mostrado ("+2 Carne crua"): embaixo do personagem durante a animação de mostrar */
-#textoDoItemMostrado {
-  position: fixed;
-  left: 50%;
-  bottom: 22%;
-  transform: translateX(-50%);
-  z-index: 30;
-  padding: 8px 18px;
-  border-radius: 0;
-  background: rgba(42, 22, 10, 0.75);
-  color: #ffe9a8;
-  font-size: 22px;
-  font-weight: bold;
-  white-space: nowrap;
-  pointer-events: none;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
-}
-#textoDoItemMostrado.aparecendo { animation: aparecerTextoDoItem 1.6s ease-out both; }
-@keyframes aparecerTextoDoItem {
-  0% { opacity: 0; transform: translateX(-50%) scale(0.6); }
-  15% { opacity: 1; transform: translateX(-50%) scale(1.08); }
-  25% { transform: translateX(-50%) scale(1); }
-  80% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-/* ---------- Tutoriais (GDD 5.4) ---------- */
+}/* ---------- Tutoriais (GDD 5.4) ---------- */
 #popupDoTutorial {
   position: fixed;
   inset: 0;
@@ -1560,36 +1302,7 @@ span.iconeDaMissao {
 #barraDoMenu.comTopico { opacity: 1; }
 #opcoesDaBarraDoMenu button.escolhida { background: #e07a2e; color: #140a04; }
 .subtituloDoPainel { font-weight: bold; margin: 4px 0 6px; color: #f0c070; }
-.dicaDoPainel { font-size: 12px; opacity: 0.8; margin-top: 6px; text-align: center; }
-/* Inventário em grade: quadrados com a miniatura, a quantidade no canto e o nome embaixo */
-.gradeDeItensDoPainel {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.celulaDoItem {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 4px 2px 3px;
-  border: 2px solid #140a04;
-  background: rgba(20, 10, 4, 0.45);
-}
-.celulaDoItem img { width: 44px; height: 44px; }
-.celulaDoItem .nomeDoItem { font-size: 10px; line-height: 1.15; text-align: center; min-height: 23px; }
-.celulaDoItem .quantidadeDoItem {
-  position: absolute;
-  top: 2px;
-  right: 3px;
-  font: bold 13px sans-serif;
-  color: #f0c070;
-  -webkit-text-stroke: 2px #140a04;
-  paint-order: stroke fill;
-}
-.gradeDeItensDoPainel .vazio { grid-column: 1 / -1; opacity: 0.7; font-size: 13px; }
-#mapaGrande { display: block; width: min(80vw, 340px); height: min(80vw, 340px); margin: 0 auto; image-rendering: pixelated; border: 2px solid #140a04; }
+.dicaDoPainel { font-size: 12px; opacity: 0.8; margin-top: 6px; text-align: center; }#mapaGrande { display: block; width: min(80vw, 340px); height: min(80vw, 340px); margin: 0 auto; image-rendering: pixelated; border: 2px solid #140a04; }
 #mapaGrande[hidden] { display: none; }
 #avisoSemMapa { text-align: center; padding: 20px 0; }
 #botoesDeQualidade { display: flex; }

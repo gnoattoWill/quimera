@@ -105,7 +105,6 @@ const REGRAS_DAS_PARTES = {
   pataDireita: { danoParaQuebrar: 24 },
   pataEsquerda: { danoParaQuebrar: 24 },
 };
-const FERRADURAS_POR_PARTE_QUEBRADA = 1;
 
 export function criarMula(cena, x, z, opcoes) {
   const chefe = criarChefe(cena, x, z, opcoes, FICHA_DA_MULA);
@@ -424,15 +423,6 @@ function posarRecuperandoDaMula(chefe, proporcao) {
   if (chefe.ataqueAtual === 'jatoDeFogo') pose.mira = 1 - proporcao;
 }
 
-// O que fica no corpo [PROPOSTA]: 1 carne crua sempre e outra com 50%, mais 1 por parte quebrada
-// na luta (era a ferradura em brasa até a versão 0.20.64; só há carne desde a 0.20.65)
-function sortearPartesDaMula(partesQuebradas) {
-  const partes = ['carne'];
-  if (Math.random() < 0.5) partes.push('carne');
-  for (let i = 0; i < partesQuebradas * FERRADURAS_POR_PARTE_QUEBRADA; i++) partes.push('carne');
-  return partes;
-}
-
 const FICHA_DA_MULA = {
   regras: REGRAS_DA_MULA,
   ataques: ATAQUES_DA_MULA,
@@ -472,5 +462,4 @@ const FICHA_DA_MULA = {
     partes.corpo.getWorldQuaternion(giro);
     direcao.set(0, 0.3, 1).applyQuaternion(giro).normalize();
   },
-  sortearPartes: sortearPartesDaMula,
 };

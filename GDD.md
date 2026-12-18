@@ -103,6 +103,7 @@
 - **Tempo jogado:** conta só enquanto o jogador está jogando (HUB e missões), não nos menus nem com o app em segundo plano. Salva sozinho a cada 10 s e quando o app vai para segundo plano.
 
 ### 3.1 HUB em lugares
+- **Versão 1.0.1 (decisão do dono):** o HUB tem só **2 lugares**: a **Tenda-laboratório** (os 3 tanques, sem NPC) e o **Poleiro da harpia** (Quadro de missões). O lugar **Ferreiro e Cozinheiro** (barraca, forja, churrasqueira), o **Baú de armas**, a **barra de efeitos** "Próxima missão" e a **dica do lugar vazio** saíram. O texto abaixo ficou como registro.
 - **Acampamento nômade** (versão 0.19.14, decisão do dono): o HUB é um acampamento com chão de terra e uma **fogueira no meio**. **Céu de amanhecer** (versão 0.19.16, decisão do dono; um tom mais morno na 0.19.17): azul puxado para o lilás em cima, rosa e pêssego no horizonte, sol nascendo atrás de serras azuladas e nuvens fofas com a barriga rosada (`js/ceu.js`, o mesmo tipo de skybox do Cerrado). A neblina tem a cor do horizonte e a luz é a do sol baixo, rosada. **Tendas de fundo** (versão 0.19.16): um anel de ~46 tendas desenhadas (billboards em SVG: cônica com a porta acesa, de cumeeira, iurta com fumaça e pavilhão de 2 pontas, em tamanhos e tons variados) entre 12,5 e 21 m do centro, atrás dos lugares, deixa o acampamento cheio; as mais longe somem na neblina. As barracas do **Ferreiro** e do **Cozinheiro** são **1,35x maiores** (versão 0.19.18, decisão do dono), e a do Cozinheiro tem uma **churrasqueira** (desde a 0.20.55, decisão do dono; a mesa com cadeiras saiu). Cada NPC tem a **sua barraca** de lona e couro (varas de madeira, toldo na frente, bandeirolas, flâmula no alto, tapete), com um toque steampunk (forja a vapor, lampiões de latão). Entre os lugares ficam **barraquinhas cônicas, varais com panos e barris** de enfeite.
 - O HUB é dividido em **3 lugares**, dispostos em **círculo** em volta da fogueira, nesta ordem (arrastando para a direita): **Tenda-laboratório**, **Poleiro da harpia** e **Ferreiro e Cozinheiro** (versão 0.20.62, decisão do dono: os dois juntos no mesmo lugar, o Ferreiro à esquerda e o Cozinheiro à direita; antes eram 2 barracas separadas). Do último volta ao primeiro. O Portão foi removido (decisão do dono).
 - Só aparecem os lugares que já têm algum NPC liberado (ver 3.2); os lugares visíveis dividem o círculo em partes iguais e as **bolinhas** aumentam quando um lugar novo aparece.
@@ -124,7 +125,8 @@
 - Código: `js/hub.js` (chão, fogueira e tanques), `js/harpia.js` (modelo da águia-harpia).
 - Código: `js/lugaresDoHub.js` (lugares, posições e cenário) e `js/telaDoHub.js` (navegação).
 
-### 3.2 NPCs liberados aos poucos
+### 3.2 NPCs liberados aos poucos — SAIU na versão 1.0.1
+- Com o Ferreiro, o Cozinheiro e o Baú fora do jogo (decisão do dono), só sobrou o Quadro de missões, sempre à mostra. `js/liberacaoDosNpcs.js` saiu e o save não guarda mais `npcsLiberados`. Registro:
 - Num **save novo**, só o **Quadro de missões** (no Poleiro) e o **Baú de armas** (na Tenda) estão liberados. Desde a versão 0.20.36 (decisão do dono) **os 4 lugares aparecem desde o começo**; o lugar de um NPC que ainda não apareceu fica com o cenário e uma **dica** no meio da tela ("Traga ingredientes da missão para o Cozinheiro aparecer" / "Traga materiais da missão para o Ferreiro aparecer"). Os outros NPCs aparecem quando o jogador tem com o que usar cada um (decisão do dono: "pelos materiais"):
 
 | NPC | Aparece quando o jogador... |
@@ -298,6 +300,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Ferreiro | "Toque no Ferreiro" → "Toque em Armas novas ou Melhorias" → "Escolha a arma e toque em Forjar ou Melhorar" (1 cada) |
 
 ## 6. HUD
+- **Versão 1.0.1 (decisão do dono):** sem itens. A barrinha do menu tem só **Mapa · Configurações · Voltar ao HUB** (o Inventário saiu), a barra de vida não tem mais o pedaço laranja da comida e o ícone 👟 dos efeitos saiu.
 - **Barra de vida de volta** (versão 0.20.64, decisão do dono: "volte com um sistema de vida mais balanceado"): a barra do topo (com o nome em cima, o "vida / máxima", o pedaço laranja da comida e o **rastro vermelho** da 0.20.62), os **números do dano** subindo de quem apanha e as **barrinhas de vida em cima dos mobs e chefes** voltaram. Os pontos de vida da 0.20.63 saíram. Números em 9.0.1.
 - (Só na 0.20.63) **Pontos de vida** (versão 0.20.63, decisão do dono; no lugar da barra de vida): no topo da tela, com o **nome do personagem em cima**, **9 quadradinhos vermelhos** com traço preto, mais **1 laranja para cada ingrediente de vida** do espeto (gastos primeiro). **Cada acerto que o personagem leva apaga 1**, qualquer que seja o ataque (mob, chefe, onda de choque, fogo, armadilha); com os 9 apagados ele desmaia. O ponto perdido pisca branco e vermelho e fica escuro; com 3 ou menos, os que sobram pulsam. Saíram o número "x / y" e o rastro vermelho.
 - (Antes da 0.20.63) **Barra de vida** no topo da tela, com o **nome do personagem em cima** (versão 0.20.41). O "Maior combo" embaixo dela saiu na 0.20.62 (sem contador de combo). Os ícones dos efeitos da comida ficam embaixo da barra, à direita, e o objetivo logo abaixo.
@@ -319,6 +322,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - **Contagem regressiva** no fim da missão (ver 8).
 
 ## 7. NPCs do HUB
+- **Versão 1.0.1 (decisão do dono):** sobrou **um NPC só, o Quadro de missões** (objeto, no Poleiro da harpia). O **Ferreiro**, o **Cozinheiro** e o **Baú de armas** saíram, junto com a conversa, a grade de itens, o espeto e o visualizador de animações dos NPCs (`?visualizar=animacoes`, `js/telaDasAnimacoes.js`). `js/npcs.js` só monta o Quadro; `js/menuDoNpc.js` só mostra os cartões das fases. As miniaturas dos chefes nos cartões ficam em `js/miniaturasDosChefes.js` (antes `miniaturasDosItens.js`). O texto abaixo ficou como registro.
 O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas entre NPCs, um em cada lugar do HUB (ver 3.1). A Costureira, o Armário de braços e o **Contador de histórias** foram removidos (decisão do dono): o Ferreiro forja e melhora, e o **Baú de armas** equipa. Hoje são **4 NPCs** (2 deles são objetos):
 
 | Lugar | NPC | O que faz |
@@ -349,6 +353,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Animações dos NPCs:** `index.html?visualizar=animacoes` mostra um NPC por vez, com botões **‹ NPC / NPC ›**, **Girar**, **Frente** e as animações **Parado**, **Falar**, **Martelar** e **Mexer** (deslizar para os lados também troca de NPC). Código: `js/telaDasAnimacoes.js`.
 
 ### 7.1 Cutscenes rápidas
+- **Versão 1.0.1:** só sobraram as cenas da **harpia** (levando e trazendo). Comer o espeto e forjar arma saíram.
 - Cada interação importante tem uma **cutscene curta (~2 s)**, sem faixas pretas (decisão do dono). **Um toque na tela pula** para o fim (decisão do dono). Código: `js/cutscenes.js`.
 - **Comer o espeto** (3,9 s; versão 0.20.55, refeita na 0.20.56 e na 0.20.57, decisões do dono): sempre em **terceira pessoa**. A câmera sai de trás da mão e **gira para a frente do personagem**, que se vira um pouco para ela (o Cozinheiro fica fora do quadro). Ele põe o espeto **deitado na frente da boca** e **puxa rápido** para o lado: cada pedaço some quando passa pela boca, e ele come tudo de uma vez. Mastiga, e aparece "Nham!" com os efeitos embaixo. **Sem emojis** (versão 0.20.3): os efeitos vêm em palavras ("Vida +30   Velocidade +20%"). Depois a câmera vira de **perfil**, da cintura para cima, e os dois fazem um **toca aqui esticado**: ficam **afastados** (1,2 m), giram o corpo de lado e erguem o braço direito até as **mãos** se encontrarem no meio, palma com palma, na altura do rosto (clarão e tremor). Versão 0.20.61 (decisão do dono): antes batiam nos antebraços. No fim, a câmera volta deslizando para o lugar de sempre e o personagem **volta andando** ao meio do lugar (versão 0.20.57; antes ele pulava de uma vez).
 - **Forjar arma:** o Ferreiro dá 3 marteladas, com faíscas e um tremor da câmera em cada batida; depois o **personagem mostra a arma nova** (ver 10.0).
@@ -652,7 +657,8 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Saiu do jogo na versão 0.20.13** (decisão do dono): as armas **não gastam e não quebram**. Sumiram a barrinha das armas (menus e HUD), o aviso "… quebrou!" e a opção **Consertar** do Ferreiro.
 - De 0.16.8 a 0.20.12 cada golpe gastava 1 ponto e cada tiro gastava muito; arma quebrada dava metade do dano e não atirava, e o Ferreiro consertava com sucata.
 
-## 10. Itens
+## 10. Itens — SAIU na versão 1.0.1
+- **Versão 1.0.1 (decisão do dono: "Remova ferreiro, cozinheiro, inventario e outros itens"):** o jogo **não tem mais itens**. Mob derrotado só some na fumaça; chefe derrotado só cai (sem corpo com itens). Saíram a coleta da missão, o inventário, a carne crua, a mostra do item, o espeto e os efeitos de comida. Arquivos apagados: `js/itens.js`, `js/modelosDosItens.js`, `js/mostrarItem.js`, `js/corpos.js`, `js/espeto.js`, `js/miniaturasDosItens.js`. O texto abaixo ficou como registro.
 - **Versão 0.20.65 (decisão do dono): só existe a Carne crua.** Os materiais de coleta (sucata, erva, cogumelo, espinho, pimenta, engrenagem), os pontos de coleta nos mapas e as partes de chefe (garra, ferradura, pena e presa gigantes) saíram. Os mobs e os chefes soltam **carne crua**; o espeto só leva carne (+20 de vida máxima cada). Saves antigos (versão 18): o inventário fica só com a carne e o espeto já comido perde os outros ingredientes. O texto abaixo sobre os outros itens ficou como registro.
 
 ### 10.0 Mostrar o item (versão 0.19.5, decisão do dono)
@@ -724,6 +730,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Pontos a mais:** cada ingrediente de vida dá **1 ponto laranja** depois dos 9 vermelhos; todos começam cheios e os laranjas são gastos primeiro (ver 6; versão 0.20.63).
 
 ## 11. Progressão
+- **Versão 1.0.1:** sem itens nem Ferreiro, a progressão hoje é só **vencer as fases do Arcade** (cada uma libera a próxima, ver 8.2). O texto abaixo é o plano antigo.
 1. O jogador derrota um chefe.
 2. O chefe deixa **partes incomuns** (drops com chance, não garantidos).
 3. O jogador leva as partes para o Ferreiro.
@@ -1197,6 +1204,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Mapas e biomas novos depois da saída do Cerrado e da Caatinga (versão 0.20.65).
 
 ## 15. Save (dados mínimos)
+- **Save versão 19** (versão 1.0.1): apaga do save `inventario`, `efeitosDaProximaMissao` e `npcsLiberados` (e os nomes antigos `itens` e `mochila`). Hoje o save guarda: nome, aparência, tempo jogado, missões completas, tutoriais e a arma (o Espadão, usado por dentro no combo da seriema).
 - Nome do personagem e aparência
 - Tempo jogado
 - Missões completas (`missoesCompletas`: lista com o id de cada missão completada; a dificuldade liberada é calculada a partir dela). Save versão 4.

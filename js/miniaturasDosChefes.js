@@ -1,68 +1,23 @@
-// Miniaturas dos itens para os menus (decisão do dono: modelos 3D em vez de emojis).
-// Cada item (carne, arma) e chefe é desenhado UMA vez com o seu
-// modelo 3D numa imagem pequena fora da tela, com fundo transparente. A imagem vira um
+// Miniaturas dos chefes para os cartões do Quadro de missões (decisão do dono: modelos 3D em vez
+// de emojis). Cada chefe é desenhado UMA vez com o seu
+// modelo 3D numa imagem pequena fora da tela, com fundo transparente.
+// Até a versão 0.20.72 o arquivo também desenhava os itens e as armas (miniaturasDosItens.js). A imagem vira um
 // endereço de dados (data URL) guardado num mapa e é reaproveitada em todas as grades.
 // Como em previasDeAparencia.js: desenha numa imagem fora da tela e lê os pixels de volta.
 import * as THREE from 'three';
-import { criarModeloDoItem, TIPOS_DE_ITEM_COM_MODELO } from './modelosDosItens.js';
 import { criarModeloDoCapelobo } from './capelobo.js';
 import { criarModeloDaMula } from './mula.js';
-import { criarModeloDaArma, TIPOS_DE_ARMA } from './armas.js';
 
 const TAMANHO_DA_MINIATURA = 96; // pixels (aparece com ~44 px na tela: fica nítida em telas 2x)
 const SOBRA_EM_VOLTA = 1.15; // espaço vazio em volta do modelo (1 = encostado na borda)
 const GIRO_PARA_MOSTRAR_VOLUME = 0.5; // radianos: o modelo fica um pouco de lado
 const OPCOES = {}; // sem a curvatura do mundo
 
-// Como montar o modelo de cada miniatura. A chave é o id do item no inventário,
-// ou 'arma:' + tipo da arma.
+// Como montar o modelo de cada miniatura (a chave é o id do chefe): o corpo inteiro, de pé
 const CRIADORES_DAS_MINIATURAS = {
-  // Itens do inventário (modelosDosItens.js)
-  ...Object.fromEntries(TIPOS_DE_ITEM_COM_MODELO.map((tipo) => [tipo, () => criarModeloDoItem(tipo, OPCOES)])),
-  // Chefes (ícone da missão no Quadro): o corpo inteiro, de pé
   capelobo: () => criarModeloDoCapelobo(OPCOES).modelo,
   mula: () => criarModeloDaMula(OPCOES).modelo,
 };
-
-// Arma: deitada na diagonal, como na vitrine da forja. Par (um em cada mão; hoje não há
-// nenhum, só o Espadão): as duas armas cruzadas em X, cabos em cima (versão 0.20.44, decisão do dono)
-const INCLINACAO_DA_ARMA_DEITADA = 0.9;
-const INCLINACAO_DO_PAR_EM_X = 0.7; // radianos de cada lâmina em relação à vertical
-const EIXO_Y = new THREE.Vector3(0, 1, 0);
-function criarModeloDaArmaDeitada(tipo) {
-  const modelo = new THREE.Group();
-  if (!TIPOS_DE_ARMA[tipo]?.tipoEmCadaMao) {
-    const deitada = new THREE.Group();
-    deitada.rotation.z = INCLINACAO_DA_ARMA_DEITADA;
-    deitada.add(criarModeloDaArma(tipo, OPCOES));
-    modelo.add(deitada);
-    return modelo;
-  }
-  for (const lado of ['direita', 'esquerda']) {
-    const arma = criarModeloDaArma(tipo, OPCOES, lado); // a da esquerda já vem espelhada
-    const deitada = new THREE.Group();
-    deitada.add(arma);
-    // A arma vem inclinada como na mão: mede a direção do cabo até a ponta e gira a arma para
-    // essa direção ficar de frente para a câmera da miniatura, com a ponta para baixo
-    arma.updateMatrixWorld(true);
-    const pecas = arma.userData.pecas;
-    const ponta = pecas.userData.pontosDoRastro?.ponta;
-    if (ponta) {
-      const direcaoDaLamina = pecas.localToWorld(ponta.clone()).sub(pecas.localToWorld(new THREE.Vector3())).normalize();
-      const sinal = lado === 'direita' ? 1 : -1;
-      const direcaoNaTela = new THREE.Vector3(sinal * Math.sin(INCLINACAO_DO_PAR_EM_X), -Math.cos(INCLINACAO_DO_PAR_EM_X), 0)
-        .applyAxisAngle(EIXO_Y, -GIRO_PARA_MOSTRAR_VOLUME); // desfaz o giro de lado da miniatura
-      deitada.quaternion.setFromUnitVectors(direcaoDaLamina, direcaoNaTela);
-    }
-    // Cada uma com o meio no centro: assim as duas se cruzam no meio, em X
-    deitada.updateMatrixWorld(true);
-    caixa.setFromObject(deitada);
-    caixa.getCenter(centro);
-    deitada.position.sub(centro);
-    modelo.add(deitada);
-  }
-  return modelo;
-}
 
 let renderizadorDasMiniaturas = null;
 let cena = null;
@@ -161,12 +116,7 @@ function obterMiniatura(chave, criarModelo) {
   return miniaturasProntas.get(chave);
 }
 
-// Imagem (data URL) do item do inventário (ou do chefe, ex.: 'capelobo') com esse id, ou null se ele não tem modelo
-export function obterMiniaturaDoItem(idDoItem) {
-  return obterMiniatura(idDoItem, CRIADORES_DAS_MINIATURAS[idDoItem]);
-}
-
-// Imagem (data URL) da arma desse tipo (ex.: 'facao')
-export function obterMiniaturaDaArma(tipoDaArma) {
-  return obterMiniatura('arma:' + tipoDaArma, () => criarModeloDaArmaDeitada(tipoDaArma));
+// Imagem (data URL) do chefe com esse id (ex.: 'capelobo'), ou null se ele não tem modelo
+export function obterMiniaturaDoChefe(idDoChefe) {
+  return obterMiniatura(idDoChefe, CRIADORES_DAS_MINIATURAS[idDoChefe]);
 }

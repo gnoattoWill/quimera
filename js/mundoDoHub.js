@@ -29,7 +29,6 @@ export function criarMundoDoHub() {
     despertar,
     tanquesDoHub,
     npcsPorLugar,
-    npcFalando: null, // a tela do HUB coloca aqui o NPC que está falando no balão
     tempoDaAnimacao: 0,
   };
 }
@@ -44,8 +43,7 @@ export function mostrarSavesNosTanques(mundo) {
     const save = obterSaveDoTanque(i);
     mostrarPessoaNoTanque(tanque, save ? save.aparencia : null, 'olhosFechados');
   }
-  // Na escolha do save não aparece NPC (o Baú de armas ficava na frente do tanque).
-  // Ao entrar no HUB, organizarLugares mostra os liberados daquele save.
+  // Na escolha do save não aparece NPC; a tela do HUB mostra o Quadro de missões ao entrar.
   for (const npcsDoLugar of mundo.npcsPorLugar) {
     for (const npc of npcsDoLugar) npc.modelo.visible = false;
   }
@@ -58,7 +56,7 @@ export function atualizarMundoDoHub(mundo, segundosDesdeUltimoQuadro) {
     animarTanque(mundo.tanquesDoHub[i].tanque, segundosDesdeUltimoQuadro, mundo.tempoDaAnimacao, i);
   }
   for (const npcsDoLugar of mundo.npcsPorLugar) {
-    for (const npc of npcsDoLugar) npc.atualizar(segundosDesdeUltimoQuadro, npc === mundo.npcFalando);
+    for (const npc of npcsDoLugar) npc.atualizar(segundosDesdeUltimoQuadro);
   }
   animarFogueira(segundosDesdeUltimoQuadro);
   ajustarNeblinaACamera(mundo.cena.fog, INICIO_DA_NEBLINA_DO_HUB, FIM_DA_NEBLINA_DO_HUB);
