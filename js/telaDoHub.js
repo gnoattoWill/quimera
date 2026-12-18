@@ -46,6 +46,7 @@ import {
   criarTocadorDeCutscene, criarCenaDeComerEspeto, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo,
 } from './cutscenes.js';
 import { criarVistaDoEspeto } from './espeto.js';
+import { esconderArmaDoJogador } from './mobPego.js';
 
 const DURACAO_DA_TROCA_DE_LUGAR = 1.2; // segundos para girar de um lugar ao vizinho (deslize rápido)
 const DURACAO_MINIMA_DO_GIRO = 0.3; // segundos, quando falta pouco para chegar
@@ -517,6 +518,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
     esvaziarTanque(tanque);
     posicionarAberturaDoTanque(tanque, 1, 0, 1);
     vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
+    esconderArmaDoJogador(jogador); // sem espada no HUB também (versão 0.20.71, decisão do dono)
     jogador.modelo.visible = true;
     jogador.sombra.visible = true;
     atualizarLiberacao(); // o que trouxe da missão pode liberar NPCs novos
@@ -575,6 +577,7 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
       esvaziarTanque(mundo.tanquesDoHub[indiceDoTanque].tanque);
 
       vestirJogador(jogador, obterSaveAtual().aparencia, obterArmasEquipadas());
+      esconderArmaDoJogador(jogador); // sem espada no HUB também (versão 0.20.71, decisão do dono)
       jogador.modelo.visible = true;
       comecarDespertar(despertar, mundo.tanquesDoHub[indiceDoTanque], ESCALA_DOS_TANQUES_DO_HUB, jogador);
       estado = 'despertando'; // durante o despertar o jogador só assiste

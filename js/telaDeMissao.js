@@ -61,7 +61,7 @@ import {
   equiparArmasNoCombate,
 } from './combate.js';
 import {
-  atualizarMobPego, capturarMob, podeCapturar, trocarMobCapturado, esconderArmaDoJogador,
+  atualizarMobPego, capturarMob, podeCapturar, trocarMobCapturado, esconderArmaDoJogador, pegarAoChegarPerto,
 } from './mobPego.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
 import { criarSangue } from './sangue.js';
@@ -1044,6 +1044,8 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Bicho capturado (versão 0.20.70): depois do golpe, para a seriema seguir a mão
         atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
+        // De mãos vazias, encostou num mob: pega sozinho (versão 0.20.71)
+        pegarAoChegarPerto(combate, jogador, mapa.mobsDoMapa.mobs, segundosDesdeUltimoQuadro);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
       }
 

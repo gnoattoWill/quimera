@@ -23,6 +23,9 @@ import {
 
 // ===== Valores para ajustar testando =====
 export const ALCANCE_PARA_CAPTURAR = 3.5; // metros (mais o raio do mob) entre o personagem e o mob tocado
+// De mãos vazias, encostou num mob: pega sozinho (versão 0.20.71, decisão do dono)
+const DISTANCIA_PARA_PEGAR_SOZINHO = 1.5; // metros além do raio do mob (eles esperam a 3,2 m: é preciso ir até eles)
+const TEMPO_SEM_PEGAR_DEPOIS_DE_PERDER = 1.5; // segundos: o bicho perdido (tonto do lado) não volta na hora
 // Cada tipo: dano de cada ataque (vezes o dano do Espadão escondido, 7), jeito de segurar e
 // recarga (segundos entre um ataque e outro)
 const JEITOS_DE_USAR = {
@@ -68,6 +71,26 @@ export function podeCapturar(jogador, mob) {
   if (!mob.podeSerPego?.() || !JEITOS_DE_USAR[mob.idDoTipo]) return false;
   const posicao = jogador.modelo.position;
   return Math.hypot(mob.x - posicao.x, mob.z - posicao.z) <= ALCANCE_PARA_CAPTURAR + (mob.raio || 0);
+}
+
+// De mãos vazias (versão 0.20.71, decisão do dono): chegou perto de um mob, pega o mais perto.
+// Chamado a cada quadro pela tela. Depois de perder o bicho, espera um pouco.
+export function pegarAoChegarPerto(combate, jogador, mobs, segundos) {
+  combate.tempoSemPegar = Math.max(0, (combate.tempoSemPegar || 0) - segundos);
+  if (combate.mobPego || combate.tempoSemPegar > 0 || !combate.estaEmModoDeAtaque || combate.tempoAtordoado > 0) return;
+  const posicao = jogador.modelo.position;
+  let maisPerto = null;
+  let menorFolga = DISTANCIA_PARA_PEGAR_SOZINHO;
+  for (const mob of mobs) {
+    if (!mob.podeSerPego?.() || !JEITOS_DE_USAR[mob.idDoTipo]) continue;
+    if (Math.abs(mob.modelo.position.y - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue; // ave lá no alto: não
+    const folga = Math.hypot(mob.x - posicao.x, mob.z - posicao.z) - (mob.raio || 0);
+    if (folga < menorFolga) {
+      menorFolga = folga;
+      maisPerto = mob;
+    }
+  }
+  if (maisPerto) capturarMob(combate, jogador, maisPerto);
 }
 
 // O personagem pega o mob (tocado pelo jogador, ou derrotado pelo bicho que ele já tinha)
@@ -208,6 +231,7 @@ export function soltarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return;
   soltarDaMao(combate, jogador);
+  combate.tempoSemPegar = TEMPO_SEM_PEGAR_DEPOIS_DE_PERDER;
   pego.mob.soltarPego();
 }
 
