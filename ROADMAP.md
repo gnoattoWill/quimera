@@ -96,6 +96,7 @@
   - [x] Bolhas que sumiam logo corrigidas; fila de ataque (no máximo 2 mobs atacando, os outros rodeiam esperando a vez); mobs atacando mais vezes; seriema ataca em pêndulo (vai e volta); golpes dos mobs jogam o personagem longe (metade da força do chefe); Labirinto removido (versão 0.20.67, decisão do dono; GDD 8.3, 9.4, 12).
   - [x] Mobs atacam um de cada vez; bolhas de volta ao 3D e bem mais devagar; 4 blocos de rocha na arena para o tatu ricochetear; golpe dos mobs lança tão longe quanto o do chefe (versão 0.20.68, decisão do dono; GDD 8.2, 9.4, 12).
   - [x] Números de vida e dano ÷ 10 (vida dos mobs × 3, dos chefes × 2); mergulho em cima de um mob pega o mob e usa o ataque dele: tatu jogado, sapo montado, bolhas, seriema como espadão e rasante do gavião (versão 0.20.69, decisão do dono; GDD 9.0.3, 9.0.4).
+  - [x] Sem espada, pulo nem mergulho: tocar num mob perto o captura e o bicho fica na mão até derrotar o próximo (aí troca por ele); deslizar esquiva; levar dano pisca e perde o bicho; o bicho passa de uma onda para a outra (versão 0.20.70, decisão do dono; GDD 5.2, 9.0.5).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

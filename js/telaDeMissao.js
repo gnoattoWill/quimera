@@ -57,10 +57,12 @@ import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
-  tentarPular, tentarMergulho, ligarEfeitosDosItens, medirVidaDeBase,
-  equiparArmasNoCombate, tentarLancador,
+  tentarEsquivar, ligarEfeitosDosItens, medirVidaDeBase,
+  equiparArmasNoCombate,
 } from './combate.js';
-import { atualizarMobPego } from './mobPego.js';
+import {
+  atualizarMobPego, capturarMob, podeCapturar, trocarMobCapturado, esconderArmaDoJogador,
+} from './mobPego.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
 import { criarSangue } from './sangue.js';
 
@@ -105,7 +107,10 @@ const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
 const ALCANCE_DA_MIRA_EM_ITENS = ALCANCE_DA_MIRA / 2;
 const ALCANCE_PARA_SOLTAR_A_MIRA_EM_ITENS = ALCANCE_PARA_SOLTAR_A_MIRA / 2;
 // Lançador: segundos entre o toque e o deslize para cima (versão 0.20.53)
-const JANELA_DO_LANCADOR = 0.2; // era 0,5 s; menor na versão 0.20.63 para o pulo ter prioridade
+// Captura pelo toque (versão 0.20.70): o dedo precisa cair a até tantos pixels do meio do mob
+const PIXELS_DO_TOQUE_NO_MOB = 90;
+// Dano no jogador (versão 0.20.70, decisão do dono): ele pisca enquanto não pode levar outro golpe
+const PISCADAS_POR_SEGUNDO = 8;
 const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
 // Desmaio: tempo do tombo, quando a tela começa a escurecer e quando troca para o HUB
 const DURACAO_DO_TOMBO = 0.6;
@@ -173,7 +178,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let alvosPrincipaisDaMira = [];
   let alvosSecundariosDaMira = [];
   let tempoDoAvisoDeVitoria = 0;
-  let momentoDoUltimoToque = -Infinity; // ms (performance.now): começo do lançador
+  let estavaPiscando = false;
   let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const contagemDoFim = document.getElementById('contagemDoFim');
@@ -221,6 +226,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   let mortosNaOnda = 0;
   let chefeDoArcade = null; // o chefe da fase, escondido até as ondas acabarem
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
+  const capturadosNaOnda = new Set(); // mobs da onda atual que estão (ou estavam) na mão do jogador
   const lugarDoMobDaOnda = { x: 0, z: 0, y: 0 };
   // Ações para os tutoriais (verificarAcoesDoTutorial): como estava no quadro anterior
   let golpeDoQuadroAnterior = null;
@@ -284,6 +290,24 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       };
       // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça e a carne vai
       // direto para a coleta (sem a animação de mostrar, para não parar a luta).
+      // Bicho capturado (versão 0.20.70, mobPego.js): o derrotado pelo bicho vira o bicho novo;
+      // capturar conta como derrotar para a onda; perdido (o jogador apanhou), volta a contar
+      mob.aoSerDerrotado = (mobDerrotado) => tempoDesmaiado < 0 && trocarMobCapturado(combate, jogador, mobDerrotado);
+      mob.aoSerCapturado = (mobCapturado) => {
+        registrarAcaoDoTutorial('capturar');
+        if (missao.tipo !== 'arcade' || !mobsDaOnda.has(mobCapturado)) return;
+        capturadosNaOnda.add(mobCapturado);
+        contarMobDaOnda(mobCapturado);
+      };
+      mob.aoSerSoltoPeloJogador = (mobSolto) => {
+        const temOndaLutando = missao.tipo === 'arcade' && tempoAteAProximaOnda < 0 && indiceDaOnda >= 0 && indiceDaOnda < missao.ondas.length;
+        if (!temOndaLutando || mobsDaOnda.has(mobSolto)) return;
+        mobsDaOnda.add(mobSolto);
+        // Era desta onda: volta a faltar. Veio de uma onda anterior: é um inimigo a mais nesta
+        if (capturadosNaOnda.delete(mobSolto)) mortosNaOnda = Math.max(0, mortosNaOnda - 1);
+        else totalDaOnda += 1;
+        mostrarObjetivo();
+      };
       mob.aoMorrer = (mobQueMorreu, itens) => {
         registrarAcaoDoTutorial('derrotarMob');
         nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
@@ -368,6 +392,33 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     sangue.colocarNaCena(mapa.cena);
   }
 
+  // Mob que o jogador tocou na tela (x, y em pixels) e que está perto o bastante para capturar:
+  // o mais perto do dedo, a até PIXELS_DO_TOQUE_NO_MOB do meio do corpo dele
+  function acharMobNoToque(x, y) {
+    let maisPerto = null;
+    let menorDistancia = PIXELS_DO_TOQUE_NO_MOB;
+    for (const mob of mapa.mobsDoMapa.mobs) {
+      if (!podeCapturar(jogador, mob)) continue;
+      pontoNaTela.set(mob.x, mob.modelo.position.y + (mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB) * 0.5, mob.z).project(camera);
+      const telaX = (pontoNaTela.x + 1) * 0.5 * window.innerWidth;
+      const telaY = (1 - pontoNaTela.y) * 0.5 * window.innerHeight;
+      const distancia = Math.hypot(telaX - x, telaY - y);
+      if (distancia < menorDistancia) {
+        menorDistancia = distancia;
+        maisPerto = mob;
+      }
+    }
+    return maisPerto;
+  }
+
+  // Levou dano: pisca enquanto não pode levar outro golpe (a esquiva também protege, sem piscar)
+  function piscarAoLevarDano() {
+    const estaPiscando = combate.tempoSemDano > 0 && !combate.esquiva && tempoDesmaiado < 0;
+    if (estaPiscando) jogador.modelo.visible = Math.floor(combate.tempoSemDano * PISCADAS_POR_SEGUNDO * 2) % 2 === 0;
+    else if (estavaPiscando || tempoDesmaiado < 0) jogador.modelo.visible = true;
+    estavaPiscando = estaPiscando;
+  }
+
   // Põe o personagem no ponto de início do mapa, de pé, olhando para o norte
   function colocarJogadorNoInicio() {
     jogador.modelo.position.set(mapa.posicaoInicial.x, mapa.posicaoInicial.y ?? obterAlturaDoChao(mapa.posicaoInicial.x, mapa.posicaoInicial.z), mapa.posicaoInicial.z);
@@ -445,7 +496,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
   function comecarProximaOnda() {
     contagemDoFim.hidden = true;
     botaoProximaOnda.hidden = true;
-    mapa.mobsDoMapa.guardarTodos();
+    mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
     indiceDaOnda += 1;
     if (indiceDaOnda >= missao.ondas.length) {
       chamarChefeDoArcade();
@@ -453,6 +504,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
     }
     const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, missao.ondas[indiceDaOnda]);
     mobsDaOnda.clear();
+    capturadosNaOnda.clear();
     escolhidos.forEach((mob, indice) => {
       acharLugarEmVolta(jogador.modelo.position, indice, escolhidos.length, mapa.limite, lugarDoMobDaOnda);
       mapa.mobsDoMapa.chamarMob(mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y, TEMPO_PARADO_AO_APARECER, ATRASO_DO_ATAQUE_NO_ARCADE);
@@ -881,6 +933,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       combate = criarEstadoDeCombate();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
+      esconderArmaDoJogador(jogador); // sem espada nas missões (versão 0.20.70, decisão do dono)
       colocarEfeitosNaCena();
       pararEscalada(jogador, combate);
       prepararEfeitosDeImpacto();
@@ -989,7 +1042,7 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
         animarNoAr(jogador, segundosDesdeUltimoQuadro, Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY)), combate);
         combate.inimigos = alvosPrincipaisDaMira; // para onde vai o ataque do mob pego (mobPego.js)
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
-        // Mob pego no mergulho (versão 0.20.69): depois do golpe, para a seriema seguir a arma
+        // Bicho capturado (versão 0.20.70): depois do golpe, para a seriema seguir a mão
         atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
       }
@@ -1031,9 +1084,9 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       // Vida zerada: desmaio
       if (combate.vida <= 0 && tempoDesmaiado < 0) comecarDesmaio();
 
-      // Não pisca mais depois de um acerto (versão 0.20.48, decisão do dono); o tempinho sem
-      // dano continua valendo
-      if (tempoDesmaiado < 0) jogador.modelo.visible = true;
+      // Pisca depois de um acerto (de volta na versão 0.20.70, decisão do dono; de 0.20.48 a
+      // 0.20.69 não piscava)
+      piscarAoLevarDano();
 
       // Chefe perto: a câmera enquadra o jogador e o chefe juntos (decisão do dono). Sem
       // chefe, enquadra o mob ou item da mira automática (versão 0.20.54, decisão do dono)
@@ -1053,26 +1106,23 @@ export function criarTelaDeMissao({ aoVoltar, aoDesmaiar }) {
       contarTempoJogado(segundosDoQuadro);
     },
 
-    // Gestos da missão (sempre modo de ataque, GDD 5.2)
-    aoTocar() {
+    // Gestos da missão (versão 0.20.70, decisão do dono; GDD 5.2 e 9.0.4). Sem espada, pulo,
+    // mergulho nem lançador. Tocar: com um bicho na mão, ataca com ele; sem bicho, captura o mob
+    // tocado, se ele estiver perto.
+    aoTocar(x, y) {
       if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
-      momentoDoUltimoToque = performance.now();
-      tentarAtacar(combate, jogador);
-    },
-    // Deslizar (decisão do dono): para cima pula (só no chão); para baixo mergulha (só no ar).
-    // Lançador (versão 0.20.53): no chão, tocar e, em até JANELA_DO_LANCADOR, deslizar para
-    // cima: o deslize vira o lançador no lugar do pulo. Voltar ao HUB agora é só pela barra
-    // do menu (versão 0.20.35). Segurar não faz nada (versão 0.20.44).
-    aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
-      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
-      if (nomeDaDirecao === 'cima') {
-        const vemDeUmToque = performance.now() - momentoDoUltimoToque <= JANELA_DO_LANCADOR * 1000;
-        momentoDoUltimoToque = -Infinity;
-        if (vemDeUmToque && tentarLancador(combate, jogador)) registrarAcaoDoTutorial('lancador');
-        else if (tentarPular(combate, jogador)) registrarAcaoDoTutorial('pulo');
-      } else if (nomeDaDirecao === 'baixo') {
-        if (tentarMergulho(combate, jogador)) registrarAcaoDoTutorial('ataqueNoAr');
+      if (combate.mobPego) {
+        tentarAtacar(combate, jogador);
+        return;
       }
+      const mob = acharMobNoToque(x, y);
+      if (mob) capturarMob(combate, jogador, mob);
+    },
+    // Deslizar: esquiva para o lado do deslize (na tela: para cima = para longe da câmera, como o
+    // joystick). Voltar ao HUB é só pela barra do menu (versão 0.20.35).
+    aoDeslizar(direcaoX, direcaoY) {
+      if (tempoDesmaiado >= 0 || mostraDeItem.estaMostrando()) return;
+      if (tentarEsquivar(combate, jogador, direcaoX, direcaoY)) registrarAcaoDoTutorial('esquiva');
     },
 
     aoFazerPinca(fator) {

@@ -1,16 +1,18 @@
-// Mob pego no mergulho (versão 0.20.69, decisão do dono; GDD 9.0.4).
-// O mergulho que cai em cima de um mob PEGA o mob (o mais perto dos que a pancada pegou) e o
-// jogador passa a usar o ataque dele. Cada toque de ataque gasta um uso:
-// - Tatu (1 uso): segura a bola em cima da cabeça e joga; ela rola rápido, ricocheteia e acerta
-//   os inimigos no caminho (mobs.js, estadoArremessado).
-// - Sapo saltador (3 usos): monta nele e salta em cima dos inimigos; a pancada do pouso pega
-//   todo mundo em volta.
-// - Sapo de bolhas (3 usos): segura na frente do peito e solta bolhas que vão atrás dos inimigos.
-// - Seriema (3 usos): segura pelo pescoço e bate com ela como se fosse o Espadão (o combo normal,
-//   com mais dano).
-// - Gavião (1 uso): segura em cima da cabeça e dá um rasante, voando baixo e rápido até o inimigo.
-// Depois do último uso o mob vira fumaça e deixa a carne, como se tivesse sido derrotado. Sem usar
-// por TEMPO_MAXIMO_SEM_USAR segundos, ou levando um golpe, o jogador solta o mob (que cai atordoado).
+// Bicho capturado (versão 0.20.70, decisão do dono; GDD 9.0.4). Na 0.20.69 o mob era pego no
+// mergulho e tinha usos contados; agora não há espada, pulo nem mergulho:
+// - Capturar: o jogador TOCA num mob perto (até ALCANCE_PARA_CAPTURAR) e o personagem o pega.
+//   A tela acha o mob embaixo do dedo (telaDeMissao.js) e chama capturarMob.
+// - Atacar: com o bicho na mão, cada toque usa o ataque dele, SEM LIMITE:
+//   - Tatu: segura a bola em cima da cabeça e joga; ela rola rápido, ricocheteia, acerta os
+//     inimigos no caminho (mobs.js, estadoArremessado) e VOLTA para a mão.
+//   - Sapo saltador: monta nele e salta em cima dos inimigos; o pouso pega todo mundo em volta.
+//   - Sapo de bolhas: segura na frente do peito e solta bolhas que vão atrás dos inimigos.
+//   - Seriema: segura pelo pescoço e bate com ela (o combo do Espadão, que ficou escondido).
+//   - Gavião: segura em cima da cabeça e dá um rasante até o inimigo.
+// - Trocar: o bicho derrotou um inimigo? O personagem pega o derrotado, e o antigo some numa
+//   fumaça deixando a carne (trocarMobCapturado, chamado pelo mob que morreu).
+// - Perder: levando um golpe (combate.js), o bicho cai atordoado e volta a lutar.
+// - O bicho continua na mão de uma onda para a outra (a tela não o guarda).
 // Enquanto está na mão, o mob não é alvo nem ataca: quem o coloca no lugar é este arquivo.
 import * as THREE from 'three';
 import { manterDentroDoMapa } from './jogador.js';
@@ -20,16 +22,17 @@ import {
 } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
-const TEMPO_MAXIMO_SEM_USAR = 6; // segundos com o mob na mão sem usar: solta
-// Cada tipo: usos, dano de cada uso (vezes o dano da arma da mão direita) e jeito de segurar
+export const ALCANCE_PARA_CAPTURAR = 3.5; // metros (mais o raio do mob) entre o personagem e o mob tocado
+// Cada tipo: dano de cada ataque (vezes o dano do Espadão escondido, 7), jeito de segurar e
+// recarga (segundos entre um ataque e outro)
 const JEITOS_DE_USAR = {
-  tatu: { usos: 1, multiplicadorDoDano: 3, segura: 'emCima' },
-  sapoSaltador: { usos: 3, multiplicadorDoDano: 2, segura: 'montado' },
-  sapoDeBolhas: { usos: 3, multiplicadorDoDano: 2, segura: 'naFrente' },
-  seriema: { usos: 3, multiplicadorDoDano: 1.5, segura: 'comoArma' },
-  gaviao: { usos: 1, multiplicadorDoDano: 3, segura: 'emCima' },
+  tatu: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.2 },
+  sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado', recarga: 0.15 },
+  sapoDeBolhas: { multiplicadorDoDano: 2, segura: 'naFrente', recarga: 0.45 },
+  seriema: { multiplicadorDoDano: 1.5, segura: 'comoArma', recarga: 0 },
+  gaviao: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.35 },
 };
-const ALCANCE_PARA_MIRAR = 10; // metros: o uso sai na direção do inimigo mais perto até aqui
+const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
 // Segurando
 const ALTURA_EM_CIMA_DA_CABECA = 1.75; // metros acima dos pés do jogador (pés do mob)
 const DISTANCIA_NA_FRENTE = 0.55; // metros na frente do peito
@@ -60,57 +63,55 @@ const giroDaArma = new THREE.Quaternion();
 const posicaoDaCabeca = new THREE.Vector3();
 const direcaoDoUso = { x: 0, z: 1, distancia: 0 };
 
-// Pancada do mergulho (combate.js, baterNoChao): pega o mob mais perto entre os atingidos que
-// ainda pode ser pego. Devolve o mob pego (ou null).
-export function pegarMobNoMergulho(combate, jogador, atingidos) {
-  if (combate.mobPego) return null;
+// O mob está perto o bastante para o personagem pegar?
+export function podeCapturar(jogador, mob) {
+  if (!mob.podeSerPego?.() || !JEITOS_DE_USAR[mob.idDoTipo]) return false;
   const posicao = jogador.modelo.position;
-  let maisPerto = null;
-  let menorDistancia = Infinity;
-  for (const alvo of atingidos) {
-    if (!alvo.podeSerPego?.() || !JEITOS_DE_USAR[alvo.idDoTipo]) continue;
-    const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z);
-    if (distancia < menorDistancia) {
-      menorDistancia = distancia;
-      maisPerto = alvo;
-    }
-  }
-  if (!maisPerto) return null;
-  const jeito = JEITOS_DE_USAR[maisPerto.idDoTipo];
-  maisPerto.serPego();
-  if (maisPerto.idDoTipo === 'tatu') maisPerto.enrolado = 1; // vira bola na mão
+  return Math.hypot(mob.x - posicao.x, mob.z - posicao.z) <= ALCANCE_PARA_CAPTURAR + (mob.raio || 0);
+}
+
+// O personagem pega o mob (tocado pelo jogador, ou derrotado pelo bicho que ele já tinha)
+export function capturarMob(combate, jogador, mob) {
+  if (combate.mobPego) return;
+  const jeito = JEITOS_DE_USAR[mob.idDoTipo];
+  if (!jeito) return;
+  mob.serPego();
+  if (mob.idDoTipo === 'tatu') mob.enrolado = 1; // vira bola na mão
   combate.mobPego = {
-    mob: maisPerto,
+    mob,
     jeito,
-    usosRestantes: jeito.usos,
-    tempoSemUsar: 0,
-    acao: null, // 'salto' (sapo saltador) ou 'rasante' (gavião) acontecendo
+    recarga: 0,
+    acao: null, // 'salto' (sapo saltador), 'rasante' (gavião) ou 'arremesso' (tatu rolando)
     tempoDaAcao: 0,
     direcaoX: 0,
     direcaoZ: 1,
     velocidade: 0,
   };
-  // A arma some enquanto o mob está na mão (com a seriema, é ela que faz o papel da arma)
-  mostrarArmasNaMao(jogador, false);
-  return maisPerto;
+  // A seriema faz o papel da lâmina: as peças do Espadão (escondido) voltam a mandar nas mãos
+  jogador.juntas.armaDeDuasMaos = jeito.segura === 'comoArma' ? acharPecasDaArma(jogador.juntas) : null;
 }
 
-// Toque de ataque com um mob na mão. Devolve true se o toque já foi usado aqui; false se ele
-// deve seguir para o combo normal (seriema: o golpe do Espadão, com ela no lugar da lâmina).
+// Um inimigo foi derrotado. Se foi pelo bicho do jogador, o derrotado vira o bicho novo e o antigo
+// some numa fumaça (deixando a carne). Devolve true se trocou (o derrotado não morre).
+export function trocarMobCapturado(combate, jogador, mobDerrotado) {
+  const pego = combate.mobPego;
+  if (!pego || pego.mob === mobDerrotado || !JEITOS_DE_USAR[mobDerrotado.idDoTipo]) return false;
+  const antigo = pego.mob;
+  combate.mobPego = null;
+  antigo.morrerPeloJogador();
+  capturarMob(combate, jogador, mobDerrotado);
+  return true;
+}
+
+// Toque com o bicho na mão. Devolve true se o toque já foi usado aqui; false se ele deve seguir
+// para o combo (seriema: o golpe do Espadão, com ela no lugar da lâmina).
 export function usarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return false;
-  if (combate.tempoAtordoado > 0 || combate.empurrao || pego.acao || pego.usosRestantes <= 0) return true;
+  if (combate.tempoAtordoado > 0 || combate.empurrao || combate.esquiva || pego.acao || pego.recarga > 0) return true;
   const mob = pego.mob;
-  if (pego.jeito.segura === 'comoArma') {
-    // Já tem um golpe guardado para sair depois do atual: este toque não gasta outro uso
-    if (combate.golpe && combate.temToqueGuardado) return true;
-    pego.usosRestantes -= 1;
-    pego.tempoSemUsar = 0;
-    return false;
-  }
-  pego.usosRestantes -= 1;
-  pego.tempoSemUsar = 0;
+  if (pego.jeito.segura === 'comoArma') return false; // o combo cuida (combate.js)
+  pego.recarga = pego.jeito.recarga;
   const posicao = jogador.modelo.position;
   medirDirecaoDoUso(combate, jogador, mob);
   // O corpo vira para onde o ataque vai
@@ -119,17 +120,16 @@ export function usarMobPego(combate, jogador) {
   const dano = medirDanoDoUso(combate, pego);
   switch (mob.idDoTipo) {
     case 'tatu':
-      // Joga a bola: daqui em diante ela rola sozinha (mobs.js) e vira fumaça no fim
-      soltarDaMao(combate, jogador);
+      // Joga a bola: ela rola sozinha (mobs.js) e volta para a mão no fim
       mob.arremessar(
         posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y + ALTURA_DO_ARREMESSO,
         posicao.z + direcaoDoUso.z * DISTANCIA_DO_ARREMESSO, direcaoDoUso.x, direcaoDoUso.z, dano,
       );
+      pego.acao = 'arremesso';
       combate.aoImpactar?.({ tremor: 0.08 });
       break;
     case 'sapoDeBolhas':
       mob.soltarBolhaDoJogador(direcaoDoUso.x, direcaoDoUso.z, dano);
-      if (pego.usosRestantes <= 0) acabarComOMobPego(combate, jogador);
       break;
     case 'sapoSaltador': {
       // Salta (com o sapo embaixo) até o inimigo; o dano sai no pouso
@@ -152,28 +152,28 @@ export function usarMobPego(combate, jogador) {
   return true;
 }
 
-// A cada quadro, DEPOIS de atualizarCombate (a pose do golpe já está pronta): põe o mob na mão,
+// A cada quadro, DEPOIS de atualizarCombate (a pose do golpe já está pronta): põe o bicho na mão,
 // faz a pose de segurar e cuida do salto e do rasante.
 // alvos: os mesmos dos golpes (combate.js).
 export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa, obstaculos) {
   const pego = combate.mobPego;
   if (!pego) return;
   const mob = pego.mob;
-  // O mapa recomeçou (o mob voltou para casa): só esquece o mob
-  if (!mob.estaPego) {
+  // O mapa recomeçou (o mob voltou para casa): só esquece o bicho
+  if (!mob.capturado) {
     soltarDaMao(combate, jogador);
     return;
   }
-  // Escalando ou desmaiado: solta
-  if (combate.bracosOcupados || !combate.estaEmModoDeAtaque) {
+  // Desmaiado: solta
+  if (!combate.estaEmModoDeAtaque) {
     soltarMobPego(combate, jogador);
     return;
   }
-  const ehComoArma = pego.jeito.segura === 'comoArma';
-  if (!pego.acao && !(ehComoArma && combate.golpe)) pego.tempoSemUsar += segundos;
-  if (pego.tempoSemUsar >= TEMPO_MAXIMO_SEM_USAR) {
-    soltarMobPego(combate, jogador);
-    return;
+  pego.recarga = Math.max(0, pego.recarga - segundos);
+  // Tatu rolando longe: as mãos ficam vazias até ele voltar
+  if (pego.acao === 'arremesso') {
+    if (!mob.estaPego) return;
+    pego.acao = null;
   }
   const partes = jogador.juntas;
   const posicao = jogador.modelo.position;
@@ -201,11 +201,9 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   }
   if (pego.acao === 'salto') atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
   else if (pego.acao === 'rasante') atualizarRasante(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
-  // Seriema: o último golpe acabou
-  else if (ehComoArma && pego.usosRestantes <= 0 && !combate.golpe && !combate.temToqueGuardado) acabarComOMobPego(combate, jogador);
 }
 
-// Solta o mob antes de usar tudo (golpe no jogador, demora, escalada): ele cai atordoado
+// Perde o bicho (golpe no jogador, desmaio): ele cai atordoado e volta a lutar
 export function soltarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return;
@@ -213,9 +211,21 @@ export function soltarMobPego(combate, jogador) {
   pego.mob.soltarPego();
 }
 
-// Dano de cada uso do mob pego (seriema: o multiplicador vale para cada golpe do combo)
+// Dano de cada golpe da seriema (o multiplicador vale para cada golpe do combo)
 export function medirMultiplicadorDoMobPego(combate) {
   return combate.mobPego ? combate.mobPego.jeito.multiplicadorDoDano : 1;
+}
+
+// Sem espada (versão 0.20.70, decisão do dono): a arma fica escondida e longe do ombro. O
+// Espadão continua equipado por dentro (dá o dano de base e o combo da seriema).
+export function esconderArmaDoJogador(jogador) {
+  const partes = jogador.juntas;
+  if (!partes) return;
+  for (const encaixe of [partes.encaixeDaMaoDireita, partes.encaixeDaMaoEsquerda]) {
+    if (!encaixe) continue;
+    for (const filho of encaixe.children) if (filho.userData.ehArma) filho.visible = false;
+  }
+  partes.armaDeDuasMaos = null;
 }
 
 // ---------- Ajudantes ----------
@@ -234,7 +244,7 @@ function comecarAcao(pego, acao, velocidade) {
   pego.velocidade = velocidade;
 }
 
-// Direção do uso: o inimigo mais perto (até ALCANCE_PARA_MIRAR) ou a frente do corpo.
+// Direção do ataque: o inimigo mais perto (até ALCANCE_PARA_MIRAR) ou a frente do corpo.
 // Preenche direcaoDoUso (distancia 0 = sem inimigo).
 function medirDirecaoDoUso(combate, jogador, mobPego) {
   const posicao = jogador.modelo.position;
@@ -260,27 +270,10 @@ function medirDirecaoDoUso(combate, jogador, mobPego) {
   direcaoDoUso.distancia = 0;
 }
 
-// O mob sai da mão (a arma volta a aparecer). Não muda o mob.
+// O bicho sai da mão (não muda o mob). A arma continua escondida.
 function soltarDaMao(combate, jogador) {
   combate.mobPego = null;
-  mostrarArmasNaMao(jogador, true);
-}
-
-// Último uso: o mob vira fumaça e deixa a carne. A arma volta ANTES da fumaça (a tela pode mostrar
-// a carne na hora, e essa mostra esconde e devolve as armas que estiverem aparecendo).
-function acabarComOMobPego(combate, jogador) {
-  const mob = combate.mobPego.mob;
-  soltarDaMao(combate, jogador);
-  mob.morrerPeloJogador();
-}
-
-function mostrarArmasNaMao(jogador, mostrar) {
-  const partes = jogador.juntas;
-  if (!partes) return;
-  for (const encaixe of [partes.encaixeDaMaoDireita, partes.encaixeDaMaoEsquerda]) {
-    if (!encaixe) continue;
-    for (const filho of encaixe.children) if (filho.userData.ehArma) filho.visible = mostrar;
-  }
+  if (jogador.juntas) jogador.juntas.armaDeDuasMaos = null;
 }
 
 // O pivô da arma da mão direita: as peças da arma de 2 mãos (a lâmina aponta para -y nelas) ou
@@ -321,7 +314,7 @@ function colocarComoArma(jogador, mob) {
   mob.z = mob.modelo.position.z;
 }
 
-// Montado no sapo: pula com ele; ao pousar, pancada em volta (igual ao mergulho, com dano)
+// Montado no sapo: pula com ele; ao pousar, pancada em volta (com dano)
 function atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos) {
   const posicao = jogador.modelo.position;
   pego.tempoDaAcao += segundos;
@@ -331,10 +324,9 @@ function atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDo
   if (pego.tempoDaAcao < 0.1 || estaNoAr(posicao)) return;
   pego.acao = null;
   combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
-  acertarEmVolta(combate, alvos, posicao, RAIO_DO_POUSO_MONTADO, medirDanoDoUso(combate, pego), null);
   combate.pausaDeImpacto = PAUSA_DO_ACERTO;
   combate.aoImpactar?.({ tremor: TREMOR_DO_POUSO_MONTADO });
-  if (pego.usosRestantes <= 0) acabarComOMobPego(combate, jogador);
+  acertarEmVolta(combate, alvos, posicao, RAIO_DO_POUSO_MONTADO, medirDanoDoUso(combate, pego), null);
 }
 
 // Rasante com o gavião: voa baixo e rápido, acertando uma vez cada inimigo do caminho
@@ -345,12 +337,13 @@ function atualizarRasante(combate, jogador, pego, segundos, alvos, limiteDoMapa,
   pego.mob.rasante = 1;
   posarBracosParaCima(jogador.juntas);
   pego.mob.posicionarPego(posicao.x, posicao.y + ALTURA_EM_CIMA_DA_CABECA, posicao.z, jogador.anguloDoCorpo);
+  if (pego.tempoDaAcao >= DURACAO_DO_RASANTE) pego.acao = null;
   acertarEmVolta(combate, alvos, posicao, LARGURA_DO_RASANTE, medirDanoDoUso(combate, pego), atingidosNoRasante);
-  if (pego.tempoDaAcao >= DURACAO_DO_RASANTE) acabarComOMobPego(combate, jogador);
 }
 
 // Acerta quem estiver a até "raio" metros (mesma altura). jaAtingidos (opcional): quem já levou
-// não leva de novo (e quem levar agora entra na lista).
+// não leva de novo (e quem levar agora entra na lista). Um acerto pode derrotar alguém e trocar o
+// bicho da mão (trocarMobCapturado): por isso é a última coisa que o salto e o rasante fazem.
 function acertarEmVolta(combate, alvos, posicao, raio, dano, jaAtingidos) {
   let acertouAlguem = false;
   for (const alvo of alvos || []) {

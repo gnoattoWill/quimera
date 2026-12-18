@@ -52,7 +52,7 @@ export const TUTORIAIS = [
     linhas: [
       'Arraste o dedo em qualquer parte da tela para andar.',
       'Com dois dedos (pinça) você aproxima ou afasta a câmera.',
-      'Não existe esquiva: saia do caminho dos ataques andando.',
+      'Deslize rápido para esquivar para aquele lado.',
     ],
     passos: [{ acao: 'andar', texto: 'Arraste o dedo para andar', vezes: 3 }],
   },
@@ -66,45 +66,30 @@ export const TUTORIAIS = [
     passos: [{ acao: 'agarrar', texto: 'Ache uma parede alta e ande contra ela', vezes: 3 }],
   },
   {
-    id: 'ataques', titulo: 'Atacar',
+    // Versão 0.20.70 (decisão do dono): sem espada, pulo nem mergulho; o ataque é o do bicho capturado
+    id: 'ataques', titulo: 'Capturar e atacar',
     linhas: [
-      'Toque na tela para golpear. Segurar o dedo parado não ataca.',
-      'Perto de um inimigo, você fica de frente para ele e anda de lado ou de costas.',
-      'Combos: toques seguidos mudam o golpe. Com facões, o 4º toque corta em X; com o espadão, o 3º gira.',
-      'Emende o próximo durante o golpe ou logo depois. Esperou demais, o combo recomeça.',
-      'O inimigo prepara o corpo antes de atacar: leia a postura dele.',
-      'O lançador e a pancada do mergulho atordoam: o inimigo fica parado com estrelinhas na cabeça.',
+      'Você não tem arma: toque num bicho perto de você para capturá-lo.',
+      'Com o bicho na mão, toque na tela para usar o ataque dele: tatu jogado, sapo saltando, bolhas, seriema como porrete ou rasante do gavião.',
+      'O ataque vai na direção do inimigo mais perto.',
+      'Derrotou um inimigo? Você pega o derrotado, e o bicho antigo vira fumaça.',
+      'O bicho continua com você de uma onda para a outra.',
     ],
-    passos: [{ acao: 'golpe', texto: 'Toque para golpear', vezes: 3 }],
+    passos: [{ acao: 'capturar', texto: 'Toque num bicho perto de você', vezes: 1 }],
   },
   {
-    id: 'gestos', titulo: 'Pular e mergulhar',
+    id: 'gestos', titulo: 'Esquivar',
     linhas: [
-      'No chão, deslize para cima para pular.',
-      'No ar, deslize para baixo para mergulhar: a pancada atordoa, mas não tira vida.',
-      'Cada golpe mostra o dano em cima do inimigo, e a barrinha em cima dele mostra a vida que sobra.',
-      'O pulo tem prioridade: deslizar para cima corta o golpe na hora.',
+      'Deslize rápido para esquivar para aquele lado: durante a esquiva você não leva dano.',
+      'Levou um golpe? Você pisca e perde o bicho, que cai tonto e volta a lutar.',
       'Para voltar ao HUB: barrinha do menu embaixo, Voltar ao HUB.',
     ],
-    passos: [{ acao: 'pulo', texto: 'Deslize para cima para pular', vezes: 3 }],
-  },
-  {
-    id: 'noAr', titulo: 'Ataques no ar',
-    linhas: [
-      'No ar, os toques cortam e você cai bem devagar.',
-      'Deslizar para baixo no ar faz o mergulho com pancada em volta. O inimigo no ar na sua frente desce junto e quica no chão.',
-      'Lançador: no chão, toque e logo deslize para cima. O inimigo sobe e você sobe junto.',
-      'Chefes e gigantes levam o dano do lançador, mas não sobem.',
-    ],
-    passos: [
-      { acao: 'ataqueNoAr', texto: 'Pule e, no ar, toque ou deslize para baixo', vezes: 3 },
-      { acao: 'lancador', texto: 'No chão: toque e logo deslize para cima', vezes: 2 },
-    ],
+    passos: [{ acao: 'esquiva', texto: 'Deslize rápido para esquivar', vezes: 3 }],
   },
   {
     id: 'corpo', titulo: 'Inimigo derrotado',
     linhas: [
-      'Inimigo sem vida some numa fumaça.',
+      'O bicho que você solta (trocando por outro) some numa fumaça.',
       'A carne dele vai direto para a sua coleta.',
       'Chefe derrotado fica caído: bata no corpo para pegar as partes.',
     ],
@@ -124,7 +109,6 @@ export const TUTORIAIS = [
     id: 'bau', titulo: 'Inventário',
     linhas: [
       'No Baú de armas fica o seu Inventário: veja seus itens e exclua os que não quer.',
-      'Sua arma é o Espadão (2 mãos).',
     ],
     passos: [
       { acao: 'abrirBau', texto: 'Na Tenda, toque no Baú de armas', vezes: 1 },
@@ -150,7 +134,7 @@ export const TUTORIAIS = [
 // save ainda não terminou, logo depois que o anterior some (não espera a situação acontecer).
 export const TUTORIAIS_DO_HUB = ['hub'];
 // 'comecoDaMissao' só nas missões com objetivo (telaDeMissao.js)
-export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'escalada', 'ataques', 'gestos', 'noAr', 'corpo'];
+export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'escalada', 'ataques', 'gestos', 'corpo'];
 // Objetivo cumprido (versão 0.20.51): o tutorial aberto some e este aparece no lugar
 export const TUTORIAIS_DO_FIM_DA_MISSAO = ['fimDaMissao'];
 // Depois de voltar da primeira missão: missões novas (quando a ★★ é liberada), os NPCs (cada um

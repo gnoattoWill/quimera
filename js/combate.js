@@ -25,8 +25,11 @@
 //   0.20.46; antes caía bem devagar atacando). Acertando um inimigo que está no ar, ele quica
 //   e fica no alto, e o jogador no ar quica junto. Deslizar para
 //   baixo: mergulho reto com pancada em área ao pousar (atordoa, mas não tira vida: 0.20.63).
-// - Mergulho em cima de um mob (versão 0.20.69, decisão do dono): PEGA o mob e os toques de ataque
-//   passam a usar o ataque dele (mobPego.js).
+// - Bicho capturado (versão 0.20.70, decisão do dono; na 0.20.69 era pego no mergulho): sem
+//   espada, pulo nem mergulho nas missões. O jogador toca num mob perto para capturá-lo e os
+//   toques usam o ataque dele (mobPego.js). Deslizar faz a ESQUIVA para aquele lado. O combo, o
+//   lançador e o mergulho continuam aqui só para a seriema (que bate como o Espadão) e para o
+//   visualizador dos combos.
 // - Vida (versão 0.20.64, decisão do dono: de volta em barra, mais equilibrada; na 0.20.63 era
 //   em pontos): 100 de vida, mais a da comida (laranja na barra, gasta primeiro). A missão começa
 //   com tudo cheio. Um mob tira ~10 por ataque (~10 acertos para desmaiar); um chefe, ~10 a 20.
@@ -39,7 +42,7 @@ import {
   TIPOS_DE_ARMA, calcularDanoAtual, obterListaDeCombos, acharPassoDoCombo,
 } from './armas.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda } from './terreno.js';
-import { pegarMobNoMergulho, usarMobPego, soltarMobPego, medirMultiplicadorDoMobPego } from './mobPego.js';
+import { usarMobPego, soltarMobPego, medirMultiplicadorDoMobPego } from './mobPego.js';
 
 // ===== Valores para ajustar testando =====
 // Versão 0.20.69 (decisão do dono): números de vida e dano ÷ 10. A vida do jogador cai de 100 para
@@ -105,6 +108,11 @@ const TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO = 1.0; // (sem piscar desde a versão 0
 // de frente para quem bateu
 const DURACAO_DA_CAMBALHOTA_PARA_TRAS = 0.65; // segundos (o voo dura ~0,7 s)
 const SUAVIDADE_DA_GUARDA = 10;
+// Esquiva (versão 0.20.70, decisão do dono): deslizar joga o personagem para aquele lado numa
+// cambalhota; durante ela não leva dano
+const DISTANCIA_DA_ESQUIVA = 3.2; // metros
+const DURACAO_DA_ESQUIVA = 0.32; // segundos
+const RECARGA_DA_ESQUIVA = 0.25; // segundos depois do fim até poder esquivar de novo
 
 export function criarEstadoDeCombate() {
   return {
@@ -135,7 +143,9 @@ export function criarEstadoDeCombate() {
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     // Bônus dos itens consumidos no HUB, valem a missão toda (0.25 = +25%)
     bonusDosItens: { velocidade: 0 },
-    mobPego: null, // mob pego no mergulho (mobPego.js, versão 0.20.69)
+    mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
+    esquiva: null, // { direcaoX, direcaoZ, tempo } durante a esquiva
+    recargaDaEsquiva: 0,
     inimigos: [], // mobs e chefes (a tela coloca): para onde vai o ataque do mob pego
   };
 }
@@ -143,7 +153,7 @@ export function criarEstadoDeCombate() {
 // Velocidade de andar agora: parado golpeando (o golpe tem o próprio passinho) e no mergulho;
 // mais rápido com o buff de velocidade
 export function medirMultiplicadorDeVelocidade(combate) {
-  if (combate.ataqueAereo || combate.golpe) return 0;
+  if (combate.ataqueAereo || combate.golpe || combate.esquiva) return 0;
   return 1 + combate.bonusDosItens.velocidade;
 }
 
@@ -227,6 +237,36 @@ export function tentarPular(combate, jogador) {
   interromperCombo(combate); // pular corta o golpe e o combo
   lancarNoAr(jogador.modelo.position, VELOCIDADE_DO_PULO);
   return true;
+}
+
+// Deslizar (versão 0.20.70): esquiva na direção (direcaoX, direcaoZ) do mundo. Devolve true se esquivou.
+export function tentarEsquivar(combate, jogador, direcaoX, direcaoZ) {
+  if (!combate.estaEmModoDeAtaque || combate.bracosOcupados || combate.empurrao || combate.tempoAtordoado > 0) return false;
+  if (combate.esquiva || combate.recargaDaEsquiva > 0 || combate.mobPego?.acao === 'salto' || combate.mobPego?.acao === 'rasante') return false;
+  const tamanho = Math.hypot(direcaoX, direcaoZ);
+  if (tamanho < 0.001) return false;
+  interromperCombo(combate);
+  combate.ataqueAereo = null;
+  combate.esquiva = { direcaoX: direcaoX / tamanho, direcaoZ: direcaoZ / tamanho, tempo: 0 };
+  combate.tempoSemDano = Math.max(combate.tempoSemDano, DURACAO_DA_ESQUIVA);
+  jogador.anguloDoCorpo = Math.atan2(direcaoX, direcaoZ);
+  jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+  return true;
+}
+
+// Durante a esquiva: anda rápido (mais no começo) e dá a cambalhota para a frente
+function atualizarEsquiva(combate, jogador, segundos, limiteDoMapa, obstaculos) {
+  const esquiva = combate.esquiva;
+  esquiva.tempo += segundos;
+  const progresso = Math.min(1, esquiva.tempo / DURACAO_DA_ESQUIVA);
+  const velocidade = (DISTANCIA_DA_ESQUIVA / DURACAO_DA_ESQUIVA) * 2 * (1 - progresso);
+  moverPara(jogador.modelo.position, esquiva.direcaoX, esquiva.direcaoZ, velocidade * segundos, limiteDoMapa, obstaculos);
+  jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+  if (!combate.mobPego) aplicarPoseDeCambalhota(jogador.juntas, progresso, 1, 0.3);
+  if (progresso >= 1) {
+    combate.esquiva = null;
+    combate.recargaDaEsquiva = RECARGA_DA_ESQUIVA;
+  }
 }
 
 // Mergulho (ataque aéreo)
@@ -323,7 +363,8 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
     combate.tempoDaCambalhotaParaTras = 0;
   }
   interromperCombo(combate);
-  soltarMobPego(combate, jogador); // apanhou: solta o mob que estava na mão (versão 0.20.69)
+  combate.esquiva = null;
+  soltarMobPego(combate, jogador); // apanhou: perde o bicho, que cai atordoado (versão 0.20.70)
   if (atordoa) {
     // Conta depois do voo do lançamento; enquanto isso não leva outro golpe
     combate.tempoAtordoado = (forca > 0 ? DURACAO_DO_LANCAMENTO_PELO_CHEFE * raizDaForca : 0) + DURACAO_DO_ATORDOAMENTO_DO_JOGADOR;
@@ -341,6 +382,8 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   const posicao = jogador.modelo.position;
   combate.tempoSemDano = Math.max(0, combate.tempoSemDano - segundosDesdeUltimoQuadro);
   combate.tempoAtordoado = Math.max(0, combate.tempoAtordoado - segundosDesdeUltimoQuadro);
+  combate.recargaDaEsquiva = Math.max(0, combate.recargaDaEsquiva - segundosDesdeUltimoQuadro);
+  if (combate.esquiva) atualizarEsquiva(combate, jogador, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos);
 
   if (!combate.golpe) combate.tempoDesdeOGolpe += segundosDesdeUltimoQuadro;
 
@@ -559,10 +602,7 @@ function baterNoChao(combate, jogador, alvos, ataque) {
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
   combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremor });
   if (atingidos.length === 0) return;
-  // Versão 0.20.69 (decisão do dono): o mob mais perto é pego (mobPego.js); os outros são empurrados
-  const pego = pegarMobNoMergulho(combate, jogador, atingidos);
   for (const alvo of atingidos) {
-    if (alvo === pego) continue;
     // Empurra cada um para longe de onde caiu (dano 0: o mergulho não tira vida, versão 0.20.63)
     // Não atordoa mais (versão 0.20.66, decisão do dono)
     aplicarDanoNoAlvo(alvo, 0, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, FORCA_DO_GOLPE_FORTE);
