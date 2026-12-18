@@ -26,7 +26,7 @@ const ALTURA_DO_ITEM_SOBRE_A_MAO = 0.28;
 const TAMANHO_DO_ITEM = 1.6; // os itens têm ~30 cm: aumenta para aparecer bem
 const VELOCIDADE_DE_GIRO_DO_ITEM = 2.5; // radianos por segundo
 
-// Texto embaixo do personagem ("+2 Sucata")
+// Texto embaixo do personagem ("+2 Carne crua")
 const textoDoItem = document.createElement('div');
 textoDoItem.id = 'textoDoItemMostrado';
 textoDoItem.hidden = true;

@@ -1,13 +1,10 @@
 // Minimapa: no canto de cima, à direita da barra de vida (versão 0.20.2; de volta na 0.20.27).
 // Desde a versão 0.20.41 (decisão do dono) é um retângulo mais baixo que largo: mostra a largura
 // toda do mapa e corre para cima e para baixo seguindo o jogador (a beira some esmaecendo, CSS). Mostra o mapa visto de cima (chão, água, plataformas), uma seta para o jogador e
-// pontinhos (versão 0.20.27, decisão do dono): todos os mobs vivos (vermelho), todos os itens
-// (azul-claro: pontos de coleta e corpos com itens) e os chefes (amarelo, maior). Os alvos da
-// missão (mobs na caçada, o item pedido na coleta) ficam um pouco maiores.
+// pontinhos (versão 0.20.27, decisão do dono): todos os mobs vivos (vermelho), os corpos com
+// itens (azul-claro) e os chefes (amarelo, maior).
 // Versão 0.20.42 (decisão do dono): o minimapa tem mais zoom (mostra uns METROS_VISIVEIS em
-// volta do jogador, nos dois sentidos) e, nas missões com objetivo, mostra SÓ o objetivo:
-// caçada = os mobs; coleta = os pontos do item pedido; chefe = o chefe. Exploração e teste do
-// mapa (sem objetivo) mostram tudo. O mapa grande do menu usa o mesmo filtro, sem o zoom.
+// volta do jogador, nos dois sentidos). O mapa grande do menu mostra o mesmo, sem o zoom.
 // O norte fica para cima, igual à câmera do jogo (que olha para -z).
 import { TIPOS_DE_BLOCO } from './gradeDoMapa.js';
 
@@ -15,9 +12,8 @@ const QUADROS_POR_SEGUNDO_DO_MINIMAPA = 12; // não precisa redesenhar todo quad
 const RESOLUCAO_MAXIMA = 2; // pixels por pixel da tela (telas muito densas não ganham nada a mais)
 const ALTURA_MAXIMA_DAS_CORES = 6; // plataformas acima disso ficam todas com a cor mais clara
 
-// Cor do chão de cada mapa (o resto clareia conforme a altura)
-const COR_DO_CHAO_POR_MAPA = { cerrado: [112, 150, 66], caatinga: [176, 148, 92] };
-const COR_DO_CHAO_PADRAO = [112, 150, 66];
+// Cor do chão (o resto clareia conforme a altura). Terra, desde a versão 0.20.65 (visual neutro).
+const COR_DO_CHAO = [138, 118, 86];
 const COR_DA_AGUA_RASA = [96, 170, 210];
 const COR_DA_AGUA_FUNDA = [40, 90, 170];
 const COR_DA_CAVERNA = [60, 48, 44];
@@ -58,7 +54,7 @@ export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
     desenhoDoTerreno.height = grade.linhas;
     const contextoDoTerreno = desenhoDoTerreno.getContext('2d');
     const imagem = contextoDoTerreno.createImageData(grade.colunas, grade.linhas);
-    const corDoChao = COR_DO_CHAO_POR_MAPA[idDoMapa] || COR_DO_CHAO_PADRAO;
+    const corDoChao = COR_DO_CHAO;
     for (let indice = 0; indice < grade.tipos.length; indice++) {
       const tipo = grade.tipos[indice];
       let cor = corDoChao;
@@ -92,7 +88,7 @@ export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
     contexto.stroke();
   }
 
-  // estado: { jogador, missao, mobs, pontosDeColeta, corpos, chefes, escada }
+  // estado: { jogador, missao, mobs, corpos, chefes, escada }
   function atualizar(segundos, estado) {
     if (!grade) return;
     tempoAteRedesenhar -= segundos;
@@ -121,31 +117,14 @@ export function criarMinimapa(canvas, { metrosVisiveis = 0 } = {}) {
     const raioDoAlvo = tamanho * 0.03;
     contexto.lineWidth = Math.max(1, tamanho * 0.008);
     contexto.strokeStyle = '#1a0d12';
-    const { missao } = estado;
-    // Missão com objetivo: só os alvos dela; sem objetivo (exploração, teste do mapa): tudo
-    const mostraTudo = !['cacada', 'coleta', 'chefe'].includes(missao.tipo);
-    if (mostraTudo || missao.tipo === 'coleta') {
-      for (const ponto of estado.pontosDeColeta) {
-        if (!ponto.podeSerAcertado) continue;
-        const ehAlvo = missao.tipo === 'coleta' && ponto.regras.material === missao.item;
-        if (ehAlvo || mostraTudo) desenharPonto(ponto.x, ponto.z, ehAlvo ? raioDoAlvo : raioDoPonto, COR_DO_ITEM);
-      }
+    // Desde a versão 0.20.65 (só Arcade e Labirinto) mostra tudo: corpos, mobs e chefes
+    for (const corpo of estado.corpos || []) {
+      if (corpo.podeSerAcertado) desenharPonto(corpo.x, corpo.z, raioDoPonto, COR_DO_ITEM);
     }
-    if (mostraTudo) {
-      for (const corpo of estado.corpos || []) {
-        if (corpo.podeSerAcertado) desenharPonto(corpo.x, corpo.z, raioDoPonto, COR_DO_ITEM);
-      }
+    for (const mob of estado.mobs) {
+      if (mob.podeSerAcertado && mob.modelo.visible) desenharPonto(mob.x, mob.z, raioDoPonto, COR_DO_MOB);
     }
-    if (mostraTudo || missao.tipo === 'cacada') {
-      for (const mob of estado.mobs) {
-        // Na caçada, só os mobs do tipo pedido são alvo (versão 0.20.49: há mais de um tipo por mapa)
-        const ehAlvo = missao.tipo === 'cacada' && mob.idDoTipo === missao.idDaMiniatura;
-        if (mob.podeSerAcertado && mob.modelo.visible && (ehAlvo || mostraTudo)) desenharPonto(mob.x, mob.z, ehAlvo ? raioDoAlvo : raioDoPonto, COR_DO_MOB);
-      }
-    }
-    if (mostraTudo || missao.tipo === 'chefe') {
-      for (const chefe of estado.chefes || []) if (chefe.podeSerAcertado !== false) desenharPonto(chefe.x, chefe.z, raioDoAlvo * 1.5, COR_DO_CHEFE);
-    }
+    for (const chefe of estado.chefes || []) if (chefe.podeSerAcertado !== false) desenharPonto(chefe.x, chefe.z, raioDoAlvo * 1.5, COR_DO_CHEFE);
 
     // Labirinto (versão 0.20.64): a escada que desce, um quadrado escuro de borda clara
     if (estado.escada) {

@@ -1,17 +1,14 @@
 // Mapa feito de grade (etapas 18 e 19, GDD 13.1.1 e 13.1.2): uma ilha num quadriculado de
 // quadradinhos de 1 m. Cada quadradinho do andar 0 é um bloco de construção (chão, plataforma de
-// 1 a 9 m, rampa, caverna, água rasa ou água funda), lido do desenho em texto (o original do
-// mapa ou a cópia feita no editor de mapa); os andares de cima têm blocos que flutuam (pontes,
+// 1 a 9 m, rampa, caverna, água rasa ou água funda), lido do desenho em texto; os andares de cima têm blocos que flutuam (pontes,
 // plataformas no ar). Em volta, água escura: todo mapa de missão é uma ilha.
 // Relevo natural em todos os mapas de grade (versão 0.19.12): encostas, paredões de rocha, margens
 // arredondadas e texturas SVG (relevoNatural.js). Tudo sólido: quando o jogador fica atrás de
 // alguma coisa, aparece a silhueta dele (jogador.js), sem nada ficar transparente.
-// Os pontos de jogo (início, seriemas, Capelobo e coleta) também vêm do desenho, cada um no seu
-// andar; no andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre
-// mais perto. Usado pelo Cerrado (mapaDoCerrado.js)
-// e pela Caatinga (mapaDaCaatinga.js).
-// Biomas (versão 0.20.0): o que muda de um mapa para o outro (céu, cores do chão, mob, árvores,
-// decoração) vem da ficha do bioma (biomas.js), escolhida por original.bioma.
+// Os pontos de jogo (início, mobs e chefes) também vêm do desenho, cada um no seu andar; no
+// andar 0, se um cair numa rampa ou na água funda, ele vai para o quadradinho livre mais perto.
+// Usado pela arena (mapaDaArena.js) e pelo Labirinto (labirinto.js).
+// Visual (versão 0.20.65): um só, neutro, de pedra e terra (biomas.js), sem árvores nem coleta.
 // Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto e geometria reta e simples.
 import * as THREE from 'three';
 import { criarGeometriaDoContorno } from './geometriaFacetada.js';
@@ -20,22 +17,15 @@ import { obterMaterial, obterMaterialDoContorno } from './personagem.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarCapelobo } from './chefes.js';
 import { criarMula } from './chefeMula.js';
-import { criarSeriemaGigante } from './chefeSeriemaGigante.js';
-import { criarCachorroGigante } from './chefeCachorroGigante.js';
-import { criarPontosDeColeta } from './materiais.js';
-import { criarArvores } from './arvores.js';
-import { criarDecoracaoDaCaatinga } from './decoracaoDaCaatinga.js';
 import { obterBioma } from './biomas.js';
 import { definirTerreno, estaNaCaverna, obterAlturaNoAndar } from './terreno.js';
 import { montarMapaComAndares, acharQuadradinho, TIPOS_DE_BLOCO, PONTOS_DE_JOGO, prepararRelevoNatural, medirNivelDaAgua } from './gradeDoMapa.js';
-import { lerDetalhesDoRelevo } from './detalhesDoRelevo.js';
 import { criarMalhasDaGrade } from './malhaDaGrade.js';
 import { criarGeometriasDoRelevo } from './relevoNatural.js';
 import { criarDecoracaoDoRelevo } from './decoracaoDoRelevo.js';
 import { obterTexturasDoRelevo, obterTexturaDoChao } from './texturasDoRelevo.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS } from './personagem.js';
-import { lerMapa } from './mapasEditados.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
 import { criarAguaDoMapa } from './agua.js';
@@ -48,11 +38,8 @@ const ESPESSURA_DO_CONTORNO_DO_CENARIO = 0.04;
 const QUANTIDADE_DE_MOBS_PARA_INVOCAR = 2;
 // Cada ponto de chefe (gradeDoMapa.js, ehChefe) e quem cria aquele chefe
 const CRIADORES_DOS_CHEFES = { capelobo: criarCapelobo, mula: criarMula };
-// Chefe gigante de cada mob (versão 0.20.6): aparece no mesmo ponto do chefe, só na missão dele
-const GIGANTES_DOS_MOBS = {
-  seriema: { id: 'seriemaGigante', criar: criarSeriemaGigante },
-  cachorroDoMato: { id: 'cachorroGigante', criar: criarCachorroGigante },
-};
+// Detalhes automáticos do relevo natural (relevoNatural.js e decoracaoDoRelevo.js): 1 = normal
+const DETALHES_NORMAIS_DO_RELEVO = { capim: 1, pedras: 1, cipos: 1, rochaTorta: 1, beirada: 1, pontas: 1, terra: 1, areia: 1 };
 const DISTANCIA_MAXIMA_PARA_ACHAR_LUGAR = 12; // quadradinhos
 // Dentro da caverna: o teto some e a luz diminui
 const CLARIDADE_DENTRO_DA_CAVERNA = 0.12;
@@ -178,18 +165,17 @@ function adicionarRelevoNatural(cena, grade, detalhes, bioma) {
   return { malhasQueEscondem, geometriaDoTeto, decoracao, quadradinhosDaAgua };
 }
 
-// definicao: { id, original: { andares, pontos, temChefe, bioma, pontosPermitidos }, relevoNatural } (ver mapaDoCerrado.js).
+// definicao: { id, original: { andares, pontos, temChefe }, relevoNatural } (ver mapaDaArena.js).
 // relevoNatural: true = encostas, paredões de rocha e decoração (relevoNatural.js); senão, os
 // blocos retos de sempre (malhaDaGrade.js).
 // Devolve o mapa no formato que a tela de missão usa (ver telaDeMissao.js)
 export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
-  const { andares, pontos } = lerMapa(id, original);
+  const { andares, pontos } = original;
   const grade = montarMapaComAndares(andares);
   if (relevoNatural) prepararRelevoNatural(grade); // antes de tudo: muda a altura onde se pisa
-  const bioma = obterBioma(original.bioma);
-  // Porcentagens do editor de mapa, vezes o jeito do bioma (ex.: a Caatinga tem pouco capim)
-  const detalhesDoRelevo = lerDetalhesDoRelevo(id);
-  for (const [nome, fator] of Object.entries(bioma.detalhesDoBioma)) detalhesDoRelevo[nome] = (detalhesDoRelevo[nome] ?? 1) * fator;
+  const bioma = obterBioma();
+  // Detalhes automáticos do relevo (capim, pedras...): 1 = normal, vezes o jeito do bioma
+  const detalhesDoRelevo = { ...DETALHES_NORMAIS_DO_RELEVO, ...bioma.detalhesDoBioma };
   const tamanhoDoMapa = Math.max(grade.colunas, grade.linhas);
   const limiteDoMapa = tamanhoDoMapa / 2 - 0.4; // a beira da ilha
   // Lugar de cada ponto no mundo: [x, z] (no andar 0, fora da rampa e da água funda)
@@ -243,7 +229,7 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   // Dia e noite de 3 minutos cada (versão 0.20.10): luzes, neblina, céu e água
   const cicloDoDia = criarCicloDoDia(cena, nuvens, agua);
 
-  // O terreno já vale (para colocar mobs e pontos de coleta na altura certa)
+  // O terreno já vale (para colocar os mobs na altura certa)
   definirTerreno(grade);
   // Decoração automática do relevo natural (precisa do terreno para pôr tudo no chão)
   if (decoracaoDoRelevo) criarDecoracaoDoRelevo(cena, grade, decoracaoDoRelevo, OPCOES_DOS_MAPAS, detalhesDoRelevo);
@@ -256,47 +242,20 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
   const pontosDoTipo = (tipo) => pontos.filter((ponto) => ponto[0] === tipo).map(colocarPonto);
   const obstaculos = [];
   const [[inicioX, inicioZ, inicioY]] = pontosDoTipo('inicio');
-  // Mob do bioma: o tipo de ponto de mob que o mapa aceita (seriema, cachorro-do-mato...)
-  const tipoDoMob = bioma.pontos.find((tipo) => PONTOS_DE_JOGO[tipo].ehMob) || 'seriema';
-  // Os outros mobs do bioma (versão 0.20.49: ema e gavião; teiú e urubu, que trocou o carcará na 0.20.50). Cópia do editor feita
-  // antes deles existirem (sem nenhum): usa os do desenho original.
-  const outrosMobs = bioma.pontos.filter((tipo) => PONTOS_DE_JOGO[tipo].ehOutroMob).map((tipo) => {
-    const daCopia = pontos.filter(([tipoDoPonto]) => tipoDoPonto === tipo);
-    const lugares = daCopia.length > 0 ? daCopia : original.pontos.filter(([tipoDoPonto]) => tipoDoPonto === tipo);
-    return { tipoDoMob: tipo, posicoes: lugares.map(colocarPonto) };
-  });
-  const mobsDoMapa = criarMobsDoMapa(cena, pontosDoTipo(tipoDoMob), OPCOES_DOS_MAPAS, original.temChefe === false ? 0 : QUANTIDADE_DE_MOBS_PARA_INVOCAR, tipoDoMob, outrosMobs);
-  // Árvores e mandacarus (arvores.js). Mapa editado no celular antes das árvores existirem (sem
-  // nenhuma): usa as do desenho original, para elas aparecerem do mesmo jeito.
-  const ehArvore = ([tipo]) => tipo === 'arvore' || tipo === 'mandacaru';
-  const pontosDasArvores = (pontos.some(ehArvore) ? pontos : original.pontos).filter(ehArvore);
-  const arvoresDoMapa = criarArvores(cena, grade, pontosDasArvores.map((ponto) => [...colocarPonto(ponto), ponto[0]]));
-  // Moinhos e ruínas (Caatinga)
-  const decoracaoDoBioma = criarDecoracaoDaCaatinga(cena, grade, pontosDoTipo('moinho'), pontosDoTipo('ruina'));
-  const pontosDeColeta = criarPontosDeColeta(cena, obstaculos, pontos
-    .filter(([tipo]) => PONTOS_DE_JOGO[tipo].coleta)
-    .map((ponto) => [ponto[0], ...colocarPonto(ponto)]), OPCOES_DOS_MAPAS);
-  // O chefe do bioma (o ponto marcado com ehChefe) fica no andar 0 (a IA ainda não sobe andares)
-  const tipoDoChefe = Object.keys(CRIADORES_DOS_CHEFES).find((tipo) => pontosDoTipo(tipo).length > 0);
-  const lugarDoChefe = tipoDoChefe && pontosDoTipo(tipoDoChefe)[0];
-  const chefe = lugarDoChefe ? CRIADORES_DOS_CHEFES[tipoDoChefe](cena, lugarDoChefe[0], lugarDoChefe[1], OPCOES_DOS_MAPAS) : null;
-  // Todos os chefes do mapa pelo id da missão (idDoChefe): o do bioma e o gigante do mob.
-  // A tela de missão mostra só o da missão (na exploração, todos) e esconde os outros.
+  // Um grupo para cada tipo de mob que aparece nos pontos (seriema, gavião, sapos, tatu)
+  const gruposDeMobs = Object.keys(PONTOS_DE_JOGO)
+    .filter((tipo) => PONTOS_DE_JOGO[tipo].ehMob)
+    .map((tipo) => ({ tipoDoMob: tipo, posicoes: pontosDoTipo(tipo) }))
+    .filter((grupo) => grupo.posicoes.length > 0);
+  const mobsDoMapa = criarMobsDoMapa(cena, gruposDeMobs, OPCOES_DOS_MAPAS, original.temChefe === false ? 0 : QUANTIDADE_DE_MOBS_PARA_INVOCAR);
+  // Todos os chefes do mapa pelo id da missão (idDoChefe), cada um no seu ponto (andar 0: a IA
+  // ainda não sobe andares). A tela de missão mostra só o da missão e esconde os outros.
   const chefes = {};
-  if (chefe) chefes[tipoDoChefe] = chefe;
-  // O gigante mora no lugar de mob mais longe do chefe do bioma e do início (versão 0.20.10: na
-  // exploração os dois aparecem juntos no mapa e não podem ficar um em cima do outro)
-  const gigante = GIGANTES_DOS_MOBS[tipoDoMob];
-  if (lugarDoChefe && gigante) {
-    const distanciaAte = (lugar, [x, z]) => Math.hypot(lugar[0] - x, lugar[1] - z);
-    let lugarDoGigante = lugarDoChefe;
-    let maiorDistancia = -1;
-    for (const lugar of pontosDoTipo(tipoDoMob)) {
-      const distancia = Math.min(distanciaAte(lugar, lugarDoChefe), distanciaAte(lugar, [inicioX, inicioZ]));
-      if (distancia > maiorDistancia) { maiorDistancia = distancia; lugarDoGigante = lugar; }
-    }
-    chefes[gigante.id] = gigante.criar(cena, lugarDoGigante[0], lugarDoGigante[1], OPCOES_DOS_MAPAS);
+  for (const [tipo, criarChefe] of Object.entries(CRIADORES_DOS_CHEFES)) {
+    const lugar = pontosDoTipo(tipo)[0];
+    if (lugar) chefes[tipo] = criarChefe(cena, lugar[0], lugar[1], OPCOES_DOS_MAPAS);
   }
+  const chefe = Object.values(chefes)[0] || null;
 
   // Luz (claridade 1 = fora da caverna) e teto: dentro da caverna o teto some
   function aplicarClaridade(valor) {
@@ -323,10 +282,8 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     bonecos: [],
     armadilhas: [],
     mobsDoMapa,
-    pontosDeColeta,
-    chefe, // o chefe do bioma (Capelobo, Mula)
-    chefes, // { capelobo, seriemaGigante } etc.
-    arvoresDoMapa, // null se o mapa não tem árvores (arvores.js)
+    chefe, // o primeiro chefe do mapa
+    chefes, // { capelobo, mula }
     // Superfície da água em (x, z) (pisadas e respingos); a água no alto tem o seu nível
     medirNivelDaAgua: (x, z) => (relevoNatural ? medirNivelDaAgua(grade, x, z) : grade.alturaAlta[Math.max(0, acharQuadradinho(grade, x, z))]),
     agua, // anéis e animação da água (agua.js); null sem relevo natural
@@ -335,8 +292,6 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     reiniciar() {
       mobsDoMapa.reiniciar();
       for (const chefeDoMapa of Object.values(chefes)) chefeDoMapa.reiniciar();
-      arvoresDoMapa?.reiniciar();
-      decoracaoDoBioma?.reiniciar();
       agua?.reiniciar();
       nuvens.reiniciar();
       cicloDoDia.reiniciar(); // a missão começa de manhã
@@ -344,7 +299,6 @@ export function criarMapaDeGrade({ id, original, relevoNatural = false }) {
     },
     // A cada quadro: debaixo da terra, o teto some e a luz diminui aos poucos
     atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
-      decoracaoDoBioma?.atualizar(segundosDoQuadro); // rodas dos moinhos
       cicloDoDia.atualizar(segundosDoQuadro);
       nuvens.atualizar(segundosDoQuadro);
       const claridadeDesejada = estaNaCaverna(posicaoDoJogador.x, posicaoDoJogador.z, posicaoDoJogador.y) ? CLARIDADE_DENTRO_DA_CAVERNA : 1;

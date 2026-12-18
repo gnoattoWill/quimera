@@ -15,7 +15,7 @@
 import { obterSaveAtual, lerRecordeDoLabirinto, cozinharPrato, contarIngredientes, excluirItemDoInventario } from './save.js';
 import { INGREDIENTES, LIMITE_DE_INGREDIENTES, NOMES_DOS_ITENS, descreverEfeitos, descreverEfeitosEmPalavras } from './itens.js';
 import { obterMiniaturaDoItem, obterMiniaturaDaArma } from './miniaturasDosItens.js';
-import { DIFICULDADES, EXPLORACOES, ARCADES, LABIRINTO, escreverEstrelas, estaLiberada, estaLiberadoNoArcade } from './missoes.js';
+import { ARCADES, LABIRINTO, estaLiberadoNoArcade } from './missoes.js';
 import { registrarAcaoDoTutorial } from './tutoriais.js';
 
 const LETRAS_POR_SEGUNDO = 38;
@@ -30,7 +30,7 @@ const DADOS_DOS_NPCS = {
     saudacoes: ['Ô de casa! Como vai esse espadão?', 'A forja está quente. Cuidado onde pisa!'],
     conversas: [
       'Espadão pesa, mas acerta quem estiver em volta. Arma boa é a que acerta!',
-      'Bicho que apanha nove vezes cai. Você também: não fique parado na frente deles.',
+      'Bicho pequeno cai com uns três golpes. Você também: não fique parado na frente deles.',
       'Pule! Pular é mais rápido que terminar um golpe.',
     ],
   },
@@ -40,7 +40,7 @@ const DADOS_DOS_NPCS = {
     saudacoes: ['Chegou na hora! A brasa está no ponto.', 'Saco vazio não para em pé. Bora de espetinho antes de sair?'],
     conversas: [
       'Carne dá sustância: mais vida para aguentar pancada!',
-      'Erva de agilidade deixa as pernas leves. Corre que é uma beleza!',
+      'Três carnes no espeto e você aguenta o dobro de pancada. Quase!',
       'Cabem só ' + LIMITE_DE_INGREDIENTES + ' pedaços no espeto. Escolha bem!',
     ],
   },
@@ -57,7 +57,7 @@ const DADOS_DOS_NPCS = {
     ehObjeto: true,
     opcoes: [],
     abrirDireto: 'missoes',
-    titulo: 'Quadro de missões: escolha uma pasta de missões.',
+    titulo: 'Quadro de missões: escolha uma fase.',
   },
 };
 
@@ -66,8 +66,7 @@ export function obterNomeDoNpc(idDoNpc) {
 }
 
 const PERGUNTA_DO_ESPETO = 'Toque nos ingredientes para pôr no espeto (toque no pedaço para tirar). Você come na hora!';
-const AVISO_SEM_INGREDIENTES = 'Sua sacola está vazia! Traga carne, fungos ou ervas das missões.';
-const PERGUNTA_DA_MISSAO = 'Escolha uma pasta de missões.';
+const AVISO_SEM_INGREDIENTES = 'Sua sacola está vazia! Traga carne crua das missões.';
 
 
 // aoEscolherMissao(missao): o jogador escolheu uma missão (ou o treino), ver missoes.js
@@ -372,73 +371,26 @@ export function criarMenuDoNpc({
 
   // O quadro (versão 0.20.58, decisão do dono): mostra direto a lista do Arcade, uma fase por
   // chefe. As fases ainda trancadas aparecem mais escuras e não abrem. As pastas Missões e
-  // Exploração ficaram escondidas (o código delas continua aqui, para voltar se o dono quiser).
+  // Exploração saíram na versão 0.20.65, junto com os mapas grandes.
   // A lista é refeita toda vez (o save muda).
   function mostrarQuadro() {
     const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
     const botoes = ARCADES.map((fase, indice) => {
       const estaTrancada = !estaLiberadoNoArcade(indice, missoesCompletas);
-      return criarCartaoDaMissao(fase, { estrelas: 0, bioma: fase.bioma }, missoesCompletas.includes(fase.id), estaTrancada);
+      return criarCartaoDaMissao(fase, '3 ondas e o chefe', missoesCompletas.includes(fase.id), estaTrancada);
     });
     // Labirinto (versão 0.20.64, pedido do dono): embaixo das fases, sempre liberado, com o recorde
     const recorde = lerRecordeDoLabirinto();
-    botoes.push(criarCartaoDaMissao(LABIRINTO, { estrelas: 0, bioma: recorde > 0 ? 'Recorde: andar ' + recorde : 'Desça o mais fundo que puder' }, false));
+    botoes.push(criarCartaoDaMissao(LABIRINTO, recorde > 0 ? 'Recorde: andar ' + recorde : 'Desça o mais fundo que puder', false));
     // O quadro abre direto aqui: o último botão fecha o menu
     botoes.push(dados.abrirDireto === 'missoes' ? criarBotao('Sair', fechar) : criarBotao('Voltar', voltarAoMenu));
     listaDoNpc.replaceChildren(...botoes);
     falar('Arcade: 3 ondas de inimigos e o chefe. Vença uma fase para liberar a próxima. Ou entre no Labirinto e desça andar por andar!');
   }
 
-  // Botões antigos do quadro (escondidos desde a versão 0.20.58): Missões e Exploração
-  function mostrarQuadroDeMissoes() {
-    const botoes = [
-      criarBotao('Missões', mostrarPastaDasMissoes),
-      // Exploração (versão 0.20.9): pasta sempre aberta, sem estrelas
-      criarBotao('Exploração', mostrarPastaDeExploracao),
-      criarBotao('Voltar', mostrarQuadro),
-    ];
-    listaDoNpc.replaceChildren(...botoes);
-    falar(dados.titulo || PERGUNTA_DA_MISSAO);
-  }
-
-  // Pasta "Missões": uma pasta por dificuldade ("Missões ★★"). Pasta trancada não aparece
-  // (versão 0.20.3) até completar mais da metade da anterior.
-  function mostrarPastaDasMissoes() {
-    registrarAcaoDoTutorial('abrirPastaDasMissoes');
-    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
-    const botoes = [];
-    DIFICULDADES.forEach((dificuldade, indice) => {
-      if (dificuldade.missoes.length === 0 || !estaLiberada(indice, missoesCompletas)) return;
-      botoes.push(criarBotao('Missões ' + escreverEstrelas(dificuldade.estrelas), () => mostrarPastaDeMissoes(indice)));
-    });
-    botoes.push(criarBotao('Voltar', mostrarQuadroDeMissoes));
-    listaDoNpc.replaceChildren(...botoes);
-    falar('Missões: escolha a dificuldade.');
-  }
-
-  // Dentro da pasta: um cartão por missão (ícone quadrado do alvo no canto) e Voltar
-  function mostrarPastaDeMissoes(indiceDaDificuldade) {
-    if (indiceDaDificuldade > 0) registrarAcaoDoTutorial('abrirPastaDificil');
-    const missoesCompletas = obterSaveAtual()?.missoesCompletas || [];
-    const dificuldade = DIFICULDADES[indiceDaDificuldade];
-    const botoes = dificuldade.missoes.map((missao) => criarCartaoDaMissao(missao, dificuldade, missoesCompletas.includes(missao.id)));
-    botoes.push(criarBotao('Voltar', mostrarPastaDasMissoes));
-    listaDoNpc.replaceChildren(...botoes);
-    falar('Missões ' + escreverEstrelas(dificuldade.estrelas) + '. Escolha uma.');
-  }
-
-  // Pasta da Exploração: um cartão por mapa (andar livre, sem objetivo)
-  function mostrarPastaDeExploracao() {
-    registrarAcaoDoTutorial('abrirExploracao');
-    const botoes = EXPLORACOES.map((missao) => criarCartaoDaMissao(missao, { estrelas: 0, bioma: missao.bioma }, false));
-    botoes.push(criarBotao('Voltar', mostrarQuadroDeMissoes));
-    listaDoNpc.replaceChildren(...botoes);
-    falar('Exploração: ande livre pelo mapa e volte quando quiser.');
-  }
-
-  // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e o lugar.
-  // estaTrancada (arcade): mais escuro, com cadeado, e o toque não faz nada
-  function criarCartaoDaMissao(missao, dificuldade, estaCompleta, estaTrancada = false) {
+  // Cartão da missão: ícone quadrado do alvo (miniatura 3D) no canto esquerdo, o nome e uma
+  // linha de texto embaixo. estaTrancada (arcade): mais escuro, com cadeado, e o toque não faz nada
+  function criarCartaoDaMissao(missao, textoDeBaixo, estaCompleta, estaTrancada = false) {
     const cartao = document.createElement('button');
     cartao.type = 'button';
     cartao.className = 'cartaoDaMissao' + (estaCompleta ? ' completa' : '') + (estaTrancada ? ' trancada' : '');
@@ -460,8 +412,7 @@ export function criarMenuDoNpc({
     nome.textContent = missao.nome;
     const lugar = document.createElement('span');
     lugar.className = 'lugarDaMissao';
-    lugar.textContent = estaTrancada ? '🔒 Vença a fase anterior'
-      : (dificuldade.estrelas ? escreverEstrelas(dificuldade.estrelas) + ' ' : '') + (missao.bioma || dificuldade.bioma);
+    lugar.textContent = estaTrancada ? '🔒 Vença a fase anterior' : textoDeBaixo;
     textos.append(nome, lugar);
     cartao.append(icone, textos);
     // Fase vencida (versão 0.20.61, pedido do dono): um ✓ grande no lado direito do cartão

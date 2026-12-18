@@ -105,7 +105,7 @@ function montarSvgDoCipo() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${formas.join('')}</svg>`;
 }
 
-// Chão rachado (Caatinga, versão 0.20.0): terra seca partida em placas, com fendas escuras.
+// Chão rachado (versão 0.20.0; desde a 0.20.65 é o chão do visual neutro): terra seca partida em placas, com fendas escuras.
 // As placas saem de uma grade torta 4 x 4 (cada canto é empurrado um pouco), que repete sem emenda.
 function montarSvgDoChaoRachado() {
   const sortear = criarSorteio(37);
@@ -184,7 +184,7 @@ export function criarTexturaDoChao() {
   return criarTexturaDoSvg(montarSvgDoChao(), true);
 }
 
-// Chãos por bioma (a ficha do bioma escolhe pelo nome em texturaDoChao)
+// Chãos (a ficha do bioma escolhe pelo nome em texturaDoChao)
 const DESENHOS_DO_CHAO = { manchas: montarSvgDoChao, rachado: montarSvgDoChaoRachado };
 
 // Criadas uma vez e reaproveitadas por todos os mapas

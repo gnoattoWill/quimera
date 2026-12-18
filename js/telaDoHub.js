@@ -42,7 +42,6 @@ import {
 } from './tutoriais.js';
 import { mostrarSavesNosTanques, atualizarMundoDoHub } from './mundoDoHub.js';
 import { clarearTela, escurecerTela } from './telaPreta.js';
-import { estaLiberada } from './missoes.js';
 import {
   criarTocadorDeCutscene, criarCenaDeComerEspeto, criarCenaDaHarpiaLevando, criarCenaDaHarpiaTrazendo,
 } from './cutscenes.js';
@@ -77,14 +76,9 @@ const VELOCIDADE_DA_CAMINHADA = 2.2; // metros por segundo
 const INTENSIDADE_DA_CAMINHADA = 0.55; // animação de andar (1 = correndo)
 // Toque num NPC: vale se cair perto dele na tela (fração da largura da tela, para cada lado)
 const LARGURA_DO_TOQUE_NO_NPC = 0.17;
-// Editor de mapa (versão 0.20.35, decisão do dono): escondido; abre com 5 deslizes para baixo
-// seguidos no HUB (no máximo 1,2 s entre um e outro)
-const DESLIZES_PARA_BAIXO_PARA_O_EDITOR = 5;
-const INTERVALO_MAXIMO_ENTRE_DESLIZES_PARA_O_EDITOR = 1.2;
 
 // aoIrParaAMissao(missao): o jogador escolheu uma missão no Quadro de missões (ver missoes.js)
-// aoAbrirEditorDeMapa(): fez o gesto escondido do Editor de mapa (5 deslizes para baixo)
-export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) {
+export function criarTelaDoHub({ mundo, aoIrParaAMissao }) {
   const { jogador, despertar, npcsPorLugar } = mundo;
   let estado = 'despertando';
   let indiceDoTanqueAtual = 0;
@@ -196,12 +190,8 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
   // Tutoriais do HUB em ordem fixa (versão 0.20.36, decisão do dono): primeiro navegar e partir;
   // depois de voltar de uma missão (o do acampamento termina ao partir), como usar cada NPC,
   // cada um só quando o NPC dele já apareceu. Só começa um novo com o personagem parado.
-  // Versão 0.20.51: "Missões mais difíceis" quando a ★★ é liberada; "Explorar" depois da primeira
-  // missão cumprida
   function podeMostrarTutorialDepoisDeVoltar(idDoTutorial) {
     const save = obterSaveAtual();
-    if (idDoTutorial === 'missoesLiberadas') return estaLiberada(1, save.missoesCompletas || []);
-    if (idDoTutorial === 'explorar') return (save.missoesCompletas || []).length > 0;
     return save.npcsLiberados.includes(NPC_DE_CADA_TUTORIAL[idDoTutorial]);
   }
   function verificarTutoriaisDoHub() {
@@ -209,25 +199,6 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     if (tentarMostrarProximoTutorial(TUTORIAIS_DO_HUB)) return;
     if (!obterSaveAtual()?.tutoriais?.vistos.includes('hub')) return;
     tentarMostrarProximoTutorial(TUTORIAIS_DEPOIS_DE_VOLTAR, podeMostrarTutorialDepoisDeVoltar);
-  }
-
-  // Gesto escondido do Editor de mapa: 5 deslizes para baixo seguidos, fora do menu e das cenas.
-  // Um deslize mais de 1,2 s depois do outro recomeça a conta.
-  let deslizesParaBaixoSeguidos = 0;
-  let momentoDoUltimoDeslizeParaBaixo = 0;
-  function contarDeslizeParaOEditor() {
-    const podeAbrir = estado === 'parado' || estado === 'arrastando' || estado === 'trocandoDeLugar';
-    if (!podeAbrir) {
-      deslizesParaBaixoSeguidos = 0;
-      return;
-    }
-    const agora = performance.now() / 1000;
-    if (agora - momentoDoUltimoDeslizeParaBaixo > INTERVALO_MAXIMO_ENTRE_DESLIZES_PARA_O_EDITOR) deslizesParaBaixoSeguidos = 0;
-    momentoDoUltimoDeslizeParaBaixo = agora;
-    deslizesParaBaixoSeguidos += 1;
-    if (deslizesParaBaixoSeguidos < DESLIZES_PARA_BAIXO_PARA_O_EDITOR) return;
-    deslizesParaBaixoSeguidos = 0;
-    aoAbrirEditorDeMapa();
   }
 
   // A navegação (bolinhas, nomes) aparece fora do menu e da cena do despertar
@@ -684,13 +655,11 @@ export function criarTelaDoHub({ mundo, aoIrParaAMissao, aoAbrirEditorDeMapa }) 
     aoTerminarArrasto: () => soltarCamera(),
     // Deslize tão rápido que nem chegou a ser arrasto: vai para o lugar daquele lado
     // (com arrasto, o soltarCamera já cuidou e este é ignorado, porque o estado não é 'parado')
-    // Para baixo: conta para o gesto escondido do Editor de mapa
+    // (o Editor de mapa, que abria com 5 deslizes para baixo, saiu na versão 0.20.65)
     aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) => {
-      if (nomeDaDirecao !== 'baixo') deslizesParaBaixoSeguidos = 0;
       if (estaOcupado()) return;
       if (nomeDaDirecao === 'esquerda') comecarTrocaDeLugar(-1);
       else if (nomeDaDirecao === 'direita') comecarTrocaDeLugar(1);
-      else if (nomeDaDirecao === 'baixo') contarDeslizeParaOEditor();
     },
   };
 }

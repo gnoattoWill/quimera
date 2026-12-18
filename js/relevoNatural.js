@@ -11,7 +11,7 @@
 // - Água (0.19.12): o fundo desce e a margem fica arredondada. Desde a 0.20.7 a água em si é
 //   desenhada por agua.js (shader próprio); daqui sai só a lista dos quadradinhos com água, e o
 //   chão embaixo dela é desenhado mais fundo (abaixarFundoNoDesenho), para aparecer através dela.
-// - Detalhes (rocha torta, beirada, pontas, manchas): porcentagens do editor (detalhesDoRelevo.js).
+// - Detalhes (rocha torta, beirada, pontas, manchas): multiplicadores (mapaDeGrade.js, 1 = normal).
 // - Andares de cima: blocos viram rocha flutuante com o fundo em pontas; pontes viram pontes de
 //   ferro (chapas rebitadas; vigas e cano ficam na decoração).
 // - Decoração automática (decoracaoDoRelevo.js) usa as listas que saem daqui.
@@ -24,7 +24,7 @@ import {
 import { ALTURA_DO_TETO_DAS_CAVERNAS, ALTURA_DE_BAIXO_DO_TETO } from './malhaDaGrade.js';
 import { abaixarFundoNoDesenho } from './agua.js';
 
-// Detalhes configuráveis no editor (detalhesDoRelevo.js): 1 = 100%. Valem para o mapa sendo montado.
+// Detalhes (mapaDeGrade.js e biomas.js): 1 = 100%. Valem para o mapa sendo montado.
 let detalhes = { rochaTorta: 1, beirada: 1, pontas: 1, terra: 1, areia: 1 };
 
 // Paredão de rocha: faixas de pedra a cada tantos metros de altura e quanto os pontos entortam
@@ -275,7 +275,7 @@ const LADOS = [
 ];
 
 // Monta todas as geometrias do relevo natural. A grade precisa ter passado por
-// prepararRelevoNatural. detalhesDoMapa: porcentagens do editor (detalhesDoRelevo.js).
+// prepararRelevoNatural. detalhesDoMapa: multiplicadores (mapaDeGrade.js, 1 = normal).
 // Devolve { geometrias: { chao, rocha, ferro }, quadradinhosDaAgua: [x0, z0] de cada quadradinho
 // com água (agua.js), geometriaDoTeto, decoracao: listas para decoracaoDoRelevo.js }
 // paleta: cores do bioma (biomas.js, paletaDoRelevo); sem ela, as do Cerrado.

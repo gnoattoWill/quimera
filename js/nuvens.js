@@ -29,7 +29,7 @@ const PARTE_QUE_APARECE = 0.18; // a nuvem aparece aos poucos no começo do cami
 const PARTE_QUE_SOME = 0.2; // ...e some aos poucos no fim
 const OPACIDADE_MAXIMA = 0.92;
 // Cor das nuvens de dia em cada bioma (multiplica o desenho branco)
-const COR_DE_DIA_DAS_NUVENS = { cerrado: 0xc8a090, caatinga: 0xffffff };
+const COR_DE_DIA_DAS_NUVENS = { neutro: 0xc8a090 };
 const COR_DAS_NUVENS_DE_NOITE = 0x34406a;
 const COR_DAS_NUVENS_NO_POR_DO_SOL = 0xffa27a;
 // =========================================

@@ -3,10 +3,11 @@
 // uma frase curta com o que fazer e as bolinhas da contagem. Cada tutorial tem passos; cada passo
 // some depois de feito "vezes" vezes ("Feito!") e o próximo aparece. Só conta como visto quando
 // o último passo termina. Aparecem numa ORDEM FIXA, um logo depois do outro, sem esperar a
-// situação acontecer: no HUB, navegar e partir; na missão, andar, escalar, combate, coleta e
+// situação acontecer: no HUB, navegar e partir; na missão, andar, escalar, combate e
 // corpos; depois de voltar, como usar cada NPC (quando o NPC já apareceu).
 // Versão 0.20.51 (decisão do dono): mais quatro, também só para saves novos: começar uma missão,
-// terminar uma missão (quando o objetivo é cumprido), missões mais difíceis liberadas e Explorar.
+// terminar uma missão (quando o objetivo é cumprido), missões mais difíceis liberadas e Explorar
+// (estes dois saíram na versão 0.20.65).
 // O botão Pular da pílula pula só o tutorial aberto (versão 0.20.40, decisão do dono; antes desligava
 // todos): ele fica como visto e o próximo da ordem aparece. As explicações completas (linhas) abrem com OK em
 // Configurações → Tutoriais (barra do menu); enquanto essa janela está aberta o jogo fica parado
@@ -101,17 +102,6 @@ export const TUTORIAIS = [
     ],
   },
   {
-    id: 'coleta', titulo: 'Coletar',
-    linhas: [
-      'Pontos de coleta são coisas no chão que soltam material quando você bate nelas.',
-      'No Cerrado: tufo de erva (folhas compridas no chão), toco com cogumelos e monte de sucata (com um cano).',
-      'Na Caatinga: cactinho de 3 gomos (espinho), moita com pimentas vermelhas, engrenagem meio enterrada e monte de sucata.',
-      'Um golpe num ponto de coleta solta o material; o minimapa mostra os pontos em azul-claro.',
-      'O que você pega vai para o inventário quando volta ao acampamento. Se desmaiar, perde.',
-    ],
-    passos: [{ acao: 'coletar', texto: 'Bata numa planta, cogumelo ou monte de sucata', vezes: 1 }],
-  },
-  {
     id: 'corpo', titulo: 'Inimigo derrotado',
     linhas: [
       'Inimigo sem vida some numa fumaça.',
@@ -131,35 +121,6 @@ export const TUTORIAIS = [
     passos: [{ acao: 'voltarAoHub', texto: 'Missão cumprida! Pegue o que quiser e toque em Voltar ao HUB', vezes: 1 }],
   },
   {
-    // Versão 0.20.51 (decisão do dono): aparece no acampamento quando a ★★ é liberada
-    id: 'missoesLiberadas', titulo: 'Missões mais difíceis',
-    linhas: [
-      'Completar mais da metade das missões de uma dificuldade libera a próxima (★ → ★★ → ★★★).',
-      'A pasta nova aparece no Quadro de missões, dentro de Missões.',
-      'Missões mais difíceis levam a mapas novos, com monstros e chefes mais fortes e materiais novos.',
-      'Prepare-se antes: coma no Cozinheiro e melhore a arma no Ferreiro.',
-    ],
-    passos: [
-      { acao: 'abrirQuadro', texto: 'Missões novas! No Poleiro, toque no Quadro de missões', vezes: 1 },
-      { acao: 'abrirPastaDasMissoes', texto: 'Toque em Missões', vezes: 1 },
-      { acao: 'abrirPastaDificil', texto: 'Toque na pasta nova, com mais estrelas', vezes: 1 },
-    ],
-  },
-  {
-    // Versão 0.20.51 (decisão do dono): aparece no acampamento depois da primeira missão cumprida
-    id: 'explorar', titulo: 'Explorar',
-    linhas: [
-      'No Quadro de missões, a pasta Exploração tem um mapa livre de cada lugar.',
-      'Explorando não há objetivo nem contagem: ande, colete e lute o quanto quiser.',
-      'Os mobs e os chefes do mapa estão lá. Volte pela barrinha do menu, em Voltar ao HUB, levando o que coletou.',
-      'Bom para juntar materiais para o Ferreiro e ingredientes para o Cozinheiro.',
-    ],
-    passos: [
-      { acao: 'abrirQuadro', texto: 'Novo: Exploração! No Poleiro, toque no Quadro de missões', vezes: 1 },
-      { acao: 'abrirExploracao', texto: 'Toque em Exploração: mapa livre, sem objetivo', vezes: 1 },
-    ],
-  },
-  {
     id: 'bau', titulo: 'Inventário',
     linhas: [
       'No Baú de armas fica o seu Inventário: veja seus itens e exclua os que não quer.',
@@ -174,7 +135,7 @@ export const TUTORIAIS = [
     linhas: [
       'Monte um espeto com até 3 ingredientes do seu inventário e coma antes de partir.',
       'Os efeitos valem a próxima missão inteira.',
-      'Carne crua, cogumelo e espinho de mandacaru aumentam a vida máxima: essa parte a mais aparece em laranja na barra.',
+      'Carne crua aumenta a vida máxima: essa parte a mais aparece em laranja na barra.',
     ],
     passos: [
       { acao: 'abrirCozinheiro', texto: 'Toque no Cozinheiro', vezes: 1 },
@@ -189,13 +150,13 @@ export const TUTORIAIS = [
 // save ainda não terminou, logo depois que o anterior some (não espera a situação acontecer).
 export const TUTORIAIS_DO_HUB = ['hub'];
 // 'comecoDaMissao' só nas missões com objetivo (telaDeMissao.js)
-export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'escalada', 'ataques', 'gestos', 'noAr', 'coleta', 'corpo'];
+export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'escalada', 'ataques', 'gestos', 'noAr', 'corpo'];
 // Objetivo cumprido (versão 0.20.51): o tutorial aberto some e este aparece no lugar
 export const TUTORIAIS_DO_FIM_DA_MISSAO = ['fimDaMissao'];
 // Depois de voltar da primeira missão: missões novas (quando a ★★ é liberada), os NPCs (cada um
 // só quando o NPC dele já apareceu) e a Exploração (depois da primeira missão cumprida). telaDoHub.js
-// Versão 0.20.58: 'missoesLiberadas' e 'explorar' saíram da lista (o Quadro mostra só o Arcade;
-// os botões que eles pediam para tocar estão escondidos)
+// Versão 0.20.58: 'missoesLiberadas' e 'explorar' saíram da lista; na 0.20.65 saíram de vez,
+// junto com 'coleta' (sem pontos de coleta)
 // Versão 0.20.63: o tutorial do Ferreiro saiu (ele só conversa)
 export const TUTORIAIS_DEPOIS_DE_VOLTAR = ['bau', 'cozinheiro'];
 

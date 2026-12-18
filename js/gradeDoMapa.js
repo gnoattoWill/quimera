@@ -1,9 +1,9 @@
 // Grade do mapa (etapa 18): o mapa é um quadriculado de quadradinhos de 1 m, e cada um recebe
 // um bloco de construção (chão, plataformas de 1 a 9 m, rampa, caverna, água rasa e água funda). O desenho fica guardado como texto: uma linha por fileira, um
-// símbolo por quadradinho (ex.: gradePadraoDoCerrado.js). A linha de cima é o norte (longe da
+// símbolo por quadradinho (ex.: mapaDaArena.js, labirinto.js). A linha de cima é o norte (longe da
 // câmera) e a primeira coluna é o oeste.
 // Daqui saem as alturas de cada quadradinho; terreno.js usa para quem anda, malhaDaGrade.js
-// para o 3D e o editor de mapa (telaDoEditorDeMapa.js) para desenhar a vista de cima.
+// para o 3D (o editor de mapa saiu na versão 0.20.65).
 //
 // Andares (etapa 19, GDD 13.1.2): o mapa é uma pilha de grades do mesmo tamanho. O andar 0 é a
 // grade de sempre (chão, plataformas, rampas, cavernas, água). Cada andar de cima tem uma
@@ -49,56 +49,19 @@ for (let nivel = 1; nivel <= NIVEL_MAXIMO_DAS_PLATAFORMAS; nivel++) {
   BLOCOS[SIMBOLOS_DA_AGUA_NO_ALTO[nivel - 1]] = { nome: 'Água no alto ' + nivel, tipo: TIPOS_DE_BLOCO.aguaRasa, altura: nivel };
 }
 
-// Pontos de jogo (ficam por cima dos blocos): onde o jogador começa, os mobs, o chefe e a coleta.
-// unico: só pode haver um (colocar outro muda ele de lugar); minimo: não dá para apagar o último.
-// Máximos dobrados na versão 0.20.9 (mapas 4 vezes maiores em área).
+// Pontos de jogo (ficam por cima dos blocos): onde o jogador começa, os mobs e os chefes.
+// Versão 0.20.65 (decisão do dono): sem Cerrado/Caatinga, sem coleta e sem decoração; os mobs
+// são todos do mesmo jeito (ehMob) e o mapa cria um grupo de cada tipo que aparecer nos pontos.
 export const PONTOS_DE_JOGO = {
-  inicio: { nome: 'Início', letra: 'J', unico: true, minimo: 1 },
-  capelobo: { nome: 'Capelobo', letra: 'C', unico: true, minimo: 1, ehChefe: true },
-  seriema: { nome: 'Seriema', letra: 'S', minimo: 1, maximo: 32, ehMob: true },
-  sucata: { nome: 'Sucata', coleta: true, maximo: 80 },
-  ervaMedicinal: { nome: 'Erva', coleta: true, maximo: 80 },
-  fungoDeArvore: { nome: 'Fungo', coleta: true, maximo: 80 },
-  // Decoração: árvore 3D (arvores.js); o tronco bloqueia a passagem e dá para escalar
-  arvore: { nome: 'Árvore', letra: 'A', maximo: 200 },
-  // Caatinga (etapa 20, GDD 13.1.4)
-  mula: { nome: 'Mula-sem-cabeça', letra: 'U', unico: true, minimo: 1, ehChefe: true }, // chefe (versão 0.20.1)
-  cachorroDoMato: { nome: 'Cachorro-do-mato', letra: 'K', minimo: 1, maximo: 32, ehMob: true },
-  engrenagem: { nome: 'Engrenagem', coleta: true, maximo: 80 },
-  pimentaDeCheiro: { nome: 'Pimenta', coleta: true, maximo: 80 },
-  espinhoDeMandacaru: { nome: 'Espinho', coleta: true, maximo: 80 },
-  mandacaru: { nome: 'Mandacaru', letra: 'M', maximo: 200 }, // como a árvore: escala e derruba
-  moinho: { nome: 'Moinho', letra: 'W', maximo: 24 }, // moinho de vento enferrujado (bloqueia)
-  ruina: { nome: 'Ruína', letra: 'R', maximo: 40 }, // casinha de pedra em ruína (bloqueia)
-  // Mais dois mobs por bioma (versão 0.20.49, decisão do dono): ehOutroMob = mob que não é o
-  // principal do bioma (não é invocado pelo chefe nem tem gigante). Sem mínimo: um mapa sem eles
-  // (cópia antiga do editor) usa os do desenho original.
-  gaviao: { nome: 'Gavião', letra: 'G', maximo: 32, ehOutroMob: true }, // voa
-  // Ema, teiú e urubu saíram na versão 0.20.64 (decisão do dono)
+  inicio: { nome: 'Início', unico: true },
+  capelobo: { nome: 'Capelobo', unico: true, ehChefe: true },
+  mula: { nome: 'Mula-sem-cabeça', unico: true, ehChefe: true },
+  seriema: { nome: 'Seriema', ehMob: true },
+  gaviao: { nome: 'Gavião', ehMob: true }, // voa
+  sapoSaltador: { nome: 'Sapo saltador', ehMob: true },
+  sapoDeBolhas: { nome: 'Sapo de bolhas', ehMob: true },
+  tatu: { nome: 'Tatu', ehMob: true },
 };
-// Pontos de cada bioma (o editor só mostra estes e o mapa só aceita estes; biomas.js).
-export const PONTOS_DO_CERRADO = ['inicio', 'capelobo', 'seriema', 'gaviao', 'sucata', 'ervaMedicinal', 'fungoDeArvore', 'arvore'];
-
-// Os pontos são válidos? ([tipo, coluna, linha, andar] dentro da grade, com os obrigatórios).
-// O andar é opcional (sem ele, andar 0). temChefe: false nos mapas sem chefe.
-// pontosPermitidos: os tipos que o mapa aceita (os do bioma dele).
-export function validarPontos(pontos, quantidadeDeColunas, quantidadeDeLinhas, quantidadeDeAndares = 1, temChefe = true, pontosPermitidos = PONTOS_DO_CERRADO) {
-  if (!Array.isArray(pontos)) return false;
-  const contagem = {};
-  for (const ponto of pontos) {
-    if (!Array.isArray(ponto) || !pontosPermitidos.includes(ponto[0])) return false;
-    const [tipo, coluna, linha, andar = 0] = ponto;
-    if (!Number.isInteger(coluna) || !Number.isInteger(linha) || coluna < 0 || coluna >= quantidadeDeColunas || linha < 0 || linha >= quantidadeDeLinhas) return false;
-    if (!Number.isInteger(andar) || andar < 0 || andar >= quantidadeDeAndares) return false;
-    contagem[tipo] = (contagem[tipo] || 0) + 1;
-  }
-  return pontosPermitidos.every((tipo) => {
-    const regra = PONTOS_DE_JOGO[tipo];
-    const quantidade = contagem[tipo] || 0;
-    if (regra.ehChefe && !temChefe) return quantidade === 0;
-    return quantidade >= (regra.minimo || 0) && (!regra.unico || quantidade === 1) && (!regra.maximo || quantidade <= regra.maximo);
-  });
-}
 export const SIMBOLO_DA_RAMPA = ['^', '>', 'v', '<']; // por direção
 
 // ---------- Andares de cima ----------

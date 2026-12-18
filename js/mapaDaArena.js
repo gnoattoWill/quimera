@@ -1,8 +1,8 @@
 // Arena do Arcade (versão 0.20.60, decisão do dono; GDD 8.2): um mapa próprio, plano e redondo,
 // com 14 m de raio (versão 0.20.64, decisão do dono; antes 20 m). Desde a 0.20.61 (pedido do dono) não tem mais paredão: o chão acaba direto na
-// água funda que cerca a ilha (sem nada tapando a vista). Chão, céu e mobs do
-// bioma do chefe (uma arena para o Cerrado e outra para a Caatinga). Sem árvores nem coleta no
-// meio. O desenho é gerado aqui (não vem do editor de mapa) e montado por mapaDeGrade.js.
+// água funda que cerca a ilha (sem nada tapando a vista). Desde a 0.20.65 (sem Cerrado e
+// Caatinga) é uma arena só, de pedra e terra, com os dois chefes (a tela de missão mostra só o da
+// fase) e mobs de todos os tipos. O desenho é gerado aqui (não vem do editor de mapa) e montado por mapaDeGrade.js.
 import { criarMapaDeGrade } from './mapaDeGrade.js';
 
 const TAMANHO_DA_ARENA = 40; // quadradinhos de 1 m (a ilha inteira)
@@ -25,11 +25,14 @@ function desenharArena() {
   return linhas;
 }
 
-// Pontos: o jogador no meio (um pouco ao sul, olhando para o norte), o chefe do bioma ao norte e
-// os mobs numa roda em volta, alternando os tipos (todos ficam guardados até as ondas)
-function marcarPontos(idDoChefe, tiposDosMobs) {
+// Tipos de mob da arena, alternados na roda (2 de cada)
+const TIPOS_DOS_MOBS_DA_ARENA = ['seriema', 'sapoSaltador', 'gaviao', 'tatu', 'sapoDeBolhas'];
+
+// Pontos: o jogador no meio (um pouco ao sul, olhando para o norte), os chefes ao norte (no mesmo
+// lugar: só um aparece por fase) e os mobs numa roda em volta (todos ficam guardados até as ondas)
+function marcarPontos(tiposDosMobs) {
   const meio = TAMANHO_DA_ARENA / 2;
-  const pontos = [['inicio', meio, meio + 3], [idDoChefe, meio, meio - 8]];
+  const pontos = [['inicio', meio, meio + 3], ['capelobo', meio, meio - 8], ['mula', meio, meio - 8]];
   const quantidade = QUANTIDADE_DE_MOBS_NA_ARENA;
   for (let i = 0; i < quantidade; i++) {
     const angulo = (i / quantidade) * Math.PI * 2;
@@ -40,19 +43,14 @@ function marcarPontos(idDoChefe, tiposDosMobs) {
 
 const LINHAS_DA_ARENA = desenharArena();
 
-function criarArena(id, bioma, idDoChefe, tiposDosMobs) {
+export function criarArena() {
   return criarMapaDeGrade({
-    id,
+    id: 'arena',
     original: {
       andares: [{ base: 0, linhas: LINHAS_DA_ARENA }],
-      pontos: marcarPontos(idDoChefe, tiposDosMobs),
+      pontos: marcarPontos(TIPOS_DOS_MOBS_DA_ARENA),
       temChefe: true,
-      bioma,
-      versaoDoDesenho: 2,
     },
     relevoNatural: true,
   });
 }
-
-export const criarArenaDoCerrado = () => criarArena('arenaDoCerrado', 'cerrado', 'capelobo', ['seriema', 'gaviao']);
-export const criarArenaDaCaatinga = () => criarArena('arenaDaCaatinga', 'caatinga', 'mula', ['cachorroDoMato']);

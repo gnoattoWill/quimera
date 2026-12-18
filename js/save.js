@@ -10,7 +10,7 @@ import { IDS_DOS_NPCS_LIBERAVEIS, NPCS_LIBERADOS_NO_COMECO, procurarNpcsParaLibe
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 17;
+const VERSAO_ATUAL_DO_SAVE = 18;
 export const QUANTIDADE_DE_TANQUES = 3;
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
@@ -301,6 +301,16 @@ function migrarSave(dados) {
       if (personagem) deixarSoOEspadao(personagem);
     }
     dados.versao = 17;
+  }
+  // Versão 17 -> 18 (versão 0.20.65, decisão do dono): só existe a carne crua. Os outros itens
+  // somem do inventário e do espeto já comido.
+  if (dados.versao < 18) {
+    for (const personagem of dados.tanques) {
+      if (!personagem) continue;
+      personagem.inventario = { carne: personagem.inventario?.carne || 0 };
+      personagem.efeitosDaProximaMissao = (personagem.efeitosDaProximaMissao || []).filter((id) => id === 'carne');
+    }
+    dados.versao = 18;
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
