@@ -1,0 +1,137 @@
+// Escalada (versão 1.0.7, pedido do dono: "o macaco escala qualquer superfície quando anda contra
+// ela"; decisão: "Pedras e coqueiros"). Só o jogador escala.
+// - Começa sozinha: andando contra uma pedra ou um coqueiro (o joystick apontando para ele),
+//   o macaquinho agarra e sobe.
+// - Agarrado: empurrar para o sólido sobe; para o lado, dá a volta nele; parado, fica pendurado;
+//   puxar para longe solta (e ele cai, terreno.js).
+// - Pedra: chegando no topo, ele sobe e fica EM PÉ em cima (o topo vira chão, terreno.js).
+// - Coqueiro: sobe até a copa e fica lá até soltar.
+// - Levar um golpe (empurrão) ou ficar atordoado solta na hora.
+// Quem chama é a tela de missão (telaDeMissao.js), no lugar de moverJogador enquanto escala.
+// Os sólidos vêm de terreno.js (obterSolidos), com x, z, raio, altura, raioDoTopo e ehCoqueiro.
+import { obterSolidos, esquecerQueda, lancarNoAr, FOLGA_DO_CORPO } from './terreno.js';
+import { animarPersonagem } from './animacaoDoPersonagem.js';
+
+// ===== Valores para ajustar testando =====
+const DISTANCIA_PARA_AGARRAR = 0.15; // metros além da folga do corpo
+const APONTANDO_PARA_O_SOLIDO = 0.5; // o joystick precisa apontar para o sólido (cosseno)
+const PUXANDO_PARA_LONGE = -0.3; // abaixo disso, solta
+const VELOCIDADE_DE_SUBIR = 2.6; // metros por segundo
+const VELOCIDADE_EM_VOLTA = 2.2; // metros por segundo (de lado, em volta do sólido)
+const ALTURA_MINIMA_PARA_AGARRAR = 0.35; // abaixo do topo disso já está "em cima"
+const VELOCIDADE_AO_SOLTAR = 2; // metros por segundo para cima (um pulinho para trás)
+const AFASTAMENTO_AO_SOLTAR = 0.25; // metros
+const RITMO_DOS_BRACOS = 7; // ciclos da pose por metro subido (aprox.)
+// ========================================
+
+export function criarEstadoDaEscalada() {
+  return { solido: null, anguloEmVolta: 0, tempoDaPose: 0, estaSubindo: false };
+}
+
+export const estaEscalando = (escalada) => escalada.solido !== null;
+
+// Raio do sólido na altura "altura" (a pedra afina para cima; o tronco do coqueiro, quase nada)
+function medirRaioNaAltura(solido, altura) {
+  const fracao = Math.min(1, Math.max(0, altura / solido.altura));
+  const raioDeCima = solido.raioDoTopo ? solido.raioDoTopo * 1.1 : solido.raio * 0.8;
+  return solido.raio + (raioDeCima - solido.raio) * fracao * fracao;
+}
+
+// Depois de andar: se o jogador está encostado num sólido e empurrando para ele, agarra.
+// Devolve true se começou a escalar.
+export function tentarComecarEscalada(escalada, jogador, controle) {
+  if (escalada.solido || !controle.estaAtivo) return false;
+  const intensidade = Math.hypot(controle.direcaoX, controle.direcaoY);
+  if (intensidade < 0.3) return false;
+  const posicao = jogador.modelo.position;
+  for (const solido of obterSolidos()) {
+    if (posicao.y >= solido.altura - ALTURA_MINIMA_PARA_AGARRAR) continue; // já está em cima
+    const paraOSolidoX = solido.x - posicao.x;
+    const paraOSolidoZ = solido.z - posicao.z;
+    const distancia = Math.hypot(paraOSolidoX, paraOSolidoZ);
+    if (distancia > medirRaioNaAltura(solido, posicao.y) + FOLGA_DO_CORPO + DISTANCIA_PARA_AGARRAR) continue;
+    const apontando = (controle.direcaoX * paraOSolidoX + controle.direcaoY * paraOSolidoZ) / (intensidade * Math.max(distancia, 0.001));
+    if (apontando < APONTANDO_PARA_O_SOLIDO) continue;
+    escalada.solido = solido;
+    escalada.anguloEmVolta = Math.atan2(-paraOSolidoX, -paraOSolidoZ); // de onde ele está, visto do sólido
+    escalada.tempoDaPose = 0;
+    esquecerQueda(posicao);
+    return true;
+  }
+  return false;
+}
+
+// Solta do sólido: um pulinho para trás e cai com a gravidade
+export function soltarEscalada(escalada, jogador) {
+  if (!escalada.solido) return;
+  const posicao = jogador.modelo.position;
+  posicao.x += Math.sin(escalada.anguloEmVolta) * AFASTAMENTO_AO_SOLTAR;
+  posicao.z += Math.cos(escalada.anguloEmVolta) * AFASTAMENTO_AO_SOLTAR;
+  escalada.solido = null;
+  escalada.estaSubindo = false;
+  lancarNoAr(posicao, VELOCIDADE_AO_SOLTAR);
+}
+
+// A cada quadro, agarrado: sobe, dá a volta ou solta, conforme o joystick. Põe o corpo grudado
+// na superfície, virado para ela, e anima parado (a pose de escalar vem depois, posarEscalando).
+export function atualizarEscalada(escalada, jogador, controle, segundos) {
+  const solido = escalada.solido;
+  if (!solido) return;
+  const posicao = jogador.modelo.position;
+  // Para onde o sólido fica, visto do jogador (o contrário do ângulo em volta)
+  const paraOSolidoX = -Math.sin(escalada.anguloEmVolta);
+  const paraOSolidoZ = -Math.cos(escalada.anguloEmVolta);
+  const intensidade = Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY));
+  const empurrando = controle.estaAtivo && intensidade > 0.15
+    ? (controle.direcaoX * paraOSolidoX + controle.direcaoY * paraOSolidoZ) / Math.max(intensidade, 0.001)
+    : 0;
+  if (empurrando < PUXANDO_PARA_LONGE) {
+    soltarEscalada(escalada, jogador);
+    return;
+  }
+  // De lado: anda em volta (o lado direito do jogador, de frente para o sólido, é -paraOSolido girado)
+  const deLado = controle.estaAtivo ? controle.direcaoX * -paraOSolidoZ + controle.direcaoY * paraOSolidoX : 0;
+  const raio = medirRaioNaAltura(solido, posicao.y) + FOLGA_DO_CORPO;
+  escalada.anguloEmVolta += (deLado * VELOCIDADE_EM_VOLTA * segundos) / Math.max(raio, 0.3);
+  const subida = Math.max(0, empurrando) * intensidade * VELOCIDADE_DE_SUBIR * segundos;
+  escalada.estaSubindo = subida > 0 || Math.abs(deLado) > 0.3;
+  escalada.tempoDaPose += (subida + Math.abs(deLado) * VELOCIDADE_EM_VOLTA * segundos) * RITMO_DOS_BRACOS;
+  posicao.y += subida;
+
+  if (solido.raioDoTopo && posicao.y >= solido.altura) {
+    // Topo da pedra: sobe e fica em pé em cima (o topo vira chão em terreno.js)
+    const paraDentro = solido.raioDoTopo * 0.5;
+    posicao.set(solido.x + Math.sin(escalada.anguloEmVolta) * paraDentro, solido.altura, solido.z + Math.cos(escalada.anguloEmVolta) * paraDentro);
+    escalada.solido = null;
+    escalada.estaSubindo = false;
+    esquecerQueda(posicao);
+  } else {
+    if (solido.ehCoqueiro) posicao.y = Math.min(posicao.y, solido.altura); // a copa é o fim
+    const raioAgora = medirRaioNaAltura(solido, posicao.y) + FOLGA_DO_CORPO;
+    posicao.x = solido.x + Math.sin(escalada.anguloEmVolta) * raioAgora;
+    posicao.z = solido.z + Math.cos(escalada.anguloEmVolta) * raioAgora;
+    // De frente para o sólido
+    jogador.anguloDoCorpo = escalada.anguloEmVolta + Math.PI;
+    jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+    esquecerQueda(posicao);
+  }
+  jogador.velocidadeDeGiro = 0;
+  animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundos, 0, 0);
+}
+
+// Pose de escalar (por cima da animação): braços para cima, alternando, e pernas dobradas
+// empurrando. Chamada depois de animarPersonagem e da pose no ar.
+export function posarEscalando(escalada, partes) {
+  if (!escalada.solido || !partes) return;
+  const ciclo = Math.sin(escalada.tempoDaPose);
+  partes.ombroDireito.rotation.set(-2.5 - 0.45 * ciclo, 0, -0.25);
+  partes.ombroEsquerdo.rotation.set(-2.5 + 0.45 * ciclo, 0, 0.25);
+  partes.cotoveloDireito.rotation.x = -0.35 - 0.35 * Math.max(0, ciclo);
+  partes.cotoveloEsquerdo.rotation.x = -0.35 - 0.35 * Math.max(0, -ciclo);
+  partes.pernaDireita.rotation.x = -0.75 + 0.45 * ciclo;
+  partes.pernaEsquerda.rotation.x = -0.75 - 0.45 * ciclo;
+  partes.joelhoDireito.rotation.x = 1.0 - 0.4 * ciclo;
+  partes.joelhoEsquerdo.rotation.x = 1.0 + 0.4 * ciclo;
+  partes.tronco.rotation.x = 0.15;
+  partes.cabeca.rotation.x = -0.35; // olha para cima
+}

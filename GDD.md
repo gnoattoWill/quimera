@@ -93,6 +93,7 @@
   - **Contador de FPS** mostra a média e o mínimo do último segundo: "60 FPS (mín 42)". Média boa com mínimo baixo = travadas; os dois baixos = peso constante.
 
 ## 3. Tela de início (versão 1.0.3, decisão do dono)
+- **Versão 1.0.7 (pedido do dono; o chefe saiu):** o jogo abre na **ilha 1** do arquipélago (8.0). Embaixo do título aparece o **"Recorde: N"** e, depois de uma partida, os pontos dela (**"Pontos: N"**, ou **"Novo recorde! N"** pulando, em amarelo). A partida só acaba **desmaiando** ou **desistindo** (Voltar ao início): não há mais vitória nem contagem de 15 s. Tudo recomeça da ilha 1, com a pontuação zerada. Onde o texto abaixo fala de vencer a fase ou do Capelobo, é histórico.
 - Pedido do dono: "Remova hub e criação de personagem. Faça uma tela de bloqueio com zoom no macaquinho; quando toca, dá zoom out e já começa a contagem pra primeira onda".
 - O jogo **abre direto na arena do Capelobo**, na **tela de início**: a câmera fica **perto e de frente para o macaquinho** (desde a 1.0.4 ele **dança**, ver abaixo), com o título grande em cima (**"yoink!"** desde a versão 1.0.5, pedido do dono; era "QUIMERA") e **"Toque para começar"** piscando embaixo. Sem HUD, joystick nem menu.
 - **Tocar em qualquer lugar:** a câmera **se afasta devagar** até o enquadramento normal da fase, o HUD e a barrinha do menu aparecem e a **contagem da primeira onda já começa** ("Onda 1 em 3"). Não há mais a chegada com a harpia.
@@ -259,6 +260,17 @@
 - **Não existe esquiva**: o jogador sai do caminho andando.
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
 
+### 5.2.2 Escalada nas ilhas (versão 1.0.7, pedido do dono)
+- Pedido: "o macaco escala qualquer superfície quando anda contra ela". Decisão do dono: **pedras e coqueiros**.
+- **Agarra sozinho:** andando contra uma pedra ou um coqueiro (o joystick apontando para ele), o macaquinho agarra e vira de frente para ele.
+- **Agarrado:** empurrar para o sólido **sobe** (2,6 m/s); para o lado, **dá a volta** nele; sem mexer, **fica pendurado**; **puxar para longe solta** (um pulinho para trás e cai).
+- **Pedra:** chegando no topo, ele **sobe e fica em pé lá em cima**; o topo vira chão (dá para andar nele e cair da beira).
+- **Coqueiro:** sobe até a **copa** e fica lá até soltar.
+- **Levar um golpe** (ou ficar atordoado) solta na hora. Agarrado, o toque e a esquiva não fazem nada (as mãos estão ocupadas).
+- No alto, os mobs do chão **não alcançam** (diferença de altura maior que 1,3 m), mas também não dá para acertar ninguém: é um respiro, não um esconderijo para ganhar pontos.
+- Pose: braços para cima alternando, pernas dobradas empurrando e a cabeça olhando para cima.
+- Código: `js/escalada.js` (`tentarComecarEscalada`, `atualizarEscalada`, `soltarEscalada`, `posarEscalando`); o topo das pedras é chão em `js/terreno.js`.
+
 ### 5.2.1 Escalada, pulo da parede e ataque aéreo (decisão do dono)
 > **A escalada e o pulo da parede SAÍRAM na versão 1.0.2** (pedido do dono: "Remova a escalada"). Paredes altas agora só bloqueiam. Do antigo `js/escalada.js` sobrou só a pose no ar e no pouso (sombra, se jogar, cambalhota, agachadinha), em `js/poseNoAr.js`. O texto abaixo sobre escalar fica como histórico.
 
@@ -330,6 +342,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Ferreiro | "Toque no Ferreiro" → "Toque em Armas novas ou Melhorias" → "Escolha a arma e toque em Forjar ou Melhorar" (1 cada) |
 
 ## 6. HUD
+- **Versão 1.0.7:** a **pontuação** fica no alto, no meio (número grande, que pula quando sobe), com o **multiplicador do combo** em amarelo ao lado ("x3", só a partir de x2). O objetivo à esquerda virou **"Ilha 2 · Onda 1/3: 0/4"** (e "Ilha 2 · Siga a passagem!" quando a próxima ilha sobe). O botão **Voltar ao início** do fim da fase e a contagem de 15 s saíram (não há mais fim de fase); a contagem embaixo do aviso ficou só para o intervalo das ondas ("Onda 2 em 4").
 - **Versão 1.0.6 (pedido do dono: "Remova barra de vida, mapa e minimapa"):** saíram a **barra de vida** (com o nome em cima), os **números do dano**, as **barrinhas de vida dos inimigos**, o **minimapa** e o **Mapa** da barrinha do menu (que agora tem só **Configurações · Voltar ao início**). Quem apanha mostra **estrelinhas na cabeça** (9.0.7). O objetivo da missão subiu para o alto, à esquerda. O texto abaixo ficou como histórico.
 - **Versão 1.0.3:** a barrinha do menu tem **Mapa · Configurações · Voltar ao início**. Na tela de início o HUD fica escondido.
 - **Versão 1.0.1 (decisão do dono):** sem itens. A barrinha do menu tem só **Mapa · Configurações · Voltar ao HUB** (o Inventário saiu), a barra de vida não tem mais o pedaço laranja da comida e o ícone 👟 dos efeitos saiu.
@@ -395,6 +408,25 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Carregado (versão 0.20.10), a harpia o **prende pelos ombros com as garras**: as pernas dela abrem para os lados, os pés ficam em cima dos ombros dele e as garras fecham em volta; ao soltá-lo, as garras abrem. Os **braços dele ficam soltos**, balançando, e as pernas também; a sombra redonda some enquanto ele está no ar. Código: `js/cutscenes.js` (cenas), `js/harpia.js` (modelo, voo e pouso).
 
 ## 8. Missões
+- **Versão 1.0.7 (pedido do dono): o chefe saiu; a fase é o ARQUIPÉLAGO** (8.0), com **pontuação e recorde** (8.4). O que vem abaixo sobre missões, chefes e fim de fase é histórico.
+
+### 8.0 Arquipélago (versão 1.0.7, pedido do dono)
+- Pedido: "faça 3 ondas por ilha; sempre que vence as 3, uma outra ilha e uma passagem de areia emergem do mar e, depois que o personagem passa, a ilha antiga e a passagem submergem; e assim repete, ficando mais difícil". Decisão do dono: **remover o chefe** (só ondas de mobs, ilha depois de ilha).
+- **3 ondas por ilha**, com intervalo de 5 s e contador ("Onda 2 em 4", botão **Próxima onda ▶**). Os avisos são "ONDA 1", "ONDA VENCIDA!" e, depois da 3ª, **"ILHA N VENCIDA!"**.
+- **A próxima ilha sobe:** 1,5 s depois, a ilha nova e uma **passagem de areia** sobem do mar juntas (4 s), a uns **38 m** para o **norte**, com um desvio sorteado de até ~30° para um lado ou para o outro (o caminho serpenteia). Pronta, aparece **"SIGA A PASSAGEM!"** e o tutorial "Siga a passagem de areia até a ilha nova".
+- **Chegou:** quando o jogador entra na ilha nova (3 m para dentro da beira), aparece **"ILHA N"**, a **ilha antiga e a passagem afundam** (3 s) e a contagem da 1ª onda começa (3 s). O bicho capturado vai junto.
+- **Cada ilha é mais difícil** (`js/arcade.js`): a ilha 1 tem ondas de **3, 4 e 5** mobs; cada ilha nova soma **1 mob em cada onda** (até 15, todos os mobs do mapa). Os mobs ficam **0,15 s a menos parados** ao aparecer (de 1,5 s até 0,5 s) e esperam **0,04 s a menos antes de cada ataque** (de 0,3 s até 0,05 s).
+- **Não tem fim:** a partida acaba desmaiando (3 estrelinhas) ou desistindo; volta à tela de início e recomeça da ilha 1.
+- Só existem **2 modelos de ilha** (cada um com sua disposição de pedras e coqueiros), que trocam de papel: a de agora e a próxima. A passagem é uma só, girada para a direção da ilha nova.
+- Onde se anda (`js/terreno.js`): só a ilha atual; com a passagem pronta, as duas ilhas e a passagem; ao chegar, só a ilha nova. A beira de cada forma segura todo mundo (ninguém cai na água).
+- Código: `js/mapaDaArena.js` (`fazerProximaIlhaSubir`, fases 'parada', 'subindo', 'ligadas', 'afundando'), `js/ilhas.js` (modelos), `js/aguaDaIlha.js` (mar), estado das ondas e ilhas em `js/telaDeMissao.js`.
+
+### 8.4 Pontuação e recorde (versão 1.0.7, pedido do dono)
+- Pedido: "Faça um sistema de score e record". Decisão do dono: **mobs + combo**.
+- **100 pontos por mob** derrotado ou **capturado pelo tapa** (cada mob vale uma vez; se o bicho capturado se solta e vira inimigo de novo, vale de novo).
+- **Combo:** cada acerto num mob (golpe, tatu jogado, tapa que captura) soma 1 aos **acertos seguidos**. O **multiplicador** é x1 e sobe **+1 a cada 3 acertos seguidos** (x2 com 3, x3 com 6...), até **x9**. Os pontos do mob são 100 × o multiplicador. **Levou um golpe, o combo zera** (volta a x1).
+- **Recorde:** no fim da partida (desmaio ou desistência), se a pontuação passou o recorde, ele é gravado no save e a tela de início mostra **"Novo recorde! N"**.
+- Código: `contarAcerto`, `ganharPontosDoMob`, `zerarCombo` e `mostrarPontuacao` em `js/telaDeMissao.js`; `lerRecorde` e `registrarPontuacao` em `js/save.js`.
 - **Versão 0.20.65 (decisão do dono): só Arcade e Labirinto.** Com o Cerrado e a Caatinga fora do jogo (ver 13), saíram também as **missões de caçada, coleta e chefe** (pastas de estrelas), a **Exploração** e o **editor de mapa** (e o "Testar" dele). O Quadro mostra as fases do Arcade (**Capelobo** e **Mula-sem-cabeça**, ver 8.2) e o **Labirinto** (8.3). **Desde a versão 0.20.67 (decisão do dono) o Labirinto saiu: o Quadro mostra só o Arcade.** O texto abaixo sobre pastas, estrelas e exploração ficou como registro.
 - **Dificuldades:** de 1 a 5 estrelas. Cada dificuldade tem uma lista de missões.
 - **Desbloqueio:** completar **mais da metade** das missões de uma dificuldade libera a próxima.
@@ -909,6 +941,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - Visualizador: `index.html?visualizar=ema`, `teiu`, `gaviao` e `urubu` (com as poses de cada um).
 
 ## 12.1 Chefes — IA
+> **Os chefes SAÍRAM na versão 1.0.7** (decisão do dono: "Remover o chefe"). `js/chefes.js`, `js/capelobo.js`, `js/humoresDoChefe.js`, `js/partesDoChefe.js` e `js/efeitosDoChefe.js` foram apagados. O texto abaixo (12.1 a 12.4) é histórico.
 Cada chefe é uma **máquina de estados** (um estado por função, em `js/chefes.js`). **A IA é uma só para todos os chefes** (versão 0.20.1): o que muda de um chefe para o outro (números, modelo, ataques, pesos da escolha, poses e partes) fica na **ficha** do chefe (a do Capelobo em `js/chefes.js`, a da Mula em `js/chefeMula.js`). A IA é inspirada nos monstros grandes de jogos de caçada (sem copiar ataques nem monstros), em quatro ideias: **escolha do golpe pela posição**, **humores**, **partes do corpo** e **vida baixa**. Todos os números ficam em constantes no topo de `js/chefes.js`; a lógica dos humores fica em `js/humoresDoChefe.js` e a das partes em `js/partesDoChefe.js`.
 
 **Vida 2×** (versão 0.20.50, decisão do dono): todos os chefes (Capelobo, Mula e os gigantes) têm **o dobro de vida**. Na 0.20.50 também ficaram 1,5 vez maiores; **na 0.20.51 (decisão do dono) voltaram ao tamanho de antes** (`ESCALA_DOS_CHEFES` = 1, a vida continua 2×). O tamanho continua ajustável (`ESCALA_DOS_CHEFES` e `MULTIPLICADOR_DA_VIDA_DOS_CHEFES` em `js/chefes.js`). (`MULTIPLICADOR_DA_VIDA_DOS_CHEFES` em `js/chefes.js`): se a escala mudar, as distâncias e alcances dos ataques crescem junto (a IA enxerga o jogador "encolhido" para perto do chefe na mesma proporção), e a altura em que o golpe do jogador pega o chefe também.
@@ -1045,6 +1078,15 @@ Estados base:
 - Recargas: mordida 2 s, bote 5 s, cerco 9 s, tripla 6 s. Pausa de 0,9 s entre ataques.
 
 ## 13. Mapas
+### 13.2 Ilhas tropicais (versão 1.0.7, pedido do dono)
+- Pedido: "faça a ilha com um visual mais alegre, tons mais claros, faça a água como ela é feita em [um jogo de plataforma de ilha tropical] e faça coqueiros, grama e areia". A água é **inspirada** nesse estilo (mar brilhante, cheio de luz), sem copiar.
+- **Ilha** (`js/ilhas.js`): topo plano de **14 m de raio**; um **tapete de grama verde-clara** no meio (10,6 m, borda ondulada, manchas mais claras), **areia clarinha** em volta, que desce em **praia** para dentro do mar (a parte molhada um pouco mais escura) e continua embaixo d'água.
+- **Pedras claras**, cor de areia, de **topo achatado** (3 por ilha, de 1,7 a 2,6 m de altura): bloqueiam, o tatu quica nelas, e dá para escalar e ficar em cima (5.2.2).
+- **Coqueiros** (5 por ilha, ~4,4 m): tronco curvo de gomos, 7 folhas compridas caídas na ponta e 3 cocos. Ficam perto da praia, fora da entrada (sul) e da saída (norte). Bloqueiam e dá para escalar até a copa.
+- **Mar** (`js/aguaDaIlha.js`): um plano grande que acompanha o jogador, em faixas de desenho: **azul do fundo**, **turquesa** e, perto da areia, **verde-água bem claro**; **espuma branca** que vai e volta na beira e uma linha fina mais longe; por cima, **linhas de luz que dançam** (o sol refletido no fundo) e **brilhinhos** que piscam. A espuma acompanha a ilha que sobe e a que afunda (a água sabe onde cada uma corta o nível do mar).
+- **Cores claras** (`js/biomas.js`, BIOMA_TROPICAL): céu azul-claro que clareia até quase branco no horizonte, nuvens brancas, luz quente e forte. **Sempre de dia:** o ciclo de dia e noite (`js/cicloDoDia.js`) saiu.
+- A neblina começa mais longe (22 a 62 m) para o mar aberto e a próxima ilha aparecerem.
+
 - **Versão 1.0.6:** o sistema de mapas em grade (`gradeDoMapa.js`, `mapaDeGrade.js`, `malhaDaGrade.js`, `relevoNatural.js`, `decoracaoDoRelevo.js`) e o minimapa saíram. Só existe a **arena redonda com 4 pedras** (8.2). O texto abaixo é histórico.
 - **Versão 0.20.65 (decisão do dono): o Cerrado e a Caatinga saíram.** Os dois mapas grandes, as missões e a exploração deles, as árvores, mandacarus, moinhos, ruínas, pontos de coleta e o **editor de mapa** saíram do jogo. Ficaram só a **arena do Arcade** (8.2) e o **Labirinto** (8.3), com **um visual neutro de pedra e terra** (`js/biomas.js`): chão de terra seca rachada em placas, rocha cinza, céu de fumaça (o antigo céu do Cerrado), pouco capim e sem cipós. O texto abaixo sobre os mapas e biomas ficou como registro (e como ideia para mapas futuros).
 ### 13.0 Mapa de teste (removido na versão 0.20.40, decisão do dono; `js/mapaDeTeste.js` saiu)
@@ -1208,7 +1250,7 @@ A **grade continua sendo a base** (editor, colisão, andares). Muda só o 3D ger
   - **Não dá para escalar** a parede da cachoeira (decisão do dono); sobe-se pelas rampas do lado.
   - Nos mapas originais, a água no alto só cai em água (o programa que gera o mapa transforma em margem a água que daria num chão seco).
 
-#### 13.1.3.1 Ciclo de dia e noite (versão 0.20.10, decisão do dono)
+#### 13.1.3.1 Ciclo de dia e noite (versão 0.20.10, decisão do dono) — SAIU na versão 1.0.7 (sempre de dia)
 - Só nos **mapas de missão** (o HUB não muda). O ciclo é curto: **3 minutos de dia e 3 de noite**; a missão **começa de manhã**.
 - A troca é aos poucos (**~25 s** de entardecer no fim do dia e de amanhecer no fim da noite), com um **tom alaranjado** no meio da troca.
 - De noite: luz ambiente azulada e mais fraca, o sol vira uma **lua** azul-clara fraca, a neblina e o fundo ficam azul-escuros e a **água** escurece junto.
@@ -1265,6 +1307,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Mapas e biomas novos depois da saída do Cerrado e da Caatinga (versão 0.20.65).
 
 ## 15. Save (dados mínimos)
+- **Save versão 22** (versão 1.0.7): ganha o **`recorde`** (a maior pontuação, 0 nos saves antigos; ver 8.4).
 - **Save versão 21** (versão 1.0.3, decisão do dono: "Um save só"): os 3 tanques viram **um save só** (`{ versao: 21, personagem }`); fica o primeiro tanque que tinha personagem (o tanque 1, se tiver). Sem save, o jogo cria um sozinho ao abrir. Guarda: nome ("Filho"), tempo jogado, missões completas (a fase do Capelobo), tutoriais e a arma escondida.
 - **Save versão 20** (versão 1.0.2): apaga a `aparencia` (não há mais personalização). Hoje o save guarda: nome ("Filho"), tempo jogado, missões completas, tutoriais e a arma escondida.
 - **Save versão 19** (versão 1.0.1): apaga do save `inventario`, `efeitosDaProximaMissao` e `npcsLiberados` (e os nomes antigos `itens` e `mochila`). Hoje o save guarda: nome, aparência, tempo jogado, missões completas, tutoriais e a arma (o Espadão, usado por dentro no combo da seriema).

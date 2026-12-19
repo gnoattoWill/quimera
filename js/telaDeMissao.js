@@ -1,25 +1,27 @@
 // Tela da fase (desde a versão 1.0.3 é a única tela do jogo: sem HUB, tanques nem Quadro de
 // missões). Abre na tela de início: câmera perto do macaquinho, "QUIMERA" e "Toque para
 // começar". O toque afasta a câmera e já começa a contagem para a primeira onda.
-// Mapas (versão 0.20.65: os mapas grandes do Cerrado e da Caatinga saíram):
-// - 'arena' (mapaDaArena.js): as fases do Arcade (o Labirinto saiu na versão 0.20.67).
+// Mapa: 'arena' (mapaDaArena.js), o ARQUIPÉLAGO (versão 1.0.7, pedido do dono; o chefe saiu):
+// - 3 ondas de mobs em cada ilha; vencidas, a próxima ilha e uma passagem de areia sobem do mar;
+// - o jogador atravessa; chegando, a ilha antiga e a passagem afundam e começa a ilha seguinte,
+//   com ondas maiores e mobs mais apressados (arcade.js). Não tem fim.
+// Pontuação (versão 1.0.7, GDD 8.4): 100 pontos por mob derrotado ou capturado, vezes o
+// multiplicador do combo (acertos seguidos sem apanhar: x2 a cada 3, até x9). Apanhou, o combo zera.
+// Fim da partida: 3 estrelinhas na cabeça (versão 1.0.6) = desmaio, ou Voltar ao início (menu).
+// Volta à tela de início, na ilha 1; a pontuação vira recorde se passou o anterior (save.js).
+// Escalada (versão 1.0.7, escalada.js): andando contra uma pedra ou um coqueiro, o macaquinho sobe.
 // Sem itens nem coleta desde a versão 1.0.1 (decisão do dono): mob derrotado some na fumaça.
-// Fim da fase (GDD 8 e 9.4):
-// - chefe derrotado: a fase fica marcada como completa no save, contagem de 15 s e volta à
-//   tela de início; durante a contagem o jogador não leva dano;
-// - 3 estrelinhas na cabeça (3 golpes seguidos, versão 1.0.6): desmaio. O personagem cai, a tela escurece e volta a tela de início (a fase
-//   recomeça do zero), sem perder nada.
 //
-// Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
-// inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa, chefe (ou null), chefes e,
-// se quiser, reiniciar() (chamado toda vez que o jogador entra).
+// Cada mapa é um objeto com: cena, arena (chão para terreno.js), obstaculos, limite,
+// posicaoInicial, anguloInicial, inicioDaNeblina, fimDaNeblina, bonecos, armadilhas, mobsDoMapa,
+// avisos ({ aoLigar, aoChegarNaNova }), fazerProximaIlhaSubir(), lerFase(), reiniciar() e
+// atualizarCenario(posicao, segundos).
 // Gestos (GDD 5.2): na missão o jogador está sempre no modo de ataque.
 // - toque rápido = F (golpe fraco); segurar = S (golpe forte); a ordem faz os combos (armas.js);
 // - deslizar para cima = pular (no chão); para baixo = mergulho (no ar); no chão não faz nada
 //   (versão 0.20.21: a pistola e o canhão saíram e não há mais o que recarregar);
 // - arrastar = andar; pinça = zoom.
-// Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono). No lugar, o
-// contador do combo; e com um chefe perto a câmera mostra os dois juntos.
+// Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono).
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarArena } from './mapaDaArena.js';
@@ -32,10 +34,10 @@ import {
 import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { escurecerTela, clarearTela } from './telaPreta.js';
 import {
-  contarTempoJogado, obterSaveAtual, obterArmasEquipadas, marcarMissaoComoCompleta,
+  contarTempoJogado, obterArmasEquipadas, lerRecorde, registrarPontuacao,
 } from './save.js';
 import {
-  tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DO_FIM_DA_MISSAO, registrarAcaoDoTutorial, esconderPopupDeAcao,
+  tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DA_ILHA_NOVA, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca } from './efeitosDeParticulas.js';
@@ -44,8 +46,11 @@ import { tocarTapa, atualizarMacaco } from './sons.js';
 import { ARCADES } from './missoes.js';
 import {
   escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
-  TEMPO_PARADO_AO_APARECER, ATRASO_DO_ATAQUE_NO_ARCADE,
+  ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha,
 } from './arcade.js';
+import {
+  criarEstadoDaEscalada, estaEscalando, tentarComecarEscalada, atualizarEscalada, soltarEscalada, posarEscalando,
+} from './escalada.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
@@ -63,19 +68,21 @@ import { criarSangue } from './sangue.js';
 
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastroDaArma.js)
-// Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
 // Sem barra de vida, números de dano, barras dos inimigos, minimapa nem mapa desde a versão
 // 1.0.6 (decisão do dono): quem apanha mostra estrelinhas na cabeça (estrelinhas.js).
 const TAMANHO_DA_FUMACA_DO_MOB = 1.2; // mob morto some numa fumaça (versão 0.20.63)
 const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
-const DISTANCIA_PARA_ENQUADRAR_O_CHEFE = 16; // metros: começa a enquadrar
-const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o personagem (folga para não ficar trocando)
+// Pontuação (versão 1.0.7, GDD 8.4)
+const PONTOS_POR_MOB = 100;
+const ACERTOS_PARA_SUBIR_O_MULTIPLICADOR = 3;
+const MULTIPLICADOR_MAXIMO = 9;
+const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois da última onda vencida
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
 const CRIADORES_DOS_MAPAS = {
-  arena: criarArena, // arena redonda do Arcade (versão 0.20.60, mapaDaArena.js)
+  arena: criarArena, // o arquipélago (versão 1.0.7, mapaDaArena.js)
 };
 const TEMPO_DO_AVISO_DE_VITORIA = 3.5; // segundos
 // Mira automática (versão 0.20.26, decisão do dono): perto de um alvo, o personagem fica sempre
@@ -86,15 +93,14 @@ const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
 // Captura pelo toque (versão 0.20.70): o dedo precisa cair a até tantos pixels do meio do mob
 // Dano no jogador (versão 0.20.70, decisão do dono): ele pisca enquanto não pode levar outro golpe
 const PISCADAS_POR_SEGUNDO = 8;
-const DURACAO_DA_CONTAGEM_DO_FIM = 15; // segundos (GDD 8)
 // Desmaio: tempo do tombo, quando a tela começa a escurecer e quando volta à tela de início
 const DURACAO_DO_TOMBO = 0.6;
 const MOMENTO_DE_ESCURECER = 0.9;
 const MOMENTO_DE_RECOMECAR = 3.0;
 
 
-// aoRecomecar(): fim da fase (vitória, desmaio ou desistência): a tela entra de novo e volta à
-// tela de início, com a fase do zero.
+// aoRecomecar(): fim da partida (desmaio ou desistência): a tela entra de novo e volta à
+// tela de início, com a fase do zero (ilha 1).
 export function criarTelaDeMissao({ aoRecomecar }) {
   const camera = criarCamera();
   const detectarJogadorEscondido = criarDetectorDeJogadorEscondido();
@@ -104,32 +110,31 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   jogador.mostraContornoEscondido = true; // atrás de parede, ponte ou plataforma: contorno preto
   const mapasCriados = {};
   let mapa = null;
-  // Chefes que aparecem: o da missão de chefe; na exploração (versão 0.20.10), todos os do mapa
-  let chefesAtivos = [];
   let combate = criarEstadoDeCombate();
   let estaAtiva = false;
   // Tela de início (versão 1.0.3): câmera perto do macaquinho, esperando o toque
   let estaNaTelaDeInicio = false;
   const telaDeBloqueio = document.getElementById('telaDeBloqueio');
+  const recordeDoBloqueio = document.getElementById('recordeDoBloqueio');
+  const ultimaPontuacao = document.getElementById('ultimaPontuacao');
+  // Escalada (versão 1.0.7, escalada.js)
+  const escalada = criarEstadoDaEscalada();
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
   // Voltar ao início (desistir): a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
-  let chefeEnquadrado = null; // chefe que a câmera está mostrando junto com o personagem
   const avisoDeVitoria = document.getElementById('avisoDeVitoria');
-  // Quem apanha dos golpes: bonecos, mobs e chefes
+  // Quem apanha dos golpes: bonecos e mobs
   let alvosDosGolpes = [];
-  // Mira automática: mobs e chefes primeiro; sem nenhum perto, os bonecos
+  // Mira automática: mobs primeiro; sem nenhum perto, os bonecos
   let alvosPrincipaisDaMira = [];
   let alvosSecundariosDaMira = [];
   let tempoDoAvisoDeVitoria = 0;
   let estavaPiscando = false;
-  let tempoDaContagemDoFim = 0; // > 0: objetivo cumprido, contando para voltar
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
   const contagemDoFim = document.getElementById('contagemDoFim');
-  const botaoVoltarNoFimDaMissao = document.getElementById('botaoVoltarNoFimDaMissao');
   const botaoProximaOnda = document.getElementById('botaoProximaOnda');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
   const barraDoMenu = criarBarraDoMenu({
@@ -140,18 +145,27 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Partículas (efeitosDeParticulas.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela; no arcade, os das ondas aparecem nela
-  const sangue = criarSangue(); // jato de sangue quando o golpe acerta mob ou chefe (sangue.js)
+  const sangue = criarSangue(); // jato de sangue quando o golpe acerta um mob (sangue.js)
   const direcaoDoCorte = new Vector3();
   const pontaDaLamina = new Vector3();
 
   let missao = ARCADES[0]; // missão atual (ver missoes.js)
-  let progressoDaMissao = 0; // chefes derrotados (o arcade conta as ondas à parte)
-  // Arcade (versão 0.20.58, GDD 8.1): -1 antes da primeira onda; igual a ondas.length = o chefe
+  // Arquipélago (versão 1.0.7): número da ilha (1, 2, 3...) e a onda dela (-1 antes da primeira;
+  // igual a ONDAS_POR_ILHA = ilha vencida)
+  let numeroDaIlha = 1;
   let indiceDaOnda = -1;
-  let tempoAteAProximaOnda = -1; // > 0: contando para a próxima onda (ou o chefe)
+  let tempoAteAProximaOnda = -1; // > 0: contando para a próxima onda
+  let tempoParaAIlhaSubir = -1; // > 0: ilha vencida, contando para a próxima subir do mar
   let totalDaOnda = 0;
   let mortosNaOnda = 0;
-  let chefeDoArcade = null; // o chefe da fase, escondido até as ondas acabarem
+  // Pontuação (versão 1.0.7): pontos da partida e acertos seguidos sem apanhar (combo)
+  let pontuacao = 0;
+  let acertosSeguidos = 0;
+  let pontuacaoDaPartidaAnterior = -1; // -1: nenhuma partida ainda (desde que o jogo abriu)
+  let foiNovoRecorde = false;
+  const elementoDaPontuacao = document.getElementById('pontuacao');
+  const valorDaPontuacao = document.getElementById('valorDaPontuacao');
+  const multiplicadorDoCombo = document.getElementById('multiplicadorDoCombo');
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
   const capturadosNaOnda = new Set(); // mobs da onda atual que estão (ou estavam) na mão do jogador
   const lugarDoMobDaOnda = { x: 0, z: 0, y: 0 };
@@ -159,25 +173,24 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   let golpeDoQuadroAnterior = null;
   let estavaAndando = false;
 
-  // O que mobs e chefes precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
+  // O que os mobs precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
   const contextoDosInimigos = {
     posicaoDoJogador: jogador.modelo.position,
     limiteDoMapa: 0,
     obstaculos: [],
     mobsDoMapa: null,
-    chefeEstaLutando: false, // algum chefe está brigando com o jogador (mobs mais calmos)
-    inimigos: [], // mobs e chefes: o tatu jogado acerta estes (versão 0.20.69)
+    inimigos: [], // mobs: o tatu jogado acerta estes (versão 0.20.69)
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
-    // lancaLonge: golpe de chefe, que joga o personagem longe (combate.js)
-    // atordoa (versão 0.20.59): golpe forte de chefe, que deixa o jogador atordoado
+    // lancaLonge / atordoa: golpes fortes (eram dos chefes; ficam para mobs futuros, combate.js)
     ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false) {
-      // Desmaiado ou com o objetivo cumprido, não leva mais dano
-      if (tempoDesmaiado >= 0 || tempoDaContagemDoFim > 0) return;
-      // Um em cima do planalto e o outro embaixo: o ataque não alcança
+      if (tempoDesmaiado >= 0) return; // desmaiado não leva mais dano
+      // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
       if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa)) {
         tremerCamera(tremor);
+        zerarCombo(); // apanhou: o multiplicador volta a x1
+        soltarEscalada(escalada, jogador); // agarrado, cai
       }
     },
     tremerCamera,
@@ -187,12 +200,13 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     },
   };
 
-  // Liga os avisos do mapa recém-criado (golpes, mortes, chefes)
+  // Liga os avisos do mapa recém-criado (golpes, mortes, ilhas)
   function ligarMapaNovo(novoMapa) {
     for (const mob of novoMapa.mobsDoMapa.mobs) {
       mob.aoLevarGolpe = () => {
         tocarTapa();
         espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
+        contarAcerto();
       };
       // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça (sem carne desde a 1.0.1).
       // Bicho capturado (versão 0.20.70, mobPego.js): o derrotado pelo bicho vira o bicho novo;
@@ -200,12 +214,16 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mob.aoSerDerrotado = (mobDerrotado) => tempoDesmaiado < 0 && trocarMobCapturado(combate, jogador, mobDerrotado);
       mob.aoSerCapturado = (mobCapturado) => {
         registrarAcaoDoTutorial('capturar');
+        // Capturar também vale como acerto e como mob derrotado (pontos)
+        contarAcerto();
+        ganharPontosDoMob(mobCapturado);
         if (missao.tipo !== 'arcade' || !mobsDaOnda.has(mobCapturado)) return;
         capturadosNaOnda.add(mobCapturado);
         contarMobDaOnda(mobCapturado);
       };
       mob.aoSerSoltoPeloJogador = (mobSolto) => {
-        const temOndaLutando = missao.tipo === 'arcade' && tempoAteAProximaOnda < 0 && indiceDaOnda >= 0 && indiceDaOnda < missao.ondas.length;
+        mobSolto.jaDeuPontos = false; // voltou a ser inimigo: derrotado de novo, vale de novo
+        const temOndaLutando = missao.tipo === 'arcade' && tempoAteAProximaOnda < 0 && indiceDaOnda >= 0 && indiceDaOnda < ONDAS_POR_ILHA;
         if (!temOndaLutando || mobsDaOnda.has(mobSolto)) return;
         mobsDaOnda.add(mobSolto);
         // Era desta onda: volta a faltar. Veio de uma onda anterior: é um inimigo a mais nesta
@@ -216,22 +234,26 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mob.aoMorrer = () => {
         registrarAcaoDoTutorial('derrotarMob');
         nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
+        ganharPontosDoMob(mob); // o bicho usado até o fim já deu pontos quando foi capturado
         if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
       };
     }
-    // Chefes do mapa (Capelobo e Mula): sangue e aviso de vitória
-    for (const chefe of Object.values(novoMapa.chefes || {})) {
-      chefe.aoLevarGolpe = () => {
-        tocarTapa();
-        espirrarSangue(chefe, chefe.alturaDoNumero);
-      };
-      chefe.aoSerDerrotado = () => {
-        avisoDeVitoria.textContent = chefe.nome.toUpperCase() + (chefe.ehFeminino ? ' DERROTADA!' : ' DERROTADO!');
-        avisoDeVitoria.hidden = false;
-        tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
-        if (missao.tipo === 'chefe' || missao.tipo === 'arcade') avancarMissao(false);
-      };
-    }
+    // Ilhas (versão 1.0.7): a passagem terminou de subir; o jogador chegou na ilha nova
+    novoMapa.avisos.aoLigar = () => {
+      if (tempoDesmaiado >= 0) return;
+      mostrarAvisoGrande('SIGA A PASSAGEM!');
+      mostrarObjetivo();
+      esconderPopupDeAcao(); // o tutorial aberto dá lugar ao da ilha nova (volta depois)
+    };
+    novoMapa.avisos.aoChegarNaNova = () => {
+      if (tempoDesmaiado >= 0) return;
+      registrarAcaoDoTutorial('chegarNaIlhaNova');
+      numeroDaIlha += 1;
+      indiceDaOnda = -1;
+      tempoAteAProximaOnda = TEMPO_ANTES_DA_PRIMEIRA_ONDA;
+      mostrarAvisoGrande('ILHA ' + numeroDaIlha);
+      mostrarObjetivo();
+    };
     return novoMapa;
   }
 
@@ -240,7 +262,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     if (!mapasCriados[idDoMapa]) mapasCriados[idDoMapa] = ligarMapaNovo(CRIADORES_DOS_MAPAS[idDoMapa]());
     if (mapa) mapa.cena.remove(jogador.modelo);
     mapa = mapasCriados[idDoMapa];
-    definirTerreno(mapa.arena || null); // arena redonda com as pedras (versão 1.0.6)
+    definirTerreno(mapa.arena || null); // as ilhas, a passagem, as pedras e os coqueiros (versão 1.0.7)
     mapa.cena.add(jogador.modelo);
     mapa.cena.add(rastrosDaArma.grupo);
     limparRastrosDaArma(rastrosDaArma);
@@ -251,20 +273,17 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     contextoDosInimigos.limiteDoMapa = mapa.limite;
     contextoDosInimigos.obstaculos = mapa.obstaculos;
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
-    // Chefes: nenhum no começo. No arcade, o da fase entra depois da última onda
-    // (chamarChefeDoArcade); os outros ficam escondidos e parados.
-    const chefesDoMapa = mapa.chefes || {};
-    chefeDoArcade = missao.tipo === 'arcade' ? chefesDoMapa[missao.idDoChefe] || null : null;
-    chefesAtivos = [];
-    for (const chefe of Object.values(chefesDoMapa)) chefe.modelo.visible = false;
     alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs];
-    alvosDosGolpes.push(...chefesAtivos);
-    alvosPrincipaisDaMira = [...mapa.mobsDoMapa.mobs, ...chefesAtivos];
+    alvosPrincipaisDaMira = [...mapa.mobsDoMapa.mobs];
     alvosSecundariosDaMira = [...mapa.bonecos];
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
-      window.depuracaoDoMapa = { mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, lerProgresso: () => progressoDaMissao, lerChefes: () => chefesAtivos };
+      window.depuracaoDoMapa = {
+        mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, escalada,
+        lerPontuacao: () => ({ pontuacao, acertosSeguidos, multiplicador: medirMultiplicador() }),
+        lerIlha: () => ({ numeroDaIlha, indiceDaOnda, totalDaOnda, mortosNaOnda, fase: mapa.lerFase() }),
+      };
     }
   }
   // Partículas na cena do mapa atual (entrada na missão)
@@ -299,15 +318,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     confirmacaoDeVoltar.hidden = true;
   });
 
-  // Botão grande embaixo, que aparece com a missão cumprida: volta sem esperar a contagem
-  botaoVoltarNoFimDaMissao.addEventListener('click', () => {
-    if (!estaAtiva || tempoDaContagemDoFim <= 0) return;
-    registrarAcaoDoTutorial('voltarAoInicio');
-    aoRecomecar();
-  });
-
   // Arcade (versão 0.20.61, pedido do dono): pula o resto do intervalo e chama já a próxima onda
-  // (ou o chefe)
   botaoProximaOnda.addEventListener('click', () => {
     if (!estaAtiva || tempoAteAProximaOnda <= 0 || tempoDesmaiado >= 0) return;
     tempoAteAProximaOnda = -1;
@@ -315,39 +326,90 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   });
 
 
-  // Objetivo da missão (ex.: "Seriemas 1/3") no canto esquerdo: sempre na tela, meio transparente
-  // (versão 0.20.38); quando muda, acende um instante (animação do CSS). 
+  // Objetivo (ex.: "Ilha 2 · Onda 1/3: 0/4") no canto esquerdo: sempre na tela, meio transparente
+  // (versão 0.20.38); quando muda, acende um instante (animação do CSS).
   function mostrarObjetivo() {
     objetivoDaMissao.hidden = false;
-    const cumprida = progressoDaMissao >= missao.quantidade;
-    objetivoDaMissao.textContent = (cumprida ? '✓ ' : '') + escreverObjetivo();
-    objetivoDaMissao.classList.toggle('cumprida', cumprida);
+    const ilhaVencida = indiceDaOnda >= ONDAS_POR_ILHA;
+    objetivoDaMissao.textContent = (ilhaVencida ? '✓ ' : '') + escreverObjetivo();
+    objetivoDaMissao.classList.toggle('cumprida', ilhaVencida);
     objetivoDaMissao.classList.remove('mostrando');
     void objetivoDaMissao.offsetWidth; // reinicia a animação
     objetivoDaMissao.classList.add('mostrando');
   }
 
-  // Texto do objetivo: "Seriemas 1/3"; no arcade, "Onda 2/3: 1/4" e depois o nome do chefe
+  // Texto do objetivo: "Ilha 1 · Onda 2/3: 1/4"; vencida, "Ilha 1 · Siga a passagem!"
   function escreverObjetivo() {
-    if (missao.tipo !== 'arcade') return missao.nomeDoAlvo + ' ' + Math.min(progressoDaMissao, missao.quantidade) + '/' + missao.quantidade;
-    const quantidadeDeOndas = missao.ondas.length;
-    if (indiceDaOnda < 0) return 'Prepare-se!';
-    if (indiceDaOnda < quantidadeDeOndas) return 'Onda ' + (indiceDaOnda + 1) + '/' + quantidadeDeOndas + ': ' + mortosNaOnda + '/' + totalDaOnda;
-    return 'Chefe: ' + missao.nomeDoAlvo;
+    const ilha = 'Ilha ' + numeroDaIlha + ' · ';
+    if (indiceDaOnda < 0) return ilha + 'Prepare-se!';
+    if (indiceDaOnda < ONDAS_POR_ILHA) return ilha + 'Onda ' + (indiceDaOnda + 1) + '/' + ONDAS_POR_ILHA + ': ' + mortosNaOnda + '/' + totalDaOnda;
+    return ilha + (mapa?.lerFase() === 'ligadas' ? 'Siga a passagem!' : 'Vencida!');
   }
 
-  // ---------- Arcade (versão 0.20.58, GDD 8.1) ----------
+  // ---------- Pontuação (versão 1.0.7, GDD 8.4) ----------
 
-  // Aviso grande no meio da tela ("ONDA 2", "CHEFE!"), o mesmo da vitória
+  // Multiplicador do combo: x1, e +1 a cada 3 acertos seguidos sem apanhar (até x9)
+  function medirMultiplicador() {
+    return Math.min(MULTIPLICADOR_MAXIMO, 1 + Math.floor(acertosSeguidos / ACERTOS_PARA_SUBIR_O_MULTIPLICADOR));
+  }
+
+  // Um golpe acertou um mob (ou o tapa capturou): o combo cresce
+  function contarAcerto() {
+    if (tempoDesmaiado >= 0) return;
+    acertosSeguidos += 1;
+    mostrarPontuacao(false);
+  }
+
+  function zerarCombo() {
+    acertosSeguidos = 0;
+    mostrarPontuacao(false);
+  }
+
+  // Mob derrotado ou capturado: 100 vezes o multiplicador (cada mob vale uma vez só, até voltar
+  // a ser inimigo: ver aoSerSoltoPeloJogador)
+  function ganharPontosDoMob(mob) {
+    if (tempoDesmaiado >= 0 || mob.jaDeuPontos) return;
+    mob.jaDeuPontos = true;
+    pontuacao += PONTOS_POR_MOB * medirMultiplicador();
+    mostrarPontuacao(true);
+  }
+
+  // Pontos no alto da tela e o "x3" do combo ao lado (só aparece a partir de x2)
+  function mostrarPontuacao(subiu) {
+    valorDaPontuacao.textContent = String(pontuacao);
+    const multiplicador = medirMultiplicador();
+    multiplicadorDoCombo.hidden = multiplicador <= 1;
+    multiplicadorDoCombo.textContent = 'x' + multiplicador;
+    if (!subiu) return;
+    elementoDaPontuacao.classList.remove('subiu');
+    void elementoDaPontuacao.offsetWidth; // reinicia a animação
+    elementoDaPontuacao.classList.add('subiu');
+  }
+
+  // Tela de início: o recorde e, depois de uma partida, os pontos dela
+  function mostrarRecordeNoBloqueio() {
+    recordeDoBloqueio.textContent = 'Recorde: ' + lerRecorde();
+    ultimaPontuacao.hidden = pontuacaoDaPartidaAnterior < 0;
+    ultimaPontuacao.classList.toggle('novoRecorde', foiNovoRecorde);
+    ultimaPontuacao.textContent = foiNovoRecorde
+      ? 'Novo recorde! ' + pontuacaoDaPartidaAnterior
+      : 'Pontos: ' + pontuacaoDaPartidaAnterior;
+  }
+
+  // ---------- Ondas das ilhas (arcade desde a versão 0.20.58; ilhas desde a 1.0.7, GDD 8.1) ----------
+
+  // Aviso grande no meio da tela ("ONDA 2", "ILHA 3"), o mesmo da vitória
   function mostrarAvisoGrande(texto) {
     avisoDeVitoria.textContent = texto;
     avisoDeVitoria.hidden = false;
     tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
   }
 
-  // Começo da fase: nenhuma onda ainda; a primeira vem logo depois do toque na tela de início
+  // Começo da fase: ilha 1, nenhuma onda ainda; a primeira vem logo depois do toque na tela de início
   function prepararArcade() {
+    numeroDaIlha = 1;
     indiceDaOnda = -1;
+    tempoParaAIlhaSubir = -1;
     totalDaOnda = 0;
     mortosNaOnda = 0;
     mobsDaOnda.clear();
@@ -355,22 +417,22 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   }
 
   // Próxima onda: os mobs aparecem em volta do jogador, já correndo (ou voando) atrás dele.
-  // Depois da última onda, entra o chefe.
+  // A cada ilha as ondas são maiores e os mobs mais apressados (arcade.js).
   function comecarProximaOnda() {
     contagemDoFim.hidden = true;
     botaoProximaOnda.hidden = true;
     mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
     indiceDaOnda += 1;
-    if (indiceDaOnda >= missao.ondas.length) {
-      chamarChefeDoArcade();
-      return;
-    }
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, missao.ondas[indiceDaOnda]);
+    if (indiceDaOnda >= ONDAS_POR_ILHA) return;
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, medirTamanhoDaOnda(numeroDaIlha, indiceDaOnda));
     mobsDaOnda.clear();
     capturadosNaOnda.clear();
+    const tempoParado = medirTempoParadoDaIlha(numeroDaIlha);
+    const atrasoDoAtaque = medirAtrasoDoAtaqueDaIlha(numeroDaIlha);
     escolhidos.forEach((mob, indice) => {
-      acharLugarEmVolta(jogador.modelo.position, indice, escolhidos.length, mapa.limite, lugarDoMobDaOnda);
-      mapa.mobsDoMapa.chamarMob(mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y, TEMPO_PARADO_AO_APARECER, ATRASO_DO_ATAQUE_NO_ARCADE);
+      acharLugarEmVolta(jogador.modelo.position, indice, escolhidos.length, lugarDoMobDaOnda);
+      mob.jaDeuPontos = false;
+      mapa.mobsDoMapa.chamarMob(mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y, tempoParado, atrasoDoAtaque);
       nuvensDeFumaca.emitir(lugarDoMobDaOnda.x, lugarDoMobDaOnda.y, lugarDoMobDaOnda.z, 1.2);
       mobsDaOnda.add(mob);
     });
@@ -389,35 +451,34 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     mortosNaOnda += 1;
     mostrarObjetivo();
     if (mobsDaOnda.size > 0) return;
-    // Onda vencida (versão 0.20.60, decisão do dono): intervalo com contador
-    tempoAteAProximaOnda = TEMPO_ENTRE_AS_ONDAS;
-    const ehAUltima = indiceDaOnda + 1 >= missao.ondas.length;
-    mostrarAvisoGrande(ehAUltima ? 'ONDAS VENCIDAS!' : 'ONDA VENCIDA!');
+    if (indiceDaOnda + 1 < ONDAS_POR_ILHA) {
+      // Onda vencida (versão 0.20.60, decisão do dono): intervalo com contador
+      tempoAteAProximaOnda = TEMPO_ENTRE_AS_ONDAS;
+      mostrarAvisoGrande('ONDA VENCIDA!');
+      return;
+    }
+    // Ilha vencida (versão 1.0.7): logo depois, a próxima ilha sobe do mar
+    indiceDaOnda = ONDAS_POR_ILHA;
+    tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR;
+    mostrarAvisoGrande('ILHA ' + numeroDaIlha + ' VENCIDA!');
+    mostrarObjetivo();
   }
 
-  // Contador do intervalo ("Onda 2 em 7", "Chefe em 3"), no lugar da contagem do fim da missão
+  // Contador do intervalo ("Onda 2 em 4")
   function mostrarContagemDaOnda() {
-    const proxima = indiceDaOnda + 1;
-    const nome = proxima >= missao.ondas.length ? 'Chefe' : 'Onda ' + (proxima + 1);
-    contagemDoFim.innerHTML = nome + ' em <span>' + Math.ceil(tempoAteAProximaOnda) + '</span>';
+    contagemDoFim.innerHTML = 'Onda ' + (indiceDaOnda + 2) + ' em <span>' + Math.ceil(tempoAteAProximaOnda) + '</span>';
     contagemDoFim.hidden = false;
     botaoProximaOnda.hidden = false;
   }
 
-  // O chefe da fase aparece no lugar dele na arena e passa a contar como alvo (golpes e mira)
-  function chamarChefeDoArcade() {
-    mostrarObjetivo();
-    const chefe = chefeDoArcade;
-    if (!chefe || chefesAtivos.includes(chefe)) return;
-    chefe.modelo.visible = true;
-    nuvensDeFumaca.emitir(chefe.x, chefe.modelo.position.y, chefe.z, 3); // entra numa fumaça grande
-    chefesAtivos.push(chefe);
-    alvosDosGolpes.push(chefe);
-    alvosPrincipaisDaMira.push(chefe);
-    mostrarAvisoGrande('CHEFE: ' + chefe.nome.toUpperCase() + '!');
-  }
-
   function atualizarOndas(segundos) {
+    if (tempoParaAIlhaSubir > 0) {
+      tempoParaAIlhaSubir -= segundos;
+      if (tempoParaAIlhaSubir <= 0) {
+        tempoParaAIlhaSubir = -1;
+        mapa.fazerProximaIlhaSubir();
+      }
+    }
     if (tempoAteAProximaOnda < 0) return;
     tempoAteAProximaOnda -= segundos;
     if (tempoAteAProximaOnda > 0) {
@@ -456,7 +517,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   }
 
   // A cada quadro: mantém o alvo enquanto ele estiver a até 5 m; senão procura outro a até 3,5 m
-  // Um mob ou chefe chegando perto tira a mira de um boneco.
+  // Um mob chegando perto tira a mira de um boneco.
   function atualizarMiraAutomatica() {
     const alvoAtual = combate.alvoDaMira;
     const alvoAtualEhPrincipal = alvoAtual && alvosPrincipaisDaMira.includes(alvoAtual);
@@ -484,39 +545,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     golpeDoQuadroAnterior = golpe;
   }
 
-  // Mais um passo do objetivo. Ao completar: grava no save e começa a contagem.
-  // mostrarAviso: false quando já há outro aviso na tela (ex.: "CAPELOBO DERROTADO!")
-  function avancarMissao(mostrarAviso = true) {
-    if (tempoDesmaiado >= 0 || progressoDaMissao >= missao.quantidade) return;
-    progressoDaMissao += 1;
-    mostrarObjetivo();
-    if (progressoDaMissao < missao.quantidade) return;
-    marcarMissaoComoCompleta(missao.id);
-    if (mostrarAviso) {
-      avisoDeVitoria.textContent = 'MISSÃO CUMPRIDA!';
-      avisoDeVitoria.hidden = false;
-      tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
-    }
-    comecarContagemDoFim();
-  }
-
-  // Objetivo cumprido: 15 s e volta sozinho à tela de início
-  function comecarContagemDoFim() {
-    barraDoMenu.esconder(); // o botão Voltar ao início do fim fica embaixo, no lugar da alça
-    if (tempoDaContagemDoFim > 0 || tempoDesmaiado >= 0) return;
-    tempoDaContagemDoFim = DURACAO_DA_CONTAGEM_DO_FIM;
-    contagemDoFim.hidden = false;
-    botaoVoltarNoFimDaMissao.hidden = false;
-    // O tutorial aberto some (volta na próxima missão) e o do fim da missão aparece no lugar
-    if (!obterSaveAtual()?.tutoriais?.vistos.includes('fimDaMissao')) esconderPopupDeAcao();
-  }
-
-  function mostrarContagemDoFim() {
-    contagemDoFim.innerHTML = 'Voltando ao início em <span>' + Math.ceil(tempoDaContagemDoFim) + '</span>';
-  }
-
-  // Vida zerada: perde o controle e cai.
+  // 3 estrelinhas: perde o controle e cai.
   function comecarDesmaio() {
+    soltarEscalada(escalada, jogador);
     tempoDesmaiado = 0;
     contagemDoFim.hidden = true; // arcade: o contador do intervalo para
     botaoProximaOnda.hidden = true;
@@ -524,7 +555,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     combate.temToqueGuardado = false;
     combate.empurrao = null;
     combate.ataqueAereo = null;
-    chefeEnquadrado = null;
     combate.estaEmModoDeAtaque = false;
     pararPoseNoAr(jogador);
     jogador.modelo.visible = true;
@@ -547,10 +577,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   // Tutoriais da missão (save novo; tutoriais.js): desde a versão 0.20.36 (decisão do dono)
   // em ordem fixa (andar, combate, captura...), cada um logo depois do anterior.
-  // Versão 0.20.51: com o objetivo cumprido, só "Terminar uma missão"
+  // Versão 1.0.7: com a passagem pronta, só o da ilha nova
   function verificarTutoriaisDaMissao() {
     if (tempoDesmaiado >= 0) return;
-    if (tempoDaContagemDoFim > 0) tentarMostrarProximoTutorial(TUTORIAIS_DO_FIM_DA_MISSAO);
+    if (mapa.lerFase() === 'ligadas') tentarMostrarProximoTutorial(TUTORIAIS_DA_ILHA_NOVA);
     else tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO);
   }
 
@@ -583,26 +613,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     sangue.atualizar(segundos);
   }
 
-  // Chefe que a câmera deve enquadrar junto com o personagem: o ativo e de pé mais perto,
-  // até DISTANCIA_PARA_ENQUADRAR_O_CHEFE; o que já está enquadrado só sai a partir de
-  // DISTANCIA_PARA_SOLTAR_O_CHEFE (para a câmera não ficar indo e voltando na beirada).
-  function acharChefeParaEnquadrar() {
-    const posicao = jogador.modelo.position;
-    let maisPerto = null;
-    let menorDistancia = Infinity;
-    for (const chefe of chefesAtivos) {
-      if (!chefe.podeSerAcertado || !chefe.modelo.visible) continue;
-      const distancia = Math.hypot(chefe.x - posicao.x, chefe.z - posicao.z);
-      const limite = chefe === chefeEnquadrado ? DISTANCIA_PARA_SOLTAR_O_CHEFE : DISTANCIA_PARA_ENQUADRAR_O_CHEFE;
-      if (distancia <= limite && distancia < menorDistancia) {
-        maisPerto = chefe;
-        menorDistancia = distancia;
-      }
-    }
-    chefeEnquadrado = maisPerto;
-    return maisPerto;
-  }
-
   function prepararEfeitosDeImpacto() {
     // Acerto: só o tremor da câmera (as marcas de corte, furo, "POW!" e "BUM!" saíram na
     // versão 0.20.21, decisão do dono; a pausa de impacto o combate já liga sozinho)
@@ -620,6 +630,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     hud.hidden = true;
     barraDoMenu.esconder();
     telaDeBloqueio.hidden = false;
+    mostrarRecordeNoBloqueio();
     definirJoystickHabilitado(false);
     cancelarTapa(combate, jogador);
     // Vira de frente para a câmera (a câmera da fase fica do lado +z, atrás do início)
@@ -656,17 +667,20 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     camera,
     usaJoystick: true,
 
-    // Entra sempre na tela de início, com a fase do Capelobo do zero.
+    // Entra sempre na tela de início, com a fase do zero (ilha 1, pontuação 0).
     // parametros.desmaiou: a tela está preta, então a câmera pula direto para o rosto (sem viajar)
     entrar(parametros = {}) {
       estaAtiva = true;
       missao = ARCADES[0];
-      progressoDaMissao = 0;
+      pontuacao = 0;
+      acertosSeguidos = 0;
+      mostrarPontuacao(false);
+      escalada.solido = null;
       prepararMapa(missao.idDoMapa);
       prepararArcade();
       this.cena = mapa.cena;
       vestirJogador(jogador, obterArmasEquipadas());
-      // Arcade: a arena (mapaDaArena.js) já põe o início no meio, olhando para o norte
+      // A primeira ilha (mapaDaArena.js) põe o início perto do meio, olhando para o norte
       colocarJogadorNoInicio();
       combate = criarEstadoDeCombate();
       estrelinhasDoJogador.zerar();
@@ -678,10 +692,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       prepararEfeitosDeImpacto();
       avisoDeVitoria.hidden = true;
       tempoDoAvisoDeVitoria = 0;
-      tempoDaContagemDoFim = 0;
       tempoDesmaiado = -1;
       contagemDoFim.hidden = true;
-      botaoVoltarNoFimDaMissao.hidden = true;
       botaoProximaOnda.hidden = true;
       mostrarObjetivo();
       esconderPopupDeAcao();
@@ -691,7 +703,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     },
 
     sair() {
-      // Fim da fase (Voltar ao início, contagem do fim ou desmaio)
+      // Fim da partida (Voltar ao início ou desmaio): a pontuação pode virar recorde (save.js)
+      if (estaAtiva && !estaNaTelaDeInicio) {
+        pontuacaoDaPartidaAnterior = pontuacao;
+        foiNovoRecorde = registrarPontuacao(pontuacao);
+      }
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
@@ -702,7 +718,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       sangue.esconderTudo();
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
-      botaoVoltarNoFimDaMissao.hidden = true;
       botaoProximaOnda.hidden = true;
       hud.hidden = true;
       jogador.modelo.visible = true;
@@ -736,11 +751,23 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         cortarRecuperacaoParaAndar(combate, controle.estaAtivo);
         const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate);
         atualizarMiraAutomatica();
-        moverJogador(
-          jogador, controle, segundosDesdeUltimoQuadro,
-          mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira
-        );
+        // Escalada (versão 1.0.7): agarrado, o joystick sobe, dá a volta ou solta (escalada.js);
+        // andando contra uma pedra ou um coqueiro, agarra
+        if (estaEscalando(escalada)) {
+          if (combate.empurrao || combate.tempoAtordoado > 0) soltarEscalada(escalada, jogador);
+          else atualizarEscalada(escalada, jogador, controle, segundosDesdeUltimoQuadro);
+        }
+        if (!estaEscalando(escalada)) {
+          moverJogador(
+            jogador, controle, segundosDesdeUltimoQuadro,
+            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira
+          );
+          if (!combate.golpe && !combate.empurrao && !combate.esquiva && !combate.mobPego?.acao) {
+            tentarComecarEscalada(escalada, jogador, controle);
+          }
+        }
         animarNoAr(jogador, segundosDesdeUltimoQuadro, Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY)), combate);
+        posarEscalando(escalada, jogador.juntas);
         combate.inimigos = alvosPrincipaisDaMira; // para onde vai o ataque do mob pego (mobPego.js)
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Bicho capturado (versão 0.20.70): depois do golpe, para a seriema seguir a mão
@@ -751,12 +778,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       }
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
-      mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // ex.: teto da caverna some
-      // Brigando com o chefe, os mobs ficam mais calmos (mobs.js)
-      contextoDosInimigos.chefeEstaLutando = chefesAtivos.some((chefe) => chefe.estaLutando());
+      mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       contextoDosInimigos.inimigos = alvosPrincipaisDaMira; // o tatu jogado acerta estes
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
-      for (const chefe of chefesAtivos) chefe.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
 
       // Armadilhas: ferem quem estiver em cima quando os espinhos sobem 
       for (const armadilha of mapa.armadilhas) {
@@ -773,17 +797,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         if (tempoDoAvisoDeVitoria <= 0) avisoDeVitoria.hidden = true;
       }
 
-      // Contagem do fim: chegou a zero, volta à tela de início
-      if (tempoDaContagemDoFim > 0) {
-        tempoDaContagemDoFim -= segundosDoQuadro;
-        mostrarContagemDoFim();
-        if (tempoDaContagemDoFim <= 0) {
-          registrarAcaoDoTutorial('voltarAoInicio'); // voltou sozinho: o tutorial do fim conta como visto
-          aoRecomecar();
-          return;
-        }
-      }
-
       // 3 estrelinhas (versão 1.0.6): desmaio
       if (combate.vida <= 0 && tempoDesmaiado < 0) comecarDesmaio();
 
@@ -791,11 +804,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       // 0.20.69 não piscava)
       piscarAoLevarDano();
 
-      // Chefe perto: a câmera enquadra o jogador e o chefe juntos (decisão do dono). Sem
-      // chefe, enquadra o mob ou item da mira automática (versão 0.20.54, decisão do dono)
-      const chefe = acharChefeParaEnquadrar();
-      const alvo = chefe || combate.alvoDaMira;
-      if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, Boolean(chefe), segundosDoQuadro);
+      // A câmera enquadra o jogador e o mob da mira automática (versão 0.20.54, decisão do dono)
+      const alvo = combate.alvoDaMira;
+      if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, false, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)
       mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem));
@@ -814,7 +825,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         comecarFase();
         return;
       }
-      if (tempoDesmaiado >= 0) return;
+      if (tempoDesmaiado >= 0 || estaEscalando(escalada)) return; // agarrado: as mãos estão ocupadas
       if (combate.mobPego) {
         tentarAtacar(combate, jogador);
         return;
@@ -825,7 +836,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // Deslizar: esquiva para o lado do deslize (na tela: para cima = para longe da câmera, como o
     // joystick). Voltar ao início é só pela barra do menu (versão 0.20.35).
     aoDeslizar(direcaoX, direcaoY) {
-      if (estaNaTelaDeInicio || tempoDesmaiado >= 0) return;
+      if (estaNaTelaDeInicio || tempoDesmaiado >= 0 || estaEscalando(escalada)) return;
       if (tentarEsquivar(combate, jogador, direcaoX, direcaoY)) registrarAcaoDoTutorial('esquiva');
     },
 

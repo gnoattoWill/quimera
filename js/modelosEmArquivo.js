@@ -28,7 +28,8 @@ function limparNome(nome) {
 }
 
 // Modelos que o jogo procura na pasta modelos/ (o que não existir fica com o do código)
-const ARQUIVOS_DOS_MODELOS = { capelobo: './modelos/capelobo.glb' };
+// Vazio desde a versão 1.0.7 (o Capelobo saiu): o próximo modelo do Blender entra aqui, ex.: { tatu: './modelos/tatu.glb' }
+const ARQUIVOS_DOS_MODELOS = {};
 const TEMPO_MAXIMO_DE_CARREGAMENTO = 8000; // ms: rede lenta não trava a abertura do jogo
 const cenasCarregadas = {}; // id → cena do arquivo (molde; cada uso pega uma cópia)
 

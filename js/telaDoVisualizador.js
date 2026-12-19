@@ -9,7 +9,6 @@ import { contarTriangulos } from './geometriaFacetada.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
-import { criarModeloDoCapelobo, posarCapelobo, exportarCapelobo } from './capelobo.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
@@ -38,23 +37,9 @@ const MONSTROS = {
     nome: 'Tatu', criar: criarModeloDoTatu, posar: posarTatu, velocidadeDoPasso: 10, distancia: 0.9,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Enrolando', valores: { aviso: 1, enrolado: 0.5 } }, { nome: 'Bola', valores: { enrolado: 1 } }],
   },
-  capelobo: {
-    nome: 'Capelobo', criar: criarModeloDoCapelobo, posar: posarCapelobo, velocidadeDoPasso: 6, distancia: 2.1,
-    exportar: exportarCapelobo, // tem os botões Baixar .glb e Abrir .glb
-    poses: [
-      { nome: 'Normal', valores: {} },
-      { nome: 'Ergue', valores: { ergue: 1 } },
-      { nome: 'Crava', valores: { crava: 1 } },
-      { nome: 'Preso', valores: { crava: 1, tremida: 1 } },
-      { nome: 'Investida', valores: { investida: 1 } },
-      { nome: 'Língua', valores: { mira: 1, lingua: 0.5 } },
-      { nome: 'Puxa garra', valores: { puxaDireita: 1 } },
-      { nome: 'Patada', valores: { patadaDireita: 1, puxaEsquerda: 1 } },
-    ],
-  },
 };
 
-// tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'tatu', 'capelobo')
+// tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'tatu'; o Capelobo saiu na versão 1.0.7)
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);

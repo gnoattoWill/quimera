@@ -52,8 +52,10 @@
   <div id="circuloDoToque"></div>
   <div id="setaDoGesto"><div id="pontaDaSeta"></div></div>
 
-  <!-- HUD do combate (GDD 6): objetivo, aviso de vitória, menu e contagem (sem barra de vida desde a 1.0.6) -->
+  <!-- HUD do combate (GDD 6): pontuação, objetivo, aviso, menu e contagem (sem barra de vida desde a 1.0.6) -->
   <div id="hudDoCombate" hidden>
+    <!-- Pontuação e multiplicador do combo (versão 1.0.7): no alto, no meio -->
+    <div id="pontuacao"><span id="valorDaPontuacao">0</span><span id="multiplicadorDoCombo" hidden></span></div>
     <!-- Objetivo da missão (ex.: "Seriemas 1/3"): aparece quando muda e some esmaecendo -->
     <div id="objetivoDaMissao" hidden></div>
     <div id="avisoDeVitoria" hidden></div>
@@ -76,10 +78,8 @@
       </div>
       <button type="button" id="alcaDaBarraDoMenu" aria-label="Menu"><span></span></button>
     </div>
-    <!-- Fim da fase: contagem regressiva até voltar à tela de início -->
+    <!-- Intervalo entre as ondas: contagem até a próxima ("Onda 2 em 4") -->
     <div id="contagemDoFim" hidden></div>
-    <!-- Fim da fase: voltar à tela de início na hora, sem esperar a contagem -->
-    <button type="button" id="botaoVoltarNoFimDaMissao" hidden>Voltar ao início</button>
     <button type="button" id="botaoProximaOnda" hidden>Próxima onda ▶</button>
   </div>
   <!-- Tutorial de ação (versão 0.20.31): pop-up que não para o jogo e some depois de fazer a
@@ -99,6 +99,9 @@
   <div id="telaDeBloqueio" hidden>
     <!-- Título estilizado (versão 1.0.6): cada letra com uma cor, pulando em onda -->
     <div id="tituloDoBloqueio" aria-label="yoink!"><span>y</span><span>o</span><span>i</span><span>n</span><span>k</span><span>!</span></div>
+    <!-- Recorde (versão 1.0.7) e, depois de uma partida, os pontos dela -->
+    <div id="recordeDoBloqueio"></div>
+    <div id="ultimaPontuacao" hidden></div>
     <div id="dicaDoBloqueio">Toque para começar</div>
   </div>
 

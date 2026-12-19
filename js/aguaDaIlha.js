@@ -1,41 +1,50 @@
-// Mar em volta da ilha da arena (versão 1.0.4, decisão do dono; GDD 8.2). Só cenário: a beira da
-// ilha continua segurando todo mundo (ninguém cai nem nada).
-// Um anel achatado em volta da ilha, com um shader pequeno em faixas de desenho (toon):
-// espuma branca batendo na praia, água rasa turquesa e o mar fundo azul, com linhas de espuma
-// que andam devagar. O anel tem muitas voltas para a curvatura do mundo (curvatura.js) dobrá-lo
-// junto com o chão.
+// Mar tropical brilhante em volta das ilhas (versão 1.0.7, pedido do dono; GDD 8.2). Só cenário:
+// ninguém entra na água (a beira das ilhas e da passagem segura todo mundo, terreno.js).
+// Um plano grande que acompanha o jogador, com um shader pequeno em faixas de desenho (toon):
+// - perto da areia: espuma branca que vai e volta, e água rasa verde-água bem clara;
+// - mais longe: turquesa e depois o azul do fundo;
+// - por cima de tudo: linhas de luz que dançam (como o sol refletido no fundo) e brilhinhos
+//   que piscam.
+// A costa vem de fora (o arquipélago diz onde cada ilha e a passagem cortam a água), então a
+// espuma acompanha a ilha que sobe e a que afunda.
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
+import { NIVEL_DO_MAR } from './ilhas.js';
 
 // ===== Valores para ajustar testando =====
-const ALTURA_DA_AGUA = -0.7; // metros (o chão da ilha fica no 0)
-const RAIO_DE_DENTRO = 11.5; // metros: começa embaixo da beira (o penhasco esconde a costura)
-const RAIO_DE_FORA = 90;
-const VOLTAS_DO_ANEL = 40; // divisões do raio (para a curvatura dobrar a água)
-const PEDACOS_DA_VOLTA = 72;
-const RAIO_DA_PRAIA = 14.2; // metros: onde a espuma bate (a ilha tem 14 m)
-const COR_DA_ESPUMA = new THREE.Color(0xf4fbff);
-const COR_DO_RASO = new THREE.Color(0x3fd0c9);
-const COR_DO_FUNDO = new THREE.Color(0x1b6fae);
-const COR_DO_MAR_LONGE = new THREE.Color(0x174f8c);
-const CLARIDADE_DE_NOITE = 0.35; // a água não recebe luz: escurece por conta própria
+const TAMANHO_DO_PLANO = 170; // metros de lado
+const DIVISOES_DO_PLANO = 64; // para a curvatura do mundo dobrar a água
+const COR_DA_ESPUMA = new THREE.Color(0xffffff);
+const COR_DO_RASO = new THREE.Color(0x8ff0e4);
+const COR_DO_MEIO = new THREE.Color(0x2fc8ea);
+const COR_DO_FUNDO = new THREE.Color(0x1f93e3);
+const COR_DA_LUZ = new THREE.Color(0xd8fbff); // linhas de luz e brilhinhos
 // ========================================
 
-// Cria a água e devolve { malha, atualizar(segundos, noite) } (noite: 0 = dia, 1 = noite)
+const TAMANHO_DE_UMA_DIVISAO = TAMANHO_DO_PLANO / DIVISOES_DO_PLANO;
+
+// Cria a água. Devolve { malha, atualizar(segundos, posicaoDoJogador), definirCosta(...) }.
 export function criarAguaDaIlha() {
-  const geometria = new THREE.RingGeometry(RAIO_DE_DENTRO, RAIO_DE_FORA, PEDACOS_DA_VOLTA, VOLTAS_DO_ANEL);
-  geometria.rotateX(-Math.PI / 2); // deitada no chão
-  const uniformeDoTempo = { value: 0 };
-  const uniformeDaClaridade = { value: 1 };
+  const geometria = new THREE.PlaneGeometry(TAMANHO_DO_PLANO, TAMANHO_DO_PLANO, DIVISOES_DO_PLANO, DIVISOES_DO_PLANO);
+  geometria.rotateX(-Math.PI / 2); // deitada
+  const uniformes = {
+    tempoDaAgua: { value: 0 },
+    // Ilhas: (x, z, raio da costa, raio do raso). Costa 0 = embaixo d'água (só o raso aparece).
+    ilhaA: { value: new THREE.Vector4(0, 0, 0, 0) },
+    ilhaB: { value: new THREE.Vector4(0, 0, 0, 0) },
+    // Passagem: o segmento do meio (ax, az, bx, bz) e (meia largura da costa, meia largura do raso)
+    pontasDaPassagem: { value: new THREE.Vector4(0, 0, 0, 0) },
+    larguraDaPassagem: { value: new THREE.Vector2(0, 0) },
+    corDaEspuma: { value: COR_DA_ESPUMA },
+    corDoRaso: { value: COR_DO_RASO },
+    corDoMeio: { value: COR_DO_MEIO },
+    corDoFundo: { value: COR_DO_FUNDO },
+    corDaLuz: { value: COR_DA_LUZ },
+  };
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
   material.onBeforeCompile = (shader) => {
     curvarShader(shader);
-    shader.uniforms.tempoDaAgua = uniformeDoTempo;
-    shader.uniforms.claridadeDaAgua = uniformeDaClaridade;
-    shader.uniforms.corDaEspuma = { value: COR_DA_ESPUMA };
-    shader.uniforms.corDoRaso = { value: COR_DO_RASO };
-    shader.uniforms.corDoFundo = { value: COR_DO_FUNDO };
-    shader.uniforms.corDoMarLonge = { value: COR_DO_MAR_LONGE };
+    Object.assign(shader.uniforms, uniformes);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 pontoDaAgua;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\npontoDaAgua = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;');
@@ -45,39 +54,86 @@ export function criarAguaDaIlha() {
         `#include <common>
         varying vec2 pontoDaAgua;
         uniform float tempoDaAgua;
-        uniform float claridadeDaAgua;
+        uniform vec4 ilhaA;
+        uniform vec4 ilhaB;
+        uniform vec4 pontasDaPassagem;
+        uniform vec2 larguraDaPassagem;
         uniform vec3 corDaEspuma;
         uniform vec3 corDoRaso;
+        uniform vec3 corDoMeio;
         uniform vec3 corDoFundo;
-        uniform vec3 corDoMarLonge;`
+        uniform vec3 corDaLuz;
+        // Distância até a costa de uma ilha (negativa = em cima da areia). x: costa, y: raso
+        vec2 medirIlha( vec4 ilha ) {
+          float distancia = length( pontoDaAgua - ilha.xy );
+          return vec2( ilha.z > 0.0 ? distancia - ilha.z : 1000.0, ilha.w > 0.0 ? distancia - ilha.w : 1000.0 );
+        }
+        vec2 medirPassagem() {
+          vec2 a = pontasDaPassagem.xy;
+          vec2 caminho = pontasDaPassagem.zw - a;
+          float comprimento = max( dot( caminho, caminho ), 0.0001 );
+          float fracao = clamp( dot( pontoDaAgua - a, caminho ) / comprimento, 0.0, 1.0 );
+          float distancia = length( pontoDaAgua - a - caminho * fracao );
+          return vec2( larguraDaPassagem.x > 0.0 ? distancia - larguraDaPassagem.x : 1000.0, larguraDaPassagem.y > 0.0 ? distancia - larguraDaPassagem.y : 1000.0 );
+        }
+        float sortear( vec2 celula ) { return fract( sin( dot( celula, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        float distanciaDaIlha = length( pontoDaAgua );
-        float angulo = atan( pontoDaAgua.y, pontoDaAgua.x );
-        // A espuma da praia vai e volta (e ondula um pouco em volta da ilha)
-        float bordaDaEspuma = ${RAIO_DA_PRAIA.toFixed(2)} + 0.45 + 0.3 * sin( tempoDaAgua * 1.6 ) + 0.15 * sin( angulo * 7.0 + tempoDaAgua );
-        vec3 cor = corDoMarLonge;
-        if ( distanciaDaIlha < 34.0 ) cor = corDoFundo;
-        if ( distanciaDaIlha < 18.0 + 0.4 * sin( angulo * 5.0 ) ) cor = corDoRaso;
-        // Linhas de espuma que saem da ilha devagar
-        float onda = fract( ( distanciaDaIlha - tempoDaAgua * 0.8 ) / 3.2 + 0.08 * sin( angulo * 9.0 ) );
-        if ( distanciaDaIlha < 26.0 && onda < 0.07 ) cor = mix( cor, corDaEspuma, 0.75 );
-        if ( distanciaDaIlha < bordaDaEspuma ) cor = corDaEspuma;
-        diffuseColor.rgb = cor * claridadeDaAgua;`
+        vec2 medidaA = medirIlha( ilhaA );
+        vec2 medidaB = medirIlha( ilhaB );
+        vec2 medidaDaPassagem = medirPassagem();
+        float costa = min( min( medidaA.x, medidaB.x ), medidaDaPassagem.x );
+        float raso = min( min( medidaA.y, medidaB.y ), medidaDaPassagem.y );
+        float t = tempoDaAgua;
+        // Faixas: fundo, meio e raso (a borda delas ondula de leve)
+        float ondulacao = 0.35 * sin( pontoDaAgua.x * 0.45 + t * 0.7 ) + 0.35 * sin( pontoDaAgua.y * 0.5 - t * 0.6 );
+        float perto = min( costa, raso + 1.5 ) + ondulacao;
+        vec3 cor = corDoFundo;
+        if ( perto < 9.0 ) cor = corDoMeio;
+        if ( perto < 3.2 ) cor = corDoRaso;
+        // Linhas de luz que dançam (duas ondas cruzadas; onde as duas quase zeram, acende)
+        vec2 p = pontoDaAgua * 0.42;
+        float onda1 = sin( p.x * 1.7 + sin( p.y * 1.3 + t * 0.9 ) * 1.6 + t * 0.5 );
+        float onda2 = sin( p.y * 1.9 + sin( p.x * 1.1 - t * 0.8 ) * 1.7 - t * 0.4 );
+        float rede = min( abs( onda1 ), abs( onda2 ) );
+        if ( rede < ( perto < 3.2 ? 0.1 : 0.06 ) ) cor = mix( cor, corDaLuz, perto < 3.2 ? 0.55 : 0.4 );
+        // Brilhinhos que piscam (um sorteio por quadradinho de 1,6 m)
+        vec2 celula = floor( pontoDaAgua / 1.6 );
+        vec2 dentro = fract( pontoDaAgua / 1.6 ) - 0.5;
+        float sorte = sortear( celula );
+        float piscada = sin( t * ( 2.0 + sorte * 3.0 ) + sorte * 40.0 );
+        if ( sorte > 0.82 && piscada > 0.85 && abs( dentro.x ) + abs( dentro.y ) < 0.09 + 0.06 * piscada ) cor = corDaLuz;
+        // Espuma na areia: uma faixa grossa que vai e volta e uma fina mais afastada
+        float vaiEVolta = 0.25 + 0.25 * sin( t * 1.5 );
+        if ( costa < 0.35 + vaiEVolta ) cor = corDaEspuma;
+        float faixaFina = costa - ( 1.1 + 0.4 * sin( t * 1.5 - 1.2 ) );
+        if ( faixaFina > 0.0 && faixaFina < 0.22 && sin( atan( pontoDaAgua.y, pontoDaAgua.x ) * 23.0 + pontoDaAgua.x ) > -0.4 ) cor = mix( cor, corDaEspuma, 0.85 );
+        diffuseColor.rgb = cor;`
       );
   };
-  material.customProgramCacheKey = () => 'aguaDaIlha';
+  material.customProgramCacheKey = () => 'aguaTropical';
   const malha = new THREE.Mesh(geometria, material);
-  malha.position.y = ALTURA_DA_AGUA;
+  malha.position.y = NIVEL_DO_MAR;
   malha.name = 'aguaDaIlha';
   malha.frustumCulled = false; // a curvatura mexe nos vértices: a caixa original não vale
+
   return {
     malha,
-    atualizar(segundos, noite) {
-      uniformeDoTempo.value = (uniformeDoTempo.value + segundos) % 1000;
-      uniformeDaClaridade.value = 1 + (CLARIDADE_DE_NOITE - 1) * noite;
+    // A água anda com o jogador, mas em passos de uma divisão (a curvatura não "treme")
+    atualizar(segundos, posicaoDoJogador) {
+      uniformes.tempoDaAgua.value = (uniformes.tempoDaAgua.value + segundos) % 1000;
+      malha.position.x = Math.round(posicaoDoJogador.x / TAMANHO_DE_UMA_DIVISAO) * TAMANHO_DE_UMA_DIVISAO;
+      malha.position.z = Math.round(posicaoDoJogador.z / TAMANHO_DE_UMA_DIVISAO) * TAMANHO_DE_UMA_DIVISAO;
+    },
+    // Costa de cada ilha (índice 0 ou 1) e da passagem (raios em metros; 0 = sem costa)
+    definirCostaDaIlha(indice, x, z, raioDaCosta, raioDoRaso) {
+      (indice === 0 ? uniformes.ilhaA : uniformes.ilhaB).value.set(x, z, raioDaCosta, raioDoRaso);
+    },
+    definirCostaDaPassagem(ax, az, bx, bz, larguraDaCosta, larguraDoRaso) {
+      uniformes.pontasDaPassagem.value.set(ax, az, bx, bz);
+      uniformes.larguraDaPassagem.value.set(larguraDaCosta, larguraDoRaso);
     },
   };
 }

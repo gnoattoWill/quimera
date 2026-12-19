@@ -327,26 +327,37 @@ html, body {
   text-shadow: 2px 2px 0 #140a04;
 }
 
-/* Fim da missão: botão grande embaixo, no meio, perto do polegar */
-#botaoVoltarNoFimDaMissao {
+/* Pontuação (versão 1.0.7): número grande no alto, no meio; o multiplicador do combo ao lado */
+#pontuacao {
   position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 40px);
-  left: 50%;
-  transform: translateX(-50%);
-  min-width: 200px;
-  min-height: 56px;
-  padding: 0 20px;
-  pointer-events: auto;
-  font: bold 18px sans-serif;
-  color: #140a04;
-  background: #e07a2e;
-  border: 3px solid #140a04;
-  border-radius: 0;
-  box-shadow: 3px 3px 0 #140a04;
+  top: calc(env(safe-area-inset-top) + 6px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 900 28px sans-serif;
+  color: #fff4d6;
+  -webkit-text-stroke: 1px #140a04;
+  text-shadow: 2px 2px 0 #140a04;
 }
 
-#botaoVoltarNoFimDaMissao[hidden] {
+#pontuacao.subiu #valorDaPontuacao {
+  display: inline-block;
+  animation: pularPontuacao 0.25s ease-out;
+}
+
+#multiplicadorDoCombo {
+  margin-left: 8px;
+  font-size: 22px;
+  color: #ffd23a;
+}
+
+#multiplicadorDoCombo[hidden] {
   display: none;
+}
+
+@keyframes pularPontuacao {
+  0% { transform: scale(1.3); }
+  100% { transform: none; }
 }
 
 /* Arcade (versão 0.20.61): no intervalo entre as ondas, chama a próxima sem esperar o contador.
@@ -530,6 +541,31 @@ html, body {
 @keyframes balancoDoTitulo {
   0%, 100% { transform: rotate(-6deg); }
   50% { transform: rotate(-2deg) scale(1.04); }
+}
+
+/* Recorde e pontos da última partida (versão 1.0.7), embaixo do título */
+#recordeDoBloqueio,
+#ultimaPontuacao {
+  margin-top: 26px;
+  font: 900 22px sans-serif;
+  color: #fff4d6;
+  -webkit-text-stroke: 1px #140a04;
+  text-shadow: 2px 2px 0 #140a04;
+}
+
+#ultimaPontuacao {
+  margin-top: 8px;
+  font-size: 20px;
+}
+
+#ultimaPontuacao.novoRecorde {
+  color: #ffd23a;
+  font-size: 26px;
+  animation: puloDaLetra 1.4s ease-in-out infinite;
+}
+
+#ultimaPontuacao[hidden] {
+  display: none;
 }
 
 #dicaDoBloqueio {

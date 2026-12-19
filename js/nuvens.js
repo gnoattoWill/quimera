@@ -7,8 +7,8 @@
 //   direção da tela, para onde quer que a câmera esteja virada.
 // - Sem neblina e sem gravar profundidade: morros e árvores na frente tapam a nuvem; a nuvem não
 //   tapa nada.
-// - O ciclo do dia (cicloDoDia.js) pinta as nuvens: laranja no entardecer, azul-escuras de noite.
-// Uso: criarNuvens(nomeDoCeu) → { malhas, reiniciar(), atualizar(segundos), definirHorario(noite, porDoSol) }.
+// - Nas ilhas tropicais (versão 1.0.7) são brancas; sempre de dia (o ciclo do dia saiu).
+// Uso: criarNuvens(nomeDoCeu) → { malhas, reiniciar(), atualizar(segundos) }.
 import * as THREE from 'three';
 import { criarTexturaDoSvg, criarSorteio } from './texturasDoRelevo.js';
 
@@ -29,9 +29,7 @@ const PARTE_QUE_APARECE = 0.18; // a nuvem aparece aos poucos no começo do cami
 const PARTE_QUE_SOME = 0.2; // ...e some aos poucos no fim
 const OPACIDADE_MAXIMA = 0.92;
 // Cor das nuvens de dia em cada bioma (multiplica o desenho branco)
-const COR_DE_DIA_DAS_NUVENS = { neutro: 0xc8a090 };
-const COR_DAS_NUVENS_DE_NOITE = 0x34406a;
-const COR_DAS_NUVENS_NO_POR_DO_SOL = 0xffa27a;
+const COR_DE_DIA_DAS_NUVENS = { neutro: 0xc8a090, tropical: 0xffffff }; // tropical: brancas (versão 1.0.7)
 // =========================================
 
 const VARIACOES_DO_DESENHO = 3;
@@ -76,16 +74,13 @@ export function criarNuvens(nomeDoCeu) {
   prepararTexturas();
   const sorteio = Math.random;
   const corDeDia = new THREE.Color(COR_DE_DIA_DAS_NUVENS[nomeDoCeu] ?? 0xffffff);
-  const corDeNoite = new THREE.Color(COR_DAS_NUVENS_DE_NOITE);
-  const corDoPorDoSol = new THREE.Color(COR_DAS_NUVENS_NO_POR_DO_SOL);
-  const corAgora = corDeDia.clone();
   const tangenteDeLonge = Math.tan(THREE.MathUtils.degToRad(ANGULO_DE_LONGE));
   const tangenteDePerto = Math.tan(THREE.MathUtils.degToRad(ANGULO_DE_PERTO));
 
   const nuvens = [];
   for (let i = 0; i < QUANTIDADE_DE_NUVENS; i++) {
     const material = new THREE.MeshBasicMaterial({
-      map: texturasDasNuvens[i % VARIACOES_DO_DESENHO], color: corAgora, transparent: true, opacity: 0,
+      map: texturasDasNuvens[i % VARIACOES_DO_DESENHO], color: corDeDia, transparent: true, opacity: 0,
       fog: false, depthWrite: false,
     });
     const malha = new THREE.Mesh(GEOMETRIA_DA_NUVEM, material);
@@ -141,11 +136,6 @@ export function criarNuvens(nomeDoCeu) {
         if (nuvem.distancia <= DISTANCIA_DE_PERTO) sortearNuvem(nuvem, 0);
         atualizarOpacidade(nuvem);
       }
-    },
-    // noite: 0 = dia, 1 = noite; porDoSol: força do laranja (no meio da troca)
-    definirHorario(noite, porDoSol) {
-      corAgora.copy(corDeDia).lerp(corDeNoite, noite).lerp(corDoPorDoSol, porDoSol);
-      for (const nuvem of nuvens) nuvem.malha.material.color.copy(corAgora);
     },
   };
 }

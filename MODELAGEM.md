@@ -40,6 +40,8 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - Corpos com formas irregulares (barriga redonda facetada, costas encurvadas), nunca esferas perfeitas.
 - **Peixe de bolhas** (versão 1.0.4; **saiu na versão 1.0.5**, ficou como registro): corpo de anéis de 8 lados, alto e achatado dos lados (o ponto mais largo no meio da altura, onde o olho e as manchas encostam); nadadeiras, rabo em forquilha, olho e guelras em polígonos-folha; juntas `corpo`, `rabo`, `boca`, `papo`, `nadadeiraDireita/Esquerda`. ~317 triângulos.
 
+- **Ilhas tropicais** (versão 1.0.7, `js/ilhas.js`): areia e praia giradas de um perfil (como num torno), grama em anéis com a borda ondulada e manchas de cor por vértice; **pedras** de 7 lados com o topo achatado; **coqueiro** com tronco de anéis de 6 lados entortando para o lado (gomos alternando a grossura), **7 folhas-polígono** compridas que caem na ponta e 3 cocos de 6 lados. Todas as peças com contorno preto e toon de 2 tons; as 2 ilhas usam as mesmas geometrias e materiais. A passagem de areia é uma faixa com a praia dos lados, dividida a cada 1,5 m para a curvatura do mundo dobrar.
+
 ## 6. Cor, traço e textura: anime de traço grosso
 > Estilo de desenho animado ocidental-anime: **traços pretos grossos e dinâmicos**, cores chapadas e fortes, expressões exageradas. Só o estilo; nunca copie personagens.
 

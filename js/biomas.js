@@ -1,34 +1,33 @@
 // Bioma (GDD 13.1): a "ficha" com o visual do mapa (céu, cores do chão, luzes).
-// Versão 0.20.65 (decisão do dono): o Cerrado e a Caatinga saíram. Sobrou um visual neutro, de
-// pedra e terra, sem árvores nem decoração, usado pela arena.
+// Versão 0.20.65 (decisão do dono): o Cerrado e a Caatinga saíram e sobrou um visual neutro, de
+// pedra e terra. Versão 1.0.7 (pedido do dono: "a ilha com um visual mais alegre, tons mais
+// claros"): o neutro virou o TROPICAL: céu azul-claro, grama verde-clara, areia clarinha,
+// pedras cor de areia e coqueiros. Sempre de dia (o ciclo de dia e noite saiu).
 //
 // Campos:
-// - ceu: qual céu de ceu.js; corDaNeblina: a cor do horizonte (o chão longe some nela);
+// - ceu: qual céu de ceu.js (e das nuvens, nuvens.js); corDaNeblina: a cor do horizonte (o
+//   longe some nela);
 // - corDaLuzAmbiente / corDoSol: as luzes da cena;
-// - paletaDoRelevo: cores do chão, e da rocha (relevoNatural.js); o que faltar
-//   fica com as cores padrão;
-// - texturaDoChao: 'rachado' (terra seca partida em placas, texturasDoRelevo.js);
-// - detalhesDoBioma: multiplica os detalhes automáticos do relevo (1 = normal).
-export const BIOMA_NEUTRO = {
-  id: 'neutro',
-  nome: 'Pedra e terra',
-  ceu: 'neutro',
-  corDaNeblina: 0x7c6454,
-  corDaLuzAmbiente: 0x84766a,
-  corDoSol: 0xffdcb8,
-  paletaDoRelevo: {
-    grama: 0x8a7656, // terra batida no lugar da grama
-    capimSeco: 0xa08a64,
-    terra: 0x76563c,
-    areia: 0xa8946e,
-    trilha: 0x947858,
-    rocha: 0x8c8478, // pedra cinza
-    rochaEscura: 0x5a544c,
+// - paleta: cores das peças das ilhas (mapaDaArena.js e ilhas.js).
+export const BIOMA_TROPICAL = {
+  id: 'tropical',
+  nome: 'Ilhas tropicais',
+  ceu: 'tropical',
+  corDaNeblina: 0xc6ecff,
+  corDaLuzAmbiente: 0xfff4ea,
+  corDoSol: 0xfff2d6,
+  paleta: {
+    grama: 0x7fd65a,
+    gramaClara: 0xa6e86e,
+    areia: 0xf6deaa,
+    areiaMolhada: 0xe2bf85,
+    rocha: 0xd8cbb4, // pedra clara, cor de areia
+    troncoDoCoqueiro: 0xc69a62,
+    folhaDoCoqueiro: 0x5fd456,
+    coco: 0x8a5a30,
   },
-  texturaDoChao: 'rachado',
-  detalhesDoBioma: { capim: 0.25, cipos: 0 },
 };
 
 export function obterBioma() {
-  return BIOMA_NEUTRO;
+  return BIOMA_TROPICAL;
 }

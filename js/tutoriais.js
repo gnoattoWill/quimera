@@ -24,13 +24,15 @@ export const TUTORIAIS = [
     id: 'comecoDaMissao', titulo: 'Começar a fase',
     linhas: [
       'Na tela de início, toque em qualquer lugar: a câmera se afasta e a contagem da primeira onda começa.',
-      'O objetivo fica à esquerda, embaixo da barra de vida (ex.: "Onda 1/3: 0/2").',
-      'Vença as ondas e depois o chefe.',
+      'O objetivo fica à esquerda (ex.: "Ilha 1 · Onda 1/3: 0/3"). A pontuação fica em cima, no meio.',
+      'Vença as 3 ondas da ilha: uma ilha nova e uma passagem de areia sobem do mar.',
+      'Cada inimigo vale 100 pontos. Acertos seguidos sem apanhar aumentam o multiplicador (x2, x3...).',
+      'Desmaiou? Volta para a ilha 1. A maior pontuação fica guardada como recorde.',
       'Para desistir no meio: barrinha do menu embaixo, Voltar ao início.',
     ],
     passos: [
-      { acao: 'lerObjetivo', texto: 'Seu objetivo fica à esquerda, embaixo da vida', segundos: 4 },
-      { acao: 'lerComoTerminar', texto: 'Vença as ondas e o chefe', segundos: 4 },
+      { acao: 'lerObjetivo', texto: 'Seu objetivo fica à esquerda', segundos: 4 },
+      { acao: 'lerComoTerminar', texto: 'Vença as 3 ondas de cada ilha', segundos: 4 },
     ],
   },
   {
@@ -39,6 +41,7 @@ export const TUTORIAIS = [
       'Arraste o dedo em qualquer parte da tela para andar.',
       'Com dois dedos (pinça) você aproxima ou afasta a câmera.',
       'Deslize rápido para esquivar para aquele lado.',
+      'Ande contra uma pedra ou um coqueiro para escalar. Em cima da pedra dá para ficar em pé; no coqueiro, puxe para o outro lado para soltar.',
     ],
     passos: [{ acao: 'andar', texto: 'Arraste o dedo para andar', vezes: 3 }],
   },
@@ -67,18 +70,19 @@ export const TUTORIAIS = [
     linhas: [
       'Inimigo derrotado some numa fumaça.',
       'O bicho na sua mão que derrota outro é trocado por ele.',
-      'Chefe derrotado fica caído.',
     ],
     passos: [{ acao: 'derrotarMob', texto: 'Derrote um inimigo', vezes: 1 }],
   },
   {
-    // Versão 0.20.51 (decisão do dono): aparece quando o objetivo é cumprido
-    id: 'fimDaMissao', titulo: 'Vencer a fase',
+    // Versão 1.0.7 (pedido do dono; no lugar de "Vencer a fase", que era do chefe): aparece
+    // quando a passagem para a ilha nova termina de subir
+    id: 'novaIlha', titulo: 'Ilha nova',
     linhas: [
-      'Venceu o chefe: a fase acabou e começa a contagem de 15 segundos.',
-      'Toque em Voltar ao início para voltar na hora, ou espere a contagem: você volta à tela de início.',
+      'Venceu as 3 ondas: uma ilha nova e uma passagem de areia sobem do mar.',
+      'Atravesse a passagem. Quando você chega, a ilha antiga e a passagem afundam.',
+      'Cada ilha nova tem ondas maiores e inimigos mais rápidos.',
     ],
-    passos: [{ acao: 'voltarAoInicio', texto: 'Fase vencida! Toque em Voltar ao início', vezes: 1 }],
+    passos: [{ acao: 'chegarNaIlhaNova', texto: 'Siga a passagem de areia até a ilha nova', vezes: 1 }],
   },
 ];
 
@@ -86,8 +90,8 @@ export const TUTORIAIS = [
 // save ainda não terminou, logo depois que o anterior some (não espera a situação acontecer).
 // 'comecoDaMissao' só nas missões com objetivo (telaDeMissao.js)
 export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'ataques', 'gestos', 'corpo'];
-// Objetivo cumprido (versão 0.20.51): o tutorial aberto some e este aparece no lugar
-export const TUTORIAIS_DO_FIM_DA_MISSAO = ['fimDaMissao'];
+// Passagem para a ilha nova pronta (versão 1.0.7): o tutorial aberto some e este aparece no lugar
+export const TUTORIAIS_DA_ILHA_NOVA = ['novaIlha'];
 
 export const VEZES_PARA_O_TUTORIAL = 3;
 const TEMPO_DO_FEITO = 700; // ms mostrando "Feito!" antes de sumir
