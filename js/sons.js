@@ -4,6 +4,11 @@
 // - tocarEstrelaAparecendo(n): "plim" da n-ésima estrela; cada estrela nova toca uma nota mais alta.
 // - tocarEstrelaSumindo(n): "piu" descendo, quando uma estrela apaga.
 // - atualizarMacaco: o macaquinho faz "uh uh ah ah" de vez em quando (10 a 20 s; dançando, mais).
+// Versão 1.0.8 (pedido do dono):
+// - tocarDano: o macaquinho apanhou ("tum" + gritinho "iii!");
+// - tocarDesmaio: a última estrela (apito caindo, "plof" e o "uá uá uááá" triste);
+// - tocarCascoDefendendo: "tonc" de madeira oca quando o golpe bate no casco da tartaruga;
+// - comecarMusica / pararMusica: pagodinho de praia em loop (musica.js).
 // O navegador só deixa tocar som depois de um toque na tela: o primeiro toque liga o áudio.
 const VOLUME_GERAL = 0.55;
 const NOTA_DA_PRIMEIRA_ESTRELA = 880; // Hz (lá)
@@ -50,14 +55,20 @@ function podeTocar() {
   return contextoDeAudio !== null && contextoDeAudio.state === 'running';
 }
 
-// Envelope: sobe rápido até "volume" e cai até quase zero em "duracao" segundos
-function criarEnvelope(inicio, volume, duracao, ataque = 0.005) {
+// Envelope: sobe rápido até "volume" e cai até quase zero em "duracao" segundos.
+// destino: para onde o som vai (padrão: a saída geral; a música tem a dela).
+function criarEnvelope(inicio, volume, duracao, ataque = 0.005, destino = saidaGeral) {
   const ganho = contextoDeAudio.createGain();
   ganho.gain.setValueAtTime(0.0001, inicio);
   ganho.gain.exponentialRampToValueAtTime(volume, inicio + ataque);
   ganho.gain.exponentialRampToValueAtTime(0.0001, inicio + duracao);
-  ganho.connect(saidaGeral);
+  ganho.connect(destino);
   return ganho;
+}
+
+// Para a música (musica.js) usar as mesmas peças: o contexto, o chiado e o envelope
+export function obterAudio() {
+  return podeTocar() ? { contexto: contextoDeAudio, saidaGeral, ruidoBranco, criarEnvelope } : null;
 }
 
 // Tapa: estalo de chiado agudo (a mão batendo) mais um "tum" grave curtinho (o corpo)
@@ -160,4 +171,122 @@ export function atualizarMacaco(segundos, estaDancando) {
   esperaDoMacaco = estaDancando
     ? sortearEntre(ESPERA_MINIMA_DO_MACACO_DANCANDO, ESPERA_MAXIMA_DO_MACACO_DANCANDO)
     : sortearEntre(ESPERA_MINIMA_DO_MACACO, ESPERA_MAXIMA_DO_MACACO);
+}
+
+// ---------- Versão 1.0.8 (pedido do dono: som diferente quando toma dano e quando morre) ----------
+
+// Tomou dano: um "tum" abafado (a pancada) e um gritinho agudo de macaco que escorrega para baixo
+// ("iii!"), passando por um filtro que vai do "i" para o "a"
+export function tocarDano() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const pancada = contextoDeAudio.createBufferSource();
+  pancada.buffer = ruidoBranco;
+  const filtroDaPancada = contextoDeAudio.createBiquadFilter();
+  filtroDaPancada.type = 'lowpass';
+  filtroDaPancada.frequency.value = 700;
+  pancada.connect(filtroDaPancada);
+  filtroDaPancada.connect(criarEnvelope(agora, 0.9, 0.12, 0.002));
+  pancada.start(agora);
+  pancada.stop(agora + 0.14);
+  const tum = contextoDeAudio.createOscillator();
+  tum.type = 'sine';
+  tum.frequency.setValueAtTime(150, agora);
+  tum.frequency.exponentialRampToValueAtTime(55, agora + 0.14);
+  tum.connect(criarEnvelope(agora, 0.8, 0.16, 0.003));
+  tum.start(agora);
+  tum.stop(agora + 0.18);
+
+  const inicio = agora + 0.03;
+  const tom = sortearEntre(820, 950);
+  const voz = contextoDeAudio.createOscillator();
+  voz.type = 'sawtooth';
+  voz.frequency.setValueAtTime(tom, inicio);
+  voz.frequency.linearRampToValueAtTime(tom * 1.12, inicio + 0.05);
+  voz.frequency.exponentialRampToValueAtTime(tom * 0.62, inicio + 0.24);
+  const boca = contextoDeAudio.createBiquadFilter();
+  boca.type = 'bandpass';
+  boca.frequency.setValueAtTime(2800, inicio);
+  boca.frequency.linearRampToValueAtTime(1500, inicio + 0.24);
+  boca.Q.value = 2.5;
+  voz.connect(boca);
+  boca.connect(criarEnvelope(inicio, 0.5, 0.26, 0.012));
+  voz.start(inicio);
+  voz.stop(inicio + 0.28);
+}
+
+// Desmaiou: apito de desenho caindo (com tremidinho), "plof" no chão e o "uá uá uááá" triste
+export function tocarDesmaio() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const apito = contextoDeAudio.createOscillator();
+  apito.type = 'sine';
+  apito.frequency.setValueAtTime(1300, agora);
+  apito.frequency.exponentialRampToValueAtTime(180, agora + 0.85);
+  const tremido = contextoDeAudio.createOscillator();
+  tremido.frequency.value = 9;
+  const forcaDoTremido = contextoDeAudio.createGain();
+  forcaDoTremido.gain.value = 25;
+  tremido.connect(forcaDoTremido);
+  forcaDoTremido.connect(apito.frequency);
+  apito.connect(criarEnvelope(agora, 0.3, 0.9, 0.02));
+  apito.start(agora);
+  apito.stop(agora + 0.92);
+  tremido.start(agora);
+  tremido.stop(agora + 0.92);
+
+  const plof = contextoDeAudio.createOscillator();
+  plof.type = 'sine';
+  plof.frequency.setValueAtTime(120, agora + 0.85);
+  plof.frequency.exponentialRampToValueAtTime(40, agora + 1.05);
+  plof.connect(criarEnvelope(agora + 0.85, 0.9, 0.22, 0.004));
+  plof.start(agora + 0.85);
+  plof.stop(agora + 1.1);
+
+  // Trombone triste: 4 notas descendo meio tom, a última longa e tremida
+  const notas = [196, 185, 174.6, 164.8];
+  notas.forEach((nota, indice) => {
+    const inicio = agora + 1.15 + indice * 0.32;
+    const ehUltima = indice === notas.length - 1;
+    const duracao = ehUltima ? 1.0 : 0.28;
+    const trombone = contextoDeAudio.createOscillator();
+    trombone.type = 'sawtooth';
+    trombone.frequency.setValueAtTime(nota * 1.02, inicio);
+    trombone.frequency.linearRampToValueAtTime(nota, inicio + 0.06);
+    const surdina = contextoDeAudio.createBiquadFilter();
+    surdina.type = 'lowpass';
+    surdina.frequency.setValueAtTime(400, inicio);
+    surdina.frequency.linearRampToValueAtTime(1300, inicio + 0.1);
+    surdina.frequency.linearRampToValueAtTime(500, inicio + duracao);
+    surdina.Q.value = 3;
+    trombone.connect(surdina);
+    surdina.connect(criarEnvelope(inicio, 0.28, duracao, 0.03));
+    if (ehUltima) {
+      const vibrato = contextoDeAudio.createOscillator();
+      vibrato.frequency.value = 5.5;
+      const forcaDoVibrato = contextoDeAudio.createGain();
+      forcaDoVibrato.gain.value = 5;
+      vibrato.connect(forcaDoVibrato);
+      forcaDoVibrato.connect(trombone.frequency);
+      vibrato.start(inicio);
+      vibrato.stop(inicio + duracao + 0.05);
+    }
+    trombone.start(inicio);
+    trombone.stop(inicio + duracao + 0.05);
+  });
+}
+
+// Golpe no casco da tartaruga: "tonc" de madeira oca (duas notas que somem rápido e um clique)
+export function tocarCascoDefendendo() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  for (const [frequencia, volume, duracao] of [[480, 0.5, 0.16], [1250, 0.22, 0.08]]) {
+    const oscilador = contextoDeAudio.createOscillator();
+    oscilador.type = 'sine';
+    oscilador.frequency.setValueAtTime(frequencia * 1.08, agora);
+    oscilador.frequency.exponentialRampToValueAtTime(frequencia, agora + 0.03);
+    oscilador.connect(criarEnvelope(agora, volume, duracao, 0.002));
+    oscilador.start(agora);
+    oscilador.stop(agora + duracao + 0.02);
+  }
 }

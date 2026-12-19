@@ -34,6 +34,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - Rosto simples: olhos, sobrancelhas e boca pintados como faces coloridas ou em textura pequena.
 
 ## 5. Monstros e chefes
+- **Bichos da praia** (versão 1.0.8): **caranguejo** (`js/caranguejo.js`: carapaça larga de anéis de 8 lados, olhos brancos em talos, pinças com o dedo de baixo numa junta que abre e fecha, 6 patas em tubos dobrados; correndo, o corpo todo gira de lado), **tartaruga** (`js/tartaruga.js`: casco em domo com borda cor de areia e placas-folha mais claras, cabeça, patas e rabo que entram no casco), **baiacu** (`js/baiacu.js`: corpo redondo de anéis de 7 lados, olhos e manchas em folhas, 21 espinhos-cone que só aparecem inchado) e **polvo** (`js/polvo.js`: cabeça em bulbo inclinada para trás, 6 tentáculos em tubos curvados numa roda que gira). 300 a 650 triângulos cada. **Cores vivas que combinam com a ilha** (decisão do dono): coral, verde-mar, amarelo e rosa, que se destacam da grama verde e da areia clara; o sapo virou azul e os outros clarearam.
 - Silhuetas exageradas: bocas enormes com **fileiras de dentes-folha**, olhos grandes ou um olho só, corpos curvados e corcundas.
 - **Chifres:** tubos facetados com 4 a 6 lados que afinam até a ponta e fazem curva.
 - **Espinhos e garras:** triângulos finos e pontudos saindo do corpo.

@@ -15,9 +15,10 @@ import {
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 
-const COR_DO_CASCO = 0x8a7462;
-const COR_DAS_CINTAS = 0x5e4c40;
-const COR_DA_PELE = 0xc89a88; // rosada, como a do tatu de verdade
+// Versão 1.0.8 (cores da ilha): casco caramelo claro
+const COR_DO_CASCO = 0xd49a62;
+const COR_DAS_CINTAS = 0x9a5e3a;
+const COR_DA_PELE = 0xf4b4a0; // rosada, como a do tatu de verdade
 const COR_DO_LATAO = 0xc8963a;
 const COR_DO_OLHO = 0x14101a;
 const COR_DAS_GARRAS = 0x2a2420;

@@ -14,7 +14,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 1.0.N: soma 1 a cada pull request juntado à main (ver CLAUDE.md, "Versão do jogo").
-const VERSAO_DO_JOGO = 'versão 1.0.7';
+const VERSAO_DO_JOGO = 'versão 1.0.8';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -138,7 +138,7 @@ const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
 if (modeloParaVisualizar === 'combos') {
   trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
-} else if (['personagem', 'seriema', 'sapoSaltador', 'tatu'].includes(modeloParaVisualizar)) {
+} else if (['personagem', 'seriema', 'sapoSaltador', 'tatu', 'caranguejo', 'tartaruga', 'baiacu', 'polvo'].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDeMissao);

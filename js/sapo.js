@@ -23,7 +23,8 @@ const COR_DOS_DENTES = 0xf0e8d0;
 
 export const PALETAS_DOS_SAPOS = {
   sapoSaltador: {
-    costas: 0x5a7a3a, barriga: 0xd8d08a, manchas: 0x2e4220, olho: 0xffc030, papo: 0xc8c070,
+    // Versão 1.0.8 (cores da ilha): sapo azul de flecha, que aparece bem na grama verde
+    costas: 0x38b4f0, barriga: 0xffe066, manchas: 0x14508c, olho: 0xffc030, papo: 0xffd84a,
     escala: 1.25, temValvula: false, temArgola: true, tamanhoDoPapo: 1,
   },
 };

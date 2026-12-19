@@ -26,11 +26,15 @@
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
+import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
+import { criarModeloDaTartaruga, posarTartaruga } from './tartaruga.js';
+import { criarModeloDoBaiacu, posarBaiacu } from './baiacu.js';
+import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda, GRAVIDADE } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { criarEstrelinhas, levarUmGolpe, deixarEstrelasSumirem, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
-import { tocarEstrelaAparecendo } from './sons.js';
+import { tocarEstrelaAparecendo, tocarCascoDefendendo } from './sons.js';
 
 // Versão 0.20.20 (decisão do dono): todo dano de mob valia 40% do que está nas regras.
 // Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%.
@@ -126,6 +130,83 @@ const REGRAS_DO_TATU = {
   raio: 0.38,
   ataqueExtra: null,
 };
+// ---------- Mobs da praia (versão 1.0.8, pedido do dono) [PROPOSTA nos números] ----------
+// Caranguejo: corre de lado, rápido; perto, levanta as pinças (aviso) e dá 3 beliscões seguidos.
+const REGRAS_DO_CARANGUEJO = {
+  ...REGRAS_DA_SERIEMA,
+  tamanho: 1.2,
+  ataque: 'pinca',
+  alturaDoNumero: 0.45,
+  dano: 10,
+  velocidadeAndando: 1.6,
+  velocidadeCorrendo: 4.4,
+  distanciaParaAtacar: 1.3,
+  tempoDeAviso: 0.45,
+  tempoDasPincadas: 0.75, // segundos dos 3 beliscões
+  pincadasPorAtaque: 3,
+  alcanceDaPinca: 1.3,
+  avancoDaPinca: 0.5,
+  tempoDeRecuperar: 0.7,
+  raio: 0.38,
+  ataqueExtra: null,
+};
+// Tartaruga: lenta e vira devagar; o casco a protege pela FRENTE (golpe e tapa pela frente batem
+// no casco e ela se esconde). Perto, puxa a cabeça (aviso) e morde.
+const REGRAS_DA_TARTARUGA = {
+  ...REGRAS_DA_SERIEMA,
+  tamanho: 1.4,
+  ataque: 'mordida',
+  alturaDoNumero: 0.45,
+  dano: 18,
+  velocidadeAndando: 0.6,
+  velocidadeCorrendo: 1.3,
+  velocidadeDeVirar: 2.2, // as outras viram a 8: dá tempo de dar a volta nela
+  defendePelaFrente: true,
+  distanciaParaAtacar: 1.5,
+  tempoDeAviso: 0.6,
+  tempoDaMordida: 0.35,
+  alcanceDaMordida: 1.5,
+  tempoDeRecuperar: 0.9,
+  raio: 0.42,
+  ataqueExtra: null,
+};
+// Baiacu: pula aos pulinhos; perto, treme (aviso) e INCHA com espinhos: um tempo grande e
+// espinhudo, rolando devagar atrás do jogador. Encostar nele inchado machuca, e o tapa não pega.
+const REGRAS_DO_BAIACU = {
+  ...REGRAS_DA_SERIEMA,
+  tamanho: 1.2,
+  ataque: 'espinhos',
+  alturaDoNumero: 0.45,
+  dano: 14,
+  velocidadeAndando: 1.0,
+  velocidadeCorrendo: 2.8,
+  distanciaParaAtacar: 2.2,
+  tempoDeAviso: 0.55,
+  tempoInflado: 1.8,
+  velocidadeInflado: 1.4,
+  raioDosEspinhos: 0.35, // além do raio (inchado)
+  tempoDeRecuperar: 0.8,
+  raio: 0.34,
+  ataqueExtra: null,
+};
+// Polvo: chega perto, levanta os tentáculos (aviso) e gira chicoteando tudo em volta dele.
+const REGRAS_DO_POLVO = {
+  ...REGRAS_DA_SERIEMA,
+  tamanho: 1.3,
+  ataque: 'chicote',
+  alturaDoNumero: 0.6,
+  dano: 14,
+  velocidadeAndando: 1.0,
+  velocidadeCorrendo: 2.9,
+  distanciaParaAtacar: 1.6,
+  tempoDeAviso: 0.6,
+  tempoDoChicote: 1.0,
+  voltasDoChicote: 2,
+  alcanceDoChicote: 0.75, // além do raio
+  tempoDeRecuperar: 0.8,
+  raio: 0.4,
+  ataqueExtra: null,
+};
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DA_VISAO_COM_CHEFE = 0.5;
 const MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE = 0.6;
@@ -140,11 +221,11 @@ export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na
 const MEDIDAS_QUE_CRESCEM = [
   'raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alcanceDoChute', 'avancoDoChute',
   'alcanceDaRabada', 'alturaDoNumero', 'alcanceDoSalto', 'alcanceDoPouso', 'distanciaMinima',
-  'alcanceDaBola',
+  'alcanceDaBola', 'alcanceDaPinca', 'avancoDaPinca', 'alcanceDaMordida', 'raioDosEspinhos', 'alcanceDoChicote',
 ];
 // Tamanho a mais de alguns tipos (regras.tamanho, versão 0.20.66: sapos e tatu 1,5 vez maiores).
 // Ele cresce o modelo e as medidas do corpo; as distâncias de ataque ficam como estavam.
-const MEDIDAS_DO_CORPO = ['raio', 'alturaDoNumero', 'alcanceDoPouso', 'alcanceDaBola'];
+const MEDIDAS_DO_CORPO = ['raio', 'alturaDoNumero', 'alcanceDoPouso', 'alcanceDaBola', 'raioDosEspinhos', 'alcanceDoChicote'];
 function aumentarRegras(regras) {
   const tamanho = regras.tamanho || 1;
   const aumentadas = { ...regras, vidaMaxima: GOLPES_PARA_DERROTAR_MOB, escala: ESCALA_DOS_MOBS * tamanho };
@@ -169,6 +250,11 @@ export const TIPOS_DE_MOB = {
   seriema: { regras: aumentarRegras(REGRAS_DA_SERIEMA), criarModelo: criarModeloDaSeriema, posar: posarSeriema },
   sapoSaltador: { regras: aumentarRegras(REGRAS_DO_SAPO_SALTADOR), criarModelo: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo },
   tatu: { regras: aumentarRegras(REGRAS_DO_TATU), criarModelo: criarModeloDoTatu, posar: posarTatu },
+  // Mobs da praia (versão 1.0.8)
+  caranguejo: { regras: aumentarRegras(REGRAS_DO_CARANGUEJO), criarModelo: criarModeloDoCaranguejo, posar: posarCaranguejo },
+  tartaruga: { regras: aumentarRegras(REGRAS_DA_TARTARUGA), criarModelo: criarModeloDaTartaruga, posar: posarTartaruga },
+  baiacu: { regras: aumentarRegras(REGRAS_DO_BAIACU), criarModelo: criarModeloDoBaiacu, posar: posarBaiacu },
+  polvo: { regras: aumentarRegras(REGRAS_DO_POLVO), criarModelo: criarModeloDoPolvo, posar: posarPolvo },
 };
 
 // Estados em que o mob já está atacando: o contra-ataque não recomeça o ataque (preenchido abaixo)
@@ -204,6 +290,18 @@ const DISTANCIA_DE_ESPERA = 3.2; // metros do jogador, rodeando
 const VELOCIDADE_RODEANDO = 1.3; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
+// Mobs da praia capturados (versão 1.0.8, mobPego.js)
+const DURACAO_ESCONDIDA = 0.9; // segundos: a tartaruga fica no casco depois de defender
+const COSSENO_DA_DEFESA = 0.45; // golpe vindo até ~63° da frente bate no casco
+const VELOCIDADE_DO_CASCO = 12; // m/s: o casco jogado desliza reto
+const DISTANCIA_DO_CASCO = 9; // metros: depois disso (ou de bater) volta para a mão
+const DURACAO_DO_CASCO = 4; // segundos, no máximo: depois aparece na mão
+const VELOCIDADE_DO_BAIACU_JOGADO = 6.5; // m/s para cima: o baiacu voa em arco
+const ALCANCE_DO_BAIACU_JOGADO = 8; // metros
+const RAIO_DA_EXPLOSAO_DO_BAIACU = 2.6; // metros em volta de onde caiu
+const DURACAO_DA_EXPLOSAO = 0.4; // segundos inchado depois de cair
+const VELOCIDADE_DO_BAIACU_VOLTANDO = 9; // m/s, pulando de volta para a mão
+const DURACAO_DO_BAIACU_JOGADO = 4; // segundos, no máximo
 
 // posicoes: onde cada mob mora (y: altura do chão; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
 // grupos: [{ tipoDoMob, posicoes: [[x, z, y], ...] }], um por tipo de mob do mapa (versão 0.20.65).
@@ -354,6 +452,16 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     direcaoDaBolaX: 0,
     direcaoDaBolaZ: 1,
     ricochetes: 0,
+    // Mobs da praia (versão 1.0.8)
+    pinca: 0, // caranguejo: 0 a 1, beliscando
+    pincadasFeitas: 0,
+    escondido: 0, // tartaruga: 0 a 1, dentro do casco
+    tempoEscondido: 0,
+    inflado: 0, // baiacu: 0 a 1, inchado com espinhos
+    chicote: 0, // polvo: 0 a 1, tentáculos esticados girando
+    giroDosTentaculos: 0,
+    velocidadeDoVooX: 0, velocidadeDoVooZ: 0, // baiacu jogado: voo em arco
+    distanciaPercorrida: 0, // casco jogado
     sentidoDoCirculo: Math.random() < 0.5 ? -1 : 1, // lado para onde rodeia o jogador esperando a vez
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano e sangue)
@@ -406,10 +514,12 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // Chamado pelo combate (mesma forma dos bonecos). Versão 1.0.6 (decisão do dono): sem vida;
     // todo golpe que acerta acende uma estrelinha e o 3º derrota (o tamanho do dano não importa).
     // dano 0 (mergulho, versão 0.20.63): só o tranco, sem estrela nem trava.
-    receberGolpe(dano) {
+    receberGolpe(dano, frenteX = 0, frenteZ = 0) {
       if (!mob.podeSerAcertado) return;
       mob.tranco = 1;
       if (dano <= 0) return;
+      // Tartaruga (versão 1.0.8): golpe vindo pela frente bate no casco
+      if (mob.defenderPelaFrente(mob.x - frenteX, mob.z - frenteZ)) return;
       const foiDerrotado = levarUmGolpe(mob);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.aoLevarGolpe?.(1, mob);
@@ -430,7 +540,23 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
 
     // ----- Pego pelo jogador no mergulho (versão 0.20.69, decisão do dono; mobPego.js) -----
     podeSerPego() {
-      return mob.podeSerAcertado && mob.vida > 0 && !mob.capturado && mob.modelo.visible;
+      // Baiacu inchado (versão 1.0.8): os espinhos não deixam pegar
+      return mob.podeSerAcertado && mob.vida > 0 && !mob.capturado && mob.modelo.visible && mob.inflado < 0.5;
+    },
+    // Tartaruga (versão 1.0.8): quem está em (deX, deZ) bate de frente no casco? Se bateu, ela se
+    // esconde, faz o "tonc" e devolve true (o golpe ou o tapa não valem).
+    defenderPelaFrente(deX, deZ) {
+      if (!mob.regras.defendePelaFrente || !mob.podeSerAcertado) return false;
+      const paraX = deX - mob.x;
+      const paraZ = deZ - mob.z;
+      const distancia = Math.hypot(paraX, paraZ);
+      if (distancia < 0.0001) return false;
+      const cosseno = (paraX * Math.sin(mob.angulo) + paraZ * Math.cos(mob.angulo)) / distancia;
+      if (cosseno < COSSENO_DA_DEFESA) return false;
+      mob.tempoEscondido = DURACAO_ESCONDIDA;
+      tocarCascoDefendendo();
+      if (!ESTADOS_DE_ATAQUE.has(mob.estado) || mob.estado === estadoMordendo || mob.estado === estadoAvisandoOAtaque) mudarDeEstado(mob, estadoTravado);
+      return true;
     },
     // Vai para a mão do jogador: não é mais alvo, não anda nem ataca (o combate o coloca no lugar)
     serPego() {
@@ -477,6 +603,26 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.modelo.rotation.set(0, mob.angulo, 0);
       mob.vida = 0;
       morrerNaHora(mob);
+    },
+    // Tartaruga capturada (versão 1.0.8): o casco sai de (x, y, z) deslizando reto na direção dada;
+    // derruba ("dano") todo mundo no caminho e volta deslizando para a mão
+    deslizarCasco(x, y, z, direcaoX, direcaoZ, dano) {
+      mob.arremessar(x, y, z, direcaoX, direcaoZ, dano);
+      mob.distanciaPercorrida = 0;
+      mob.escondido = 1;
+      mudarDeEstado(mob, estadoCascoDeslizando);
+    },
+    // Baiacu capturado (versão 1.0.8): voa em arco de (x, y, z) até (alvoX, alvoZ) e explode em
+    // espinhos onde cair; depois pula de volta para a mão
+    jogarEmArco(x, y, z, alvoX, alvoZ, dano) {
+      mob.arremessar(x, y, z, alvoX - x, alvoZ - z, dano);
+      const distancia = Math.min(Math.hypot(alvoX - x, alvoZ - z), ALCANCE_DO_BAIACU_JOGADO);
+      const tempoNoAr = (2 * VELOCIDADE_DO_BAIACU_JOGADO) / GRAVIDADE;
+      mob.velocidadeDoVooX = mob.direcaoDaBolaX * (distancia / tempoNoAr);
+      mob.velocidadeDoVooZ = mob.direcaoDaBolaZ * (distancia / tempoNoAr);
+      lancarNoAr(mob.modelo.position, VELOCIDADE_DO_BAIACU_JOGADO);
+      mob.inflado = 0;
+      mudarDeEstado(mob, estadoBaiacuVoando);
     },
     // Tatu: o jogador joga a bola de (x, y, z) na direção dada; cada inimigo que ela pegar (até 2)
     // leva "dano", e depois ela volta rolando para o jogador
@@ -578,6 +724,11 @@ function estadoPerseguindo(mob, contexto, segundos) {
       mudarDeEstado(mob, regras.ataque === 'salto' ? estadoAvisandoOSalto : estadoEnrolando);
       return;
     }
+    // Mobs da praia (versão 1.0.8): o aviso e depois o ataque de cada um
+    if (ATAQUES_DOS_MOBS_DA_PRAIA[regras.ataque]) {
+      mudarDeEstado(mob, estadoAvisandoOAtaque);
+      return;
+    }
     // Seriema: às vezes o chute no lugar da bicada
     const temExtraDePerto = regras.ataqueExtra === 'chute';
     const vaiChutar = temExtraDePerto && mob.recargaDoExtra <= 0 && Math.random() < chanceDoExtra;
@@ -657,8 +808,9 @@ function estadoAvisando(mob, contexto, segundos) {
   if (proporcao >= 1) mudarDeEstado(mob, ehChute ? estadoChutando : estadoBicando);
 }
 
-for (const estado of [estadoAvisandoOSalto, estadoEnrolando]) AVISOS_DOS_MOBS_NOVOS.add(estado);
-for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoAvisandoOSalto, estadoSaltando, estadoEnrolando, estadoRolando]) ESTADOS_DE_ATAQUE.add(estado);
+for (const estado of [estadoAvisandoOSalto, estadoEnrolando, estadoAvisandoOAtaque]) AVISOS_DOS_MOBS_NOVOS.add(estado);
+for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoAvisandoOSalto, estadoSaltando, estadoEnrolando, estadoRolando,
+  estadoAvisandoOAtaque, estadoPincando, estadoMordendo, estadoInflado, estadoChicoteando]) ESTADOS_DE_ATAQUE.add(estado);
 for (const estado of ESTADOS_DE_ATAQUE) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
@@ -827,6 +979,183 @@ function rolarABola(mob, contexto, passo, alvoX, alvoZ, mira) {
   mob.enrolado = 1;
   mob.aviso = 0;
   return ricocheteou;
+}
+
+// ---------- Mobs da praia (versão 1.0.8, pedido do dono) ----------
+
+// Ataque de cada um, depois do aviso
+const ATAQUES_DOS_MOBS_DA_PRAIA = {
+  pinca: estadoPincando,
+  mordida: estadoMordendo,
+  espinhos: estadoInflado,
+  chicote: estadoChicoteando,
+};
+
+// Aviso dos mobs da praia: para, mira no jogador e faz a pose do aviso (posar mostra a de cada um:
+// pinças para cima, cabeça para trás, tremendo para inchar, tentáculos para cima)
+function estadoAvisandoOAtaque(mob, contexto, segundos) {
+  const jogador = contexto.posicaoDoJogador;
+  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos);
+  andar(mob, 0, 0, 0, segundos, contexto);
+  mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, mob.regras.tempoDeAviso), 1);
+  posar(mob, segundos, 0);
+  if (mob.aviso < 1) return;
+  mob.pincadasFeitas = 0;
+  mudarDeEstado(mob, ATAQUES_DOS_MOBS_DA_PRAIA[mob.regras.ataque]);
+}
+
+// Caranguejo: 3 beliscões rápidos na frente, avançando um pouco; cada um acerta uma vez
+function estadoPincando(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDasPincadas, 1);
+  const pincadas = regras.pincadasPorAtaque;
+  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
+  mob.pinca = Math.abs(Math.sin(proporcao * pincadas * Math.PI));
+  const frenteX = Math.sin(mob.angulo);
+  const frenteZ = Math.cos(mob.angulo);
+  moverMob(mob, frenteX, frenteZ, (regras.avancoDaPinca / regras.tempoDasPincadas) * segundos, contexto);
+  // Cada beliscão fecha a pinça no meio da sua parte do tempo
+  const fechadas = Math.min(pincadas, Math.floor(proporcao * pincadas + 0.5));
+  while (mob.pincadasFeitas < fechadas) {
+    mob.pincadasFeitas += 1;
+    if (estaNaFrenteDoMob(mob, contexto, regras.alcanceDaPinca)) {
+      contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.08, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
+    }
+  }
+  posar(mob, segundos, 0);
+  if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
+}
+
+// Tartaruga: estica o pescoço e morde a frente (uma vez)
+function estadoMordendo(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDaMordida, 1);
+  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
+  mob.bicada = Math.sin(proporcao * Math.PI);
+  if (!mob.jaBicou && proporcao >= 0.5) {
+    mob.jaBicou = true;
+    if (estaNaFrenteDoMob(mob, contexto, regras.alcanceDaMordida)) {
+      contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
+    }
+  }
+  posar(mob, segundos, 0);
+  if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
+}
+
+// Baiacu: inchado com espinhos, rola devagar atrás do jogador; encostar nele machuca (uma vez)
+function estadoInflado(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const jogador = contexto.posicaoDoJogador;
+  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
+  mob.inflado = Math.min(1, mob.inflado + segundos * 8);
+  andar(mob, jogador.x - mob.x, jogador.z - mob.z, regras.velocidadeInflado, segundos, contexto);
+  const alcance = regras.raio + regras.raioDosEspinhos + DISTANCIA_MINIMA_DO_JOGADOR;
+  if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < alcance) {
+    mob.jaBicou = true;
+    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
+  }
+  posar(mob, segundos, 0);
+  if (mob.tempoNoEstado >= regras.tempoInflado) mudarDeEstado(mob, estadoRecuperando);
+}
+
+// Polvo: gira chicoteando em volta; acerta uma vez quem estiver no alcance
+function estadoChicoteando(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDoChicote, 1);
+  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
+  mob.chicote = Math.min(1, mob.chicote + segundos * 10);
+  mob.giroDosTentaculos += segundos * (regras.voltasDoChicote * Math.PI * 2) / regras.tempoDoChicote;
+  if (!mob.jaBicou && proporcao > 0.1 && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDoChicote + DISTANCIA_MINIMA_DO_JOGADOR) {
+    mob.jaBicou = true;
+    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
+  }
+  andar(mob, 0, 0, 0, segundos, contexto);
+  posar(mob, segundos, 0);
+  if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
+}
+
+// Acerta (uma vez cada) os inimigos que o mob do jogador está tocando, a até "raio" metros além do
+// raio deles. Devolve false se o mob deixou de ser do jogador no meio (derrotou alguém e foi trocado).
+function acertarInimigosEncostados(mob, contexto, raio, direcaoX, direcaoZ) {
+  const posicao = mob.modelo.position;
+  for (const inimigo of contexto.inimigos || []) {
+    if (inimigo === mob || inimigo.podeSerAcertado === false || mob.atingidosPeloArremesso.has(inimigo)) continue;
+    if (Math.hypot(inimigo.x - mob.x, inimigo.z - mob.z) > raio + (inimigo.raio || 0)) continue;
+    if (inimigo.modelo && Math.abs(inimigo.modelo.position.y - posicao.y) > ALTURA_PARA_SE_EMPURRAR) continue;
+    mob.atingidosPeloArremesso.add(inimigo);
+    const paraX = direcaoX ?? inimigo.x - mob.x;
+    const paraZ = direcaoZ ?? inimigo.z - mob.z;
+    const tamanho = Math.hypot(paraX, paraZ) || 1;
+    inimigo.receberGolpe(mob.danoDoArremesso, paraX / tamanho, paraZ / tamanho, 1);
+    contexto.mostrarImpactoNoChao?.(inimigo.x, posicao.y, inimigo.z);
+    contexto.tremerCamera?.(0.08);
+    if (!mob.capturado) return false;
+  }
+  return true;
+}
+
+// O mob do jogador volta para a mão dele (ou some, se não é mais dele)
+function voltarParaAMao(mob) {
+  mob.inflado = 0;
+  if (mob.capturado) {
+    mob.estaPego = true;
+    mudarDeEstado(mob, estadoPego);
+    return;
+  }
+  mob.vida = 0;
+  morrerNaHora(mob);
+}
+
+// Tartaruga jogada (versão 1.0.8): o casco desliza reto e derruba todo mundo no caminho. Bateu
+// numa parede ou na beira (ou andou DISTANCIA_DO_CASCO): volta deslizando reto para a mão.
+function estadoCascoDeslizando(mob, contexto, segundos) {
+  const jogador = contexto.posicaoDoJogador;
+  mob.escondido = 1;
+  if (mob.estaVoltando) virarABolaPara(mob, jogador.x, jogador.z, Math.PI);
+  const ricochetesAntes = mob.ricochetes;
+  const passo = VELOCIDADE_DO_CASCO * segundos;
+  rolarABola(mob, contexto, passo, jogador.x, jogador.z, 0);
+  mob.enrolado = 0;
+  mob.distanciaPercorrida += passo;
+  if (mob.ricochetes > ricochetesAntes || mob.distanciaPercorrida > DISTANCIA_DO_CASCO) mob.estaVoltando = true;
+  // O casco gira deslizando (só o desenho)
+  mob.giroDosTentaculos += segundos * 14;
+  mob.modelo.rotation.y = mob.giroDosTentaculos;
+  if (!acertarInimigosEncostados(mob, contexto, mob.raio + 0.2, mob.direcaoDaBolaX, mob.direcaoDaBolaZ)) return;
+  posar(mob, segundos, 0);
+  const chegouNoJogador = mob.estaVoltando && Math.hypot(jogador.x - mob.x, jogador.z - mob.z) < DISTANCIA_PARA_PEGAR_O_TATU_DE_VOLTA;
+  if (chegouNoJogador || mob.tempoNoEstado >= DURACAO_DO_CASCO) voltarParaAMao(mob);
+}
+
+// Baiacu jogado (versão 1.0.8): voa em arco; ao cair, incha e explode em espinhos em volta
+function estadoBaiacuVoando(mob, contexto, segundos) {
+  moverMob(mob, mob.velocidadeDoVooX, mob.velocidadeDoVooZ, segundos, contexto);
+  mob.inflado = Math.min(1, mob.tempoNoEstado * 2.5);
+  posar(mob, segundos, 0);
+  const caiu = mob.tempoNoEstado > 0.15 && !estaNoAr(mob.modelo.position);
+  if (!caiu && mob.tempoNoEstado < DURACAO_DO_BAIACU_JOGADO) return;
+  const posicao = mob.modelo.position;
+  mob.inflado = 1;
+  contexto.mostrarImpactoNoChao?.(posicao.x, posicao.y, posicao.z);
+  contexto.tremerCamera?.(0.18);
+  mudarDeEstado(mob, estadoBaiacuExplodindo);
+  acertarInimigosEncostados(mob, contexto, RAIO_DA_EXPLOSAO_DO_BAIACU);
+}
+
+// Inchado um instante depois de explodir; depois pula de volta para a mão
+function estadoBaiacuExplodindo(mob, contexto, segundos) {
+  mob.inflado = 1;
+  posar(mob, segundos, 0);
+  if (mob.tempoNoEstado >= DURACAO_DA_EXPLOSAO) mudarDeEstado(mob, estadoBaiacuVoltando);
+}
+
+function estadoBaiacuVoltando(mob, contexto, segundos) {
+  const jogador = contexto.posicaoDoJogador;
+  mob.inflado = Math.max(0, mob.inflado - segundos * 5);
+  andar(mob, jogador.x - mob.x, jogador.z - mob.z, VELOCIDADE_DO_BAIACU_VOLTANDO, segundos, contexto);
+  posar(mob, segundos, 1);
+  const chegou = Math.hypot(jogador.x - mob.x, jogador.z - mob.z) < DISTANCIA_PARA_PEGAR_O_TATU_DE_VOLTA;
+  if (chegou || mob.tempoNoEstado >= DURACAO_DO_BAIACU_JOGADO) voltarParaAMao(mob);
 }
 
 // ---------- Pego pelo jogador (versão 0.20.69, decisão do dono) ----------
@@ -1067,6 +1396,11 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.recargaDoExtra = 0;
   mob.pernasEsticadas = 0;
   mob.enrolado = 0;
+  mob.pinca = 0;
+  mob.escondido = 0;
+  mob.tempoEscondido = 0;
+  mob.inflado = 0;
+  mob.chicote = 0;
   mob.tranco = 0;
   mob.vaiQuicarNoChao = false;
   mob.tempoAtordoado = 0;
@@ -1151,7 +1485,7 @@ function virarPara(mob, direcaoX, direcaoZ, segundos) {
   if (Math.hypot(direcaoX, direcaoZ) < 0.0001) return;
   const anguloDesejado = Math.atan2(direcaoX, direcaoZ);
   const diferenca = Math.atan2(Math.sin(anguloDesejado - mob.angulo), Math.cos(anguloDesejado - mob.angulo));
-  mob.angulo += diferenca * (1 - Math.exp(-VELOCIDADE_DE_VIRAR * segundos));
+  mob.angulo += diferenca * (1 - Math.exp(-(mob.regras.velocidadeDeVirar || VELOCIDADE_DE_VIRAR) * segundos));
   mob.modelo.rotation.y = mob.angulo;
 }
 
@@ -1164,8 +1498,19 @@ function posar(mob, segundos, corridaDesejada) {
   if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando ) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.pendulo *= Math.exp(-8 * segundos);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoChutando) mob.preparoDoChute = Math.max(0, mob.preparoDoChute - segundos * 4);
+  // Mobs da praia (versão 1.0.8)
+  if (mob.estado !== estadoPincando) mob.pinca = Math.max(0, mob.pinca - segundos * 6);
+  if (!ESTADOS_DO_BAIACU_INCHADO.has(mob.estado)) mob.inflado = Math.max(0, mob.inflado - segundos * 3);
+  if (mob.estado !== estadoChicoteando) mob.chicote = Math.max(0, mob.chicote - segundos * 4);
+  if (mob.regras.defendePelaFrente) {
+    mob.tempoEscondido = Math.max(0, mob.tempoEscondido - segundos);
+    const querEscondido = mob.tempoEscondido > 0 || mob.estaPego || mob.estado === estadoCascoDeslizando ? 1 : 0;
+    mob.escondido += (querEscondido - mob.escondido) * (1 - Math.exp(-14 * segundos));
+  }
   mob.posarModelo(mob.partes, mob);
 }
+
+const ESTADOS_DO_BAIACU_INCHADO = new Set([estadoInflado, estadoBaiacuVoando, estadoBaiacuExplodindo, estadoBaiacuVoltando]);
 
 // Mobs não entram uns nos outros nem dentro do jogador
 function separarMobs(mobs, contexto) {

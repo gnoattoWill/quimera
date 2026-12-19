@@ -25,9 +25,10 @@ import {
   criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha,
 } from './geometriaFacetada.js';
 
-// Cores do macaquinho (decisão do dono: marrom com a cara clara)
-const COR_DO_PELO = 0x7a4a2a;
-const COR_DA_CARA = 0xf0c49c; // pêssego: máscara, focinho, barriga, mãos, pés e dentro das orelhas
+// Cores do macaquinho (decisão do dono: marrom com a cara clara). Versão 1.0.8 (pedido do dono:
+// combinar com a ilha): caramelo mais claro e quente, cara cor de areia
+const COR_DO_PELO = 0xb0622c;
+const COR_DA_CARA = 0xffd9a8; // pêssego: máscara, focinho, barriga, mãos, pés e dentro das orelhas
 const COR_DO_CONTORNO = 0x0c0610;
 // Desenhos do rosto (ids de texturasDoRosto.js)
 const ROSTO_DO_MACACO = { olhos: 'cartoon', sobrancelha: 'curtas', boca: 'sorriso' };
