@@ -29,16 +29,16 @@ import { manterDentroDoMapa } from './jogador.js';
 import { calcularDanoAtual } from './armas.js';
 import { tocarChoque } from './sons.js';
 import { mostrarDesgaste, limparDesgaste } from './desgasteDoBicho.js';
+import { imobilizarJogador } from './combate.js';
 import {
   estaNoAr, lancarNoAr, obterAlturaDoChao, GRAVIDADE, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
 } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
 // Durabilidade (versão 1.0.14, pedido do dono): o bicho aguenta 9 ataques que acertam; no 9º,
-// explode na mão e o macaquinho fica tonto (decisões do dono: "só ataques que acertam" e
-// "tonto 2 s, sem dano")
+// explode na mão e o macaquinho fica imobilizado (decisão do dono: "só ataques que acertam";
+// era tonto 2 s, imobilizado 3 s desde a versão 1.0.15, combate.js)
 export const GOLPES_DE_DURABILIDADE = 9;
-const DURACAO_DO_ATORDOAMENTO_PELA_EXPLOSAO = 2; // segundos
 // Cada tipo: dano de cada ataque (vezes o dano do Espadão escondido, 7) e jeito de segurar.
 // Versão 1.0.13 (pedido do dono: "golpes sem cooldown, toda vez que eu tocar ele golpeia"): a
 // recarga entre os ataques saiu.
@@ -399,7 +399,7 @@ function explodirMobPego(combate, jogador) {
   combate.preparoDoArremesso = null;
   combate.golpe = null;
   combate.temToqueGuardado = false;
-  combate.tempoAtordoado = Math.max(combate.tempoAtordoado, DURACAO_DO_ATORDOAMENTO_PELA_EXPLOSAO);
+  imobilizarJogador(combate); // versão 1.0.15: imobilizado 3 s (era tonto 2 s); um golpe agora perde
   mob.explodir();
 }
 
