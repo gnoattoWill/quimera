@@ -65,7 +65,7 @@ import {
   equiparArmasNoCombate,
 } from './combate.js';
 import {
-  atualizarMobPego, trocarMobCapturado, esconderArmaDoJogador,
+  atualizarMobPego, jogarMobPegoNoMar, atualizarArremessoNoMar, esconderArmaDoJogador,
 } from './mobPego.js';
 import { comecarTapa, atualizarTapa, cancelarTapa } from './tapa.js';
 import { comecarProximaDanca, dancar, pararDeDancar, lerDancaAtual } from './dancas.js';
@@ -105,10 +105,15 @@ const ALCANCE_PARA_SOLTAR_A_MIRA = 5; // já mirando, solta passando disso
 // Captura pelo toque (versão 0.20.70): o dedo precisa cair a até tantos pixels do meio do mob
 // Dano no jogador (versão 0.20.70, decisão do dono): ele pisca enquanto não pode levar outro golpe
 const PISCADAS_POR_SEGUNDO = 8;
-// Desmaio: tempo do tombo, quando a tela começa a escurecer e quando volta à tela de início
-const DURACAO_DO_TOMBO = 0.6;
-const MOMENTO_DE_ESCURECER = 0.9;
-const MOMENTO_DE_RECOMECAR = 3.0;
+// Desmaio (versão 1.0.12, decisão do dono): o personagem voa em arco girando e cai no mar,
+// depois a tela escurece e volta à tela de início
+const DURACAO_DO_VOO_PARA_O_MAR = 1.1; // segundos no ar
+const ALTURA_DO_VOO_PARA_O_MAR = 6; // metros acima do ponto mais alto do arco
+const DISTANCIA_DO_VOO_PARA_O_MAR = 5; // metros para fora da beira
+const DISTANCIA_PARA_MIRAR_O_VOO = 30; // mira longe na direção do golpe (acha a beira certa)
+const VOLTAS_NO_VOO = 2.5; // cambalhotas para trás durante o voo
+const MOMENTO_DE_ESCURECER = 1.6;
+const MOMENTO_DE_RECOMECAR = 3.4;
 
 
 // aoRecomecar(): fim da partida (desmaio ou desistência): a tela entra de novo e volta à
@@ -159,6 +164,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela
   const espirrosDeAgua = criarEspirrosDeAgua(); // mobs pulando do mar e caindo nele (versão 1.0.11)
+  // Voo do personagem para o mar quando perde (versão 1.0.12)
+  const vooParaOMar = { deX: 0, deY: 0, deZ: 0, ponto: { x: 0, y: 0, z: 0 }, caiu: false };
   // Bicho trocado (mobPego.js): o ponto no mar, para fora da ilha, atrás de onde o jogador está
   const acharLugarDoBichoNoMar = (x, z, saida) => mapa.acharPontoNoMar(x, z, DISTANCIA_DO_BICHO_JOGADO_NO_MAR, saida);
   const sangue = criarSangue(); // jato de sangue quando o golpe acerta um mob (sangue.js)
@@ -230,10 +237,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
         contarAcerto();
       };
-      // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça (sem carne desde a 1.0.1).
-      // Bicho capturado (versão 0.20.70, mobPego.js): o derrotado pelo bicho vira o bicho novo;
-      // capturar conta como derrotar para a onda; perdido (o jogador apanhou), volta a contar
-      mob.aoSerDerrotado = (mobDerrotado) => tempoDesmaiado < 0 && trocarMobCapturado(combate, jogador, mobDerrotado, acharLugarDoBichoNoMar);
+      // Capturar (só o nocauteado, pelo tapa; versão 1.0.12) conta como derrotar para a onda;
+      // perdido (o jogador apanhou), volta a contar. Jogado no mar, some (aoMorrer).
+      // (O derrotado pelo bicho não vira mais o bicho novo desde a versão 1.0.12: fica nocauteado.)
       mob.aoSerCapturado = (mobCapturado) => {
         registrarAcaoDoTutorial('capturar');
         // Capturar também vale como acerto e como mob derrotado (pontos)
@@ -330,10 +336,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Põe o personagem no ponto de início do mapa, de pé, olhando para o norte
   function colocarJogadorNoInicio() {
     jogador.modelo.position.set(mapa.posicaoInicial.x, mapa.posicaoInicial.y ?? obterAlturaDoChao(mapa.posicaoInicial.x, mapa.posicaoInicial.z), mapa.posicaoInicial.z);
-    jogador.alturaDoDesmaio = undefined;
     jogador.anguloDoCorpo = mapa.anguloInicial;
     jogador.modelo.rotation.y = jogador.anguloDoCorpo;
     jogador.modelo.rotation.z = 0;
+    jogador.modelo.rotation.x = 0; // cambalhota do voo para o mar (versão 1.0.12)
   }
 
   botaoConfirmarVoltar.addEventListener('click', () => {
@@ -612,6 +618,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     botaoProximaOnda.hidden = true;
     combate.golpe = null;
     combate.temToqueGuardado = false;
+    comecarVooParaOMar();
     combate.empurrao = null;
     combate.ataqueAereo = null;
     combate.estaEmModoDeAtaque = false;
@@ -619,13 +626,57 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     jogador.modelo.visible = true;
   }
 
-  // Tombo de lado (igual à seriema), depois a tela escurece e volta a tela de início
+  // Versão 1.0.12: guarda de onde o personagem sai e onde cai no mar. Vai na direção do
+  // último golpe (o empurrão); sem ele, para fora a partir do meio da ilha.
+  function comecarVooParaOMar() {
+    const posicao = jogador.modelo.position;
+    vooParaOMar.deX = posicao.x;
+    vooParaOMar.deY = posicao.y;
+    vooParaOMar.deZ = posicao.z;
+    let direcaoX = combate.empurrao?.direcaoX ?? 0;
+    let direcaoZ = combate.empurrao?.direcaoZ ?? 0;
+    if (Math.hypot(direcaoX, direcaoZ) < 0.01) {
+      mapa.acharPontoNoMar(posicao.x, posicao.z, 0, vooParaOMar.ponto);
+      direcaoX = vooParaOMar.ponto.x - posicao.x;
+      direcaoZ = vooParaOMar.ponto.z - posicao.z;
+    }
+    const tamanho = Math.hypot(direcaoX, direcaoZ) || 1;
+    direcaoX /= tamanho;
+    direcaoZ /= tamanho;
+    mapa.acharPontoNoMar(posicao.x + direcaoX * DISTANCIA_PARA_MIRAR_O_VOO, posicao.z + direcaoZ * DISTANCIA_PARA_MIRAR_O_VOO,
+      DISTANCIA_DO_VOO_PARA_O_MAR, vooParaOMar.ponto);
+    // De costas para o mar: o voo é uma cambalhota para trás
+    jogador.anguloDoCorpo = Math.atan2(posicao.x - vooParaOMar.ponto.x, posicao.z - vooParaOMar.ponto.z);
+    jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+    jogador.modelo.rotation.order = 'YXZ'; // o giro em x fica no eixo dos ombros do personagem
+    vooParaOMar.caiu = false;
+  }
+
+  // Voo em arco (parábola) girando até o mar, espirro de água, depois a tela escurece
   function atualizarDesmaio(segundosDoQuadro) {
     const tempoAntes = tempoDesmaiado;
     tempoDesmaiado += segundosDoQuadro;
-    const tombo = Math.min(tempoDesmaiado / DURACAO_DO_TOMBO, 1);
-    jogador.modelo.rotation.z = tombo * tombo * 1.45;
-    jogador.modelo.position.y = obterAlturaDoChao(jogador.modelo.position.x, jogador.modelo.position.z, jogador.alturaDoDesmaio ??= jogador.modelo.position.y) + 0.12 * tombo;
+    const progresso = Math.min(tempoDesmaiado / DURACAO_DO_VOO_PARA_O_MAR, 1);
+    if (!vooParaOMar.caiu) {
+      const ponto = vooParaOMar.ponto;
+      const alturaDoTopo = Math.max(vooParaOMar.deY, ponto.y) + ALTURA_DO_VOO_PARA_O_MAR;
+      const subida = alturaDoTopo - vooParaOMar.deY;
+      const descida = alturaDoTopo - ponto.y;
+      // Parábola que passa pelo topo: o momento do topo sai da proporção entre subida e descida
+      const momentoDoTopo = Math.sqrt(subida) / (Math.sqrt(subida) + Math.sqrt(descida));
+      const distanciaDoTopo = progresso < momentoDoTopo ? (momentoDoTopo - progresso) / momentoDoTopo : (progresso - momentoDoTopo) / (1 - momentoDoTopo);
+      const alturaDeChegada = progresso < momentoDoTopo ? subida : descida;
+      jogador.modelo.position.set(
+        vooParaOMar.deX + (ponto.x - vooParaOMar.deX) * progresso,
+        alturaDoTopo - alturaDeChegada * distanciaDoTopo * distanciaDoTopo,
+        vooParaOMar.deZ + (ponto.z - vooParaOMar.deZ) * progresso);
+      jogador.modelo.rotation.x = -progresso * VOLTAS_NO_VOO * Math.PI * 2;
+      if (progresso >= 1) {
+        vooParaOMar.caiu = true;
+        espirrosDeAgua.emitir(ponto.x, NIVEL_DO_MAR, ponto.z);
+        jogador.modelo.visible = false; // afundou
+      }
+    }
     if (tempoAntes < MOMENTO_DE_ESCURECER && tempoDesmaiado >= MOMENTO_DE_ESCURECER) escurecerTela('DESMAIOU...');
     if (tempoAntes < MOMENTO_DE_RECOMECAR && tempoDesmaiado >= MOMENTO_DE_RECOMECAR) {
       aoRecomecar({ desmaiou: true });
@@ -844,6 +895,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
         atualizarTapa(combate, jogador, mapa.mobsDoMapa.mobs, segundosDesdeUltimoQuadro);
+        atualizarArremessoNoMar(combate, jogador, segundosDesdeUltimoQuadro);
         // O tapa acabou de capturar: começa a comemoração no próximo quadro (versão 1.0.10)
         if (combate.acabouDeCapturar) {
           combate.acabouDeCapturar = false;
@@ -909,6 +961,13 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       }
       // Mãos vazias: tapa (versão 1.0.4); o bicho acertado é capturado
       comecarTapa(combate, jogador, mapa.mobsDoMapa.mobs);
+    },
+    // Segurar o toque (versão 1.0.12, pedido do dono): com um bicho na mão, joga ele no mar.
+    // Devolve true se usou o gesto (senão, soltar vale como toque, como antes).
+    aoSegurar() {
+      if (estaNaTelaDeInicio || tempoDesmaiado >= 0 || estaEscalando(escalada) || estaComemorando(comemoracao)) return false;
+      if (!combate.mobPego) return false;
+      return jogarMobPegoNoMar(combate, jogador, acharLugarDoBichoNoMar);
     },
     // Deslizar: esquiva para o lado do deslize (na tela: para cima = para longe da câmera, como o
     // joystick). Voltar ao início é só pela barra do menu (versão 0.20.35).

@@ -1,8 +1,9 @@
 // Entrada por toque: reconhece os gestos do GDD 5.3 e avisa o resto do jogo.
 //
 // Um dedo:
-// - Toque: sai quase sem mover (segurar parado não é mais gesto desde a versão 0.20.44:
-//   soltar depois de segurar também é toque).
+// - Toque: sai quase sem mover.
+// - Segurar (de volta na versão 1.0.12): fica parado TEMPO_PARA_SEGURAR. A tela decide se usa
+//   (aoSegurar devolve true); se não usar, soltar depois vale como toque, como antes.
 // - Deslizar: movimento rápido e curto, e o dedo sai logo.
 // - Arrastar: o dedo fica na tela e se move. Vira o joystick flutuante.
 // Dois dedos:
@@ -15,6 +16,7 @@ const TEMPO_MAXIMO_DO_DESLIZE = 300; // ms: deslize precisa terminar antes disso
 const DISTANCIA_MINIMA_DO_DESLIZE = 40; // px: deslize precisa andar pelo menos isso
 const TEMPO_MAXIMO_DO_TOQUE_COM_DOIS_DEDOS = 400; // ms com os dois dedos na tela
 const MUDANCA_MINIMA_PARA_PINCA = 15; // px de mudança na distância entre os dedos
+const TEMPO_PARA_SEGURAR = 450; // ms parado com o dedo na tela
 
 // ---------- Joystick ----------
 const RAIO_MAXIMO_DO_JOYSTICK = 60; // em pixels: até onde o pino pode ir
@@ -32,10 +34,12 @@ export const joystick = {
 const DEDO_INDEFINIDO = 'indefinido'; // acabou de encostar, ainda não se sabe o gesto
 const DEDO_ARRASTANDO = 'arrastando';
 const DEDO_CANCELADO = 'cancelado'; // outro dedo encostou: virou gesto de dois dedos
+const DEDO_SEGURADO = 'segurado'; // ficou parado e a tela usou o "segurar": soltar não é toque
 
 // Funções chamadas quando um gesto é reconhecido. Começam vazias.
 const acoes = {
   aoTocar: () => {}, // (x, y) em pixels da tela
+  aoSegurar: () => false, // (x, y): devolve true se a tela usou o gesto
   aoDeslizar: () => {}, // (direcaoX, direcaoY, nomeDaDirecao): direção com tamanho 1
   aoTocarComDoisDedos: () => {}, // ()
   aoFazerPinca: () => {}, // (fator): < 1 dedos se afastaram, > 1 se aproximaram
@@ -171,6 +175,15 @@ function comecarDedoPrincipal(evento) {
   momentoDoInicioDoToque = performance.now();
 
   mostrarCirculoDoToque();
+  clearTimeout(temporizadorDeSegurar);
+  temporizadorDeSegurar = setTimeout(verificarSegurar, TEMPO_PARA_SEGURAR);
+}
+
+// O dedo ficou parado o bastante: pergunta à tela se ela usa o "segurar"
+let temporizadorDeSegurar = null;
+function verificarSegurar() {
+  if (estadoDoDedoPrincipal !== DEDO_INDEFINIDO || idDoDedoPrincipal === null) return;
+  if (acoes.aoSegurar(origemX, origemY)) estadoDoDedoPrincipal = DEDO_SEGURADO;
 }
 
 function moverDedoPrincipal(evento) {
@@ -197,12 +210,13 @@ function moverDedoPrincipal(evento) {
 }
 
 function terminarDedoPrincipal(evento) {
+  clearTimeout(temporizadorDeSegurar);
   const estadoFinal = estadoDoDedoPrincipal;
   estadoDoDedoPrincipal = DEDO_CANCELADO;
   desligarJoystick();
   sumirVisualDoGesto();
 
-  if (estadoFinal === DEDO_CANCELADO) return;
+  if (estadoFinal === DEDO_CANCELADO || estadoFinal === DEDO_SEGURADO) return;
   if (estadoFinal === DEDO_ARRASTANDO && !joystickEstaHabilitado) acoes.aoTerminarArrasto();
 
   const duracao = performance.now() - momentoDoInicioDoToque;

@@ -1,6 +1,6 @@
 // Danças do macaquinho na tela de início (versão 1.0.4, decisão do dono; GDD 3).
-// São 3 danças. Cada vez que o jogo mostra a tela de início, ele dança a PRÓXIMA da roda
-// (1 → 2 → 3 → 1...), então nunca repete a mesma duas vezes seguidas. A primeira de cada vez que
+// Eram 3 danças; a do robô saiu na versão 1.0.12 (pedido do dono). Cada vez que o jogo mostra a tela de início, ele dança a PRÓXIMA da roda
+// (1 → 2 → 1...), então nunca repete a mesma duas vezes seguidas. A primeira de cada vez que
 // o jogo abre é sorteada.
 // As poses vêm por cima da animação de parado (animarPersonagem, chamada por moverJogador): a
 // tela chama dancar() logo depois de moverJogador, a cada quadro.
@@ -13,7 +13,7 @@ const DURACAO_DA_BATIDA = 0.5; // segundos por batida (120 por minuto)
 const ALTURA_DO_PULINHO = 0.22; // metros (dança dos pulinhos)
 // ========================================
 
-export const NOMES_DAS_DANCAS = ['Requebra com os braços para cima', 'Pulinhos com giro', 'Robô do macaco'];
+export const NOMES_DAS_DANCAS = ['Requebra com os braços para cima', 'Pulinhos com giro'];
 
 let indiceDaDanca = Math.floor(Math.random() * NOMES_DAS_DANCAS.length);
 let tempoDancando = 0;
@@ -38,8 +38,7 @@ export function dancar(jogador, segundos) {
   const batidas = tempoDancando / DURACAO_DA_BATIDA; // quantas batidas já passaram
   const fase = batidas * Math.PI; // meia volta do seno por batida
   if (indiceDaDanca === 0) dancarRequebrando(partes, fase);
-  else if (indiceDaDanca === 1) dancarPulinhosComGiro(jogador, partes, batidas);
-  else dancarRobo(partes, fase);
+  else dancarPulinhosComGiro(jogador, partes, batidas);
 }
 
 // Fim da dança (a fase começou): o corpo volta a olhar para onde o jogo manda. As juntas voltam
@@ -90,26 +89,6 @@ function dancarPulinhosComGiro(jogador, partes, batidas) {
   balancarRabo(partes, batidas * Math.PI, 0.5);
 }
 
-// 3) Robô do macaco: cotovelos dobrados em 90° indo e voltando como pistões, o tronco torcendo,
-// joelhos subindo um de cada vez e a cabeça virando de um lado para o outro
-function dancarRobo(partes, fase) {
-  const pistao = Math.sin(fase);
-  partes.tronco.rotation.y = pistao * 0.35;
-  partes.quadril.rotation.y = -pistao * 0.12;
-  partes.cabeca.rotation.y = Math.round(Math.sin(fase * 0.5) * 2) * 0.25; // vira aos trancos, de robô
-  partes.ombroDireito.rotation.set(-0.5 + pistao * 0.7, 0, -0.25);
-  partes.ombroEsquerdo.rotation.set(-0.5 - pistao * 0.7, 0, 0.25);
-  partes.cotoveloDireito.rotation.set(-1.6, 0, 0);
-  partes.cotoveloEsquerdo.rotation.set(-1.6, 0, 0);
-  // Um joelho sobe por batida (o outro fica de apoio)
-  const joelhoDireito = Math.max(0, Math.sin(fase));
-  const joelhoEsquerdo = Math.max(0, -Math.sin(fase));
-  levantarJoelho(partes.pernaDireita, partes.joelhoDireito, partes.tornozeloDireito, joelhoDireito);
-  levantarJoelho(partes.pernaEsquerda, partes.joelhoEsquerdo, partes.tornozeloEsquerdo, joelhoEsquerdo);
-  partes.quadril.position.y += 0.03 * Math.abs(pistao);
-  balancarRabo(partes, fase * 2, 0.6);
-}
-
 // ---------- Ajudantes ----------
 
 // Agacha as duas pernas (quanto: 0 a ~0,6) e desce o quadril o tanto que elas encurtam
@@ -126,13 +105,6 @@ function dobrarPernas(partes, quanto) {
   }
   const alturaDasPernas = COMPRIMENTO_DA_COXA * Math.cos(dobraDaCoxa) + COMPRIMENTO_DA_CANELA * Math.cos(dobraDoJoelho - dobraDaCoxa);
   partes.quadril.position.y -= COMPRIMENTO_DA_COXA + COMPRIMENTO_DA_CANELA - alturaDasPernas;
-}
-
-// Levanta o joelho para a frente (quanto: 0 a 1)
-function levantarJoelho(perna, joelho, tornozelo, quanto) {
-  perna.rotation.x = -1.3 * quanto;
-  joelho.rotation.x = 1.6 * quanto;
-  tornozelo.rotation.x = -0.3 * quanto;
 }
 
 // O rabo abana no ritmo
