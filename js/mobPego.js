@@ -8,6 +8,13 @@
 //     sempre em linha reta (mobs.js, estadoArremessado; versões 1.0.2 e 1.0.4).
 //   - Sapo saltador: monta nele e salta em cima dos inimigos; o pouso pega todo mundo em volta.
 //   - Seriema: segura pelo pescoço e bate com ela (o combo do Espadão, que ficou escondido).
+//   Mobs da praia (versão 1.0.8, pedido do dono):
+//   - Caranguejo: na frente do corpo; cada toque dá um botezinho e um beliscão rápido de perto.
+//   - Tartaruga: em cima da cabeça; joga o casco, que desliza reto derrubando todo mundo no
+//     caminho e volta deslizando para a mão (mobs.js, estadoCascoDeslizando).
+//   - Baiacu: em cima da cabeça; jogado em arco, explode em espinhos onde cair (acerta todo mundo
+//     em volta) e volta pulando para a mão (mobs.js, estadoBaiacuVoando).
+//   - Polvo: na frente do corpo; o personagem gira com ele e acerta todo mundo em volta.
 // - Trocar: o bicho derrotou um inimigo? O personagem pega o derrotado, e o antigo some numa
 //   fumaça (trocarMobCapturado, chamado pelo mob que morreu).
 // - Perder: levando um golpe (combate.js), o bicho cai atordoado e volta a lutar.
@@ -27,6 +34,11 @@ const JEITOS_DE_USAR = {
   tatu: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.2 },
   sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado', recarga: 0.15 },
   seriema: { multiplicadorDoDano: 1.5, segura: 'comoArma', recarga: 0 },
+  // Mobs da praia (versão 1.0.8)
+  caranguejo: { multiplicadorDoDano: 1.5, segura: 'naFrente', recarga: 0.05 },
+  tartaruga: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.3 },
+  baiacu: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.3 },
+  polvo: { multiplicadorDoDano: 2, segura: 'naFrente', recarga: 0.15 },
 };
 const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
 // Segurando
@@ -43,6 +55,16 @@ const SALTO_SEM_ALVO = 4;
 const RAIO_DO_POUSO_MONTADO = 2.2; // metros em volta de onde pousou
 const TREMOR_DO_POUSO_MONTADO = 0.25;
 const PAUSA_DO_ACERTO = 0.08;
+// Mobs da praia (versão 1.0.8)
+const DISTANCIA_NA_FRENTE = 0.75; // metros: caranguejo e polvo seguros na frente do corpo
+const DURACAO_DO_BOTE_DO_CARANGUEJO = 0.14; // segundos do botezinho até o beliscão
+const BOTE_MAXIMO_DO_CARANGUEJO = 2.2; // metros
+const BOTE_SEM_ALVO = 0.5;
+const ALCANCE_DO_BELISCAO = 1.7; // metros na frente
+const DURACAO_DO_GIRO_DO_POLVO = 0.5; // segundos
+const VOLTAS_DO_GIRO_DO_POLVO = 2;
+const RAIO_DO_GIRO_DO_POLVO = 2.4; // metros em volta
+const DISTANCIA_DO_BAIACU_SEM_ALVO = 5;
 // ========================================
 
 // Reaproveitados (nada é criado a cada quadro)
@@ -63,11 +85,14 @@ export function capturarMob(combate, jogador, mob) {
   if (!jeito) return;
   mob.serPego();
   if (mob.idDoTipo === 'tatu') mob.enrolado = 1; // vira bola na mão
+  if (mob.idDoTipo === 'tartaruga') mob.escondido = 1; // fica no casco na mão
   combate.mobPego = {
     mob,
     jeito,
     recarga: 0,
-    acao: null, // 'salto' (sapo saltador) ou 'arremesso' (tatu rolando)
+    acao: null, // 'salto' (sapo saltador), 'arremesso' (tatu, casco, baiacu), 'beliscao' ou 'giro'
+    anguloDoGiro: 0, // polvo: para onde o corpo está virado no giro
+    jaAcertou: false,
     tempoDaAcao: 0,
     direcaoX: 0,
     direcaoZ: 1,
@@ -122,6 +147,36 @@ export function usarMobPego(combate, jogador) {
       comecarAcao(pego, 'salto', distancia / tempoNoAr);
       break;
     }
+    // Mobs da praia (versão 1.0.8)
+    case 'tartaruga':
+      mob.deslizarCasco(
+        posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y,
+        posicao.z + direcaoDoUso.z * DISTANCIA_DO_ARREMESSO, direcaoDoUso.x, direcaoDoUso.z, dano,
+      );
+      pego.acao = 'arremesso';
+      combate.aoImpactar?.({ tremor: 0.08 });
+      break;
+    case 'baiacu': {
+      const distancia = direcaoDoUso.distancia > 0 ? direcaoDoUso.distancia : DISTANCIA_DO_BAIACU_SEM_ALVO;
+      mob.jogarEmArco(
+        posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y + ALTURA_DO_ARREMESSO,
+        posicao.z + direcaoDoUso.z * DISTANCIA_DO_ARREMESSO,
+        posicao.x + direcaoDoUso.x * distancia, posicao.z + direcaoDoUso.z * distancia, dano,
+      );
+      pego.acao = 'arremesso';
+      break;
+    }
+    case 'caranguejo': {
+      const bote = direcaoDoUso.distancia > 0
+        ? Math.max(0, Math.min(direcaoDoUso.distancia - ALCANCE_DO_BELISCAO * 0.6, BOTE_MAXIMO_DO_CARANGUEJO))
+        : BOTE_SEM_ALVO;
+      comecarAcao(pego, 'beliscao', bote / DURACAO_DO_BOTE_DO_CARANGUEJO);
+      break;
+    }
+    case 'polvo':
+      comecarAcao(pego, 'giro', 0);
+      pego.anguloDoGiro = jogador.anguloDoCorpo;
+      break;
     default:
       break;
   }
@@ -153,7 +208,9 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   }
   const partes = jogador.juntas;
   const posicao = jogador.modelo.position;
-  const angulo = jogador.anguloDoCorpo;
+  if (pego.acao === 'beliscao') atualizarBeliscao(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
+  else if (pego.acao === 'giro') atualizarGiroDoPolvo(combate, jogador, pego, segundos, alvos);
+  const angulo = pego.acao === 'giro' ? pego.anguloDoGiro : jogador.anguloDoCorpo;
   switch (pego.jeito.segura) {
     case 'emCima':
       posarBracosParaCima(partes);
@@ -165,6 +222,13 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
       break;
     case 'comoArma':
       colocarComoArma(jogador, mob);
+      break;
+    case 'naFrente':
+      posarBracosNaFrente(partes);
+      mob.posicionarPego(
+        posicao.x + Math.sin(angulo) * DISTANCIA_NA_FRENTE, posicao.y + ALTURA_NA_FRENTE,
+        posicao.z + Math.cos(angulo) * DISTANCIA_NA_FRENTE, angulo,
+      );
       break;
     default:
       break;
@@ -208,6 +272,7 @@ function medirDanoDoUso(combate, pego) {
 function comecarAcao(pego, acao, velocidade) {
   pego.acao = acao;
   pego.tempoDaAcao = 0;
+  pego.jaAcertou = false;
   pego.direcaoX = direcaoDoUso.x;
   pego.direcaoZ = direcaoDoUso.z;
   pego.velocidade = velocidade;
@@ -298,9 +363,43 @@ function atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDo
   acertarEmVolta(alvos, posicao, RAIO_DO_POUSO_MONTADO, medirDanoDoUso(combate, pego));
 }
 
+// Caranguejo (versão 1.0.8): botezinho para a frente e, no fim, o beliscão na frente
+function atualizarBeliscao(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos) {
+  const posicao = jogador.modelo.position;
+  pego.tempoDaAcao += segundos;
+  const proporcao = Math.min(pego.tempoDaAcao / DURACAO_DO_BOTE_DO_CARANGUEJO, 1);
+  moverJogadorReto(posicao, pego.direcaoX, pego.direcaoZ, pego.velocidade * segundos, limiteDoMapa, obstaculos);
+  pego.mob.pinca = Math.sin(proporcao * Math.PI * 0.5);
+  if (proporcao < 1) return;
+  pego.acao = null;
+  combate.aoImpactar?.({ tremor: 0.06 });
+  acertarEmVolta(alvos, posicao, ALCANCE_DO_BELISCAO, medirDanoDoUso(combate, pego), pego.direcaoX, pego.direcaoZ);
+}
+
+// Polvo (versão 1.0.8): o personagem gira com ele; no meio do giro acerta todo mundo em volta
+function atualizarGiroDoPolvo(combate, jogador, pego, segundos, alvos) {
+  pego.tempoDaAcao += segundos;
+  const proporcao = Math.min(pego.tempoDaAcao / DURACAO_DO_GIRO_DO_POLVO, 1);
+  const voltas = VOLTAS_DO_GIRO_DO_POLVO * Math.PI * 2;
+  pego.anguloDoGiro = jogador.anguloDoCorpo + proporcao * voltas;
+  jogador.modelo.rotation.y = pego.anguloDoGiro;
+  pego.mob.chicote = 1;
+  pego.mob.giroDosTentaculos += segundos * 20;
+  if (!pego.jaAcertou && proporcao >= 0.3) {
+    pego.jaAcertou = true;
+    combate.aoImpactar?.({ tremor: 0.12 });
+    acertarEmVolta(alvos, jogador.modelo.position, RAIO_DO_GIRO_DO_POLVO, medirDanoDoUso(combate, pego));
+    if (combate.mobPego !== pego) return; // derrotou alguém e trocou de bicho
+  }
+  if (proporcao < 1) return;
+  pego.acao = null;
+  jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+}
+
 // Acerta quem estiver a até "raio" metros (mesma altura). Um acerto pode derrotar alguém e trocar
 // o bicho da mão (trocarMobCapturado): por isso é a última coisa que o salto faz.
-function acertarEmVolta(alvos, posicao, raio, dano) {
+// Com frenteX/frenteZ, só quem está na frente (caranguejo).
+function acertarEmVolta(alvos, posicao, raio, dano, frenteX = null, frenteZ = null) {
   for (const alvo of alvos || []) {
     if (alvo.podeSerAcertado === false) continue;
     const alturaDoAlvo = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
@@ -310,6 +409,7 @@ function acertarEmVolta(alvos, posicao, raio, dano) {
     const distanciaZ = alvo.z - posicao.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);
     if (distancia > raio + (alvo.raio || 0)) continue;
+    if (frenteX !== null && (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1) < 0.3 && distancia > 0.6) continue;
     alvo.receberGolpe(dano, distanciaX / (distancia || 1), distanciaZ / (distancia || 1), 1);
   }
 }

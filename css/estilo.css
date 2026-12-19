@@ -752,3 +752,251 @@ html, body {
 }
 #botoesDeQualidade button:first-child { border-left-width: 2px; }
 #botoesDeQualidade button.escolhida { background: #e07a2e; color: #140a04; }
+
+/* ===================================================================================
+   Praia de madeira (versão 1.0.8, decisão do dono): a interface da partida combina com a
+   ilha. Placas de madeira clara (com veios e pregos), cordas segurando a placa dos pontos,
+   letras brancas gordas com contorno marrom. Este bloco vem por último e manda sobre o
+   estilo antigo (marrom-escuro e laranja) nos mesmos elementos.
+   =================================================================================== */
+:root {
+  --corDoContornoDaMadeira: #5a2e12;
+  --corDaMadeiraEscura: #8a4f22;
+  /* Veios: linhas finas na horizontal por cima do degradê da tábua */
+  --madeiraClara: repeating-linear-gradient(0deg, rgba(110, 55, 18, 0) 0 8px, rgba(110, 55, 18, 0.16) 8px 10px),
+    linear-gradient(180deg, #f6cf91 0%, #e2a865 100%);
+  --madeiraMedia: repeating-linear-gradient(0deg, rgba(80, 36, 10, 0) 0 9px, rgba(80, 36, 10, 0.2) 9px 11px),
+    linear-gradient(180deg, #c98a4c 0%, #a5652f 100%);
+  /* Corda trançada: listras inclinadas de bege */
+  --corda: repeating-linear-gradient(45deg, #f6e2b4 0 4px, #c9a066 4px 7px);
+  --letraBranca: #ffffff;
+}
+
+/* Letras brancas e gordas com contorno marrom (o contorno fica por fora da letra) */
+#valorDaPontuacao,
+#avisoDeVitoria,
+#contagemDoFim,
+#recordeDoBloqueio,
+#ultimaPontuacao,
+#dicaDoBloqueio {
+  color: var(--letraBranca);
+  -webkit-text-stroke: 5px var(--corDoContornoDaMadeira);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--corDoContornoDaMadeira), 0 5px 2px rgba(0, 0, 0, 0.25);
+  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', 'Verdana', sans-serif;
+  font-weight: 900;
+}
+
+/* Placa dos pontos: pendurada no alto por duas cordas, balançando de leve */
+#pontuacao {
+  left: 50%;
+  right: auto;
+  top: calc(env(safe-area-inset-top) + 18px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 112px;
+  justify-content: center;
+  padding: 2px 14px 4px;
+  background: var(--madeiraClara);
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 10px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(110, 55, 18, 0.3), 0 4px 0 rgba(60, 28, 8, 0.35);
+  font-size: 28px;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  transform-origin: 50% -18px;
+  animation: balancoDaPlaca 3.6s ease-in-out infinite;
+}
+/* As duas cordas, subindo da placa até a borda da tela */
+#pontuacao::before,
+#pontuacao::after {
+  content: '';
+  position: absolute;
+  top: calc(-18px - env(safe-area-inset-top) - 3px);
+  width: 5px;
+  height: calc(18px + env(safe-area-inset-top));
+  background: var(--corda);
+  border-left: 1px solid var(--corDoContornoDaMadeira);
+  border-right: 1px solid var(--corDoContornoDaMadeira);
+}
+#pontuacao::before { left: 14px; }
+#pontuacao::after { right: 14px; }
+@keyframes balancoDaPlaca {
+  0%, 100% { transform: translateX(-50%) rotate(-1.5deg); }
+  50% { transform: translateX(-50%) rotate(1.5deg); }
+}
+
+/* Multiplicador do combo: etiqueta amarela de sol, torta, presa no canto da placa */
+#multiplicadorDoCombo {
+  margin-left: 2px;
+  padding: 0 7px;
+  font: 900 20px 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  color: var(--corDoContornoDaMadeira);
+  background: #ffd23a;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 999px;
+  transform: rotate(8deg);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+/* Ilha e onda: tabuinha torta no canto de cima, à esquerda */
+#objetivoDaMissao {
+  top: calc(env(safe-area-inset-top) + 66px); /* embaixo da placa dos pontos */
+  padding: 4px 10px;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 6px;
+  background: var(--madeiraClara);
+  color: var(--corDoContornoDaMadeira);
+  font: 900 13px 'Trebuchet MS', sans-serif;
+  transform: rotate(-2deg);
+  box-shadow: 0 3px 0 rgba(60, 28, 8, 0.3);
+  opacity: 0.9;
+}
+#objetivoDaMissao.cumprida { background: linear-gradient(180deg, #b9f07a, #7fd65a); }
+@keyframes mostrarObjetivo {
+  0% { opacity: 0; transform: translateX(-16px) rotate(-2deg); }
+  10% { opacity: 1; transform: rotate(-2deg); }
+  60% { opacity: 1; }
+  100% { opacity: 0.9; transform: rotate(-2deg); }
+}
+
+/* "ONDA 2", "ILHA 3!": letras grandes brancas com o contorno marrom e um brilho amarelo */
+#avisoDeVitoria {
+  font-size: min(40px, 8.5vw);
+  -webkit-text-stroke: 7px var(--corDoContornoDaMadeira);
+  text-shadow: 0 4px 0 var(--corDoContornoDaMadeira), 0 0 18px rgba(255, 210, 58, 0.8);
+}
+
+/* Contagem até a próxima onda: em cima de uma tábua comprida */
+#contagemDoFim {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%) rotate(1deg);
+  padding: 4px 16px;
+  white-space: nowrap;
+  background: var(--madeiraMedia);
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 10px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 rgba(60, 28, 8, 0.35);
+  font-size: 20px;
+  -webkit-text-stroke: 4px var(--corDoContornoDaMadeira);
+}
+#contagemDoFim span {
+  color: #ffd23a;
+  font-size: 30px;
+}
+
+/* Botão "Próxima onda": tábua grossa verde-coqueiro com prego nas pontas */
+#botaoProximaOnda {
+  min-height: 56px;
+  font: 900 20px 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  color: #fff;
+  -webkit-text-stroke: 4px var(--corDoContornoDaMadeira);
+  paint-order: stroke fill;
+  background: repeating-linear-gradient(0deg, rgba(20, 70, 10, 0) 0 8px, rgba(20, 70, 10, 0.15) 8px 10px),
+    linear-gradient(180deg, #9ee86a, #5fbf3e);
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 14px;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 var(--corDoContornoDaMadeira);
+}
+#botaoProximaOnda:active {
+  transform: translateX(-50%) translateY(3px);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 2px 0 var(--corDoContornoDaMadeira);
+}
+
+/* Barra do menu: tábuas de madeira no pé da tela; a alça é um pedaço de corda */
+#barraDoMenu {
+  background: var(--madeiraMedia);
+  border-top: 3px solid var(--corDoContornoDaMadeira);
+}
+#barraDoMenu.apagada { opacity: 0.55; }
+#alcaDaBarraDoMenu span {
+  width: 70px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--corda);
+  border: 1px solid var(--corDoContornoDaMadeira);
+}
+#opcoesDaBarraDoMenu { border-top: 3px solid var(--corDoContornoDaMadeira); }
+#opcoesDaBarraDoMenu button {
+  border-left: 3px solid var(--corDoContornoDaMadeira);
+  color: #fff;
+  font: 900 14px 'Trebuchet MS', sans-serif;
+  text-shadow: 0 2px 0 var(--corDoContornoDaMadeira);
+}
+#opcoesDaBarraDoMenu button:active,
+#opcoesDaBarraDoMenu button.escolhida { background: rgba(255, 210, 58, 0.55); color: var(--corDoContornoDaMadeira); text-shadow: none; }
+#painelDaBarraDoMenu { border-bottom: 3px solid var(--corDoContornoDaMadeira); }
+.subtituloDoPainel { color: #ffe7a8; }
+#botoesDeQualidade button,
+#botoesDosTutoriais button {
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 8px;
+  margin: 0 2px;
+  background: var(--madeiraClara);
+  color: var(--corDoContornoDaMadeira);
+  font-weight: 900;
+}
+#botoesDeQualidade button:first-child { border-left-width: 3px; }
+#botoesDeQualidade button.escolhida { background: #ffd23a; color: var(--corDoContornoDaMadeira); }
+
+/* Dica de ação ("Arraste o dedo para andar"): plaquinha de madeira */
+#popupDeAcao {
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 10px;
+  background: var(--madeiraClara);
+  color: var(--corDoContornoDaMadeira);
+  font: 900 14px/1.2 'Trebuchet MS', sans-serif;
+  box-shadow: 0 3px 0 rgba(60, 28, 8, 0.35);
+}
+#popupDeAcao.feito { background: linear-gradient(180deg, #b9f07a, #7fd65a); }
+#contagemDoPopupDeAcao { color: #d8402a; }
+#botaoPularPopupDeAcao { color: var(--corDoContornoDaMadeira); border-left: 2px solid rgba(90, 46, 18, 0.35); }
+
+/* Caixas (desistir, tutoriais): painel de madeira com cantos arredondados */
+.caixaDeConfirmacao,
+.caixaDoTutorial {
+  background: var(--madeiraMedia);
+  border: 4px solid var(--corDoContornoDaMadeira);
+  border-radius: 14px;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.3), 0 6px 0 rgba(40, 18, 4, 0.5);
+  color: #fff;
+  text-shadow: 0 2px 0 var(--corDoContornoDaMadeira);
+  font-weight: bold;
+}
+#tituloDoTutorial { color: #ffe7a8; }
+#confirmacaoDeVoltar button,
+.botaoPrincipal {
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 12px;
+  background: var(--madeiraClara);
+  color: var(--corDoContornoDaMadeira);
+  font-weight: 900;
+  text-shadow: none;
+  box-shadow: 0 4px 0 var(--corDoContornoDaMadeira);
+}
+#confirmacaoDeVoltar #botaoConfirmarVoltar { background: linear-gradient(180deg, #ff8a6a, #e0543a); color: #fff; text-shadow: 0 2px 0 var(--corDoContornoDaMadeira); }
+
+/* Tela de início: o recorde numa tabuinha; a dica pisca com as mesmas letras */
+#recordeDoBloqueio {
+  display: inline-block;
+  padding: 2px 16px 4px;
+  background: var(--madeiraClara);
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 10px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 4px 0 rgba(60, 28, 8, 0.35);
+  transform: rotate(-2deg);
+  -webkit-text-stroke: 4px var(--corDoContornoDaMadeira);
+}
+#recordeDoBloqueio:empty { display: none; }
+#ultimaPontuacao.novoRecorde { color: #ffd23a; }
+#telaPreta #textoDaTelaPreta {
+  color: #fff;
+  -webkit-text-stroke: 6px #8e1d2a;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 #8e1d2a;
+  font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+}

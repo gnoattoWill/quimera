@@ -39,7 +39,7 @@ export function medirAtrasoDoAtaqueDaIlha(ilha) {
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
 // Os mobs guardados que vêm na onda: os do mapa, alternando os
-// tipos (seriema, sapos, tatu) para a onda ficar variada. Faltando, usa os guardados extras.
+// tipos (seriema, sapo, tatu e os da praia) para a onda ficar variada. Faltando, usa os guardados extras.
 export function escolherMobsDaOnda(mobsDoMapa, quantidade) {
   const livres = mobsDoMapa.mobs.filter((mob) => mobsDoMapa.estaGuardado(mob));
   const porTipo = new Map();

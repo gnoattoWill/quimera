@@ -9,6 +9,10 @@ import { contarTriangulos } from './geometriaFacetada.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
+import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
+import { criarModeloDaTartaruga, posarTartaruga } from './tartaruga.js';
+import { criarModeloDoBaiacu, posarBaiacu } from './baiacu.js';
+import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
@@ -37,9 +41,27 @@ const MONSTROS = {
     nome: 'Tatu', criar: criarModeloDoTatu, posar: posarTatu, velocidadeDoPasso: 10, distancia: 0.9,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Enrolando', valores: { aviso: 1, enrolado: 0.5 } }, { nome: 'Bola', valores: { enrolado: 1 } }],
   },
+  // Mobs da praia (versão 1.0.8, pedido do dono)
+  caranguejo: {
+    nome: 'Caranguejo', criar: criarModeloDoCaranguejo, posar: posarCaranguejo, velocidadeDoPasso: 12, distancia: 0.8,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: pinças abertas', valores: { aviso: 1 } }, { nome: 'Beliscão', valores: { pinca: 1 } }],
+  },
+  tartaruga: {
+    nome: 'Tartaruga', criar: criarModeloDaTartaruga, posar: posarTartaruga, velocidadeDoPasso: 6, distancia: 0.9,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso da mordida', valores: { aviso: 1 } }, { nome: 'Mordida', valores: { bicada: 1 } }, { nome: 'No casco', valores: { escondido: 1 } }],
+  },
+  baiacu: {
+    nome: 'Baiacu', criar: criarModeloDoBaiacu, posar: posarBaiacu, velocidadeDoPasso: 9, distancia: 0.8,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: tremendo', valores: { aviso: 1 } }, { nome: 'Inchado', valores: { inflado: 1 } }],
+  },
+  polvo: {
+    nome: 'Polvo', criar: criarModeloDoPolvo, posar: posarPolvo, velocidadeDoPasso: 8, distancia: 1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: tentáculos', valores: { aviso: 1 } }, { nome: 'Chicote', valores: { chicote: 1, giroDosTentaculos: 0.5 } }],
+  },
 };
 
-// tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'tatu'; o Capelobo saiu na versão 1.0.7)
+// tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'tatu' e, desde a 1.0.8, 'caranguejo',
+// 'tartaruga', 'baiacu', 'polvo'; o Capelobo saiu na versão 1.0.7)
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);

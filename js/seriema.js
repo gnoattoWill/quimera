@@ -14,10 +14,11 @@ import {
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 
-const COR_DAS_PENAS = 0x8a7a62; // cinza-pardo
-const COR_DA_BARRIGA = 0xd8c8a0;
-const COR_DA_CAUDA = 0x3a2e28;
-const COR_DO_BICO_E_PERNAS = 0xd8402a; // vermelho forte, marca da seriema
+// Versão 1.0.8 (cores da ilha): penas mais claras e quentes
+const COR_DAS_PENAS = 0xd2b07a; // pardo-areia
+const COR_DA_BARRIGA = 0xfff0c8;
+const COR_DA_CAUDA = 0x7a4a34;
+const COR_DO_BICO_E_PERNAS = 0xff4a32; // vermelho forte, marca da seriema
 export const COR_DO_OLHO = 0xffd23a;
 const COR_DA_PUPILA = 0x14101a;
 const COR_DO_LATAO = 0xc8963a;

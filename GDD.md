@@ -342,6 +342,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Ferreiro | "Toque no Ferreiro" → "Toque em Armas novas ou Melhorias" → "Escolha a arma e toque em Forjar ou Melhorar" (1 cada) |
 
 ## 6. HUD
+- **Versão 1.0.8 (decisão do dono: estilo "Praia de madeira"):** a interface da partida combina com a ilha. A **pontuação** fica numa **placa de madeira clara pendurada por duas cordas** no alto (balança de leve), com o **multiplicador** numa etiqueta amarela redonda e torta; o objetivo ("Ilha 1 · Onda 1/3") é uma **tabuinha torta** logo abaixo, à esquerda; a contagem do intervalo fica numa tábua; o botão **Próxima onda** é uma tábua verde-coqueiro; a **barrinha do menu** é de tábuas com a alça de corda; a dica de ação, a caixa de desistir e o tutorial viram placas de madeira. Todas as letras grandes são **brancas e gordas com contorno marrom**. O recorde da tela de início fica numa tabuinha.
 - **Versão 1.0.7:** a **pontuação** fica no alto, no meio (número grande, que pula quando sobe), com o **multiplicador do combo** em amarelo ao lado ("x3", só a partir de x2). O objetivo à esquerda virou **"Ilha 2 · Onda 1/3: 0/4"** (e "Ilha 2 · Siga a passagem!" quando a próxima ilha sobe). O botão **Voltar ao início** do fim da fase e a contagem de 15 s saíram (não há mais fim de fase); a contagem embaixo do aviso ficou só para o intervalo das ondas ("Onda 2 em 4").
 - **Versão 1.0.6 (pedido do dono: "Remova barra de vida, mapa e minimapa"):** saíram a **barra de vida** (com o nome em cima), os **números do dano**, as **barrinhas de vida dos inimigos**, o **minimapa** e o **Mapa** da barrinha do menu (que agora tem só **Configurações · Voltar ao início**). Quem apanha mostra **estrelinhas na cabeça** (9.0.7). O objetivo da missão subiu para o alto, à esquerda. O texto abaixo ficou como histórico.
 - **Versão 1.0.3:** a barrinha do menu tem **Mapa · Configurações · Voltar ao início**. Na tela de início o HUD fica escondido.
@@ -514,6 +515,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.8 Bichos da praia na mão (versão 1.0.8, pedido do dono)
+Os 4 mobs novos (12) também podem ser pegos pelo tapa e usados sem limite, como os outros:
+- **Caranguejo:** seguro na frente do corpo. Cada toque dá um **botezinho** até o inimigo e um **beliscão rápido** em quem estiver na frente (recarga bem curta: golpes rápidos de perto).
+- **Tartaruga:** em cima da cabeça, escondida no casco. O toque **joga o casco**, que **desliza reto** e acerta **todo mundo no caminho**; ao bater numa parede ou na beira (ou depois de ~9 m) volta deslizando para a mão.
+- **Baiacu:** em cima da cabeça. Jogado **em arco** até o inimigo, **explode em espinhos** onde cai (acerta todo mundo a ~2,6 m) e volta pulando para a mão.
+- **Polvo:** seguro na frente. O toque faz o personagem **girar duas vezes com ele**, acertando **todo mundo em volta** (~2,4 m).
+- **Tartaruga de frente:** o tapa que vem pela frente **bate no casco** ("tonc") e não pega; é preciso dar a volta (ela vira devagar). **Baiacu inchado** não pode ser pego (espinhos).
+
 ### 9.0.7 Estrelinhas no lugar da vida (versão 1.0.6, pedido do dono)
 - Pedido do dono: "Remova mecânica de vida: mobs são derrotados com 3 golpes e chefes com 9. Os golpes são demonstrados como estrelinhas circulando a cabeça dos inimigos; cada golpe adiciona uma estrelinha e com 3 o inimigo é derrotado; se parar de golpear, as estrelinhas vão sumindo". Decisões: "Estrelas nele também" (no jogador) e "Uma a cada 2 s".
 - **Não existe mais vida em pontos.** Todo golpe que acerta vale **1 estrelinha**, não importa o ataque (o "dano" das fichas não conta mais; só as partes do chefe ainda o usam para quebrar).
@@ -862,6 +871,11 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Save (versão 15):** `armas` (lista com id, tipo, raridade e nível; a `durabilidade` saiu na versão 14 do save), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 14 trocam cada pistola e canhão por um facão comum (mesmo id, nível até 7; quem estava com o canhão nas duas mãos fica com outra arma de 1 mão na esquerda); da 13 perdem o campo `durabilidade`; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
+- **Versão 1.0.8 (pedido do dono: "faça as cores do personagem e mobs combinar com as do cenário, faça mais 3 mobs"; o dono escolheu 4):** os mobs são **seriema, sapo saltador, tatu, caranguejo, tartaruga, baiacu e polvo**, 3 de cada na ilha (21), alternados nas ondas. Cores mais claras e alegres, no tom da ilha: macaquinho caramelo com a cara cor de areia, seriema parda-areia com bico vermelho vivo, **sapo azul** (de flecha, aparece bem na grama verde) com barriga amarela, tatu caramelo. Os novos [números em PROPOSTA]:
+  - **Caranguejo** (laranja-coral): corre **de lado** e rápido; perto, levanta as pinças abertas (aviso) e dá **3 beliscões** seguidos na frente, avançando um pouco.
+  - **Tartaruga** (casco verde-mar com borda cor de areia): **lenta e vira devagar**; o casco a **protege pela frente**: golpe ou tapa vindo de até ~63° da frente bate no casco ("tonc"), ela se esconde um instante e não leva nada. Só leva golpe **por trás ou de lado**. Perto, puxa a cabeça (aviso) e **morde**.
+  - **Baiacu** (amarelo com manchas): anda **aos pulinhos**; perto, treme (aviso) e **incha com espinhos** por ~1,8 s, rolando devagar atrás do jogador: **encostar nele machuca**. Inchado, o tapa não pega.
+  - **Polvo** (rosa): chega perto, levanta os tentáculos (aviso) e **gira chicoteando** tudo em volta por 1 s.
 - **Versão 1.0.5 (pedido do dono: "Remova o peixe"):** o **peixe de bolhas saiu do jogo**, com as bolhas (`js/peixe.js` e `js/bolhas.js` saíram). Os mobs são **seriema, sapo saltador e tatu**. Tudo abaixo sobre sapo/peixe de bolhas e bolhas ficou como registro.
 - **Versão 1.0.4 (pedido do dono):** o sapo de bolhas virou **peixe de bolhas** (ver abaixo).
 - **Versão 0.20.72 (pedido do dono: "Remova o gavião"): o gavião saiu do jogo.** Ficam **seriema, sapo saltador, sapo de bolhas e tatu**, alternados nas ondas do Arcade. Com ele saíram o voo dos mobs, o rasante e o modelo de ave (`js/aveDeRapina.js`); com o gavião na mão também não há mais rasante (9.0.5). Pontos de gavião em mapas antigos do editor são ignorados. Tudo o que está abaixo sobre aves e gavião ficou como registro.
@@ -1323,6 +1337,11 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - **Save versão 18** (versão 0.20.65): o inventário fica só com a carne crua e o espeto comido perde os outros ingredientes (ver 10).
 
 ## 16. Sons (versão 1.0.6, pedido do dono)
+- **Versão 1.0.8 (pedido do dono: "efeito sonoro diferente quando o personagem toma dano e morre" e "musiquinha de praia estilo pagode em loop que não enjoa"):**
+  - **Dano:** um "tum" abafado e um gritinho agudo de macaco escorregando para baixo ("iii!"), a cada golpe que o macaquinho leva (menos o último).
+  - **Desmaio:** apito de desenho animado caindo, um "plof" no chão e o trombone triste "uá uá uá uááá". A música some na hora e volta na tela de início.
+  - **Casco:** "tonc" de madeira oca quando um golpe bate na frente da tartaruga.
+  - **Música** (`js/musica.js`): pagodinho de praia a **100 batidas por minuto**, feito na hora (sem arquivo): **cavaquinho** raspando acordes no ritmo do teleco-teco, **baixo** de violão de 7 (com nota de passagem antes de cada troca), **pandeiro**, **surdo** (abafado no 1º tempo e aberto no 2º), **tantã**, **tamborim** só na parte B e um **assobio** com a melodia em algumas voltas da parte A. Para não enjoar: partes A, A' e B com acordes diferentes; a cada volta são sorteados a ordem das partes, a batida do cavaquinho, se o assobio entra (nunca duas vezes seguidas) e às vezes um **breque**; no fim de cada parte o tantã faz uma virada. Toca na tela de início e na partida, **mais baixa que os efeitos**.
 - Pedido do dono: "Faça efeitos sonoros de tapa quando o personagem bate / efeitos sonoros de macaco periódico / efeitos sonoros das estrelas aparecendo e sumindo; sempre que uma estrela nova aparece em seguida, faça o mesmo som com uma nota maior". Decisão: macaco "o tempo todo".
 - **Nenhum arquivo de som:** tudo é feito na hora pelo navegador (Web Audio API), então fica leve e funciona offline. O navegador só deixa tocar som **depois do primeiro toque** na tela (o toque de começar já liga). Com o app em segundo plano, o som pausa.
 - **Tapa:** estalo agudo com um "tum" grave curtinho, sempre que o personagem acerta alguém (tapa que captura, ataque do bicho, tatu jogado). O tom varia um pouco a cada vez.

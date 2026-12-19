@@ -42,7 +42,8 @@ import {
 import { definirTerreno, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca } from './efeitosDeParticulas.js';
 import { criarEstrelinhas, deixarEstrelasSumirem } from './estrelinhas.js';
-import { tocarTapa, atualizarMacaco } from './sons.js';
+import { tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio } from './sons.js';
+import { comecarMusica, pararMusica } from './musica.js';
 import { ARCADES } from './missoes.js';
 import {
   escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
@@ -189,6 +190,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
       if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa)) {
         tremerCamera(tremor);
+        // Versão 1.0.8: "ai!" a cada golpe; o último (desmaio) tem o som próprio em comecarDesmaio
+        if (combate.vida > 0) tocarDano();
         zerarCombo(); // apanhou: o multiplicador volta a x1
         soltarEscalada(escalada, jogador); // agarrado, cai
       }
@@ -547,6 +550,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   // 3 estrelinhas: perde o controle e cai.
   function comecarDesmaio() {
+    // Versão 1.0.8: a música some e toca o som do desmaio
+    pararMusica();
+    tocarDesmaio();
     soltarEscalada(escalada, jogador);
     tempoDesmaiado = 0;
     contagemDoFim.hidden = true; // arcade: o contador do intervalo para
@@ -627,6 +633,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // esperam o toque (atualizarOndas não roda aqui).
   function mostrarTelaDeInicio() {
     estaNaTelaDeInicio = true;
+    comecarMusica(); // pagodinho de praia (versão 1.0.8, musica.js)
     hud.hidden = true;
     barraDoMenu.esconder();
     telaDeBloqueio.hidden = false;
