@@ -327,6 +327,9 @@ const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrid
 // Atordoamento pelo lançador (versão 0.20.59; o mergulho deixou de atordoar na 0.20.66).
 // Parado, sem atacar, com as estrelinhas girando. O tempo só conta com os pés no chão.
 const DURACAO_DO_ATORDOAMENTO_DO_MOB = 2;
+// Versão 1.0.12 (pedido do dono): com 3 estrelas o mob não some; fica NOCAUTEADO (atordoado,
+// parado) por este tempo e pode ser pego pelo tapa. Ninguém pegou: acorda sem estrelas e volta a lutar.
+const DURACAO_DO_NOCAUTE = 6; // segundos (decisão do dono)
 const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 1.5; // arcade: salto e bola não saem logo
 // Fila de ataque (versão 0.20.67, decisão do dono: "os mobs atacam todos de uma vez"): no máximo
 // MAXIMO_DE_MOBS_ATACANDO atacam ao mesmo tempo (do aviso ao fim do golpe), e um começa pelo menos
@@ -521,7 +524,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     estrelinhas: null,
     estaPego: false, // na mão do jogador (versão 0.20.69, mobPego.js)
     capturado: false, // é do jogador (na mão ou rolando, o tatu jogado; versão 0.20.70)
-    aoSerDerrotado: null, // a tela coloca: (mob) => true se o jogador capturou o mob em vez de ele morrer
+    estaNocauteado: false, // 3 estrelas: atordoado, esperando ser pego (versão 1.0.12)
     aoSerCapturado: null, // a tela coloca: (mob) => conta para a onda
     aoSerSoltoPeloJogador: null, // a tela coloca: (mob) => volta a contar na onda
     danoDoArremesso: 0, // tatu jogado pelo jogador: o dano em cada inimigo
@@ -564,17 +567,18 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     receberGolpe(dano, frenteX = 0, frenteZ = 0) {
       if (!mob.podeSerAcertado) return;
       mob.tranco = 1;
-      if (dano <= 0) return;
+      if (dano <= 0 || mob.estaNocauteado) return; // nocauteado: só o tranco (continua esperando)
       const foiDerrotado = levarUmGolpe(mob);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.aoLevarGolpe?.(1, mob);
       if (foiDerrotado) {
-        // A última estrela toca na hora (o mob some ou vai para a mão neste mesmo quadro)
+        // A última estrela toca na hora. Versão 1.0.12 (pedido do dono): o mob não some nem vai
+        // sozinho para a mão; fica nocauteado com as 3 estrelas girando, esperando o tapa
         tocarEstrelaAparecendo(mob.regras.vidaMaxima);
-        mob.estrelinhas.zerar();
-        // Versão 0.20.70 (decisão do dono): derrotado pelo bicho do jogador, vira o novo bicho dele
-        if (mob.aoSerDerrotado?.(mob)) return;
-        morrerNaHora(mob);
+        mob.estaNocauteado = true;
+        mob.empurraoX = 0;
+        mob.empurraoZ = 0;
+        ficarAtordoado(mob, DURACAO_DO_NOCAUTE);
         return;
       }
       // Os outros golpes: trava um instante, cortando o ataque
@@ -585,13 +589,15 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
 
     // ----- Pego pelo jogador no mergulho (versão 0.20.69, decisão do dono; mobPego.js) -----
     podeSerPego() {
-      // Baiacu inchado (versão 1.0.8): os espinhos não deixam pegar
-      return mob.podeSerAcertado && mob.vida > 0 && !mob.capturado && mob.modelo.visible && mob.inflado < 0.5;
+      // Versão 1.0.12 (pedido do dono): só o nocauteado (3 estrelas) é pego
+      return mob.podeSerAcertado && mob.estaNocauteado && !mob.capturado && mob.modelo.visible;
     },
     // Vai para a mão do jogador: não é mais alvo, não anda nem ataca (o combate o coloca no lugar)
     serPego() {
       mob.estaPego = true;
       mob.capturado = true;
+      mob.estaNocauteado = false;
+      mob.inflado = 0;
       mob.vida = mob.regras.vidaMaxima; // derrotado e capturado: volta sem estrelas
       mob.estrelinhas.zerar();
       mob.modelo.visible = true;
@@ -636,14 +642,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.modelo.scale.setScalar(mob.escala);
       posicaoDeSaidaDoSalto.set(deX, deY, deZ);
       comecarSaltoGuiado(mob, posicaoDeSaidaDoSalto, noMar, 0, estadoCaindoNoMar);
-    },
-    // Usado até o fim: vira fumaça, como se tivesse sido derrotado
-    morrerPeloJogador() {
-      mob.estaPego = false;
-      mob.capturado = false;
-      mob.modelo.rotation.set(0, mob.angulo, 0);
-      mob.vida = 0;
-      morrerNaHora(mob);
     },
     // Baiacu capturado (versão 1.0.8): voa em arco de (x, y, z) até (alvoX, alvoZ) e explode em
     // espinhos onde cair; depois pula de volta para a mão
@@ -804,6 +802,7 @@ function estadoAtordoado(mob, contexto, segundos) {
   posar(mob, segundos, 0);
   if (mob.tempoAtordoado <= 0) {
     mob.tempoAtordoado = 0;
+    if (mob.estaNocauteado) acordarDoNocaute(mob);
     voltarALutar(mob);
   }
 }
@@ -1347,6 +1346,7 @@ function mostrarTranco(mob, segundos) {
   mob.tranco = Math.max(0, mob.tranco - segundos / DURACAO_DO_TRANCO);
   if (!mob.podeSerAcertado || mob.vida <= 0) {
     mob.tranco = 0;
+    if (mob.podeSerAcertado) mob.modelo.scale.setScalar(mob.escala); // nocauteado no meio do tranco
     return;
   }
   const tranco = mob.tranco;
@@ -1373,6 +1373,7 @@ function morrerNaHora(mob) {
   mob.estaPego = false;
   mob.capturado = false;
   mob.podeSerAcertado = false;
+  mob.estaNocauteado = false;
   mob.aviso = 0;
   mob.bicada = 0;
   mob.chute = 0;
@@ -1461,6 +1462,7 @@ function guardarMob(mob) {
   mob.modelo.visible = false;
   mob.podeSerAcertado = false;
   mob.saltoGuiado = null;
+  mob.estaNocauteado = false;
   mudarDeEstado(mob, estadoGuardado);
 }
 
@@ -1470,6 +1472,7 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   const altura = obterAlturaDoChao(x, z, y);
   mob.casa = { x, z, y: altura };
   mob.saltoGuiado = null;
+  mob.estaNocauteado = false;
   mob.x = x;
   mob.z = z;
   mob.alturaDaQueda = undefined;
@@ -1508,6 +1511,14 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
 function ficarAtordoado(mob, duracao) {
   mob.tempoAtordoado = Math.max(mob.tempoAtordoado, duracao);
   mudarDeEstado(mob, estaNoAr(mob.modelo.position) ? estadoNoAr : estadoAtordoado);
+}
+
+// Nocauteado e ninguém pegou (versão 1.0.12): acorda sem estrelas
+function acordarDoNocaute(mob) {
+  mob.estaNocauteado = false;
+  mob.vida = mob.regras.vidaMaxima;
+  mob.tempoSemApanhar = 0;
+  mob.estrelinhas.zerar();
 }
 
 // Depois de um ataque, de cair ou do atordoamento: volta a lutar. A fuga com vida baixa saiu na

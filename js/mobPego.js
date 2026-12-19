@@ -19,8 +19,8 @@
 //   - Água-viva: em cima da cabeça, como guarda-chuva elétrico; cada toque dá um choque em volta.
 //   - Arraia: o personagem fica em pé em cima dela (surfando); cada toque é um deslize rápido
 //     para a frente que atropela os inimigos do caminho.
-// - Trocar: o bicho derrotou um inimigo? O personagem pega o derrotado, e o antigo some numa
-//   fumaça (trocarMobCapturado, chamado pelo mob que morreu).
+// - Jogar no mar (versão 1.0.12): segurar o toque arremessa o bicho da mão para fora da ilha
+//   (jogarMobPegoNoMar). Derrotar um inimigo não troca mais o bicho: o derrotado fica tonto.
 // - Perder: levando um golpe (combate.js), o bicho cai atordoado e volta a lutar.
 // - O bicho continua na mão de uma onda para a outra (a tela não o guarda).
 // Enquanto está na mão, o mob não é alvo nem ataca: quem o coloca no lugar é este arquivo.
@@ -116,27 +116,42 @@ export function capturarMob(combate, jogador, mob) {
   jogador.juntas.armaDeDuasMaos = jeito.segura === 'comoArma' ? acharPecasDaArma(jogador.juntas) : null;
 }
 
-// Um inimigo foi derrotado. Se foi pelo bicho do jogador, o derrotado vira o bicho novo e o antigo
-// é JOGADO NO MAR num arco (versão 1.0.11, pedido do dono; antes sumia numa fumaça).
+// SEGURAR o toque com o bicho na mão (versão 1.0.12, pedido do dono: "segurar o toque joga o mob
+// capturado para fora da ilha"): o personagem joga o bicho no MAR, num arco, na direção em que está
+// virado; ao cair na água ele some (conta como derrotado; mobs.js, jogarNoMar).
 // acharLugarNoMar(x, z, saida): o ponto no mar (a tela sabe onde fica a ilha).
-// Devolve true se trocou (o derrotado não morre).
-export function trocarMobCapturado(combate, jogador, mobDerrotado, acharLugarNoMar) {
+// Devolve true se jogou. O tatu ou a estrela rolando longe ainda não voltou: não dá.
+export function jogarMobPegoNoMar(combate, jogador, acharLugarNoMar) {
   const pego = combate.mobPego;
-  if (!pego || pego.mob === mobDerrotado || !JEITOS_DE_USAR[mobDerrotado.idDoTipo]) return false;
-  const antigo = pego.mob;
+  if (!pego || !pego.mob.estaPego || combate.tempoAtordoado > 0 || combate.empurrao) return false;
+  const mob = pego.mob;
   soltarDaMao(combate, jogador);
-  // Sai de onde está agora (na mão) e voa para o mar, para fora da ilha, na direção em que o
-  // jogador está virado (assim a câmera, atrás dele, vê o bicho cair na água)
-  const posicao = antigo.modelo.position;
+  const posicao = mob.modelo.position;
   const frenteX = jogador.modelo.position.x + Math.sin(jogador.anguloDoCorpo) * DISTANCIA_PARA_MIRAR_NO_MAR;
   const frenteZ = jogador.modelo.position.z + Math.cos(jogador.anguloDoCorpo) * DISTANCIA_PARA_MIRAR_NO_MAR;
-  if (acharLugarNoMar) antigo.jogarNoMar(posicao.x, posicao.y, posicao.z, acharLugarNoMar(frenteX, frenteZ, lugarNoMar));
-  else antigo.morrerPeloJogador();
-  capturarMob(combate, jogador, mobDerrotado);
+  mob.jogarNoMar(posicao.x, posicao.y, posicao.z, acharLugarNoMar(frenteX, frenteZ, lugarNoMar));
+  combate.arremessoNoMar = 0; // a pose do arremesso (atualizarArremessoNoMar)
   return true;
 }
 const lugarNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
 const DISTANCIA_PARA_MIRAR_NO_MAR = 30; // metros: um ponto bem à frente, para achar a beira daquele lado
+const DURACAO_DO_ARREMESSO_NO_MAR = 0.4; // segundos da pose
+
+// Pose do arremesso, por cima da animação: os dois braços lá no alto descem para a frente
+export function atualizarArremessoNoMar(combate, jogador, segundos) {
+  if (combate.arremessoNoMar === null || combate.arremessoNoMar === undefined) return;
+  combate.arremessoNoMar += segundos;
+  const fracao = combate.arremessoNoMar / DURACAO_DO_ARREMESSO_NO_MAR;
+  if (fracao >= 1 || !jogador.juntas) {
+    combate.arremessoNoMar = null;
+    return;
+  }
+  const partes = jogador.juntas;
+  const giro = -2.9 + 1.7 * Math.min(1, fracao * 2); // de cima da cabeça até na frente
+  const peso = fracao < 0.5 ? 1 : 1 - (fracao - 0.5) * 2; // volta ao normal na segunda metade
+  for (const ombro of [partes.ombroDireito, partes.ombroEsquerdo]) ombro.rotation.x += (giro - ombro.rotation.x) * peso;
+  partes.tronco.rotation.x += (0.25 * Math.min(1, fracao * 2) - partes.tronco.rotation.x) * peso;
+}
 
 // Toque com o bicho na mão. Devolve true se o toque já foi usado aqui; false se ele deve seguir
 // para o combo (seriema: o golpe do Espadão, com ela no lugar da lâmina).
@@ -457,8 +472,7 @@ function atualizarSurfe(combate, jogador, pego, segundos, alvos, limiteDoMapa, o
   if (pego.tempoDaAcao >= DURACAO_DO_SURFE) pego.acao = null;
 }
 
-// Acerta quem estiver a até "raio" metros (mesma altura). Um acerto pode derrotar alguém e trocar
-// o bicho da mão (trocarMobCapturado): por isso é a última coisa que o salto faz.
+// Acerta quem estiver a até "raio" metros (mesma altura). É a última coisa que o salto faz.
 // Com frenteX/frenteZ, só quem está na frente (caranguejo).
 function acertarEmVolta(alvos, posicao, raio, dano, frenteX = null, frenteZ = null) {
   for (const alvo of alvos || []) {

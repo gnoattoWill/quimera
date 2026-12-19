@@ -14,7 +14,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 1.0.N: soma 1 a cada pull request juntado à main (ver CLAUDE.md, "Versão do jogo").
-const VERSAO_DO_JOGO = 'versão 1.0.11';
+const VERSAO_DO_JOGO = 'versão 1.0.12';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -75,6 +75,7 @@ iniciarAvisoDeGesto();
 iniciarTutoriais();
 iniciarEntrada(canvas, {
   aoTocar: (x, y) => telaAtual.aoTocar?.(x, y),
+  aoSegurar: (x, y) => Boolean(!haTutorialAberto() && telaAtual.aoSegurar?.(x, y)), // versão 1.0.12
   aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) =>
     telaAtual.aoDeslizar?.(direcaoX, direcaoY, nomeDaDirecao),
   aoTocarComDoisDedos: () => telaAtual.aoTocarComDoisDedos?.(),

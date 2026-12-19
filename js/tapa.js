@@ -3,7 +3,9 @@
 // - o corpo vira para o bicho mais perto que dá para pegar (até ALCANCE_PARA_VIRAR);
 // - o braço vai para trás, depois varre para a frente ESTICANDO (de borracha) até o bicho,
 //   e a mão cresce;
-// - no momento do golpe, o bicho que estiver na frente, ao alcance, é CAPTURADO (capturarMob);
+// - no momento do golpe, o bicho que estiver na frente, ao alcance, LEVA O TAPA (uma estrela;
+//   versão 1.0.12, pedido do dono: "faça um golpe de tapa para quando a mão está vazia"). Se ele
+//   já está NOCAUTEADO (3 estrelas, atordoado), é CAPTURADO (capturarMob) e vira a arma;
 // - o braço encolhe e a mão volta ao tamanho normal.
 // Com um bicho na mão, o toque usa o ataque dele (mobPego.js), não o tapa.
 // A pose do tapa é feita DEPOIS das outras (animação, golpe, bicho na mão).
@@ -24,6 +26,7 @@ const ESTICADA_SEM_ALVO = 1.6; // sem bicho na frente: o braço estica 2,6 vezes
 const ESTICADA_MAXIMA = 7;
 const TAMANHO_MAXIMO_DA_MAO = 1.9; // vezes o tamanho normal no golpe
 const TREMOR_DO_TAPA = 0.12;
+const DANO_DO_TAPA = 1; // uma estrela (o 3º tapa nocauteia)
 // ========================================
 
 // Reaproveitados (nada é criado a cada quadro)
@@ -73,7 +76,7 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
     tapa.jaGolpeou = true;
     const alvo = acharBichoMaisPerto(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
     combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
-    if (alvo) {
+    if (alvo && podeSerCapturadoPeloTapa(alvo)) {
       tocarTapa(); // o estalo da mão (versão 1.0.6, sons.js)
       capturarMob(combate, jogador, alvo);
       // Versão 1.0.10: a tela faz a comemoração da captura (comemoracaoDaCaptura.js); o braço já volta
@@ -81,6 +84,10 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
         combate.acabouDeCapturar = true;
         terminarTapa(combate, partes);
       }
+    } else if (alvo) {
+      // Tapa de dano (o estalo, o sangue e o acerto vêm do aoLevarGolpe do mob)
+      const distancia = Math.hypot(alvo.x - jogador.modelo.position.x, alvo.z - jogador.modelo.position.z) || 1;
+      alvo.receberGolpe(DANO_DO_TAPA, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia);
     }
   }
 }
@@ -104,13 +111,14 @@ function medirEsticada(jogador, alvo) {
   return THREE.MathUtils.clamp(distancia / comprimentoDoBraco - 1, 0.6, ESTICADA_MAXIMA);
 }
 
-// Bicho que dá para pegar mais perto, até "alcance" metros (mais o raio dele). Com "angulo",
-// só os que estão na frente (ANGULO_DO_GOLPE para cada lado).
+// Bicho que dá para acertar mais perto, até "alcance" metros (mais o raio dele). Com "angulo",
+// só os que estão na frente (ANGULO_DO_GOLPE para cada lado). Desde a versão 1.0.12 vale qualquer
+// inimigo (o tapa bate); o nocauteado é pego.
 function acharBichoMaisPerto(mobs, posicao, alcance, angulo) {
   let maisPerto = null;
   let menorFolga = Infinity;
   for (const mob of mobs) {
-    if (!podeSerCapturadoPeloTapa(mob)) continue;
+    if (!mob.podeSerAcertado || !mob.modelo.visible || mob.capturado) continue;
     if (Math.abs(mob.modelo.position.y - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
     const distanciaX = mob.x - posicao.x;
     const distanciaZ = mob.z - posicao.z;
