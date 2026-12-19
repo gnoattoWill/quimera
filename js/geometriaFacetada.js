@@ -27,9 +27,48 @@ export function anelChanfrado(largura, profundidade, chanfro, centroX = 0, centr
   ].map(([x, z]) => [x + centroX, z + centroZ]);
 }
 
+// Mais detalhe nos personagens (versão 1.0.9, pedido do dono: "dobre o número de polígonos"):
+// enquanto o macaquinho e os mobs são montados, todo anel redondo (e todo tubo) ganha o DOBRO
+// de lados. Fica mais redondo, com o mesmo jeito facetado. O cenário não muda.
+export const MULTIPLICADOR_DE_LADOS_DOS_PERSONAGENS = 2;
+let multiplicadorDeLados = 1;
+export function montarComMaisLados(construir) {
+  const antes = multiplicadorDeLados;
+  multiplicadorDeLados = MULTIPLICADOR_DE_LADOS_DOS_PERSONAGENS;
+  try {
+    return construir();
+  } finally {
+    multiplicadorDeLados = antes;
+  }
+}
+
+// Contorno com forma própria (estrela, asa): com o dobro de lados, ganha um ponto no meio de cada
+// lado. pontos: [[x, z], ...] ou [[x, y, z], ...] (fechado: o último liga no primeiro).
+// Está montando com o dobro de lados? (peças que dobram de outro jeito: anel no meio, quinas)
+export function estaComMaisLados() {
+  return multiplicadorDeLados > 1;
+}
+
+export function anelPorPontos(pontos) {
+  if (multiplicadorDeLados === 1) return pontos;
+  const saida = [];
+  for (let i = 0; i < pontos.length; i++) {
+    const atual = pontos[i];
+    const proximo = pontos[(i + 1) % pontos.length];
+    for (let parte = 0; parte < multiplicadorDeLados; parte++) {
+      const fracao = parte / multiplicadorDeLados;
+      saida.push(atual.map((valor, eixo) => valor + (proximo[eixo] - valor) * fracao));
+    }
+  }
+  return saida;
+}
+
 // Anel de n pontos em volta (polígono regular esticado em x e z).
 // giro: começa meia face girado, para ter uma face reta virada para a frente.
-export function anelRedondo(quantidadeDePontos, raioX, raioZ, giro = true) {
+// podeMultiplicar: false mantém os n lados mesmo em montarComMaisLados (cabeça do macaquinho,
+// que tem o rosto colado numa face reta da frente).
+export function anelRedondo(quantidade, raioX, raioZ, giro = true, podeMultiplicar = true) {
+  const quantidadeDePontos = podeMultiplicar ? quantidade * multiplicadorDeLados : quantidade;
   const pontos = [];
   const deslocamento = giro ? Math.PI / quantidadeDePontos : 0;
   for (let i = 0; i < quantidadeDePontos; i++) {

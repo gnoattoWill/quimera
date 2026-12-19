@@ -515,7 +515,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.9 Bichos do mar na mão (versão 1.0.9, pedido do dono)
+Os 4 mobs novos (12) também são pegos pelo tapa e usados sem limite [números em PROPOSTA]:
+- **Estrela-do-mar:** em cima da cabeça. O toque a **lança como estrela ninja**: ela gira, **quica em até 3 inimigos** (indo reto de um para o outro) e volta para a mão, como o tatu.
+- **Água-viva:** em cima da cabeça, como **guarda-chuva elétrico**. Cada toque dá um **choque em volta** do personagem (~2,6 m), com raios e o zumbido elétrico; recarga de 0,6 s.
+- **Ouriço-do-mar:** em cima da cabeça. Jogado **em arco** até o inimigo, **gruda onde cai** e fica eriçado por **3 s**, espetando (uma vez cada) quem encostar; depois volta pulando para a mão.
+- **Arraia:** o personagem fica **em pé em cima dela** (surfando, braços abertos). Cada toque é um **deslize rápido** de ~6 m em meio segundo na direção do inimigo mais perto, **atropelando** todo mundo no caminho.
+
 ### 9.0.8 Bichos da praia na mão (versão 1.0.8, pedido do dono)
+- **Versão 1.0.9 (pedido do dono: "remova a tartaruga"):** a tartaruga saiu do jogo, com o casco que bloqueava pela frente. O que está abaixo sobre ela ficou como registro.
 Os 4 mobs novos (12) também podem ser pegos pelo tapa e usados sem limite, como os outros:
 - **Caranguejo:** seguro na frente do corpo. Cada toque dá um **botezinho** até o inimigo e um **beliscão rápido** em quem estiver na frente (recarga bem curta: golpes rápidos de perto).
 - **Tartaruga:** em cima da cabeça, escondida no casco. O toque **joga o casco**, que **desliza reto** e acerta **todo mundo no caminho**; ao bater numa parede ou na beira (ou depois de ~9 m) volta deslizando para a mão.
@@ -871,6 +879,11 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Save (versão 15):** `armas` (lista com id, tipo, raridade e nível; a `durabilidade` saiu na versão 14 do save), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 14 trocam cada pistola e canhão por um facão comum (mesmo id, nível até 7; quem estava com o canhão nas duas mãos fica com outra arma de 1 mão na esquerda); da 13 perdem o campo `durabilidade`; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
+- **Versão 1.0.9 (pedido do dono: "dobre o número de polígonos, remova a tartaruga e faça mais 3 mobs"; o dono escolheu 4):** a **tartaruga saiu**. Os mobs são **seriema, sapo saltador, tatu, caranguejo, baiacu, polvo, estrela-do-mar, água-viva, ouriço-do-mar e arraia**, 3 de cada na ilha (30), alternados nas ondas. O macaquinho e todos os mobs têm **o dobro de polígonos** (MODELAGEM 5). Os novos [números em PROPOSTA]:
+  - **Estrela-do-mar** (coral com bolinhas cor de areia): anda rebolando no chão; perto, **levanta e se joga girando como um disco**, quicando nas paredes e na beira (até 2 vezes, ~2 s), um pouco mais rápida que o tatu.
+  - **Água-viva** (sino lilás, tentáculos rosa): **flutua devagar** pulsando; perto, aperta o sino e solta faíscas (aviso) e dá um **choque em volta** dela por meio segundo (raios amarelos e zumbido).
+  - **Ouriço-do-mar** (roxo com espinhos lilás): bola de espinhos lenta; perto (~4 m), **eriça** (aviso) e **rola atrás do jogador** por até ~2 s, **virando devagar** (dá para desviar de lado); encostou, acerta e para.
+  - **Arraia** (azul do mar com pintas): **desliza rápida** rente à areia, ondulando as asas e fazendo curvas abertas; perto, **levanta o rabo** (aviso) e dá uma **rabada com o ferrão** por cima do corpo, com um bote: alcance **longo e estreito**, só na frente dela.
 - **Versão 1.0.8 (pedido do dono: "faça as cores do personagem e mobs combinar com as do cenário, faça mais 3 mobs"; o dono escolheu 4):** os mobs são **seriema, sapo saltador, tatu, caranguejo, tartaruga, baiacu e polvo**, 3 de cada na ilha (21), alternados nas ondas. Cores mais claras e alegres, no tom da ilha: macaquinho caramelo com a cara cor de areia, seriema parda-areia com bico vermelho vivo, **sapo azul** (de flecha, aparece bem na grama verde) com barriga amarela, tatu caramelo. Os novos [números em PROPOSTA]:
   - **Caranguejo** (laranja-coral): corre **de lado** e rápido; perto, levanta as pinças abertas (aviso) e dá **3 beliscões** seguidos na frente, avançando um pouco.
   - **Tartaruga** (casco verde-mar com borda cor de areia): **lenta e vira devagar**; o casco a **protege pela frente**: golpe ou tapa vindo de até ~63° da frente bate no casco ("tonc"), ela se esconde um instante e não leva nada. Só leva golpe **por trás ou de lado**. Perto, puxa a cabeça (aviso) e **morde**.
@@ -1337,10 +1350,11 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - **Save versão 18** (versão 0.20.65): o inventário fica só com a carne crua e o espeto comido perde os outros ingredientes (ver 10).
 
 ## 16. Sons (versão 1.0.6, pedido do dono)
+- **Versão 1.0.9:** **choque** da água-viva (a dela e a capturada): zumbido elétrico tremido com estalos de chiado por cima.
 - **Versão 1.0.8 (pedido do dono: "efeito sonoro diferente quando o personagem toma dano e morre" e "musiquinha de praia estilo pagode em loop que não enjoa"):**
   - **Dano:** um "tum" abafado e um gritinho agudo de macaco escorregando para baixo ("iii!"), a cada golpe que o macaquinho leva (menos o último).
   - **Desmaio:** apito de desenho animado caindo, um "plof" no chão e o trombone triste "uá uá uá uááá". A música some na hora e volta na tela de início.
-  - **Casco:** "tonc" de madeira oca quando um golpe bate na frente da tartaruga.
+  - **Casco:** "tonc" de madeira oca quando um golpe bate na frente da tartaruga (saiu com ela na versão 1.0.9).
   - **Música** (`js/musica.js`): pagodinho de praia a **100 batidas por minuto**, feito na hora (sem arquivo): **cavaquinho** raspando acordes no ritmo do teleco-teco, **baixo** de violão de 7 (com nota de passagem antes de cada troca), **pandeiro**, **surdo** (abafado no 1º tempo e aberto no 2º), **tantã**, **tamborim** só na parte B e um **assobio** com a melodia em algumas voltas da parte A. Para não enjoar: partes A, A' e B com acordes diferentes; a cada volta são sorteados a ordem das partes, a batida do cavaquinho, se o assobio entra (nunca duas vezes seguidas) e às vezes um **breque**; no fim de cada parte o tantã faz uma virada. Toca na tela de início e na partida, **mais baixa que os efeitos**.
 - Pedido do dono: "Faça efeitos sonoros de tapa quando o personagem bate / efeitos sonoros de macaco periódico / efeitos sonoros das estrelas aparecendo e sumindo; sempre que uma estrela nova aparece em seguida, faça o mesmo som com uma nota maior". Decisão: macaco "o tempo todo".
 - **Nenhum arquivo de som:** tudo é feito na hora pelo navegador (Web Audio API), então fica leve e funciona offline. O navegador só deixa tocar som **depois do primeiro toque** na tela (o toque de começar já liga). Com o app em segundo plano, o som pausa.

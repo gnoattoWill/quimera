@@ -21,7 +21,8 @@ import {
   obterTexturaDoNariz,
 } from './texturasDoRosto.js';
 import {
-  anelChanfrado, anelRedondo, criarPecaPorAneis, criarFolha, criarQuadrado,
+  anelChanfrado, anelRedondo, anelPorPontos, criarPecaPorAneis, criarFolha, criarQuadrado, montarComMaisLados,
+  estaComMaisLados,
   criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha,
 } from './geometriaFacetada.js';
 
@@ -66,8 +67,25 @@ const COMPRIMENTO_DO_PEDACO_DO_RABO = 0.1;
 const GROSSURA_DO_RABO = 0.036;
 
 // Formato da cabeça: perfil [raio, altura] do queixo ao topo, número de lados e largura.
-// Poucos pontos e 6 lados: menos polígonos e uma face da frente larga para o rosto.
-const FORMATO_DA_CABECA = { lados: 6, escalaX: 1.15, perfil: [[0, -0.36], [0.3, -0.3], [0.42, -0.05], [0.4, 0.2], [0.24, 0.37], [0, 0.41]] };
+// 6 lados: uma face da frente larga e reta para o rosto. Versão 1.0.9 (dobro de polígonos): os
+// lados ficam 6 e o perfil ganha um anel no meio de cada par, numa curva suave (mais redonda).
+const PERFIL_SIMPLES_DA_CABECA = [[0, -0.36], [0.3, -0.3], [0.42, -0.05], [0.4, 0.2], [0.24, 0.37], [0, 0.41]];
+const FORMATO_DA_CABECA = { lados: 6, escalaX: 1.15, perfil: suavizarPerfil(PERFIL_SIMPLES_DA_CABECA) };
+
+// Põe um ponto entre cada par do perfil, na curva que passa pelos pontos (Catmull-Rom)
+function suavizarPerfil(perfil) {
+  const suave = [];
+  for (let i = 0; i < perfil.length - 1; i++) {
+    const anterior = perfil[Math.max(0, i - 1)];
+    const atual = perfil[i];
+    const proximo = perfil[i + 1];
+    const depois = perfil[Math.min(perfil.length - 1, i + 2)];
+    suave.push(atual);
+    suave.push([0, 1].map((eixo) => (-anterior[eixo] + 9 * atual[eixo] + 9 * proximo[eixo] - depois[eixo]) / 16));
+  }
+  suave.push(perfil[perfil.length - 1]);
+  return suave;
+}
 
 // Rosto (em relação ao centro da cabeça)
 const ALTURA_DOS_OLHOS = 0.05;
@@ -219,11 +237,19 @@ const criarBacia = () => criarPecaPorAneis([
   { y: 0.07, pontos: anelRedondo(4, 0.29, 0.19) },
 ], { fecharEmCima: false });
 
-// Membros de 4 lados (seção quadrada com uma face reta virada para a frente)
-const criarMembro = (comprimento, raioDeCima, raioDeBaixo) => criarPecaPorAneis([
-  { y: -comprimento, pontos: anelRedondo(4, raioDeBaixo, raioDeBaixo) },
-  { y: 0.01, pontos: anelRedondo(4, raioDeCima, raioDeCima) },
-], { fecharEmbaixo: false, fecharEmCima: false });
+// Membros de 4 lados (seção quadrada com uma face reta virada para a frente).
+// Com o dobro de polígonos (versão 1.0.9): 8 lados e um anel no meio, um pouco mais gordo.
+function criarAneisDoMembro(comprimento, raioDeCima, raioDeBaixo, temAnelNoMeio = true) {
+  const aneis = [{ y: -comprimento, pontos: anelRedondo(4, raioDeBaixo, raioDeBaixo) }];
+  if (temAnelNoMeio && estaComMaisLados()) {
+    const raioDoMeio = ((raioDeCima + raioDeBaixo) / 2) * 1.06;
+    aneis.push({ y: 0.01 - (comprimento + 0.01) / 2, pontos: anelRedondo(4, raioDoMeio, raioDoMeio) });
+  }
+  aneis.push({ y: 0.01, pontos: anelRedondo(4, raioDeCima, raioDeCima) });
+  return aneis;
+}
+const criarMembro = (comprimento, raioDeCima, raioDeBaixo, temAnelNoMeio = true) => criarPecaPorAneis(
+  criarAneisDoMembro(comprimento, raioDeCima, raioDeBaixo, temAnelNoMeio), { fecharEmbaixo: false, fecharEmCima: false });
 
 // Retângulo (4 pontos) no chão: meia largura para os lados, de "tras" (para trás) até "frente"
 function anelRetangular(meiaLargura, tras, frente) {
@@ -233,9 +259,9 @@ function anelRetangular(meiaLargura, tras, frente) {
 // Pé retangular (versão 1.0.3, pedido do dono): uma caixa comprida (a sola), que afina em cima
 // até o tornozelo. TAMANHO_DOS_PES aumenta a sola.
 const criarPe = () => criarPecaPorAneis([
-  { y: -0.12, pontos: anelRetangular(0.09 * TAMANHO_DOS_PES, 0.08, 0.2 * TAMANHO_DOS_PES) },
-  { y: -0.04, pontos: anelRetangular(0.09 * TAMANHO_DOS_PES, 0.08, 0.2 * TAMANHO_DOS_PES) },
-  { y: 0.1, pontos: anelRetangular(0.07, 0.06, 0.07) },
+  { y: -0.12, pontos: anelPorPontos(anelRetangular(0.09 * TAMANHO_DOS_PES, 0.08, 0.2 * TAMANHO_DOS_PES)) },
+  { y: -0.04, pontos: anelPorPontos(anelRetangular(0.09 * TAMANHO_DOS_PES, 0.08, 0.2 * TAMANHO_DOS_PES)) },
+  { y: 0.1, pontos: anelPorPontos(anelRetangular(0.07, 0.06, 0.07)) },
 ], { fecharEmCima: false });
 
 // Tronco em caixa (versão 1.0.3, pedido do dono: retangular e mais baixo), um pouco mais largo
@@ -257,17 +283,18 @@ const criarPescoco = () => criarPecaPorAneis([
 ], { fecharEmbaixo: false, fecharEmCima: false });
 
 // Braço sem ombro (versão 1.0.3, pedido do dono): o mesmo membro de 4 lados, fechado em cima
-const criarBraco = () => criarPecaPorAneis([
-  { y: -COMPRIMENTO_DO_BRACO, pontos: anelRedondo(4, 0.08, 0.08) },
-  { y: 0.01, pontos: anelRedondo(4, 0.09, 0.09) },
-], { fecharEmbaixo: false });
+const criarBraco = () => criarPecaPorAneis(criarAneisDoMembro(COMPRIMENTO_DO_BRACO, 0.09, 0.08), { fecharEmbaixo: false });
 
 // Mão grande e quadrada, tipo luva fechada, com polegar para a frente e para dentro.
 // lado: -1 esquerda, 1 direita (o polegar fica do lado de dentro)
+// Com o dobro de polígonos (versão 1.0.9): as quinas ficam chanfradas (8 pontos em vez de 4)
+const criarAnelDaMao = (largura, profundidade) => (estaComMaisLados()
+  ? anelChanfrado(largura, profundidade, 0.02)
+  : anelChanfrado(largura, profundidade, 0.0001).filter((ponto, indice) => indice % 2 === 0));
 const criarMao = () => criarPecaPorAneis([
-  { y: -0.2, pontos: anelChanfrado(0.075, 0.055, 0.0001).filter((ponto, indice) => indice % 2 === 0) },
-  { y: -0.09, pontos: anelChanfrado(0.105, 0.075, 0.0001).filter((ponto, indice) => indice % 2 === 0) },
-  { y: 0.0, pontos: anelChanfrado(0.08, 0.06, 0.0001).filter((ponto, indice) => indice % 2 === 0) },
+  { y: -0.2, pontos: criarAnelDaMao(0.075, 0.055) },
+  { y: -0.09, pontos: criarAnelDaMao(0.105, 0.075) },
+  { y: 0.0, pontos: criarAnelDaMao(0.08, 0.06) },
 ], { fecharEmCima: false });
 // Polegar: pirâmide de 3 lados saindo da palma
 const criarPolegar = (lado) => criarPecaPorAneis([
@@ -275,11 +302,12 @@ const criarPolegar = (lado) => criarPecaPorAneis([
   { y: -0.04, pontos: [[-lado * 0.04, 0.03], [-lado * 0.1, 0.03], [-lado * 0.07, 0.075]] },
 ], { fecharEmCima: false });
 
-// Pedaço do rabo: tubo de 4 lados, afinando
+// Pedaço do rabo: tubo de 4 lados (8 com o dobro), afinando; curto, sem anel no meio
 const criarPedacoDoRabo = (indice) => criarMembro(
   COMPRIMENTO_DO_PEDACO_DO_RABO,
   GROSSURA_DO_RABO * (1 - indice * 0.12),
   GROSSURA_DO_RABO * (1 - (indice + 1) * 0.12),
+  false,
 );
 
 // ======================================================================
@@ -290,6 +318,10 @@ const criarPedacoDoRabo = (indice) => criarMembro(
 // opcoes: { usarCurvatura, materialUnico (silhueta), expressao }.
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto.
 export function montarPersonagem(grupo, opcoes = {}) {
+  return montarComMaisLados(() => montarPersonagemNoGrupo(grupo, opcoes)); // dobro de lados (versão 1.0.9)
+}
+
+function montarPersonagemNoGrupo(grupo, opcoes) {
   esvaziarGrupo(grupo);
   const materialDoPelo = obterMaterial(COR_DO_PELO, opcoes);
   const materialDaCara = obterMaterial(COR_DA_CARA, opcoes);
@@ -440,7 +472,7 @@ function medirRaioDoPerfil(altura) {
 
 // Anel da cabeça numa altura: polígono com uma face reta na frente; atrás, mais fundo
 function anelDaCabeca(raio) {
-  return anelRedondo(FORMATO_DA_CABECA.lados, raio, raio).map(([x, z]) => [x, z < 0 ? z * AUMENTO_DA_NUCA : z]);
+  return anelRedondo(FORMATO_DA_CABECA.lados, raio, raio, true, false).map(([x, z]) => [x, z < 0 ? z * AUMENTO_DA_NUCA : z]);
 }
 
 function criarGeometriaDaCabeca() {

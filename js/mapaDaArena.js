@@ -32,10 +32,11 @@ const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 // Pontos de jogo
 const INICIO = { x: 0.5, z: 3.5 };
 const RAIO_DOS_MOBS = 9; // metros: onde os mobs ficam guardados (as ondas os chamam)
-const QUANTIDADE_DE_MOBS_NA_ARENA = 21; // 3 de cada tipo; as ondas crescem a cada ilha (telaDeMissao.js)
+const QUANTIDADE_DE_MOBS_NA_ARENA = 30; // 3 de cada tipo; as ondas crescem a cada ilha (telaDeMissao.js)
 // Tipos de mob, alternados na roda (o gavião saiu na 0.20.72 e o peixe de bolhas na 1.0.5)
-// Mobs da praia desde a versão 1.0.8 (pedido do dono): caranguejo, tartaruga, baiacu e polvo
-const TIPOS_DOS_MOBS_DA_ARENA = ['seriema', 'sapoSaltador', 'tatu', 'caranguejo', 'tartaruga', 'baiacu', 'polvo'];
+// Mobs da praia desde a versão 1.0.8 (pedido do dono): caranguejo, baiacu e polvo (a tartaruga saiu
+// na 1.0.9); do mar desde a 1.0.9: estrela-do-mar, água-viva, ouriço e arraia
+const TIPOS_DOS_MOBS_DA_ARENA = ['seriema', 'sapoSaltador', 'tatu', 'caranguejo', 'baiacu', 'polvo', 'estrelaDoMar', 'aguaViva', 'ourico', 'arraia'];
 // Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
