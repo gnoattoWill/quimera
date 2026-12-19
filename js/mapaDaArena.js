@@ -1,95 +1,48 @@
-// Arena (GDD 8.2 e 13): a única fase do jogo, a do Capelobo.
-// Versão 1.0.6 (decisão do dono: "Remova sistema de construção e arena antiga, faça uma nova
-// circular"; "Redonda com 4 pedras"): a arena não vem mais de uma grade de blocos. É montada aqui
-// direto, com poucas peças:
-// - chão REDONDO e plano de RAIO_DA_ARENA metros, com a textura de terra rachada;
-// - a borda: um paredão de rocha que desce para dentro do mar (aguaDaIlha.js, só cenário);
-// - 4 ROCHAS altas nas diagonais (o tatu quica nelas; ninguém atravessa);
-// - céu de cores, nuvens e o ciclo de dia e noite, como antes.
-// Quem decide onde se pode andar é terreno.js (definirTerreno recebe o raio e as rochas).
-// Modelos segundo o MODELAGEM.md: toon de 2 tons, contorno preto, faces bem marcadas.
-import * as THREE from 'three';
+// Arquipélago (GDD 8.2 e 13): a única fase do jogo.
+// Versão 1.0.7 (pedido do dono): o chefe saiu e a arena virou uma sequência de ILHAS tropicais.
+// - O jogador luta 3 ondas numa ilha (telaDeMissao.js). Quando vence, a PRÓXIMA ilha e uma
+//   PASSAGEM de areia sobem do mar ("fazerProximaIlhaSubir").
+// - Quando ele entra na ilha nova, a antiga e a passagem afundam. Aí tudo se repete, mais longe
+//   (sempre para o norte, com um desvio sorteado) e mais difícil.
+// Só existem 2 modelos de ilha, que trocam de papel: a "atual" (onde se luta) e a "próxima".
+// Quem decide onde se pode andar é terreno.js: o objeto "arena" muda de formas conforme a fase.
+// Sempre de dia (o ciclo de dia e noite saiu na 1.0.7: o visual ficou só claro e alegre).
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
-import { obterMaterial, adicionarPecaComContorno, MAPA_DE_SOMBRA_DE_2_TONS, CONTORNO_DO_CORPO } from './personagem.js';
-import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMobsDoMapa } from './mobs.js';
-import { criarCapelobo } from './chefes.js';
 import { obterBioma } from './biomas.js';
-import { obterTexturaDoChao, obterTexturasDoRelevo } from './texturasDoRelevo.js';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
-import { criarCicloDoDia } from './cicloDoDia.js';
 import { criarAguaDaIlha } from './aguaDaIlha.js';
+import {
+  criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
+  RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM,
+} from './ilhas.js';
 
 // ===== Valores para ajustar testando =====
-export const RAIO_DA_ARENA = 14; // metros: o chão onde se luta
-const VOLTAS_DO_CHAO = 14; // anéis do chão (a curvatura do mundo dobra o chão por eles)
-const PEDACOS_DA_VOLTA = 56;
-const METROS_POR_REPETICAO_DA_TEXTURA = 4;
-const FUNDO_DO_PAREDAO = -4; // metros: o paredão some dentro do mar (que fica em -0,7)
-// Rochas: nas diagonais, a DISTANCIA_DAS_ROCHAS do meio
-const DISTANCIA_DAS_ROCHAS = 5.6;
-const RAIO_DAS_ROCHAS = 1.15; // metros (é o que bloqueia, terreno.js)
-const ALTURA_DAS_ROCHAS = 2.4;
+const DISTANCIA_ENTRE_ILHAS = 38; // metros, de meio a meio
+const DESVIO_MAXIMO_DO_NORTE = 0.5; // radianos (para cada lado): o caminho serpenteia
+const ENTRADA_DA_PASSAGEM = RAIO_DA_ILHA - 1.5; // a passagem começa e termina dentro das ilhas
+const ALTURA_DO_FUNDO = -8; // metros: onde a ilha fica escondida
+const SEGUNDOS_PARA_SUBIR = 4;
+const SEGUNDOS_PARA_AFUNDAR = 3;
+const ENTROU_NA_ILHA_NOVA = RAIO_DA_ILHA - 3; // metros do meio: o jogador chegou
+const RAIO_DO_RASO = 17.5; // a água clareia em cima de uma ilha que está quase saindo do mar
+const LARGURA_DO_RASO_DA_PASSAGEM = 4.2;
+const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 // Pontos de jogo
 const INICIO = { x: 0.5, z: 3.5 };
-const LUGAR_DO_CHEFE = { x: 0.5, z: -7.5 };
 const RAIO_DOS_MOBS = 9; // metros: onde os mobs ficam guardados (as ondas os chamam)
-const QUANTIDADE_DE_MOBS_NA_ARENA = 10;
-const QUANTIDADE_DE_MOBS_PARA_INVOCAR = 2; // os que o chefe chama
-// Tipos de mob da arena, alternados na roda (o gavião saiu na 0.20.72 e o peixe de bolhas na 1.0.5)
+const QUANTIDADE_DE_MOBS_NA_ARENA = 15; // as ondas crescem a cada ilha (telaDeMissao.js)
+// Tipos de mob, alternados na roda (o gavião saiu na 0.20.72 e o peixe de bolhas na 1.0.5)
 const TIPOS_DOS_MOBS_DA_ARENA = ['seriema', 'sapoSaltador', 'tatu'];
-// Céu e neblina
-const INICIO_DA_NEBLINA = 16;
-const FIM_DA_NEBLINA = 40;
+// Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
+const INICIO_DA_NEBLINA = 22;
+const FIM_DA_NEBLINA = 62;
 // ========================================
 
-// Chão redondo: anéis do meio até a beira, com a textura repetindo a cada poucos metros
-function criarGeometriaDoChao() {
-  const geometria = new THREE.RingGeometry(0, RAIO_DA_ARENA, PEDACOS_DA_VOLTA, VOLTAS_DO_CHAO);
-  geometria.rotateX(-Math.PI / 2);
-  const posicoes = geometria.attributes.position;
-  const coordenadas = geometria.attributes.uv;
-  for (let i = 0; i < posicoes.count; i++) {
-    coordenadas.setXY(i, posicoes.getX(i) / METROS_POR_REPETICAO_DA_TEXTURA, posicoes.getZ(i) / METROS_POR_REPETICAO_DA_TEXTURA);
-  }
-  return geometria;
-}
+const COMPRIMENTO_DA_PASSAGEM = DISTANCIA_ENTRE_ILHAS - ENTRADA_DA_PASSAGEM * 2;
 
-// Paredão da beira: um anel de rocha facetado, levemente mais largo embaixo
-function criarGeometriaDoParedao() {
-  const geometria = new THREE.CylinderGeometry(RAIO_DA_ARENA, RAIO_DA_ARENA + 0.9, -FUNDO_DO_PAREDAO, PEDACOS_DA_VOLTA, 2, true);
-  geometria.translate(0, FUNDO_DO_PAREDAO / 2, 0);
-  // Pedras tortas: cada ponto do meio sai um pouco para fora ou para dentro
-  const posicoes = geometria.attributes.position;
-  for (let i = 0; i < posicoes.count; i++) {
-    const y = posicoes.getY(i);
-    if (y > -0.01 || y < FUNDO_DO_PAREDAO + 0.01) continue;
-    const angulo = Math.atan2(posicoes.getZ(i), posicoes.getX(i));
-    const empurrao = 1 + 0.03 * Math.sin(angulo * 9) + 0.02 * Math.sin(angulo * 23);
-    posicoes.setX(i, posicoes.getX(i) * empurrao);
-    posicoes.setZ(i, posicoes.getZ(i) * empurrao);
-  }
-  return geometria.toNonIndexed();
-}
-
-// Rocha alta e torta (vértices à mão, 6 lados), de 1 m de raio e 1 m de altura (a escala ajusta)
-const criarRocha = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(6, 1, 0.95).map(([x, z], i) => [x * (i % 2 ? 1.08 : 0.92), z]) },
-  { y: 0.45, pontos: anelRedondo(6, 0.92, 0.9).map(([x, z], i) => [x * (i % 3 ? 1 : 1.1), z * (i % 2 ? 0.92 : 1.06)]) },
-  { y: 0.85, pontos: anelRedondo(6, 0.62, 0.6).map(([x, z]) => [x + 0.05, z - 0.04]) },
-  { y: 1, pontos: [[0.08, -0.05]] },
-], { fecharEmbaixo: false });
-
-// Material toon com textura (chão e paredão), curvado com o mundo
-function criarMaterialComTextura(textura, cor) {
-  const material = new THREE.MeshToonMaterial({ map: textura, color: cor, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, side: THREE.DoubleSide });
-  material.flatShading = true;
-  return aplicarCurvaturaDoMundo(material);
-}
-
-// Pontos dos mobs: numa roda em volta do meio, tipos alternados
+// Pontos dos mobs: numa roda em volta do meio, tipos alternados (só o lugar de guardar)
 function criarGruposDeMobs() {
   const grupos = TIPOS_DOS_MOBS_DA_ARENA.map((tipoDoMob) => ({ tipoDoMob, posicoes: [] }));
   for (let i = 0; i < QUANTIDADE_DE_MOBS_NA_ARENA; i++) {
@@ -99,6 +52,9 @@ function criarGruposDeMobs() {
   return grupos;
 }
 
+// Suaviza o começo e o fim de um movimento de 0 a 1
+const suavizar = (fracao) => fracao * fracao * (3 - 2 * fracao);
+
 // Devolve o mapa no formato que a tela de missão usa (telaDeMissao.js)
 export function criarArena() {
   const bioma = obterBioma();
@@ -106,51 +62,78 @@ export function criarArena() {
     corDoCeu: bioma.corDaNeblina, inicioDaNeblina: INICIO_DA_NEBLINA, fimDaNeblina: FIM_DA_NEBLINA,
     corDaLuzAmbiente: bioma.corDaLuzAmbiente, corDoSol: bioma.corDoSol,
   });
-  const luzes = cena.children.filter((filho) => filho.isLight);
-  const intensidadesNormais = luzes.map((luz) => luz.intensity);
   adicionarCeuDeCores(cena, bioma.ceu);
   const nuvens = criarNuvens(bioma.ceu);
   cena.add(...nuvens.malhas);
-
-  // Chão, paredão e mar
-  const paleta = bioma.paletaDoRelevo;
-  cena.add(new THREE.Mesh(criarGeometriaDoChao(), criarMaterialComTextura(obterTexturaDoChao(bioma.texturaDoChao), paleta.terra)));
-  cena.add(new THREE.Mesh(criarGeometriaDoParedao(), criarMaterialComTextura(obterTexturasDoRelevo().rocha, paleta.rochaEscura)));
   const agua = criarAguaDaIlha();
   cena.add(agua.malha);
 
-  // Rochas nas diagonais
-  const rochas = [];
-  const malhasQueEscondem = [];
-  const materialDaRocha = obterMaterial(paleta.rocha, OPCOES_DOS_MAPAS);
-  for (const [sinalX, sinalZ] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-    const x = (sinalX * DISTANCIA_DAS_ROCHAS) / Math.SQRT2;
-    const z = (sinalZ * DISTANCIA_DAS_ROCHAS) / Math.SQRT2;
-    const grupo = new THREE.Group();
-    adicionarPecaComContorno(grupo, 'rochaDaArena', criarRocha, materialDaRocha, OPCOES_DOS_MAPAS, CONTORNO_DO_CORPO);
-    grupo.position.set(x, 0, z);
-    grupo.scale.set(RAIO_DAS_ROCHAS, ALTURA_DAS_ROCHAS, RAIO_DAS_ROCHAS);
-    grupo.rotation.y = sinalX * 0.9 + sinalZ * 0.4;
-    cena.add(grupo);
-    malhasQueEscondem.push(grupo.children[0]);
-    rochas.push({ x, z, raio: RAIO_DAS_ROCHAS });
+  // As 2 ilhas (cada uma com sua disposição de pedras e coqueiros) e a passagem
+  const ilhas = [0, 1].map((indice) => {
+    const modelo = criarModeloDaIlha(bioma.paleta, OPCOES_DOS_MAPAS, indice);
+    cena.add(modelo.grupo);
+    return { ...modelo, x: 0, z: 0, altura: 0 };
+  });
+  const passagem = {
+    grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM),
+    ax: 0, az: 0, bx: 0, bz: 0, altura: ALTURA_DO_FUNDO,
+  };
+  cena.add(passagem.grupo);
+  const malhasQueEscondem = ilhas.flatMap((ilha) => ilha.malhasQueEscondem);
+
+  // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
+  const arena = { ilhas: [], faixas: [], solidos: [] };
+  const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS, 0);
+
+  // Estado do arquipélago
+  let indiceDaAtual = 0; // qual dos 2 modelos é a ilha onde se luta
+  let fase = 'parada'; // 'parada' | 'subindo' | 'ligadas' (esperando o jogador) | 'afundando'
+  let tempoDaFase = 0;
+  const avisos = { aoLigar: null, aoChegarNaNova: null }; // a tela de missão escuta
+
+  const ilhaAtual = () => ilhas[indiceDaAtual];
+  const ilhaOutra = () => ilhas[1 - indiceDaAtual];
+
+  // Põe a ilha no lugar e na altura dados (e conta para a água onde fica a praia dela)
+  function posicionarIlha(ilha, x, z, altura) {
+    ilha.x = x;
+    ilha.z = z;
+    mudarAlturaDaIlha(ilha, altura);
   }
-  const arena = { raio: RAIO_DA_ARENA, rochas };
+  function mudarAlturaDaIlha(ilha, altura) {
+    ilha.altura = altura;
+    ilha.grupo.position.set(ilha.x, altura, ilha.z);
+    ilha.grupo.visible = altura > ALTURA_DO_FUNDO + 0.5;
+    const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE ? RAIO_DO_RASO : 0;
+    agua.definirCostaDaIlha(ilhas.indexOf(ilha), ilha.x, ilha.z, medirCostaDaIlha(altura), raso);
+  }
+  function mudarAlturaDaPassagem(altura) {
+    passagem.altura = altura;
+    passagem.grupo.position.y = altura;
+    passagem.grupo.visible = altura > ALTURA_DO_FUNDO + 0.5;
+    const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE ? LARGURA_DO_RASO_DA_PASSAGEM : 0;
+    agua.definirCostaDaPassagem(passagem.ax, passagem.az, passagem.bx, passagem.bz, medirCostaDaPassagem(altura), raso);
+  }
 
-  const cicloDoDia = criarCicloDoDia(cena, nuvens);
-  const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS, QUANTIDADE_DE_MOBS_PARA_INVOCAR);
-  const chefes = { capelobo: criarCapelobo(cena, LUGAR_DO_CHEFE.x, LUGAR_DO_CHEFE.z, OPCOES_DOS_MAPAS) };
+  // Sólidos de uma ilha no mundo (pedras e coqueiros em volta do meio dela)
+  const solidosDaIlha = (ilha) => ilha.solidosLocais.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z }));
+  const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA });
 
-  function aplicarLuzDoDia() {
-    luzes.forEach((luz, i) => { luz.intensity = intensidadesNormais[i] * cicloDoDia.fatorDaLuz(luz); });
+  // Muda as formas onde se anda: só a ilha atual, ou as duas ligadas pela passagem
+  function definirChao(ilhasDoChao, temPassagem) {
+    arena.ilhas = ilhasDoChao.map(formaDaIlha);
+    arena.faixas = temPassagem
+      ? [{ ax: passagem.ax, az: passagem.az, bx: passagem.bx, bz: passagem.bz, meiaLargura: MEIA_LARGURA_DA_PASSAGEM }]
+      : [];
+    arena.solidos = ilhasDoChao.flatMap(solidosDaIlha);
   }
 
   return {
     cena,
-    arena, // o chão e as rochas para terreno.js (definirTerreno)
-    obstaculos: [], // as rochas ficam em terreno.js
+    arena, // o chão para terreno.js (definirTerreno)
+    obstaculos: [], // os sólidos ficam em terreno.js
     malhasQueEscondem,
-    limite: RAIO_DA_ARENA,
+    limite: 100000, // as ilhas vão para o norte sem fim: quem segura é terreno.js
     posicaoInicial: { x: INICIO.x, z: INICIO.z, y: 0 },
     anguloInicial: Math.PI, // olhando para o norte (para cima na tela)
     inicioDaNeblina: INICIO_DA_NEBLINA,
@@ -158,23 +141,70 @@ export function criarArena() {
     bonecos: [],
     armadilhas: [],
     mobsDoMapa,
-    chefe: chefes.capelobo,
-    chefes,
-    cicloDoDia,
-    // Toda vez que o jogador entra: chefe de pé, mobs de volta, de manhã
+    avisos,
+    lerFase: () => fase,
+    // Toda vez que o jogador entra: volta para a primeira ilha
     reiniciar() {
       mobsDoMapa.reiniciar();
-      for (const chefe of Object.values(chefes)) chefe.reiniciar();
       nuvens.reiniciar();
-      cicloDoDia.reiniciar();
-      aplicarLuzDoDia();
+      indiceDaAtual = 0;
+      fase = 'parada';
+      posicionarIlha(ilhas[0], 0, 0, 0);
+      posicionarIlha(ilhas[1], 0, -DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
+      passagem.ax = passagem.az = passagem.bx = passagem.bz = 0;
+      mudarAlturaDaPassagem(ALTURA_DO_FUNDO);
+      definirChao([ilhas[0]], false);
     },
-    // A cada quadro: céu, nuvens, luz do dia e o mar
+    // As 3 ondas acabaram: a próxima ilha e a passagem começam a subir do mar
+    fazerProximaIlhaSubir() {
+      if (fase !== 'parada') return;
+      const atual = ilhaAtual();
+      const desvio = (Math.random() * 2 - 1) * DESVIO_MAXIMO_DO_NORTE;
+      const direcaoX = Math.sin(desvio);
+      const direcaoZ = -Math.cos(desvio); // norte = -z
+      posicionarIlha(ilhaOutra(), atual.x + direcaoX * DISTANCIA_ENTRE_ILHAS, atual.z + direcaoZ * DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
+      passagem.ax = atual.x + direcaoX * ENTRADA_DA_PASSAGEM;
+      passagem.az = atual.z + direcaoZ * ENTRADA_DA_PASSAGEM;
+      passagem.bx = passagem.ax + direcaoX * COMPRIMENTO_DA_PASSAGEM;
+      passagem.bz = passagem.az + direcaoZ * COMPRIMENTO_DA_PASSAGEM;
+      passagem.grupo.position.set(passagem.ax, ALTURA_DO_FUNDO, passagem.az);
+      passagem.grupo.rotation.y = Math.atan2(-direcaoX, -direcaoZ); // o modelo sai para o -z dele
+      mudarAlturaDaPassagem(ALTURA_DO_FUNDO);
+      fase = 'subindo';
+      tempoDaFase = 0;
+    },
+    // A cada quadro: nuvens, mar e as ilhas subindo ou afundando
     atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
-      cicloDoDia.atualizar(segundosDoQuadro);
       nuvens.atualizar(segundosDoQuadro);
-      aplicarLuzDoDia();
-      agua.atualizar(segundosDoQuadro, cicloDoDia.lerNoite());
+      agua.atualizar(segundosDoQuadro, posicaoDoJogador);
+      tempoDaFase += segundosDoQuadro;
+      if (fase === 'subindo') {
+        const fracao = Math.min(1, tempoDaFase / SEGUNDOS_PARA_SUBIR);
+        const altura = ALTURA_DO_FUNDO * (1 - suavizar(fracao));
+        mudarAlturaDaIlha(ilhaOutra(), altura);
+        mudarAlturaDaPassagem(altura);
+        if (fracao >= 1) {
+          fase = 'ligadas';
+          definirChao([ilhaAtual(), ilhaOutra()], true);
+          avisos.aoLigar?.();
+        }
+      } else if (fase === 'ligadas') {
+        const nova = ilhaOutra();
+        if (Math.hypot(posicaoDoJogador.x - nova.x, posicaoDoJogador.z - nova.z) < ENTROU_NA_ILHA_NOVA) {
+          // Chegou: a ilha nova vira a atual; a antiga e a passagem afundam
+          indiceDaAtual = 1 - indiceDaAtual;
+          definirChao([ilhaAtual()], false);
+          fase = 'afundando';
+          tempoDaFase = 0;
+          avisos.aoChegarNaNova?.();
+        }
+      } else if (fase === 'afundando') {
+        const fracao = Math.min(1, tempoDaFase / SEGUNDOS_PARA_AFUNDAR);
+        const altura = ALTURA_DO_FUNDO * suavizar(fracao);
+        mudarAlturaDaIlha(ilhaOutra(), altura); // a antiga (agora é a "outra")
+        mudarAlturaDaPassagem(altura);
+        if (fracao >= 1) fase = 'parada';
+      }
     },
   };
 }

@@ -2,13 +2,13 @@
 // localStorage (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 21, personagem: dadosDoPersonagem | null }
+// { versao: 22, personagem: dadosDoPersonagem | null }
 // (até a versão 20 eram 3 espaços: { tanques: [ ... 3 itens ] })
 import { TIPOS_DE_ARMA } from './armas.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 21;
+const VERSAO_ATUAL_DO_SAVE = 22;
 // Nome do personagem (desde a versão 1.0.2 não há tela de criação)
 const NOME_PADRAO = 'Filho';
 const QUANTIDADE_DE_TANQUES_ANTIGOS = 3; // saves até a versão 20
@@ -32,6 +32,7 @@ function criarPersonagemNovo(nome) {
     nome, // desde a versão 1.0.2 é sempre NOME_PADRAO (não há mais tela de criação)
     segundosJogados: 0,
     missoesCompletas: [], // ids das missões já completadas (GDD 8, ver missoes.js)
+    recorde: 0, // maior pontuação já feita (versão 1.0.7, GDD 8.4)
     ...criarArmasIniciais(),
     // Tutoriais (GDD 5.4): ids dos já vistos e se o jogador pediu para pular os próximos
     tutoriais: { vistos: [], pular: false },
@@ -104,7 +105,18 @@ export function carregarSaves() {
 function migrarSave(dados) {
   if (!dados || typeof dados.versao !== 'number') throw new Error('formato desconhecido');
   if (dados.versao > VERSAO_ATUAL_DO_SAVE) throw new Error('save de uma versão mais nova do jogo');
-  if (dados.versao >= 21) return dados;
+  if (dados.versao < 21) migrarSaveDosTanques(dados);
+  // Versão 21 -> 22 (versão 1.0.7 do jogo, pedido do dono): pontuação e recorde
+  if (dados.versao < 22) {
+    if (dados.personagem) dados.personagem.recorde = 0;
+    dados.versao = 22;
+  }
+  dados.versao = VERSAO_ATUAL_DO_SAVE;
+  return dados;
+}
+
+// Saves até a versão 21 (3 tanques): sobe passo a passo até a 21
+function migrarSaveDosTanques(dados) {
   // Até a versão 20: 3 tanques
   if (!Array.isArray(dados.tanques)) throw new Error('formato desconhecido');
   while (dados.tanques.length < QUANTIDADE_DE_TANQUES_ANTIGOS) dados.tanques.push(null);
@@ -221,8 +233,6 @@ function migrarSave(dados) {
     delete dados.tanques;
     dados.versao = 21;
   }
-  dados.versao = VERSAO_ATUAL_DO_SAVE;
-  return dados;
 }
 
 function deixarSoOEspadao(personagem) {
@@ -305,6 +315,21 @@ export function marcarMissaoComoCompleta(idDaMissao) {
 }
 
 // O recorde do Labirinto (campo recordeDoLabirinto) ficou sem uso na versão 0.20.67: o modo saiu.
+
+// Recorde (versão 1.0.7, GDD 8.4): a maior pontuação já feita
+export function lerRecorde() {
+  return obterSaveAtual()?.recorde ?? 0;
+}
+
+// Fim de uma partida (desmaio ou desistência): se a pontuação passou o recorde, grava.
+// Devolve true quando é um recorde novo.
+export function registrarPontuacao(pontuacao) {
+  const saveAtual = obterSaveAtual();
+  if (!saveAtual || pontuacao <= (saveAtual.recorde ?? 0)) return false;
+  saveAtual.recorde = pontuacao;
+  salvarAgora();
+  return true;
+}
 
 // ---------- Armas ----------
 

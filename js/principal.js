@@ -14,7 +14,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 1.0.N: soma 1 a cada pull request juntado à main (ver CLAUDE.md, "Versão do jogo").
-const VERSAO_DO_JOGO = 'versão 1.0.6';
+const VERSAO_DO_JOGO = 'versão 1.0.7';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -33,7 +33,7 @@ comecarPartida(); // um save só desde a versão 1.0.3 (sem tanques): cria na pr
 // ---------- Telas ----------
 // Cada tela tem: cena, camera, usaJoystick, entrar(), sair(), atualizar(segundos)
 // e, se quiser, as ações de gesto (aoTocar, aoDeslizar, aoTocarComDoisDedos, aoFazerPinca).
-// Desde a versão 1.0.3 (decisão do dono) o jogo é uma tela só: a fase do Capelobo, que abre
+// Desde a versão 1.0.3 (decisão do dono) o jogo é uma tela só: as ilhas (sem chefe desde a 1.0.7), que abrem
 // na tela de início (telaDeMissao.js). Sem HUB, tanques nem Quadro de missões.
 
 // Fim da fase (vitória, desmaio ou desistência): a mesma tela entra de novo, na tela de início
@@ -138,7 +138,7 @@ const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
 if (modeloParaVisualizar === 'combos') {
   trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
-} else if (['personagem', 'seriema', 'sapoSaltador', 'tatu', 'capelobo'].includes(modeloParaVisualizar)) {
+} else if (['personagem', 'seriema', 'sapoSaltador', 'tatu'].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDeMissao);

@@ -1,9 +1,8 @@
 // Céus dos mapas.
 // - Mapas de missão (versão 0.20.13, decisão do dono: sem a skybox pintada): o céu é só um
 //   DEGRADÊ de cores (do horizonte até o alto) num cilindro enorme que acompanha a câmera. As
-//   cores são as do fundo da cena (alto) e da neblina (horizonte), então o ciclo de dia e noite
-//   (cicloDoDia.js), que já muda essas duas cores, muda o céu junto. Por cima voam as nuvens em
-//   SVG (nuvens.js).
+//   cores são as do fundo da cena (alto) e da neblina (horizonte). Por cima voam as nuvens em
+//   SVG (nuvens.js). (O ciclo de dia e noite saiu na versão 1.0.7: sempre de dia.)
 // (O céu pintado do amanhecer, do HUB, saiu com ele na versão 1.0.3.)
 // Por que um cilindro e não uma esfera: com a câmera olhando para baixo e o mundo curvado,
 // o céu visível fica numa faixa estreita (mais ou menos de 30° a 5° abaixo da linha reta); o
@@ -23,15 +22,6 @@ const ALTURA_DE_CIMA = RAIO_DO_CEU * Math.tan(THREE.MathUtils.degToRad(ANGULO_DE
 export const COR_DO_HORIZONTE_DO_CERRADO = 0x7c6454; // também é a cor da neblina (biomas.js)
 const COR_DO_ALTO_DO_CERRADO = 0x1e1a22; // lá em cima: cinza-fumaça quase preto
 
-// ---------- Entardecer e noite (ciclo do dia nos mapas) ----------
-// O cicloDoDia.js leva o fundo e a neblina para estas cores (servem para todos os biomas).
-
-export const COR_DO_HORIZONTE_DO_POR_DO_SOL = 0xf08a5a; // a neblina vai para esta cor no meio da troca
-export const COR_DO_ALTO_DO_POR_DO_SOL = 0x3a2458;
-
-export const COR_DO_HORIZONTE_DA_NOITE = 0x1a2650; // também é a neblina da noite
-export const COR_DO_ALTO_DA_NOITE = 0x050818;
-
 // ---------- Peças do céu ----------
 
 let geometriaDoCeu = null; // a mesma para todos os mapas
@@ -49,6 +39,8 @@ const ANGULO_DO_FIM_DO_DEGRADE = -4;
 const CORES_DO_DIA_DOS_CEUS = {
   // Visual neutro (versão 0.20.65): o mesmo céu de fumaça que era o do Cerrado
   neutro: { alto: COR_DO_ALTO_DO_CERRADO, horizonte: COR_DO_HORIZONTE_DO_CERRADO },
+  // Ilhas tropicais (versão 1.0.7): azul-claro em cima, quase branco no horizonte
+  tropical: { alto: 0x3aa6f2, horizonte: 0xc6ecff },
 };
 
 const CODIGO_DOS_VERTICES_DO_DEGRADE = `
@@ -70,7 +62,7 @@ const CODIGO_DOS_PIXELS_DO_DEGRADE = `
   }`;
 
 // Põe o céu de cores na cena. O fundo vira a cor do alto do bioma; a cada quadro o degradê lê o
-// fundo e a neblina da cena (que o ciclo do dia muda), sem criar nada novo.
+// fundo e a neblina da cena, sem criar nada novo.
 export function adicionarCeuDeCores(cena, nomeDoCeu) {
   const cores = CORES_DO_DIA_DOS_CEUS[nomeDoCeu] || CORES_DO_DIA_DOS_CEUS.neutro;
   cena.background = new THREE.Color(cores.alto);
@@ -104,7 +96,7 @@ export function adicionarCeuDeCores(cena, nomeDoCeu) {
   // cilindro por baixo, na cor do horizonte. Sem ele, olhando da beira para baixo aparecia a cor
   // escura do alto. Também com a metade do tamanho, como o cilindro.
   const materialDoFundo = material.clone();
-  materialDoFundo.uniforms = uniformes; // os mesmos valores (o ciclo do dia muda os dois)
+  materialDoFundo.uniforms = uniformes; // os mesmos valores
   materialDoFundo.side = THREE.DoubleSide;
   const geometriaDoFundo = new THREE.CircleGeometry(RAIO_DO_CEU, 24);
   geometriaDoFundo.rotateX(-Math.PI / 2);
