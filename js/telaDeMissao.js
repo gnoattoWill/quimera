@@ -45,9 +45,9 @@ import {
   tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DA_ILHA_NOVA, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
-import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua } from './efeitosDeParticulas.js';
+import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
 import { criarEstrelinhas, deixarEstrelasSumirem } from './estrelinhas.js';
-import { tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio } from './sons.js';
+import { tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao } from './sons.js';
 import { comecarMusica, pararMusica } from './musica.js';
 import { ARCADES } from './missoes.js';
 import {
@@ -65,7 +65,7 @@ import {
   equiparArmasNoCombate,
 } from './combate.js';
 import {
-  atualizarMobPego, atualizarArremessoNoMar, comecarPreparoDoArremesso,
+  atualizarMobPego, atualizarArremessoNoMar, registrarAcertoDoBicho, comecarPreparoDoArremesso,
   soltarPreparoDoArremesso, cancelarPreparoDoArremesso, atualizarPreparoDoArremesso, esconderArmaDoJogador,
 } from './mobPego.js';
 import { comecarTapa, atualizarTapa, cancelarTapa } from './tapa.js';
@@ -78,6 +78,8 @@ const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastr
 // Sem barra de vida, números de dano, barras dos inimigos, minimapa nem mapa desde a versão
 // 1.0.6 (decisão do dono): quem apanha mostra estrelinhas na cabeça (estrelinhas.js).
 const TAMANHO_DA_FUMACA_DO_MOB = 1.2; // mob morto some numa fumaça (versão 0.20.63)
+const TAMANHO_DA_EXPLOSAO = 2.1; // bicho gasto explodindo na mão (versão 1.0.14)
+const TREMOR_DA_EXPLOSAO = 0.4;
 // Mobs das ondas pulam do mar (versão 1.0.11, pedido do dono; antes apareciam numa fumaça)
 const DISTANCIA_DO_PULO_DO_MAR = 3; // metros para fora da beira da ilha
 const PROFUNDIDADE_DE_ONDE_O_MOB_PULA = 0.5; // metros abaixo da água
@@ -164,6 +166,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Partículas (efeitosDeParticulas.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela
+  const bolasDeFogo = criarBolasDeFogo(); // bicho gasto explodindo na mão (versão 1.0.14)
   const espirrosDeAgua = criarEspirrosDeAgua(); // mobs pulando do mar e caindo nele (versão 1.0.11)
   // Voo do personagem para o mar quando perde (versão 1.0.12)
   const pontoDoNocauteadoNoMar = { x: 0, y: 0, z: 0 }; // versão 1.0.13
@@ -235,6 +238,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function ligarMapaNovo(novoMapa) {
     for (const mob of novoMapa.mobsDoMapa.mobs) {
       mob.aoLevarGolpe = () => {
+        registrarAcertoDoBicho(combate); // golpe do bicho da mão gasta a durabilidade (versão 1.0.14)
         tocarTapa();
         espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
         contarAcerto();
@@ -265,6 +269,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       // em arco, na direção do golpe (sem direção: do jogador para ele)
       mob.aoApanharNocauteado = (mobNocauteado, frenteX, frenteZ) => {
         if (tempoDesmaiado >= 0) return;
+        registrarAcertoDoBicho(combate);
         const posicao = mobNocauteado.modelo.position;
         let direcaoX = frenteX;
         let direcaoZ = frenteZ;
@@ -281,9 +286,19 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mob.aoMorrer = () => {
         registrarAcaoDoTutorial('derrotarMob');
         // Jogado no mar (versão 1.0.11): espirro d'água em vez da fumaça
-        if (mob.caiuNoMar) espirrosDeAgua.emitir(mob.x, NIVEL_DO_MAR, mob.z);
-        else nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
+        if (mob.caiuNoMar) {
+          espirrosDeAgua.emitir(mob.x, NIVEL_DO_MAR, mob.z);
+          tocarSplash(); // versão 1.0.14 (pedido do dono)
+        } else if (mob.explodiu) {
+          // Bicho gasto (versão 1.0.14): bola de fogo, fumaça, onda no chão, tremor e "bum"
+          bolasDeFogo.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_EXPLOSAO);
+          nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_EXPLOSAO * 0.7);
+          ondasDeImpacto.emitir(mob.x, jogador.modelo.position.y, mob.z);
+          tremerCamera(TREMOR_DA_EXPLOSAO);
+          tocarExplosao();
+        } else nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
         mob.caiuNoMar = false;
+        mob.explodiu = false;
         ganharPontosDoMob(mob); // o bicho usado até o fim já deu pontos quando foi capturado
         if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
       };
@@ -340,6 +355,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function colocarEfeitosNaCena() {
     ondasDeImpacto.colocarNaCena(mapa.cena);
     nuvensDeFumaca.colocarNaCena(mapa.cena);
+    bolasDeFogo.colocarNaCena(mapa.cena);
     espirrosDeAgua.colocarNaCena(mapa.cena);
     sangue.colocarNaCena(mapa.cena);
   }
@@ -694,6 +710,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       if (progresso >= 1) {
         vooParaOMar.caiu = true;
         espirrosDeAgua.emitir(ponto.x, NIVEL_DO_MAR, ponto.z);
+        tocarSplash(true); // o macaquinho caindo: splash mais forte (versão 1.0.14)
         jogador.modelo.visible = false; // afundou
       }
     }
@@ -737,6 +754,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function atualizarParticulas(segundos) {
     ondasDeImpacto.atualizar(segundos);
     nuvensDeFumaca.atualizar(segundos);
+    bolasDeFogo.atualizar(segundos);
     espirrosDeAgua.atualizar(segundos);
     // Estrelinhas do jogador (versão 1.0.6): uma por golpe levado; sem apanhar, somem aos poucos
     if (tempoDesmaiado < 0) deixarEstrelasSumirem(combate, combate.vidaMaxima, segundos);
@@ -848,6 +866,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       esconderPopupDeAcao(); // tutorial que não terminou volta na próxima missão
       ondasDeImpacto.esconderTudo();
       nuvensDeFumaca.esconderTudo();
+      bolasDeFogo.esconderTudo();
       espirrosDeAgua.esconderTudo();
       estrelinhasDoJogador.zerar();
       sangue.esconderTudo();
