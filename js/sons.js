@@ -43,7 +43,15 @@ function ligarAudio() {
   }
   if (contextoDeAudio.state === 'suspended') contextoDeAudio.resume();
 }
-window.addEventListener('pointerdown', ligarAudio);
+// Versão 1.0.13 (pedido do dono: "a música não está tocando na tela inicial quando entra"): no
+// toque, o Chrome só libera o som quando o dedo SOBE (pointerup/touchend), não quando encosta.
+// Antes só escutávamos o pointerdown, então o som só ligava no 2º toque, já dentro da partida.
+// Agora qualquer um desses eventos liga; e o áudio já é criado ao abrir, para tocar na hora onde o
+// celular deixa (app instalado).
+for (const nomeDoEvento of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+  window.addEventListener(nomeDoEvento, ligarAudio, { capture: true, passive: true });
+}
+ligarAudio();
 // App em segundo plano: silencia (e volta quando o jogo aparece de novo)
 document.addEventListener('visibilitychange', () => {
   if (!contextoDeAudio) return;

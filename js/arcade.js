@@ -6,7 +6,7 @@
 import { medirChaoNoCaminhoReto } from './terreno.js';
 
 // Ritmo (versão 0.20.59, decisão do dono: nasciam e atacavam rápido demais)
-export const RAIO_DE_ONDE_OS_MOBS_NASCEM = 7.5; // metros em volta do jogador (era 9; arena menor na 0.20.64)
+export const RAIO_DE_ONDE_OS_MOBS_NASCEM = 6; // metros em volta do jogador (era 9; 7,5 na 0.20.64; 6 com a ilha menor da 1.0.13)
 export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois do toque na tela de início (versão 1.0.3; antes contava da chegada da harpia)
 // Intervalo com contador (versão 0.20.60, decisão do dono): 5 s
 export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos entre uma onda e a próxima (o botão pula)
@@ -22,7 +22,7 @@ const TEMPO_PARADO_MINIMO = 0.5;
 const TEMPO_PARADO_A_MENOS_POR_ILHA = 0.15;
 const ATRASO_DO_ATAQUE_MINIMO = 0.05;
 const ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA = 0.04;
-const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 6, 4.5, 3];
+const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 4.5, 3];
 
 // Quantos mobs vêm na onda (0, 1 ou 2) da ilha número "ilha" (1, 2, 3...)
 export function medirTamanhoDaOnda(ilha, indiceDaOnda) {

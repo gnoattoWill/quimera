@@ -65,7 +65,8 @@ import {
   equiparArmasNoCombate,
 } from './combate.js';
 import {
-  atualizarMobPego, jogarMobPegoNoMar, atualizarArremessoNoMar, esconderArmaDoJogador,
+  atualizarMobPego, atualizarArremessoNoMar, comecarPreparoDoArremesso,
+  soltarPreparoDoArremesso, cancelarPreparoDoArremesso, atualizarPreparoDoArremesso, esconderArmaDoJogador,
 } from './mobPego.js';
 import { comecarTapa, atualizarTapa, cancelarTapa } from './tapa.js';
 import { comecarProximaDanca, dancar, pararDeDancar, lerDancaAtual } from './dancas.js';
@@ -165,6 +166,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela
   const espirrosDeAgua = criarEspirrosDeAgua(); // mobs pulando do mar e caindo nele (versão 1.0.11)
   // Voo do personagem para o mar quando perde (versão 1.0.12)
+  const pontoDoNocauteadoNoMar = { x: 0, y: 0, z: 0 }; // versão 1.0.13
   const vooParaOMar = { deX: 0, deY: 0, deZ: 0, ponto: { x: 0, y: 0, z: 0 }, caiu: false };
   // Bicho trocado (mobPego.js): o ponto no mar, para fora da ilha, atrás de onde o jogador está
   const acharLugarDoBichoNoMar = (x, z, saida) => mapa.acharPontoNoMar(x, z, DISTANCIA_DO_BICHO_JOGADO_NO_MAR, saida);
@@ -258,6 +260,23 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         if (capturadosNaOnda.delete(mobSolto)) mortosNaOnda = Math.max(0, mortosNaOnda - 1);
         else totalDaOnda += 1;
         mostrarObjetivo();
+      };
+      // Versão 1.0.13 (pedido do dono): nocauteado que apanha do bicho da mão é jogado no mar,
+      // em arco, na direção do golpe (sem direção: do jogador para ele)
+      mob.aoApanharNocauteado = (mobNocauteado, frenteX, frenteZ) => {
+        if (tempoDesmaiado >= 0) return;
+        const posicao = mobNocauteado.modelo.position;
+        let direcaoX = frenteX;
+        let direcaoZ = frenteZ;
+        if (Math.hypot(direcaoX, direcaoZ) < 0.01) {
+          direcaoX = posicao.x - jogador.modelo.position.x;
+          direcaoZ = posicao.z - jogador.modelo.position.z;
+        }
+        const tamanho = Math.hypot(direcaoX, direcaoZ) || 1;
+        mapa.acharPontoNoMar(posicao.x + (direcaoX / tamanho) * DISTANCIA_PARA_MIRAR_O_VOO, posicao.z + (direcaoZ / tamanho) * DISTANCIA_PARA_MIRAR_O_VOO,
+          DISTANCIA_DO_BICHO_JOGADO_NO_MAR, pontoDoNocauteadoNoMar);
+        mobNocauteado.jogarNoMar(posicao.x, posicao.y, posicao.z, pontoDoNocauteadoNoMar);
+        tremerCamera(0.1);
       };
       mob.aoMorrer = () => {
         registrarAcaoDoTutorial('derrotarMob');
@@ -602,7 +621,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     if (tempoDesmaiado >= 0) expressao = 'tonto';
     else if (combate.empurrao) expressao = 'dor';
     else if (combate.tempoAtordoado > 0) expressao = 'tonto';
-    else if (combate.tapa || combate.golpe || combate.ataqueAereo || combate.mobPego?.acao) expressao = 'bravo';
+    else if (combate.tapa || combate.golpe || combate.ataqueAereo || combate.mobPego?.acao || combate.preparoDoArremesso) expressao = 'bravo';
     definirExpressao(jogador.juntas.rosto, expressao);
   }
 
@@ -621,6 +640,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     comecarVooParaOMar();
     combate.empurrao = null;
     combate.ataqueAereo = null;
+    combate.preparoDoArremesso = null;
     combate.estaEmModoDeAtaque = false;
     pararPoseNoAr(jogador);
     jogador.modelo.visible = true;
@@ -896,6 +916,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
         atualizarTapa(combate, jogador, mapa.mobsDoMapa.mobs, segundosDesdeUltimoQuadro);
         atualizarArremessoNoMar(combate, jogador, segundosDesdeUltimoQuadro);
+        atualizarPreparoDoArremesso(combate, jogador, segundosDesdeUltimoQuadro); // versão 1.0.13
         // O tapa acabou de capturar: começa a comemoração no próximo quadro (versão 1.0.10)
         if (combate.acabouDeCapturar) {
           combate.acabouDeCapturar = false;
@@ -963,11 +984,22 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       comecarTapa(combate, jogador, mapa.mobsDoMapa.mobs);
     },
     // Segurar o toque (versão 1.0.12, pedido do dono): com um bicho na mão, joga ele no mar.
-    // Devolve true se usou o gesto (senão, soltar vale como toque, como antes).
+    // Desde a versão 1.0.13 (pedido do dono): segurando, ele se prepara (bicho atrás da cabeça,
+    // tremendo de força); soltando, joga. Devolve true se usou o gesto (senão, soltar vale como toque).
     aoSegurar() {
       if (estaNaTelaDeInicio || tempoDesmaiado >= 0 || estaEscalando(escalada) || estaComemorando(comemoracao)) return false;
       if (!combate.mobPego) return false;
-      return jogarMobPegoNoMar(combate, jogador, acharLugarDoBichoNoMar);
+      return comecarPreparoDoArremesso(combate);
+    },
+    aoSoltarSegurado() {
+      if (tempoDesmaiado >= 0) {
+        cancelarPreparoDoArremesso(combate);
+        return;
+      }
+      soltarPreparoDoArremesso(combate, jogador, acharLugarDoBichoNoMar);
+    },
+    aoCancelarSegurado() {
+      cancelarPreparoDoArremesso(combate);
     },
     // Deslizar: esquiva para o lado do deslize (na tela: para cima = para longe da câmera, como o
     // joystick). Voltar ao início é só pela barra do menu (versão 0.20.35).

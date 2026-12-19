@@ -139,6 +139,7 @@ export function criarEstadoDeCombate() {
     esquiva: null, // { direcaoX, direcaoZ, tempo } durante a esquiva
     tapa: null, // { tempo, angulo, esticada, jaGolpeou } durante o tapa de mão aberta (tapa.js)
     arremessoNoMar: null, // segundos da pose de jogar o bicho no mar (mobPego.js, versão 1.0.12)
+    preparoDoArremesso: null, // segurando o dedo para jogar o bicho no mar (versão 1.0.13, mobPego.js)
     recargaDaEsquiva: 0,
     inimigos: [], // mobs e chefes (a tela coloca): para onde vai o ataque do mob pego
   };

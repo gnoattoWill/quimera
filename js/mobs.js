@@ -567,7 +567,13 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     receberGolpe(dano, frenteX = 0, frenteZ = 0) {
       if (!mob.podeSerAcertado) return;
       mob.tranco = 1;
-      if (dano <= 0 || mob.estaNocauteado) return; // nocauteado: só o tranco (continua esperando)
+      if (dano <= 0) return;
+      // Versão 1.0.13 (pedido do dono): nocauteado que apanha do bicho da mão voa para fora da
+      // ilha (a tela acha o ponto no mar: aoApanharNocauteado). Sem a tela, só o tranco.
+      if (mob.estaNocauteado) {
+        mob.aoApanharNocauteado?.(mob, frenteX, frenteZ);
+        return;
+      }
       const foiDerrotado = levarUmGolpe(mob);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.aoLevarGolpe?.(1, mob);
@@ -638,6 +644,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     jogarNoMar(deX, deY, deZ, noMar) {
       mob.estaPego = false;
       mob.capturado = false;
+      mob.estaNocauteado = false; // nocauteado jogado pelo golpe (versão 1.0.13)
+      mob.tempoAtordoado = 0;
       mob.podeSerAcertado = false;
       mob.modelo.scale.setScalar(mob.escala);
       posicaoDeSaidaDoSalto.set(deX, deY, deZ);

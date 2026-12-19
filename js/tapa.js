@@ -8,6 +8,8 @@
 //   já está NOCAUTEADO (3 estrelas, atordoado), é CAPTURADO (capturarMob) e vira a arma;
 // - o braço encolhe e a mão volta ao tamanho normal.
 // Com um bicho na mão, o toque usa o ataque dele (mobPego.js), não o tapa.
+// Sem espera (versão 1.0.13, pedido do dono: "toda vez que eu tocar ele golpeia"): tocar no meio
+// de um tapa resolve o golpe dele na hora (se ainda não bateu) e começa outro.
 // A pose do tapa é feita DEPOIS das outras (animação, golpe, bicho na mão).
 import * as THREE from 'three';
 import { capturarMob, podeSerCapturadoPeloTapa } from './mobPego.js';
@@ -35,8 +37,14 @@ const posicaoDaMao = new THREE.Vector3();
 
 // Começa um tapa (toque com as mãos vazias). Devolve true se começou.
 export function comecarTapa(combate, jogador, mobs) {
-  if (!combate.estaEmModoDeAtaque || combate.mobPego || combate.tapa) return false;
+  if (!combate.estaEmModoDeAtaque || combate.mobPego) return false;
   if (combate.tempoAtordoado > 0 || combate.esquiva || combate.empurrao) return false;
+  if (combate.tapa) {
+    const anterior = combate.tapa;
+    if (!anterior.jaGolpeou) golpearComTapa(combate, jogador, mobs, anterior);
+    if (combate.mobPego) return true; // o tapa anterior capturou: este toque fica com ele
+    terminarTapa(combate, jogador.juntas);
+  }
   const posicao = jogador.modelo.position;
   // Vira para o bicho mais perto que dá para pegar
   const alvo = acharBichoMaisPerto(mobs, posicao, ALCANCE_PARA_VIRAR, null);
@@ -72,23 +80,27 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
   jogador.anguloDoCorpo = tapa.angulo;
   jogador.modelo.rotation.y = tapa.angulo;
   posarTapa(partes, tapa);
-  if (!tapa.jaGolpeou && tapa.tempo >= MOMENTO_DO_GOLPE) {
-    tapa.jaGolpeou = true;
-    const alvo = acharBichoMaisPerto(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
-    combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
-    if (alvo && podeSerCapturadoPeloTapa(alvo)) {
-      tocarTapa(); // o estalo da mão (versão 1.0.6, sons.js)
-      capturarMob(combate, jogador, alvo);
-      // Versão 1.0.10: a tela faz a comemoração da captura (comemoracaoDaCaptura.js); o braço já volta
-      if (combate.mobPego?.mob === alvo) {
-        combate.acabouDeCapturar = true;
-        terminarTapa(combate, partes);
-      }
-    } else if (alvo) {
-      // Tapa de dano (o estalo, o sangue e o acerto vêm do aoLevarGolpe do mob)
-      const distancia = Math.hypot(alvo.x - jogador.modelo.position.x, alvo.z - jogador.modelo.position.z) || 1;
-      alvo.receberGolpe(DANO_DO_TAPA, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia);
+  if (!tapa.jaGolpeou && tapa.tempo >= MOMENTO_DO_GOLPE) golpearComTapa(combate, jogador, mobs, tapa);
+}
+
+// O momento do golpe: bate (uma estrela) no bicho da frente ou captura o nocauteado
+function golpearComTapa(combate, jogador, mobs, tapa) {
+  const partes = jogador.juntas;
+  tapa.jaGolpeou = true;
+  const alvo = acharBichoMaisPerto(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
+  combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
+  if (alvo && podeSerCapturadoPeloTapa(alvo)) {
+    tocarTapa(); // o estalo da mão (versão 1.0.6, sons.js)
+    capturarMob(combate, jogador, alvo);
+    // Versão 1.0.10: a tela faz a comemoração da captura (comemoracaoDaCaptura.js); o braço já volta
+    if (combate.mobPego?.mob === alvo) {
+      combate.acabouDeCapturar = true;
+      terminarTapa(combate, partes);
     }
+  } else if (alvo) {
+    // Tapa de dano (o estalo, o sangue e o acerto vêm do aoLevarGolpe do mob)
+    const distancia = Math.hypot(alvo.x - jogador.modelo.position.x, alvo.z - jogador.modelo.position.z) || 1;
+    alvo.receberGolpe(DANO_DO_TAPA, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia);
   }
 }
 

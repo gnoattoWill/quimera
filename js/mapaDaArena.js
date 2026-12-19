@@ -19,19 +19,19 @@ import {
 } from './ilhas.js';
 
 // ===== Valores para ajustar testando =====
-const DISTANCIA_ENTRE_ILHAS = 38; // metros, de meio a meio
+const DISTANCIA_ENTRE_ILHAS = 30; // metros, de meio a meio (38 até a versão 1.0.12, com ilhas maiores)
 const DESVIO_MAXIMO_DO_NORTE = 0.5; // radianos (para cada lado): o caminho serpenteia
 const ENTRADA_DA_PASSAGEM = RAIO_DA_ILHA - 1.5; // a passagem começa e termina dentro das ilhas
 const ALTURA_DO_FUNDO = -8; // metros: onde a ilha fica escondida
 const SEGUNDOS_PARA_SUBIR = 4;
 const SEGUNDOS_PARA_AFUNDAR = 3;
 const ENTROU_NA_ILHA_NOVA = RAIO_DA_ILHA - 3; // metros do meio: o jogador chegou
-const RAIO_DO_RASO = 17.5; // a água clareia em cima de uma ilha que está quase saindo do mar
+const RAIO_DO_RASO = RAIO_DA_ILHA + 3.5; // a água clareia em cima de uma ilha que está quase saindo do mar
 const LARGURA_DO_RASO_DA_PASSAGEM = 4.2;
 const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 // Pontos de jogo
 const INICIO = { x: 0.5, z: 3.5 };
-const RAIO_DOS_MOBS = 9; // metros: onde os mobs ficam guardados (as ondas os chamam)
+const RAIO_DOS_MOBS = 6.5; // metros: onde os mobs ficam guardados (as ondas os chamam)
 const QUANTIDADE_DE_MOBS_NA_ARENA = 27; // 3 de cada tipo; as ondas crescem a cada ilha (telaDeMissao.js)
 // Tipos de mob, alternados na roda (o gavião saiu na 0.20.72 e o peixe de bolhas na 1.0.5)
 // Mobs da praia desde a versão 1.0.8 (pedido do dono): caranguejo, baiacu e polvo (a tartaruga saiu
