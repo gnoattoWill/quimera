@@ -75,9 +75,7 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
     combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
     if (alvo) {
       tocarTapa(); // o estalo da mão (versão 1.0.6, sons.js)
-      // Tartaruga de frente (versão 1.0.8): o tapa bate no casco e não pega
-      const posicao = jogador.modelo.position;
-      if (!alvo.defenderPelaFrente?.(posicao.x, posicao.z)) capturarMob(combate, jogador, alvo);
+      capturarMob(combate, jogador, alvo);
     }
   }
 }

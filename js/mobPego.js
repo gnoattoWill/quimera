@@ -10,11 +10,17 @@
 //   - Seriema: segura pelo pescoço e bate com ela (o combo do Espadão, que ficou escondido).
 //   Mobs da praia (versão 1.0.8, pedido do dono):
 //   - Caranguejo: na frente do corpo; cada toque dá um botezinho e um beliscão rápido de perto.
-//   - Tartaruga: em cima da cabeça; joga o casco, que desliza reto derrubando todo mundo no
-//     caminho e volta deslizando para a mão (mobs.js, estadoCascoDeslizando).
 //   - Baiacu: em cima da cabeça; jogado em arco, explode em espinhos onde cair (acerta todo mundo
 //     em volta) e volta pulando para a mão (mobs.js, estadoBaiacuVoando).
 //   - Polvo: na frente do corpo; o personagem gira com ele e acerta todo mundo em volta.
+//   Mobs do mar (versão 1.0.9, pedido do dono):
+//   - Estrela-do-mar: em cima da cabeça; lançada como estrela ninja, gira, quica em até 3
+//     inimigos e volta para a mão (o mesmo caminho do tatu jogado).
+//   - Água-viva: em cima da cabeça, como guarda-chuva elétrico; cada toque dá um choque em volta.
+//   - Ouriço: em cima da cabeça; jogado em arco, gruda onde cair e espeta quem encostar por uns
+//     segundos (mobs.js, estadoOuricoGrudado); depois volta pulando para a mão.
+//   - Arraia: o personagem fica em pé em cima dela (surfando); cada toque é um deslize rápido
+//     para a frente que atropela os inimigos do caminho.
 // - Trocar: o bicho derrotou um inimigo? O personagem pega o derrotado, e o antigo some numa
 //   fumaça (trocarMobCapturado, chamado pelo mob que morreu).
 // - Perder: levando um golpe (combate.js), o bicho cai atordoado e volta a lutar.
@@ -23,6 +29,7 @@
 import * as THREE from 'three';
 import { manterDentroDoMapa } from './jogador.js';
 import { calcularDanoAtual } from './armas.js';
+import { tocarChoque } from './sons.js';
 import {
   estaNoAr, lancarNoAr, obterAlturaDoChao, GRAVIDADE, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
 } from './terreno.js';
@@ -36,9 +43,13 @@ const JEITOS_DE_USAR = {
   seriema: { multiplicadorDoDano: 1.5, segura: 'comoArma', recarga: 0 },
   // Mobs da praia (versão 1.0.8)
   caranguejo: { multiplicadorDoDano: 1.5, segura: 'naFrente', recarga: 0.05 },
-  tartaruga: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.3 },
   baiacu: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.3 },
   polvo: { multiplicadorDoDano: 2, segura: 'naFrente', recarga: 0.15 },
+  // Mobs do mar (versão 1.0.9)
+  estrelaDoMar: { multiplicadorDoDano: 2.5, segura: 'emCima', recarga: 0.2 },
+  aguaViva: { multiplicadorDoDano: 2, segura: 'emCima', recarga: 0.6 },
+  ourico: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.3 },
+  arraia: { multiplicadorDoDano: 2, segura: 'surfando', recarga: 0.25 },
 };
 const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
 // Segurando
@@ -65,6 +76,12 @@ const DURACAO_DO_GIRO_DO_POLVO = 0.5; // segundos
 const VOLTAS_DO_GIRO_DO_POLVO = 2;
 const RAIO_DO_GIRO_DO_POLVO = 2.4; // metros em volta
 const DISTANCIA_DO_BAIACU_SEM_ALVO = 5;
+// Mobs do mar (versão 1.0.9)
+const RAIO_DO_CHOQUE_DA_AGUA_VIVA = 2.6; // metros em volta do personagem
+const DISTANCIA_DO_SURFE = 6; // metros do deslize em cima da arraia
+const DURACAO_DO_SURFE = 0.5; // segundos
+const RAIO_DO_SURFE = 1.1; // metros: quem estiver tão perto do caminho é atropelado
+const ALTURA_SURFANDO = 0.14; // metros que o corpo sobe, em pé em cima da arraia
 // ========================================
 
 // Reaproveitados (nada é criado a cada quadro)
@@ -84,19 +101,19 @@ export function capturarMob(combate, jogador, mob) {
   const jeito = JEITOS_DE_USAR[mob.idDoTipo];
   if (!jeito) return;
   mob.serPego();
-  if (mob.idDoTipo === 'tatu') mob.enrolado = 1; // vira bola na mão
-  if (mob.idDoTipo === 'tartaruga') mob.escondido = 1; // fica no casco na mão
+  if (mob.idDoTipo === 'tatu' || mob.idDoTipo === 'estrelaDoMar') mob.enrolado = 1; // vira bola (ou disco) na mão
   combate.mobPego = {
     mob,
     jeito,
     recarga: 0,
-    acao: null, // 'salto' (sapo saltador), 'arremesso' (tatu, casco, baiacu), 'beliscao' ou 'giro'
+    acao: null, // 'salto' (sapo), 'arremesso' (tatu, estrela, baiacu, ouriço), 'beliscao', 'giro', 'choque' ou 'surfe'
     anguloDoGiro: 0, // polvo: para onde o corpo está virado no giro
     jaAcertou: false,
     tempoDaAcao: 0,
     direcaoX: 0,
     direcaoZ: 1,
     velocidade: 0,
+    atingidos: new Set(), // surfe: quem já foi atropelado neste deslize
   };
   // A seriema faz o papel da lâmina: as peças do Espadão (escondido) voltam a mandar nas mãos
   jogador.juntas.armaDeDuasMaos = jeito.segura === 'comoArma' ? acharPecasDaArma(jogador.juntas) : null;
@@ -131,6 +148,7 @@ export function usarMobPego(combate, jogador) {
   const dano = medirDanoDoUso(combate, pego);
   switch (mob.idDoTipo) {
     case 'tatu':
+    case 'estrelaDoMar': // lançada como estrela ninja (versão 1.0.9)
       // Joga a bola: ela rola sozinha (mobs.js) e volta para a mão no fim
       mob.arremessar(
         posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y + ALTURA_DO_ARREMESSO,
@@ -148,15 +166,8 @@ export function usarMobPego(combate, jogador) {
       break;
     }
     // Mobs da praia (versão 1.0.8)
-    case 'tartaruga':
-      mob.deslizarCasco(
-        posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y,
-        posicao.z + direcaoDoUso.z * DISTANCIA_DO_ARREMESSO, direcaoDoUso.x, direcaoDoUso.z, dano,
-      );
-      pego.acao = 'arremesso';
-      combate.aoImpactar?.({ tremor: 0.08 });
-      break;
-    case 'baiacu': {
+    case 'baiacu':
+    case 'ourico': { // o ouriço gruda onde cair (mobs.js, versão 1.0.9)
       const distancia = direcaoDoUso.distancia > 0 ? direcaoDoUso.distancia : DISTANCIA_DO_BAIACU_SEM_ALVO;
       mob.jogarEmArco(
         posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y + ALTURA_DO_ARREMESSO,
@@ -176,6 +187,13 @@ export function usarMobPego(combate, jogador) {
     case 'polvo':
       comecarAcao(pego, 'giro', 0);
       pego.anguloDoGiro = jogador.anguloDoCorpo;
+      break;
+    // Mobs do mar (versão 1.0.9)
+    case 'aguaViva':
+      comecarAcao(pego, 'choque', 0);
+      break;
+    case 'arraia':
+      comecarAcao(pego, 'surfe', DISTANCIA_DO_SURFE / DURACAO_DO_SURFE);
       break;
     default:
       break;
@@ -210,6 +228,9 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   const posicao = jogador.modelo.position;
   if (pego.acao === 'beliscao') atualizarBeliscao(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
   else if (pego.acao === 'giro') atualizarGiroDoPolvo(combate, jogador, pego, segundos, alvos);
+  else if (pego.acao === 'choque') darChoqueDaAguaViva(combate, jogador, pego, alvos);
+  else if (pego.acao === 'surfe') atualizarSurfe(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
+  if (combate.mobPego !== pego) return; // derrotou alguém e trocou de bicho
   const angulo = pego.acao === 'giro' ? pego.anguloDoGiro : jogador.anguloDoCorpo;
   switch (pego.jeito.segura) {
     case 'emCima':
@@ -222,6 +243,10 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
       break;
     case 'comoArma':
       colocarComoArma(jogador, mob);
+      break;
+    case 'surfando':
+      posarSurfando(partes);
+      mob.posicionarPego(posicao.x, posicao.y, posicao.z, angulo);
       break;
     case 'naFrente':
       posarBracosNaFrente(partes);
@@ -276,6 +301,7 @@ function comecarAcao(pego, acao, velocidade) {
   pego.direcaoX = direcaoDoUso.x;
   pego.direcaoZ = direcaoDoUso.z;
   pego.velocidade = velocidade;
+  pego.atingidos.clear();
 }
 
 // Direção do ataque: o inimigo mais perto (até ALCANCE_PARA_MIRAR) ou a frente do corpo.
@@ -396,6 +422,35 @@ function atualizarGiroDoPolvo(combate, jogador, pego, segundos, alvos) {
   jogador.modelo.rotation.y = jogador.anguloDoCorpo;
 }
 
+// Água-viva (versão 1.0.9): choque em volta do personagem, com os raios estalando nela
+function darChoqueDaAguaViva(combate, jogador, pego, alvos) {
+  pego.acao = null;
+  pego.mob.choque = 1;
+  tocarChoque();
+  combate.aoImpactar?.({ tremor: 0.1 });
+  acertarEmVolta(alvos, jogador.modelo.position, RAIO_DO_CHOQUE_DA_AGUA_VIVA, medirDanoDoUso(combate, pego));
+}
+
+// Arraia (versão 1.0.9): desliza reto em cima dela; atropela (uma vez cada) quem estiver no caminho
+function atualizarSurfe(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos) {
+  const posicao = jogador.modelo.position;
+  pego.tempoDaAcao += segundos;
+  moverJogadorReto(posicao, pego.direcaoX, pego.direcaoZ, pego.velocidade * segundos, limiteDoMapa, obstaculos);
+  pego.mob.corrida = 1; // as asas batem forte
+  const dano = medirDanoDoUso(combate, pego);
+  for (const alvo of alvos || []) {
+    if (alvo.podeSerAcertado === false || pego.atingidos.has(alvo)) continue;
+    const alturaDoAlvo = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
+    if (Math.abs(posicao.y - alturaDoAlvo) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
+    if (Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > RAIO_DO_SURFE + (alvo.raio || 0)) continue;
+    pego.atingidos.add(alvo);
+    combate.aoImpactar?.({ tremor: 0.08 });
+    alvo.receberGolpe(dano, pego.direcaoX, pego.direcaoZ, 1);
+    if (combate.mobPego !== pego) return; // derrotou alguém e trocou de bicho
+  }
+  if (pego.tempoDaAcao >= DURACAO_DO_SURFE) pego.acao = null;
+}
+
 // Acerta quem estiver a até "raio" metros (mesma altura). Um acerto pode derrotar alguém e trocar
 // o bicho da mão (trocarMobCapturado): por isso é a última coisa que o salto faz.
 // Com frenteX/frenteZ, só quem está na frente (caranguejo).
@@ -438,6 +493,23 @@ function posarBracosNaFrente(partes) {
   partes.ombroEsquerdo.rotation.z = -0.25;
   partes.cotoveloDireito.rotation.x = -0.5;
   partes.cotoveloEsquerdo.rotation.x = -0.5;
+}
+
+// Em pé em cima da arraia (versão 1.0.9): o corpo sobe um pouco, joelhos dobrados e braços abertos
+function posarSurfando(partes) {
+  partes.quadril.position.y += ALTURA_SURFANDO;
+  partes.pernaDireita.rotation.x = -0.35;
+  partes.pernaEsquerda.rotation.x = -0.35;
+  partes.pernaDireita.rotation.z = 0.15;
+  partes.pernaEsquerda.rotation.z = -0.15;
+  partes.joelhoDireito.rotation.x = 0.7;
+  partes.joelhoEsquerdo.rotation.x = 0.7;
+  partes.ombroDireito.rotation.x = 0;
+  partes.ombroEsquerdo.rotation.x = 0;
+  partes.ombroDireito.rotation.z = -1.2;
+  partes.ombroEsquerdo.rotation.z = 1.2;
+  partes.cotoveloDireito.rotation.x = -0.2;
+  partes.cotoveloEsquerdo.rotation.x = -0.2;
 }
 
 // Sentado no sapo: o corpo sobe, as pernas abrem para os lados e as mãos seguram a cabeça dele

@@ -5,14 +5,17 @@
 import * as THREE from 'three';
 import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
-import { contarTriangulos } from './geometriaFacetada.js';
+import { contarTriangulos, montarComMaisLados } from './geometriaFacetada.js';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
-import { criarModeloDaTartaruga, posarTartaruga } from './tartaruga.js';
 import { criarModeloDoBaiacu, posarBaiacu } from './baiacu.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
+import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js';
+import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
+import { criarModeloDoOurico, posarOurico } from './ourico.js';
+import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
@@ -46,10 +49,6 @@ const MONSTROS = {
     nome: 'Caranguejo', criar: criarModeloDoCaranguejo, posar: posarCaranguejo, velocidadeDoPasso: 12, distancia: 0.8,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: pinças abertas', valores: { aviso: 1 } }, { nome: 'Beliscão', valores: { pinca: 1 } }],
   },
-  tartaruga: {
-    nome: 'Tartaruga', criar: criarModeloDaTartaruga, posar: posarTartaruga, velocidadeDoPasso: 6, distancia: 0.9,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso da mordida', valores: { aviso: 1 } }, { nome: 'Mordida', valores: { bicada: 1 } }, { nome: 'No casco', valores: { escondido: 1 } }],
-  },
   baiacu: {
     nome: 'Baiacu', criar: criarModeloDoBaiacu, posar: posarBaiacu, velocidadeDoPasso: 9, distancia: 0.8,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: tremendo', valores: { aviso: 1 } }, { nome: 'Inchado', valores: { inflado: 1 } }],
@@ -58,10 +57,27 @@ const MONSTROS = {
     nome: 'Polvo', criar: criarModeloDoPolvo, posar: posarPolvo, velocidadeDoPasso: 8, distancia: 1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: tentáculos', valores: { aviso: 1 } }, { nome: 'Chicote', valores: { chicote: 1, giroDosTentaculos: 0.5 } }],
   },
+  // Mobs do mar (versão 1.0.9)
+  estrelaDoMar: {
+    nome: 'Estrela-do-mar', criar: criarModeloDaEstrelaDoMar, posar: posarEstrelaDoMar, velocidadeDoPasso: 8, distancia: 1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: levantando', valores: { aviso: 1 } }, { nome: 'Girando', valores: { enrolado: 1, giroDaBola: 0.6 } }],
+  },
+  aguaViva: {
+    nome: 'Água-viva', criar: criarModeloDaAguaViva, posar: posarAguaViva, velocidadeDoPasso: 6, distancia: 1.1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: piscando', valores: { aviso: 1 } }, { nome: 'Choque', valores: { choque: 1 } }],
+  },
+  ourico: {
+    nome: 'Ouriço-do-mar', criar: criarModeloDoOurico, posar: posarOurico, velocidadeDoPasso: 8, distancia: 0.9,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: eriçado', valores: { aviso: 1 } }, { nome: 'Rolando', valores: { giroDaBola: 0.8 } }],
+  },
+  arraia: {
+    nome: 'Arraia', criar: criarModeloDaArraia, posar: posarArraia, velocidadeDoPasso: 8, distancia: 1.1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: rabo para cima', valores: { aviso: 1 } }, { nome: 'Ferrão', valores: { ferrao: 1 } }],
+  },
 };
 
 // tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'tatu' e, desde a 1.0.8, 'caranguejo',
-// 'tartaruga', 'baiacu', 'polvo'; o Capelobo saiu na versão 1.0.7)
+// 'baiacu', 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'ourico', 'arraia'; o Capelobo saiu na versão 1.0.7)
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
@@ -110,7 +126,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
     if (monstro) {
       // Monstro: o botão Correr faz ele andar; o de expressão troca a pose de ataque
       modelo.clear();
-      modeloDoMonstro = monstro.criar(cenaDoArquivo ? { cenaDoArquivo } : {});
+      modeloDoMonstro = montarComMaisLados(() => monstro.criar(cenaDoArquivo ? { cenaDoArquivo } : {})); // como no jogo (versão 1.0.9)
       modelo.add(modeloDoMonstro.modelo);
       informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' +
         monstro.nome + (cenaDoArquivo ? ' · arquivo: ' + nomeDoArquivo
@@ -231,6 +247,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
         valoresDaPose.fasePasso = fasePassoDoMonstro;
         valoresDaPose.corrida = estaCorrendo ? 1 : 0;
         valoresDaPose.faseDasAsas = performance.now() * 0.011; // aves: as asas batem sempre
+        valoresDaPose.tempoVivo = performance.now() * 0.001; // água-viva e arraia ondulam sempre
         monstro.posar(modeloDoMonstro.partes, valoresDaPose);
       } else animarPersonagem(juntas, estadoDaAnimacao, segundosDesdeUltimoQuadro, estaCorrendo ? 1 : 0);
     },
