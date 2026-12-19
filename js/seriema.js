@@ -13,6 +13,7 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES, CONTORNO_DAS_MAOS_E_BOTAS,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { adicionarCaraDeMau } from './caraDeMau.js';
 
 // Versão 1.0.8 (cores da ilha): penas mais claras e quentes
 const COR_DAS_PENAS = 0xd2b07a; // pardo-areia
@@ -141,6 +142,7 @@ export function criarModeloDaSeriema(opcoes = {}) {
     adicionarFolhaComContorno(olho, 'seriema-pupila-' + lado, criarPontosDoOlho(0.012, lado * 1.04), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
     cabeca.add(olho);
   }
+  adicionarCaraDeMau(cabeca, opcoes, { nome: 'seriema', papel: 'lado', raio: 0.03, centro: (lado) => [lado * 0.064, 0.015, 0.02] });
   const topete = criarJunta(0, 0.05, 0.03);
   for (let i = 0; i < PONTOS_DO_TOPETE.length; i++) {
     adicionarFolhaComContorno(topete, 'seriema-topete-' + i, PONTOS_DO_TOPETE[i], penas, opcoes, 1.2, [0.004, 0, 0]);

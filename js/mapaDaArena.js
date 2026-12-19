@@ -15,7 +15,7 @@ import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha } from './aguaDaIlha.js';
 import {
   criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
-  RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM,
+  RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
 } from './ilhas.js';
 
 // ===== Valores para ajustar testando =====
@@ -145,6 +145,26 @@ export function criarArena() {
     mobsDoMapa,
     avisos,
     lerFase: () => fase,
+    // Ponto no mar (versão 1.0.11): "distanciaDaPraia" metros para fora da ilha onde se luta, na
+    // direção de (x, z) a partir do meio dela; y = altura da água. Os mobs pulam dali para a ilha
+    // e o bicho trocado é jogado ali.
+    acharPontoNoMar(x, z, distanciaDaPraia, saida) {
+      const ilha = ilhaAtual();
+      let direcaoX = x - ilha.x;
+      let direcaoZ = z - ilha.z;
+      const distancia = Math.hypot(direcaoX, direcaoZ);
+      if (distancia < 0.01) {
+        direcaoX = 0;
+        direcaoZ = 1;
+      } else {
+        direcaoX /= distancia;
+        direcaoZ /= distancia;
+      }
+      saida.x = ilha.x + direcaoX * (RAIO_DA_ILHA + distanciaDaPraia);
+      saida.z = ilha.z + direcaoZ * (RAIO_DA_ILHA + distanciaDaPraia);
+      saida.y = NIVEL_DO_MAR;
+      return saida;
+    },
     // Toda vez que o jogador entra: volta para a primeira ilha
     reiniciar() {
       mobsDoMapa.reiniciar();

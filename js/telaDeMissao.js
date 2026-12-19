@@ -25,6 +25,8 @@
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarArena } from './mapaDaArena.js';
+import { NIVEL_DO_MAR } from './ilhas.js';
+import { definirExpressao } from './personagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
@@ -43,7 +45,7 @@ import {
   tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DA_ILHA_NOVA, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
-import { criarOndasDeImpacto, criarNuvensDeFumaca } from './efeitosDeParticulas.js';
+import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua } from './efeitosDeParticulas.js';
 import { criarEstrelinhas, deixarEstrelasSumirem } from './estrelinhas.js';
 import { tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio } from './sons.js';
 import { comecarMusica, pararMusica } from './musica.js';
@@ -75,6 +77,12 @@ const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastr
 // Sem barra de vida, números de dano, barras dos inimigos, minimapa nem mapa desde a versão
 // 1.0.6 (decisão do dono): quem apanha mostra estrelinhas na cabeça (estrelinhas.js).
 const TAMANHO_DA_FUMACA_DO_MOB = 1.2; // mob morto some numa fumaça (versão 0.20.63)
+// Mobs das ondas pulam do mar (versão 1.0.11, pedido do dono; antes apareciam numa fumaça)
+const DISTANCIA_DO_PULO_DO_MAR = 3; // metros para fora da beira da ilha
+const PROFUNDIDADE_DE_ONDE_O_MOB_PULA = 0.5; // metros abaixo da água
+const ATRASO_ENTRE_OS_PULOS_DO_MAR = 0.12; // segundos entre um mob e o próximo
+const DISTANCIA_DO_BICHO_JOGADO_NO_MAR = 4; // metros para fora da beira (bicho trocado)
+const pontoNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
 const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
@@ -149,7 +157,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   });
   // Partículas (efeitosDeParticulas.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
-  const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela; no arcade, os das ondas aparecem nela
+  const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela
+  const espirrosDeAgua = criarEspirrosDeAgua(); // mobs pulando do mar e caindo nele (versão 1.0.11)
+  // Bicho trocado (mobPego.js): o ponto no mar, para fora da ilha, atrás de onde o jogador está
+  const acharLugarDoBichoNoMar = (x, z, saida) => mapa.acharPontoNoMar(x, z, DISTANCIA_DO_BICHO_JOGADO_NO_MAR, saida);
   const sangue = criarSangue(); // jato de sangue quando o golpe acerta um mob (sangue.js)
   const direcaoDoCorte = new Vector3();
   const pontaDaLamina = new Vector3();
@@ -185,6 +196,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     obstaculos: [],
     mobsDoMapa: null,
     inimigos: [], // mobs: o tatu jogado acerta estes (versão 0.20.69)
+    // Um mob saiu do mar pulando (versão 1.0.11): espirro d'água onde ele saiu
+    espirrarAgua(x, z) {
+      espirrosDeAgua.emitir(x, NIVEL_DO_MAR, z);
+    },
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge / atordoa: golpes fortes (eram dos chefes; ficam para mobs futuros, combate.js)
@@ -218,7 +233,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça (sem carne desde a 1.0.1).
       // Bicho capturado (versão 0.20.70, mobPego.js): o derrotado pelo bicho vira o bicho novo;
       // capturar conta como derrotar para a onda; perdido (o jogador apanhou), volta a contar
-      mob.aoSerDerrotado = (mobDerrotado) => tempoDesmaiado < 0 && trocarMobCapturado(combate, jogador, mobDerrotado);
+      mob.aoSerDerrotado = (mobDerrotado) => tempoDesmaiado < 0 && trocarMobCapturado(combate, jogador, mobDerrotado, acharLugarDoBichoNoMar);
       mob.aoSerCapturado = (mobCapturado) => {
         registrarAcaoDoTutorial('capturar');
         // Capturar também vale como acerto e como mob derrotado (pontos)
@@ -240,7 +255,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       };
       mob.aoMorrer = () => {
         registrarAcaoDoTutorial('derrotarMob');
-        nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
+        // Jogado no mar (versão 1.0.11): espirro d'água em vez da fumaça
+        if (mob.caiuNoMar) espirrosDeAgua.emitir(mob.x, NIVEL_DO_MAR, mob.z);
+        else nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
+        mob.caiuNoMar = false;
         ganharPontosDoMob(mob); // o bicho usado até o fim já deu pontos quando foi capturado
         if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
       };
@@ -297,6 +315,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function colocarEfeitosNaCena() {
     ondasDeImpacto.colocarNaCena(mapa.cena);
     nuvensDeFumaca.colocarNaCena(mapa.cena);
+    espirrosDeAgua.colocarNaCena(mapa.cena);
     sangue.colocarNaCena(mapa.cena);
   }
 
@@ -439,8 +458,13 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     escolhidos.forEach((mob, indice) => {
       acharLugarEmVolta(jogador.modelo.position, indice, escolhidos.length, lugarDoMobDaOnda);
       mob.jaDeuPontos = false;
-      mapa.mobsDoMapa.chamarMob(mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y, tempoParado, atrasoDoAtaque);
-      nuvensDeFumaca.emitir(lugarDoMobDaOnda.x, lugarDoMobDaOnda.y, lugarDoMobDaOnda.z, 1.2);
+      // Versão 1.0.11 (pedido do dono): pulam do mar, da beira mais perto de onde vão cair
+      mapa.acharPontoNoMar(lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, DISTANCIA_DO_PULO_DO_MAR, pontoNoMar);
+      pontoNoMar.y -= PROFUNDIDADE_DE_ONDE_O_MOB_PULA;
+      mapa.mobsDoMapa.chamarMob(
+        mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y, tempoParado, atrasoDoAtaque,
+        pontoNoMar, indice * ATRASO_ENTRE_OS_PULOS_DO_MAR,
+      );
       mobsDaOnda.add(mob);
     });
     totalDaOnda = escolhidos.length;
@@ -557,10 +581,23 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function atualizarCenaDaComemoracao(segundosDoQuadro) {
     animarNoAr(jogador, segundosDoQuadro, 0, combate);
     atualizarComemoracao(comemoracao, jogador, combate.mobPego?.mob, segundosDoQuadro);
+    definirExpressao(jogador.juntas.rosto, estaComemorando(comemoracao) ? 'feliz' : 'normal');
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
     enquadrarComemoracao(camera, jogador.modelo.position, medirAproximacao(comemoracao), segundosDoQuadro);
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundosDoQuadro);
+  }
+
+  // Expressão do macaquinho no jogo (versão 1.0.11, pedido do dono): tonto desmaiado ou
+  // atordoado, dor quando apanha (sendo empurrado), bravo atacando; feliz na comemoração da
+  // captura (atualizarCenaDaComemoracao). definirExpressao só troca o desenho quando muda.
+  function atualizarExpressaoDoJogador() {
+    let expressao = 'normal';
+    if (tempoDesmaiado >= 0) expressao = 'tonto';
+    else if (combate.empurrao) expressao = 'dor';
+    else if (combate.tempoAtordoado > 0) expressao = 'tonto';
+    else if (combate.tapa || combate.golpe || combate.ataqueAereo || combate.mobPego?.acao) expressao = 'bravo';
+    definirExpressao(jogador.juntas.rosto, expressao);
   }
 
   // 3 estrelinhas: perde o controle e cai.
@@ -629,6 +666,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function atualizarParticulas(segundos) {
     ondasDeImpacto.atualizar(segundos);
     nuvensDeFumaca.atualizar(segundos);
+    espirrosDeAgua.atualizar(segundos);
     // Estrelinhas do jogador (versão 1.0.6): uma por golpe levado; sem apanhar, somem aos poucos
     if (tempoDesmaiado < 0) deixarEstrelasSumirem(combate, combate.vidaMaxima, segundos);
     estrelinhasDoJogador.atualizar(segundos, tempoDesmaiado < 0 ? combate.vidaMaxima - combate.vida : 0, tempoDesmaiado < 0);
@@ -650,6 +688,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function mostrarTelaDeInicio() {
     estaNaTelaDeInicio = true;
     pararComemoracao(comemoracao, jogador, combate.mobPego?.mob);
+    definirExpressao(jogador.juntas.rosto, 'normal');
     comecarMusica(); // pagodinho de praia (versão 1.0.8, musica.js)
     hud.hidden = true;
     barraDoMenu.esconder();
@@ -738,6 +777,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       esconderPopupDeAcao(); // tutorial que não terminou volta na próxima missão
       ondasDeImpacto.esconderTudo();
       nuvensDeFumaca.esconderTudo();
+      espirrosDeAgua.esconderTudo();
       estrelinhasDoJogador.zerar();
       sangue.esconderTudo();
       avisoDeVitoria.hidden = true;
@@ -811,6 +851,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         }
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
       }
+      atualizarExpressaoDoJogador();
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando

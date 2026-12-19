@@ -262,6 +262,52 @@ const DESENHOS_DOS_OLHOS = {
       contexto.stroke();
     }
   },
+  // Expressões do macaquinho (versão 1.0.11, pedido do dono). O desenho é do olho do lado direito
+  // da tela; o do outro lado é espelhado. "Dentro" (perto do nariz) é o x pequeno.
+  felizes: (contexto) => {
+    // Feliz: arco para cima "^", olho sorrindo
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = ESPESSURA_DA_PALPEBRA * 1.3;
+    contexto.lineCap = 'round';
+    contexto.beginPath();
+    contexto.moveTo(22, 88);
+    contexto.quadraticCurveTo(64, 18, 106, 88);
+    contexto.stroke();
+  },
+  apertados: (contexto) => {
+    // Dor: olho bem apertado em "<", com a ponta para o nariz (o outro vira ">")
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = ESPESSURA_DA_PALPEBRA * 1.3;
+    contexto.lineCap = 'round';
+    contexto.lineJoin = 'round';
+    contexto.beginPath();
+    contexto.moveTo(98, 34);
+    contexto.lineTo(34, 68);
+    contexto.lineTo(98, 102);
+    contexto.stroke();
+  },
+  espiral: (contexto) => {
+    // Tonto: espiral girando para dentro, sobre o branco do olho
+    contexto.fillStyle = COR_DO_BRANCO_DO_OLHO;
+    contexto.beginPath();
+    contexto.ellipse(64, 68, 40, 44, 0, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.strokeStyle = COR_DO_TRACO;
+    contexto.lineWidth = ESPESSURA_DO_CONTORNO;
+    contexto.stroke();
+    contexto.lineWidth = 7;
+    contexto.lineCap = 'round';
+    contexto.beginPath();
+    for (let passo = 0; passo <= 60; passo++) {
+      const angulo = (passo / 60) * Math.PI * 5.5;
+      const raio = 3 + (passo / 60) * 30;
+      const x = 64 + Math.cos(angulo) * raio;
+      const y = 68 + Math.sin(angulo) * raio * 1.05;
+      if (passo === 0) contexto.moveTo(x, y);
+      else contexto.lineTo(x, y);
+    }
+    contexto.stroke();
+  },
 };
 
 export function obterTexturaDoOlho(tipo) {

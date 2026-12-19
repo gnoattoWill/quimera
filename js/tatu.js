@@ -14,6 +14,7 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { adicionarCaraDeMau } from './caraDeMau.js';
 
 // Versão 1.0.8 (cores da ilha): casco caramelo claro
 const COR_DO_CASCO = 0xd49a62;
@@ -126,6 +127,7 @@ export function criarModeloDoTatu(opcoes = {}) {
     adicionarFolhaComContorno(cabeca, 'tatu-orelha-' + lado, criarPontosDaOrelha(lado), pele, opcoes, 1.25);
     adicionarFolhaComContorno(cabeca, 'tatu-olho-' + lado, criarPontosDoOlho(lado), obterMaterial(COR_DO_OLHO, opcoes), opcoes, 1.0);
   }
+  adicionarCaraDeMau(cabeca, opcoes, { nome: 'tatu', papel: 'lado', raio: 0.016, folga: 0.004, centro: (lado) => [lado * 0.05, 0.02, 0.04] });
   corpo.add(cabeca);
 
   const rabo = criarJunta(0, -0.02, -0.26);

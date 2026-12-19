@@ -13,6 +13,7 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { adicionarCaraDeMau } from './caraDeMau.js';
 
 const COR_DO_CORPO = 0xffc93a; // amarelo forte
 const COR_DA_BARRIGA = 0xfff4d6;
@@ -83,6 +84,7 @@ export function criarModeloDoBaiacu(opcoes = {}) {
     adicionarFolhaComContorno(corpo, 'baiacu-olho-' + lado, criarPontosDoOlho(lado, 0.045, 0), obterMaterial(COR_DO_OLHO, opcoes), opcoes, 1.15, [-lado * 0.006, 0, 0]);
     adicionarFolhaComContorno(corpo, 'baiacu-pupila-' + lado, criarPontosDoOlho(lado, 0.022, 0.004).map(([x, y, z]) => [x, y, z + 0.01]), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0, [-lado * 0.003, 0, 0]);
   }
+  adicionarCaraDeMau(corpo, opcoes, { nome: 'baiacu', papel: 'lado', raio: 0.045, centro: (lado) => [lado * 0.119, 0.06, 0.11] });
   adicionarFolhaComContorno(corpo, 'baiacu-boca', PONTOS_DA_BOCA, obterMaterial(COR_DA_BOCA, opcoes), opcoes, 1.2);
 
   const barbatanas = [];

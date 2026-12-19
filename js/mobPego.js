@@ -117,16 +117,26 @@ export function capturarMob(combate, jogador, mob) {
 }
 
 // Um inimigo foi derrotado. Se foi pelo bicho do jogador, o derrotado vira o bicho novo e o antigo
-// some numa fumaça. Devolve true se trocou (o derrotado não morre).
-export function trocarMobCapturado(combate, jogador, mobDerrotado) {
+// é JOGADO NO MAR num arco (versão 1.0.11, pedido do dono; antes sumia numa fumaça).
+// acharLugarNoMar(x, z, saida): o ponto no mar (a tela sabe onde fica a ilha).
+// Devolve true se trocou (o derrotado não morre).
+export function trocarMobCapturado(combate, jogador, mobDerrotado, acharLugarNoMar) {
   const pego = combate.mobPego;
   if (!pego || pego.mob === mobDerrotado || !JEITOS_DE_USAR[mobDerrotado.idDoTipo]) return false;
   const antigo = pego.mob;
-  combate.mobPego = null;
-  antigo.morrerPeloJogador();
+  soltarDaMao(combate, jogador);
+  // Sai de onde está agora (na mão) e voa para o mar, para fora da ilha, na direção em que o
+  // jogador está virado (assim a câmera, atrás dele, vê o bicho cair na água)
+  const posicao = antigo.modelo.position;
+  const frenteX = jogador.modelo.position.x + Math.sin(jogador.anguloDoCorpo) * DISTANCIA_PARA_MIRAR_NO_MAR;
+  const frenteZ = jogador.modelo.position.z + Math.cos(jogador.anguloDoCorpo) * DISTANCIA_PARA_MIRAR_NO_MAR;
+  if (acharLugarNoMar) antigo.jogarNoMar(posicao.x, posicao.y, posicao.z, acharLugarNoMar(frenteX, frenteZ, lugarNoMar));
+  else antigo.morrerPeloJogador();
   capturarMob(combate, jogador, mobDerrotado);
   return true;
 }
+const lugarNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
+const DISTANCIA_PARA_MIRAR_NO_MAR = 30; // metros: um ponto bem à frente, para achar a beira daquele lado
 
 // Toque com o bicho na mão. Devolve true se o toque já foi usado aqui; false se ele deve seguir
 // para o combo (seriema: o golpe do Espadão, com ela no lugar da lâmina).

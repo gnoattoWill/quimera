@@ -23,6 +23,7 @@
 //   beiradas e volta, às vezes mirando no jogador; rolando, o casco leva pouco dano;
 // Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
 // desistem antes e demoram mais entre um ataque e outro.
+import * as THREE from 'three';
 import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoTatu, posarTatu } from './tatu.js';
@@ -382,7 +383,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       // novo no mesmo quadro não dobra a gravidade: o tempo vem do último registro.
       // Na pausa de impacto (segundos = 0) fica parado, igual ao jogador.
       // O mob na mão do jogador (versão 0.20.69) não cai: quem o coloca no lugar é o combate.
-      if (segundosDesdeUltimoQuadro > 0 && !mob.estaPego && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
+      if (segundosDesdeUltimoQuadro > 0 && !mob.estaPego && !mob.saltoGuiado && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
       // Estrelinhas dos golpes (versão 1.0.6): sem apanhar, vão sumindo uma a uma
@@ -428,13 +429,16 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
 
   // Arcade: traz um mob guardado para (x, z). Ele fica "tempoParado" segundos olhando para o
   // jogador antes de ir atrás dele; perto, espera "atrasoDoAtaque" segundos antes de cada ataque.
-  function chamarMob(mob, x, z, y = 0, tempoParado = 0, atrasoDoAtaque = 0) {
+  // Versão 1.0.11 (pedido do dono): com "doMar" ({ x, y, z }), ele PULA DO MAR dali e cai em
+  // (x, z) num arco (parábola), depois de esperar "atrasoDoPulo" segundos debaixo d'água.
+  function chamarMob(mob, x, z, y = 0, tempoParado = 0, atrasoDoAtaque = 0, doMar = null, atrasoDoPulo = 0) {
     colocarMobEmCasa(mob, x, z, y);
     mob.atrasoDoAtaque = atrasoDoAtaque;
     mob.tempoParaAparecer = tempoParado;
     mob.vemSempre = true; // onda do arcade: nunca perde o jogador de vista
     mob.recargaDoExtra = ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER;
     mudarDeEstado(mob, estadoAparecendo);
+    if (doMar) comecarSaltoGuiado(mob, doMar, mob.casa, atrasoDoPulo, estadoPulandoDoMar);
   }
 
   const estaGuardado = (mob) => mob.estado === estadoGuardado;
@@ -621,6 +625,17 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       prenderNaPosicao(mob.modelo.position);
       ficarAtordoado(mob, DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO);
       mob.aoSerSoltoPeloJogador?.(mob);
+    },
+    // Trocado por outro bicho (versão 1.0.11, pedido do dono): o jogador o joga no MAR, num arco
+    // da mão até "noMar" ({ x, y, z }); ao cair na água ele some, como se tivesse sido derrotado
+    // (a tela ouve aoMorrer e vê "caiuNoMar" para fazer o espirro d'água em vez da fumaça)
+    jogarNoMar(deX, deY, deZ, noMar) {
+      mob.estaPego = false;
+      mob.capturado = false;
+      mob.podeSerAcertado = false;
+      mob.modelo.scale.setScalar(mob.escala);
+      posicaoDeSaidaDoSalto.set(deX, deY, deZ);
+      comecarSaltoGuiado(mob, posicaoDeSaidaDoSalto, noMar, 0, estadoCaindoNoMar);
     },
     // Usado até o fim: vira fumaça, como se tivesse sido derrotado
     morrerPeloJogador() {
@@ -1374,6 +1389,67 @@ function morrerNaHora(mob) {
 // Sumiu na fumaça: fica escondido até o jogador sair do mapa (não renasce)
 function estadoMorto() {}
 
+// ---------- Saltos guiados (versão 1.0.11, pedido do dono) ----------
+// O mob voa num arco (parábola) de um ponto a outro, sem física: pular do mar para a ilha (onda
+// nova) e ser jogado no mar (trocado por outro bicho). Ninguém acerta o mob enquanto ele voa.
+const VELOCIDADE_DO_SALTO_GUIADO = 9; // metros por segundo, na horizontal
+const DURACAO_MINIMA_DO_SALTO = 0.7; // segundos
+const DURACAO_MAXIMA_DO_SALTO = 1.5;
+const ALTURA_DO_SALTO = 1.4; // metros acima da linha reta, no meio do arco...
+const ALTURA_DO_SALTO_POR_METRO = 0.1; // ...mais um tanto por metro de distância
+const posicaoDeSaidaDoSalto = new THREE.Vector3(); // reaproveitado
+
+// de / para: { x, y, z }. Depois de "atraso" segundos escondido, voa e cai no estado "estadoDoSalto"
+function comecarSaltoGuiado(mob, de, para, atraso, estadoDoSalto) {
+  const distancia = Math.hypot(para.x - de.x, para.z - de.z);
+  mob.saltoGuiado = {
+    deX: de.x, deY: de.y, deZ: de.z, paraX: para.x, paraY: para.y, paraZ: para.z,
+    atraso,
+    duracao: THREE.MathUtils.clamp(distancia / VELOCIDADE_DO_SALTO_GUIADO, DURACAO_MINIMA_DO_SALTO, DURACAO_MAXIMA_DO_SALTO),
+    altura: ALTURA_DO_SALTO + distancia * ALTURA_DO_SALTO_POR_METRO,
+  };
+  mob.podeSerAcertado = false;
+  mob.angulo = Math.atan2(para.x - de.x, para.z - de.z); // de frente para onde vai
+  mudarDeEstado(mob, estadoDoSalto);
+  moverNoSaltoGuiado(mob, 0);
+}
+
+// Põe o mob no ponto do arco. Devolve true quando ele chegou.
+function moverNoSaltoGuiado(mob, segundos) {
+  const salto = mob.saltoGuiado;
+  const tempoVoando = mob.tempoNoEstado - salto.atraso;
+  mob.modelo.visible = tempoVoando >= 0; // esperando debaixo d'água: escondido
+  if (tempoVoando < 0) return false;
+  const proporcao = Math.min(1, tempoVoando / salto.duracao);
+  mob.x = salto.deX + (salto.paraX - salto.deX) * proporcao;
+  mob.z = salto.deZ + (salto.paraZ - salto.deZ) * proporcao;
+  const alturaDaReta = salto.deY + (salto.paraY - salto.deY) * proporcao;
+  mob.modelo.position.set(mob.x, alturaDaReta + 4 * salto.altura * proporcao * (1 - proporcao), mob.z);
+  mob.modelo.rotation.set(0, mob.angulo, 0);
+  posar(mob, segundos, 0);
+  return proporcao >= 1;
+}
+
+// Pulando do mar para a ilha: ao cair, fica olhando para o jogador (estadoAparecendo)
+function estadoPulandoDoMar(mob, contexto, segundos) {
+  const saindoDaAgua = mob.tempoNoEstado - segundos < mob.saltoGuiado.atraso && mob.tempoNoEstado >= mob.saltoGuiado.atraso;
+  if (saindoDaAgua) contexto.espirrarAgua?.(mob.saltoGuiado.deX, mob.saltoGuiado.deZ);
+  if (!moverNoSaltoGuiado(mob, segundos)) return;
+  prenderNaPosicao(mob.modelo.position);
+  mob.podeSerAcertado = true;
+  mob.saltoGuiado = null;
+  mudarDeEstado(mob, estadoAparecendo);
+}
+
+// Jogado no mar: ao cair na água, some (conta como derrotado)
+function estadoCaindoNoMar(mob, contexto, segundos) {
+  if (!moverNoSaltoGuiado(mob, segundos)) return;
+  mob.saltoGuiado = null;
+  mob.caiuNoMar = true;
+  mob.vida = 0;
+  morrerNaHora(mob);
+}
+
 // Mob guardado (escondido) esperando um chefe invocar
 function estadoGuardado() {}
 
@@ -1384,6 +1460,7 @@ function guardarMob(mob) {
   mob.capturado = false;
   mob.modelo.visible = false;
   mob.podeSerAcertado = false;
+  mob.saltoGuiado = null;
   mudarDeEstado(mob, estadoGuardado);
 }
 
@@ -1392,6 +1469,7 @@ function guardarMob(mob) {
 function colocarMobEmCasa(mob, x, z, y = 0) {
   const altura = obterAlturaDoChao(x, z, y);
   mob.casa = { x, z, y: altura };
+  mob.saltoGuiado = null;
   mob.x = x;
   mob.z = z;
   mob.alturaDaQueda = undefined;

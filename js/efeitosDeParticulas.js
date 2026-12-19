@@ -101,6 +101,33 @@ export function criarOndasDeImpacto() {
   });
 }
 
+// ---------- Espirro d'água (versão 1.0.11) ----------
+// Anel de espuma branca que abre na água onde um mob pula do mar ou cai nele
+function desenharEspuma(contexto, tamanho) {
+  const meio = tamanho / 2;
+  const degrade = contexto.createRadialGradient(meio, meio, meio * 0.45, meio, meio, meio * 0.95);
+  degrade.addColorStop(0, 'rgba(255, 255, 255, 0)');
+  degrade.addColorStop(0.55, 'rgba(255, 255, 255, 0.95)');
+  degrade.addColorStop(1, 'rgba(200, 240, 255, 0)');
+  contexto.fillStyle = degrade;
+  contexto.fillRect(0, 0, tamanho, tamanho);
+  contexto.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  for (let i = 0; i < 12; i++) {
+    const angulo = (i / 12) * Math.PI * 2;
+    contexto.beginPath();
+    contexto.arc(meio + Math.cos(angulo) * meio * 0.82, meio + Math.sin(angulo) * meio * 0.82, tamanho * 0.035, 0, Math.PI * 2);
+    contexto.fill();
+  }
+}
+
+// emitir(x, y, z): espirro d'água (y = altura da água)
+export function criarEspirrosDeAgua() {
+  return criarAneisNoChao({
+    quantidade: 8, vida: 0.7, tamanhoInicial: 0.4, tamanhoFinal: 2.6,
+    textura: criarTexturaDesenhada(64, desenharEspuma),
+  });
+}
+
 // ---------- Fumaça (versão 0.20.59, decisão do dono) ----------
 // Nuvem de fumaça cinza: os mobs das ondas do arcade aparecem e somem dentro dela.
 // Cada nuvem são alguns sprites (bolotas) que incham, sobem um pouco e somem.

@@ -21,7 +21,7 @@ import {
   obterTexturaDoNariz,
 } from './texturasDoRosto.js';
 import {
-  anelRedondo, criarPecaPorAneis, criarFolha, juntarGeometrias, criarQuadrado, montarComMaisLados,
+  anelRedondo, criarPecaPorAneis, criarFolha, criarQuadrado, montarComMaisLados,
   estaComMaisLados,
   criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha,
 } from './geometriaFacetada.js';
@@ -40,13 +40,17 @@ export const CONTORNO_DA_CABECA = 0.034; // a cabeça é encolhida depois, entã
 export const CONTORNO_DO_CORPO = 0.02;
 export const CONTORNO_DAS_MAOS_E_BOTAS = 0.026;
 export const CONTORNO_DOS_DETALHES = 0.01;
+// Braços e pernas fininhos (versão 1.0.11): contorno fino, para o traço preto não ficar mais grosso
+// que o próprio braço e o corpo parecer de uma peça só
+const CONTORNO_DOS_MEMBROS = 0.012;
 
 // ---------- Medidas (em metros, com os pés em y = 0) ----------
 // Cabeça BEM grande (mais de 1/3 da altura), tronco baixo e quadrado, braços sem ombro, mãos, pés
 // e orelhas bem grandes (versão 1.0.3, pedido do dono).
-export const ALTURA_DO_QUADRIL = 0.62;
-export const COMPRIMENTO_DA_COXA = 0.22;
-export const COMPRIMENTO_DA_CANELA = 0.24;
+// Versão 1.0.11 (pedido do dono: "diminua a altura da perna"): pernas mais curtas
+export const ALTURA_DO_QUADRIL = 0.49; // 0,62 até a versão 1.0.10
+export const COMPRIMENTO_DA_COXA = 0.16; // 0,22
+export const COMPRIMENTO_DA_CANELA = 0.17; // 0,24
 // Versão 1.0.10 (pedido do dono): tronco BEM menor e braços e pernas fininhos
 const ALTURA_DO_TRONCO = 0.17; // peito (0,24 até a versão 1.0.9; era 0,38 antes da 1.0.3)
 const ALTURA_DO_OMBRO_NO_TRONCO = 0.15; // medida a partir do quadril: o braço sai do alto do peito
@@ -54,14 +58,16 @@ const LARGURA_DOS_OMBROS = 0.17; // distância do centro até cada braço (0,29 
 const LARGURA_DO_QUADRIL = 0.065; // distância do centro até cada perna (era 0,1)
 const RAIO_DO_BRACO = 0.042; // braços e pernas finos (eram ~0,09 a 0,11)
 const RAIO_DA_PERNA = 0.046;
-const COMPRIMENTO_DO_BRACO = 0.2;
-const COMPRIMENTO_DO_ANTEBRACO = 0.2;
+const COMPRIMENTO_DO_BRACO = 0.18; // 0,2 até a versão 1.0.10 (braços acompanham as pernas mais curtas)
+const COMPRIMENTO_DO_ANTEBRACO = 0.18;
 export const METADE_DO_ANTEBRACO = COMPRIMENTO_DO_ANTEBRACO / 2; // do meio do antebraço até o pulso
 const RAIO_DO_MEIO_DO_ANTEBRACO = 0.04; // grossura do antebraço no meio dele (era 0,1)
-const ALTURA_DA_CABECA_NO_TRONCO = 0.6; // desceu junto com o tronco menor (0,66 até a 1.0.9; era 0,8)
-const ESCALA_DA_CABECA = 0.92; // a cabeça é desenhada com raio ~0,4 (antes encolhida para 0,74)
+const ALTURA_DA_CABECA_NO_TRONCO = 0.54; // desce junto com a cabeça menor (0,6 na 1.0.10; 0,66 até a 1.0.9)
+// A cabeça é desenhada com raio ~0,4 e encolhida aqui. Versão 1.0.11 (pedido do dono: "diminua um
+// pouco a cabeça"): 0,8 (era 0,92)
+const ESCALA_DA_CABECA = 0.8;
 const AUMENTO_DA_NUCA = 1.08; // a parte de trás do crânio é um pouco mais funda que a da frente
-const TAMANHO_DAS_MAOS = 1.7; // mãos bem grandes (1,35 na versão 1.0.2; pedido do dono: maiores)
+const TAMANHO_DAS_MAOS = 1.45; // mãos grandes (1,7 até a versão 1.0.10; menores desde a 1.0.11, com as pernas mais curtas)
 const TAMANHO_DOS_PES = 1.6; // (1,3 na versão 1.0.2)
 const RAIO_DA_ORELHA = 0.16; // orelha redonda e bem grande (0,12 na versão 1.0.2)
 // Rabo: pedaços em corrente; cada número é quanto aquele pedaço dobra (radianos, para cima).
@@ -93,7 +99,7 @@ function suavizarPerfil(perfil) {
 
 // Rosto (em relação ao centro da cabeça)
 const ALTURA_DOS_OLHOS = 0.05;
-const ALTURA_DAS_SOBRANCELHAS = 0.2;
+const ALTURA_DAS_SOBRANCELHAS = 0.185;
 const ALTURA_DA_MASCARA = 0.06;
 const ALTURA_DO_FOCINHO = -0.16;
 const ALTURA_DAS_ORELHAS = 0.02;
@@ -256,24 +262,19 @@ function criarAneisDoMembro(comprimento, raioDeCima, raioDeBaixo, temAnelNoMeio 
 const criarMembro = (comprimento, raioDeCima, raioDeBaixo, temAnelNoMeio = true) => criarPecaPorAneis(
   criarAneisDoMembro(comprimento, raioDeCima, raioDeBaixo, temAnelNoMeio), { fecharEmbaixo: false, fecharEmCima: false });
 
-// Retângulo de cantos redondos (pé em prancha): "quantidade" pontos em volta, meia largura para os
-// lados, de "tras" até "frente". Quanto menor a CURVA_DOS_CANTOS, mais quadrado.
-const CURVA_DOS_CANTOS = 0.35;
-function anelDePrancha(quantidade, meiaLargura, tras, frente) {
-  const meioZ = (frente - tras) / 2;
-  const meioComprimento = (frente + tras) / 2;
-  return anelRedondo(quantidade, 1, 1).map(([x, z]) => [
-    Math.sign(x) * Math.abs(x) ** CURVA_DOS_CANTOS * meiaLargura,
-    meioZ + Math.sign(z) * Math.abs(z) ** CURVA_DOS_CANTOS * meioComprimento,
-  ]);
-}
+// Triângulo isósceles visto de cima (pé): ponta fina atrás, no calcanhar, e a base larga na frente,
+// nos dedos. As quinas são só um pouco arredondadas, para o contorno não fazer bico.
+const FRACAO_DA_QUINA_DO_PE = 0.12;
+const anelDoPe = (meiaLargura, tras, frente) => arredondarCantos(
+  [[0, -tras], [-meiaLargura, frente], [meiaLargura, frente]], FRACAO_DA_QUINA_DO_PE);
 
-// Pé em prancha (versão 1.0.10, pedido do dono): placa chata, comprida e larga, de cantos redondos,
-// com um tornozelo fino em cima. TAMANHO_DOS_PES aumenta a sola.
+// Pé chato em TRIÂNGULO ISÓSCELES (versão 1.0.11, pedido do dono; na 1.0.10 era uma prancha):
+// placa chata com a base larga na frente (os dedos) e a ponta no calcanhar, com um tornozelo fino
+// em cima. TAMANHO_DOS_PES aumenta a sola.
 const criarPe = () => criarPecaPorAneis([
-  { y: -0.115, pontos: anelDePrancha(8, 0.08 * TAMANHO_DOS_PES, 0.07, 0.24 * TAMANHO_DOS_PES), luz: 0.85 },
-  { y: -0.085, pontos: anelDePrancha(8, 0.085 * TAMANHO_DOS_PES, 0.075, 0.245 * TAMANHO_DOS_PES) },
-  { y: -0.06, pontos: anelDePrancha(8, 0.07 * TAMANHO_DOS_PES, 0.06, 0.22 * TAMANHO_DOS_PES), luz: 1.1 },
+  { y: -0.115, pontos: anelDoPe(0.1 * TAMANHO_DOS_PES, 0.1, 0.22 * TAMANHO_DOS_PES), luz: 0.85 },
+  { y: -0.085, pontos: anelDoPe(0.105 * TAMANHO_DOS_PES, 0.105, 0.225 * TAMANHO_DOS_PES) },
+  { y: -0.06, pontos: anelDoPe(0.09 * TAMANHO_DOS_PES, 0.09, 0.2 * TAMANHO_DOS_PES), luz: 1.1 },
 ], {});
 const criarTornozelo = () => criarPecaPorAneis([
   { y: -0.07, pontos: anelRedondo(4, 0.05, 0.05) },
@@ -303,39 +304,40 @@ const criarPescoco = () => criarPecaPorAneis([
 // Braço sem ombro (versão 1.0.3, pedido do dono): o mesmo membro de 4 lados, fechado em cima
 const criarBraco = () => criarPecaPorAneis(criarAneisDoMembro(COMPRIMENTO_DO_BRACO, RAIO_DO_BRACO * 1.1, RAIO_DO_BRACO), { fecharEmbaixo: false });
 
-// Mão ABERTA em leque (versão 1.0.10, pedido do dono; antes era uma luva fechada): palma achatada
-// (de frente para +z) com 4 dedos gordinhos abertos em leque e o polegar para o lado de dentro.
-// Tudo numa peça só (as partes são juntadas). O pulso fica em y = 0 e os dedos apontam para baixo.
-// lado: -1 esquerda, 1 direita (o polegar fica do lado de dentro: x = -lado)
+// Mão de LUVA aberta (versão 1.0.11, pedido do dono: "mãos com menos polígonos, junte os dedos em
+// uma peça e faça uma parte diferente para o polegar"; na 1.0.10 eram 4 dedos separados em leque).
+// A palma e os dedos são uma pá achatada só (de frente para +z), que alarga nos dedos e tem a
+// ponta redonda; o polegar é outra peça, saindo do lado de dentro. O pulso fica em y = 0 e os dedos
+// apontam para baixo. Sem o dobro de lados: a mão é pequena e fica leve (~60 triângulos).
 const GROSSURA_DA_MAO = 0.017; // metade da espessura da palma
-// Cada dedo: [x da base, comprimento, giro para fora em radianos], do mindinho ao indicador
-const DEDOS_DA_MAO = [[0.048, 0.06, 0.35], [0.017, 0.08, 0.12], [-0.014, 0.085, -0.08], [-0.044, 0.075, -0.3]];
-const POLEGAR_DA_MAO = [-0.058, 0.065, -1.05]; // sai do lado de dentro, mais alto
-const ALTURA_DA_BASE_DOS_DEDOS = -0.085;
-const criarPalma = () => criarPecaPorAneis([
-  { y: -0.1, pontos: anelRedondo(6, 0.06, GROSSURA_DA_MAO * 0.8), luz: 0.9 },
-  { y: -0.06, pontos: anelRedondo(6, 0.075, GROSSURA_DA_MAO) },
-  { y: -0.015, pontos: anelRedondo(6, 0.06, GROSSURA_DA_MAO) },
-  { y: 0.005, pontos: anelRedondo(6, 0.045, GROSSURA_DA_MAO * 0.9), luz: 1.1 },
+const criarMao = () => criarPecaPorAneis([
+  { y: -0.165, pontos: anelRedondo(6, 0.035, GROSSURA_DA_MAO * 0.6, true, false), luz: 0.85 },
+  { y: -0.14, pontos: anelRedondo(6, 0.068, GROSSURA_DA_MAO * 0.85, true, false), luz: 0.9 },
+  { y: -0.07, pontos: anelRedondo(6, 0.072, GROSSURA_DA_MAO, true, false) },
+  { y: -0.015, pontos: anelRedondo(6, 0.055, GROSSURA_DA_MAO, true, false) },
+  { y: 0.005, pontos: anelRedondo(6, 0.042, GROSSURA_DA_MAO * 0.9, true, false), luz: 1.1 },
 ]);
-// Dedo achatado de ponta redonda, apontando para -y a partir da base
-// (4 lados sempre: o dedo é pequeno demais para o dobro de lados aparecer)
-const criarDedo = (comprimento) => criarPecaPorAneis([
-  { y: -comprimento, pontos: anelRedondo(4, 0.008, 0.006, true, false) },
-  { y: -comprimento + 0.012, pontos: anelRedondo(4, 0.016, 0.012, true, false) },
-  { y: 0.01, pontos: anelRedondo(4, 0.015, 0.012, true, false) },
+// Polegar: dedo gordinho de 4 lados com a ponta redonda, apontando para -y a partir da base
+const COMPRIMENTO_DO_POLEGAR = 0.075;
+const GIRO_DO_POLEGAR = 0.9; // quanto ele abre para o lado de dentro (radianos)
+const criarPolegar = () => criarPecaPorAneis([
+  { y: -COMPRIMENTO_DO_POLEGAR, pontos: anelRedondo(4, 0.01, 0.008, true, false) },
+  { y: -COMPRIMENTO_DO_POLEGAR + 0.018, pontos: anelRedondo(4, 0.02, 0.015, true, false) },
+  { y: 0.012, pontos: anelRedondo(4, 0.019, 0.014, true, false) },
 ]);
-function criarMao(lado) {
-  const pecas = [{ geometria: criarPalma(), matriz: null }];
-  const espelho = -lado; // a mão direita (lado 1) tem o polegar em -x, como desenhado
-  const colocarDedo = ([x, comprimento, giro], y) => pecas.push({
-    geometria: criarDedo(comprimento),
-    matriz: new THREE.Matrix4().makeRotationZ(-giro * espelho).setPosition(-x * espelho, y, 0),
-  });
-  for (const dedo of DEDOS_DA_MAO) colocarDedo(dedo, ALTURA_DA_BASE_DOS_DEDOS);
-  colocarDedo(POLEGAR_DA_MAO, -0.035);
-  return juntarGeometrias(pecas);
-}
+
+// Bolinha de junta (ombro, cotovelo, pulso, quadril, joelho, tornozelo): esfera facetada de 6 lados,
+// da cor do pelo, que cobre a emenda entre duas peças. Assim braço e perna parecem um tubo só,
+// dobrando, em vez de peças soltas (versão 1.0.11, pedido do dono: "as partes do corpo parecem
+// desconectadas").
+const criarBolinhaDeJunta = (raio) => criarPecaPorAneis([
+  { y: -raio, pontos: [[0, 0]] },
+  { y: -raio * 0.5, pontos: anelRedondo(6, raio * 0.87, raio * 0.87, true, false) },
+  { y: raio * 0.5, pontos: anelRedondo(6, raio * 0.87, raio * 0.87, true, false) },
+  { y: raio, pontos: [[0, 0]] },
+]);
+const RAIO_DA_JUNTA_DO_BRACO = RAIO_DO_BRACO * 1.12;
+const RAIO_DA_JUNTA_DA_PERNA = RAIO_DA_PERNA * 1.12;
 
 // Pedaço do rabo: tubo de 4 lados (8 com o dobro), afinando; curto, sem anel no meio
 const criarPedacoDoRabo = (indice) => criarMembro(
@@ -372,13 +374,16 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
   const tornozelos = [];
   for (const lado of [-1, 1]) {
     const perna = criarJunta(lado * LARGURA_DO_QUADRIL, -0.05, 0);
-    adicionarPecaComContorno(perna, 'coxa', () => criarMembro(COMPRIMENTO_DA_COXA, RAIO_DA_PERNA * 1.1, RAIO_DA_PERNA), materialDoPelo, opcoes, CONTORNO_DO_CORPO);
+    adicionarPecaComContorno(perna, 'coxa', () => criarMembro(COMPRIMENTO_DA_COXA, RAIO_DA_PERNA * 1.1, RAIO_DA_PERNA), materialDoPelo, opcoes, CONTORNO_DOS_MEMBROS);
+    adicionarBolinhaDeJunta(perna, RAIO_DA_JUNTA_DA_PERNA, materialDoPelo, opcoes);
 
     const joelho = criarJunta(0, -COMPRIMENTO_DA_COXA, 0);
-    adicionarPecaComContorno(joelho, 'canela', () => criarMembro(COMPRIMENTO_DA_CANELA, RAIO_DA_PERNA, RAIO_DA_PERNA * 0.85), materialDoPelo, opcoes, CONTORNO_DO_CORPO);
+    adicionarPecaComContorno(joelho, 'canela', () => criarMembro(COMPRIMENTO_DA_CANELA, RAIO_DA_PERNA, RAIO_DA_PERNA * 0.85), materialDoPelo, opcoes, CONTORNO_DOS_MEMBROS);
+    adicionarBolinhaDeJunta(joelho, RAIO_DA_JUNTA_DA_PERNA * 0.95, materialDoPelo, opcoes);
 
     const tornozelo = criarJunta(0, -COMPRIMENTO_DA_CANELA, 0);
     adicionarPecaComContorno(tornozelo, 'tornozelo', criarTornozelo, materialDoPelo, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarBolinhaDeJunta(tornozelo, RAIO_DA_PERNA * 0.95, materialDoPelo, opcoes);
     adicionarPecaComContorno(tornozelo, 'pe', criarPe, materialDaCara, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
     joelho.add(tornozelo);
 
@@ -422,11 +427,13 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
   for (const lado of [-1, 1]) {
     const ombro = criarJunta(lado * LARGURA_DOS_OMBROS, ALTURA_DO_OMBRO_NO_TRONCO, 0);
     // A junta continua se chamando "ombro" (a animação gira o braço por ela), mas sem peça
-    adicionarPecaComContorno(ombro, 'bracoSemOmbro', criarBraco, materialDoPelo, opcoes, CONTORNO_DO_CORPO);
+    adicionarPecaComContorno(ombro, 'bracoSemOmbro', criarBraco, materialDoPelo, opcoes, CONTORNO_DOS_MEMBROS);
+    adicionarBolinhaDeJunta(ombro, RAIO_DA_JUNTA_DO_BRACO * 1.08, materialDoPelo, opcoes);
 
     // Antebraço: fino no cotovelo e bem largo no punho, em duas metades.
     const cotovelo = criarJunta(0, -COMPRIMENTO_DO_BRACO, 0);
-    adicionarPecaComContorno(cotovelo, 'antebracoDeCima', () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DO_BRACO, RAIO_DO_MEIO_DO_ANTEBRACO), materialDoPelo, opcoes, CONTORNO_DO_CORPO);
+    adicionarPecaComContorno(cotovelo, 'antebracoDeCima', () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DO_BRACO, RAIO_DO_MEIO_DO_ANTEBRACO), materialDoPelo, opcoes, CONTORNO_DOS_MEMBROS);
+    adicionarBolinhaDeJunta(cotovelo, RAIO_DA_JUNTA_DO_BRACO, materialDoPelo, opcoes);
 
     // Encaixe da mão, no meio do antebraço: a metade de baixo do antebraço e a mão.
     // A arma escondida (armas.js) entra aqui também.
@@ -473,12 +480,23 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
 // lado: -1 ou 1. O meio do antebraço fica em y = 0; o pulso em y = -METADE_DO_ANTEBRACO.
 function criarMaoDoMacaco(lado, materialDoPelo, materialDaCara, opcoes) {
   const grupo = new THREE.Group();
-  adicionarPecaComContorno(grupo, 'antebracoDeBaixo', () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DO_MEIO_DO_ANTEBRACO, RAIO_DO_BRACO * 1.05), materialDoPelo, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(grupo, 'antebracoDeBaixo', () => criarMembro(METADE_DO_ANTEBRACO, RAIO_DO_MEIO_DO_ANTEBRACO, RAIO_DO_BRACO * 1.05), materialDoPelo, opcoes, CONTORNO_DOS_MEMBROS);
   const palma = criarJunta(0, -METADE_DO_ANTEBRACO, 0);
   palma.scale.setScalar(TAMANHO_DAS_MAOS); // pedido do dono: mãos maiores
-  adicionarPecaComContorno(palma, 'maoAberta' + lado, () => criarMao(lado), materialDaCara, opcoes, CONTORNO_DAS_MAOS_E_BOTAS);
+  adicionarPecaComContorno(palma, 'maoDeLuva', criarMao, materialDaCara, opcoes, CONTORNO_DOS_MEMBROS);
+  // Polegar: peça separada, no lado de dentro (x = -lado), aberto para fora da palma
+  const polegar = criarJunta(-lado * 0.05, -0.03, 0.004);
+  polegar.rotation.z = -lado * GIRO_DO_POLEGAR;
+  adicionarPecaComContorno(polegar, 'polegar', criarPolegar, materialDaCara, opcoes, CONTORNO_DOS_MEMBROS);
+  palma.add(polegar);
   grupo.add(palma);
   return grupo;
+}
+
+// Bolinha da cor do pelo no ponto da junta (veja criarBolinhaDeJunta)
+function adicionarBolinhaDeJunta(junta, raio, material, opcoes) {
+  const nome = 'bolinhaDeJunta' + Math.round(raio * 1000);
+  adicionarPecaComContorno(junta, nome, () => criarBolinhaDeJunta(raio), material, opcoes, CONTORNO_DOS_MEMBROS);
 }
 
 // ======================================================================
@@ -578,6 +596,8 @@ function montarCabeca(grupo, opcoes = {}) {
   if (opcoes.materialUnico) return;
   const rosto = { opcoes, tipoDosOlhos: ROSTO_DO_MACACO.olhos, tipoDaBoca: ROSTO_DO_MACACO.boca };
   rosto.olhos = [];
+  rosto.sobrancelhas = [];
+  rosto.expressao = null;
   const texturaDoOlho = obterTexturaDoOlho(ROSTO_DO_MACACO.olhos);
   for (const lado of [-1, 1]) {
     const olho = criarDesenho(texturaDoOlho, opcoes, TAMANHO_DO_OLHO, TAMANHO_DO_OLHO, lado < 0, oOlhoBrilha(ROSTO_DO_MACACO.olhos));
@@ -587,7 +607,9 @@ function montarCabeca(grupo, opcoes = {}) {
   const texturaDaSobrancelha = obterTexturaDaSobrancelha(ROSTO_DO_MACACO.sobrancelha);
   for (const lado of [-1, 1]) {
     const sobrancelha = criarDesenho(texturaDaSobrancelha, opcoes, LARGURA_DA_SOBRANCELHA, LARGURA_DA_SOBRANCELHA * 0.5, lado < 0);
-    formaDaCabeca.add(colocarNoRosto(sobrancelha, ALTURA_DAS_SOBRANCELHAS, AFASTAMENTO_DO_ROSTO * 2, lado * DISTANCIA_DOS_OLHOS_AO_CENTRO));
+    // (afastada um pouco mais que os olhos: na testa, a curva da cabeça escondia a sobrancelha)
+    formaDaCabeca.add(colocarNoRosto(sobrancelha, ALTURA_DAS_SOBRANCELHAS, AFASTAMENTO_DO_ROSTO * 6, lado * DISTANCIA_DOS_OLHOS_AO_CENTRO));
+    rosto.sobrancelhas.push(sobrancelha);
   }
   // Na frente do focinho: narinas em cima, boca embaixo
   const frenteDoFocinho = COMPRIMENTO_DO_FOCINHO + AFASTAMENTO_DO_ROSTO;
@@ -606,23 +628,38 @@ function montarCabeca(grupo, opcoes = {}) {
 
 // ---------- Expressões ----------
 // Trocam só as texturas do rosto, na hora, sem remontar o personagem.
-export const EXPRESSOES = ['normal', 'bocaAberta', 'olhosFechados'];
+// Versão 1.0.11 (pedido do dono: "faça expressões pro macaquinho"): feliz (ao capturar), bravo (ao
+// atacar), dor (ao apanhar) e tonto (desmaiado). Cada uma diz o desenho dos olhos, das sobrancelhas
+// e da boca ('grande' = a boca enorme aberta).
+const DESENHOS_DAS_EXPRESSOES = {
+  normal: { olhos: ROSTO_DO_MACACO.olhos, sobrancelha: ROSTO_DO_MACACO.sobrancelha, boca: ROSTO_DO_MACACO.boca },
+  bocaAberta: { olhos: ROSTO_DO_MACACO.olhos, sobrancelha: ROSTO_DO_MACACO.sobrancelha, boca: 'grande' },
+  olhosFechados: { olhos: 'fechados', sobrancelha: ROSTO_DO_MACACO.sobrancelha, boca: ROSTO_DO_MACACO.boca },
+  feliz: { olhos: 'felizes', sobrancelha: 'arqueadas', boca: 'grande' },
+  bravo: { olhos: ROSTO_DO_MACACO.olhos, sobrancelha: 'bravas', boca: 'reta' },
+  dor: { olhos: 'apertados', sobrancelha: 'tristes', boca: 'grande' },
+  tonto: { olhos: 'espiral', sobrancelha: 'tristes', boca: 'torto' },
+};
+export const EXPRESSOES = Object.keys(DESENHOS_DAS_EXPRESSOES);
 
 export function definirExpressao(rosto, expressao) {
-  if (!rosto) return;
+  if (!rosto || rosto.expressao === expressao) return;
+  rosto.expressao = expressao;
   const { opcoes } = rosto;
-  const tipoDosOlhos = expressao === 'olhosFechados' ? 'fechados' : rosto.tipoDosOlhos;
-  const materialDosOlhos = obterMaterialDeDesenho(obterTexturaDoOlho(tipoDosOlhos), opcoes, oOlhoBrilha(tipoDosOlhos));
+  const desenhos = DESENHOS_DAS_EXPRESSOES[expressao] || DESENHOS_DAS_EXPRESSOES.normal;
+  const materialDosOlhos = obterMaterialDeDesenho(obterTexturaDoOlho(desenhos.olhos), opcoes, oOlhoBrilha(desenhos.olhos));
   for (const olho of rosto.olhos) olho.material = materialDosOlhos;
+  const materialDaSobrancelha = obterMaterialDeDesenho(obterTexturaDaSobrancelha(desenhos.sobrancelha), opcoes);
+  for (const sobrancelha of rosto.sobrancelhas) sobrancelha.material = materialDaSobrancelha;
 
   const boca = rosto.boca;
-  if (expressao === 'bocaAberta') {
+  if (desenhos.boca === 'grande') {
     // Boca enorme aberta (rindo/gritando): desenho mais alto que a boca normal
     boca.material = obterMaterialDeDesenho(obterTexturaDaBocaAberta(), opcoes);
     boca.scale.set(boca.userData.largura * 1.25, boca.userData.largura * 1.25, 1); // desenho quadrado (128 x 128)
     boca.position.y = boca.userData.alturaNormal - boca.userData.largura * 0.18;
   } else {
-    boca.material = obterMaterialDeDesenho(obterTexturaDaBoca(rosto.tipoDaBoca), opcoes);
+    boca.material = obterMaterialDeDesenho(obterTexturaDaBoca(desenhos.boca), opcoes);
     boca.scale.set(boca.userData.largura, boca.userData.largura * 0.5, 1);
     boca.position.y = boca.userData.alturaNormal;
   }

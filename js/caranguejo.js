@@ -13,6 +13,7 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
+import { adicionarCaraDeMau } from './caraDeMau.js';
 
 const COR_DA_CARAPACA = 0xff6a3c; // laranja-coral, aparece bem na areia e na grama
 const COR_DA_BARRIGA = 0xffc89a;
@@ -77,6 +78,7 @@ export function criarModeloDoCaranguejo(opcoes = {}) {
     adicionarPecaComContorno(corpo, 'caranguejo-olho', criarOlho, obterMaterial(COR_DO_OLHO, opcoes), opcoes, CONTORNO_DOS_DETALHES, lado * 0.07, 0.225, 0.12);
     adicionarFolhaComContorno(corpo, 'caranguejo-pupila-' + lado, criarPontosDaPupila(lado), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
   }
+  adicionarCaraDeMau(corpo, opcoes, { nome: 'caranguejo', papel: 'frente', raio: 0.032, centro: (lado) => [lado * 0.07, 0.225, 0.152] });
 
   // Pinças: a junta do braço gira (levanta), a do dedo de baixo abre e fecha
   const garras = [];
