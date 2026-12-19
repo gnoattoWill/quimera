@@ -3,6 +3,7 @@
 > Na versão 1.0.2 já saíram: a escalada, a água e as cachoeiras, a pasta `referencias/` e a criação de personagem com as prévias.
 > Na versão 1.0.3 já saíram: o HUB inteiro (tanques, despertar, NPCs, Quadro de missões, harpia, cutscenes, tendas de fundo, céu do amanhecer, curvatura redonda) e a Mula-sem-cabeça.
 > Na versão 1.0.5 já saíram: o peixe (antes sapo) de bolhas e as bolhas (`js/peixe.js`, `js/bolhas.js`).
+> Na versão 1.0.6 já saíram: o sistema de mapas em grade (`gradeDoMapa.js`, `mapaDeGrade.js`, `malhaDaGrade.js`, `relevoNatural.js`, `decoracaoDoRelevo.js`), o minimapa e o mapa grande (`minimapa.js`), a barra de vida, os números de dano e as barras dos inimigos.
 
 Nada desta lista foi removido ainda. É só a lista para o dono decidir.
 Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca vê.
@@ -20,13 +21,10 @@ Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca 
 - **Pulo e mergulho** no combate (`tentarPular` e `tentarMergulho` em `js/combate.js`): não são mais chamados desde a 0.20.70. O lançador e o ataque aéreo também saíram dos gestos.
 
 ## Mapa e cenário
-- **Relevo natural, decoração do relevo e ciclo do dia** (`relevoNatural.js`, `decoracaoDoRelevo.js`, `cicloDoDia.js`): eram dos mapas grandes. Precisa conferir o que a arena ainda usa (ela liga `relevoNatural`).
+- **Ciclo do dia** (`cicloDoDia.js`): era dos mapas grandes; a arena ainda usa para a luz e a água.
 - **Biomas** (`js/biomas.js`): só sobrou um, o neutro.
-- **Bonecos de treino e armadilhas** (em `mapaDeGrade.js`, `mobs.js` e `telaDeMissao.js`): a arena não tem nenhum.
-- **Funções sem uso em `js/terreno.js`**: `temTerreno`, `colocarSolidoExtra`, `tirarSolidoExtra`, `acharCentroDoQuadradinho`, `limitarQueda` e `acharLugarMaisLongeAlcancavel`.
-- **Funções sem uso em `js/gradeDoMapa.js`**: as validações de linhas e andares (`validarLinhas`, `validarBase`...). Eram do editor de mapa, que já saiu.
+- **Bonecos de treino e armadilhas** (restos em `mobs.js`, `combate.js` e `telaDeMissao.js`): a arena não tem nenhum.
 - **Funções sem uso em `js/cenario.js`**: `criarChao` e `adicionarPedras`.
-- **Mapa grande** da barrinha do menu: a arena é pequena e já cabe no minimapa.
 
 ## Chefes
 - **Humores e partes do corpo** (`humoresDoChefe.js`, `partesDoChefe.js`): sem itens, quebrar uma parte só muda o visual.

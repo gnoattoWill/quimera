@@ -28,9 +28,8 @@
 //   toques usam o ataque dele (mobPego.js). Deslizar faz a ESQUIVA para aquele lado. O combo, o
 //   lançador e o mergulho continuam aqui só para a seriema (que bate como o Espadão) e para o
 //   visualizador dos combos.
-// - Vida (versão 0.20.64, decisão do dono: de volta em barra, mais equilibrada; na 0.20.63 era
-//   em pontos): 100 de vida, mais a da comida (laranja na barra, gasta primeiro). A missão começa
-//   com tudo cheio. Um mob tira ~10 por ataque (~10 acertos para desmaiar); um chefe, ~10 a 20.
+// - Estrelinhas (versão 1.0.6, decisão do dono; no lugar da vida): cada golpe levado acende uma
+//   estrela na cabeça; com 3 o jogador desmaia. Sem apanhar, uma some a cada 2 s.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante) e tremor.
 import {
   aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeMergulho, somarPoseAgachado, aplicarPoseDeCambalhota,
@@ -41,13 +40,12 @@ import {
 } from './armas.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda } from './terreno.js';
 import { usarMobPego, soltarMobPego, medirMultiplicadorDoMobPego } from './mobPego.js';
+import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
-// Versão 0.20.69 (decisão do dono): números de vida e dano ÷ 10. A vida do jogador cai de 100 para
-// 10, o Espadão de 70 para 7. As fichas dos mobs e chefes continuam escritas na escala antiga: o
-// dano que chega no jogador é dividido aqui por FATOR_DOS_NUMEROS (arredondado, no mínimo 1).
-export const VIDA_MAXIMA_DO_JOGADOR = 10; // sem itens (as comidas de vida aumentam)
-const FATOR_DOS_NUMEROS = 10;
+// Sem vida desde a versão 1.0.6 (decisão do dono): cada golpe que o jogador leva acende uma
+// estrelinha na cabeça dele; com GOLPES_PARA_DERROTAR_JOGADOR ele desmaia. Sem apanhar, uma
+// estrela some a cada 2 s (estrelinhas.js). "vida" = golpes que ainda faltam.
 // A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
 const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================
@@ -116,8 +114,9 @@ export function criarEstadoDeCombate() {
   return {
     estaEmModoDeAtaque: true, // nas missões é sempre modo de ataque (só o desmaio desliga)
     pesoDaGuarda: 0,
-    vida: VIDA_MAXIMA_DO_JOGADOR,
-    vidaMaxima: VIDA_MAXIMA_DO_JOGADOR,
+    vida: GOLPES_PARA_DERROTAR_JOGADOR, // golpes que ainda faltam para desmaiar
+    vidaMaxima: GOLPES_PARA_DERROTAR_JOGADOR,
+    tempoSemApanhar: 0, // segundos desde o último golpe (as estrelinhas somem aos poucos)
     // Arma de cada mão (objetos do save)
     maos: { direita: { arma: null }, esquerda: { arma: null } },
     maoDaVez: 'direita',
@@ -304,16 +303,16 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 
 // ---------- Dano no jogador ----------
 
-// Dano no jogador vindo de "origem": perde vida e é empurrado para longe.
-// Devolve true se tirou vida (false se estava no tempinho sem dano).
+// Golpe no jogador vindo de "origem": ganha uma estrelinha e é empurrado para longe.
+// O "dano" das fichas não importa mais (versão 1.0.6): todo golpe vale uma estrela.
+// Devolve true se acertou (false se estava no tempinho sem dano).
 // emSequencia: golpe seguido do mesmo ataque (garra rápida): acerta mesmo no tempo sem dano
 // lancaLonge: golpe de chefe, que joga o personagem longe (senão, o empurrãozinho de sempre).
 // Também pode ser um número: a fração da força do chefe (os golpes dos mobs usam 0,5, versão 0.20.67).
 // atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
-  dano = Math.max(1, Math.round(dano / FATOR_DOS_NUMEROS)); // escala antiga → nova (versão 0.20.69)
-  combate.vida = Math.max(0, combate.vida - dano);
+  levarUmGolpe(combate);
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;

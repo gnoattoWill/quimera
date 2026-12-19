@@ -15,9 +15,9 @@ const ALTURA_DO_ALVO = 1.0; // a câmera mira um pouco acima dos pés
 const MIRA_A_FRENTE = 1.5; // mira à frente do jogador, para ele ficar mais embaixo na tela e mostrar o caminho
 
 // ----- Tela de início: perto e de frente, para ver o rosto (versão 1.0.3) -----
-const DISTANCIA_NA_FRENTE_NO_INICIO = 2.6;
-const ALTURA_ACIMA_NO_INICIO = 1.25;
-const ALTURA_DO_ALVO_NO_INICIO = 0.85;
+const DISTANCIA_NA_FRENTE_NO_INICIO = 1.75; // versão 1.0.6: mais perto, do torso para cima (era 2,6)
+const ALTURA_ACIMA_NO_INICIO = 1.5; // era 1,25
+const ALTURA_DO_ALVO_NO_INICIO = 1.3; // mira no peito (era 0,85, a cintura)
 
 // Suavidade: maior = chega mais rápido. Depois de cada troca de enquadramento, a câmera
 // começa devagar e vai ficando mais ágil, para a transição ser lenta e o jogo responsivo.

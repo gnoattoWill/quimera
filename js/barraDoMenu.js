@@ -1,7 +1,7 @@
 // Barrinha do menu da missão (versão 0.20.32, decisão do dono): uma faixa embaixo da tela.
 // Parada um tempo, ela quase some (fica bem apagada, mas continua tocável). Tocar nela abre a
-// fileira com Mapa, Configurações e Voltar ao início; sem uso, a fileira fecha sozinha (o
-// Inventário saiu na versão 1.0.1). Mapa e Configurações abrem DENTRO da barra, que cresce para
+// fileira com Configurações e Voltar ao início; sem uso, a fileira fecha sozinha (o
+// Inventário saiu na versão 1.0.1 e o Mapa na 1.0.6). Configurações abre DENTRO da barra, que cresce para
 // cima (versão 0.20.34; antes era uma janela) e pausa o jogo (telaDeMissao.js pergunta
 // estaComPainelAberto). Tocar no mesmo tópico (ou na alça) fecha. Voltar ao início (desde a
 // versão 1.0.3; era Voltar ao HUB) abre a pergunta "Desistir e voltar ao início?".
@@ -12,14 +12,12 @@ import { TUTORIAIS, mostrarTutorial } from './tutoriais.js';
 const TEMPO_ATE_APAGAR = 3000; // ms parada até a alça ficar apagada
 const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fechar sozinha
 
-// desenharMapaGrande(canvas): desenha o mapa (devolve false se o lugar não tem mapa);
 // aoPedirVoltar(): abre a pergunta de voltar à tela de início
-export function criarBarraDoMenu({ desenharMapaGrande, aoPedirVoltar }) {
+export function criarBarraDoMenu({ aoPedirVoltar }) {
   const barra = document.getElementById('barraDoMenu');
   const alca = document.getElementById('alcaDaBarraDoMenu');
   const painel = document.getElementById('painelDaBarraDoMenu');
   const partesDoPainel = {
-    mapa: document.getElementById('conteudoDoMapa'),
     configuracoes: document.getElementById('conteudoDasConfiguracoes'),
   };
   let topicoAberto = null;
@@ -83,11 +81,6 @@ export function criarBarraDoMenu({ desenharMapaGrande, aoPedirVoltar }) {
     for (const botao of botoesDasOpcoes) botao.classList.toggle('escolhida', botao.dataset.opcao === opcao);
     if (opcao === 'configuracoes') montarConfiguracoes();
     painel.hidden = false;
-    // O mapa só se desenha depois de aparecer (o canvas precisa ter tamanho na tela)
-    if (opcao === 'mapa') {
-      const temMapa = desenharMapaGrande(document.getElementById('mapaGrande'));
-      document.getElementById('avisoSemMapa').hidden = temMapa;
-    }
   }
 
   function fecharTopico() {

@@ -29,7 +29,8 @@ import {
 } from './capelobo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { obterAlturaDoChao, acharDirecaoDoCaminho, ALTURA_A_MAIS_PARA_ACERTAR_CHEFES } from './terreno.js';
-import { criarEstrelinhas } from './estrelinhas.js';
+import { criarEstrelinhas, levarUmGolpe, deixarEstrelasSumirem, GOLPES_PARA_DERROTAR_CHEFE } from './estrelinhas.js';
+import { tocarEstrelaAparecendo } from './sons.js';
 import { mostrarMachucados, criarBafo, soltarNuvem, atualizarBafo, esconderBafo } from './efeitosDoChefe.js';
 import {
   criarHumores, reiniciarHumores, estaFurioso, estaCansado, verificarGatilhoDaFuria, comecarFuria,
@@ -48,10 +49,8 @@ import {
 // distâncias no tamanho antigo (o jogador é "visto" 1,5 vez mais perto, ver
 // obterContextoDoChefe), então os alcances, as zonas e as distâncias de ataque crescem junto.
 export const ESCALA_DOS_CHEFES = 1; // versão 0.20.51: de volta ao tamanho de antes (na 0.20.50 era 1,5)
-// Vida (versão 0.20.64, decisão do dono: de volta em números, mais equilibrada): a de cada
-// ficha, feita para uns 25 a 30 golpes do Espadão contando a proteção fora da janela de
-// vulnerabilidade (era o dobro da ficha até a 0.20.62 e 30 pontos na 0.20.63).
-// O mergulho não tira vida (versão 0.20.63).
+// Sem vida desde a versão 1.0.6 (decisão do dono): todo chefe cai com GOLPES_PARA_DERROTAR_CHEFE
+// golpes (estrelinhas.js); "vida" passa a ser os golpes que ainda faltam. O mergulho não conta.
 
 // Contra-ataque: levou GOLPES_PARA_O_CONTRA_ATAQUE seguidos (menos de JANELA_DOS_GOLPES_SEGUIDOS
 // entre um e outro) enquanto andava, virava ou se recuperava: ataca na hora, sem esperar a
@@ -66,7 +65,7 @@ const PROPORCAO_DO_AVISO_NO_CONTRA_ATAQUE = 0.55;
 
 const REGRAS_DO_CAPELOBO = {
   nome: 'Capelobo',
-  vidaMaxima: 360, // versão 0.20.69 (decisão do dono): ÷ 10 e × 2 (era 1800): uns 50 golpes do Espadão
+  vidaMaxima: GOLPES_PARA_DERROTAR_CHEFE, // golpes (versão 1.0.6; era vida em pontos)
   raio: 0.9,
   alturaDoNumero: 3.1, // onde aparecem o dano e o "!"
   velocidadeAndando: 1.2,
@@ -76,7 +75,6 @@ const REGRAS_DO_CAPELOBO = {
   distanciaDeVisao: 9,
   distanciaMinimaDoJogador: 1.5,
   // Couro grosso: fora da janela de vulnerabilidade leva só metade do dano
-  proporcaoDoDanoProtegido: 0.5,
   pausaEntreAtaques: 0.5, // segundos andando antes de poder atacar de novo
   vidaPerdidaComTodosOsMachucados: 0.85, // perdeu 85%: todos os machucados à mostra
 };
@@ -245,7 +243,8 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
     contextoDoChefe: null,
     alturaDoNumero: regras.alturaDoNumero,
     vidaMaxima: regras.vidaMaxima,
-    vida: regras.vidaMaxima,
+    vida: regras.vidaMaxima, // golpes que ainda faltam (versão 1.0.6)
+    tempoSemApanhar: 0, // as estrelinhas somem uma a uma sem apanhar
     angulo: Math.PI,
     estado: estadoPatrulhando,
     tempoNoEstado: 0,
@@ -299,17 +298,16 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
 
     // Chamado pelo combate (mesma forma dos bonecos e mobs)
     // forca: 0 (golpe fraco) a 1 (golpe forte): só o tranco visual muda.
-    // Tira o dano do golpe (com a proteção fora da janela de vulnerabilidade); dano 0
-    // (mergulho, versão 0.20.63) só dá o tranco.
+    // Versão 1.0.6 (decisão do dono): todo golpe acende uma estrelinha; com 9 ele cai. O "dano"
+    // só conta para as partes do corpo que quebram. dano 0 (mergulho, versão 0.20.63) só dá o tranco.
     receberGolpe(dano, frenteX, frenteZ, forca = 0) {
       if (!chefe.podeSerAcertado) return;
       chefe.tranco = 0.6 + 0.4 * forca;
       if (dano <= 0) return;
-      const protecao = chefe.estado.ehVulneravel ? 1 : regras.proporcaoDoDanoProtegido;
-      const danoReal = Math.max(1, Math.round(dano * protecao));
-      chefe.vida -= danoReal;
+      const danoReal = dano;
+      const foiDerrotado = levarUmGolpe(chefe);
       atualizarMachucados(chefe, machucados);
-      chefe.aoLevarGolpe?.(danoReal, chefe);
+      chefe.aoLevarGolpe?.(1, chefe);
 
       // A parte do corpo que levou o golpe
       const nomeDaParte = acharParteAtingida(chefe.angulo, frenteX, frenteZ, COSSENO_DA_FRENTE, COSSENO_DE_TRAS);
@@ -321,7 +319,9 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
         chefe.tremorPendente = TREMOR_DA_PARTE_QUEBRANDO;
       }
 
-      if (chefe.vida <= 0) {
+      if (foiDerrotado) {
+        tocarEstrelaAparecendo(chefe.vidaMaxima); // a última estrela toca na hora
+        chefe.estrelinhas.zerar();
         mudarDeEstado(chefe, estadoDerrotado);
         return;
       }
@@ -377,7 +377,12 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       ofegar(chefe, bafo, segundosDesdeUltimoQuadro);
       if (chefe.estaMancando) chefe.pose.manca = 1;
       ficha.posar(partes, chefe.pose, chefe);
-      chefe.estrelinhas.atualizar(segundosDesdeUltimoQuadro, chefe.estado === estadoAtordoado && modelo.visible);
+      // Estrelinhas dos golpes (versão 1.0.6): sem apanhar, somem uma a cada 2 s
+      const golpesQueFaltavam = chefe.vida;
+      deixarEstrelasSumirem(chefe, chefe.vidaMaxima, segundosDesdeUltimoQuadro);
+      if (chefe.vida !== golpesQueFaltavam) atualizarMachucados(chefe, machucados);
+      const estaNaTela = !chefe.foiDerrotado && modelo.visible;
+      chefe.estrelinhas.atualizar(segundosDesdeUltimoQuadro, estaNaTela ? chefe.vidaMaxima - chefe.vida : 0, estaNaTela);
     },
 
     // Está brigando com o jogador agora? (os mobs ficam mais calmos enquanto isso)
@@ -393,6 +398,8 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       modelo.position.set(chefe.x, obterAlturaDoChao(chefe.x, chefe.z), chefe.z);
       modelo.rotation.set(0, chefe.angulo, 0);
       chefe.vida = regras.vidaMaxima;
+      chefe.tempoSemApanhar = 0;
+      chefe.estrelinhas?.zerar();
       chefe.cansaco = 0;
       reiniciarHumores(chefe.humores);
       chefe.furiaAMostra = false;
@@ -417,8 +424,8 @@ export function criarChefe(cena, x, z, opcoes, ficha) {
       mudarDeEstado(chefe, estadoPatrulhando);
     },
   };
-  // Estrelinhas onde aparece o número do dano (acima da cabeça), maiores que as dos mobs
-  chefe.estrelinhas = criarEstrelinhas(modelo, regras.alturaDoNumero / ESCALA_DOS_CHEFES, ESCALA_DOS_CHEFES, 2);
+  // Estrelinhas dos golpes (acima da cabeça), maiores que as dos mobs e 9 na roda
+  chefe.estrelinhas = criarEstrelinhas(modelo, regras.alturaDoNumero / ESCALA_DOS_CHEFES, ESCALA_DOS_CHEFES, 2, regras.vidaMaxima);
   chefe.reiniciar();
   return chefe;
 }

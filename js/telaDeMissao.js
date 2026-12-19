@@ -7,7 +7,7 @@
 // Fim da fase (GDD 8 e 9.4):
 // - chefe derrotado: a fase fica marcada como completa no save, contagem de 15 s e volta à
 //   tela de início; durante a contagem o jogador não leva dano;
-// - vida zerada: desmaio. O personagem cai, a tela escurece e volta a tela de início (a fase
+// - 3 estrelinhas na cabeça (3 golpes seguidos, versão 1.0.6): desmaio. O personagem cai, a tela escurece e volta a tela de início (a fase
 //   recomeça do zero), sem perder nada.
 //
 // Cada mapa é um objeto com: cena, obstaculos, limite, posicaoInicial, anguloInicial,
@@ -39,13 +39,13 @@ import {
 } from './tutoriais.js';
 import { definirTerreno, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca } from './efeitosDeParticulas.js';
-import { criarEstrelinhas } from './estrelinhas.js';
+import { criarEstrelinhas, deixarEstrelasSumirem } from './estrelinhas.js';
+import { tocarTapa, atualizarMacaco } from './sons.js';
 import { ARCADES } from './missoes.js';
 import {
   escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
   TEMPO_PARADO_AO_APARECER, ATRASO_DO_ATAQUE_NO_ARCADE,
 } from './arcade.js';
-import { criarMinimapa, METROS_VISIVEIS_NO_MINIMAPA } from './minimapa.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
@@ -64,19 +64,12 @@ import { criarSangue } from './sangue.js';
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastroDaArma.js)
 // Câmera com chefe (decisão do dono): chefe perto, a câmera mostra ele e o personagem juntos
-// Vida (versão 0.20.64, decisão do dono: volta a vida em barras, mais equilibrada; na 0.20.63
-// era em pontos): barra do jogador no topo com o rastro vermelho, barrinha em cima de cada mob e
-// chefe, e o número do dano de cada golpe subindo e sumindo.
-const QUANTIDADE_DE_NUMEROS_DE_DANO = 8; // reaproveitados em roda (vários podem estar subindo)
-const ESPALHAMENTO_DOS_NUMEROS = 36; // px para os lados, para não ficarem um em cima do outro
-const ALTURA_DA_BARRA_ACIMA_DO_NUMERO_NO_MOB = 0.45; // metros acima da altura do número (acima das estrelinhas)
-const ALTURA_DA_BARRA_ACIMA_DO_NUMERO_NO_CHEFE = 0.6;
-const ALTURA_DO_NUMERO_NO_BONECO = 1.7; // metros acima do chão
+// Sem barra de vida, números de dano, barras dos inimigos, minimapa nem mapa desde a versão
+// 1.0.6 (decisão do dono): quem apanha mostra estrelinhas na cabeça (estrelinhas.js).
 const TAMANHO_DA_FUMACA_DO_MOB = 1.2; // mob morto some numa fumaça (versão 0.20.63)
 const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
-const MOSTRAR_MINIMAPA = true; // de volta na versão 0.20.27 (decisão do dono; saiu de 0.20.16 a 0.20.26)
 const DISTANCIA_PARA_ENQUADRAR_O_CHEFE = 16; // metros: começa a enquadrar
 const DISTANCIA_PARA_SOLTAR_O_CHEFE = 22; // metros: volta a seguir só o personagem (folga para não ficar trocando)
 
@@ -106,7 +99,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const camera = criarCamera();
   const detectarJogadorEscondido = criarDetectorDeJogadorEscondido();
   const jogador = criarJogador();
-  const estrelinhasDoJogador = criarEstrelinhas(jogador.modelo, ALTURA_DAS_ESTRELINHAS_NO_JOGADOR); // atordoado (versão 0.20.59)
+  // Estrelinhas dos golpes levados (versão 1.0.6): com 3 o jogador desmaia
+  const estrelinhasDoJogador = criarEstrelinhas(jogador.modelo, ALTURA_DAS_ESTRELINHAS_NO_JOGADOR);
   jogador.mostraContornoEscondido = true; // atrás de parede, ponte ou plataforma: contorno preto
   const mapasCriados = {};
   let mapa = null;
@@ -120,27 +114,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
-  const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
-  const textoDaVida = document.getElementById('textoDaVida');
-  // Rastro vermelho da barra de vida (versão 0.20.62): fica atrás do verde e desce atrasado
-  // (transição do CSS), mostrando o pedaço que acabou de perder
-  const rastroDaVida = document.getElementById('rastroDaVida');
-  // Números do dano (mostrarNumeroDeDano): criados uma vez, reaproveitados em roda
-  const camadaDosNumerosDeDano = document.getElementById('numerosDeDano');
-  const numerosDeDano = [];
-  for (let i = 0; i < QUANTIDADE_DE_NUMEROS_DE_DANO; i++) {
-    const elemento = document.createElement('div');
-    elemento.className = 'numeroDeDano';
-    elemento.hidden = true;
-    elemento.addEventListener('animationend', () => { elemento.hidden = true; });
-    camadaDosNumerosDeDano.append(elemento);
-    numerosDeDano.push(elemento);
-  }
-  let indiceDoProximoNumeroDeDano = 0;
-  const pontoNaTela = new Vector3();
-  // Barras de vida dos inimigos (versão 0.20.62): uma por mob e por chefe, criadas quando o
-  // mapa é montado (criarBarraDoInimigo), guardadas no próprio mapa (mapa.barrasDosInimigos)
-  const camadaDasBarrasDosInimigos = document.getElementById('barrasDosInimigos');
   // Voltar ao início (desistir): a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
@@ -159,23 +132,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const botaoVoltarNoFimDaMissao = document.getElementById('botaoVoltarNoFimDaMissao');
   const botaoProximaOnda = document.getElementById('botaoProximaOnda');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
-  // Nome do personagem (em cima da barra), versão 0.20.41
-  const nomeNaMissao = document.getElementById('nomeNaMissao');
-  const minimapa = criarMinimapa(document.getElementById('minimapa'), { metrosVisiveis: METROS_VISIVEIS_NO_MINIMAPA });
-  // Mapa grande do menu (barraDoMenu.js): o mesmo desenho do minimapa, num canvas maior
-  const mapaGrande = criarMinimapa(document.getElementById('mapaGrande'));
-  let lugarTemMapa = false;
   const barraDoMenu = criarBarraDoMenu({
-    desenharMapaGrande: () => {
-      if (lugarTemMapa) mapaGrande.atualizar(1, estadoDoMinimapa); // 1 s: redesenha na hora
-      return lugarTemMapa;
-    },
     aoPedirVoltar: () => {
       if (estaAtiva && tempoDesmaiado < 0) confirmacaoDeVoltar.hidden = false;
     },
   });
-  // O que o minimapa precisa ler (um objeto só, reaproveitado a cada quadro)
-  const estadoDoMinimapa = { jogador, missao: null, mobs: [], chefes: [] };
   // Partículas (efeitosDeParticulas.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela; no arcade, os das ondas aparecem nela
@@ -226,14 +187,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     },
   };
 
-  // Liga os avisos do mapa recém-criado (golpes, mortes, chefes) e cria as barras de vida
+  // Liga os avisos do mapa recém-criado (golpes, mortes, chefes)
   function ligarMapaNovo(novoMapa) {
-    for (const boneco of novoMapa.bonecos) {
-      boneco.aoLevarGolpe = (dano) => mostrarNumeroDeDano(boneco, ALTURA_DO_NUMERO_NO_BONECO, dano);
-    }
     for (const mob of novoMapa.mobsDoMapa.mobs) {
-      mob.aoLevarGolpe = (dano) => {
-        mostrarNumeroDeDano(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB, dano);
+      mob.aoLevarGolpe = () => {
+        tocarTapa();
         espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
       };
       // Morreu (versão 0.20.63, decisão do dono): some na hora numa fumaça (sem carne desde a 1.0.1).
@@ -263,8 +221,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     }
     // Chefes do mapa (Capelobo e Mula): sangue e aviso de vitória
     for (const chefe of Object.values(novoMapa.chefes || {})) {
-      chefe.aoLevarGolpe = (dano) => {
-        mostrarNumeroDeDano(chefe, chefe.alturaDoNumero, dano);
+      chefe.aoLevarGolpe = () => {
+        tocarTapa();
         espirrarSangue(chefe, chefe.alturaDoNumero);
       };
       chefe.aoSerDerrotado = () => {
@@ -274,11 +232,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         if (missao.tipo === 'chefe' || missao.tipo === 'arcade') avancarMissao(false);
       };
     }
-    // Barras de vida em cima de cada mob e chefe (versão 0.20.62; de volta na 0.20.64)
-    novoMapa.barrasDosInimigos = [
-      ...novoMapa.mobsDoMapa.mobs.map((mob) => criarBarraDoInimigo(mob, false)),
-      ...Object.values(novoMapa.chefes || {}).map((chefe) => criarBarraDoInimigo(chefe, true)),
-    ];
     return novoMapa;
   }
 
@@ -287,7 +240,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     if (!mapasCriados[idDoMapa]) mapasCriados[idDoMapa] = ligarMapaNovo(CRIADORES_DOS_MAPAS[idDoMapa]());
     if (mapa) mapa.cena.remove(jogador.modelo);
     mapa = mapasCriados[idDoMapa];
-    definirTerreno(mapa.terreno || null); // chão com altura (mapa do Cerrado) ou plano
+    definirTerreno(mapa.arena || null); // arena redonda com as pedras (versão 1.0.6)
     mapa.cena.add(jogador.modelo);
     mapa.cena.add(rastrosDaArma.grupo);
     limparRastrosDaArma(rastrosDaArma);
@@ -308,14 +261,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     alvosDosGolpes.push(...chefesAtivos);
     alvosPrincipaisDaMira = [...mapa.mobsDoMapa.mobs, ...chefesAtivos];
     alvosSecundariosDaMira = [...mapa.bonecos];
-    // Minimapa: terreno desenhado uma vez; sem grade (mapa plano de treino) ele some.
-    // Fora por enquanto (versão 0.20.16, decisão do dono): o lugar dele é do contador do combo.
-    if (MOSTRAR_MINIMAPA) minimapa.prepararTerreno(mapa.terreno || null, idDoMapa);
-    mapaGrande.prepararTerreno(mapa.terreno || null, idDoMapa);
-    lugarTemMapa = Boolean(mapa.terreno);
-    estadoDoMinimapa.missao = missao;
-    estadoDoMinimapa.mobs = mapa.mobsDoMapa.mobs;
-    estadoDoMinimapa.chefes = chefesAtivos;
 
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
@@ -459,14 +404,14 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     botaoProximaOnda.hidden = false;
   }
 
-  // O chefe da fase aparece no lugar dele na arena e passa a contar como alvo (golpes, mira, minimapa)
+  // O chefe da fase aparece no lugar dele na arena e passa a contar como alvo (golpes e mira)
   function chamarChefeDoArcade() {
     mostrarObjetivo();
     const chefe = chefeDoArcade;
     if (!chefe || chefesAtivos.includes(chefe)) return;
     chefe.modelo.visible = true;
     nuvensDeFumaca.emitir(chefe.x, chefe.modelo.position.y, chefe.z, 3); // entra numa fumaça grande
-    chefesAtivos.push(chefe); // a mesma lista que o minimapa usa (estadoDoMinimapa.chefes)
+    chefesAtivos.push(chefe);
     alvosDosGolpes.push(chefe);
     alvosPrincipaisDaMira.push(chefe);
     mostrarAvisoGrande('CHEFE: ' + chefe.nome.toUpperCase() + '!');
@@ -609,92 +554,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     else tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO);
   }
 
-  function atualizarHud(segundosDoQuadro = 0) {
-    const proporcaoDaVida = combate.vida / combate.vidaMaxima;
-    preenchimentoDaVida.style.width = proporcaoDaVida * 100 + '%';
-    preenchimentoDaVida.classList.toggle('vidaBaixa', proporcaoDaVida <= 0.3);
-    textoDaVida.textContent = Math.ceil(combate.vida) + ' / ' + combate.vidaMaxima;
-    rastroDaVida.style.width = proporcaoDaVida * 100 + '%';
-  }
-
-  // ---------- Barras de vida dos inimigos (versão 0.20.62, decisão do dono) ----------
-
-  // Uma barrinha (fundo, rastro vermelho e o verde) para um mob ou chefe, criada uma vez
-  function criarBarraDoInimigo(alvo, ehChefe) {
-    const elemento = document.createElement('div');
-    elemento.className = 'barraDoInimigo' + (ehChefe ? ' doChefe' : '');
-    elemento.hidden = true;
-    const rastro = document.createElement('div');
-    rastro.className = 'rastroDoInimigo';
-    const preenchimento = document.createElement('div');
-    preenchimento.className = 'vidaDoInimigo';
-    elemento.append(rastro, preenchimento);
-    camadaDasBarrasDosInimigos.append(elemento);
-    const alturaDoNumero = ehChefe ? alvo.alturaDoNumero : alvo.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB;
-    return {
-      alvo, elemento, rastro, preenchimento, ehChefe,
-      altura: alturaDoNumero + (ehChefe ? ALTURA_DA_BARRA_ACIMA_DO_NUMERO_NO_CHEFE : ALTURA_DA_BARRA_ACIMA_DO_NUMERO_NO_MOB),
-      proporcaoMostrada: -1,
-    };
-  }
-
-  function esconderBarraDoInimigo(barra) {
-    barra.elemento.hidden = true;
-    barra.proporcaoMostrada = -1;
-  }
-
-  // Aparece depois do primeiro golpe (vida abaixo da máxima) e some quando o inimigo morre,
-  // some da tela ou fica escondido (mobs guardados do arcade)
-  function atualizarBarrasDosInimigos() {
-    for (const barra of mapa.barrasDosInimigos) {
-      const alvo = barra.alvo;
-      const vidaMaxima = barra.ehChefe ? alvo.vidaMaxima : alvo.regras.vidaMaxima;
-      const estaVivo = barra.ehChefe ? !alvo.foiDerrotado && chefesAtivos.includes(alvo) : alvo.podeSerAcertado;
-      if (!estaVivo || alvo.vida <= 0 || alvo.vida >= vidaMaxima || !alvo.modelo.visible || tempoDesmaiado >= 0) {
-        if (!barra.elemento.hidden) esconderBarraDoInimigo(barra);
-        continue;
-      }
-      pontoNaTela.set(alvo.x, alvo.modelo.position.y + barra.altura, alvo.z).project(camera);
-      if (pontoNaTela.z > 1 || Math.abs(pontoNaTela.x) > 1.2 || Math.abs(pontoNaTela.y) > 1.2) {
-        if (!barra.elemento.hidden) esconderBarraDoInimigo(barra);
-        continue;
-      }
-      const proporcao = Math.max(0, alvo.vida / vidaMaxima);
-      if (barra.elemento.hidden) {
-        // Primeira vez que aparece: o rastro começa cheio, para mostrar o pedaço do 1º golpe
-        barra.rastro.style.width = '100%';
-        barra.elemento.hidden = false;
-        void barra.rastro.offsetWidth; // o navegador guarda os 100% antes de a largura descer
-      }
-      if (proporcao !== barra.proporcaoMostrada) {
-        barra.proporcaoMostrada = proporcao;
-        barra.preenchimento.style.width = proporcao * 100 + '%';
-        barra.rastro.style.width = proporcao * 100 + '%';
-      }
-      const x = ((pontoNaTela.x + 1) / 2) * window.innerWidth;
-      const y = ((1 - pontoNaTela.y) / 2) * window.innerHeight;
-      barra.elemento.style.transform = 'translate(' + x.toFixed(1) + 'px, ' + y.toFixed(1) + 'px) translate(-50%, -50%)';
-    }
-  }
-
-  // Número do dano (versão 0.20.62, decisão do dono; no lugar do número do combo): sobe e some
-  // em cima de quem levou o golpe. Vários podem subir juntos, um pouco espalhados para os lados.
-  // Uma reserva de elementos é reaproveitada (nada é criado durante o jogo).
-  function mostrarNumeroDeDano(alvo, alturaAcimaDoChao, dano) {
-    if (!(dano > 0)) return;
-    const alturaDoChao = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z, jogador.modelo.position.y);
-    pontoNaTela.set(alvo.x, alturaDoChao + alturaAcimaDoChao, alvo.z).project(camera);
-    const numero = numerosDeDano[indiceDoProximoNumeroDeDano];
-    indiceDoProximoNumeroDeDano = (indiceDoProximoNumeroDeDano + 1) % numerosDeDano.length;
-    numero.textContent = String(Math.round(dano));
-    const espalhamento = (Math.random() * 2 - 1) * ESPALHAMENTO_DOS_NUMEROS;
-    numero.style.left = ((pontoNaTela.x + 1) / 2) * window.innerWidth + espalhamento + 'px';
-    numero.style.top = ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px';
-    numero.hidden = false;
-    numero.classList.remove('subindo');
-    void numero.offsetWidth; // recomeça a animação
-    numero.classList.add('subindo');
-  }
 
   // Sangue (versão 0.20.31, decisão do dono): sai na direção em que a lâmina estava passando
   // (paralelo ao corte), na altura da lâmina, do lado do alvo virado para o jogador.
@@ -718,7 +577,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function atualizarParticulas(segundos) {
     ondasDeImpacto.atualizar(segundos);
     nuvensDeFumaca.atualizar(segundos);
-    estrelinhasDoJogador.atualizar(segundos, combate.tempoAtordoado > 0 && tempoDesmaiado < 0);
+    // Estrelinhas do jogador (versão 1.0.6): uma por golpe levado; sem apanhar, somem aos poucos
+    if (tempoDesmaiado < 0) deixarEstrelasSumirem(combate, combate.vidaMaxima, segundos);
+    estrelinhasDoJogador.atualizar(segundos, tempoDesmaiado < 0 ? combate.vidaMaxima - combate.vida : 0, tempoDesmaiado < 0);
     sangue.atualizar(segundos);
   }
 
@@ -788,7 +649,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     barraDoMenu.mostrar();
     definirJoystickHabilitado(true);
     comecarTransicaoDeCamera();
-    atualizarHud();
   }
 
   const tela = {
@@ -809,6 +669,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       // Arcade: a arena (mapaDaArena.js) já põe o início no meio, olhando para o norte
       colocarJogadorNoInicio();
       combate = criarEstadoDeCombate();
+      estrelinhasDoJogador.zerar();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
       esconderArmaDoJogador(jogador); // sem espada nas missões (versão 0.20.70, decisão do dono)
@@ -823,12 +684,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       botaoVoltarNoFimDaMissao.hidden = true;
       botaoProximaOnda.hidden = true;
       mostrarObjetivo();
-      nomeNaMissao.textContent = obterSaveAtual()?.nome || '';
       esconderPopupDeAcao();
       mostrarTelaDeInicio();
       if (parametros.desmaiou) pularCameraParaOEnquadramento();
       clarearTela(); // o desmaio escureceu a tela
-      atualizarHud();
     },
 
     sair() {
@@ -839,7 +698,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       esconderPopupDeAcao(); // tutorial que não terminou volta na próxima missão
       ondasDeImpacto.esconderTudo();
       nuvensDeFumaca.esconderTudo();
-      estrelinhasDoJogador.atualizar(0, false);
+      estrelinhasDoJogador.zerar();
       sangue.esconderTudo();
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
@@ -847,12 +706,12 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       botaoProximaOnda.hidden = true;
       hud.hidden = true;
       jogador.modelo.visible = true;
-      for (const numero of numerosDeDano) numero.hidden = true;
-      for (const barra of mapa?.barrasDosInimigos || []) esconderBarraDoInimigo(barra);
       confirmacaoDeVoltar.hidden = true;
     },
 
     atualizar(segundosDoQuadro) {
+      // "Uh uh ah ah" do macaquinho de vez em quando (sons.js); dançando na tela de início, mais vezes
+      atualizarMacaco(segundosDoQuadro, estaNaTelaDeInicio);
       if (estaNaTelaDeInicio) {
         atualizarTelaDeInicio(segundosDoQuadro);
         return;
@@ -925,7 +784,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         }
       }
 
-      // Vida zerada: desmaio
+      // 3 estrelinhas (versão 1.0.6): desmaio
       if (combate.vida <= 0 && tempoDesmaiado < 0) comecarDesmaio();
 
       // Pisca depois de um acerto (de volta na versão 0.20.70, decisão do dono; de 0.20.48 a
@@ -942,11 +801,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem));
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarParticulas(segundosDoQuadro);
-      atualizarHud(segundosDoQuadro);
-      atualizarBarrasDosInimigos();
       verificarAcoesDoTutorial();
       verificarTutoriaisDaMissao();
-      if (MOSTRAR_MINIMAPA) minimapa.atualizar(segundosDoQuadro, estadoDoMinimapa);
       contarTempoJogado(segundosDoQuadro);
     },
 

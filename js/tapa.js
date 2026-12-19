@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { capturarMob, podeSerCapturadoPeloTapa } from './mobPego.js';
 import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+import { tocarTapa } from './sons.js';
 
 // ===== Valores para ajustar testando =====
 const DURACAO_DO_TAPA = 0.45; // segundos do começo ao braço de volta
@@ -72,7 +73,10 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
     tapa.jaGolpeou = true;
     const alvo = acharBichoMaisPerto(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
     combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
-    if (alvo) capturarMob(combate, jogador, alvo);
+    if (alvo) {
+      tocarTapa(); // o estalo da mão (versão 1.0.6, sons.js)
+      capturarMob(combate, jogador, alvo);
+    }
   }
 }
 

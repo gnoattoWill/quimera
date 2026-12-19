@@ -29,7 +29,8 @@ import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda, GRAVIDADE } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
-import { criarEstrelinhas } from './estrelinhas.js';
+import { criarEstrelinhas, levarUmGolpe, deixarEstrelasSumirem, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
+import { tocarEstrelaAparecendo } from './sons.js';
 
 // Versão 0.20.20 (decisão do dono): todo dano de mob valia 40% do que está nas regras.
 // Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%.
@@ -48,7 +49,6 @@ const FORCA_DO_LANCAMENTO_PELOS_MOBS = 1;
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
   alturaDoNumero: 0.8, // onde aparecem o dano e o sangue (metros acima dos pés, antes do aumento)
-  vidaMaxima: 400, // uns 10 golpes de facão (versão 0.20.15; antes 200)
   dano: 10,
   velocidadeAndando: 1.1,
   velocidadeCorrendo: 3.6,
@@ -85,7 +85,6 @@ const REGRAS_DO_SAPO_SALTADOR = {
   ...REGRAS_DA_SERIEMA,
   tamanho: 1.5, // 1,5 vez maior que os outros mobs (versão 0.20.66, decisão do dono)
   ataque: 'salto',
-  vidaMaxima: 350,
   alturaDoNumero: 0.55,
   dano: 18,
   velocidadeAndando: 0.9,
@@ -110,7 +109,6 @@ const REGRAS_DO_TATU = {
   ...REGRAS_DA_SERIEMA,
   tamanho: 1.5, // 1,5 vez maior que os outros mobs (versão 0.20.66, decisão do dono)
   ataque: 'ricochete',
-  vidaMaxima: 450,
   alturaDoNumero: 0.5,
   dano: 16,
   velocidadeAndando: 1.0,
@@ -123,7 +121,6 @@ const REGRAS_DO_TATU = {
   ricochetesMaximos: 3,
   mirarNoJogadorNoRicochete: 0.5, // 0 = só reflete; 1 = volta reto para o jogador
   alcanceDaBola: 0.5, // além do raio
-  multiplicadorDoDanoRolando: 0.3, // o casco fechado segura 70% do golpe
   recargaDoAtaque: 1.0, // 1,5 até a versão 0.20.66
   tempoDeRecuperar: 1.1, // 1,4 até a versão 0.20.66
   raio: 0.38,
@@ -138,14 +135,8 @@ const CHANCE_DO_EXTRA_COM_CHEFE = 0.3; // o ataque a mais sai bem menos
 // Versão 0.20.50 (decisão do dono): todos os mobs com o DOBRO do tamanho e o TRIPLO da vida.
 // O corpo (raio) e o alcance dos ataques crescem junto com o tamanho.
 export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na 0.20.50 (era 2)
-// Vida dos mobs (versão 0.20.64, decisão do dono): 1,25 vez o número das regras (seriema 500,
-// cachorro-do-mato 600, gavião 400: uns 5 ou 6 golpes do Espadão, que tira ~70 a 140).
-// Era o triplo de 0.20.50 a 0.20.62 e 9 pontos na 0.20.63.
-// Versão 0.20.65 (decisão do dono: mobs mais fracos): metade disso, 0,6 vez as regras (seriema
-// 240, gavião 190: uns 3 golpes)
-// Versão 0.20.69 (decisão do dono): números ÷ 10 e vida dos mobs × 3: 0,6 × 3 ÷ 10 = 0,18 (seriema
-// 72, gavião 58, sapo saltador 63, sapo de bolhas 54, tatu 81: uns 10 golpes do Espadão, que tira 7 a 8)
-const MULTIPLICADOR_DA_VIDA_DOS_MOBS = 0.18;
+// Sem vida desde a versão 1.0.6 (decisão do dono): todo mob cai com GOLPES_PARA_DERROTAR_MOB
+// golpes (estrelinhas.js); a "vidaMaxima" das regras passa a ser esse número de golpes.
 const MEDIDAS_QUE_CRESCEM = [
   'raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alcanceDoChute', 'avancoDoChute',
   'alcanceDaRabada', 'alturaDoNumero', 'alcanceDoSalto', 'alcanceDoPouso', 'distanciaMinima',
@@ -156,20 +147,16 @@ const MEDIDAS_QUE_CRESCEM = [
 const MEDIDAS_DO_CORPO = ['raio', 'alturaDoNumero', 'alcanceDoPouso', 'alcanceDaBola'];
 function aumentarRegras(regras) {
   const tamanho = regras.tamanho || 1;
-  const aumentadas = { ...regras, vidaMaxima: Math.round(regras.vidaMaxima * MULTIPLICADOR_DA_VIDA_DOS_MOBS), escala: ESCALA_DOS_MOBS * tamanho };
+  const aumentadas = { ...regras, vidaMaxima: GOLPES_PARA_DERROTAR_MOB, escala: ESCALA_DOS_MOBS * tamanho };
   for (const nome of MEDIDAS_QUE_CRESCEM) if (nome in regras) aumentadas[nome] = regras[nome] * ESCALA_DOS_MOBS;
   for (const nome of MEDIDAS_DO_CORPO) if (nome in regras) aumentadas[nome] *= tamanho;
   return aumentadas;
 }
 
-// Atordoamento por golpe (versão 0.20.66, decisão do dono; no lugar do contra-ataque): todo golpe
-// que acerta corta o ataque do mob (até o aviso) e o trava DURACAO_DA_TRAVA. O GOLPES_PARA_ATORDOAR
-// º golpe seguido (menos de JANELA_DOS_GOLPES_SEGUIDOS entre um e outro) atordoa de verdade, com
-// as estrelinhas. Só nos mobs: os chefes só ficam atordoados com o lançador.
+// Trava por golpe (versão 0.20.66, decisão do dono): todo golpe que acerta corta o ataque do mob
+// (até o aviso) e o trava DURACAO_DA_TRAVA. O atordoamento por 3 golpes seguidos saiu na 1.0.6:
+// agora o 3º golpe derrota.
 const DURACAO_DA_TRAVA = 0.4; // segundos
-const GOLPES_PARA_ATORDOAR = 3;
-const JANELA_DOS_GOLPES_SEGUIDOS = 1.5; // segundos
-const DURACAO_DO_ATORDOAMENTO_POR_GOLPES = 1.5; // segundos
 const DURACAO_DO_TRANCO = 0.3; // segundos: o corpo encolhe e estica quando apanha
 
 // Mergulho do jogador (versão 0.20.52, decisão do dono): o mob da frente desce rápido e, ao bater
@@ -247,7 +234,6 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     for (const mob of mobs) if (mob.podeSerAcertado && ESTADOS_QUE_OCUPAM_A_VEZ.has(mob.estado)) filaDeAtaque.atacando += 1;
     contexto.filaDeAtaque = filaDeAtaque;
     for (const mob of mobs) {
-      mob.tempoDesdeOUltimoGolpe += segundosDesdeUltimoQuadro;
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDesdeUltimoQuadro);
       if (mob.tempoAtordoado > 0 && !estaNoAr(mob.modelo.position)) mob.tempoAtordoado -= segundosDesdeUltimoQuadro;
@@ -259,7 +245,10 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       if (segundosDesdeUltimoQuadro > 0 && !mob.estaPego && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
-      mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, mob.tempoAtordoado > 0 && mob.podeSerAcertado && mob.modelo.visible);
+      // Estrelinhas dos golpes (versão 1.0.6): sem apanhar, vão sumindo uma a uma
+      deixarEstrelasSumirem(mob, mob.regras.vidaMaxima, segundosDesdeUltimoQuadro);
+      const estaNaTela = mob.podeSerAcertado && mob.modelo.visible;
+      mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, estaNaTela ? mob.regras.vidaMaxima - mob.vida : 0, estaNaTela);
     }
     separarMobs(mobs, contexto);
   }
@@ -323,8 +312,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     idDoTipo, // 'seriema', 'sapoSaltador', 'tatu'... (a caçada conta só os do tipo pedido)
     modelo,
     escala: regras.escala,
-    golpesSeguidos: 0, // o 3º seguido atordoa
-    tempoDesdeOUltimoGolpe: 99,
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
     vaiQuicarNoChao: false, // foi jogado para baixo pelo mergulho e ainda não bateu no chão
     partes,
@@ -335,7 +322,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     x,
     z,
     raio: regras.raio,
-    vida: regras.vidaMaxima,
+    vida: regras.vidaMaxima, // golpes que ainda faltam para derrotar (versão 1.0.6)
+    tempoSemApanhar: 0, // segundos desde o último golpe (as estrelinhas somem aos poucos)
     angulo: Math.random() * Math.PI * 2,
     estado: estadoPatrulhando,
     tempoNoEstado: 0,
@@ -415,32 +403,26 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       return estaNoAr(mob.modelo.position);
     },
 
-    // Chamado pelo combate (mesma forma dos bonecos): tira o dano do golpe. dano 0 (mergulho,
-    // versão 0.20.63): só o tranco, sem tirar vida nem travar.
+    // Chamado pelo combate (mesma forma dos bonecos). Versão 1.0.6 (decisão do dono): sem vida;
+    // todo golpe que acerta acende uma estrelinha e o 3º derrota (o tamanho do dano não importa).
+    // dano 0 (mergulho, versão 0.20.63): só o tranco, sem estrela nem trava.
     receberGolpe(dano) {
       if (!mob.podeSerAcertado) return;
       mob.tranco = 1;
       if (dano <= 0) return;
-      // Tatu rolando (versão 0.20.65): o casco fechado segura boa parte do golpe
-      const protecao = mob.estado === estadoRolando ? mob.regras.multiplicadorDoDanoRolando : 1;
-      const danoReal = Math.max(1, Math.round(dano * protecao));
-      mob.vida -= danoReal;
+      const foiDerrotado = levarUmGolpe(mob);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
-      mob.aoLevarGolpe?.(danoReal, mob);
-      if (mob.vida <= 0) {
+      mob.aoLevarGolpe?.(1, mob);
+      if (foiDerrotado) {
+        // A última estrela toca na hora (o mob some ou vai para a mão neste mesmo quadro)
+        tocarEstrelaAparecendo(mob.regras.vidaMaxima);
+        mob.estrelinhas.zerar();
         // Versão 0.20.70 (decisão do dono): derrotado pelo bicho do jogador, vira o novo bicho dele
         if (mob.aoSerDerrotado?.(mob)) return;
         morrerNaHora(mob);
         return;
       }
-      mob.golpesSeguidos = mob.tempoDesdeOUltimoGolpe <= JANELA_DOS_GOLPES_SEGUIDOS ? mob.golpesSeguidos + 1 : 1;
-      mob.tempoDesdeOUltimoGolpe = 0;
-      // 3º golpe seguido: atordoa (estrelinhas). Os outros: trava um instante, cortando o ataque
-      if (mob.golpesSeguidos >= GOLPES_PARA_ATORDOAR) {
-        mob.golpesSeguidos = 0;
-        ficarAtordoado(mob, DURACAO_DO_ATORDOAMENTO_POR_GOLPES);
-        return;
-      }
+      // Os outros golpes: trava um instante, cortando o ataque
       if (mob.tempoAtordoado > 0) return; // já atordoado: continua (o golpe não encurta)
       if (estaNoAr(mob.modelo.position)) mudarDeEstado(mob, estadoNoAr); // no ar: cai sem atacar
       else mudarDeEstado(mob, estadoTravado);
@@ -454,12 +436,12 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     serPego() {
       mob.estaPego = true;
       mob.capturado = true;
-      mob.vida = mob.regras.vidaMaxima; // derrotado e capturado: volta inteiro
+      mob.vida = mob.regras.vidaMaxima; // derrotado e capturado: volta sem estrelas
+      mob.estrelinhas.zerar();
       mob.modelo.visible = true;
       mob.podeSerAcertado = false;
       mob.vaiQuicarNoChao = false;
       mob.tempoAtordoado = 0;
-      mob.golpesSeguidos = 0;
       mob.aviso = 0;
       mob.bicada = 0;
       mob.chute = 0;
@@ -517,8 +499,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
 
   };
   mob.modelo.rotation.y = mob.angulo;
-  // Estrelinhas onde aparece o número do dano (logo acima da cabeça)
-  mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / regras.escala, regras.escala);
+  // Estrelinhas dos golpes, logo acima da cabeça
+  mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / regras.escala, regras.escala, 1, regras.vidaMaxima);
   return mob;
 }
 
@@ -1074,6 +1056,8 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.modelo.scale.setScalar(mob.escala);
   mob.modelo.visible = true;
   mob.vida = mob.regras.vidaMaxima;
+  mob.tempoSemApanhar = 0;
+  mob.estrelinhas?.zerar();
   mob.podeSerAcertado = true;
   mob.destino = null;
   mob.empurraoX = 0;
@@ -1083,7 +1067,6 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.recargaDoExtra = 0;
   mob.pernasEsticadas = 0;
   mob.enrolado = 0;
-  mob.golpesSeguidos = 0;
   mob.tranco = 0;
   mob.vaiQuicarNoChao = false;
   mob.tempoAtordoado = 0;
