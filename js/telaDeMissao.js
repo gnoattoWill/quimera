@@ -47,7 +47,7 @@ import {
 import { definirTerreno, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
 import { criarEstrelinhas, deixarEstrelasSumirem } from './estrelinhas.js';
-import { tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao } from './sons.js';
+import { tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos } from './sons.js';
 import { comecarMusica, pararMusica } from './musica.js';
 import { ARCADES } from './missoes.js';
 import {
@@ -221,8 +221,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return;
       if (causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa)) {
         tremerCamera(tremor);
-        // Versão 1.0.8: "ai!" a cada golpe; o último (desmaio) tem o som próprio em comecarDesmaio
-        if (combate.vida > 0) tocarDano();
+        // Versão 1.0.8: "ai!" a cada golpe; o que perde (versão 1.0.15: levado imobilizado) tem o
+        // som próprio em comecarDesmaio
+        if (!combate.perdeu) tocarDano();
         zerarCombo(); // apanhou: o multiplicador volta a x1
         soltarEscalada(escalada, jogador); // agarrado, cai
       }
@@ -345,7 +346,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // Só para testes automáticos (index.html?depurar): deixa ler o estado do mapa
     if (new URLSearchParams(window.location.search).has('depurar')) {
       window.depuracaoDoMapa = {
-        mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, escalada,
+        mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, escalada, contextoDosInimigos,
         lerPontuacao: () => ({ pontuacao, acertosSeguidos, multiplicador: medirMultiplicador() }),
         lerIlha: () => ({ numeroDaIlha, indiceDaOnda, totalDaOnda, mortosNaOnda, fase: mapa.lerFase() }),
       };
@@ -714,7 +715,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         jogador.modelo.visible = false; // afundou
       }
     }
-    if (tempoAntes < MOMENTO_DE_ESCURECER && tempoDesmaiado >= MOMENTO_DE_ESCURECER) escurecerTela('DESMAIOU...');
+    if (tempoAntes < MOMENTO_DE_ESCURECER && tempoDesmaiado >= MOMENTO_DE_ESCURECER) escurecerTela('VOCÊ PERDEU'); // versão 1.0.15 (pedido do dono; antes "DESMAIOU...")
     if (tempoAntes < MOMENTO_DE_RECOMECAR && tempoDesmaiado >= MOMENTO_DE_RECOMECAR) {
       aoRecomecar({ desmaiou: true });
       return true; // a fase recomeçou
@@ -965,8 +966,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         if (tempoDoAvisoDeVitoria <= 0) avisoDeVitoria.hidden = true;
       }
 
-      // 3 estrelinhas (versão 1.0.6): desmaio
-      if (combate.vida <= 0 && tempoDesmaiado < 0) comecarDesmaio();
+      // Versão 1.0.15 (pedido do dono): 3 estrelinhas imobilizam 3 s (com passarinhos); um golpe
+      // imobilizado perde (o voo para o mar e "VOCÊ PERDEU"). Antes, 3 estrelinhas já desmaiavam.
+      if (combate.perdeu && tempoDesmaiado < 0) comecarDesmaio();
+      atualizarPassarinhos(segundosDoQuadro, combate.tempoImobilizado > 0 && tempoDesmaiado < 0);
 
       // Pisca depois de um acerto (de volta na versão 0.20.70, decisão do dono; de 0.20.48 a
       // 0.20.69 não piscava)

@@ -107,6 +107,10 @@ const SUAVIDADE_DA_GUARDA = 10;
 // Esquiva (versão 0.20.70, decisão do dono): deslizar joga o personagem para aquele lado numa
 // cambalhota; durante ela não leva dano
 const DISTANCIA_DA_ESQUIVA = 3.2; // metros
+// Imobilizado (versão 1.0.15, pedido do dono: "quando o personagem sofre 3 golpes ele fica
+// imobilizado por 3 segundos e faz um som de passarinho / se ele tomar um golpe imobilizado perde /
+// quando o mob explode o personagem fica imobilizado")
+export const DURACAO_DO_IMOBILIZADO = 3; // segundos
 const DURACAO_DA_ESQUIVA = 0.32; // segundos
 const RECARGA_DA_ESQUIVA = 0.25; // segundos depois do fim até poder esquivar de novo
 
@@ -133,6 +137,8 @@ export function criarEstadoDeCombate() {
     duracaoDaCambalhota: 0, // segundos da cambalhota (menor quando o golpe é mais fraco)
     tempoSemDano: 0,
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas na cabeça), sem andar nem atacar
+    tempoImobilizado: 0, // > 0: imobilizado (3 estrelas ou explosão; versão 1.0.15): outro golpe perde
+    perdeu: false, // levou um golpe imobilizado: a tela começa o "você perdeu"
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
@@ -315,7 +321,10 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 // atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
-  levarUmGolpe(combate);
+  // Versão 1.0.15: imobilizado, qualquer golpe perde (a tela vê "perdeu"); o 3º golpe só imobiliza
+  const estavaImobilizado = combate.tempoImobilizado > 0;
+  if (levarUmGolpe(combate) && !estavaImobilizado) imobilizarJogador(combate);
+  if (estavaImobilizado) combate.perdeu = true;
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;
@@ -349,6 +358,13 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   return true;
 }
 
+// Fica imobilizado (3 estrelas ou o bicho explodiu na mão): parado, sem atacar, com os
+// passarinhos (a tela toca o som). Ao acabar, as estrelas zeram.
+export function imobilizarJogador(combate) {
+  combate.tempoImobilizado = DURACAO_DO_IMOBILIZADO;
+  combate.tempoAtordoado = Math.max(combate.tempoAtordoado, DURACAO_DO_IMOBILIZADO);
+}
+
 // ---------- A cada quadro ----------
 
 // Chamado a cada quadro DEPOIS de moverJogador (que já fez a animação normal).
@@ -358,6 +374,14 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   const posicao = jogador.modelo.position;
   combate.tempoSemDano = Math.max(0, combate.tempoSemDano - segundosDesdeUltimoQuadro);
   combate.tempoAtordoado = Math.max(0, combate.tempoAtordoado - segundosDesdeUltimoQuadro);
+  if (combate.tempoImobilizado > 0 && !combate.perdeu) {
+    combate.tempoImobilizado = Math.max(0, combate.tempoImobilizado - segundosDesdeUltimoQuadro);
+    // Aguentou os 3 s: volta sem estrelas (versão 1.0.15)
+    if (combate.tempoImobilizado === 0) {
+      combate.vida = combate.vidaMaxima;
+      combate.tempoSemApanhar = 0;
+    }
+  }
   combate.recargaDaEsquiva = Math.max(0, combate.recargaDaEsquiva - segundosDesdeUltimoQuadro);
   if (combate.esquiva) atualizarEsquiva(combate, jogador, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos);
 
