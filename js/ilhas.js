@@ -13,13 +13,15 @@ import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CON
 import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
 
 // ===== Valores para ajustar testando =====
-export const RAIO_DA_ILHA = 14; // metros: o topo plano (onde se anda)
+// Versão 1.0.13 (pedido do dono: "faça as ilhas menores"): raio de 14 m para 10 m
+export const RAIO_DA_ILHA = 10; // metros: o topo plano (onde se anda)
 export const NIVEL_DO_MAR = -0.45; // metros (o topo da ilha fica no 0)
 export const MEIA_LARGURA_DA_PASSAGEM = 2.25; // metros (onde se anda)
-const RAIO_DA_GRAMA = 10.6;
+const RAIO_DA_GRAMA = 7.6;
 const PEDACOS_DA_VOLTA = 48;
 // Perfil da ilha (do meio para fora): [raio, altura]. A praia desce até o mar e continua embaixo.
-const PERFIL_DA_ILHA = [[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [10, 0], [12, 0], [RAIO_DA_ILHA, 0], [15.2, -0.6], [16.5, -1.4], [17.5, -7]];
+const PERFIL_DA_ILHA = [[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [RAIO_DA_ILHA, 0],
+  [RAIO_DA_ILHA + 1.2, -0.6], [RAIO_DA_ILHA + 2.5, -1.4], [RAIO_DA_ILHA + 3.5, -7]];
 // Perfil da passagem (do meio para o lado): [distância do meio, altura]
 const PERFIL_DA_PASSAGEM = [[0, 0.015], [MEIA_LARGURA_DA_PASSAGEM, 0.015], [3.6, -1.4], [4.2, -7]];
 const METROS_POR_PEDACO_DA_PASSAGEM = 1.5; // divisões ao longo dela (a curvatura do mundo dobra por elas)
@@ -36,12 +38,12 @@ const QUANTIDADE_DE_FOLHAS = 7;
 // Pedra: { raio da roda, ângulo, tamanho (raio), altura }. Coqueiro: { raio da roda, ângulo, giro }.
 const DISPOSICOES = [
   {
-    pedras: [[6.2, 1.2, 1.2, 2.2], [5.6, -1.9, 1.0, 1.7], [8.2, 2.15, 1.3, 2.6]],
-    coqueiros: [[11.9, 0.95, 0.4], [12.3, 1.65, 2.1], [11.6, -1.15, 4.0], [12.2, -2.15, 1.2], [9.2, -1.55, 5.1]],
+    pedras: [[4.5, 1.25, 1.0, 2.0], [4.2, -1.9, 0.9, 1.6], [6.3, 2.15, 1.1, 2.3]],
+    coqueiros: [[8.6, 0.95, 0.4], [8.8, 1.7, 2.1], [8.4, -1.15, 4.0], [8.7, -2.15, 1.2]],
   },
   {
-    pedras: [[6.0, -1.25, 1.15, 2.4], [5.8, 1.95, 1.05, 1.8], [8.4, -2.2, 1.25, 2.3]],
-    coqueiros: [[12.0, -0.95, 3.3], [11.7, -1.7, 0.9], [12.1, 1.2, 5.5], [11.8, 2.1, 2.6], [9.0, 1.5, 4.4]],
+    pedras: [[4.4, -1.25, 1.0, 2.2], [4.3, 1.95, 0.95, 1.7], [6.4, -2.2, 1.1, 2.1]],
+    coqueiros: [[8.7, -0.95, 3.3], [8.5, -1.7, 0.9], [8.8, 1.2, 5.5], [8.6, 2.1, 2.6]],
   },
 ];
 
