@@ -641,6 +641,13 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // Trocado por outro bicho (versão 1.0.11, pedido do dono): o jogador o joga no MAR, num arco
     // da mão até "noMar" ({ x, y, z }); ao cair na água ele some, como se tivesse sido derrotado
     // (a tela ouve aoMorrer e vê "caiuNoMar" para fazer o espirro d'água em vez da fumaça)
+    // Bicho gasto na mão (versão 1.0.14, mobPego.js): some numa explosão (a tela faz o efeito
+    // pelo aoMorrer, vendo "explodiu")
+    explodir() {
+      mob.explodiu = true;
+      mob.vida = 0;
+      morrerNaHora(mob);
+    },
     jogarNoMar(deX, deY, deZ, noMar) {
       mob.estaPego = false;
       mob.capturado = false;

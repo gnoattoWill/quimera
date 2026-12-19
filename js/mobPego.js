@@ -28,11 +28,17 @@ import * as THREE from 'three';
 import { manterDentroDoMapa } from './jogador.js';
 import { calcularDanoAtual } from './armas.js';
 import { tocarChoque } from './sons.js';
+import { mostrarDesgaste, limparDesgaste } from './desgasteDoBicho.js';
 import {
   estaNoAr, lancarNoAr, obterAlturaDoChao, GRAVIDADE, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
 } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
+// Durabilidade (versão 1.0.14, pedido do dono): o bicho aguenta 9 ataques que acertam; no 9º,
+// explode na mão e o macaquinho fica tonto (decisões do dono: "só ataques que acertam" e
+// "tonto 2 s, sem dano")
+export const GOLPES_DE_DURABILIDADE = 9;
+const DURACAO_DO_ATORDOAMENTO_PELA_EXPLOSAO = 2; // segundos
 // Cada tipo: dano de cada ataque (vezes o dano do Espadão escondido, 7) e jeito de segurar.
 // Versão 1.0.13 (pedido do dono: "golpes sem cooldown, toda vez que eu tocar ele golpeia"): a
 // recarga entre os ataques saiu.
@@ -104,6 +110,9 @@ export function capturarMob(combate, jogador, mob) {
     mob,
     jeito,
     temToqueGuardado: false, // tocou com o bicho longe (tatu rolando) ou no ar: ataca quando der
+    golpesUsados: 0, // ataques que acertaram alguém (versão 1.0.14): no GOLPES_DE_DURABILIDADE explode
+    usoJaContou: true, // o ataque atual já gastou o golpe dele (um ataque que acerta 2 gasta 1)
+    tempoDoDesgaste: 0, // relógio da tremida e da piscada vermelha
     acao: null, // 'salto' (sapo), 'arremesso' (tatu, estrela, baiacu), 'beliscao', 'giro', 'choque' ou 'surfe'
     anguloDoGiro: 0, // polvo: para onde o corpo está virado no giro
     jaAcertou: false,
@@ -239,6 +248,7 @@ export function usarMobPego(combate, jogador) {
   }
   const mob = pego.mob;
   if (pego.jeito.segura === 'comoArma') return false; // o combo cuida (combate.js)
+  pego.usoJaContou = false; // ataque novo: o primeiro acerto dele gasta 1 golpe
   const posicao = jogador.modelo.position;
   medirDirecaoDoUso(combate, jogador, mob);
   // O corpo vira para onde o ataque vai
@@ -356,11 +366,41 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
       break;
   }
   if (pego.acao === 'salto') atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
+  if (combate.mobPego !== pego) return;
+  // Durabilidade (versão 1.0.14): vermelho e tremendo perto do fim; gasto, explode assim que o
+  // ataque terminar (e o bicho estiver na mão: o tatu jogado volta antes)
+  pego.tempoDoDesgaste += segundos;
+  mostrarDesgaste(mob, pego.golpesUsados / GOLPES_DE_DURABILIDADE, pego.tempoDoDesgaste);
+  if (pego.golpesUsados >= GOLPES_DE_DURABILIDADE && !pego.acao && !combate.golpe) {
+    explodirMobPego(combate, jogador);
+    return;
+  }
   // Toque guardado (versão 1.0.13): o bicho voltou para a mão ou o sapo pousou, ataca já
   if (pego.temToqueGuardado && !pego.acao && combate.mobPego === pego) {
     pego.temToqueGuardado = false;
     usarMobPego(combate, jogador);
   }
+}
+
+// Um ataque do bicho acertou alguém (a tela avisa a cada acerto, versão 1.0.14): o primeiro
+// acerto de cada ataque gasta 1 golpe da durabilidade
+export function registrarAcertoDoBicho(combate) {
+  const pego = combate.mobPego;
+  if (!pego || pego.usoJaContou) return;
+  pego.usoJaContou = true;
+  pego.golpesUsados += 1;
+}
+
+// Gasto: o bicho explode na mão (some numa explosão; a tela faz o fogo e o som pelo aoMorrer
+// dele) e o macaquinho fica tonto
+function explodirMobPego(combate, jogador) {
+  const mob = combate.mobPego.mob;
+  soltarDaMao(combate, jogador);
+  combate.preparoDoArremesso = null;
+  combate.golpe = null;
+  combate.temToqueGuardado = false;
+  combate.tempoAtordoado = Math.max(combate.tempoAtordoado, DURACAO_DO_ATORDOAMENTO_PELA_EXPLOSAO);
+  mob.explodir();
 }
 
 // Perde o bicho (golpe no jogador, desmaio): ele cai atordoado e volta a lutar
@@ -434,6 +474,7 @@ function medirDirecaoDoUso(combate, jogador, mobPego) {
 
 // O bicho sai da mão (não muda o mob). A arma continua escondida.
 function soltarDaMao(combate, jogador) {
+  if (combate.mobPego) limparDesgaste(combate.mobPego.mob); // volta à cor normal (versão 1.0.14)
   combate.mobPego = null;
   if (jogador.juntas) jogador.juntas.armaDeDuasMaos = null;
 }

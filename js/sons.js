@@ -318,3 +318,72 @@ export function tocarChoque() {
     fonte.stop(agora + duracao + 0.05);
   }
 }
+
+// Splash (versão 1.0.14, pedido do dono: "mobs e personagem fazem um splash com som de splash
+// quando caem na água"): o "tchibum" de chiado que desce do agudo para o médio, um "plof" grave
+// e umas gotinhas (bolhas) subindo de altura logo depois. grande: true = o macaquinho (mais forte).
+export function tocarSplash(grande = false) {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const volume = grande ? 1 : 0.75;
+  const agua = contextoDeAudio.createBufferSource();
+  agua.buffer = ruidoBranco;
+  agua.playbackRate.value = sortearEntre(0.8, 1);
+  const filtroDaAgua = contextoDeAudio.createBiquadFilter();
+  filtroDaAgua.type = 'bandpass';
+  filtroDaAgua.Q.value = 0.7;
+  filtroDaAgua.frequency.setValueAtTime(3200, agora);
+  filtroDaAgua.frequency.exponentialRampToValueAtTime(600, agora + 0.4);
+  agua.connect(filtroDaAgua);
+  filtroDaAgua.connect(criarEnvelope(agora, volume, 0.5, 0.004));
+  agua.start(agora);
+  agua.stop(agora + 0.55);
+
+  const plof = contextoDeAudio.createOscillator();
+  plof.type = 'sine';
+  plof.frequency.setValueAtTime(grande ? 160 : 220, agora);
+  plof.frequency.exponentialRampToValueAtTime(55, agora + 0.15);
+  plof.connect(criarEnvelope(agora, volume * 0.7, 0.18, 0.003));
+  plof.start(agora);
+  plof.stop(agora + 0.2);
+
+  // Gotinhas: notas curtas que sobem (o "blup" das bolhas)
+  for (let i = 0; i < 3; i++) {
+    const inicio = agora + 0.12 + i * sortearEntre(0.06, 0.1);
+    const gota = contextoDeAudio.createOscillator();
+    gota.type = 'sine';
+    const nota = sortearEntre(500, 900);
+    gota.frequency.setValueAtTime(nota, inicio);
+    gota.frequency.exponentialRampToValueAtTime(nota * 2, inicio + 0.05);
+    gota.connect(criarEnvelope(inicio, volume * 0.25, 0.06, 0.002));
+    gota.start(inicio);
+    gota.stop(inicio + 0.08);
+  }
+}
+
+// Explosão do bicho gasto (versão 1.0.14): "bum" grave que cai de altura, mais um estouro de
+// chiado abafado que vai sumindo (o estrondo)
+export function tocarExplosao() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const bum = contextoDeAudio.createOscillator();
+  bum.type = 'sine';
+  bum.frequency.setValueAtTime(140, agora);
+  bum.frequency.exponentialRampToValueAtTime(35, agora + 0.5);
+  bum.connect(criarEnvelope(agora, 1, 0.6, 0.004));
+  bum.start(agora);
+  bum.stop(agora + 0.65);
+
+  const estrondo = contextoDeAudio.createBufferSource();
+  estrondo.buffer = ruidoBranco;
+  estrondo.loop = true;
+  estrondo.playbackRate.value = 0.6;
+  const abafador = contextoDeAudio.createBiquadFilter();
+  abafador.type = 'lowpass';
+  abafador.frequency.setValueAtTime(2400, agora);
+  abafador.frequency.exponentialRampToValueAtTime(250, agora + 0.8);
+  estrondo.connect(abafador);
+  abafador.connect(criarEnvelope(agora, 0.9, 0.9, 0.003));
+  estrondo.start(agora);
+  estrondo.stop(agora + 0.95);
+}

@@ -148,9 +148,27 @@ function desenharBolotaDeFumaca(contexto, tamanho) {
   contexto.fillRect(0, 0, tamanho, tamanho);
 }
 
-// emitir(x, y, z, tamanho): uma nuvem nos pés de quem aparece ou some (tamanho: 1 = um mob)
-export function criarNuvensDeFumaca() {
-  const textura = criarTexturaDesenhada(64, desenharBolotaDeFumaca);
+// Bolota de fogo (versão 1.0.14): amarelo no meio, laranja e vermelho na borda
+function desenharBolotaDeFogo(contexto, tamanho) {
+  const meio = tamanho / 2;
+  const gradiente = contexto.createRadialGradient(meio * 0.9, meio * 0.85, 0, meio, meio, meio);
+  gradiente.addColorStop(0, 'rgba(255, 250, 200, 1)');
+  gradiente.addColorStop(0.35, 'rgba(255, 196, 60, 1)');
+  gradiente.addColorStop(0.7, 'rgba(240, 90, 30, 0.85)');
+  gradiente.addColorStop(1, 'rgba(180, 40, 20, 0)');
+  contexto.fillStyle = gradiente;
+  contexto.fillRect(0, 0, tamanho, tamanho);
+}
+
+// Explosão do bicho gasto na mão (versão 1.0.14): a mesma nuvem, mas de fogo
+export function criarBolasDeFogo() {
+  return criarNuvensDeFumaca(desenharBolotaDeFogo);
+}
+
+// emitir(x, y, z, tamanho): uma nuvem nos pés de quem aparece ou some (tamanho: 1 = um mob).
+// desenharBolota: o desenho de cada bolota (fumaça cinza; o fogo usa o dele)
+export function criarNuvensDeFumaca(desenharBolota = desenharBolotaDeFumaca) {
+  const textura = criarTexturaDesenhada(64, desenharBolota);
   const nuvens = [];
   for (let i = 0; i < QUANTIDADE_DE_NUVENS; i++) {
     const bolotas = [];

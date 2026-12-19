@@ -260,6 +260,7 @@ function atacarNoAr(combate, jogador) {
 // mão direita; a mão do passo bate com a própria arma (dano e velocidade dela).
 function comecarPassoDoCombo(combate, jogador, entrada) {
   combate.temToqueGuardado = false;
+  if (combate.mobPego) combate.mobPego.usoJaContou = false; // seriema: cada golpe é um ataque (versão 1.0.14)
   const armaDaDireita = combate.maos.direita.arma;
   const lista = obterListaDeCombos(armaDaDireita, estaNoArNoCombate(combate, jogador.modelo.position));
   const sequenciaAtual = combate.tempoDesdeOGolpe <= JANELA_DO_COMBO ? combate.sequenciaDoCombo : '';
