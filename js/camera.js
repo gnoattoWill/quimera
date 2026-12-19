@@ -108,6 +108,28 @@ export function enquadrarRostoDoJogador(camera, posicaoDoJogador, segundosDesdeU
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Comemoração da captura (versão 1.0.10, comemoracaoDaCaptura.js): aproximacao vai de 0 (lugar de
+// jogo) a 1 (perto, um pouco acima, mirando o macaquinho e o bicho erguido)
+const DISTANCIA_NA_COMEMORACAO = 4.2;
+const ALTURA_NA_COMEMORACAO = 2.6;
+const ALTURA_DO_ALVO_NA_COMEMORACAO = 1.4;
+export function enquadrarComemoracao(camera, posicaoDoJogador, aproximacao, segundosDesdeUltimoQuadro) {
+  const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
+  const misturar = (longe, perto) => longe + (perto - longe) * aproximacao;
+  posicaoDesejada.set(
+    posicaoDoJogador.x,
+    posicaoDoJogador.y + misturar(ALTURA_ACIMA * distancia, ALTURA_NA_COMEMORACAO),
+    posicaoDoJogador.z + misturar(DISTANCIA_ATRAS * distancia, DISTANCIA_NA_COMEMORACAO)
+  );
+  alvoDesejado.set(
+    posicaoDoJogador.x,
+    posicaoDoJogador.y + misturar(ALTURA_DO_ALVO, ALTURA_DO_ALVO_NA_COMEMORACAO),
+    posicaoDoJogador.z + misturar(-MIRA_A_FRENTE * distancia, 0)
+  );
+  centroDaCurvaturaDesejado.set(posicaoDoJogador.x, posicaoDoJogador.z);
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
 // Chefe perto, ou o mob/item da mira automática (versão 0.20.54): enquadra o jogador e o
 // alvo juntos. A câmera olha para o meio dos dois e se afasta conforme a distância entre
 // eles, para os dois caberem na tela (em retrato a tela é estreita, então a distância para

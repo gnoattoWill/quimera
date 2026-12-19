@@ -210,7 +210,13 @@
 - **Mãos 35% maiores** e **pés 30% maiores**.
 - **Rabo**: 7 pedaços em corrente saindo de trás do quadril, curvando para cima e enrolando na ponta. **Balança** sempre (uma onda da base até a ponta) e mais forte e rápido andando (`balancarRabo` em `js/animacaoDoPersonagem.js`).
 - **Versão 1.0.3 (pedido do dono):** **tronco retangular** (caixa de 4 lados) e **mais baixo** (0,24 m, era 0,38), bacia também em caixa; **pés retangulares** (sola em caixa) e **60% maiores**; **mãos 70% maiores**; **braços sem ombro** (saem direto dos cantos de cima do tronco; a junta continua se chamando ombro para as animações); **olhos maiores e mais separados** (máscara maior); **orelhas maiores** (raio 0,16, era 0,12). A cabeça desceu junto com o tronco.
-- As juntas têm os mesmos nomes do personagem antigo, então todas as animações e o bicho capturado continuam iguais. ~415 triângulos. Código: `js/personagem.js`. Visualizador: `index.html?visualizar=personagem`.
+- **Versão 1.0.10 (pedido do dono: "arredondar os cantos do macaquinho, fazer mãos abertas e pés em prancha, diminuir bastante o tamanho do torso e deixar braços e pernas fininhos"):**
+  - **Cantos arredondados:** a cabeça continua com 6 faces (a da frente reta, para o rosto), mas cada quina virou uma curvinha; tronco e bacia viraram formas redondas (8 lados, 16 com o dobro).
+  - **Tronco bem menor:** peito de 0,17 m de altura (era 0,24) e ~0,3 m de largura (era ~0,6); bacia pequena; braços e pernas mais perto do corpo; a cabeça desceu junto.
+  - **Braços e pernas fininhos:** raio de ~4 a 5 cm (eram 9 a 11 cm).
+  - **Mãos abertas em leque** (decisão do dono): palma achatada com **4 dedos gordinhos abertos** e o polegar para dentro (antes, luva fechada).
+  - **Pés em prancha** (decisão do dono): placa **chata, comprida e larga, de cantos redondos**, com um tornozelo fino.
+- As juntas têm os mesmos nomes do personagem antigo, então todas as animações e o bicho capturado continuam iguais. ~415 triângulos até a 1.0.8; ~1700 desde a 1.0.10. Código: `js/personagem.js`. Visualizador: `index.html?visualizar=personagem`.
 
 ## 5. Controles
 - **Câmera:** estilo "rolling log", igual ao Animal Crossing. O chão curva para longe no horizonte. Nas missões a câmera fica atrás e acima do personagem; no HUB ela fica perto da fogueira olhando para o lugar atual (ver 3.1). **No HUB a curva é redonda** (versão 0.19.18, decisão do dono): o chão é plano até 5 m da fogueira e depois desce igual para todos os lados, então, girando a câmera entre os lugares, o horizonte não se mexe nem entorta. A fogueira fica meio afundada para não tapar a parte de baixo da tela.
@@ -515,6 +521,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.10 Comemoração da captura (versão 1.0.10, pedido do dono)
+- Pedido: "quando o personagem pega um bicho, faz uma animação dele pegando e apontando para a câmera, e dá zoom in e zoom out". Decisão do dono: **o jogo congela** durante a animação.
+- Logo que o **tapa captura** um bicho, por **~1,4 s**: os inimigos, as ondas e o tempo param; o macaquinho **vira de frente para a câmera**, **levanta o bicho com a mão esquerda** (para o lado, sem tampar o rosto), **aponta para a câmera com a direita** e dá um **pulinho**, e o bicho cresce um pouco. A câmera **chega perto (zoom in)** e depois **volta (zoom out)** para o lugar de jogo. Depois, tudo continua de onde parou, com o bicho na mão do jeito normal.
+- Toques na tela durante a animação são ignorados. Trocar de bicho ao derrotar um inimigo com ele **não** comemora (aconteceria a toda hora). Código: `js/comemoracaoDaCaptura.js` e `enquadrarComemoracao` em `js/camera.js`.
+
+### 9.0.9 Bichos do mar na mão (versão 1.0.9, pedido do dono)
+- **Versão 1.0.10 (pedido do dono: "remova o ouriço-do-mar"):** o ouriço saiu do jogo, com a armadilha de espinhos. O que está abaixo sobre ele ficou como registro.
 ### 9.0.9 Bichos do mar na mão (versão 1.0.9, pedido do dono)
 Os 4 mobs novos (12) também são pegos pelo tapa e usados sem limite [números em PROPOSTA]:
 - **Estrela-do-mar:** em cima da cabeça. O toque a **lança como estrela ninja**: ela gira, **quica em até 3 inimigos** (indo reto de um para o outro) e volta para a mão, como o tatu.
@@ -879,6 +892,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Save (versão 15):** `armas` (lista com id, tipo, raridade e nível; a `durabilidade` saiu na versão 14 do save), `armaDireita`, `armaEsquerda` e `proximoIdDeArma`. Arma de 2 mãos: `armaDireita` e `armaEsquerda` com o mesmo id. Saves da versão 14 trocam cada pistola e canhão por um facão comum (mesmo id, nível até 7; quem estava com o canhão nas duas mãos fica com outra arma de 1 mão na esquerda); da 13 perdem o campo `durabilidade`; da 9 e antes: mão inicial → Facão e Garras do Capelobo → Facão do Capelobo, com o mesmo nível.
 
 ## 12. Mobs pequenos
+- **Versão 1.0.10 (pedido do dono: "remova o ouriço-do-mar"):** o **ouriço saiu**. Os mobs são **seriema, sapo saltador, tatu, caranguejo, baiacu, polvo, estrela-do-mar, água-viva e arraia**, 3 de cada na ilha (27).
 - **Versão 1.0.9 (pedido do dono: "dobre o número de polígonos, remova a tartaruga e faça mais 3 mobs"; o dono escolheu 4):** a **tartaruga saiu**. Os mobs são **seriema, sapo saltador, tatu, caranguejo, baiacu, polvo, estrela-do-mar, água-viva, ouriço-do-mar e arraia**, 3 de cada na ilha (30), alternados nas ondas. O macaquinho e todos os mobs têm **o dobro de polígonos** (MODELAGEM 5). Os novos [números em PROPOSTA]:
   - **Estrela-do-mar** (coral com bolinhas cor de areia): anda rebolando no chão; perto, **levanta e se joga girando como um disco**, quicando nas paredes e na beira (até 2 vezes, ~2 s), um pouco mais rápida que o tatu.
   - **Água-viva** (sino lilás, tentáculos rosa): **flutua devagar** pulsando; perto, aperta o sino e solta faíscas (aviso) e dá um **choque em volta** dela por meio segundo (raios amarelos e zumbido).

@@ -14,7 +14,6 @@ import { criarModeloDoBaiacu, posarBaiacu } from './baiacu.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js';
 import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
-import { criarModeloDoOurico, posarOurico } from './ourico.js';
 import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 
@@ -66,10 +65,7 @@ const MONSTROS = {
     nome: 'Água-viva', criar: criarModeloDaAguaViva, posar: posarAguaViva, velocidadeDoPasso: 6, distancia: 1.1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: piscando', valores: { aviso: 1 } }, { nome: 'Choque', valores: { choque: 1 } }],
   },
-  ourico: {
-    nome: 'Ouriço-do-mar', criar: criarModeloDoOurico, posar: posarOurico, velocidadeDoPasso: 8, distancia: 0.9,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: eriçado', valores: { aviso: 1 } }, { nome: 'Rolando', valores: { giroDaBola: 0.8 } }],
-  },
+
   arraia: {
     nome: 'Arraia', criar: criarModeloDaArraia, posar: posarArraia, velocidadeDoPasso: 8, distancia: 1.1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: rabo para cima', valores: { aviso: 1 } }, { nome: 'Ferrão', valores: { ferrao: 1 } }],
@@ -77,7 +73,7 @@ const MONSTROS = {
 };
 
 // tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'tatu' e, desde a 1.0.8, 'caranguejo',
-// 'baiacu', 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'ourico', 'arraia'; o Capelobo saiu na versão 1.0.7)
+// 'baiacu', 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'arraia' (o 'ourico' saiu na 1.0.10); o Capelobo saiu na versão 1.0.7)
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);

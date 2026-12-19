@@ -76,6 +76,11 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
     if (alvo) {
       tocarTapa(); // o estalo da mão (versão 1.0.6, sons.js)
       capturarMob(combate, jogador, alvo);
+      // Versão 1.0.10: a tela faz a comemoração da captura (comemoracaoDaCaptura.js); o braço já volta
+      if (combate.mobPego?.mob === alvo) {
+        combate.acabouDeCapturar = true;
+        terminarTapa(combate, partes);
+      }
     }
   }
 }
