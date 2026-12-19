@@ -106,7 +106,10 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   let zoomAtual = 1;
   let zoomDesejado = 1;
   let indiceDaExpressao = 0;
-  const NOMES_DAS_EXPRESSOES = { normal: 'Normal', bocaAberta: 'Boca aberta', olhosFechados: 'Olhos fechados' };
+  const NOMES_DAS_EXPRESSOES = {
+    normal: 'Normal', bocaAberta: 'Boca aberta', olhosFechados: 'Olhos fechados',
+    feliz: 'Feliz', bravo: 'Bravo', dor: 'Dor', tonto: 'Tonto', // versão 1.0.11
+  };
 
   const monstro = MONSTROS[tipoDoModelo] || null;
   let modeloDoMonstro = null;

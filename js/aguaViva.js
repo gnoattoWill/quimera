@@ -13,6 +13,7 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
+import { adicionarCaraDeMau } from './caraDeMau.js';
 
 const COR_DO_SINO = 0xc9a4ff; // lilás
 const COR_DAS_MANCHAS = 0xf2e0ff;
@@ -58,6 +59,7 @@ export function criarModeloDaAguaViva(opcoes = {}) {
     adicionarFolhaComContorno(sino, 'aguaViva-olho-' + lado, criarPontosDoOlho(0.032, 0), obterMaterial(COR_DO_OLHO, opcoes), opcoes, 1.15);
     adicionarFolhaComContorno(sino, 'aguaViva-pupila-' + lado, criarPontosDoOlho(0.016, 0.006).map(([x, y, z]) => [x, y - 0.006, z]), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0, [0, 0, -0.003]);
   }
+  adicionarCaraDeMau(sino, opcoes, { nome: 'aguaViva', papel: 'frente', raio: 0.034, centro: (lado) => [lado * 0.055, 0.09, 0.186] });
   corpo.add(sino);
 
   const corDosTentaculos = obterMaterial(COR_DOS_TENTACULOS, opcoes);

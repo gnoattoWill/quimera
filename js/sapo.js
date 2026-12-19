@@ -15,6 +15,7 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { adicionarCaraDeMau } from './caraDeMau.js';
 
 const COR_DA_PUPILA = 0x14101a;
 const COR_DO_LATAO = 0xc8963a;
@@ -166,6 +167,7 @@ export function criarModeloDoSapo(idDoSapo, opcoes = {}) {
       obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
     corpo.add(olho);
   }
+  adicionarCaraDeMau(corpo, opcoes, { nome: prefixo, papel: 'lado', raio: 0.035, centro: (lado) => [lado * 0.164, 0.115, 0.14] });
 
   // Boca: a mandíbula gira para baixo na frente
   const boca = criarJunta(0, -0.06, 0.02);

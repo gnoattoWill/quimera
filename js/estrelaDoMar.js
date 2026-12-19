@@ -12,6 +12,7 @@ import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO,
 } from './personagem.js';
 import { anelRedondo, anelPorPontos, criarPecaPorAneis } from './geometriaFacetada.js';
+import { adicionarCaraDeMau } from './caraDeMau.js';
 
 const COR_DA_ESTRELA = 0xff7a4a; // coral
 const COR_DAS_BOLINHAS = 0xffd6a0;
@@ -64,6 +65,7 @@ export function criarModeloDaEstrelaDoMar(opcoes = {}) {
     adicionarFolhaComContorno(corpo, 'estrela-olho-' + lado, criarPontosDeCima(6, 0.028, lado * 0.034, 0.087, 0.012), obterMaterial(COR_DO_OLHO, opcoes), opcoes, 1.15, [0, -0.004, 0]);
     adicionarFolhaComContorno(corpo, 'estrela-pupila-' + lado, criarPontosDeCima(5, 0.014, lado * 0.034, 0.089, 0.02), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0, [0, -0.002, 0]);
   }
+  adicionarCaraDeMau(corpo, opcoes, { nome: 'estrela', papel: 'cima', raio: 0.028, folga: 0.006, centro: (lado) => [lado * 0.034, 0.087, 0.012] });
   adicionarFolhaComContorno(corpo, 'estrela-boca', criarPontosDeCima(5, 0.013, 0, 0.087, -0.03), obterMaterial(COR_DA_BOCA, opcoes), opcoes, 1.1, [0, -0.003, 0]);
 
   const partes = { corpo };

@@ -13,6 +13,7 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
+import { adicionarCaraDeMau } from './caraDeMau.js';
 
 const COR_DO_POLVO = 0xf2609e; // rosa-choque
 const COR_DAS_MANCHAS = 0xffb0d0;
@@ -52,6 +53,7 @@ export function criarModeloDoPolvo(opcoes = {}) {
     adicionarFolhaComContorno(cabeca, 'polvo-olho-' + lado, criarPontosDoOlho(lado, 0.04, 0), obterMaterial(COR_DO_OLHO, opcoes), opcoes, 1.15);
     adicionarFolhaComContorno(cabeca, 'polvo-pupila-' + lado, criarPontosDoOlho(lado, 0.02, 0.006).map(([x, y, z]) => [x, y - 0.005, z]), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0, [0, 0, -0.003]);
   }
+  adicionarCaraDeMau(cabeca, opcoes, { nome: 'polvo', papel: 'frente', raio: 0.042, centro: (lado) => [lado * 0.07, 0.12, 0.162] });
   corpo.add(cabeca);
 
   // Roda dos tentáculos: gira inteira no chicote

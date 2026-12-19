@@ -14,6 +14,7 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { anelRedondo, anelPorPontos, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
+import { adicionarCaraDeMau } from './caraDeMau.js';
 
 const COR_DA_ARRAIA = 0x4fb3c8; // azul do mar
 const COR_DAS_PINTAS = 0xc8f0f4;
@@ -69,6 +70,7 @@ export function criarModeloDaArraia(opcoes = {}) {
     adicionarFolhaComContorno(corpo, 'arraia-olho-' + lado, criarPontosDeCima(0.024, lado * 0.045, 0.058, 0.075), obterMaterial(COR_DO_OLHO, opcoes), opcoes, 1.15, [0, -0.004, 0]);
     adicionarFolhaComContorno(corpo, 'arraia-pupila-' + lado, criarPontosDeCima(0.012, lado * 0.045, 0.06, 0.083), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0, [0, -0.002, 0]);
   }
+  adicionarCaraDeMau(corpo, opcoes, { nome: 'arraia', papel: 'cima', raio: 0.024, folga: 0.006, centro: (lado) => [lado * 0.045, 0.058, 0.075] });
 
   const asas = [];
   for (const lado of [-1, 1]) {
