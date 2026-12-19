@@ -29,8 +29,11 @@ import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
   criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
-  enquadrarRostoDoJogador, comecarTransicaoDeCamera,
+  enquadrarRostoDoJogador, comecarTransicaoDeCamera, enquadrarComemoracao,
 } from './camera.js';
+import {
+  criarComemoracao, comecarComemoracao, estaComemorando, atualizarComemoracao, pararComemoracao, medirAproximacao,
+} from './comemoracaoDaCaptura.js';
 import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { escurecerTela, clarearTela } from './telaPreta.js';
 import {
@@ -135,6 +138,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   let tempoDoAvisoDeVitoria = 0;
   let estavaPiscando = false;
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
+  const comemoracao = criarComemoracao(); // capturou um bicho: pose e zoom (versão 1.0.10)
   const contagemDoFim = document.getElementById('contagemDoFim');
   const botaoProximaOnda = document.getElementById('botaoProximaOnda');
   const objetivoDaMissao = document.getElementById('objetivoDaMissao');
@@ -548,10 +552,22 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     golpeDoQuadroAnterior = golpe;
   }
 
+  // Comemoração da captura (versão 1.0.10): o resto do jogo fica congelado; o macaquinho faz a
+  // pose (parado), o mar continua mexendo e a câmera dá o zoom (comemoracaoDaCaptura.js)
+  function atualizarCenaDaComemoracao(segundosDoQuadro) {
+    animarNoAr(jogador, segundosDoQuadro, 0, combate);
+    atualizarComemoracao(comemoracao, jogador, combate.mobPego?.mob, segundosDoQuadro);
+    mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
+    enquadrarComemoracao(camera, jogador.modelo.position, medirAproximacao(comemoracao), segundosDoQuadro);
+    ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
+    atualizarParticulas(segundosDoQuadro);
+  }
+
   // 3 estrelinhas: perde o controle e cai.
   function comecarDesmaio() {
     // Versão 1.0.8: a música some e toca o som do desmaio
     pararMusica();
+    pararComemoracao(comemoracao, jogador, combate.mobPego?.mob);
     tocarDesmaio();
     soltarEscalada(escalada, jogador);
     tempoDesmaiado = 0;
@@ -633,6 +649,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // esperam o toque (atualizarOndas não roda aqui).
   function mostrarTelaDeInicio() {
     estaNaTelaDeInicio = true;
+    pararComemoracao(comemoracao, jogador, combate.mobPego?.mob);
     comecarMusica(); // pagodinho de praia (versão 1.0.8, musica.js)
     hud.hidden = true;
     barraDoMenu.esconder();
@@ -740,6 +757,12 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       }
       // Perguntando se volta ao início ou com um painel do menu aberto: o jogo espera parado
       if (!confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto()) return;
+      // Comemoração da captura (versão 1.0.10, decisão do dono: o jogo congela): só o macaquinho,
+      // o bicho capturado e a câmera se mexem
+      if (estaComemorando(comemoracao) && tempoDesmaiado < 0) {
+        atualizarCenaDaComemoracao(segundosDoQuadro);
+        return;
+      }
       // Pausa de impacto: o jogo congela um instante no acerto (a câmera continua tremendo)
       let segundosDesdeUltimoQuadro = segundosDoQuadro;
       if (combate.pausaDeImpacto > 0) {
@@ -781,6 +804,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
         atualizarTapa(combate, jogador, mapa.mobsDoMapa.mobs, segundosDesdeUltimoQuadro);
+        // O tapa acabou de capturar: começa a comemoração no próximo quadro (versão 1.0.10)
+        if (combate.acabouDeCapturar) {
+          combate.acabouDeCapturar = false;
+          comecarComemoracao(comemoracao);
+        }
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
       }
 
@@ -833,6 +861,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         return;
       }
       if (tempoDesmaiado >= 0 || estaEscalando(escalada)) return; // agarrado: as mãos estão ocupadas
+      if (estaComemorando(comemoracao)) return; // mostrando o bicho capturado: espera
       if (combate.mobPego) {
         tentarAtacar(combate, jogador);
         return;

@@ -17,8 +17,6 @@
 //   - Estrela-do-mar: em cima da cabeça; lançada como estrela ninja, gira, quica em até 3
 //     inimigos e volta para a mão (o mesmo caminho do tatu jogado).
 //   - Água-viva: em cima da cabeça, como guarda-chuva elétrico; cada toque dá um choque em volta.
-//   - Ouriço: em cima da cabeça; jogado em arco, gruda onde cair e espeta quem encostar por uns
-//     segundos (mobs.js, estadoOuricoGrudado); depois volta pulando para a mão.
 //   - Arraia: o personagem fica em pé em cima dela (surfando); cada toque é um deslize rápido
 //     para a frente que atropela os inimigos do caminho.
 // - Trocar: o bicho derrotou um inimigo? O personagem pega o derrotado, e o antigo some numa
@@ -48,7 +46,6 @@ const JEITOS_DE_USAR = {
   // Mobs do mar (versão 1.0.9)
   estrelaDoMar: { multiplicadorDoDano: 2.5, segura: 'emCima', recarga: 0.2 },
   aguaViva: { multiplicadorDoDano: 2, segura: 'emCima', recarga: 0.6 },
-  ourico: { multiplicadorDoDano: 3, segura: 'emCima', recarga: 0.3 },
   arraia: { multiplicadorDoDano: 2, segura: 'surfando', recarga: 0.25 },
 };
 const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
@@ -106,7 +103,7 @@ export function capturarMob(combate, jogador, mob) {
     mob,
     jeito,
     recarga: 0,
-    acao: null, // 'salto' (sapo), 'arremesso' (tatu, estrela, baiacu, ouriço), 'beliscao', 'giro', 'choque' ou 'surfe'
+    acao: null, // 'salto' (sapo), 'arremesso' (tatu, estrela, baiacu), 'beliscao', 'giro', 'choque' ou 'surfe'
     anguloDoGiro: 0, // polvo: para onde o corpo está virado no giro
     jaAcertou: false,
     tempoDaAcao: 0,
@@ -166,8 +163,7 @@ export function usarMobPego(combate, jogador) {
       break;
     }
     // Mobs da praia (versão 1.0.8)
-    case 'baiacu':
-    case 'ourico': { // o ouriço gruda onde cair (mobs.js, versão 1.0.9)
+    case 'baiacu': {
       const distancia = direcaoDoUso.distancia > 0 ? direcaoDoUso.distancia : DISTANCIA_DO_BAIACU_SEM_ALVO;
       mob.jogarEmArco(
         posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y + ALTURA_DO_ARREMESSO,

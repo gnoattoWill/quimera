@@ -31,7 +31,6 @@ import { criarModeloDoBaiacu, posarBaiacu } from './baiacu.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js';
 import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
-import { criarModeloDoOurico, posarOurico } from './ourico.js';
 import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda, GRAVIDADE } from './terreno.js';
@@ -230,25 +229,6 @@ const REGRAS_DA_AGUA_VIVA = {
   raio: 0.34,
   ataqueExtra: null,
 };
-// Ouriço-do-mar: perto, eriça (aviso) e rola atrás do jogador, virando devagar (dá para desviar).
-const REGRAS_DO_OURICO = {
-  ...REGRAS_DA_SERIEMA,
-  tamanho: 1.1,
-  ataque: 'rolarAtras',
-  alturaDoNumero: 0.5,
-  dano: 14,
-  velocidadeAndando: 0.8,
-  velocidadeCorrendo: 2.2,
-  velocidadeDeVirar: 2.6,
-  distanciaParaAtacar: 3.2,
-  tempoDeAviso: 0.6,
-  velocidadeRolandoAtras: 4.8,
-  tempoRolandoAtras: 2.2,
-  alcanceDaBola: 0.3, // além do raio
-  tempoDeRecuperar: 0.9,
-  raio: 0.34,
-  ataqueExtra: null,
-};
 // Arraia: desliza rápido rente à areia; perto, levanta o rabo (aviso) e dá uma rabada com o
 // ferrão por cima do corpo: longe e estreita, na frente dela.
 const REGRAS_DA_ARRAIA = {
@@ -320,7 +300,6 @@ export const TIPOS_DE_MOB = {
   // Mobs do mar (versão 1.0.9)
   estrelaDoMar: { regras: aumentarRegras(REGRAS_DA_ESTRELA_DO_MAR), criarModelo: criarModeloDaEstrelaDoMar, posar: posarEstrelaDoMar },
   aguaViva: { regras: aumentarRegras(REGRAS_DA_AGUA_VIVA), criarModelo: criarModeloDaAguaViva, posar: posarAguaViva },
-  ourico: { regras: aumentarRegras(REGRAS_DO_OURICO), criarModelo: criarModeloDoOurico, posar: posarOurico },
   arraia: { regras: aumentarRegras(REGRAS_DA_ARRAIA), criarModelo: criarModeloDaArraia, posar: posarArraia },
 };
 
@@ -364,9 +343,6 @@ const RAIO_DA_EXPLOSAO_DO_BAIACU = 2.6; // metros em volta de onde caiu
 const DURACAO_DA_EXPLOSAO = 0.4; // segundos inchado depois de cair
 const VELOCIDADE_DO_BAIACU_VOLTANDO = 9; // m/s, pulando de volta para a mão
 const DURACAO_DO_BAIACU_JOGADO = 4; // segundos, no máximo
-// Ouriço capturado (versão 1.0.9): jogado em arco como o baiacu, gruda onde cair e espeta quem encostar
-const DURACAO_DA_ARMADILHA_DO_OURICO = 3; // segundos grudado no chão
-const RAIO_DA_ARMADILHA_DO_OURICO = 0.9; // metros além do raio do inimigo
 
 // posicoes: onde cada mob mora (y: altura do chão; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
 // grupos: [{ tipoDoMob, posicoes: [[x, z, y], ...] }], um por tipo de mob do mapa (versão 0.20.65).
@@ -852,7 +828,7 @@ function estadoAvisando(mob, contexto, segundos) {
 
 for (const estado of [estadoAvisandoOSalto, estadoEnrolando, estadoAvisandoOAtaque]) AVISOS_DOS_MOBS_NOVOS.add(estado);
 for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoAvisandoOSalto, estadoSaltando, estadoEnrolando, estadoRolando,
-  estadoAvisandoOAtaque, estadoPincando, estadoInflado, estadoChicoteando, estadoDandoChoque, estadoRolandoAtras, estadoFerroando]) ESTADOS_DE_ATAQUE.add(estado);
+  estadoAvisandoOAtaque, estadoPincando, estadoInflado, estadoChicoteando, estadoDandoChoque, estadoFerroando]) ESTADOS_DE_ATAQUE.add(estado);
 for (const estado of ESTADOS_DE_ATAQUE) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
@@ -1032,7 +1008,6 @@ const ATAQUES_DOS_MOBS_DA_PRAIA = {
   chicote: estadoChicoteando,
   // Mobs do mar (versão 1.0.9)
   choque: estadoDandoChoque,
-  rolarAtras: estadoRolandoAtras,
   ferrao: estadoFerroando,
 };
 
@@ -1120,23 +1095,6 @@ function estadoDandoChoque(mob, contexto, segundos) {
   if (mob.tempoNoEstado >= regras.tempoDoChoque) mudarDeEstado(mob, estadoRecuperando);
 }
 
-// Ouriço: rola para a frente virando devagar na direção do jogador; encostou, acerta e para
-function estadoRolandoAtras(mob, contexto, segundos) {
-  const regras = mob.regras;
-  const jogador = contexto.posicaoDoJogador;
-  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
-  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos);
-  const passo = regras.velocidadeRolandoAtras * segundos;
-  moverMob(mob, Math.sin(mob.angulo) * passo, Math.cos(mob.angulo) * passo, 1, contexto);
-  mob.giroDaBola += passo / (0.2 * mob.escala);
-  const encostou = medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDaBola + DISTANCIA_MINIMA_DO_JOGADOR;
-  if (encostou) {
-    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
-  }
-  posar(mob, segundos, 0);
-  if (encostou || mob.tempoNoEstado >= regras.tempoRolandoAtras) mudarDeEstado(mob, estadoRecuperando);
-}
-
 // Arraia: o rabo passa por cima do corpo e o ferrão bate na frente, com um bote para a frente
 function estadoFerroando(mob, contexto, segundos) {
   const regras = mob.regras;
@@ -1152,16 +1110,6 @@ function estadoFerroando(mob, contexto, segundos) {
   }
   posar(mob, segundos, 0);
   if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
-}
-
-// Ouriço capturado (versão 1.0.9): grudado onde caiu, eriçado; espeta (uma vez cada) quem encostar.
-// Depois volta para a mão pulando, como o baiacu.
-function estadoOuricoGrudado(mob, contexto, segundos) {
-  mob.inflado = 1;
-  mob.giroDaBola += segundos * 1.5;
-  posar(mob, segundos, 0);
-  if (!acertarInimigosEncostados(mob, contexto, RAIO_DA_ARMADILHA_DO_OURICO)) return; // derrotou e foi trocado
-  if (mob.tempoNoEstado >= DURACAO_DA_ARMADILHA_DO_OURICO) mudarDeEstado(mob, estadoBaiacuVoltando);
 }
 
 // Acerta (uma vez cada) os inimigos que o mob do jogador está tocando, a até "raio" metros além do
@@ -1200,18 +1148,10 @@ function voltarParaAMao(mob) {
 function estadoBaiacuVoando(mob, contexto, segundos) {
   moverMob(mob, mob.velocidadeDoVooX, mob.velocidadeDoVooZ, segundos, contexto);
   mob.inflado = Math.min(1, mob.tempoNoEstado * 2.5);
-  mob.giroDaBola += segundos * 12; // o ouriço gira no ar
   posar(mob, segundos, 0);
   const caiu = mob.tempoNoEstado > 0.15 && !estaNoAr(mob.modelo.position);
   if (!caiu && mob.tempoNoEstado < DURACAO_DO_BAIACU_JOGADO) return;
   const posicao = mob.modelo.position;
-  // Ouriço (versão 1.0.9): gruda no chão como armadilha de espinhos
-  if (mob.idDoTipo === 'ourico') {
-    contexto.mostrarImpactoNoChao?.(posicao.x, posicao.y, posicao.z);
-    contexto.tremerCamera?.(0.08);
-    mudarDeEstado(mob, estadoOuricoGrudado);
-    return;
-  }
   mob.inflado = 1;
   contexto.mostrarImpactoNoChao?.(posicao.x, posicao.y, posicao.z);
   contexto.tremerCamera?.(0.18);
@@ -1585,7 +1525,7 @@ function posar(mob, segundos, corridaDesejada) {
   mob.posarModelo(mob.partes, mob);
 }
 
-const ESTADOS_DO_BAIACU_INCHADO = new Set([estadoInflado, estadoBaiacuVoando, estadoBaiacuExplodindo, estadoBaiacuVoltando, estadoOuricoGrudado]);
+const ESTADOS_DO_BAIACU_INCHADO = new Set([estadoInflado, estadoBaiacuVoando, estadoBaiacuExplodindo, estadoBaiacuVoltando]);
 
 // Mobs não entram uns nos outros nem dentro do jogador
 function separarMobs(mobs, contexto) {
