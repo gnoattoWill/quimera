@@ -247,154 +247,8 @@ html, body {
   font-family: sans-serif;
 }
 
-/* Topo da missão (versão 0.20.41, decisão do dono): à esquerda, o nome do personagem, a barra
-   de vida e o maior combo da missão, um embaixo do outro; à direita, o minimapa com a altura
-   desses três juntos (40 a 106 px do alto) */
-#nomeNaMissao {
-  position: absolute;
-  left: 12px;
-  right: 114px;
-  height: 16px;
-  font: bold 14px/16px sans-serif;
-  color: #fff4d6;
-  -webkit-text-stroke: 3px #140a04;
-  paint-order: stroke fill;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#nomeNaMissao { top: calc(env(safe-area-inset-top) + 40px); }
-
-/* Barra de vida no topo: traço preto grosso, como o resto do jogo */
-#barraDeVida {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 58px);
-  left: 12px;
-  right: 114px; /* espaço para o minimapa */
-  height: 22px;
-  border: 3px solid #140a04;
-  border-radius: 0;
-  background: #3a1c0c;
-  overflow: hidden;
-  box-shadow: 0 3px 0 #140a04;
-  display: flex; /* vida de base (verde) e, logo depois, a vida da comida (laranja) */
-}
-
-/* Rastro vermelho (versão 0.20.62, decisão do dono): fica atrás da vida e, quando ela cai,
-   espera um pouco e desce devagar, mostrando o pedaço que acabou de perder */
-#rastroDaVida {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: 100%;
-  background: #e8202a;
-  transition: width 0.5s ease-in 0.45s;
-}
-#preenchimentoDaVida {
-  position: relative; /* na frente do rastro */
-  height: 100%;
-  width: 100%;
-  background: #3dff8a;
-  transition: width 0.2s ease-out;
-}
-
-#preenchimentoDaVida.vidaBaixa {
-  background: #ff3d5a;
-}
-
-#textoDaVida {
-  position: absolute;
-  inset: 0;
-  text-align: center;
-  font: bold 14px/22px sans-serif;
-  color: #140a04;
-}
-
-/* Número do dano (versão 0.20.62, no lugar do número do combo): sobe e some em cima de quem
-   levou o golpe. Vários podem subir ao mesmo tempo. */
-#numerosDeDano,
-#barrasDosInimigos {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-.numeroDeDano {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  font: 900 34px/1 sans-serif;
-  color: #ffffff;
-  -webkit-text-stroke: 4px #140a04;
-  paint-order: stroke fill;
-}
-
-.numeroDeDano[hidden] { display: none; }
-.numeroDeDano.subindo { animation: subirNumeroDeDano 0.8s ease-out forwards; }
-
-@keyframes subirNumeroDeDano {
-  from { margin-top: 0; opacity: 1; transform: translate(-50%, -50%) scale(1.4); }
-  70% { opacity: 1; }
-  to { margin-top: -50px; opacity: 0; transform: translate(-50%, -50%) scale(1); }
-}
-
-/* Barra de vida em cima de cada inimigo (versão 0.20.62): fundo escuro, rastro vermelho que
-   desce atrasado e a vida em verde por cima. Aparece depois do primeiro golpe. */
-.barraDoInimigo {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 58px;
-  height: 9px;
-  border: 2px solid #140a04;
-  background: #3a1c0c;
-}
-.barraDoInimigo.doChefe {
-  width: 120px;
-  height: 13px;
-  border-width: 3px;
-}
-.barraDoInimigo[hidden] { display: none; }
-.rastroDoInimigo,
-.vidaDoInimigo {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: 100%;
-}
-.rastroDoInimigo {
-  background: #e8202a;
-  transition: width 0.5s ease-in 0.45s; /* espera um pouco e desce */
-}
-.vidaDoInimigo {
-  background: #ff9a3d;
-  transition: width 0.1s ease-out;
-}
-
-/* Minimapa: retângulo à direita do nome, da barra e do maior combo, com a altura dos três
-   (versão 0.20.41, decisão do dono; antes um quadrado de 90 px). Mostra a largura toda do mapa
-   e corre para cima e para baixo seguindo o jogador; a beira de cima e a de baixo somem
-   esmaecendo numa faixa (máscara), por isso só tem traço dos lados. */
-#minimapa {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 40px);
-  right: 12px;
-  width: 90px;
-  height: 66px;
-  border-left: 3px solid #140a04;
-  border-right: 3px solid #140a04;
-  border-radius: 0;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
-}
-
-#minimapa[hidden] {
-  display: none;
-}
+/* Sem nome, barra de vida, números de dano, barras dos inimigos nem minimapa desde a versão
+   1.0.6 (decisão do dono): quem apanha mostra estrelinhas na cabeça (estrelinhas.js). */
 #avisoDeVitoria {
   position: absolute;
   /* Preso pela base da primeira linha: com duas linhas, cresce para cima (a contagem fica embaixo) */
@@ -550,10 +404,10 @@ html, body {
 /* Objetivo da missão: retângulo pequeno no canto esquerdo. Aparece quando o objetivo
    muda (ex.: pegou carne, matou um mob) e some esmaecendo logo depois. */
 /* Objetivo da missão: desde a versão 0.20.38 (decisão do dono) fica SEMPRE na tela, meio
-   transparente, embaixo da barra de vida; quando muda, acende um instante e volta a ficar claro */
+   transparente, no alto à esquerda (versão 1.0.6: a barra de vida saiu); quando muda, acende um instante e volta a ficar claro */
 #objetivoDaMissao {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 112px);
+  top: calc(env(safe-area-inset-top) + 40px);
   left: 12px;
   padding: 3px 8px;
   border: 3px solid #140a04;
@@ -641,14 +495,41 @@ html, body {
   text-align: center;
 }
 
+/* Título estilizado (versão 1.0.6, decisão do dono): letras gordas e arredondadas, cada uma
+   de uma cor, com contorno escuro grosso e sombra em degraus (efeito 3D de desenho animado).
+   O título todo balança inclinado e cada letra pula numa onda, uma depois da outra. */
 #tituloDoBloqueio {
-  margin-top: calc(env(safe-area-inset-top) + 64px);
-  font: 900 48px sans-serif;
-  letter-spacing: 6px;
-  color: #fff4d6;
-  -webkit-text-stroke: 2px #140a04;
+  margin-top: calc(env(safe-area-inset-top) + 56px);
+  font: 900 clamp(56px, 19vw, 84px) / 1 'Arial Rounded MT Bold', 'Trebuchet MS', 'Verdana', sans-serif;
+  letter-spacing: 2px;
+  transform: rotate(-6deg);
+  animation: balancoDoTitulo 3.2s ease-in-out infinite;
+}
+
+#tituloDoBloqueio span {
+  display: inline-block;
+  -webkit-text-stroke: 5px #2a1206;
   paint-order: stroke fill;
-  text-shadow: 4px 4px 0 #140a04;
+  text-shadow: 0 3px 0 #2a1206, 0 6px 0 #2a1206, 0 9px 0 #2a1206, 0 14px 8px rgba(0, 0, 0, 0.35);
+  animation: puloDaLetra 1.4s ease-in-out infinite;
+}
+
+#tituloDoBloqueio span:nth-child(1) { color: #ffd23f; animation-delay: 0s; }
+#tituloDoBloqueio span:nth-child(2) { color: #ff8c42; animation-delay: 0.1s; }
+#tituloDoBloqueio span:nth-child(3) { color: #ff5d73; animation-delay: 0.2s; }
+#tituloDoBloqueio span:nth-child(4) { color: #7bdff2; animation-delay: 0.3s; }
+#tituloDoBloqueio span:nth-child(5) { color: #9ee37d; animation-delay: 0.4s; }
+#tituloDoBloqueio span:nth-child(6) { color: #fff4d6; animation-delay: 0.5s; transform-origin: bottom center; }
+
+@keyframes puloDaLetra {
+  0%, 60%, 100% { transform: translateY(0) scale(1, 1); }
+  20% { transform: translateY(-14px) scale(0.94, 1.08); }
+  40% { transform: translateY(0) scale(1.08, 0.92); }
+}
+
+@keyframes balancoDoTitulo {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(-2deg) scale(1.04); }
 }
 
 #dicaDoBloqueio {
@@ -821,9 +702,7 @@ html, body {
 #barraDoMenu.comTopico { opacity: 1; }
 #opcoesDaBarraDoMenu button.escolhida { background: #e07a2e; color: #140a04; }
 .subtituloDoPainel { font-weight: bold; margin: 4px 0 6px; color: #f0c070; }
-.dicaDoPainel { font-size: 12px; opacity: 0.8; margin-top: 6px; text-align: center; }#mapaGrande { display: block; width: min(80vw, 340px); height: min(80vw, 340px); margin: 0 auto; image-rendering: pixelated; border: 2px solid #140a04; }
-#mapaGrande[hidden] { display: none; }
-#avisoSemMapa { text-align: center; padding: 20px 0; }
+.dicaDoPainel { font-size: 12px; opacity: 0.8; margin-top: 6px; text-align: center; }
 #botoesDeQualidade { display: flex; }
 #botoesDeQualidade button {
   min-height: 48px;

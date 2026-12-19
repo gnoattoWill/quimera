@@ -103,6 +103,9 @@
   2. **Pulinhos com giro:** três pulinhos no lugar com os braços em V e um pulo maior dando **uma volta inteira no ar**.
   3. **Robô do macaco:** cotovelos dobrados indo e voltando como pistões, tronco torcendo, um joelho subindo por batida e a cabeça virando aos trancos.
   - Cada vez que a tela de início aparece (ao abrir o jogo, depois de vencer, desmaiar ou desistir), ele dança **a próxima da roda** (1 → 2 → 3 → 1...), então **a mesma nunca repete duas vezes seguidas**. A primeira, ao abrir o jogo, é sorteada. Ao tocar para começar, ele para de dançar. Código: `js/dancas.js` (`comecarProximaDanca`, `dancar`, `pararDeDancar`).
+- **Versão 1.0.6 (pedido do dono: "Faça o título mais estilizado e a câmera mostra o macaquinho do torso pra cima"):**
+  - **Título "yoink!" estilizado:** letras gordas e arredondadas, **cada uma de uma cor** (amarelo, laranja, rosa, azul, verde e o "!" creme), com **contorno marrom-escuro grosso** e **sombra em degraus** (parece 3D de desenho animado). O título fica **inclinado** e balança devagar, e **cada letra pula numa onda**, uma depois da outra. Só CSS (sem fonte baixada, funciona offline). `#tituloDoBloqueio` em `css/estilo.css`.
+  - **Câmera do torso para cima:** mais perto (1,75 m, era 2,6) e mirando no peito (1,3 m do chão, era 0,85): o macaquinho aparece da cintura para cima, com o rosto grande.
 - Código: `mostrarTelaDeInicio`, `atualizarTelaDeInicio` e `comecarFase` em `js/telaDeMissao.js`; câmera `enquadrarRostoDoJogador` em `js/camera.js`; `#telaDeBloqueio` em `index.html`.
 
 ### 3.0 Tanques, saves e despertar — SAIU na versão 1.0.3
@@ -327,6 +330,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 | Ferreiro | "Toque no Ferreiro" → "Toque em Armas novas ou Melhorias" → "Escolha a arma e toque em Forjar ou Melhorar" (1 cada) |
 
 ## 6. HUD
+- **Versão 1.0.6 (pedido do dono: "Remova barra de vida, mapa e minimapa"):** saíram a **barra de vida** (com o nome em cima), os **números do dano**, as **barrinhas de vida dos inimigos**, o **minimapa** e o **Mapa** da barrinha do menu (que agora tem só **Configurações · Voltar ao início**). Quem apanha mostra **estrelinhas na cabeça** (9.0.7). O objetivo da missão subiu para o alto, à esquerda. O texto abaixo ficou como histórico.
 - **Versão 1.0.3:** a barrinha do menu tem **Mapa · Configurações · Voltar ao início**. Na tela de início o HUD fica escondido.
 - **Versão 1.0.1 (decisão do dono):** sem itens. A barrinha do menu tem só **Mapa · Configurações · Voltar ao HUB** (o Inventário saiu), a barra de vida não tem mais o pedaço laranja da comida e o ícone 👟 dos efeitos saiu.
 - **Barra de vida de volta** (versão 0.20.64, decisão do dono: "volte com um sistema de vida mais balanceado"): a barra do topo (com o nome em cima, o "vida / máxima", o pedaço laranja da comida e o **rastro vermelho** da 0.20.62), os **números do dano** subindo de quem apanha e as **barrinhas de vida em cima dos mobs e chefes** voltaram. Os pontos de vida da 0.20.63 saíram. Números em 9.0.1.
@@ -434,6 +438,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - As missões ficam em `js/missoes.js`.
 
 ### 8.2 Modo Arcade (versão 0.20.58, decisão do dono)
+- **Arena nova (versão 1.0.6, pedido do dono: "Remova sistema de construção e arena antiga, faça uma nova circular"; decisão: "Redonda com 4 pedras"):** o sistema de mapas em grade (quadradinhos com altura, andares, relevo natural e decoração, minimapa) saiu inteiro. A arena agora é feita direto em formas: um **chão redondo e plano de 14 m de raio** (terra rachada), uma **beirada de rocha** descendo até a água e o **mar em volta** (`js/aguaDaIlha.js`). Ficaram **4 pedras altas** nas diagonais (a uns 5,6 m do meio), onde o tatu **quica**; ninguém passa por dentro delas e quem anda em volta desvia. A colisão é só "dentro do círculo e fora das pedras" (`js/terreno.js`). Código: `js/mapaDaArena.js`.
 - **Versão 1.0.3 (decisão do dono: "Só o Capelobo"):** o jogo tem **uma fase só, a do Capelobo**, que começa na tela de início (3). A fase da Mula-sem-cabeça, o Quadro de missões e o desbloqueio de fases saíram. A primeira onda vem **3 s depois do toque** na tela de início. Vencer ou desmaiar volta à tela de início. O que está abaixo sobre Quadro, harpia, HUB e Mula ficou só como histórico.
 - **Obstáculos na arena (versão 0.20.68, decisão do dono: para o tatu ricochetear):** **4 blocos de rocha de 2 × 2 m e 2 m de altura**, nas diagonais, a uns 4 a 5 m do meio, fora do caminho do início (sul) até os chefes (norte). São paredão (ninguém passa andando; dá para escalar): o tatu e a Mula rolando **quicam** neles, as bolhas estouram. `js/mapaDaArena.js` (`ehObstaculo`).
 - **Versão 0.20.65 (decisão do dono):** as fases da **Seriema gigante** e do **Cachorro-do-mato gigante** saíram (os chefes gigantes saíram do jogo). Ficaram **2 fases: 1. Capelobo, 2. Mula-sem-cabeça**, as duas na **mesma arena**, agora com o **visual neutro de pedra e terra** (13). Os dois chefes moram na arena (ao norte); só o da fase aparece. As ondas **misturam todos os mobs**: seriema, gavião, sapo saltador, sapo de bolhas e tatu (2 de cada guardados na arena). O cartão mostra "3 ondas e o chefe" no lugar do bioma. O chefe derrotado solta **carne crua** (as partes de chefe saíram, ver 10).
@@ -477,6 +482,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.7 Estrelinhas no lugar da vida (versão 1.0.6, pedido do dono)
+- Pedido do dono: "Remova mecânica de vida: mobs são derrotados com 3 golpes e chefes com 9. Os golpes são demonstrados como estrelinhas circulando a cabeça dos inimigos; cada golpe adiciona uma estrelinha e com 3 o inimigo é derrotado; se parar de golpear, as estrelinhas vão sumindo". Decisões: "Estrelas nele também" (no jogador) e "Uma a cada 2 s".
+- **Não existe mais vida em pontos.** Todo golpe que acerta vale **1 estrelinha**, não importa o ataque (o "dano" das fichas não conta mais; só as partes do chefe ainda o usam para quebrar).
+- **Mob:** cada golpe acende uma estrela amarela girando em roda **em cima da cabeça**; a **3ª derrota** (some na fumaça ou, se foi o bicho do jogador que bateu, vira o bicho novo, 9.0.5). Os outros golpes ainda **travam o mob 0,4 s** e cortam o ataque. O atordoamento por 3 golpes seguidos saiu (o 3º agora derrota).
+- **Chefe:** a roda tem **9 estrelas** (maiores); a **9ª derrota**. Os machucados e a fúria seguem a proporção de estrelas (ex.: fúria com 35% e 70% delas).
+- **Jogador:** cada golpe que ele leva acende uma estrela na cabeça dele (e ele **perde o bicho** que segurava, como antes); com **3 ele desmaia** e volta à tela de início.
+- **Sumindo:** quem fica **2 s sem apanhar** perde uma estrela; depois mais uma a cada 2 s, até zerar. Cada estrela aparece com um pulinho e some encolhendo.
+- **Sons** (16): cada estrela nova toca um "plim", **uma nota mais alta a cada estrela seguida**; a que some toca um "piu" descendo.
+- Código: `levarUmGolpe`, `deixarEstrelasSumirem` e `criarEstrelinhas` em `js/estrelinhas.js` (constantes `GOLPES_PARA_DERROTAR_MOB` 3, `GOLPES_PARA_DERROTAR_CHEFE` 9, `GOLPES_PARA_DERROTAR_JOGADOR` 3, `TEMPO_PARA_UMA_ESTRELA_SUMIR` 2). No código, `vida` passou a ser "golpes que ainda faltam".
+
 ### 9.0.6 Tapa de mão aberta (versão 1.0.4, pedido do dono)
 - Pedido do dono: "Faça personagem ter um ataque de tapa com a mão aberta. Quando dá um tapa em um inimigo ele captura ele. Na animação do tapa o braço estica e a mão aumenta". Decisão do dono: "Mão vazia: tapa; com bicho: ataque do bicho". Código em `js/tapa.js`.
 - **De mãos vazias, cada toque na tela dá um tapa** com a mão direita aberta (0,45 s). O corpo **vira para o bicho mais perto** que dá para pegar (até 4,5 m), o braço vai para trás e para o lado, depois **varre para a frente esticando como borracha** até o bicho (até 8 vezes o tamanho), com a **mão crescendo até quase o dobro**; segura um instante e encolhe de volta.
@@ -673,6 +688,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - **Árvore de combos e Treino de combos** (0.20.17 a 0.20.19) **saíram na 0.20.20** (decisão do dono: o jogo voltou ao código da 0.20.16).
 
 ### 9.4.1 Atordoamento (versão 0.20.59, decisão do dono)
+- **Versão 1.0.6:** as estrelinhas passaram a mostrar os golpes levados (9.0.7), não o atordoamento. Quem fica atordoado (lançador, golpe forte de chefe) continua parado, mas sem estrelas próprias.
 - Quem está atordoado fica **parado, sem atacar**, com **3 estrelinhas amarelas girando em cima da cabeça** (`js/estrelinhas.js`; uma geometria e um material para todos).
 - **Só ataques fortes atordoam:**
   - **Mob:** o **lançador** (fica atordoado quando cai de volta no chão), **2 s**, contados só com os pés no chão. Ave voando é derrubada. **Desde a versão 0.20.66 (decisão do dono):** o **3º golpe seguido** (cada um a menos de 1,5 s do outro) também atordoa, **1,5 s**; e **todo golpe que acerta trava o mob 0,4 s** e **corta o ataque dele** (até o aviso), sem estrelinhas (ver 12). A **pancada do mergulho não atordoa mais**.
@@ -1029,6 +1045,7 @@ Estados base:
 - Recargas: mordida 2 s, bote 5 s, cerco 9 s, tripla 6 s. Pausa de 0,9 s entre ataques.
 
 ## 13. Mapas
+- **Versão 1.0.6:** o sistema de mapas em grade (`gradeDoMapa.js`, `mapaDeGrade.js`, `malhaDaGrade.js`, `relevoNatural.js`, `decoracaoDoRelevo.js`) e o minimapa saíram. Só existe a **arena redonda com 4 pedras** (8.2). O texto abaixo é histórico.
 - **Versão 0.20.65 (decisão do dono): o Cerrado e a Caatinga saíram.** Os dois mapas grandes, as missões e a exploração deles, as árvores, mandacarus, moinhos, ruínas, pontos de coleta e o **editor de mapa** saíram do jogo. Ficaram só a **arena do Arcade** (8.2) e o **Labirinto** (8.3), com **um visual neutro de pedra e terra** (`js/biomas.js`): chão de terra seca rachada em placas, rocha cinza, céu de fumaça (o antigo céu do Cerrado), pouco capim e sem cipós. O texto abaixo sobre os mapas e biomas ficou como registro (e como ideia para mapas futuros).
 ### 13.0 Mapa de teste (removido na versão 0.20.40, decisão do dono; `js/mapaDeTeste.js` saiu)
 - Arena pequena para testar o combate, numa **ilha** (água em volta, como todo mapa de missão). Hoje está fora do Quadro de missões (decisão do dono: uma missão só); o Treino era a entrada dele. Para sair, **Voltar ao HUB** na barrinha do menu (versão 0.20.35; de 0.20.16 a 0.20.34 eram 5 deslizes para baixo); ao voltar, o jogador aparece no Poleiro da harpia, sem o despertar, e o que coletou vai para o inventário.
@@ -1261,3 +1278,11 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Armas forjadas (raridade e nível de melhoria de cada uma) e a **arma escolhida** (`armaEquipada`; até a 0.20.42 era uma por mão). Save versão 16 (a 16 trocou as mãos pela arma escolhida; a versão 11 trouxe a durabilidade e a 14 tirou); na versão 10 a Costureira e o Armário de braços saíram da lista de NPCs liberados.
 - Tutoriais (`tutoriais`: `{ vistos: [ids], pular }`, ver 5.4). Save versão 13: os saves antigos ficaram com `pular: true` (só os novos têm tutorial).
 - **Save versão 18** (versão 0.20.65): o inventário fica só com a carne crua e o espeto comido perde os outros ingredientes (ver 10).
+
+## 16. Sons (versão 1.0.6, pedido do dono)
+- Pedido do dono: "Faça efeitos sonoros de tapa quando o personagem bate / efeitos sonoros de macaco periódico / efeitos sonoros das estrelas aparecendo e sumindo; sempre que uma estrela nova aparece em seguida, faça o mesmo som com uma nota maior". Decisão: macaco "o tempo todo".
+- **Nenhum arquivo de som:** tudo é feito na hora pelo navegador (Web Audio API), então fica leve e funciona offline. O navegador só deixa tocar som **depois do primeiro toque** na tela (o toque de começar já liga). Com o app em segundo plano, o som pausa.
+- **Tapa:** estalo agudo com um "tum" grave curtinho, sempre que o personagem acerta alguém (tapa que captura, ataque do bicho, tatu jogado). O tom varia um pouco a cada vez.
+- **Macaco:** "uh uh ah ah!" (às vezes "uh ah ah!") com o tom sorteado, **a cada 10 a 20 s** (sorteado) na fase e na tela de início; **dançando, a cada 4 a 8 s**. O primeiro vem uns 3 a 6 s depois de abrir.
+- **Estrelas:** "plim" de sininho; a 1ª estrela toca um lá, e cada uma seguida sobe no arpejo maior (dó-mi-sol, até 9 notas no chefe). A estrela que some toca um "piu" escorregando para baixo, mais baixinho.
+- Código: `js/sons.js` (`tocarTapa`, `tocarMacaco`, `atualizarMacaco`, `tocarEstrelaAparecendo`, `tocarEstrelaSumindo`).
