@@ -538,6 +538,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.22 Bananeiras que curam (versão 1.0.24, pedido do dono)
+- **Bananeira**: planta de tronco fino com folhas largas e um **cacho de 3 bananas** embaixo da copa. Escala-se como o coqueiro (subir até o topo).
+- Ao chegar no **topo**, o macaquinho **come 1 banana** (ela voa do cacho até a boca, som de mordida) e **recupera 2 golpes** da barra de vida (a barra pisca de cura).
+- Só **1 banana por subida**, e só se a vida **não estiver cheia** (não gasta banana à toa). Cacho vazio não cura; o cacho volta cheio quando o jogo reinicia.
+- **Saiu a recuperação sozinha da vida** do jogador: agora a vida só volta comendo banana.
+- Nesta versão há uma bananeira na **ilha hub** (casa); as ilhotas de bananeiras vêm na versão seguinte.
+
 ### 9.0.21 Barra de vida no lugar das estrelinhas (versão 1.0.22, pedido do dono)
 - Pedido do dono: "Mude o sistema de vida para uma barra de vida em vez de estrelas, a barra vai diminuindo de comprimento até sumir quando zero". Decisões do dono: barra **no jogador e nos mobs**; o jogador aguenta **5 golpes** e, zerada, **perde e é jogado na água como antes**.
 - **Jogador:** uma **barra vermelha embaixo, no meio da tela** (moldura de madeira, acima da barrinha do menu). Cada golpe tira 1/5; o vermelho **encolhe dos dois lados para o meio** e, por um instante, um rastro claro mostra o pedaço que o golpe tirou. Zerada, some: o macaquinho **voa para o mar e aparece "VOCÊ PERDEU"** (a perda de antes). Sem apanhar, a barra ainda enche 1/5 a cada 2 s (como as estrelas sumiam). Os golpes **não imobilizam mais** (antes, 3 estrelas imobilizavam 3 s e um golpe imobilizado perdia); o bicho que explode na mão ainda imobiliza 3 s, com os passarinhos.

@@ -53,13 +53,14 @@ import {
 import { definirTerreno, obterAlturaDoChao, estaNoAr, prenderNaPosicao, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { ALTURA_DO_JOGADOR_PRESO } from './bolhas.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
-import { criarEstrelinhas, deixarEstrelasSumirem } from './estrelinhas.js';
+import { criarEstrelinhas } from './estrelinhas.js';
 import {
   tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
-  tocarBolhaSoprada, tocarBolhaEstourando,
+  tocarBolhaSoprada, tocarBolhaEstourando, tocarMordida,
   tocarBaqueDeMadeira, tocarMagiaDoTotem, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
 } from './sons.js';
 import { criarTotem } from './totem.js';
+import { criarBananaSolta, tirarBananaDoCacho, VIDA_POR_BANANA } from './bananeira.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica } from './musica.js';
 import { ARCADES } from './missoes.js';
@@ -112,6 +113,9 @@ const pontoNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
 const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
+const TEMPO_DA_BANANA_VOANDO = 0.35; // segundos do cacho até a boca (versão 1.0.24)
+const TEMPO_DA_MORDIDA = 0.15; // segundos encolhendo na boca
+const ALTURA_DA_BOCA = 1.05; // metros acima dos pés
 const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando está tonto (a vida fica na barra)
 // Pontuação (versão 1.0.7, GDD 8.4)
 const PONTOS_POR_MOB = 100;
@@ -170,6 +174,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const rastroDaVida = document.getElementById('rastroDaVida');
   let fracaoDaVidaMostrada = 1;
+  // Banana comida (versão 1.0.24): uma só, reaproveitada
+  const bananaVoando = criarBananaSolta(OPCOES_DOS_MAPAS);
+  const pontoDeSaidaDaBanana = new Vector3();
+  let tempoDaBananaVoando = -1; // >= 0: voando até a boca
+  let cachoDaSubida = null; // o cacho de que já comeu nesta subida
   // Voltar ao início (desistir): a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
@@ -437,6 +446,43 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     bolasDeFogo.colocarNaCena(mapa.cena);
     espirrosDeAgua.colocarNaCena(mapa.cena);
     sangue.colocarNaCena(mapa.cena);
+    mapa.cena.add(bananaVoando);
+    bananaVoando.visible = false;
+  }
+
+  // Bananeira (versão 1.0.24, pedido do dono: "quando o macaco sobe nelas come uma banana e
+  // recupera vida"): no alto, com a vida não cheia, come UMA banana por subida (desce e sobe de
+  // novo para a próxima). A banana sai do cacho e voa até a boca; a barra enche VIDA_POR_BANANA.
+  function tentarComerBanana() {
+    const solido = escalada.solido;
+    if (solido?.cacho !== cachoDaSubida) cachoDaSubida = null; // soltou ou trocou de árvore
+    if (!solido?.ehBananeira || cachoDaSubida) return;
+    if (jogador.modelo.position.y < solido.altura - 0.05 || combate.vida >= combate.vidaMaxima) return;
+    cachoDaSubida = solido.cacho;
+    if (!tirarBananaDoCacho(solido.cacho, pontoDeSaidaDaBanana)) return; // acabaram as bananas
+    combate.vida = Math.min(combate.vidaMaxima, combate.vida + VIDA_POR_BANANA);
+    tempoDaBananaVoando = 0;
+    bananaVoando.visible = true;
+    bananaVoando.scale.setScalar(1);
+    bananaVoando.position.copy(pontoDeSaidaDaBanana);
+    tocarMordida();
+  }
+
+  // A banana comida voa até a boca e encolhe (mordida)
+  function animarBananaVoando(segundos) {
+    if (tempoDaBananaVoando < 0) return;
+    tempoDaBananaVoando += segundos;
+    const fracao = Math.min(1, tempoDaBananaVoando / TEMPO_DA_BANANA_VOANDO);
+    const boca = jogador.modelo.position;
+    bananaVoando.position.lerpVectors(pontoDeSaidaDaBanana, boca, fracao);
+    bananaVoando.position.y = pontoDeSaidaDaBanana.y + (boca.y + ALTURA_DA_BOCA - pontoDeSaidaDaBanana.y) * fracao + Math.sin(fracao * Math.PI) * 0.4;
+    bananaVoando.rotation.set(fracao * 6, fracao * 3, 0);
+    const mordida = Math.max(0, (tempoDaBananaVoando - TEMPO_DA_BANANA_VOANDO) / TEMPO_DA_MORDIDA);
+    bananaVoando.scale.setScalar(Math.max(0.001, 1 - mordida));
+    if (mordida >= 1) {
+      bananaVoando.visible = false;
+      tempoDaBananaVoando = -1;
+    }
   }
 
   // Levou dano: pisca enquanto não pode levar outro golpe
@@ -1024,8 +1070,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     nuvensDeFumaca.atualizar(segundos);
     bolasDeFogo.atualizar(segundos);
     espirrosDeAgua.atualizar(segundos);
-    // Vida do jogador: sem apanhar, volta aos poucos (1 golpe a cada 2 s); a barra mostra
-    if (tempoDesmaiado < 0) deixarEstrelasSumirem(combate, combate.vidaMaxima, segundos);
+    // Vida do jogador na barra. Desde a versão 1.0.24 ela não volta sozinha: só com bananas.
     mostrarBarraDeVida(tempoDesmaiado < 0 ? combate.vida / combate.vidaMaxima : 0);
     // Atordoado ou imobilizado (versão 1.0.16, pedido do dono): as 3 estrelinhas ficam na cabeça.
     // Desde a versão 1.0.22 os golpes levados ficam só na barra de vida.
@@ -1207,6 +1252,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         }
         animarNoAr(jogador, segundosDesdeUltimoQuadro, Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY)), combate);
         posarEscalando(escalada, jogador.juntas);
+        tentarComerBanana();
+        animarBananaVoando(segundosDesdeUltimoQuadro);
         combate.inimigos = alvosPrincipaisDaMira; // para onde vai o ataque do mob pego (mobPego.js)
         combate.objetosDestrutiveis = mapa.objetosDestrutiveis?.objetos || []; // o tapa também quebra (tapa.js)
         combate.soprarBolhaDoJogador = soprarBolhaDoJogador; // cavalo-marinho na mão (versão 1.0.20)
