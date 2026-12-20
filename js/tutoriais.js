@@ -23,11 +23,11 @@ export const TUTORIAIS = [
     // Versão 0.20.51 (decisão do dono): o começo da missão. Passos com "segundos" somem sozinhos
     id: 'comecoDaMissao', titulo: 'Começar a fase',
     linhas: [
-      'Na tela de início, toque em qualquer lugar: a câmera se afasta e a contagem da primeira onda começa.',
+      'Na tela de início, toque em qualquer lugar: a câmera se afasta. Você está em casa (o hub): siga a passagem até a ilha 1, onde começa a primeira onda.',
       'O objetivo fica à esquerda (ex.: "Ilha 1 · Onda 1/3: 0/3"). A pontuação fica em cima, no meio.',
       'Vença as 3 ondas da ilha: uma ilha nova e uma passagem de areia sobem do mar.',
       'Cada inimigo vale 100 pontos. Acertos seguidos sem apanhar aumentam o multiplicador (x2, x3...).',
-      'Desmaiou? Volta para a ilha 1. A maior pontuação fica guardada como recorde.',
+      'Perdeu? Volta para casa. A maior pontuação fica guardada como recorde.',
       'Para desistir no meio: barrinha do menu embaixo, Voltar ao início.',
     ],
     passos: [

@@ -1,0 +1,89 @@
+// Ilha hub (versão 1.0.23, pedido do dono: "faça uma ilha hub para a tela inicial e pra começar o
+// jogo só tem que passar pela passagem"). É a casa do macaquinho: a primeira ilha tropical com uma
+// CABANA de palha atrás dele (aparece na tela de início) e uma PLACA com seta na entrada da passagem
+// que leva à ilha 1. Não há ondas no hub; a partida começa quando ele chega na ilha 1.
+// Só os enfeites: quem os mostra, esconde e põe no chão é o arquipélago (mapaDaArena.js).
+// Modelos segundo o MODELAGEM.md: anéis facetados, folhas, contorno preto e toon de 2 tons.
+import * as THREE from 'three';
+import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
+import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+
+// ===== Valores para ajustar testando =====
+const LUGAR_DA_CABANA = { x: -4.1, z: -4.6 }; // a noroeste: aparece no alto da tela, ao lado da passagem
+const LUGAR_DA_PLACA = { x: 1.6, z: -7.4 }; // na entrada da passagem (norte)
+const RAIO_DA_CABANA = 1.3; // metros (a parede)
+const ALTURA_DA_PAREDE = 1.35;
+const ALTURA_DO_TELHADO = 1.55;
+// Cores
+const COR_DA_PAREDE = 0xc9a066; // bambu
+const COR_DA_PALHA = 0xe6c46a;
+const COR_DA_PORTA = 0x4a2a14;
+const COR_DA_MADEIRA = 0xa8743e;
+const COR_DA_SETA = 0xfff4d6;
+// =========================================
+
+// Parede: um tambor de 8 lados, mais estreito em cima
+const criarParedeDaCabana = () => criarPecaPorAneis([
+  { y: 0, pontos: anelRedondo(8, RAIO_DA_CABANA, RAIO_DA_CABANA, true, false) },
+  { y: ALTURA_DA_PAREDE, pontos: anelRedondo(8, RAIO_DA_CABANA * 0.94, RAIO_DA_CABANA * 0.94, true, false) },
+], { fecharEmbaixo: false });
+
+// Telhado de palha: cone de 8 lados que sai para fora da parede, com a ponta um pouco torta
+const criarTelhadoDaCabana = () => criarPecaPorAneis([
+  { y: 0, pontos: anelRedondo(8, RAIO_DA_CABANA * 1.45, RAIO_DA_CABANA * 1.45, true, false).map(([x, z], i) => [x, z * (i % 2 ? 1 : 1.04)]) },
+  { y: 0.12, pontos: anelRedondo(8, RAIO_DA_CABANA * 1.38, RAIO_DA_CABANA * 1.38, true, false) },
+  { y: ALTURA_DO_TELHADO * 0.6, pontos: anelRedondo(8, RAIO_DA_CABANA * 0.6, RAIO_DA_CABANA * 0.6, true, false).map(([x, z]) => [x + 0.04, z]) },
+  { y: ALTURA_DO_TELHADO, pontos: [[0.1, 0]] },
+]);
+
+// Poste e tábua da placa
+const criarPosteDaPlaca = () => criarPecaPorAneis([
+  { y: 0, pontos: anelRedondo(6, 0.08, 0.08, true, false) },
+  { y: 1.5, pontos: anelRedondo(6, 0.07, 0.07, true, false) },
+]);
+const criarTabuaDaPlaca = () => criarPecaPorAneis([
+  { y: -0.25, pontos: [[-0.55, -0.05], [0.55, -0.05], [0.55, 0.05], [-0.55, 0.05]] },
+  { y: 0.25, pontos: [[-0.55, -0.05], [0.55, -0.05], [0.55, 0.05], [-0.55, 0.05]] },
+]);
+
+// Devolve { grupo, solidosLocais } (em volta do meio da ilha, como os da ilha)
+export function criarEnfeitesDoHub(opcoes) {
+  const grupo = new THREE.Group();
+  grupo.name = 'enfeitesDoHub';
+
+  const cabana = new THREE.Group();
+  cabana.position.set(LUGAR_DA_CABANA.x, 0, LUGAR_DA_CABANA.z);
+  // A porta olha para o meio da ilha (para o norte)
+  cabana.rotation.y = Math.atan2(-LUGAR_DA_CABANA.x, -LUGAR_DA_CABANA.z);
+  adicionarPecaComContorno(cabana, 'paredeDaCabana', criarParedeDaCabana, obterMaterial(COR_DA_PAREDE, opcoes), opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(cabana, 'telhadoDaCabana', criarTelhadoDaCabana, obterMaterial(COR_DA_PALHA, opcoes), opcoes, CONTORNO_DO_CORPO, 0, ALTURA_DA_PAREDE - 0.1, 0);
+  // Porta: uma folha escura arredondada em cima, na face da frente (+z do grupo)
+  const porta = new THREE.Group();
+  porta.position.set(0, 0, RAIO_DA_CABANA * 0.93 + 0.02);
+  adicionarFolhaComContorno(porta, 'portaDaCabana', [
+    [-0.32, 0, 0], [0.32, 0, 0], [0.32, 0.8, 0], [0.2, 1.0, 0], [0, 1.06, 0], [-0.2, 1.0, 0], [-0.32, 0.8, 0],
+  ], obterMaterial(COR_DA_PORTA, opcoes), opcoes, 1.12);
+  cabana.add(porta);
+  grupo.add(cabana);
+
+  const placa = new THREE.Group();
+  placa.position.set(LUGAR_DA_PLACA.x, 0, LUGAR_DA_PLACA.z);
+  // A tábua fica virada para o sul (para quem vem do meio) e a seta aponta para o norte
+  const materialDaMadeira = obterMaterial(COR_DA_MADEIRA, opcoes);
+  adicionarPecaComContorno(placa, 'posteDaPlaca', criarPosteDaPlaca, materialDaMadeira, opcoes, CONTORNO_DO_CORPO);
+  adicionarPecaComContorno(placa, 'tabuaDaPlaca', criarTabuaDaPlaca, materialDaMadeira, opcoes, CONTORNO_DO_CORPO, 0, 1.25, 0);
+  const seta = new THREE.Group();
+  seta.position.set(0, 1.25, 0.065);
+  adicionarFolhaComContorno(seta, 'setaDaPlaca', [
+    [-0.4, -0.06, 0], [0.12, -0.06, 0], [0.12, -0.17, 0], [0.42, 0, 0], [0.12, 0.17, 0], [0.12, 0.06, 0], [-0.4, 0.06, 0],
+  ], obterMaterial(COR_DA_SETA, opcoes), opcoes, 1.15);
+  seta.rotation.z = Math.PI / 2; // aponta para cima na tábua = "siga em frente"
+  placa.add(seta);
+  grupo.add(placa);
+
+  const solidosLocais = [
+    // A cabana: bloqueia e dá para escalar até a ponta do telhado
+    { x: LUGAR_DA_CABANA.x, z: LUGAR_DA_CABANA.z, raio: RAIO_DA_CABANA, altura: ALTURA_DA_PAREDE + ALTURA_DO_TELHADO * 0.7, raioDoTopo: 0.45, ehCoqueiro: false },
+  ];
+  return { grupo, solidosLocais };
+}

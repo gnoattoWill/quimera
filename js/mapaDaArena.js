@@ -7,6 +7,8 @@
 // Só existem 2 modelos de ilha, que trocam de papel: a "atual" (onde se luta) e a "próxima".
 // Quem decide onde se pode andar é terreno.js: o objeto "arena" muda de formas conforme a fase.
 // Sempre de dia (o ciclo de dia e noite saiu na 1.0.7: o visual ficou só claro e alegre).
+// Versão 1.0.23 (pedido do dono): a partida começa no HUB (a casa do macaquinho, "ilha 0"), já
+// ligado à ilha 1 pela passagem; as ondas só começam quando ele chega lá (telaDeMissao.js).
 // Versão 1.0.21 (pedido do dono): da ilha 4 em diante as ilhas são VULCÂNICAS (só visual). Cada um
 // dos 2 lugares de ilha tem os dois modelos (tropical e vulcânico) e "veste" um deles quando sobe.
 // Na passagem para a primeira vulcânica, o céu, a neblina, as luzes, as nuvens e o mar mudam aos
@@ -21,6 +23,7 @@ import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha } from './aguaDaIlha.js';
 import { criarVulcaoDoFundo } from './vulcao.js';
+import { criarEnfeitesDoHub } from './hub.js';
 import {
   criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
   RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
@@ -113,8 +116,11 @@ export function criarArena() {
     const tropical = criarVisual(bioma.paleta, false);
     const vulcanica = criarVisual(BIOMA_VULCANICO.paleta, true);
     vulcanica.grupo.visible = false;
-    return { tropical, vulcanica, grupo: tropical.grupo, objetos: tropical.objetos, ehVulcanica: false, x: 0, z: 0, altura: 0 };
+    return { tropical, vulcanica, grupo: tropical.grupo, objetos: tropical.objetos, ehVulcanica: false, ehHub: false, x: 0, z: 0, altura: 0 };
   });
+  // Enfeites do hub (versão 1.0.23): presos no modelo tropical do 1º lugar, só aparecem no hub
+  const enfeitesDoHub = criarEnfeitesDoHub(OPCOES_DOS_MAPAS);
+  ilhas[0].tropical.grupo.add(enfeitesDoHub.grupo);
   const passagem = {
     grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM),
     ax: 0, az: 0, bx: 0, bz: 0, altura: ALTURA_DO_FUNDO,
@@ -132,7 +138,7 @@ export function criarArena() {
 
   // Estado do arquipélago
   let indiceDaAtual = 0; // qual dos 2 modelos é a ilha onde se luta
-  let numeroDaIlhaAtual = 1; // 1, 2, 3... (a 4 e as seguintes são vulcânicas)
+  let numeroDaIlhaAtual = 0; // 0 = hub; 1, 2, 3... (a 4 e as seguintes são vulcânicas)
   let fase = 'parada'; // 'parada' | 'subindo' | 'ligadas' (esperando o jogador) | 'afundando'
   let tempoDaFase = 0;
   const avisos = { aoLigar: null, aoChegarNaNova: null }; // a tela de missão escuta
@@ -157,6 +163,8 @@ export function criarArena() {
     guardado.grupo.visible = false;
     for (const objeto of guardado.objetos) objeto.podeSerAcertado = false;
     ilha.ehVulcanica = ehVulcanica;
+    ilha.ehHub = false; // quem vira hub é só o 1º lugar no recomeço
+    if (ilha === ilhas[0]) enfeitesDoHub.grupo.visible = false;
     ilha.grupo = vestido.grupo;
     ilha.objetos = vestido.objetos;
   }
@@ -182,6 +190,27 @@ export function criarArena() {
     return Math.min(1, Math.max(0, avanco));
   }
 
+  // Põe a próxima ilha e a passagem no fundo do mar, na direção "desvio" (radianos a partir do
+  // norte), já vestidas (tropical ou vulcânica) e com pedras e coqueiros inteiros
+  function prepararProximaIlha(desvio) {
+    const atual = ilhaAtual();
+    const direcaoX = Math.sin(desvio);
+    const direcaoZ = -Math.cos(desvio); // norte = -z
+    // A próxima ilha: vulcânica da 4 em diante (versão 1.0.21); a passagem é escura entre duas delas
+    const proximaEhVulcanica = numeroDaIlhaAtual + 1 >= PRIMEIRA_ILHA_VULCANICA;
+    vestirIlha(ilhaOutra(), proximaEhVulcanica);
+    malhaDaPassagem.material = proximaEhVulcanica && atual.ehVulcanica ? materialDaPassagemVulcanica : materialDaPassagemTropical;
+    posicionarIlha(ilhaOutra(), atual.x + direcaoX * DISTANCIA_ENTRE_ILHAS, atual.z + direcaoZ * DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
+    restaurarObjetosDaIlha(ilhaOutra());
+    passagem.ax = atual.x + direcaoX * ENTRADA_DA_PASSAGEM;
+    passagem.az = atual.z + direcaoZ * ENTRADA_DA_PASSAGEM;
+    passagem.bx = passagem.ax + direcaoX * COMPRIMENTO_DA_PASSAGEM;
+    passagem.bz = passagem.az + direcaoZ * COMPRIMENTO_DA_PASSAGEM;
+    passagem.grupo.position.set(passagem.ax, ALTURA_DO_FUNDO, passagem.az);
+    passagem.grupo.rotation.y = Math.atan2(-direcaoX, -direcaoZ); // o modelo sai para o -z dele
+    mudarAlturaDaPassagem(ALTURA_DO_FUNDO);
+  }
+
   // A ilha vai ser usada de novo: pedras e coqueiros voltam inteiros
   function restaurarObjetosDaIlha(ilha) {
     for (const objeto of ilha.objetos) objetosDestrutiveis.restaurar(objeto);
@@ -203,9 +232,13 @@ export function criarArena() {
 
   // Sólidos de uma ilha no mundo (pedras e coqueiros em volta do meio dela; os quebrados não contam).
   // "origem" é o sólido local (para achar qual sumiu quando um objeto quebra).
-  const solidosDaIlha = (ilha) => ilha.objetos
-    .filter((objeto) => !objeto.estaQuebrado)
-    .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal }));
+  const solidosDaIlha = (ilha) => [
+    ...ilha.objetos
+      .filter((objeto) => !objeto.estaQuebrado)
+      .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal })),
+    // A cabana do hub (não quebra)
+    ...(ilha.ehHub ? enfeitesDoHub.solidosLocais.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
+  ];
   const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA });
 
   // Muda as formas onde se anda: só a ilha atual, ou as duas ligadas pela passagem
@@ -273,38 +306,27 @@ export function criarArena() {
       bolhas.soltarTodas();
       nuvens.reiniciar();
       indiceDaAtual = 0;
-      numeroDaIlhaAtual = 1;
-      fase = 'parada';
+      numeroDaIlhaAtual = 0;
       for (const ilha of ilhas) vestirIlha(ilha, false);
       misturarCeuVulcanico(0); // o céu volta a ser tropical
-      malhaDaPassagem.material = materialDaPassagemTropical;
+      // O hub (versão 1.0.23): o 1º lugar com a cabana e a placa; a ilha 1 e a passagem já estão
+      // em cima, reto para o norte, esperando o jogador
+      ilhas[0].ehHub = true;
+      enfeitesDoHub.grupo.visible = true;
       posicionarIlha(ilhas[0], 0, 0, 0);
-      posicionarIlha(ilhas[1], 0, -DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
-      for (const ilha of ilhas) restaurarObjetosDaIlha(ilha);
-      passagem.ax = passagem.az = passagem.bx = passagem.bz = 0;
-      mudarAlturaDaPassagem(ALTURA_DO_FUNDO);
-      definirChao([ilhas[0]], false);
+      restaurarObjetosDaIlha(ilhas[0]);
+      prepararProximaIlha(0);
+      mudarAlturaDaIlha(ilhaOutra(), 0);
+      mudarAlturaDaPassagem(0);
+      fase = 'ligadas';
+      tempoDaFase = 0;
+      definirChao([ilhaAtual(), ilhaOutra()], true);
     },
+    estaNoHub: () => ilhaAtual().ehHub,
     // As 3 ondas acabaram: a próxima ilha e a passagem começam a subir do mar
     fazerProximaIlhaSubir() {
       if (fase !== 'parada') return;
-      const atual = ilhaAtual();
-      const desvio = (Math.random() * 2 - 1) * DESVIO_MAXIMO_DO_NORTE;
-      const direcaoX = Math.sin(desvio);
-      const direcaoZ = -Math.cos(desvio); // norte = -z
-      // A próxima ilha: vulcânica da 4 em diante (versão 1.0.21); a passagem é escura entre duas delas
-      const proximaEhVulcanica = numeroDaIlhaAtual + 1 >= PRIMEIRA_ILHA_VULCANICA;
-      vestirIlha(ilhaOutra(), proximaEhVulcanica);
-      malhaDaPassagem.material = proximaEhVulcanica && atual.ehVulcanica ? materialDaPassagemVulcanica : materialDaPassagemTropical;
-      posicionarIlha(ilhaOutra(), atual.x + direcaoX * DISTANCIA_ENTRE_ILHAS, atual.z + direcaoZ * DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
-      restaurarObjetosDaIlha(ilhaOutra());
-      passagem.ax = atual.x + direcaoX * ENTRADA_DA_PASSAGEM;
-      passagem.az = atual.z + direcaoZ * ENTRADA_DA_PASSAGEM;
-      passagem.bx = passagem.ax + direcaoX * COMPRIMENTO_DA_PASSAGEM;
-      passagem.bz = passagem.az + direcaoZ * COMPRIMENTO_DA_PASSAGEM;
-      passagem.grupo.position.set(passagem.ax, ALTURA_DO_FUNDO, passagem.az);
-      passagem.grupo.rotation.y = Math.atan2(-direcaoX, -direcaoZ); // o modelo sai para o -z dele
-      mudarAlturaDaPassagem(ALTURA_DO_FUNDO);
+      prepararProximaIlha((Math.random() * 2 - 1) * DESVIO_MAXIMO_DO_NORTE);
       fase = 'subindo';
       tempoDaFase = 0;
     },

@@ -219,7 +219,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   let missao = ARCADES[0]; // missão atual (ver missoes.js)
   // Arquipélago (versão 1.0.7): número da ilha (1, 2, 3...) e a onda dela (-1 antes da primeira;
   // igual a ONDAS_POR_ILHA = ilha vencida)
-  let numeroDaIlha = 1;
+  let numeroDaIlha = 0; // 0 = o hub (versão 1.0.23); 1, 2, 3... as ilhas de luta
   let indiceDaOnda = -1;
   let tempoAteAProximaOnda = -1; // > 0: contando para a próxima onda
   let tempoParaAIlhaSubir = -1; // > 0: ilha vencida, contando para a próxima subir do mar
@@ -486,6 +486,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   // Texto do objetivo: "Ilha 1 · Onda 2/3: 1/4"; vencida, "Ilha 1 · Siga a passagem!"
   function escreverObjetivo() {
+    if (numeroDaIlha === 0) return 'Casa · Siga a passagem até a ilha 1!'; // o hub (versão 1.0.23)
     const ilha = 'Ilha ' + numeroDaIlha + ' · ';
     if (indiceDaOnda < 0) return ilha + 'Prepare-se!';
     if (indiceDaOnda < ONDAS_POR_ILHA) return ilha + 'Onda ' + (indiceDaOnda + 1) + '/' + ONDAS_POR_ILHA + ': ' + mortosNaOnda + '/' + totalDaOnda;
@@ -551,18 +552,19 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     tempoDoAvisoDeVitoria = TEMPO_DO_AVISO_DE_VITORIA;
   }
 
-  // Começo da fase: ilha 1, nenhuma onda ainda; a primeira vem logo depois do toque na tela de início
+  // Começo da fase: no hub (versão 1.0.23, pedido do dono: "pra começar o jogo só tem que passar
+  // pela passagem"), sem ondas; a primeira vem quando ele chega na ilha 1 (aoChegarNaNova)
   function prepararArcade() {
     mobParaApresentar = null;
     totemJaFoiApresentado = false;
     tempoParaACenaDaIlha = -1;
-    numeroDaIlha = 1;
+    numeroDaIlha = 0;
     indiceDaOnda = -1;
     tempoParaAIlhaSubir = -1;
     totalDaOnda = 0;
     mortosNaOnda = 0;
     mobsDaOnda.clear();
-    tempoAteAProximaOnda = missao.tipo === 'arcade' ? TEMPO_ANTES_DA_PRIMEIRA_ONDA : -1;
+    tempoAteAProximaOnda = -1;
   }
 
   // Próxima onda: os mobs aparecem em volta do jogador, já correndo (ou voando) atrás dele.
@@ -1073,8 +1075,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     atualizarParticulas(segundosDoQuadro);
   }
 
-  // Toque na tela de início: a câmera se afasta devagar até o enquadramento da fase e a
-  // contagem da primeira onda já começa (prepararArcade deixou o tempo pronto)
+  // Toque na tela de início: a câmera se afasta devagar até o enquadramento da fase. Desde a
+  // versão 1.0.23 ele está no hub: anda pela passagem até a ilha 1, onde começa a 1ª onda.
   function comecarFase() {
     estaNaTelaDeInicio = false;
     pararDeDancar(jogador);
