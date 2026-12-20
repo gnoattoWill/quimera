@@ -186,6 +186,19 @@ export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, ra
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Beijo na ilha final (versão 1.0.26): a câmera de lado para o casal, na altura do peito, um
+// pouco acima, olhando o meio dos dois. giro: de onde ela olha, em radianos a partir de +z.
+const DISTANCIA_NO_BEIJO = 3.1;
+const ALTURA_NO_BEIJO = 1.75;
+const ALTURA_DO_ALVO_NO_BEIJO = 0.85;
+export function enquadrarCasal(camera, centro, giro, segundosDesdeUltimoQuadro) {
+  posicaoDesejada.set(centro.x + Math.sin(giro) * DISTANCIA_NO_BEIJO, centro.y + ALTURA_NO_BEIJO, centro.z + Math.cos(giro) * DISTANCIA_NO_BEIJO);
+  alvoDesejado.set(centro.x, centro.y + ALTURA_DO_ALVO_NO_BEIJO, centro.z);
+  centroDaCurvaturaDesejado.set(centro.x, centro.z);
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+export const DISTANCIA_DA_CAMERA_NO_BEIJO = DISTANCIA_NO_BEIJO;
+
 // Leva a câmera uma fração do caminho até o enquadramento pedido
 function moverCamera(camera, segundosDesdeUltimoQuadro) {
   if (precisaPularDireto) {

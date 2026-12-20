@@ -352,7 +352,8 @@ const criarPedacoDoRabo = (indice) => criarMembro(
 // ======================================================================
 
 // Apaga o que houver no grupo e monta o macaquinho nele, com os pés em y = 0.
-// opcoes: { usarCurvatura, materialUnico (silhueta), expressao }.
+// opcoes: { usarCurvatura, materialUnico (silhueta), expressao }; para a macaquinha (versão
+// 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa na cabeça).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto.
 export function montarPersonagem(grupo, opcoes = {}) {
   return montarComMaisLados(() => montarPersonagemNoGrupo(grupo, opcoes)); // dobro de lados (versão 1.0.9)
@@ -360,8 +361,8 @@ export function montarPersonagem(grupo, opcoes = {}) {
 
 function montarPersonagemNoGrupo(grupo, opcoes) {
   esvaziarGrupo(grupo);
-  const materialDoPelo = obterMaterial(COR_DO_PELO, opcoes);
-  const materialDaCara = obterMaterial(COR_DA_CARA, opcoes);
+  const materialDoPelo = obterMaterial(opcoes.corDoPelo ?? COR_DO_PELO, opcoes);
+  const materialDaCara = obterMaterial(opcoes.corDaCara ?? COR_DA_CARA, opcoes);
 
   // Quadril: raiz do esqueleto. Pernas, tronco e rabo saem dele.
   const quadril = criarJunta(0, ALTURA_DO_QUADRIL, 0);
@@ -567,8 +568,8 @@ function calcularPontoNaCabeca(altura, angulo, folga, alvo) {
 // Monta a cabeça (pelo, máscara, focinho, rosto, orelhas e topete) centrada na origem do grupo
 function montarCabeca(grupo, opcoes = {}) {
   esvaziarGrupo(grupo);
-  const materialDoPelo = obterMaterial(COR_DO_PELO, opcoes);
-  const materialDaCara = obterMaterial(COR_DA_CARA, opcoes);
+  const materialDoPelo = obterMaterial(opcoes.corDoPelo ?? COR_DO_PELO, opcoes);
+  const materialDaCara = obterMaterial(opcoes.corDaCara ?? COR_DA_CARA, opcoes);
 
   // Tudo da cabeça fica neste grupo, que estica junto com a escalaX do formato
   const formaDaCabeca = new THREE.Group();
@@ -590,6 +591,7 @@ function montarCabeca(grupo, opcoes = {}) {
 
   adicionarOrelhas(formaDaCabeca, materialDoPelo, materialDaCara, opcoes);
   adicionarTopete(formaDaCabeca, materialDoPelo, opcoes);
+  if (opcoes.comLaco) adicionarLaco(formaDaCabeca, opcoes);
 
   // Silhueta (tanque vazio): sem rosto desenhado
   grupo.userData.rosto = null;
@@ -755,6 +757,36 @@ function adicionarTopete(grupo, materialDoPelo, opcoes) {
     adicionarFolhaComContorno(ponta, 'pontaDoTopete', PONTOS_DA_PONTA_DO_TOPETE, materialDoPelo, opcoes);
     grupo.add(ponta);
   }
+}
+
+// Laço rosa da macaquinha (versão 1.0.26): duas abas de 6 lados e o nó, no alto da cabeça, de lado
+const COR_DO_LACO = 0xff5fa2;
+const criarAbaDoLaco = () => criarPecaPorAneis([
+  { y: 0, pontos: [[0, 0]] },
+  { y: 0.05, pontos: anelRedondo(6, 0.05, 0.022) },
+  { y: 0.12, pontos: anelRedondo(6, 0.07, 0.026) },
+  { y: 0.15, pontos: [[0, 0]] },
+]);
+const criarNoDoLaco = () => criarPecaPorAneis([
+  { y: -0.03, pontos: [[0, 0]] },
+  { y: -0.015, pontos: anelRedondo(6, 0.035, 0.03) },
+  { y: 0.015, pontos: anelRedondo(6, 0.035, 0.03) },
+  { y: 0.03, pontos: [[0, 0]] },
+]);
+function adicionarLaco(grupo, opcoes) {
+  const topo = FORMATO_DA_CABECA.perfil[FORMATO_DA_CABECA.perfil.length - 1][1];
+  const material = obterMaterial(COR_DO_LACO, opcoes);
+  const laco = new THREE.Group();
+  laco.position.set(0.13, topo - 0.03, 0.02);
+  laco.rotation.z = -0.5; // tombado para o lado
+  for (const lado of [-1, 1]) {
+    const aba = new THREE.Group();
+    aba.rotation.z = lado * -Math.PI / 2; // deitada, saindo para o lado
+    adicionarPecaComContorno(aba, 'abaDoLaco', criarAbaDoLaco, material, opcoes, CONTORNO_DOS_DETALHES);
+    laco.add(aba);
+  }
+  adicionarPecaComContorno(laco, 'noDoLaco', criarNoDoLaco, material, opcoes, CONTORNO_DOS_DETALHES);
+  grupo.add(laco);
 }
 
 // Remove as peças antigas. Geometrias e materiais ficam guardados para reaproveitar.
