@@ -1103,3 +1103,38 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
   opacity: 0;
   transition: opacity 0.5s ease-in;
 }
+
+/* Barra de vida do macaquinho (versão 1.0.22, pedido do dono): moldura de madeira embaixo, no
+   meio; o vermelho encolhe dos dois lados para o meio até sumir. O rastro claro atrás dele
+   encolhe um pouco depois, para mostrar quanto o golpe tirou. */
+#barraDeVida {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 52px);
+  width: min(62vw, 280px);
+  height: 16px;
+  transform: translateX(-50%);
+  background: #2a160c;
+  border: 3px solid var(--corDoContornoDaMadeira, #140a04);
+  border-radius: 8px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  pointer-events: none;
+}
+#rastroDaVida,
+#preenchimentoDaVida {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
+}
+#rastroDaVida {
+  background: #ffe9a8;
+  transition: transform 0.5s ease-in 0.45s;
+}
+#preenchimentoDaVida {
+  background: linear-gradient(#ff7a5c, #d8321e 55%, #a81e10);
+  transition: transform 0.15s ease-out;
+}
+#barraDeVida.curando #rastroDaVida { transition: transform 0.15s ease-out; }
+#barraDeVida.curando #preenchimentoDaVida { transition: transform 0.6s ease-out; }
+#barraDeVida.vazia { opacity: 0.5; }

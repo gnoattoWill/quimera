@@ -422,7 +422,7 @@ function explodirMobPego(combate, jogador) {
   combate.preparoDoArremesso = null;
   combate.golpe = null;
   combate.temToqueGuardado = false;
-  imobilizarJogador(combate); // versão 1.0.15: imobilizado 3 s (era tonto 2 s); um golpe agora perde
+  imobilizarJogador(combate); // versão 1.0.15: imobilizado 3 s (era tonto 2 s); desde a 1.0.22 os golpes só tiram vida da barra
   mob.explodir();
 }
 
