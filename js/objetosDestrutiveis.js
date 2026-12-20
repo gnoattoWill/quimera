@@ -61,6 +61,8 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
         golpesLevados: 0,
         tremor: 0,
         anguloOriginal: solidoLocal.modelo.rotation.y,
+        // Cor dos pedaços (versão 1.0.21: a pedra escura da ilha vulcânica solta pedaços escuros)
+        materiaisDosPedacos: solidoLocal.coresDosPedacos ? solidoLocal.coresDosPedacos.map((cor) => obterMaterial(cor, opcoes)) : null,
         receberGolpe(dano, frenteX = 0, frenteZ = 0) {
           golpearObjeto(objeto, frenteX, frenteZ);
         },
@@ -132,7 +134,7 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
   // Os pedaços saem do corpo do objeto, mais para o lado do golpe
   function soltarPedacos(objeto, frenteX, frenteZ) {
     const chao = objeto.modelo.parent ? objeto.modelo.parent.position.y : 0;
-    const listaDeMateriais = objeto.ehCoqueiro ? materiais.coqueiro : materiais.pedra;
+    const listaDeMateriais = objeto.materiaisDosPedacos || (objeto.ehCoqueiro ? materiais.coqueiro : materiais.pedra);
     const tamanhoBase = objeto.ehCoqueiro ? TAMANHO_DO_PEDACO_DE_COQUEIRO : TAMANHO_DO_PEDACO_DE_PEDRA * Math.min(1.4, objeto.raio);
     for (let i = 0; i < PEDACOS_POR_OBJETO; i++) {
       const pedaco = pedacos[proximoPedaco];

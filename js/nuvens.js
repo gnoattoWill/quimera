@@ -123,6 +123,10 @@ export function criarNuvens(nomeDoCeu) {
 
   return {
     malhas: nuvens.map((nuvem) => nuvem.malha),
+    // Versão 1.0.21: as nuvens viram nuvens de cinza aos poucos (fracao 0 = cor de dia do bioma)
+    misturarCor(outraCor, fracao) {
+      for (const nuvem of nuvens) nuvem.malha.material.color.copy(corDeDia).lerp(outraCor, fracao);
+    },
     // Começo da missão: nuvens espalhadas pelo caminho, para o céu não começar vazio
     reiniciar() {
       nuvens.forEach((nuvem, indice) => {

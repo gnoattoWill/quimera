@@ -7,14 +7,20 @@
 // Só existem 2 modelos de ilha, que trocam de papel: a "atual" (onde se luta) e a "próxima".
 // Quem decide onde se pode andar é terreno.js: o objeto "arena" muda de formas conforme a fase.
 // Sempre de dia (o ciclo de dia e noite saiu na 1.0.7: o visual ficou só claro e alegre).
+// Versão 1.0.21 (pedido do dono): da ilha 4 em diante as ilhas são VULCÂNICAS (só visual). Cada um
+// dos 2 lugares de ilha tem os dois modelos (tropical e vulcânico) e "veste" um deles quando sobe.
+// Na passagem para a primeira vulcânica, o céu, a neblina, as luzes, as nuvens e o mar mudam aos
+// poucos (conforme o jogador anda nela) e um vulcão sobe no fundo; depois tudo fica assim.
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import { criarBolhas } from './bolhas.js';
-import { obterBioma } from './biomas.js';
+import * as THREE from 'three';
+import { obterBioma, BIOMA_VULCANICO } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha } from './aguaDaIlha.js';
+import { criarVulcaoDoFundo } from './vulcao.js';
 import {
   criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
   RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
@@ -44,6 +50,7 @@ const TIPOS_DOS_MOBS_DA_ARENA = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'p
 // Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
+const PRIMEIRA_ILHA_VULCANICA = 4; // versão 1.0.21 (decisão do dono: "todas vulcânicas" daí em diante)
 // ========================================
 
 const COMPRIMENTO_DA_PASSAGEM = DISTANCIA_ENTRE_ILHAS - ENTRADA_DA_PASSAGEM * 2;
@@ -74,22 +81,50 @@ export function criarArena() {
   const agua = criarAguaDaIlha();
   cena.add(agua.malha);
 
-  // As 2 ilhas (cada uma com sua disposição de pedras e coqueiros) e a passagem
+  // Vulcão do fundo e as cores de antes e depois da mudança do céu (versão 1.0.21)
+  const vulcao = criarVulcaoDoFundo();
+  cena.add(vulcao.grupo);
+  const luzAmbiente = cena.children.find((objeto) => objeto.isAmbientLight);
+  const sol = cena.children.find((objeto) => objeto.isDirectionalLight);
+  const coresTropicais = {
+    alto: cena.background.clone(), neblina: cena.fog.color.clone(),
+    luzAmbiente: luzAmbiente.color.clone(), sol: sol.color.clone(),
+  };
+  const coresVulcanicas = {
+    alto: new THREE.Color(BIOMA_VULCANICO.ceuAlto), neblina: new THREE.Color(BIOMA_VULCANICO.corDaNeblina),
+    luzAmbiente: new THREE.Color(BIOMA_VULCANICO.corDaLuzAmbiente), sol: new THREE.Color(BIOMA_VULCANICO.corDoSol),
+    nuvens: new THREE.Color(BIOMA_VULCANICO.corDasNuvens),
+  };
+  const marVulcanico = Object.fromEntries(Object.entries(BIOMA_VULCANICO.coresDoMar).map(([nome, cor]) => [nome, new THREE.Color(cor)]));
+  let misturaVulcanica = 0; // 0 = céu tropical; 1 = céu vulcânico (não volta, só no recomeço)
+
+  // Pedras e coqueiros quebram com 3 golpes (versão 1.0.18) e só voltam na próxima ilha
+  const objetosDestrutiveis = criarObjetosDestrutiveis(cena, bioma.paleta, OPCOES_DOS_MAPAS);
+  const bolhas = criarBolhas(cena, OPCOES_DOS_MAPAS); // do cavalo-marinho (versão 1.0.20)
+  // Os 2 lugares de ilha. Cada um tem os 2 modelos (tropical e vulcânico, com a mesma disposição
+  // de pedras); "vestirIlha" mostra um e esconde o outro. grupo, objetos: os do modelo vestido.
   const ilhas = [0, 1].map((indice) => {
-    const modelo = criarModeloDaIlha(bioma.paleta, OPCOES_DOS_MAPAS, indice);
-    cena.add(modelo.grupo);
-    return { ...modelo, x: 0, z: 0, altura: 0 };
+    const criarVisual = (paleta, ehVulcanica) => {
+      const modelo = criarModeloDaIlha(paleta, OPCOES_DOS_MAPAS, indice, ehVulcanica);
+      cena.add(modelo.grupo);
+      modelo.objetos = modelo.solidosLocais.map((solido) => objetosDestrutiveis.criarObjeto(solido));
+      return modelo;
+    };
+    const tropical = criarVisual(bioma.paleta, false);
+    const vulcanica = criarVisual(BIOMA_VULCANICO.paleta, true);
+    vulcanica.grupo.visible = false;
+    return { tropical, vulcanica, grupo: tropical.grupo, objetos: tropical.objetos, ehVulcanica: false, x: 0, z: 0, altura: 0 };
   });
   const passagem = {
     grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM),
     ax: 0, az: 0, bx: 0, bz: 0, altura: ALTURA_DO_FUNDO,
   };
   cena.add(passagem.grupo);
-  const malhasQueEscondem = ilhas.flatMap((ilha) => ilha.malhasQueEscondem);
-  // Pedras e coqueiros quebram com 3 golpes (versão 1.0.18) e só voltam na próxima ilha
-  const objetosDestrutiveis = criarObjetosDestrutiveis(cena, bioma.paleta, OPCOES_DOS_MAPAS);
-  const bolhas = criarBolhas(cena, OPCOES_DOS_MAPAS); // do cavalo-marinho (versão 1.0.20)
-  for (const ilha of ilhas) ilha.objetos = ilha.solidosLocais.map((solido) => objetosDestrutiveis.criarObjeto(solido));
+  // A passagem entre duas vulcânicas é de cascalho escuro (troca só o material)
+  const malhaDaPassagem = passagem.grupo.children[0];
+  const materialDaPassagemTropical = malhaDaPassagem.material;
+  const materialDaPassagemVulcanica = criarModeloDaPassagem(BIOMA_VULCANICO.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM).children[0].material;
+  const malhasQueEscondem = ilhas.flatMap((ilha) => [...ilha.tropical.malhasQueEscondem, ...ilha.vulcanica.malhasQueEscondem]);
 
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
   const arena = { ilhas: [], faixas: [], solidos: [] };
@@ -97,6 +132,7 @@ export function criarArena() {
 
   // Estado do arquipélago
   let indiceDaAtual = 0; // qual dos 2 modelos é a ilha onde se luta
+  let numeroDaIlhaAtual = 1; // 1, 2, 3... (a 4 e as seguintes são vulcânicas)
   let fase = 'parada'; // 'parada' | 'subindo' | 'ligadas' (esperando o jogador) | 'afundando'
   let tempoDaFase = 0;
   const avisos = { aoLigar: null, aoChegarNaNova: null }; // a tela de missão escuta
@@ -114,6 +150,38 @@ export function criarArena() {
     }
     mudarAlturaDaIlha(ilha, altura);
   }
+  // Mostra o modelo tropical ou o vulcânico no lugar da ilha (só com ela escondida no fundo)
+  function vestirIlha(ilha, ehVulcanica) {
+    const vestido = ehVulcanica ? ilha.vulcanica : ilha.tropical;
+    const guardado = ehVulcanica ? ilha.tropical : ilha.vulcanica;
+    guardado.grupo.visible = false;
+    for (const objeto of guardado.objetos) objeto.podeSerAcertado = false;
+    ilha.ehVulcanica = ehVulcanica;
+    ilha.grupo = vestido.grupo;
+    ilha.objetos = vestido.objetos;
+  }
+
+  // O céu, a neblina, as luzes, as nuvens, o mar e o vulcão do fundo: "mistura" de 0 (tropical)
+  // a 1 (vulcânico). As cores são copiadas em cima dos mesmos objetos (nada novo a cada quadro).
+  function misturarCeuVulcanico(mistura) {
+    misturaVulcanica = mistura;
+    cena.background.copy(coresTropicais.alto).lerp(coresVulcanicas.alto, mistura);
+    cena.fog.color.copy(coresTropicais.neblina).lerp(coresVulcanicas.neblina, mistura);
+    luzAmbiente.color.copy(coresTropicais.luzAmbiente).lerp(coresVulcanicas.luzAmbiente, mistura);
+    sol.color.copy(coresTropicais.sol).lerp(coresVulcanicas.sol, mistura);
+    nuvens.misturarCor(coresVulcanicas.nuvens, mistura);
+    agua.misturarCores(marVulcanico, mistura);
+  }
+
+  // Quanto o jogador já andou da passagem (0 no começo, 1 no fim)
+  function medirAvancoNaPassagem(posicao) {
+    const direcaoX = passagem.bx - passagem.ax;
+    const direcaoZ = passagem.bz - passagem.az;
+    const comprimento = Math.hypot(direcaoX, direcaoZ) || 1;
+    const avanco = ((posicao.x - passagem.ax) * direcaoX + (posicao.z - passagem.az) * direcaoZ) / (comprimento * comprimento);
+    return Math.min(1, Math.max(0, avanco));
+  }
+
   // A ilha vai ser usada de novo: pedras e coqueiros voltam inteiros
   function restaurarObjetosDaIlha(ilha) {
     for (const objeto of ilha.objetos) objetosDestrutiveis.restaurar(objeto);
@@ -147,7 +215,7 @@ export function criarArena() {
       ? [{ ax: passagem.ax, az: passagem.az, bx: passagem.bx, bz: passagem.bz, meiaLargura: MEIA_LARGURA_DA_PASSAGEM }]
       : [];
     arena.solidos = ilhasDoChao.flatMap(solidosDaIlha);
-    // Só dá para bater nos objetos das ilhas onde se anda
+    // Só dá para bater nos objetos das ilhas onde se anda (do modelo vestido)
     for (const ilha of ilhas) {
       const estaNoChao = ilhasDoChao.includes(ilha);
       for (const objeto of ilha.objetos) objeto.podeSerAcertado = estaNoChao && !objeto.estaQuebrado;
@@ -205,7 +273,11 @@ export function criarArena() {
       bolhas.soltarTodas();
       nuvens.reiniciar();
       indiceDaAtual = 0;
+      numeroDaIlhaAtual = 1;
       fase = 'parada';
+      for (const ilha of ilhas) vestirIlha(ilha, false);
+      misturarCeuVulcanico(0); // o céu volta a ser tropical
+      malhaDaPassagem.material = materialDaPassagemTropical;
       posicionarIlha(ilhas[0], 0, 0, 0);
       posicionarIlha(ilhas[1], 0, -DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
       for (const ilha of ilhas) restaurarObjetosDaIlha(ilha);
@@ -220,6 +292,10 @@ export function criarArena() {
       const desvio = (Math.random() * 2 - 1) * DESVIO_MAXIMO_DO_NORTE;
       const direcaoX = Math.sin(desvio);
       const direcaoZ = -Math.cos(desvio); // norte = -z
+      // A próxima ilha: vulcânica da 4 em diante (versão 1.0.21); a passagem é escura entre duas delas
+      const proximaEhVulcanica = numeroDaIlhaAtual + 1 >= PRIMEIRA_ILHA_VULCANICA;
+      vestirIlha(ilhaOutra(), proximaEhVulcanica);
+      malhaDaPassagem.material = proximaEhVulcanica && atual.ehVulcanica ? materialDaPassagemVulcanica : materialDaPassagemTropical;
       posicionarIlha(ilhaOutra(), atual.x + direcaoX * DISTANCIA_ENTRE_ILHAS, atual.z + direcaoZ * DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
       restaurarObjetosDaIlha(ilhaOutra());
       passagem.ax = atual.x + direcaoX * ENTRADA_DA_PASSAGEM;
@@ -232,9 +308,10 @@ export function criarArena() {
       fase = 'subindo';
       tempoDaFase = 0;
     },
-    // A cada quadro: nuvens, mar e as ilhas subindo ou afundando
-    atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
+    // A cada quadro: nuvens, mar, o vulcão do fundo e as ilhas subindo ou afundando
+    atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera) {
       nuvens.atualizar(segundosDoQuadro);
+      vulcao.atualizar(segundosDoQuadro, camera, misturaVulcanica);
       objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, posicaoDoJogador);
       tempoDaFase += segundosDoQuadro;
@@ -250,9 +327,16 @@ export function criarArena() {
         }
       } else if (fase === 'ligadas') {
         const nova = ilhaOutra();
+        // Indo para uma vulcânica: o céu muda aos poucos conforme anda na passagem (e não volta)
+        if (nova.ehVulcanica && misturaVulcanica < 1) {
+          const avanco = Math.min(1, medirAvancoNaPassagem(posicaoDoJogador) * 1.15);
+          if (avanco > misturaVulcanica) misturarCeuVulcanico(avanco);
+        }
         if (Math.hypot(posicaoDoJogador.x - nova.x, posicaoDoJogador.z - nova.z) < ENTROU_NA_ILHA_NOVA) {
           // Chegou: a ilha nova vira a atual; a antiga e a passagem afundam
           indiceDaAtual = 1 - indiceDaAtual;
+          numeroDaIlhaAtual += 1;
+          if (ilhaAtual().ehVulcanica && misturaVulcanica < 1) misturarCeuVulcanico(1); // chegou: o céu termina de mudar
           definirChao([ilhaAtual()], false);
           fase = 'afundando';
           tempoDaFase = 0;

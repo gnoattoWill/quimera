@@ -49,6 +49,8 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 - **Ilhas tropicais** (versão 1.0.7, `js/ilhas.js`): areia e praia giradas de um perfil (como num torno), grama em anéis com a borda ondulada e manchas de cor por vértice; **pedras** de 7 lados com o topo achatado; **coqueiro** com tronco de anéis de 6 lados entortando para o lado (gomos alternando a grossura), **7 folhas-polígono** compridas que caem na ponta e 3 cocos de 6 lados. Todas as peças com contorno preto e toon de 2 tons; as 2 ilhas usam as mesmas geometrias e materiais. A passagem de areia é uma faixa com a praia dos lados, dividida a cada 1,5 m para a curvatura do mundo dobrar.
 
+- **Ilha vulcânica** (versão 1.0.21; `js/ilhas.js`, `js/vulcao.js`): o mesmo "bolo" da ilha tropical com cores escuras (`BIOMA_VULCANICO.paleta`). **Rachaduras de lava** são fitas deitadas no chão (trechos de 0,6 m, afinando até a ponta; sorteio com semente, sempre iguais), em 2 camadas: borda larga vermelho-alaranjada e meio amarelo, as duas com brilho (emissive). **Colunas de basalto:** 3 prismas de 6 lados (raio 0,27 m; 2,6, 2,0 e 1,4 m) com o topo cortado meio torto, preto, contorno grosso. **Vulcão do fundo:** cone de 9 lados em 5 anéis (base torta, boca larga e cratera afundada), escala 11, sem a curvatura do mundo (é posto direto no horizonte), com um disco e dois filetes de lava com brilho e 8 bolas de fumaça (icosaedros cinza transparentes, sem contorno) reaproveitadas.
+
 ## 6. Cor, traço e textura: anime de traço grosso
 > Estilo de desenho animado ocidental-anime: **traços pretos grossos e dinâmicos**, cores chapadas e fortes, expressões exageradas. Só o estilo; nunca copie personagens.
 
