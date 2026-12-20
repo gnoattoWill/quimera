@@ -536,7 +536,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     const ilha = 'Ilha ' + numeroDaIlha + ' · ';
     if (indiceDaOnda < 0) return ilha + 'Prepare-se!';
     if (indiceDaOnda < ONDAS_POR_ILHA) return ilha + 'Onda ' + (indiceDaOnda + 1) + '/' + ONDAS_POR_ILHA + ': ' + mortosNaOnda + '/' + totalDaOnda;
-    return ilha + (mapa?.lerFase() === 'ligadas' ? 'Siga a passagem!' : 'Vencida!');
+    // Versão 1.0.25: ao lado sobe a ilhota de bananeiras (opcional, para recuperar a vida)
+    return ilha + (mapa?.lerFase() === 'ligadas' ? 'Siga a passagem! (Bananas na ilhota)' : 'Vencida!');
   }
 
   // ---------- Pontuação (versão 1.0.7, GDD 8.4) ----------

@@ -538,6 +538,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.23 Ilhota de bananeiras (versão 1.0.25, pedido do dono)
+- Ao **vencer cada ilha**, sobem do mar **duas**: a **próxima ilha** (pela passagem de sempre) e uma **ilhota** pequena (raio 4,5 m) ao lado, com uma **passagem curta** própria.
+- A ilhota tem **2 bananeiras** (3 bananas cada, cachos cheios toda vez que ela sobe). Serve só para **recuperar a vida** (GDD 9.0.22); **não conta** para seguir o mapa.
+- O jogador **escolhe**: vai direto para a próxima ilha ou desvia para a ilhota e volta. Quando ele chega na próxima ilha, a ilhota **afunda junto** com a ilha vencida.
+- Fica sempre do lado de fora da curva do caminho (longe da próxima ilha) e é sempre **tropical**, mesmo entre as vulcânicas. O hub não tem ilhota (já tem a bananeira de casa).
+- O objetivo mostra "Siga a passagem! (Bananas na ilhota)".
+
 ### 9.0.22 Bananeiras que curam (versão 1.0.24, pedido do dono)
 - **Bananeira**: planta de tronco fino com folhas largas e um **cacho de 3 bananas** embaixo da copa. Escala-se como o coqueiro (subir até o topo).
 - Ao chegar no **topo**, o macaquinho **come 1 banana** (ela voa do cacho até a boca, som de mordida) e **recupera 2 golpes** da barra de vida (a barra pisca de cura).
