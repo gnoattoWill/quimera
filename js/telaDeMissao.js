@@ -47,7 +47,12 @@ import {
 import { definirTerreno, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
 import { criarEstrelinhas, deixarEstrelasSumirem } from './estrelinhas.js';
-import { tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos } from './sons.js';
+import {
+  tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
+  tocarBaqueDeMadeira, tocarMagiaDoTotem,
+} from './sons.js';
+import { criarTotem } from './totem.js';
+import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica } from './musica.js';
 import { ARCADES } from './missoes.js';
 import {
@@ -73,6 +78,7 @@ import { comecarProximaDanca, dancar, pararDeDancar, lerDancaAtual } from './dan
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
 import { criarSangue } from './sangue.js';
 
+const ILHA_EM_QUE_O_TOTEM_APARECE = 2; // o totem de 3 cabeças cai do céu desta ilha em diante (versão 1.0.16)
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastroDaArma.js)
 // Sem barra de vida, números de dano, barras dos inimigos, minimapa nem mapa desde a versão
@@ -207,10 +213,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     limiteDoMapa: 0,
     obstaculos: [],
     mobsDoMapa: null,
-    inimigos: [], // mobs: o tatu jogado acerta estes (versão 0.20.69)
+    inimigos: [], // mobs: a estrela jogada acerta estes (versão 0.20.69)
     // Um mob saiu do mar pulando (versão 1.0.11): espirro d'água onde ele saiu
     espirrarAgua(x, z) {
-      espirrosDeAgua.emitir(x, NIVEL_DO_MAR, z);
+      espirrosDeAgua.emitir(x, NIVEL_DO_MAR, z, 0.7); // splash menor: só saindo da água
     },
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
@@ -237,6 +243,14 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   // Liga os avisos do mapa recém-criado (golpes, mortes, ilhas)
   function ligarMapaNovo(novoMapa) {
+    // Totem de 3 cabeças (versão 1.0.16): um por ilha, da ilha 2 em diante (totem.js)
+    novoMapa.totem = criarTotem(novoMapa.cena, OPCOES_DOS_MAPAS, {
+      tremerCamera,
+      mostrarImpactoNoChao: (x, y, z) => ondasDeImpacto.emitir(x, y, z),
+      soltarFumaca: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 1),
+      tocarBaque: tocarBaqueDeMadeira,
+      tocarMagia: tocarMagiaDoTotem,
+    });
     for (const mob of novoMapa.mobsDoMapa.mobs) {
       mob.aoLevarGolpe = () => {
         registrarAcertoDoBicho(combate); // golpe do bicho da mão gasta a durabilidade (versão 1.0.14)
@@ -307,6 +321,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // Ilhas (versão 1.0.7): a passagem terminou de subir; o jogador chegou na ilha nova
     novoMapa.avisos.aoLigar = () => {
       if (tempoDesmaiado >= 0) return;
+      novoMapa.totem.esconder(true); // a ilha vencida vai afundar: o totem some numa fumaça
       mostrarAvisoGrande('SIGA A PASSAGEM!');
       mostrarObjetivo();
       esconderPopupDeAcao(); // o tutorial aberto dá lugar ao da ilha nova (volta depois)
@@ -319,6 +334,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       tempoAteAProximaOnda = TEMPO_ANTES_DA_PRIMEIRA_ONDA;
       mostrarAvisoGrande('ILHA ' + numeroDaIlha);
       mostrarObjetivo();
+      // Da ilha 2 em diante, o totem cai do céu nela (versão 1.0.16, decisão do dono)
+      if (numeroDaIlha >= ILHA_EM_QUE_O_TOTEM_APARECE) {
+        const centro = novoMapa.lerCentroDaIlha();
+        novoMapa.totem.aparecer(centro.x, centro.z);
+      }
     };
     return novoMapa;
   }
@@ -333,6 +353,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     mapa.cena.add(rastrosDaArma.grupo);
     limparRastrosDaArma(rastrosDaArma);
     mapa.reiniciar?.();
+    mapa.totem?.esconder();
     // Arcade: os mobs do mapa somem; eles voltam aos poucos, nas ondas
     if (missao.tipo === 'arcade') mapa.mobsDoMapa.guardarTodos();
 
@@ -710,7 +731,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       jogador.modelo.rotation.x = -progresso * VOLTAS_NO_VOO * Math.PI * 2;
       if (progresso >= 1) {
         vooParaOMar.caiu = true;
-        espirrosDeAgua.emitir(ponto.x, NIVEL_DO_MAR, ponto.z);
+        espirrosDeAgua.emitir(ponto.x, NIVEL_DO_MAR, ponto.z, 1.4); // o maior splash (versão 1.0.16)
         tocarSplash(true); // o macaquinho caindo: splash mais forte (versão 1.0.14)
         jogador.modelo.visible = false; // afundou
       }
@@ -759,7 +780,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     espirrosDeAgua.atualizar(segundos);
     // Estrelinhas do jogador (versão 1.0.6): uma por golpe levado; sem apanhar, somem aos poucos
     if (tempoDesmaiado < 0) deixarEstrelasSumirem(combate, combate.vidaMaxima, segundos);
-    estrelinhasDoJogador.atualizar(segundos, tempoDesmaiado < 0 ? combate.vidaMaxima - combate.vida : 0, tempoDesmaiado < 0);
+    // Atordoado ou imobilizado (versão 1.0.16, pedido do dono): as 3 estrelinhas ficam na cabeça
+    const estaTonto = combate.tempoAtordoado > 0 || combate.tempoImobilizado > 0;
+    const estrelasNaCabeca = estaTonto ? combate.vidaMaxima : combate.vidaMaxima - combate.vida;
+    estrelinhasDoJogador.atualizar(segundos, tempoDesmaiado < 0 ? estrelasNaCabeca : 0, tempoDesmaiado < 0);
     sangue.atualizar(segundos);
   }
 
@@ -931,7 +955,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         posarEscalando(escalada, jogador.juntas);
         combate.inimigos = alvosPrincipaisDaMira; // para onde vai o ataque do mob pego (mobPego.js)
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
-        // Bicho capturado (versão 0.20.70): depois do golpe, para a seriema seguir a mão
+        // Bicho capturado (versão 0.20.70): depois do golpe, para o peixe-espada seguir a mão
         atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
         atualizarTapa(combate, jogador, mapa.mobsDoMapa.mobs, segundosDesdeUltimoQuadro);
@@ -948,8 +972,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
       for (const boneco of mapa.bonecos) boneco.atualizar(segundosDesdeUltimoQuadro);
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
-      contextoDosInimigos.inimigos = alvosPrincipaisDaMira; // o tatu jogado acerta estes
+      contextoDosInimigos.inimigos = alvosPrincipaisDaMira; // a estrela jogada acerta estes
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
+      // Totem (versão 1.0.16): ataca só com a ilha em luta e o jogador de pé; senão, descansa
+      const totemPodeAtacar = tempoDesmaiado < 0 && indiceDaOnda < ONDAS_POR_ILHA;
+      mapa.totem?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, totemPodeAtacar, contextoDosInimigos);
 
       // Armadilhas: ferem quem estiver em cima quando os espinhos sobem 
       for (const armadilha of mapa.armadilhas) {

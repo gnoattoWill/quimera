@@ -113,6 +113,7 @@
   - [x] **Versão 1.0.13:** música liga no 1º toque (e na tela de início do app instalado); ilhas menores (raio 10 m); com o bicho na mão, golpe no nocauteado o joga no mar; todo toque golpeia (sem recarga); segurar prepara o arremesso e soltar joga (pedido do dono; GDD 5.2, 8, 9.0.5, 9.0.12, 13, 16).
   - [x] **Versão 1.0.14:** som de splash quando mobs e o macaquinho caem no mar; durabilidade do bicho (9 ataques que acertam), ficando vermelho e tremendo, e explodindo na mão no fim (macaquinho tonto 2 s) (pedido do dono; GDD 9.0.13, 16).
   - [x] **Versão 1.0.15:** "VOCÊ PERDEU" no lugar de "DESMAIOU..."; 3 golpes imobilizam 3 s com som de passarinho; golpe imobilizado perde; explosão do bicho também imobiliza (pedido do dono; GDD 9.0.7, 9.0.13, 9.0.14, 16).
+  - [x] **Versão 1.0.16:** 3 estrelinhas na cabeça no tonto; tatu e baiacu saíram; peixe-espada no lugar da seriema (varrida; na mão, espada); estrela-do-mar quica em até 2; splash em pé (coroa e gotas) ao cair na água; totem de 3 cabeças da ilha 2 em diante (pedido do dono; GDD 9.0.15, 12, 16).
   - [x] **Versão 1.0.5:** peixe de bolhas e as bolhas removidos (mobs: seriema, sapo saltador e tatu); título da tela de início virou "yoink!"; tatu jogado que bate em algo na volta aparece logo na mão (pedido do dono; GDD 3, 9.0.5, 12; MODELAGEM 5).
 
 ## Arte e publicação

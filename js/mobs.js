@@ -1,6 +1,7 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). Mobs desde a versão 0.20.65: seriema, sapo saltador e tatu (o gavião
-// saiu na 0.20.72 e o sapo/peixe de bolhas na 1.0.5, decisões do dono), com a mesma IA e números próprios (TIPOS_DE_MOB).
+// (um estado por função). Mobs: peixe-espada (no lugar da seriema desde a versão 1.0.16), sapo
+// saltador e os da praia e do mar (o tatu e o baiacu saíram na 1.0.16, pedido do dono), com a
+// mesma IA e números próprios (TIPOS_DE_MOB).
 //
 //   patrulhando ──vê o jogador──▶ perseguindo ──chegou perto──▶ avisando ──▶ ataque ──▶ recuperando
 //        ▲                            │                                                      │
@@ -16,19 +17,18 @@
 // com uns 5 ou 6 golpes do Espadão (o mergulho não tira vida: só atordoa e faz quicar).
 //
 // Ataques:
-// - seriema: bicada e CHUTE (agacha, pula e chuta com as duas patas: mais dano, mais curto);
+// - peixe-espada (era a seriema): a espada do focinho VARRE a frente em pêndulo (o chute da
+//   seriema ficou no código, sem ninguém usando);
 // - sapo saltador (0.20.65): agacha e SALTA em cima do jogador (avisandoOSalto ▶ saltando); o
 //   pouso fere em volta;
-// - tatu (0.20.65): vira bola e sai RICOCHETEANDO (enrolando ▶ rolando): bate nas paredes e
-//   beiradas e volta, às vezes mirando no jogador; rolando, o casco leva pouco dano;
+// - estrela-do-mar (1.0.9, o ataque era do tatu): vira disco e sai RICOCHETEANDO (enrolando ▶
+//   rolando): bate nas paredes e beiradas e volta, às vezes mirando no jogador;
 // Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
 // desistem antes e demoram mais entre um ataque e outro.
 import * as THREE from 'three';
-import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
+import { criarModeloDoPeixeEspada, posarPeixeEspada } from './peixeEspada.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
-import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
-import { criarModeloDoBaiacu, posarBaiacu } from './baiacu.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js';
 import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
@@ -83,6 +83,13 @@ const REGRAS_DA_SERIEMA = {
   alcanceDoChute: 1.4,
   avancoDoChute: 0.5,
 };
+// Peixe-espada (versão 1.0.16): as regras da seriema, sem o chute; a espada alcança um pouco mais
+const REGRAS_DO_PEIXE_ESPADA = {
+  ...REGRAS_DA_SERIEMA,
+  alturaDoNumero: 0.75,
+  alcanceDaBicada: 1.7,
+  ataqueExtra: null,
+};
 // Ema e teiú (versão 0.20.49) saíram na 0.20.64 (decisão do dono)
 // Urubu (versão 0.20.50) saiu na 0.20.64 (decisão do dono); o cachorro-do-mato, na 0.20.65.
 
@@ -110,30 +117,6 @@ const REGRAS_DO_SAPO_SALTADOR = {
   raio: 0.38,
   ataqueExtra: null,
 };
-// Tatu: perto, se enrola numa bola (o aviso) e sai ROLANDO na direção do jogador, ricocheteando
-// nas paredes, nas beiradas e na água (até ricochetesMaximos vezes). Rolando, o casco segura boa
-// parte do golpe. Depois fica tonto um tempo (a hora boa de bater).
-const REGRAS_DO_TATU = {
-  ...REGRAS_DA_SERIEMA,
-  tamanho: 1.5, // 1,5 vez maior que os outros mobs (versão 0.20.66, decisão do dono)
-  ataque: 'ricochete',
-  alturaDoNumero: 0.5,
-  dano: 16,
-  velocidadeAndando: 1.0,
-  velocidadeCorrendo: 2.8,
-  distanciaDeVisao: 7,
-  distanciaParaAtacar: 4.5, // começa a rolar daqui (cresce: 6 m)
-  tempoDeAviso: 0.7,
-  velocidadeRolando: 8.5,
-  tempoMaximoRolando: 2.6,
-  ricochetesMaximos: 3,
-  mirarNoJogadorNoRicochete: 0.5, // 0 = só reflete; 1 = volta reto para o jogador
-  alcanceDaBola: 0.5, // além do raio
-  recargaDoAtaque: 1.0, // 1,5 até a versão 0.20.66
-  tempoDeRecuperar: 1.1, // 1,4 até a versão 0.20.66
-  raio: 0.38,
-  ataqueExtra: null,
-};
 // ---------- Mobs da praia (versão 1.0.8, pedido do dono) [PROPOSTA nos números] ----------
 // Caranguejo: corre de lado, rápido; perto, levanta as pinças (aviso) e dá 3 beliscões seguidos.
 const REGRAS_DO_CARANGUEJO = {
@@ -152,25 +135,6 @@ const REGRAS_DO_CARANGUEJO = {
   avancoDaPinca: 0.5,
   tempoDeRecuperar: 0.7,
   raio: 0.38,
-  ataqueExtra: null,
-};
-// Baiacu: pula aos pulinhos; perto, treme (aviso) e INCHA com espinhos: um tempo grande e
-// espinhudo, rolando devagar atrás do jogador. Encostar nele inchado machuca, e o tapa não pega.
-const REGRAS_DO_BAIACU = {
-  ...REGRAS_DA_SERIEMA,
-  tamanho: 1.2,
-  ataque: 'espinhos',
-  alturaDoNumero: 0.45,
-  dano: 14,
-  velocidadeAndando: 1.0,
-  velocidadeCorrendo: 2.8,
-  distanciaParaAtacar: 2.2,
-  tempoDeAviso: 0.55,
-  tempoInflado: 1.8,
-  velocidadeInflado: 1.4,
-  raioDosEspinhos: 0.35, // além do raio (inchado)
-  tempoDeRecuperar: 0.8,
-  raio: 0.34,
   ataqueExtra: null,
 };
 // Polvo: chega perto, levanta os tentáculos (aviso) e gira chicoteando tudo em volta dele.
@@ -193,9 +157,12 @@ const REGRAS_DO_POLVO = {
 };
 // ---------- Mobs do mar (versão 1.0.9, pedido do dono) [PROPOSTA nos números] ----------
 // Estrela-do-mar: levanta do chão e se joga girando como um disco, quicando nas paredes (o mesmo
-// ricochete do tatu, mais rápido e com menos quiques).
+// ricochete que era do tatu, mais rápido e com menos quiques; o tatu saiu na versão 1.0.16).
 const REGRAS_DA_ESTRELA_DO_MAR = {
-  ...REGRAS_DO_TATU,
+  ...REGRAS_DA_SERIEMA,
+  ataque: 'ricochete',
+  distanciaDeVisao: 7,
+  ataqueExtra: null,
   tamanho: 1.2,
   alturaDoNumero: 0.45,
   dano: 12,
@@ -211,7 +178,7 @@ const REGRAS_DA_ESTRELA_DO_MAR = {
   recargaDoAtaque: 1.0,
   tempoDeRecuperar: 0.9,
   raio: 0.36,
-  inimigosDoArremesso: 3, // capturada: quica em até 3 inimigos (o tatu, 2)
+  inimigosDoArremesso: 2, // capturada: quica em até 2 inimigos (eram 3 até a versão 1.0.15, pedido do dono)
 };
 // Água-viva: flutua devagar; perto, pisca (aviso) e solta um choque em volta dela.
 const REGRAS_DA_AGUA_VIVA = {
@@ -291,12 +258,12 @@ const TREMOR_DO_QUIQUE_NO_CHAO = 0.15;
 
 // Cada tipo de mob: os números, o modelo e a pose (a IA é a mesma para todos)
 export const TIPOS_DE_MOB = {
-  seriema: { regras: aumentarRegras(REGRAS_DA_SERIEMA), criarModelo: criarModeloDaSeriema, posar: posarSeriema },
+  // Peixe-espada (versão 1.0.16, pedido do dono): no lugar da seriema, com a mesma varrida em
+  // pêndulo (a espada do focinho varre a frente); sem o chute (não tem pernas)
+  peixeEspada: { regras: aumentarRegras(REGRAS_DO_PEIXE_ESPADA), criarModelo: criarModeloDoPeixeEspada, posar: posarPeixeEspada },
   sapoSaltador: { regras: aumentarRegras(REGRAS_DO_SAPO_SALTADOR), criarModelo: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo },
-  tatu: { regras: aumentarRegras(REGRAS_DO_TATU), criarModelo: criarModeloDoTatu, posar: posarTatu },
   // Mobs da praia (versão 1.0.8)
   caranguejo: { regras: aumentarRegras(REGRAS_DO_CARANGUEJO), criarModelo: criarModeloDoCaranguejo, posar: posarCaranguejo },
-  baiacu: { regras: aumentarRegras(REGRAS_DO_BAIACU), criarModelo: criarModeloDoBaiacu, posar: posarBaiacu },
   polvo: { regras: aumentarRegras(REGRAS_DO_POLVO), criarModelo: criarModeloDoPolvo, posar: posarPolvo },
   // Mobs do mar (versão 1.0.9)
   estrelaDoMar: { regras: aumentarRegras(REGRAS_DA_ESTRELA_DO_MAR), criarModelo: criarModeloDaEstrelaDoMar, posar: posarEstrelaDoMar },
@@ -312,7 +279,7 @@ const ESTADOS_QUE_OCUPAM_A_VEZ = new Set();
 const AVISOS_DOS_MOBS_NOVOS = new Set();
 // Mobs novos (versão 0.20.65)
 const ALTURA_DA_BEIRADA_DO_TATU = 0.6; // chão descendo mais que isso na frente: ricocheteia
-const RAIO_DA_BOLA_DO_TATU = 0.29; // metros (o raio da bola de tatu.js vezes a escala dele)
+const RAIO_DA_BOLA_DO_TATU = 0.29; // metros (o raio da bola do antigo tatu; vale para a estrela-do-mar)
 // Mob pego pelo jogador (versão 0.20.69): solto antes de usar, fica atordoado; tatu jogado
 const DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO = 1.5; // segundos
 const VELOCIDADE_DO_TATU_ARREMESSADO = 11; // m/s (o tatu rolando sozinho anda mais devagar)
@@ -341,23 +308,17 @@ const VELOCIDADE_RODEANDO = 1.3; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
 // Mobs da praia capturados (versão 1.0.8, mobPego.js)
-const VELOCIDADE_DO_BAIACU_JOGADO = 6.5; // m/s para cima: o baiacu voa em arco
-const ALCANCE_DO_BAIACU_JOGADO = 8; // metros
-const RAIO_DA_EXPLOSAO_DO_BAIACU = 2.6; // metros em volta de onde caiu
-const DURACAO_DA_EXPLOSAO = 0.4; // segundos inchado depois de cair
-const VELOCIDADE_DO_BAIACU_VOLTANDO = 9; // m/s, pulando de volta para a mão
-const DURACAO_DO_BAIACU_JOGADO = 4; // segundos, no máximo
 
 // posicoes: onde cada mob mora (y: altura do chão; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
 // grupos: [{ tipoDoMob, posicoes: [[x, z, y], ...] }], um por tipo de mob do mapa (versão 0.20.65).
 // quantidadeGuardada: mobs extras escondidos (do tipoDosGuardados) que um chefe pode invocar.
-export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, tipoDosGuardados = 'seriema') {
+export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, tipoDosGuardados = 'peixeEspada') {
   const mobs = [];
   for (const grupo of grupos) {
     if (!TIPOS_DE_MOB[grupo.tipoDoMob]) continue;
     for (const [x, z, y] of grupo.posicoes) mobs.push(criarMob(grupo.tipoDoMob, x, z, y, opcoes));
   }
-  const idDoTipo = TIPOS_DE_MOB[tipoDosGuardados] ? tipoDosGuardados : 'seriema';
+  const idDoTipo = TIPOS_DE_MOB[tipoDosGuardados] ? tipoDosGuardados : 'peixeEspada';
   for (let i = 0; i < quantidadeGuardada; i++) {
     const mob = criarMob(idDoTipo, 0, 0, undefined, opcoes);
     mob.reaparece = false;
@@ -456,7 +417,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   modelo.scale.setScalar(regras.escala);
   const mob = {
-    idDoTipo, // 'seriema', 'sapoSaltador', 'tatu'... (a caçada conta só os do tipo pedido)
+    idDoTipo, // 'peixeEspada', 'sapoSaltador', 'caranguejo'... (a caçada conta só os do tipo pedido)
     modelo,
     escala: regras.escala,
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
@@ -481,7 +442,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     aviso: 0,
     bicada: 0,
     jaBicou: false,
-    pendulo: 0, // seriema: -1 a 1, o pescoço balançando no ataque em pêndulo
+    pendulo: 0, // peixe-espada: -1 a 1, a espada balançando no ataque em pêndulo
     ladoDoPendulo: 1, // 1 ou -1: o lado de onde a cabeça começa
     passadasQueAcertaram: 0,
     empurraoX: 0,
@@ -504,10 +465,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // Mobs da praia (versão 1.0.8)
     pinca: 0, // caranguejo: 0 a 1, beliscando
     pincadasFeitas: 0,
-    inflado: 0, // baiacu: 0 a 1, inchado com espinhos
     chicote: 0, // polvo: 0 a 1, tentáculos esticados girando
     giroDosTentaculos: 0,
-    velocidadeDoVooX: 0, velocidadeDoVooZ: 0, // baiacu jogado: voo em arco
     // Mobs do mar (versão 1.0.9)
     choque: 0, // água-viva: 0 a 1, os raios estalando
     ferrao: 0, // arraia: 0 a 1, o rabo batendo
@@ -603,7 +562,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.estaPego = true;
       mob.capturado = true;
       mob.estaNocauteado = false;
-      mob.inflado = 0;
       mob.vida = mob.regras.vidaMaxima; // derrotado e capturado: volta sem estrelas
       mob.estrelinhas.zerar();
       mob.modelo.visible = true;
@@ -657,18 +615,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.modelo.scale.setScalar(mob.escala);
       posicaoDeSaidaDoSalto.set(deX, deY, deZ);
       comecarSaltoGuiado(mob, posicaoDeSaidaDoSalto, noMar, 0, estadoCaindoNoMar);
-    },
-    // Baiacu capturado (versão 1.0.8): voa em arco de (x, y, z) até (alvoX, alvoZ) e explode em
-    // espinhos onde cair; depois pula de volta para a mão
-    jogarEmArco(x, y, z, alvoX, alvoZ, dano) {
-      mob.arremessar(x, y, z, alvoX - x, alvoZ - z, dano);
-      const distancia = Math.min(Math.hypot(alvoX - x, alvoZ - z), ALCANCE_DO_BAIACU_JOGADO);
-      const tempoNoAr = (2 * VELOCIDADE_DO_BAIACU_JOGADO) / GRAVIDADE;
-      mob.velocidadeDoVooX = mob.direcaoDaBolaX * (distancia / tempoNoAr);
-      mob.velocidadeDoVooZ = mob.direcaoDaBolaZ * (distancia / tempoNoAr);
-      lancarNoAr(mob.modelo.position, VELOCIDADE_DO_BAIACU_JOGADO);
-      mob.inflado = 0;
-      mudarDeEstado(mob, estadoBaiacuVoando);
     },
     // Tatu: o jogador joga a bola de (x, y, z) na direção dada; cada inimigo que ela pegar (até 2)
     // leva "dano", e depois ela volta rolando para o jogador
@@ -857,7 +803,7 @@ function estadoAvisando(mob, contexto, segundos) {
 
 for (const estado of [estadoAvisandoOSalto, estadoEnrolando, estadoAvisandoOAtaque]) AVISOS_DOS_MOBS_NOVOS.add(estado);
 for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoAvisandoOSalto, estadoSaltando, estadoEnrolando, estadoRolando,
-  estadoAvisandoOAtaque, estadoPincando, estadoInflado, estadoChicoteando, estadoDandoChoque, estadoFerroando]) ESTADOS_DE_ATAQUE.add(estado);
+  estadoAvisandoOAtaque, estadoPincando, estadoChicoteando, estadoDandoChoque, estadoFerroando]) ESTADOS_DE_ATAQUE.add(estado);
 for (const estado of ESTADOS_DE_ATAQUE) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
@@ -1033,7 +979,6 @@ function rolarABola(mob, contexto, passo, alvoX, alvoZ, mira) {
 // Ataque de cada um, depois do aviso
 const ATAQUES_DOS_MOBS_DA_PRAIA = {
   pinca: estadoPincando,
-  espinhos: estadoInflado,
   chicote: estadoChicoteando,
   // Mobs do mar (versão 1.0.9)
   choque: estadoDandoChoque,
@@ -1073,22 +1018,6 @@ function estadoPincando(mob, contexto, segundos) {
   }
   posar(mob, segundos, 0);
   if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
-}
-
-// Baiacu: inchado com espinhos, rola devagar atrás do jogador; encostar nele machuca (uma vez)
-function estadoInflado(mob, contexto, segundos) {
-  const regras = mob.regras;
-  const jogador = contexto.posicaoDoJogador;
-  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
-  mob.inflado = Math.min(1, mob.inflado + segundos * 8);
-  andar(mob, jogador.x - mob.x, jogador.z - mob.z, regras.velocidadeInflado, segundos, contexto);
-  const alcance = regras.raio + regras.raioDosEspinhos + DISTANCIA_MINIMA_DO_JOGADOR;
-  if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < alcance) {
-    mob.jaBicou = true;
-    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
-  }
-  posar(mob, segundos, 0);
-  if (mob.tempoNoEstado >= regras.tempoInflado) mudarDeEstado(mob, estadoRecuperando);
 }
 
 // Polvo: gira chicoteando em volta; acerta uma vez quem estiver no alcance
@@ -1139,69 +1068,6 @@ function estadoFerroando(mob, contexto, segundos) {
   }
   posar(mob, segundos, 0);
   if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
-}
-
-// Acerta (uma vez cada) os inimigos que o mob do jogador está tocando, a até "raio" metros além do
-// raio deles. Devolve false se o mob deixou de ser do jogador no meio (derrotou alguém e foi trocado).
-function acertarInimigosEncostados(mob, contexto, raio, direcaoX, direcaoZ) {
-  const posicao = mob.modelo.position;
-  for (const inimigo of contexto.inimigos || []) {
-    if (inimigo === mob || inimigo.podeSerAcertado === false || mob.atingidosPeloArremesso.has(inimigo)) continue;
-    if (Math.hypot(inimigo.x - mob.x, inimigo.z - mob.z) > raio + (inimigo.raio || 0)) continue;
-    if (inimigo.modelo && Math.abs(inimigo.modelo.position.y - posicao.y) > ALTURA_PARA_SE_EMPURRAR) continue;
-    mob.atingidosPeloArremesso.add(inimigo);
-    const paraX = direcaoX ?? inimigo.x - mob.x;
-    const paraZ = direcaoZ ?? inimigo.z - mob.z;
-    const tamanho = Math.hypot(paraX, paraZ) || 1;
-    inimigo.receberGolpe(mob.danoDoArremesso, paraX / tamanho, paraZ / tamanho, 1);
-    contexto.mostrarImpactoNoChao?.(inimigo.x, posicao.y, inimigo.z);
-    contexto.tremerCamera?.(0.08);
-    if (!mob.capturado) return false;
-  }
-  return true;
-}
-
-// O mob do jogador volta para a mão dele (ou some, se não é mais dele)
-function voltarParaAMao(mob) {
-  mob.inflado = 0;
-  if (mob.capturado) {
-    mob.estaPego = true;
-    mudarDeEstado(mob, estadoPego);
-    return;
-  }
-  mob.vida = 0;
-  morrerNaHora(mob);
-}
-
-// Baiacu jogado (versão 1.0.8): voa em arco; ao cair, incha e explode em espinhos em volta
-function estadoBaiacuVoando(mob, contexto, segundos) {
-  moverMob(mob, mob.velocidadeDoVooX, mob.velocidadeDoVooZ, segundos, contexto);
-  mob.inflado = Math.min(1, mob.tempoNoEstado * 2.5);
-  posar(mob, segundos, 0);
-  const caiu = mob.tempoNoEstado > 0.15 && !estaNoAr(mob.modelo.position);
-  if (!caiu && mob.tempoNoEstado < DURACAO_DO_BAIACU_JOGADO) return;
-  const posicao = mob.modelo.position;
-  mob.inflado = 1;
-  contexto.mostrarImpactoNoChao?.(posicao.x, posicao.y, posicao.z);
-  contexto.tremerCamera?.(0.18);
-  mudarDeEstado(mob, estadoBaiacuExplodindo);
-  acertarInimigosEncostados(mob, contexto, RAIO_DA_EXPLOSAO_DO_BAIACU);
-}
-
-// Inchado um instante depois de explodir; depois pula de volta para a mão
-function estadoBaiacuExplodindo(mob, contexto, segundos) {
-  mob.inflado = 1;
-  posar(mob, segundos, 0);
-  if (mob.tempoNoEstado >= DURACAO_DA_EXPLOSAO) mudarDeEstado(mob, estadoBaiacuVoltando);
-}
-
-function estadoBaiacuVoltando(mob, contexto, segundos) {
-  const jogador = contexto.posicaoDoJogador;
-  mob.inflado = Math.max(0, mob.inflado - segundos * 5);
-  andar(mob, jogador.x - mob.x, jogador.z - mob.z, VELOCIDADE_DO_BAIACU_VOLTANDO, segundos, contexto);
-  posar(mob, segundos, 1);
-  const chegou = Math.hypot(jogador.x - mob.x, jogador.z - mob.z) < DISTANCIA_PARA_PEGAR_O_TATU_DE_VOLTA;
-  if (chegou || mob.tempoNoEstado >= DURACAO_DO_BAIACU_JOGADO) voltarParaAMao(mob);
 }
 
 // ---------- Pego pelo jogador (versão 0.20.69, decisão do dono) ----------
@@ -1510,7 +1376,6 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.pernasEsticadas = 0;
   mob.enrolado = 0;
   mob.pinca = 0;
-  mob.inflado = 0;
   mob.chicote = 0;
   mob.choque = 0;
   mob.ferrao = 0;
@@ -1621,15 +1486,12 @@ function posar(mob, segundos, corridaDesejada) {
   if (mob.estado !== estadoAvisando && mob.estado !== estadoChutando) mob.preparoDoChute = Math.max(0, mob.preparoDoChute - segundos * 4);
   // Mobs da praia (versão 1.0.8)
   if (mob.estado !== estadoPincando) mob.pinca = Math.max(0, mob.pinca - segundos * 6);
-  if (!ESTADOS_DO_BAIACU_INCHADO.has(mob.estado)) mob.inflado = Math.max(0, mob.inflado - segundos * 3);
   if (mob.estado !== estadoChicoteando) mob.chicote = Math.max(0, mob.chicote - segundos * 4);
   // Mobs do mar (versão 1.0.9)
   if (mob.estado !== estadoDandoChoque) mob.choque = Math.max(0, mob.choque - segundos * 4);
   if (mob.estado !== estadoFerroando) mob.ferrao = Math.max(0, mob.ferrao - segundos * 5);
   mob.posarModelo(mob.partes, mob);
 }
-
-const ESTADOS_DO_BAIACU_INCHADO = new Set([estadoInflado, estadoBaiacuVoando, estadoBaiacuExplodindo, estadoBaiacuVoltando]);
 
 // Mobs não entram uns nos outros nem dentro do jogador
 function separarMobs(mobs, contexto) {

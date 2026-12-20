@@ -3,19 +3,16 @@
 // - Capturar (versão 1.0.4): de mãos vazias, o toque dá um TAPA de mão aberta (tapa.js); o
 //   bicho que o tapa acerta é pego (capturarMob). Não pega mais sozinho ao encostar.
 // - Atacar: com o bicho na mão, cada toque usa o ataque dele, SEM LIMITE:
-//   - Tatu: segura a bola em cima da cabeça e joga; ela rola rápido até o inimigo mais perto,
-//     ricocheteia nele e vai para o próximo (no máximo 2) e VOLTA ROLANDO para a mão
-//     sempre em linha reta (mobs.js, estadoArremessado; versões 1.0.2 e 1.0.4).
 //   - Sapo saltador: monta nele e salta em cima dos inimigos; o pouso pega todo mundo em volta.
-//   - Seriema: segura pelo pescoço e bate com ela (o combo do Espadão, que ficou escondido).
+//   - Peixe-espada (no lugar da seriema desde a versão 1.0.16): segura pelo rabo e bate com
+//     ele como uma espada (o combo do Espadão, que ficou escondido).
 //   Mobs da praia (versão 1.0.8, pedido do dono):
 //   - Caranguejo: na frente do corpo; cada toque dá um botezinho e um beliscão rápido de perto.
-//   - Baiacu: em cima da cabeça; jogado em arco, explode em espinhos onde cair (acerta todo mundo
-//     em volta) e volta pulando para a mão (mobs.js, estadoBaiacuVoando).
 //   - Polvo: na frente do corpo; o personagem gira com ele e acerta todo mundo em volta.
 //   Mobs do mar (versão 1.0.9, pedido do dono):
-//   - Estrela-do-mar: em cima da cabeça; lançada como estrela ninja, gira, quica em até 3
-//     inimigos e volta para a mão (o mesmo caminho do tatu jogado).
+//   - Estrela-do-mar: em cima da cabeça; lançada como estrela ninja, gira, quica em até 2
+//     inimigos (eram 3 até a versão 1.0.15) e volta para a mão (mobs.js, estadoArremessado).
+//   O tatu e o baiacu saíram na versão 1.0.16 (pedido do dono).
 //   - Água-viva: em cima da cabeça, como guarda-chuva elétrico; cada toque dá um choque em volta.
 //   - Arraia: o personagem fica em pé em cima dela (surfando); cada toque é um deslize rápido
 //     para a frente que atropela os inimigos do caminho.
@@ -30,6 +27,7 @@ import { calcularDanoAtual } from './armas.js';
 import { tocarChoque } from './sons.js';
 import { mostrarDesgaste, limparDesgaste } from './desgasteDoBicho.js';
 import { imobilizarJogador } from './combate.js';
+import { GIRO_COMO_ARMA } from './peixeEspada.js';
 import {
   estaNoAr, lancarNoAr, obterAlturaDoChao, GRAVIDADE, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
 } from './terreno.js';
@@ -43,12 +41,10 @@ export const GOLPES_DE_DURABILIDADE = 9;
 // Versão 1.0.13 (pedido do dono: "golpes sem cooldown, toda vez que eu tocar ele golpeia"): a
 // recarga entre os ataques saiu.
 const JEITOS_DE_USAR = {
-  tatu: { multiplicadorDoDano: 3, segura: 'emCima' },
   sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado' },
-  seriema: { multiplicadorDoDano: 1.5, segura: 'comoArma' },
+  peixeEspada: { multiplicadorDoDano: 1.5, segura: 'comoArma' }, // no lugar da seriema (versão 1.0.16)
   // Mobs da praia (versão 1.0.8)
   caranguejo: { multiplicadorDoDano: 1.5, segura: 'naFrente' },
-  baiacu: { multiplicadorDoDano: 3, segura: 'emCima' },
   polvo: { multiplicadorDoDano: 2, segura: 'naFrente' },
   // Mobs do mar (versão 1.0.9)
   estrelaDoMar: { multiplicadorDoDano: 2.5, segura: 'emCima' },
@@ -58,9 +54,9 @@ const JEITOS_DE_USAR = {
 const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
 // Segurando
 const ALTURA_EM_CIMA_DA_CABECA = 1.75; // metros acima dos pés do jogador (pés do mob)
-const ALTURA_NA_FRENTE = 0.45; // metros: seriema sem arma escondida para seguir
+const ALTURA_NA_FRENTE = 0.45; // metros: bicho na frente do corpo escondida para seguir
 const ALTURA_MONTADO = 0.6; // metros que o corpo do jogador sobe, sentado no sapo
-// Tatu jogado: sai daqui
+// Estrela jogada: sai daqui
 const DISTANCIA_DO_ARREMESSO = 0.9;
 const ALTURA_DO_ARREMESSO = 0.6;
 // Salto montado no sapo
@@ -79,7 +75,6 @@ const ALCANCE_DO_BELISCAO = 1.7; // metros na frente
 const DURACAO_DO_GIRO_DO_POLVO = 0.5; // segundos
 const VOLTAS_DO_GIRO_DO_POLVO = 2;
 const RAIO_DO_GIRO_DO_POLVO = 2.4; // metros em volta
-const DISTANCIA_DO_BAIACU_SEM_ALVO = 5;
 // Mobs do mar (versão 1.0.9)
 const RAIO_DO_CHOQUE_DA_AGUA_VIVA = 2.6; // metros em volta do personagem
 const DISTANCIA_DO_SURFE = 6; // metros do deslize em cima da arraia
@@ -105,15 +100,15 @@ export function capturarMob(combate, jogador, mob) {
   const jeito = JEITOS_DE_USAR[mob.idDoTipo];
   if (!jeito) return;
   mob.serPego();
-  if (mob.idDoTipo === 'tatu' || mob.idDoTipo === 'estrelaDoMar') mob.enrolado = 1; // vira bola (ou disco) na mão
+  if (mob.idDoTipo === 'estrelaDoMar') mob.enrolado = 1; // vira disco na mão
   combate.mobPego = {
     mob,
     jeito,
-    temToqueGuardado: false, // tocou com o bicho longe (tatu rolando) ou no ar: ataca quando der
+    temToqueGuardado: false, // tocou com o bicho longe (estrela girando longe) ou no ar: ataca quando der
     golpesUsados: 0, // ataques que acertaram alguém (versão 1.0.14): no GOLPES_DE_DURABILIDADE explode
     usoJaContou: true, // o ataque atual já gastou o golpe dele (um ataque que acerta 2 gasta 1)
     tempoDoDesgaste: 0, // relógio da tremida e da piscada vermelha
-    acao: null, // 'salto' (sapo), 'arremesso' (tatu, estrela, baiacu), 'beliscao', 'giro', 'choque' ou 'surfe'
+    acao: null, // 'salto' (sapo), 'arremesso' (estrela), 'beliscao', 'giro', 'choque' ou 'surfe'
     anguloDoGiro: 0, // polvo: para onde o corpo está virado no giro
     jaAcertou: false,
     tempoDaAcao: 0,
@@ -122,7 +117,7 @@ export function capturarMob(combate, jogador, mob) {
     velocidade: 0,
     atingidos: new Set(), // surfe: quem já foi atropelado neste deslize
   };
-  // A seriema faz o papel da lâmina: as peças do Espadão (escondido) voltam a mandar nas mãos
+  // O peixe-espada faz o papel da lâmina: as peças do Espadão (escondido) voltam a mandar nas mãos
   jogador.juntas.armaDeDuasMaos = jeito.segura === 'comoArma' ? acharPecasDaArma(jogador.juntas) : null;
 }
 
@@ -130,7 +125,7 @@ export function capturarMob(combate, jogador, mob) {
 // capturado para fora da ilha"): o personagem joga o bicho no MAR, num arco, na direção em que está
 // virado; ao cair na água ele some (conta como derrotado; mobs.js, jogarNoMar).
 // acharLugarNoMar(x, z, saida): o ponto no mar (a tela sabe onde fica a ilha).
-// Devolve true se jogou. O tatu ou a estrela rolando longe ainda não voltou: não dá.
+// Devolve true se jogou. A estrela girando longe ainda não voltou: não dá.
 export function jogarMobPegoNoMar(combate, jogador, acharLugarNoMar) {
   const pego = combate.mobPego;
   if (!pego || !pego.mob.estaPego || combate.tempoAtordoado > 0 || combate.empurrao) return false;
@@ -235,7 +230,7 @@ export function atualizarPreparoDoArremesso(combate, jogador, segundos) {
 }
 
 // Toque com o bicho na mão. Devolve true se o toque já foi usado aqui; false se ele deve seguir
-// para o combo (seriema: o golpe do Espadão, com ela no lugar da lâmina).
+// para o combo (peixe-espada: o golpe do Espadão, com ela no lugar da lâmina).
 export function usarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return false;
@@ -256,9 +251,8 @@ export function usarMobPego(combate, jogador) {
   jogador.modelo.rotation.y = jogador.anguloDoCorpo;
   const dano = medirDanoDoUso(combate, pego);
   switch (mob.idDoTipo) {
-    case 'tatu':
     case 'estrelaDoMar': // lançada como estrela ninja (versão 1.0.9)
-      // Joga a bola: ela rola sozinha (mobs.js) e volta para a mão no fim
+      // Joga o disco: ela rola sozinha (mobs.js) e volta para a mão no fim
       mob.arremessar(
         posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y + ALTURA_DO_ARREMESSO,
         posicao.z + direcaoDoUso.z * DISTANCIA_DO_ARREMESSO, direcaoDoUso.x, direcaoDoUso.z, dano,
@@ -275,16 +269,6 @@ export function usarMobPego(combate, jogador) {
       break;
     }
     // Mobs da praia (versão 1.0.8)
-    case 'baiacu': {
-      const distancia = direcaoDoUso.distancia > 0 ? direcaoDoUso.distancia : DISTANCIA_DO_BAIACU_SEM_ALVO;
-      mob.jogarEmArco(
-        posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y + ALTURA_DO_ARREMESSO,
-        posicao.z + direcaoDoUso.z * DISTANCIA_DO_ARREMESSO,
-        posicao.x + direcaoDoUso.x * distancia, posicao.z + direcaoDoUso.z * distancia, dano,
-      );
-      pego.acao = 'arremesso';
-      break;
-    }
     case 'caranguejo': {
       const bote = direcaoDoUso.distancia > 0
         ? Math.max(0, Math.min(direcaoDoUso.distancia - ALCANCE_DO_BELISCAO * 0.6, BOTE_MAXIMO_DO_CARANGUEJO))
@@ -326,7 +310,7 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
     soltarMobPego(combate, jogador);
     return;
   }
-  // Tatu rolando longe: as mãos ficam vazias até ele voltar
+  // Estrela girando longe: as mãos ficam vazias até ele voltar
   if (pego.acao === 'arremesso') {
     if (!mob.estaPego) return;
     pego.acao = null;
@@ -368,7 +352,7 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   if (pego.acao === 'salto') atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
   if (combate.mobPego !== pego) return;
   // Durabilidade (versão 1.0.14): vermelho e tremendo perto do fim; gasto, explode assim que o
-  // ataque terminar (e o bicho estiver na mão: o tatu jogado volta antes)
+  // ataque terminar (e o bicho estiver na mão: a estrela jogada volta antes)
   pego.tempoDoDesgaste += segundos;
   mostrarDesgaste(mob, pego.golpesUsados / GOLPES_DE_DURABILIDADE, pego.tempoDoDesgaste);
   if (pego.golpesUsados >= GOLPES_DE_DURABILIDADE && !pego.acao && !combate.golpe) {
@@ -411,13 +395,13 @@ export function soltarMobPego(combate, jogador) {
   pego.mob.soltarPego();
 }
 
-// Dano de cada golpe da seriema (o multiplicador vale para cada golpe do combo)
+// Dano de cada golpe do peixe-espada (o multiplicador vale para cada golpe do combo)
 export function medirMultiplicadorDoMobPego(combate) {
   return combate.mobPego ? combate.mobPego.jeito.multiplicadorDoDano : 1;
 }
 
 // Sem espada (versão 0.20.70, decisão do dono): a arma fica escondida e longe do ombro. O
-// Espadão continua equipado por dentro (dá o dano de base e o combo da seriema).
+// Espadão continua equipado por dentro (dá o dano de base e o combo do peixe-espada).
 export function esconderArmaDoJogador(jogador) {
   const partes = jogador.juntas;
   if (!partes) return;
@@ -488,8 +472,9 @@ function acharPecasDaArma(partes) {
   return null;
 }
 
-// Seriema no lugar da lâmina: a cabeça na mão, o corpo pendurado ao longo da lâmina, girando junto
-// com a arma em cada golpe
+// Bicho no lugar da lâmina, girando junto com a arma em cada golpe. Peixe-espada (versão 1.0.16):
+// seguro pelo talo do rabo (partes.pegada), com a espada apontando para a ponta da lâmina.
+// Sem "pegada" (a antiga seriema): a cabeça na mão e o corpo pendurado ao longo da lâmina.
 function colocarComoArma(jogador, mob) {
   const pecas = acharPecasDaArma(jogador.juntas);
   if (!pecas) {
@@ -498,18 +483,20 @@ function colocarComoArma(jogador, mob) {
     mob.posicionarPego(posicao.x, posicao.y + ALTURA_NA_FRENTE, posicao.z, jogador.anguloDoCorpo);
     return;
   }
-  // A pose deste quadro já foi feita: atualiza as matrizes para a seriema não ficar um quadro atrás
+  // A pose deste quadro já foi feita: atualiza as matrizes para o bicho não ficar um quadro atrás
   jogador.modelo.updateMatrixWorld(true);
   pecas.getWorldPosition(posicaoDaMao);
   pecas.getWorldQuaternion(giroDaArma);
-  // O "para baixo" da seriema é a lâmina (que aponta para -y nas peças): os pés vão para a ponta
+  // A lâmina aponta para -y nas peças: sem pegada, o "para baixo" do bicho vai para a ponta; com
+  // pegada, o "para a frente" (+z, a espada do peixe) vai
   mob.posicionarPego(posicaoDaMao.x, posicaoDaMao.y, posicaoDaMao.z, jogador.anguloDoCorpo);
   mob.modelo.quaternion.copy(giroDaArma);
-  // Agora arrasta o corpo todo para a cabeça ficar bem na mão (pego pelo pescoço)
-  const cabeca = mob.partes.cabeca;
-  if (!cabeca) return;
+  if (mob.partes.pegada) mob.modelo.quaternion.multiply(GIRO_COMO_ARMA);
+  // Agora arrasta o corpo todo para o ponto de segurar ficar bem na mão
+  const pontoDeSegurar = mob.partes.pegada || mob.partes.cabeca;
+  if (!pontoDeSegurar) return;
   mob.modelo.updateMatrixWorld(true);
-  cabeca.getWorldPosition(posicaoDaCabeca);
+  pontoDeSegurar.getWorldPosition(posicaoDaCabeca);
   mob.modelo.position.x += posicaoDaMao.x - posicaoDaCabeca.x;
   mob.modelo.position.y += posicaoDaMao.y - posicaoDaCabeca.y;
   mob.modelo.position.z += posicaoDaMao.z - posicaoDaCabeca.z;

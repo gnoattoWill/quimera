@@ -6,11 +6,9 @@ import * as THREE from 'three';
 import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { contarTriangulos, montarComMaisLados } from './geometriaFacetada.js';
-import { criarModeloDaSeriema, posarSeriema } from './seriema.js';
+import { criarModeloDoPeixeEspada, posarPeixeEspada } from './peixeEspada.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
-import { criarModeloDoTatu, posarTatu } from './tatu.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
-import { criarModeloDoBaiacu, posarBaiacu } from './baiacu.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js';
 import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
@@ -28,29 +26,21 @@ const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 // Monstros (mobs e chefes): como criar, como posar, e as poses que o botão de expressão mostra.
 // Cada pose é { nome, valores } com os valores passados para a função de posar.
 const MONSTROS = {
-  seriema: {
-    nome: 'Seriema', criar: criarModeloDaSeriema, posar: posarSeriema, velocidadeDoPasso: 14, distancia: 1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Pêndulo: esquerda', valores: { aviso: 1, bicada: 0.5, pendulo: -1 } },
-      { nome: 'Pêndulo: meio', valores: { bicada: 0.5 } }, { nome: 'Pêndulo: direita', valores: { bicada: 0.5, pendulo: 1 } },
-      { nome: 'Preparo do chute', valores: { preparoDoChute: 1 } }, { nome: 'Chute', valores: { chute: 1 } }],
+  // Peixe-espada (versão 1.0.16, no lugar da seriema)
+  peixeEspada: {
+    nome: 'Peixe-espada', criar: criarModeloDoPeixeEspada, posar: posarPeixeEspada, velocidadeDoPasso: 12, distancia: 1.1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Varrida: esquerda', valores: { aviso: 1, bicada: 0.5, pendulo: -1 } },
+      { nome: 'Varrida: meio', valores: { bicada: 0.5 } }, { nome: 'Varrida: direita', valores: { bicada: 0.5, pendulo: 1 } }],
   },
   // Mobs da versão 0.20.65 (pedido do dono)
   sapoSaltador: {
     nome: 'Sapo saltador', criar: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo, velocidadeDoPasso: 9, distancia: 0.8,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso do salto', valores: { aviso: 1 } }, { nome: 'Saltando', valores: { pernasEsticadas: 1 } }],
   },
-  tatu: {
-    nome: 'Tatu', criar: criarModeloDoTatu, posar: posarTatu, velocidadeDoPasso: 10, distancia: 0.9,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Enrolando', valores: { aviso: 1, enrolado: 0.5 } }, { nome: 'Bola', valores: { enrolado: 1 } }],
-  },
   // Mobs da praia (versão 1.0.8, pedido do dono)
   caranguejo: {
     nome: 'Caranguejo', criar: criarModeloDoCaranguejo, posar: posarCaranguejo, velocidadeDoPasso: 12, distancia: 0.8,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: pinças abertas', valores: { aviso: 1 } }, { nome: 'Beliscão', valores: { pinca: 1 } }],
-  },
-  baiacu: {
-    nome: 'Baiacu', criar: criarModeloDoBaiacu, posar: posarBaiacu, velocidadeDoPasso: 9, distancia: 0.8,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: tremendo', valores: { aviso: 1 } }, { nome: 'Inchado', valores: { inflado: 1 } }],
   },
   polvo: {
     nome: 'Polvo', criar: criarModeloDoPolvo, posar: posarPolvo, velocidadeDoPasso: 8, distancia: 1,
@@ -72,8 +62,8 @@ const MONSTROS = {
   },
 };
 
-// tipoDoModelo: 'personagem' ou um dos MONSTROS ('seriema', 'sapoSaltador', 'tatu' e, desde a 1.0.8, 'caranguejo',
-// 'baiacu', 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'arraia' (o 'ourico' saiu na 1.0.10); o Capelobo saiu na versão 1.0.7)
+// tipoDoModelo: 'personagem' ou um dos MONSTROS ('peixeEspada' desde a 1.0.16, 'sapoSaltador' e, desde a 1.0.8, 'caranguejo',
+// 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'arraia' (o 'ourico' saiu na 1.0.10; o tatu e o baiacu, na 1.0.16); o Capelobo saiu na versão 1.0.7)
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
