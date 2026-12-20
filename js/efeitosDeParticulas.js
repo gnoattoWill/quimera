@@ -120,12 +120,193 @@ function desenharEspuma(contexto, tamanho) {
   }
 }
 
-// emitir(x, y, z): espirro d'água (y = altura da água)
+// ---------- Splash em pé (versão 1.0.16, pedido do dono: "faça um sprite de splash quando mobs e
+// o personagem caem na água") ----------
+// Uma coroa d'água desenhada (sprite de pé, sempre de frente para a câmera) que pula da água,
+// sobe e cai de volta, e gotas que voam em arco. Vai junto com o anel de espuma.
+const QUANTIDADE_DE_SPLASHES = 6;
+const GOTAS_POR_SPLASH = 7;
+const VIDA_DA_COROA = 0.85; // segundos
+const LARGURA_DA_COROA = 2.2; // metros, no fim (tamanho 1)
+const ALTURA_DA_COROA = 2; // metros, no alto do pulo
+const TAMANHO_DA_GOTA = 0.28; // metros
+const GRAVIDADE_DAS_GOTAS = 14; // m/s²
+const COR_DA_BORDA_DA_AGUA = '#2f86c8';
+
+// Coroa d'água: corpo branco-azulado com pontas para cima e uma gotinha em cima de cada ponta
+function desenharCoroaDeAgua(contexto, tamanho) {
+  const pontas = [[0.08, 0.5], [0.24, 0.18], [0.38, 0.4], [0.5, 0.06], [0.62, 0.4], [0.76, 0.16], [0.92, 0.5]];
+  const vales = [0.62, 0.55, 0.62, 0.55, 0.62, 0.55];
+  contexto.lineWidth = tamanho * 0.03;
+  contexto.lineJoin = 'round';
+  contexto.strokeStyle = COR_DA_BORDA_DA_AGUA;
+  const degrade = contexto.createLinearGradient(0, 0, 0, tamanho);
+  degrade.addColorStop(0, '#ffffff');
+  degrade.addColorStop(0.7, '#bfe9ff');
+  degrade.addColorStop(1, '#7cc8f0');
+  contexto.fillStyle = degrade;
+  contexto.beginPath();
+  contexto.moveTo(tamanho * 0.02, tamanho * 0.98);
+  for (let i = 0; i < pontas.length; i++) {
+    contexto.lineTo(tamanho * pontas[i][0], tamanho * pontas[i][1]);
+    if (i < vales.length) contexto.lineTo(tamanho * (pontas[i][0] + pontas[i + 1][0]) / 2, tamanho * vales[i]);
+  }
+  contexto.lineTo(tamanho * 0.98, tamanho * 0.98);
+  contexto.closePath();
+  contexto.fill();
+  contexto.stroke();
+  // Gotinhas soltas em cima das pontas mais altas
+  for (const [x, y] of [pontas[1], pontas[3], pontas[5]]) {
+    contexto.beginPath();
+    contexto.arc(tamanho * x, tamanho * (y - 0.09), tamanho * 0.04, 0, Math.PI * 2);
+    contexto.fill();
+    contexto.stroke();
+  }
+}
+
+// Gota: bolinha branca com borda azul e um brilho
+function desenharGota(contexto, tamanho) {
+  const meio = tamanho / 2;
+  contexto.fillStyle = '#e8f8ff';
+  contexto.strokeStyle = COR_DA_BORDA_DA_AGUA;
+  contexto.lineWidth = tamanho * 0.1;
+  contexto.beginPath();
+  contexto.arc(meio, meio, meio * 0.75, 0, Math.PI * 2);
+  contexto.fill();
+  contexto.stroke();
+  contexto.fillStyle = '#ffffff';
+  contexto.beginPath();
+  contexto.arc(meio * 0.75, meio * 0.7, meio * 0.2, 0, Math.PI * 2);
+  contexto.fill();
+}
+
+// emitir(x, y, z, tamanho): uma coroa e as gotas (y = altura da água; tamanho 1 = um mob)
+function criarSplashesEmPe() {
+  const texturaDaCoroa = criarTexturaDesenhada(128, desenharCoroaDeAgua);
+  const texturaDaGota = criarTexturaDesenhada(32, desenharGota);
+  const splashes = [];
+  for (let i = 0; i < QUANTIDADE_DE_SPLASHES; i++) {
+    const coroa = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaDaCoroa, transparent: true, depthWrite: false }));
+    coroa.center.set(0.5, 0); // cresce a partir da água
+    coroa.visible = false;
+    coroa.renderOrder = 3;
+    const gotas = [];
+    for (let j = 0; j < GOTAS_POR_SPLASH; j++) {
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaDaGota, transparent: true, depthWrite: false }));
+      sprite.visible = false;
+      sprite.renderOrder = 3;
+      gotas.push({ sprite, x: 0, y: 0, z: 0, velocidadeX: 0, velocidadeY: 0, velocidadeZ: 0 });
+    }
+    splashes.push({ coroa, gotas, idade: 0, x: 0, y: 0, z: 0, tamanho: 1, viva: false });
+  }
+  let proximo = 0;
+  return {
+    colocarNaCena(cena) {
+      for (const splash of splashes) {
+        splash.viva = false;
+        splash.coroa.visible = false;
+        cena.add(splash.coroa);
+        for (const gota of splash.gotas) {
+          gota.sprite.visible = false;
+          cena.add(gota.sprite);
+        }
+      }
+    },
+    emitir(x, y, z, tamanho = 1) {
+      const splash = splashes[proximo];
+      proximo = (proximo + 1) % splashes.length;
+      splash.idade = 0;
+      splash.x = x;
+      splash.y = y;
+      splash.z = z;
+      splash.tamanho = tamanho;
+      splash.viva = true;
+      splash.gotas.forEach((gota, indice) => {
+        const angulo = (indice / GOTAS_POR_SPLASH) * Math.PI * 2 + Math.random() * 0.6;
+        const espalhar = (1 + Math.random() * 1.2) * tamanho;
+        gota.x = x;
+        gota.y = y + 0.2 * tamanho;
+        gota.z = z;
+        gota.velocidadeX = Math.sin(angulo) * espalhar;
+        gota.velocidadeZ = Math.cos(angulo) * espalhar;
+        gota.velocidadeY = (4 + Math.random() * 2.5) * Math.sqrt(tamanho);
+        gota.sprite.scale.setScalar(TAMANHO_DA_GOTA * tamanho * (0.7 + Math.random() * 0.6));
+        gota.sprite.visible = true;
+      });
+    },
+    atualizar(segundos) {
+      for (const splash of splashes) {
+        if (!splash.viva) continue;
+        splash.idade += segundos;
+        const quedaDaCurvatura = medirQuedaDaCurvatura(splash.x, splash.z);
+        // Coroa: pula da água (sobe e desce como meia volta de seno), abrindo para os lados
+        const proporcao = splash.idade / VIDA_DA_COROA;
+        const coroa = splash.coroa;
+        coroa.visible = proporcao < 1;
+        if (coroa.visible) {
+          const abertura = 1 - (1 - proporcao) * (1 - proporcao);
+          coroa.position.set(splash.x, splash.y - quedaDaCurvatura, splash.z);
+          coroa.scale.set(
+            LARGURA_DA_COROA * splash.tamanho * (0.45 + 0.55 * abertura),
+            Math.max(0.01, ALTURA_DA_COROA * splash.tamanho * Math.sin(Math.PI * Math.min(1, proporcao * 1.1))),
+            1,
+          );
+          coroa.material.opacity = proporcao < 0.6 ? 1 : 1 - (proporcao - 0.6) / 0.4;
+        }
+        // Gotas: voam em arco e somem ao voltar para a água
+        let algumaNoAr = coroa.visible;
+        for (const gota of splash.gotas) {
+          if (!gota.sprite.visible) continue;
+          gota.velocidadeY -= GRAVIDADE_DAS_GOTAS * segundos;
+          gota.x += gota.velocidadeX * segundos;
+          gota.y += gota.velocidadeY * segundos;
+          gota.z += gota.velocidadeZ * segundos;
+          if (gota.y < splash.y && gota.velocidadeY < 0) {
+            gota.sprite.visible = false;
+            continue;
+          }
+          gota.sprite.position.set(gota.x, gota.y - quedaDaCurvatura, gota.z);
+          algumaNoAr = true;
+        }
+        if (!algumaNoAr) splash.viva = false;
+      }
+    },
+    esconderTudo() {
+      for (const splash of splashes) {
+        splash.viva = false;
+        splash.coroa.visible = false;
+        for (const gota of splash.gotas) gota.sprite.visible = false;
+      }
+    },
+  };
+}
+
+// emitir(x, y, z, tamanho): espirro d'água (y = altura da água): o anel de espuma deitado na
+// água (versão 1.0.11) e, desde a 1.0.16, a coroa e as gotas em pé (criarSplashesEmPe)
 export function criarEspirrosDeAgua() {
-  return criarAneisNoChao({
+  const aneis = criarAneisNoChao({
     quantidade: 8, vida: 0.7, tamanhoInicial: 0.4, tamanhoFinal: 2.6,
     textura: criarTexturaDesenhada(64, desenharEspuma),
   });
+  const splashes = criarSplashesEmPe();
+  return {
+    colocarNaCena(cena) {
+      aneis.colocarNaCena(cena);
+      splashes.colocarNaCena(cena);
+    },
+    emitir(x, y, z, tamanho = 1) {
+      aneis.emitir(x, y, z);
+      splashes.emitir(x, y, z, tamanho);
+    },
+    atualizar(segundos) {
+      aneis.atualizar(segundos);
+      splashes.atualizar(segundos);
+    },
+    esconderTudo() {
+      aneis.esconderTudo();
+      splashes.esconderTudo();
+    },
+  };
 }
 
 // ---------- Fumaça (versão 0.20.59, decisão do dono) ----------

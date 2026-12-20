@@ -35,4 +35,5 @@ Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca 
 ## Arquivos e pastas
 - **Leitura de modelos .glb** (`js/modelosEmArquivo.js`, ~230 linhas): a pasta `modelos/` está vazia e, desde a 1.0.7 (o Capelobo saiu), a lista de arquivos também (sem o erro 404). Pode remover o arquivo ou manter para os modelos do Blender que virão.
 - **Migrações antigas do save** (`js/save.js`, versões 1 a 20): só servem para saves bem antigos. Se ninguém tiver um save antigo, dá para começar do zero.
-- **Avisos pequenos**: `CONTORNO_DAS_MAOS_E_BOTAS` em `seriema.js`, `VEZES_PARA_O_TUTORIAL` (exportado, mas sem uso).
+- **Avisos pequenos**: `VEZES_PARA_O_TUTORIAL` (exportado, mas sem uso). (`seriema.js` saiu na versão 1.0.16.)
+- **Chute da seriema** (`estadoChutando`, `preparoDoChute`, `ataqueExtra: 'chute'` em `js/mobs.js`): desde a versão 1.0.16 nenhum mob usa (o peixe-espada não chuta). Pode sair se nenhum mob novo for chutar.

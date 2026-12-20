@@ -432,3 +432,42 @@ export function atualizarPassarinhos(segundos, estaImobilizado) {
   tocarPassarinho();
   esperaDoPiado = sortearEntre(ESPERA_ENTRE_PIADOS[0], ESPERA_ENTRE_PIADOS[1]);
 }
+
+// Totem de 3 cabeças (versão 1.0.16): "toc" grave de madeira batendo no chão (cabeças caindo,
+// pilha tombando) e o brilho mágico subindo quando elas flutuam para se empilhar
+export function tocarBaqueDeMadeira() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const toc = contextoDeAudio.createOscillator();
+  toc.type = 'triangle';
+  toc.frequency.setValueAtTime(sortearEntre(150, 180), agora);
+  toc.frequency.exponentialRampToValueAtTime(60, agora + 0.18);
+  toc.connect(criarEnvelope(agora, 0.9, 0.22, 0.003));
+  toc.start(agora);
+  toc.stop(agora + 0.25);
+  const batida = contextoDeAudio.createBufferSource();
+  batida.buffer = ruidoBranco;
+  const filtro = contextoDeAudio.createBiquadFilter();
+  filtro.type = 'lowpass';
+  filtro.frequency.value = 900;
+  batida.connect(filtro);
+  filtro.connect(criarEnvelope(agora, 0.6, 0.12, 0.002));
+  batida.start(agora);
+  batida.stop(agora + 0.15);
+}
+
+export function tocarMagiaDoTotem() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const notas = [523, 659, 784, 1047, 1319]; // arpejo que sobe
+  notas.forEach((nota, indice) => {
+    const inicio = agora + indice * 0.09;
+    const brilho = contextoDeAudio.createOscillator();
+    brilho.type = 'sine';
+    brilho.frequency.setValueAtTime(nota, inicio);
+    brilho.frequency.linearRampToValueAtTime(nota * 1.02, inicio + 0.3);
+    brilho.connect(criarEnvelope(inicio, 0.22, 0.35, 0.01));
+    brilho.start(inicio);
+    brilho.stop(inicio + 0.4);
+  });
+}

@@ -26,7 +26,7 @@
 // - Bicho capturado (versão 0.20.70, decisão do dono; na 0.20.69 era pego no mergulho): sem
 //   espada, pulo nem mergulho nas missões. O jogador toca num mob perto para capturá-lo e os
 //   toques usam o ataque dele (mobPego.js). Deslizar faz a ESQUIVA para aquele lado. O combo, o
-//   lançador e o mergulho continuam aqui só para a seriema (que bate como o Espadão) e para o
+//   lançador e o mergulho continuam aqui só para o peixe-espada (que bate como o Espadão) e para o
 //   visualizador dos combos.
 // - Estrelinhas (versão 1.0.6, decisão do dono; no lugar da vida): cada golpe levado acende uma
 //   estrela na cabeça; com 3 o jogador desmaia. Sem apanhar, uma some a cada 2 s.
@@ -266,7 +266,7 @@ function atacarNoAr(combate, jogador) {
 // mão direita; a mão do passo bate com a própria arma (dano e velocidade dela).
 function comecarPassoDoCombo(combate, jogador, entrada) {
   combate.temToqueGuardado = false;
-  if (combate.mobPego) combate.mobPego.usoJaContou = false; // seriema: cada golpe é um ataque (versão 1.0.14)
+  if (combate.mobPego) combate.mobPego.usoJaContou = false; // peixe-espada: cada golpe é um ataque (versão 1.0.14)
   const armaDaDireita = combate.maos.direita.arma;
   const lista = obterListaDeCombos(armaDaDireita, estaNoArNoCombate(combate, jogador.modelo.position));
   const sequenciaAtual = combate.tempoDesdeOGolpe <= JANELA_DO_COMBO ? combate.sequenciaDoCombo : '';
@@ -653,7 +653,7 @@ function acertarOuErrar(combate, jogador, alvos, arma, passo) {
   }
   if (atingidos.length === 0) return false; // golpe no ar: nada a mostrar
 
-  // Seriema na mão (versão 0.20.69): bate mais forte que a arma
+  // Peixe-espada na mão (era a seriema até a versão 1.0.16): bate mais forte que a arma
   const danoComBuff = Math.round(calcularDanoAtual(arma) * passo.multiplicador * medirMultiplicadorDoMobPego(combate));
   let lancouAlguem = false;
   let quicouAlguem = false;
