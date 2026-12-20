@@ -342,6 +342,8 @@ export function criarTotem(cena, opcoes, efeitos) {
     if (todasChegaram) {
       efeitos.tocarBaque();
       mudarDeEstado(estadoBalancando);
+      // A tela pode apresentar o totem (versão 1.0.19): manda a base da pilha
+      efeitos.aoEmpilhar?.(totem.pilhaX, totem.pilhaY, totem.pilhaZ);
     }
   }
 

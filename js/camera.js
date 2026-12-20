@@ -131,27 +131,33 @@ export function enquadrarComemoracao(camera, posicaoDoJogador, aproximacao, segu
 }
 
 // Apresentação do inimigo novo (versão 1.0.18, apresentacaoDoMob.js): a câmera sai do jogador e
-// vai até o bicho (foco 0 → 1), chegando perto e de frente, e depois volta
-const DISTANCIA_NA_APRESENTACAO = 5.5;
-const ALTURA_NA_APRESENTACAO = 3.2;
-const ALTURA_DO_ALVO_NA_APRESENTACAO = 1.0;
-export function enquadrarApresentacao(camera, posicaoDoJogador, posicaoDoMob, foco, segundosDesdeUltimoQuadro) {
+// vai até o alvo (foco 0 → 1). Versão 1.0.19 (pedido do dono: "mais dramática"): a câmera fica
+// BAIXA, olhando o bicho de baixo para cima, gira devagar em volta dele (giro, em radianos, a
+// partir de trás = +z) e chega perto conforme "aproximacao" (1 = longe, menor = mais perto).
+// tamanho: 1 para os mobs; maior para alvos grandes (o totem).
+const DISTANCIA_NA_APRESENTACAO = 5.2;
+const ALTURA_NA_APRESENTACAO = 1.3;
+const ALTURA_DO_ALVO_NA_APRESENTACAO = 0.9;
+export function enquadrarApresentacao(camera, posicaoDoJogador, centroX, centroY, centroZ, foco, giro, aproximacao, tamanho, segundosDesdeUltimoQuadro) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
   const misturar = (longe, perto) => longe + (perto - longe) * foco;
-  const centroX = misturar(posicaoDoJogador.x, posicaoDoMob.x);
-  const centroY = misturar(posicaoDoJogador.y, posicaoDoMob.y);
-  const centroZ = misturar(posicaoDoJogador.z, posicaoDoMob.z);
+  const meioX = misturar(posicaoDoJogador.x, centroX);
+  const meioY = misturar(posicaoDoJogador.y, centroY);
+  const meioZ = misturar(posicaoDoJogador.z, centroZ);
+  const distanciaPerto = DISTANCIA_NA_APRESENTACAO * aproximacao * tamanho;
+  const atrasX = misturar(0, Math.sin(giro) * distanciaPerto);
+  const atrasZ = misturar(DISTANCIA_ATRAS * distancia, Math.cos(giro) * distanciaPerto);
   posicaoDesejada.set(
-    centroX,
-    centroY + misturar(ALTURA_ACIMA * distancia, ALTURA_NA_APRESENTACAO),
-    centroZ + misturar(DISTANCIA_ATRAS * distancia, DISTANCIA_NA_APRESENTACAO)
+    meioX + atrasX,
+    meioY + misturar(ALTURA_ACIMA * distancia, ALTURA_NA_APRESENTACAO * tamanho),
+    meioZ + atrasZ
   );
   alvoDesejado.set(
-    centroX,
-    centroY + misturar(ALTURA_DO_ALVO, ALTURA_DO_ALVO_NA_APRESENTACAO),
-    centroZ + misturar(-MIRA_A_FRENTE * distancia, 0)
+    meioX,
+    meioY + misturar(ALTURA_DO_ALVO, ALTURA_DO_ALVO_NA_APRESENTACAO * tamanho),
+    meioZ + misturar(-MIRA_A_FRENTE * distancia, 0)
   );
-  centroDaCurvaturaDesejado.set(centroX, centroZ);
+  centroDaCurvaturaDesejado.set(meioX, meioZ);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
