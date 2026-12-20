@@ -89,6 +89,10 @@ const REGRAS_DO_PEIXE_ESPADA = {
   alturaDoNumero: 0.75,
   alcanceDaBicada: 1.7,
   ataqueExtra: null,
+  // Em sequência (versão 1.0.17, pedido do dono: "como o sapo"): 2 varridas seguidas, a 2ª com
+  // um aviso curto (mira de novo)
+  ataquesPorSequencia: 2,
+  tempoEntreAtaques: 0.2,
 };
 // Ema e teiú (versão 0.20.49) saíram na 0.20.64 (decisão do dono)
 // Urubu (versão 0.20.50) saiu na 0.20.64 (decisão do dono); o cachorro-do-mato, na 0.20.65.
@@ -178,6 +182,8 @@ const REGRAS_DA_ESTRELA_DO_MAR = {
   recargaDoAtaque: 1.0,
   tempoDeRecuperar: 0.9,
   raio: 0.36,
+  ataquesPorSequencia: 2, // versão 1.0.17: se joga 2 vezes seguidas, mirando de novo
+  tempoEntreAtaques: 0.25,
   inimigosDoArremesso: 2, // capturada: quica em até 2 inimigos (eram 3 até a versão 1.0.15, pedido do dono)
 };
 // Água-viva: flutua devagar; perto, pisca (aviso) e solta um choque em volta dela.
@@ -193,6 +199,8 @@ const REGRAS_DA_AGUA_VIVA = {
   tempoDeAviso: 0.7,
   tempoDoChoque: 0.5,
   alcanceDoChoque: 0.8, // além do raio
+  ataquesPorSequencia: 3, // versão 1.0.17: 3 choques seguidos
+  tempoEntreAtaques: 0.2,
   tempoDeRecuperar: 0.9,
   raio: 0.34,
   ataqueExtra: null,
@@ -213,6 +221,8 @@ const REGRAS_DA_ARRAIA = {
   tempoDoFerrao: 0.45,
   alcanceDoFerrao: 1.8,
   avancoDoFerrao: 0.6,
+  ataquesPorSequencia: 3, // versão 1.0.17: 3 rabadas com bote seguidas
+  tempoEntreAtaques: 0.2,
   tempoDeRecuperar: 0.8,
   raio: 0.42,
   ataqueExtra: null,
@@ -455,6 +465,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // Mobs novos (versão 0.20.65)
     pernasEsticadas: 0, // sapo: pernas de trás esticadas no salto (0 a 1)
     saltosFeitos: 0, // sapo: saltos já dados na sequência de 3
+    ataquesFeitos: 0, // versão 1.0.17: ataques já dados na sequência (peixe-espada, estrela, água-viva, arraia)
     saltoDeX: 0, saltoDeZ: 0, saltoParaX: 0, saltoParaZ: 0, // salto do sapo: de onde e para onde
     tempoSemMirar: 0, // tatu jogado: segundos seguindo o quique da parede sem mirar
     enrolado: 0, // tatu: 0 aberto, 1 bola
@@ -785,15 +796,16 @@ function estadoAvisando(mob, contexto, segundos) {
   virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
   andar(mob, 0, 0, 0, segundos, contexto);
   const ehChute = mob.ataqueAtual === 'chute';
-  const tempoDeAviso = (ehChute ? mob.regras.tempoDeAvisoDoExtra : mob.regras.tempoDeAviso)
+  const tempoDeAviso = (ehChute ? mob.regras.tempoDeAvisoDoExtra : medirAvisoDaSequencia(mob))
     * MULTIPLICADOR_DO_TEMPO_DE_AVISO;
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeAviso, 1);
   if (ehChute) mob.preparoDoChute = proporcao;
   else {
-    // Pêndulo: no aviso puxa a cabeça para um lado (sorteado), pronta para varrer
-    if (mob.tempoNoEstado <= segundos) mob.ladoDoPendulo = Math.random() < 0.5 ? -1 : 1;
+    // Pêndulo: no aviso puxa a cabeça para um lado (sorteado; na sequência, o lado onde a
+    // varrida anterior terminou), pronta para varrer
+    if (mob.tempoNoEstado <= segundos && mob.ataquesFeitos === 0) mob.ladoDoPendulo = Math.random() < 0.5 ? -1 : 1;
     mob.aviso = proporcao;
-    mob.pendulo = -mob.ladoDoPendulo * proporcao;
+    mob.pendulo = -mob.ladoDoPendulo * (mob.ataquesFeitos > 0 ? 1 : proporcao); // na sequência, já está no lado
   }
   // Treme um pouco no fim do aviso
   mob.modelo.position.x = mob.x + (proporcao > 0.7 ? Math.sin(mob.tempoNoEstado * 90) * 0.02 : 0);
@@ -832,6 +844,23 @@ function estadoChutando(mob, contexto, segundos) {
 // Tempo do aviso (mais longo para ser telegrafado)
 function medirTempoDeAviso(mob, tempoDasRegras) {
   return tempoDasRegras * MULTIPLICADOR_DO_TEMPO_DE_AVISO;
+}
+
+// Ataques em sequência (versão 1.0.17, pedido do dono: "faça alguns mobs atacarem em sequência
+// como o sapo"): o 2º e o 3º ataque têm um aviso curto (regras.tempoEntreAtaques)
+function medirAvisoDaSequencia(mob) {
+  return mob.ataquesFeitos > 0 ? mob.regras.tempoEntreAtaques : mob.regras.tempoDeAviso;
+}
+
+// Fim de um ataque: se ainda faltam ataques na sequência, volta ao aviso (curto); senão recupera
+function terminarAtaqueDaSequencia(mob, estadoDoAviso) {
+  mob.ataquesFeitos += 1;
+  if (mob.ataquesFeitos < (mob.regras.ataquesPorSequencia || 1)) {
+    mudarDeEstado(mob, estadoDoAviso);
+    return;
+  }
+  mob.ataquesFeitos = 0;
+  mudarDeEstado(mob, estadoRecuperando);
 }
 
 // Agacha mirando no jogador e levanta o focinho (o aviso); no fim, pula
@@ -896,7 +925,7 @@ function estadoEnrolando(mob, contexto, segundos) {
   const jogador = contexto.posicaoDoJogador;
   virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos * 2);
   andar(mob, 0, 0, 0, segundos, contexto);
-  mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, mob.regras.tempoDeAviso), 1);
+  mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, medirAvisoDaSequencia(mob)), 1);
   mob.enrolado = mob.aviso > 0.6 ? 1 : 0;
   mob.giroDaBola += segundos * 14 * mob.enrolado;
   posar(mob, segundos, 0);
@@ -923,7 +952,7 @@ function estadoRolando(mob, contexto, segundos) {
   posar(mob, segundos, 0);
   if (mob.ricochetes > regras.ricochetesMaximos || mob.tempoNoEstado >= regras.tempoMaximoRolando) {
     mob.recargaDoExtra = regras.recargaDoAtaque;
-    mudarDeEstado(mob, estadoRecuperando);
+    terminarAtaqueDaSequencia(mob, estadoEnrolando);
   }
 }
 
@@ -991,7 +1020,7 @@ function estadoAvisandoOAtaque(mob, contexto, segundos) {
   const jogador = contexto.posicaoDoJogador;
   virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos);
   andar(mob, 0, 0, 0, segundos, contexto);
-  mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, mob.regras.tempoDeAviso), 1);
+  mob.aviso = Math.min(mob.tempoNoEstado / medirTempoDeAviso(mob, medirAvisoDaSequencia(mob)), 1);
   posar(mob, segundos, 0);
   if (mob.aviso < 1) return;
   mob.pincadasFeitas = 0;
@@ -1050,7 +1079,7 @@ function estadoDandoChoque(mob, contexto, segundos) {
   }
   andar(mob, 0, 0, 0, segundos, contexto);
   posar(mob, segundos, 0);
-  if (mob.tempoNoEstado >= regras.tempoDoChoque) mudarDeEstado(mob, estadoRecuperando);
+  if (mob.tempoNoEstado >= regras.tempoDoChoque) terminarAtaqueDaSequencia(mob, estadoAvisandoOAtaque);
 }
 
 // Arraia: o rabo passa por cima do corpo e o ferrão bate na frente, com um bote para a frente
@@ -1067,7 +1096,7 @@ function estadoFerroando(mob, contexto, segundos) {
     }
   }
   posar(mob, segundos, 0);
-  if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
+  if (proporcao >= 1) terminarAtaqueDaSequencia(mob, estadoAvisandoOAtaque);
 }
 
 // ---------- Pego pelo jogador (versão 0.20.69, decisão do dono) ----------
@@ -1189,7 +1218,7 @@ function estadoBicando(mob, contexto, segundos) {
     }
   }
   posar(mob, segundos, 0);
-  if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
+  if (proporcao >= 1) terminarAtaqueDaSequencia(mob, estadoAvisando);
 }
 
 // Depois de bicar, fica parada um tempo, de bico baixo: a hora boa para bater
@@ -1405,6 +1434,7 @@ function acordarDoNocaute(mob) {
 // versão 0.20.65 (decisão do dono).
 function voltarALutar(mob) {
   mob.saltosFeitos = 0; // sequência de saltos interrompida: a próxima começa do zero
+  mob.ataquesFeitos = 0; // idem para os ataques em sequência (versão 1.0.17)
   mudarDeEstado(mob, estadoPerseguindo);
 }
 

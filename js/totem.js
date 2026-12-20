@@ -22,25 +22,29 @@ import { medirQuedaDaCurvatura } from './curvatura.js';
 import { obterAlturaDoChao } from './terreno.js';
 
 // ===== Valores para ajustar testando [PROPOSTA] =====
-const ALTURA_DA_CABECA = 0.75; // metros: a pilha de 3 tem 2,25 m
-const RAIO_DA_CABECA = 0.42; // metros: para empurrar o jogador e para acertar
+// Versão 1.0.17 (pedido do dono: "faça o totem maior"): 1,5 vez maior (a pilha de 3 tem ~3,4 m;
+// era 2,25 m). As medidas no mundo crescem junto; o modelo é feito no tamanho de antes.
+const ESCALA_DO_TOTEM = 1.5;
+const ALTURA_DA_CABECA_NO_MODELO = 0.75;
+const ALTURA_DA_CABECA = ALTURA_DA_CABECA_NO_MODELO * ESCALA_DO_TOTEM; // metros no mundo
+const RAIO_DA_CABECA = 0.42 * ESCALA_DO_TOTEM; // metros: para empurrar o jogador e para acertar
 const TEMPO_DESCANSANDO = 3; // segundos espalhadas antes de se juntar de novo
 const TEMPO_DO_VOO_MAGICO = 0.75; // segundos de cada cabeça voando para a pilha
 const ATRASO_ENTRE_AS_CABECAS = 0.4; // segundos entre uma cabeça e a próxima subindo na pilha
 const ALTURA_DO_VOO_MAGICO = 1.6; // metros a mais no alto do arco
-const DISTANCIA_DA_PILHA_ATE_O_JOGADOR = 2.2; // metros: a pilha nasce aqui do jogador (alcança ao tombar)
+const DISTANCIA_DA_PILHA_ATE_O_JOGADOR = 3.2; // metros (2,2 até a versão 1.0.16, com o totem menor): a pilha nasce aqui do jogador (alcança ao tombar)
 const TEMPO_BALANCANDO = 1.1; // segundos de aviso (dá para sair do caminho)
 const TEMPO_TOMBANDO = 0.45; // segundos do tombo
 const TEMPO_DEITADO = 0.5; // segundos caídas no chão antes de pular para longe
 const TEMPO_ESPALHANDO = 0.8; // segundos de cada pulo para longe
 const ALTURA_DO_PULO_PARA_LONGE = 1.4; // metros
 const RAIO_ONDE_SE_ESPALHAM = 7; // metros do meio da ilha (a ilha tem 10)
-const DISTANCIA_MINIMA_ENTRE_ELAS = 2.5; // metros entre as cabeças espalhadas
+const DISTANCIA_MINIMA_ENTRE_ELAS = 3; // metros entre as cabeças espalhadas
 const ALTURA_DA_QUEDA_DO_CEU = 7; // metros: aparecem caindo do céu
 const TEMPO_CAINDO_DO_CEU = 0.7; // segundos
 const DANO_DO_TOMBO = 1; // estrelinha (o dano das estrelas é sempre 1 golpe)
 const FORCA_DO_LANCAMENTO = 1; // joga o jogador longe como os golpes dos mobs
-const TAMANHO_DA_AURA = 1.6; // metros
+const TAMANHO_DA_AURA = 1.6 * ESCALA_DO_TOTEM; // metros
 // =========================================
 
 // Cores das cabeças (madeira pintada, no tom tropical): de baixo para cima
@@ -58,7 +62,7 @@ const criarBlocoDaCabeca = () => criarPecaPorAneis([
   { y: 0.5, pontos: anelRedondo(8, 0.38, 0.33, true, false) },
   { y: 0.58, pontos: anelRedondo(8, 0.41, 0.36, true, false) }, // a testa
   { y: 0.68, pontos: anelRedondo(8, 0.36, 0.31, true, false) },
-  { y: ALTURA_DA_CABECA, pontos: anelRedondo(8, 0.3, 0.26, true, false) },
+  { y: ALTURA_DA_CABECA_NO_MODELO, pontos: anelRedondo(8, 0.3, 0.26, true, false) },
 ]);
 
 // Olho redondo na frente (+z), colado na cara
@@ -94,6 +98,7 @@ function criarCabeca(indice, opcoes) {
     }
   }
   grupo.name = nome;
+  grupo.scale.setScalar(ESCALA_DO_TOTEM);
   return grupo;
 }
 
