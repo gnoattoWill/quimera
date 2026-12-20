@@ -43,9 +43,9 @@ import { usarMobPego, soltarMobPego, medirMultiplicadorDoMobPego } from './mobPe
 import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
-// Sem vida desde a versão 1.0.6 (decisão do dono): cada golpe que o jogador leva acende uma
-// estrelinha na cabeça dele; com GOLPES_PARA_DERROTAR_JOGADOR ele desmaia. Sem apanhar, uma
-// estrela some a cada 2 s (estrelinhas.js). "vida" = golpes que ainda faltam.
+// Vida em golpes (versão 1.0.6): "vida" = golpes que ainda faltam. Desde a versão 1.0.22 (pedido
+// do dono) ela aparece numa barra de vida na tela; com GOLPES_PARA_DERROTAR_JOGADOR (5) golpes
+// ele perde. Sem apanhar, 1 golpe volta a cada 2 s (estrelinhas.js).
 // A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
 const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================
@@ -284,10 +284,9 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 // atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
-  // Versão 1.0.15: imobilizado, qualquer golpe perde (a tela vê "perdeu"); o 3º golpe só imobiliza
-  const estavaImobilizado = combate.tempoImobilizado > 0;
-  if (levarUmGolpe(combate) && !estavaImobilizado) imobilizarJogador(combate);
-  if (estavaImobilizado) combate.perdeu = true;
+  // Versão 1.0.22 (pedido do dono): barra de vida de 5 golpes. Zerou, perde (a tela vê "perdeu":
+  // o voo para o mar e "VOCÊ PERDEU", como antes). Imobilizado (bicho explodiu) só apanha normal.
+  if (levarUmGolpe(combate)) combate.perdeu = true;
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;
@@ -320,8 +319,8 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   return true;
 }
 
-// Fica imobilizado (3 estrelas ou o bicho explodiu na mão): parado, sem atacar, com os
-// passarinhos (a tela toca o som). Ao acabar, as estrelas zeram.
+// Fica imobilizado (o bicho explodiu na mão): parado, sem atacar, com os passarinhos (a tela toca
+// o som). Desde a versão 1.0.22 os golpes não imobilizam mais: zerar a barra de vida perde.
 export function imobilizarJogador(combate) {
   combate.tempoImobilizado = DURACAO_DO_IMOBILIZADO;
   combate.tempoAtordoado = Math.max(combate.tempoAtordoado, DURACAO_DO_IMOBILIZADO);
@@ -338,11 +337,6 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   combate.tempoAtordoado = Math.max(0, combate.tempoAtordoado - segundosDesdeUltimoQuadro);
   if (combate.tempoImobilizado > 0 && !combate.perdeu) {
     combate.tempoImobilizado = Math.max(0, combate.tempoImobilizado - segundosDesdeUltimoQuadro);
-    // Aguentou os 3 s: volta sem estrelas (versão 1.0.15)
-    if (combate.tempoImobilizado === 0) {
-      combate.vida = combate.vidaMaxima;
-      combate.tempoSemApanhar = 0;
-    }
   }
 
   if (!combate.golpe) combate.tempoDesdeOGolpe += segundosDesdeUltimoQuadro;

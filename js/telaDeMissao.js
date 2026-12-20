@@ -7,7 +7,8 @@
 //   com ondas maiores e mobs mais apressados (arcade.js). Não tem fim.
 // Pontuação (versão 1.0.7, GDD 8.4): 100 pontos por mob derrotado ou capturado, vezes o
 // multiplicador do combo (acertos seguidos sem apanhar: x2 a cada 3, até x9). Apanhou, o combo zera.
-// Fim da partida: 3 estrelinhas na cabeça (versão 1.0.6) = desmaio, ou Voltar ao início (menu).
+// Fim da partida: a barra de vida zerada (5 golpes, versão 1.0.22; eram 3 estrelinhas) = voo para
+// o mar e "VOCÊ PERDEU", ou Voltar ao início (menu).
 // Volta à tela de início, na ilha 1; a pontuação vira recorde se passou o anterior (save.js).
 // Escalada (versão 1.0.7, escalada.js): andando contra uma pedra ou um coqueiro, o macaquinho sobe.
 // Sem itens nem coleta desde a versão 1.0.1 (decisão do dono): mob derrotado some na fumaça.
@@ -111,6 +112,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
 const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
+const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando está tonto (a vida fica na barra)
 // Pontuação (versão 1.0.7, GDD 8.4)
 const PONTOS_POR_MOB = 100;
 const ACERTOS_PARA_SUBIR_O_MULTIPLICADOR = 3;
@@ -164,6 +166,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
+  const barraDeVida = document.getElementById('barraDeVida');
+  const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
+  const rastroDaVida = document.getElementById('rastroDaVida');
+  let fracaoDaVidaMostrada = 1;
   // Voltar ao início (desistir): a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
@@ -998,18 +1004,31 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     sangue.espirrar(x, alturaDoSangue, z, direcaoDoCorte);
   }
 
+  // Barra de vida na tela (versão 1.0.22, pedido do dono: "a barra vai diminuindo de comprimento
+  // até sumir quando zero"): o vermelho encolhe dos dois lados para o meio (CSS faz o suave). Só
+  // mexe no estilo quando o valor muda.
+  function mostrarBarraDeVida(fracao) {
+    if (fracao === fracaoDaVidaMostrada) return;
+    barraDeVida.classList.toggle('curando', fracao > fracaoDaVidaMostrada);
+    barraDeVida.classList.toggle('vazia', fracao <= 0);
+    preenchimentoDaVida.style.transform = 'scaleX(' + fracao + ')';
+    rastroDaVida.style.transform = 'scaleX(' + fracao + ')';
+    fracaoDaVidaMostrada = fracao;
+  }
+
   // Partículas de todos (a cada quadro)
   function atualizarParticulas(segundos) {
     ondasDeImpacto.atualizar(segundos);
     nuvensDeFumaca.atualizar(segundos);
     bolasDeFogo.atualizar(segundos);
     espirrosDeAgua.atualizar(segundos);
-    // Estrelinhas do jogador (versão 1.0.6): uma por golpe levado; sem apanhar, somem aos poucos
+    // Vida do jogador: sem apanhar, volta aos poucos (1 golpe a cada 2 s); a barra mostra
     if (tempoDesmaiado < 0) deixarEstrelasSumirem(combate, combate.vidaMaxima, segundos);
-    // Atordoado ou imobilizado (versão 1.0.16, pedido do dono): as 3 estrelinhas ficam na cabeça
+    mostrarBarraDeVida(tempoDesmaiado < 0 ? combate.vida / combate.vidaMaxima : 0);
+    // Atordoado ou imobilizado (versão 1.0.16, pedido do dono): as 3 estrelinhas ficam na cabeça.
+    // Desde a versão 1.0.22 os golpes levados ficam só na barra de vida.
     const estaTonto = combate.tempoAtordoado > 0 || combate.tempoImobilizado > 0;
-    const estrelasNaCabeca = estaTonto ? combate.vidaMaxima : combate.vidaMaxima - combate.vida;
-    estrelinhasDoJogador.atualizar(segundos, tempoDesmaiado < 0 ? estrelasNaCabeca : 0, tempoDesmaiado < 0);
+    estrelinhasDoJogador.atualizar(segundos, tempoDesmaiado < 0 && estaTonto ? ESTRELAS_DO_JOGADOR_TONTO : 0, tempoDesmaiado < 0);
     sangue.atualizar(segundos);
   }
 
@@ -1233,8 +1252,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         if (tempoDoAvisoDeVitoria <= 0) avisoDeVitoria.hidden = true;
       }
 
-      // Versão 1.0.15 (pedido do dono): 3 estrelinhas imobilizam 3 s (com passarinhos); um golpe
-      // imobilizado perde (o voo para o mar e "VOCÊ PERDEU"). Antes, 3 estrelinhas já desmaiavam.
+      // Barra de vida zerada (versão 1.0.22; de 1.0.15 a 1.0.21: 3 estrelinhas imobilizavam e um
+      // golpe imobilizado perdia): o voo para o mar e "VOCÊ PERDEU". Passarinhos: imobilizado.
       if (combate.perdeu && tempoDesmaiado < 0) comecarDesmaio();
       atualizarPassarinhos(segundosDoQuadro, combate.tempoImobilizado > 0 && tempoDesmaiado < 0);
 

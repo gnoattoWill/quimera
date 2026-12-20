@@ -38,6 +38,7 @@ import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda, GRAVIDADE } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { criarEstrelinhas, levarUmGolpe, deixarEstrelasSumirem, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
+import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { tocarEstrelaAparecendo, tocarChoque } from './sons.js';
 import { montarComMaisLados } from './geometriaFacetada.js';
 
@@ -382,10 +383,12 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       if (segundosDesdeUltimoQuadro > 0 && !mob.estaPego && !mob.saltoGuiado && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
-      // Estrelinhas dos golpes (versão 1.0.6): sem apanhar, vão sumindo uma a uma
+      // Vida (versão 1.0.22, pedido do dono): uma barrinha em cima da cabeça, que enche de novo
+      // aos poucos sem apanhar; as estrelinhas ficam só no nocaute (3 golpes)
       deixarEstrelasSumirem(mob, mob.regras.vidaMaxima, segundosDesdeUltimoQuadro);
       const estaNaTela = mob.podeSerAcertado && mob.modelo.visible;
-      mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, estaNaTela ? mob.regras.vidaMaxima - mob.vida : 0, estaNaTela);
+      mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, estaNaTela && mob.estaNocauteado ? mob.regras.vidaMaxima : 0, estaNaTela);
+      mob.barrinhaDeVida.atualizar(segundosDesdeUltimoQuadro, mob.vida / mob.regras.vidaMaxima, estaNaTela && !mob.estaNocauteado);
     }
     separarMobs(mobs, contexto);
   }
@@ -666,6 +669,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.estaNocauteado = false;
       mob.vida = mob.regras.vidaMaxima; // derrotado e capturado: volta sem estrelas
       mob.estrelinhas.zerar();
+      mob.barrinhaDeVida.zerar();
       mob.modelo.visible = true;
       mob.podeSerAcertado = false;
       mob.vaiQuicarNoChao = false;
@@ -741,6 +745,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   mob.modelo.rotation.y = mob.angulo;
   // Estrelinhas dos golpes, logo acima da cabeça
   mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / regras.escala, regras.escala, 1, regras.vidaMaxima);
+  mob.barrinhaDeVida = criarBarrinhaDeVida(modelo, (regras.alturaDoNumero + 0.3) / regras.escala, regras.escala);
   return mob;
 }
 
@@ -1509,6 +1514,7 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.vida = mob.regras.vidaMaxima;
   mob.tempoSemApanhar = 0;
   mob.estrelinhas?.zerar();
+  mob.barrinhaDeVida?.zerar();
   mob.podeSerAcertado = true;
   mob.destino = null;
   mob.empurraoX = 0;
@@ -1544,6 +1550,7 @@ function acordarDoNocaute(mob) {
   mob.vida = mob.regras.vidaMaxima;
   mob.tempoSemApanhar = 0;
   mob.estrelinhas.zerar();
+  mob.barrinhaDeVida.zerar();
 }
 
 // Depois de um ataque, de cair ou do atordoamento: volta a lutar. A fuga com vida baixa saiu na

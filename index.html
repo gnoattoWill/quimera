@@ -52,8 +52,10 @@
   <div id="circuloDoToque"></div>
   <div id="setaDoGesto"><div id="pontaDaSeta"></div></div>
 
-  <!-- HUD do combate (GDD 6): pontuação, objetivo, aviso, menu e contagem (sem barra de vida desde a 1.0.6) -->
+  <!-- HUD do combate (GDD 6): pontuação, objetivo, aviso, menu, contagem e barra de vida (de volta na 1.0.22) -->
   <div id="hudDoCombate" hidden>
+    <!-- Barra de vida (versão 1.0.22): embaixo, no meio; encolhe dos dois lados para o meio -->
+    <div id="barraDeVida"><div id="rastroDaVida"></div><div id="preenchimentoDaVida"></div></div>
     <!-- Pontuação e multiplicador do combo (versão 1.0.7): no alto, no meio -->
     <div id="pontuacao"><span id="valorDaPontuacao">0</span><span id="multiplicadorDoCombo" hidden></span></div>
     <!-- Objetivo da missão (ex.: "Seriemas 1/3"): aparece quando muda e some esmaecendo -->
