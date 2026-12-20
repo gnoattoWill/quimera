@@ -57,6 +57,8 @@ const JEITOS_DE_USAR = {
   estrelaDoMar: { multiplicadorDoDano: 2.5, segura: 'emCima' },
   aguaViva: { multiplicadorDoDano: 2, segura: 'emCima', golpesDeDurabilidade: 3 }, // 3 golpes (versão 1.0.17)
   arraia: { multiplicadorDoDano: 2, segura: 'surfando' },
+  // Versão 1.0.20: abraçado na frente, sopra uma bolha no inimigo mais perto a cada toque
+  cavaloMarinho: { multiplicadorDoDano: 1.5, segura: 'naFrente' },
 };
 const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
 // Segurando
@@ -306,6 +308,16 @@ export function usarMobPego(combate, jogador) {
       break;
     case 'arraia':
       comecarAcao(pego, 'surfe', DISTANCIA_DO_SURFE / DURACAO_DO_SURFE);
+      break;
+    // Versão 1.0.20: a bolha sai do focinho e voa no inimigo mais perto (bolhas.js, pela tela);
+    // ao encostar, acerta e prende ele
+    case 'cavaloMarinho':
+      mob.sopro = 1; // o corpo murcha soprando (a pose volta sozinha)
+      combate.soprarBolhaDoJogador?.(
+        posicao.x + direcaoDoUso.x * (DISTANCIA_NA_FRENTE + 0.3), posicao.z + direcaoDoUso.z * (DISTANCIA_NA_FRENTE + 0.3),
+        direcaoDoUso.x, direcaoDoUso.z, dano,
+      );
+      combate.aoImpactar?.({ tremor: 0.03 });
       break;
     default:
       break;

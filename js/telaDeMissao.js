@@ -25,7 +25,7 @@
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarArena } from './mapaDaArena.js';
-import { NIVEL_DO_MAR } from './ilhas.js';
+import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { definirExpressao } from './personagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
@@ -36,6 +36,7 @@ import {
 import {
   criarApresentacao, comecarApresentacao, estaApresentando, atualizarApresentacao, pararApresentacao, medirFocoNoAlvo,
   medirGiroDaCamera, medirAproximacaoDaCamera, estaSaindoDaApresentacao, APRESENTACAO_IMPACTO, APRESENTACAO_ACABOU,
+  APRESENTACAO_SAIU_DO_MAR,
 } from './apresentacaoDoMob.js';
 import {
   criarComemoracao, comecarComemoracao, estaComemorando, atualizarComemoracao, pararComemoracao, medirAproximacao,
@@ -48,11 +49,13 @@ import {
 import {
   tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DA_ILHA_NOVA, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
-import { definirTerreno, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+import { definirTerreno, obterAlturaDoChao, estaNoAr, prenderNaPosicao, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+import { ALTURA_DO_JOGADOR_PRESO } from './bolhas.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
 import { criarEstrelinhas, deixarEstrelasSumirem } from './estrelinhas.js';
 import {
   tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
+  tocarBolhaSoprada, tocarBolhaEstourando,
   tocarBaqueDeMadeira, tocarMagiaDoTotem, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
 } from './sons.js';
 import { criarTotem } from './totem.js';
@@ -84,6 +87,13 @@ import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCor
 import { criarSangue } from './sangue.js';
 
 const TAMANHO_DO_TOTEM_NA_APRESENTACAO = 1.9; // a câmera fica mais longe da pilha (~3,4 m de altura)
+// Cena da ilha nova subindo do mar (versão 1.0.20, pedido do dono)
+const TAMANHO_DA_ILHA_NA_APRESENTACAO = 5; // câmera bem longe: a ilha inteira cabe
+const ESPERA_DA_CENA_DA_ILHA = 1; // segundos subindo antes da cena (ela leva 4 s para subir)
+const IMPACTO_DA_CENA_DA_ILHA = 2.2; // segundos da cena: a ilha rompe a água e "ILHA N" bate na tela
+const INTERVALO_DOS_ESPIRROS_DA_ILHA = 0.09; // segundos entre um espirro d'água e outro na costa
+const ESPIRROS_NO_IMPACTO_DA_ILHA = 10; // a roda de espirros quando o nome bate na tela
+const pontoDoPuloDaApresentacao = new Vector3(); // reaproveitado
 const ILHA_EM_QUE_O_TOTEM_APARECE = 2; // o totem de 3 cabeças cai do céu desta ilha em diante (versão 1.0.16)
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastroDaArma.js)
@@ -163,6 +173,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Mira automática: mobs primeiro; sem nenhum perto, os bonecos
   let alvosPrincipaisDaMira = [];
   let alvosSecundariosDaMira = [];
+  let alvosDoTapa = []; // as bolhas e os mobs (versão 1.0.20: o tapa estoura bolhas)
   let tempoDoAvisoDeVitoria = 0;
   let estavaPiscando = false;
   let tempoDesmaiado = -1; // >= 0: desmaiou (conta o tempo desde o desmaio)
@@ -171,6 +182,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const apresentacao = criarApresentacao();
   let mobParaApresentar = null;
   let totemJaFoiApresentado = false; // o totem é apresentado uma vez por partida (versão 1.0.19)
+  let cenaDaApresentacao = 'mob'; // 'mob', 'totem' ou 'ilha' (versão 1.0.20): muda os efeitos
+  let tempoAteOProximoEspirro = 0; // cena da ilha: espirros d'água na costa
+  let tempoParaACenaDaIlha = -1; // > 0: a ilha começou a subir; a cena começa quando chegar a 0
   const textoDaApresentacao = document.getElementById('apresentacaoDoMob');
   const tituloNaApresentacao = document.getElementById('tituloNaApresentacao');
   const nomeNaApresentacao = document.getElementById('nomeNaApresentacao');
@@ -227,6 +241,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     obstaculos: [],
     mobsDoMapa: null,
     inimigos: [], // mobs: a estrela jogada acerta estes (versão 0.20.69)
+    // Cavalo-marinho soprou (versão 1.0.20): a bolha sai de (x, z) na direção dada (bolhas.js)
+    soprarBolha(x, z, direcaoX, direcaoZ) {
+      if (mapa.bolhas?.soprar(x, z, direcaoX, direcaoZ, false)) tocarBolhaSoprada();
+    },
     // Um mob saiu do mar pulando (versão 1.0.11): espirro d'água onde ele saiu
     espirrarAgua(x, z) {
       espirrosDeAgua.emitir(x, NIVEL_DO_MAR, z, 0.7); // splash menor: só saindo da água
@@ -256,6 +274,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   // Liga os avisos do mapa recém-criado (golpes, mortes, ilhas)
   function ligarMapaNovo(novoMapa) {
+    ligarBolhasDoMapa(novoMapa); // cavalo-marinho (versão 1.0.20)
     // Totem de 3 cabeças (versão 1.0.16): um por ilha, da ilha 2 em diante (totem.js)
     novoMapa.totem = criarTotem(novoMapa.cena, OPCOES_DOS_MAPAS, {
       tremerCamera,
@@ -391,7 +410,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     contextoDosInimigos.limiteDoMapa = mapa.limite;
     contextoDosInimigos.obstaculos = mapa.obstaculos;
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
-    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...(mapa.objetosDestrutiveis?.objetos || [])];
+    alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...(mapa.objetosDestrutiveis?.objetos || []), ...(mapa.bolhas?.bolhas || [])];
+    alvosDoTapa = [...(mapa.bolhas?.bolhas || []), ...mapa.mobsDoMapa.mobs];
     alvosPrincipaisDaMira = [...mapa.mobsDoMapa.mobs];
     alvosSecundariosDaMira = [...mapa.bonecos];
 
@@ -529,6 +549,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function prepararArcade() {
     mobParaApresentar = null;
     totemJaFoiApresentado = false;
+    tempoParaACenaDaIlha = -1;
     numeroDaIlha = 1;
     indiceDaOnda = -1;
     tempoParaAIlhaSubir = -1;
@@ -568,6 +589,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mobsDaOnda.add(mob);
     });
     totalDaOnda = escolhidos.length;
+    tentarComecarApresentacao(); // versão 1.0.20: o tipo novo é apresentado já saindo do mar
     mortosNaOnda = 0;
     mostrarAvisoGrande('ONDA ' + (indiceDaOnda + 1));
     mostrarObjetivo();
@@ -608,6 +630,14 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       if (tempoParaAIlhaSubir <= 0) {
         tempoParaAIlhaSubir = -1;
         mapa.fazerProximaIlhaSubir();
+        tempoParaACenaDaIlha = ESPERA_DA_CENA_DA_ILHA;
+      }
+    }
+    if (tempoParaACenaDaIlha > 0) {
+      tempoParaACenaDaIlha -= segundos;
+      if (tempoParaACenaDaIlha <= 0) {
+        tempoParaACenaDaIlha = -1;
+        apresentarIlhaNova();
       }
     }
     if (tempoAteAProximaOnda < 0) return;
@@ -696,14 +726,37 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     animarNoAr(jogador, segundosDoQuadro, 0, combate);
     const resultado = atualizarApresentacao(apresentacao, segundosDoQuadro);
     const acabou = resultado === APRESENTACAO_ACABOU;
+    if (resultado === APRESENTACAO_SAIU_DO_MAR) {
+      // O bicho rompeu a água (versão 1.0.20)
+      const pulo = apresentacao.puloDoMar;
+      espirrosDeAgua.emitir(pulo.x, NIVEL_DO_MAR, pulo.z, 1.2);
+      tocarSplash();
+    }
     if (resultado === APRESENTACAO_IMPACTO) {
-      // O bicho caiu (ou a pilha do totem brilhou): tremor, poeira, onda no chão, "BUM" e o nome
-      const chao = obterAlturaDoChao(centro.x, centro.z);
-      tremerCamera(0.35);
-      ondasDeImpacto.emitir(centro.x, chao, centro.z);
-      nuvensDeFumaca.emitir(centro.x, chao, centro.z, apresentacao.tamanho > 1 ? 1.6 : 1);
-      tocarImpactoDaApresentacao();
       textoDaApresentacao.classList.add('impacto');
+      tocarImpactoDaApresentacao();
+      if (cenaDaApresentacao === 'ilha') {
+        // A ilha rompe o mar: uma roda de espirros grandes em volta dela
+        tremerCamera(0.25);
+        for (let i = 0; i < ESPIRROS_NO_IMPACTO_DA_ILHA; i++) espirrarNaCostaDaIlha(centro, (i / ESPIRROS_NO_IMPACTO_DA_ILHA) * Math.PI * 2, 1.5);
+        tocarSplash(true);
+      } else {
+        // O bicho caiu (ou a pilha do totem brilhou): tremor, poeira, onda no chão, "BUM" e o nome
+        const pousoX = apresentacao.modelo ? apresentacao.xOriginal : centro.x;
+        const pousoZ = apresentacao.modelo ? apresentacao.zOriginal : centro.z;
+        const chao = obterAlturaDoChao(pousoX, pousoZ);
+        tremerCamera(0.35);
+        ondasDeImpacto.emitir(pousoX, chao, pousoZ);
+        nuvensDeFumaca.emitir(pousoX, chao, pousoZ, apresentacao.tamanho > 1 ? 1.6 : 1);
+      }
+    }
+    // Cena da ilha: a água espirra o tempo todo na costa enquanto ela sobe
+    if (cenaDaApresentacao === 'ilha' && !acabou) {
+      tempoAteOProximoEspirro -= segundosDoQuadro;
+      if (tempoAteOProximoEspirro <= 0) {
+        tempoAteOProximoEspirro = INTERVALO_DOS_ESPIRROS_DA_ILHA;
+        espirrarNaCostaDaIlha(centro, Math.random() * Math.PI * 2, 0.8 + Math.random() * 0.5);
+      }
     }
     if (estaSaindoDaApresentacao(apresentacao)) textoDaApresentacao.classList.add('saindo');
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
@@ -733,7 +786,50 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     document.body.classList.remove('emApresentacao');
   }
 
-  // O bicho do tipo novo caiu na ilha (saiu do pulo do mar): começa a apresentação
+  // Bolhas do cavalo-marinho (versão 1.0.20). A do bicho da mão sai do focinho para o inimigo.
+  function soprarBolhaDoJogador(x, z, direcaoX, direcaoZ, dano) {
+    if (!mapa.bolhas?.soprar(x, z, direcaoX, direcaoZ, true, dano)) return false;
+    tocarBolhaSoprada();
+    return true;
+  }
+  // Preso numa bolha: flutua um pouco acima do chão, parado (a física não o puxa para baixo);
+  // quando ela estoura, cai sozinho
+  function segurarJogadorNaBolha(segundos) {
+    if (!mapa.bolhas?.jogadorEstaPreso()) return;
+    const posicao = jogador.modelo.position;
+    const alturaDesejada = obterAlturaDoChao(posicao.x, posicao.z, posicao.y) + ALTURA_DO_JOGADOR_PRESO;
+    posicao.y += (alturaDesejada - posicao.y) * (1 - Math.exp(-5 * segundos));
+    prenderNaPosicao(posicao);
+  }
+  function ligarBolhasDoMapa(novoMapa) {
+    const bolhas = novoMapa.bolhas;
+    if (!bolhas) return;
+    bolhas.efeitos.aoEstourar = (x, y, z) => {
+      tocarBolhaEstourando();
+      espirrosDeAgua.emitir(x, y, z, 0.35);
+    };
+    // A bolha prende o jogador (decisão do dono): sem andar nem atacar até ela estourar sozinha
+    bolhas.efeitos.aoPrenderOJogador = (duracao) => {
+      if (estaEscalando(escalada)) soltarEscalada(escalada, jogador);
+      combate.tempoAtordoado = Math.max(combate.tempoAtordoado, duracao);
+      combate.golpe = null;
+      tocarBolhaSoprada();
+    };
+    // A bolha do bicho da mão encostou num inimigo: acerta (o bicho gasta um golpe pelo aoLevarGolpe)
+    bolhas.efeitos.aoAcertarInimigo = (alvo, direcaoX, direcaoZ, dano) => {
+      alvo.receberGolpe(dano, direcaoX, direcaoZ, 1);
+    };
+  }
+
+  // Um espirro d'água na costa da ilha que sobe, no ângulo dado (cena da ilha)
+  function espirrarNaCostaDaIlha(centro, angulo, tamanho) {
+    const raio = RAIO_DA_ILHA + 0.5 + Math.random() * 1.5;
+    espirrosDeAgua.emitir(centro.x + Math.sin(angulo) * raio, NIVEL_DO_MAR, centro.z + Math.cos(angulo) * raio, tamanho);
+  }
+
+  // O tipo novo da onda: começa a apresentação. Versão 1.0.20 (pedido do dono: "mostre eles
+  // saindo do mar também"): começa ainda debaixo d'água, e a cena mostra o pulo do mar até o
+  // pouso (o mob já fica no pouso; a cena só mexe no modelo). Se ele já caiu, é a cena antiga.
   function tentarComecarApresentacao() {
     const mob = mobParaApresentar;
     if (!mob || tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
@@ -741,11 +837,26 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mobParaApresentar = null; // sumiu antes de cair (não deveria acontecer)
       return;
     }
-    if (mob.saltoGuiado || !mob.podeSerAcertado || !mob.modelo.visible) return;
+    const vemDoMar = mapa.mobsDoMapa.terminarPuloDoMar(mob, pontoDoPuloDaApresentacao);
+    if (!vemDoMar && (mob.saltoGuiado || !mob.podeSerAcertado || !mob.modelo.visible)) return;
     mobParaApresentar = null;
     const posicao = mob.modelo.position;
-    comecarApresentacao(apresentacao, mob.modelo, mob.escala, posicao.x, posicao.y, posicao.z, 1);
+    cenaDaApresentacao = 'mob';
+    comecarApresentacao(apresentacao, mob.modelo, mob.escala, posicao.x, posicao.y, posicao.z, 1, vemDoMar ? pontoDoPuloDaApresentacao : null);
     mostrarTextoDaApresentacao('NOVO INIMIGO!', NOMES_DOS_MOBS[mob.idDoTipo] || '');
+  }
+
+  // Ilha nova subindo do mar (versão 1.0.20, pedido do dono: "faça uma cutscene pequena para as
+  // ilhas aparecendo também"): o jogo congela, mas a ilha continua subindo (atualizarCenario), a
+  // câmera vai de longe até ela, a água espirra na costa e "ILHA N" bate na tela
+  function apresentarIlhaNova() {
+    if (tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
+    const centro = mapa.lerCentroDaProximaIlha?.();
+    if (!centro) return;
+    cenaDaApresentacao = 'ilha';
+    tempoAteOProximoEspirro = 0;
+    comecarApresentacao(apresentacao, null, 1, centro.x, 0, centro.z, TAMANHO_DA_ILHA_NA_APRESENTACAO, null, IMPACTO_DA_CENA_DA_ILHA);
+    mostrarTextoDaApresentacao('TERRA À VISTA!', 'ILHA ' + (numeroDaIlha + 1));
   }
 
   // Totem (versão 1.0.19, pedido do dono: "fazer introdução do totem também"): na primeira vez
@@ -753,6 +864,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function apresentarTotem(x, y, z) {
     if (totemJaFoiApresentado || tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
     totemJaFoiApresentado = true;
+    cenaDaApresentacao = 'totem';
     comecarApresentacao(apresentacao, null, 1, x, y, z, TAMANHO_DO_TOTEM_NA_APRESENTACAO);
     mostrarTextoDaApresentacao('PERIGO!', 'TOTEM DE 3 CABEÇAS');
   }
@@ -1076,11 +1188,13 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         posarEscalando(escalada, jogador.juntas);
         combate.inimigos = alvosPrincipaisDaMira; // para onde vai o ataque do mob pego (mobPego.js)
         combate.objetosDestrutiveis = mapa.objetosDestrutiveis?.objetos || []; // o tapa também quebra (tapa.js)
+        combate.soprarBolhaDoJogador = soprarBolhaDoJogador; // cavalo-marinho na mão (versão 1.0.20)
+        segurarJogadorNaBolha(segundosDesdeUltimoQuadro);
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Bicho capturado (versão 0.20.70): depois do golpe, para o peixe-espada seguir a mão
         atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
-        atualizarTapa(combate, jogador, mapa.mobsDoMapa.mobs, segundosDesdeUltimoQuadro);
+        atualizarTapa(combate, jogador, alvosDoTapa, segundosDesdeUltimoQuadro);
         atualizarArremessoNoMar(combate, jogador, segundosDesdeUltimoQuadro);
         atualizarPreparoDoArremesso(combate, jogador, segundosDesdeUltimoQuadro); // versão 1.0.13
         // O tapa acabou de capturar: começa a comemoração no próximo quadro (versão 1.0.10)
@@ -1096,6 +1210,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       contextoDosInimigos.inimigos = alvosPrincipaisDaMira; // a estrela jogada acerta estes
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
+      // Bolhas do cavalo-marinho (versão 1.0.20): voam, estouram e prendem
+      const podePrenderOJogador = tempoDesmaiado < 0 && !mapa.bolhas?.jogadorEstaPreso();
+      mapa.bolhas?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, alvosPrincipaisDaMira, podePrenderOJogador);
       tentarComecarApresentacao();
       // Totem (versão 1.0.16): ataca só com a ilha em luta e o jogador de pé; senão, descansa
       const totemPodeAtacar = tempoDesmaiado < 0 && indiceDaOnda < ONDAS_POR_ILHA;

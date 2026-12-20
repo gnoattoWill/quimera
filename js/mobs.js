@@ -32,6 +32,7 @@ import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js';
 import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
+import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda, GRAVIDADE } from './terreno.js';
@@ -227,6 +228,25 @@ const REGRAS_DA_ARRAIA = {
   raio: 0.42,
   ataqueExtra: null,
 };
+// Cavalo-marinho (versão 1.0.20, pedido do dono): quica no rabo; de longe, enche o peito (aviso)
+// e sopra bolhas no jogador (bolhas.js). A bolha que encosta prende o jogador; qualquer ataque estoura.
+const REGRAS_DO_CAVALO_MARINHO = {
+  ...REGRAS_DA_SERIEMA,
+  tamanho: 1.2,
+  ataque: 'bolhas',
+  alturaDoNumero: 0.8,
+  dano: 0, // a bolha não dá dano: prende
+  velocidadeAndando: 0.9,
+  velocidadeCorrendo: 2.6,
+  distanciaParaAtacar: 4, // de longe (com a escala, ~5,3 m: alcança da roda em volta do jogador)
+  tempoDeAviso: 0.6,
+  tempoDoSopro: 0.45,
+  ataquesPorSequencia: 2, // 2 bolhas seguidas
+  tempoEntreAtaques: 0.3,
+  tempoDeRecuperar: 1.1,
+  raio: 0.3,
+  ataqueExtra: null,
+};
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DA_VISAO_COM_CHEFE = 0.5;
 const MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE = 0.6;
@@ -279,6 +299,7 @@ export const TIPOS_DE_MOB = {
   estrelaDoMar: { regras: aumentarRegras(REGRAS_DA_ESTRELA_DO_MAR), criarModelo: criarModeloDaEstrelaDoMar, posar: posarEstrelaDoMar },
   aguaViva: { regras: aumentarRegras(REGRAS_DA_AGUA_VIVA), criarModelo: criarModeloDaAguaViva, posar: posarAguaViva },
   arraia: { regras: aumentarRegras(REGRAS_DA_ARRAIA), criarModelo: criarModeloDaArraia, posar: posarArraia },
+  cavaloMarinho: { regras: aumentarRegras(REGRAS_DO_CAVALO_MARINHO), criarModelo: criarModeloDoCavaloMarinho, posar: posarCavaloMarinho }, // versão 1.0.20
 };
 
 // Estados em que o mob já está atacando: o contra-ataque não recomeça o ataque (preenchido abaixo)
@@ -347,6 +368,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     filaDeAtaque.atacando = 0;
     for (const mob of mobs) if (mob.podeSerAcertado && ESTADOS_QUE_OCUPAM_A_VEZ.has(mob.estado)) filaDeAtaque.atacando += 1;
     contexto.filaDeAtaque = filaDeAtaque;
+    contexto.proximoAtacante = distribuirVagasNaRoda(mobs, contexto, segundosDesdeUltimoQuadro); // versão 1.0.20
     for (const mob of mobs) {
       mob.tempoNoEstado += segundosDesdeUltimoQuadro;
       mob.tempoVivo += segundosDesdeUltimoQuadro; // água-viva e arraia ondulam mesmo paradas
@@ -417,7 +439,65 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
 
   const estaGuardado = (mob) => mob.estado === estadoGuardado;
 
-  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, chamarMob, estaGuardado };
+  // Apresentação do tipo novo (versão 1.0.20): o pulo do mar vira cena de cinema
+  // (apresentacaoDoMob.js). O mob já fica no pouso, de pé; a cena só mexe no modelo.
+  // Guarda em "saida" (Vector3) de onde ele pula. Devolve false se ele não está pulando do mar.
+  function terminarPuloDoMar(mob, saida) {
+    const salto = mob.saltoGuiado;
+    if (!salto || mob.estado !== estadoPulandoDoMar) return false;
+    saida.set(salto.deX, salto.deY, salto.deZ);
+    mob.x = salto.paraX;
+    mob.z = salto.paraZ;
+    mob.modelo.position.set(salto.paraX, salto.paraY, salto.paraZ);
+    mob.modelo.rotation.set(0, mob.angulo, 0);
+    mob.modelo.visible = true;
+    prenderNaPosicao(mob.modelo.position);
+    mob.podeSerAcertado = true;
+    mob.saltoGuiado = null;
+    mudarDeEstado(mob, estadoAparecendo);
+    return true;
+  }
+
+  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, chamarMob, estaGuardado, terminarPuloDoMar };
+}
+
+// ---------- Roda em volta do jogador (versão 1.0.20) ----------
+// Pedido do dono: "os mobs estão ficando todos em um canto, faça eles circularem o personagem".
+// Quem está esperando a vez de atacar ganha uma VAGA numa roda em volta do jogador: as vagas são
+// divididas por igual (360° / quantos estão esperando), na ordem em que eles já estão (ninguém
+// cruza com ninguém), e a roda toda gira devagar. Cada mob anda pela roda até a vaga dele.
+const mobsNaRoda = []; // reaproveitada a cada quadro
+const VELOCIDADE_DO_GIRO_DA_RODA = 0.35; // radianos por segundo
+const compararAngulos = (mobA, mobB) => mobA.anguloNaRoda - mobB.anguloNaRoda;
+// Devolve o próximo a atacar: o que espera a vez há mais tempo e está pronto (null: ninguém).
+function distribuirVagasNaRoda(mobs, contexto, segundos) {
+  const jogador = contexto.posicaoDoJogador;
+  mobsNaRoda.length = 0;
+  let proximoAtacante = null;
+  for (const mob of mobs) {
+    if (mob.estado !== estadoPerseguindo || !mob.podeSerAcertado || !mob.modelo.visible) continue;
+    mob.anguloNaRoda = Math.atan2(mob.x - jogador.x, mob.z - jogador.z);
+    mob.tempoEsperandoAVez += segundos;
+    mobsNaRoda.push(mob);
+    const temAtaqueDeLonge = mob.regras.ataque === 'salto' || mob.regras.ataque === 'ricochete';
+    const estaPronto = !temAtaqueDeLonge || mob.recargaDoExtra <= 0;
+    if (estaPronto && (!proximoAtacante || mob.tempoEsperandoAVez > proximoAtacante.tempoEsperandoAVez)) proximoAtacante = mob;
+  }
+  const quantidade = mobsNaRoda.length;
+  if (quantidade === 0) return null;
+  mobsNaRoda.sort(compararAngulos);
+  // Onde começa a roda: a média (em círculo) de "ângulo atual - vaga", para mexer o mínimo
+  const passo = (Math.PI * 2) / quantidade;
+  let somaSeno = 0;
+  let somaCosseno = 0;
+  for (let i = 0; i < quantidade; i++) {
+    const diferenca = mobsNaRoda[i].anguloNaRoda - i * passo;
+    somaSeno += Math.sin(diferenca);
+    somaCosseno += Math.cos(diferenca);
+  }
+  const comeco = Math.atan2(somaSeno, somaCosseno) + VELOCIDADE_DO_GIRO_DA_RODA * segundos;
+  for (let i = 0; i < quantidade; i++) mobsNaRoda[i].anguloDaVaga = comeco + i * passo;
+  return proximoAtacante;
 }
 
 function criarMob(idDoTipo, x, z, y, opcoes) {
@@ -481,14 +561,18 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // Mobs do mar (versão 1.0.9)
     choque: 0, // água-viva: 0 a 1, os raios estalando
     ferrao: 0, // arraia: 0 a 1, o rabo batendo
+    sopro: 0, // cavalo-marinho: 0 a 1, soprando a bolha (versão 1.0.20)
+    estaNaBolha: false, // preso numa bolha do cavalo-marinho do jogador (bolhas.js)
     tempoVivo: 0, // segundos desde que foi criado (para ondular parado)
-    sentidoDoCirculo: Math.random() < 0.5 ? -1 : 1, // lado para onde rodeia o jogador esperando a vez
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano e sangue)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre: (mob) → fumaça, conta na onda
     tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
     atrasoDoAtaque: 0, // arcade: segundos perto do jogador antes de cada ataque
     tempoPerto: 0,
+    anguloNaRoda: 0, // versão 1.0.20: onde ele está em volta do jogador (radianos)
+    anguloDaVaga: null, // e onde fica a vaga dele na roda
+    tempoEsperandoAVez: 0, // segundos esperando na roda (quem espera mais ataca primeiro)
     vemSempre: false, // chamado por uma onda do arcade (versão 0.20.68): persegue de qualquer distância (o golpe agora joga o jogador 5,5 m)
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
     estrelinhas: null,
@@ -501,6 +585,13 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     atingidosPeloArremesso: new Set(), // tatu jogado: quem já levou (no máximo 2)
     estaVoltando: false, // tatu jogado: já acertou os inimigos e volta para o jogador
 
+    // Bolha do cavalo-marinho do jogador (versão 1.0.20): preso, atordoado (bolhas.js desenha a bolha)
+    // Devolve true se ficou preso (o nocauteado não fica: a bolha só estoura)
+    prenderNaBolha(duracao) {
+      if (!mob.podeSerAcertado || mob.vida <= 0 || mob.estaNocauteado) return false;
+      ficarAtordoado(mob, duracao);
+      return true;
+    },
     // Lançador do jogador: fica atordoado. No ar, quando cair.
     atordoar() {
       if (!mob.podeSerAcertado || mob.vida <= 0) return;
@@ -705,10 +796,10 @@ function estadoPerseguindo(mob, contexto, segundos) {
     return;
   }
   const chanceDoExtra = regras.chanceDoAtaqueExtra * (calmo ? CHANCE_DO_EXTRA_COM_CHEFE : 1);
-  // Fila cheia (já tem gente atacando): perto, rodeia o jogador de longe esperando a vez
-  const distanciaDeEspera = DISTANCIA_DE_ESPERA;
-  if (!haVagaDeAtaque(contexto) && distancia < distanciaDeEspera + 1.5) {
-    rodearOJogador(mob, contexto, segundos, distancia, distanciaDeEspera);
+  // Fila cheia (já tem gente atacando) ou não é a vez dele: vai para a vaga dele na roda em volta
+  // do jogador (versão 1.0.20: antes todos corriam direto para ele e se amontoavam num canto)
+  if (!haVagaDeAtaque(contexto) || contexto.proximoAtacante !== mob) {
+    rodearOJogador(mob, contexto, segundos, distancia, DISTANCIA_DE_ESPERA);
     return;
   }
   // Sapo saltador e tatu: atacam de longe quando o ataque está pronto (senão chegam mais perto)
@@ -723,6 +814,7 @@ function estadoPerseguindo(mob, contexto, segundos) {
     }
     if (!pegarVezDeAtacar(contexto)) return; // outro começou neste quadro: espera o próximo
     mob.tempoPerto = 0;
+    mob.tempoEsperandoAVez = 0; // vai para o fim da fila
     if (temAtaqueDeLonge) {
       mudarDeEstado(mob, regras.ataque === 'salto' ? estadoAvisandoOSalto : estadoEnrolando);
       return;
@@ -815,7 +907,7 @@ function estadoAvisando(mob, contexto, segundos) {
 
 for (const estado of [estadoAvisandoOSalto, estadoEnrolando, estadoAvisandoOAtaque]) AVISOS_DOS_MOBS_NOVOS.add(estado);
 for (const estado of [estadoAvisando, estadoBicando, estadoChutando, estadoAvisandoOSalto, estadoSaltando, estadoEnrolando, estadoRolando,
-  estadoAvisandoOAtaque, estadoPincando, estadoChicoteando, estadoDandoChoque, estadoFerroando]) ESTADOS_DE_ATAQUE.add(estado);
+  estadoAvisandoOAtaque, estadoPincando, estadoChicoteando, estadoDandoChoque, estadoFerroando, estadoSoprandoBolhas]) ESTADOS_DE_ATAQUE.add(estado);
 for (const estado of ESTADOS_DE_ATAQUE) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
 
 // Chute da seriema: pula um pouco para a frente e chuta com as duas patas
@@ -1012,6 +1104,7 @@ const ATAQUES_DOS_MOBS_DA_PRAIA = {
   // Mobs do mar (versão 1.0.9)
   choque: estadoDandoChoque,
   ferrao: estadoFerroando,
+  bolhas: estadoSoprandoBolhas, // versão 1.0.20
 };
 
 // Aviso dos mobs da praia: para, mira no jogador e faz a pose do aviso (posar mostra a de cada um:
@@ -1095,6 +1188,27 @@ function estadoFerroando(mob, contexto, segundos) {
       contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
     }
   }
+  posar(mob, segundos, 0);
+  if (proporcao >= 1) terminarAtaqueDaSequencia(mob, estadoAvisandoOAtaque);
+}
+
+// Cavalo-marinho (versão 1.0.20): a cabeça vai para a frente e a bolha sai do focinho, na direção
+// do jogador (a tela cria a bolha: contexto.soprarBolha). Uma bolha por ataque da sequência.
+function estadoSoprandoBolhas(mob, contexto, segundos) {
+  const regras = mob.regras;
+  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDoSopro, 1);
+  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
+  mob.sopro = Math.sin(proporcao * Math.PI);
+  const jogador = contexto.posicaoDoJogador;
+  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos);
+  if (!mob.jaBicou && proporcao >= 0.35) {
+    mob.jaBicou = true;
+    const frenteX = Math.sin(mob.angulo);
+    const frenteZ = Math.cos(mob.angulo);
+    const distanciaDoFocinho = regras.raio + 0.15;
+    contexto.soprarBolha?.(mob.x + frenteX * distanciaDoFocinho, mob.z + frenteZ * distanciaDoFocinho, frenteX, frenteZ);
+  }
+  andar(mob, 0, 0, 0, segundos, contexto);
   posar(mob, segundos, 0);
   if (proporcao >= 1) terminarAtaqueDaSequencia(mob, estadoAvisandoOAtaque);
 }
@@ -1408,6 +1522,8 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.chicote = 0;
   mob.choque = 0;
   mob.ferrao = 0;
+  mob.sopro = 0;
+  mob.estaNaBolha = false;
   mob.tranco = 0;
   mob.vaiQuicarNoChao = false;
   mob.tempoAtordoado = 0;
@@ -1455,21 +1571,32 @@ function pegarVezDeAtacar(contexto) {
   return true;
 }
 
-// Esperando a vez: anda de lado em volta do jogador (cada mob num sentido), chegando ou se
-// afastando até "distanciaDesejada", sempre de frente para ele
+// Esperando a vez (versão 1.0.20): vai pela roda até a vaga dele (distribuirVagasNaRoda), a
+// "distanciaDesejada" do jogador. Longe, corre (em espiral, sem cortar pelo meio); perto, anda de
+// lado de frente para o jogador.
 function rodearOJogador(mob, contexto, segundos, distancia, distanciaDesejada) {
   const jogador = contexto.posicaoDoJogador;
-  const paraForaX = (mob.x - jogador.x) / (distancia || 1);
-  const paraForaZ = (mob.z - jogador.z) / (distancia || 1);
-  const afastar = Math.max(-1, Math.min(1, (distanciaDesejada - distancia) * 1.5));
-  const direcaoX = paraForaX * afastar - paraForaZ * mob.sentidoDoCirculo * 0.7;
-  const direcaoZ = paraForaZ * afastar + paraForaX * mob.sentidoDoCirculo * 0.7;
-  const tamanho = Math.hypot(direcaoX, direcaoZ) || 1;
-  const passo = VELOCIDADE_RODEANDO * segundos;
-  moverMob(mob, (direcaoX / tamanho) * passo, (direcaoZ / tamanho) * passo, 1, contexto);
-  mob.fasePasso += passo * PASSOS_POR_METRO / mob.escala;
-  virarPara(mob, -paraForaX, -paraForaZ, segundos);
-  posar(mob, segundos, 0.3);
+  const anguloAtual = Math.atan2(mob.x - jogador.x, mob.z - jogador.z);
+  const anguloDaVaga = mob.anguloDaVaga ?? anguloAtual;
+  const faltaNaRoda = Math.atan2(Math.sin(anguloDaVaga - anguloAtual), Math.cos(anguloDaVaga - anguloAtual));
+  const paraForaX = Math.sin(anguloAtual);
+  const paraForaZ = Math.cos(anguloAtual);
+  // Metros que faltam: para fora/dentro e pela roda (a tangente aponta para o ângulo crescer)
+  const faltaParaFora = distanciaDesejada - distancia;
+  const faltaDeLado = faltaNaRoda * Math.min(Math.max(distancia, 1), distanciaDesejada);
+  const direcaoX = paraForaX * faltaParaFora + paraForaZ * faltaDeLado;
+  const direcaoZ = paraForaZ * faltaParaFora - paraForaX * faltaDeLado;
+  const tamanho = Math.hypot(direcaoX, direcaoZ);
+  const estaLonge = distancia > distanciaDesejada + 1.5;
+  if (tamanho > 0.05) {
+    const velocidade = estaLonge || tamanho > 1.5 ? mob.regras.velocidadeCorrendo : VELOCIDADE_RODEANDO;
+    const passo = Math.min(velocidade * segundos, tamanho);
+    moverMob(mob, (direcaoX / tamanho) * passo, (direcaoZ / tamanho) * passo, 1, contexto);
+    mob.fasePasso += passo * PASSOS_POR_METRO / mob.escala;
+  }
+  if (estaLonge && tamanho > 0.05) virarPara(mob, direcaoX, direcaoZ, segundos);
+  else virarPara(mob, -paraForaX, -paraForaZ, segundos);
+  posar(mob, segundos, estaLonge ? 1 : tamanho > 0.05 ? 0.3 : 0);
 }
 
 function medirDistanciaAteOJogador(mob, contexto) {
@@ -1520,6 +1647,7 @@ function posar(mob, segundos, corridaDesejada) {
   // Mobs do mar (versão 1.0.9)
   if (mob.estado !== estadoDandoChoque) mob.choque = Math.max(0, mob.choque - segundos * 4);
   if (mob.estado !== estadoFerroando) mob.ferrao = Math.max(0, mob.ferrao - segundos * 5);
+  if (mob.estado !== estadoSoprandoBolhas) mob.sopro = Math.max(0, mob.sopro - segundos * 5); // versão 1.0.20
   mob.posarModelo(mob.partes, mob);
 }
 

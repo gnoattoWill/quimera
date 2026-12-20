@@ -10,6 +10,7 @@
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
+import { criarBolhas } from './bolhas.js';
 import { obterBioma } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
@@ -33,12 +34,13 @@ const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 // Pontos de jogo
 const INICIO = { x: 0.5, z: 3.5 };
 const RAIO_DOS_MOBS = 6.5; // metros: onde os mobs ficam guardados (as ondas os chamam)
-const QUANTIDADE_DE_MOBS_NA_ARENA = 35; // 5 de cada tipo (versão 1.0.19: com só 3 tipos por onda, 15 dão a onda maior; eram 28 na 1.0.18); as ondas crescem a cada ilha (telaDeMissao.js)
+const QUANTIDADE_DE_MOBS_NA_ARENA = 40; // 5 de cada tipo (versão 1.0.19: com só 3 tipos por onda, 15 dão a onda maior; eram 28 na 1.0.18; 40 com o cavalo-marinho na 1.0.20); as ondas crescem a cada ilha (telaDeMissao.js)
 // Tipos de mob, alternados na roda (o gavião saiu na 0.20.72 e o peixe de bolhas na 1.0.5)
 // Mobs da praia desde a versão 1.0.8 (pedido do dono): caranguejo, baiacu e polvo (a tartaruga saiu
 // na 1.0.9); do mar desde a 1.0.9: estrela-do-mar, água-viva e arraia (o ouriço saiu na 1.0.10).
 // Versão 1.0.16 (pedido do dono): o tatu e o baiacu saíram; o peixe-espada entrou no lugar da seriema.
-const TIPOS_DOS_MOBS_DA_ARENA = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia'];
+// Versão 1.0.20 (pedido do dono): o cavalo-marinho, que sopra bolhas.
+const TIPOS_DOS_MOBS_DA_ARENA = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho'];
 // Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
@@ -86,6 +88,7 @@ export function criarArena() {
   const malhasQueEscondem = ilhas.flatMap((ilha) => ilha.malhasQueEscondem);
   // Pedras e coqueiros quebram com 3 golpes (versão 1.0.18) e só voltam na próxima ilha
   const objetosDestrutiveis = criarObjetosDestrutiveis(cena, bioma.paleta, OPCOES_DOS_MAPAS);
+  const bolhas = criarBolhas(cena, OPCOES_DOS_MAPAS); // do cavalo-marinho (versão 1.0.20)
   for (const ilha of ilhas) ilha.objetos = ilha.solidosLocais.map((solido) => objetosDestrutiveis.criarObjeto(solido));
 
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
@@ -171,9 +174,11 @@ export function criarArena() {
     armadilhas: [],
     mobsDoMapa,
     objetosDestrutiveis, // pedras e coqueiros que quebram (versão 1.0.18)
+    bolhas, // bolhas do cavalo-marinho (versão 1.0.20)
     avisos,
     lerFase: () => fase,
     lerCentroDaIlha: () => ilhaAtual(), // { x, z } da ilha onde se luta (o totem se espalha nela)
+    lerCentroDaProximaIlha: () => ilhaOutra(), // { x, z } da que sobe do mar (cena da ilha, versão 1.0.20)
     // Ponto no mar (versão 1.0.11): "distanciaDaPraia" metros para fora da ilha onde se luta, na
     // direção de (x, z) a partir do meio dela; y = altura da água. Os mobs pulam dali para a ilha
     // e o bicho trocado é jogado ali.
@@ -197,6 +202,7 @@ export function criarArena() {
     // Toda vez que o jogador entra: volta para a primeira ilha
     reiniciar() {
       mobsDoMapa.reiniciar();
+      bolhas.soltarTodas();
       nuvens.reiniciar();
       indiceDaAtual = 0;
       fase = 'parada';

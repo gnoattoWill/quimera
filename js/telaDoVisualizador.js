@@ -13,6 +13,7 @@ import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js';
 import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
 import { criarModeloDaArraia, posarArraia } from './arraia.js';
+import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
@@ -60,10 +61,15 @@ const MONSTROS = {
     nome: 'Arraia', criar: criarModeloDaArraia, posar: posarArraia, velocidadeDoPasso: 8, distancia: 1.1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: rabo para cima', valores: { aviso: 1 } }, { nome: 'Ferrão', valores: { ferrao: 1 } }],
   },
+  // Versão 1.0.20 (pedido do dono)
+  cavaloMarinho: {
+    nome: 'Cavalo-marinho', criar: criarModeloDoCavaloMarinho, posar: posarCavaloMarinho, velocidadeDoPasso: 8, distancia: 1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: enchendo o peito', valores: { aviso: 1 } }, { nome: 'Soprando bolha', valores: { sopro: 1 } }],
+  },
 };
 
 // tipoDoModelo: 'personagem' ou um dos MONSTROS ('peixeEspada' desde a 1.0.16, 'sapoSaltador' e, desde a 1.0.8, 'caranguejo',
-// 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'arraia' (o 'ourico' saiu na 1.0.10; o tatu e o baiacu, na 1.0.16); o Capelobo saiu na versão 1.0.7)
+// 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho' (1.0.20) (o 'ourico' saiu na 1.0.10; o tatu e o baiacu, na 1.0.16); o Capelobo saiu na versão 1.0.7)
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);

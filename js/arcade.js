@@ -41,11 +41,12 @@ const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 // Um tipo novo por onda (versão 1.0.18, pedido do dono: "vá introduzindo os inimigos por onda";
 // decisão: "tipo novo por onda"). A onda 1 só tem peixe-espada; cada onda seguinte (contando as
 // das ilhas seguintes) soma o próximo tipo desta lista. Com todos liberados, vêm todos.
-export const ORDEM_DOS_TIPOS_NAS_ONDAS = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia'];
+// O cavalo-marinho (versão 1.0.20) é o último: chega na onda 8 (ilha 3).
+export const ORDEM_DOS_TIPOS_NAS_ONDAS = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho'];
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
 export const NOMES_DOS_MOBS = {
   peixeEspada: 'PEIXE-ESPADA', sapoSaltador: 'SAPO SALTADOR', caranguejo: 'CARANGUEJO', polvo: 'POLVO',
-  estrelaDoMar: 'ESTRELA-DO-MAR', aguaViva: 'ÁGUA-VIVA', arraia: 'ARRAIA',
+  estrelaDoMar: 'ESTRELA-DO-MAR', aguaViva: 'ÁGUA-VIVA', arraia: 'ARRAIA', cavaloMarinho: 'CAVALO-MARINHO',
 };
 // Número da onda contando desde o começo da partida (1, 2, 3...): ilha 1 tem as ondas 1 a 3
 export function medirOndaDaPartida(ilha, indiceDaOnda) {
