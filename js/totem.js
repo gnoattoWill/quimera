@@ -21,7 +21,7 @@ import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CON
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { adicionarCaraDeMau } from './caraDeMau.js';
 import { medirQuedaDaCurvatura } from './curvatura.js';
-import { obterAlturaDoChao } from './terreno.js';
+import { obterAlturaDoChao, obterSolidos } from './terreno.js';
 
 // ===== Valores para ajustar testando [PROPOSTA] =====
 // Versão 1.0.17 (pedido do dono: "faça o totem maior"): 1,5 vez maior (a pilha de 3 tem ~3,4 m;
@@ -47,7 +47,12 @@ const DISTANCIA_A_MAIS_DO_ROLO = 1.5; // metros além do jogador
 const RAIO_ONDE_PODE_ROLAR = 8.5; // metros do meio da ilha (a ilha tem 10): não rola para a água
 const TEMPO_DEITADO = 0.5; // segundos caídas no chão antes de pular para longe
 const TEMPO_ESPALHANDO = 0.8; // segundos de cada pulo para longe
-const ALTURA_DO_PULO_PARA_LONGE = 1.4; // metros
+// Versão 1.0.21 (pedido do dono: "a partir da terceira ilha quando o totem cai ele fica girando e
+// ricocheteia"): o pulo para longe ficou baixo e sem cambalhota (só desvira), e nada mais passa
+// por dentro de pedras e coqueiros (veja estaLongeDosSolidos)
+const ALTURA_DO_PULO_PARA_LONGE = 0.7; // metros (1,4 até a versão 1.0.20)
+const FOLGA_DOS_SOLIDOS = 0.3; // metros a mais entre uma cabeça e uma pedra ou coqueiro
+const PASSO_DA_CONFERIDA_DO_ROLO = 0.3; // metros entre os pontos conferidos no caminho do rolo
 const RAIO_ONDE_SE_ESPALHAM = 7; // metros do meio da ilha (a ilha tem 10)
 const DISTANCIA_MINIMA_ENTRE_ELAS = 3; // metros entre as cabeças espalhadas
 const ALTURA_DA_QUEDA_DO_CEU = 7; // metros: aparecem caindo do céu
@@ -220,11 +225,19 @@ export function criarTotem(cena, opcoes, efeitos) {
     if (totem.giroDoRolo !== 0) cabeca.modelo.quaternion.multiply(GIRO_DO_ROLO.setFromAxisAngle(EIXO_DA_PILHA, totem.giroDoRolo));
   }
 
-  // Sorteia 3 lugares na ilha, longe uns dos outros
+  // Uma cabeça de raio "raio" em (x, z) fica fora das pedras e dos coqueiros?
+  function estaLongeDosSolidos(x, z, raio = RAIO_DA_CABECA) {
+    for (const solido of obterSolidos()) {
+      if (Math.hypot(x - solido.x, z - solido.z) < solido.raio + raio + FOLGA_DOS_SOLIDOS) return false;
+    }
+    return true;
+  }
+
+  // Sorteia 3 lugares na ilha, longe uns dos outros e das pedras e coqueiros
   function sortearLugaresEspalhados() {
     for (let i = 0; i < cabecas.length; i++) {
       const cabeca = cabecas[i];
-      for (let tentativa = 0; tentativa < 12; tentativa++) {
+      for (let tentativa = 0; tentativa < 24; tentativa++) {
         const angulo = Math.random() * Math.PI * 2;
         const distancia = 2 + Math.random() * (RAIO_ONDE_SE_ESPALHAM - 2);
         cabeca.paraX = totem.centroDaIlha.x + Math.sin(angulo) * distancia;
@@ -233,6 +246,7 @@ export function criarTotem(cena, opcoes, efeitos) {
         for (let j = 0; j < i; j++) {
           if (Math.hypot(cabecas[j].paraX - cabeca.paraX, cabecas[j].paraZ - cabeca.paraZ) < DISTANCIA_MINIMA_ENTRE_ELAS) estaLonge = false;
         }
+        if (!estaLongeDosSolidos(cabeca.paraX, cabeca.paraZ)) estaLonge = false;
         if (estaLonge) break;
       }
     }
@@ -301,14 +315,23 @@ export function criarTotem(cena, opcoes, efeitos) {
       }
     }
     if (totem.tempoNoEstado < TEMPO_DESCANSANDO || !totem.podeAtacar || !totem.posicaoDoJogador) return;
-    // Hora de se juntar: a pilha nasce perto do jogador, num lado qualquer, dentro da ilha
+    // Hora de se juntar: a pilha nasce perto do jogador, num lado qualquer, dentro da ilha e fora
+    // das pedras e coqueiros (na falta, o primeiro lado dentro da ilha)
     const posicao = totem.posicaoDoJogador;
-    let angulo = Math.random() * Math.PI * 2;
-    for (let tentativa = 0; tentativa < 8; tentativa++) {
-      const x = posicao.x + Math.sin(angulo) * DISTANCIA_DA_PILHA_ATE_O_JOGADOR;
-      const z = posicao.z + Math.cos(angulo) * DISTANCIA_DA_PILHA_ATE_O_JOGADOR;
-      if (Math.hypot(x - totem.centroDaIlha.x, z - totem.centroDaIlha.z) < RAIO_ONDE_SE_ESPALHAM + 0.5) break;
-      angulo += Math.PI / 4;
+    const anguloSorteado = Math.random() * Math.PI * 2;
+    let angulo = anguloSorteado;
+    let achouDentroDaIlha = false;
+    for (let tentativa = 0; tentativa < 16; tentativa++) {
+      const anguloDaVez = anguloSorteado + tentativa * (Math.PI / 8);
+      const x = posicao.x + Math.sin(anguloDaVez) * DISTANCIA_DA_PILHA_ATE_O_JOGADOR;
+      const z = posicao.z + Math.cos(anguloDaVez) * DISTANCIA_DA_PILHA_ATE_O_JOGADOR;
+      if (Math.hypot(x - totem.centroDaIlha.x, z - totem.centroDaIlha.z) >= RAIO_ONDE_SE_ESPALHAM + 0.5) continue;
+      if (!achouDentroDaIlha) angulo = anguloDaVez;
+      achouDentroDaIlha = true;
+      if (estaLongeDosSolidos(x, z)) {
+        angulo = anguloDaVez;
+        break;
+      }
     }
     totem.pilhaX = posicao.x + Math.sin(angulo) * DISTANCIA_DA_PILHA_ATE_O_JOGADOR;
     totem.pilhaZ = posicao.z + Math.cos(angulo) * DISTANCIA_DA_PILHA_ATE_O_JOGADOR;
@@ -410,14 +433,32 @@ export function criarTotem(cena, opcoes, efeitos) {
     const doLado = (posicao.x - meioX) * ladoX + (posicao.z - meioZ) * ladoZ;
     totem.ladoDoRolo = Math.abs(doLado) < 0.2 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(doLado);
     let voltas = Math.min(MAXIMO_DE_VOLTAS, Math.max(1, Math.ceil((Math.abs(doLado) + DISTANCIA_A_MAIS_DO_ROLO) / DISTANCIA_POR_VOLTA)));
-    // Não rola para fora da ilha: tira voltas se o meio da pilha passaria da borda
+    // Não rola para fora da ilha (o meio da pilha passaria da borda) nem por dentro de pedras e
+    // coqueiros: tira voltas até o caminho ficar livre (versão 1.0.21)
     while (voltas > 0) {
       const fimX = meioX + ladoX * totem.ladoDoRolo * voltas * DISTANCIA_POR_VOLTA;
       const fimZ = meioZ + ladoZ * totem.ladoDoRolo * voltas * DISTANCIA_POR_VOLTA;
-      if (Math.hypot(fimX - totem.centroDaIlha.x, fimZ - totem.centroDaIlha.z) < RAIO_ONDE_PODE_ROLAR) break;
+      const ficaNaIlha = Math.hypot(fimX - totem.centroDaIlha.x, fimZ - totem.centroDaIlha.z) < RAIO_ONDE_PODE_ROLAR;
+      if (ficaNaIlha && oCaminhoDoRoloEstaLivre(ladoX * totem.ladoDoRolo, ladoZ * totem.ladoDoRolo, voltas * DISTANCIA_POR_VOLTA)) break;
       voltas--;
     }
     totem.distanciaDoRolo = voltas * DISTANCIA_POR_VOLTA;
+  }
+
+  // As 3 cabeças deitadas andando "distancia" metros na direção (direcaoX, direcaoZ) não entram
+  // em nenhuma pedra ou coqueiro? Confere pontos a cada PASSO_DA_CONFERIDA_DO_ROLO.
+  function oCaminhoDoRoloEstaLivre(direcaoX, direcaoZ, distancia) {
+    const frenteX = Math.sin(totem.anguloDaPilha);
+    const frenteZ = Math.cos(totem.anguloDaPilha);
+    for (let andado = PASSO_DA_CONFERIDA_DO_ROLO; andado <= distancia + 0.001; andado += PASSO_DA_CONFERIDA_DO_ROLO) {
+      for (let i = 0; i < cabecas.length; i++) {
+        const meioDaCabeca = (i + 0.5) * ALTURA_DA_CABECA;
+        const x = totem.pilhaX + frenteX * meioDaCabeca + direcaoX * andado;
+        const z = totem.pilhaZ + frenteZ * meioDaCabeca + direcaoZ * andado;
+        if (!estaLongeDosSolidos(x, z, RAIO_DO_ROLO)) return false;
+      }
+    }
+    return true;
   }
 
   // Rola deitada, inteira, para o lado: anda e gira junto (sem escorregar no chão)
@@ -475,8 +516,8 @@ export function criarTotem(cena, opcoes, efeitos) {
       cabeca.y = y;
       cabeca.z = z;
       cabeca.modelo.position.set(x, y, z);
-      // Desvira no ar (estava deitada) dando uma cambalhota
-      cabeca.modelo.rotation.x = (Math.PI / 2) * (1 - andado) + Math.PI * 2 * andado;
+      // Só desvira no ar (estava deitada): sem cambalhota, para não parecer que quica girando
+      cabeca.modelo.rotation.x = (Math.PI / 2) * (1 - andado);
     }
     if (proporcao < 1) return;
     for (const cabeca of cabecas) {
@@ -510,6 +551,7 @@ export function criarTotem(cena, opcoes, efeitos) {
     },
     estaAparecendo: () => totem.estado !== estadoEscondido,
     lerEstado: () => totem.estado.name,
+    modelos: cabecas.map((cabeca) => cabeca.modelo), // para os testes (?depurar)
     // A cada quadro. podeAtacar: false na ilha 1, entre as ilhas e desmaiado (fica descansando)
     atualizar(segundos, posicaoDoJogador, podeAtacar, contexto) {
       if (totem.estado === estadoEscondido) return;

@@ -35,11 +35,12 @@ export function criarAguaDaIlha() {
     // Passagem: o segmento do meio (ax, az, bx, bz) e (meia largura da costa, meia largura do raso)
     pontasDaPassagem: { value: new THREE.Vector4(0, 0, 0, 0) },
     larguraDaPassagem: { value: new THREE.Vector2(0, 0) },
-    corDaEspuma: { value: COR_DA_ESPUMA },
-    corDoRaso: { value: COR_DO_RASO },
-    corDoMeio: { value: COR_DO_MEIO },
-    corDoFundo: { value: COR_DO_FUNDO },
-    corDaLuz: { value: COR_DA_LUZ },
+    // Cópias: o mar vulcânico (versão 1.0.21) mistura estas cores com as dele
+    corDaEspuma: { value: COR_DA_ESPUMA.clone() },
+    corDoRaso: { value: COR_DO_RASO.clone() },
+    corDoMeio: { value: COR_DO_MEIO.clone() },
+    corDoFundo: { value: COR_DO_FUNDO.clone() },
+    corDaLuz: { value: COR_DA_LUZ.clone() },
   };
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
   material.onBeforeCompile = (shader) => {
@@ -134,6 +135,15 @@ export function criarAguaDaIlha() {
     definirCostaDaPassagem(ax, az, bx, bz, larguraDaCosta, larguraDoRaso) {
       uniformes.pontasDaPassagem.value.set(ax, az, bx, bz);
       uniformes.larguraDaPassagem.value.set(larguraDaCosta, larguraDoRaso);
+    },
+    // Versão 1.0.21: mistura o mar tropical com outro ({ espuma, raso, meio, fundo, luz }, em
+    // THREE.Color); fracao 0 = tropical, 1 = o outro
+    misturarCores(outroMar, fracao) {
+      uniformes.corDaEspuma.value.copy(COR_DA_ESPUMA).lerp(outroMar.espuma, fracao);
+      uniformes.corDoRaso.value.copy(COR_DO_RASO).lerp(outroMar.raso, fracao);
+      uniformes.corDoMeio.value.copy(COR_DO_MEIO).lerp(outroMar.meio, fracao);
+      uniformes.corDoFundo.value.copy(COR_DO_FUNDO).lerp(outroMar.fundo, fracao);
+      uniformes.corDaLuz.value.copy(COR_DA_LUZ).lerp(outroMar.luz, fracao);
     },
   };
 }

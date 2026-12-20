@@ -28,6 +28,35 @@ export const BIOMA_TROPICAL = {
   },
 };
 
+// Ilhas vulcânicas (versão 1.0.21, pedido do dono: "depois da terceira ilha faça uma ilha
+// vulcânica, mude gradualmente a skybox também"). Da ilha 4 em diante; só visual. O céu muda aos
+// poucos na passagem para a primeira delas (mapaDaArena.js) e fica assim:
+// - ceuAlto / corDaNeblina: o degradê do céu (vermelho-escuro em cima, laranja de fumaça no
+//   horizonte; a neblina é a cor do horizonte);
+// - corDasNuvens: as nuvens viram nuvens de cinza;
+// - coresDoMar: o mar escurece e os brilhos ficam alaranjados (aguaDaIlha.js).
+export const BIOMA_VULCANICO = {
+  id: 'vulcanico',
+  nome: 'Ilhas vulcânicas',
+  ceuAlto: 0x4a1a1c,
+  corDaNeblina: 0xe0794a,
+  corDaLuzAmbiente: 0xffc6a6,
+  corDoSol: 0xffa26a,
+  corDasNuvens: 0x6e5a5a,
+  coresDoMar: { espuma: 0xf2dccc, raso: 0x6fb4a4, meio: 0x2c7486, fundo: 0x1c4660, luz: 0xffc28a },
+  paleta: {
+    areia: 0x5a4c50, // praia de cascalho escuro
+    grama: 0x3a3236, // o chão de rocha do meio, em manchas
+    gramaClara: 0x4a4044,
+    rocha: 0x4e4448, // as pedras ficam escuras
+    basalto: 0x26222a, // as colunas no lugar dos coqueiros: pedra preta
+    lava: 0xffc23a,
+    brilhoDaLava: 0xff7a10,
+    bordaDaLava: 0xc8401a,
+    brilhoDaBorda: 0x701800,
+  },
+};
+
 export function obterBioma() {
   return BIOMA_TROPICAL;
 }
