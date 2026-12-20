@@ -527,3 +527,39 @@ export function tocarImpactoDaApresentacao() {
   prato.start(agora);
   prato.stop(agora + 0.95);
 }
+
+// Bolhas do cavalo-marinho (versão 1.0.20): "blup" de bolha saindo (uma nota que sobe rápido)
+export function tocarBolhaSoprada() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const bolha = contextoDeAudio.createOscillator();
+  bolha.type = 'sine';
+  const nota = sortearEntre(300, 420);
+  bolha.frequency.setValueAtTime(nota, agora);
+  bolha.frequency.exponentialRampToValueAtTime(nota * 2.6, agora + 0.12);
+  bolha.connect(criarEnvelope(agora, 0.35, 0.14, 0.004));
+  bolha.start(agora);
+  bolha.stop(agora + 0.16);
+}
+
+// Bolha estourando: um estalo curto de chiado agudo e um "pop" que cai
+export function tocarBolhaEstourando() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const estalo = contextoDeAudio.createBufferSource();
+  estalo.buffer = ruidoBranco;
+  const filtro = contextoDeAudio.createBiquadFilter();
+  filtro.type = 'highpass';
+  filtro.frequency.value = 2500;
+  estalo.connect(filtro);
+  filtro.connect(criarEnvelope(agora, 0.45, 0.05, 0.001));
+  estalo.start(agora);
+  estalo.stop(agora + 0.06);
+  const pop = contextoDeAudio.createOscillator();
+  pop.type = 'triangle';
+  pop.frequency.setValueAtTime(sortearEntre(900, 1200), agora);
+  pop.frequency.exponentialRampToValueAtTime(250, agora + 0.07);
+  pop.connect(criarEnvelope(agora, 0.4, 0.08, 0.001));
+  pop.start(agora);
+  pop.stop(agora + 0.1);
+}
