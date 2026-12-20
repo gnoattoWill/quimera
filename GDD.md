@@ -538,6 +538,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.24 Ilha final com a macaquinha (versão 1.0.26, pedido do dono)
+- Depois de vencer a **ilha 4** sobe a **ilha final** (decisão do dono: "depois da 4"). Ela é **tropical**, sem ondas e sem ilhota. Na passagem até ela, o céu, o mar e as luzes voltam aos poucos de vulcânicos para tropicais.
+- Nela espera a **macaquinha**: o mesmo corpo do macaquinho, com pelo mais avermelhado, cara rosada e um **laço rosa** na cabeça.
+- Ao chegar, o jogo para: os mobs, o totem e as bolhas somem, e o HUD e o joystick se escondem. O macaquinho **anda sozinho** até ficar de frente para ela.
+- A câmera fica de lado. Os dois se inclinam e **se beijam** de olhos fechados, com estalinho e **corações** subindo; depois ficam felizes.
+- Aparece a tabuinha "Você encontrou a macaquinha!" com o **tempo** que ele levou (do toque na tela de início até chegar nela, em m:ss), os **pontos** e o botão **"Voltar para casa"**.
+- O botão escurece a tela e volta ao **hub**, na tela de início. A pontuação conta para o recorde, como no fim de qualquer partida.
+
 ### 9.0.23 Ilhota de bananeiras (versão 1.0.25, pedido do dono)
 - Ao **vencer cada ilha**, sobem do mar **duas**: a **próxima ilha** (pela passagem de sempre) e uma **ilhota** pequena (raio 4,5 m) ao lado, com uma **passagem curta** própria.
 - A ilhota tem **2 bananeiras** (3 bananas cada, cachos cheios toda vez que ela sobe). Serve só para **recuperar a vida** (GDD 9.0.22); **não conta** para seguir o mapa.

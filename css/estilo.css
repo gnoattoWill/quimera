@@ -1138,3 +1138,40 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
 #barraDeVida.curando #rastroDaVida { transition: transform 0.15s ease-out; }
 #barraDeVida.curando #preenchimentoDaVida { transition: transform 0.6s ease-out; }
 #barraDeVida.vazia { opacity: 0.5; }
+
+/* Fim (versão 1.0.26): a tabuinha fica embaixo, para o casal aparecer em cima */
+#telaDoFim {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 9vh);
+  pointer-events: none;
+  animation: aparecerDoFim 0.5s ease-out;
+}
+#telaDoFim .caixaDeConfirmacao {
+  pointer-events: auto;
+  min-width: 240px;
+  padding: 16px 22px 20px;
+  text-align: center;
+}
+#tituloDoFim {
+  margin: 0 0 10px;
+  font-size: 20px;
+  color: #ffe7a8;
+}
+.linhaDoFim {
+  margin: 4px 0;
+  font-size: 18px;
+}
+#tempoDoFim,
+#pontosDoFim {
+  font-size: 24px;
+  color: #fff2c4;
+}
+#botaoVoltarParaCasa { margin-top: 14px; }
+@keyframes aparecerDoFim {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: none; }
+}

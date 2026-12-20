@@ -11,6 +11,8 @@
 // ligado à ilha 1 pela passagem; as ondas só começam quando ele chega lá (telaDeMissao.js).
 // Versão 1.0.25 (pedido do dono): junto com a próxima ilha sobe uma ILHOTA de bananeiras ao lado,
 // com uma passagem curta (ilhota.js). Ela não conta para seguir: afunda com a ilha vencida.
+// Versão 1.0.26 (pedido do dono): depois da ilha 4 vem a ILHA FINAL (tropical, sem ondas nem
+// ilhota) com a MACAQUINHA (macaquinha.js); na passagem até ela o céu volta a ser tropical.
 // Versão 1.0.21 (pedido do dono): da ilha 4 em diante as ilhas são VULCÂNICAS (só visual). Cada um
 // dos 2 lugares de ilha tem os dois modelos (tropical e vulcânico) e "veste" um deles quando sobe.
 // Na passagem para a primeira vulcânica, o céu, a neblina, as luzes, as nuvens e o mar mudam aos
@@ -28,6 +30,7 @@ import { criarVulcaoDoFundo } from './vulcao.js';
 import { criarEnfeitesDoHub } from './hub.js';
 import { restaurarCacho } from './bananeira.js';
 import { criarIlhota } from './ilhota.js';
+import { criarMacaquinha } from './macaquinha.js';
 import {
   criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem, medirCostaDaIlhota,
   RAIO_DA_ILHA, RAIO_DA_ILHOTA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
@@ -62,6 +65,8 @@ const TIPOS_DOS_MOBS_DA_ARENA = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'p
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
 const PRIMEIRA_ILHA_VULCANICA = 4; // versão 1.0.21 (decisão do dono: "todas vulcânicas" daí em diante)
+const ILHA_FINAL = 5; // versão 1.0.26 (decisão do dono: "depois da 4")
+const LUGAR_DA_MACAQUINHA = { x: 0, z: -1.2 }; // em volta do meio da ilha final, olhando para a entrada (+z)
 // ========================================
 
 const COMPRIMENTO_DA_PASSAGEM = DISTANCIA_ENTRE_ILHAS - ENTRADA_DA_PASSAGEM * 2;
@@ -148,6 +153,8 @@ export function criarArena() {
   };
   cena.add(passagemDaIlhota.grupo);
   let temIlhota = false; // a ilhota está subindo ou em cima (desta ilha vencida)
+  // A macaquinha (versão 1.0.26): vai junto com o modelo da ilha final
+  const macaquinha = criarMacaquinha(OPCOES_DOS_MAPAS);
   const malhasQueEscondem = ilhas.flatMap((ilha) => [...ilha.tropical.malhasQueEscondem, ...ilha.vulcanica.malhasQueEscondem]);
 
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
@@ -182,6 +189,8 @@ export function criarArena() {
     for (const objeto of guardado.objetos) objeto.podeSerAcertado = false;
     ilha.ehVulcanica = ehVulcanica;
     ilha.ehHub = false; // quem vira hub é só o 1º lugar no recomeço
+    ilha.ehFinal = false;
+    if (macaquinha.modelo.parent === ilha.tropical.grupo) ilha.tropical.grupo.remove(macaquinha.modelo);
     if (ilha === ilhas[0]) enfeitesDoHub.grupo.visible = false;
     ilha.grupo = vestido.grupo;
     ilha.objetos = vestido.objetos;
@@ -223,8 +232,16 @@ export function criarArena() {
     const direcaoX = Math.sin(desvio);
     const direcaoZ = -Math.cos(desvio); // norte = -z
     // A próxima ilha: vulcânica da 4 em diante (versão 1.0.21); a passagem é escura entre duas delas
-    const proximaEhVulcanica = numeroDaIlhaAtual + 1 >= PRIMEIRA_ILHA_VULCANICA;
+    // A final (versão 1.0.26) é tropical, com a macaquinha
+    const proximaEhFinal = numeroDaIlhaAtual + 1 === ILHA_FINAL;
+    const proximaEhVulcanica = !proximaEhFinal && numeroDaIlhaAtual + 1 >= PRIMEIRA_ILHA_VULCANICA;
     vestirIlha(ilhaOutra(), proximaEhVulcanica);
+    if (proximaEhFinal) {
+      ilhaOutra().ehFinal = true;
+      ilhaOutra().grupo.add(macaquinha.modelo);
+      macaquinha.modelo.position.set(LUGAR_DA_MACAQUINHA.x, 0, LUGAR_DA_MACAQUINHA.z);
+      macaquinha.modelo.rotation.set(0, 0, 0);
+    }
     malhaDaPassagem.material = proximaEhVulcanica && atual.ehVulcanica ? materialDaPassagemVulcanica : materialDaPassagemTropical;
     posicionarIlha(ilhaOutra(), atual.x + direcaoX * DISTANCIA_ENTRE_ILHAS, atual.z + direcaoZ * DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
     restaurarObjetosDaIlha(ilhaOutra());
@@ -407,13 +424,23 @@ export function criarArena() {
       definirChao([ilhaAtual(), ilhaOutra()], true);
     },
     estaNoHub: () => ilhaAtual().ehHub,
+    // A ilha final (versão 1.0.26): a macaquinha e onde ela está no mundo (os pés)
+    estaNaIlhaFinal: () => ilhaAtual().ehFinal,
+    macaquinha,
+    lerLugarDaMacaquinha(saida) {
+      const ilha = ilhaAtual();
+      saida.x = ilha.x + macaquinha.modelo.position.x;
+      saida.y = ilha.altura;
+      saida.z = ilha.z + macaquinha.modelo.position.z;
+      return saida;
+    },
     // As 3 ondas acabaram: a próxima ilha e a passagem começam a subir do mar
     fazerProximaIlhaSubir() {
       if (fase !== 'parada') return;
       const desvio = (Math.random() * 2 - 1) * DESVIO_MAXIMO_DO_NORTE;
       prepararProximaIlha(desvio);
-      prepararIlhota(desvio);
-      temIlhota = true;
+      temIlhota = !ilhaOutra().ehFinal; // a final vem sozinha (versão 1.0.26)
+      if (temIlhota) prepararIlhota(desvio);
       fase = 'subindo';
       tempoDaFase = 0;
     },
@@ -423,6 +450,7 @@ export function criarArena() {
       vulcao.atualizar(segundosDoQuadro, camera, misturaVulcanica);
       objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, posicaoDoJogador);
+      if (macaquinha.modelo.parent) macaquinha.atualizar(segundosDoQuadro);
       tempoDaFase += segundosDoQuadro;
       if (fase === 'subindo') {
         const fracao = Math.min(1, tempoDaFase / SEGUNDOS_PARA_SUBIR);
@@ -442,11 +470,17 @@ export function criarArena() {
           const avanco = Math.min(1, medirAvancoNaPassagem(posicaoDoJogador) * 1.15);
           if (avanco > misturaVulcanica) misturarCeuVulcanico(avanco);
         }
+        // Indo para a final (versão 1.0.26): o céu volta a ser tropical aos poucos
+        if (nova.ehFinal && misturaVulcanica > 0 && estaNaPassagemPrincipal(posicaoDoJogador)) {
+          const volta = 1 - Math.min(1, medirAvancoNaPassagem(posicaoDoJogador) * 1.15);
+          if (volta < misturaVulcanica) misturarCeuVulcanico(volta);
+        }
         if (Math.hypot(posicaoDoJogador.x - nova.x, posicaoDoJogador.z - nova.z) < ENTROU_NA_ILHA_NOVA) {
           // Chegou: a ilha nova vira a atual; a antiga e a passagem afundam
           indiceDaAtual = 1 - indiceDaAtual;
           numeroDaIlhaAtual += 1;
           if (ilhaAtual().ehVulcanica && misturaVulcanica < 1) misturarCeuVulcanico(1); // chegou: o céu termina de mudar
+          if (ilhaAtual().ehFinal) misturarCeuVulcanico(0);
           definirChao([ilhaAtual()], false);
           fase = 'afundando';
           tempoDaFase = 0;

@@ -564,6 +564,29 @@ export function tocarBolhaEstourando() {
   pop.stop(agora + 0.1);
 }
 
+// Beijo (versão 1.0.26): um estalinho ("smack") e um "mua" doce subindo
+export function tocarBeijo() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const estalo = contextoDeAudio.createBufferSource();
+  estalo.buffer = ruidoBranco;
+  const filtro = contextoDeAudio.createBiquadFilter();
+  filtro.type = 'bandpass';
+  filtro.frequency.value = 2600;
+  filtro.Q.value = 3;
+  estalo.connect(filtro);
+  filtro.connect(criarEnvelope(agora, 0.6, 0.035, 0.001));
+  estalo.start(agora);
+  estalo.stop(agora + 0.05);
+  const mua = contextoDeAudio.createOscillator();
+  mua.type = 'sine';
+  mua.frequency.setValueAtTime(520, agora + 0.04);
+  mua.frequency.exponentialRampToValueAtTime(1040, agora + 0.34);
+  mua.connect(criarEnvelope(agora + 0.04, 0.22, 0.3, 0.03));
+  mua.start(agora + 0.04);
+  mua.stop(agora + 0.4);
+}
+
 // Banana comida (versão 1.0.24): duas mordidas curtas ("nhac nhac"), um chiado abafado que cai
 export function tocarMordida() {
   if (!podeTocar()) return;
