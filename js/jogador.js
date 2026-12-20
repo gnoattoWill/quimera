@@ -108,7 +108,6 @@ function virarCorpoPara(jogador, anguloDesejado, segundosDesdeUltimoQuadro) {
 }
 
 // Mantém uma posição fora dos obstáculos e dentro dos limites do mapa
-// (usado também pela esquiva, que move o jogador sem o joystick)
 // Com chão de altura (terreno.js): segue o chão e não passa pelas paredes dos planaltos.
 export function manterDentroDoMapa(posicao, limiteDoMapa, obstaculos) {
   empurrarParaForaDosObstaculos(posicao, obstaculos);

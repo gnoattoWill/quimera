@@ -13,10 +13,10 @@ import { obterSolidos, esquecerQueda, lancarNoAr, FOLGA_DO_CORPO } from './terre
 import { animarPersonagem } from './animacaoDoPersonagem.js';
 
 // ===== Valores para ajustar testando =====
-const DISTANCIA_PARA_AGARRAR = 0.15; // metros além da folga do corpo
-const APONTANDO_PARA_O_SOLIDO = 0.5; // o joystick precisa apontar para o sólido (cosseno)
+const DISTANCIA_PARA_AGARRAR = 0.3; // metros além da folga do corpo (0,15 até a versão 1.0.17)
+const APONTANDO_PARA_O_SOLIDO = 0.4; // o joystick precisa apontar para o sólido (cosseno; 0,5 até a 1.0.17)
 const PUXANDO_PARA_LONGE = -0.3; // abaixo disso, solta
-const VELOCIDADE_DE_SUBIR = 2.6; // metros por segundo
+const VELOCIDADE_DE_SUBIR = 4.5; // metros por segundo (era 2,6 até a versão 1.0.17: "subir é devagar")
 const VELOCIDADE_EM_VOLTA = 2.2; // metros por segundo (de lado, em volta do sólido)
 const ALTURA_MINIMA_PARA_AGARRAR = 0.35; // abaixo do topo disso já está "em cima"
 const VELOCIDADE_AO_SOLTAR = 2; // metros por segundo para cima (um pulinho para trás)
@@ -90,10 +90,13 @@ export function atualizarEscalada(escalada, jogador, controle, segundos) {
     return;
   }
   // De lado: anda em volta (o lado direito do jogador, de frente para o sólido, é -paraOSolido girado)
-  const deLado = controle.estaAtivo ? controle.direcaoX * -paraOSolidoZ + controle.direcaoY * paraOSolidoX : 0;
+  // Versão 1.0.18 (pedido do dono: "desliza pros lados quando sobe"): só anda em volta se o joystick
+  // aponta MAIS para o lado do que para o sólido; subindo, o lado é ignorado.
+  const ladoDoJoystick = controle.estaAtivo ? controle.direcaoX * -paraOSolidoZ + controle.direcaoY * paraOSolidoX : 0;
+  const deLado = Math.abs(ladoDoJoystick) > Math.abs(empurrando) * intensidade ? ladoDoJoystick : 0;
   const raio = medirRaioNaAltura(solido, posicao.y) + FOLGA_DO_CORPO;
   escalada.anguloEmVolta += (deLado * VELOCIDADE_EM_VOLTA * segundos) / Math.max(raio, 0.3);
-  const subida = Math.max(0, empurrando) * intensidade * VELOCIDADE_DE_SUBIR * segundos;
+  const subida = deLado === 0 && empurrando > 0 ? intensidade * VELOCIDADE_DE_SUBIR * segundos : 0;
   escalada.estaSubindo = subida > 0 || Math.abs(deLado) > 0.3;
   escalada.tempoDaPose += (subida + Math.abs(deLado) * VELOCIDADE_EM_VOLTA * segundos) * RITMO_DOS_BRACOS;
   posicao.y += subida;

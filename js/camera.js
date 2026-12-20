@@ -130,6 +130,31 @@ export function enquadrarComemoracao(camera, posicaoDoJogador, aproximacao, segu
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Apresentação do inimigo novo (versão 1.0.18, apresentacaoDoMob.js): a câmera sai do jogador e
+// vai até o bicho (foco 0 → 1), chegando perto e de frente, e depois volta
+const DISTANCIA_NA_APRESENTACAO = 5.5;
+const ALTURA_NA_APRESENTACAO = 3.2;
+const ALTURA_DO_ALVO_NA_APRESENTACAO = 1.0;
+export function enquadrarApresentacao(camera, posicaoDoJogador, posicaoDoMob, foco, segundosDesdeUltimoQuadro) {
+  const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
+  const misturar = (longe, perto) => longe + (perto - longe) * foco;
+  const centroX = misturar(posicaoDoJogador.x, posicaoDoMob.x);
+  const centroY = misturar(posicaoDoJogador.y, posicaoDoMob.y);
+  const centroZ = misturar(posicaoDoJogador.z, posicaoDoMob.z);
+  posicaoDesejada.set(
+    centroX,
+    centroY + misturar(ALTURA_ACIMA * distancia, ALTURA_NA_APRESENTACAO),
+    centroZ + misturar(DISTANCIA_ATRAS * distancia, DISTANCIA_NA_APRESENTACAO)
+  );
+  alvoDesejado.set(
+    centroX,
+    centroY + misturar(ALTURA_DO_ALVO, ALTURA_DO_ALVO_NA_APRESENTACAO),
+    centroZ + misturar(-MIRA_A_FRENTE * distancia, 0)
+  );
+  centroDaCurvaturaDesejado.set(centroX, centroZ);
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
 // Chefe perto, ou o mob/item da mira automática (versão 0.20.54): enquadra o jogador e o
 // alvo juntos. A câmera olha para o meio dos dois e se afasta conforme a distância entre
 // eles, para os dois caberem na tela (em retrato a tela é estreita, então a distância para

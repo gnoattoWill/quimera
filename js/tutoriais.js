@@ -35,43 +35,57 @@ export const TUTORIAIS = [
       { acao: 'lerComoTerminar', texto: 'Vença as 3 ondas de cada ilha', segundos: 4 },
     ],
   },
+  // Versão 1.0.18 (pedido do dono: "refaça os tutoriais e faça com que o jogador precise fazer o
+  // exemplo apenas uma vez"): um tutorial por mecânica de agora, cada passo feito UMA vez. Os ids
+  // são novos (os antigos 'movimento', 'ataques', 'gestos' e 'corpo' saíram), então quem já tinha
+  // visto os antigos vê estes.
   {
-    id: 'movimento', titulo: 'Andar',
+    id: 'andarEPular', titulo: 'Andar e pular',
     linhas: [
       'Arraste o dedo em qualquer parte da tela para andar.',
+      'Deslize o dedo rápido para cima para pular.',
       'Com dois dedos (pinça) você aproxima ou afasta a câmera.',
-      'Deslize rápido para esquivar para aquele lado.',
+    ],
+    passos: [
+      { acao: 'andar', texto: 'Arraste o dedo para andar', vezes: 1 },
+      { acao: 'pular', texto: 'Deslize rápido para cima para pular', vezes: 1 },
+    ],
+  },
+  {
+    id: 'capturarEAtacar', titulo: 'Capturar e atacar',
+    linhas: [
+      'De mãos vazias, toque na tela para dar um tapa no bicho mais perto.',
+      'Com 3 tapas o bicho fica tonto (3 estrelinhas). Um tapa no bicho tonto captura ele.',
+      'Com o bicho na mão, toque na tela para usar o ataque dele (cada bicho tem o seu). O ataque vai na direção do inimigo mais perto.',
+      'O bicho aguenta alguns ataques; gasto, ele explode na sua mão.',
+      'Levou um golpe? Você perde o bicho, que cai tonto e volta a lutar.',
+    ],
+    passos: [
+      { acao: 'capturar', texto: 'Dê tapas num bicho até ele ficar tonto e pegue ele', vezes: 1 },
+      { acao: 'usarBicho', texto: 'Toque na tela para atacar com o bicho', vezes: 1 },
+    ],
+  },
+  {
+    id: 'derrotar', titulo: 'Derrotar',
+    linhas: [
+      'Inimigo tonto que apanha do bicho da sua mão voa para o mar: está derrotado.',
+      'Segure o dedo na tela e solte para jogar o bicho da mão no mar (ele também conta como derrotado).',
+    ],
+    passos: [
+      { acao: 'derrotarMob', texto: 'Derrote um inimigo', vezes: 1 },
+      { acao: 'jogarNoMar', texto: 'Com um bicho na mão, segure o dedo e solte para jogar no mar', vezes: 1 },
+    ],
+  },
+  {
+    id: 'escalarEQuebrar', titulo: 'Pedras e coqueiros',
+    linhas: [
       'Ande contra uma pedra ou um coqueiro para escalar. Em cima da pedra dá para ficar em pé; no coqueiro, puxe para o outro lado para soltar.',
+      'Pedras e coqueiros quebram com 3 golpes (tapa ou ataque do bicho). Eles voltam na próxima ilha.',
     ],
-    passos: [{ acao: 'andar', texto: 'Arraste o dedo para andar', vezes: 3 }],
-  },
-  {
-    // Versão 0.20.70 (decisão do dono): sem espada, pulo nem mergulho; o ataque é o do bicho capturado
-    id: 'ataques', titulo: 'Capturar e atacar',
-    linhas: [
-      'De mãos vazias, toque na tela para dar um tapa: o bicho que levar o tapa é capturado.',
-      'Com o bicho na mão, toque na tela para usar o ataque dele: estrela jogada, sapo saltando ou peixe-espada como espada.',
-      'O ataque vai na direção do inimigo mais perto.',
-      'Derrotou um inimigo? Você pega o derrotado, e o bicho antigo vira fumaça.',
-      'O bicho continua com você de uma onda para a outra.',
+    passos: [
+      { acao: 'escalar', texto: 'Ande contra uma pedra ou um coqueiro para escalar', vezes: 1 },
+      { acao: 'quebrarObjeto', texto: 'Bata 3 vezes numa pedra ou num coqueiro para quebrar', vezes: 1 },
     ],
-    passos: [{ acao: 'capturar', texto: 'Toque na tela para dar um tapa num bicho perto', vezes: 1 }],
-  },
-  {
-    id: 'gestos', titulo: 'Esquivar',
-    linhas: [
-      'Deslize rápido para esquivar para aquele lado: durante a esquiva você não leva dano.',
-      'Levou um golpe? Você pisca e perde o bicho, que cai tonto e volta a lutar.',
-    ],
-    passos: [{ acao: 'esquiva', texto: 'Deslize rápido para esquivar', vezes: 3 }],
-  },
-  {
-    id: 'corpo', titulo: 'Inimigo derrotado',
-    linhas: [
-      'Inimigo derrotado some numa fumaça.',
-      'O bicho na sua mão que derrota outro é trocado por ele.',
-    ],
-    passos: [{ acao: 'derrotarMob', texto: 'Derrote um inimigo', vezes: 1 }],
   },
   {
     // Versão 1.0.7 (pedido do dono; no lugar de "Vencer a fase", que era do chefe): aparece
@@ -89,11 +103,10 @@ export const TUTORIAIS = [
 // Ordem fixa (versão 0.20.36, decisão do dono): cada tela mostra o primeiro da sua lista que o
 // save ainda não terminou, logo depois que o anterior some (não espera a situação acontecer).
 // 'comecoDaMissao' só nas missões com objetivo (telaDeMissao.js)
-export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'movimento', 'ataques', 'gestos', 'corpo'];
+export const TUTORIAIS_DA_MISSAO = ['comecoDaMissao', 'andarEPular', 'capturarEAtacar', 'derrotar', 'escalarEQuebrar'];
 // Passagem para a ilha nova pronta (versão 1.0.7): o tutorial aberto some e este aparece no lugar
 export const TUTORIAIS_DA_ILHA_NOVA = ['novaIlha'];
 
-export const VEZES_PARA_O_TUTORIAL = 3;
 const TEMPO_DO_FEITO = 700; // ms mostrando "Feito!" antes de sumir
 
 const AVISO_DE_REVER = 'Você pode rever todos os tutoriais na barra do menu, em Configurações.';

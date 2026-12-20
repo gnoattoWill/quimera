@@ -38,7 +38,7 @@ const posicaoDaMao = new THREE.Vector3();
 // Começa um tapa (toque com as mãos vazias). Devolve true se começou.
 export function comecarTapa(combate, jogador, mobs) {
   if (!combate.estaEmModoDeAtaque || combate.mobPego) return false;
-  if (combate.tempoAtordoado > 0 || combate.esquiva || combate.empurrao) return false;
+  if (combate.tempoAtordoado > 0 || combate.empurrao) return false;
   if (combate.tapa) {
     const anterior = combate.tapa;
     if (!anterior.jaGolpeou) golpearComTapa(combate, jogador, mobs, anterior);
@@ -67,7 +67,7 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
   const partes = jogador.juntas;
   if (!tapa) return;
   // Levou um golpe ou desmaiou no meio: para o tapa
-  if (!combate.estaEmModoDeAtaque || combate.tempoAtordoado > 0 || combate.esquiva) {
+  if (!combate.estaEmModoDeAtaque || combate.tempoAtordoado > 0) {
     terminarTapa(combate, partes);
     return;
   }
@@ -87,9 +87,11 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
 function golpearComTapa(combate, jogador, mobs, tapa) {
   const partes = jogador.juntas;
   tapa.jaGolpeou = true;
-  const alvo = acharBichoMaisPerto(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
+  // Sem bicho na frente, bate na pedra ou no coqueiro da frente (versão 1.0.18: eles quebram)
+  const alvo = acharBichoMaisPerto(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo)
+    || acharBichoMaisPerto(combate.objetosDestrutiveis || [], jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
   combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
-  if (alvo && podeSerCapturadoPeloTapa(alvo)) {
+  if (alvo && !alvo.ehObjeto && podeSerCapturadoPeloTapa(alvo)) {
     tocarTapa(); // o estalo da mão (versão 1.0.6, sons.js)
     capturarMob(combate, jogador, alvo);
     // Versão 1.0.10: a tela faz a comemoração da captura (comemoracaoDaCaptura.js); o braço já volta

@@ -216,7 +216,7 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao) {
     grupo.add(pedra);
     malhasQueEscondem.push(pedra.children[0]);
     // O topo plano da pedra tem uns 55% do raio: dá para ficar em cima dele
-    solidosLocais.push({ x, z, raio: tamanho, altura, raioDoTopo: tamanho * 0.5, ehCoqueiro: false });
+    solidosLocais.push({ x, z, raio: tamanho, altura, raioDoTopo: tamanho * 0.5, ehCoqueiro: false, modelo: pedra });
   }
   for (const [raioDaRoda, angulo, giro] of disposicao.coqueiros) {
     const x = Math.sin(angulo) * raioDaRoda;
@@ -226,7 +226,7 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao) {
     coqueiro.rotation.y = giro;
     grupo.add(coqueiro);
     malhasQueEscondem.push(coqueiro.children[0]);
-    solidosLocais.push({ x, z, raio: RAIO_DO_COQUEIRO_PARA_ESCALAR, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, ehCoqueiro: true });
+    solidosLocais.push({ x, z, raio: RAIO_DO_COQUEIRO_PARA_ESCALAR, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, ehCoqueiro: true, modelo: coqueiro });
   }
   return { grupo, solidosLocais, malhasQueEscondem };
 }

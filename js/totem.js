@@ -8,6 +8,8 @@
 //   escondido ──aparecer──▶ caindo do céu ──▶ descansando ──▶ juntando (aura roxa: as cabeças
 //   flutuam e se empilham perto do jogador) ──▶ balançando (o aviso: mira no jogador) ──▶
 //   tombando (cai como uma árvore; a cabeça que encostar no jogador acerta 1 estrela) ──▶
+//   rolando (versão 1.0.18: a pilha deitada rola inteira, como um tronco, para o lado do jogador;
+//   também acerta 1 estrela, uma vez por tombo) ──▶ deitado ──▶
 //   espalhando (cada cabeça pula para um canto da ilha) ──▶ descansando ──▶ juntando...
 // Sem poder atacar (ilha 1, entre as ilhas, desmaiado), fica descansando.
 //
@@ -35,6 +37,14 @@ const ALTURA_DO_VOO_MAGICO = 1.6; // metros a mais no alto do arco
 const DISTANCIA_DA_PILHA_ATE_O_JOGADOR = 3.2; // metros (2,2 até a versão 1.0.16, com o totem menor): a pilha nasce aqui do jogador (alcança ao tombar)
 const TEMPO_BALANCANDO = 1.1; // segundos de aviso (dá para sair do caminho)
 const TEMPO_TOMBANDO = 0.45; // segundos do tombo
+// Rolando (versão 1.0.18, pedido do dono: "quando o totem cai ele rola na direção do personagem";
+// decisão: a pilha rola inteira). Rola voltas inteiras (assim a cara termina igual), 1 ou 2.
+const RAIO_DO_ROLO = 0.38 * ESCALA_DO_TOTEM; // metros: o raio do bloco (deitado, fica em cima do chão)
+const DISTANCIA_POR_VOLTA = Math.PI * 2 * RAIO_DO_ROLO; // ~3,6 m
+const TEMPO_POR_VOLTA = 0.75; // segundos
+const MAXIMO_DE_VOLTAS = 2;
+const DISTANCIA_A_MAIS_DO_ROLO = 1.5; // metros além do jogador
+const RAIO_ONDE_PODE_ROLAR = 8.5; // metros do meio da ilha (a ilha tem 10): não rola para a água
 const TEMPO_DEITADO = 0.5; // segundos caídas no chão antes de pular para longe
 const TEMPO_ESPALHANDO = 0.8; // segundos de cada pulo para longe
 const ALTURA_DO_PULO_PARA_LONGE = 1.4; // metros
@@ -125,6 +135,10 @@ function criarTexturaDaAura() {
 // Suaviza o começo e o fim de um movimento de 0 a 1
 const suavizar = (fracao) => fracao * fracao * (3 - 2 * fracao);
 
+// Reaproveitados a cada quadro (nada de objetos novos no loop)
+const EIXO_DA_PILHA = new THREE.Vector3(0, 1, 0); // o "em pé" da cabeça: deitada, é o eixo do rolo
+const GIRO_DO_ROLO = new THREE.Quaternion();
+
 // cena: onde as cabeças ficam. opcoes: as dos mapas (curvatura do mundo).
 // efeitos: { tremerCamera(forca), mostrarImpactoNoChao(x, y, z), soltarFumaca(x, y, z),
 //            tocarBaque(), tocarMagia() } (a tela de missão liga nos dela)
@@ -154,6 +168,10 @@ export function criarTotem(cena, opcoes, efeitos) {
     pilhaY: 0,
     anguloDaPilha: 0, // para onde a cara da pilha olha (e tomba)
     tombo: 0, // radianos: 0 em pé, PI/2 deitada
+    giroDoRolo: 0, // radianos em volta do próprio eixo (rolando deitada)
+    ladoDoRolo: 0, // 1 ou -1: para que lado (da cara da pilha) rola
+    distanciaDoRolo: 0, // metros que vai rolar
+    rolouAte: 0, // metros já rolados
     jaAcertou: false,
     podeAtacar: false,
     posicaoDoJogador: null,
@@ -194,9 +212,12 @@ export function criarTotem(cena, opcoes, efeitos) {
     const deitada = Math.sin(totem.tombo) * alturaDaBase;
     cabeca.x = totem.pilhaX + frenteX * deitada;
     cabeca.z = totem.pilhaZ + frenteZ * deitada;
-    cabeca.y = totem.pilhaY + Math.cos(totem.tombo) * alturaDaBase;
+    // Tombando, sobe o raio do bloco: deitada, fica EM CIMA do chão (e rola sobre ele)
+    const levantada = Math.sin(Math.min(Math.PI / 2, Math.max(0, totem.tombo))) * RAIO_DO_ROLO;
+    cabeca.y = totem.pilhaY + Math.cos(totem.tombo) * alturaDaBase + levantada;
     cabeca.modelo.position.set(cabeca.x, cabeca.y, cabeca.z);
     cabeca.modelo.rotation.set(totem.tombo, totem.anguloDaPilha, 0);
+    if (totem.giroDoRolo !== 0) cabeca.modelo.quaternion.multiply(GIRO_DO_ROLO.setFromAxisAngle(EIXO_DA_PILHA, totem.giroDoRolo));
   }
 
   // Sorteia 3 lugares na ilha, longe uns dos outros
@@ -294,6 +315,7 @@ export function criarTotem(cena, opcoes, efeitos) {
     totem.pilhaY = obterAlturaDoChao(totem.pilhaX, totem.pilhaZ);
     totem.anguloDaPilha = Math.atan2(posicao.x - totem.pilhaX, posicao.z - totem.pilhaZ);
     totem.tombo = 0;
+    totem.giroDoRolo = 0;
     guardarPontoDeSaida();
     efeitos.tocarMagia();
     mudarDeEstado(estadoJuntando);
@@ -366,6 +388,68 @@ export function criarTotem(cena, opcoes, efeitos) {
     efeitos.tocarBaque();
     efeitos.tremerCamera(0.25);
     for (const cabeca of cabecas) efeitos.mostrarImpactoNoChao(cabeca.x, totem.pilhaY, cabeca.z);
+    escolherORolo();
+    mudarDeEstado(totem.distanciaDoRolo > 0 ? estadoRolando : estadoDeitado);
+  }
+
+  // Para que lado e quanto rolar: para o lado em que o jogador está, voltas inteiras até passar
+  // dele, sem sair da ilha
+  function escolherORolo() {
+    totem.rolouAte = 0;
+    totem.distanciaDoRolo = 0;
+    const posicao = totem.posicaoDoJogador;
+    if (!posicao || !totem.podeAtacar) return;
+    // O lado da pilha deitada (de frente para a cara, à direita é +)
+    const ladoX = Math.cos(totem.anguloDaPilha);
+    const ladoZ = -Math.sin(totem.anguloDaPilha);
+    const meioDaPilha = ALTURA_DA_CABECA * 1.5; // o meio das 3 cabeças deitadas
+    const meioX = totem.pilhaX + Math.sin(totem.anguloDaPilha) * meioDaPilha;
+    const meioZ = totem.pilhaZ + Math.cos(totem.anguloDaPilha) * meioDaPilha;
+    const doLado = (posicao.x - meioX) * ladoX + (posicao.z - meioZ) * ladoZ;
+    totem.ladoDoRolo = Math.abs(doLado) < 0.2 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(doLado);
+    let voltas = Math.min(MAXIMO_DE_VOLTAS, Math.max(1, Math.ceil((Math.abs(doLado) + DISTANCIA_A_MAIS_DO_ROLO) / DISTANCIA_POR_VOLTA)));
+    // Não rola para fora da ilha: tira voltas se o meio da pilha passaria da borda
+    while (voltas > 0) {
+      const fimX = meioX + ladoX * totem.ladoDoRolo * voltas * DISTANCIA_POR_VOLTA;
+      const fimZ = meioZ + ladoZ * totem.ladoDoRolo * voltas * DISTANCIA_POR_VOLTA;
+      if (Math.hypot(fimX - totem.centroDaIlha.x, fimZ - totem.centroDaIlha.z) < RAIO_ONDE_PODE_ROLAR) break;
+      voltas--;
+    }
+    totem.distanciaDoRolo = voltas * DISTANCIA_POR_VOLTA;
+  }
+
+  // Rola deitada, inteira, para o lado: anda e gira junto (sem escorregar no chão)
+  function estadoRolando(segundos) {
+    const duracao = (totem.distanciaDoRolo / DISTANCIA_POR_VOLTA) * TEMPO_POR_VOLTA;
+    const proporcao = Math.min(1, totem.tempoNoEstado / duracao);
+    const andado = 1 - (1 - proporcao) * (1 - proporcao); // perde força no fim
+    const novaDistancia = totem.distanciaDoRolo * andado;
+    const passo = novaDistancia - totem.rolouAte;
+    totem.rolouAte = novaDistancia;
+    totem.pilhaX += Math.cos(totem.anguloDaPilha) * totem.ladoDoRolo * passo;
+    totem.pilhaZ += -Math.sin(totem.anguloDaPilha) * totem.ladoDoRolo * passo;
+    totem.pilhaY = obterAlturaDoChao(totem.pilhaX, totem.pilhaZ);
+    // Rolando para +lado, gira para trás em volta do eixo (conta de rolar sem escorregar)
+    totem.giroDoRolo = proporcao < 1 ? -totem.ladoDoRolo * novaDistancia / RAIO_DO_ROLO : 0;
+    const frenteX = Math.sin(totem.anguloDaPilha);
+    const frenteZ = Math.cos(totem.anguloDaPilha);
+    for (let i = 0; i < cabecas.length; i++) {
+      const cabeca = cabecas[i];
+      colocarNaPilha(cabeca, i);
+      if (totem.jaAcertou || !totem.posicaoDoJogador || !totem.podeAtacar || passo <= 0) continue;
+      // O meio da cabeça deitada contra o meio do corpo do jogador
+      const meioX = cabeca.x + frenteX * ALTURA_DA_CABECA * 0.5;
+      const meioZ = cabeca.z + frenteZ * ALTURA_DA_CABECA * 0.5;
+      const posicao = totem.posicaoDoJogador;
+      const distancia = Math.hypot(posicao.x - meioX, posicao.z - meioZ, (posicao.y + 0.5) - cabeca.y);
+      if (distancia < RAIO_DA_CABECA + 0.45) {
+        totem.jaAcertou = true;
+        totem.contexto?.ferirJogador(DANO_DO_TOMBO, meioX, meioZ, 0.2, posicao.y, false, FORCA_DO_LANCAMENTO);
+      }
+    }
+    if (segundos > 0 && Math.random() < segundos * 6) efeitos.soltarFumaca(cabecas[1].x, totem.pilhaY, cabecas[1].z);
+    if (proporcao < 1) return;
+    efeitos.tocarBaque();
     mudarDeEstado(estadoDeitado);
   }
 

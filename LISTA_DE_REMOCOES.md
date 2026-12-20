@@ -19,7 +19,7 @@ Marcação: **[TESTE]** = só serve para testar ou desenvolver; o jogador nunca 
 ## Armas
 - **Código de várias armas** (`js/armas.js`): raridades, níveis, `descreverArma` e `escreverNomeDaArma` (nenhum dos dois é usado). Hoje só existe o Espadão, e ele só serve para o combo da seriema.
 - **Rastro da arma** (`js/rastroDaArma.js`, ~200 linhas): sem espada nas missões, quase não aparece.
-- **Pulo e mergulho** no combate (`tentarPular` e `tentarMergulho` em `js/combate.js`): não são mais chamados desde a 0.20.70. O lançador e o ataque aéreo também saíram dos gestos.
+- **Mergulho** no combate (`tentarMergulho` em `js/combate.js`): não é mais chamado desde a 0.20.70 (o pulo voltou na 1.0.18: deslizar para cima). O lançador e o ataque aéreo também saíram dos gestos.
 
 ## Mapa e cenário
 - **Biomas** (`js/biomas.js`): só sobrou um, o tropical (1.0.7).

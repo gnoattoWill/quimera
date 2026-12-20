@@ -192,7 +192,7 @@ const posicaoDoPreparo = { x: 0, y: 0, z: 0 };
 export function comecarPreparoDoArremesso(combate) {
   const pego = combate.mobPego;
   if (!pego || !pego.mob.estaPego || pego.acao) return false;
-  if (combate.tempoAtordoado > 0 || combate.empurrao || combate.esquiva) return false;
+  if (combate.tempoAtordoado > 0 || combate.empurrao) return false;
   combate.preparoDoArremesso = { tempo: 0 };
   return true;
 }
@@ -254,7 +254,7 @@ export function atualizarPreparoDoArremesso(combate, jogador, segundos) {
 export function usarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return false;
-  if (combate.tempoAtordoado > 0 || combate.empurrao || combate.esquiva || combate.preparoDoArremesso) return true;
+  if (combate.tempoAtordoado > 0 || combate.empurrao || combate.preparoDoArremesso) return true;
   // Sem recarga (versão 1.0.13): o toque no meio de um ataque começa o próximo na hora. Só o
   // arremesso (o bicho está longe) e o salto do sapo (no ar) guardam o toque para o fim.
   if (pego.acao === 'arremesso' || pego.acao === 'salto') {
