@@ -7,15 +7,20 @@
 //   - Peixe-espada (no lugar da seriema desde a versão 1.0.16): segura pelo rabo e bate com
 //     ele como uma espada (o combo do Espadão, que ficou escondido).
 //   Mobs da praia (versão 1.0.8, pedido do dono):
-//   - Caranguejo: na frente do corpo; cada toque dá um botezinho e um beliscão rápido de perto.
-//   - Polvo: na frente do corpo; o personagem gira com ele e acerta todo mundo em volta.
+//   - Caranguejo: MONTARIA desde a versão 1.0.17 (pedido do dono): cada toque é um dash de lado
+//     (ele corre de lado, como caranguejo) até o inimigo mais perto, atropelando quem estiver no
+//     caminho (antes: na frente do corpo, com botezinho e beliscão).
+//   - Polvo: MONTARIA desde a versão 1.0.17 (pedido do dono): montado em cima da cabeça dele,
+//     o personagem gira com ele e acerta todo mundo em volta (antes: seguro na frente do corpo).
 //   Mobs do mar (versão 1.0.9, pedido do dono):
 //   - Estrela-do-mar: em cima da cabeça; lançada como estrela ninja, gira, quica em até 2
 //     inimigos (eram 3 até a versão 1.0.15) e volta para a mão (mobs.js, estadoArremessado).
 //   O tatu e o baiacu saíram na versão 1.0.16 (pedido do dono).
-//   - Água-viva: em cima da cabeça, como guarda-chuva elétrico; cada toque dá um choque em volta.
-//   - Arraia: o personagem fica em pé em cima dela (surfando); cada toque é um deslize rápido
-//     para a frente que atropela os inimigos do caminho.
+//   - Água-viva: em cima da cabeça, como guarda-chuva elétrico; cada toque dá um choque em volta
+//     (desde a versão 1.0.17, mais longe, mas ela aguenta só 3 golpes).
+//   - Arraia: o personagem fica em pé em cima dela, surfando (pose de surfista desde a versão
+//     1.0.17: de lado na prancha, braços abertos, inclinando nas curvas e balançando nas ondas);
+//     cada toque é um deslize rápido para a frente que atropela os inimigos do caminho.
 // - Jogar no mar (versão 1.0.12): segurar o toque arremessa o bicho da mão para fora da ilha
 //   (jogarMobPegoNoMar). Derrotar um inimigo não troca mais o bicho: o derrotado fica tonto.
 // - Perder: levando um golpe (combate.js), o bicho cai atordoado e volta a lutar.
@@ -40,22 +45,23 @@ export const GOLPES_DE_DURABILIDADE = 9;
 // Cada tipo: dano de cada ataque (vezes o dano do Espadão escondido, 7) e jeito de segurar.
 // Versão 1.0.13 (pedido do dono: "golpes sem cooldown, toda vez que eu tocar ele golpeia"): a
 // recarga entre os ataques saiu.
+// alturaMontado: quanto o corpo sobe, montado (cada bicho tem uma altura de costas).
+// golpesDeDurabilidade: só se for diferente de GOLPES_DE_DURABILIDADE.
 const JEITOS_DE_USAR = {
-  sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado' },
+  sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado', alturaMontado: 0.6 },
   peixeEspada: { multiplicadorDoDano: 1.5, segura: 'comoArma' }, // no lugar da seriema (versão 1.0.16)
   // Mobs da praia (versão 1.0.8)
-  caranguejo: { multiplicadorDoDano: 1.5, segura: 'naFrente' },
-  polvo: { multiplicadorDoDano: 2, segura: 'naFrente' },
+  caranguejo: { multiplicadorDoDano: 1.5, segura: 'montado', alturaMontado: 0.42 }, // montaria (versão 1.0.17)
+  polvo: { multiplicadorDoDano: 2, segura: 'montado', alturaMontado: 0.95 }, // montaria (versão 1.0.17)
   // Mobs do mar (versão 1.0.9)
   estrelaDoMar: { multiplicadorDoDano: 2.5, segura: 'emCima' },
-  aguaViva: { multiplicadorDoDano: 2, segura: 'emCima' },
+  aguaViva: { multiplicadorDoDano: 2, segura: 'emCima', golpesDeDurabilidade: 3 }, // 3 golpes (versão 1.0.17)
   arraia: { multiplicadorDoDano: 2, segura: 'surfando' },
 };
 const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
 // Segurando
 const ALTURA_EM_CIMA_DA_CABECA = 1.75; // metros acima dos pés do jogador (pés do mob)
 const ALTURA_NA_FRENTE = 0.45; // metros: bicho na frente do corpo escondida para seguir
-const ALTURA_MONTADO = 0.6; // metros que o corpo do jogador sobe, sentado no sapo
 // Estrela jogada: sai daqui
 const DISTANCIA_DO_ARREMESSO = 0.9;
 const ALTURA_DO_ARREMESSO = 0.6;
@@ -68,19 +74,28 @@ const TREMOR_DO_POUSO_MONTADO = 0.25;
 const PAUSA_DO_ACERTO = 0.08;
 // Mobs da praia (versão 1.0.8)
 const DISTANCIA_NA_FRENTE = 0.75; // metros: caranguejo e polvo seguros na frente do corpo
-const DURACAO_DO_BOTE_DO_CARANGUEJO = 0.14; // segundos do botezinho até o beliscão
-const BOTE_MAXIMO_DO_CARANGUEJO = 2.2; // metros
-const BOTE_SEM_ALVO = 0.5;
-const ALCANCE_DO_BELISCAO = 1.7; // metros na frente
+// Dash de lado montado no caranguejo (versão 1.0.17): passa um pouco do inimigo
+const DURACAO_DO_DASH = 0.28; // segundos
+const DASH_MAXIMO = 5.5; // metros
+const DASH_SEM_ALVO = 3;
+const PASSAR_DO_ALVO_NO_DASH = 1; // metros além do inimigo
+const RAIO_DO_DASH = 1.2; // metros: quem estiver tão perto do caminho é atropelado
+// Andando montado: as patas do bicho acompanham o passo do jogador
+const PASSO_DO_BICHO_POR_METRO = 4; // radianos da fase do passo por metro andado
+const VELOCIDADE_DE_CORRIDA_DO_BICHO = 4; // m/s em que o bicho já está correndo de todo
 const DURACAO_DO_GIRO_DO_POLVO = 0.5; // segundos
 const VOLTAS_DO_GIRO_DO_POLVO = 2;
 const RAIO_DO_GIRO_DO_POLVO = 2.4; // metros em volta
 // Mobs do mar (versão 1.0.9)
-const RAIO_DO_CHOQUE_DA_AGUA_VIVA = 2.6; // metros em volta do personagem
+const RAIO_DO_CHOQUE_DA_AGUA_VIVA = 4; // metros em volta do personagem (2,6 até a versão 1.0.16)
 const DISTANCIA_DO_SURFE = 6; // metros do deslize em cima da arraia
 const DURACAO_DO_SURFE = 0.5; // segundos
 const RAIO_DO_SURFE = 1.1; // metros: quem estiver tão perto do caminho é atropelado
 const ALTURA_SURFANDO = 0.14; // metros que o corpo sobe, em pé em cima da arraia
+// Pose de surfista (versão 1.0.17, pedido do dono: "faça parecer que está surfando")
+const GIRO_DE_LADO_NA_PRANCHA = 1.1; // radianos: o quadril de lado na prancha (o peito volta para a frente)
+const INCLINACAO_MAXIMA_NA_CURVA = 0.45; // radianos que o corpo e a arraia deitam numa curva
+const ONDAS_POR_SEGUNDO = 1.6;
 // ========================================
 
 // Reaproveitados (nada é criado a cada quadro)
@@ -108,7 +123,12 @@ export function capturarMob(combate, jogador, mob) {
     golpesUsados: 0, // ataques que acertaram alguém (versão 1.0.14): no GOLPES_DE_DURABILIDADE explode
     usoJaContou: true, // o ataque atual já gastou o golpe dele (um ataque que acerta 2 gasta 1)
     tempoDoDesgaste: 0, // relógio da tremida e da piscada vermelha
-    acao: null, // 'salto' (sapo), 'arremesso' (estrela), 'beliscao', 'giro', 'choque' ou 'surfe'
+    acao: null, // 'salto' (sapo), 'arremesso' (estrela), 'dash' (caranguejo), 'giro', 'choque' ou 'surfe'
+    ultimoX: jogador.modelo.position.x, // montado: para medir o passo do bicho
+    ultimoZ: jogador.modelo.position.z,
+    inclinacao: 0, // surfando: o quanto deita na curva
+    anguloAnterior: jogador.anguloDoCorpo,
+    tempoSurfando: 0,
     anguloDoGiro: 0, // polvo: para onde o corpo está virado no giro
     jaAcertou: false,
     tempoDaAcao: 0,
@@ -270,10 +290,10 @@ export function usarMobPego(combate, jogador) {
     }
     // Mobs da praia (versão 1.0.8)
     case 'caranguejo': {
-      const bote = direcaoDoUso.distancia > 0
-        ? Math.max(0, Math.min(direcaoDoUso.distancia - ALCANCE_DO_BELISCAO * 0.6, BOTE_MAXIMO_DO_CARANGUEJO))
-        : BOTE_SEM_ALVO;
-      comecarAcao(pego, 'beliscao', bote / DURACAO_DO_BOTE_DO_CARANGUEJO);
+      // Dash de lado até o inimigo (passa um pouco dele), atropelando o caminho
+      const dash = direcaoDoUso.distancia > 0 ? Math.min(direcaoDoUso.distancia + PASSAR_DO_ALVO_NO_DASH, DASH_MAXIMO) : DASH_SEM_ALVO;
+      comecarAcao(pego, 'dash', dash / DURACAO_DO_DASH);
+      combate.aoImpactar?.({ tremor: 0.05 });
       break;
     }
     case 'polvo':
@@ -317,10 +337,10 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   }
   const partes = jogador.juntas;
   const posicao = jogador.modelo.position;
-  if (pego.acao === 'beliscao') atualizarBeliscao(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
+  if (pego.acao === 'dash') atualizarDeslize(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos, DURACAO_DO_DASH, RAIO_DO_DASH);
   else if (pego.acao === 'giro') atualizarGiroDoPolvo(combate, jogador, pego, segundos, alvos);
   else if (pego.acao === 'choque') darChoqueDaAguaViva(combate, jogador, pego, alvos);
-  else if (pego.acao === 'surfe') atualizarSurfe(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
+  else if (pego.acao === 'surfe') atualizarDeslize(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos, DURACAO_DO_SURFE, RAIO_DO_SURFE);
   if (combate.mobPego !== pego) return; // derrotou alguém e trocou de bicho
   const angulo = pego.acao === 'giro' ? pego.anguloDoGiro : jogador.anguloDoCorpo;
   switch (pego.jeito.segura) {
@@ -329,15 +349,21 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
       mob.posicionarPego(posicao.x, posicao.y + ALTURA_EM_CIMA_DA_CABECA, posicao.z, angulo);
       break;
     case 'montado':
-      posarMontado(partes);
+      posarMontado(partes, pego.jeito.alturaMontado);
       mob.posicionarPego(posicao.x, posicao.y, posicao.z, angulo);
+      animarPassoDoBicho(pego, posicao, segundos);
+      if (pego.acao === 'dash') {
+        mob.corrida = 1; // o caranguejo vira de lado e corre (caranguejo.js)
+        mob.pinca = 1; // pinças abertas no atropelo
+      }
       break;
     case 'comoArma':
       colocarComoArma(jogador, mob);
       break;
     case 'surfando':
-      posarSurfando(partes);
       mob.posicionarPego(posicao.x, posicao.y, posicao.z, angulo);
+      animarPassoDoBicho(pego, posicao, segundos);
+      surfarNaArraia(jogador, pego, segundos);
       break;
     case 'naFrente':
       posarBracosNaFrente(partes);
@@ -354,8 +380,9 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   // Durabilidade (versão 1.0.14): vermelho e tremendo perto do fim; gasto, explode assim que o
   // ataque terminar (e o bicho estiver na mão: a estrela jogada volta antes)
   pego.tempoDoDesgaste += segundos;
-  mostrarDesgaste(mob, pego.golpesUsados / GOLPES_DE_DURABILIDADE, pego.tempoDoDesgaste);
-  if (pego.golpesUsados >= GOLPES_DE_DURABILIDADE && !pego.acao && !combate.golpe) {
+  const golpesQueAguenta = pego.jeito.golpesDeDurabilidade || GOLPES_DE_DURABILIDADE;
+  mostrarDesgaste(mob, pego.golpesUsados / golpesQueAguenta, pego.tempoDoDesgaste);
+  if (pego.golpesUsados >= golpesQueAguenta && !pego.acao && !combate.golpe) {
     explodirMobPego(combate, jogador);
     return;
   }
@@ -519,19 +546,6 @@ function atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDo
   acertarEmVolta(alvos, posicao, RAIO_DO_POUSO_MONTADO, medirDanoDoUso(combate, pego));
 }
 
-// Caranguejo (versão 1.0.8): botezinho para a frente e, no fim, o beliscão na frente
-function atualizarBeliscao(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos) {
-  const posicao = jogador.modelo.position;
-  pego.tempoDaAcao += segundos;
-  const proporcao = Math.min(pego.tempoDaAcao / DURACAO_DO_BOTE_DO_CARANGUEJO, 1);
-  moverJogadorReto(posicao, pego.direcaoX, pego.direcaoZ, pego.velocidade * segundos, limiteDoMapa, obstaculos);
-  pego.mob.pinca = Math.sin(proporcao * Math.PI * 0.5);
-  if (proporcao < 1) return;
-  pego.acao = null;
-  combate.aoImpactar?.({ tremor: 0.06 });
-  acertarEmVolta(alvos, posicao, ALCANCE_DO_BELISCAO, medirDanoDoUso(combate, pego), pego.direcaoX, pego.direcaoZ);
-}
-
 // Polvo (versão 1.0.8): o personagem gira com ele; no meio do giro acerta todo mundo em volta
 function atualizarGiroDoPolvo(combate, jogador, pego, segundos, alvos) {
   pego.tempoDaAcao += segundos;
@@ -561,8 +575,9 @@ function darChoqueDaAguaViva(combate, jogador, pego, alvos) {
   acertarEmVolta(alvos, jogador.modelo.position, RAIO_DO_CHOQUE_DA_AGUA_VIVA, medirDanoDoUso(combate, pego));
 }
 
-// Arraia (versão 1.0.9): desliza reto em cima dela; atropela (uma vez cada) quem estiver no caminho
-function atualizarSurfe(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos) {
+// Desliza reto em cima do bicho; atropela (uma vez cada) quem estiver a até "raio" do caminho.
+// Arraia (versão 1.0.9, o surfe) e caranguejo (versão 1.0.17, o dash de lado).
+function atualizarDeslize(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos, duracao, raio) {
   const posicao = jogador.modelo.position;
   pego.tempoDaAcao += segundos;
   moverJogadorReto(posicao, pego.direcaoX, pego.direcaoZ, pego.velocidade * segundos, limiteDoMapa, obstaculos);
@@ -572,13 +587,13 @@ function atualizarSurfe(combate, jogador, pego, segundos, alvos, limiteDoMapa, o
     if (alvo.podeSerAcertado === false || pego.atingidos.has(alvo)) continue;
     const alturaDoAlvo = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
     if (Math.abs(posicao.y - alturaDoAlvo) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
-    if (Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > RAIO_DO_SURFE + (alvo.raio || 0)) continue;
+    if (Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > raio + (alvo.raio || 0)) continue;
     pego.atingidos.add(alvo);
     combate.aoImpactar?.({ tremor: 0.08 });
     alvo.receberGolpe(dano, pego.direcaoX, pego.direcaoZ, 1);
     if (combate.mobPego !== pego) return; // derrotou alguém e trocou de bicho
   }
-  if (pego.tempoDaAcao >= DURACAO_DO_SURFE) pego.acao = null;
+  if (pego.tempoDaAcao >= duracao) pego.acao = null;
 }
 
 // Acerta quem estiver a até "raio" metros (mesma altura). É a última coisa que o salto faz.
@@ -624,26 +639,66 @@ function posarBracosNaFrente(partes) {
   partes.cotoveloEsquerdo.rotation.x = -0.5;
 }
 
-// Em pé em cima da arraia (versão 1.0.9): o corpo sobe um pouco, joelhos dobrados e braços abertos
-function posarSurfando(partes) {
-  partes.quadril.position.y += ALTURA_SURFANDO;
-  partes.pernaDireita.rotation.x = -0.35;
-  partes.pernaEsquerda.rotation.x = -0.35;
-  partes.pernaDireita.rotation.z = 0.15;
-  partes.pernaEsquerda.rotation.z = -0.15;
-  partes.joelhoDireito.rotation.x = 0.7;
-  partes.joelhoEsquerdo.rotation.x = 0.7;
-  partes.ombroDireito.rotation.x = 0;
-  partes.ombroEsquerdo.rotation.x = 0;
-  partes.ombroDireito.rotation.z = -1.2;
-  partes.ombroEsquerdo.rotation.z = 1.2;
-  partes.cotoveloDireito.rotation.x = -0.2;
-  partes.cotoveloEsquerdo.rotation.x = -0.2;
+// Montado ou surfando: as patas (asas) do bicho acompanham o passo do jogador
+function animarPassoDoBicho(pego, posicao, segundos) {
+  const andado = Math.hypot(posicao.x - pego.ultimoX, posicao.z - pego.ultimoZ);
+  pego.ultimoX = posicao.x;
+  pego.ultimoZ = posicao.z;
+  if (andado > 1) return; // pulou de lugar (recomeço): não conta
+  pego.mob.fasePasso += andado * PASSO_DO_BICHO_POR_METRO;
+  const velocidade = segundos > 0 ? andado / segundos : 0;
+  pego.mob.corrida = Math.max(pego.mob.corrida, Math.min(1, velocidade / VELOCIDADE_DE_CORRIDA_DO_BICHO));
 }
 
-// Sentado no sapo: o corpo sobe, as pernas abrem para os lados e as mãos seguram a cabeça dele
-function posarMontado(partes) {
-  partes.quadril.position.y += ALTURA_MONTADO;
+// Surfando na arraia (versão 1.0.17, pedido do dono): de lado na prancha, joelhos dobrados, braços
+// abertos para equilibrar; nas curvas o corpo e a arraia deitam para dentro; parado, sobe e desce
+// com as "ondas"; no deslize (o ataque), agacha e se joga para a frente.
+function surfarNaArraia(jogador, pego, segundos) {
+  const partes = jogador.juntas;
+  pego.tempoSurfando += segundos;
+  // Curva: o quanto o corpo virou neste quadro
+  const virada = Math.atan2(Math.sin(jogador.anguloDoCorpo - pego.anguloAnterior), Math.cos(jogador.anguloDoCorpo - pego.anguloAnterior));
+  pego.anguloAnterior = jogador.anguloDoCorpo;
+  const inclinacaoDesejada = segundos > 0 ? Math.max(-1, Math.min(1, (virada / segundos) / 4)) * INCLINACAO_MAXIMA_NA_CURVA : 0;
+  pego.inclinacao += (inclinacaoDesejada - pego.inclinacao) * (1 - Math.exp(-6 * segundos));
+  const onda = Math.sin(pego.tempoSurfando * ONDAS_POR_SEGUNDO * Math.PI * 2);
+  const agachado = pego.acao === 'surfe' ? 1 : 0.35 + 0.15 * onda;
+  // Quadril de lado (pé esquerdo na frente) e mais baixo quanto mais agachado
+  partes.quadril.position.y += ALTURA_SURFANDO - 0.12 * agachado + 0.03 * onda;
+  partes.quadril.rotation.y = GIRO_DE_LADO_NA_PRANCHA;
+  partes.quadril.rotation.z = pego.inclinacao;
+  partes.quadril.rotation.x = 0.25 * agachado;
+  // Pernas abertas ao longo da prancha, joelhos dobrados
+  partes.pernaEsquerda.rotation.x = -0.45 - 0.5 * agachado;
+  partes.pernaDireita.rotation.x = 0.35 - 0.3 * agachado;
+  partes.pernaEsquerda.rotation.z = -0.1;
+  partes.pernaDireita.rotation.z = 0.1;
+  partes.joelhoEsquerdo.rotation.x = 0.4 + 0.9 * agachado;
+  partes.joelhoDireito.rotation.x = 0.5 + 0.8 * agachado;
+  // Peito volta para a frente (olha para onde vai); braços abertos que balançam para equilibrar
+  if (partes.tronco) {
+    partes.tronco.rotation.y = -GIRO_DE_LADO_NA_PRANCHA * 0.75;
+    partes.tronco.rotation.x = 0.2 * agachado;
+  }
+  const equilibrio = Math.sin(pego.tempoSurfando * 2.3) * 0.25;
+  partes.ombroDireito.rotation.x = -0.3 + equilibrio;
+  partes.ombroEsquerdo.rotation.x = 0.3 - equilibrio;
+  partes.ombroDireito.rotation.z = -1.15 - 0.3 * pego.inclinacao;
+  partes.ombroEsquerdo.rotation.z = 1.15 - 0.3 * pego.inclinacao;
+  partes.cotoveloDireito.rotation.x = -0.35;
+  partes.cotoveloEsquerdo.rotation.x = -0.35;
+  // A arraia é a prancha: deita na curva, balança na onda e levanta o bico no deslize
+  const modelo = pego.mob.modelo;
+  modelo.rotation.order = 'YXZ';
+  modelo.rotation.z = -pego.inclinacao;
+  modelo.rotation.x = -0.06 * onda - (pego.acao === 'surfe' ? 0.15 : 0);
+  modelo.position.y += 0.03 * onda;
+}
+
+// Sentado no bicho (sapo, caranguejo e polvo): o corpo sobe, as pernas abrem para os lados e as
+// mãos seguram a cabeça dele
+function posarMontado(partes, alturaMontado) {
+  partes.quadril.position.y += alturaMontado;
   partes.pernaDireita.rotation.x = -1.2;
   partes.pernaEsquerda.rotation.x = -1.2;
   partes.pernaDireita.rotation.z = 0.5;
