@@ -38,23 +38,48 @@ export function medirAtrasoDoAtaqueDaIlha(ilha) {
 }
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
-// Os mobs guardados que vêm na onda: os do mapa, alternando os
-// tipos (peixe-espada, sapo e os da praia e do mar) para a onda ficar variada. Faltando, usa os guardados extras.
-export function escolherMobsDaOnda(mobsDoMapa, quantidade) {
+// Um tipo novo por onda (versão 1.0.18, pedido do dono: "vá introduzindo os inimigos por onda";
+// decisão: "tipo novo por onda"). A onda 1 só tem peixe-espada; cada onda seguinte (contando as
+// das ilhas seguintes) soma o próximo tipo desta lista. Com todos liberados, vêm todos.
+export const ORDEM_DOS_TIPOS_NAS_ONDAS = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia'];
+// O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
+export const NOMES_DOS_MOBS = {
+  peixeEspada: 'PEIXE-ESPADA', sapoSaltador: 'SAPO SALTADOR', caranguejo: 'CARANGUEJO', polvo: 'POLVO',
+  estrelaDoMar: 'ESTRELA-DO-MAR', aguaViva: 'ÁGUA-VIVA', arraia: 'ARRAIA',
+};
+// Número da onda contando desde o começo da partida (1, 2, 3...): ilha 1 tem as ondas 1 a 3
+export function medirOndaDaPartida(ilha, indiceDaOnda) {
+  return (ilha - 1) * ONDAS_POR_ILHA + indiceDaOnda + 1;
+}
+// Os tipos que podem vir nessa onda da partida (o último da lista é o novo, se houver)
+export function listarTiposLiberados(ondaDaPartida) {
+  return ORDEM_DOS_TIPOS_NAS_ONDAS.slice(0, Math.min(ORDEM_DOS_TIPOS_NAS_ONDAS.length, ondaDaPartida));
+}
+// O tipo que aparece pela primeira vez nessa onda da partida (ou null)
+export function acharTipoNovoDaOnda(ondaDaPartida) {
+  return ondaDaPartida <= ORDEM_DOS_TIPOS_NAS_ONDAS.length ? ORDEM_DOS_TIPOS_NAS_ONDAS[ondaDaPartida - 1] : null;
+}
+
+// Os mobs guardados que vêm na onda: só dos tipos liberados (versão 1.0.18), alternando os tipos
+// para a onda ficar variada. O tipo novo vem primeiro (garante pelo menos um). Faltando, usa os
+// guardados extras dos tipos liberados (e, só se ainda faltar, de qualquer tipo).
+export function escolherMobsDaOnda(mobsDoMapa, quantidade, tiposLiberados = ORDEM_DOS_TIPOS_NAS_ONDAS) {
   const livres = mobsDoMapa.mobs.filter((mob) => mobsDoMapa.estaGuardado(mob));
   const porTipo = new Map();
+  for (const tipo of [...tiposLiberados].reverse()) porTipo.set(tipo, []); // o novo (último) primeiro
   for (const mob of livres) {
-    if (!mob.reaparece) continue;
-    if (!porTipo.has(mob.idDoTipo)) porTipo.set(mob.idDoTipo, []);
+    if (!mob.reaparece || !porTipo.has(mob.idDoTipo)) continue;
     porTipo.get(mob.idDoTipo).push(mob);
   }
-  // Começa por um tipo sorteado, para as fases não ficarem sempre iguais
-  const filas = [...porTipo.values()];
-  const deslocamento = Math.floor(Math.random() * Math.max(1, filas.length));
+  const filas = [...porTipo.values()].filter((fila) => fila.length > 0);
   const escolhidos = [];
   for (let rodada = 0; escolhidos.length < quantidade && filas.some((fila) => fila.length > 0); rodada++) {
-    const fila = filas[(rodada + deslocamento) % filas.length];
+    const fila = filas[rodada % filas.length];
     if (fila.length > 0) escolhidos.push(fila.shift());
+  }
+  for (const mob of livres) {
+    if (escolhidos.length >= quantidade) break;
+    if (!escolhidos.includes(mob) && tiposLiberados.includes(mob.idDoTipo)) escolhidos.push(mob);
   }
   for (const mob of livres) {
     if (escolhidos.length >= quantidade) break;

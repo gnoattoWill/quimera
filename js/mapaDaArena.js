@@ -9,6 +9,7 @@
 // Sempre de dia (o ciclo de dia e noite saiu na 1.0.7: o visual ficou só claro e alegre).
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
+import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import { obterBioma } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
@@ -83,6 +84,9 @@ export function criarArena() {
   };
   cena.add(passagem.grupo);
   const malhasQueEscondem = ilhas.flatMap((ilha) => ilha.malhasQueEscondem);
+  // Pedras e coqueiros quebram com 3 golpes (versão 1.0.18) e só voltam na próxima ilha
+  const objetosDestrutiveis = criarObjetosDestrutiveis(cena, bioma.paleta, OPCOES_DOS_MAPAS);
+  for (const ilha of ilhas) ilha.objetos = ilha.solidosLocais.map((solido) => objetosDestrutiveis.criarObjeto(solido));
 
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
   const arena = { ilhas: [], faixas: [], solidos: [] };
@@ -101,7 +105,15 @@ export function criarArena() {
   function posicionarIlha(ilha, x, z, altura) {
     ilha.x = x;
     ilha.z = z;
+    for (const objeto of ilha.objetos) {
+      objeto.x = objeto.solidoLocal.x + x;
+      objeto.z = objeto.solidoLocal.z + z;
+    }
     mudarAlturaDaIlha(ilha, altura);
+  }
+  // A ilha vai ser usada de novo: pedras e coqueiros voltam inteiros
+  function restaurarObjetosDaIlha(ilha) {
+    for (const objeto of ilha.objetos) objetosDestrutiveis.restaurar(objeto);
   }
   function mudarAlturaDaIlha(ilha, altura) {
     ilha.altura = altura;
@@ -118,8 +130,11 @@ export function criarArena() {
     agua.definirCostaDaPassagem(passagem.ax, passagem.az, passagem.bx, passagem.bz, medirCostaDaPassagem(altura), raso);
   }
 
-  // Sólidos de uma ilha no mundo (pedras e coqueiros em volta do meio dela)
-  const solidosDaIlha = (ilha) => ilha.solidosLocais.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z }));
+  // Sólidos de uma ilha no mundo (pedras e coqueiros em volta do meio dela; os quebrados não contam).
+  // "origem" é o sólido local (para achar qual sumiu quando um objeto quebra).
+  const solidosDaIlha = (ilha) => ilha.objetos
+    .filter((objeto) => !objeto.estaQuebrado)
+    .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal }));
   const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA });
 
   // Muda as formas onde se anda: só a ilha atual, ou as duas ligadas pela passagem
@@ -129,7 +144,18 @@ export function criarArena() {
       ? [{ ax: passagem.ax, az: passagem.az, bx: passagem.bx, bz: passagem.bz, meiaLargura: MEIA_LARGURA_DA_PASSAGEM }]
       : [];
     arena.solidos = ilhasDoChao.flatMap(solidosDaIlha);
+    // Só dá para bater nos objetos das ilhas onde se anda
+    for (const ilha of ilhas) {
+      const estaNoChao = ilhasDoChao.includes(ilha);
+      for (const objeto of ilha.objetos) objeto.podeSerAcertado = estaNoChao && !objeto.estaQuebrado;
+    }
   }
+
+  // Quebrou: o sólido sai do chão (quem estava em cima cai; quem escalava solta, na tela)
+  objetosDestrutiveis.aoQuebrarNoMapa = (objeto) => {
+    const indice = arena.solidos.findIndex((solido) => solido.origem === objeto.solidoLocal);
+    if (indice >= 0) arena.solidos.splice(indice, 1);
+  };
 
   return {
     cena,
@@ -144,6 +170,7 @@ export function criarArena() {
     bonecos: [],
     armadilhas: [],
     mobsDoMapa,
+    objetosDestrutiveis, // pedras e coqueiros que quebram (versão 1.0.18)
     avisos,
     lerFase: () => fase,
     lerCentroDaIlha: () => ilhaAtual(), // { x, z } da ilha onde se luta (o totem se espalha nela)
@@ -175,6 +202,7 @@ export function criarArena() {
       fase = 'parada';
       posicionarIlha(ilhas[0], 0, 0, 0);
       posicionarIlha(ilhas[1], 0, -DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
+      for (const ilha of ilhas) restaurarObjetosDaIlha(ilha);
       passagem.ax = passagem.az = passagem.bx = passagem.bz = 0;
       mudarAlturaDaPassagem(ALTURA_DO_FUNDO);
       definirChao([ilhas[0]], false);
@@ -187,6 +215,7 @@ export function criarArena() {
       const direcaoX = Math.sin(desvio);
       const direcaoZ = -Math.cos(desvio); // norte = -z
       posicionarIlha(ilhaOutra(), atual.x + direcaoX * DISTANCIA_ENTRE_ILHAS, atual.z + direcaoZ * DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
+      restaurarObjetosDaIlha(ilhaOutra());
       passagem.ax = atual.x + direcaoX * ENTRADA_DA_PASSAGEM;
       passagem.az = atual.z + direcaoZ * ENTRADA_DA_PASSAGEM;
       passagem.bx = passagem.ax + direcaoX * COMPRIMENTO_DA_PASSAGEM;
@@ -200,6 +229,7 @@ export function criarArena() {
     // A cada quadro: nuvens, mar e as ilhas subindo ou afundando
     atualizarCenario(posicaoDoJogador, segundosDoQuadro) {
       nuvens.atualizar(segundosDoQuadro);
+      objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, posicaoDoJogador);
       tempoDaFase += segundosDoQuadro;
       if (fase === 'subindo') {
