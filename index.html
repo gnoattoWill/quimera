@@ -60,7 +60,13 @@
     <div id="objetivoDaMissao" hidden></div>
     <div id="avisoDeVitoria" hidden></div>
     <!-- Apresentação do inimigo novo (versão 1.0.18, apresentacaoDoMob.js) -->
-    <div id="apresentacaoDoMob" hidden><small>NOVO INIMIGO!</small><span id="nomeNaApresentacao"></span></div>
+    <!-- Versão 1.0.19: cena de cinema (faixas pretas, bordas escuras, nome que bate na tela) -->
+    <div id="apresentacaoDoMob" hidden>
+      <div class="vinhetaDaApresentacao"></div>
+      <div class="faixaDeCinema emCima"></div>
+      <div class="faixaDeCinema embaixo"></div>
+      <div class="letreiroDaApresentacao"><small id="tituloNaApresentacao">NOVO INIMIGO!</small><span id="nomeNaApresentacao"></span></div>
+    </div>
     <!-- Barrinha do menu (versão 0.20.32, barraDoMenu.js): alça embaixo que apaga parada; tocar abre as opções -->
     <div id="barraDoMenu" hidden>
       <!-- O tópico escolhido abre aqui dentro, em cima da fileira (versão 0.20.34); pausa o jogo -->

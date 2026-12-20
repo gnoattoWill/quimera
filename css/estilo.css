@@ -1001,33 +1001,105 @@ html, body {
   font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
 }
 
-/* Apresentação do inimigo novo (versão 1.0.18, apresentacaoDoMob.js): "NOVO INIMIGO!" pequeno e o
-   nome do bicho bem grande, embaixo (o bicho fica no meio e os avisos ficam no alto) */
+/* Apresentação do inimigo novo (versão 1.0.18, apresentacaoDoMob.js). Versão 1.0.19 (pedido do
+   dono: "mais dramática"): cena de cinema. Faixas pretas entram em cima e embaixo, as bordas da tela
+   escurecem, "NOVO INIMIGO!" aparece piscando e, no impacto (classe .impacto), o NOME BATE na tela
+   enorme, tremendo, com uma faixa vermelha atrás. Na saída (.saindo) tudo some. */
 #apresentacaoDoMob {
   position: absolute;
-  bottom: 16%;
-  left: 0;
-  right: 0;
-  text-align: center;
+  inset: 0;
+  z-index: 50;
   pointer-events: none;
-  color: var(--letraBranca, #ffffff);
-  -webkit-text-stroke: 7px var(--corDoContornoDaMadeira, #3c1c08);
-  paint-order: stroke fill;
-  text-shadow: 0 4px 0 var(--corDoContornoDaMadeira, #3c1c08), 0 0 18px rgba(255, 210, 58, 0.8);
+  overflow: hidden;
   font-family: 'Arial Rounded MT Bold', 'Trebuchet MS', 'Verdana', sans-serif;
   font-weight: 900;
-  line-height: 1.1;
-  padding: 0 12px;
-  animation: entrarVitoria 0.4s ease-out;
-}
-#apresentacaoDoMob small {
-  display: block;
-  font-size: min(22px, 5vw);
-  color: #ffd23a;
-  -webkit-text-stroke: 5px var(--corDoContornoDaMadeira, #3c1c08);
-}
-#apresentacaoDoMob span {
-  display: block;
-  font-size: min(46px, 10vw);
 }
 #apresentacaoDoMob[hidden] { display: none; }
+/* Os outros avisos do HUD e a pílula do tutorial somem durante a cena */
+body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob),
+body.emApresentacao #popupDeAcao { visibility: hidden; }
+
+.vinhetaDaApresentacao {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 45%, rgba(20, 0, 10, 0.75) 100%);
+  animation: aparecerDevagar 0.5s ease-out both;
+}
+.faixaDeCinema {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 13%;
+  background: #000;
+  animation: 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.faixaDeCinema.emCima { top: 0; animation-name: entrarDeCima; }
+.faixaDeCinema.embaixo { bottom: 0; animation-name: entrarDeBaixo; }
+@keyframes entrarDeCima { from { transform: translateY(-100%); } }
+@keyframes entrarDeBaixo { from { transform: translateY(100%); } }
+@keyframes aparecerDevagar { from { opacity: 0; } }
+
+/* z-index: a faixa vermelha (::before) fica atrás do texto, mas dentro do letreiro */
+.letreiroDaApresentacao {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 15%;
+  text-align: center;
+  line-height: 1.05;
+  padding: 10px 12px;
+  color: #ffffff;
+  paint-order: stroke fill;
+}
+.letreiroDaApresentacao small {
+  display: block;
+  font-size: min(22px, 5vw);
+  letter-spacing: 0.12em;
+  color: #ffd23a;
+  -webkit-text-stroke: 5px #1a0606;
+  animation: piscarTitulo 0.5s steps(2, jump-none) 3, aparecerDevagar 0.3s ease-out;
+}
+@keyframes piscarTitulo { 50% { opacity: 0.25; } }
+.letreiroDaApresentacao span {
+  display: block;
+  font-size: min(46px, 10.5vw);
+  -webkit-text-stroke: 8px #1a0606;
+  text-shadow: 0 5px 0 #1a0606, 0 0 24px rgba(255, 60, 30, 0.9);
+  opacity: 0; /* o nome só aparece no impacto */
+}
+/* Faixa vermelha torta atrás do nome (entra no impacto) */
+.letreiroDaApresentacao::before {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: 0;
+  height: 62%;
+  background: linear-gradient(90deg, rgba(150, 10, 10, 0), rgba(190, 20, 20, 0.85) 20%, rgba(190, 20, 20, 0.85) 80%, rgba(150, 10, 10, 0));
+  transform: rotate(-3deg) scaleX(0);
+  z-index: -1;
+}
+#apresentacaoDoMob.impacto .letreiroDaApresentacao span {
+  opacity: 1;
+  animation: nomeBatendo 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both, nomeTremendo 0.08s linear 0.45s 6;
+}
+#apresentacaoDoMob.impacto .letreiroDaApresentacao::before {
+  transform: rotate(-3deg) scaleX(1);
+  transition: transform 0.25s ease-out;
+}
+@keyframes nomeBatendo {
+  0% { transform: scale(3.2) rotate(-8deg); opacity: 0; }
+  60% { transform: scale(0.92) rotate(-3deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-3deg); }
+}
+@keyframes nomeTremendo {
+  0%, 100% { transform: rotate(-3deg) translate(0, 0); }
+  25% { transform: rotate(-3deg) translate(-3px, 2px); }
+  75% { transform: rotate(-3deg) translate(3px, -2px); }
+}
+/* Saída: faixas e letreiro somem juntos */
+#apresentacaoDoMob.saindo > * {
+  opacity: 0;
+  transition: opacity 0.5s ease-in;
+}

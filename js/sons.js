@@ -471,3 +471,59 @@ export function tocarMagiaDoTotem() {
     brilho.stop(inicio + 0.4);
   });
 }
+
+// Apresentação do inimigo novo (versão 1.0.19, pedido do dono: "introdução mais dramática").
+// Suspense: um zumbido grave que sobe junto com um chiado "vuuum" (a câmera voando até o bicho).
+export function tocarSuspenseDaApresentacao() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const zumbido = contextoDeAudio.createOscillator();
+  zumbido.type = 'sawtooth';
+  zumbido.frequency.setValueAtTime(55, agora);
+  zumbido.frequency.exponentialRampToValueAtTime(110, agora + 1.1);
+  const abafaZumbido = contextoDeAudio.createBiquadFilter();
+  abafaZumbido.type = 'lowpass';
+  abafaZumbido.frequency.value = 400;
+  zumbido.connect(abafaZumbido);
+  abafaZumbido.connect(criarEnvelope(agora, 0.25, 1.15, 0.5));
+  zumbido.start(agora);
+  zumbido.stop(agora + 1.2);
+
+  const vento = contextoDeAudio.createBufferSource();
+  vento.buffer = ruidoBranco;
+  vento.loop = true;
+  const faixa = contextoDeAudio.createBiquadFilter();
+  faixa.type = 'bandpass';
+  faixa.Q.value = 3;
+  faixa.frequency.setValueAtTime(300, agora);
+  faixa.frequency.exponentialRampToValueAtTime(2500, agora + 1.1);
+  vento.connect(faixa);
+  faixa.connect(criarEnvelope(agora, 0.3, 1.15, 0.9));
+  vento.start(agora);
+  vento.stop(agora + 1.2);
+}
+
+// Impacto: tambor grave duplo ("BUM-bum") com um estalo de prato por cima (o nome bate na tela)
+export function tocarImpactoDaApresentacao() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  for (const [atraso, volume] of [[0, 1], [0.16, 0.6]]) {
+    const tambor = contextoDeAudio.createOscillator();
+    tambor.type = 'sine';
+    tambor.frequency.setValueAtTime(120, agora + atraso);
+    tambor.frequency.exponentialRampToValueAtTime(38, agora + atraso + 0.45);
+    tambor.connect(criarEnvelope(agora + atraso, volume, 0.55, 0.004));
+    tambor.start(agora + atraso);
+    tambor.stop(agora + atraso + 0.6);
+  }
+  const prato = contextoDeAudio.createBufferSource();
+  prato.buffer = ruidoBranco;
+  prato.loop = true;
+  const agudo = contextoDeAudio.createBiquadFilter();
+  agudo.type = 'highpass';
+  agudo.frequency.value = 4000;
+  prato.connect(agudo);
+  agudo.connect(criarEnvelope(agora, 0.35, 0.9, 0.002));
+  prato.start(agora);
+  prato.stop(agora + 0.95);
+}

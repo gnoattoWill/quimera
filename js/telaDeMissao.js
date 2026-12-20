@@ -34,7 +34,8 @@ import {
   enquadrarRostoDoJogador, comecarTransicaoDeCamera, enquadrarComemoracao, enquadrarApresentacao,
 } from './camera.js';
 import {
-  criarApresentacao, comecarApresentacao, estaApresentando, atualizarApresentacao, pararApresentacao, medirFocoNoMob,
+  criarApresentacao, comecarApresentacao, estaApresentando, atualizarApresentacao, pararApresentacao, medirFocoNoAlvo,
+  medirGiroDaCamera, medirAproximacaoDaCamera, estaSaindoDaApresentacao, APRESENTACAO_IMPACTO, APRESENTACAO_ACABOU,
 } from './apresentacaoDoMob.js';
 import {
   criarComemoracao, comecarComemoracao, estaComemorando, atualizarComemoracao, pararComemoracao, medirAproximacao,
@@ -52,7 +53,7 @@ import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBol
 import { criarEstrelinhas, deixarEstrelasSumirem } from './estrelinhas.js';
 import {
   tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
-  tocarBaqueDeMadeira, tocarMagiaDoTotem,
+  tocarBaqueDeMadeira, tocarMagiaDoTotem, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
 } from './sons.js';
 import { criarTotem } from './totem.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
@@ -61,7 +62,7 @@ import { ARCADES } from './missoes.js';
 import {
   escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
   ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha,
-  medirOndaDaPartida, listarTiposLiberados, acharTipoNovoDaOnda, NOMES_DOS_MOBS,
+  medirOndaDaPartida, sortearTiposDaOnda, acharTipoNovoDaOnda, NOMES_DOS_MOBS,
 } from './arcade.js';
 import {
   criarEstadoDaEscalada, estaEscalando, tentarComecarEscalada, atualizarEscalada, soltarEscalada, posarEscalando,
@@ -82,6 +83,7 @@ import { comecarProximaDanca, dancar, pararDeDancar, lerDancaAtual } from './dan
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
 import { criarSangue } from './sangue.js';
 
+const TAMANHO_DO_TOTEM_NA_APRESENTACAO = 1.9; // a câmera fica mais longe da pilha (~3,4 m de altura)
 const ILHA_EM_QUE_O_TOTEM_APARECE = 2; // o totem de 3 cabeças cai do céu desta ilha em diante (versão 1.0.16)
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastroDaArma.js)
@@ -168,7 +170,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Tipo novo na onda (versão 1.0.18): o primeiro bicho dele é apresentado ao cair na ilha
   const apresentacao = criarApresentacao();
   let mobParaApresentar = null;
+  let totemJaFoiApresentado = false; // o totem é apresentado uma vez por partida (versão 1.0.19)
   const textoDaApresentacao = document.getElementById('apresentacaoDoMob');
+  const tituloNaApresentacao = document.getElementById('tituloNaApresentacao');
   const nomeNaApresentacao = document.getElementById('nomeNaApresentacao');
   const contagemDoFim = document.getElementById('contagemDoFim');
   const botaoProximaOnda = document.getElementById('botaoProximaOnda');
@@ -259,6 +263,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       soltarFumaca: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 1),
       tocarBaque: tocarBaqueDeMadeira,
       tocarMagia: tocarMagiaDoTotem,
+      aoEmpilhar: (x, y, z) => apresentarTotem(x, y, z),
     });
     // Pedras e coqueiros destrutíveis (versão 1.0.18): cada golpe faz poeira e o baque; o 3º quebra
     const objetos = novoMapa.objetosDestrutiveis;
@@ -523,6 +528,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Começo da fase: ilha 1, nenhuma onda ainda; a primeira vem logo depois do toque na tela de início
   function prepararArcade() {
     mobParaApresentar = null;
+    totemJaFoiApresentado = false;
     numeroDaIlha = 1;
     indiceDaOnda = -1;
     tempoParaAIlhaSubir = -1;
@@ -540,10 +546,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
     indiceDaOnda += 1;
     if (indiceDaOnda >= ONDAS_POR_ILHA) return;
-    // Um tipo novo por onda (versão 1.0.18): só os liberados vêm; o novo é apresentado
+    // Um tipo novo por onda (versão 1.0.18), no máximo 3 tipos na onda (1.0.19); o novo é apresentado
     const ondaDaPartida = medirOndaDaPartida(numeroDaIlha, indiceDaOnda);
     const tipoNovo = acharTipoNovoDaOnda(ondaDaPartida);
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, medirTamanhoDaOnda(numeroDaIlha, indiceDaOnda), listarTiposLiberados(ondaDaPartida));
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, medirTamanhoDaOnda(numeroDaIlha, indiceDaOnda), sortearTiposDaOnda(ondaDaPartida));
     mobParaApresentar = tipoNovo ? escolhidos.find((mob) => mob.idDoTipo === tipoNovo) || null : null;
     mobsDaOnda.clear();
     capturadosNaOnda.clear();
@@ -682,40 +688,80 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     atualizarParticulas(segundosDoQuadro);
   }
 
-  // Apresentação do inimigo novo (versão 1.0.18): o jogo congela; o bicho vira para a câmera e
-  // pula, o nome aparece grande e a câmera vai até ele e volta (apresentacaoDoMob.js)
+  // Apresentação do inimigo novo (versão 1.0.18; mais dramática e também do totem na 1.0.19): o
+  // jogo congela; faixas de cinema, câmera baixa girando, o bicho pula e cai com tudo, o nome bate
+  // na tela, e a câmera volta (apresentacaoDoMob.js)
   function atualizarCenaDaApresentacao(segundosDoQuadro) {
-    const mob = apresentacao.mob;
+    const centro = apresentacao.centro;
     animarNoAr(jogador, segundosDoQuadro, 0, combate);
-    const acabou = atualizarApresentacao(apresentacao, segundosDoQuadro);
+    const resultado = atualizarApresentacao(apresentacao, segundosDoQuadro);
+    const acabou = resultado === APRESENTACAO_ACABOU;
+    if (resultado === APRESENTACAO_IMPACTO) {
+      // O bicho caiu (ou a pilha do totem brilhou): tremor, poeira, onda no chão, "BUM" e o nome
+      const chao = obterAlturaDoChao(centro.x, centro.z);
+      tremerCamera(0.35);
+      ondasDeImpacto.emitir(centro.x, chao, centro.z);
+      nuvensDeFumaca.emitir(centro.x, chao, centro.z, apresentacao.tamanho > 1 ? 1.6 : 1);
+      tocarImpactoDaApresentacao();
+      textoDaApresentacao.classList.add('impacto');
+    }
+    if (estaSaindoDaApresentacao(apresentacao)) textoDaApresentacao.classList.add('saindo');
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
-    enquadrarApresentacao(camera, jogador.modelo.position, mob.modelo.position, acabou ? 0 : medirFocoNoMob(apresentacao), segundosDoQuadro);
+    enquadrarApresentacao(
+      camera, jogador.modelo.position, centro.x, centro.y, centro.z, acabou ? 0 : medirFocoNoAlvo(apresentacao),
+      medirGiroDaCamera(apresentacao), medirAproximacaoDaCamera(apresentacao), apresentacao.tamanho, segundosDoQuadro,
+    );
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundosDoQuadro);
-    if (acabou) textoDaApresentacao.hidden = true;
+    if (acabou) esconderTextoDaApresentacao();
+  }
+
+  // Começa a cena: o texto (título pequeno e nome, que só aparece no impacto), faixas e som
+  function mostrarTextoDaApresentacao(titulo, nome) {
+    tituloNaApresentacao.textContent = titulo;
+    nomeNaApresentacao.textContent = nome;
+    textoDaApresentacao.classList.remove('impacto', 'saindo');
+    textoDaApresentacao.hidden = false;
+    void textoDaApresentacao.offsetWidth; // recomeça as animações do CSS
+    document.body.classList.add('emApresentacao');
+    avisoDeVitoria.hidden = true;
+    tocarSuspenseDaApresentacao();
+  }
+  function esconderTextoDaApresentacao() {
+    textoDaApresentacao.hidden = true;
+    textoDaApresentacao.classList.remove('impacto', 'saindo');
+    document.body.classList.remove('emApresentacao');
   }
 
   // O bicho do tipo novo caiu na ilha (saiu do pulo do mar): começa a apresentação
   function tentarComecarApresentacao() {
     const mob = mobParaApresentar;
-    if (!mob || tempoDesmaiado >= 0 || estaComemorando(comemoracao)) return;
+    if (!mob || tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
     if (mapa.mobsDoMapa.estaGuardado(mob) || mob.capturado || mob.vida <= 0) {
       mobParaApresentar = null; // sumiu antes de cair (não deveria acontecer)
       return;
     }
     if (mob.saltoGuiado || !mob.podeSerAcertado || !mob.modelo.visible) return;
     mobParaApresentar = null;
-    comecarApresentacao(apresentacao, mob);
-    nomeNaApresentacao.textContent = NOMES_DOS_MOBS[mob.idDoTipo] || '';
-    textoDaApresentacao.hidden = false;
-    avisoDeVitoria.hidden = true;
+    const posicao = mob.modelo.position;
+    comecarApresentacao(apresentacao, mob.modelo, mob.escala, posicao.x, posicao.y, posicao.z, 1);
+    mostrarTextoDaApresentacao('NOVO INIMIGO!', NOMES_DOS_MOBS[mob.idDoTipo] || '');
+  }
+
+  // Totem (versão 1.0.19, pedido do dono: "fazer introdução do totem também"): na primeira vez
+  // que a pilha se forma na partida, ela é apresentada (a câmera fica mais longe: é alta)
+  function apresentarTotem(x, y, z) {
+    if (totemJaFoiApresentado || tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
+    totemJaFoiApresentado = true;
+    comecarApresentacao(apresentacao, null, 1, x, y, z, TAMANHO_DO_TOTEM_NA_APRESENTACAO);
+    mostrarTextoDaApresentacao('PERIGO!', 'TOTEM DE 3 CABEÇAS');
   }
 
   // Corta a apresentação (fim da partida, desmaio, tela de início)
   function cortarApresentacao() {
     pararApresentacao(apresentacao);
     mobParaApresentar = null;
-    textoDaApresentacao.hidden = true;
+    esconderTextoDaApresentacao();
   }
 
   // Expressão do macaquinho no jogo (versão 1.0.11, pedido do dono): tonto desmaiado ou
