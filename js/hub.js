@@ -7,10 +7,12 @@
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { criarBananeira } from './bananeira.js';
 
 // ===== Valores para ajustar testando =====
 const LUGAR_DA_CABANA = { x: -4.1, z: -4.6 }; // a noroeste: aparece no alto da tela, ao lado da passagem
 const LUGAR_DA_PLACA = { x: 1.6, z: -7.4 }; // na entrada da passagem (norte)
+const LUGAR_DA_BANANEIRA = { x: 3.2, z: 4.0 }; // versão 1.0.24: à direita do começo
 const RAIO_DA_CABANA = 1.3; // metros (a parede)
 const ALTURA_DA_PAREDE = 1.35;
 const ALTURA_DO_TELHADO = 1.55;
@@ -46,7 +48,8 @@ const criarTabuaDaPlaca = () => criarPecaPorAneis([
   { y: 0.25, pontos: [[-0.55, -0.05], [0.55, -0.05], [0.55, 0.05], [-0.55, 0.05]] },
 ]);
 
-// Devolve { grupo, solidosLocais } (em volta do meio da ilha, como os da ilha)
+// Devolve { grupo, solidosLocais, cachos } (em volta do meio da ilha, como os da ilha). cachos: os
+// das bananeiras (o arquipélago põe as bananas de volta no recomeço)
 export function criarEnfeitesDoHub(opcoes) {
   const grupo = new THREE.Group();
   grupo.name = 'enfeitesDoHub';
@@ -81,9 +84,14 @@ export function criarEnfeitesDoHub(opcoes) {
   placa.add(seta);
   grupo.add(placa);
 
+  // Uma bananeira em casa (versão 1.0.24)
+  const bananeira = criarBananeira(opcoes, LUGAR_DA_BANANEIRA.x, LUGAR_DA_BANANEIRA.z, 2.4);
+  grupo.add(bananeira.grupo);
+
   const solidosLocais = [
     // A cabana: bloqueia e dá para escalar até a ponta do telhado
     { x: LUGAR_DA_CABANA.x, z: LUGAR_DA_CABANA.z, raio: RAIO_DA_CABANA, altura: ALTURA_DA_PAREDE + ALTURA_DO_TELHADO * 0.7, raioDoTopo: 0.45, ehCoqueiro: false },
+    bananeira.solidoLocal,
   ];
-  return { grupo, solidosLocais };
+  return { grupo, solidosLocais, cachos: [bananeira.solidoLocal.cacho] };
 }

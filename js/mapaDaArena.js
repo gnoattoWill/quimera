@@ -24,6 +24,7 @@ import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha } from './aguaDaIlha.js';
 import { criarVulcaoDoFundo } from './vulcao.js';
 import { criarEnfeitesDoHub } from './hub.js';
+import { restaurarCacho } from './bananeira.js';
 import {
   criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
   RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
@@ -313,6 +314,7 @@ export function criarArena() {
       // em cima, reto para o norte, esperando o jogador
       ilhas[0].ehHub = true;
       enfeitesDoHub.grupo.visible = true;
+      for (const cacho of enfeitesDoHub.cachos) restaurarCacho(cacho);
       posicionarIlha(ilhas[0], 0, 0, 0);
       restaurarObjetosDaIlha(ilhas[0]);
       prepararProximaIlha(0);

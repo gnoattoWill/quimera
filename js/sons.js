@@ -563,3 +563,23 @@ export function tocarBolhaEstourando() {
   pop.start(agora);
   pop.stop(agora + 0.1);
 }
+
+// Banana comida (versão 1.0.24): duas mordidas curtas ("nhac nhac"), um chiado abafado que cai
+export function tocarMordida() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  for (let i = 0; i < 2; i++) {
+    const inicio = agora + i * 0.11;
+    const mordida = contextoDeAudio.createBufferSource();
+    mordida.buffer = ruidoBranco;
+    const filtro = contextoDeAudio.createBiquadFilter();
+    filtro.type = 'bandpass';
+    filtro.frequency.setValueAtTime(sortearEntre(1400, 1800), inicio);
+    filtro.frequency.exponentialRampToValueAtTime(500, inicio + 0.08);
+    filtro.Q.value = 2;
+    mordida.connect(filtro);
+    filtro.connect(criarEnvelope(inicio, 0.5, 0.09, 0.003));
+    mordida.start(inicio);
+    mordida.stop(inicio + 0.1);
+  }
+}
