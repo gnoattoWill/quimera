@@ -31,6 +31,7 @@ import { criarEnfeitesDoHub } from './hub.js';
 import { restaurarCacho } from './bananeira.js';
 import { criarIlhota } from './ilhota.js';
 import { criarMacaquinha } from './macaquinha.js';
+import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
 import {
   criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem, medirCostaDaIlhota,
   RAIO_DA_ILHA, RAIO_DA_ILHOTA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
@@ -155,6 +156,13 @@ export function criarArena() {
   let temIlhota = false; // a ilhota está subindo ou em cima (desta ilha vencida)
   // A macaquinha (versão 1.0.26): vai junto com o modelo da ilha final
   const macaquinha = criarMacaquinha(OPCOES_DOS_MAPAS);
+  // A fila de ilhas da cutscene de abertura (versão 1.0.27)
+  const ilhasDaAbertura = criarIlhasDaAbertura({
+    cena, agua, paletaTropical: bioma.paleta, paletaVulcanica: BIOMA_VULCANICO.paleta, opcoes: OPCOES_DOS_MAPAS,
+    distanciaEntreIlhas: DISTANCIA_ENTRE_ILHAS, entrada: ENTRADA_DA_PASSAGEM, comprimentoDaPassagem: COMPRIMENTO_DA_PASSAGEM,
+    alturaDoFundo: ALTURA_DO_FUNDO, raioDoRaso: RAIO_DO_RASO, larguraDoRasoDaPassagem: LARGURA_DO_RASO_DA_PASSAGEM,
+    alturaEmQueORasoAparece: ALTURA_EM_QUE_O_RASO_APARECE,
+  });
   const malhasQueEscondem = ilhas.flatMap((ilha) => [...ilha.tropical.malhasQueEscondem, ...ilha.vulcanica.malhasQueEscondem]);
 
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
@@ -424,6 +432,24 @@ export function criarArena() {
       definirChao([ilhaAtual(), ilhaOutra()], true);
     },
     estaNoHub: () => ilhaAtual().ehHub,
+    // Cutscene de abertura (versão 1.0.27): a fila de ilhas sobe com a macaquinha na final
+    mostrarIlhasDaAbertura() {
+      ilhasDaAbertura.mostrar();
+      ilhasDaAbertura.grupoDaFinal.add(macaquinha.modelo);
+      macaquinha.modelo.position.set(LUGAR_DA_MACAQUINHA.x, 0, LUGAR_DA_MACAQUINHA.z);
+      macaquinha.modelo.rotation.set(0, 0, 0);
+    },
+    // Acabou (afundam devagar) ou foi pulada (somem na hora)
+    terminarIlhasDaAbertura(foiPulada) {
+      if (macaquinha.modelo.parent === ilhasDaAbertura.grupoDaFinal) ilhasDaAbertura.grupoDaFinal.remove(macaquinha.modelo);
+      if (foiPulada) ilhasDaAbertura.esconder();
+      else ilhasDaAbertura.afundar();
+    },
+    // Onde ficam os pés da macaquinha na abertura
+    lerLugarDaMacaquinhaNaAbertura(saida) {
+      const final = ilhasDaAbertura.centroDaFinal;
+      return saida.set(final.x + LUGAR_DA_MACAQUINHA.x, 0, final.z + LUGAR_DA_MACAQUINHA.z);
+    },
     // A ilha final (versão 1.0.26): a macaquinha e onde ela está no mundo (os pés)
     estaNaIlhaFinal: () => ilhaAtual().ehFinal,
     macaquinha,
@@ -451,6 +477,7 @@ export function criarArena() {
       objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, posicaoDoJogador);
       if (macaquinha.modelo.parent) macaquinha.atualizar(segundosDoQuadro);
+      ilhasDaAbertura.atualizar(segundosDoQuadro);
       tempoDaFase += segundosDoQuadro;
       if (fase === 'subindo') {
         const fracao = Math.min(1, tempoDaFase / SEGUNDOS_PARA_SUBIR);

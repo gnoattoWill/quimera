@@ -104,6 +104,28 @@ export function tocarTapa() {
   tum.stop(agora + 0.12);
 }
 
+// Escadinha dos golpes (versão 1.0.27, pedido do dono: "toda vez que o macaquinho golpeia faz um
+// sonzinho em um tom maior"): cada golpe seguido toca a nota seguinte da escala de dó maior
+// (degrau 0 = dó, 1 = ré, 2 = mi...), até 2 oitavas acima; a tela volta ao degrau 0.
+const NOTA_DO_PRIMEIRO_GOLPE = 523.25; // Hz (dó)
+const SEMITONS_DA_ESCALA_MAIOR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24];
+export const DEGRAUS_DA_ESCADINHA = SEMITONS_DA_ESCALA_MAIOR.length;
+export function tocarNotaDoGolpe(degrau) {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const indice = Math.max(0, Math.min(SEMITONS_DA_ESCALA_MAIOR.length - 1, degrau));
+  const nota = NOTA_DO_PRIMEIRO_GOLPE * Math.pow(2, SEMITONS_DA_ESCALA_MAIOR[indice] / 12);
+  // "Pim" curtinho de marimba: a nota e um brilho fraquinho 2 oitavas acima
+  for (const [multiplicador, volume, duracao] of [[1, 0.22, 0.16], [4, 0.05, 0.06]]) {
+    const oscilador = contextoDeAudio.createOscillator();
+    oscilador.type = multiplicador === 1 ? 'triangle' : 'sine';
+    oscilador.frequency.value = nota * multiplicador;
+    oscilador.connect(criarEnvelope(agora, volume, duracao, 0.003));
+    oscilador.start(agora);
+    oscilador.stop(agora + duracao + 0.02);
+  }
+}
+
 function calcularNotaDaEstrela(numeroDaEstrela) {
   const indice = Math.max(0, Math.min(SEMITONS_DAS_ESTRELAS.length - 1, numeroDaEstrela - 1));
   return NOTA_DA_PRIMEIRA_ESTRELA * Math.pow(2, SEMITONS_DAS_ESTRELAS[indice] / 12);

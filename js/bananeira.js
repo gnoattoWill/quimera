@@ -13,7 +13,7 @@ import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D, criarTuboPorCaminh
 // ===== Valores para ajustar testando =====
 export const ALTURA_DA_BANANEIRA = 2.7; // metros (o topo do tronco, onde nascem as folhas)
 export const BANANAS_POR_CACHO = 3;
-export const VIDA_POR_BANANA = 2; // golpes que a banana devolve (a barra tem 5)
+export const VIDA_POR_BANANA = 4; // golpes que a banana devolve (a barra tem 10; eram 2 de 5 até a versão 1.0.26)
 const RAIO_DA_BANANEIRA_PARA_ESCALAR = 0.3; // o tronco, para quem anda e escala (terreno.js)
 const QUANTIDADE_DE_FOLHAS = 6;
 // Cores

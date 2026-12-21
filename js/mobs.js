@@ -37,7 +37,7 @@ import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao, acelerarAQueda, GRAVIDADE } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
-import { criarEstrelinhas, levarUmGolpe, deixarEstrelasSumirem, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
+import { criarEstrelinhas, levarUmGolpe, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { tocarEstrelaAparecendo, tocarChoque } from './sons.js';
 import { montarComMaisLados } from './geometriaFacetada.js';
@@ -383,9 +383,8 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       if (segundosDesdeUltimoQuadro > 0 && !mob.estaPego && !mob.saltoGuiado && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
-      // Vida (versão 1.0.22, pedido do dono): uma barrinha em cima da cabeça, que enche de novo
-      // aos poucos sem apanhar; as estrelinhas ficam só no nocaute (3 golpes)
-      deixarEstrelasSumirem(mob, mob.regras.vidaMaxima, segundosDesdeUltimoQuadro);
+      // Vida (versão 1.0.22, pedido do dono): uma barrinha em cima da cabeça; as estrelinhas ficam
+      // só no nocaute (3 golpes). Desde a versão 1.0.27 (pedido do dono) a vida não volta sozinha.
       const estaNaTela = mob.podeSerAcertado && mob.modelo.visible;
       mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, estaNaTela && mob.estaNocauteado ? mob.regras.vidaMaxima : 0, estaNaTela);
       mob.barrinhaDeVida.atualizar(segundosDesdeUltimoQuadro, mob.vida / mob.regras.vidaMaxima, estaNaTela && !mob.estaNocauteado);
@@ -1544,10 +1543,11 @@ function ficarAtordoado(mob, duracao) {
   mudarDeEstado(mob, estaNoAr(mob.modelo.position) ? estadoNoAr : estadoAtordoado);
 }
 
-// Nocauteado e ninguém pegou (versão 1.0.12): acorda sem estrelas
+// Nocauteado e ninguém pegou (versão 1.0.12): acorda sem estrelas. Desde a versão 1.0.27 (pedido
+// do dono: "a vida dos inimigos não recuperar") acorda com 1 golpe só: o próximo nocauteia de novo.
 function acordarDoNocaute(mob) {
   mob.estaNocauteado = false;
-  mob.vida = mob.regras.vidaMaxima;
+  mob.vida = 1;
   mob.tempoSemApanhar = 0;
   mob.estrelinhas.zerar();
   mob.barrinhaDeVida.zerar();
