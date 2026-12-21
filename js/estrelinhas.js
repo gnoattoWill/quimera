@@ -14,7 +14,8 @@ export const GOLPES_PARA_DERROTAR_MOB = 3;
 export const GOLPES_PARA_DERROTAR_CHEFE = 9;
 // Versão 1.0.22 (pedido do dono): o jogador tem uma barra de vida de 5 golpes (na tela); as
 // estrelinhas dele só aparecem quando está tonto. Os mobs têm barrinha e estrelas no nocaute.
-export const GOLPES_PARA_DERROTAR_JOGADOR = 5;
+// Versão 1.0.27 (pedido do dono: "faça jogador ter o dobro da vida"): 10 golpes.
+export const GOLPES_PARA_DERROTAR_JOGADOR = 10;
 export const TEMPO_PARA_UMA_ESTRELA_SUMIR = 2; // segundos sem apanhar
 
 const RAIO_DA_RODA = 0.4; // metros (roda de 3); rodas maiores abrem um pouco

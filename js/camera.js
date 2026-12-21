@@ -108,6 +108,22 @@ export function enquadrarRostoDoJogador(camera, posicaoDoJogador, segundosDesdeU
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Onde a câmera da tela de início fica e para onde olha (a cutscene de abertura termina ali)
+export function medirEnquadramentoDoRosto(posicaoDoJogador, saidaDaCamera, saidaDoAlvo) {
+  saidaDaCamera.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_ACIMA_NO_INICIO, posicaoDoJogador.z + DISTANCIA_NA_FRENTE_NO_INICIO);
+  saidaDoAlvo.set(posicaoDoJogador.x, posicaoDoJogador.y + ALTURA_DO_ALVO_NO_INICIO, posicaoDoJogador.z);
+}
+
+// Cutscene de abertura (versão 1.0.27): a câmera vai exatamente onde a cena manda (sem deslizar);
+// o chão curva em volta do ponto que ela olha
+export function enquadrarLivre(camera, posicao, alvo, segundosDesdeUltimoQuadro) {
+  posicaoDesejada.copy(posicao);
+  alvoDesejado.copy(alvo);
+  centroDaCurvaturaDesejado.set(alvo.x, alvo.z);
+  precisaPularDireto = true;
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
 // Comemoração da captura (versão 1.0.10, comemoracaoDaCaptura.js): aproximacao vai de 0 (lugar de
 // jogo) a 1 (perto, um pouco acima, mirando o macaquinho e o bicho erguido)
 const DISTANCIA_NA_COMEMORACAO = 4.2;

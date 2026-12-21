@@ -31,7 +31,6 @@ import { manterDentroDoMapa } from './jogador.js';
 import { calcularDanoAtual } from './armas.js';
 import { tocarChoque } from './sons.js';
 import { mostrarDesgaste, limparDesgaste } from './desgasteDoBicho.js';
-import { imobilizarJogador } from './combate.js';
 import { GIRO_COMO_ARMA } from './peixeEspada.js';
 import {
   estaNoAr, lancarNoAr, obterAlturaDoChao, GRAVIDADE, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
@@ -39,8 +38,8 @@ import {
 
 // ===== Valores para ajustar testando =====
 // Durabilidade (versão 1.0.14, pedido do dono): o bicho aguenta 9 ataques que acertam; no 9º,
-// explode na mão e o macaquinho fica imobilizado (decisão do dono: "só ataques que acertam";
-// era tonto 2 s, imobilizado 3 s desde a versão 1.0.15, combate.js)
+// explode na mão (decisão do dono: "só ataques que acertam"). Imobilizava o macaquinho 3 s até a
+// versão 1.0.26; desde a 1.0.27 não atordoa mais.
 export const GOLPES_DE_DURABILIDADE = 9;
 // Cada tipo: dano de cada ataque (vezes o dano do Espadão escondido, 7) e jeito de segurar.
 // Versão 1.0.13 (pedido do dono: "golpes sem cooldown, toda vez que eu tocar ele golpeia"): a
@@ -415,14 +414,14 @@ export function registrarAcertoDoBicho(combate) {
 }
 
 // Gasto: o bicho explode na mão (some numa explosão; a tela faz o fogo e o som pelo aoMorrer
-// dele) e o macaquinho fica tonto
+// dele). Desde a versão 1.0.27 (pedido do dono: "remova efeito de atordoado com explosão") o
+// macaquinho não fica mais imobilizado: segue lutando na hora.
 function explodirMobPego(combate, jogador) {
   const mob = combate.mobPego.mob;
   soltarDaMao(combate, jogador);
   combate.preparoDoArremesso = null;
   combate.golpe = null;
   combate.temToqueGuardado = false;
-  imobilizarJogador(combate); // versão 1.0.15: imobilizado 3 s (era tonto 2 s); desde a 1.0.22 os golpes só tiram vida da barra
   mob.explodir();
 }
 

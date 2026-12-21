@@ -38,6 +38,11 @@ export function criarAguaDaIlha() {
     larguraDaPassagem: { value: new THREE.Vector2(0, 0) },
     pontasDaPassagemDaIlhota: { value: new THREE.Vector4(0, 0, 0, 0) },
     larguraDaPassagemDaIlhota: { value: new THREE.Vector2(0, 0) },
+    // Cutscene de abertura (versão 1.0.27): as ilhas 2 a 4, a final e as passagens entre elas
+    // (todas na mesma altura: a mesma costa e o mesmo raso)
+    ilhasDaAbertura: { value: [0, 1, 2, 3].map(() => new THREE.Vector2(0, 0)) },
+    pontasDasPassagensDaAbertura: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 0)) },
+    costaDaAbertura: { value: new THREE.Vector4(0, 0, 0, 0) }, // ilha (costa, raso), passagem (costa, raso)
     // Cópias: o mar vulcânico (versão 1.0.21) mistura estas cores com as dele
     corDaEspuma: { value: COR_DA_ESPUMA.clone() },
     corDoRaso: { value: COR_DO_RASO.clone() },
@@ -65,6 +70,9 @@ export function criarAguaDaIlha() {
         uniform vec2 larguraDaPassagem;
         uniform vec4 pontasDaPassagemDaIlhota;
         uniform vec2 larguraDaPassagemDaIlhota;
+        uniform vec2 ilhasDaAbertura[ 4 ];
+        uniform vec4 pontasDasPassagensDaAbertura[ 4 ];
+        uniform vec4 costaDaAbertura;
         uniform vec3 corDaEspuma;
         uniform vec3 corDoRaso;
         uniform vec3 corDoMeio;
@@ -95,6 +103,15 @@ export function criarAguaDaIlha() {
         vec2 medidaDaPassagemDaIlhota = medirPassagem( pontasDaPassagemDaIlhota, larguraDaPassagemDaIlhota );
         float costa = min( min( min( medidaA.x, medidaB.x ), medidaC.x ), min( medidaDaPassagem.x, medidaDaPassagemDaIlhota.x ) );
         float raso = min( min( min( medidaA.y, medidaB.y ), medidaC.y ), min( medidaDaPassagem.y, medidaDaPassagemDaIlhota.y ) );
+        // Abertura: só calcula quando as ilhas dela estão em cima (raso > 0)
+        if ( costaDaAbertura.y > 0.0 ) {
+          for ( int i = 0; i < 4; i++ ) {
+            vec2 medidaDaIlha = medirIlha( vec4( ilhasDaAbertura[ i ], costaDaAbertura.xy ) );
+            vec2 medidaDaFaixa = medirPassagem( pontasDasPassagensDaAbertura[ i ], costaDaAbertura.zw );
+            costa = min( costa, min( medidaDaIlha.x, medidaDaFaixa.x ) );
+            raso = min( raso, min( medidaDaIlha.y, medidaDaFaixa.y ) );
+          }
+        }
         float t = tempoDaAgua;
         // Faixas: fundo, meio e raso (a borda delas ondula de leve)
         float ondulacao = 0.35 * sin( pontoDaAgua.x * 0.45 + t * 0.7 ) + 0.35 * sin( pontoDaAgua.y * 0.5 - t * 0.6 );
@@ -141,6 +158,15 @@ export function criarAguaDaIlha() {
     definirCostaDaIlha(indice, x, z, raioDaCosta, raioDoRaso) {
       const ilha = [uniformes.ilhaA, uniformes.ilhaB, uniformes.ilhaC][indice];
       ilha.value.set(x, z, raioDaCosta, raioDoRaso);
+    },
+    // Abertura (versão 1.0.27): onde ficam as 4 ilhas ({ x, z }) e as 4 passagens ({ ax, az, bx, bz })
+    // e a costa e o raso de todas (0 no raso = escondidas: o mar nem calcula)
+    definirLugaresDaAbertura(ilhas, passagens) {
+      ilhas.forEach((ilha, i) => uniformes.ilhasDaAbertura.value[i].set(ilha.x, ilha.z));
+      passagens.forEach((faixa, i) => uniformes.pontasDasPassagensDaAbertura.value[i].set(faixa.ax, faixa.az, faixa.bx, faixa.bz));
+    },
+    definirCostaDaAbertura(costaDaIlha, rasoDaIlha, costaDaPassagem, rasoDaPassagem) {
+      uniformes.costaDaAbertura.value.set(costaDaIlha, rasoDaIlha, costaDaPassagem, rasoDaPassagem);
     },
     definirCostaDaPassagem(ax, az, bx, bz, larguraDaCosta, larguraDoRaso, ehDaIlhota = false) {
       (ehDaIlhota ? uniformes.pontasDaPassagemDaIlhota : uniformes.pontasDaPassagem).value.set(ax, az, bx, bz);

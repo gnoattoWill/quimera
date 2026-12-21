@@ -61,11 +61,12 @@ import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBol
 import { criarEstrelinhas } from './estrelinhas.js';
 import {
   tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
-  tocarBolhaSoprada, tocarBolhaEstourando, tocarMordida, tocarBeijo, tocarMacaco,
+  tocarBolhaSoprada, tocarBolhaEstourando, tocarMordida, tocarBeijo, tocarMacaco, tocarNotaDoGolpe,
   tocarBaqueDeMadeira, tocarMagiaDoTotem, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
 } from './sons.js';
 import { criarTotem } from './totem.js';
 import { criarCoracoes } from './coracoes.js';
+import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
 import { criarBananaSolta, tirarBananaDoCacho, VIDA_POR_BANANA } from './bananeira.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica } from './musica.js';
@@ -104,6 +105,7 @@ const ESPIRROS_NO_IMPACTO_DA_ILHA = 10; // a roda de espirros quando o nome bate
 const pontoDoPuloDaApresentacao = new Vector3(); // reaproveitado
 const ILHA_EM_QUE_O_TOTEM_APARECE = 2; // o totem de 3 cabeças cai do céu desta ilha em diante (versão 1.0.16)
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
+const TEMPO_PARA_A_ESCADINHA_VOLTAR = 1.5; // segundos sem golpear: o som do golpe volta à nota de baixo (versão 1.0.27)
 // Encontro com a macaquinha (versão 1.0.26)
 const DISTANCIA_DO_BEIJO = 0.8; // metros entre os dois, de frente
 const TEMPO_MAXIMO_ANDANDO_ATE_ELA = 5; // segundos (se algo travar o caminho, o beijo vem assim mesmo)
@@ -201,6 +203,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const meioDoCasal = new Vector3();
   const coracoes = criarCoracoes();
   let segundosDaPartida = 0; // do toque na tela de início até chegar na macaquinha
+  // Cutscene de abertura (versão 1.0.27): só quando o jogo abre
+  const abertura = criarAbertura();
+  let jaMostrouAbertura = false;
+  const avisoDePular = document.getElementById('avisoDePular');
   const telaDoFim = document.getElementById('telaDoFim');
   const tempoDoFim = document.getElementById('tempoDoFim');
   const pontosDoFim = document.getElementById('pontosDoFim');
@@ -272,6 +278,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const lugarDoMobDaOnda = { x: 0, z: 0, y: 0 };
   // Ações para os tutoriais (verificarAcoesDoTutorial): como estava no quadro anterior
   let golpeDoQuadroAnterior = null;
+  // Escadinha do som dos golpes (versão 1.0.27): o degrau da próxima nota e o último golpe/tapa visto
+  let degrauDoGolpe = 0;
+  let tempoSemGolpear = 0;
+  let golpeDoSomAnterior = null;
+  let tapaDoSomAnterior = null;
   let estavaAndando = false;
 
   // O que os mobs precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
@@ -464,6 +475,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       window.depuracaoDoMapa = {
         mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, escalada, contextoDosInimigos,
         lerPontuacao: () => ({ pontuacao, acertosSeguidos, multiplicador: medirMultiplicador() }),
+        abertura,
         lerIlha: () => ({ numeroDaIlha, indiceDaOnda, totalDaOnda, mortosNaOnda, fase: mapa.lerFase() }),
       };
     }
@@ -595,6 +607,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   function zerarCombo() {
     acertosSeguidos = 0;
+    degrauDoGolpe = 0; // apanhou: a escadinha do som volta ao começo
     mostrarPontuacao(false);
   }
 
@@ -798,6 +811,23 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       if (estaNoAr(jogador.modelo.position)) registrarAcaoDoTutorial('ataqueNoAr');
     }
     golpeDoQuadroAnterior = golpe;
+  }
+
+  // Cada golpe novo (tapa ou ataque com o bicho) toca a próxima nota da escala maior; parado um
+  // tempo sem golpear, volta à primeira (versão 1.0.27, pedido do dono)
+  function tocarEscadinhaDosGolpes(segundos) {
+    const golpeNovo = combate.golpe && combate.golpe !== golpeDoSomAnterior;
+    const tapaNovo = combate.tapa && combate.tapa !== tapaDoSomAnterior;
+    golpeDoSomAnterior = combate.golpe;
+    tapaDoSomAnterior = combate.tapa;
+    if (!golpeNovo && !tapaNovo) {
+      tempoSemGolpear += segundos;
+      if (tempoSemGolpear >= TEMPO_PARA_A_ESCADINHA_VOLTAR) degrauDoGolpe = 0;
+      return;
+    }
+    tempoSemGolpear = 0;
+    tocarNotaDoGolpe(degrauDoGolpe);
+    degrauDoGolpe += 1; // no topo da escala, fica na última nota (sons.js)
   }
 
   // Comemoração da captura (versão 1.0.10): o resto do jogo fica congelado; o macaquinho faz a
@@ -1293,12 +1323,34 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     comecarProximaDanca();
   }
 
+  // Cutscene de abertura (versão 1.0.27, aberturaDoJogo.js): a fila de ilhas sobe, a macaquinha
+  // vai para a ilha final e a câmera começa perto dela. Sem o título, só "Toque para pular".
+  function comecarAberturaDoJogo() {
+    mapa.mostrarIlhasDaAbertura();
+    comecarAbertura(abertura, mapa.lerLugarDaMacaquinhaNaAbertura(lugarDaMacaquinha), jogador.modelo.position);
+    telaDeBloqueio.hidden = true;
+    avisoDePular.hidden = false;
+  }
+  // Acabou ou foi pulada (toque): as ilhas afundam (ou somem na hora) e aparece a tela de início
+  function acabarAberturaDoJogo(foiPulada) {
+    terminarAbertura(abertura, mapa.macaquinha, coracoes);
+    mapa.terminarIlhasDaAbertura(foiPulada);
+    avisoDePular.hidden = true;
+    telaDeBloqueio.hidden = false;
+    if (foiPulada) pularCameraParaOEnquadramento();
+  }
+
   // O macaquinho dança (dancas.js) por cima da animação de parado; o mapa segue vivo
   function atualizarTelaDeInicio(segundosDoQuadro) {
     moverJogador(jogador, JOYSTICK_PARADO, segundosDoQuadro, mapa.limite, mapa.obstaculos, 1, null);
     dancar(jogador, segundosDoQuadro);
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
-    enquadrarRostoDoJogador(camera, jogador.modelo.position, segundosDoQuadro);
+    coracoes.atualizar(segundosDoQuadro, camera);
+    if (estaNaAbertura(abertura)) {
+      if (atualizarAbertura(abertura, segundosDoQuadro, camera, mapa.macaquinha, coracoes)) acabarAberturaDoJogo(false);
+    } else {
+      enquadrarRostoDoJogador(camera, jogador.modelo.position, segundosDoQuadro);
+    }
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundosDoQuadro);
   }
@@ -1357,6 +1409,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mostrarTelaDeInicio();
       // Desmaiou ou voltou do fim (versão 1.0.26): com a tela preta, a câmera pula direto
       if (parametros.desmaiou || parametros.pularCamera) pularCameraParaOEnquadramento();
+      // Só quando o jogo abre (versão 1.0.27): a cutscene da macaquinha e das ilhas
+      else if (!jaMostrouAbertura) {
+        jaMostrouAbertura = true;
+        comecarAberturaDoJogo();
+      }
       clarearTela(); // o desmaio escureceu a tela
     },
 
@@ -1383,6 +1440,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       jogador.modelo.visible = true;
       confirmacaoDeVoltar.hidden = true;
       telaDoFim.hidden = true;
+      if (estaNaAbertura(abertura)) acabarAberturaDoJogo(true);
+      avisoDePular.hidden = true;
       coracoes.esconderTudo();
     },
 
@@ -1467,6 +1526,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
           comecarComemoracao(comemoracao);
         }
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
+        tocarEscadinhaDosGolpes(segundosDoQuadro);
       }
       atualizarExpressaoDoJogador();
 
@@ -1524,7 +1584,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // tocado, se ele estiver perto.
     aoTocar(x, y) {
       if (estaNaTelaDeInicio) {
-        comecarFase();
+        // Na cutscene de abertura, o toque só pula a cena (o próximo começa a partida)
+        if (estaNaAbertura(abertura)) acabarAberturaDoJogo(true);
+        else comecarFase();
         return;
       }
       if (encontro.fase || tempoDesmaiado >= 0 || estaEscalando(escalada)) return; // agarrado: as mãos estão ocupadas

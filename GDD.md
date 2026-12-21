@@ -94,6 +94,7 @@
 
 ## 3. Tela de início (versão 1.0.3, decisão do dono)
 - **Versão 1.0.23 (pedido do dono: "Faça uma ilha hub para a tela inicial e pra começar o jogo só tem que passar pela passagem"):** a tela de início fica na **casa do macaquinho (o hub)**: a primeira ilha tropical com uma **cabana de palha** (porta escura, telhado de palha; dá para escalar) e uma **placa com seta** na entrada da passagem. A **ilha 1 e a passagem já estão em cima**, reto para o norte. Depois do toque, a câmera se afasta como antes, mas **não há onda no hub**: o objetivo diz "Casa · Siga a passagem até a ilha 1!". Ao chegar na ilha 1 aparece "ILHA 1", o hub afunda atrás e a contagem da 1ª onda começa; dali em diante tudo segue igual. Perder ou desistir volta para o hub. Código: `js/hub.js`, `reiniciar`, `prepararProximaIlha` e `estaNoHub` (`js/mapaDaArena.js`), `numeroDaIlha = 0` em `prepararArcade` (`js/telaDeMissao.js`).
+- **Versão 1.0.27 (pedido do dono):** antes da primeira tela de início, uma **cutscene de abertura** (só quando o jogo abre; tocar pula). A macaquinha manda um beijinho na ilha final e a câmera passa por todas as ilhas até o hub (GDD 9.0.25). Código: `js/aberturaDoJogo.js` e `js/ilhasDaAbertura.js`.
 - **Versão 1.0.7 (pedido do dono; o chefe saiu):** o jogo abre na **ilha 1** do arquipélago (8.0). Embaixo do título aparece o **"Recorde: N"** e, depois de uma partida, os pontos dela (**"Pontos: N"**, ou **"Novo recorde! N"** pulando, em amarelo). A partida só acaba **desmaiando** ou **desistindo** (Voltar ao início): não há mais vitória nem contagem de 15 s. Tudo recomeça da ilha 1, com a pontuação zerada. Onde o texto abaixo fala de vencer a fase ou do Capelobo, é histórico.
 - Pedido do dono: "Remova hub e criação de personagem. Faça uma tela de bloqueio com zoom no macaquinho; quando toca, dá zoom out e já começa a contagem pra primeira onda".
 - O jogo **abre direto na arena do Capelobo**, na **tela de início**: a câmera fica **perto e de frente para o macaquinho** (desde a 1.0.4 ele **dança**, ver abaixo), com o título grande em cima (**"yoink!"** desde a versão 1.0.5, pedido do dono; era "QUIMERA") e **"Toque para começar"** piscando embaixo. Sem HUD, joystick nem menu.
@@ -538,6 +539,17 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.25 Abertura, vida dobrada, mobs sem cura, explosão sem tonto e escadinha dos golpes (versão 1.0.27, pedido do dono)
+- **Cutscene de abertura** (só quando o jogo abre):
+  - Perto da macaquinha, na ilha final, ela leva a mão à boca e **manda um beijinho**, com estalinho e corações voando para a câmera.
+  - A câmera recua para o sul, sobe e **passa por cima de todas as ilhas** (final, 4 vulcânica, 3, 2, 1). Elas ficam todas em cima só na cena e afundam depois (decisão do dono).
+  - A câmera desce até o macaquinho dançando no **hub**, no enquadramento da tela de início.
+  - **Tocar na tela pula** a cena; o toque seguinte começa a partida. Embaixo aparece "Toque para pular".
+- **Vida do jogador dobrada**: **10 golpes** (eram 5). A banana cura **4** (decisão do dono: mantém a proporção).
+- **Vida dos inimigos não volta**: a barrinha não enche mais sozinha. O nocauteado que ninguém pegou acorda com **1 golpe** de vida.
+- **A explosão do bicho na mão não atordoa mais**: o macaquinho segue lutando na hora (saiu o imobilizado de 3 s com passarinhos).
+- **Escadinha dos golpes**: cada golpe (tapa ou ataque com o bicho) toca um "pim" na nota seguinte da **escala de dó maior**, até 2 oitavas (decisão do dono: sobe a cada golpe seguido). Volta à primeira nota depois de 1,5 s sem golpear ou quando ele apanha.
+
 ### 9.0.24 Ilha final com a macaquinha (versão 1.0.26, pedido do dono)
 - Depois de vencer a **ilha 4** sobe a **ilha final** (decisão do dono: "depois da 4"). Ela é **tropical**, sem ondas e sem ilhota. Na passagem até ela, o céu, o mar e as luzes voltam aos poucos de vulcânicos para tropicais.
 - Nela espera a **macaquinha**: o mesmo corpo do macaquinho, com pelo mais avermelhado, cara rosada e um **laço rosa** na cabeça.

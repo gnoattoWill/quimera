@@ -44,8 +44,8 @@ import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
 // Vida em golpes (versão 1.0.6): "vida" = golpes que ainda faltam. Desde a versão 1.0.22 (pedido
-// do dono) ela aparece numa barra de vida na tela; com GOLPES_PARA_DERROTAR_JOGADOR (5) golpes
-// ele perde. Sem apanhar, 1 golpe volta a cada 2 s (estrelinhas.js).
+// do dono) ela aparece numa barra de vida na tela; com GOLPES_PARA_DERROTAR_JOGADOR (10 desde a
+// versão 1.0.27) golpes ele perde. A vida só volta comendo banana (versão 1.0.24).
 // A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
 const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================
@@ -104,10 +104,8 @@ const TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO = 1.0; // (sem piscar desde a versão 0
 // de frente para quem bateu
 const DURACAO_DA_CAMBALHOTA_PARA_TRAS = 0.65; // segundos (o voo dura ~0,7 s)
 const SUAVIDADE_DA_GUARDA = 10;
-// Imobilizado (versão 1.0.15, pedido do dono: "quando o personagem sofre 3 golpes ele fica
-// imobilizado por 3 segundos e faz um som de passarinho / se ele tomar um golpe imobilizado perde /
-// quando o mob explode o personagem fica imobilizado")
-export const DURACAO_DO_IMOBILIZADO = 3; // segundos
+// Imobilizado (versão 1.0.15): saiu de vez na versão 1.0.27 (a explosão do bicho também não
+// imobiliza mais); o campo tempoImobilizado ficou, sempre 0.
 
 export function criarEstadoDeCombate() {
   return {
@@ -319,12 +317,6 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   return true;
 }
 
-// Fica imobilizado (o bicho explodiu na mão): parado, sem atacar, com os passarinhos (a tela toca
-// o som). Desde a versão 1.0.22 os golpes não imobilizam mais: zerar a barra de vida perde.
-export function imobilizarJogador(combate) {
-  combate.tempoImobilizado = DURACAO_DO_IMOBILIZADO;
-  combate.tempoAtordoado = Math.max(combate.tempoAtordoado, DURACAO_DO_IMOBILIZADO);
-}
 
 // ---------- A cada quadro ----------
 
