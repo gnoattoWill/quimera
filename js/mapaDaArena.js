@@ -13,7 +13,8 @@
 // com uma passagem curta (ilhota.js). Ela não conta para seguir: afunda com a ilha vencida.
 // Versão 1.0.26 (pedido do dono): depois da ilha 4 vem a ILHA FINAL (tropical, sem ondas nem
 // ilhota) com a MACAQUINHA (macaquinha.js); na passagem até ela o céu volta a ser tropical.
-// Versão 1.0.21 (pedido do dono): da ilha 4 em diante as ilhas são VULCÂNICAS (só visual). Cada um
+// Versão 1.0.21 (pedido do dono): da ilha 3 em diante (4 até a 1.0.32) as ilhas são VULCÂNICAS, com
+// chão que esquenta e os buracos da Moreia desde a versão 1.0.33. Cada um
 // dos 2 lugares de ilha tem os dois modelos (tropical e vulcânico) e "veste" um deles quando sobe.
 // Na passagem para a primeira vulcânica, o céu, a neblina, as luzes, as nuvens e o mar mudam aos
 // poucos (conforme o jogador anda nela) e um vulcão sobe no fundo; depois tudo fica assim.
@@ -66,7 +67,7 @@ const TIPOS_DOS_MOBS_DA_ARENA = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'p
 // Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
-const PRIMEIRA_ILHA_VULCANICA = 4; // versão 1.0.21 (decisão do dono: "todas vulcânicas" daí em diante)
+export const PRIMEIRA_ILHA_VULCANICA = 3; // versão 1.0.33 (etapa R3): 1 e 2 tropicais, 3 e 4 vulcânicas (era 4)
 export const ILHA_FINAL = 5; // versão 1.0.26 (decisão do dono: "depois da 4")
 const LUGAR_DA_MACAQUINHA = { x: 0, z: -1.2 }; // em volta do meio da ilha final, olhando para a entrada (+z)
 // ========================================
@@ -172,7 +173,7 @@ export function criarArena() {
 
   // Estado do arquipélago
   let indiceDaAtual = 0; // qual dos 2 modelos é a ilha onde se luta
-  let numeroDaIlhaAtual = 0; // 0 = hub; 1, 2, 3... (a 4 e as seguintes são vulcânicas)
+  let numeroDaIlhaAtual = 0; // 0 = hub; 1, 2, 3... (PRIMEIRA_ILHA_VULCANICA em diante: vulcânicas)
   let fase = 'parada'; // 'parada' | 'subindo' | 'ligadas' (esperando o jogador) | 'afundando'
   let tempoDaFase = 0;
   const avisos = { aoLigar: null, aoChegarNaNova: null }; // a tela de missão escuta
@@ -240,7 +241,7 @@ export function criarArena() {
     const atual = ilhaAtual();
     const direcaoX = Math.sin(desvio);
     const direcaoZ = -Math.cos(desvio); // norte = -z
-    // A próxima ilha: vulcânica da 4 em diante (versão 1.0.21); a passagem é escura entre duas delas
+    // A próxima ilha: vulcânica de PRIMEIRA_ILHA_VULCANICA em diante; a passagem é escura entre duas delas
     // A final (versão 1.0.26) é tropical, com a macaquinha
     const proximaEhFinal = numeroDaIlhaAtual + 1 === ILHA_FINAL;
     const proximaEhVulcanica = !proximaEhFinal && numeroDaIlhaAtual + 1 >= PRIMEIRA_ILHA_VULCANICA;
@@ -385,6 +386,12 @@ export function criarArena() {
     avisos,
     lerFase: () => fase,
     lerCentroDaIlha: () => ilhaAtual(), // { x, z } da ilha onde se luta (o totem se espalha nela)
+    estaNaIlhaVulcanica: () => ilhaAtual().ehVulcanica, // escolhe o chefe e liga o chão quente (versão 1.0.33)
+    // Buracos da Moreia na ilha onde se luta, no mundo: [{ x, z }, ...] (vazio nas tropicais)
+    lerBuracosDaIlha() {
+      const ilha = ilhaAtual();
+      return ilha.ehVulcanica ? ilha.vulcanica.buracosLocais.map(([x, z]) => ({ x: ilha.x + x, z: ilha.z + z })) : [];
+    },
     lerIlhota: () => ilhota, // { x, z, cachos } (testes)
     lerCentroDaProximaIlha: () => ilhaOutra(), // { x, z } da que sobe do mar (cena da ilha, versão 1.0.20)
     // Ponto no mar (versão 1.0.11): "distanciaDaPraia" metros para fora da ilha onde se luta, na

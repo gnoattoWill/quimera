@@ -105,14 +105,13 @@ export function tocarTapa() {
 }
 
 // Tambor do peito de gorila (versão 1.0.31, pedido do dono): "tum" grave de tambor, com o couro
-// batido (chiado abafado). As batidas alternam um tom mais alto e um mais baixo, como duas mãos
-// num tambor, e a última é mais forte.
-export function tocarTamborDoPeito(indiceDaBatida = 0) {
+// batido (chiado abafado). Uma batida por toque (versão 1.0.33): a mão direita soa mais alto e a
+// esquerda mais baixo, como duas mãos num tambor.
+export function tocarTamborDoPeito(ehMaoDireita = true) {
   if (!podeTocar()) return;
   const agora = contextoDeAudio.currentTime;
-  const ehAUltima = indiceDaBatida === 3;
-  const altura = (indiceDaBatida % 2 === 0 ? 1.08 : 0.94) * sortearEntre(0.97, 1.03);
-  const volume = ehAUltima ? 0.95 : 0.7;
+  const altura = (ehMaoDireita ? 1.08 : 0.94) * sortearEntre(0.97, 1.03);
+  const volume = 0.85;
   const tum = contextoDeAudio.createOscillator();
   tum.type = 'sine';
   tum.frequency.setValueAtTime(150 * altura, agora);
@@ -716,6 +715,32 @@ export function tocarTerremoto() {
   ronco.start(agora);
   ronco.stop(agora + 0.95);
   tocarSocoDoChefe();
+}
+
+// Ronco do buraco (versão 1.0.33): a Moreia vem vindo por baixo da rocha
+export function tocarRoncoDoBuraco() {
+  if (!podeTocar()) return;
+  tocarChiado(260, 'lowpass', 0.8, 0.6);
+}
+
+// Chão quente (versão 1.0.33): a lava sobe nas rachaduras com um chiado de chapa quente
+export function tocarChaoQueimando() {
+  if (!podeTocar()) return;
+  tocarChiado(2600, 'highpass', 0.22, 0.7);
+}
+
+function tocarChiado(frequencia, tipoDoFiltro, volume, duracao) {
+  const agora = contextoDeAudio.currentTime;
+  const chiado = contextoDeAudio.createBufferSource();
+  chiado.buffer = ruidoBranco;
+  chiado.loop = true;
+  const filtro = contextoDeAudio.createBiquadFilter();
+  filtro.type = tipoDoFiltro;
+  filtro.frequency.value = frequencia;
+  chiado.connect(filtro);
+  filtro.connect(criarEnvelope(agora, volume, duracao, 0.05));
+  chiado.start(agora);
+  chiado.stop(agora + duracao + 0.05);
 }
 
 // "Yoink!": um apito que sobe rápido (o macaquinho agarra e joga o chefe longe)

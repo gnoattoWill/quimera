@@ -24,7 +24,7 @@ export const DANO_DO_BICHO_ARREMESSADO = 4;
 const MULTIPLICADOR_NA_ABERTURA = 2;
 const TEMPO_SEM_BICHOS_PARA_SOLTAR = 6; // segundos sem nenhum bicho solto nem na mão
 const BICHOS_SOLTOS_DE_CADA_VEZ = 2;
-const DURACAO_DA_FURIA = 1.4; // segundos da cena da fase 2 (o chefe ruge e não ataca)
+export const DURACAO_DA_FURIA = 1.4; // segundos da cena da fase 2 (o chefe ruge e não ataca)
 const FOLGA_DA_BEIRA = 0.4; // metros entre o corpo do chefe e a beira da ilha
 const DISTANCIA_DO_EMPURRAO = 0.45; // metros além do raio: o jogador não entra no chefe
 const DURACAO_DO_YOINK = 1.5; // segundos voando até o mar
@@ -49,6 +49,10 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   esconderExtras?(chefe), raio, alturaDasEstrelas, alturaAMaisDoAlvo,
 //   medirVida(numeroDaIlha), medirVelocidade(numeroDaIlha), aceleracaoNaFase2,
 //   estadoInicialDaLuta, poseZerada (todos os valores da pose em 0)
+//   Opcionais (versão 1.0.33, a Moreia): viveEmBuracos (luta nos buracos da ilha, contexto.buracos),
+//   estadoDaApresentacao e estadoDaFuria (no lugar dos genéricos), medirAlturaDoGolpe(chefe) (metros
+//   acima do chão onde saem o sangue e o número), aoLevarBicho(chefe) (o bicho jogado chegou e ela
+//   continua viva)
 // }
 // contexto (a tela preenche): posicaoDoJogador, jogadorEstaNoAr(), ferirJogador(x, z, forca),
 //   acharPontoNoMar(x, z, distancia, saida), contarBichos(), soltarBichos(quantidade),
@@ -91,6 +95,7 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
     pose: { ...ficha.poseZerada }, // a pose mostrada (anda devagar até a pedida)
     poseAlvo: { ...ficha.poseZerada }, // a pose pedida pelo estado neste quadro
     risoRestante: 0,
+    estaEscondido: false, // dentro de um buraco (Moreia): o tapa não acerta e não empurra o jogador
     controladoPorFora: false, // a apresentação mexe no modelo: a base não o coloca no lugar
     // A tela diz quanto vale cada golpe (tapa ou bicho): golpes = 1, ou mais com a Pimenta
     medirValorDoGolpe: null,
@@ -182,11 +187,12 @@ export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   chefe.tempoSemBichos = 0;
   chefe.tranco = 0;
   chefe.risoRestante = 0;
+  chefe.estaEscondido = false;
   Object.assign(chefe.pose, ficha.poseZerada);
   chefe.estrelinhas.zerar();
   chefe.modelo.visible = true;
   colocarModeloNoLugar(chefe);
-  mudarDeEstadoDoChefe(chefe, ESTADO_APRESENTANDO);
+  mudarDeEstadoDoChefe(chefe, ficha.estadoDaApresentacao || ESTADO_APRESENTANDO);
 }
 
 // Fim da apresentação: começa a briga
@@ -201,6 +207,7 @@ export function esconderChefe(chefe) {
   chefe.estaLutando = false;
   chefe.podeSerAcertado = false;
   chefe.foiDerrotado = false;
+  chefe.estaEscondido = false;
   chefe.controladoPorFora = false;
   chefe.modelo.visible = false;
   chefe.estrelinhas.zerar();
@@ -282,14 +289,22 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
     chefe.fase = 2;
     chefe.multiplicadorDeVelocidade *= chefe.ficha.aceleracaoNaFase2;
     chefe.tempoDeAbertura = 0;
-    mudarDeEstadoDoChefe(chefe, ESTADO_FURIA);
+    mudarDeEstadoDoChefe(chefe, chefe.ficha.estadoDaFuria || ESTADO_FURIA);
     chefe.eventos.aoEntrarNaFase2?.();
   }
 }
 
 // O bicho jogado pelo jogador chegou (mobs.js, jogarNoAlvo)
 export function acertarChefeComBicho(chefe) {
+  if (!chefe.estaLutando) return;
+  // Dentro do buraco o tapa não acerta, mas o bicho jogado entra e explode lá (versão 1.0.33)
+  if (chefe.estaEscondido) {
+    chefe.estaEscondido = false;
+    chefe.podeSerAcertado = true;
+  }
+  const faseAntes = chefe.fase;
   causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO);
+  if (chefe.vida > 0 && chefe.fase === faseAntes) chefe.ficha.aoLevarBicho?.(chefe);
 }
 
 // O chefe ficava vulnerável por "segundos" (a abertura depois de um ataque forte, com as estrelas
@@ -336,7 +351,7 @@ function soltarBichosSeFaltar(chefe, segundos) {
 
 // O jogador não entra no corpo do chefe: é empurrado para fora
 function empurrarJogador(chefe) {
-  if (!chefe.estaLutando) return;
+  if (!chefe.estaLutando || chefe.estaEscondido) return;
   const jogador = chefe.contexto.posicaoDoJogador;
   const distanciaX = jogador.x - chefe.x;
   const distanciaZ = jogador.z - chefe.z;

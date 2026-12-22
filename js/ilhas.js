@@ -6,7 +6,7 @@
 //   fica no sul (+z) e a SAÍDA no norte (-z): pedras e coqueiros ficam fora desses caminhos.
 // - PASSAGEM: uma faixa de areia, com a mesma praia dos lados, que liga duas ilhas.
 // - ILHA VULCÂNICA (versão 1.0.21, pedido do dono: "depois da terceira ilha faça uma ilha
-//   vulcânica"; da ilha 4 em diante): a mesma forma, mas de rocha escura com rachaduras de lava
+//   vulcânica"; da ilha 3 em diante): a mesma forma, mas de rocha escura com rachaduras de lava
 //   brilhando no meio e colunas de pedra preta (basalto) no lugar dos coqueiros. Só visual: as
 //   colunas são sólidos como as pedras (dá para escalar e quebrar).
 // Modelos segundo o MODELAGEM.md: low poly, vértices à mão, toon de 2 tons e contorno preto.
@@ -64,6 +64,13 @@ const DISPOSICOES = [
     pedras: [[4.4, -1.25, 1.0, 2.2], [4.3, 1.95, 0.95, 1.7], [6.4, -2.2, 1.1, 2.1]],
     coqueiros: [[8.7, -0.95, 3.3], [8.5, -1.7, 0.9], [8.8, 1.2, 5.5], [8.6, 2.1, 2.6]],
   },
+];
+
+// Buracos da Moreia na ilha vulcânica (versão 1.0.33, moreia.js): [x, z] em volta do meio, longe das
+// pedras de cada disposição e a 4 m ou mais uns dos outros
+const BURACOS_DA_VULCANICA = [
+  [[0.6, -0.4], [0, 5.2], [-4.6, 2.6], [-2.2, -5.4], [2.2, -4.6]],
+  [[-0.6, -0.4], [0, 5.2], [4.6, 2.6], [2.2, -5.4], [-2.2, -4.6]],
 ];
 
 // ---------- Geometrias (criadas uma vez) ----------
@@ -187,9 +194,12 @@ const PONTOS_DA_FOLHA = [
 // Rachaduras de lava (versão 1.0.21): fitas finas e tortas no chão, saindo de perto do meio para
 // fora. "largura" multiplica a largura (a borda de brilho é uma fita mais larga por baixo) e
 // "altura" é quanto fica acima do chão. O sorteio tem semente: as rachaduras são sempre iguais.
-function criarGeometriaDasRachaduras(largura, altura) {
+// Os caminhos ([[x, z], ...] em volta do meio da ilha) servem também ao chão quente (chaoQuente.js).
+let caminhosDasRachaduras = null;
+export function obterCaminhosDasRachaduras() {
+  if (caminhosDasRachaduras) return caminhosDasRachaduras;
   const sorteio = criarSorteio(7031);
-  const vertices = [];
+  caminhosDasRachaduras = [];
   for (let i = 0; i < QUANTIDADE_DE_RACHADURAS; i++) {
     let angulo = (i / QUANTIDADE_DE_RACHADURAS) * Math.PI * 2 + sorteio() * 0.5;
     const raioDoComeco = 0.8 + sorteio() * 1.8;
@@ -206,8 +216,13 @@ function criarGeometriaDasRachaduras(largura, altura) {
       if (Math.hypot(proximoX, proximoZ) > RAIO_ONDE_AS_RACHADURAS_ACABAM) break;
       pontos.push([proximoX, proximoZ]);
     }
-    adicionarFitaNoChao(vertices, pontos, LARGURA_DA_RACHADURA * largura, altura);
+    caminhosDasRachaduras.push(pontos);
   }
+  return caminhosDasRachaduras;
+}
+function criarGeometriaDasRachaduras(largura, altura) {
+  const vertices = [];
+  for (const pontos of obterCaminhosDasRachaduras()) adicionarFitaNoChao(vertices, pontos, LARGURA_DA_RACHADURA * largura, altura);
   const geometria = new THREE.BufferGeometry();
   geometria.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   geometria.computeVertexNormals();
@@ -215,7 +230,7 @@ function criarGeometriaDasRachaduras(largura, altura) {
 }
 
 // Fita deitada passando pelos pontos [[x, z], ...], afinando até a ponta
-function adicionarFitaNoChao(vertices, pontos, larguraDoComeco, altura) {
+export function adicionarFitaNoChao(vertices, pontos, larguraDoComeco, altura) {
   const ultimo = pontos.length - 1;
   if (ultimo < 1) return;
   const lados = pontos.map(([x, z], k) => {
@@ -242,6 +257,17 @@ const criarColunaDeBasalto = (altura) => () => criarPecaPorAneis3D([
   { pontos: anelRedondo(6, RAIO_DA_COLUNA, RAIO_DA_COLUNA, false, false).map(([x, z]) => [x, 0, z]) },
   { pontos: anelRedondo(6, RAIO_DA_COLUNA * 0.96, RAIO_DA_COLUNA * 0.96, false, false).map(([x, z]) => [x, altura - 0.12 + x * 0.25, z]) },
 ]);
+
+// Buraco na rocha: uma borda baixa de pedra em volta (dá para andar por cima) e o fundo preto
+const criarBordaDoBuraco = () => criarPecaPorAneis([
+  { y: 0, pontos: anelRedondo(9, 1.05, 1.05).map(([x, z], i) => [x * (i % 2 ? 1.08 : 0.94), z * (i % 3 ? 1 : 1.08)]) },
+  { y: 0.17, pontos: anelRedondo(9, 0.84, 0.84).map(([x, z], i) => [x * (i % 2 ? 0.96 : 1.05), z]) },
+  { y: 0.09, pontos: anelRedondo(9, 0.64, 0.64) },
+], { fecharEmbaixo: false, fecharEmCima: false });
+const criarFundoDoBuraco = () => criarPecaPorAneis([
+  { y: 0.07, pontos: anelRedondo(9, 0.68, 0.68) },
+  { y: 0.09, pontos: anelRedondo(9, 0.66, 0.66) },
+], { fecharEmbaixo: false });
 
 // ---------- Modelos ----------
 
@@ -302,6 +328,11 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, ehVulcanic
 
   const disposicao = DISPOSICOES[indiceDaDisposicao % DISPOSICOES.length];
   const solidosLocais = [];
+  const buracosLocais = ehVulcanica ? BURACOS_DA_VULCANICA[indiceDaDisposicao % BURACOS_DA_VULCANICA.length] : [];
+  for (const [x, z] of buracosLocais) {
+    adicionarPecaComContorno(grupo, 'bordaDoBuraco', criarBordaDoBuraco, obterMaterial(paleta.rocha, opcoes), opcoes, CONTORNO_DO_CORPO, x, 0, z);
+    adicionarPecaComContorno(grupo, 'fundoDoBuraco', criarFundoDoBuraco, obterMaterial(0x0c0608, opcoes), opcoes, 0, x, 0, z);
+  }
   const malhasQueEscondem = [];
   const materialDaPedra = obterMaterial(paleta.rocha, opcoes);
   for (const [raioDaRoda, angulo, tamanho, altura] of disposicao.pedras) {
@@ -340,7 +371,7 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, ehVulcanic
     malhasQueEscondem.push(coqueiro.children[0]);
     solidosLocais.push({ x, z, raio: RAIO_DO_COQUEIRO_PARA_ESCALAR, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, raioDaCopa: RAIO_DA_COPA_PARA_FICAR_EM_PE, ehCoqueiro: true, modelo: coqueiro });
   }
-  return { grupo, solidosLocais, malhasQueEscondem };
+  return { grupo, solidosLocais, malhasQueEscondem, buracosLocais };
 }
 
 // Ilhota (versão 1.0.25): só a areia e a grama; as bananeiras vêm de ilhota.js
