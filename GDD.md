@@ -542,6 +542,9 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.36 O soco da Tamarutaca voa (versão 1.0.38, pedido do dono)
+- Os tiros da Tamarutaca deixam de ser conchas e viram o **próprio soco**: luvas vermelhas voando (tipo `soco` em `js/projeteis.js`). Números no ROGUELITE.md 4.1. Cada luva tira 1 e não derruba o bicho da mão, como todo tiro.
+
 ### 9.0.35 Ilha de gelo, ilhas sorteadas, jogo mais fácil e novas melhorias (versão 1.0.37, etapa R5 e pedidos do dono)
 - **Ilha de gelo e Foca-leopardo:** ver ROGUELITE.md 4.6. No lago, solto o joystick, o macaquinho ainda desliza até uns 2 m.
 - **Sorteio:** tropical, recife, vulcânica e gelo em ordem sorteada a cada partida, sem repetir (sorteia de novo ao voltar para casa). Enquanto o jogador não venceu nenhuma ilha, a 1 é a tropical. O céu, o mar e o fundo mudam na passagem, do tema de trás para o da frente. A abertura mostra as ilhas na ordem da partida. O aviso da ilha nova mostra o nome dela.

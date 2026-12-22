@@ -44,15 +44,17 @@ const TIPOS = {
       { y: 0.46, pontos: [[0, 0]], luz: 1.5 },
     ]),
   },
-  // Tamarutaca: concha de espiral arrancada da areia
-  concha: {
-    cor: 0xffb35c, brilho: 0x7a3a08, corDaMancha: 0x8a5a2a, gira: 7,
-    criar: () => criarPecaPorAneis([
-      { y: -0.22, pontos: anelRedondo(6, 0.1, 0.1), luz: 0.8 },
-      { y: -0.06, pontos: anelRedondo(6, 0.25, 0.22), luz: 0.95 },
-      { y: 0.03, pontos: anelRedondo(6, 0.15, 0.14), luz: 1.2 },
-      { y: 0.1, pontos: anelRedondo(6, 0.17, 0.15), luz: 0.95 },
-      { y: 0.32, pontos: [[0.03, 0]], luz: 1.3 },
+  // Tamarutaca (versão 1.0.38, pedido do dono): o próprio soco, uma luva voando de nós para a frente
+  soco: {
+    cor: 0xf0442e, brilho: 0x6a1208, corDaMancha: 0x8a3a1a,
+    criar: () => criarDeitada([
+      { y: -0.42, pontos: anelRedondo(8, 0.17, 0.15), luz: 1.7 }, // a boca clara da luva
+      { y: -0.27, pontos: anelRedondo(8, 0.18, 0.16), luz: 1.6 },
+      { y: -0.24, pontos: anelRedondo(8, 0.12, 0.11), luz: 0.6 },
+      { y: -0.08, pontos: anelRedondo(8, 0.29, 0.24), luz: 0.95 },
+      { y: 0.12, pontos: anelRedondo(8, 0.33, 0.27), luz: 1.1 },
+      { y: 0.25, pontos: anelRedondo(8, 0.27, 0.21), luz: 1.25 },
+      { y: 0.31, pontos: anelRedondo(8, 0.13, 0.1), luz: 1.35 },
     ]),
   },
   // Moreia: brasa cuspida do fundo do buraco

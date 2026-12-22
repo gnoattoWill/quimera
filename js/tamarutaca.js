@@ -10,13 +10,13 @@
 // corpo > patas[6] e cauda. Índice 0 = lado -x (a luva grande), 1 = lado +x.
 //
 // Ataques (cada um com aviso pela postura e uma abertura):
-// - UM-DOIS: ergue as luvas e balança; 2 socos rápidos para a frente; abertura curta.
-// - SOCO-CANHÃO: recua um braço e treme; soco no chão com uma onda de areia em linha reta; a luva
+// - UM-DOIS: ergue as luvas e balança; 2 socos rápidos para a frente, e cada um lança um leque de luvas.
+// - SOCO-CANHÃO: recua um braço e treme; soco no chão com uma onda de areia em linha reta e luvas dos lados; a luva
 //   fica PRESA na areia 2 s (abertura).
 // - INVESTIDA: abaixa a cabeça e raspa a areia; corre em linha reta; batendo em pedra ou coqueiro
 //   fica TONTA 2,5 s (abertura).
 // - TERREMOTO (só na fase 2): levanta as duas luvas, bate no chão; um anel de areia se espalha e
-//   é preciso PULAR por cima dele; abertura média.
+//   é preciso PULAR por cima dele; atrás vem uma roda de luvas.
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
@@ -77,12 +77,17 @@ const MEIA_LARGURA_DO_ANEL = 0.45; // metros
 const FORCA_DO_TERREMOTO = 0.7;
 const ABERTURA_DO_TERREMOTO = 1.3; // segundos (média)
 const CHANCE_DO_TERREMOTO = 0.45; // na fase 2, a cada ataque
-// Conchas (versão 1.0.36, pedido do dono: tiros em leque e em roda, projeteis.js)
-const ANGULOS_DAS_CONCHAS = [-0.85, -0.45, 0.45, 0.85]; // radianos: a cada lado da onda de areia do canhão
-const ANGULOS_DAS_CONCHAS_DA_FASE_2 = [-1.25, -0.85, -0.45, 0.45, 0.85, 1.25];
-const VELOCIDADE_DAS_CONCHAS = 3.8; // m/s
-const CONCHAS_DO_TERREMOTO = 10; // em roda, atrás do anel de areia
-const VELOCIDADE_DAS_CONCHAS_DO_TERREMOTO = 2.8;
+// Socos que voam (versão 1.0.38, pedido do dono: "o ataque bullet hell ser o soco que ele lança";
+// eram conchas): cada murro lança luvas pelo ar (projeteis.js)
+const SOCOS_DO_UM_DOIS = [3, 2]; // em cada soco: o segundo leque sai pelos vãos do primeiro
+const SOCOS_DO_UM_DOIS_NA_FASE_2 = [5, 4];
+const VAO_ENTRE_OS_SOCOS = 0.42; // radianos
+const VELOCIDADE_DOS_SOCOS = 4.4; // m/s
+const ANGULOS_DOS_SOCOS_DO_CANHAO = [-0.85, -0.45, 0.45, 0.85]; // radianos: dos lados da onda de areia (o meio é dela)
+const ANGULOS_DOS_SOCOS_DO_CANHAO_NA_FASE_2 = [-1.25, -0.85, -0.45, 0.45, 0.85, 1.25];
+const VELOCIDADE_DOS_SOCOS_DO_CANHAO = 3.8;
+const SOCOS_DO_TERREMOTO = 10; // em roda, atrás do anel de areia
+const VELOCIDADE_DOS_SOCOS_DO_TERREMOTO = 2.8;
 // ========================================
 
 // Cores (MODELAGEM.md e ROGUELITE 4: escuras e sujas; forte só nos olhos e na boca)
@@ -572,7 +577,7 @@ function escolherAtaque(chefe, distancia) {
   const opcoes = [];
   if (chefe.fase >= 2 && Math.random() < CHANCE_DO_TERREMOTO) opcoes.push(ESTADO_AVISO_DO_TERREMOTO);
   else if (distancia <= DISTANCIA_DE_PERTO) opcoes.push(ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_CANHAO);
-  else if (distancia <= DISTANCIA_DE_LONGE) opcoes.push(ESTADO_AVISO_DO_CANHAO, ESTADO_AVISO_DA_INVESTIDA);
+  else if (distancia <= DISTANCIA_DE_LONGE) opcoes.push(ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_CANHAO, ESTADO_AVISO_DA_INVESTIDA); // o um-dois também alcança de longe
   else opcoes.push(ESTADO_AVISO_DA_INVESTIDA);
   const semRepetir = opcoes.filter((estado) => estado !== chefe.ultimoAtaque);
   const lista = semRepetir.length > 0 ? semRepetir : opcoes;
@@ -619,8 +624,13 @@ const ESTADO_UM_DOIS = {
     // Cada soco acerta no meio do movimento
     const momentoDoSoco = (chefe.dados.socosDados + 0.5) * TEMPO_DE_CADA_SOCO;
     if (chefe.dados.socosDados < 2 && tempo >= momentoDoSoco) {
+      const quantidade = (chefe.fase >= 2 ? SOCOS_DO_UM_DOIS_NA_FASE_2 : SOCOS_DO_UM_DOIS)[chefe.dados.socosDados];
       chefe.dados.socosDados += 1;
       chefe.contexto.efeitos.soco();
+      // O soco sai voando: um leque de luvas
+      const [luvaX, luvaZ] = medirPontoDaLuva(chefe, 1.2);
+      chefe.contexto.projeteis.soltarLeque('soco', luvaX, luvaZ, chefe.angulo, quantidade, (quantidade - 1) * VAO_ENTRE_OS_SOCOS, VELOCIDADE_DOS_SOCOS);
+      chefe.contexto.efeitos.projeteis();
       const ateOJogador = medirAteOJogador(chefe);
       const jogador = chefe.contexto.posicaoDoJogador;
       if (ateOJogador.distancia <= ALCANCE_DO_SOCO && medirAnguloForaDaFrente(chefe, jogador.x, jogador.z) <= ANGULO_DO_SOCO) {
@@ -661,9 +671,9 @@ const ESTADO_CANHAO = {
       ativa: true, x: luvaX, z: luvaZ, direcaoX: Math.sin(chefe.angulo), direcaoZ: Math.cos(chefe.angulo),
       distancia: 0, jaAcertou: false, tempoAteAPoeira: 0,
     });
-    // O murro arranca conchas da areia: saem dos dois lados da onda (o meio é dela)
-    for (const angulo of chefe.fase >= 2 ? ANGULOS_DAS_CONCHAS_DA_FASE_2 : ANGULOS_DAS_CONCHAS) {
-      chefe.contexto.projeteis.soltar('concha', luvaX, luvaZ, chefe.angulo + angulo, VELOCIDADE_DAS_CONCHAS);
+    // O murro também lança luvas dos dois lados da onda
+    for (const angulo of chefe.fase >= 2 ? ANGULOS_DOS_SOCOS_DO_CANHAO_NA_FASE_2 : ANGULOS_DOS_SOCOS_DO_CANHAO) {
+      chefe.contexto.projeteis.soltar('soco', luvaX, luvaZ, chefe.angulo + angulo, VELOCIDADE_DOS_SOCOS_DO_CANHAO);
     }
     efeitos.projeteis();
     abrirGuardaDoChefe(chefe, TEMPO_COM_A_LUVA_PRESA + TEMPO_PUXANDO_A_LUVA);
@@ -773,8 +783,8 @@ const ESTADO_TERREMOTO = {
     const [luvaX, luvaZ] = medirPontoDaLuva(chefe, 1.1);
     efeitos.poeira(luvaX, 0.2, luvaZ, 1.6);
     Object.assign(chefe.extras.terremoto, { ativo: true, x: chefe.x, z: chefe.z, raio: chefe.raio, jaAcertou: false });
-    // Depois do anel (que se pula), uma roda de conchas lentas (que se atravessa pelos vãos)
-    chefe.contexto.projeteis.soltarRoda('concha', chefe.x, chefe.z, CONCHAS_DO_TERREMOTO, VELOCIDADE_DAS_CONCHAS_DO_TERREMOTO, chefe.angulo + Math.PI / CONCHAS_DO_TERREMOTO, chefe.raio);
+    // Depois do anel (que se pula), uma roda de socos lentos (que se atravessa pelos vãos)
+    chefe.contexto.projeteis.soltarRoda('soco', chefe.x, chefe.z, SOCOS_DO_TERREMOTO, VELOCIDADE_DOS_SOCOS_DO_TERREMOTO, chefe.angulo + Math.PI / SOCOS_DO_TERREMOTO, chefe.raio);
     efeitos.projeteis();
   },
 };
