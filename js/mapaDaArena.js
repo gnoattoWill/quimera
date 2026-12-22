@@ -184,7 +184,7 @@ export function criarArena() {
   enfeitesDoHub.grupo.add(moradores.grupo);
   const correio = criarCorreio(OPCOES_DOS_MAPAS); // a garrafa com bilhete (versão 1.0.43, etapa R9)
   enfeitesDoHub.grupo.add(correio.grupo);
-  // A decoração comprada com os cocos dourados (versão 1.0.46, etapa R10)
+  // A decoração comprada com pérolas (versão 1.0.46, etapa R10)
   const decoracao = criarDecoracaoDoHub(OPCOES_DOS_MAPAS, enfeitesDoHub.cabana);
   enfeitesDoHub.grupo.add(decoracao.grupo);
   const piquenique = criarPiquenique(OPCOES_DOS_MAPAS); // na ilha final, em algumas chegadas

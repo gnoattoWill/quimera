@@ -25,7 +25,7 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes, abrirDec
     texto.textContent = falas[indice];
     botaoDeSeguir.textContent = indice === falas.length - 1 ? (temBilheteAqui() ? 'Ler bilhete' : 'Tchau!') : 'Continuar';
     botaoDeReler.hidden = !(indice === falas.length - 1 && morador.id === 'pelicano' && !temBilheteAqui() && listarBilhetesLidos().length > 0);
-    botaoDeDecorar.hidden = morador.id !== 'lontra'; // a loja dos cocos dourados (versão 1.0.46)
+    botaoDeDecorar.hidden = morador.id !== 'lontra'; // a loja da decoração (versão 1.0.46)
     aoFalar(morador.id);
   }
   function fechar() {
@@ -81,7 +81,6 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes, abrirDec
 
   return {
     estaAberta: () => !tela.hidden,
-    abrirCom: comecar, // sem botão: o Vovô Macaco vem falar (versão 1.0.45)
     // moradorPerto: null esconde o botão
     mostrarBotao(moradorPerto) {
       if (!tela.hidden) return; // conversando: quem fala não muda

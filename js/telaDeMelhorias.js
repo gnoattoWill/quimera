@@ -1,7 +1,8 @@
 // Tela de distribuir as pérolas (versão 1.0.35, GDD 9.0.33). Perto da ostra de casa aparece o botão
 // "Melhorias"; ele abre a caixa com as melhorias (melhorias.js) e o jogo para enquanto ela está
 // aberta. − tira e + põe; as pérolas tiradas voltam inteiras.
-import { MELHORIAS, lerNivel, contarPerolasLivres, contarPerolasGanhas, podeSubir, podeDescer, mudarNivel, daParaMelhorar } from './melhorias.js';
+import { MELHORIAS, lerNivel, medirCustoDoProximo, podeSubir, podeDescer, mudarNivel, daParaMelhorar } from './melhorias.js';
+import { contarPerolasGanhas, contarPerolasLivres, escreverPerolas } from './perolas.js';
 
 // aoFechar(): a tela da fase aplica o que mudou. aoMudar(): som
 export function criarTelaDeMelhorias({ aoFechar, aoMudar }) {
@@ -17,16 +18,18 @@ export function criarTelaDeMelhorias({ aoFechar, aoMudar }) {
     linha.innerHTML = '<div class="textoDaMelhoria"><strong></strong><small></small><span class="niveisDaMelhoria"></span></div>'
       + '<button type="button" class="botaoDaMelhoria">−</button><button type="button" class="botaoDaMelhoria">+</button>';
     linha.querySelector('strong').textContent = melhoria.nome;
-    linha.querySelector('small').textContent = melhoria.efeito + (melhoria.custo > 1 ? ' (custa ' + melhoria.custo + ')' : '');
+    linha.querySelector('small').textContent = melhoria.efeito;
+    const custo = document.createElement('em');
+    linha.querySelector('.textoDaMelhoria').appendChild(custo);
     const niveis = linha.querySelector('.niveisDaMelhoria');
-    for (let i = 0; i < melhoria.maximo; i++) niveis.appendChild(document.createElement('i'));
+    for (let i = 0; i < melhoria.custos.length; i++) niveis.appendChild(document.createElement('i'));
     const [menos, mais] = linha.querySelectorAll('button');
     menos.setAttribute('aria-label', 'Tirar de ' + melhoria.nome);
     mais.setAttribute('aria-label', 'Pôr em ' + melhoria.nome);
     menos.addEventListener('click', () => mudar(melhoria, -1));
     mais.addEventListener('click', () => mudar(melhoria, 1));
     lista.appendChild(linha);
-    return { melhoria, niveis: [...niveis.children], menos, mais };
+    return { melhoria, niveis: [...niveis.children], custo, menos, mais };
   });
 
   function mudar(melhoria, quanto) {
@@ -38,11 +41,13 @@ export function criarTelaDeMelhorias({ aoFechar, aoMudar }) {
   function mostrarValores() {
     perolasLivres.textContent = contarPerolasLivres();
     dica.textContent = contarPerolasGanhas() === 0
-      ? 'Vença uma ilha ou um chefe pela primeira vez para ganhar pérolas.'
+      ? 'Vença uma onda para ganhar 1 pérola.'
       : 'Você pode tirar e pôr de novo quando quiser.';
-    for (const { melhoria, niveis, menos, mais } of linhas) {
+    for (const { melhoria, niveis, custo, menos, mais } of linhas) {
       const nivel = lerNivel(melhoria.id);
       niveis.forEach((bolinha, i) => bolinha.classList.toggle('cheia', i < nivel));
+      const proximo = medirCustoDoProximo(melhoria);
+      custo.textContent = proximo === null ? 'No máximo' : 'Custa ' + escreverPerolas(proximo);
       menos.disabled = !podeDescer(melhoria);
       mais.disabled = !podeSubir(melhoria);
     }

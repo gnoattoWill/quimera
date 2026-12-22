@@ -184,11 +184,9 @@ Enorme e velho, cor de lodo, com três rasgos de hélice nas costas, o focinho s
 ## 6. Moedas
 | Moeda | Onde ganha | Para que serve | Ao perder |
 |---|---|---|---|
-| **Conchas** | bichos e ilhas | loja durante a partida | some |
-| **Pérolas** | primeira vitória de cada ilha e de cada chefe (1 cada), saem de uma ostra | melhorias permanentes na ostra de casa: força dos bichos, mais vida, vida extra (versão 1.0.35), abraço que cura, pegada firme, isca cheirosa, pés ligeiros e casca grossa (versão 1.0.37) | fica |
-| **Cocos dourados** | marcos da história e conquistas | decorar o hub | fica |
+| **Pérolas** (moeda única desde a versão 1.0.51, pedido do dono) | 1 por onda vencida, sempre; 1 na primeira vitória de cada ilha e de cada chefe, saem de uma ostra; e os marcos | decoração e melhorias permanentes na ostra de casa: força dos bichos, mais vida, vida extra (versão 1.0.35), abraço que cura, pegada firme, isca cheirosa, pés ligeiros e casca grossa (versão 1.0.37) | fica |
 
-Preços das pérolas: GDD 9.0.33 e 9.0.35. Cocos dourados: 22 ao todo, por marcos; lista e preços no GDD 9.0.45. Conchas: [A DEFINIR].
+Preços e contas: GDD 9.0.51. Marcos: lista no GDD 9.0.45.
 
 ## 7. Hub
 Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub (versão 1.0.41; detalhes no GDD 9.0.40).
@@ -196,11 +194,10 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 | Morador | Preso com | Função |
 |---|---|---|
 | **Tartaruga** | ninguém | mora lá desde o começo e explica o mundo |
-| **Vovô Macaco** | ninguém | mora lá desde o começo; depois de uma derrota, anima o macaquinho (versão 1.0.45; GDD 9.0.44) |
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
 | **Papagaio pirata** | Kraken | dá dicas dos chefes |
 | **Caranguejo-eremita** | Peixe-leão | loja de conchas (R2) |
-| **Lontra** | Foca-leopardo | troca cocos dourados por decoração, no botão Decorar (GDD 9.0.45) |
+| **Lontra** | Foca-leopardo | troca pérolas por decoração, no botão Decorar (GDD 9.0.45) |
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.
 
