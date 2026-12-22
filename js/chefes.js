@@ -13,6 +13,7 @@
 // O chefe tem a mesma forma dos alvos dos golpes (x, z, raio, modelo, podeSerAcertado,
 // receberGolpe), então o tapa, os golpes do bicho e a mira automática já o acertam.
 import * as THREE from 'three';
+import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { obterAlturaDoChao, obterSolidos } from './terreno.js';
 import { RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
@@ -24,11 +25,12 @@ const MULTIPLICADOR_NA_ABERTURA = 2;
 // Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
 // 34, 34 e 40)
-const VIDA_POR_ILHA = [26, 29, 32, 35];
+const VIDA_POR_ILHA = [52, 58, 64, 70]; // versão 1.0.39 (pedido do dono): o dobro de 26, 29, 32 e 35
 const VELOCIDADE_POR_ILHA = [1, 1, 1, 1.1];
 const TEMPO_SEM_BICHOS_PARA_SOLTAR = 4; // (era 6; desde a 1.0.34 só o bicho machuca o chefe) // segundos sem nenhum bicho solto nem na mão
 const BICHOS_SOLTOS_DE_CADA_VEZ = 3; // (era 2)
 export const DURACAO_DA_FURIA = 1.4; // segundos da cena da fase 2 (o chefe ruge e não ataca)
+const COR_DO_ESCUDO = 0xffc93a; // versão 1.0.39: a bolha de quem está invencível na passagem para a fase 2
 const FOLGA_DA_BEIRA = 0.4; // metros entre o corpo do chefe e a beira da ilha
 const DISTANCIA_DO_EMPURRAO = 0.45; // metros além do raio: o jogador não entra no chefe
 const DURACAO_DO_YOINK = 1.5; // segundos voando até o mar
@@ -93,7 +95,17 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
     tempoDeAbertura: 0, // > 0: vulnerável, tudo vale o dobro (estrelinhas na cabeça)
     estaLutando: false,
     foiDerrotado: false, // desde a versão 1.0.30 não fica mais tonto no fim (sem yoink)
-    podeSerAcertado: false,
+    estaVulneravelAGolpes: false,
+    // Versão 1.0.39 (pedido do dono): enquanto passa para a fase 2, nada o acerta nem o mira
+    get estaInvencivel() {
+      return chefe.estado.nome === 'furia';
+    },
+    get podeSerAcertado() {
+      return chefe.estaVulneravelAGolpes && !chefe.estaInvencivel;
+    },
+    set podeSerAcertado(pode) {
+      chefe.estaVulneravelAGolpes = pode;
+    },
     tempoSemBichos: 0,
     tranco: 0,
     tempoVivo: 0,
@@ -118,8 +130,29 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
       chefe.eventos.aoLevarTapa?.();
     },
   };
+  chefe.escudo = criarEscudo(cena, ficha);
   chefe.estrelinhas = criarEstrelinhas(modelo, ficha.alturaDasEstrelas, 1, 1.4, ESTRELAS_NA_ABERTURA);
   return chefe;
+}
+
+// Bolha dourada em volta do chefe invencível (versão 1.0.39)
+function criarEscudo(cena, ficha) {
+  const material = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: COR_DO_ESCUDO, transparent: true, opacity: 0.3, depthWrite: false }));
+  const escudo = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), material);
+  escudo.tamanho = Math.max(ficha.raio * 1.5, ficha.alturaDasEstrelas * 0.62);
+  escudo.altura = ficha.alturaDasEstrelas * 0.45;
+  escudo.visible = false;
+  cena.add(escudo);
+  return escudo;
+}
+function atualizarEscudo(chefe) {
+  const escudo = chefe.escudo;
+  escudo.visible = chefe.estaInvencivel && chefe.modelo.visible;
+  if (!escudo.visible) return;
+  const crescendo = Math.min(1, chefe.tempoNoEstado / 0.2);
+  escudo.position.set(chefe.x, chefe.y + escudo.altura, chefe.z);
+  escudo.scale.setScalar(escudo.tamanho * crescendo * (1 + Math.sin(chefe.tempoVivo * 14) * 0.04));
+  escudo.material.opacity = 0.26 + Math.sin(chefe.tempoVivo * 14) * 0.08;
 }
 
 // ---------- Estados genéricos ----------
@@ -221,6 +254,7 @@ export function esconderChefe(chefe) {
   chefe.estaEscondido = false;
   chefe.controladoPorFora = false;
   chefe.modelo.visible = false;
+  chefe.escudo.visible = false;
   chefe.estrelinhas.zerar();
   chefe.ficha.esconderExtras?.(chefe);
   mudarDeEstadoDoChefe(chefe, ESTADO_ESCONDIDO);
@@ -252,6 +286,7 @@ export function atualizarChefe(chefe, segundos) {
   for (const chave in chefe.poseAlvo) chefe.pose[chave] += (chefe.poseAlvo[chave] - chefe.pose[chave]) * passo;
   chefe.ficha.posar(chefe.partes, chefe.pose, chefe.tempoVivo);
   if (!chefe.controladoPorFora) colocarModeloNoLugar(chefe);
+  atualizarEscudo(chefe);
   const estaNaTela = chefe.modelo.visible;
   const estaVulneravel = chefe.tempoDeAbertura > 0 || chefe.foiDerrotado;
   chefe.estrelinhas.atualizar(segundos, estaNaTela && estaVulneravel ? ESTRELAS_NA_ABERTURA : 0, estaNaTela);
@@ -308,7 +343,7 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
 // O bicho jogado pelo jogador chegou (mobs.js, jogarNoAlvo)
 // golpesAMais: a melhoria Força dos bichos (versão 1.0.35)
 export function acertarChefeComBicho(chefe, golpesAMais = 0) {
-  if (!chefe.estaLutando) return;
+  if (!chefe.estaLutando || chefe.estaInvencivel) return;
   // Dentro do buraco o tapa não acerta, mas o bicho jogado entra e explode lá (versão 1.0.33)
   if (chefe.estaEscondido) {
     chefe.estaEscondido = false;

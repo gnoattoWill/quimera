@@ -542,6 +542,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.37 Poeira da Tamarutaca, chefes invencíveis na passagem e vida em dobro (versão 1.0.39, pedidos do dono)
+- **Tamarutaca:** os tiros são **nuvens de poeira** (tipo `poeira` em `js/projeteis.js`), não luvas; a 9.0.36 foi um mal-entendido. Números no ROGUELITE.md 4.1.
+- **Passagem para a fase 2** (1,4 s): nada acerta nem mira o chefe, e uma bolha dourada mostra isso. Tentar jogar o bicho nessa hora avisa "INVENCÍVEL!" e o bicho continua na mão, se não houver outro alvo.
+- **Vida dos chefes em dobro:** 52, 58, 64 e 70 nas ilhas 1 a 4.
+
 ### 9.0.36 O soco da Tamarutaca voa (versão 1.0.38, pedido do dono)
 - Os tiros da Tamarutaca deixam de ser conchas e viram o **próprio soco**: luvas vermelhas voando (tipo `soco` em `js/projeteis.js`). Números no ROGUELITE.md 4.1. Cada luva tira 1 e não derruba o bicho da mão, como todo tiro.
 
