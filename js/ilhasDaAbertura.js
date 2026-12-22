@@ -2,27 +2,26 @@
 // ilhas até chegar no hub"; decisão do dono: todas em cima só na cena; GDD 3).
 // No jogo, as ilhas sobem uma de cada vez. Na abertura, a fila inteira aparece de uma vez, reto
 // para o norte: o hub (0), a ilha 1 (essas duas são as do arquipélago, mapaDaArena.js), as ilhas
-// 2 (tropical), 3 e 4 (vulcânicas) e a final, com a macaquinha. Só o desenho: ninguém anda nelas.
+// 2 (recife), 3 e 4 (vulcânicas) e a final, com a macaquinha. Só o desenho: ninguém anda nelas.
 // Quando a cena acaba elas afundam e somem; o jogo segue com as 2 ilhas de sempre.
 // Os modelos são criados uma vez (a geometria é a mesma das ilhas do jogo, guardada em ilhas.js).
 import { criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
 
 const SEGUNDOS_PARA_AFUNDAR = 2.5;
 
-// config: { cena, agua, paletaTropical, paletaVulcanica, opcoes, distanciaEntreIlhas, entrada,
+// config: { cena, agua, paletas: { tropical, recife, vulcanica }, opcoes, distanciaEntreIlhas, entrada,
 // comprimentoDaPassagem, alturaDoFundo, raioDoRaso, larguraDoRasoDaPassagem, alturaEmQueORasoAparece }
 // Devolve { centroDaFinal, mostrar(), afundar(), esconder(), atualizar(segundos) }.
 export function criarIlhasDaAbertura(config) {
   const { cena, agua, distanciaEntreIlhas, entrada, comprimentoDaPassagem, alturaDoFundo } = config;
   // Ilhas 2, 3, 4 e a final, no norte da ilha 1 (que fica em z = -distanciaEntreIlhas)
   const ilhas = [
-    { numero: 2, ehVulcanica: false },
-    { numero: 3, ehVulcanica: true },
-    { numero: 4, ehVulcanica: true },
-    { numero: 5, ehVulcanica: false },
-  ].map(({ numero, ehVulcanica }) => {
-    const paleta = ehVulcanica ? config.paletaVulcanica : config.paletaTropical;
-    const modelo = criarModeloDaIlha(paleta, config.opcoes, numero % 2, ehVulcanica);
+    { numero: 2, tipo: 'recife' },
+    { numero: 3, tipo: 'vulcanica' },
+    { numero: 4, tipo: 'vulcanica' },
+    { numero: 5, tipo: 'tropical' },
+  ].map(({ numero, tipo }) => {
+    const modelo = criarModeloDaIlha(config.paletas[tipo], config.opcoes, numero % 2, tipo);
     const z = -numero * distanciaEntreIlhas;
     modelo.grupo.position.set(0, alturaDoFundo, z);
     modelo.grupo.visible = false;
@@ -31,7 +30,7 @@ export function criarIlhasDaAbertura(config) {
   });
   // Passagens da ilha 1 para a 2, da 2 para a 3, da 3 para a 4 e da 4 para a final (para -z)
   const passagens = ilhas.map((ilha) => {
-    const grupo = criarModeloDaPassagem(config.paletaTropical, config.opcoes, comprimentoDaPassagem);
+    const grupo = criarModeloDaPassagem(config.paletas.tropical, config.opcoes, comprimentoDaPassagem);
     const az = ilha.z + distanciaEntreIlhas - entrada;
     grupo.position.set(0, alturaDoFundo, az);
     grupo.visible = false;

@@ -9,6 +9,8 @@
 //   vulcânica"; da ilha 3 em diante): a mesma forma, mas de rocha escura com rachaduras de lava
 //   brilhando no meio e colunas de pedra preta (basalto) no lugar dos coqueiros. Só visual: as
 //   colunas são sólidos como as pedras (dá para escalar e quebrar).
+// - RECIFE (versão 1.0.36, etapa R4; a ilha 2): areia clara com manchas rosadas e corais coloridos
+//   no lugar das pedras (corais.js), que quebram com 1 golpe.
 // Modelos segundo o MODELAGEM.md: low poly, vértices à mão, toon de 2 tons e contorno preto.
 // Cada ilha é criada uma vez (são só 2, reaproveitadas); a geometria de cada peça é a mesma
 // para todas as cópias.
@@ -16,6 +18,7 @@ import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
 import { criarSorteio } from './texturasDoRelevo.js';
+import { criarCoral, lerCorDoCoral } from './corais.js';
 
 // ===== Valores para ajustar testando =====
 // Versão 1.0.13 (pedido do dono: "faça as ilhas menores"): raio de 14 m para 10 m
@@ -71,6 +74,33 @@ const DISPOSICOES = [
 const BURACOS_DA_VULCANICA = [
   [[0.6, -0.4], [0, 5.2], [-4.6, 2.6], [-2.2, -5.4], [2.2, -4.6]],
   [[-0.6, -0.4], [0, 5.2], [4.6, 2.6], [2.2, -5.4], [-2.2, -4.6]],
+];
+
+// Recife (versão 1.0.36): corais no lugar das pedras, espalhados para sempre haver um por perto (é
+// atrás deles que se foge dos espinhos do Peixe-leão), e só 2 coqueiros, na praia.
+// Coral: [raio da roda, ângulo, forma, cor, tamanho (raio), altura, giro]
+const DISPOSICOES_DO_RECIFE = [
+  {
+    corais: [
+      [4.6, 1.2, 'chifre', 'rosa', 1.0, 1.9, 0.3], [4.4, -1.35, 'cerebro', 'amarelo', 1.0, 1.35, 0], [6.9, 2.05, 'tubos', 'laranja', 1.0, 1.9, 1.1],
+      [6.8, -2.15, 'leque', 'turquesa', 1.0, 1.6, 0.6], [4.0, 2.55, 'cerebro', 'turquesa', 0.85, 1.2, 0.8], [4.2, -2.6, 'tubos', 'rosa', 0.9, 1.7, 2.4],
+      [7.4, 1.45, 'leque', 'rosa', 1.05, 1.7, 2.0], [7.3, -1.0, 'chifre', 'laranja', 1.05, 1.9, 1.7], [4.4, 0.35, 'tubos', 'amarelo', 0.8, 1.5, 0.2],
+    ],
+    coqueiros: [[8.7, 0.85, 0.4], [8.8, -1.65, 4.0]],
+  },
+  {
+    corais: [
+      [4.6, -1.2, 'tubos', 'laranja', 1.0, 1.9, 0.3], [4.4, 1.35, 'chifre', 'turquesa', 1.0, 1.8, 0], [6.9, -2.05, 'cerebro', 'rosa', 1.05, 1.4, 1.1],
+      [6.8, 2.15, 'chifre', 'amarelo', 1.0, 1.9, 0.6], [4.0, -2.55, 'leque', 'laranja', 0.95, 1.6, 0.8], [4.2, 2.6, 'cerebro', 'amarelo', 0.9, 1.2, 2.4],
+      [7.4, -1.45, 'tubos', 'turquesa', 1.0, 1.8, 2.0], [7.3, 1.0, 'leque', 'rosa', 1.05, 1.7, 1.7], [4.4, -0.35, 'chifre', 'rosa', 0.8, 1.6, 0.2],
+    ],
+    coqueiros: [[8.7, -0.85, 3.3], [8.8, 1.7, 5.5]],
+  },
+];
+// Coraizinhos rasteiros, só enfeite (não seguram ninguém): [raio da roda, ângulo, forma, cor, tamanho]
+const CORAIZINHOS = [
+  [8.9, 2.5, 'chifre', 'rosa', 0.42], [8.9, -2.45, 'tubos', 'amarelo', 0.4], [9.1, 1.2, 'cerebro', 'laranja', 0.4], [9.1, -0.7, 'chifre', 'turquesa', 0.38],
+  [9.0, 1.95, 'tubos', 'rosa', 0.36], [9.0, -2.0, 'chifre', 'laranja', 0.4],
 ];
 
 // ---------- Geometrias (criadas uma vez) ----------
@@ -306,14 +336,17 @@ function criarCoqueiro(paleta, opcoes) {
 
 // Ilha número "indiceDaDisposicao" (0 ou 1). Devolve { grupo, solidosLocais, malhasQueEscondem }:
 // os sólidos em volta do meio da ilha (o arquipélago soma a posição dela).
-// ehVulcanica (versão 1.0.21): rocha escura, rachaduras de lava e colunas de basalto no lugar dos
-// coqueiros (a paleta é a do bioma vulcânico, biomas.js).
-export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, ehVulcanica = false) {
+// tipo: 'tropical'; 'vulcanica' (versão 1.0.21): rocha escura, rachaduras de lava e colunas de
+// basalto no lugar dos coqueiros; 'recife' (versão 1.0.36): corais no lugar das pedras. A paleta é a
+// do bioma dela (biomas.js).
+export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tropical') {
+  const ehVulcanica = tipo === 'vulcanica';
+  const ehRecife = tipo === 'recife';
   const grupo = new THREE.Group();
   const areia = new THREE.Mesh(obterGeometriaGuardada('areiaDaIlha', criarGeometriaDaAreia), obterMaterial(paleta.areia, opcoes, { degrade: true }));
   grupo.add(areia);
   // O tapete do meio: grama, ou rocha escura em manchas na vulcânica
-  const nomeDoTapete = ehVulcanica ? 'rochaDaIlhaVulcanica' : 'gramaDaIlha';
+  const nomeDoTapete = { vulcanica: 'rochaDaIlhaVulcanica', recife: 'areiaDoRecife', tropical: 'gramaDaIlha' }[tipo];
   const grama = new THREE.Mesh(
     obterGeometriaGuardada(nomeDoTapete, () => pintarManchasDaGrama(criarGeometriaDaGrama(), paleta.grama, paleta.gramaClara)),
     obterMaterial(0xffffff, opcoes, { degrade: true })
@@ -326,7 +359,8 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, ehVulcanic
     grupo.add(borda, lava);
   }
 
-  const disposicao = DISPOSICOES[indiceDaDisposicao % DISPOSICOES.length];
+  const listaDeDisposicoes = ehRecife ? DISPOSICOES_DO_RECIFE : DISPOSICOES;
+  const disposicao = listaDeDisposicoes[indiceDaDisposicao % listaDeDisposicoes.length];
   const solidosLocais = [];
   const buracosLocais = ehVulcanica ? BURACOS_DA_VULCANICA[indiceDaDisposicao % BURACOS_DA_VULCANICA.length] : [];
   for (const [x, z] of buracosLocais) {
@@ -335,7 +369,30 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, ehVulcanic
   }
   const malhasQueEscondem = [];
   const materialDaPedra = obterMaterial(paleta.rocha, opcoes);
-  for (const [raioDaRoda, angulo, tamanho, altura] of disposicao.pedras) {
+  for (const [raioDaRoda, angulo, forma, cor, tamanho, altura, giro] of disposicao.corais || []) {
+    const x = Math.sin(angulo) * raioDaRoda;
+    const z = Math.cos(angulo) * raioDaRoda;
+    const coral = new THREE.Group();
+    coral.add(criarCoral(forma, cor, opcoes));
+    coral.children[0].scale.set(tamanho, altura, tamanho);
+    coral.position.set(x, 0, z);
+    coral.rotation.y = giro;
+    grupo.add(coral);
+    solidosLocais.push({
+      x, z, raio: tamanho * 0.85, altura, raioDoTopo: tamanho * 0.4, ehCoqueiro: false, ehCoral: true, golpesParaQuebrar: 1,
+      modelo: coral, coresDosPedacos: [lerCorDoCoral(cor)],
+    });
+  }
+  if (ehRecife) {
+    for (const [raioDaRoda, angulo, forma, cor, tamanho] of CORAIZINHOS) {
+      const coralzinho = criarCoral(forma, cor, opcoes);
+      coralzinho.position.set(Math.sin(angulo) * raioDaRoda, 0, Math.cos(angulo) * raioDaRoda);
+      coralzinho.scale.setScalar(tamanho);
+      coralzinho.rotation.y = angulo * 3;
+      grupo.add(coralzinho);
+    }
+  }
+  for (const [raioDaRoda, angulo, tamanho, altura] of disposicao.pedras || []) {
     const x = Math.sin(angulo) * raioDaRoda;
     const z = Math.cos(angulo) * raioDaRoda;
     const pedra = new THREE.Group();

@@ -50,6 +50,13 @@ O jogo guarda o tempo de cada trecho para ajustar com números reais.
 - **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando.
 - **Final com yoink:** sem vida, o chefe fica tonto. O tapa faz o macaquinho agarrá-lo e jogá-lo no mar.
 
+### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
+Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos:
+- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), concha (Tamarutaca, laranja-claro), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela).
+- **Justo:** sempre com aviso antes; cada tiro tira **1** da barra (o golpe do chefe tira 3) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
+- **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
+- **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**.
+
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
 
@@ -61,6 +68,7 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 | **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula | média |
 
 - **Vida:** 30 na ilha 1, +25% por ilha (versão 1.0.34; era 20). **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
+- **Conchas** (versão 1.0.36): o soco-canhão arranca 4 conchas dos lados da onda de areia (6 na fase 2); o terremoto solta uma roda de 10 atrás do anel.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
 ### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33
@@ -75,7 +83,8 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 - **Vida:** 34 na ilha 3, 40 na ilha 4 (versão 1.0.34; eram 24 e 28). Cada acerto dela tira 3. Sem tontura e sem dano em dobro.
 - **Dentro do buraco** o tapa não acerta. O **bicho jogado** no buraco que avisa tira **4 e cancela o ataque**.
 - **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
-- **Ordem por enquanto:** ilhas 1 e 2 tropicais (Tamarutaca), 3 e 4 vulcânicas (Moreia). O sorteio vem na R5.
+- **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 8 brasas (11 na fase 2; 5 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
+- **Ordem por enquanto:** ilha 1 tropical (Tamarutaca), 2 recife (Peixe-leão), 3 e 4 vulcânicas (Moreia). O sorteio vem na R5.
 
 ### 4.3 Kraken (Cemitério de navios)
 Luta no convés de um navio quebrado, em 3 partes:
@@ -84,10 +93,24 @@ Luta no convés de um navio quebrado, em 3 partes:
 3. **Fúria:** quebra partes do navio e o espaço diminui. Arremessar um bicho na boca aberta dá o golpe final.
 
 ### 4.4 Demais chefes [A DEFINIR em detalhe]
-- **Peixe-leão:** abre um leque de espinhos venenosos.
 - **Foca-leopardo:** desliza no gelo e morde; bate nas paredes de gelo.
 - **Tamboril:** no escuro, a luz dele é isca.
 - **Crocodilo-marinho:** some na água e embosca.
+
+### 4.5 Peixe-leão (Recife de coral) — feito na R4, versão 1.0.36
+Peixe grande, listrado, escuro e sujo, com um leque de espinhos venenosos nas costas. Na areia, se arrasta apoiado nas nadadeiras. É o chefe da **chuva de tiros** (4.0).
+
+| Ataque | Aviso | Efeito |
+|---|---|---|
+| **Leque** | abre os espinhos como um pavão | 2 rajadas de 5 e 4 espinhos (fase 2: 3 rajadas de 7, 6 e 7); a segunda vem pelos vãos da primeira |
+| **Roda** | encolhe rente ao chão | 12 espinhos para todos os lados, 2 vezes (3 na fase 2) |
+| **Investida** | achata, dobra as nadadeiras e balança o rabo | nada em linha reta e **quebra os corais**; na fase 2 solta espinhos para os lados |
+| **Veneno** | ergue a frente | cospe 3 bolotas; onde caem, uma mancha roxa machuca por 5 s |
+| **Chuva de espinhos** (fase 2) | espinhos apontados para o alto | 14 espinhos caem onde há sombra no chão; metade mira o jogador |
+| **Espiral** (fase 2) | empina com o leque aberto | gira soltando 3 braços de espinhos; anda-se junto com o vão |
+
+- **Vida:** 34. Levar um bicho jogado cancela o ataque dele.
+- **O recife:** areia clara, mar mais claro e **9 corais** no lugar das pedras. Um coral quebra com **1 golpe** do jogador, com a investida ou com o **3º espinho**; 1 em cada 3, mais ou menos, solta um bicho (se houver menos de 3 na ilha).
 
 ## 5. Habilidades da partida: frutas mágicas
 > **Decisão do dono (versão 1.0.32):** por enquanto, no lugar das 3 frutas aparece **só uma banana que enche a vida** (GDD 9.0.30). As frutas abaixo ficam guardadas para depois.
@@ -144,7 +167,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - [x] R1. Ilha completa: 1 onda curta, Tamarutaca e escolha entre 3 frutas. (versão 1.0.28; detalhes no GDD 9.0.26)
 - [ ] R2. Todas as frutas, conchas e loja da partida.
 - [x] R3. Vulcânica com a Moreia.
-- [ ] R4. Recife de coral com o Peixe-leão.
+- [x] R4. Recife de coral com o Peixe-leão. (versão 1.0.36; junto entraram os tiros dos chefes, 4.0)
 - [ ] R5. Gelo com a Foca-leopardo, e sorteio das ilhas.
 - [ ] R6. Cemitério de navios com o Kraken.
 - [x] R7. Pérolas e melhorias permanentes. (versão 1.0.35, adiantada a pedido do dono; GDD 9.0.33)

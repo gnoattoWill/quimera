@@ -729,6 +729,22 @@ export function tocarChaoQueimando() {
   tocarChiado(2600, 'highpass', 0.22, 0.7);
 }
 
+// Projéteis (versão 1.0.36): uma rajada de espinhos sai com um "fft" fino e curto...
+export function tocarEspinhos() {
+  if (!podeTocar()) return;
+  tocarChiado(3400, 'bandpass', 0.3, 0.12);
+}
+// ...conchas, brasas e tinta, com um "puf" mais grosso...
+export function tocarProjeteis() {
+  if (!podeTocar()) return;
+  tocarChiado(900, 'bandpass', 0.35, 0.16);
+}
+// ...e o veneno do Peixe-leão, com uma cuspida molhada
+export function tocarCuspe() {
+  if (!podeTocar()) return;
+  tocarChiado(620, 'lowpass', 0.6, 0.22);
+}
+
 function tocarChiado(frequencia, tipoDoFiltro, volume, duracao) {
   const agora = contextoDeAudio.currentTime;
   const chiado = contextoDeAudio.createBufferSource();

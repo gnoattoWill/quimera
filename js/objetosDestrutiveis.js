@@ -6,12 +6,15 @@
 //   mobs ({ x, z, raio, modelo, podeSerAcertado, receberGolpe }), com ehObjeto = true.
 // - Cada golpe faz o objeto tremer; no 3º ele some e solta pedaços que voam e caem.
 // - Quem tira o sólido do chão (terreno.js) é o arquipélago (mapaDaArena.js), pelo aoQuebrarNoMapa.
+// Corais do recife (versão 1.0.36, etapa R4): quebram com 1 golpe (golpesParaQuebrar do sólido), e
+// o chefe também os quebra (quebrarSolido).
 // Os pedaços são poucos e reaproveitados (nada de objetos novos durante o jogo).
 import * as THREE from 'three';
 import { obterMaterial } from './personagem.js';
 
 // ===== Valores para ajustar testando =====
 const GOLPES_PARA_QUEBRAR = 3;
+const ESPINHOS_PARA_QUEBRAR = 3; // espinhos do Peixe-leão que um coral aguenta
 const TEMPO_DO_TREMOR = 0.35; // segundos tremendo depois de cada golpe
 const QUANTIDADE_DE_PEDACOS = 16; // no total (dá para 2 objetos quebrando juntos)
 const PEDACOS_POR_OBJETO = 8;
@@ -41,9 +44,26 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
 
   const controle = {
     objetos,
+    // Quebra de uma vez, sem ser golpe do jogador (o chefe passou por cima, um espinho bateu).
+    // solido: o de terreno.js ("origem" diz qual objeto é). Devolve se quebrou.
+    quebrarSolido(solido, frenteX = 0, frenteZ = 0) {
+      const objeto = objetos.find((outro) => outro.solidoLocal === solido.origem);
+      if (!objeto || objeto.estaQuebrado || !objeto.podeSerAcertado) return false;
+      quebrarObjeto(objeto, frenteX, frenteZ);
+      return true;
+    },
     aoBater: null, // (objeto) => efeitos de cada golpe (a tela de missão coloca)
     aoQuebrar: null, // (objeto) => os efeitos da quebra (a tela de missão coloca)
     aoQuebrarNoMapa: null, // (objeto) => o arquipélago tira o sólido do chão
+
+    // Um espinho do chefe bateu no coral: ele treme, e no 3º quebra (some rápido demais com menos)
+    acertarSolidoComEspinho(solido, frenteX = 0, frenteZ = 0) {
+      const objeto = objetos.find((outro) => outro.solidoLocal === solido.origem);
+      if (!objeto || objeto.estaQuebrado || !objeto.podeSerAcertado) return;
+      objeto.espinhosLevados += 1;
+      objeto.tremor = TEMPO_DO_TREMOR;
+      if (objeto.espinhosLevados >= ESPINHOS_PARA_QUEBRAR) quebrarObjeto(objeto, frenteX, frenteZ);
+    },
 
     // Um objeto para um sólido de ilhas.js ({ x, z, raio, altura, ehCoqueiro, modelo }, local)
     criarObjeto(solidoLocal) {
@@ -56,9 +76,11 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
         raio: solidoLocal.raio,
         altura: solidoLocal.altura,
         ehCoqueiro: solidoLocal.ehCoqueiro,
+        ehCoral: Boolean(solidoLocal.ehCoral),
         podeSerAcertado: false,
         estaQuebrado: false,
         golpesLevados: 0,
+        espinhosLevados: 0,
         tremor: 0,
         anguloOriginal: solidoLocal.modelo.rotation.y,
         // Cor dos pedaços (versão 1.0.21: a pedra escura da ilha vulcânica solta pedaços escuros)
@@ -75,6 +97,7 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     restaurar(objeto) {
       objeto.estaQuebrado = false;
       objeto.golpesLevados = 0;
+      objeto.espinhosLevados = 0;
       objeto.tremor = 0;
       objeto.modelo.visible = true;
       objeto.modelo.rotation.set(0, objeto.anguloOriginal, 0);
@@ -122,7 +145,11 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     objeto.golpesLevados++;
     objeto.tremor = TEMPO_DO_TREMOR;
     controle.aoBater?.(objeto);
-    if (objeto.golpesLevados < GOLPES_PARA_QUEBRAR) return;
+    if (objeto.golpesLevados < (objeto.solidoLocal.golpesParaQuebrar || GOLPES_PARA_QUEBRAR)) return;
+    quebrarObjeto(objeto, frenteX, frenteZ);
+  }
+
+  function quebrarObjeto(objeto, frenteX, frenteZ) {
     objeto.estaQuebrado = true;
     objeto.podeSerAcertado = false;
     objeto.modelo.visible = false;

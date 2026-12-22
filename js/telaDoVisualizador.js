@@ -15,6 +15,7 @@ import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
 import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { criarModeloDaMoreia, posarMoreiaNoVisualizador, POSES_DA_MOREIA_NO_VISUALIZADOR } from './moreia.js';
+import { criarModeloDoPeixeLeao, posarPeixeLeaoNoVisualizador, POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR } from './peixeLeao.js';
 import { criarModeloDaTamarutaca, posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 
@@ -72,6 +73,11 @@ const MONSTROS = {
   moreia: {
     nome: 'Moreia', criar: criarModeloDaMoreia, posar: posarMoreiaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
     poses: POSES_DA_MOREIA_NO_VISUALIZADOR,
+  },
+  // Chefe do recife (versão 1.0.36, etapa R4)
+  peixeLeao: {
+    nome: 'Peixe-leão', criar: criarModeloDoPeixeLeao, posar: posarPeixeLeaoNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
+    poses: POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR,
   },
   tamarutaca: {
     nome: 'Tamarutaca', criar: criarModeloDaTamarutaca, posar: posarTamarutacaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,

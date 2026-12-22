@@ -80,6 +80,12 @@ const MEIA_LARGURA_DO_ANEL = 0.45; // metros
 const FORCA_DO_TERREMOTO = 0.7;
 const ABERTURA_DO_TERREMOTO = 1.3; // segundos (média)
 const CHANCE_DO_TERREMOTO = 0.45; // na fase 2, a cada ataque
+// Conchas (versão 1.0.36, pedido do dono: tiros em leque e em roda, projeteis.js)
+const ANGULOS_DAS_CONCHAS = [-0.85, -0.45, 0.45, 0.85]; // radianos: a cada lado da onda de areia do canhão
+const ANGULOS_DAS_CONCHAS_DA_FASE_2 = [-1.25, -0.85, -0.45, 0.45, 0.85, 1.25];
+const VELOCIDADE_DAS_CONCHAS = 3.8; // m/s
+const CONCHAS_DO_TERREMOTO = 10; // em roda, atrás do anel de areia
+const VELOCIDADE_DAS_CONCHAS_DO_TERREMOTO = 2.8;
 // ========================================
 
 // Cores (MODELAGEM.md e ROGUELITE 4: escuras e sujas; forte só nos olhos e na boca)
@@ -658,6 +664,11 @@ const ESTADO_CANHAO = {
       ativa: true, x: luvaX, z: luvaZ, direcaoX: Math.sin(chefe.angulo), direcaoZ: Math.cos(chefe.angulo),
       distancia: 0, jaAcertou: false, tempoAteAPoeira: 0,
     });
+    // O murro arranca conchas da areia: saem dos dois lados da onda (o meio é dela)
+    for (const angulo of chefe.fase >= 2 ? ANGULOS_DAS_CONCHAS_DA_FASE_2 : ANGULOS_DAS_CONCHAS) {
+      chefe.contexto.projeteis.soltar('concha', luvaX, luvaZ, chefe.angulo + angulo, VELOCIDADE_DAS_CONCHAS);
+    }
+    efeitos.projeteis();
     abrirGuardaDoChefe(chefe, TEMPO_COM_A_LUVA_PRESA + TEMPO_PUXANDO_A_LUVA);
     mudarDeEstadoDoChefe(chefe, ESTADO_LUVA_PRESA);
   },
@@ -765,6 +776,9 @@ const ESTADO_TERREMOTO = {
     const [luvaX, luvaZ] = medirPontoDaLuva(chefe, 1.1);
     efeitos.poeira(luvaX, 0.2, luvaZ, 1.6);
     Object.assign(chefe.extras.terremoto, { ativo: true, x: chefe.x, z: chefe.z, raio: chefe.raio, jaAcertou: false });
+    // Depois do anel (que se pula), uma roda de conchas lentas (que se atravessa pelos vãos)
+    chefe.contexto.projeteis.soltarRoda('concha', chefe.x, chefe.z, CONCHAS_DO_TERREMOTO, VELOCIDADE_DAS_CONCHAS_DO_TERREMOTO, chefe.angulo + Math.PI / CONCHAS_DO_TERREMOTO, chefe.raio);
+    efeitos.projeteis();
   },
 };
 

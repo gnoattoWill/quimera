@@ -1,0 +1,255 @@
+// Projéteis do mar (versão 1.0.36, pedido do dono: "introduza elementos de bullet hell no jogo que
+// combinem com a temática"). Um sistema só, usado pelos chefes e por alguns bichos: muitos tiros
+// LENTOS e bem visíveis, em leques, rodas e espirais, com vãos por onde o macaquinho passa.
+// Regras (ROGUELITE.md, 4.0):
+// - cada tipo tem forma e cor próprias, contorno preto e uma mancha no chão embaixo dele;
+// - tiram pouco (1 da barra; o golpe do chefe tira 3), porque são muitos;
+// - pedras, coqueiros e corais seguram os tiros (cada coral aguenta 3 espinhos do Peixe-leão);
+// - quem está bem no alto (pulando, em cima de uma pedra) passa por cima;
+// - acertar um bicho no chefe ESTOURA todos os tiros da tela (é a "bomba" do jogo).
+// Desempenho: cada tipo é uma InstancedMesh (a placa desenha todos de uma vez), criada uma vez só;
+// nada é criado durante o jogo.
+import * as THREE from 'three';
+import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
+import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno } from './geometriaFacetada.js';
+import { criarMaterialDeMancha } from './curvatura.js';
+import { RAIO_DA_ILHA } from './ilhas.js';
+import { obterSolidos } from './terreno.js';
+
+// ===== Valores para ajustar testando =====
+const MAXIMO_POR_TIPO = 72;
+const ALTURA_DO_VOO = 0.62; // metros do chão até o meio do tiro
+const RAIO_DO_ACERTO = 0.4; // metros, do meio do tiro ao meio do jogador (menor que o desenho: perdoa)
+const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, o tiro passa embaixo
+const TEMPO_CRESCENDO = 0.18; // segundos nascendo (ainda não machuca)
+const TEMPO_SUMINDO = 0.2;
+const VIDA_MAXIMA = 7; // segundos
+const PASSA_DA_PRAIA = 1.2; // metros além da ilha: cai no mar
+const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
+// ========================================
+
+// Peça deitada: os anéis andam para +z (a frente do tiro)
+const criarDeitada = (aneis) => criarPecaPorAneis(aneis).rotateX(Math.PI / 2);
+
+// gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
+const TIPOS = {
+  // Peixe-leão: espinho com veneno, fino, de ponta clara
+  espinho: {
+    cor: 0xb04cff, brilho: 0x5a1a96, corDaMancha: 0x5a1a8a, rola: 5, quebraCoral: true,
+    criar: () => criarDeitada([
+      { y: -0.34, pontos: anelRedondo(5, 0.05, 0.05), luz: 0.7 },
+      { y: -0.16, pontos: anelRedondo(5, 0.17, 0.17), luz: 0.9 },
+      { y: 0.08, pontos: anelRedondo(5, 0.12, 0.12), luz: 1.15 },
+      { y: 0.46, pontos: [[0, 0]], luz: 1.5 },
+    ]),
+  },
+  // Tamarutaca: concha de espiral arrancada da areia
+  concha: {
+    cor: 0xffb35c, brilho: 0x7a3a08, corDaMancha: 0x8a5a2a, gira: 7,
+    criar: () => criarPecaPorAneis([
+      { y: -0.22, pontos: anelRedondo(6, 0.1, 0.1), luz: 0.8 },
+      { y: -0.06, pontos: anelRedondo(6, 0.25, 0.22), luz: 0.95 },
+      { y: 0.03, pontos: anelRedondo(6, 0.15, 0.14), luz: 1.2 },
+      { y: 0.1, pontos: anelRedondo(6, 0.17, 0.15), luz: 0.95 },
+      { y: 0.32, pontos: [[0.03, 0]], luz: 1.3 },
+    ]),
+  },
+  // Moreia: brasa cuspida do fundo do buraco
+  brasa: {
+    cor: 0xff6a1e, brilho: 0xc02c00, corDaMancha: 0xff9a30, rola: 6,
+    criar: () => criarDeitada([
+      { y: -0.36, pontos: [[0, 0]], luz: 1.5 },
+      { y: -0.08, pontos: anelRedondo(6, 0.18, 0.18), luz: 1.2 },
+      { y: 0.1, pontos: anelRedondo(6, 0.23, 0.22), luz: 0.9 },
+      { y: 0.25, pontos: anelRedondo(6, 0.1, 0.1), luz: 0.7 },
+    ]),
+  },
+  // Polvo: gota de tinta
+  tinta: {
+    cor: 0x4a4cc8, brilho: 0x16185a, corDaMancha: 0x1c1c50, rola: 0,
+    criar: () => criarDeitada([
+      { y: -0.32, pontos: [[0, 0]], luz: 1.3 },
+      { y: 0.0, pontos: anelRedondo(6, 0.15, 0.15), luz: 1.1 },
+      { y: 0.13, pontos: anelRedondo(6, 0.18, 0.18), luz: 1.0 },
+      { y: 0.27, pontos: anelRedondo(6, 0.07, 0.07), luz: 1.2 },
+    ]),
+  },
+};
+
+// Água-viva: faísca do choque
+TIPOS.faisca = {
+  cor: 0xfff04a, brilho: 0x8a7a00, corDaMancha: 0x2a8ac8, gira: 9,
+  criar: () => criarPecaPorAneis([
+    { y: -0.3, pontos: [[0, 0]], luz: 1.3 },
+    { y: -0.05, pontos: anelRedondo(8, 0.24, 0.24).map(([x, z], i) => (i % 2 ? [x * 0.45, z * 0.45] : [x, z])), luz: 1 },
+    { y: 0.05, pontos: anelRedondo(8, 0.24, 0.24).map(([x, z], i) => (i % 2 ? [x * 0.45, z * 0.45] : [x, z])), luz: 1.1 },
+    { y: 0.3, pontos: [[0, 0]], luz: 1.3 },
+  ]),
+};
+
+// Reaproveitados a cada quadro
+const matriz = new THREE.Matrix4();
+const posicaoDoTiro = new THREE.Vector3();
+const tamanhoDoTiro = new THREE.Vector3();
+const giroDoTiro = new THREE.Quaternion();
+const angulos = new THREE.Euler(0, 0, 0, 'YXZ');
+const SEM_GIRO = new THREE.Quaternion();
+
+// eventos: { ferir(x, z), aoBaterNoSolido(solido, dirX, dirZ), aoEstourar(x, y, z) }
+export function criarProjeteis(cena, opcoes, eventos) {
+  const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
+  const grupos = {};
+  const criarMalha = (geometria, material, ordem = 0) => {
+    const malha = new THREE.InstancedMesh(geometria, material, MAXIMO_POR_TIPO);
+    malha.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    malha.frustumCulled = false; // os tiros se espalham pela ilha toda
+    malha.renderOrder = ordem;
+    malha.count = 0;
+    malha.visible = false;
+    cena.add(malha);
+    return malha;
+  };
+  for (const nome in TIPOS) {
+    const tipo = TIPOS[nome];
+    const geometria = tipo.criar();
+    const lista = [];
+    for (let i = 0; i < MAXIMO_POR_TIPO; i++) {
+      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1 });
+    }
+    grupos[nome] = {
+      tipo,
+      lista, // os vivos ficam sempre no começo da lista
+      vivos: 0,
+      malhas: [
+        criarMalha(geometria, obterMaterial(tipo.cor, opcoes, { brilho: tipo.brilho })),
+        criarMalha(criarGeometriaDoContorno(geometria, CONTORNO_DO_CORPO * 1.6), obterMaterialDoContorno(opcoes)),
+      ],
+      mancha: criarMalha(geometriaDaMancha, criarMaterialDeMancha(tipo.corDaMancha), 1),
+    };
+  }
+
+  // Um tiro. curva: radianos por segundo que a direção gira (espirais tortas)
+  function soltar(nomeDoTipo, x, z, angulo, velocidade, curva = 0) {
+    const grupo = grupos[nomeDoTipo];
+    if (grupo.vivos >= MAXIMO_POR_TIPO) return; // cheio: este não sai
+    const tiro = grupo.lista[grupo.vivos++];
+    tiro.x = x;
+    tiro.z = z;
+    tiro.angulo = angulo;
+    tiro.velocidade = velocidade;
+    tiro.curva = curva;
+    tiro.tempo = 0;
+    tiro.sumindo = -1;
+  }
+  // Tira o tiro "indice": o último vivo vem para o lugar dele
+  function retirar(grupo, indice) {
+    grupo.vivos -= 1;
+    const tiro = grupo.lista[indice];
+    grupo.lista[indice] = grupo.lista[grupo.vivos];
+    grupo.lista[grupo.vivos] = tiro;
+  }
+
+  function moverTiro(grupo, tiro, segundos, jogador, podeFerir, centro) {
+    tiro.tempo += segundos;
+    if (tiro.sumindo >= 0) {
+      tiro.sumindo += segundos;
+      return tiro.sumindo < TEMPO_SUMINDO;
+    }
+    tiro.angulo += tiro.curva * segundos;
+    const direcaoX = Math.sin(tiro.angulo);
+    const direcaoZ = Math.cos(tiro.angulo);
+    tiro.x += direcaoX * tiro.velocidade * segundos;
+    tiro.z += direcaoZ * tiro.velocidade * segundos;
+    if (tiro.tempo >= VIDA_MAXIMA || Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA) {
+      tiro.sumindo = 0;
+      return true;
+    }
+    if (tiro.tempo < TEMPO_CRESCENDO) return true;
+    for (const solido of obterSolidos()) {
+      if (Math.hypot(tiro.x - solido.x, tiro.z - solido.z) > (solido.raio || 0) + RAIO_DO_TIRO_NO_SOLIDO) continue;
+      tiro.sumindo = 0;
+      if (grupo.tipo.quebraCoral && solido.ehCoral) eventos.aoBaterNoSolido(solido, direcaoX, direcaoZ);
+      return true;
+    }
+    if (podeFerir && jogador.y < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
+      // Só some se machucou (quem acabou de apanhar está protegido: o tiro atravessa)
+      if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ)) tiro.sumindo = 0;
+    }
+    return true;
+  }
+
+  function desenharTiro(grupo, tiro, indice) {
+    const { tipo, malhas, mancha } = grupo;
+    let tamanho = Math.min(1, tiro.tempo / TEMPO_CRESCENDO);
+    if (tiro.sumindo >= 0) tamanho *= Math.max(0, 1 - tiro.sumindo / TEMPO_SUMINDO);
+    tamanho = Math.max(0.001, tamanho);
+    angulos.set(0, tipo.gira ? tiro.tempo * tipo.gira : tiro.angulo, tipo.rola ? tiro.tempo * tipo.rola : 0);
+    giroDoTiro.setFromEuler(angulos);
+    posicaoDoTiro.set(tiro.x, ALTURA_DO_VOO, tiro.z);
+    matriz.compose(posicaoDoTiro, giroDoTiro, tamanhoDoTiro.setScalar(tamanho));
+    malhas[0].setMatrixAt(indice, matriz);
+    malhas[1].setMatrixAt(indice, matriz);
+    posicaoDoTiro.y = 0.07;
+    matriz.compose(posicaoDoTiro, SEM_GIRO, tamanhoDoTiro);
+    mancha.setMatrixAt(indice, matriz);
+  }
+
+  return {
+    soltar,
+    // Leque: "quantidade" tiros espalhados em "abertura" radianos, com o meio em "angulo"
+    soltarLeque(nomeDoTipo, x, z, angulo, quantidade, abertura, velocidade) {
+      for (let i = 0; i < quantidade; i++) {
+        const lugar = quantidade > 1 ? i / (quantidade - 1) - 0.5 : 0;
+        soltar(nomeDoTipo, x, z, angulo + lugar * abertura, velocidade);
+      }
+    },
+    // Roda: tiros para todos os lados, por igual, saindo a "raio" metros do meio
+    soltarRoda(nomeDoTipo, x, z, quantidade, velocidade, primeiroAngulo = 0, raio = 0, curva = 0) {
+      for (let i = 0; i < quantidade; i++) {
+        const angulo = primeiroAngulo + (i / quantidade) * Math.PI * 2;
+        soltar(nomeDoTipo, x + Math.sin(angulo) * raio, z + Math.cos(angulo) * raio, angulo, velocidade, curva);
+      }
+    },
+    // Todos somem. comEstouro: com uma fumacinha em alguns (o chefe levou um bicho)
+    limpar(comEstouro = false) {
+      for (const nome in grupos) {
+        const grupo = grupos[nome];
+        for (let i = 0; i < grupo.vivos; i++) {
+          const tiro = grupo.lista[i];
+          if (tiro.sumindo < 0) tiro.sumindo = 0;
+          if (comEstouro && i % 4 === 0) eventos.aoEstourar(tiro.x, ALTURA_DO_VOO, tiro.z);
+        }
+        if (comEstouro) continue; // encolhem sozinhos nos próximos quadros
+        grupo.vivos = 0;
+        for (const malha of [...grupo.malhas, grupo.mancha]) malha.visible = false;
+      }
+    },
+    contar() {
+      let total = 0;
+      for (const nome in grupos) total += grupos[nome].vivos;
+      return total;
+    },
+    // Só para testes: a lista de um tipo
+    lerTiros: (nomeDoTipo) => grupos[nomeDoTipo].lista.slice(0, grupos[nomeDoTipo].vivos),
+    // jogador: a posição dele; centro: o meio da ilha onde se luta
+    atualizar(segundos, jogador, podeFerir, centro) {
+      for (const nome in grupos) {
+        const grupo = grupos[nome];
+        const [corpo, contorno] = grupo.malhas;
+        if (grupo.vivos === 0) {
+          if (corpo.visible) corpo.visible = contorno.visible = grupo.mancha.visible = false;
+          continue;
+        }
+        for (let i = grupo.vivos - 1; i >= 0; i--) {
+          if (!moverTiro(grupo, grupo.lista[i], segundos, jogador, podeFerir, centro)) retirar(grupo, i);
+        }
+        for (let i = 0; i < grupo.vivos; i++) desenharTiro(grupo, grupo.lista[i], i);
+        corpo.count = contorno.count = grupo.mancha.count = grupo.vivos;
+        corpo.visible = contorno.visible = grupo.mancha.visible = grupo.vivos > 0;
+        corpo.instanceMatrix.needsUpdate = true;
+        contorno.instanceMatrix.needsUpdate = true;
+        grupo.mancha.instanceMatrix.needsUpdate = true;
+      }
+    },
+  };
+}
