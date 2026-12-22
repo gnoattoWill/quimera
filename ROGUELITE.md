@@ -23,7 +23,7 @@ Cada ilha: **uma onda curta → chefe → recompensa → travessia**.
 | Onda curta | 30 s |
 | Chefe | 45 a 60 s |
 | Recompensa e travessia | 15 s |
-| Kraken | 2 min |
+| Kraken | 2 a 3 min |
 | Encontro e volta | 30 s |
 
 O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
@@ -44,8 +44,8 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes, arpões e redes velhas presas; tons escuros e sujos, com cor forte só nos olhos e na boca. Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
-- **Ciclo (versão 1.0.57, pedido do dono):** atacando, ele é **invencível e brilha dourado**; depois de 2 ou 3 golpes cansa e fica **tonto 4 s**, e só aí perde vida. O Kraken entra nesta regra na 1.0.58.
-- **3 fases** nos chefes das ilhas (o Kraken terá 5), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
+- **Ciclo (versão 1.0.57, pedido do dono):** atacando, ele é **invencível e brilha dourado**; depois de 2 ou 3 golpes cansa e fica **tonto 4 s**, e só aí perde vida. O Kraken também, desde a 1.0.58.
+- **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
 - **Música própria** para cada chefe, mais rápida e cheia a cada fase (versão 1.0.47; GDD 9.0.46).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
@@ -95,18 +95,23 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 8 brasas (11 na fase 2; 5 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
-Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **140** numa barra só (52 + 48 + 40), em 3 partes. Entre elas ele fica invencível, com a bolha dourada.
-1. **Tentáculos** (4, com 13 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
-2. **Cabeça:** sobe do mar ao norte do navio. Cospe **polvinhos**, que o jogador captura e joga nela. Um bicho jogado cancela o ataque.
-3. **Fúria:** quebra o convés em 3 pedaços, um por vez (os lados e depois o fundo). Entre uma quebra e outra ataca duas vezes. Leva golpe como na parte 2, até a barra zerar (versão 1.0.49, pedido do dono: antes só caía com um bicho jogado na boca aberta).
+Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **120** em **5 fases** (40 + 4 de 20; versão 1.0.58, pedido do dono). Da fase 2 em diante vale o ciclo dos outros chefes: brilhando é invencível; depois de 2 golpes cansa e cai **de cara no convés, tonto por 5 s**. Números no GDD 9.0.58.
+1. **Tentáculos** (4, com 10 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
+2. **Cabeça:** sobe do mar ao norte do navio.
+3. **Convés:** quebra os dois lados do navio, um por vez.
+4. **Escuridão:** cospe tinta no céu e fica noite; só se vê em volta do macaquinho, do Kraken e das bombas.
+5. **Fúria final:** volta o dia, quebra o fundo do navio e mistura tudo.
 
-| Ataque | Aviso | Efeito |
-|---|---|---|
-| **Espiral** | incha e joga a cabeça para trás | 2 braços de nanquim que vão e vêm por 2,8 s |
-| **Leques** | o mesmo | 3 leques de 7, 6 e 7 tiros; o do meio sai pelos vãos |
-| **Chuva de nanquim** | o mesmo | 8 gotas caem onde há sombra; metade mira o jogador |
-| **Polvinhos** (parte 2) | o mesmo | cospe 2, só com poucos bichos no convés |
-| **Quebra do convés** (parte 3) | o pedaço pisca em vermelho por 2,1 s | o pedaço cai; quem estiver nele leva o golpe e volta para o meio |
+| Ataque | Fases | Aviso | Efeito |
+|---|---|---|---|
+| **Espiral** | 2 a 5 | incha e joga a cabeça para trás | 2 braços de nanquim que vão e vêm por 2,8 s |
+| **Leques** | 2 a 5 | o mesmo | 3 leques de 7, 6 e 7 tiros; o do meio sai pelos vãos |
+| **Chuva de nanquim** | 2, 3 e 5 | o mesmo | 8 gotas caem onde há sombra; metade mira o jogador |
+| **Polvinhos** | 2 a 5 | o mesmo | cospe 2, só com poucos bichos no convés |
+| **Quebra do convés** | 3 e 5 | o pedaço pisca em vermelho por 2,1 s | o pedaço cai; quem estiver nele leva o golpe e volta para o meio |
+| **Cortinas de nanquim** | 3 e 5 | o mar espirra dos dois lados | filas de tiros cruzam o convés |
+| **Bombas de tinta** | 4 | uma luz acende no chão | 7 gotas; cada uma estoura em 6 tiros |
+| **Cotos furiosos** | 5 | o mar espirra no lugar do próximo | leques que saem de onde os tentáculos foram arrancados |
 
 - Prêmio: 1 pérola na primeira vitória.
 

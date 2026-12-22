@@ -1,4 +1,4 @@
-// Os 4 tentáculos do Kraken (versão 1.0.40, etapa R6; ROGUELITE.md 4.3), a parte 1 da luta.
+// Os 4 tentáculos do Kraken (versão 1.0.40, etapa R6; ROGUELITE.md 4.3), a fase 1 da luta.
 // Cada um sai do mar em volta do convés: ESPREITA, AVISA (levanta e uma sombra mostra onde vai
 // bater), BATE no convés e fica PRESO uns segundos: é a hora de acertá-lo com um bicho. Sem vida,
 // fica TONTO no chão e o tapa o ARRANCA.
@@ -14,7 +14,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { DANO_DO_BICHO_ARREMESSADO, tentarAcertarJogador } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
-export const VIDA_DE_CADA_TENTACULO = 13; // versão 1.0.55: um terço a menos (era 20)
+export const VIDA_DE_CADA_TENTACULO = 10; // versão 1.0.58, com as 5 fases (13 na 1.0.55, 20 antes)
 const DISTANCIA_DO_MEIO = 11.4; // metros do meio do navio até onde ele sai do mar
 const ANGULOS_DOS_LUGARES = [-0.75, 0.75, -1.9, 1.9]; // radianos a partir do norte
 const GOMOS = 17;
@@ -143,6 +143,7 @@ function ferirTentaculo(tentaculo, valor) {
   chefe.eventos.aoLevarGolpe?.(dano, false, tentaculo);
   if (tentaculo.vida > 0) return;
   mudarEstado(tentaculo, 'tonto');
+  if (!chefe.extras.tentaculos.some(estaVivo)) chefe.eventos.aoAcabarFase?.(); // o último: câmera lenta (versão 1.0.58)
   chefe.eventos.aoAvisar?.('TOQUE PARA ARRANCAR!');
 }
 

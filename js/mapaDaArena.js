@@ -43,7 +43,7 @@ import { LUGARES_DA_DECORACAO, lerMontado } from './decoracao.js';
 import { criarCorreio, LUGAR_DELA_EM_CASA } from './correio.js';
 import { criarPiquenique, temPiquenique, lerDistanciaDaCena } from './cenasDeChegada.js';
 import { lerCenaDaVez, viuOFinal, contarChegadas } from './historia.js';
-import { atualizarEscuridao, pedirLuz, lerForcaDasPlantas } from './escuridao.js';
+import { atualizarEscuridao, atualizarEscuridaoDoChefe, pedirLuz, lerForcaDasPlantas } from './escuridao.js';
 import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
@@ -288,6 +288,18 @@ export function criarArena() {
     nuvens.misturarCor(corDasNuvensAgora.copy(de.nuvens).lerp(para.nuvens, mistura), 1);
     agua.misturarCores(para.mar, mistura, de.mar);
   }
+  // A tinta do Kraken (versão 1.0.58): o céu, a neblina e o mar viram os da noite do Abismo, e voltam
+  let noiteNaTela = 0;
+  function escurecerCeu(quanto) {
+    if (quanto === noiteNaTela) return;
+    noiteNaTela = quanto;
+    const { abismo } = ceus;
+    pintarCeu(ceuDaFrente, misturaDoCeu);
+    cena.background.lerp(abismo.alto, quanto);
+    cena.fog.color.lerp(abismo.neblina, quanto);
+    nuvens.misturarCor(corDasNuvensAgora.lerp(abismo.nuvens, quanto), 1);
+    if (quanto > 0) agua.misturarCores(abismo.mar, quanto, ceus[ceuDaFrente].mar);
+  }
   // Quanto do céu "nome" está na tela (0 a 1): o vulcão, a neve e o sol do fundo seguem isto
   const medirPesoDoCeu = (nome) => (ceuDaFrente === nome ? misturaDoCeu : 0) + (ceuDeTras === nome ? 1 - misturaDoCeu : 0);
 
@@ -298,9 +310,11 @@ export function criarArena() {
     for (const tipo of lerTiposDaPartida()) modelosPorTipo[tipo] ||= [criarModelo(tipo, 0), criarModelo(tipo, 1)];
   }
 
-  // O escuro do Abismo: luzes das plantas e de quem está para atacar; a do jogador é escuridao.js
-  function iluminarAbismo(posicaoDoJogador, segundos) {
-    const quanto = medirPesoDoCeu('abismo');
+  // O escuro do Abismo (e o da tinta do Kraken): luzes das plantas e de quem está para atacar; a do jogador é escuridao.js
+  function iluminarOEscuro(posicaoDoJogador, segundos) {
+    const doChefe = atualizarEscuridaoDoChefe(segundos);
+    escurecerCeu(doChefe);
+    const quanto = Math.max(medirPesoDoCeu('abismo'), doChefe);
     if (quanto > 0) {
       for (const ilha of ilhas) {
         if (ilha.tipo !== 'abismo' || !ilha.grupo.visible) continue;
@@ -638,7 +652,7 @@ export function criarArena() {
       vulcao.atualizar(segundosDoQuadro, camera, medirPesoDoCeu('vulcanica')); // sai junto com o céu dele
       solSePondo.atualizar(camera, medirPesoDoCeu('porDoSol'));
       neve.atualizar(segundosDoQuadro, posicaoDoJogador, Math.max(medirPesoDoCeu('gelo'), medirPesoDoCeu('abismo') * NEVE_MARINHA));
-      iluminarAbismo(posicaoDoJogador, segundosDoQuadro);
+      iluminarOEscuro(posicaoDoJogador, segundosDoQuadro);
       conves.atualizar(segundosDoQuadro);
       objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, centroDoMar);

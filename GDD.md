@@ -542,8 +542,18 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.58 Kraken em 5 fases (versão 1.0.58, pedido do dono; vale mais que 9.0.55, 9.0.50, 9.0.49 e 9.0.38 onde discordar)
+Golpes e avisos no ROGUELITE.md 4.3. O ciclo, o brilho, as caretas e a barra são os dos outros chefes (9.0.57). Só dele:
+- **Vida 120:** 4 tentáculos de 10 e 4 fases de 20 (era 140 em 3 partes). Com o ciclo novo a luta ficava longa demais; assim fica em 2 a 3 minutos.
+- **Cansa sempre depois de 2 golpes** e fica tonto **5 s** (os outros, 4): é preciso atravessar o convés até ele. Tonto, cai de cara no convés.
+- **O primeiro ataque de cada fase é o novo dela.** Fica 3% mais rápido a cada fase.
+- **Fase 4:** a noite é a do Abismo (`escuridao.js`); clareia quando a fase acaba, e também se ele cair ou o jogador perder.
+- **Bicho jogado nele brilhando:** quica e cai tonto dentro do navio, estourando os tiros; do fundo do navio (mais de 14 m) não sai da mão. Tonto, o bicho chega nele de qualquer lugar.
+- **Caretas:** galo na fase 3 e olho roxo na 4. O último tentáculo e o fim de cada fase têm câmera lenta.
+- Código: `js/kraken.js`, `js/tentaculosDoKraken.js`; `vidaPorFase` e `passarDeFase` em `js/chefes.js`.
+
 ### 9.0.57 Chefes em 3 fases e caretas (versão 1.0.57, pedido do dono; vale mais que 9.0.55, 9.0.50 e 9.0.39 onde discordar)
-Vale para os 6 chefes das ilhas. O **Kraken** continua como antes até a 1.0.58 (terá 5 fases).
+Vale para os 6 chefes das ilhas. O **Kraken** entrou na 1.0.58 (9.0.58).
 
 **O ciclo de cada fase**
 1. **Atacando:** invencível, com a pele e o contorno **dourados**, um anel no chão e faíscas. A barra fica **cinza** com beirada dourada. Golpe ou bicho jogado **quica** com um "tim": o bicho cai **tonto no chão**, pronto para pegar de novo, e ainda **estoura os tiros** da tela. Na primeira vez da luta aparece "ESPERE ELE CANSAR!".

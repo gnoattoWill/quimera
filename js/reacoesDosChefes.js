@@ -2,7 +2,7 @@
 // exageradas quando são golpeados, virando a cara da esquerda pra direita com os golpes ficando com
 // os olhos esbugalhados"). Serve para todos: cada ficha só diz ONDE fica a cara (ficha.cara):
 //   { junta(partes): a junta que vira; olhos: 2 { lugar: [x, y, z], raio }, boca: [x, y, z],
-//     galo: { lugar, raio }, giro: quanto vira (radianos) }, com as medidas dentro da junta.
+//     galo: { lugar, raio }, giro: quanto vira (radianos), tamanhoDaBaba?: 1 }, com as medidas dentro da junta.
 // - cada golpe vira a cara para o lado contrário do anterior, amassa a bochecha e abre a boca;
 // - os olhos saltam: duas bolas brancas de pupila miudinha crescem por cima dos olhos do modelo;
 // - baba voa a cada golpe, e um dente no golpe que acaba uma fase;
@@ -76,6 +76,7 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   };
   const babas = Array.from({ length: BABAS }, (_, i) => criarVoador('careta-baba', criarBola, materialDaBaba, 0.055 + (i % 3) * 0.02));
   const dente = criarVoador('careta-dente', criarDente, branco, 1.5);
+  for (const voador of [...babas, dente]) voador.tamanho *= medidas.tamanhoDaBaba ?? 1;
   const cara = {
     medidas, junta, olhos, galo, olhoRoxo, babas, dente, proximaBaba: 0,
     // A pose da ficha nem sempre mexe em tudo: volta daqui antes de cada quadro
