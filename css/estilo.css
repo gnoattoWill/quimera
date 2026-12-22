@@ -1157,27 +1157,17 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
   line-height: 1.2;
 }
 
-/* Tempo de cada trecho (versão 1.0.28): na tela do fim e na de início depois de perder */
-.listaDeTempos {
-  margin: 10px auto 0;
-  padding: 6px 10px;
-  max-width: 280px;
-  list-style: none;
-  font: bold 13px sans-serif;
+/* Tempo total da última partida, na tela de início (versão 1.0.45) */
+#tempoDaUltimaPartida {
+  width: fit-content;
+  margin: 30px auto 0;
+  padding: 6px 14px;
+  font: bold 15px sans-serif;
   color: #fff4d6;
   background: rgba(20, 10, 4, 0.6);
   border-radius: 8px;
-  text-align: left;
 }
-.listaDeTempos[hidden] { display: none; }
-.listaDeTempos li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 1px 0;
-}
-.listaDeTempos li span:last-child { color: #ffd23a; }
-#telaDoFim .listaDeTempos { max-height: 13vh; overflow-y: auto; } /* baixa: dá para ver a cena atrás */
+#tempoDaUltimaPartida[hidden] { display: none; }
 
 /* Números do dano (versão 1.0.29): sobem de onde o golpe acertou e somem (numerosDeDano.js) */
 #numerosDeDano {

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { achatarLugares, criarMontador, BRANCO, PRETO, ROSADO } from './montadorFofo.js';
-import { criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
+import { criarJunta, definirExpressao, montarPersonagem, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarSemMaisLados } from './geometriaFacetada.js';
 
 // ---------- Um por um ----------
@@ -171,7 +171,39 @@ function montarPapagaio(m, corpo) {
   return { cabeca, asas };
 }
 
-const MONTAGENS = { tartaruga: montarTartaruga, pelicano: montarPelicano, eremita: montarEremita, lontra: montarLontra, papagaio: montarPapagaio };
+// Vovô Macaco (versão 1.0.45): o corpo do macaquinho, grisalho e curvado, com sobrancelhas, bigode
+// e barba brancos e uma bengala. As juntas da animação são as de todo morador (só o braço
+// esquerdo é "asa": o direito fica na bengala).
+function montarVovo(m, corpo, opcoes) {
+  const BRANCO_DA_BARBA = 0xf7f4ea;
+  const figura = criarJunta(0, 0, 0);
+  figura.scale.setScalar(0.84);
+  corpo.add(figura);
+  const partes = montarPersonagem(figura, { ...opcoes, corDoPelo: 0x9c948f, corDaCara: 0xf3cfa6 });
+  definirExpressao(partes.rosto, 'normal');
+  const { cabeca, tronco, ombroDireito, ombroEsquerdo, cotoveloDireito, cotoveloEsquerdo } = partes;
+  tronco.rotation.x = 0.2;
+  cabeca.position.z += 0.06;
+  // Mão direita na bengala, esquerda nas costas
+  ombroDireito.rotation.x = -0.95;
+  cotoveloDireito.rotation.x = -0.35;
+  ombroEsquerdo.rotation.x = 0.55;
+  cotoveloEsquerdo.rotation.x = -0.5;
+  const enfeites = criarJunta(0, 0, 0);
+  for (const lado of [-1, 1]) {
+    m.ovo(enfeites, BRANCO_DA_BARBA, [lado * 0.15, 0.1, 0.315], [0.085, 0.04, 0.05], { contorno: 0.008, lados: 7, giro: [0, lado * 0.4, -lado * 0.3] });
+    m.ovo(enfeites, BRANCO_DA_BARBA, [lado * 0.062, -0.153, 0.385], [0.07, 0.03, 0.03], { contorno: 0.007, lados: 7, giro: [0, lado * 0.35, -lado * 0.35] });
+    m.ovo(enfeites, BRANCO_DA_BARBA, [lado * 0.2, -0.22, 0.21], [0.1, 0.12, 0.08], { contorno: CONTORNO_DOS_DETALHES, lados: 8 });
+  }
+  m.tubo(enfeites, BRANCO_DA_BARBA, [[0, -0.25, 0.27, 0.13], [0, -0.36, 0.31, 0.1], [0, -0.47, 0.35, 0.03]], { lados: 8 });
+  cabeca.add(enfeites);
+  achatarLugares(enfeites, []);
+  // Bengala: do chão até a mão, com o cabo em gancho
+  m.tubo(corpo, 0x8a5a34, [[-0.17, 0, 0.42, 0.026], [-0.17, 0.44, 0.4, 0.026], [-0.17, 0.53, 0.36, 0.028], [-0.17, 0.53, 0.28, 0.028], [-0.17, 0.47, 0.25, 0.026]], { lado: [1, 0, 0] });
+  return { cabeca, asas: [criarJunta(0, 0, 0), ombroEsquerdo], jaMontado: true };
+}
+
+const MONTAGENS = { vovo: montarVovo, tartaruga: montarTartaruga, pelicano: montarPelicano, eremita: montarEremita, lontra: montarLontra, papagaio: montarPapagaio };
 export const ALTURA_DO_POLEIRO = 0.75; // metros: em casa, o papagaio fica em cima dele
 
 export function criarModeloDoMorador(id, opcoes = {}) {
@@ -182,7 +214,8 @@ function montarModelo(id, opcoes) {
   const corpo = criarJunta(0, 0, 0);
   modelo.add(corpo);
   const montador = criarMontador('morador-' + id, opcoes);
-  const { cabeca, asas = [] } = MONTAGENS[id](montador, corpo);
+  const { cabeca, asas = [], jaMontado } = MONTAGENS[id](montador, corpo, opcoes);
+  if (jaMontado) return { modelo, partes: { corpo, cabeca, asas } }; // o corpo do macaquinho já vem com as peças juntas
   corpo.add(cabeca);
   // As peças de cada junta viram uma só por cor (os "lugares" dos ovos são achatados antes)
   for (const junta of [corpo, cabeca, ...asas]) achatarLugares(junta, [cabeca, ...asas]);

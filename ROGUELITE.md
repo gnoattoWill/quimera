@@ -26,7 +26,7 @@ Cada ilha: **uma onda curta → chefe → recompensa → travessia**.
 | Kraken | 2 min |
 | Encontro e volta | 30 s |
 
-O jogo guarda o tempo de cada trecho para ajustar com números reais.
+O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 
 ## 3. Ilhas e chefes
 | Ilha | O que muda no jogo | Chefe | Quando |
@@ -171,6 +171,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 | Morador | Preso com | Função |
 |---|---|---|
 | **Tartaruga** | ninguém | mora lá desde o começo e explica o mundo |
+| **Vovô Macaco** | ninguém | mora lá desde o começo; depois de uma derrota, anima o macaquinho (versão 1.0.45; GDD 9.0.44) |
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
 | **Papagaio pirata** | Kraken | dá dicas dos chefes |
 | **Caranguejo-eremita** | Peixe-leão | loja de conchas (R2) |

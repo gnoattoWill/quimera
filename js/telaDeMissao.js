@@ -41,7 +41,7 @@ import { criarTelaDeBilhetes } from './telaDeBilhetes.js';
 import { criarCenasDeChegada, lerDistanciaDaCena, temPiquenique, CENA_DO_FINAL } from './cenasDeChegada.js';
 import { CHEGADAS_ATE_O_FINAL, contarChegadas, lerCenaDaVez, receberBilhete, registrarChegada } from './historia.js';
 import { criarGaiola } from './gaiola.js';
-import { acharPrisioneiro, prepararMoradores, registrarSolto } from './moradores.js';
+import { acharMorador, acharPrisioneiro, montarAnimoDoVovo, prepararMoradores, registrarSolto } from './moradores.js';
 import { prepararCatalogo, registrarCaptura, registrarChefeVencido, registrarDerrotaParaOChefe } from './catalogo.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
@@ -96,9 +96,6 @@ import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
 import { soltarTirosDoMob } from './tirosDosMobs.js';
 import { criarFrutas, aplicarFruta, zerarFrutasDaPartida, FRUTAS } from './frutas.js';
-import {
-  criarRegistroDeTempo, zerarRegistro, comecarTrecho, pararRegistro, contarTempoDoTrecho, mostrarRegistro,
-} from './tempoDaPartida.js';
 import { criarTotem } from './totem.js';
 import { criarCoracoes } from './coracoes.js';
 import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
@@ -201,6 +198,7 @@ const DISTANCIA_DA_GAIOLA = 3.2; // metros na frente do macaquinho (versão 1.0.
 const MAXIMO_DA_GAIOLA_ATE_O_MEIO = 7.5; // metros
 const MAXIMO_DA_GAIOLA_NO_NAVIO = 3.4; // o convés pode ter quebrado em volta
 const ALCANCE_DO_TOQUE_NA_GAIOLA = 2.6; // metros até a borda dela
+const ESPERA_DO_VOVO = 1.1; // segundos depois do toque: a câmera já chegou
 const DISTANCIA_PARA_ABRIR_O_CATALOGO = 2; // metros do livro de casa
 const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
 const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois da fruta escolhida
@@ -368,10 +366,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   let jaAvisouDoTapaNoChefe = false; // a dica "USE UM BICHO!", uma vez por partida (versão 1.0.34)
   let chaoQuenteJaAvisou = false; // o aviso grande, uma vez por partida (versão 1.0.33)
   const barraDoChefe = criarBarraDoChefe();
-  // Tempo de cada trecho (versão 1.0.28, tempoDaPartida.js): fica até a próxima partida começar
-  const registroDeTempo = criarRegistroDeTempo();
-  const temposDoFim = document.getElementById('temposDoFim');
-  const temposDaUltimaPartida = document.getElementById('temposDaUltimaPartida');
+  // Tempo total da última partida, na tela de início até a próxima começar (versão 1.0.45)
+  const tempoDaUltimaPartida = document.getElementById('tempoDaUltimaPartida');
   let totalDaOnda = 0;
   let mortosNaOnda = 0;
   let hudEscondidoNoHub = null; // null: ainda não decidiu (versão 1.0.32)
@@ -405,6 +401,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
   });
   let gaiola = null; // criada com o mapa
+  // Perdeu: no começo da partida seguinte o Vovô Macaco vem animar (versão 1.0.45, pedido do dono)
+  const popupDoTutorial = document.getElementById('popupDoTutorial');
+  let tempoParaOVovo = -1; // segundos até ele falar (-1: não vai falar)
+  let chefeDaUltimaDerrota = null; // nome da ficha (null: perdeu para os bichos)
   let comecoDaLuta = 0; // segundosDaPartida quando o chefe foi solto
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
   const capturadosNaOnda = new Set(); // mobs da onda atual que estão (ou estavam) na mão do jogador
@@ -639,7 +639,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (tempoDesmaiado >= 0) return;
       registrarAcaoDoTutorial('chegarNaIlhaNova');
       if (novoMapa.estaNaIlhaFinal?.()) {
-        comecarTrecho(registroDeTempo, 'Ilha da macaquinha');
         comecarEncontro(); // a ilha da macaquinha (versão 1.0.26): sem ondas
         return;
       }
@@ -652,7 +651,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       indiceDaOnda = -1;
       etapaDaIlha = 'onda';
-      comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Onda');
       tempoAteAProximaOnda = TEMPO_ANTES_DA_PRIMEIRA_ONDA;
       mostrarAvisoGrande('ILHA ' + numeroDaIlha);
       mostrarObjetivo();
@@ -700,7 +698,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         ostraDaIlha, gaiola,
         abertura, encontro, comecarEncontro,
         lerIlha: () => ({ numeroDaIlha, indiceDaOnda, totalDaOnda, mortosNaOnda, fase: mapa.lerFase(), etapaDaIlha }),
-        chefes: mapa.chefes, chaoQuente: mapa.chaoQuente, frutas: mapa.frutas, registroDeTempo,
+        chefes: mapa.chefes, chaoQuente: mapa.chaoQuente, frutas: mapa.frutas, lerTempoDaPartida: () => segundosDaPartida,
       };
     }
   }
@@ -915,7 +913,16 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.correio.atualizar(segundos);
     mapa.virarMacaquinhaEmCasa(posicaoX, posicaoZ, segundos);
   }
+  // Espera a câmera chegar e o tutorial fechar
+  function atualizarAnimoDoVovo(segundos) {
+    if (tempoParaOVovo < 0 || !popupDoTutorial.hidden) return;
+    tempoParaOVovo -= segundos;
+    if (tempoParaOVovo > 0) return;
+    tempoParaOVovo = -1;
+    if (mapa.estaNoHub()) telaDeConversa.abrirCom(acharMorador('vovo'), montarAnimoDoVovo(chefeDaUltimaDerrota));
+  }
   function atualizarOstraDeCasa(segundos) {
+    atualizarAnimoDoVovo(segundos);
     const centro = mapa.estaNoHub() ? mapa.lerCentroDaIlha() : null;
     const posicao = jogador.modelo.position;
     // Um botão só: o do que está mais perto (versão 1.0.41)
@@ -1028,7 +1035,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     etapaDaIlha = 'chefe';
     mapa.projeteis?.limpar(true); // os tiros que sobraram estouram (versão 1.0.42)
     tempoParaOChefe = ESPERA_PARA_O_CHEFE;
-    comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Chefe');
     mostrarAvisoGrande('ONDA VENCIDA!');
     mostrarObjetivo();
   }
@@ -1040,7 +1046,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mobsDaOnda.clear();
     etapaDaIlha = 'chefe';
     tempoParaOChefe = ESPERA_PARA_O_KRAKEN;
-    comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Kraken');
     mostrarAvisoGrande('ILHA ' + numeroDaIlha);
     mostrarObjetivo();
   }
@@ -1170,11 +1175,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // está acabando): a ilha final sobe direto
       if (numeroDaIlha + 1 >= ILHA_FINAL) {
         etapaDaIlha = 'travessia';
-        comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Travessia');
         tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR + esperaDaOstra;
       } else {
         etapaDaIlha = 'frutas';
-        comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Fruta e travessia');
         tempoParaAsFrutas = ESPERA_PARA_AS_FRUTAS + esperaDaOstra;
       }
       mostrarObjetivo();
@@ -1751,6 +1754,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tocarDesmaio();
     const chefeDaDerrota = mapa.chefe?.estaLutando ? mapa.chefe.ficha.nome : null;
     if (chefeDaDerrota) registrarDerrotaParaOChefe(chefeDaDerrota);
+    chefeDaUltimaDerrota = chefeDaDerrota;
     receberBilhete({ quando: 'derrota', chefe: chefeDaDerrota }); // versão 1.0.43
     gaiola.esconder(); // volta na próxima vitória
     soltarEscalada(escalada, jogador);
@@ -1759,7 +1763,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     botaoProximaOnda.hidden = true;
     tempoParaOChefe = -1;
     tempoParaAsFrutas = -1;
-    pararRegistro(registroDeTempo);
     combate.golpe = null;
     combate.temToqueGuardado = false;
     comecarVooParaOMar();
@@ -2123,8 +2126,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       : encontro.cena + ' de ' + CHEGADAS_ATE_O_FINAL;
     tempoDoFim.textContent = escreverTempo(segundosDaPartida);
     perolasDoFim.textContent = String(contarPerolasGanhas());
-    pararRegistro(registroDeTempo);
-    mostrarRegistro(registroDeTempo, temposDoFim); // o tempo de cada trecho (versão 1.0.28)
     telaDoFim.hidden = false;
   }
   // Um toque pula o beijo e a cena, ou os créditos
@@ -2202,10 +2203,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // versão 1.0.23 ele está no hub: anda pela passagem até a ilha 1, onde começa a 1ª onda.
   function comecarFase() {
     estaNaTelaDeInicio = false;
-    // Tempo de cada trecho (versão 1.0.28): a partida começa no hub, atravessando para a ilha 1
-    zerarRegistro(registroDeTempo);
-    comecarTrecho(registroDeTempo, 'Casa → Ilha 1');
-    temposDaUltimaPartida.hidden = true;
+    tempoDaUltimaPartida.hidden = true;
     zerarFrutasDaPartida(); // as frutas valem até o fim da partida
     pararDeDancar(jogador);
     telaDeBloqueio.hidden = true;
@@ -2262,6 +2260,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mostrarObjetivo();
       esconderPopupDeAcao();
       mostrarTelaDeInicio();
+      tempoParaOVovo = parametros.desmaiou ? ESPERA_DO_VOVO : -1;
       // Desmaiou ou voltou do fim (versão 1.0.26): com a tela preta, a câmera pula direto
       if (parametros.desmaiou || parametros.pularCamera) pularCameraParaOEnquadramento();
       // Só quando o jogo abre (versão 1.0.27): a cutscene da macaquinha e das ilhas
@@ -2274,9 +2273,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
     sair() {
       if (estaAtiva && !estaNaTelaDeInicio) {
-        // O tempo de cada trecho fica na tela de início até a próxima partida (versão 1.0.28)
-        pararRegistro(registroDeTempo);
-        mostrarRegistro(registroDeTempo, temposDaUltimaPartida);
+        tempoDaUltimaPartida.textContent = 'Última partida: ' + escreverTempo(segundosDaPartida);
+        tempoDaUltimaPartida.hidden = false;
       }
       mapa?.chefes?.forEach(esconderChefe);
       mapa?.chaoQuente?.apagar();
@@ -2340,7 +2338,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (tempoDesmaiado < 0) {
         segundosDaPartida += segundosDoQuadro;
-        contarTempoDoTrecho(registroDeTempo, segundosDoQuadro); // as cenas curtas contam também
       }
       // Comemoração da captura (versão 1.0.10, decisão do dono: o jogo congela): só o macaquinho,
       // o bicho capturado e a câmera se mexem
