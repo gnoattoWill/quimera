@@ -52,7 +52,7 @@ const BILHETES = [
   { id: 'sempre5', quando: 'sempre', texto: 'O pôr do sol daqui é cor-de-rosa. Fica mais bonito com alguém do lado. Só avisando.' },
   { id: 'sempre6', quando: 'sempre', texto: 'Você ainda bate no peito quando está sozinho? Às vezes acho que escuto daqui.' },
   { id: 'sempre7', quando: 'sempre', texto: 'Perdi meu laço. Procurei a ilha inteira. Estava na minha cabeça.' },
-  { id: 'sempre8', quando: 'sempre', texto: 'Um peixe-espada passou e fez cara feia. Fiz uma cara mais feia ainda. Ganhei.' },
+  { id: 'sempre8', quando: 'sempre', texto: 'Um peixe passou se debatendo e fez cara feia. Fiz uma cara mais feia ainda. Ganhei.' },
   { id: 'sempre9', quando: 'sempre', texto: 'Treinei meu tapa num coqueiro. Caiu um coco na minha cabeça. Empate.' },
   { id: 'sempre10', quando: 'sempre', texto: 'Não precisa correr. Eu espero. Mas, se quiser correr, eu não reclamo.' },
   { id: 'sempre11', quando: 'sempre', texto: 'Dei nome às nuvens. A maior se chama Beterraba. Diga oi para ela por mim.' },

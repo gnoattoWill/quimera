@@ -147,13 +147,14 @@ const estrelaDeCincoPontas = (raio) => Array.from({ length: 10 }, (_, i) => {
   const tamanho = i % 2 ? raio * 0.5 : raio;
   return [Math.sin((i / 10) * Math.PI * 2) * tamanho, Math.cos((i / 10) * Math.PI * 2) * tamanho];
 });
-// Peixe-espada: corte de água, uma lâmina larga e chata
-TIPOS.corte = {
-  ehDeMob: true, cor: 0x1a5cff, brilho: 0x06207a, corDaMancha: 0x0a2a80,
+// Peixe (versão 1.0.61): escama, larga e chata, que voa girando
+TIPOS.escama = {
+  ehDeMob: true, cor: 0x1a5cff, brilho: 0x06207a, corDaMancha: 0x0a2a80, rola: 4,
   criar: () => criarDeitada([
-    { y: -0.12, pontos: anelRedondo(6, 0.4, 0.04), luz: 0.8 },
-    { y: 0.06, pontos: anelRedondo(6, 0.28, 0.08), luz: 1.1 },
-    { y: 0.26, pontos: anelRedondo(6, 0.05, 0.03), luz: 1.5 },
+    { y: -0.24, pontos: anelRedondo(6, 0.13, 0.05), luz: 0.7 },
+    { y: -0.08, pontos: anelRedondo(6, 0.27, 0.09), luz: 0.9 },
+    { y: 0.1, pontos: anelRedondo(6, 0.26, 0.09), luz: 1.15 },
+    { y: 0.28, pontos: anelRedondo(6, 0.06, 0.04), luz: 1.6 },
   ]),
 };
 // Sapo: bolota de lodo

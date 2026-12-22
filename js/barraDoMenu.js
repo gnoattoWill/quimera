@@ -7,7 +7,6 @@
 // versão 1.0.3; era Voltar ao HUB) abre a pergunta "Desistir e voltar ao início?".
 // A alça e os botões seguram o toque: tocar neles não vira golpe nem joystick.
 import { QUALIDADES_GRAFICAS, obterQualidadeGrafica, definirQualidadeGrafica } from './configuracoes.js';
-import { TUTORIAIS, mostrarTutorial } from './tutoriais.js';
 
 const TEMPO_ATE_APAGAR = 3000; // ms parada até a alça ficar apagada
 const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fechar sozinha
@@ -108,16 +107,6 @@ export function criarBarraDoMenu({ aoPedirVoltar }) {
     });
     document.getElementById('botoesDeQualidade').replaceChildren(...botoes);
   }
-
-  // Tutoriais (versão 0.20.35, decisão do dono): um botão por tutorial; tocar abre o pop-up
-  // dele (com OK), por cima da barra. O jogo já está parado pelo tópico aberto.
-  document.getElementById('botoesDosTutoriais').replaceChildren(...TUTORIAIS.map((tutorial) => {
-    const botao = document.createElement('button');
-    botao.type = 'button';
-    botao.textContent = tutorial.titulo;
-    botao.addEventListener('click', () => mostrarTutorial(tutorial.id));
-    return botao;
-  }));
 
   return {
     // Começo da missão: a alça aparece (e depois apaga)

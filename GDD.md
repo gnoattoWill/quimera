@@ -326,41 +326,9 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de **15 px** (ver 5.0).
 - Quando o segundo dedo encosta, o gesto do primeiro é cancelado. O dedo que sobrar só volta a funcionar depois que todos saírem da tela.
 
-### 5.4 Tutorial
-- **Versão 1.0.18 (pedido do dono: "refaça os tutoriais e faça com que o jogador precise fazer o exemplo apenas uma vez"; 9.0.17):** os tutoriais da partida foram refeitos para as mecânicas de agora e **cada passo pede só 1 vez**. Os ids são novos, então quem já tinha visto os antigos vê estes (quem marcou "pular" continua pulando). Ordem: **Começar a fase** (2 avisos de 4 s) → **Andar e pular** ("Arraste o dedo para andar" → "Deslize rápido para cima para pular") → **Capturar e atacar** ("Dê tapas num bicho até ele ficar tonto e pegue ele" → "Toque na tela para atacar com o bicho") → **Derrotar** ("Derrote um inimigo" → "Com um bicho na mão, segure o dedo e solte para jogar no mar") → **Pedras e coqueiros** ("Ande contra uma pedra ou um coqueiro para escalar" → "Bata 3 vezes numa pedra ou num coqueiro para quebrar"). **Ilha nova** continua igual. Saíram **Andar** (3 vezes), **Capturar e atacar** antigo, **Esquivar** (3 vezes) e **Inimigo derrotado**. O resto desta seção (e a tabela) ficou como histórico.
-- **Versão 1.0.3:** o tutorial **O acampamento** saiu com o HUB. **Começar uma missão** virou **Começar a fase** ("Seu objetivo fica à esquerda, embaixo da vida" → "Vença as ondas e o chefe") e **Terminar uma missão** virou **Vencer a fase** ("Fase vencida! Toque em Voltar ao início"). Nenhum tutorial aparece na tela de início: eles começam depois do toque.
-- **Tutoriais** em `js/tutoriais.js` (de volta na versão 0.20.6; na 0.19.7 tinham saído).
-  - **Só para saves novos**: os saves antigos já começam pulando (save versão 13).
-  - **Todos são a pílula de ação** (versão 0.20.36, decisão do dono: todos consistentes; o pop-up com OK só ficou para rever em Configurações). A pílula fica no alto, **não para o jogo** e não tem OK: só a frase do que fazer e as bolinhas da contagem (●●○), desde a 0.20.32.
-  - Cada tutorial tem **passos**. Cada passo some depois de feito o número de vezes dele (mostra "Feito!" um instante) e o próximo aparece. Ações que se repetem (andar, agarrar, golpear, pular, atacar no ar, trocar de lugar) pedem **3 vezes**; as de achar ou escolher algo (coletar, bater num corpo, tocar num NPC, escolher no menu) pedem **1 vez** (decisão do dono: comer ou forjar 3 vezes gastaria itens demais).
-  - **Ordem fixa** (versão 0.20.36, decisão do dono; antes cada um esperava a situação acontecer): um aparece **logo depois** que o anterior some, sem esperar parede, inimigo ou corpo por perto. A frase diz o que procurar.
-    1. **No HUB, ao chegar**: navegar e partir numa missão.
-    2. **Na missão**: **começar uma missão** (versão 0.20.51) → andar → escalar → combate (golpear, pular, atacar no ar) → corpos (loot). O tutorial **Coletar** saiu na versão 0.20.65 (sem pontos de coleta), junto com **Missões mais difíceis** e **Explorar**.
-    3. **Objetivo cumprido** (versão 0.20.51): o tutorial que estava aberto some (volta na próxima missão) e aparece **terminar uma missão**. Conta como visto ao tocar em Voltar ao HUB ou quando a contagem acaba.
-    4. **Depois de voltar** (quando o do acampamento já terminou), nesta ordem, cada um só quando pode: **missões mais difíceis** (quando a ★★ é liberada; versão 0.20.51) → Baú → **Explorar** (depois da primeira missão cumprida; versão 0.20.51) → Cozinheiro → Ferreiro. Os de NPC só aparecem quando o NPC já apareceu (o Ferreiro pode vir antes do Cozinheiro).
-  - **Passos só de aviso** (versão 0.20.51): sem bolinhas, somem sozinhos depois de alguns segundos (os do começo da missão, 4 s cada).
-  - Os tutoriais novos da 0.20.51 seguem a regra de todos: **só em saves novos** (decisão do dono). No HUB, um tutorial novo só começa com o personagem parado; o que já começou continua dentro do menu do NPC.
-  - Só conta como visto quando o último passo termina: se a missão acabar antes, ele recomeça na próxima.
-  - O botão **Pular** da pílula pula **só o tutorial aberto** (versão 0.20.40, decisão do dono; antes desligava todos): ele fica como visto e o próximo da ordem aparece.
-  - **Rever os tutoriais**: na barrinha do menu, **Configurações → Tutoriais**, um botão por tutorial, na ordem acima; tocar abre a explicação completa com **OK** (o jogo fica parado). Desde a versão 0.20.35; antes era o botão **Ver tutoriais** da escolha do tanque.
-
-| Tutorial | Passos da pílula |
-|---|---|
-| O acampamento | "Arraste para trocar de lugar" (3) → "No Poleiro, toque no Quadro de missões" (1) → "Escolha uma missão para partir" (1) |
-| Começar uma missão (0.20.51) | "Seu objetivo fica à esquerda, embaixo da vida" (4 s) → "Cumpra o objetivo para terminar a missão" (4 s) |
-| Andar | "Arraste o dedo para andar" (3) |
-| Escalar | "Ache uma parede alta e ande contra ela" (3, agarrar) |
-| Atacar | "Toque para golpear" (3) |
-| Pular e mergulhar | "Deslize para cima para pular" (3) |
-| Ataques no ar | "Pule e, no ar, toque ou deslize para baixo" (3); depois "No chão: toque e logo deslize para cima" (2, o lançador; gesto da versão 0.20.53) |
-| Coletar | "Bata numa planta, cogumelo ou monte de sucata" (1); a explicação completa dá exemplos de cada ponto de coleta do Cerrado e da Caatinga (versão 0.20.37) |
-| Inimigo derrotado | "Derrote um inimigo" (1; versão 0.20.63, antes "Derrote um inimigo e bata no corpo") |
-| Terminar uma missão (0.20.51) | "Missão cumprida! Pegue o que quiser e toque em Voltar ao HUB" (1) |
-| Missões mais difíceis (0.20.51) | "Missões novas! No Poleiro, toque no Quadro de missões" → "Toque em Missões" → "Toque na pasta nova, com mais estrelas" (1 cada) |
-| Explorar (0.20.51) | "Novo: Exploração! No Poleiro, toque no Quadro de missões" → "Toque em Exploração: mapa livre, sem objetivo" (1 cada) |
-| Trocar de arma (Baú) | "Na Tenda, toque no Baú de armas" → "Toque em Escolher arma" → "Toque numa arma para usar" (1 cada; versão 0.20.43) |
-| Cozinheiro | "Toque no Cozinheiro" → "Toque em Montar espeto" → "Toque num ingrediente para pôr no espeto" → "Toque em Comer" (1 cada) |
-| Ferreiro | "Toque no Ferreiro" → "Toque em Armas novas ou Melhorias" → "Escolha a arma e toque em Forjar ou Melhorar" (1 cada) |
+### 5.4 Tutorial — SAIU na versão 1.0.61 (pedido do dono)
+- Não há mais tutoriais: nem a pílula de ação no alto, nem o pop-up com OK, nem a lista em Configurações. Saves antigos continuam abrindo (o campo `tutoriais` deles é ignorado).
+- Continuam só os avisos curtos da luta ("HORA DE BATER!", "ESPERE ELE CANSAR!", "USE UM BICHO!").
 
 ## 6. HUD
 - **Versão 1.0.8 (decisão do dono: estilo "Praia de madeira"):** a interface da partida combina com a ilha. A **pontuação** fica numa **placa de madeira clara pendurada por duas cordas** no alto (balança de leve), com o **multiplicador** numa etiqueta amarela redonda e torta; o objetivo ("Ilha 1 · Onda 1/3") é uma **tabuinha torta** logo abaixo, à esquerda; a contagem do intervalo fica numa tábua; o botão **Próxima onda** é uma tábua verde-coqueiro; a **barrinha do menu** é de tábuas com a alça de corda; a dica de ação, a caixa de desistir e o tutorial viram placas de madeira. Todas as letras grandes são **brancas e gordas com contorno marrom**. O recorde da tela de início fica numa tabuinha.
@@ -542,6 +510,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.61 Peixe, só ele no mapa, câmera bem perto e sem tutoriais (versão 1.0.61, pedido do dono)
+- Pedido do dono: "Remova tutoriais, aproxime bem mais a câmera quando o chefe estiver vulnerável, diminua um pouco os olhos esbugalhando quando o chefe apanha, troque o peixe-espada por um peixe normal que fica se debatendo e faça o peixe normal grotesco como os chefes / Faça apenas o peixe entrar no mapa por enquanto".
+- **Peixe** (`js/peixe.js`) no lugar do peixe-espada: um peixe comum fora d'água, deitado de lado, que se dobra e pula sem parar, trocando de lado. Aviso: **se dobra todo, tremendo, de boca aberta**. Ataque: **se debate** varrendo a frente, 2 vezes, espirrando **escamas** (eram cortes de água). Na mão: o macaquinho bate com ele, seguro pelo rabo. As capturas do peixe-espada no catálogo passam para ele.
+- **Só o peixe entra no mapa, por enquanto:** nas ondas, nas lutas dos chefes, na cuspida do Kraken e no bicho do vendedor. O código dos outros continua; para um voltar, pôr o nome dele em `TIPOS_NO_MAPA` (`js/arcade.js`). No catálogo eles aparecem como "Fora das ilhas por enquanto"; os marcos que pedem vários tipos esperam a volta deles.
+- **Câmera no chefe tonto:** começa a chegar a **9 m** (eram 5,5), fica cheia a 2,5 m (era 1,4) e para bem mais perto. Com o jogador do outro lado do chefe, ela sobe e olha de cima (`js/camera.js`).
+- **Olhos esbugalhados:** crescem **0,42** (eram 0,72) e saltam menos para fora.
+- **Tutoriais** saíram (5.4).
+
 ### 9.0.60 Tonto só depois de um golpe físico (versão 1.0.60, pedido do dono; vale mais que 9.0.57 e 9.0.58 onde discordar)
 - **Só um golpe com o corpo deixa o chefe tonto.** A conta continua (2 golpes na fase 1; 2 ou 3 nas outras), mas o último dela é sempre um golpe físico. Depois de um ataque só de tiros ele nunca fica tonto.
 - Passando de **6,5 s** atacando (eram 9), o próximo golpe já é o físico.
@@ -809,7 +785,7 @@ Vale para os 6 chefes das ilhas. O **Kraken** entrou na 1.0.58 (9.0.58).
 
 | Bicho | Quando | Desenho |
 |---|---|---|
-| Peixe-espada | cada varrida | leque de cortes de água (azul) |
+| Peixe (versão 1.0.61) | cada vez que se debate | leque de escamas (azul) |
 | Sapo | o último dos 3 pousos | roda grande de lodo (verde-escuro) |
 | Caranguejo | cada beliscão | pares de conchas que vão abrindo (vermelho) |
 | Polvo | enquanto gira | espiral de tinta de 2 braços (roxo-azulado) |

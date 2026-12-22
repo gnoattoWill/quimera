@@ -243,8 +243,10 @@ const AFASTAMENTO_MAXIMO_DA_MIRA = 2.2;
 // Chefe tonto (versão 1.0.58, pedido do dono: "dê um zoom enquanto o personagem se aproxima do chefe
 // pra mostrar ele apanhando"): a câmera desce e chega perto conforme a distância entre os dois, e
 // gira um pouco para o macaquinho não tapar a cara do chefe.
-const ZOOM_COMECA = 5.5; // metros entre o jogador e o corpo do chefe
-const ZOOM_CHEIO = 1.4;
+const ZOOM_COMECA = 9; // metros entre o jogador e o corpo do chefe (5,5 até a versão 1.0.60)
+const ZOOM_CHEIO = 2.5; // (era 1,4)
+// Bem mais perto desde a versão 1.0.61 (pedido do dono): eram 4,4 + 1,6 por metro de raio + 0,8
+const PERTO_DO_CHEFE = { base: 2.5, porRaio: 1.1, porSeparacao: 0.95 };
 const RAPIDEZ_DO_ZOOM_NO_CHEFE = 4; // por segundo
 const GIRO_NO_CHEFE = 0.55; // radianos: pouco, para o dedo continuar indo para o lado certo
 let zoomNoChefe = 0; // 0 = câmera normal, 1 = perto
@@ -256,10 +258,13 @@ function aproximarDoChefe(posicaoDoJogador, alvoX, alvoZ, raio) {
   // Para o lado que separa os dois na tela; quase em linha, fica no lado em que já estava
   if (Math.abs(deX) > separacao * 0.25) ladoDoGiro = -Math.sign(deX);
   const giro = (GIRO_NO_CHEFE * ladoDoGiro * deZ) / separacao;
-  const distancia = 4.4 + raio * 1.6 + separacao * 0.8;
-  const meioX = alvoX + deX * 0.4;
-  const meioZ = alvoZ + deZ * 0.4;
-  posicaoPerto.set(meioX + Math.sin(giro) * distancia * 0.86, posicaoDoJogador.y + 0.9 + distancia * 0.5, meioZ + Math.cos(giro) * distancia * 0.86);
+  const distancia = PERTO_DO_CHEFE.base + raio * PERTO_DO_CHEFE.porRaio + separacao * PERTO_DO_CHEFE.porSeparacao;
+  const meioX = alvoX + deX * 0.5;
+  const meioZ = alvoZ + deZ * 0.5;
+  // O macaquinho do outro lado: a câmera sobe, para o corpo do chefe não tampar ele
+  const atrasDoChefe = THREE.MathUtils.smoothstep(-deZ / separacao, -0.5, 0.5);
+  const paraTras = distancia * (0.84 - atrasDoChefe * 0.3);
+  posicaoPerto.set(meioX + Math.sin(giro) * paraTras, posicaoDoJogador.y + 0.9 + distancia * (0.54 + atrasDoChefe * 0.42), meioZ + Math.cos(giro) * paraTras);
   alvoPerto.set(meioX, posicaoDoJogador.y + 0.5 + raio * 0.35, meioZ);
   posicaoDesejada.lerp(posicaoPerto, zoomNoChefe);
   alvoDesejado.lerp(alvoPerto, zoomNoChefe);

@@ -9,12 +9,11 @@ import { comecarTransicaoDeCamera } from './camera.js';
 import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
 import { criarTelaDeMissao } from './telaDeMissao.js';
 import { carregarModelosEmArquivo } from './modelosEmArquivo.js';
-import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 1.0.N: soma 1 a cada pull request juntado à main (ver CLAUDE.md, "Versão do jogo").
-const VERSAO_DO_JOGO = 'versão 1.0.60';
+const VERSAO_DO_JOGO = 'versão 1.0.61';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -73,10 +72,9 @@ window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, tel
 // ---------- Entrada ----------
 // Cada gesto vai para a tela atual, se ela usar esse gesto
 iniciarAvisoDeGesto();
-iniciarTutoriais();
 iniciarEntrada(canvas, {
   aoTocar: (x, y) => telaAtual.aoTocar?.(x, y),
-  aoSegurar: (x, y) => Boolean(!haTutorialAberto() && telaAtual.aoSegurar?.(x, y)), // versão 1.0.12
+  aoSegurar: (x, y) => Boolean(telaAtual.aoSegurar?.(x, y)), // versão 1.0.12
   aoSoltarSegurado: () => telaAtual.aoSoltarSegurado?.(), // versão 1.0.13
   aoCancelarSegurado: () => telaAtual.aoCancelarSegurado?.(),
   aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) =>
@@ -128,8 +126,7 @@ function executarQuadro(momentoAtual) {
   );
   momentoDoQuadroAnterior = momentoAtual;
 
-  // Tutorial aberto: o jogo fica parado (só desenha) até o OK
-  if (!haTutorialAberto()) telaAtual.atualizar(segundosDesdeUltimoQuadro);
+  telaAtual.atualizar(segundosDesdeUltimoQuadro);
   renderizador.render(telaAtual.cena, telaAtual.camera);
   atualizarContadorDeFps(momentoAtual, milissegundosDoQuadro);
 
@@ -142,7 +139,7 @@ const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
 if (modeloParaVisualizar === 'combos') {
   trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
-} else if (['personagem', 'peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo', 'tamboril', 'crocodilo', 'kraken', 'tartaruga', 'pelicano', 'eremita', 'lontra', 'papagaio'].includes(modeloParaVisualizar)) {
+} else if (['personagem', 'peixe', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo', 'tamboril', 'crocodilo', 'kraken', 'tartaruga', 'pelicano', 'eremita', 'lontra', 'papagaio'].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDeMissao);

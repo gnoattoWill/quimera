@@ -9,7 +9,7 @@ import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
 export const BICHOS_DO_CATALOGO = [
-  { id: 'peixeEspada', nome: 'Peixe-espada', contra: 'Varre a espada de um lado para o outro, 2 vezes seguidas, e solta cortes de água.', naMao: 'Vira a sua espada: cada toque é um golpe.' },
+  { id: 'peixe', nome: 'Peixe', contra: 'Vive se debatendo. Quando se dobra todo, vai se jogar de um lado para o outro, 2 vezes, espirrando escamas.', naMao: 'Você bate com ele, segurando pelo rabo.' },
   { id: 'sapoSaltador', nome: 'Sapo saltador', contra: 'Agacha e dá 3 saltos em cima de você. O último espirra uma roda de lodo.', naMao: 'Montaria: salta no inimigo e bate em quem estiver em volta.' },
   { id: 'caranguejo', nome: 'Caranguejo', contra: 'Corre de lado, abre as pinças e belisca 3 vezes, soltando conchas para os lados.', naMao: 'Montaria: dispara de lado e atropela.' },
   { id: 'polvo', nome: 'Polvo', contra: 'Levanta os tentáculos e gira, soltando tinta em espiral.', naMao: 'Montaria: gira e acerta todos em volta.' },
@@ -66,6 +66,12 @@ function lerCatalogo() {
   const save = obterSaveAtual();
   if (!save) return null;
   save.catalogo ??= { conhecidos: BICHOS_DO_CATALOGO.map((bicho) => bicho.id).filter(jaFoiApresentado), capturas: {}, chefes: {} };
+  // Versão 1.0.61: o peixe entrou no lugar do peixe-espada e herda as capturas dele
+  const { capturas, conhecidos } = save.catalogo;
+  if (capturas.peixeEspada) capturas.peixe = (capturas.peixe ?? 0) + capturas.peixeEspada;
+  delete capturas.peixeEspada;
+  const lugarDoAntigo = conhecidos.indexOf('peixeEspada');
+  if (lugarDoAntigo >= 0) conhecidos[lugarDoAntigo] = 'peixe';
   return save.catalogo;
 }
 // Chama antes de qualquer apresentação nova, para não contar como conhecido o que veio depois

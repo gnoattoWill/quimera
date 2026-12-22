@@ -87,9 +87,6 @@
           <div class="subtituloDoPainel">Qualidade gráfica</div>
           <div id="botoesDeQualidade"></div>
           <div class="dicaDoPainel">Baixa deixa o jogo mais leve em celulares fracos.</div>
-          <!-- Rever os tutoriais (versão 0.20.35; antes ficava na escolha do tanque) -->
-          <div class="subtituloDoPainel">Tutoriais</div>
-          <div id="botoesDosTutoriais"></div>
         </div>
       </div>
       <div id="opcoesDaBarraDoMenu">
@@ -106,15 +103,6 @@
     <div id="falaDoPapagaio" hidden><b>Papagaio pirata</b><span></span></div>
     <button type="button" id="botaoProximaOnda" hidden>Próxima onda ▶</button>
   </div>
-  <!-- Tutorial de ação (versão 0.20.31): pop-up que não para o jogo e some depois de fazer a
-       ação 3 vezes (tutoriais.js). Fora do HUD desde a 0.20.35 -->
-  <div id="popupDeAcao" hidden>
-    <!-- No canto de cima, longe de onde se toca para atacar -->
-    <button type="button" id="botaoPularPopupDeAcao" hidden>Pular</button>
-    <div id="acaoDoPopupDeAcao"></div>
-    <div id="contagemDoPopupDeAcao"></div>
-  </div>
-
 
   <!-- Aviso de teste: mostra o nome do gesto reconhecido -->
   <div id="avisoDeGesto"></div>
@@ -282,17 +270,6 @@
       <p class="linhaDoFim">Tempo total: <span id="tempoDoFim">0:00</span></p>
       <p class="linhaDoFim">Pérolas: <span id="perolasDoFim">0</span></p>
       <button id="botaoVoltarParaCasa" class="botaoPrincipal" type="button">Voltar para casa</button>
-    </div>
-  </div>
-
-  <!-- Tutoriais (GDD 5.4): pop-up que para o jogo até o OK -->
-  <div id="popupDoTutorial" hidden>
-    <div class="caixaDoTutorial">
-      <div id="tituloDoTutorial"></div>
-      <ul id="linhasDoTutorial"></ul>
-      <label id="linhaDePularTutoriais"><input type="checkbox" id="caixaDePularTutoriais"> Pular os próximos tutoriais</label>
-      <div id="avisoDeReverTutoriais"></div>
-      <button id="botaoOkDoTutorial" type="button" class="botaoPrincipal">OK</button>
     </div>
   </div>
 

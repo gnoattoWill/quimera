@@ -151,7 +151,7 @@ html, body {
   background: #a04a14;
 }
 
-/* Botão principal (laranja), usado no tutorial */
+/* Botão principal (laranja) */
 .botaoPrincipal {
   min-height: 52px;
   min-width: 130px;
@@ -409,59 +409,6 @@ html, body {
   100% { opacity: 0.6; }
 }
 
-/* Tutorial: o combo que falta, faixa fixa no alto da tela (não some) */
-/* Tutorial de ação (versão 0.20.31; bem pequeno desde a 0.20.32): uma pílula no alto com a
-   frase da ação e as bolinhas; não para o jogo nem segura o toque */
-#popupDeAcao {
-  position: fixed; /* fora do HUD desde a 0.20.35 */
-  z-index: 20;
-  pointer-events: none; /* o toque passa para o jogo; só o botão Pular segura */
-  top: calc(env(safe-area-inset-top) + 150px);
-  left: 12px;
-  right: 12px;
-  width: fit-content; /* do tamanho do texto, no meio da tela */
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 6px 4px 14px;
-  border: 2px solid #140a04;
-  border-radius: 0;
-  color: #140a04;
-  background: rgba(255, 244, 214, 0.9);
-  font: bold 14px/1.2 sans-serif;
-  white-space: nowrap;
-}
-#popupDeAcao[hidden] { display: none; }
-#popupDeAcao.mostrando { animation: entrarPopupDeAcao 0.3s ease-out; }
-#popupDeAcao.feito { background: rgba(224, 122, 46, 0.95); }
-#acaoDoPopupDeAcao { white-space: normal; }
-#contagemDoPopupDeAcao { font-size: 16px; letter-spacing: 1px; color: #8e0d16; }
-#contagemDoPopupDeAcao.pulando { animation: pularContagemDoTutorial 0.3s ease-out; }
-#botaoPularPopupDeAcao {
-  pointer-events: auto; /* o resto do HUD deixa o toque passar; o botão não */
-  min-width: 48px;
-  min-height: 40px;
-  padding: 0 8px;
-  border: 0;
-  order: 3; /* fica à direita, depois das bolinhas */
-  border-left: 2px solid rgba(20, 10, 4, 0.3);
-  background: transparent;
-  color: #6a5448;
-  font: bold 12px sans-serif;
-}
-#botaoPularPopupDeAcao[hidden] { display: none; }
-
-@keyframes entrarPopupDeAcao {
-  0% { opacity: 0; transform: translateY(-8px) scale(0.95); }
-  100% { opacity: 1; transform: none; }
-}
-
-@keyframes pularContagemDoTutorial {
-  0% { transform: scale(1.35); }
-  100% { transform: none; }
-}
-
 #objetivoDaMissao.cumprida {
   background: #e07a2e;
 }
@@ -527,89 +474,6 @@ html, body {
 @keyframes piscarDica {
   from { opacity: 1; }
   to { opacity: 0.2; }
-}
-
-/* ---------- Tutoriais (GDD 5.4) ---------- */
-#popupDoTutorial {
-  position: fixed;
-  inset: 0;
-  z-index: 50; /* por cima de tudo */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.6); /* também bloqueia os toques no jogo por trás */
-  font-family: sans-serif;
-}
-
-.caixaDoTutorial {
-  width: 100%;
-  max-width: 340px;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 20px;
-  border-radius: 0;
-  background: #3a1f0f;
-  border: 3px solid #f0c070;
-  color: #fff;
-  text-align: center;
-}
-
-#tituloDoTutorial {
-  font: bold 22px sans-serif;
-  color: #f0c070;
-  margin-bottom: 10px;
-}
-
-#linhasDoTutorial {
-  margin: 0 0 12px;
-  padding-left: 20px;
-  text-align: left;
-  font-size: 16px;
-  line-height: 1.35;
-}
-
-#linhasDoTutorial li {
-  margin-bottom: 8px;
-}
-
-#linhaDePularTutoriais {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 48px;
-  font-size: 15px;
-}
-
-#caixaDePularTutoriais {
-  width: 26px;
-  height: 26px;
-  accent-color: #e07a2e;
-}
-
-#avisoDeReverTutoriais {
-  font-size: 13px;
-  opacity: 0.75;
-  margin-bottom: 12px;
-}
-
-/* Tutoriais em Configurações da barra do menu (versão 0.20.35): grade de 2 colunas */
-#botoesDosTutoriais {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-#botoesDosTutoriais button {
-  min-height: 48px;
-  padding: 4px 6px;
-  font: bold 14px sans-serif;
-  border-radius: 0;
-  border: 2px solid #f0c070;
-  color: #fff4d6;
-  background: rgba(52, 26, 10, 0.7);
 }
 
 /* Barrinha do menu da missão (versão 0.20.32; de ponta a ponta desde a 0.20.33, decisão do
@@ -821,8 +685,7 @@ html, body {
 #opcoesDaBarraDoMenu button.escolhida { background: rgba(255, 210, 58, 0.55); color: var(--corDoContornoDaMadeira); text-shadow: none; }
 #painelDaBarraDoMenu { border-bottom: 3px solid var(--corDoContornoDaMadeira); }
 .subtituloDoPainel { color: #ffe7a8; }
-#botoesDeQualidade button,
-#botoesDosTutoriais button {
+#botoesDeQualidade button {
   border: 3px solid var(--corDoContornoDaMadeira);
   border-radius: 8px;
   margin: 0 2px;
@@ -833,22 +696,8 @@ html, body {
 #botoesDeQualidade button:first-child { border-left-width: 3px; }
 #botoesDeQualidade button.escolhida { background: #ffd23a; color: var(--corDoContornoDaMadeira); }
 
-/* Dica de ação ("Arraste o dedo para andar"): plaquinha de madeira */
-#popupDeAcao {
-  border: 3px solid var(--corDoContornoDaMadeira);
-  border-radius: 10px;
-  background: var(--madeiraClara);
-  color: var(--corDoContornoDaMadeira);
-  font: 900 14px/1.2 'Trebuchet MS', sans-serif;
-  box-shadow: 0 3px 0 rgba(60, 28, 8, 0.35);
-}
-#popupDeAcao.feito { background: linear-gradient(180deg, #b9f07a, #7fd65a); }
-#contagemDoPopupDeAcao { color: #d8402a; }
-#botaoPularPopupDeAcao { color: var(--corDoContornoDaMadeira); border-left: 2px solid rgba(90, 46, 18, 0.35); }
-
-/* Caixas (desistir, tutoriais): painel de madeira com cantos arredondados */
-.caixaDeConfirmacao,
-.caixaDoTutorial {
+/* Caixas (desistir): painel de madeira com cantos arredondados */
+.caixaDeConfirmacao {
   background: var(--madeiraMedia);
   border: 4px solid var(--corDoContornoDaMadeira);
   border-radius: 14px;
@@ -857,7 +706,6 @@ html, body {
   text-shadow: 0 2px 0 var(--corDoContornoDaMadeira);
   font-weight: bold;
 }
-#tituloDoTutorial { color: #ffe7a8; }
 #confirmacaoDeVoltar button,
 .botaoPrincipal {
   border: 3px solid var(--corDoContornoDaMadeira);
@@ -906,9 +754,8 @@ html, body {
   font-weight: 900;
 }
 #apresentacaoDoMob[hidden] { display: none; }
-/* Os outros avisos do HUD e a pílula do tutorial somem durante a cena */
-body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob),
-body.emApresentacao #popupDeAcao { visibility: hidden; }
+/* Os outros avisos do HUD somem durante a cena */
+body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidden; }
 
 .vinhetaDaApresentacao {
   position: absolute;
@@ -1285,7 +1132,7 @@ body.noHub #barraDeVida { display: none; }
 #botaoArrumarCasa[hidden] { display: none; }
 #telaDoCatalogo,
 #telaDeMelhorias {
-  z-index: 30; /* em cima da pílula do tutorial */
+  z-index: 30; /* em cima dos avisos */
   position: fixed;
   inset: 0;
   display: flex;
@@ -1481,7 +1328,6 @@ body.noHub #barraDeVida { display: none; }
 #telaDeDecoracao .botaoPrincipal { flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 6px 4px; font-size: 17px; }
 #telaDeDecoracao .botaoPrincipal[hidden] { display: none; }
 body.naLoja #hudDoCombate,
-body.naLoja #popupDeAcao,
 body.naLoja #avisoDePerola { display: none; }
 #perolasDaLoja { flex: none; margin: 0; padding: 0 2px; font-size: 24px; font-weight: 900; color: #ffe7a8; }
 #abasDaDecoracao { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }

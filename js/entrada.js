@@ -105,7 +105,7 @@ export function iniciarEntrada(elementoDeToque, acoesDoJogo = {}) {
   elementoDeToque.addEventListener('pointercancel', cancelarToque);
 }
 
-// Solta todos os dedos sem disparar gesto (ex.: abriu um tutorial; os dedos que estavam na
+// Solta todos os dedos sem disparar gesto (ex.: abriu um menu; os dedos que estavam na
 // tela são ignorados até saírem)
 export function cancelarTodosOsGestos() {
   cancelarSegurado();

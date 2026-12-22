@@ -4,7 +4,7 @@
 //   bicho que o tapa acerta é pego (capturarMob). Não pega mais sozinho ao encostar.
 // - Atacar: com o bicho na mão, cada toque usa o ataque dele, SEM LIMITE:
 //   - Sapo saltador: monta nele e salta em cima dos inimigos; o pouso pega todo mundo em volta.
-//   - Peixe-espada (no lugar da seriema desde a versão 1.0.16): segura pelo rabo e bate com
+//   - Peixe (no lugar do peixe desde a versão 1.0.61): segura pelo rabo e bate com
 //     ele como uma espada (o combo do Espadão, que ficou escondido).
 //   Mobs da praia (versão 1.0.8, pedido do dono):
 //   - Caranguejo: MONTARIA desde a versão 1.0.17 (pedido do dono): cada toque é um dash de lado
@@ -32,7 +32,7 @@ import { calcularDanoAtual } from './armas.js';
 import { tocarChoque } from './sons.js';
 import { mostrarDesgaste, limparDesgaste } from './desgasteDoBicho.js';
 import { medirDurabilidadeAMais } from './melhorias.js';
-import { GIRO_COMO_ARMA } from './peixeEspada.js';
+import { GIRO_COMO_ARMA } from './peixe.js';
 import {
   estaNoAr, lancarNoAr, obterAlturaDoChao, GRAVIDADE, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
 } from './terreno.js';
@@ -50,7 +50,7 @@ export const GOLPES_DE_DURABILIDADE = 9;
 // golpesDeDurabilidade: só se for diferente de GOLPES_DE_DURABILIDADE.
 const JEITOS_DE_USAR = {
   sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado', alturaMontado: 0.6 },
-  peixeEspada: { multiplicadorDoDano: 1.5, segura: 'comoArma' }, // no lugar da seriema (versão 1.0.16)
+  peixe: { multiplicadorDoDano: 1.5, segura: 'comoArma' }, // versão 1.0.61
   // Mobs da praia (versão 1.0.8)
   caranguejo: { multiplicadorDoDano: 1.5, segura: 'montado', alturaMontado: 0.42 }, // montaria (versão 1.0.17)
   polvo: { multiplicadorDoDano: 2, segura: 'montado', alturaMontado: 0.95 }, // montaria (versão 1.0.17)
@@ -143,7 +143,7 @@ export function capturarMob(combate, jogador, mob) {
     velocidade: 0,
     atingidos: new Set(), // surfe: quem já foi atropelado neste deslize
   };
-  // O peixe-espada faz o papel da lâmina: as peças do Espadão (escondido) voltam a mandar nas mãos
+  // O peixe faz o papel da lâmina: as peças do Espadão (escondido) voltam a mandar nas mãos
   jogador.juntas.armaDeDuasMaos = jeito.segura === 'comoArma' ? acharPecasDaArma(jogador.juntas) : null;
 }
 
@@ -278,7 +278,7 @@ export function atualizarPreparoDoArremesso(combate, jogador, segundos) {
 }
 
 // Toque com o bicho na mão. Devolve true se o toque já foi usado aqui; false se ele deve seguir
-// para o combo (peixe-espada: o golpe do Espadão, com ela no lugar da lâmina).
+// para o combo (peixe: o golpe do Espadão, com ela no lugar da lâmina).
 export function usarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return false;
@@ -460,13 +460,13 @@ export function soltarMobPego(combate, jogador) {
   pego.mob.soltarPego();
 }
 
-// Dano de cada golpe do peixe-espada (o multiplicador vale para cada golpe do combo)
+// Dano de cada golpe do peixe (o multiplicador vale para cada golpe do combo)
 export function medirMultiplicadorDoMobPego(combate) {
   return combate.mobPego ? combate.mobPego.jeito.multiplicadorDoDano : 1;
 }
 
 // Sem espada (versão 0.20.70, decisão do dono): a arma fica escondida e longe do ombro. O
-// Espadão continua equipado por dentro (dá o dano de base e o combo do peixe-espada).
+// Espadão continua equipado por dentro (dá o dano de base e o combo do peixe).
 export function esconderArmaDoJogador(jogador) {
   const partes = jogador.juntas;
   if (!partes) return;
@@ -537,8 +537,8 @@ function acharPecasDaArma(partes) {
   return null;
 }
 
-// Bicho no lugar da lâmina, girando junto com a arma em cada golpe. Peixe-espada (versão 1.0.16):
-// seguro pelo talo do rabo (partes.pegada), com a espada apontando para a ponta da lâmina.
+// Bicho no lugar da lâmina, girando junto com a arma em cada golpe. Peixe:
+// seguro pelo talo do rabo (partes.pegada), com a cabeça apontando para a ponta da lâmina.
 // Sem "pegada" (a antiga seriema): a cabeça na mão e o corpo pendurado ao longo da lâmina.
 function colocarComoArma(jogador, mob) {
   const pecas = acharPecasDaArma(jogador.juntas);
@@ -553,7 +553,7 @@ function colocarComoArma(jogador, mob) {
   pecas.getWorldPosition(posicaoDaMao);
   pecas.getWorldQuaternion(giroDaArma);
   // A lâmina aponta para -y nas peças: sem pegada, o "para baixo" do bicho vai para a ponta; com
-  // pegada, o "para a frente" (+z, a espada do peixe) vai
+  // pegada, o "para a frente" (+z, a cabeça do peixe) vai
   mob.posicionarPego(posicaoDaMao.x, posicaoDaMao.y, posicaoDaMao.z, jogador.anguloDoCorpo);
   mob.modelo.quaternion.copy(giroDaArma);
   if (mob.partes.pegada) mob.modelo.quaternion.multiply(GIRO_COMO_ARMA);

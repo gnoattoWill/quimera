@@ -82,9 +82,6 @@ import {
   contarTempoJogado, obterArmasEquipadas,
   jaFoiApresentado, marcarComoApresentado,
 } from './save.js';
-import {
-  tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DA_ILHA_NOVA, registrarAcaoDoTutorial, esconderPopupDeAcao,
-} from './tutoriais.js';
 import { definirTerreno, obterSolidos, obterAlturaDoChao, estaNoAr, prenderNaPosicao, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { ALTURA_DO_JOGADOR_PRESO } from './bolhas.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
@@ -523,19 +520,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   });
   botaoDoVendedor.addEventListener('click', abrirLojaDoVendedor);
   let gaiola = null; // criada com o mapa
-  const popupDoTutorial = document.getElementById('popupDoTutorial');
   let comecoDaLuta = 0; // segundosDaPartida quando o chefe foi solto
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
   const capturadosNaOnda = new Set(); // mobs da onda atual que estão (ou estavam) na mão do jogador
   const lugarDoMobDaOnda = { x: 0, z: 0, y: 0 };
-  // Ações para os tutoriais (verificarAcoesDoTutorial): como estava no quadro anterior
-  let golpeDoQuadroAnterior = null;
   // Escadinha do som dos golpes (versão 1.0.27): o degrau da próxima nota e o último golpe/tapa visto
   let degrauDoGolpe = 0;
   let tempoSemGolpear = 0;
   let golpeDoSomAnterior = null;
   let tapaDoSomAnterior = null;
-  let estavaAndando = false;
 
   // O que os mobs precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
   const contextoDosInimigos = {
@@ -664,7 +657,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
           tocarBaqueDeMadeira();
           soltarBichoDoCoral(objeto);
         }
-        registrarAcaoDoTutorial('quebrarObjeto');
         // Estava agarrado nele: solta e cai (em cima de uma pedra, terreno.js já faz cair)
         if (escalada.solido?.origem === objeto.solidoLocal) soltarEscalada(escalada, jogador);
       };
@@ -720,7 +712,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // perdido (o jogador apanhou), volta a contar. Jogado no mar, some (aoMorrer).
       // (O derrotado pelo bicho não vira mais o bicho novo desde a versão 1.0.12: fica nocauteado.)
       mob.aoSerCapturado = (mobCapturado) => {
-        registrarAcaoDoTutorial('capturar');
         if (missao.tipo !== 'arcade' || !mobsDaOnda.has(mobCapturado)) return;
         capturadosNaOnda.add(mobCapturado);
         contarMobDaOnda(mobCapturado);
@@ -753,7 +744,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         tremerCamera(0.1);
       };
       mob.aoMorrer = () => {
-        registrarAcaoDoTutorial('derrotarMob');
         // Jogado no mar (versão 1.0.11): espirro d'água em vez da fumaça
         if (mob.caiuNoMar) {
           espirrosDeAgua.emitir(mob.x, NIVEL_DO_MAR, mob.z);
@@ -776,11 +766,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (tempoDesmaiado >= 0) return;
       mostrarAvisoGrande(temEscolhaDeIlha() ? 'ESCOLHA A ILHA!' : 'SIGA A PASSAGEM!');
       mostrarObjetivo();
-      esconderPopupDeAcao(); // o tutorial aberto dá lugar ao da ilha nova (volta depois)
     };
     novoMapa.avisos.aoChegarNaNova = () => {
       if (tempoDesmaiado >= 0) return;
-      registrarAcaoDoTutorial('chegarNaIlhaNova');
       if (novoMapa.estaNaIlhaFinal?.()) {
         comecarEncontro(); // a ilha da macaquinha (versão 1.0.26): sem ondas
         return;
@@ -1919,20 +1907,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     combate.alvoDaMira = acharAlvoMaisPerto(alvosSecundariosDaMira);
   }
 
-  // Ações que os tutoriais das missões contam (tutoriais.js): começar a andar, um golpe novo,
-  // atacar no ar. Pulo e corpo são avisados onde acontecem.
-  function verificarAcoesDoTutorial() {
-    const estaAndando = joystick.estaAtivo;
-    if (estaAndando && !estavaAndando) registrarAcaoDoTutorial('andar');
-    estavaAndando = estaAndando;
-    const golpe = combate.golpe;
-    if (golpe && golpe !== golpeDoQuadroAnterior) {
-      registrarAcaoDoTutorial('golpe');
-      if (estaNoAr(jogador.modelo.position)) registrarAcaoDoTutorial('ataqueNoAr');
-    }
-    golpeDoQuadroAnterior = golpe;
-  }
-
   // Cada golpe novo (tapa ou ataque com o bicho) toca a próxima nota da escala maior; parado um
   // tempo sem golpear, volta à primeira (versão 1.0.27, pedido do dono)
   function tocarEscadinhaDosGolpes(segundos) {
@@ -2249,15 +2223,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return false;
   }
 
-  // Tutoriais da missão (save novo; tutoriais.js): desde a versão 0.20.36 (decisão do dono)
-  // em ordem fixa (andar, combate, captura...), cada um logo depois do anterior.
-  // Versão 1.0.7: com a passagem pronta, só o da ilha nova
-  function verificarTutoriaisDaMissao() {
-    if (tempoDesmaiado >= 0 || encontro.fase) return;
-    if (mapa.lerFase() === 'ligadas') tentarMostrarProximoTutorial(TUTORIAIS_DA_ILHA_NOVA);
-    else tentarMostrarProximoTutorial(TUTORIAIS_DA_MISSAO);
-  }
-
 
   // Sangue (versão 0.20.31, decisão do dono): sai na direção em que a lâmina estava passando
   // (paralelo ao corte), na altura da lâmina, do lado do alvo virado para o jogador.
@@ -2365,7 +2330,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     hud.hidden = true;
     barraDoMenu.esconder();
     definirJoystickHabilitado(false);
-    esconderPopupDeAcao();
     contagemDoFim.hidden = true;
     botaoProximaOnda.hidden = true;
   }
@@ -2675,7 +2639,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       contagemDoFim.hidden = true;
       botaoProximaOnda.hidden = true;
       mostrarObjetivo();
-      esconderPopupDeAcao();
       mostrarTelaDeInicio();
       // Desmaiou ou voltou do fim (versão 1.0.26): com a tela preta, a câmera pula direto
       if (parametros.desmaiou || parametros.pularCamera) pularCameraParaOEnquadramento();
@@ -2709,7 +2672,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
-      esconderPopupDeAcao(); // tutorial que não terminou volta na próxima missão
       ondasDeImpacto.esconderTudo();
       nuvensDeFumaca.esconderTudo();
       bolasDeFogo.esconderTudo();
@@ -2784,7 +2746,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (tempoDesmaiado < 0) {
         segundosDaPartida += segundosDoQuadro;
-        if (popupDoTutorial.hidden) atualizarGanhos(segundosDoQuadro);
+        atualizarGanhos(segundosDoQuadro);
       }
       // Comemoração da captura (versão 1.0.10, decisão do dono: o jogo congela): só o macaquinho,
       // o bicho capturado e a câmera se mexem
@@ -2833,7 +2795,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
           );
           if (!combate.golpe && !combate.empurrao && !combate.mobPego?.acao) {
             tentarComecarEscalada(escalada, jogador, controle);
-            if (estaEscalando(escalada)) registrarAcaoDoTutorial('escalar');
           }
         }
         animarNoAr(jogador, segundosDesdeUltimoQuadro, Math.min(1, Math.hypot(controle.direcaoX, controle.direcaoY)), combate);
@@ -2929,8 +2890,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       conchaEscudo.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, Boolean(combate.temConchaEscudo) && tempoDesmaiado < 0);
       atualizarBotaoDoVendedor();
       coracoes.atualizar(segundosDoQuadro, camera); // os da vida extra
-      verificarAcoesDoTutorial();
-      verificarTutoriaisDaMissao();
       contarTempoJogado(segundosDoQuadro);
     },
 
@@ -2968,7 +2927,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (combate.mobPego) {
         tentarAtacar(combate, jogador);
-        registrarAcaoDoTutorial('usarBicho');
         return;
       }
       // Mãos vazias: tapa (versão 1.0.4); o bicho acertado é capturado
@@ -3004,11 +2962,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (encontro.fase || estaNaTelaDeInicio || tempoDesmaiado >= 0 || estaEscalando(escalada) || estaApresentando(apresentacao)) return;
       // Para baixo com o bicho na mão: joga o bicho no inimigo (versão 1.0.29)
       if (nomeDaDirecao === 'baixo') {
-        if (!estaComemorando(comemoracao) && combate.tempoImobilizado <= 0 && jogarBichoNoInimigo()) registrarAcaoDoTutorial('jogarNoMar');
+        if (!estaComemorando(comemoracao) && combate.tempoImobilizado <= 0) jogarBichoNoInimigo();
         return;
       }
       if (nomeDaDirecao !== 'cima' || combate.tempoImobilizado > 0) return;
-      if (tentarPular(combate, jogador)) registrarAcaoDoTutorial('pular');
+      tentarPular(combate, jogador);
     },
 
     aoFazerPinca(fator) {

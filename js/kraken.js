@@ -26,6 +26,7 @@ import {
 } from './detalhesGrotescos.js';
 import { criarVentosaDentada, criarContornoDaVentosa } from './ventosas.js';
 import { criarMaterialDeMancha } from './curvatura.js';
+import { ORDEM_DOS_TIPOS_NAS_ONDAS } from './arcade.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { mudarDeEstadoDoChefe, passarDeFase, criarEstadoTonto, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
 import {
@@ -623,12 +624,12 @@ const ESTADO_CUSPINDO_POLVINHOS = {
     if (tempo >= 0.6) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
-// Que bichos vêm quando faltam: da fase 2 em diante, polvinhos que saem da boca
+// Que bichos vêm quando faltam: da fase 2 em diante, polvinhos que saem da boca (sem polvo no mapa, os bichos que houver)
 const origemDosPolvinhos = { x: 0, y: 1.2, z: 0 };
 function escolherBichos(chefe) {
   if (chefe.fase === 1) return undefined;
   [origemDosPolvinhos.x, origemDosPolvinhos.z] = medirLugarDaBoca(chefe, 2.2);
-  return { tipos: ['polvo'], origem: origemDosPolvinhos };
+  return { tipos: ORDEM_DOS_TIPOS_NAS_ONDAS.includes('polvo') ? ['polvo'] : null, origem: origemDosPolvinhos };
 }
 
 // Que pedaço quebrar: na fase 3, os lados (sorteado); na 5, o que ainda houver, o fundo por último.

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { contarTriangulos, montarComMaisLados } from './geometriaFacetada.js';
-import { criarModeloDoPeixeEspada, posarPeixeEspada } from './peixeEspada.js';
+import { criarModeloDoPeixe, posarPeixe } from './peixe.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
@@ -41,11 +41,11 @@ const mostrarMorador = (id, nome) => ({
   poses: [{ nome: 'Normal', valores: {} }, { nome: 'Falando', valores: { fala: 1 } }, { nome: 'Comemorando', valores: { alegria: 1 } }],
 });
 export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
-  // Peixe-espada (versão 1.0.16, no lugar da seriema)
-  peixeEspada: {
-    nome: 'Peixe-espada', criar: criarModeloDoPeixeEspada, posar: posarPeixeEspada, velocidadeDoPasso: 12, distancia: 1.1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Varrida: esquerda', valores: { aviso: 1, bicada: 0.5, pendulo: -1 } },
-      { nome: 'Varrida: meio', valores: { bicada: 0.5 } }, { nome: 'Varrida: direita', valores: { bicada: 0.5, pendulo: 1 } }],
+  // Peixe (versão 1.0.61, no lugar do peixe-espada)
+  peixe: {
+    nome: 'Peixe', criar: criarModeloDoPeixe, posar: posarPeixe, velocidadeDoPasso: 12, distancia: 1.1,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Se debatendo: esquerda', valores: { bicada: 0.6, pendulo: -1 } },
+      { nome: 'Na mão', valores: { estaPego: true } }, { nome: 'Se debatendo: direita', valores: { bicada: 0.6, pendulo: 1 } }],
   },
   // Mobs da versão 0.20.65 (pedido do dono)
   sapoSaltador: {
@@ -120,7 +120,7 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   },
 };
 
-// tipoDoModelo: 'personagem' ou um dos MONSTROS ('peixeEspada' desde a 1.0.16, 'sapoSaltador' e, desde a 1.0.8, 'caranguejo',
+// tipoDoModelo: 'personagem' ou um dos MONSTROS ('peixe' desde a 1.0.61, 'sapoSaltador' e, desde a 1.0.8, 'caranguejo',
 // 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho' (1.0.20) (o 'ourico' saiu na 1.0.10; o tatu e o baiacu, na 1.0.16); o Capelobo saiu na versão 1.0.7)
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
