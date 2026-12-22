@@ -14,7 +14,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { DANO_DO_BICHO_ARREMESSADO, tentarAcertarJogador } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
-export const VIDA_DE_CADA_TENTACULO = 20; // (10 até a versão 1.0.40)
+export const VIDA_DE_CADA_TENTACULO = 13; // versão 1.0.55: um terço a menos (era 20)
 const DISTANCIA_DO_MEIO = 11.4; // metros do meio do navio até onde ele sai do mar
 const ANGULOS_DOS_LUGARES = [-0.75, 0.75, -1.9, 1.9]; // radianos a partir do norte
 const GOMOS = 17;

@@ -32,8 +32,8 @@ import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { criarParedao, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import {
-  mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
-  tentarAcertarJogador, abrirGuardaDoChefe, sortearEntre,
+  mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
+  tentarAcertarJogador, sortearEntre, TEMPO_TONTO_DA_BATIDA,
 } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -57,7 +57,7 @@ const ALCANCE_DO_SOCO = 2.6; // metros do centro dela
 const ANGULO_DO_SOCO = 0.75; // radianos para cada lado da frente
 const AVANCO_EM_CADA_SOCO = 0.5; // metros para a frente
 const FORCA_DO_SOCO = 0.55; // de 0 a 1: o quanto o jogador voa
-const ABERTURA_DO_UM_DOIS = 0.8; // segundos vulnerável (curta)
+const DESCANSO_DEPOIS_DO_UM_DOIS = 0.8; // segundos de descanso
 // Soco-canhão
 const AVISO_DO_CANHAO = 0.8;
 const MOMENTO_DO_CANHAO = 0.18; // segundos do soco até a luva bater no chão
@@ -65,6 +65,7 @@ const VELOCIDADE_DA_ONDA_DE_AREIA = 9; // metros por segundo
 const ALCANCE_DA_ONDA_DE_AREIA = 9; // metros
 const MEIA_LARGURA_DA_ONDA_DE_AREIA = 0.75; // metros para cada lado da linha
 const FORCA_DA_ONDA_DE_AREIA = 0.8;
+const DESCANSO_DEPOIS_DA_INVESTIDA = 0.6; // não bateu em nada: freia e volta
 const TEMPO_COM_A_LUVA_PRESA = 0.7; // segundos (era 2 com a abertura; versão 1.0.32 sem atordoado)
 const TEMPO_PUXANDO_A_LUVA = 0.4;
 // Investida
@@ -72,7 +73,6 @@ const AVISO_DA_INVESTIDA = 0.8;
 const VELOCIDADE_DA_INVESTIDA = 10.5; // metros por segundo
 const DURACAO_MAXIMA_DA_INVESTIDA = 1.3; // segundos
 const FORCA_DA_INVESTIDA = 1;
-const DESCANSO_DEPOIS_DA_INVESTIDA = 0.6; // não bateu em nada: freia e volta (sem abertura)
 // Terremoto (fase 2)
 const AVISO_DO_TERREMOTO = 0.75;
 const MOMENTO_DO_TERREMOTO = 0.18;
@@ -80,7 +80,6 @@ const VELOCIDADE_DO_ANEL_DE_AREIA = 5.5; // metros por segundo
 const RAIO_MAXIMO_DO_ANEL = 10; // metros
 const MEIA_LARGURA_DO_ANEL = 0.45; // metros
 const FORCA_DO_TERREMOTO = 0.7;
-const ABERTURA_DO_TERREMOTO = 1.3; // segundos (média)
 const CHANCE_DO_TERREMOTO = 0.45; // na fase 2, a cada ataque
 // Nuvens de poeira (versão 1.0.39, pedido do dono: o ataque de tiros é a poeira que ela solta no
 // golpe a distância): projeteis.js
@@ -664,7 +663,7 @@ function escolherAtaque(chefe, distancia) {
   return escolhido;
 }
 
-// Recuperando depois de um ataque (com ou sem abertura: quem chama abre a guarda)
+// Recuperando depois de um ataque (sem ficar tonta)
 function criarEstadoRecuperando(duracao) {
   return {
     nome: 'recuperando',
@@ -673,9 +672,11 @@ function criarEstadoRecuperando(duracao) {
     },
   };
 }
-const ESTADO_RECUPERANDO_DO_UM_DOIS = criarEstadoRecuperando(ABERTURA_DO_UM_DOIS);
-const ESTADO_RECUPERANDO_DO_TERREMOTO = criarEstadoRecuperando(ABERTURA_DO_TERREMOTO);
+const ESTADO_RECUPERANDO_DO_UM_DOIS = criarEstadoRecuperando(DESCANSO_DEPOIS_DO_UM_DOIS);
+// Tonta depois do canhão, do terremoto e do paredão, e se bater numa pedra ou coqueiro (versão 1.0.55)
 const ESTADO_FREANDO = criarEstadoRecuperando(DESCANSO_DEPOIS_DA_INVESTIDA);
+const ESTADO_TONTA = criarEstadoTonto({ lerProximo: () => ESTADO_RONDANDO });
+const ESTADO_TONTA_DA_BATIDA = criarEstadoTonto({ duracao: TEMPO_TONTO_DA_BATIDA, lerProximo: () => ESTADO_RONDANDO });
 
 // Um-dois: ergue as luvas e balança...
 const ESTADO_AVISO_DO_UM_DOIS = {
@@ -711,7 +712,6 @@ const ESTADO_UM_DOIS = {
       }
     }
     if (tempo >= TEMPO_DE_CADA_SOCO * 2 + 0.15) {
-      abrirGuardaDoChefe(chefe, ABERTURA_DO_UM_DOIS);
       mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO_DO_UM_DOIS);
     }
   },
@@ -749,7 +749,6 @@ const ESTADO_CANHAO = {
       chefe.contexto.projeteis.soltar('poeira', luvaX, luvaZ, chefe.angulo + angulo, VELOCIDADE_DAS_NUVENS);
     }
     efeitos.projeteis();
-    abrirGuardaDoChefe(chefe, TEMPO_COM_A_LUVA_PRESA + TEMPO_PUXANDO_A_LUVA);
     mudarDeEstadoDoChefe(chefe, ESTADO_LUVA_PRESA);
   },
 };
@@ -770,7 +769,7 @@ const ESTADO_LUVA_PRESA = {
       chefe.contexto.projeteis.soltarLeque('poeira', luvaX, luvaZ, medirAteOJogador(chefe).angulo, quantidade, (quantidade - 1) * VAO_ENTRE_AS_NUVENS, VELOCIDADE_DAS_NUVENS);
       chefe.contexto.efeitos.projeteis();
     }
-    if (chefe.tempoNoEstado >= TEMPO_COM_A_LUVA_PRESA + TEMPO_PUXANDO_A_LUVA) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
+    if (chefe.tempoNoEstado >= TEMPO_COM_A_LUVA_PRESA + TEMPO_PUXANDO_A_LUVA) mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
   },
 };
 
@@ -789,7 +788,7 @@ const ESTADO_AVISO_DA_INVESTIDA = {
     if (chefe.tempoNoEstado >= AVISO_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_INVESTIDA);
   },
 };
-// ...e corre reto. Bateu em pedra ou coqueiro: tonta. Na beira ou no fim do tempo: freia.
+// ...e corre reto. Bateu em pedra ou coqueiro: tonta. Na beira ou no fim da corrida: só freia.
 const ESTADO_INVESTIDA = {
   nome: 'investida',
   entrar(chefe) {
@@ -822,8 +821,7 @@ const ESTADO_INVESTIDA = {
       efeitos.ondaNoChao(chefe.x + dados.direcaoX, 0, chefe.z + dados.direcaoZ);
       efeitos.poeira(chefe.x + dados.direcaoX, 0.6, chefe.z + dados.direcaoZ, 1.4);
       chefe.contexto.baterEmSolido?.(passo.solido);
-      // Versão 1.0.32 (pedido do dono): não fica mais tonta; só freia e volta a lutar
-      mudarDeEstadoDoChefe(chefe, ESTADO_FREANDO);
+      mudarDeEstadoDoChefe(chefe, ESTADO_TONTA_DA_BATIDA);
       return;
     }
     if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_FREANDO);
@@ -847,8 +845,7 @@ const ESTADO_TERREMOTO = {
     chefe.poseAlvo.terremoto = 1;
     if (chefe.tempoNoEstado < MOMENTO_DO_TERREMOTO || chefe.dados.bateu) {
       if (chefe.tempoNoEstado >= MOMENTO_DO_TERREMOTO + 0.35) {
-        abrirGuardaDoChefe(chefe, ABERTURA_DO_TERREMOTO);
-        mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO_DO_TERREMOTO);
+        mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
       }
       return;
     }
@@ -868,7 +865,7 @@ const ESTADO_TERREMOTO = {
 
 // Paredão (fase 2, versão 1.0.50): muros de poeira com um buraco
 const ESTADO_PAREDAO = criarParedao({
-  posarAviso: { avisoTerremoto: 1 }, posar: { terremoto: 1 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { avisoTerremoto: 1 }, posar: { terremoto: 1 }, lerProximo: () => ESTADO_TONTA,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

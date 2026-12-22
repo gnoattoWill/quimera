@@ -542,6 +542,22 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.55 Chefes tontos e com menos vida (versão 1.0.55, pedido do dono: "o jogo está muito difícil")
+- **Vida dos chefes: um terço a menos.** 69, 77, 85 e 93 nas ilhas 1 a 4 (eram 104 a 140). Kraken 140 (4 tentáculos de 13, cabeça 48, fúria 40; era 212).
+- **Tonto depois de certos golpes:** parado **2,2 s**, com 3 estrelinhas girando e **levando o dobro**. Se bateu a cabeça numa pedra, árvore ou planta, **3 s**. Um bicho jogado não corta a tontura. Volta atrás da decisão da 1.0.32 (chefe sem atordoado). Na primeira tontura da luta aparece "HORA DE BATER!".
+
+| Chefe | Fica tonto depois de |
+|---|---|
+| Tamarutaca | soco-canhão, terremoto, paredão; investida só se bater em pedra ou coqueiro |
+| Moreia | bote (na caçada, só o último): fica esticada, cambaleando |
+| Peixe-leão | investida, espiral, anel que fecha |
+| Foca-leopardo | deslize, sopro de gelo, floco de neve |
+| Tamboril | bote (na fase 2, só o segundo), mordida, espirais; e o bicho jogado, como antes |
+| Crocodilo-marinho | giro da morte, último salto da emboscada, gêiseres |
+| Kraken (partes 2 e 3) | espiral, quebra do convés, cortinas de nanquim |
+
+- Código: `criarEstadoTonto` (`js/chefes.js`), usado pela ficha de cada chefe.
+
 ### 9.0.54 Roupinhas (versão 1.0.54, pedido do dono)
 - **Baú de roupas** no quarto: tocar nele (ou em "Roupas") abre a loja. O macaquinho fica de frente para a tela, e cada peça nova aparece nele na hora, com uma voltinha para mostrar.
 - **3 lugares, uma peça em cada um** (preços em pérolas; comprado é para sempre, trocar e tirar é de graça, só visual):

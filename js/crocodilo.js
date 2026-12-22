@@ -25,7 +25,7 @@ import {
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.2;
@@ -70,7 +70,6 @@ const VELOCIDADE_DO_GIRO = 8.5;
 const VOLTAS_POR_SEGUNDO = 2.2;
 const DURACAO_MAXIMA_DO_GIRO = 1.5;
 const FORCA_DO_GIRO = 0.9;
-const TEMPO_TONTO = 2; // segundos de barriga para cima (dano em dobro)
 // Chuva de lama (fase 2)
 const CHANCE_DA_CHUVA = 0.35;
 const AVISO_DA_CHUVA = 0.9;
@@ -615,7 +614,7 @@ const ESTADO_SALTO = {
     contexto.efeitos.tremer(0.25);
     contexto.efeitos.poeira(chefe.x, 0.1, chefe.z, 0.9);
     const faltam = dados.emboscadasQueFaltam - 1;
-    mudarDeEstadoDoChefe(chefe, faltam > 0 ? ESTADO_INDO_PARA_A_POCA : ESTADO_RECUPERANDO);
+    mudarDeEstadoDoChefe(chefe, faltam > 0 ? ESTADO_INDO_PARA_A_POCA : ESTADO_TONTO);
     if (faltam > 0) Object.assign(chefe.dados, { emboscadasQueFaltam: faltam, ehAPrimeira: false });
   },
 };
@@ -702,7 +701,7 @@ const ESTADO_GIRO = {
       contexto.efeitos.terremoto();
       contexto.efeitos.tremer(0.35);
     }
-    mudarDeEstadoDoChefe(chefe, bateuEmSolido ? ESTADO_TONTO : ESTADO_RECUPERANDO);
+    mudarDeEstadoDoChefe(chefe, bateuEmSolido ? ESTADO_TONTO_DA_BATIDA : ESTADO_TONTO);
   },
 };
 // Esquece as voltas inteiras: a pose volta ao normal pelo caminho mais curto
@@ -710,18 +709,16 @@ function pararDeGirar(chefe) {
   chefe.pose.giro = Math.atan2(Math.sin(chefe.pose.giro), Math.cos(chefe.pose.giro));
 }
 // Bateu a cabeça: de barriga para cima, esperneando
-const ESTADO_TONTO = {
-  nome: 'tonto',
-  tempoReal: true,
-  entrar(chefe) {
-    chefe.tempoDeAbertura = TEMPO_TONTO;
-  },
-  atualizar(chefe) {
+const ESTADO_TONTO_DA_BATIDA = criarEstadoTonto({
+  duracao: TEMPO_TONTO_DA_BATIDA,
+  posar(chefe) {
     const deCostas = chefe.pose.giro < 0 ? -Math.PI : Math.PI;
-    Object.assign(chefe.poseAlvo, { tonta: 1, giro: chefe.tempoNoEstado < TEMPO_TONTO - 0.25 ? deCostas : 0 });
-    if (chefe.tempoNoEstado >= TEMPO_TONTO) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
+    Object.assign(chefe.poseAlvo, { tonta: 1, giro: chefe.tempoNoEstado < TEMPO_TONTO_DA_BATIDA - 0.25 ? deCostas : 0 });
   },
-};
+  lerProximo: () => ESTADO_RONDANDO,
+});
+// Depois do giro sem bater em nada, do último salto da emboscada e dos gêiseres (versão 1.0.55)
+const ESTADO_TONTO = criarEstadoTonto({ lerProximo: () => ESTADO_RONDANDO });
 
 // ----- Chuva de lama (fase 2) -----
 const ESTADO_AVISO_DA_CHUVA = {
@@ -763,7 +760,6 @@ const ESTADO_ATINGIDO = {
   },
 };
 function levarBicho(chefe) {
-  if (chefe.estado === ESTADO_TONTO) return; // continua tonto até o fim
   chefe.extras.estaBorbulhando = false;
   pararDeGirar(chefe);
   mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDO);
@@ -771,7 +767,7 @@ function levarBicho(chefe) {
 
 // Gêiseres de lama (fase 2, versão 1.0.50): as poças estouram uma depois da outra
 const ESTADO_GEISERES = criarGeiseresDeLama({
-  posarAviso: { empinado: 1, raboErguido: 1 }, posar: { achatado: 1, raboErguido: 0.3, boca: 0.6 }, lerProximo: () => ESTADO_RECUPERANDO,
+  posarAviso: { empinado: 1, raboErguido: 1 }, posar: { achatado: 1, raboErguido: 0.3, boca: 0.6 }, lerProximo: () => ESTADO_TONTO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

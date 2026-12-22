@@ -61,14 +61,16 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 **Vida e força (versão 1.0.42):** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** (dobrada na 1.0.39 e de novo na 1.0.42, pedidos do dono) nas ilhas 1 a 4; velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
 - **Versão 1.0.50 (pedido do dono):** cada chefe tem um grande desenho de tiros na fase final, os bichos têm um segundo desenho da ilha 3 em diante, e o mar solta fileiras de bolhas durante a onda da ilha 2 em diante. Lista no GDD 9.0.50.
 
+> **Desde a versão 1.0.55**, todos os chefes ficam **tontos 2,2 s** (levando o dobro) depois de certos golpes, e têm um terço a menos de vida. A lista está no GDD 9.0.55 e vale mais que os números abaixo.
+
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
 
 | Ataque | Aviso | Efeito | Abertura |
 |---|---|---|---|
 | **Um-dois** | ergue as luvas e balança | 2 socos rápidos para a frente | curta |
-| **Soco-canhão** | recua um braço e treme | soco forte com onda de areia em linha reta | a luva fica **presa na areia** 2 s |
-| **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta | se bater em pedra ou coqueiro, fica **tonta** 2,5 s |
+| **Soco-canhão** | recua um braço e treme | soco forte com onda de areia em linha reta | a luva fica presa na areia; depois, **tonta** |
+| **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta | se bater em pedra ou coqueiro, fica **tonta** 3 s |
 | **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula | média |
 
 - **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
@@ -80,18 +82,18 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 
 | Ataque | Aviso | Efeito | Hora de bater |
 |---|---|---|---|
-| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 6 m; pedra no caminho segura) | fica **esticada** 1,2 s |
+| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 6 m; pedra no caminho segura) | fica **esticada e tonta** 2,2 s |
 | **Rabada** | a cabeça ri longe e o rabo sai de outro buraco, balançando num anel laranja | varre uma volta inteira; é preciso **pular** | a cabeça fica para fora |
 | **Caçada** (fase 2) | 3 buracos avisam em sequência | 3 botes, na mesma ordem | depois do 3º bote |
 
-- Cada acerto dela tira 2 (3 até a 1.0.36). Sem tontura e sem dano em dobro.
+- Cada acerto dela tira 2 (3 até a 1.0.36). Tonta depois do bote (GDD 9.0.55).
 - **Dentro do buraco** o tapa não acerta. O **bicho jogado** no buraco que avisa tira **4 e cancela o ataque**.
 - **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 8 brasas (11 na fase 2; 5 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
-Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **212** numa barra só (80 + 72 + 60), em 3 partes. Entre elas ele fica invencível, com a bolha dourada.
-1. **Tentáculos** (4, com 20 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
+Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **140** numa barra só (52 + 48 + 40), em 3 partes. Entre elas ele fica invencível, com a bolha dourada.
+1. **Tentáculos** (4, com 13 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
 2. **Cabeça:** sobe do mar ao norte do navio. Cospe **polvinhos**, que o jogador captura e joga nela. Um bicho jogado cancela o ataque.
 3. **Fúria:** quebra o convés em 3 pedaços, um por vez (os lados e depois o fundo). Entre uma quebra e outra ataca duas vezes. Leva golpe como na parte 2, até a barra zerar (versão 1.0.49, pedido do dono: antes só caía com um bicho jogado na boca aberta).
 
@@ -147,7 +149,7 @@ Peixe roxo-escuro que é quase só bocarra, com uma luz verde pendurada na testa
 | **Roda de luzes** | ergue a frente | bolinhas brilhantes para todos os lados |
 | **Apagão** (fase 2) | tudo escurece | 5 luzes em volta; a verdadeira tem olhos e dentes |
 
-- Um bicho jogado **apaga a luz e o deixa tonto** 1,7 s (dano em dobro), no máximo uma vez a cada 9 s, mais ou menos.
+- Um bicho jogado **apaga a luz e o deixa tonto** 2,2 s (dano em dobro), no máximo uma vez a cada 9 s, mais ou menos.
 
 ### 4.8 Crocodilo-marinho (Mangue) — feito na R12, versão 1.0.48
 Enorme e velho, cor de lodo, com três rasgos de hélice nas costas, o focinho sem pele de um lado, cracas e dentes de todos os tamanhos.
@@ -156,7 +158,7 @@ Enorme e velho, cor de lodo, com três rasgos de hélice nas costas, o focinho s
 |---|---|---|
 | **Emboscada** | some na lama; bolhas, um anel e dois olhos aparecem numa poça | salta dali de boca aberta; na fase 2, três seguidas |
 | **Rabada** | dá as costas e ergue o rabo | leques de 7 e 6 bolas de lama (3 leques na fase 2); de perto, o rabo machuca |
-| **Giro da morte** | encolhe de boca aberta e balança | rola em linha reta; se bate num nó de raiz ou numa árvore, fica **tonto 2 s** (dano em dobro) |
+| **Giro da morte** | encolhe de boca aberta e balança | rola em linha reta; se bate num nó de raiz ou numa árvore, fica **tonto 3 s** (dano em dobro) |
 | **Chuva de lama** (fase 2) | urra para o alto | 14 bolas caem onde há sombra; metade mira o jogador |
 
 - Um bicho jogado cancela o ataque dele, **até na lama**, quando os olhos aparecem.
