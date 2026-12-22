@@ -150,6 +150,7 @@
   - [x] **Versão 1.0.35:** adiantada a pedido do dono: pontos e recorde fora; ostra com pérolas na primeira vitória de cada ilha e chefe; melhorias na ostra de casa (GDD 9.0.33).
 - [x] R8. Prisioneiros e moradores do hub.
   - [x] **Versão 1.0.41:** gaiola na primeira vitória contra 4 chefes, 5 moradores em casa com conversas, dicas do Papagaio (GDD 9.0.40).
+  - [x] **Versão 1.0.42:** vida dos chefes dobrada de novo e tiros em todos os bichos (pedidos do dono; GDD 9.0.41).
 - [ ] R9. Bilhetes, cenas de chegada e final verdadeiro.
 - [ ] R10. Cocos dourados e decoração do hub.
 - [ ] R11. Macaquinhos mais fofos (pode ser adiantada).

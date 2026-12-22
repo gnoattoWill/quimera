@@ -25,8 +25,8 @@ import {
 // ===== Valores para ajustar testando =====
 const QUANTIDADE_DE_TENTACULOS = 4;
 const VIDA_DOS_TENTACULOS = VIDA_DE_CADA_TENTACULO * QUANTIDADE_DE_TENTACULOS;
-const VIDA_DA_CABECA = 36;
-const VIDA_NA_FURIA = 14; // o que sobra na barra até o bicho na boca
+const VIDA_DA_CABECA = 72; // versão 1.0.42 (pedido do dono): o dobro de 36
+const VIDA_NA_FURIA = 28; // o que sobra na barra até o bicho na boca
 const DISTANCIA_DO_MEIO = 11.7; // metros ao norte do meio do navio
 const VIRADA_MAXIMA = 0.5; // radianos: a cabeça acompanha o jogador até aqui
 // Parte 1

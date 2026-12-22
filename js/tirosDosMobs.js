@@ -1,0 +1,74 @@
+// Tiros dos bichos (versão 1.0.42, pedido do dono: "incorpore elementos de bullet hell nos mobs
+// também"). Cada bicho tem o seu desenho de tiros, junto do ataque de sempre: o aviso é o mesmo, e
+// os tiros (projeteis.js) seguem as regras dos chefes: lentos, com vãos, e as pedras seguram.
+// mobs.js diz a hora (contexto.soltarProjeteisDoMob); aqui se decide quantos e para onde.
+//
+// Bicho          | Quando                  | Desenho
+// peixe-espada   | cada passada da espada  | leque de cortes na frente
+// sapo           | o último pouso          | roda grande
+// caranguejo     | cada beliscão           | par de conchas que abre de um beliscão para o outro
+// polvo          | enquanto gira           | espiral de tinta de 2 braços
+// estrela-do-mar | cada quique             | estrela de 5 pontas
+// água-viva      | cada choque             | rodas que se encaixam nos vãos da anterior
+// arraia         | cada ferroada           | 3 ferrões, os mais rápidos
+// cavalo-marinho | cada sopro              | gotas que fazem curva dos dois lados da bolha
+
+// ===== Valores para ajustar testando =====
+const MAXIMO_DE_TIROS_NA_TELA = 48; // contando os do chefe: acima disto o bicho só faz o ataque de sempre
+const ILHA_DO_AUMENTO_MAXIMO = 4;
+const REDUCAO_COM_CHEFE = 0.6; // na luta do chefe, os bichos soltam menos
+const VELOCIDADE = 2.8; // m/s
+export const VOLTAS_DE_TINTA_POR_GIRO = 7; // vezes que o polvo solta tinta em cada giro
+// ========================================
+
+const UMA_VOLTA = Math.PI * 2;
+
+// quantos(base, porIlha): a conta da ilha; vez: qual golpe da sequência (0, 1, 2...)
+const DESENHOS = {
+  peixeEspada({ projeteis, x, z, frente, quantos }) {
+    const quantidade = quantos(3, 0.7);
+    projeteis.soltarLeque('corte', x, z, frente, quantidade, (quantidade - 1) * 0.42, VELOCIDADE);
+  },
+  sapoSaltador({ projeteis, mob, quantos }) {
+    projeteis.soltarRoda('lodo', mob.x, mob.z, quantos(7, 1), VELOCIDADE * 0.9, mob.angulo, 0.6);
+  },
+  caranguejo({ projeteis, x, z, frente, vez, quantos }) {
+    const abertura = 0.22 + vez * 0.32;
+    for (const lado of [-1, 1]) {
+      projeteis.soltar('concha', x, z, frente + lado * abertura, VELOCIDADE);
+      // Da ilha 3 em diante, o último beliscão solta mais um par, bem para os lados
+      if (vez === 2 && quantos(1, 0.34) > 1) projeteis.soltar('concha', x, z, frente + lado * (abertura + 1), VELOCIDADE * 0.85);
+    }
+  },
+  polvo({ projeteis, mob, vez }) {
+    projeteis.soltarRoda('tinta', mob.x, mob.z, 2, VELOCIDADE * 0.95, mob.angulo + vez * 0.48, 0.4);
+  },
+  estrelaDoMar({ projeteis, mob, quantos }) {
+    projeteis.soltarRoda('estrela', mob.x, mob.z, quantos(4, 0.5), VELOCIDADE * 0.85, mob.angulo + 0.5, 0.4);
+  },
+  aguaViva({ projeteis, mob, vez, quantos }) {
+    const quantidade = quantos(5, 0.5);
+    projeteis.soltarRoda('faisca', mob.x, mob.z, quantidade, VELOCIDADE * 0.9, mob.angulo + (vez % 2) * (Math.PI / quantidade), 0.4);
+  },
+  arraia({ projeteis, x, z, frente, quantos }) {
+    const quantidade = quantos(2, 0.4);
+    projeteis.soltarLeque('ferrao', x, z, frente, quantidade, (quantidade - 1) * 0.3, VELOCIDADE * 1.45);
+  },
+  cavaloMarinho({ projeteis, x, z, frente, quantos }) {
+    const pares = quantos(1, 0.34);
+    for (let i = 0; i < pares; i++) {
+      for (const lado of [-1, 1]) projeteis.soltar('gota', x, z, frente + lado * (1 + i * 0.5), VELOCIDADE, -lado * 0.38);
+    }
+  },
+};
+
+export function soltarTirosDoMob(projeteis, mob, vez, numeroDaIlha, chefeEstaLutando) {
+  const desenhar = DESENHOS[mob.idDoTipo];
+  if (!desenhar || projeteis.contar() >= MAXIMO_DE_TIROS_NA_TELA) return false;
+  const ilhasAMais = Math.min(numeroDaIlha, ILHA_DO_AUMENTO_MAXIMO) - 1;
+  const quantos = (base, porIlha) => Math.max(1, Math.round((base + porIlha * ilhasAMais) * (chefeEstaLutando ? REDUCAO_COM_CHEFE : 1)));
+  const frente = mob.angulo;
+  // Leques saem da ponta do corpo
+  desenhar({ projeteis, mob, vez, quantos, frente, x: mob.x + Math.sin(frente) * (mob.raio + 0.2), z: mob.z + Math.cos(frente) * (mob.raio + 0.2) });
+  return true;
+}
