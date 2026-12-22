@@ -1210,24 +1210,50 @@ body.noHub #barraDeVida { display: none; }
   paint-order: stroke fill;
   pointer-events: none;
 }
-#botaoConversar,
-#botaoCatalogo,
-#botaoMelhorias {
+/* Em casa (versão 1.0.53, passeioEmCasa.js): etiquetas em cima das coisas e a barra das 4 partes */
+#etiquetasDeCasa[hidden],
+#partesDeCasa[hidden] { display: none; }
+#etiquetasDeCasa button {
   position: absolute;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 84px);
-  transform: translateX(-50%);
-  min-width: 170px;
-  min-height: 56px;
-  pointer-events: auto;
+  left: 0;
+  top: 0;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  pointer-events: none; /* deslizar vale até em cima delas; o toque é conferido no código */
   background: var(--madeiraClara);
   border: 3px solid var(--corDoContornoDaMadeira);
   border-radius: 12px;
-  box-shadow: 0 4px 0 var(--corDoContornoDaMadeira);
+  box-shadow: 0 3px 0 var(--corDoContornoDaMadeira);
   color: var(--corDoContornoDaMadeira);
-  font: 900 20px 'Trebuchet MS', sans-serif;
+  font: 900 16px 'Trebuchet MS', sans-serif;
+  white-space: nowrap;
 }
-#botaoMelhorias.temPerolas { background: linear-gradient(180deg, #ffe3ec, #ffb3c8); }
+#etiquetasDeCasa button.temNovidade { background: linear-gradient(180deg, #ffe3ec, #ffb3c8); }
+#etiquetasDeCasa button.principal { background: linear-gradient(180deg, #ffe58a, #f5b52a); min-height: 56px; padding: 0 20px; font-size: 21px; }
+#partesDeCasa {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(env(safe-area-inset-bottom) + 74px);
+  display: flex;
+  gap: 6px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+#partesDeCasa button {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 2px;
+  pointer-events: auto;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 12px;
+  background: rgba(60, 28, 8, 0.6);
+  color: #ffe7a8;
+  font: 900 16px 'Trebuchet MS', sans-serif;
+}
+#partesDeCasa button.escolhida { background: var(--madeiraClara); color: var(--corDoContornoDaMadeira); }
 #telaDoCatalogo,
 #telaDeMelhorias {
   z-index: 30; /* em cima da pílula do tutorial */
@@ -1428,8 +1454,8 @@ body.naLoja #avisoDePerola { display: none; }
 #abasDaDecoracao button.escolhida,
 #lugaresDaDecoracao button.escolhida { background: var(--madeiraClara); color: var(--corDoContornoDaMadeira); }
 #lojaDaDecoracao { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-#lugaresDaDecoracao { display: flex; gap: 5px; }
-#lugaresDaDecoracao button { font-size: 13px; }
+#lugaresDaDecoracao { display: flex; gap: 3px; }
+#lugaresDaDecoracao button { flex: 1 1 auto; font-size: 12px; }
 #opcoesDaDecoracao { flex: 1; min-height: 60px; display: flex; gap: 6px; }
 .cartaoDaDecoracao {
   flex: 1;

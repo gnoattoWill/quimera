@@ -23,7 +23,9 @@ export const TUTORIAIS = [
     // Versão 0.20.51 (decisão do dono): o começo da missão. Passos com "segundos" somem sozinhos
     id: 'comecoDaMissao', titulo: 'Começar a fase',
     linhas: [
-      'Na tela de início, toque em qualquer lugar: a câmera se afasta. Você está em casa (o hub): siga a passagem até a ilha 1, onde começa a primeira onda.',
+      'Na tela de início, toque em qualquer lugar: você está em casa. Deslize o dedo para os lados para passear pelas 4 partes da ilha e toque nas coisas para usar.',
+      'Na Praia, toque em Começar para correr até a ilha 1, onde vem a primeira onda.',
+      'Toque na casa para entrar e decorar com pérolas.',
       'O objetivo fica à esquerda (ex.: "Ilha 1 · Onda: 0/6").',
       'Vença a onda e o chefe da ilha: uma ou duas ilhas novas sobem do mar, com passagens de areia.',
       'Cada onda vencida dá 1 pérola, e a primeira vitória em cada ilha e chefe também. Em casa, use as pérolas na ostra para ficar mais forte.',

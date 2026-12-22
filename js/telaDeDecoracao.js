@@ -1,8 +1,8 @@
 // Loja da decoração (versão 1.0.46, etapa R10; GDD 9.0.45). Abre pelo botão "Decorar" da conversa com a
-// Lontra. Ocupa a metade de baixo da tela: em cima, a câmera mostra o lugar escolhido e o enfeite
+// Lontra (a ilha) ou de dentro da casa (o quarto, versão 1.0.53). Ocupa a metade de baixo da tela: em cima, a câmera mostra o lugar escolhido e o enfeite
 // aparece na hora, mesmo antes de comprar (fechou sem comprar, some). Na outra aba, os marcos que
 // dão pérolas. O jogo espera enquanto ela está aberta.
-import { LUGARES_DA_DECORACAO, foiComprado, lerMontado, montarDecoracao } from './decoracao.js';
+import { foiComprado, lerMontado, montarDecoracao } from './decoracao.js';
 import { contarPerolasLivres, escreverPerolas } from './perolas.js';
 import { MARCOS, marcoFoiCumprido } from './marcos.js';
 
@@ -17,10 +17,11 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   const botoesDosLugares = achar('lugaresDaDecoracao');
   const cartoes = achar('opcoesDaDecoracao');
   const botaoDeComprar = achar('botaoComprarDecoracao');
-  let lugar = LUGARES_DA_DECORACAO[0];
+  let lugares = []; // os da ilha ou os do quarto (versão 1.0.53)
+  let lugar = null;
   let escolhida = null; // o id da opção à mostra (null: nada)
 
-  for (const este of LUGARES_DA_DECORACAO) {
+  function criarBotaoDoLugar(este) {
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.textContent = este.nome;
@@ -28,7 +29,7 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
       aoTocar();
       escolherLugar(este);
     });
-    botoesDosLugares.appendChild(botao);
+    return botao;
   }
 
   function escolherLugar(novo) {
@@ -49,7 +50,7 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   function mostrarLoja() {
     const livres = contarPerolasLivres();
     perolasDaLoja.textContent = String(livres);
-    [...botoesDosLugares.children].forEach((botao, i) => botao.classList.toggle('escolhida', LUGARES_DA_DECORACAO[i] === lugar));
+    [...botoesDosLugares.children].forEach((botao, i) => botao.classList.toggle('escolhida', lugares[i] === lugar));
     cartoes.replaceChildren();
     const montado = lerMontado(lugar.id);
     for (const { id, nome, preco } of [{ id: null, nome: lugar.semNada, preco: 0 }, ...lugar.opcoes]) {
@@ -140,10 +141,13 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   return {
     estaAberta: () => !tela.hidden,
     lerEnquadre: () => lugar.enquadre,
-    abrir() {
+    // Os lugares à venda (decoracao.js)
+    abrir(lugaresDaVez) {
+      lugares = lugaresDaVez;
+      botoesDosLugares.replaceChildren(...lugares.map(criarBotaoDoLugar));
       tela.hidden = false;
       document.body.classList.add('naLoja'); // esconde o HUD: só a ilha e a loja
-      lugar = LUGARES_DA_DECORACAO[0];
+      lugar = lugares[0];
       escolhida = lerMontado(lugar.id);
       mostrarAba(0);
     },
@@ -168,7 +172,7 @@ export function criarAvisoDePerola(aoAparecer) {
     mostrar(ganhos) {
       if (ganhos.length === 0) return;
       const total = ganhos.reduce((soma, ganho) => soma + ganho.perolas, 0);
-      if (ganhos.length > 2) fila.push([total, 'Pelo que você já fez! Gaste na ostra ou com a Lontra.']);
+      if (ganhos.length > 2) fila.push([total, 'Pelo que você já fez! Gaste na ostra ou decorando a casa.']);
       else for (const ganho of ganhos) fila.push([ganho.perolas, ganho.nome]);
     },
     // Todo quadro, até nas cenas e com telas abertas: o aviso some na hora certa

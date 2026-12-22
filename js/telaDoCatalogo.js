@@ -15,7 +15,6 @@ const LADO_DA_FICHA = 512;
 export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
   const achar = (id) => document.getElementById(id);
   const tela = achar('telaDoCatalogo');
-  const botaoDeAbrir = achar('botaoCatalogo');
   const abas = [achar('abaDosBichos'), achar('abaDosChefes')];
   const lista = achar('listaDoCatalogo');
   const ficha = achar('fichaDoCatalogo');
@@ -122,7 +121,6 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
 
   function fechar() {
     tela.hidden = true;
-    botaoDeAbrir.hidden = true;
     fichaAberta = null;
   }
 
@@ -130,12 +128,6 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
     aoTocar();
     mostrarAba(i);
   }));
-  botaoDeAbrir.addEventListener('click', () => {
-    retratos ??= criarRetratos(renderizador);
-    botaoDeAbrir.hidden = true;
-    tela.hidden = false;
-    mostrarAba(0);
-  });
   botaoDeFechar.addEventListener('click', () => {
     if (fichaAberta) mostrarAba(abaAtual);
     else fechar();
@@ -156,8 +148,10 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
       retratos.desenharRetrato(dados.item.id, dados.canvas, retratoCerto === 'silhueta');
       dados.retratoFeito = retratoCerto;
     },
-    mostrarBotao(estaPerto) {
-      if (botaoDeAbrir.hidden === estaPerto) botaoDeAbrir.hidden = !estaPerto;
+    abrir() {
+      retratos ??= criarRetratos(renderizador);
+      tela.hidden = false;
+      mostrarAba(0);
     },
     fechar,
   };
