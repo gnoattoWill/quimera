@@ -200,5 +200,5 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - [x] R8. Prisioneiros e moradores do hub. (versão 1.0.41; GDD 9.0.40)
 - [x] R9. Bilhetes, cenas de chegada e final verdadeiro. (versão 1.0.43; GDD 9.0.42)
 - [ ] R10. Cocos dourados e decoração do hub.
-- [ ] R11. Macaquinhos mais fofos (pode ser adiantada).
+- [x] R11. Macaquinhos mais fofos (adiantada). (versão 1.0.44; GDD 9.0.43)
 - [ ] R12. Abismo com o Tamboril e Mangue com o Crocodilo-marinho.

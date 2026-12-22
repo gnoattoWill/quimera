@@ -46,6 +46,7 @@ export const GOLPES_DE_DURABILIDADE = 9;
 // Versão 1.0.13 (pedido do dono: "golpes sem cooldown, toda vez que eu tocar ele golpeia"): a
 // recarga entre os ataques saiu.
 // alturaMontado: quanto o corpo sobe, montado (cada bicho tem uma altura de costas).
+// alturaNoAlto: pés do bicho, levado em cima da cabeça (versão 1.0.44: encosta no topete).
 // golpesDeDurabilidade: só se for diferente de GOLPES_DE_DURABILIDADE.
 const JEITOS_DE_USAR = {
   sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado', alturaMontado: 0.6 },
@@ -54,8 +55,8 @@ const JEITOS_DE_USAR = {
   caranguejo: { multiplicadorDoDano: 1.5, segura: 'montado', alturaMontado: 0.42 }, // montaria (versão 1.0.17)
   polvo: { multiplicadorDoDano: 2, segura: 'montado', alturaMontado: 0.95 }, // montaria (versão 1.0.17)
   // Mobs do mar (versão 1.0.9)
-  estrelaDoMar: { multiplicadorDoDano: 2.5, segura: 'emCima' },
-  aguaViva: { multiplicadorDoDano: 2, segura: 'emCima', golpesDeDurabilidade: 3 }, // 3 golpes (versão 1.0.17)
+  estrelaDoMar: { multiplicadorDoDano: 2.5, segura: 'emCima', alturaNoAlto: 1.08 },
+  aguaViva: { multiplicadorDoDano: 2, segura: 'emCima', alturaNoAlto: 1.24, golpesDeDurabilidade: 3 }, // 3 golpes (versão 1.0.17)
   arraia: { multiplicadorDoDano: 2, segura: 'surfando' },
   // Versão 1.0.20: abraçado na frente, sopra uma bolha no inimigo mais perto a cada toque
   cavaloMarinho: { multiplicadorDoDano: 1.5, segura: 'naFrente' },
@@ -378,7 +379,7 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   switch (pego.jeito.segura) {
     case 'emCima':
       posarBracosParaCima(partes);
-      mob.posicionarPego(posicao.x, posicao.y + ALTURA_EM_CIMA_DA_CABECA, posicao.z, angulo);
+      mob.posicionarPego(posicao.x, posicao.y + pego.jeito.alturaNoAlto, posicao.z, angulo);
       break;
     case 'montado':
       posarMontado(partes, pego.jeito.alturaMontado);
@@ -653,13 +654,13 @@ function moverJogadorReto(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, 
 
 // ---------- Poses do jogador segurando (depois da animação normal) ----------
 
+// Braços em V, dos lados da cabeça (versão 1.0.44: com os braços curtos, retos para cima eles
+// sumiam atrás da cabeça grande)
 function posarBracosParaCima(partes) {
-  partes.ombroDireito.rotation.x = -2.8;
-  partes.ombroEsquerdo.rotation.x = -2.8;
-  partes.ombroDireito.rotation.z = -0.3;
-  partes.ombroEsquerdo.rotation.z = 0.3;
-  partes.cotoveloDireito.rotation.x = -0.5;
-  partes.cotoveloEsquerdo.rotation.x = -0.5;
+  partes.ombroDireito.rotation.set(0, 0, -2.2);
+  partes.ombroEsquerdo.rotation.set(0, 0, 2.2);
+  partes.cotoveloDireito.rotation.x = -0.2;
+  partes.cotoveloEsquerdo.rotation.x = -0.2;
 }
 
 function posarBracosNaFrente(partes) {

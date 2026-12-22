@@ -9,6 +9,7 @@
 // Só toca uma vez, quando o jogo abre. A tela de missão chama: comecarAbertura, atualizarAbertura
 // (a cada quadro, depois do cenário) e terminarAbertura (acabou ou o jogador tocou).
 import * as THREE from 'three';
+import { alcancarPonto } from './animacaoDoPersonagem.js';
 import { definirExpressao } from './personagem.js';
 import { tocarBeijo } from './sons.js';
 import { enquadrarLivre, medirEnquadramentoDoRosto } from './camera.js';
@@ -24,8 +25,9 @@ const MOMENTO_DO_BEIJO = 0.8; // a mão vai para a frente: estalinho e coraçõe
 const MOMENTO_DE_ABAIXAR = 1.1;
 const MOMENTO_DO_BRACO_PARADO = 1.45;
 // Pose do braço direito dela (radianos; o ombro negativo levanta o braço para a frente)
-const OMBRO_COM_A_MAO_NA_BOCA = -2.35;
-const COTOVELO_COM_A_MAO_NA_BOCA = -2.1;
+// Versão 1.0.44: com o braço curto, ela abaixa a cabeça e a mão vai até a boca (espaço do tronco)
+const MAO_NA_BOCA = new THREE.Vector3(-0.045, 0.325, 0.36);
+const CABECA_ABAIXADA = 0.3;
 const OMBRO_MANDANDO_O_BEIJO = -1.55;
 const COTOVELO_MANDANDO_O_BEIJO = -0.15;
 const VELOCIDADE_DOS_CORACOES_PARA_A_CAMERA = 1.1; // metros por segundo
@@ -127,12 +129,15 @@ function animarBeijinho(abertura, tempoAntes, tempo, macaquinha, coracoes) {
   const levantando = suavizar(limitar(tempo / MOMENTO_DA_MAO_NA_BOCA));
   const mandando = suavizar(limitar((tempo - MOMENTO_DO_BEIJO + 0.15) / 0.25));
   const abaixando = suavizar(limitar((tempo - MOMENTO_DE_ABAIXAR) / (MOMENTO_DO_BRACO_PARADO - MOMENTO_DE_ABAIXAR)));
-  const ombro = OMBRO_COM_A_MAO_NA_BOCA + (OMBRO_MANDANDO_O_BEIJO - OMBRO_COM_A_MAO_NA_BOCA) * mandando;
-  const cotovelo = COTOVELO_COM_A_MAO_NA_BOCA + (COTOVELO_MANDANDO_O_BEIJO - COTOVELO_COM_A_MAO_NA_BOCA) * mandando;
-  const peso = levantando * (1 - abaixando);
-  juntas.ombroDireito.rotation.x += (ombro - juntas.ombroDireito.rotation.x) * peso;
-  juntas.ombroDireito.rotation.z *= 1 - peso; // o braço vem para a frente do corpo
-  juntas.cotoveloDireito.rotation.x += (cotovelo - juntas.cotoveloDireito.rotation.x) * peso;
+  const peso = mandando * (1 - abaixando);
+  alcancarPonto(juntas, 'direita', MAO_NA_BOCA, levantando * (1 - mandando));
+  juntas.cabeca.rotation.x += CABECA_ABAIXADA * levantando * (1 - mandando);
+  // O braço vem reto para a frente do corpo
+  const { ombroDireito, cotoveloDireito } = juntas;
+  ombroDireito.rotation.x += (OMBRO_MANDANDO_O_BEIJO - ombroDireito.rotation.x) * peso;
+  ombroDireito.rotation.y *= 1 - peso;
+  ombroDireito.rotation.z *= 1 - peso;
+  cotoveloDireito.rotation.x += (COTOVELO_MANDANDO_O_BEIJO - cotoveloDireito.rotation.x) * peso;
   // Rosto: olhos fechados com a mão na boca, feliz depois do beijo
   if (tempo < MOMENTO_DA_MAO_NA_BOCA * 0.6) definirExpressao(juntas.rosto, 'normal');
   else if (tempo < MOMENTO_DO_BEIJO) definirExpressao(juntas.rosto, 'olhosFechados');

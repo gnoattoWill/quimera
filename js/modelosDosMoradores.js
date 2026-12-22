@@ -6,58 +6,9 @@
 // criarModeloDoMorador(id, opcoes) → { modelo, partes }; posarMorador(partes, { tempo, alegria, fala })
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
-import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
+import { achatarLugares, criarMontador, BRANCO, PRETO, ROSADO } from './montadorFofo.js';
+import { criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarSemMaisLados } from './geometriaFacetada.js';
-
-const PRETO = 0x1a1218;
-const BRANCO = 0xffffff;
-const ROSADO = 0xff9aa8;
-
-// Ovo facetado: meia largura, meia altura e meia profundidade. fino: estreita em cima (0 a 1)
-const FATIAS_DO_OVO = [-0.96, -0.62, -0.1, 0.42, 0.78, 0.97];
-const FATIAS_DO_OVO_PEQUENO = [-0.9, 0, 0.9]; // detalhes de poucos lados
-const criarOvo = (largura, altura, fundo, fino, lados) => () => criarPecaPorAneis((lados < 9 ? FATIAS_DO_OVO_PEQUENO : FATIAS_DO_OVO).map((fatia, i) => {
-  const raio = Math.sqrt(1 - fatia * fatia) * (1 - fino * (fatia + 1) * 0.5);
-  return { y: fatia * altura, luz: 0.86 + i * 0.05, pontos: anelRedondo(lados, largura * raio, fundo * raio) };
-}));
-
-// Quem monta as peças: guarda as opções e dá um nome próprio a cada geometria
-function criarMontador(id, opcoes) {
-  let contagem = 0;
-  const darNome = () => id + '-' + contagem++;
-  const pintar = (cor) => obterMaterial(cor, opcoes);
-  const montador = {
-    ovo(pai, cor, [x, y, z], [largura, altura, fundo], { fino = 0, contorno = CONTORNO_DO_CORPO, lados = 10, giro = [0, 0, 0] } = {}) {
-      const lugar = criarJunta(x, y, z);
-      lugar.rotation.set(...giro);
-      adicionarPecaComContorno(lugar, darNome(), criarOvo(largura, altura, fundo, fino, lados), pintar(cor), opcoes, contorno);
-      pai.add(lugar);
-      return lugar;
-    },
-    tubo(pai, cor, caminho, { lados = 6, lado = [1, 0, 0], contorno = CONTORNO_DOS_DETALHES } = {}) {
-      adicionarPecaComContorno(pai, darNome(), () => criarTuboPorCaminho(caminho, { lados, lado, pontaRedonda: true }), pintar(cor), opcoes, contorno);
-    },
-    aneis(pai, cor, lista, [x, y, z] = [0, 0, 0], contorno = CONTORNO_DO_CORPO) {
-      adicionarPecaComContorno(pai, darNome(), () => criarPecaPorAneis(lista), pintar(cor), opcoes, contorno, x, y, z);
-    },
-    folha(pai, cor, pontos, aumento = 1.15) {
-      adicionarFolhaComContorno(pai, darNome(), pontos, pintar(cor), opcoes, aumento);
-    },
-    // Olho fofo: oval preto com dois brilhos
-    olho(pai, x, y, z, tamanho = 0.06, giro = 0) {
-      const olho = criarJunta(x, y, z);
-      olho.rotation.y = giro;
-      montador.ovo(olho, PRETO, [0, 0, 0], [tamanho * 0.8, tamanho * 1.1, tamanho * 0.45], { contorno: 0, lados: 8 });
-      montador.ovo(olho, BRANCO, [-tamanho * 0.22, tamanho * 0.42, tamanho * 0.36], [tamanho * 0.3, tamanho * 0.34, tamanho * 0.18], { contorno: 0, lados: 6 });
-      montador.ovo(olho, BRANCO, [tamanho * 0.25, -tamanho * 0.35, tamanho * 0.36], [tamanho * 0.14, tamanho * 0.16, tamanho * 0.12], { contorno: 0, lados: 5 });
-      pai.add(olho);
-    },
-    bochecha(pai, x, y, z, tamanho = 0.045) {
-      montador.ovo(pai, ROSADO, [x, y, z], [tamanho, tamanho * 0.65, tamanho * 0.35], { contorno: 0, lados: 7, giro: [0, Math.sign(x) * 0.5, 0] });
-    },
-  };
-  return montador;
-}
 
 // ---------- Um por um ----------
 
@@ -237,27 +188,6 @@ function montarModelo(id, opcoes) {
   for (const junta of [corpo, cabeca, ...asas]) achatarLugares(junta, [cabeca, ...asas]);
   juntarPecasParadas(modelo);
   return { modelo, partes: { corpo, cabeca, asas } };
-}
-
-// Os grupos que só põem um ovo no lugar somem: as peças sobem para a junta, já posicionadas
-function achatarLugares(junta, manter) {
-  junta.updateMatrixWorld(true);
-  const paraDentro = junta.matrixWorld.clone().invert();
-  const pecas = [];
-  const procurar = (objeto) => {
-    for (const filho of objeto.children) {
-      if (manter.includes(filho)) continue;
-      if (filho.isMesh) pecas.push(filho);
-      else procurar(filho);
-    }
-  };
-  procurar(junta);
-  const matrizes = pecas.map((peca) => peca.matrixWorld.clone().premultiply(paraDentro));
-  for (const filho of [...junta.children]) if (!manter.includes(filho)) junta.remove(filho);
-  pecas.forEach((peca, i) => {
-    matrizes[i].decompose(peca.position, peca.quaternion, peca.scale);
-    junta.add(peca);
-  });
 }
 
 // O poleiro do papagaio
