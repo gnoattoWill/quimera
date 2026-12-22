@@ -648,7 +648,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       }
       const foiDerrotado = levarUmGolpe(mob, golpes);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
-      mob.aoLevarGolpe?.(1, mob);
+      mob.aoLevarGolpe?.(golpes, mob); // versão 1.0.29: quantos golpes (o número na tela)
       if (foiDerrotado) {
         // A última estrela toca na hora. Versão 1.0.12 (pedido do dono): o mob não some nem vai
         // sozinho para a mão; fica nocauteado com as 3 estrelas girando, esperando o tapa

@@ -1291,3 +1291,28 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
 }
 .listaDeTempos li span:last-child { color: #ffd23a; }
 #telaDoFim .listaDeTempos { max-height: 30vh; overflow-y: auto; }
+
+/* Números do dano (versão 1.0.29): sobem de onde o golpe acertou e somem (numerosDeDano.js) */
+#numerosDeDano {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.numeroDeDano {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font: 900 26px 'Arial Rounded MT Bold', 'Trebuchet MS', 'Verdana', sans-serif;
+  color: #ffffff;
+  -webkit-text-stroke: 5px var(--corDoContornoDaMadeira, #140a04);
+  paint-order: stroke fill;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.numeroDeDano[hidden] { display: none; }
+.numeroDeDano.chefe { font-size: 30px; color: #ffe3c4; }
+.numeroDeDano.forte { font-size: 38px; color: #ffd23a; }
+.numeroDeDano.jogador { font-size: 24px; color: #ff5a4a; }
+/* Nomes das frutas embaixo delas (versão 1.0.29): mais estreitos, para não encostarem */
+.nomeDaFruta { max-width: 104px; padding: 3px 6px; }

@@ -14,13 +14,14 @@ import { tocarBeijo } from './sons.js';
 import { enquadrarLivre, medirEnquadramentoDoRosto } from './camera.js';
 
 // ===== Valores para ajustar testando =====
-const DURACAO_NA_MACAQUINHA = 3.4; // segundos perto dela
-const DURACAO_DO_VOO = 7; // segundos da ilha final até o hub
+// Versão 1.0.29 (pedido do dono: "um pouco mais rápida"): 10,4 s → 7,6 s
+const DURACAO_NA_MACAQUINHA = 2.6; // segundos perto dela (era 3,4)
+const DURACAO_DO_VOO = 5; // segundos da ilha final até o hub (era 7)
 // O beijinho (segundos desde o começo)
-const MOMENTO_DA_MAO_NA_BOCA = 0.7;
-const MOMENTO_DO_BEIJO = 1.5; // a mão vai para a frente: estalinho e corações
-const MOMENTO_DE_ABAIXAR = 2.1;
-const MOMENTO_DO_BRACO_PARADO = 2.7;
+const MOMENTO_DA_MAO_NA_BOCA = 0.55;
+const MOMENTO_DO_BEIJO = 1.15; // a mão vai para a frente: estalinho e corações
+const MOMENTO_DE_ABAIXAR = 1.6;
+const MOMENTO_DO_BRACO_PARADO = 2.1;
 // Pose do braço direito dela (radianos; o ombro negativo levanta o braço para a frente)
 const OMBRO_COM_A_MAO_NA_BOCA = -2.35;
 const COTOVELO_COM_A_MAO_NA_BOCA = -2.1;
