@@ -1,0 +1,83 @@
+// Catálogo de bichos e chefes (versão 1.0.40, pedido do dono: "faça catálogos de mobs e chefes"; GDD
+// 9.0.39): os textos das fichas e o que já foi descoberto. A tela é telaDoCatalogo.js; os modelos
+// girando, retratosDoCatalogo.js; o livro em casa, hub.js.
+// - Bicho: SILHUETA até ser apresentado; depois aparece; capturado, abre a ficha.
+// - Chefe: SILHUETA até ser vencido; aí abre a ficha.
+// No save: personagem.catalogo = { conhecidos: [ids], capturas: { id: n }, chefes: { NOME: { vezes, melhorTempo } } }
+// conhecidos: os bichos apresentados antes de o catálogo existir (a ficha já vem aberta).
+import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
+
+// id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
+export const BICHOS_DO_CATALOGO = [
+  { id: 'peixeEspada', nome: 'Peixe-espada', contra: 'Varre a espada de um lado para o outro, 2 vezes seguidas.', naMao: 'Vira a sua espada: cada toque é um golpe.' },
+  { id: 'sapoSaltador', nome: 'Sapo saltador', contra: 'Agacha e dá 3 saltos em cima de você.', naMao: 'Montaria: salta no inimigo e bate em quem estiver em volta.' },
+  { id: 'caranguejo', nome: 'Caranguejo', contra: 'Corre de lado, abre as pinças e belisca 3 vezes.', naMao: 'Montaria: dispara de lado e atropela.' },
+  { id: 'polvo', nome: 'Polvo', contra: 'Levanta os tentáculos e gira. Da ilha 2 em diante, solta tinta.', naMao: 'Montaria: gira e acerta todos em volta.' },
+  { id: 'estrelaDoMar', nome: 'Estrela-do-mar', contra: 'Fica de pé e se joga girando, quicando pela ilha.', naMao: 'Você joga, ela quica em até 2 inimigos e volta.' },
+  { id: 'aguaViva', nome: 'Água-viva', contra: 'Pisca e dá um choque em volta. Da ilha 2 em diante, solta faíscas.', naMao: 'Choque forte que alcança longe, mas ela dura pouco.' },
+  { id: 'arraia', nome: 'Arraia', contra: 'Levanta o rabo e ataca com o ferrão.', naMao: 'Prancha de surfe: cada toque desliza e atropela.' },
+  { id: 'cavaloMarinho', nome: 'Cavalo-marinho', contra: 'Enche o peito e sopra bolhas que prendem você.', naMao: 'Sopra bolhas que prendem o inimigo por 2 segundos.' },
+];
+
+// id: o do modelo no visualizador; chave: o nome da ficha de chefes.js; ataques: [nome, aviso]
+export const CHEFES_DO_CATALOGO = [
+  {
+    id: 'tamarutaca', chave: 'TAMARUTACA', nome: 'Tamarutaca', ilha: 'Ilha Tropical',
+    ataques: [['Um-dois', 'ergue as luvas e balança'], ['Soco-canhão', 'recua um braço e treme'], ['Investida', 'abaixa a cabeça e raspa a areia'], ['Terremoto (fúria)', 'levanta as duas luvas']],
+    dica: 'Depois do soco-canhão, a luva fica presa na areia: é a hora de bater. No terremoto, pule.',
+  },
+  {
+    id: 'peixeLeao', chave: 'PEIXE-LEÃO', nome: 'Peixe-leão', ilha: 'Recife de coral',
+    ataques: [['Leque', 'abre os espinhos'], ['Roda', 'encolhe rente ao chão'], ['Investida', 'dobra as nadadeiras e balança o rabo'], ['Veneno', 'ergue a frente'], ['Chuva de espinhos (fúria)', 'espinhos para o alto'], ['Espiral (fúria)', 'empina com o leque aberto']],
+    dica: 'Ande pelos vãos dos espinhos. Um bicho jogado cancela o ataque dele.',
+  },
+  {
+    id: 'moreia', chave: 'MOREIA', nome: 'Moreia', ilha: 'Ilha Vulcânica',
+    ataques: [['Bote', 'recua a cabeça e treme'], ['Rabada', 'ri de longe e balança o rabo'], ['Caçada (fúria)', '3 buracos avisam em sequência']],
+    dica: 'O buraco solta fumaça antes de ela sair: jogue um bicho ali. Depois do bote ela fica esticada.',
+  },
+  {
+    id: 'focaLeopardo', chave: 'FOCA-LEOPARDO', nome: 'Foca-leopardo', ilha: 'Ilha de Gelo',
+    ataques: [['Deslize', 'deita de barriga e recua'], ['Mordida', 'ergue o pescoço'], ['Sopro de gelo', 'enche o peito'], ['Rabada na neve', 'levanta o rabo'], ['Estalactites (fúria)', 'urra para o alto']],
+    dica: 'Na neve da beira você não escorrega. Um bicho jogado cancela o ataque dela.',
+  },
+  {
+    id: 'kraken', chave: 'KRAKEN', nome: 'Kraken', ilha: 'Cemitério de navios',
+    ataques: [['Tentáculo', 'sombra vermelha no convés'], ['Espiral, leques e chuva de nanquim', 'incha e joga a cabeça para trás'], ['Quebra do convés (fúria)', 'as tábuas piscam em vermelho']],
+    dica: 'Tentáculo tonto: toque para arrancar. Na fúria, jogue um bicho na boca aberta.',
+  },
+];
+export const TOTAL_DO_CATALOGO = BICHOS_DO_CATALOGO.length + CHEFES_DO_CATALOGO.length;
+
+// Save de antes do catálogo: o que já foi apresentado entra como conhecido
+function lerCatalogo() {
+  const save = obterSaveAtual();
+  if (!save) return null;
+  save.catalogo ??= { conhecidos: BICHOS_DO_CATALOGO.map((bicho) => bicho.id).filter(jaFoiApresentado), capturas: {}, chefes: {} };
+  return save.catalogo;
+}
+// Chama antes de qualquer apresentação nova, para não contar como conhecido o que veio depois
+export const prepararCatalogo = () => Boolean(lerCatalogo());
+
+export const contarCapturas = (id) => lerCatalogo()?.capturas[id] ?? 0;
+export const lerFeitosContraOChefe = (chave) => lerCatalogo()?.chefes[chave] ?? { vezes: 0, melhorTempo: null };
+export const bichoFoiVisto = (id) => jaFoiApresentado(id) || bichoEstaAberto(id);
+export const bichoEstaAberto = (id) => contarCapturas(id) > 0 || Boolean(lerCatalogo()?.conhecidos.includes(id));
+export const chefeEstaAberto = (chave) => lerFeitosContraOChefe(chave).vezes > 0 || Boolean(obterSaveAtual()?.perolas?.conquistas.includes('chefe-' + chave));
+export const contarDescobertos = () => BICHOS_DO_CATALOGO.filter((bicho) => bichoEstaAberto(bicho.id)).length
+  + CHEFES_DO_CATALOGO.filter((chefe) => chefeEstaAberto(chefe.chave)).length;
+
+export function registrarCaptura(id) {
+  const catalogo = lerCatalogo();
+  if (!catalogo) return;
+  catalogo.capturas[id] = (catalogo.capturas[id] ?? 0) + 1;
+  salvarAgora();
+}
+// segundos: da luta, sem a apresentação
+export function registrarChefeVencido(chave, segundos) {
+  const catalogo = lerCatalogo();
+  if (!catalogo) return;
+  const { vezes, melhorTempo } = lerFeitosContraOChefe(chave);
+  catalogo.chefes[chave] = { vezes: vezes + 1, melhorTempo: melhorTempo === null ? segundos : Math.min(melhorTempo, segundos) };
+  salvarAgora();
+}

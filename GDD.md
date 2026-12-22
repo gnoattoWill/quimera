@@ -542,6 +542,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.39 Catálogo de bichos e chefes (versão 1.0.40, pedido do dono)
+- **Onde:** em casa, um **livro aberto num toco** à esquerda do começo. Perto dele aparece o botão "Catálogo". O jogo espera enquanto ele está aberto.
+- **Duas abas:** 8 bichos e 5 chefes, em cartões; a lista rola com o dedo. No alto, "Descobertos: N de 13".
+- **Descobrir:** o que falta é uma silhueta com "???". O bicho aparece ao ser apresentado e a ficha dele abre na primeira captura; a do chefe, na primeira vitória.
+- **Ficha do bicho:** modelo girando, o que faz contra você, o que faz na sua mão, quantos golpes aguenta (com a melhoria) e quantos foram capturados.
+- **Ficha do chefe:** modelo girando, onde vive, ataques com os avisos, uma dica, vitórias e melhor tempo da luta.
+- Não dá pérolas. Quem já jogava começa com os bichos apresentados e os chefes vencidos abertos; as contagens começam do zero.
+- Código: `js/catalogo.js` (textos e save), `js/telaDoCatalogo.js`, `js/retratosDoCatalogo.js` (modelos), `js/livroDoCatalogo.js`.
+
 ### 9.0.38 Cemitério de navios e Kraken (versão 1.0.40, etapa R6)
 - **Ilha 5 = cemitério de navios**, sempre depois das 4 sorteadas; a macaquinha está na **ilha 6**. Agora a ilha 4 também dá a banana, antes da travessia para o navio. O pôr do sol cor-de-rosa só vem depois do Kraken.
 - **Sem onda:** o Kraken aparece logo que se chega. Golpes, vida e avisos no ROGUELITE.md 4.3.

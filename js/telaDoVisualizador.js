@@ -31,7 +31,7 @@ const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 
 // Monstros (mobs e chefes): como criar, como posar, e as poses que o botão de expressão mostra.
 // Cada pose é { nome, valores } com os valores passados para a função de posar.
-const MONSTROS = {
+export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   // Peixe-espada (versão 1.0.16, no lugar da seriema)
   peixeEspada: {
     nome: 'Peixe-espada', criar: criarModeloDoPeixeEspada, posar: posarPeixeEspada, velocidadeDoPasso: 12, distancia: 1.1,

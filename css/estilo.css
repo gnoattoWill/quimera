@@ -1219,6 +1219,7 @@ body.noHub #barraDeVida { display: none; }
   paint-order: stroke fill;
   pointer-events: none;
 }
+#botaoCatalogo,
 #botaoMelhorias {
   position: absolute;
   left: 50%;
@@ -1235,6 +1236,7 @@ body.noHub #barraDeVida { display: none; }
   font: 900 20px 'Trebuchet MS', sans-serif;
 }
 #botaoMelhorias.temPerolas { background: linear-gradient(180deg, #ffe3ec, #ffb3c8); }
+#telaDoCatalogo,
 #telaDeMelhorias {
   z-index: 30; /* em cima da pílula do tutorial */
   position: fixed;
@@ -1244,6 +1246,7 @@ body.noHub #barraDeVida { display: none; }
   justify-content: center;
   background: rgba(0, 0, 0, 0.6); /* também bloqueia toques no jogo por trás */
 }
+#telaDoCatalogo .caixaDeConfirmacao,
 #telaDeMelhorias .caixaDeConfirmacao {
   box-sizing: border-box;
   width: min(94vw, 380px);
@@ -1289,3 +1292,70 @@ body.noHub #barraDeVida { display: none; }
 }
 .botaoDaMelhoria:disabled { opacity: 0.35; }
 #dicaDasPerolas { margin: 8px 0 12px; font-size: 13px; }
+
+/* Catálogo de bichos e chefes (versão 1.0.40, telaDoCatalogo.js) */
+#telaDoCatalogo[hidden],
+#listaDoCatalogo[hidden],
+#fichaDoCatalogo[hidden],
+.cartaoDoCatalogo[hidden] { display: none; }
+#telaDoCatalogo .caixaDeConfirmacao { height: 92vh; }
+#descobertosDoCatalogo { margin: 0 0 8px; font-size: 18px; color: #ffe7a8; }
+#abasDoCatalogo { display: flex; gap: 8px; margin-bottom: 10px; }
+#abasDoCatalogo button {
+  flex: 1;
+  min-height: 50px;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 12px;
+  background: rgba(60, 28, 8, 0.45);
+  color: #ffe7c0;
+  font: 900 18px 'Trebuchet MS', sans-serif;
+}
+#abasDoCatalogo button.escolhida { background: var(--madeiraClara); color: var(--corDoContornoDaMadeira); }
+#listaDoCatalogo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: start;
+  gap: 10px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 0 4px 6px 0;
+}
+.cartaoDoCatalogo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 6px 8px;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 12px;
+  background: #f2dcae;
+  color: var(--corDoContornoDaMadeira);
+  font-family: 'Trebuchet MS', sans-serif;
+  touch-action: pan-y;
+}
+.cartaoDoCatalogo.fechado { background: #cdb588; }
+.cartaoDoCatalogo canvas { width: 100%; aspect-ratio: 1; border-radius: 8px; background: #f2dcae; }
+.cartaoDoCatalogo strong { font-size: 16px; }
+.cartaoDoCatalogo small { font-size: 12px; font-weight: bold; }
+#fichaDoCatalogo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 12px;
+  background: #f2dcae;
+  color: #4a2410;
+  text-align: left;
+  text-shadow: none;
+}
+#modeloDaFicha { display: block; width: min(100%, 36vh); aspect-ratio: 1; margin: 0 auto; }
+#textoDaFicha { padding: 0 14px 12px; font-size: 16px; font-weight: normal; line-height: 1.35; }
+#textoDaFicha h3 { margin: 4px 0 8px; font-size: 24px; text-align: center; }
+#textoDaFicha p { margin: 0 0 8px; }
+#textoDaFicha ul { margin: -4px 0 8px; padding-left: 20px; }
+#textoDaFicha li { margin-bottom: 4px; }
+#botaoFecharCatalogo { margin-top: 12px; }

@@ -9,12 +9,14 @@ import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CON
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarBananeira } from './bananeira.js';
 import { criarOstraDeCasa } from './ostra.js';
+import { criarLivroNoToco } from './livroDoCatalogo.js';
 
 // ===== Valores para ajustar testando =====
 const LUGAR_DA_CABANA = { x: -4.1, z: -4.6 }; // a noroeste: aparece no alto da tela, ao lado da passagem
 const LUGAR_DA_PLACA = { x: 1.6, z: -7.4 }; // na entrada da passagem (norte)
 const LUGAR_DA_BANANEIRA = { x: 3.2, z: 4.0 }; // versão 1.0.24: à direita do começo
 export const LUGAR_DA_OSTRA = { x: 2.6, z: -3.2 }; // versão 1.0.35: à direita, no caminho da passagem
+export const LUGAR_DO_LIVRO = { x: -1.9, z: 0.9 }; // versão 1.0.40: à esquerda, logo na frente do começo
 const RAIO_DA_CABANA = 1.3; // metros (a parede)
 const ALTURA_DA_PAREDE = 1.35;
 const ALTURA_DO_TELHADO = 1.55;
@@ -96,9 +98,16 @@ export function criarEnfeitesDoHub(opcoes) {
   ostra.rotation.y = -0.6;
   grupo.add(ostra);
 
+  // O livro do catálogo num toco (versão 1.0.40), virado para o começo
+  const livro = criarLivroNoToco(opcoes);
+  livro.position.set(LUGAR_DO_LIVRO.x, 0, LUGAR_DO_LIVRO.z);
+  livro.rotation.y = 0.4;
+  grupo.add(livro);
+
   const solidosLocais = [
     // Baixa: bloqueia, mas ele não agarra nela (escalada.js)
     { x: LUGAR_DA_OSTRA.x, z: LUGAR_DA_OSTRA.z, raio: 0.85, altura: 0.35, raioDoTopo: 0.7, ehCoqueiro: false },
+    { x: LUGAR_DO_LIVRO.x, z: LUGAR_DO_LIVRO.z, raio: 0.55, altura: 0.35, raioDoTopo: 0.45, ehCoqueiro: false },
     // A cabana: bloqueia e dá para escalar até a ponta do telhado
     { x: LUGAR_DA_CABANA.x, z: LUGAR_DA_CABANA.z, raio: RAIO_DA_CABANA, altura: ALTURA_DA_PAREDE + ALTURA_DO_TELHADO * 0.7, raioDoTopo: 0.45, ehCoqueiro: false },
     bananeira.solidoLocal,

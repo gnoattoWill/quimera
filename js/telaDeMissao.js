@@ -34,7 +34,9 @@ import { criarOstraDaIlha, medirDuracaoDaOstra } from './ostra.js';
 import { criarTelaDeMelhorias } from './telaDeMelhorias.js';
 import { venceuAlgumaIlha, registrarVitoria, contarPerolasGanhas, daParaMelhorar, aplicarMelhorias, medirForcaAMais, medirTamanhoDaBarra,
   medirVelocidadeDosPes, medirEsperaAMenosDosBichos, curarNaCaptura } from './melhorias.js';
-import { LUGAR_DA_OSTRA } from './hub.js';
+import { LUGAR_DA_OSTRA, LUGAR_DO_LIVRO } from './hub.js';
+import { criarTelaDoCatalogo } from './telaDoCatalogo.js';
+import { prepararCatalogo, registrarCaptura, registrarChefeVencido } from './catalogo.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarArena, ILHA_FINAL, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS } from './mapaDaArena.js';
@@ -190,6 +192,7 @@ const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando es
 // Pérolas (versão 1.0.35)
 const DISTANCIA_DA_OSTRA = 2.8; // metros na frente do jogador
 const DISTANCIA_PARA_ABRIR_AS_MELHORIAS = 2.4; // metros da ostra de casa
+const DISTANCIA_PARA_ABRIR_O_CATALOGO = 2; // metros do livro de casa
 const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
 const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois da fruta escolhida
 // Chefe e frutas (versão 1.0.28, etapa R1)
@@ -231,7 +234,7 @@ const MOMENTO_DE_RECOMECAR = 3.4;
 
 // aoRecomecar(): fim da partida (desmaio ou desistência): a tela entra de novo e volta à
 // tela de início, com a fase do zero (ilha 1).
-export function criarTelaDeMissao({ aoRecomecar }) {
+export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const camera = criarCamera();
   const detectarJogadorEscondido = criarDetectorDeJogadorEscondido();
   const jogador = criarJogador();
@@ -355,6 +358,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mostrarObjetivo();
     },
   });
+  // Catálogo de bichos e chefes, no livro de casa (versão 1.0.40)
+  const telaDoCatalogo = criarTelaDoCatalogo({ renderizador, aoTocar: () => tocarEstrelaAparecendo(1) });
+  let comecoDaLuta = 0; // segundosDaPartida quando o chefe foi solto
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
   const capturadosNaOnda = new Set(); // mobs da onda atual que estão (ou estavam) na mão do jogador
   const lugarDoMobDaOnda = { x: 0, z: 0, y: 0 };
@@ -790,12 +796,14 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     mostrarAvisoGrande('VIDA EXTRA!');
   }
 
-  // Em casa, perto da ostra: o botão "Melhorias"
+  // Em casa, perto da ostra: o botão "Melhorias"; perto do livro: "Catálogo"
   function atualizarOstraDeCasa() {
     const centro = mapa.estaNoHub() ? mapa.lerCentroDaIlha() : null;
     const posicao = jogador.modelo.position;
     telaDeMelhorias.mostrarBotao(Boolean(centro) && tempoDesmaiado < 0
       && Math.hypot(posicao.x - centro.x - LUGAR_DA_OSTRA.x, posicao.z - centro.z - LUGAR_DA_OSTRA.z) < DISTANCIA_PARA_ABRIR_AS_MELHORIAS);
+    telaDoCatalogo.mostrarBotao(Boolean(centro) && tempoDesmaiado < 0
+      && Math.hypot(posicao.x - centro.x - LUGAR_DO_LIVRO.x, posicao.z - centro.z - LUGAR_DO_LIVRO.z) < DISTANCIA_PARA_ABRIR_O_CATALOGO);
   }
 
   // ---------- Ondas das ilhas (arcade desde a versão 0.20.58; ilhas desde a 1.0.7, GDD 8.1) ----------
@@ -1009,6 +1017,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     };
     // Versão 1.0.30 (pedido do dono): sem yoink. O golpe final já a joga no mar
     chefe.eventos.aoFicarSemVida = () => {
+      registrarChefeVencido(chefe.ficha.nome, segundosDaPartida - comecoDaLuta);
       barraDoChefe.atualizar(0);
       mapa.projeteis.limpar(true);
       mostrarAvisoGrande(chefe.ficha.ehMasculino ? 'DERROTADO!' : 'DERROTADA!');
@@ -1107,6 +1116,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     if (!chefe) return;
     chefe.controladoPorFora = false;
     liberarChefe(chefe);
+    comecoDaLuta = segundosDaPartida;
     barraDoChefe.mostrar(chefe.ficha.nome);
     tocarRisadaDoChefe();
   }
@@ -2018,6 +2028,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       aplicarMelhorias(combate); // vida e vida extra das pérolas
       ostraDaIlha.esconder();
       telaDeMelhorias.fechar();
+      telaDoCatalogo.fechar();
+      prepararCatalogo();
       estrelinhasDoJogador.zerar();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
@@ -2059,6 +2071,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       barraDoChefe.esconder();
       ostraDaIlha?.esconder();
       telaDeMelhorias.fechar();
+      telaDoCatalogo.fechar();
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
@@ -2087,6 +2100,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       atualizarMacaco(segundosDoQuadro, estaNaTelaDeInicio);
       if (estaNaTelaDeInicio) {
         atualizarTelaDeInicio(segundosDoQuadro);
+        return;
+      }
+      if (telaDoCatalogo.estaAberta()) {
+        telaDoCatalogo.atualizar(segundosDoQuadro);
         return;
       }
       // Perguntando se volta ao início ou com um painel do menu aberto: o jogo espera parado
@@ -2164,6 +2181,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         // O tapa acabou de capturar: começa a comemoração no próximo quadro (versão 1.0.10)
         if (combate.acabouDeCapturar) {
           combate.acabouDeCapturar = false;
+          if (combate.mobPego) registrarCaptura(combate.mobPego.mob.idDoTipo);
           if (curarNaCaptura(combate)) tocarEstrelaAparecendo(2); // melhoria Abraço que cura
           comecarComemoracao(comemoracao);
         }

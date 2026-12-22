@@ -38,6 +38,7 @@ comecarPartida(); // um save só desde a versão 1.0.3 (sem tanques): cria na pr
 
 // Fim da fase (vitória, desmaio ou desistência): a mesma tela entra de novo, na tela de início
 const telaDeMissao = criarTelaDeMissao({
+  renderizador,
   aoRecomecar: (parametros) => trocarDeTela(telaDeMissao, parametros),
 });
 let telaAtual = null;
