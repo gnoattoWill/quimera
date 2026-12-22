@@ -142,6 +142,31 @@ export function enquadrarQuarto(camera, segundosDesdeUltimoQuadro) {
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Arrumando os enfeites (versão 1.0.56): mais de cima, para ver a grade. A loja ocupa a parte de baixo da
+// tela, então tudo sobe: parteCoberta é quanto da altura ela tapa (0 a 1)
+function subirEnquadramento(camera, parteCoberta) {
+  const distancia = posicaoDesejada.distanceTo(alvoDesejado);
+  const inclinacao = (posicaoDesejada.y - alvoDesejado.y) / distancia;
+  const descida = (parteCoberta * distancia * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / Math.sqrt(1 - inclinacao * inclinacao);
+  posicaoDesejada.y -= descida;
+  alvoDesejado.y -= descida;
+}
+export function enquadrarIlhaAoArrumar(camera, x, parteCoberta, segundosDesdeUltimoQuadro) {
+  posicaoDesejada.set(x, 13.5, 8.9);
+  alvoDesejado.set(x, 0, -2.1);
+  subirEnquadramento(camera, parteCoberta);
+  centroDaCurvaturaDesejado.set(x, 0);
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+export function enquadrarQuartoAoArrumar(camera, parteCoberta, segundosDesdeUltimoQuadro) {
+  const distancia = MEIA_LARGURA_DO_QUARTO_NA_TELA / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+  posicaoDesejada.set(0, 1.7 + distancia * 0.78, distancia * 0.98);
+  alvoDesejado.set(0, 1.7, 0);
+  subirEnquadramento(camera, parteCoberta);
+  centroDaCurvaturaDesejado.set(0, 0);
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
 // Loja da decoração (versão 1.0.46): desliza até um lugar da ilha. O lugar fica na metade de cima da
 // tela, porque a loja ocupa a de baixo.
 const ALTURA_DA_CAMERA_NA_LOJA = 0.5; // vezes a distância

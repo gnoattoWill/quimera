@@ -169,7 +169,7 @@
   - [x] **Versão 1.0.53:** (GDD 9.0.53) hub em partes, de deslizar para os lados (como no The Greedy Cave), casa por dentro e decoração da casa.
   - [x] **Versão 1.0.54:** (GDD 9.0.54) roupinhas para o macaquinho.
   - [x] **Versão 1.0.55:** (GDD 9.0.55) chefes ficam tontos depois de certos golpes e têm um terço a menos de vida.
-  - [ ] **Versão 1.0.56:** decoração em grade, no quarto e na ilha de casa: arrastar, girar e guardar; vários enfeites ao mesmo tempo.
+  - [x] **Versão 1.0.56:** (GDD 9.0.56) decoração em grade, no quarto e na ilha de casa: arrastar, girar e guardar; vários enfeites ao mesmo tempo.
   - [ ] **Versão 1.0.57:** ilha do vendedor (Caranguejo-eremita), que às vezes é uma das duas opções e não conta na progressão; o Papagaio também só aparece nas ilhas.
 
 ## Arte e publicação

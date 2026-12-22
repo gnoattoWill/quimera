@@ -542,6 +542,17 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.56 Decoração em grade (versão 1.0.56, pedido do dono; vale mais que 9.0.45 e 9.0.53 onde discordar)
+- **Botão "Arrumar"** na ilha de casa (em cima da barra das partes) e dentro da casa. Vale desde o começo do jogo; o "Decorar" da Lontra abre a mesma tela. Loja e arrumação são uma tela só.
+- **Quadradinhos claros** mostram onde dá para pôr. **Arrastar** um enfeite: ele encaixa na grade; **verde** cabe, **vermelho** não cabe (ao soltar, volta para onde estava). Arrastar o chão anda pela ilha; levar o enfeite até a beira da tela também.
+- **Girar** (quartos de volta; só no chão) e **Guardar**. Tocar num cartão "Guardado" põe o enfeite de volta.
+- **Vários ao mesmo tempo:** tudo o que é dele pode ficar à vista, se couber. Um enfeite ainda não comprado aparece para experimentar e some ao fechar.
+- **Quatro grades:** ilha (1 m), chão do quarto (0,5 m; tapetes ficam embaixo dos móveis), parede de trás (0,25 m) e teto (0,5 m).
+- **Não se põe nada** na trilha, na porta, na passagem, em cima dos moradores (mesmo dos que ainda não foram soltos), da ostra, do livro e do baú, e no pedaço do quarto por onde ele anda.
+- **Jardim:** cada compra vale **3 canteiros** soltos. **Telhado e varal** continuam fixos.
+- **Save:** `decoracao.arrumados`. O que já estava montado começa no lugar livre mais perto de onde estava.
+- Código: `js/gradeDosEnfeites.js` (contas), `js/arrumadorDeEnfeites.js` (mostrar e arrastar), `js/telaDeDecoracao.js` (botões e dedo).
+
 ### 9.0.55 Chefes tontos e com menos vida (versão 1.0.55, pedido do dono: "o jogo está muito difícil")
 - **Vida dos chefes: um terço a menos.** 69, 77, 85 e 93 nas ilhas 1 a 4 (eram 104 a 140). Kraken 140 (4 tentáculos de 13, cabeça 48, fúria 40; era 212).
 - **Tonto depois de certos golpes:** parado **2,2 s**, com 3 estrelinhas girando e **levando o dobro**. Se bateu a cabeça numa pedra, árvore ou planta, **3 s**. Um bicho jogado não corta a tontura. Volta atrás da decisão da 1.0.32 (chefe sem atordoado). Na primeira tontura da luta aparece "HORA DE BATER!".

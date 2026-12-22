@@ -24,8 +24,10 @@ const MARGEM_DA_ETIQUETA = 8; // px da beira da tela
 // =========================================
 
 // listarCoisas(parte): [{ nome, x, altura, z, ateX, ateZ, temNovidade, usar() }]. altura: onde fica a
-// etiqueta; (ateX, ateZ): onde ele para. aoTrocarDeParte(): som
-export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDeParte }) {
+// etiqueta; (ateX, ateZ): onde ele para. aoTrocarDeParte(): som; aoArrumar(): abre a arrumação da ilha
+export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDeParte, aoArrumar }) {
+  const botaoDeArrumar = document.getElementById('botaoArrumarCasa'); // versão 1.0.56
+  botaoDeArrumar.addEventListener('click', aoArrumar);
   const barra = document.getElementById('partesDeCasa');
   const etiquetas = document.getElementById('etiquetasDeCasa');
   const comando = { direcaoX: 0, direcaoY: 0, estaAtivo: false }; // o "joystick" que anda sozinho
@@ -106,7 +108,7 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
     mostrar(estaVisivel, comPartes = true) {
       estaMostrando = estaVisivel;
       tempoMostrando = 0;
-      barra.hidden = !estaVisivel || !comPartes;
+      barra.hidden = botaoDeArrumar.hidden = !estaVisivel || !comPartes;
       etiquetas.hidden = !estaVisivel;
       arrumar();
     },

@@ -37,7 +37,8 @@ import { criarPlacaDaEscolha } from './placaDaEscolha.js';
 import { criarMacaquinha } from './macaquinha.js';
 import { criarSolSePondo } from './porDoSol.js';
 import { criarMoradoresDoHub } from './moradores.js';
-import { criarDecoracaoDoHub } from './modelosDaDecoracao.js';
+import { criarDecoracaoDoHub, criarModeloDaDecoracao } from './modelosDaDecoracao.js';
+import { criarArrumadorDeEnfeites } from './arrumadorDeEnfeites.js';
 import { LUGARES_DA_DECORACAO, lerMontado } from './decoracao.js';
 import { criarCorreio, LUGAR_DELA_EM_CASA } from './correio.js';
 import { criarPiquenique, temPiquenique, lerDistanciaDaCena } from './cenasDeChegada.js';
@@ -191,7 +192,13 @@ export function criarArena() {
   enfeitesDoHub.grupo.add(correio.grupo);
   // A decoração comprada com pérolas (versão 1.0.46, etapa R10)
   const decoracao = criarDecoracaoDoHub(OPCOES_DOS_MAPAS, enfeitesDoHub.cabana);
-  enfeitesDoHub.grupo.add(decoracao.grupo);
+  const arrumador = criarArrumadorDeEnfeites(LUGARES_DA_DECORACAO, (id) => criarModeloDaDecoracao(id, OPCOES_DOS_MAPAS)); // os soltos (versão 1.0.56)
+  enfeitesDoHub.grupo.add(decoracao.grupo, arrumador.grupo);
+  // O que está no save aparece em casa
+  function mostrarDecoracaoDoSave() {
+    for (const { id, superficie } of LUGARES_DA_DECORACAO) if (!superficie) decoracao.mostrar(id, lerMontado(id));
+    arrumador.arrumar();
+  }
   const piquenique = criarPiquenique(OPCOES_DOS_MAPAS); // na ilha final, em algumas chegadas
   // As 2 passagens de areia
   const passagens = [0, 1].map((indice) => {
@@ -439,7 +446,7 @@ export function criarArena() {
       .filter((objeto) => !objeto.estaQuebrado)
       .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal })),
     // A cabana e os moradores do hub (não quebram)
-    ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos(), ...correio.lerSolidos(), ...decoracao.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
+    ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos(), ...correio.lerSolidos(), ...decoracao.lerSolidos(), ...arrumador.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
   ];
   const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA, cortes: ilha.tipo === 'navio' ? conves.cortes : undefined });
 
@@ -485,9 +492,10 @@ export function criarArena() {
     moradores, // em casa (versão 1.0.41)
     correio, // idem (versão 1.0.43)
     decoracao, // idem (versão 1.0.46)
+    arrumador, // idem (versão 1.0.56)
     // O que está montado no save aparece em casa, e o chão conta os enfeites que bloqueiam
     arrumarDecoracao() {
-      for (const { id } of LUGARES_DA_DECORACAO) decoracao.mostrar(id, lerMontado(id));
+      mostrarDecoracaoDoSave();
       if (ilhaAtual().ehHub) definirChao(true);
     },
     // Em casa ela olha para o macaquinho (x e z em volta do meio da ilha)
@@ -575,7 +583,7 @@ export function criarArena() {
       ilhas[0].ehHub = true;
       moradores.arrumar();
       correio.arrumar();
-      for (const { id } of LUGARES_DA_DECORACAO) decoracao.mostrar(id, lerMontado(id));
+      mostrarDecoracaoDoSave();
       levarMacaquinhaParaCasa();
       for (const cacho of enfeitesDoHub.cachos) restaurarCacho(cacho);
       posicionarIlha(ilhas[0], 0, 0, 0);

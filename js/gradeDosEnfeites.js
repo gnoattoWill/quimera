@@ -1,0 +1,157 @@
+// A grade da decoração (versão 1.0.56, pedido do dono: "decorações ajustáveis no hub e casa com um
+// sistema em grade"; GDD 9.0.56). Só as contas: onde ficam os quadradinhos, quais estão livres e se um
+// enfeite cabe. Quem mostra e arrasta é arrumadorDeEnfeites.js; o que há para pôr, decoracao.js.
+//
+// Superfícies: a ilha, e no quarto o chão, a parede de trás e o teto. Cada uma tem colunas (x) e
+// linhas (z; na parede, y, de baixo para cima). Um enfeite ocupa [largura, fundo] quadradinhos, e o
+// lugar dele é o canto: { coluna, linha, giro }, com giro de 0 a 3 (quartos de volta).
+import { LUGARES_DA_DECORACAO, LUGARES_DO_QUARTO, lerArrumados } from './decoracao.js';
+import { COMPRIMENTO_DE_CASA, COQUEIROS, PEDRAS, Z_DA_TRILHA } from './ilhaDeCasa.js';
+import { LUGAR_DA_BANANEIRA, LUGAR_DA_CABANA, LUGAR_DA_OSTRA, LUGAR_DA_PLACA, LUGAR_DO_LIVRO } from './hub.js';
+import { MORADORES } from './moradores.js';
+import { LUGAR_DA_GARRAFA, LUGAR_DELA_EM_CASA } from './correio.js';
+import { PES_DO_VARAL } from './modelosDaDecoracao.js';
+import { LUGAR_DO_BAU } from './roupas.js';
+
+const DO_MEIO_ATE_A_BEIRA = 6.6; // metros de grama onde se pode pôr enfeite
+const CASA = LUGAR_DA_CABANA;
+
+// Onde não se põe nada. Círculos [x, z, raio] e retângulos [xMenor, xMaior, zMenor, zMaior].
+// Quem ainda não foi solto já tem o lugar guardado
+const CIRCULOS_DA_ILHA = [
+  [CASA.x, CASA.z, 2.5],
+  [LUGAR_DA_BANANEIRA.x, LUGAR_DA_BANANEIRA.z, 0.8], [LUGAR_DA_PLACA.x, LUGAR_DA_PLACA.z, 0.6],
+  [LUGAR_DA_OSTRA.x, LUGAR_DA_OSTRA.z, 1], [LUGAR_DO_LIVRO.x, LUGAR_DO_LIVRO.z, 0.7],
+  [LUGAR_DA_GARRAFA.x, LUGAR_DA_GARRAFA.z, 0.5], [LUGAR_DELA_EM_CASA.x, LUGAR_DELA_EM_CASA.z, 0.6],
+  ...MORADORES.map(({ lugar }) => [lugar.x, lugar.z, 0.7]),
+  ...COQUEIROS.map(([x, z]) => [x, z, 0.45]), ...PEDRAS.map(([x, z, tamanho]) => [x, z, tamanho]),
+  ...PES_DO_VARAL.map(([x, z]) => [x, z, 0.3]),
+];
+const RETANGULOS_DA_ILHA = [
+  [-COMPRIMENTO_DE_CASA - 1, 1, Z_DA_TRILHA - 0.7, Z_DA_TRILHA + 0.7], // a trilha...
+  [CASA.x - 0.9, CASA.x + 0.9, CASA.z, Z_DA_TRILHA], [-0.9, 0.9, -10, Z_DA_TRILHA], // ...até a porta e a passagem
+  // Na frente de quem se toca, para ele poder chegar
+  [LUGAR_DA_OSTRA.x - 0.5, LUGAR_DA_OSTRA.x + 0.5, LUGAR_DA_OSTRA.z, Z_DA_TRILHA],
+  [LUGAR_DO_LIVRO.x - 0.5, LUGAR_DO_LIVRO.x + 0.5, LUGAR_DO_LIVRO.z, Z_DA_TRILHA],
+];
+// No quarto: por onde ele anda e o baú de roupas (os tapetes podem)
+const RETANGULOS_DO_QUARTO = [[-0.5, 1.5, 0.4, 2.4], [1.4, 2.7, 0, 1.1]];
+const JANELA = [-1.85, -0.35, 1.25, 2.55]; // com a moldura
+
+const limitar = (valor, menor, maior) => Math.min(maior, Math.max(menor, valor));
+function estaBloqueado(circulos, retangulos, x, z, celula) {
+  const FOLGA = 0.02;
+  return retangulos.some(([x0, x1, z0, z1]) => x + celula > x0 + FOLGA && x < x1 - FOLGA && z + celula > z0 + FOLGA && z < z1 - FOLGA)
+    || circulos.some(([meioX, meioZ, raio]) => Math.hypot(limitar(meioX, x, x + celula) - meioX, limitar(meioZ, z, z + celula) - meioZ) < raio);
+}
+const naBeiraDaIlha = (x, z) => Math.hypot(x - limitar(x, -COMPRIMENTO_DE_CASA, 0), z) > DO_MEIO_ATE_A_BEIRA;
+
+// podeUsar(x, y do canto, camada): se o quadradinho existe para esta camada
+export const SUPERFICIES = {
+  ilha: {
+    celula: 1, x: -34, y: -7, colunas: 41, linhas: 13, podeGirar: true,
+    podeUsar: (x, z) => !naBeiraDaIlha(x + 0.5, z + 0.5) && !estaBloqueado(CIRCULOS_DA_ILHA, RETANGULOS_DA_ILHA, x, z, 1),
+  },
+  quarto: {
+    celula: 0.5, x: -2.5, y: -2.6, colunas: 10, linhas: 10, podeGirar: true,
+    podeUsar: (x, z, camada) => camada === 'tapete' || !estaBloqueado([], RETANGULOS_DO_QUARTO, x, z, 0.5),
+  },
+  parede: { celula: 0.25, x: -2.5, y: 0.85, colunas: 20, linhas: 8, podeGirar: false, podeUsar: (x, y) => !estaBloqueado([], [JANELA], x, y, 0.25) },
+  teto: { celula: 0.5, x: -2.5, y: -2.4, colunas: 10, linhas: 6, podeGirar: false, podeUsar: () => true },
+};
+
+// ---------- Quem é quem ----------
+
+// Tudo o que é solto: id -> a opção de decoracao.js com o lugar da loja dela
+const SOLTOS = new Map();
+for (const lugar of [...LUGARES_DA_DECORACAO, ...LUGARES_DO_QUARTO]) {
+  if (!lugar.superficie) continue;
+  for (const opcao of lugar.opcoes) SOLTOS.set(opcao.id, { ...opcao, superficie: lugar.superficie, camada: lugar.camada ?? 'movel', inicio: lugar.inicio, lugarDaLoja: lugar.id });
+}
+export const acharSolto = (id) => SOLTOS.get(id);
+export const listarCopias = (id) => Array.from({ length: SOLTOS.get(id).quantidade ?? 1 }, (_, i) => id + '#' + (i + 1));
+export const lerIdDaCopia = (copia) => copia.split('#')[0];
+
+// ---------- Contas ----------
+
+const medirLados = ({ tamanho: [largura, fundo] }, giro) => (giro % 2 ? [fundo, largura] : [largura, fundo]);
+// O meio do enfeite, em metros
+export function medirCentro(id, { coluna, linha, giro }) {
+  const solto = SOLTOS.get(id);
+  const { celula, x, y } = SUPERFICIES[solto.superficie];
+  const [largura, fundo] = medirLados(solto, giro);
+  return { x: x + (coluna + largura / 2) * celula, y: y + (linha + fundo / 2) * celula, largura: largura * celula, fundo: fundo * celula };
+}
+// O lugar com o meio mais perto de (x, y), sem sair da grade
+export function encaixar(id, x, y, giro) {
+  const solto = SOLTOS.get(id);
+  const superficie = SUPERFICIES[solto.superficie];
+  const [largura, fundo] = medirLados(solto, giro);
+  return {
+    coluna: limitar(Math.round((x - superficie.x) / superficie.celula - largura / 2), 0, superficie.colunas - largura),
+    linha: limitar(Math.round((y - superficie.y) / superficie.celula - fundo / 2), 0, superficie.linhas - fundo),
+    giro,
+  };
+}
+// Os quadradinhos livres para um enfeite: [linha * colunas + coluna] -> 1. arrumados: { copia: lugar }
+export function marcarLivres(idDaSuperficie, camada, arrumados, menosEsta) {
+  const { celula, x, y, colunas, linhas, podeUsar } = SUPERFICIES[idDaSuperficie];
+  const livres = new Uint8Array(colunas * linhas);
+  for (let linha = 0; linha < linhas; linha++) for (let coluna = 0; coluna < colunas; coluna++) livres[linha * colunas + coluna] = podeUsar(x + coluna * celula, y + linha * celula, camada) ? 1 : 0;
+  for (const [copia, lugar] of Object.entries(arrumados)) {
+    const solto = SOLTOS.get(lerIdDaCopia(copia));
+    if (copia === menosEsta || !solto || solto.superficie !== idDaSuperficie || solto.camada !== camada) continue;
+    const [largura, fundo] = medirLados(solto, lugar.giro);
+    for (let j = 0; j < fundo; j++) for (let i = 0; i < largura; i++) livres[(lugar.linha + j) * colunas + lugar.coluna + i] = 0;
+  }
+  return livres;
+}
+export function cabeAqui(id, { coluna, linha, giro }, livres) {
+  const solto = SOLTOS.get(id);
+  const { colunas, linhas } = SUPERFICIES[solto.superficie];
+  const [largura, fundo] = medirLados(solto, giro);
+  if (coluna < 0 || linha < 0 || coluna + largura > colunas || linha + fundo > linhas) return false;
+  for (let j = 0; j < fundo; j++) for (let i = 0; i < largura; i++) if (!livres[(linha + j) * colunas + coluna + i]) return false;
+  return true;
+}
+// O lugar livre mais perto de (x, y), ou null
+export function acharLugarLivre(id, x, y, giro, livres, distanciaMaxima = Infinity) {
+  const { colunas, linhas } = SUPERFICIES[SOLTOS.get(id).superficie];
+  let melhor = null;
+  let menorDistancia = distanciaMaxima;
+  for (let linha = 0; linha < linhas; linha++) {
+    for (let coluna = 0; coluna < colunas; coluna++) {
+      const lugar = { coluna, linha, giro };
+      const centro = medirCentro(id, lugar);
+      const distancia = Math.hypot(centro.x - x, centro.y - y);
+      if (distancia < menorDistancia && cabeAqui(id, lugar, livres)) {
+        menorDistancia = distancia;
+        melhor = lugar;
+      }
+    }
+  }
+  return melhor;
+}
+
+// Primeira vez com a grade: o que estava em cada lugar (ou o de graça) fica onde estava
+function prepararArrumacao(montados) {
+  const arrumados = {};
+  for (const lugar of [...LUGARES_DA_DECORACAO, ...LUGARES_DO_QUARTO]) {
+    const id = lugar.superficie && (montados[lugar.id] ?? lugar.opcoes.find(({ preco }) => preco === 0)?.id);
+    if (!id || !SOLTOS.has(id)) continue;
+    for (const copia of listarCopias(id)) {
+      const achado = acharLugarLivre(id, ...lugar.inicio, 0, marcarLivres(lugar.superficie, lugar.camada ?? 'movel', arrumados));
+      if (achado) arrumados[copia] = achado;
+    }
+  }
+  return arrumados;
+}
+// O que está à vista agora, do save. Um lugar que não vale mais (a grade mudou) volta para guardado
+export function lerArrumacao() {
+  const validos = {};
+  for (const [copia, lugar] of Object.entries(lerArrumados(prepararArrumacao))) {
+    const solto = SOLTOS.get(lerIdDaCopia(copia));
+    if (solto && cabeAqui(solto.id, lugar, marcarLivres(solto.superficie, solto.camada, validos))) validos[copia] = lugar;
+  }
+  return validos;
+}
