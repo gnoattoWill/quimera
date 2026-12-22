@@ -10,13 +10,16 @@ const QUANTIDADE_NO_ESTOQUE = 14;
 const DURACAO_DO_NUMERO = 0.85; // segundos na tela
 const SUBIDA_DO_NUMERO = 1.1; // metros que ele sobe até sumir
 const ESPALHADO_DE_LADO = 0.35; // metros: números seguidos não ficam um em cima do outro
+// Versão 1.0.30 (pedido do dono): os números na tela são 10 vezes o dano de verdade (o tapa
+// continua tirando 1 de vida, mas mostra "10"; com a Pimenta, "15")
+const ESCALA_DOS_NUMEROS = 10;
 // ========================================
 
 const pontoNaTela = new THREE.Vector3(); // reaproveitado
 
-// "1", "1,5", "4"
+// "10", "15", "40"
 function escreverValor(valor) {
-  return Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ',');
+  return String(Math.round(valor * ESCALA_DOS_NUMEROS));
 }
 
 export function criarNumerosDeDano() {

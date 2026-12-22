@@ -341,9 +341,11 @@ const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 1.5; // arcade: salto e bola não 
 // Fila de ataque (versão 0.20.67, decisão do dono: "os mobs atacam todos de uma vez"): no máximo
 // MAXIMO_DE_MOBS_ATACANDO atacam ao mesmo tempo (do aviso ao fim do golpe), e um começa pelo menos
 // INTERVALO_ENTRE_ATAQUES depois do outro. Quem está esperando a vez rodeia o jogador de longe.
-const MAXIMO_DE_MOBS_ATACANDO = 1; // um de cada vez desde a versão 0.20.68 (decisão do dono; era 2)
-const INTERVALO_ENTRE_ATAQUES = 0.4; // segundos
-const DISTANCIA_DE_ESPERA = 3.2; // metros do jogador, rodeando
+// Versão 1.0.30 (pedido do dono: "mobs mais ativos"): 2 atacando de cada vez, um logo depois do
+// outro, e os que esperam ficam mais perto
+const MAXIMO_DE_MOBS_ATACANDO = 2; // (1 da versão 0.20.68 até a 1.0.29)
+const INTERVALO_ENTRE_ATAQUES = 0.25; // segundos (era 0,4)
+const DISTANCIA_DE_ESPERA = 2.7; // metros do jogador, rodeando (era 3,2)
 const VELOCIDADE_RODEANDO = 1.3; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro

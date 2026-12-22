@@ -7,8 +7,8 @@
 //   depois de um ataque forte) tudo vale o dobro;
 // - FASE 2 com metade da vida: uma cena curta de fúria e daí em diante mais rápido;
 // - BICHOS: sem nenhum solto nem na mão, 2 pulam do mar depois de 6 s (a tela sabe chamar);
-// - FIM COM YOINK: sem vida, o chefe fica tonto; o próximo golpe faz o macaquinho agarrá-lo e
-//   jogá-lo no mar (arco girando até a água);
+// - FIM: o golpe que zera a vida joga o chefe no mar (arco girando até a água). Versão 1.0.30
+//   (pedido do dono): saiu o yoink (antes ele ficava tonto esperando mais um golpe);
 // - a barra de vida no alto da tela, com o nome.
 // O chefe tem a mesma forma dos alvos dos golpes (x, z, raio, modelo, podeSerAcertado,
 // receberGolpe), então o tapa, os golpes do bicho e a mira automática já o acertam.
@@ -83,7 +83,7 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
     dados: {}, // rascunho do estado atual (cada estado guarda o que precisar aqui)
     tempoDeAbertura: 0, // > 0: vulnerável, tudo vale o dobro (estrelinhas na cabeça)
     estaLutando: false,
-    foiDerrotado: false, // sem vida: tonto esperando o yoink
+    foiDerrotado: false, // desde a versão 1.0.30 não fica mais tonto no fim (sem yoink)
     podeSerAcertado: false,
     tempoSemBichos: 0,
     tranco: 0,
@@ -131,16 +131,7 @@ const ESTADO_FURIA = {
   },
 };
 
-// Sem vida: tonto, cambaleando, esperando o golpe que faz o yoink
-const ESTADO_TONTO_NO_FIM = {
-  nome: 'tontoNoFim',
-  tempoReal: true,
-  atualizar(chefe) {
-    chefe.poseAlvo.tonta = 1;
-  },
-};
-
-// Yoink: voa em arco girando até o mar; ao cair na água, a tela recebe aoCairNoMar
+// Derrotado: voa em arco girando até o mar; ao cair na água, a tela recebe aoCairNoMar
 const ESTADO_JOGADO_NO_MAR = {
   nome: 'jogadoNoMar',
   tempoReal: true,
@@ -273,21 +264,16 @@ function colocarModeloNoLugar(chefe) {
 // Um golpe de "valor" (em tapas) acertou o chefe
 export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
   if (!chefe.podeSerAcertado || !chefe.estaLutando) return;
-  // Sem vida: o golpe é o YOINK (agarra e joga no mar)
-  if (chefe.foiDerrotado) {
-    comecarYoink(chefe, frenteX, frenteZ);
-    return;
-  }
   const naAbertura = chefe.tempoDeAbertura > 0;
   const dano = valor * (naAbertura ? MULTIPLICADOR_NA_ABERTURA : 1);
   chefe.vida = Math.max(0, chefe.vida - dano);
   chefe.tranco = 1;
   chefe.eventos.aoLevarGolpe?.(dano, naAbertura);
   if (chefe.vida <= 0) {
-    chefe.foiDerrotado = true;
+    // O golpe final já o joga no mar (versão 1.0.30: sem yoink)
     chefe.tempoDeAbertura = 0;
     chefe.ficha.esconderExtras?.(chefe);
-    mudarDeEstadoDoChefe(chefe, ESTADO_TONTO_NO_FIM);
+    jogarChefeNoMar(chefe, frenteX, frenteZ);
     chefe.eventos.aoFicarSemVida?.();
     return;
   }
@@ -311,8 +297,8 @@ export function abrirGuardaDoChefe(chefe, segundos) {
   chefe.tempoDeAbertura = Math.max(chefe.tempoDeAbertura, segundos);
 }
 
-// Agarrado: voa para o mar, para longe do jogador (ou na direção do golpe)
-function comecarYoink(chefe, frenteX, frenteZ) {
+// Derrotado: voa para o mar, para longe do jogador (ou na direção do golpe)
+function jogarChefeNoMar(chefe, frenteX, frenteZ) {
   const contexto = chefe.contexto;
   let direcaoX = frenteX;
   let direcaoZ = frenteZ;
@@ -329,7 +315,6 @@ function comecarYoink(chefe, frenteX, frenteZ) {
   chefe.foiDerrotado = false;
   mudarDeEstadoDoChefe(chefe, ESTADO_JOGADO_NO_MAR);
   Object.assign(chefe.dados, { deX: chefe.x, deY: chefe.y, deZ: chefe.z, paraX: pontoNoMar.x, paraY: NIVEL_DO_MAR - 1, paraZ: pontoNoMar.z });
-  chefe.eventos.aoSerAgarrado?.();
 }
 
 // ---------- Bichos (seção 4: "soltam bichos durante a luta") ----------

@@ -237,6 +237,7 @@ export function criarFrutas(cena, opcoes) {
     if (escolhida) {
       estaoNaIlha = false;
       for (const fruta of frutas) {
+        fruta.nome.hidden = true; // os nomes somem na hora (versão 1.0.30)
         fruta.sumindo = true;
         fruta.tempoSumindo = 0;
         fruta.escolhida = fruta.id === escolhida;

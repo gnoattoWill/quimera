@@ -40,11 +40,12 @@ const ACELERACAO_NA_FASE_2 = 1.25;
 const RAIO_DO_CORPO = 0.95; // metros (para golpes e empurrão)
 const ESCALA_DA_TAMARUTACA = 1.15; // ~2,3 m de altura
 // Andar e escolher o ataque
-const VELOCIDADE_ANDANDO = 2.1; // metros por segundo
+// Versão 1.0.30 (pedido do dono: "mais ativos"): anda mais rápido e espera menos entre ataques
+const VELOCIDADE_ANDANDO = 2.7; // metros por segundo (era 2,1)
 const VELOCIDADE_DE_VIRAR = 3.5; // radianos por segundo
 const DISTANCIA_QUE_ELA_QUER_FICAR = 2.1; // metros do jogador (de centro a centro)
-const ESPERA_ENTRE_ATAQUES_MINIMA = 0.9; // segundos rondando antes do próximo ataque
-const ESPERA_ENTRE_ATAQUES_MAXIMA = 1.7;
+const ESPERA_ENTRE_ATAQUES_MINIMA = 0.45; // segundos rondando antes do próximo ataque (era 0,9)
+const ESPERA_ENTRE_ATAQUES_MAXIMA = 0.9; // (era 1,7)
 const DISTANCIA_DE_PERTO = 3; // metros: até aqui vale o um-dois
 const DISTANCIA_DE_LONGE = 6.5; // metros: daqui em diante, só a investida (ou o terremoto)
 // Um-dois

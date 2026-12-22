@@ -66,7 +66,7 @@ const TIPOS_DOS_MOBS_DA_ARENA = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'p
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
 const PRIMEIRA_ILHA_VULCANICA = 4; // versão 1.0.21 (decisão do dono: "todas vulcânicas" daí em diante)
-const ILHA_FINAL = 5; // versão 1.0.26 (decisão do dono: "depois da 4")
+export const ILHA_FINAL = 5; // versão 1.0.26 (decisão do dono: "depois da 4")
 const LUGAR_DA_MACAQUINHA = { x: 0, z: -1.2 }; // em volta do meio da ilha final, olhando para a entrada (+z)
 // ========================================
 

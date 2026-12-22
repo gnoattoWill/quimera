@@ -31,7 +31,7 @@
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono).
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
-import { criarArena } from './mapaDaArena.js';
+import { criarArena, ILHA_FINAL } from './mapaDaArena.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { definirExpressao } from './personagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
@@ -66,7 +66,7 @@ import {
   tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
   tocarBolhaSoprada, tocarBolhaEstourando, tocarMordida, tocarBeijo, tocarMacaco, tocarNotaDoGolpe,
   tocarBaqueDeMadeira, tocarMagiaDoTotem, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
-  tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarYoink, tocarFrutaEscolhida, tocarEstrelaAparecendo,
+  tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarFrutaEscolhida, tocarEstrelaAparecendo,
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
@@ -148,6 +148,10 @@ const GOLPES_DO_BICHO_JOGADO_NO_MOB = 3; // um mob inteiro (GOLPES_PARA_DERROTAR
 const ALCANCE_DO_BICHO_JOGADO = 14; // metros até o inimigo
 const ALTURA_DO_NUMERO_NO_CHEFE = 2.7; // metros acima dos pés dela
 const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
+// Dano nos acertos no jogador (versão 1.0.30, pedido do dono: "aumente dano de mobs e chefes"):
+// golpes da barra (10) que cada acerto tira. Era 1 para todos.
+const GOLPES_DO_ACERTO_DE_MOB = 2;
+const GOLPES_DO_ACERTO_DO_CHEFE = 3;
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
 const TEMPO_DA_BANANA_VOANDO = 0.35; // segundos do cacho até a boca (versão 1.0.24)
 const TEMPO_DA_MORDIDA = 0.15; // segundos encolhendo na boca
@@ -346,14 +350,15 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge / atordoa: golpes fortes (eram dos chefes; ficam para mobs futuros, combate.js)
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false) {
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = GOLPES_DO_ACERTO_DE_MOB) {
       if (tempoDesmaiado >= 0) return false; // desmaiado não leva mais dano
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
-      if (!causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa)) return false;
+      const vidaAntes = combate.vida;
+      if (!causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa, golpes)) return false;
       {
         const posicao = jogador.modelo.position;
-        numerosDeDano.mostrar(posicao.x, posicao.y + ALTURA_DO_NUMERO_NO_JOGADOR, posicao.z, 1, 'jogador'); // cada acerto tira 1 golpe
+        numerosDeDano.mostrar(posicao.x, posicao.y + ALTURA_DO_NUMERO_NO_JOGADOR, posicao.z, Math.max(1, vidaAntes - combate.vida), 'jogador');
         tremerCamera(tremor);
         // Versão 1.0.8: "ai!" a cada golpe; o que perde (versão 1.0.15: levado imobilizado) tem o
         // som próprio em comecarDesmaio
@@ -815,7 +820,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // forca: de 0 a 1, o quanto o jogador voa (cada acerto tira um golpe da barra, como os mobs)
     ferirJogador(origemX, origemZ, forca) {
       const chefe = mapa.chefe;
-      return contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.12 + forca * 0.2, chefe ? chefe.y : undefined, false, forca);
+      return contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.12 + forca * 0.2, chefe ? chefe.y : undefined, false, forca, false, GOLPES_DO_ACERTO_DO_CHEFE);
     },
     acharPontoNoMar: (x, z, distancia, saida) => mapa.acharPontoNoMar(x, z, distancia, saida),
     contarBichos: contarBichosNaLuta,
@@ -849,17 +854,12 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       tocarRisadaDoChefe();
       tremerCamera(0.3);
     };
+    // Versão 1.0.30 (pedido do dono): sem yoink. O golpe final já a joga no mar
     chefe.eventos.aoFicarSemVida = () => {
       barraDoChefe.atualizar(0);
-      mostrarAvisoGrande('TONTA! DÊ O YOINK!');
+      mostrarAvisoGrande('DERROTADA!');
       tocarEstrelaAparecendo(3);
-    };
-    chefe.eventos.aoSerAgarrado = () => {
-      // O macaquinho a agarra: a pose do arremesso, o assobio subindo e "YOINK!" na tela
-      combate.arremessoNoMar = 0;
-      tocarYoink();
-      mostrarAvisoGrande('YOINK!');
-      tremerCamera(0.2);
+      tremerCamera(0.25);
       contextoDosInimigos.chefeEstaLutando = false;
     };
     chefe.eventos.aoCairNoMar = (x, z) => {
@@ -874,9 +874,17 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         if (mob.modelo.visible && !mob.capturado && !mapa.mobsDoMapa.estaGuardado(mob)) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
       }
       mapa.mobsDoMapa.guardarTodos(true);
-      etapaDaIlha = 'frutas';
-      comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Fruta e travessia');
-      tempoParaAsFrutas = ESPERA_PARA_AS_FRUTAS;
+      // Versão 1.0.30 (pedido do dono): na última ilha antes da final não há frutas (a partida
+      // está acabando): a ilha final sobe direto
+      if (numeroDaIlha + 1 >= ILHA_FINAL) {
+        etapaDaIlha = 'travessia';
+        comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Travessia');
+        tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR;
+      } else {
+        etapaDaIlha = 'frutas';
+        comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Fruta e travessia');
+        tempoParaAsFrutas = ESPERA_PARA_AS_FRUTAS;
+      }
       mostrarObjetivo();
     };
   }
@@ -1079,6 +1087,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     }
     if (etapaDaIlha === 'chefe' && mapa.chefe) atualizarLutaDoChefe(segundos);
     if (etapaDaIlha === 'frutas' && mapa.frutas) atualizarEscolhaDaFruta(segundos);
+    // Versão 1.0.30 (bug: os nomes ficavam na tela depois de pegar a fruta): as frutas que estão
+    // sumindo continuam animando até sumir de vez
+    else if (mapa.frutas) mapa.frutas.atualizar(segundos, jogador.modelo.position, camera);
     if (tempoParaAIlhaSubir > 0) {
       tempoParaAIlhaSubir -= segundos;
       if (tempoParaAIlhaSubir <= 0) {
@@ -1949,7 +1960,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
       // A câmera enquadra o jogador e o mob da mira automática (versão 0.20.54, decisão do dono)
       // Versão 1.0.28: na luta com o chefe, sem alvo na mira, a câmera enquadra o chefe
-      // (tonta no fim e voando para o mar ela tem prioridade: o jogador vê o yoink)
+      // (voando para o mar ela tem prioridade: o jogador a vê cair)
       const chefeNaLuta = mapa.chefe?.estaLutando && tempoDesmaiado < 0 ? mapa.chefe : null;
       const chefeEmDestaque = chefeNaLuta && (chefeNaLuta.foiDerrotado || !chefeNaLuta.podeSerAcertado) ? chefeNaLuta : null;
       const alvo = chefeEmDestaque || combate.alvoDaMira || chefeNaLuta;
