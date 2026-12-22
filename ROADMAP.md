@@ -43,7 +43,7 @@
 ## Mundo
 - [x] 18. Mapa grande do Cerrado com quadrantes, caminhos, cavernas, morros e arenas.
 - [x] 19. Mapas verticais com andares (estilo plataforma 3D): blocos que flutuam, pontes, passar por baixo, subir bem alto, sombra embaixo do jogador, editor com andares e o mapa Treino vertical (GDD 13.1.2).
-- [ ] 20. Demais biomas e chefes, um por vez.
+- Histórico da antiga etapa 20 ("Demais biomas e chefes, um por vez"). Na versão 1.0.28 ela foi trocada pelas etapas R1 a R12 do **ROGUELITE.md** (seção abaixo):
   - [x] Caatinga, parte 1 (versão 0.20.0): ficha de bioma, mapa, céu, chão rachado, mandacaru, moinhos, ruínas, cachorro-do-mato, materiais e missões ★★ (GDD 8, 10.1, 12 e 13.1.4).
   - [x] Caatinga, parte 2 (versão 0.20.1): Mula-sem-cabeça (mesma IA do Capelobo, por fichas), martelo-ferradura e o tropeço dos chefes saiu (GDD 8, 9.1, 10.1, 11.2, 12.1, 12.3 e 13.1.4).
   - [x] Combate simplificado (versão 0.20.21, decisão do dono): só golpe fraco (toque) e golpe forte (segurar) em cada arma, iguais no chão e no ar; sem tipos de dano, fraquezas, sequência de golpes, marcas de acerto, pistola e canhão; rabo dos chefes não quebra; deslizar para baixo no chão não faz nada. Planos de lançador e de estocada controlada descartados (GDD 5.2, 5.2.1, 5.4, 8.1, 9.1, 9.2, 9.6, 11.2 e 12).
@@ -126,6 +126,21 @@
   - [x] **Versão 1.0.18:** esquiva saiu e deslizar para cima pula; o totem caído rola inteiro para o lado do jogador; um tipo de inimigo novo por onda com apresentação curta (câmera, nome grande); escalada mais rápida e sem deslizar de lado; pedras e coqueiros quebram com 3 golpes e voltam na próxima ilha; tutoriais refeitos, cada exemplo uma vez (pedido do dono; GDD 5.2, 5.2.2, 5.4, 9.0.17).
   - [x] **Versão 1.0.17:** totem 1,5 vez maior; água-viva capturada com choque de 4 m e só 3 golpes; caranguejo e polvo viram montaria (dash de lado e giro montado); pose de surfista na arraia; peixe-espada, estrela-do-mar, água-viva e arraia atacam em sequência (pedido do dono; GDD 9.0.16).
   - [x] **Versão 1.0.5:** peixe de bolhas e as bolhas removidos (mobs: seriema, sapo saltador e tatu); título da tela de início virou "yoink!"; tatu jogado que bate em algo na volta aparece logo na mão (pedido do dono; GDD 3, 9.0.5, 12; MODELAGEM 5).
+
+## Roguelite (ROGUELITE.md, no lugar da etapa 20)
+- [x] R1. Ilha completa: 1 onda curta, Tamarutaca e escolha entre 3 frutas.
+  - [x] **Versão 1.0.28:** cada ilha virou 1 onda curta (5 bichos na ilha 1, +1 por ilha; 2 tipos novos por ilha, apresentados) → a **Tamarutaca** pula do mar (apresentação com o nome grande; barra de vida no alto) com um-dois, soco-canhão, investida e, na fase 2, terremoto; aberturas valem o dobro; solta 2 bichos se não houver nenhum; sem vida fica tonta e o próximo golpe é o **yoink** que a joga no mar → **3 frutas** (Coco, Pimenta, Maracujá), uma escolhida vale até o fim da partida → só então sobem a próxima ilha e a ilhota; segurar com o bicho virado para o chefe joga o bicho nele (4 golpes); tempo de cada trecho no fim da partida; base nova `js/chefes.js` (pedido do dono; ROGUELITE 2, 4, 4.1, 5; GDD 9.0.26; MODELAGEM 5).
+- [ ] R2. Todas as frutas, conchas e loja da partida.
+- [ ] R3. Vulcânica com a Moreia.
+- [ ] R4. Recife de coral com o Peixe-leão.
+- [ ] R5. Gelo com a Foca-leopardo, e sorteio das ilhas.
+- [ ] R6. Cemitério de navios com o Kraken.
+- [ ] R7. Pérolas e melhorias permanentes.
+- [ ] R8. Prisioneiros e moradores do hub.
+- [ ] R9. Bilhetes, cenas de chegada e final verdadeiro.
+- [ ] R10. Cocos dourados e decoração do hub.
+- [ ] R11. Macaquinhos mais fofos (pode ser adiantada).
+- [ ] R12. Abismo com o Tamboril e Mangue com o Crocodilo-marinho.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## Sobre o projeto
-- Nome: **Quimera**.
+- Nome: **yoink!** (o repositório continua `quimera`).
 - Gênero: action RPG 3D, com modelos low poly.
 - Orientação: sempre retrato (vertical). Interface e controles pensados para uso com uma mão quando possível.
 - Jogo em JavaScript (HTML + CSS + JS), feito e testado só pelo celular.
@@ -68,7 +68,8 @@
 - As etapas do desenvolvimento estão no **ROADMAP.md**. Quando o dono pedir "a próxima etapa", faça só a primeira etapa não marcada, marque com [x] ao terminar e pare.
 
 ## Design do jogo
-- Tudo sobre como o jogo funciona (telas, combate, missões, chefes, mapas) está no **GDD.md**. Leia a parte relevante antes de criar ou mudar uma mecânica.
+- **O ROGUELITE.md manda sobre a estrutura do jogo** (partida, ilhas, chefes, frutas, moedas, hub, etapas R1 a R12) e **vale mais que o GDD**: se os dois discordarem, siga o ROGUELITE.md e corrija o GDD.
+- Os detalhes de como o jogo funciona (controles, combate, mobs, telas) estão no **GDD.md**. Leia só a parte relevante antes de criar ou mudar uma mecânica.
 - Se algo estiver marcado como [A DEFINIR], pergunte em vez de inventar.
 - Quando uma decisão nova for tomada, atualize o GDD.md.
 

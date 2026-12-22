@@ -31,6 +31,15 @@ const TREMOR_DO_TAPA = 0.12;
 const DANO_DO_TAPA = 1; // uma estrela (o 3º tapa nocauteia)
 // ========================================
 
+// Pimenta (versão 1.0.28, frutas.js): o tapa vale mais (1 = normal; 1,5 = +50%). Dura a partida.
+let forcaDoTapa = 1;
+export function definirForcaDoTapa(novaForca) {
+  forcaDoTapa = novaForca;
+}
+export function lerForcaDoTapa() {
+  return forcaDoTapa;
+}
+
 // Reaproveitados (nada é criado a cada quadro)
 const posicaoDoOmbro = new THREE.Vector3();
 const posicaoDaMao = new THREE.Vector3();
@@ -102,7 +111,7 @@ function golpearComTapa(combate, jogador, mobs, tapa) {
   } else if (alvo) {
     // Tapa de dano (o estalo, o sangue e o acerto vêm do aoLevarGolpe do mob)
     const distancia = Math.hypot(alvo.x - jogador.modelo.position.x, alvo.z - jogador.modelo.position.z) || 1;
-    alvo.receberGolpe(DANO_DO_TAPA, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia);
+    alvo.receberGolpe(DANO_DO_TAPA, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia, 0, forcaDoTapa);
   }
 }
 

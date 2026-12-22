@@ -42,9 +42,10 @@ function criarGeometriaDaEstrela() {
 }
 
 // Um golpe acertou "alvo" (precisa de vida e tempoSemApanhar): acende uma estrela.
+// golpes: quanto o golpe vale (1; o tapa com a Pimenta vale 1,5, versão 1.0.28).
 // Devolve true se foi o golpe que derrota.
-export function levarUmGolpe(alvo) {
-  alvo.vida = Math.max(0, alvo.vida - 1);
+export function levarUmGolpe(alvo, golpes = 1) {
+  alvo.vida = Math.max(0, alvo.vida - golpes);
   alvo.tempoSemApanhar = 0;
   return alvo.vida <= 0;
 }

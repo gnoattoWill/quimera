@@ -628,3 +628,92 @@ export function tocarMordida() {
     mordida.stop(inicio + 0.1);
   }
 }
+
+// ---------- Chefes (versão 1.0.28, etapa R1 do ROGUELITE.md) ----------
+
+// Risada grossa do chefe quando acerta o macaquinho: "rô-rô-rô" (4 pulsos graves que descem)
+export function tocarRisadaDoChefe() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  for (let i = 0; i < 4; i++) {
+    const inicio = agora + i * 0.13;
+    const voz = contextoDeAudio.createOscillator();
+    voz.type = 'sawtooth';
+    voz.frequency.setValueAtTime(150 - i * 12, inicio);
+    voz.frequency.exponentialRampToValueAtTime(95 - i * 8, inicio + 0.11);
+    const filtro = contextoDeAudio.createBiquadFilter();
+    filtro.type = 'lowpass';
+    filtro.frequency.value = 700;
+    voz.connect(filtro);
+    filtro.connect(criarEnvelope(inicio, 0.45, 0.11, 0.01));
+    voz.start(inicio);
+    voz.stop(inicio + 0.13);
+  }
+}
+
+// Soco pesado do chefe (luva batendo no chão ou no ar): baque bem grave
+export function tocarSocoDoChefe() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const baque = contextoDeAudio.createOscillator();
+  baque.type = 'sine';
+  baque.frequency.setValueAtTime(120, agora);
+  baque.frequency.exponentialRampToValueAtTime(40, agora + 0.25);
+  baque.connect(criarEnvelope(agora, 1, 0.3, 0.003));
+  baque.start(agora);
+  baque.stop(agora + 0.32);
+  const poeira = contextoDeAudio.createBufferSource();
+  poeira.buffer = ruidoBranco;
+  const filtro = contextoDeAudio.createBiquadFilter();
+  filtro.type = 'lowpass';
+  filtro.frequency.value = 500;
+  poeira.connect(filtro);
+  filtro.connect(criarEnvelope(agora, 0.7, 0.25, 0.002));
+  poeira.start(agora);
+  poeira.stop(agora + 0.28);
+}
+
+// Terremoto: ronco longo do chão tremendo
+export function tocarTerremoto() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const ronco = contextoDeAudio.createBufferSource();
+  ronco.buffer = ruidoBranco;
+  ronco.loop = true;
+  const filtro = contextoDeAudio.createBiquadFilter();
+  filtro.type = 'lowpass';
+  filtro.frequency.value = 220;
+  ronco.connect(filtro);
+  filtro.connect(criarEnvelope(agora, 1, 0.9, 0.02));
+  ronco.start(agora);
+  ronco.stop(agora + 0.95);
+  tocarSocoDoChefe();
+}
+
+// "Yoink!": um apito que sobe rápido (o macaquinho agarra e joga o chefe longe)
+export function tocarYoink() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const apito = contextoDeAudio.createOscillator();
+  apito.type = 'sine';
+  apito.frequency.setValueAtTime(300, agora);
+  apito.frequency.exponentialRampToValueAtTime(1500, agora + 0.28);
+  apito.connect(criarEnvelope(agora, 0.6, 0.32, 0.01));
+  apito.start(agora);
+  apito.stop(agora + 0.34);
+}
+
+// Fruta escolhida: arpejo alegre que sobe
+export function tocarFrutaEscolhida() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  [659, 784, 988, 1319].forEach((nota, indice) => {
+    const inicio = agora + indice * 0.07;
+    const brilho = contextoDeAudio.createOscillator();
+    brilho.type = 'triangle';
+    brilho.frequency.setValueAtTime(nota, inicio);
+    brilho.connect(criarEnvelope(inicio, 0.35, 0.25, 0.005));
+    brilho.start(inicio);
+    brilho.stop(inicio + 0.27);
+  });
+}

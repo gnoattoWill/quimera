@@ -1193,3 +1193,101 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
 @keyframes piscarAvisoDePular {
   50% { opacity: 0.4; }
 }
+
+/* Barra de vida do chefe (versão 1.0.28, etapa R1): no alto, embaixo da placa dos pontos, larga,
+   com o nome em cima. Mesmo jeito da barra do macaquinho (o rastro claro encolhe depois). */
+#barraDoChefe {
+  position: absolute;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 98px);
+  width: min(78vw, 340px);
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+#barraDoChefe[hidden] { display: none; }
+#nomeDoChefe {
+  margin-bottom: 2px;
+  font: 900 15px 'Arial Rounded MT Bold', 'Trebuchet MS', 'Verdana', sans-serif;
+  letter-spacing: 2px;
+  color: #ffd0b0;
+  -webkit-text-stroke: 4px var(--corDoContornoDaMadeira, #140a04);
+  paint-order: stroke fill;
+}
+#molduraDoChefe {
+  position: relative;
+  height: 14px;
+  background: #2a160c;
+  border: 3px solid var(--corDoContornoDaMadeira, #140a04);
+  border-radius: 7px;
+  overflow: hidden;
+}
+#rastroDoChefe,
+#preenchimentoDoChefe {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+}
+#rastroDoChefe {
+  background: #ffe9a8;
+  transition: transform 0.5s ease-in 0.4s;
+}
+#preenchimentoDoChefe {
+  background: linear-gradient(#c47cff, #7a2fc0 55%, #4c1680);
+  transition: transform 0.15s ease-out;
+}
+#barraDoChefe.vazia { opacity: 0.6; }
+
+/* Nomes das frutas (versão 1.0.28): uma plaquinha em cima de cada fruta (frutas.js a move) */
+#nomesDasFrutas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.nomeDaFruta {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 120px;
+  padding: 4px 8px;
+  text-align: center;
+  background: rgba(20, 10, 4, 0.78);
+  border: 2px solid #ffd23a;
+  border-radius: 8px;
+  color: #fff4d6;
+  will-change: transform;
+}
+.nomeDaFruta[hidden] { display: none; }
+.nomeDaFruta strong {
+  display: block;
+  font: 900 15px sans-serif;
+  color: #ffd23a;
+}
+.nomeDaFruta small {
+  display: block;
+  font: bold 11px sans-serif;
+  line-height: 1.2;
+}
+
+/* Tempo de cada trecho (versão 1.0.28): na tela do fim e na de início depois de perder */
+.listaDeTempos {
+  margin: 10px auto 0;
+  padding: 6px 10px;
+  max-width: 280px;
+  list-style: none;
+  font: bold 13px sans-serif;
+  color: #fff4d6;
+  background: rgba(20, 10, 4, 0.6);
+  border-radius: 8px;
+  text-align: left;
+}
+.listaDeTempos[hidden] { display: none; }
+.listaDeTempos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 1px 0;
+}
+.listaDeTempos li span:last-child { color: #ffd23a; }
+#telaDoFim .listaDeTempos { max-height: 30vh; overflow-y: auto; }
