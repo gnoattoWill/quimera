@@ -189,6 +189,8 @@ Enorme e velho, cor de lodo, com três rasgos de hélice nas costas, o focinho s
 Preços e contas: GDD 9.0.51. Marcos: lista no GDD 9.0.45.
 
 ## 7. Hub
+Desde a versão 1.0.53 é uma ilha comprida de 4 partes (Casa, Praça, Ostra e Praia), que se percorre deslizando, e dá para entrar na casa (GDD 9.0.53).
+
 Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub (versão 1.0.41; detalhes no GDD 9.0.40).
 
 | Morador | Preso com | Função |

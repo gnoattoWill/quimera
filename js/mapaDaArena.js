@@ -31,6 +31,7 @@ import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
 import { criarVulcaoDoFundo } from './vulcao.js';
 import { criarEnfeitesDoHub } from './hub.js';
+import { COMPRIMENTO_DE_CASA, Z_DA_TRILHA, criarModeloDeCasa } from './ilhaDeCasa.js';
 import { restaurarCacho } from './bananeira.js';
 import { criarPlacaDaEscolha } from './placaDaEscolha.js';
 import { criarMacaquinha } from './macaquinha.js';
@@ -68,7 +69,7 @@ const RAIO_DO_RASO = RAIO_DA_ILHA + 3.5; // a água clareia em cima de uma ilha 
 const LARGURA_DO_RASO_DA_PASSAGEM = 4.2;
 const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 // Pontos de jogo
-const INICIO = { x: 0.5, z: 3.5 };
+const INICIO = { x: 0, z: Z_DA_TRILHA }; // na parte Praia da casa (versão 1.0.53)
 const RAIO_DOS_MOBS = 6.5; // metros: onde os mobs ficam guardados (as ondas os chamam)
 const QUANTIDADE_DE_MOBS_NA_ARENA = 40; // 5 de cada tipo (versão 1.0.19: com só 3 tipos por onda, 15 dão a onda maior; eram 28 na 1.0.18; 40 com o cavalo-marinho na 1.0.20); as ondas crescem a cada ilha (telaDeMissao.js)
 // Tipos de mob, alternados na roda (o gavião saiu na 0.20.72 e o peixe de bolhas na 1.0.5)
@@ -177,9 +178,13 @@ export function criarArena() {
   // Os 3 lugares de ilha. modelo, grupo e objetos: os do modelo vestido (vestirIlha)
   const GRUPO_VAZIO = new THREE.Group();
   const ilhas = [0, 1, 2].map(() => ({ modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', ehVulcanica: false, ehHub: false, ehFinal: false, x: 0, z: 0, altura: ALTURA_DO_FUNDO }));
-  // Enfeites do hub (versão 1.0.23): presos no 1º modelo tropical, só aparecem no hub
+  // A casa tem um modelo só dela, comprido (versão 1.0.53); até a 1.0.52 era a 1ª ilha tropical
+  const modeloDeCasa = { ...criarModeloDeCasa(bioma.paleta, OPCOES_DOS_MAPAS), estaVestido: false, objetos: [] };
+  modeloDeCasa.grupo.visible = false;
+  cena.add(modeloDeCasa.grupo);
+  modelosPorTipo.casa = [modeloDeCasa];
   const enfeitesDoHub = criarEnfeitesDoHub(OPCOES_DOS_MAPAS);
-  modelosPorTipo.tropical[0].grupo.add(enfeitesDoHub.grupo);
+  modeloDeCasa.grupo.add(enfeitesDoHub.grupo);
   const moradores = criarMoradoresDoHub(OPCOES_DOS_MAPAS); // versão 1.0.41 (etapa R8)
   enfeitesDoHub.grupo.add(moradores.grupo);
   const correio = criarCorreio(OPCOES_DOS_MAPAS); // a garrafa com bilhete (versão 1.0.43, etapa R9)
@@ -244,7 +249,6 @@ export function criarArena() {
     const modelo = disposicao >= 0 ? modelosPorTipo[tipo][disposicao] : livres[Math.floor(Math.random() * livres.length)];
     modelo.estaVestido = true;
     Object.assign(ilha, { modelo, grupo: modelo.grupo, objetos: modelo.objetos, tipo, ehVulcanica: tipo === 'vulcanica' });
-    if (modelo === modelosPorTipo.tropical[0]) enfeitesDoHub.grupo.visible = false;
   }
   // O lugar fica vazio, e o modelo, livre para outro
   function despirIlha(ilha) {
@@ -405,6 +409,8 @@ export function criarArena() {
     const ehNavio = ilha.tipo === 'navio';
     const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE && !ehNavio ? RAIO_DO_RASO : 0;
     agua.definirCostaDaIlha(ilhas.indexOf(ilha), ilha.x, ilha.z, ehNavio ? Math.min(COSTA_DO_NAVIO, medirCostaDaIlha(altura)) : medirCostaDaIlha(altura), raso);
+    // A casa é comprida: a costa dela usa a conta da 2ª passagem, que em casa não existe
+    if (ilha.ehHub) agua.definirCostaDaPassagem(1, ilha.x - COMPRIMENTO_DE_CASA, ilha.z, ilha.x, ilha.z, medirCostaDaIlha(altura), raso);
   }
   function mudarAlturaDaPassagem(passagem, altura) {
     passagem.grupo.position.y = altura;
@@ -442,6 +448,9 @@ export function criarArena() {
     const ilhasDoChao = [ilhaAtual(), ...(temPassagens ? proximas.map((passagem) => passagem.ilha) : [])];
     arena.ilhas = ilhasDoChao.map(formaDaIlha);
     arena.faixas = temPassagens ? proximas.map(({ ax, az, bx, bz }) => ({ ax, az, bx, bz, meiaLargura: MEIA_LARGURA_DA_PASSAGEM })) : [];
+    // Em casa se anda por toda a ilha comprida (versão 1.0.53)
+    const casa = ilhasDoChao.find((ilha) => ilha.ehHub);
+    if (casa) arena.faixas.push({ ax: casa.x - COMPRIMENTO_DE_CASA, az: casa.z, bx: casa.x, bz: casa.z, meiaLargura: RAIO_DA_ILHA - 1.5 });
     arena.solidos = ilhasDoChao.flatMap(solidosDaIlha);
     // Só dá para bater nos objetos das ilhas onde se anda (do modelo vestido)
     for (const ilha of ilhas) {
@@ -558,13 +567,12 @@ export function criarArena() {
         mudarAlturaDaIlha(ilha, ALTURA_DO_FUNDO);
       }
       passagens.forEach((passagem) => mudarAlturaDaPassagem(passagem, ALTURA_DO_FUNDO));
-      vestirIlha(ilhas[0], 'tropical', 0); // os enfeites da casa estão neste modelo
+      vestirIlha(ilhas[0], 'casa');
       ceuDeTras = 'tropical'; // o céu volta a ser tropical
       pintarCeu('tropical', 1);
       // O hub (versão 1.0.23): o 1º lugar com a cabana e a placa; a ilha 1 e a passagem já estão
       // em cima, reto para o norte, esperando o jogador
       ilhas[0].ehHub = true;
-      enfeitesDoHub.grupo.visible = true;
       moradores.arrumar();
       correio.arrumar();
       for (const { id } of LUGARES_DA_DECORACAO) decoracao.mostrar(id, lerMontado(id));

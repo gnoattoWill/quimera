@@ -124,6 +124,24 @@ export function enquadrarLivre(camera, posicao, alvo, segundosDesdeUltimoQuadro)
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Em casa (versão 1.0.53): parada, de frente para uma parte da ilha; o centro muda quando se desliza
+const RAPIDEZ_EM_CASA = 1.5; // em relação ao tempo do jogo
+export function enquadrarParteDeCasa(camera, x, segundosDesdeUltimoQuadro) {
+  posicaoDesejada.set(x, 6.2, 9.2);
+  alvoDesejado.set(x, 0.9, -1.7);
+  centroDaCurvaturaDesejado.set(x, 0);
+  moverCamera(camera, segundosDesdeUltimoQuadro * RAPIDEZ_EM_CASA);
+}
+// Dentro da casa: o quarto inteiro, de cima e de frente. Quanto mais estreita a tela, mais longe
+const MEIA_LARGURA_DO_QUARTO_NA_TELA = 3;
+export function enquadrarQuarto(camera, segundosDesdeUltimoQuadro) {
+  const distancia = MEIA_LARGURA_DO_QUARTO_NA_TELA / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+  posicaoDesejada.set(0, 1 + distancia * 0.5, distancia * 0.87);
+  alvoDesejado.set(0, 1, 0);
+  centroDaCurvaturaDesejado.set(0, 0);
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
 // Loja da decoração (versão 1.0.46): desliza até um lugar da ilha. O lugar fica na metade de cima da
 // tela, porque a loja ocupa a de baixo.
 const ALTURA_DA_CAMERA_NA_LOJA = 0.5; // vezes a distância

@@ -1,6 +1,6 @@
 // O correio de casa (versão 1.0.43, etapa R9): a garrafa com bilhete na praia e, depois do final
 // verdadeiro, o canto onde a macaquinha mora. O Pelicano, que também entrega, é dos moradores.
-// { grupo, arrumar(), lerSolidos(), acharMaisPerto(x, z), atualizar(segundos) }, em volta do meio da ilha
+// { grupo, arrumar(), lerSolidos(), listar(), atualizar(segundos) }, em volta do meio da ilha
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
@@ -8,9 +8,8 @@ import { contarBilhetesNovos, lerEntregador, viuOFinal } from './historia.js';
 import { criarSinal, jaConversou } from './moradores.js';
 
 // ===== Valores para ajustar testando =====
-const LUGAR_DA_GARRAFA = { x: 4.4, z: -7.7 }; // na areia, à direita da placa: aparece no caminho
-export const LUGAR_DELA_EM_CASA = { x: -2.2, z: -2.6 }; // na frente da cabana
-const DISTANCIA_PARA_LER = 1.9; // metros
+const LUGAR_DA_GARRAFA = { x: -1.9, z: 0.1 }; // na parte Praia (ilhaDeCasa.js)
+export const LUGAR_DELA_EM_CASA = { x: -25.1, z: 0.1 }; // na parte Casa, ao lado da porta
 // ========================================
 
 const GARRAFA = { id: 'garrafa', nome: 'Garrafa', lugar: LUGAR_DA_GARRAFA };
@@ -50,10 +49,8 @@ export function criarCorreio(opcoes) {
       sinalDela.visible = viuOFinal() && (temBilhete || !jaConversou('macaquinha'));
     },
     lerSolidos: () => (viuOFinal() ? [{ ...LUGAR_DELA_EM_CASA, raio: 0.35, altura: 0.35, soBloqueia: true, ehCoqueiro: false }] : []),
-    acharMaisPerto(x, z) {
-      const aqui = garrafa.visible ? GARRAFA : viuOFinal() ? MACAQUINHA : null;
-      return aqui && Math.hypot(x - aqui.lugar.x, z - aqui.lugar.z) < DISTANCIA_PARA_LER ? aqui : null;
-    },
+    // Com quem dá para falar: [{ id, nome, lugar, temNovidade }]
+    listar: () => [...(garrafa.visible ? [{ ...GARRAFA, temNovidade: true }] : []), ...(viuOFinal() ? [{ ...MACAQUINHA, temNovidade: sinalDela.visible }] : [])],
     atualizar(segundos) {
       tempo += segundos;
       for (const sinal of [sinalDaGarrafa, sinalDela]) {

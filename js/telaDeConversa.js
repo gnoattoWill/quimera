@@ -9,13 +9,12 @@ import { contarBilhetesNovos, lerEntregador, listarBilhetesLidos, listarBilhetes
 // aoFalar(id): começou uma fala (som e a cabeça balançando); aoFechar()
 export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes, abrirDecoracao }) {
   const tela = document.getElementById('telaDeConversa');
-  const botaoDeAbrir = document.getElementById('botaoConversar');
   const nome = document.getElementById('nomeDoMorador');
   const texto = document.getElementById('falaDoMorador');
   const botaoDeSeguir = document.getElementById('botaoSeguirConversa');
   const botaoDeReler = document.getElementById('botaoRelerBilhetes');
   const botaoDeDecorar = document.getElementById('botaoDecorar');
-  let morador = null; // o que está perto
+  let morador = null; // com quem se fala
   let falas = [];
   let indice = 0;
 
@@ -30,7 +29,6 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes, abrirDec
   }
   function fechar() {
     tela.hidden = true;
-    botaoDeAbrir.hidden = true;
   }
 
   function comecar(quem, novasFalas) {
@@ -39,21 +37,10 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes, abrirDec
     registrarConversa(morador.id);
     indice = 0;
     nome.textContent = morador.nome;
-    botaoDeAbrir.hidden = true;
     tela.hidden = false;
     mostrarFala();
   }
 
-  botaoDeAbrir.addEventListener('click', () => {
-    if (!morador) return;
-    // Quem já se conhece entrega direto
-    if (temBilheteAqui() && (morador.id === 'garrafa' || jaConversou(morador.id))) {
-      botaoDeAbrir.hidden = true;
-      abrirBilhetes(listarBilhetesNovos());
-      return;
-    }
-    comecar(morador, montarConversa(morador.id));
-  });
   botaoDeSeguir.addEventListener('click', () => {
     indice += 1;
     if (indice < falas.length) {
@@ -81,13 +68,11 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes, abrirDec
 
   return {
     estaAberta: () => !tela.hidden,
-    // moradorPerto: null esconde o botão
-    mostrarBotao(moradorPerto) {
-      if (!tela.hidden) return; // conversando: quem fala não muda
-      morador = moradorPerto;
-      const texto = temBilheteAqui() ? 'Ler bilhete' : 'Conversar';
-      if (botaoDeAbrir.textContent !== texto) botaoDeAbrir.textContent = texto;
-      if (botaoDeAbrir.hidden === Boolean(morador)) botaoDeAbrir.hidden = !morador;
+    abrir(quem) {
+      morador = quem;
+      // Quem já se conhece entrega o bilhete direto
+      if (temBilheteAqui() && (quem.id === 'garrafa' || jaConversou(quem.id))) abrirBilhetes(listarBilhetesNovos());
+      else comecar(quem, montarConversa(quem.id));
     },
     fechar,
   };

@@ -21,11 +21,10 @@ const AGUA = 0x5cc8f0;
 const SEM_RECUO = [0, 0, 0]; // folha sem contorno, igual dos dois lados
 
 // Onde cada lugar fica, em volta do meio da ilha (o telhado e o jardim, em volta da cabana)
-const LUGAR_DA_PRAIA = [7.3, 0, 2.3];
-const LUGAR_DA_PRACA = [-3.3, 0, 3.2];
+const LUGAR_DA_PRAIA = [-2.4, 0, -3.2];
+const LUGAR_DA_PRACA = [-18, 0, -2.6];
 const PES_DO_VARAL = [[-2.5, -8.4], [2.9, -8.7]]; // dos dois lados da entrada da passagem
 const ALTURA_DO_VARAL = 2.5;
-const PONTA_NA_CABANA = [-3.35, 1.45, -6.35];
 
 // solido: { raio, x, z } em volta do lugar. Só bloqueiam (terreno.js)
 const SOLIDOS = {
@@ -142,7 +141,7 @@ function criarCordas(m, grupo) {
   }
   const pontas = PES_DO_VARAL.map(([x, z]) => [x, ALTURA_DO_VARAL, z]);
   // [de onde, até onde, quantos enfeites, quanto a corda barriga]
-  const cordas = [[pontas[0], pontas[1], 9, 0.45], [PONTA_NA_CABANA, pontas[0], 4, 0.25]];
+  const cordas = [[pontas[0], pontas[1], 9, 0.45]];
   const lugares = [];
   for (const [comeco, fim, quantidade, barriga] of cordas) {
     const pontoDaCorda = (fracao) => [0, 1, 2].map((eixo) => comeco[eixo] + (fim[eixo] - comeco[eixo]) * fracao - (eixo === 1 ? Math.sin(fracao * Math.PI) * barriga : 0));
@@ -353,7 +352,7 @@ export function criarModeloDaDecoracao(id, opcoes) {
   return { grupo, animar: extras.animar ?? null };
 }
 
-// Os 5 lugares em casa. cabana: { x, z, giro, alturaDoTelhado, telhadoDePalha }
+// Os 5 lugares em casa. cabana: { x, z, giro, tamanho, alturaDoTelhado, telhadoDePalha }
 // { grupo, mostrar(lugar, id), lerSolidos(), atualizar(segundos) }
 export function criarDecoracaoDoHub(opcoes, cabana) {
   const grupo = new THREE.Group();
@@ -371,6 +370,7 @@ export function criarDecoracaoDoHub(opcoes, cabana) {
     praia: criarLugar(...LUGAR_DA_PRAIA),
     praca: criarLugar(...LUGAR_DA_PRACA),
   };
+  for (const lugar of [lugares.telhado, lugares.jardim]) lugar.ponto.scale.setScalar(cabana.tamanho);
   let tempo = 0;
 
   return {

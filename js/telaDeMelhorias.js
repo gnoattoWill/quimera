@@ -1,13 +1,12 @@
 // Tela de distribuir as pérolas (versão 1.0.35, GDD 9.0.33). Perto da ostra de casa aparece o botão
 // "Melhorias"; ele abre a caixa com as melhorias (melhorias.js) e o jogo para enquanto ela está
 // aberta. − tira e + põe; as pérolas tiradas voltam inteiras.
-import { MELHORIAS, lerNivel, medirCustoDoProximo, podeSubir, podeDescer, mudarNivel, daParaMelhorar } from './melhorias.js';
+import { MELHORIAS, lerNivel, medirCustoDoProximo, podeSubir, podeDescer, mudarNivel } from './melhorias.js';
 import { contarPerolasGanhas, contarPerolasLivres, escreverPerolas } from './perolas.js';
 
 // aoFechar(): a tela da fase aplica o que mudou. aoMudar(): som
 export function criarTelaDeMelhorias({ aoFechar, aoMudar }) {
   const tela = document.getElementById('telaDeMelhorias');
-  const botaoDeAbrir = document.getElementById('botaoMelhorias');
   const perolasLivres = document.getElementById('perolasLivres');
   const dica = document.getElementById('dicaDasPerolas');
   const lista = document.getElementById('listaDeMelhorias');
@@ -53,11 +52,6 @@ export function criarTelaDeMelhorias({ aoFechar, aoMudar }) {
     }
   }
 
-  botaoDeAbrir.addEventListener('click', () => {
-    mostrarValores();
-    botaoDeAbrir.hidden = true;
-    tela.hidden = false;
-  });
   document.getElementById('botaoFecharMelhorias').addEventListener('click', () => {
     tela.hidden = true;
     aoFechar();
@@ -65,15 +59,12 @@ export function criarTelaDeMelhorias({ aoFechar, aoMudar }) {
 
   return {
     estaAberta: () => !tela.hidden,
-    // A cada quadro: só mexe na página quando muda
-    mostrarBotao(estaPerto) {
-      if (botaoDeAbrir.hidden !== estaPerto) return;
-      botaoDeAbrir.hidden = !estaPerto;
-      if (estaPerto) botaoDeAbrir.classList.toggle('temPerolas', daParaMelhorar());
+    abrir() {
+      mostrarValores();
+      tela.hidden = false;
     },
     fechar() {
       tela.hidden = true;
-      botaoDeAbrir.hidden = true;
     },
   };
 }

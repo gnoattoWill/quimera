@@ -166,7 +166,7 @@
 - [ ] Hub novo (pedidos do dono).
   - [x] **Versão 1.0.51:** pérola como moeda única, 1 por onda vencida; Vovô Macaco removido (GDD 9.0.51).
   - [x] **Versão 1.0.52:** conserto do carregamento do jogo (GDD 9.0.52).
-  - [ ] **Versão 1.0.53:** hub em partes, de deslizar para os lados (como no The Greedy Cave), casa por dentro e decoração da casa.
+  - [x] **Versão 1.0.53:** (GDD 9.0.53) hub em partes, de deslizar para os lados (como no The Greedy Cave), casa por dentro e decoração da casa.
   - [ ] **Versão 1.0.54:** roupinhas para o macaquinho.
 
 ## Arte e publicação

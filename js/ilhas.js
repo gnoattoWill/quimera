@@ -30,7 +30,7 @@ export const MEIA_LARGURA_DA_PASSAGEM = 2.25; // metros (onde se anda)
 const RAIO_DA_GRAMA = 7.6;
 const PEDACOS_DA_VOLTA = 48;
 // Perfil da ilha (do meio para fora): [raio, altura]. A praia desce até o mar e continua embaixo.
-const PERFIL_DA_ILHA = [[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [RAIO_DA_ILHA, 0],
+export const PERFIL_DA_ILHA = [[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [RAIO_DA_ILHA, 0],
   [RAIO_DA_ILHA + 1.2, -0.6], [RAIO_DA_ILHA + 2.5, -1.4], [RAIO_DA_ILHA + 3.5, -7]];
 // Perfil da passagem (do meio para o lado): [distância do meio, altura]
 const PERFIL_DA_PASSAGEM = [[0, 0.015], [MEIA_LARGURA_DA_PASSAGEM, 0.015], [3.6, -1.4], [4.2, -7]];
@@ -173,7 +173,7 @@ function criarGeometriaDaGrama(raioDaGrama = RAIO_DA_GRAMA) {
 }
 
 // Cores por vértice (o material multiplica): areia seca e molhada, ou grama em manchas
-function pintarPorAltura(geometria, escolherTom) {
+export function pintarPorAltura(geometria, escolherTom) {
   const cores = new Float32Array(geometria.attributes.position.count * 3);
   const posicoes = geometria.attributes.position;
   for (let i = 0; i < posicoes.count; i += 3) {
@@ -188,7 +188,7 @@ function pintarPorAltura(geometria, escolherTom) {
 
 // Manchas de grama mais clara: cada vértice sorteia o tom pela posição e a cor se mistura entre
 // eles (manchas redondas e suaves)
-function pintarManchasDaGrama(geometria, corDaGrama, corClara) {
+export function pintarManchasDaGrama(geometria, corDaGrama, corClara) {
   const escura = new THREE.Color(corDaGrama);
   const clara = new THREE.Color(corClara);
   const cor = new THREE.Color();
@@ -375,7 +375,7 @@ function criarGrupoDeColunas(paleta, opcoes) {
   return grupo;
 }
 
-function criarCoqueiro(paleta, opcoes) {
+export function criarCoqueiro(paleta, opcoes) {
   const coqueiro = new THREE.Group();
   adicionarPecaComContorno(coqueiro, 'troncoDoCoqueiro', criarTroncoDoCoqueiro, obterMaterial(paleta.troncoDoCoqueiro, opcoes), opcoes, CONTORNO_DO_CORPO);
   const copa = new THREE.Group();
@@ -569,6 +569,13 @@ function montarMangue(grupo, paleta, opcoes, indiceDaDisposicao) {
     solidosLocais.push({ x, z, raio: 0.6, altura: ALTURA_DA_ARVORE, raioDoTopo: 0.7, ehCoqueiro: false, golpesParaQuebrar: GOLPES_NO_NO_DE_RAIZ, modelo: arvore, coresDosPedacos: [COR_DA_CASCA] });
   }
   return { grupo, solidosLocais, malhasQueEscondem, buracosLocais: [], lugaresDoMangue: lugares };
+}
+
+// Uma pedra com 1 m de raio e de altura (a ilha de casa, ilhaDeCasa.js)
+export function criarPedraSolta(paleta, opcoes) {
+  const pedra = new THREE.Group();
+  adicionarPecaComContorno(pedra, 'pedraDaIlha', criarPedraDaIlha, obterMaterial(paleta.rocha, opcoes), opcoes, CONTORNO_DO_CORPO);
+  return pedra;
 }
 
 // Passagem de areia de "comprimento" metros, saindo do ponto do grupo para -z

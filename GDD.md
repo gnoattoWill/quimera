@@ -542,6 +542,17 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.53 Casa de deslizar e a casa por dentro (versão 1.0.53, pedido do dono: "parecida com o hub do Greedy Cave")
+- **A ilha de casa é comprida, com 4 partes:** Casa · Praça (moradores) · Ostra (melhorias e o livro do catálogo) · Praia (começar a partida; o eremita e a garrafa). A partida abre na Praia.
+- **Controles em casa:** deslizar para os lados (ou tocar no nome embaixo) troca de parte e o macaquinho corre até lá. Tocar numa coisa ou na etiqueta dela faz ele ir até ela e usar. **Sem joystick em casa**; ele volta na ilha 1.
+- **Começar!** só vale tocando no botão: ele corre sozinho pela passagem. O tempo da partida conta a partir daí.
+- **Casa por dentro:** tocar em Entrar. É liberada desde o começo do jogo.
+- **Decoração de dentro** (preços em pérolas; comprado é para sempre, trocar é de graça, só visual):
+  - Cama: esteira (grátis), Madeira 2, Rede 3, Concha 6. Tapete: Folha 1, Estrela 2, Ondas 3. Parede: Quadro 2, Mapa 3, Leme 4.
+  - Mesa: caixote (grátis), Toco 2, Frutas 4, Aquário 6. Luz: coco (grátis), Lampião 2, Luzinhas 4, Água-viva 6. Brinquedo: Bola 1, Barquinho 2, Pelúcia 4.
+- A decoração de fora continua com a Lontra. O telhado e o jardim ficam na Casa; o varal e a praia, na Praia; a fogueira, a fonte e a estátua, na Praça.
+- Código: `js/ilhaDeCasa.js` (a ilha), `js/passeioEmCasa.js` (deslizar, etiquetas e andar), `js/quartoDeCasa.js` e `js/modelosDoQuarto.js` (por dentro), `js/decoracao.js` (preços).
+
 ### 9.0.52 Carregador que não mistura versões (versão 1.0.52, aviso do dono: "o jogo não carregou")
 - **Causa:** o celular guarda cópias por uns 10 minutos. O carregador conferia os arquivos do jogo, mas não a própria página: a página da 1.0.50 com os arquivos da 1.0.51 travava.
 - **Agora:** a página se recarrega sozinha se estiver velha; cada arquivo é baixado com a versão no endereço (`?v=1.0.52`), então uma versão nunca usa a cópia da outra; cada arquivo tem 3 tentativas; sem internet, abre a última versão que funcionou, enquanto a cópia existir.
