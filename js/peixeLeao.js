@@ -254,9 +254,6 @@ function adicionarGrotescoDoPeixeLeao(corpo, mandibula, opcoes) {
     }));
     adicionarTubo(corpo, 'peixeLeao-gengivaDeCima-' + lado, COR_DA_GENGIVA, opcoes, [0.84, 0.98, 1.12, 1.26, 1.38].map((z, i) => [lado * larguraDeCima(z), ALTURA_DA_BOCA + 0.012, z, [0.03, 0.05, 0.036, 0.05, 0.03][i]]));
     adicionarTubo(mandibula, 'peixeLeao-gengivaDeBaixo-' + lado, COR_DA_GENGIVA, opcoes, [0.12, 0.28, 0.44, 0.6, 0.76].map((z, i) => [lado * larguraDeBaixo(z), 0.005, z, [0.03, 0.036, 0.052, 0.036, 0.04][i]]));
-    // Costelas: a pele murchou por cima delas
-    [-0.42, -0.24, -0.04, 0.14].forEach((z, i) => adicionarTubo(corpo, 'peixeLeao-costela-' + lado + '-' + i, COR_DO_CORPO, opcoes,
-      seguirPele(medirCorpo, espelhar([[1.0, z + 0.06, 0.012], [1.35, z, 0.042], [1.8, z - 0.02, 0.046], [2.2, z + 0.03, 0.012]]), 1.02)));
   }
   adicionarPresas(mandibula, 'peixeLeao-deBaixo', COR_DOS_DENTES, opcoes, [
     [[-0.2, 0, 0.72], [-0.3, 0.42, 0.8], 0.046, -0.05], [[0.27, 0, 0.6], [0.4, 0.36, 0.62], 0.042, 0.05], [[0.06, 0, 0.84], [0.1, 0.24, 0.96], 0.034, 0.02], [[-0.4, 0, 0.3], [-0.5, 0.24, 0.3], 0.034, -0.03],

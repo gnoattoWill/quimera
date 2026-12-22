@@ -1,5 +1,5 @@
 // Detalhes grotescos dos chefes (versão 1.0.46, pedido do dono: "chefes ainda mais grotescos").
-// As peças que todos usam: verrugas, cracas grudadas na pele, gengiva, dentes tortos, baba, costelas
+// As peças que todos usam: verrugas, cracas grudadas na pele, gengiva, dentes tortos, baba
 // e carne à mostra. Cada chefe só diz ONDE. Tudo é peça parada: juntarPecas.js junta por material,
 // então o que pesa é a cor nova, não a quantidade.
 // Limites (ROGUELITE.md 4): nojento, mas sem sangue escorrendo e nunca sobrenatural.
@@ -69,7 +69,7 @@ export function adicionarCracas(pai, opcoes, lista) {
   }
 }
 
-// Um tubo meio afundado na pele: gengiva, dobra de pele, costela, carne saindo de uma rachadura
+// Um tubo meio afundado na pele: gengiva, dobra de pele, carne saindo de uma rachadura
 export function adicionarTubo(pai, nome, cor, opcoes, caminho, { lados = 5, lado = [0, 1, 0], contorno = CONTORNO_DOS_DETALHES, brilho = 0 } = {}) {
   // Sem o dobro de lados dos personagens: são pedaços finos
   adicionarPecaComContorno(pai, nome, () => montarSemMaisLados(() => criarTuboPorCaminho(caminho, { lados, lado })), obterMaterial(cor, opcoes, { brilho }), opcoes, contorno);

@@ -4,7 +4,7 @@
 // força, espirrando escamas. Capturado, vira arma: o macaquinho bate com ele, seguro pelo rabo
 // (mobPego.js, jeito 'comoArma').
 // Modelo segundo o MODELAGEM.md: anéis facetados, nadadeiras rasgadas em folhas e o kit dos chefes
-// (detalhesGrotescos.js): olhos desiguais, dentes demais, carne e costelas à mostra, verrugas.
+// (detalhesGrotescos.js): olhos desiguais, dentes demais, verrugas e caroços.
 // Olha para +z. Juntas: corpo, cabeca, mandibula, cauda e pegada (onde a mão segura).
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
@@ -14,7 +14,7 @@ import {
 import { anelRedondo, criarFolha, criarPecaPorAneis, montarSemMaisLados } from './geometriaFacetada.js';
 import { adicionarCaraDeMau } from './caraDeMau.js';
 import {
-  adicionarPelancas, adicionarPresas, adicionarRemendo, adicionarTubo, adicionarVerrugas, colocarPelaPele, criarMedidorDeitado, seguirPele,
+  adicionarPelancas, adicionarPresas, adicionarTubo, adicionarVerrugas, colocarPelaPele, criarMedidorDeitado, seguirPele,
   COR_DA_CARNE, COR_DA_GENGIVA,
 } from './detalhesGrotescos.js';
 
@@ -142,11 +142,8 @@ function soltarGrupinhos(junta, juntas) {
 }
 
 function adicionarNojeiras(corpo, cabeca, mandibula, opcoes) {
-  // Lado direito: a pele que falta, com as costelas
-  adicionarRemendo(corpo, 'peixe-ferida', COR_DA_CARNE, opcoes, medirNoCorpo, [[-0.17, 1.35, 1.75], [-0.1, 0.95, 2.05], [0.0, 0.85, 1.95], [0.09, 1.1, 2.1], [0.13, 1.4, 1.75]], 1.05, 0.012);
-  for (const [i, z] of [-0.1, -0.035, 0.03, 0.085].entries()) {
-    adicionarTubo(corpo, 'peixe-costela-' + i, COR_DO_OSSO, opcoes, seguirPele(medirNoCorpo, [[1.05, z + 0.015, 0.01], [1.45, z, 0.016], [1.95 - i * 0.05, z - 0.01, 0.008]], 1.09), { lados: 4, contorno: 0.007 });
-  }
+  // Lado direito: umas verrugas (as costelas à mostra saíram na versão 1.0.62, pedido do dono)
+  adicionarVerrugas(corpo, COR_DA_BARRIGA, opcoes, colocarPelaPele(medirNoCorpo, [[1.05, 0.06, 0.034], [1.4, -0.03, 0.026], [0.95, -0.09, 0.026], [1.6, 0.09, 0.022]]));
   // Lado esquerdo: verrugas e um caroço inchado
   adicionarVerrugas(corpo, COR_DA_BARRIGA, opcoes, colocarPelaPele(medirNoCorpo, [[-0.7, 0.12, 0.03], [-1.0, 0.02, 0.04], [-1.35, 0.1, 0.024], [-0.8, -0.1, 0.028], [0.5, 0.15, 0.03], [0.35, -0.12, 0.024]]));
   adicionarPelancas(corpo, 'peixe', COR_DA_CARNE, opcoes, colocarPelaPele(medirNoCorpo, [[-1.75, -0.02, 0.06], [-1.55, -0.11, 0.035]]));

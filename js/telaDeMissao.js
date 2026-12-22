@@ -38,7 +38,7 @@ import { daParaMelhorar, aplicarMelhorias, medirForcaAMais, medirTamanhoDaBarra,
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA, LUGAR_DO_LIVRO } from './hub.js';
 import { PARTES_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
 import { criarPasseioEmCasa } from './passeioEmCasa.js';
-import { CHEGADA_NO_QUARTO, LIMITES_DO_QUARTO, criarQuartoDeCasa } from './quartoDeCasa.js';
+import { CHEGADA_NO_QUARTO, VISTA_DO_QUARTO, criarQuartoDeCasa } from './quartoDeCasa.js';
 import { LUGARES_DA_DECORACAO, LUGARES_DO_QUARTO, lerMontado } from './decoracao.js';
 import { criarTelaDoCatalogo } from './telaDoCatalogo.js';
 import { criarTelaDeConversa } from './telaDeConversa.js';
@@ -443,7 +443,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     abrirDecoracao: abrirLoja,
   });
   // Em casa se desliza de uma parte para a outra (versão 1.0.53)
-  const passeio = criarPasseioEmCasa({ jogador, camera, listarCoisas: listarCoisasDeCasa, aoTrocarDeParte: () => tocarEstrelaAparecendo(1), aoArrumar: abrirLoja });
+  const passeio = criarPasseioEmCasa({ jogador, camera, listarCoisas: listarCoisasDeCasa, aoTrocarDeParte: () => tocarEstrelaAparecendo(1), aoArrumar: abrirLoja, aoSair: () => trocarDeCena(false) });
   let quarto = null; // a casa por dentro, criada na primeira vez que ele entra
   let estaNoQuarto = false;
   let estaSeVestindo = false; // no baú de roupas (versão 1.0.54)
@@ -471,11 +471,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     aoComprar: () => tocarFrutaEscolhida(),
     aoFechar: () => {
       // O que só estava à mostra some
+      quarto?.lerMoveis();
       if (estaSeVestindo) vestirEmCasa();
       else if (!estaNoQuarto) {
         mapa.arrumarDecoracao();
         porJogadorEm(passeio.lerParte().x, Z_DA_TRILHA, 0); // na trilha não há enfeite em cima dele
-      }
+      } else if (!quarto.estaLivre(jogador.modelo.position.x, jogador.modelo.position.z)) porJogadorEm(CHEGADA_NO_QUARTO.x, CHEGADA_NO_QUARTO.z, 0);
+      definirJoystickHabilitado(estaNoQuarto);
       estaSeVestindo = false;
       jogador.modelo.visible = true;
       passeio.mostrar(true, !estaNoQuarto);
@@ -950,7 +952,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Texto do objetivo: "Ilha 1 · Onda 2/3: 1/4"; vencida, "Ilha 1 · Siga a passagem!"
   function escreverObjetivo() {
-    if (estaNoQuarto) return 'Dentro de casa';
+    if (estaNoQuarto) return 'Dentro de casa · Arraste para andar';
     if (numeroDaIlha === 0 && daParaMelhorar()) return 'Casa · Use as pérolas na ostra!';
     if (numeroDaIlha === 0) return 'Casa · Deslize para os lados';
     const ilha = (etapaDaIlha === 'vendedor' ? 'Vendedor' : 'Ilha ' + numeroDaIlha) + ' · ';
@@ -1066,11 +1068,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // O que dá para tocar na parte de agora (ou no quarto)
   function listarCoisasDeCasa(parte) {
     if (estaNoQuarto) {
-      return [
-        { nome: 'Arrumar', x: 1.25, altura: -0.8, z: 2.6, ateX: 0, ateZ: 1.2, usar: abrirLoja },
-        { nome: 'Roupas', x: LUGAR_DO_BAU.x, altura: 1.15, z: LUGAR_DO_BAU.z, ateX: ONDE_SE_VESTE.x, ateZ: ONDE_SE_VESTE.z, usar: abrirBauDeRoupas },
-        { nome: 'Sair', x: -1.25, altura: -0.8, z: 2.6, ateX: 0, ateZ: LIMITES_DO_QUARTO.frente, usar: () => trocarDeCena(false) },
-      ];
+      return [{ nome: 'Roupas', x: LUGAR_DO_BAU.x, altura: 1.15, z: LUGAR_DO_BAU.z, usar: abrirBauDeRoupas }];
     }
     const conversas = [...mapa.moradores.listar(), ...mapa.correio.listar()].map((quem) => {
       const { x, z } = quem.lugar;
@@ -1078,7 +1076,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         parte: PARTES_DE_CASA.reduce((perto, esta) => (Math.abs(esta.x - x) < Math.abs(perto.x - x) ? esta : perto)).id,
         nome: quem.nome, temNovidade: quem.temNovidade,
         x, z, // Quem está na frente tem a etiqueta nos pés, para não tapar quem está atrás
-        altura: z > -2 ? -1.35 : 1.9, ateX: x + (x > PARTES_DE_CASA.find((esta) => Math.abs(esta.x - x) < 4.5).x ? -0.9 : 0.9), ateZ: z + 1,
+        altura: z > -2 ? -1.35 : 1.9,
         usar() {
           telaDeConversa.abrir(quem);
           if (telaDeConversa.estaAberta()) passeio.mostrar(false); // a conversa ocupa a parte de baixo
@@ -1086,10 +1084,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       };
     });
     const fixas = [
-      { parte: 'casa', nome: 'Entrar', x: LUGAR_DA_CABANA.x, altura: 1.75, z: LUGAR_DA_CABANA.z + 2.1, ateX: LUGAR_DA_CABANA.x, ateZ: LUGAR_DA_CABANA.z + 2.45, usar: () => trocarDeCena(true) },
-      { parte: 'ostra', nome: 'Melhorias', temNovidade: daParaMelhorar(), x: LUGAR_DA_OSTRA.x, altura: 1.6, z: LUGAR_DA_OSTRA.z, ateX: LUGAR_DA_OSTRA.x, ateZ: LUGAR_DA_OSTRA.z + 1.5, usar: () => telaDeMelhorias.abrir() },
-      { parte: 'ostra', nome: 'Catálogo', x: LUGAR_DO_LIVRO.x, altura: 1.35, z: LUGAR_DO_LIVRO.z, ateX: LUGAR_DO_LIVRO.x, ateZ: LUGAR_DO_LIVRO.z + 1.1, usar: () => telaDoCatalogo.abrir() },
-      { parte: 'praia', nome: 'Começar!', ehPrincipal: true, x: 0, altura: 1.5, z: -7, ateX: 0, ateZ: 0.5, usar: partirDeCasa },
+      { parte: 'casa', nome: 'Entrar', x: LUGAR_DA_CABANA.x, altura: 1.75, z: LUGAR_DA_CABANA.z + 2.1, usar: () => trocarDeCena(true) },
+      { parte: 'ostra', nome: 'Melhorias', temNovidade: daParaMelhorar(), x: LUGAR_DA_OSTRA.x, altura: 1.6, z: LUGAR_DA_OSTRA.z, usar: () => telaDeMelhorias.abrir() },
+      { parte: 'ostra', nome: 'Catálogo', x: LUGAR_DO_LIVRO.x, altura: 1.35, z: LUGAR_DO_LIVRO.z, usar: () => telaDoCatalogo.abrir() },
+      { parte: 'praia', nome: 'Começar!', ehPrincipal: true, x: 0, altura: 1.5, z: -7, usar: partirDeCasa },
     ];
     return [...conversas, ...fixas].filter((coisa) => coisa.parte === parte);
   }
@@ -1098,9 +1096,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function abrirLoja() {
     const arrumador = estaNoQuarto ? quarto.arrumador : mapa.arrumador;
     const [comeco, fim] = [PARTES_DE_CASA[0].x, PARTES_DE_CASA.at(-1).x];
-    arrumador.abrir(camera, estaNoQuarto ? { x: 0, menor: 0, maior: 0 } : { x: passeio.lerParte().x, menor: comeco, maior: fim });
+    arrumador.abrir(camera, estaNoQuarto ? { x: 0, menor: -VISTA_DO_QUARTO, maior: VISTA_DO_QUARTO } : { x: passeio.lerParte().x, menor: comeco, maior: fim });
     telaDeDecoracao.abrir(estaNoQuarto ? LUGARES_DO_QUARTO : LUGARES_DA_DECORACAO, 'Arrumar', arrumador);
     jogador.modelo.visible = false; // ele taparia os enfeites e os quadradinhos
+    definirJoystickHabilitado(false);
     passeio.mostrar(false);
   }
   // O baú de roupas: ele fica na tela, virado para a câmera, e a peça aparece nele na hora
@@ -1109,6 +1108,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoSeVestindo = TEMPO_DA_VOLTINHA;
     for (const { id } of LUGARES_DAS_ROUPAS) roupasProvadas[id] = lerMontado(id);
     porJogadorEm(ONDE_SE_VESTE.x, ONDE_SE_VESTE.z, 0);
+    definirJoystickHabilitado(false);
     telaDeDecoracao.abrir(LUGARES_DAS_ROUPAS, 'Roupas');
     passeio.mostrar(false);
   }
@@ -1139,6 +1139,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     vaiEntrarNoQuarto = vaiEntrar;
     tempoDaTrocaDeCena = 0;
     passeio.mostrar(false);
+    definirJoystickHabilitado(false);
     escurecerTela('');
   }
   function atualizarTrocaDeCena(segundos) {
@@ -1155,11 +1156,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function entrarNoQuarto() {
     quarto ??= criarQuartoDeCasa(OPCOES_DOS_MAPAS);
     quarto.arrumador.arrumar();
+    quarto.lerMoveis();
     estaNoQuarto = true;
     definirTerreno(null);
     quarto.cena.add(jogador.modelo);
     porJogadorEm(CHEGADA_NO_QUARTO.x, CHEGADA_NO_QUARTO.z, Math.PI);
     tela.cena = quarto.cena;
+    definirJoystickHabilitado(true); // dentro de casa ele anda normalmente (versão 1.0.62)
     mostrarObjetivo();
     pularCameraParaOEnquadramento();
   }
@@ -1167,7 +1170,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     estaNoQuarto = false;
     definirTerreno(mapa.arena);
     mapa.cena.add(jogador.modelo);
-    porJogadorEm(LUGAR_DA_CABANA.x, LUGAR_DA_CABANA.z + 2.6, 0);
+    porJogadorEm(LUGAR_DA_CABANA.x, Z_DA_TRILHA, 0);
     tela.cena = mapa.cena;
     mostrarObjetivo();
     pularCameraParaOEnquadramento();
@@ -1183,12 +1186,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const posicao = jogador.modelo.position;
     if (tempoDaTrocaDeCena >= 0) atualizarTrocaDeCena(segundos);
     if (estaNoQuarto) {
-      passeio.atualizar(segundos, mapa.limite);
-      posicao.x = Math.min(LIMITES_DO_QUARTO.x, Math.max(-LIMITES_DO_QUARTO.x, posicao.x));
-      posicao.z = Math.min(LIMITES_DO_QUARTO.frente, Math.max(LIMITES_DO_QUARTO.tras, posicao.z));
+      const { x, z } = posicao;
+      moverJogador(jogador, tempoDaTrocaDeCena >= 0 ? JOYSTICK_PARADO : joystick, segundos, mapa.limite, []);
+      quarto.segurar(posicao, x, z);
+      if (quarto.estaNaSaida(posicao)) trocarDeCena(false);
       quarto.atualizar(segundos);
-      enquadrarQuarto(camera, segundos);
-      passeio.posicionarEtiquetas();
+      enquadrarQuarto(camera, posicao, segundos);
+      passeio.posicionarEtiquetas(segundos);
       return;
     }
     if (estaPartindo) {
@@ -1204,7 +1208,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundos);
     coracoes.atualizar(segundos, camera);
-    passeio.posicionarEtiquetas();
+    passeio.posicionarEtiquetas(segundos);
   }
 
   // ---------- Ondas das ilhas (arcade desde a versão 0.20.58; ilhas desde a 1.0.7, GDD 8.1) ----------
@@ -2718,7 +2722,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
           const { x, y, z, distancia, giro } = enquadre;
           const centro = mapa.lerCentroDaIlha();
           enquadrarNaLoja(camera, centro.x + x, y, centro.z + z, distancia, giro, segundosDoQuadro);
-        } else if (estaNoQuarto) enquadrarQuartoAoArrumar(camera, telaDeDecoracao.medirParteCoberta(), segundosDoQuadro);
+        } else if (estaNoQuarto) enquadrarQuartoAoArrumar(camera, quarto.arrumador.lerVista(), telaDeDecoracao.medirParteCoberta(), segundosDoQuadro);
         else enquadrarIlhaAoArrumar(camera, mapa.arrumador.lerVista(), telaDeDecoracao.medirParteCoberta(), segundosDoQuadro);
         return;
       }

@@ -19,7 +19,7 @@ import {
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
 import {
   adicionarBaba, adicionarCracas, adicionarPelancas, adicionarPresas, adicionarRemendo, adicionarTubo, adicionarVerrugas, colocarPelaPele,
-  criarMedidorDeitado, mudarTamanhoEmVolta, seguirPele, COR_DA_CARNE, COR_DA_GENGIVA,
+  criarMedidorDeitado, mudarTamanhoEmVolta, seguirPele, COR_DA_GENGIVA,
 } from './detalhesGrotescos.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
@@ -194,7 +194,6 @@ const medirCabeca = criarMedidorDeitado([[0.42, 0.33, 0.32, 0.16], [0.66, 0.38, 
 // O focinho rasgado (lado -1): [z, ângulo da beirada de cima, ângulo da boca], a partir do alto
 const RASGO_DO_FOCINHO = [[0.98, -1.5, -1.76], [1.08, -1.15, -1.76], [1.2, -0.95, -1.76], [1.32, -1.1, -1.76], [1.44, -0.9, -1.72], [1.54, -1.25, -1.72]];
 const DENTES_DO_RASGO = [[1.05, 0.2], [1.13, 0.27], [1.21, 0.22], [1.3, 0.3], [1.39, 0.24], [1.48, 0.32]]; // [z, tamanho]
-const FERIDA_DAS_COSTELAS = [[-0.24, 1.3, 1.36], [-0.12, 1.0, 1.6], [0.02, 0.92, 1.75], [0.16, 1.05, 1.68], [0.26, 1.25, 1.4]];
 
 function adicionarGrotescoDaFoca({ corpo, pescoco, mandibula }, opcoes) {
   // Focinho rasgado: sem lábio, com a gengiva e a raiz dos dentes à mostra
@@ -207,13 +206,7 @@ function adicionarGrotescoDaFoca({ corpo, pescoco, mandibula }, opcoes) {
   for (const lado of [-1, 1]) {
     if (lado > 0) adicionarTubo(pescoco, 'foca-gengivaDeCima', COR_DA_GENGIVA, opcoes, [0.72, 0.9, 1.06, 1.24, 1.42, 1.54].map((z, i) => [medirLarguraDeCima(z), ALTURA_DA_BOCA + 0.01, z, [0.018, 0.04, 0.028, 0.042, 0.032, 0.018][i]]));
     adicionarTubo(mandibula, 'foca-gengivaDeBaixo-' + lado, COR_DA_GENGIVA, opcoes, [0.14, 0.3, 0.48, 0.66, 0.84, 0.94].map((z, i) => [lado * medirLarguraDeBaixo(z), 0.005, z, [0.018, 0.034, 0.044, 0.028, 0.04, 0.018][i]]));
-    // Costelas aparecendo por baixo do couro
-    [0.5, 0.28, 0.06, -0.16, -0.38].forEach((z, i) => adicionarTubo(corpo, 'foca-costela-' + lado + '-' + i, COR_DO_CORPO, opcoes,
-      seguirPele(medirTronco, [[lado * 0.62, z + 0.08, 0.012], [lado * 0.95, z + 0.02, 0.05], [lado * 1.4, z - 0.04, 0.056], [lado * 1.8, z - 0.03, 0.012]], 1.0), { contorno: 0.016 }));
   }
-  // Uma ferida velha no lado 1 deixa três costelas à mostra
-  adicionarRemendo(corpo, 'foca-ferida', COR_DA_CARNE, opcoes, medirTronco, FERIDA_DAS_COSTELAS, 1.04);
-  [-0.12, 0.03, 0.17].forEach((z, i) => adicionarTubo(corpo, 'foca-ossoDaCostela-' + i, COR_DOS_DENTES, opcoes, seguirPele(medirTronco, [[1.0 + (i % 2) * 0.05, z + 0.02, 0.022], [1.3, z, 0.036], [1.62, z - 0.03, 0.024]], 1.06)));
   adicionarPresas(mandibula, 'foca-deBaixo', COR_DOS_DENTES, opcoes, [
     [[-0.19, 0, 0.82], [-0.3, 0.3, 0.88], 0.04, -0.04], [[0.21, 0, 0.7], [0.32, 0.26, 0.72], 0.036, 0.04], [[0.08, 0, 0.94], [0.12, 0.2, 1.06], 0.03, 0.02], [[0.3, 0, 0.34], [0.38, 0.2, 0.34], 0.03, 0.03],
   ]);

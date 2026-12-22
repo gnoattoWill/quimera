@@ -510,6 +510,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.62 Casa maior, macaquinho parado embaixo e sem costelas (versão 1.0.62, pedido do dono; vale mais que 9.0.53 e 9.0.56 onde discordar)
+- Pedido do dono: "Remova as costelas à mostra dos modelos 3D que têm / Na área hub, quando toca em algum item o macaquinho vai até o lugar, remova essa parte e deixe ele apenas embaixo / Faça a casa do macaquinho maior e deixe ele andar por ela normalmente".
+- **Costelas** saíram do peixe, da Foca-leopardo (com a ferida), do Peixe-leão, da Tamarutaca e da Moreia. Os bichos não têm mais ossos à mostra. O esqueleto de baleia da ilha do Abismo é cenário e ficou.
+- **Na ilha de casa**, tocar numa coisa usa ela **na hora**; o macaquinho não vai até lá, fica embaixo, na trilha. Deslizar ainda leva ele para a parte vizinha.
+- **Casa por dentro:** 9,4 × 8 m (era 5,4 × 5,2), com duas janelas. Lá dentro ele anda com o **joystick** e a câmera segue. Móveis, baú e paredes seguram; em tapete ele pisa. **Sair:** pelo botão ou pisando no capacho. **Arrumar** é um botão fixo; Roupas continua no baú.
+- **Grades do quarto:** chão 18 × 14, parede 36 × 8, teto 18 × 14. O que já estava arrumado continua no meio, encostado na mesma parede (`quartoEhGrande`, no save). Ao arrumar, a vista anda para os lados.
+
 ### 9.0.61 Peixe, só ele no mapa, câmera bem perto e sem tutoriais (versão 1.0.61, pedido do dono)
 - Pedido do dono: "Remova tutoriais, aproxime bem mais a câmera quando o chefe estiver vulnerável, diminua um pouco os olhos esbugalhando quando o chefe apanha, troque o peixe-espada por um peixe normal que fica se debatendo e faça o peixe normal grotesco como os chefes / Faça apenas o peixe entrar no mapa por enquanto".
 - **Peixe** (`js/peixe.js`) no lugar do peixe-espada: um peixe comum fora d'água, deitado de lado, que se dobra e pula sem parar, trocando de lado. Aviso: **se dobra todo, tremendo, de boca aberta**. Ataque: **se debate** varrendo a frente, 2 vezes, espirrando **escamas** (eram cortes de água). Na mão: o macaquinho bate com ele, seguro pelo rabo. As capturas do peixe-espada no catálogo passam para ele.

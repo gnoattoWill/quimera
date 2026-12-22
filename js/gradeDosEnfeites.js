@@ -11,7 +11,7 @@ import { LUGAR_DA_BANANEIRA, LUGAR_DA_CABANA, LUGAR_DA_OSTRA, LUGAR_DA_PLACA, LU
 import { MORADORES } from './moradores.js';
 import { LUGAR_DA_GARRAFA, LUGAR_DELA_EM_CASA } from './correio.js';
 import { PES_DO_VARAL } from './modelosDaDecoracao.js';
-import { LUGAR_DO_BAU } from './roupas.js';
+import { LUGAR_DO_BAU, ONDE_SE_VESTE } from './roupas.js';
 
 const DO_MEIO_ATE_A_BEIRA = 6.6; // metros de grama onde se pode pôr enfeite
 const CASA = LUGAR_DA_CABANA;
@@ -30,13 +30,13 @@ const CIRCULOS_DA_ILHA = [
 const RETANGULOS_DA_ILHA = [
   [-COMPRIMENTO_DE_CASA - 1, 1, Z_DA_TRILHA - 0.7, Z_DA_TRILHA + 0.7], // a trilha...
   [CASA.x - 0.9, CASA.x + 0.9, CASA.z, Z_DA_TRILHA], [-0.9, 0.9, -10, Z_DA_TRILHA], // ...até a porta e a passagem
-  // Na frente de quem se toca, para ele poder chegar
+  // Na frente de quem se toca, para nada tapar
   [LUGAR_DA_OSTRA.x - 0.5, LUGAR_DA_OSTRA.x + 0.5, LUGAR_DA_OSTRA.z, Z_DA_TRILHA],
   [LUGAR_DO_LIVRO.x - 0.5, LUGAR_DO_LIVRO.x + 0.5, LUGAR_DO_LIVRO.z, Z_DA_TRILHA],
 ];
-// No quarto: por onde ele anda e o baú de roupas (os tapetes podem)
-const RETANGULOS_DO_QUARTO = [[-0.5, 1.5, 0.4, 2.4], [1.4, 2.7, 0, 1.1]];
-const JANELA = [-1.85, -0.35, 1.25, 2.55]; // com a moldura
+// No quarto: a entrada, o baú de roupas e a frente dele (os tapetes podem)
+const RETANGULOS_DO_QUARTO = [[-1, 1, 1.5, 3], [LUGAR_DO_BAU.x - 0.6, LUGAR_DO_BAU.x + 0.8, LUGAR_DO_BAU.z - 0.6, LUGAR_DO_BAU.z + 0.6], [ONDE_SE_VESTE.x - 0.4, LUGAR_DO_BAU.x - 0.6, ONDE_SE_VESTE.z - 0.5, ONDE_SE_VESTE.z + 0.5]];
+const JANELAS = [[-3.95, -2.5, 1.25, 2.55], [2.5, 3.95, 1.25, 2.55]]; // com a moldura
 
 const limitar = (valor, menor, maior) => Math.min(maior, Math.max(menor, valor));
 function estaBloqueado(circulos, retangulos, x, z, celula) {
@@ -52,12 +52,13 @@ export const SUPERFICIES = {
     celula: 1, x: -34, y: -7, colunas: 41, linhas: 13, podeGirar: true,
     podeUsar: (x, z) => !naBeiraDaIlha(x + 0.5, z + 0.5) && !estaBloqueado(CIRCULOS_DA_ILHA, RETANGULOS_DA_ILHA, x, z, 1),
   },
+  // Quarto maior desde a versão 1.0.62; os lugares guardados antes andam junto (decoracao.js)
   quarto: {
-    celula: 0.5, x: -2.5, y: -2.6, colunas: 10, linhas: 10, podeGirar: true,
+    celula: 0.5, x: -4.5, y: -4, colunas: 18, linhas: 14, podeGirar: true,
     podeUsar: (x, z, camada) => camada === 'tapete' || !estaBloqueado([], RETANGULOS_DO_QUARTO, x, z, 0.5),
   },
-  parede: { celula: 0.25, x: -2.5, y: 0.85, colunas: 20, linhas: 8, podeGirar: false, podeUsar: (x, y) => !estaBloqueado([], [JANELA], x, y, 0.25) },
-  teto: { celula: 0.5, x: -2.5, y: -2.4, colunas: 10, linhas: 6, podeGirar: false, podeUsar: () => true },
+  parede: { celula: 0.25, x: -4.5, y: 0.85, colunas: 36, linhas: 8, podeGirar: false, podeUsar: (x, y) => !estaBloqueado([], JANELAS, x, y, 0.25) },
+  teto: { celula: 0.5, x: -4.5, y: -3.8, colunas: 18, linhas: 14, podeGirar: false, podeUsar: () => true },
 };
 
 // ---------- Quem é quem ----------

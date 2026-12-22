@@ -1114,8 +1114,9 @@ body.noHub #barraDeVida { display: none; }
   font: 900 16px 'Trebuchet MS', sans-serif;
 }
 #partesDeCasa button.escolhida { background: var(--madeiraClara); color: var(--corDoContornoDaMadeira); }
-/* Abre a arrumação da ilha (versão 1.0.56), em cima da barra das partes */
-#botaoArrumarCasa {
+/* Abre a arrumação (versão 1.0.56), em cima da barra das partes; do outro lado, dentro da casa, a saída */
+#botaoArrumarCasa,
+#botaoSairDaCasa {
   position: absolute;
   right: max(12px, calc(50% - 210px));
   bottom: calc(env(safe-area-inset-bottom) + 132px);
@@ -1129,7 +1130,9 @@ body.noHub #barraDeVida { display: none; }
   color: var(--corDoContornoDaMadeira);
   font: 900 16px 'Trebuchet MS', sans-serif;
 }
-#botaoArrumarCasa[hidden] { display: none; }
+#botaoSairDaCasa { right: auto; left: max(12px, calc(50% - 210px)); }
+#botaoArrumarCasa[hidden],
+#botaoSairDaCasa[hidden] { display: none; }
 #telaDoCatalogo,
 #telaDeMelhorias {
   z-index: 30; /* em cima dos avisos */
