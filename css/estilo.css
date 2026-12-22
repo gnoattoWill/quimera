@@ -1124,6 +1124,16 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
   transition: transform 0.15s ease-out;
 }
 #barraDoChefe.vazia { opacity: 0.6; }
+/* Um pedaço por fase; cinza com beirada dourada enquanto ele brilha (versão 1.0.57) */
+#divisoesDoChefe {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+#divisoesDoChefe i { flex: 1; }
+#divisoesDoChefe i + i { border-left: 3px solid var(--corDoContornoDaMadeira, #140a04); }
+#barraDoChefe.invencivel #preenchimentoDoChefe { background: linear-gradient(#b9b4c0, #7f7a88 55%, #56525e); }
+#barraDoChefe.invencivel #molduraDoChefe { box-shadow: 0 0 0 2px #ffc93a; }
 
 /* Nomes das frutas (versão 1.0.28): uma plaquinha em cima de cada fruta (frutas.js a move) */
 #nomesDasFrutas {
@@ -1254,6 +1264,22 @@ body.noHub #barraDeVida { display: none; }
   font: 900 16px 'Trebuchet MS', sans-serif;
 }
 #partesDeCasa button.escolhida { background: var(--madeiraClara); color: var(--corDoContornoDaMadeira); }
+/* Abre a arrumação da ilha (versão 1.0.56), em cima da barra das partes */
+#botaoArrumarCasa {
+  position: absolute;
+  right: max(12px, calc(50% - 210px));
+  bottom: calc(env(safe-area-inset-bottom) + 132px);
+  min-height: 48px;
+  padding: 0 16px;
+  pointer-events: auto;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 12px;
+  background: var(--madeiraClara);
+  box-shadow: 0 3px 0 var(--corDoContornoDaMadeira);
+  color: var(--corDoContornoDaMadeira);
+  font: 900 16px 'Trebuchet MS', sans-serif;
+}
+#botaoArrumarCasa[hidden] { display: none; }
 #telaDoCatalogo,
 #telaDeMelhorias {
   z-index: 30; /* em cima da pílula do tutorial */
@@ -1417,12 +1443,15 @@ body.noHub #barraDeVida { display: none; }
   align-items: flex-end;
   justify-content: center;
   padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
+  touch-action: none; /* os enfeites se arrastam (versão 1.0.56) */
 }
+#dicaDeArrumar[hidden],
 #telaDeDecoracao[hidden],
 #lojaDaDecoracao[hidden],
 #listaDeMarcos[hidden],
 #avisoDePerola[hidden] { display: none; }
 #telaDeDecoracao .caixaDeConfirmacao {
+  position: relative;
   box-sizing: border-box;
   width: min(96vw, 420px);
   max-width: none;
@@ -1431,6 +1460,20 @@ body.noHub #barraDeVida { display: none; }
   flex-direction: column;
   padding: 8px 12px 12px;
 }
+#dicaDeArrumar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  margin: 0;
+  text-align: center;
+  font: 900 15px 'Trebuchet MS', sans-serif;
+  color: #fff8e0;
+  -webkit-text-stroke: 4px var(--corDoContornoDaMadeira);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+#dicaDeArrumar.alerta { color: #ffb0a0; }
 #botoesDaDecoracao { display: flex; gap: 8px; margin-top: 8px; }
 #telaDeDecoracao .botaoPrincipal { flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 6px 4px; font-size: 17px; }
 #telaDeDecoracao .botaoPrincipal[hidden] { display: none; }

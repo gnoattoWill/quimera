@@ -44,9 +44,10 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes, arpões e redes velhas presas; tons escuros e sujos, com cor forte só nos olhos e na boca. Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
-- **Abertura:** todo ataque forte deixa o chefe vulnerável por um instante.
-- **Fase 2** com metade da vida: mais rápido e com um ataque novo. Na passagem (1,4 s) ele fica **invencível**, com uma bolha dourada em volta (versão 1.0.39, pedido do dono).
-- **Música própria** para cada chefe, mais rápida e cheia na fase 2 (versão 1.0.47; GDD 9.0.46).
+- **Ciclo (versão 1.0.57, pedido do dono):** atacando, ele é **invencível e brilha dourado**; depois de 2 ou 3 golpes cansa e fica **tonto 4 s**, e só aí perde vida. O Kraken entra nesta regra na 1.0.58.
+- **3 fases** nos chefes das ilhas (o Kraken terá 5), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
+- **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
+- **Música própria** para cada chefe, mais rápida e cheia a cada fase (versão 1.0.47; GDD 9.0.46).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
 - **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando.
 - **Final:** o golpe que zera a vida já joga o chefe no mar (sem yoink desde a versão 1.0.30).
@@ -60,6 +61,8 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 
 **Vida e força (versão 1.0.42):** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** (dobrada na 1.0.39 e de novo na 1.0.42, pedidos do dono) nas ilhas 1 a 4; velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
 - **Versão 1.0.50 (pedido do dono):** cada chefe tem um grande desenho de tiros na fase final, os bichos têm um segundo desenho da ilha 3 em diante, e o mar solta fileiras de bolhas durante a onda da ilha 2 em diante. Lista no GDD 9.0.50.
+
+> **Desde a versão 1.0.57** vale o GDD 9.0.57 (ciclo, 3 fases, e o bicho jogado não cancela mais ataques). Onde os textos abaixo discordarem, ele manda.
 
 > **Desde a versão 1.0.55**, todos os chefes ficam **tontos 2,2 s** (levando o dobro) depois de certos golpes, e têm um terço a menos de vida. A lista está no GDD 9.0.55 e vale mais que os números abaixo.
 

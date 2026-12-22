@@ -1,13 +1,17 @@
-// Loja da decoração (versão 1.0.46, etapa R10; GDD 9.0.45). Abre pelo botão "Decorar" da conversa com a
-// Lontra (a ilha) ou de dentro da casa (o quarto, versão 1.0.53). Ocupa a metade de baixo da tela: em cima, a câmera mostra o lugar escolhido e o enfeite
-// aparece na hora, mesmo antes de comprar (fechou sem comprar, some). Na outra aba, os marcos que
-// dão pérolas. O jogo espera enquanto ela está aberta.
-import { foiComprado, lerMontado, montarDecoracao } from './decoracao.js';
+// Loja e arrumação da decoração (versão 1.0.46, etapa R10; GDD 9.0.45 e 9.0.56). Abre pelos botões "Arrumar"
+// da ilha de casa e do quarto, pelo "Decorar" da Lontra e pelo baú de roupas. Ocupa a parte de baixo da
+// tela; em cima se vê a casa, e o enfeite aparece na hora, mesmo antes de comprar (fechou sem comprar,
+// some). Os enfeites soltos se arrastam com o dedo (versão 1.0.56, arrumadorDeEnfeites.js); arrastar o
+// chão anda pela ilha. Na outra aba, os marcos que dão pérolas. O jogo espera enquanto ela está aberta.
+import { comprarDecoracao, foiComprado, lerMontado, montarDecoracao } from './decoracao.js';
+import { listarCopias } from './gradeDosEnfeites.js';
 import { contarPerolasLivres, escreverPerolas } from './perolas.js';
 import { MARCOS, marcoFoiCumprido } from './marcos.js';
 
-// aoMostrar(lugar, id): põe o enfeite na ilha (sem guardar); aoComprar(), aoTocar(): sons;
-// aoFechar(): volta a ilha ao que está guardado
+const METROS_POR_LARGURA_DA_TELA = 8; // arrastando o chão da ilha
+
+// aoMostrar(lugar, id): põe um enfeite fixo ou uma roupa (sem guardar); aoComprar(), aoTocar(): sons;
+// aoFechar(): volta a casa ao que está guardado
 export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }) {
   const achar = (id) => document.getElementById(id);
   const tela = achar('telaDeDecoracao');
@@ -17,9 +21,15 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   const botoesDosLugares = achar('lugaresDaDecoracao');
   const cartoes = achar('opcoesDaDecoracao');
   const botaoDeComprar = achar('botaoComprarDecoracao');
-  let lugares = []; // os da ilha ou os do quarto (versão 1.0.53)
+  const botaoDeGirar = achar('botaoGirarEnfeite');
+  const botaoDeGuardar = achar('botaoGuardarEnfeite');
+  const dica = achar('dicaDeArrumar');
+  let lugares = []; // os da ilha, os do quarto (versão 1.0.53) ou as roupas
   let lugar = null;
   let escolhida = null; // o id da opção à mostra (null: nada)
+  let arrumador = null; // null: roupas, que não têm grade
+  let estaSemEspaco = false;
+  let dedoNaTela = null; // { id, x, pegou }
 
   function criarBotaoDoLugar(este) {
     const botao = document.createElement('button');
@@ -34,17 +44,31 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
 
   function escolherLugar(novo) {
     // O que estava só à mostra volta ao que é dele
-    aoMostrar(lugar.id, lerMontado(lugar.id));
-    lugar = novo;
-    escolhida = lerMontado(lugar.id);
+    if (!lugar.superficie) aoMostrar(lugar.id, lerMontado(lugar.id));
+    comecarNoLugar(novo);
     mostrarLoja();
+  }
+  function comecarNoLugar(novo) {
+    lugar = novo;
+    estaSemEspaco = false;
+    escolhida = lugar.superficie ? null : lerMontado(lugar.id);
+    arrumador?.mostrarLugar(lugar.superficie ? lugar : null);
   }
   function escolherOpcao(id) {
     escolhida = id;
-    if (foiComprado(id)) montarDecoracao(lugar.id, id); // já é dele: troca na hora, de graça
-    aoMostrar(lugar.id, id);
+    if (lugar.superficie) estaSemEspaco = !arrumador.porOuEscolher(id);
+    else {
+      if (foiComprado(id)) montarDecoracao(lugar.id, id); // já é dele: troca na hora, de graça
+      aoMostrar(lugar.id, id);
+    }
     aoTocar();
     mostrarLoja();
+  }
+  // "À vista", "Guardado" ou, quando vêm vários, quantos estão à vista
+  function descreverSolto(id) {
+    const [quantos, total] = [arrumador.contarArrumados(id), listarCopias(id).length];
+    if (total > 1) return quantos + ' de ' + total;
+    return quantos ? 'À vista' : 'Guardado';
   }
 
   function mostrarLoja() {
@@ -53,8 +77,9 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
     [...botoesDosLugares.children].forEach((botao, i) => botao.classList.toggle('escolhida', lugares[i] === lugar));
     cartoes.replaceChildren();
     cartoes.classList.toggle('emDuasLinhas', lugar.opcoes.length > 4);
-    const montado = lerMontado(lugar.id);
-    for (const { id, nome, preco } of [{ id: null, nome: lugar.semNada, preco: 0 }, ...lugar.opcoes]) {
+    const montado = lugar.superficie ? undefined : lerMontado(lugar.id);
+    const opcoes = lugar.superficie ? lugar.opcoes : [{ id: null, nome: lugar.semNada, preco: 0 }, ...lugar.opcoes];
+    for (const { id, nome, preco } of opcoes) {
       const cartao = document.createElement('button');
       cartao.type = 'button';
       cartao.className = 'cartaoDaDecoracao';
@@ -64,7 +89,7 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
       const situacao = document.createElement('small');
       if (id === montado) situacao.textContent = 'Usando';
       else if (id === null) situacao.textContent = 'Grátis';
-      else if (foiComprado(id)) situacao.textContent = 'É seu';
+      else if (foiComprado(id)) situacao.textContent = lugar.superficie ? descreverSolto(id) : 'É seu';
       else {
         const icone = document.createElement('i');
         icone.className = 'iconeDePerola';
@@ -77,6 +102,12 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
     // Só aparece com um enfeite ainda não comprado à mostra
     const opcao = lugar.opcoes.find(({ id }) => id === escolhida);
     const estaAVenda = Boolean(opcao) && !foiComprado(escolhida);
+    const solto = lugar.superficie ? arrumador.lerEscolhida() : null;
+    botaoDeGirar.hidden = !solto?.podeGirar;
+    botaoDeGuardar.hidden = !solto || estaAVenda;
+    dica.hidden = !lugar.superficie;
+    dica.classList.toggle('alerta', estaSemEspaco);
+    dica.textContent = estaSemEspaco ? 'Sem espaço! Guarde alguma coisa.' : solto ? 'Arraste para mudar de lugar' : 'Toque num enfeite para mexer nele';
     botaoDeComprar.hidden = !estaAVenda;
     if (!estaAVenda) return;
     const faltam = opcao.preco - livres;
@@ -119,19 +150,63 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
     abas.forEach((botao, i) => botao.classList.toggle('escolhida', i === aba));
     paginas.forEach((pagina, i) => { pagina.hidden = i !== aba; });
     if (aba === 0) mostrarLoja();
-    else mostrarMarcos();
+    else {
+      mostrarMarcos();
+      for (const coisa of [botaoDeGirar, botaoDeGuardar, botaoDeComprar, dica]) coisa.hidden = true;
+    }
   }
   abas.forEach((botao, i) => botao.addEventListener('click', () => {
     aoTocar();
     mostrarAba(i);
   }));
   botaoDeComprar.addEventListener('click', () => {
-    if (!montarDecoracao(lugar.id, escolhida)) return;
+    if (!(lugar.superficie ? comprarDecoracao(escolhida) : montarDecoracao(lugar.id, escolhida))) return;
+    if (lugar.superficie) arrumador.ficarComProvisorio();
     aoComprar();
     mostrarLoja();
   });
+  botaoDeGirar.addEventListener('click', () => {
+    if (arrumador.girar()) aoTocar();
+  });
+  botaoDeGuardar.addEventListener('click', () => {
+    arrumador.guardar();
+    escolhida = null;
+    estaSemEspaco = false;
+    aoTocar();
+    mostrarLoja();
+  });
+
+  // ---------- O dedo na parte de cima (versão 1.0.56) ----------
+  // Em cima de um enfeite: pega e arrasta. Fora: anda pela ilha
+  tela.addEventListener('pointerdown', (evento) => {
+    if (evento.target !== tela || !arrumador || dedoNaTela || !lugar.superficie || paginas[0].hidden) return;
+    const id = arrumador.pegar(evento.clientX, evento.clientY);
+    dedoNaTela = { id: evento.pointerId, x: evento.clientX, pegou: Boolean(id) };
+    tela.setPointerCapture?.(evento.pointerId);
+    if (!id) return;
+    lugar = lugares.find(({ opcoes }) => opcoes.some((opcao) => opcao.id === id));
+    escolhida = id;
+    estaSemEspaco = false;
+    aoTocar();
+    mostrarLoja();
+  });
+  tela.addEventListener('pointermove', (evento) => {
+    if (evento.pointerId !== dedoNaTela?.id) return;
+    if (dedoNaTela.pegou) arrumador.mover(evento.clientX, evento.clientY);
+    else arrumador.andarComAVista(((dedoNaTela.x - evento.clientX) / window.innerWidth) * METROS_POR_LARGURA_DA_TELA);
+    dedoNaTela.x = evento.clientX;
+  });
+  for (const nome of ['pointerup', 'pointercancel']) {
+    tela.addEventListener(nome, (evento) => {
+      if (evento.pointerId !== dedoNaTela?.id) return;
+      if (dedoNaTela.pegou && arrumador.soltar()) aoTocar();
+      dedoNaTela = null;
+    });
+  }
   function fechar() {
     tela.hidden = true;
+    arrumador?.fechar();
+    arrumador = dedoNaTela = null;
     document.body.classList.remove('naLoja');
   }
   achar('botaoFecharDecoracao').addEventListener('click', () => {
@@ -141,16 +216,17 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
 
   return {
     estaAberta: () => !tela.hidden,
-    lerEnquadre: () => lugar.enquadre,
-    // Os lugares à venda (decoracao.js e roupas.js)
-    abrir(lugaresDaVez, nomeDaAba = 'Decorar') {
+    lerEnquadre: () => lugar.enquadre ?? null, // null: a grade inteira (camera.js)
+    medirParteCoberta: () => tela.firstElementChild.offsetHeight / window.innerHeight,
+    // Os lugares à venda (decoracao.js e roupas.js). arrumadorDaVez: já aberto
+    abrir(lugaresDaVez, nomeDaAba, arrumadorDaVez = null) {
+      arrumador = arrumadorDaVez;
       abas[0].textContent = nomeDaAba;
       lugares = lugaresDaVez;
       botoesDosLugares.replaceChildren(...lugares.map(criarBotaoDoLugar));
       tela.hidden = false;
       document.body.classList.add('naLoja'); // esconde o HUD: só a ilha e a loja
-      lugar = lugares[0];
-      escolhida = lerMontado(lugar.id);
+      comecarNoLugar(lugares[0]);
       mostrarAba(0);
     },
     fechar,

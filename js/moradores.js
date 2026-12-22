@@ -112,12 +112,12 @@ const FALAS = {
     curiosidades: ['Já tive onze casas. Esta tem a melhor vista.', 'Estou juntando conchas bonitas. Um dia abro uma lojinha.', 'Coral quebra com um golpe só. Às vezes tem bicho dentro!'],
   },
   lontra: {
-    primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco pérolas por enfeites para a sua casa.', 'Toque em Decorar para ver. Trocar o que já é seu é de graça!'],
+    primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco pérolas por enfeites para a sua casa.', 'Toque em Decorar para ver. Depois é só arrastar cada um para onde quiser!'],
     curiosidades: ['Esta casa ficaria linda com umas flores. E umas bandeirinhas!', 'No gelo, pare de andar antes da beira. Eu aprendi escorregando.', 'Sabia que as lontras dormem de mãos dadas?'],
   },
   papagaio: {
     primeira: ['Croac! Livre! O Kraken afundou meu navio e ainda ficou com o meu biscoito!', 'Conheço todos os chefes deste mar. Fale comigo e eu conto os segredos deles.'],
-    curiosidades: ['Croac! Bicho jogado machuca mais do que bicho na mão.', 'Bolha dourada em volta do chefe? Nada passa. Guarde o bicho!'],
+    curiosidades: ['Croac! Bicho jogado machuca mais do que bicho na mão.', 'Chefe brilhando dourado? Nada passa. Espere ele cansar, com um bicho na mão!'],
     dizer: dizerDicaDeChefe,
   },
 };

@@ -20,21 +20,8 @@ const BRANCO = 0xfff8ea;
 const AGUA = 0x5cc8f0;
 const SEM_RECUO = [0, 0, 0]; // folha sem contorno, igual dos dois lados
 
-// Onde cada lugar fica, em volta do meio da ilha (o telhado e o jardim, em volta da cabana)
-const LUGAR_DA_PRAIA = [-2.4, 0, -3.2];
-const LUGAR_DA_PRACA = [-18, 0, -2.6];
-const PES_DO_VARAL = [[-2.5, -8.4], [2.9, -8.7]]; // dos dois lados da entrada da passagem
+export const PES_DO_VARAL = [[-2.5, -8.4], [2.9, -8.7]]; // dos dois lados da entrada da passagem
 const ALTURA_DO_VARAL = 2.5;
-
-// solido: { raio, x, z } em volta do lugar. Só bloqueiam (terreno.js)
-const SOLIDOS = {
-  guardaSol: [{ x: 0, z: 0, raio: 0.25 }, { x: -0.9, z: 0.45, raio: 0.5 }],
-  casteloDeAreia: [{ x: 0, z: 0, raio: 0.9 }],
-  barquinho: [{ x: 0.8, z: 0.1, raio: 0.85 }],
-  fogueira: [{ x: 0, z: 0, raio: 0.6 }],
-  fonte: [{ x: 0, z: 0, raio: 1 }],
-  estatua: [{ x: 0, z: 0, raio: 0.65 }],
-};
 
 // ---------- Telhados (em volta da ponta da parede da cabana) ----------
 
@@ -69,22 +56,28 @@ function montarTelhadoAzul(m, grupo) {
   m.tubo(grupo, OURO, [[0, 1.9, 0, 0.05], [0, 2.2, 0, 0.015]], { lados: 5 });
 }
 
-// ---------- Jardim (em volta da cabana, deixando a porta livre; a porta é +z) ----------
+// ---------- Canteiros (versão 1.0.56: soltos na grade; antes, em volta da cabana) ----------
 
-const CANTEIRO = [[-2.0, 1.82], [-1.55, 1.95], [-1.15, 1.75], [-0.75, 1.92], [-0.42, 1.7], [0.42, 1.7], [0.75, 1.92], [1.15, 1.75], [1.55, 1.95], [2.0, 1.82]]; // [ângulo, distância]
+const TAMANHO_DAS_PLANTAS = 1.25;
+// Uma moldura de tábuas com terra dentro e as plantas em cima
+function montarCanteiro(m, grupo, lista, montarPlanta) {
+  const quadro = (meiaLargura, meioFundo) => [[-meiaLargura, -meioFundo], [meiaLargura, -meioFundo], [meiaLargura, meioFundo], [-meiaLargura, meioFundo]];
+  m.aneis(grupo, MADEIRA, [{ y: 0, pontos: quadro(0.93, 0.44) }, { y: 0.16, pontos: quadro(0.93, 0.44) }]);
+  m.aneis(grupo, 0x6a4022, [{ y: 0.15, pontos: quadro(0.83, 0.34) }, { y: 0.19, pontos: quadro(0.8, 0.31) }], [0, 0, 0], 0);
+  lista.forEach(([x, z], i) => {
+    const pe = criarJunta(x, 0.15, z);
+    const planta = criarJunta(0, 0, 0);
+    pe.scale.setScalar(TAMANHO_DAS_PLANTAS);
+    montarPlanta(planta, i);
+    pe.add(planta);
+    grupo.add(pe);
+  });
+}
 // Estrela de pétalas, deitada em "papel" (z = 0)
 const criarPetalas = (quantidade, raio, dentro) => Array.from({ length: quantidade * 2 }, (_, i) => {
   const angulo = (i / (quantidade * 2)) * Math.PI * 2;
   return [Math.sin(angulo) * (i % 2 ? dentro : raio), Math.cos(angulo) * (i % 2 ? dentro : raio), 0];
 });
-function plantar(m, grupo, lista, montarPlanta) {
-  lista.forEach(([angulo, distancia], i) => {
-    const pe = criarJunta(Math.sin(angulo) * distancia, 0, Math.cos(angulo) * distancia);
-    pe.rotation.y = angulo * 0.5;
-    montarPlanta(pe, i);
-    grupo.add(pe);
-  });
-}
 function criarFlor(m, pe, altura, raio, petalas, cor, corDoMiolo, inclinacao) {
   m.tubo(pe, VERDE_ESCURO, [[0, 0, 0, 0.03], [0.03, altura * 0.55, 0.02, 0.026], [0, altura, 0.02, 0.022]], { lados: 5 });
   for (const lado of [-1, 1]) m.folha(pe, VERDE, [[0, altura * 0.18, 0.01], [lado * 0.12, altura * 0.42, 0.05], [lado * 0.26, altura * 0.4, 0.08], [lado * 0.12, altura * 0.24, 0.06]], 1.14);
@@ -96,16 +89,13 @@ function criarFlor(m, pe, altura, raio, petalas, cor, corDoMiolo, inclinacao) {
 }
 function montarFlores(m, grupo) {
   const CORES = [0xff7fb0, 0xffd84a, 0xb487f0, BRANCO, 0xff6a5a];
-  plantar(m, grupo, CANTEIRO, (pe, i) => {
-    criarFlor(m, pe, 0.42 + (i % 3) * 0.08, 0.2, 5, CORES[i % 5], CORES[i % 5] === 0xffd84a ? 0xc87820 : 0xffd84a, -0.75);
-    const vizinha = criarJunta(0.24, 0, 0.16);
-    criarFlor(m, vizinha, 0.28 + (i % 2) * 0.08, 0.15, 5, CORES[(i + 2) % 5], CORES[(i + 2) % 5] === 0xffd84a ? 0xc87820 : 0xffd84a, -0.75);
-    pe.add(vizinha);
+  montarCanteiro(m, grupo, [[-0.62, -0.1], [-0.32, 0.12], [0, -0.1], [0.32, 0.12], [0.62, -0.1]], (pe, i) => {
+    criarFlor(m, pe, 0.36 + (i % 3) * 0.08, 0.18, 5, CORES[i], CORES[i] === 0xffd84a ? 0xc87820 : 0xffd84a, -0.75);
   });
 }
 function montarAbacaxis(m, grupo) {
-  plantar(m, grupo, CANTEIRO.filter((_, i) => i % 3 !== 2), (pe, i) => {
-    const tamanho = 0.9 + (i % 3) * 0.12;
+  montarCanteiro(m, grupo, [[-0.52, 0], [0, 0.05], [0.52, -0.02]], (pe, i) => {
+    const tamanho = 0.72 + (i % 2) * 0.12;
     pe.scale.setScalar(tamanho);
     m.aneis(pe, 0xf2a22e, [{ y: 0.12, pontos: anelRedondo(8, 0.14, 0.14) }, { y: 0.24, pontos: anelRedondo(8, 0.21, 0.21) }, { y: 0.42, pontos: anelRedondo(8, 0.21, 0.21) }, { y: 0.58, pontos: anelRedondo(8, 0.13, 0.13) }], [0, 0, 0], CONTORNO_DO_CORPO);
     // Os gomos: riscos cruzados
@@ -129,7 +119,7 @@ function montarAbacaxis(m, grupo) {
   });
 }
 function montarGirassois(m, grupo) {
-  plantar(m, grupo, CANTEIRO.filter((_, i) => i % 3 !== 1), (pe, i) => criarFlor(m, pe, 0.95 + (i % 3) * 0.16, 0.3, 11, 0xffcb1f, 0x6a3c1a, -0.35));
+  montarCanteiro(m, grupo, [[-0.55, 0], [0, -0.08], [0.55, 0.02]], (pe, i) => criarFlor(m, pe, 0.8 + (i % 2) * 0.2, 0.26, 11, 0xffcb1f, 0x6a3c1a, -0.35));
 }
 
 // ---------- Varal (na entrada da passagem, alto: passa-se por baixo) ----------
@@ -264,7 +254,7 @@ function montarFogueira(m, grupo, opcoes) {
     m.tubo(grupo, i % 2 ? MADEIRA : MADEIRA_ESCURA, [[Math.sin(volta) * 0.4, 0.05, Math.cos(volta) * 0.4, 0.07], [Math.sin(volta) * -0.04, 0.42, Math.cos(volta) * -0.04, 0.055]], { lados: 6 });
   }
   // Dois tocos para sentar
-  for (const [x, z] of [[-0.95, 0.75], [1.05, 0.55]]) {
+  for (const [x, z] of [[-0.76, 0.78], [0.8, 0.62]]) {
     m.aneis(grupo, MADEIRA, [{ y: 0, pontos: anelRedondo(8, 0.24, 0.24) }, { y: 0.32, pontos: anelRedondo(8, 0.21, 0.21) }], [x, 0, z]);
     m.aneis(grupo, 0xe0b878, [{ y: 0.32, pontos: anelRedondo(8, 0.16, 0.16) }, { y: 0.335, pontos: anelRedondo(8, 0.15, 0.15) }], [x, 0, z], 0);
   }
@@ -352,8 +342,9 @@ export function criarModeloDaDecoracao(id, opcoes) {
   return { grupo, animar: extras.animar ?? null };
 }
 
-// Os 5 lugares em casa. cabana: { x, z, giro, tamanho, alturaDoTelhado, telhadoDePalha }
-// { grupo, mostrar(lugar, id), lerSolidos(), atualizar(segundos) }
+// Os lugares fixos, telhado e varal (os soltos são arrumadorDeEnfeites.js).
+// cabana: { x, z, giro, tamanho, alturaDoTelhado, telhadoDePalha }
+// { grupo, mostrar(lugar, id), lerSolidos() }
 export function criarDecoracaoDoHub(opcoes, cabana) {
   const grupo = new THREE.Group();
   grupo.name = 'decoracaoDoHub';
@@ -363,15 +354,8 @@ export function criarDecoracaoDoHub(opcoes, cabana) {
     grupo.add(ponto);
     return { ponto, id: null, modelos: new Map() };
   };
-  const lugares = {
-    telhado: criarLugar(cabana.x, cabana.alturaDoTelhado, cabana.z, cabana.giro),
-    jardim: criarLugar(cabana.x, 0, cabana.z, cabana.giro),
-    varal: criarLugar(0, 0, 0),
-    praia: criarLugar(...LUGAR_DA_PRAIA),
-    praca: criarLugar(...LUGAR_DA_PRACA),
-  };
-  for (const lugar of [lugares.telhado, lugares.jardim]) lugar.ponto.scale.setScalar(cabana.tamanho);
-  let tempo = 0;
+  const lugares = { telhado: criarLugar(cabana.x, cabana.alturaDoTelhado, cabana.z, cabana.giro), varal: criarLugar(0, 0, 0) };
+  lugares.telhado.ponto.scale.setScalar(cabana.tamanho);
 
   return {
     grupo,
@@ -391,18 +375,6 @@ export function criarDecoracaoDoHub(opcoes, cabana) {
       }
       lugar.modelos.get(id).grupo.visible = true;
     },
-    lerSolidos() {
-      const pes = lugares.varal.id === null ? [] : PES_DO_VARAL.map(([x, z]) => ({ x, z, raio: 0.2 }));
-      const dos = ['praia', 'praca'].flatMap((idDoLugar) => {
-        const { ponto, id } = lugares[idDoLugar];
-        return (SOLIDOS[id] ?? []).map(({ x, z, raio }) => ({ x: ponto.position.x + x, z: ponto.position.z + z, raio }));
-      });
-      return [...pes, ...dos].map((solido) => ({ ...solido, altura: 0.35, soBloqueia: true, ehCoqueiro: false }));
-    },
-    atualizar(segundos) {
-      tempo += segundos;
-      const { id, modelos } = lugares.praca; // só a praça se mexe (fogo e água)
-      if (id !== null) modelos.get(id).animar?.(tempo);
-    },
+    lerSolidos: () => (lugares.varal.id === null ? [] : PES_DO_VARAL.map(([x, z]) => ({ x, z, raio: 0.2, altura: 0.35, soBloqueia: true, ehCoqueiro: false }))),
   };
 }

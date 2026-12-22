@@ -30,6 +30,7 @@ import {
 } from './detalhesGrotescos.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { criarParedao, ehHoraDoDesenho } from './desenhosDosChefes.js';
+import { ehHoraDoGolpeFinal, criarTemporalDeSocos } from './golpesDaFaseFinal.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import {
   mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
@@ -647,6 +648,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque pela distância (sem repetir o anterior, se der)
 function escolherAtaque(chefe, distancia) {
+  if (ehHoraDoGolpeFinal(chefe)) {
+    chefe.ultimoAtaque = ESTADO_TEMPORAL;
+    return ESTADO_TEMPORAL;
+  }
   if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
     chefe.ultimoAtaque = ESTADO_PAREDAO;
     return ESTADO_PAREDAO;
@@ -868,6 +873,15 @@ const ESTADO_PAREDAO = criarParedao({
   posarAviso: { avisoTerremoto: 1 }, posar: { terremoto: 1 }, lerProximo: () => ESTADO_TONTA,
 });
 
+// Temporal de socos (fase 3, versão 1.0.57): um soco de cada lado, sem parar
+const ESTADO_TEMPORAL = criarTemporalDeSocos({
+  posarAviso: { avisoUmDois: 1 },
+  posar(chefe) {
+    chefe.poseAlvo[chefe.dados.batidas % 2 ? 'socoA' : 'socoB'] = 1;
+  },
+  lerProximo: () => ESTADO_TONTA,
+});
+
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {
   nome: 'TAMARUTACA',
@@ -881,6 +895,11 @@ export const FICHA_DA_TAMARUTACA = {
   alturaAMaisDoAlvo: 1.2,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
+  estadoTonto: ESTADO_TONTA,
+  cara: {
+    junta: (partes) => partes.cabeca, giro: 0.95, boca: [0, 0, 0.4], galo: { lugar: [0.02, 0.3, 0.02], raio: 0.13 },
+    olhos: [{ lugar: [-0.13, 0.4, 0.14], raio: 0.09 }, { lugar: [0.165, 0.49, 0.17], raio: 0.115 }],
+  },
   poseZerada: POSE_ZERADA_DA_TAMARUTACA,
 };
 

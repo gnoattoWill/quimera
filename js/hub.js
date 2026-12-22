@@ -16,7 +16,7 @@ import { criarLivroNoToco } from './livroDoCatalogo.js';
 export const LUGAR_DA_CABANA = { x: -27, z: -2.6 }; // na parte Casa
 const TAMANHO_DA_CABANA = 1.5; // versão 1.0.53: maior, porque agora se entra nela
 export const LUGAR_DA_PLACA = { x: 1.7, z: -5.6 }; // na entrada da passagem (norte)
-const LUGAR_DA_BANANEIRA = { x: -6.7, z: -3.4 }; // versão 1.0.24
+export const LUGAR_DA_BANANEIRA = { x: -6.7, z: -3.4 }; // versão 1.0.24
 export const LUGAR_DA_OSTRA = { x: -8.2, z: -1.2 }; // versão 1.0.35: na parte Ostra
 export const LUGAR_DO_LIVRO = { x: -10.8, z: -0.4 }; // versão 1.0.40: idem, à esquerda
 const RAIO_DA_CABANA = 1.3; // metros (a parede)

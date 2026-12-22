@@ -1,15 +1,17 @@
 // A casa por dentro (versão 1.0.53, pedido do dono: "faça poder entrar na casa / faça sistema de
 // decoração da casa"): uma cena própria, com chão de tábuas, parede de bambu dos três lados (o da
-// frente fica aberto para a câmera) e os 6 lugares de decoracao.js (LUGARES_DO_QUARTO).
+// frente fica aberto para a câmera). Os enfeites ficam na grade (versão 1.0.56, arrumadorDeEnfeites.js).
 // Os enfeites são modelosDoQuarto.js e só são feitos na primeira vez que aparecem.
 import { LUGAR_DO_BAU } from './roupas.js';
 import { montarBauDeRoupas } from './modelosDasRoupas.js';
 import * as THREE from 'three';
 import { criarCenaDoMapa } from './cenario.js';
-import { obterMaterial, criarJunta } from './personagem.js';
+import { obterMaterial } from './personagem.js';
 import { criarMontador, achatarLugares } from './montadorFofo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { criarEnfeiteDoQuarto } from './modelosDoQuarto.js';
+import { criarArrumadorDeEnfeites } from './arrumadorDeEnfeites.js';
+import { LUGARES_DO_QUARTO } from './decoracao.js';
 
 const MEIA_LARGURA = 2.7; // metros
 const MEIO_FUNDO = 2.6;
@@ -17,11 +19,6 @@ const ALTURA = 3.1;
 // Onde o macaquinho pode andar (os móveis encostam nas paredes)
 export const LIMITES_DO_QUARTO = { x: 1.9, tras: -0.5, frente: 2.1 };
 export const CHEGADA_NO_QUARTO = { x: 0, z: 1.5 };
-const LUGARES = {
-  cama: [-1.55, 0, -1.35], tapete: [0, 0.03, 0.75], parede: [0.95, 1.95, -MEIO_FUNDO + 0.08],
-  mesa: [1.6, 0, -1.5], luz: [0, ALTURA - 0.05, -0.9], brinquedo: [-1.95, 0, 0.9],
-};
-
 function montarSala(opcoes) {
   const sala = new THREE.Group();
   const m = criarMontador('quarto', opcoes);
@@ -79,38 +76,16 @@ function montarSala(opcoes) {
   return sala;
 }
 
-// { cena, mostrar(lugar, id), atualizar(segundos) }
+// { cena, arrumador, atualizar(segundos) }
 export function criarQuartoDeCasa(opcoes) {
   const cena = criarCenaDoMapa({ corDoCeu: 0x4a2c18, inicioDaNeblina: 40, fimDaNeblina: 80, corDaLuzAmbiente: 0xe8cfb4, corDoSol: 0xfff0d0 });
   cena.children.find((objeto) => objeto.isDirectionalLight).position.set(3, 7, 6); // vem da frente aberta
   cena.add(montarSala(opcoes));
-  const lugares = {};
-  for (const [id, lugar] of Object.entries(LUGARES)) {
-    const ponto = criarJunta(...lugar);
-    cena.add(ponto);
-    lugares[id] = { ponto, id: undefined, modelos: new Map() };
-  }
-  let tempo = 0;
+  const arrumador = criarArrumadorDeEnfeites(LUGARES_DO_QUARTO, (id) => criarEnfeiteDoQuarto(id, opcoes));
+  cena.add(arrumador.grupo);
   return {
     cena,
-    // id null: o de graça (uma esteira, um caixote, uma vela) ou nada
-    mostrar(idDoLugar, id) {
-      const lugar = lugares[idDoLugar];
-      if (lugar.id === id) return;
-      const antes = lugar.modelos.get(lugar.id);
-      if (antes) antes.grupo.visible = false;
-      lugar.id = id;
-      if (!lugar.modelos.has(id)) {
-        const modelo = criarEnfeiteDoQuarto(id ?? idDoLugar + 'DeGraca', opcoes);
-        if (!modelo) return;
-        lugar.modelos.set(id, modelo);
-        lugar.ponto.add(modelo.grupo);
-      }
-      lugar.modelos.get(id).grupo.visible = true;
-    },
-    atualizar(segundos) {
-      tempo += segundos;
-      for (const { id, modelos } of Object.values(lugares)) modelos.get(id)?.animar?.(tempo);
-    },
+    arrumador,
+    atualizar: arrumador.atualizar,
   };
 }

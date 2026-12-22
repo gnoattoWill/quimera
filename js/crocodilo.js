@@ -6,12 +6,13 @@
 //
 // A luta (os tiros são os de projeteis.js e somem quando ele leva um bicho):
 // - EMBOSCADA: corre para uma poça e some na lama; numa poça (outra, às vezes) sobem bolhas e dois
-//   olhos, e é dali que ele salta com a boca aberta. Um bicho jogado nos olhos cancela. Na fase 2,
+//   olhos, e é dali que ele salta com a boca aberta. Na fase 2,
 //   três seguidas.
 // - RABADA: dá as costas, ergue o rabo e joga lama em leque, um para cada lado.
 // - GIRO DA MORTE: rola em linha reta como um parafuso. Bateu num nó de raiz ou numa árvore: cai de
 //   barriga para cima, tonto (dano em dobro). É a HORA DE BATER.
 // - CHUVA DE LAMA (fase 2): urra para o alto e a lama cai onde há sombra.
+// - REDEMOINHO DE LAMA (fase 3): gira no lugar (golpesDaFaseFinal.js).
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
@@ -25,6 +26,7 @@ import {
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
+import { ehHoraDoGolpeFinal, criarRedemoinhoDeLama } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -80,7 +82,6 @@ const RAIO_DA_GOTA = 0.75; // metros
 const ESPALHA_PERTO = 1.4; // metade das gotas mira o jogador
 const ESPALHA_LONGE = 6.5;
 // Levou um bicho
-const TEMPO_ATINGIDO = 0.5;
 // Afundado na lama: 1 = sumiu; assim, só os olhos ficam de fora
 const SO_OS_OLHOS_DE_FORA = 0.53;
 const PROFUNDIDADE = 2.7; // metros
@@ -480,6 +481,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe) {
+  if (ehHoraDoGolpeFinal(chefe)) {
+    chefe.ultimoAtaque = ESTADO_REDEMOINHO;
+    return ESTADO_REDEMOINHO;
+  }
   if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
     chefe.ultimoAtaque = ESTADO_GEISERES;
     return ESTADO_GEISERES;
@@ -750,24 +755,14 @@ const ESTADO_CHUVA = {
   },
 };
 
-// ----- Levou um bicho: o ataque é cancelado, sem ficar tonto -----
-const ESTADO_ATINGIDO = {
-  nome: 'atingido',
-  tempoReal: true,
-  atualizar(chefe) {
-    Object.assign(chefe.poseAlvo, { recuo: 1, boca: 1, tremor: 1 });
-    if (chefe.tempoNoEstado >= TEMPO_ATINGIDO) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-};
-function levarBicho(chefe) {
-  chefe.extras.estaBorbulhando = false;
-  pararDeGirar(chefe);
-  mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDO);
-}
-
 // Gêiseres de lama (fase 2, versão 1.0.50): as poças estouram uma depois da outra
 const ESTADO_GEISERES = criarGeiseresDeLama({
   posarAviso: { empinado: 1, raboErguido: 1 }, posar: { achatado: 1, raboErguido: 0.3, boca: 0.6 }, lerProximo: () => ESTADO_TONTO,
+});
+
+// Redemoinho de lama (fase 3, versão 1.0.57): gira no lugar e, no meio, volta para o outro lado
+const ESTADO_REDEMOINHO = criarRedemoinhoDeLama({
+  posarAviso: { achatado: 1, recuo: 1, raboErguido: 1 }, posar: { achatado: 0.6, boca: 1, raboErguido: 0.4, rabo: 1 }, lerProximo: () => ESTADO_TONTO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------
@@ -784,11 +779,13 @@ export const FICHA_DO_CROCODILO = {
   alturaAMaisDoAlvo: 0.6,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
-  // Escondido, o bicho jogado só chega nele quando os olhos aparecem
-  podeLevarBichoEscondido: (chefe) => chefe.extras.estaBorbulhando,
   // Quando os olhos aparecem, a câmera enquadra ele e o jogador (e não o bicho da mira)
   mostrarEscondido: (chefe) => chefe.extras.estaBorbulhando,
-  aoLevarBicho: levarBicho,
+  estadoTonto: ESTADO_TONTO,
+  cara: {
+    junta: (partes) => partes.cabeca, giro: 0.8, boca: [0, 0.05, 1.3], galo: { lugar: [0, 0.4, 0.05], raio: 0.16 },
+    olhos: [{ lugar: [-0.3, 0.47, 0.33], raio: 0.15 }, { lugar: [0.3, 0.5, 0.34], raio: 0.185 }],
+  },
   poseZerada: POSE_ZERADA_DO_CROCODILO,
 };
 
