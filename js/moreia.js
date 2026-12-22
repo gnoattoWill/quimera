@@ -29,39 +29,39 @@ import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJo
 
 // ===== Valores para ajustar testando =====
 const PRIMEIRA_ILHA_DELA = 3;
-const VIDA_NA_PRIMEIRA_ILHA = 24; // menos que a Tamarutaca teria ali: ela passa parte da luta escondida
-const VIDA_A_MAIS_POR_ILHA = 4;
+const VIDA_NA_PRIMEIRA_ILHA = 34; // (24 na 1.0.33) menos que a Tamarutaca teria ali: ela passa parte da luta escondida
+const VIDA_A_MAIS_POR_ILHA = 6;
 const VELOCIDADE_A_MAIS_POR_ILHA = 0.1;
-const ACELERACAO_NA_FASE_2 = 1.2;
+const ACELERACAO_NA_FASE_2 = 1.35;
 const RAIO_DO_CORPO = 0.75; // metros (para golpes e empurrão)
 const VELOCIDADE_DE_VIRAR = 5; // radianos por segundo
 // Buracos
-const TEMPO_ESCONDIDA_MINIMO = 0.35; // segundos entre um ataque e o aviso do próximo
-const TEMPO_ESCONDIDA_MAXIMO = 0.7;
-const AVISO_DO_BURACO = 0.9;
+const TEMPO_ESCONDIDA_MINIMO = 0.2; // segundos entre um ataque e o aviso do próximo
+const TEMPO_ESCONDIDA_MAXIMO = 0.45;
+const AVISO_DO_BURACO = 0.75; // (0,9 na 1.0.33)
 const BURACOS_PERTO_PARA_SORTEAR = 2; // sai de um dos 2 mais perto do jogador
 const DISTANCIA_MINIMA_DO_BURACO = 1.3; // metros: não nasce embaixo do jogador
 const TEMPO_SAINDO = 0.3;
 const TEMPO_ENTRANDO = 0.35;
 // Bote
-const AVISO_DO_BOTE = 0.8;
+const AVISO_DO_BOTE = 0.6; // (era 0,8)
 const FRACAO_DO_AVISO_MIRANDO = 0.75; // depois disso a direção trava: dá para sair da linha
 const TEMPO_DO_BOTE = 0.2;
-const ALCANCE_MAXIMO_DO_BOTE = 5.4; // metros do buraco
+const ALCANCE_MAXIMO_DO_BOTE = 6; // metros do buraco
 const PASSA_DO_JOGADOR = 0.7; // metros: o bote vai um pouco além dele
 const RAIO_DA_MORDIDA = 0.95; // metros em volta da cabeça
 const FORCA_DO_BOTE = 0.8; // de 0 a 1: o quanto o jogador voa
 const TEMPO_ESTICADA = 1.2; // segundos parada para fora (a hora de bater; não encurta com a velocidade)
 // Rabada
 const CHANCE_DA_RABADA = 0.35;
-const AVISO_DO_RABO = 1.1;
-const TEMPO_DA_VARRIDA = 0.95; // segundos para a volta inteira
+const AVISO_DO_RABO = 0.9;
+const TEMPO_DA_VARRIDA = 0.8; // segundos para a volta inteira
 const ALCANCE_DO_RABO = 3.5; // metros do buraco
 const MEIO_ANGULO_DO_RABO = 0.24; // radianos: a grossura do golpe
 const FORCA_DO_RABO = 0.6;
 const DESCANSO_DEPOIS_DA_RABADA = 0.9; // a cabeça ainda fica para fora
 // Caçada (fase 2)
-const CHANCE_DA_CACADA = 0.45;
+const CHANCE_DA_CACADA = 0.6;
 const BOTES_DA_CACADA = 3;
 const TEMPO_ENTRE_OS_AVISOS_DA_CACADA = 0.45;
 const AVISO_DE_CADA_BOTE_DA_CACADA = 0.45;

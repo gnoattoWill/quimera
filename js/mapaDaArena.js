@@ -12,7 +12,7 @@
 // Versão 1.0.25 (pedido do dono): junto com a próxima ilha sobe uma ILHOTA de bananeiras ao lado,
 // com uma passagem curta (ilhota.js). Ela não conta para seguir: afunda com a ilha vencida.
 // Versão 1.0.26 (pedido do dono): depois da ilha 4 vem a ILHA FINAL (tropical, sem ondas nem
-// ilhota) com a MACAQUINHA (macaquinha.js); na passagem até ela o céu volta a ser tropical.
+// ilhota) com a MACAQUINHA (macaquinha.js); quando ela sobe, o céu clareia num pôr do sol rosa (1.0.34).
 // Versão 1.0.21 (pedido do dono): da ilha 3 em diante (4 até a 1.0.32) as ilhas são VULCÂNICAS, com
 // chão que esquenta e os buracos da Moreia desde a versão 1.0.33. Cada um
 // dos 2 lugares de ilha tem os dois modelos (tropical e vulcânico) e "veste" um deles quando sobe.
@@ -23,7 +23,7 @@ import { criarMobsDoMapa } from './mobs.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import { criarBolhas } from './bolhas.js';
 import * as THREE from 'three';
-import { obterBioma, BIOMA_VULCANICO } from './biomas.js';
+import { obterBioma, BIOMA_VULCANICO, CEU_DO_POR_DO_SOL } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha } from './aguaDaIlha.js';
@@ -32,6 +32,7 @@ import { criarEnfeitesDoHub } from './hub.js';
 import { restaurarCacho } from './bananeira.js';
 import { criarIlhota } from './ilhota.js';
 import { criarMacaquinha } from './macaquinha.js';
+import { criarSolSePondo } from './porDoSol.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
 import {
   criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem, medirCostaDaIlhota,
@@ -110,12 +111,19 @@ export function criarArena() {
     alto: cena.background.clone(), neblina: cena.fog.color.clone(),
     luzAmbiente: luzAmbiente.color.clone(), sol: sol.color.clone(),
   };
-  const coresVulcanicas = {
-    alto: new THREE.Color(BIOMA_VULCANICO.ceuAlto), neblina: new THREE.Color(BIOMA_VULCANICO.corDaNeblina),
-    luzAmbiente: new THREE.Color(BIOMA_VULCANICO.corDaLuzAmbiente), sol: new THREE.Color(BIOMA_VULCANICO.corDoSol),
-    nuvens: new THREE.Color(BIOMA_VULCANICO.corDasNuvens),
-  };
-  const marVulcanico = Object.fromEntries(Object.entries(BIOMA_VULCANICO.coresDoMar).map(([nome, cor]) => [nome, new THREE.Color(cor)]));
+  const lerCoresDoCeu = (ceu) => ({
+    alto: new THREE.Color(ceu.ceuAlto), neblina: new THREE.Color(ceu.corDaNeblina),
+    luzAmbiente: new THREE.Color(ceu.corDaLuzAmbiente), sol: new THREE.Color(ceu.corDoSol),
+    nuvens: new THREE.Color(ceu.corDasNuvens),
+    mar: Object.fromEntries(Object.entries(ceu.coresDoMar).map(([nome, cor]) => [nome, new THREE.Color(cor)])),
+  });
+  const coresVulcanicas = lerCoresDoCeu(BIOMA_VULCANICO);
+  // Pôr do sol da ilha final (versão 1.0.34)
+  const coresDoPorDoSol = lerCoresDoCeu(CEU_DO_POR_DO_SOL);
+  const coresMisturadas = lerCoresDoCeu(BIOMA_VULCANICO); // reaproveitadas: do vulcânico ao pôr do sol
+  const solSePondo = criarSolSePondo();
+  cena.add(solSePondo.grupo);
+  let misturaDoPorDoSol = 0; // 0 = sem; 1 = céu cor-de-rosa (até o recomeço)
   let misturaVulcanica = 0; // 0 = céu tropical; 1 = céu vulcânico (não volta, só no recomeço)
 
   // Pedras e coqueiros quebram com 3 golpes (versão 1.0.18) e só voltam na próxima ilha
@@ -208,14 +216,21 @@ export function criarArena() {
 
   // O céu, a neblina, as luzes, as nuvens, o mar e o vulcão do fundo: "mistura" de 0 (tropical)
   // a 1 (vulcânico). As cores são copiadas em cima dos mesmos objetos (nada novo a cada quadro).
-  function misturarCeuVulcanico(mistura) {
+  // misturaRosa: por cima disso, de 0 a 1, o pôr do sol da ilha final
+  function misturarCeu(mistura, misturaRosa = 0) {
     misturaVulcanica = mistura;
-    cena.background.copy(coresTropicais.alto).lerp(coresVulcanicas.alto, mistura);
-    cena.fog.color.copy(coresTropicais.neblina).lerp(coresVulcanicas.neblina, mistura);
-    luzAmbiente.color.copy(coresTropicais.luzAmbiente).lerp(coresVulcanicas.luzAmbiente, mistura);
-    sol.color.copy(coresTropicais.sol).lerp(coresVulcanicas.sol, mistura);
-    nuvens.misturarCor(coresVulcanicas.nuvens, mistura);
-    agua.misturarCores(marVulcanico, mistura);
+    misturaDoPorDoSol = misturaRosa;
+    for (const nome in coresMisturadas) {
+      if (nome !== 'mar') coresMisturadas[nome].copy(coresVulcanicas[nome]).lerp(coresDoPorDoSol[nome], misturaRosa);
+    }
+    for (const nome in coresMisturadas.mar) coresMisturadas.mar[nome].copy(coresVulcanicas.mar[nome]).lerp(coresDoPorDoSol.mar[nome], misturaRosa);
+    const forca = Math.max(mistura, misturaRosa); // quanto do céu tropical já saiu
+    cena.background.copy(coresTropicais.alto).lerp(coresMisturadas.alto, forca);
+    cena.fog.color.copy(coresTropicais.neblina).lerp(coresMisturadas.neblina, forca);
+    luzAmbiente.color.copy(coresTropicais.luzAmbiente).lerp(coresMisturadas.luzAmbiente, forca);
+    sol.color.copy(coresTropicais.sol).lerp(coresMisturadas.sol, forca);
+    nuvens.misturarCor(coresMisturadas.nuvens, forca);
+    agua.misturarCores(coresMisturadas.mar, forca);
   }
 
   // O jogador está na passagem até a próxima ilha (e não na da ilhota)?
@@ -422,7 +437,7 @@ export function criarArena() {
       indiceDaAtual = 0;
       numeroDaIlhaAtual = 0;
       for (const ilha of ilhas) vestirIlha(ilha, false);
-      misturarCeuVulcanico(0); // o céu volta a ser tropical
+      misturarCeu(0); // o céu volta a ser tropical
       // O hub (versão 1.0.23): o 1º lugar com a cabana e a placa; a ilha 1 e a passagem já estão
       // em cima, reto para o norte, esperando o jogador
       ilhas[0].ehHub = true;
@@ -481,11 +496,13 @@ export function criarArena() {
       tempoDaFase = 0;
     },
     // A cada quadro: nuvens, mar, o vulcão do fundo e as ilhas subindo ou afundando
-    atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera) {
+    // centroDoMar: em volta de quem o mar é desenhado (na abertura, a câmera, que está longe do jogador)
+    atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera, centroDoMar = posicaoDoJogador) {
       nuvens.atualizar(segundosDoQuadro);
-      vulcao.atualizar(segundosDoQuadro, camera, misturaVulcanica);
+      vulcao.atualizar(segundosDoQuadro, camera, misturaVulcanica * (1 - misturaDoPorDoSol)); // no pôr do sol o vulcão desce
+      solSePondo.atualizar(camera, misturaDoPorDoSol);
       objetosDestrutiveis.atualizar(segundosDoQuadro);
-      agua.atualizar(segundosDoQuadro, posicaoDoJogador);
+      agua.atualizar(segundosDoQuadro, centroDoMar);
       if (macaquinha.modelo.parent) macaquinha.atualizar(segundosDoQuadro);
       ilhasDaAbertura.atualizar(segundosDoQuadro);
       tempoDaFase += segundosDoQuadro;
@@ -495,6 +512,8 @@ export function criarArena() {
         mudarAlturaDaIlha(ilhaOutra(), altura);
         mudarAlturaDaPassagem(altura);
         if (temIlhota) mudarAlturaDaIlhota(altura);
+        // A ilha final aparecendo (versão 1.0.34): o céu clareia no pôr do sol enquanto ela sobe
+        if (ilhaOutra().ehFinal) misturarCeu(misturaVulcanica, suavizar(fracao));
         if (fracao >= 1) {
           fase = 'ligadas';
           definirChao([ilhaAtual(), ilhaOutra()], true, temIlhota);
@@ -505,19 +524,13 @@ export function criarArena() {
         // Indo para uma vulcânica: o céu muda aos poucos conforme anda na passagem (e não volta)
         if (nova.ehVulcanica && misturaVulcanica < 1 && estaNaPassagemPrincipal(posicaoDoJogador)) {
           const avanco = Math.min(1, medirAvancoNaPassagem(posicaoDoJogador) * 1.15);
-          if (avanco > misturaVulcanica) misturarCeuVulcanico(avanco);
-        }
-        // Indo para a final (versão 1.0.26): o céu volta a ser tropical aos poucos
-        if (nova.ehFinal && misturaVulcanica > 0 && estaNaPassagemPrincipal(posicaoDoJogador)) {
-          const volta = 1 - Math.min(1, medirAvancoNaPassagem(posicaoDoJogador) * 1.15);
-          if (volta < misturaVulcanica) misturarCeuVulcanico(volta);
+          if (avanco > misturaVulcanica) misturarCeu(avanco);
         }
         if (Math.hypot(posicaoDoJogador.x - nova.x, posicaoDoJogador.z - nova.z) < ENTROU_NA_ILHA_NOVA) {
           // Chegou: a ilha nova vira a atual; a antiga e a passagem afundam
           indiceDaAtual = 1 - indiceDaAtual;
           numeroDaIlhaAtual += 1;
-          if (ilhaAtual().ehVulcanica && misturaVulcanica < 1) misturarCeuVulcanico(1); // chegou: o céu termina de mudar
-          if (ilhaAtual().ehFinal) misturarCeuVulcanico(0);
+          if (ilhaAtual().ehVulcanica && misturaVulcanica < 1) misturarCeu(1); // chegou: o céu termina de mudar
           definirChao([ilhaAtual()], false);
           fase = 'afundando';
           tempoDaFase = 0;

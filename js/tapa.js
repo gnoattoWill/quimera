@@ -3,8 +3,8 @@
 // - o corpo vira para o bicho mais perto que dá para pegar (até ALCANCE_PARA_VIRAR);
 // - o braço vai para trás, depois varre para a frente ESTICANDO (de borracha) até o bicho,
 //   e a mão cresce;
-// - no momento do golpe, o bicho que estiver na frente, ao alcance, LEVA O TAPA (uma estrela;
-//   versão 1.0.12, pedido do dono: "faça um golpe de tapa para quando a mão está vazia"). Se ele
+// - no momento do golpe, o bicho que estiver na frente, ao alcance, fica TONTO. Desde a
+//   versão 1.0.34 (pedido do dono) o tapa NÃO DÁ DANO: nem no mob nem no chefe. Se ele
 //   já está NOCAUTEADO (3 estrelas, atordoado), é CAPTURADO (capturarMob) e vira a arma;
 // - o braço encolhe e a mão volta ao tamanho normal.
 // Com um bicho na mão, o toque usa o ataque dele (mobPego.js), não o tapa.
@@ -31,7 +31,6 @@ const ESTICADA_SEM_ALVO = 1.6; // sem bicho na frente: o braço estica 2,6 vezes
 const ESTICADA_MAXIMA = 7;
 const TAMANHO_MAXIMO_DA_MAO = 1.9; // vezes o tamanho normal no golpe
 const TREMOR_DO_TAPA = 0.12;
-const DANO_DO_TAPA = 3; // versão 1.0.32 (pedido do dono): um tapa tira as 3 estrelas e nocauteia (era 1)
 // Peito de gorila (versão 1.0.31)
 const DURACAO_DA_BATIDA = 0.34; // segundos de cada batida (uma por toque, versão 1.0.33)
 const MOMENTO_DA_BATIDA = 0.18; // fração da batida em que a mão encosta no peito
@@ -40,7 +39,7 @@ const GIRO_PARA_DENTRO_NO_PEITO = -0.95; // radianos: o antebraço vira para o m
 const ABERTURA_NO_PEITO = 0.5; // radianos: o cotovelo um pouco para o lado
 // ========================================
 
-// Pimenta (versão 1.0.28, frutas.js): o tapa vale mais (1 = normal; 1,5 = +50%). Dura a partida.
+// Pimenta (guardada, frutas.js): o tapa valia mais. Sem efeito desde a versão 1.0.34 (tapa sem dano).
 let forcaDoTapa = 1;
 export function definirForcaDoTapa(novaForca) {
   forcaDoTapa = novaForca;
@@ -67,7 +66,7 @@ export function comecarTapa(combate, jogador, mobs) {
   }
   const posicao = jogador.modelo.position;
   // Vira para o bicho mais perto que dá para pegar
-  const alvo = acharBichoMaisPerto(mobs, posicao, ALCANCE_PARA_VIRAR, null);
+  const alvo = acharAlvoDoTapa(mobs, posicao, ALCANCE_PARA_VIRAR, null);
   // Ninguém por perto (nem pedra ou coqueiro na frente): bate uma vez no peito, com a
   // outra mão da batida anterior
   const temObjetoNaFrente = acharBichoMaisPerto(combate.objetosDestrutiveis || [], posicao, ALCANCE_DO_TAPA, jogador.anguloDoCorpo);
@@ -117,12 +116,12 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
   if (!tapa.jaGolpeou && tapa.tempo >= MOMENTO_DO_GOLPE) golpearComTapa(combate, jogador, mobs, tapa);
 }
 
-// O momento do golpe: bate (uma estrela) no bicho da frente ou captura o nocauteado
+// O momento do golpe: deixa tonto o bicho da frente ou captura o nocauteado
 function golpearComTapa(combate, jogador, mobs, tapa) {
   const partes = jogador.juntas;
   tapa.jaGolpeou = true;
   // Sem bicho na frente, bate na pedra ou no coqueiro da frente (versão 1.0.18: eles quebram)
-  const alvo = acharBichoMaisPerto(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo)
+  const alvo = acharAlvoDoTapa(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo)
     || acharBichoMaisPerto(combate.objetosDestrutiveis || [], jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
   combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
   if (alvo && !alvo.ehObjeto && podeSerCapturadoPeloTapa(alvo)) {
@@ -134,9 +133,13 @@ function golpearComTapa(combate, jogador, mobs, tapa) {
       terminarTapa(combate, partes);
     }
   } else if (alvo) {
-    // Tapa de dano (o estalo, o sangue e o acerto vêm do aoLevarGolpe do mob)
+    // Bicho e chefe: sem dano (receberTapa). Pedra, coqueiro e bolha: um golpe, como antes
+    if (alvo.receberTapa) {
+      alvo.receberTapa();
+      return;
+    }
     const distancia = Math.hypot(alvo.x - jogador.modelo.position.x, alvo.z - jogador.modelo.position.z) || 1;
-    alvo.receberGolpe(DANO_DO_TAPA, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia, 0, DANO_DO_TAPA * forcaDoTapa);
+    alvo.receberGolpe(1, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia);
   }
 }
 
@@ -199,11 +202,20 @@ function medirEsticada(jogador, alvo) {
 // Bicho que dá para acertar mais perto, até "alcance" metros (mais o raio dele). Com "angulo",
 // só os que estão na frente (ANGULO_DO_GOLPE para cada lado). Desde a versão 1.0.12 vale qualquer
 // inimigo (o tapa bate); o nocauteado é pego.
-function acharBichoMaisPerto(mobs, posicao, alcance, angulo) {
+// Um bicho sempre na frente do chefe: é ele que serve de arma (no chefe o tapa não tira nada)
+const ehChefe = (alvo) => Boolean(alvo.ehChefe);
+const naoEhChefe = (alvo) => !alvo.ehChefe;
+function acharAlvoDoTapa(alvos, posicao, alcance, anguloDaFrente) {
+  return acharBichoMaisPerto(alvos, posicao, alcance, anguloDaFrente, naoEhChefe)
+    || acharBichoMaisPerto(alvos, posicao, alcance, anguloDaFrente, ehChefe);
+}
+
+function acharBichoMaisPerto(mobs, posicao, alcance, angulo, serve = null) {
   let maisPerto = null;
   let menorFolga = Infinity;
   for (const mob of mobs) {
     if (!mob.podeSerAcertado || !mob.modelo.visible || mob.capturado) continue;
+    if (serve && !serve(mob)) continue;
     if (Math.abs(mob.modelo.position.y - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
     const distanciaX = mob.x - posicao.x;
     const distanciaZ = mob.z - posicao.z;

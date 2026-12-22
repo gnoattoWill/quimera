@@ -47,7 +47,7 @@ O jogo guarda o tempo de cada trecho para ajustar com números reais.
 - **Abertura:** todo ataque forte deixa o chefe vulnerável por um instante.
 - **Fase 2** com metade da vida: mais rápido e com um ataque novo.
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
-- **O bicho capturado é a melhor arma contra o chefe:** arremessado, causa bem mais dano que o tapa.
+- **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando.
 - **Final com yoink:** sem vida, o chefe fica tonto. O tapa faz o macaquinho agarrá-lo e jogá-lo no mar.
 
 ### 4.1 Tamarutaca (Tropical)
@@ -60,19 +60,19 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 | **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta | se bater em pedra ou coqueiro, fica **tonta** 2,5 s |
 | **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula | média |
 
-- **Vida:** 20 tapas [PROPOSTA]. Golpe com o bicho vale 2; bicho arremessado vale 4; na abertura, tudo vale o dobro.
-- **Bichos:** quando não houver nenhum solto nem na mão, 2 pulam do mar depois de 6 s. Enquanto o chefe luta, no máximo 1 deles ataca por vez.
+- **Vida:** 30 na ilha 1, +25% por ilha (versão 1.0.34; era 20). **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
+- **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
 ### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33
-Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio. Vive em **5 buracos** na rocha. O buraco de onde ela vai sair **sempre avisa** (pedrinhas tremendo, fumaça e um clarão, 0,9 s).
+Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio. Vive em **5 buracos** na rocha. O buraco de onde ela vai sair **sempre avisa** (pedrinhas tremendo, fumaça e um clarão, 0,75 s).
 
 | Ataque | Aviso | Efeito | Hora de bater |
 |---|---|---|---|
-| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 5,4 m; pedra no caminho segura) | fica **esticada** 1,2 s |
+| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 6 m; pedra no caminho segura) | fica **esticada** 1,2 s |
 | **Rabada** | a cabeça ri longe e o rabo sai de outro buraco, balançando num anel laranja | varre uma volta inteira; é preciso **pular** | a cabeça fica para fora |
 | **Caçada** (fase 2) | 3 buracos avisam em sequência | 3 botes, na mesma ordem | depois do 3º bote |
 
-- **Vida:** 24 na ilha 3, 28 na ilha 4. Cada acerto dela tira 3. Sem tontura e sem dano em dobro.
+- **Vida:** 34 na ilha 3, 40 na ilha 4 (versão 1.0.34; eram 24 e 28). Cada acerto dela tira 3. Sem tontura e sem dano em dobro.
 - **Dentro do buraco** o tapa não acerta. O **bicho jogado** no buraco que avisa tira **4 e cancela o ataque**.
 - **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
 - **Ordem por enquanto:** ilhas 1 e 2 tropicais (Tamarutaca), 3 e 4 vulcânicas (Moreia). O sorteio vem na R5.
@@ -97,7 +97,7 @@ Luta no convés de um navio quebrado, em 3 partes:
 | Fruta | Efeito [PROPOSTA] |
 |---|---|
 | **Coco** | +2 de vida máxima, e cura 2 |
-| **Pimenta** | tapa causa +50% |
+| **Pimenta** | [A DEFINIR: era tapa +50%, mas o tapa não dá mais dano] |
 | **Maracujá** | o nocaute dura mais 3 s |
 | **Jaca** | bicho arremessado explode em área |
 | **Caju** | o bicho não cai da mão no primeiro golpe levado em cada luta |

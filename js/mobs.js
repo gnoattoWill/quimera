@@ -328,7 +328,7 @@ const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrid
 const DURACAO_DO_ATORDOAMENTO_DO_MOB = 2;
 // Versão 1.0.12 (pedido do dono): com 3 estrelas o mob não some; fica NOCAUTEADO (atordoado,
 // parado) por este tempo e pode ser pego pelo tapa. Ninguém pegou: acorda sem estrelas e volta a lutar.
-const DURACAO_DO_NOCAUTE = 6; // segundos (decisão do dono)
+const DURACAO_DO_NOCAUTE = 4.5; // segundos (6 até a versão 1.0.33; mais difícil)
 // Maracujá (versão 1.0.28, frutas.js): segundos a mais no nocaute, até o fim da partida
 let segundosAMaisNoNocaute = 0;
 export function definirNocauteAMais(segundos) {
@@ -343,8 +343,10 @@ const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 1.5; // arcade: salto e bola não 
 // INTERVALO_ENTRE_ATAQUES depois do outro. Quem está esperando a vez rodeia o jogador de longe.
 // Versão 1.0.30 (pedido do dono: "mobs mais ativos"): 2 atacando de cada vez, um logo depois do
 // outro, e os que esperam ficam mais perto
-const MAXIMO_DE_MOBS_ATACANDO = 2; // (1 da versão 0.20.68 até a 1.0.29)
-const INTERVALO_ENTRE_ATAQUES = 0.25; // segundos (era 0,4)
+// Versão 1.0.34 (pedido do dono: "mobs mais difíceis"): 3 de cada vez (2 na luta com o chefe)
+const MAXIMO_DE_MOBS_ATACANDO = 3; // (2 na 1.0.30)
+const MAXIMO_DE_MOBS_ATACANDO_COM_CHEFE = 2;
+const INTERVALO_ENTRE_ATAQUES = 0.2; // segundos (era 0,25)
 const DISTANCIA_DE_ESPERA = 2.7; // metros do jogador, rodeando (era 3,2)
 const VELOCIDADE_RODEANDO = 1.3; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
@@ -381,11 +383,14 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     contexto.filaDeAtaque = filaDeAtaque;
     contexto.proximoAtacante = distribuirVagasNaRoda(mobs, contexto, segundosDesdeUltimoQuadro); // versão 1.0.20
     for (const mob of mobs) {
-      mob.tempoNoEstado += segundosDesdeUltimoQuadro;
+      // Ritmo da ilha (versão 1.0.34): o mob anda, avisa e ataca mais rápido; tonto ou na mão do
+      // jogador, o tempo é o normal
+      const segundosDoMob = segundosDesdeUltimoQuadro * (mob.tempoAtordoado > 0 || mob.capturado || mob.vooAteOAlvo || mob.saltoGuiado ? 1 : contexto.ritmoDosMobs || 1);
+      mob.tempoNoEstado += segundosDoMob;
       mob.tempoVivo += segundosDesdeUltimoQuadro; // água-viva e arraia ondulam mesmo paradas
-      mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDesdeUltimoQuadro);
+      mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDoMob);
       if (mob.tempoAtordoado > 0 && !estaNoAr(mob.modelo.position)) mob.tempoAtordoado -= segundosDesdeUltimoQuadro;
-      mob.estado(mob, contexto, segundosDesdeUltimoQuadro);
+      mob.estado(mob, contexto, segundosDoMob);
       // Quem está no ar sobe e cai mesmo se o estado não andar (versão 0.20.53). Chamar de
       // novo no mesmo quadro não dobra a gravidade: o tempo vem do último registro.
       // Na pausa de impacto (segundos = 0) fica parado, igual ao jogador.
@@ -450,6 +455,10 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
   }
 
   const estaGuardado = (mob) => mob.estado === estadoGuardado;
+  // Os derrotados voltam ao estoque (versão 1.0.34): na luta com o chefe os bichos nunca acabam
+  function guardarMortos() {
+    for (const mob of mobs) if (mob.estado === estadoMorto) guardarMob(mob);
+  }
 
   // Apresentação do tipo novo (versão 1.0.20): o pulo do mar vira cena de cinema
   // (apresentacaoDoMob.js). O mob já fica no pouso, de pé; a cena só mexe no modelo.
@@ -470,7 +479,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     return true;
   }
 
-  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, chamarMob, estaGuardado, terminarPuloDoMar };
+  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, guardarMortos, chamarMob, estaGuardado, terminarPuloDoMar };
 }
 
 // ---------- Roda em volta do jogador (versão 1.0.20) ----------
@@ -654,17 +663,22 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       if (foiDerrotado) {
         // A última estrela toca na hora. Versão 1.0.12 (pedido do dono): o mob não some nem vai
         // sozinho para a mão; fica nocauteado com as 3 estrelas girando, esperando o tapa
-        tocarEstrelaAparecendo(mob.regras.vidaMaxima);
-        mob.estaNocauteado = true;
-        mob.empurraoX = 0;
-        mob.empurraoZ = 0;
-        ficarAtordoado(mob, DURACAO_DO_NOCAUTE + segundosAMaisNoNocaute);
+        nocautear(mob);
         return;
       }
       // Os outros golpes: trava um instante, cortando o ataque
       if (mob.tempoAtordoado > 0) return; // já atordoado: continua (o golpe não encurta)
       if (estaNoAr(mob.modelo.position)) mudarDeEstado(mob, estadoNoAr); // no ar: cai sem atacar
       else mudarDeEstado(mob, estadoTravado);
+    },
+
+    // Tapa (versão 1.0.34, pedido do dono: "faça o tapa não dar dano"): não tira vida, só deixa
+    // tonto, pronto para ser pego. O dano vem do bicho capturado
+    receberTapa() {
+      if (!mob.podeSerAcertado || mob.estaNocauteado) return;
+      mob.tranco = 1;
+      mob.aoLevarTapa?.(mob);
+      nocautear(mob);
     },
 
     // ----- Pego pelo jogador no mergulho (versão 0.20.69, decisão do dono; mobPego.js) -----
@@ -1586,6 +1600,16 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
 
 // Atordoa por "duracao" segundos (lançador ou 3º golpe seguido): o ataque é cortado.
 // No ar, fica atordoado quando bater no chão (estadoNoAr).
+// Tonto com as estrelas girando, esperando ser pego
+function nocautear(mob) {
+  tocarEstrelaAparecendo(mob.regras.vidaMaxima);
+  mob.estaNocauteado = true;
+  mob.vidaAntesDoNocaute = mob.vida; // 0 se foi derrotado; o tapa não tira nada
+  mob.empurraoX = 0;
+  mob.empurraoZ = 0;
+  ficarAtordoado(mob, DURACAO_DO_NOCAUTE + segundosAMaisNoNocaute);
+}
+
 function ficarAtordoado(mob, duracao) {
   mob.tempoAtordoado = Math.max(mob.tempoAtordoado, duracao);
   mudarDeEstado(mob, estaNoAr(mob.modelo.position) ? estadoNoAr : estadoAtordoado);
@@ -1595,7 +1619,7 @@ function ficarAtordoado(mob, duracao) {
 // do dono: "a vida dos inimigos não recuperar") acorda com 1 golpe só: o próximo nocauteia de novo.
 function acordarDoNocaute(mob) {
   mob.estaNocauteado = false;
-  mob.vida = 1;
+  mob.vida = Math.max(1, mob.vidaAntesDoNocaute); // tonto só pelo tapa: a vida que tinha (versão 1.0.34)
   mob.tempoSemApanhar = 0;
   mob.estrelinhas.zerar();
   mob.barrinhaDeVida.zerar();
@@ -1612,7 +1636,8 @@ function voltarALutar(mob) {
 // Fila de ataque: ainda cabe mais um atacando agora?
 function haVagaDeAtaque(contexto) {
   const fila = contexto.filaDeAtaque;
-  return !fila || (fila.atacando < MAXIMO_DE_MOBS_ATACANDO && fila.espera <= 0);
+  const maximo = contexto.chefeEstaLutando ? MAXIMO_DE_MOBS_ATACANDO_COM_CHEFE : MAXIMO_DE_MOBS_ATACANDO;
+  return !fila || (fila.atacando < maximo && fila.espera <= 0);
 }
 
 // Pega a vaga para começar um ataque (devolve false se não tem)

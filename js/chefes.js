@@ -18,12 +18,11 @@ import { RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
-export const DANO_DO_TAPA_NO_CHEFE = 3; // versão 1.0.32 (pedido do dono: tapa dá 3; era 1)
 export const DANO_DO_GOLPE_COM_BICHO = 2;
 export const DANO_DO_BICHO_ARREMESSADO = 4;
 const MULTIPLICADOR_NA_ABERTURA = 2;
-const TEMPO_SEM_BICHOS_PARA_SOLTAR = 6; // segundos sem nenhum bicho solto nem na mão
-const BICHOS_SOLTOS_DE_CADA_VEZ = 2;
+const TEMPO_SEM_BICHOS_PARA_SOLTAR = 4; // (era 6; desde a 1.0.34 só o bicho machuca o chefe) // segundos sem nenhum bicho solto nem na mão
+const BICHOS_SOLTOS_DE_CADA_VEZ = 3; // (era 2)
 export const DURACAO_DA_FURIA = 1.4; // segundos da cena da fase 2 (o chefe ruge e não ataca)
 const FOLGA_DA_BEIRA = 0.4; // metros entre o corpo do chefe e a beira da ilha
 const DISTANCIA_DO_EMPURRAO = 0.45; // metros além do raio: o jogador não entra no chefe
@@ -105,6 +104,12 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
       if (dano <= 0) return;
       const valor = chefe.medirValorDoGolpe ? chefe.medirValorDoGolpe(golpes) : golpes;
       causarDanoNoChefe(chefe, valor, frenteX, frenteZ);
+    },
+    // Tapa (versão 1.0.34): não tira vida; ele só balança
+    receberTapa() {
+      if (!chefe.podeSerAcertado || !chefe.estaLutando) return;
+      chefe.tranco = 0.5;
+      chefe.eventos.aoLevarTapa?.();
     },
   };
   chefe.estrelinhas = criarEstrelinhas(modelo, ficha.alturaDasEstrelas, 1, 1.4, ESTRELAS_NA_ABERTURA);

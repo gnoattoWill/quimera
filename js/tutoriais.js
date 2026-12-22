@@ -55,13 +55,14 @@ export const TUTORIAIS = [
     id: 'capturarEAtacar', titulo: 'Capturar e atacar',
     linhas: [
       'De mãos vazias, toque na tela para dar um tapa no bicho mais perto.',
-      'Com 3 tapas o bicho fica tonto (3 estrelinhas). Um tapa no bicho tonto captura ele.',
+      'O tapa não machuca: ele deixa o bicho tonto (3 estrelinhas). Outro tapa no bicho tonto captura ele.',
       'Com o bicho na mão, toque na tela para usar o ataque dele (cada bicho tem o seu). O ataque vai na direção do inimigo mais perto.',
+      'Só o bicho da mão tira vida, dos inimigos e dos chefes.',
       'O bicho aguenta alguns ataques; gasto, ele explode na sua mão.',
       'Levou um golpe? Você perde o bicho, que cai tonto e volta a lutar.',
     ],
     passos: [
-      { acao: 'capturar', texto: 'Dê tapas num bicho até ele ficar tonto e pegue ele', vezes: 1 },
+      { acao: 'capturar', texto: 'Dê um tapa num bicho e outro para pegar ele', vezes: 1 },
       { acao: 'usarBicho', texto: 'Toque na tela para atacar com o bicho', vezes: 1 },
     ],
   },
