@@ -280,11 +280,12 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 // lancaLonge: golpe de chefe, que joga o personagem longe (senão, o empurrãozinho de sempre).
 // Também pode ser um número: a fração da força do chefe (os golpes dos mobs usam 0,5, versão 0.20.67).
 // atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
-export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false) {
+// golpes: quanto da barra o acerto tira (versão 1.0.30: mobs 2, chefe 3; antes sempre 1)
+export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false, golpes = 1) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
   // Versão 1.0.22 (pedido do dono): barra de vida de 5 golpes. Zerou, perde (a tela vê "perdeu":
   // o voo para o mar e "VOCÊ PERDEU", como antes). Imobilizado (bicho explodiu) só apanha normal.
-  if (levarUmGolpe(combate)) combate.perdeu = true;
+  if (levarUmGolpe(combate, golpes)) combate.perdeu = true;
   combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;

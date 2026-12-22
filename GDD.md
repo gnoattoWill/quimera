@@ -541,6 +541,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.28 Sem yoink, mais ativos, mais dano e números x10 (versão 1.0.30, pedido do dono)
+- **Sem yoink:** o golpe que zera a vida do chefe já o joga no mar (o mesmo voo girando), com "DERROTADA!". Ele não fica mais tonto esperando mais um golpe.
+- **Bug do texto das frutas:** depois de pegar uma fruta os nomes ficavam parados na tela (as frutas deixavam de ser atualizadas). Agora somem na hora e as frutas terminam de sumir.
+- **Sem frutas na última ilha:** na ilha 4 (a última antes da final) não aparecem frutas; vencida a Tamarutaca, a ilha final sobe direto.
+- **Mais ativos:** mobs atacam **2 de cada vez** (era 1), com 0,25 s entre um ataque e outro (era 0,4), esperam mais perto (2,7 m; era 3,2) e atacam mais rápido ao chegar (0,15 s; era 0,3). A Tamarutaca anda a 2,7 m/s (era 2,1) e espera 0,45–0,9 s entre ataques (era 0,9–1,7).
+- **Mais dano:** cada acerto de mob tira **2** da barra de vida do jogador (10), e cada acerto do chefe tira **3** (antes, 1 para todos).
+- **Números do dano x10:** os números na tela são 10 vezes o dano de verdade: o tapa mostra "10" (continua tirando 1 de vida), com a Pimenta "15", o bicho jogado "30"/"40"; no jogador "-20" (mob) e "-30" (chefe).
+
 ### 9.0.27 Bicho jogado para baixo, números do dano e apresentações uma vez só (versão 1.0.29, pedido do dono)
 - **Abertura mais rápida:** 10,4 s → 7,6 s (2,6 s perto da macaquinha, 5 s de voo até o hub).
 - **Jogar o bicho da mão:** agora é **deslizar o dedo para baixo** (segurar e soltar não joga mais). O bicho voa até o **inimigo**: o da mira; senão o mais perto, preferindo o que está na frente (até 14 m; não vai em mob tonto, que já espera o tapa). Chegando, explode: no **chefe** vale 4 golpes (como antes), num **mob** vale 3 (um mob inteiro: ele fica tonto). Sem inimigo por perto, vai para o mar como antes.

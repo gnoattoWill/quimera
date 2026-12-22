@@ -11,7 +11,10 @@ export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois do toque na te
 // Intervalo com contador (versão 0.20.60, decisão do dono): 5 s
 export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos entre uma onda e a próxima (o botão pula)
 export const TEMPO_PARADO_AO_APARECER = 1.5; // segundos olhando para o jogador antes de ir atrás dele
-export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.3; // segundos perto do jogador antes de cada ataque (1 até a versão 0.20.66: atacavam pouco)
+// Segundos perto do jogador antes de cada ataque: 0,15 desde a versão 1.0.30 (era 0,3; mobs mais
+// ativos). 1 até a versão 0.20.66 (atacavam pouco)
+export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.15;
+// (antes: segundos perto do jogador antes de cada ataque (1 até a versão 0.20.66: atacavam pouco)
 // Dificuldade (versão 1.0.7, pedido do dono: "assim repete ficando mais difícil"): cada ilha nova
 // soma 1 mob na onda e deixa os mobs mais apressados (menos tempo parados ao aparecer e menos
 // espera entre os ataques).
