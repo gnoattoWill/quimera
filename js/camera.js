@@ -161,7 +161,7 @@ export function enquadrarComemoracao(camera, posicaoDoJogador, aproximacao, segu
 // vai até o alvo (foco 0 → 1). Versão 1.0.19 (pedido do dono: "mais dramática"): a câmera fica
 // BAIXA, olhando o bicho de baixo para cima, gira devagar em volta dele (giro, em radianos, a
 // partir de trás = +z) e chega perto conforme "aproximacao" (1 = longe, menor = mais perto).
-// tamanho: 1 para os mobs; maior para alvos grandes (o totem).
+// tamanho: 1 para os mobs; maior para alvos grandes (o chefe, a ilha).
 const DISTANCIA_NA_APRESENTACAO = 5.2;
 const ALTURA_NA_APRESENTACAO = 1.3;
 const ALTURA_DO_ALVO_NA_APRESENTACAO = 0.9;

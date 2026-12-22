@@ -5,10 +5,10 @@
 // Modelo segundo o MODELAGEM.md: cabeça por anéis, boca num funil próprio, tentáculos em tubos.
 //
 // A luta tem 3 partes (a barra é uma só; entre as partes ele fica invencível, com a bolha):
-// 1. TENTÁCULOS (tentaculosDoKraken.js): batem no convés e ficam presos; bicho neles e yoink.
+// 1. TENTÁCULOS (tentaculosDoKraken.js): batem no convés e ficam presos; bicho neles, e o tapa arranca.
 // 2. CABEÇA: sobe do mar. ESPIRAL e LEQUES de nanquim, CHUVA de nanquim e cospe POLVINHOS, a arma.
-// 3. FÚRIA: quebra o convés em pedaços, um por vez, e ataca; depois abre a BOCA: um bicho jogado lá
-//    dentro é o golpe final. De boca fechada nada o machuca.
+// 3. FÚRIA: quebra o convés em pedaços, um por vez, e ataca mais. Leva golpe como na parte 2, até a
+//    barra zerar (versão 1.0.49, pedido do dono: saiu o bicho na boca aberta).
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
@@ -31,7 +31,7 @@ import {
 const QUANTIDADE_DE_TENTACULOS = 4;
 const VIDA_DOS_TENTACULOS = VIDA_DE_CADA_TENTACULO * QUANTIDADE_DE_TENTACULOS;
 const VIDA_DA_CABECA = 72; // versão 1.0.42 (pedido do dono): o dobro de 36
-const VIDA_NA_FURIA = 28; // o que sobra na barra até o bicho na boca
+const VIDA_NA_FURIA = 60; // versão 1.0.49: 28 quando ele só caía com um bicho na boca
 const DISTANCIA_DO_MEIO = 11.7; // metros ao norte do meio do navio
 const VIRADA_MAXIMA = 0.5; // radianos: a cabeça acompanha o jogador até aqui
 // Parte 1
@@ -63,8 +63,6 @@ const MAXIMO_DE_BICHOS_PARA_CUSPIR = 1; // com mais bichos no convés, ele não 
 const DURACAO_DO_URRO = 1.6; // invencível
 const AVISO_DA_QUEBRA = 2.1; // segundos: o pedaço do convés pisca
 const FORCA_DA_QUEBRA = 0.6;
-const TEMPO_DA_BOCA_ABERTA = 5;
-const TEMPO_FECHANDO_A_BOCA = 0.8; // quem jogou no último instante ainda acerta
 const VELOCIDADE_NA_FURIA = 1.12;
 const DURACAO_DA_DERROTA = 2.8;
 // ========================================
@@ -547,18 +545,14 @@ const ESTADO_ENFURECENDO = {
     if (chefe.tempoNoEstado >= DURACAO_DO_URRO) voltarARondar(chefe);
   },
 };
-// Parte 3: quebra o convés (enquanto houver o que quebrar), ataca e abre a boca; e de novo
+// Parte 3: quebra o convés (enquanto houver o que quebrar) e ataca duas vezes; e de novo
 const ESTADO_ESCOLHENDO_NA_FURIA = {
   nome: 'escolhendoNaFuria',
-  entrar(chefe) {
-    chefe.podeSerAcertado = false; // de boca fechada nada o machuca
-  },
   atualizar(chefe, segundos) {
     olharParaOJogador(chefe, segundos);
     if (chefe.tempoNoEstado < 0.5) return;
     const passo = chefe.extras.passoDaFuria++ % 3;
     if (passo === 0 && escolherPedaco(chefe) >= 0) mudarDeEstadoDoChefe(chefe, ESTADO_QUEBRANDO);
-    else if (passo === 2) mudarDeEstadoDoChefe(chefe, ESTADO_BOCA_ABERTA);
     else {
       const opcoes = [ESTADO_ESPIRAL, ESTADO_LEQUES, ESTADO_CHUVA].filter((estado) => estado !== chefe.ultimoAtaque);
       chefe.ultimoAtaque = opcoes[Math.floor(Math.random() * opcoes.length)];
@@ -604,23 +598,7 @@ const ESTADO_QUEBRANDO = {
   },
 };
 
-const estaFechandoABoca = (chefe) => chefe.estado === ESTADO_BOCA_ABERTA && chefe.tempoNoEstado >= TEMPO_DA_BOCA_ABERTA;
-const ESTADO_BOCA_ABERTA = {
-  nome: 'bocaAberta',
-  tempoReal: true,
-  entrar(chefe) {
-    chefe.podeSerAcertado = true;
-    chefe.contexto.efeitos.ronco();
-    chefe.eventos.aoAvisar?.('JOGUE UM BICHO NA BOCA!');
-  },
-  atualizar(chefe, segundos) {
-    olharParaOJogador(chefe, segundos);
-    chefe.poseAlvo.boca = estaFechandoABoca(chefe) ? 0.5 : 1;
-    if (chefe.tempoNoEstado >= TEMPO_DA_BOCA_ABERTA + TEMPO_FECHANDO_A_BOCA) voltarARondar(chefe);
-  },
-};
-
-// Engoliu o bicho: engasga, se debate e afunda
+// Derrotado: engasga, se debate e afunda
 const ESTADO_AFUNDANDO = {
   nome: 'afundando',
   tempoReal: true,
@@ -672,29 +650,25 @@ export const FICHA_DO_KRAKEN = {
   alturaNaCena: 2.2,
   tamanhoNaCena: 3.4,
   escolherBichos,
-  // Na cabeça, a barra para no começo da fúria; na fúria, só o bicho jogado na boca derruba
-  limitarDano(chefe, dano, ehArremesso) {
-    if (!estaNaFuria(chefe)) return Math.min(dano, chefe.vida - VIDA_NA_FURIA);
-    return ehArremesso ? chefe.vida : Math.min(dano, chefe.vida - 1);
-  },
+  // Na cabeça, a barra para no começo da fúria; os golpes da fúria vão até o fim
+  limitarDano: (chefe, dano) => (estaNaFuria(chefe) ? dano : Math.min(dano, chefe.vida - VIDA_NA_FURIA)),
   depoisDoDano(chefe) {
     if (chefe.extras.parte !== 2 || chefe.vida > VIDA_NA_FURIA) return;
     mudarDeEstadoDoChefe(chefe, ESTADO_ENFURECENDO);
     chefe.eventos.aoEntrarNaFase2?.();
   },
   aoLevarBicho(chefe) {
-    if (chefe.extras.parte === 2 && !chefe.estaInvencivel) mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDO);
+    // Quebrando o convés ele vai até o fim: o pedaço já está piscando
+    if (chefe.extras.parte > 1 && !chefe.estaInvencivel && chefe.estado !== ESTADO_QUEBRANDO) mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDO);
   },
   // Para onde a câmera olha quando nada está na mira
   lerFoco(chefe) {
     if (chefe.extras.parte !== 1) return chefe;
     return chefe.extras.tentaculos.find((tentaculo) => tentaculo.podeSerAcertado) || null;
   },
-  podeReceberArremesso: (chefe) => !estaFechandoABoca(chefe),
   // Sem nada para acertar, o bicho continua na mão, com este aviso
   lerMotivoParaSegurar(chefe) {
-    if (chefe.extras.parte === 1) return 'ESPERE O TENTÁCULO BATER!';
-    return estaNaFuria(chefe) && !(chefe.podeSerAcertado && !estaFechandoABoca(chefe)) ? 'ESPERE A BOCA ABRIR!' : null;
+    return chefe.extras.parte === 1 ? 'ESPERE O TENTÁCULO BATER!' : null;
   },
 };
 
@@ -709,7 +683,7 @@ export const POSES_DO_KRAKEN_NO_VISUALIZADOR = [
   { nome: 'Parado', valores: {} },
   { nome: 'Provocação (apresentação)', valores: { provocacao: 1, riso: 1 } },
   { nome: 'Aviso: vai cuspir', valores: { inchar: 1, recuo: 0.6 } },
-  { nome: 'Boca aberta (hora do bicho)', valores: { boca: 1 } },
+  { nome: 'Boca aberta', valores: { boca: 1 } },
   { nome: 'Fúria', valores: { furia: 1 } },
   { nome: 'Derrotado', valores: { tonta: 1 } },
 ];
