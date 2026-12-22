@@ -44,8 +44,10 @@ export function obterSolidos() {
 export function obterAlturaDoChao(x, z, alturaAtual = 0) {
   if (!arenaAtual) return 0;
   for (const solido of arenaAtual.solidos) {
-    if (!solido.raioDoTopo || alturaAtual < solido.altura - TOLERANCIA_DO_TOPO) continue;
-    if (Math.hypot(x - solido.x, z - solido.z) <= solido.raioDoTopo) return solido.altura;
+    // A copa do coqueiro também é chão para quem está em cima (versão 1.0.32)
+    const raioDeCima = solido.raioDoTopo || solido.raioDaCopa;
+    if (!raioDeCima || alturaAtual < solido.altura - TOLERANCIA_DO_TOPO) continue;
+    if (Math.hypot(x - solido.x, z - solido.z) <= raioDeCima) return solido.altura;
   }
   return 0;
 }

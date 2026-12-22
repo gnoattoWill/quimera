@@ -5,7 +5,11 @@
 // Cada fruta flutua girando em cima de um brilho no chão, com o nome e o efeito escritos em cima
 // (um texto da página que segue a fruta na tela).
 // Modelos segundo o MODELAGEM.md: anéis facetados e folhas, contorno preto, toon de 2 tons.
+// Versão 1.0.32 (pedido do dono: "substitua as 3 frutas por uma banana que regenera vida"): depois
+// do chefe aparece só UMA BANANA, que enche a vida toda. Coco, Pimenta e Maracujá saíram da lista
+// (os modelos e os efeitos ficam aqui, para voltar se o dono quiser).
 import * as THREE from 'three';
+import { criarBananaSolta } from './bananeira.js';
 import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES, CONTORNO_DO_CORPO,
 } from './personagem.js';
@@ -24,6 +28,7 @@ const DISTANCIA_ENTRE_AS_FRUTAS = 2.4; // metros
 const DISTANCIA_PARA_PEGAR = 0.95; // metros do jogador até a fruta
 const ALTURA_DAS_FRUTAS = 1.0; // metros acima do chão
 const TAMANHO_DAS_FRUTAS = 1.7;
+const TAMANHO_DA_BANANA = 2.6; // a banana do cacho é pequena: aqui ela aparece bem maior
 const TEMPO_APARECENDO = 0.5; // segundos crescendo
 const TEMPO_SUMINDO = 0.35;
 // Versão 1.0.29 (bug visual): o nome fica EMBAIXO da fruta, no chão (em cima ele batia no aviso
@@ -34,14 +39,18 @@ const ALTURA_DO_BRILHO = 0.06; // metros acima do chão (antes ficava meio enter
 
 // O que cada fruta faz (o texto aparece em cima dela)
 export const FRUTAS = [
-  { id: 'coco', nome: 'Coco', efeito: '+2 de vida máxima e cura 2' },
-  { id: 'pimenta', nome: 'Pimenta', efeito: 'Tapa causa +50%' },
-  { id: 'maracuja', nome: 'Maracujá', efeito: 'Nocaute dura +3 s' },
+  { id: 'banana', nome: 'Banana', efeito: 'Enche toda a vida' },
 ];
+// Fora desde a versão 1.0.32:
+// { id: 'coco', nome: 'Coco', efeito: '+2 de vida máxima e cura 2' },
+// { id: 'pimenta', nome: 'Pimenta', efeito: 'Tapa causa +50%' },
+// { id: 'maracuja', nome: 'Maracujá', efeito: 'Nocaute dura +3 s' },
 
 // Aplica a fruta escolhida (combate: o estado do jogador, para o Coco)
 export function aplicarFruta(id, combate) {
-  if (id === 'coco') {
+  if (id === 'banana') {
+    combate.vida = combate.vidaMaxima;
+  } else if (id === 'coco') {
     combate.vidaMaxima += VIDA_A_MAIS_DO_COCO;
     combate.vida = Math.min(combate.vidaMaxima, combate.vida + CURA_DO_COCO);
   } else if (id === 'pimenta') {
@@ -102,6 +111,13 @@ const criarCabinhoDoMaracuja = () => criarTuboPorCaminho([[0, 0.14, 0, 0.02], [0
 
 // Monta o modelo de uma fruta (centro no meio dela)
 function criarModeloDaFruta(id, opcoes) {
+  if (id === 'banana') {
+    const banana = criarBananaSolta(opcoes);
+    banana.scale.setScalar(TAMANHO_DA_BANANA / TAMANHO_DAS_FRUTAS); // o grupo de fora aumenta de novo
+    const centro = new THREE.Group();
+    centro.add(banana);
+    return centro;
+  }
   return montarComMaisLados(() => {
     const grupo = new THREE.Group();
     const verde = obterMaterial(0x4aa83a, opcoes);
@@ -172,7 +188,7 @@ export function criarFrutas(cena, opcoes) {
     const ladoX = -direcaoZ / tamanho;
     const ladoZ = direcaoX / tamanho;
     frutas.forEach((fruta, indice) => {
-      const deslocamento = (indice - 1) * DISTANCIA_ENTRE_AS_FRUTAS;
+      const deslocamento = (indice - (frutas.length - 1) / 2) * DISTANCIA_ENTRE_AS_FRUTAS; // uma só: no meio
       const frutaX = x + ladoX * deslocamento;
       const frutaZ = z + ladoZ * deslocamento;
       fruta.grupo.position.set(frutaX, obterAlturaDoChao(frutaX, frutaZ, 0), frutaZ);

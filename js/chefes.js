@@ -18,7 +18,7 @@ import { RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
-export const DANO_DO_TAPA_NO_CHEFE = 1;
+export const DANO_DO_TAPA_NO_CHEFE = 3; // versão 1.0.32 (pedido do dono: tapa dá 3; era 1)
 export const DANO_DO_GOLPE_COM_BICHO = 2;
 export const DANO_DO_BICHO_ARREMESSADO = 4;
 const MULTIPLICADOR_NA_ABERTURA = 2;
@@ -292,9 +292,12 @@ export function acertarChefeComBicho(chefe) {
   causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO);
 }
 
-// O chefe fica vulnerável por "segundos" (a abertura depois de um ataque forte)
+// O chefe ficava vulnerável por "segundos" (a abertura depois de um ataque forte, com as estrelas
+// girando e o dano em dobro). Versão 1.0.32 (pedido do dono: "faça chefe parar de ficar atordoado
+// quando golpeia"): não há mais abertura; a função fica para as fichas não mudarem
 export function abrirGuardaDoChefe(chefe, segundos) {
-  chefe.tempoDeAbertura = Math.max(chefe.tempoDeAbertura, segundos);
+  void chefe;
+  void segundos;
 }
 
 // Derrotado: voa para o mar, para longe do jogador (ou na direção do golpe)

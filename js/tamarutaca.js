@@ -63,14 +63,13 @@ const VELOCIDADE_DA_ONDA_DE_AREIA = 9; // metros por segundo
 const ALCANCE_DA_ONDA_DE_AREIA = 9; // metros
 const MEIA_LARGURA_DA_ONDA_DE_AREIA = 0.75; // metros para cada lado da linha
 const FORCA_DA_ONDA_DE_AREIA = 0.8;
-const TEMPO_COM_A_LUVA_PRESA = 2; // segundos (abertura)
+const TEMPO_COM_A_LUVA_PRESA = 0.7; // segundos (era 2 com a abertura; versão 1.0.32 sem atordoado)
 const TEMPO_PUXANDO_A_LUVA = 0.4;
 // Investida
 const AVISO_DA_INVESTIDA = 1.0;
 const VELOCIDADE_DA_INVESTIDA = 9; // metros por segundo
 const DURACAO_MAXIMA_DA_INVESTIDA = 1.3; // segundos
 const FORCA_DA_INVESTIDA = 1;
-const TEMPO_TONTA = 2.5; // segundos tonta depois de bater em pedra ou coqueiro (abertura)
 const DESCANSO_DEPOIS_DA_INVESTIDA = 0.6; // não bateu em nada: freia e volta (sem abertura)
 // Terremoto (fase 2)
 const AVISO_DO_TERREMOTO = 0.9;
@@ -728,19 +727,11 @@ const ESTADO_INVESTIDA = {
       efeitos.ondaNoChao(chefe.x + dados.direcaoX, 0, chefe.z + dados.direcaoZ);
       efeitos.poeira(chefe.x + dados.direcaoX, 0.6, chefe.z + dados.direcaoZ, 1.4);
       chefe.contexto.baterEmSolido?.(passo.solido);
-      abrirGuardaDoChefe(chefe, TEMPO_TONTA);
-      mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
+      // Versão 1.0.32 (pedido do dono): não fica mais tonta; só freia e volta a lutar
+      mudarDeEstadoDoChefe(chefe, ESTADO_FREANDO);
       return;
     }
     if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_FREANDO);
-  },
-};
-const ESTADO_TONTA = {
-  nome: 'tonta',
-  tempoReal: true,
-  atualizar(chefe) {
-    chefe.poseAlvo.tonta = 1;
-    if (chefe.tempoNoEstado >= TEMPO_TONTA) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
   },
 };
 

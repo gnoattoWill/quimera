@@ -70,7 +70,7 @@ import {
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, criarBarraDoChefe, andarComChefe, DANO_DO_GOLPE_COM_BICHO, DANO_DO_TAPA_NO_CHEFE,
+  acertarChefeComBicho, criarBarraDoChefe, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { criarFrutas, aplicarFruta, zerarFrutasDaPartida, FRUTAS } from './frutas.js';
@@ -90,7 +90,7 @@ import {
   sortearTiposDaOnda, listarTiposNovosDaIlha, NOMES_DOS_MOBS,
 } from './arcade.js';
 import {
-  criarEstadoDaEscalada, estaEscalando, tentarComecarEscalada, atualizarEscalada, soltarEscalada, posarEscalando,
+  criarEstadoDaEscalada, estaEscalando, tentarComecarEscalada, atualizarEscalada, soltarEscalada, posarEscalando, pularDaParede,
 } from './escalada.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
@@ -151,6 +151,10 @@ const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 // Dano nos acertos no jogador (versão 1.0.30, pedido do dono: "aumente dano de mobs e chefes"):
 // golpes da barra (10) que cada acerto tira. Era 1 para todos.
 const GOLPES_DO_ACERTO_DE_MOB = 2;
+// Pulo da parede ao soltar o dedo agarrado (versão 1.0.32)
+const DISTANCIA_DO_PULO_DA_PAREDE = 3.4; // metros para trás
+const DURACAO_DO_PULO_DA_PAREDE = 0.55; // segundos
+const direcaoDoPuloDaParede = { x: 0, z: 0 }; // reaproveitado
 const GOLPES_DO_ACERTO_DO_CHEFE = 3;
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
 const TEMPO_DA_BANANA_VOANDO = 0.35; // segundos do cacho até a boca (versão 1.0.24)
@@ -314,6 +318,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   let mortosNaOnda = 0;
   // Pontuação (versão 1.0.7): pontos da partida e acertos seguidos sem apanhar (combo)
   let pontuacao = 0;
+  let hudEscondidoNoHub = null; // null: ainda não decidiu (versão 1.0.32)
   let acertosSeguidos = 0;
   let pontuacaoDaPartidaAnterior = -1; // -1: nenhuma partida ainda (desde que o jogo abriu)
   let foiNovoRecorde = false;
@@ -413,7 +418,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     for (const mob of novoMapa.mobsDoMapa.mobs) {
       mob.aoLevarGolpe = (golpes) => {
         // O número do dano (versão 1.0.29); 3 ou mais de uma vez é o bicho jogado: número forte
-        numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes >= GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
+        numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes > GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
         registrarAcertoDoBicho(combate); // golpe do bicho da mão gasta a durabilidade (versão 1.0.14)
         tocarTapa();
         espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
@@ -655,9 +660,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     if (indiceDaOnda < 0) return ilha + 'Prepare-se!';
     if (etapaDaIlha === 'onda') return ilha + 'Onda: ' + mortosNaOnda + '/' + totalDaOnda;
     if (etapaDaIlha === 'chefe') return ilha + 'Chefe: ' + FICHA_DA_TAMARUTACA.nome.charAt(0) + FICHA_DA_TAMARUTACA.nome.slice(1).toLowerCase();
-    if (etapaDaIlha === 'frutas') return ilha + 'Escolha uma fruta!';
+    if (etapaDaIlha === 'frutas') return ilha + 'Pegue a banana!';
     // Versão 1.0.25: ao lado sobe a ilhota de bananeiras (opcional, para recuperar a vida)
-    return ilha + (mapa?.lerFase() === 'ligadas' ? 'Siga a passagem! (Bananas na ilhota)' : 'Vencida!');
+    return ilha + (mapa?.lerFase() === 'ligadas' ? 'Siga a passagem!' : 'Vencida!'); // sem ilhota desde a versão 1.0.32
   }
 
   // ---------- Pontuação (versão 1.0.7, GDD 8.4) ----------
@@ -839,7 +844,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Os avisos do chefe para a tela (golpes, fase 2, fim)
   function ligarEventosDoChefe(chefe) {
     // Quanto vale cada golpe: com o bicho na mão, 2; o tapa, 1 (x1,5 com cada Pimenta)
-    chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? DANO_DO_GOLPE_COM_BICHO : DANO_DO_TAPA_NO_CHEFE * golpes);
+    // (versão 1.0.32: o tapa já chega com os 3 golpes de tapa.js; DANO_DO_TAPA_NO_CHEFE é o mesmo valor)
+    chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? DANO_DO_GOLPE_COM_BICHO : golpes);
     chefe.eventos.aoLevarGolpe = (dano, naAbertura) => {
       numerosDeDano.mostrar(chefe.x, chefe.y + ALTURA_DO_NUMERO_NO_CHEFE, chefe.z, dano, naAbertura || dano >= 4 ? 'forte' : 'chefe');
       if (combate.mobPego) registrarAcertoDoBicho(combate); // o bicho da mão gasta como num mob
@@ -1047,7 +1053,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       meioZ = centro.z + ((meioZ - centro.z) / longeDoCentro) * MAXIMO_DAS_FRUTAS_ATE_O_MEIO;
     }
     frutas.mostrar(meioX, meioZ, direcaoX, direcaoZ);
-    mostrarAvisoGrande('ESCOLHA UMA FRUTA!');
+    mostrarAvisoGrande('PEGUE A BANANA!'); // versão 1.0.32: uma banana no lugar das 3 frutas
     tocarFrutaEscolhida();
   }
 
@@ -1057,7 +1063,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     if (!escolhida) return;
     aplicarFruta(escolhida, combate);
     tocarFrutaEscolhida();
-    mostrarAvisoGrande(FRUTAS.find((fruta) => fruta.id === escolhida).nome.toUpperCase() + '!');
+    mostrarAvisoGrande(escolhida === 'banana' ? 'VIDA CHEIA!' : FRUTAS.find((fruta) => fruta.id === escolhida).nome.toUpperCase() + '!');
     etapaDaIlha = 'travessia';
     tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR;
     mostrarObjetivo();
@@ -1374,7 +1380,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function atualizarExpressaoDoJogador() {
     let expressao = 'normal';
     if (tempoDesmaiado >= 0) expressao = 'tonto';
-    else if (combate.empurrao) expressao = 'dor';
+    else if (combate.empurrao && !combate.empurrao.ehPulo) expressao = 'dor';
     else if (combate.tempoAtordoado > 0) expressao = 'tonto';
     else if (combate.tapa || combate.golpe || combate.ataqueAereo || combate.mobPego?.acao || combate.preparoDoArremesso) expressao = 'bravo';
     definirExpressao(jogador.juntas.rosto, expressao);
@@ -1403,6 +1409,16 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     combate.estaEmModoDeAtaque = false;
     pararPoseNoAr(jogador);
     jogador.modelo.visible = true;
+  }
+
+  // Agarrado, o dedo saiu da tela (versão 1.0.32, pedido do dono): pula para longe da parede.
+  // O empurrão leva o corpo para trás enquanto ele sobe e cai (combate.js)
+  function pularDaParedeAgora() {
+    if (!pularDaParede(escalada, jogador, direcaoDoPuloDaParede)) return;
+    combate.empurrao = {
+      direcaoX: direcaoDoPuloDaParede.x, direcaoZ: direcaoDoPuloDaParede.z, tempo: 0,
+      distancia: DISTANCIA_DO_PULO_DA_PAREDE, duracao: DURACAO_DO_PULO_DA_PAREDE, ehPulo: true,
+    };
   }
 
   // Versão 1.0.12: guarda de onde o personagem sai e onde cai no mar. Vai na direção do
@@ -1514,6 +1530,13 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     numerosDeDano.atualizar(segundos, camera);
     // Vida do jogador na barra. Desde a versão 1.0.24 ela não volta sozinha: só com bananas.
     mostrarBarraDeVida(tempoDesmaiado < 0 ? combate.vida / combate.vidaMaxima : 0);
+    // Versão 1.0.32 (pedido do dono): no hub (e na tela inicial, que é o hub) não aparecem a
+    // pontuação nem a barra de vida. Só mexe na página quando muda
+    const estaNoHubAgora = Boolean(mapa?.estaNoHub?.());
+    if (estaNoHubAgora !== hudEscondidoNoHub) {
+      hudEscondidoNoHub = estaNoHubAgora;
+      document.body.classList.toggle('noHub', estaNoHubAgora);
+    }
     // Atordoado ou imobilizado (versão 1.0.16, pedido do dono): as 3 estrelinhas ficam na cabeça.
     // Desde a versão 1.0.22 os golpes levados ficam só na barra de vida.
     const estaTonto = combate.tempoAtordoado > 0 || combate.tempoImobilizado > 0;
@@ -1885,6 +1908,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         // andando contra uma pedra ou um coqueiro, agarra
         if (estaEscalando(escalada)) {
           if (combate.empurrao || combate.tempoAtordoado > 0) soltarEscalada(escalada, jogador);
+          else if (escalada.dedoEstavaNaTela && !joystick.estaAtivo) pularDaParedeAgora();
           else atualizarEscalada(escalada, jogador, controle, segundosDesdeUltimoQuadro);
         }
         if (!estaEscalando(escalada)) {

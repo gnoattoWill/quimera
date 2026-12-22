@@ -15,13 +15,14 @@ import { enquadrarLivre, medirEnquadramentoDoRosto } from './camera.js';
 
 // ===== Valores para ajustar testando =====
 // Versão 1.0.29 (pedido do dono: "um pouco mais rápida"): 10,4 s → 7,6 s
-const DURACAO_NA_MACAQUINHA = 2.6; // segundos perto dela (era 3,4)
-const DURACAO_DO_VOO = 5; // segundos da ilha final até o hub (era 7)
+// Versão 1.0.32 (pedido do dono: "aumente a velocidade"): 7,6 s → 5,1 s (tudo cerca de 1/3 mais rápido)
+const DURACAO_NA_MACAQUINHA = 1.8; // segundos perto dela (era 2,6)
+const DURACAO_DO_VOO = 3.3; // segundos da ilha final até o hub (era 5)
 // O beijinho (segundos desde o começo)
-const MOMENTO_DA_MAO_NA_BOCA = 0.55;
-const MOMENTO_DO_BEIJO = 1.15; // a mão vai para a frente: estalinho e corações
-const MOMENTO_DE_ABAIXAR = 1.6;
-const MOMENTO_DO_BRACO_PARADO = 2.1;
+const MOMENTO_DA_MAO_NA_BOCA = 0.38;
+const MOMENTO_DO_BEIJO = 0.8; // a mão vai para a frente: estalinho e corações
+const MOMENTO_DE_ABAIXAR = 1.1;
+const MOMENTO_DO_BRACO_PARADO = 1.45;
 // Pose do braço direito dela (radianos; o ombro negativo levanta o braço para a frente)
 const OMBRO_COM_A_MAO_NA_BOCA = -2.35;
 const COTOVELO_COM_A_MAO_NA_BOCA = -2.1;
