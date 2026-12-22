@@ -1457,6 +1457,10 @@ body.naLoja #avisoDePerola { display: none; }
 #lugaresDaDecoracao { display: flex; gap: 3px; }
 #lugaresDaDecoracao button { flex: 1 1 auto; font-size: 12px; }
 #opcoesDaDecoracao { flex: 1; min-height: 60px; display: flex; gap: 6px; }
+/* Muitas opções (chapéus, versão 1.0.54): duas linhas de três */
+#opcoesDaDecoracao.emDuasLinhas { flex-wrap: wrap; min-height: 102px; }
+#opcoesDaDecoracao.emDuasLinhas .cartaoDaDecoracao { flex-basis: 30%; min-height: 48px; gap: 2px; padding: 2px; }
+#telaDeDecoracao .caixaDeConfirmacao:has(.emDuasLinhas) { height: min(56vh, 296px); }
 .cartaoDaDecoracao {
   flex: 1;
   min-width: 0;

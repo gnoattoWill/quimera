@@ -2,6 +2,8 @@
 // decoração da casa"): uma cena própria, com chão de tábuas, parede de bambu dos três lados (o da
 // frente fica aberto para a câmera) e os 6 lugares de decoracao.js (LUGARES_DO_QUARTO).
 // Os enfeites são modelosDoQuarto.js e só são feitos na primeira vez que aparecem.
+import { LUGAR_DO_BAU } from './roupas.js';
+import { montarBauDeRoupas } from './modelosDasRoupas.js';
 import * as THREE from 'three';
 import { criarCenaDoMapa } from './cenario.js';
 import { obterMaterial, criarJunta } from './personagem.js';
@@ -69,6 +71,11 @@ function montarSala(opcoes) {
   m.folha(sala, 0x8fbf5a, [[-0.6, 0.02, 2.55], [0.6, 0.02, 2.55], [0.6, 0.02, 2.05], [-0.6, 0.02, 2.05]], 1.08, [0, -0.008, 0]);
   achatarLugares(sala, []);
   juntarPecasParadas(sala);
+  const bau = montarBauDeRoupas(sala, opcoes); // versão 1.0.54
+  bau.position.set(LUGAR_DO_BAU.x, 0, LUGAR_DO_BAU.z);
+  bau.rotation.y = -0.75;
+  achatarLugares(bau, []);
+  juntarPecasParadas(bau);
   return sala;
 }
 

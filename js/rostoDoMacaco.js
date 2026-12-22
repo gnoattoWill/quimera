@@ -64,9 +64,9 @@ const TRACOS_DAS_SOBRANCELHAS = {
   tristes: [[-0.05, 0.035], [0, 0.015], [0.05, -0.02]],
 };
 
-// cores: { pelo, cara }; ehFemea: cílios e laço. Monta em volta da junta "cabeca"; o rosto (para
+// cores: { pelo, cara }; ehFemea: cílios e laço; semTopete: de chapéu. Monta em volta da junta "cabeca"; o rosto (para
 // definirExpressao) fica em cabeca.userData.rosto. Devolve os grupos que não podem ser achatados.
-export function montarCabeca(cabeca, { pelo, cara, ehFemea }, opcoes) {
+export function montarCabeca(cabeca, { pelo, cara, ehFemea, semTopete }, opcoes) {
   const m = criarMontador('macaco-cabeca', opcoes, true);
   m.ovo(cabeca, pelo, [0, 0, 0], [LARGURA, ALTURA, FUNDO], { fino: FINO, lados: 16 });
   // Máscara: uma bolinha em volta de cada olho, a testa entre elas e as bochechas claras
@@ -81,8 +81,8 @@ export function montarCabeca(cabeca, { pelo, cara, ehFemea }, opcoes) {
   }
   m.ovo(cabeca, cara, [0, FOCINHO.y, zDoFocinho], [FOCINHO.largura, FOCINHO.altura, FOCINHO.fundo], { contorno: 0, lados: 12 });
   m.ovo(cabeca, COR_DO_NARIZ, noFocinho(0, FOCINHO.y + 0.045).slice(0, 3), [0.032, 0.02, 0.016], { contorno: 0, lados: 7 });
-  // Topete: três mechas gordinhas
-  for (const [x, giro, tamanho] of [[-0.05, 0.5, 0.75], [0.05, -0.5, 0.75], [0, 0, 1]]) {
+  // Topete: três mechas gordinhas (embaixo do chapéu, some)
+  if (!semTopete) for (const [x, giro, tamanho] of [[-0.05, 0.5, 0.75], [0.05, -0.5, 0.75], [0, 0, 1]]) {
     m.tubo(cabeca, pelo, [[x, ALTURA - 0.04, 0.03, 0.045 * tamanho], [x - giro * 0.09, ALTURA + 0.05 * tamanho, 0.05, 0.036 * tamanho], [x - giro * 0.2, ALTURA + 0.11 * tamanho, 0.1, 0.012]], { lados: 6, contorno: CONTORNO_DO_CORPO * 0.8 });
   }
   if (ehFemea) montarLaco(cabeca, opcoes);

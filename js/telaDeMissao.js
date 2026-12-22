@@ -55,7 +55,9 @@ import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './con
 import { criarArena, ILHA_FINAL, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS } from './mapaDaArena.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { definirExpressao } from './personagem.js';
+import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
+import { LUGARES_DAS_ROUPAS, LUGAR_DO_BAU, ONDE_SE_VESTE } from './roupas.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
   criarCamera, enquadrarNaLoja, enquadrarParteDeCasa, enquadrarQuarto, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
@@ -214,6 +216,7 @@ const ALCANCE_DO_TOQUE_NA_GAIOLA = 2.6; // metros até a borda dela
 const ESPERA_ENTRE_CONFERIR_MARCOS = 0.6; // segundos
 // Em casa (versão 1.0.53)
 const TEMPO_ATE_TROCAR_DE_CENA = 0.45; // segundos: a tela preta cobre a troca (css, telaPreta)
+const TEMPO_DA_VOLTINHA = 1.1; // segundos: provando uma roupa nova (versão 1.0.54)
 const VELOCIDADE_AO_PARTIR = 1.7; // correndo pela passagem até a ilha 1
 const ENTRADA_DA_PASSAGEM_DE_CASA = -8.5; // z: primeiro alinha com ela
 const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
@@ -430,6 +433,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const passeio = criarPasseioEmCasa({ jogador, camera, listarCoisas: listarCoisasDeCasa, aoTrocarDeParte: () => tocarEstrelaAparecendo(1) });
   let quarto = null; // a casa por dentro, criada na primeira vez que ele entra
   let estaNoQuarto = false;
+  let estaSeVestindo = false; // no baú de roupas (versão 1.0.54)
+  let tempoSeVestindo = 0;
+  const roupasProvadas = {}; // lugar do corpo: id
   let estaPartindo = false; // correndo para a ilha 1
   let tempoDaTrocaDeCena = -1; // -1: não está trocando
   let vaiEntrarNoQuarto = false;
@@ -444,13 +450,18 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   });
   // A loja da Lontra e o aviso de pérola ganha (versão 1.0.46, etapa R10)
   const telaDeDecoracao = criarTelaDeDecoracao({
-    aoMostrar: (lugar, id) => (estaNoQuarto ? quarto : mapa.decoracao).mostrar(lugar, id),
+    aoMostrar(lugar, id) {
+      if (estaSeVestindo) provarRoupa(lugar, id);
+      else (estaNoQuarto ? quarto : mapa.decoracao).mostrar(lugar, id);
+    },
     aoTocar: () => tocarEstrelaAparecendo(1),
     aoComprar: () => tocarFrutaEscolhida(),
     aoFechar: () => {
       // O que só estava à mostra some
-      if (estaNoQuarto) for (const { id } of LUGARES_DO_QUARTO) quarto.mostrar(id, lerMontado(id));
+      if (estaSeVestindo) vestirEmCasa();
+      else if (estaNoQuarto) for (const { id } of LUGARES_DO_QUARTO) quarto.mostrar(id, lerMontado(id));
       else mapa.arrumarDecoracao();
+      estaSeVestindo = false;
       jogador.modelo.visible = true;
       passeio.mostrar(true, !estaNoQuarto);
     },
@@ -1010,6 +1021,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (estaNoQuarto) {
       return [
         { nome: 'Decorar', x: 1.25, altura: -0.8, z: 2.6, ateX: 0, ateZ: 0.6, usar: () => abrirLoja(LUGARES_DO_QUARTO) },
+        { nome: 'Roupas', x: LUGAR_DO_BAU.x, altura: 1.15, z: LUGAR_DO_BAU.z, ateX: ONDE_SE_VESTE.x, ateZ: ONDE_SE_VESTE.z, usar: abrirBauDeRoupas },
         { nome: 'Sair', x: -1.25, altura: -0.8, z: 2.6, ateX: 0, ateZ: LIMITES_DO_QUARTO.frente, usar: () => trocarDeCena(false) },
       ];
     }
@@ -1039,6 +1051,30 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     telaDeDecoracao.abrir(lugares);
     if (estaNoQuarto) jogador.modelo.visible = false; // o quarto é pequeno: ele taparia os enfeites
     passeio.mostrar(false);
+  }
+  // O baú de roupas: ele fica na tela, virado para a câmera, e a peça aparece nele na hora
+  function abrirBauDeRoupas() {
+    estaSeVestindo = true;
+    tempoSeVestindo = TEMPO_DA_VOLTINHA;
+    for (const { id } of LUGARES_DAS_ROUPAS) roupasProvadas[id] = lerMontado(id);
+    porJogadorEm(ONDE_SE_VESTE.x, ONDE_SE_VESTE.z, 0);
+    telaDeDecoracao.abrir(LUGARES_DAS_ROUPAS, 'Roupas');
+    passeio.mostrar(false);
+  }
+  function vestirEmCasa(roupas) {
+    vestirJogador(jogador, obterArmasEquipadas(), roupas);
+    esconderArmaDoJogador(jogador);
+  }
+  function provarRoupa(lugar, id) {
+    if (id && roupasProvadas[lugar] !== id) tempoSeVestindo = 0; // peça nova: dá uma voltinha para mostrar
+    roupasProvadas[lugar] = id;
+    vestirEmCasa(Object.values(roupasProvadas).filter(Boolean));
+  }
+  function atualizarProvador(segundos) {
+    tempoSeVestindo += segundos;
+    const volta = Math.min(1, tempoSeVestindo / TEMPO_DA_VOLTINHA);
+    jogador.modelo.rotation.y = jogador.anguloDoCorpo = volta < 1 ? volta * volta * (3 - 2 * volta) * Math.PI * 2 : Math.sin((tempoSeVestindo - TEMPO_DA_VOLTINHA) * 0.9) * 0.55;
+    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundos, 0, 0);
   }
   // Corre pela passagem até a ilha 1; lá o joystick volta (aoChegarNaNova)
   function partirDeCasa() {
@@ -2427,7 +2463,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       estaAtiva = true;
       missao = ARCADES[0];
       escalada.solido = null;
-      estaNoQuarto = estaPartindo = false;
+      estaNoQuarto = estaPartindo = estaSeVestindo = false;
       tempoDaTrocaDeCena = -1;
       passeio.reiniciar();
       passeio.mostrar(false);
@@ -2537,6 +2573,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         return;
       }
       if (telaDeDecoracao.estaAberta()) {
+        if (estaSeVestindo) atualizarProvador(segundosDoQuadro);
         if (estaNoQuarto) quarto.atualizar(segundosDoQuadro);
         else atualizarMoradores(segundosDoQuadro);
         const { x, y, z, distancia, giro } = telaDeDecoracao.lerEnquadre();

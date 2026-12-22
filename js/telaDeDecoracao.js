@@ -52,6 +52,7 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
     perolasDaLoja.textContent = String(livres);
     [...botoesDosLugares.children].forEach((botao, i) => botao.classList.toggle('escolhida', lugares[i] === lugar));
     cartoes.replaceChildren();
+    cartoes.classList.toggle('emDuasLinhas', lugar.opcoes.length > 4);
     const montado = lerMontado(lugar.id);
     for (const { id, nome, preco } of [{ id: null, nome: lugar.semNada, preco: 0 }, ...lugar.opcoes]) {
       const cartao = document.createElement('button');
@@ -61,7 +62,7 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
       const titulo = document.createElement('strong');
       titulo.textContent = nome;
       const situacao = document.createElement('small');
-      if (id === montado) situacao.textContent = 'Montado';
+      if (id === montado) situacao.textContent = 'Usando';
       else if (id === null) situacao.textContent = 'Grátis';
       else if (foiComprado(id)) situacao.textContent = 'É seu';
       else {
@@ -141,8 +142,9 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   return {
     estaAberta: () => !tela.hidden,
     lerEnquadre: () => lugar.enquadre,
-    // Os lugares à venda (decoracao.js)
-    abrir(lugaresDaVez) {
+    // Os lugares à venda (decoracao.js e roupas.js)
+    abrir(lugaresDaVez, nomeDaAba = 'Decorar') {
+      abas[0].textContent = nomeDaAba;
       lugares = lugaresDaVez;
       botoesDosLugares.replaceChildren(...lugares.map(criarBotaoDoLugar));
       tela.hidden = false;
