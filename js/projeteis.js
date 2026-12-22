@@ -201,6 +201,12 @@ TIPOS.gota = {
   ]),
 };
 
+// O mar (versão 1.0.50, ataqueDoMar.js): bolha clara e redonda, a maior de todas
+TIPOS.bolhaDoMar = {
+  ehDeMob: true, cor: 0x7deeff, brilho: 0x1a7ca0, corDaMancha: 0x0a5a86, pulsa: true,
+  criar: () => criarBolota(0.36),
+};
+
 // Reaproveitados a cada quadro
 const matriz = new THREE.Matrix4();
 const posicaoDoTiro = new THREE.Vector3();

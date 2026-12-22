@@ -27,6 +27,7 @@ import {
 } from './detalhesGrotescos.js';
 import { pedirLuz, pedirApagao } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
+import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -471,6 +472,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe) {
+  if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
+    chefe.ultimoAtaque = ESTADO_ESPIRAIS;
+    return ESTADO_ESPIRAIS;
+  }
   let opcoes = [ESTADO_AVISO_DO_BOTE, ESTADO_AVISO_DO_BOTE, ESTADO_AVISO_DA_RODA, ESTADO_AVISO_DA_RODA, ESTADO_FUGINDO];
   if (chefe.fase >= 2 && Math.random() < CHANCE_DO_APAGAO) opcoes = [ESTADO_AVISO_DO_APAGAO];
   opcoes = opcoes.filter((estado) => estado !== chefe.ultimoAtaque);
@@ -738,6 +743,11 @@ function levarBicho(chefe) {
   if (podeFicarTonto) chefe.extras.tempoSemFicarTonto = TEMPO_TONTO + TEMPO_SEM_FICAR_TONTO;
   mudarDeEstadoDoChefe(chefe, podeFicarTonto ? ESTADO_TONTO : ESTADO_ATINGIDO);
 }
+
+// Espirais cruzadas (fase 2, versão 1.0.50)
+const ESTADO_ESPIRAIS = criarEspiraisCruzadas({
+  posarAviso: { empinado: 1, pisca: 1 }, posar: { achatado: 0.5, boca: 0.9 }, lerProximo: () => ESTADO_RECUPERANDO,
+});
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DO_TAMBORIL = {

@@ -26,6 +26,7 @@ import {
 } from './detalhesGrotescos.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
+import { criarAnelQueFecha, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -572,6 +573,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
+  if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
+    chefe.ultimoAtaque = ESTADO_ANEL;
+    return ESTADO_ANEL;
+  }
   let opcoes = [ESTADO_AVISO_DO_LEQUE, ESTADO_AVISO_DO_LEQUE, ESTADO_AVISO_DA_RODA, ESTADO_AVISO_DO_VENENO];
   if (distancia > 2.5) opcoes.push(ESTADO_AVISO_DA_INVESTIDA);
   if (chefe.fase >= 2 && Math.random() < CHANCE_DO_ATAQUE_DA_FASE_2) opcoes = [ESTADO_AVISO_DA_CHUVA, ESTADO_AVISO_DA_ESPIRAL];
@@ -781,6 +786,11 @@ const ESTADO_ATINGIDO = {
     if (chefe.tempoNoEstado >= TEMPO_ATINGIDO) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
   },
 };
+
+// Anel que fecha (fase 2, versão 1.0.50): sai pelo buraco do círculo
+const ESTADO_ANEL = criarAnelQueFecha({
+  posarAviso: { leque: 1, achatado: 0.8 }, posar: { leque: 1, emPe: 1, boca: 0.4 }, lerProximo: () => ESTADO_RECUPERANDO,
+});
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DO_PEIXE_LEAO = {

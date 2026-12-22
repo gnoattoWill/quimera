@@ -22,6 +22,7 @@ import {
   criarMedidorDeitado, mudarTamanhoEmVolta, seguirPele, COR_DA_CARNE, COR_DA_GENGIVA,
 } from './detalhesGrotescos.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
+import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -395,6 +396,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
+  if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
+    chefe.ultimoAtaque = ESTADO_FLOCO;
+    return ESTADO_FLOCO;
+  }
   let opcoes = [ESTADO_AVISO_DO_DESLIZE, ESTADO_AVISO_DO_SOPRO, ESTADO_AVISO_DA_RABADA];
   if (distancia > DISTANCIA_PARA_MORDER) opcoes.push(ESTADO_AVISO_DO_DESLIZE);
   else opcoes.push(ESTADO_AVISO_DA_MORDIDA, ESTADO_AVISO_DA_MORDIDA);
@@ -592,6 +597,11 @@ const ESTADO_ATINGIDA = {
     if (chefe.tempoNoEstado >= TEMPO_ATINGIDA) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
   },
 };
+
+// Floco de neve (fase 2, versão 1.0.50)
+const ESTADO_FLOCO = criarFlocoDeNeve({
+  posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
+});
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_FOCA_LEOPARDO = {

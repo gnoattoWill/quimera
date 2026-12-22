@@ -29,6 +29,7 @@ import {
   criarMedidorEmPe, mudarTamanhoEmVolta, seguirPele, COR_DA_CARNE, COR_DA_GENGIVA,
 } from './detalhesGrotescos.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { criarParedao, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import {
   mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
@@ -647,6 +648,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque pela distância (sem repetir o anterior, se der)
 function escolherAtaque(chefe, distancia) {
+  if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
+    chefe.ultimoAtaque = ESTADO_PAREDAO;
+    return ESTADO_PAREDAO;
+  }
   const opcoes = [];
   if (chefe.fase >= 2 && Math.random() < CHANCE_DO_TERREMOTO) opcoes.push(ESTADO_AVISO_DO_TERREMOTO);
   else if (distancia <= DISTANCIA_DE_PERTO) opcoes.push(ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_CANHAO);
@@ -860,6 +865,11 @@ const ESTADO_TERREMOTO = {
     efeitos.projeteis();
   },
 };
+
+// Paredão (fase 2, versão 1.0.50): muros de poeira com um buraco
+const ESTADO_PAREDAO = criarParedao({
+  posarAviso: { avisoTerremoto: 1 }, posar: { terremoto: 1 }, lerProximo: () => ESTADO_RONDANDO,
+});
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {

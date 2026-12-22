@@ -24,6 +24,7 @@ import {
 } from './detalhesGrotescos.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
+import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -480,6 +481,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe) {
+  if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
+    chefe.ultimoAtaque = ESTADO_GEISERES;
+    return ESTADO_GEISERES;
+  }
   let opcoes = [ESTADO_INDO_PARA_A_POCA, ESTADO_INDO_PARA_A_POCA, ESTADO_AVISO_DA_RABADA, ESTADO_AVISO_DO_GIRO];
   if (chefe.fase >= 2 && Math.random() < CHANCE_DA_CHUVA) opcoes = [ESTADO_AVISO_DA_CHUVA];
   opcoes = opcoes.filter((estado) => estado !== chefe.ultimoAtaque);
@@ -763,6 +768,11 @@ function levarBicho(chefe) {
   pararDeGirar(chefe);
   mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDO);
 }
+
+// Gêiseres de lama (fase 2, versão 1.0.50): as poças estouram uma depois da outra
+const ESTADO_GEISERES = criarGeiseresDeLama({
+  posarAviso: { empinado: 1, raboErguido: 1 }, posar: { achatado: 1, raboErguido: 0.3, boca: 0.6 }, lerProximo: () => ESTADO_RECUPERANDO,
+});
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DO_CROCODILO = {

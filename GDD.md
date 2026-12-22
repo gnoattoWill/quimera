@@ -542,6 +542,23 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.50 Mais bullet hell (versão 1.0.50, pedido do dono)
+- Pedido: "Faça mais elementos de bulet hell no jogo". Plano aprovado pelo dono. As regras de sempre valem (ROGUELITE 4.0): aviso, tiros lentos, vãos, e o bicho jogado estoura tudo.
+- **Um grande desenho por chefe na fase final** (`js/desenhosDosChefes.js`). É sempre o primeiro ataque depois da fúria; depois tem 35% de chance por ataque, nunca duas vezes seguidas.
+
+| Chefe | Desenho | Como se escapa |
+|---|---|---|
+| Tamarutaca | **Paredão:** 4 muros de poeira varrem a ilha | pelo buraco de cada muro |
+| Moreia | **Flor de brasas:** pétalas que se abrem para os dois lados | entre as pétalas |
+| Peixe-leão | **Anel que fecha:** 3 círculos em volta do jogador | pela saída, que muda de lugar |
+| Foca-leopardo | **Floco de neve:** 3 flocos de 6 braços | entre os braços |
+| Tamboril | **Espirais cruzadas** de vaga-lumes | nos losangos |
+| Crocodilo-marinho | **Gêiseres de lama:** as poças estouram em sequência | longe das poças |
+| Kraken | **Cortinas de nanquim:** filas dos dois lados do convés | andando entre as filas |
+
+- **Segundo desenho dos bichos** (`js/tirosDosMobs.js`): da **ilha 3** em diante, cada bicho troca de desenho de um ataque para o outro (corredor, flor, pinça, espirais cruzadas, estrela de 10, catavento, flecha e caracol). O limite de 48 tiros para eles continua.
+- **O mar ataca** (`js/ataqueDoMar.js`): da **ilha 2** em diante, só durante a onda. A espuma ferve 1,4 s num lado da praia, menos onde vai ficar o buraco, e uma fileira de bolhas atravessa a ilha. Da **ilha 4** em diante são duas fileiras. Volta a cada 10 a 14 s, nunca vem de trás da câmera, espera quando há muitos tiros na tela e, na vulcânica, espera o chão esfriar.
+
 ### 9.0.49 Escolha da ilha, Kraken sem a boca e fim do totem (versão 1.0.49, pedidos do dono)
 - Pedido: "Remova a mensagem yoink aparecendo na última bossfight e o final em que precisa jogar polvos na boca / faça duas ilhas emergirem e o jogador escolhe qual delas seguir / Remova o totem". Plano aprovado pelo dono.
 - **Escolha da ilha:** vencido o chefe das ilhas 1 a 3, sobem **duas ilhas** de tipos que ele ainda não visitou na partida. As passagens começam lado a lado, ao norte, e abrem em V. Entre elas há um **poste com duas setas** e os nomes. A cena mostra "À ESQUERDA" e "À DIREITA".
