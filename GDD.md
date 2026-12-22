@@ -542,6 +542,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.44 Vovô Macaco e tempo total (versão 1.0.45, pedidos do dono)
+- **Vovô Macaco:** macaquinho grisalho de barba branca e bengala. Mora em casa desde o começo, à esquerda de onde se começa.
+- **Depois de perder** (cair no mar), logo no começo da partida seguinte ele fala sozinho, sem precisar de botão: um consolo (às vezes citando o chefe que venceu) e um recado para nunca desistir e seguir os sonhos. O relógio da partida espera. Quem desiste pelo menu não ouve.
+- Também dá para conversar com ele a qualquer hora, em casa.
+- **Tempo:** só o **total** da partida, na tela do fim e na tela de início ("Última partida"). A lista com o tempo de cada parte saiu. O melhor tempo de cada chefe continua no catálogo.
+- Código: `js/moradores.js` (falas), `montarVovo` em `js/modelosDosMoradores.js`, `atualizarAnimoDoVovo` em `js/telaDeMissao.js`.
+
 ### 9.0.43 Macaquinhos mais fofos (versão 1.0.44, etapa R11)
 - Pedido do dono: "Faça o personagem fofinho que nem os npcs". Vale mais que as descrições antigas do rosto e do corpo (4.3 e seções anteriores).
 - **Rosto** (`js/rostoDoMacaco.js`): cabeça redonda como um ovo, máscara clara de bolinhas, focinho pequeno, nariz marrom, bochechas rosadas, olhos grandes, escuros e baixos com dois brilhos brancos, sorriso pequeno e sem contorno preto dentro do rosto. Tudo em volume: os desenhos em textura saíram.

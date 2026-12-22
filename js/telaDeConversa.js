@@ -31,6 +31,17 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes }) {
     botaoDeAbrir.hidden = true;
   }
 
+  function comecar(quem, novasFalas) {
+    morador = quem;
+    falas = novasFalas;
+    registrarConversa(morador.id);
+    indice = 0;
+    nome.textContent = morador.nome;
+    botaoDeAbrir.hidden = true;
+    tela.hidden = false;
+    mostrarFala();
+  }
+
   botaoDeAbrir.addEventListener('click', () => {
     if (!morador) return;
     // Quem já se conhece entrega direto
@@ -39,13 +50,7 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes }) {
       abrirBilhetes(listarBilhetesNovos());
       return;
     }
-    falas = montarConversa(morador.id);
-    registrarConversa(morador.id);
-    indice = 0;
-    nome.textContent = morador.nome;
-    botaoDeAbrir.hidden = true;
-    tela.hidden = false;
-    mostrarFala();
+    comecar(morador, montarConversa(morador.id));
   });
   botaoDeSeguir.addEventListener('click', () => {
     indice += 1;
@@ -68,8 +73,10 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes }) {
 
   return {
     estaAberta: () => !tela.hidden,
+    abrirCom: comecar, // sem botão: o Vovô Macaco vem falar (versão 1.0.45)
     // moradorPerto: null esconde o botão
     mostrarBotao(moradorPerto) {
+      if (!tela.hidden) return; // conversando: quem fala não muda
       morador = moradorPerto;
       const texto = temBilheteAqui() ? 'Ler bilhete' : 'Conversar';
       if (botaoDeAbrir.textContent !== texto) botaoDeAbrir.textContent = texto;

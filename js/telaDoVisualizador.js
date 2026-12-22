@@ -84,6 +84,7 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
     poses: POSES_DA_MOREIA_NO_VISUALIZADOR,
   },
   // Chefe do gelo (versão 1.0.37, etapa R5)
+  vovo: mostrarMorador('vovo', 'Vovô Macaco'),
   tartaruga: mostrarMorador('tartaruga', 'Tartaruga'),
   pelicano: mostrarMorador('pelicano', 'Pelicano'),
   eremita: mostrarMorador('eremita', 'Caranguejo-eremita'),
