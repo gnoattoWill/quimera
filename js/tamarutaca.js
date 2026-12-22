@@ -648,6 +648,13 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque pela distância (sem repetir o anterior, se der)
 function escolherAtaque(chefe, distancia) {
+  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
+  if (chefe.precisaDeGolpeFisico) {
+    const fisicos = distancia <= DISTANCIA_DE_PERTO ? [ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_CANHAO] : [ESTADO_AVISO_DO_CANHAO, ESTADO_AVISO_DA_INVESTIDA];
+    if (chefe.fase >= 2) fisicos.push(ESTADO_AVISO_DO_TERREMOTO);
+    chefe.ultimoAtaque = fisicos[Math.floor(Math.random() * fisicos.length)];
+    return chefe.ultimoAtaque;
+  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_TEMPORAL;
     return ESTADO_TEMPORAL;
@@ -695,6 +702,7 @@ const ESTADO_AVISO_DO_UM_DOIS = {
 // ...e dá 2 socos rápidos, avançando um pouco em cada um
 const ESTADO_UM_DOIS = {
   nome: 'umDois',
+  ehFisico: true,
   entrar(chefe) {
     chefe.dados.socosDados = 0;
   },
@@ -736,6 +744,7 @@ const ESTADO_AVISO_DO_CANHAO = {
 // ...soca o chão: a onda de areia sai em linha reta e a luva fica presa
 const ESTADO_CANHAO = {
   nome: 'canhao',
+  ehFisico: true,
   atualizar(chefe) {
     chefe.poseAlvo.canhao = 1;
     if (chefe.tempoNoEstado < MOMENTO_DO_CANHAO) return;
@@ -796,6 +805,7 @@ const ESTADO_AVISO_DA_INVESTIDA = {
 // ...e corre reto. Bateu em pedra ou coqueiro: tonta. Na beira ou no fim da corrida: só freia.
 const ESTADO_INVESTIDA = {
   nome: 'investida',
+  ehFisico: true,
   entrar(chefe) {
     chefe.dados.direcaoX = Math.sin(chefe.angulo);
     chefe.dados.direcaoZ = Math.cos(chefe.angulo);
@@ -846,6 +856,7 @@ const ESTADO_AVISO_DO_TERREMOTO = {
 // ...bate no chão: o anel de areia se espalha (pule por cima)
 const ESTADO_TERREMOTO = {
   nome: 'terremoto',
+  ehFisico: true,
   atualizar(chefe) {
     chefe.poseAlvo.terremoto = 1;
     if (chefe.tempoNoEstado < MOMENTO_DO_TERREMOTO || chefe.dados.bateu) {

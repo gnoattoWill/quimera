@@ -1524,8 +1524,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       chefe.jaExplicouAEspera = true; // uma vez por luta
       mostrarAvisoGrande(chefe.ficha.ehMasculino ? 'ESPERE ELE CANSAR!' : 'ESPERE ELA CANSAR!');
     };
-    // Cansou: os tiros que sobraram estouram, e dá para chegar nele
-    chefe.eventos.aoFicarTonto = () => mapa.projeteis.limpar(true);
+    // Cansou: os tiros que ele já soltou continuam voando (versão 1.0.60, pedido do dono; antes estouravam)
     // O golpe que acaba uma fase: câmera lenta
     chefe.eventos.aoAcabarFase = () => {
       tempoDeCameraLenta = DURACAO_DA_CAMERA_LENTA;

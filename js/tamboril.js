@@ -468,6 +468,11 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe) {
+  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
+  if (chefe.precisaDeGolpeFisico) {
+    chefe.ultimoAtaque = ESTADO_AVISO_DO_BOTE;
+    return chefe.ultimoAtaque;
+  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_CARROSSEL;
     return ESTADO_CARROSSEL;
@@ -503,6 +508,7 @@ function darBote(chefe, botesDepois) {
 // ...e avança reto. Bateu numa planta, numa pedra ou na beira: para (e a planta acende)
 const ESTADO_BOTE = {
   nome: 'bote',
+  ehFisico: true,
   entrar(chefe) {
     Object.assign(chefe.dados, { direcaoX: Math.sin(chefe.angulo), direcaoZ: Math.cos(chefe.angulo), jaAcertou: false, tempoAteAPoeira: 0, botesDepois: 0 });
     chefe.contexto.efeitos.mordida();
@@ -604,6 +610,7 @@ const ESTADO_AVISO_DA_MORDIDA = {
 };
 const ESTADO_MORDIDA = {
   nome: 'mordida',
+  ehFisico: true,
   entrar(chefe) {
     chefe.contexto.efeitos.mordida();
   },

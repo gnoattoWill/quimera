@@ -399,6 +399,11 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
+  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
+  if (chefe.precisaDeGolpeFisico) {
+    chefe.ultimoAtaque = distancia > DISTANCIA_PARA_MORDER ? ESTADO_AVISO_DO_DESLIZE : ESTADO_AVISO_DA_MORDIDA;
+    return chefe.ultimoAtaque;
+  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_NEVASCA;
     return ESTADO_NEVASCA;
@@ -436,6 +441,7 @@ const ESTADO_AVISO_DO_DESLIZE = criarEstadoDeAviso('avisoDoDeslize', AVISO_DO_DE
 // ...e dispara. Bateu num bloco ou na beira: volta como bola de bilhar
 const ESTADO_DESLIZE = {
   nome: 'deslize',
+  ehFisico: true,
   entrar(chefe) {
     Object.assign(chefe.dados, { direcaoX: Math.sin(chefe.angulo), direcaoZ: Math.cos(chefe.angulo), jaAcertou: false, tempoAteAPoeira: 0, ricochetes: 0, desdeABatida: 0 });
     chefe.contexto.efeitos.mordida();
@@ -494,6 +500,7 @@ const ESTADO_AVISO_DA_MORDIDA = criarEstadoDeAviso('avisoDaMordida', AVISO_DA_MO
 // ...e dá um bote curto para a frente
 const ESTADO_MORDIDA = {
   nome: 'mordida',
+  ehFisico: true,
   entrar(chefe) {
     chefe.contexto.efeitos.mordida();
   },
