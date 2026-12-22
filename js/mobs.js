@@ -657,6 +657,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
         mob.aoApanharNocauteado?.(mob, frenteX, frenteZ);
         return;
       }
+      golpes += mob.medirGolpesAMais?.() ?? 0; // Força dos bichos (versão 1.0.35, melhorias.js)
       const foiDerrotado = levarUmGolpe(mob, golpes);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.aoLevarGolpe?.(golpes, mob); // versão 1.0.29: quantos golpes (o número na tela)

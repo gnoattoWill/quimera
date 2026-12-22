@@ -9,11 +9,11 @@
 // - o jogador atravessa; chegando, a ilha antiga e a passagem afundam e começa a ilha seguinte,
 //   com ondas maiores e mobs mais apressados (arcade.js). Desde a versão 1.0.26 termina na ilha
 //   final (depois da 4), com a macaquinha.
-// Pontuação (versão 1.0.7, GDD 8.4): 100 pontos por mob derrotado ou capturado, vezes o
-// multiplicador do combo (acertos seguidos sem apanhar: x2 a cada 3, até x9). Apanhou, o combo zera.
+// Pérolas (versão 1.0.35, no lugar da pontuação): na primeira vitória de cada ilha e chefe uma
+// ostra as solta (ostra.js); em casa viram melhorias (melhorias.js, telaDeMelhorias.js).
 // Fim da partida: a barra de vida zerada (5 golpes, versão 1.0.22; eram 3 estrelinhas) = voo para
 // o mar e "VOCÊ PERDEU", ou Voltar ao início (menu).
-// Volta à tela de início, na ilha 1; a pontuação vira recorde se passou o anterior (save.js).
+// Volta à tela de início, em casa.
 // Fim (versão 1.0.26, pedido do dono): depois da ilha 4 vem a ilha final com a macaquinha. Ao
 // chegar, ele anda até ela, os dois se beijam (corações) e aparece o tempo da partida com o botão
 // "Voltar para casa" (volta ao hub, na tela de início).
@@ -30,6 +30,10 @@
 //   (versão 0.20.21: a pistola e o canhão saíram e não há mais o que recarregar);
 // - arrastar = andar; pinça = zoom.
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono).
+import { criarOstraDaIlha, medirDuracaoDaOstra } from './ostra.js';
+import { criarTelaDeMelhorias } from './telaDeMelhorias.js';
+import { registrarVitoria, contarPerolasGanhas, daParaMelhorar, aplicarMelhorias, medirForcaAMais, medirTamanhoDaBarra } from './melhorias.js';
+import { LUGAR_DA_OSTRA } from './hub.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarArena, ILHA_FINAL } from './mapaDaArena.js';
@@ -53,7 +57,7 @@ import {
 import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { escurecerTela, clarearTela } from './telaPreta.js';
 import {
-  contarTempoJogado, obterArmasEquipadas, lerRecorde, registrarPontuacao,
+  contarTempoJogado, obterArmasEquipadas, 
   jaFoiApresentado, marcarComoApresentado,
 } from './save.js';
 import {
@@ -168,14 +172,14 @@ const TEMPO_DA_MORDIDA = 0.15; // segundos encolhendo na boca
 const ALTURA_DA_BOCA = 1.05; // metros acima dos pés
 const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando está tonto (a vida fica na barra)
 // Pontuação (versão 1.0.7, GDD 8.4)
-const PONTOS_POR_MOB = 100;
-const ACERTOS_PARA_SUBIR_O_MULTIPLICADOR = 3;
-const MULTIPLICADOR_MAXIMO = 9;
+// Pérolas (versão 1.0.35)
+const DISTANCIA_DA_OSTRA = 2.8; // metros na frente do jogador
+const DISTANCIA_PARA_ABRIR_AS_MELHORIAS = 2.4; // metros da ostra de casa
+const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
 const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois da fruta escolhida
 // Chefe e frutas (versão 1.0.28, etapa R1)
 const ESPERA_PARA_O_CHEFE = 1.6; // segundos depois da onda vencida
 const ESPERA_PARA_AS_FRUTAS = 1.2; // segundos depois do chefe cair no mar
-const PONTOS_POR_CHEFE = 1000; // vezes o multiplicador do combo
 const TAMANHO_DO_CHEFE_NA_APRESENTACAO = 2.3; // a câmera fica mais longe (ela tem ~2,3 m)
 const ALTURA_DO_MEIO_DO_CHEFE = 1.2; // metros: para onde a câmera olha na apresentação
 const DISTANCIA_DO_CHEFE_ATE_O_MEIO = 2.5; // metros do meio da ilha, do lado oposto ao jogador
@@ -225,8 +229,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Tela de início (versão 1.0.3): câmera perto do macaquinho, esperando o toque
   let estaNaTelaDeInicio = false;
   const telaDeBloqueio = document.getElementById('telaDeBloqueio');
-  const recordeDoBloqueio = document.getElementById('recordeDoBloqueio');
-  const ultimaPontuacao = document.getElementById('ultimaPontuacao');
+  const perolasDoBloqueio = document.getElementById('perolasDoBloqueio');
   // Escalada (versão 1.0.7, escalada.js)
   const escalada = criarEstadoDaEscalada();
 
@@ -236,6 +239,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const rastroDaVida = document.getElementById('rastroDaVida');
   let fracaoDaVidaMostrada = 1;
+  let tamanhoDaBarraMostrado = 1;
   // Banana comida (versão 1.0.24): uma só, reaproveitada
   const bananaVoando = criarBananaSolta(OPCOES_DOS_MAPAS);
   const pontoDeSaidaDaBanana = new Vector3();
@@ -254,7 +258,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const avisoDePular = document.getElementById('avisoDePular');
   const telaDoFim = document.getElementById('telaDoFim');
   const tempoDoFim = document.getElementById('tempoDoFim');
-  const pontosDoFim = document.getElementById('pontosDoFim');
+  const perolasDoFim = document.getElementById('perolasDoFim');
   // Voltar ao início (desistir): a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
@@ -324,15 +328,17 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   const temposDaUltimaPartida = document.getElementById('temposDaUltimaPartida');
   let totalDaOnda = 0;
   let mortosNaOnda = 0;
-  // Pontuação (versão 1.0.7): pontos da partida e acertos seguidos sem apanhar (combo)
-  let pontuacao = 0;
   let hudEscondidoNoHub = null; // null: ainda não decidiu (versão 1.0.32)
-  let acertosSeguidos = 0;
-  let pontuacaoDaPartidaAnterior = -1; // -1: nenhuma partida ainda (desde que o jogo abriu)
-  let foiNovoRecorde = false;
-  const elementoDaPontuacao = document.getElementById('pontuacao');
-  const valorDaPontuacao = document.getElementById('valorDaPontuacao');
-  const multiplicadorDoCombo = document.getElementById('multiplicadorDoCombo');
+  const sinalDaVidaExtra = document.getElementById('sinalDaVidaExtra');
+  let ostraDaIlha = null; // criada com o mapa
+  // Distribuir as pérolas na ostra de casa (versão 1.0.35)
+  const telaDeMelhorias = criarTelaDeMelhorias({
+    aoMudar: () => tocarEstrelaAparecendo(3),
+    aoFechar: () => {
+      aplicarMelhorias(combate);
+      mostrarObjetivo();
+    },
+  });
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
   const capturadosNaOnda = new Set(); // mobs da onda atual que estão (ou estavam) na mão do jogador
   const lugarDoMobDaOnda = { x: 0, z: 0, y: 0 };
@@ -377,7 +383,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         // Versão 1.0.8: "ai!" a cada golpe; o que perde (versão 1.0.15: levado imobilizado) tem o
         // som próprio em comecarDesmaio
         if (!combate.perdeu) tocarDano();
-        zerarCombo(); // apanhou: o multiplicador volta a x1
+        degrauDoGolpe = 0; // apanhou: a escadinha do som volta ao começo
         soltarEscalada(escalada, jogador); // agarrado, cai
       }
       return true;
@@ -437,34 +443,35 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         if (escalada.solido?.origem === objeto.solidoLocal) soltarEscalada(escalada, jogador);
       };
     }
+    ostraDaIlha = criarOstraDaIlha(novoMapa.cena, OPCOES_DOS_MAPAS);
+    ostraDaIlha.eventos.aoAbrir = (quantidade) => {
+      mostrarAvisoGrande(quantidade > 1 ? '+' + quantidade + ' PÉROLAS!' : '+1 PÉROLA!');
+      tocarFrutaEscolhida();
+    };
+    ostraDaIlha.eventos.aoPegarPerola = () => tocarEstrelaAparecendo(3);
     for (const mob of novoMapa.mobsDoMapa.mobs) {
+      mob.medirGolpesAMais = medirForcaAMais;
       mob.aoLevarGolpe = (golpes) => {
         // O número do dano (versão 1.0.29); 3 ou mais de uma vez é o bicho jogado: número forte
         numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes > GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
         registrarAcertoDoBicho(combate); // golpe do bicho da mão gasta a durabilidade (versão 1.0.14)
         tocarTapa();
         espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
-        contarAcerto();
       };
       // Tapa (versão 1.0.34): deixa tonto sem dano: sem número nem sangue
       mob.aoLevarTapa = () => {
         tocarTapa();
-        contarAcerto();
       };
       // Capturar (só o nocauteado, pelo tapa; versão 1.0.12) conta como derrotar para a onda;
       // perdido (o jogador apanhou), volta a contar. Jogado no mar, some (aoMorrer).
       // (O derrotado pelo bicho não vira mais o bicho novo desde a versão 1.0.12: fica nocauteado.)
       mob.aoSerCapturado = (mobCapturado) => {
         registrarAcaoDoTutorial('capturar');
-        // Capturar também vale como acerto e como mob derrotado (pontos)
-        contarAcerto();
-        ganharPontosDoMob(mobCapturado);
         if (missao.tipo !== 'arcade' || !mobsDaOnda.has(mobCapturado)) return;
         capturadosNaOnda.add(mobCapturado);
         contarMobDaOnda(mobCapturado);
       };
       mob.aoSerSoltoPeloJogador = (mobSolto) => {
-        mobSolto.jaDeuPontos = false; // voltou a ser inimigo: derrotado de novo, vale de novo
         const temOndaLutando = missao.tipo === 'arcade' && tempoAteAProximaOnda < 0 && indiceDaOnda >= 0 && indiceDaOnda < ONDAS_POR_ILHA;
         if (!temOndaLutando || mobsDaOnda.has(mobSolto)) return;
         mobsDaOnda.add(mobSolto);
@@ -507,7 +514,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         } else nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
         mob.caiuNoMar = false;
         mob.explodiu = false;
-        ganharPontosDoMob(mob); // o bicho usado até o fim já deu pontos quando foi capturado
         if (missao.tipo === 'arcade' && mobsDaOnda.has(mob)) contarMobDaOnda(mob);
       };
     }
@@ -575,7 +581,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     if (new URLSearchParams(window.location.search).has('depurar')) {
       window.depuracaoDoMapa = {
         mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, escalada, contextoDosInimigos,
-        lerPontuacao: () => ({ pontuacao, acertosSeguidos, multiplicador: medirMultiplicador() }),
+        ostraDaIlha,
         abertura,
         lerIlha: () => ({ numeroDaIlha, indiceDaOnda, totalDaOnda, mortosNaOnda, fase: mapa.lerFase(), etapaDaIlha }),
         chefes: mapa.chefes, chaoQuente: mapa.chaoQuente, frutas: mapa.frutas, registroDeTempo,
@@ -685,6 +691,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   // Texto do objetivo: "Ilha 1 · Onda 2/3: 1/4"; vencida, "Ilha 1 · Siga a passagem!"
   function escreverObjetivo() {
+    if (numeroDaIlha === 0 && daParaMelhorar()) return 'Casa · Use as pérolas na ostra!';
     if (numeroDaIlha === 0) return 'Casa · Siga a passagem até a ilha 1!'; // o hub (versão 1.0.23)
     const ilha = 'Ilha ' + numeroDaIlha + ' · ';
     if (indiceDaOnda < 0) return ilha + 'Prepare-se!';
@@ -701,55 +708,54 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     return nome.charAt(0) + nome.slice(1).toLowerCase();
   }
 
-  // ---------- Pontuação (versão 1.0.7, GDD 8.4) ----------
+  // ---------- Pérolas (versão 1.0.35, pedido do dono; GDD 9.0.33) ----------
 
-  // Multiplicador do combo: x1, e +1 a cada 3 acertos seguidos sem apanhar (até x9)
-  function medirMultiplicador() {
-    return Math.min(MULTIPLICADOR_MAXIMO, 1 + Math.floor(acertosSeguidos / ACERTOS_PARA_SUBIR_O_MULTIPLICADOR));
+  // Tela de início: as pérolas que já ganhou
+  function mostrarPerolasNoBloqueio() {
+    const ganhas = contarPerolasGanhas();
+    perolasDoBloqueio.textContent = ganhas > 0 ? 'Pérolas: ' + ganhas : '';
   }
 
-  // Um golpe acertou um mob (ou o tapa capturou): o combo cresce
-  function contarAcerto() {
-    if (tempoDesmaiado >= 0) return;
-    acertosSeguidos += 1;
-    mostrarPontuacao(false);
+  // Chefe vencido: se a ilha ou o chefe são novos, a ostra sobe entre o jogador e o meio da ilha.
+  // Devolve quantos segundos a cena leva (0 = nada de novo): a banana e a ilha seguinte esperam
+  function soltarPerolas() {
+    const quantidade = registrarVitoria(numeroDaIlha, mapa.chefe.ficha.nome);
+    if (quantidade === 0 || tempoDesmaiado >= 0) return 0;
+    const centro = mapa.lerCentroDaIlha();
+    const posicao = jogador.modelo.position;
+    // Na frente dele do jeito que a câmera olha; perto da beira, puxada para dentro da ilha
+    let x = posicao.x;
+    let z = posicao.z - DISTANCIA_DA_OSTRA;
+    const longeDoCentro = Math.hypot(x - centro.x, z - centro.z);
+    if (longeDoCentro > MAXIMO_DAS_FRUTAS_ATE_O_MEIO) {
+      x = centro.x + ((x - centro.x) / longeDoCentro) * MAXIMO_DAS_FRUTAS_ATE_O_MEIO;
+      z = centro.z + ((z - centro.z) / longeDoCentro) * MAXIMO_DAS_FRUTAS_ATE_O_MEIO;
+    }
+    ostraDaIlha.mostrar(x, z, quantidade, Math.atan2(posicao.x - x, posicao.z - z));
+    return medirDuracaoDaOstra(quantidade);
   }
 
-  function zerarCombo() {
-    acertosSeguidos = 0;
-    degrauDoGolpe = 0; // apanhou: a escadinha do som volta ao começo
-    mostrarPontuacao(false);
+  // Vida extra: em vez de perder, levanta com a vida cheia (uma vez por partida)
+  function usarVidaExtra() {
+    combate.temVidaExtra = false;
+    combate.perdeu = false;
+    combate.vida = combate.vidaMaxima;
+    combate.tempoSemDano = TEMPO_SEM_DANO_DA_VIDA_EXTRA;
+    combate.tempoAtordoado = 0;
+    combate.tempoImobilizado = 0;
+    const posicao = jogador.modelo.position;
+    coracoes.soltar(posicao.x, posicao.y + 1.2, posicao.z, 4);
+    ondasDeImpacto.emitir(posicao.x, posicao.y, posicao.z);
+    tocarFrutaEscolhida();
+    mostrarAvisoGrande('VIDA EXTRA!');
   }
 
-  // Mob derrotado ou capturado: 100 vezes o multiplicador (cada mob vale uma vez só, até voltar
-  // a ser inimigo: ver aoSerSoltoPeloJogador)
-  function ganharPontosDoMob(mob) {
-    if (tempoDesmaiado >= 0 || mob.jaDeuPontos) return;
-    mob.jaDeuPontos = true;
-    pontuacao += PONTOS_POR_MOB * medirMultiplicador();
-    mostrarPontuacao(true);
-  }
-
-  // Pontos no alto da tela e o "x3" do combo ao lado (só aparece a partir de x2)
-  function mostrarPontuacao(subiu) {
-    valorDaPontuacao.textContent = String(pontuacao);
-    const multiplicador = medirMultiplicador();
-    multiplicadorDoCombo.hidden = multiplicador <= 1;
-    multiplicadorDoCombo.textContent = 'x' + multiplicador;
-    if (!subiu) return;
-    elementoDaPontuacao.classList.remove('subiu');
-    void elementoDaPontuacao.offsetWidth; // reinicia a animação
-    elementoDaPontuacao.classList.add('subiu');
-  }
-
-  // Tela de início: o recorde e, depois de uma partida, os pontos dela
-  function mostrarRecordeNoBloqueio() {
-    recordeDoBloqueio.textContent = 'Recorde: ' + lerRecorde();
-    ultimaPontuacao.hidden = pontuacaoDaPartidaAnterior < 0;
-    ultimaPontuacao.classList.toggle('novoRecorde', foiNovoRecorde);
-    ultimaPontuacao.textContent = foiNovoRecorde
-      ? 'Novo recorde! ' + pontuacaoDaPartidaAnterior
-      : 'Pontos: ' + pontuacaoDaPartidaAnterior;
+  // Em casa, perto da ostra: o botão "Melhorias"
+  function atualizarOstraDeCasa() {
+    const centro = mapa.estaNoHub() ? mapa.lerCentroDaIlha() : null;
+    const posicao = jogador.modelo.position;
+    telaDeMelhorias.mostrarBotao(Boolean(centro) && tempoDesmaiado < 0
+      && Math.hypot(posicao.x - centro.x - LUGAR_DA_OSTRA.x, posicao.z - centro.z - LUGAR_DA_OSTRA.z) < DISTANCIA_PARA_ABRIR_AS_MELHORIAS);
   }
 
   // ---------- Ondas das ilhas (arcade desde a versão 0.20.58; ilhas desde a 1.0.7, GDD 8.1) ----------
@@ -809,7 +815,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     const atrasoDoAtaque = medirAtrasoDoAtaqueDaIlha(numeroDaIlha);
     escolhidos.forEach((mob, indice) => {
       acharLugarEmVolta(jogador.modelo.position, indice, escolhidos.length, lugarDoMobDaOnda);
-      mob.jaDeuPontos = false;
       // Versão 1.0.11 (pedido do dono): pulam do mar, da beira mais perto de onde vão cair
       mapa.acharPontoNoMar(lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, DISTANCIA_DO_PULO_DO_MAR, pontoNoMar);
       pontoNoMar.y -= PROFUNDIDADE_DE_ONDE_O_MOB_PULA;
@@ -886,14 +891,13 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Os avisos do chefe para a tela (golpes, fase 2, fim)
   function ligarEventosDoChefe(chefe) {
     // Quanto vale cada golpe: com o bicho na mão, 2
-    chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? DANO_DO_GOLPE_COM_BICHO : golpes);
+    chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? DANO_DO_GOLPE_COM_BICHO : golpes) + medirForcaAMais();
     chefe.eventos.aoLevarGolpe = (dano, naAbertura) => {
       const alturaDoGolpe = chefe.ficha.medirAlturaDoGolpe?.(chefe) ?? ALTURA_DO_SANGUE_NO_CHEFE;
       numerosDeDano.mostrar(chefe.x, chefe.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, chefe.z, dano, naAbertura || dano >= 4 ? 'forte' : 'chefe');
       if (combate.mobPego) registrarAcertoDoBicho(combate); // o bicho da mão gasta como num mob
       tocarTapa();
       espirrarSangue(chefe, alturaDoGolpe);
-      contarAcerto();
       if (naAbertura) tremerCamera(0.12);
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
     };
@@ -922,8 +926,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       tocarSplash(true);
       tremerCamera(0.3);
       barraDoChefe.esconder();
-      pontuacao += PONTOS_POR_CHEFE * medirMultiplicador();
-      mostrarPontuacao(true);
+      const esperaDaOstra = soltarPerolas(); // só na primeira vez (versão 1.0.35)
       // Os bichos que sobraram somem numa fumaça (o da mão fica)
       for (const mob of mapa.mobsDoMapa.mobs) {
         if (mob.modelo.visible && !mob.capturado && !mapa.mobsDoMapa.estaGuardado(mob)) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
@@ -934,11 +937,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       if (numeroDaIlha + 1 >= ILHA_FINAL) {
         etapaDaIlha = 'travessia';
         comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Travessia');
-        tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR;
+        tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR + esperaDaOstra;
       } else {
         etapaDaIlha = 'frutas';
         comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Fruta e travessia');
-        tempoParaAsFrutas = ESPERA_PARA_AS_FRUTAS;
+        tempoParaAsFrutas = ESPERA_PARA_AS_FRUTAS + esperaDaOstra;
       }
       mostrarObjetivo();
     };
@@ -1027,7 +1030,6 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     const atrasoDoAtaque = medirAtrasoDoAtaqueDaIlha(numeroDaIlha);
     escolhidos.forEach((mob, indice) => {
       acharLugarEmVolta(jogador.modelo.position, indice, escolhidos.length, lugarDoMobDaOnda);
-      mob.jaDeuPontos = false;
       mapa.acharPontoNoMar(lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, DISTANCIA_DO_PULO_DO_MAR, pontoNoMar);
       pontoNoMar.y -= PROFUNDIDADE_DE_ONDE_O_MOB_PULA;
       mapa.mobsDoMapa.chamarMob(
@@ -1089,7 +1091,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     if (tempoDesmaiado >= 0) return;
     tremerCamera(0.2);
     if (alvo.ehChefe) {
-      acertarChefeComBicho(alvo);
+      acertarChefeComBicho(alvo, medirForcaAMais());
       return;
     }
     if (alvo.podeSerAcertado === false || mapa.mobsDoMapa.estaGuardado(alvo)) return;
@@ -1604,8 +1606,14 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     numerosDeDano.atualizar(segundos, camera);
     // Vida do jogador na barra. Desde a versão 1.0.24 ela não volta sozinha: só com bananas.
     mostrarBarraDeVida(tempoDesmaiado < 0 ? combate.vida / combate.vidaMaxima : 0);
-    // Versão 1.0.32 (pedido do dono): no hub (e na tela inicial, que é o hub) não aparecem a
-    // pontuação nem a barra de vida. Só mexe na página quando muda
+    const tamanhoDaBarra = medirTamanhoDaBarra(combate); // a melhoria Mais vida alonga a barra
+    if (tamanhoDaBarra !== tamanhoDaBarraMostrado) {
+      tamanhoDaBarraMostrado = tamanhoDaBarra;
+      barraDeVida.style.setProperty('--tamanhoDaBarra', tamanhoDaBarra);
+    }
+    if (sinalDaVidaExtra.hidden === Boolean(combate.temVidaExtra)) sinalDaVidaExtra.hidden = !combate.temVidaExtra;
+    // Versão 1.0.32 (pedido do dono): no hub (e na tela inicial, que é o hub) não aparece a
+    // barra de vida. Só mexe na página quando muda
     const estaNoHubAgora = Boolean(mapa?.estaNoHub?.());
     if (estaNoHubAgora !== hudEscondidoNoHub) {
       hudEscondidoNoHub = estaNoHubAgora;
@@ -1748,7 +1756,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         definirExpressao(jogador.juntas.rosto, 'feliz');
         definirExpressao(macaquinha.juntas.rosto, 'feliz');
         tempoDoFim.textContent = escreverTempo(segundosDaPartida);
-        pontosDoFim.textContent = String(pontuacao);
+        perolasDoFim.textContent = String(contarPerolasGanhas());
         pararRegistro(registroDeTempo);
         mostrarRegistro(registroDeTempo, temposDoFim); // o tempo de cada trecho (versão 1.0.28)
         telaDoFim.hidden = false;
@@ -1788,7 +1796,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     hud.hidden = true;
     barraDoMenu.esconder();
     telaDeBloqueio.hidden = false;
-    mostrarRecordeNoBloqueio();
+    mostrarPerolasNoBloqueio();
     definirJoystickHabilitado(false);
     cancelarTapa(combate, jogador);
     // Vira de frente para a câmera (a câmera da fase fica do lado +z, atrás do início)
@@ -1854,14 +1862,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     camera,
     usaJoystick: true,
 
-    // Entra sempre na tela de início, com a fase do zero (ilha 1, pontuação 0).
+    // Entra sempre na tela de início, com a fase do zero (em casa).
     // parametros.desmaiou: a tela está preta, então a câmera pula direto para o rosto (sem viajar)
     entrar(parametros = {}) {
       estaAtiva = true;
       missao = ARCADES[0];
-      pontuacao = 0;
-      acertosSeguidos = 0;
-      mostrarPontuacao(false);
       escalada.solido = null;
       prepararMapa(missao.idDoMapa);
       prepararArcade();
@@ -1870,6 +1875,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       // A primeira ilha (mapaDaArena.js) põe o início perto do meio, olhando para o norte
       colocarJogadorNoInicio();
       combate = criarEstadoDeCombate();
+      aplicarMelhorias(combate); // vida e vida extra das pérolas
+      ostraDaIlha.esconder();
+      telaDeMelhorias.fechar();
       estrelinhasDoJogador.zerar();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
@@ -1900,10 +1908,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     },
 
     sair() {
-      // Fim da partida (Voltar ao início ou desmaio): a pontuação pode virar recorde (save.js)
       if (estaAtiva && !estaNaTelaDeInicio) {
-        pontuacaoDaPartidaAnterior = pontuacao;
-        foiNovoRecorde = registrarPontuacao(pontuacao);
         // O tempo de cada trecho fica na tela de início até a próxima partida (versão 1.0.28)
         pararRegistro(registroDeTempo);
         mostrarRegistro(registroDeTempo, temposDaUltimaPartida);
@@ -1912,6 +1917,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mapa?.chaoQuente?.apagar();
       mapa?.frutas?.esconder();
       barraDoChefe.esconder();
+      ostraDaIlha?.esconder();
+      telaDeMelhorias.fechar();
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
@@ -1943,7 +1950,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         return;
       }
       // Perguntando se volta ao início ou com um painel do menu aberto: o jogo espera parado
-      if (!confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto()) return;
+      if (!confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto() || telaDeMelhorias.estaAberta()) return;
       // Na ilha final (versão 1.0.26): só a cena do encontro
       if (encontro.fase) {
         atualizarEncontro(segundosDoQuadro);
@@ -2053,7 +2060,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
       // Barra de vida zerada (versão 1.0.22; de 1.0.15 a 1.0.21: 3 estrelinhas imobilizavam e um
       // golpe imobilizado perdia): o voo para o mar e "VOCÊ PERDEU". Passarinhos: imobilizado.
-      if (combate.perdeu && tempoDesmaiado < 0) comecarDesmaio();
+      if (combate.perdeu && tempoDesmaiado < 0) {
+        if (combate.temVidaExtra) usarVidaExtra();
+        else comecarDesmaio();
+      }
       atualizarPassarinhos(segundosDoQuadro, combate.tempoImobilizado > 0 && tempoDesmaiado < 0);
 
       // Pisca depois de um acerto (de volta na versão 0.20.70, decisão do dono; de 0.20.48 a
@@ -2072,6 +2082,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem));
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarParticulas(segundosDoQuadro);
+      ostraDaIlha.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
+      coracoes.atualizar(segundosDoQuadro, camera); // os da vida extra
+      atualizarOstraDeCasa();
       verificarAcoesDoTutorial();
       verificarTutoriaisDaMissao();
       contarTempoJogado(segundosDoQuadro);

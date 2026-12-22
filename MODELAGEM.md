@@ -57,6 +57,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 - **Bananeira** (versão 1.0.24; `js/bananeira.js`): tronco fino de 6 lados levemente torto (2,2 m), **folhas largas** em folha-polígono caídas para fora, **cacho de 3 bananas** amarelas curvas (gomos de poucos lados) pendurado embaixo da copa; cada banana some ao ser comida. Contorno preto e toon de 2 tons.
 - **Ilhota** (versão 1.0.25; `js/ilhota.js`): a mesma areia em torno e tapete de grama da ilha, em miniatura (topo de 4,5 m de raio, grama de 3,2 m), com 2 bananeiras; sempre tropical.
+- **Ostra** (versão 1.0.35; `js/ostra.js`): duas **conchas em leque** de 14 pontas com a beira ondulada (cinza-arroxeadas), presas por uma dobradiça atrás, **nácar cor-de-rosa** por dentro e **pérolas** de 8 lados com um brilho leve. A mesma peça serve na ilha e em casa.
 - **Hub** (versão 1.0.23; `js/hub.js`): **cabana** com parede de bambu (tambor de 8 lados, 1,3 m de raio, 1,35 m), **telhado de palha** em cone de 8 lados saindo para fora da parede e **porta** em folha escura arredondada em cima; **placa** de madeira (poste de 6 lados e tábua) com uma **seta clara** em folha apontando para a passagem. Contorno preto e toon de 2 tons.
 
 ## 6. Cor, traço e textura: anime de traço grosso

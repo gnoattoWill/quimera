@@ -113,10 +113,10 @@ Luta no convés de um navio quebrado, em 3 partes:
 | Moeda | Onde ganha | Para que serve | Ao perder |
 |---|---|---|---|
 | **Conchas** | bichos e ilhas | loja durante a partida | some |
-| **Pérolas** | chefes | melhorias permanentes: vida, ataque, captura | fica |
+| **Pérolas** | primeira vitória de cada ilha e de cada chefe (1 cada), saem de uma ostra | melhorias permanentes na ostra de casa: força dos bichos, mais vida, vida extra (versão 1.0.35) | fica |
 | **Cocos dourados** | marcos da história e conquistas | decorar o hub | fica |
 
-Preços e quantidades: [A DEFINIR].
+Preços das pérolas: GDD 9.0.33. Conchas e cocos dourados: [A DEFINIR].
 
 ## 7. Hub
 Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub. Quem fica preso com quem: [A DEFINIR].
@@ -125,7 +125,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 |---|---|
 | **Tartaruga** | mora lá desde o começo e explica o mundo |
 | **Pelicano** | entrega os bilhetes da macaquinha |
-| **Papagaio pirata** | melhorias permanentes |
+| **Papagaio pirata** | [A DEFINIR: as melhorias ficaram na ostra de casa] |
 | **Caranguejo-eremita** | loja de conchas |
 | **Lontra** | decoração |
 
@@ -147,7 +147,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - [ ] R4. Recife de coral com o Peixe-leão.
 - [ ] R5. Gelo com a Foca-leopardo, e sorteio das ilhas.
 - [ ] R6. Cemitério de navios com o Kraken.
-- [ ] R7. Pérolas e melhorias permanentes.
+- [x] R7. Pérolas e melhorias permanentes. (versão 1.0.35, adiantada a pedido do dono; GDD 9.0.33)
 - [ ] R8. Prisioneiros e moradores do hub.
 - [ ] R9. Bilhetes, cenas de chegada e final verdadeiro.
 - [ ] R10. Cocos dourados e decoração do hub.

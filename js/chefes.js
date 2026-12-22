@@ -300,7 +300,8 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
 }
 
 // O bicho jogado pelo jogador chegou (mobs.js, jogarNoAlvo)
-export function acertarChefeComBicho(chefe) {
+// golpesAMais: a melhoria Força dos bichos (versão 1.0.35)
+export function acertarChefeComBicho(chefe, golpesAMais = 0) {
   if (!chefe.estaLutando) return;
   // Dentro do buraco o tapa não acerta, mas o bicho jogado entra e explode lá (versão 1.0.33)
   if (chefe.estaEscondido) {
@@ -308,7 +309,7 @@ export function acertarChefeComBicho(chefe) {
     chefe.podeSerAcertado = true;
   }
   const faseAntes = chefe.fase;
-  causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO);
+  causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO + golpesAMais);
   if (chefe.vida > 0 && chefe.fase === faseAntes) chefe.ficha.aoLevarBicho?.(chefe);
 }
 
