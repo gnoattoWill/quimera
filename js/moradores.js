@@ -7,6 +7,7 @@ import { obterSaveAtual, salvarAgora } from './save.js';
 import { contarPerolasLivres, daParaMelhorar } from './melhorias.js';
 import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, chefeEstaAberto, contarDescobertos, lerFeitosContraOChefe } from './catalogo.js';
 import { obterMaterial, adicionarFolhaComContorno } from './personagem.js';
+import { contarBilhetesNovos, lerEntregador } from './historia.js';
 import { criarModeloDoMorador, posarMorador, criarPoleiro, ALTURA_DO_POLEIRO } from './modelosDosMoradores.js';
 
 // ===== Valores para ajustar testando =====
@@ -37,6 +38,7 @@ function lerMoradores() {
 }
 export const prepararMoradores = () => Boolean(lerMoradores());
 export const moraEmCasa = (morador) => morador.chefe === null || Boolean(lerMoradores()?.soltos.includes(morador.id));
+export const acharMorador = (id) => MORADORES.find((morador) => morador.id === id);
 // Quem este chefe ainda prende (null: ninguém, ou já solto)
 export const acharPrisioneiro = (nomeDoChefe) => MORADORES.find((morador) => morador.chefe === nomeDoChefe && !moraEmCasa(morador)) || null;
 
@@ -84,14 +86,19 @@ function dizerDicaDeChefe() {
 }
 
 const FALAS = {
+  // Mora em casa depois do final verdadeiro (versão 1.0.43, correio.js)
+  macaquinha: {
+    primeira: ['Então esta é a nossa casa! Adorei. Só falta varrer as cascas de banana.', 'Se você for passear pelas ilhas, eu chego na última antes de você e monto um piquenique.'],
+    curiosidades: ['Boa sorte lá fora! Traga conchas. Das que não andam.', 'A Tartaruga disse que dançamos bem. Ela viu a gente dançar?', 'O Kraken deve estar bem longe. Eu dei um belo puxão, viu?', 'Hoje o mar está bonito. Quer sentar um pouco?', 'Vai de novo? Então vou preparar as bananas.'],
+  },
   tartaruga: {
     primeira: ['Olá, pequeno! Moro aqui há duzentos anos e nunca vi o mar tão bravo.', 'O Kraken separou você da macaquinha. Ela está depois do cemitério de navios.'],
     curiosidades: ['Devagar também se chega. Mas correr ajuda quando a sombra aparece no chão.', 'Perder não apaga nada: suas pérolas e seus amigos ficam.', 'Dizem que as ilhas trocam de lugar toda vez que você sai de casa.', 'O livro no toco? Fui eu que escrevi. Quer dizer, comecei.'],
     dizer: dizerOQueFazer,
   },
   pelicano: {
-    primeira: ['Ufa, obrigado! Aquela Tamarutaca queria usar meu bico de saco de pancada.', 'Eu era o carteiro destas ilhas. Vou descansar a asa e voltar ao trabalho.'],
-    curiosidades: ['Vi a macaquinha lá do alto uma vez. Ela estava olhando para cá.', 'Cabe muita carta neste bico. Peixe também, mas não conte a ninguém.', 'Vento bom hoje. Logo, logo volto a entregar cartas.'],
+    primeira: ['Ufa, obrigado! Aquela Tamarutaca queria usar meu bico de saco de pancada.', 'Eu era o carteiro destas ilhas. Agora os bilhetes da macaquinha chegam pelo meu bico, sem garrafa nenhuma!'],
+    curiosidades: ['Vi a macaquinha lá do alto uma vez. Ela estava olhando para cá.', 'Cabe muita carta neste bico. Peixe também, mas não conte a ninguém.', 'Guardei todos os bilhetes que você já leu. É só pedir para reler.'],
   },
   eremita: {
     primeira: ['Você abriu a gaiola! E a minha concha nem arranhou!', 'O Peixe-leão espetava quem chegasse perto. Aqui é bem mais calmo.'],
@@ -107,6 +114,8 @@ const FALAS = {
     dizer: dizerDicaDeChefe,
   },
 };
+// O sinal amarelo: ainda não conversou, ou (o Pelicano) tem bilhete novo
+const temNovidade = (id) => !jaConversou(id) || (id === 'pelicano' && lerEntregador() === 'pelicano' && contarBilhetesNovos() > 0);
 // Primeira conversa: as falas de chegada; nas outras, o que ele tem para dizer e uma curiosidade
 export function montarConversa(id) {
   const { primeira, curiosidades, dizer } = FALAS[id];
@@ -117,7 +126,7 @@ export function montarConversa(id) {
 // ---------- Em casa ----------
 
 // O sinal de "novidade" em cima de quem ainda não conversou
-function criarSinal(opcoes) {
+export function criarSinal(opcoes) {
   const sinal = new THREE.Group();
   const amarelo = obterMaterial(0xffd23a, opcoes, { brilho: 0x5a4000 });
   adicionarFolhaComContorno(sinal, 'sinal-traco', [[-0.07, 0.42, 0], [0.07, 0.42, 0], [0.04, 0.14, 0], [-0.04, 0.14, 0]], amarelo, opcoes, 1.35);
@@ -166,7 +175,7 @@ export function criarMoradoresDoHub(opcoes) {
         casa.lugar.visible = moraEmCasa(casa.morador);
         if (!casa.lugar.visible) continue;
         if (!casa.partes) montar(casa);
-        casa.sinal.visible = !jaConversou(casa.morador.id);
+        casa.sinal.visible = temNovidade(casa.morador.id);
       }
     },
     // Baixos: bloqueiam, mas o macaquinho não sobe neles

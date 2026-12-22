@@ -132,6 +132,23 @@
   </div>
   <!-- Cutscene de abertura (versão 1.0.27) -->
   <div id="avisoDePular" hidden>Toque para pular</div>
+  <!-- Cenas de chegada (versão 1.0.43, cenasDeChegada.js): palavras grandes e os créditos do final -->
+  <div id="avisoDaCena" hidden></div>
+  <div id="creditos" hidden>
+    <div id="listaDosCreditos">
+      <p class="tituloDosCreditos">yoink!</p>
+      <p><b>Macaquinho</b>ele mesmo</p>
+      <p><b>Macaquinha</b>ela mesma, e sem dublê</p>
+      <p><b>Carteiro</b>Pelicano</p>
+      <p><b>Sabedoria e cochilos</b>Tartaruga</p>
+      <p><b>Conchas</b>Caranguejo-eremita</p>
+      <p><b>Decoração</b>Lontra</p>
+      <p><b>Biscoitos</b>Papagaio pirata</p>
+      <p><b>Vilão</b>Kraken, que ainda está voando</p>
+      <p><b>Bananas roubadas</b>uma</p>
+      <p class="tituloDosCreditos">Obrigado por jogar!</p>
+    </div>
+  </div>
 
   <!-- Tela preta do desmaio (escurece na fase e clareia na tela de início) -->
   <div id="telaPreta"><div id="textoDaTelaPreta"></div></div>
@@ -181,7 +198,22 @@
     <div class="caixaDeConfirmacao">
       <p id="nomeDoMorador"></p>
       <p id="falaDoMorador"></p>
+      <button id="botaoRelerBilhetes" class="botaoPrincipal" type="button" hidden>Reler bilhetes</button>
       <button id="botaoSeguirConversa" class="botaoPrincipal" type="button">Continuar</button>
+    </div>
+  </div>
+
+  <!-- Bilhetes da macaquinha (versão 1.0.43, telaDeBilhetes.js); o jogo espera -->
+  <div id="telaDeBilhetes" hidden>
+    <div id="papelDoBilhete">
+      <p id="textoDoBilhete"></p>
+      <p id="assinaturaDoBilhete">Sua macaquinha ♥</p>
+      <div id="botoesDoBilhete">
+        <button id="botaoBilheteAnterior" type="button" aria-label="Bilhete anterior">◀</button>
+        <span id="contaDosBilhetes"></span>
+        <button id="botaoProximoBilhete" type="button" aria-label="Próximo bilhete">▶</button>
+      </div>
+      <button id="botaoGuardarBilhete" class="botaoPrincipal" type="button">Guardar</button>
     </div>
   </div>
 
@@ -206,6 +238,7 @@
   <div id="telaDoFim" hidden>
     <div class="caixaDeConfirmacao">
       <p id="tituloDoFim">Você encontrou a macaquinha!</p>
+      <p id="contagemDeChegadas" class="linhaDoFim"></p>
       <p class="linhaDoFim">Tempo: <span id="tempoDoFim">0:00</span></p>
       <p class="linhaDoFim">Pérolas: <span id="perolasDoFim">0</span></p>
       <ol id="temposDoFim" class="listaDeTempos" hidden></ol>

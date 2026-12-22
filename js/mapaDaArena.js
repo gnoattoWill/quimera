@@ -35,6 +35,9 @@ import { criarIlhota } from './ilhota.js';
 import { criarMacaquinha } from './macaquinha.js';
 import { criarSolSePondo } from './porDoSol.js';
 import { criarMoradoresDoHub } from './moradores.js';
+import { criarCorreio, LUGAR_DELA_EM_CASA } from './correio.js';
+import { criarPiquenique, temPiquenique, lerDistanciaDaCena } from './cenasDeChegada.js';
+import { lerCenaDaVez, viuOFinal } from './historia.js';
 import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
@@ -166,6 +169,9 @@ export function criarArena() {
   ilhas[0].tropical.grupo.add(enfeitesDoHub.grupo);
   const moradores = criarMoradoresDoHub(OPCOES_DOS_MAPAS); // versão 1.0.41 (etapa R8)
   enfeitesDoHub.grupo.add(moradores.grupo);
+  const correio = criarCorreio(OPCOES_DOS_MAPAS); // a garrafa com bilhete (versão 1.0.43, etapa R9)
+  enfeitesDoHub.grupo.add(correio.grupo);
+  const piquenique = criarPiquenique(OPCOES_DOS_MAPAS); // na ilha final, em algumas chegadas
   const passagem = {
     grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM), // sempre de areia
     ax: 0, az: 0, bx: 0, bz: 0, altura: ALTURA_DO_FUNDO,
@@ -230,9 +236,18 @@ export function criarArena() {
     ilha.ehHub = false; // quem vira hub é só o 1º lugar no recomeço
     ilha.ehFinal = false;
     if (macaquinha.modelo.parent === ilha.tropical.grupo) ilha.tropical.grupo.remove(macaquinha.modelo);
+    if (piquenique.parent === ilha.tropical.grupo) ilha.tropical.grupo.remove(piquenique);
     if (ilha === ilhas[0]) enfeitesDoHub.grupo.visible = false;
     ilha.grupo = vestido.grupo;
     ilha.objetos = vestido.objetos;
+  }
+
+  // Depois do final verdadeiro ela mora em casa (versão 1.0.43); a ilha final a chama de volta
+  function levarMacaquinhaParaCasa() {
+    if (!viuOFinal()) return;
+    enfeitesDoHub.grupo.add(macaquinha.modelo);
+    macaquinha.modelo.position.set(LUGAR_DELA_EM_CASA.x, 0, LUGAR_DELA_EM_CASA.z);
+    macaquinha.modelo.rotation.set(0, 0.4, 0);
   }
 
   // O céu, a neblina, as luzes, as nuvens e o mar: do céu de trás até "nome", "mistura" de 0 a 1.
@@ -293,6 +308,10 @@ export function criarArena() {
       ilhaOutra().grupo.add(macaquinha.modelo);
       macaquinha.modelo.position.set(LUGAR_DA_MACAQUINHA.x, 0, LUGAR_DA_MACAQUINHA.z);
       macaquinha.modelo.rotation.set(0, 0, 0);
+      if (temPiquenique(lerCenaDaVez())) {
+        ilhaOutra().grupo.add(piquenique);
+        piquenique.position.set(LUGAR_DA_MACAQUINHA.x, 0, LUGAR_DA_MACAQUINHA.z + lerDistanciaDaCena(3) / 2);
+      }
     }
     posicionarIlha(ilhaOutra(), atual.x + direcaoX * DISTANCIA_ENTRE_ILHAS, atual.z + direcaoZ * DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
     restaurarObjetosDaIlha(ilhaOutra());
@@ -379,7 +398,7 @@ export function criarArena() {
       .filter((objeto) => !objeto.estaQuebrado)
       .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal })),
     // A cabana e os moradores do hub (não quebram)
-    ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
+    ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos(), ...correio.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
   ];
   const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA, cortes: ilha.tipo === 'navio' ? conves.cortes : undefined });
 
@@ -430,6 +449,14 @@ export function criarArena() {
     avisos,
     lerFase: () => fase,
     moradores, // em casa (versão 1.0.41)
+    correio, // idem (versão 1.0.43)
+    // Em casa ela olha para o macaquinho (x e z em volta do meio da ilha)
+    virarMacaquinhaEmCasa(x, z, segundos) {
+      if (macaquinha.modelo.parent !== enfeitesDoHub.grupo) return;
+      const { position, rotation } = macaquinha.modelo;
+      const falta = Math.atan2(x - position.x, z - position.z) - rotation.y;
+      rotation.y += Math.atan2(Math.sin(falta), Math.cos(falta)) * (1 - Math.exp(-4 * segundos));
+    },
     conves, // os pedaços do navio que quebram (versão 1.0.40)
     lerCentroDaIlha: () => ilhaAtual(), // { x, z } da ilha onde se luta (o totem se espalha nela)
     lerTipoDaIlha: () => ilhaAtual().tipo, // 'tropical' | 'recife' | 'vulcanica' | 'gelo' | 'navio'
@@ -483,6 +510,8 @@ export function criarArena() {
       ilhas[0].ehHub = true;
       enfeitesDoHub.grupo.visible = true;
       moradores.arrumar();
+      correio.arrumar();
+      levarMacaquinhaParaCasa();
       for (const cacho of enfeitesDoHub.cachos) restaurarCacho(cacho);
       temIlhota = false; // o hub não tem ilhota (já tem a bananeira de casa)
       mudarAlturaDaIlhota(ALTURA_DO_FUNDO);
@@ -506,6 +535,7 @@ export function criarArena() {
     // Acabou (afundam devagar) ou foi pulada (somem na hora)
     terminarIlhasDaAbertura(foiPulada) {
       if (macaquinha.modelo.parent === ilhasDaAbertura.grupoDaFinal) ilhasDaAbertura.grupoDaFinal.remove(macaquinha.modelo);
+      levarMacaquinhaParaCasa();
       if (foiPulada) ilhasDaAbertura.esconder();
       else ilhasDaAbertura.afundar();
     },

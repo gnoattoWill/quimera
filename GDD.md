@@ -542,6 +542,19 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.42 Bilhetes, cenas de chegada e final verdadeiro (versão 1.0.43, etapa R9)
+- **Chegadas:** cada vez que o macaquinho alcança a macaquinha conta uma chegada (`personagem.historia` no save). Começa do zero para todos, também nos saves antigos; perder não zera. A tela do fim mostra "N de 5". Ela conta quando ele pisa na ilha final: fechar o jogo no meio da cena não perde a chegada.
+- **As cenas** (`js/cenasDeChegada.js`), de 8 a 17 segundos; um toque pula:
+  1. depois do beijo, um tentáculo sai do mar e a leva;
+  2. ela pula no colo dele; uma onda gigante os separa, e ela vai embora surfando;
+  3. piquenique: o tentáculo rouba a banana, depois ela; a casca cai na cabeça dele;
+  4. ela luta: tapa, tapa, tapão; comemoram cedo demais e o tentáculo volta;
+  5. **final verdadeiro:** o Kraken volta inteiro (o rugido derruba as pedras da frente), os 5 moradores chegam para ajudar e os dois dão juntos o último yoink. Depois, os créditos.
+- **Depois do final:** a macaquinha mora em casa, na frente da cabana, e conversa. A partida continua igual; na ilha final ela espera com um piquenique, sem Kraken.
+- **Bilhetes** (`js/historia.js`): um por partida terminada, ganhando ou perdendo. Primeiro o que fala do que acabou de acontecer (a chegada, o chefe que venceu ou a queda na onda), uma vez cada; depois os outros, em ordem; no fim, repetem. São 33: 5 de chegada, 6 de derrota, 16 soltos e 6 de quando ela já mora em casa.
+- **Quem entrega:** a garrafa na praia de casa (à direita da placa); depois de solto, o Pelicano, que também guarda os lidos para reler; depois do final, ela mesma. Os não lidos se juntam e abrem com as setas.
+- Para testar com `?depurar`: `depuracaoDoMapa.encontro` e `comecarEncontro`.
+
 ### 9.0.41 Vida dos chefes dobrada de novo e tiros em todos os bichos (versão 1.0.42, pedidos do dono)
 - **Vida dos chefes:** 104, 116, 128 e 140 nas ilhas 1 a 4; Kraken 180 (4 tentáculos de 20, cabeça 72, fúria 28).
 - **Tiros dos bichos:** os 8 atiram, já na ilha 1, junto do ataque de sempre e com o mesmo aviso. Cada tiro tira 1 e não derruba o bicho da mão. A quantidade cresce até a ilha 4.
@@ -567,7 +580,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Em casa:** cada um tem o seu canto e olha para quem chega perto. Um "!" marca quem ainda não conversou. Perto aparece "Conversar"; o jogo espera durante a conversa. Com ostra, livro e morador por perto, só aparece o botão do mais próximo.
 - **Tartaruga:** diz o que fazer agora (pérolas para gastar, amigos presos, chefe que falta, catálogo incompleto).
 - **Papagaio:** dá a dica do primeiro chefe que falta vencer; com todos vencidos, a do que mais derrotou o jogador (as derrotas contam desde a versão 1.0.41).
-- **Pelicano, Eremita e Lontra** só conversam até as etapas R9 (bilhetes), R2 (loja) e R10 (decoração).
+- **Eremita e Lontra** só conversam até as etapas R2 (loja) e R10 (decoração). O **Pelicano** entrega os bilhetes desde a versão 1.0.43 (9.0.42).
 - Código: `js/moradores.js` (quem, onde, falas e save), `js/modelosDosMoradores.js`, `js/gaiola.js`, `js/telaDeConversa.js`.
 
 ### 9.0.39 Catálogo de bichos e chefes (versão 1.0.40, pedido do dono)
