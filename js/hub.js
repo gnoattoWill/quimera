@@ -8,11 +8,13 @@ import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarBananeira } from './bananeira.js';
+import { criarOstraDeCasa } from './ostra.js';
 
 // ===== Valores para ajustar testando =====
 const LUGAR_DA_CABANA = { x: -4.1, z: -4.6 }; // a noroeste: aparece no alto da tela, ao lado da passagem
 const LUGAR_DA_PLACA = { x: 1.6, z: -7.4 }; // na entrada da passagem (norte)
 const LUGAR_DA_BANANEIRA = { x: 3.2, z: 4.0 }; // versão 1.0.24: à direita do começo
+export const LUGAR_DA_OSTRA = { x: 2.6, z: -3.2 }; // versão 1.0.35: à direita, no caminho da passagem
 const RAIO_DA_CABANA = 1.3; // metros (a parede)
 const ALTURA_DA_PAREDE = 1.35;
 const ALTURA_DO_TELHADO = 1.55;
@@ -88,7 +90,15 @@ export function criarEnfeitesDoHub(opcoes) {
   const bananeira = criarBananeira(opcoes, LUGAR_DA_BANANEIRA.x, LUGAR_DA_BANANEIRA.z, 2.4);
   grupo.add(bananeira.grupo);
 
+  // A ostra das melhorias (versão 1.0.35), virada para quem vem do meio
+  const ostra = criarOstraDeCasa(opcoes);
+  ostra.position.set(LUGAR_DA_OSTRA.x, 0, LUGAR_DA_OSTRA.z);
+  ostra.rotation.y = -0.6;
+  grupo.add(ostra);
+
   const solidosLocais = [
+    // Baixa: bloqueia, mas ele não agarra nela (escalada.js)
+    { x: LUGAR_DA_OSTRA.x, z: LUGAR_DA_OSTRA.z, raio: 0.85, altura: 0.35, raioDoTopo: 0.7, ehCoqueiro: false },
     // A cabana: bloqueia e dá para escalar até a ponta do telhado
     { x: LUGAR_DA_CABANA.x, z: LUGAR_DA_CABANA.z, raio: RAIO_DA_CABANA, altura: ALTURA_DA_PAREDE + ALTURA_DO_TELHADO * 0.7, raioDoTopo: 0.45, ehCoqueiro: false },
     bananeira.solidoLocal,

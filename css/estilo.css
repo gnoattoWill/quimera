@@ -327,39 +327,6 @@ html, body {
   text-shadow: 2px 2px 0 #140a04;
 }
 
-/* Pontuação (versão 1.0.7): número grande no alto, no meio; o multiplicador do combo ao lado */
-#pontuacao {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 6px);
-  left: 0;
-  right: 0;
-  text-align: center;
-  font: 900 28px sans-serif;
-  color: #fff4d6;
-  -webkit-text-stroke: 1px #140a04;
-  text-shadow: 2px 2px 0 #140a04;
-}
-
-#pontuacao.subiu #valorDaPontuacao {
-  display: inline-block;
-  animation: pularPontuacao 0.25s ease-out;
-}
-
-#multiplicadorDoCombo {
-  margin-left: 8px;
-  font-size: 22px;
-  color: #ffd23a;
-}
-
-#multiplicadorDoCombo[hidden] {
-  display: none;
-}
-
-@keyframes pularPontuacao {
-  0% { transform: scale(1.3); }
-  100% { transform: none; }
-}
-
 /* Arcade (versão 0.20.61): no intervalo entre as ondas, chama a próxima sem esperar o contador.
    Embaixo, no meio, logo acima da barra do menu */
 #botaoProximaOnda {
@@ -541,31 +508,6 @@ html, body {
 @keyframes balancoDoTitulo {
   0%, 100% { transform: rotate(-6deg); }
   50% { transform: rotate(-2deg) scale(1.04); }
-}
-
-/* Recorde e pontos da última partida (versão 1.0.7), embaixo do título */
-#recordeDoBloqueio,
-#ultimaPontuacao {
-  margin-top: 26px;
-  font: 900 22px sans-serif;
-  color: #fff4d6;
-  -webkit-text-stroke: 1px #140a04;
-  text-shadow: 2px 2px 0 #140a04;
-}
-
-#ultimaPontuacao {
-  margin-top: 8px;
-  font-size: 20px;
-}
-
-#ultimaPontuacao.novoRecorde {
-  color: #ffd23a;
-  font-size: 26px;
-  animation: puloDaLetra 1.4s ease-in-out infinite;
-}
-
-#ultimaPontuacao[hidden] {
-  display: none;
 }
 
 #dicaDoBloqueio {
@@ -755,7 +697,7 @@ html, body {
 
 /* ===================================================================================
    Praia de madeira (versão 1.0.8, decisão do dono): a interface da partida combina com a
-   ilha. Placas de madeira clara (com veios e pregos), cordas segurando a placa dos pontos,
+   ilha. Placas de madeira clara (com veios e pregos), cordas decorando,
    letras brancas gordas com contorno marrom. Este bloco vem por último e manda sobre o
    estilo antigo (marrom-escuro e laranja) nos mesmos elementos.
    =================================================================================== */
@@ -773,11 +715,9 @@ html, body {
 }
 
 /* Letras brancas e gordas com contorno marrom (o contorno fica por fora da letra) */
-#valorDaPontuacao,
 #avisoDeVitoria,
 #contagemDoFim,
-#recordeDoBloqueio,
-#ultimaPontuacao,
+#perolasDoBloqueio,
 #dicaDoBloqueio {
   color: var(--letraBranca);
   -webkit-text-stroke: 5px var(--corDoContornoDaMadeira);
@@ -787,64 +727,9 @@ html, body {
   font-weight: 900;
 }
 
-/* Placa dos pontos: pendurada no alto por duas cordas, balançando de leve */
-#pontuacao {
-  left: 50%;
-  right: auto;
-  top: calc(env(safe-area-inset-top) + 18px);
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 112px;
-  justify-content: center;
-  padding: 2px 14px 4px;
-  background: var(--madeiraClara);
-  border: 3px solid var(--corDoContornoDaMadeira);
-  border-radius: 10px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(110, 55, 18, 0.3), 0 4px 0 rgba(60, 28, 8, 0.35);
-  font-size: 28px;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
-  transform-origin: 50% -18px;
-  animation: balancoDaPlaca 3.6s ease-in-out infinite;
-}
-/* As duas cordas, subindo da placa até a borda da tela */
-#pontuacao::before,
-#pontuacao::after {
-  content: '';
-  position: absolute;
-  top: calc(-18px - env(safe-area-inset-top) - 3px);
-  width: 5px;
-  height: calc(18px + env(safe-area-inset-top));
-  background: var(--corda);
-  border-left: 1px solid var(--corDoContornoDaMadeira);
-  border-right: 1px solid var(--corDoContornoDaMadeira);
-}
-#pontuacao::before { left: 14px; }
-#pontuacao::after { right: 14px; }
-@keyframes balancoDaPlaca {
-  0%, 100% { transform: translateX(-50%) rotate(-1.5deg); }
-  50% { transform: translateX(-50%) rotate(1.5deg); }
-}
-
-/* Multiplicador do combo: etiqueta amarela de sol, torta, presa no canto da placa */
-#multiplicadorDoCombo {
-  margin-left: 2px;
-  padding: 0 7px;
-  font: 900 20px 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
-  color: var(--corDoContornoDaMadeira);
-  background: #ffd23a;
-  border: 3px solid var(--corDoContornoDaMadeira);
-  border-radius: 999px;
-  transform: rotate(8deg);
-  -webkit-text-stroke: 0;
-  text-shadow: none;
-}
-
 /* Ilha e onda: tabuinha torta no canto de cima, à esquerda */
 #objetivoDaMissao {
-  top: calc(env(safe-area-inset-top) + 66px); /* embaixo da placa dos pontos */
+  top: calc(env(safe-area-inset-top) + 40px);
   padding: 4px 10px;
   border: 3px solid var(--corDoContornoDaMadeira);
   border-radius: 6px;
@@ -980,8 +865,10 @@ html, body {
 }
 #confirmacaoDeVoltar #botaoConfirmarVoltar { background: linear-gradient(180deg, #ff8a6a, #e0543a); color: #fff; text-shadow: 0 2px 0 var(--corDoContornoDaMadeira); }
 
-/* Tela de início: o recorde numa tabuinha; a dica pisca com as mesmas letras */
-#recordeDoBloqueio {
+/* Tela de início: as pérolas numa tabuinha; a dica pisca com as mesmas letras */
+#perolasDoBloqueio {
+  margin-top: 26px;
+  font-size: 22px;
   display: inline-block;
   padding: 2px 16px 4px;
   background: var(--madeiraClara);
@@ -991,8 +878,7 @@ html, body {
   transform: rotate(-2deg);
   -webkit-text-stroke: 4px var(--corDoContornoDaMadeira);
 }
-#recordeDoBloqueio:empty { display: none; }
-#ultimaPontuacao.novoRecorde { color: #ffd23a; }
+#perolasDoBloqueio:empty { display: none; }
 #telaPreta #textoDaTelaPreta {
   color: #fff;
   -webkit-text-stroke: 6px #8e1d2a;
@@ -1111,7 +997,7 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
   position: absolute;
   left: 50%;
   bottom: calc(env(safe-area-inset-bottom) + 52px);
-  width: min(62vw, 280px);
+  width: min(calc(62vw * var(--tamanhoDaBarra, 1)), 92vw, calc(280px * var(--tamanhoDaBarra, 1)));
   height: 16px;
   transform: translateX(-50%);
   background: #2a160c;
@@ -1166,7 +1052,7 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
   font-size: 18px;
 }
 #tempoDoFim,
-#pontosDoFim {
+#perolasDoFim {
   font-size: 24px;
   color: #fff2c4;
 }
@@ -1194,12 +1080,12 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
   50% { opacity: 0.4; }
 }
 
-/* Barra de vida do chefe (versão 1.0.28, etapa R1): no alto, embaixo da placa dos pontos, larga,
+/* Barra de vida do chefe (versão 1.0.28, etapa R1): no alto, larga,
    com o nome em cima. Mesmo jeito da barra do macaquinho (o rastro claro encolhe depois). */
 #barraDoChefe {
   position: absolute;
   left: 50%;
-  top: calc(env(safe-area-inset-top) + 98px);
+  top: calc(env(safe-area-inset-top) + 82px);
   width: min(78vw, 340px);
   transform: translateX(-50%);
   text-align: center;
@@ -1316,6 +1202,87 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
 .numeroDeDano.jogador { font-size: 24px; color: #ff5a4a; }
 /* Nomes das frutas embaixo delas (versão 1.0.29): mais estreitos, para não encostarem */
 .nomeDaFruta { max-width: 104px; padding: 3px 6px; }
-/* No hub não aparecem a pontuação nem a barra de vida (versão 1.0.32) */
-body.noHub #pontuacao,
+/* No hub não aparece a barra de vida (versão 1.0.32) */
+body.noHub #sinalDaVidaExtra,
 body.noHub #barraDeVida { display: none; }
+
+/* Pérolas e melhorias (versão 1.0.35, telaDeMelhorias.js) */
+#sinalDaVidaExtra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 78px);
+  text-align: center;
+  font: 900 16px 'Trebuchet MS', sans-serif;
+  color: #ff6f8e;
+  -webkit-text-stroke: 4px var(--corDoContornoDaMadeira);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+#botaoMelhorias {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  transform: translateX(-50%);
+  min-width: 170px;
+  min-height: 56px;
+  pointer-events: auto;
+  background: var(--madeiraClara);
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 12px;
+  box-shadow: 0 4px 0 var(--corDoContornoDaMadeira);
+  color: var(--corDoContornoDaMadeira);
+  font: 900 20px 'Trebuchet MS', sans-serif;
+}
+#botaoMelhorias.temPerolas { background: linear-gradient(180deg, #ffe3ec, #ffb3c8); }
+#telaDeMelhorias {
+  z-index: 30; /* em cima da pílula do tutorial */
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.6); /* também bloqueia toques no jogo por trás */
+}
+#telaDeMelhorias .caixaDeConfirmacao {
+  box-sizing: border-box;
+  width: min(94vw, 380px);
+  max-width: none;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 16px 14px 18px;
+}
+#tituloDasMelhorias { margin: 0 0 4px; font-size: 24px; color: #ffe7a8; }
+#perolasLivres { font-size: 26px; color: #ffd9e5; }
+.linhaDeMelhoria {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 2px solid rgba(60, 28, 8, 0.4);
+  text-align: left;
+}
+.textoDaMelhoria { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.textoDaMelhoria strong { font-size: 17px; }
+.textoDaMelhoria small { font-size: 13px; }
+.niveisDaMelhoria { display: flex; gap: 6px; }
+.niveisDaMelhoria i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--corDoContornoDaMadeira);
+  border-radius: 50%;
+  background: rgba(60, 28, 8, 0.45);
+}
+.niveisDaMelhoria i.cheia { background: radial-gradient(circle at 35% 30%, #fff, #ffc9d8); }
+.botaoDaMelhoria {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 12px;
+  background: var(--madeiraClara);
+  color: var(--corDoContornoDaMadeira);
+  font: 900 26px sans-serif;
+}
+.botaoDaMelhoria:disabled { opacity: 0.35; }
+#dicaDasPerolas { margin: 8px 0 12px; font-size: 13px; }

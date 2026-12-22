@@ -141,7 +141,8 @@
 - [ ] R4. Recife de coral com o Peixe-leão.
 - [ ] R5. Gelo com a Foca-leopardo, e sorteio das ilhas.
 - [ ] R6. Cemitério de navios com o Kraken.
-- [ ] R7. Pérolas e melhorias permanentes.
+- [x] R7. Pérolas e melhorias permanentes.
+  - [x] **Versão 1.0.35:** adiantada a pedido do dono: pontos e recorde fora; ostra com pérolas na primeira vitória de cada ilha e chefe; melhorias na ostra de casa (GDD 9.0.33).
 - [ ] R8. Prisioneiros e moradores do hub.
 - [ ] R9. Bilhetes, cenas de chegada e final verdadeiro.
 - [ ] R10. Cocos dourados e decoração do hub.

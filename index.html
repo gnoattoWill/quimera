@@ -52,13 +52,15 @@
   <div id="circuloDoToque"></div>
   <div id="setaDoGesto"><div id="pontaDaSeta"></div></div>
 
-  <!-- HUD do combate (GDD 6): pontuação, objetivo, aviso, menu, contagem e barra de vida (de volta na 1.0.22) -->
+  <!-- HUD do combate (GDD 6): objetivo, aviso, menu, contagem e barra de vida (de volta na 1.0.22) -->
   <div id="hudDoCombate" hidden>
     <!-- Barra de vida (versão 1.0.22): embaixo, no meio; encolhe dos dois lados para o meio -->
     <div id="barraDeVida"><div id="rastroDaVida"></div><div id="preenchimentoDaVida"></div></div>
-    <!-- Pontuação e multiplicador do combo (versão 1.0.7): no alto, no meio -->
-    <div id="pontuacao"><span id="valorDaPontuacao">0</span><span id="multiplicadorDoCombo" hidden></span></div>
-    <!-- Barra de vida do chefe (versão 1.0.28, chefes.js): no alto, embaixo dos pontos, com o nome -->
+    <!-- Vida extra guardada (versão 1.0.35): coração em cima da barra -->
+    <div id="sinalDaVidaExtra" hidden>♥ +1</div>
+    <!-- Perto da ostra de casa: abre as melhorias (telaDeMelhorias.js) -->
+    <button type="button" id="botaoMelhorias" hidden>Melhorias</button>
+    <!-- Barra de vida do chefe (versão 1.0.28, chefes.js): no alto, com o nome -->
     <div id="barraDoChefe" hidden>
       <div id="nomeDoChefe"></div>
       <div id="molduraDoChefe"><div id="rastroDoChefe"></div><div id="preenchimentoDoChefe"></div></div>
@@ -118,9 +120,8 @@
   <div id="telaDeBloqueio" hidden>
     <!-- Título estilizado (versão 1.0.6): cada letra com uma cor, pulando em onda -->
     <div id="tituloDoBloqueio" aria-label="yoink!"><span>y</span><span>o</span><span>i</span><span>n</span><span>k</span><span>!</span></div>
-    <!-- Recorde (versão 1.0.7) e, depois de uma partida, os pontos dela -->
-    <div id="recordeDoBloqueio"></div>
-    <div id="ultimaPontuacao" hidden></div>
+    <!-- Pérolas já ganhas (versão 1.0.35) -->
+    <div id="perolasDoBloqueio"></div>
     <!-- Tempo de cada trecho da última partida (versão 1.0.28, tempoDaPartida.js) -->
     <ol id="temposDaUltimaPartida" class="listaDeTempos" hidden></ol>
     <div id="dicaDoBloqueio">Toque para começar</div>
@@ -160,12 +161,23 @@
     </div>
   </div>
 
+  <!-- Melhorias (versão 1.0.35, telaDeMelhorias.js): distribuir as pérolas; o jogo espera -->
+  <div id="telaDeMelhorias" hidden>
+    <div class="caixaDeConfirmacao">
+      <p id="tituloDasMelhorias">Melhorias</p>
+      <p class="linhaDoFim">Pérolas livres: <span id="perolasLivres">0</span></p>
+      <div id="listaDeMelhorias"></div>
+      <p id="dicaDasPerolas"></p>
+      <button id="botaoFecharMelhorias" class="botaoPrincipal" type="button">Pronto</button>
+    </div>
+  </div>
+
   <!-- Fim (versão 1.0.26): encontrou a macaquinha; o tempo da partida e a volta ao hub -->
   <div id="telaDoFim" hidden>
     <div class="caixaDeConfirmacao">
       <p id="tituloDoFim">Você encontrou a macaquinha!</p>
       <p class="linhaDoFim">Tempo: <span id="tempoDoFim">0:00</span></p>
-      <p class="linhaDoFim">Pontos: <span id="pontosDoFim">0</span></p>
+      <p class="linhaDoFim">Pérolas: <span id="perolasDoFim">0</span></p>
       <ol id="temposDoFim" class="listaDeTempos" hidden></ol>
       <button id="botaoVoltarParaCasa" class="botaoPrincipal" type="button">Voltar para casa</button>
     </div>

@@ -449,6 +449,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Código: `js/mapaDaArena.js` (`fazerProximaIlhaSubir`, fases 'parada', 'subindo', 'ligadas', 'afundando'), `js/ilhas.js` (modelos), `js/aguaDaIlha.js` (mar), estado das ondas e ilhas em `js/telaDeMissao.js`.
 
 ### 8.4 Pontuação e recorde (versão 1.0.7, pedido do dono)
+- **Removido na versão 1.0.35 (pedido do dono):** no lugar entraram as pérolas e as melhorias (9.0.33). O texto abaixo é histórico.
 - Pedido: "Faça um sistema de score e record". Decisão do dono: **mobs + combo**.
 - **100 pontos por mob** derrotado ou **capturado pelo tapa** (cada mob vale uma vez; se o bicho capturado se solta e vira inimigo de novo, vale de novo).
 - **Combo:** cada acerto num mob (golpe, tatu jogado, tapa que captura) soma 1 aos **acertos seguidos**. O **multiplicador** é x1 e sobe **+1 a cada 3 acertos seguidos** (x2 com 3, x3 com 6...), até **x9**. Os pontos do mob são 100 × o multiplicador. **Levou um golpe, o combo zera** (volta a x1).
@@ -541,6 +542,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.33 Pérolas e melhorias no lugar dos pontos (versão 1.0.35, pedido do dono)
+- **Saíram** a pontuação, o multiplicador do combo e o recorde (8.4 é histórico). O tempo de cada trecho continua.
+- **Ostra:** na **primeira vez** que o jogador vence cada ilha e cada chefe, uma ostra sobe na ilha, abre e solta **1 pérola por conquista** (ilha 1 com a Tamarutaca: 2), que voam até o macaquinho. A banana e a ilha seguinte esperam a ostra. A pérola é salva quando o chefe cai no mar: não se perde.
+- **Onde usar:** a **ostra de casa** (no hub, à direita). Perto dela aparece o botão **Melhorias**; o jogo para enquanto a caixa está aberta. Dá para **tirar e redistribuir** quando quiser.
+- **Melhorias** (`js/melhorias.js`): **Força dos bichos** (+1 no golpe e no arremesso, 3 níveis, 1 pérola cada), **Mais vida** (+2 na barra, 3 níveis, 1 pérola cada) e **Vida extra** (1 nível, 2 pérolas: ao perder, levanta com a vida cheia e 3 s sem levar dano, uma vez por partida). Tudo no máximo custa 8.
+- **Na tela:** a barra de vida fica mais comprida com Mais vida; "♥ +1" em cima dela mostra a vida extra guardada; a tela de início mostra as pérolas já ganhas; com pérola livre, o objetivo em casa vira "Use as pérolas na ostra!".
+- **Save versão 23:** sai `recorde`; entra `perolas: { conquistas: ['ilha-1', 'chefe-MOREIA'...], niveis: { forca, vida, vidaExtra } }`. Saves antigos começam sem pérolas.
+- Código: `js/melhorias.js` (regras), `js/ostra.js` (modelos e cena), `js/telaDeMelhorias.js` (caixa), ligados em `js/telaDeMissao.js`.
+
 ### 9.0.32 Tapa sem dano, tudo mais difícil, pôr do sol rosa e mar da abertura (versão 1.0.34, pedido do dono)
 - **Tapa sem dano:** o tapa deixa o bicho **tonto** (um tapa) e o segundo **captura**; não tira vida nem mostra número. Se ninguém pegar, ele acorda com a vida que tinha. No **chefe** não faz nada além do estalo (na primeira vez aparece "USE UM BICHO!"). **Só o bicho capturado machuca:** golpe 2, jogado 4. O tapa prefere sempre um bicho ao chefe. Pedras, coqueiros e bolhas continuam quebrando com o tapa.
 - **Mobs mais difíceis** (`js/arcade.js`, `js/mobs.js`): ondas de 6, 8, 10 e 12 (eram 5 a 8); fazem tudo 12% mais rápido na ilha 1 e +8% por ilha; até 3 atacam juntos (eram 2; com o chefe, 2); ficam tontos 4,5 s (eram 6); nas ilhas 3 e 4 cada acerto tira **3** (era 2).
@@ -619,7 +629,7 @@ O ROGUELITE.md manda na estrutura; aqui ficam os números e as decisões desta e
 - Ao chegar, o jogo para: os mobs, o totem e as bolhas somem, e o HUD e o joystick se escondem. O macaquinho **anda sozinho** até ficar de frente para ela.
 - A câmera fica de lado. Os dois se inclinam e **se beijam** de olhos fechados, com estalinho e **corações** subindo; depois ficam felizes.
 - Aparece a tabuinha "Você encontrou a macaquinha!" com o **tempo** que ele levou (do toque na tela de início até chegar nela, em m:ss), os **pontos** e o botão **"Voltar para casa"**.
-- O botão escurece a tela e volta ao **hub**, na tela de início. A pontuação conta para o recorde, como no fim de qualquer partida.
+- O botão escurece a tela e volta ao **hub**, na tela de início.
 
 ### 9.0.23 Ilhota de bananeiras (versão 1.0.25, pedido do dono)
 - Ao **vencer cada ilha**, sobem do mar **duas**: a **próxima ilha** (pela passagem de sempre) e uma **ilhota** pequena (raio 4,5 m) ao lado, com uma **passagem curta** própria.
@@ -1575,6 +1585,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
 - Mapas e biomas novos depois da saída do Cerrado e da Caatinga (versão 0.20.65).
 
 ## 15. Save (dados mínimos)
+- **Save versão 23** (versão 1.0.35): sai o `recorde`, entram as **`perolas`** (ver 9.0.33).
 - **Save versão 22** (versão 1.0.7): ganha o **`recorde`** (a maior pontuação, 0 nos saves antigos; ver 8.4).
 - **Save versão 21** (versão 1.0.3, decisão do dono: "Um save só"): os 3 tanques viram **um save só** (`{ versao: 21, personagem }`); fica o primeiro tanque que tinha personagem (o tanque 1, se tiver). Sem save, o jogo cria um sozinho ao abrir. Guarda: nome ("Filho"), tempo jogado, missões completas (a fase do Capelobo), tutoriais e a arma escondida.
 - **Save versão 20** (versão 1.0.2): apaga a `aparencia` (não há mais personalização). Hoje o save guarda: nome ("Filho"), tempo jogado, missões completas, tutoriais e a arma escondida.
