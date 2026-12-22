@@ -36,7 +36,10 @@ import { venceuAlgumaIlha, registrarVitoria, contarPerolasGanhas, daParaMelhorar
   medirVelocidadeDosPes, medirEsperaAMenosDosBichos, curarNaCaptura } from './melhorias.js';
 import { LUGAR_DA_OSTRA, LUGAR_DO_LIVRO } from './hub.js';
 import { criarTelaDoCatalogo } from './telaDoCatalogo.js';
-import { prepararCatalogo, registrarCaptura, registrarChefeVencido } from './catalogo.js';
+import { criarTelaDeConversa } from './telaDeConversa.js';
+import { criarGaiola } from './gaiola.js';
+import { acharPrisioneiro, prepararMoradores, registrarSolto } from './moradores.js';
+import { prepararCatalogo, registrarCaptura, registrarChefeVencido, registrarDerrotaParaOChefe } from './catalogo.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
 import { criarArena, ILHA_FINAL, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS } from './mapaDaArena.js';
@@ -66,7 +69,7 @@ import {
 import {
   tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DA_ILHA_NOVA, registrarAcaoDoTutorial, esconderPopupDeAcao,
 } from './tutoriais.js';
-import { definirTerreno, obterAlturaDoChao, estaNoAr, prenderNaPosicao, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+import { definirTerreno, obterSolidos, obterAlturaDoChao, estaNoAr, prenderNaPosicao, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { ALTURA_DO_JOGADOR_PRESO } from './bolhas.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
@@ -192,6 +195,10 @@ const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando es
 // Pérolas (versão 1.0.35)
 const DISTANCIA_DA_OSTRA = 2.8; // metros na frente do jogador
 const DISTANCIA_PARA_ABRIR_AS_MELHORIAS = 2.4; // metros da ostra de casa
+const DISTANCIA_DA_GAIOLA = 3.2; // metros na frente do macaquinho (versão 1.0.41)
+const MAXIMO_DA_GAIOLA_ATE_O_MEIO = 7.5; // metros
+const MAXIMO_DA_GAIOLA_NO_NAVIO = 3.4; // o convés pode ter quebrado em volta
+const ALCANCE_DO_TOQUE_NA_GAIOLA = 2.6; // metros até a borda dela
 const DISTANCIA_PARA_ABRIR_O_CATALOGO = 2; // metros do livro de casa
 const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
 const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois da fruta escolhida
@@ -360,6 +367,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   });
   // Catálogo de bichos e chefes, no livro de casa (versão 1.0.40)
   const telaDoCatalogo = criarTelaDoCatalogo({ renderizador, aoTocar: () => tocarEstrelaAparecendo(1) });
+  // Moradores de casa e a gaiola do prisioneiro (versão 1.0.41, etapa R8)
+  const telaDeConversa = criarTelaDeConversa({
+    aoFalar: (id) => {
+      mapa.moradores.conversar(id);
+      tocarEstrelaAparecendo(2);
+    },
+    aoFechar: () => mapa.moradores.conversar(null),
+  });
+  let gaiola = null; // criada com o mapa
   let comecoDaLuta = 0; // segundosDaPartida quando o chefe foi solto
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
   const capturadosNaOnda = new Set(); // mobs da onda atual que estão (ou estavam) na mão do jogador
@@ -489,6 +505,32 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tocarFrutaEscolhida();
     };
     ostraDaIlha.eventos.aoPegarPerola = () => tocarEstrelaAparecendo(3);
+    gaiola = criarGaiola(novoMapa.cena, OPCOES_DOS_MAPAS);
+    gaiola.eventos.aoCair = (x, z) => {
+      nuvensDeFumaca.emitir(x, obterAlturaDoChao(x, z) + 0.2, z, 1.6);
+      ondasDeImpacto.emitir(x, obterAlturaDoChao(x, z), z);
+      tocarBaqueDeMadeira();
+      tremerCamera(0.25);
+      const { nome, artigo } = gaiola.lerMorador();
+      mostrarAvisoGrande('SOLTE ' + artigo + ' ' + nome.toUpperCase() + '!');
+      mostrarObjetivo();
+    };
+    gaiola.eventos.aoBater = () => {
+      tocarBaqueDeMadeira();
+      tremerCamera(0.12);
+    };
+    gaiola.eventos.aoAbrir = (morador, x, z) => {
+      registrarSolto(morador.id);
+      nuvensDeFumaca.emitir(x, obterAlturaDoChao(x, z) + 0.6, z, 1.2);
+      coracoes.soltar(x, obterAlturaDoChao(x, z) + 1.4, z, 4);
+      tocarFrutaEscolhida();
+      mostrarAvisoGrande('LIVRE!');
+      mostrarObjetivo();
+    };
+    gaiola.eventos.aoIrEmbora = () => {
+      tocarEstrelaAparecendo(3);
+      mostrarObjetivo();
+    };
     for (const mob of novoMapa.mobsDoMapa.mobs) {
       mob.medirGolpesAMais = medirForcaAMais;
       mob.aoLevarGolpe = (golpes) => {
@@ -627,7 +669,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (new URLSearchParams(window.location.search).has('depurar')) {
       window.depuracaoDoMapa = {
         mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, escalada, contextoDosInimigos,
-        ostraDaIlha,
+        ostraDaIlha, gaiola,
         abertura,
         lerIlha: () => ({ numeroDaIlha, indiceDaOnda, totalDaOnda, mortosNaOnda, fase: mapa.lerFase(), etapaDaIlha }),
         chefes: mapa.chefes, chaoQuente: mapa.chaoQuente, frutas: mapa.frutas, registroDeTempo,
@@ -743,6 +785,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (indiceDaOnda < 0) return ilha + 'Prepare-se!';
     if (etapaDaIlha === 'onda') return ilha + 'Onda: ' + mortosNaOnda + '/' + totalDaOnda;
     if (etapaDaIlha === 'chefe') return ilha + 'Chefe: ' + escreverNomeDoChefe();
+    if (gaiola?.estaPendente()) {
+      const { nome, artigo } = gaiola.lerMorador();
+      const amigo = artigo.toLowerCase() + ' ' + nome.toLowerCase();
+      if (gaiola.estaFechada()) return ilha + 'Solte ' + amigo + '!';
+      return ilha + (gaiola.jaAbriu() ? artigo + ' ' + nome.toLowerCase() + ' vai morar com você!' : 'Vencida!');
+    }
     if (etapaDaIlha === 'frutas') return ilha + 'Pegue a banana!';
     // Versão 1.0.25: ao lado sobe a ilhota de bananeiras (opcional, para recuperar a vida)
     return ilha + (mapa?.lerFase() === 'ligadas' ? 'Siga a passagem!' : 'Vencida!'); // sem ilhota desde a versão 1.0.32
@@ -781,6 +829,40 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return medirDuracaoDaOstra(quantidade);
   }
 
+  // Primeira vitória contra um chefe que prendia alguém: a gaiola cai do céu, depois da ostra
+  function chamarGaiola(nomeDoChefe, espera) {
+    const prisioneiro = acharPrisioneiro(nomeDoChefe);
+    if (prisioneiro && tempoDesmaiado < 0) gaiola.chamar(prisioneiro, espera, acharLugarDaGaiola);
+  }
+  // Na frente do macaquinho, perto do meio da ilha e fora das pedras
+  function acharLugarDaGaiola() {
+    const centro = mapa.lerCentroDaIlha();
+    const posicao = jogador.modelo.position;
+    let melhor = null;
+    let menorNota = Infinity;
+    const maximo = numeroDaIlha === ILHA_DO_KRAKEN ? MAXIMO_DA_GAIOLA_NO_NAVIO : MAXIMO_DA_GAIOLA_ATE_O_MEIO;
+    for (let i = 0; i < 16; i++) {
+      const angulo = (i / 16) * Math.PI * 2;
+      let x = posicao.x + Math.sin(angulo) * DISTANCIA_DA_GAIOLA - centro.x;
+      let z = posicao.z - Math.cos(angulo) * DISTANCIA_DA_GAIOLA - centro.z;
+      const longe = Math.hypot(x, z);
+      if (longe > maximo) {
+        x *= maximo / longe;
+        z *= maximo / longe;
+      }
+      x += centro.x;
+      z += centro.z;
+      const folga = obterSolidos().reduce((menor, solido) => Math.min(menor, Math.hypot(x - solido.x, z - solido.z) - solido.raio - gaiola.raio), 1);
+      const pertoDele = Math.max(0, 1.8 - Math.hypot(x - posicao.x, z - posicao.z));
+      // Folga das pedras primeiro; depois, na frente dele do jeito que a câmera olha (o norte)
+      const nota = Math.max(0, 0.3 - folga) * 20 + pertoDele * 10 + Math.min(i, 16 - i) * 0.1;
+      if (nota >= menorNota) continue;
+      menorNota = nota;
+      melhor = { x, z };
+    }
+    return { ...melhor, y: 0 };
+  }
+
   // Vida extra: em vez de perder, levanta com a vida cheia (uma vez por partida)
   function usarVidaExtra() {
     combate.temVidaExtra = false;
@@ -797,13 +879,25 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
 
   // Em casa, perto da ostra: o botão "Melhorias"; perto do livro: "Catálogo"
-  function atualizarOstraDeCasa() {
+  function atualizarMoradores(segundos) {
+    const centro = mapa.lerCentroDaIlha();
+    mapa.moradores.atualizar(segundos, jogador.modelo.position.x - centro.x, jogador.modelo.position.z - centro.z);
+  }
+  function atualizarOstraDeCasa(segundos) {
     const centro = mapa.estaNoHub() ? mapa.lerCentroDaIlha() : null;
     const posicao = jogador.modelo.position;
-    telaDeMelhorias.mostrarBotao(Boolean(centro) && tempoDesmaiado < 0
-      && Math.hypot(posicao.x - centro.x - LUGAR_DA_OSTRA.x, posicao.z - centro.z - LUGAR_DA_OSTRA.z) < DISTANCIA_PARA_ABRIR_AS_MELHORIAS);
-    telaDoCatalogo.mostrarBotao(Boolean(centro) && tempoDesmaiado < 0
-      && Math.hypot(posicao.x - centro.x - LUGAR_DO_LIVRO.x, posicao.z - centro.z - LUGAR_DO_LIVRO.z) < DISTANCIA_PARA_ABRIR_O_CATALOGO);
+    // Um botão só: o do que está mais perto (versão 1.0.41)
+    const podeMostrar = Boolean(centro) && tempoDesmaiado < 0;
+    const medirAte = (lugar) => (podeMostrar ? Math.hypot(posicao.x - centro.x - lugar.x, posicao.z - centro.z - lugar.z) : Infinity);
+    const ateAOstra = medirAte(LUGAR_DA_OSTRA);
+    const ateOLivro = medirAte(LUGAR_DO_LIVRO);
+    const morador = podeMostrar ? mapa.moradores.acharMaisPerto(posicao.x - centro.x, posicao.z - centro.z) : null;
+    const ateOMorador = morador ? medirAte(morador.lugar) : Infinity;
+    const maisPerto = Math.min(ateAOstra, ateOLivro, ateOMorador);
+    telaDeMelhorias.mostrarBotao(ateAOstra === maisPerto && ateAOstra < DISTANCIA_PARA_ABRIR_AS_MELHORIAS);
+    telaDoCatalogo.mostrarBotao(ateOLivro === maisPerto && ateOLivro < DISTANCIA_PARA_ABRIR_O_CATALOGO);
+    telaDeConversa.mostrarBotao(ateOMorador === maisPerto ? morador : null);
+    if (centro) atualizarMoradores(segundos);
   }
 
   // ---------- Ondas das ilhas (arcade desde a versão 0.20.58; ilhas desde a 1.0.7, GDD 8.1) ----------
@@ -1031,6 +1125,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tremerCamera(0.3);
       barraDoChefe.esconder();
       const esperaDaOstra = soltarPerolas(); // só na primeira vez (versão 1.0.35)
+      chamarGaiola(chefe.ficha.nome, esperaDaOstra + 0.3);
       // Os bichos que sobraram somem numa fumaça (o da mão fica)
       for (const mob of mapa.mobsDoMapa.mobs) {
         if (mob.modelo.visible && !mob.capturado && !mapa.mobsDoMapa.estaGuardado(mob)) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
@@ -1308,7 +1403,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         chamarChefe();
       }
     }
-    if (tempoParaAsFrutas > 0) {
+    const temPrisioneiro = gaiola.estaPendente(); // a partida espera ele sair
+    if (tempoParaAsFrutas > 0 && !temPrisioneiro) {
       tempoParaAsFrutas -= segundos;
       if (tempoParaAsFrutas <= 0) {
         tempoParaAsFrutas = -1;
@@ -1320,7 +1416,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Versão 1.0.30 (bug: os nomes ficavam na tela depois de pegar a fruta): as frutas que estão
     // sumindo continuam animando até sumir de vez
     else if (mapa.frutas) mapa.frutas.atualizar(segundos, jogador.modelo.position, camera);
-    if (tempoParaAIlhaSubir > 0) {
+    if (tempoParaAIlhaSubir > 0 && !temPrisioneiro) {
       tempoParaAIlhaSubir -= segundos;
       if (tempoParaAIlhaSubir <= 0) {
         tempoParaAIlhaSubir = -1;
@@ -1618,6 +1714,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     pararComemoracao(comemoracao, jogador, combate.mobPego?.mob);
     cortarApresentacao();
     tocarDesmaio();
+    if (mapa.chefe?.estaLutando) registrarDerrotaParaOChefe(mapa.chefe.ficha.nome);
+    gaiola.esconder(); // volta na próxima vitória
     soltarEscalada(escalada, jogador);
     tempoDesmaiado = 0;
     contagemDoFim.hidden = true; // arcade: o contador do intervalo para
@@ -1977,6 +2075,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function atualizarTelaDeInicio(segundosDoQuadro) {
     moverJogador(jogador, JOYSTICK_PARADO, segundosDoQuadro, mapa.limite, mapa.obstaculos, 1, null);
     dancar(jogador, segundosDoQuadro);
+    atualizarMoradores(segundosDoQuadro);
     // Na abertura o mar acompanha a câmera (versão 1.0.34). Preso ao macaquinho, ele não chegava às
     // ilhas do norte: elas ficavam sem água em volta e pareciam levantadas
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera, estaNaAbertura(abertura) ? abertura.posicaoDaCamera : undefined);
@@ -2029,7 +2128,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       ostraDaIlha.esconder();
       telaDeMelhorias.fechar();
       telaDoCatalogo.fechar();
+      telaDeConversa.fechar();
+      gaiola.esconder();
       prepararCatalogo();
+      prepararMoradores();
       estrelinhasDoJogador.zerar();
       // Cada mão usa a arma equipada nela (GDD 9.1 e 11); arma de 2 mãos ocupa as duas
       equiparArmasNoCombate(combate, obterArmasEquipadas());
@@ -2072,6 +2174,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       ostraDaIlha?.esconder();
       telaDeMelhorias.fechar();
       telaDoCatalogo.fechar();
+      telaDeConversa.fechar();
+      gaiola?.esconder();
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
@@ -2100,6 +2204,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       atualizarMacaco(segundosDoQuadro, estaNaTelaDeInicio);
       if (estaNaTelaDeInicio) {
         atualizarTelaDeInicio(segundosDoQuadro);
+        return;
+      }
+      if (telaDeConversa.estaAberta()) {
+        atualizarMoradores(segundosDoQuadro); // o jogo espera; só eles se mexem
         return;
       }
       if (telaDoCatalogo.estaAberta()) {
@@ -2169,6 +2277,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         animarBananaVoando(segundosDesdeUltimoQuadro);
         combate.inimigos = alvosPrincipaisDaMira; // para onde vai o ataque do mob pego (mobPego.js)
         combate.objetosDestrutiveis = mapa.objetosDestrutiveis?.objetos || []; // o tapa também quebra (tapa.js)
+        if (gaiola.estaFechada()) combate.objetosDestrutiveis = [gaiola]; // a do prisioneiro na frente de tudo
         combate.soprarBolhaDoJogador = soprarBolhaDoJogador; // cavalo-marinho na mão (versão 1.0.20)
         segurarJogadorNaBolha(segundosDesdeUltimoQuadro);
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
@@ -2237,7 +2346,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const chefeNaLuta = mapa.chefe?.estaLutando && tempoDesmaiado < 0 ? mapa.chefe : null;
       const temFocoProprio = Boolean(chefeNaLuta?.ficha.lerFoco); // o Kraken: o tentáculo preso, ou só o jogador
       const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (chefeNaLuta.foiDerrotado || !chefeNaLuta.podeSerAcertado) && !chefeNaLuta.estaEscondido ? chefeNaLuta : null;
-      const alvo = chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
+      const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, false, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)
@@ -2245,8 +2354,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarParticulas(segundosDoQuadro);
       ostraDaIlha.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
+      gaiola.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       coracoes.atualizar(segundosDoQuadro, camera); // os da vida extra
-      atualizarOstraDeCasa();
+      atualizarOstraDeCasa(segundosDoQuadro);
       verificarAcoesDoTutorial();
       verificarTutoriaisDaMissao();
       contarTempoJogado(segundosDoQuadro);
@@ -2264,6 +2374,18 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (encontro.fase || tempoDesmaiado >= 0 || estaEscalando(escalada)) return; // agarrado: as mãos estão ocupadas
       if (estaComemorando(comemoracao) || estaApresentando(apresentacao)) return; // numa cena curta: espera
+      // Gaiola ao alcance: vira para ela; com um bicho na mão, o toque bate nela sem gastar o bicho
+      if (gaiola.estaFechada()) {
+        const posicao = jogador.modelo.position;
+        if (Math.hypot(gaiola.x - posicao.x, gaiola.z - posicao.z) - gaiola.raio < ALCANCE_DO_TOQUE_NA_GAIOLA) {
+          jogador.anguloDoCorpo = Math.atan2(gaiola.x - posicao.x, gaiola.z - posicao.z);
+          jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+          if (combate.mobPego) {
+            gaiola.receberGolpe();
+            return;
+          }
+        }
+      }
       if (combate.mobPego) {
         tentarAtacar(combate, jogador);
         registrarAcaoDoTutorial('usarBicho');

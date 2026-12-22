@@ -44,6 +44,8 @@ function criarPersonagemNovo(nome) {
     // Mobs (e o totem) já apresentados (versão 1.0.29): a cena de cada um passa uma vez só
     apresentacoesVistas: [],
     // Catálogo (versão 1.0.40, catalogo.js); saves antigos ganham o deles na primeira leitura
+    // Moradores do hub (versão 1.0.41, moradores.js)
+    moradores: { soltos: [], conhecidos: [] },
     catalogo: { conhecidos: [], capturas: {}, chefes: {} },
   };
 }
