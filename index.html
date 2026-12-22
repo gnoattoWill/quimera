@@ -35,10 +35,7 @@
     }
   </style>
 
-  <!-- Mapa de importação: faz "three" apontar para a cópia local da biblioteca (funciona offline e no GitHub Pages) -->
-  <script type="importmap">
-    { "imports": { "three": "./lib/three.module.min.js" } }
-  </script>
+  <!-- O mapa de importação ("three" e a versão de cada arquivo) é posto pelo carregador no fim da página -->
 </head>
 <body>
   <!-- Aviso enquanto os arquivos chegam (o carregador no fim da página conta o progresso) -->
@@ -294,52 +291,42 @@
     <button type="button" id="botaoRecarregar">Recarregar</button>
   </div>
 
-  <!-- Carregador: antes de abrir o jogo, pergunta ao servidor se cada arquivo mudou
-       (o navegador do celular guarda cópias, e misturar arquivos velhos com novos trava o jogo).
-       Os arquivos são achados seguindo os "import" a partir de principal.js. Sem internet,
-       abre com o que estiver guardado. Se algo der errado, mostra o erro e o botão Recarregar. -->
+  <!-- Carregador (refeito na versão 1.0.52: "o jogo não carregou"). O celular e o servidor guardam
+       cópias por uns 10 minutos, e misturar arquivos velhos com novos trava o jogo. Por isso:
+       1. pergunta ao servidor a versão do jogo e se ESTA PÁGINA mudou (mudou: recarrega sozinha);
+       2. baixa cada arquivo com a versão no endereço (jogador.js?v=1.0.52): uma versão nunca usa
+          a cópia da outra. Os arquivos são achados seguindo os "import" a partir de principal.js;
+       3. um mapa de importação diz ao navegador para usar esses endereços.
+       Sem internet, abre a última versão que funcionou. Se der errado, mostra o erro e o Recarregar. -->
   <script>
     (function () {
       var ARQUIVO_PRINCIPAL = './js/principal.js';
-      var ARQUIVOS_FIXOS = ['./lib/three.module.min.js', './css/estilo.css'];
-      // Tempo máximo para conferir cada arquivo: passou disso, usa a cópia guardada (internet fraca)
-      var SEGUNDOS_PARA_CONFERIR_UM_ARQUIVO = 8;
+      var ARQUIVO_DO_ESTILO = './css/estilo.css';
+      var ARQUIVO_DO_THREE = './lib/three.module.min.js';
+      var CHAVE_DA_ULTIMA_VERSAO = 'yoink.ultimaVersaoQueAbriu';
+      var CHAVE_JA_RECARREGOU = 'yoink.paginaJaRecarregou';
+      var TENTATIVAS = 3; // por arquivo
+      var SEGUNDOS_POR_TENTATIVA = 12;
       // Passou disso carregando: o aviso pede para conferir a internet
       var SEGUNDOS_ATE_AVISAR_DEMORA = 20;
-      var arquivosVistos = {};
-      var arquivosConferidos = 0;
+      var enderecosComVersao = {}; // endereço de cada arquivo -> o mesmo com ?v=
+      var arquivosProntos = 0;
+      var versao = '';
       var jogoAbriu = false;
       var avisoDeCarregando = document.getElementById('avisoDeCarregando');
       var detalheDoCarregando = document.getElementById('detalheDoCarregando');
       var estaDemorando = false;
 
+      function completar(endereco) { return new URL(endereco, location.href).href; }
+      // O armazenamento pode estar proibido (aba anônima): o jogo abre do mesmo jeito
+      function lerGuardado(armazem, chave) { try { return window[armazem].getItem(chave); } catch (erro) { return null; } }
+      function guardar(armazem, chave, valor) { try { window[armazem].setItem(chave, valor); return true; } catch (erro) { return false; } }
+
       function mostrarProgresso() {
-        detalheDoCarregando.textContent = arquivosConferidos + ' arquivos'
+        detalheDoCarregando.textContent = arquivosProntos + ' arquivos'
           + (estaDemorando ? ' · está demorando: confira a internet' : '');
       }
       setTimeout(function () { estaDemorando = true; mostrarProgresso(); }, SEGUNDOS_ATE_AVISAR_DEMORA * 1000);
-
-      // Põe o estilo do jogo e espera ele chegar (ver o comentário no <head>)
-      function carregarEstilo() {
-        return new Promise(function (pronto, falhou) {
-          var estilo = document.createElement('link');
-          estilo.rel = 'stylesheet';
-          estilo.href = './css/estilo.css';
-          estilo.onload = function () { document.documentElement.classList.add('estiloCarregado'); pronto(); };
-          estilo.onerror = function () { falhou(new Error('não baixou o arquivo de estilo (css/estilo.css)')); };
-          document.head.appendChild(estilo);
-        });
-      }
-
-      // fetch que desiste depois de alguns segundos (um download empacado não trava o jogo)
-      function baixarComLimite(endereco) {
-        var controle = window.AbortController ? new AbortController() : null;
-        var limite = setTimeout(function () { if (controle) controle.abort(); }, SEGUNDOS_PARA_CONFERIR_UM_ARQUIVO * 1000);
-        return fetch(endereco, { cache: 'no-cache', signal: controle ? controle.signal : undefined }).then(function (resposta) {
-          clearTimeout(limite);
-          return resposta;
-        });
-      }
 
       function mostrarErro(mensagem) {
         if (jogoAbriu) return;
@@ -349,38 +336,103 @@
       }
       window.addEventListener('error', function (evento) { mostrarErro(evento.message || evento.error); });
       window.addEventListener('unhandledrejection', function (evento) { mostrarErro(evento.reason && evento.reason.message || evento.reason); });
-      document.getElementById('botaoRecarregar').addEventListener('click', function () {
-        atualizarArquivos(ARQUIVO_PRINCIPAL).then(function () { location.reload(); });
-      });
+      document.getElementById('botaoRecarregar').addEventListener('click', function () { location.reload(); });
 
-      // Confere um arquivo com o servidor (no-cache: só baixa de novo se ele mudou) e
-      // continua pelos arquivos que ele importa
-      function atualizarArquivos(endereco) {
-        if (arquivosVistos[endereco]) return Promise.resolve();
-        arquivosVistos[endereco] = true;
-        return baixarComLimite(endereco).then(function (resposta) {
-          arquivosConferidos++;
-          mostrarProgresso();
-          if (!resposta.ok || !/\.js$/.test(endereco)) return;
-          return resposta.text().then(function (codigo) {
-            var importados = [];
-            var padrao = /(?:from|import)\s*'(\.\/[^']+\.js)'/g;
-            var achado;
-            while ((achado = padrao.exec(codigo))) importados.push(new URL(achado[1], new URL(endereco, location.href)).href);
-            return Promise.all(importados.map(atualizarArquivos));
-          });
-        }).catch(function () { /* sem internet: usa o que estiver guardado */ });
+      // Baixa um texto. Um download empacado é cancelado (não trava o jogo)
+      function baixarTexto(endereco, cache) {
+        var controle = window.AbortController ? new AbortController() : null;
+        var limite = setTimeout(function () { if (controle) controle.abort(); }, SEGUNDOS_POR_TENTATIVA * 1000);
+        return fetch(endereco, { cache: cache, signal: controle ? controle.signal : undefined }).then(function (resposta) {
+          if (!resposta.ok) throw new Error('erro ' + resposta.status);
+          return resposta.text().then(function (texto) { return { texto: texto, data: resposta.headers.get('last-modified') }; });
+        }).finally(function () { clearTimeout(limite); });
       }
 
-      Promise.all([atualizarArquivos(new URL(ARQUIVO_PRINCIPAL, location.href).href)].concat(ARQUIVOS_FIXOS.map(function (arquivo) {
-        return atualizarArquivos(new URL(arquivo, location.href).href);
-      }))).then(function () {
-        return carregarEstilo();
-      }).then(function () {
-        return import(ARQUIVO_PRINCIPAL);
-      }).then(function () {
-        jogoAbriu = true;
-        avisoDeCarregando.hidden = true;
+      // A página que está aberta é mais velha que a do servidor? Recarrega (uma vez só). Devolve se vai recarregar
+      function conferirPagina() {
+        return baixarTexto(location.href.split('#')[0], 'no-cache').then(function (pagina) {
+          var estaVelha = pagina.data && new Date(pagina.data) - new Date(document.lastModified) > 1500;
+          if (!estaVelha || lerGuardado('sessionStorage', CHAVE_JA_RECARREGOU) === pagina.data) return false;
+          if (!guardar('sessionStorage', CHAVE_JA_RECARREGOU, pagina.data)) return false;
+          location.reload();
+          return true;
+        }).catch(function () { return false; });
+      }
+
+      // O endereço com a hora nunca vem de uma cópia, nem do celular nem do servidor
+      function lerVersaoDoServidor() {
+        return baixarTexto(completar(ARQUIVO_PRINCIPAL) + '?hora=' + Date.now(), 'no-store').then(function (arquivo) {
+          var achado = /VERSAO_DO_JOGO = '[^\d']*([\d.]+)'/.exec(arquivo.texto);
+          if (!achado) throw new Error('versão não encontrada');
+          return achado[1];
+        }).catch(function (erro) {
+          var ultima = lerGuardado('localStorage', CHAVE_DA_ULTIMA_VERSAO);
+          if (ultima) return ultima; // sem internet
+          throw new Error('Sem internet. Confira a conexão e tente de novo. (' + erro.message + ')');
+        });
+      }
+
+      // Baixa um arquivo da versão certa e, depois, os que ele importa
+      function baixarArquivo(endereco) {
+        if (enderecosComVersao[endereco]) return Promise.resolve();
+        enderecosComVersao[endereco] = endereco + '?v=' + versao;
+        return tentarBaixar(endereco, 1).then(function (arquivo) {
+          arquivosProntos++;
+          mostrarProgresso();
+          if (!/\/js\/[^/]+\.js$/.test(endereco)) return;
+          var importados = [];
+          var padrao = /(?:from|import)\s*'(\.\.?\/[^']+\.js)'/g;
+          var achado;
+          while ((achado = padrao.exec(arquivo.texto))) importados.push(new URL(achado[1], endereco).href);
+          return Promise.all(importados.map(baixarArquivo));
+        });
+      }
+      function tentarBaixar(endereco, tentativa) {
+        return baixarTexto(enderecosComVersao[endereco], tentativa === 1 ? 'force-cache' : 'reload').catch(function (erro) {
+          if (tentativa < TENTATIVAS) return tentarBaixar(endereco, tentativa + 1);
+          throw new Error('Não deu para baixar ' + endereco.split('/').pop() + '. Confira a internet. (' + erro.message + ')');
+        });
+      }
+
+      function porMapaDeImportacao() {
+        var mapa = document.createElement('script');
+        mapa.type = 'importmap';
+        var imports = { three: enderecosComVersao[completar(ARQUIVO_DO_THREE)] };
+        for (var endereco in enderecosComVersao) imports[endereco] = enderecosComVersao[endereco];
+        mapa.textContent = JSON.stringify({ imports: imports });
+        document.head.appendChild(mapa);
+      }
+
+      // Põe o estilo do jogo e espera ele chegar (ver o comentário no <head>)
+      function carregarEstilo() {
+        return new Promise(function (pronto, falhou) {
+          var estilo = document.createElement('link');
+          estilo.rel = 'stylesheet';
+          estilo.href = enderecosComVersao[completar(ARQUIVO_DO_ESTILO)];
+          estilo.onload = function () { document.documentElement.classList.add('estiloCarregado'); pronto(); };
+          estilo.onerror = function () { falhou(new Error('não baixou o arquivo de estilo (css/estilo.css)')); };
+          document.head.appendChild(estilo);
+        });
+      }
+
+      function abrirJogo() {
+        return lerVersaoDoServidor().then(function (versaoDoServidor) {
+          versao = versaoDoServidor;
+          return Promise.all([ARQUIVO_PRINCIPAL, ARQUIVO_DO_THREE, ARQUIVO_DO_ESTILO].map(function (arquivo) { return baixarArquivo(completar(arquivo)); }));
+        }).then(function () {
+          porMapaDeImportacao();
+          return carregarEstilo();
+        }).then(function () {
+          return import(ARQUIVO_PRINCIPAL);
+        }).then(function () {
+          jogoAbriu = true;
+          avisoDeCarregando.hidden = true;
+          guardar('localStorage', CHAVE_DA_ULTIMA_VERSAO, versao);
+        });
+      }
+
+      conferirPagina().then(function (vaiRecarregar) {
+        if (!vaiRecarregar) return abrirJogo();
       }).catch(function (erro) {
         mostrarErro(erro && erro.message || erro);
       });

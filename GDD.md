@@ -542,6 +542,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.52 Carregador que não mistura versões (versão 1.0.52, aviso do dono: "o jogo não carregou")
+- **Causa:** o celular guarda cópias por uns 10 minutos. O carregador conferia os arquivos do jogo, mas não a própria página: a página da 1.0.50 com os arquivos da 1.0.51 travava.
+- **Agora:** a página se recarrega sozinha se estiver velha; cada arquivo é baixado com a versão no endereço (`?v=1.0.52`), então uma versão nunca usa a cópia da outra; cada arquivo tem 3 tentativas; sem internet, abre a última versão que funcionou, enquanto a cópia existir.
+- **Regra:** a versão em `js/principal.js` precisa mudar em todo pull request (já era regra), porque é ela que separa as cópias.
+- Código: o carregador no fim do `index.html`.
+
 ### 9.0.51 Pérola como moeda única e fim do Vovô Macaco (versão 1.0.51, pedidos do dono)
 - Pedido: "Remover avô do jogo / Faça pérola única moeda, dá pra ganhar uma toda vez que termina uma onda". Faz parte de um plano em 3 partes; faltam o hub de deslizar (no estilo do acampamento do **The Greedy Cave**) com a casa por dentro, e as roupinhas.
 - **Vovô Macaco saiu** (modelo, falas e a animação depois da derrota).
