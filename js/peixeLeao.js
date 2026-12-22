@@ -21,14 +21,10 @@ import {
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
-import { RAIO_DA_ILHA } from './ilhas.js';
+import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
-const PRIMEIRA_ILHA_DELE = 2;
-const VIDA_NA_PRIMEIRA_ILHA = 34; // golpes (o bicho batendo tira 2; jogado, 4)
-const VIDA_A_MAIS_POR_ILHA = 4;
-const VELOCIDADE_A_MAIS_POR_ILHA = 0.08;
 const ACELERACAO_NA_FASE_2 = 1.2;
 const RAIO_DO_CORPO = 0.95;
 // Rondando
@@ -414,19 +410,11 @@ function criarExtrasDoPeixeLeao(cena, opcoes) {
   const criarEspinhoCaindo = () => criarPecaPorAneis([
     { y: 0, pontos: [[0, 0]], luz: 1.4 }, { y: 0.5, pontos: anelRedondo(5, 0.13, 0.13), luz: 1.1 }, { y: 0.95, pontos: anelRedondo(5, 0.17, 0.17), luz: 0.9 }, { y: 1.15, pontos: anelRedondo(5, 0.06, 0.06), luz: 0.7 },
   ]);
-  const gotas = [];
-  for (let i = 0; i < ESPINHOS_DA_CHUVA; i++) {
-    const sombra = new THREE.Mesh(circulo, criarMaterialDeMancha(COR_DA_BORDA_DO_VENENO, 0.5));
-    sombra.renderOrder = 1;
-    sombra.visible = false;
-    cena.add(sombra);
-    const espinho = new THREE.Group();
-    adicionarPecaComContorno(espinho, 'peixeLeao-espinhoCaindo', criarEspinhoCaindo, obterMaterial(0xb04cff, opcoes, { brilho: 0x5a1a96 }), opcoes, CONTORNO_DO_CORPO);
-    espinho.visible = false;
-    cena.add(espinho);
-    gotas.push({ sombra, espinho, ativa: false, tempo: 0, x: 0, z: 0, bateu: false });
-  }
-  return { manchas, gotas, proximaMancha: 0 };
+  const chuva = criarChuva(cena, opcoes, {
+    quantidade: ESPINHOS_DA_CHUVA, nomeDaPeca: 'peixeLeao-espinhoCaindo', criarPeca: criarEspinhoCaindo, corDaPeca: 0xb04cff, brilho: 0x5a1a96,
+    corDaSombra: COR_DA_BORDA_DO_VENENO, raio: RAIO_DA_GOTA, tempoCaindo: TEMPO_CAINDO, tempoFincada: TEMPO_FINCADO,
+  });
+  return { manchas, chuva, proximaMancha: 0 };
 }
 
 function esconderExtrasDoPeixeLeao(chefe) {
@@ -435,12 +423,7 @@ function esconderExtrasDoPeixeLeao(chefe) {
     mancha.grupo.visible = false;
     mancha.bolota.visible = false;
   }
-  for (const gota of chefe.extras.gotas) esconderGota(gota);
-}
-function esconderGota(gota) {
-  gota.ativa = false;
-  gota.sombra.visible = false;
-  gota.espinho.visible = false;
+  chefe.extras.chuva.esconder();
 }
 
 function atualizarExtrasDoPeixeLeao(chefe, segundos) {
@@ -476,47 +459,7 @@ function atualizarExtrasDoPeixeLeao(chefe, segundos) {
     mancha.grupo.scale.setScalar(RAIO_DO_VENENO * Math.min(1, fim) * (1 + 0.04 * Math.sin(noChao * 6)));
     if (fim > 1 && !contexto.jogadorEstaNoAr() && Math.hypot(jogador.x - mancha.x, jogador.z - mancha.z) < RAIO_DO_VENENO * 0.9) contexto.ferirDeLeve(mancha.x, mancha.z);
   }
-  for (const gota of extras.gotas) {
-    if (!gota.ativa) continue;
-    gota.tempo += segundos;
-    const fracao = gota.tempo / TEMPO_CAINDO;
-    if (gota.tempo < 0) continue; // ainda não é a vez dela
-    gota.sombra.visible = true;
-    gota.sombra.scale.setScalar(RAIO_DA_GOTA * Math.min(1, 0.3 + fracao * 0.8));
-    gota.sombra.material.opacity = 0.25 + 0.4 * Math.min(1, fracao);
-    if (fracao < 1) {
-      gota.espinho.visible = fracao > 0.6;
-      gota.espinho.position.y = (1 - fracao) * 24;
-      continue;
-    }
-    gota.espinho.visible = true;
-    gota.espinho.position.y = -0.12; // fincado
-    if (!gota.bateu) {
-      gota.bateu = true;
-      contexto.efeitos.poeira(gota.x, 0.1, gota.z, 0.5);
-      if (Math.hypot(jogador.x - gota.x, jogador.z - gota.z) < RAIO_DA_GOTA) contexto.ferirDeLeve(gota.x, gota.z);
-    }
-    if (gota.tempo > TEMPO_CAINDO + TEMPO_FINCADO) esconderGota(gota);
-  }
-}
-
-// Um ponto a até "distancia" metros do jogador, sem sair da ilha
-const pontoSorteado = { x: 0, z: 0 };
-function sortearPontoPertoDoJogador(chefe, distancia) {
-  const { posicaoDoJogador, centroDaIlha } = chefe.contexto;
-  const angulo = Math.random() * Math.PI * 2;
-  const longe = Math.sqrt(Math.random()) * distancia;
-  pontoSorteado.x = posicaoDoJogador.x + Math.sin(angulo) * longe;
-  pontoSorteado.z = posicaoDoJogador.z + Math.cos(angulo) * longe;
-  const deX = pontoSorteado.x - centroDaIlha.x;
-  const deZ = pontoSorteado.z - centroDaIlha.z;
-  const doCentro = Math.hypot(deX, deZ);
-  const maximo = RAIO_DA_ILHA - 0.6;
-  if (doCentro > maximo) {
-    pontoSorteado.x = centroDaIlha.x + (deX / doCentro) * maximo;
-    pontoSorteado.z = centroDaIlha.z + (deZ / doCentro) * maximo;
-  }
-  return pontoSorteado;
+  extras.chuva.atualizar(contexto, segundos);
 }
 
 function cuspirVeneno(chefe, x, z) {
@@ -732,11 +675,8 @@ const ESTADO_CHUVA = {
     chefe.poseAlvo.empinado = 0.4;
     chefe.poseAlvo.riso = 1;
     while (dados.soltas < ESPINHOS_DA_CHUVA && chefe.tempoNoEstado >= dados.soltas * TEMPO_ENTRE_GOTAS) {
-      const gota = extras.gotas[dados.soltas];
       const { x, z } = sortearPontoPertoDoJogador(chefe, dados.soltas % 2 ? ESPALHAR_DA_CHUVA : 0.2);
-      Object.assign(gota, { ativa: true, tempo: 0, x, z, bateu: false });
-      gota.sombra.position.set(x, 0.08, z);
-      gota.espinho.position.set(x, 24, z);
+      extras.chuva.soltar(dados.soltas, x, z);
       if (dados.soltas % 3 === 0) contexto.efeitos.espinhos();
       dados.soltas += 1;
     }
@@ -784,7 +724,6 @@ const ESTADO_ATINGIDO = {
 };
 
 // ---------- Ficha para a base (chefes.js) ----------
-const ilhasDepoisDaPrimeira = (numeroDaIlha) => Math.max(0, numeroDaIlha - PRIMEIRA_ILHA_DELE);
 export const FICHA_DO_PEIXE_LEAO = {
   nome: 'PEIXE-LEÃO',
   ehMasculino: true, // "ELE FICOU FURIOSO!", "DERROTADO!"
@@ -796,8 +735,6 @@ export const FICHA_DO_PEIXE_LEAO = {
   raio: RAIO_DO_CORPO,
   alturaDasEstrelas: 2.7,
   alturaAMaisDoAlvo: 1.0,
-  medirVida: (numeroDaIlha) => VIDA_NA_PRIMEIRA_ILHA + VIDA_A_MAIS_POR_ILHA * ilhasDepoisDaPrimeira(numeroDaIlha),
-  medirVelocidade: (numeroDaIlha) => 1 + VELOCIDADE_A_MAIS_POR_ILHA * ilhasDepoisDaPrimeira(numeroDaIlha),
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
   aoLevarBicho: (chefe) => mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDO),

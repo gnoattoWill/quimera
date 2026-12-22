@@ -50,21 +50,35 @@ export function vestirJogador(jogador, armasEquipadas = null) {
   if (jogador.mostraContornoEscondido) criarContornoDoJogadorEscondido(jogador.partesDoCorpo);
 }
 
+// Gelo (versão 1.0.37): quanto da velocidade pedida o corpo pega por segundo (menor = escorrega mais)
+const ARRANCADA_NO_GELO = 3.4;
+const FREADA_NO_GELO = 2.6;
+const VELOCIDADE_PARADO = 0.12; // metros por segundo: abaixo disso, para
+const deslize = { x: 0, z: 0 }; // a velocidade do corpo agora (só há um jogador)
+
 // Move o jogador conforme o joystick. A câmera não gira, então
 // "para cima na tela" é sempre "para frente no mundo" (z negativo).
 // multiplicadorDeVelocidade: menor que 1 deixa o jogador mais lento (0 golpeando)
 // alvoDaMira (opcional, mira automática da versão 0.20.26): o corpo fica sempre de frente para
 // ele; o joystick só move (de lado, de costas ou em volta do alvo).
-export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos, multiplicadorDeVelocidade = 1, alvoDaMira = null) {
+export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos, multiplicadorDeVelocidade = 1, alvoDaMira = null, estaNoGelo = false) {
   const posicao = jogador.modelo.position;
   const intensidade = Math.min(Math.hypot(joystick.direcaoX, joystick.direcaoY), 1);
   const estaAndando = intensidade > 0;
 
-  if (estaAndando) {
-    const passo = VELOCIDADE_DO_JOGADOR * multiplicadorDeVelocidade * segundosDesdeUltimoQuadro;
-    posicao.x += joystick.direcaoX * passo;
-    posicao.z += joystick.direcaoY * passo;
-  }
+  // A velocidade que o joystick pede. No gelo (versão 1.0.37) o corpo só chega nela aos poucos:
+  // demora para arrancar, para virar e para parar. Fora dele, é na hora
+  const velocidade = VELOCIDADE_DO_JOGADOR * multiplicadorDeVelocidade;
+  const pedidaX = joystick.direcaoX * velocidade;
+  const pedidaZ = joystick.direcaoY * velocidade;
+  const fracao = estaNoGelo ? 1 - Math.exp(-(estaAndando ? ARRANCADA_NO_GELO : FREADA_NO_GELO) * segundosDesdeUltimoQuadro) : 1;
+  deslize.x += (pedidaX - deslize.x) * fracao;
+  deslize.z += (pedidaZ - deslize.z) * fracao;
+  if (!estaAndando && Math.hypot(deslize.x, deslize.z) < VELOCIDADE_PARADO) deslize.x = deslize.z = 0;
+  const antesX = posicao.x;
+  const antesZ = posicao.z;
+  posicao.x += deslize.x * segundosDesdeUltimoQuadro;
+  posicao.z += deslize.z * segundosDesdeUltimoQuadro;
 
   const estaMirando = alvoDaMira && Math.hypot(alvoDaMira.x - posicao.x, alvoDaMira.z - posicao.z) > 0.01;
   if (estaMirando) {
@@ -88,6 +102,11 @@ export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limit
   }
 
   manterDentroDoMapa(posicao, limiteDoMapa, obstaculos);
+  // Bateu numa parede: o escorregão perde a força naquela direção
+  if (estaNoGelo && segundosDesdeUltimoQuadro > 0) {
+    deslize.x = (posicao.x - antesX) / segundosDesdeUltimoQuadro;
+    deslize.z = (posicao.z - antesZ) / segundosDesdeUltimoQuadro;
+  }
 
   animarPersonagem(
     // Mais devagar, a animação também anda (em vez de correr)

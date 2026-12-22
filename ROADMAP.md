@@ -140,7 +140,8 @@
   - [x] **Versão 1.0.34:** tapa sem dano (só deixa tonto e captura), mobs e chefes mais difíceis, pôr do sol cor-de-rosa quando a ilha 5 aparece e mar corrigido na abertura (pedido do dono; GDD 9.0.32).
 - [x] R4. Recife de coral com o Peixe-leão.
   - [x] **Versão 1.0.36:** a ilha 2 virou o recife (corais que quebram com 1 golpe) com o Peixe-leão; chuva de tiros do mar em todos os chefes, no polvo e na água-viva (GDD 9.0.34).
-- [ ] R5. Gelo com a Foca-leopardo, e sorteio das ilhas.
+- [x] R5. Gelo com a Foca-leopardo, e sorteio das ilhas.
+  - [x] **Versão 1.0.37:** ilha de gelo (lago que escorrega) com a Foca-leopardo; as 4 ilhas em ordem sorteada; jogo um pouco mais fácil; 5 melhorias novas para as pérolas. Detalhes no ROGUELITE.md 4.6 e GDD 9.0.35.
 - [ ] R6. Cemitério de navios com o Kraken.
 - [x] R7. Pérolas e melhorias permanentes.
   - [x] **Versão 1.0.35:** adiantada a pedido do dono: pontos e recorde fora; ostra com pérolas na primeira vitória de cada ilha e chefe; melhorias na ostra de casa (GDD 9.0.33).

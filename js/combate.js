@@ -99,7 +99,7 @@ const DURACAO_DO_EMPURRAO = 0.25;
 const DISTANCIA_DO_LANCAMENTO_PELO_CHEFE = 5.5;
 const DURACAO_DO_LANCAMENTO_PELO_CHEFE = 0.55;
 const VELOCIDADE_PARA_CIMA_NO_LANCAMENTO = 6.7; // m/s: sobe ~0,9 m
-const TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO = 1.0; // (sem piscar desde a versão 0.20.48)
+const TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO = 1.3; // (1,0 até a versão 1.0.36) // (sem piscar desde a versão 0.20.48)
 // Jogado longe pelo chefe (versão 0.20.48, decisão do dono): dá uma cambalhota para trás no ar,
 // de frente para quem bateu
 const DURACAO_DA_CAMBALHOTA_PARA_TRAS = 0.65; // segundos (o voo dura ~0,7 s)
@@ -287,7 +287,7 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   // Versão 1.0.22 (pedido do dono): barra de vida de 5 golpes. Zerou, perde (a tela vê "perdeu":
   // o voo para o mar e "VOCÊ PERDEU", como antes). Imobilizado (bicho explodiu) só apanha normal.
   if (levarUmGolpe(combate, golpes)) combate.perdeu = true;
-  combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
+  combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO + (combate.protecaoAMais || 0); // melhoria Casca grossa
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;
   const distancia = Math.hypot(distanciaX, distanciaZ) || 1;

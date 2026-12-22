@@ -50,9 +50,33 @@ export const BIOMA_RECIFE = {
   },
 };
 
+// Gelo (versão 1.0.37, etapa R5; ROGUELITE.md 4.6): neve clara em volta de um lago congelado, blocos
+// e colunas de gelo, mar azul-escuro e céu frio, com neve caindo (neve.js).
+export const BIOMA_DE_GELO = {
+  id: 'gelo',
+  nome: 'Ilha de gelo',
+  ceuAlto: 0x7fb0dc,
+  corDaNeblina: 0xdfeefa,
+  corDaLuzAmbiente: 0xe6f0ff,
+  corDoSol: 0xf4f6ff,
+  corDasNuvens: 0xdbe6f4,
+  coresDoMar: { espuma: 0xffffff, raso: 0xa8dcec, meio: 0x4a94c0, fundo: 0x2a6296, luz: 0xe6f8ff },
+  paleta: {
+    areia: 0xe4eef8, // a beira: neve batida
+    grama: 0xf0f6ff, // neve, em manchas
+    gramaClara: 0xd8e6f6,
+    lago: 0x8fd0ee, // o gelo que escorrega, em manchas
+    lagoClaro: 0xb2e4f8,
+    riscoDoLago: 0xe8faff,
+    rocha: 0x86c8ea, // blocos de gelo
+    basalto: 0x6cb4e0, // colunas de gelo
+    neve: 0xf8fcff, // em cima dos blocos
+  },
+};
+
 // Ilhas vulcânicas (versão 1.0.21, pedido do dono: "depois da terceira ilha faça uma ilha
-// vulcânica, mude gradualmente a skybox também"). Da ilha 3 em diante (4 até a 1.0.32). O céu muda aos
-// poucos na passagem para a primeira delas (mapaDaArena.js) e fica assim:
+// vulcânica, mude gradualmente a skybox também"). Desde a 1.0.37 é uma das 4 sorteadas. O céu muda aos
+// poucos na passagem para ela (mapaDaArena.js) e fica assim:
 // - ceuAlto / corDaNeblina: o degradê do céu (vermelho-escuro em cima, laranja de fumaça no
 //   horizonte; a neblina é a cor do horizonte);
 // - corDasNuvens: as nuvens viram nuvens de cinza;

@@ -11,7 +11,7 @@
 
 ## 2. A partida
 1. Sai do hub (a ilha da cabana).
-2. Passa por **4 ilhas sorteadas** (sem repetir tema quando houver 4 ou mais prontos).
+2. Passa por **4 ilhas sorteadas**, sem repetir tema (feito na R5, versão 1.0.37). Até o jogador vencer a ilha 1 pela primeira vez, ela é sempre a **Tropical**, que ensina o básico.
 3. Enfrenta o **Kraken** no **Cemitério de navios**, sempre a última luta.
 4. Encontra a macaquinha na ilha final.
 5. Ganhando ou perdendo, volta ao hub.
@@ -52,10 +52,12 @@ O jogo guarda o tempo de cada trecho para ajustar com números reais.
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos:
-- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), concha (Tamarutaca, laranja-claro), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela).
-- **Justo:** sempre com aviso antes; cada tiro tira **1** da barra (o golpe do chefe tira 3) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
+- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), concha (Tamarutaca, laranja-claro), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis).
+- **Justo:** sempre com aviso antes; cada tiro tira **1** da barra (o golpe do chefe tira 2; 3 até a 1.0.36) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**.
+
+**Vida e força (versão 1.0.37):** iguais para todos os chefes, pela **posição** da ilha na partida: vida **26, 29, 32 e 35** nas ilhas 1 a 4; velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
 
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
@@ -67,7 +69,7 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 | **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta | se bater em pedra ou coqueiro, fica **tonta** 2,5 s |
 | **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula | média |
 
-- **Vida:** 30 na ilha 1, +25% por ilha (versão 1.0.34; era 20). **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
+- **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
 - **Conchas** (versão 1.0.36): o soco-canhão arranca 4 conchas dos lados da onda de areia (6 na fase 2); o terremoto solta uma roda de 10 atrás do anel.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
@@ -80,11 +82,10 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 | **Rabada** | a cabeça ri longe e o rabo sai de outro buraco, balançando num anel laranja | varre uma volta inteira; é preciso **pular** | a cabeça fica para fora |
 | **Caçada** (fase 2) | 3 buracos avisam em sequência | 3 botes, na mesma ordem | depois do 3º bote |
 
-- **Vida:** 34 na ilha 3, 40 na ilha 4 (versão 1.0.34; eram 24 e 28). Cada acerto dela tira 3. Sem tontura e sem dano em dobro.
+- Cada acerto dela tira 2 (3 até a 1.0.36). Sem tontura e sem dano em dobro.
 - **Dentro do buraco** o tapa não acerta. O **bicho jogado** no buraco que avisa tira **4 e cancela o ataque**.
 - **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 8 brasas (11 na fase 2; 5 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
-- **Ordem por enquanto:** ilha 1 tropical (Tamarutaca), 2 recife (Peixe-leão), 3 e 4 vulcânicas (Moreia). O sorteio vem na R5.
 
 ### 4.3 Kraken (Cemitério de navios)
 Luta no convés de um navio quebrado, em 3 partes:
@@ -93,7 +94,6 @@ Luta no convés de um navio quebrado, em 3 partes:
 3. **Fúria:** quebra partes do navio e o espaço diminui. Arremessar um bicho na boca aberta dá o golpe final.
 
 ### 4.4 Demais chefes [A DEFINIR em detalhe]
-- **Foca-leopardo:** desliza no gelo e morde; bate nas paredes de gelo.
 - **Tamboril:** no escuro, a luz dele é isca.
 - **Crocodilo-marinho:** some na água e embosca.
 
@@ -109,8 +109,22 @@ Peixe grande, listrado, escuro e sujo, com um leque de espinhos venenosos nas co
 | **Chuva de espinhos** (fase 2) | espinhos apontados para o alto | 14 espinhos caem onde há sombra no chão; metade mira o jogador |
 | **Espiral** (fase 2) | empina com o leque aberto | gira soltando 3 braços de espinhos; anda-se junto com o vão |
 
-- **Vida:** 34. Levar um bicho jogado cancela o ataque dele.
+- Levar um bicho jogado cancela o ataque dele.
 - **O recife:** areia clara, mar mais claro e **9 corais** no lugar das pedras. Um coral quebra com **1 golpe** do jogador, com a investida ou com o **3º espinho**; 1 em cada 3, mais ou menos, solta um bicho (se houver menos de 3 na ilha).
+
+### 4.6 Foca-leopardo (Gelo) — feita na R5, versão 1.0.37
+Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes, um arpão velho no lombo e um trapo de rede no rabo.
+
+| Ataque | Aviso | Efeito |
+|---|---|---|
+| **Deslize** | deita de barriga e recua | desliza reto e **ricocheteia** nos blocos e na beira, 2 vezes; na fase 2 cada batida solta 6 cacos |
+| **Mordida** (de perto) | ergue o pescoço | bote curto para a frente |
+| **Sopro de gelo** | enche o peito | 3 rajadas de 6, 5 e 6 cacos em leque (4 na fase 2), uma pelos vãos da outra |
+| **Rabada na neve** | levanta o rabo | 2 rodas de 11 bolas de neve (3 na fase 2) que fazem curva |
+| **Estalactites** (fase 2) | urra para o alto | 9 caem onde há sombra no chão e soltam 3 cacos cada; metade mira o jogador |
+
+- Levar um bicho jogado cancela o ataque dela.
+- **A ilha:** neve em volta de um **lago congelado que escorrega** (demora para arrancar, virar e parar), 5 blocos de gelo que quebram com 3 golpes, 3 colunas de gelo, mar azul-escuro e neve caindo. Na neve da beira e em cima dos blocos não escorrega.
 
 ## 5. Habilidades da partida: frutas mágicas
 > **Decisão do dono (versão 1.0.32):** por enquanto, no lugar das 3 frutas aparece **só uma banana que enche a vida** (GDD 9.0.30). As frutas abaixo ficam guardadas para depois.
@@ -136,10 +150,10 @@ Peixe grande, listrado, escuro e sujo, com um leque de espinhos venenosos nas co
 | Moeda | Onde ganha | Para que serve | Ao perder |
 |---|---|---|---|
 | **Conchas** | bichos e ilhas | loja durante a partida | some |
-| **Pérolas** | primeira vitória de cada ilha e de cada chefe (1 cada), saem de uma ostra | melhorias permanentes na ostra de casa: força dos bichos, mais vida, vida extra (versão 1.0.35) | fica |
+| **Pérolas** | primeira vitória de cada ilha e de cada chefe (1 cada), saem de uma ostra | melhorias permanentes na ostra de casa: força dos bichos, mais vida, vida extra (versão 1.0.35), abraço que cura, pegada firme, isca cheirosa, pés ligeiros e casca grossa (versão 1.0.37) | fica |
 | **Cocos dourados** | marcos da história e conquistas | decorar o hub | fica |
 
-Preços das pérolas: GDD 9.0.33. Conchas e cocos dourados: [A DEFINIR].
+Preços das pérolas: GDD 9.0.33 e 9.0.35. Conchas e cocos dourados: [A DEFINIR].
 
 ## 7. Hub
 Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub. Quem fica preso com quem: [A DEFINIR].
@@ -168,7 +182,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - [ ] R2. Todas as frutas, conchas e loja da partida.
 - [x] R3. Vulcânica com a Moreia.
 - [x] R4. Recife de coral com o Peixe-leão. (versão 1.0.36; junto entraram os tiros dos chefes, 4.0)
-- [ ] R5. Gelo com a Foca-leopardo, e sorteio das ilhas.
+- [x] R5. Gelo com a Foca-leopardo, e sorteio das ilhas. (versão 1.0.37)
 - [ ] R6. Cemitério de navios com o Kraken.
 - [x] R7. Pérolas e melhorias permanentes. (versão 1.0.35, adiantada a pedido do dono; GDD 9.0.33)
 - [ ] R8. Prisioneiros e moradores do hub.

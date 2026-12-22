@@ -13,17 +13,16 @@
 // com uma passagem curta (ilhota.js). Ela não conta para seguir: afunda com a ilha vencida.
 // Versão 1.0.26 (pedido do dono): depois da ilha 4 vem a ILHA FINAL (tropical, sem ondas nem
 // ilhota) com a MACAQUINHA (macaquinha.js); quando ela sobe, o céu clareia num pôr do sol rosa (1.0.34).
-// Versão 1.0.21 (pedido do dono): da ilha 3 em diante (4 até a 1.0.32) as ilhas são VULCÂNICAS, com
-// chão que esquenta e os buracos da Moreia desde a versão 1.0.33. Cada um
-// dos 2 lugares de ilha tem os dois modelos (tropical e vulcânico) e "veste" um deles quando sobe.
-// Na passagem para a primeira vulcânica, o céu, a neblina, as luzes, as nuvens e o mar mudam aos
-// poucos (conforme o jogador anda nela) e um vulcão sobe no fundo; depois tudo fica assim.
+// Versão 1.0.37 (etapa R5): as 4 ilhas (tropical, recife, vulcânica e gelo) vêm em ordem SORTEADA a
+// cada partida. Cada um dos 2 lugares de ilha tem os 4 modelos e "veste" um deles quando sobe.
+// Na passagem, o céu, a neblina, as luzes, as nuvens e o mar mudam aos poucos do tipo da ilha de
+// trás para o da nova (conforme o jogador anda); na vulcânica sobe um vulcão no fundo, no gelo neva.
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import { criarBolhas } from './bolhas.js';
 import * as THREE from 'three';
-import { obterBioma, BIOMA_RECIFE, BIOMA_VULCANICO, CEU_DO_POR_DO_SOL } from './biomas.js';
+import { obterBioma, BIOMA_RECIFE, BIOMA_VULCANICO, BIOMA_DE_GELO, CEU_DO_POR_DO_SOL } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
@@ -33,9 +32,10 @@ import { restaurarCacho } from './bananeira.js';
 import { criarIlhota } from './ilhota.js';
 import { criarMacaquinha } from './macaquinha.js';
 import { criarSolSePondo } from './porDoSol.js';
+import { criarNeve } from './neve.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
 import {
-  criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem, medirCostaDaIlhota,
+  estaNoLago, criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem, medirCostaDaIlhota,
   RAIO_DA_ILHA, RAIO_DA_ILHOTA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
 } from './ilhas.js';
 
@@ -68,13 +68,14 @@ const TIPOS_DOS_MOBS_DA_ARENA = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'p
 // Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
-export const PRIMEIRA_ILHA_VULCANICA = 3; // versão 1.0.33 (etapa R3): 3 e 4 vulcânicas (era 4)
-const ILHA_DO_RECIFE = 2; // versão 1.0.36 (etapa R4): 1 tropical, 2 recife (o sorteio vem na R5)
+// Sorteio (versão 1.0.37, etapa R5): cada partida passa por estes 4 tipos, em ordem sorteada, sem repetir
+const TIPOS_DE_ILHA = ['tropical', 'recife', 'vulcanica', 'gelo'];
+export const NOMES_DAS_ILHAS = { tropical: 'TROPICAL', recife: 'RECIFE', vulcanica: 'VULCÂNICA', gelo: 'GELO' };
 export const ILHA_FINAL = 5; // versão 1.0.26 (decisão do dono: "depois da 4")
 const LUGAR_DA_MACAQUINHA = { x: 0, z: -1.2 }; // em volta do meio da ilha final, olhando para a entrada (+z)
 // ========================================
 
-const PALETAS = { tropical: obterBioma().paleta, recife: BIOMA_RECIFE.paleta, vulcanica: BIOMA_VULCANICO.paleta };
+const PALETAS = { tropical: obterBioma().paleta, recife: BIOMA_RECIFE.paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta };
 const COMPRIMENTO_DA_PASSAGEM = DISTANCIA_ENTRE_ILHAS - ENTRADA_DA_PASSAGEM * 2;
 const COMPRIMENTO_DA_PASSAGEM_DA_ILHOTA = DISTANCIA_ATE_A_ILHOTA - ENTRADA_DA_PASSAGEM - (RAIO_DA_ILHOTA - 1.2);
 
@@ -119,24 +120,26 @@ export function criarArena() {
     nuvens: new THREE.Color(ceu.corDasNuvens),
     mar: Object.fromEntries(Object.entries(ceu.coresDoMar).map(([nome, cor]) => [nome, new THREE.Color(cor)])),
   });
-  // Recife (versão 1.0.36): entra no lugar do tropical como cor de base; o vulcânico vem por cima
   coresTropicais.mar = MAR_TROPICAL;
-  const coresDoRecife = lerCoresDoCeu({ ...BIOMA_RECIFE, corDasNuvens: 0xffffff });
-  const coresDeBase = lerCoresDoCeu({ ...BIOMA_RECIFE, corDasNuvens: 0xffffff }); // reaproveitadas
-  let misturaDoRecife = 0; // 0 = tropical; 1 = recife
-  const coresVulcanicas = lerCoresDoCeu(BIOMA_VULCANICO);
-  // Pôr do sol da ilha final (versão 1.0.34)
-  const coresDoPorDoSol = lerCoresDoCeu(CEU_DO_POR_DO_SOL);
-  const coresMisturadas = lerCoresDoCeu(BIOMA_VULCANICO); // reaproveitadas: do vulcânico ao pôr do sol
+  coresTropicais.nuvens = new THREE.Color(0xffffff);
+  // Um céu por tipo de ilha, e o pôr do sol da ilha final (versão 1.0.34)
+  const ceus = {
+    tropical: coresTropicais, recife: lerCoresDoCeu({ ...BIOMA_RECIFE, corDasNuvens: 0xffffff }), vulcanica: lerCoresDoCeu(BIOMA_VULCANICO),
+    gelo: lerCoresDoCeu(BIOMA_DE_GELO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL),
+  };
+  let ceuDeTras = 'tropical'; // o céu de onde se vem...
+  let ceuDaFrente = 'tropical'; // ...o céu para onde se vai...
+  let misturaDoCeu = 1; // ...e quanto dele já chegou (0 a 1)
+  const corDasNuvensAgora = new THREE.Color(); // reaproveitada
   const solSePondo = criarSolSePondo();
   cena.add(solSePondo.grupo);
-  let misturaDoPorDoSol = 0; // 0 = sem; 1 = céu cor-de-rosa (até o recomeço)
-  let misturaVulcanica = 0; // 0 = céu tropical; 1 = céu vulcânico (não volta, só no recomeço)
+  const neve = criarNeve();
+  cena.add(neve.malha);
 
   // Pedras e coqueiros quebram com 3 golpes (versão 1.0.18) e só voltam na próxima ilha
   const objetosDestrutiveis = criarObjetosDestrutiveis(cena, bioma.paleta, OPCOES_DOS_MAPAS);
   const bolhas = criarBolhas(cena, OPCOES_DOS_MAPAS); // do cavalo-marinho (versão 1.0.20)
-  // Os 2 lugares de ilha. Cada um tem os 3 modelos (tropical, recife e vulcânico);
+  // Os 2 lugares de ilha. Cada um tem os 4 modelos (TIPOS_DE_ILHA);
   // "vestirIlha" mostra um e esconde os outros. grupo, objetos: os do modelo vestido.
   const ilhas = [0, 1].map((indice) => {
     const criarVisual = (tipo) => {
@@ -146,7 +149,7 @@ export function criarArena() {
       modelo.objetos = modelo.solidosLocais.map((solido) => objetosDestrutiveis.criarObjeto(solido));
       return modelo;
     };
-    const visuais = { tropical: criarVisual('tropical'), recife: criarVisual('recife'), vulcanica: criarVisual('vulcanica') };
+    const visuais = { tropical: criarVisual('tropical'), recife: criarVisual('recife'), vulcanica: criarVisual('vulcanica'), gelo: criarVisual('gelo') };
     const { tropical, vulcanica } = visuais;
     return { visuais, tropical, vulcanica, grupo: tropical.grupo, objetos: tropical.objetos, tipo: 'tropical', ehVulcanica: false, ehHub: false, x: 0, z: 0, altura: 0 };
   });
@@ -154,14 +157,10 @@ export function criarArena() {
   const enfeitesDoHub = criarEnfeitesDoHub(OPCOES_DOS_MAPAS);
   ilhas[0].tropical.grupo.add(enfeitesDoHub.grupo);
   const passagem = {
-    grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM),
+    grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM), // sempre de areia
     ax: 0, az: 0, bx: 0, bz: 0, altura: ALTURA_DO_FUNDO,
   };
   cena.add(passagem.grupo);
-  // A passagem entre duas vulcânicas é de cascalho escuro (troca só o material)
-  const malhaDaPassagem = passagem.grupo.children[0];
-  const materialDaPassagemTropical = malhaDaPassagem.material;
-  const materialDaPassagemVulcanica = criarModeloDaPassagem(BIOMA_VULCANICO.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM).children[0].material;
   // A ilhota e a passagem curta dela (versão 1.0.25)
   const ilhota = { ...criarIlhota(bioma.paleta, OPCOES_DOS_MAPAS), x: 0, z: 0, giro: 0, altura: ALTURA_DO_FUNDO, solidos: [] };
   cena.add(ilhota.grupo);
@@ -188,7 +187,8 @@ export function criarArena() {
 
   // Estado do arquipélago
   let indiceDaAtual = 0; // qual dos 2 modelos é a ilha onde se luta
-  let numeroDaIlhaAtual = 0; // 0 = hub; 1, 2, 3... (PRIMEIRA_ILHA_VULCANICA em diante: vulcânicas)
+  let numeroDaIlhaAtual = 0; // 0 = hub; 1 a 4; a final
+  let ordemDaPartida = TIPOS_DE_ILHA.slice(); // o tipo de cada ilha desta partida (sortearOrdem)
   let fase = 'parada'; // 'parada' | 'subindo' | 'ligadas' (esperando o jogador) | 'afundando'
   let tempoDaFase = 0;
   const avisos = { aoLigar: null, aoChegarNaNova: null }; // a tela de missão escuta
@@ -224,27 +224,31 @@ export function criarArena() {
     ilha.objetos = vestido.objetos;
   }
 
-  // O céu, a neblina, as luzes, as nuvens, o mar e o vulcão do fundo: "mistura" de 0 (tropical)
-  // a 1 (vulcânico). As cores são copiadas em cima dos mesmos objetos (nada novo a cada quadro).
-  // misturaRosa: por cima disso, de 0 a 1, o pôr do sol da ilha final
-  // recife: de 0 a 1, o quanto o céu e o mar de base já são os do recife (versão 1.0.36)
-  function misturarCeu(mistura, misturaRosa = 0, recife = misturaDoRecife) {
-    misturaDoRecife = recife;
-    for (const nome of ['alto', 'neblina', 'luzAmbiente', 'sol']) coresDeBase[nome].copy(coresTropicais[nome]).lerp(coresDoRecife[nome], recife);
-    for (const nome in coresDeBase.mar) coresDeBase.mar[nome].copy(coresTropicais.mar[nome]).lerp(coresDoRecife.mar[nome], recife);
-    misturaVulcanica = mistura;
-    misturaDoPorDoSol = misturaRosa;
-    for (const nome in coresMisturadas) {
-      if (nome !== 'mar') coresMisturadas[nome].copy(coresVulcanicas[nome]).lerp(coresDoPorDoSol[nome], misturaRosa);
+  // O céu, a neblina, as luzes, as nuvens e o mar: do céu de trás até "nome", "mistura" de 0 a 1.
+  // As cores são copiadas em cima dos mesmos objetos (nada novo a cada quadro).
+  function pintarCeu(nome, mistura) {
+    ceuDaFrente = nome;
+    misturaDoCeu = mistura;
+    const de = ceus[ceuDeTras];
+    const para = ceus[nome];
+    cena.background.copy(de.alto).lerp(para.alto, mistura);
+    cena.fog.color.copy(de.neblina).lerp(para.neblina, mistura);
+    luzAmbiente.color.copy(de.luzAmbiente).lerp(para.luzAmbiente, mistura);
+    sol.color.copy(de.sol).lerp(para.sol, mistura);
+    nuvens.misturarCor(corDasNuvensAgora.copy(de.nuvens).lerp(para.nuvens, mistura), 1);
+    agua.misturarCores(para.mar, mistura, de.mar);
+  }
+  // Quanto do céu "nome" está na tela (0 a 1): o vulcão, a neve e o sol do fundo seguem isto
+  const medirPesoDoCeu = (nome) => (ceuDaFrente === nome ? misturaDoCeu : 0) + (ceuDeTras === nome ? 1 - misturaDoCeu : 0);
+
+  // A ordem das ilhas da partida (Fisher-Yates)
+  function sortearOrdem(comecaNaTropical) {
+    const ordem = TIPOS_DE_ILHA.slice();
+    for (let i = ordem.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
     }
-    for (const nome in coresMisturadas.mar) coresMisturadas.mar[nome].copy(coresVulcanicas.mar[nome]).lerp(coresDoPorDoSol.mar[nome], misturaRosa);
-    const forca = Math.max(mistura, misturaRosa); // quanto do céu tropical já saiu
-    cena.background.copy(coresDeBase.alto).lerp(coresMisturadas.alto, forca);
-    cena.fog.color.copy(coresDeBase.neblina).lerp(coresMisturadas.neblina, forca);
-    luzAmbiente.color.copy(coresDeBase.luzAmbiente).lerp(coresMisturadas.luzAmbiente, forca);
-    sol.color.copy(coresDeBase.sol).lerp(coresMisturadas.sol, forca);
-    nuvens.misturarCor(coresMisturadas.nuvens, forca);
-    agua.misturarCores(coresMisturadas.mar, forca, coresDeBase.mar);
+    return comecaNaTropical ? ['tropical', ...ordem.filter((tipo) => tipo !== 'tropical')] : ordem;
   }
 
   // O jogador está na passagem até a próxima ilha (e não na da ilhota)?
@@ -270,19 +274,15 @@ export function criarArena() {
     const atual = ilhaAtual();
     const direcaoX = Math.sin(desvio);
     const direcaoZ = -Math.cos(desvio); // norte = -z
-    // A próxima ilha: vulcânica de PRIMEIRA_ILHA_VULCANICA em diante; a passagem é escura entre duas delas
-    // A final (versão 1.0.26) é tropical, com a macaquinha
+    // A final (versão 1.0.26) é tropical, com a macaquinha; as outras, na ordem sorteada
     const proximaEhFinal = numeroDaIlhaAtual + 1 === ILHA_FINAL;
-    const proximaEhVulcanica = !proximaEhFinal && numeroDaIlhaAtual + 1 >= PRIMEIRA_ILHA_VULCANICA;
-    const proximaEhRecife = numeroDaIlhaAtual + 1 === ILHA_DO_RECIFE; // versão 1.0.36
-    vestirIlha(ilhaOutra(), proximaEhVulcanica ? 'vulcanica' : proximaEhRecife ? 'recife' : 'tropical');
+    vestirIlha(ilhaOutra(), proximaEhFinal ? 'tropical' : ordemDaPartida[numeroDaIlhaAtual] || 'tropical');
     if (proximaEhFinal) {
       ilhaOutra().ehFinal = true;
       ilhaOutra().grupo.add(macaquinha.modelo);
       macaquinha.modelo.position.set(LUGAR_DA_MACAQUINHA.x, 0, LUGAR_DA_MACAQUINHA.z);
       macaquinha.modelo.rotation.set(0, 0, 0);
     }
-    malhaDaPassagem.material = proximaEhVulcanica && atual.ehVulcanica ? materialDaPassagemVulcanica : materialDaPassagemTropical;
     posicionarIlha(ilhaOutra(), atual.x + direcaoX * DISTANCIA_ENTRE_ILHAS, atual.z + direcaoZ * DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
     restaurarObjetosDaIlha(ilhaOutra());
     passagem.ax = atual.x + direcaoX * ENTRADA_DA_PASSAGEM;
@@ -416,7 +416,11 @@ export function criarArena() {
     avisos,
     lerFase: () => fase,
     lerCentroDaIlha: () => ilhaAtual(), // { x, z } da ilha onde se luta (o totem se espalha nela)
-    lerTipoDaIlha: () => ilhaAtual().tipo, // 'tropical' | 'recife' | 'vulcanica' (versão 1.0.36)
+    lerTipoDaIlha: () => ilhaAtual().tipo, // 'tropical' | 'recife' | 'vulcanica' | 'gelo'
+    lerTipoDaProximaIlha: () => (ilhaOutra().ehFinal ? 'final' : ilhaOutra().tipo),
+    lerOrdemDaPartida: () => ordemDaPartida, // (testes)
+    // O gelo que escorrega (versão 1.0.37): o lago da ilha de gelo
+    ehGeloNoChao: (x, z) => ilhas.some((ilha) => ilha.tipo === 'gelo' && ilha.altura > -0.5 && estaNoLago(x - ilha.x, z - ilha.z)),
     estaNaIlhaVulcanica: () => ilhaAtual().ehVulcanica, // escolhe o chefe e liga o chão quente (versão 1.0.33)
     // Buracos da Moreia na ilha onde se luta, no mundo: [{ x, z }, ...] (vazio nas tropicais)
     lerBuracosDaIlha() {
@@ -445,15 +449,19 @@ export function criarArena() {
       saida.y = NIVEL_DO_MAR;
       return saida;
     },
-    // Toda vez que o jogador entra: volta para a primeira ilha
-    reiniciar() {
+    // Toda vez que o jogador entra: volta para a primeira ilha.
+    // comecaNaTropical: a ilha 1 é a tropical, que ensina o básico; ordem: só para testes
+    reiniciar({ comecaNaTropical = false, ordem = null } = {}) {
+      ordemDaPartida = ordem || sortearOrdem(comecaNaTropical);
+      ilhasDaAbertura.arrumar(ordemDaPartida);
       mobsDoMapa.reiniciar();
       bolhas.soltarTodas();
       nuvens.reiniciar();
       indiceDaAtual = 0;
       numeroDaIlhaAtual = 0;
       for (const ilha of ilhas) vestirIlha(ilha, 'tropical');
-      misturarCeu(0, 0, 0); // o céu volta a ser tropical
+      ceuDeTras = 'tropical'; // o céu volta a ser tropical
+      pintarCeu('tropical', 1);
       // O hub (versão 1.0.23): o 1º lugar com a cabana e a placa; a ilha 1 e a passagem já estão
       // em cima, reto para o norte, esperando o jogador
       ilhas[0].ehHub = true;
@@ -515,8 +523,9 @@ export function criarArena() {
     // centroDoMar: em volta de quem o mar é desenhado (na abertura, a câmera, que está longe do jogador)
     atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera, centroDoMar = posicaoDoJogador) {
       nuvens.atualizar(segundosDoQuadro);
-      vulcao.atualizar(segundosDoQuadro, camera, misturaVulcanica * (1 - misturaDoPorDoSol)); // no pôr do sol o vulcão desce
-      solSePondo.atualizar(camera, misturaDoPorDoSol);
+      vulcao.atualizar(segundosDoQuadro, camera, medirPesoDoCeu('vulcanica')); // sai junto com o céu dele
+      solSePondo.atualizar(camera, medirPesoDoCeu('porDoSol'));
+      neve.atualizar(segundosDoQuadro, posicaoDoJogador, medirPesoDoCeu('gelo'));
       objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, centroDoMar);
       if (macaquinha.modelo.parent) macaquinha.atualizar(segundosDoQuadro);
@@ -529,7 +538,7 @@ export function criarArena() {
         mudarAlturaDaPassagem(altura);
         if (temIlhota) mudarAlturaDaIlhota(altura);
         // A ilha final aparecendo (versão 1.0.34): o céu clareia no pôr do sol enquanto ela sobe
-        if (ilhaOutra().ehFinal) misturarCeu(misturaVulcanica, suavizar(fracao));
+        if (ilhaOutra().ehFinal) pintarCeu('porDoSol', suavizar(fracao));
         if (fracao >= 1) {
           fase = 'ligadas';
           definirChao([ilhaAtual(), ilhaOutra()], true, temIlhota);
@@ -537,22 +546,18 @@ export function criarArena() {
         }
       } else if (fase === 'ligadas') {
         const nova = ilhaOutra();
-        // Indo para uma vulcânica: o céu muda aos poucos conforme anda na passagem (e não volta)
-        if (nova.ehVulcanica && misturaVulcanica < 1 && estaNaPassagemPrincipal(posicaoDoJogador)) {
+        // Na passagem, o céu muda aos poucos para o da ilha nova (voltando atrás, ele não volta)
+        if (!nova.ehFinal && estaNaPassagemPrincipal(posicaoDoJogador)) {
           const avanco = Math.min(1, medirAvancoNaPassagem(posicaoDoJogador) * 1.15);
-          if (avanco > misturaVulcanica) misturarCeu(avanco);
-        }
-        // Indo para o recife (versão 1.0.36): o mar clareia no caminho
-        if (nova.tipo === 'recife' && misturaDoRecife < 1 && estaNaPassagemPrincipal(posicaoDoJogador)) {
-          const avanco = Math.min(1, medirAvancoNaPassagem(posicaoDoJogador) * 1.15);
-          if (avanco > misturaDoRecife) misturarCeu(misturaVulcanica, 0, avanco);
+          if (ceuDaFrente !== nova.tipo || avanco > misturaDoCeu) pintarCeu(nova.tipo, avanco);
         }
         if (Math.hypot(posicaoDoJogador.x - nova.x, posicaoDoJogador.z - nova.z) < ENTROU_NA_ILHA_NOVA) {
           // Chegou: a ilha nova vira a atual; a antiga e a passagem afundam
           indiceDaAtual = 1 - indiceDaAtual;
           numeroDaIlhaAtual += 1;
-          if (ilhaAtual().ehVulcanica && misturaVulcanica < 1) misturarCeu(1); // chegou: o céu termina de mudar
-          if (ilhaAtual().tipo === 'recife' && misturaDoRecife < 1) misturarCeu(misturaVulcanica, 0, 1);
+          const ceuDaIlha = ilhaAtual().ehFinal ? 'porDoSol' : ilhaAtual().tipo;
+          pintarCeu(ceuDaIlha, 1); // chegou: o céu termina de mudar
+          ceuDeTras = ceuDaIlha;
           definirChao([ilhaAtual()], false);
           fase = 'afundando';
           tempoDaFase = 0;

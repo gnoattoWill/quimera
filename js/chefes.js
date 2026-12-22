@@ -21,6 +21,11 @@ import { criarEstrelinhas } from './estrelinhas.js';
 export const DANO_DO_GOLPE_COM_BICHO = 2;
 export const DANO_DO_BICHO_ARREMESSADO = 4;
 const MULTIPLICADOR_NA_ABERTURA = 2;
+// Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
+// ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
+// 34, 34 e 40)
+const VIDA_POR_ILHA = [26, 29, 32, 35];
+const VELOCIDADE_POR_ILHA = [1, 1, 1, 1.1];
 const TEMPO_SEM_BICHOS_PARA_SOLTAR = 4; // (era 6; desde a 1.0.34 só o bicho machuca o chefe) // segundos sem nenhum bicho solto nem na mão
 const BICHOS_SOLTOS_DE_CADA_VEZ = 3; // (era 2)
 export const DURACAO_DA_FURIA = 1.4; // segundos da cena da fase 2 (o chefe ruge e não ataca)
@@ -37,6 +42,7 @@ const DURACAO_DO_RISO = 1.2; // segundos rindo depois de acertar o jogador
 const ESTRELAS_NA_ABERTURA = 3;
 // ========================================
 
+const lerDaIlha = (lista, numeroDaIlha) => lista[Math.min(lista.length, Math.max(1, numeroDaIlha)) - 1];
 // Reaproveitados (nada é criado a cada quadro)
 const medidaAteOJogador = { distancia: 0, direcaoX: 0, direcaoZ: 1, angulo: 0 };
 const resultadoDoPasso = { bateuEmSolido: false, bateuNaBeira: false, solido: null };
@@ -46,7 +52,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   nome (o da barra), criarModelo(opcoes) => { modelo, partes }, posar(partes, pose, tempo),
 //   criarExtras?(cena, opcoes) => objeto (ondas de areia etc.), atualizarExtras?(chefe, segundos),
 //   esconderExtras?(chefe), raio, alturaDasEstrelas, alturaAMaisDoAlvo,
-//   medirVida(numeroDaIlha), medirVelocidade(numeroDaIlha), aceleracaoNaFase2,
+//   aceleracaoNaFase2,
 //   estadoInicialDaLuta, poseZerada (todos os valores da pose em 0)
 //   Opcionais (versão 1.0.33, a Moreia): viveEmBuracos (luta nos buracos da ilha, contexto.buracos),
 //   estadoDaApresentacao e estadoDaFuria (no lugar dos genéricos), medirAlturaDoGolpe(chefe) (metros
@@ -176,9 +182,9 @@ export function mudarDeEstadoDoChefe(chefe, estado) {
 // Fica na pose da apresentação até a tela chamar liberarChefe.
 export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   const ficha = chefe.ficha;
-  chefe.vidaMaxima = ficha.medirVida(numeroDaIlha);
+  chefe.vidaMaxima = lerDaIlha(VIDA_POR_ILHA, numeroDaIlha);
   chefe.vida = chefe.vidaMaxima;
-  chefe.multiplicadorDeVelocidade = ficha.medirVelocidade(numeroDaIlha);
+  chefe.multiplicadorDeVelocidade = lerDaIlha(VELOCIDADE_POR_ILHA, numeroDaIlha);
   chefe.fase = 1;
   chefe.x = x;
   chefe.z = z;
@@ -350,7 +356,7 @@ function soltarBichosSeFaltar(chefe, segundos) {
     return;
   }
   chefe.tempoSemBichos += segundos;
-  if (chefe.tempoSemBichos < TEMPO_SEM_BICHOS_PARA_SOLTAR) return;
+  if (chefe.tempoSemBichos < TEMPO_SEM_BICHOS_PARA_SOLTAR - (chefe.contexto.esperaAMenosDosBichos?.() || 0)) return;
   chefe.tempoSemBichos = 0;
   chefe.contexto.soltarBichos(BICHOS_SOLTOS_DE_CADA_VEZ);
 }

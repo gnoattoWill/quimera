@@ -2,32 +2,34 @@
 // ilhas até chegar no hub"; decisão do dono: todas em cima só na cena; GDD 3).
 // No jogo, as ilhas sobem uma de cada vez. Na abertura, a fila inteira aparece de uma vez, reto
 // para o norte: o hub (0), a ilha 1 (essas duas são as do arquipélago, mapaDaArena.js), as ilhas
-// 2 (recife), 3 e 4 (vulcânicas) e a final, com a macaquinha. Só o desenho: ninguém anda nelas.
+// 2, 3 e 4 (na ordem sorteada da partida, versão 1.0.37) e a final, com a macaquinha. Só o desenho:
+// ninguém anda nelas. Há um modelo de cada tipo; o da ilha 1 fica escondido.
 // Quando a cena acaba elas afundam e somem; o jogo segue com as 2 ilhas de sempre.
 // Os modelos são criados uma vez (a geometria é a mesma das ilhas do jogo, guardada em ilhas.js).
 import { criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
 
 const SEGUNDOS_PARA_AFUNDAR = 2.5;
 
-// config: { cena, agua, paletas: { tropical, recife, vulcanica }, opcoes, distanciaEntreIlhas, entrada,
+// config: { cena, agua, paletas: { tropical, recife, vulcanica, gelo }, opcoes, distanciaEntreIlhas, entrada,
 // comprimentoDaPassagem, alturaDoFundo, raioDoRaso, larguraDoRasoDaPassagem, alturaEmQueORasoAparece }
-// Devolve { centroDaFinal, mostrar(), afundar(), esconder(), atualizar(segundos) }.
+// Devolve { centroDaFinal, arrumar(ordem), mostrar(), afundar(), esconder(), atualizar(segundos) }.
 export function criarIlhasDaAbertura(config) {
   const { cena, agua, distanciaEntreIlhas, entrada, comprimentoDaPassagem, alturaDoFundo } = config;
   // Ilhas 2, 3, 4 e a final, no norte da ilha 1 (que fica em z = -distanciaEntreIlhas)
-  const ilhas = [
-    { numero: 2, tipo: 'recife' },
-    { numero: 3, tipo: 'vulcanica' },
-    { numero: 4, tipo: 'vulcanica' },
-    { numero: 5, tipo: 'tropical' },
-  ].map(({ numero, tipo }) => {
-    const modelo = criarModeloDaIlha(config.paletas[tipo], config.opcoes, numero % 2, tipo);
-    const z = -numero * distanciaEntreIlhas;
-    modelo.grupo.position.set(0, alturaDoFundo, z);
-    modelo.grupo.visible = false;
-    cena.add(modelo.grupo);
-    return { grupo: modelo.grupo, x: 0, z };
+  const criarModelo = (tipo, disposicao) => {
+    const { grupo } = criarModeloDaIlha(config.paletas[tipo], config.opcoes, disposicao, tipo);
+    grupo.visible = false;
+    cena.add(grupo);
+    return grupo;
+  };
+  const modelos = {};
+  Object.keys(config.paletas).forEach((tipo, i) => {
+    modelos[tipo] = criarModelo(tipo, i % 2);
   });
+  const ilhas = [2, 3, 4, 5].map((numero) => ({ grupo: null, x: 0, z: -numero * distanciaEntreIlhas }));
+  ilhas[3].grupo = criarModelo('tropical', 1);
+  ilhas[3].grupo.position.set(0, alturaDoFundo, ilhas[3].z);
+
   // Passagens da ilha 1 para a 2, da 2 para a 3, da 3 para a 4 e da 4 para a final (para -z)
   const passagens = ilhas.map((ilha) => {
     const grupo = criarModeloDaPassagem(config.paletas.tropical, config.opcoes, comprimentoDaPassagem);
@@ -60,6 +62,15 @@ export function criarIlhasDaAbertura(config) {
   return {
     centroDaFinal: ilhas[3],
     grupoDaFinal: ilhas[3].grupo,
+    // Partida nova: põe o modelo do tipo sorteado em cada lugar (ordem: os tipos das ilhas 1 a 4)
+    arrumar(ordem) {
+      for (const modelo of Object.values(modelos)) modelo.visible = false;
+      for (let i = 0; i < 3; i++) {
+        ilhas[i].grupo = modelos[ordem[i + 1]];
+        ilhas[i].grupo.position.set(0, altura, ilhas[i].z);
+      }
+      mudarAltura(altura);
+    },
     // Todas em cima, já (começo da cena)
     mostrar() {
       tempoAfundando = -1;

@@ -3,7 +3,7 @@
 // LENTOS e bem visíveis, em leques, rodas e espirais, com vãos por onde o macaquinho passa.
 // Regras (ROGUELITE.md, 4.0):
 // - cada tipo tem forma e cor próprias, contorno preto e uma mancha no chão embaixo dele;
-// - tiram pouco (1 da barra; o golpe do chefe tira 3), porque são muitos;
+// - tiram pouco (1 da barra; o golpe do chefe tira 2), porque são muitos;
 // - pedras, coqueiros e corais seguram os tiros (cada coral aguenta 3 espinhos do Peixe-leão);
 // - quem está bem no alto (pulando, em cima de uma pedra) passa por cima;
 // - acertar um bicho no chefe ESTOURA todos os tiros da tela (é a "bomba" do jogo).
@@ -23,6 +23,7 @@ const RAIO_DO_ACERTO = 0.4; // metros, do meio do tiro ao meio do jogador (menor
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, o tiro passa embaixo
 const TEMPO_CRESCENDO = 0.18; // segundos nascendo (ainda não machuca)
 const TEMPO_SUMINDO = 0.2;
+const RITMO_DOS_TIROS_DOS_CHEFES = 0.9; // versão 1.0.37 (pedido do dono: um pouquinho mais fácil): 10% mais lentos
 const VIDA_MAXIMA = 7; // segundos
 const PASSA_DA_PRAIA = 1.2; // metros além da ilha: cai no mar
 const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
@@ -66,7 +67,7 @@ const TIPOS = {
   },
   // Polvo: gota de tinta
   tinta: {
-    cor: 0x4a4cc8, brilho: 0x16185a, corDaMancha: 0x1c1c50, rola: 0,
+    ehDeMob: true, cor: 0x4a4cc8, brilho: 0x16185a, corDaMancha: 0x1c1c50, rola: 0,
     criar: () => criarDeitada([
       { y: -0.32, pontos: [[0, 0]], luz: 1.3 },
       { y: 0.0, pontos: anelRedondo(6, 0.15, 0.15), luz: 1.1 },
@@ -76,9 +77,30 @@ const TIPOS = {
   },
 };
 
+// Foca-leopardo (versão 1.0.37): caco de gelo, um cristal azul de duas pontas...
+TIPOS.caco = {
+  cor: 0x2c9cf0, brilho: 0x0a3c80, corDaMancha: 0x1a4a86, rola: 5,
+  criar: () => criarDeitada([
+    { y: -0.26, pontos: [[0, 0]], luz: 0.8 },
+    { y: -0.06, pontos: anelRedondo(4, 0.17, 0.17), luz: 1 },
+    { y: 0.1, pontos: anelRedondo(4, 0.14, 0.14), luz: 1.3 },
+    { y: 0.46, pontos: [[0, 0]], luz: 1.7 },
+  ]),
+};
+// ...e bola de neve (azulada: a neve do chão é branca)
+TIPOS.neve = {
+  cor: 0xc4dcff, brilho: 0x30486e, corDaMancha: 0x3a5a90, gira: 5,
+  criar: () => criarPecaPorAneis([
+    { y: -0.24, pontos: anelRedondo(6, 0.08, 0.08), luz: 0.8 },
+    { y: -0.1, pontos: anelRedondo(6, 0.22, 0.24), luz: 0.95 },
+    { y: 0.1, pontos: anelRedondo(6, 0.24, 0.21), luz: 1.1 },
+    { y: 0.24, pontos: anelRedondo(6, 0.09, 0.09), luz: 1.2 },
+  ]),
+};
+
 // Água-viva: faísca do choque
 TIPOS.faisca = {
-  cor: 0xfff04a, brilho: 0x8a7a00, corDaMancha: 0x2a8ac8, gira: 9,
+  ehDeMob: true, cor: 0xfff04a, brilho: 0x8a7a00, corDaMancha: 0x2a8ac8, gira: 9,
   criar: () => criarPecaPorAneis([
     { y: -0.3, pontos: [[0, 0]], luz: 1.3 },
     { y: -0.05, pontos: anelRedondo(8, 0.24, 0.24).map(([x, z], i) => (i % 2 ? [x * 0.45, z * 0.45] : [x, z])), luz: 1 },
@@ -136,8 +158,9 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.x = x;
     tiro.z = z;
     tiro.angulo = angulo;
-    tiro.velocidade = velocidade;
-    tiro.curva = curva;
+    const ritmo = grupo.tipo.ehDeMob ? 1 : RITMO_DOS_TIROS_DOS_CHEFES;
+    tiro.velocidade = velocidade * ritmo;
+    tiro.curva = curva * ritmo; // o mesmo desenho, mais devagar
     tiro.tempo = 0;
     tiro.sumindo = -1;
   }

@@ -542,6 +542,21 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.35 Ilha de gelo, ilhas sorteadas, jogo mais fácil e novas melhorias (versão 1.0.37, etapa R5 e pedidos do dono)
+- **Ilha de gelo e Foca-leopardo:** ver ROGUELITE.md 4.6. No lago, solto o joystick, o macaquinho ainda desliza até uns 2 m.
+- **Sorteio:** tropical, recife, vulcânica e gelo em ordem sorteada a cada partida, sem repetir (sorteia de novo ao voltar para casa). Enquanto o jogador não venceu nenhuma ilha, a 1 é a tropical. O céu, o mar e o fundo mudam na passagem, do tema de trás para o da frente. A abertura mostra as ilhas na ordem da partida. O aviso da ilha nova mostra o nome dela.
+- **Um pouquinho mais fácil (pedido do dono):**
+  - vida dos chefes 26, 29, 32 e 35 (era 30, 34, 34 e 40); golpe do chefe tira 2 (era 3); tiros dos chefes 10% mais lentos;
+  - mobs tiram 2 em todas as ilhas (eram 3 na 3 e na 4); ondas de 5, 7, 8 e 10 (eram 6, 8, 10 e 12);
+  - 1,3 s de proteção depois de apanhar (era 1 s). Os avisos e o ritmo dos ataques não mudaram.
+- **Novas melhorias (pedido do dono: "introduza outras melhorias a se fazer com pérolas")**, 1 pérola por nível, 2 níveis cada:
+  - **Abraço que cura:** a cada 4 capturas (3 no nível 2) volta 1 de vida; com a vida cheia, a cura fica guardada;
+  - **Pegada firme:** o bicho da mão aguenta +2 golpes;
+  - **Isca cheirosa:** na luta com o chefe, os bichos novos vêm 1 s mais cedo (sem ela, 4 s);
+  - **Pés ligeiros:** anda 6% mais rápido;
+  - **Casca grossa:** +0,4 s de proteção depois de apanhar.
+- O jogo dá **8 pérolas** (4 ilhas e 4 chefes) e ter tudo custa 18: é para escolher um jeito de jogar, e dá para trocar em casa quando quiser. A lista de melhorias rola com o dedo.
+
 ### 9.0.34 Recife de coral, Peixe-leão e chuva de tiros (versão 1.0.36, etapa R4 e pedido do dono)
 - **Chuva de tiros** (pedido do dono: "introduza elementos de bullet hell no jogo que combinem com a temática"): regras no ROGUELITE.md 4.0. Código em `js/projeteis.js`: 5 tipos (espinho, concha, brasa, tinta, faísca), até 72 de cada, desenhados de uma vez só pela placa de vídeo; `soltar`, `soltarLeque`, `soltarRoda` e `limpar`.
 - **Quem atira:** os 3 chefes e, **da ilha 2 em diante**, o **polvo** (6 gotas de tinta no fim do giro) e a **água-viva** (6 faíscas no choque). Na ilha 1, nenhum bicho atira.
