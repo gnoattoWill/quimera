@@ -52,7 +52,7 @@ O jogo guarda o tempo de cada trecho para ajustar com números reais.
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos:
-- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), concha (Tamarutaca, laranja-claro), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis).
+- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), o próprio soco, uma luva voando (Tamarutaca, vermelha), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis).
 - **Justo:** sempre com aviso antes; cada tiro tira **1** da barra (o golpe do chefe tira 2; 3 até a 1.0.36) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**.
@@ -64,13 +64,13 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 
 | Ataque | Aviso | Efeito | Abertura |
 |---|---|---|---|
-| **Um-dois** | ergue as luvas e balança | 2 socos rápidos para a frente | curta |
+| **Um-dois** | ergue as luvas e balança | 2 socos rápidos para a frente; cada um **lança um leque de luvas** | curta |
 | **Soco-canhão** | recua um braço e treme | soco forte com onda de areia em linha reta | a luva fica **presa na areia** 2 s |
 | **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta | se bater em pedra ou coqueiro, fica **tonta** 2,5 s |
 | **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula | média |
 
 - **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
-- **Conchas** (versão 1.0.36): o soco-canhão arranca 4 conchas dos lados da onda de areia (6 na fase 2); o terremoto solta uma roda de 10 atrás do anel.
+- **Socos que voam** (versão 1.0.38, pedido do dono; eram conchas): o um-dois lança 3 luvas e depois 2, pelos vãos (5 e 4 na fase 2), e agora também é usado de longe; o soco-canhão lança 4 dos lados da onda de areia (6 na fase 2); o terremoto, uma roda de 10 atrás do anel.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
 ### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33
