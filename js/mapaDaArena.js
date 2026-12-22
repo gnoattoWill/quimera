@@ -34,6 +34,7 @@ import { restaurarCacho } from './bananeira.js';
 import { criarIlhota } from './ilhota.js';
 import { criarMacaquinha } from './macaquinha.js';
 import { criarSolSePondo } from './porDoSol.js';
+import { criarMoradoresDoHub } from './moradores.js';
 import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
@@ -163,6 +164,8 @@ export function criarArena() {
   // Enfeites do hub (versão 1.0.23): presos no modelo tropical do 1º lugar, só aparecem no hub
   const enfeitesDoHub = criarEnfeitesDoHub(OPCOES_DOS_MAPAS);
   ilhas[0].tropical.grupo.add(enfeitesDoHub.grupo);
+  const moradores = criarMoradoresDoHub(OPCOES_DOS_MAPAS); // versão 1.0.41 (etapa R8)
+  enfeitesDoHub.grupo.add(moradores.grupo);
   const passagem = {
     grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM), // sempre de areia
     ax: 0, az: 0, bx: 0, bz: 0, altura: ALTURA_DO_FUNDO,
@@ -375,8 +378,8 @@ export function criarArena() {
     ...ilha.objetos
       .filter((objeto) => !objeto.estaQuebrado)
       .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal })),
-    // A cabana do hub (não quebra)
-    ...(ilha.ehHub ? enfeitesDoHub.solidosLocais.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
+    // A cabana e os moradores do hub (não quebram)
+    ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
   ];
   const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA, cortes: ilha.tipo === 'navio' ? conves.cortes : undefined });
 
@@ -426,6 +429,7 @@ export function criarArena() {
     bolhas, // bolhas do cavalo-marinho (versão 1.0.20)
     avisos,
     lerFase: () => fase,
+    moradores, // em casa (versão 1.0.41)
     conves, // os pedaços do navio que quebram (versão 1.0.40)
     lerCentroDaIlha: () => ilhaAtual(), // { x, z } da ilha onde se luta (o totem se espalha nela)
     lerTipoDaIlha: () => ilhaAtual().tipo, // 'tropical' | 'recife' | 'vulcanica' | 'gelo' | 'navio'
@@ -478,6 +482,7 @@ export function criarArena() {
       // em cima, reto para o norte, esperando o jogador
       ilhas[0].ehHub = true;
       enfeitesDoHub.grupo.visible = true;
+      moradores.arrumar();
       for (const cacho of enfeitesDoHub.cachos) restaurarCacho(cacho);
       temIlhota = false; // o hub não tem ilhota (já tem a bananeira de casa)
       mudarAlturaDaIlhota(ALTURA_DO_FUNDO);

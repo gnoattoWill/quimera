@@ -166,15 +166,15 @@ Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes, um arp�
 Preços das pérolas: GDD 9.0.33 e 9.0.35. Conchas e cocos dourados: [A DEFINIR].
 
 ## 7. Hub
-Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub. Quem fica preso com quem: [A DEFINIR].
+Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub (versão 1.0.41; detalhes no GDD 9.0.40).
 
-| Morador | Função |
-|---|---|
-| **Tartaruga** | mora lá desde o começo e explica o mundo |
-| **Pelicano** | entrega os bilhetes da macaquinha |
-| **Papagaio pirata** | [A DEFINIR: as melhorias ficaram na ostra de casa] |
-| **Caranguejo-eremita** | loja de conchas |
-| **Lontra** | decoração |
+| Morador | Preso com | Função |
+|---|---|---|
+| **Tartaruga** | ninguém | mora lá desde o começo e explica o mundo |
+| **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha (R9) |
+| **Papagaio pirata** | Kraken | dá dicas dos chefes |
+| **Caranguejo-eremita** | Peixe-leão | loja de conchas (R2) |
+| **Lontra** | Foca-leopardo | decoração (R10) |
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.
 
@@ -195,7 +195,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - [x] R5. Gelo com a Foca-leopardo, e sorteio das ilhas. (versão 1.0.37)
 - [x] R6. Cemitério de navios com o Kraken. (versão 1.0.40)
 - [x] R7. Pérolas e melhorias permanentes. (versão 1.0.35, adiantada a pedido do dono; GDD 9.0.33)
-- [ ] R8. Prisioneiros e moradores do hub.
+- [x] R8. Prisioneiros e moradores do hub. (versão 1.0.41; GDD 9.0.40)
 - [ ] R9. Bilhetes, cenas de chegada e final verdadeiro.
 - [ ] R10. Cocos dourados e decoração do hub.
 - [ ] R11. Macaquinhos mais fofos (pode ser adiantada).

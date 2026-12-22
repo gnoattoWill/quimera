@@ -60,6 +60,8 @@
     <div id="sinalDaVidaExtra" hidden>♥ +1</div>
     <!-- Perto da ostra de casa: abre as melhorias (telaDeMelhorias.js) -->
     <button type="button" id="botaoMelhorias" hidden>Melhorias</button>
+    <!-- Perto de um morador de casa: conversa (telaDeConversa.js) -->
+    <button type="button" id="botaoConversar" hidden>Conversar</button>
     <!-- Perto do livro de casa: abre o catálogo (telaDoCatalogo.js) -->
     <button type="button" id="botaoCatalogo" hidden>Catálogo</button>
     <!-- Barra de vida do chefe (versão 1.0.28, chefes.js): no alto, com o nome -->
@@ -171,6 +173,15 @@
       <div id="listaDeMelhorias"></div>
       <p id="dicaDasPerolas"></p>
       <button id="botaoFecharMelhorias" class="botaoPrincipal" type="button">Pronto</button>
+    </div>
+  </div>
+
+  <!-- Conversa com os moradores (versão 1.0.41, telaDeConversa.js); o jogo espera -->
+  <div id="telaDeConversa" hidden>
+    <div class="caixaDeConfirmacao">
+      <p id="nomeDoMorador"></p>
+      <p id="falaDoMorador"></p>
+      <button id="botaoSeguirConversa" class="botaoPrincipal" type="button">Continuar</button>
     </div>
   </div>
 

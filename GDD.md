@@ -542,6 +542,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.40 Prisioneiros e moradores do hub (versão 1.0.41, etapa R8; decisões do dono)
+- **Quem prendeu quem:** Tamarutaca → Pelicano; Peixe-leão → Caranguejo-eremita; Foca-leopardo → Lontra; Kraken → Papagaio pirata. A Moreia não prende ninguém. A Tartaruga mora em casa desde o começo.
+- **Gaiola:** na primeira vitória contra o chefe, depois da ostra, ela cai do céu na frente do macaquinho. **3 toques** quebram; o prisioneiro comemora e vai para casa. A partida (banana, próxima ilha) espera. Tocar nela com um bicho na mão não gasta o bicho.
+- **Se perder antes de abrir**, a gaiola volta na próxima vitória contra o mesmo chefe. Saves antigos: quem estava com um chefe já vencido começa solto.
+- **Em casa:** cada um tem o seu canto e olha para quem chega perto. Um "!" marca quem ainda não conversou. Perto aparece "Conversar"; o jogo espera durante a conversa. Com ostra, livro e morador por perto, só aparece o botão do mais próximo.
+- **Tartaruga:** diz o que fazer agora (pérolas para gastar, amigos presos, chefe que falta, catálogo incompleto).
+- **Papagaio:** dá a dica do primeiro chefe que falta vencer; com todos vencidos, a do que mais derrotou o jogador (as derrotas contam desde a versão 1.0.41).
+- **Pelicano, Eremita e Lontra** só conversam até as etapas R9 (bilhetes), R2 (loja) e R10 (decoração).
+- Código: `js/moradores.js` (quem, onde, falas e save), `js/modelosDosMoradores.js`, `js/gaiola.js`, `js/telaDeConversa.js`.
+
 ### 9.0.39 Catálogo de bichos e chefes (versão 1.0.40, pedido do dono)
 - **Onde:** em casa, um **livro aberto num toco** à esquerda do começo. Perto dele aparece o botão "Catálogo". O jogo espera enquanto ele está aberto.
 - **Duas abas:** 8 bichos e 5 chefes, em cartões; a lista rola com o dedo. No alto, "Descobertos: N de 13".

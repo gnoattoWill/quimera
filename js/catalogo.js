@@ -3,7 +3,7 @@
 // girando, retratosDoCatalogo.js; o livro em casa, hub.js.
 // - Bicho: SILHUETA até ser apresentado; depois aparece; capturado, abre a ficha.
 // - Chefe: SILHUETA até ser vencido; aí abre a ficha.
-// No save: personagem.catalogo = { conhecidos: [ids], capturas: { id: n }, chefes: { NOME: { vezes, melhorTempo } } }
+// No save: personagem.catalogo = { conhecidos: [ids], capturas: { id: n }, chefes: { NOME: { vezes, melhorTempo, derrotas } } }
 // conhecidos: os bichos apresentados antes de o catálogo existir (a ficha já vem aberta).
 import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
@@ -77,7 +77,16 @@ export function registrarCaptura(id) {
 export function registrarChefeVencido(chave, segundos) {
   const catalogo = lerCatalogo();
   if (!catalogo) return;
-  const { vezes, melhorTempo } = lerFeitosContraOChefe(chave);
-  catalogo.chefes[chave] = { vezes: vezes + 1, melhorTempo: melhorTempo === null ? segundos : Math.min(melhorTempo, segundos) };
+  const feitos = lerFeitosContraOChefe(chave);
+  const { vezes, melhorTempo } = feitos;
+  catalogo.chefes[chave] = { ...feitos, vezes: vezes + 1, melhorTempo: melhorTempo === null ? segundos : Math.min(melhorTempo, segundos) };
+  salvarAgora();
+}
+// Quantas vezes o chefe derrotou o jogador (versão 1.0.41: as dicas do Papagaio usam)
+export function registrarDerrotaParaOChefe(chave) {
+  const catalogo = lerCatalogo();
+  if (!catalogo) return;
+  const feitos = lerFeitosContraOChefe(chave);
+  catalogo.chefes[chave] = { ...feitos, derrotas: (feitos.derrotas ?? 0) + 1 };
   salvarAgora();
 }

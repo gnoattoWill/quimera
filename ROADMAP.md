@@ -148,7 +148,8 @@
   - [x] **Versão 1.0.40:** ilha 5 é o cemitério de navios, com o Kraken em 3 partes; a macaquinha passou para a ilha 6. Detalhes no ROGUELITE.md 4.3 e GDD 9.0.38. Junto, o catálogo de bichos e chefes, no livro de casa (pedido do dono; GDD 9.0.39).
 - [x] R7. Pérolas e melhorias permanentes.
   - [x] **Versão 1.0.35:** adiantada a pedido do dono: pontos e recorde fora; ostra com pérolas na primeira vitória de cada ilha e chefe; melhorias na ostra de casa (GDD 9.0.33).
-- [ ] R8. Prisioneiros e moradores do hub.
+- [x] R8. Prisioneiros e moradores do hub.
+  - [x] **Versão 1.0.41:** gaiola na primeira vitória contra 4 chefes, 5 moradores em casa com conversas, dicas do Papagaio (GDD 9.0.40).
 - [ ] R9. Bilhetes, cenas de chegada e final verdadeiro.
 - [ ] R10. Cocos dourados e decoração do hub.
 - [ ] R11. Macaquinhos mais fofos (pode ser adiantada).

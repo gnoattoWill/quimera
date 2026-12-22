@@ -33,8 +33,16 @@ export function anelChanfrado(largura, profundidade, chanfro, centroX = 0, centr
 export const MULTIPLICADOR_DE_LADOS_DOS_PERSONAGENS = 2;
 let multiplicadorDeLados = 1;
 export function montarComMaisLados(construir) {
+  return montarComMultiplicador(MULTIPLICADOR_DE_LADOS_DOS_PERSONAGENS, construir);
+}
+// Sem dobrar, mesmo dentro de montarComMaisLados (moradores do hub, versão 1.0.41: já são
+// desenhados com os lados que precisam)
+export function montarSemMaisLados(construir) {
+  return montarComMultiplicador(1, construir);
+}
+function montarComMultiplicador(multiplicador, construir) {
   const antes = multiplicadorDeLados;
-  multiplicadorDeLados = MULTIPLICADOR_DE_LADOS_DOS_PERSONAGENS;
+  multiplicadorDeLados = multiplicador;
   try {
     return construir();
   } finally {
