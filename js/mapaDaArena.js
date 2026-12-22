@@ -24,7 +24,8 @@ import { criarMobsDoMapa } from './mobs.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import { criarBolhas } from './bolhas.js';
 import * as THREE from 'three';
-import { obterBioma, BIOMA_RECIFE, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO, CEU_DO_POR_DO_SOL } from './biomas.js';
+import { estaNaLama } from './lamaDoMangue.js';
+import { obterBioma, BIOMA_RECIFE, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_MANGUE, BIOMA_DO_CEMITERIO, CEU_DO_POR_DO_SOL } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
@@ -83,20 +84,20 @@ const FIM_DA_NEBLINA = 62;
 const TIPOS_DE_ILHA = ['tropical', 'recife', 'vulcanica', 'gelo'];
 const ILHAS_POR_PARTIDA = 4;
 // Ilhas secretas (versão 1.0.47, etapa R12): entram no sorteio depois da 1ª chegada até a macaquinha
-const TIPOS_SECRETOS = ['abismo'];
+const TIPOS_SECRETOS = ['abismo', 'mangue'];
 const LUZ_DA_PLANTA = { raio: 1.5, forca: 0.7 }; // metros em volta dela, sempre
 const RAIO_DA_PLANTA_ACESA = 6.5; // metros
 const TEMPO_APAGANDO = 1.2; // segundos: a luz encolhe no fim
 const LUZ_DE_QUEM_VAI_ATACAR = { raio: 1.6, forca: 0.8 }; // o aviso do bicho aparece no escuro
 const NEVE_MARINHA = 0.4; // os farelos que caem no Abismo, em relação à neve
-export const NOMES_DAS_ILHAS = { abismo: 'ABISMO', tropical: 'TROPICAL', recife: 'RECIFE', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS' };
+export const NOMES_DAS_ILHAS = { abismo: 'ABISMO', mangue: 'MANGUE', tropical: 'TROPICAL', recife: 'RECIFE', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS' };
 export const ILHA_DO_KRAKEN = 5; // versão 1.0.40: sempre depois das 4 sorteadas
 export const ILHA_FINAL = 6; // a da macaquinha (era a 5 até a versão 1.0.39)
 const LUGAR_DA_MACAQUINHA = { x: 0, z: -1.2 }; // em volta do meio da ilha final, olhando para a entrada (+z)
 // ========================================
 
 const PALETAS = { tropical: obterBioma().paleta, recife: BIOMA_RECIFE.paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta };
-const PALETAS_SECRETAS = { abismo: BIOMA_DO_ABISMO.paleta };
+const PALETAS_SECRETAS = { abismo: BIOMA_DO_ABISMO.paleta, mangue: BIOMA_DO_MANGUE.paleta };
 const COMPRIMENTO_DA_PASSAGEM = DISTANCIA_ENTRE_ILHAS - ENTRADA_DA_PASSAGEM * 2;
 const COMPRIMENTO_DA_PASSAGEM_DA_ILHOTA = DISTANCIA_ATE_A_ILHOTA - ENTRADA_DA_PASSAGEM - (RAIO_DA_ILHOTA - 1.2);
 
@@ -146,7 +147,7 @@ export function criarArena() {
   // Um céu por tipo de ilha, e o pôr do sol da ilha final (versão 1.0.34)
   const ceus = {
     tropical: coresTropicais, recife: lerCoresDoCeu({ ...BIOMA_RECIFE, corDasNuvens: 0xffffff }), vulcanica: lerCoresDoCeu(BIOMA_VULCANICO),
-    gelo: lerCoresDoCeu(BIOMA_DE_GELO), abismo: lerCoresDoCeu(BIOMA_DO_ABISMO), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL),
+    gelo: lerCoresDoCeu(BIOMA_DE_GELO), abismo: lerCoresDoCeu(BIOMA_DO_ABISMO), mangue: lerCoresDoCeu(BIOMA_DO_MANGUE), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL),
   };
   let ceuDeTras = 'tropical'; // o céu de onde se vem...
   let ceuDaFrente = 'tropical'; // ...o céu para onde se vai...
@@ -282,9 +283,10 @@ export function criarArena() {
   // Quanto do céu "nome" está na tela (0 a 1): o vulcão, a neve e o sol do fundo seguem isto
   const medirPesoDoCeu = (nome) => (ceuDaFrente === nome ? misturaDoCeu : 0) + (ceuDeTras === nome ? 1 - misturaDoCeu : 0);
 
-  // As secretas só são montadas quando podem aparecer (o jogo abre mais rápido e gasta menos memória)
+  // As secretas só são montadas quando saem no sorteio (o jogo abre mais rápido e gasta menos memória)
   function montarIlhasSecretas() {
     for (const tipo of TIPOS_SECRETOS) {
+      if (!ordemDaPartida.includes(tipo)) continue;
       for (const ilha of ilhas) {
         if (ilha.visuais[tipo]) continue;
         ilha.visuais[tipo] = ilha.criarVisual(tipo);
@@ -519,6 +521,18 @@ export function criarArena() {
     lerOrdemDaPartida: () => ordemDaPartida, // (testes)
     // O gelo que escorrega (versão 1.0.37): o lago da ilha de gelo
     ehGeloNoChao: (x, z) => ilhas.some((ilha) => ilha.tipo === 'gelo' && ilha.altura > -0.5 && estaNoLago(x - ilha.x, z - ilha.z)),
+    // A lama do Mangue (versão 1.0.48): deixa lento quem pisa nela (nas raízes, não)
+    ehLamaNoChao(x, z) {
+      for (const ilha of ilhas) {
+        if (ilha.tipo === 'mangue' && ilha.altura > -0.5 && estaNaLama(ilha.visuais.mangue.lugaresDoMangue, x - ilha.x, z - ilha.z)) return true;
+      }
+      return false;
+    },
+    // As poças da ilha onde se luta, no mundo (o Crocodilo-marinho salta delas)
+    lerPocasDaIlha() {
+      const ilha = ilhaAtual();
+      return ilha.tipo === 'mangue' ? ilha.visuais.mangue.lugaresDoMangue.pocas.map(([x, z, raio]) => ({ x: ilha.x + x, z: ilha.z + z, raio })) : [];
+    },
     estaNaIlhaVulcanica: () => ilhaAtual().ehVulcanica, // escolhe o chefe e liga o chão quente (versão 1.0.33)
     // Buracos da Moreia na ilha onde se luta, no mundo: [{ x, z }, ...] (vazio nas tropicais)
     lerBuracosDaIlha() {
@@ -553,7 +567,7 @@ export function criarArena() {
     reiniciar({ comecaNaTropical = false, primeiras = [] } = {}) {
       const sorteadas = sortearOrdem(comecaNaTropical && primeiras.length === 0);
       ordemDaPartida = [...primeiras, ...sorteadas.filter((tipo) => !primeiras.includes(tipo))].slice(0, ILHAS_POR_PARTIDA);
-      if (TIPOS_SECRETOS.some((tipo) => ordemDaPartida.includes(tipo))) montarIlhasSecretas();
+      montarIlhasSecretas();
       ilhasDaAbertura.arrumar(ordemDaPartida);
       mobsDoMapa.reiniciar();
       bolhas.soltarTodas();

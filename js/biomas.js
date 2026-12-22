@@ -136,6 +136,27 @@ export const BIOMA_DO_ABISMO = {
   },
 };
 
+// Mangue (versão 1.0.48, etapa R12; ROGUELITE.md 4.8): ar úmido e esverdeado, água barrenta e lama.
+export const BIOMA_DO_MANGUE = {
+  id: 'mangue',
+  nome: 'Mangue',
+  ceuAlto: 0x5e9a94,
+  corDaNeblina: 0xd6dfae,
+  corDaLuzAmbiente: 0xf4f2d8,
+  corDoSol: 0xfff0c0,
+  corDasNuvens: 0xe6ecc8,
+  coresDoMar: { espuma: 0xeaf0cc, raso: 0x9cb478, meio: 0x5a8a6a, fundo: 0x336458, luz: 0xf4f8d0 },
+  paleta: {
+    areia: 0xcdbb88,
+    grama: 0x9aa85c, // terra úmida com musgo, em manchas
+    gramaClara: 0xb0ba6c,
+    rocha: 0x8a5f42,
+    lama: 0x5a4030,
+    bordaDaLama: 0x7e6242,
+    brilhoDaLama: 0x8a6c52,
+  },
+};
+
 // Pôr do sol cor-de-rosa (versão 1.0.34, pedido do dono): o céu vulcânico clareia nele assim que a
 // ilha final começa a subir, e fica assim até voltar para casa (mapaDaArena.js e porDoSol.js).
 export const CEU_DO_POR_DO_SOL = {

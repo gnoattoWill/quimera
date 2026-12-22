@@ -19,6 +19,7 @@ import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CON
 import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
 import { criarSorteio } from './texturasDoRelevo.js';
 import { criarCoral, lerCorDoCoral } from './corais.js';
+import { ALTURA_DA_ARVORE, COR_DA_CASCA, criarArvoreDoMangue, criarChaoDoMangue, criarNoDeRaiz, lerLugaresDoMangue } from './lamaDoMangue.js';
 import { criarPlantaQueBrilha, lerCorDaPlanta, criarCostelasDeBaleia, ALTURA_DAS_COSTELAS, COR_DAS_COSTELAS } from './plantasDoAbismo.js';
 
 // ===== Valores para ajustar testando =====
@@ -137,6 +138,7 @@ const DISPOSICOES_DO_ABISMO = [
     coqueiros: [[8.7, -0.85, 0.7], [8.6, 1.6, 3.1]],
   },
 ];
+const GOLPES_NO_NO_DE_RAIZ = 6; // aguenta mais que uma pedra: é nele que o Crocodilo-marinho bate a cabeça
 // Plantinhas rasteiras, só enfeite: [raio da roda, ângulo, forma, cor, tamanho]
 const PLANTINHAS = [
   [9.0, 2.5, 'cogumelo', 'azul', 0.34], [9.0, -2.4, 'dedos', 'rosa', 0.36], [9.1, 1.2, 'cogumelo', 'verde', 0.3], [9.1, -1.1, 'cogumelo', 'rosa', 0.32], [3.4, -2.2, 'cogumelo', 'azul', 0.24], [2.9, 0.5, 'dedos', 'verde', 0.24],
@@ -405,7 +407,8 @@ function criarCoqueiro(paleta, opcoes) {
 // tipo: 'tropical'; 'vulcanica' (versão 1.0.21): rocha escura, rachaduras de lava e colunas de
 // basalto no lugar dos coqueiros; 'recife' (versão 1.0.36): corais no lugar das pedras; 'gelo'
 // (versão 1.0.37): o lago congelado, com blocos e colunas de gelo; 'abismo' (versão 1.0.47): plantas que
-// brilham no lugar das pedras e costelas de baleia no dos coqueiros. A paleta é a
+// brilham no lugar das pedras e costelas de baleia no dos coqueiros; 'mangue' (versão 1.0.48): poças de
+// lama, nós de raiz e árvores de mangue (lamaDoMangue.js, que tem os lugares). A paleta é a
 // do bioma dela (biomas.js).
 export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tropical') {
   const ehVulcanica = tipo === 'vulcanica';
@@ -416,7 +419,7 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
   const areia = new THREE.Mesh(obterGeometriaGuardada('areiaDaIlha', criarGeometriaDaAreia), obterMaterial(paleta.areia, opcoes, { degrade: true }));
   grupo.add(areia);
   // O tapete do meio: grama, ou rocha escura em manchas na vulcânica
-  const nomeDoTapete = { vulcanica: 'rochaDaIlhaVulcanica', recife: 'areiaDoRecife', gelo: 'neveDaIlhaDeGelo', abismo: 'lodoDoAbismo', tropical: 'gramaDaIlha' }[tipo];
+  const nomeDoTapete = { vulcanica: 'rochaDaIlhaVulcanica', recife: 'areiaDoRecife', gelo: 'neveDaIlhaDeGelo', abismo: 'lodoDoAbismo', mangue: 'terraDoMangue', tropical: 'gramaDaIlha' }[tipo];
   const grama = new THREE.Mesh(
     obterGeometriaGuardada(nomeDoTapete, () => pintarManchasDaGrama(criarGeometriaDaGrama(), paleta.grama, paleta.gramaClara)),
     obterMaterial(0xffffff, opcoes, { degrade: true })
@@ -437,6 +440,8 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
     const lava = new THREE.Mesh(obterGeometriaGuardada('lavaDasRachaduras', () => criarGeometriaDasRachaduras(1, 0.05)), obterMaterial(paleta.lava, opcoes, { brilho: paleta.brilhoDaLava }));
     grupo.add(borda, lava);
   }
+
+  if (tipo === 'mangue') return montarMangue(grupo, paleta, opcoes, indiceDaDisposicao);
 
   const listaDeDisposicoes = ehRecife ? DISPOSICOES_DO_RECIFE : ehGelo ? DISPOSICOES_DO_GELO : ehAbismo ? DISPOSICOES_DO_ABISMO : DISPOSICOES;
   const disposicao = listaDeDisposicoes[indiceDaDisposicao % listaDeDisposicoes.length];
@@ -543,6 +548,32 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
     solidosLocais.push({ x, z, raio: RAIO_DO_COQUEIRO_PARA_ESCALAR, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, raioDaCopa: RAIO_DA_COPA_PARA_FICAR_EM_PE, ehCoqueiro: true, modelo: coqueiro });
   }
   return { grupo, solidosLocais, malhasQueEscondem, buracosLocais };
+}
+
+// O Mangue: os lugares são os de lamaDoMangue.js (a lama de lá também deixa lento)
+function montarMangue(grupo, paleta, opcoes, indiceDaDisposicao) {
+  const lugares = lerLugaresDoMangue(indiceDaDisposicao);
+  const solidosLocais = [];
+  const malhasQueEscondem = [];
+  grupo.add(criarChaoDoMangue(paleta, lugares, opcoes, indiceDaDisposicao));
+  for (const [x, z, raio, altura] of lugares.nos) {
+    const no = new THREE.Group();
+    no.add(criarNoDeRaiz(opcoes));
+    no.children[0].scale.set(raio, altura, raio);
+    no.position.set(x, 0, z);
+    no.rotation.y = x * 1.7;
+    grupo.add(no);
+    solidosLocais.push({ x, z, raio: raio * 0.9, altura, raioDoTopo: raio * 0.5, ehCoqueiro: false, golpesParaQuebrar: GOLPES_NO_NO_DE_RAIZ, modelo: no, coresDosPedacos: [COR_DA_CASCA] });
+  }
+  for (const [x, z, giro] of lugares.arvores) {
+    const arvore = criarArvoreDoMangue(opcoes);
+    arvore.position.set(x, 0, z);
+    arvore.rotation.y = giro;
+    grupo.add(arvore);
+    malhasQueEscondem.push(...arvore.children.filter((peca) => peca.isMesh));
+    solidosLocais.push({ x, z, raio: 0.6, altura: ALTURA_DA_ARVORE, raioDoTopo: 0.7, ehCoqueiro: false, golpesParaQuebrar: GOLPES_NO_NO_DE_RAIZ, modelo: arvore, coresDosPedacos: [COR_DA_CASCA] });
+  }
+  return { grupo, solidosLocais, malhasQueEscondem, buracosLocais: [], lugaresDoMangue: lugares };
 }
 
 // Ilhota (versão 1.0.25): só a areia e a grama; as bananeiras vêm de ilhota.js

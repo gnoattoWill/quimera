@@ -123,6 +123,14 @@ TIPOS.luzinha = {
   ]),
 };
 
+// Crocodilo-marinho (versão 1.0.48): bola de lama torta, com pingos em volta
+TIPOS.lama = {
+  cor: 0xa85f28, brilho: 0x3c1a04, corDaMancha: 0x3a2412, rola: 4,
+  criar: () => juntarGeometrias([
+    [0, 0, 0, 0.27], [0.17, 0.1, -0.14, 0.15], [-0.18, -0.06, -0.12, 0.16], [0.02, 0.05, -0.34, 0.11],
+  ].map(([x, y, z, raio]) => ({ geometria: criarBolota(raio), matriz: new THREE.Matrix4().makeTranslation(x, y, z) }))),
+};
+
 // Água-viva: faísca do choque
 TIPOS.faisca = {
   ehDeMob: true, cor: 0xfff04a, brilho: 0x8a7a00, corDaMancha: 0x2a8ac8, gira: 9,

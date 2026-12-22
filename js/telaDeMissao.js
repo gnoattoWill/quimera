@@ -96,6 +96,8 @@ import { FICHA_DO_PEIXE_LEAO } from './peixeLeao.js';
 import { FICHA_DA_FOCA_LEOPARDO } from './focaLeopardo.js';
 import { pedirLuz } from './escuridao.js';
 import { FICHA_DO_TAMBORIL } from './tamboril.js';
+import { FICHA_DO_CROCODILO } from './crocodilo.js';
+import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
 import { soltarTirosDoMob } from './tirosDosMobs.js';
@@ -187,7 +189,7 @@ const PULINHO_DO_PROJETIL = 0.12;
 const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega (versão 1.0.37)
 // Ilhas secretas (versão 1.0.47, etapa R12): o chefe de cada uma
 const LUZ_DA_APRESENTACAO = 3; // metros
-const FICHAS_SECRETAS = { abismo: FICHA_DO_TAMBORIL };
+const FICHAS_SECRETAS = { abismo: FICHA_DO_TAMBORIL, mangue: FICHA_DO_CROCODILO };
 // Corais do recife (versão 1.0.36): às vezes escondem um bicho
 const CHANCE_DE_BICHO_NO_CORAL = 0.35;
 const MAXIMO_DE_BICHOS_PARA_O_CORAL_SOLTAR = 3; // com mais que isso na ilha, o coral vem vazio
@@ -457,6 +459,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     posicaoDoJogador: jogador.modelo.position,
     limiteDoMapa: 0,
     obstaculos: [],
+    estaNaLama: (x, z) => Boolean(mapa.ehLamaNoChao?.(x, z)), // o bicho também fica lento (versão 1.0.48)
     mobsDoMapa: null,
     ritmoDosMobs: 1, // velocidade dos mobs na ilha (versão 1.0.34, arcade.js)
     inimigos: [], // mobs: a estrela jogada acerta estes (versão 0.20.69)
@@ -1122,6 +1125,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       && !estaNoAr(posicao) && !combate.empurrao && !combate.mobPego?.acao;
   }
 
+  // Lama do Mangue (versão 1.0.48): só com os pés nela; pulando ou em cima de um nó de raiz, não
+  function estaPisandoNaLama() {
+    const posicao = jogador.modelo.position;
+    return posicao.y < ALTURA_MAXIMA_NO_GELO && !estaNoAr(posicao) && Boolean(mapa.ehLamaNoChao?.(posicao.x, posicao.z));
+  }
+
   // Um arranhão (projétil, veneno, espinho da chuva): 1 da barra e um pulinho, sem largar o bicho
   // da mão. Devolve se machucou
   function ferirDeLeve(origemX, origemZ) {
@@ -1144,6 +1153,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     posicaoDoJogador: jogador.modelo.position,
     centroDaIlha: { x: 0, z: 0 },
     buracos: [], // os da ilha vulcânica, no mundo (a Moreia sai deles)
+    pocas: [], // as de lama do Mangue, no mundo (o Crocodilo-marinho salta delas)
     // Pulando (ou agarrado numa pedra ou coqueiro) passa por cima da onda de areia e do terremoto
     jogadorEstaNoAr: () => estaNoAr(jogador.modelo.position) || estaEscalando(escalada),
     // forca: de 0 a 1, o quanto o jogador voa (cada acerto tira um golpe da barra, como os mobs)
@@ -1178,6 +1188,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       espinhos: () => tocarEspinhos(),
       projeteis: () => tocarProjeteis(),
       cuspe: () => tocarCuspe(),
+      respingo: (ehGrande = false) => tocarSplash(ehGrande), // lama
     },
   };
 
@@ -1251,6 +1262,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const chefe = mapa.chefe;
     if (!chefe || tempoDesmaiado >= 0) return;
     const centro = mapa.lerCentroDaIlha();
+    contextoDoChefe.pocas = mapa.lerPocasDaIlha?.() || [];
     contextoDoChefe.centroDaIlha.x = centro.x;
     contextoDoChefe.centroDaIlha.z = centro.z;
     const posicao = jogador.modelo.position;
@@ -1397,7 +1409,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
   function podeLevarOBichoJogado(alvo) {
     if (alvo.ehTentaculo) return alvo.podeSerAcertado && alvo.estado !== 'tonto'; // o tonto espera o tapa
-    if (alvo.ehChefe && alvo.estaEscondido) return alvo.estaLutando && alvo.extras.avisos[0].grupo.visible;
+    if (alvo.ehChefe && alvo.estaEscondido) return alvo.estaLutando && alvo.ficha.podeLevarBichoEscondido(alvo);
     if (alvo.podeSerAcertado === false || !alvo.modelo?.visible || alvo.capturado) return false;
     if (alvo.ehChefe) return alvo.estaLutando && !alvo.foiDerrotado && (alvo.ficha.podeReceberArremesso?.(alvo) ?? true);
     if (alvo.estaNocauteado) return false; // o tonto já espera o tapa: o bicho vai num acordado
@@ -2443,7 +2455,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         // Atordoado (versão 0.20.59): o joystick não move o personagem
         const controle = combate.empurrao || combate.tempoAtordoado > 0 ? JOYSTICK_PARADO : joystick;
         cortarRecuperacaoParaAndar(combate, controle.estaAtivo);
-        const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate) * medirVelocidadeDosPes();
+        const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate) * medirVelocidadeDosPes() * (estaPisandoNaLama() ? VELOCIDADE_NA_LAMA : 1);
         atualizarMiraAutomatica();
         // Escalada (versão 1.0.7): agarrado, o joystick sobe, dá a volta ou solta (escalada.js);
         // andando contra uma pedra ou um coqueiro, agarra
@@ -2536,7 +2548,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // (voando para o mar ela tem prioridade: o jogador a vê cair)
       const chefeNaLuta = mapa.chefe?.estaLutando && tempoDesmaiado < 0 ? mapa.chefe : null;
       const temFocoProprio = Boolean(chefeNaLuta?.ficha.lerFoco); // o Kraken: o tentáculo preso, ou só o jogador
-      const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (chefeNaLuta.foiDerrotado || !chefeNaLuta.podeSerAcertado) && !chefeNaLuta.estaEscondido ? chefeNaLuta : null;
+      const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (chefeNaLuta.foiDerrotado || !chefeNaLuta.podeSerAcertado) && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
       const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, false, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);

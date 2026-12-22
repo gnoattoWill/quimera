@@ -856,6 +856,7 @@ const ESTADO_APRESENTANDO_A_MOREIA = {
 export const FICHA_DA_MOREIA = {
   nome: 'MOREIA',
   viveEmBuracos: true,
+  podeLevarBichoEscondido: (chefe) => chefe.extras.avisos[0].grupo.visible, // só no buraco que avisa
   criarModelo: criarModeloDaMoreia,
   posar: posarMoreia,
   criarExtras: criarExtrasDaMoreia,
