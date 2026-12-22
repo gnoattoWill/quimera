@@ -18,6 +18,7 @@ import { criarModeloDaMoreia, posarMoreiaNoVisualizador, POSES_DA_MOREIA_NO_VISU
 import { criarModeloDaFocaLeopardo, posarFocaNoVisualizador, POSES_DA_FOCA_NO_VISUALIZADOR } from './focaLeopardo.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
 import { criarModeloDoKraken, posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kraken.js';
+import { criarModeloDoCrocodilo, posarCrocodiloNoVisualizador, POSES_DO_CROCODILO_NO_VISUALIZADOR } from './crocodilo.js';
 import { criarModeloDoTamboril, posarTamborilNoVisualizador, POSES_DO_TAMBORIL_NO_VISUALIZADOR } from './tamboril.js';
 import { criarModeloDoPeixeLeao, posarPeixeLeaoNoVisualizador, POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR } from './peixeLeao.js';
 import { criarModeloDaTamarutaca, posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
@@ -98,6 +99,11 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   focaLeopardo: {
     nome: 'Foca-leopardo', criar: criarModeloDaFocaLeopardo, posar: posarFocaNoVisualizador, velocidadeDoPasso: 8, distancia: 2.4,
     poses: POSES_DA_FOCA_NO_VISUALIZADOR,
+  },
+  // Chefe do Mangue (versão 1.0.48, etapa R12)
+  crocodilo: {
+    nome: 'Crocodilo-marinho', criar: criarModeloDoCrocodilo, posar: posarCrocodiloNoVisualizador, velocidadeDoPasso: 7, distancia: 3.4,
+    poses: POSES_DO_CROCODILO_NO_VISUALIZADOR,
   },
   // Chefe do Abismo (versão 1.0.47, etapa R12)
   tamboril: {

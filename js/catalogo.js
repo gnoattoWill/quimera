@@ -48,6 +48,12 @@ export const CHEFES_DO_CATALOGO = [
     dica: 'Um golpe nos cogumelos e corais acende a ilha. Um bicho jogado apaga a luz dele e o deixa tonto.',
   },
   {
+    id: 'crocodilo', chave: 'CROCODILO-MARINHO', nome: 'Crocodilo-marinho', ilha: 'Mangue',
+    soDepoisDaChegada: true,
+    ataques: [['Emboscada', 'some na lama; bolhas e dois olhos aparecem na poça de onde ele salta'], ['Rabada', 'dá as costas e ergue o rabo'], ['Giro da morte', 'encolhe de boca aberta e balança'], ['Chuva de lama (fúria)', 'urra para o alto; sombras no chão']],
+    dica: 'Fique na frente de um nó de raiz: se ele bater nele rolando, fica tonto. Jogue um bicho nos olhos para cancelar a emboscada.',
+  },
+  {
     id: 'kraken', chave: 'KRAKEN', nome: 'Kraken', ilha: 'Cemitério de navios',
     ataques: [['Tentáculo', 'sombra vermelha no convés'], ['Espiral, leques e chuva de nanquim', 'incha e joga a cabeça para trás'], ['Quebra do convés (fúria)', 'as tábuas piscam em vermelho']],
     dica: 'Tentáculo tonto: toque para arrancar. Na fúria, jogue um bicho na boca aberta.',

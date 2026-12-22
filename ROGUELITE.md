@@ -36,7 +36,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 | **Recife de coral** | corais que quebram | Peixe-leão | primeiras |
 | **Gelo** | chão que escorrega | Foca-leopardo | primeiras |
 | **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois da 1ª chegada |
-| **Mangue** | lama que deixa lento | Crocodilo-marinho | depois da 1ª chegada |
+| **Mangue** | lama que deixa lento; raízes firmes | Crocodilo-marinho | depois da 1ª chegada |
 | **Cemitério de navios** | convés que se quebra | **Kraken** (fixo, final) | depois das 4 primeiras |
 
 ## 4. Chefes: regras gerais
@@ -53,7 +53,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
-- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), nuvem de poeira (Tamarutaca, cor de areia), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão).
+- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), nuvem de poeira (Tamarutaca, cor de areia), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
 - **Justo:** sempre com aviso antes; cada tiro tira **1** da barra (o golpe do chefe tira 2; 3 até a 1.0.36) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**.
@@ -104,9 +104,8 @@ Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **18
 
 - Prêmio: 1 pérola na primeira vitória.
 
-### 4.4 Demais chefes [A DEFINIR em detalhe]
-- **Tamboril:** feito, ver 4.7.
-- **Crocodilo-marinho:** some na lama e embosca (parte 2 da R12).
+### 4.4 Chefes das ilhas que aparecem depois
+Tamboril (Abismo): 4.7. Crocodilo-marinho (Mangue): 4.8. As duas ilhas entram no sorteio depois da 1ª chegada até a macaquinha.
 
 ### 4.5 Peixe-leão (Recife de coral) — feito na R4, versão 1.0.36
 Peixe grande, listrado, escuro e sujo, com um leque de espinhos venenosos nas costas. Na areia, se arrasta apoiado nas nadadeiras. É o chefe da **chuva de tiros** (4.0).
@@ -148,6 +147,18 @@ Peixe roxo-escuro que é quase só bocarra, com uma luz verde pendurada na testa
 | **Apagão** (fase 2) | tudo escurece | 5 luzes em volta; a verdadeira tem olhos e dentes |
 
 - Um bicho jogado **apaga a luz e o deixa tonto** 1,7 s (dano em dobro), no máximo uma vez a cada 9 s, mais ou menos.
+
+### 4.8 Crocodilo-marinho (Mangue) — feito na R12, versão 1.0.48
+Enorme e velho, cor de lodo, com três rasgos de hélice nas costas, o focinho sem pele de um lado, cracas e dentes de todos os tamanhos.
+
+| Ataque | Aviso | Efeito |
+|---|---|---|
+| **Emboscada** | some na lama; bolhas, um anel e dois olhos aparecem numa poça | salta dali de boca aberta; na fase 2, três seguidas |
+| **Rabada** | dá as costas e ergue o rabo | leques de 7 e 6 bolas de lama (3 leques na fase 2); de perto, o rabo machuca |
+| **Giro da morte** | encolhe de boca aberta e balança | rola em linha reta; se bate num nó de raiz ou numa árvore, fica **tonto 2 s** (dano em dobro) |
+| **Chuva de lama** (fase 2) | urra para o alto | 14 bolas caem onde há sombra; metade mira o jogador |
+
+- Um bicho jogado cancela o ataque dele, **até na lama**, quando os olhos aparecem.
 
 ## 5. Habilidades da partida: frutas mágicas
 > **Decisão do dono (versão 1.0.32):** por enquanto, no lugar das 3 frutas aparece **só uma banana que enche a vida** (GDD 9.0.30). As frutas abaixo ficam guardadas para depois.
@@ -215,4 +226,4 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - [x] R9. Bilhetes, cenas de chegada e final verdadeiro. (versão 1.0.43; GDD 9.0.42)
 - [x] R10. Cocos dourados e decoração do hub. (versão 1.0.46; detalhes no GDD 9.0.45)
 - [x] R11. Macaquinhos mais fofos (adiantada). (versão 1.0.44; GDD 9.0.43)
-- [ ] R12. Abismo com o Tamboril (feito, versão 1.0.47; GDD 9.0.47) e Mangue com o Crocodilo-marinho.
+- [x] R12. Abismo com o Tamboril (versão 1.0.47; GDD 9.0.47) e Mangue com o Crocodilo-marinho (versão 1.0.48; GDD 9.0.48).

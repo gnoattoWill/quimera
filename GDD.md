@@ -542,6 +542,17 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.48 Mangue e Crocodilo-marinho (versão 1.0.48, etapa R12, parte 2; plano aprovado pelo dono)
+- **Quando aparece:** como o Abismo, entra no sorteio **depois da 1ª chegada até a macaquinha**. São 4 ilhas sorteadas entre 6, e o Kraken no fim.
+- **Lama:** 5 poças deixam **o jogador e os bichos com metade da velocidade** (os golpes não mudam). **Raízes** claras atravessam as poças: em cima delas se anda normal. Pulando também se passa direto.
+- **Nós de raiz e árvores de mangue** no lugar das pedras e dos coqueiros. Aguentam **6 golpes** (a pedra aguenta 3), porque é neles que o Crocodilo bate a cabeça. As árvores ficam só no fundo da ilha, para a copa não tapar a luta.
+- **Crocodilo-marinho:** ataques no ROGUELITE 4.8. Quando os olhos aparecem na lama, **a câmera enquadra ele e o jogador**, mesmo com um bicho na mira.
+- **Hora de bater:** rolando, se bate num nó ou numa árvore, fica **de barriga para cima por 2 s, com dano em dobro**. Golpes não o deixam tonto (1.0.32).
+- **Música:** maracatu pesado, com tambores grandes e um metal grave.
+- **Catálogo:** 15 fichas (8 bichos e 7 chefes).
+- **Atalho de teste:** `index.html?ilhas=mangue`.
+- Código: `js/lamaDoMangue.js` (lugares, desenho e "está na lama?"), `js/crocodilo.js`, `BIOMA_DO_MANGUE` em `js/biomas.js`.
+
 ### 9.0.47 Abismo e Tamboril (versão 1.0.47, etapa R12, parte 1; plano aprovado pelo dono)
 - **Quando aparece:** entra no sorteio **depois da 1ª chegada até a macaquinha**. A partida continua com 4 ilhas sorteadas (agora entre 5) e o Kraken no fim.
 - **Escuridão:** só se enxerga uns 4,7 m em volta do macaquinho. **Cogumelos e corais brilham**; um golpe neles **acende a área por 7 s**. Eles não quebram. Tiros, avisos de ataque, olhos e dentes do chefe brilham sempre. Quando o chefe perde, a ilha inteira acende.

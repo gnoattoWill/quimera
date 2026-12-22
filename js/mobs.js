@@ -25,6 +25,7 @@
 //   rolando): bate nas paredes e beiradas e volta, às vezes mirando no jogador;
 // Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
 // desistem antes e demoram mais entre um ataque e outro.
+import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import * as THREE from 'three';
 import { criarModeloDoPeixeEspada, posarPeixeEspada } from './peixeEspada.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
@@ -1686,7 +1687,7 @@ function rodearOJogador(mob, contexto, segundos, distancia, distanciaDesejada) {
   const tamanho = Math.hypot(direcaoX, direcaoZ);
   const estaLonge = distancia > distanciaDesejada + 1.5;
   if (tamanho > 0.05) {
-    const velocidade = estaLonge || tamanho > 1.5 ? mob.regras.velocidadeCorrendo : VELOCIDADE_RODEANDO;
+    const velocidade = (estaLonge || tamanho > 1.5 ? mob.regras.velocidadeCorrendo : VELOCIDADE_RODEANDO) * medirRitmoNoChao(mob, contexto);
     const passo = Math.min(velocidade * segundos, tamanho);
     moverMob(mob, (direcaoX / tamanho) * passo, (direcaoZ / tamanho) * passo, 1, contexto);
     mob.fasePasso += passo * PASSOS_POR_METRO / mob.escala;
@@ -1706,11 +1707,14 @@ function andar(mob, direcaoX, direcaoZ, velocidade, segundos, contexto) {
   const tamanho = Math.hypot(direcaoX, direcaoZ);
   if (velocidade > 0 && tamanho > 0.0001) {
     virarPara(mob, direcaoX, direcaoZ, segundos);
-    const distancia = velocidade * segundos;
+    const distancia = velocidade * medirRitmoNoChao(mob, contexto) * segundos;
     moverMob(mob, (direcaoX / tamanho) * distancia, (direcaoZ / tamanho) * distancia, 1, contexto);
     mob.fasePasso += distancia * PASSOS_POR_METRO / mob.escala; // bicho grande: passada mais longa
   }
 }
+
+// Na lama do Mangue o bicho também anda devagar (versão 1.0.48); os golpes dele não mudam
+const medirRitmoNoChao = (mob, contexto) => (contexto.estaNaLama?.(mob.x, mob.z) ? VELOCIDADE_NA_LAMA : 1);
 
 function moverMob(mob, deslocamentoX, deslocamentoZ, fator, contexto) {
   const posicao = mob.modelo.position;

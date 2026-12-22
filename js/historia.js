@@ -41,6 +41,7 @@ const BILHETES = [
   { id: 'derrotaPeixeLeao', quando: 'derrota', chefe: 'PEIXE-LEÃO', texto: 'Espinho dói, né? Já pisei num ouriço e chorei três dias. Passe pelos vãos, sem pressa.' },
   { id: 'derrotaFoca', quando: 'derrota', chefe: 'FOCA-LEOPARDO', texto: 'Leve um casaco da próxima vez! Você não tem casaco. Então leve um caranguejo.' },
   { id: 'derrotaTamboril', quando: 'derrota', chefe: 'TAMBORIL', texto: 'Eu também tenho medo do escuro. Dica: cogumelo que tem dente não é cogumelo.' },
+  { id: 'derrotaCrocodilo', quando: 'derrota', chefe: 'CROCODILO-MARINHO', texto: 'Dois olhinhos na lama? Não é sapo! Eu já dei bom dia para um desses. Ande pelas raízes.' },
   { id: 'derrotaKraken', quando: 'derrota', chefe: 'KRAKEN', texto: 'Vi você de longe, lá no navio! Tão perto! Ele estava com cara de cansado. Volte logo.' },
   { id: 'derrotaOnda', quando: 'derrota', chefe: null, texto: 'Caiu no mar de novo? Aposto que foi de propósito, para nadar um pouco. Finja que foi.' },
 
