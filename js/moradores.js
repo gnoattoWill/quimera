@@ -9,7 +9,7 @@ import { contarPerolasLivres } from './perolas.js';
 import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, chefeEstaAberto, contarDescobertos, lerFeitosContraOChefe } from './catalogo.js';
 import { obterMaterial, adicionarFolhaComContorno } from './personagem.js';
 import { contarBilhetesNovos, contarChegadas, lerEntregador } from './historia.js';
-import { criarModeloDoMorador, posarMorador, criarPoleiro, ALTURA_DO_POLEIRO } from './modelosDosMoradores.js';
+import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
 
 // ===== Valores para ajustar testando =====
 const DISTANCIA_PARA_OLHAR = 4; // metros: daqui ele vira para o macaquinho
@@ -17,13 +17,14 @@ const TAMANHO_DOS_MORADORES = 1.15;
 // ========================================
 
 // chefe: quem o prendeu (nome da ficha de chefes.js; null: mora lá desde o começo).
-// lugar: em volta do meio da ilha; na parte Praça, menos o eremita, que mora na Praia (ilhaDeCasa.js)
+// lugar: em volta do meio da ilha, na parte Praça (ilhaDeCasa.js). Sem lugar (versão 1.0.59, pedido do dono):
+// não mora em casa, só se encontra nas ilhas, depois de solto (ilhaDoVendedor.js e papagaioNasIlhas.js)
 export const MORADORES = [
   { id: 'tartaruga', nome: 'Tartaruga', chefe: null, lugar: { x: -20, z: -0.4 }, angulo: 0.5 },
   { id: 'pelicano', nome: 'Pelicano', artigo: 'O', chefe: 'TAMARUTACA', lugar: { x: -20.1, z: -4.3 }, angulo: 0.4 },
-  { id: 'eremita', nome: 'Caranguejo-eremita', artigo: 'O', chefe: 'PEIXE-LEÃO', lugar: { x: 2.1, z: -1 }, angulo: -0.5 },
+  { id: 'eremita', nome: 'Caranguejo-eremita', artigo: 'O', chefe: 'PEIXE-LEÃO', destino: 'vai abrir uma loja numa ilha!' },
   { id: 'lontra', nome: 'Lontra', artigo: 'A', chefe: 'FOCA-LEOPARDO', lugar: { x: -16, z: -0.4 }, angulo: -0.5 },
-  { id: 'papagaio', nome: 'Papagaio pirata', artigo: 'O', chefe: 'KRAKEN', lugar: { x: -15.9, z: -4.3 }, angulo: -0.4 },
+  { id: 'papagaio', nome: 'Papagaio pirata', artigo: 'O', chefe: 'KRAKEN', destino: 'vai voar pelas ilhas!' },
 ];
 
 // Save de antes da R8: quem estava preso com um chefe já vencido começa solto
@@ -37,10 +38,11 @@ function lerMoradores() {
   return save.moradores;
 }
 export const prepararMoradores = () => Boolean(lerMoradores());
-export const moraEmCasa = (morador) => morador.chefe === null || Boolean(lerMoradores()?.soltos.includes(morador.id));
+// Quem mora lá desde o começo conta como solto
+export const foiSolto = (morador) => morador.chefe === null || Boolean(lerMoradores()?.soltos.includes(morador.id));
 export const acharMorador = (id) => MORADORES.find((morador) => morador.id === id);
 // Quem este chefe ainda prende (null: ninguém, ou já solto)
-export const acharPrisioneiro = (nomeDoChefe) => MORADORES.find((morador) => morador.chefe === nomeDoChefe && !moraEmCasa(morador)) || null;
+export const acharPrisioneiro = (nomeDoChefe) => MORADORES.find((morador) => morador.chefe === nomeDoChefe && !foiSolto(morador)) || null;
 
 export function registrarSolto(id) {
   const moradores = lerMoradores();
@@ -66,7 +68,7 @@ function dizerOQueFazer() {
   const chefesQueFaltam = conhecidos.filter((chefe) => !chefeEstaAberto(chefe.chave));
   if (daParaMelhorar()) return 'Você tem ' + (contarPerolasLivres() === 1 ? 'uma pérola guardada' : contarPerolasLivres() + ' pérolas guardadas') + '! Vá até a ostra e fique mais forte.';
   if (chefesQueFaltam.length === conhecidos.length) return 'Siga a placa e atravesse a areia. Dê um tapa num bicho, depois outro, e ele é seu!';
-  const preso = MORADORES.find((morador) => !moraEmCasa(morador));
+  const preso = MORADORES.find((morador) => !foiSolto(morador));
   if (preso) return 'Ainda há amigos presos pelos chefes por aí. Vença cada um deles e abra a gaiola.';
   if (chefesQueFaltam.length > 0) return 'Falta vencer ' + chefesQueFaltam[0].nome + '. Olhe o céu: cada ilha tem o seu dono.';
   if (contarDescobertos() < TOTAL_DO_CATALOGO) return 'O livro do toco ainda tem páginas em branco. Capture um bicho de cada tipo.';
@@ -78,19 +80,8 @@ function listarChefesQueJaAparecem() {
   return CHEFES_DO_CATALOGO.filter((chefe) => !chefe.soDepoisDaChegada || contarChegadas() > 0);
 }
 
-// Papagaio: dica do chefe que falta vencer; senão, do que mais derrota o jogador
-function dizerDicaDeChefe() {
-  const conhecidos = listarChefesQueJaAparecem();
-  const falta = conhecidos.find((chefe) => !chefeEstaAberto(chefe.chave));
-  if (falta) return 'Croac! ' + falta.nome + ' ainda está de pé. ' + falta.dica;
-  const lerDerrotas = (chefe) => lerFeitosContraOChefe(chefe.chave).derrotas ?? 0;
-  const pior = conhecidos.reduce((maior, chefe) => (lerDerrotas(chefe) > lerDerrotas(maior) ? chefe : maior));
-  if (lerDerrotas(pior) === 0) {
-    const qualquer = sortear(conhecidos);
-    return 'Croac! Nenhum chefe anda derrotando você! Mas lembre, ' + qualquer.nome + ': ' + qualquer.dica;
-  }
-  return 'Croac! Quem mais derruba você é ' + pior.nome + ' (' + lerDerrotas(pior) + (lerDerrotas(pior) === 1 ? ' vez' : ' vezes') + '). ' + pior.dica;
-}
+// Papagaio, nas ilhas (versão 1.0.59): o segredo do chefe que vem agora
+export const dizerDicaDoChefe = (chave) => 'Croac! ' + (CHEFES_DO_CATALOGO.find((chefe) => chefe.chave === chave)?.dica ?? 'Cuidado com esse aí!');
 
 const FALAS = {
   // Mora em casa depois do final verdadeiro (versão 1.0.43, correio.js)
@@ -107,18 +98,14 @@ const FALAS = {
     primeira: ['Ufa, obrigado! Aquela Tamarutaca queria usar meu bico de saco de pancada.', 'Eu era o carteiro destas ilhas. Agora os bilhetes da macaquinha chegam pelo meu bico, sem garrafa nenhuma!'],
     curiosidades: ['Vi a macaquinha lá do alto uma vez. Ela estava olhando para cá.', 'Cabe muita carta neste bico. Peixe também, mas não conte a ninguém.', 'Guardei todos os bilhetes que você já leu. É só pedir para reler.'],
   },
+  // Na ilha dele (versão 1.0.59, telaDoVendedor.js)
   eremita: {
-    primeira: ['Você abriu a gaiola! E a minha concha nem arranhou!', 'O Peixe-leão espetava quem chegasse perto. Aqui é bem mais calmo.'],
-    curiosidades: ['Já tive onze casas. Esta tem a melhor vista.', 'Estou juntando conchas bonitas. Um dia abro uma lojinha.', 'Coral quebra com um golpe só. Às vezes tem bicho dentro!'],
+    primeira: ['Você abriu a minha gaiola! Agora tenho uma loja. Pode olhar!'],
+    curiosidades: ['Freguês! Que bom ver você. O que vai querer?', 'Já tive onze casas. Esta tem a melhor vista!', 'Conchas, bananas, bichos! Tudo fresquinho!', 'O próximo chefe é bravo. Leve alguma coisa!'],
   },
   lontra: {
     primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco pérolas por enfeites para a sua casa.', 'Toque em Decorar para ver. Depois é só arrastar cada um para onde quiser!'],
     curiosidades: ['Esta casa ficaria linda com umas flores. E umas bandeirinhas!', 'No gelo, pare de andar antes da beira. Eu aprendi escorregando.', 'Sabia que as lontras dormem de mãos dadas?'],
-  },
-  papagaio: {
-    primeira: ['Croac! Livre! O Kraken afundou meu navio e ainda ficou com o meu biscoito!', 'Conheço todos os chefes deste mar. Fale comigo e eu conto os segredos deles.'],
-    curiosidades: ['Croac! Bicho jogado machuca mais do que bicho na mão.', 'Barra do chefe cinza? Nada passa. Espere ele cansar, com um bicho na mão!'],
-    dizer: dizerDicaDeChefe,
   },
 };
 // O sinal amarelo: ainda não conversou, ou (o Pelicano) tem bilhete novo
@@ -146,7 +133,7 @@ export function criarSinal(opcoes) {
 export function criarMoradoresDoHub(opcoes) {
   const grupo = new THREE.Group();
   grupo.name = 'moradoresDoHub';
-  const lista = MORADORES.map((morador) => {
+  const lista = MORADORES.filter(({ lugar }) => lugar).map((morador) => {
     const lugar = new THREE.Group();
     lugar.position.set(morador.lugar.x, 0, morador.lugar.z);
     lugar.scale.setScalar(TAMANHO_DOS_MORADORES);
@@ -165,11 +152,6 @@ export function criarMoradoresDoHub(opcoes) {
     casa.giro.add(modelo);
     casa.sinal = criarSinal(opcoes);
     casa.sinal.position.y = 1.4;
-    if (casa.morador.id === 'papagaio') {
-      casa.lugar.add(criarPoleiro(opcoes));
-      casa.giro.position.y = ALTURA_DO_POLEIRO;
-      casa.sinal.position.y += ALTURA_DO_POLEIRO - 0.1;
-    }
     casa.lugar.add(casa.giro, casa.sinal);
   }
 
@@ -179,7 +161,7 @@ export function criarMoradoresDoHub(opcoes) {
     arrumar() {
       quemConversa = null;
       for (const casa of lista) {
-        casa.lugar.visible = moraEmCasa(casa.morador);
+        casa.lugar.visible = foiSolto(casa.morador);
         if (!casa.lugar.visible) continue;
         if (!casa.partes) montar(casa);
         casa.sinal.visible = temNovidade(casa.morador.id);
@@ -187,7 +169,7 @@ export function criarMoradoresDoHub(opcoes) {
     },
     // Baixos: bloqueiam, mas o macaquinho não sobe neles
     lerSolidos: () => lista.filter((casa) => casa.lugar.visible)
-      .map(({ morador }) => ({ x: morador.lugar.x, z: morador.lugar.z, raio: morador.id === 'papagaio' ? 0.35 : 0.6, altura: 0.35, soBloqueia: true, ehCoqueiro: false })),
+      .map(({ morador }) => ({ x: morador.lugar.x, z: morador.lugar.z, raio: 0.6, altura: 0.35, soBloqueia: true, ehCoqueiro: false })),
     listar: () => lista.filter((casa) => casa.lugar.visible).map(({ morador }) => ({ ...morador, temNovidade: temNovidade(morador.id) })),
     // id: quem está falando (null: ninguém)
     conversar(id) {

@@ -201,14 +201,14 @@ Preços e contas: GDD 9.0.51. Marcos: lista no GDD 9.0.45.
 ## 7. Hub
 Desde a versão 1.0.53 é uma ilha comprida de 4 partes (Casa, Praça, Ostra e Praia), que se percorre deslizando, e dá para entrar na casa (GDD 9.0.53).
 
-Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub (versão 1.0.41; detalhes no GDD 9.0.40).
+Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub (versão 1.0.41; detalhes no GDD 9.0.40) ou a andar pelas ilhas (versão 1.0.59; GDD 9.0.59).
 
 | Morador | Preso com | Função |
 |---|---|---|
 | **Tartaruga** | ninguém | mora lá desde o começo e explica o mundo |
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
-| **Papagaio pirata** | Kraken | dá dicas dos chefes |
-| **Caranguejo-eremita** | Peixe-leão | loja de conchas (R2) |
+| **Papagaio pirata** | Kraken | só nas ilhas (versão 1.0.59): às vezes, antes do chefe, conta o segredo dele |
+| **Caranguejo-eremita** | Peixe-leão | só na ilha do vendedor (versão 1.0.59): troca pérolas por ajudas para a partida e 2 roupas |
 | **Lontra** | Foca-leopardo | troca pérolas por decoração, no botão Decorar (GDD 9.0.45) |
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.

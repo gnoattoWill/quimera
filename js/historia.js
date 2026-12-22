@@ -3,7 +3,7 @@
 // cenas são cenasDeChegada.js, a garrafa e ela em casa são correio.js e o papel é telaDeBilhetes.js.
 // No save: personagem.historia = { chegadas, finalVisto, novos: [ids], lidos: [ids] }
 import { obterSaveAtual, salvarAgora } from './save.js';
-import { acharMorador, moraEmCasa } from './moradores.js';
+import { acharMorador, foiSolto } from './moradores.js';
 
 export const CHEGADAS_ATE_O_FINAL = 5;
 
@@ -103,5 +103,5 @@ export function marcarBilheteLido(id) {
 // Quem entrega: a garrafa na praia, o Pelicano depois de solto e ela mesma depois do final
 export function lerEntregador() {
   if (viuOFinal()) return 'macaquinha';
-  return moraEmCasa(acharMorador('pelicano')) ? 'pelicano' : 'garrafa';
+  return foiSolto(acharMorador('pelicano')) ? 'pelicano' : 'garrafa';
 }

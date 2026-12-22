@@ -79,7 +79,7 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
     cartoes.classList.toggle('emDuasLinhas', lugar.opcoes.length > 4);
     const montado = lugar.superficie ? undefined : lerMontado(lugar.id);
     const opcoes = lugar.superficie ? lugar.opcoes : [{ id: null, nome: lugar.semNada, preco: 0 }, ...lugar.opcoes];
-    for (const { id, nome, preco } of opcoes) {
+    for (const { id, nome, preco, soNoVendedor } of opcoes) {
       const cartao = document.createElement('button');
       cartao.type = 'button';
       cartao.className = 'cartaoDaDecoracao';
@@ -90,6 +90,7 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
       if (id === montado) situacao.textContent = 'Usando';
       else if (id === null) situacao.textContent = 'Grátis';
       else if (foiComprado(id)) situacao.textContent = lugar.superficie ? descreverSolto(id) : 'É seu';
+      else if (soNoVendedor) situacao.textContent = 'Nas ilhas';
       else {
         const icone = document.createElement('i');
         icone.className = 'iconeDePerola';
@@ -110,6 +111,12 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
     dica.textContent = estaSemEspaco ? 'Sem espaço! Guarde alguma coisa.' : solto ? 'Arraste para mudar de lugar' : 'Toque num enfeite para mexer nele';
     botaoDeComprar.hidden = !estaAVenda;
     if (!estaAVenda) return;
+    // Versão 1.0.59: estas só se compram na ilha dele (vendedor.js)
+    if (opcao.soNoVendedor) {
+      botaoDeComprar.disabled = true;
+      botaoDeComprar.textContent = 'Só no vendedor';
+      return;
+    }
     const faltam = opcao.preco - livres;
     botaoDeComprar.disabled = faltam > 0;
     botaoDeComprar.textContent = faltam > 0 ? (faltam === 1 ? 'Falta ' : 'Faltam ') + escreverPerolas(faltam) : 'Comprar';

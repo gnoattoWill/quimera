@@ -5,7 +5,7 @@
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { BICHOS_DO_CATALOGO, CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, contarCapturas, contarDescobertos, lerFeitosContraOChefe } from './catalogo.js';
 import { CHEGADAS_ATE_O_FINAL, contarChegadas, viuOFinal } from './historia.js';
-import { MORADORES, moraEmCasa } from './moradores.js';
+import { MORADORES, foiSolto } from './moradores.js';
 import { registrarGanho } from './perolas.js';
 
 // ===== Valores para ajustar =====
@@ -27,7 +27,7 @@ const contarVitoriasQueValem = () => CHEFES_DO_CATALOGO.reduce((soma, { chave })
 // medir(): quanto já foi feito; meta: quando ele cumpre
 export const MARCOS = [
   ...MORADORES.filter(({ chefe }) => chefe).map((morador) => ({
-    id: 'solto-' + morador.id, perolas: 1, meta: 1, medir: () => (moraEmCasa(morador) ? 1 : 0), nome: 'Solte ' + (morador.artigo === 'A' ? 'a ' : 'o ') + morador.nome,
+    id: 'solto-' + morador.id, perolas: 1, meta: 1, medir: () => (foiSolto(morador) ? 1 : 0), nome: 'Solte ' + (morador.artigo === 'A' ? 'a ' : 'o ') + morador.nome,
   })),
   ...Array.from({ length: CHEGADAS_ATE_O_FINAL - 1 }, (_, i) => ({
     id: 'chegada-' + (i + 1), perolas: 1, meta: i + 1, medir: contarChegadas, nome: 'Chegue até a macaquinha' + (i ? ' ' + (i + 1) + ' vezes' : ''),

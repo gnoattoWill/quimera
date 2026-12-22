@@ -147,6 +147,11 @@ export function capturarMob(combate, jogador, mob) {
   jogador.juntas.armaDeDuasMaos = jeito.segura === 'comoArma' ? acharPecasDaArma(jogador.juntas) : null;
 }
 
+// O corpo foi montado de novo com o bicho na mão (roupa nova na ilha do vendedor, versão 1.0.59)
+export function religarMobPego(combate, jogador) {
+  if (combate.mobPego?.jeito.segura === 'comoArma') jogador.juntas.armaDeDuasMaos = acharPecasDaArma(jogador.juntas);
+}
+
 // SEGURAR o toque com o bicho na mão (versão 1.0.12, pedido do dono: "segurar o toque joga o mob
 // capturado para fora da ilha"): o personagem joga o bicho no MAR, num arco, na direção em que está
 // virado; ao cair na água ele some (conta como derrotado; mobs.js, jogarNoMar).

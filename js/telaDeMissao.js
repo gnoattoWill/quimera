@@ -48,7 +48,11 @@ import { conferirMarcos, registrarTempoDaChegada } from './marcos.js';
 import { criarCenasDeChegada, lerDistanciaDaCena, temPiquenique, CENA_DO_FINAL } from './cenasDeChegada.js';
 import { CHEGADAS_ATE_O_FINAL, contarChegadas, lerCenaDaVez, receberBilhete, registrarChegada } from './historia.js';
 import { criarGaiola } from './gaiola.js';
-import { acharPrisioneiro, prepararMoradores, registrarSolto } from './moradores.js';
+import { acharMorador, acharPrisioneiro, dizerDicaDoChefe, foiSolto, montarConversa, prepararMoradores, registrarConversa, registrarSolto } from './moradores.js';
+import { comerCachoGuardado, comprarDoVendedor, perderAjudas } from './vendedor.js';
+import { criarConchaEscudo, DISTANCIA_PARA_COMPRAR, LUGAR_DA_BARRACA, ONDE_SE_COMPRA } from './ilhaDoVendedor.js';
+import { criarTelaDoVendedor } from './telaDoVendedor.js';
+import { criarPapagaioDasIlhas, vaiAparecerPapagaio, DURACAO_DA_VISITA } from './papagaioNasIlhas.js';
 import { prepararCatalogo, registrarCaptura, registrarChefeVencido, registrarDerrotaParaOChefe } from './catalogo.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
@@ -132,7 +136,7 @@ import {
   equiparArmasNoCombate,
 } from './combate.js';
 import {
-  atualizarMobPego, atualizarArremessoNoMar, registrarAcertoDoBicho, jogarMobPegoNoMar, jogarMobPegoNoAlvo,
+  atualizarMobPego, capturarMob, religarMobPego, atualizarArremessoNoMar, registrarAcertoDoBicho, jogarMobPegoNoMar, jogarMobPegoNoAlvo,
   cancelarPreparoDoArremesso, atualizarPreparoDoArremesso, esconderArmaDoJogador,
 } from './mobPego.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
@@ -221,6 +225,14 @@ const VELOCIDADE_AO_PARTIR = 1.7; // correndo pela passagem até a ilha 1
 const ENTRADA_DA_PASSAGEM_DE_CASA = -8.5; // z: primeiro alinha com ela
 const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
 const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois da fruta escolhida
+// Ilha do vendedor (versão 1.0.59): quando as próximas ilhas começam a subir
+const ESPERA_NO_VENDEDOR = 7; // segundos depois de chegar, se ele não abrir a loja...
+const ESPERA_DEPOIS_DA_LOJA = 1; // ...ou depois de fechar
+const ENQUADRE_DO_VENDEDOR = { x: 0.5, y: 0.6, distancia: 5.9 };
+const DE_COSTAS_NA_LOJA = 2.5; // radianos
+const TEMPO_SEM_DANO_DA_CONCHA = 1.2; // segundos depois de ela quebrar
+const RAIO_DO_PAPAGAIO = 8.5; // metros do meio da ilha, no máximo
+const LUGARES_DO_PAPAGAIO = [[1.7, -1.1], [-1.7, -1.1], [1.8, 0.9], [-1.8, 0.9], [0, 2]]; // metros em volta do jogador
 // Chefe e frutas (versão 1.0.28, etapa R1)
 const ESPERA_PARA_O_CHEFE = 1.6; // segundos depois da onda vencida
 const ESPERA_PARA_AS_FRUTAS = 1.2; // segundos depois do chefe cair no mar
@@ -405,6 +417,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   let mortosNaOnda = 0;
   let hudEscondidoNoHub = null; // null: ainda não decidiu (versão 1.0.32)
   const sinalDaVidaExtra = document.getElementById('sinalDaVidaExtra');
+  let guardadosNaTela = 0;
   let ostraDaIlha = null; // criada com o mapa
   // Distribuir as pérolas na ostra de casa (versão 1.0.35)
   const telaDeMelhorias = criarTelaDeMelhorias({
@@ -489,6 +502,26 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (etapaDaIlha === 'chefe' && estaEmCena) trocarMusica(chefe.ficha.nome, chefe.fase);
     else trocarMusica(null);
   }
+  // Ilha do vendedor e Papagaio (versão 1.0.59; GDD 9.0.59)
+  const botaoDoVendedor = document.getElementById('botaoDoVendedor');
+  let papagaio = null; // criados com o mapa
+  let conchaEscudo = null;
+  let vaiComemorarOBicho = false; // comprou um: a comemoração vem quando a loja fecha
+  const telaDoVendedor = criarTelaDoVendedor({
+    aoEscolher(coisa) {
+      tocarEstrelaAparecendo(1);
+      jogador.anguloDoCorpo = jogador.modelo.rotation.y = coisa.id === 'cascoDeCaracol' ? DE_COSTAS_NA_LOJA : 0; // o casco fica nas costas
+      vestirNaIlha(coisa.lugarDoCorpo ? [...LUGARES_DAS_ROUPAS.filter(({ id }) => id !== coisa.lugarDoCorpo).map(({ id }) => lerMontado(id)).filter(Boolean), coisa.id] : undefined);
+    },
+    aoComprar(coisa) {
+      if (!comprarDoVendedor(coisa, combate, pegarBichoDoVendedor)) return false;
+      if (coisa.id === 'bicho') vaiComemorarOBicho = true;
+      tocarFrutaEscolhida();
+      return true;
+    },
+    aoFechar: fecharLojaDoVendedor,
+  });
+  botaoDoVendedor.addEventListener('click', abrirLojaDoVendedor);
   let gaiola = null; // criada com o mapa
   const popupDoTutorial = document.getElementById('popupDoTutorial');
   let comecoDaLuta = 0; // segundosDaPartida quando o chefe foi solto
@@ -533,6 +566,17 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (tempoDesmaiado >= 0) return false; // desmaiado não leva mais dano
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
+      // A concha do vendedor segura o golpe inteiro (versão 1.0.59)
+      if (combate.temConchaEscudo && (combate.tempoSemDano <= 0 || emSequencia)) {
+        combate.temConchaEscudo = false;
+        combate.tempoSemDano = TEMPO_SEM_DANO_DA_CONCHA;
+        const { x, y, z } = jogador.modelo.position;
+        nuvensDeFumaca.emitir(x, y + 0.8, z, 0.8);
+        tocarQuiqueNoChefe();
+        tremerCamera(tremor);
+        mostrarAvisoGrande('A CONCHA SEGUROU!');
+        return false;
+      }
       const vidaAntes = combate.vida;
       if (!causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa, golpes, ehArranhao)) return false;
       {
@@ -631,6 +675,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tocarFrutaEscolhida();
     };
     ostraDaIlha.eventos.aoPegarPerola = () => tocarEstrelaAparecendo(3);
+    papagaio = criarPapagaioDasIlhas(novoMapa.cena, OPCOES_DOS_MAPAS);
+    conchaEscudo = criarConchaEscudo(novoMapa.cena, OPCOES_DOS_MAPAS);
     gaiola = criarGaiola(novoMapa.cena, OPCOES_DOS_MAPAS);
     gaiola.eventos.aoCair = (x, z) => {
       nuvensDeFumaca.emitir(x, obterAlturaDoChao(x, z) + 0.2, z, 1.6);
@@ -739,7 +785,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         comecarEncontro(); // a ilha da macaquinha (versão 1.0.26): sem ondas
         return;
       }
+      if (novoMapa.estaNaIlhaDoVendedor?.()) {
+        chegarNoVendedor();
+        return;
+      }
       numeroDaIlha += 1;
+      if (foiSolto(acharMorador('papagaio'))) papagaio.preparar();
       if (estaPartindo) {
         estaPartindo = false;
         passeio.parar();
@@ -763,6 +814,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Atalho de teste: index.html?ilhas=abismo começa a partida nessas ilhas (separadas por vírgula)
   const lerIlhasDoEndereco = () => (new URLSearchParams(window.location.search).get('ilhas') || '').split(',').filter((tipo) => NOMES_DAS_ILHAS[tipo] && tipo !== 'navio');
+  // Com "vendedor" na lista, a ilha dele vem já na primeira escolha
+  const separarVendedor = (tipos) => ({ primeiras: tipos.filter((tipo) => tipo !== 'vendedor'), vendedorJa: tipos.includes('vendedor') });
 
   // Monta (ou reaproveita) o mapa pedido e liga tudo nele
   function prepararMapa(idDoMapa) {
@@ -774,7 +827,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.cena.add(rastrosDaArma.grupo);
     limparRastrosDaArma(rastrosDaArma);
     // Ilhas sorteadas (versão 1.0.37); até vencer a ilha 1 pela primeira vez, ela é a tropical
-    mapa.reiniciar?.({ comecaNaTropical: !venceuAlgumaIlha(), primeiras: lerIlhasDoEndereco() });
+    mapa.reiniciar?.({ comecaNaTropical: !venceuAlgumaIlha(), temVendedor: foiSolto(acharMorador('eremita')), ...separarVendedor(lerIlhasDoEndereco()) });
     criarChefesQueFaltam(mapa);
     // Arcade: os mobs do mapa somem; eles voltam aos poucos, nas ondas
     if (missao.tipo === 'arcade') mapa.mobsDoMapa.guardarTodos();
@@ -796,7 +849,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (new URLSearchParams(window.location.search).has('depurar')) {
       window.depuracaoDoMapa = {
         mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, escalada, contextoDosInimigos,
-        ostraDaIlha, gaiola, passeio, lerQuarto: () => quarto,
+        ostraDaIlha, gaiola, passeio, papagaio, telaDoVendedor, lerQuarto: () => quarto,
         abertura, encontro, comecarEncontro,
         lerIlha: () => ({ numeroDaIlha, indiceDaOnda, totalDaOnda, mortosNaOnda, fase: mapa.lerFase(), etapaDaIlha }),
         chefes: mapa.chefes, chaoQuente: mapa.chaoQuente, frutas: mapa.frutas, lerTempoDaPartida: () => segundosDaPartida,
@@ -912,7 +965,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (estaNoQuarto) return 'Dentro de casa';
     if (numeroDaIlha === 0 && daParaMelhorar()) return 'Casa · Use as pérolas na ostra!';
     if (numeroDaIlha === 0) return 'Casa · Deslize para os lados';
-    const ilha = 'Ilha ' + numeroDaIlha + ' · ';
+    const ilha = (etapaDaIlha === 'vendedor' ? 'Vendedor' : 'Ilha ' + numeroDaIlha) + ' · ';
+    if (etapaDaIlha === 'vendedor' && mapa.lerFase() !== 'ligadas') return ilha + 'Veja a loja dele!';
     if (indiceDaOnda < 0) return ilha + 'Prepare-se!';
     if (etapaDaIlha === 'onda') return ilha + 'Onda: ' + mortosNaOnda + '/' + totalDaOnda;
     if (etapaDaIlha === 'chefe') return ilha + 'Chefe: ' + escreverNomeDoChefe();
@@ -920,7 +974,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const { nome, artigo } = gaiola.lerMorador();
       const amigo = artigo.toLowerCase() + ' ' + nome.toLowerCase();
       if (gaiola.estaFechada()) return ilha + 'Solte ' + amigo + '!';
-      return ilha + (gaiola.jaAbriu() ? artigo + ' ' + nome.toLowerCase() + ' vai morar com você!' : 'Vencida!');
+      return ilha + (gaiola.jaAbriu() ? artigo + ' ' + nome.toLowerCase() + ' ' + (gaiola.lerMorador().destino ?? 'vai morar com você!') : 'Vencida!');
     }
     if (etapaDaIlha === 'frutas') return ilha + 'Pegue a banana!';
     if (mapa?.lerFase() !== 'ligadas') return ilha + 'Vencida!';
@@ -1034,9 +1088,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const { x, z } = quem.lugar;
       return {
         parte: PARTES_DE_CASA.reduce((perto, esta) => (Math.abs(esta.x - x) < Math.abs(perto.x - x) ? esta : perto)).id,
-        nome: quem.id === 'eremita' ? 'Eremita' : quem.id === 'papagaio' ? 'Papagaio' : quem.nome, temNovidade: quem.temNovidade,
+        nome: quem.nome, temNovidade: quem.temNovidade,
         x, z, // Quem está na frente tem a etiqueta nos pés, para não tapar quem está atrás
-        altura: z > -2 ? -1.35 : quem.id === 'papagaio' ? 2.6 : 1.9, ateX: x + (x > PARTES_DE_CASA.find((esta) => Math.abs(esta.x - x) < 4.5).x ? -0.9 : 0.9), ateZ: z + 1,
+        altura: z > -2 ? -1.35 : 1.9, ateX: x + (x > PARTES_DE_CASA.find((esta) => Math.abs(esta.x - x) < 4.5).x ? -0.9 : 0.9), ateZ: z + 1,
         usar() {
           telaDeConversa.abrir(quem);
           if (telaDeConversa.estaAberta()) passeio.mostrar(false); // a conversa ocupa a parte de baixo
@@ -1199,6 +1253,89 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mortosNaOnda = 0;
     mobsDaOnda.clear();
     tempoAteAProximaOnda = -1;
+    perderAjudas(combate); // as do vendedor só valem na partida
+    vaiComemorarOBicho = false;
+    botaoDoVendedor.hidden = true;
+    papagaio?.esconder();
+  }
+
+  // ---------- Ilha do vendedor (versão 1.0.59, pedido do dono; GDD 9.0.59) ----------
+
+  // Sem onda nem chefe, e o número da ilha não muda
+  function chegarNoVendedor() {
+    etapaDaIlha = 'vendedor';
+    tempoParaAIlhaSubir = ESPERA_NO_VENDEDOR;
+    mostrarAvisoGrande('VENDEDOR!');
+    mostrarObjetivo();
+  }
+  function medirAteOVendedor() {
+    const centro = mapa.lerCentroDaIlha();
+    const { x, z } = jogador.modelo.position;
+    return Math.hypot(x - centro.x - LUGAR_DA_BARRACA.x, z - centro.z - LUGAR_DA_BARRACA.z);
+  }
+  function atualizarBotaoDoVendedor() {
+    const estaPerto = etapaDaIlha === 'vendedor' && medirAteOVendedor() < DISTANCIA_PARA_COMPRAR && !estaApresentando(apresentacao);
+    if (botaoDoVendedor.hidden === estaPerto) botaoDoVendedor.hidden = !estaPerto;
+  }
+  function abrirLojaDoVendedor() {
+    if (!estaAtiva || etapaDaIlha !== 'vendedor' || telaDoVendedor.estaAberta() || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
+    cancelarTapa(combate, jogador);
+    cancelarPreparoDoArremesso(combate);
+    soltarEscalada(escalada, jogador);
+    const centro = mapa.lerCentroDaIlha();
+    porJogadorEm(centro.x + ONDE_SE_COMPRA.x, centro.z + ONDE_SE_COMPRA.z, 0); // ao lado da barraca, virado para a tela
+    botaoDoVendedor.hidden = true;
+    mapa.lerVendedor().falar(true);
+    const fala = montarConversa('eremita')[0];
+    registrarConversa('eremita');
+    document.body.classList.add('naLoja'); // esconde o HUD
+    telaDoVendedor.abrir(combate, fala);
+  }
+  function fecharLojaDoVendedor() {
+    mapa.lerVendedor().falar(false);
+    document.body.classList.remove('naLoja');
+    vestirNaIlha(); // o que só estava à mostra some
+    if (tempoParaAIlhaSubir > 0) tempoParaAIlhaSubir = ESPERA_DEPOIS_DA_LOJA;
+    if (vaiComemorarOBicho && combate.mobPego) comecarComemoracao(comemoracao);
+    vaiComemorarOBicho = false;
+  }
+  // O jogo espera; ele, o bicho da mão e o vendedor se mexem
+  function atualizarLojaDoVendedor(segundos) {
+    const centro = mapa.lerCentroDaIlha();
+    animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundos, 0, 0);
+    atualizarMobPego(combate, jogador, segundos, [], mapa.limite, mapa.obstaculos);
+    mapa.lerVendedor().atualizar(segundos, ONDE_SE_COMPRA.x, ONDE_SE_COMPRA.z);
+    const { x, y, distancia } = ENQUADRE_DO_VENDEDOR;
+    enquadrarNaLoja(camera, centro.x + x, y, centro.z + LUGAR_DA_BARRACA.z, distancia, 0, segundos);
+  }
+  // roupas: sem nada, as que são dele
+  function vestirNaIlha(roupas) {
+    vestirEmCasa(roupas);
+    religarMobPego(combate, jogador);
+  }
+  // Um dos bichos das ilhas até aqui aparece já na mão
+  function pegarBichoDoVendedor() {
+    mapa.mobsDoMapa.guardarMortos();
+    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1, sortearTiposDaOnda(numeroDaIlha));
+    if (!bicho) return false;
+    const { x, y, z } = jogador.modelo.position;
+    mapa.mobsDoMapa.chamarMob(bicho, x, z, y);
+    capturarMob(combate, jogador, bicho);
+    return Boolean(combate.mobPego);
+  }
+
+  // Papagaio: às vezes, antes do chefe. Devolve quantos segundos o chefe espera a mais
+  function chamarPapagaio() {
+    if (!foiSolto(acharMorador('papagaio')) || !mapa.chefe || !vaiAparecerPapagaio()) return 0;
+    const posicao = jogador.modelo.position;
+    const centro = mapa.lerCentroDaIlha();
+    const cabeAqui = ([x, z]) => Math.hypot(posicao.x + x - centro.x, posicao.z + z - centro.z) < RAIO_DO_PAPAGAIO && Math.abs(obterAlturaDoChao(posicao.x + x, posicao.z + z)) < 0.3;
+    const lugar = LUGARES_DO_PAPAGAIO.find(cabeAqui);
+    if (!lugar) return 0;
+    const [x, z] = [posicao.x + lugar[0], posicao.z + lugar[1]];
+    papagaio.chamar(x, obterAlturaDoChao(x, z), z, dizerDicaDoChefe(mapa.chefe.ficha.nome));
+    tocarEstrelaAparecendo(2);
+    return DURACAO_DA_VISITA;
   }
 
   // Próxima onda: os mobs aparecem em volta do jogador, já correndo (ou voando) atrás dele.
@@ -1260,7 +1397,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     indiceDaOnda = ONDAS_POR_ILHA;
     etapaDaIlha = 'chefe';
     mapa.projeteis?.limpar(true); // os tiros que sobraram estouram (versão 1.0.42)
-    tempoParaOChefe = ESPERA_PARA_O_CHEFE;
+    tempoParaOChefe = ESPERA_PARA_O_CHEFE + chamarPapagaio();
     mostrarAvisoGrande('ONDA VENCIDA!');
     mostrarObjetivo();
   }
@@ -1271,7 +1408,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoAteAProximaOnda = -1;
     mobsDaOnda.clear();
     etapaDaIlha = 'chefe';
-    tempoParaOChefe = ESPERA_PARA_O_KRAKEN;
+    tempoParaOChefe = ESPERA_PARA_O_KRAKEN + chamarPapagaio();
     mostrarAvisoGrande('ILHA ' + numeroDaIlha);
     mostrarObjetivo();
   }
@@ -1709,7 +1846,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Versão 1.0.30 (bug: os nomes ficavam na tela depois de pegar a fruta): as frutas que estão
     // sumindo continuam animando até sumir de vez
     else if (mapa.frutas) mapa.frutas.atualizar(segundos, jogador.modelo.position, camera);
-    if (tempoParaAIlhaSubir > 0 && !temPrisioneiro) {
+    // Só com a ilha anterior já no fundo: na do vendedor a espera é curta (versão 1.0.59)
+    if (tempoParaAIlhaSubir > 0 && !temPrisioneiro && mapa.lerFase() === 'parada') {
       tempoParaAIlhaSubir -= segundos;
       if (tempoParaAIlhaSubir <= 0) {
         tempoParaAIlhaSubir = -1;
@@ -2023,6 +2161,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const chefeDaDerrota = mapa.chefe?.estaLutando ? mapa.chefe.ficha.nome : null;
     if (chefeDaDerrota) registrarDerrotaParaOChefe(chefeDaDerrota);
     receberBilhete({ quando: 'derrota', chefe: chefeDaDerrota }); // versão 1.0.43
+    papagaio.esconder();
     gaiola.esconder(); // volta na próxima vitória
     soltarEscalada(escalada, jogador);
     tempoDesmaiado = 0;
@@ -2165,7 +2304,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tamanhoDaBarraMostrado = tamanhoDaBarra;
       barraDeVida.style.setProperty('--tamanhoDaBarra', tamanhoDaBarra);
     }
-    if (sinalDaVidaExtra.hidden === Boolean(combate.temVidaExtra)) sinalDaVidaExtra.hidden = !combate.temVidaExtra;
+    // O que ele tem guardado: vida extra, cacho e concha (versão 1.0.59). Só mexe na página quando muda
+    const guardados = (combate.temVidaExtra ? 1 : 0) + (combate.temCachoGuardado ? 2 : 0) + (combate.temConchaEscudo ? 4 : 0);
+    if (guardados !== guardadosNaTela) {
+      guardadosNaTela = guardados;
+      sinalDaVidaExtra.hidden = guardados === 0;
+      sinalDaVidaExtra.textContent = [combate.temVidaExtra && '♥ +1', combate.temCachoGuardado && '🍌', combate.temConchaEscudo && '🐚'].filter(Boolean).join('  ');
+    }
     // Versão 1.0.32 (pedido do dono): no hub (e na tela inicial, que é o hub) não aparece a
     // barra de vida. Só mexe na página quando muda
     const estaNoHubAgora = Boolean(mapa?.estaNoHub?.());
@@ -2509,6 +2654,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       telaDeConversa.fechar();
       telaDeBilhetes.fechar();
       telaDeDecoracao.fechar();
+      telaDoVendedor.fechar();
       gaiola.esconder();
       prepararCatalogo();
       prepararMoradores();
@@ -2557,7 +2703,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       telaDeConversa.fechar();
       telaDeBilhetes.fechar();
       telaDeDecoracao.fechar();
+      telaDoVendedor.fechar();
       gaiola?.esconder();
+      papagaio?.esconder();
       avisoDePerola.esconder();
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
@@ -2611,6 +2759,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
           enquadrarNaLoja(camera, centro.x + x, y, centro.z + z, distancia, giro, segundosDoQuadro);
         } else if (estaNoQuarto) enquadrarQuartoAoArrumar(camera, telaDeDecoracao.medirParteCoberta(), segundosDoQuadro);
         else enquadrarIlhaAoArrumar(camera, mapa.arrumador.lerVista(), telaDeDecoracao.medirParteCoberta(), segundosDoQuadro);
+        return;
+      }
+      if (telaDoVendedor.estaAberta()) {
+        atualizarLojaDoVendedor(segundosDoQuadro);
         return;
       }
       if (telaDoCatalogo.estaAberta()) {
@@ -2740,6 +2892,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
       // Barra de vida zerada (versão 1.0.22; de 1.0.15 a 1.0.21: 3 estrelinhas imobilizavam e um
       // golpe imobilizado perdia): o voo para o mar e "VOCÊ PERDEU". Passarinhos: imobilizado.
+      if (tempoDesmaiado < 0 && comerCachoGuardado(combate)) { // o cacho do vendedor (versão 1.0.59)
+        coracoes.soltar(jogador.modelo.position.x, jogador.modelo.position.y + 1.2, jogador.modelo.position.z, 3);
+        tocarFrutaEscolhida();
+        mostrarAvisoGrande('NHAC! VIDA CHEIA!');
+      }
       if (combate.perdeu && tempoDesmaiado < 0) {
         if (combate.temVidaExtra) usarVidaExtra();
         else comecarDesmaio();
@@ -2769,6 +2926,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       atualizarParticulas(segundosDoQuadro);
       ostraDaIlha.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       gaiola.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
+      papagaio.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
+      conchaEscudo.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, Boolean(combate.temConchaEscudo) && tempoDesmaiado < 0);
+      atualizarBotaoDoVendedor();
       coracoes.atualizar(segundosDoQuadro, camera); // os da vida extra
       verificarAcoesDoTutorial();
       verificarTutoriaisDaMissao();
