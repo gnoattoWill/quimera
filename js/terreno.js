@@ -7,7 +7,8 @@
 // - FAIXAS: a passagem de areia entre duas ilhas (segmento de A até B, com meia largura);
 // - SÓLIDOS: pedras e coqueiros (círculos com altura). Ninguém atravessa; quem anda desliza em
 //   volta e o tatu rolando quica. O jogador ESCALA (escalada.js) e pode ficar EM CIMA das pedras
-//   (o topo delas vira chão); quem está acima de um sólido passa por cima dele.
+//   (o topo delas vira chão); quem está acima de um sólido passa por cima dele. soBloqueia: true
+//   (versão 1.0.46: moradores e enfeites de casa): ninguém sobe, escala nem passa por cima.
 // Quem é lançado para cima (salto do sapo, golpe que joga longe) ou sai do topo de uma pedra cai
 // com gravidade até o chão embaixo.
 // Uso: definirTerreno({ ilhas: [], faixas: [], solidos: [] }) ao entrar no mapa (null = sem limite).
@@ -47,7 +48,7 @@ export function obterAlturaDoChao(x, z, alturaAtual = 0) {
   for (const solido of arenaAtual.solidos) {
     // A copa do coqueiro também é chão para quem está em cima (versão 1.0.32)
     const raioDeCima = solido.raioDoTopo || solido.raioDaCopa;
-    if (!raioDeCima || alturaAtual < solido.altura - TOLERANCIA_DO_TOPO) continue;
+    if (!raioDeCima || solido.soBloqueia || alturaAtual < solido.altura - TOLERANCIA_DO_TOPO) continue;
     if (Math.hypot(x - solido.x, z - solido.z) <= raioDeCima) return solido.altura;
   }
   return 0;
@@ -138,7 +139,7 @@ function empurrarParaDentro(lugar) {
   if (!arenaAtual) return;
   const altura = lugar.y ?? 0;
   for (const solido of arenaAtual.solidos) {
-    if (altura >= solido.altura - TOLERANCIA_DO_TOPO) continue;
+    if (!solido.soBloqueia && altura >= solido.altura - TOLERANCIA_DO_TOPO) continue;
     const distanciaX = lugar.x - solido.x;
     const distanciaZ = lugar.z - solido.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);

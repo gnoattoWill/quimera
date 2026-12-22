@@ -51,7 +51,7 @@ export function tentarComecarEscalada(escalada, jogador, controle) {
   if (intensidade < 0.3) return false;
   const posicao = jogador.modelo.position;
   for (const solido of obterSolidos()) {
-    if (posicao.y >= solido.altura - ALTURA_MINIMA_PARA_AGARRAR) continue; // já está em cima
+    if (solido.soBloqueia || posicao.y >= solido.altura - ALTURA_MINIMA_PARA_AGARRAR) continue; // já está em cima
     const paraOSolidoX = solido.x - posicao.x;
     const paraOSolidoZ = solido.z - posicao.z;
     const distancia = Math.hypot(paraOSolidoX, paraOSolidoZ);

@@ -124,6 +124,17 @@ export function enquadrarLivre(camera, posicao, alvo, segundosDesdeUltimoQuadro)
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Loja da decoração (versão 1.0.46): desliza até um lugar da ilha. O lugar fica na metade de cima da
+// tela, porque a loja ocupa a de baixo.
+const ALTURA_DA_CAMERA_NA_LOJA = 0.5; // vezes a distância
+const MIRA_ABAIXO_NA_LOJA = 0.17; // idem
+export function enquadrarNaLoja(camera, x, y, z, distancia, giro, segundosDesdeUltimoQuadro) {
+  posicaoDesejada.set(x + Math.sin(giro) * distancia, y + distancia * ALTURA_DA_CAMERA_NA_LOJA, z + Math.cos(giro) * distancia);
+  alvoDesejado.set(x, y - distancia * MIRA_ABAIXO_NA_LOJA, z);
+  centroDaCurvaturaDesejado.set(x, z);
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
 // Comemoração da captura (versão 1.0.10, comemoracaoDaCaptura.js): aproximacao vai de 0 (lugar de
 // jogo) a 1 (perto, um pouco acima, mirando o macaquinho e o bicho erguido)
 const DISTANCIA_NA_COMEMORACAO = 4.2;

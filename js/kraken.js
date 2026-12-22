@@ -12,9 +12,14 @@
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
-  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
+  obterMaterial, obterMaterialDoContorno, obterGeometria, criarPeca, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
+import {
+  adicionarBaba, adicionarCracas, adicionarPresas, adicionarTubo, adicionarVerrugas, colocarNaPele, colocarPelaPele,
+  criarMedidorEmPe, mudarTamanhoEmVolta, COR_DA_GENGIVA,
+} from './detalhesGrotescos.js';
+import { criarVentosaDentada, criarContornoDaVentosa } from './ventosas.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { mudarDeEstadoDoChefe, medirAteOJogador, terminarDerrotaDoChefe } from './chefes.js';
 import {
@@ -130,6 +135,85 @@ const criarTentaculoDeEnfeite = () => criarTuboPorCaminho([
   [0, -2, 0, 0.5], [0, -0.4, 0.7, 0.46], [0, 1.0, 1.2, 0.38], [0, 2.1, 1.1, 0.29], [0, 2.7, 0.6, 0.2], [0, 2.5, 0.15, 0.13], [0, 2.1, 0.2, 0.05],
 ], { lados: 7 });
 
+// ----- Grotesco (versão 1.0.46) -----
+const COR_DO_BICO = 0x2e2430;
+const medirCabeca = criarMedidorEmPe(ANEIS_DA_CABECA);
+// Olhos pequenos em volta dos grandes, cada lado de um jeito: [ângulo a partir da frente, altura, raio]
+const OLHINHOS = [
+  [0.86, 2.12, 0.19], [1.05, 2.5, 0.13], [0.7, 3.3, 0.17], [0.42, 3.35, 0.12], [1.0, 3.05, 0.1], [0.55, 3.75, 0.1],
+  [-0.92, 2.2, 0.14], [-1.12, 2.62, 0.2], [-0.5, 3.35, 0.21], [-0.8, 3.45, 0.12], [-0.22, 3.15, 0.13], [-1.02, 1.85, 0.1],
+];
+// Formas em volta de 0, com o "para fora" em +y (colocarNaPele)
+const criarOlhinho = () => criarPecaPorAneis([
+  { y: -0.3, pontos: anelRedondo(6, 0.95, 0.95) }, { y: 0.4, pontos: anelRedondo(6, 0.86, 0.86) }, { y: 0.85, pontos: anelRedondo(6, 0.42, 0.42) }, { y: 0.95, pontos: [[0, 0]] },
+]);
+const criarBeiradaDoOlhinho = () => criarPecaPorAneis([
+  { y: -0.4, pontos: anelRedondo(6, 1.4, 1.4) }, { y: 0.15, pontos: anelRedondo(6, 1.3, 1.3) }, { y: 0.4, pontos: anelRedondo(6, 0.95, 0.95) },
+], { fecharEmCima: false });
+const criarRiscoDoOlhinho = () => criarPecaPorAneis([
+  { y: 0.55, pontos: [[-0.16, -0.6], [0.16, -0.6], [0.16, 0.6], [-0.16, 0.6]] }, { y: 0.98, pontos: [[-0.13, -0.42], [0.13, -0.42], [0.13, 0.42], [-0.13, 0.42]] },
+]);
+
+function adicionarGrotescoDoKraken(cabeca, boca, opcoes) {
+  const olho = obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: 0x6a4a00 });
+  for (const [angulo, altura, raio] of OLHINHOS) {
+    const { lugar, direcao } = medirCabeca(angulo, altura, 0.99);
+    colocarNaPele(cabeca, 'kraken-beiradaDoOlhinho', criarBeiradaDoOlhinho, obterMaterial(COR_ESCURA, opcoes), opcoes, 0.2, lugar, direcao, raio);
+    colocarNaPele(cabeca, 'kraken-olhinho', criarOlhinho, olho, opcoes, 0, lugar, direcao, raio);
+    colocarNaPele(cabeca, 'kraken-riscoDoOlhinho', criarRiscoDoOlhinho, obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 0, lugar, direcao, raio);
+  }
+  adicionarVerrugas(cabeca, COR_DA_BARRIGA, opcoes, colocarPelaPele(medirCabeca, [[0.1, 4.3, 0.16], [-0.3, 5.0, 0.2], [0.55, 4.6, 0.13], [-0.75, 4.1, 0.15], [0.2, 5.4, 0.12], [1.2, 3.9, 0.17], [-1.3, 3.3, 0.16], [1.0, 1.3, 0.17], [-1.05, 1.0, 0.13], [0.85, 0.5, 0.12], [-0.85, 0.35, 0.18]]));
+  adicionarCracas(cabeca, opcoes, colocarPelaPele(medirCabeca, [[1.05, 4.7, 0.27], [1.25, 4.4, 0.19], [0.9, 5.0, 0.16], [-1.0, 5.1, 0.24], [-1.2, 4.85, 0.17], [-1.35, 0.9, 0.24], [-1.2, 0.55, 0.17], [1.3, 0.7, 0.2]]));
+  // Dobras de pele caída embaixo dos olhos grandes
+  for (const lado of [-1, 1]) {
+    [0, 1].forEach((i) => adicionarTubo(cabeca, 'kraken-olheira-' + lado + '-' + i, COR_DO_CORPO, opcoes, [[0.22, 0.02], [0.4, 0.09], [0.58, 0.1], [0.74, 0.03]].map(([angulo, grossura], k) => [
+      ...medirCabeca(lado * angulo, 2.2 - i * 0.17 - Math.sin((k / 3) * Math.PI) * 0.1, 1.0).lugar, grossura,
+    ]), { contorno: 0.03 }));
+  }
+  // Gengiva em roda e uma segunda fileira de presas para fora
+  const pontoNaRoda = (volta, raio, z) => [Math.sin(volta) * raio, Math.cos(volta) * raio * 0.9, z];
+  adicionarTubo(boca, 'kraken-gengiva', COR_DA_GENGIVA, opcoes, Array.from({ length: 13 }, (_, i) => [...pontoNaRoda((i / 12) * Math.PI * 2, 1.04, 0.6), i % 2 ? 0.1 : 0.14]), { lado: [0, 0, 1], contorno: 0 });
+  adicionarPresas(boca, 'kraken', COR_DOS_DENTES, opcoes, Array.from({ length: 9 }, (_, i) => {
+    const volta = (i / 9) * Math.PI * 2 + 0.35;
+    const comprido = [0.62, 0.4, 0.8][i % 3];
+    return [pontoNaRoda(volta, 1.1, 0.58), pontoNaRoda(volta + (i % 2 ? 0.14 : -0.16), 1.0 - comprido * 0.45, 0.62 + comprido * 0.75), 0.11];
+  }));
+  adicionarBaba(boca, 'kraken', opcoes, [[0.62, -0.66, 0.66, 1.2, 0.07], [-0.4, -0.8, 0.66, 0.8, 0.055], [0.1, -0.86, 0.66, 0.5, 0.045]]);
+  // O bico de lula no fundo da boca: duas pontas que estalam (a pose mexe nelas)
+  return [1, -1].map((sentido) => {
+    const bico = criarJunta(0, 0, 0.35);
+    adicionarTubo(bico, 'kraken-bico-' + sentido, COR_DO_BICO, opcoes, [[0, sentido * 0.2, 0, 0.3], [0, sentido * 0.27, 0.34, 0.27], [0, sentido * 0.2, 0.66, 0.16], [0, sentido * -0.02, sentido > 0 ? 0.9 : 0.78, 0.03]], { lados: 7, lado: [1, 0, 0], contorno: 0.03 });
+    boca.add(bico);
+    return bico;
+  });
+}
+
+// Ventosas com dentes na frente dos tentáculos de enfeite (os da luta são de tentaculosDoKraken.js)
+function adicionarVentosasNoEnfeite(enfeite, opcoes) {
+  if (opcoes.materialUnico) return;
+  const CAMINHO = [[-0.4, 0.7, 0.46], [1.0, 1.2, 0.38], [2.1, 1.1, 0.29], [2.7, 0.6, 0.2]]; // [y, z, raio]
+  const material = obterMaterial(0xffffff, opcoes, { degrade: true });
+  for (let i = 0; i < 7; i++) {
+    const onde = (i / 6.01) * (CAMINHO.length - 1);
+    const antes = CAMINHO[Math.floor(onde)];
+    const depois = CAMINHO[Math.floor(onde) + 1];
+    const [y, z, raio] = antes.map((valor, k) => THREE.MathUtils.lerp(valor, depois[k], onde % 1));
+    const tamanho = Math.hypot(depois[0] - antes[0], depois[1] - antes[1]);
+    const frente = [-(depois[1] - antes[1]) / tamanho, (depois[0] - antes[0]) / tamanho]; // [y, z]: para fora da curva
+    for (const lado of [-1, 1]) {
+      const direcao = new THREE.Vector3(lado * 0.62, frente[0] * 0.78, frente[1] * 0.78);
+      for (const [geometria, tinta] of [[criarVentosaDentada(), material], [criarContornoDaVentosa(), obterMaterialDoContorno(opcoes)]]) {
+        const ventosa = criarPeca(geometria, tinta, direcao.x * raio, y + direcao.y * raio, z + direcao.z * raio);
+        ventosa.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direcao.clone().normalize());
+        ventosa.scale.setScalar(raio * 0.42);
+        ventosa.userData.ehContorno = tinta !== material;
+        enfeite.add(ventosa);
+      }
+    }
+  }
+  juntarPecasParadas(enfeite);
+}
+
 export const POSE_ZERADA_DO_KRAKEN = { fundo: 0, boca: 0, inchar: 0, recuo: 0, tremor: 0, provocacao: 0, riso: 0, furia: 0, tonta: 0 };
 
 export function criarModeloDoKraken(opcoes = {}) {
@@ -152,7 +236,12 @@ export function criarModeloDoKraken(opcoes = {}) {
     adicionarPecaComContorno(olho, 'kraken-olho', criarOlho, obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: 0x6a4a00 }), opcoes, CONTORNO_DO_CORPO * 2);
     adicionarFolhaComContorno(olho, 'kraken-pupila', PONTOS_DA_PUPILA, obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
     cabeca.add(olho);
+    const primeiraDaSobrancelha = cabeca.children.length;
     adicionarPecaComContorno(cabeca, 'kraken-sobrancelha-' + lado, criarSobrancelha(lado), escuro, opcoes, CONTORNO_DO_CORPO * 2);
+    // Um olho maior que o outro (versão 1.0.46)
+    const tamanhoDoOlho = lado > 0 ? 1.32 : 0.85;
+    olho.scale.setScalar(tamanhoDoOlho);
+    mudarTamanhoEmVolta(cabeca, primeiraDaSobrancelha, LUGAR_DO_OLHO.map((valor, eixo) => (eixo === 0 ? lado * valor : valor)), lado > 0 ? 1.1 : 0.92);
   }
   // Arpões velhos espetados
   [[[-1.1, 4.4, 0.6], [-2.3, 5.9, 1.5]], [[1.5, 3.9, -0.2], [3.0, 4.9, 0.4]], [[0.5, 5.3, -0.3], [1.1, 7.0, 0.5]]].forEach(([daPele, ateFora], i) => {
@@ -166,6 +255,7 @@ export function criarModeloDoKraken(opcoes = {}) {
   adicionarFolhaComContorno(boca, 'kraken-boca', criarPontosDoDisco(1.02, 0.9, 0.52), obterMaterial(COR_DA_BOCA, opcoes, { brilho: 0x40040a }), opcoes, 1.0, semRecuo);
   adicionarFolhaComContorno(boca, 'kraken-garganta', criarPontosDoDisco(0.6, 0.52, 0.55), obterMaterial(COR_DA_GARGANTA, opcoes), opcoes, 1.0, semRecuo);
   for (let i = 0; i < QUANTIDADE_DE_DENTES; i++) adicionarFolhaComContorno(boca, 'kraken-dente-' + i, criarPontosDoDente(i), dentes, opcoes, 1.18);
+  const bicos = adicionarGrotescoDoKraken(cabeca, boca, opcoes);
   juntarPecasParadas(boca);
   cabeca.add(boca);
   juntarPecasParadas(cabeca, [boca]);
@@ -175,10 +265,11 @@ export function criarModeloDoKraken(opcoes = {}) {
     enfeite.rotation.y = angulo;
     enfeite.scale.setScalar(tamanho);
     adicionarPecaComContorno(enfeite, 'kraken-tentaculoDeEnfeite', criarTentaculoDeEnfeite, pele, opcoes, CONTORNO_DO_CORPO * 2.5);
+    adicionarVentosasNoEnfeite(enfeite, opcoes);
     corpo.add(enfeite);
     return enfeite;
   });
-  const partes = { corpo, cabeca, boca, enfeites };
+  const partes = { corpo, cabeca, boca, bicos, enfeites };
   posarKraken(partes, POSE_ZERADA_DO_KRAKEN, 0);
   return { modelo, partes };
 }
@@ -200,6 +291,10 @@ export function posarKraken(partes, pose, tempo = 0) {
   );
   const abertura = Math.max(pose.boca, pose.furia, pose.tonta, pose.riso * (0.45 + 0.25 * Math.sin(tempo * 26)), pose.provocacao * 0.5, pose.inchar * 0.15);
   boca.scale.set(1 - abertura * 0.06, 0.24 + abertura * 0.76, 1);
+  // O bico estala lá dentro
+  const estalo = abertura * (0.32 + 0.24 * Math.sin(tempo * 9));
+  partes.bicos[0].rotation.x = -estalo;
+  partes.bicos[1].rotation.x = estalo;
   enfeites.forEach((enfeite, i) => {
     const agito = 1 + 2 * Math.max(pose.furia, pose.tonta);
     enfeite.rotation.x = Math.sin(tempo * 1.4 * agito + i * 1.8) * 0.12 * agito - pose.recuo * 0.15;

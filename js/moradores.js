@@ -131,7 +131,7 @@ const FALAS = {
     curiosidades: ['Já tive onze casas. Esta tem a melhor vista.', 'Estou juntando conchas bonitas. Um dia abro uma lojinha.', 'Coral quebra com um golpe só. Às vezes tem bicho dentro!'],
   },
   lontra: {
-    primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Trouxe minha conchinha preferida. Ela vai a todo lugar comigo.'],
+    primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco cocos dourados por enfeites para a sua casa.', 'Toque em Decorar para ver. Trocar o que já é seu é de graça!'],
     curiosidades: ['Esta casa ficaria linda com umas flores. E umas bandeirinhas!', 'No gelo, pare de andar antes da beira. Eu aprendi escorregando.', 'Sabia que as lontras dormem de mãos dadas?'],
   },
   papagaio: {
@@ -206,7 +206,7 @@ export function criarMoradoresDoHub(opcoes) {
     },
     // Baixos: bloqueiam, mas o macaquinho não sobe neles
     lerSolidos: () => lista.filter((casa) => casa.lugar.visible)
-      .map(({ morador }) => ({ x: morador.lugar.x, z: morador.lugar.z, raio: morador.id === 'papagaio' ? 0.35 : 0.6, altura: 0.35, raioDoTopo: 0.3, ehCoqueiro: false })),
+      .map(({ morador }) => ({ x: morador.lugar.x, z: morador.lugar.z, raio: morador.id === 'papagaio' ? 0.35 : 0.6, altura: 0.35, soBloqueia: true, ehCoqueiro: false })),
     acharMaisPerto(x, z) {
       const casa = lista.find(({ morador, lugar }) => lugar.visible && Math.hypot(x - morador.lugar.x, z - morador.lugar.z) < DISTANCIA_PARA_CONVERSAR);
       return casa ? casa.morador : null;

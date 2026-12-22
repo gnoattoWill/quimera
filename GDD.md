@@ -542,6 +542,37 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.45 Cocos dourados, decoração e chefes mais grotescos (versão 1.0.46, etapa R10; plano aprovado pelo dono)
+**Cocos dourados:** a moeda da decoração. Cada marco paga uma vez só; perder não tira nada. Os marcos são contas em cima do save, então o que já foi feito conta na hora (menos a partida rápida). São **22 cocos**, o preço exato da loja inteira.
+
+| Marco | Cocos |
+|---|---|
+| Soltar cada um dos 4 amigos presos | 1 cada |
+| 1ª, 2ª, 3ª e 4ª chegada até a macaquinha | 1 cada |
+| Final verdadeiro (5ª chegada) | 2 |
+| Capturar 4 tipos de bicho / todos os 8 | 1 / 1 |
+| Capturar 50 / 150 / 300 bichos no total | 1 / 1 / 2 |
+| Completar o catálogo | 2 |
+| Vencer cada chefe 3 vezes | 2 |
+| Chegar até a macaquinha em menos de 10 minutos | 2 |
+
+- **Aviso:** uma plaquinha dourada desce do alto com o motivo e some sozinha. Nunca começa em cenas, telas abertas ou na tela de início; mais de dois marcos de uma vez viram um aviso só.
+
+**Decoração:** só visual, sem poder nenhum. 5 lugares, um enfeite montado em cada um. Comprado é para sempre; trocar e tirar é de graça.
+
+| Lugar | De graça | Enfeites (cocos) |
+|---|---|---|
+| Telhado da cabana | palha | conchas (1), telhas azuis (2) |
+| Jardim em volta da cabana | nada | flores (1), abacaxis (1), girassóis (2) |
+| Varal na entrada da passagem | nada | bandeirinhas (1), lanternas (2) |
+| Praia do leste | nada | guarda-sol com cadeira (1), castelo de areia (2), barquinho (2) |
+| Praça, perto do livro | nada | fogueira (1), fonte (3), estátua dourada do macaquinho (3) |
+
+- **Loja:** com a **Lontra**, no botão **Decorar** da conversa. Ocupa a metade de baixo da tela; em cima, a câmera mostra o lugar e o enfeite escolhido aparece antes de comprar (sair sem comprar desfaz). A aba **Ganhar cocos** lista os marcos que faltam e quanto já foi feito.
+- **Em casa, moradores, ostra, livro e enfeites agora bloqueiam de verdade** (`soBloqueia` em `js/terreno.js`): antes o macaquinho subia neles.
+- **Chefes mais grotescos** (só a aparência; golpes e vida iguais): ver MODELAGEM.md 5.
+- Código: `js/cocosDourados.js` (marcos), `js/decoracao.js` (lugares, preços e compra), `js/modelosDaDecoracao.js`, `js/telaDeDecoracao.js` (loja e aviso).
+
 ### 9.0.44 Vovô Macaco e tempo total (versão 1.0.45, pedidos do dono)
 - **Vovô Macaco:** macaquinho grisalho de barba branca e bengala. Mora em casa desde o começo, à esquerda de onde se começa.
 - **Depois de perder** (cair no mar), logo no começo da partida seguinte ele fala sozinho, sem precisar de botão: um consolo (às vezes citando o chefe que venceu) e um recado para nunca desistir e seguir os sonhos. O relógio da partida espera. Quem desiste pelo menu não ouve.

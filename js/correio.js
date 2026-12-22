@@ -49,7 +49,7 @@ export function criarCorreio(opcoes) {
       garrafa.visible = sinalDaGarrafa.visible = temBilhete && entregador === 'garrafa';
       sinalDela.visible = viuOFinal() && (temBilhete || !jaConversou('macaquinha'));
     },
-    lerSolidos: () => (viuOFinal() ? [{ ...LUGAR_DELA_EM_CASA, raio: 0.35, altura: 0.35, raioDoTopo: 0.3, ehCoqueiro: false }] : []),
+    lerSolidos: () => (viuOFinal() ? [{ ...LUGAR_DELA_EM_CASA, raio: 0.35, altura: 0.35, soBloqueia: true, ehCoqueiro: false }] : []),
     acharMaisPerto(x, z) {
       const aqui = garrafa.visible ? GARRAFA : viuOFinal() ? MACAQUINHA : null;
       return aqui && Math.hypot(x - aqui.lugar.x, z - aqui.lugar.z) < DISTANCIA_PARA_LER ? aqui : null;

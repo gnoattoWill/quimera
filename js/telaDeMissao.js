@@ -38,6 +38,8 @@ import { LUGAR_DA_OSTRA, LUGAR_DO_LIVRO } from './hub.js';
 import { criarTelaDoCatalogo } from './telaDoCatalogo.js';
 import { criarTelaDeConversa } from './telaDeConversa.js';
 import { criarTelaDeBilhetes } from './telaDeBilhetes.js';
+import { criarAvisoDoCoco, criarTelaDeDecoracao } from './telaDeDecoracao.js';
+import { conferirMarcos, registrarTempoDaChegada } from './cocosDourados.js';
 import { criarCenasDeChegada, lerDistanciaDaCena, temPiquenique, CENA_DO_FINAL } from './cenasDeChegada.js';
 import { CHEGADAS_ATE_O_FINAL, contarChegadas, lerCenaDaVez, receberBilhete, registrarChegada } from './historia.js';
 import { criarGaiola } from './gaiola.js';
@@ -51,7 +53,7 @@ import { definirExpressao } from './personagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
-  criarCamera, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
+  criarCamera, enquadrarNaLoja, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
   enquadrarRostoDoJogador, comecarTransicaoDeCamera, enquadrarComemoracao, enquadrarApresentacao,
   enquadrarCasal, DISTANCIA_DA_CAMERA_NO_BEIJO,
 } from './camera.js';
@@ -199,6 +201,7 @@ const MAXIMO_DA_GAIOLA_ATE_O_MEIO = 7.5; // metros
 const MAXIMO_DA_GAIOLA_NO_NAVIO = 3.4; // o convés pode ter quebrado em volta
 const ALCANCE_DO_TOQUE_NA_GAIOLA = 2.6; // metros até a borda dela
 const ESPERA_DO_VOVO = 1.1; // segundos depois do toque: a câmera já chegou
+const ESPERA_ENTRE_CONFERIR_COCOS = 0.6; // segundos
 const DISTANCIA_PARA_ABRIR_O_CATALOGO = 2; // metros do livro de casa
 const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
 const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois da fruta escolhida
@@ -391,6 +394,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
     aoFechar: () => mapa.moradores.conversar(null),
     abrirBilhetes: (ids, comeco) => telaDeBilhetes.abrir(ids, comeco),
+    abrirDecoracao: () => telaDeDecoracao.abrir(),
   });
   // Bilhetes da macaquinha (versão 1.0.43, etapa R9)
   const telaDeBilhetes = criarTelaDeBilhetes({
@@ -400,6 +404,24 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mapa.moradores.arrumar();
     },
   });
+  // Cocos dourados e a loja da Lontra (versão 1.0.46, etapa R10)
+  const telaDeDecoracao = criarTelaDeDecoracao({
+    aoMostrar: (lugar, id) => mapa.decoracao.mostrar(lugar, id),
+    aoTocar: () => tocarEstrelaAparecendo(1),
+    aoComprar: () => tocarFrutaEscolhida(),
+    aoFechar: () => mapa.arrumarDecoracao(), // o que só estava à mostra some
+  });
+  const avisoDoCoco = criarAvisoDoCoco(() => tocarEstrelaAparecendo(3));
+  let tempoParaConferirCocos = 0;
+  // Os marcos saem do save: basta olhar de vez em quando. O aviso espera as cenas e as telas abertas
+  function atualizarCocos(segundos) {
+    tempoParaConferirCocos -= segundos;
+    if (tempoParaConferirCocos <= 0) {
+      tempoParaConferirCocos = ESPERA_ENTRE_CONFERIR_COCOS;
+      avisoDoCoco.mostrar(conferirMarcos());
+    }
+    avisoDoCoco.mostrarProximo();
+  }
   let gaiola = null; // criada com o mapa
   // Perdeu: no começo da partida seguinte o Vovô Macaco vem animar (versão 1.0.45, pedido do dono)
   const popupDoTutorial = document.getElementById('popupDoTutorial');
@@ -911,6 +933,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const posicaoZ = jogador.modelo.position.z - centro.z;
     mapa.moradores.atualizar(segundos, posicaoX, posicaoZ);
     mapa.correio.atualizar(segundos);
+    mapa.decoracao.atualizar(segundos);
     mapa.virarMacaquinhaEmCasa(posicaoX, posicaoZ, segundos);
   }
   // Espera a câmera chegar e o tutorial fechar
@@ -1930,6 +1953,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     encontro.cena = lerCenaDaVez();
     registrarChegada();
     receberBilhete({ quando: 'chegada', numero: contarChegadas() });
+    registrarTempoDaChegada(segundosDaPartida); // o marco dos 10 minutos (versão 1.0.46)
     mapa.cena.add(cenas.palco);
     cenas.preparar(encontro.cena);
     encontro.fase = 'andando';
@@ -2237,6 +2261,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       telaDoCatalogo.fechar();
       telaDeConversa.fechar();
       telaDeBilhetes.fechar();
+      telaDeDecoracao.fechar();
       gaiola.esconder();
       prepararCatalogo();
       prepararMoradores();
@@ -2285,7 +2310,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       telaDoCatalogo.fechar();
       telaDeConversa.fechar();
       telaDeBilhetes.fechar();
+      telaDeDecoracao.fechar();
       gaiola?.esconder();
+      avisoDoCoco.esconder();
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
@@ -2313,6 +2340,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     atualizar(segundosDoQuadro) {
       // "Uh uh ah ah" do macaquinho de vez em quando (sons.js); dançando na tela de início, mais vezes
       atualizarMacaco(segundosDoQuadro, estaNaTelaDeInicio);
+      avisoDoCoco.passarTempo(segundosDoQuadro);
       if (estaNaTelaDeInicio) {
         atualizarTelaDeInicio(segundosDoQuadro);
         return;
@@ -2325,6 +2353,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         atualizarMoradores(segundosDoQuadro);
         return;
       }
+      if (telaDeDecoracao.estaAberta()) {
+        atualizarMoradores(segundosDoQuadro);
+        const { x, y, z, distancia, giro } = telaDeDecoracao.lerEnquadre();
+        const centro = mapa.lerCentroDaIlha();
+        enquadrarNaLoja(camera, centro.x + x, y, centro.z + z, distancia, giro, segundosDoQuadro);
+        return;
+      }
       if (telaDoCatalogo.estaAberta()) {
         telaDoCatalogo.atualizar(segundosDoQuadro);
         return;
@@ -2333,11 +2368,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (!confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto() || telaDeMelhorias.estaAberta()) return;
       // Na ilha final (versão 1.0.26): só a cena do encontro
       if (encontro.fase) {
+        if (encontro.fase === 'fim') atualizarCocos(segundosDoQuadro);
         atualizarEncontro(segundosDoQuadro);
         return;
       }
       if (tempoDesmaiado < 0) {
         segundosDaPartida += segundosDoQuadro;
+        if (popupDoTutorial.hidden) atualizarCocos(segundosDoQuadro);
       }
       // Comemoração da captura (versão 1.0.10, decisão do dono: o jogo congela): só o macaquinho,
       // o bicho capturado e a câmera se mexem

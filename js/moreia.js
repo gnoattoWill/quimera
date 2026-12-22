@@ -22,6 +22,10 @@ import {
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
 import { criarCorpoDeEnguia } from './corpoDeEnguia.js';
+import {
+  adicionarBaba, adicionarCracas, adicionarPelancas, adicionarPresas, adicionarTubo, adicionarVerrugas, colocarPelaPele,
+  criarMedidorDeitado, mudarTamanhoEmVolta, seguirPele, COR_DA_CARNE, COR_DA_GENGIVA,
+} from './detalhesGrotescos.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
@@ -80,6 +84,7 @@ const COR_DA_BARRIGA = 0xa08a56;
 const COR_DA_BARBATANA = 0x3c4a2a;
 const COR_DA_CABECA_ESCURA = 0x33240f;
 const COR_DOS_OLHOS = 0xd8ff2a;
+const COR_DO_OLHO_CEGO = 0xc4cdb8;
 const COR_DA_PUPILA = 0x1a0a04;
 const COR_DA_BOCA = 0xc8141c;
 const COR_DOS_DENTES = 0xe6dcb4;
@@ -179,10 +184,53 @@ function medirRaiosDoCorpo() {
   for (let i = 0; i < ANEIS_DO_CORPO; i++) {
     const fracao = i / (ANEIS_DO_CORPO - 1);
     const pescoco = 0.36 + 0.1 * Math.sin(Math.min(1, fracao * 4) * Math.PI * 0.6);
-    raios.push(Math.max(0.03, pescoco * (1 - Math.pow(fracao, 2.4))));
+    // Costelas marcadas: um anel sim, um não (versão 1.0.46)
+    const costela = i > 1 && i < 20 ? (i % 2 ? 1.07 : 0.93) : 1;
+    raios.push(Math.max(0.03, pescoco * costela * (1 - Math.pow(fracao, 2.4))));
     barbatana.push(i === 0 ? 0 : 0.22 * (1 - fracao * 0.6));
   }
   return { raios, barbatana };
+}
+
+// ----- Grotesco (versão 1.0.46) -----
+const medirCranio = criarMedidorDeitado([[-0.34, 0.24, 0.28, 0], [-0.12, 0.34, 0.4, 0], [0.12, 0.37, 0.44, 0], [0.36, 0.37, 0.4, 0], [0.65, 0.29, 0.28, 0], [0.92, 0.2, 0.2, 0], [1.08, 0.1, 0.12, 0]]);
+// A segunda mandíbula (toda moreia tem uma, na garganta!): dois bicos com dentes na ponta de um
+// tubo de carne. Fica escondida lá dentro e avança quando a boca abre (posarMoreia)
+function criarSegundaMandibula(opcoes) {
+  const junta = criarJunta(0, -0.1, 0);
+  adicionarTubo(junta, 'moreia-tuboDaGarganta', COR_DA_CARNE, opcoes, [[0, 0, -0.4, 0.09], [0, 0.01, -0.1, 0.1], [0, 0, 0.1, 0.13], [0, 0, 0.18, 0.1]], { lados: 7, lado: [1, 0, 0] });
+  for (const sentido of [-1, 1]) {
+    adicionarTubo(junta, 'moreia-bicoDaGarganta-' + sentido, COR_DA_GENGIVA, opcoes, [[0, sentido * 0.05, 0.08, 0.085], [0, sentido * 0.12, 0.24, 0.07], [0, sentido * 0.1, 0.38, 0.045], [0, sentido * 0.06, 0.45, 0.015]], { lados: 6, lado: [1, 0, 0] });
+    adicionarPresas(junta, 'moreia-garganta-' + sentido, COR_DOS_DENTES, opcoes, [
+      [[-0.045, sentido * 0.08, 0.3], [-0.05, -sentido * 0.03, 0.36], 0.017], [[0.045, sentido * 0.08, 0.34], [0.05, -sentido * 0.02, 0.41], 0.017], [[0, sentido * 0.07, 0.42], [0, -sentido * 0.05, 0.5], 0.018], [[0.05, sentido * 0.08, 0.24], [0.05, -sentido * 0.01, 0.28], 0.014],
+    ]);
+  }
+  return junta;
+}
+function adicionarGrotescoDaMoreia(cabeca, mandibula, opcoes) {
+  for (const lado of [-1, 1]) {
+    // Gengiva inchada por cima da raiz dos dentes
+    adicionarTubo(cabeca, 'moreia-gengivaDeCima-' + lado, COR_DA_GENGIVA, opcoes, [0.3, 0.45, 0.6, 0.76, 0.9, 1.02].map((z, i) => [lado * larguraDeCima(z) * 0.98, -0.012, z, [0.02, 0.042, 0.03, 0.044, 0.032, 0.03][i]]));
+    adicionarTubo(mandibula, 'moreia-gengivaDeBaixo-' + lado, COR_DA_GENGIVA, opcoes, [0.12, 0.28, 0.45, 0.62, 0.78].map((z, i) => [lado * larguraDeBaixo(z) * 0.98, 0.012, z, [0.02, 0.04, 0.03, 0.042, 0.026][i]]));
+    // Pele solta: dobras que caem da nuca até o papo
+    [-0.22, -0.06, 0.08].forEach((z, i) => adicionarTubo(cabeca, 'moreia-dobra-' + lado + '-' + i, COR_DAS_COSTAS, opcoes,
+      seguirPele(medirCranio, [[lado * 0.75, z + 0.06, 0.012], [lado * 1.25, z, 0.045], [lado * 1.8, z - 0.04, 0.06], [lado * 2.5, z - 0.05, 0.075], [lado * 3.1, z - 0.04, 0.06]], 1.02)));
+  }
+  // Papo de pele pendurado embaixo da mandíbula
+  adicionarPelancas(mandibula, 'moreia', COR_DA_BARRIGA, opcoes, [
+    [[0.05, -0.2, 0.02], [0.1, -1, -0.1], [0.15, 0.24, 0.13]], [[-0.07, -0.19, 0.24], [-0.15, -1, 0], [0.12, 0.17, 0.12]], [[0.06, -0.15, 0.44], [0.1, -1, 0], [0.09, 0.13, 0.1]],
+  ]);
+  // Presas por fora do lábio, cada uma para um lado
+  adicionarPresas(cabeca, 'moreia-deCima', COR_DOS_DENTES, opcoes, [
+    [[-0.17, -0.01, 0.88], [-0.24, -0.3, 0.98], 0.034, -0.03], [[0.13, -0.01, 0.96], [0.14, -0.34, 1.08], 0.036, 0.03], [[0.3, -0.01, 0.58], [0.38, -0.22, 0.6], 0.028, 0.03], [[-0.33, -0.01, 0.46], [-0.4, -0.18, 0.44], 0.026, -0.03],
+  ]);
+  adicionarPresas(mandibula, 'moreia-deBaixo', COR_DOS_DENTES, opcoes, [
+    [[-0.12, 0.01, 0.76], [-0.2, 0.3, 0.86], 0.034, -0.03], [[0.19, 0.01, 0.6], [0.29, 0.25, 0.62], 0.03, 0.04], [[-0.25, 0.01, 0.3], [-0.35, 0.2, 0.28], 0.028, -0.03], [[0.04, 0.01, 0.84], [0.05, 0.2, 0.97], 0.028, 0.02],
+  ]);
+  // (presa no lábio de cima: na mandíbula ela deitaria junto quando a boca abre)
+  adicionarBaba(cabeca, 'moreia', opcoes, [[0.21, -0.03, 0.86, 0.34, 0.02], [-0.36, -0.03, 0.46, 0.26, 0.018], [-0.13, -0.03, 1.02, 0.2, 0.015]]);
+  adicionarVerrugas(cabeca, COR_DAS_CICATRIZES, opcoes, colocarPelaPele(medirCranio, [[0.3, 0.42, 0.045], [-0.35, 0.3, 0.06], [-0.15, 0.62, 0.034], [0.6, 0.12, 0.05], [1.35, 0.3, 0.04], [-1.3, 0.62, 0.03], [0.4, 0.8, 0.026], [-0.5, 0.86, 0.034], [-1.2, 0.0, 0.05]]));
+  adicionarCracas(cabeca, opcoes, colocarPelaPele(medirCranio, [[0.2, -0.05, 0.08], [0.5, -0.15, 0.055], [-0.1, 0.08, 0.05], [-0.75, -0.1, 0.065], [1.1, -0.12, 0.05]]));
 }
 
 export function criarModeloDaMoreia(opcoes = {}) {
@@ -190,9 +238,9 @@ export function criarModeloDaMoreia(opcoes = {}) {
   const corpo = criarCorpoDeEnguia({ raios, alturasDaBarbatana: barbatana, cores: CORES_DO_CORPO }, opcoes);
   const modelo = new THREE.Group();
   modelo.add(corpo.grupo);
-  const { cabeca, mandibula } = montarComMaisLados(() => montarCabeca(opcoes));
+  const { cabeca, mandibula, segundaMandibula } = montarComMaisLados(() => montarCabeca(opcoes));
   modelo.add(cabeca);
-  const partes = { corpo, cabeca, mandibula };
+  const partes = { corpo, cabeca, mandibula, segundaMandibula };
   posarMoreia(partes, { ...POSE_ZERADA_DA_MOREIA, subida: 1 }, 0);
   return { modelo, partes };
 }
@@ -208,9 +256,13 @@ function montarCabeca(opcoes) {
   DENTES_DE_CIMA.forEach((dente, i) => adicionarFolhaComContorno(cabeca, 'moreia-denteDeCima-' + i, criarPontosDoDente(dente, true), dentes, opcoes, 1.3, [-dente[0] * 0.006, 0, 0]));
   const [olhoX, olhoY, olhoZ] = LUGAR_DO_OLHO;
   for (const lado of [-1, 1]) {
-    adicionarPecaComContorno(cabeca, 'moreia-olho', criarOlho, obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: 0x5a6a00 }), opcoes, CONTORNO_DOS_DETALHES, lado * olhoX, olhoY, olhoZ);
-    adicionarFolhaComContorno(cabeca, 'moreia-pupila-' + lado, criarPontosDaPupila(lado), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
+    // O olho do lado 1 é cego: inchado, leitoso e sem pupila (versão 1.0.46)
+    const ehCego = lado > 0;
+    const primeiraDoOlho = cabeca.children.length;
+    adicionarPecaComContorno(cabeca, 'moreia-olho', criarOlho, ehCego ? obterMaterial(COR_DO_OLHO_CEGO, opcoes, { brilho: 0x4a5048 }) : obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: 0x5a6a00 }), opcoes, CONTORNO_DOS_DETALHES, lado * olhoX, olhoY, olhoZ);
+    if (!ehCego) adicionarFolhaComContorno(cabeca, 'moreia-pupila-' + lado, criarPontosDaPupila(lado), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
     adicionarPecaComContorno(cabeca, 'moreia-sobrancelha-' + lado, criarSobrancelha(lado), escura, opcoes, CONTORNO_DOS_DETALHES);
+    mudarTamanhoEmVolta(cabeca, primeiraDoOlho, [lado * olhoX, olhoY, olhoZ], ehCego ? 1.45 : 0.95);
     adicionarPecaComContorno(cabeca, 'moreia-narina-' + lado, criarNarina(lado), escura, opcoes, CONTORNO_DOS_DETALHES);
   }
   const cicatriz = obterMaterial(COR_DAS_CICATRIZES, opcoes);
@@ -223,9 +275,12 @@ function montarCabeca(opcoes) {
   adicionarPecaComContorno(mandibula, 'moreia-anzol', criarAnzol, obterMaterial(COR_DO_FERRO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
   adicionarPecaComContorno(mandibula, 'moreia-linha', criarLinhaDoAnzol, obterMaterial(COR_DOS_DENTES, opcoes), opcoes, 0);
   cabeca.add(mandibula);
+  adicionarGrotescoDaMoreia(cabeca, mandibula, opcoes);
+  const segundaMandibula = criarSegundaMandibula(opcoes);
+  cabeca.add(segundaMandibula);
   juntarPecasParadas(cabeca);
   cabeca.scale.setScalar(TAMANHO_DA_CABECA);
-  return { cabeca, mandibula };
+  return { cabeca, mandibula, segundaMandibula };
 }
 
 // ---------- Pose ----------
@@ -317,6 +372,10 @@ export function posarMoreia(partes, pose, tempo = 0) {
   cabeca.rotation.set(inclinacao * (1 - voando), Math.sin(tempo * 1.4) * 0.1 * emPe * (1 - recuo), 0.09 + Math.sin(tempo * 1.7) * 0.07 * emPe + tremida);
   const abertura = Math.max(pose.boca, pose.furia, pose.riso * (0.45 + 0.25 * Math.sin(tempo * 28)), pose.tonta * 0.7);
   mandibula.rotation.x = 0.1 + 0.05 * Math.sin(tempo * 3) + abertura * 0.75;
+  // Só sai da garganta com a boca bem aberta, e morde o ar
+  const saida = Math.max(0, abertura - 0.3) / 0.7;
+  partes.segundaMandibula.position.z = -0.2 + saida * (0.62 + 0.06 * Math.sin(tempo * 14));
+  partes.segundaMandibula.rotation.x = abertura * 0.34;
 }
 
 // ---------- Rabo, avisos dos buracos e a marca da rabada ----------

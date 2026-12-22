@@ -35,6 +35,8 @@ import { criarIlhota } from './ilhota.js';
 import { criarMacaquinha } from './macaquinha.js';
 import { criarSolSePondo } from './porDoSol.js';
 import { criarMoradoresDoHub } from './moradores.js';
+import { criarDecoracaoDoHub } from './modelosDaDecoracao.js';
+import { LUGARES_DA_DECORACAO, lerMontado } from './decoracao.js';
 import { criarCorreio, LUGAR_DELA_EM_CASA } from './correio.js';
 import { criarPiquenique, temPiquenique, lerDistanciaDaCena } from './cenasDeChegada.js';
 import { lerCenaDaVez, viuOFinal } from './historia.js';
@@ -171,6 +173,9 @@ export function criarArena() {
   enfeitesDoHub.grupo.add(moradores.grupo);
   const correio = criarCorreio(OPCOES_DOS_MAPAS); // a garrafa com bilhete (versão 1.0.43, etapa R9)
   enfeitesDoHub.grupo.add(correio.grupo);
+  // A decoração comprada com os cocos dourados (versão 1.0.46, etapa R10)
+  const decoracao = criarDecoracaoDoHub(OPCOES_DOS_MAPAS, enfeitesDoHub.cabana);
+  enfeitesDoHub.grupo.add(decoracao.grupo);
   const piquenique = criarPiquenique(OPCOES_DOS_MAPAS); // na ilha final, em algumas chegadas
   const passagem = {
     grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM), // sempre de areia
@@ -398,7 +403,7 @@ export function criarArena() {
       .filter((objeto) => !objeto.estaQuebrado)
       .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal })),
     // A cabana e os moradores do hub (não quebram)
-    ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos(), ...correio.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
+    ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos(), ...correio.lerSolidos(), ...decoracao.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
   ];
   const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA, cortes: ilha.tipo === 'navio' ? conves.cortes : undefined });
 
@@ -450,6 +455,12 @@ export function criarArena() {
     lerFase: () => fase,
     moradores, // em casa (versão 1.0.41)
     correio, // idem (versão 1.0.43)
+    decoracao, // idem (versão 1.0.46)
+    // O que está montado no save aparece em casa, e o chão conta os enfeites que bloqueiam
+    arrumarDecoracao() {
+      for (const { id } of LUGARES_DA_DECORACAO) decoracao.mostrar(id, lerMontado(id));
+      if (ilhaAtual().ehHub) definirChao([ilhaAtual(), ilhaOutra()], true);
+    },
     // Em casa ela olha para o macaquinho (x e z em volta do meio da ilha)
     virarMacaquinhaEmCasa(x, z, segundos) {
       if (macaquinha.modelo.parent !== enfeitesDoHub.grupo) return;
@@ -511,6 +522,7 @@ export function criarArena() {
       enfeitesDoHub.grupo.visible = true;
       moradores.arrumar();
       correio.arrumar();
+      for (const { id } of LUGARES_DA_DECORACAO) decoracao.mostrar(id, lerMontado(id));
       levarMacaquinhaParaCasa();
       for (const cacho of enfeitesDoHub.cachos) restaurarCacho(cacho);
       temIlhota = false; // o hub não tem ilhota (já tem a bananeira de casa)

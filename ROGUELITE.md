@@ -163,7 +163,7 @@ Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes, um arp�
 | **Pérolas** | primeira vitória de cada ilha e de cada chefe (1 cada), saem de uma ostra | melhorias permanentes na ostra de casa: força dos bichos, mais vida, vida extra (versão 1.0.35), abraço que cura, pegada firme, isca cheirosa, pés ligeiros e casca grossa (versão 1.0.37) | fica |
 | **Cocos dourados** | marcos da história e conquistas | decorar o hub | fica |
 
-Preços das pérolas: GDD 9.0.33 e 9.0.35. Conchas e cocos dourados: [A DEFINIR].
+Preços das pérolas: GDD 9.0.33 e 9.0.35. Cocos dourados: 22 ao todo, por marcos; lista e preços no GDD 9.0.45. Conchas: [A DEFINIR].
 
 ## 7. Hub
 Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub (versão 1.0.41; detalhes no GDD 9.0.40).
@@ -175,7 +175,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
 | **Papagaio pirata** | Kraken | dá dicas dos chefes |
 | **Caranguejo-eremita** | Peixe-leão | loja de conchas (R2) |
-| **Lontra** | Foca-leopardo | decoração (R10) |
+| **Lontra** | Foca-leopardo | troca cocos dourados por decoração, no botão Decorar (GDD 9.0.45) |
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.
 
@@ -200,6 +200,6 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - [x] R7. Pérolas e melhorias permanentes. (versão 1.0.35, adiantada a pedido do dono; GDD 9.0.33)
 - [x] R8. Prisioneiros e moradores do hub. (versão 1.0.41; GDD 9.0.40)
 - [x] R9. Bilhetes, cenas de chegada e final verdadeiro. (versão 1.0.43; GDD 9.0.42)
-- [ ] R10. Cocos dourados e decoração do hub.
+- [x] R10. Cocos dourados e decoração do hub. (versão 1.0.46; detalhes no GDD 9.0.45)
 - [x] R11. Macaquinhos mais fofos (adiantada). (versão 1.0.44; GDD 9.0.43)
 - [ ] R12. Abismo com o Tamboril e Mangue com o Crocodilo-marinho.

@@ -54,8 +54,9 @@ export function criarMontador(id, opcoes, ovosLisos = false) {
     aneis(pai, cor, lista, [x, y, z] = [0, 0, 0], contorno = CONTORNO_DO_CORPO) {
       adicionarPecaComContorno(pai, darNome(), () => criarPecaPorAneis(lista), pintar(cor), opcoes, contorno, x, y, z);
     },
-    folha(pai, cor, pontos, aumento = 1.15) {
-      adicionarFolhaComContorno(pai, darNome(), pontos, pintar(cor), opcoes, aumento);
+    // atras: para onde o contorno recua ([0, 0, 0] com aumento 1: sem contorno, igual dos dois lados)
+    folha(pai, cor, pontos, aumento = 1.15, atras = [0, 0, -0.006]) {
+      adicionarFolhaComContorno(pai, darNome(), pontos, pintar(cor), opcoes, aumento, atras);
     },
     // Olho fofo: oval preto com dois brilhos
     olho(pai, x, y, z, tamanho = 0.06, giro = 0) {
