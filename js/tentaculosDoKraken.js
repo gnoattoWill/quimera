@@ -8,6 +8,7 @@
 // o alvo é o ponto dele mais perto do jogador.
 import * as THREE from 'three';
 import { criarCorpoDeEnguia } from './corpoDeEnguia.js';
+import { criarFileirasDeVentosas } from './ventosas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { DANO_DO_BICHO_ARREMESSADO, tentarAcertarJogador } from './chefes.js';
@@ -52,12 +53,14 @@ export function criarTentaculos(cena, opcoes) {
   const geometriaDaSombra = new THREE.PlaneGeometry(MEIA_LARGURA_DA_BATIDA * 2, ALCANCE - COMECO_NO_CONVES, 2, 8).rotateX(-Math.PI / 2).translate(0, 0, (ALCANCE + COMECO_NO_CONVES) / 2);
   return ANGULOS_DOS_LUGARES.map((angulo, indice) => {
     const corpo = criarCorpoDeEnguia({ raios, alturasDaBarbatana: raios.map(() => 0), lados: 8, contorno: 0.05, cores: CORES }, opcoes);
+    const ventosas = criarFileirasDeVentosas(raios, 1, GOMOS - 2, opcoes); // com dentes (versão 1.0.46)
+    corpo.grupo.add(ventosas.grupo);
     const sombra = new THREE.Mesh(geometriaDaSombra, criarMaterialDeMancha(0x7a1030, 0.5));
     sombra.renderOrder = 1;
     const alvo = new THREE.Group(); // vazio: só o lugar das estrelinhas e a altura do alvo
     cena.add(corpo.grupo, sombra, alvo);
     const tentaculo = {
-      ehTentaculo: true, indice, corpo, sombra, modelo: alvo,
+      ehTentaculo: true, indice, corpo, ventosas, sombra, modelo: alvo,
       doMeioX: Math.sin(angulo) * DISTANCIA_DO_MEIO, doMeioZ: -Math.cos(angulo) * DISTANCIA_DO_MEIO,
       baseX: 0, baseZ: 0, angulo: 0, x: 0, y: 0, z: 0, raio: 0.6,
       vida: VIDA_DE_CADA_TENTACULO, estado: 'guardado', tempo: 0, tempoVivo: indice * 1.7,
@@ -274,6 +277,7 @@ function posarTentaculo(tentaculo) {
     x += Math.sin(tempoVivo * 1.6 - i * 0.5) * 0.05 * solto;
   }
   corpo.atualizar();
+  tentaculo.ventosas.atualizar(pontos);
   corpo.grupo.position.set(tentaculo.baseX, 0, tentaculo.baseZ);
   corpo.grupo.rotation.set(0, tentaculo.angulo, 0);
 }

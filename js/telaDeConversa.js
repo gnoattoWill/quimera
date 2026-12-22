@@ -7,13 +7,14 @@ import { contarBilhetesNovos, lerEntregador, listarBilhetesLidos, listarBilhetes
 
 // abrirBilhetes(ids, comeco): mostra o papel (telaDeBilhetes.js)
 // aoFalar(id): começou uma fala (som e a cabeça balançando); aoFechar()
-export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes }) {
+export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes, abrirDecoracao }) {
   const tela = document.getElementById('telaDeConversa');
   const botaoDeAbrir = document.getElementById('botaoConversar');
   const nome = document.getElementById('nomeDoMorador');
   const texto = document.getElementById('falaDoMorador');
   const botaoDeSeguir = document.getElementById('botaoSeguirConversa');
   const botaoDeReler = document.getElementById('botaoRelerBilhetes');
+  const botaoDeDecorar = document.getElementById('botaoDecorar');
   let morador = null; // o que está perto
   let falas = [];
   let indice = 0;
@@ -24,6 +25,7 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes }) {
     texto.textContent = falas[indice];
     botaoDeSeguir.textContent = indice === falas.length - 1 ? (temBilheteAqui() ? 'Ler bilhete' : 'Tchau!') : 'Continuar';
     botaoDeReler.hidden = !(indice === falas.length - 1 && morador.id === 'pelicano' && !temBilheteAqui() && listarBilhetesLidos().length > 0);
+    botaoDeDecorar.hidden = morador.id !== 'lontra'; // a loja dos cocos dourados (versão 1.0.46)
     aoFalar(morador.id);
   }
   function fechar() {
@@ -69,6 +71,12 @@ export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes }) {
     aoFechar();
     const lidos = listarBilhetesLidos();
     abrirBilhetes(lidos, lidos.length - 1);
+  });
+
+  botaoDeDecorar.addEventListener('click', () => {
+    fechar();
+    aoFechar();
+    abrirDecoracao();
   });
 
   return {

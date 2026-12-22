@@ -153,7 +153,8 @@
   - [x] **Versão 1.0.42:** vida dos chefes dobrada de novo e tiros em todos os bichos (pedidos do dono; GDD 9.0.41).
 - [x] R9. Bilhetes, cenas de chegada e final verdadeiro.
   - [x] **Versão 1.0.43:** bilhete depois de cada partida (garrafa, Pelicano), 5 cenas de chegada, final verdadeiro com créditos e a macaquinha morando em casa (GDD 9.0.42).
-- [ ] R10. Cocos dourados e decoração do hub.
+- [x] R10. Cocos dourados e decoração do hub.
+  - **Versão 1.0.46:** 22 cocos por marcos, loja da Lontra com 13 enfeites em 5 lugares, chefes mais grotescos (GDD 9.0.45).
 - [x] R11. Macaquinhos mais fofos (adiantada).
   - **Versão 1.0.44:** rosto e corpo novos do macaquinho e da macaquinha, no estilo dos moradores (GDD 9.0.43).
 - [ ] R12. Abismo com o Tamboril e Mangue com o Crocodilo-marinho.

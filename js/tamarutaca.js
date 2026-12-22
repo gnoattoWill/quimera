@@ -24,6 +24,10 @@ import {
   CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES, CONTORNO_DAS_MAOS_E_BOTAS,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
+import {
+  adicionarBaba, adicionarCracas, adicionarPelancas, adicionarPresas, adicionarTubo, adicionarVerrugas, colocarPelaPele,
+  criarMedidorEmPe, mudarTamanhoEmVolta, seguirPele, COR_DA_CARNE, COR_DA_GENGIVA,
+} from './detalhesGrotescos.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import {
@@ -142,7 +146,7 @@ const criarCabeca = () => criarPecaPorAneis([
 // Boca torta (um canto mais alto que o outro) na frente da cabeça
 const PONTOS_DA_BOCA = [[-0.2, -0.0, 0.335], [0.06, 0.02, 0.35], [0.21, 0.07, 0.33], [0.17, -0.07, 0.335], [0.0, -0.1, 0.345], [-0.15, -0.09, 0.335]];
 // Dentes demais: triângulos-folha tortos na beira de cima (para baixo) e de baixo (para cima)
-const DENTES_DE_CIMA = [[-0.17, 0.035, 0.045], [-0.12, 0.03, 0.06], [-0.07, 0.035, 0.04], [-0.02, 0.03, 0.07], [0.03, 0.03, 0.05], [0.08, 0.035, 0.045], [0.13, 0.03, 0.065], [0.17, 0.03, 0.04]];
+const DENTES_DE_CIMA = [[-0.17, 0.035, 0.06], [-0.12, 0.04, 0.1], [-0.07, 0.03, 0.045], [-0.02, 0.045, 0.12], [0.03, 0.03, 0.055], [0.08, 0.045, 0.1], [0.13, 0.03, 0.05], [0.17, 0.04, 0.085]];
 const DENTES_DE_BAIXO = [[-0.11, 0.03, 0.045], [-0.06, 0.035, 0.05], [-0.01, 0.03, 0.035], [0.04, 0.035, 0.055], [0.09, 0.03, 0.04], [0.14, 0.03, 0.05]];
 // Altura da beira da boca em x (a de cima e a de baixo), seguindo PONTOS_DA_BOCA
 const beiraDeCima = (x) => (x < 0.06 ? THREE.MathUtils.lerp(0, 0.02, (x + 0.2) / 0.26) : THREE.MathUtils.lerp(0.02, 0.07, (x - 0.06) / 0.15));
@@ -250,6 +254,68 @@ const criarBoia = () => criarPecaPorAneis([
   { y: 0.07, pontos: anelRedondo(5, 0.03, 0.03) },
 ]);
 
+// ----- Grotesco (versão 1.0.46): medidas da pele, para grudar as coisas nela -----
+const medirTronco = criarMedidorEmPe([[0, 0.4, 0.33, 0], [0.22, 0.5, 0.38, 0.05], [0.45, 0.56, 0.42, 0.1], [0.66, 0.44, 0.34, 0.15], [0.8, 0.22, 0.2, 0.18]]);
+const medirAbdomen = criarMedidorEmPe([[-0.28, 0.26, 0.22, -0.02], [-0.12, 0.4, 0.34, -0.04], [0.02, 0.44, 0.37, -0.05], [0.16, 0.43, 0.36, -0.04], [0.3, 0.46, 0.37, -0.02], [0.46, 0.4, 0.33, 0]]);
+const medirCabeca = criarMedidorEmPe([[-0.14, 0.2, 0.22, 0.02], [-0.02, 0.3, 0.3, 0.05], [0.12, 0.31, 0.31, 0.05], [0.24, 0.24, 0.25, 0.03], [0.31, 0.12, 0.13, 0.01]]);
+// Rachaduras da casca, com a carne estufando por dentro: [ângulo a partir da frente, altura, grossura]
+const RACHADURAS_DO_TRONCO = [
+  [[-2.75, 0.66, 0.015], [-2.4, 0.56, 0.05], [-2.6, 0.42, 0.062], [-2.15, 0.32, 0.05], [-2.3, 0.18, 0.03], [-2.0, 0.08, 0.01]],
+  [[-2.6, 0.42, 0.03], [-3.0, 0.34, 0.035], [-3.1, 0.2, 0.01]],
+  [[0.95, 0.6, 0.012], [1.05, 0.48, 0.04], [0.82, 0.38, 0.045], [1.0, 0.24, 0.035], [0.85, 0.12, 0.01]],
+];
+const RACHADURAS_DO_ABDOMEN = [
+  [[-0.95, 0.4, 0.012], [-0.6, 0.31, 0.045], [-0.75, 0.2, 0.055], [-0.3, 0.12, 0.045], [-0.42, 0.0, 0.03], [-0.1, -0.08, 0.01]],
+  [[2.2, 0.36, 0.012], [1.95, 0.22, 0.045], [2.2, 0.1, 0.04], [2.0, -0.04, 0.01]],
+];
+const RACHADURA_DA_CABECA = [[-1.25, 0.25, 0.01], [-0.9, 0.18, 0.028], [-1.05, 0.08, 0.032], [-0.75, 0.0, 0.01]];
+// Patinhas da boca (todo camarão tem): 3 grupos que remexem fora de hora. [de lado, para baixo]
+const PATINHAS_DA_BOCA = [
+  { lugar: [-0.12, -0.11, 0.29], patas: [[-0.05, 0.02], [0.02, 0]] },
+  { lugar: [0.0, -0.12, 0.3], patas: [[-0.03, 0], [0.035, 0.03]] },
+  { lugar: [0.13, -0.1, 0.29], patas: [[-0.02, 0.01], [0.055, 0]] },
+];
+const criarCaminhoDaPatinha = ([deLado, paraBaixo]) => [
+  [deLado * 0.5, 0.02, 0, 0.022], [deLado * 1.5, -0.07 - paraBaixo, 0.08, 0.02], [deLado * 1.3, -0.16 - paraBaixo, 0.1, 0.014], [deLado * 0.2, -0.23 - paraBaixo, 0.05, 0.003],
+];
+
+// A casca doente por cima do modelo de sempre. Devolve as patinhas da boca (a pose mexe nelas)
+function adicionarGrotescoDaTamarutaca({ corpo, tronco, cabeca, luvaGrande }, opcoes) {
+  RACHADURAS_DO_TRONCO.forEach((lista, i) => adicionarTubo(tronco, 'tamarutaca-rachadura-' + i, COR_DA_CARNE, opcoes, seguirPele(medirTronco, lista, 0.99), { contorno: 0.016 }));
+  RACHADURAS_DO_ABDOMEN.forEach((lista, i) => adicionarTubo(corpo, 'tamarutaca-rachaduraDeBaixo-' + i, COR_DA_CARNE, opcoes, seguirPele(medirAbdomen, lista, 0.99), { contorno: 0.016 }));
+  adicionarTubo(cabeca, 'tamarutaca-rachaduraDaCabeca', COR_DA_CARNE, opcoes, seguirPele(medirCabeca, RACHADURA_DA_CABECA, 0.99), { contorno: 0.012 });
+  // Costelas marcadas dos lados da placa do peito
+  for (const lado of [-1, 1]) {
+    [0.12, 0.24, 0.36].forEach((altura, i) => adicionarTubo(tronco, 'tamarutaca-costela-' + lado + '-' + i, COR_DA_BARRIGA, opcoes,
+      seguirPele(medirTronco, [[lado * 0.62, altura - 0.03, 0.012], [lado * 0.95, altura, 0.032], [lado * 1.35, altura + 0.05, 0.03], [lado * 1.7, altura + 0.07, 0.008]])));
+  }
+  // Gengiva nas duas beiras da boca, presas tortas e baba
+  adicionarTubo(cabeca, 'tamarutaca-gengivaDeCima', COR_DA_GENGIVA, opcoes, [[-0.21, 0.005, 0.33, 0.012], [-0.1, 0.018, 0.348, 0.024], [0.05, 0.03, 0.352, 0.02], [0.14, 0.055, 0.345, 0.026], [0.215, 0.08, 0.325, 0.012]]);
+  adicionarTubo(cabeca, 'tamarutaca-gengivaDeBaixo', COR_DA_GENGIVA, opcoes, [[-0.18, -0.08, 0.33, 0.012], [-0.07, -0.1, 0.348, 0.022], [0.04, -0.1, 0.35, 0.026], [0.13, -0.085, 0.342, 0.018], [0.19, -0.06, 0.325, 0.012]]);
+  adicionarPresas(cabeca, 'tamarutaca', COR_DOS_DENTES, opcoes, [
+    [[-0.155, -0.09, 0.35], [-0.19, 0.09, 0.4], 0.024, -0.02], [[0.17, -0.07, 0.345], [0.2, 0.13, 0.38], 0.028, 0.02], [[0.09, -0.1, 0.355], [0.07, 0.01, 0.41], 0.018, 0.01],
+  ]);
+  adicionarBaba(cabeca, 'tamarutaca', opcoes, [[0.205, -0.04, 0.34, 0.24, 0.014], [-0.17, -0.08, 0.345, 0.16, 0.012]]);
+  adicionarVerrugas(cabeca, COR_DA_BARRIGA, opcoes, colocarPelaPele(medirCabeca, [[-0.35, 0.17, 0.03], [0.6, 0.12, 0.038], [0.85, 0.2, 0.024], [0.3, 0.22, 0.022], [1.2, 0.05, 0.03], [-2.4, 0.15, 0.036]]));
+  adicionarCracas(cabeca, opcoes, colocarPelaPele(medirCabeca, [[2.5, 0.2, 0.05], [2.9, 0.1, 0.04], [2.2, 0.1, 0.034]]));
+  adicionarVerrugas(tronco, COR_DA_BARRIGA, opcoes, colocarPelaPele(medirTronco, [[-1.3, 0.62, 0.05], [-1.7, 0.5, 0.036], [2.6, 0.2, 0.045], [2.9, 0.62, 0.04]]));
+  adicionarCracas(tronco, opcoes, colocarPelaPele(medirTronco, [[-1.85, 0.62, 0.07], [-2.0, 0.48, 0.05], [-1.6, 0.36, 0.045], [2.75, 0.5, 0.06], [2.5, 0.4, 0.04]]));
+  adicionarCracas(corpo, opcoes, colocarPelaPele(medirAbdomen, [[1.2, 0.28, 0.055], [1.45, 0.18, 0.04], [1.1, 0.14, 0.034], [-2.6, 0.2, 0.06], [-2.3, 0.1, 0.042]]));
+  adicionarVerrugas(corpo, COR_DA_BARRIGA, opcoes, colocarPelaPele(medirAbdomen, [[0.4, 0.3, 0.04], [0.6, 0.02, 0.05], [-1.4, 0.05, 0.045]]));
+  // A luva grande inchou: caroços, um deles com a ponta aberta em carne
+  adicionarPelancas(luvaGrande, 'tamarutaca-luva', COR_DAS_LUVAS, opcoes, [
+    [[-0.2, -0.06, 0.1], [-1, 0.1, 0.5], [0.13, 0.12, 0.13]], [[0.12, -0.24, 0.12], [0.5, -0.7, 0.6], [0.14, 0.12, 0.12]], [[0.2, -0.05, -0.08], [1, 0.2, -0.4], [0.12, 0.1, 0.14]], [[-0.08, -0.28, -0.08], [-0.4, -1, -0.4], [0.12, 0.1, 0.12]],
+  ]);
+  adicionarVerrugas(luvaGrande, COR_DA_CARNE, opcoes, [[[0.18, -0.33, 0.19], [0.5, -0.7, 0.6], 0.055], [[-0.31, -0.05, 0.16], [-1, 0.1, 0.5], 0.05], [[0.02, 0.02, 0.21], [0, 0.4, 1], 0.04]]);
+
+  return PATINHAS_DA_BOCA.map(({ lugar, patas }, i) => {
+    const grupo = criarJunta(...lugar);
+    patas.forEach((pata, j) => adicionarTubo(grupo, 'tamarutaca-patinha-' + i + '-' + j, COR_DA_BARRIGA, opcoes, criarCaminhoDaPatinha(pata), { lados: 4, lado: [1, 0, 0] }));
+    cabeca.add(grupo);
+    return grupo;
+  });
+}
+
 export function criarModeloDaTamarutaca(opcoes = {}) {
   return montarComMaisLados(() => montarModeloDaTamarutaca(opcoes));
 }
@@ -305,11 +371,13 @@ function montarModeloDaTamarutaca(opcoes) {
     const comprimento = lado < 0 ? 0.2 : 0.16; // talos tortos
     const raio = lado < 0 ? 0.06 : 0.07;
     const centro = [lado * 0.14, 0.2 + comprimento + raio * 0.6, 0.15];
+    const primeiraDoOlho = cabeca.children.length;
     adicionarPecaComContorno(cabeca, 'tamarutaca-talo-' + lado, criarTaloDoOlho(lado, comprimento), carapacaEscura, opcoes, CONTORNO_DOS_DETALHES);
     adicionarPecaComContorno(cabeca, 'tamarutaca-olho-' + lado, criarOlho(raio), obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: 0x5a3a00 }), opcoes, CONTORNO_DOS_DETALHES, ...centro);
     adicionarFolhaComContorno(cabeca, 'tamarutaca-pupila-' + lado, criarPontosDaPupila(centro, raio), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
     adicionarFolhaComContorno(cabeca, 'tamarutaca-palpebra-' + lado, criarPontosDaPalpebra(lado, centro, raio), carapacaEscura, opcoes, 1.1);
     adicionarPecaComContorno(cabeca, 'tamarutaca-sobrancelha-' + lado, criarSobrancelha(lado, centro, raio), carapacaEscura, opcoes, CONTORNO_DOS_DETALHES);
+    mudarTamanhoEmVolta(cabeca, primeiraDoOlho, [lado * 0.08, 0.2, 0.1], lado < 0 ? 0.82 : 1.4); // um olho bem maior que o outro (1.0.46)
     adicionarPecaComContorno(cabeca, 'tamarutaca-antena-' + lado, criarAntena(lado, lado < 0), carapacaEscura, opcoes, CONTORNO_DOS_DETALHES);
   }
 
@@ -339,8 +407,10 @@ function montarModeloDaTamarutaca(opcoes) {
     encaixesDasLuvas.push(encaixe);
   }
 
-  const partes = { corpo, tronco, cabeca, ombros, cotovelos, encaixesDasLuvas, patas, cauda };
-  juntarPecasParadas(modelo, [corpo, tronco, cabeca, cauda, ...ombros, ...cotovelos, ...encaixesDasLuvas, ...patas]);
+  const patinhasDaBoca = adicionarGrotescoDaTamarutaca({ corpo, tronco, cabeca, luvaGrande: encaixesDasLuvas[0] }, opcoes);
+
+  const partes = { corpo, tronco, cabeca, ombros, cotovelos, encaixesDasLuvas, patas, cauda, patinhasDaBoca };
+  juntarPecasParadas(modelo, [corpo, tronco, cabeca, cauda, ...patinhasDaBoca, ...ombros, ...cotovelos, ...encaixesDasLuvas, ...patas]);
   modelo.scale.setScalar(ESCALA_DA_TAMARUTACA);
   const grupoDeFora = new THREE.Group();
   grupoDeFora.add(modelo);
@@ -432,6 +502,11 @@ export function posarTamarutaca(partes, pose, tempo = 0) {
   });
   partes.cauda.rotation.y = Math.sin(tempo * 2.1) * 0.12;
   partes.cauda.rotation.x = 0.1 * pose.investida;
+  // As patinhas da boca nunca param (mais depressa quando ela vai bater)
+  partes.patinhasDaBoca.forEach((grupo, i) => {
+    const pressa = 1 + Math.min(1, pose.tremor + pose.furia);
+    grupo.rotation.set(Math.sin(tempo * 7 * pressa + i * 2.1) * 0.28 - pose.furia * 0.5, 0, Math.sin(tempo * 5.3 * pressa + i * 1.3) * 0.2);
+  });
 }
 
 // ---------- Efeitos de areia (onda do soco-canhão e anel do terremoto) ----------

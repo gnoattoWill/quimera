@@ -146,7 +146,10 @@ export function adicionarFolhaComContorno(pai, nome, pontos, material, opcoes, a
   folha.userData.aumentoDoContorno = aumentoDoContorno;
   folha.userData.deslocamentoParaTras = deslocamentoParaTras;
   pai.add(folha);
-  if (opcoes.materialUnico) return;
+  // Contorno do mesmo tamanho e no mesmo lugar só brigava com a folha (manchas e cicatrizes saíam
+  // pretas até a versão 1.0.45): nesse caso, sem contorno
+  const semContorno = aumentoDoContorno === 1 && deslocamentoParaTras.every((valor) => valor === 0);
+  if (opcoes.materialUnico || semContorno) return;
   const contorno = criarPeca(
     obterGeometria('contorno-' + nome, () => criarGeometriaDoContornoDaFolha(pontos, aumentoDoContorno, deslocamentoParaTras)),
     obterMaterialDoContornoDaFolha(opcoes)

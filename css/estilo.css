@@ -1367,6 +1367,128 @@ body.noHub #barraDeVida { display: none; }
 #nomeDoMorador { margin: 0 0 6px; font-size: 20px; color: #ffe7a8; }
 #falaDoMorador { margin: 0 0 12px; min-height: 72px; font-size: 18px; line-height: 1.35; text-align: left; }
 
+#botaoDecorar { margin-bottom: 8px; background: linear-gradient(180deg, #ffe58a, #f5b52a); color: var(--corDoContornoDaMadeira); }
+
+/* Loja da decoração (versão 1.0.46, telaDeDecoracao.js): na metade de baixo; em cima se vê a ilha */
+.cocoDourado {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  vertical-align: -5px;
+  margin-right: 6px;
+  border: 2px solid #7a4a10;
+  border-radius: 50%;
+  /* os 3 furinhos do coco em cima do ouro */
+  background:
+    radial-gradient(circle at 60% 28%, #7a4a10 0 8%, transparent 9%),
+    radial-gradient(circle at 78% 42%, #7a4a10 0 8%, transparent 9%),
+    radial-gradient(circle at 58% 50%, #7a4a10 0 8%, transparent 9%),
+    radial-gradient(circle at 34% 28%, #fff6c0, #ffc632 45%, #d98a14);
+}
+#telaDeDecoracao {
+  z-index: 30;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
+}
+#telaDeDecoracao[hidden],
+#lojaDaDecoracao[hidden],
+#listaDeMarcos[hidden],
+#avisoDoCoco[hidden] { display: none; }
+#telaDeDecoracao .caixaDeConfirmacao {
+  box-sizing: border-box;
+  width: min(96vw, 420px);
+  max-width: none;
+  height: min(50vh, 262px);
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 12px;
+}
+#botoesDaDecoracao { display: flex; gap: 8px; margin-top: 8px; }
+#telaDeDecoracao .botaoPrincipal { flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 6px 4px; font-size: 17px; }
+#telaDeDecoracao .botaoPrincipal[hidden] { display: none; }
+body.naLoja #hudDoCombate,
+body.naLoja #popupDeAcao,
+body.naLoja #avisoDoCoco { display: none; }
+#cocosLivres { flex: none; margin: 0; padding: 0 2px; font-size: 24px; font-weight: 900; color: #ffe7a8; }
+#abasDaDecoracao { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+#abasDaDecoracao button,
+#lugaresDaDecoracao button {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 2px;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 10px;
+  background: rgba(60, 28, 8, 0.45);
+  color: #ffe7a8;
+  font: 900 16px 'Trebuchet MS', sans-serif;
+}
+#abasDaDecoracao button.escolhida,
+#lugaresDaDecoracao button.escolhida { background: var(--madeiraClara); color: var(--corDoContornoDaMadeira); }
+#lojaDaDecoracao { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+#lugaresDaDecoracao { display: flex; gap: 5px; }
+#lugaresDaDecoracao button { font-size: 13px; }
+#opcoesDaDecoracao { flex: 1; min-height: 60px; display: flex; gap: 6px; }
+.cartaoDaDecoracao {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 2px;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 10px;
+  background: #cdb588;
+  color: var(--corDoContornoDaMadeira);
+}
+.cartaoDaDecoracao.escolhida { background: #ffe58a; }
+.cartaoDaDecoracao strong { font: 900 13px 'Trebuchet MS', sans-serif; letter-spacing: -0.3px; }
+.cartaoDaDecoracao small { font: bold 13px sans-serif; }
+#telaDeDecoracao #botaoComprarDecoracao { background: linear-gradient(180deg, #ffe58a, #f5b52a); color: var(--corDoContornoDaMadeira); }
+#botaoComprarDecoracao:disabled { opacity: 0.6; }
+#listaDeMarcos { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; padding-right: 4px; }
+.linhaDoMarco { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 2px solid rgba(60, 28, 8, 0.4); text-align: left; font-size: 15px; }
+.linhaDoMarco span { flex: 1; }
+.linhaDoMarco span small { display: block; margin-top: 2px; font-size: 13px; color: #ffe7a8; }
+.linhaDoMarco b { white-space: nowrap; font-size: 18px; }
+.linhaDoMarco b .cocoDourado { margin: 0 0 0 6px; }
+.linhaDoMarco.cumprido { opacity: 0.6; }
+
+/* Coco dourado ganho: uma plaquinha que desce do alto e some sozinha; não pega toques */
+#avisoDoCoco {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 72px);
+  transform: translateX(-50%);
+  z-index: 25; /* embaixo das telas (30) */
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 92vw;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 10px;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff2b8, #ffce4a);
+  color: var(--corDoContornoDaMadeira);
+  font-family: 'Trebuchet MS', sans-serif;
+  pointer-events: none;
+  animation: descerOAvisoDoCoco 0.3s ease-out;
+}
+#avisoDoCoco .cocoDourado { width: 38px; height: 38px; margin: 0; }
+#avisoDoCoco strong { display: block; font-size: 18px; font-weight: 900; }
+#avisoDoCoco small { display: block; font-size: 14px; font-weight: bold; }
+@keyframes descerOAvisoDoCoco { from { transform: translate(-50%, -60px); opacity: 0; } }
+
 /* Bilhetes da macaquinha (versão 1.0.43, etapa R9): um papel torto, com letra de mão */
 #telaDeBilhetes {
   z-index: 30;

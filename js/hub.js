@@ -52,7 +52,7 @@ const criarTabuaDaPlaca = () => criarPecaPorAneis([
   { y: 0.25, pontos: [[-0.55, -0.05], [0.55, -0.05], [0.55, 0.05], [-0.55, 0.05]] },
 ]);
 
-// Devolve { grupo, solidosLocais, cachos } (em volta do meio da ilha, como os da ilha). cachos: os
+// Devolve { grupo, solidosLocais, cachos, cabana (para modelosDaDecoracao.js) } (em volta do meio da ilha, como os da ilha). cachos: os
 // das bananeiras (o arquipélago põe as bananas de volta no recomeço)
 export function criarEnfeitesDoHub(opcoes) {
   const grupo = new THREE.Group();
@@ -63,7 +63,11 @@ export function criarEnfeitesDoHub(opcoes) {
   // A porta olha para o meio da ilha (para o norte)
   cabana.rotation.y = Math.atan2(-LUGAR_DA_CABANA.x, -LUGAR_DA_CABANA.z);
   adicionarPecaComContorno(cabana, 'paredeDaCabana', criarParedeDaCabana, obterMaterial(COR_DA_PAREDE, opcoes), opcoes, CONTORNO_DO_CORPO);
-  adicionarPecaComContorno(cabana, 'telhadoDaCabana', criarTelhadoDaCabana, obterMaterial(COR_DA_PALHA, opcoes), opcoes, CONTORNO_DO_CORPO, 0, ALTURA_DA_PAREDE - 0.1, 0);
+  // Num grupo só dele: a decoração (versão 1.0.46) troca o telhado
+  const telhadoDePalha = new THREE.Group();
+  telhadoDePalha.position.y = ALTURA_DA_PAREDE - 0.1;
+  adicionarPecaComContorno(telhadoDePalha, 'telhadoDaCabana', criarTelhadoDaCabana, obterMaterial(COR_DA_PALHA, opcoes), opcoes, CONTORNO_DO_CORPO);
+  cabana.add(telhadoDePalha);
   // Porta: uma folha escura arredondada em cima, na face da frente (+z do grupo)
   const porta = new THREE.Group();
   porta.position.set(0, 0, RAIO_DA_CABANA * 0.93 + 0.02);
@@ -105,12 +109,13 @@ export function criarEnfeitesDoHub(opcoes) {
   grupo.add(livro);
 
   const solidosLocais = [
-    // Baixa: bloqueia, mas ele não agarra nela (escalada.js)
-    { x: LUGAR_DA_OSTRA.x, z: LUGAR_DA_OSTRA.z, raio: 0.85, altura: 0.35, raioDoTopo: 0.7, ehCoqueiro: false },
-    { x: LUGAR_DO_LIVRO.x, z: LUGAR_DO_LIVRO.z, raio: 0.55, altura: 0.35, raioDoTopo: 0.45, ehCoqueiro: false },
+    // Só bloqueia: ele não sobe nem agarra nela (terreno.js)
+    { x: LUGAR_DA_OSTRA.x, z: LUGAR_DA_OSTRA.z, raio: 0.85, altura: 0.35, soBloqueia: true, ehCoqueiro: false },
+    { x: LUGAR_DO_LIVRO.x, z: LUGAR_DO_LIVRO.z, raio: 0.55, altura: 0.35, soBloqueia: true, ehCoqueiro: false },
     // A cabana: bloqueia e dá para escalar até a ponta do telhado
     { x: LUGAR_DA_CABANA.x, z: LUGAR_DA_CABANA.z, raio: RAIO_DA_CABANA, altura: ALTURA_DA_PAREDE + ALTURA_DO_TELHADO * 0.7, raioDoTopo: 0.45, ehCoqueiro: false },
     bananeira.solidoLocal,
   ];
-  return { grupo, solidosLocais, cachos: [bananeira.solidoLocal.cacho] };
+  return { grupo, solidosLocais, cachos: [bananeira.solidoLocal.cacho],
+    cabana: { ...LUGAR_DA_CABANA, giro: cabana.rotation.y, alturaDoTelhado: telhadoDePalha.position.y, telhadoDePalha } };
 }

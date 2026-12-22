@@ -199,6 +199,7 @@
       <p id="nomeDoMorador"></p>
       <p id="falaDoMorador"></p>
       <button id="botaoRelerBilhetes" class="botaoPrincipal" type="button" hidden>Reler bilhetes</button>
+      <button id="botaoDecorar" class="botaoPrincipal" type="button" hidden>Decorar</button>
       <button id="botaoSeguirConversa" class="botaoPrincipal" type="button">Continuar</button>
     </div>
   </div>
@@ -216,6 +217,28 @@
       <button id="botaoGuardarBilhete" class="botaoPrincipal" type="button">Guardar</button>
     </div>
   </div>
+
+  <!-- Loja da decoração (versão 1.0.46, telaDeDecoracao.js): embaixo, com a ilha à vista em cima -->
+  <div id="telaDeDecoracao" hidden>
+    <div class="caixaDeConfirmacao">
+      <div id="abasDaDecoracao">
+        <button type="button" id="abaDeDecorar">Decorar</button>
+        <button type="button" id="abaDosMarcos">Ganhar cocos</button>
+        <p id="cocosLivres"><i class="cocoDourado"></i><span></span></p>
+      </div>
+      <div id="lojaDaDecoracao">
+        <div id="lugaresDaDecoracao"></div>
+        <div id="opcoesDaDecoracao"></div>
+      </div>
+      <div id="listaDeMarcos" hidden></div>
+      <div id="botoesDaDecoracao">
+        <button id="botaoComprarDecoracao" class="botaoPrincipal" type="button" hidden></button>
+        <button id="botaoFecharDecoracao" class="botaoPrincipal" type="button">Pronto</button>
+      </div>
+    </div>
+  </div>
+  <!-- Ganhou coco dourado (versão 1.0.46): aparece por cima de tudo e some sozinho -->
+  <div id="avisoDoCoco" hidden><i class="cocoDourado"></i><span><strong></strong><small></small></span></div>
 
   <!-- Catálogo de bichos e chefes (versão 1.0.40, telaDoCatalogo.js); o jogo espera -->
   <div id="telaDoCatalogo" hidden>
