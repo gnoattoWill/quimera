@@ -158,6 +158,8 @@
 - [x] R11. Macaquinhos mais fofos (adiantada).
   - **Versão 1.0.44:** rosto e corpo novos do macaquinho e da macaquinha, no estilo dos moradores (GDD 9.0.43).
 - [ ] R12. Abismo com o Tamboril e Mangue com o Crocodilo-marinho.
+  - [x] **Versão 1.0.47 (parte 1):** Abismo no escuro com plantas que acendem, e o Tamboril (GDD 9.0.47).
+  - [ ] **Parte 2:** Mangue e Crocodilo-marinho.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

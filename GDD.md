@@ -542,6 +542,23 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.47 Abismo e Tamboril (versão 1.0.47, etapa R12, parte 1; plano aprovado pelo dono)
+- **Quando aparece:** entra no sorteio **depois da 1ª chegada até a macaquinha**. A partida continua com 4 ilhas sorteadas (agora entre 5) e o Kraken no fim.
+- **Escuridão:** só se enxerga uns 4,7 m em volta do macaquinho. **Cogumelos e corais brilham**; um golpe neles **acende a área por 7 s**. Eles não quebram. Tiros, avisos de ataque, olhos e dentes do chefe brilham sempre. Quando o chefe perde, a ilha inteira acende.
+- **Cenário:** areia azul-escura, costelas de baleia no lugar dos coqueiros, neve marinha caindo, mar e céu quase pretos.
+- **Tamboril:** ataques no ROGUELITE 4.7. Um bicho jogado nele **apaga a luz e o deixa tonto por 1,7 s**, no máximo uma vez a cada 9 s, mais ou menos; tonto, leva **o dobro de dano**. Só ele tem isso: nos outros chefes o golpe continua sem atordoar (1.0.32).
+- **Música:** tango lento e escuro, com um sininho que pinga como um sonar.
+- **Catálogo:** 14 fichas (8 bichos e 6 chefes). Os marcos "completar o catálogo" e "vencer cada chefe 3 vezes" passam a contar o Tamboril; cocos já ganhos continuam ganhos. O Papagaio e o Vovô só falam dele depois da 1ª chegada.
+- **Atalho de teste:** `index.html?ilhas=abismo` põe a ilha no começo da partida, mesmo sem ter chegado à macaquinha.
+- Código: `js/escuridao.js` (a conta da luz, feita na pintura de cada peça, sem luzes de verdade), `js/plantasDoAbismo.js`, `js/tamboril.js`, `TIPOS_SECRETOS` em `js/mapaDaArena.js`.
+
+### 9.0.46 Uma música para cada chefe (versão 1.0.47, pedido do dono)
+- **Tamarutaca:** baião de ringue, metais em dupla como o um-dois e o gongo da luta. **Moreia:** palheta sinuosa de encantar cobra, tambores e chocalho. **Peixe-leão:** frevo em menor, rodando rápido. **Foca-leopardo:** valsa de sininhos com cordas pesadas. **Kraken:** cantiga de marinheiro num órgão, com coro.
+- Começa quando o chefe aparece (na apresentação) e o pagodinho volta depois da derrota dele. Se o jogador perde, a música some, como antes.
+- **Na fase 2** acelera 7% e entram mais instrumentos; no Kraken, uma camada nova em cada uma das 3 partes.
+- Sem arquivo de som, na mesma altura do pagodinho ou um pouco acima, ainda abaixo dos efeitos.
+- Código: `js/musicaDosChefes.js` (partituras em texto e instrumentos), `trocarMusica` em `js/musica.js`, `atualizarMusica` em `js/telaDeMissao.js`.
+
 ### 9.0.45 Cocos dourados, decoração e chefes mais grotescos (versão 1.0.46, etapa R10; plano aprovado pelo dono)
 **Cocos dourados:** a moeda da decoração. Cada marco paga uma vez só; perder não tira nada. Os marcos são contas em cima do save, então o que já foi feito conta na hora (menos a partida rápida). São **22 cocos**, o preço exato da loja inteira.
 
@@ -1746,7 +1763,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
   - **Explosão** (versão 1.0.14, 9.0.13): "bum" grave caindo e um estrondo de chiado abafado. Código: `tocarExplosao`.
   - **Desmaio:** apito de desenho animado caindo, um "plof" no chão e o trombone triste "uá uá uá uááá". A música some na hora e volta na tela de início.
   - **Casco:** "tonc" de madeira oca quando um golpe bate na frente da tartaruga (saiu com ela na versão 1.0.9).
-  - **Música** (`js/musica.js`): pagodinho de praia a **100 batidas por minuto**, feito na hora (sem arquivo): **cavaquinho** raspando acordes no ritmo do teleco-teco, **baixo** de violão de 7 (com nota de passagem antes de cada troca), **pandeiro**, **surdo** (abafado no 1º tempo e aberto no 2º), **tantã**, **tamborim** só na parte B e um **assobio** com a melodia em algumas voltas da parte A. Para não enjoar: partes A, A' e B com acordes diferentes; a cada volta são sorteados a ordem das partes, a batida do cavaquinho, se o assobio entra (nunca duas vezes seguidas) e às vezes um **breque**; no fim de cada parte o tantã faz uma virada. Toca na tela de início e na partida, **mais baixa que os efeitos**.
+  - **Música** (`js/musica.js`): pagodinho de praia a **100 batidas por minuto**, feito na hora (sem arquivo): **cavaquinho** raspando acordes no ritmo do teleco-teco, **baixo** de violão de 7 (com nota de passagem antes de cada troca), **pandeiro**, **surdo** (abafado no 1º tempo e aberto no 2º), **tantã**, **tamborim** só na parte B e um **assobio** com a melodia em algumas voltas da parte A. Para não enjoar: partes A, A' e B com acordes diferentes; a cada volta são sorteados a ordem das partes, a batida do cavaquinho, se o assobio entra (nunca duas vezes seguidas) e às vezes um **breque**; no fim de cada parte o tantã faz uma virada. Toca na tela de início e na partida, **mais baixa que os efeitos**; na luta, cada chefe tem a música dele (9.0.46).
 - Pedido do dono: "Faça efeitos sonoros de tapa quando o personagem bate / efeitos sonoros de macaco periódico / efeitos sonoros das estrelas aparecendo e sumindo; sempre que uma estrela nova aparece em seguida, faça o mesmo som com uma nota maior". Decisão: macaco "o tempo todo".
 - **Nenhum arquivo de som:** tudo é feito na hora pelo navegador (Web Audio API), então fica leve e funciona offline. O navegador só deixa tocar som **depois do primeiro toque** na tela (o toque de começar já liga). **Versão 1.0.13** (pedido do dono: "a música não está tocando na tela inicial quando entra"; decisão: "1º toque já começa"): no celular o Chrome só libera o som quando o dedo **sobe**, e o jogo só escutava o dedo **encostando**, então a música só começava no 2º toque, já na partida. Agora o som liga no 1º toque (escuta também o dedo subindo), e o áudio é criado ao abrir o jogo: onde o celular deixa tocar sem toque (app instalado), a música já sai na tela de início. Com o app em segundo plano, o som pausa.
 - **Tapa:** estalo agudo com um "tum" grave curtinho, sempre que o personagem acerta alguém (tapa que captura, ataque do bicho, tatu jogado). O tom varia um pouco a cada vez.

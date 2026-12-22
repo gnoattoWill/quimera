@@ -65,8 +65,10 @@ export function criarIlhasDaAbertura(config) {
     // Partida nova: põe o modelo do tipo sorteado em cada lugar (ordem: os tipos das ilhas 1 a 4)
     arrumar(ordem) {
       for (const modelo of Object.values(modelos)) modelo.visible = false;
+      // Abismo e Mangue (etapa R12) não têm modelo aqui: no lugar deles vai um tipo que não saiu
+      const sobraram = Object.keys(modelos).filter((tipo) => !ordem.slice(1).includes(tipo));
       for (let i = 0; i < 3; i++) {
-        ilhas[i].grupo = modelos[ordem[i + 1]];
+        ilhas[i].grupo = modelos[ordem[i + 1]] || modelos[sobraram.pop()];
         ilhas[i].grupo.position.set(0, altura, ilhas[i].z);
       }
       mudarAltura(altura);

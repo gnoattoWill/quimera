@@ -113,6 +113,16 @@ TIPOS.neve = {
   ]),
 };
 
+// Tamboril (versão 1.0.47): bolinha de luz com um anel, da cor da luz da testa dele
+TIPOS.luzinha = {
+  cor: 0xc8ff7a, brilho: 0x5a9a2a, corDaMancha: 0x9cff5a, gira: 3, pulsa: true,
+  criar: () => criarPecaPorAneis([
+    { y: -0.22, pontos: anelRedondo(6, 0.07, 0.07), luz: 0.9 }, { y: -0.1, pontos: anelRedondo(6, 0.19, 0.19), luz: 1 },
+    { y: -0.035, pontos: anelRedondo(6, 0.29, 0.29), luz: 1.1 }, { y: 0.035, pontos: anelRedondo(6, 0.29, 0.29), luz: 1.2 },
+    { y: 0.1, pontos: anelRedondo(6, 0.19, 0.19), luz: 1.3 }, { y: 0.22, pontos: anelRedondo(6, 0.07, 0.07), luz: 1.4 },
+  ]),
+};
+
 // Água-viva: faísca do choque
 TIPOS.faisca = {
   ehDeMob: true, cor: 0xfff04a, brilho: 0x8a7a00, corDaMancha: 0x2a8ac8, gira: 9,

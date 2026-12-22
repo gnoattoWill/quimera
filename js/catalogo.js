@@ -42,6 +42,12 @@ export const CHEFES_DO_CATALOGO = [
     dica: 'Na neve da beira você não escorrega. Um bicho jogado cancela o ataque dela.',
   },
   {
+    id: 'tamboril', chave: 'TAMBORIL', nome: 'Tamboril', ilha: 'Abismo',
+    soDepoisDaChegada: true, // a ilha dele só entra no sorteio depois da 1ª chegada à macaquinha
+    ataques: [['Isca', 'apaga a luz e some; ela volta parecendo um cogumelo'], ['Mordida', 'os olhos abrem'], ['Bote', 'a luz da testa pisca'], ['Roda de luzes', 'ergue a frente'], ['Apagão (fúria)', '5 luzes em volta: a dele tem olhos e dentes']],
+    dica: 'Um golpe nos cogumelos e corais acende a ilha. Um bicho jogado apaga a luz dele e o deixa tonto.',
+  },
+  {
     id: 'kraken', chave: 'KRAKEN', nome: 'Kraken', ilha: 'Cemitério de navios',
     ataques: [['Tentáculo', 'sombra vermelha no convés'], ['Espiral, leques e chuva de nanquim', 'incha e joga a cabeça para trás'], ['Quebra do convés (fúria)', 'as tábuas piscam em vermelho']],
     dica: 'Tentáculo tonto: toque para arrancar. Na fúria, jogue um bicho na boca aberta.',

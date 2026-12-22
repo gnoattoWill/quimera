@@ -3,6 +3,7 @@
 // deitado de lado na tela, qualquer que seja a direção da câmera). Feito no shader (programa que roda na placa de vídeo),
 // então não custa nada a mais por objeto.
 import * as THREE from 'three';
+import { escurecerShader } from './escuridao.js';
 
 // Quanto maior, mais o mundo "cai" no horizonte
 const FORCA_DA_CURVATURA = 0.02;
@@ -71,6 +72,7 @@ export function curvarShader(shader) {
       gl_Position = projectionMatrix * mvPosition;
       `
     );
+  escurecerShader(shader); // o Abismo (versão 1.0.47)
 }
 
 // Atalho: cria um material Lambert já curvado e com sombreado chapado

@@ -17,7 +17,10 @@
 //
 // Como agenda as notas: um relógio (setInterval) acorda a cada 50 ms e marca no Web Audio as notas
 // dos próximos 0,25 s, com o horário exato de cada uma (o som não atrasa se o quadro atrasar).
+// Desde a versão 1.0.47 cada chefe tem a música dele (musicaDosChefes.js): trocarMusica passa de uma
+// para a outra. Cada faixa ganha um volume próprio, então as notas já marcadas da antiga somem com ela.
 import { obterAudio } from './sons.js';
+import { obterMusicaDoChefe, tocarPassoDoChefe } from './musicaDosChefes.js';
 
 // ===== Valores para ajustar testando =====
 const VOLUME_DA_MUSICA = 0.26; // abaixo dos efeitos (o tapa e o dano aparecem por cima)
@@ -25,6 +28,7 @@ const BATIDAS_POR_MINUTO = 100;
 const INTERVALO_DO_RELOGIO = 50; // milissegundos
 const ANTECEDENCIA = 0.25; // segundos de notas marcadas à frente
 const TEMPO_PARA_SUMIR = 0.6; // segundos de fade ao parar
+const TEMPO_DA_TROCA = 0.5; // segundos para a faixa antiga sumir quando muda
 // Balanço do samba: atraso (segundos) de cada semicolcheia dentro do tempo
 const BALANCO = [0, 0.012, 0.004, -0.006];
 // ========================================
@@ -85,6 +89,9 @@ const estado = {
   temAssobio: false,
   assobioNaUltimaParteA: false,
   temBreque: false,
+  chaveDoChefe: null, // null: o pagodinho
+  musicaDoChefe: null,
+  faseDoChefe: 1,
 };
 
 function converterNotaEmFrequencia(nota) {
@@ -95,17 +102,41 @@ function sortear(lista) {
   return lista[Math.floor(Math.random() * lista.length)];
 }
 
+// Troca de faixa: chave do chefe (a do nome na ficha) ou null para o pagodinho. fase: 1 a 3, mais
+// rápida e cheia. Pode ser chamada todo quadro: só age quando muda.
+export function trocarMusica(chaveDoChefe, fase = 1) {
+  estado.faseDoChefe = fase;
+  if (chaveDoChefe === estado.chaveDoChefe || !estado.ligada) return;
+  estado.chaveDoChefe = chaveDoChefe;
+  estado.musicaDoChefe = obterMusicaDoChefe(chaveDoChefe);
+  const audio = obterAudio();
+  if (!estado.saida) return; // o som ainda não foi liberado: agendarNotas começa a certa
+  const antiga = estado.saida;
+  estado.saida = null; // agendarNotas cria outra e recomeça do começo da faixa
+  if (!audio) {
+    antiga.disconnect();
+    return;
+  }
+  const agora = audio.contexto.currentTime;
+  antiga.gain.cancelScheduledValues(agora);
+  antiga.gain.setValueAtTime(antiga.gain.value, agora);
+  antiga.gain.linearRampToValueAtTime(0.0001, agora + TEMPO_DA_TROCA);
+  setTimeout(() => antiga.disconnect(), (TEMPO_DA_TROCA + 0.5) * 1000);
+  estado.proximoHorario = agora + TEMPO_DA_TROCA * 0.6;
+}
+
 // Liga a música (no começo do jogo e depois de cada desmaio). Se o áudio ainda não foi liberado
 // pelo primeiro toque, ela começa sozinha quando for.
 export function comecarMusica() {
   estado.ligada = true;
+  trocarMusica(null); // sempre recomeça no pagodinho
   if (estado.saida) {
     const audio = obterAudio();
     if (audio) {
       const agora = audio.contexto.currentTime;
       estado.saida.gain.cancelScheduledValues(agora);
       estado.saida.gain.setValueAtTime(Math.max(0.0001, estado.saida.gain.value), agora);
-      estado.saida.gain.linearRampToValueAtTime(VOLUME_DA_MUSICA, agora + 0.3);
+      estado.saida.gain.linearRampToValueAtTime(medirVolumeDaFaixa(), agora + 0.3);
     }
   }
   if (!estado.relogio) estado.relogio = setInterval(agendarNotas, INTERVALO_DO_RELOGIO);
@@ -129,6 +160,8 @@ export function musicaEstaTocando() {
   return estado.ligada && estado.saida !== null;
 }
 
+const medirVolumeDaFaixa = () => VOLUME_DA_MUSICA * (estado.musicaDoChefe?.volume ?? 1);
+
 // O relógio: marca as notas que vão tocar nos próximos ANTECEDENCIA segundos
 function agendarNotas() {
   if (!estado.ligada) return;
@@ -137,17 +170,33 @@ function agendarNotas() {
   const agora = audio.contexto.currentTime;
   if (!estado.saida) {
     estado.saida = audio.contexto.createGain();
-    estado.saida.gain.value = VOLUME_DA_MUSICA;
+    estado.saida.gain.value = medirVolumeDaFaixa();
     estado.saida.connect(audio.saidaGeral);
     comecarVolta();
   }
   // Ficou parada (app em segundo plano, música desligada): recomeça daqui, sem tocar as atrasadas
   if (estado.proximoHorario < agora - 0.1) estado.proximoHorario = agora + 0.05;
   while (estado.proximoHorario < agora + ANTECEDENCIA) {
+    if (estado.musicaDoChefe) {
+      tocarEAvancarNaDoChefe(audio);
+      continue;
+    }
     tocarPasso(audio, estado.proximoHorario);
     estado.proximoHorario += DURACAO_DO_PASSO;
     avancarPasso();
   }
+}
+
+function tocarEAvancarNaDoChefe(audio) {
+  const { ordem, medirPasso } = estado.musicaDoChefe;
+  const parte = ordem[estado.indiceDaParte];
+  const duracao = medirPasso(estado.faseDoChefe);
+  tocarPassoDoChefe(audio, estado.saida, parte[estado.passo], estado.proximoHorario, duracao, estado.faseDoChefe);
+  estado.proximoHorario += duracao;
+  estado.passo += 1;
+  if (estado.passo < parte.length) return;
+  estado.passo = 0;
+  estado.indiceDaParte = (estado.indiceDaParte + 1) % ordem.length;
 }
 
 // Uma volta nova: sorteia a ordem das partes
