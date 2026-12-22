@@ -16,9 +16,11 @@ const eixoDasCostas = new THREE.Vector3();
 
 // raios: o raio de cada anel, do começo (perto da cabeça) ao fim; alturasDaBarbatana: idem (0 = sem)
 // cores: { costas, barriga, mancha, barbatana } (números)
+// semTorcer: o lado de cada anel continua o do anterior (versão 1.0.43); sem isto, um corpo que
+// dobra para os lados (o tentáculo enrolado, cenasDeChegada.js) amassa onde aponta para x
 // Devolve { grupo, pontos, atualizar() }: escreva os pontos ([x, y, z] de cada anel, num
 // Float32Array) e chame atualizar.
-export function criarCorpoDeEnguia({ raios, alturasDaBarbatana, lados = 10, contorno = 0.035, cores }, opcoes) {
+export function criarCorpoDeEnguia({ raios, alturasDaBarbatana, lados = 10, contorno = 0.035, semTorcer = false, cores }, opcoes) {
   const quantidade = raios.length;
   const pontos = new Float32Array(quantidade * 3);
   const verticesDoTubo = quantidade * lados;
@@ -82,7 +84,8 @@ export function criarCorpoDeEnguia({ raios, alturasDaBarbatana, lados = 10, cont
       const meioZ = pontos[i * 3 + 2];
       // A tangente aponta para o começo (a cabeça); o lado fica deitado e as costas, atrás/em cima
       tangente.set(pontos[antes] - pontos[depois], pontos[antes + 1] - pontos[depois + 1], pontos[antes + 2] - pontos[depois + 2]).normalize();
-      eixoDoLado.set(1, 0, 0).addScaledVector(tangente, -tangente.x).normalize();
+      if (!semTorcer || i === 0) eixoDoLado.set(1, 0, 0);
+      eixoDoLado.addScaledVector(tangente, -eixoDoLado.dot(tangente)).normalize();
       eixoDasCostas.crossVectors(tangente, eixoDoLado);
       const raio = raios[i];
       for (let k = 0; k < lados; k++) {

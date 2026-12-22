@@ -34,6 +34,7 @@ export function criarMacaquinha(opcoes) {
   return {
     modelo,
     juntas,
+    sombra,
     atualizar(segundos) {
       animarPersonagem(juntas, estadoDaAnimacao, segundos, 0, 0);
     },

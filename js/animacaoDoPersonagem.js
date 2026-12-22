@@ -351,7 +351,7 @@ export function somarPoseDeGuarda(partes, peso) {
 }
 
 // Não deixa os cotovelos dobrarem além do limite (a mão entraria no braço)
-function limitarDobraDosCotovelos(partes) {
+export function limitarDobraDosCotovelos(partes) {
   partes.cotoveloDireito.rotation.x = Math.max(partes.cotoveloDireito.rotation.x, -DOBRA_MAXIMA_DO_COTOVELO);
   partes.cotoveloEsquerdo.rotation.x = Math.max(partes.cotoveloEsquerdo.rotation.x, -DOBRA_MAXIMA_DO_COTOVELO);
 }

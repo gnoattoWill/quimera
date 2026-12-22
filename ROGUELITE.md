@@ -171,7 +171,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 | Morador | Preso com | Função |
 |---|---|---|
 | **Tartaruga** | ninguém | mora lá desde o começo e explica o mundo |
-| **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha (R9) |
+| **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
 | **Papagaio pirata** | Kraken | dá dicas dos chefes |
 | **Caranguejo-eremita** | Peixe-leão | loja de conchas (R2) |
 | **Lontra** | Foca-leopardo | decoração (R10) |
@@ -179,9 +179,11 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.
 
 ## 8. História dos macaquinhos
-- Depois de **toda partida**, ganhando ou perdendo, chega uma garrafa com um bilhete novo da macaquinha.
-- Cada chegada até ela tem uma cena diferente.
-- **Final verdadeiro na 5ª chegada.**
+- Depois de **toda partida**, ganhando ou perdendo, chega um bilhete novo da macaquinha: numa garrafa na praia de casa; depois de solto, pelo Pelicano.
+- Cada chegada até ela tem uma cena diferente (o Kraken sempre volta): 1ª, o tentáculo a leva; 2ª, a onda gigante; 3ª, o piquenique roubado; 4ª, ela luta.
+- **Final verdadeiro na 5ª chegada:** o Kraken volta inteiro, os moradores ajudam e os dois dão juntos o último yoink. Créditos.
+- **Depois do final** ela mora na casa dele, deixa os bilhetes ali e, na ilha final, espera com um piquenique. Dá para jogar à vontade.
+- Perder não zera as chegadas. Detalhes no GDD 9.0.42.
 
 ## 9. Aparência
 - **Macaquinho mais fofo:** cabeça com quase metade da altura, braços e pernas mais curtos; olhos maiores e mais baixos, com brilho branco; máscara redonda, bochechas rosadas e contorno mais fino no rosto. A macaquinha segue as mesmas proporções.
@@ -196,7 +198,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - [x] R6. Cemitério de navios com o Kraken. (versão 1.0.40)
 - [x] R7. Pérolas e melhorias permanentes. (versão 1.0.35, adiantada a pedido do dono; GDD 9.0.33)
 - [x] R8. Prisioneiros e moradores do hub. (versão 1.0.41; GDD 9.0.40)
-- [ ] R9. Bilhetes, cenas de chegada e final verdadeiro.
+- [x] R9. Bilhetes, cenas de chegada e final verdadeiro. (versão 1.0.43; GDD 9.0.42)
 - [ ] R10. Cocos dourados e decoração do hub.
 - [ ] R11. Macaquinhos mais fofos (pode ser adiantada).
 - [ ] R12. Abismo com o Tamboril e Mangue com o Crocodilo-marinho.

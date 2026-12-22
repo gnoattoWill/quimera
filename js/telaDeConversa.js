@@ -1,21 +1,29 @@
 // Conversa com os moradores (versão 1.0.41, etapa R8). Perto de um deles aparece o botão "Conversar";
 // a caixa mostra uma fala por vez e o jogo espera enquanto ela está aberta.
-import { montarConversa, registrarConversa } from './moradores.js';
+// Desde a versão 1.0.43 (etapa R9) serve também para os bilhetes: a garrafa da praia só tem bilhete;
+// o Pelicano e a macaquinha entregam os novos, e o Pelicano guarda os já lidos.
+import { montarConversa, registrarConversa, jaConversou } from './moradores.js';
+import { contarBilhetesNovos, lerEntregador, listarBilhetesLidos, listarBilhetesNovos } from './historia.js';
 
+// abrirBilhetes(ids, comeco): mostra o papel (telaDeBilhetes.js)
 // aoFalar(id): começou uma fala (som e a cabeça balançando); aoFechar()
-export function criarTelaDeConversa({ aoFalar, aoFechar }) {
+export function criarTelaDeConversa({ aoFalar, aoFechar, abrirBilhetes }) {
   const tela = document.getElementById('telaDeConversa');
   const botaoDeAbrir = document.getElementById('botaoConversar');
   const nome = document.getElementById('nomeDoMorador');
   const texto = document.getElementById('falaDoMorador');
   const botaoDeSeguir = document.getElementById('botaoSeguirConversa');
+  const botaoDeReler = document.getElementById('botaoRelerBilhetes');
   let morador = null; // o que está perto
   let falas = [];
   let indice = 0;
 
+  const temBilheteAqui = () => Boolean(morador) && lerEntregador() === morador.id && contarBilhetesNovos() > 0;
+
   function mostrarFala() {
     texto.textContent = falas[indice];
-    botaoDeSeguir.textContent = indice === falas.length - 1 ? 'Tchau!' : 'Continuar';
+    botaoDeSeguir.textContent = indice === falas.length - 1 ? (temBilheteAqui() ? 'Ler bilhete' : 'Tchau!') : 'Continuar';
+    botaoDeReler.hidden = !(indice === falas.length - 1 && morador.id === 'pelicano' && !temBilheteAqui() && listarBilhetesLidos().length > 0);
     aoFalar(morador.id);
   }
   function fechar() {
@@ -25,6 +33,12 @@ export function criarTelaDeConversa({ aoFalar, aoFechar }) {
 
   botaoDeAbrir.addEventListener('click', () => {
     if (!morador) return;
+    // Quem já se conhece entrega direto
+    if (temBilheteAqui() && (morador.id === 'garrafa' || jaConversou(morador.id))) {
+      botaoDeAbrir.hidden = true;
+      abrirBilhetes(listarBilhetesNovos());
+      return;
+    }
     falas = montarConversa(morador.id);
     registrarConversa(morador.id);
     indice = 0;
@@ -39,8 +53,17 @@ export function criarTelaDeConversa({ aoFalar, aoFechar }) {
       mostrarFala();
       return;
     }
+    const entregaAgora = temBilheteAqui();
     fechar();
     aoFechar();
+    if (entregaAgora) abrirBilhetes(listarBilhetesNovos());
+  });
+  // Os já lidos, começando pelo mais novo
+  botaoDeReler.addEventListener('click', () => {
+    fechar();
+    aoFechar();
+    const lidos = listarBilhetesLidos();
+    abrirBilhetes(lidos, lidos.length - 1);
   });
 
   return {
@@ -48,6 +71,8 @@ export function criarTelaDeConversa({ aoFalar, aoFechar }) {
     // moradorPerto: null esconde o botão
     mostrarBotao(moradorPerto) {
       morador = moradorPerto;
+      const texto = temBilheteAqui() ? 'Ler bilhete' : 'Conversar';
+      if (botaoDeAbrir.textContent !== texto) botaoDeAbrir.textContent = texto;
       if (botaoDeAbrir.hidden === Boolean(morador)) botaoDeAbrir.hidden = !morador;
     },
     fechar,
