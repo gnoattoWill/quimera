@@ -20,25 +20,22 @@ export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.15;
 // espera entre os ataques).
 // Versão 1.0.28 (etapa R1 do ROGUELITE.md: "uma onda curta → chefe"): 1 onda por ilha (eram 3).
 // Versão 1.0.34 (pedido do dono: "chefes e mobs mais difíceis"): 6 mobs na ilha 1 e +2 por ilha
-// (eram 5 e +1), mais rápidos em tudo (medirRitmoDaIlha) e com mais dano nas ilhas vulcânicas.
+// (eram 5 e +1), mais rápidos em tudo (medirRitmoDaIlha).
 export const ONDAS_POR_ILHA = 1;
-const MOBS_NA_ONDA_DA_ILHA_1 = 6;
-const MOBS_A_MAIS_POR_ILHA = 2;
-const MAXIMO_DE_MOBS_NA_ONDA = 15; // todos os mobs do mapa (mapaDaArena.js)
+// Versão 1.0.37 (pedido do dono: "um pouquinho mais fácil"): 5, 7, 8 e 10 (eram 6, 8, 10 e 12)
+const MOBS_NA_ONDA_POR_ILHA = [5, 7, 8, 10];
 const TEMPO_PARADO_MINIMO = 0.5;
 const TEMPO_PARADO_A_MENOS_POR_ILHA = 0.15;
 const ATRASO_DO_ATAQUE_MINIMO = 0.05;
 const ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA = 0.04;
 const RITMO_NA_ILHA_1 = 1.12; // andar, avisar e atacar: 1 = a velocidade das regras de cada mob (mobs.js)
 const RITMO_A_MAIS_POR_ILHA = 0.08;
-const DANO_DOS_MOBS = 2; // da barra de 10 do jogador
-const DANO_DOS_MOBS_MAIS_FORTES = 3;
-const ILHA_DOS_MOBS_MAIS_FORTES = 3;
+const DANO_DOS_MOBS = 2; // da barra de 10 do jogador (3 nas ilhas 3 e 4 até a versão 1.0.36)
 const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 4.5, 3];
 
 // Quantos mobs vêm na onda da ilha número "ilha" (1, 2, 3...)
 export function medirTamanhoDaOnda(ilha) {
-  return Math.min(MAXIMO_DE_MOBS_NA_ONDA, MOBS_NA_ONDA_DA_ILHA_1 + MOBS_A_MAIS_POR_ILHA * (ilha - 1));
+  return MOBS_NA_ONDA_POR_ILHA[Math.min(MOBS_NA_ONDA_POR_ILHA.length, Math.max(1, ilha)) - 1];
 }
 // Segundos que os mobs da ilha ficam parados ao aparecer
 export function medirTempoParadoDaIlha(ilha) {
@@ -53,8 +50,8 @@ export function medirRitmoDaIlha(ilha) {
   return RITMO_NA_ILHA_1 + RITMO_A_MAIS_POR_ILHA * (ilha - 1);
 }
 // Quanto cada acerto de mob tira da barra do jogador
-export function medirDanoDosMobsDaIlha(ilha) {
-  return ilha >= ILHA_DOS_MOBS_MAIS_FORTES ? DANO_DOS_MOBS_MAIS_FORTES : DANO_DOS_MOBS;
+export function medirDanoDosMobs() {
+  return DANO_DOS_MOBS;
 }
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 

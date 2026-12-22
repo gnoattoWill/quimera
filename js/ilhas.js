@@ -53,6 +53,12 @@ const RAIO_ONDE_AS_RACHADURAS_ACABAM = 6.9; // dentro do chão de rocha (RAIO_DA
 const ALTURAS_DAS_COLUNAS = [2.6, 2.0, 1.4]; // metros: as 3 colunas de basalto de cada grupo
 const RAIO_DA_COLUNA = 0.27;
 const RAIO_DO_GRUPO_DE_COLUNAS = 0.55; // para quem anda e escala (terreno.js)
+// Ilha de gelo (versão 1.0.37): o lago congelado do meio, onde se escorrega
+const RAIO_DO_LAGO = 6.2; // metros
+const RISCOS_DO_LAGO = [ // arranhões no gelo: [[x, z], ...]
+  [[-3.9, 1.5], [-2.4, 2.1], [-0.8, 1.9], [0.4, 2.7]], [[1.2, -1.6], [2.5, -0.7], [3.9, -0.9]], [[-2.8, -3.2], [-1.4, -2.5], [-0.6, -3.4]],
+  [[1.4, 3.9], [2.7, 3.1], [3.3, 3.5]], [[-1.4, 0.1], [0.2, -0.4], [1.0, 0.4]], [[-4.6, -1.2], [-3.6, -0.7]],
+];
 // ========================================
 
 // Disposição das pedras e dos coqueiros de cada cópia da ilha (cada uma tem a sua).
@@ -74,6 +80,18 @@ const DISPOSICOES = [
 const BURACOS_DA_VULCANICA = [
   [[0.6, -0.4], [0, 5.2], [-4.6, 2.6], [-2.2, -5.4], [2.2, -4.6]],
   [[-0.6, -0.4], [0, 5.2], [4.6, 2.6], [2.2, -5.4], [-2.2, -4.6]],
+];
+
+// Gelo (versão 1.0.37): os blocos ficam na beira do lago, onde a Foca-leopardo bate e volta
+const DISPOSICOES_DO_GELO = [
+  {
+    pedras: [[4.6, 1.3, 1.0, 1.7], [4.4, -1.75, 0.95, 1.5], [6.0, 2.25, 1.1, 2.0], [6.2, -0.95, 1.0, 1.6], [6.4, -2.3, 0.95, 1.8]],
+    coqueiros: [[8.6, 0.95, 0.4], [8.8, 1.8, 2.1], [8.6, -1.5, 4.0]],
+  },
+  {
+    pedras: [[4.6, -1.3, 1.0, 1.7], [4.4, 1.75, 0.95, 1.5], [6.0, -2.25, 1.1, 2.0], [6.2, 0.95, 1.0, 1.6], [6.4, 2.3, 0.95, 1.8]],
+    coqueiros: [[8.6, -0.95, 0.4], [8.8, -1.8, 2.1], [8.6, 1.5, 4.0]],
+  },
 ];
 
 // Recife (versão 1.0.36): corais no lugar das pedras, espalhados para sempre haver um por perto (é
@@ -192,6 +210,28 @@ const criarPedraDaIlha = () => criarPecaPorAneis([
   { y: 0.88, pontos: anelRedondo(7, 0.76, 0.72).map(([x, z]) => [x + 0.03, z - 0.02]) },
   { y: 1, pontos: anelRedondo(7, 0.55, 0.52).map(([x, z]) => [x + 0.04, z - 0.03]) },
 ], { fecharEmbaixo: false });
+
+// Bloco de gelo (versão 1.0.37): mais reto e quebrado que a pedra, com neve por cima
+const criarBlocoDeGelo = () => criarPecaPorAneis([
+  { y: 0, pontos: anelRedondo(6, 1, 0.96, true, false).map(([x, z], i) => [x * (i % 2 ? 1.04 : 0.95), z]), luz: 0.85 },
+  { y: 0.62, pontos: anelRedondo(6, 0.98, 0.9, true, false).map(([x, z], i) => [x * (i % 3 ? 1 : 0.92), z * (i % 2 ? 1.05 : 0.94)]), luz: 1 },
+  { y: 0.93, pontos: anelRedondo(6, 0.82, 0.76, true, false), luz: 1.15 },
+], { fecharEmbaixo: false });
+const criarNeveDoBloco = () => criarPecaPorAneis([
+  { y: 0.86, pontos: anelRedondo(7, 0.9, 0.84).map(([x, z], i) => [x * (i % 2 ? 1.05 : 0.92), z * (i % 3 ? 1 : 0.9)]) },
+  { y: 0.95, pontos: anelRedondo(7, 0.86, 0.8) },
+  { y: 1, pontos: anelRedondo(7, 0.58, 0.54) },
+], { fecharEmbaixo: false });
+function criarGeometriaDosRiscos() {
+  const vertices = [];
+  for (const pontos of RISCOS_DO_LAGO) adicionarFitaNoChao(vertices, pontos, 0.16, 0.062);
+  const geometria = new THREE.BufferGeometry();
+  geometria.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometria.computeVertexNormals();
+  return geometria;
+}
+// (deX, deZ): do meio da ilha. O lago é onde se escorrega (jogador.js)
+export const estaNoLago = (deX, deZ) => Math.hypot(deX, deZ) < RAIO_DO_LAGO;
 
 // Tronco do coqueiro: anéis subindo e entortando para +x, com os gomos marcados
 const criarTroncoDoCoqueiro = () => {
@@ -337,21 +377,32 @@ function criarCoqueiro(paleta, opcoes) {
 // Ilha número "indiceDaDisposicao" (0 ou 1). Devolve { grupo, solidosLocais, malhasQueEscondem }:
 // os sólidos em volta do meio da ilha (o arquipélago soma a posição dela).
 // tipo: 'tropical'; 'vulcanica' (versão 1.0.21): rocha escura, rachaduras de lava e colunas de
-// basalto no lugar dos coqueiros; 'recife' (versão 1.0.36): corais no lugar das pedras. A paleta é a
+// basalto no lugar dos coqueiros; 'recife' (versão 1.0.36): corais no lugar das pedras; 'gelo'
+// (versão 1.0.37): o lago congelado, com blocos e colunas de gelo. A paleta é a
 // do bioma dela (biomas.js).
 export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tropical') {
   const ehVulcanica = tipo === 'vulcanica';
   const ehRecife = tipo === 'recife';
+  const ehGelo = tipo === 'gelo';
   const grupo = new THREE.Group();
   const areia = new THREE.Mesh(obterGeometriaGuardada('areiaDaIlha', criarGeometriaDaAreia), obterMaterial(paleta.areia, opcoes, { degrade: true }));
   grupo.add(areia);
   // O tapete do meio: grama, ou rocha escura em manchas na vulcânica
-  const nomeDoTapete = { vulcanica: 'rochaDaIlhaVulcanica', recife: 'areiaDoRecife', tropical: 'gramaDaIlha' }[tipo];
+  const nomeDoTapete = { vulcanica: 'rochaDaIlhaVulcanica', recife: 'areiaDoRecife', gelo: 'neveDaIlhaDeGelo', tropical: 'gramaDaIlha' }[tipo];
   const grama = new THREE.Mesh(
     obterGeometriaGuardada(nomeDoTapete, () => pintarManchasDaGrama(criarGeometriaDaGrama(), paleta.grama, paleta.gramaClara)),
     obterMaterial(0xffffff, opcoes, { degrade: true })
   );
   grupo.add(grama);
+  if (ehGelo) {
+    const lago = new THREE.Mesh(
+      obterGeometriaGuardada('lagoCongelado', () => pintarManchasDaGrama(criarGeometriaDaGrama(RAIO_DO_LAGO), paleta.lago, paleta.lagoClaro)),
+      obterMaterial(0xffffff, opcoes, { degrade: true })
+    );
+    lago.position.y = 0.02;
+    const riscos = new THREE.Mesh(obterGeometriaGuardada('riscosDoLago', criarGeometriaDosRiscos), obterMaterial(paleta.riscoDoLago, opcoes));
+    grupo.add(lago, riscos);
+  }
   if (ehVulcanica) {
     // Rachaduras de lava: uma borda alaranjada larga por baixo e o meio brilhante por cima
     const borda = new THREE.Mesh(obterGeometriaGuardada('bordaDasRachaduras', () => criarGeometriaDasRachaduras(2.2, 0.04)), obterMaterial(paleta.bordaDaLava, opcoes, { brilho: paleta.brilhoDaBorda }));
@@ -359,7 +410,7 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
     grupo.add(borda, lava);
   }
 
-  const listaDeDisposicoes = ehRecife ? DISPOSICOES_DO_RECIFE : DISPOSICOES;
+  const listaDeDisposicoes = ehRecife ? DISPOSICOES_DO_RECIFE : ehGelo ? DISPOSICOES_DO_GELO : DISPOSICOES;
   const disposicao = listaDeDisposicoes[indiceDaDisposicao % listaDeDisposicoes.length];
   const solidosLocais = [];
   const buracosLocais = ehVulcanica ? BURACOS_DA_VULCANICA[indiceDaDisposicao % BURACOS_DA_VULCANICA.length] : [];
@@ -396,7 +447,12 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
     const x = Math.sin(angulo) * raioDaRoda;
     const z = Math.cos(angulo) * raioDaRoda;
     const pedra = new THREE.Group();
-    adicionarPecaComContorno(pedra, 'pedraDaIlha', criarPedraDaIlha, materialDaPedra, opcoes, CONTORNO_DO_CORPO);
+    if (ehGelo) {
+      adicionarPecaComContorno(pedra, 'blocoDeGelo', criarBlocoDeGelo, materialDaPedra, opcoes, CONTORNO_DO_CORPO);
+      adicionarPecaComContorno(pedra, 'neveDoBloco', criarNeveDoBloco, obterMaterial(paleta.neve, opcoes), opcoes, CONTORNO_DO_CORPO);
+    } else {
+      adicionarPecaComContorno(pedra, 'pedraDaIlha', criarPedraDaIlha, materialDaPedra, opcoes, CONTORNO_DO_CORPO);
+    }
     pedra.position.set(x, 0, z);
     pedra.scale.set(tamanho, altura, tamanho);
     pedra.rotation.y = angulo * 2.3;
@@ -408,8 +464,8 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
   for (const [raioDaRoda, angulo, giro] of disposicao.coqueiros) {
     const x = Math.sin(angulo) * raioDaRoda;
     const z = Math.cos(angulo) * raioDaRoda;
-    if (ehVulcanica) {
-      // Colunas de basalto no lugar do coqueiro: um sólido como as pedras (topo da mais alta)
+    if (ehVulcanica || ehGelo) {
+      // Colunas de basalto (ou de gelo) no lugar do coqueiro: um sólido como as pedras (topo da mais alta)
       const colunas = criarGrupoDeColunas(paleta, opcoes);
       colunas.position.set(x, 0, z);
       colunas.rotation.y = giro;

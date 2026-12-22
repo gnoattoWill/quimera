@@ -28,10 +28,6 @@ import { obterSolidos } from './terreno.js';
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
-const PRIMEIRA_ILHA_DELA = 3;
-const VIDA_NA_PRIMEIRA_ILHA = 34; // (24 na 1.0.33) menos que a Tamarutaca teria ali: ela passa parte da luta escondida
-const VIDA_A_MAIS_POR_ILHA = 6;
-const VELOCIDADE_A_MAIS_POR_ILHA = 0.1;
 const ACELERACAO_NA_FASE_2 = 1.35;
 const RAIO_DO_CORPO = 0.75; // metros (para golpes e empurrão)
 const VELOCIDADE_DE_VIRAR = 5; // radianos por segundo
@@ -798,7 +794,6 @@ const ESTADO_APRESENTANDO_A_MOREIA = {
 };
 
 // ---------- Ficha para a base (chefes.js) ----------
-const ilhasDepoisDaPrimeira = (numeroDaIlha) => Math.max(0, numeroDaIlha - PRIMEIRA_ILHA_DELA);
 export const FICHA_DA_MOREIA = {
   nome: 'MOREIA',
   viveEmBuracos: true,
@@ -810,8 +805,6 @@ export const FICHA_DA_MOREIA = {
   raio: RAIO_DO_CORPO,
   alturaDasEstrelas: 2.6,
   alturaAMaisDoAlvo: 1.0,
-  medirVida: (numeroDaIlha) => VIDA_NA_PRIMEIRA_ILHA + VIDA_A_MAIS_POR_ILHA * ilhasDepoisDaPrimeira(numeroDaIlha),
-  medirVelocidade: (numeroDaIlha) => 1 + VELOCIDADE_A_MAIS_POR_ILHA * ilhasDepoisDaPrimeira(numeroDaIlha),
   // Em pé a cabeça é alta; esticada, está no chão
   medirAlturaDoGolpe: (chefe) => (chefe.pose.alcance > 1 ? 0.6 : 1.6),
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,

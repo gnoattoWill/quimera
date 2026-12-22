@@ -3,7 +3,7 @@
 // começar". O toque afasta a câmera e já começa a contagem para a primeira onda.
 // Mapa: 'arena' (mapaDaArena.js), o ARQUIPÉLAGO (versão 1.0.7, pedido do dono; o chefe saiu):
 // - desde a versão 1.0.28 (etapa R1 do ROGUELITE.md) cada ilha é: UMA ONDA curta → o CHEFE (a
-//   Tamarutaca, na 2 o Peixe-leão, nas vulcânicas a Moreia; chefes.js, tamarutaca.js, peixeLeao.js,
+//   Tamarutaca, no recife o Peixe-leão, na vulcânica a Moreia, no gelo a Foca-leopardo; chefes.js, tamarutaca.js, peixeLeao.js,
 //   moreia.js), com tiros em leque, roda e espiral (projeteis.js) → a banana (frutas.js) →
 //   a próxima ilha e uma passagem de areia sobem do mar (eram 3 ondas até a 1.0.27);
 // - o jogador atravessa; chegando, a ilha antiga e a passagem afundam e começa a ilha seguinte,
@@ -32,11 +32,12 @@
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono).
 import { criarOstraDaIlha, medirDuracaoDaOstra } from './ostra.js';
 import { criarTelaDeMelhorias } from './telaDeMelhorias.js';
-import { registrarVitoria, contarPerolasGanhas, daParaMelhorar, aplicarMelhorias, medirForcaAMais, medirTamanhoDaBarra } from './melhorias.js';
+import { venceuAlgumaIlha, registrarVitoria, contarPerolasGanhas, daParaMelhorar, aplicarMelhorias, medirForcaAMais, medirTamanhoDaBarra,
+  medirVelocidadeDosPes, medirEsperaAMenosDosBichos, curarNaCaptura } from './melhorias.js';
 import { LUGAR_DA_OSTRA } from './hub.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
-import { criarArena, ILHA_FINAL } from './mapaDaArena.js';
+import { criarArena, ILHA_FINAL, NOMES_DAS_ILHAS } from './mapaDaArena.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { definirExpressao } from './personagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
@@ -82,6 +83,7 @@ import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
 import { criarChaoQuente } from './chaoQuente.js';
 import { FICHA_DO_PEIXE_LEAO } from './peixeLeao.js';
+import { FICHA_DA_FOCA_LEOPARDO } from './focaLeopardo.js';
 import { criarProjeteis } from './projeteis.js';
 import { criarFrutas, aplicarFruta, zerarFrutasDaPartida, FRUTAS } from './frutas.js';
 import {
@@ -96,7 +98,7 @@ import { comecarMusica, pararMusica } from './musica.js';
 import { ARCADES } from './missoes.js';
 import {
   escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
-  ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha, medirDanoDosMobsDaIlha,
+  ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha, medirDanoDosMobs,
   sortearTiposDaOnda, listarTiposNovosDaIlha, NOMES_DOS_MOBS,
 } from './arcade.js';
 import {
@@ -164,7 +166,7 @@ const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 const DISTANCIA_DO_PULO_DA_PAREDE = 3.4; // metros para trás
 const DURACAO_DO_PULO_DA_PAREDE = 0.55; // segundos
 const direcaoDoPuloDaParede = { x: 0, z: 0 }; // reaproveitado
-const GOLPES_DO_ACERTO_DO_CHEFE = 3;
+const GOLPES_DO_ACERTO_DO_CHEFE = 2; // (3 até a versão 1.0.36)
 // Chão quente da ilha vulcânica (versão 1.0.33, chaoQuente.js)
 const GOLPES_DO_CHAO_QUENTE = 1;
 // Projéteis (versão 1.0.36, projeteis.js): tiram pouco, porque são muitos
@@ -173,6 +175,7 @@ const PULINHO_DO_PROJETIL = 0.12;
 const ILHA_EM_QUE_OS_MOBS_ATIRAM = 2; // na ilha 1 eles só fazem o ataque de sempre
 const PROJETEIS_DE_CADA_MOB = 6;
 const VELOCIDADE_DOS_PROJETEIS_DOS_MOBS = 2.8; // m/s
+const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega (versão 1.0.37)
 // Corais do recife (versão 1.0.36): às vezes escondem um bicho
 const CHANCE_DE_BICHO_NO_CORAL = 0.35;
 const MAXIMO_DE_BICHOS_PARA_O_CORAL_SOLTAR = 3; // com mais que isso na ilha, o coral vem vazio
@@ -387,7 +390,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge / atordoa: golpes fortes (eram dos chefes; ficam para mobs futuros, combate.js)
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = medirDanoDosMobsDaIlha(numeroDaIlha), ehArranhao = false) {
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = medirDanoDosMobs(), ehArranhao = false) {
       if (tempoDesmaiado >= 0) return false; // desmaiado não leva mais dano
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
@@ -421,7 +424,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       novoMapa.chefeTropical = criarChefe(FICHA_DA_TAMARUTACA, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe);
       novoMapa.chefeVulcanico = criarChefe(FICHA_DA_MOREIA, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe);
       novoMapa.chefeDoRecife = criarChefe(FICHA_DO_PEIXE_LEAO, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.36
-      novoMapa.chefes = [novoMapa.chefeTropical, novoMapa.chefeDoRecife, novoMapa.chefeVulcanico];
+      novoMapa.chefeDoGelo = criarChefe(FICHA_DA_FOCA_LEOPARDO, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.37
+      novoMapa.chefes = [novoMapa.chefeTropical, novoMapa.chefeDoRecife, novoMapa.chefeVulcanico, novoMapa.chefeDoGelo];
       novoMapa.projeteis = criarProjeteis(novoMapa.cena, OPCOES_DOS_MAPAS, {
         ferir: ferirDeLeve,
         aoBaterNoSolido: (solido, direcaoX, direcaoZ) => novoMapa.objetosDestrutiveis?.acertarSolidoComEspinho(solido, direcaoX, direcaoZ),
@@ -562,7 +566,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       }
       numeroDaIlha += 1;
       contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
-      novoMapa.chefe = { tropical: novoMapa.chefeTropical, recife: novoMapa.chefeDoRecife, vulcanica: novoMapa.chefeVulcanico }[novoMapa.lerTipoDaIlha()];
+      novoMapa.chefe = { tropical: novoMapa.chefeTropical, recife: novoMapa.chefeDoRecife, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo }[novoMapa.lerTipoDaIlha()];
       indiceDaOnda = -1;
       etapaDaIlha = 'onda';
       comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Onda');
@@ -587,7 +591,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     mapa.cena.add(jogador.modelo);
     mapa.cena.add(rastrosDaArma.grupo);
     limparRastrosDaArma(rastrosDaArma);
-    mapa.reiniciar?.();
+    // Ilhas sorteadas (versão 1.0.37); até vencer a ilha 1 pela primeira vez, ela é a tropical
+    mapa.reiniciar?.({ comecaNaTropical: !venceuAlgumaIlha() });
     mapa.totem?.esconder();
     // Arcade: os mobs do mapa somem; eles voltam aos poucos, nas ondas
     if (missao.tipo === 'arcade') mapa.mobsDoMapa.guardarTodos();
@@ -888,6 +893,14 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // de vida no alto da tela e, sem vida, fica tonta: o próximo golpe é o YOINK (o macaquinho a
   // agarra e joga no mar). Depois vêm as 3 frutas (frutas.js) e só então a próxima ilha sobe.
 
+  // Gelo que escorrega (versão 1.0.37): só com os pés no lago, sem estar voando de um golpe nem no
+  // meio do ataque do bicho
+  function estaPisandoNoGelo() {
+    const posicao = jogador.modelo.position;
+    return Boolean(mapa.ehGeloNoChao?.(posicao.x, posicao.z)) && posicao.y < ALTURA_MAXIMA_NO_GELO
+      && !estaNoAr(posicao) && !combate.empurrao && !combate.mobPego?.acao;
+  }
+
   // Um arranhão (projétil, veneno, espinho da chuva): 1 da barra e um pulinho, sem largar o bicho
   // da mão. Devolve se machucou
   function ferirDeLeve(origemX, origemZ) {
@@ -925,6 +938,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     baterEmSolido: (solido, direcaoX = 0, direcaoZ = 0) => Boolean(solido.ehCoral && mapa.objetosDestrutiveis.quebrarSolido(solido, direcaoX, direcaoZ)),
     acharPontoNoMar: (x, z, distancia, saida) => mapa.acharPontoNoMar(x, z, distancia, saida),
     contarBichos: contarBichosNaLuta,
+    esperaAMenosDosBichos: medirEsperaAMenosDosBichos, // melhoria Isca cheirosa
     soltarBichos: soltarBichosDoChefe,
     efeitos: {
       poeira: (x, y, z, tamanho) => nuvensDeFumaca.emitir(x, obterAlturaDoChao(x, z) + y, z, tamanho),
@@ -1484,7 +1498,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     cenaDaApresentacao = 'ilha';
     tempoAteOProximoEspirro = 0;
     comecarApresentacao(apresentacao, null, 1, centro.x, 0, centro.z, TAMANHO_DA_ILHA_NA_APRESENTACAO, null, IMPACTO_DA_CENA_DA_ILHA);
-    mostrarTextoDaApresentacao('TERRA À VISTA!', 'ILHA ' + (numeroDaIlha + 1));
+    const nome = NOMES_DAS_ILHAS[mapa.lerTipoDaProximaIlha()]; // a final não tem nome
+    mostrarTextoDaApresentacao(nome ? 'ILHA ' + (numeroDaIlha + 1) : 'TERRA À VISTA!', nome || 'ILHA ' + (numeroDaIlha + 1));
   }
 
   // Totem (versão 1.0.19, pedido do dono: "fazer introdução do totem também"): na primeira vez
@@ -2045,7 +2060,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         // Atordoado (versão 0.20.59): o joystick não move o personagem
         const controle = combate.empurrao || combate.tempoAtordoado > 0 ? JOYSTICK_PARADO : joystick;
         cortarRecuperacaoParaAndar(combate, controle.estaAtivo);
-        const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate);
+        const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate) * medirVelocidadeDosPes();
         atualizarMiraAutomatica();
         // Escalada (versão 1.0.7): agarrado, o joystick sobe, dá a volta ou solta (escalada.js);
         // andando contra uma pedra ou um coqueiro, agarra
@@ -2057,7 +2072,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         if (!estaEscalando(escalada)) {
           moverJogador(
             jogador, controle, segundosDesdeUltimoQuadro,
-            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira
+            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira, estaPisandoNoGelo()
           );
           if (!combate.golpe && !combate.empurrao && !combate.mobPego?.acao) {
             tentarComecarEscalada(escalada, jogador, controle);
@@ -2082,6 +2097,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         // O tapa acabou de capturar: começa a comemoração no próximo quadro (versão 1.0.10)
         if (combate.acabouDeCapturar) {
           combate.acabouDeCapturar = false;
+          if (curarNaCaptura(combate)) tocarEstrelaAparecendo(2); // melhoria Abraço que cura
           comecarComemoracao(comemoracao);
         }
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);

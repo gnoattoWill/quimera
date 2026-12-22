@@ -31,6 +31,7 @@ import { manterDentroDoMapa } from './jogador.js';
 import { calcularDanoAtual } from './armas.js';
 import { tocarChoque } from './sons.js';
 import { mostrarDesgaste, limparDesgaste } from './desgasteDoBicho.js';
+import { medirDurabilidadeAMais } from './melhorias.js';
 import { GIRO_COMO_ARMA } from './peixeEspada.js';
 import {
   estaNoAr, lancarNoAr, obterAlturaDoChao, GRAVIDADE, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
@@ -408,7 +409,7 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   // Durabilidade (versão 1.0.14): vermelho e tremendo perto do fim; gasto, explode assim que o
   // ataque terminar (e o bicho estiver na mão: a estrela jogada volta antes)
   pego.tempoDoDesgaste += segundos;
-  const golpesQueAguenta = pego.jeito.golpesDeDurabilidade || GOLPES_DE_DURABILIDADE;
+  const golpesQueAguenta = (pego.jeito.golpesDeDurabilidade || GOLPES_DE_DURABILIDADE) + medirDurabilidadeAMais(); // melhoria Pegada firme
   mostrarDesgaste(mob, pego.golpesUsados / golpesQueAguenta, pego.tempoDoDesgaste);
   if (pego.golpesUsados >= golpesQueAguenta && !pego.acao && !combate.golpe) {
     explodirMobPego(combate, jogador);

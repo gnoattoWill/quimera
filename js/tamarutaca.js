@@ -32,10 +32,7 @@ import {
 } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
-// Vida (em tapas; ROGUELITE 4.1: 20) e força a cada ilha (decisão: +25% de vida e +10% de velocidade)
-const VIDA_NA_ILHA_1 = 30; // (20 até a versão 1.0.33; pedido do dono: chefes mais difíceis)
-const VIDA_A_MAIS_POR_ILHA = 0.25; // fração da vida da ilha 1
-const VELOCIDADE_A_MAIS_POR_ILHA = 0.1;
+// (a vida e a velocidade de cada ilha são iguais para todos os chefes: chefes.js)
 const ACELERACAO_NA_FASE_2 = 1.4; // (era 1,25)
 const RAIO_DO_CORPO = 0.95; // metros (para golpes e empurrão)
 const ESCALA_DA_TAMARUTACA = 1.15; // ~2,3 m de altura
@@ -793,8 +790,6 @@ export const FICHA_DA_TAMARUTACA = {
   raio: RAIO_DO_CORPO,
   alturaDasEstrelas: 2.8,
   alturaAMaisDoAlvo: 1.2,
-  medirVida: (numeroDaIlha) => Math.round(VIDA_NA_ILHA_1 * (1 + VIDA_A_MAIS_POR_ILHA * (numeroDaIlha - 1))),
-  medirVelocidade: (numeroDaIlha) => 1 + VELOCIDADE_A_MAIS_POR_ILHA * (numeroDaIlha - 1),
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
   poseZerada: POSE_ZERADA_DA_TAMARUTACA,

@@ -1249,9 +1249,12 @@ body.noHub #barraDeVida { display: none; }
   width: min(94vw, 380px);
   max-width: none;
   max-height: 92vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   padding: 16px 14px 18px;
 }
+/* Só a lista rola (versão 1.0.37: 8 melhorias); as pérolas e o "Pronto" ficam sempre à vista */
+#listaDeMelhorias { overflow-y: auto; min-height: 0; touch-action: pan-y; padding-right: 4px; }
 #tituloDasMelhorias { margin: 0 0 4px; font-size: 24px; color: #ffe7a8; }
 #perolasLivres { font-size: 26px; color: #ffd9e5; }
 .linhaDeMelhoria {
