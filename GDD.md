@@ -542,6 +542,18 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.51 Pérola como moeda única e fim do Vovô Macaco (versão 1.0.51, pedidos do dono)
+- Pedido: "Remover avô do jogo / Faça pérola única moeda, dá pra ganhar uma toda vez que termina uma onda". Faz parte de um plano em 3 partes; faltam o hub de deslizar (no estilo do acampamento do **The Greedy Cave**) com a casa por dentro, e as roupinhas.
+- **Vovô Macaco saiu** (modelo, falas e a animação depois da derrota).
+- **Pérola é a única moeda.** Ganha-se:
+  - **1 por onda vencida, sempre** (perder a partida depois não tira);
+  - 1 por ilha e por chefe na primeira vitória, na ostra, como antes;
+  - as dos **marcos** (22 ao todo), que antes davam cocos dourados.
+- **Os cocos dourados viraram pérolas, 1 por 1.**
+- **Preços novos:** cada melhoria custa **1, 2 e 3** no primeiro, segundo e terceiro nível; a vida extra custa **4**. Tirar devolve tudo. A decoração custa o **dobro** (2 a 6).
+- **Save antigo:** o que já era do jogador continua dele, e o save guarda um `ajuste` que paga a diferença de preço, para ninguém ficar devendo.
+- Código: `js/perolas.js` (a carteira; cada arquivo registra nela o que ganha e gasta), `js/marcos.js` (era `cocosDourados.js`), `js/melhorias.js`, `js/decoracao.js`.
+
 ### 9.0.50 Mais bullet hell (versão 1.0.50, pedido do dono)
 - Pedido: "Faça mais elementos de bulet hell no jogo". Plano aprovado pelo dono. As regras de sempre valem (ROGUELITE 4.0): aviso, tiros lentos, vãos, e o bicho jogado estoura tudo.
 - **Um grande desenho por chefe na fase final** (`js/desenhosDosChefes.js`). É sempre o primeiro ataque depois da fúria; depois tem 35% de chance por ataque, nunca duas vezes seguidas.
@@ -600,6 +612,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Código: `js/musicaDosChefes.js` (partituras em texto e instrumentos), `trocarMusica` em `js/musica.js`, `atualizarMusica` em `js/telaDeMissao.js`.
 
 ### 9.0.45 Cocos dourados, decoração e chefes mais grotescos (versão 1.0.46, etapa R10; plano aprovado pelo dono)
+- **Desde a versão 1.0.51** os cocos são pérolas e os preços dobraram (9.0.51).
+
 **Cocos dourados:** a moeda da decoração. Cada marco paga uma vez só; perder não tira nada. Os marcos são contas em cima do save, então o que já foi feito conta na hora (menos a partida rápida). São **22 cocos**, o preço exato da loja inteira.
 
 | Marco | Cocos |
@@ -631,6 +645,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Código: `js/cocosDourados.js` (marcos), `js/decoracao.js` (lugares, preços e compra), `js/modelosDaDecoracao.js`, `js/telaDeDecoracao.js` (loja e aviso).
 
 ### 9.0.44 Vovô Macaco e tempo total (versão 1.0.45, pedidos do dono)
+- **O Vovô Macaco saiu na versão 1.0.51** (9.0.51).
 - **Vovô Macaco:** macaquinho grisalho de barba branca e bengala. Mora em casa desde o começo, à esquerda de onde se começa.
 - **Depois de perder** (cair no mar), logo no começo da partida seguinte ele fala sozinho, sem precisar de botão: um consolo (às vezes citando o chefe que venceu) e um recado para nunca desistir e seguir os sonhos. O relógio da partida espera. Quem desiste pelo menu não ouve.
 - Também dá para conversar com ele a qualquer hora, em casa.

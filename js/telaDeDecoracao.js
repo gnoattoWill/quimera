@@ -1,9 +1,10 @@
 // Loja da decoração (versão 1.0.46, etapa R10; GDD 9.0.45). Abre pelo botão "Decorar" da conversa com a
 // Lontra. Ocupa a metade de baixo da tela: em cima, a câmera mostra o lugar escolhido e o enfeite
 // aparece na hora, mesmo antes de comprar (fechou sem comprar, some). Na outra aba, os marcos que
-// dão cocos. O jogo espera enquanto ela está aberta.
-import { LUGARES_DA_DECORACAO, contarCocosLivres, foiComprado, lerMontado, montarDecoracao } from './decoracao.js';
-import { MARCOS, marcoFoiCumprido } from './cocosDourados.js';
+// dão pérolas. O jogo espera enquanto ela está aberta.
+import { LUGARES_DA_DECORACAO, foiComprado, lerMontado, montarDecoracao } from './decoracao.js';
+import { contarPerolasLivres, escreverPerolas } from './perolas.js';
+import { MARCOS, marcoFoiCumprido } from './marcos.js';
 
 // aoMostrar(lugar, id): põe o enfeite na ilha (sem guardar); aoComprar(), aoTocar(): sons;
 // aoFechar(): volta a ilha ao que está guardado
@@ -12,14 +13,12 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   const tela = achar('telaDeDecoracao');
   const abas = [achar('abaDeDecorar'), achar('abaDosMarcos')];
   const paginas = [achar('lojaDaDecoracao'), achar('listaDeMarcos')];
-  const cocosLivres = achar('cocosLivres').querySelector('span');
+  const perolasDaLoja = achar('perolasDaLoja').querySelector('span');
   const botoesDosLugares = achar('lugaresDaDecoracao');
   const cartoes = achar('opcoesDaDecoracao');
   const botaoDeComprar = achar('botaoComprarDecoracao');
   let lugar = LUGARES_DA_DECORACAO[0];
   let escolhida = null; // o id da opção à mostra (null: nada)
-
-  const escreverCocos = (quantos) => quantos + (quantos === 1 ? ' coco' : ' cocos');
 
   for (const este of LUGARES_DA_DECORACAO) {
     const botao = document.createElement('button');
@@ -48,8 +47,8 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   }
 
   function mostrarLoja() {
-    const livres = contarCocosLivres();
-    cocosLivres.textContent = String(livres);
+    const livres = contarPerolasLivres();
+    perolasDaLoja.textContent = String(livres);
     [...botoesDosLugares.children].forEach((botao, i) => botao.classList.toggle('escolhida', LUGARES_DA_DECORACAO[i] === lugar));
     cartoes.replaceChildren();
     const montado = lerMontado(lugar.id);
@@ -65,9 +64,9 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
       else if (id === null) situacao.textContent = 'Grátis';
       else if (foiComprado(id)) situacao.textContent = 'É seu';
       else {
-        const coco = document.createElement('i');
-        coco.className = 'cocoDourado';
-        situacao.append(coco, String(preco));
+        const icone = document.createElement('i');
+        icone.className = 'iconeDePerola';
+        situacao.append(icone, String(preco));
       }
       cartao.append(titulo, situacao);
       cartao.addEventListener('click', () => escolherOpcao(id));
@@ -80,13 +79,17 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
     if (!estaAVenda) return;
     const faltam = opcao.preco - livres;
     botaoDeComprar.disabled = faltam > 0;
-    botaoDeComprar.textContent = faltam > 0 ? (faltam === 1 ? 'Falta ' : 'Faltam ') + escreverCocos(faltam) : 'Comprar';
+    botaoDeComprar.textContent = faltam > 0 ? (faltam === 1 ? 'Falta ' : 'Faltam ') + escreverPerolas(faltam) : 'Comprar';
   }
 
   // Primeiro os que faltam, com o quanto já foi feito
   function mostrarMarcos() {
     const lista = paginas[1];
     lista.replaceChildren();
+    const daOnda = document.createElement('div');
+    daOnda.className = 'linhaDoMarco';
+    daOnda.innerHTML = '<span>Vença uma onda<small>Vale sempre</small></span><b>+1<i class="iconeDePerola"></i></b>';
+    lista.appendChild(daOnda);
     for (const cumprido of [false, true]) {
       for (const marco of MARCOS) {
         if (marcoFoiCumprido(marco.id) !== cumprido) continue;
@@ -100,9 +103,9 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
           texto.appendChild(quanto);
         }
         const premio = document.createElement('b');
-        const coco = document.createElement('i');
-        coco.className = 'cocoDourado';
-        premio.append(cumprido ? '✓' : '+' + marco.cocos, coco);
+        const icone = document.createElement('i');
+        icone.className = 'iconeDePerola';
+        premio.append(cumprido ? '✓' : '+' + marco.perolas, icone);
         linha.append(texto, premio);
         lista.appendChild(linha);
       }
@@ -148,25 +151,25 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   };
 }
 
-// ---------- Aviso de coco ganho ----------
+// ---------- Aviso de pérola ganha ----------
 
 const TEMPO_DO_AVISO = 3.4; // segundos
 
-// { mostrar(marcos), passarTempo(segundos), mostrarProximo(), esconder() }: um aviso por vez; muitos de uma vez (save de
+// { mostrar(ganhos), passarTempo(segundos), mostrarProximo(), esconder() }: um aviso por vez; muitos de uma vez (save de
 // antes da R10) viram um só
-export function criarAvisoDoCoco(aoAparecer) {
-  const aviso = document.getElementById('avisoDoCoco');
+export function criarAvisoDePerola(aoAparecer) {
+  const aviso = document.getElementById('avisoDePerola');
   const titulo = aviso.querySelector('strong');
   const motivo = aviso.querySelector('small');
   const fila = [];
   let tempo = 0;
 
   return {
-    mostrar(marcos) {
-      if (marcos.length === 0) return;
-      const cocos = marcos.reduce((soma, marco) => soma + marco.cocos, 0);
-      if (marcos.length > 2) fila.push([cocos, 'Pelo que você já fez! Gaste com a Lontra.']);
-      else for (const marco of marcos) fila.push([marco.cocos, marco.nome]);
+    mostrar(ganhos) {
+      if (ganhos.length === 0) return;
+      const total = ganhos.reduce((soma, ganho) => soma + ganho.perolas, 0);
+      if (ganhos.length > 2) fila.push([total, 'Pelo que você já fez! Gaste na ostra ou com a Lontra.']);
+      else for (const ganho of ganhos) fila.push([ganho.perolas, ganho.nome]);
     },
     // Todo quadro, até nas cenas e com telas abertas: o aviso some na hora certa
     passarTempo(segundos) {
@@ -177,8 +180,8 @@ export function criarAvisoDoCoco(aoAparecer) {
     // Só quando nada importante está na tela
     mostrarProximo() {
       if (tempo > 0 || fila.length === 0) return;
-      const [cocos, nome] = fila.shift();
-      titulo.textContent = '+' + cocos + (cocos === 1 ? ' coco dourado!' : ' cocos dourados!');
+      const [quantas, nome] = fila.shift();
+      titulo.textContent = '+' + escreverPerolas(quantas) + '!';
       motivo.textContent = nome;
       aviso.hidden = false;
       tempo = TEMPO_DO_AVISO;

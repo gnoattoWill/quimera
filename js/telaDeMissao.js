@@ -32,18 +32,19 @@
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono).
 import { criarOstraDaIlha, medirDuracaoDaOstra } from './ostra.js';
 import { criarTelaDeMelhorias } from './telaDeMelhorias.js';
-import { venceuAlgumaIlha, registrarVitoria, contarPerolasGanhas, daParaMelhorar, aplicarMelhorias, medirForcaAMais, medirTamanhoDaBarra,
+import { contarPerolasLivres, registrarOndaVencida, registrarVitoria, venceuAlgumaIlha } from './perolas.js';
+import { daParaMelhorar, aplicarMelhorias, medirForcaAMais, medirTamanhoDaBarra,
   medirVelocidadeDosPes, medirEsperaAMenosDosBichos, curarNaCaptura } from './melhorias.js';
 import { LUGAR_DA_OSTRA, LUGAR_DO_LIVRO } from './hub.js';
 import { criarTelaDoCatalogo } from './telaDoCatalogo.js';
 import { criarTelaDeConversa } from './telaDeConversa.js';
 import { criarTelaDeBilhetes } from './telaDeBilhetes.js';
-import { criarAvisoDoCoco, criarTelaDeDecoracao } from './telaDeDecoracao.js';
-import { conferirMarcos, registrarTempoDaChegada } from './cocosDourados.js';
+import { criarAvisoDePerola, criarTelaDeDecoracao } from './telaDeDecoracao.js';
+import { conferirMarcos, registrarTempoDaChegada } from './marcos.js';
 import { criarCenasDeChegada, lerDistanciaDaCena, temPiquenique, CENA_DO_FINAL } from './cenasDeChegada.js';
 import { CHEGADAS_ATE_O_FINAL, contarChegadas, lerCenaDaVez, receberBilhete, registrarChegada } from './historia.js';
 import { criarGaiola } from './gaiola.js';
-import { acharMorador, acharPrisioneiro, montarAnimoDoVovo, prepararMoradores, registrarSolto } from './moradores.js';
+import { acharPrisioneiro, prepararMoradores, registrarSolto } from './moradores.js';
 import { prepararCatalogo, registrarCaptura, registrarChefeVencido, registrarDerrotaParaOChefe } from './catalogo.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
@@ -207,8 +208,7 @@ const DISTANCIA_DA_GAIOLA = 3.2; // metros na frente do macaquinho (versão 1.0.
 const MAXIMO_DA_GAIOLA_ATE_O_MEIO = 7.5; // metros
 const MAXIMO_DA_GAIOLA_NO_NAVIO = 3.4; // o convés pode ter quebrado em volta
 const ALCANCE_DO_TOQUE_NA_GAIOLA = 2.6; // metros até a borda dela
-const ESPERA_DO_VOVO = 1.1; // segundos depois do toque: a câmera já chegou
-const ESPERA_ENTRE_CONFERIR_COCOS = 0.6; // segundos
+const ESPERA_ENTRE_CONFERIR_MARCOS = 0.6; // segundos
 const DISTANCIA_PARA_ABRIR_O_CATALOGO = 2; // metros do livro de casa
 const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
 const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois da fruta escolhida
@@ -422,23 +422,23 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mapa.moradores.arrumar();
     },
   });
-  // Cocos dourados e a loja da Lontra (versão 1.0.46, etapa R10)
+  // A loja da Lontra e o aviso de pérola ganha (versão 1.0.46, etapa R10)
   const telaDeDecoracao = criarTelaDeDecoracao({
     aoMostrar: (lugar, id) => mapa.decoracao.mostrar(lugar, id),
     aoTocar: () => tocarEstrelaAparecendo(1),
     aoComprar: () => tocarFrutaEscolhida(),
     aoFechar: () => mapa.arrumarDecoracao(), // o que só estava à mostra some
   });
-  const avisoDoCoco = criarAvisoDoCoco(() => tocarEstrelaAparecendo(3));
-  let tempoParaConferirCocos = 0;
+  const avisoDePerola = criarAvisoDePerola(() => tocarEstrelaAparecendo(3));
+  let tempoParaConferirMarcos = 0;
   // Os marcos saem do save: basta olhar de vez em quando. O aviso espera as cenas e as telas abertas
-  function atualizarCocos(segundos) {
-    tempoParaConferirCocos -= segundos;
-    if (tempoParaConferirCocos <= 0) {
-      tempoParaConferirCocos = ESPERA_ENTRE_CONFERIR_COCOS;
-      avisoDoCoco.mostrar(conferirMarcos());
+  function atualizarGanhos(segundos) {
+    tempoParaConferirMarcos -= segundos;
+    if (tempoParaConferirMarcos <= 0) {
+      tempoParaConferirMarcos = ESPERA_ENTRE_CONFERIR_MARCOS;
+      avisoDePerola.mostrar(conferirMarcos());
     }
-    avisoDoCoco.mostrarProximo();
+    avisoDePerola.mostrarProximo();
   }
   // Cada chefe tem a música dele (versão 1.0.47), da apresentação até a derrota; a fase a deixa mais cheia
   function atualizarMusica() {
@@ -448,10 +448,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     else trocarMusica(null);
   }
   let gaiola = null; // criada com o mapa
-  // Perdeu: no começo da partida seguinte o Vovô Macaco vem animar (versão 1.0.45, pedido do dono)
   const popupDoTutorial = document.getElementById('popupDoTutorial');
-  let tempoParaOVovo = -1; // segundos até ele falar (-1: não vai falar)
-  let chefeDaUltimaDerrota = null; // nome da ficha (null: perdeu para os bichos)
   let comecoDaLuta = 0; // segundosDaPartida quando o chefe foi solto
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
   const capturadosNaOnda = new Set(); // mobs da onda atual que estão (ou estavam) na mão do jogador
@@ -891,8 +888,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Tela de início: as pérolas que já ganhou
   function mostrarPerolasNoBloqueio() {
-    const ganhas = contarPerolasGanhas();
-    perolasDoBloqueio.textContent = ganhas > 0 ? 'Pérolas: ' + ganhas : '';
+    const livres = contarPerolasLivres();
+    perolasDoBloqueio.textContent = livres > 0 ? 'Pérolas: ' + livres : '';
   }
 
   // Chefe vencido: se a ilha ou o chefe são novos, a ostra sobe entre o jogador e o meio da ilha.
@@ -973,16 +970,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.decoracao.atualizar(segundos);
     mapa.virarMacaquinhaEmCasa(posicaoX, posicaoZ, segundos);
   }
-  // Espera a câmera chegar e o tutorial fechar
-  function atualizarAnimoDoVovo(segundos) {
-    if (tempoParaOVovo < 0 || !popupDoTutorial.hidden) return;
-    tempoParaOVovo -= segundos;
-    if (tempoParaOVovo > 0) return;
-    tempoParaOVovo = -1;
-    if (mapa.estaNoHub()) telaDeConversa.abrirCom(acharMorador('vovo'), montarAnimoDoVovo(chefeDaUltimaDerrota));
-  }
   function atualizarOstraDeCasa(segundos) {
-    atualizarAnimoDoVovo(segundos);
     const centro = mapa.estaNoHub() ? mapa.lerCentroDaIlha() : null;
     const posicao = jogador.modelo.position;
     // Um botão só: o do que está mais perto (versão 1.0.41)
@@ -1085,6 +1073,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mortosNaOnda += 1;
     mostrarObjetivo();
     if (mobsDaOnda.size > 0) return;
+    avisoDePerola.mostrar([{ perolas: registrarOndaVencida(), nome: 'Onda vencida' }]); // versão 1.0.51
     if (indiceDaOnda + 1 < ONDAS_POR_ILHA) {
       // Onda vencida (versão 0.20.60, decisão do dono): intervalo com contador
       tempoAteAProximaOnda = TEMPO_ENTRE_AS_ONDAS;
@@ -1838,7 +1827,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tocarDesmaio();
     const chefeDaDerrota = mapa.chefe?.estaLutando ? mapa.chefe.ficha.nome : null;
     if (chefeDaDerrota) registrarDerrotaParaOChefe(chefeDaDerrota);
-    chefeDaUltimaDerrota = chefeDaDerrota;
     receberBilhete({ quando: 'derrota', chefe: chefeDaDerrota }); // versão 1.0.43
     gaiola.esconder(); // volta na próxima vitória
     soltarEscalada(escalada, jogador);
@@ -2209,7 +2197,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       : encontro.cena > CENA_DO_FINAL ? 'Chegadas: ' + contarChegadas()
       : encontro.cena + ' de ' + CHEGADAS_ATE_O_FINAL;
     tempoDoFim.textContent = escreverTempo(segundosDaPartida);
-    perolasDoFim.textContent = String(contarPerolasGanhas());
+    perolasDoFim.textContent = String(contarPerolasLivres());
     telaDoFim.hidden = false;
   }
   // Um toque pula o beijo e a cena, ou os créditos
@@ -2345,7 +2333,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mostrarObjetivo();
       esconderPopupDeAcao();
       mostrarTelaDeInicio();
-      tempoParaOVovo = parametros.desmaiou ? ESPERA_DO_VOVO : -1;
       // Desmaiou ou voltou do fim (versão 1.0.26): com a tela preta, a câmera pula direto
       if (parametros.desmaiou || parametros.pularCamera) pularCameraParaOEnquadramento();
       // Só quando o jogo abre (versão 1.0.27): a cutscene da macaquinha e das ilhas
@@ -2372,7 +2359,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       telaDeBilhetes.fechar();
       telaDeDecoracao.fechar();
       gaiola?.esconder();
-      avisoDoCoco.esconder();
+      avisoDePerola.esconder();
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
@@ -2400,7 +2387,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     atualizar(segundosDoQuadro) {
       // "Uh uh ah ah" do macaquinho de vez em quando (sons.js); dançando na tela de início, mais vezes
       atualizarMacaco(segundosDoQuadro, estaNaTelaDeInicio);
-      avisoDoCoco.passarTempo(segundosDoQuadro);
+      avisoDePerola.passarTempo(segundosDoQuadro);
       if (estaNaTelaDeInicio) {
         atualizarTelaDeInicio(segundosDoQuadro);
         return;
@@ -2429,13 +2416,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (!confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto() || telaDeMelhorias.estaAberta()) return;
       // Na ilha final (versão 1.0.26): só a cena do encontro
       if (encontro.fase) {
-        if (encontro.fase === 'fim') atualizarCocos(segundosDoQuadro);
+        if (encontro.fase === 'fim') atualizarGanhos(segundosDoQuadro);
         atualizarEncontro(segundosDoQuadro);
         return;
       }
       if (tempoDesmaiado < 0) {
         segundosDaPartida += segundosDoQuadro;
-        if (popupDoTutorial.hidden) atualizarCocos(segundosDoQuadro);
+        if (popupDoTutorial.hidden) atualizarGanhos(segundosDoQuadro);
       }
       // Comemoração da captura (versão 1.0.10, decisão do dono: o jogo congela): só o macaquinho,
       // o bicho capturado e a câmera se mexem

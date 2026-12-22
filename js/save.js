@@ -25,9 +25,9 @@ function criarArquivoVazio() {
   return { versao: VERSAO_ATUAL_DO_SAVE, personagem: null };
 }
 
-// Pérolas (versão 1.0.35, melhorias.js): o que já venceu e onde as pérolas estão
+// Pérolas (versão 1.0.35, perolas.js): o que já venceu e onde as pérolas estão
 function criarPerolasIniciais() {
-  return { conquistas: [], niveis: {} };
+  return { conquistas: [], niveis: {}, ondas: 0, ajuste: 0 };
 }
 
 // Personagem novo, com os dados mínimos do GDD 15.

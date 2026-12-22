@@ -163,6 +163,10 @@
 - [x] Pedidos do dono depois da R12.
   - [x] **Versão 1.0.49:** duas ilhas para escolher, Kraken sem o final da boca, totem removido (GDD 9.0.49).
   - [x] **Versão 1.0.50:** mais bullet hell: desenho novo na fase 2 de cada chefe, segundo desenho dos bichos da ilha 3 em diante, e fileiras de bolhas que vêm do mar durante a onda (GDD 9.0.50).
+- [ ] Hub novo (pedidos do dono).
+  - [x] **Versão 1.0.51:** pérola como moeda única, 1 por onda vencida; Vovô Macaco removido (GDD 9.0.51).
+  - [ ] **Versão 1.0.52:** hub em partes, de deslizar para os lados (como no The Greedy Cave), casa por dentro e decoração da casa.
+  - [ ] **Versão 1.0.53:** roupinhas para o macaquinho.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

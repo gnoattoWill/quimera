@@ -4,7 +4,8 @@
 // No save: personagem.moradores = { soltos: [ids], conhecidos: [ids com quem já conversou] }
 import * as THREE from 'three';
 import { obterSaveAtual, salvarAgora } from './save.js';
-import { contarPerolasLivres, daParaMelhorar } from './melhorias.js';
+import { daParaMelhorar } from './melhorias.js';
+import { contarPerolasLivres } from './perolas.js';
 import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, chefeEstaAberto, contarDescobertos, lerFeitosContraOChefe } from './catalogo.js';
 import { obterMaterial, adicionarFolhaComContorno } from './personagem.js';
 import { contarBilhetesNovos, contarChegadas, lerEntregador } from './historia.js';
@@ -20,8 +21,6 @@ const TAMANHO_DOS_MORADORES = 1.15;
 // lugar: em volta do meio da ilha, longe da ostra e do livro (os botões não se misturam)
 export const MORADORES = [
   { id: 'tartaruga', nome: 'Tartaruga', chefe: null, lugar: { x: 0.8, z: -1.3 }, angulo: -0.5 },
-  // Versão 1.0.45 (pedido do dono): depois de uma derrota ele anima o macaquinho
-  { id: 'vovo', nome: 'Vovô Macaco', chefe: null, lugar: { x: -0.9, z: 1.9 }, angulo: 0.6 },
   { id: 'pelicano', nome: 'Pelicano', artigo: 'O', chefe: 'TAMARUTACA', lugar: { x: -5.7, z: 1.7 }, angulo: 1.1 },
   { id: 'eremita', nome: 'Caranguejo-eremita', artigo: 'O', chefe: 'PEIXE-LEÃO', lugar: { x: 7, z: -0.9 }, angulo: -1 },
   { id: 'lontra', nome: 'Lontra', artigo: 'A', chefe: 'FOCA-LEOPARDO', lugar: { x: -3.4, z: 5.6 }, angulo: 1.7 },
@@ -94,31 +93,7 @@ function dizerDicaDeChefe() {
   return 'Croac! Quem mais derruba você é ' + pior.nome + ' (' + lerDerrotas(pior) + (lerDerrotas(pior) === 1 ? ' vez' : ' vezes') + '). ' + pior.dica;
 }
 
-// Vovô Macaco, depois de uma derrota: primeiro sobre o que aconteceu, depois o recado dele
-const CONSOLOS = [
-  'Ô, meu netinho, vem cá. Cair no mar faz parte. Até eu já caí, e olha que eu sabia nadar!',
-  'Molhou o topete de novo, meu neto? Seca ele no sol e levanta essa cabeça.',
-  'Eu vi tudo daqui, meu neto. Você foi mais longe do que imagina!',
-];
-const RECADOS_DO_VOVO = [
-  'Nunca desista! Siga o seu sonho até o fim. A macaquinha está esperando por você.',
-  'Quem segue os seus sonhos cai sete vezes e levanta oito. Nunca desista, meu neto!',
-  'Sonho bom é sonho teimoso. Não desista nunca, e o mar vai abrir caminho para você.',
-  'Eu atravessei este mar inteiro atrás da sua avó. Nunca desisti do meu sonho. Não desista do seu!',
-  'Todo grande macaco já foi um macaquinho que não desistiu. Vai lá e segue o seu sonho!',
-  'Perder é só o sonho pedindo mais uma tentativa. Nunca desista!',
-];
-export function montarAnimoDoVovo(nomeDoChefe) {
-  const chefe = nomeDoChefe && CHEFES_DO_CATALOGO.find(({ chave }) => chave === nomeDoChefe);
-  const consolo = chefe && Math.random() < 0.6 ? chefe.nome + ' ganhou só desta vez, meu neto. Ninguém ganha de um macaco teimoso para sempre!' : sortear(CONSOLOS);
-  return [consolo, sortear(RECADOS_DO_VOVO)];
-}
-
 const FALAS = {
-  vovo: {
-    primeira: ['Meu netinho! Vim ficar aqui na sua casa, para torcer de perto.', 'Lembre do que o vovô diz: nunca desista e siga os seus sonhos.'],
-    curiosidades: [...RECADOS_DO_VOVO, 'No meu tempo a gente dava tapa em bicho muito maior. E descalço!', 'Quer uma banana? Ih, comi. Desculpe, meu neto.'],
-  },
   // Mora em casa depois do final verdadeiro (versão 1.0.43, correio.js)
   macaquinha: {
     primeira: ['Então esta é a nossa casa! Adorei. Só falta varrer as cascas de banana.', 'Se você for passear pelas ilhas, eu chego na última antes de você e monto um piquenique.'],
@@ -138,7 +113,7 @@ const FALAS = {
     curiosidades: ['Já tive onze casas. Esta tem a melhor vista.', 'Estou juntando conchas bonitas. Um dia abro uma lojinha.', 'Coral quebra com um golpe só. Às vezes tem bicho dentro!'],
   },
   lontra: {
-    primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco cocos dourados por enfeites para a sua casa.', 'Toque em Decorar para ver. Trocar o que já é seu é de graça!'],
+    primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco pérolas por enfeites para a sua casa.', 'Toque em Decorar para ver. Trocar o que já é seu é de graça!'],
     curiosidades: ['Esta casa ficaria linda com umas flores. E umas bandeirinhas!', 'No gelo, pare de andar antes da beira. Eu aprendi escorregando.', 'Sabia que as lontras dormem de mãos dadas?'],
   },
   papagaio: {
