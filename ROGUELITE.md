@@ -63,14 +63,27 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 - **Vida:** 20 tapas [PROPOSTA]. Golpe com o bicho vale 2; bicho arremessado vale 4; na abertura, tudo vale o dobro.
 - **Bichos:** quando não houver nenhum solto nem na mão, 2 pulam do mar depois de 6 s. Enquanto o chefe luta, no máximo 1 deles ataca por vez.
 
-### 4.2 Kraken (Cemitério de navios)
+### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33
+Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio. Vive em **5 buracos** na rocha. O buraco de onde ela vai sair **sempre avisa** (pedrinhas tremendo, fumaça e um clarão, 0,9 s).
+
+| Ataque | Aviso | Efeito | Hora de bater |
+|---|---|---|---|
+| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 5,4 m; pedra no caminho segura) | fica **esticada** 1,2 s |
+| **Rabada** | a cabeça ri longe e o rabo sai de outro buraco, balançando num anel laranja | varre uma volta inteira; é preciso **pular** | a cabeça fica para fora |
+| **Caçada** (fase 2) | 3 buracos avisam em sequência | 3 botes, na mesma ordem | depois do 3º bote |
+
+- **Vida:** 24 na ilha 3, 28 na ilha 4. Cada acerto dela tira 3. Sem tontura e sem dano em dobro.
+- **Dentro do buraco** o tapa não acerta. O **bicho jogado** no buraco que avisa tira **4 e cancela o ataque**.
+- **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
+- **Ordem por enquanto:** ilhas 1 e 2 tropicais (Tamarutaca), 3 e 4 vulcânicas (Moreia). O sorteio vem na R5.
+
+### 4.3 Kraken (Cemitério de navios)
 Luta no convés de um navio quebrado, em 3 partes:
 1. **Tentáculos:** batem no convés e ficam presos. Nocauteado, o tentáculo é arrancado com um yoink.
 2. **Cabeça:** sobe e cospe **polvinhos**, que o jogador captura e arremessa no olho dele.
 3. **Fúria:** quebra partes do navio e o espaço diminui. Arremessar um bicho na boca aberta dá o golpe final.
 
-### 4.3 Demais chefes [A DEFINIR em detalhe]
-- **Moreia:** sai de buracos na rocha e dá botes; dá para adivinhar o buraco seguinte.
+### 4.4 Demais chefes [A DEFINIR em detalhe]
 - **Peixe-leão:** abre um leque de espinhos venenosos.
 - **Foca-leopardo:** desliza no gelo e morde; bate nas paredes de gelo.
 - **Tamboril:** no escuro, a luz dele é isca.
@@ -130,7 +143,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 ## 10. Etapas
 - [x] R1. Ilha completa: 1 onda curta, Tamarutaca e escolha entre 3 frutas. (versão 1.0.28; detalhes no GDD 9.0.26)
 - [ ] R2. Todas as frutas, conchas e loja da partida.
-- [ ] R3. Vulcânica com a Moreia.
+- [x] R3. Vulcânica com a Moreia.
 - [ ] R4. Recife de coral com o Peixe-leão.
 - [ ] R5. Gelo com a Foca-leopardo, e sorteio das ilhas.
 - [ ] R6. Cemitério de navios com o Kraken.

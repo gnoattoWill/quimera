@@ -2,7 +2,7 @@
 // ilhas até chegar no hub"; decisão do dono: todas em cima só na cena; GDD 3).
 // No jogo, as ilhas sobem uma de cada vez. Na abertura, a fila inteira aparece de uma vez, reto
 // para o norte: o hub (0), a ilha 1 (essas duas são as do arquipélago, mapaDaArena.js), as ilhas
-// 2 e 3 (tropicais), a 4 (vulcânica) e a final, com a macaquinha. Só o desenho: ninguém anda nelas.
+// 2 (tropical), 3 e 4 (vulcânicas) e a final, com a macaquinha. Só o desenho: ninguém anda nelas.
 // Quando a cena acaba elas afundam e somem; o jogo segue com as 2 ilhas de sempre.
 // Os modelos são criados uma vez (a geometria é a mesma das ilhas do jogo, guardada em ilhas.js).
 import { criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
@@ -17,7 +17,7 @@ export function criarIlhasDaAbertura(config) {
   // Ilhas 2, 3, 4 e a final, no norte da ilha 1 (que fica em z = -distanciaEntreIlhas)
   const ilhas = [
     { numero: 2, ehVulcanica: false },
-    { numero: 3, ehVulcanica: false },
+    { numero: 3, ehVulcanica: true },
     { numero: 4, ehVulcanica: true },
     { numero: 5, ehVulcanica: false },
   ].map(({ numero, ehVulcanica }) => {

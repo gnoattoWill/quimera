@@ -3,7 +3,7 @@
 // fumaça ao fundo).
 // - É um cenário de fundo, como o céu: fica sempre lá longe, na frente da câmera e um pouco para a
 //   esquerda, com a base escondida no horizonte. Não dá para chegar perto dele.
-// - Enquanto o céu muda (mapaDaArena.js, na passagem para a ilha 4), ele SOBE de trás do horizonte;
+// - Enquanto o céu muda (mapaDaArena.js, na passagem para a ilha 3), ele SOBE de trás do horizonte;
 //   depois fica parado, soltando fumaça pela cratera, com lava brilhando no alto.
 // - A fumaça são bolas facetadas que sobem, crescem, vão com o vento e somem (reaproveitadas).
 // Modelo segundo o MODELAGEM.md: cone facetado de poucos lados, contorno preto e toon de 2 tons.

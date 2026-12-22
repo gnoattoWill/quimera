@@ -541,10 +541,19 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.31 Moreia, chão que esquenta, dano de verdade na tela e tambor por toque (versão 1.0.33, etapa R3 e pedido do dono)
+- **Ilhas 3 e 4 vulcânicas** (era só a 4), com a **Moreia** de chefe no lugar da Tamarutaca, que fica nas ilhas 1 e 2. Ataques, vida e regras: ROGUELITE.md 4.2.
+- **Buracos:** cada ilha vulcânica tem 5, sempre nos mesmos lugares (`BURACOS_DA_VULCANICA` em `js/ilhas.js`). Dá para andar por cima.
+- **Apresentação:** ela rompe o buraco mais longe do jogador (a Tamarutaca continua pulando do mar).
+- **Chão que esquenta** (`js/chaoQuente.js`): na onda e na luta com o chefe, a cada 3 s algumas rachaduras piscam (1,2 s) e queimam (2 s). Tira 1 de vida. Na primeira vez da partida aparece "O CHÃO ESQUENTA!".
+- **Números do dano = dano de verdade** (`js/numerosDeDano.js`): o tapa mostra "3" (era "30"), o bicho jogado "4", no jogador "-2" (mob), "-3" (chefe) e "-1" (chão quente).
+- **Batuque no peito:** **uma batida de tambor por toque**, na hora do toque, alternando as mãos e o tom (era uma sequência de 4 que recomeçava a cada toque).
+- Código: `js/moreia.js`, `js/corpoDeEnguia.js` (corpo mole), `js/chefes.js` (`estaEscondido`), `js/tapa.js`.
+
 ### 9.0.30 Banana no lugar das frutas, chefe sem tontura, tapa 3 e pulo da parede (versão 1.0.32, pedido do dono)
 - **Abertura mais rápida:** 7,6 s → 5,1 s (1,8 s perto da macaquinha, 3,3 s de voo até o hub).
 - **Chefe sem atordoado:** a Tamarutaca não abre mais a guarda depois dos ataques (nada de estrelinhas nem dano em dobro). A luva presa no chão dura 0,7 s (era 2 s), e ao bater numa pedra ou coqueiro na investida ela só freia (não fica 2,5 s tonta). As estrelinhas só aparecem quando ela é derrotada.
-- **Tapa = 3 de dano** (era 1): um tapa nocauteia um mob (3 de vida) e tira 3 do chefe. O número na tela mostra "30".
+- **Tapa = 3 de dano** (era 1): um tapa nocauteia um mob (3 de vida) e tira 3 do chefe. O número na tela mostrava "30" (desde a 1.0.33, "3").
 - **Banana no lugar das 3 frutas:** depois do chefe aparece **uma banana** grande ("PEGUE A BANANA!"); encostar nela **enche toda a vida** ("VIDA CHEIA!"). Coco, Pimenta e Maracujá saíram (o código fica guardado em `js/frutas.js`). Na ilha 4 continua sem nada. *(Muda o ROGUELITE.md seção 5, por decisão do dono.)*
 - **Sem ilhota:** a ilhota de bananeiras não sobe mais com a próxima ilha (`TEM_ILHOTA` em `js/mapaDaArena.js`).
 - **Hub sem pontuação e sem barra de vida:** na ilha de casa (e na tela inicial) as duas ficam escondidas.
@@ -553,7 +562,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ### 9.0.29 Peito de gorila (versão 1.0.31, pedido do dono)
 - **Tocar sem ninguém para acertar** (nenhum bicho ou chefe até 4,5 m, nem pedra ou coqueiro na frente): no lugar do tapa, o macaquinho **bate no peito como um gorila**: 4 batidas em 0,9 s, as mãos alternando (direita, esquerda...), com o peito estufado. Cada batida toca um **tambor** (tom alto e baixo alternando; a última mais forte; `tocarTamborDoPeito` em `js/sons.js`). Não toca a nota da escadinha dos golpes e não conta como golpe.
-- Tocar de novo no meio continua as batidas (não recomeça). Se um inimigo chegar perto, o próximo toque corta o peito e dá o tapa. Dá para andar batendo no peito.
+- Tocar de novo no meio continua as batidas (não recomeça). Se um inimigo chegar perto, o próximo toque corta o peito e dá o tapa. Dá para andar batendo no peito. *(Mudou na 1.0.33: uma batida por toque; 9.0.31.)*
 
 ### 9.0.28 Sem yoink, mais ativos, mais dano e números x10 (versão 1.0.30, pedido do dono)
 - **Sem yoink:** o golpe que zera a vida do chefe já o joga no mar (o mesmo voo girando), com "DERROTADA!". Ele não fica mais tonto esperando mais um golpe.
@@ -561,7 +570,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Sem frutas na última ilha:** na ilha 4 (a última antes da final) não aparecem frutas; vencida a Tamarutaca, a ilha final sobe direto.
 - **Mais ativos:** mobs atacam **2 de cada vez** (era 1), com 0,25 s entre um ataque e outro (era 0,4), esperam mais perto (2,7 m; era 3,2) e atacam mais rápido ao chegar (0,15 s; era 0,3). A Tamarutaca anda a 2,7 m/s (era 2,1) e espera 0,45–0,9 s entre ataques (era 0,9–1,7).
 - **Mais dano:** cada acerto de mob tira **2** da barra de vida do jogador (10), e cada acerto do chefe tira **3** (antes, 1 para todos).
-- **Números do dano x10:** os números na tela são 10 vezes o dano de verdade: o tapa mostra "10" (continua tirando 1 de vida), com a Pimenta "15", o bicho jogado "30"/"40"; no jogador "-20" (mob) e "-30" (chefe).
+- **Números do dano x10:** os números na tela são 10 vezes o dano de verdade: o tapa mostra "10" (continua tirando 1 de vida), com a Pimenta "15", o bicho jogado "30"/"40"; no jogador "-20" (mob) e "-30" (chefe). *(Saiu na 1.0.33; 9.0.31.)*
 
 ### 9.0.27 Bicho jogado para baixo, números do dano e apresentações uma vez só (versão 1.0.29, pedido do dono)
 - **Abertura mais rápida:** 10,4 s → 7,6 s (2,6 s perto da macaquinha, 5 s de voo até o hub).
@@ -1331,12 +1340,12 @@ Estados base:
 - A neblina começa mais longe (22 a 62 m) para o mar aberto e a próxima ilha aparecerem.
 
 ### 13.3 Ilhas vulcânicas (versão 1.0.21, pedido do dono; 9.0.20)
-- **Da ilha 4 em diante** todas as ilhas são vulcânicas. **Só visual:** a forma, o tamanho e a disposição das pedras são os das tropicais.
+- **Da ilha 3 em diante** (da 4 até a 1.0.32) as ilhas são vulcânicas. Desde a 1.0.33 têm **chão que esquenta** e os **buracos da Moreia** (9.0.31). A forma, o tamanho e a disposição das pedras são os das tropicais.
 - **Chão:** praia de cascalho escuro e, no meio, **rocha escura em manchas** com **9 rachaduras de lava** tortas saindo de perto do meio para fora, brilhando amarelo e laranja (uma borda vermelho-alaranjada por baixo).
 - **Pedras escuras** no lugar das claras e, no lugar de cada coqueiro, um **grupo de 3 colunas de basalto** (pedra preta de 6 lados, 1,4 a 2,6 m): bloqueiam, dá para escalar e ficar no topo da mais alta, e quebram em pedaços escuros com 3 golpes.
 - **Vulcão do fundo** (`js/vulcao.js`): um cone escuro com lava na cratera e dois filetes descendo, soltando **bolas de fumaça** que sobem, crescem, vão com o vento e somem. É cenário de fundo, como o céu: fica sempre lá longe, na frente da câmera e um pouco à esquerda, com a base atrás do horizonte.
 - **Céu vulcânico** (`BIOMA_VULCANICO`, `js/biomas.js`): vermelho-escuro em cima, **laranja de fumaça no horizonte** (a neblina é essa cor), luz alaranjada, **nuvens de cinza** e mar mais escuro com brilhos alaranjados. A troca é gradual na passagem para a ilha 4 (9.0.20).
-- A passagem até a ilha 4 ainda é de areia; entre duas vulcânicas ela é de cascalho escuro.
+- A passagem até a ilha 3 ainda é de areia; entre duas vulcânicas ela é de cascalho escuro.
 
 - **Versão 1.0.6:** o sistema de mapas em grade (`gradeDoMapa.js`, `mapaDeGrade.js`, `malhaDaGrade.js`, `relevoNatural.js`, `decoracaoDoRelevo.js`) e o minimapa saíram. Só existe a **arena redonda com 4 pedras** (8.2). O texto abaixo é histórico.
 - **Versão 0.20.65 (decisão do dono): o Cerrado e a Caatinga saíram.** Os dois mapas grandes, as missões e a exploração deles, as árvores, mandacarus, moinhos, ruínas, pontos de coleta e o **editor de mapa** saíram do jogo. Ficaram só a **arena do Arcade** (8.2) e o **Labirinto** (8.3), com **um visual neutro de pedra e terra** (`js/biomas.js`): chão de terra seca rachada em placas, rocha cinza, céu de fumaça (o antigo céu do Cerrado), pouco capim e sem cipós. O texto abaixo sobre os mapas e biomas ficou como registro (e como ideia para mapas futuros).

@@ -29,7 +29,7 @@ export const BIOMA_TROPICAL = {
 };
 
 // Ilhas vulcânicas (versão 1.0.21, pedido do dono: "depois da terceira ilha faça uma ilha
-// vulcânica, mude gradualmente a skybox também"). Da ilha 4 em diante; só visual. O céu muda aos
+// vulcânica, mude gradualmente a skybox também"). Da ilha 3 em diante (4 até a 1.0.32). O céu muda aos
 // poucos na passagem para a primeira delas (mapaDaArena.js) e fica assim:
 // - ceuAlto / corDaNeblina: o degradê do céu (vermelho-escuro em cima, laranja de fumaça no
 //   horizonte; a neblina é a cor do horizonte);

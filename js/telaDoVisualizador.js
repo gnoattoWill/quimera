@@ -14,6 +14,7 @@ import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js'
 import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
 import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
+import { criarModeloDaMoreia, posarMoreiaNoVisualizador, POSES_DA_MOREIA_NO_VISUALIZADOR } from './moreia.js';
 import { criarModeloDaTamarutaca, posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 
@@ -68,6 +69,10 @@ const MONSTROS = {
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: enchendo o peito', valores: { aviso: 1 } }, { nome: 'Soprando bolha', valores: { sopro: 1 } }],
   },
   // Chefe da ilha Tropical (versão 1.0.28, etapa R1): todos os avisos e ataques no botão de pose
+  moreia: {
+    nome: 'Moreia', criar: criarModeloDaMoreia, posar: posarMoreiaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
+    poses: POSES_DA_MOREIA_NO_VISUALIZADOR,
+  },
   tamarutaca: {
     nome: 'Tamarutaca', criar: criarModeloDaTamarutaca, posar: posarTamarutacaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
     poses: POSES_DA_TAMARUTACA_NO_VISUALIZADOR,

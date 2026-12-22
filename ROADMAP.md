@@ -135,7 +135,8 @@
   - [x] **Versão 1.0.31:** tocar sem inimigo perto faz o macaquinho bater no peito como um gorila, com som de tambor (pedido do dono; GDD 9.0.29).
   - [x] **Versão 1.0.32:** abertura mais rápida, chefe sem tontura, tapa 3, banana no lugar das frutas, sem ilhota, hub sem HUD, em cima do coqueiro e pulo da parede ao soltar o dedo (pedido do dono; GDD 9.0.30).
 - [ ] R2. Todas as frutas, conchas e loja da partida.
-- [ ] R3. Vulcânica com a Moreia.
+- [x] R3. Vulcânica com a Moreia.
+  - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.
 - [ ] R4. Recife de coral com o Peixe-leão.
 - [ ] R5. Gelo com a Foca-leopardo, e sorteio das ilhas.
 - [ ] R6. Cemitério de navios com o Kraken.

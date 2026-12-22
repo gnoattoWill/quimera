@@ -1,0 +1,821 @@
+// Moreia, chefe da ilha Vulcânica (versão 1.0.33, etapa R3; ROGUELITE.md 4.3).
+// Enguia comprida e suja que vive nos 5 BURACOS da rocha (ilhas.js). Maligna (seção 4): olhos
+// pequenos e semicerrados, sobrancelha pesada, bocarra torta com dentes demais; cicatrizes e um
+// anzol velho com a linha arrebentada preso no lábio. Cor forte só nos olhos e na boca.
+// Modelo segundo o MODELAGEM.md: cabeça por anéis e folhas, corpo mole (corpoDeEnguia.js), contorno
+// preto e toon de 2 tons. Olha para +z.
+//
+// Onde ela está: chefe.x e chefe.z acompanham a CABEÇA (é nela que o tapa bate). No bote a cabeça
+// vai longe e o corpo fica esticado até o buraco, "alcance" metros atrás dela.
+//
+// A luta: ela se esconde, um buraco AVISA (pedrinhas tremendo, fumaça e um clarão), ela sai e:
+// - BOTE: recua a cabeça e se lança em linha reta; fica ESTICADA um instante (é a hora de bater).
+//   Uma pedra no caminho segura o bote.
+// - RABADA: a cabeça sai longe, rindo, e o RABO sai do buraco perto do jogador, balança e varre em
+//   círculo; é preciso PULAR.
+// - CAÇADA (só na fase 2): 3 buracos avisam em sequência e ela dá 3 botes, nessa ordem.
+// Dentro do buraco o tapa não acerta, mas o BICHO JOGADO entra: tira 4 e cancela o ataque.
+import * as THREE from 'three';
+import { juntarPecasParadas } from './juntarPecas.js';
+import {
+  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
+} from './personagem.js';
+import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
+import { criarCorpoDeEnguia } from './corpoDeEnguia.js';
+import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { RAIO_DA_ILHA } from './ilhas.js';
+import { obterSolidos } from './terreno.js';
+import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA } from './chefes.js';
+
+// ===== Valores para ajustar testando =====
+const PRIMEIRA_ILHA_DELA = 3;
+const VIDA_NA_PRIMEIRA_ILHA = 24; // menos que a Tamarutaca teria ali: ela passa parte da luta escondida
+const VIDA_A_MAIS_POR_ILHA = 4;
+const VELOCIDADE_A_MAIS_POR_ILHA = 0.1;
+const ACELERACAO_NA_FASE_2 = 1.2;
+const RAIO_DO_CORPO = 0.75; // metros (para golpes e empurrão)
+const VELOCIDADE_DE_VIRAR = 5; // radianos por segundo
+// Buracos
+const TEMPO_ESCONDIDA_MINIMO = 0.35; // segundos entre um ataque e o aviso do próximo
+const TEMPO_ESCONDIDA_MAXIMO = 0.7;
+const AVISO_DO_BURACO = 0.9;
+const BURACOS_PERTO_PARA_SORTEAR = 2; // sai de um dos 2 mais perto do jogador
+const DISTANCIA_MINIMA_DO_BURACO = 1.3; // metros: não nasce embaixo do jogador
+const TEMPO_SAINDO = 0.3;
+const TEMPO_ENTRANDO = 0.35;
+// Bote
+const AVISO_DO_BOTE = 0.8;
+const FRACAO_DO_AVISO_MIRANDO = 0.75; // depois disso a direção trava: dá para sair da linha
+const TEMPO_DO_BOTE = 0.2;
+const ALCANCE_MAXIMO_DO_BOTE = 5.4; // metros do buraco
+const PASSA_DO_JOGADOR = 0.7; // metros: o bote vai um pouco além dele
+const RAIO_DA_MORDIDA = 0.95; // metros em volta da cabeça
+const FORCA_DO_BOTE = 0.8; // de 0 a 1: o quanto o jogador voa
+const TEMPO_ESTICADA = 1.2; // segundos parada para fora (a hora de bater; não encurta com a velocidade)
+// Rabada
+const CHANCE_DA_RABADA = 0.35;
+const AVISO_DO_RABO = 1.1;
+const TEMPO_DA_VARRIDA = 0.95; // segundos para a volta inteira
+const ALCANCE_DO_RABO = 3.5; // metros do buraco
+const MEIO_ANGULO_DO_RABO = 0.24; // radianos: a grossura do golpe
+const FORCA_DO_RABO = 0.6;
+const DESCANSO_DEPOIS_DA_RABADA = 0.9; // a cabeça ainda fica para fora
+// Caçada (fase 2)
+const CHANCE_DA_CACADA = 0.45;
+const BOTES_DA_CACADA = 3;
+const TEMPO_ENTRE_OS_AVISOS_DA_CACADA = 0.45;
+const AVISO_DE_CADA_BOTE_DA_CACADA = 0.45;
+const TEMPO_ESTICADA_NA_CACADA = 0.3;
+const TEMPO_ATINGIDA = 0.8; // levou um bicho: sobe se contorcendo e foge
+const INTERVALO_DA_FUMACA = 0.28;
+// ========================================
+
+// Cores (escuras e sujas; forte só nos olhos e na boca)
+const COR_DAS_COSTAS = 0x6a4f26;
+const COR_DA_MANCHA = 0x33240f;
+const COR_DA_BARRIGA = 0xa08a56;
+const COR_DA_BARBATANA = 0x3c4a2a;
+const COR_DA_CABECA_ESCURA = 0x33240f;
+const COR_DOS_OLHOS = 0xd8ff2a;
+const COR_DA_PUPILA = 0x1a0a04;
+const COR_DA_BOCA = 0xc8141c;
+const COR_DOS_DENTES = 0xe6dcb4;
+const COR_DAS_CICATRIZES = 0xc0a878;
+const COR_DO_FERRO = 0x8c9096;
+const COR_DO_CLARAO = 0xff8a20;
+
+const COMPRIMENTO_DO_CORPO = 8; // metros (o que sobra fica dentro do buraco)
+const ANEIS_DO_CORPO = 26;
+const COMPRIMENTO_DO_RABO = 4.6;
+const ANEIS_DO_RABO = 14;
+const TAMANHO_DA_CABECA = 1.25;
+const FUNDO_DO_BURACO = 3.3; // metros que ela desce para sumir
+const CORES_DO_CORPO = { costas: COR_DAS_COSTAS, barriga: COR_DA_BARRIGA, mancha: COR_DA_MANCHA, barbatana: COR_DA_BARBATANA };
+
+// ---------- Modelo ----------
+
+// Peça por anéis deitada: os anéis andam para +z (a frente) e não para cima
+const criarPecaDeitada = (aneis) => criarPecaPorAneis(aneis).rotateX(Math.PI / 2);
+// Anel cortado na linha da boca. parteDeCima: guarda o que está acima dela (o z do anel aponta para
+// baixo depois de deitar a peça)
+const anelDaBoca = (raioX, raioY, parteDeCima) => anelRedondo(8, raioX, raioY).map(([x, z]) => [x, parteDeCima ? Math.min(z, 0.02) : Math.max(z, -0.02)]);
+// Crânio: comprido, com a testa alta (a corcunda de moreia) e o focinho fino
+const criarCranio = () => criarPecaDeitada([
+  { y: -0.34, pontos: anelRedondo(8, 0.24, 0.28), luz: 0.9 },
+  { y: -0.12, pontos: anelRedondo(8, 0.34, 0.4), luz: 0.95 },
+  { y: 0.12, pontos: anelRedondo(8, 0.37, 0.44).map(([x, z]) => [x, Math.min(z, 0.2)]), luz: 1.0 },
+  { y: 0.36, pontos: anelDaBoca(0.37, 0.4, true), luz: 1.05 },
+  { y: 0.65, pontos: anelDaBoca(0.29, 0.28, true), luz: 1.0 },
+  { y: 0.92, pontos: anelDaBoca(0.2, 0.2, true), luz: 1.05 },
+  { y: 1.08, pontos: anelDaBoca(0.1, 0.12, true), luz: 1.1 },
+]);
+// Mandíbula: em relação à junta dela, no fundo da boca
+const criarMandibula = () => criarPecaDeitada([
+  { y: -0.14, pontos: anelDaBoca(0.27, 0.26, false), luz: 0.85 },
+  { y: 0.2, pontos: anelDaBoca(0.31, 0.24, false), luz: 0.9 },
+  { y: 0.52, pontos: anelDaBoca(0.24, 0.18, false), luz: 0.95 },
+  { y: 0.78, pontos: anelDaBoca(0.13, 0.13, false), luz: 1.0 },
+  { y: 0.86, pontos: anelDaBoca(0.05, 0.06, false), luz: 1.0 },
+]);
+// O vermelho da boca: uma folha no céu da boca e outra na mandíbula
+const PONTOS_DO_CEU_DA_BOCA = [[-0.33, -0.035, 0.2], [0.33, -0.035, 0.2], [0.25, -0.035, 0.66], [0.07, -0.035, 1.03], [-0.07, -0.035, 1.03], [-0.25, -0.035, 0.66]];
+const PONTOS_DO_CHAO_DA_BOCA = [[-0.27, 0.035, -0.08], [0.27, 0.035, -0.08], [0.2, 0.035, 0.52], [0.04, 0.035, 0.8], [-0.04, 0.035, 0.8], [-0.2, 0.035, 0.52]];
+// Dentes demais, tortos: [lado, z, tamanho, inclinação para a frente]
+const DENTES_DE_CIMA = [
+  [-1, 0.42, 0.11, 0.0], [-1, 0.56, 0.17, 0.03], [-1, 0.7, 0.12, -0.02], [-1, 0.84, 0.2, 0.04], [-1, 0.97, 0.13, 0.03],
+  [1, 0.38, 0.14, 0.02], [1, 0.52, 0.1, 0.0], [1, 0.64, 0.19, -0.03], [1, 0.8, 0.12, 0.02], [1, 0.95, 0.18, 0.05],
+];
+const DENTES_DE_BAIXO = [
+  [-1, 0.2, 0.12, 0.02], [-1, 0.38, 0.17, 0.0], [-1, 0.54, 0.11, 0.03], [-1, 0.7, 0.2, 0.04],
+  [1, 0.26, 0.16, 0.0], [1, 0.44, 0.11, 0.03], [1, 0.6, 0.18, -0.02], [1, 0.74, 0.13, 0.03],
+];
+const larguraDeCima = (z) => THREE.MathUtils.lerp(0.36, 0.1, THREE.MathUtils.clamp((z - 0.36) / 0.7, 0, 1));
+const larguraDeBaixo = (z) => THREE.MathUtils.lerp(0.3, 0.07, THREE.MathUtils.clamp((z - 0.15) / 0.68, 0, 1));
+const criarPontosDoDente = ([lado, z, tamanho, inclinacao], ehDeCima) => {
+  const x = lado * (ehDeCima ? larguraDeCima(z) : larguraDeBaixo(z)) * 0.97;
+  const sentido = ehDeCima ? -1 : 1;
+  // Meio de lado, meio de frente: aparece dos dois jeitos
+  return [[x, -sentido * 0.01, z - 0.045], [x - lado * 0.075, -sentido * 0.01, z + 0.045], [x * 0.92, sentido * tamanho, z + inclinacao]];
+};
+// Olho pequeno e redondo no alto dos lados, com a pálpebra caída e a sobrancelha pesada
+const LUGAR_DO_OLHO = [0.27, 0.24, 0.5];
+const RAIO_DO_OLHO = 0.085;
+const criarOlho = () => criarPecaPorAneis([
+  { y: -RAIO_DO_OLHO, pontos: anelRedondo(5, RAIO_DO_OLHO * 0.4, RAIO_DO_OLHO * 0.4) },
+  { y: -RAIO_DO_OLHO * 0.45, pontos: anelRedondo(5, RAIO_DO_OLHO, RAIO_DO_OLHO) },
+  { y: RAIO_DO_OLHO * 0.45, pontos: anelRedondo(5, RAIO_DO_OLHO, RAIO_DO_OLHO) },
+  { y: RAIO_DO_OLHO, pontos: anelRedondo(5, RAIO_DO_OLHO * 0.4, RAIO_DO_OLHO * 0.4) },
+]);
+// Pupila em risco, virada para a frente e para fora
+const criarPontosDaPupila = (lado) => {
+  const [x, y, z] = LUGAR_DO_OLHO;
+  return [[-0.016, -0.06], [0.016, -0.06], [0.014, 0.03], [-0.014, 0.03]].map(([aoLado, acima]) => [
+    lado * (x + RAIO_DO_OLHO * 0.72 - aoLado * 0.7), y + acima, z + RAIO_DO_OLHO * 0.75 + aoLado * 0.7,
+  ]);
+};
+const criarSobrancelha = (lado) => () => criarTuboPorCaminho([
+  [lado * 0.3, 0.36, 0.34, 0.035], [lado * 0.33, 0.33, 0.52, 0.06], [lado * 0.22, 0.235, 0.7, 0.035],
+], { lados: 5, lado: [0, 1, 0] });
+// Narinas de tubo na ponta do focinho (toda moreia tem)
+const criarNarina = (lado) => () => criarTuboPorCaminho([[lado * 0.08, 0.1, 0.98, 0.03], [lado * 0.12, 0.17, 1.08, 0.022]], { lados: 4 });
+const CICATRIZES = [
+  [[0.12, 0.4, 0.2], [0.17, 0.4, 0.18], [0.02, 0.375, 0.52], [-0.02, 0.375, 0.5]],
+  [[-0.375, 0.1, 0.16], [-0.375, 0.05, 0.18], [-0.385, 0.16, 0.42], [-0.38, 0.2, 0.4]],
+  [[-0.378, 0.24, 0.2], [-0.378, 0.2, 0.22], [-0.385, 0.06, 0.36], [-0.385, 0.08, 0.38]],
+];
+// Anzol velho no lábio de baixo, com a linha arrebentada
+const criarAnzol = () => criarTuboPorCaminho([
+  [0.24, 0.1, 0.5, 0.012], [0.33, 0.03, 0.52, 0.02], [0.37, -0.14, 0.52, 0.02], [0.32, -0.25, 0.52, 0.02], [0.24, -0.2, 0.52, 0.006],
+], { lados: 4, lado: [0, 0, 1] });
+const criarLinhaDoAnzol = () => criarTuboPorCaminho([[0.25, 0.1, 0.5, 0.01], [0.42, 0.02, 0.36, 0.01], [0.46, -0.3, 0.2, 0.008]], { lados: 3, lado: [0, 0, 1] });
+
+// Grossura do corpo, da cabeça para trás: engrossa no pescoço e afina até o fim
+function medirRaiosDoCorpo() {
+  const raios = [];
+  const barbatana = [];
+  for (let i = 0; i < ANEIS_DO_CORPO; i++) {
+    const fracao = i / (ANEIS_DO_CORPO - 1);
+    const pescoco = 0.36 + 0.1 * Math.sin(Math.min(1, fracao * 4) * Math.PI * 0.6);
+    raios.push(Math.max(0.03, pescoco * (1 - Math.pow(fracao, 2.4))));
+    barbatana.push(i === 0 ? 0 : 0.22 * (1 - fracao * 0.6));
+  }
+  return { raios, barbatana };
+}
+
+export function criarModeloDaMoreia(opcoes = {}) {
+  const { raios, barbatana } = medirRaiosDoCorpo();
+  const corpo = criarCorpoDeEnguia({ raios, alturasDaBarbatana: barbatana, cores: CORES_DO_CORPO }, opcoes);
+  const modelo = new THREE.Group();
+  modelo.add(corpo.grupo);
+  const { cabeca, mandibula } = montarComMaisLados(() => montarCabeca(opcoes));
+  modelo.add(cabeca);
+  const partes = { corpo, cabeca, mandibula };
+  posarMoreia(partes, { ...POSE_ZERADA_DA_MOREIA, subida: 1 }, 0);
+  return { modelo, partes };
+}
+
+function montarCabeca(opcoes) {
+  const pele = obterMaterial(COR_DAS_COSTAS, opcoes);
+  const escura = obterMaterial(COR_DA_CABECA_ESCURA, opcoes);
+  const vermelho = obterMaterial(COR_DA_BOCA, opcoes);
+  const dentes = obterMaterial(COR_DOS_DENTES, opcoes);
+  const cabeca = criarJunta(0, 0, 0);
+  adicionarPecaComContorno(cabeca, 'moreia-cranio', criarCranio, pele, opcoes, CONTORNO_DO_CORPO);
+  adicionarFolhaComContorno(cabeca, 'moreia-ceuDaBoca', PONTOS_DO_CEU_DA_BOCA, vermelho, opcoes, 1.0, [0, 0.004, 0]);
+  DENTES_DE_CIMA.forEach((dente, i) => adicionarFolhaComContorno(cabeca, 'moreia-denteDeCima-' + i, criarPontosDoDente(dente, true), dentes, opcoes, 1.3, [-dente[0] * 0.006, 0, 0]));
+  const [olhoX, olhoY, olhoZ] = LUGAR_DO_OLHO;
+  for (const lado of [-1, 1]) {
+    adicionarPecaComContorno(cabeca, 'moreia-olho', criarOlho, obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: 0x5a6a00 }), opcoes, CONTORNO_DOS_DETALHES, lado * olhoX, olhoY, olhoZ);
+    adicionarFolhaComContorno(cabeca, 'moreia-pupila-' + lado, criarPontosDaPupila(lado), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
+    adicionarPecaComContorno(cabeca, 'moreia-sobrancelha-' + lado, criarSobrancelha(lado), escura, opcoes, CONTORNO_DOS_DETALHES);
+    adicionarPecaComContorno(cabeca, 'moreia-narina-' + lado, criarNarina(lado), escura, opcoes, CONTORNO_DOS_DETALHES);
+  }
+  const cicatriz = obterMaterial(COR_DAS_CICATRIZES, opcoes);
+  CICATRIZES.forEach((pontos, i) => adicionarFolhaComContorno(cabeca, 'moreia-cicatriz-' + i, pontos, cicatriz, opcoes, 1.0, [0, 0, 0]));
+
+  const mandibula = criarJunta(0, -0.05, 0.16);
+  adicionarPecaComContorno(mandibula, 'moreia-mandibula', criarMandibula, obterMaterial(COR_DA_BARRIGA, opcoes), opcoes, CONTORNO_DO_CORPO);
+  adicionarFolhaComContorno(mandibula, 'moreia-chaoDaBoca', PONTOS_DO_CHAO_DA_BOCA, vermelho, opcoes, 1.0, [0, -0.004, 0]);
+  DENTES_DE_BAIXO.forEach((dente, i) => adicionarFolhaComContorno(mandibula, 'moreia-denteDeBaixo-' + i, criarPontosDoDente(dente, false), dentes, opcoes, 1.3, [-dente[0] * 0.006, 0, 0]));
+  adicionarPecaComContorno(mandibula, 'moreia-anzol', criarAnzol, obterMaterial(COR_DO_FERRO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+  adicionarPecaComContorno(mandibula, 'moreia-linha', criarLinhaDoAnzol, obterMaterial(COR_DOS_DENTES, opcoes), opcoes, 0);
+  cabeca.add(mandibula);
+  juntarPecasParadas(cabeca);
+  cabeca.scale.setScalar(TAMANHO_DA_CABECA);
+  return { cabeca, mandibula };
+}
+
+// ---------- Pose ----------
+// subida: 0 (dentro do buraco) a 1 (para fora); alcance: metros da cabeça até o buraco (bote);
+// recuo: puxa a cabeça para trás (aviso do bote); boca: 0 a 1 aberta; tremor; as outras são as da
+// base (chefes.js): provocacao, riso, furia, tonta (voando para o mar: o corpo inteiro chicoteia).
+export const POSE_ZERADA_DA_MOREIA = {
+  subida: 0, alcance: 0, recuo: 0, boca: 0, tremor: 0, provocacao: 0, riso: 0, furia: 0, tonta: 0,
+};
+
+const AMOSTRAS_DA_CURVA = 20;
+const amostras = new Float32Array((AMOSTRAS_DA_CURVA + 1) * 4); // z, y, distância até a cabeça, livre
+
+// Ponto da curva de Bézier (4 pontos de controle) no plano da frente (z) e da altura (y)
+const misturarCurva = (a, b, c, d, t) => {
+  const s = 1 - t;
+  return s * s * s * a + 3 * s * s * t * b + 3 * s * t * t * c + t * t * t * d;
+};
+
+export function posarMoreia(partes, pose, tempo = 0) {
+  const { corpo, cabeca, mandibula } = partes;
+  const { lerp } = THREE.MathUtils;
+  const buracoZ = -pose.alcance;
+  const esticada = Math.min(1, pose.alcance / 1.5);
+  const recuo = pose.recuo * (1 - esticada);
+  const emPe = 1 - esticada;
+  const descida = -(1 - Math.min(1, pose.subida)) * FUNDO_DO_BURACO;
+  const tremida = Math.sin(tempo * 55) * 0.035 * Math.max(pose.tremor, pose.furia);
+  const risada = Math.sin(tempo * 28) * 0.06 * pose.riso;
+
+  // A curva sai do buraco e vai até a nuca: em pé é um "S" ameaçador; no bote, quase reta
+  const inicioY = -0.3;
+  const controle1Z = buracoZ + lerp(lerp(-0.1, 0.5, recuo), 0, esticada);
+  const controle1Y = lerp(lerp(1.2, 0.95, recuo), 1.0, esticada);
+  const controle2Z = lerp(buracoZ + lerp(-1.0, -1.9, recuo), buracoZ * 0.55, esticada);
+  const controle2Y = lerp(lerp(2.1, 1.95, recuo) + pose.furia * 0.5, 0.75, esticada);
+  const nucaZ = lerp(buracoZ + lerp(0.15, -0.35, recuo) - pose.furia * 0.2, -0.6, esticada);
+  const nucaY = lerp(lerp(1.65, 1.4, recuo) + pose.furia * 0.45 + pose.provocacao * 0.15, 0.42, esticada) + risada + tremida;
+  // Amostras da nuca para trás, medindo o comprimento
+  let distancia = 0;
+  for (let i = 0; i <= AMOSTRAS_DA_CURVA; i++) {
+    const t = 1 - i / AMOSTRAS_DA_CURVA;
+    const z = misturarCurva(buracoZ, controle1Z, controle2Z, nucaZ, t);
+    const y = misturarCurva(inicioY, controle1Y, controle2Y, nucaY, t);
+    if (i > 0) distancia += Math.hypot(z - amostras[i * 4 - 4], y - amostras[i * 4 - 3]);
+    amostras[i * 4] = z;
+    amostras[i * 4 + 1] = y;
+    amostras[i * 4 + 2] = distancia;
+  }
+
+  const pontos = corpo.pontos;
+  const voando = Math.min(1, pose.tonta);
+  let amostra = 1;
+  for (let i = 0; i < ANEIS_DO_CORPO; i++) {
+    const daNuca = (i / (ANEIS_DO_CORPO - 1)) * COMPRIMENTO_DO_CORPO;
+    let x = 0;
+    let y;
+    let z;
+    if (daNuca >= distancia) {
+      // O que sobra do corpo desce reto pelo buraco
+      z = buracoZ;
+      y = inicioY - (daNuca - distancia);
+    } else {
+      while (amostra < AMOSTRAS_DA_CURVA && amostras[amostra * 4 + 2] < daNuca) amostra += 1;
+      const comeco = amostras[amostra * 4 - 2];
+      const fracao = (daNuca - comeco) / (amostras[amostra * 4 + 2] - comeco || 1);
+      z = lerp(amostras[amostra * 4 - 4], amostras[amostra * 4], fracao);
+      y = lerp(amostras[amostra * 4 - 3], amostras[amostra * 4 + 1], fracao);
+      // Balança como uma cobra: mais perto da cabeça, nada na boca do buraco
+      const soltura = 1 - daNuca / distancia;
+      x = Math.sin(tempo * 2.2 - daNuca * 1.1) * 0.16 * soltura * lerp(0.35, 1, emPe) + Math.sin(tempo * 40) * 0.03 * pose.tremor;
+    }
+    y += descida;
+    if (voando > 0) {
+      // Arrancada do buraco: o corpo inteiro atrás da cabeça, chicoteando
+      x = lerp(x, Math.sin(daNuca * 1.1 - tempo * 9) * 0.5, voando);
+      y = lerp(y, 0.9 + Math.sin(daNuca * 1.3 - tempo * 7) * 0.4, voando);
+      z = lerp(z, 1.2 - daNuca * 0.75, voando);
+    }
+    pontos[i * 3] = x;
+    pontos[i * 3 + 1] = y;
+    pontos[i * 3 + 2] = z;
+  }
+  corpo.atualizar();
+
+  // A cabeça fica na nuca; inclinação positiva olha para baixo
+  cabeca.position.set(pontos[0], pontos[1], pontos[2]);
+  const inclinacao = lerp(lerp(0.3, 0.05, recuo), 0.1, esticada) - pose.furia * 0.75 - pose.riso * 0.35 * emPe + risada;
+  cabeca.rotation.set(inclinacao * (1 - voando), Math.sin(tempo * 1.4) * 0.1 * emPe * (1 - recuo), 0.09 + Math.sin(tempo * 1.7) * 0.07 * emPe + tremida);
+  const abertura = Math.max(pose.boca, pose.furia, pose.riso * (0.45 + 0.25 * Math.sin(tempo * 28)), pose.tonta * 0.7);
+  mandibula.rotation.x = 0.1 + 0.05 * Math.sin(tempo * 3) + abertura * 0.75;
+}
+
+// ---------- Rabo, avisos dos buracos e a marca da rabada ----------
+
+function criarExtrasDaMoreia(cena, opcoes) {
+  // Rabo: do fim (a ponta) para a raiz, dentro do buraco
+  const raios = [];
+  const barbatana = [];
+  for (let i = 0; i < ANEIS_DO_RABO; i++) {
+    const fracao = i / (ANEIS_DO_RABO - 1);
+    raios.push(0.04 + 0.27 * Math.pow(fracao, 0.7));
+    barbatana.push(0.26 - 0.08 * fracao);
+  }
+  const rabo = criarCorpoDeEnguia({ raios, alturasDaBarbatana: barbatana, lados: 8, cores: CORES_DO_CORPO }, opcoes);
+  rabo.grupo.visible = false;
+  cena.add(rabo.grupo);
+  // Marca no chão: até onde o rabo alcança
+  const materialDaMarca = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: COR_DO_CLARAO, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  const marca = new THREE.Mesh(new THREE.RingGeometry(ALCANCE_DO_RABO - 0.14, ALCANCE_DO_RABO, 48).rotateX(-Math.PI / 2), materialDaMarca);
+  marca.visible = false;
+  cena.add(marca);
+  // Avisos: um clarão no fundo do buraco e pedrinhas pulando em volta. Um por bote da caçada.
+  const avisos = [];
+  const materialDoClarao = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: COR_DO_CLARAO, side: THREE.DoubleSide }));
+  const criarPedrinha = () => criarPecaPorAneis([
+    { y: 0, pontos: anelRedondo(5, 0.1, 0.09) }, { y: 0.09, pontos: anelRedondo(5, 0.11, 0.1) }, { y: 0.15, pontos: anelRedondo(5, 0.05, 0.05) },
+  ]);
+  for (let i = 0; i < BOTES_DA_CACADA; i++) {
+    const grupo = new THREE.Group();
+    const clarao = new THREE.Mesh(new THREE.CircleGeometry(0.62, 12).rotateX(-Math.PI / 2), materialDoClarao);
+    clarao.position.y = 0.12;
+    grupo.add(clarao);
+    const pedrinhas = [];
+    for (let k = 0; k < 7; k++) {
+      const pedrinha = new THREE.Group();
+      adicionarPecaComContorno(pedrinha, 'moreia-pedrinha', criarPedrinha, obterMaterial(0x7a6a68, opcoes), opcoes, CONTORNO_DOS_DETALHES);
+      const angulo = (k / 7) * Math.PI * 2;
+      pedrinha.position.set(Math.sin(angulo) * 0.92, 0.12, Math.cos(angulo) * 0.92);
+      grupo.add(pedrinha);
+      pedrinhas.push(pedrinha);
+    }
+    grupo.visible = false;
+    cena.add(grupo);
+    avisos.push({ grupo, clarao, pedrinhas, tempo: 0, tempoAteAFumaca: 0 });
+  }
+  return { rabo, marca, avisos, golpeDoRabo: { ativo: false, x: 0, z: 0, tempo: 0, angulo: 0, sentido: 1, jaAcertou: false, varrendo: false } };
+}
+
+function esconderExtrasDaMoreia(chefe) {
+  const extras = chefe.extras;
+  for (const aviso of extras.avisos) aviso.grupo.visible = false;
+  esconderRabo(extras);
+}
+function esconderRabo(extras) {
+  extras.golpeDoRabo.ativo = false;
+  extras.rabo.grupo.visible = false;
+  extras.marca.visible = false;
+}
+
+// O buraco começa a avisar (numero: qual dos 3 avisos usar)
+function avisarNoBuraco(chefe, buraco, numero = 0) {
+  const aviso = chefe.extras.avisos[numero];
+  aviso.grupo.position.set(buraco.x, 0, buraco.z);
+  aviso.grupo.visible = true;
+  aviso.tempo = 0;
+  aviso.tempoAteAFumaca = 0;
+  chefe.contexto.efeitos.ronco();
+}
+function pararAviso(chefe, numero = 0) {
+  chefe.extras.avisos[numero].grupo.visible = false;
+}
+
+function atualizarExtrasDaMoreia(chefe, segundos) {
+  const extras = chefe.extras;
+  if (chefe.foiDerrotado) {
+    esconderExtrasDaMoreia(chefe); // o rabo não continua varrendo
+    return;
+  }
+  for (const aviso of extras.avisos) {
+    if (!aviso.grupo.visible) continue;
+    aviso.tempo += segundos;
+    aviso.clarao.scale.setScalar(0.75 + 0.25 * Math.sin(aviso.tempo * 18));
+    aviso.pedrinhas.forEach((pedrinha, k) => {
+      pedrinha.position.y = 0.12 + Math.abs(Math.sin(aviso.tempo * 19 + k * 1.7)) * 0.2;
+      pedrinha.rotation.y = aviso.tempo * 6 + k;
+    });
+    aviso.tempoAteAFumaca -= segundos;
+    if (aviso.tempoAteAFumaca <= 0) {
+      aviso.tempoAteAFumaca = INTERVALO_DA_FUMACA;
+      chefe.contexto.efeitos.poeira(aviso.grupo.position.x, 0.3, aviso.grupo.position.z, 0.7);
+    }
+  }
+  if (extras.golpeDoRabo.ativo) atualizarRabo(chefe, segundos);
+}
+
+// Rabo: sobe e balança (aviso), deita e varre uma volta inteira (começa do lado oposto ao jogador),
+// e volta para o buraco. Anda no tempo do chefe (mais rápido na fase 2)
+function atualizarRabo(chefe, segundos) {
+  const extras = chefe.extras;
+  const golpe = extras.golpeDoRabo;
+  golpe.tempo += segundos * chefe.multiplicadorDeVelocidade;
+  const depoisDoAviso = golpe.tempo - AVISO_DO_RABO;
+  const jogador = chefe.contexto.posicaoDoJogador;
+  const anguloDoJogador = Math.atan2(jogador.x - golpe.x, jogador.z - golpe.z);
+  let deitado = 0;
+  let subida = Math.min(1, golpe.tempo / 0.3);
+  if (depoisDoAviso < 0) {
+    golpe.angulo = anguloDoJogador + Math.PI;
+    deitado = Math.max(0, 1 + depoisDoAviso / 0.2);
+    extras.marca.material.opacity = 0.35 + 0.35 * Math.sin(golpe.tempo * 14);
+  } else if (depoisDoAviso < TEMPO_DA_VARRIDA) {
+    if (!golpe.varrendo) {
+      golpe.varrendo = true;
+      chefe.contexto.efeitos.soco();
+    }
+    deitado = 1;
+    golpe.angulo += (golpe.sentido * Math.PI * 2 * segundos * chefe.multiplicadorDeVelocidade) / TEMPO_DA_VARRIDA;
+    golpe.tempoAteAPoeira = (golpe.tempoAteAPoeira ?? 0) - segundos;
+    if (golpe.tempoAteAPoeira <= 0) {
+      golpe.tempoAteAPoeira = 0.16;
+      chefe.contexto.efeitos.poeira(golpe.x + Math.sin(golpe.angulo) * 2.8, 0.1, golpe.z + Math.cos(golpe.angulo) * 2.8, 0.6);
+    }
+    const diferenca = Math.atan2(Math.sin(anguloDoJogador - golpe.angulo), Math.cos(anguloDoJogador - golpe.angulo));
+    const distancia = Math.hypot(jogador.x - golpe.x, jogador.z - golpe.z);
+    if (!golpe.jaAcertou && distancia < ALCANCE_DO_RABO && Math.abs(diferenca) < MEIO_ANGULO_DO_RABO && !chefe.contexto.jogadorEstaNoAr()) {
+      golpe.jaAcertou = tentarAcertarJogador(chefe, golpe.x, golpe.z, FORCA_DO_RABO);
+    }
+  } else {
+    const saida = (depoisDoAviso - TEMPO_DA_VARRIDA) / 0.35;
+    if (saida >= 1) {
+      esconderRabo(extras);
+      return;
+    }
+    deitado = 1 - Math.min(1, saida * 1.6);
+    subida = 1 - saida;
+    extras.marca.visible = false;
+  }
+  const { rabo } = extras;
+  rabo.grupo.position.set(golpe.x, 0, golpe.z);
+  rabo.grupo.rotation.y = golpe.angulo;
+  const parteDeFora = lerpNumero(2.4, ALCANCE_DO_RABO + 0.3, deitado);
+  for (let i = 0; i < ANEIS_DO_RABO; i++) {
+    const daRaiz = parteDeFora - (i / (ANEIS_DO_RABO - 1)) * COMPRIMENTO_DO_RABO;
+    const fora = Math.max(0, daRaiz);
+    const fracao = fora / parteDeFora;
+    // Em pé balança para os lados; varrendo, a ponta fica para trás do giro
+    const balanco = Math.sin(golpe.tempo * 9 - fora) * 0.35 * fracao * (1 - deitado);
+    const atraso = golpe.varrendo ? -golpe.sentido * 0.8 * fracao * fracao * deitado : 0;
+    const alturaDeitado = Math.min(0.3, 0.3 * fora * 3);
+    rabo.pontos[i * 3] = balanco + atraso;
+    rabo.pontos[i * 3 + 1] = (daRaiz < 0 ? daRaiz : lerpNumero(fora, alturaDeitado, deitado)) - (1 - subida) * 2.8;
+    rabo.pontos[i * 3 + 2] = fora * lerpNumero(0.12 * fracao, 1, deitado);
+  }
+  rabo.atualizar();
+}
+const lerpNumero = THREE.MathUtils.lerp;
+
+// ---------- Buracos ----------
+
+const medirDistancia = (buraco, ponto) => Math.hypot(buraco.x - ponto.x, buraco.z - ponto.z);
+
+// Um dos buracos mais perto do jogador (nem embaixo dele, nem o de agora)
+function sortearBuracoPerto(chefe) {
+  const jogador = chefe.contexto.posicaoDoJogador;
+  const candidatos = chefe.contexto.buracos
+    .filter((buraco) => buraco !== chefe.buraco && medirDistancia(buraco, jogador) >= DISTANCIA_MINIMA_DO_BURACO)
+    .sort((a, b) => medirDistancia(a, jogador) - medirDistancia(b, jogador));
+  return candidatos[Math.floor(Math.random() * Math.min(BURACOS_PERTO_PARA_SORTEAR, candidatos.length))];
+}
+export function acharBuracoMaisLonge(buracos, ponto) {
+  return buracos.reduce((melhor, buraco) => (medirDistancia(buraco, ponto) > medirDistancia(melhor, ponto) ? buraco : melhor));
+}
+
+function irParaOBuraco(chefe, buraco) {
+  chefe.buraco = buraco;
+  colocarCabeca(chefe, 0);
+}
+// A cabeça a "alcance" metros do buraco, na direção para onde ela olha (a pose anda junto, na hora)
+function colocarCabeca(chefe, alcance) {
+  chefe.x = chefe.buraco.x + Math.sin(chefe.angulo) * alcance;
+  chefe.z = chefe.buraco.z + Math.cos(chefe.angulo) * alcance;
+  chefe.pose.alcance = alcance;
+  chefe.poseAlvo.alcance = alcance;
+}
+function definirEscondida(chefe, estaEscondida) {
+  chefe.estaEscondido = estaEscondida;
+  chefe.podeSerAcertado = !estaEscondida;
+}
+
+// Até onde o bote vai: um pouco além do jogador, sem sair da ilha nem atravessar pedra
+function medirAlcanceDoBote(chefe) {
+  const { buraco, contexto } = chefe;
+  const direcaoX = Math.sin(chefe.angulo);
+  const direcaoZ = Math.cos(chefe.angulo);
+  let alcance = THREE.MathUtils.clamp(medirDistancia(buraco, contexto.posicaoDoJogador) + PASSA_DO_JOGADOR, 2, ALCANCE_MAXIMO_DO_BOTE);
+  const centro = contexto.centroDaIlha;
+  while (alcance > 1 && Math.hypot(buraco.x + direcaoX * alcance - centro.x, buraco.z + direcaoZ * alcance - centro.z) > RAIO_DA_ILHA - 0.6) alcance -= 0.2;
+  let bateEmPedra = false;
+  for (const solido of obterSolidos()) {
+    const relativoX = solido.x - buraco.x;
+    const relativoZ = solido.z - buraco.z;
+    const aoLongo = relativoX * direcaoX + relativoZ * direcaoZ;
+    const deLado = Math.abs(relativoX * direcaoZ - relativoZ * direcaoX);
+    const raio = (solido.raio || 0) + 0.35;
+    if (aoLongo <= 0 || deLado >= raio) continue;
+    const entrada = aoLongo - Math.sqrt(raio * raio - deLado * deLado);
+    if (entrada >= alcance) continue;
+    alcance = Math.max(0.6, entrada);
+    bateEmPedra = true;
+  }
+  return { alcance, bateEmPedra };
+}
+
+// ---------- Estados de luta (máquina de estados) ----------
+// chefe.botesDaCacada: os buracos que faltam na caçada (vazio = ataque comum)
+
+// Dentro da rocha, indo para outro buraco: escolhe o próximo ataque
+const ESTADO_ESCONDIDA = {
+  nome: 'escondida',
+  entrar(chefe) {
+    definirEscondida(chefe, true);
+    chefe.botesDaCacada = [];
+    chefe.dados.espera = sortearEntre(TEMPO_ESCONDIDA_MINIMO, TEMPO_ESCONDIDA_MAXIMO);
+  },
+  atualizar(chefe) {
+    if (chefe.tempoNoEstado < chefe.dados.espera) return;
+    const jogador = chefe.contexto.posicaoDoJogador;
+    if (chefe.fase >= 2 && chefe.ultimoAtaque !== 'cacada' && Math.random() < CHANCE_DA_CACADA) {
+      chefe.ultimoAtaque = 'cacada';
+      mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DA_CACADA);
+      return;
+    }
+    const buracoDoRabo = sortearBuracoPerto(chefe);
+    const podeRabada = chefe.ultimoAtaque !== 'rabada' && medirDistancia(buracoDoRabo, jogador) < ALCANCE_DO_RABO;
+    if (podeRabada && Math.random() < CHANCE_DA_RABADA) {
+      chefe.ultimoAtaque = 'rabada';
+      chefe.buracoDoRabo = buracoDoRabo;
+      irParaOBuraco(chefe, acharBuracoMaisLonge(chefe.contexto.buracos, buracoDoRabo));
+      mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
+      return;
+    }
+    chefe.ultimoAtaque = 'bote';
+    irParaOBuraco(chefe, buracoDoRabo);
+    mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
+  },
+};
+
+// O buraco avisa: pedrinhas, fumaça e clarão (aqui o bicho jogado entra)
+const ESTADO_AVISO_DO_BURACO = {
+  nome: 'avisoDoBuraco',
+  entrar(chefe) {
+    avisarNoBuraco(chefe, chefe.buraco);
+  },
+  atualizar(chefe) {
+    chefe.angulo = medirAteOJogador(chefe).angulo;
+    if (chefe.tempoNoEstado < AVISO_DO_BURACO) return;
+    pararAviso(chefe);
+    mudarDeEstadoDoChefe(chefe, chefe.ultimoAtaque === 'rabada' ? ESTADO_RABADA : ESTADO_AVISO_DO_BOTE);
+  },
+};
+
+function sairDoBuraco(chefe) {
+  definirEscondida(chefe, false);
+  const efeitos = chefe.contexto.efeitos;
+  efeitos.poeira(chefe.x, 0.3, chefe.z, 1.2);
+  efeitos.ondaNoChao(chefe.x, 0, chefe.z);
+}
+
+// Bote: sai, recua a cabeça de boca aberta e treme...
+const ESTADO_AVISO_DO_BOTE = {
+  nome: 'avisoDoBote',
+  entrar: sairDoBuraco,
+  atualizar(chefe, segundos) {
+    const duracao = chefe.botesDaCacada.length > 0 || chefe.estaNaCacada ? AVISO_DE_CADA_BOTE_DA_CACADA : AVISO_DO_BOTE;
+    chefe.poseAlvo.subida = 1;
+    chefe.poseAlvo.recuo = 1;
+    chefe.poseAlvo.boca = 0.6;
+    if (chefe.tempoNoEstado < duracao * FRACAO_DO_AVISO_MIRANDO) virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR, segundos);
+    else chefe.poseAlvo.tremor = 1;
+    if (chefe.tempoNoEstado >= duracao) mudarDeEstadoDoChefe(chefe, ESTADO_BOTE);
+  },
+};
+// ...e se lança em linha reta
+const ESTADO_BOTE = {
+  nome: 'bote',
+  entrar(chefe) {
+    Object.assign(chefe.dados, medirAlcanceDoBote(chefe));
+    chefe.contexto.efeitos.mordida();
+  },
+  atualizar(chefe) {
+    const { dados, contexto } = chefe;
+    const fracao = Math.min(1, chefe.tempoNoEstado / TEMPO_DO_BOTE);
+    chefe.poseAlvo.subida = 1;
+    chefe.poseAlvo.boca = fracao < 1 ? 1 : 0;
+    colocarCabeca(chefe, dados.alcance * fracao);
+    const jogador = contexto.posicaoDoJogador;
+    if (!dados.jaAcertou && Math.hypot(jogador.x - chefe.x, jogador.z - chefe.z) < RAIO_DA_MORDIDA) {
+      dados.jaAcertou = true;
+      tentarAcertarJogador(chefe, chefe.buraco.x, chefe.buraco.z, FORCA_DO_BOTE);
+    }
+    if (fracao < 1) return;
+    contexto.efeitos.poeira(chefe.x, 0.2, chefe.z, 0.9);
+    contexto.efeitos.tremer(dados.bateEmPedra ? 0.3 : 0.12);
+    if (dados.bateEmPedra) contexto.efeitos.soco();
+    mudarDeEstadoDoChefe(chefe, ESTADO_ESTICADA);
+  },
+};
+// Esticada para fora: a hora de bater (no meio da caçada, só um instante)
+const ESTADO_ESTICADA = {
+  nome: 'esticada',
+  tempoReal: true,
+  atualizar(chefe) {
+    chefe.poseAlvo.subida = 1;
+    colocarCabeca(chefe, chefe.pose.alcance);
+    if (chefe.tempoNoEstado >= (chefe.botesDaCacada.length > 0 ? TEMPO_ESTICADA_NA_CACADA : TEMPO_ESTICADA)) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
+  },
+};
+// Puxa o corpo de volta e some no buraco
+const ESTADO_ENTRANDO = {
+  nome: 'entrando',
+  entrar(chefe) {
+    chefe.dados.alcance = chefe.pose.alcance;
+  },
+  atualizar(chefe) {
+    const fracao = Math.min(1, chefe.tempoNoEstado / TEMPO_ENTRANDO);
+    colocarCabeca(chefe, chefe.dados.alcance * (1 - fracao));
+    chefe.poseAlvo.subida = fracao < 0.6 ? 1 : 0;
+    if (chefe.tempoNoEstado < TEMPO_ENTRANDO + 0.2) return;
+    if (chefe.botesDaCacada.length > 0) {
+      proximoBoteDaCacada(chefe);
+      return;
+    }
+    chefe.estaNaCacada = false;
+    mudarDeEstadoDoChefe(chefe, ESTADO_ESCONDIDA);
+  },
+};
+
+// Rabada: a cabeça sai longe, rindo, enquanto o rabo varre do outro buraco
+const ESTADO_RABADA = {
+  nome: 'rabada',
+  entrar(chefe) {
+    sairDoBuraco(chefe);
+    const golpe = chefe.extras.golpeDoRabo;
+    Object.assign(golpe, {
+      ativo: true, x: chefe.buracoDoRabo.x, z: chefe.buracoDoRabo.z, tempo: 0, tempoAteAPoeira: 0,
+      sentido: Math.random() < 0.5 ? 1 : -1, jaAcertou: false, varrendo: false,
+    });
+    chefe.extras.rabo.grupo.visible = true;
+    chefe.extras.marca.position.set(golpe.x, 0.09, golpe.z);
+    chefe.extras.marca.visible = true;
+    avisarNoBuraco(chefe, chefe.buracoDoRabo);
+  },
+  atualizar(chefe, segundos) {
+    chefe.poseAlvo.subida = 1;
+    chefe.poseAlvo.provocacao = 1;
+    chefe.poseAlvo.riso = Math.sin(chefe.tempoNoEstado * 4) > 0 ? 1 : 0;
+    virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR, segundos);
+    if (chefe.extras.golpeDoRabo.varrendo) pararAviso(chefe);
+    if (chefe.tempoNoEstado >= AVISO_DO_RABO + TEMPO_DA_VARRIDA + DESCANSO_DEPOIS_DA_RABADA) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
+  },
+};
+
+// Caçada: os 3 buracos avisam um depois do outro (é a ordem dos botes)
+const ESTADO_AVISO_DA_CACADA = {
+  nome: 'avisoDaCacada',
+  entrar(chefe) {
+    // 3 buracos sorteados (embaralha uma cópia da lista)
+    const lista = [...chefe.contexto.buracos];
+    for (let i = lista.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [lista[i], lista[j]] = [lista[j], lista[i]];
+    }
+    chefe.botesDaCacada = lista.slice(0, BOTES_DA_CACADA);
+    chefe.estaNaCacada = true;
+    chefe.dados.avisados = 0;
+    irParaOBuraco(chefe, chefe.botesDaCacada[0]);
+  },
+  atualizar(chefe) {
+    const { dados } = chefe;
+    if (dados.avisados < BOTES_DA_CACADA) {
+      if (chefe.tempoNoEstado >= dados.avisados * TEMPO_ENTRE_OS_AVISOS_DA_CACADA) {
+        avisarNoBuraco(chefe, chefe.botesDaCacada[dados.avisados], dados.avisados);
+        dados.avisados += 1;
+      }
+      return;
+    }
+    if (chefe.tempoNoEstado >= (BOTES_DA_CACADA + 0.6) * TEMPO_ENTRE_OS_AVISOS_DA_CACADA) proximoBoteDaCacada(chefe);
+  },
+};
+function proximoBoteDaCacada(chefe) {
+  pararAviso(chefe, BOTES_DA_CACADA - chefe.botesDaCacada.length);
+  irParaOBuraco(chefe, chefe.botesDaCacada.shift());
+  chefe.angulo = medirAteOJogador(chefe).angulo;
+  mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BOTE);
+}
+
+// Volta a cabeça para o buraco de onde o corpo sai (de onde estiver), em "duracao" segundos
+function recolherCabeca(chefe, duracao) {
+  const { dados } = chefe;
+  dados.alcance = dados.alcance ?? chefe.pose.alcance;
+  colocarCabeca(chefe, dados.alcance * (1 - Math.min(1, chefe.tempoNoEstado / duracao)));
+}
+function cancelarAtaque(chefe) {
+  esconderExtrasDaMoreia(chefe);
+  chefe.botesDaCacada = [];
+  chefe.estaNaCacada = false;
+}
+
+// Levou um bicho: o ataque é cancelado, ela sobe se contorcendo e foge
+const ESTADO_ATINGIDA = {
+  nome: 'atingida',
+  tempoReal: true,
+  entrar(chefe) {
+    cancelarAtaque(chefe);
+    sairDoBuraco(chefe);
+  },
+  atualizar(chefe) {
+    recolherCabeca(chefe, 0.3);
+    chefe.poseAlvo.subida = 1;
+    chefe.poseAlvo.recuo = 0.6;
+    chefe.poseAlvo.boca = 1;
+    chefe.poseAlvo.tremor = 1;
+    if (chefe.tempoNoEstado >= TEMPO_ATINGIDA) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
+  },
+};
+
+// Metade da vida: ergue o corpo e ruge
+const ESTADO_FURIA_DA_MOREIA = {
+  nome: 'furia',
+  tempoReal: true,
+  entrar(chefe) {
+    cancelarAtaque(chefe);
+    definirEscondida(chefe, false);
+  },
+  atualizar(chefe) {
+    recolherCabeca(chefe, 0.3);
+    chefe.poseAlvo.subida = 1;
+    chefe.poseAlvo.furia = 1;
+    if (chefe.tempoNoEstado >= DURACAO_DA_FURIA) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
+  },
+};
+
+// Apresentação: rompe o buraco no pulo da cena (apresentacaoDoMob.js) e fica provocando
+const ESTADO_APRESENTANDO_A_MOREIA = {
+  nome: 'apresentando',
+  tempoReal: true,
+  entrar(chefe) {
+    cancelarAtaque(chefe);
+    irParaOBuraco(chefe, chefe.buraco);
+    chefe.ultimoAtaque = null;
+  },
+  atualizar(chefe) {
+    if (chefe.tempoNoEstado < TEMPO_SAINDO + 0.2) return; // ainda dentro
+    if (!chefe.dados.saiu) {
+      chefe.dados.saiu = true;
+      chefe.contexto.efeitos.poeira(chefe.buraco.x, 0.3, chefe.buraco.z, 1.5);
+    }
+    chefe.poseAlvo.subida = 1;
+    chefe.poseAlvo.provocacao = 1;
+    chefe.poseAlvo.riso = Math.sin(chefe.tempoNoEstado * 2.2) > 0.3 ? 1 : 0;
+  },
+};
+
+// ---------- Ficha para a base (chefes.js) ----------
+const ilhasDepoisDaPrimeira = (numeroDaIlha) => Math.max(0, numeroDaIlha - PRIMEIRA_ILHA_DELA);
+export const FICHA_DA_MOREIA = {
+  nome: 'MOREIA',
+  viveEmBuracos: true,
+  criarModelo: criarModeloDaMoreia,
+  posar: posarMoreia,
+  criarExtras: criarExtrasDaMoreia,
+  atualizarExtras: atualizarExtrasDaMoreia,
+  esconderExtras: esconderExtrasDaMoreia,
+  raio: RAIO_DO_CORPO,
+  alturaDasEstrelas: 2.6,
+  alturaAMaisDoAlvo: 1.0,
+  medirVida: (numeroDaIlha) => VIDA_NA_PRIMEIRA_ILHA + VIDA_A_MAIS_POR_ILHA * ilhasDepoisDaPrimeira(numeroDaIlha),
+  medirVelocidade: (numeroDaIlha) => 1 + VELOCIDADE_A_MAIS_POR_ILHA * ilhasDepoisDaPrimeira(numeroDaIlha),
+  // Em pé a cabeça é alta; esticada, está no chão
+  medirAlturaDoGolpe: (chefe) => (chefe.pose.alcance > 1 ? 0.6 : 1.6),
+  aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
+  estadoDaApresentacao: ESTADO_APRESENTANDO_A_MOREIA,
+  estadoDaFuria: ESTADO_FURIA_DA_MOREIA,
+  // A luta começa com ela entrando de volta no buraco
+  estadoInicialDaLuta: ESTADO_ENTRANDO,
+  aoLevarBicho: (chefe) => mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDA),
+  poseZerada: POSE_ZERADA_DA_MOREIA,
+};
+
+// Visualizador (index.html?visualizar=moreia)
+const poseDoVisualizador = { ...POSE_ZERADA_DA_MOREIA };
+export function posarMoreiaNoVisualizador(partes, valores) {
+  Object.assign(poseDoVisualizador, POSE_ZERADA_DA_MOREIA, { subida: 1 });
+  for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
+  posarMoreia(partes, poseDoVisualizador, valores.tempoVivo || 0);
+}
+export const POSES_DA_MOREIA_NO_VISUALIZADOR = [
+  { nome: 'Para fora do buraco', valores: {} },
+  { nome: 'Provocação (apresentação)', valores: { provocacao: 1, riso: 1 } },
+  { nome: 'Aviso: bote', valores: { recuo: 1, boca: 0.6, tremor: 1 } },
+  { nome: 'Bote', valores: { alcance: 3.5, boca: 1 } },
+  { nome: 'Esticada (hora de bater)', valores: { alcance: 3.5 } },
+  { nome: 'Fúria (fase 2)', valores: { furia: 1 } },
+  { nome: 'Voando para o mar', valores: { tonta: 1 } },
+];

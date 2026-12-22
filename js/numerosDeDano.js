@@ -10,16 +10,14 @@ const QUANTIDADE_NO_ESTOQUE = 14;
 const DURACAO_DO_NUMERO = 0.85; // segundos na tela
 const SUBIDA_DO_NUMERO = 1.1; // metros que ele sobe até sumir
 const ESPALHADO_DE_LADO = 0.35; // metros: números seguidos não ficam um em cima do outro
-// Versão 1.0.30 (pedido do dono): os números na tela são 10 vezes o dano de verdade (o tapa
-// continua tirando 1 de vida, mas mostra "10"; com a Pimenta, "15")
-const ESCALA_DOS_NUMEROS = 10;
 // ========================================
 
 const pontoNaTela = new THREE.Vector3(); // reaproveitado
 
-// "10", "15", "40"
+// O dano de verdade, sem multiplicar (versão 1.0.33, pedido do dono: "dano do tapa é 3 e não 30"):
+// "3", "4"; com casa decimal só quando precisa ("4,5" com a Pimenta)
 function escreverValor(valor) {
-  return String(Math.round(valor * ESCALA_DOS_NUMEROS));
+  return String(Math.round(valor * 10) / 10).replace('.', ',');
 }
 
 export function criarNumerosDeDano() {
@@ -35,7 +33,7 @@ export function criarNumerosDeDano() {
   let proximo = 0;
 
   // tipo: 'mob' (branco), 'forte' (amarelo e maior: abertura ou bicho arremessado),
-  // 'chefe' (o número normal no chefe) ou 'jogador' (vermelho, "-1")
+  // 'chefe' (o número normal no chefe) ou 'jogador' (vermelho, "-2")
   function mostrar(x, y, z, valor, tipo = 'mob') {
     const numero = numeros[proximo];
     proximo = (proximo + 1) % numeros.length;
