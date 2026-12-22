@@ -25,7 +25,7 @@ const MULTIPLICADOR_NA_ABERTURA = 2;
 // Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
 // 34, 34 e 40)
-const VIDA_POR_ILHA = [52, 58, 64, 70]; // versão 1.0.39 (pedido do dono): o dobro de 26, 29, 32 e 35
+const VIDA_POR_ILHA = [104, 116, 128, 140]; // versão 1.0.42 (pedido do dono): dobrada de novo (26 a 35 até a 1.0.38, 52 a 70 até a 1.0.40)
 const VELOCIDADE_POR_ILHA = [1, 1, 1, 1.1];
 const TEMPO_SEM_BICHOS_PARA_SOLTAR = 4; // (era 6; desde a 1.0.34 só o bicho machuca o chefe) // segundos sem nenhum bicho solto nem na mão
 const BICHOS_SOLTOS_DE_CADA_VEZ = 3; // (era 2)

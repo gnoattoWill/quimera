@@ -9,14 +9,14 @@ import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
 export const BICHOS_DO_CATALOGO = [
-  { id: 'peixeEspada', nome: 'Peixe-espada', contra: 'Varre a espada de um lado para o outro, 2 vezes seguidas.', naMao: 'Vira a sua espada: cada toque é um golpe.' },
-  { id: 'sapoSaltador', nome: 'Sapo saltador', contra: 'Agacha e dá 3 saltos em cima de você.', naMao: 'Montaria: salta no inimigo e bate em quem estiver em volta.' },
-  { id: 'caranguejo', nome: 'Caranguejo', contra: 'Corre de lado, abre as pinças e belisca 3 vezes.', naMao: 'Montaria: dispara de lado e atropela.' },
-  { id: 'polvo', nome: 'Polvo', contra: 'Levanta os tentáculos e gira. Da ilha 2 em diante, solta tinta.', naMao: 'Montaria: gira e acerta todos em volta.' },
-  { id: 'estrelaDoMar', nome: 'Estrela-do-mar', contra: 'Fica de pé e se joga girando, quicando pela ilha.', naMao: 'Você joga, ela quica em até 2 inimigos e volta.' },
-  { id: 'aguaViva', nome: 'Água-viva', contra: 'Pisca e dá um choque em volta. Da ilha 2 em diante, solta faíscas.', naMao: 'Choque forte que alcança longe, mas ela dura pouco.' },
-  { id: 'arraia', nome: 'Arraia', contra: 'Levanta o rabo e ataca com o ferrão.', naMao: 'Prancha de surfe: cada toque desliza e atropela.' },
-  { id: 'cavaloMarinho', nome: 'Cavalo-marinho', contra: 'Enche o peito e sopra bolhas que prendem você.', naMao: 'Sopra bolhas que prendem o inimigo por 2 segundos.' },
+  { id: 'peixeEspada', nome: 'Peixe-espada', contra: 'Varre a espada de um lado para o outro, 2 vezes seguidas, e solta cortes de água.', naMao: 'Vira a sua espada: cada toque é um golpe.' },
+  { id: 'sapoSaltador', nome: 'Sapo saltador', contra: 'Agacha e dá 3 saltos em cima de você. O último espirra uma roda de lodo.', naMao: 'Montaria: salta no inimigo e bate em quem estiver em volta.' },
+  { id: 'caranguejo', nome: 'Caranguejo', contra: 'Corre de lado, abre as pinças e belisca 3 vezes, soltando conchas para os lados.', naMao: 'Montaria: dispara de lado e atropela.' },
+  { id: 'polvo', nome: 'Polvo', contra: 'Levanta os tentáculos e gira, soltando tinta em espiral.', naMao: 'Montaria: gira e acerta todos em volta.' },
+  { id: 'estrelaDoMar', nome: 'Estrela-do-mar', contra: 'Fica de pé e se joga girando, quicando pela ilha. Cada quique solta estrelinhas.', naMao: 'Você joga, ela quica em até 2 inimigos e volta.' },
+  { id: 'aguaViva', nome: 'Água-viva', contra: 'Pisca e dá um choque em volta 3 vezes, com rodas de faíscas.', naMao: 'Choque forte que alcança longe, mas ela dura pouco.' },
+  { id: 'arraia', nome: 'Arraia', contra: 'Levanta o rabo e ataca 3 vezes, disparando ferrões rápidos.', naMao: 'Prancha de surfe: cada toque desliza e atropela.' },
+  { id: 'cavaloMarinho', nome: 'Cavalo-marinho', contra: 'Enche o peito e sopra bolhas que prendem você, com gotas em curva dos lados.', naMao: 'Sopra bolhas que prendem o inimigo por 2 segundos.' },
 ];
 
 // id: o do modelo no visualizador; chave: o nome da ficha de chefes.js; ataques: [nome, aviso]

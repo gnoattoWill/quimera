@@ -51,13 +51,13 @@ O jogo guarda o tempo de cada trecho para ajustar com números reais.
 - **Final com yoink:** sem vida, o chefe fica tonto. O tapa faz o macaquinho agarrá-lo e jogá-lo no mar.
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
-Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos:
+Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
 - **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), nuvem de poeira (Tamarutaca, cor de areia), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis).
 - **Justo:** sempre com aviso antes; cada tiro tira **1** da barra (o golpe do chefe tira 2; 3 até a 1.0.36) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**.
 
-**Vida e força (versão 1.0.39):** iguais para todos os chefes, pela **posição** da ilha na partida: vida **52, 58, 64 e 70** (o dobro da 1.0.38, pedido do dono) nas ilhas 1 a 4; velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
+**Vida e força (versão 1.0.42):** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** (dobrada na 1.0.39 e de novo na 1.0.42, pedidos do dono) nas ilhas 1 a 4; velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
 
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
@@ -88,8 +88,8 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 8 brasas (11 na fase 2; 5 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
-Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **90** numa barra só (40 + 36 + 14), em 3 partes. Entre elas ele fica invencível, com a bolha dourada.
-1. **Tentáculos** (4, com 10 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca** com um yoink.
+Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **180** numa barra só (80 + 72 + 28), em 3 partes. Entre elas ele fica invencível, com a bolha dourada.
+1. **Tentáculos** (4, com 20 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca** com um yoink.
 2. **Cabeça:** sobe do mar ao norte do navio. Cospe **polvinhos**, que o jogador captura e joga nela. Um bicho jogado cancela o ataque.
 3. **Fúria:** quebra o convés em 3 pedaços, um por vez (os lados e depois o fundo). Depois ataca e **abre a boca por 5 s**: um bicho jogado lá dentro é o golpe final. De boca fechada nada o machuca, e o bicho continua na mão.
 

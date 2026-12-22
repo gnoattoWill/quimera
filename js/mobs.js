@@ -41,6 +41,7 @@ import { criarEstrelinhas, levarUmGolpe, GOLPES_PARA_DERROTAR_MOB } from './estr
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { tocarEstrelaAparecendo, tocarChoque } from './sons.js';
 import { montarComMaisLados } from './geometriaFacetada.js';
+import { VOLTAS_DE_TINTA_POR_GIRO } from './tirosDosMobs.js';
 
 // Versão 0.20.20 (decisão do dono): todo dano de mob valia 40% do que está nas regras.
 // Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%.
@@ -1048,6 +1049,7 @@ function estadoSaltando(mob, contexto, segundos) {
     mudarDeEstado(mob, estadoAvisandoOSalto);
     return;
   }
+  contexto.soltarProjeteisDoMob?.(mob, 0); // só no último pouso (tirosDosMobs.js)
   mob.saltosFeitos = 0;
   mob.recargaDoExtra = regras.recargaDoAtaque;
   mudarDeEstado(mob, estadoRecuperando);
@@ -1079,7 +1081,10 @@ function estadoEnrolando(mob, contexto, segundos) {
 function estadoRolando(mob, contexto, segundos) {
   const regras = mob.regras;
   const jogador = contexto.posicaoDoJogador;
-  if (rolarABola(mob, contexto, regras.velocidadeRolando * segundos, jogador.x, jogador.z, regras.mirarNoJogadorNoRicochete)) mob.jaBicou = false;
+  if (rolarABola(mob, contexto, regras.velocidadeRolando * segundos, jogador.x, jogador.z, regras.mirarNoJogadorNoRicochete)) {
+    mob.jaBicou = false;
+    contexto.soltarProjeteisDoMob?.(mob, mob.ricochetes); // tirosDosMobs.js
+  }
   if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDaBola) {
     mob.jaBicou = true;
     contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
@@ -1176,6 +1181,7 @@ function estadoPincando(mob, contexto, segundos) {
   // Cada beliscão fecha a pinça no meio da sua parte do tempo
   const fechadas = Math.min(pincadas, Math.floor(proporcao * pincadas + 0.5));
   while (mob.pincadasFeitas < fechadas) {
+    contexto.soltarProjeteisDoMob?.(mob, mob.pincadasFeitas); // tirosDosMobs.js
     mob.pincadasFeitas += 1;
     if (estaNaFrenteDoMob(mob, contexto, regras.alcanceDaPinca)) {
       contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.08, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
@@ -1192,8 +1198,10 @@ function estadoChicoteando(mob, contexto, segundos) {
   mob.aviso = Math.max(0, mob.aviso - segundos * 6);
   mob.chicote = Math.min(1, mob.chicote + segundos * 10);
   mob.giroDosTentaculos += segundos * (regras.voltasDoChicote * Math.PI * 2) / regras.tempoDoChicote;
-  // O giro espirra tinta para todos os lados (versão 1.0.36; a tela diz em que ilhas, projeteis.js)
-  if (proporcao >= 1) contexto.soltarProjeteisDoMob?.('tinta', mob);
+  // A tinta sai aos poucos, em espiral (versão 1.0.42, tirosDosMobs.js)
+  const tintasAntes = Math.floor((Math.max(0, mob.tempoNoEstado - segundos) / regras.tempoDoChicote) * VOLTAS_DE_TINTA_POR_GIRO);
+  const tintasAgora = Math.floor(proporcao * VOLTAS_DE_TINTA_POR_GIRO);
+  for (let i = tintasAntes; i < tintasAgora; i++) contexto.soltarProjeteisDoMob?.(mob, i);
   if (!mob.jaBicou && proporcao > 0.1 && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDoChicote + DISTANCIA_MINIMA_DO_JOGADOR) {
     mob.jaBicou = true;
     contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
@@ -1210,7 +1218,7 @@ function estadoDandoChoque(mob, contexto, segundos) {
   const regras = mob.regras;
   if (mob.tempoNoEstado <= segundos) {
     tocarChoque();
-    contexto.soltarProjeteisDoMob?.('faisca', mob); // versão 1.0.36
+    contexto.soltarProjeteisDoMob?.(mob, mob.ataquesFeitos); // versão 1.0.36
   }
   mob.aviso = Math.max(0, mob.aviso - segundos * 6);
   mob.choque = 1;
@@ -1232,6 +1240,7 @@ function estadoFerroando(mob, contexto, segundos) {
   if (proporcao < 0.5) moverMob(mob, Math.sin(mob.angulo), Math.cos(mob.angulo), (regras.avancoDoFerrao / (regras.tempoDoFerrao * 0.5)) * segundos, contexto);
   if (!mob.jaBicou && proporcao >= 0.5) {
     mob.jaBicou = true;
+    contexto.soltarProjeteisDoMob?.(mob, mob.ataquesFeitos); // tirosDosMobs.js
     if (estaNaFrenteDoMob(mob, contexto, regras.alcanceDoFerrao)) {
       contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
     }
@@ -1255,6 +1264,7 @@ function estadoSoprandoBolhas(mob, contexto, segundos) {
     const frenteZ = Math.cos(mob.angulo);
     const distanciaDoFocinho = regras.raio + 0.15;
     contexto.soprarBolha?.(mob.x + frenteX * distanciaDoFocinho, mob.z + frenteZ * distanciaDoFocinho, frenteX, frenteZ);
+    contexto.soltarProjeteisDoMob?.(mob, mob.ataquesFeitos); // tirosDosMobs.js
   }
   andar(mob, 0, 0, 0, segundos, contexto);
   posar(mob, segundos, 0);
@@ -1371,6 +1381,7 @@ function estadoBicando(mob, contexto, segundos) {
   const passadasPeloMeio = proporcao >= 0.75 ? 2 : proporcao >= 0.25 ? 1 : 0;
   while (mob.passadasQueAcertaram < passadasPeloMeio) {
     mob.passadasQueAcertaram += 1;
+    if (mob.passadasQueAcertaram === 1) contexto.soltarProjeteisDoMob?.(mob, mob.ataquesFeitos); // tirosDosMobs.js
     const distanciaX = contexto.posicaoDoJogador.x - mob.x;
     const distanciaZ = contexto.posicaoDoJogador.z - mob.z;
     const distancia = Math.hypot(distanciaX, distanciaZ);

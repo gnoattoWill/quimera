@@ -124,6 +124,65 @@ TIPOS.faisca = {
   ]),
 };
 
+// ---------- Tiros dos bichos (versão 1.0.42, tirosDosMobs.js) ----------
+const estrelaDeCincoPontas = (raio) => Array.from({ length: 10 }, (_, i) => {
+  const tamanho = i % 2 ? raio * 0.5 : raio;
+  return [Math.sin((i / 10) * Math.PI * 2) * tamanho, Math.cos((i / 10) * Math.PI * 2) * tamanho];
+});
+// Peixe-espada: corte de água, uma lâmina larga e chata
+TIPOS.corte = {
+  ehDeMob: true, cor: 0x1a5cff, brilho: 0x06207a, corDaMancha: 0x0a2a80,
+  criar: () => criarDeitada([
+    { y: -0.12, pontos: anelRedondo(6, 0.4, 0.04), luz: 0.8 },
+    { y: 0.06, pontos: anelRedondo(6, 0.28, 0.08), luz: 1.1 },
+    { y: 0.26, pontos: anelRedondo(6, 0.05, 0.03), luz: 1.5 },
+  ]),
+};
+// Sapo: bolota de lodo
+TIPOS.lodo = {
+  ehDeMob: true, cor: 0x0d8a6a, brilho: 0x04382c, corDaMancha: 0x083a2e, pulsa: true, altura: 0.45,
+  criar: () => criarBolota(0.27),
+};
+// Caranguejo: conchinha de duas metades
+TIPOS.concha = {
+  ehDeMob: true, cor: 0xff4632, brilho: 0x6a1208, corDaMancha: 0x7a1c10, gira: 6,
+  criar: () => criarPecaPorAneis([
+    { y: -0.18, pontos: anelRedondo(7, 0.07, 0.07), luz: 0.8 },
+    { y: -0.02, pontos: anelRedondo(7, 0.29, 0.21), luz: 0.95 },
+    { y: 0.05, pontos: anelRedondo(7, 0.29, 0.21), luz: 1.25 },
+    { y: 0.2, pontos: anelRedondo(7, 0.08, 0.08), luz: 1.4 },
+  ]),
+};
+// Estrela-do-mar: estrelinha
+TIPOS.estrela = {
+  ehDeMob: true, cor: 0xff5fb0, brilho: 0x7a1048, corDaMancha: 0x7a1c50, gira: 5,
+  criar: () => criarPecaPorAneis([
+    { y: -0.09, pontos: estrelaDeCincoPontas(0.3), luz: 0.85 },
+    { y: 0.05, pontos: estrelaDeCincoPontas(0.32), luz: 1.05 },
+    { y: 0.17, pontos: estrelaDeCincoPontas(0.12), luz: 1.35 },
+  ]),
+};
+// Arraia: ferrão comprido
+TIPOS.ferrao = {
+  ehDeMob: true, cor: 0xc8184e, brilho: 0x5a0420, corDaMancha: 0x5a0a28,
+  criar: () => criarDeitada([
+    { y: -0.36, pontos: anelRedondo(4, 0.05, 0.05), luz: 0.75 },
+    { y: -0.2, pontos: anelRedondo(4, 0.17, 0.08), luz: 0.95 },
+    { y: 0, pontos: anelRedondo(4, 0.09, 0.08), luz: 1.1 },
+    { y: 0.5, pontos: [[0, 0]], luz: 1.6 },
+  ]),
+};
+// Cavalo-marinho: gota laranja
+TIPOS.gota = {
+  ehDeMob: true, cor: 0xff9420, brilho: 0x803400, corDaMancha: 0x8a4408,
+  criar: () => criarDeitada([
+    { y: -0.34, pontos: [[0, 0]], luz: 0.8 },
+    { y: -0.04, pontos: anelRedondo(6, 0.17, 0.17), luz: 1 },
+    { y: 0.12, pontos: anelRedondo(6, 0.19, 0.19), luz: 1.2 },
+    { y: 0.26, pontos: anelRedondo(6, 0.07, 0.07), luz: 1.4 },
+  ]),
+};
+
 // Reaproveitados a cada quadro
 const matriz = new THREE.Matrix4();
 const posicaoDoTiro = new THREE.Vector3();

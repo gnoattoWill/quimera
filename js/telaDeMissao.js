@@ -91,6 +91,7 @@ import { FICHA_DO_PEIXE_LEAO } from './peixeLeao.js';
 import { FICHA_DA_FOCA_LEOPARDO } from './focaLeopardo.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
+import { soltarTirosDoMob } from './tirosDosMobs.js';
 import { criarFrutas, aplicarFruta, zerarFrutasDaPartida, FRUTAS } from './frutas.js';
 import {
   criarRegistroDeTempo, zerarRegistro, comecarTrecho, pararRegistro, contarTempoDoTrecho, mostrarRegistro,
@@ -178,9 +179,6 @@ const GOLPES_DO_CHAO_QUENTE = 1;
 // Projéteis (versão 1.0.36, projeteis.js): tiram pouco, porque são muitos
 const GOLPES_DO_PROJETIL = 1;
 const PULINHO_DO_PROJETIL = 0.12;
-const ILHA_EM_QUE_OS_MOBS_ATIRAM = 2; // na ilha 1 eles só fazem o ataque de sempre
-const PROJETEIS_DE_CADA_MOB = 6;
-const VELOCIDADE_DOS_PROJETEIS_DOS_MOBS = 2.8; // m/s
 const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega (versão 1.0.37)
 // Corais do recife (versão 1.0.36): às vezes escondem um bicho
 const CHANCE_DE_BICHO_NO_CORAL = 0.35;
@@ -401,11 +399,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     soprarBolha(x, z, direcaoX, direcaoZ) {
       if (mapa.bolhas?.soprar(x, z, direcaoX, direcaoZ, false)) tocarBolhaSoprada();
     },
-    // Tinta do polvo e faíscas da água-viva (versão 1.0.36): uma roda de tiros em volta do mob
-    soltarProjeteisDoMob(tipo, mob) {
-      if (numeroDaIlha < ILHA_EM_QUE_OS_MOBS_ATIRAM || tempoDesmaiado >= 0) return;
-      mapa.projeteis?.soltarRoda(tipo, mob.x, mob.z, PROJETEIS_DE_CADA_MOB, VELOCIDADE_DOS_PROJETEIS_DOS_MOBS, Math.random() * Math.PI, 0.3);
-      tocarProjeteis();
+    // Tiros do bicho junto do ataque dele (versão 1.0.42, tirosDosMobs.js); vez: qual golpe da sequência
+    soltarProjeteisDoMob(mob, vez) {
+      if (tempoDesmaiado >= 0 || !mapa.projeteis) return;
+      if (soltarTirosDoMob(mapa.projeteis, mob, vez, numeroDaIlha, contextoDosInimigos.chefeEstaLutando)) tocarProjeteis();
     },
     // Um mob saiu do mar pulando (versão 1.0.11): espirro d'água onde ele saiu
     espirrarAgua(x, z) {
@@ -992,6 +989,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Onda vencida (versão 1.0.28, etapa R1): logo depois o chefe pula do mar
     indiceDaOnda = ONDAS_POR_ILHA;
     etapaDaIlha = 'chefe';
+    mapa.projeteis?.limpar(true); // os tiros que sobraram estouram (versão 1.0.42)
     tempoParaOChefe = ESPERA_PARA_O_CHEFE;
     comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Chefe');
     mostrarAvisoGrande('ONDA VENCIDA!');

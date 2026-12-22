@@ -542,6 +542,24 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.41 Vida dos chefes dobrada de novo e tiros em todos os bichos (versão 1.0.42, pedidos do dono)
+- **Vida dos chefes:** 104, 116, 128 e 140 nas ilhas 1 a 4; Kraken 180 (4 tentáculos de 20, cabeça 72, fúria 28).
+- **Tiros dos bichos:** os 8 atiram, já na ilha 1, junto do ataque de sempre e com o mesmo aviso. Cada tiro tira 1 e não derruba o bicho da mão. A quantidade cresce até a ilha 4.
+
+| Bicho | Quando | Desenho |
+|---|---|---|
+| Peixe-espada | cada varrida | leque de cortes de água (azul) |
+| Sapo | o último dos 3 pousos | roda grande de lodo (verde-escuro) |
+| Caranguejo | cada beliscão | pares de conchas que vão abrindo (vermelho) |
+| Polvo | enquanto gira | espiral de tinta de 2 braços (roxo-azulado) |
+| Estrela-do-mar | cada quique | roda de estrelinhas (rosa) |
+| Água-viva | cada choque | rodas de faíscas, uma no vão da outra (amarelo) |
+| Arraia | cada ferroada | leque de ferrões, os mais rápidos (vinho) |
+| Cavalo-marinho | cada sopro | gotas em curva dos lados da bolha (laranja) |
+
+- **Limites:** com 48 tiros na tela (contando os do chefe) o bicho só faz o ataque de sempre. Na luta do chefe eles soltam menos. Vencida a onda, os tiros que sobraram estouram.
+- Código: `js/tirosDosMobs.js` (desenhos e números) e `js/projeteis.js` (formas).
+
 ### 9.0.40 Prisioneiros e moradores do hub (versão 1.0.41, etapa R8; decisões do dono)
 - **Quem prendeu quem:** Tamarutaca → Pelicano; Peixe-leão → Caranguejo-eremita; Foca-leopardo → Lontra; Kraken → Papagaio pirata. A Moreia não prende ninguém. A Tartaruga mora em casa desde o começo.
 - **Gaiola:** na primeira vitória contra o chefe, depois da ostra, ela cai do céu na frente do macaquinho. **3 toques** quebram; o prisioneiro comemora e vai para casa. A partida (banana, próxima ilha) espera. Tocar nela com um bicho na mão não gasta o bicho.
