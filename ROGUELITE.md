@@ -77,6 +77,8 @@ Luta no convés de um navio quebrado, em 3 partes:
 - **Crocodilo-marinho:** some na água e embosca.
 
 ## 5. Habilidades da partida: frutas mágicas
+> **Decisão do dono (versão 1.0.32):** por enquanto, no lugar das 3 frutas aparece **só uma banana que enche a vida** (GDD 9.0.30). As frutas abaixo ficam guardadas para depois.
+
 - Depois de cada chefe aparecem **3 frutas diferentes; o jogador escolhe 1**. Duram até o fim da partida.
 
 | Fruta | Efeito [PROPOSTA] |

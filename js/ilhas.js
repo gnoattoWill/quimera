@@ -40,6 +40,7 @@ const ALTURA_DO_COQUEIRO = 4.4;
 const CURVA_DO_COQUEIRO = 0.35; // quanto o topo do tronco sai para o lado
 const RAIO_DO_TRONCO = 0.24;
 const RAIO_DO_COQUEIRO_PARA_ESCALAR = 0.3; // o tronco, para quem anda e escala (terreno.js)
+const RAIO_DA_COPA_PARA_FICAR_EM_PE = 0.9; // metros: em cima da copa dá para ficar em pé (versão 1.0.32)
 const QUANTIDADE_DE_FOLHAS = 7;
 // Ilha vulcânica (versão 1.0.21)
 const QUANTIDADE_DE_RACHADURAS = 9;
@@ -337,7 +338,7 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, ehVulcanic
     coqueiro.rotation.y = giro;
     grupo.add(coqueiro);
     malhasQueEscondem.push(coqueiro.children[0]);
-    solidosLocais.push({ x, z, raio: RAIO_DO_COQUEIRO_PARA_ESCALAR, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, ehCoqueiro: true, modelo: coqueiro });
+    solidosLocais.push({ x, z, raio: RAIO_DO_COQUEIRO_PARA_ESCALAR, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, raioDaCopa: RAIO_DA_COPA_PARA_FICAR_EM_PE, ehCoqueiro: true, modelo: coqueiro });
   }
   return { grupo, solidosLocais, malhasQueEscondem };
 }

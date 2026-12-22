@@ -541,6 +541,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.30 Banana no lugar das frutas, chefe sem tontura, tapa 3 e pulo da parede (versão 1.0.32, pedido do dono)
+- **Abertura mais rápida:** 7,6 s → 5,1 s (1,8 s perto da macaquinha, 3,3 s de voo até o hub).
+- **Chefe sem atordoado:** a Tamarutaca não abre mais a guarda depois dos ataques (nada de estrelinhas nem dano em dobro). A luva presa no chão dura 0,7 s (era 2 s), e ao bater numa pedra ou coqueiro na investida ela só freia (não fica 2,5 s tonta). As estrelinhas só aparecem quando ela é derrotada.
+- **Tapa = 3 de dano** (era 1): um tapa nocauteia um mob (3 de vida) e tira 3 do chefe. O número na tela mostra "30".
+- **Banana no lugar das 3 frutas:** depois do chefe aparece **uma banana** grande ("PEGUE A BANANA!"); encostar nela **enche toda a vida** ("VIDA CHEIA!"). Coco, Pimenta e Maracujá saíram (o código fica guardado em `js/frutas.js`). Na ilha 4 continua sem nada. *(Muda o ROGUELITE.md seção 5, por decisão do dono.)*
+- **Sem ilhota:** a ilhota de bananeiras não sobe mais com a próxima ilha (`TEM_ILHOTA` em `js/mapaDaArena.js`).
+- **Hub sem pontuação e sem barra de vida:** na ilha de casa (e na tela inicial) as duas ficam escondidas.
+- **Em cima do coqueiro:** subindo até o alto, o macaquinho passa para **cima da copa** e fica em pé lá (como no topo da pedra; a copa vira chão num raio de 0,9 m). As bananeiras continuam como antes (come uma banana no alto).
+- **Pulo da parede:** agarrado numa pedra ou coqueiro, **soltar o dedo** faz ele pular para longe, de costas para a parede (5,5 m/s para cima e uns 2 m para trás). Antes ele só se soltava e caía.
+
 ### 9.0.29 Peito de gorila (versão 1.0.31, pedido do dono)
 - **Tocar sem ninguém para acertar** (nenhum bicho ou chefe até 4,5 m, nem pedra ou coqueiro na frente): no lugar do tapa, o macaquinho **bate no peito como um gorila**: 4 batidas em 0,9 s, as mãos alternando (direita, esquerda...), com o peito estufado. Cada batida toca um **tambor** (tom alto e baixo alternando; a última mais forte; `tocarTamborDoPeito` em `js/sons.js`). Não toca a nota da escadinha dos golpes e não conta como golpe.
 - Tocar de novo no meio continua as batidas (não recomeça). Se um inimigo chegar perto, o próximo toque corta o peito e dá o tapa. Dá para andar batendo no peito.

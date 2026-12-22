@@ -1316,3 +1316,6 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
 .numeroDeDano.jogador { font-size: 24px; color: #ff5a4a; }
 /* Nomes das frutas embaixo delas (versão 1.0.29): mais estreitos, para não encostarem */
 .nomeDaFruta { max-width: 104px; padding: 3px 6px; }
+/* No hub não aparecem a pontuação nem a barra de vida (versão 1.0.32) */
+body.noHub #pontuacao,
+body.noHub #barraDeVida { display: none; }

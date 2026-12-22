@@ -133,6 +133,7 @@
   - [x] **Versão 1.0.29:** abertura mais rápida; o bicho da mão é jogado **deslizando para baixo** e voa até o inimigo (chefe 4 golpes, mob 3); números do dano na tela; apresentação de cada mob uma vez só (a do chefe, sempre); nomes das frutas embaixo delas (pedido do dono; GDD 9.0.27).
   - [x] **Versão 1.0.30:** sem yoink (o golpe final joga o chefe no mar); nomes das frutas somem ao pegar uma; sem frutas na ilha 4; mobs (2 atacando de cada vez) e Tamarutaca mais ativos; acertos tiram 2 (mob) e 3 (chefe); números do dano x10 (pedido do dono; GDD 9.0.28).
   - [x] **Versão 1.0.31:** tocar sem inimigo perto faz o macaquinho bater no peito como um gorila, com som de tambor (pedido do dono; GDD 9.0.29).
+  - [x] **Versão 1.0.32:** abertura mais rápida, chefe sem tontura, tapa 3, banana no lugar das frutas, sem ilhota, hub sem HUD, em cima do coqueiro e pulo da parede ao soltar o dedo (pedido do dono; GDD 9.0.30).
 - [ ] R2. Todas as frutas, conchas e loja da partida.
 - [ ] R3. Vulcânica com a Moreia.
 - [ ] R4. Recife de coral com o Peixe-leão.

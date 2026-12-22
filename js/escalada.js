@@ -5,7 +5,10 @@
 // - Agarrado: empurrar para o sólido sobe; para o lado, dá a volta nele; parado, fica pendurado;
 //   puxar para longe solta (e ele cai, terreno.js).
 // - Pedra: chegando no topo, ele sobe e fica EM PÉ em cima (o topo vira chão, terreno.js).
-// - Coqueiro: sobe até a copa e fica lá até soltar.
+// - Coqueiro: sobe até a copa e, desde a versão 1.0.32 (pedido do dono: "conseguir subir no
+//   coqueiro"), sobe EM CIMA dela e fica em pé lá (a copa vira chão, como o topo da pedra).
+// - Versão 1.0.32 (pedido do dono): agarrado, SOLTAR O DEDO faz ele pular para longe da parede
+//   (pularDaParede; a tela empurra o corpo para trás no ar).
 // - Levar um golpe (empurrão) ou ficar atordoado solta na hora.
 // Quem chama é a tela de missão (telaDeMissao.js), no lugar de moverJogador enquanto escala.
 // Os sólidos vêm de terreno.js (obterSolidos), com x, z, raio, altura, raioDoTopo e ehCoqueiro.
@@ -22,10 +25,13 @@ const ALTURA_MINIMA_PARA_AGARRAR = 0.35; // abaixo do topo disso já está "em c
 const VELOCIDADE_AO_SOLTAR = 2; // metros por segundo para cima (um pulinho para trás)
 const AFASTAMENTO_AO_SOLTAR = 0.25; // metros
 const RITMO_DOS_BRACOS = 7; // ciclos da pose por metro subido (aprox.)
+const VELOCIDADE_DO_PULO_DA_PAREDE = 5.5; // metros por segundo para cima ao soltar o dedo (versão 1.0.32)
+const AFASTAMENTO_NO_PULO_DA_PAREDE = 0.3; // metros
 // ========================================
 
 export function criarEstadoDaEscalada() {
-  return { solido: null, anguloEmVolta: 0, tempoDaPose: 0, estaSubindo: false };
+  // dedoEstavaNaTela: o joystick estava ativo agarrado (soltar o dedo depois disso pula da parede)
+  return { solido: null, anguloEmVolta: 0, tempoDaPose: 0, estaSubindo: false, dedoEstavaNaTela: false };
 }
 
 export const estaEscalando = (escalada) => escalada.solido !== null;
@@ -55,6 +61,7 @@ export function tentarComecarEscalada(escalada, jogador, controle) {
     escalada.solido = solido;
     escalada.anguloEmVolta = Math.atan2(-paraOSolidoX, -paraOSolidoZ); // de onde ele está, visto do sólido
     escalada.tempoDaPose = 0;
+    escalada.dedoEstavaNaTela = true;
     esquecerQueda(posicao);
     return true;
   }
@@ -72,11 +79,30 @@ export function soltarEscalada(escalada, jogador) {
   lancarNoAr(posicao, VELOCIDADE_AO_SOLTAR);
 }
 
+// Soltou o dedo agarrado (versão 1.0.32): pula para longe da parede, de costas para ela.
+// Escreve em "direcao" para onde (x, z); a tela empurra o corpo nessa direção.
+export function pularDaParede(escalada, jogador, direcao) {
+  if (!escalada.solido) return false;
+  const posicao = jogador.modelo.position;
+  direcao.x = Math.sin(escalada.anguloEmVolta);
+  direcao.z = Math.cos(escalada.anguloEmVolta);
+  posicao.x += direcao.x * AFASTAMENTO_NO_PULO_DA_PAREDE;
+  posicao.z += direcao.z * AFASTAMENTO_NO_PULO_DA_PAREDE;
+  escalada.solido = null;
+  escalada.estaSubindo = false;
+  escalada.dedoEstavaNaTela = false;
+  jogador.anguloDoCorpo = escalada.anguloEmVolta; // virado para onde pula
+  jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+  lancarNoAr(posicao, VELOCIDADE_DO_PULO_DA_PAREDE);
+  return true;
+}
+
 // A cada quadro, agarrado: sobe, dá a volta ou solta, conforme o joystick. Põe o corpo grudado
 // na superfície, virado para ela, e anima parado (a pose de escalar vem depois, posarEscalando).
 export function atualizarEscalada(escalada, jogador, controle, segundos) {
   const solido = escalada.solido;
   if (!solido) return;
+  if (controle.estaAtivo) escalada.dedoEstavaNaTela = true;
   const posicao = jogador.modelo.position;
   // Para onde o sólido fica, visto do jogador (o contrário do ângulo em volta)
   const paraOSolidoX = -Math.sin(escalada.anguloEmVolta);
@@ -101,9 +127,11 @@ export function atualizarEscalada(escalada, jogador, controle, segundos) {
   escalada.tempoDaPose += (subida + Math.abs(deLado) * VELOCIDADE_EM_VOLTA * segundos) * RITMO_DOS_BRACOS;
   posicao.y += subida;
 
-  if (solido.raioDoTopo && posicao.y >= solido.altura) {
-    // Topo da pedra: sobe e fica em pé em cima (o topo vira chão em terreno.js)
-    const paraDentro = solido.raioDoTopo * 0.5;
+  const raioDeCima = solido.raioDoTopo || solido.raioDaCopa;
+  if (raioDeCima && posicao.y >= solido.altura) {
+    // Topo da pedra (ou a copa do coqueiro): sobe e fica em pé em cima (vira chão em terreno.js).
+    // Na copa ele fica no meio, em cima do tronco
+    const paraDentro = solido.raioDoTopo ? solido.raioDoTopo * 0.5 : 0;
     posicao.set(solido.x + Math.sin(escalada.anguloEmVolta) * paraDentro, solido.altura, solido.z + Math.cos(escalada.anguloEmVolta) * paraDentro);
     escalada.solido = null;
     escalada.estaSubindo = false;

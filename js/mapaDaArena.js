@@ -48,7 +48,8 @@ const ENTROU_NA_ILHA_NOVA = RAIO_DA_ILHA - 3; // metros do meio: o jogador chego
 const RAIO_DO_RASO = RAIO_DA_ILHA + 3.5; // a água clareia em cima de uma ilha que está quase saindo do mar
 const LARGURA_DO_RASO_DA_PASSAGEM = 4.2;
 const ALTURA_EM_QUE_O_RASO_APARECE = -6;
-// Ilhota de bananeiras (versão 1.0.25)
+// Ilhota de bananeiras (versão 1.0.25). Desligada na versão 1.0.32 (pedido do dono)
+const TEM_ILHOTA = false;
 const DISTANCIA_ATE_A_ILHOTA = RAIO_DA_ILHA + 5 + RAIO_DA_ILHOTA; // metros, de meio a meio
 const ANGULO_DA_ILHOTA = 1.25; // radianos para o lado do caminho da próxima ilha
 const RAIO_DO_RASO_DA_ILHOTA = RAIO_DA_ILHOTA + 3;
@@ -465,7 +466,9 @@ export function criarArena() {
       if (fase !== 'parada') return;
       const desvio = (Math.random() * 2 - 1) * DESVIO_MAXIMO_DO_NORTE;
       prepararProximaIlha(desvio);
-      temIlhota = !ilhaOutra().ehFinal; // a final vem sozinha (versão 1.0.26)
+      // Versão 1.0.32 (pedido do dono: "remova ilhota"): a ilhota não sobe mais; a banana depois
+      // do chefe é que cura. TEM_ILHOTA liga de volta
+      temIlhota = TEM_ILHOTA && !ilhaOutra().ehFinal; // a final vem sozinha (versão 1.0.26)
       if (temIlhota) prepararIlhota(desvio);
       fase = 'subindo';
       tempoDaFase = 0;

@@ -30,7 +30,7 @@ const ESTICADA_SEM_ALVO = 1.6; // sem bicho na frente: o braço estica 2,6 vezes
 const ESTICADA_MAXIMA = 7;
 const TAMANHO_MAXIMO_DA_MAO = 1.9; // vezes o tamanho normal no golpe
 const TREMOR_DO_TAPA = 0.12;
-const DANO_DO_TAPA = 1; // uma estrela (o 3º tapa nocauteia)
+const DANO_DO_TAPA = 3; // versão 1.0.32 (pedido do dono): um tapa tira as 3 estrelas e nocauteia (era 1)
 // Peito de gorila (versão 1.0.31)
 const DURACAO_DO_PEITO = 0.9; // segundos
 const BATIDAS_NO_PEITO = 4; // direita, esquerda, direita, esquerda
@@ -132,7 +132,7 @@ function golpearComTapa(combate, jogador, mobs, tapa) {
   } else if (alvo) {
     // Tapa de dano (o estalo, o sangue e o acerto vêm do aoLevarGolpe do mob)
     const distancia = Math.hypot(alvo.x - jogador.modelo.position.x, alvo.z - jogador.modelo.position.z) || 1;
-    alvo.receberGolpe(DANO_DO_TAPA, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia, 0, forcaDoTapa);
+    alvo.receberGolpe(DANO_DO_TAPA, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia, 0, DANO_DO_TAPA * forcaDoTapa);
   }
 }
 
