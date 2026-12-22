@@ -13,8 +13,8 @@
 // - RODA DE LUZES: bolinhas brilhantes para todos os lados.
 // - APAGÃO (fase 2): a luz do macaquinho encolhe e aparecem 5 luzes em volta. Só uma tem olhos e
 //   dentes atrás: é de lá que vem o bote; as falsas estouram em bolinhas.
-// - HORA DE BATER: um bicho jogado nele apaga a luz e a deixa tonto (dano em dobro). Depois ele
-//   passa um tempo sem poder ficar tonto de novo.
+// - CARROSSEL DE LUZES (fase 3): rodas que giram para um lado e para o outro (golpesDaFaseFinal.js).
+// - HORA DE BATER: só quando ele cansa (chefes.js); a luz da testa apaga.
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
@@ -28,6 +28,7 @@ import {
 import { pedirLuz, pedirApagao } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
+import { ehHoraDoGolpeFinal, criarCarrosselDeLuzes } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -82,8 +83,6 @@ const FORCA_DO_APAGAO = 0.58; // quanto a luz do jogador encolhe
 const TIROS_DE_CADA_LUZ_FALSA = 5;
 const VELOCIDADE_DAS_LUZES_FALSAS = 2.6;
 // Levou um bicho
-const TEMPO_SEM_FICAR_TONTO = 11; // segundos entre uma tontura de bicho jogado e a outra
-const TEMPO_ATINGIDO = 0.5; // o ataque é cancelado, mas ele não fica tonto
 // ========================================
 
 const COR_DO_CORPO = 0x4a4468;
@@ -387,7 +386,7 @@ function criarExtrasDoTamboril(cena, opcoes) {
     cena.add(lampada);
     falsas.push({ lampada, acesa, apagada, x: 0, z: 0 });
   }
-  return { falsas, estaoAcesas: false, estaoPiscando: false, tempoSemFicarTonto: 0, lugarDaLuz: new THREE.Vector3() };
+  return { falsas, estaoAcesas: false, estaoPiscando: false, lugarDaLuz: new THREE.Vector3() };
 }
 function apagarFalsas(chefe) {
   chefe.extras.estaoAcesas = false;
@@ -395,20 +394,18 @@ function apagarFalsas(chefe) {
 }
 function esconderExtrasDoTamboril(chefe) {
   apagarFalsas(chefe);
-  chefe.extras.tempoSemFicarTonto = 0;
 }
 
 // A cada quadro: a luz da testa ilumina o chão, e as falsas flutuam como se houvesse alguém embaixo
 function atualizarExtrasDoTamboril(chefe, segundos) {
   const { extras, partes } = chefe;
-  extras.tempoSemFicarTonto = Math.max(0, extras.tempoSemFicarTonto - segundos);
   if (!chefe.modelo.visible) return;
   if (partes.acesa.visible) {
     partes.lampada.getWorldPosition(extras.lugarDaLuz);
     // Na isca o círculo é pequeno, como o de um cogumelo
     pedirLuz(extras.lugarDaLuz.x, extras.lugarDaLuz.z, extras.estaoAcesas ? RAIO_DA_LUZ_FALSA : RAIO_DA_LUZ_DELE * (1 - 0.45 * chefe.pose.isca), 1 - 0.3 * chefe.pose.isca);
   }
-  if (chefe.tempoDeAbertura > 0 || chefe.estaInvencivel) pedirLuz(chefe.x, chefe.z, 3); // tonto ou furioso: ele aparece
+  if (chefe.tempoDeAbertura > 0 || chefe.estado.nome === 'furia') pedirLuz(chefe.x, chefe.z, 3); // tonto ou furioso: ele aparece
   if (!extras.estaoAcesas) return;
   const estaoAcesas = !extras.estaoPiscando || Math.sin(chefe.tempoVivo * PISCADAS_POR_SEGUNDO * Math.PI * 2) >= 0;
   extras.falsas.forEach((falsa, i) => {
@@ -471,6 +468,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe) {
+  if (ehHoraDoGolpeFinal(chefe)) {
+    chefe.ultimoAtaque = ESTADO_CARROSSEL;
+    return ESTADO_CARROSSEL;
+  }
   if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
     chefe.ultimoAtaque = ESTADO_ESPIRAIS;
     return ESTADO_ESPIRAIS;
@@ -714,29 +715,19 @@ const ESTADO_APAGAO = {
   },
 };
 
-// ----- Levou um bicho -----
-const ESTADO_ATINGIDO = {
-  nome: 'atingido',
-  tempoReal: true,
-  atualizar(chefe) {
-    Object.assign(chefe.poseAlvo, { recuo: 1, boca: 1, tremor: 1 });
-    if (chefe.tempoNoEstado >= TEMPO_ATINGIDO) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-};
 // A luz apagou: tonto. Também depois do bote (na fase 2, do segundo), da mordida e das espirais (versão 1.0.55)
 const criarLuzApagada = (duracao) => criarEstadoTonto({ duracao, posar: { tonta: 1, apagada: 1 }, lerProximo: () => ESTADO_RONDANDO });
 const ESTADO_TONTO = criarLuzApagada();
 const ESTADO_TONTO_DA_BATIDA = criarLuzApagada(TEMPO_TONTO_DA_BATIDA);
-function levarBicho(chefe) {
-  apagarFalsas(chefe);
-  const podeFicarTonto = chefe.extras.tempoSemFicarTonto <= 0;
-  if (podeFicarTonto) chefe.extras.tempoSemFicarTonto = TEMPO_SEM_FICAR_TONTO;
-  mudarDeEstadoDoChefe(chefe, podeFicarTonto ? ESTADO_TONTO : ESTADO_ATINGIDO);
-}
 
 // Espirais cruzadas (fase 2, versão 1.0.50)
 const ESTADO_ESPIRAIS = criarEspiraisCruzadas({
   posarAviso: { empinado: 1, pisca: 1 }, posar: { achatado: 0.5, boca: 0.9 }, lerProximo: () => ESTADO_TONTO,
+});
+
+// Carrossel de luzes (fase 3, versão 1.0.57): rodas que giram para um lado e para o outro
+const ESTADO_CARROSSEL = criarCarrosselDeLuzes({
+  posarAviso: { empinado: 1, pisca: 1 }, posar: { empinado: 0.6, boca: 1 }, lerProximo: () => ESTADO_TONTO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------
@@ -754,7 +745,13 @@ export const FICHA_DO_TAMBORIL = {
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoDaApresentacao: ESTADO_APRESENTANDO_TAMBORIL,
   estadoInicialDaLuta: ESTADO_RONDANDO,
-  aoLevarBicho: levarBicho,
+  estadoTonto: ESTADO_TONTO,
+  // Escondido no escuro (isca e apagão) o brilho o entregaria
+  medirBrilho: ({ pose, estado }) => (estado.nome === 'apagao' ? 0 : 1 - Math.max(pose.apagada, pose.isca, pose.olhosFechados)),
+  cara: {
+    junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 0.7, 1.35], galo: { lugar: [0.2, 1.62, 0.62], raio: 0.17 },
+    olhos: [{ lugar: [-0.46, 1.26, 0.92], raio: 0.2 }, { lugar: [0.46, 1.26, 0.92], raio: 0.15 }],
+  },
   poseZerada: POSE_ZERADA_DO_TAMBORIL,
 };
 

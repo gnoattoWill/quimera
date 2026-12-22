@@ -59,7 +59,7 @@ export const TUTORIAIS = [
       'De mãos vazias, toque na tela para dar um tapa no bicho mais perto.',
       'O tapa não machuca: ele deixa o bicho tonto (3 estrelinhas). Outro tapa no bicho tonto captura ele.',
       'Com o bicho na mão, toque na tela para usar o ataque dele (cada bicho tem o seu). O ataque vai na direção do inimigo mais perto.',
-      'Só o bicho da mão tira vida, dos inimigos e dos chefes.',
+      'Só o bicho da mão tira vida, dos inimigos e dos chefes. O chefe que brilha dourado não se machuca: espere ele ficar tonto.',
       'O bicho aguenta alguns ataques; gasto, ele explode na sua mão.',
       'Levou um golpe? Você perde o bicho, que cai tonto e volta a lutar.',
     ],

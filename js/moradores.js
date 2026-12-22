@@ -117,7 +117,7 @@ const FALAS = {
   },
   papagaio: {
     primeira: ['Croac! Livre! O Kraken afundou meu navio e ainda ficou com o meu biscoito!', 'Conheço todos os chefes deste mar. Fale comigo e eu conto os segredos deles.'],
-    curiosidades: ['Croac! Bicho jogado machuca mais do que bicho na mão.', 'Bolha dourada em volta do chefe? Nada passa. Guarde o bicho!'],
+    curiosidades: ['Croac! Bicho jogado machuca mais do que bicho na mão.', 'Chefe brilhando dourado? Nada passa. Espere ele cansar, com um bicho na mão!'],
     dizer: dizerDicaDeChefe,
   },
 };

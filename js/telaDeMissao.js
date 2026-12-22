@@ -86,7 +86,7 @@ import { ALTURA_DO_JOGADOR_PRESO } from './bolhas.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import {
-  tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
+  tocarTapa, tocarQuiqueNoDourado, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
   tocarBolhaSoprada, tocarBolhaEstourando, tocarMordida, tocarBeijo, tocarMacaco, tocarNotaDoGolpe,
   tocarBaqueDeMadeira, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
   tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarFrutaEscolhida, tocarEstrelaAparecendo,
@@ -94,7 +94,7 @@ import {
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, criarBarraDoChefe, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
+  acertarChefeComBicho, criarBarraDoChefe, contarFases, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
@@ -229,6 +229,8 @@ const TAMANHO_DO_CHEFE_NA_APRESENTACAO = 2.3; // a câmera fica mais longe (ela 
 const ALTURA_DO_MEIO_DO_CHEFE = 1.2; // metros: para onde a câmera olha na apresentação
 const DISTANCIA_DO_CHEFE_ATE_O_MEIO = 2.5; // metros do meio da ilha, do lado oposto ao jogador
 const DISTANCIA_DO_PULO_DO_CHEFE = 4; // metros para fora da beira (de onde ela pula)
+const DURACAO_DA_CAMERA_LENTA = 0.75; // segundos de verdade
+const RITMO_DA_CAMERA_LENTA = 0.22;
 const ALTURA_DO_SANGUE_NO_CHEFE = 1.7;
 const DISTANCIA_DAS_FRUTAS_ATE_O_JOGADOR = 3.2; // metros na frente dele (para onde a câmera olha)
 const MAXIMO_DAS_FRUTAS_ATE_O_MEIO = 6.5; // metros: a fileira não sai da ilha
@@ -316,6 +318,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Quem apanha dos golpes: bonecos e mobs
   let alvosDosGolpes = [];
   // Mira automática: mobs primeiro; sem nenhum perto, os bonecos
+  let tempoDeCameraLenta = 0;
   let alvosPrincipaisDaMira = [];
   let alvosSecundariosDaMira = [];
   let alvosDoTapa = []; // as bolhas e os mobs (versão 1.0.20: o tapa estoura bolhas)
@@ -1362,7 +1365,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const alturaDoGolpe = (onde === chefe ? chefe.ficha.medirAlturaDoGolpe?.(chefe) : null) ?? ALTURA_DO_SANGUE_NO_CHEFE;
       numerosDeDano.mostrar(onde.x, onde.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, onde.z, dano, naAbertura || dano >= 4 ? 'forte' : 'chefe');
       if (combate.mobPego) registrarAcertoDoBicho(combate); // o bicho da mão gasta como num mob
-      tocarTapa();
+      tocarTapa(1 + Math.min(8, Math.max(0, chefe.golpesNaTontura - 1)) * 0.09); // golpes seguidos: cada vez mais agudo
       espirrarSangue(onde, alturaDoGolpe);
       if (naAbertura) tremerCamera(0.12);
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
@@ -1375,9 +1378,26 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       jaAvisouDoTapaNoChefe = true;
       mostrarAvisoGrande('USE UM BICHO!');
     };
-    chefe.eventos.aoEntrarNaFase2 = () => {
+    // Bateram nele brilhando (versão 1.0.57): só o "tim". O bicho jogado ainda estoura os tiros
+    chefe.eventos.aoQuicar = (ehBichoJogado) => {
+      tocarQuiqueNoDourado();
+      tremerCamera(0.06);
+      if (ehBichoJogado) mapa.projeteis.limpar(true);
+      if (chefe.jaExplicouOBrilho) return;
+      chefe.jaExplicouOBrilho = true; // uma vez por luta
+      mostrarAvisoGrande(chefe.ficha.ehMasculino ? 'ESPERE ELE CANSAR!' : 'ESPERE ELA CANSAR!');
+    };
+    // Cansou: os tiros que sobraram estouram, e dá para chegar nele
+    chefe.eventos.aoFicarTonto = () => mapa.projeteis.limpar(true);
+    // O golpe que acaba uma fase: câmera lenta
+    chefe.eventos.aoAcabarFase = () => {
+      tempoDeCameraLenta = DURACAO_DA_CAMERA_LENTA;
+      tremerCamera(0.3);
+    };
+    chefe.eventos.aoEntrarNaFase = (fase = 2) => {
       mapa.projeteis.limpar(true);
-      mostrarAvisoGrande(chefe.ficha.ehMasculino ? 'ELE FICOU FURIOSO!' : 'ELA FICOU FURIOSA!');
+      if (fase >= 3) mostrarAvisoGrande('FASE FINAL!');
+      else mostrarAvisoGrande(chefe.ficha.ehMasculino ? 'ELE FICOU FURIOSO!' : 'ELA FICOU FURIOSA!');
       tocarRisadaDoChefe();
       tremerCamera(0.3);
     };
@@ -1484,12 +1504,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     chefe.controladoPorFora = false;
     liberarChefe(chefe);
     comecoDaLuta = segundosDaPartida;
-    barraDoChefe.mostrar(chefe.ficha.nome);
+    barraDoChefe.mostrar(chefe.ficha.nome, contarFases(chefe));
     tocarRisadaDoChefe();
   }
 
   function atualizarLutaDoChefe(segundos) {
     atualizarChefe(mapa.chefe, segundos);
+    barraDoChefe.mostrarInvencivel(mapa.chefe.estaInvencivel);
   }
 
   // Bichos na luta: os soltos na ilha mais o da mão (sem nenhum, o chefe solta 2 do mar)
@@ -1531,9 +1552,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // perto, o bicho vai para o mar, como antes.
   function acharAlvoDoBichoJogado() {
     const posicao = jogador.modelo.position;
-    // Um buraco está avisando (versão 1.0.33): o bicho vai nele e cancela o ataque da Moreia
+    // Chefe tonto (versão 1.0.57): é a única hora de ele perder vida, então ganha de qualquer bicho
     const chefe = mapa.chefe;
-    if (chefe?.estaEscondido && podeLevarOBichoJogado(chefe) && Math.hypot(chefe.x - posicao.x, chefe.z - posicao.z) <= ALCANCE_DO_BICHO_JOGADO) return chefe;
+    if (chefe && !chefe.ficha.lutaPorPartes && chefe.tempoDeAbertura > 0 && podeLevarOBichoJogado(chefe) && Math.hypot(chefe.x - posicao.x, chefe.z - posicao.z) <= ALCANCE_DO_BICHO_JOGADO) return chefe;
     // Kraken (versão 1.0.40): a hora de acertá-lo é curta e ele fica longe, então ele e os
     // tentáculos presos ganham dos bichos, mesmo com um deles na mira
     if (chefe?.ficha.lutaPorPartes && chefe.estaLutando) {
@@ -1570,7 +1591,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
   function podeLevarOBichoJogado(alvo) {
     if (alvo.ehTentaculo) return alvo.podeSerAcertado && alvo.estado !== 'tonto'; // o tonto espera o tapa
-    if (alvo.ehChefe && alvo.estaEscondido) return alvo.estaLutando && alvo.ficha.podeLevarBichoEscondido(alvo);
     if (alvo.podeSerAcertado === false || !alvo.modelo?.visible || alvo.capturado) return false;
     if (alvo.ehChefe) return alvo.estaLutando && !alvo.foiDerrotado;
     if (alvo.estaNocauteado) return false; // o tonto já espera o tapa: o bicho vai num acordado
@@ -1579,7 +1599,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function jogarBichoNoInimigo() {
     if (!combate.mobPego) return false;
     const alvo = acharAlvoDoBichoJogado();
-    // Chefe invencível (passando para a fase 2): o bicho fica na mão, não vai para o mar
+    // Chefe escondido, ou o Kraken na passagem de fase: o bicho fica na mão, não vai para o mar
     if (!alvo && mapa.chefe?.estaLutando && mapa.chefe.estaInvencivel) {
       mostrarAvisoGrande('INVENCÍVEL!');
       return false;
@@ -1601,8 +1621,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tremerCamera(0.2);
     if (alvo.ehChefe) {
       mapa.projeteis.limpar(true); // o bicho jogado estoura os tiros da tela (versão 1.0.36)
-      acertarChefeComBicho(alvo, medirForcaAMais());
-      return;
+      return acertarChefeComBicho(alvo, medirForcaAMais()); // true: quicou, e o bicho continua vivo
     }
     if (alvo.ehTentaculo) {
       mapa.projeteis.limpar(true);
@@ -1723,6 +1742,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // O alvo ainda conta: vivo, visível, no mesmo andar e a até "alcance" metros da borda dele
   function podeMirarEm(alvo, alcance) {
     if (alvo.podeSerAcertado === false || (alvo.modelo && !alvo.modelo.visible)) return false;
+    if (alvo.ehChefe && alvo.estaInvencivel) return false; // brilhando: a mira é dos bichos (a câmera o mostra)
     const posicao = jogador.modelo.position;
     const alturaDoAlvo = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
     if (Math.abs(alturaDoAlvo - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
@@ -1748,6 +1768,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // A cada quadro: mantém o alvo enquanto ele estiver a até 5 m; senão procura outro a até 3,5 m
   // Um mob chegando perto tira a mira de um boneco.
   function atualizarMiraAutomatica() {
+    // Com um bicho na mão e o chefe tonto por perto, a mira é dele (versão 1.0.57)
+    if (combate.mobPego && mapa.chefe?.estaLutando && mapa.chefe.tempoDeAbertura > 0 && podeMirarEm(mapa.chefe, ALCANCE_PARA_SOLTAR_A_MIRA)) {
+      combate.alvoDaMira = mapa.chefe;
+      return;
+    }
     const alvoAtual = combate.alvoDaMira;
     const alvoAtualEhPrincipal = alvoAtual && alvosPrincipaisDaMira.includes(alvoAtual);
     if (alvoAtual && podeMirarEm(alvoAtual, ALCANCE_PARA_SOLTAR_A_MIRA) && alvoAtualEhPrincipal) return;
@@ -2629,6 +2654,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (combate.pausaDeImpacto > 0) {
         combate.pausaDeImpacto -= segundosDoQuadro;
         segundosDesdeUltimoQuadro = 0;
+      } else if (tempoDeCameraLenta > 0) {
+        // O golpe que acaba uma fase do chefe (versão 1.0.57)
+        tempoDeCameraLenta -= segundosDoQuadro;
+        segundosDesdeUltimoQuadro *= RITMO_DA_CAMERA_LENTA;
       }
 
       if (tempoDesmaiado >= 0) {
@@ -2728,8 +2757,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // Versão 1.0.28: na luta com o chefe, sem alvo na mira, a câmera enquadra o chefe
       // (voando para o mar ela tem prioridade: o jogador a vê cair)
       const chefeNaLuta = mapa.chefe?.estaLutando && tempoDesmaiado < 0 ? mapa.chefe : null;
+      // Versão 1.0.57: nos chefes das ilhas ela fica sempre nele (os tiros, e a hora em que ele cansa)
       const temFocoProprio = Boolean(chefeNaLuta?.ficha.lerFoco); // o Kraken: o tentáculo preso, ou só o jogador
-      const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (chefeNaLuta.foiDerrotado || !chefeNaLuta.podeSerAcertado) && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
+      const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (!chefeNaLuta.ficha.lutaPorPartes || !chefeNaLuta.podeSerAcertado) && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
       const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, false, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);

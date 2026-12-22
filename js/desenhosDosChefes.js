@@ -41,8 +41,9 @@ export function ehHoraDoDesenho(chefe) {
 
 // Um estado só: o aviso e, depois, "vezes" batidas a cada "intervalo" segundos.
 // opcoes: { nome, aviso, vezes, intervalo, descanso, preparar?(chefe), soltar(chefe, vez),
-//   avisar?(chefe, fracao), posarAviso, posar, lerProximo() }
-function criarEstadoDoDesenho({ nome, aviso, vezes, intervalo, descanso = 0.6, preparar, avisar, soltar }, { posarAviso, posar, lerProximo }) {
+//   avisar?(chefe, fracao), aCadaQuadro?(chefe, segundos) (depois do aviso), posarAviso,
+//   posar (a pose, ou uma função que a escreve em chefe.poseAlvo), lerProximo() }
+export function criarEstadoDoDesenho({ nome, aviso, vezes, intervalo, descanso = 0.6, preparar, avisar, aCadaQuadro, soltar }, { posarAviso, posar, lerProximo }) {
   return {
     nome,
     entrar(chefe) {
@@ -60,7 +61,9 @@ function criarEstadoDoDesenho({ nome, aviso, vezes, intervalo, descanso = 0.6, p
         avisar?.(chefe, chefe.tempoNoEstado / aviso);
         return;
       }
-      Object.assign(chefe.poseAlvo, posar);
+      if (typeof posar === 'function') posar(chefe);
+      else Object.assign(chefe.poseAlvo, posar);
+      aCadaQuadro?.(chefe, segundos);
       if (dados.batidas < vezes && tempo >= dados.batidas * intervalo) {
         soltar(chefe, dados.batidas);
         dados.batidas += 1;

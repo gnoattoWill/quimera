@@ -542,6 +542,34 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.57 Chefes em 3 fases e caretas (versão 1.0.57, pedido do dono; vale mais que 9.0.55, 9.0.50 e 9.0.39 onde discordar)
+Vale para os 6 chefes das ilhas. O **Kraken** continua como antes até a 1.0.58 (terá 5 fases).
+
+**O ciclo de cada fase**
+1. **Atacando:** invencível, com a pele e o contorno **dourados**, um anel no chão e faíscas. A barra fica **cinza** com beirada dourada. Golpe ou bicho jogado **quica** com um "tim": o bicho cai **tonto no chão**, pronto para pegar de novo, e ainda **estoura os tiros** da tela. Na primeira vez da luta aparece "ESPERE ELE CANSAR!".
+2. **Cansou:** depois de **2 golpes** na fase 1 e de **2 ou 3** nas outras; passando de **9 s** brilhando, cansa no fim do golpe em que está. Bater a cabeça em pedra, árvore ou planta o deixa tonto na hora.
+3. **Tonto 4 s** (4,8 s se bateu a cabeça): o brilho some, os tiros estouram, as estrelinhas giram. **Só aqui perde vida.** Com um bicho na mão, a mira vai para ele.
+4. **Susto** (0,55 s): acorda de olhos arregalados, dá um pulinho e volta a brilhar.
+
+**Fases:** cada uma é **um terço** da vida (69, 77, 85 e 93, iguais); a barra é dividida em 3 pedaços e o golpe não passa de um pedaço para o outro. Entre elas, fúria de 1,4 s. A 3ª fase é 8% mais rápida que a 2ª. O bicho jogado não cancela mais ataques.
+
+| Chefe | Golpe novo da 3ª fase | Como se escapa |
+|---|---|---|
+| Tamarutaca | **Temporal de socos:** 10 socos no ar, um de cada lado, soltando nuvens | andando de lado, entre as nuvens |
+| Moreia | **Vulcões do covil:** os buracos cospem brasas, um depois do outro | longe do buraco que fumega |
+| Peixe-leão | **Jaula de espinhos:** fileiras cruzam a ilha de lado e de comprido | entre as fileiras |
+| Foca-leopardo | **Nevasca:** vento de bolas de neve de um lado só, com cacos dela | pelos vãos |
+| Tamboril | **Carrossel de luzes:** rodas que giram para um lado e para o outro | girando junto |
+| Crocodilo-marinho | **Redemoinho de lama:** 4 braços que giram e, no meio, voltam | acompanhando o braço |
+
+É sempre o primeiro ataque da 3ª fase; depois volta de vez em quando.
+
+**Caretas:** cada golpe vira a cara para o lado contrário do anterior, amassa a bochecha, abre a boca, solta baba, e os **olhos saltam** com a pupila miudinha. Golpes seguidos na mesma tontura dão caretas maiores e som mais agudo. O golpe que acaba uma fase tem **câmera lenta** e um **dente voando**. A cara incha: um **galo** na fase 2, um **olho roxo** na 3.
+
+- No escuro (isca e apagão) o Tamboril não brilha, para não se entregar.
+- **Câmera:** sempre no chefe. **Bichos:** outros 3 pulam do mar depois de 2,5 s sem nenhum (eram 4 s).
+- Código: `js/chefes.js` (ciclo, fases, cansaço), `js/brilhoDoChefe.js`, `js/reacoesDosChefes.js`, `js/golpesDaFaseFinal.js`.
+
 ### 9.0.56 Decoração em grade (versão 1.0.56, pedido do dono; vale mais que 9.0.45 e 9.0.53 onde discordar)
 - **Botão "Arrumar"** na ilha de casa (em cima da barra das partes) e dentro da casa. Vale desde o começo do jogo; o "Decorar" da Lontra abre a mesma tela. Loja e arrumação são uma tela só.
 - **Quadradinhos claros** mostram onde dá para pôr. **Arrastar** um enfeite: ele encaixa na grade; **verde** cabe, **vermelho** não cabe (ao soltar, volta para onde estava). Arrastar o chão anda pela ilha; levar o enfeite até a beira da tela também.

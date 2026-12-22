@@ -1552,10 +1552,39 @@ function estadoVoandoAteOAlvo(mob, contexto, segundos) {
   if (fracao < 1) return;
   mob.vooAteOAlvo = null;
   mob.modelo.rotation.set(0, mob.angulo, 0);
-  voo.aoChegar?.(mob);
+  if (voo.aoChegar?.(mob)) {
+    // Quicou num chefe invencível (versão 1.0.57): volta em arco para o lado de quem jogou
+    const distanciaX = voo.deX - mob.x;
+    const distanciaZ = voo.deZ - mob.z;
+    const distancia = Math.hypot(distanciaX, distanciaZ) || 1;
+    const alcance = Math.min(distancia * 0.75, (voo.alvo.raio || 0) + DISTANCIA_DO_QUIQUE_NO_CHEFE);
+    mob.quiqueNoChefe = { deX: mob.x, deY: mob.modelo.position.y, deZ: mob.z, paraX: mob.x + (distanciaX / distancia) * alcance, paraZ: mob.z + (distanciaZ / distancia) * alcance };
+    mudarDeEstado(mob, estadoQuicandoNoChefe);
+    return;
+  }
   mob.explodiu = true;
   mob.vida = 0;
   morrerNaHora(mob);
+}
+
+// Quicou no chefe que brilha: cai tonto no chão, pronto para ser pego de novo
+const DISTANCIA_DO_QUIQUE_NO_CHEFE = 1.6; // metros além do corpo do chefe
+const DURACAO_DO_QUIQUE_NO_CHEFE = 0.5; // segundos
+const ALTURA_DO_QUIQUE_NO_CHEFE = 1.4;
+function estadoQuicandoNoChefe(mob, contexto, segundos) {
+  const quique = mob.quiqueNoChefe;
+  const fracao = Math.min(1, mob.tempoNoEstado / DURACAO_DO_QUIQUE_NO_CHEFE);
+  mob.x = quique.deX + (quique.paraX - quique.deX) * fracao;
+  mob.z = quique.deZ + (quique.paraZ - quique.deZ) * fracao;
+  const chao = obterAlturaDoChao(mob.x, mob.z, 0);
+  mob.modelo.position.set(mob.x, quique.deY + (chao - quique.deY) * fracao + 4 * ALTURA_DO_QUIQUE_NO_CHEFE * fracao * (1 - fracao), mob.z);
+  mob.modelo.rotation.set(-fracao * Math.PI * 4, mob.angulo, 0);
+  posar(mob, segundos, 0);
+  if (fracao < 1) return;
+  const vida = mob.vida;
+  colocarMobEmCasa(mob, mob.x, mob.z);
+  mob.vida = Math.max(1, vida);
+  nocautear(mob);
 }
 
 // Mob guardado (escondido) esperando um chefe invocar

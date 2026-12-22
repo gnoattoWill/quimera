@@ -664,7 +664,7 @@ export const FICHA_DO_KRAKEN = {
   depoisDoDano(chefe) {
     if (chefe.extras.parte !== 2 || chefe.vida > VIDA_NA_FURIA) return;
     mudarDeEstadoDoChefe(chefe, ESTADO_ENFURECENDO);
-    chefe.eventos.aoEntrarNaFase2?.();
+    chefe.eventos.aoEntrarNaFase?.();
   },
   aoLevarBicho(chefe) {
     // Quebrando o convés ele vai até o fim: o pedaço já está piscando

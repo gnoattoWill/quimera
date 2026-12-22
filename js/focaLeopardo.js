@@ -23,6 +23,7 @@ import {
 } from './detalhesGrotescos.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
+import { ehHoraDoGolpeFinal, criarNevasca } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -75,7 +76,6 @@ const ESPALHAR_DAS_ESTALACTITES = 4;
 const CACOS_POR_ESTALACTITE = 3;
 const VELOCIDADE_DOS_CACOS_DA_ESTALACTITE = 2.4;
 const CHANCE_DO_ATAQUE_DA_FASE_2 = 0.4;
-const TEMPO_ATINGIDA = 0.5; // um bicho jogado cancela o ataque
 // ========================================
 
 // Cores: escuras e sujas; fortes só nos olhos e na boca
@@ -399,6 +399,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
+  if (ehHoraDoGolpeFinal(chefe)) {
+    chefe.ultimoAtaque = ESTADO_NEVASCA;
+    return ESTADO_NEVASCA;
+  }
   if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
     chefe.ultimoAtaque = ESTADO_FLOCO;
     return ESTADO_FLOCO;
@@ -589,21 +593,14 @@ const ESTADO_ESTALACTITES = {
   },
 };
 
-// Levou um bicho: o ataque é cancelado
-const ESTADO_ATINGIDA = {
-  nome: 'atingida',
-  tempoReal: true,
-  atualizar(chefe) {
-    chefe.poseAlvo.recuo = 1;
-    chefe.poseAlvo.boca = 1;
-    chefe.poseAlvo.tremor = 1;
-    if (chefe.tempoNoEstado >= TEMPO_ATINGIDA) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-};
-
 // Floco de neve (fase 2, versão 1.0.50)
 const ESTADO_FLOCO = criarFlocoDeNeve({
   posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_TONTA,
+});
+
+// Nevasca (fase 3, versão 1.0.57): vento de bolas de neve de um lado só
+const ESTADO_NEVASCA = criarNevasca({
+  posarAviso: { peito: 1, erguido: 1 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_TONTA,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------
@@ -619,7 +616,11 @@ export const FICHA_DA_FOCA_LEOPARDO = {
   alturaAMaisDoAlvo: 0.9,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
-  aoLevarBicho: (chefe) => mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDA),
+  estadoTonto: ESTADO_TONTA,
+  cara: {
+    junta: (partes) => partes.pescoco, giro: 0.8, boca: [0, 0.05, 1.3], galo: { lugar: [0.02, 0.55, 0.62], raio: 0.15 },
+    olhos: [{ lugar: [-0.27, 0.36, 0.9], raio: 0.115 }, { lugar: [0.27, 0.36, 0.9], raio: 0.15 }],
+  },
   poseZerada: POSE_ZERADA_DA_FOCA,
 };
 

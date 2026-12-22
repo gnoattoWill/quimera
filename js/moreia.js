@@ -14,7 +14,8 @@
 // - RABADA: a cabeça sai longe, rindo, e o RABO sai do buraco perto do jogador, balança e varre em
 //   círculo; é preciso PULAR.
 // - CAÇADA (só na fase 2): 3 buracos avisam em sequência e ela dá 3 botes, nessa ordem.
-// Dentro do buraco o tapa não acerta, mas o BICHO JOGADO entra: tira 4 e cancela o ataque.
+// - VULCÕES DO COVIL (fase 3): os buracos cospem brasas (golpesDaFaseFinal.js).
+// Dentro do buraco nada a acerta.
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
@@ -30,6 +31,7 @@ import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
 import { criarFlorDeBrasas, ehHoraDoDesenho } from './desenhosDosChefes.js';
+import { ehHoraDoGolpeFinal, criarVulcoesDoCovil } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -67,7 +69,6 @@ const BOTES_DA_CACADA = 3;
 const TEMPO_ENTRE_OS_AVISOS_DA_CACADA = 0.45;
 const AVISO_DE_CADA_BOTE_DA_CACADA = 0.45;
 const TEMPO_ESTICADA_NA_CACADA = 0.3;
-const TEMPO_ATINGIDA = 0.8; // levou um bicho: sobe se contorcendo e foge
 const INTERVALO_DA_FUMACA = 0.28;
 // Brasas (versão 1.0.36, pedido do dono: tiros em roda e em espiral, projeteis.js)
 const BRASAS_AO_SAIR = 8; // em roda, quando ela rompe o buraco do bote
@@ -604,6 +605,12 @@ const ESTADO_ESCONDIDA = {
   atualizar(chefe) {
     if (chefe.tempoNoEstado < chefe.dados.espera) return;
     const jogador = chefe.contexto.posicaoDoJogador;
+    if (ehHoraDoGolpeFinal(chefe)) {
+      chefe.ultimoAtaque = 'vulcoes';
+      irParaOBuraco(chefe, sortearBuracoPerto(chefe));
+      mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
+      return;
+    }
     if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
       chefe.ultimoAtaque = 'flor';
       irParaOBuraco(chefe, sortearBuracoPerto(chefe));
@@ -630,7 +637,7 @@ const ESTADO_ESCONDIDA = {
   },
 };
 
-// O buraco avisa: pedrinhas, fumaça e clarão (aqui o bicho jogado entra)
+// O buraco avisa: pedrinhas, fumaça e clarão
 const ESTADO_AVISO_DO_BURACO = {
   nome: 'avisoDoBuraco',
   entrar(chefe) {
@@ -640,8 +647,8 @@ const ESTADO_AVISO_DO_BURACO = {
     chefe.angulo = medirAteOJogador(chefe).angulo;
     if (chefe.tempoNoEstado < AVISO_DO_BURACO) return;
     pararAviso(chefe);
-    if (chefe.ultimoAtaque === 'flor') sairDoBuraco(chefe);
-    mudarDeEstadoDoChefe(chefe, { rabada: ESTADO_RABADA, flor: ESTADO_FLOR }[chefe.ultimoAtaque] || ESTADO_AVISO_DO_BOTE);
+    if (chefe.ultimoAtaque === 'flor' || chefe.ultimoAtaque === 'vulcoes') sairDoBuraco(chefe);
+    mudarDeEstadoDoChefe(chefe, { rabada: ESTADO_RABADA, flor: ESTADO_FLOR, vulcoes: ESTADO_VULCOES }[chefe.ultimoAtaque] || ESTADO_AVISO_DO_BOTE);
   },
 };
 
@@ -819,24 +826,6 @@ function cancelarAtaque(chefe) {
   chefe.estaNaCacada = false;
 }
 
-// Levou um bicho: o ataque é cancelado, ela sobe se contorcendo e foge
-const ESTADO_ATINGIDA = {
-  nome: 'atingida',
-  tempoReal: true,
-  entrar(chefe) {
-    cancelarAtaque(chefe);
-    sairDoBuraco(chefe);
-  },
-  atualizar(chefe) {
-    recolherCabeca(chefe, 0.3);
-    chefe.poseAlvo.subida = 1;
-    chefe.poseAlvo.recuo = 0.6;
-    chefe.poseAlvo.boca = 1;
-    chefe.poseAlvo.tremor = 1;
-    if (chefe.tempoNoEstado >= TEMPO_ATINGIDA) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
-  },
-};
-
 // Metade da vida: ergue o corpo e ruge
 const ESTADO_FURIA_DA_MOREIA = {
   nome: 'furia',
@@ -879,11 +868,15 @@ const ESTADO_FLOR = criarFlorDeBrasas({
   posarAviso: { subida: 1, recuo: 1, boca: 0.6 }, posar: { subida: 1, boca: 1 }, lerProximo: () => ESTADO_ENTRANDO,
 });
 
+// Vulcões do covil (fase 3, versão 1.0.57): os buracos cospem brasas, um depois do outro
+const ESTADO_VULCOES = criarVulcoesDoCovil({
+  posarAviso: { subida: 1, provocacao: 1 }, posar: { subida: 1, furia: 0.6, boca: 1 }, lerProximo: () => ESTADO_ENTRANDO,
+});
+
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_MOREIA = {
   nome: 'MOREIA',
   viveEmBuracos: true,
-  podeLevarBichoEscondido: (chefe) => chefe.extras.avisos[0].grupo.visible, // só no buraco que avisa
   criarModelo: criarModeloDaMoreia,
   posar: posarMoreia,
   criarExtras: criarExtrasDaMoreia,
@@ -897,9 +890,15 @@ export const FICHA_DA_MOREIA = {
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoDaApresentacao: ESTADO_APRESENTANDO_A_MOREIA,
   estadoDaFuria: ESTADO_FURIA_DA_MOREIA,
+  estadoTonto: ESTADO_TONTA,
+  // O golpe acaba quando ela puxa o corpo de volta (na caçada, só no último bote)
+  acabouOGolpe: (chefe, estado) => estado === ESTADO_ENTRANDO && chefe.botesDaCacada.length === 0,
+  cara: {
+    junta: (partes) => partes.cabeca, giro: 0.85, boca: [0, 0.02, 0.75], galo: { lugar: [0.02, 0.36, 0.2], raio: 0.13 },
+    olhos: [{ lugar: [-0.27, 0.24, 0.5], raio: 0.115 }, { lugar: [0.27, 0.24, 0.5], raio: 0.145 }],
+  },
   // A luta começa com ela entrando de volta no buraco
   estadoInicialDaLuta: ESTADO_ENTRANDO,
-  aoLevarBicho: (chefe) => mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDA),
   poseZerada: POSE_ZERADA_DA_MOREIA,
 };
 

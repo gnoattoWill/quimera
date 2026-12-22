@@ -80,7 +80,8 @@ export function obterAudio() {
 }
 
 // Tapa: estalo de chiado agudo (a mão batendo) mais um "tum" grave curtinho (o corpo)
-export function tocarTapa() {
+// agudeza: 1 = o de sempre; maior = mais agudo (golpes seguidos no chefe tonto, versão 1.0.57)
+export function tocarTapa(agudeza = 1) {
   if (!podeTocar()) return;
   const agora = contextoDeAudio.currentTime;
   const estalo = contextoDeAudio.createBufferSource();
@@ -88,7 +89,7 @@ export function tocarTapa() {
   estalo.playbackRate.value = sortearEntre(0.9, 1.15);
   const filtroDoEstalo = contextoDeAudio.createBiquadFilter();
   filtroDoEstalo.type = 'bandpass';
-  filtroDoEstalo.frequency.value = sortearEntre(1600, 2300);
+  filtroDoEstalo.frequency.value = sortearEntre(1600, 2300) * agudeza;
   filtroDoEstalo.Q.value = 0.9;
   estalo.connect(filtroDoEstalo);
   filtroDoEstalo.connect(criarEnvelope(agora, 1, 0.12, 0.002));
@@ -97,8 +98,8 @@ export function tocarTapa() {
 
   const tum = contextoDeAudio.createOscillator();
   tum.type = 'sine';
-  tum.frequency.setValueAtTime(190, agora);
-  tum.frequency.exponentialRampToValueAtTime(70, agora + 0.08);
+  tum.frequency.setValueAtTime(190 * agudeza, agora);
+  tum.frequency.exponentialRampToValueAtTime(70 * agudeza, agora + 0.08);
   tum.connect(criarEnvelope(agora, 0.6, 0.1, 0.003));
   tum.start(agora);
   tum.stop(agora + 0.12);
@@ -740,6 +741,20 @@ function tocarChiado(frequencia, tipoDoFiltro, volume, duracao) {
   filtro.connect(criarEnvelope(agora, volume, duracao, 0.05));
   chiado.start(agora);
   chiado.stop(agora + duracao + 0.05);
+}
+
+// Bateu no chefe que brilha (versão 1.0.57): um "tim" de metal, com o eco
+export function tocarQuiqueNoDourado() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  for (const [frequencia, volume, duracao] of [[1320, 0.3, 0.35], [2110, 0.2, 0.25], [3350, 0.1, 0.16]]) {
+    const metal = contextoDeAudio.createOscillator();
+    metal.type = 'triangle';
+    metal.frequency.value = frequencia;
+    metal.connect(criarEnvelope(agora, volume, duracao, 0.002));
+    metal.start(agora);
+    metal.stop(agora + duracao + 0.02);
+  }
 }
 
 // "Yoink!": um apito que sobe rápido (o macaquinho agarra e joga o chefe longe)

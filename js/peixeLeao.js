@@ -27,6 +27,7 @@ import {
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarAnelQueFecha, ehHoraDoDesenho } from './desenhosDosChefes.js';
+import { ehHoraDoGolpeFinal, criarJaulaDeEspinhos } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -86,7 +87,6 @@ const TEMPO_ENTRE_TIROS_DA_ESPIRAL = 0.17;
 const GIRO_POR_TIRO_DA_ESPIRAL = 0.25; // radianos
 const VELOCIDADE_DA_ESPIRAL = 3.2;
 const CHANCE_DO_ATAQUE_DA_FASE_2 = 0.5;
-const TEMPO_ATINGIDO = 0.5; // um bicho jogado cancela o ataque
 // ========================================
 
 // Cores: escuras e sujas; fortes só nos olhos e na boca
@@ -576,6 +576,10 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
+  if (ehHoraDoGolpeFinal(chefe)) {
+    chefe.ultimoAtaque = ESTADO_JAULA;
+    return ESTADO_JAULA;
+  }
   if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
     chefe.ultimoAtaque = ESTADO_ANEL;
     return ESTADO_ANEL;
@@ -778,21 +782,14 @@ const ESTADO_ESPIRAL = {
   },
 };
 
-// Levou um bicho: o ataque é cancelado
-const ESTADO_ATINGIDO = {
-  nome: 'atingido',
-  tempoReal: true,
-  atualizar(chefe) {
-    chefe.poseAlvo.recuo = 1;
-    chefe.poseAlvo.boca = 1;
-    chefe.poseAlvo.tremor = 1;
-    if (chefe.tempoNoEstado >= TEMPO_ATINGIDO) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-};
-
 // Anel que fecha (fase 2, versão 1.0.50): sai pelo buraco do círculo
 const ESTADO_ANEL = criarAnelQueFecha({
   posarAviso: { leque: 1, achatado: 0.8 }, posar: { leque: 1, emPe: 1, boca: 0.4 }, lerProximo: () => ESTADO_TONTO,
+});
+
+// Jaula de espinhos (fase 3, versão 1.0.57): fileiras que cruzam a ilha
+const ESTADO_JAULA = criarJaulaDeEspinhos({
+  posarAviso: { emPe: 1, achatado: 0.7 }, posar: { emPe: 1, leque: 1, riso: 1 }, lerProximo: () => ESTADO_TONTO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------
@@ -809,7 +806,11 @@ export const FICHA_DO_PEIXE_LEAO = {
   alturaAMaisDoAlvo: 1.0,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
-  aoLevarBicho: (chefe) => mudarDeEstadoDoChefe(chefe, ESTADO_ATINGIDO),
+  estadoTonto: ESTADO_TONTO,
+  cara: {
+    junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 0.6, 1.3], galo: { lugar: [-0.12, 1.24, 0.86], raio: 0.17 },
+    olhos: [{ lugar: [-0.36, 0.95, 1.05], raio: 0.17 }, { lugar: [0.36, 0.95, 1.05], raio: 0.13 }],
+  },
   poseZerada: POSE_ZERADA_DO_PEIXE_LEAO,
 };
 

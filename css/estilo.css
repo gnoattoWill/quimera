@@ -1124,6 +1124,16 @@ body.emApresentacao #popupDeAcao { visibility: hidden; }
   transition: transform 0.15s ease-out;
 }
 #barraDoChefe.vazia { opacity: 0.6; }
+/* Um pedaço por fase; cinza com beirada dourada enquanto ele brilha (versão 1.0.57) */
+#divisoesDoChefe {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+#divisoesDoChefe i { flex: 1; }
+#divisoesDoChefe i + i { border-left: 3px solid var(--corDoContornoDaMadeira, #140a04); }
+#barraDoChefe.invencivel #preenchimentoDoChefe { background: linear-gradient(#b9b4c0, #7f7a88 55%, #56525e); }
+#barraDoChefe.invencivel #molduraDoChefe { box-shadow: 0 0 0 2px #ffc93a; }
 
 /* Nomes das frutas (versão 1.0.28): uma plaquinha em cima de cada fruta (frutas.js a move) */
 #nomesDasFrutas {
