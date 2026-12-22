@@ -36,6 +36,8 @@ function criarPersonagemNovo(nome) {
     ...criarArmasIniciais(),
     // Tutoriais (GDD 5.4): ids dos já vistos e se o jogador pediu para pular os próximos
     tutoriais: { vistos: [], pular: false },
+    // Mobs (e o totem) já apresentados (versão 1.0.29): a cena de cada um passa uma vez só
+    apresentacoesVistas: [],
   };
 }
 
@@ -329,6 +331,21 @@ export function registrarPontuacao(pontuacao) {
   saveAtual.recorde = pontuacao;
   salvarAgora();
   return true;
+}
+
+// ---------- Apresentações (versão 1.0.29, pedido do dono) ----------
+// "Introdução de mobs aparece apenas uma vez, a de chefes continua toda vez": guarda os ids dos
+// mobs (e do totem) já apresentados. Saves antigos não têm o campo: contam como nenhum visto.
+export function jaFoiApresentado(idDoTipo) {
+  return Boolean(obterSaveAtual()?.apresentacoesVistas?.includes(idDoTipo));
+}
+export function marcarComoApresentado(idDoTipo) {
+  const saveAtual = obterSaveAtual();
+  if (!saveAtual) return;
+  if (!saveAtual.apresentacoesVistas) saveAtual.apresentacoesVistas = [];
+  if (saveAtual.apresentacoesVistas.includes(idDoTipo)) return;
+  saveAtual.apresentacoesVistas.push(idDoTipo);
+  salvarAgora();
 }
 
 // ---------- Armas ----------

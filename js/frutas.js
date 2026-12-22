@@ -10,7 +10,8 @@ import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES, CONTORNO_DO_CORPO,
 } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { aplicarCurvaturaDoMundo, medirQuedaDaCurvatura } from './curvatura.js';
+import { obterAlturaDoChao } from './terreno.js';
 import { definirForcaDoTapa, lerForcaDoTapa } from './tapa.js';
 import { definirNocauteAMais, lerNocauteAMais } from './mobs.js';
 
@@ -25,7 +26,10 @@ const ALTURA_DAS_FRUTAS = 1.0; // metros acima do chão
 const TAMANHO_DAS_FRUTAS = 1.7;
 const TEMPO_APARECENDO = 0.5; // segundos crescendo
 const TEMPO_SUMINDO = 0.35;
-const ALTURA_DO_NOME = 1.75; // metros acima do chão (o texto na tela)
+// Versão 1.0.29 (bug visual): o nome fica EMBAIXO da fruta, no chão (em cima ele batia no aviso
+// grande e nos outros nomes) e desce junto com a curvatura do mundo, como a fruta
+const ALTURA_DO_NOME = 0.1; // metros acima do chão (o texto na tela, logo abaixo do brilho)
+const ALTURA_DO_BRILHO = 0.06; // metros acima do chão (antes ficava meio enterrado na grama)
 // ========================================
 
 // O que cada fruta faz (o texto aparece em cima dela)
@@ -149,7 +153,7 @@ export function criarFrutas(cena, opcoes) {
     modelo.position.y = ALTURA_DAS_FRUTAS;
     grupo.add(modelo);
     const brilho = new THREE.Mesh(geometriaDoBrilho, materialDoBrilho);
-    brilho.position.y = 0.03;
+    brilho.position.y = ALTURA_DO_BRILHO;
     grupo.add(brilho);
     grupo.visible = false;
     cena.add(grupo);
@@ -169,7 +173,9 @@ export function criarFrutas(cena, opcoes) {
     const ladoZ = direcaoX / tamanho;
     frutas.forEach((fruta, indice) => {
       const deslocamento = (indice - 1) * DISTANCIA_ENTRE_AS_FRUTAS;
-      fruta.grupo.position.set(x + ladoX * deslocamento, 0, z + ladoZ * deslocamento);
+      const frutaX = x + ladoX * deslocamento;
+      const frutaZ = z + ladoZ * deslocamento;
+      fruta.grupo.position.set(frutaX, obterAlturaDoChao(frutaX, frutaZ, 0), frutaZ);
       fruta.grupo.visible = true;
       fruta.grupo.scale.setScalar(0.001);
       fruta.tempo = indice * -0.12; // uma depois da outra
@@ -221,11 +227,11 @@ export function criarFrutas(cena, opcoes) {
         escolhida = fruta.id;
       }
       // O nome segue a fruta na tela
-      pontoNaTela.set(posicao.x, ALTURA_DO_NOME, posicao.z).project(camera);
+      pontoNaTela.set(posicao.x, posicao.y + ALTURA_DO_NOME - medirQuedaDaCurvatura(posicao.x, posicao.z), posicao.z).project(camera);
       const naFrente = pontoNaTela.z < 1;
       fruta.nome.hidden = !naFrente || fruta.sumindo;
       if (naFrente) {
-        fruta.nome.style.transform = 'translate(-50%, -100%) translate(' + ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px, ' + ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px)';
+        fruta.nome.style.transform = 'translate(-50%, 0) translate(' + ((pontoNaTela.x + 1) / 2) * window.innerWidth + 'px, ' + ((1 - pontoNaTela.y) / 2) * window.innerHeight + 'px)';
       }
     }
     if (escolhida) {

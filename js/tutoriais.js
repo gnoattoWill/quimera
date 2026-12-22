@@ -69,11 +69,11 @@ export const TUTORIAIS = [
     id: 'derrotar', titulo: 'Derrotar',
     linhas: [
       'Inimigo tonto que apanha do bicho da sua mão voa para o mar: está derrotado.',
-      'Segure o dedo na tela e solte para jogar o bicho da mão no mar (ele também conta como derrotado).',
+      'Deslize o dedo para baixo para jogar o bicho da mão no inimigo: ele explode nele (sem inimigo perto, vai para o mar).',
     ],
     passos: [
       { acao: 'derrotarMob', texto: 'Derrote um inimigo', vezes: 1 },
-      { acao: 'jogarNoMar', texto: 'Com um bicho na mão, segure o dedo e solte para jogar no mar', vezes: 1 },
+      { acao: 'jogarNoMar', texto: 'Com um bicho na mão, deslize para baixo para jogar no inimigo', vezes: 1 },
     ],
   },
   {

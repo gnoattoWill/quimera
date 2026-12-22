@@ -53,6 +53,7 @@ import { joystick, definirJoystickHabilitado } from './entrada.js';
 import { escurecerTela, clarearTela } from './telaPreta.js';
 import {
   contarTempoJogado, obterArmasEquipadas, lerRecorde, registrarPontuacao,
+  jaFoiApresentado, marcarComoApresentado,
 } from './save.js';
 import {
   tentarMostrarProximoTutorial, TUTORIAIS_DA_MISSAO, TUTORIAIS_DA_ILHA_NOVA, registrarAcaoDoTutorial, esconderPopupDeAcao,
@@ -99,9 +100,10 @@ import {
   equiparArmasNoCombate,
 } from './combate.js';
 import {
-  atualizarMobPego, atualizarArremessoNoMar, registrarAcertoDoBicho, comecarPreparoDoArremesso,
-  soltarPreparoDoArremesso, cancelarPreparoDoArremesso, atualizarPreparoDoArremesso, esconderArmaDoJogador,
+  atualizarMobPego, atualizarArremessoNoMar, registrarAcertoDoBicho, jogarMobPegoNoMar, jogarMobPegoNoAlvo,
+  cancelarPreparoDoArremesso, atualizarPreparoDoArremesso, esconderArmaDoJogador,
 } from './mobPego.js';
+import { criarNumerosDeDano } from './numerosDeDano.js';
 import { comecarTapa, atualizarTapa, cancelarTapa } from './tapa.js';
 import { comecarProximaDanca, dancar, pararDeDancar, lerDancaAtual } from './dancas.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
@@ -141,6 +143,11 @@ const DISTANCIA_DO_BICHO_JOGADO_NO_MAR = 4; // metros para fora da beira (bicho 
 const pontoNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
 const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
+// Bicho jogado (versão 1.0.29: deslizar para baixo, vai no inimigo)
+const GOLPES_DO_BICHO_JOGADO_NO_MOB = 3; // um mob inteiro (GOLPES_PARA_DERROTAR_MOB)
+const ALCANCE_DO_BICHO_JOGADO = 14; // metros até o inimigo
+const ALTURA_DO_NUMERO_NO_CHEFE = 2.7; // metros acima dos pés dela
+const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
 const TEMPO_DA_BANANA_VOANDO = 0.35; // segundos do cacho até a boca (versão 1.0.24)
 const TEMPO_DA_MORDIDA = 0.15; // segundos encolhendo na boca
@@ -159,8 +166,6 @@ const TAMANHO_DO_CHEFE_NA_APRESENTACAO = 2.3; // a câmera fica mais longe (ela 
 const ALTURA_DO_MEIO_DO_CHEFE = 1.2; // metros: para onde a câmera olha na apresentação
 const DISTANCIA_DO_CHEFE_ATE_O_MEIO = 2.5; // metros do meio da ilha, do lado oposto ao jogador
 const DISTANCIA_DO_PULO_DO_CHEFE = 4; // metros para fora da beira (de onde ela pula)
-const ALCANCE_DO_ARREMESSO_NO_CHEFE = 14; // metros: segurar com o bicho, virado para ela, joga nela
-const ANGULO_PARA_MIRAR_NO_CHEFE = 0.8; // radianos (~45°) para cada lado da frente
 const ALTURA_DO_SANGUE_NO_CHEFE = 1.7;
 const DISTANCIA_DAS_FRUTAS_ATE_O_JOGADOR = 3.2; // metros na frente dele (para onde a câmera olha)
 const MAXIMO_DAS_FRUTAS_ATE_O_MEIO = 6.5; // metros: a fileira não sai da ilha
@@ -281,6 +286,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Bicho trocado (mobPego.js): o ponto no mar, para fora da ilha, atrás de onde o jogador está
   const acharLugarDoBichoNoMar = (x, z, saida) => mapa.acharPontoNoMar(x, z, DISTANCIA_DO_BICHO_JOGADO_NO_MAR, saida);
   const sangue = criarSangue(); // jato de sangue quando o golpe acerta um mob (sangue.js)
+  const numerosDeDano = criarNumerosDeDano(); // o número de cada golpe na tela (versão 1.0.29)
   const direcaoDoCorte = new Vector3();
   const pontaDaLamina = new Vector3();
 
@@ -346,6 +352,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
       if (!causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa)) return false;
       {
+        const posicao = jogador.modelo.position;
+        numerosDeDano.mostrar(posicao.x, posicao.y + ALTURA_DO_NUMERO_NO_JOGADOR, posicao.z, 1, 'jogador'); // cada acerto tira 1 golpe
         tremerCamera(tremor);
         // Versão 1.0.8: "ai!" a cada golpe; o que perde (versão 1.0.15: levado imobilizado) tem o
         // som próprio em comecarDesmaio
@@ -398,7 +406,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       };
     }
     for (const mob of novoMapa.mobsDoMapa.mobs) {
-      mob.aoLevarGolpe = () => {
+      mob.aoLevarGolpe = (golpes) => {
+        // O número do dano (versão 1.0.29); 3 ou mais de uma vez é o bicho jogado: número forte
+        numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes >= GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
         registrarAcertoDoBicho(combate); // golpe do bicho da mão gasta a durabilidade (versão 1.0.14)
         tocarTapa();
         espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
@@ -740,6 +750,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, medirTamanhoDaOnda(numeroDaIlha), sortearTiposDaOnda(numeroDaIlha));
     mobsParaApresentar.length = 0;
     for (const tipoNovo of listarTiposNovosDaIlha(numeroDaIlha)) {
+      if (jaFoiApresentado(tipoNovo)) continue; // versão 1.0.29: cada mob é apresentado uma vez só
       const mobNovo = escolhidos.find((mob) => mob.idDoTipo === tipoNovo);
       if (mobNovo) mobsParaApresentar.push(mobNovo);
     }
@@ -825,6 +836,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // Quanto vale cada golpe: com o bicho na mão, 2; o tapa, 1 (x1,5 com cada Pimenta)
     chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? DANO_DO_GOLPE_COM_BICHO : DANO_DO_TAPA_NO_CHEFE * golpes);
     chefe.eventos.aoLevarGolpe = (dano, naAbertura) => {
+      numerosDeDano.mostrar(chefe.x, chefe.y + ALTURA_DO_NUMERO_NO_CHEFE, chefe.z, dano, naAbertura || dano >= 4 ? 'forte' : 'chefe');
       if (combate.mobPego) registrarAcertoDoBicho(combate); // o bicho da mão gasta como num mob
       tocarTapa();
       espirrarSangue(chefe, ALTURA_DO_SANGUE_NO_CHEFE);
@@ -945,23 +957,61 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     });
   }
 
-  // Segurar e soltar com o bicho na mão: virado para o chefe (e perto), o bicho vai nele
-  function acharChefeNaFrente() {
-    const chefe = mapa.chefe;
-    if (!chefe || !chefe.estaLutando || !chefe.podeSerAcertado) return null;
+  // ---------- Bicho jogado (versão 1.0.29, pedido do dono) ----------
+  // "Troque o gesto de jogar mob capturado para quando deslizar pra baixo" e "quando joga mob
+  // capturado ele vai na direção do inimigo": deslizar para baixo com o bicho na mão joga o
+  // bicho no inimigo mais à mão (o da mira; senão o mais perto, preferindo o que está na frente).
+  // Chegando, ele explode: no chefe vale 4 golpes, num mob 3 (um mob inteiro). Sem inimigo por
+  // perto, o bicho vai para o mar, como antes.
+  function acharAlvoDoBichoJogado() {
     const posicao = jogador.modelo.position;
-    const distanciaX = chefe.x - posicao.x;
-    const distanciaZ = chefe.z - posicao.z;
-    if (Math.hypot(distanciaX, distanciaZ) > ALCANCE_DO_ARREMESSO_NO_CHEFE) return null;
-    let diferenca = Math.atan2(distanciaX, distanciaZ) - jogador.anguloDoCorpo;
-    diferenca = Math.atan2(Math.sin(diferenca), Math.cos(diferenca));
-    return Math.abs(diferenca) <= ANGULO_PARA_MIRAR_NO_CHEFE ? chefe : null;
+    const daMira = combate.alvoDaMira;
+    if (daMira && alvosPrincipaisDaMira.includes(daMira) && podeLevarOBichoJogado(daMira)) return daMira;
+    let melhor = null;
+    let menorNota = Infinity;
+    for (const alvo of alvosPrincipaisDaMira) {
+      if (!podeLevarOBichoJogado(alvo)) continue;
+      const distanciaX = alvo.x - posicao.x;
+      const distanciaZ = alvo.z - posicao.z;
+      const distancia = Math.hypot(distanciaX, distanciaZ);
+      if (distancia > ALCANCE_DO_BICHO_JOGADO) continue;
+      let diferenca = Math.atan2(distanciaX, distanciaZ) - jogador.anguloDoCorpo;
+      diferenca = Math.abs(Math.atan2(Math.sin(diferenca), Math.cos(diferenca)));
+      const nota = distancia * (1 + diferenca); // perto e na frente ganham
+      if (nota < menorNota) {
+        menorNota = nota;
+        melhor = alvo;
+      }
+    }
+    return melhor;
   }
-  function acertarChefeComOBichoJogado() {
-    const chefe = mapa.chefe;
-    if (!chefe || tempoDesmaiado >= 0) return;
-    acertarChefeComBicho(chefe);
+  function podeLevarOBichoJogado(alvo) {
+    if (alvo.podeSerAcertado === false || !alvo.modelo?.visible || alvo.capturado) return false;
+    if (alvo.ehChefe) return alvo.estaLutando && !alvo.foiDerrotado;
+    if (alvo.estaNocauteado) return false; // o tonto já espera o tapa: o bicho vai num acordado
+    return !mapa.mobsDoMapa.estaGuardado(alvo);
+  }
+  function jogarBichoNoInimigo() {
+    if (!combate.mobPego) return false;
+    const alvo = acharAlvoDoBichoJogado();
+    if (!alvo) return jogarMobPegoNoMar(combate, jogador, acharLugarDoBichoNoMar);
+    // Vira para ele e joga
+    const posicao = jogador.modelo.position;
+    jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
+    jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+    return jogarMobPegoNoAlvo(combate, jogador, alvo, () => acertarComOBichoJogado(alvo));
+  }
+  function acertarComOBichoJogado(alvo) {
+    if (tempoDesmaiado >= 0) return;
     tremerCamera(0.2);
+    if (alvo.ehChefe) {
+      acertarChefeComBicho(alvo);
+      return;
+    }
+    if (alvo.podeSerAcertado === false || mapa.mobsDoMapa.estaGuardado(alvo)) return;
+    const posicao = jogador.modelo.position;
+    const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) || 1;
+    alvo.receberGolpe(1, (alvo.x - posicao.x) / distancia, (alvo.z - posicao.z) / distancia, 1, GOLPES_DO_BICHO_JOGADO_NO_MOB);
   }
 
   // As 3 frutas aparecem numa fileira na frente do jogador, do jeito que a câmera olha (assim
@@ -1267,6 +1317,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     const vemDoMar = mapa.mobsDoMapa.terminarPuloDoMar(mob, pontoDoPuloDaApresentacao);
     if (!vemDoMar && (mob.saltoGuiado || !mob.podeSerAcertado || !mob.modelo.visible)) return;
     mobsParaApresentar.shift();
+    marcarComoApresentado(mob.idDoTipo);
     const posicao = mob.modelo.position;
     cenaDaApresentacao = 'mob';
     comecarApresentacao(apresentacao, mob.modelo, mob.escala, posicao.x, posicao.y, posicao.z, 1, vemDoMar ? pontoDoPuloDaApresentacao : null);
@@ -1289,8 +1340,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Totem (versão 1.0.19, pedido do dono: "fazer introdução do totem também"): na primeira vez
   // que a pilha se forma na partida, ela é apresentada (a câmera fica mais longe: é alta)
   function apresentarTotem(x, y, z) {
-    if (totemJaFoiApresentado || tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
+    if (totemJaFoiApresentado || jaFoiApresentado('totem') || tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
     totemJaFoiApresentado = true;
+    marcarComoApresentado('totem'); // versão 1.0.29: uma vez só (fica no save)
     cenaDaApresentacao = 'totem';
     comecarApresentacao(apresentacao, null, 1, x, y, z, TAMANHO_DO_TOTEM_NA_APRESENTACAO);
     mostrarTextoDaApresentacao('PERIGO!', 'TOTEM DE 3 CABEÇAS');
@@ -1448,6 +1500,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     nuvensDeFumaca.atualizar(segundos);
     bolasDeFogo.atualizar(segundos);
     espirrosDeAgua.atualizar(segundos);
+    numerosDeDano.atualizar(segundos, camera);
     // Vida do jogador na barra. Desde a versão 1.0.24 ela não volta sozinha: só com bananas.
     mostrarBarraDeVida(tempoDesmaiado < 0 ? combate.vida / combate.vidaMaxima : 0);
     // Atordoado ou imobilizado (versão 1.0.16, pedido do dono): as 3 estrelinhas ficam na cabeça.
@@ -1757,6 +1810,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       espirrosDeAgua.esconderTudo();
       estrelinhasDoJogador.zerar();
       sangue.esconderTudo();
+      numerosDeDano.esconderTudo();
       avisoDeVitoria.hidden = true;
       contagemDoFim.hidden = true;
       botaoProximaOnda.hidden = true;
@@ -1933,18 +1987,12 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // Segurar o toque (versão 1.0.12, pedido do dono): com um bicho na mão, joga ele no mar.
     // Desde a versão 1.0.13 (pedido do dono): segurando, ele se prepara (bicho atrás da cabeça,
     // tremendo de força); soltando, joga. Devolve true se usou o gesto (senão, soltar vale como toque).
+    // Versão 1.0.29 (pedido do dono): segurar não joga mais; jogar é deslizar para baixo
     aoSegurar() {
-      if (encontro.fase || estaNaTelaDeInicio || tempoDesmaiado >= 0 || estaEscalando(escalada) || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return false;
-      if (!combate.mobPego) return false;
-      return comecarPreparoDoArremesso(combate);
+      return false;
     },
     aoSoltarSegurado() {
-      if (tempoDesmaiado >= 0) {
-        cancelarPreparoDoArremesso(combate);
-        return;
-      }
-      // Versão 1.0.28: virado para o chefe, o bicho vai nele (vale 4 golpes) em vez do mar
-      if (soltarPreparoDoArremesso(combate, jogador, acharLugarDoBichoNoMar, acharChefeNaFrente, acertarChefeComOBichoJogado)) registrarAcaoDoTutorial('jogarNoMar');
+      cancelarPreparoDoArremesso(combate);
     },
     aoCancelarSegurado() {
       cancelarPreparoDoArremesso(combate);
@@ -1953,6 +2001,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // lados não fazem nada. Voltar ao início é só pela barra do menu (versão 0.20.35).
     aoDeslizar(direcaoX, direcaoY, nomeDaDirecao) {
       if (encontro.fase || estaNaTelaDeInicio || tempoDesmaiado >= 0 || estaEscalando(escalada) || estaApresentando(apresentacao)) return;
+      // Para baixo com o bicho na mão: joga o bicho no inimigo (versão 1.0.29)
+      if (nomeDaDirecao === 'baixo') {
+        if (!estaComemorando(comemoracao) && combate.tempoImobilizado <= 0 && jogarBichoNoInimigo()) registrarAcaoDoTutorial('jogarNoMar');
+        return;
+      }
       if (nomeDaDirecao !== 'cima' || combate.tempoImobilizado > 0) return;
       if (tentarPular(combate, jogador)) registrarAcaoDoTutorial('pular');
     },

@@ -261,6 +261,7 @@
 |---|---|
 | Arrastar | joystick (andar) |
 | Toque (chão ou ar) | **F**: golpe; toques seguidos formam os **combos** (ver 9.2) |
+| Deslizar para baixo, com bicho na mão | **desde a versão 1.0.29 (9.0.27): joga o bicho no inimigo** (sem inimigo perto, no mar). Segurar não joga mais. Antes: |
 | Segurar o toque, com bicho na mão | **joga o bicho no mar** (versão 1.0.12, 9.0.11). Desde a versão 1.0.13 (9.0.12): dedo parado 0,35 s começa o **preparo** e **soltar joga**. De mãos vazias segurar não faz nada (soltar conta como toque) |
 | ~~Segurar o toque~~ (golpe forte) | **saiu na versão 0.20.44** (decisão do dono): segurar parado não ataca; soltar depois de segurar conta como toque, e mexer o dedo depois de segurar vira joystick. Antes era o **S** (golpe forte) |
 | Tocar e, em até **0,5 s**, deslizar para cima, no chão | **Lançador** (versão 0.20.53, decisão do dono; ver 9.2): o deslize para cima vira o lançador no lugar do pulo e corta o golpe que o toque começou. De 0.20.44 a 0.20.52 era deslizar para baixo e logo para cima |
@@ -540,6 +541,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.27 Bicho jogado para baixo, números do dano e apresentações uma vez só (versão 1.0.29, pedido do dono)
+- **Abertura mais rápida:** 10,4 s → 7,6 s (2,6 s perto da macaquinha, 5 s de voo até o hub).
+- **Jogar o bicho da mão:** agora é **deslizar o dedo para baixo** (segurar e soltar não joga mais). O bicho voa até o **inimigo**: o da mira; senão o mais perto, preferindo o que está na frente (até 14 m; não vai em mob tonto, que já espera o tapa). Chegando, explode: no **chefe** vale 4 golpes (como antes), num **mob** vale 3 (um mob inteiro: ele fica tonto). Sem inimigo por perto, vai para o mar como antes.
+- **Números do dano:** cada golpe mostra um número que sobe de onde acertou e some (`js/numerosDeDano.js`): branco no mob, claro e maior no chefe, **amarelo grande** no golpe forte (abertura do chefe ou bicho jogado) e **vermelho "-1"** no jogador. Com a Pimenta aparece fração (ex.: "1,5").
+- **Apresentações:** a de cada tipo de mob (e a do totem) aparece **uma vez só** — fica gravada no save (`apresentacoesVistas`). A do **chefe** continua toda vez que ele aparece.
+- **Frutas depois do chefe (bug visual):** o nome de cada fruta ficava em cima dela e batia no aviso "ESCOLHA UMA FRUTA!" e nos nomes vizinhos; agora fica logo **embaixo** da fruta, mais estreito, e acompanha a curvatura do mundo. As frutas e o brilho também ficam na altura certa do chão (antes o brilho podia sumir na grama).
+
 ### 9.0.26 Ilha completa: onda curta, Tamarutaca e frutas (versão 1.0.28, etapa R1 do ROGUELITE.md)
 O ROGUELITE.md manda na estrutura; aqui ficam os números e as decisões desta etapa.
 - **Onda única por ilha**: 5 bichos na ilha 1 e +1 por ilha (6, 7, 8). Entram **2 tipos novos por ilha** (ilha 1: peixe-espada e sapo; 2: caranguejo e polvo; 3: estrela-do-mar e água-viva; 4: arraia e cavalo-marinho), cada um apresentado (um depois do outro). Continuam no máximo 3 tipos na onda. O totem cai do céu da ilha 2 em diante e só ataca durante a onda.
@@ -550,7 +558,7 @@ O ROGUELITE.md manda na estrutura; aqui ficam os números e as decisões desta e
   - **Bichos**: sem nenhum solto nem na mão por 6 s, 2 pulam do mar em volta do jogador (dos tipos já liberados); os mobs ficam mais calmos durante a luta (1 ataca por vez).
   - **Yoink**: sem vida ela fica tonta; **qualquer golpe** (tapa ou bicho) faz o macaquinho agarrá-la e jogá-la no mar girando ("YOINK!"). Vale 1000 pontos × o combo. Os bichos que sobraram somem numa fumaça.
   - Na luta, sem alvo na mira, a câmera enquadra o jogador e ela; tonta e voando para o mar, ela tem prioridade.
-- **Arremesso no chefe**: segurar o toque com o bicho na mão e soltar **virado para o chefe** (até ~45° para cada lado, até 14 m) joga o bicho nele em arco; ao chegar ele explode e tira 4 golpes. Virado para outro lado, o bicho vai para o mar como antes.
+- **Arremesso no chefe** (desde a versão 1.0.29 é deslizar para baixo, 9.0.27): segurar o toque com o bicho na mão e soltar **virado para o chefe** (até ~45° para cada lado, até 14 m) joga o bicho nele em arco; ao chegar ele explode e tira 4 golpes. Virado para outro lado, o bicho vai para o mar como antes.
 - **Frutas** (`js/frutas.js`; ROGUELITE 5): 1,2 s depois do yoink aparecem **Coco** (+2 de vida máxima e cura 2), **Pimenta** (tapa causa +50%) e **Maracujá** (nocaute dura +3 s), flutuando numa fileira na frente do jogador, cada uma com o nome e o efeito escritos em cima. Encostar numa escolhe; as outras somem. O efeito dura até o fim da partida; a mesma fruta escolhida de novo **soma** (decisão desta etapa). Só depois da escolha sobem a próxima ilha e a ilhota de bananas.
 - **Por enquanto** as 4 ilhas usam a Tamarutaca; a ilha da macaquinha continua depois da 4ª.
 - **Tempo de cada trecho** (`js/tempoDaPartida.js`): "Casa → Ilha 1", "Ilha N · Onda", "Ilha N · Chefe", "Ilha N · Fruta e travessia" e "Ilha da macaquinha", contando o tempo de jogo (as cenas curtas entram). A lista aparece na tela do fim e, depois de perder, na tela de início (até a próxima partida).
