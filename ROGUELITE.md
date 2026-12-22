@@ -126,7 +126,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - **Moradores:** fofos e redondos. **Chefes:** o oposto, angulosos e malignos.
 
 ## 10. Etapas
-- [ ] R1. Ilha completa: 1 onda curta, Tamarutaca e escolha entre 3 frutas.
+- [x] R1. Ilha completa: 1 onda curta, Tamarutaca e escolha entre 3 frutas. (versão 1.0.28; detalhes no GDD 9.0.26)
 - [ ] R2. Todas as frutas, conchas e loja da partida.
 - [ ] R3. Vulcânica com a Moreia.
 - [ ] R4. Recife de coral com o Peixe-leão.

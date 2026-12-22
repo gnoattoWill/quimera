@@ -160,6 +160,20 @@ export function jogarMobPegoNoMar(combate, jogador, acharLugarNoMar) {
   return true;
 }
 const lugarNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
+
+// Versão 1.0.28 (etapa R1): segurando com o bicho na mão, virado para o chefe, o bicho é jogado
+// NELE em vez de no mar (o arco segue o chefe; ao chegar, aoChegar(mob) e o bicho explode).
+// alvo: { x, z, modelo }. Devolve true se jogou.
+export function jogarMobPegoNoAlvo(combate, jogador, alvo, aoChegar) {
+  const pego = combate.mobPego;
+  if (!pego || !pego.mob.estaPego || combate.tempoAtordoado > 0 || combate.empurrao) return false;
+  const mob = pego.mob;
+  soltarDaMao(combate, jogador);
+  const posicao = mob.modelo.position;
+  mob.jogarNoAlvo(posicao.x, posicao.y, posicao.z, alvo, aoChegar);
+  combate.arremessoNoMar = 0; // a mesma pose do arremesso
+  return true;
+}
 const DISTANCIA_PARA_MIRAR_NO_MAR = 30; // metros: um ponto bem à frente, para achar a beira daquele lado
 const DURACAO_DO_ARREMESSO_NO_MAR = 0.4; // segundos da pose
 
@@ -198,10 +212,13 @@ export function comecarPreparoDoArremesso(combate) {
   return true;
 }
 
-// O dedo saiu: joga o bicho no mar (se o preparo não foi cortado por um golpe)
-export function soltarPreparoDoArremesso(combate, jogador, acharLugarNoMar) {
+// O dedo saiu: joga o bicho no mar (se o preparo não foi cortado por um golpe). Versão 1.0.28:
+// com um alvo na frente (acharAlvo() devolve o chefe, ou null), joga nele (aoChegarNoAlvo).
+export function soltarPreparoDoArremesso(combate, jogador, acharLugarNoMar, acharAlvo = null, aoChegarNoAlvo = null) {
   if (!combate.preparoDoArremesso) return false;
   combate.preparoDoArremesso = null;
+  const alvo = acharAlvo?.();
+  if (alvo) return jogarMobPegoNoAlvo(combate, jogador, alvo, aoChegarNoAlvo);
   return jogarMobPegoNoMar(combate, jogador, acharLugarNoMar);
 }
 

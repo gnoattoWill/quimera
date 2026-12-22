@@ -329,6 +329,14 @@ const DURACAO_DO_ATORDOAMENTO_DO_MOB = 2;
 // Versão 1.0.12 (pedido do dono): com 3 estrelas o mob não some; fica NOCAUTEADO (atordoado,
 // parado) por este tempo e pode ser pego pelo tapa. Ninguém pegou: acorda sem estrelas e volta a lutar.
 const DURACAO_DO_NOCAUTE = 6; // segundos (decisão do dono)
+// Maracujá (versão 1.0.28, frutas.js): segundos a mais no nocaute, até o fim da partida
+let segundosAMaisNoNocaute = 0;
+export function definirNocauteAMais(segundos) {
+  segundosAMaisNoNocaute = segundos;
+}
+export function lerNocauteAMais() {
+  return segundosAMaisNoNocaute;
+}
 const ESPERA_DO_ATAQUE_DE_LONGE_AO_APARECER = 1.5; // arcade: salto e bola não saem logo
 // Fila de ataque (versão 0.20.67, decisão do dono: "os mobs atacam todos de uma vez"): no máximo
 // MAXIMO_DE_MOBS_ATACANDO atacam ao mesmo tempo (do aviso ao fim do golpe), e um começa pelo menos
@@ -380,7 +388,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       // novo no mesmo quadro não dobra a gravidade: o tempo vem do último registro.
       // Na pausa de impacto (segundos = 0) fica parado, igual ao jogador.
       // O mob na mão do jogador (versão 0.20.69) não cai: quem o coloca no lugar é o combate.
-      if (segundosDesdeUltimoQuadro > 0 && !mob.estaPego && !mob.saltoGuiado && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
+      if (segundosDesdeUltimoQuadro > 0 && !mob.estaPego && !mob.saltoGuiado && !mob.vooAteOAlvo && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       verificarBatidaNoChao(mob, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
       // Vida (versão 1.0.22, pedido do dono): uma barrinha em cima da cabeça; as estrelinhas ficam
@@ -627,7 +635,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // Chamado pelo combate (mesma forma dos bonecos). Versão 1.0.6 (decisão do dono): sem vida;
     // todo golpe que acerta acende uma estrelinha e o 3º derrota (o tamanho do dano não importa).
     // dano 0 (mergulho, versão 0.20.63): só o tranco, sem estrela nem trava.
-    receberGolpe(dano, frenteX = 0, frenteZ = 0) {
+    // golpes (versão 1.0.28): quanto o golpe vale (o tapa com a Pimenta vale 1,5)
+    receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, golpes = 1) {
       if (!mob.podeSerAcertado) return;
       mob.tranco = 1;
       if (dano <= 0) return;
@@ -637,7 +646,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
         mob.aoApanharNocauteado?.(mob, frenteX, frenteZ);
         return;
       }
-      const foiDerrotado = levarUmGolpe(mob);
+      const foiDerrotado = levarUmGolpe(mob, golpes);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.aoLevarGolpe?.(1, mob);
       if (foiDerrotado) {
@@ -647,7 +656,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
         mob.estaNocauteado = true;
         mob.empurraoX = 0;
         mob.empurraoZ = 0;
-        ficarAtordoado(mob, DURACAO_DO_NOCAUTE);
+        ficarAtordoado(mob, DURACAO_DO_NOCAUTE + segundosAMaisNoNocaute);
         return;
       }
       // Os outros golpes: trava um instante, cortando o ataque
@@ -720,6 +729,19 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.modelo.scale.setScalar(mob.escala);
       posicaoDeSaidaDoSalto.set(deX, deY, deZ);
       comecarSaltoGuiado(mob, posicaoDeSaidaDoSalto, noMar, 0, estadoCaindoNoMar);
+    },
+    // Versão 1.0.28 (ROGUELITE 4: "o bicho capturado é a melhor arma contra o chefe"): o jogador
+    // joga o bicho no chefe. Ele voa em arco de (deX, deY, deZ) até o alvo, seguindo-o se ele se
+    // mexer; ao chegar, chama aoChegar(mob) e explode (a tela faz o fogo pelo aoMorrer).
+    jogarNoAlvo(deX, deY, deZ, alvo, aoChegar) {
+      mob.estaPego = false;
+      mob.capturado = false;
+      mob.estaNocauteado = false;
+      mob.tempoAtordoado = 0;
+      mob.podeSerAcertado = false;
+      mob.modelo.scale.setScalar(mob.escala);
+      mob.vooAteOAlvo = { deX, deY, deZ, alvo, aoChegar };
+      mudarDeEstado(mob, estadoVoandoAteOAlvo);
     },
     // Tatu: o jogador joga a bola de (x, y, z) na direção dada; cada inimigo que ela pegar (até 2)
     // leva "dano", e depois ela volta rolando para o jogador
@@ -1479,6 +1501,29 @@ function estadoCaindoNoMar(mob, contexto, segundos) {
   morrerNaHora(mob);
 }
 
+// Jogado no chefe (versão 1.0.28): arco até o meio do corpo dele, girando
+const DURACAO_DO_VOO_ATE_O_ALVO = 0.55; // segundos
+const ALTURA_DO_VOO_ATE_O_ALVO = 1.6; // metros acima da linha reta, no meio
+const ALTURA_DO_ACERTO_NO_ALVO = 1.3; // metros acima dos pés do alvo
+function estadoVoandoAteOAlvo(mob, contexto, segundos) {
+  const voo = mob.vooAteOAlvo;
+  const fracao = Math.min(1, mob.tempoNoEstado / DURACAO_DO_VOO_ATE_O_ALVO);
+  const paraY = (voo.alvo.modelo?.position.y ?? 0) + ALTURA_DO_ACERTO_NO_ALVO;
+  mob.x = voo.deX + (voo.alvo.x - voo.deX) * fracao;
+  mob.z = voo.deZ + (voo.alvo.z - voo.deZ) * fracao;
+  mob.modelo.visible = true;
+  mob.modelo.position.set(mob.x, voo.deY + (paraY - voo.deY) * fracao + 4 * ALTURA_DO_VOO_ATE_O_ALVO * fracao * (1 - fracao), mob.z);
+  mob.modelo.rotation.set(fracao * Math.PI * 4, mob.angulo, 0);
+  posar(mob, segundos, 0);
+  if (fracao < 1) return;
+  mob.vooAteOAlvo = null;
+  mob.modelo.rotation.set(0, mob.angulo, 0);
+  voo.aoChegar?.(mob);
+  mob.explodiu = true;
+  mob.vida = 0;
+  morrerNaHora(mob);
+}
+
 // Mob guardado (escondido) esperando um chefe invocar
 function estadoGuardado() {}
 
@@ -1490,6 +1535,7 @@ function guardarMob(mob) {
   mob.modelo.visible = false;
   mob.podeSerAcertado = false;
   mob.saltoGuiado = null;
+  mob.vooAteOAlvo = null;
   mob.estaNocauteado = false;
   mudarDeEstado(mob, estadoGuardado);
 }

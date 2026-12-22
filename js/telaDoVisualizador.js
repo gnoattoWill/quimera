@@ -14,6 +14,7 @@ import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js'
 import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
 import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
+import { criarModeloDaTamarutaca, posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
@@ -65,6 +66,11 @@ const MONSTROS = {
   cavaloMarinho: {
     nome: 'Cavalo-marinho', criar: criarModeloDoCavaloMarinho, posar: posarCavaloMarinho, velocidadeDoPasso: 8, distancia: 1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: enchendo o peito', valores: { aviso: 1 } }, { nome: 'Soprando bolha', valores: { sopro: 1 } }],
+  },
+  // Chefe da ilha Tropical (versão 1.0.28, etapa R1): todos os avisos e ataques no botão de pose
+  tamarutaca: {
+    nome: 'Tamarutaca', criar: criarModeloDaTamarutaca, posar: posarTamarutacaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
+    poses: POSES_DA_TAMARUTACA_NO_VISUALIZADOR,
   },
 };
 

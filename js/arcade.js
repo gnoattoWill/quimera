@@ -12,11 +12,14 @@ export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois do toque na te
 export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos entre uma onda e a próxima (o botão pula)
 export const TEMPO_PARADO_AO_APARECER = 1.5; // segundos olhando para o jogador antes de ir atrás dele
 export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.3; // segundos perto do jogador antes de cada ataque (1 até a versão 0.20.66: atacavam pouco)
-// Dificuldade (versão 1.0.7, pedido do dono: "assim repete ficando mais difícil"). A ilha 1 é a
-// fase de antes (ondas de 3, 4 e 5); cada ilha nova soma 1 mob em cada onda e deixa os mobs mais
-// apressados (menos tempo parados ao aparecer e menos espera entre os ataques).
-export const ONDAS_POR_ILHA = 3;
-const ONDAS_DA_PRIMEIRA_ILHA = [3, 4, 5];
+// Dificuldade (versão 1.0.7, pedido do dono: "assim repete ficando mais difícil"): cada ilha nova
+// soma 1 mob na onda e deixa os mobs mais apressados (menos tempo parados ao aparecer e menos
+// espera entre os ataques).
+// Versão 1.0.28 (etapa R1 do ROGUELITE.md: "uma onda curta → chefe"): 1 onda por ilha (eram 3),
+// com 5 mobs na ilha 1 e +1 por ilha.
+export const ONDAS_POR_ILHA = 1;
+const MOBS_NA_ONDA_DA_ILHA_1 = 5;
+const MOBS_A_MAIS_POR_ILHA = 1;
 const MAXIMO_DE_MOBS_NA_ONDA = 15; // todos os mobs do mapa (mapaDaArena.js)
 const TEMPO_PARADO_MINIMO = 0.5;
 const TEMPO_PARADO_A_MENOS_POR_ILHA = 0.15;
@@ -24,9 +27,9 @@ const ATRASO_DO_ATAQUE_MINIMO = 0.05;
 const ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA = 0.04;
 const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 4.5, 3];
 
-// Quantos mobs vêm na onda (0, 1 ou 2) da ilha número "ilha" (1, 2, 3...)
-export function medirTamanhoDaOnda(ilha, indiceDaOnda) {
-  return Math.min(MAXIMO_DE_MOBS_NA_ONDA, ONDAS_DA_PRIMEIRA_ILHA[indiceDaOnda] + ilha - 1);
+// Quantos mobs vêm na onda da ilha número "ilha" (1, 2, 3...)
+export function medirTamanhoDaOnda(ilha) {
+  return Math.min(MAXIMO_DE_MOBS_NA_ONDA, MOBS_NA_ONDA_DA_ILHA_1 + MOBS_A_MAIS_POR_ILHA * (ilha - 1));
 }
 // Segundos que os mobs da ilha ficam parados ao aparecer
 export function medirTempoParadoDaIlha(ilha) {
@@ -38,43 +41,40 @@ export function medirAtrasoDoAtaqueDaIlha(ilha) {
 }
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
-// Um tipo novo por onda (versão 1.0.18, pedido do dono: "vá introduzindo os inimigos por onda";
-// decisão: "tipo novo por onda"). A onda 1 só tem peixe-espada; cada onda seguinte (contando as
-// das ilhas seguintes) soma o próximo tipo desta lista. Com todos liberados, vêm todos.
-// O cavalo-marinho (versão 1.0.20) é o último: chega na onda 8 (ilha 3).
+// Tipos novos aos poucos (versão 1.0.18, pedido do dono: "vá introduzindo os inimigos por onda").
+// Desde a versão 1.0.28 (1 onda por ilha) entram TIPOS_NOVOS_POR_ILHA tipos novos a cada ilha, na
+// ordem desta lista, para os 8 aparecerem nas 4 ilhas (ilha 1: peixe-espada e sapo; ilha 2:
+// caranguejo e polvo; ilha 3: estrela-do-mar e água-viva; ilha 4: arraia e cavalo-marinho).
+// Cada tipo novo é apresentado (apresentacaoDoMob.js).
+export const TIPOS_NOVOS_POR_ILHA = 2;
 export const ORDEM_DOS_TIPOS_NAS_ONDAS = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho'];
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
 export const NOMES_DOS_MOBS = {
   peixeEspada: 'PEIXE-ESPADA', sapoSaltador: 'SAPO SALTADOR', caranguejo: 'CARANGUEJO', polvo: 'POLVO',
   estrelaDoMar: 'ESTRELA-DO-MAR', aguaViva: 'ÁGUA-VIVA', arraia: 'ARRAIA', cavaloMarinho: 'CAVALO-MARINHO',
 };
-// Número da onda contando desde o começo da partida (1, 2, 3...): ilha 1 tem as ondas 1 a 3
-export function medirOndaDaPartida(ilha, indiceDaOnda) {
-  return (ilha - 1) * ONDAS_POR_ILHA + indiceDaOnda + 1;
+// Os tipos que podem vir na ilha (os novos dela e os das ilhas anteriores)
+export function listarTiposLiberados(ilha) {
+  return ORDEM_DOS_TIPOS_NAS_ONDAS.slice(0, Math.min(ORDEM_DOS_TIPOS_NAS_ONDAS.length, ilha * TIPOS_NOVOS_POR_ILHA));
 }
-// Os tipos que podem vir nessa onda da partida (o último da lista é o novo, se houver)
-export function listarTiposLiberados(ondaDaPartida) {
-  return ORDEM_DOS_TIPOS_NAS_ONDAS.slice(0, Math.min(ORDEM_DOS_TIPOS_NAS_ONDAS.length, ondaDaPartida));
+// Os tipos que aparecem pela primeira vez na ilha (lista vazia quando todos já vieram)
+export function listarTiposNovosDaIlha(ilha) {
+  return ORDEM_DOS_TIPOS_NAS_ONDAS.slice((ilha - 1) * TIPOS_NOVOS_POR_ILHA, ilha * TIPOS_NOVOS_POR_ILHA);
 }
 // Versão 1.0.19 (pedido do dono: "colocar sempre apenas 3 tipos de inimigos em cada onda"): a onda
-// usa no máximo TIPOS_POR_ONDA tipos. O novo (se houver) vem primeiro; os outros são sorteados
-// entre os já liberados.
+// usa no máximo TIPOS_POR_ONDA tipos. Os novos (se houver) vêm primeiro; os outros são sorteados
+// entre os já liberados. Os chefes também usam (os bichos que pulam do mar na luta).
 export const TIPOS_POR_ONDA = 3;
-export function sortearTiposDaOnda(ondaDaPartida) {
-  const liberados = listarTiposLiberados(ondaDaPartida);
-  const tipoNovo = acharTipoNovoDaOnda(ondaDaPartida);
-  const outros = liberados.filter((tipo) => tipo !== tipoNovo);
+export function sortearTiposDaOnda(ilha) {
+  const liberados = listarTiposLiberados(ilha);
+  const tiposNovos = listarTiposNovosDaIlha(ilha);
+  const outros = liberados.filter((tipo) => !tiposNovos.includes(tipo));
   // Embaralha os outros (Fisher-Yates) e pega os que cabem
   for (let i = outros.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [outros[i], outros[j]] = [outros[j], outros[i]];
   }
-  const tipos = tipoNovo ? [tipoNovo, ...outros] : outros;
-  return tipos.slice(0, TIPOS_POR_ONDA);
-}
-// O tipo que aparece pela primeira vez nessa onda da partida (ou null)
-export function acharTipoNovoDaOnda(ondaDaPartida) {
-  return ondaDaPartida <= ORDEM_DOS_TIPOS_NAS_ONDAS.length ? ORDEM_DOS_TIPOS_NAS_ONDAS[ondaDaPartida - 1] : null;
+  return [...tiposNovos, ...outros].slice(0, TIPOS_POR_ONDA);
 }
 
 // Os mobs guardados que vêm na onda: só dos tipos da onda (versão 1.0.19: no máximo 3, ver

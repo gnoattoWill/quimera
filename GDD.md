@@ -433,6 +433,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ### 8.0 Arquipélago (versão 1.0.7, pedido do dono)
 - Pedido: "faça 3 ondas por ilha; sempre que vence as 3, uma outra ilha e uma passagem de areia emergem do mar e, depois que o personagem passa, a ilha antiga e a passagem submergem; e assim repete, ficando mais difícil". Decisão do dono: **remover o chefe** (só ondas de mobs, ilha depois de ilha).
+- **Desde a versão 1.0.28 (etapa R1 do ROGUELITE.md): 1 onda curta → chefe → 3 frutas por ilha** (ver 9.0.26); o texto abaixo é o histórico.
 - **3 ondas por ilha**, com intervalo de 5 s e contador ("Onda 2 em 4", botão **Próxima onda ▶**). Os avisos são "ONDA 1", "ONDA VENCIDA!" e, depois da 3ª, **"ILHA N VENCIDA!"**.
 - **A próxima ilha sobe:** 1,5 s depois, a ilha nova e uma **passagem de areia** sobem do mar juntas (4 s), a uns **38 m** (**30 m desde a versão 1.0.13**, com ilhas menores) para o **norte**, com um desvio sorteado de até ~30° para um lado ou para o outro (o caminho serpenteia). Pronta, aparece **"SIGA A PASSAGEM!"** e o tutorial "Siga a passagem de areia até a ilha nova".
 - **Chegou:** quando o jogador entra na ilha nova (3 m para dentro da beira), aparece **"ILHA N"**, a **ilha antiga e a passagem afundam** (3 s) e a contagem da 1ª onda começa (3 s). O bicho capturado vai junto.
@@ -539,6 +540,21 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.26 Ilha completa: onda curta, Tamarutaca e frutas (versão 1.0.28, etapa R1 do ROGUELITE.md)
+O ROGUELITE.md manda na estrutura; aqui ficam os números e as decisões desta etapa.
+- **Onda única por ilha**: 5 bichos na ilha 1 e +1 por ilha (6, 7, 8). Entram **2 tipos novos por ilha** (ilha 1: peixe-espada e sapo; 2: caranguejo e polvo; 3: estrela-do-mar e água-viva; 4: arraia e cavalo-marinho), cada um apresentado (um depois do outro). Continuam no máximo 3 tipos na onda. O totem cai do céu da ilha 2 em diante e só ataca durante a onda.
+- **Chefe** (`js/chefes.js` é a base para todos; `js/tamarutaca.js` é a ficha): 1,6 s depois da onda vencida a **Tamarutaca** pula do mar do lado da ilha oposto ao jogador, com a cena de apresentação ("CHEFE!" e o nome grande). A barra de vida roxa com o nome fica no alto, embaixo dos pontos.
+  - Ataques (ROGUELITE 4.1), cada um com o seu aviso: **um-dois** (levanta as luvas e balança; 2 socos; abertura curta), **soco-canhão** (puxa o braço e treme; onda de areia em linha reta; luva presa na areia 2 s), **investida** (abaixa a cabeça e cava a areia; corrida reta; batendo numa pedra ou coqueiro fica tonta 2,5 s) e, na **fase 2** (metade da vida: fúria curta e 25% mais rápida), **terremoto** (levanta as duas luvas; anel de areia que se pula; abertura média). Pulando (ou agarrado numa pedra ou coqueiro) a onda de areia e o anel passam por baixo.
+  - Cada acerto nela tira **1 golpe** da barra do jogador, como os mobs, e o joga longe (mais longe na investida). Quando acerta, ela **ri**.
+  - **Vida**: 20 tapas na ilha 1. **Decisão desta etapa**: +25% de vida e +10% de velocidade por ilha (ilha 2: 25; 3: 30; 4: 35). Dano nela: tapa 1, golpe com o bicho 2, **bicho arremessado 4**; na abertura (estrelinhas na cabeça) tudo vale o dobro.
+  - **Bichos**: sem nenhum solto nem na mão por 6 s, 2 pulam do mar em volta do jogador (dos tipos já liberados); os mobs ficam mais calmos durante a luta (1 ataca por vez).
+  - **Yoink**: sem vida ela fica tonta; **qualquer golpe** (tapa ou bicho) faz o macaquinho agarrá-la e jogá-la no mar girando ("YOINK!"). Vale 1000 pontos × o combo. Os bichos que sobraram somem numa fumaça.
+  - Na luta, sem alvo na mira, a câmera enquadra o jogador e ela; tonta e voando para o mar, ela tem prioridade.
+- **Arremesso no chefe**: segurar o toque com o bicho na mão e soltar **virado para o chefe** (até ~45° para cada lado, até 14 m) joga o bicho nele em arco; ao chegar ele explode e tira 4 golpes. Virado para outro lado, o bicho vai para o mar como antes.
+- **Frutas** (`js/frutas.js`; ROGUELITE 5): 1,2 s depois do yoink aparecem **Coco** (+2 de vida máxima e cura 2), **Pimenta** (tapa causa +50%) e **Maracujá** (nocaute dura +3 s), flutuando numa fileira na frente do jogador, cada uma com o nome e o efeito escritos em cima. Encostar numa escolhe; as outras somem. O efeito dura até o fim da partida; a mesma fruta escolhida de novo **soma** (decisão desta etapa). Só depois da escolha sobem a próxima ilha e a ilhota de bananas.
+- **Por enquanto** as 4 ilhas usam a Tamarutaca; a ilha da macaquinha continua depois da 4ª.
+- **Tempo de cada trecho** (`js/tempoDaPartida.js`): "Casa → Ilha 1", "Ilha N · Onda", "Ilha N · Chefe", "Ilha N · Fruta e travessia" e "Ilha da macaquinha", contando o tempo de jogo (as cenas curtas entram). A lista aparece na tela do fim e, depois de perder, na tela de início (até a próxima partida).
+
 ### 9.0.25 Abertura, vida dobrada, mobs sem cura, explosão sem tonto e escadinha dos golpes (versão 1.0.27, pedido do dono)
 - **Cutscene de abertura** (só quando o jogo abre):
   - Perto da macaquinha, na ilha final, ela leva a mão à boca e **manda um beijinho**, com estalinho e corações voando para a câmera.
