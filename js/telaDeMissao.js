@@ -81,7 +81,7 @@ import { criarEstrelinhas } from './estrelinhas.js';
 import {
   tocarTapa, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
   tocarBolhaSoprada, tocarBolhaEstourando, tocarMordida, tocarBeijo, tocarMacaco, tocarNotaDoGolpe,
-  tocarBaqueDeMadeira, tocarMagiaDoTotem, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
+  tocarBaqueDeMadeira, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
   tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarFrutaEscolhida, tocarEstrelaAparecendo,
   tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe,
 } from './sons.js';
@@ -102,7 +102,6 @@ import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
 import { soltarTirosDoMob } from './tirosDosMobs.js';
 import { criarFrutas, aplicarFruta, zerarFrutasDaPartida, FRUTAS } from './frutas.js';
-import { criarTotem } from './totem.js';
 import { criarCoracoes } from './coracoes.js';
 import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
 import { criarBananaSolta, tirarBananaDoCacho, VIDA_POR_BANANA } from './bananeira.js';
@@ -134,15 +133,15 @@ import { comecarProximaDanca, dancar, pararDeDancar, lerDancaAtual } from './dan
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
 import { criarSangue } from './sangue.js';
 
-const TAMANHO_DO_TOTEM_NA_APRESENTACAO = 1.9; // a câmera fica mais longe da pilha (~3,4 m de altura)
 // Cena da ilha nova subindo do mar (versão 1.0.20, pedido do dono)
 const TAMANHO_DA_ILHA_NA_APRESENTACAO = 5; // câmera bem longe: a ilha inteira cabe
 const ESPERA_DA_CENA_DA_ILHA = 1; // segundos subindo antes da cena (ela leva 4 s para subir)
+const TEMPO_NA_PRIMEIRA_ILHA = 1.5; // segundos depois do nome, com duas ilhas: a câmera desliza até a outra
+const TEMPO_A_MAIS_COM_DUAS_ILHAS = 2.1; // segundos
 const IMPACTO_DA_CENA_DA_ILHA = 2.2; // segundos da cena: a ilha rompe a água e "ILHA N" bate na tela
 const INTERVALO_DOS_ESPIRROS_DA_ILHA = 0.09; // segundos entre um espirro d'água e outro na costa
 const ESPIRROS_NO_IMPACTO_DA_ILHA = 10; // a roda de espirros quando o nome bate na tela
 const pontoDoPuloDaApresentacao = new Vector3(); // reaproveitado
-const ILHA_EM_QUE_O_TOTEM_APARECE = 2; // o totem de 3 cabeças cai do céu desta ilha em diante (versão 1.0.16)
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const TEMPO_PARA_A_ESCADINHA_VOLTAR = 1.5; // segundos sem golpear: o som do golpe volta à nota de baixo (versão 1.0.27)
 // Encontro com a macaquinha (versão 1.0.26)
@@ -319,8 +318,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const apresentacao = criarApresentacao();
   // Desde a versão 1.0.28 vêm 2 tipos novos por ilha: uma fila, um apresentado de cada vez
   const mobsParaApresentar = [];
-  let totemJaFoiApresentado = false; // o totem é apresentado uma vez por partida (versão 1.0.19)
-  let cenaDaApresentacao = 'mob'; // 'mob', 'totem', 'ilha' (versão 1.0.20) ou 'chefe' (1.0.28): muda os efeitos
+  let jaMostrouASegundaIlha = false; // cena das duas ilhas (versão 1.0.49)
+  let cenaDaApresentacao = 'mob'; // 'mob', 'ilha' (versão 1.0.20) ou 'chefe' (1.0.28): muda os efeitos
   let tempoAteOProximoEspirro = 0; // cena da ilha: espirros d'água na costa
   let tempoParaACenaDaIlha = -1; // > 0: a ilha começou a subir; a cena começa quando chegar a 0
   const textoDaApresentacao = document.getElementById('apresentacaoDoMob');
@@ -505,12 +504,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   };
 
   // Chefes das ilhas secretas (versão 1.0.47, etapa R12): o modelo só é criado quando a ilha dele
-  // aparece numa partida pela primeira vez
+  // pode sair numa partida pela primeira vez
   function criarChefesQueFaltam(mapaDeAgora) {
     if (!mapaDeAgora.chefes) return;
-    const ordem = mapaDeAgora.lerOrdemDaPartida();
+    const tipos = mapaDeAgora.lerTiposDaPartida();
     for (const [tipo, ficha] of Object.entries(FICHAS_SECRETAS)) {
-      if (!ordem.includes(tipo) || mapaDeAgora.chefesPorIlha[tipo]) continue;
+      if (!tipos.includes(tipo) || mapaDeAgora.chefesPorIlha[tipo]) continue;
       const chefe = criarChefe(ficha, mapaDeAgora.cena, OPCOES_DOS_MAPAS, contextoDoChefe);
       ligarEventosDoChefe(chefe);
       mapaDeAgora.chefesPorIlha[tipo] = chefe;
@@ -549,15 +548,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       });
       novoMapa.frutas = criarFrutas(novoMapa.cena, OPCOES_DOS_MAPAS);
     }
-    // Totem de 3 cabeças (versão 1.0.16): um por ilha, da ilha 2 em diante (totem.js)
-    novoMapa.totem = criarTotem(novoMapa.cena, OPCOES_DOS_MAPAS, {
-      tremerCamera,
-      mostrarImpactoNoChao: (x, y, z) => ondasDeImpacto.emitir(x, y, z),
-      soltarFumaca: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 1),
-      tocarBaque: tocarBaqueDeMadeira,
-      tocarMagia: tocarMagiaDoTotem,
-      aoEmpilhar: (x, y, z) => apresentarTotem(x, y, z),
-    });
     // Pedras e coqueiros destrutíveis (versão 1.0.18): cada golpe faz poeira e o baque; o 3º quebra
     const objetos = novoMapa.objetosDestrutiveis;
     if (objetos) {
@@ -687,8 +677,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Ilhas (versão 1.0.7): a passagem terminou de subir; o jogador chegou na ilha nova
     novoMapa.avisos.aoLigar = () => {
       if (tempoDesmaiado >= 0) return;
-      novoMapa.totem.esconder(true); // a ilha vencida vai afundar: o totem some numa fumaça
-      mostrarAvisoGrande('SIGA A PASSAGEM!');
+      mostrarAvisoGrande(temEscolhaDeIlha() ? 'ESCOLHA A ILHA!' : 'SIGA A PASSAGEM!');
       mostrarObjetivo();
       esconderPopupDeAcao(); // o tutorial aberto dá lugar ao da ilha nova (volta depois)
     };
@@ -711,11 +700,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tempoAteAProximaOnda = TEMPO_ANTES_DA_PRIMEIRA_ONDA;
       mostrarAvisoGrande('ILHA ' + numeroDaIlha);
       mostrarObjetivo();
-      // Da ilha 2 em diante, o totem cai do céu nela (versão 1.0.16, decisão do dono)
-      if (numeroDaIlha >= ILHA_EM_QUE_O_TOTEM_APARECE) {
-        const centro = novoMapa.lerCentroDaIlha();
-        novoMapa.totem.aparecer(centro.x, centro.z);
-      }
     };
     return novoMapa;
   }
@@ -735,7 +719,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Ilhas sorteadas (versão 1.0.37); até vencer a ilha 1 pela primeira vez, ela é a tropical
     mapa.reiniciar?.({ comecaNaTropical: !venceuAlgumaIlha(), primeiras: lerIlhasDoEndereco() });
     criarChefesQueFaltam(mapa);
-    mapa.totem?.esconder();
     // Arcade: os mobs do mapa somem; eles voltam aos poucos, nas ondas
     if (missao.tipo === 'arcade') mapa.mobsDoMapa.guardarTodos();
 
@@ -864,6 +847,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     objetivoDaMissao.classList.add('mostrando');
   }
 
+  // Duas ilhas subiram: ele escolhe para qual vai (versão 1.0.49)
+  const temEscolhaDeIlha = () => mapa.lerProximasIlhas?.().length > 1;
+
   // Texto do objetivo: "Ilha 1 · Onda 2/3: 1/4"; vencida, "Ilha 1 · Siga a passagem!"
   function escreverObjetivo() {
     if (numeroDaIlha === 0 && daParaMelhorar()) return 'Casa · Use as pérolas na ostra!';
@@ -879,8 +865,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       return ilha + (gaiola.jaAbriu() ? artigo + ' ' + nome.toLowerCase() + ' vai morar com você!' : 'Vencida!');
     }
     if (etapaDaIlha === 'frutas') return ilha + 'Pegue a banana!';
-    // Versão 1.0.25: ao lado sobe a ilhota de bananeiras (opcional, para recuperar a vida)
-    return ilha + (mapa?.lerFase() === 'ligadas' ? 'Siga a passagem!' : 'Vencida!'); // sem ilhota desde a versão 1.0.32
+    if (mapa?.lerFase() !== 'ligadas') return ilha + 'Vencida!';
+    return ilha + (temEscolhaDeIlha() ? 'Escolha a ilha!' : 'Siga a passagem!');
   }
 
   // "MOREIA" → "Moreia"
@@ -1027,7 +1013,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     jaAvisouDoTapaNoChefe = false;
     mapa.frutas?.esconder();
     barraDoChefe.esconder();
-    totemJaFoiApresentado = false;
     tempoParaACenaDaIlha = -1;
     numeroDaIlha = 0;
     indiceDaOnda = -1;
@@ -1101,7 +1086,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mostrarObjetivo();
   }
 
-  // Cemitério de navios (versão 1.0.40): sem onda nem totem, o Kraken vem logo
+  // Cemitério de navios (versão 1.0.40): sem onda, o Kraken vem logo
   function chegarNoNavio() {
     indiceDaOnda = ONDAS_POR_ILHA;
     tempoAteAProximaOnda = -1;
@@ -1411,7 +1396,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (alvo.ehTentaculo) return alvo.podeSerAcertado && alvo.estado !== 'tonto'; // o tonto espera o tapa
     if (alvo.ehChefe && alvo.estaEscondido) return alvo.estaLutando && alvo.ficha.podeLevarBichoEscondido(alvo);
     if (alvo.podeSerAcertado === false || !alvo.modelo?.visible || alvo.capturado) return false;
-    if (alvo.ehChefe) return alvo.estaLutando && !alvo.foiDerrotado && (alvo.ficha.podeReceberArremesso?.(alvo) ?? true);
+    if (alvo.ehChefe) return alvo.estaLutando && !alvo.foiDerrotado;
     if (alvo.estaNocauteado) return false; // o tonto já espera o tapa: o bicho vai num acordado
     return !mapa.mobsDoMapa.estaGuardado(alvo);
   }
@@ -1637,7 +1622,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     atualizarParticulas(segundosDoQuadro);
   }
 
-  // Apresentação do inimigo novo (versão 1.0.18; mais dramática e também do totem na 1.0.19): o
+  // Apresentação do inimigo novo (versão 1.0.18; mais dramática na 1.0.19): o
   // jogo congela; faixas de cinema, câmera baixa girando, o bicho pula e cai com tudo, o nome bate
   // na tela, e a câmera volta (apresentacaoDoMob.js)
   function atualizarCenaDaApresentacao(segundosDoQuadro) {
@@ -1663,7 +1648,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         for (let i = 0; i < ESPIRROS_NO_IMPACTO_DA_ILHA; i++) espirrarNaCostaDaIlha(centro, (i / ESPIRROS_NO_IMPACTO_DA_ILHA) * Math.PI * 2, 1.5);
         tocarSplash(true);
       } else {
-        // O bicho caiu (ou a pilha do totem brilhou): tremor, poeira, onda no chão, "BUM" e o nome
+        // O bicho caiu: tremor, poeira, onda no chão, "BUM" e o nome
         const pousoX = apresentacao.modelo ? apresentacao.xOriginal : centro.x;
         const pousoZ = apresentacao.modelo ? apresentacao.zOriginal : centro.z;
         const chao = obterAlturaDoChao(pousoX, pousoZ);
@@ -1671,6 +1656,17 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         ondasDeImpacto.emitir(pousoX, chao, pousoZ);
         nuvensDeFumaca.emitir(pousoX, chao, pousoZ, apresentacao.tamanho > 1 ? 1.6 : 1);
         if (cenaDaApresentacao === 'chefe') tocarRisadaDoChefe(); // ela provoca rindo
+      }
+    }
+    // Duas ilhas (versão 1.0.49): a câmera desliza da esquerda para a direita, e bate o outro nome
+    if (cenaDaApresentacao === 'ilha' && !acabou && apresentacao.tempo > IMPACTO_DA_CENA_DA_ILHA + TEMPO_NA_PRIMEIRA_ILHA && temEscolhaDeIlha()) {
+      const segunda = mapa.lerProximasIlhas()[1];
+      centro.x += (segunda.x - centro.x) * (1 - Math.exp(-5 * segundosDoQuadro));
+      centro.z += (segunda.z - centro.z) * (1 - Math.exp(-5 * segundosDoQuadro));
+      if (!jaMostrouASegundaIlha) {
+        jaMostrouASegundaIlha = true;
+        mostrarTextoDaApresentacao('À DIREITA', NOMES_DAS_ILHAS[segunda.tipo]);
+        textoDaApresentacao.classList.add('impacto');
       }
     }
     // Cena da ilha: a água espirra o tempo todo na costa enquanto ela sobe
@@ -1778,24 +1774,19 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // câmera vai de longe até ela, a água espirra na costa e "ILHA N" bate na tela
   function apresentarIlhaNova() {
     if (tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
-    const centro = mapa.lerCentroDaProximaIlha?.();
+    const [centro] = mapa.lerProximasIlhas?.() || [];
     if (!centro) return;
+    const temDuas = temEscolhaDeIlha();
+    jaMostrouASegundaIlha = false;
     cenaDaApresentacao = 'ilha';
     tempoAteOProximoEspirro = 0;
     comecarApresentacao(apresentacao, null, 1, centro.x, 0, centro.z, TAMANHO_DA_ILHA_NA_APRESENTACAO, null, IMPACTO_DA_CENA_DA_ILHA);
-    const nome = NOMES_DAS_ILHAS[mapa.lerTipoDaProximaIlha()]; // a final não tem nome
-    mostrarTextoDaApresentacao(nome ? 'ILHA ' + (numeroDaIlha + 1) : 'TERRA À VISTA!', nome || 'ILHA ' + (numeroDaIlha + 1));
-  }
-
-  // Totem (versão 1.0.19, pedido do dono: "fazer introdução do totem também"): na primeira vez
-  // que a pilha se forma na partida, ela é apresentada (a câmera fica mais longe: é alta)
-  function apresentarTotem(x, y, z) {
-    if (totemJaFoiApresentado || jaFoiApresentado('totem') || tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
-    totemJaFoiApresentado = true;
-    marcarComoApresentado('totem'); // versão 1.0.29: uma vez só (fica no save)
-    cenaDaApresentacao = 'totem';
-    comecarApresentacao(apresentacao, null, 1, x, y, z, TAMANHO_DO_TOTEM_NA_APRESENTACAO);
-    mostrarTextoDaApresentacao('PERIGO!', 'TOTEM DE 3 CABEÇAS');
+    if (temDuas) {
+      apresentacao.comecoDaSaida += TEMPO_A_MAIS_COM_DUAS_ILHAS;
+      apresentacao.duracao += TEMPO_A_MAIS_COM_DUAS_ILHAS;
+    }
+    const nome = centro.ehFinal ? '' : NOMES_DAS_ILHAS[centro.tipo]; // a final não tem nome
+    mostrarTextoDaApresentacao(temDuas ? 'À ESQUERDA' : nome ? 'ILHA ' + (numeroDaIlha + 1) : 'TERRA À VISTA!', nome || 'ILHA ' + (numeroDaIlha + 1));
   }
 
   // Corta a apresentação (fim da partida, desmaio, tela de início)
@@ -1997,7 +1988,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // ---------- Encontro com a macaquinha (versão 1.0.26, pedido do dono; GDD 9.0.24) ----------
 
-  // Chegou na ilha final: o jogo para (mobs, totem e bolhas somem), some o HUD e ele anda sozinho
+  // Chegou na ilha final: o jogo para (mobs e bolhas somem), some o HUD e ele anda sozinho
   // até ficar de frente para ela
   function comecarEncontro() {
     // Qual das cenas (versão 1.0.43, etapa R9). Conta já aqui: fechar o jogo no meio não perde a chegada
@@ -2016,7 +2007,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoParaACenaDaIlha = -1;
     tempoAteAProximaOnda = -1;
     mapa.mobsDoMapa.guardarTodos(true); // o bicho da mão vai junto
-    mapa.totem?.esconder(true);
     mapa.bolhas?.soltarTodas();
     mapa.chefes?.forEach(esconderChefe);
     mapa.chaoQuente?.apagar();
@@ -2512,10 +2502,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // Projéteis (versão 1.0.36): chefes, polvo e água-viva
       mapa.projeteis?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, tempoDesmaiado < 0 && !estaEscalando(escalada), mapa.lerCentroDaIlha());
       tentarComecarApresentacao();
-      // Totem (versão 1.0.16): ataca só com a ilha em luta e o jogador de pé; senão, descansa
-      const totemPodeAtacar = tempoDesmaiado < 0 && etapaDaIlha === 'onda'; // não ataca na luta com o chefe
-      mapa.totem?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, totemPodeAtacar, contextoDosInimigos);
-
       // Armadilhas: ferem quem estiver em cima quando os espinhos sobem 
       for (const armadilha of mapa.armadilhas) {
         armadilha.atualizar(segundosDesdeUltimoQuadro);

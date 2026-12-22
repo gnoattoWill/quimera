@@ -1,7 +1,7 @@
 // Os 4 tentáculos do Kraken (versão 1.0.40, etapa R6; ROGUELITE.md 4.3), a parte 1 da luta.
 // Cada um sai do mar em volta do convés: ESPREITA, AVISA (levanta e uma sombra mostra onde vai
 // bater), BATE no convés e fica PRESO uns segundos: é a hora de acertá-lo com um bicho. Sem vida,
-// fica TONTO no chão e o tapa o ARRANCA com um yoink.
+// fica TONTO no chão e o tapa o ARRANCA.
 // O corpo é um tubo mole (corpoDeEnguia.js): a forma sai do ângulo de cada gomo, somados da base
 // até a ponta, então levantar e bater são só misturas de duas listas de ângulos.
 // Cada tentáculo é também um alvo dos golpes (x, z, raio, modelo, podeSerAcertado, receberGolpe...):
@@ -25,7 +25,7 @@ const DESVIO_MAXIMO = 0.95; // radianos: quanto ele vira para os lados do meio d
 const TEMPO_DA_BATIDA = 0.16;
 const TEMPO_PRESO = 4.6;
 const TEMPO_RECOLHENDO = 0.7;
-const TEMPO_DO_YOINK = 1;
+const TEMPO_VOANDO = 1;
 const COMECO_NO_CONVES = 1.7; // metros da base: dali até a ponta ele está deitado no convés
 const ALCANCE = 11; // metros da base até a ponta, deitado
 const MEIA_LARGURA_DA_BATIDA = 0.95;
@@ -154,7 +154,6 @@ function arrancarTentaculo(tentaculo) {
   efeitos.tremer(0.3);
   efeitos.ondaNoChao(tentaculo.x, 0, tentaculo.z);
   efeitos.poeira(tentaculo.x, 0.3, tentaculo.z, 1.4);
-  tentaculo.chefe.eventos.aoAvisar?.('YOINK!');
 }
 
 // ---------- A cada quadro ----------
@@ -284,7 +283,7 @@ function posarTentaculo(tentaculo) {
 
 // Arrancado: voa girando para longe do navio e cai no mar
 function voarParaOMar(tentaculo) {
-  const fracao = Math.min(1, tentaculo.tempo / TEMPO_DO_YOINK);
+  const fracao = Math.min(1, tentaculo.tempo / TEMPO_VOANDO);
   const longe = 1 + fracao * 0.9;
   const { centroDaIlha, efeitos } = tentaculo.chefe.contexto;
   const grupo = tentaculo.corpo.grupo;

@@ -444,7 +444,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Cada ilha é mais difícil** (`js/arcade.js`): a ilha 1 tem ondas de **3, 4 e 5** mobs; cada ilha nova soma **1 mob em cada onda** (até 15, todos os mobs do mapa). Os mobs ficam **0,15 s a menos parados** ao aparecer (de 1,5 s até 0,5 s) e esperam **0,04 s a menos antes de cada ataque** (de 0,3 s até 0,05 s).
 - **Os mobs pulam do mar** (versão 1.0.11, pedido do dono: "os inimigos não entram mais numa nuvem de fumaça, eles pulam da água e entram na ilha com um movimento de parábola"): cada mob da onda **sai da água pulando**, da **beira mais perto** de onde vai cair (decisão do dono: 3 m para fora da praia, na linha do meio da ilha até o lugar dele em volta do jogador), com um **espirro d'água**, e cai na ilha num **arco** (parábola de 0,7 a 1,5 s, mais alta quanto mais longe). Um sai 0,12 s depois do outro. Enquanto voa, ninguém acerta nele; ao cair, fica o tempo de sempre parado olhando para o jogador. Código: `chamarMob` com `doMar`, `estadoPulandoDoMar` e `comecarSaltoGuiado` (`js/mobs.js`), `acharPontoNoMar` (`js/mapaDaArena.js`), espirro em `criarEspirrosDeAgua` (`js/efeitosDeParticulas.js`).
 - **Não tem fim:** a partida acaba desmaiando (3 estrelinhas) ou desistindo; volta à tela de início e recomeça da ilha 1.
-- Só existem **2 modelos de ilha** (cada um com sua disposição de pedras e coqueiros), que trocam de papel: a de agora e a próxima. A passagem é uma só, girada para a direção da ilha nova.
+- **Desde a versão 1.0.49** sobem duas ilhas para escolher (9.0.49). Antes, só existiam **2 modelos de ilha** (cada um com sua disposição de pedras e coqueiros), que trocam de papel: a de agora e a próxima. A passagem é uma só, girada para a direção da ilha nova.
 - Onde se anda (`js/terreno.js`): só a ilha atual; com a passagem pronta, as duas ilhas e a passagem; ao chegar, só a ilha nova. A beira de cada forma segura todo mundo (ninguém cai na água).
 - Código: `js/mapaDaArena.js` (`fazerProximaIlhaSubir`, fases 'parada', 'subindo', 'ligadas', 'afundando'), `js/ilhas.js` (modelos), `js/aguaDaIlha.js` (mar), estado das ondas e ilhas em `js/telaDeMissao.js`.
 
@@ -542,6 +542,18 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.49 Escolha da ilha, Kraken sem a boca e fim do totem (versão 1.0.49, pedidos do dono)
+- Pedido: "Remova a mensagem yoink aparecendo na última bossfight e o final em que precisa jogar polvos na boca / faça duas ilhas emergirem e o jogador escolhe qual delas seguir / Remova o totem". Plano aprovado pelo dono.
+- **Escolha da ilha:** vencido o chefe das ilhas 1 a 3, sobem **duas ilhas** de tipos que ele ainda não visitou na partida. As passagens começam lado a lado, ao norte, e abrem em V. Entre elas há um **poste com duas setas** e os nomes. A cena mostra "À ESQUERDA" e "À DIREITA".
+  - Quem não foi escolhida afunda junto com a ilha antiga e **pode voltar** mais adiante.
+  - A ilha 1, o Kraken e a final vêm sozinhas. Até a 1ª chegada à macaquinha são só 4 tipos, então a ilha 4 também vem sozinha.
+  - O céu muda conforme a passagem em que ele pisa, e volta se ele voltar.
+- **Kraken:** o tentáculo arrancado não mostra mais "YOINK!". Saiu a boca aberta: na fúria ele leva golpe como na parte 2, até a barra zerar. A vida da fúria foi de 28 para **60** (total **212**). Um bicho jogado cancela o ataque, menos a quebra do convés. O "YOINK!" da cena final com a macaquinha ficou, porque não é na luta.
+- **Totem de 3 cabeças:** removido (modelo, ataques, apresentação e som). O que fala dele abaixo é histórico.
+- Também saiu o código da ilhota de bananeiras, desligada desde a 1.0.32.
+- Código: `prepararProximasIlhas` e `sortearProximosTipos` (`js/mapaDaArena.js`, agora com 3 lugares de ilha, que vestem modelos de um estoque só), `js/placaDaEscolha.js`, `js/kraken.js`.
+- **Teste:** `?ilhas=gelo,mangue` faz o Mangue aparecer à esquerda depois do Gelo.
+
 ### 9.0.48 Mangue e Crocodilo-marinho (versão 1.0.48, etapa R12, parte 2; plano aprovado pelo dono)
 - **Quando aparece:** como o Abismo, entra no sorteio **depois da 1ª chegada até a macaquinha**. São 4 ilhas sorteadas entre 6, e o Kraken no fim.
 - **Lama:** 5 poças deixam **o jogador e os bichos com metade da velocidade** (os golpes não mudam). **Raízes** claras atravessam as poças: em cima delas se anda normal. Pulando também se passa direto.
@@ -631,7 +643,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Para testar com `?depurar`: `depuracaoDoMapa.encontro` e `comecarEncontro`.
 
 ### 9.0.41 Vida dos chefes dobrada de novo e tiros em todos os bichos (versão 1.0.42, pedidos do dono)
-- **Vida dos chefes:** 104, 116, 128 e 140 nas ilhas 1 a 4; Kraken 180 (4 tentáculos de 20, cabeça 72, fúria 28).
+- **Vida dos chefes:** 104, 116, 128 e 140 nas ilhas 1 a 4; Kraken 180 (4 tentáculos de 20, cabeça 72, fúria 28; 60 e total 212 desde a 1.0.49).
 - **Tiros dos bichos:** os 8 atiram, já na ilha 1, junto do ataque de sempre e com o mesmo aviso. Cada tiro tira 1 e não derruba o bicho da mão. A quantidade cresce até a ilha 4.
 
 | Bicho | Quando | Desenho |

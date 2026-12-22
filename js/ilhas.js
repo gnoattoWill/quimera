@@ -28,15 +28,10 @@ export const RAIO_DA_ILHA = 10; // metros: o topo plano (onde se anda)
 export const NIVEL_DO_MAR = -0.45; // metros (o topo da ilha fica no 0)
 export const MEIA_LARGURA_DA_PASSAGEM = 2.25; // metros (onde se anda)
 const RAIO_DA_GRAMA = 7.6;
-// Ilhota de bananeiras (versão 1.0.25): a mesma ilha, bem menor
-export const RAIO_DA_ILHOTA = 4.5;
-const RAIO_DA_GRAMA_DA_ILHOTA = 3.2;
 const PEDACOS_DA_VOLTA = 48;
 // Perfil da ilha (do meio para fora): [raio, altura]. A praia desce até o mar e continua embaixo.
 const PERFIL_DA_ILHA = [[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [RAIO_DA_ILHA, 0],
   [RAIO_DA_ILHA + 1.2, -0.6], [RAIO_DA_ILHA + 2.5, -1.4], [RAIO_DA_ILHA + 3.5, -7]];
-const PERFIL_DA_ILHOTA = [[0, 0], [1.5, 0], [3, 0], [RAIO_DA_ILHOTA, 0],
-  [RAIO_DA_ILHOTA + 1.0, -0.6], [RAIO_DA_ILHOTA + 2.0, -1.4], [RAIO_DA_ILHOTA + 3.0, -7]];
 // Perfil da passagem (do meio para o lado): [distância do meio, altura]
 const PERFIL_DA_PASSAGEM = [[0, 0.015], [MEIA_LARGURA_DA_PASSAGEM, 0.015], [3.6, -1.4], [4.2, -7]];
 const METROS_POR_PEDACO_DA_PASSAGEM = 1.5; // divisões ao longo dela (a curvatura do mundo dobra por elas)
@@ -576,17 +571,6 @@ function montarMangue(grupo, paleta, opcoes, indiceDaDisposicao) {
   return { grupo, solidosLocais, malhasQueEscondem, buracosLocais: [], lugaresDoMangue: lugares };
 }
 
-// Ilhota (versão 1.0.25): só a areia e a grama; as bananeiras vêm de ilhota.js
-export function criarModeloDaIlhota(paleta, opcoes) {
-  const grupo = new THREE.Group();
-  grupo.add(new THREE.Mesh(obterGeometriaGuardada('areiaDaIlhota', () => criarGeometriaDaAreia(PERFIL_DA_ILHOTA)), obterMaterial(paleta.areia, opcoes, { degrade: true })));
-  grupo.add(new THREE.Mesh(
-    obterGeometriaGuardada('gramaDaIlhota', () => pintarManchasDaGrama(criarGeometriaDaGrama(RAIO_DA_GRAMA_DA_ILHOTA), paleta.grama, paleta.gramaClara)),
-    obterMaterial(0xffffff, opcoes, { degrade: true })
-  ));
-  return grupo;
-}
-
 // Passagem de areia de "comprimento" metros, saindo do ponto do grupo para -z
 export function criarModeloDaPassagem(paleta, opcoes, comprimento) {
   const grupo = new THREE.Group();
@@ -609,7 +593,6 @@ function medirCostaDoPerfil(perfil, altura) {
   return perfil[perfil.length - 1][0];
 }
 export const medirCostaDaIlha = (altura) => medirCostaDoPerfil(PERFIL_DA_ILHA, altura);
-export const medirCostaDaIlhota = (altura) => medirCostaDoPerfil(PERFIL_DA_ILHOTA, altura);
 export const medirCostaDaPassagem = (altura) => medirCostaDoPerfil(PERFIL_DA_PASSAGEM, altura);
 
 // Geometrias grandes guardadas por nome (as duas ilhas usam as mesmas)

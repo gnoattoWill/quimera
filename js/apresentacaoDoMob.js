@@ -2,15 +2,13 @@
 // onda em uma cutscene pequena"; decisão: um tipo novo por onda). Na onda em que um tipo aparece
 // pela primeira vez, assim que o primeiro bicho desse tipo cai do pulo do mar o jogo CONGELA
 // (como na comemoração da captura) e ele é apresentado.
-// Versão 1.0.19 (pedido do dono: "faça a introdução dos mobs mais dramática" e "faça a
-// introdução do totem também"): virou uma cena de cinema em 3 partes:
+// Versão 1.0.19 (pedido do dono: "faça a introdução dos mobs mais dramática"): virou uma cena de cinema em 3 partes:
 //   1. ENTRADA: faixas pretas entram em cima e embaixo, a tela escurece nas bordas, um zumbido
 //      sobe e a câmera voa até o alvo, BAIXA (olhando de baixo para cima) e girando devagar;
 //   2. IMPACTO: o bicho dá um pulo alto girando e cai com tudo (amassa e estica): tremor, poeira,
 //      onda no chão, um "BUM" grave, e o nome BATE na tela, enorme;
 //   3. SAÍDA: o bicho fica maior por um instante, a câmera chega mais perto e depois volta para o
 //      jogador; as faixas saem.
-// O totem (sem modelo único: 3 cabeças) não pula: o impacto é a aura e o "toc" da pilha.
 // Versão 1.0.20 (pedido do dono: "na cutscene de introdução dos mobs mostre eles saindo do mar
 // também"): o bicho novo é apresentado desde o MAR. A câmera vai até a água, ele pula para fora
 // num arco alto e lento, girando, e o impacto é a queda na ilha. A ilha nova subindo do mar
@@ -52,9 +50,9 @@ export const APRESENTACAO_SAIU_DO_MAR = 3; // o bicho rompeu a água agora: espi
 export function criarApresentacao() {
   return {
     tempo: -1,
-    modelo: null, // o modelo que pula (null: o totem)
+    modelo: null, // o modelo que pula (null: a cena da ilha)
     escala: 1,
-    tamanho: 1, // 1 para os mobs; o totem é maior (a câmera fica mais longe)
+    tamanho: 1, // 1 para os mobs; o chefe e a ilha são maiores (a câmera fica mais longe)
     centro: new THREE.Vector3(), // o meio do alvo, para onde a câmera olha
     anguloOriginal: 0,
     alturaOriginal: 0,

@@ -25,7 +25,7 @@ export const TUTORIAIS = [
     linhas: [
       'Na tela de início, toque em qualquer lugar: a câmera se afasta. Você está em casa (o hub): siga a passagem até a ilha 1, onde começa a primeira onda.',
       'O objetivo fica à esquerda (ex.: "Ilha 1 · Onda: 0/6").',
-      'Vença a onda e o chefe da ilha: uma ilha nova e uma passagem de areia sobem do mar.',
+      'Vença a onda e o chefe da ilha: uma ou duas ilhas novas sobem do mar, com passagens de areia.',
       'Na primeira vez que você vence uma ilha ou um chefe, uma ostra solta pérolas. Em casa, use as pérolas na ostra para ficar mais forte.',
       'Perdeu? Volta para casa. As pérolas e as melhorias ficam.',
       'Para desistir no meio: barrinha do menu embaixo, Voltar ao início.',
@@ -93,8 +93,8 @@ export const TUTORIAIS = [
     // quando a passagem para a ilha nova termina de subir
     id: 'novaIlha', titulo: 'Ilha nova',
     linhas: [
-      'Venceu as 3 ondas: uma ilha nova e uma passagem de areia sobem do mar.',
-      'Atravesse a passagem. Quando você chega, a ilha antiga e a passagem afundam.',
+      'Venceu o chefe: duas ilhas sobem do mar, cada uma com a sua passagem. A placa diz os nomes: escolha uma.',
+      'Atravesse a passagem. Quando você chega, a ilha antiga e a outra afundam.',
       'Cada ilha nova tem ondas maiores e inimigos mais rápidos.',
     ],
     passos: [{ acao: 'chegarNaIlhaNova', texto: 'Siga a passagem de areia até a ilha nova', vezes: 1 }],

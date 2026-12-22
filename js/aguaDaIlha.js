@@ -33,12 +33,12 @@ export function criarAguaDaIlha() {
     // Ilhas: (x, z, raio da costa, raio do raso). Costa 0 = embaixo d'água (só o raso aparece).
     ilhaA: { value: new THREE.Vector4(0, 0, 0, 0) },
     ilhaB: { value: new THREE.Vector4(0, 0, 0, 0) },
-    ilhaC: { value: new THREE.Vector4(0, 0, 0, 0) }, // a ilhota de bananeiras (versão 1.0.25)
+    ilhaC: { value: new THREE.Vector4(0, 0, 0, 0) }, // são 3 lugares desde a versão 1.0.49
     // Passagem: o segmento do meio (ax, az, bx, bz) e (meia largura da costa, meia largura do raso)
     pontasDaPassagem: { value: new THREE.Vector4(0, 0, 0, 0) },
     larguraDaPassagem: { value: new THREE.Vector2(0, 0) },
-    pontasDaPassagemDaIlhota: { value: new THREE.Vector4(0, 0, 0, 0) },
-    larguraDaPassagemDaIlhota: { value: new THREE.Vector2(0, 0) },
+    pontasDaSegundaPassagem: { value: new THREE.Vector4(0, 0, 0, 0) },
+    larguraDaSegundaPassagem: { value: new THREE.Vector2(0, 0) },
     // Cutscene de abertura (versão 1.0.27): as ilhas 2 a 4, a final e as passagens entre elas
     // (todas na mesma altura: a mesma costa e o mesmo raso)
     ilhasDaAbertura: { value: [0, 1, 2, 3].map(() => new THREE.Vector2(0, 0)) },
@@ -69,8 +69,8 @@ export function criarAguaDaIlha() {
         uniform vec4 ilhaC;
         uniform vec4 pontasDaPassagem;
         uniform vec2 larguraDaPassagem;
-        uniform vec4 pontasDaPassagemDaIlhota;
-        uniform vec2 larguraDaPassagemDaIlhota;
+        uniform vec4 pontasDaSegundaPassagem;
+        uniform vec2 larguraDaSegundaPassagem;
         uniform vec2 ilhasDaAbertura[ 4 ];
         uniform vec4 pontasDasPassagensDaAbertura[ 4 ];
         uniform vec4 costaDaAbertura;
@@ -101,9 +101,9 @@ export function criarAguaDaIlha() {
         vec2 medidaB = medirIlha( ilhaB );
         vec2 medidaC = medirIlha( ilhaC );
         vec2 medidaDaPassagem = medirPassagem( pontasDaPassagem, larguraDaPassagem );
-        vec2 medidaDaPassagemDaIlhota = medirPassagem( pontasDaPassagemDaIlhota, larguraDaPassagemDaIlhota );
-        float costa = min( min( min( medidaA.x, medidaB.x ), medidaC.x ), min( medidaDaPassagem.x, medidaDaPassagemDaIlhota.x ) );
-        float raso = min( min( min( medidaA.y, medidaB.y ), medidaC.y ), min( medidaDaPassagem.y, medidaDaPassagemDaIlhota.y ) );
+        vec2 medidaDaSegundaPassagem = medirPassagem( pontasDaSegundaPassagem, larguraDaSegundaPassagem );
+        float costa = min( min( min( medidaA.x, medidaB.x ), medidaC.x ), min( medidaDaPassagem.x, medidaDaSegundaPassagem.x ) );
+        float raso = min( min( min( medidaA.y, medidaB.y ), medidaC.y ), min( medidaDaPassagem.y, medidaDaSegundaPassagem.y ) );
         // Abertura: só calcula quando as ilhas dela estão em cima (raso > 0)
         if ( costaDaAbertura.y > 0.0 ) {
           for ( int i = 0; i < 4; i++ ) {
@@ -154,8 +154,7 @@ export function criarAguaDaIlha() {
       malha.position.x = Math.round(posicaoDoJogador.x / TAMANHO_DE_UMA_DIVISAO) * TAMANHO_DE_UMA_DIVISAO;
       malha.position.z = Math.round(posicaoDoJogador.z / TAMANHO_DE_UMA_DIVISAO) * TAMANHO_DE_UMA_DIVISAO;
     },
-    // Costa de cada ilha (índice 0 ou 1; 2 = a ilhota) e da passagem (raios em metros; 0 = sem
-    // costa). ehDaIlhota: a passagem curta até a ilhota (versão 1.0.25).
+    // Costa de cada ilha (índice 0 a 2) e de cada passagem (0 ou 1). Raios em metros; 0 = sem costa
     definirCostaDaIlha(indice, x, z, raioDaCosta, raioDoRaso) {
       const ilha = [uniformes.ilhaA, uniformes.ilhaB, uniformes.ilhaC][indice];
       ilha.value.set(x, z, raioDaCosta, raioDoRaso);
@@ -169,9 +168,9 @@ export function criarAguaDaIlha() {
     definirCostaDaAbertura(costaDaIlha, rasoDaIlha, costaDaPassagem, rasoDaPassagem) {
       uniformes.costaDaAbertura.value.set(costaDaIlha, rasoDaIlha, costaDaPassagem, rasoDaPassagem);
     },
-    definirCostaDaPassagem(ax, az, bx, bz, larguraDaCosta, larguraDoRaso, ehDaIlhota = false) {
-      (ehDaIlhota ? uniformes.pontasDaPassagemDaIlhota : uniformes.pontasDaPassagem).value.set(ax, az, bx, bz);
-      (ehDaIlhota ? uniformes.larguraDaPassagemDaIlhota : uniformes.larguraDaPassagem).value.set(larguraDaCosta, larguraDoRaso);
+    definirCostaDaPassagem(indice, ax, az, bx, bz, larguraDaCosta, larguraDoRaso) {
+      (indice === 1 ? uniformes.pontasDaSegundaPassagem : uniformes.pontasDaPassagem).value.set(ax, az, bx, bz);
+      (indice === 1 ? uniformes.larguraDaSegundaPassagem : uniformes.larguraDaPassagem).value.set(larguraDaCosta, larguraDoRaso);
     },
     // Versão 1.0.21: mistura o mar tropical com outro ({ espuma, raso, meio, fundo, luz }, em
     // THREE.Color); fracao 0 = tropical, 1 = o outro

@@ -41,7 +41,7 @@ function criarPersonagemNovo(nome) {
     ...criarArmasIniciais(),
     // Tutoriais (GDD 5.4): ids dos já vistos e se o jogador pediu para pular os próximos
     tutoriais: { vistos: [], pular: false },
-    // Mobs (e o totem) já apresentados (versão 1.0.29): a cena de cada um passa uma vez só
+    // Mobs já apresentados (versão 1.0.29): a cena de cada um passa uma vez só
     apresentacoesVistas: [],
     // Catálogo (versão 1.0.40, catalogo.js); saves antigos ganham o deles na primeira leitura
     // Moradores do hub (versão 1.0.41, moradores.js)
@@ -333,7 +333,7 @@ export function marcarMissaoComoCompleta(idDaMissao) {
 
 // ---------- Apresentações (versão 1.0.29, pedido do dono) ----------
 // "Introdução de mobs aparece apenas uma vez, a de chefes continua toda vez": guarda os ids dos
-// mobs (e do totem) já apresentados. Saves antigos não têm o campo: contam como nenhum visto.
+// mobs já apresentados. Saves antigos não têm o campo: contam como nenhum visto.
 export function jaFoiApresentado(idDoTipo) {
   return Boolean(obterSaveAtual()?.apresentacoesVistas?.includes(idDoTipo));
 }

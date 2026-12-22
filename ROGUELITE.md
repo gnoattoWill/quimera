@@ -11,7 +11,7 @@
 
 ## 2. A partida
 1. Sai do hub (a ilha da cabana).
-2. Passa por **4 ilhas sorteadas**, sem repetir tema (feito na R5, versão 1.0.37). Até o jogador vencer a ilha 1 pela primeira vez, ela é sempre a **Tropical**, que ensina o básico.
+2. Passa por **4 ilhas**, sem repetir tema. Depois de cada chefe sobem **duas ilhas sorteadas e o jogador escolhe uma** (versão 1.0.49, pedido do dono; GDD 9.0.49); a primeira é só sorteada. Até o jogador vencer a ilha 1 pela primeira vez, ela é sempre a **Tropical**, que ensina o básico.
 3. Enfrenta o **Kraken** no **Cemitério de navios**, sempre a última luta.
 4. Encontra a macaquinha na ilha final.
 5. Ganhando ou perdendo, volta ao hub.
@@ -49,7 +49,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Música própria** para cada chefe, mais rápida e cheia na fase 2 (versão 1.0.47; GDD 9.0.46).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
 - **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando.
-- **Final com yoink:** sem vida, o chefe fica tonto. O tapa faz o macaquinho agarrá-lo e jogá-lo no mar.
+- **Final:** o golpe que zera a vida já joga o chefe no mar (sem yoink desde a versão 1.0.30).
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
@@ -89,10 +89,10 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 8 brasas (11 na fase 2; 5 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
-Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **180** numa barra só (80 + 72 + 28), em 3 partes. Entre elas ele fica invencível, com a bolha dourada.
-1. **Tentáculos** (4, com 20 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca** com um yoink.
+Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **212** numa barra só (80 + 72 + 60), em 3 partes. Entre elas ele fica invencível, com a bolha dourada.
+1. **Tentáculos** (4, com 20 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
 2. **Cabeça:** sobe do mar ao norte do navio. Cospe **polvinhos**, que o jogador captura e joga nela. Um bicho jogado cancela o ataque.
-3. **Fúria:** quebra o convés em 3 pedaços, um por vez (os lados e depois o fundo). Depois ataca e **abre a boca por 5 s**: um bicho jogado lá dentro é o golpe final. De boca fechada nada o machuca, e o bicho continua na mão.
+3. **Fúria:** quebra o convés em 3 pedaços, um por vez (os lados e depois o fundo). Entre uma quebra e outra ataca duas vezes. Leva golpe como na parte 2, até a barra zerar (versão 1.0.49, pedido do dono: antes só caía com um bicho jogado na boca aberta).
 
 | Ataque | Aviso | Efeito |
 |---|---|---|
