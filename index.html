@@ -100,6 +100,10 @@
     </div>
     <!-- Intervalo entre as ondas: contagem até a próxima ("Onda 2 em 4") -->
     <div id="contagemDoFim" hidden></div>
+    <!-- Perto da barraca do vendedor (versão 1.0.59) -->
+    <button type="button" id="botaoDoVendedor" hidden>Ver a loja</button>
+    <!-- O Papagaio conta o segredo do chefe (versão 1.0.59, papagaioNasIlhas.js); o jogo não para -->
+    <div id="falaDoPapagaio" hidden><b>Papagaio pirata</b><span></span></div>
     <button type="button" id="botaoProximaOnda" hidden>Próxima onda ▶</button>
   </div>
   <!-- Tutorial de ação (versão 0.20.31): pop-up que não para o jogo e some depois de fazer a
@@ -232,6 +236,21 @@
         <button id="botaoGuardarEnfeite" class="botaoPrincipal" type="button" hidden>Guardar</button>
         <button id="botaoComprarDecoracao" class="botaoPrincipal" type="button" hidden></button>
         <button id="botaoFecharDecoracao" class="botaoPrincipal" type="button">Pronto</button>
+      </div>
+    </div>
+  </div>
+  <!-- A loja da ilha do vendedor (versão 1.0.59, telaDoVendedor.js); o jogo espera -->
+  <div id="telaDoVendedor" hidden>
+    <div class="caixaDeConfirmacao">
+      <div id="topoDoVendedor">
+        <p>Caranguejo-eremita</p>
+        <p><i class="iconeDePerola"></i><span id="perolasNoVendedor">0</span></p>
+      </div>
+      <p id="falaDoVendedor"></p>
+      <div id="coisasDoVendedor"></div>
+      <div id="botoesDoVendedor">
+        <button id="botaoFecharVendedor" class="botaoPrincipal" type="button">Tchau!</button>
+        <button id="botaoComprarDoVendedor" class="botaoPrincipal" type="button" hidden>Comprar</button>
       </div>
     </div>
   </div>

@@ -80,6 +80,16 @@ const MONTAGENS = {
     // A estrela da frente é uma banana sorrindo
     m.tubo(bone, AMARELO, [[-0.075, 0.275, 0.3, 0.012], [-0.04, 0.232, 0.325, 0.026], [0.04, 0.232, 0.325, 0.026], [0.075, 0.275, 0.3, 0.012]], { lados: 6, lado: [0, 0, 1], contorno: 0.007 });
   },
+  // Só na ilha do vendedor (versão 1.0.59): uma concha de leque aberta, com uma pérola
+  chapeuDeConcha(m, { cabeca }) {
+    const chapeu = criarApoioDoChapeu(cabeca, -0.16);
+    m.aneis(chapeu, 0xffe3ec, [anel(0.17, 0.33, 0.3), anel(0.3, 0.32, 0.29), anel(0.42, 0.24, 0.21), anel(0.47, 0.1, 0.09)]);
+    for (let i = 0; i < 7; i++) {
+      const angulo = (i / 6 - 0.5) * 2;
+      m.ovo(chapeu, i % 2 ? 0xffe3ec : 0xff8fb5, [Math.sin(angulo) * 0.24, 0.3 + Math.cos(angulo) * 0.24, 0.12], [0.075, 0.25, 0.07], { lados: 9, giro: [-0.12, 0, -angulo] });
+    }
+    m.ovo(chapeu, BRANCO, [0, 0.3, 0.27], [0.08, 0.08, 0.08], { lados: 9, contorno: CONTORNO_DOS_DETALHES * 1.4 });
+  },
   coroaDeRei(m, { cabeca }) {
     const coroa = criarApoioDoChapeu(cabeca, -0.14);
     m.aneis(coroa, OURO, [anel(0.2, 0.3, 0.27), anel(0.22, 0.315, 0.285), anel(0.33, 0.325, 0.295), anel(0.34, 0.3, 0.27)]);
@@ -162,6 +172,14 @@ const MONTAGENS = {
     darVolta(m, tronco, VERMELHO, (angulo) => 0.235 - Math.max(0, Math.cos(angulo)) * 0.03, 0.175, 0.185, 0.032);
     m.ovo(tronco, OURO, [0, 0.195, 0.21], [0.05, 0.05, 0.025], { lados: 9, contorno: CONTORNO_DOS_DETALHES });
   },
+  // Só na ilha do vendedor: a concha em caracol nas costas, como a dele, presa por alças
+  cascoDeCaracol(m, { tronco }) {
+    for (const [cor, lugar, tamanho] of [
+      [0xf6d3a8, [0, 0.06, -0.33], [0.29, 0.27, 0.21]], [0xf2a0a8, [0.08, 0.27, -0.4], [0.2, 0.15, 0.17]],
+      [0xf6d3a8, [0.15, 0.41, -0.45], [0.13, 0.1, 0.12]], [0xf2a0a8, [0.2, 0.5, -0.49], [0.07, 0.07, 0.07]],
+    ]) m.ovo(tronco, cor, lugar, tamanho, { giro: [-0.3, 0, -0.35] });
+    for (const lado of [-1, 1]) m.tubo(tronco, 0x9a5a2c, [[lado * 0.15, 0.2, -0.16, 0.026], [lado * 0.15, 0.25, 0.06, 0.026], [lado * 0.16, 0.12, 0.225, 0.026], [lado * 0.2, -0.04, 0.17, 0.026], [lado * 0.22, -0.06, -0.12, 0.026]], { lados: 5, contorno: CONTORNO_DOS_DETALHES });
+  },
   boiaDePatinho(m, { tronco }) {
     const ALTURA_DA_BOIA = -0.075;
     darVolta(m, tronco, AMARELO, () => ALTURA_DA_BOIA, 0.285, 0.275, 0.085, { voltas: 20, lados: 9, contorno: 0.016 });
@@ -172,7 +190,7 @@ const MONTAGENS = {
   },
 };
 // Estes tapam o topete
-const COBREM_O_TOPETE = ['chapeuDePalha', 'chapeuDePirata', 'bone'];
+const COBREM_O_TOPETE = ['chapeuDePalha', 'chapeuDePirata', 'bone', 'chapeuDeConcha'];
 export const roupaCobreOTopete = (roupas) => roupas.some((id) => COBREM_O_TOPETE.includes(id));
 
 // roupas: ids de roupas.js; juntas: { cabeca, tronco, ombros }

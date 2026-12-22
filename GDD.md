@@ -542,6 +542,22 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.59 Ilha do vendedor e Papagaio nas ilhas (versão 1.0.59, pedido do dono; vale mais que 9.0.40 e 9.0.53 onde discordar)
+O **Caranguejo-eremita** ("o caracol") e o **Papagaio pirata** não moram mais em casa: depois de soltos da gaiola, só se encontram nas ilhas. Tartaruga, Pelicano e Lontra ficam em casa.
+- **Quando a ilha do vendedor aparece:** em cada escolha entre duas ilhas, 1 em 3, no lugar de uma delas (de qualquer lado; a placa diz VENDEDOR). No máximo uma vez por partida, escolhida ou não. Antes do Kraken e da macaquinha não há escolha, então nunca.
+- **Não conta na progressão:** sem onda, chefe, ostra ou banana, e o número da ilha não muda. Depois dela sobem duas ilhas de luta. Elas começam a subir 1 s depois de fechar a loja, ou 7 s depois de chegar, se ela não for aberta. Dá para voltar à loja até sair da ilha.
+- **Loja:** perto da barraca aparece o botão **Ver a loja**; o jogo espera. Ajudas, que valem só até o fim da partida:
+  - **Cacho (2 pérolas):** fica guardado; com 3 ou menos na barra, ele come sozinho e a vida enche. (A banana do chefe já enche a vida antes da escolha, por isso o cacho não é comido na hora.)
+  - **Bicho (1):** um bicho das ilhas até ali, já na mão. Não conta como captura.
+  - **Escudo (2):** uma concha gira em volta dele e segura o próximo golpe inteiro, sem soltar o bicho da mão.
+  - **Mão ligeira (2):** tapa 1,5 vez mais rápido e com 1,3 m a mais de alcance.
+- **Roupas só dele, para sempre:** Chapéu de concha (5) e Casco de caracol (6). No baú do quarto aparecem como "Só no vendedor" até serem compradas.
+- **Pérolas gastas em ajudas não voltam** (save: `perolas.gastasNoVendedor`).
+- **O que está guardado** (vida extra, cacho, concha) aparece em cima da barra de vida.
+- **Papagaio:** em 1 de cada 3 ilhas, entre a onda e o chefe (no navio, antes do Kraken), pousa perto do macaquinho, conta a dica daquele chefe num balão por 6 s e vai embora. O jogo não para, e o chefe espera.
+- **Teste:** `index.html?ilhas=tropical,vendedor` traz o vendedor na primeira escolha, mesmo preso.
+- Código: `js/vendedor.js` (regras e preços), `js/ilhaDoVendedor.js` (barraca e concha), `js/telaDoVendedor.js`, `js/papagaioNasIlhas.js`; o sorteio é `js/mapaDaArena.js`.
+
 ### 9.0.58 Kraken em 5 fases (versão 1.0.58, pedido do dono; vale mais que 9.0.55, 9.0.50, 9.0.49 e 9.0.38 onde discordar)
 Golpes e avisos no ROGUELITE.md 4.3. O ciclo, as caretas e a barra são os dos outros chefes (9.0.57). Só dele:
 - **Vida 120:** 4 tentáculos de 10 e 4 fases de 20 (era 140 em 3 partes). Com o ciclo novo a luta ficava longa demais; assim fica em 2 a 3 minutos.

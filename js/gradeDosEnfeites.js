@@ -23,7 +23,7 @@ const CIRCULOS_DA_ILHA = [
   [LUGAR_DA_BANANEIRA.x, LUGAR_DA_BANANEIRA.z, 0.8], [LUGAR_DA_PLACA.x, LUGAR_DA_PLACA.z, 0.6],
   [LUGAR_DA_OSTRA.x, LUGAR_DA_OSTRA.z, 1], [LUGAR_DO_LIVRO.x, LUGAR_DO_LIVRO.z, 0.7],
   [LUGAR_DA_GARRAFA.x, LUGAR_DA_GARRAFA.z, 0.5], [LUGAR_DELA_EM_CASA.x, LUGAR_DELA_EM_CASA.z, 0.6],
-  ...MORADORES.map(({ lugar }) => [lugar.x, lugar.z, 0.7]),
+  ...MORADORES.filter(({ lugar }) => lugar).map(({ lugar }) => [lugar.x, lugar.z, 0.7]),
   ...COQUEIROS.map(([x, z]) => [x, z, 0.45]), ...PEDRAS.map(([x, z, tamanho]) => [x, z, tamanho]),
   ...PES_DO_VARAL.map(([x, z]) => [x, z, 0.3]),
 ];

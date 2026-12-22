@@ -1,7 +1,7 @@
 // Modelos dos 5 moradores do hub (versão 1.0.41, etapa R8; ROGUELITE.md 7 e 9): fofos e redondos, o
 // oposto dos chefes. Olhos grandes e baixos com brilho branco, bochechas rosadas, cores claras.
 // Tartaruga (óculos), Pelicano (carteiro), Caranguejo-eremita (concha em caracol), Lontra (com uma
-// conchinha) e Papagaio pirata (chapéu e tapa-olho; em casa, num poleiro).
+// conchinha) e Papagaio pirata (chapéu e tapa-olho).
 // Segundo o MODELAGEM.md: anéis facetados, tubos e folhas, contorno preto e toon. Olham para +z.
 // criarModeloDoMorador(id, opcoes) → { modelo, partes }; posarMorador(partes, { tempo, alegria, fala })
 import * as THREE from 'three';
@@ -172,7 +172,6 @@ function montarPapagaio(m, corpo) {
 }
 
 const MONTAGENS = { tartaruga: montarTartaruga, pelicano: montarPelicano, eremita: montarEremita, lontra: montarLontra, papagaio: montarPapagaio };
-export const ALTURA_DO_POLEIRO = 0.75; // metros: em casa, o papagaio fica em cima dele
 
 export function criarModeloDoMorador(id, opcoes = {}) {
   return montarSemMaisLados(() => montarModelo(id, opcoes));
@@ -188,15 +187,6 @@ function montarModelo(id, opcoes) {
   for (const junta of [corpo, cabeca, ...asas]) achatarLugares(junta, [cabeca, ...asas]);
   juntarPecasParadas(modelo);
   return { modelo, partes: { corpo, cabeca, asas } };
-}
-
-// O poleiro do papagaio
-export function criarPoleiro(opcoes) {
-  const poleiro = new THREE.Group();
-  const montador = criarMontador('poleiro', opcoes);
-  montador.tubo(poleiro, 0xa8743e, [[0, 0, 0, 0.09], [0, ALTURA_DO_POLEIRO, 0, 0.06]], { contorno: CONTORNO_DO_CORPO });
-  montador.tubo(poleiro, 0xa8743e, [[-0.36, ALTURA_DO_POLEIRO - 0.04, 0.04, 0.05], [0.36, ALTURA_DO_POLEIRO - 0.04, 0.04, 0.05]], { lado: [0, 1, 0], contorno: CONTORNO_DO_CORPO });
-  return poleiro;
 }
 
 // tempo: segundos; alegria: 0 a 1 (pula e bate as asas ou acena); fala: 0 a 1 (balança a cabeça)

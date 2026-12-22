@@ -329,7 +329,8 @@ html, body {
 
 /* Arcade (versão 0.20.61): no intervalo entre as ondas, chama a próxima sem esperar o contador.
    Embaixo, no meio, logo acima da barra do menu */
-#botaoProximaOnda {
+#botaoProximaOnda,
+#botaoDoVendedor {
   position: absolute;
   bottom: calc(env(safe-area-inset-bottom) + 84px);
   left: 50%;
@@ -346,6 +347,7 @@ html, body {
   box-shadow: 3px 3px 0 #140a04;
 }
 
+#botaoDoVendedor[hidden],
 #botaoProximaOnda[hidden] {
   display: none;
 }
@@ -776,7 +778,8 @@ html, body {
 }
 
 /* Botão "Próxima onda": tábua grossa verde-coqueiro com prego nas pontas */
-#botaoProximaOnda {
+#botaoProximaOnda,
+#botaoDoVendedor {
   min-height: 56px;
   font: 900 20px 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
   color: #fff;
@@ -788,6 +791,7 @@ html, body {
   border-radius: 14px;
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 var(--corDoContornoDaMadeira);
 }
+#botaoDoVendedor:active,
 #botaoProximaOnda:active {
   transform: translateX(-50%) translateY(3px);
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 2px 0 var(--corDoContornoDaMadeira);
@@ -1502,6 +1506,9 @@ body.naLoja #avisoDePerola { display: none; }
 /* Muitas opções (chapéus, versão 1.0.54): duas linhas de três */
 #opcoesDaDecoracao.emDuasLinhas { flex-wrap: wrap; min-height: 102px; }
 #opcoesDaDecoracao.emDuasLinhas .cartaoDaDecoracao { flex-basis: 30%; min-height: 48px; gap: 2px; padding: 2px; }
+/* Mais de seis (os chapéus, versão 1.0.59): quatro por linha */
+#opcoesDaDecoracao .cartaoDaDecoracao:first-child:nth-last-child(n + 7),
+#opcoesDaDecoracao .cartaoDaDecoracao:first-child:nth-last-child(n + 7) ~ .cartaoDaDecoracao { flex-basis: 22%; }
 #telaDeDecoracao .caixaDeConfirmacao:has(.emDuasLinhas) { height: min(56vh, 296px); }
 .cartaoDaDecoracao {
   flex: 1;
@@ -1636,3 +1643,44 @@ body.naLoja #avisoDePerola { display: none; }
   from { transform: translateY(100vh); }
   to { transform: translateY(-100%); }
 }
+
+/* Ilha do vendedor (versão 1.0.59, telaDoVendedor.js): embaixo, com a barraca à vista em cima */
+#botaoDoVendedor { bottom: calc(env(safe-area-inset-bottom) + 108px); }
+#telaDoVendedor {
+  z-index: 30;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
+}
+#telaDoVendedor[hidden],
+#falaDoPapagaio[hidden] { display: none; }
+#telaDoVendedor .caixaDeConfirmacao { box-sizing: border-box; width: min(96vw, 420px); max-width: none; padding: 10px 12px 12px; }
+#topoDoVendedor { display: flex; justify-content: space-between; align-items: center; font-weight: 900; color: #ffe7a8; }
+#topoDoVendedor p { margin: 0; font-size: 19px; }
+#falaDoVendedor { margin: 6px 0 8px; min-height: 42px; font-size: 16px; line-height: 1.3; text-align: left; }
+#coisasDoVendedor { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#coisasDoVendedor .cartaoDaDecoracao { min-height: 56px; }
+#botoesDoVendedor { display: flex; gap: 8px; margin-top: 10px; }
+#telaDoVendedor .botaoPrincipal { flex: 1; min-width: 0; min-height: 50px; margin: 0; padding: 6px 4px; font-size: 17px; }
+#telaDoVendedor .botaoPrincipal[hidden] { display: none; }
+#telaDoVendedor #botaoComprarDoVendedor { background: linear-gradient(180deg, #ffe58a, #f5b52a); color: var(--corDoContornoDaMadeira); }
+#botaoComprarDoVendedor:disabled { opacity: 0.6; }
+#falaDoPapagaio {
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 84px);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(88vw, 360px);
+  padding: 10px 14px;
+  pointer-events: none; /* dá para andar com o dedo em cima dela */
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 16px;
+  background: #fff8e0;
+  color: #4a2612;
+  font: bold 16px/1.3 'Trebuchet MS', sans-serif;
+}
+#falaDoPapagaio b { display: block; margin-bottom: 2px; font-size: 14px; color: #c8382c; }
