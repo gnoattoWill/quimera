@@ -104,6 +104,34 @@ export function tocarTapa() {
   tum.stop(agora + 0.12);
 }
 
+// Tambor do peito de gorila (versão 1.0.31, pedido do dono): "tum" grave de tambor, com o couro
+// batido (chiado abafado). As batidas alternam um tom mais alto e um mais baixo, como duas mãos
+// num tambor, e a última é mais forte.
+export function tocarTamborDoPeito(indiceDaBatida = 0) {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const ehAUltima = indiceDaBatida === 3;
+  const altura = (indiceDaBatida % 2 === 0 ? 1.08 : 0.94) * sortearEntre(0.97, 1.03);
+  const volume = ehAUltima ? 0.95 : 0.7;
+  const tum = contextoDeAudio.createOscillator();
+  tum.type = 'sine';
+  tum.frequency.setValueAtTime(150 * altura, agora);
+  tum.frequency.exponentialRampToValueAtTime(62 * altura, agora + 0.18);
+  tum.connect(criarEnvelope(agora, volume, 0.3, 0.002));
+  tum.start(agora);
+  tum.stop(agora + 0.32);
+  // O couro: chiado curto e abafado
+  const couro = contextoDeAudio.createBufferSource();
+  couro.buffer = ruidoBranco;
+  const filtroDoCouro = contextoDeAudio.createBiquadFilter();
+  filtroDoCouro.type = 'lowpass';
+  filtroDoCouro.frequency.value = 900 * altura;
+  couro.connect(filtroDoCouro);
+  filtroDoCouro.connect(criarEnvelope(agora, volume * 0.5, 0.07, 0.001));
+  couro.start(agora);
+  couro.stop(agora + 0.09);
+}
+
 // Escadinha dos golpes (versão 1.0.27, pedido do dono: "toda vez que o macaquinho golpeia faz um
 // sonzinho em um tom maior"): cada golpe seguido toca a nota seguinte da escala de dó maior
 // (degrau 0 = dó, 1 = ré, 2 = mi...), até 2 oitavas acima; a tela volta ao degrau 0.

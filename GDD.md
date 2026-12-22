@@ -541,6 +541,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.29 Peito de gorila (versão 1.0.31, pedido do dono)
+- **Tocar sem ninguém para acertar** (nenhum bicho ou chefe até 4,5 m, nem pedra ou coqueiro na frente): no lugar do tapa, o macaquinho **bate no peito como um gorila**: 4 batidas em 0,9 s, as mãos alternando (direita, esquerda...), com o peito estufado. Cada batida toca um **tambor** (tom alto e baixo alternando; a última mais forte; `tocarTamborDoPeito` em `js/sons.js`). Não toca a nota da escadinha dos golpes e não conta como golpe.
+- Tocar de novo no meio continua as batidas (não recomeça). Se um inimigo chegar perto, o próximo toque corta o peito e dá o tapa. Dá para andar batendo no peito.
+
 ### 9.0.28 Sem yoink, mais ativos, mais dano e números x10 (versão 1.0.30, pedido do dono)
 - **Sem yoink:** o golpe que zera a vida do chefe já o joga no mar (o mesmo voo girando), com "DERROTADA!". Ele não fica mais tonto esperando mais um golpe.
 - **Bug do texto das frutas:** depois de pegar uma fruta os nomes ficavam parados na tela (as frutas deixavam de ser atualizadas). Agora somem na hora e as frutas terminam de sumir.
