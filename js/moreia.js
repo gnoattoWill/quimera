@@ -605,25 +605,27 @@ const ESTADO_ESCONDIDA = {
   atualizar(chefe) {
     if (chefe.tempoNoEstado < chefe.dados.espera) return;
     const jogador = chefe.contexto.posicaoDoJogador;
-    if (ehHoraDoGolpeFinal(chefe)) {
+    // O golpe que a deixa tonta é com o corpo (versão 1.0.60): o bote
+    const { precisaDeGolpeFisico } = chefe;
+    if (!precisaDeGolpeFisico && ehHoraDoGolpeFinal(chefe)) {
       chefe.ultimoAtaque = 'vulcoes';
       irParaOBuraco(chefe, sortearBuracoPerto(chefe));
       mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
       return;
     }
-    if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
+    if (!precisaDeGolpeFisico && chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
       chefe.ultimoAtaque = 'flor';
       irParaOBuraco(chefe, sortearBuracoPerto(chefe));
       mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
       return;
     }
-    if (chefe.fase >= 2 && chefe.ultimoAtaque !== 'cacada' && Math.random() < CHANCE_DA_CACADA) {
+    if (!precisaDeGolpeFisico && chefe.fase >= 2 && chefe.ultimoAtaque !== 'cacada' && Math.random() < CHANCE_DA_CACADA) {
       chefe.ultimoAtaque = 'cacada';
       mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DA_CACADA);
       return;
     }
     const buracoDoRabo = sortearBuracoPerto(chefe);
-    const podeRabada = chefe.ultimoAtaque !== 'rabada' && medirDistancia(buracoDoRabo, jogador) < ALCANCE_DO_RABO;
+    const podeRabada = !precisaDeGolpeFisico && chefe.ultimoAtaque !== 'rabada' && medirDistancia(buracoDoRabo, jogador) < ALCANCE_DO_RABO;
     if (podeRabada && Math.random() < CHANCE_DA_RABADA) {
       chefe.ultimoAtaque = 'rabada';
       chefe.buracoDoRabo = buracoDoRabo;
@@ -682,6 +684,7 @@ const ESTADO_AVISO_DO_BOTE = {
 // ...e se lança em linha reta
 const ESTADO_BOTE = {
   nome: 'bote',
+  ehFisico: true,
   entrar(chefe) {
     Object.assign(chefe.dados, medirAlcanceDoBote(chefe));
     chefe.contexto.efeitos.mordida();

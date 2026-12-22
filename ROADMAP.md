@@ -173,6 +173,7 @@
   - [x] **Versão 1.0.57:** (GDD 9.0.57) chefes das ilhas com 3 fases, invencíveis e dourados enquanto atacam, e caretas quando apanham.
   - [x] **Versão 1.0.58:** (GDD 9.0.58) Kraken com 5 fases do mesmo jeito.
   - [x] **Versão 1.0.59:** (GDD 9.0.59) ilha do vendedor (Caranguejo-eremita), que às vezes é uma das duas opções e não conta na progressão; o Papagaio também só aparece nas ilhas.
+  - [x] **Versão 1.0.60:** (GDD 9.0.60) chefe tonto só depois de um golpe físico, tiros que não somem na tontura e a cabeçada do Kraken.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

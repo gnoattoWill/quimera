@@ -576,6 +576,11 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
+  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
+  if (chefe.precisaDeGolpeFisico) {
+    chefe.ultimoAtaque = ESTADO_AVISO_DA_INVESTIDA;
+    return chefe.ultimoAtaque;
+  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_JAULA;
     return ESTADO_JAULA;
@@ -691,6 +696,7 @@ const ESTADO_AVISO_DA_INVESTIDA = criarEstadoDeAviso('avisoDaInvestida', AVISO_D
 // ...e desliza em linha reta. Coral quebra e ele continua; coqueiro, beira ou fim do tempo: freia
 const ESTADO_INVESTIDA = {
   nome: 'investida',
+  ehFisico: true,
   entrar(chefe) {
     Object.assign(chefe.dados, { direcaoX: Math.sin(chefe.angulo), direcaoZ: Math.cos(chefe.angulo), jaAcertou: false, tempoAteAPoeira: 0, tempoAteOEspinho: 0 });
     chefe.contexto.efeitos.mordida();

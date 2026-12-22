@@ -542,6 +542,25 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.60 Tonto só depois de um golpe físico (versão 1.0.60, pedido do dono; vale mais que 9.0.57 e 9.0.58 onde discordar)
+- **Só um golpe com o corpo deixa o chefe tonto.** A conta continua (2 golpes na fase 1; 2 ou 3 nas outras), mas o último dela é sempre um golpe físico. Depois de um ataque só de tiros ele nunca fica tonto.
+- Passando de **6,5 s** atacando (eram 9), o próximo golpe já é o físico.
+- A tontura vem **na hora** em que o golpe acaba. Bater a cabeça em pedra, árvore ou planta continua valendo sempre.
+- **Os tiros não somem mais quando ele fica tonto:** seguem o caminho deles até bater em algo ou cair no mar, e ainda machucam. Só somem quando um bicho jogado os estoura, quando uma fase acaba ou quando ele é derrotado.
+
+| Chefe | Golpes físicos |
+|---|---|
+| Tamarutaca | um-dois, soco-canhão, investida, terremoto |
+| Moreia | bote (e a caçada, que é de botes) |
+| Peixe-leão | investida |
+| Foca-leopardo | deslize, mordida (de perto) |
+| Tamboril | bote, mordida da isca, bote do apagão |
+| Crocodilo-marinho | emboscada (uma só quando é a que o deixa tonto), giro da morte |
+| Kraken | **cabeçada** (nova) |
+
+- **Cabeçada do Kraken** (fases 2 a 5): ergue a cabeça por 1,2 s; uma **sombra vermelha** no convés segue o jogador por 0,8 s e trava. Bate a cara ali (tira 2 de quem estiver na sombra) e já fica tonto, de cara no convés. Vem depois de cada ataque de tiros. A quebra do convés não o deixa tonto.
+- Código: `ehFisico` nos estados e `precisaDeGolpeFisico` em `js/chefes.js`; `ESTADO_CABECADA` em `js/kraken.js`.
+
 ### 9.0.59 Ilha do vendedor e Papagaio nas ilhas (versão 1.0.59, pedido do dono; vale mais que 9.0.40 e 9.0.53 onde discordar)
 O **Caranguejo-eremita** ("o caracol") e o **Papagaio pirata** não moram mais em casa: depois de soltos da gaiola, só se encontram nas ilhas. Tartaruga, Pelicano e Lontra ficam em casa.
 - **Quando a ilha do vendedor aparece:** em cada escolha entre duas ilhas, 1 em 3, no lugar de uma delas (de qualquer lado; a placa diz VENDEDOR). No máximo uma vez por partida, escolhida ou não. Antes do Kraken e da macaquinha não há escolha, então nunca.

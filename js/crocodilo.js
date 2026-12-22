@@ -481,6 +481,11 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe) {
+  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
+  if (chefe.precisaDeGolpeFisico) {
+    chefe.ultimoAtaque = Math.random() < 0.5 ? ESTADO_INDO_PARA_A_POCA : ESTADO_AVISO_DO_GIRO;
+    return chefe.ultimoAtaque;
+  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_REDEMOINHO;
     return ESTADO_REDEMOINHO;
@@ -507,7 +512,7 @@ const ESTADO_INDO_PARA_A_POCA = {
   nome: 'indoParaAPoca',
   entrar(chefe) {
     chefe.dados.poca = chefe.contexto.pocas.reduce((melhor, poca) => (!melhor || medirAteAPoca(poca, chefe) < medirAteAPoca(melhor, chefe) ? poca : melhor), null);
-    chefe.dados.emboscadasQueFaltam = chefe.fase >= 2 ? EMBOSCADAS_NA_FASE_2 : 1;
+    chefe.dados.emboscadasQueFaltam = chefe.fase >= 2 && !chefe.precisaDeGolpeFisico ? EMBOSCADAS_NA_FASE_2 : 1; // uma só antes de ficar tonto (três demoram)
     chefe.dados.ehAPrimeira = true;
   },
   atualizar(chefe, segundos) {
@@ -592,6 +597,7 @@ const ESTADO_ESPREITANDO = {
 };
 const ESTADO_SALTO = {
   nome: 'salto',
+  ehFisico: true,
   entrar(chefe) {
     const { distancia } = medirAteOJogador(chefe);
     Object.assign(chefe.dados, {
@@ -680,6 +686,7 @@ const ESTADO_AVISO_DO_GIRO = {
 // ...e vai reto, rolando
 const ESTADO_GIRO = {
   nome: 'giro',
+  ehFisico: true,
   entrar(chefe) {
     Object.assign(chefe.dados, { direcaoX: Math.sin(chefe.angulo), direcaoZ: Math.cos(chefe.angulo), jaAcertou: false, tempoAteAPoeira: 0 });
     chefe.contexto.efeitos.ronco();

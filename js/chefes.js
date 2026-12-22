@@ -4,7 +4,7 @@
 // ESTADOS de luta (máquina de estados: um objeto { entrar, atualizar } por estado).
 // A base cuida do que é igual para todos:
 // - CICLO (versão 1.0.57, pedido do dono): atacando ele é INVENCÍVEL (a barra
-//   fica cinza); depois de 2 ou 3 golpes ele cansa e fica TONTO (criarEstadoTonto), e só aí
+//   fica cinza); depois de 2 ou 3 golpes, o último sempre FÍSICO (com o corpo; versão 1.0.60), ele fica TONTO (criarEstadoTonto), e só aí
 //   perde vida: golpe com o bicho 2, bicho arremessado 4, tudo em dobro. No fim leva um susto;
 // - 3 FASES, cada uma um terço da vida: o golpe que acaba uma fase não passa para a seguinte. Entre
 //   elas, uma cena curta de fúria; daí em diante mais rápido e com golpes novos;
@@ -35,7 +35,7 @@ export const TEMPO_TONTO_DA_BATIDA = 4.8; // bateu a cabeça numa pedra, árvore
 const VIDA_POR_ILHA = [69, 77, 85, 93]; // versão 1.0.55 (pedido do dono): um terço a menos (104 a 140 desde a 1.0.42)
 const FASES = 3; // versão 1.0.57
 const GOLPES_ATE_CANSAR = [[2, 2], [2, 3], [2, 3]]; // [mínimo, máximo] em cada fase
-const ESPERA_MAXIMA_ATE_CANSAR = 9; // segundos sem poder apanhar: passou disto, cansa no fim do golpe em que está
+const ESPERA_MAXIMA_ATE_CANSAR = 6.5; // segundos sem poder apanhar: passou disto, o próximo golpe é físico e ele cansa
 const ACELERACAO_NA_FASE_3 = 1.08;
 const DURACAO_DO_SUSTO = 0.55; // segundos: acordou da tontura (já invencível)
 const ALTURA_DO_SUSTO = 0.7; // metros do pulinho
@@ -74,6 +74,8 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   cara: onde ficam os olhos e a boca (reacoesDosChefes.js), estadoTonto (para onde vai quando
 //   cansa), acabouOGolpe?(chefe, estado) (o estado que vem depois de um golpe; sem ela, o
 //   'rondando')
+//   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true, e a escolha de
+//   ataques da ficha começa por um deles quando chefe.precisaDeGolpeFisico
 //   Só o Kraken (versão 1.0.40), que luta fora da ilha: vidaMaxima e velocidade (no lugar
 //   das da ilha), golpesAteCansar (no lugar do sorteio), vidaPorFase (a vida de cada fase, no lugar de 3 iguais), avisosDasFases (o texto
 //   grande no começo de cada uma), temAlvoAberto(chefe) (outra coisa dele pode apanhar agora),
@@ -85,7 +87,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   efeitos: { poeira(x, y, z, tamanho), ondaNoChao(x, y, z), tremer(forca), espirro(x, z, tamanho),
 //   soco(), terremoto(), risada() }
 // eventos (a tela preenche): aoLevarGolpe(valor, naAbertura), aoEntrarNaFase(fase), aoFicarSemVida(),
-//   aoFicarTonto(), aoAcabarFase() (o golpe que acaba uma fase, a última também), aoQuicar(ehBichoJogado) (bateram nele
+//   aoAcabarFase() (o golpe que acaba uma fase, a última também), aoQuicar(ehBichoJogado) (bateram nele
 //   invencível), aoAvisar(texto), aoCairNoMar(x, z)
 export function criarChefe(ficha, cena, opcoes, contexto) {
   const { modelo, partes } = ficha.criarModelo(opcoes);
@@ -118,6 +120,8 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
     estaVulneravelAGolpes: false,
     golpesDados: 0, // desde a última tontura (cansaço)
     golpesAteCansar: 2,
+    deuGolpeFisico: false, // no golpe de agora
+    precisaDeGolpeFisico: false, // o próximo golpe tem de ser físico: depois dele fica tonto
     tempoInvencivel: 0,
     estaNumGolpe: false,
     golpesNaTontura: 0, // quantos levou nesta tontura: a careta e o som vão crescendo
@@ -218,11 +222,13 @@ export function mudarDeEstadoDoChefe(chefe, estadoPedido) {
   chefe.estado = estado;
   chefe.tempoNoEstado = 0;
   chefe.dados = {};
+  if (estado.ehFisico) chefe.deuGolpeFisico = true;
   estado.entrar?.(chefe);
 }
 
-// CANSAÇO (versão 1.0.57): conta os golpes que ele termina. No 2º ou 3º ele fica tonto, seja qual for o
-// golpe; antes disso, a tontura normal de um golpe não vem (bater numa pedra sempre o deixa tonto)
+// CANSAÇO (versão 1.0.57): conta os golpes que ele termina e fica tonto no 2º ou 3º. Desde a versão
+// 1.0.60 (pedido do dono) só um golpe FÍSICO o deixa tonto: o último da conta é sempre um deles. Antes
+// disso, a tontura normal de um golpe não vem (bater numa pedra sempre o deixa tonto)
 function verSeCansou(chefe, estado) {
   const { ficha } = chefe;
   if (!chefe.estaLutando) return estado;
@@ -230,15 +236,24 @@ function verSeCansou(chefe, estado) {
     chefe.estaNumGolpe = false;
     return estado;
   }
-  const acabouOGolpe = estado.ehTonto || (ficha.acabouOGolpe ? ficha.acabouOGolpe(chefe, estado) : estado.nome === 'rondando');
+  const jaEsperouMuito = chefe.tempoInvencivel >= ESPERA_MAXIMA_ATE_CANSAR;
+  const cansou = chefe.deuGolpeFisico && (jaEsperouMuito || chefe.golpesDados + 1 >= chefe.golpesAteCansar);
+  // Se cansou, nem descansa do golpe: fica tonto na hora
+  const acabouOGolpe = estado.ehTonto || (cansou && estado.nome === 'recuperando') || (ficha.acabouOGolpe ? ficha.acabouOGolpe(chefe, estado) : estado.nome === 'rondando');
   if (!acabouOGolpe) {
-    if (ESTADOS_ENTRE_GOLPES.has(chefe.estado.nome)) chefe.estaNumGolpe = true;
+    if (ESTADOS_ENTRE_GOLPES.has(chefe.estado.nome)) {
+      chefe.estaNumGolpe = true;
+      chefe.deuGolpeFisico = false;
+    }
     return estado;
   }
   if (!chefe.estaNumGolpe) return estado;
   chefe.estaNumGolpe = false;
   chefe.golpesDados += 1;
-  if (!estado.ehDaBatida && chefe.golpesDados < chefe.golpesAteCansar && chefe.tempoInvencivel < ESPERA_MAXIMA_ATE_CANSAR) return estado.ehTonto ? estado.lerProximo(chefe) : estado;
+  if (!estado.ehDaBatida && !cansou) {
+    chefe.precisaDeGolpeFisico = jaEsperouMuito || chefe.golpesDados + 1 >= chefe.golpesAteCansar;
+    return estado.ehTonto ? estado.lerProximo(chefe) : estado;
+  }
   descansar(chefe);
   return estado.ehTonto ? estado : ficha.estadoTonto;
 }
@@ -246,6 +261,7 @@ const ESTADOS_ENTRE_GOLPES = new Set(['rondando', 'escondida']);
 function descansar(chefe) {
   const [minimo, maximo] = lerDaIlha(GOLPES_ATE_CANSAR, chefe.fase);
   chefe.golpesDados = 0;
+  chefe.precisaDeGolpeFisico = false;
   chefe.tempoInvencivel = 0;
   chefe.golpesAteCansar = chefe.ficha.golpesAteCansar ?? minimo + Math.floor(Math.random() * (maximo - minimo + 1));
 }
@@ -454,7 +470,6 @@ export function criarEstadoTonto({ duracao = TEMPO_TONTO, posar = { tonta: 1 }, 
     entrar(chefe) {
       chefe.tempoDeAbertura = duracao;
       chefe.golpesNaTontura = 0;
-      chefe.eventos.aoFicarTonto?.();
       if (chefe.jaAvisouATontura) return;
       chefe.jaAvisouATontura = true; // uma vez por fase
       chefe.eventos.aoAvisar?.('HORA DE BATER!');
