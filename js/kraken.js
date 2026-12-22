@@ -5,7 +5,7 @@
 // Modelo segundo o MODELAGEM.md: cabeça por anéis, boca num funil próprio, tentáculos em tubos.
 //
 // A luta tem 5 FASES (versão 1.0.58, pedido do dono), com o ciclo dos outros chefes (chefes.js):
-// atacando ele é invencível e brilha; depois de 2 ou 3 golpes cansa e cai TONTO de cara no convés.
+// atacando ele é invencível; depois de 2 ou 3 golpes cansa e cai TONTO de cara no convés.
 // 1. TENTÁCULOS (tentaculosDoKraken.js): batem no convés e ficam presos; bicho neles, e o tapa arranca.
 // 2. CABEÇA: sobe do mar. ESPIRAL, LEQUES e CHUVA de nanquim, e cospe POLVINHOS, a arma.
 // 3. CONVÉS: quebra os dois lados do navio, um por vez, e cruza o que sobrou com CORTINAS.
@@ -716,7 +716,6 @@ export const FICHA_DO_KRAKEN = {
   estadoDaFuria: ESTADO_ENFURECENDO,
   // Fase 1: ele está no fundo; quem apanha é o tentáculo preso
   temAlvoAberto: (chefe) => chefe.fase === 1 && chefe.extras.tentaculos.some((tentaculo) => tentaculo.podeSerAcertado),
-  medirBrilho: (chefe) => (chefe.fase === 1 ? 0 : 1),
   cara: {
     junta: (partes) => partes.cabeca, giro: 0.5, boca: [0, 0.95, 2.3], tamanhoDaBaba: 2.2,
     galo: { lugar: [-0.55, 4.75, 1.0], raio: 0.62 },

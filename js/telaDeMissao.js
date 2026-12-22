@@ -86,7 +86,7 @@ import { ALTURA_DO_JOGADOR_PRESO } from './bolhas.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import {
-  tocarTapa, tocarQuiqueNoDourado, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
+  tocarTapa, tocarQuiqueNoChefe, atualizarMacaco, tocarDano, tocarDesmaio, tocarSplash, tocarExplosao, atualizarPassarinhos,
   tocarBolhaSoprada, tocarBolhaEstourando, tocarMordida, tocarBeijo, tocarMacaco, tocarNotaDoGolpe,
   tocarBaqueDeMadeira, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
   tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarFrutaEscolhida, tocarEstrelaAparecendo,
@@ -1378,13 +1378,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       jaAvisouDoTapaNoChefe = true;
       mostrarAvisoGrande('USE UM BICHO!');
     };
-    // Bateram nele brilhando (versão 1.0.57): só o "tim". O bicho jogado ainda estoura os tiros
+    // Bateram nele invencível (versão 1.0.57): só o "tim". O bicho jogado ainda estoura os tiros
     chefe.eventos.aoQuicar = (ehBichoJogado) => {
-      tocarQuiqueNoDourado();
+      tocarQuiqueNoChefe();
       tremerCamera(0.06);
       if (ehBichoJogado) mapa.projeteis.limpar(true);
-      if (chefe.jaExplicouOBrilho) return;
-      chefe.jaExplicouOBrilho = true; // uma vez por luta
+      if (chefe.jaExplicouAEspera) return;
+      chefe.jaExplicouAEspera = true; // uma vez por luta
       mostrarAvisoGrande(chefe.ficha.ehMasculino ? 'ESPERE ELE CANSAR!' : 'ESPERE ELA CANSAR!');
     };
     // Cansou: os tiros que sobraram estouram, e dá para chegar nele
@@ -1739,7 +1739,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // O alvo ainda conta: vivo, visível, no mesmo andar e a até "alcance" metros da borda dele
   function podeMirarEm(alvo, alcance) {
     if (alvo.podeSerAcertado === false || (alvo.modelo && !alvo.modelo.visible)) return false;
-    if (alvo.ehChefe && alvo.estaInvencivel) return false; // brilhando: a mira é dos bichos (a câmera o mostra)
+    if (alvo.ehChefe && alvo.estaInvencivel) return false; // a mira é dos bichos (a câmera o mostra)
     const posicao = jogador.modelo.position;
     const alturaDoAlvo = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
     if (Math.abs(alturaDoAlvo - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
@@ -2758,7 +2758,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const temFocoProprio = Boolean(chefeNaLuta?.ficha.lerFoco); // o Kraken: o tentáculo preso, ou só o jogador
       const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
       const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
-      if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, false, segundosDoQuadro);
+      // Versão 1.0.58 (pedido do dono): com o chefe tonto, quanto mais perto o jogador, mais zoom; o golpe
+      // que acaba a fase também (a câmera lenta)
+      const estaApanhando = alvo?.ehChefe && (alvo.tempoDeAbertura > 0 || tempoDeCameraLenta > 0);
+      if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, estaApanhando, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)
       mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem));

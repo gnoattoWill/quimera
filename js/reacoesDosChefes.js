@@ -15,6 +15,7 @@ import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 const DURACAO_DA_CARETA = 0.34; // segundos com a cara virada
 const RAPIDEZ_DO_GIRO = 26; // por segundo
 const RAPIDEZ_DOS_OLHOS = 20;
+const OLHO_SALTADO = 0.72; // quanto cresce (1,15 até a versão 1.0.57; pedido do dono: um pouco menos)
 const AMASSADO = 0.17; // a bochecha entra 17%
 const BABAS = 10;
 const BABAS_POR_GOLPE = 4;
@@ -175,9 +176,9 @@ export function mostrarCareta(cara, segundos, tempoVivo) {
     olho.visible = cara.abertura > 0.04;
     if (!olho.visible) continue;
     const tremida = Math.sin(tempoVivo * 47 + z) * 0.05;
-    const tamanho = raio * (0.75 + cara.abertura * (1.15 + tremida));
+    const tamanho = raio * (0.7 + cara.abertura * (OLHO_SALTADO + tremida));
     olho.scale.set(tamanho, tamanho * (1 + cara.abertura * 0.12), tamanho);
-    olho.position.z = z + raio * cara.abertura * 0.9;
+    olho.position.z = z + raio * cara.abertura * 0.65;
   }
   for (const baba of cara.babas) moverVoador(baba, segundos);
   moverVoador(cara.dente, segundos);

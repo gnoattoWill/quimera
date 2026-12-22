@@ -543,23 +543,28 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ## 9. Combate
 ### 9.0.58 Kraken em 5 fases (versão 1.0.58, pedido do dono; vale mais que 9.0.55, 9.0.50, 9.0.49 e 9.0.38 onde discordar)
-Golpes e avisos no ROGUELITE.md 4.3. O ciclo, o brilho, as caretas e a barra são os dos outros chefes (9.0.57). Só dele:
+Golpes e avisos no ROGUELITE.md 4.3. O ciclo, as caretas e a barra são os dos outros chefes (9.0.57). Só dele:
 - **Vida 120:** 4 tentáculos de 10 e 4 fases de 20 (era 140 em 3 partes). Com o ciclo novo a luta ficava longa demais; assim fica em 2 a 3 minutos.
 - **Cansa sempre depois de 2 golpes** e fica tonto **5 s** (os outros, 4): é preciso atravessar o convés até ele. Tonto, cai de cara no convés.
 - **O primeiro ataque de cada fase é o novo dela.** Fica 3% mais rápido a cada fase.
 - **Fase 4:** a noite é a do Abismo (`escuridao.js`); clareia quando a fase acaba, e também se ele cair ou o jogador perder.
-- **Bicho jogado nele brilhando:** quica e cai tonto dentro do navio, estourando os tiros; do fundo do navio (mais de 14 m) não sai da mão. Tonto, o bicho chega nele de qualquer lugar.
+- **Bicho jogado nele invencível:** quica e cai tonto dentro do navio, estourando os tiros; do fundo do navio (mais de 14 m) não sai da mão. Tonto, o bicho chega nele de qualquer lugar.
 - **Caretas:** galo na fase 3 e olho roxo na 4. O último tentáculo e o fim de cada fase têm câmera lenta.
+- **Todos os chefes (pedidos do dono, na mesma versão):**
+  - **Saiu o brilho dourado** (pele, contorno, anel e faíscas). Invencível, o que mostra é a **barra cinza** e o "tim" do golpe que quica; tonto, as estrelinhas.
+  - **Zoom no chefe tonto:** a câmera desce e chega perto conforme o macaquinho se aproxima (começa a 5,5 m do corpo, cheio a 1,4 m) e gira até 0,55 radiano para ele não tapar a cara do chefe. Fica perto também na câmera lenta do fim da fase, e volta quando o chefe acorda (`js/camera.js`).
+  - **O chefe tonto vira a cara** para o jogador, sem dar as costas para a câmera (menos a Moreia, presa no buraco, e o Kraken, que já cai de frente).
+  - **Olhos saltados menores:** cerca de um quarto a menos.
 - Código: `js/kraken.js`, `js/tentaculosDoKraken.js`; `vidaPorFase` e `passarDeFase` em `js/chefes.js`.
 
 ### 9.0.57 Chefes em 3 fases e caretas (versão 1.0.57, pedido do dono; vale mais que 9.0.55, 9.0.50 e 9.0.39 onde discordar)
 Vale para os 6 chefes das ilhas. O **Kraken** entrou na 1.0.58 (9.0.58).
 
 **O ciclo de cada fase**
-1. **Atacando:** invencível, com a pele e o contorno **dourados**, um anel no chão e faíscas. A barra fica **cinza** com beirada dourada. Golpe ou bicho jogado **quica** com um "tim": o bicho cai **tonto no chão**, pronto para pegar de novo, e ainda **estoura os tiros** da tela. Na primeira vez da luta aparece "ESPERE ELE CANSAR!".
-2. **Cansou:** depois de **2 golpes** na fase 1 e de **2 ou 3** nas outras; passando de **9 s** brilhando, cansa no fim do golpe em que está. Bater a cabeça em pedra, árvore ou planta o deixa tonto na hora.
-3. **Tonto 4 s** (4,8 s se bateu a cabeça): o brilho some, os tiros estouram, as estrelinhas giram. **Só aqui perde vida.** Com um bicho na mão, a mira vai para ele.
-4. **Susto** (0,55 s): acorda de olhos arregalados, dá um pulinho e volta a brilhar.
+1. **Atacando:** invencível. A barra fica **cinza** (o brilho dourado saiu na 1.0.58). Golpe ou bicho jogado **quica** com um "tim": o bicho cai **tonto no chão**, pronto para pegar de novo, e ainda **estoura os tiros** da tela. Na primeira vez da luta aparece "ESPERE ELE CANSAR!".
+2. **Cansou:** depois de **2 golpes** na fase 1 e de **2 ou 3** nas outras; passando de **9 s** atacando, cansa no fim do golpe em que está. Bater a cabeça em pedra, árvore ou planta o deixa tonto na hora.
+3. **Tonto 4 s** (4,8 s se bateu a cabeça): os tiros estouram, as estrelinhas giram. **Só aqui perde vida.** Com um bicho na mão, a mira vai para ele.
+4. **Susto** (0,55 s): acorda de olhos arregalados, dá um pulinho e volta a atacar.
 
 **Fases:** cada uma é **um terço** da vida (69, 77, 85 e 93, iguais); a barra é dividida em 3 pedaços e o golpe não passa de um pedaço para o outro. Entre elas, fúria de 1,4 s. A 3ª fase é 8% mais rápida que a 2ª. O bicho jogado não cancela mais ataques.
 
@@ -576,9 +581,8 @@ Vale para os 6 chefes das ilhas. O **Kraken** entrou na 1.0.58 (9.0.58).
 
 **Caretas:** cada golpe vira a cara para o lado contrário do anterior, amassa a bochecha, abre a boca, solta baba, e os **olhos saltam** com a pupila miudinha. Golpes seguidos na mesma tontura dão caretas maiores e som mais agudo. O golpe que acaba uma fase tem **câmera lenta** e um **dente voando**. A cara incha: um **galo** na fase 2, um **olho roxo** na 3.
 
-- No escuro (isca e apagão) o Tamboril não brilha, para não se entregar.
 - **Câmera:** sempre no chefe. **Bichos:** outros 3 pulam do mar depois de 2,5 s sem nenhum (eram 4 s).
-- Código: `js/chefes.js` (ciclo, fases, cansaço), `js/brilhoDoChefe.js`, `js/reacoesDosChefes.js`, `js/golpesDaFaseFinal.js`.
+- Código: `js/chefes.js` (ciclo, fases, cansaço), `js/reacoesDosChefes.js`, `js/golpesDaFaseFinal.js`.
 
 ### 9.0.56 Decoração em grade (versão 1.0.56, pedido do dono; vale mais que 9.0.45 e 9.0.53 onde discordar)
 - **Botão "Arrumar"** na ilha de casa (em cima da barra das partes) e dentro da casa. Vale desde o começo do jogo; o "Decorar" da Lontra abre a mesma tela. Loja e arrumação são uma tela só.

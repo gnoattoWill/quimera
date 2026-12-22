@@ -746,8 +746,6 @@ export const FICHA_DO_TAMBORIL = {
   estadoDaApresentacao: ESTADO_APRESENTANDO_TAMBORIL,
   estadoInicialDaLuta: ESTADO_RONDANDO,
   estadoTonto: ESTADO_TONTO,
-  // Escondido no escuro (isca e apagão) o brilho o entregaria
-  medirBrilho: ({ pose, estado }) => (estado.nome === 'apagao' ? 0 : 1 - Math.max(pose.apagada, pose.isca, pose.olhosFechados)),
   cara: {
     junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 0.7, 1.35], galo: { lugar: [0.2, 1.62, 0.62], raio: 0.17 },
     olhos: [{ lugar: [-0.46, 1.26, 0.92], raio: 0.2 }, { lugar: [0.46, 1.26, 0.92], raio: 0.15 }],

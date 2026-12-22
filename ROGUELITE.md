@@ -44,7 +44,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes, arpões e redes velhas presas; tons escuros e sujos, com cor forte só nos olhos e na boca. Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
-- **Ciclo (versão 1.0.57, pedido do dono):** atacando, ele é **invencível e brilha dourado**; depois de 2 ou 3 golpes cansa e fica **tonto 4 s**, e só aí perde vida. O Kraken também, desde a 1.0.58.
+- **Ciclo (versão 1.0.57, pedido do dono):** atacando, ele é **invencível** (barra de vida cinza; o brilho dourado saiu na 1.0.58); depois de 2 ou 3 golpes cansa e fica **tonto 4 s**, e só aí perde vida. O Kraken também, desde a 1.0.58.
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
 - **Música própria** para cada chefe, mais rápida e cheia a cada fase (versão 1.0.47; GDD 9.0.46).
@@ -95,7 +95,7 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 8 brasas (11 na fase 2; 5 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
-Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **120** em **5 fases** (40 + 4 de 20; versão 1.0.58, pedido do dono). Da fase 2 em diante vale o ciclo dos outros chefes: brilhando é invencível; depois de 2 golpes cansa e cai **de cara no convés, tonto por 5 s**. Números no GDD 9.0.58.
+Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **120** em **5 fases** (40 + 4 de 20; versão 1.0.58, pedido do dono). Da fase 2 em diante vale o ciclo dos outros chefes: atacando é invencível; depois de 2 golpes cansa e cai **de cara no convés, tonto por 5 s**. Números no GDD 9.0.58.
 1. **Tentáculos** (4, com 10 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
 2. **Cabeça:** sobe do mar ao norte do navio.
 3. **Convés:** quebra os dois lados do navio, um por vez.
