@@ -8,13 +8,15 @@
 //   já está NOCAUTEADO (3 estrelas, atordoado), é CAPTURADO (capturarMob) e vira a arma;
 // - o braço encolhe e a mão volta ao tamanho normal.
 // Com um bicho na mão, o toque usa o ataque dele (mobPego.js), não o tapa.
+// Sem ninguém para acertar (versão 1.0.31, pedido do dono): no lugar do tapa ele BATE NO PEITO
+// como um gorila, as duas mãos alternando, e cada batida toca um tambor (sons.js).
 // Sem espera (versão 1.0.13, pedido do dono: "toda vez que eu tocar ele golpeia"): tocar no meio
 // de um tapa resolve o golpe dele na hora (se ainda não bateu) e começa outro.
 // A pose do tapa é feita DEPOIS das outras (animação, golpe, bicho na mão).
 import * as THREE from 'three';
 import { capturarMob, podeSerCapturadoPeloTapa } from './mobPego.js';
 import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
-import { tocarTapa } from './sons.js';
+import { tocarTapa, tocarTamborDoPeito } from './sons.js';
 
 // ===== Valores para ajustar testando =====
 const DURACAO_DO_TAPA = 0.45; // segundos do começo ao braço de volta
@@ -29,6 +31,12 @@ const ESTICADA_MAXIMA = 7;
 const TAMANHO_MAXIMO_DA_MAO = 1.9; // vezes o tamanho normal no golpe
 const TREMOR_DO_TAPA = 0.12;
 const DANO_DO_TAPA = 1; // uma estrela (o 3º tapa nocauteia)
+// Peito de gorila (versão 1.0.31)
+const DURACAO_DO_PEITO = 0.9; // segundos
+const BATIDAS_NO_PEITO = 4; // direita, esquerda, direita, esquerda
+const BRACO_PARA_A_FRENTE_NO_PEITO = -1.05; // radianos (o ombro gira o braço para a frente)
+const GIRO_PARA_DENTRO_NO_PEITO = -0.95; // radianos: o antebraço vira para o meio do peito
+const ABERTURA_NO_PEITO = 0.5; // radianos: o cotovelo um pouco para o lado
 // ========================================
 
 // Pimenta (versão 1.0.28, frutas.js): o tapa vale mais (1 = normal; 1,5 = +50%). Dura a partida.
@@ -48,6 +56,7 @@ const posicaoDaMao = new THREE.Vector3();
 export function comecarTapa(combate, jogador, mobs) {
   if (!combate.estaEmModoDeAtaque || combate.mobPego) return false;
   if (combate.tempoAtordoado > 0 || combate.empurrao) return false;
+  if (combate.tapa?.ehPeito) terminarTapa(combate, jogador.juntas); // apareceu alguém: o tapa corta o peito
   if (combate.tapa) {
     const anterior = combate.tapa;
     if (!anterior.jaGolpeou) golpearComTapa(combate, jogador, mobs, anterior);
@@ -57,6 +66,14 @@ export function comecarTapa(combate, jogador, mobs) {
   const posicao = jogador.modelo.position;
   // Vira para o bicho mais perto que dá para pegar
   const alvo = acharBichoMaisPerto(mobs, posicao, ALCANCE_PARA_VIRAR, null);
+  // Ninguém por perto (nem pedra ou coqueiro na frente): bate no peito. Tocar de novo no meio
+  // não recomeça (as batidas seguem no ritmo)
+  const temObjetoNaFrente = acharBichoMaisPerto(combate.objetosDestrutiveis || [], posicao, ALCANCE_DO_TAPA, jogador.anguloDoCorpo);
+  if (!alvo && !temObjetoNaFrente) {
+    if (combate.tapa?.ehPeito) return true;
+    combate.tapa = { tempo: 0, ehPeito: true, batidas: 0, jaGolpeou: true };
+    return true;
+  }
   if (alvo) {
     jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
     jogador.modelo.rotation.y = jogador.anguloDoCorpo;
@@ -81,6 +98,10 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
     return;
   }
   tapa.tempo += segundos;
+  if (tapa.ehPeito) {
+    atualizarPeito(combate, partes, tapa);
+    return;
+  }
   if (tapa.tempo >= DURACAO_DO_TAPA) {
     terminarTapa(combate, partes);
     return;
@@ -113,6 +134,51 @@ function golpearComTapa(combate, jogador, mobs, tapa) {
     const distancia = Math.hypot(alvo.x - jogador.modelo.position.x, alvo.z - jogador.modelo.position.z) || 1;
     alvo.receberGolpe(DANO_DO_TAPA, (alvo.x - jogador.modelo.position.x) / distancia, (alvo.z - jogador.modelo.position.z) / distancia, 0, forcaDoTapa);
   }
+}
+
+// Peito de gorila: cada batida no seu tempo, com o tambor (o corpo não fica preso: dá para andar)
+function atualizarPeito(combate, partes, tapa) {
+  if (tapa.tempo >= DURACAO_DO_PEITO) {
+    terminarTapa(combate, partes);
+    return;
+  }
+  const tempoDeCadaBatida = DURACAO_DO_PEITO / BATIDAS_NO_PEITO;
+  // A mão chega no peito no meio de cada batida
+  if (tapa.batidas < BATIDAS_NO_PEITO && tapa.tempo >= (tapa.batidas + 0.5) * tempoDeCadaBatida) {
+    tocarTamborDoPeito(tapa.batidas);
+    tapa.batidas += 1;
+  }
+  posarPeito(partes, tapa.tempo / tempoDeCadaBatida);
+}
+
+// As duas mãos fechadas na frente do peito; a da vez bate (vai para trás e encosta), a outra
+// espera um pouco afastada. ciclo: batidas desde o começo (0,5 = a 1ª encosta)
+function posarPeito(partes, ciclo) {
+  const indiceDaBatida = Math.min(BATIDAS_NO_PEITO - 1, Math.floor(ciclo));
+  const fracao = ciclo - Math.floor(ciclo);
+  const batidaDaDireita = indiceDaBatida % 2 === 0;
+  // 0 = longe do peito, 1 = encostada (sobe e desce uma vez por batida)
+  const encostar = Math.sin(fracao * Math.PI);
+  // Entra e sai do peito suave: no começo e no fim os braços vêm da pose normal
+  const peso = Math.min(1, ciclo * 2, (BATIDAS_NO_PEITO - ciclo) * 2);
+  for (const ladoDireito of [true, false]) {
+    const ombro = ladoDireito ? partes.ombroDireito : partes.ombroEsquerdo;
+    const cotovelo = ladoDireito ? partes.cotoveloDireito : partes.cotoveloEsquerdo;
+    const sinal = ladoDireito ? -1 : 1;
+    const estaBatendo = ladoDireito === batidaDaDireita;
+    const proximidade = estaBatendo ? encostar : 0;
+    // Braço para a frente (x), um pouco aberto (z) e torcido para dentro (y), com o cotovelo
+    // dobrado: o punho fica na frente do peito. A mão da vez se afasta e volta batendo
+    ombro.rotation.set(
+      THREE.MathUtils.lerp(ombro.rotation.x, BRACO_PARA_A_FRENTE_NO_PEITO, peso),
+      THREE.MathUtils.lerp(ombro.rotation.y, sinal * GIRO_PARA_DENTRO_NO_PEITO * (0.55 + 0.45 * proximidade), peso),
+      THREE.MathUtils.lerp(ombro.rotation.z, sinal * ABERTURA_NO_PEITO, peso),
+    );
+    cotovelo.rotation.set(THREE.MathUtils.lerp(cotovelo.rotation.x, -1.45, peso), 0, 0);
+  }
+  // O peito estufa e o corpo balança para o lado que bate
+  partes.tronco.rotation.x = THREE.MathUtils.lerp(partes.tronco.rotation.x, -0.12, peso);
+  partes.tronco.rotation.y = (batidaDaDireita ? 1 : -1) * 0.12 * encostar * peso;
 }
 
 // O tapa acabou (ou foi cortado): braço e mão voltam ao tamanho normal

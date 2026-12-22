@@ -1175,7 +1175,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // tempo sem golpear, volta à primeira (versão 1.0.27, pedido do dono)
   function tocarEscadinhaDosGolpes(segundos) {
     const golpeNovo = combate.golpe && combate.golpe !== golpeDoSomAnterior;
-    const tapaNovo = combate.tapa && combate.tapa !== tapaDoSomAnterior;
+    const tapaNovo = combate.tapa && !combate.tapa.ehPeito && combate.tapa !== tapaDoSomAnterior; // o peito tem o tambor
     golpeDoSomAnterior = combate.golpe;
     tapaDoSomAnterior = combate.tapa;
     if (!golpeNovo && !tapaNovo) {
