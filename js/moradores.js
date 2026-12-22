@@ -7,7 +7,7 @@ import { obterSaveAtual, salvarAgora } from './save.js';
 import { contarPerolasLivres, daParaMelhorar } from './melhorias.js';
 import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, chefeEstaAberto, contarDescobertos, lerFeitosContraOChefe } from './catalogo.js';
 import { obterMaterial, adicionarFolhaComContorno } from './personagem.js';
-import { contarBilhetesNovos, lerEntregador } from './historia.js';
+import { contarBilhetesNovos, contarChegadas, lerEntregador } from './historia.js';
 import { criarModeloDoMorador, posarMorador, criarPoleiro, ALTURA_DO_POLEIRO } from './modelosDosMoradores.js';
 
 // ===== Valores para ajustar testando =====
@@ -64,9 +64,10 @@ const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
 // O que fazer agora, do mais importante para o menos
 function dizerOQueFazer() {
-  const chefesQueFaltam = CHEFES_DO_CATALOGO.filter((chefe) => !chefeEstaAberto(chefe.chave));
+  const conhecidos = listarChefesQueJaAparecem();
+  const chefesQueFaltam = conhecidos.filter((chefe) => !chefeEstaAberto(chefe.chave));
   if (daParaMelhorar()) return 'Você tem ' + (contarPerolasLivres() === 1 ? 'uma pérola guardada' : contarPerolasLivres() + ' pérolas guardadas') + '! Vá até a ostra e fique mais forte.';
-  if (chefesQueFaltam.length === CHEFES_DO_CATALOGO.length) return 'Siga a placa e atravesse a areia. Dê um tapa num bicho, depois outro, e ele é seu!';
+  if (chefesQueFaltam.length === conhecidos.length) return 'Siga a placa e atravesse a areia. Dê um tapa num bicho, depois outro, e ele é seu!';
   const preso = MORADORES.find((morador) => !moraEmCasa(morador));
   if (preso) return 'Ainda há amigos presos pelos chefes por aí. Vença cada um deles e abra a gaiola.';
   if (chefesQueFaltam.length > 0) return 'Falta vencer ' + chefesQueFaltam[0].nome + '. Olhe o céu: cada ilha tem o seu dono.';
@@ -74,14 +75,20 @@ function dizerOQueFazer() {
   return 'Você já venceu todo mundo! Agora é só visitar a macaquinha sempre que der saudade.';
 }
 
+// Chefe de ilha que ainda não entra no sorteio fica em segredo (versão 1.0.47)
+function listarChefesQueJaAparecem() {
+  return CHEFES_DO_CATALOGO.filter((chefe) => !chefe.soDepoisDaChegada || contarChegadas() > 0);
+}
+
 // Papagaio: dica do chefe que falta vencer; senão, do que mais derrota o jogador
 function dizerDicaDeChefe() {
-  const falta = CHEFES_DO_CATALOGO.find((chefe) => !chefeEstaAberto(chefe.chave));
+  const conhecidos = listarChefesQueJaAparecem();
+  const falta = conhecidos.find((chefe) => !chefeEstaAberto(chefe.chave));
   if (falta) return 'Croac! ' + falta.nome + ' ainda está de pé. ' + falta.dica;
   const lerDerrotas = (chefe) => lerFeitosContraOChefe(chefe.chave).derrotas ?? 0;
-  const pior = CHEFES_DO_CATALOGO.reduce((maior, chefe) => (lerDerrotas(chefe) > lerDerrotas(maior) ? chefe : maior));
+  const pior = conhecidos.reduce((maior, chefe) => (lerDerrotas(chefe) > lerDerrotas(maior) ? chefe : maior));
   if (lerDerrotas(pior) === 0) {
-    const qualquer = sortear(CHEFES_DO_CATALOGO);
+    const qualquer = sortear(conhecidos);
     return 'Croac! Nenhum chefe anda derrotando você! Mas lembre, ' + qualquer.nome + ': ' + qualquer.dica;
   }
   return 'Croac! Quem mais derruba você é ' + pior.nome + ' (' + lerDerrotas(pior) + (lerDerrotas(pior) === 1 ? ' vez' : ' vezes') + '). ' + pior.dica;

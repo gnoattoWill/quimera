@@ -94,6 +94,8 @@ import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
 import { criarChaoQuente } from './chaoQuente.js';
 import { FICHA_DO_PEIXE_LEAO } from './peixeLeao.js';
 import { FICHA_DA_FOCA_LEOPARDO } from './focaLeopardo.js';
+import { pedirLuz } from './escuridao.js';
+import { FICHA_DO_TAMBORIL } from './tamboril.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
 import { soltarTirosDoMob } from './tirosDosMobs.js';
@@ -183,6 +185,9 @@ const GOLPES_DO_CHAO_QUENTE = 1;
 const GOLPES_DO_PROJETIL = 1;
 const PULINHO_DO_PROJETIL = 0.12;
 const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega (versão 1.0.37)
+// Ilhas secretas (versão 1.0.47, etapa R12): o chefe de cada uma
+const LUZ_DA_APRESENTACAO = 3; // metros
+const FICHAS_SECRETAS = { abismo: FICHA_DO_TAMBORIL };
 // Corais do recife (versão 1.0.36): às vezes escondem um bicho
 const CHANCE_DE_BICHO_NO_CORAL = 0.35;
 const MAXIMO_DE_BICHOS_PARA_O_CORAL_SOLTAR = 3; // com mais que isso na ilha, o coral vem vazio
@@ -496,6 +501,20 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
   };
 
+  // Chefes das ilhas secretas (versão 1.0.47, etapa R12): o modelo só é criado quando a ilha dele
+  // aparece numa partida pela primeira vez
+  function criarChefesQueFaltam(mapaDeAgora) {
+    if (!mapaDeAgora.chefes) return;
+    const ordem = mapaDeAgora.lerOrdemDaPartida();
+    for (const [tipo, ficha] of Object.entries(FICHAS_SECRETAS)) {
+      if (!ordem.includes(tipo) || mapaDeAgora.chefesPorIlha[tipo]) continue;
+      const chefe = criarChefe(ficha, mapaDeAgora.cena, OPCOES_DOS_MAPAS, contextoDoChefe);
+      ligarEventosDoChefe(chefe);
+      mapaDeAgora.chefesPorIlha[tipo] = chefe;
+      mapaDeAgora.chefes.push(chefe);
+    }
+  }
+
   // Liga os avisos do mapa recém-criado (golpes, mortes, ilhas)
   function ligarMapaNovo(novoMapa) {
     ligarBolhasDoMapa(novoMapa); // cavalo-marinho (versão 1.0.20)
@@ -508,6 +527,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       novoMapa.chefeDoGelo = criarChefe(FICHA_DA_FOCA_LEOPARDO, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.37
       novoMapa.kraken = criarChefe(FICHA_DO_KRAKEN, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.40
       novoMapa.chefes = [novoMapa.chefeTropical, novoMapa.chefeDoRecife, novoMapa.chefeVulcanico, novoMapa.chefeDoGelo, novoMapa.kraken];
+      novoMapa.chefesPorIlha = { tropical: novoMapa.chefeTropical, recife: novoMapa.chefeDoRecife, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo, navio: novoMapa.kraken };
       novoMapa.projeteis = criarProjeteis(novoMapa.cena, OPCOES_DOS_MAPAS, {
         ferir: ferirDeLeve,
         aoBaterNoSolido: (solido, direcaoX, direcaoZ) => novoMapa.objetosDestrutiveis?.acertarSolidoComEspinho(solido, direcaoX, direcaoZ),
@@ -543,6 +563,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         tocarBaqueDeMadeira();
         ondasDeImpacto.emitir(objeto.x, jogador.modelo.position.y, objeto.z);
         tremerCamera(0.05);
+      };
+      // Planta do Abismo (versão 1.0.47): um golpe a acende
+      objetos.aoAcender = (objeto) => {
+        tocarEstrelaAparecendo(1);
+        nuvensDeFumaca.emitir(objeto.x, objeto.altura * 0.8, objeto.z, 0.5);
       };
       objetos.aoQuebrar = (objeto) => {
         nuvensDeFumaca.emitir(objeto.x, 0.5, objeto.z, objeto.ehCoqueiro ? 1.2 : 1.6);
@@ -673,7 +698,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       numeroDaIlha += 1;
       contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
-      novoMapa.chefe = { tropical: novoMapa.chefeTropical, recife: novoMapa.chefeDoRecife, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo, navio: novoMapa.kraken }[novoMapa.lerTipoDaIlha()];
+      novoMapa.chefe = novoMapa.chefesPorIlha[novoMapa.lerTipoDaIlha()];
       if (numeroDaIlha === ILHA_DO_KRAKEN) {
         chegarNoNavio();
         return;
@@ -692,6 +717,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return novoMapa;
   }
 
+  // Atalho de teste: index.html?ilhas=abismo começa a partida nessas ilhas (separadas por vírgula)
+  const lerIlhasDoEndereco = () => (new URLSearchParams(window.location.search).get('ilhas') || '').split(',').filter((tipo) => NOMES_DAS_ILHAS[tipo] && tipo !== 'navio');
+
   // Monta (ou reaproveita) o mapa pedido e liga tudo nele
   function prepararMapa(idDoMapa) {
     if (!mapasCriados[idDoMapa]) mapasCriados[idDoMapa] = ligarMapaNovo(CRIADORES_DOS_MAPAS[idDoMapa]());
@@ -702,7 +730,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.cena.add(rastrosDaArma.grupo);
     limparRastrosDaArma(rastrosDaArma);
     // Ilhas sorteadas (versão 1.0.37); até vencer a ilha 1 pela primeira vez, ela é a tropical
-    mapa.reiniciar?.({ comecaNaTropical: !venceuAlgumaIlha() });
+    mapa.reiniciar?.({ comecaNaTropical: !venceuAlgumaIlha(), primeiras: lerIlhasDoEndereco() });
+    criarChefesQueFaltam(mapa);
     mapa.totem?.esconder();
     // Arcade: os mobs do mapa somem; eles voltam aos poucos, nas ondas
     if (missao.tipo === 'arcade') mapa.mobsDoMapa.guardarTodos();
@@ -1130,7 +1159,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       return mapa.projeteis;
     },
     // O chefe bateu num sólido correndo: se for coral, quebra (devolve se quebrou)
-    baterEmSolido: (solido, direcaoX = 0, direcaoZ = 0) => Boolean(solido.ehCoral && mapa.objetosDestrutiveis.quebrarSolido(solido, direcaoX, direcaoZ)),
+    // Planta do Abismo (versão 1.0.47): não quebra, acende
+    baterEmSolido: (solido, direcaoX = 0, direcaoZ = 0) => !mapa.objetosDestrutiveis.acenderSolido(solido) && Boolean(solido.ehCoral && mapa.objetosDestrutiveis.quebrarSolido(solido, direcaoX, direcaoZ)),
     acharPontoNoMar: (x, z, distancia, saida) => mapa.acharPontoNoMar(x, z, distancia, saida),
     contarBichos: contarBichosNaLuta,
     esperaAMenosDosBichos: medirEsperaAMenosDosBichos, // melhoria Isca cheirosa
@@ -1188,6 +1218,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tocarEstrelaAparecendo(3);
       tremerCamera(0.25);
       contextoDosInimigos.chefeEstaLutando = false;
+      mapa.acenderIlha?.(); // o Abismo inteiro acende (versão 1.0.47)
     };
     chefe.eventos.aoCairNoMar = (x, z) => {
       espirrosDeAgua.emitir(x, NIVEL_DO_MAR, z, 2.2);
@@ -1600,6 +1631,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function atualizarCenaDaApresentacao(segundosDoQuadro) {
     const centro = apresentacao.centro;
     animarNoAr(jogador, segundosDoQuadro, 0, combate);
+    if (cenaDaApresentacao !== 'ilha') pedirLuz(centro.x, centro.z, LUZ_DA_APRESENTACAO); // no Abismo, quem se apresenta aparece
     const resultado = atualizarApresentacao(apresentacao, segundosDoQuadro);
     // O chefe (versão 1.0.28): a cena mexe no modelo; ele só provoca e ri (a pose)
     if (cenaDaApresentacao === 'chefe' && mapa.chefe) animarChefeNaCena(mapa.chefe, segundosDoQuadro);

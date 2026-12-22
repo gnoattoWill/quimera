@@ -19,6 +19,7 @@ import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CON
 import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
 import { criarSorteio } from './texturasDoRelevo.js';
 import { criarCoral, lerCorDoCoral } from './corais.js';
+import { criarPlantaQueBrilha, lerCorDaPlanta, criarCostelasDeBaleia, ALTURA_DAS_COSTELAS, COR_DAS_COSTELAS } from './plantasDoAbismo.js';
 
 // ===== Valores para ajustar testando =====
 // Versão 1.0.13 (pedido do dono: "faça as ilhas menores"): raio de 14 m para 10 m
@@ -114,6 +115,31 @@ const DISPOSICOES_DO_RECIFE = [
     ],
     coqueiros: [[8.7, -0.85, 3.3], [8.8, 1.7, 5.5]],
   },
+];
+// Abismo (versão 1.0.47): plantas que brilham, espalhadas para sempre haver uma por perto (um golpe
+// acende a área), 2 pedras e as costelas da baleia na beira.
+// Planta: [raio da roda, ângulo, forma, cor, tamanho (raio), altura, giro]
+const DISPOSICOES_DO_ABISMO = [
+  {
+    plantas: [
+      [4.7, 1.05, 'cogumelo', 'verde', 0.95, 1.5, 0.4], [4.6, -1.5, 'dedos', 'azul', 0.95, 1.6, 0], [6.6, 2.2, 'cogumelo', 'rosa', 1.0, 1.7, 1.6],
+      [6.7, -2.3, 'cogumelo', 'verde', 0.95, 1.6, 2.6], [6.9, -0.85, 'dedos', 'rosa', 1.0, 1.7, 1.1], [7.4, 1.6, 'dedos', 'azul', 0.95, 1.5, 2.2],
+    ],
+    pedras: [[4.3, 2.75, 0.9, 1.5]],
+    coqueiros: [[8.7, 0.85, 2.4], [8.6, -1.6, 0]],
+  },
+  {
+    plantas: [
+      [4.7, -1.05, 'dedos', 'verde', 0.95, 1.6, 0.4], [4.6, 1.5, 'cogumelo', 'azul', 0.95, 1.5, 0], [6.6, -2.2, 'dedos', 'azul', 1.0, 1.7, 1.6],
+      [6.7, 2.3, 'cogumelo', 'verde', 0.95, 1.6, 2.6], [6.9, 0.85, 'cogumelo', 'rosa', 1.0, 1.7, 1.1], [7.4, -1.6, 'cogumelo', 'verde', 0.95, 1.5, 2.2],
+    ],
+    pedras: [[4.3, -2.75, 0.9, 1.5]],
+    coqueiros: [[8.7, -0.85, 0.7], [8.6, 1.6, 3.1]],
+  },
+];
+// Plantinhas rasteiras, só enfeite: [raio da roda, ângulo, forma, cor, tamanho]
+const PLANTINHAS = [
+  [9.0, 2.5, 'cogumelo', 'azul', 0.34], [9.0, -2.4, 'dedos', 'rosa', 0.36], [9.1, 1.2, 'cogumelo', 'verde', 0.3], [9.1, -1.1, 'cogumelo', 'rosa', 0.32], [3.4, -2.2, 'cogumelo', 'azul', 0.24], [2.9, 0.5, 'dedos', 'verde', 0.24],
 ];
 // Coraizinhos rasteiros, só enfeite (não seguram ninguém): [raio da roda, ângulo, forma, cor, tamanho]
 const CORAIZINHOS = [
@@ -378,17 +404,19 @@ function criarCoqueiro(paleta, opcoes) {
 // os sólidos em volta do meio da ilha (o arquipélago soma a posição dela).
 // tipo: 'tropical'; 'vulcanica' (versão 1.0.21): rocha escura, rachaduras de lava e colunas de
 // basalto no lugar dos coqueiros; 'recife' (versão 1.0.36): corais no lugar das pedras; 'gelo'
-// (versão 1.0.37): o lago congelado, com blocos e colunas de gelo. A paleta é a
+// (versão 1.0.37): o lago congelado, com blocos e colunas de gelo; 'abismo' (versão 1.0.47): plantas que
+// brilham no lugar das pedras e costelas de baleia no dos coqueiros. A paleta é a
 // do bioma dela (biomas.js).
 export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tropical') {
   const ehVulcanica = tipo === 'vulcanica';
   const ehRecife = tipo === 'recife';
   const ehGelo = tipo === 'gelo';
+  const ehAbismo = tipo === 'abismo';
   const grupo = new THREE.Group();
   const areia = new THREE.Mesh(obterGeometriaGuardada('areiaDaIlha', criarGeometriaDaAreia), obterMaterial(paleta.areia, opcoes, { degrade: true }));
   grupo.add(areia);
   // O tapete do meio: grama, ou rocha escura em manchas na vulcânica
-  const nomeDoTapete = { vulcanica: 'rochaDaIlhaVulcanica', recife: 'areiaDoRecife', gelo: 'neveDaIlhaDeGelo', tropical: 'gramaDaIlha' }[tipo];
+  const nomeDoTapete = { vulcanica: 'rochaDaIlhaVulcanica', recife: 'areiaDoRecife', gelo: 'neveDaIlhaDeGelo', abismo: 'lodoDoAbismo', tropical: 'gramaDaIlha' }[tipo];
   const grama = new THREE.Mesh(
     obterGeometriaGuardada(nomeDoTapete, () => pintarManchasDaGrama(criarGeometriaDaGrama(), paleta.grama, paleta.gramaClara)),
     obterMaterial(0xffffff, opcoes, { degrade: true })
@@ -410,7 +438,7 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
     grupo.add(borda, lava);
   }
 
-  const listaDeDisposicoes = ehRecife ? DISPOSICOES_DO_RECIFE : ehGelo ? DISPOSICOES_DO_GELO : DISPOSICOES;
+  const listaDeDisposicoes = ehRecife ? DISPOSICOES_DO_RECIFE : ehGelo ? DISPOSICOES_DO_GELO : ehAbismo ? DISPOSICOES_DO_ABISMO : DISPOSICOES;
   const disposicao = listaDeDisposicoes[indiceDaDisposicao % listaDeDisposicoes.length];
   const solidosLocais = [];
   const buracosLocais = ehVulcanica ? BURACOS_DA_VULCANICA[indiceDaDisposicao % BURACOS_DA_VULCANICA.length] : [];
@@ -433,6 +461,27 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
       x, z, raio: tamanho * 0.85, altura, raioDoTopo: tamanho * 0.4, ehCoqueiro: false, ehCoral: true, golpesParaQuebrar: 1,
       modelo: coral, coresDosPedacos: [lerCorDoCoral(cor)],
     });
+  }
+  for (const [raioDaRoda, angulo, forma, cor, tamanho, altura, giro] of disposicao.plantas || []) {
+    const x = Math.sin(angulo) * raioDaRoda;
+    const z = Math.cos(angulo) * raioDaRoda;
+    const planta = new THREE.Group();
+    planta.add(criarPlantaQueBrilha(forma, cor, opcoes));
+    planta.children[0].scale.set(tamanho, altura, tamanho);
+    planta.position.set(x, 0, z);
+    planta.rotation.y = giro;
+    grupo.add(planta);
+    // acende: o golpe não quebra, ilumina em volta (objetosDestrutiveis.js e escuridao.js)
+    solidosLocais.push({ x, z, raio: tamanho * 0.7, altura, raioDoTopo: tamanho * 0.35, ehCoqueiro: false, acende: true, modelo: planta, coresDosPedacos: [lerCorDaPlanta(cor)] });
+  }
+  if (ehAbismo) {
+    for (const [raioDaRoda, angulo, forma, cor, tamanho] of PLANTINHAS) {
+      const plantinha = criarPlantaQueBrilha(forma, cor, opcoes);
+      plantinha.position.set(Math.sin(angulo) * raioDaRoda, 0, Math.cos(angulo) * raioDaRoda);
+      plantinha.scale.setScalar(tamanho);
+      plantinha.rotation.y = angulo * 3;
+      grupo.add(plantinha);
+    }
   }
   if (ehRecife) {
     for (const [raioDaRoda, angulo, forma, cor, tamanho] of CORAIZINHOS) {
@@ -464,6 +513,15 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
   for (const [raioDaRoda, angulo, giro] of disposicao.coqueiros) {
     const x = Math.sin(angulo) * raioDaRoda;
     const z = Math.cos(angulo) * raioDaRoda;
+    if (ehAbismo) {
+      const costelas = criarCostelasDeBaleia(opcoes);
+      costelas.position.set(x, 0, z);
+      costelas.rotation.y = giro;
+      grupo.add(costelas);
+      malhasQueEscondem.push(costelas.children[0]);
+      solidosLocais.push({ x, z, raio: 0.6, altura: ALTURA_DAS_COSTELAS, raioDoTopo: 0.2, ehCoqueiro: false, modelo: costelas, coresDosPedacos: [COR_DAS_COSTELAS] });
+      continue;
+    }
     if (ehVulcanica || ehGelo) {
       // Colunas de basalto (ou de gelo) no lugar do coqueiro: um sólido como as pedras (topo da mais alta)
       const colunas = criarGrupoDeColunas(paleta, opcoes);

@@ -142,7 +142,7 @@ const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
 if (modeloParaVisualizar === 'combos') {
   trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
-} else if (['personagem', 'peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo', 'kraken', 'vovo', 'tartaruga', 'pelicano', 'eremita', 'lontra', 'papagaio'].includes(modeloParaVisualizar)) {
+} else if (['personagem', 'peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo', 'tamboril', 'kraken', 'vovo', 'tartaruga', 'pelicano', 'eremita', 'lontra', 'papagaio'].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDeMissao);

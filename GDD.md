@@ -542,6 +542,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.47 Abismo e Tamboril (versão 1.0.47, etapa R12, parte 1; plano aprovado pelo dono)
+- **Quando aparece:** entra no sorteio **depois da 1ª chegada até a macaquinha**. A partida continua com 4 ilhas sorteadas (agora entre 5) e o Kraken no fim.
+- **Escuridão:** só se enxerga uns 4,7 m em volta do macaquinho. **Cogumelos e corais brilham**; um golpe neles **acende a área por 7 s**. Eles não quebram. Tiros, avisos de ataque, olhos e dentes do chefe brilham sempre. Quando o chefe perde, a ilha inteira acende.
+- **Cenário:** areia azul-escura, costelas de baleia no lugar dos coqueiros, neve marinha caindo, mar e céu quase pretos.
+- **Tamboril:** ataques no ROGUELITE 4.7. Um bicho jogado nele **apaga a luz e o deixa tonto por 1,7 s**, no máximo uma vez a cada 9 s, mais ou menos; tonto, leva **o dobro de dano**. Só ele tem isso: nos outros chefes o golpe continua sem atordoar (1.0.32).
+- **Música:** tango lento e escuro, com um sininho que pinga como um sonar.
+- **Catálogo:** 14 fichas (8 bichos e 6 chefes). Os marcos "completar o catálogo" e "vencer cada chefe 3 vezes" passam a contar o Tamboril; cocos já ganhos continuam ganhos. O Papagaio e o Vovô só falam dele depois da 1ª chegada.
+- **Atalho de teste:** `index.html?ilhas=abismo` põe a ilha no começo da partida, mesmo sem ter chegado à macaquinha.
+- Código: `js/escuridao.js` (a conta da luz, feita na pintura de cada peça, sem luzes de verdade), `js/plantasDoAbismo.js`, `js/tamboril.js`, `TIPOS_SECRETOS` em `js/mapaDaArena.js`.
+
 ### 9.0.46 Uma música para cada chefe (versão 1.0.47, pedido do dono)
 - **Tamarutaca:** baião de ringue, metais em dupla como o um-dois e o gongo da luta. **Moreia:** palheta sinuosa de encantar cobra, tambores e chocalho. **Peixe-leão:** frevo em menor, rodando rápido. **Foca-leopardo:** valsa de sininhos com cordas pesadas. **Kraken:** cantiga de marinheiro num órgão, com coro.
 - Começa quando o chefe aparece (na apresentação) e o pagodinho volta depois da derrota dele. Se o jogador perde, a música some, como antes.

@@ -8,6 +8,7 @@
 // - Quem tira o sólido do chão (terreno.js) é o arquipélago (mapaDaArena.js), pelo aoQuebrarNoMapa.
 // Corais do recife (versão 1.0.36, etapa R4): quebram com 1 golpe (golpesParaQuebrar do sólido), e
 // o chefe também os quebra (quebrarSolido).
+// Plantas do Abismo (versão 1.0.47, etapa R12): não quebram; cada golpe as acende por alguns segundos.
 // Os pedaços são poucos e reaproveitados (nada de objetos novos durante o jogo).
 import * as THREE from 'three';
 import { obterMaterial } from './personagem.js';
@@ -21,6 +22,7 @@ const PEDACOS_POR_OBJETO = 8;
 const TEMPO_DOS_PEDACOS = 1.2; // segundos voando até sumir
 const GRAVIDADE_DOS_PEDACOS = 14; // m/s²
 const VELOCIDADE_DOS_PEDACOS = 4; // m/s para os lados
+const TEMPO_ACESA = 7; // segundos: a planta do Abismo que levou um golpe
 const TAMANHO_DO_PEDACO_DE_PEDRA = 0.28; // metros
 const TAMANHO_DO_PEDACO_DE_COQUEIRO = 0.2; // metros
 // ========================================
@@ -54,6 +56,13 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     },
     aoBater: null, // (objeto) => efeitos de cada golpe (a tela de missão coloca)
     aoQuebrar: null, // (objeto) => os efeitos da quebra (a tela de missão coloca)
+    aoAcender: null, // (objeto) => o som e o brilho (a tela de missão coloca)
+    // O chefe bateu numa planta: ela acende. Devolve se era uma
+    acenderSolido(solido) {
+      const objeto = solido.acende && objetos.find((outro) => outro.solidoLocal === solido.origem);
+      if (objeto) acenderObjeto(objeto);
+      return Boolean(objeto);
+    },
     aoQuebrarNoMapa: null, // (objeto) => o arquipélago tira o sólido do chão
 
     // Um espinho do chefe bateu no coral: ele treme, e no 3º quebra (some rápido demais com menos)
@@ -82,6 +91,8 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
         golpesLevados: 0,
         espinhosLevados: 0,
         tremor: 0,
+        acende: Boolean(solidoLocal.acende),
+        tempoAcesa: 0,
         anguloOriginal: solidoLocal.modelo.rotation.y,
         // Cor dos pedaços (versão 1.0.21: a pedra escura da ilha vulcânica solta pedaços escuros)
         materiaisDosPedacos: solidoLocal.coresDosPedacos ? solidoLocal.coresDosPedacos.map((cor) => obterMaterial(cor, opcoes)) : null,
@@ -99,6 +110,7 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
       objeto.golpesLevados = 0;
       objeto.espinhosLevados = 0;
       objeto.tremor = 0;
+      objeto.tempoAcesa = 0;
       objeto.modelo.visible = true;
       objeto.modelo.rotation.set(0, objeto.anguloOriginal, 0);
     },
@@ -106,6 +118,7 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     // A cada quadro: o tremor de quem levou golpe e os pedaços voando
     atualizar(segundos) {
       for (const objeto of objetos) {
+        if (objeto.tempoAcesa > 0) objeto.tempoAcesa = Math.max(0, objeto.tempoAcesa - segundos);
         if (objeto.tremor <= 0) continue;
         objeto.tremor = Math.max(0, objeto.tremor - segundos);
         const forca = objeto.tremor / TEMPO_DO_TREMOR;
@@ -140,8 +153,18 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
     },
   };
 
+  function acenderObjeto(objeto) {
+    objeto.tempoAcesa = TEMPO_ACESA;
+    objeto.tremor = TEMPO_DO_TREMOR;
+    controle.aoAcender?.(objeto);
+  }
+
   function golpearObjeto(objeto, frenteX, frenteZ) {
     if (objeto.estaQuebrado || !objeto.podeSerAcertado) return;
+    if (objeto.acende) {
+      acenderObjeto(objeto);
+      return;
+    }
     objeto.golpesLevados++;
     objeto.tremor = TEMPO_DO_TREMOR;
     controle.aoBater?.(objeto);

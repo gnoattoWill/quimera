@@ -4,6 +4,7 @@
 // - Moreia: serpente, com uma palheta sinuosa, tambores e um chocalho;
 // - Peixe-leão: frevo em menor, rodando rápido como a chuva de espinhos;
 // - Foca-leopardo: valsa gelada de sininhos, com cordas pesadas na segunda parte;
+// - Tamboril: tango lento e escuro, com um sininho que pinga como um sonar;
 // - Kraken: cantiga de marinheiro num órgão, cada vez mais cheia.
 //
 // Como se escreve: cada compasso é um texto com um pedaço por passo. Nota ("E4", "Bb3"), "-" (a nota
@@ -154,6 +155,42 @@ const MUSICAS = {
           'F6 . C6 . Ab5 . F6 . C6 . Ab5 .', 'G6 . Eb6 . C6 . G6 . Eb6 . C6 .', 'F6 . D6 . B5 . F6 . D6 . B5 .', 'Eb6 . C6 . G5 . C6 - - - . .'] },
       ],
     },
+  },
+  // Sol menor, tango lento a 112, com um sininho que pinga como sonar (versão 1.0.47)
+  TAMBORIL: {
+    passosPorMinuto: 448, volume: 0.9, ordem: ['A', 'A', 'B', 'A', 'B'],
+    partes: (() => {
+      const bateria = [
+        { som: 'bumbo', volume: 0.7, compassos: repetir('X..x..x.X..x..x.', 4) },
+        { som: 'caixa', volume: 0.24, compassos: ['....X.......X...', '....X.......X..x', '....X.......X...', '....X.....x.XxXx'] },
+        { som: 'chocalho', volume: 0.3, compassos: repetir('..x...x...x...x.', 4) },
+        { som: 'tambor', volume: 0.36, desde: 2, compassos: repetir('x.xx.xx.x.xx.xxx', 4) },
+      ];
+      return {
+        A: [
+          ...bateria,
+          { som: 'baixo', volume: 0.25, compassos: [
+            'G1 - - D2 - - G2 - D2 - - - Bb1 - A1 -', 'Eb2 - - Bb1 - - Eb2 - G2 - - - Eb2 - D2 -',
+            'C2 - - G1 - - C2 - Eb2 - - - C2 - Bb1 -', 'D2 - - A1 - - D2 - F#2 - - - A2 - F#2 -'] },
+          { som: 'palheta', volume: 0.12, compassos: [
+            '. . D4 - Eb4 - D4 - C#4 - D4 - G4 - - -', 'Bb4 - - - A4 - G4 - F#4 - G4 - Eb4 - - -',
+            '. . C4 - D4 - Eb4 - G4 - F#4 - G4 - Ab4 -', 'A4 - - - F#4 - Eb4 - D4 - - - - - . .'] },
+          { som: 'sino', volume: 0.12, compassos: [
+            'G5 . . . . . . . . . . . D6 . . .', 'G5 . . . . . . . . . . . Bb5 . . .', 'G5 . . . . . . . . . . . Eb6 . . .', 'F#5 . . . . . . . . . . . C6 . . .'] },
+        ],
+        B: [
+          ...bateria,
+          { som: 'baixo', volume: 0.25, compassos: [
+            'C2 - . . G1 - . . C2 - . . Eb2 - D2 -', 'G1 - . . D2 - . . G1 - . . Bb1 - B1 -',
+            'Ab1 - . . Eb2 - . . Ab1 - . . C2 - Ab1 -', 'D2 - . . A1 - . . D2 - F#2 - A2 - C3 -'] },
+          { som: 'cordas', volume: 0.13, compassos: [
+            'Eb5 - - - D5 - C5 - G4 - - - C5 - - -', 'D5 - - - C5 - Bb4 - G4 - - - Bb4 - - -',
+            'C5 - - - Bb4 - Ab4 - C5 - - - Eb5 - - -', 'D5 - - - - - C5 - A4 - - - F#4 - - -'] },
+          { som: 'coro', volume: 0.07, desde: 2, compassos: [
+            'C3 - - - - - - - - - - - - - - -', 'D3 - - - - - - - - - - - - - - -', 'Eb3 - - - - - - - - - - - - - - -', 'D3 - - - - - - - - - - - - - - -'] },
+        ],
+      };
+    })(),
   },
   // Ré menor, 6/8 (cada texto são 2 compassos; o passo é a colcheia)
   KRAKEN: {

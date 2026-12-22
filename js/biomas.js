@@ -117,6 +117,25 @@ export const BIOMA_DO_CEMITERIO = {
   paleta: { madeira: 0xb08654, madeiraMolhada: 0x7d7a5a, madeiraEscura: 0x6b4a34, ferro: 0x59606a, vela: 0xc9c4ae },
 };
 
+// Abismo (versão 1.0.47, etapa R12; ROGUELITE.md 4.7): o fundo do mar à noite. As cores do chão são
+// as de quando há luz em cima; no escuro, quem as apaga é escuridao.js.
+export const BIOMA_DO_ABISMO = {
+  id: 'abismo',
+  nome: 'Abismo',
+  ceuAlto: 0x04050e,
+  corDaNeblina: 0x0c1230,
+  corDaLuzAmbiente: 0xe4eaff,
+  corDoSol: 0xdce6ff,
+  corDasNuvens: 0x1c2450,
+  coresDoMar: { espuma: 0x2fb8b8, raso: 0x0e2c50, meio: 0x081838, fundo: 0x050a1e, luz: 0x1f7c98 },
+  paleta: {
+    areia: 0x767cae,
+    grama: 0x565e98, // lodo do fundo, em manchas
+    gramaClara: 0x6a74b4,
+    rocha: 0x5c6290,
+  },
+};
+
 // Pôr do sol cor-de-rosa (versão 1.0.34, pedido do dono): o céu vulcânico clareia nele assim que a
 // ilha final começa a subir, e fica assim até voltar para casa (mapaDaArena.js e porDoSol.js).
 export const CEU_DO_POR_DO_SOL = {

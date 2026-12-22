@@ -70,9 +70,9 @@ export function adicionarCracas(pai, opcoes, lista) {
 }
 
 // Um tubo meio afundado na pele: gengiva, dobra de pele, costela, carne saindo de uma rachadura
-export function adicionarTubo(pai, nome, cor, opcoes, caminho, { lados = 5, lado = [0, 1, 0], contorno = CONTORNO_DOS_DETALHES } = {}) {
+export function adicionarTubo(pai, nome, cor, opcoes, caminho, { lados = 5, lado = [0, 1, 0], contorno = CONTORNO_DOS_DETALHES, brilho = 0 } = {}) {
   // Sem o dobro de lados dos personagens: são pedaços finos
-  adicionarPecaComContorno(pai, nome, () => montarSemMaisLados(() => criarTuboPorCaminho(caminho, { lados, lado })), obterMaterial(cor, opcoes), opcoes, contorno);
+  adicionarPecaComContorno(pai, nome, () => montarSemMaisLados(() => criarTuboPorCaminho(caminho, { lados, lado })), obterMaterial(cor, opcoes, { brilho }), opcoes, contorno);
 }
 
 // Baba: fio grosso que escorre reto para baixo e termina numa gota
@@ -84,12 +84,12 @@ export function adicionarBaba(pai, nome, opcoes, lista) {
 }
 
 // Dente torto com volume (uma presa curva): sai de "base" e vai até "ponta", passando por um meio torto
-export function adicionarPresas(pai, nome, cor, opcoes, lista) {
+export function adicionarPresas(pai, nome, cor, opcoes, lista, brilho = 0) {
   lista.forEach(([base, ponta, grossura, torto = 0], i) => adicionarTubo(pai, 'grotesco-presa-' + nome + '-' + i, cor, opcoes, [
     [...base, grossura],
     [...base.map((valor, eixo) => valor + (ponta[eixo] - valor) * 0.55 + (eixo === 1 ? 0 : torto)), grossura * 0.72],
     [...ponta, grossura * 0.12],
-  ], { lados: 4, lado: [0.6, 0, 0.8] }));
+  ], { lados: 4, lado: [0.6, 0, 0.8], brilho }));
 }
 
 // Pelanca: um saco de pele que estufa ou pende (papo, bolsa de veneno, caroço da luva)

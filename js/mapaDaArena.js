@@ -24,7 +24,7 @@ import { criarMobsDoMapa } from './mobs.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import { criarBolhas } from './bolhas.js';
 import * as THREE from 'three';
-import { obterBioma, BIOMA_RECIFE, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_CEMITERIO, CEU_DO_POR_DO_SOL } from './biomas.js';
+import { obterBioma, BIOMA_RECIFE, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO, CEU_DO_POR_DO_SOL } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
@@ -39,7 +39,8 @@ import { criarDecoracaoDoHub } from './modelosDaDecoracao.js';
 import { LUGARES_DA_DECORACAO, lerMontado } from './decoracao.js';
 import { criarCorreio, LUGAR_DELA_EM_CASA } from './correio.js';
 import { criarPiquenique, temPiquenique, lerDistanciaDaCena } from './cenasDeChegada.js';
-import { lerCenaDaVez, viuOFinal } from './historia.js';
+import { lerCenaDaVez, viuOFinal, contarChegadas } from './historia.js';
+import { atualizarEscuridao, pedirLuz, lerForcaDasPlantas } from './escuridao.js';
 import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
@@ -80,13 +81,22 @@ const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
 // Sorteio (versão 1.0.37, etapa R5): cada partida passa por estes 4 tipos, em ordem sorteada, sem repetir
 const TIPOS_DE_ILHA = ['tropical', 'recife', 'vulcanica', 'gelo'];
-export const NOMES_DAS_ILHAS = { tropical: 'TROPICAL', recife: 'RECIFE', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS' };
+const ILHAS_POR_PARTIDA = 4;
+// Ilhas secretas (versão 1.0.47, etapa R12): entram no sorteio depois da 1ª chegada até a macaquinha
+const TIPOS_SECRETOS = ['abismo'];
+const LUZ_DA_PLANTA = { raio: 1.5, forca: 0.7 }; // metros em volta dela, sempre
+const RAIO_DA_PLANTA_ACESA = 6.5; // metros
+const TEMPO_APAGANDO = 1.2; // segundos: a luz encolhe no fim
+const LUZ_DE_QUEM_VAI_ATACAR = { raio: 1.6, forca: 0.8 }; // o aviso do bicho aparece no escuro
+const NEVE_MARINHA = 0.4; // os farelos que caem no Abismo, em relação à neve
+export const NOMES_DAS_ILHAS = { abismo: 'ABISMO', tropical: 'TROPICAL', recife: 'RECIFE', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS' };
 export const ILHA_DO_KRAKEN = 5; // versão 1.0.40: sempre depois das 4 sorteadas
 export const ILHA_FINAL = 6; // a da macaquinha (era a 5 até a versão 1.0.39)
 const LUGAR_DA_MACAQUINHA = { x: 0, z: -1.2 }; // em volta do meio da ilha final, olhando para a entrada (+z)
 // ========================================
 
 const PALETAS = { tropical: obterBioma().paleta, recife: BIOMA_RECIFE.paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta };
+const PALETAS_SECRETAS = { abismo: BIOMA_DO_ABISMO.paleta };
 const COMPRIMENTO_DA_PASSAGEM = DISTANCIA_ENTRE_ILHAS - ENTRADA_DA_PASSAGEM * 2;
 const COMPRIMENTO_DA_PASSAGEM_DA_ILHOTA = DISTANCIA_ATE_A_ILHOTA - ENTRADA_DA_PASSAGEM - (RAIO_DA_ILHOTA - 1.2);
 
@@ -136,7 +146,7 @@ export function criarArena() {
   // Um céu por tipo de ilha, e o pôr do sol da ilha final (versão 1.0.34)
   const ceus = {
     tropical: coresTropicais, recife: lerCoresDoCeu({ ...BIOMA_RECIFE, corDasNuvens: 0xffffff }), vulcanica: lerCoresDoCeu(BIOMA_VULCANICO),
-    gelo: lerCoresDoCeu(BIOMA_DE_GELO), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL),
+    gelo: lerCoresDoCeu(BIOMA_DE_GELO), abismo: lerCoresDoCeu(BIOMA_DO_ABISMO), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL),
   };
   let ceuDeTras = 'tropical'; // o céu de onde se vem...
   let ceuDaFrente = 'tropical'; // ...o céu para onde se vai...
@@ -154,7 +164,7 @@ export function criarArena() {
   // "vestirIlha" mostra um e esconde os outros. grupo, objetos: os do modelo vestido.
   const ilhas = [0, 1].map((indice) => {
     const criarVisual = (tipo) => {
-      const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS) : criarModeloDaIlha(PALETAS[tipo], OPCOES_DOS_MAPAS, indice, tipo);
+      const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS) : criarModeloDaIlha(PALETAS[tipo] || PALETAS_SECRETAS[tipo], OPCOES_DOS_MAPAS, indice, tipo);
       modelo.grupo.visible = tipo === 'tropical';
       cena.add(modelo.grupo);
       modelo.objetos = modelo.solidosLocais.map((solido) => objetosDestrutiveis.criarObjeto(solido));
@@ -164,7 +174,7 @@ export function criarArena() {
     // O navio é sempre a ilha 5, que cai no 2º lugar (os lugares se alternam)
     if (indice === ILHA_DO_KRAKEN % 2) visuais.navio = criarVisual('navio');
     const { tropical, vulcanica } = visuais;
-    return { visuais, tropical, vulcanica, grupo: tropical.grupo, objetos: tropical.objetos, tipo: 'tropical', ehVulcanica: false, ehHub: false, x: 0, z: 0, altura: 0 };
+    return { visuais, criarVisual, tropical, vulcanica, grupo: tropical.grupo, objetos: tropical.objetos, tipo: 'tropical', ehVulcanica: false, ehHub: false, x: 0, z: 0, altura: 0 };
   });
   // Enfeites do hub (versão 1.0.23): presos no modelo tropical do 1º lugar, só aparecem no hub
   const enfeitesDoHub = criarEnfeitesDoHub(OPCOES_DOS_MAPAS);
@@ -272,14 +282,44 @@ export function criarArena() {
   // Quanto do céu "nome" está na tela (0 a 1): o vulcão, a neve e o sol do fundo seguem isto
   const medirPesoDoCeu = (nome) => (ceuDaFrente === nome ? misturaDoCeu : 0) + (ceuDeTras === nome ? 1 - misturaDoCeu : 0);
 
+  // As secretas só são montadas quando podem aparecer (o jogo abre mais rápido e gasta menos memória)
+  function montarIlhasSecretas() {
+    for (const tipo of TIPOS_SECRETOS) {
+      for (const ilha of ilhas) {
+        if (ilha.visuais[tipo]) continue;
+        ilha.visuais[tipo] = ilha.criarVisual(tipo);
+        malhasQueEscondem.push(...ilha.visuais[tipo].malhasQueEscondem);
+      }
+    }
+  }
+
+  // O escuro do Abismo: luzes das plantas e de quem está para atacar; a do jogador é escuridao.js
+  function iluminarAbismo(posicaoDoJogador, segundos) {
+    const quanto = medirPesoDoCeu('abismo');
+    if (quanto > 0) {
+      for (const ilha of ilhas) {
+        if (ilha.tipo !== 'abismo' || !ilha.grupo.visible) continue;
+        for (const objeto of ilha.objetos) {
+          if (!objeto.acende) continue;
+          const acesa = Math.min(1, objeto.tempoAcesa / TEMPO_APAGANDO);
+          pedirLuz(objeto.x, objeto.z, LUZ_DA_PLANTA.raio + (RAIO_DA_PLANTA_ACESA - LUZ_DA_PLANTA.raio) * acesa, acesa > 0 ? 1 : LUZ_DA_PLANTA.forca * lerForcaDasPlantas());
+        }
+      }
+      for (const mob of mobsDoMapa.mobs) {
+        if (mob.aviso > 0.05 && mob.modelo.visible) pedirLuz(mob.x, mob.z, LUZ_DE_QUEM_VAI_ATACAR.raio, LUZ_DE_QUEM_VAI_ATACAR.forca);
+      }
+    }
+    atualizarEscuridao(quanto, posicaoDoJogador, segundos);
+  }
+
   // A ordem das ilhas da partida (Fisher-Yates)
   function sortearOrdem(comecaNaTropical) {
-    const ordem = TIPOS_DE_ILHA.slice();
+    const ordem = contarChegadas() >= 1 ? [...TIPOS_DE_ILHA, ...TIPOS_SECRETOS] : TIPOS_DE_ILHA.slice();
     for (let i = ordem.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [ordem[i], ordem[j]] = [ordem[j], ordem[i]];
     }
-    return comecaNaTropical ? ['tropical', ...ordem.filter((tipo) => tipo !== 'tropical')] : ordem;
+    return (comecaNaTropical ? ['tropical', ...ordem.filter((tipo) => tipo !== 'tropical')] : ordem).slice(0, ILHAS_POR_PARTIDA);
   }
 
   // O jogador está na passagem até a próxima ilha (e não na da ilhota)?
@@ -470,7 +510,11 @@ export function criarArena() {
     },
     conves, // os pedaços do navio que quebram (versão 1.0.40)
     lerCentroDaIlha: () => ilhaAtual(), // { x, z } da ilha onde se luta (o totem se espalha nela)
-    lerTipoDaIlha: () => ilhaAtual().tipo, // 'tropical' | 'recife' | 'vulcanica' | 'gelo' | 'navio'
+    lerTipoDaIlha: () => ilhaAtual().tipo, // um dos TIPOS_DE_ILHA, dos TIPOS_SECRETOS ou 'navio'
+    // Venceu o chefe do Abismo: todas as plantas acendem de uma vez, até a ilha afundar
+    acenderIlha() {
+      for (const objeto of ilhaAtual().objetos) if (objeto.acende) objeto.tempoAcesa = 600;
+    },
     lerTipoDaProximaIlha: () => (ilhaOutra().ehFinal ? 'final' : ilhaOutra().tipo),
     lerOrdemDaPartida: () => ordemDaPartida, // (testes)
     // O gelo que escorrega (versão 1.0.37): o lago da ilha de gelo
@@ -504,9 +548,12 @@ export function criarArena() {
       return saida;
     },
     // Toda vez que o jogador entra: volta para a primeira ilha.
-    // comecaNaTropical: a ilha 1 é a tropical, que ensina o básico; ordem: só para testes
-    reiniciar({ comecaNaTropical = false, ordem = null } = {}) {
-      ordemDaPartida = ordem || sortearOrdem(comecaNaTropical);
+    // comecaNaTropical: a ilha 1 é a tropical, que ensina o básico; primeiras: só para testes, os
+    // tipos que vêm antes dos sorteados
+    reiniciar({ comecaNaTropical = false, primeiras = [] } = {}) {
+      const sorteadas = sortearOrdem(comecaNaTropical && primeiras.length === 0);
+      ordemDaPartida = [...primeiras, ...sorteadas.filter((tipo) => !primeiras.includes(tipo))].slice(0, ILHAS_POR_PARTIDA);
+      if (TIPOS_SECRETOS.some((tipo) => ordemDaPartida.includes(tipo))) montarIlhasSecretas();
       ilhasDaAbertura.arrumar(ordemDaPartida);
       mobsDoMapa.reiniciar();
       bolhas.soltarTodas();
@@ -584,7 +631,8 @@ export function criarArena() {
       nuvens.atualizar(segundosDoQuadro);
       vulcao.atualizar(segundosDoQuadro, camera, medirPesoDoCeu('vulcanica')); // sai junto com o céu dele
       solSePondo.atualizar(camera, medirPesoDoCeu('porDoSol'));
-      neve.atualizar(segundosDoQuadro, posicaoDoJogador, medirPesoDoCeu('gelo'));
+      neve.atualizar(segundosDoQuadro, posicaoDoJogador, Math.max(medirPesoDoCeu('gelo'), medirPesoDoCeu('abismo') * NEVE_MARINHA));
+      iluminarAbismo(posicaoDoJogador, segundosDoQuadro);
       conves.atualizar(segundosDoQuadro);
       objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, centroDoMar);
