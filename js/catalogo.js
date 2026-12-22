@@ -24,39 +24,39 @@ export const CHEFES_DO_CATALOGO = [
   {
     id: 'tamarutaca', chave: 'TAMARUTACA', nome: 'Tamarutaca', ilha: 'Ilha Tropical',
     ataques: [['Um-dois', 'ergue as luvas e balança'], ['Soco-canhão', 'recua um braço e treme'], ['Investida', 'abaixa a cabeça e raspa a areia'], ['Terremoto (fúria)', 'levanta as duas luvas']],
-    dica: 'Depois do soco-canhão, a luva fica presa na areia: é a hora de bater. No terremoto, pule.',
+    dica: 'Depois do soco-canhão ela fica tonta: é a hora de bater. Na investida, faça ela bater numa pedra.',
   },
   {
     id: 'peixeLeao', chave: 'PEIXE-LEÃO', nome: 'Peixe-leão', ilha: 'Recife de coral',
     ataques: [['Leque', 'abre os espinhos'], ['Roda', 'encolhe rente ao chão'], ['Investida', 'dobra as nadadeiras e balança o rabo'], ['Veneno', 'ergue a frente'], ['Chuva de espinhos (fúria)', 'espinhos para o alto'], ['Espiral (fúria)', 'empina com o leque aberto']],
-    dica: 'Ande pelos vãos dos espinhos. Um bicho jogado cancela o ataque dele.',
+    dica: 'Ande pelos vãos dos espinhos. Depois da investida e da espiral ele fica tonto.',
   },
   {
     id: 'moreia', chave: 'MOREIA', nome: 'Moreia', ilha: 'Ilha Vulcânica',
     ataques: [['Bote', 'recua a cabeça e treme'], ['Rabada', 'ri de longe e balança o rabo'], ['Caçada (fúria)', '3 buracos avisam em sequência']],
-    dica: 'O buraco solta fumaça antes de ela sair: jogue um bicho ali. Depois do bote ela fica esticada.',
+    dica: 'O buraco solta fumaça antes de ela sair: jogue um bicho ali. Depois do bote ela fica esticada e tonta.',
   },
   {
     id: 'focaLeopardo', chave: 'FOCA-LEOPARDO', nome: 'Foca-leopardo', ilha: 'Ilha de Gelo',
     ataques: [['Deslize', 'deita de barriga e recua'], ['Mordida', 'ergue o pescoço'], ['Sopro de gelo', 'enche o peito'], ['Rabada na neve', 'levanta o rabo'], ['Estalactites (fúria)', 'urra para o alto']],
-    dica: 'Na neve da beira você não escorrega. Um bicho jogado cancela o ataque dela.',
+    dica: 'Na neve da beira você não escorrega. Depois do deslize e do sopro ela fica tonta.',
   },
   {
     id: 'tamboril', chave: 'TAMBORIL', nome: 'Tamboril', ilha: 'Abismo',
     soDepoisDaChegada: true, // a ilha dele só entra no sorteio depois da 1ª chegada à macaquinha
     ataques: [['Isca', 'apaga a luz e some; ela volta parecendo um cogumelo'], ['Mordida', 'os olhos abrem'], ['Bote', 'a luz da testa pisca'], ['Roda de luzes', 'ergue a frente'], ['Apagão (fúria)', '5 luzes em volta: a dele tem olhos e dentes']],
-    dica: 'Um golpe nos cogumelos e corais acende a ilha. Um bicho jogado apaga a luz dele e o deixa tonto.',
+    dica: 'Um golpe nos cogumelos e corais acende a ilha. O bote, a mordida e um bicho jogado o deixam tonto.',
   },
   {
     id: 'crocodilo', chave: 'CROCODILO-MARINHO', nome: 'Crocodilo-marinho', ilha: 'Mangue',
     soDepoisDaChegada: true,
     ataques: [['Emboscada', 'some na lama; bolhas e dois olhos aparecem na poça de onde ele salta'], ['Rabada', 'dá as costas e ergue o rabo'], ['Giro da morte', 'encolhe de boca aberta e balança'], ['Chuva de lama (fúria)', 'urra para o alto; sombras no chão']],
-    dica: 'Fique na frente de um nó de raiz: se ele bater nele rolando, fica tonto. Jogue um bicho nos olhos para cancelar a emboscada.',
+    dica: 'Fique na frente de um nó de raiz: se ele bater nele rolando, fica mais tempo tonto. Jogue um bicho nos olhos para cancelar a emboscada.',
   },
   {
     id: 'kraken', chave: 'KRAKEN', nome: 'Kraken', ilha: 'Cemitério de navios',
     ataques: [['Tentáculo', 'sombra vermelha no convés'], ['Espiral, leques e chuva de nanquim', 'incha e joga a cabeça para trás'], ['Quebra do convés (fúria)', 'as tábuas piscam em vermelho']],
-    dica: 'Tentáculo tonto: toque para arrancar. Na fúria, saia do pedaço que pisca e continue jogando bichos nele.',
+    dica: 'Tentáculo tonto: toque para arrancar. Na fúria, saia do pedaço que pisca: depois de quebrar o convés ele fica tonto.',
   },
 ];
 export const TOTAL_DO_CATALOGO = BICHOS_DO_CATALOGO.length + CHEFES_DO_CATALOGO.length;

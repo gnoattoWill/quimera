@@ -3,8 +3,8 @@
 // cada chefe (ex.: tamarutaca.js) só entrega uma FICHA com o modelo, a pose, os números e os
 // ESTADOS de luta (máquina de estados: um objeto { entrar, atualizar } por estado).
 // A base cuida do que é igual para todos:
-// - vida e dano: tapa 1, golpe com o bicho 2, bicho arremessado 4; na ABERTURA (o chefe vulnerável
-//   depois de um ataque forte) tudo vale o dobro;
+// - vida e dano: tapa 1, golpe com o bicho 2, bicho arremessado 4; TONTO (criarEstadoTonto, depois
+//   de certos golpes) tudo vale o dobro;
 // - FASE 2 com metade da vida: uma cena curta de fúria e daí em diante mais rápido;
 // - BICHOS: sem nenhum solto nem na mão, 2 pulam do mar depois de 6 s (a tela sabe chamar);
 // - FIM: o golpe que zera a vida joga o chefe no mar (arco girando até a água). Versão 1.0.30
@@ -22,10 +22,12 @@ import { criarEstrelinhas } from './estrelinhas.js';
 export const DANO_DO_GOLPE_COM_BICHO = 2;
 export const DANO_DO_BICHO_ARREMESSADO = 4;
 const MULTIPLICADOR_NA_ABERTURA = 2;
+const TEMPO_TONTO = 2.2; // segundos, depois dos golpes que cansam
+export const TEMPO_TONTO_DA_BATIDA = 3; // bateu a cabeça numa pedra, árvore ou planta
 // Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
 // 34, 34 e 40)
-const VIDA_POR_ILHA = [104, 116, 128, 140]; // versão 1.0.42 (pedido do dono): dobrada de novo (26 a 35 até a 1.0.38, 52 a 70 até a 1.0.40)
+const VIDA_POR_ILHA = [69, 77, 85, 93]; // versão 1.0.55 (pedido do dono): um terço a menos (104 a 140 desde a 1.0.42)
 const VELOCIDADE_POR_ILHA = [1, 1, 1, 1.1];
 const TEMPO_SEM_BICHOS_PARA_SOLTAR = 4; // (era 6; desde a 1.0.34 só o bicho machuca o chefe) // segundos sem nenhum bicho solto nem na mão
 const BICHOS_SOLTOS_DE_CADA_VEZ = 3; // (era 2)
@@ -226,6 +228,7 @@ export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   chefe.vida = chefe.vidaMaxima;
   chefe.multiplicadorDeVelocidade = ficha.velocidade ?? lerDaIlha(VELOCIDADE_POR_ILHA, numeroDaIlha);
   chefe.fase = 1;
+  chefe.jaAvisouATontura = false;
   chefe.jaDesenhou = false; // desenhosDosChefes.js
   chefe.acabouDeDesenhar = false;
   chefe.x = x;
@@ -365,15 +368,29 @@ export function acertarChefeComBicho(chefe, golpesAMais = 0) {
   }
   const faseAntes = chefe.fase;
   causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO + golpesAMais, 0, 0, true);
-  if (chefe.vida > 0 && chefe.fase === faseAntes) chefe.ficha.aoLevarBicho?.(chefe);
+  if (chefe.vida > 0 && chefe.fase === faseAntes && !chefe.estado.ehTonto) chefe.ficha.aoLevarBicho?.(chefe);
 }
 
-// O chefe ficava vulnerável por "segundos" (a abertura depois de um ataque forte, com as estrelas
-// girando e o dano em dobro). Versão 1.0.32 (pedido do dono: "faça chefe parar de ficar atordoado
-// quando golpeia"): não há mais abertura; a função fica para as fichas não mudarem
-export function abrirGuardaDoChefe(chefe, segundos) {
-  void chefe;
-  void segundos;
+// TONTO (versão 1.0.55, pedido do dono: "faça chefes ficarem atordoados depois de darem certos golpes"):
+// parado, com as estrelinhas girando e levando o dobro. Cada ficha escolhe quais golpes acabam assim.
+// Um bicho jogado não corta a tontura. posar: a pose pedida, ou uma função (chefe, segundos)
+export function criarEstadoTonto({ duracao = TEMPO_TONTO, posar = { tonta: 1 }, lerProximo }) {
+  return {
+    nome: 'tonto',
+    ehTonto: true,
+    tempoReal: true, // não encurta com a velocidade do chefe
+    entrar(chefe) {
+      chefe.tempoDeAbertura = duracao;
+      if (chefe.jaAvisouATontura) return;
+      chefe.jaAvisouATontura = true; // uma vez por luta
+      chefe.eventos.aoAvisar?.('HORA DE BATER!');
+    },
+    atualizar(chefe, segundos) {
+      if (typeof posar === 'function') posar(chefe, segundos);
+      else Object.assign(chefe.poseAlvo, posar);
+      if (chefe.tempoNoEstado >= duracao) mudarDeEstadoDoChefe(chefe, lerProximo(chefe));
+    },
+  };
 }
 
 // Derrotado: voa para o mar, para longe do jogador (ou na direção do golpe)

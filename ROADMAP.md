@@ -168,8 +168,9 @@
   - [x] **Versão 1.0.52:** conserto do carregamento do jogo (GDD 9.0.52).
   - [x] **Versão 1.0.53:** (GDD 9.0.53) hub em partes, de deslizar para os lados (como no The Greedy Cave), casa por dentro e decoração da casa.
   - [x] **Versão 1.0.54:** (GDD 9.0.54) roupinhas para o macaquinho.
-  - [ ] **Versão 1.0.55:** decoração em grade, no quarto e na ilha de casa: arrastar, girar e guardar; vários enfeites ao mesmo tempo.
-  - [ ] **Versão 1.0.56:** ilha do vendedor (Caranguejo-eremita), que às vezes é uma das duas opções e não conta na progressão; o Papagaio também só aparece nas ilhas.
+  - [x] **Versão 1.0.55:** (GDD 9.0.55) chefes ficam tontos depois de certos golpes e têm um terço a menos de vida.
+  - [ ] **Versão 1.0.56:** decoração em grade, no quarto e na ilha de casa: arrastar, girar e guardar; vários enfeites ao mesmo tempo.
+  - [ ] **Versão 1.0.57:** ilha do vendedor (Caranguejo-eremita), que às vezes é uma das duas opções e não conta na progressão; o Papagaio também só aparece nas ilhas.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

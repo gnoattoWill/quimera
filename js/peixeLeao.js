@@ -27,7 +27,7 @@ import {
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarAnelQueFecha, ehHoraDoDesenho } from './desenhosDosChefes.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.2;
@@ -541,6 +541,9 @@ const criarEstadoRecuperando = (duracao) => ({
   },
 });
 const ESTADO_RECUPERANDO = criarEstadoRecuperando(DESCANSO_DEPOIS_DO_ATAQUE);
+// Tonto depois da investida, da espiral e do anel (versão 1.0.55)
+const ESTADO_TONTO = criarEstadoTonto({ lerProximo: () => ESTADO_RONDANDO });
+const ESTADO_TONTO_DA_BATIDA = criarEstadoTonto({ duracao: TEMPO_TONTO_DA_BATIDA, lerProximo: () => ESTADO_RONDANDO });
 
 function arrastar(chefe, segundos, ritmo) {
   chefe.poseAlvo.corrida = 1;
@@ -714,11 +717,11 @@ const ESTADO_INVESTIDA = {
       const quebrou = contexto.baterEmSolido(passo.solido, dados.direcaoX, dados.direcaoZ);
       efeitos.tremer(quebrou ? 0.15 : 0.3);
       if (!quebrou) {
-        mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+        mudarDeEstadoDoChefe(chefe, ESTADO_TONTO_DA_BATIDA);
         return;
       }
     }
-    if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+    if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
   },
 };
 
@@ -771,7 +774,7 @@ const ESTADO_ESPIRAL = {
       if (dados.tiros % 3 === 0) contexto.efeitos.espinhos();
       dados.tiros += 1;
     }
-    if (chefe.tempoNoEstado >= DURACAO_DA_ESPIRAL) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+    if (chefe.tempoNoEstado >= DURACAO_DA_ESPIRAL) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
   },
 };
 
@@ -789,7 +792,7 @@ const ESTADO_ATINGIDO = {
 
 // Anel que fecha (fase 2, versão 1.0.50): sai pelo buraco do círculo
 const ESTADO_ANEL = criarAnelQueFecha({
-  posarAviso: { leque: 1, achatado: 0.8 }, posar: { leque: 1, emPe: 1, boca: 0.4 }, lerProximo: () => ESTADO_RECUPERANDO,
+  posarAviso: { leque: 1, achatado: 0.8 }, posar: { leque: 1, emPe: 1, boca: 0.4 }, lerProximo: () => ESTADO_TONTO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

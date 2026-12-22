@@ -28,7 +28,7 @@ import {
 import { pedirLuz, pedirApagao } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.2;
@@ -82,8 +82,7 @@ const FORCA_DO_APAGAO = 0.58; // quanto a luz do jogador encolhe
 const TIROS_DE_CADA_LUZ_FALSA = 5;
 const VELOCIDADE_DAS_LUZES_FALSAS = 2.6;
 // Levou um bicho
-const TEMPO_TONTO = 1.7; // segundos de dano em dobro
-const TEMPO_SEM_FICAR_TONTO = 9; // depois de ficar tonto
+const TEMPO_SEM_FICAR_TONTO = 11; // segundos entre uma tontura de bicho jogado e a outra
 const TEMPO_ATINGIDO = 0.5; // o ataque é cancelado, mas ele não fica tonto
 // ========================================
 
@@ -527,7 +526,8 @@ const ESTADO_BOTE = {
       contexto.baterEmSolido(passo.solido, dados.direcaoX, dados.direcaoZ);
     }
     if (passo.bateuEmSolido || passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DO_BOTE) {
-      mudarDeEstadoDoChefe(chefe, dados.botesDepois > 0 ? ESTADO_AVISO_DO_SEGUNDO_BOTE : ESTADO_RECUPERANDO);
+      if (dados.botesDepois > 0) mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_SEGUNDO_BOTE);
+      else mudarDeEstadoDoChefe(chefe, passo.bateuEmSolido ? ESTADO_TONTO_DA_BATIDA : ESTADO_TONTO);
     }
   },
 };
@@ -614,7 +614,7 @@ const ESTADO_MORDIDA = {
         chefe.dados.jaAcertou = true;
         tentarAcertarJogador(chefe, chefe.x, chefe.z, FORCA_DA_MORDIDA);
       }
-    } else if (chefe.tempoNoEstado >= DURACAO_DA_MORDIDA + 0.2) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+    } else if (chefe.tempoNoEstado >= DURACAO_DA_MORDIDA + 0.2) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
   },
 };
 // Ninguém caiu: ele se irrita e cospe um leque
@@ -723,30 +723,20 @@ const ESTADO_ATINGIDO = {
     if (chefe.tempoNoEstado >= TEMPO_ATINGIDO) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
   },
 };
-// A luz apagou: tonto, tudo vale o dobro (as estrelinhas são da base)
-const ESTADO_TONTO = {
-  nome: 'tonto',
-  tempoReal: true,
-  entrar(chefe) {
-    chefe.tempoDeAbertura = TEMPO_TONTO;
-    chefe.contexto.efeitos.tremer(0.2);
-  },
-  atualizar(chefe) {
-    Object.assign(chefe.poseAlvo, { tonta: 1, apagada: 1 });
-    if (chefe.tempoNoEstado >= TEMPO_TONTO) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-};
+// A luz apagou: tonto. Também depois do bote (na fase 2, do segundo), da mordida e das espirais (versão 1.0.55)
+const criarLuzApagada = (duracao) => criarEstadoTonto({ duracao, posar: { tonta: 1, apagada: 1 }, lerProximo: () => ESTADO_RONDANDO });
+const ESTADO_TONTO = criarLuzApagada();
+const ESTADO_TONTO_DA_BATIDA = criarLuzApagada(TEMPO_TONTO_DA_BATIDA);
 function levarBicho(chefe) {
   apagarFalsas(chefe);
-  if (chefe.estado === ESTADO_TONTO) return; // continua tonto até o fim
   const podeFicarTonto = chefe.extras.tempoSemFicarTonto <= 0;
-  if (podeFicarTonto) chefe.extras.tempoSemFicarTonto = TEMPO_TONTO + TEMPO_SEM_FICAR_TONTO;
+  if (podeFicarTonto) chefe.extras.tempoSemFicarTonto = TEMPO_SEM_FICAR_TONTO;
   mudarDeEstadoDoChefe(chefe, podeFicarTonto ? ESTADO_TONTO : ESTADO_ATINGIDO);
 }
 
 // Espirais cruzadas (fase 2, versão 1.0.50)
 const ESTADO_ESPIRAIS = criarEspiraisCruzadas({
-  posarAviso: { empinado: 1, pisca: 1 }, posar: { achatado: 0.5, boca: 0.9 }, lerProximo: () => ESTADO_RECUPERANDO,
+  posarAviso: { empinado: 1, pisca: 1 }, posar: { achatado: 0.5, boca: 0.9 }, lerProximo: () => ESTADO_TONTO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

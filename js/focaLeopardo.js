@@ -23,7 +23,7 @@ import {
 } from './detalhesGrotescos.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.25;
@@ -370,6 +370,9 @@ const ESTADO_RECUPERANDO = {
   },
 };
 
+// Tonta depois do deslize, do sopro (ficou sem ar) e do floco (versão 1.0.55)
+const ESTADO_TONTA = criarEstadoTonto({ lerProximo: () => ESTADO_RONDANDO });
+
 // Rondando: ondula em volta do jogador e depois escolhe um ataque
 const ESTADO_RONDANDO = {
   nome: 'rondando',
@@ -451,7 +454,7 @@ const ESTADO_DESLIZE = {
       tentarAcertarJogador(chefe, chefe.x - dados.direcaoX, chefe.z - dados.direcaoZ, FORCA_DO_DESLIZE);
     }
     if (dados.desdeABatida >= DURACAO_MAXIMA_DE_CADA_TRECHO) {
-      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+      mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
       return;
     }
     if (!passo.bateuEmSolido && !passo.bateuNaBeira) return;
@@ -467,7 +470,7 @@ const ESTADO_DESLIZE = {
     efeitos.tremer(0.25);
     if (chefe.fase >= 2) projeteis.soltarRoda('caco', chefe.x, chefe.z, CACOS_NO_RICOCHETE_DA_FASE_2, VELOCIDADE_DOS_CACOS_DA_ESTALACTITE, Math.random() * Math.PI, 0.8);
     if (dados.ricochetes >= RICOCHETES) {
-      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+      mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
       return;
     }
     dados.ricochetes += 1;
@@ -530,7 +533,7 @@ const ESTADO_SOPRO = {
       contexto.projeteis.soltarLeque('caco', chefe.x + Math.sin(chefe.angulo) * 1.6, chefe.z + Math.cos(chefe.angulo) * 1.6, chefe.angulo, quantidade, (quantidade - 1) * VAO_ENTRE_CACOS, VELOCIDADE_DOS_CACOS);
       contexto.efeitos.espinhos();
     }
-    if (chefe.tempoNoEstado >= total * TEMPO_ENTRE_RAJADAS) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+    if (chefe.tempoNoEstado >= total * TEMPO_ENTRE_RAJADAS) mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
   },
 };
 
@@ -600,7 +603,7 @@ const ESTADO_ATINGIDA = {
 
 // Floco de neve (fase 2, versão 1.0.50)
 const ESTADO_FLOCO = criarFlocoDeNeve({
-  posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
+  posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_TONTA,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

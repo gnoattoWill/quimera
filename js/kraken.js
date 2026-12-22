@@ -22,7 +22,7 @@ import {
 } from './detalhesGrotescos.js';
 import { criarVentosaDentada, criarContornoDaVentosa } from './ventosas.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, terminarDerrotaDoChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, terminarDerrotaDoChefe } from './chefes.js';
 import {
   criarTentaculos, prepararTentaculo, guardarTentaculo, atualizarTentaculo, comecarBatida, estaVivo, estaNaLuta, alcancaOJogador,
   medirDistanciaAteOJogador, VIDA_DE_CADA_TENTACULO,
@@ -31,8 +31,8 @@ import {
 // ===== Valores para ajustar testando =====
 const QUANTIDADE_DE_TENTACULOS = 4;
 const VIDA_DOS_TENTACULOS = VIDA_DE_CADA_TENTACULO * QUANTIDADE_DE_TENTACULOS;
-const VIDA_DA_CABECA = 72; // versão 1.0.42 (pedido do dono): o dobro de 36
-const VIDA_NA_FURIA = 60; // versão 1.0.49: 28 quando ele só caía com um bicho na boca
+const VIDA_DA_CABECA = 48; // versão 1.0.55 (pedido do dono): um terço a menos (era 72)
+const VIDA_NA_FURIA = 40; // (60 desde a versão 1.0.49)
 const DISTANCIA_DO_MEIO = 11.7; // metros ao norte do meio do navio
 const VIRADA_MAXIMA = 0.5; // radianos: a cabeça acompanha o jogador até aqui
 // Parte 1
@@ -428,6 +428,8 @@ const ESTADO_RECUPERANDO = {
     if (chefe.tempoNoEstado >= DESCANSO_DEPOIS_DO_ATAQUE) voltarARondar(chefe);
   },
 };
+// Tonto depois da espiral, da quebra do convés e das cortinas (versão 1.0.55)
+const ESTADO_TONTO = criarEstadoTonto({ lerProximo: (chefe) => (estaNaFuria(chefe) ? ESTADO_ESCOLHENDO_NA_FURIA : ESTADO_RONDANDO) });
 const ESTADO_ATINGIDO = {
   nome: 'atingido',
   tempoReal: true,
@@ -462,7 +464,7 @@ const ESTADO_ESPIRAL = {
       for (const lado of [-1, 1]) projeteis.soltar('nanquim', x, z, chefe.angulo + giro * lado, VELOCIDADE_DA_ESPIRAL);
       if (chefe.dados.tiros % 4 === 1) efeitos.cuspe();
     }
-    if (tempo >= DURACAO_DA_ESPIRAL) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+    if (tempo >= DURACAO_DA_ESPIRAL) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
   },
 };
 
@@ -596,7 +598,7 @@ const ESTADO_QUEBRANDO = {
         chefe.contexto.ferirJogador(posicaoDoJogador.x + direcaoX, posicaoDoJogador.z + direcaoZ, FORCA_DA_QUEBRA);
       }
     }
-    if (chefe.tempoNoEstado >= AVISO_DA_QUEBRA + 0.9) voltarARondar(chefe);
+    if (chefe.tempoNoEstado >= AVISO_DA_QUEBRA + 0.9) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
   },
 };
 
@@ -626,7 +628,7 @@ const ESTADO_AFUNDANDO = {
 
 // Cortinas de nanquim (fúria, versão 1.0.50)
 const ESTADO_CORTINAS = criarCortinasDeNanquim({
-  posarAviso: { inchar: 1, recuo: 0.6 }, posar: { boca: 0.8 }, lerProximo: () => ESTADO_RECUPERANDO,
+  posarAviso: { inchar: 1, recuo: 0.6 }, posar: { boca: 0.8 }, lerProximo: () => ESTADO_TONTO,
 });
 
 // ---------- Ficha ----------
