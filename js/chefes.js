@@ -60,6 +60,10 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   estadoDaApresentacao e estadoDaFuria (no lugar dos genéricos), medirAlturaDoGolpe(chefe) (metros
 //   acima do chão onde saem o sangue e o número), aoLevarBicho(chefe) (o bicho jogado chegou e ela
 //   continua viva)
+//   Só o Kraken (versão 1.0.40), que luta em partes e fora da ilha: vidaMaxima e velocidade (no lugar
+//   das da ilha), lutaPorPartes (sem a fase 2 da metade da vida: quem decide é depoisDoDano(chefe)),
+//   limitarDano(chefe, dano, ehArremesso), estadoDaDerrota (no lugar do voo para o mar),
+//   distanciaDoMeio (metros ao norte do meio da ilha), escolherBichos(chefe) → { tipos, origem }
 // }
 // contexto (a tela preenche): posicaoDoJogador, jogadorEstaNoAr(), ferirJogador(x, z, forca),
 //   acharPontoNoMar(x, z, distancia, saida), contarBichos(), soltarBichos(quantidade),
@@ -192,15 +196,18 @@ const ESTADO_JOGADO_NO_MAR = {
     chefe.y = voo.deY + (voo.paraY - voo.deY) * fracao + 4 * ALTURA_DO_YOINK * fracao * (1 - fracao);
     chefe.poseAlvo.tonta = 1;
     chefe.giroDoVoo = -fracao * VOLTAS_NO_YOINK * Math.PI * 2;
-    if (fracao < 1) return;
-    chefe.estaLutando = false;
-    chefe.giroDoVoo = 0;
-    chefe.modelo.visible = false;
-    chefe.ficha.esconderExtras?.(chefe);
-    mudarDeEstadoDoChefe(chefe, ESTADO_ESCONDIDO);
-    chefe.eventos.aoCairNoMar?.(chefe.x, chefe.z);
+    if (fracao >= 1) terminarDerrotaDoChefe(chefe);
   },
 };
+// Sumiu no mar: a tela recebe aoCairNoMar
+export function terminarDerrotaDoChefe(chefe) {
+  chefe.estaLutando = false;
+  chefe.giroDoVoo = 0;
+  chefe.modelo.visible = false;
+  chefe.ficha.esconderExtras?.(chefe);
+  mudarDeEstadoDoChefe(chefe, ESTADO_ESCONDIDO);
+  chefe.eventos.aoCairNoMar?.(chefe.x, chefe.z);
+}
 
 export function mudarDeEstadoDoChefe(chefe, estado) {
   chefe.estado = estado;
@@ -215,9 +222,9 @@ export function mudarDeEstadoDoChefe(chefe, estado) {
 // Fica na pose da apresentação até a tela chamar liberarChefe.
 export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   const ficha = chefe.ficha;
-  chefe.vidaMaxima = lerDaIlha(VIDA_POR_ILHA, numeroDaIlha);
+  chefe.vidaMaxima = ficha.vidaMaxima ?? lerDaIlha(VIDA_POR_ILHA, numeroDaIlha);
   chefe.vida = chefe.vidaMaxima;
-  chefe.multiplicadorDeVelocidade = lerDaIlha(VELOCIDADE_POR_ILHA, numeroDaIlha);
+  chefe.multiplicadorDeVelocidade = ficha.velocidade ?? lerDaIlha(VELOCIDADE_POR_ILHA, numeroDaIlha);
   chefe.fase = 1;
   chefe.x = x;
   chefe.z = z;
@@ -315,10 +322,11 @@ function colocarModeloNoLugar(chefe) {
 // ---------- Dano ----------
 
 // Um golpe de "valor" (em tapas) acertou o chefe
-export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
+export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0, ehArremesso = false) {
   if (!chefe.podeSerAcertado || !chefe.estaLutando) return;
   const naAbertura = chefe.tempoDeAbertura > 0;
-  const dano = valor * (naAbertura ? MULTIPLICADOR_NA_ABERTURA : 1);
+  let dano = valor * (naAbertura ? MULTIPLICADOR_NA_ABERTURA : 1);
+  if (chefe.ficha.limitarDano) dano = chefe.ficha.limitarDano(chefe, dano, ehArremesso);
   chefe.vida = Math.max(0, chefe.vida - dano);
   chefe.tranco = 1;
   chefe.eventos.aoLevarGolpe?.(dano, naAbertura);
@@ -328,6 +336,10 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
     chefe.ficha.esconderExtras?.(chefe);
     jogarChefeNoMar(chefe, frenteX, frenteZ);
     chefe.eventos.aoFicarSemVida?.();
+    return;
+  }
+  if (chefe.ficha.lutaPorPartes) {
+    chefe.ficha.depoisDoDano(chefe);
     return;
   }
   // Metade da vida: fase 2 (mais rápido, e a ficha libera o ataque novo vendo chefe.fase)
@@ -350,7 +362,7 @@ export function acertarChefeComBicho(chefe, golpesAMais = 0) {
     chefe.podeSerAcertado = true;
   }
   const faseAntes = chefe.fase;
-  causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO + golpesAMais);
+  causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO + golpesAMais, 0, 0, true);
   if (chefe.vida > 0 && chefe.fase === faseAntes) chefe.ficha.aoLevarBicho?.(chefe);
 }
 
@@ -364,6 +376,11 @@ export function abrirGuardaDoChefe(chefe, segundos) {
 
 // Derrotado: voa para o mar, para longe do jogador (ou na direção do golpe)
 function jogarChefeNoMar(chefe, frenteX, frenteZ) {
+  if (chefe.ficha.estadoDaDerrota) {
+    chefe.podeSerAcertado = false;
+    mudarDeEstadoDoChefe(chefe, chefe.ficha.estadoDaDerrota);
+    return;
+  }
   const contexto = chefe.contexto;
   let direcaoX = frenteX;
   let direcaoZ = frenteZ;
@@ -393,7 +410,7 @@ function soltarBichosSeFaltar(chefe, segundos) {
   chefe.tempoSemBichos += segundos;
   if (chefe.tempoSemBichos < TEMPO_SEM_BICHOS_PARA_SOLTAR - (chefe.contexto.esperaAMenosDosBichos?.() || 0)) return;
   chefe.tempoSemBichos = 0;
-  chefe.contexto.soltarBichos(BICHOS_SOLTOS_DE_CADA_VEZ);
+  chefe.contexto.soltarBichos(BICHOS_SOLTOS_DE_CADA_VEZ, chefe.ficha.escolherBichos?.(chefe));
 }
 
 // O jogador não entra no corpo do chefe: é empurrado para fora

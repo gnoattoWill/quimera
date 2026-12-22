@@ -37,7 +37,7 @@ import { venceuAlgumaIlha, registrarVitoria, contarPerolasGanhas, daParaMelhorar
 import { LUGAR_DA_OSTRA } from './hub.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido } from './contornoEscondido.js';
-import { criarArena, ILHA_FINAL, NOMES_DAS_ILHAS } from './mapaDaArena.js';
+import { criarArena, ILHA_FINAL, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS } from './mapaDaArena.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { definirExpressao } from './personagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
@@ -84,6 +84,7 @@ import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
 import { criarChaoQuente } from './chaoQuente.js';
 import { FICHA_DO_PEIXE_LEAO } from './peixeLeao.js';
 import { FICHA_DA_FOCA_LEOPARDO } from './focaLeopardo.js';
+import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
 import { criarFrutas, aplicarFruta, zerarFrutasDaPartida, FRUTAS } from './frutas.js';
 import {
@@ -194,6 +195,7 @@ const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois da fruta escolhida
 // Chefe e frutas (versão 1.0.28, etapa R1)
 const ESPERA_PARA_O_CHEFE = 1.6; // segundos depois da onda vencida
 const ESPERA_PARA_AS_FRUTAS = 1.2; // segundos depois do chefe cair no mar
+const ESPERA_PARA_O_KRAKEN = 2.6; // segundos depois de chegar no navio (versão 1.0.40): lá não tem onda
 const TAMANHO_DO_CHEFE_NA_APRESENTACAO = 2.3; // a câmera fica mais longe (ela tem ~2,3 m)
 const ALTURA_DO_MEIO_DO_CHEFE = 1.2; // metros: para onde a câmera olha na apresentação
 const DISTANCIA_DO_CHEFE_ATE_O_MEIO = 2.5; // metros do meio da ilha, do lado oposto ao jogador
@@ -425,7 +427,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       novoMapa.chefeVulcanico = criarChefe(FICHA_DA_MOREIA, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe);
       novoMapa.chefeDoRecife = criarChefe(FICHA_DO_PEIXE_LEAO, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.36
       novoMapa.chefeDoGelo = criarChefe(FICHA_DA_FOCA_LEOPARDO, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.37
-      novoMapa.chefes = [novoMapa.chefeTropical, novoMapa.chefeDoRecife, novoMapa.chefeVulcanico, novoMapa.chefeDoGelo];
+      novoMapa.kraken = criarChefe(FICHA_DO_KRAKEN, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.40
+      novoMapa.chefes = [novoMapa.chefeTropical, novoMapa.chefeDoRecife, novoMapa.chefeVulcanico, novoMapa.chefeDoGelo, novoMapa.kraken];
       novoMapa.projeteis = criarProjeteis(novoMapa.cena, OPCOES_DOS_MAPAS, {
         ferir: ferirDeLeve,
         aoBaterNoSolido: (solido, direcaoX, direcaoZ) => novoMapa.objetosDestrutiveis?.acertarSolidoComEspinho(solido, direcaoX, direcaoZ),
@@ -566,7 +569,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       }
       numeroDaIlha += 1;
       contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
-      novoMapa.chefe = { tropical: novoMapa.chefeTropical, recife: novoMapa.chefeDoRecife, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo }[novoMapa.lerTipoDaIlha()];
+      novoMapa.chefe = { tropical: novoMapa.chefeTropical, recife: novoMapa.chefeDoRecife, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo, navio: novoMapa.kraken }[novoMapa.lerTipoDaIlha()];
+      if (numeroDaIlha === ILHA_DO_KRAKEN) {
+        chegarNoNavio();
+        return;
+      }
       indiceDaOnda = -1;
       etapaDaIlha = 'onda';
       comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Onda');
@@ -602,7 +609,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     contextoDosInimigos.mobsDoMapa = mapa.mobsDoMapa;
     // O chefe (versão 1.0.28) é alvo como um mob: o tapa, o bicho da mão e a mira o acham
     // (os dois da lista: o que não está lutando fica escondido e não pode ser acertado)
-    const chefes = mapa.chefes || [];
+    // Os tentáculos do Kraken (versão 1.0.40) são alvos também
+    const chefes = [...(mapa.chefes || []), ...(mapa.kraken?.extras.tentaculos || [])];
     alvosDosGolpes = [...mapa.bonecos, ...mapa.mobsDoMapa.mobs, ...chefes, ...(mapa.objetosDestrutiveis?.objetos || []), ...(mapa.bolhas?.bolhas || [])];
     alvosDoTapa = [...(mapa.bolhas?.bolhas || []), ...mapa.mobsDoMapa.mobs, ...chefes];
     alvosParaVirarNoTapa = [...mapa.mobsDoMapa.mobs, ...chefes];
@@ -751,7 +759,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Chefe vencido: se a ilha ou o chefe são novos, a ostra sobe entre o jogador e o meio da ilha.
   // Devolve quantos segundos a cena leva (0 = nada de novo): a banana e a ilha seguinte esperam
   function soltarPerolas() {
-    const quantidade = registrarVitoria(numeroDaIlha, mapa.chefe.ficha.nome);
+    const quantidade = registrarVitoria(numeroDaIlha === ILHA_DO_KRAKEN ? null : numeroDaIlha, mapa.chefe.ficha.nome);
     if (quantidade === 0 || tempoDesmaiado >= 0) return 0;
     const centro = mapa.lerCentroDaIlha();
     const posicao = jogador.modelo.position;
@@ -888,6 +896,18 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     mostrarObjetivo();
   }
 
+  // Cemitério de navios (versão 1.0.40): sem onda nem totem, o Kraken vem logo
+  function chegarNoNavio() {
+    indiceDaOnda = ONDAS_POR_ILHA;
+    tempoAteAProximaOnda = -1;
+    mobsDaOnda.clear();
+    etapaDaIlha = 'chefe';
+    tempoParaOChefe = ESPERA_PARA_O_KRAKEN;
+    comecarTrecho(registroDeTempo, 'Ilha ' + numeroDaIlha + ' · Kraken');
+    mostrarAvisoGrande('ILHA ' + numeroDaIlha);
+    mostrarObjetivo();
+  }
+
   // ---------- Chefe da ilha (versão 1.0.28, etapa R1; ROGUELITE.md seções 4 e 4.1) ----------
   // Vencida a onda, a Tamarutaca pula do mar (apresentação com o nome grande), briga com a barra
   // de vida no alto da tela e, sem vida, fica tonta: o próximo golpe é o YOINK (o macaquinho a
@@ -931,6 +951,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       return contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.12 + forca * 0.2, chefe ? chefe.y : undefined, false, forca, false, GOLPES_DO_ACERTO_DO_CHEFE);
     },
     ferirDeLeve, // versão 1.0.36
+    get conves() {
+      return mapa.conves; // os pedaços do navio (versão 1.0.40)
+    },
     get projeteis() {
       return mapa.projeteis;
     },
@@ -960,15 +983,17 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function ligarEventosDoChefe(chefe) {
     // Quanto vale cada golpe: com o bicho na mão, 2
     chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? DANO_DO_GOLPE_COM_BICHO : golpes) + medirForcaAMais();
-    chefe.eventos.aoLevarGolpe = (dano, naAbertura) => {
-      const alturaDoGolpe = chefe.ficha.medirAlturaDoGolpe?.(chefe) ?? ALTURA_DO_SANGUE_NO_CHEFE;
-      numerosDeDano.mostrar(chefe.x, chefe.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, chefe.z, dano, naAbertura || dano >= 4 ? 'forte' : 'chefe');
+    // onde: o que levou o golpe (o chefe, ou um tentáculo do Kraken)
+    chefe.eventos.aoLevarGolpe = (dano, naAbertura, onde = chefe) => {
+      const alturaDoGolpe = (onde === chefe ? chefe.ficha.medirAlturaDoGolpe?.(chefe) : null) ?? ALTURA_DO_SANGUE_NO_CHEFE;
+      numerosDeDano.mostrar(onde.x, onde.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, onde.z, dano, naAbertura || dano >= 4 ? 'forte' : 'chefe');
       if (combate.mobPego) registrarAcertoDoBicho(combate); // o bicho da mão gasta como num mob
       tocarTapa();
-      espirrarSangue(chefe, alturaDoGolpe);
+      espirrarSangue(onde, alturaDoGolpe);
       if (naAbertura) tremerCamera(0.12);
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
     };
+    chefe.eventos.aoAvisar = mostrarAvisoGrande;
     // Tapa (versão 1.0.34): só o estalo; na primeira vez da partida, a dica
     chefe.eventos.aoLevarTapa = () => {
       tocarTapa();
@@ -1036,6 +1061,14 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       direcaoX /= tamanho;
       direcaoZ /= tamanho;
     }
+    if (chefe.ficha.distanciaDoMeio) {
+      // O Kraken (versão 1.0.40): no mar, ao norte do navio; a cabeça sobe sozinha na cena
+      comecarLutaDoChefe(chefe, centro.x, centro.z - chefe.ficha.distanciaDoMeio, 0, numeroDaIlha);
+      espirrosDeAgua.emitir(chefe.x, NIVEL_DO_MAR, chefe.z + 1.5, 2.6);
+      tocarRoncoDoBuraco();
+      apresentarChefe(chefe, null);
+      return;
+    }
     if (chefe.ficha.viveEmBuracos) {
       contextoDoChefe.buracos = mapa.lerBuracosDaIlha();
       chefe.buraco = acharBuracoMaisLonge(contextoDoChefe.buracos, posicao);
@@ -1061,7 +1094,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     contextoDosInimigos.chefeEstaLutando = true;
     chefe.controladoPorFora = true;
     cenaDaApresentacao = 'chefe';
-    comecarApresentacao(apresentacao, chefe.modelo, 1, chefe.x, chefe.y + ALTURA_DO_MEIO_DO_CHEFE, chefe.z, TAMANHO_DO_CHEFE_NA_APRESENTACAO, pontoDoPuloDoMar);
+    const { alturaNaCena = ALTURA_DO_MEIO_DO_CHEFE, tamanhoNaCena = TAMANHO_DO_CHEFE_NA_APRESENTACAO } = chefe.ficha;
+    // Quem sobe sozinho (o Kraken) não pula: a cena só mexe na câmera
+    comecarApresentacao(apresentacao, chefe.ficha.distanciaDoMeio ? null : chefe.modelo, 1, chefe.x, chefe.y + alturaNaCena, chefe.z, tamanhoNaCena, pontoDoPuloDoMar);
     mostrarTextoDaApresentacao('CHEFE!', chefe.ficha.nome);
     mostrarObjetivo();
   }
@@ -1092,16 +1127,18 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   }
 
   // Os bichos pulam do mar em volta do jogador, como numa onda (só dos tipos já liberados)
-  function soltarBichosDoChefe(quantidade) {
+  // tipos: só estes (os polvinhos do Kraken); origem: { x, y, z } de onde pulam, no lugar do mar
+  function soltarBichosDoChefe(quantidade, { tipos = null, origem = null } = {}) {
     if (tempoDesmaiado >= 0) return;
     mapa.mobsDoMapa.guardarMortos();
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, sortearTiposDaOnda(numeroDaIlha));
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, tipos || sortearTiposDaOnda(numeroDaIlha));
     const tempoParado = medirTempoParadoDaIlha(numeroDaIlha);
     const atrasoDoAtaque = medirAtrasoDoAtaqueDaIlha(numeroDaIlha);
     escolhidos.forEach((mob, indice) => {
       acharLugarEmVolta(jogador.modelo.position, indice, escolhidos.length, lugarDoMobDaOnda);
       mapa.acharPontoNoMar(lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, DISTANCIA_DO_PULO_DO_MAR, pontoNoMar);
       pontoNoMar.y -= PROFUNDIDADE_DE_ONDE_O_MOB_PULA;
+      if (origem) Object.assign(pontoNoMar, origem);
       mapa.mobsDoMapa.chamarMob(
         mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y, tempoParado, atrasoDoAtaque,
         pontoNoMar, indice * ATRASO_ENTRE_OS_PULOS_DO_MAR,
@@ -1120,6 +1157,20 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // Um buraco está avisando (versão 1.0.33): o bicho vai nele e cancela o ataque da Moreia
     const chefe = mapa.chefe;
     if (chefe?.estaEscondido && podeLevarOBichoJogado(chefe) && Math.hypot(chefe.x - posicao.x, chefe.z - posicao.z) <= ALCANCE_DO_BICHO_JOGADO) return chefe;
+    // Kraken (versão 1.0.40): a hora de acertá-lo é curta e ele fica longe, então ele e os
+    // tentáculos presos ganham dos bichos, mesmo com um deles na mira
+    if (chefe?.ficha.lutaPorPartes && chefe.estaLutando) {
+      const alcance = ALCANCE_DO_BICHO_JOGADO + chefe.ficha.alcanceAMais;
+      let maisPerto = null;
+      let menorDistancia = alcance;
+      for (const alvo of [chefe, ...chefe.extras.tentaculos]) {
+        const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z);
+        if (!podeLevarOBichoJogado(alvo) || distancia > menorDistancia) continue;
+        menorDistancia = distancia;
+        maisPerto = alvo;
+      }
+      if (maisPerto) return maisPerto;
+    }
     const daMira = combate.alvoDaMira;
     if (daMira && alvosPrincipaisDaMira.includes(daMira) && podeLevarOBichoJogado(daMira)) return daMira;
     let melhor = null;
@@ -1141,9 +1192,10 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     return melhor;
   }
   function podeLevarOBichoJogado(alvo) {
+    if (alvo.ehTentaculo) return alvo.podeSerAcertado && alvo.estado !== 'tonto'; // o tonto espera o tapa
     if (alvo.ehChefe && alvo.estaEscondido) return alvo.estaLutando && alvo.extras.avisos[0].grupo.visible;
     if (alvo.podeSerAcertado === false || !alvo.modelo?.visible || alvo.capturado) return false;
-    if (alvo.ehChefe) return alvo.estaLutando && !alvo.foiDerrotado;
+    if (alvo.ehChefe) return alvo.estaLutando && !alvo.foiDerrotado && (alvo.ficha.podeReceberArremesso?.(alvo) ?? true);
     if (alvo.estaNocauteado) return false; // o tonto já espera o tapa: o bicho vai num acordado
     return !mapa.mobsDoMapa.estaGuardado(alvo);
   }
@@ -1153,6 +1205,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // Chefe invencível (passando para a fase 2): o bicho fica na mão, não vai para o mar
     if (!alvo && mapa.chefe?.estaLutando && mapa.chefe.estaInvencivel) {
       mostrarAvisoGrande('INVENCÍVEL!');
+      return false;
+    }
+    const motivoParaSegurar = !alvo && mapa.chefe?.estaLutando ? mapa.chefe.ficha.lerMotivoParaSegurar?.(mapa.chefe) : null;
+    if (motivoParaSegurar) {
+      mostrarAvisoGrande(motivoParaSegurar);
       return false;
     }
     if (!alvo) return jogarMobPegoNoMar(combate, jogador, acharLugarDoBichoNoMar);
@@ -1168,6 +1225,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     if (alvo.ehChefe) {
       mapa.projeteis.limpar(true); // o bicho jogado estoura os tiros da tela (versão 1.0.36)
       acertarChefeComBicho(alvo, medirForcaAMais());
+      return;
+    }
+    if (alvo.ehTentaculo) {
+      mapa.projeteis.limpar(true);
+      alvo.receberBichoJogado(medirForcaAMais());
       return;
     }
     if (alvo.podeSerAcertado === false || mapa.mobsDoMapa.estaGuardado(alvo)) return;
@@ -2155,8 +2217,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       // Versão 1.0.28: na luta com o chefe, sem alvo na mira, a câmera enquadra o chefe
       // (voando para o mar ela tem prioridade: o jogador a vê cair)
       const chefeNaLuta = mapa.chefe?.estaLutando && tempoDesmaiado < 0 ? mapa.chefe : null;
-      const chefeEmDestaque = chefeNaLuta && (chefeNaLuta.foiDerrotado || !chefeNaLuta.podeSerAcertado) && !chefeNaLuta.estaEscondido ? chefeNaLuta : null;
-      const alvo = chefeEmDestaque || combate.alvoDaMira || chefeNaLuta;
+      const temFocoProprio = Boolean(chefeNaLuta?.ficha.lerFoco); // o Kraken: o tentáculo preso, ou só o jogador
+      const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (chefeNaLuta.foiDerrotado || !chefeNaLuta.podeSerAcertado) && !chefeNaLuta.estaEscondido ? chefeNaLuta : null;
+      const alvo = chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, false, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)

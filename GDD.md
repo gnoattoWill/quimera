@@ -542,6 +542,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.38 Cemitério de navios e Kraken (versão 1.0.40, etapa R6)
+- **Ilha 5 = cemitério de navios**, sempre depois das 4 sorteadas; a macaquinha está na **ilha 6**. Agora a ilha 4 também dá a banana, antes da travessia para o navio. O pôr do sol cor-de-rosa só vem depois do Kraken.
+- **Sem onda:** o Kraken aparece logo que se chega. Golpes, vida e avisos no ROGUELITE.md 4.3.
+- **Bicho jogado:** no navio ele vai sempre no Kraken ou no tentáculo preso, se der para acertar, mesmo com um bicho mais perto. Sem nada para acertar, vai no bicho mais perto; sem ninguém, continua na mão, com o aviso do que esperar.
+- **Convés:** os 3 pedaços que caem voltam inteiros na partida seguinte.
+- **Pérolas:** o jogo dá **9** (4 ilhas, 4 chefes e o Kraken).
+
 ### 9.0.37 Poeira da Tamarutaca, chefes invencíveis na passagem e vida em dobro (versão 1.0.39, pedidos do dono)
 - **Tamarutaca:** os tiros são **nuvens de poeira** (tipo `poeira` em `js/projeteis.js`), não luvas; a 9.0.36 foi um mal-entendido. Números no ROGUELITE.md 4.1.
 - **Passagem para a fase 2** (1,4 s): nada acerta nem mira o chefe, e uma bolha dourada mostra isso. Tentar jogar o bicho nessa hora avisa "INVENCÍVEL!" e o bicho continua na mão, se não houver outro alvo.
@@ -563,7 +570,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
   - **Isca cheirosa:** na luta com o chefe, os bichos novos vêm 1 s mais cedo (sem ela, 4 s);
   - **Pés ligeiros:** anda 6% mais rápido;
   - **Casca grossa:** +0,4 s de proteção depois de apanhar.
-- O jogo dá **8 pérolas** (4 ilhas e 4 chefes) e ter tudo custa 18: é para escolher um jeito de jogar, e dá para trocar em casa quando quiser. A lista de melhorias rola com o dedo.
+- O jogo dá **8 pérolas** (4 ilhas e 4 chefes; 9 desde a versão 1.0.40, com o Kraken) e ter tudo custa 18: é para escolher um jeito de jogar, e dá para trocar em casa quando quiser. A lista de melhorias rola com o dedo.
 
 ### 9.0.34 Recife de coral, Peixe-leão e chuva de tiros (versão 1.0.36, etapa R4 e pedido do dono)
 - **Chuva de tiros** (pedido do dono: "introduza elementos de bullet hell no jogo que combinem com a temática"): regras no ROGUELITE.md 4.0. Código em `js/projeteis.js`: 5 tipos (espinho, concha, brasa, tinta, faísca), até 72 de cada, desenhados de uma vez só pela placa de vídeo; `soltar`, `soltarLeque`, `soltarRoda` e `limpar`.

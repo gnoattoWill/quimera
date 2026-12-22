@@ -59,6 +59,17 @@ const TIPOS = {
       [0, 0.1, 0.1, 0.36], [-0.3, -0.04, -0.02, 0.27], [0.3, -0.06, 0, 0.25], [0.04, -0.02, -0.34, 0.25], [-0.06, -0.12, 0.36, 0.2],
     ].map(([x, y, z, raio]) => ({ geometria: criarBolota(raio), matriz: new THREE.Matrix4().makeTranslation(x, y, z) }))),
   },
+  // Kraken: bola de nanquim, com um rabinho atrás
+  nanquim: {
+    cor: 0xd83a9a, brilho: 0x5a0838, corDaMancha: 0x4a1040, rola: 4,
+    criar: () => criarDeitada([
+      { y: -0.44, pontos: [[0, 0]], luz: 0.7 },
+      { y: -0.2, pontos: anelRedondo(6, 0.13, 0.13), luz: 0.85 },
+      { y: 0.04, pontos: anelRedondo(6, 0.25, 0.23), luz: 1 },
+      { y: 0.2, pontos: anelRedondo(6, 0.17, 0.16), luz: 1.25 },
+      { y: 0.27, pontos: anelRedondo(6, 0.06, 0.06), luz: 1.5 },
+    ]),
+  },
   // Moreia: brasa cuspida do fundo do buraco
   brasa: {
     cor: 0xff6a1e, brilho: 0xc02c00, corDaMancha: 0xff9a30, rola: 6,

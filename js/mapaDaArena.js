@@ -15,6 +15,8 @@
 // ilhota) com a MACAQUINHA (macaquinha.js); quando ela sobe, o céu clareia num pôr do sol rosa (1.0.34).
 // Versão 1.0.37 (etapa R5): as 4 ilhas (tropical, recife, vulcânica e gelo) vêm em ordem SORTEADA a
 // cada partida. Cada um dos 2 lugares de ilha tem os 4 modelos e "veste" um deles quando sobe.
+// Versão 1.0.40 (etapa R6): depois delas vem o CEMITÉRIO DE NAVIOS (navio.js), a ilha 5, onde se luta
+// com o Kraken; a ilha da macaquinha passou a ser a 6.
 // Na passagem, o céu, a neblina, as luzes, as nuvens e o mar mudam aos poucos do tipo da ilha de
 // trás para o da nova (conforme o jogador anda); na vulcânica sobe um vulcão no fundo, no gelo neva.
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
@@ -22,7 +24,7 @@ import { criarMobsDoMapa } from './mobs.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import { criarBolhas } from './bolhas.js';
 import * as THREE from 'three';
-import { obterBioma, BIOMA_RECIFE, BIOMA_VULCANICO, BIOMA_DE_GELO, CEU_DO_POR_DO_SOL } from './biomas.js';
+import { obterBioma, BIOMA_RECIFE, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_CEMITERIO, CEU_DO_POR_DO_SOL } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
@@ -32,6 +34,7 @@ import { restaurarCacho } from './bananeira.js';
 import { criarIlhota } from './ilhota.js';
 import { criarMacaquinha } from './macaquinha.js';
 import { criarSolSePondo } from './porDoSol.js';
+import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
 import {
@@ -43,6 +46,7 @@ import {
 const DISTANCIA_ENTRE_ILHAS = 30; // metros, de meio a meio (38 até a versão 1.0.12, com ilhas maiores)
 const DESVIO_MAXIMO_DO_NORTE = 0.5; // radianos (para cada lado): o caminho serpenteia
 const ENTRADA_DA_PASSAGEM = RAIO_DA_ILHA - 1.5; // a passagem começa e termina dentro das ilhas
+const COSTA_DO_NAVIO = 3.5; // metros
 const ALTURA_DO_FUNDO = -8; // metros: onde a ilha fica escondida
 const SEGUNDOS_PARA_SUBIR = 4;
 const SEGUNDOS_PARA_AFUNDAR = 3;
@@ -70,8 +74,9 @@ const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
 // Sorteio (versão 1.0.37, etapa R5): cada partida passa por estes 4 tipos, em ordem sorteada, sem repetir
 const TIPOS_DE_ILHA = ['tropical', 'recife', 'vulcanica', 'gelo'];
-export const NOMES_DAS_ILHAS = { tropical: 'TROPICAL', recife: 'RECIFE', vulcanica: 'VULCÂNICA', gelo: 'GELO' };
-export const ILHA_FINAL = 5; // versão 1.0.26 (decisão do dono: "depois da 4")
+export const NOMES_DAS_ILHAS = { tropical: 'TROPICAL', recife: 'RECIFE', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS' };
+export const ILHA_DO_KRAKEN = 5; // versão 1.0.40: sempre depois das 4 sorteadas
+export const ILHA_FINAL = 6; // a da macaquinha (era a 5 até a versão 1.0.39)
 const LUGAR_DA_MACAQUINHA = { x: 0, z: -1.2 }; // em volta do meio da ilha final, olhando para a entrada (+z)
 // ========================================
 
@@ -125,7 +130,7 @@ export function criarArena() {
   // Um céu por tipo de ilha, e o pôr do sol da ilha final (versão 1.0.34)
   const ceus = {
     tropical: coresTropicais, recife: lerCoresDoCeu({ ...BIOMA_RECIFE, corDasNuvens: 0xffffff }), vulcanica: lerCoresDoCeu(BIOMA_VULCANICO),
-    gelo: lerCoresDoCeu(BIOMA_DE_GELO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL),
+    gelo: lerCoresDoCeu(BIOMA_DE_GELO), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL),
   };
   let ceuDeTras = 'tropical'; // o céu de onde se vem...
   let ceuDaFrente = 'tropical'; // ...o céu para onde se vai...
@@ -143,13 +148,15 @@ export function criarArena() {
   // "vestirIlha" mostra um e esconde os outros. grupo, objetos: os do modelo vestido.
   const ilhas = [0, 1].map((indice) => {
     const criarVisual = (tipo) => {
-      const modelo = criarModeloDaIlha(PALETAS[tipo], OPCOES_DOS_MAPAS, indice, tipo);
+      const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS) : criarModeloDaIlha(PALETAS[tipo], OPCOES_DOS_MAPAS, indice, tipo);
       modelo.grupo.visible = tipo === 'tropical';
       cena.add(modelo.grupo);
       modelo.objetos = modelo.solidosLocais.map((solido) => objetosDestrutiveis.criarObjeto(solido));
       return modelo;
     };
     const visuais = { tropical: criarVisual('tropical'), recife: criarVisual('recife'), vulcanica: criarVisual('vulcanica'), gelo: criarVisual('gelo') };
+    // O navio é sempre a ilha 5, que cai no 2º lugar (os lugares se alternam)
+    if (indice === ILHA_DO_KRAKEN % 2) visuais.navio = criarVisual('navio');
     const { tropical, vulcanica } = visuais;
     return { visuais, tropical, vulcanica, grupo: tropical.grupo, objetos: tropical.objetos, tipo: 'tropical', ehVulcanica: false, ehHub: false, x: 0, z: 0, altura: 0 };
   });
@@ -193,6 +200,7 @@ export function criarArena() {
   let tempoDaFase = 0;
   const avisos = { aoLigar: null, aoChegarNaNova: null }; // a tela de missão escuta
 
+  const conves = ilhas[ILHA_DO_KRAKEN % 2].visuais.navio.conves;
   const ilhaAtual = () => ilhas[indiceDaAtual];
   const ilhaOutra = () => ilhas[1 - indiceDaAtual];
 
@@ -276,7 +284,7 @@ export function criarArena() {
     const direcaoZ = -Math.cos(desvio); // norte = -z
     // A final (versão 1.0.26) é tropical, com a macaquinha; as outras, na ordem sorteada
     const proximaEhFinal = numeroDaIlhaAtual + 1 === ILHA_FINAL;
-    vestirIlha(ilhaOutra(), proximaEhFinal ? 'tropical' : ordemDaPartida[numeroDaIlhaAtual] || 'tropical');
+    vestirIlha(ilhaOutra(), proximaEhFinal ? 'tropical' : numeroDaIlhaAtual + 1 === ILHA_DO_KRAKEN ? 'navio' : ordemDaPartida[numeroDaIlhaAtual] || 'tropical');
     if (proximaEhFinal) {
       ilhaOutra().ehFinal = true;
       ilhaOutra().grupo.add(macaquinha.modelo);
@@ -285,6 +293,7 @@ export function criarArena() {
     }
     posicionarIlha(ilhaOutra(), atual.x + direcaoX * DISTANCIA_ENTRE_ILHAS, atual.z + direcaoZ * DISTANCIA_ENTRE_ILHAS, ALTURA_DO_FUNDO);
     restaurarObjetosDaIlha(ilhaOutra());
+    conves.restaurar();
     passagem.ax = atual.x + direcaoX * ENTRADA_DA_PASSAGEM;
     passagem.az = atual.z + direcaoZ * ENTRADA_DA_PASSAGEM;
     passagem.bx = passagem.ax + direcaoX * COMPRIMENTO_DA_PASSAGEM;
@@ -347,8 +356,10 @@ export function criarArena() {
     ilha.altura = altura;
     ilha.grupo.position.set(ilha.x, altura, ilha.z);
     ilha.grupo.visible = altura > ALTURA_DO_FUNDO + 0.5;
-    const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE ? RAIO_DO_RASO : 0;
-    agua.definirCostaDaIlha(ilhas.indexOf(ilha), ilha.x, ilha.z, medirCostaDaIlha(altura), raso);
+    // Em volta do navio o mar é fundo, e a espuma da praia fica escondida embaixo do convés
+    const ehNavio = ilha.tipo === 'navio';
+    const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE && !ehNavio ? RAIO_DO_RASO : 0;
+    agua.definirCostaDaIlha(ilhas.indexOf(ilha), ilha.x, ilha.z, ehNavio ? Math.min(COSTA_DO_NAVIO, medirCostaDaIlha(altura)) : medirCostaDaIlha(altura), raso);
   }
   function mudarAlturaDaPassagem(altura) {
     passagem.altura = altura;
@@ -367,7 +378,7 @@ export function criarArena() {
     // A cabana do hub (não quebra)
     ...(ilha.ehHub ? enfeitesDoHub.solidosLocais.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
   ];
-  const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA });
+  const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA, cortes: ilha.tipo === 'navio' ? conves.cortes : undefined });
 
   // Muda as formas onde se anda: só a ilha atual, ou as duas ligadas pela passagem (e a ilhota,
   // com a passagem dela, quando "comIlhota")
@@ -415,8 +426,9 @@ export function criarArena() {
     bolhas, // bolhas do cavalo-marinho (versão 1.0.20)
     avisos,
     lerFase: () => fase,
+    conves, // os pedaços do navio que quebram (versão 1.0.40)
     lerCentroDaIlha: () => ilhaAtual(), // { x, z } da ilha onde se luta (o totem se espalha nela)
-    lerTipoDaIlha: () => ilhaAtual().tipo, // 'tropical' | 'recife' | 'vulcanica' | 'gelo'
+    lerTipoDaIlha: () => ilhaAtual().tipo, // 'tropical' | 'recife' | 'vulcanica' | 'gelo' | 'navio'
     lerTipoDaProximaIlha: () => (ilhaOutra().ehFinal ? 'final' : ilhaOutra().tipo),
     lerOrdemDaPartida: () => ordemDaPartida, // (testes)
     // O gelo que escorrega (versão 1.0.37): o lago da ilha de gelo
@@ -526,6 +538,7 @@ export function criarArena() {
       vulcao.atualizar(segundosDoQuadro, camera, medirPesoDoCeu('vulcanica')); // sai junto com o céu dele
       solSePondo.atualizar(camera, medirPesoDoCeu('porDoSol'));
       neve.atualizar(segundosDoQuadro, posicaoDoJogador, medirPesoDoCeu('gelo'));
+      conves.atualizar(segundosDoQuadro);
       objetosDestrutiveis.atualizar(segundosDoQuadro);
       agua.atualizar(segundosDoQuadro, centroDoMar);
       if (macaquinha.modelo.parent) macaquinha.atualizar(segundosDoQuadro);

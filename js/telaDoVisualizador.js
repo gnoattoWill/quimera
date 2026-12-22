@@ -16,6 +16,7 @@ import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { criarModeloDaMoreia, posarMoreiaNoVisualizador, POSES_DA_MOREIA_NO_VISUALIZADOR } from './moreia.js';
 import { criarModeloDaFocaLeopardo, posarFocaNoVisualizador, POSES_DA_FOCA_NO_VISUALIZADOR } from './focaLeopardo.js';
+import { criarModeloDoKraken, posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kraken.js';
 import { criarModeloDoPeixeLeao, posarPeixeLeaoNoVisualizador, POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR } from './peixeLeao.js';
 import { criarModeloDaTamarutaca, posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
@@ -76,6 +77,10 @@ const MONSTROS = {
     poses: POSES_DA_MOREIA_NO_VISUALIZADOR,
   },
   // Chefe do gelo (versão 1.0.37, etapa R5)
+  kraken: {
+    nome: 'Kraken', criar: criarModeloDoKraken, posar: posarKrakenNoVisualizador, velocidadeDoPasso: 8, distancia: 5.2,
+    poses: POSES_DO_KRAKEN_NO_VISUALIZADOR,
+  },
   focaLeopardo: {
     nome: 'Foca-leopardo', criar: criarModeloDaFocaLeopardo, posar: posarFocaNoVisualizador, velocidadeDoPasso: 8, distancia: 2.4,
     poses: POSES_DA_FOCA_NO_VISUALIZADOR,

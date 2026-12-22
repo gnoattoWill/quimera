@@ -144,7 +144,8 @@
   - [x] **Versão 1.0.37:** ilha de gelo (lago que escorrega) com a Foca-leopardo; as 4 ilhas em ordem sorteada; jogo um pouco mais fácil; 5 melhorias novas para as pérolas. Detalhes no ROGUELITE.md 4.6 e GDD 9.0.35.
   - [x] **Versão 1.0.38:** os tiros da Tamarutaca viraram o soco dela voando (pedido do dono; GDD 9.0.36).
   - [x] **Versão 1.0.39:** tiros da Tamarutaca são a nuvem de poeira; chefes invencíveis na passagem para a fase 2 e com o dobro de vida (pedidos do dono; GDD 9.0.37).
-- [ ] R6. Cemitério de navios com o Kraken.
+- [x] R6. Cemitério de navios com o Kraken.
+  - [x] **Versão 1.0.40:** ilha 5 é o cemitério de navios, com o Kraken em 3 partes; a macaquinha passou para a ilha 6. Detalhes no ROGUELITE.md 4.3 e GDD 9.0.38.
 - [x] R7. Pérolas e melhorias permanentes.
   - [x] **Versão 1.0.35:** adiantada a pedido do dono: pontos e recorde fora; ostra com pérolas na primeira vitória de cada ilha e chefe; melhorias na ostra de casa (GDD 9.0.33).
 - [ ] R8. Prisioneiros e moradores do hub.

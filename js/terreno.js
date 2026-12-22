@@ -2,7 +2,8 @@
 // Versão 1.0.7 (pedido do dono: ilhas que sobem do mar, ligadas por uma passagem de areia): o chão
 // é a soma de algumas formas planas (altura 0), que o arquipélago (mapaDaArena.js) troca durante
 // o jogo:
-// - ILHAS: círculos (x, z, raio);
+// - ILHAS: círculos (x, z, raio). cortes (opcional, versão 1.0.40): lados que caíram do convés do
+//   navio (navio.js): lista de { direcaoX, direcaoZ, limite }, em metros a partir do meio;
 // - FAIXAS: a passagem de areia entre duas ilhas (segmento de A até B, com meia largura);
 // - SÓLIDOS: pedras e coqueiros (círculos com altura). Ninguém atravessa; quem anda desliza em
 //   volta e o tatu rolando quica. O jogador ESCALA (escalada.js) e pode ficar EM CIMA das pedras
@@ -67,6 +68,16 @@ function projetarNaIlha(ilha, x, z, saida) {
     saida.x = ilha.x + (distanciaX / distancia) * limite;
     saida.z = ilha.z + (distanciaZ / distancia) * limite;
   }
+  for (const corte of ilha.cortes || []) {
+    const passou = medirQuantoPassouDoCorte(ilha, corte, saida.x, saida.z);
+    if (passou <= 0) continue;
+    saida.x -= corte.direcaoX * passou;
+    saida.z -= corte.direcaoZ * passou;
+  }
+}
+// Metros além do corte (0 ou menos: tem chão)
+function medirQuantoPassouDoCorte(ilha, corte, x, z) {
+  return (x - ilha.x) * corte.direcaoX + (z - ilha.z) * corte.direcaoZ - (corte.limite - FOLGA_DO_CORPO);
 }
 
 // Ponto mais perto de (x, z) dentro da faixa (encolhida pela folga dos lados). Escreve em "saida".
@@ -108,7 +119,10 @@ function manterNoChao(lugar) {
 
 // (x, z) está em cima de alguma ilha ou faixa?
 function estaNoChaoFirme(x, z) {
-  for (const ilha of arenaAtual.ilhas) if (Math.hypot(x - ilha.x, z - ilha.z) <= ilha.raio - FOLGA_DO_CORPO) return true;
+  for (const ilha of arenaAtual.ilhas) {
+    if (Math.hypot(x - ilha.x, z - ilha.z) > ilha.raio - FOLGA_DO_CORPO) continue;
+    if (!ilha.cortes || ilha.cortes.every((corte) => medirQuantoPassouDoCorte(ilha, corte, x, z) <= 0.001)) return true;
+  }
   for (const faixa of arenaAtual.faixas) {
     projetarNaFaixa(faixa, x, z, pontoProjetado);
     if (Math.hypot(pontoProjetado.x - x, pontoProjetado.z - z) < 0.001) return true;
