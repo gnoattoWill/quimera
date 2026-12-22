@@ -103,7 +103,7 @@ import { criarCoracoes } from './coracoes.js';
 import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
 import { criarBananaSolta, tirarBananaDoCacho, VIDA_POR_BANANA } from './bananeira.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
-import { comecarMusica, pararMusica } from './musica.js';
+import { comecarMusica, pararMusica, trocarMusica } from './musica.js';
 import { ARCADES } from './missoes.js';
 import {
   escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
@@ -421,6 +421,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       avisoDoCoco.mostrar(conferirMarcos());
     }
     avisoDoCoco.mostrarProximo();
+  }
+  // Cada chefe tem a música dele (versão 1.0.47), da apresentação até a derrota; a fase a deixa mais cheia
+  function atualizarMusica() {
+    const chefe = mapa.chefe;
+    const estaEmCena = chefe && (chefe.estaLutando || (chefe.modelo.visible && chefe.vida > 0));
+    if (etapaDaIlha === 'chefe' && estaEmCena) trocarMusica(chefe.ficha.nome, chefe.extras?.parte ?? chefe.fase);
+    else trocarMusica(null);
   }
   let gaiola = null; // criada com o mapa
   // Perdeu: no começo da partida seguinte o Vovô Macaco vem animar (versão 1.0.45, pedido do dono)
@@ -2345,6 +2352,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         atualizarTelaDeInicio(segundosDoQuadro);
         return;
       }
+      atualizarMusica();
       if (telaDeConversa.estaAberta()) {
         atualizarMoradores(segundosDoQuadro); // o jogo espera; só eles se mexem
         return;

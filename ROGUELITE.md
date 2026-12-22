@@ -46,6 +46,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Abertura:** todo ataque forte deixa o chefe vulnerável por um instante.
 - **Fase 2** com metade da vida: mais rápido e com um ataque novo. Na passagem (1,4 s) ele fica **invencível**, com uma bolha dourada em volta (versão 1.0.39, pedido do dono).
+- **Música própria** para cada chefe, mais rápida e cheia na fase 2 (versão 1.0.47; GDD 9.0.46).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
 - **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando.
 - **Final com yoink:** sem vida, o chefe fica tonto. O tapa faz o macaquinho agarrá-lo e jogá-lo no mar.
