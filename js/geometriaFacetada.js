@@ -52,11 +52,6 @@ function montarComMultiplicador(multiplicador, construir) {
 
 // Contorno com forma própria (estrela, asa): com o dobro de lados, ganha um ponto no meio de cada
 // lado. pontos: [[x, z], ...] ou [[x, y, z], ...] (fechado: o último liga no primeiro).
-// Está montando com o dobro de lados? (peças que dobram de outro jeito: anel no meio, quinas)
-export function estaComMaisLados() {
-  return multiplicadorDeLados > 1;
-}
-
 export function anelPorPontos(pontos) {
   if (multiplicadorDeLados === 1) return pontos;
   const saida = [];
@@ -189,14 +184,6 @@ export function criarFolha(pontos, luzDaBorda = 1, luzDoMeio = 1) {
   for (let k = 0; k < pontos.length; k++) {
     construtor.adicionarTriangulo(centro, pontos[k], pontos[(k + 1) % pontos.length], luzDoMeio, luzDaBorda, luzDaBorda);
   }
-  return construtor.criarGeometria();
-}
-
-// Quadrado de 1 x 1 de frente para +z, com coordenadas de textura (para desenhos colados)
-export function criarQuadrado() {
-  const construtor = new ConstrutorDeTriangulos();
-  construtor.adicionarTriangulo([-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, 0.5, 0], 1, 1, 1, [0, 0], [1, 0], [1, 1]);
-  construtor.adicionarTriangulo([-0.5, -0.5, 0], [0.5, 0.5, 0], [-0.5, 0.5, 0], 1, 1, 1, [0, 0], [1, 1], [0, 1]);
   return construtor.criarGeometria();
 }
 

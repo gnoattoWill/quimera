@@ -207,7 +207,7 @@ function levarAteOTronco(partes, objeto, ponto) {
 
 // Leva a mão do lado ('direita' ou 'esquerda') até o ponto (espaço do tronco).
 // peso: 1 = vai até lá; menos que 1 = mistura com a pose que já estava.
-function alcancarPonto(partes, lado, ponto, peso = 1) {
+export function alcancarPonto(partes, lado, ponto, peso = 1) {
   if (peso <= 0) return;
   const ehDireita = lado === 'direita';
   const ombro = ehDireita ? partes.ombroDireito : partes.ombroEsquerdo;
