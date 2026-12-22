@@ -90,7 +90,7 @@ import { comecarMusica, pararMusica } from './musica.js';
 import { ARCADES } from './missoes.js';
 import {
   escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
-  ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha,
+  ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha, medirDanoDosMobsDaIlha,
   sortearTiposDaOnda, listarTiposNovosDaIlha, NOMES_DOS_MOBS,
 } from './arcade.js';
 import {
@@ -154,7 +154,6 @@ const NUMERO_ACIMA_DO_GOLPE_NO_CHEFE = 1; // metros acima de onde sai o sangue
 const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 // Dano nos acertos no jogador (versão 1.0.30, pedido do dono: "aumente dano de mobs e chefes"):
 // golpes da barra (10) que cada acerto tira. Era 1 para todos.
-const GOLPES_DO_ACERTO_DE_MOB = 2;
 // Pulo da parede ao soltar o dedo agarrado (versão 1.0.32)
 const DISTANCIA_DO_PULO_DA_PAREDE = 3.4; // metros para trás
 const DURACAO_DO_PULO_DA_PAREDE = 0.55; // segundos
@@ -316,6 +315,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   let etapaDaIlha = null;
   let tempoParaOChefe = -1; // > 0: onda vencida, contando para o chefe pular do mar
   let tempoParaAsFrutas = -1; // > 0: o chefe caiu no mar, contando para as frutas aparecerem
+  let jaAvisouDoTapaNoChefe = false; // a dica "USE UM BICHO!", uma vez por partida (versão 1.0.34)
   let chaoQuenteJaAvisou = false; // o aviso grande, uma vez por partida (versão 1.0.33)
   const barraDoChefe = criarBarraDoChefe();
   // Tempo de cada trecho (versão 1.0.28, tempoDaPartida.js): fica até a próxima partida começar
@@ -351,6 +351,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     limiteDoMapa: 0,
     obstaculos: [],
     mobsDoMapa: null,
+    ritmoDosMobs: 1, // velocidade dos mobs na ilha (versão 1.0.34, arcade.js)
     inimigos: [], // mobs: a estrela jogada acerta estes (versão 0.20.69)
     // Cavalo-marinho soprou (versão 1.0.20): a bolha sai de (x, z) na direção dada (bolhas.js)
     soprarBolha(x, z, direcaoX, direcaoZ) {
@@ -363,7 +364,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge / atordoa: golpes fortes (eram dos chefes; ficam para mobs futuros, combate.js)
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = GOLPES_DO_ACERTO_DE_MOB) {
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = medirDanoDosMobsDaIlha(numeroDaIlha)) {
       if (tempoDesmaiado >= 0) return false; // desmaiado não leva mais dano
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
@@ -445,6 +446,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         espirrarSangue(mob, mob.regras.alturaDoNumero ?? ALTURA_DO_NUMERO_NO_MOB);
         contarAcerto();
       };
+      // Tapa (versão 1.0.34): deixa tonto sem dano: sem número nem sangue
+      mob.aoLevarTapa = () => {
+        tocarTapa();
+        contarAcerto();
+      };
       // Capturar (só o nocauteado, pelo tapa; versão 1.0.12) conta como derrotar para a onda;
       // perdido (o jogador apanhou), volta a contar. Jogado no mar, some (aoMorrer).
       // (O derrotado pelo bicho não vira mais o bicho novo desde a versão 1.0.12: fica nocauteado.)
@@ -522,6 +528,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
         return;
       }
       numeroDaIlha += 1;
+      contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
       novoMapa.chefe = novoMapa.estaNaIlhaVulcanica() ? novoMapa.chefeVulcanico : novoMapa.chefeTropical;
       indiceDaOnda = -1;
       etapaDaIlha = 'onda';
@@ -765,6 +772,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
     mapa.chefes?.forEach(esconderChefe);
     mapa.chaoQuente?.apagar();
     chaoQuenteJaAvisou = false;
+    jaAvisouDoTapaNoChefe = false;
     mapa.frutas?.esconder();
     barraDoChefe.esconder();
     totemJaFoiApresentado = false;
@@ -877,8 +885,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
 
   // Os avisos do chefe para a tela (golpes, fase 2, fim)
   function ligarEventosDoChefe(chefe) {
-    // Quanto vale cada golpe: com o bicho na mão, 2; o tapa, 1 (x1,5 com cada Pimenta)
-    // (versão 1.0.32: o tapa já chega com os 3 golpes de tapa.js; DANO_DO_TAPA_NO_CHEFE é o mesmo valor)
+    // Quanto vale cada golpe: com o bicho na mão, 2
     chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? DANO_DO_GOLPE_COM_BICHO : golpes);
     chefe.eventos.aoLevarGolpe = (dano, naAbertura) => {
       const alturaDoGolpe = chefe.ficha.medirAlturaDoGolpe?.(chefe) ?? ALTURA_DO_SANGUE_NO_CHEFE;
@@ -889,6 +896,13 @@ export function criarTelaDeMissao({ aoRecomecar }) {
       contarAcerto();
       if (naAbertura) tremerCamera(0.12);
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
+    };
+    // Tapa (versão 1.0.34): só o estalo; na primeira vez da partida, a dica
+    chefe.eventos.aoLevarTapa = () => {
+      tocarTapa();
+      if (jaAvisouDoTapaNoChefe) return;
+      jaAvisouDoTapaNoChefe = true;
+      mostrarAvisoGrande('USE UM BICHO!');
     };
     chefe.eventos.aoEntrarNaFase2 = () => {
       mostrarAvisoGrande('ELA FICOU FURIOSA!');
@@ -997,6 +1011,8 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function contarBichosNaLuta() {
     let quantidade = combate.mobPego ? 1 : 0;
     for (const mob of mapa.mobsDoMapa.mobs) {
+      // Morto não conta (versão 1.0.34): sem bicho para pegar, a luta com o chefe não teria saída
+      if (mob.vida <= 0 && !mob.estaNocauteado) continue;
       if (mob.modelo.visible && !mob.capturado && !mapa.mobsDoMapa.estaGuardado(mob)) quantidade += 1;
     }
     return quantidade;
@@ -1005,6 +1021,7 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   // Os bichos pulam do mar em volta do jogador, como numa onda (só dos tipos já liberados)
   function soltarBichosDoChefe(quantidade) {
     if (tempoDesmaiado >= 0) return;
+    mapa.mobsDoMapa.guardarMortos();
     const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, sortearTiposDaOnda(numeroDaIlha));
     const tempoParado = medirTempoParadoDaIlha(numeroDaIlha);
     const atrasoDoAtaque = medirAtrasoDoAtaqueDaIlha(numeroDaIlha);
@@ -1802,7 +1819,9 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function atualizarTelaDeInicio(segundosDoQuadro) {
     moverJogador(jogador, JOYSTICK_PARADO, segundosDoQuadro, mapa.limite, mapa.obstaculos, 1, null);
     dancar(jogador, segundosDoQuadro);
-    mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
+    // Na abertura o mar acompanha a câmera (versão 1.0.34). Preso ao macaquinho, ele não chegava às
+    // ilhas do norte: elas ficavam sem água em volta e pareciam levantadas
+    mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera, estaNaAbertura(abertura) ? abertura.posicaoDaCamera : undefined);
     coracoes.atualizar(segundosDoQuadro, camera);
     if (estaNaAbertura(abertura)) {
       if (atualizarAbertura(abertura, segundosDoQuadro, camera, mapa.macaquinha, coracoes)) acabarAberturaDoJogo(false);

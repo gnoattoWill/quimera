@@ -10,7 +10,7 @@ export const RAIO_DE_ONDE_OS_MOBS_NASCEM = 6; // metros em volta do jogador (era
 export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois do toque na tela de início (versão 1.0.3; antes contava da chegada da harpia)
 // Intervalo com contador (versão 0.20.60, decisão do dono): 5 s
 export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos entre uma onda e a próxima (o botão pula)
-export const TEMPO_PARADO_AO_APARECER = 1.5; // segundos olhando para o jogador antes de ir atrás dele
+export const TEMPO_PARADO_AO_APARECER = 1.2; // segundos olhando para o jogador antes de ir atrás dele
 // Segundos perto do jogador antes de cada ataque: 0,15 desde a versão 1.0.30 (era 0,3; mobs mais
 // ativos). 1 até a versão 0.20.66 (atacavam pouco)
 export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.15;
@@ -18,16 +18,22 @@ export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.15;
 // Dificuldade (versão 1.0.7, pedido do dono: "assim repete ficando mais difícil"): cada ilha nova
 // soma 1 mob na onda e deixa os mobs mais apressados (menos tempo parados ao aparecer e menos
 // espera entre os ataques).
-// Versão 1.0.28 (etapa R1 do ROGUELITE.md: "uma onda curta → chefe"): 1 onda por ilha (eram 3),
-// com 5 mobs na ilha 1 e +1 por ilha.
+// Versão 1.0.28 (etapa R1 do ROGUELITE.md: "uma onda curta → chefe"): 1 onda por ilha (eram 3).
+// Versão 1.0.34 (pedido do dono: "chefes e mobs mais difíceis"): 6 mobs na ilha 1 e +2 por ilha
+// (eram 5 e +1), mais rápidos em tudo (medirRitmoDaIlha) e com mais dano nas ilhas vulcânicas.
 export const ONDAS_POR_ILHA = 1;
-const MOBS_NA_ONDA_DA_ILHA_1 = 5;
-const MOBS_A_MAIS_POR_ILHA = 1;
+const MOBS_NA_ONDA_DA_ILHA_1 = 6;
+const MOBS_A_MAIS_POR_ILHA = 2;
 const MAXIMO_DE_MOBS_NA_ONDA = 15; // todos os mobs do mapa (mapaDaArena.js)
 const TEMPO_PARADO_MINIMO = 0.5;
 const TEMPO_PARADO_A_MENOS_POR_ILHA = 0.15;
 const ATRASO_DO_ATAQUE_MINIMO = 0.05;
 const ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA = 0.04;
+const RITMO_NA_ILHA_1 = 1.12; // andar, avisar e atacar: 1 = a velocidade das regras de cada mob (mobs.js)
+const RITMO_A_MAIS_POR_ILHA = 0.08;
+const DANO_DOS_MOBS = 2; // da barra de 10 do jogador
+const DANO_DOS_MOBS_MAIS_FORTES = 3;
+const ILHA_DOS_MOBS_MAIS_FORTES = 3;
 const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 4.5, 3];
 
 // Quantos mobs vêm na onda da ilha número "ilha" (1, 2, 3...)
@@ -41,6 +47,14 @@ export function medirTempoParadoDaIlha(ilha) {
 // Segundos de espera antes de cada ataque, na ilha
 export function medirAtrasoDoAtaqueDaIlha(ilha) {
   return Math.max(ATRASO_DO_ATAQUE_MINIMO, ATRASO_DO_ATAQUE_NO_ARCADE - ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA * (ilha - 1));
+}
+// Quantas vezes mais rápidos os mobs da ilha fazem tudo
+export function medirRitmoDaIlha(ilha) {
+  return RITMO_NA_ILHA_1 + RITMO_A_MAIS_POR_ILHA * (ilha - 1);
+}
+// Quanto cada acerto de mob tira da barra do jogador
+export function medirDanoDosMobsDaIlha(ilha) {
+  return ilha >= ILHA_DOS_MOBS_MAIS_FORTES ? DANO_DOS_MOBS_MAIS_FORTES : DANO_DOS_MOBS;
 }
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 

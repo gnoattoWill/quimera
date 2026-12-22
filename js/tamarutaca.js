@@ -33,23 +33,23 @@ import {
 
 // ===== Valores para ajustar testando =====
 // Vida (em tapas; ROGUELITE 4.1: 20) e força a cada ilha (decisão: +25% de vida e +10% de velocidade)
-const VIDA_NA_ILHA_1 = 20;
+const VIDA_NA_ILHA_1 = 30; // (20 até a versão 1.0.33; pedido do dono: chefes mais difíceis)
 const VIDA_A_MAIS_POR_ILHA = 0.25; // fração da vida da ilha 1
 const VELOCIDADE_A_MAIS_POR_ILHA = 0.1;
-const ACELERACAO_NA_FASE_2 = 1.25;
+const ACELERACAO_NA_FASE_2 = 1.4; // (era 1,25)
 const RAIO_DO_CORPO = 0.95; // metros (para golpes e empurrão)
 const ESCALA_DA_TAMARUTACA = 1.15; // ~2,3 m de altura
 // Andar e escolher o ataque
 // Versão 1.0.30 (pedido do dono: "mais ativos"): anda mais rápido e espera menos entre ataques
-const VELOCIDADE_ANDANDO = 2.7; // metros por segundo (era 2,1)
+const VELOCIDADE_ANDANDO = 3.2; // metros por segundo (era 2,7)
 const VELOCIDADE_DE_VIRAR = 3.5; // radianos por segundo
 const DISTANCIA_QUE_ELA_QUER_FICAR = 2.1; // metros do jogador (de centro a centro)
-const ESPERA_ENTRE_ATAQUES_MINIMA = 0.45; // segundos rondando antes do próximo ataque (era 0,9)
-const ESPERA_ENTRE_ATAQUES_MAXIMA = 0.9; // (era 1,7)
+const ESPERA_ENTRE_ATAQUES_MINIMA = 0.25; // segundos rondando antes do próximo ataque (era 0,45)
+const ESPERA_ENTRE_ATAQUES_MAXIMA = 0.6; // (era 0,9)
 const DISTANCIA_DE_PERTO = 3; // metros: até aqui vale o um-dois
 const DISTANCIA_DE_LONGE = 6.5; // metros: daqui em diante, só a investida (ou o terremoto)
 // Um-dois
-const AVISO_DO_UM_DOIS = 0.7; // segundos
+const AVISO_DO_UM_DOIS = 0.55; // segundos
 const TEMPO_DE_CADA_SOCO = 0.3;
 const ALCANCE_DO_SOCO = 2.6; // metros do centro dela
 const ANGULO_DO_SOCO = 0.75; // radianos para cada lado da frente
@@ -57,7 +57,7 @@ const AVANCO_EM_CADA_SOCO = 0.5; // metros para a frente
 const FORCA_DO_SOCO = 0.55; // de 0 a 1: o quanto o jogador voa
 const ABERTURA_DO_UM_DOIS = 0.8; // segundos vulnerável (curta)
 // Soco-canhão
-const AVISO_DO_CANHAO = 1.0;
+const AVISO_DO_CANHAO = 0.8;
 const MOMENTO_DO_CANHAO = 0.18; // segundos do soco até a luva bater no chão
 const VELOCIDADE_DA_ONDA_DE_AREIA = 9; // metros por segundo
 const ALCANCE_DA_ONDA_DE_AREIA = 9; // metros
@@ -66,20 +66,20 @@ const FORCA_DA_ONDA_DE_AREIA = 0.8;
 const TEMPO_COM_A_LUVA_PRESA = 0.7; // segundos (era 2 com a abertura; versão 1.0.32 sem atordoado)
 const TEMPO_PUXANDO_A_LUVA = 0.4;
 // Investida
-const AVISO_DA_INVESTIDA = 1.0;
-const VELOCIDADE_DA_INVESTIDA = 9; // metros por segundo
+const AVISO_DA_INVESTIDA = 0.8;
+const VELOCIDADE_DA_INVESTIDA = 10.5; // metros por segundo
 const DURACAO_MAXIMA_DA_INVESTIDA = 1.3; // segundos
 const FORCA_DA_INVESTIDA = 1;
 const DESCANSO_DEPOIS_DA_INVESTIDA = 0.6; // não bateu em nada: freia e volta (sem abertura)
 // Terremoto (fase 2)
-const AVISO_DO_TERREMOTO = 0.9;
+const AVISO_DO_TERREMOTO = 0.75;
 const MOMENTO_DO_TERREMOTO = 0.18;
 const VELOCIDADE_DO_ANEL_DE_AREIA = 5.5; // metros por segundo
 const RAIO_MAXIMO_DO_ANEL = 10; // metros
 const MEIA_LARGURA_DO_ANEL = 0.45; // metros
 const FORCA_DO_TERREMOTO = 0.7;
 const ABERTURA_DO_TERREMOTO = 1.3; // segundos (média)
-const CHANCE_DO_TERREMOTO = 0.35; // na fase 2, a cada ataque
+const CHANCE_DO_TERREMOTO = 0.45; // na fase 2, a cada ataque
 // ========================================
 
 // Cores (MODELAGEM.md e ROGUELITE 4: escuras e sujas; forte só nos olhos e na boca)

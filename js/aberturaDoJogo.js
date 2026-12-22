@@ -65,6 +65,7 @@ export function comecarAbertura(abertura, lugarDela, posicaoDoJogador) {
   abertura.tempo = 0;
   abertura.jaBeijou = false;
   abertura.lugarDela.copy(lugarDela);
+  abertura.posicaoDaCamera.copy(lugarDela); // o mar é desenhado em volta dela (versão 1.0.34)
   medirEnquadramentoDoRosto(posicaoDoJogador, abertura.cameraDoRosto, abertura.alvoDoRosto);
   // O voo: sai de perto dela, sobe, passa por cima das ilhas para o sul e desce no rosto dele
   const inicio = lugarDela.clone().add(CAMERA_PERTO_NO_FIM);

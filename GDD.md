@@ -541,6 +541,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.32 Tapa sem dano, tudo mais difícil, pôr do sol rosa e mar da abertura (versão 1.0.34, pedido do dono)
+- **Tapa sem dano:** o tapa deixa o bicho **tonto** (um tapa) e o segundo **captura**; não tira vida nem mostra número. Se ninguém pegar, ele acorda com a vida que tinha. No **chefe** não faz nada além do estalo (na primeira vez aparece "USE UM BICHO!"). **Só o bicho capturado machuca:** golpe 2, jogado 4. O tapa prefere sempre um bicho ao chefe. Pedras, coqueiros e bolhas continuam quebrando com o tapa.
+- **Mobs mais difíceis** (`js/arcade.js`, `js/mobs.js`): ondas de 6, 8, 10 e 12 (eram 5 a 8); fazem tudo 12% mais rápido na ilha 1 e +8% por ilha; até 3 atacam juntos (eram 2; com o chefe, 2); ficam tontos 4,5 s (eram 6); nas ilhas 3 e 4 cada acerto tira **3** (era 2).
+- **Chefes mais difíceis:** Tamarutaca com 30 de vida na ilha 1 (era 20; +25% por ilha), avisos cerca de 20% mais curtos, menos espera entre ataques e fase 2 mais rápida. Moreia com 34 na ilha 3 e 40 na ilha 4 (eram 24 e 28), avisos mais curtos, bote até 6 m e mais caçadas. Os dois soltam **3 bichos** depois de 4 s sem nenhum (eram 2 depois de 6 s).
+- **Bug: os bichos acabavam na luta com o chefe.** Os derrotados não voltavam ao estoque; agora voltam (`guardarMortos` em `js/mobs.js`).
+- **Pôr do sol cor-de-rosa:** assim que a ilha final (5) começa a subir, o céu, as nuvens, o mar e as luzes clareiam em rosa em 4 s, o vulcão desce e um sol aparece no horizonte. Fica até voltar para casa (`CEU_DO_POR_DO_SOL` em `js/biomas.js`, `js/porDoSol.js`).
+- **Bug das ilhas levantadas na abertura:** o mar acompanhava o macaquinho, em casa, e não chegava às ilhas do norte. Agora, na abertura, acompanha a câmera.
+
 ### 9.0.31 Moreia, chão que esquenta, dano de verdade na tela e tambor por toque (versão 1.0.33, etapa R3 e pedido do dono)
 - **Ilhas 3 e 4 vulcânicas** (era só a 4), com a **Moreia** de chefe no lugar da Tamarutaca, que fica nas ilhas 1 e 2. Ataques, vida e regras: ROGUELITE.md 4.2.
 - **Buracos:** cada ilha vulcânica tem 5, sempre nos mesmos lugares (`BURACOS_DA_VULCANICA` em `js/ilhas.js`). Dá para andar por cima.
@@ -606,7 +614,7 @@ O ROGUELITE.md manda na estrutura; aqui ficam os números e as decisões desta e
 - **Escadinha dos golpes**: cada golpe (tapa ou ataque com o bicho) toca um "pim" na nota seguinte da **escala de dó maior**, até 2 oitavas (decisão do dono: sobe a cada golpe seguido). Volta à primeira nota depois de 1,5 s sem golpear ou quando ele apanha.
 
 ### 9.0.24 Ilha final com a macaquinha (versão 1.0.26, pedido do dono)
-- Depois de vencer a **ilha 4** sobe a **ilha final** (decisão do dono: "depois da 4"). Ela é **tropical**, sem ondas e sem ilhota. Na passagem até ela, o céu, o mar e as luzes voltam aos poucos de vulcânicos para tropicais.
+- Depois de vencer a **ilha 4** sobe a **ilha final** (decisão do dono: "depois da 4"). Ela é **tropical**, sem ondas e sem ilhota. Na passagem até ela, o céu, o mar e as luzes voltavam aos poucos de vulcânicos para tropicais (desde a 1.0.34, pôr do sol cor-de-rosa assim que ela sobe; 9.0.32).
 - Nela espera a **macaquinha**: o mesmo corpo do macaquinho, com pelo mais avermelhado, cara rosada e um **laço rosa** na cabeça.
 - Ao chegar, o jogo para: os mobs, o totem e as bolhas somem, e o HUD e o joystick se escondem. O macaquinho **anda sozinho** até ficar de frente para ela.
 - A câmera fica de lado. Os dois se inclinam e **se beijam** de olhos fechados, com estalinho e **corações** subindo; depois ficam felizes.

@@ -57,6 +57,17 @@ export const BIOMA_VULCANICO = {
   },
 };
 
+// Pôr do sol cor-de-rosa (versão 1.0.34, pedido do dono): o céu vulcânico clareia nele assim que a
+// ilha final começa a subir, e fica assim até voltar para casa (mapaDaArena.js e porDoSol.js).
+export const CEU_DO_POR_DO_SOL = {
+  ceuAlto: 0xf48fbe,
+  corDaNeblina: 0xffdccb,
+  corDaLuzAmbiente: 0xffe4e8,
+  corDoSol: 0xffc6ae,
+  corDasNuvens: 0xffc6da,
+  coresDoMar: { espuma: 0xfff6f6, raso: 0xb4e2e2, meio: 0x9db0e4, fundo: 0x9284d0, luz: 0xffdce8 },
+};
+
 export function obterBioma() {
   return BIOMA_TROPICAL;
 }
