@@ -285,11 +285,6 @@ function adicionarGrotescoDaTamarutaca({ corpo, tronco, cabeca, luvaGrande }, op
   RACHADURAS_DO_TRONCO.forEach((lista, i) => adicionarTubo(tronco, 'tamarutaca-rachadura-' + i, COR_DA_CARNE, opcoes, seguirPele(medirTronco, lista, 0.99), { contorno: 0.016 }));
   RACHADURAS_DO_ABDOMEN.forEach((lista, i) => adicionarTubo(corpo, 'tamarutaca-rachaduraDeBaixo-' + i, COR_DA_CARNE, opcoes, seguirPele(medirAbdomen, lista, 0.99), { contorno: 0.016 }));
   adicionarTubo(cabeca, 'tamarutaca-rachaduraDaCabeca', COR_DA_CARNE, opcoes, seguirPele(medirCabeca, RACHADURA_DA_CABECA, 0.99), { contorno: 0.012 });
-  // Costelas marcadas dos lados da placa do peito
-  for (const lado of [-1, 1]) {
-    [0.12, 0.24, 0.36].forEach((altura, i) => adicionarTubo(tronco, 'tamarutaca-costela-' + lado + '-' + i, COR_DA_BARRIGA, opcoes,
-      seguirPele(medirTronco, [[lado * 0.62, altura - 0.03, 0.012], [lado * 0.95, altura, 0.032], [lado * 1.35, altura + 0.05, 0.03], [lado * 1.7, altura + 0.07, 0.008]])));
-  }
   // Gengiva nas duas beiras da boca, presas tortas e baba
   adicionarTubo(cabeca, 'tamarutaca-gengivaDeCima', COR_DA_GENGIVA, opcoes, [[-0.21, 0.005, 0.33, 0.012], [-0.1, 0.018, 0.348, 0.024], [0.05, 0.03, 0.352, 0.02], [0.14, 0.055, 0.345, 0.026], [0.215, 0.08, 0.325, 0.012]]);
   adicionarTubo(cabeca, 'tamarutaca-gengivaDeBaixo', COR_DA_GENGIVA, opcoes, [[-0.18, -0.08, 0.33, 0.012], [-0.07, -0.1, 0.348, 0.022], [0.04, -0.1, 0.35, 0.026], [0.13, -0.085, 0.342, 0.018], [0.19, -0.06, 0.325, 0.012]]);

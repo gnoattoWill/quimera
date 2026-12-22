@@ -132,13 +132,17 @@ export function enquadrarParteDeCasa(camera, x, segundosDesdeUltimoQuadro) {
   centroDaCurvaturaDesejado.set(x, 0);
   moverCamera(camera, segundosDesdeUltimoQuadro * RAPIDEZ_EM_CASA);
 }
-// Dentro da casa: o quarto inteiro, de cima e de frente. Quanto mais estreita a tela, mais longe
+// Dentro da casa (maior desde a versão 1.0.62): segue o macaquinho, sem mostrar o lado de fora das
+// paredes. Quanto mais estreita a tela, mais longe
 const MEIA_LARGURA_DO_QUARTO_NA_TELA = 3;
-export function enquadrarQuarto(camera, segundosDesdeUltimoQuadro) {
+const LIMITES_DA_CAMERA_NO_QUARTO = { x: 1.9, tras: -1.4, frente: 0.9 };
+export function enquadrarQuarto(camera, posicaoDoJogador, segundosDesdeUltimoQuadro) {
   const distancia = MEIA_LARGURA_DO_QUARTO_NA_TELA / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
-  posicaoDesejada.set(0, 1 + distancia * 0.5, distancia * 0.87);
-  alvoDesejado.set(0, 1, 0);
-  centroDaCurvaturaDesejado.set(0, 0);
+  const x = THREE.MathUtils.clamp(posicaoDoJogador.x, -LIMITES_DA_CAMERA_NO_QUARTO.x, LIMITES_DA_CAMERA_NO_QUARTO.x);
+  const z = THREE.MathUtils.clamp(posicaoDoJogador.z - 0.8, LIMITES_DA_CAMERA_NO_QUARTO.tras, LIMITES_DA_CAMERA_NO_QUARTO.frente);
+  posicaoDesejada.set(x, 1 + distancia * 0.5, z + distancia * 0.87);
+  alvoDesejado.set(x, 1, z);
+  centroDaCurvaturaDesejado.set(posicaoDoJogador.x, posicaoDoJogador.z);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
@@ -158,12 +162,12 @@ export function enquadrarIlhaAoArrumar(camera, x, parteCoberta, segundosDesdeUlt
   centroDaCurvaturaDesejado.set(x, 0);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
-export function enquadrarQuartoAoArrumar(camera, parteCoberta, segundosDesdeUltimoQuadro) {
+export function enquadrarQuartoAoArrumar(camera, x, parteCoberta, segundosDesdeUltimoQuadro) {
   const distancia = MEIA_LARGURA_DO_QUARTO_NA_TELA / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
-  posicaoDesejada.set(0, 1.7 + distancia * 0.78, distancia * 0.98);
-  alvoDesejado.set(0, 1.7, 0);
+  posicaoDesejada.set(x, 1.7 + distancia * 0.86, distancia * 0.92 - 1);
+  alvoDesejado.set(x, 1.7, -1);
   subirEnquadramento(camera, parteCoberta);
-  centroDaCurvaturaDesejado.set(0, 0);
+  centroDaCurvaturaDesejado.set(x, -1);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 

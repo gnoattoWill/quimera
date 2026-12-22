@@ -11,8 +11,8 @@ import { SUPERFICIES, acharLugarLivre, acharSolto, cabeAqui, encaixar, lerArruma
 const ALTURA_DA_GRADE = 0.05; // metros acima da superfície
 const TAMANHO_NA_PAREDE = 0.9;
 // Onde ficam a parede de trás e o teto do quarto (quartoDeCasa.js)
-const Z_DA_PAREDE = -2.52;
-const ALTURA_DO_TETO = 3.05;
+const Z_DA_PAREDE = -3.92;
+const ALTURA_DO_TETO = 3.45;
 const VERDE = 0x5cff5c;
 const VERMELHO = 0xff3b30;
 const MENOR_ALVO = 48; // px: um enfeite pequeno também se pega fácil
@@ -235,7 +235,7 @@ export function criarArrumadorDeEnfeites(lugaresDaLoja, criarModelo) {
       if (!guardada || !foiComprado(id)) {
         if (copias[0] in arrumados) {
           escolher(copias[(copias.indexOf(escolhida) + 1) % copias.length]);
-          if (superficie === 'ilha') vistaX = limitarVista(medirCentro(id, arrumados[escolhida]).x);
+          vistaX = limitarVista(medirCentro(id, arrumados[escolhida]).x);
           return true;
         }
       }
@@ -248,7 +248,7 @@ export function criarArrumadorDeEnfeites(lugaresDaLoja, criarModelo) {
       if (!foiComprado(id)) provisorio = guardada;
       escolhida = guardada;
       porEm(guardada, lugar);
-      if (superficie === 'ilha') vistaX = limitarVista(medirCentro(id, lugar).x);
+      vistaX = limitarVista(medirCentro(id, lugar).x);
       return true;
     },
     // Acabou de comprar o que estava à mostra: as outras cópias (canteiros) ficam guardadas
@@ -316,6 +316,11 @@ export function criarArrumadorDeEnfeites(lugaresDaLoja, criarModelo) {
     andarComAVista(metros) {
       vistaX = limitarVista(vistaX + metros);
     },
+    // Os móveis no chão do quarto, { x, y, largura, fundo }: o macaquinho não passa por eles (versão 1.0.62)
+    lerMoveisDoQuarto: () => Object.entries(arrumados).filter(([copia]) => {
+      const { superficie, camada } = acharSolto(lerIdDaCopia(copia));
+      return superficie === 'quarto' && camada === 'movel';
+    }).map(([copia, lugar]) => medirCentro(lerIdDaCopia(copia), lugar)),
     // Sólidos dos enfeites da ilha, para o macaquinho dar a volta (terreno.js)
     lerSolidos: () => Object.entries(arrumados).flatMap(([copia, lugar]) => {
       const id = lerIdDaCopia(copia);

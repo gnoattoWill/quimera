@@ -50,42 +50,42 @@ export const LUGARES_DA_DECORACAO = [
 // camada: os tapetes não disputam lugar com os móveis
 export const LUGARES_DO_QUARTO = [
   {
-    id: 'cama', nome: 'Cama', superficie: 'quarto', inicio: [-1.75, -1.35],
+    id: 'cama', nome: 'Cama', superficie: 'quarto', inicio: [-3.7, -2.7],
     opcoes: [
       { id: 'camaDeGraca', nome: 'Esteira', preco: 0, tamanho: [3, 5], centro: [0, 0] }, { id: 'camaDeMadeira', nome: 'Madeira', preco: 2, tamanho: [3, 5], centro: [0, 0] },
       { id: 'rede', nome: 'Rede', preco: 3, tamanho: [3, 5], centro: [0, 0] }, { id: 'camaDeConcha', nome: 'Concha', preco: 6, tamanho: [4, 5], centro: [0, 0] },
     ],
   },
   {
-    id: 'mesa', nome: 'Mesa', superficie: 'quarto', inicio: [1.75, -1.6],
+    id: 'mesa', nome: 'Mesa', superficie: 'quarto', inicio: [3.5, -3.2],
     opcoes: [
       { id: 'mesaDeGraca', nome: 'Caixote', preco: 0, tamanho: [2, 2], centro: [0, 0] }, { id: 'mesaDeToco', nome: 'Toco', preco: 2, tamanho: [3, 3], centro: [0, 0] },
       { id: 'mesaDeFrutas', nome: 'Frutas', preco: 4, tamanho: [3, 2], centro: [0, 0] }, { id: 'aquario', nome: 'Aquário', preco: 6, tamanho: [3, 2], centro: [0, 0] },
     ],
   },
   {
-    id: 'brinquedo', nome: 'Brinquedo', superficie: 'quarto', inicio: [-1.95, 0.9],
+    id: 'brinquedo', nome: 'Brinquedo', superficie: 'quarto', inicio: [-3.8, 0.9],
     opcoes: [
       { id: 'bola', nome: 'Bola', preco: 1, tamanho: [2, 2], centro: [0, 0] }, { id: 'barquinhoDeBrinquedo', nome: 'Barquinho', preco: 2, tamanho: [2, 2], centro: [0, 0] },
       { id: 'polvoDePelucia', nome: 'Pelúcia', preco: 4, tamanho: [2, 2], centro: [0, 0] },
     ],
   },
   {
-    id: 'tapete', nome: 'Tapete', superficie: 'quarto', camada: 'tapete', inicio: [0, 0.75],
+    id: 'tapete', nome: 'Tapete', superficie: 'quarto', camada: 'tapete', inicio: [0, -0.7],
     opcoes: [
       { id: 'tapeteDeFolha', nome: 'Folha', preco: 1, tamanho: [4, 4], centro: [0, 0] }, { id: 'tapeteDeEstrela', nome: 'Estrela', preco: 2, tamanho: [5, 5], centro: [0, 0.1] },
       { id: 'tapeteDeOndas', nome: 'Ondas', preco: 3, tamanho: [5, 5], centro: [0, 0] },
     ],
   },
   {
-    id: 'parede', nome: 'Parede', superficie: 'parede', inicio: [0.4, 2.35],
+    id: 'parede', nome: 'Parede', superficie: 'parede', inicio: [0, 2.35],
     opcoes: [
       { id: 'quadro', nome: 'Quadro', preco: 2, tamanho: [5, 4], centro: [0, 0] }, { id: 'mapaDoTesouro', nome: 'Mapa', preco: 3, tamanho: [5, 4], centro: [0, 0] },
       { id: 'leme', nome: 'Leme', preco: 4, tamanho: [5, 5], centro: [0, 0] },
     ],
   },
   {
-    id: 'luz', nome: 'Luz', superficie: 'teto', inicio: [0, -0.9],
+    id: 'luz', nome: 'Luz', superficie: 'teto', inicio: [0, -1.6],
     opcoes: [
       { id: 'luzDeGraca', nome: 'Coco', preco: 0, tamanho: [1, 1], centro: [0, 0] }, { id: 'lampiao', nome: 'Lampião', preco: 2, tamanho: [1, 1], centro: [0, 0] },
       { id: 'luzinhas', nome: 'Luzinhas', preco: 4, tamanho: [10, 1], centro: [0, 0] }, { id: 'aguaVivaDeLuz', nome: 'Água-viva', preco: 6, tamanho: [2, 2], centro: [0, 0] },
@@ -140,6 +140,16 @@ export function lerArrumados(prepararArrumacao) {
   if (!decoracao.arrumados) {
     decoracao.arrumados = prepararArrumacao(decoracao.montados);
     for (const { id, superficie } of [...LUGARES_DA_DECORACAO, ...LUGARES_DO_QUARTO]) if (superficie) delete decoracao.montados[id];
+    decoracao.quartoEhGrande = true;
+  }
+  // Versão 1.0.62: o quarto cresceu 2 m para cada lado. O que já estava nele continua no meio, na mesma
+  // distância da parede de trás
+  if (!decoracao.quartoEhGrande) {
+    for (const [copia, lugar] of Object.entries(decoracao.arrumados)) {
+      const { superficie } = LUGARES_DO_QUARTO.find(({ opcoes }) => opcoes.some(({ id }) => id === copia.split('#')[0])) ?? {};
+      if (superficie) decoracao.arrumados[copia] = { ...lugar, coluna: lugar.coluna + (superficie === 'parede' ? 8 : 4) };
+    }
+    decoracao.quartoEhGrande = true;
   }
   return decoracao.arrumados;
 }

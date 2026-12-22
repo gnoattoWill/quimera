@@ -3,8 +3,8 @@
 // Só visual, sem poder nenhum. O que é dele e o que está vestindo ficam com a decoração, no save
 // (decoracao.js). soNoVendedor (versão 1.0.59): só se compra na ilha do vendedor (vendedor.js). Os modelos são modelosDasRoupas.js.
 
-export const LUGAR_DO_BAU = { x: 1.95, z: 0.55 }; // no quarto
-export const ONDE_SE_VESTE = { x: 0.75, z: 0.95 }; // em frente ao baú, virado para a tela
+export const LUGAR_DO_BAU = { x: 3.9, z: 0.1 }; // no quarto
+export const ONDE_SE_VESTE = { x: 2.9, z: 0.5 }; // em frente ao baú, virado para a tela
 const enquadrar = (y, distancia) => ({ x: ONDE_SE_VESTE.x, y, z: ONDE_SE_VESTE.z, distancia, giro: 0 });
 
 export const LUGARES_DAS_ROUPAS = [

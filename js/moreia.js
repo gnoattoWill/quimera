@@ -186,9 +186,7 @@ function medirRaiosDoCorpo() {
   for (let i = 0; i < ANEIS_DO_CORPO; i++) {
     const fracao = i / (ANEIS_DO_CORPO - 1);
     const pescoco = 0.36 + 0.1 * Math.sin(Math.min(1, fracao * 4) * Math.PI * 0.6);
-    // Costelas marcadas: um anel sim, um não (versão 1.0.46)
-    const costela = i > 1 && i < 20 ? (i % 2 ? 1.07 : 0.93) : 1;
-    raios.push(Math.max(0.03, pescoco * costela * (1 - Math.pow(fracao, 2.4))));
+    raios.push(Math.max(0.03, pescoco * (1 - Math.pow(fracao, 2.4))));
     barbatana.push(i === 0 ? 0 : 0.22 * (1 - fracao * 0.6));
   }
   return { raios, barbatana };
