@@ -226,6 +226,8 @@ export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   chefe.vida = chefe.vidaMaxima;
   chefe.multiplicadorDeVelocidade = ficha.velocidade ?? lerDaIlha(VELOCIDADE_POR_ILHA, numeroDaIlha);
   chefe.fase = 1;
+  chefe.jaDesenhou = false; // desenhosDosChefes.js
+  chefe.acabouDeDesenhar = false;
   chefe.x = x;
   chefe.z = z;
   chefe.y = obterAlturaDoChao(x, z, 0);

@@ -9,6 +9,7 @@
 // 2. CABEÇA: sobe do mar. ESPIRAL e LEQUES de nanquim, CHUVA de nanquim e cospe POLVINHOS, a arma.
 // 3. FÚRIA: quebra o convés em pedaços, um por vez, e ataca mais. Leva golpe como na parte 2, até a
 //    barra zerar (versão 1.0.49, pedido do dono: saiu o bicho na boca aberta).
+import { criarCortinasDeNanquim, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
@@ -553,6 +554,7 @@ const ESTADO_ESCOLHENDO_NA_FURIA = {
     if (chefe.tempoNoEstado < 0.5) return;
     const passo = chefe.extras.passoDaFuria++ % 3;
     if (passo === 0 && escolherPedaco(chefe) >= 0) mudarDeEstadoDoChefe(chefe, ESTADO_QUEBRANDO);
+    else if (ehHoraDoDesenho(chefe)) mudarDeEstadoDoChefe(chefe, ESTADO_CORTINAS);
     else {
       const opcoes = [ESTADO_ESPIRAL, ESTADO_LEQUES, ESTADO_CHUVA].filter((estado) => estado !== chefe.ultimoAtaque);
       chefe.ultimoAtaque = opcoes[Math.floor(Math.random() * opcoes.length)];
@@ -621,6 +623,11 @@ const ESTADO_AFUNDANDO = {
     if (fracao >= 1) terminarDerrotaDoChefe(chefe);
   },
 };
+
+// Cortinas de nanquim (fúria, versão 1.0.50)
+const ESTADO_CORTINAS = criarCortinasDeNanquim({
+  posarAviso: { inchar: 1, recuo: 0.6 }, posar: { boca: 0.8 }, lerProximo: () => ESTADO_RECUPERANDO,
+});
 
 // ---------- Ficha ----------
 

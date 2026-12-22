@@ -12,12 +12,24 @@
 // água-viva      | cada choque             | rodas que se encaixam nos vãos da anterior
 // arraia         | cada ferroada           | 3 ferrões, os mais rápidos
 // cavalo-marinho | cada sopro              | gotas que fazem curva dos dois lados da bolha
+//
+// Da ilha 3 em diante (versão 1.0.50, pedido do dono: mais bullet hell), um ataque usa o desenho de
+// cima e o seguinte usa o segundo:
+// peixe-espada   | corredor: duas filas de cortes, uma de cada lado
+// sapo           | flor: metade da roda curva para um lado e metade para o outro
+// caranguejo     | pinça: as conchas saem abertas e se fecham na frente
+// polvo          | duas espirais que se cruzam
+// estrela-do-mar | uma estrela de verdade: 5 pontas rápidas e 5 lentas
+// água-viva      | catavento: a roda gira para um lado e a seguinte para o outro
+// arraia         | flecha: o ferrão do meio na frente e os outros atrás
+// cavalo-marinho | caracol em volta dele
 
 // ===== Valores para ajustar testando =====
 const MAXIMO_DE_TIROS_NA_TELA = 48; // contando os do chefe: acima disto o bicho só faz o ataque de sempre
 const ILHA_DO_AUMENTO_MAXIMO = 4;
 const REDUCAO_COM_CHEFE = 0.6; // na luta do chefe, os bichos soltam menos
 const VELOCIDADE = 2.8; // m/s
+const ILHA_DO_SEGUNDO_DESENHO = 3;
 export const VOLTAS_DE_TINTA_POR_GIRO = 7; // vezes que o polvo solta tinta em cada giro
 // ========================================
 
@@ -62,8 +74,48 @@ const DESENHOS = {
   },
 };
 
+const SEGUNDOS_DESENHOS = {
+  peixeEspada({ projeteis, x, z, frente }) {
+    for (const lado of [-1, 1]) {
+      for (const parte of [1, 0.7]) projeteis.soltar('corte', x + Math.cos(frente) * lado * 0.95, z - Math.sin(frente) * lado * 0.95, frente, VELOCIDADE * parte);
+    }
+  },
+  sapoSaltador({ projeteis, mob, quantos }) {
+    const petalas = quantos(4, 0.34);
+    for (const lado of [-1, 1]) projeteis.soltarRoda('lodo', mob.x, mob.z, petalas, VELOCIDADE * 0.85, mob.angulo + Math.PI / petalas, 0.6, lado * 0.4);
+  },
+  caranguejo({ projeteis, x, z, frente, vez }) {
+    for (const lado of [-1, 1]) projeteis.soltar('concha', x, z, frente + lado * (0.7 + vez * 0.25), VELOCIDADE, -lado * 0.55);
+  },
+  polvo({ projeteis, mob, vez }) {
+    for (const lado of [-1, 1]) projeteis.soltar('tinta', mob.x, mob.z, mob.angulo + 0.4 + lado * vez * 0.48, VELOCIDADE * 0.95);
+  },
+  estrelaDoMar({ projeteis, mob, vez }) {
+    if (vez % 2 === 1) return; // são 10 tiros: um quique sim, um não
+    projeteis.soltarRoda('estrela', mob.x, mob.z, 5, VELOCIDADE * 0.95, mob.angulo + 0.3, 0.4);
+    projeteis.soltarRoda('estrela', mob.x, mob.z, 5, VELOCIDADE * 0.6, mob.angulo + 0.3 + Math.PI / 5, 0.4);
+  },
+  aguaViva({ projeteis, mob, vez, quantos }) {
+    projeteis.soltarRoda('faisca', mob.x, mob.z, quantos(5, 0.5), VELOCIDADE * 0.85, mob.angulo + 0.3, 0.4, vez % 2 ? 0.5 : -0.5);
+  },
+  arraia({ projeteis, x, z, frente }) {
+    projeteis.soltar('ferrao', x, z, frente, VELOCIDADE * 1.4);
+    for (const lado of [-1, 1]) projeteis.soltar('ferrao', x, z, frente + lado * 0.22, VELOCIDADE * 1.1);
+  },
+  cavaloMarinho({ projeteis, mob, quantos }) {
+    projeteis.soltarRoda('gota', mob.x, mob.z, quantos(4, 0.34), VELOCIDADE * 0.85, mob.angulo + 0.6, 0.5, 0.6);
+  },
+};
+
+// O desenho muda de um ataque para o outro (e não no meio da sequência de golpes)
+function escolherDesenho(mob, vez, numeroDaIlha) {
+  if (vez <= (mob.vezDoUltimoTiro ?? 0)) mob.usaOSegundoDesenho = !mob.usaOSegundoDesenho;
+  mob.vezDoUltimoTiro = vez;
+  return (numeroDaIlha >= ILHA_DO_SEGUNDO_DESENHO && mob.usaOSegundoDesenho ? SEGUNDOS_DESENHOS : DESENHOS)[mob.idDoTipo];
+}
+
 export function soltarTirosDoMob(projeteis, mob, vez, numeroDaIlha, chefeEstaLutando) {
-  const desenhar = DESENHOS[mob.idDoTipo];
+  const desenhar = escolherDesenho(mob, vez, numeroDaIlha);
   if (!desenhar || projeteis.contar() >= MAXIMO_DE_TIROS_NA_TELA) return false;
   const ilhasAMais = Math.min(numeroDaIlha, ILHA_DO_AUMENTO_MAXIMO) - 1;
   const quantos = (base, porIlha) => Math.max(1, Math.round((base + porIlha * ilhasAMais) * (chefeEstaLutando ? REDUCAO_COM_CHEFE : 1)));

@@ -59,6 +59,7 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**.
 
 **Vida e força (versão 1.0.42):** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** (dobrada na 1.0.39 e de novo na 1.0.42, pedidos do dono) nas ilhas 1 a 4; velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
+- **Versão 1.0.50 (pedido do dono):** cada chefe tem um grande desenho de tiros na fase final, os bichos têm um segundo desenho da ilha 3 em diante, e o mar solta fileiras de bolhas durante a onda da ilha 2 em diante. Lista no GDD 9.0.50.
 
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.

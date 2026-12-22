@@ -160,9 +160,9 @@
 - [x] R12. Abismo com o Tamboril e Mangue com o Crocodilo-marinho.
   - [x] **Versão 1.0.47 (parte 1):** Abismo no escuro com plantas que acendem, e o Tamboril (GDD 9.0.47).
   - [x] **Versão 1.0.48 (parte 2):** Mangue com lama e raízes, e o Crocodilo-marinho (GDD 9.0.48).
-- [ ] Pedidos do dono depois da R12.
+- [x] Pedidos do dono depois da R12.
   - [x] **Versão 1.0.49:** duas ilhas para escolher, Kraken sem o final da boca, totem removido (GDD 9.0.49).
-  - [ ] **Versão 1.0.50:** mais bullet hell: desenho novo na fase 2 de cada chefe, segundo desenho dos bichos da ilha 3 em diante, e fileiras de bolhas que vêm do mar durante a onda.
+  - [x] **Versão 1.0.50:** mais bullet hell: desenho novo na fase 2 de cada chefe, segundo desenho dos bichos da ilha 3 em diante, e fileiras de bolhas que vêm do mar durante a onda (GDD 9.0.50).
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

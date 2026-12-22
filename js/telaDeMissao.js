@@ -100,6 +100,7 @@ import { FICHA_DO_CROCODILO } from './crocodilo.js';
 import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
+import { criarAtaqueDoMar } from './ataqueDoMar.js';
 import { soltarTirosDoMob } from './tirosDosMobs.js';
 import { criarFrutas, aplicarFruta, zerarFrutasDaPartida, FRUTAS } from './frutas.js';
 import { criarCoracoes } from './coracoes.js';
@@ -373,6 +374,17 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   let tempoParaOChefe = -1; // > 0: onda vencida, contando para o chefe pular do mar
   let tempoParaAsFrutas = -1; // > 0: o chefe caiu no mar, contando para as frutas aparecerem
   let jaAvisouDoTapaNoChefe = false; // a dica "USE UM BICHO!", uma vez por partida (versão 1.0.34)
+  let marJaAvisou = false; // o aviso grande do mar, uma vez por partida (versão 1.0.50)
+  const ataqueDoMar = criarAtaqueDoMar({
+    espirrar: (x, z, tamanho) => espirrosDeAgua.emitir(x, NIVEL_DO_MAR, z, tamanho),
+    aoAvisar() {
+      tocarSplash(true);
+      if (marJaAvisou) return;
+      marJaAvisou = true;
+      mostrarAvisoGrande('O MAR ATACA!');
+    },
+    aoSoltar: () => tocarSplash(false),
+  });
   let chaoQuenteJaAvisou = false; // o aviso grande, uma vez por partida (versão 1.0.33)
   const barraDoChefe = criarBarraDoChefe();
   // Tempo total da última partida, na tela de início até a próxima começar (versão 1.0.45)
@@ -1010,6 +1022,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.chaoQuente?.apagar();
     mapa.projeteis?.limpar();
     chaoQuenteJaAvisou = false;
+    marJaAvisou = false;
+    ataqueDoMar.parar();
     jaAvisouDoTapaNoChefe = false;
     mapa.frutas?.esconder();
     barraDoChefe.esconder();
@@ -1492,6 +1506,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const chaoEstaLigado = numeroDaIlha > 0 && mapa.estaNaIlhaVulcanica() && indiceDaOnda >= 0 && (etapaDaIlha === 'onda' || (etapaDaIlha === 'chefe' && !mapa.chefe.foiDerrotado));
     const jogadorEstaNoAr = estaNoAr(jogador.modelo.position) || estaEscalando(escalada);
     mapa.chaoQuente?.atualizar(segundos, jogador.modelo.position, jogadorEstaNoAr, chaoEstaLigado, etapaDaIlha === 'chefe', mapa.lerCentroDaIlha());
+    // O mar ataca durante a onda (versão 1.0.50); na vulcânica, só com o chão frio
+    if (mapa.projeteis) {
+      const estaNaOnda = etapaDaIlha === 'onda' && indiceDaOnda >= 0 && tempoAteAProximaOnda < 0 && tempoDesmaiado < 0;
+      ataqueDoMar.atualizar(segundos, mapa.projeteis, jogador.modelo.position, mapa.lerCentroDaIlha(), numeroDaIlha, estaNaOnda, !chaoEstaLigado || mapa.chaoQuente.lerFase() === 'frio');
+    }
     if (tempoParaOChefe > 0) {
       tempoParaOChefe -= segundos;
       if (tempoParaOChefe <= 0) {

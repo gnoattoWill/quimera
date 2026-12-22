@@ -29,6 +29,7 @@ import {
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
+import { criarFlorDeBrasas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -603,6 +604,12 @@ const ESTADO_ESCONDIDA = {
   atualizar(chefe) {
     if (chefe.tempoNoEstado < chefe.dados.espera) return;
     const jogador = chefe.contexto.posicaoDoJogador;
+    if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
+      chefe.ultimoAtaque = 'flor';
+      irParaOBuraco(chefe, sortearBuracoPerto(chefe));
+      mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
+      return;
+    }
     if (chefe.fase >= 2 && chefe.ultimoAtaque !== 'cacada' && Math.random() < CHANCE_DA_CACADA) {
       chefe.ultimoAtaque = 'cacada';
       mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DA_CACADA);
@@ -633,7 +640,8 @@ const ESTADO_AVISO_DO_BURACO = {
     chefe.angulo = medirAteOJogador(chefe).angulo;
     if (chefe.tempoNoEstado < AVISO_DO_BURACO) return;
     pararAviso(chefe);
-    mudarDeEstadoDoChefe(chefe, chefe.ultimoAtaque === 'rabada' ? ESTADO_RABADA : ESTADO_AVISO_DO_BOTE);
+    if (chefe.ultimoAtaque === 'flor') sairDoBuraco(chefe);
+    mudarDeEstadoDoChefe(chefe, { rabada: ESTADO_RABADA, flor: ESTADO_FLOR }[chefe.ultimoAtaque] || ESTADO_AVISO_DO_BOTE);
   },
 };
 
@@ -851,6 +859,11 @@ const ESTADO_APRESENTANDO_A_MOREIA = {
     chefe.poseAlvo.riso = Math.sin(chefe.tempoNoEstado * 2.2) > 0.3 ? 1 : 0;
   },
 };
+
+// Flor de brasas (fase 2, versão 1.0.50): sai do buraco e fica nele, cuspindo pétalas
+const ESTADO_FLOR = criarFlorDeBrasas({
+  posarAviso: { subida: 1, recuo: 1, boca: 0.6 }, posar: { subida: 1, boca: 1 }, lerProximo: () => ESTADO_ENTRANDO,
+});
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_MOREIA = {
