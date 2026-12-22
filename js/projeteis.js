@@ -11,7 +11,7 @@
 // nada é criado durante o jogo.
 import * as THREE from 'three';
 import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno } from './geometriaFacetada.js';
+import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno, juntarGeometrias } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
@@ -32,6 +32,14 @@ const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // Peça deitada: os anéis andam para +z (a frente do tiro)
 const criarDeitada = (aneis) => criarPecaPorAneis(aneis).rotateX(Math.PI / 2);
 
+// Bolota de poeira: uma bola baixa, mais clara em cima
+const criarBolota = (raio) => criarPecaPorAneis([
+  { y: -raio * 0.8, pontos: anelRedondo(6, raio * 0.55, raio * 0.55), luz: 0.8 },
+  { y: 0, pontos: anelRedondo(6, raio, raio), luz: 0.95 },
+  { y: raio * 0.8, pontos: anelRedondo(6, raio * 0.55, raio * 0.55), luz: 1.2 },
+]);
+
+// altura: metros do chão, no lugar de ALTURA_DO_VOO; pulsa: incha e murcha, como fumaça
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
   // Peixe-leão: espinho com veneno, fino, de ponta clara
@@ -44,18 +52,12 @@ const TIPOS = {
       { y: 0.46, pontos: [[0, 0]], luz: 1.5 },
     ]),
   },
-  // Tamarutaca (versão 1.0.38, pedido do dono): o próprio soco, uma luva voando de nós para a frente
-  soco: {
-    cor: 0xf0442e, brilho: 0x6a1208, corDaMancha: 0x8a3a1a,
-    criar: () => criarDeitada([
-      { y: -0.42, pontos: anelRedondo(8, 0.17, 0.15), luz: 1.7 }, // a boca clara da luva
-      { y: -0.27, pontos: anelRedondo(8, 0.18, 0.16), luz: 1.6 },
-      { y: -0.24, pontos: anelRedondo(8, 0.12, 0.11), luz: 0.6 },
-      { y: -0.08, pontos: anelRedondo(8, 0.29, 0.24), luz: 0.95 },
-      { y: 0.12, pontos: anelRedondo(8, 0.33, 0.27), luz: 1.1 },
-      { y: 0.25, pontos: anelRedondo(8, 0.27, 0.21), luz: 1.25 },
-      { y: 0.31, pontos: anelRedondo(8, 0.13, 0.1), luz: 1.35 },
-    ]),
+  // Tamarutaca (versão 1.0.39, pedido do dono): a nuvem de poeira do soco-canhão, rente ao chão
+  poeira: {
+    cor: 0xe2bd78, brilho: 0x5a3f14, corDaMancha: 0x8a6a35, altura: 0.38, pulsa: true,
+    criar: () => juntarGeometrias([
+      [0, 0.1, 0.1, 0.36], [-0.3, -0.04, -0.02, 0.27], [0.3, -0.06, 0, 0.25], [0.04, -0.02, -0.34, 0.25], [-0.06, -0.12, 0.36, 0.2],
+    ].map(([x, y, z, raio]) => ({ geometria: criarBolota(raio), matriz: new THREE.Matrix4().makeTranslation(x, y, z) }))),
   },
   // Moreia: brasa cuspida do fundo do buraco
   brasa: {
@@ -207,10 +209,11 @@ export function criarProjeteis(cena, opcoes, eventos) {
     const { tipo, malhas, mancha } = grupo;
     let tamanho = Math.min(1, tiro.tempo / TEMPO_CRESCENDO);
     if (tiro.sumindo >= 0) tamanho *= Math.max(0, 1 - tiro.sumindo / TEMPO_SUMINDO);
+    if (tipo.pulsa) tamanho *= 1 + Math.sin(tiro.tempo * 11 + indice) * 0.12;
     tamanho = Math.max(0.001, tamanho);
     angulos.set(0, tipo.gira ? tiro.tempo * tipo.gira : tiro.angulo, tipo.rola ? tiro.tempo * tipo.rola : 0);
     giroDoTiro.setFromEuler(angulos);
-    posicaoDoTiro.set(tiro.x, ALTURA_DO_VOO, tiro.z);
+    posicaoDoTiro.set(tiro.x, tipo.altura ?? ALTURA_DO_VOO, tiro.z);
     matriz.compose(posicaoDoTiro, giroDoTiro, tamanhoDoTiro.setScalar(tamanho));
     malhas[0].setMatrixAt(indice, matriz);
     malhas[1].setMatrixAt(indice, matriz);

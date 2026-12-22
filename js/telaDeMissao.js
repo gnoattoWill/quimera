@@ -1150,6 +1150,11 @@ export function criarTelaDeMissao({ aoRecomecar }) {
   function jogarBichoNoInimigo() {
     if (!combate.mobPego) return false;
     const alvo = acharAlvoDoBichoJogado();
+    // Chefe invencível (passando para a fase 2): o bicho fica na mão, não vai para o mar
+    if (!alvo && mapa.chefe?.estaLutando && mapa.chefe.estaInvencivel) {
+      mostrarAvisoGrande('INVENCÍVEL!');
+      return false;
+    }
     if (!alvo) return jogarMobPegoNoMar(combate, jogador, acharLugarDoBichoNoMar);
     // Vira para ele e joga
     const posicao = jogador.modelo.position;

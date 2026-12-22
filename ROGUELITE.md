@@ -45,32 +45,32 @@ O jogo guarda o tempo de cada trecho para ajustar com números reais.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Abertura:** todo ataque forte deixa o chefe vulnerável por um instante.
-- **Fase 2** com metade da vida: mais rápido e com um ataque novo.
+- **Fase 2** com metade da vida: mais rápido e com um ataque novo. Na passagem (1,4 s) ele fica **invencível**, com uma bolha dourada em volta (versão 1.0.39, pedido do dono).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
 - **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando.
 - **Final com yoink:** sem vida, o chefe fica tonto. O tapa faz o macaquinho agarrá-lo e jogá-lo no mar.
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos:
-- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), o próprio soco, uma luva voando (Tamarutaca, vermelha), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis).
+- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), nuvem de poeira (Tamarutaca, cor de areia), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis).
 - **Justo:** sempre com aviso antes; cada tiro tira **1** da barra (o golpe do chefe tira 2; 3 até a 1.0.36) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**.
 
-**Vida e força (versão 1.0.37):** iguais para todos os chefes, pela **posição** da ilha na partida: vida **26, 29, 32 e 35** nas ilhas 1 a 4; velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
+**Vida e força (versão 1.0.39):** iguais para todos os chefes, pela **posição** da ilha na partida: vida **52, 58, 64 e 70** (o dobro da 1.0.38, pedido do dono) nas ilhas 1 a 4; velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
 
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
 
 | Ataque | Aviso | Efeito | Abertura |
 |---|---|---|---|
-| **Um-dois** | ergue as luvas e balança | 2 socos rápidos para a frente; cada um **lança um leque de luvas** | curta |
+| **Um-dois** | ergue as luvas e balança | 2 socos rápidos para a frente | curta |
 | **Soco-canhão** | recua um braço e treme | soco forte com onda de areia em linha reta | a luva fica **presa na areia** 2 s |
 | **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta | se bater em pedra ou coqueiro, fica **tonta** 2,5 s |
 | **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula | média |
 
 - **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
-- **Socos que voam** (versão 1.0.38, pedido do dono; eram conchas): o um-dois lança 3 luvas e depois 2, pelos vãos (5 e 4 na fase 2), e agora também é usado de longe; o soco-canhão lança 4 dos lados da onda de areia (6 na fase 2); o terremoto, uma roda de 10 atrás do anel.
+- **Nuvens de poeira** (versão 1.0.39, pedido do dono: os tiros dela são a poeira do golpe a distância): o soco-canhão solta 4 nuvens dos lados da onda de areia (6 na fase 2) e, ao arrancar a luva, um leque de 5 mirado no jogador (7 na fase 2); o terremoto, uma roda de 10 atrás do anel. O um-dois é só de perto, sem tiros.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
 ### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33

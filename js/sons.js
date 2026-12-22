@@ -734,7 +734,7 @@ export function tocarEspinhos() {
   if (!podeTocar()) return;
   tocarChiado(3400, 'bandpass', 0.3, 0.12);
 }
-// ...socos, brasas e tinta, com um "puf" mais grosso...
+// ...poeira, brasas e tinta, com um "puf" mais grosso...
 export function tocarProjeteis() {
   if (!podeTocar()) return;
   tocarChiado(900, 'bandpass', 0.35, 0.16);
