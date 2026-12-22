@@ -171,7 +171,7 @@
   - [x] **Versão 1.0.55:** (GDD 9.0.55) chefes ficam tontos depois de certos golpes e têm um terço a menos de vida.
   - [x] **Versão 1.0.56:** (GDD 9.0.56) decoração em grade, no quarto e na ilha de casa: arrastar, girar e guardar; vários enfeites ao mesmo tempo.
   - [x] **Versão 1.0.57:** (GDD 9.0.57) chefes das ilhas com 3 fases, invencíveis e dourados enquanto atacam, e caretas quando apanham.
-  - [ ] **Versão 1.0.58:** Kraken com 5 fases do mesmo jeito.
+  - [x] **Versão 1.0.58:** (GDD 9.0.58) Kraken com 5 fases do mesmo jeito.
   - [ ] **Versão 1.0.59:** ilha do vendedor (Caranguejo-eremita), que às vezes é uma das duas opções e não conta na progressão; o Papagaio também só aparece nas ilhas.
 
 ## Arte e publicação

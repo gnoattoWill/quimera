@@ -743,8 +743,8 @@ function tocarChiado(frequencia, tipoDoFiltro, volume, duracao) {
   chiado.stop(agora + duracao + 0.05);
 }
 
-// Bateu no chefe que brilha (versão 1.0.57): um "tim" de metal, com o eco
-export function tocarQuiqueNoDourado() {
+// Bateu no chefe invencível (versão 1.0.57): um "tim" de metal, com o eco
+export function tocarQuiqueNoChefe() {
   if (!podeTocar()) return;
   const agora = contextoDeAudio.currentTime;
   for (const [frequencia, volume, duracao] of [[1320, 0.3, 0.35], [2110, 0.2, 0.25], [3350, 0.1, 0.16]]) {

@@ -58,6 +58,10 @@ export function criarChuva(cena, opcoes, config) {
       gota.peca.position.set(x, ALTURA_DA_QUEDA, z);
     },
     esconder: () => gotas.forEach(esconderGota),
+    // As que ainda não bateram (o Kraken acende uma luz em cada uma)
+    paraCadaCaindo(fazer) {
+      for (const gota of gotas) if (gota.ativa && !gota.bateu) fazer(gota.x, gota.z);
+    },
     atualizar(contexto, segundos) {
       const jogador = contexto.posicaoDoJogador;
       for (const gota of gotas) {

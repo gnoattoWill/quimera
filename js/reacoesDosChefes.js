@@ -2,7 +2,7 @@
 // exageradas quando são golpeados, virando a cara da esquerda pra direita com os golpes ficando com
 // os olhos esbugalhados"). Serve para todos: cada ficha só diz ONDE fica a cara (ficha.cara):
 //   { junta(partes): a junta que vira; olhos: 2 { lugar: [x, y, z], raio }, boca: [x, y, z],
-//     galo: { lugar, raio }, giro: quanto vira (radianos) }, com as medidas dentro da junta.
+//     galo: { lugar, raio }, giro: quanto vira (radianos), tamanhoDaBaba?: 1 }, com as medidas dentro da junta.
 // - cada golpe vira a cara para o lado contrário do anterior, amassa a bochecha e abre a boca;
 // - os olhos saltam: duas bolas brancas de pupila miudinha crescem por cima dos olhos do modelo;
 // - baba voa a cada golpe, e um dente no golpe que acaba uma fase;
@@ -15,6 +15,7 @@ import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 const DURACAO_DA_CARETA = 0.34; // segundos com a cara virada
 const RAPIDEZ_DO_GIRO = 26; // por segundo
 const RAPIDEZ_DOS_OLHOS = 20;
+const OLHO_SALTADO = 0.72; // quanto cresce (1,15 até a versão 1.0.57; pedido do dono: um pouco menos)
 const AMASSADO = 0.17; // a bochecha entra 17%
 const BABAS = 10;
 const BABAS_POR_GOLPE = 4;
@@ -76,6 +77,7 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   };
   const babas = Array.from({ length: BABAS }, (_, i) => criarVoador('careta-baba', criarBola, materialDaBaba, 0.055 + (i % 3) * 0.02));
   const dente = criarVoador('careta-dente', criarDente, branco, 1.5);
+  for (const voador of [...babas, dente]) voador.tamanho *= medidas.tamanhoDaBaba ?? 1;
   const cara = {
     medidas, junta, olhos, galo, olhoRoxo, babas, dente, proximaBaba: 0,
     // A pose da ficha nem sempre mexe em tudo: volta daqui antes de cada quadro
@@ -174,9 +176,9 @@ export function mostrarCareta(cara, segundos, tempoVivo) {
     olho.visible = cara.abertura > 0.04;
     if (!olho.visible) continue;
     const tremida = Math.sin(tempoVivo * 47 + z) * 0.05;
-    const tamanho = raio * (0.75 + cara.abertura * (1.15 + tremida));
+    const tamanho = raio * (0.7 + cara.abertura * (OLHO_SALTADO + tremida));
     olho.scale.set(tamanho, tamanho * (1 + cara.abertura * 0.12), tamanho);
-    olho.position.z = z + raio * cara.abertura * 0.9;
+    olho.position.z = z + raio * cara.abertura * 0.65;
   }
   for (const baba of cara.babas) moverVoador(baba, segundos);
   moverVoador(cara.dente, segundos);

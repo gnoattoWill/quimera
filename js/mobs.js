@@ -1567,7 +1567,7 @@ function estadoVoandoAteOAlvo(mob, contexto, segundos) {
   morrerNaHora(mob);
 }
 
-// Quicou no chefe que brilha: cai tonto no chão, pronto para ser pego de novo
+// Quicou no chefe invencível: cai tonto no chão, pronto para ser pego de novo
 const DISTANCIA_DO_QUIQUE_NO_CHEFE = 1.6; // metros além do corpo do chefe
 const DURACAO_DO_QUIQUE_NO_CHEFE = 0.5; // segundos
 const ALTURA_DO_QUIQUE_NO_CHEFE = 1.4;

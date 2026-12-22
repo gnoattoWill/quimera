@@ -10,6 +10,7 @@ import * as THREE from 'three';
 const MAXIMO_DE_LUZES = 16;
 const RAIO_DA_LUZ_DO_JOGADOR = 4.7; // metros
 const TOM_DO_ESCURO = [0.07, 0.1, 0.22]; // o que sobra das cores no escuro (azulado)
+const RITMO_DA_ESCURIDAO_DO_CHEFE = 2.2; // quanto o céu escurece ou clareia por segundo
 const RITMO_DO_APAGAO = 4; // quanto a luz do jogador encolhe ou cresce por segundo
 // ========================================
 
@@ -20,6 +21,8 @@ const uniformeDasLuzes = { value: Array.from({ length: MAXIMO_DE_LUZES }, () => 
 let quantidadePedida = 0;
 let apagaoPedido = 0;
 let apagao = 0;
+let escuridaoPedida = 0;
+let escuridaoDoChefe = 0;
 
 // Um círculo claro no chão, só neste quadro. forca: 0 a 1
 export function pedirLuz(x, z, raio, forca = 1) {
@@ -30,6 +33,17 @@ export function pedirLuz(x, z, raio, forca = 1) {
 // Encolhe a luz em volta do jogador, só neste quadro (o Apagão do Tamboril). quanto: 0 a 1
 export function pedirApagao(quanto) {
   apagaoPedido = Math.max(apagaoPedido, quanto);
+}
+// Escurece a ilha inteira, só neste quadro (a tinta do Kraken, versão 1.0.58). quanto: 0 a 1
+export function pedirEscuridao(quanto) {
+  escuridaoPedida = Math.max(escuridaoPedida, quanto);
+}
+// Quanto o chefe já escureceu (aos poucos). Uma vez por quadro
+export function atualizarEscuridaoDoChefe(segundos) {
+  escuridaoDoChefe += (escuridaoPedida - escuridaoDoChefe) * (1 - Math.exp(-RITMO_DA_ESCURIDAO_DO_CHEFE * segundos));
+  if (escuridaoPedida === 0 && escuridaoDoChefe < 0.01) escuridaoDoChefe = 0;
+  escuridaoPedida = 0;
+  return escuridaoDoChefe;
 }
 // quanto: 0 (claro, as outras ilhas) a 1 (o Abismo)
 export function atualizarEscuridao(quanto, posicaoDoJogador, segundos) {

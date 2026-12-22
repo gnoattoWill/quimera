@@ -10,10 +10,11 @@
 //
 // Como se escreve: cada compasso é um texto com um pedaço por passo. Nota ("E4", "Bb3"), "-" (a nota
 // anterior continua) e "." (silêncio). Bateria: "x" bate, "X" bate forte, "." não bate.
-// Uma camada com "desde" só entra dali em diante: 1 = sempre, 2 = fase 2, 3 = fúria do Kraken.
+// Uma camada com "desde" só entra dali em diante: 1 = sempre, 2 = fase 2, 3 = da fase 3 em diante.
 // Na fase 2 a música também acelera.
 
 // ===== Valores para ajustar testando =====
+const FASES_QUE_ACELERAM = 3; // o Kraken tem 5: na última a música só ficaria atropelada
 const ACELERACAO_POR_FASE = 0.07; // +7% de velocidade a cada fase
 // ========================================
 
@@ -299,7 +300,7 @@ export function obterMusicaDoChefe(chave) {
     preparadas.set(chave, {
       volume: musica.volume,
       ordem: musica.ordem.map((nome) => partes[nome]),
-      medirPasso: (fase) => 60 / (musica.passosPorMinuto * (1 + ACELERACAO_POR_FASE * (fase - 1))),
+      medirPasso: (fase) => 60 / (musica.passosPorMinuto * (1 + ACELERACAO_POR_FASE * Math.min(fase - 1, FASES_QUE_ACELERAM))),
     });
   }
   return preparadas.get(chave);

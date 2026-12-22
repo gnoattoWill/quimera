@@ -231,27 +231,58 @@ export function enquadrarApresentacao(camera, posicaoDoJogador, centroX, centroY
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
-// Chefe perto, ou o mob/item da mira automática (versão 0.20.54): enquadra o jogador e o
+// O chefe, ou o mob/item da mira automática (versão 0.20.54): enquadra o jogador e o
 // alvo juntos. A câmera olha para o meio dos dois e se afasta conforme a distância entre
 // eles, para os dois caberem na tela (em retrato a tela é estreita, então a distância para
 // os lados pesa mais). O tamanho do alvo (raio) entra na folga, para o chefe grande caber.
 // A pinça só vale enquanto os dois ainda cabem: nunca corta o alvo para fora da tela.
 const MEIA_LARGURA_VISIVEL = 2.3; // metros visíveis para cada lado, na distância normal
 const MEIA_PROFUNDIDADE_VISIVEL = 4.5; // metros visíveis para frente/trás, na distância normal
-const FOLGA_NAS_BORDAS = 1.8; // metros de folga em volta dos dois (chefe)
-const FOLGA_NAS_BORDAS_NA_MIRA = 0.9; // mob ou item da mira: perto, a câmera quase não recua
+const FOLGA_NAS_BORDAS_NA_MIRA = 0.9; // metros em volta dos dois: perto, a câmera quase não recua
 const AFASTAMENTO_MAXIMO_DA_MIRA = 2.2;
-export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, raioDoAlvo, ehChefe, segundosDesdeUltimoQuadro) {
+// Chefe tonto (versão 1.0.58, pedido do dono: "dê um zoom enquanto o personagem se aproxima do chefe
+// pra mostrar ele apanhando"): a câmera desce e chega perto conforme a distância entre os dois, e
+// gira um pouco para o macaquinho não tapar a cara do chefe.
+const ZOOM_COMECA = 5.5; // metros entre o jogador e o corpo do chefe
+const ZOOM_CHEIO = 1.4;
+const RAPIDEZ_DO_ZOOM_NO_CHEFE = 4; // por segundo
+const GIRO_NO_CHEFE = 0.55; // radianos: pouco, para o dedo continuar indo para o lado certo
+let zoomNoChefe = 0; // 0 = câmera normal, 1 = perto
+let ladoDoGiro = 1;
+function aproximarDoChefe(posicaoDoJogador, alvoX, alvoZ, raio) {
+  const deX = posicaoDoJogador.x - alvoX;
+  const deZ = posicaoDoJogador.z - alvoZ;
+  const separacao = Math.hypot(deX, deZ) || 0.001;
+  // Para o lado que separa os dois na tela; quase em linha, fica no lado em que já estava
+  if (Math.abs(deX) > separacao * 0.25) ladoDoGiro = -Math.sign(deX);
+  const giro = (GIRO_NO_CHEFE * ladoDoGiro * deZ) / separacao;
+  const distancia = 4.4 + raio * 1.6 + separacao * 0.8;
+  const meioX = alvoX + deX * 0.4;
+  const meioZ = alvoZ + deZ * 0.4;
+  posicaoPerto.set(meioX + Math.sin(giro) * distancia * 0.86, posicaoDoJogador.y + 0.9 + distancia * 0.5, meioZ + Math.cos(giro) * distancia * 0.86);
+  alvoPerto.set(meioX, posicaoDoJogador.y + 0.5 + raio * 0.35, meioZ);
+  posicaoDesejada.lerp(posicaoPerto, zoomNoChefe);
+  alvoDesejado.lerp(alvoPerto, zoomNoChefe);
+}
+const posicaoPerto = new THREE.Vector3();
+const alvoPerto = new THREE.Vector3();
+
+// estaApanhando: o alvo é o chefe, e está tonto
+export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, raioDoAlvo, estaApanhando, segundosDesdeUltimoQuadro) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
   const meioX = (posicaoDoJogador.x + alvoX) / 2;
   const meioZ = (posicaoDoJogador.z + alvoZ) / 2;
-  const folga = (ehChefe ? FOLGA_NAS_BORDAS : FOLGA_NAS_BORDAS_NA_MIRA) + raioDoAlvo;
+  const folga = FOLGA_NAS_BORDAS_NA_MIRA + raioDoAlvo;
   const afastamentoPelosLados = (Math.abs(alvoX - posicaoDoJogador.x) / 2 + folga) / MEIA_LARGURA_VISIVEL;
   const afastamentoPelaFrente = (Math.abs(alvoZ - posicaoDoJogador.z) / 2 + folga) / MEIA_PROFUNDIDADE_VISIVEL;
   const afastamentoParaCaber = Math.min(AFASTAMENTO_MAXIMO_DA_MIRA, Math.max(afastamentoPelosLados, afastamentoPelaFrente));
   const afastamento = Math.max(distancia, afastamentoParaCaber);
   posicaoDesejada.set(meioX, posicaoDoJogador.y + ALTURA_ACIMA * afastamento, meioZ + DISTANCIA_ATRAS * afastamento);
   alvoDesejado.set(meioX, posicaoDoJogador.y + ALTURA_DO_ALVO, meioZ);
+  const ateOCorpo = Math.hypot(alvoX - posicaoDoJogador.x, alvoZ - posicaoDoJogador.z) - raioDoAlvo;
+  const zoomPedido = estaApanhando ? THREE.MathUtils.smoothstep(ZOOM_COMECA - ateOCorpo, 0, ZOOM_COMECA - ZOOM_CHEIO) : 0;
+  zoomNoChefe += (zoomPedido - zoomNoChefe) * (1 - Math.exp(-RAPIDEZ_DO_ZOOM_NO_CHEFE * segundosDesdeUltimoQuadro));
+  if (zoomNoChefe > 0.001) aproximarDoChefe(posicaoDoJogador, alvoX, alvoZ, raioDoAlvo);
   centroDaCurvaturaDesejado.set(meioX, meioZ);
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
