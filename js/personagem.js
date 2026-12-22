@@ -4,7 +4,7 @@
 //   a cabeça, com as expressões, fica em rostoDoMacaco.js;
 // - CONTORNO preto com "casco invertido" em volta das peças (menos as do rosto);
 // - sombra TOON de 2 tons e cores chapadas: pelo MARROM; cara, barriga, mãos e pés cor de
-//   PÊSSEGO; sem roupa (decisão do dono);
+//   PÊSSEGO; as roupinhas são de enfeite (versão 1.0.54, modelosDasRoupas.js);
 // - esqueleto de juntas, animado girando as peças (os nomes das juntas são os do personagem
 //   antigo, então todas as animações continuam valendo); rabo comprido enrolado na ponta, que
 //   balança (animacaoDoPersonagem.js).
@@ -16,6 +16,7 @@ import { juntarPecasParadas } from './juntarPecas.js';
 import { anelRedondo, criarPecaPorAneis, criarFolha, montarSemMaisLados, criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha } from './geometriaFacetada.js';
 import { achatarLugares, criarMontador } from './montadorFofo.js';
 import { montarCabeca } from './rostoDoMacaco.js';
+import { porRoupas, roupaCobreOTopete } from './modelosDasRoupas.js';
 
 export { definirExpressao, EXPRESSOES } from './rostoDoMacaco.js';
 
@@ -176,7 +177,7 @@ const criarPedacoDoRabo = (indice) => criarPecaPorAneis([1, 0].map((fim) => {
 
 // Apaga o que houver no grupo e monta o macaquinho nele, com os pés em y = 0.
 // opcoes: { usarCurvatura, materialUnico (silhueta), expressao }; para a macaquinha (versão
-// 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios).
+// 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios). roupas: ids do roupas.js (versão 1.0.54).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto (rostoDoMacaco.js).
 export function montarPersonagem(grupo, opcoes = {}) {
   return montarSemMaisLados(() => montarPersonagemNoGrupo(grupo, opcoes));
@@ -184,6 +185,7 @@ export function montarPersonagem(grupo, opcoes = {}) {
 
 function montarPersonagemNoGrupo(grupo, opcoes) {
   while (grupo.children.length > 0) grupo.remove(grupo.children[0]); // geometrias e materiais ficam guardados
+  const roupas = opcoes.roupas ?? [];
   const pelo = opcoes.corDoPelo ?? COR_DO_PELO;
   const cara = opcoes.corDaCara ?? COR_DA_CARA;
   const juntas = []; // todas, para achatar as peças de cada uma no fim
@@ -241,7 +243,7 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
   const peito = montar('peito').ovo(tronco, pelo, [0, 0.085, 0], [0.225, 0.25, 0.195], { fino: 0.42, lados: 12 }).children[0];
   montar('barriga').ovo(tronco, cara, [0, 0.05, 0.05], [0.16, 0.175, 0.162], { fino: 0.25, contorno: 0 });
   const cabeca = criarJuntaEm(tronco, 0, ALTURA_DA_CABECA_NO_TRONCO, 0);
-  const gruposDoRosto = montarCabeca(cabeca, { pelo, cara, ehFemea: Boolean(opcoes.comLaco) }, opcoes);
+  const gruposDoRosto = montarCabeca(cabeca, { pelo, cara, ehFemea: Boolean(opcoes.comLaco), semTopete: roupaCobreOTopete(roupas) }, opcoes);
 
   // ----- Braço → antebraço → mão (as juntas se chamam "ombro" e "cotovelo") -----
   const ombros = [];
@@ -262,6 +264,7 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
     cotovelos.push(cotovelo);
     encaixesDasMaos.push(encaixeDaMao);
   }
+  porRoupas(roupas, { cabeca, tronco, ombros }, opcoes);
   const manter = [...juntas, ...gruposDoRosto];
   for (const junta of manter) achatarLugares(junta, manter);
 

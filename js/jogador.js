@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { montarPersonagem } from './personagem.js';
 import { criarContornoDoJogadorEscondido } from './contornoEscondido.js';
+import { lerRoupasVestidas } from './decoracao.js';
 import { equiparArmasNoModelo } from './armas.js';
 import { seguirOChao } from './terreno.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
@@ -41,10 +42,11 @@ export function criarJogador() {
   };
 }
 
-// Monta o corpo do jogador: o macaquinho (desde a versão 1.0.2 não há personalização)
+// Monta o corpo do jogador: o macaquinho com as roupinhas dele (versão 1.0.54, roupas.js)
 // armasEquipadas (opcional): a arma escolhida no save (fica escondida, ver mobPego.js)
-export function vestirJogador(jogador, armasEquipadas = null) {
-  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true });
+// roupas: o que está no save, ou o que ele está provando no baú
+export function vestirJogador(jogador, armasEquipadas = null, roupas = lerRoupasVestidas()) {
+  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true, roupas });
   equiparArmasNoModelo(jogador.juntas, armasEquipadas, { usarCurvatura: true });
   // Na missão: contorno preto quando algo esconde o jogador (contornoEscondido.js)
   if (jogador.mostraContornoEscondido) criarContornoDoJogadorEscondido(jogador.partesDoCorpo);

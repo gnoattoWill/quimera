@@ -542,6 +542,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.54 Roupinhas (versão 1.0.54, pedido do dono)
+- **Baú de roupas** no quarto: tocar nele (ou em "Roupas") abre a loja. O macaquinho fica de frente para a tela, e cada peça nova aparece nele na hora, com uma voltinha para mostrar.
+- **3 lugares, uma peça em cada um** (preços em pérolas; comprado é para sempre, trocar e tirar é de graça, só visual):
+  - Cabeça: Palha 2, Flores 2, Boné 3, Pirata 4, Coroa 8. Rosto: Tapa-olho 2, Óculos 3, Mergulho 4.
+  - Corpo: Colar 2, Camisa 3, Capa 5, Patinho 5.
+- Aparecem em casa, nas lutas e nas cenas. Fechou sem comprar, a peça some.
+- Código: `js/roupas.js` (peças e preços), `js/modelosDasRoupas.js` (modelos, montados junto com o corpo em `js/personagem.js`); o que é dele fica no save com a decoração (`js/decoracao.js`).
+
 ### 9.0.53 Casa de deslizar e a casa por dentro (versão 1.0.53, pedido do dono: "parecida com o hub do Greedy Cave")
 - **A ilha de casa é comprida, com 4 partes:** Casa · Praça (moradores) · Ostra (melhorias e o livro do catálogo) · Praia (começar a partida; o eremita e a garrafa). A partida abre na Praia.
 - **Controles em casa:** deslizar para os lados (ou tocar no nome embaixo) troca de parte e o macaquinho corre até lá. Tocar numa coisa ou na etiqueta dela faz ele ir até ela e usar. **Sem joystick em casa**; ele volta na ilha 1.

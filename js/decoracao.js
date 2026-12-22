@@ -3,6 +3,7 @@
 // Os modelos são modelosDaDecoracao.js; a tela, telaDeDecoracao.js; as pérolas, perolas.js.
 // No save: personagem.decoracao = { comprados: [ids], montados: { lugar: id } }
 import { obterSaveAtual, salvarAgora } from './save.js';
+import { LUGARES_DAS_ROUPAS } from './roupas.js';
 import { contarPerolasLivres, registrarGasto } from './perolas.js';
 
 // semNada: o nome da opção de graça. enquadre: para onde a câmera olha (x, altura, z em volta do meio
@@ -59,7 +60,7 @@ export const LUGARES_DO_QUARTO = [
     opcoes: [{ id: 'bola', nome: 'Bola', preco: 1 }, { id: 'barquinhoDeBrinquedo', nome: 'Barquinho', preco: 2 }, { id: 'polvoDePelucia', nome: 'Pelúcia', preco: 4 }],
   },
 ];
-const TODOS_OS_LUGARES = [...LUGARES_DA_DECORACAO, ...LUGARES_DO_QUARTO];
+const TODOS_OS_LUGARES = [...LUGARES_DA_DECORACAO, ...LUGARES_DO_QUARTO, ...LUGARES_DAS_ROUPAS];
 
 function lerDecoracao() {
   const save = obterSaveAtual();
@@ -69,6 +70,7 @@ function lerDecoracao() {
 }
 export const foiComprado = (id) => id === null || Boolean(lerDecoracao()?.comprados.includes(id));
 export const lerMontado = (idDoLugar) => lerDecoracao()?.montados[idDoLugar] ?? null; // null: sem nada
+export const lerRoupasVestidas = () => LUGARES_DAS_ROUPAS.map(({ id }) => lerMontado(id)).filter(Boolean);
 function somarPrecos() {
   let gastos = 0;
   for (const { opcoes } of TODOS_OS_LUGARES) for (const { id, preco } of opcoes) if (foiComprado(id)) gastos += preco;
