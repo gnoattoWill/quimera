@@ -68,6 +68,13 @@ const AVISO_DE_CADA_BOTE_DA_CACADA = 0.45;
 const TEMPO_ESTICADA_NA_CACADA = 0.3;
 const TEMPO_ATINGIDA = 0.8; // levou um bicho: sobe se contorcendo e foge
 const INTERVALO_DA_FUMACA = 0.28;
+// Brasas (versão 1.0.36, pedido do dono: tiros em roda e em espiral, projeteis.js)
+const BRASAS_AO_SAIR = 8; // em roda, quando ela rompe o buraco do bote
+const BRASAS_AO_SAIR_NA_FASE_2 = 11;
+const BRASAS_NA_CACADA = 5;
+const VELOCIDADE_DAS_BRASAS = 3.1; // m/s
+const TEMPO_ENTRE_BRASAS_DA_RABADA = 0.26; // fase 2: a cabeça cospe um caracol enquanto o rabo varre
+const VELOCIDADE_DAS_BRASAS_DA_RABADA = 2.7;
 // ========================================
 
 // Cores (escuras e sujas; forte só nos olhos e na boca)
@@ -585,7 +592,13 @@ function sairDoBuraco(chefe) {
 // Bote: sai, recua a cabeça de boca aberta e treme...
 const ESTADO_AVISO_DO_BOTE = {
   nome: 'avisoDoBote',
-  entrar: sairDoBuraco,
+  entrar(chefe) {
+    sairDoBuraco(chefe);
+    const quantidade = chefe.estaNaCacada ? BRASAS_NA_CACADA : chefe.fase >= 2 ? BRASAS_AO_SAIR_NA_FASE_2 : BRASAS_AO_SAIR;
+    // Um vão fica bem na direção do jogador: quem não anda de lado passa entre duas brasas
+    chefe.contexto.projeteis.soltarRoda('brasa', chefe.x, chefe.z, quantidade, VELOCIDADE_DAS_BRASAS, chefe.angulo + Math.PI / quantidade, 0.6);
+    chefe.contexto.efeitos.projeteis();
+  },
   atualizar(chefe, segundos) {
     const duracao = chefe.botesDaCacada.length > 0 || chefe.estaNaCacada ? AVISO_DE_CADA_BOTE_DA_CACADA : AVISO_DO_BOTE;
     chefe.poseAlvo.subida = 1;
@@ -672,6 +685,13 @@ const ESTADO_RABADA = {
     chefe.poseAlvo.riso = Math.sin(chefe.tempoNoEstado * 4) > 0 ? 1 : 0;
     virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR, segundos);
     if (chefe.extras.golpeDoRabo.varrendo) pararAviso(chefe);
+    if (chefe.fase >= 2) {
+      chefe.dados.brasas = chefe.dados.brasas || 0;
+      if (chefe.tempoNoEstado >= 0.4 + chefe.dados.brasas * TEMPO_ENTRE_BRASAS_DA_RABADA) {
+        chefe.contexto.projeteis.soltarRoda('brasa', chefe.x, chefe.z, 2, VELOCIDADE_DAS_BRASAS_DA_RABADA, chefe.dados.brasas * 0.42, 0.6);
+        chefe.dados.brasas += 1;
+      }
+    }
     if (chefe.tempoNoEstado >= AVISO_DO_RABO + TEMPO_DA_VARRIDA + DESCANSO_DEPOIS_DA_RABADA) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
   },
 };

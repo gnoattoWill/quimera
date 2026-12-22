@@ -542,6 +542,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.34 Recife de coral, Peixe-leão e chuva de tiros (versão 1.0.36, etapa R4 e pedido do dono)
+- **Chuva de tiros** (pedido do dono: "introduza elementos de bullet hell no jogo que combinem com a temática"): regras no ROGUELITE.md 4.0. Código em `js/projeteis.js`: 5 tipos (espinho, concha, brasa, tinta, faísca), até 72 de cada, desenhados de uma vez só pela placa de vídeo; `soltar`, `soltarLeque`, `soltarRoda` e `limpar`.
+- **Quem atira:** os 3 chefes e, **da ilha 2 em diante**, o **polvo** (6 gotas de tinta no fim do giro) e a **água-viva** (6 faíscas no choque). Na ilha 1, nenhum bicho atira.
+- **Dano:** cada tiro, mancha de veneno ou espinho da chuva tira 1, com o mesmo 1 s de proteção de sempre, e o bicho fica na mão. Com os pés acima de 0,75 m, o tiro passa embaixo.
+- **Acertar um bicho jogado no chefe limpa os tiros da tela**; a fase 2 e a derrota dele também.
+- **Recife** (ilha 2; `BIOMA_RECIFE` em `js/biomas.js`, `js/corais.js`, `DISPOSICOES_DO_RECIFE` em `js/ilhas.js`): 9 corais de 4 formas; o mar clareia no caminho até lá. Também aparece na abertura.
+- **Peixe-leão** (`js/peixeLeao.js`): ataques no ROGUELITE.md 4.5. Traz a 7ª pérola.
+
 ### 9.0.33 Pérolas e melhorias no lugar dos pontos (versão 1.0.35, pedido do dono)
 - **Saíram** a pontuação, o multiplicador do combo e o recorde (8.4 é histórico). O tempo de cada trecho continua.
 - **Ostra:** na **primeira vez** que o jogador vence cada ilha e cada chefe, uma ostra sobe na ilha, abre e solta **1 pérola por conquista** (ilha 1 com a Tamarutaca: 2), que voam até o macaquinho. A banana e a ilha seguinte esperam a ostra. A pérola é salva quando o chefe cai no mar: não se perde.

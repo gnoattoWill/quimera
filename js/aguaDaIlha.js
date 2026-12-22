@@ -19,6 +19,7 @@ const COR_DO_RASO = new THREE.Color(0x8ff0e4);
 const COR_DO_MEIO = new THREE.Color(0x2fc8ea);
 const COR_DO_FUNDO = new THREE.Color(0x1f93e3);
 const COR_DA_LUZ = new THREE.Color(0xd8fbff); // linhas de luz e brilhinhos
+export const MAR_TROPICAL = { espuma: COR_DA_ESPUMA, raso: COR_DO_RASO, meio: COR_DO_MEIO, fundo: COR_DO_FUNDO, luz: COR_DA_LUZ };
 // ========================================
 
 const TAMANHO_DE_UMA_DIVISAO = TAMANHO_DO_PLANO / DIVISOES_DO_PLANO;
@@ -174,12 +175,13 @@ export function criarAguaDaIlha() {
     },
     // Versão 1.0.21: mistura o mar tropical com outro ({ espuma, raso, meio, fundo, luz }, em
     // THREE.Color); fracao 0 = tropical, 1 = o outro
-    misturarCores(outroMar, fracao) {
-      uniformes.corDaEspuma.value.copy(COR_DA_ESPUMA).lerp(outroMar.espuma, fracao);
-      uniformes.corDoRaso.value.copy(COR_DO_RASO).lerp(outroMar.raso, fracao);
-      uniformes.corDoMeio.value.copy(COR_DO_MEIO).lerp(outroMar.meio, fracao);
-      uniformes.corDoFundo.value.copy(COR_DO_FUNDO).lerp(outroMar.fundo, fracao);
-      uniformes.corDaLuz.value.copy(COR_DA_LUZ).lerp(outroMar.luz, fracao);
+    // Versão 1.0.36: base é outro mar para começar no lugar do tropical ({ espuma, raso, ... })
+    misturarCores(outroMar, fracao, base = MAR_TROPICAL) {
+      uniformes.corDaEspuma.value.copy(base.espuma).lerp(outroMar.espuma, fracao);
+      uniformes.corDoRaso.value.copy(base.raso).lerp(outroMar.raso, fracao);
+      uniformes.corDoMeio.value.copy(base.meio).lerp(outroMar.meio, fracao);
+      uniformes.corDoFundo.value.copy(base.fundo).lerp(outroMar.fundo, fracao);
+      uniformes.corDaLuz.value.copy(base.luz).lerp(outroMar.luz, fracao);
     },
   };
 }

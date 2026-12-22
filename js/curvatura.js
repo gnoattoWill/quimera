@@ -77,3 +77,10 @@ export function curvarShader(shader) {
 export function criarMaterialCurvado(opcoes) {
   return aplicarCurvaturaDoMundo(new THREE.MeshLambertMaterial({ flatShading: true, ...opcoes }));
 }
+
+// Mancha lisa no chão (sombra dos projéteis, veneno, avisos): sem luz, meio transparente e curvada
+export function criarMaterialDeMancha(cor, opacidade = 0.45) {
+  return aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({
+    color: cor, transparent: true, opacity: opacidade, depthWrite: false, side: THREE.DoubleSide,
+  }));
+}

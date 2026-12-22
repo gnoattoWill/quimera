@@ -28,6 +28,28 @@ export const BIOMA_TROPICAL = {
   },
 };
 
+// Recife de coral (versão 1.0.36, etapa R4; ROGUELITE.md 4.2): a ilha 2. Areia branca com manchas
+// rosadas, corais (as cores deles ficam em corais.js) e o mar mais claro e verde. O céu quase não
+// muda: só fica mais limpo. coresDoMar e ceuAlto como nos outros.
+export const BIOMA_RECIFE = {
+  id: 'recife',
+  nome: 'Recife de coral',
+  ceuAlto: 0x5fd0f4,
+  corDaNeblina: 0xd2f8fa,
+  corDaLuzAmbiente: 0xfffaf2,
+  corDoSol: 0xfff6e2,
+  coresDoMar: { espuma: 0xffffff, raso: 0xc4fff0, meio: 0x6cecdc, fundo: 0x38c4e2, luz: 0xf2ffff },
+  paleta: {
+    areia: 0xfff0d2,
+    grama: 0xffe6c6, // o chão do meio: areia, em manchas
+    gramaClara: 0xffd2c4, // pó de coral
+    rocha: 0xe6d6c4,
+    troncoDoCoqueiro: 0xc69a62,
+    folhaDoCoqueiro: 0x5fd456,
+    coco: 0x8a5a30,
+  },
+};
+
 // Ilhas vulcânicas (versão 1.0.21, pedido do dono: "depois da terceira ilha faça uma ilha
 // vulcânica, mude gradualmente a skybox também"). Da ilha 3 em diante (4 até a 1.0.32). O céu muda aos
 // poucos na passagem para a primeira delas (mapaDaArena.js) e fica assim:

@@ -1192,6 +1192,8 @@ function estadoChicoteando(mob, contexto, segundos) {
   mob.aviso = Math.max(0, mob.aviso - segundos * 6);
   mob.chicote = Math.min(1, mob.chicote + segundos * 10);
   mob.giroDosTentaculos += segundos * (regras.voltasDoChicote * Math.PI * 2) / regras.tempoDoChicote;
+  // O giro espirra tinta para todos os lados (versão 1.0.36; a tela diz em que ilhas, projeteis.js)
+  if (proporcao >= 1) contexto.soltarProjeteisDoMob?.('tinta', mob);
   if (!mob.jaBicou && proporcao > 0.1 && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDoChicote + DISTANCIA_MINIMA_DO_JOGADOR) {
     mob.jaBicou = true;
     contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
@@ -1206,7 +1208,10 @@ function estadoChicoteando(mob, contexto, segundos) {
 // Água-viva: choque em volta dela; acerta uma vez quem estiver no alcance
 function estadoDandoChoque(mob, contexto, segundos) {
   const regras = mob.regras;
-  if (mob.tempoNoEstado <= segundos) tocarChoque();
+  if (mob.tempoNoEstado <= segundos) {
+    tocarChoque();
+    contexto.soltarProjeteisDoMob?.('faisca', mob); // versão 1.0.36
+  }
   mob.aviso = Math.max(0, mob.aviso - segundos * 6);
   mob.choque = 1;
   if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDoChoque + DISTANCIA_MINIMA_DO_JOGADOR) {
