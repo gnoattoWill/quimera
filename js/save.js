@@ -39,8 +39,6 @@ function criarPersonagemNovo(nome) {
     missoesCompletas: [], // ids das missões já completadas (GDD 8, ver missoes.js)
     perolas: criarPerolasIniciais(),
     ...criarArmasIniciais(),
-    // Tutoriais (GDD 5.4): ids dos já vistos e se o jogador pediu para pular os próximos
-    tutoriais: { vistos: [], pular: false },
     // Mobs já apresentados (versão 1.0.29): a cena de cada um passa uma vez só
     apresentacoesVistas: [],
     // Catálogo (versão 1.0.40, catalogo.js); saves antigos ganham o deles na primeira leitura
@@ -168,14 +166,8 @@ function migrarSaveDosTanques(dados) {
   if (dados.versao < 11) dados.versao = 11;
   // Versão 11 -> 12: trocava pelos do Capelobo por garras no inventário (saiu na versão 19)
   if (dados.versao < 12) dados.versao = 12;
-  // Versão 12 -> 13: tutoriais (versão 0.20.6). Só os saves novos têm (decisão do dono): os
-  // antigos já começam pulando (dá para ver todos no menu principal)
-  if (dados.versao < 13) {
-    for (const personagem of dados.tanques) {
-      if (personagem) personagem.tutoriais = { vistos: [], pular: true };
-    }
-    dados.versao = 13;
-  }
+  // Versão 12 -> 13: guardava os tutoriais (saíram na versão 1.0.61; nada a fazer)
+  if (dados.versao < 13) dados.versao = 13;
   // Versão 13 -> 14: a durabilidade das armas saiu do jogo (versão 0.20.13, decisão do dono)
   if (dados.versao < 14) {
     for (const personagem of dados.tanques) {

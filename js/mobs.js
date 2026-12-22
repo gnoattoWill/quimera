@@ -1,5 +1,5 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). Mobs: peixe-espada (no lugar da seriema desde a versão 1.0.16), sapo
+// (um estado por função). Mobs: peixe (no lugar do peixe-espada desde a versão 1.0.61), sapo
 // saltador e os da praia e do mar (o tatu e o baiacu saíram na 1.0.16, pedido do dono), com a
 // mesma IA e números próprios (TIPOS_DE_MOB).
 //
@@ -17,7 +17,7 @@
 // com uns 5 ou 6 golpes do Espadão (o mergulho não tira vida: só atordoa e faz quicar).
 //
 // Ataques:
-// - peixe-espada (era a seriema): a espada do focinho VARRE a frente em pêndulo (o chute da
+// - peixe (era o peixe-espada): se dobra e se DEBATE, varrendo a frente em pêndulo (o chute da
 //   seriema ficou no código, sem ninguém usando);
 // - sapo saltador (0.20.65): agacha e SALTA em cima do jogador (avisandoOSalto ▶ saltando); o
 //   pouso fere em volta;
@@ -27,7 +27,7 @@
 // desistem antes e demoram mais entre um ataque e outro.
 import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import * as THREE from 'three';
-import { criarModeloDoPeixeEspada, posarPeixeEspada } from './peixeEspada.js';
+import { criarModeloDoPeixe, posarPeixe } from './peixe.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
@@ -87,11 +87,11 @@ const REGRAS_DA_SERIEMA = {
   alcanceDoChute: 1.4,
   avancoDoChute: 0.5,
 };
-// Peixe-espada (versão 1.0.16): as regras da seriema, sem o chute; a espada alcança um pouco mais
-const REGRAS_DO_PEIXE_ESPADA = {
+// Peixe (versão 1.0.61): as regras que eram do peixe-espada
+const REGRAS_DO_PEIXE = {
   ...REGRAS_DA_SERIEMA,
-  alturaDoNumero: 0.75,
-  alcanceDaBicada: 1.7,
+  alturaDoNumero: 0.6,
+  alcanceDaBicada: 1.6,
   ataqueExtra: null,
   // Em sequência (versão 1.0.17, pedido do dono: "como o sapo"): 2 varridas seguidas, a 2ª com
   // um aviso curto (mira de novo)
@@ -291,9 +291,8 @@ const TREMOR_DO_QUIQUE_NO_CHAO = 0.15;
 
 // Cada tipo de mob: os números, o modelo e a pose (a IA é a mesma para todos)
 export const TIPOS_DE_MOB = {
-  // Peixe-espada (versão 1.0.16, pedido do dono): no lugar da seriema, com a mesma varrida em
-  // pêndulo (a espada do focinho varre a frente); sem o chute (não tem pernas)
-  peixeEspada: { regras: aumentarRegras(REGRAS_DO_PEIXE_ESPADA), criarModelo: criarModeloDoPeixeEspada, posar: posarPeixeEspada },
+  // Peixe (versão 1.0.61, pedido do dono): no lugar do peixe-espada; vive se debatendo
+  peixe: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixe, posar: posarPeixe },
   sapoSaltador: { regras: aumentarRegras(REGRAS_DO_SAPO_SALTADOR), criarModelo: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo },
   // Mobs da praia (versão 1.0.8)
   caranguejo: { regras: aumentarRegras(REGRAS_DO_CARANGUEJO), criarModelo: criarModeloDoCaranguejo, posar: posarCaranguejo },
@@ -358,13 +357,13 @@ const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um 
 // posicoes: onde cada mob mora (y: altura do chão; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
 // grupos: [{ tipoDoMob, posicoes: [[x, z, y], ...] }], um por tipo de mob do mapa (versão 0.20.65).
 // quantidadeGuardada: mobs extras escondidos (do tipoDosGuardados) que um chefe pode invocar.
-export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, tipoDosGuardados = 'peixeEspada') {
+export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, tipoDosGuardados = 'peixe') {
   const mobs = [];
   for (const grupo of grupos) {
     if (!TIPOS_DE_MOB[grupo.tipoDoMob]) continue;
     for (const [x, z, y] of grupo.posicoes) mobs.push(criarMob(grupo.tipoDoMob, x, z, y, opcoes));
   }
-  const idDoTipo = TIPOS_DE_MOB[tipoDosGuardados] ? tipoDosGuardados : 'peixeEspada';
+  const idDoTipo = TIPOS_DE_MOB[tipoDosGuardados] ? tipoDosGuardados : 'peixe';
   for (let i = 0; i < quantidadeGuardada; i++) {
     const mob = criarMob(idDoTipo, 0, 0, undefined, opcoes);
     mob.reaparece = false;
@@ -530,7 +529,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   modelo.scale.setScalar(regras.escala);
   const mob = {
-    idDoTipo, // 'peixeEspada', 'sapoSaltador', 'caranguejo'... (a caçada conta só os do tipo pedido)
+    idDoTipo, // 'peixe', 'sapoSaltador', 'caranguejo'... (a caçada conta só os do tipo pedido)
     modelo,
     escala: regras.escala,
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
@@ -555,7 +554,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     aviso: 0,
     bicada: 0,
     jaBicou: false,
-    pendulo: 0, // peixe-espada: -1 a 1, a espada balançando no ataque em pêndulo
+    pendulo: 0, // peixe: -1 a 1, o corpo varrendo a frente no ataque em pêndulo
     ladoDoPendulo: 1, // 1 ou -1: o lado de onde a cabeça começa
     passadasQueAcertaram: 0,
     empurraoX: 0,
@@ -568,7 +567,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // Mobs novos (versão 0.20.65)
     pernasEsticadas: 0, // sapo: pernas de trás esticadas no salto (0 a 1)
     saltosFeitos: 0, // sapo: saltos já dados na sequência de 3
-    ataquesFeitos: 0, // versão 1.0.17: ataques já dados na sequência (peixe-espada, estrela, água-viva, arraia)
+    ataquesFeitos: 0, // versão 1.0.17: ataques já dados na sequência (peixe, estrela, água-viva, arraia)
     saltoDeX: 0, saltoDeZ: 0, saltoParaX: 0, saltoParaZ: 0, // salto do sapo: de onde e para onde
     tempoSemMirar: 0, // tatu jogado: segundos seguindo o quique da parede sem mirar
     enrolado: 0, // tatu: 0 aberto, 1 bola

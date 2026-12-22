@@ -5,6 +5,7 @@ import {
   BICHOS_DO_CATALOGO, CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, bichoFoiVisto, bichoEstaAberto, chefeEstaAberto,
   contarCapturas, contarDescobertos, lerFeitosContraOChefe,
 } from './catalogo.js';
+import { ORDEM_DOS_TIPOS_NAS_ONDAS } from './arcade.js';
 import { contarGolpesQueAguenta } from './mobPego.js';
 import { criarRetratos } from './retratosDoCatalogo.js';
 import { escreverTempoCurto } from './tempoDaPartida.js';
@@ -67,7 +68,7 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
       const visto = aberto || (aba === 0 && bichoFoiVisto(item.id));
       cartao.classList.toggle('fechado', !aberto);
       nome.textContent = visto ? item.nome : '???';
-      situacao.textContent = aberto ? 'Toque para ver' : aba === 1 ? 'Vença para abrir' : visto ? 'Capture para abrir' : 'Ainda não encontrado';
+      situacao.textContent = aberto ? 'Toque para ver' : aba === 1 ? 'Vença para abrir' : !ORDEM_DOS_TIPOS_NAS_ONDAS.includes(item.id) ? 'Fora das ilhas por enquanto' : visto ? 'Capture para abrir' : 'Ainda não encontrado';
       const retratoCerto = visto ? 'colorido' : 'silhueta';
       if (dados.retratoFeito !== retratoCerto) retratosPorFazer.push([dados, retratoCerto]);
     }

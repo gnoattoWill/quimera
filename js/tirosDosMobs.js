@@ -4,7 +4,7 @@
 // mobs.js diz a hora (contexto.soltarProjeteisDoMob); aqui se decide quantos e para onde.
 //
 // Bicho          | Quando                  | Desenho
-// peixe-espada   | cada passada da espada  | leque de cortes na frente
+// peixe          | cada vez que se debate  | leque de escamas na frente
 // sapo           | o último pouso          | roda grande
 // caranguejo     | cada beliscão           | par de conchas que abre de um beliscão para o outro
 // polvo          | enquanto gira           | espiral de tinta de 2 braços
@@ -15,7 +15,7 @@
 //
 // Da ilha 3 em diante (versão 1.0.50, pedido do dono: mais bullet hell), um ataque usa o desenho de
 // cima e o seguinte usa o segundo:
-// peixe-espada   | corredor: duas filas de cortes, uma de cada lado
+// peixe          | corredor: duas filas de escamas, uma de cada lado
 // sapo           | flor: metade da roda curva para um lado e metade para o outro
 // caranguejo     | pinça: as conchas saem abertas e se fecham na frente
 // polvo          | duas espirais que se cruzam
@@ -37,9 +37,9 @@ const UMA_VOLTA = Math.PI * 2;
 
 // quantos(base, porIlha): a conta da ilha; vez: qual golpe da sequência (0, 1, 2...)
 const DESENHOS = {
-  peixeEspada({ projeteis, x, z, frente, quantos }) {
+  peixe({ projeteis, x, z, frente, quantos }) {
     const quantidade = quantos(3, 0.7);
-    projeteis.soltarLeque('corte', x, z, frente, quantidade, (quantidade - 1) * 0.42, VELOCIDADE);
+    projeteis.soltarLeque('escama', x, z, frente, quantidade, (quantidade - 1) * 0.42, VELOCIDADE);
   },
   sapoSaltador({ projeteis, mob, quantos }) {
     projeteis.soltarRoda('lodo', mob.x, mob.z, quantos(7, 1), VELOCIDADE * 0.9, mob.angulo, 0.6);
@@ -75,9 +75,9 @@ const DESENHOS = {
 };
 
 const SEGUNDOS_DESENHOS = {
-  peixeEspada({ projeteis, x, z, frente }) {
+  peixe({ projeteis, x, z, frente }) {
     for (const lado of [-1, 1]) {
-      for (const parte of [1, 0.7]) projeteis.soltar('corte', x + Math.cos(frente) * lado * 0.95, z - Math.sin(frente) * lado * 0.95, frente, VELOCIDADE * parte);
+      for (const parte of [1, 0.7]) projeteis.soltar('escama', x + Math.cos(frente) * lado * 0.95, z - Math.sin(frente) * lado * 0.95, frente, VELOCIDADE * parte);
     }
   },
   sapoSaltador({ projeteis, mob, quantos }) {

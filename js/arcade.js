@@ -58,14 +58,18 @@ const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
 // Tipos novos aos poucos (versão 1.0.18, pedido do dono: "vá introduzindo os inimigos por onda").
 // Desde a versão 1.0.28 (1 onda por ilha) entram TIPOS_NOVOS_POR_ILHA tipos novos a cada ilha, na
-// ordem desta lista, para os 8 aparecerem nas 4 ilhas (ilha 1: peixe-espada e sapo; ilha 2:
+// ordem desta lista, para os 8 aparecerem nas 4 ilhas (ilha 1: peixe e sapo; ilha 2:
 // caranguejo e polvo; ilha 3: estrela-do-mar e água-viva; ilha 4: arraia e cavalo-marinho).
 // Cada tipo novo é apresentado (apresentacaoDoMob.js).
 export const TIPOS_NOVOS_POR_ILHA = 2;
-export const ORDEM_DOS_TIPOS_NAS_ONDAS = ['peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho'];
+const TODOS_OS_TIPOS = ['peixe', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho'];
+// Versão 1.0.61 (pedido do dono: "faça apenas o peixe entrar no mapa por enquanto"): só estes aparecem,
+// nas ondas e nas lutas dos chefes. Para um bicho voltar, é só pôr o nome dele aqui.
+const TIPOS_NO_MAPA = ['peixe'];
+export const ORDEM_DOS_TIPOS_NAS_ONDAS = TODOS_OS_TIPOS.filter((tipo) => TIPOS_NO_MAPA.includes(tipo));
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
 export const NOMES_DOS_MOBS = {
-  peixeEspada: 'PEIXE-ESPADA', sapoSaltador: 'SAPO SALTADOR', caranguejo: 'CARANGUEJO', polvo: 'POLVO',
+  peixe: 'PEIXE', sapoSaltador: 'SAPO SALTADOR', caranguejo: 'CARANGUEJO', polvo: 'POLVO',
   estrelaDoMar: 'ESTRELA-DO-MAR', aguaViva: 'ÁGUA-VIVA', arraia: 'ARRAIA', cavaloMarinho: 'CAVALO-MARINHO',
 };
 // Os tipos que podem vir na ilha (os novos dela e os das ilhas anteriores)

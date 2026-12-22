@@ -44,6 +44,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes, arpões e redes velhas presas; tons escuros e sujos, com cor forte só nos olhos e na boca. Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
+- **Bichos no mapa (versão 1.0.61, pedido do dono):** por enquanto, só o **peixe** entra (GDD 9.0.61).
 - **Ciclo (versão 1.0.57, pedido do dono):** atacando, ele é **invencível** (barra de vida cinza; o brilho dourado saiu na 1.0.58); depois de 2 ou 3 golpes, o último sempre **físico** (com o corpo; versão 1.0.60, GDD 9.0.60), fica **tonto 4 s**, e só aí perde vida. Os tiros que já soltou continuam voando. O Kraken também, desde a 1.0.58.
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
