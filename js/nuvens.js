@@ -6,7 +6,8 @@
 //   partir da câmera (para a frente dela, para o lado e para cima), então elas vêm sempre na
 //   direção da tela, para onde quer que a câmera esteja virada.
 // - Sem neblina e sem gravar profundidade: morros e árvores na frente tapam a nuvem; a nuvem não
-//   tapa nada.
+//   tapa nada (desde a versão 1.0.40 ela é desenhada na profundidade máxima: as de perto passavam na
+//   frente da cabeça do Kraken).
 // - Nas ilhas tropicais (versão 1.0.7) são brancas; sempre de dia (o ciclo do dia saiu).
 // Uso: criarNuvens(nomeDoCeu) → { malhas, reiniciar(), atualizar(segundos) }.
 import * as THREE from 'three';
@@ -83,6 +84,9 @@ export function criarNuvens(nomeDoCeu) {
       map: texturasDasNuvens[i % VARIACOES_DO_DESENHO], color: corDeDia, transparent: true, opacity: 0,
       fog: false, depthWrite: false,
     });
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z = gl_Position.w * 0.99999;');
+    };
     const malha = new THREE.Mesh(GEOMETRIA_DA_NUVEM, material);
     malha.frustumCulled = false; // a posição só é calculada na hora de desenhar
     malha.renderOrder = -5;

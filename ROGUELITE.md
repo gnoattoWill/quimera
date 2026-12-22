@@ -87,11 +87,21 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 - **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 8 brasas (11 na fase 2; 5 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
-### 4.3 Kraken (Cemitério de navios)
-Luta no convés de um navio quebrado, em 3 partes:
-1. **Tentáculos:** batem no convés e ficam presos. Nocauteado, o tentáculo é arrancado com um yoink.
-2. **Cabeça:** sobe e cospe **polvinhos**, que o jogador captura e arremessa no olho dele.
-3. **Fúria:** quebra partes do navio e o espaço diminui. Arremessar um bicho na boca aberta dá o golpe final.
+### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
+Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **90** numa barra só (40 + 36 + 14), em 3 partes. Entre elas ele fica invencível, com a bolha dourada.
+1. **Tentáculos** (4, com 10 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca** com um yoink.
+2. **Cabeça:** sobe do mar ao norte do navio. Cospe **polvinhos**, que o jogador captura e joga nela. Um bicho jogado cancela o ataque.
+3. **Fúria:** quebra o convés em 3 pedaços, um por vez (os lados e depois o fundo). Depois ataca e **abre a boca por 5 s**: um bicho jogado lá dentro é o golpe final. De boca fechada nada o machuca, e o bicho continua na mão.
+
+| Ataque | Aviso | Efeito |
+|---|---|---|
+| **Espiral** | incha e joga a cabeça para trás | 2 braços de nanquim que vão e vêm por 2,8 s |
+| **Leques** | o mesmo | 3 leques de 7, 6 e 7 tiros; o do meio sai pelos vãos |
+| **Chuva de nanquim** | o mesmo | 8 gotas caem onde há sombra; metade mira o jogador |
+| **Polvinhos** (parte 2) | o mesmo | cospe 2, só com poucos bichos no convés |
+| **Quebra do convés** (parte 3) | o pedaço pisca em vermelho por 2,1 s | o pedaço cai; quem estiver nele leva o golpe e volta para o meio |
+
+- Prêmio: 1 pérola na primeira vitória.
 
 ### 4.4 Demais chefes [A DEFINIR em detalhe]
 - **Tamboril:** no escuro, a luz dele é isca.
@@ -183,7 +193,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - [x] R3. Vulcânica com a Moreia.
 - [x] R4. Recife de coral com o Peixe-leão. (versão 1.0.36; junto entraram os tiros dos chefes, 4.0)
 - [x] R5. Gelo com a Foca-leopardo, e sorteio das ilhas. (versão 1.0.37)
-- [ ] R6. Cemitério de navios com o Kraken.
+- [x] R6. Cemitério de navios com o Kraken. (versão 1.0.40)
 - [x] R7. Pérolas e melhorias permanentes. (versão 1.0.35, adiantada a pedido do dono; GDD 9.0.33)
 - [ ] R8. Prisioneiros e moradores do hub.
 - [ ] R9. Bilhetes, cenas de chegada e final verdadeiro.

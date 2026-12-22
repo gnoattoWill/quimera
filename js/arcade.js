@@ -31,6 +31,7 @@ const ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA = 0.04;
 const RITMO_NA_ILHA_1 = 1.12; // andar, avisar e atacar: 1 = a velocidade das regras de cada mob (mobs.js)
 const RITMO_A_MAIS_POR_ILHA = 0.08;
 const DANO_DOS_MOBS = 2; // da barra de 10 do jogador (3 nas ilhas 3 e 4 até a versão 1.0.36)
+const ULTIMA_ILHA_MAIS_DIFICIL = 4; // versão 1.0.40: na luta com o Kraken (ilha 5) os bichos são como os da 4
 const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 4.5, 3];
 
 // Quantos mobs vêm na onda da ilha número "ilha" (1, 2, 3...)
@@ -39,15 +40,15 @@ export function medirTamanhoDaOnda(ilha) {
 }
 // Segundos que os mobs da ilha ficam parados ao aparecer
 export function medirTempoParadoDaIlha(ilha) {
-  return Math.max(TEMPO_PARADO_MINIMO, TEMPO_PARADO_AO_APARECER - TEMPO_PARADO_A_MENOS_POR_ILHA * (ilha - 1));
+  return Math.max(TEMPO_PARADO_MINIMO, TEMPO_PARADO_AO_APARECER - TEMPO_PARADO_A_MENOS_POR_ILHA * (Math.min(ULTIMA_ILHA_MAIS_DIFICIL, ilha) - 1));
 }
 // Segundos de espera antes de cada ataque, na ilha
 export function medirAtrasoDoAtaqueDaIlha(ilha) {
-  return Math.max(ATRASO_DO_ATAQUE_MINIMO, ATRASO_DO_ATAQUE_NO_ARCADE - ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA * (ilha - 1));
+  return Math.max(ATRASO_DO_ATAQUE_MINIMO, ATRASO_DO_ATAQUE_NO_ARCADE - ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA * (Math.min(ULTIMA_ILHA_MAIS_DIFICIL, ilha) - 1));
 }
 // Quantas vezes mais rápidos os mobs da ilha fazem tudo
 export function medirRitmoDaIlha(ilha) {
-  return RITMO_NA_ILHA_1 + RITMO_A_MAIS_POR_ILHA * (ilha - 1);
+  return RITMO_NA_ILHA_1 + RITMO_A_MAIS_POR_ILHA * (Math.min(ULTIMA_ILHA_MAIS_DIFICIL, ilha) - 1);
 }
 // Quanto cada acerto de mob tira da barra do jogador
 export function medirDanoDosMobs() {

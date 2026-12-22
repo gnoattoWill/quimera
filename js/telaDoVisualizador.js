@@ -16,6 +16,7 @@ import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { criarModeloDaMoreia, posarMoreiaNoVisualizador, POSES_DA_MOREIA_NO_VISUALIZADOR } from './moreia.js';
 import { criarModeloDaFocaLeopardo, posarFocaNoVisualizador, POSES_DA_FOCA_NO_VISUALIZADOR } from './focaLeopardo.js';
+import { criarModeloDoKraken, posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kraken.js';
 import { criarModeloDoPeixeLeao, posarPeixeLeaoNoVisualizador, POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR } from './peixeLeao.js';
 import { criarModeloDaTamarutaca, posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
@@ -30,7 +31,7 @@ const ANGULOS_DAS_VISTAS = { frente: 0, lado: Math.PI / 2, costas: Math.PI };
 
 // Monstros (mobs e chefes): como criar, como posar, e as poses que o botão de expressão mostra.
 // Cada pose é { nome, valores } com os valores passados para a função de posar.
-const MONSTROS = {
+export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   // Peixe-espada (versão 1.0.16, no lugar da seriema)
   peixeEspada: {
     nome: 'Peixe-espada', criar: criarModeloDoPeixeEspada, posar: posarPeixeEspada, velocidadeDoPasso: 12, distancia: 1.1,
@@ -76,6 +77,10 @@ const MONSTROS = {
     poses: POSES_DA_MOREIA_NO_VISUALIZADOR,
   },
   // Chefe do gelo (versão 1.0.37, etapa R5)
+  kraken: {
+    nome: 'Kraken', criar: criarModeloDoKraken, posar: posarKrakenNoVisualizador, velocidadeDoPasso: 8, distancia: 5.2,
+    poses: POSES_DO_KRAKEN_NO_VISUALIZADOR,
+  },
   focaLeopardo: {
     nome: 'Foca-leopardo', criar: criarModeloDaFocaLeopardo, posar: posarFocaNoVisualizador, velocidadeDoPasso: 8, distancia: 2.4,
     poses: POSES_DA_FOCA_NO_VISUALIZADOR,

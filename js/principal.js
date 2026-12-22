@@ -14,7 +14,7 @@ import { iniciarTutoriais, haTutorialAberto } from './tutoriais.js';
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 1.0.N: soma 1 a cada pull request juntado à main (ver CLAUDE.md, "Versão do jogo").
-const VERSAO_DO_JOGO = 'versão 1.0.39';
+const VERSAO_DO_JOGO = 'versão 1.0.40';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -38,6 +38,7 @@ comecarPartida(); // um save só desde a versão 1.0.3 (sem tanques): cria na pr
 
 // Fim da fase (vitória, desmaio ou desistência): a mesma tela entra de novo, na tela de início
 const telaDeMissao = criarTelaDeMissao({
+  renderizador,
   aoRecomecar: (parametros) => trocarDeTela(telaDeMissao, parametros),
 });
 let telaAtual = null;
@@ -141,7 +142,7 @@ const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
 if (modeloParaVisualizar === 'combos') {
   trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
-} else if (['personagem', 'peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo'].includes(modeloParaVisualizar)) {
+} else if (['personagem', 'peixeEspada', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo', 'kraken'].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDeMissao);

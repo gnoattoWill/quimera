@@ -106,6 +106,9 @@ const giroDaArma = new THREE.Quaternion();
 const posicaoDaCabeca = new THREE.Vector3();
 const direcaoDoUso = { x: 0, z: 1, distancia: 0 };
 
+// Quantos golpes o bicho aguenta na mão, com a melhoria Pegada firme (o catálogo mostra também)
+export const contarGolpesQueAguenta = (idDoTipo) => (JEITOS_DE_USAR[idDoTipo].golpesDeDurabilidade || GOLPES_DE_DURABILIDADE) + medirDurabilidadeAMais();
+
 // O mob pode ser pego por um tapa? (tapa.js mede a distância e a frente)
 export function podeSerCapturadoPeloTapa(mob) {
   return Boolean(mob.podeSerPego?.() && JEITOS_DE_USAR[mob.idDoTipo]);
@@ -409,7 +412,7 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   // Durabilidade (versão 1.0.14): vermelho e tremendo perto do fim; gasto, explode assim que o
   // ataque terminar (e o bicho estiver na mão: a estrela jogada volta antes)
   pego.tempoDoDesgaste += segundos;
-  const golpesQueAguenta = (pego.jeito.golpesDeDurabilidade || GOLPES_DE_DURABILIDADE) + medirDurabilidadeAMais(); // melhoria Pegada firme
+  const golpesQueAguenta = contarGolpesQueAguenta(pego.mob.idDoTipo);
   mostrarDesgaste(mob, pego.golpesUsados / golpesQueAguenta, pego.tempoDoDesgaste);
   if (pego.golpesUsados >= golpesQueAguenta && !pego.acao && !combate.golpe) {
     explodirMobPego(combate, jogador);

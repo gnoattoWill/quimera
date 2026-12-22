@@ -3,7 +3,7 @@
 // As pérolas ficam no save para sempre e são distribuídas na ostra de casa, entre as MELHORIAS;
 // dá para tirar e pôr de novo quando quiser. Aqui só as contas; a ostra é de ostra.js e a tela,
 // de telaDeMelhorias.js.
-// No save (save.js): personagem.perolas = { conquistas: ['ilha-1', 'chefe-MOREIA', ...] (8 no jogo), niveis: { id: nível } }
+// No save (save.js): personagem.perolas = { conquistas: ['ilha-1', 'chefe-MOREIA', ...] (9 no jogo), niveis: { id: nível } }
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
@@ -41,11 +41,11 @@ export function contarPerolasLivres() {
   return contarPerolasGanhas() - usadas;
 }
 
-// Ilha e chefe vencidos: guarda (e salva) os que são novos. Devolve quantas pérolas saem da ostra
+// Ilha (null: não conta, a do Kraken só tem a do chefe) e chefe vencidos: guarda (e salva) os que são novos. Devolve quantas pérolas saem da ostra
 export function registrarVitoria(numeroDaIlha, nomeDoChefe) {
   const perolas = lerPerolas();
   if (!perolas) return 0;
-  const novas = ['ilha-' + numeroDaIlha, 'chefe-' + nomeDoChefe].filter((id) => !perolas.conquistas.includes(id));
+  const novas = [...(numeroDaIlha === null ? [] : ['ilha-' + numeroDaIlha]), 'chefe-' + nomeDoChefe].filter((id) => !perolas.conquistas.includes(id));
   if (novas.length === 0) return 0;
   perolas.conquistas.push(...novas);
   salvarAgora();

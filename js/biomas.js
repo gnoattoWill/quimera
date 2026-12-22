@@ -103,6 +103,20 @@ export const BIOMA_VULCANICO = {
   },
 };
 
+// Cemitério de navios (versão 1.0.40, etapa R6; ROGUELITE.md 4.3): neblina esverdeada, mar escuro e
+// madeira velha (navio.js).
+export const BIOMA_DO_CEMITERIO = {
+  id: 'navio',
+  nome: 'Cemitério de navios',
+  ceuAlto: 0x2f4a5c,
+  corDaNeblina: 0x9db8b0,
+  corDaLuzAmbiente: 0xdcebe6,
+  corDoSol: 0xe4f0dc,
+  corDasNuvens: 0x7d929a,
+  coresDoMar: { espuma: 0xe2f0ea, raso: 0x5f9a94, meio: 0x2f6672, fundo: 0x1c4252, luz: 0xc8f0e0 },
+  paleta: { madeira: 0xb08654, madeiraMolhada: 0x7d7a5a, madeiraEscura: 0x6b4a34, ferro: 0x59606a, vela: 0xc9c4ae },
+};
+
 // Pôr do sol cor-de-rosa (versão 1.0.34, pedido do dono): o céu vulcânico clareia nele assim que a
 // ilha final começa a subir, e fica assim até voltar para casa (mapaDaArena.js e porDoSol.js).
 export const CEU_DO_POR_DO_SOL = {
