@@ -30,22 +30,22 @@ const COR_DA_SETA = 0xfff4d6;
 
 // Parede: um tambor de 8 lados, mais estreito em cima
 const criarParedeDaCabana = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(8, RAIO_DA_CABANA, RAIO_DA_CABANA, true, false) },
-  { y: ALTURA_DA_PAREDE, pontos: anelRedondo(8, RAIO_DA_CABANA * 0.94, RAIO_DA_CABANA * 0.94, true, false) },
+  { y: 0, pontos: anelRedondo(8, RAIO_DA_CABANA, RAIO_DA_CABANA) },
+  { y: ALTURA_DA_PAREDE, pontos: anelRedondo(8, RAIO_DA_CABANA * 0.94, RAIO_DA_CABANA * 0.94) },
 ], { fecharEmbaixo: false });
 
 // Telhado de palha: cone de 8 lados que sai para fora da parede, com a ponta um pouco torta
 const criarTelhadoDaCabana = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(8, RAIO_DA_CABANA * 1.45, RAIO_DA_CABANA * 1.45, true, false).map(([x, z], i) => [x, z * (i % 2 ? 1 : 1.04)]) },
-  { y: 0.12, pontos: anelRedondo(8, RAIO_DA_CABANA * 1.38, RAIO_DA_CABANA * 1.38, true, false) },
-  { y: ALTURA_DO_TELHADO * 0.6, pontos: anelRedondo(8, RAIO_DA_CABANA * 0.6, RAIO_DA_CABANA * 0.6, true, false).map(([x, z]) => [x + 0.04, z]) },
+  { y: 0, pontos: anelRedondo(8, RAIO_DA_CABANA * 1.45, RAIO_DA_CABANA * 1.45).map(([x, z], i) => [x, z * (i % 2 ? 1 : 1.04)]) },
+  { y: 0.12, pontos: anelRedondo(8, RAIO_DA_CABANA * 1.38, RAIO_DA_CABANA * 1.38) },
+  { y: ALTURA_DO_TELHADO * 0.6, pontos: anelRedondo(8, RAIO_DA_CABANA * 0.6, RAIO_DA_CABANA * 0.6).map(([x, z]) => [x + 0.04, z]) },
   { y: ALTURA_DO_TELHADO, pontos: [[0.1, 0]] },
 ]);
 
 // Poste e tábua da placa
 const criarPosteDaPlaca = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(6, 0.08, 0.08, true, false) },
-  { y: 1.5, pontos: anelRedondo(6, 0.07, 0.07, true, false) },
+  { y: 0, pontos: anelRedondo(6, 0.08, 0.08) },
+  { y: 1.5, pontos: anelRedondo(6, 0.07, 0.07) },
 ]);
 const criarTabuaDaPlaca = () => criarPecaPorAneis([
   { y: -0.25, pontos: [[-0.55, -0.05], [0.55, -0.05], [0.55, 0.05], [-0.55, 0.05]] },

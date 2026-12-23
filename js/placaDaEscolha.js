@@ -20,8 +20,8 @@ const LARGURA_DA_TEXTURA = 256; // pixels
 const ALTURA_DA_TEXTURA = 68;
 
 const criarPoste = () => criarPecaPorAneis([
-  { y: -0.1, pontos: anelRedondo(6, 0.15, 0.15, true, false) },
-  { y: ALTURAS[0] + MEIA_ALTURA + 0.25, pontos: anelRedondo(6, 0.11, 0.11, true, false) },
+  { y: -0.1, pontos: anelRedondo(6, 0.15, 0.15) },
+  { y: ALTURAS[0] + MEIA_ALTURA + 0.25, pontos: anelRedondo(6, 0.11, 0.11) },
 ]);
 // Seta para o lado (-1 esquerda, 1 direita): a tábua deitada, em pé no eixo z
 const criarSeta = (lado) => () => {

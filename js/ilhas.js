@@ -243,9 +243,9 @@ const criarPedraDaIlha = () => criarPecaPorAneis([
 
 // Bloco de gelo (versão 1.0.37): mais reto e quebrado que a pedra, com neve por cima
 const criarBlocoDeGelo = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(6, 1, 0.96, true, false).map(([x, z], i) => [x * (i % 2 ? 1.04 : 0.95), z]), luz: 0.85 },
-  { y: 0.62, pontos: anelRedondo(6, 0.98, 0.9, true, false).map(([x, z], i) => [x * (i % 3 ? 1 : 0.92), z * (i % 2 ? 1.05 : 0.94)]), luz: 1 },
-  { y: 0.93, pontos: anelRedondo(6, 0.82, 0.76, true, false), luz: 1.15 },
+  { y: 0, pontos: anelRedondo(6, 1, 0.96).map(([x, z], i) => [x * (i % 2 ? 1.04 : 0.95), z]), luz: 0.85 },
+  { y: 0.62, pontos: anelRedondo(6, 0.98, 0.9).map(([x, z], i) => [x * (i % 3 ? 1 : 0.92), z * (i % 2 ? 1.05 : 0.94)]), luz: 1 },
+  { y: 0.93, pontos: anelRedondo(6, 0.82, 0.76), luz: 1.15 },
 ], { fecharEmbaixo: false });
 const criarNeveDoBloco = () => criarPecaPorAneis([
   { y: 0.86, pontos: anelRedondo(7, 0.9, 0.84).map(([x, z], i) => [x * (i % 2 ? 1.05 : 0.92), z * (i % 3 ? 1 : 0.9)]) },
@@ -354,8 +354,8 @@ export function adicionarFitaNoChao(vertices, pontos, larguraDoComeco, altura) {
 
 // Coluna de basalto: prisma de 6 lados com o topo cortado meio torto
 const criarColunaDeBasalto = (altura) => () => criarPecaPorAneis3D([
-  { pontos: anelRedondo(6, RAIO_DA_COLUNA, RAIO_DA_COLUNA, false, false).map(([x, z]) => [x, 0, z]) },
-  { pontos: anelRedondo(6, RAIO_DA_COLUNA * 0.96, RAIO_DA_COLUNA * 0.96, false, false).map(([x, z]) => [x, altura - 0.12 + x * 0.25, z]) },
+  { pontos: anelRedondo(6, RAIO_DA_COLUNA, RAIO_DA_COLUNA, false).map(([x, z]) => [x, 0, z]) },
+  { pontos: anelRedondo(6, RAIO_DA_COLUNA * 0.96, RAIO_DA_COLUNA * 0.96, false).map(([x, z]) => [x, altura - 0.12 + x * 0.25, z]) },
 ]);
 
 // Buraco na rocha: uma borda baixa de pedra em volta (dá para andar por cima) e o fundo preto

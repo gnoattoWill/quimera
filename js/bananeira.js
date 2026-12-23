@@ -30,7 +30,7 @@ const criarTroncoDaBananeira = () => {
   for (let i = 0; i < 6; i++) {
     const subida = i / 5;
     const raio = 0.24 - 0.09 * subida;
-    aneis.push({ pontos: anelRedondo(7, raio, raio, true, false).map(([x, z]) => [x + 0.08 * subida * subida, subida * ALTURA_DA_BANANEIRA, z]) });
+    aneis.push({ pontos: anelRedondo(7, raio, raio).map(([x, z]) => [x + 0.08 * subida * subida, subida * ALTURA_DA_BANANEIRA, z]) });
   }
   return criarPecaPorAneis3D(aneis);
 };
@@ -46,8 +46,8 @@ const CAMINHO_DO_CABO = [[0.1, ALTURA_DA_BANANEIRA - 0.05, 0, 0.05], [0.35, ALTU
 const criarCaboDoCacho = () => criarTuboPorCaminho(CAMINHO_DO_CABO, { lados: 5 });
 const criarCoracao = () => criarPecaPorAneis([
   { y: 0, pontos: [[0, 0]] },
-  { y: 0.1, pontos: anelRedondo(6, 0.08, 0.08, true, false) },
-  { y: 0.22, pontos: anelRedondo(6, 0.06, 0.06, true, false) },
+  { y: 0.1, pontos: anelRedondo(6, 0.08, 0.08) },
+  { y: 0.22, pontos: anelRedondo(6, 0.06, 0.06) },
   { y: 0.26, pontos: [[0, 0]] },
 ]);
 // Banana: tubo curvo que sobe e entorta, com as pontas redondas (feita deitada em +y)

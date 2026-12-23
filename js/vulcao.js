@@ -36,16 +36,16 @@ const tangenteDaBase = Math.tan(THREE.MathUtils.degToRad(ANGULO_DA_BASE));
 
 // Cone de 9 lados com a boca larga e um pouco torta; a cratera é afundada
 const criarConeDoVulcao = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(9, 1, 0.92, true, false).map(([x, z], i) => [x * (i % 2 ? 1.05 : 0.95), z]) },
-  { y: 0.3, pontos: anelRedondo(9, 0.66, 0.6, true, false).map(([x, z], i) => [x + 0.03, z * (i % 3 ? 1 : 1.08)]) },
-  { y: 0.62, pontos: anelRedondo(9, 0.36, 0.33, true, false).map(([x, z]) => [x + 0.05, z]) },
-  { y: ALTURA_DO_MODELO, pontos: anelRedondo(9, 0.24, 0.22, true, false).map(([x, z], i) => [x + 0.06, z * (i % 2 ? 1 : 1.06)]) },
-  { y: ALTURA_DO_MODELO - 0.06, pontos: anelRedondo(9, 0.17, 0.15, true, false).map(([x, z]) => [x + 0.06, z]) },
+  { y: 0, pontos: anelRedondo(9, 1, 0.92).map(([x, z], i) => [x * (i % 2 ? 1.05 : 0.95), z]) },
+  { y: 0.3, pontos: anelRedondo(9, 0.66, 0.6).map(([x, z], i) => [x + 0.03, z * (i % 3 ? 1 : 1.08)]) },
+  { y: 0.62, pontos: anelRedondo(9, 0.36, 0.33).map(([x, z]) => [x + 0.05, z]) },
+  { y: ALTURA_DO_MODELO, pontos: anelRedondo(9, 0.24, 0.22).map(([x, z], i) => [x + 0.06, z * (i % 2 ? 1 : 1.06)]) },
+  { y: ALTURA_DO_MODELO - 0.06, pontos: anelRedondo(9, 0.17, 0.15).map(([x, z]) => [x + 0.06, z]) },
 ], { fecharEmbaixo: false });
 
 // Lava: a boca da cratera (um disco facetado) e dois filetes descendo pela encosta da frente
 const criarLavaDaCratera = () => criarPecaPorAneis([
-  { y: ALTURA_DO_MODELO - 0.07, pontos: anelRedondo(9, 0.17, 0.15, true, false).map(([x, z]) => [x + 0.06, z]) },
+  { y: ALTURA_DO_MODELO - 0.07, pontos: anelRedondo(9, 0.17, 0.15).map(([x, z]) => [x + 0.06, z]) },
   { y: ALTURA_DO_MODELO - 0.05, pontos: [[0.06, 0]] },
 ]);
 const criarFileteDeLava = (lado) => () => criarPecaPorAneis([
