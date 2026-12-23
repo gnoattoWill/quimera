@@ -110,6 +110,23 @@ const TEMPO_QUE_O_CONTORNO_FICA = 0.3; // segundos depois de deixar de estar esc
 const ALTURAS_DOS_PONTOS_DO_CORPO = [0.3, 1.0, 1.65];
 const FOLGA_ANTES_DO_JOGADOR = 0.4; // metros: o que bate colado nele (o chão onde pisa) não conta
 
+// Um corpo (cilindro em pé: x, z, base y, raio e altura) fica na frente do jogador? Conta barata, no lugar
+// dos raios: chefes e bichos se mexem e têm muitos triângulos (versão 1.0.72)
+const ALTURA_DO_MEIO_DO_CORPO = 0.8; // metros
+const MEIA_LARGURA_DO_CORPO = 0.35;
+const MEIA_ALTURA_DO_CORPO = 0.75;
+export function corpoTapaOJogador(camera, posicaoDoJogador, x, z, y, raio, altura) {
+  const { x: cameraX, y: cameraY, z: cameraZ } = camera.position;
+  const direcaoX = posicaoDoJogador.x - cameraX;
+  const direcaoZ = posicaoDoJogador.z - cameraZ;
+  const tamanho = direcaoX * direcaoX + direcaoZ * direcaoZ || 1;
+  const fracao = ((x - cameraX) * direcaoX + (z - cameraZ) * direcaoZ) / tamanho; // 0 = câmera, 1 = jogador
+  if (fracao <= 0.05 || fracao >= 1) return false;
+  if (Math.hypot(cameraX + direcaoX * fracao - x, cameraZ + direcaoZ * fracao - z) > raio + MEIA_LARGURA_DO_CORPO * fracao) return false;
+  const alturaDaLinha = cameraY + (posicaoDoJogador.y + ALTURA_DO_MEIO_DO_CORPO - cameraY) * fracao;
+  return alturaDaLinha - MEIA_ALTURA_DO_CORPO * fracao < y + altura && alturaDaLinha + MEIA_ALTURA_DO_CORPO * fracao > y;
+}
+
 export function criarDetectorDeJogadorEscondido() {
   const raio = new THREE.Raycaster();
   const pontoDoCorpo = new THREE.Vector3();
@@ -136,12 +153,13 @@ export function criarDetectorDeJogadorEscondido() {
   }
 
   // Devolve se o contorno deve aparecer
-  return function atualizarDetector(segundos, camera, posicaoDoJogador, malhasQueEscondem) {
+  // temCorpoNaFrente (versão 1.0.72): um chefe, bicho ou tentáculo entre a câmera e ele (a conta é da tela)
+  return function atualizarDetector(segundos, camera, posicaoDoJogador, malhasQueEscondem, temCorpoNaFrente = null) {
     tempoDesdeEscondido += segundos;
     tempoAteChecar -= segundos;
     if (tempoAteChecar <= 0) {
       tempoAteChecar = INTERVALO_DO_DETECTOR;
-      if (malhasQueEscondem && estaEscondido(camera, posicaoDoJogador, malhasQueEscondem)) tempoDesdeEscondido = 0;
+      if (temCorpoNaFrente?.() || (malhasQueEscondem && estaEscondido(camera, posicaoDoJogador, malhasQueEscondem))) tempoDesdeEscondido = 0;
     }
     return tempoDesdeEscondido <= TEMPO_QUE_O_CONTORNO_FICA;
   };

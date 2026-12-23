@@ -136,7 +136,7 @@
   - [x] **Versão 1.0.32:** abertura mais rápida, chefe sem tontura, tapa 3, banana no lugar das frutas, sem ilhota, hub sem HUD, em cima do coqueiro e pulo da parede ao soltar o dedo (pedido do dono; GDD 9.0.30).
 - [ ] R2. Habilidades da partida, com os bichos capturados (ROGUELITE 5; as frutas saíram).
   - [x] **Versão 1.0.71:** (GDD 9.0.71) chefes com 50% a mais de vida; o bicho arremessado sempre machuca e estoura todos os tiros, com um anel.
-  - [ ] Bicho na mão e bicho de roupa.
+  - [x] **Versão 1.0.72:** (GDD 9.0.72) bicho na mão e bicho de roupa: 5 roupas com poder, 5 arremessos diferentes, 2 tipos sorteados por ilha; peixe inimigo 30% menor; contorno do macaquinho também atrás de chefe e bicho.
   - [ ] Duplas e raros.
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.

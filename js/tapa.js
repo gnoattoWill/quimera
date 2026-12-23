@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { capturarMob, podeSerCapturadoPeloTapa, medirDesvioDaFrente } from './mobPego.js';
 import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { tocarTapa, tocarTamborDoPeito } from './sons.js';
+import { medirAlcanceDoPoder, medirRitmoDoAtaque } from './poderesDasRoupas.js';
 
 // ===== Valores para ajustar testando =====
 const DURACAO_DO_TAPA = 0.45; // segundos do começo ao braço de volta
@@ -31,7 +32,7 @@ const PERTO_PARA_O_TAPA = 4.5; // metros (mais o raio): com alguém até aqui, d
 const ANGULO_DO_GOLPE = 0.87; // radianos (~50°) para cada lado da frente
 const ANGULO_COLADO_NO_CORPO = Math.PI / 2; // encostado nele vale até de lado, nunca nas costas
 const ESTICADA_SEM_ALVO = 1.6; // sem bicho na frente: o braço estica 2,6 vezes
-const ESTICADA_MAXIMA = 7;
+const ESTICADA_MAXIMA = 11; // 7 até a versão 1.0.71 (o polvo vestido alcança mais longe)
 const TAMANHO_MAXIMO_DA_MAO = 1.9; // vezes o tamanho normal no golpe
 const TREMOR_DO_TAPA = 0.12;
 // Peito de gorila (versão 1.0.31)
@@ -50,7 +51,7 @@ export function definirMaoLigeira(estaLigeira) {
   maoLigeira = estaLigeira;
 }
 export const temMaoLigeira = () => maoLigeira;
-const medirAlcanceAMais = () => (maoLigeira ? METROS_A_MAIS_DA_MAO_LIGEIRA : 0);
+const medirAlcanceAMais = (combate) => (maoLigeira ? METROS_A_MAIS_DA_MAO_LIGEIRA : 0) + medirAlcanceDoPoder(combate);
 
 // Pimenta (guardada, frutas.js): o tapa valia mais. Sem efeito desde a versão 1.0.34 (tapa sem dano).
 let forcaDoTapa = 1;
@@ -78,9 +79,9 @@ export function comecarTapa(combate, jogador, mobs) {
     terminarTapa(combate, jogador.juntas);
   }
   const posicao = jogador.modelo.position;
-  const temAlguemPerto = acharAlvoDoTapa(mobs, posicao, PERTO_PARA_O_TAPA + medirAlcanceAMais(), null);
+  const temAlguemPerto = acharAlvoDoTapa(mobs, posicao, PERTO_PARA_O_TAPA + medirAlcanceAMais(combate), null);
   const alvoDaMira = acharAlvoDoTapa(mobs, posicao, ALCANCE_DA_MIRA, null);
-  const alvo = alvoDaMira || acharAlvoDoTapa(mobs, posicao, ALCANCE_DO_TAPA + medirAlcanceAMais(), jogador.anguloDoCorpo); // quem está na frente
+  const alvo = alvoDaMira || acharAlvoDoTapa(mobs, posicao, ALCANCE_DO_TAPA + medirAlcanceAMais(combate), jogador.anguloDoCorpo); // quem está na frente
   // Ninguém por perto (nem pedra ou coqueiro na frente): bate uma vez no peito, com a
   // outra mão da batida anterior
   const temObjetoNaFrente = acharBichoMaisPerto(combate.objetosDestrutiveis || [], posicao, ALCANCE_DO_TAPA, jogador.anguloDoCorpo);
@@ -114,7 +115,7 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
     terminarTapa(combate, partes);
     return;
   }
-  tapa.tempo += segundos * (maoLigeira && !tapa.ehPeito ? RITMO_DA_MAO_LIGEIRA : 1);
+  tapa.tempo += segundos * (tapa.ehPeito ? 1 : (maoLigeira ? RITMO_DA_MAO_LIGEIRA : 1) * medirRitmoDoAtaque(combate));
   if (tapa.ehPeito) {
     atualizarPeito(combate, partes, tapa);
     return;
@@ -135,7 +136,7 @@ function golpearComTapa(combate, jogador, mobs, tapa) {
   const partes = jogador.juntas;
   tapa.jaGolpeou = true;
   // Sem bicho na frente, bate na pedra ou no coqueiro da frente (versão 1.0.18: eles quebram)
-  const alvo = acharAlvoDoTapa(mobs, jogador.modelo.position, ALCANCE_DO_TAPA + medirAlcanceAMais(), tapa.angulo)
+  const alvo = acharAlvoDoTapa(mobs, jogador.modelo.position, ALCANCE_DO_TAPA + medirAlcanceAMais(combate), tapa.angulo)
     || acharBichoMaisPerto(combate.objetosDestrutiveis || [], jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
   combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
   if (alvo && !alvo.ehObjeto && podeSerCapturadoPeloTapa(alvo)) {

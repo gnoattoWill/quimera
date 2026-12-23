@@ -33,6 +33,7 @@ import { tocarChoque } from './sons.js';
 import { mostrarDesgaste, limparDesgaste } from './desgasteDoBicho.js';
 import { medirDurabilidadeAMais } from './melhorias.js';
 import { GIRO_COMO_ARMA } from './peixe.js';
+import { medirRitmoDoAtaque, contarGolpeParaORaio } from './poderesDasRoupas.js';
 import {
   estaNoAr, lancarNoAr, obterAlturaDoChao, GRAVIDADE, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
 } from './terreno.js';
@@ -119,15 +120,20 @@ export function podeSerCapturadoPeloTapa(mob) {
 // O personagem pega o mob (acertado pelo tapa, ou derrotado pelo bicho que ele já tinha)
 export function capturarMob(combate, jogador, mob) {
   if (combate.mobPego) return;
-  const jeito = JEITOS_DE_USAR[mob.idDoTipo];
-  if (!jeito) return;
+  if (!JEITOS_DE_USAR[mob.idDoTipo]) return;
   mob.serPego();
+  porNaMao(combate, jogador, mob);
+}
+
+// mob: já capturado. golpesUsados: o que ele já gastou (a roupa que volta para a mão, versão 1.0.72)
+export function porNaMao(combate, jogador, mob, golpesUsados = 0) {
+  const jeito = JEITOS_DE_USAR[mob.idDoTipo];
   if (mob.idDoTipo === 'estrelaDoMar') mob.enrolado = 1; // vira disco na mão
   combate.mobPego = {
     mob,
     jeito,
     temToqueGuardado: false, // tocou com o bicho longe (estrela girando longe) ou no ar: ataca quando der
-    golpesUsados: 0, // ataques que acertaram alguém (versão 1.0.14): no GOLPES_DE_DURABILIDADE explode
+    golpesUsados, // ataques que acertaram alguém (versão 1.0.14): no GOLPES_DE_DURABILIDADE explode
     usoJaContou: true, // o ataque atual já gastou o golpe dele (um ataque que acerta 2 gasta 1)
     tempoDoDesgaste: 0, // relógio da tremida e da piscada vermelha
     acao: null, // 'salto' (sapo), 'arremesso' (estrela), 'dash' (caranguejo), 'giro', 'choque' ou 'surfe'
@@ -167,6 +173,7 @@ export function jogarMobPegoNoMar(combate, jogador, acharLugarNoMar) {
   const frenteX = jogador.modelo.position.x + Math.sin(jogador.anguloDoCorpo) * DISTANCIA_PARA_MIRAR_NO_MAR;
   const frenteZ = jogador.modelo.position.z + Math.cos(jogador.anguloDoCorpo) * DISTANCIA_PARA_MIRAR_NO_MAR;
   mob.jogarNoMar(posicao.x, posicao.y, posicao.z, acharLugarNoMar(frenteX, frenteZ, lugarNoMar));
+  chamarARoupa(combate);
   combate.arremessoNoMar = 0; // a pose do arremesso (atualizarArremessoNoMar)
   return true;
 }
@@ -182,8 +189,14 @@ export function jogarMobPegoNoAlvo(combate, jogador, alvo, aoChegar) {
   soltarDaMao(combate, jogador);
   const posicao = mob.modelo.position;
   mob.jogarNoAlvo(posicao.x, posicao.y, posicao.z, alvo, aoChegar);
+  chamarARoupa(combate);
   combate.arremessoNoMar = 0; // a mesma pose do arremesso
   return true;
+}
+// Mão vazia por ter jogado ou gastado o bicho: daqui a pouco o vestido vem para ela (bichoDeRoupa.js)
+const ESPERA_PARA_A_ROUPA_VIR = 0.4; // segundos: o arremesso termina antes
+function chamarARoupa(combate) {
+  if (combate.bichoVestido) combate.esperaDaRoupa = ESPERA_PARA_A_ROUPA_VIR;
 }
 const DISTANCIA_PARA_MIRAR_NO_MAR = 30; // metros: um ponto bem à frente, para achar a beira daquele lado
 const DURACAO_DO_ARREMESSO_NO_MAR = 0.4; // segundos da pose
@@ -376,10 +389,11 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   }
   const partes = jogador.juntas;
   const posicao = jogador.modelo.position;
-  if (pego.acao === 'dash') atualizarDeslize(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos, DURACAO_DO_DASH, RAIO_DO_DASH);
-  else if (pego.acao === 'giro') atualizarGiroDoPolvo(combate, jogador, pego, segundos, alvos);
+  const segundosDoAtaque = segundos * medirRitmoDoAtaque(combate); // o peixe vestido (versão 1.0.72)
+  if (pego.acao === 'dash') atualizarDeslize(combate, jogador, pego, segundosDoAtaque, alvos, limiteDoMapa, obstaculos, DURACAO_DO_DASH, RAIO_DO_DASH);
+  else if (pego.acao === 'giro') atualizarGiroDoPolvo(combate, jogador, pego, segundosDoAtaque, alvos);
   else if (pego.acao === 'choque') darChoqueDaAguaViva(combate, jogador, pego, alvos);
-  else if (pego.acao === 'surfe') atualizarDeslize(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos, DURACAO_DO_SURFE, RAIO_DO_SURFE);
+  else if (pego.acao === 'surfe') atualizarDeslize(combate, jogador, pego, segundosDoAtaque, alvos, limiteDoMapa, obstaculos, DURACAO_DO_SURFE, RAIO_DO_SURFE);
   if (combate.mobPego !== pego) return; // derrotou alguém e trocou de bicho
   const angulo = pego.acao === 'giro' ? pego.anguloDoGiro : jogador.anguloDoCorpo;
   switch (pego.jeito.segura) {
@@ -433,12 +447,14 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
 }
 
 // Um ataque do bicho acertou alguém (a tela avisa a cada acerto, versão 1.0.14): o primeiro
-// acerto de cada ataque gasta 1 golpe da durabilidade
-export function registrarAcertoDoBicho(combate) {
+// acerto de cada ataque gasta 1 golpe da durabilidade. alvo: o inimigo (pedra e coqueiro, nada)
+export function registrarAcertoDoBicho(combate, alvo = null) {
   const pego = combate.mobPego;
-  if (!pego || pego.usoJaContou) return;
+  // golpeDeFora (versão 1.0.72): bicho jogado, beliscão e raio não gastam o que está na mão
+  if (!pego || pego.usoJaContou || combate.golpeDeFora) return;
   pego.usoJaContou = true;
   pego.golpesUsados += 1;
+  contarGolpeParaORaio(combate, alvo);
 }
 
 // Gasto: o bicho explode na mão (some numa explosão; a tela faz o fogo e o som pelo aoMorrer
@@ -450,6 +466,7 @@ function explodirMobPego(combate, jogador) {
   combate.preparoDoArremesso = null;
   combate.golpe = null;
   combate.temToqueGuardado = false;
+  chamarARoupa(combate);
   mob.explodir();
 }
 
@@ -531,7 +548,7 @@ function medirDirecaoDoUso(combate, jogador, mobPego) {
 }
 
 // O bicho sai da mão (não muda o mob). A arma continua escondida.
-function soltarDaMao(combate, jogador) {
+export function soltarDaMao(combate, jogador) {
   if (combate.mobPego) limparDesgaste(combate.mobPego.mob); // volta à cor normal (versão 1.0.14)
   combate.mobPego = null;
   if (jogador.juntas) jogador.juntas.armaDeDuasMaos = null;

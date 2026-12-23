@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import { criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { criarMontador, BRANCO, PRETO } from './montadorFofo.js';
+import { LARGURA, ALTURA, FUNDO, FINO } from './medidasDaCabeca.js';
 
 // ===== Medidas (metros; o meio da cabeça é 0) =====
-const [LARGURA, ALTURA, FUNDO, FINO] = [0.39, 0.36, 0.345, 0.1]; // meias medidas
 const OLHO = { x: 0.15, y: -0.055, tamanho: 0.084 };
 const FOCINHO = { y: -0.165, largura: 0.135, altura: 0.092, fundo: 0.085 };
 const ALTURA_DA_SOBRANCELHA = 0.108;

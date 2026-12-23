@@ -17,7 +17,7 @@ const CHEFES_DA_SALA = [
 const RITMO_LENTO = 0.25;
 const NOMES_DOS_BICHOS = Object.entries(NOMES_DOS_MOBS).map(([id, nome]) => ({ id, nome: nome.charAt(0) + nome.slice(1).toLowerCase() }));
 
-// acoes: trocarIlha(tipo), soltarBichos(tipo, quantidade), porBichoNaMao(tipo), jogarBichosNoMar(),
+// acoes: trocarIlha(tipo), soltarBichos(tipo, quantidade), porBichoNaMao(tipo), vestirBicho(tipo), tirarRoupa(), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), deixarTonto(), adiantarFase(), encherVida(), cairNoMar(), sair()
 export function criarSalaDeTestes(acoes) {
   const botaoTestes = document.getElementById('botaoTestes');
@@ -80,6 +80,8 @@ export function criarSalaDeTestes(acoes) {
         criarAcao('Soltar 1', () => acoes.soltarBichos(sala.bicho, 1)),
         criarAcao('Soltar 5', () => acoes.soltarBichos(sala.bicho, 5)),
         criarAcao('Pôr na mão', () => acoes.porBichoNaMao(sala.bicho)),
+        criarAcao('Vestir', () => acoes.vestirBicho(sala.bicho)),
+        criarAcao('Tirar a roupa', acoes.tirarRoupa),
         criarAcao('Jogar todos no mar', acoes.jogarBichosNoMar),
         criarAcao('Tirar todos', acoes.tirarBichos),
         criarBotao('Ver o modelo', () => verModelo(sala.bicho)),

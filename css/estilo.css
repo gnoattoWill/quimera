@@ -991,6 +991,7 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
 .nomeDaFruta { max-width: 104px; padding: 3px 6px; }
 /* No hub não aparece a barra de vida (versão 1.0.32) */
 body.noHub #sinalDaVidaExtra,
+body.noHub #iconeDoPoder,
 body.noHub #barraDeVida { display: none; }
 
 /* Pérolas e melhorias (versão 1.0.35, telaDeMelhorias.js) */
@@ -1006,6 +1007,31 @@ body.noHub #barraDeVida { display: none; }
   paint-order: stroke fill;
   pointer-events: none;
 }
+/* Poder do bicho vestido (versão 1.0.72, iconeDoPoder.js): o anel enche com a carga (--carga) */
+#iconeDoPoder {
+  position: absolute;
+  left: calc(env(safe-area-inset-left) + 12px);
+  bottom: calc(env(safe-area-inset-bottom) + 80px);
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  background:
+    repeating-conic-gradient(transparent 0 calc(var(--riscos, 360deg) - 6deg), rgba(20, 10, 4, 0.9) 0 var(--riscos, 360deg)),
+    conic-gradient(#ffd23a var(--carga, 360deg), #6a4a30 0);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+#iconeDoPoder[hidden] { display: none; }
+#desenhoDoPoder {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: var(--corDoPoder);
+  overflow: hidden;
+}
+#desenhoDoPoder svg { display: block; width: 74%; height: 74%; margin: 13%; }
+#iconeDoPoder.esperando #desenhoDoPoder { filter: grayscale(0.85) brightness(0.75); }
 /* Em casa (versão 1.0.53, passeioEmCasa.js): etiquetas em cima das coisas e a barra das 4 partes */
 #etiquetasDeCasa[hidden],
 #partesDeCasa[hidden] { display: none; }

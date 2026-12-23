@@ -40,6 +40,7 @@ import {
 } from './armas.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda } from './terreno.js';
 import { usarMobPego, soltarMobPego, medirMultiplicadorDoMobPego } from './mobPego.js';
+import { medirRitmoDoAtaque } from './poderesDasRoupas.js';
 import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
@@ -135,6 +136,13 @@ export function criarEstadoDeCombate() {
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
+    // Bicho de roupa (versão 1.0.72, bichoDeRoupa.js e poderesDasRoupas.js)
+    bichoVestido: null, // { mob, golpesUsados, tempo, jaVirouRoupa }
+    esperaDaRoupa: null, // segundos até ela ir para a mão vazia
+    esperaDasPincas: 0, // segundos até o caranguejo segurar outro golpe
+    golpesParaORaio: 0, // água-viva
+    alvoDoRaio: null, // o raio sai no próximo quadro
+    golpeDeFora: false, // o golpe de agora não é do bicho da mão
     tapa: null, // { tempo, angulo, esticada, jaGolpeou } durante o tapa de mão aberta (tapa.js)
     arremessoNoMar: null, // segundos da pose de jogar o bicho no mar (mobPego.js, versão 1.0.12)
     preparoDoArremesso: null, // segurando o dedo para jogar o bicho no mar (versão 1.0.13, mobPego.js)
@@ -376,7 +384,7 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   const passo = golpe.passo;
   const posicao = jogador.modelo.position;
   // Armas pesadas (lentidaoDoGolpe) golpeiam mais devagar: o tempo do golpe anda mais devagar
-  const segundosDoGolpe = segundosDesdeUltimoQuadro * RAPIDEZ_DOS_GOLPES / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
+  const segundosDoGolpe = segundosDesdeUltimoQuadro * medirRitmoDoAtaque(combate) * RAPIDEZ_DOS_GOLPES / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
   golpe.tempo += segundosDoGolpe;
   // Passo com queda (Cruz descendente): depois do preparo cai rápido; a pose para no instante
   // do golpe até pousar, e aí sai o dano
