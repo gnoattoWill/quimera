@@ -110,10 +110,14 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   },
 };
 
-// Modelos pintados (os chefes de js/chefesIlustrados e o peixe de peixeDesenho.js). luzDaIlha: as cores da ilha dele,
+// Modelos pintados (os chefes de js/chefesIlustrados e os bichos de peixeDesenho.js e bichoPintado.js). luzDaIlha: as cores da ilha dele,
 // no botão "Luz"; criarPalco: o que fica no chão
 const ILUSTRADOS = {
   peixe: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
+  caranguejo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.25 },
+  polvo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.3 },
+  aguaViva: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
+  arraia: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.3 },
   moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
   tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9 },
   peixeLeao: { luzDaIlha: BIOMA_RECIFE, alturaDoRosto: 1.2 },

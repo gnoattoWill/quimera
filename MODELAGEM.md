@@ -42,6 +42,17 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - Rosto simples: olhos, sobrancelhas e boca pintados como faces coloridas ou em textura pequena.
 
 ## 5. Monstros e chefes
+### 5.1 Bichos ilustrados (versão 1.0.78, modelos do dono; vale mais que o resto da seção 5 onde discordar)
+- **Caranguejo, Polvo, Água-viva e Arraia** têm **uma pele só, pintada por conta** (sem foto nem imagem baixada), que dobra nas juntas (`SkinnedMesh`: uma malha puxada pelos ossos). O kit é `js/bichoPintado.js`; cada bicho fica no arquivo dele, com a receita (`montar`) e a pose de sempre.
+- **Como se faz um bicho:** (1) as **juntas**, com os nomes e lugares que a pose e o combate usam; (2) as **peças**, superfícies `tubo` (segue um caminho) ou `ovo` (bola achatada); (3) a **pintura** de cada peça. No fim, `registrarBichoPintado(nome, montar)`.
+- **Realismo 0,2** (`REALISMO`, vale para todos) e textura de 256 px. O **Peixe** (`js/peixeDesenho.js`) usa o mesmo 0,2 e 15 fileiras de escamas; o olho dele fica no 0 (`NIVEL_DO_OLHO`).
+- **Pintados no carregamento** (`prepararBichosPintados`, em `mapaDaArena.js`), nunca no meio da luta. Forma, pintura e materiais são divididos entre os bichos iguais: para mudar a cor de um só, copie o material antes.
+- **A Água-viva não tem rosto, de propósito.** A pálpebra brava dos outros é pintada no olho.
+- **Contorno preto** num casco só, que dobra junto. Custo de um bicho, sem o contorno → desenhos com o contorno (antes → agora): Caranguejo 1308 → 1024 triângulos e 30 → 2 desenhos; Polvo 931 → 976 e 18 → 2; Água-viva 1086 → 696 e 18 → 3; Arraia 404 → 460 e 16 → 2.
+- **Vermelho do desgaste:** pele com pouco vermelho (a Arraia) brilha mais forte no fim (`FORCA_DO_BRILHO_DA_PELE_AZUL`, em `desgasteDoBicho.js`), senão fica vinho.
+- O que está abaixo sobre a forma antiga destes quatro, o dobro de lados e a sobrancelha de `caraDeMau.js` é só histórico.
+
+### 5.2 Monstros e chefes em geral
 - **Dobro de polígonos nos personagens** (versão 1.0.9, pedido do dono; desde a 1.0.44 o macaquinho não usa, porque já nasce redondo): os mobs são montados dentro de `montarComMaisLados` (`js/geometriaFacetada.js`): todo anel redondo e todo tubo ganha **o dobro de lados** (de 4 para 8, de 7 para 14...) e as formas próprias (estrela, asa, sola) ganham um ponto no meio de cada lado (`anelPorPontos`). Continua facetado, só mais redondo. O cenário não muda. Triângulos (sem contorno): mobs ~310 a ~1300.
 - **Cara de mau dos mobs** (versão 1.0.11, pedido do dono): `adicionarCaraDeMau` (`js/caraDeMau.js`) cola uma sobrancelha preta inclinada (folha de 4 pontos, sem contorno) em cima de cada olho, descendo para o meio da cara. Recebe o centro do olho, o raio e o "papel" (olho de frente, de lado ou virado para cima).
 - **Sem costelas nem ossos à mostra** em nenhum bicho ou chefe (versão 1.0.62, pedido do dono).
@@ -115,7 +126,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - Pequenas (64–128 px), pintadas com cores chapadas e traços grossos. Nada de traço fino, hachura ou ruído.
 
 ## 6.1 Chefes no estilo "Ilustrado" (desde a versão 1.0.67, pedido do dono)
-> Vale **só para os chefes** e, neles, manda sobre as seções 1, 2 e 6. O macaquinho, os mobs, os moradores e os objetos continuam com contorno preto e cores chapadas. **Os 7 estão aprovados** e os modelos antigos saíram (versão 1.0.69). O que a seção 2 diz das peças dos chefes de antes (rachadura com carne, arpão, contorno) é só histórico.
+> Vale **só para os chefes** e, neles, manda sobre as seções 1, 2 e 6. O macaquinho, os mobs (seção 5.1), os moradores e os objetos continuam com contorno preto e cores chapadas. **Os 7 estão aprovados** e os modelos antigos saíram (versão 1.0.69). O que a seção 2 diz das peças dos chefes de antes (rachadura com carne, arpão, contorno) é só histórico.
 
 - **Sem contorno preto.** O que separa as partes é a pintura: costas escuras, lados vivos, barriga clara.
 - **Forma simples e lisa** (sombra suave, sem `flatShading`): o corpo é um tubo grosso ao longo de uma espinha (`Corpo`, em `js/chefesIlustrados/kit.js`), que se curva inteiro, sem emendas. Dentes, espinhos e garras são pirâmides juntas numa peça só (`criarPontas`).
@@ -148,12 +159,12 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 ## 7. Estrutura para animação
 - Cada parte é um **mesh separado** num grupo hierárquico: quadril → tronco → cabeça; ombro → braço → antebraço → mão; coxa → canela → pé.
-- A animação é **rígida por articulação**, girando as peças como no PS1, sem skinning.
+- A animação é **rígida por articulação**, girando as peças como no PS1, sem skinning. Exceção: o macaquinho, os bichos ilustrados (5.1) e os chefes (6.1), com uma pele que dobra nas mesmas juntas.
 - As **armas (facões) são peças separadas** presas no encaixe de cada mão, para serem trocadas sem mexer no corpo.
 
 ## 8. Orçamento de polígonos
 - Personagens: 300–800 triângulos.
-- Monstros pequenos: 150–500 triângulos.
+- Monstros pequenos: 150–500 triângulos; os ilustrados (5.1), até ~1050, em 2 a 4 desenhos.
 - Chefes: 800–2000 triângulos; desde a versão 1.0.46 (mais grotescos), ~3500 a ~6700. Um por vez na tela.
 
 ## 9. Visualizador
