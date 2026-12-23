@@ -1,6 +1,6 @@
 // Tapa de mão aberta (versão 1.0.4, decisão do dono; GDD 9.0.4).
 // De mãos vazias, cada toque na tela dá um tapa com a mão direita:
-// - o corpo vira para o bicho mais perto que dá para pegar (até ALCANCE_PARA_VIRAR);
+// - o tapa sai para onde o corpo olha (versão 1.0.64, pedido do dono: antes ele virava para o bicho);
 // - o braço vai para trás, depois varre para a frente ESTICANDO (de borracha) até o bicho,
 //   e a mão cresce;
 // - no momento do golpe, o bicho que estiver na frente, ao alcance, fica TONTO. Desde a
@@ -8,14 +8,14 @@
 //   já está NOCAUTEADO (3 estrelas, atordoado), é CAPTURADO (capturarMob) e vira a arma;
 // - o braço encolhe e a mão volta ao tamanho normal.
 // Com um bicho na mão, o toque usa o ataque dele (mobPego.js), não o tapa.
-// Sem ninguém para acertar (versão 1.0.31, pedido do dono): no lugar do tapa ele BATE NO PEITO
+// Sem ninguém por perto (versão 1.0.31, pedido do dono): no lugar do tapa ele BATE NO PEITO
 // como um gorila. Versão 1.0.33 (pedido do dono): UMA batida de tambor POR TOQUE, na hora do toque
 // (sons.js), com as mãos se alternando; tocar rápido vira um batuque.
 // Sem espera (versão 1.0.13, pedido do dono: "toda vez que eu tocar ele golpeia"): tocar no meio
 // de um tapa resolve o golpe dele na hora (se ainda não bateu) e começa outro.
 // A pose do tapa é feita DEPOIS das outras (animação, golpe, bicho na mão).
 import * as THREE from 'three';
-import { capturarMob, podeSerCapturadoPeloTapa } from './mobPego.js';
+import { capturarMob, podeSerCapturadoPeloTapa, medirDesvioDaFrente } from './mobPego.js';
 import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { tocarTapa, tocarTamborDoPeito } from './sons.js';
 
@@ -25,8 +25,9 @@ const FIM_DA_PREPARACAO = 0.12; // segundos: braço para trás
 const MOMENTO_DO_GOLPE = 0.2; // segundos: a mão chega na frente (é aqui que captura)
 const FIM_DA_ESPERA = 0.27; // segundos: o braço fica esticado um instante
 const ALCANCE_DO_TAPA = 3.4; // metros (mais o raio do bicho) que a mão de borracha alcança
-const ALCANCE_PARA_VIRAR = 4.5; // metros (mais o raio): o corpo vira para o bicho ao começar
-const ANGULO_DO_GOLPE = 1.05; // radianos (~60°) para cada lado da frente
+const PERTO_PARA_O_TAPA = 4.5; // metros (mais o raio): com alguém até aqui, de qualquer lado, é tapa e não peito
+const ANGULO_DO_GOLPE = 0.87; // radianos (~50°) para cada lado da frente
+const ANGULO_COLADO_NO_CORPO = Math.PI / 2; // encostado nele vale até de lado, nunca nas costas
 const ESTICADA_SEM_ALVO = 1.6; // sem bicho na frente: o braço estica 2,6 vezes
 const ESTICADA_MAXIMA = 7;
 const TAMANHO_MAXIMO_DA_MAO = 1.9; // vezes o tamanho normal no golpe
@@ -75,21 +76,17 @@ export function comecarTapa(combate, jogador, mobs) {
     terminarTapa(combate, jogador.juntas);
   }
   const posicao = jogador.modelo.position;
-  // Vira para o bicho mais perto que dá para pegar
-  const alvo = acharAlvoDoTapa(mobs, posicao, ALCANCE_PARA_VIRAR + medirAlcanceAMais(), null);
+  const temAlguemPerto = acharAlvoDoTapa(mobs, posicao, PERTO_PARA_O_TAPA + medirAlcanceAMais(), null);
+  const alvo = temAlguemPerto && acharAlvoDoTapa(mobs, posicao, ALCANCE_DO_TAPA + medirAlcanceAMais(), jogador.anguloDoCorpo); // quem está na frente
   // Ninguém por perto (nem pedra ou coqueiro na frente): bate uma vez no peito, com a
   // outra mão da batida anterior
   const temObjetoNaFrente = acharBichoMaisPerto(combate.objetosDestrutiveis || [], posicao, ALCANCE_DO_TAPA, jogador.anguloDoCorpo);
-  if (!alvo && !temObjetoNaFrente) {
+  if (!temAlguemPerto && !temObjetoNaFrente) {
     const ehMaoDireita = !combate.ultimaBatidaFoiDireita;
     combate.ultimaBatidaFoiDireita = ehMaoDireita;
     combate.tapa = { tempo: 0, ehPeito: true, ehMaoDireita, continuaDaAnterior: Boolean(batidaAnterior), jaGolpeou: true };
     tocarTamborDoPeito(ehMaoDireita);
     return true;
-  }
-  if (alvo) {
-    jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
-    jogador.modelo.rotation.y = jogador.anguloDoCorpo;
   }
   combate.tapa = {
     tempo: 0,
@@ -232,9 +229,7 @@ function acharBichoMaisPerto(mobs, posicao, alcance, angulo, serve = null) {
     const folga = Math.hypot(distanciaX, distanciaZ) - (mob.raio || 0);
     if (folga > alcance || folga >= menorFolga) continue;
     if (angulo !== null) {
-      let diferenca = Math.atan2(distanciaX, distanciaZ) - angulo;
-      diferenca = Math.atan2(Math.sin(diferenca), Math.cos(diferenca));
-      if (Math.abs(diferenca) > ANGULO_DO_GOLPE && folga > 0.3) continue; // colado no corpo vale de qualquer lado
+      if (medirDesvioDaFrente(angulo, posicao, mob) > (folga > 0.3 ? ANGULO_DO_GOLPE : ANGULO_COLADO_NO_CORPO)) continue;
     }
     menorFolga = folga;
     maisPerto = mob;

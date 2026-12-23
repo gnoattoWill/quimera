@@ -41,7 +41,7 @@ const VELOCIDADE_DO_DESLIZE = 9.5; // metros por segundo
 const RICOCHETES = 2;
 const DURACAO_MAXIMA_DE_CADA_TRECHO = 1.7; // segundos
 const FORCA_DO_DESLIZE = 0.8; // de 0 a 1: o quanto o jogador voa
-const CACOS_NO_RICOCHETE_DA_FASE_2 = 6;
+const CACOS_NO_RICOCHETE_DA_FASE_2 = 5;
 // Mordida
 const DISTANCIA_PARA_MORDER = 4; // metros
 const AVISO_DA_MORDIDA = 0.55;
@@ -54,16 +54,16 @@ const FORCA_DA_MORDIDA = 0.6;
 const AVISO_DO_SOPRO = 0.75;
 const RAJADAS_DO_SOPRO = 3;
 const RAJADAS_DO_SOPRO_NA_FASE_2 = 4;
-const TEMPO_ENTRE_RAJADAS = 0.42;
-const CACOS_POR_RAJADA = 6; // as rajadas pares têm um a menos: saem pelos vãos
-const VAO_ENTRE_CACOS = 0.3; // radianos
+const TEMPO_ENTRE_RAJADAS = 0.58;
+const CACOS_POR_RAJADA = 5; // as rajadas pares têm um a menos: saem pelos vãos
+const VAO_ENTRE_CACOS = 0.4; // radianos
 const VELOCIDADE_DOS_CACOS = 3.7;
 // Rabada na neve
 const AVISO_DA_RABADA = 0.75;
 const RODAS_DE_NEVE = 2;
 const RODAS_DE_NEVE_NA_FASE_2 = 3;
-const TEMPO_ENTRE_RODAS = 0.65;
-const BOLAS_NA_RODA = 11;
+const TEMPO_ENTRE_RODAS = 0.88;
+const BOLAS_NA_RODA = 8;
 const VELOCIDADE_DA_NEVE = 3;
 const CURVA_DA_NEVE = 0.28; // radianos por segundo
 // Estalactites (fase 2)

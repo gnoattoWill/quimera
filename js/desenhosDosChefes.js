@@ -19,13 +19,13 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 const CHANCE_DO_DESENHO = 0.35; // a cada ataque da fase final (nunca duas vezes seguidas)
 const VELOCIDADE_DE_VIRAR = 3; // radianos por segundo, no aviso
 const BEIRA = RAIO_DA_ILHA + 0.6; // metros: até onde um tiro pode nascer
-const PAREDAO = { velocidade: 2.8, entreTiros: 1, meioDoVao: 1.35, desvioDoVao: 2 };
-const FLOR = { petalas: 6, velocidade: 2.5, curva: 0.42 };
-const ANEL = { tiros: 18, raio: 4.6, velocidade: 1.55, meiaSaida: 0.62 };
-const FLOCO = { bracos: 6, velocidade: 2.9 };
-const CRUZADAS = { bracos: 2, velocidade: 2.3, giro: 0.3 };
-const GEISER = { tiros: 7, velocidade: 2.3, longeDoJogador: 2 };
-const CORTINAS = { velocidade: 2.5, faixasDaEsquerda: [-4.8, -1.6, 1.6, 4.8], faixasDaDireita: [-3.2, 0, 3.2], balanco: 0.8 };
+const PAREDAO = { velocidade: 2.8, entreTiros: 1.4, meioDoVao: 1.5, desvioDoVao: 2 };
+const FLOR = { petalas: 5, velocidade: 2.5, curva: 0.42 };
+const ANEL = { tiros: 14, raio: 4.6, velocidade: 1.55, meiaSaida: 0.7 };
+const FLOCO = { bracos: 5, velocidade: 2.9 };
+const CRUZADAS = { bracos: 2, velocidade: 2.3, giro: 0.4 };
+const GEISER = { tiros: 5, velocidade: 2.3, longeDoJogador: 2 };
+const CORTINAS = { velocidade: 2.5, faixasDaEsquerda: [-4.4, 0, 4.4], faixasDaDireita: [-2.2, 2.2], balanco: 0.8 };
 // ========================================
 
 const sortearLado = () => (Math.random() < 0.5 ? -1 : 1);
@@ -81,7 +81,7 @@ function baterNoChao(chefe, tremor = 0.12) {
 
 // ----- Tamarutaca: muros de poeira com um buraco -----
 export const criarParedao = (poses) => criarEstadoDoDesenho({
-  nome: 'paredao', aviso: 0.9, vezes: 4, intervalo: 1.3,
+  nome: 'paredao', aviso: 0.9, vezes: 4, intervalo: 1.7,
   preparar(chefe) {
     chefe.dados.lado = sortearLado();
   },
@@ -111,7 +111,7 @@ export const criarParedao = (poses) => criarEstadoDoDesenho({
 
 // ----- Moreia: pétalas que se abrem para os dois lados -----
 export const criarFlorDeBrasas = (poses) => criarEstadoDoDesenho({
-  nome: 'florDeBrasas', aviso: 0.7, vezes: 5, intervalo: 0.65, descanso: 0.9,
+  nome: 'florDeBrasas', aviso: 0.7, vezes: 4, intervalo: 0.9, descanso: 0.9,
   soltar(chefe, vez) {
     const giro = chefe.angulo + (vez % 2 ? 0 : Math.PI / FLOR.petalas);
     for (const lado of [-1, 1]) chefe.contexto.projeteis.soltarRoda('brasa', chefe.x, chefe.z, FLOR.petalas, FLOR.velocidade, giro, 0.6, lado * FLOR.curva);
@@ -121,7 +121,7 @@ export const criarFlorDeBrasas = (poses) => criarEstadoDoDesenho({
 
 // ----- Peixe-leão: o círculo em volta do jogador, com uma saída -----
 export const criarAnelQueFecha = (poses) => criarEstadoDoDesenho({
-  nome: 'anelQueFecha', aviso: 0.8, vezes: 3, intervalo: 1.7, descanso: 1,
+  nome: 'anelQueFecha', aviso: 0.8, vezes: 3, intervalo: 2.1, descanso: 1,
   preparar(chefe) {
     // A primeira saída fica virada para o meio da ilha (nunca para o mar)
     const { posicaoDoJogador, centroDaIlha } = chefe.contexto;
@@ -147,15 +147,15 @@ export const criarAnelQueFecha = (poses) => criarEstadoDoDesenho({
 
 // ----- Foca-leopardo: flocos de neve -----
 export const criarFlocoDeNeve = (poses) => criarEstadoDoDesenho({
-  nome: 'flocoDeNeve', aviso: 0.8, vezes: 3, intervalo: 1.25, descanso: 0.8,
+  nome: 'flocoDeNeve', aviso: 0.8, vezes: 3, intervalo: 1.6, descanso: 0.8,
   soltar(chefe, vez) {
     const { projeteis, efeitos } = chefe.contexto;
     const meioVao = Math.PI / FLOCO.bracos;
     const giro = chefe.angulo + (vez % 2 ? 0 : meioVao);
     const soltarPontas = (desvio, parteDaVelocidade) => projeteis.soltarRoda('caco', chefe.x, chefe.z, FLOCO.bracos, FLOCO.velocidade * parteDaVelocidade, giro + desvio, 0.8);
     soltarPontas(0, 1); // cada braço: a ponta, dois galhos e o miolo
-    soltarPontas(-0.2, 0.85);
-    soltarPontas(0.2, 0.85);
+    soltarPontas(-0.25, 0.85);
+    soltarPontas(0.25, 0.85);
     soltarPontas(0, 0.65);
     efeitos.espinhos();
     efeitos.tremer(0.12);
@@ -164,7 +164,7 @@ export const criarFlocoDeNeve = (poses) => criarEstadoDoDesenho({
 
 // ----- Tamboril: duas espirais que se cruzam -----
 export const criarEspiraisCruzadas = (poses) => criarEstadoDoDesenho({
-  nome: 'espiraisCruzadas', aviso: 0.85, vezes: 14, intervalo: 0.22,
+  nome: 'espiraisCruzadas', aviso: 0.85, vezes: 11, intervalo: 0.32,
   preparar(chefe) {
     chefe.dados.giro = Math.random() * Math.PI;
   },
@@ -178,7 +178,7 @@ export const criarEspiraisCruzadas = (poses) => criarEstadoDoDesenho({
 
 // ----- Crocodilo-marinho: as poças estouram -----
 export const criarGeiseresDeLama = (poses) => criarEstadoDoDesenho({
-  nome: 'geiseresDeLama', aviso: 1.1, vezes: 6, intervalo: 0.6, descanso: 0.8,
+  nome: 'geiseresDeLama', aviso: 1.1, vezes: 5, intervalo: 0.8, descanso: 0.8,
   preparar(chefe) {
     chefe.dados.primeira = Math.floor(Math.random() * chefe.contexto.pocas.length);
     chefe.dados.avisadas = 0;
@@ -213,7 +213,7 @@ export const criarGeiseresDeLama = (poses) => criarEstadoDoDesenho({
 // A beira do convés na altura "deZ" do meio, para o lado dado
 const medirBeira = (deZ) => Math.sqrt(Math.max(0, BEIRA * BEIRA - deZ * deZ)) - 0.2;
 export const criarCortinasDeNanquim = (poses) => criarEstadoDoDesenho({
-  nome: 'cortinasDeNanquim', aviso: 1, vezes: 8, intervalo: 0.72, descanso: 0.8,
+  nome: 'cortinasDeNanquim', aviso: 1, vezes: 7, intervalo: 1, descanso: 0.8,
   preparar(chefe) {
     // O mar espirra nos dois lados
     const { efeitos, centroDaIlha } = chefe.contexto;

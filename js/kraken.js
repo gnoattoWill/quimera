@@ -5,7 +5,7 @@
 // Modelo segundo o MODELAGEM.md: cabeça por anéis, boca num funil próprio, tentáculos em tubos.
 //
 // A luta tem 5 FASES (versão 1.0.58, pedido do dono), com o ciclo dos outros chefes (chefes.js):
-// atacando ele é invencível; depois de cada ataque de tiros dá uma CABEÇADA no convés e fica TONTO, de cara nele
+// depois de cada ataque de tiros dá uma CABEÇADA no convés e fica TONTO, de cara nele
 // (versão 1.0.60, pedido do dono: só um golpe físico o deixa tonto).
 // 1. TENTÁCULOS (tentaculosDoKraken.js): batem no convés e ficam presos; bicho neles, e o tapa arranca.
 // 2. CABEÇA: sobe do mar. ESPIRAL, LEQUES e CHUVA de nanquim, e cospe POLVINHOS, a arma.
@@ -53,20 +53,20 @@ const VIRADA_MAXIMA = 0.5; // radianos: a cabeça acompanha o jogador até aqui
 const PRIMEIRA_BATIDA = 1.6; // segundos depois que os tentáculos sobem
 const TEMPO_ENTRE_BATIDAS = 2.5;
 const TEMPO_ENTRE_BATIDAS_COM_POUCOS = 1.9; // com 2 tentáculos ou menos
-const DURACAO_DA_SUBIDA = 2.4; // segundos: a cabeça sobe, invencível
+const DURACAO_DA_SUBIDA = 2.4; // segundos: a cabeça sobe do mar
 // Fase 2
 const ESPERA_ENTRE_ATAQUES = 0.8;
 const DESCANSO_DEPOIS_DO_ATAQUE = 0.4;
 const AVISO_DO_ATAQUE = 0.9;
 const DURACAO_DA_ESPIRAL = 2.8;
-const TEMPO_ENTRE_TIROS_DA_ESPIRAL = 0.17;
+const TEMPO_ENTRE_TIROS_DA_ESPIRAL = 0.25;
 const ABERTURA_DA_ESPIRAL = 1.15; // radianos para cada lado
 const VOLTAS_DA_ESPIRAL = 2.4; // radianos por segundo do vai e vem
 const VELOCIDADE_DA_ESPIRAL = 3.3;
 const LEQUES = 3;
-const TEMPO_ENTRE_LEQUES = 0.5;
-const TIROS_POR_LEQUE = 7; // os pares têm um a menos: saem pelos vãos
-const VAO_ENTRE_TIROS = 0.25; // radianos
+const TEMPO_ENTRE_LEQUES = 0.7;
+const TIROS_POR_LEQUE = 5; // os pares têm um a menos: saem pelos vãos
+const VAO_ENTRE_TIROS = 0.36; // radianos
 const VELOCIDADE_DOS_LEQUES = 3.9;
 const GOTAS_DA_CHUVA = 8;
 const TEMPO_ENTRE_GOTAS = 0.26;
@@ -79,12 +79,12 @@ const AVISO_DA_QUEBRA = 2.1; // segundos: o pedaço do convés pisca
 const FORCA_DA_QUEBRA = 0.6;
 // Fase 4
 const BOMBAS = 7;
-const TEMPO_ENTRE_BOMBAS = 0.55;
-const TIROS_DA_BOMBA = 6;
+const TEMPO_ENTRE_BOMBAS = 0.72;
+const TIROS_DA_BOMBA = 5;
 const VELOCIDADE_DA_BOMBA = 2.4;
 const LUZ_DA_BOMBA = 1.5; // metros
 // Fase 5
-const COTOS = { vezes: 12, intervalo: 0.55, tiros: 5, abertura: 1.1, velocidade: 2.7 };
+const COTOS = { vezes: 10, intervalo: 0.75, tiros: 4, abertura: 1.2, velocidade: 2.7 };
 const DURACAO_DA_DERROTA = 2.8;
 // ========================================
 
@@ -792,7 +792,7 @@ export const FICHA_DO_KRAKEN = {
   alturaNaCena: 2.2,
   tamanhoNaCena: 3.4,
   escolherBichos,
-  // Para onde a câmera olha quando nada está na mira
+  // Para onde a câmera olha
   lerFoco(chefe) {
     if (chefe.fase !== 1) return chefe;
     return chefe.extras.tentaculos.find((tentaculo) => tentaculo.podeSerAcertado) || null;

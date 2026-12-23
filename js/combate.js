@@ -120,7 +120,6 @@ export function criarEstadoDeCombate() {
     golpe: null, // { passo (linha de COMBOS), lado, arma, tempo, jaAcertou, angulo }
     sequenciaDoCombo: '', // entradas do combo até agora (ex.: 'FF'); '' = começo
     tempoDesdeOGolpe: 99, // segundos desde o fim do último golpe (janela do combo)
-    alvoDaMira: null, // mira automática: alvo perto (quem chama escolhe; o golpe sai na direção dele)
     ataqueAereo: null, // { lado, arma, tempo, tempoNoChao (-1 = ainda no ar) } durante o mergulho
     aoPousarDoMergulho: null, // ({ x, y, z }) => onda de impacto no chão (mergulho e Tremor; quem chama coloca)
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe)
@@ -241,10 +240,6 @@ function comecarPassoDoCombo(combate, jogador, entrada) {
   }
   if (TIPOS_DE_ARMA[armaDaDireita.tipo].maos === 2) lado = 'direita'; // arma de 2 mãos fica na direita
   const arma = lado === 'esquerda' ? combate.maos.esquerda.arma : armaDaDireita;
-  // Mirando (alvo perto): o golpe sai direto na direção do alvo, mesmo que o corpo ainda esteja virando
-  const alvo = combate.alvoDaMira;
-  const posicao = jogador.modelo.position;
-  if (alvo && Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > 0.01) jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
   combate.golpe = { passo, lado, arma, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo };
 }
 

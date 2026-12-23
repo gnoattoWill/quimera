@@ -510,6 +510,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.64 Sem mira, chefe sempre vulnerável e tiros mais espaçados (versão 1.0.64, pedido do dono; vale mais que as seções abaixo onde discordar)
+- Pedido do dono: "Remova mecânica de travar mira, o personagem ataca na direção que estiver olhando / Remova invencibilidade do chefe / Faça os tiros mais espaçados e um pouco mais devagar".
+- **Sem mira:** o corpo olha sempre para onde o joystick manda; parado, continua olhando para o último lado. Nenhum ataque vira o corpo sozinho. A câmera só enquadra o chefe (e a gaiola), nunca um bicho.
+  - **Tapa:** pega quem está até 50° para cada lado da frente (encostado, até 90°). Com alguém perto mas fora da frente, sai um tapa no vazio; sem ninguém perto, ele bate no peito.
+  - **Golpe com o bicho:** sai para a frente. Salto e deslize medem a distância pelo inimigo que está na frente (40° para cada lado).
+  - **Bicho jogado:** vai no inimigo mais perto que está na frente (35° para cada lado, até 14 m); um chefe tonto na frente ganha dos bichos. Ninguém na frente: vai para o mar.
+  - **Gaiola:** também é preciso olhar para ela.
+- **Chefe sem invencibilidade:** perde vida a luta toda, também na fúria entre as fases (só não acaba a fase nova durante a cena). Saíram a barra cinza, o "tim" e o bicho quicando nele. **Tonto, tudo continua valendo o dobro.** O golpe ainda para no fim de cada fase. Só não dá para acertar quem está escondido (Moreia no buraco, Crocodilo na lama, a cabeça do Kraken na fase 1).
+- **Tiros:** cerca de **15% mais lentos** (chefes 0,9 → 0,75; bichos e mar 1 → 0,85) e com **mais espaço**: cerca de um quarto a menos em cada leque, roda e fileira, vãos maiores e mais tempo entre uma leva e outra.
+
 ### 9.0.63 Splash de volta, sem textos no meio da tela e sala de testes (versão 1.0.63, pedido do dono; vale mais que as seções abaixo onde discordar)
 - Pedido do dono: "Ele não está mais mostrando o splash quando entra e sai da água / Faça uma debug room / Remova as mensagens de texto que aparecem no meio da tela tipo quando o chefe se irrita".
 - **Splash:** o espirro d'água saía pequeno e muitas vezes fora da tela, e o primeiro bicho de cada leva não espirrava. Agora quem pula do mar ou cai nele usa **um pedaço de mar que a câmera mostra** (`js/marNaTela.js`): bichos da onda e do chefe, bicho jogado no mar e chefe derrotado. Tamanhos: bicho saindo 1,4 (era 0,7), caindo 1,8 (era 1), macaquinho 2,2 (era 1,4), chefe 3 (era 2,2). A coroa de água dura 1,1 s (era 0,85).
@@ -1275,6 +1285,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - A escalada continua com limite: um **fôlego escondido**, sem barra (ver 5.2.1).
 
 ### 9.4 Mira automática, câmera com chefe e vida
+- **A mira automática saiu na versão 1.0.64** (pedido do dono; 9.0.64). O que está abaixo sobre ela é histórico.
 - **Mira automática** (versão 0.20.26, decisão do dono): **sem gesto**. Chegando perto de um alvo, o personagem **fica sempre de frente para ele**, como na mira travada antiga. Código: `atualizarMiraAutomatica` em `js/telaDeMissao.js` e `moverJogador` em `js/jogador.js`.
   - **Distância:** começa a mirar com o alvo a **3,5 m ou menos** (da borda dele: o tamanho do chefe conta) e **solta passando de 5 m**. Também solta se o alvo morrer, sumir ou ficar em outro andar.
   - **Itens e corpos pela metade** (versão 0.20.38, decisão do dono): pontos de coleta e corpos de inimigos só puxam a mira a **1,75 m ou menos** e soltam passando de **2,5 m**. Mobs, chefes e bonecos de treino continuam com 3,5 m / 5 m.

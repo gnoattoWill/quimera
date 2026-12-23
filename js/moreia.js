@@ -71,11 +71,11 @@ const AVISO_DE_CADA_BOTE_DA_CACADA = 0.45;
 const TEMPO_ESTICADA_NA_CACADA = 0.3;
 const INTERVALO_DA_FUMACA = 0.28;
 // Brasas (versão 1.0.36, pedido do dono: tiros em roda e em espiral, projeteis.js)
-const BRASAS_AO_SAIR = 8; // em roda, quando ela rompe o buraco do bote
-const BRASAS_AO_SAIR_NA_FASE_2 = 11;
-const BRASAS_NA_CACADA = 5;
+const BRASAS_AO_SAIR = 6; // em roda, quando ela rompe o buraco do bote
+const BRASAS_AO_SAIR_NA_FASE_2 = 8;
+const BRASAS_NA_CACADA = 4;
 const VELOCIDADE_DAS_BRASAS = 3.1; // m/s
-const TEMPO_ENTRE_BRASAS_DA_RABADA = 0.26; // fase 2: a cabeça cospe um caracol enquanto o rabo varre
+const TEMPO_ENTRE_BRASAS_DA_RABADA = 0.36; // fase 2: a cabeça cospe um caracol enquanto o rabo varre
 const VELOCIDADE_DAS_BRASAS_DA_RABADA = 2.7;
 // ========================================
 
@@ -773,7 +773,7 @@ const ESTADO_RABADA = {
     if (chefe.fase >= 2) {
       chefe.dados.brasas = chefe.dados.brasas || 0;
       if (chefe.tempoNoEstado >= 0.4 + chefe.dados.brasas * TEMPO_ENTRE_BRASAS_DA_RABADA) {
-        chefe.contexto.projeteis.soltarRoda('brasa', chefe.x, chefe.z, 2, VELOCIDADE_DAS_BRASAS_DA_RABADA, chefe.dados.brasas * 0.42, 0.6);
+        chefe.contexto.projeteis.soltarRoda('brasa', chefe.x, chefe.z, 2, VELOCIDADE_DAS_BRASAS_DA_RABADA, chefe.dados.brasas * 0.55, 0.6);
         chefe.dados.brasas += 1;
       }
     }

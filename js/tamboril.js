@@ -52,8 +52,8 @@ const AVISO_DA_MORDIDA = 0.45; // os olhos abrem
 const VELOCIDADE_DA_MORDIDA = 9;
 const DURACAO_DA_MORDIDA = 0.26;
 const FORCA_DA_MORDIDA = 0.8;
-const LUZES_DO_LEQUE = 7; // ninguém caiu na isca
-const VAO_DO_LEQUE = 0.3; // radianos
+const LUZES_DO_LEQUE = 5; // ninguém caiu na isca
+const VAO_DO_LEQUE = 0.42; // radianos
 const VELOCIDADE_DO_LEQUE = 4;
 // Bote
 const AVISO_DO_BOTE = 0.85;
@@ -63,10 +63,10 @@ const DURACAO_MAXIMA_DO_BOTE = 1.15;
 const FORCA_DO_BOTE = 0.85;
 // Roda de luzes
 const AVISO_DA_RODA = 0.8;
-const LUZES_NA_RODA = 12;
+const LUZES_NA_RODA = 9;
 const RODAS = 2;
 const RODAS_DA_FASE_2 = 3;
-const TEMPO_ENTRE_RODAS = 0.65;
+const TEMPO_ENTRE_RODAS = 0.88;
 const VELOCIDADE_DA_RODA = 3.2;
 const CURVA_DA_RODA = 0.35; // fase 2: rad/s, uma roda para cada lado
 // Apagão (fase 2)
@@ -80,7 +80,7 @@ const RAIO_DO_APAGAO = 5.4; // metros do jogador
 const VELOCIDADE_DAS_LUZES = 0.8;
 const VELOCIDADE_NO_ESCURO = 8;
 const FORCA_DO_APAGAO = 0.58; // quanto a luz do jogador encolhe
-const TIROS_DE_CADA_LUZ_FALSA = 5;
+const TIROS_DE_CADA_LUZ_FALSA = 4;
 const VELOCIDADE_DAS_LUZES_FALSAS = 2.6;
 // Levou um bicho
 // ========================================

@@ -30,7 +30,7 @@ const ILHA_DO_AUMENTO_MAXIMO = 4;
 const REDUCAO_COM_CHEFE = 0.6; // na luta do chefe, os bichos soltam menos
 const VELOCIDADE = 2.8; // m/s
 const ILHA_DO_SEGUNDO_DESENHO = 3;
-export const VOLTAS_DE_TINTA_POR_GIRO = 7; // vezes que o polvo solta tinta em cada giro
+export const VOLTAS_DE_TINTA_POR_GIRO = 5; // vezes que o polvo solta tinta em cada giro
 // ========================================
 
 const UMA_VOLTA = Math.PI * 2;
@@ -39,13 +39,13 @@ const UMA_VOLTA = Math.PI * 2;
 const DESENHOS = {
   peixe({ projeteis, x, z, frente, quantos }) {
     const quantidade = quantos(3, 0.7);
-    projeteis.soltarLeque('escama', x, z, frente, quantidade, (quantidade - 1) * 0.42, VELOCIDADE);
+    projeteis.soltarLeque('escama', x, z, frente, quantidade, (quantidade - 1) * 0.55, VELOCIDADE);
   },
   sapoSaltador({ projeteis, mob, quantos }) {
-    projeteis.soltarRoda('lodo', mob.x, mob.z, quantos(7, 1), VELOCIDADE * 0.9, mob.angulo, 0.6);
+    projeteis.soltarRoda('lodo', mob.x, mob.z, quantos(5, 0.7), VELOCIDADE * 0.9, mob.angulo, 0.6);
   },
   caranguejo({ projeteis, x, z, frente, vez, quantos }) {
-    const abertura = 0.22 + vez * 0.32;
+    const abertura = 0.28 + vez * 0.42;
     for (const lado of [-1, 1]) {
       projeteis.soltar('concha', x, z, frente + lado * abertura, VELOCIDADE);
       // Da ilha 3 em diante, o último beliscão solta mais um par, bem para os lados
@@ -53,18 +53,18 @@ const DESENHOS = {
     }
   },
   polvo({ projeteis, mob, vez }) {
-    projeteis.soltarRoda('tinta', mob.x, mob.z, 2, VELOCIDADE * 0.95, mob.angulo + vez * 0.48, 0.4);
+    projeteis.soltarRoda('tinta', mob.x, mob.z, 2, VELOCIDADE * 0.95, mob.angulo + vez * 0.68, 0.4);
   },
   estrelaDoMar({ projeteis, mob, quantos }) {
-    projeteis.soltarRoda('estrela', mob.x, mob.z, quantos(4, 0.5), VELOCIDADE * 0.85, mob.angulo + 0.5, 0.4);
+    projeteis.soltarRoda('estrela', mob.x, mob.z, quantos(4, 0.34), VELOCIDADE * 0.85, mob.angulo + 0.5, 0.4);
   },
   aguaViva({ projeteis, mob, vez, quantos }) {
-    const quantidade = quantos(5, 0.5);
+    const quantidade = quantos(4, 0.4);
     projeteis.soltarRoda('faisca', mob.x, mob.z, quantidade, VELOCIDADE * 0.9, mob.angulo + (vez % 2) * (Math.PI / quantidade), 0.4);
   },
   arraia({ projeteis, x, z, frente, quantos }) {
     const quantidade = quantos(2, 0.4);
-    projeteis.soltarLeque('ferrao', x, z, frente, quantidade, (quantidade - 1) * 0.3, VELOCIDADE * 1.45);
+    projeteis.soltarLeque('ferrao', x, z, frente, quantidade, (quantidade - 1) * 0.42, VELOCIDADE * 1.45);
   },
   cavaloMarinho({ projeteis, x, z, frente, quantos }) {
     const pares = quantos(1, 0.34);
@@ -77,7 +77,7 @@ const DESENHOS = {
 const SEGUNDOS_DESENHOS = {
   peixe({ projeteis, x, z, frente }) {
     for (const lado of [-1, 1]) {
-      for (const parte of [1, 0.7]) projeteis.soltar('escama', x + Math.cos(frente) * lado * 0.95, z - Math.sin(frente) * lado * 0.95, frente, VELOCIDADE * parte);
+      for (const parte of [1, 0.7]) projeteis.soltar('escama', x + Math.cos(frente) * lado * 1.15, z - Math.sin(frente) * lado * 1.15, frente, VELOCIDADE * parte);
     }
   },
   sapoSaltador({ projeteis, mob, quantos }) {
@@ -88,7 +88,7 @@ const SEGUNDOS_DESENHOS = {
     for (const lado of [-1, 1]) projeteis.soltar('concha', x, z, frente + lado * (0.7 + vez * 0.25), VELOCIDADE, -lado * 0.55);
   },
   polvo({ projeteis, mob, vez }) {
-    for (const lado of [-1, 1]) projeteis.soltar('tinta', mob.x, mob.z, mob.angulo + 0.4 + lado * vez * 0.48, VELOCIDADE * 0.95);
+    for (const lado of [-1, 1]) projeteis.soltar('tinta', mob.x, mob.z, mob.angulo + 0.4 + lado * vez * 0.68, VELOCIDADE * 0.95);
   },
   estrelaDoMar({ projeteis, mob, vez }) {
     if (vez % 2 === 1) return; // são 10 tiros: um quique sim, um não
@@ -96,11 +96,11 @@ const SEGUNDOS_DESENHOS = {
     projeteis.soltarRoda('estrela', mob.x, mob.z, 5, VELOCIDADE * 0.6, mob.angulo + 0.3 + Math.PI / 5, 0.4);
   },
   aguaViva({ projeteis, mob, vez, quantos }) {
-    projeteis.soltarRoda('faisca', mob.x, mob.z, quantos(5, 0.5), VELOCIDADE * 0.85, mob.angulo + 0.3, 0.4, vez % 2 ? 0.5 : -0.5);
+    projeteis.soltarRoda('faisca', mob.x, mob.z, quantos(4, 0.4), VELOCIDADE * 0.85, mob.angulo + 0.3, 0.4, vez % 2 ? 0.5 : -0.5);
   },
   arraia({ projeteis, x, z, frente }) {
     projeteis.soltar('ferrao', x, z, frente, VELOCIDADE * 1.4);
-    for (const lado of [-1, 1]) projeteis.soltar('ferrao', x, z, frente + lado * 0.22, VELOCIDADE * 1.1);
+    for (const lado of [-1, 1]) projeteis.soltar('ferrao', x, z, frente + lado * 0.32, VELOCIDADE * 1.1);
   },
   cavaloMarinho({ projeteis, mob, quantos }) {
     projeteis.soltarRoda('gota', mob.x, mob.z, quantos(4, 0.34), VELOCIDADE * 0.85, mob.angulo + 0.6, 0.5, 0.6);
