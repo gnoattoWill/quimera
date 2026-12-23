@@ -30,6 +30,7 @@ import * as THREE from 'three';
 import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { pintarDeDourado } from './dourado.js';
+import { esquecerDesgaste } from './desgasteDoBicho.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
@@ -63,7 +64,7 @@ const FORCA_DO_LANCAMENTO_PELOS_MOBS = 1;
 
 // Valores da seriema [PROPOSTA]
 const REGRAS_DA_SERIEMA = {
-  alturaDoNumero: 0.8, // onde aparecem o dano e o sangue (metros acima dos pés, antes do aumento)
+  alturaDoNumero: 0.8, // onde aparece o dano (metros acima dos pés, antes do aumento)
   dano: 10,
   velocidadeAndando: 1.1,
   velocidadeCorrendo: 3.6,
@@ -610,7 +611,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     estaNaBolha: false, // preso numa bolha do cavalo-marinho do jogador (bolhas.js)
     tempoVivo: 0, // segundos desde que foi criado (para ondular parado)
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
-    aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano e sangue)
+    aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre: (mob) → fumaça, conta na onda
     tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
     atrasoDoAtaque: 0, // arcade: segundos perto do jogador antes de cada ataque
@@ -681,7 +682,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
         mob.aoApanharNocauteado?.(mob, frenteX, frenteZ);
         return;
       }
-      golpes += mob.medirGolpesAMais?.() ?? 0; // Força dos bichos (versão 1.0.35, melhorias.js)
       const foiDerrotado = levarUmGolpe(mob, golpes);
       // Sem recuo (versão 0.20.15, decisão do dono): o golpe não empurra o mob
       mob.aoLevarGolpe?.(golpes, mob); // versão 1.0.29: quantos golpes (o número na tela)
@@ -1649,6 +1649,7 @@ function estadoVoltandoVoando(mob, contexto, segundos) {
 function dourarMob(mob, ehDourado) {
   if (mob.ehDourado === ehDourado) return;
   mob.ehDourado = ehDourado;
+  esquecerDesgaste(mob); // as cópias de antes eram da outra cor
   pintarDeDourado(mob.modelo, ehDourado);
 }
 

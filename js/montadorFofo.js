@@ -3,6 +3,7 @@
 // (personagem.js e rostoDoMacaco.js), para todos parecerem do mesmo desenho.
 // Segundo o MODELAGEM.md: anéis facetados, tubos e folhas, contorno preto e toon.
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
+import { OURO } from './dourado.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
 
 export const PRETO = 0x1a1218;
@@ -35,7 +36,11 @@ function alisarOvo(geometria, largura, altura, fundo) {
 export function criarMontador(id, opcoes, ovosLisos = false) {
   let contagem = 0;
   const darNome = () => id + '-' + contagem++;
-  const pintar = (cor) => obterMaterial(cor, opcoes);
+  // opcoes.tingir(cor): devolve { cor, ehOuro } (os raros, dourado.js)
+  const pintar = (corPedida, liso = false) => {
+    const { cor, ehOuro } = opcoes.tingir?.(corPedida) ?? { cor: corPedida, ehOuro: corPedida === OURO };
+    return obterMaterial(cor, opcoes, { liso, ehOuro });
+  };
   const montador = {
     ovo(pai, cor, [x, y, z], [largura, altura, fundo], { fino = 0, contorno = CONTORNO_DO_CORPO, lados = 10, giro = [0, 0, 0] } = {}) {
       const lugar = criarJunta(x, y, z);
@@ -43,7 +48,7 @@ export function criarMontador(id, opcoes, ovosLisos = false) {
       const criar = criarOvo(largura, altura, fundo, fino, lados);
       adicionarPecaComContorno(
         lugar, darNome(), ovosLisos ? () => alisarOvo(criar(), largura, altura, fundo) : criar,
-        obterMaterial(cor, opcoes, { liso: ovosLisos }), opcoes, contorno,
+        pintar(cor, ovosLisos), opcoes, contorno,
       );
       pai.add(lugar);
       return lugar;

@@ -2,6 +2,7 @@
 // tons e poucos lados. Cada enfeite vira poucas peças (uma por cor): as repetidas são juntadas.
 // Cada um só é feito na primeira vez que aparece (hub vazio não paga nada).
 import * as THREE from 'three';
+import { OURO } from './dourado.js';
 import { obterMaterial, adicionarPecaComContorno, criarJunta, montarPersonagem, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
 import { criarMontador, achatarLugares } from './montadorFofo.js';
@@ -14,7 +15,6 @@ const MADEIRA_ESCURA = 0x7a4a26;
 const CORDA = 0xe8d8a8;
 const AREIA = 0xf0cf8a;
 const PEDRA = 0xb9b4a8;
-const OURO = 0xffc632;
 const VERMELHO = 0xe8483c;
 const BRANCO = 0xfff8ea;
 const AGUA = 0x5cc8f0;
@@ -313,15 +313,11 @@ function montarEstatua(m, grupo, opcoes) {
   m.folha(grupo, OURO, [[-0.24, 0.28, 0.485], [0.24, 0.28, 0.485], [0.24, 0.46, 0.465], [-0.24, 0.46, 0.465]], 1.16);
   // O próprio macaquinho, de ouro, com um braço para o alto e a mão no peito
   const macaquinho = criarJunta(0, 0.68, 0);
-  const { rosto, ombroEsquerdo, cotoveloEsquerdo, ombroDireito, cotoveloDireito } = montarPersonagem(macaquinho, { ...opcoes, corDoPelo: OURO, corDaCara: 0xffe48c });
+  const { rosto, ombroEsquerdo, cotoveloEsquerdo, ombroDireito, cotoveloDireito } = montarPersonagem(macaquinho, { ...opcoes, corDoPelo: OURO, corDaCara: 0xffe48c, ehDeOuro: true });
   ombroEsquerdo.rotation.set(0, 0, 2.5);
   cotoveloEsquerdo.rotation.set(0, 0, 0.15);
   ombroDireito.rotation.set(-0.5, 0, -0.35);
   cotoveloDireito.rotation.set(-1.9, 0, 0);
-  // As peças das outras expressões do rosto ficam escondidas: fora, senão entrariam na junção
-  const escondidas = [];
-  macaquinho.traverse((peca) => { if (!peca.visible) escondidas.push(peca); });
-  for (const peca of escondidas) peca.removeFromParent();
   if (rosto) rosto.animacao = { olhos: ['aberto'], boca: ['sorriso'] }; // estátua não pisca nem olha em volta
   grupo.add(macaquinho);
   return { manter: [macaquinho] }; // a pele precisa das juntas para saber onde ficar (versão 1.0.74)

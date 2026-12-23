@@ -1,9 +1,9 @@
 // A loja da ilha do vendedor (versão 1.0.59, vendedor.js; GDD 9.0.59). Ocupa a parte de baixo da tela, com a
-// barraca à vista em cima; o jogo espera. Tocar numa coisa a escolhe (a roupa aparece nele); "Comprar" leva.
+// barraca à vista em cima; o jogo espera. Tocar numa coisa a escolhe; "Comprar" leva.
 import { COISAS_DO_VENDEDOR, lerImpedimento } from './vendedor.js';
 import { contarPerolasLivres } from './perolas.js';
 
-// aoEscolher(coisa); aoComprar(coisa): devolve se comprou; aoFechar()
+// aoEscolher(); aoComprar(coisa): devolve se comprou; aoFechar()
 export function criarTelaDoVendedor({ aoEscolher, aoComprar, aoFechar }) {
   const tela = document.getElementById('telaDoVendedor');
   const fala = document.getElementById('falaDoVendedor');
@@ -24,7 +24,7 @@ export function criarTelaDoVendedor({ aoEscolher, aoComprar, aoFechar }) {
     cartao.addEventListener('click', () => {
       escolhida = coisa;
       fala.textContent = coisa.efeito;
-      aoEscolher(coisa);
+      aoEscolher();
       mostrar();
     });
     lista.appendChild(cartao);
@@ -52,7 +52,7 @@ export function criarTelaDoVendedor({ aoEscolher, aoComprar, aoFechar }) {
 
   botaoDeComprar.addEventListener('click', () => {
     if (!escolhida || !aoComprar(escolhida)) return;
-    fala.textContent = escolhida.lugarDoCorpo ? 'Ficou lindo em você!' : 'Ótima escolha! Vale até o fim da partida.';
+    fala.textContent = 'Ótima escolha! Vale até o fim da partida.';
     mostrar();
   });
   document.getElementById('botaoFecharVendedor').addEventListener('click', () => {

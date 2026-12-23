@@ -5,6 +5,7 @@
 // - sombra toon de 2 tons, contorno preto em casco invertido, curvatura e escuridão: os mesmos dos outros modelos.
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
+import { porMetalNoShader } from './dourado.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS, COR_DO_CONTORNO } from './personagem.js';
 import { criarMao } from './maosDoMacaquinho.js';
 import { obterFolhaDoRosto, criarRosto, atualizarRosto } from './rostoDoMacaco.js';
@@ -185,6 +186,9 @@ const FUNCOES_DA_PINTURA = `
       if (olhaParaAFrente && abs(lugarNaPele.x) < 0.137) ehClara = pintarDentro(medirOval(lugarNaPele.xy - vec2(0.0, 0.455), vec2(0.137, 0.142))); // barriga
       if (lugarNaPele.y < 0.24 && lugarNaPele.z > -0.12) ehClara = max(ehClara, pintarDentro(0.088 + 0.12 * max(0.0, lugarNaPele.z) - lugarNaPele.y)); // pés
     }
+    #ifdef EH_DE_OURO
+      quantoEhOuro = 1.0 - tinta.a; // o rosto desenhado não é de metal
+    #endif
     return mix(mix(corDoPelo, corDaCara, ehClara), tinta.rgb, tinta.a);
   }`;
 
@@ -194,7 +198,7 @@ const VERTICE_DA_PINTURA = `#include <common>
   varying vec3 lugarNaPele;`;
 
 // Um material por personagem (o rosto de cada um está num momento diferente), mas todos usam o mesmo programa
-function criarMaterialDaPele({ pelo, cara, ehFemea }, rosto, usarCurvatura) {
+function criarMaterialDaPele({ pelo, cara, ehFemea, ehDeOuro }, rosto, usarCurvatura) {
   const material = new THREE.MeshToonMaterial({ gradientMap: MAPA_DE_SOMBRA_DE_2_TONS });
   const valores = {
     texturaDoCoracao: { value: obterTexturaDoCoracao() }, folhaDoRosto: { value: obterFolhaDoRosto(ehFemea) },
@@ -209,9 +213,11 @@ function criarMaterialDaPele({ pelo, cara, ehFemea }, rosto, usarCurvatura) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FUNCOES_DA_PINTURA)
       .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = pintarPele();');
+    if (ehDeOuro) porMetalNoShader(shader); // a estátua (versão 1.0.75)
     if (usarCurvatura) curvarShader(shader);
   };
-  material.customProgramCacheKey = () => 'peleDoMacaquinho' + Boolean(usarCurvatura);
+  if (ehDeOuro) material.defines.EH_DE_OURO = '';
+  material.customProgramCacheKey = () => 'peleDoMacaquinho' + Boolean(usarCurvatura) + Boolean(ehDeOuro);
   return material;
 }
 
@@ -241,7 +247,7 @@ function obterMaterialDoContornoDaPele(usarCurvatura) {
 
 // ---------- Montagem ----------
 // grupo: o corpo, com os pés em y = 0. juntas: { nome: junta }, com os nomes de POSE_DE_MODELAGEM.
-// aparencia: { pelo, cara, ehFemea, semTopete, temOrelhaMordida }. opcoes: as de montarPersonagem.
+// aparencia: { pelo, cara, ehFemea, semTopete, temOrelhaMordida, ehDeOuro }. opcoes: as de montarPersonagem.
 // Devolve o rosto (para definirExpressao), ou null na silhueta.
 export function montarPeleDoMacaquinho(grupo, juntas, aparencia, opcoes) {
   const forma = obterForma(Boolean(aparencia.temOrelhaMordida), Boolean(aparencia.semTopete));

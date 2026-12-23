@@ -6,7 +6,6 @@
 // "Lento" deixa tudo 4 vezes mais devagar; "Repetir" toca o último combo de novo sozinho.
 // "No ar" mostra a lista do ar: o personagem flutua parado (sem mapa não há gravidade de verdade)
 // e só desce nos golpes com queda (Cruz descendente).
-import { lerRoupasVestidas } from './decoracao.js';
 import * as THREE from 'three';
 import { montarPersonagem } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
@@ -134,7 +133,7 @@ export function criarTelaDosCombos() {
     indiceDoConjunto = (indice + CONJUNTOS_DE_ARMAS.length) % CONJUNTOS_DE_ARMAS.length;
     const conjunto = CONJUNTOS_DE_ARMAS[indiceDoConjunto];
     partesDoCorpo.clear();
-    jogador.juntas = montarPersonagem(partesDoCorpo, { roupas: lerRoupasVestidas() });
+    jogador.juntas = montarPersonagem(partesDoCorpo);
     equiparArmasNoModelo(jogador.juntas, conjunto);
     equiparArmasNoCombate(combate, conjunto);
     combate.golpe = null;

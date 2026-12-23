@@ -8,7 +8,6 @@ import { GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
 const VIDA_POR_NIVEL = 2; // pontos da barra (começa com 10)
-const DANO_POR_NIVEL = 1; // golpes a mais, no golpe e no arremesso
 // Versão 1.0.37 (pedido do dono: "introduza outras melhorias a se fazer com pérolas")
 const CURA_POR_CAPTURAS = [0, 4, 3]; // por nível: a cada quantas capturas volta 1 de vida
 const GOLPES_POR_NIVEL_DA_PEGADA = 2;
@@ -17,7 +16,6 @@ const PROTECAO_POR_NIVEL = 0.4; // segundos
 const ESPERA_A_MENOS_POR_NIVEL = 1; // segundos (sem melhoria, os bichos demoram 4)
 // custos: quantas pérolas cada nível pede (versão 1.0.51: sobe a cada nível)
 export const MELHORIAS = [
-  { id: 'forca', nome: 'Força dos bichos', efeito: '+1 de dano com os bichos', custos: [1, 2, 3] },
   { id: 'vida', nome: 'Mais vida', efeito: '+2 na barra de vida', custos: [1, 2, 3] },
   { id: 'vidaExtra', nome: 'Vida extra', efeito: 'Perdeu? Levanta uma vez por partida', custos: [4] },
   { id: 'cura', nome: 'Abraço que cura', efeito: 'Captura cura 1: a cada 4, depois a cada 3', custos: [1, 2] },
@@ -52,7 +50,6 @@ export function mudarNivel(melhoria, quanto) {
 
 // ---------- Efeitos na partida ----------
 
-export const medirForcaAMais = () => lerNivel('forca') * DANO_POR_NIVEL;
 export const medirDurabilidadeAMais = () => lerNivel('pegada') * GOLPES_POR_NIVEL_DA_PEGADA;
 export const medirVelocidadeDosPes = () => 1 + lerNivel('pes') * VELOCIDADE_POR_NIVEL;
 export const medirEsperaAMenosDosBichos = () => lerNivel('isca') * ESPERA_A_MENOS_POR_NIVEL;

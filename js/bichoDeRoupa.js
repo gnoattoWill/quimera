@@ -1,15 +1,16 @@
 // O segundo bicho, vestido (versão 1.0.72, pedido do dono; ROGUELITE 5).
-// - Trocar: com um bicho na mão, tocar perto de um tonto o pega; o da mão pula na cabeça e, "puf", vira
-//   roupa; a roupa que havia volta a ser bicho e pula no mar.
+// - Duas vagas, a mão e a cabeça (versão 1.0.75, pedido do dono). Pegar um tonto com a mão cheia: o novo vai
+//   para a mão, e o que estava nela pula na cabeça e, "puf", vira roupa. Com as duas cheias não pega ninguém: o
+//   toque só ataca. O raro da gaiola segue a mesma regra.
 // - Sem nada na mão depois de jogar o bicho ou de ele se gastar, a roupa volta a ser bicho e vai para a mão.
 // O jogo não para. O bicho vestido continua "capturado" (mobs.js), só que escondido, e lembra dos golpes que
 // já gastou. O corpo com a roupa é montado pela tela (avisos.trocarCorpo); os modelos são roupasDeBicho.js.
 import { capturarMob, podeSerCapturadoPeloTapa, porNaMao, soltarDaMao } from './mobPego.js';
 import { animarRoupaDeBicho } from './roupasDeBicho.js';
-import { medirAlcanceDaTroca } from './poderesDasRoupas.js';
 import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
+const ALCANCE_DA_TROCA = 2; // metros até a borda do bicho tonto, com outro na mão
 const DURACAO_DO_PULO = 0.26; // segundos: da mão até a cabeça
 const ALTURA_DO_PULO = 0.7; // metros acima da linha reta
 const ALTURA_DA_CABECA = 1.35; // metros acima dos pés: onde ele cai
@@ -21,10 +22,10 @@ const SOBRA_DO_PUF = 0.3; // quanto passa do tamanho
 // O bicho tonto que o toque pega com a mão cheia (de qualquer lado), ou null
 export function acharBichoParaTrocar(combate, jogador, mobs) {
   const pego = combate.mobPego;
-  if (!pego || !pego.mob.estaPego || pego.acao || combate.preparoDoArremesso || combate.tempoAtordoado > 0 || combate.empurrao) return null;
+  if (!pego || combate.bichoVestido || !pego.mob.estaPego || pego.acao || combate.preparoDoArremesso || combate.tempoAtordoado > 0 || combate.empurrao) return null;
   const posicao = jogador.modelo.position;
   let maisPerto = null;
-  let menorFolga = medirAlcanceDaTroca(combate);
+  let menorFolga = ALCANCE_DA_TROCA;
   for (const mob of mobs) {
     if (!podeSerCapturadoPeloTapa(mob) || Math.abs(mob.modelo.position.y - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) continue;
     const folga = Math.hypot(mob.x - posicao.x, mob.z - posicao.z) - (mob.raio || 0);
@@ -35,15 +36,31 @@ export function acharBichoParaTrocar(combate, jogador, mobs) {
   return maisPerto;
 }
 
-export function trocarBicho(combate, jogador, novo, acharLugarNoMar) {
+export const temVagaParaBicho = (combate) => !combate.mobPego || !combate.bichoVestido;
+
+// O da mão vai para a cabeça (que está vazia)
+function passarParaACabeca(combate, jogador) {
   const { mob, golpesUsados } = combate.mobPego;
   soltarDaMao(combate, jogador);
   combate.golpe = null;
   combate.temToqueGuardado = false;
   combate.preparoDoArremesso = null;
-  jogarRoupaNoMar(combate, jogador, acharLugarNoMar);
   vestirBicho(combate, mob, golpesUsados);
+}
+export function trocarBicho(combate, jogador, novo) {
+  passarParaACabeca(combate, jogador);
   capturarMob(combate, jogador, novo);
+}
+// O raro solto da gaiola, já capturado: vai para a mão. Devolve false se ainda não dá (o bicho da mão está no
+// meio de um ataque, ou não há vaga)
+export function receberRaro(combate, jogador, raro) {
+  if (!combate.estaEmModoDeAtaque || !temVagaParaBicho(combate)) return false;
+  const pego = combate.mobPego;
+  if (pego && (pego.acao || !pego.mob.estaPego)) return false;
+  if (pego) passarParaACabeca(combate, jogador);
+  raro.modelo.scale.setScalar(raro.escalaNaMao);
+  porNaMao(combate, jogador, raro);
+  return true;
 }
 
 // mob: já capturado, fora da mão
@@ -51,26 +68,6 @@ export function vestirBicho(combate, mob, golpesUsados = 0) {
   const { x, y, z } = mob.modelo.position;
   combate.bichoVestido = { mob, golpesUsados, tempo: 0, jaVirouRoupa: false, deX: x, deY: y, deZ: z };
   combate.golpesParaORaio = 0;
-}
-
-// O raro solto da gaiola (versão 1.0.73): vira roupa na hora; a que havia pula no mar e a mão fica como está
-export function vestirRaro(combate, jogador, mob, acharLugarNoMar) {
-  jogarRoupaNoMar(combate, jogador, acharLugarNoMar);
-  combate.esperaDaRoupa = null;
-  vestirBicho(combate, mob);
-}
-
-const lugarNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
-function jogarRoupaNoMar(combate, jogador, acharLugarNoMar) {
-  const vestido = combate.bichoVestido;
-  if (!vestido) return;
-  combate.bichoVestido = null;
-  const { x, y, z } = jogador.modelo.position;
-  // Para o lado de trás: o bicho novo está na frente
-  const paraX = x - Math.sin(jogador.anguloDoCorpo) * 30;
-  const paraZ = z - Math.cos(jogador.anguloDoCorpo) * 30;
-  vestido.mob.modelo.visible = true;
-  vestido.mob.jogarNoMar(x, y + ALTURA_DA_CABECA, z, acharLugarNoMar(paraX, paraZ, lugarNoMar));
 }
 
 // Tira a roupa sem jogar o bicho (devolve ele, ainda capturado e escondido, ou null)

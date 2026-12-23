@@ -179,26 +179,19 @@ m.ovo(cabeca, ROSA, [0, 0.315, -0.03], [0.41, 0.335, 0.385], { lados: 16 });
 };
 // Todas cobrem o topete (na tiara do caranguejo, o topete novo atravessava o bichinho: versão 1.0.74)
 export const roupaDeBichoCobreOTopete = (id) => Boolean(MONTAGENS[id]);
-// Os lugares do guarda-roupa (roupas.js) que cada um ocupa: a peça de lá some enquanto isso
-export const LUGARES_QUE_OCUPA = {
-  peixe: ['cabeca'], caranguejo: ['cabeca'], polvo: ['cabeca'], aguaViva: ['cabeca'], arraia: ['cabeca', 'corpo'],
-};
+export const daParaVestir = (id) => Boolean(MONTAGENS[id]); // só os 5 bichos das ilhas
 
 // A mesma roupa em tons de dourado (o bicho raro, versão 1.0.73). As bochechas e os olhos ficam
 const BOCHECHAS = [0xff7f98, 0xff8fa5];
-function criarMontadorDourado(montador) {
-  const dourado = { ...montador };
-  for (const peca of ['ovo', 'tubo', 'aneis']) dourado[peca] = (pai, cor, ...resto) => montador[peca](pai, BOCHECHAS.includes(cor) ? cor : dourarCor(cor), ...resto);
-  return dourado;
-}
+const tingirDeOuro = (cor) => (BOCHECHAS.includes(cor) ? { cor, ehOuro: false } : dourarCor(cor));
 
 // criarJunta(pai, x, y, z): uma junta do corpo que não é achatada (personagem.js)
 export function montarRoupaDeBicho(id, { cabeca, tronco }, criarJunta, opcoes) {
   if (!MONTAGENS[id]) return null;
   const grupos = [criarJunta(cabeca, 0, 0, 0)];
   if (id === 'arraia') grupos.push(criarJunta(tronco, 0, 0, 0));
-  const montador = criarMontador('bicho-' + id, opcoes, true);
-  const { pincas = [], balancam = [] } = MONTAGENS[id](opcoes.roupaDourada ? criarMontadorDourado(montador) : montador, { cabeca: grupos[0], tronco: grupos[1], criarJunta });
+  const montador = criarMontador('bicho-' + id, opcoes.roupaDourada ? { ...opcoes, tingir: tingirDeOuro } : opcoes, true);
+  const { pincas = [], balancam = [] } = MONTAGENS[id](montador, { cabeca: grupos[0], tronco: grupos[1], criarJunta });
   return { id, grupos, pincas, balancam, tempo: 0 };
 }
 

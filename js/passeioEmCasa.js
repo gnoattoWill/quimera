@@ -23,10 +23,8 @@ const MARGEM_DA_ETIQUETA = 8; // px da beira da tela
 // =========================================
 
 // listarCoisas(parte): [{ nome, x, altura, z, temNovidade, usar() }]. altura: onde fica a
-// etiqueta. aoTrocarDeParte(): som; aoArrumar(): abre a arrumação (da ilha ou do quarto); aoSair(): da casa
-export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDeParte, aoArrumar, aoSair }) {
-  const botaoDeArrumar = document.getElementById('botaoArrumarCasa'); // versão 1.0.56
-  botaoDeArrumar.addEventListener('click', aoArrumar);
+// etiqueta. aoTrocarDeParte(): som; aoMostrar(estaVisivel): o Arrumar da barra do menu aparece junto; aoSair(): da casa
+export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDeParte, aoMostrar, aoSair }) {
   const botaoDeSair = document.getElementById('botaoSairDaCasa'); // versão 1.0.62
   botaoDeSair.addEventListener('click', aoSair);
   const barra = document.getElementById('partesDeCasa');
@@ -105,7 +103,7 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
       estaMostrando = estaVisivel;
       tempoMostrando = 0;
       barra.hidden = !estaVisivel || !comPartes;
-      botaoDeArrumar.hidden = !estaVisivel;
+      aoMostrar(estaVisivel);
       botaoDeSair.hidden = !estaVisivel || comPartes;
       etiquetas.hidden = !estaVisivel;
       arrumar();

@@ -54,6 +54,13 @@ export function limparDesgaste(mob) {
   mob.estaComMateriaisProprios = false;
 }
 
+// O bicho vai mudar de pintura (virar raro ou deixar de ser): na próxima vez as cópias são feitas de novo
+export function esquecerDesgaste(mob) {
+  limparDesgaste(mob);
+  for (const { copia } of mob.materiaisDoDesgaste ?? []) copia.dispose();
+  mob.materiaisDoDesgaste = null;
+}
+
 // A cada quadro, com o bicho na mão: desgaste de 0 (novo) a 1 (último golpe).
 // tempo: segundos correndo (para a tremida e a piscada).
 export function mostrarDesgaste(mob, desgaste, tempo) {

@@ -496,6 +496,7 @@ html, body {
   font: bold 13px sans-serif;
 }
 #opcoesDaBarraDoMenu button:first-child { border-left: 0; }
+#opcoesDaBarraDoMenu button[hidden] { display: none; }
 #opcoesDaBarraDoMenu button:active { background: rgba(224, 122, 46, 0.5); }
 
 /* Tópico aberto dentro da barra (versão 0.20.34, decisão do dono): a barra cresce para cima */
@@ -1135,11 +1136,10 @@ body.noHub #barraDeVida { display: none; }
   font: 900 16px 'Trebuchet MS', sans-serif;
 }
 #partesDeCasa button.escolhida { background: var(--madeiraClara); color: var(--corDoContornoDaMadeira); }
-/* Abre a arrumação (versão 1.0.56), em cima da barra das partes; do outro lado, dentro da casa, a saída */
-#botaoArrumarCasa,
+/* A saída, dentro da casa */
 #botaoSairDaCasa {
   position: absolute;
-  right: max(12px, calc(50% - 210px));
+  left: max(12px, calc(50% - 210px));
   bottom: calc(env(safe-area-inset-bottom) + 132px);
   min-height: 48px;
   padding: 0 16px;
@@ -1151,8 +1151,6 @@ body.noHub #barraDeVida { display: none; }
   color: var(--corDoContornoDaMadeira);
   font: 900 16px 'Trebuchet MS', sans-serif;
 }
-#botaoSairDaCasa { right: auto; left: max(12px, calc(50% - 210px)); }
-#botaoArrumarCasa[hidden],
 #botaoSairDaCasa[hidden] { display: none; }
 #telaDoCatalogo,
 #telaDeMelhorias {

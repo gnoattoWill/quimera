@@ -11,7 +11,6 @@ import { LUGAR_DA_BANANEIRA, LUGAR_DA_CABANA, LUGAR_DA_OSTRA, LUGAR_DA_PLACA, LU
 import { MORADORES } from './moradores.js';
 import { LUGAR_DA_GARRAFA, LUGAR_DELA_EM_CASA } from './correio.js';
 import { PES_DO_VARAL } from './modelosDaDecoracao.js';
-import { LUGAR_DO_BAU, ONDE_SE_VESTE } from './roupas.js';
 
 const DO_MEIO_ATE_A_BEIRA = 6.6; // metros de grama onde se pode pôr enfeite
 const CASA = LUGAR_DA_CABANA;
@@ -34,8 +33,8 @@ const RETANGULOS_DA_ILHA = [
   [LUGAR_DA_OSTRA.x - 0.5, LUGAR_DA_OSTRA.x + 0.5, LUGAR_DA_OSTRA.z, Z_DA_TRILHA],
   [LUGAR_DO_LIVRO.x - 0.5, LUGAR_DO_LIVRO.x + 0.5, LUGAR_DO_LIVRO.z, Z_DA_TRILHA],
 ];
-// No quarto: a entrada, o baú de roupas e a frente dele (os tapetes podem)
-const RETANGULOS_DO_QUARTO = [[-1, 1, 1.5, 3], [LUGAR_DO_BAU.x - 0.6, LUGAR_DO_BAU.x + 0.8, LUGAR_DO_BAU.z - 0.6, LUGAR_DO_BAU.z + 0.6], [ONDE_SE_VESTE.x - 0.4, LUGAR_DO_BAU.x - 0.6, ONDE_SE_VESTE.z - 0.5, ONDE_SE_VESTE.z + 0.5]];
+// No quarto: a entrada (os tapetes podem)
+const RETANGULOS_DO_QUARTO = [[-1, 1, 1.5, 3]];
 const JANELAS = [[-3.95, -2.5, 1.25, 2.55], [2.5, 3.95, 1.25, 2.55]]; // com a moldura
 
 const limitar = (valor, menor, maior) => Math.min(maior, Math.max(menor, valor));

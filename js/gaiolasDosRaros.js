@@ -1,6 +1,7 @@
 // As 2 gaiolas com bichos raros (versão 1.0.73, pedido do dono; ROGUELITE 5.3): caem do céu depois do chefe de
-// cada ilha. Um toque abre uma; o bicho dela vira roupa na hora e o outro foge para o mar.
-// O bicho é um dos do mapa (mobs.js), pintado de dourado; quem veste é a tela, pelos eventos.
+// cada ilha. Um toque abre uma; o bicho dela vai para a mão (versão 1.0.75) e o outro foge para o mar. Sem vaga na mão
+// nem na cabeça, ela só balança.
+// O bicho é um dos do mapa (mobs.js), pintado de dourado; quem o entrega é a tela, pelos eventos.
 import * as THREE from 'three';
 import { criarJaula, RAIO_DA_JAULA } from './gaiola.js';
 import { DESENHOS_DOS_PODERES } from './iconeDoPoder.js';
@@ -16,6 +17,8 @@ const TEMPO_DOS_PEDACOS = 1.1;
 const [LARGURA_DO_BICHO, ALTURA_DO_BICHO] = [1.0, 1.05]; // metros: ele encolhe para caber
 const ALTURA_DO_PULINHO = 0.1;
 const TEMPO_ENTRE_BRILHOS = 0.16;
+const DURACAO_DA_BALANCADA = 0.4; // segundos: tocou sem ter vaga
+const FORCA_DA_BALANCADA = 0.16; // radianos
 const ALTURA_DO_ICONE = 2.05; // metros: o desenho do bicho e do poder, em cima de cada gaiola
 // ========================================
 
@@ -25,7 +28,7 @@ const naTela = new THREE.Vector3();
 const raio = RAIO_DA_JAULA * TAMANHO;
 
 // eventos (a tela preenche): aoCair(x, z), aoFechar() (as 2 no chão), aoEscolher(bicho, outro, gaiola, outraGaiola), aoGuardar(bicho),
-//   aoBrilhar(x, y, z, raio), aoAcabar()
+//   aoBrilhar(x, y, z, raio), aoAcabar(), temVaga(): cabe mais um bicho?, aoRecusar(gaiola)
 export function criarGaiolasDosRaros(cena, opcoes) {
   let estado = 'nada'; // 'nada' | 'esperando' | 'caindo' | 'fechadas' | 'abertas'
   let tempo = 0;
@@ -45,7 +48,7 @@ export function criarGaiolasDosRaros(cena, opcoes) {
     icone.hidden = true;
     document.getElementById('nomesDasFrutas').appendChild(icone);
     return {
-      lado, modelo: grupo, jaula, icone, x: 0, y: 0, z: 0, raio, podeSerAcertado: false, ehObjeto: true, bicho: null, escala: 1, jaCaiu: false,
+      lado, modelo: grupo, jaula, icone, x: 0, y: 0, z: 0, raio, podeSerAcertado: false, ehObjeto: true, bicho: null, escala: 1, jaCaiu: false, balancada: 0,
       receberGolpe() { abrir(this); },
     };
   };
@@ -53,6 +56,12 @@ export function criarGaiolasDosRaros(cena, opcoes) {
 
   function abrir(escolhida) {
     if (estado !== 'fechadas') return;
+    if (!raros.eventos.temVaga()) {
+      if (escolhida.balancada > 0) return;
+      escolhida.balancada = DURACAO_DA_BALANCADA;
+      raros.eventos.aoRecusar(escolhida);
+      return;
+    }
     estado = 'abertas';
     tempo = 0;
     const outra = gaiolas[escolhida === gaiolas[0] ? 1 : 0];
@@ -102,6 +111,7 @@ export function criarGaiolasDosRaros(cena, opcoes) {
         gaiola.bicho = null;
         gaiola.podeSerAcertado = false;
         gaiola.modelo.visible = false;
+        gaiola.balancada = gaiola.modelo.rotation.z = 0;
         gaiola.icone.hidden = true;
       }
       estado = 'nada';
@@ -146,6 +156,8 @@ export function criarGaiolasDosRaros(cena, opcoes) {
       const vaiBrilhar = tempoAteOBrilho <= 0;
       if (vaiBrilhar) tempoAteOBrilho = TEMPO_ENTRE_BRILHOS;
       for (const gaiola of gaiolas) {
+        gaiola.balancada = Math.max(0, gaiola.balancada - segundos);
+        gaiola.modelo.rotation.z = Math.sin(gaiola.balancada * 40) * FORCA_DA_BALANCADA * (gaiola.balancada / DURACAO_DA_BALANCADA);
         porBicho(gaiola, gaiola.modelo.position.y, posicaoDoJogador);
         empurrar(gaiola, posicaoDoJogador);
         if (vaiBrilhar) raros.eventos.aoBrilhar(gaiola.x, gaiola.modelo.position.y + 0.7, gaiola.z, raio + 0.1);

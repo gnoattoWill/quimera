@@ -1,12 +1,11 @@
 // Decoração de casa (versão 1.0.46, etapa R10; GDD 9.0.45 e 9.0.56): o que se compra e o que já é dele.
 // Comprado é para sempre; mudar de lugar e guardar é de graça. Só visual, sem poder nenhum.
 // Desde a versão 1.0.56 quase tudo é solto: fica onde o jogador quiser, numa grade (gradeDosEnfeites.js),
-// e cabem vários ao mesmo tempo. Fixos, um por lugar: o telhado, o varal e as roupas.
+// e cabem vários ao mesmo tempo. Fixos, um por lugar: o telhado e o varal.
 // Os modelos são modelosDaDecoracao.js e modelosDoQuarto.js; a tela, telaDeDecoracao.js; as pérolas, perolas.js.
 // No save: personagem.decoracao = { comprados: [ids], montados: { lugar: id } (os fixos),
 //   arrumados: { 'fonte#1': { coluna, linha, giro } } (os soltos que estão à vista) }
 import { obterSaveAtual, salvarAgora } from './save.js';
-import { LUGARES_DAS_ROUPAS } from './roupas.js';
 import { contarPerolasLivres, registrarGasto } from './perolas.js';
 
 // Fixos: semNada é o nome da opção de graça; enquadre, para onde a câmera olha (x, altura, z em volta do
@@ -92,7 +91,7 @@ export const LUGARES_DO_QUARTO = [
     ],
   },
 ];
-const TODOS_OS_LUGARES = [...LUGARES_DA_DECORACAO, ...LUGARES_DO_QUARTO, ...LUGARES_DAS_ROUPAS];
+const TODOS_OS_LUGARES = [...LUGARES_DA_DECORACAO, ...LUGARES_DO_QUARTO];
 
 function lerDecoracao() {
   const save = obterSaveAtual();
@@ -103,7 +102,6 @@ function lerDecoracao() {
 const ehDeGraca = (id) => LUGARES_DO_QUARTO.some(({ opcoes }) => opcoes.some((opcao) => opcao.id === id && opcao.preco === 0));
 export const foiComprado = (id) => id === null || Boolean(lerDecoracao()?.comprados.includes(id)) || ehDeGraca(id);
 export const lerMontado = (idDoLugar) => lerDecoracao()?.montados[idDoLugar] ?? null; // null: sem nada
-export const lerRoupasVestidas = () => LUGARES_DAS_ROUPAS.map(({ id }) => lerMontado(id)).filter(Boolean);
 function somarPrecos() {
   let gastos = 0;
   for (const { opcoes } of TODOS_OS_LUGARES) for (const { id, preco } of opcoes) if (foiComprado(id)) gastos += preco;

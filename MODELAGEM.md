@@ -32,7 +32,8 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
   - **Pintura** (`js/peleDoMacaquinho.js`): rosto, máscara, nariz, miolo das orelhas, barriga e pés são pintados na pele pela placa de vídeo, sem gastar triângulos. Sombra toon de 2 tons, lisa, e contorno preto de 1,5 cm, que não cresce na beira do focinho nem no pulso.
   - **Mãos** (`js/maosDoMacaquinho.js`): forma, tamanho e polegar em `MAO_DO_MACAQUINHO`, no alto do arquivo. A escolhida é a `bolinha`.
 - **Expressões do macaquinho** (`js/rostoDoMacaco.js`): normal, boca aberta, olhos fechados, feliz, bravo, dor e tonto. São desenhos animados numa textura (a "folha"), e trocar é só apontar para outro quadro. Ele pisca a cada 3,4 s e, parado, às vezes olha para um lado; bravo, dor e tonto tremem; no tonto, o redemoinho dos olhos gira. Quadros e ritmo em `ANIMACOES`.
-- **Roupas dele:** seguem a cabeça de `js/medidasDaCabeca.js`. O topete some embaixo de chapéu, boné e roupa de bicho, menos nas coroas.
+- **Roupas de bicho:** seguem a cabeça de `js/medidasDaCabeca.js`. O topete some embaixo delas. (As roupas de enfeite saíram na versão 1.0.75.)
+- **Ouro é metal** (versão 1.0.75): bichos raros, a roupa deles, a estátua e qualquer peça pintada com `OURO` (`js/dourado.js`) ganham o reflexo de metal. Rosto, olhos e bochechas ficam de fora.
 - **A macaquinha** (versão 1.0.26; `js/macaquinha.js`): a mesma pele do macaquinho em escala 0,94, pelo mais avermelhado (`0xc8704a`), cara rosada (`0xffd0c0`), **cílios** e um **laço rosa** tombado no alto da cabeça, **sem a mordida na orelha**. Opções `corDoPelo`, `corDaCara` e `comLaco` de `montarPersonagem`.
 - Cabeça grande: cerca de 1/4 a 1/3 da altura.
 - Ombros largos e quadrados, cintura fina.
