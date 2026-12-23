@@ -510,6 +510,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.66 Tamarutaca: um soco, uma onda (versão 1.0.66, pedido do dono; vale mais que as seções abaixo onde discordar)
+- Pedido do dono: "Faça as bullets da Tamarutaca ficarem da mesma aparência que o soco-canhão, mude a luta de chefe para que ela combine com esses ataques como se cada bullet fosse a Tamarutaca que socou".
+- **O tiro** é uma onda de areia pequena (tipo `ondaDeAreia` em `js/projeteis.js`; a nuvem saiu): corre rente ao chão com um rastro. Tira 1. **Dá para pular por cima.** A onda grande do soco-canhão continua maior, mais rápida e tira 2.
+- **A regra:** cada onda sai de um soco, da luva que bateu, para onde ela olha. Nada mais sai em leque ou roda de uma vez.
+- **Golpes** (lista no ROGUELITE 4.1): um-dois com uma onda por soco; 2 socos (3 da fase 2 em diante) antes do canhão; 1 soco se a investida frear sem bater; 8 socos girando depois do anel do terremoto; o paredão é montado onda por onda (9 ondas e um buraco de 2 lugares, 3 muros) e empurrado de uma vez; o temporal varre a ilha 3 vezes, 8 socos em cada.
+- **Avisos próprios:** paredão agachada de braços abertos; temporal com as duas luvas para trás.
+- Código: `js/socosDaTamarutaca.js`; `soltarParado` e `empurrarParados` em `js/projeteis.js`.
+
 ### 9.0.65 Mira automática de volta, só de perto (versão 1.0.65, pedido do dono; vale mais que as seções abaixo onde discordar)
 - Pedido do dono: "Faça a mira automática voltar ao que era antes mas diminua o raio do efeito pra quando estiver mais perto".
 - **Começa a mirar a 2 m** da borda do alvo (era 3,5; o tapa, 4,5) e **solta passando de 3 m** (era 5). Mirando: o corpo fica de frente para o alvo, o joystick anda de lado ou de costas, os ataques saem nele e a câmera o enquadra.

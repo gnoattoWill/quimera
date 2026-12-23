@@ -21,6 +21,8 @@ const MAXIMO_POR_TIPO = 72;
 const ALTURA_DO_VOO = 0.62; // metros do chão até o meio do tiro
 const RAIO_DO_ACERTO = 0.4; // metros, do meio do tiro ao meio do jogador (menor que o desenho: perdoa)
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, o tiro passa embaixo
+const ALTURA_QUE_PASSA_DO_RASTEIRO = 0.4; // o mesmo, para as ondas de areia
+const TEMPO_MAXIMO_PARADO = 3; // segundos: um tiro parado (o muro da Tamarutaca) anda sozinho se ninguém o empurrar
 const TEMPO_CRESCENDO = 0.18; // segundos nascendo (ainda não machuca)
 const TEMPO_SUMINDO = 0.2;
 // Versão 1.0.64 (pedido do dono: tiros um pouco mais devagar)
@@ -34,7 +36,7 @@ const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // Peça deitada: os anéis andam para +z (a frente do tiro)
 const criarDeitada = (aneis) => criarPecaPorAneis(aneis).rotateX(Math.PI / 2);
 
-// Bolota de poeira: uma bola baixa, mais clara em cima
+// Bolota: uma bola baixa, mais clara em cima
 const criarBolota = (raio) => criarPecaPorAneis([
   { y: -raio * 0.8, pontos: anelRedondo(6, raio * 0.55, raio * 0.55), luz: 0.8 },
   { y: 0, pontos: anelRedondo(6, raio, raio), luz: 0.95 },
@@ -42,6 +44,7 @@ const criarBolota = (raio) => criarPecaPorAneis([
 ]);
 
 // altura: metros do chão, no lugar de ALTURA_DO_VOO; pulsa: incha e murcha, como fumaça
+// ehRasteiro: corre no chão, ondulando, e um pulo baixo já passa por cima
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
   // Peixe-leão: espinho com veneno, fino, de ponta clara
@@ -54,12 +57,18 @@ const TIPOS = {
       { y: 0.46, pontos: [[0, 0]], luz: 1.5 },
     ]),
   },
-  // Tamarutaca (versão 1.0.39, pedido do dono): a nuvem de poeira do soco-canhão, rente ao chão
-  poeira: {
-    cor: 0xe2bd78, brilho: 0x5a3f14, corDaMancha: 0x8a6a35, altura: 0.38, pulsa: true,
-    criar: () => juntarGeometrias([
-      [0, 0.1, 0.1, 0.36], [-0.3, -0.04, -0.02, 0.27], [0.3, -0.06, 0, 0.25], [0.04, -0.02, -0.34, 0.25], [-0.06, -0.12, 0.36, 0.2],
-    ].map(([x, y, z, raio]) => ({ geometria: criarBolota(raio), matriz: new THREE.Matrix4().makeTranslation(x, y, z) }))),
+  // Tamarutaca (versão 1.0.66, pedido do dono): a onda de areia do soco-canhão, menor. O monte corre
+  // rente ao chão com um rastro de montinhos atrás; dá para pular por cima
+  ondaDeAreia: {
+    cor: 0xe8d39a, brilho: 0x1c1408, corDaMancha: 0x5a4018, altura: 0.06, ehRasteiro: true,
+    criar: () => juntarGeometrias([[0, 1], [-0.62, 0.58], [-0.98, 0.34]].map(([atras, tamanho]) => ({
+      geometria: criarPecaPorAneis([
+        { y: 0, pontos: anelRedondo(7, 0.44 * tamanho, 0.54 * tamanho), luz: 0.85 },
+        { y: 0.3 * tamanho, pontos: anelRedondo(7, 0.31 * tamanho, 0.38 * tamanho), luz: 1.0 },
+        { y: 0.5 * tamanho, pontos: anelRedondo(7, 0.1 * tamanho, 0.14 * tamanho), luz: 1.15 },
+      ]),
+      matriz: new THREE.Matrix4().makeTranslation(0, 0, atras),
+    }))),
   },
   // Kraken: bola de nanquim, com um rabinho atrás
   nanquim: {
@@ -237,7 +246,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     const geometria = tipo.criar();
     const lista = [];
     for (let i = 0; i < MAXIMO_POR_TIPO; i++) {
-      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1 });
+      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, estaParado: false });
     }
     grupos[nome] = {
       tipo,
@@ -254,7 +263,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
   // Um tiro. curva: radianos por segundo que a direção gira (espirais tortas)
   function soltar(nomeDoTipo, x, z, angulo, velocidade, curva = 0) {
     const grupo = grupos[nomeDoTipo];
-    if (grupo.vivos >= MAXIMO_POR_TIPO) return; // cheio: este não sai
+    if (grupo.vivos >= MAXIMO_POR_TIPO) return null; // cheio: este não sai
     const tiro = grupo.lista[grupo.vivos++];
     tiro.x = x;
     tiro.z = z;
@@ -264,6 +273,8 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.curva = curva * ritmo; // o mesmo desenho, mais devagar
     tiro.tempo = 0;
     tiro.sumindo = -1;
+    tiro.estaParado = false;
+    return tiro;
   }
   // Tira o tiro "indice": o último vivo vem para o lugar dele
   function retirar(grupo, indice) {
@@ -278,6 +289,10 @@ export function criarProjeteis(cena, opcoes, eventos) {
     if (tiro.sumindo >= 0) {
       tiro.sumindo += segundos;
       return tiro.sumindo < TEMPO_SUMINDO;
+    }
+    if (tiro.estaParado) { // ainda não anda nem machuca
+      if (tiro.tempo > TEMPO_MAXIMO_PARADO) tiro.estaParado = false;
+      return true;
     }
     tiro.angulo += tiro.curva * segundos;
     const direcaoX = Math.sin(tiro.angulo);
@@ -295,7 +310,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
       if (grupo.tipo.quebraCoral && solido.ehCoral) eventos.aoBaterNoSolido(solido, direcaoX, direcaoZ);
       return true;
     }
-    if (podeFerir && jogador.y < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
+    if (podeFerir && jogador.y < (grupo.tipo.ehRasteiro ? ALTURA_QUE_PASSA_DO_RASTEIRO : ALTURA_QUE_PASSA_POR_CIMA) && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
       // Só some se machucou (quem acabou de apanhar está protegido: o tiro atravessa)
       if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ)) tiro.sumindo = 0;
     }
@@ -311,7 +326,9 @@ export function criarProjeteis(cena, opcoes, eventos) {
     angulos.set(0, tipo.gira ? tiro.tempo * tipo.gira : tiro.angulo, tipo.rola ? tiro.tempo * tipo.rola : 0);
     giroDoTiro.setFromEuler(angulos);
     posicaoDoTiro.set(tiro.x, tipo.altura ?? ALTURA_DO_VOO, tiro.z);
-    matriz.compose(posicaoDoTiro, giroDoTiro, tamanhoDoTiro.setScalar(tamanho));
+    tamanhoDoTiro.setScalar(tamanho);
+    if (tipo.ehRasteiro) tamanhoDoTiro.y *= tiro.estaParado ? 0.6 : 0.85 + Math.sin(tiro.tempo * 9 + indice) * 0.25; // sobe e desce, como a onda grande
+    matriz.compose(posicaoDoTiro, giroDoTiro, tamanhoDoTiro);
     malhas[0].setMatrixAt(indice, matriz);
     malhas[1].setMatrixAt(indice, matriz);
     posicaoDoTiro.y = 0.07;
@@ -321,6 +338,15 @@ export function criarProjeteis(cena, opcoes, eventos) {
 
   return {
     soltar,
+    // Nasce parado e só anda com empurrarParados (o muro da Tamarutaca, montado soco por soco)
+    soltarParado(nomeDoTipo, x, z, angulo, velocidade) {
+      const tiro = soltar(nomeDoTipo, x, z, angulo, velocidade);
+      if (tiro) tiro.estaParado = true;
+    },
+    empurrarParados(nomeDoTipo) {
+      const { lista, vivos } = grupos[nomeDoTipo];
+      for (let i = 0; i < vivos; i++) lista[i].estaParado = false;
+    },
     // Leque: "quantidade" tiros espalhados em "abertura" radianos, com o meio em "angulo"
     soltarLeque(nomeDoTipo, x, z, angulo, quantidade, abertura, velocidade) {
       for (let i = 0; i < quantidade; i++) {

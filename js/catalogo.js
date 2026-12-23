@@ -23,8 +23,8 @@ export const BICHOS_DO_CATALOGO = [
 export const CHEFES_DO_CATALOGO = [
   {
     id: 'tamarutaca', chave: 'TAMARUTACA', nome: 'Tamarutaca', ilha: 'Ilha Tropical',
-    ataques: [['Um-dois', 'ergue as luvas e balança'], ['Soco-canhão', 'recua um braço e treme'], ['Investida', 'abaixa a cabeça e raspa a areia'], ['Terremoto (fúria)', 'levanta as duas luvas'], ['Temporal de socos (fase final)', 'ergue as luvas e soca sem parar']],
-    dica: 'Com a barra cinza, nada a machuca: desvie dos socos e da investida, que é depois deles que ela fica tonta. Se bater numa pedra, é na hora.',
+    ataques: [['Um-dois', 'ergue as luvas e balança'], ['Soco-canhão', 'socos rápidos; depois recua um braço e treme'], ['Investida', 'abaixa a cabeça e raspa a areia'], ['Terremoto (fúria)', 'levanta as duas luvas'], ['Paredão (fúria)', 'agacha de braços abertos'], ['Temporal de socos (fase final)', 'joga as duas luvas para trás']],
+    dica: 'Cada soco solta uma onda de areia: olhe para onde a luva aponta e saia da frente, ou pule. Depois da investida ela fica tonta, e aí tudo dói o dobro.',
   },
   {
     id: 'peixeLeao', chave: 'PEIXE-LEÃO', nome: 'Peixe-leão', ilha: 'Recife de coral',
@@ -56,7 +56,7 @@ export const CHEFES_DO_CATALOGO = [
   {
     id: 'kraken', chave: 'KRAKEN', nome: 'Kraken', ilha: 'Cemitério de navios',
     ataques: [['Tentáculo', 'sombra vermelha no convés'], ['Cabeçada (fase 2)', 'ergue a cabeça sobre uma sombra vermelha'], ['Espiral, leques e chuva de nanquim', 'incha e joga a cabeça para trás'], ['Quebra do convés (fase 3)', 'as tábuas piscam em vermelho'], ['Cortinas de nanquim (fase 3)', 'o mar espirra dos dois lados'], ['Bombas de tinta (fase 4)', 'uma luz acende no escuro'], ['Cotos furiosos (fase final)', 'o mar espirra onde havia um tentáculo']],
-    dica: 'Tentáculo tonto: toque para arrancar. Com a barra cinza, nada o machuca: saia da sombra da cabeçada, que ele fica tonto. Corra e bata.',
+    dica: 'Tentáculo tonto: toque para arrancar. Saia da sombra da cabeçada, que ele fica tonto, e aí tudo dói o dobro. Corra e bata.',
   },
 ];
 export const TOTAL_DO_CATALOGO = BICHOS_DO_CATALOGO.length + CHEFES_DO_CATALOGO.length;

@@ -2,7 +2,7 @@
 // terem 3 fases"). São a mistura dos golpes de cada um, com o tiro dele (projeteis.js):
 //
 // Chefe      | Golpe                                                                 | Como se escapa
-// Tamarutaca | TEMPORAL DE SOCOS: 10 socos no ar, um de cada lado, e 2 rodas         | andando de lado, entre as nuvens
+// Tamarutaca | TEMPORAL DE SOCOS (em socosDaTamarutaca.js)                               | entre as ondas, ou pulando
 // Moreia     | VULCÕES DO COVIL: os buracos cospem brasas, um depois do outro        | longe do buraco que fumega
 // Peixe-leão | JAULA DE ESPINHOS: fileiras que cruzam a ilha de lado e de comprido   | parado entre as fileiras, dando um passo
 // Foca       | NEVASCA: vento de bolas de neve de um lado só, com cacos dela         | andando contra os vãos
@@ -10,14 +10,13 @@
 // Crocodilo  | REDEMOINHO DE LAMA: 4 braços que giram e, no meio, voltam             | acompanhando o braço e voltando com ele
 //
 // O primeiro ataque da 3ª fase é sempre este; depois ele volta de vez em quando.
-import { medirAteOJogador, virarChefePara, andarComChefe } from './chefes.js';
+import { medirAteOJogador, virarChefePara } from './chefes.js';
 import { criarEstadoDoDesenho } from './desenhosDosChefes.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 
 // ===== Valores para ajustar testando =====
 const CHANCE_DO_GOLPE_FINAL = 0.4; // a cada ataque da 3ª fase (nunca duas vezes seguidas)
 const BEIRA = RAIO_DA_ILHA + 0.4; // metros
-const TEMPORAL = { velocidade: 3, nuvens: 3, abertura: 1.25, andar: 0.9 };
 const VULCOES = { brasas: 5, velocidade: 2.3, curva: 0.4, longeDoJogador: 2.4 };
 const JAULA = { velocidade: 2.6, entreFileiras: 3.2 };
 const NEVASCA = { velocidade: 3.3, curva: 0.1, porVez: 2 };
@@ -34,28 +33,6 @@ export function ehHoraDoGolpeFinal(chefe) {
   return vaiDar;
 }
 const sortearLado = () => (Math.random() < 0.5 ? -1 : 1);
-
-export const criarTemporalDeSocos = (poses) => criarEstadoDoDesenho({
-  nome: 'temporalDeSocos', aviso: 0.9, vezes: 10, intervalo: 0.56, descanso: 0.5,
-  aCadaQuadro(chefe, segundos) {
-    const { angulo, distancia } = medirAteOJogador(chefe);
-    virarChefePara(chefe, angulo, 2.4, segundos);
-    if (distancia > 3) andarComChefe(chefe, Math.sin(chefe.angulo), Math.cos(chefe.angulo), TEMPORAL.andar * segundos);
-  },
-  soltar(chefe, vez) {
-    const { projeteis, efeitos } = chefe.contexto;
-    const lado = vez % 2 ? 1 : -1;
-    const frenteX = Math.sin(chefe.angulo);
-    const frenteZ = Math.cos(chefe.angulo);
-    const luvaX = chefe.x + frenteX * 1.2 + frenteZ * lado * 0.6;
-    const luvaZ = chefe.z + frenteZ * 1.2 - frenteX * lado * 0.6;
-    projeteis.soltarLeque('poeira', luvaX, luvaZ, chefe.angulo + lado * 0.24, TEMPORAL.nuvens, TEMPORAL.abertura, TEMPORAL.velocidade);
-    if (vez % 5 === 4) projeteis.soltarRoda('poeira', chefe.x, chefe.z, 7, 2.1, chefe.angulo + 0.28, 0.9);
-    efeitos.soco();
-    efeitos.poeira(luvaX, 0.7, luvaZ, 0.6);
-    efeitos.tremer(vez % 5 === 4 ? 0.25 : 0.08);
-  },
-}, poses);
 
 export const criarVulcoesDoCovil = (poses) => criarEstadoDoDesenho({
   nome: 'vulcoesDoCovil', aviso: 1.1, vezes: 7, intervalo: 0.82, descanso: 0.8,

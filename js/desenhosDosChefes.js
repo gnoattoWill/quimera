@@ -2,7 +2,7 @@
 // mais elementos de bullet hell no jogo"). Um por chefe, com o tiro dele (projeteis.js):
 //
 // Chefe      | Desenho                                                             | Como se escapa
-// Tamarutaca | PAREDÃO: muros de poeira que varrem a ilha                          | pelo buraco do muro
+// Tamarutaca | PAREDÃO (em socosDaTamarutaca.js)                                    | pelo buraco do muro
 // Moreia     | FLOR DE BRASAS: pétalas que se abrem para os dois lados             | entre as pétalas
 // Peixe-leão | ANEL QUE FECHA: um círculo de espinhos em volta do jogador          | pela saída do círculo
 // Foca       | FLOCO DE NEVE: 6 braços com pontas, cada floco nos vãos do anterior | entre os braços
@@ -19,7 +19,6 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 const CHANCE_DO_DESENHO = 0.35; // a cada ataque da fase final (nunca duas vezes seguidas)
 const VELOCIDADE_DE_VIRAR = 3; // radianos por segundo, no aviso
 const BEIRA = RAIO_DA_ILHA + 0.6; // metros: até onde um tiro pode nascer
-const PAREDAO = { velocidade: 2.8, entreTiros: 1.4, meioDoVao: 1.5, desvioDoVao: 2 };
 const FLOR = { petalas: 5, velocidade: 2.5, curva: 0.42 };
 const ANEL = { tiros: 14, raio: 4.6, velocidade: 1.55, meiaSaida: 0.7 };
 const FLOCO = { bracos: 5, velocidade: 2.9 };
@@ -78,36 +77,6 @@ function baterNoChao(chefe, tremor = 0.12) {
   efeitos.projeteis();
   efeitos.tremer(tremor);
 }
-
-// ----- Tamarutaca: muros de poeira com um buraco -----
-export const criarParedao = (poses) => criarEstadoDoDesenho({
-  nome: 'paredao', aviso: 0.9, vezes: 4, intervalo: 1.7,
-  preparar(chefe) {
-    chefe.dados.lado = sortearLado();
-  },
-  soltar(chefe, vez) {
-    const { projeteis, efeitos, posicaoDoJogador, centroDaIlha } = chefe.contexto;
-    const { dados } = chefe;
-    if (vez === 0) dados.angulo = chefe.angulo; // todos os muros vão para o mesmo lado
-    const frenteX = Math.sin(dados.angulo);
-    const frenteZ = Math.cos(dados.angulo);
-    // O buraco fica perto do jogador, um muro para cada lado: sempre dá tempo de chegar nele
-    dados.lado = -dados.lado;
-    const medirDeLado = (ponto) => (ponto.x - chefe.x) * frenteZ - (ponto.z - chefe.z) * frenteX;
-    const meio = medirDeLado(centroDaIlha);
-    const maximo = RAIO_DA_ILHA * 0.6;
-    const vao = Math.min(meio + maximo, Math.max(meio - maximo, medirDeLado(posicaoDoJogador) + dados.lado * PAREDAO.desvioDoVao));
-    for (let deLado = vao - 20 * PAREDAO.entreTiros; deLado <= vao + 20 * PAREDAO.entreTiros; deLado += PAREDAO.entreTiros) {
-      if (Math.abs(deLado - vao) < PAREDAO.meioDoVao) continue;
-      const x = chefe.x + frenteZ * deLado;
-      const z = chefe.z - frenteX * deLado;
-      if (Math.hypot(x - centroDaIlha.x, z - centroDaIlha.z) < BEIRA) projeteis.soltar('poeira', x, z, dados.angulo, PAREDAO.velocidade);
-    }
-    efeitos.soco();
-    efeitos.poeira(chefe.x + frenteX, 0.2, chefe.z + frenteZ, 1.2);
-    baterNoChao(chefe, 0.25);
-  },
-}, poses);
 
 // ----- Moreia: pétalas que se abrem para os dois lados -----
 export const criarFlorDeBrasas = (poses) => criarEstadoDoDesenho({
