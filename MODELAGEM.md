@@ -105,7 +105,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - Pequenas (64–128 px), pintadas com cores chapadas e traços grossos. Nada de traço fino, hachura ou ruído.
 
 ## 6.1 Chefes no estilo "Ilustrado" (desde a versão 1.0.67, pedido do dono)
-> Vale **só para os chefes** e, neles, manda sobre as seções 1, 2 e 6. O macaquinho, os mobs, os moradores e os objetos continuam com contorno preto e cores chapadas. **Aprovada:** a Moreia (o modelo antigo dela já saiu). **Na luta, esperando a aprovação do dono:** os outros 6; os modelos antigos deles ficam só no botão **Modelo: novo/antigo** do visualizador e são apagados quando ele aprovar.
+> Vale **só para os chefes** e, neles, manda sobre as seções 1, 2 e 6. O macaquinho, os mobs, os moradores e os objetos continuam com contorno preto e cores chapadas. **Os 7 estão aprovados** e os modelos antigos saíram (versão 1.0.69). O que a seção 2 diz das peças dos chefes de antes (rachadura com carne, arpão, contorno) é só histórico.
 
 - **Sem contorno preto.** O que separa as partes é a pintura: costas escuras, lados vivos, barriga clara.
 - **Forma simples e lisa** (sombra suave, sem `flatShading`): o corpo é um tubo grosso ao longo de uma espinha (`Corpo`, em `js/chefesIlustrados/kit.js`), que se curva inteiro, sem emendas. Dentes, espinhos e garras são pirâmides juntas numa peça só (`criarPontas`).
@@ -117,19 +117,21 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - **Memória:** quando o chefe sai da ilha, `tirarDaPlacaDeVideo` (`kit.js`) apaga formas e texturas da placa de vídeo; elas voltam sozinhas quando ele aparece de novo, sem pintar outra vez.
 - **A pose vem do jogo:** a conta da pose (`posarPeixeLeao`, por exemplo) gira juntas vazias, e a função `vestir` do arquivo `js/chefesIlustrados/<chefe>NoJogo.js` leva os giros para o modelo. Por isso os tempos e os lugares dos golpes não mudam. As poses automáticas de `chefes.js` são só demonstração.
 - **No escuro** (Abismo e tinta do Kraken): só brilham olhos, dentes e a lâmpada do Tamboril; a pele escurece (`SEM_LUZ_PROPRIA`).
-- **Parecido com o antigo** (versão 1.0.68, pedido do dono): a técnica é nova, mas a cor, a silhueta e os estragos vêm do modelo de antes. Cores sombrias (um pouco mais claras que as antigas, para aparecerem na luz da ilha), sobrancelha grossa que desce para o meio da cara, um olho maior que o outro, presas tortas, gengiva, baba, verrugas, cracas, arpões com corda, rachaduras com carne e cicatrizes.
-- **Detalhes:** ficam em `js/chefesIlustrados/grotesco.js`. Todos dividem uma pintura só, separada em faixas (madeira, ferro, craca, baba...): muitos detalhes custam um desenho. Rachaduras, veias e cicatrizes são pintadas na pele (`criarTraco`).
+- **Parecido com o antigo** (versão 1.0.68, pedido do dono): a técnica é nova, mas a cor, a silhueta e os estragos vêm do modelo de antes. Cores sombrias (um pouco mais claras que as antigas, para aparecerem na luz da ilha), sobrancelha grossa que desce para o meio da cara, um olho maior que o outro, presas tortas, gengiva, baba, verrugas, cracas, cordas e cicatrizes.
+- **Detalhes:** ficam em `js/chefesIlustrados/grotesco.js`. Todos dividem uma pintura só, separada em faixas (craca, corda, baba, gengiva...): muitos detalhes custam um desenho. Veias e cicatrizes são pintadas na pele (`criarTraco`).
+- **Sem arpões e sem feridas abertas** nos chefes (versão 1.0.69, pedido do dono). Cicatriz fechada pode.
+- **Olho saltado da careta** (`js/reacoesDosChefes.js`): a bola branca nasce dentro do grupo do olho do modelo, e `d.sobrancelha` fica num grupo próprio, que sobe e avança junto com ela. Todo olho com sobrancelha tem de usar `d.sobrancelha`, senão o olho a atravessa.
 - **Triângulos e desenhos** (modelo antigo, com o contorno → agora):
 
 | Chefe | Antigo | Agora |
 |---|---|---|
-| Tamarutaca | 9898 / 78 | 3620 / 14 |
+| Tamarutaca | 9898 / 78 | 3524 / 14 |
 | Moreia | 6780 / 32 | 1674 / 10 |
-| Peixe-leão | 9888 / 90 | 3218 / 10 |
-| Foca-leopardo | 6126 / 46 | 2536 / 8 |
+| Peixe-leão | 9888 / 90 | 3122 / 10 |
+| Foca-leopardo | 6126 / 46 | 2360 / 8 |
 | Tamboril | 10354 / 64 | 3188 / 14 |
-| Crocodilo-marinho | 11550 / 53 | 2870 / 12 |
-| Kraken | 13644 / 45 | 5670 / 15 |
+| Crocodilo-marinho | 11550 / 53 | 2810 / 12 |
+| Kraken | 13644 / 45 | 5454 / 15 |
 
 - **Moreia:** amarela com manchas de café, crista verde e laranja, ~1700 triângulos.
 

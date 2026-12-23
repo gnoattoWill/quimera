@@ -1,8 +1,7 @@
 // Crocodilo-marinho, chefe do Mangue (versão 1.0.48, etapa R12, parte 2; ROGUELITE.md 4.8).
-// Bicho enorme e velho, cor de lodo. Grotesco (seção 4): três rasgos de hélice de barco nas costas,
-// o focinho sem pele de um lado (os dentes aparecem até a raiz), cracas, verrugas e papo mole.
-// Modelo segundo o MODELAGEM.md: corpo por anéis deitados, patas, dentes e rabo em tubos e anéis,
-// contorno preto e toon de 2 tons. Olha para +z.
+// Bicho enorme e velho, cor de lodo. Grotesco (seção 4): cicatrizes,
+// cracas, verrugas e papo mole.
+// Modelo pintado, sem contorno (MODELAGEM.md 6.1): chefesIlustrados/chefes.js. Olha para +z.
 //
 // A luta (os tiros são os de projeteis.js e somem quando ele leva um bicho):
 // - EMBOSCADA: corre para uma poça e some na lama; numa poça (outra, às vezes) sobem bolhas e dois
@@ -15,15 +14,8 @@
 // - REDEMOINHO DE LAMA (fase 3): gira no lugar (golpesDaFaseFinal.js).
 import * as THREE from 'three';
 import { criarCrocodiloNoJogo, vestirCrocodilo } from './chefesIlustrados/crocodiloNoJogo.js';
-import { juntarPecasParadas } from './juntarPecas.js';
-import {
-  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
-} from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
-import {
-  adicionarBaba, adicionarCracas, adicionarPelancas, adicionarPresas, adicionarRemendo, adicionarTubo, adicionarVerrugas, colocarNaPele,
-  colocarPelaPele, criarMedidorDeitado, mudarTamanhoEmVolta, seguirPele, COR_DA_CARNE, COR_DA_GENGIVA,
-} from './detalhesGrotescos.js';
+import { obterMaterial, adicionarPecaComContorno } from './personagem.js';
+import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
@@ -88,210 +80,12 @@ const SO_OS_OLHOS_DE_FORA = 0.53;
 const PROFUNDIDADE = 2.7; // metros
 // ========================================
 
-const COR_DO_CORPO = 0x66703a;
-const COR_DA_BARRIGA = 0xc2b684;
-const COR_DAS_ESCAMAS = 0x3f4826;
-const COR_DA_BOCA = 0xa23444;
-const COR_DOS_DENTES = 0xeee2b4;
-const COR_DOS_OLHOS = 0xffcf2e;
-const BRILHO_DOS_OLHOS = 0x5a3c00;
-const COR_DA_PUPILA = 0x140c06;
-const COR_DOS_CALOMBOS = 0x7e8a4c;
-const COR_DAS_GARRAS = 0x2c2a20;
 const COR_DA_LAMA = 0x5a4030;
 const COR_DA_ONDA = 0xffe2a0;
 const TAMANHO = 1.16;
 
-// ---------- Modelo ----------
-
-const criarPecaDeitada = (aneis, opcoes) => criarPecaPorAneis(aneis, opcoes).rotateX(Math.PI / 2);
-const anelDe = ([z, largura, altura, meio], folga = 1) => ({ y: z, luz: 1, pontos: anelRedondo(8, largura * folga, altura * folga).map(([x, y]) => [x, y - meio]) });
-// Tronco, de trás para a frente: [z, meia largura, meia altura, altura do meio]
-const TRONCO = [[-1.4, 0.42, 0.36, 0.56], [-0.95, 0.64, 0.46, 0.58], [-0.3, 0.8, 0.54, 0.61], [0.35, 0.79, 0.54, 0.63], [0.85, 0.62, 0.47, 0.67], [1.2, 0.5, 0.4, 0.71]];
-const medirTronco = criarMedidorDeitado(TRONCO);
 // Cabeça (em volta da junta do pescoço): larga atrás, focinho comprido com a ponta inchada
 const LUGAR_DA_CABECA = [0, 0.72, 1.05];
-const CRANIO = [[-0.12, 0.5, 0.36, 0.02], [0.2, 0.6, 0.38, 0.03], [0.5, 0.52, 0.3, 0.0], [0.82, 0.35, 0.21, -0.03], [1.25, 0.31, 0.18, -0.04], [1.58, 0.37, 0.21, -0.03], [1.8, 0.22, 0.12, -0.05]];
-const medirCranio = criarMedidorDeitado(CRANIO);
-const ALTURA_DA_BOCA = -0.07;
-const criarCranio = () => criarPecaDeitada(CRANIO.map((anel, i) => {
-  const pronto = anelDe(anel);
-  if (i > 0) pronto.pontos = pronto.pontos.map(([x, y]) => [x, Math.min(y, -ALTURA_DA_BOCA)]);
-  return pronto;
-}));
-const MANDIBULA = [[0, 0.5, 0.27], [0.3, 0.56, 0.27], [0.65, 0.42, 0.2], [0.95, 0.3, 0.15], [1.35, 0.27, 0.13], [1.62, 0.31, 0.14], [1.78, 0.17, 0.07]]; // [z, meia largura, fundura]
-const criarMandibula = () => criarPecaDeitada(MANDIBULA.map(([z, largura, altura]) => ({ y: z, luz: 0.95, pontos: anelRedondo(8, largura, altura).map(([x, y]) => [x, Math.max(y, -0.02)]) })));
-const lerLargura = (aneis, z) => {
-  const i = Math.max(1, aneis.findIndex((anel) => anel[0] >= z));
-  return THREE.MathUtils.lerp(aneis[i - 1][1], aneis[i][1], (z - aneis[i - 1][0]) / (aneis[i][0] - aneis[i - 1][0]));
-};
-const larguraDeCima = (z) => lerLargura(CRANIO, z) * 0.97;
-const larguraDeBaixo = (z) => lerLargura(MANDIBULA, z) * 0.96;
-const contornarBoca = (medir, zs, y) => [...zs.map((z) => [-(medir(z) - 0.03), y, z]), ...zs.slice().reverse().map((z) => [medir(z) - 0.03, y, z])];
-// Dentes de crocodilo: cada um de um tamanho, para fora, e os de baixo aparecem por cima
-const DENTES_DE_CIMA = [[-1, 0.5, 0.16], [-1, 0.72, 0.24], [-1, 0.94, 0.15], [-1, 1.14, 0.28], [-1, 1.36, 0.17], [-1, 1.56, 0.33], [-1, 1.7, 0.2], [1, 0.58, 0.22], [1, 0.8, 0.14], [1, 1.02, 0.26], [1, 1.24, 0.17], [1, 1.46, 0.3], [1, 1.64, 0.22], [1, 1.74, 0.3]];
-const DENTES_DE_BAIXO = [[-1, 0.6, 0.2], [-1, 0.84, 0.28], [-1, 1.04, 0.18], [-1, 1.26, 0.24], [-1, 1.48, 0.38], [-1, 1.66, 0.22], [1, 0.48, 0.16], [1, 0.7, 0.26], [1, 0.92, 0.18], [1, 1.14, 0.3], [1, 1.36, 0.2], [1, 1.56, 0.36], [1, 1.7, 0.18]];
-
-// Olhos: no alto da cabeça, em cima de calombos (é o que sobra para fora da lama)
-const LUGAR_DO_OLHO = [0.3, 0.47, 0.3];
-const RAIO_DO_OLHO = 0.13;
-const criarOlho = () => criarPecaPorAneis([-1, -0.45, 0.45, 1].map((y) => ({ y: y * RAIO_DO_OLHO, pontos: anelRedondo(7, RAIO_DO_OLHO * (Math.abs(y) < 0.9 ? 1 : 0.45), RAIO_DO_OLHO * (Math.abs(y) < 0.9 ? 1 : 0.45)) })));
-const criarPupila = () => criarPecaPorAneis([{ y: 0, pontos: anelRedondo(4, 0.026, 0.1, false, false) }, { y: 0.03, pontos: anelRedondo(4, 0.014, 0.07, false, false) }]).rotateX(Math.PI / 2 - 0.2);
-const criarCalomboDoOlho = () => criarPecaPorAneis([
-  { y: -0.16, pontos: anelRedondo(7, 0.22, 0.28) }, { y: 0, pontos: anelRedondo(7, 0.19, 0.22).map(([x, z]) => [x, z - 0.03]) }, { y: 0.1, pontos: anelRedondo(7, 0.11, 0.12).map(([x, z]) => [x, z - 0.08]) },
-]);
-const criarSobrancelha = (lado) => () => criarTuboPorCaminho([[lado * 0.47, 0.5, 0.16, 0.05], [lado * 0.4, 0.63, 0.32, 0.085], [lado * 0.14, 0.54, 0.5, 0.05]], { lados: 5, lado: [0, 1, 0] });
-
-// Escama das costas: uma pirâmide baixa virada para trás
-const criarEscama = () => criarPecaPorAneis([{ y: -0.25, pontos: anelRedondo(5, 0.55, 0.95, true, false) }, { y: 0.25, pontos: anelRedondo(5, 0.42, 0.75, true, false) }, { y: 1, pontos: [[0, -0.6]] }]);
-
-// Rabo: 3 pedaços, cada um com a junta dele, com a crista em pé
-const RABO = [[[0, 0.44, 0.38], [-0.45, 0.36, 0.34], [-0.9, 0.27, 0.29]], [[0.04, 0.275, 0.295], [-0.45, 0.2, 0.25], [-0.9, 0.14, 0.21]], [[0.04, 0.145, 0.215], [-0.5, 0.09, 0.17], [-1.0, 0.025, 0.06]]];
-const TAMANHO_DO_PEDACO_DO_RABO = 0.88;
-const criarPedacoDoRabo = (aneis) => () => criarPecaDeitada(aneis.slice().reverse().map(([z, largura, altura]) => anelDe([z, largura, altura, 0])));
-const criarPontosDaCrista = (aneis, i) => {
-  const pontos = [];
-  const topo = (z) => { const [a, , c] = aneis; return THREE.MathUtils.lerp(a[2], c[2], (z - a[0]) / (c[0] - a[0])) - 0.03; };
-  for (let k = 0; k < 4; k++) {
-    const z = -0.02 - k * 0.23;
-    pontos.push([0, topo(z), z], [0.02, topo(z) + 0.24 - k * 0.012 - i * 0.03, z - 0.2]);
-  }
-  pontos.push([0, topo(-0.94), -0.94], [0, topo(-0.5) - 0.12, -0.5]);
-  return pontos;
-};
-
-// Pata: sai de lado e desce até o chão, com dedos e garras
-const criarPerna = (lado, ehDaFrente) => () => criarTuboPorCaminho([[0, 0, 0, 0.22], [lado * 0.36, 0.0, ehDaFrente ? 0.04 : -0.1, 0.18], [lado * 0.5, -0.38, ehDaFrente ? 0.12 : 0.02, 0.13]], { lados: 6, lado: [0, 0, 1] });
-const DEDOS = [-0.75, -0.25, 0.25, 0.75];
-const pontoDoDedo = (lado, angulo, longe, frente) => [lado * (0.5 + Math.sin(angulo) * longe), 0, frente + Math.cos(angulo) * longe];
-const criarDedo = (lado, angulo, frente) => () => {
-  const [x, , z] = pontoDoDedo(lado, angulo, 0.3, frente);
-  return criarTuboPorCaminho([[lado * 0.5, -0.38, frente, 0.09], [(x + lado * 0.5) / 2, -0.42, (z + frente) / 2, 0.075], [x, -0.46, z, 0.055]], { lados: 5, lado: [0, 1, 0] });
-};
-const criarGarra = (lado, angulo, frente) => () => {
-  const [x, , z] = pontoDoDedo(lado, angulo, 0.28, frente);
-  const [pontaX, , pontaZ] = pontoDoDedo(lado, angulo, 0.48, frente);
-  return criarTuboPorCaminho([[x, -0.44, z, 0.045], [pontaX, -0.49, pontaZ, 0.008]], { lados: 4, lado: [0, 1, 0] });
-};
-
-function adicionarGrotescoDoCrocodilo(corpo, cabeca, mandibula, opcoes) {
-  // Três rasgos de hélice, do meio das costas até a barriga
-  [[-0.72, 0], [-0.42, 0.05], [-0.12, -0.03]].forEach(([z, torto], i) => {
-    const fazerFaixa = (metade) => [[z - metade, 0.55 + torto, 1.5 + torto], [z + metade, 0.62 + torto, 1.42 + torto]];
-    adicionarRemendo(corpo, 'crocodilo-bordaDoRasgo-' + i, COR_DA_GENGIVA, opcoes, medirTronco, fazerFaixa(0.095), 1.012);
-    adicionarRemendo(corpo, 'crocodilo-rasgo-' + i, COR_DA_CARNE, opcoes, medirTronco, fazerFaixa(0.05), 1.022);
-  });
-  // O focinho sem pele do lado direito dele: carne, e as raízes dos dentes à mostra
-  adicionarRemendo(cabeca, 'crocodilo-focinhoRasgado', COR_DA_CARNE, opcoes, medirCranio, [[0.62, 1.35, 1.75], [0.85, 1.05, 1.85], [1.2, 1.0, 1.9], [1.46, 1.25, 1.75]], 1.03, 0.02);
-  for (const [z, tamanho] of [[0.8, 0.2], [1.02, 0.24], [1.24, 0.2]]) {
-    const x = larguraDeCima(z) + 0.015;
-    adicionarTubo(cabeca, 'crocodilo-raizDoDente-' + z, COR_DOS_DENTES, opcoes, [[x, ALTURA_DA_BOCA, z, 0.036], [x * 0.98, ALTURA_DA_BOCA + tamanho * 0.7, z - 0.02, 0.022]], { contorno: 0 });
-  }
-  for (const lado of [-1, 1]) {
-    adicionarTubo(cabeca, 'crocodilo-gengivaDeCima-' + lado, COR_DA_GENGIVA, opcoes, [0.42, 0.75, 1.05, 1.35, 1.6, 1.75].map((z, i) => [lado * larguraDeCima(z), ALTURA_DA_BOCA + 0.01, z, [0.03, 0.05, 0.04, 0.052, 0.045, 0.03][i]]));
-    adicionarTubo(mandibula, 'crocodilo-gengivaDeBaixo-' + lado, COR_DA_GENGIVA, opcoes, [0.35, 0.65, 1.0, 1.35, 1.6, 1.74].map((z, i) => [lado * larguraDeBaixo(z), 0.01, z, [0.03, 0.05, 0.042, 0.05, 0.045, 0.03][i]]));
-    adicionarTubo(cabeca, 'crocodilo-narina-' + lado, COR_DO_CORPO, opcoes, [[lado * 0.17, 0.12, 1.5, 0.05], [lado * 0.14, 0.2, 1.62, 0.07], [lado * 0.06, 0.13, 1.72, 0.045]]);
-  }
-  // Cicatrizes claras: uma por cima do olho, outra no ombro
-  adicionarTubo(cabeca, 'crocodilo-cicatrizDoOlho', COR_DA_BARRIGA, opcoes, [[-0.12, 0.42, 0.3, 0.012], [-0.24, 0.36, 0.5, 0.028], [-0.36, 0.2, 0.68, 0.012]], { contorno: 0 });
-  adicionarTubo(corpo, 'crocodilo-cicatrizDoOmbro', COR_DA_BARRIGA, opcoes, seguirPele(medirTronco, [[-0.8, 0.95, 0.012], [-1.1, 0.7, 0.032], [-1.3, 0.35, 0.012]], 1.01), { contorno: 0 });
-  adicionarPelancas(mandibula, 'crocodilo-papo', COR_DA_BARRIGA, opcoes, [
-    [[0.14, -0.2, 0.2], [0.2, -1, 0.1], [0.24, 0.16, 0.28]], [[-0.2, -0.2, 0.34], [-0.2, -1, 0.1], [0.2, 0.13, 0.24]], [[0.02, -0.14, 0.74], [0, -1, 0.3], [0.16, 0.09, 0.16]],
-  ]);
-  adicionarBaba(cabeca, 'crocodilo', opcoes, [[0.3, ALTURA_DA_BOCA, 1.4, 0.4, 0.026], [-0.31, ALTURA_DA_BOCA, 1.0, 0.32, 0.024]]);
-  adicionarVerrugas(corpo, COR_DOS_CALOMBOS, opcoes, colocarPelaPele(medirTronco, [[-0.75, 0.2, 0.085], [-1.05, -0.2, 0.07], [-0.9, -0.7, 0.08], [0.95, 0.6, 0.08], [1.2, 0.25, 0.06], [-1.35, 0.55, 0.06], [0.75, 0.95, 0.06]]));
-  adicionarVerrugas(cabeca, COR_DOS_CALOMBOS, opcoes, colocarPelaPele(medirCranio, [[0.35, 0.85, 0.05], [-0.5, 0.95, 0.055], [0.15, 1.2, 0.045], [-0.25, 1.4, 0.04], [-0.9, 0.35, 0.06], [1.0, 0.3, 0.06]]));
-  adicionarCracas(corpo, opcoes, colocarPelaPele(medirTronco, [[-0.62, 0.55, 0.1], [-0.8, 0.42, 0.07], [-0.7, -0.45, 0.09], [-0.88, -0.58, 0.06], [0.85, 0.25, 0.08], [1.0, 0.4, 0.055]]));
-  adicionarCracas(cabeca, opcoes, colocarPelaPele(medirCranio, [[-0.8, 0.6, 0.06], [-1.0, 0.72, 0.045], [0.4, 0.62, 0.05]]));
-}
-
-export function criarModeloDoCrocodilo(opcoes = {}) {
-  const modelo = new THREE.Group();
-  const partes = montarCrocodilo(opcoes);
-  modelo.add(partes.corpo);
-  posarCrocodilo(partes, POSE_ZERADA_DO_CROCODILO, 0);
-  return { modelo, partes };
-}
-
-function montarCrocodilo(opcoes) {
-  const pele = obterMaterial(COR_DO_CORPO, opcoes);
-  const escamas = obterMaterial(COR_DAS_ESCAMAS, opcoes);
-  const vermelho = obterMaterial(COR_DA_BOCA, opcoes);
-  const corpo = criarJunta(0, 0, 0);
-  corpo.scale.setScalar(TAMANHO);
-
-  montarComMaisLados(() => adicionarPecaComContorno(corpo, 'crocodilo-tronco', () => criarPecaDeitada(TRONCO.map((anel) => anelDe(anel))), pele, opcoes, CONTORNO_DO_CORPO));
-  adicionarRemendo(corpo, 'crocodilo-barriga', COR_DA_BARRIGA, opcoes, medirTronco, TRONCO.map(([z]) => [z, 2.05, Math.PI * 2 - 2.05]), 1.05);
-  // Escamas: 4 fileiras tortas nas costas (falham onde a hélice passou)
-  for (let fila = 0; fila < 7; fila++) {
-    const z = -1.15 + fila * 0.32;
-    [-0.52, -0.18, 0.18, 0.52].forEach((angulo, i) => {
-      if (i === 3 && fila > 0 && fila < 4) return;
-      const { lugar, direcao } = medirTronco(angulo, z + (i % 2) * 0.05);
-      const tamanho = 0.12 + ((fila * 3 + i * 2) % 4) * 0.012;
-      colocarNaPele(corpo, 'crocodilo-escama', criarEscama, escamas, opcoes, 0.16, lugar, direcao, [tamanho, tamanho * 1.25, tamanho]);
-    });
-  }
-
-  const cabeca = criarJunta(...LUGAR_DA_CABECA);
-  montarComMaisLados(() => adicionarPecaComContorno(cabeca, 'crocodilo-cranio', criarCranio, pele, opcoes, CONTORNO_DO_CORPO));
-  const Z_DA_BOCA = [0.3, 0.6, 0.85, 1.25, 1.58, 1.76];
-  adicionarFolhaComContorno(cabeca, 'crocodilo-ceuDaBoca', contornarBoca(larguraDeCima, Z_DA_BOCA, ALTURA_DA_BOCA - 0.012), vermelho, opcoes, 1.0, [0, 0.004, 0]);
-  adicionarPresas(cabeca, 'crocodilo-deCima', COR_DOS_DENTES, opcoes, DENTES_DE_CIMA.map(([lado, z, tamanho]) => {
-    const x = lado * (larguraDeCima(z) + 0.005);
-    return [[x, ALTURA_DA_BOCA + 0.04, z], [x + lado * 0.05, ALTURA_DA_BOCA - tamanho, z + 0.02], 0.026 + tamanho * 0.09, lado * 0.02];
-  }));
-  const [olhoX, olhoY, olhoZ] = LUGAR_DO_OLHO;
-  for (const lado of [-1, 1]) {
-    const primeiraDoOlho = cabeca.children.length;
-    adicionarPecaComContorno(cabeca, 'crocodilo-calombo', criarCalomboDoOlho, pele, opcoes, CONTORNO_DO_CORPO, lado * olhoX, olhoY - 0.02, olhoZ - 0.06);
-    adicionarPecaComContorno(cabeca, 'crocodilo-olho', criarOlho, obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: BRILHO_DOS_OLHOS }), opcoes, CONTORNO_DOS_DETALHES, lado * olhoX, olhoY, olhoZ + 0.03);
-    adicionarPecaComContorno(cabeca, 'crocodilo-pupila', criarPupila, obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 0, lado * olhoX, olhoY + 0.02, olhoZ + 0.03 + RAIO_DO_OLHO * 0.93);
-    adicionarPecaComContorno(cabeca, 'crocodilo-sobrancelha-' + lado, criarSobrancelha(lado), pele, opcoes, CONTORNO_DOS_DETALHES);
-    if (lado > 0) mudarTamanhoEmVolta(cabeca, primeiraDoOlho, [olhoX, olhoY - 0.1, olhoZ], 1.25); // um olho maior
-  }
-
-  const mandibula = criarJunta(0, ALTURA_DA_BOCA, 0.02);
-  montarComMaisLados(() => adicionarPecaComContorno(mandibula, 'crocodilo-mandibula', criarMandibula, obterMaterial(COR_DA_BARRIGA, opcoes), opcoes, CONTORNO_DO_CORPO));
-  adicionarFolhaComContorno(mandibula, 'crocodilo-chaoDaBoca', contornarBoca(larguraDeBaixo, Z_DA_BOCA, 0.03), vermelho, opcoes, 1.0, [0, -0.004, 0]);
-  adicionarPresas(mandibula, 'crocodilo-deBaixo', COR_DOS_DENTES, opcoes, DENTES_DE_BAIXO.map(([lado, z, tamanho]) => {
-    const x = lado * (larguraDeBaixo(z) + 0.02);
-    return [[x, -0.03, z], [x + lado * 0.07, tamanho, z + 0.02], 0.026 + tamanho * 0.085, lado * 0.02];
-  }));
-  adicionarGrotescoDoCrocodilo(corpo, cabeca, mandibula, opcoes);
-  juntarPecasParadas(mandibula);
-  cabeca.add(mandibula);
-  juntarPecasParadas(cabeca, [mandibula]);
-  corpo.add(cabeca);
-
-  const rabo = [];
-  let pai = corpo;
-  RABO.forEach((aneis, i) => {
-    const pedaco = i === 0 ? criarJunta(0, 0.55, -1.3) : criarJunta(0, 0, -TAMANHO_DO_PEDACO_DO_RABO);
-    montarComMaisLados(() => adicionarPecaComContorno(pedaco, 'crocodilo-rabo-' + i, criarPedacoDoRabo(aneis), pele, opcoes, CONTORNO_DO_CORPO));
-    adicionarFolhaComContorno(pedaco, 'crocodilo-crista-' + i, criarPontosDaCrista(aneis, i), escamas, opcoes, 1.0);
-    juntarPecasParadas(pedaco);
-    pai.add(pedaco);
-    rabo.push(pedaco);
-    pai = pedaco;
-  });
-
-  const patas = [[-1, true], [1, true], [-1, false], [1, false]].map(([lado, ehDaFrente]) => {
-    const pata = criarJunta(lado * 0.6, 0.5, ehDaFrente ? 0.78 : -0.86);
-    const nome = 'crocodilo-' + lado + ehDaFrente;
-    const frente = ehDaFrente ? 0.12 : 0.02;
-    adicionarPecaComContorno(pata, nome + '-perna', criarPerna(lado, ehDaFrente), pele, opcoes, CONTORNO_DO_CORPO);
-    DEDOS.forEach((angulo, i) => {
-      adicionarPecaComContorno(pata, nome + '-dedo-' + i, criarDedo(lado, angulo, frente), pele, opcoes, CONTORNO_DOS_DETALHES);
-      adicionarPecaComContorno(pata, nome + '-garra-' + i, criarGarra(lado, angulo, frente), obterMaterial(COR_DAS_GARRAS, opcoes), opcoes, 0);
-    });
-    juntarPecasParadas(pata);
-    corpo.add(pata);
-    return pata;
-  });
-  juntarPecasParadas(corpo, [cabeca, rabo[0], ...patas]);
-  return { corpo, cabeca, mandibula, rabo, patas };
-}
 
 // ---------- Pose ----------
 // passo/corrida: andando; recuo; achatado: rente ao chão; empinado: ergue a frente; boca; afundado:
@@ -793,7 +587,6 @@ export const FICHA_DO_CROCODILO = {
   estadoTonto: ESTADO_TONTO,
   cara: {
     semContorno: true, junta: (partes) => partes.cabeca, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.8, boca: [0, 0, 1.9], galo: { lugar: [0, 0.4, -0.12], raio: 0.14 },
-    olhos: [{ lugar: [-0.31, 0.4, 0.14], raio: 0.175 }, { lugar: [0.31, 0.4, 0.14], raio: 0.215 }],
   },
   poseZerada: POSE_ZERADA_DO_CROCODILO,
 };
@@ -805,7 +598,7 @@ export function posarCrocodiloNoVisualizador(partes, valores) {
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   poseDoVisualizador.passo = valores.fasePasso || 0;
   posarCrocodilo(partes, poseDoVisualizador, valores.tempoVivo || 0);
-  if (partes.ilustrada) vestirCrocodilo(partes, poseDoVisualizador, valores.tempoVivo || 0); // o visual novo
+  vestirCrocodilo(partes, poseDoVisualizador, valores.tempoVivo || 0);
 }
 export const POSES_DO_CROCODILO_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },

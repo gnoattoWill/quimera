@@ -3,8 +3,7 @@
 // leitosos e uma luz pendurada na testa. Grotesco (seção 4): gengiva solta, pelancas no papo, um peixe
 // meio engolido e, como nos tamboris de verdade, peixinhos parasitas grudados na barriga.
 // Olhos e dentes têm brilho próprio: são só eles que se veem no escuro (escuridao.js).
-// Modelo segundo o MODELAGEM.md: corpo por anéis deitados, dentes e haste em tubos, nadadeiras em
-// folhas, contorno preto e toon de 2 tons. Olha para +z.
+// Modelo pintado, sem contorno (MODELAGEM.md 6.1): chefesIlustrados/chefes.js. Olha para +z.
 //
 // A luta (os tiros são os de projeteis.js e somem quando ele leva um bicho):
 // - ISCA: apaga a luz, foge para o escuro e acende de novo, baixinha, da cor dos cogumelos. Chegou
@@ -17,15 +16,6 @@
 // - HORA DE BATER: só quando ele cansa (chefes.js); a luz da testa apaga.
 import * as THREE from 'three';
 import { criarTamborilNoJogo, criarLuzFalsa, vestirTamboril } from './chefesIlustrados/tamborilNoJogo.js';
-import { juntarPecasParadas } from './juntarPecas.js';
-import {
-  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
-} from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
-import {
-  adicionarBaba, adicionarCracas, adicionarPelancas, adicionarPresas, adicionarTubo, adicionarVerrugas, colocarPelaPele,
-  criarMedidorDeitado, mudarTamanhoEmVolta, seguirPele, COR_DA_CARNE, COR_DA_GENGIVA,
-} from './detalhesGrotescos.js';
 import { pedirLuz, pedirApagao } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
@@ -85,250 +75,6 @@ const TIROS_DE_CADA_LUZ_FALSA = 4;
 const VELOCIDADE_DAS_LUZES_FALSAS = 2.6;
 // Levou um bicho
 // ========================================
-
-const COR_DO_CORPO = 0x4a4468;
-const COR_DA_BARRIGA = 0x6e6484;
-const COR_DA_MEMBRANA = 0x2c2546;
-const COR_DOS_RAIOS = 0x7a7096;
-const COR_DA_BOCA = 0x8e1638;
-const COR_DOS_DENTES = 0xeaf2d4;
-const BRILHO_DOS_DENTES = 0x2a3020;
-const COR_DOS_OLHOS = 0xe4fff0;
-const BRILHO_DOS_OLHOS = 0x3a7a64;
-const COR_DA_PUPILA = 0x0a1210;
-const COR_DAS_VEIAS = 0x7c3a72;
-const COR_DOS_CALOMBOS = 0x837aa6;
-const COR_DO_PEIXINHO = 0x9aa6b8;
-// A luz: da cor dos cogumelos verdes (plantasDoAbismo.js), para enganar
-const COR_DA_LUZ = 0xa6ff6a;
-const BRILHO_DA_LUZ = 0x4f9a24;
-const COR_DA_LUZ_APAGADA = 0x3c4a34;
-
-const TAMANHO = 1.22;
-
-// ---------- Modelo ----------
-
-// Perfil do corpo, do rabo para a frente: [z, meia largura, meia altura, altura do meio]
-const PERFIL = [
-  [-1.45, 0.09, 0.14, 0.5], [-1.1, 0.2, 0.27, 0.52], [-0.7, 0.42, 0.46, 0.57], [-0.3, 0.66, 0.62, 0.66],
-  [0.1, 0.79, 0.71, 0.74], [0.45, 0.82, 0.72, 0.78], [0.7, 0.78, 0.66, 0.8],
-];
-const CRANIO = [[0.55, 0.81, 0.7, 0.79], [0.85, 0.77, 0.62, 0.82], [1.08, 0.66, 0.47, 0.8], [1.24, 0.47, 0.3, 0.75], [1.34, 0.24, 0.14, 0.7]];
-const medirCorpo = criarMedidorDeitado(PERFIL);
-const medirCabeca = criarMedidorDeitado(CRANIO);
-const criarPecaDeitada = (aneis, opcoes) => criarPecaPorAneis(aneis, opcoes).rotateX(Math.PI / 2);
-const anelDe = ([z, largura, altura, meio], centroZ = 0, folga = 1) => ({ y: z - centroZ, luz: 1, pontos: anelRedondo(8, largura * folga, altura * folga).map(([x, y]) => [x, y - meio]) });
-const Z_DO_RABO = -0.7; // onde o corpo dobra
-const criarTronco = () => criarPecaDeitada([[-0.85, 0.35, 0.41, 0.55], ...PERFIL.slice(3)].map((anel) => anelDe(anel)));
-const criarRabo = () => criarPecaDeitada(PERFIL.slice(0, 3).map((anel) => anelDe(anel, Z_DO_RABO, 0.99)));
-
-// Cabeça: a de cima acaba na linha da boca; o queixo passa da frente dele
-const ALTURA_DA_BOCA = 0.66;
-const Z_DA_MANDIBULA = 0.5;
-const criarCranio = () => criarPecaDeitada(CRANIO.map((anel, i) => {
-  const pronto = anelDe(anel);
-  if (i > 0) pronto.pontos = pronto.pontos.map(([x, y]) => [x, Math.min(y, -ALTURA_DA_BOCA)]);
-  return pronto;
-}));
-const MANDIBULA = [[-0.14, 0.78, 0.52], [0.2, 0.86, 0.56], [0.56, 0.8, 0.5], [0.88, 0.6, 0.38], [1.08, 0.34, 0.24], [1.16, 0.14, 0.12]]; // [z, meia largura, fundura]
-const criarMandibula = () => criarPecaDeitada(MANDIBULA.map(([z, largura, altura]) => ({ y: z, luz: 0.92, pontos: anelRedondo(8, largura, altura).map(([x, y]) => [x, Math.max(y, -0.02)]) })));
-const PONTOS_DO_CEU_DA_BOCA = [[-0.72, ALTURA_DA_BOCA - 0.02, 0.7], [0.72, ALTURA_DA_BOCA - 0.02, 0.7], [0.6, ALTURA_DA_BOCA - 0.02, 1.08], [0.2, ALTURA_DA_BOCA - 0.02, 1.32], [-0.2, ALTURA_DA_BOCA - 0.02, 1.32], [-0.6, ALTURA_DA_BOCA - 0.02, 1.08]];
-const PONTOS_DO_CHAO_DA_BOCA = [[-0.74, 0.035, 0], [0.74, 0.035, 0], [0.7, 0.035, 0.56], [0.24, 0.035, 1.06], [-0.24, 0.035, 1.06], [-0.7, 0.035, 0.56]];
-const larguraDeCima = (z) => THREE.MathUtils.lerp(0.75, 0.2, THREE.MathUtils.clamp((z - 0.8) / 0.52, 0, 1));
-const larguraDeBaixo = (z) => (z < 0.56 ? THREE.MathUtils.lerp(0.82, 0.76, z / 0.56) : THREE.MathUtils.lerp(0.76, 0.24, (z - 0.56) / 0.54));
-// Agulhas: [lado, z, tamanho, para fora, grossura]. As de baixo passam da boca de cima
-const DENTES_DE_CIMA = [
-  [-1, 0.86, 0.3, 0.06, 0.036], [-1, 1.0, 0.44, 0.03, 0.04], [-1, 1.14, 0.26, 0, 0.032], [-1, 1.27, 0.38, -0.03, 0.036],
-  [1, 0.8, 0.36, 0.05, 0.038], [1, 0.94, 0.24, 0.04, 0.03], [1, 1.08, 0.46, 0.02, 0.042], [1, 1.22, 0.28, -0.02, 0.032],
-];
-const DENTES_DE_BAIXO = [
-  [-1, 0.2, 0.34, 0.06, 0.04], [-1, 0.42, 0.52, 0.09, 0.046], [-1, 0.62, 0.36, 0.05, 0.036], [-1, 0.8, 0.66, 0.07, 0.05], [-1, 1.0, 0.44, 0.02, 0.04],
-  [1, 0.3, 0.44, 0.08, 0.042], [1, 0.52, 0.3, 0.05, 0.034], [1, 0.72, 0.6, 0.09, 0.05], [1, 0.9, 0.38, 0.03, 0.036], [1, 1.06, 0.56, 0, 0.044],
-];
-
-const LUGAR_DO_OLHO = [0.46, 1.26, 0.92];
-const RAIO_DO_OLHO = 0.13;
-const criarOlho = () => criarPecaPorAneis([-1, -0.45, 0.45, 1].map((y) => ({ y: y * RAIO_DO_OLHO, pontos: anelRedondo(6, RAIO_DO_OLHO * (Math.abs(y) < 0.9 ? 1 : 0.45), RAIO_DO_OLHO * (Math.abs(y) < 0.9 ? 1 : 0.45)) })));
-// Pálpebra: a mesma bola, um pouco maior, que tapa o olho (a Isca é de olhos fechados)
-const criarPalpebra = () => criarPecaPorAneis([-1.1, -0.5, 0.5, 1.1].map((y) => ({ y: y * RAIO_DO_OLHO, pontos: anelRedondo(6, RAIO_DO_OLHO * (Math.abs(y) < 0.9 ? 1.16 : 0.5), RAIO_DO_OLHO * (Math.abs(y) < 0.9 ? 1.16 : 0.5)) })));
-const criarPupila = () => criarPecaPorAneis([{ y: 0, pontos: anelRedondo(6, 0.045, 0.045) }, { y: 0.03, pontos: anelRedondo(6, 0.03, 0.03) }]).rotateX(Math.PI / 2 - 0.25);
-const criarSobrancelha = (lado) => () => criarTuboPorCaminho([
-  [lado * 0.7, 1.32, 0.74, 0.06], [lado * 0.5, 1.42, 0.98, 0.1], [lado * 0.2, 1.24, 1.12, 0.06],
-], { lados: 5, lado: [0, 1, 0] });
-
-// Haste da luz: 3 pedaços, cada um com a junta dele
-const TAMANHO_DO_PEDACO_DA_HASTE = 0.5;
-const criarPedacoDaHaste = (grossura) => () => criarTuboPorCaminho([[0, -0.03, 0, grossura], [0.02, 0.26, 0, grossura * 0.82], [0, 0.53, 0, grossura * 0.78]], { lados: 5 });
-const criarBulbo = () => criarPecaPorAneis([
-  { y: -0.06, pontos: anelRedondo(7, 0.07, 0.07), luz: 0.8 }, { y: 0.04, pontos: anelRedondo(7, 0.17, 0.17), luz: 1 }, { y: 0.17, pontos: anelRedondo(7, 0.2, 0.2), luz: 1.1 },
-  { y: 0.3, pontos: anelRedondo(7, 0.13, 0.13), luz: 1.2 }, { y: 0.37, pontos: [[0, 0]], luz: 1.3 },
-]);
-const FIOS_DO_BULBO = [[0.13, 0.05, 0.34, 0.16], [-0.14, 0.02, -0.36, 0.1], [0.02, 0.15, 0.06, 0.34], [-0.05, 0.3, -0.16, 0.46]]; // [x, y, até x, até y]
-
-// Nadadeira da frente: um braço curto com dedos, com que ele se arrasta (até o chão)
-const DEDOS_DA_NADADEIRA = [[-0.7, 0.44], [-0.25, 0.54], [0.2, 0.56], [0.65, 0.46]]; // [ângulo no chão, tamanho]
-const criarBraco = (lado) => () => criarTuboPorCaminho([[0, 0, 0, 0.17], [lado * 0.28, -0.12, 0.06, 0.14], [lado * 0.5, -0.36, 0.14, 0.12]], { lados: 6, lado: [0, 0, 1] });
-const pontoDoDedo = (lado, [angulo, tamanho], fracao) => [lado * (0.48 + Math.cos(angulo) * tamanho * fracao * 0.8), -0.36 - 0.1 * fracao, 0.14 + Math.sin(angulo) * tamanho * fracao + 0.16 * fracao];
-const criarDedo = (lado, dedo) => () => criarTuboPorCaminho([[lado * 0.46, -0.34, 0.14, 0.07], [...pontoDoDedo(lado, dedo, 0.55), 0.05], [...pontoDoDedo(lado, dedo, 1), 0.02]], { lados: 4, lado: [0, 1, 0] });
-const criarPontosDaNadadeira = (lado) => {
-  const pontos = [[lado * 0.42, -0.34, 0.06]];
-  DEDOS_DA_NADADEIRA.forEach((dedo, i) => {
-    pontos.push(pontoDoDedo(lado, dedo, 0.86));
-    const proximo = DEDOS_DA_NADADEIRA[i + 1];
-    if (proximo) pontos.push(pontoDoDedo(lado, [(dedo[0] + proximo[0]) / 2, (dedo[1] + proximo[1]) / 2], 0.56));
-  });
-  pontos.push([lado * 0.42, -0.34, 0.2]);
-  return pontos;
-};
-// Rabo e costas: em pé, rasgados
-const PONTOS_DO_LEQUE_DO_RABO = [[0, 0.6, -0.55], [0, 0.94, -0.98], [0.02, 0.74, -0.96], [0, 0.82, -1.24], [0.02, 0.56, -1.08], [0, 0.46, -1.32], [0.02, 0.36, -1.06], [0, 0.12, -1.14], [0, 0.4, -0.55]];
-const PONTOS_DAS_COSTAS = [[0, 1.3, 0.1], [0.02, 1.62, -0.16], [0, 1.36, -0.2], [0.02, 1.5, -0.44], [0, 1.18, -0.42], [0.02, 1.22, -0.68], [0, 0.94, -0.6], [0, 1.1, -0.2]];
-
-// Parasitas: peixinhos murchos grudados na barriga. [ângulo, z, tamanho, giro]
-const PARASITAS = [[1.75, -0.1, 0.34, 0.5], [-1.6, 0.22, 0.3, -0.4], [-2.0, -0.35, 0.26, 0.3]];
-const criarParasita = () => criarPecaPorAneis([
-  { y: -0.1, pontos: anelRedondo(6, 0.2, 0.2) }, { y: 0.3, pontos: anelRedondo(6, 0.3, 0.24) }, { y: 0.7, pontos: anelRedondo(6, 0.2, 0.15) }, { y: 0.95, pontos: anelRedondo(6, 0.07, 0.05) },
-]);
-const PONTOS_DO_RABO_DO_PARASITA = [[0.02, 0.86, 0], [0.26, 1.24, 0], [0.04, 1.12, 0], [-0.18, 1.3, 0], [-0.02, 0.86, 0]];
-
-function adicionarGrotescoDoTamboril(corpo, mandibula, opcoes) {
-  for (const lado of [-1, 1]) {
-    adicionarTubo(corpo, 'tamboril-gengivaDeCima-' + lado, COR_DA_GENGIVA, opcoes, [0.72, 0.88, 1.04, 1.18, 1.3].map((z, i) => [lado * larguraDeCima(z), ALTURA_DA_BOCA + 0.01, z, [0.04, 0.06, 0.045, 0.06, 0.035][i]]));
-    adicionarTubo(mandibula, 'tamboril-gengivaDeBaixo-' + lado, COR_DA_GENGIVA, opcoes, [0.06, 0.3, 0.54, 0.8, 1.06].map((z, i) => [lado * larguraDeBaixo(z), 0.01, z, [0.04, 0.06, 0.05, 0.065, 0.045][i]]));
-    // Veias saltadas da bochecha até as costas
-    adicionarTubo(corpo, 'tamboril-veia-' + lado, COR_DAS_VEIAS, opcoes, seguirPele(medirCorpo, [[lado * 1.5, 0.66, 0.035], [lado * 1.25, 0.4, 0.045], [lado * 1.32, 0.12, 0.034], [lado * 1.0, -0.2, 0.036], [lado * 0.8, -0.44, 0.012]], 1.01), { contorno: 0 });
-    adicionarTubo(corpo, 'tamboril-veiaCurta-' + lado, COR_DAS_VEIAS, opcoes, seguirPele(medirCorpo, [[lado * 1.28, 0.4, 0.03], [lado * 0.98, 0.3, 0.03], [lado * 0.76, 0.08, 0.012]], 1.01), { contorno: 0 });
-  }
-  adicionarPelancas(mandibula, 'tamboril-papo', COR_DA_BARRIGA, opcoes, [
-    [[0.3, -0.42, 0.3], [0.3, -1, 0.1], [0.24, 0.16, 0.26]], [[-0.26, -0.44, 0.46], [-0.3, -1, 0.1], [0.28, 0.13, 0.24]], [[0.04, -0.36, 0.78], [0, -1, 0.4], [0.2, 0.12, 0.16]],
-  ]);
-  // O jantar de ontem: um peixe atravessado no canto da boca
-  adicionarPecaComContorno(corpo, 'tamboril-jantar', () => criarTuboPorCaminho([[0.5, 0.62, 0.94, 0.09], [0.78, 0.6, 1.04, 0.13], [1.0, 0.52, 1.1, 0.08], [1.1, 0.46, 1.12, 0.035]], { lados: 6, lado: [0, 1, 0] }), obterMaterial(COR_DO_PEIXINHO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-  adicionarFolhaComContorno(corpo, 'tamboril-raboDoJantar', [[1.06, 0.48, 1.11], [1.3, 0.56, 1.16], [1.22, 0.42, 1.14], [1.24, 0.22, 1.14], [1.08, 0.42, 1.12]], obterMaterial(COR_DO_PEIXINHO, opcoes), opcoes, 1.1);
-  adicionarBaba(corpo, 'tamboril', opcoes, [[0.62, 0.64, 1.02, 0.4, 0.028], [-0.36, 0.64, 1.24, 0.46, 0.026], [-0.7, 0.64, 0.84, 0.3, 0.024]]);
-  adicionarVerrugas(corpo, COR_DOS_CALOMBOS, opcoes, [
-    ...colocarPelaPele(medirCabeca, [[0.15, 0.95, 0.06], [-0.25, 1.1, 0.075], [0.34, 1.2, 0.05], [-0.1, 1.28, 0.045], [-0.95, 0.9, 0.06], [1.05, 0.98, 0.07], [0.8, 1.14, 0.045]]),
-    ...colocarPelaPele(medirCorpo, [[0.7, 0.5, 0.075], [-0.62, 0.36, 0.09], [0.45, -0.05, 0.07], [-0.4, -0.3, 0.08], [1.1, -0.35, 0.06], [-1.15, 0.0, 0.07]]),
-  ]);
-  adicionarCracas(corpo, opcoes, colocarPelaPele(medirCorpo, [[-0.85, 0.58, 0.075], [-1.02, 0.5, 0.055], [0.95, 0.14, 0.07], [0.3, -0.48, 0.06]]));
-  for (const [angulo, z, tamanho, giro] of PARASITAS) {
-    const { lugar, direcao } = medirCorpo(angulo, z);
-    const parasita = new THREE.Group();
-    parasita.position.set(...lugar);
-    parasita.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(direcao[0], direcao[1] - 0.8, giro).normalize());
-    parasita.scale.setScalar(tamanho * 1.15);
-    adicionarPecaComContorno(parasita, 'tamboril-parasita', criarParasita, obterMaterial(COR_DA_BARRIGA, opcoes), opcoes, 0.04);
-    adicionarFolhaComContorno(parasita, 'tamboril-raboDoParasita', PONTOS_DO_RABO_DO_PARASITA, obterMaterial(COR_DA_MEMBRANA, opcoes), opcoes, 1.15);
-    adicionarPecaComContorno(parasita, 'tamboril-feridaDoParasita', () => criarPecaPorAneis([{ y: -0.12, pontos: anelRedondo(6, 0.32, 0.32) }, { y: 0.02, pontos: anelRedondo(6, 0.28, 0.28) }]), obterMaterial(COR_DA_CARNE, opcoes), opcoes, 0.03);
-    adicionarPecaComContorno(parasita, 'tamboril-olhoDoParasita', criarOlho, obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: BRILHO_DOS_OLHOS }), opcoes, 0.02, 0.2, 0.44, 0.12);
-    corpo.add(juntarPecasParadas(parasita));
-  }
-}
-
-// A luz da testa (também as falsas do Apagão): acesa e apagada são dois modelos, um escondido
-function criarLampada(opcoes) {
-  const lampada = new THREE.Group();
-  const criarUma = (cor, brilho) => {
-    const uma = new THREE.Group();
-    const material = obterMaterial(cor, opcoes, { brilho });
-    adicionarPecaComContorno(uma, 'tamboril-bulbo', criarBulbo, material, opcoes, CONTORNO_DO_CORPO);
-    FIOS_DO_BULBO.forEach(([x, y, ateX, ateY], i) => adicionarPecaComContorno(uma, 'tamboril-fio-' + i, () => criarTuboPorCaminho([
-      [x, y, 0, 0.028], [(x + ateX) / 2, (y + ateY) / 2 + 0.05, 0.05, 0.02], [ateX, ateY, 0.02, 0.012],
-    ], { lados: 4, lado: [0, 0, 1] }), material, opcoes, CONTORNO_DOS_DETALHES));
-    juntarPecasParadas(uma);
-    lampada.add(uma);
-    return uma;
-  };
-  const acesa = criarUma(COR_DA_LUZ, BRILHO_DA_LUZ);
-  const apagada = criarUma(COR_DA_LUZ_APAGADA, 0);
-  apagada.visible = false;
-  return { lampada, acesa, apagada };
-}
-
-export function criarModeloDoTamboril(opcoes = {}) {
-  const modelo = new THREE.Group();
-  const partes = montarPeixe(opcoes);
-  modelo.add(partes.corpo);
-  posarTamboril(partes, POSE_ZERADA_DO_TAMBORIL, 0);
-  return { modelo, partes };
-}
-
-function montarPeixe(opcoes) {
-  const pele = obterMaterial(COR_DO_CORPO, opcoes);
-  const membrana = obterMaterial(COR_DA_MEMBRANA, opcoes);
-  const raios = obterMaterial(COR_DOS_RAIOS, opcoes);
-  const vermelho = obterMaterial(COR_DA_BOCA, opcoes);
-  const corpo = criarJunta(0, 0, 0);
-  corpo.scale.setScalar(TAMANHO);
-
-  montarComMaisLados(() => adicionarPecaComContorno(corpo, 'tamboril-tronco', criarTronco, pele, opcoes, CONTORNO_DO_CORPO));
-  montarComMaisLados(() => adicionarPecaComContorno(corpo, 'tamboril-cranio', criarCranio, pele, opcoes, CONTORNO_DO_CORPO));
-  adicionarFolhaComContorno(corpo, 'tamboril-ceuDaBoca', PONTOS_DO_CEU_DA_BOCA, vermelho, opcoes, 1.0, [0, 0.004, 0]);
-  adicionarPresas(corpo, 'tamboril-deCima', COR_DOS_DENTES, opcoes, DENTES_DE_CIMA.map(([lado, z, tamanho, paraFora, grossura]) => {
-    const x = lado * (larguraDeCima(z) - 0.03);
-    return [[x, ALTURA_DA_BOCA + 0.02, z], [x + lado * paraFora, ALTURA_DA_BOCA - tamanho, z + 0.06], grossura, lado * 0.02];
-  }), BRILHO_DOS_DENTES);
-  const [olhoX, olhoY, olhoZ] = LUGAR_DO_OLHO;
-  const palpebras = [-1, 1].map((lado) => {
-    const primeiraDoOlho = corpo.children.length;
-    adicionarPecaComContorno(corpo, 'tamboril-olho', criarOlho, obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: BRILHO_DOS_OLHOS }), opcoes, CONTORNO_DOS_DETALHES, lado * olhoX, olhoY, olhoZ);
-    adicionarPecaComContorno(corpo, 'tamboril-pupila', criarPupila, obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 0, lado * (olhoX - 0.01), olhoY + 0.03, olhoZ + RAIO_DO_OLHO * 0.92);
-    const palpebra = new THREE.Group();
-    adicionarPecaComContorno(palpebra, 'tamboril-palpebra', criarPalpebra, pele, opcoes, CONTORNO_DOS_DETALHES);
-    palpebra.position.set(lado * olhoX, olhoY, olhoZ);
-    palpebra.visible = false;
-    corpo.add(palpebra);
-    mudarTamanhoEmVolta(corpo, primeiraDoOlho, [lado * olhoX, olhoY, olhoZ], lado < 0 ? 1.4 : 0.85); // um olho maior
-    adicionarPecaComContorno(corpo, 'tamboril-sobrancelha-' + lado, criarSobrancelha(lado), pele, opcoes, CONTORNO_DOS_DETALHES);
-    return palpebra;
-  });
-  adicionarFolhaComContorno(corpo, 'tamboril-costas', PONTOS_DAS_COSTAS, membrana, opcoes, 1.0);
-
-  // Mandíbula: o queixo e as agulhas compridas
-  const mandibula = criarJunta(0, ALTURA_DA_BOCA, Z_DA_MANDIBULA);
-  montarComMaisLados(() => adicionarPecaComContorno(mandibula, 'tamboril-mandibula', criarMandibula, pele, opcoes, CONTORNO_DO_CORPO));
-  adicionarFolhaComContorno(mandibula, 'tamboril-chaoDaBoca', PONTOS_DO_CHAO_DA_BOCA, vermelho, opcoes, 1.0, [0, -0.004, 0]);
-  adicionarPresas(mandibula, 'tamboril-deBaixo', COR_DOS_DENTES, opcoes, DENTES_DE_BAIXO.map(([lado, z, tamanho, paraFora, grossura]) => {
-    const x = lado * (larguraDeBaixo(z) - 0.03);
-    return [[x, 0, z], [x + lado * paraFora, tamanho, z + 0.05], grossura, lado * 0.03];
-  }), BRILHO_DOS_DENTES);
-  adicionarGrotescoDoTamboril(corpo, mandibula, opcoes);
-  juntarPecasParadas(mandibula);
-  corpo.add(mandibula);
-
-  const rabo = criarJunta(0, 0, Z_DO_RABO);
-  montarComMaisLados(() => adicionarPecaComContorno(rabo, 'tamboril-rabo', criarRabo, pele, opcoes, CONTORNO_DO_CORPO));
-  adicionarFolhaComContorno(rabo, 'tamboril-lequeDoRabo', PONTOS_DO_LEQUE_DO_RABO, membrana, opcoes, 1.0);
-  [[0.92, -0.97], [0.8, -1.2], [0.46, -1.28], [0.14, -1.12]].forEach(([y, z], i) => adicionarPecaComContorno(rabo, 'tamboril-raioDoRabo-' + i, () => criarTuboPorCaminho([[0, 0.5, -0.5, 0.05], [0, y, z, 0.018]], { lados: 4 }), raios, opcoes, CONTORNO_DOS_DETALHES));
-  juntarPecasParadas(rabo);
-  corpo.add(rabo);
-
-  // Haste com a luz na ponta
-  const haste = [];
-  let pai = corpo;
-  for (let i = 0; i < 3; i++) {
-    const pedaco = i === 0 ? criarJunta(0, 1.4, 0.72) : criarJunta(0, TAMANHO_DO_PEDACO_DA_HASTE, 0);
-    adicionarPecaComContorno(pedaco, 'tamboril-haste-' + i, criarPedacoDaHaste([0.075, 0.06, 0.048][i]), raios, opcoes, CONTORNO_DOS_DETALHES);
-    pai.add(pedaco);
-    haste.push(pedaco);
-    pai = pedaco;
-  }
-  const { lampada, acesa, apagada } = criarLampada(opcoes);
-  lampada.position.y = TAMANHO_DO_PEDACO_DA_HASTE;
-  pai.add(lampada);
-
-  const nadadeiras = [-1, 1].map((lado) => {
-    const nadadeira = criarJunta(lado * 0.66, 0.48, 0.12);
-    adicionarPecaComContorno(nadadeira, 'tamboril-braco-' + lado, criarBraco(lado), pele, opcoes, CONTORNO_DO_CORPO);
-    DEDOS_DA_NADADEIRA.forEach((dedo, i) => adicionarPecaComContorno(nadadeira, 'tamboril-dedo-' + lado + '-' + i, criarDedo(lado, dedo), raios, opcoes, CONTORNO_DOS_DETALHES));
-    adicionarFolhaComContorno(nadadeira, 'tamboril-nadadeira-' + lado, criarPontosDaNadadeira(lado), membrana, opcoes, 1.0);
-    juntarPecasParadas(nadadeira);
-    corpo.add(nadadeira);
-    return nadadeira;
-  });
-  juntarPecasParadas(corpo, [mandibula, rabo, haste[0], ...nadadeiras, ...palpebras]);
-  return { corpo, mandibula, rabo, haste, lampada, acesa, apagada, nadadeiras, palpebras };
-}
 
 // ---------- Pose ----------
 // passo/corrida: arrastando-se; recuo: puxa o corpo para trás; achatado: rente ao chão; empinado: ergue
@@ -756,7 +502,6 @@ export const FICHA_DO_TAMBORIL = {
   estadoTonto: ESTADO_TONTO,
   cara: {
     semContorno: true, junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 1.05, 1.5], galo: { lugar: [0.18, 2.0, 0.85], raio: 0.17 },
-    olhos: [{ lugar: [-0.56, 1.79, 1.1], raio: 0.27 }, { lugar: [0.56, 1.79, 1.1], raio: 0.2 }],
   },
   poseZerada: POSE_ZERADA_DO_TAMBORIL,
 };
@@ -768,7 +513,7 @@ export function posarTamborilNoVisualizador(partes, valores) {
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   poseDoVisualizador.passo = valores.fasePasso || 0;
   posarTamboril(partes, poseDoVisualizador, valores.tempoVivo || 0);
-  if (partes.ilustrada) vestirTamboril(partes, poseDoVisualizador, valores.tempoVivo || 0); // o visual novo
+  vestirTamboril(partes, poseDoVisualizador, valores.tempoVivo || 0);
 }
 export const POSES_DO_TAMBORIL_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },

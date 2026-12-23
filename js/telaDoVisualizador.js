@@ -17,13 +17,13 @@ import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.
 import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
 import { adicionarBuraco } from './ilhas.js';
 import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_RECIFE, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_MANGUE, BIOMA_DO_CEMITERIO } from './biomas.js';
-import { criarModeloDaFocaLeopardo, posarFocaNoVisualizador, POSES_DA_FOCA_NO_VISUALIZADOR } from './focaLeopardo.js';
+import { posarFocaNoVisualizador, POSES_DA_FOCA_NO_VISUALIZADOR } from './focaLeopardo.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
-import { criarModeloDoKraken, posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kraken.js';
-import { criarModeloDoCrocodilo, posarCrocodiloNoVisualizador, POSES_DO_CROCODILO_NO_VISUALIZADOR } from './crocodilo.js';
-import { criarModeloDoTamboril, posarTamborilNoVisualizador, POSES_DO_TAMBORIL_NO_VISUALIZADOR } from './tamboril.js';
-import { criarModeloDoPeixeLeao, posarPeixeLeaoNoVisualizador, POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR } from './peixeLeao.js';
-import { criarModeloDaTamarutaca, posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
+import { posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kraken.js';
+import { posarCrocodiloNoVisualizador, POSES_DO_CROCODILO_NO_VISUALIZADOR } from './crocodilo.js';
+import { posarTamborilNoVisualizador, POSES_DO_TAMBORIL_NO_VISUALIZADOR } from './tamboril.js';
+import { posarPeixeLeaoNoVisualizador, POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR } from './peixeLeao.js';
+import { posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 import { criarPeixeLeaoNoJogo } from './chefesIlustrados/peixeLeaoNoJogo.js';
 import { criarFocaLeopardoNoJogo } from './chefesIlustrados/focaLeopardoNoJogo.js';
@@ -129,16 +129,15 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
 };
 
 // Chefes com o visual Ilustrado (js/chefesIlustrados, versão 1.0.67). luzDaIlha: as cores da ilha dele, no
-// botão "Luz"; criarPalco: o que fica no chão; antigo: o modelo de antes, enquanto o dono não aprova o
-// novo (o botão "Modelo" troca entre os dois)
+// botão "Luz"; criarPalco: o que fica no chão
 const ILUSTRADOS = {
   moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
-  tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9, antigo: { ...MONSTROS.tamarutaca, criar: criarModeloDaTamarutaca } },
-  peixeLeao: { luzDaIlha: BIOMA_RECIFE, alturaDoRosto: 1.2, antigo: { ...MONSTROS.peixeLeao, criar: criarModeloDoPeixeLeao } },
-  focaLeopardo: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.3, antigo: { ...MONSTROS.focaLeopardo, criar: criarModeloDaFocaLeopardo } },
-  tamboril: { luzDaIlha: BIOMA_DO_ABISMO, alturaDoRosto: 1.4, antigo: { ...MONSTROS.tamboril, criar: criarModeloDoTamboril } },
-  crocodilo: { luzDaIlha: BIOMA_DO_MANGUE, alturaDoRosto: 1, antigo: { ...MONSTROS.crocodilo, criar: criarModeloDoCrocodilo } },
-  kraken: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 2.6, antigo: { ...MONSTROS.kraken, criar: criarModeloDoKraken } },
+  tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9 },
+  peixeLeao: { luzDaIlha: BIOMA_RECIFE, alturaDoRosto: 1.2 },
+  focaLeopardo: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.3 },
+  tamboril: { luzDaIlha: BIOMA_DO_ABISMO, alturaDoRosto: 1.4 },
+  crocodilo: { luzDaIlha: BIOMA_DO_MANGUE, alturaDoRosto: 1 },
+  kraken: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 2.6 },
 };
 const COR_DO_CHAO = 0x3a2c50;
 const RAIO_DO_CHAO_GRANDE = 20; // metros: esconde o corpo que desce pelo buraco
@@ -267,17 +266,8 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       botao.textContent = NOMES_DAS_EXPRESSOES[EXPRESSOES[indiceDaExpressao]];
     },
   };
-  const botaoModeloNovo = document.getElementById('botaoModeloNovo');
   const botaoLuzDaIlha = document.getElementById('botaoLuzDaIlha');
-  botaoModeloNovo.hidden = !ilustrado?.antigo;
   botaoLuzDaIlha.hidden = !ilustrado;
-  botaoModeloNovo.addEventListener('click', () => {
-    const vaiParaONovo = monstro !== MONSTROS[tipoDoModelo];
-    monstro = vaiParaONovo ? MONSTROS[tipoDoModelo] : ilustrado.antigo;
-    indiceDaPoseDoMonstro = 0;
-    remontar();
-    botaoModeloNovo.textContent = vaiParaONovo ? 'Modelo: novo' : 'Modelo: antigo';
-  });
   botaoLuzDaIlha.addEventListener('click', () => {
     luzDaIlha.visible = !luzDaIlha.visible;
     luzDoEstudio.visible = !luzDaIlha.visible;

@@ -544,6 +544,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 ### 9.0.62 Casa maior, macaquinho parado embaixo e sem costelas (versão 1.0.62, pedido do dono; vale mais que 9.0.53 e 9.0.56 onde discordar)
 - Pedido do dono: "Remova as costelas à mostra dos modelos 3D que têm / Na área hub, quando toca em algum item o macaquinho vai até o lugar, remova essa parte e deixe ele apenas embaixo / Faça a casa do macaquinho maior e deixe ele andar por ela normalmente".
 - **Costelas** saíram do peixe, da Foca-leopardo (com a ferida), do Peixe-leão, da Tamarutaca e da Moreia. Os bichos não têm mais ossos à mostra. O esqueleto de baleia da ilha do Abismo é cenário e ficou.
+- **Arpões e feridas abertas** saíram dos chefes (versão 1.0.69, pedido do dono); cicatrizes, cracas, verrugas e cordas ficaram.
 - **Na ilha de casa**, tocar numa coisa usa ela **na hora**; o macaquinho não vai até lá, fica embaixo, na trilha. Deslizar ainda leva ele para a parte vizinha.
 - **Casa por dentro:** 9,4 × 8 m (era 5,4 × 5,2), com duas janelas. Lá dentro ele anda com o **joystick** e a câmera segue. Móveis, baú e paredes seguram; em tapete ele pisa. **Sair:** pelo botão ou pisando no capacho. **Arrumar** é um botão fixo; Roupas continua no baú.
 - **Grades do quarto:** chão 18 × 14, parede 36 × 8, teto 18 × 14. O que já estava arrumado continua no meio, encostado na mesma parede (`quartoEhGrande`, no save). Ao arrumar, a vista anda para os lados.

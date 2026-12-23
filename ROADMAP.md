@@ -183,7 +183,8 @@
   - [ ] **Visual novo dos chefes** (estilo Ilustrado, MODELAGEM 6.1; só o visual):
     - [x] **Versão 1.0.67:** Moreia aprovada, na luta e sem o modelo antigo; os outros 6 na luta e no visualizador.
     - [x] **Versão 1.0.68:** os outros 6 refeitos mais parecidos com os antigos (cores, sobrancelhas, cracas, arpões, muitos olhos no Kraken).
-    - [ ] O dono aprovar os outros 6; depois, apagar os modelos antigos deles e refazer no mesmo estilo o tentáculo das cenas de chegada.
+    - [x] **Versão 1.0.69:** os 6 aprovados e os modelos antigos apagados; sem arpões nem feridas abertas; o olho saltado da careta não atravessa mais a sobrancelha.
+    - [ ] Refazer no mesmo estilo o tentáculo das cenas de chegada.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
