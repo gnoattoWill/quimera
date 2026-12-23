@@ -510,6 +510,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.74 Macaquinho e macaquinha de uma pele só (versão 1.0.74, modelo enviado pelo dono; vale mais que 9.0.43 e 4.3 no visual)
+- O corpo virou uma pele só, que dobra nas juntas. Forma, cores, mãos e expressões estão no MODELAGEM.md, seção 4.
+- **Novo no visual:** máscara em coração, uma orelha mordida (só ele), rosto animado (pisca, olha para os lados, a boca mexe).
+- **Não mudou:** regras, dano, colisão, controles, animações e lugar das juntas.
+- **Ajustes nas roupas:** a tira e a borda da máscara de mergulho ficam para fora da cabeça; a aba do chapéu de palha subiu 3 cm, por causa das orelhas; na tiara do caranguejo o topete some.
+- **Estátua dourada:** guarda as juntas da pele e tem o rosto parado (não pisca).
+
 ### 9.0.73 Duplas e bichos raros (versão 1.0.73, pedido do dono; vale mais que as seções abaixo onde discordar)
 - As regras e as tabelas estão no ROGUELITE 5.2 e 5.3. Aqui, os números.
 - **Dano das duplas:** 1 no bicho comum e **0,5 no chefe e nos tentáculos** (o dobro se tonto), por golpe ou, no rastro, por segundo. Um golpe com o bicho tira 2 do chefe. Esse dano não gasta o bicho da mão nem conta para o raio.

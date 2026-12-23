@@ -138,6 +138,7 @@
   - [x] **Versão 1.0.71:** (GDD 9.0.71) chefes com 50% a mais de vida; o bicho arremessado sempre machuca e estoura todos os tiros, com um anel.
   - [x] **Versão 1.0.72:** (GDD 9.0.72) bicho na mão e bicho de roupa: 5 roupas com poder, 5 arremessos diferentes, 2 tipos sorteados por ilha; peixe inimigo 30% menor; contorno do macaquinho também atrás de chefe e bicho.
   - [x] **Versão 1.0.73:** (GDD 9.0.73) 3 duplas com nome na tela; 2 gaiolas com bichos raros dourados depois de cada chefe das ilhas, com o poder dobrado.
+  - [x] **Versão 1.0.74:** (GDD 9.0.74) macaquinho e macaquinha novos, de uma pele só, com rosto animado (modelo enviado pelo dono).
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

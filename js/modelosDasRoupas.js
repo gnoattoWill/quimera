@@ -46,8 +46,9 @@ const anel = (y, largura, fundo, luz) => ({ y, luz, pontos: anelRedondo(14, larg
 const MONTAGENS = {
   chapeuDePalha(m, { cabeca }) {
     const chapeu = criarApoioDoChapeu(cabeca, -0.16);
-    m.aneis(chapeu, PALHA, [anel(0.185, 0.3, 0.28, 0.85), anel(0.175, 0.6, 0.57, 0.85), anel(0.2, 0.6, 0.57), anel(0.235, 0.34, 0.31), anel(0.4, 0.3, 0.27), anel(0.455, 0.2, 0.18, 1.08)]);
-    m.aneis(chapeu, VERMELHO, [anel(0.235, 0.35, 0.32), anel(0.3, 0.337, 0.307)], [0, 0, 0], 0);
+    const SUBIDA = [0, 0.03, 0]; // a aba fica acima das orelhas
+    m.aneis(chapeu, PALHA, [anel(0.185, 0.3, 0.28, 0.85), anel(0.175, 0.6, 0.57, 0.85), anel(0.2, 0.6, 0.57), anel(0.235, 0.34, 0.31), anel(0.4, 0.3, 0.27), anel(0.455, 0.2, 0.18, 1.08)], SUBIDA);
+    m.aneis(chapeu, VERMELHO, [anel(0.235, 0.35, 0.32), anel(0.3, 0.337, 0.307)], SUBIDA, 0);
   },
   chapeuDePirata(m, { cabeca }) {
     const chapeu = criarApoioDoChapeu(cabeca, -0.14);
@@ -126,10 +127,11 @@ const MONTAGENS = {
       const angulo = (i / 20) * Math.PI * 2;
       const quadrado = (valor) => Math.sign(valor) * Math.abs(valor) ** 0.6;
       const [x, y] = [quadrado(Math.sin(angulo)) * 0.29, -0.035 + quadrado(Math.cos(angulo)) * 0.125];
-      caminho.push([x, y, 0.395 - x * x * 1.5, 0.026]);
+      // Embaixo ela passa por cima do focinho, que é mais para a frente (versão 1.0.74)
+      caminho.push([x, y, 0.395 - x * x * 1.5 + Math.max(0, -0.1 - y) * Math.max(0, 1 - Math.abs(x) * 4) * 1.2, 0.026]);
     }
     m.tubo(cabeca, AZUL, caminho, { lados: 6, lado: [0, 0, 1], contorno: CONTORNO_DOS_DETALHES });
-    for (const lado of [-1, 1]) m.tubo(cabeca, 0x33405a, [[lado * 0.29, -0.02, 0.27, 0.024], [lado * 0.395, 0.06, 0.08, 0.024], [lado * 0.36, 0.09, -0.14, 0.024], [0, 0.09, -0.352, 0.024]], { contorno: 0 });
+    for (const lado of [-1, 1]) m.tubo(cabeca, 0x33405a, [[lado * 0.29, -0.02, 0.27, 0.024], [lado * 0.4, 0.06, 0.08, 0.024], [lado * 0.355, 0.09, -0.185, 0.024], [lado * 0.2, 0.09, -0.32, 0.024], [0, 0.09, -0.355, 0.024]], { contorno: 0 });
     // O tubo de respirar, de um lado
     m.tubo(cabeca, 0xff8a2e, [[0.2, -0.21, 0.32, 0.028], [0.34, -0.2, 0.25, 0.028], [0.42, 0.02, 0.17, 0.028], [0.43, 0.3, 0.1, 0.028], [0.4, 0.46, 0.06, 0.028]], { lados: 7, contorno: CONTORNO_DOS_DETALHES });
     m.tubo(cabeca, BRANCO, [[0.415, 0.38, 0.08, 0.032], [0.405, 0.44, 0.066, 0.032]], { lados: 7, contorno: 0 });

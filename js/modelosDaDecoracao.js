@@ -313,7 +313,7 @@ function montarEstatua(m, grupo, opcoes) {
   m.folha(grupo, OURO, [[-0.24, 0.28, 0.485], [0.24, 0.28, 0.485], [0.24, 0.46, 0.465], [-0.24, 0.46, 0.465]], 1.16);
   // O próprio macaquinho, de ouro, com um braço para o alto e a mão no peito
   const macaquinho = criarJunta(0, 0.68, 0);
-  const { ombroEsquerdo, cotoveloEsquerdo, ombroDireito, cotoveloDireito } = montarPersonagem(macaquinho, { ...opcoes, corDoPelo: OURO, corDaCara: 0xffe48c });
+  const { rosto, ombroEsquerdo, cotoveloEsquerdo, ombroDireito, cotoveloDireito } = montarPersonagem(macaquinho, { ...opcoes, corDoPelo: OURO, corDaCara: 0xffe48c });
   ombroEsquerdo.rotation.set(0, 0, 2.5);
   cotoveloEsquerdo.rotation.set(0, 0, 0.15);
   ombroDireito.rotation.set(-0.5, 0, -0.35);
@@ -322,7 +322,9 @@ function montarEstatua(m, grupo, opcoes) {
   const escondidas = [];
   macaquinho.traverse((peca) => { if (!peca.visible) escondidas.push(peca); });
   for (const peca of escondidas) peca.removeFromParent();
+  if (rosto) rosto.animacao = { olhos: ['aberto'], boca: ['sorriso'] }; // estátua não pisca nem olha em volta
   grupo.add(macaquinho);
+  return { manter: [macaquinho] }; // a pele precisa das juntas para saber onde ficar (versão 1.0.74)
 }
 
 const MONTAGENS = {
