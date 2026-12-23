@@ -43,25 +43,25 @@ const DESCANSO_DEPOIS_DO_ATAQUE = 0.55;
 // Leque
 const AVISO_DO_LEQUE = 0.8;
 const ESPINHOS_NO_LEQUE = 5;
-const ESPINHOS_NO_LEQUE_DA_FASE_2 = 7;
-const VAO_DO_LEQUE = 0.32; // radianos entre um espinho e o outro
+const ESPINHOS_NO_LEQUE_DA_FASE_2 = 6;
+const VAO_DO_LEQUE = 0.43; // radianos entre um espinho e o outro
 const RAJADAS_DO_LEQUE = 2;
 const RAJADAS_DO_LEQUE_DA_FASE_2 = 3;
-const TEMPO_ENTRE_RAJADAS = 0.5;
+const TEMPO_ENTRE_RAJADAS = 0.68;
 const VELOCIDADE_DO_LEQUE = 4.2; // m/s
 // Roda
 const AVISO_DA_RODA = 0.75;
-const ESPINHOS_NA_RODA = 12;
+const ESPINHOS_NA_RODA = 9;
 const RODAS = 2;
 const RODAS_DA_FASE_2 = 3;
-const TEMPO_ENTRE_RODAS = 0.6;
+const TEMPO_ENTRE_RODAS = 0.82;
 const VELOCIDADE_DA_RODA = 3.3;
 // Investida
 const AVISO_DA_INVESTIDA = 0.7;
 const VELOCIDADE_DA_INVESTIDA = 10; // m/s
 const DURACAO_MAXIMA_DA_INVESTIDA = 1.3;
 const FORCA_DA_INVESTIDA = 0.8;
-const TEMPO_ENTRE_ESPINHOS_NA_INVESTIDA = 0.16; // fase 2: solta espinhos para os lados
+const TEMPO_ENTRE_ESPINHOS_NA_INVESTIDA = 0.23; // fase 2: solta espinhos para os lados
 const VELOCIDADE_DOS_ESPINHOS_DA_INVESTIDA = 2.4;
 // Veneno
 const AVISO_DO_VENENO = 0.6;
@@ -83,8 +83,8 @@ const TEMPO_FINCADO = 0.5;
 const AVISO_DA_ESPIRAL = 0.9;
 const DURACAO_DA_ESPIRAL = 3.2;
 const BRACOS_DA_ESPIRAL = 3;
-const TEMPO_ENTRE_TIROS_DA_ESPIRAL = 0.17;
-const GIRO_POR_TIRO_DA_ESPIRAL = 0.25; // radianos
+const TEMPO_ENTRE_TIROS_DA_ESPIRAL = 0.25;
+const GIRO_POR_TIRO_DA_ESPIRAL = 0.35; // radianos
 const VELOCIDADE_DA_ESPIRAL = 3.2;
 const CHANCE_DO_ATAQUE_DA_FASE_2 = 0.5;
 // ========================================

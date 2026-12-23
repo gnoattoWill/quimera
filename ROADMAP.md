@@ -177,6 +177,7 @@
   - [x] **Versão 1.0.61:** (GDD 9.0.61) peixe grotesco que se debate no lugar do peixe-espada, só ele no mapa por enquanto, câmera bem perto no chefe tonto, olhos esbugalhados menores e sem tutoriais.
   - [x] **Versão 1.0.62:** (GDD 9.0.62) casa maior por dentro, com o macaquinho andando pelo joystick; no hub ele fica embaixo e tocar usa na hora; sem costelas à mostra.
   - [x] **Versão 1.0.63:** (GDD 9.0.63) splash sempre à vista e maior; sem textos no meio da tela; sala de testes em Configurações.
+  - [x] **Versão 1.0.64:** (GDD 9.0.64) sem mira: ataca para onde olha; chefe sem invencibilidade; tiros mais espaçados e mais lentos.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

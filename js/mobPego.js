@@ -61,7 +61,8 @@ const JEITOS_DE_USAR = {
   // Versão 1.0.20: abraçado na frente, sopra uma bolha no inimigo mais perto a cada toque
   cavaloMarinho: { multiplicadorDoDano: 1.5, segura: 'naFrente' },
 };
-const ALCANCE_PARA_MIRAR = 10; // metros: o ataque sai na direção do inimigo mais perto até aqui
+const ALCANCE_DA_FRENTE = 10; // metros: até onde procura um inimigo na frente (só para medir o salto e o deslize)
+const ABERTURA_DA_FRENTE = 0.7; // radianos (~40°) para cada lado
 // Segurando
 const ALTURA_EM_CIMA_DA_CABECA = 1.75; // metros acima dos pés do jogador (pés do mob)
 const ALTURA_NA_FRENTE = 0.45; // metros: bicho na frente do corpo escondida para seguir
@@ -495,30 +496,30 @@ function comecarAcao(pego, acao, velocidade) {
   pego.atingidos.clear();
 }
 
-// Direção do ataque: o inimigo mais perto (até ALCANCE_PARA_MIRAR) ou a frente do corpo.
-// Preenche direcaoDoUso (distancia 0 = sem inimigo).
+// Quanto falta girar da frente do corpo até o ponto (0 = bem na frente), descontando a largura do alvo
+export function medirDesvioDaFrente(anguloDoCorpo, posicao, alvo) {
+  const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z);
+  const diferenca = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z) - anguloDoCorpo;
+  return Math.max(0, Math.abs(Math.atan2(Math.sin(diferenca), Math.cos(diferenca))) - Math.atan2(alvo.raio || 0, distancia));
+}
+
+// Direção do ataque: sempre a frente do corpo (versão 1.0.64, pedido do dono: sem mira). Preenche
+// direcaoDoUso; distancia: até o inimigo mais perto que está na frente (0 = ninguém).
 function medirDirecaoDoUso(combate, jogador, mobPego) {
   const posicao = jogador.modelo.position;
-  let maisPerto = null;
-  let menorDistancia = ALCANCE_PARA_MIRAR;
+  let achouAlguem = false;
+  let menorDistancia = ALCANCE_DA_FRENTE;
   for (const inimigo of combate.inimigos || []) {
     if (inimigo === mobPego || inimigo.podeSerAcertado === false) continue;
     if (inimigo.modelo && !inimigo.modelo.visible) continue;
     const distancia = Math.hypot(inimigo.x - posicao.x, inimigo.z - posicao.z);
-    if (distancia < menorDistancia) {
-      menorDistancia = distancia;
-      maisPerto = inimigo;
-    }
-  }
-  if (maisPerto && menorDistancia > 0.01) {
-    direcaoDoUso.x = (maisPerto.x - posicao.x) / menorDistancia;
-    direcaoDoUso.z = (maisPerto.z - posicao.z) / menorDistancia;
-    direcaoDoUso.distancia = menorDistancia;
-    return;
+    if (distancia >= menorDistancia || medirDesvioDaFrente(jogador.anguloDoCorpo, posicao, inimigo) > ABERTURA_DA_FRENTE) continue;
+    menorDistancia = distancia;
+    achouAlguem = true;
   }
   direcaoDoUso.x = Math.sin(jogador.anguloDoCorpo);
   direcaoDoUso.z = Math.cos(jogador.anguloDoCorpo);
-  direcaoDoUso.distancia = 0;
+  direcaoDoUso.distancia = achouAlguem ? menorDistancia : 0;
 }
 
 // O bicho sai da mão (não muda o mob). A arma continua escondida.

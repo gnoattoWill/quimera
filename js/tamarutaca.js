@@ -84,12 +84,12 @@ const FORCA_DO_TERREMOTO = 0.7;
 const CHANCE_DO_TERREMOTO = 0.45; // na fase 2, a cada ataque
 // Nuvens de poeira (versão 1.0.39, pedido do dono: o ataque de tiros é a poeira que ela solta no
 // golpe a distância): projeteis.js
-const ANGULOS_DAS_NUVENS = [-0.85, -0.45, 0.45, 0.85]; // radianos: dos lados da onda de areia (o meio é dela)
-const ANGULOS_DAS_NUVENS_DA_FASE_2 = [-1.25, -0.85, -0.45, 0.45, 0.85, 1.25];
+const ANGULOS_DAS_NUVENS = [-1.05, -0.55, 0.55, 1.05]; // radianos: dos lados da onda de areia (o meio é dela)
+const ANGULOS_DAS_NUVENS_DA_FASE_2 = [-1.55, -1.05, -0.55, 0.55, 1.05, 1.55];
 const VELOCIDADE_DAS_NUVENS = 4; // m/s
-const NUVENS_AO_SOLTAR_A_LUVA = [5, 7]; // por fase: segundo leque, ao arrancar a luva da areia
-const VAO_ENTRE_AS_NUVENS = 0.42; // radianos
-const NUVENS_DO_TERREMOTO = 10; // em roda, atrás do anel de areia
+const NUVENS_AO_SOLTAR_A_LUVA = [4, 5]; // por fase: segundo leque, ao arrancar a luva da areia
+const VAO_ENTRE_AS_NUVENS = 0.55; // radianos
+const NUVENS_DO_TERREMOTO = 8; // em roda, atrás do anel de areia
 const VELOCIDADE_DAS_NUVENS_DO_TERREMOTO = 2.8;
 // ========================================
 

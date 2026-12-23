@@ -45,7 +45,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Bichos no mapa (versão 1.0.61, pedido do dono):** por enquanto, só o **peixe** entra (GDD 9.0.61).
-- **Ciclo (versão 1.0.57, pedido do dono):** atacando, ele é **invencível** (barra de vida cinza; o brilho dourado saiu na 1.0.58); depois de 2 ou 3 golpes, o último sempre **físico** (com o corpo; versão 1.0.60, GDD 9.0.60), fica **tonto 4 s**, e só aí perde vida. Os tiros que já soltou continuam voando. O Kraken também, desde a 1.0.58.
+- **Ciclo:** ele perde vida a luta toda (versão 1.0.64, pedido do dono: saiu a invencibilidade da 1.0.57); depois de 2 ou 3 golpes, o último sempre **físico** (com o corpo; versão 1.0.60, GDD 9.0.60), fica **tonto 4 s**, e aí tudo vale o dobro. Os tiros que já soltou continuam voando. O Kraken também, desde a 1.0.58.
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
 - **Música própria** para cada chefe, mais rápida e cheia a cada fase (versão 1.0.47; GDD 9.0.46).
@@ -78,7 +78,7 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 | **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula | média |
 
 - **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
-- **Nuvens de poeira** (versão 1.0.39, pedido do dono: os tiros dela são a poeira do golpe a distância): o soco-canhão solta 4 nuvens dos lados da onda de areia (6 na fase 2) e, ao arrancar a luva, um leque de 5 mirado no jogador (7 na fase 2); o terremoto, uma roda de 10 atrás do anel. O um-dois é só de perto, sem tiros.
+- **Nuvens de poeira** (versão 1.0.39, pedido do dono: os tiros dela são a poeira do golpe a distância): o soco-canhão solta 4 nuvens dos lados da onda de areia (6 na fase 2) e, ao arrancar a luva, um leque de 4 mirado no jogador (5 na fase 2); o terremoto, uma roda de 8 atrás do anel. O um-dois é só de perto, sem tiros.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
 ### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33
@@ -93,10 +93,10 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 - Cada acerto dela tira 2 (3 até a 1.0.36). Tonta depois do bote (GDD 9.0.55).
 - **Dentro do buraco** o tapa não acerta. O **bicho jogado** no buraco que avisa tira **4 e cancela o ataque**.
 - **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
-- **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 8 brasas (11 na fase 2; 5 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
+- **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 6 brasas (8 na fase 2; 4 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
-Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **120** em **5 fases** (40 + 4 de 20; versão 1.0.58, pedido do dono). Da fase 2 em diante vale o ciclo dos outros chefes: atacando é invencível; depois de cada ataque de tiros dá uma **cabeçada** (versão 1.0.60) e fica **de cara no convés, tonto por 5 s**. Números no GDD 9.0.58 e 9.0.60.
+Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **120** em **5 fases** (40 + 4 de 20; versão 1.0.58, pedido do dono). Da fase 2 em diante vale o ciclo dos outros chefes: depois de cada ataque de tiros dá uma **cabeçada** (versão 1.0.60) e fica **de cara no convés, tonto por 5 s**. Números no GDD 9.0.58 e 9.0.60.
 1. **Tentáculos** (4, com 10 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
 2. **Cabeça:** sobe do mar ao norte do navio.
 3. **Convés:** quebra os dois lados do navio, um por vez.
@@ -107,12 +107,12 @@ Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **12
 |---|---|---|---|
 | **Cabeçada** | 2 a 5 | ergue a cabeça; uma sombra vermelha mira o jogador e trava | bate a cara no convés e fica **tonto** |
 | **Espiral** | 2 a 5 | incha e joga a cabeça para trás | 2 braços de nanquim que vão e vêm por 2,8 s |
-| **Leques** | 2 a 5 | o mesmo | 3 leques de 7, 6 e 7 tiros; o do meio sai pelos vãos |
+| **Leques** | 2 a 5 | o mesmo | 3 leques de 5, 4 e 5 tiros; o do meio sai pelos vãos |
 | **Chuva de nanquim** | 2, 3 e 5 | o mesmo | 8 gotas caem onde há sombra; metade mira o jogador |
 | **Polvinhos** | 2 a 5 | o mesmo | cospe 2, só com poucos bichos no convés |
 | **Quebra do convés** | 3 e 5 | o pedaço pisca em vermelho por 2,1 s | o pedaço cai; quem estiver nele leva o golpe e volta para o meio |
 | **Cortinas de nanquim** | 3 e 5 | o mar espirra dos dois lados | filas de tiros cruzam o convés |
-| **Bombas de tinta** | 4 | uma luz acende no chão | 7 gotas; cada uma estoura em 6 tiros |
+| **Bombas de tinta** | 4 | uma luz acende no chão | 7 gotas; cada uma estoura em 5 tiros |
 | **Cotos furiosos** | 5 | o mar espirra no lugar do próximo | leques que saem de onde os tentáculos foram arrancados |
 
 - Prêmio: 1 pérola na primeira vitória.
@@ -125,8 +125,8 @@ Peixe grande, listrado, escuro e sujo, com um leque de espinhos venenosos nas co
 
 | Ataque | Aviso | Efeito |
 |---|---|---|
-| **Leque** | abre os espinhos como um pavão | 2 rajadas de 5 e 4 espinhos (fase 2: 3 rajadas de 7, 6 e 7); a segunda vem pelos vãos da primeira |
-| **Roda** | encolhe rente ao chão | 12 espinhos para todos os lados, 2 vezes (3 na fase 2) |
+| **Leque** | abre os espinhos como um pavão | 2 rajadas de 5 e 4 espinhos (fase 2: 3 rajadas de 6, 5 e 6); a segunda vem pelos vãos da primeira |
+| **Roda** | encolhe rente ao chão | 9 espinhos para todos os lados, 2 vezes (3 na fase 2) |
 | **Investida** | achata, dobra as nadadeiras e balança o rabo | nada em linha reta e **quebra os corais**; na fase 2 solta espinhos para os lados |
 | **Veneno** | ergue a frente | cospe 3 bolotas; onde caem, uma mancha roxa machuca por 5 s |
 | **Chuva de espinhos** (fase 2) | espinhos apontados para o alto | 14 espinhos caem onde há sombra no chão; metade mira o jogador |
@@ -140,10 +140,10 @@ Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes, um arp�
 
 | Ataque | Aviso | Efeito |
 |---|---|---|
-| **Deslize** | deita de barriga e recua | desliza reto e **ricocheteia** nos blocos e na beira, 2 vezes; na fase 2 cada batida solta 6 cacos |
+| **Deslize** | deita de barriga e recua | desliza reto e **ricocheteia** nos blocos e na beira, 2 vezes; na fase 2 cada batida solta 5 cacos |
 | **Mordida** (de perto) | ergue o pescoço | bote curto para a frente |
-| **Sopro de gelo** | enche o peito | 3 rajadas de 6, 5 e 6 cacos em leque (4 na fase 2), uma pelos vãos da outra |
-| **Rabada na neve** | levanta o rabo | 2 rodas de 11 bolas de neve (3 na fase 2) que fazem curva |
+| **Sopro de gelo** | enche o peito | 3 rajadas de 5, 4 e 5 cacos em leque (4 na fase 2), uma pelos vãos da outra |
+| **Rabada na neve** | levanta o rabo | 2 rodas de 8 bolas de neve (3 na fase 2) que fazem curva |
 | **Estalactites** (fase 2) | urra para o alto | 9 caem onde há sombra no chão e soltam 3 cacos cada; metade mira o jogador |
 
 - Levar um bicho jogado cancela o ataque dela.
@@ -167,7 +167,7 @@ Enorme e velho, cor de lodo, com três rasgos de hélice nas costas, o focinho s
 | Ataque | Aviso | Efeito |
 |---|---|---|
 | **Emboscada** | some na lama; bolhas, um anel e dois olhos aparecem numa poça | salta dali de boca aberta; na fase 2, três seguidas |
-| **Rabada** | dá as costas e ergue o rabo | leques de 7 e 6 bolas de lama (3 leques na fase 2); de perto, o rabo machuca |
+| **Rabada** | dá as costas e ergue o rabo | leques de 5 e 4 bolas de lama (3 leques na fase 2); de perto, o rabo machuca |
 | **Giro da morte** | encolhe de boca aberta e balança | rola em linha reta; se bate num nó de raiz ou numa árvore, fica **tonto 3 s** (dano em dobro) |
 | **Chuva de lama** (fase 2) | urra para o alto | 14 bolas caem onde há sombra; metade mira o jogador |
 

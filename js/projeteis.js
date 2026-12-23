@@ -23,8 +23,10 @@ const RAIO_DO_ACERTO = 0.4; // metros, do meio do tiro ao meio do jogador (menor
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, o tiro passa embaixo
 const TEMPO_CRESCENDO = 0.18; // segundos nascendo (ainda não machuca)
 const TEMPO_SUMINDO = 0.2;
-const RITMO_DOS_TIROS_DOS_CHEFES = 0.9; // versão 1.0.37 (pedido do dono: um pouquinho mais fácil): 10% mais lentos
-const VIDA_MAXIMA = 7; // segundos
+// Versão 1.0.64 (pedido do dono: tiros um pouco mais devagar)
+const RITMO_DOS_TIROS_DOS_CHEFES = 0.75; // (0,9 desde a 1.0.37)
+const RITMO_DOS_TIROS_DOS_BICHOS = 0.85; // e os do mar (era 1)
+const VIDA_MAXIMA = 9; // segundos (7 até a 1.0.63: mais lentos, precisam de mais tempo para cruzar a ilha)
 const PASSA_DA_PRAIA = 1.2; // metros além da ilha: cai no mar
 const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // ========================================
@@ -257,7 +259,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.x = x;
     tiro.z = z;
     tiro.angulo = angulo;
-    const ritmo = grupo.tipo.ehDeMob ? 1 : RITMO_DOS_TIROS_DOS_CHEFES;
+    const ritmo = grupo.tipo.ehDeMob ? RITMO_DOS_TIROS_DOS_BICHOS : RITMO_DOS_TIROS_DOS_CHEFES;
     tiro.velocidade = velocidade * ritmo;
     tiro.curva = curva * ritmo; // o mesmo desenho, mais devagar
     tiro.tempo = 0;

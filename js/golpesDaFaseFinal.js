@@ -17,12 +17,12 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 // ===== Valores para ajustar testando =====
 const CHANCE_DO_GOLPE_FINAL = 0.4; // a cada ataque da 3ª fase (nunca duas vezes seguidas)
 const BEIRA = RAIO_DA_ILHA + 0.4; // metros
-const TEMPORAL = { velocidade: 3, nuvens: 3, abertura: 0.95, andar: 0.9 };
-const VULCOES = { brasas: 6, velocidade: 2.3, curva: 0.4, longeDoJogador: 2.4 };
-const JAULA = { velocidade: 2.6, entreFileiras: 2.5 };
+const TEMPORAL = { velocidade: 3, nuvens: 3, abertura: 1.25, andar: 0.9 };
+const VULCOES = { brasas: 5, velocidade: 2.3, curva: 0.4, longeDoJogador: 2.4 };
+const JAULA = { velocidade: 2.6, entreFileiras: 3.2 };
 const NEVASCA = { velocidade: 3.3, curva: 0.1, porVez: 2 };
-const CARROSSEL = { luzes: 9, velocidade: 2.4, curva: 0.6 };
-const REDEMOINHO = { bracos: 4, velocidade: 2.5, giro: 0.27, vezes: 16 };
+const CARROSSEL = { luzes: 7, velocidade: 2.4, curva: 0.6 };
+const REDEMOINHO = { bracos: 3, velocidade: 2.5, giro: 0.34, vezes: 13 };
 // ========================================
 
 // Hora do golpe final? (perguntar uma vez a cada escolha de ataque)
@@ -36,7 +36,7 @@ export function ehHoraDoGolpeFinal(chefe) {
 const sortearLado = () => (Math.random() < 0.5 ? -1 : 1);
 
 export const criarTemporalDeSocos = (poses) => criarEstadoDoDesenho({
-  nome: 'temporalDeSocos', aviso: 0.9, vezes: 10, intervalo: 0.42, descanso: 0.5,
+  nome: 'temporalDeSocos', aviso: 0.9, vezes: 10, intervalo: 0.56, descanso: 0.5,
   aCadaQuadro(chefe, segundos) {
     const { angulo, distancia } = medirAteOJogador(chefe);
     virarChefePara(chefe, angulo, 2.4, segundos);
@@ -50,7 +50,7 @@ export const criarTemporalDeSocos = (poses) => criarEstadoDoDesenho({
     const luvaX = chefe.x + frenteX * 1.2 + frenteZ * lado * 0.6;
     const luvaZ = chefe.z + frenteZ * 1.2 - frenteX * lado * 0.6;
     projeteis.soltarLeque('poeira', luvaX, luvaZ, chefe.angulo + lado * 0.24, TEMPORAL.nuvens, TEMPORAL.abertura, TEMPORAL.velocidade);
-    if (vez % 5 === 4) projeteis.soltarRoda('poeira', chefe.x, chefe.z, 9, 2.1, chefe.angulo + 0.28, 0.9);
+    if (vez % 5 === 4) projeteis.soltarRoda('poeira', chefe.x, chefe.z, 7, 2.1, chefe.angulo + 0.28, 0.9);
     efeitos.soco();
     efeitos.poeira(luvaX, 0.7, luvaZ, 0.6);
     efeitos.tremer(vez % 5 === 4 ? 0.25 : 0.08);
@@ -58,7 +58,7 @@ export const criarTemporalDeSocos = (poses) => criarEstadoDoDesenho({
 }, poses);
 
 export const criarVulcoesDoCovil = (poses) => criarEstadoDoDesenho({
-  nome: 'vulcoesDoCovil', aviso: 1.1, vezes: 8, intervalo: 0.62, descanso: 0.8,
+  nome: 'vulcoesDoCovil', aviso: 1.1, vezes: 7, intervalo: 0.82, descanso: 0.8,
   preparar(chefe) {
     chefe.dados.primeiro = Math.floor(Math.random() * chefe.contexto.buracos.length);
     chefe.dados.avisados = 0;
@@ -81,7 +81,7 @@ export const criarVulcoesDoCovil = (poses) => criarEstadoDoDesenho({
       break;
     }
     projeteis.soltarRoda('brasa', buraco.x, buraco.z, VULCOES.brasas, VULCOES.velocidade, vez * 0.5, 0.5, vez % 2 ? VULCOES.curva : -VULCOES.curva);
-    if (vez % 2) projeteis.soltarLeque('brasa', chefe.x, chefe.z, medirAteOJogador(chefe).angulo, 3, 0.9, 3);
+    if (vez % 2) projeteis.soltarLeque('brasa', chefe.x, chefe.z, medirAteOJogador(chefe).angulo, 3, 1.15, 3);
     efeitos.poeira(buraco.x, 0.5, buraco.z, 1.4);
     efeitos.projeteis();
     efeitos.tremer(0.14);
@@ -89,7 +89,7 @@ export const criarVulcoesDoCovil = (poses) => criarEstadoDoDesenho({
 }, poses);
 
 export const criarJaulaDeEspinhos = (poses) => criarEstadoDoDesenho({
-  nome: 'jaulaDeEspinhos', aviso: 0.9, vezes: 6, intervalo: 1, descanso: 1.1,
+  nome: 'jaulaDeEspinhos', aviso: 0.9, vezes: 6, intervalo: 1.35, descanso: 1.1,
   preparar(chefe) {
     chefe.dados.lado = sortearLado();
   },
@@ -113,7 +113,7 @@ export const criarJaulaDeEspinhos = (poses) => criarEstadoDoDesenho({
 }, poses);
 
 export const criarNevasca = (poses) => criarEstadoDoDesenho({
-  nome: 'nevasca', aviso: 1, vezes: 20, intervalo: 0.27, descanso: 1,
+  nome: 'nevasca', aviso: 1, vezes: 16, intervalo: 0.38, descanso: 1,
   preparar(chefe) {
     chefe.dados.vento = Math.random() * Math.PI * 2;
     chefe.dados.faixa = Math.random();
@@ -134,7 +134,7 @@ export const criarNevasca = (poses) => criarEstadoDoDesenho({
       projeteis.soltar('neve', centroDaIlha.x - ventoX * paraTras + ventoZ * deLado, centroDaIlha.z - ventoZ * paraTras - ventoX * deLado, dados.vento, NEVASCA.velocidade, vez % 2 ? NEVASCA.curva : -NEVASCA.curva);
     }
     if (vez % 6 === 5) {
-      projeteis.soltarRoda('caco', chefe.x, chefe.z, 8, 2.3, vez * 0.4, 0.9);
+      projeteis.soltarRoda('caco', chefe.x, chefe.z, 6, 2.3, vez * 0.4, 0.9);
       efeitos.espinhos();
       efeitos.tremer(0.1);
     } else if (vez % 3 === 0) efeitos.projeteis();
@@ -142,7 +142,7 @@ export const criarNevasca = (poses) => criarEstadoDoDesenho({
 }, poses);
 
 export const criarCarrosselDeLuzes = (poses) => criarEstadoDoDesenho({
-  nome: 'carrosselDeLuzes', aviso: 0.9, vezes: 7, intervalo: 0.68, descanso: 0.9,
+  nome: 'carrosselDeLuzes', aviso: 0.9, vezes: 6, intervalo: 0.9, descanso: 0.9,
   soltar(chefe, vez) {
     const { projeteis, efeitos } = chefe.contexto;
     const curva = CARROSSEL.curva * (vez % 2 ? 1 : -1);
@@ -153,7 +153,7 @@ export const criarCarrosselDeLuzes = (poses) => criarEstadoDoDesenho({
 }, poses);
 
 export const criarRedemoinhoDeLama = (poses) => criarEstadoDoDesenho({
-  nome: 'redemoinhoDeLama', aviso: 0.9, vezes: REDEMOINHO.vezes, intervalo: 0.26, descanso: 0.7,
+  nome: 'redemoinhoDeLama', aviso: 0.9, vezes: REDEMOINHO.vezes, intervalo: 0.36, descanso: 0.7,
   preparar(chefe) {
     Object.assign(chefe.dados, { lado: sortearLado(), giro: chefe.angulo + Math.PI / 4 });
   },
