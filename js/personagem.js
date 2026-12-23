@@ -24,7 +24,7 @@ export { definirExpressao, EXPRESSOES } from './rostoDoMacaco.js';
 // combinar com a ilha): caramelo mais claro e quente, cara cor de areia
 const COR_DO_PELO = 0xb0622c;
 const COR_DA_CARA = 0xffd9a8; // pêssego: máscara, barriga, mãos, pés e dentro das orelhas
-const COR_DO_CONTORNO = 0x0c0610;
+export const COR_DO_CONTORNO = 0x0c0610;
 
 // Espessura do contorno de cada tipo de peça (em metros).
 // (Estas ferramentas também são usadas por outros modelos, como os mobs e os chefes.)

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { contarTriangulos, montarComMaisLados } from './geometriaFacetada.js';
-import { criarModeloDoPeixe, posarPeixe } from './peixe.js';
+import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
@@ -50,7 +50,7 @@ const mostrarMorador = (id, nome) => ({
   poses: [{ nome: 'Normal', valores: {} }, { nome: 'Falando', valores: { fala: 1 } }, { nome: 'Comemorando', valores: { alegria: 1 } }],
 });
 export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
-  // Peixe (versão 1.0.61, no lugar do peixe-espada; o visual novo, peixeDesenho.js, na 1.0.69). A pose é a mesma
+  // Peixe (versão 1.0.61, no lugar do peixe-espada; o visual é de peixeDesenho.js desde a 1.0.69)
   peixe: {
     nome: 'Peixe', criar: criarModeloDoPeixeDesenho, posar: posarPeixe, velocidadeDoPasso: 12, distancia: 1.1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Se debatendo: esquerda', valores: { bicada: 0.6, pendulo: -1 } },
@@ -130,10 +130,9 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
 };
 
 // Modelos pintados (os chefes de js/chefesIlustrados e o peixe de peixeDesenho.js). luzDaIlha: as cores da ilha dele,
-// no botão "Luz"; criarPalco: o que fica no chão; antigo: o modelo de antes, enquanto o dono não aprova o
-// novo (o botão "Modelo" troca entre os dois)
+// no botão "Luz"; criarPalco: o que fica no chão
 const ILUSTRADOS = {
-  peixe: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35, antigo: { ...MONSTROS.peixe, criar: criarModeloDoPeixe } },
+  peixe: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
   tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9 },
   peixeLeao: { luzDaIlha: BIOMA_RECIFE, alturaDoRosto: 1.2 },
@@ -269,14 +268,6 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       botao.textContent = NOMES_DAS_EXPRESSOES[EXPRESSOES[indiceDaExpressao]];
     },
   };
-  const botaoModeloNovo = document.getElementById('botaoModeloNovo');
-  botaoModeloNovo.hidden = !ilustrado?.antigo;
-  botaoModeloNovo.addEventListener('click', () => {
-    const vaiParaONovo = monstro === ilustrado.antigo;
-    monstro = vaiParaONovo ? MONSTROS[tipoDoModelo] : ilustrado.antigo; // a pose escolhida continua, para comparar
-    remontar();
-    botaoModeloNovo.textContent = vaiParaONovo ? 'Modelo: novo' : 'Modelo: antigo';
-  });
   const botaoLuzDaIlha = document.getElementById('botaoLuzDaIlha');
   botaoLuzDaIlha.hidden = !ilustrado;
   botaoLuzDaIlha.addEventListener('click', () => {

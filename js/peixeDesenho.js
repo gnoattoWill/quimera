@@ -1,15 +1,17 @@
-// O peixe 5, "Desenho", pronto para o jogo: pele pintada por conta, sem contorno, 256 triângulos.
+// O peixe 5, "Desenho", pronto para o jogo: pele pintada por conta, 256 triângulos mais 180 do contorno preto (o mesmo do macaquinho).
 //   const { modelo, partes } = criarModeloDoPeixeDesenho(opcoes);   posarPeixe(partes, {...}) // a pose é a de peixe.js
-// Tem as mesmas juntas do peixe antigo (corpo, cabeca, mandibula, cauda, pegada) e olha para +z.
+// Juntas: corpo, cabeca, mandibula, cauda e pegada (onde a mão segura); olha para +z.
 // A pele é uma só e dobra nas juntas (SkinnedMesh). Forma, textura e material são criados uma vez e divididos
 // entre todos os peixes: quem precisar mudar a cor de UM peixe tem que copiar o material dele antes.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { obterMaterialDoContorno, COR_DO_CONTORNO, CONTORNO_DO_CORPO } from './personagem.js';
+import { ALTURA_DEITADO } from './peixe.js';
 
 // ===== Valores para ajustar testando =====
-const ESCALA_DO_PEIXE = 1.3; // a mesma de peixe.js
-const ALTURA_DEITADO = 0.17; // a mesma de peixe.js: metros do chão até o meio do corpo
-const COMPRIMENTO = 1.0; // 1 = o mesmo tamanho do peixe antigo
+const ESCALA_DO_PEIXE = 1.3;
+const COMPRIMENTO = 1.0;
+const ESPESSURA_DO_CONTORNO = CONTORNO_DO_CORPO / ESCALA_DO_PEIXE; // no jogo, a mesma grossura do contorno do macaquinho
 const FOCINHO = 0.52; // onde fica a ponta do focinho (z)
 const NIVEL = { realismo: 0, fileiras: 12, saturacao: 1.3, olho: 0.053, relevo: 0 };
 // ========================================
@@ -138,13 +140,18 @@ function pintarPele({ realismo: R, fileiras, saturacao, relevo }) {
   if (relevo) { const n = new Uint8ClampedArray(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = (alto[y * W + Math.max(0, x - 1)] - alto[y * W + Math.min(W - 1, x + 1)]) * relevo, b = (alto[((y + H - 1) % H) * W + x] - alto[((y + 1) % H) * W + x]) * relevo, m = 1 / Math.hypot(a, b, 1), k = (y * W + x) * 4; n[k] = (a * m + 1) * 127.5; n[k + 1] = (b * m + 1) * 127.5; n[k + 2] = (m + 1) * 127.5; n[k + 3] = 255; } normal = criarTextura(n, W, H, false); }
   return { cor: criarTextura(cor, W, H, true), brilho: criarTextura(brilho, W, H, false), normal };
 }
+// Tamanho de cada nadadeira (costas, rabo e peito), em metros, para o contorno ter a mesma grossura em todas
+const TAMANHOS = [{ alto: 0.1, naBase: 0.63, naPonta: 0.63 }, { alto: 0.2, naBase: 0.09, naPonta: 0.42 }, { alto: 0.2, naBase: 0.06, naPonta: 0.14 }];
+const PRETO = [16, 8, 0].map((casas) => (COR_DO_CONTORNO >> casas) & 255);
 function pintarNadadeiras({ realismo: R, saturacao }) {
   const W = 384, H = 128, cor = new Uint8ClampedArray(W * H * 4), FAIXAS = [{ raios: misturar(9, 14, R), espinhos: 0.5, tom: [misturar(255, 214, R), misturar(178, 176, R), misturar(58, 96, R)] }, { raios: misturar(9, 14, R), espinhos: 0, tom: [misturar(255, 206, R), misturar(170, 164, R), misturar(50, 84, R)] }, { raios: misturar(5, 9, R), espinhos: 0, tom: [misturar(255, 236, R), misturar(196, 190, R), misturar(92, 124, R)] }];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const faixa = Math.min(2, Math.floor(x / (W / 3))), { raios, espinhos, tom } = FAIXAS[faixa], u = (x - faixa * W / 3) / (W / 3), v = y / H, k = (y * W + x) * 4, espinho = u < espinhos, p = u * Math.round(raios), f = Math.abs(p - Math.floor(p) - 0.5) * 2, n = nuvem(u * 9 + faixa * 20, v * 6) - 0.5;
     const raio = suave(0.6, 0.95, f), corte = espinho ? 1 - 0.28 * Math.pow(1 - f, 0.8) : 0.98 - misturar(0.13, 0.06, R) * (1 - f), c = [...tom], luz = 0.86 + n * 0.4 * R + raio * 0.2;
     mudarCor(c, [misturar(228, 96, R), misturar(96, 84, R), misturar(40, 60, R)], suave(0.55, 1, v) * misturar(0.6, 0.45, R)); saturar(c, saturacao);
-    for (let i = 0; i < 3; i++) cor[k + i] = c[i] * luz; cor[k + 3] = v > corte ? 0 : 255 * misturar(1, 0.8 + 0.2 * raio, R * v);
+    for (let i = 0; i < 3; i++) cor[k + i] = c[i] * luz; // Contorno das nadadeiras: pintado na beira, porque folha fina não tem casco para inflar
+    const ateABeira = Math.min((corte - v) * TAMANHOS[faixa].alto, Math.min(u, 1 - u) * misturar(TAMANHOS[faixa].naBase, TAMANHOS[faixa].naPonta, v)); if (ateABeira < ESPESSURA_DO_CONTORNO) { cor[k] = PRETO[0]; cor[k + 1] = PRETO[1]; cor[k + 2] = PRETO[2]; }
+    cor[k + 3] = v > corte ? 0 : 255 * misturar(1, 0.8 + 0.2 * raio, R * v);
   }
   const t = criarTextura(cor, W, H, true); t.wrapT = THREE.ClampToEdgeWrapping; return t;
 }
@@ -179,10 +186,26 @@ function prenderNasJuntas(geometria) {
   return geometria;
 }
 
+// O contorno do corpo é um casco: o mesmo corpo, inflado e preto, visto só por dentro (como em personagem.js). Dobra
+// nas mesmas juntas. A garganta fica de fora: são os triângulos do primeiro anel (no começo) e do fundo (no fim)
+function criarCascoDoContorno(corpo) {
+  const casco = corpo.clone(), { position: posicao, normal } = casco.attributes, LADOS = 10, indices = Array.from(corpo.index.array);
+  for (let i = 0; i < posicao.count; i++) {
+    // Embaixo das nadadeiras do meio (costas e barriga) o casco não infla: ele passaria bem no plano delas e piscaria
+    const doFocinho = FOCINHO - posicao.getZ(i), estaNoMeio = Math.abs(normal.getX(i)) < 0.01;
+    const temNadadeira = estaNoMeio && (normal.getY(i) > 0 ? doFocinho > 0.25 && doFocinho < 0.89 : doFocinho > 0.64 && doFocinho < 0.86);
+    const inflar = temNadadeira ? -0.005 : ESPESSURA_DO_CONTORNO;
+    posicao.setXYZ(i, posicao.getX(i) + normal.getX(i) * inflar, posicao.getY(i) + normal.getY(i) * inflar, posicao.getZ(i) + normal.getZ(i) * inflar);
+  }
+  casco.setIndex(indices.slice(LADOS * 6, -LADOS * 3));
+  return casco;
+}
+
 const semMudar = (material) => material;
 // No mapa (usarCurvatura) os materiais curvam com o mundo. É sempre a própria função, nunca uma nova: ela é a chave
 // de materiaisProntos
 const escolherPreparo = (opcoes) => opcoes.prepararMaterial ?? (opcoes.usarCurvatura ? aplicarCurvaturaDoMundo : semMudar);
+let cascoPronto = null;
 let formasProntas = null; // [geometria, textura, brilho, extras] do corpo, das nadadeiras e dos olhos
 const materiaisProntos = new Map(); // um jogo de materiais para cada prepararMaterial: com e sem a curvatura do mundo
 function obterPecas(prepararMaterial = semMudar) {
@@ -220,9 +243,10 @@ export function criarModeloDoPeixeDesenho(opcoes = {}) {
   const cabeca = criarJunta(corpo, 0, 0.22), mandibula = criarJunta(cabeca, -0.13, 0.03), cauda = criarJunta(corpo, 0.01, -0.32), pegada = criarJunta(corpo, 0.01, -0.38);
   modelo.updateMatrixWorld(true);
   const esqueleto = new THREE.Skeleton([corpo, cabeca, mandibula, cauda]);
+  if (!opcoes.materialUnico) pecas.push([cascoPronto ??= criarCascoDoContorno(pecas[0][0]), obterMaterialDoContorno(opcoes)]); // a silhueta não tem contorno
   for (const [geometria, material] of pecas) {
     const peca = new THREE.SkinnedMesh(geometria, opcoes.materialUnico ?? material);
-    peca.castShadow = true;
+    peca.userData.ehContorno = geometria === cascoPronto;
     peca.frustumCulled = false; // o mundo curvo tira a peça do lugar que a câmera espera
     modelo.add(peca);
     peca.updateMatrixWorld(true);

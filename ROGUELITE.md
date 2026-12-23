@@ -41,7 +41,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 
 ## 4. Chefes: regras gerais
 - São **criaturas do mar malignas**, nunca sobrenaturais (sem maldição, fumaça mágica ou possessão). Não viram personagens.
-- **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes e redes velhas presas (sem arpões e sem feridas abertas desde a versão 1.0.69); tons escuros e sujos, com cor forte só nos olhos e na boca. Sem sangue exagerado.
+- **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes e redes velhas presas (sem arpões e sem feridas abertas desde a versão 1.0.69); cores vivas, as dos arquivos do dono (desde a versão 1.0.70; antes eram tons escuros e sujos). Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Bichos no mapa (versão 1.0.61, pedido do dono):** por enquanto, só o **peixe** entra (GDD 9.0.61).
