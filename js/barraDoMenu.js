@@ -5,6 +5,7 @@
 // cima (versão 0.20.34; antes era uma janela) e pausa o jogo (telaDeMissao.js pergunta
 // estaComPainelAberto). Tocar no mesmo tópico (ou na alça) fecha. Voltar ao início (desde a
 // versão 1.0.3; era Voltar ao HUB) abre a pergunta "Desistir e voltar ao início?".
+// Em casa há também o Arrumar (versão 1.0.75), que abre a loja da decoração.
 // A alça e os botões seguram o toque: tocar neles não vira golpe nem joystick.
 import { QUALIDADES_GRAFICAS, obterQualidadeGrafica, definirQualidadeGrafica } from './configuracoes.js';
 
@@ -12,8 +13,9 @@ const TEMPO_ATE_APAGAR = 3000; // ms parada até a alça ficar apagada
 const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fechar sozinha
 
 // aoPedirVoltar(): abre a pergunta de voltar à tela de início
+// aoArrumar(): abre a arrumação da ilha ou do quarto (versão 1.0.75; era um botão solto na tela)
 // aoAbrirTestes(): vai para a sala de testes (versão 1.0.63)
-export function criarBarraDoMenu({ aoPedirVoltar, aoAbrirTestes }) {
+export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirTestes }) {
   const barra = document.getElementById('barraDoMenu');
   const alca = document.getElementById('alcaDaBarraDoMenu');
   const painel = document.getElementById('painelDaBarraDoMenu');
@@ -58,10 +60,11 @@ export function criarBarraDoMenu({ aoPedirVoltar, aoAbrirTestes }) {
   for (const botao of botoesDasOpcoes) {
     botao.addEventListener('click', () => {
       const opcao = botao.dataset.opcao;
-      if (opcao === 'voltar') {
+      if (opcao === 'voltar' || opcao === 'arrumar') {
         fecharTopico();
         fecharFileira();
-        aoPedirVoltar();
+        if (opcao === 'voltar') aoPedirVoltar();
+        else aoArrumar();
       } else if (topicoAberto === opcao) {
         fecharTopico();
       } else {
@@ -129,6 +132,10 @@ export function criarBarraDoMenu({ aoPedirVoltar, aoAbrirTestes }) {
       clearTimeout(temporizadorDeFechar);
       barra.hidden = true;
       fecharTopico();
+    },
+    // Arrumar só aparece em casa, quando dá para usar
+    mostrarArrumar(daParaArrumar) {
+      barra.querySelector('[data-opcao="arrumar"]').hidden = !daParaArrumar;
     },
     estaComPainelAberto() {
       return !painel.hidden;

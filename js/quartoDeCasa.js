@@ -2,8 +2,6 @@
 // decoração da casa"): uma cena própria, com chão de tábuas, parede de bambu dos três lados (o da
 // frente fica aberto para a câmera). Os enfeites ficam na grade (versão 1.0.56, arrumadorDeEnfeites.js).
 // Os enfeites são modelosDoQuarto.js e só são feitos na primeira vez que aparecem.
-import { LUGAR_DO_BAU } from './roupas.js';
-import { montarBauDeRoupas } from './modelosDasRoupas.js';
 import * as THREE from 'three';
 import { criarCenaDoMapa } from './cenario.js';
 import { obterMaterial } from './personagem.js';
@@ -20,7 +18,6 @@ const MEIO_FUNDO = 4;
 const ALTURA = 3.5;
 const LIMITES = { x: 4.3, tras: -3.6, frente: 3.7 }; // onde o macaquinho pode andar
 const RAIO_DO_MACAQUINHO = 0.28; // ao passar pelos móveis
-const RAIO_DO_BAU = 0.75;
 const SAIDA = { meiaLargura: 0.65, z: 3.4 }; // pisou no capacho: sai de casa
 export const CHEGADA_NO_QUARTO = { x: 0, z: 2.4 };
 export const VISTA_DO_QUARTO = 1.6; // metros: quanto a câmera anda para os lados ao arrumar
@@ -77,11 +74,6 @@ function montarSala(opcoes) {
   m.folha(sala, 0x8fbf5a, [[-0.7, 0.02, 3.95], [0.7, 0.02, 3.95], [0.7, 0.02, 3.4], [-0.7, 0.02, 3.4]], 1.08, [0, -0.008, 0]);
   achatarLugares(sala, []);
   juntarPecasParadas(sala);
-  const bau = montarBauDeRoupas(sala, opcoes); // versão 1.0.54
-  bau.position.set(LUGAR_DO_BAU.x, 0, LUGAR_DO_BAU.z);
-  bau.rotation.y = -0.75;
-  achatarLugares(bau, []);
-  juntarPecasParadas(bau);
   return sala;
 }
 
@@ -92,11 +84,10 @@ export function criarQuartoDeCasa(opcoes) {
   cena.add(montarSala(opcoes));
   const arrumador = criarArrumadorDeEnfeites(LUGARES_DO_QUARTO, (id) => criarEnfeiteDoQuarto(id, opcoes));
   cena.add(arrumador.grupo);
-  // Nem parede, nem baú, nem móvel neste ponto?
+  // Nem parede nem móvel neste ponto?
   let moveis = [];
   function estaLivre(x, z) {
     if (Math.abs(x) > LIMITES.x || z < LIMITES.tras || z > LIMITES.frente) return false;
-    if (Math.hypot(x - LUGAR_DO_BAU.x, z - LUGAR_DO_BAU.z) < RAIO_DO_BAU) return false;
     for (const movel of moveis) {
       if (Math.abs(x - movel.x) < movel.largura / 2 + RAIO_DO_MACAQUINHO && Math.abs(z - movel.y) < movel.fundo / 2 + RAIO_DO_MACAQUINHO) return false;
     }

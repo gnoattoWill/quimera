@@ -8,8 +8,6 @@
 const RITMO_DO_PEIXE = [1.25, 1.5]; // ataques e tapas (mobPego.js, combate.js, tapa.js)
 export const ESPERA_DAS_PINCAS = 20; // segundos até cada pinça segurar outro golpe (o raro tem 2)
 const METROS_A_MAIS_DO_POLVO = [1.6, 3.2]; // no tapa (tapa.js): 3,4 vira 5 ou 6,6
-const ALCANCE_DA_TROCA = 2; // metros até a borda do bicho tonto, com outro na mão
-const ALCANCE_DA_TROCA_COM_POLVO = [3.5, 5];
 export const GOLPES_PARA_O_RAIO = 5; // ataques que acertam (água-viva)
 const GOLPES_DO_RAIO = [1, 2]; // quanto ele vale
 const VELOCIDADE_DA_ARRAIA = [1.15, 1.3]; // correndo (telaDeMissao.js)
@@ -23,7 +21,6 @@ const escolher = (combate, [normal, raro]) => (combate.bichoVestido.mob.ehDourad
 
 export const medirRitmoDoAtaque = (combate) => (lerPoder(combate) === 'peixe' ? escolher(combate, RITMO_DO_PEIXE) : 1);
 export const medirAlcanceDoPoder = (combate) => (lerPoder(combate) === 'polvo' ? escolher(combate, METROS_A_MAIS_DO_POLVO) : 0);
-export const medirAlcanceDaTroca = (combate) => (lerPoder(combate) === 'polvo' ? escolher(combate, ALCANCE_DA_TROCA_COM_POLVO) : ALCANCE_DA_TROCA);
 export const medirVelocidadeDoPoder = (combate) => (lerPoder(combate) === 'arraia' ? escolher(combate, VELOCIDADE_DA_ARRAIA) : 1);
 export const medirGolpesDoRaio = (combate) => (lerPoder(combate) === 'aguaViva' ? escolher(combate, GOLPES_DO_RAIO) : 1);
 export const estaPlanando = (combate) => lerPoder(combate) === 'arraia' && !combate.empurrao && combate.tempoAtordoado <= 0;

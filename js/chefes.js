@@ -74,7 +74,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   estadoInicialDaLuta, poseZerada (todos os valores da pose em 0)
 //   Opcionais (versão 1.0.33, a Moreia): viveEmBuracos (luta nos buracos da ilha, contexto.buracos),
 //   estadoDaApresentacao e estadoDaFuria (no lugar dos genéricos), medirAlturaDoGolpe(chefe) (metros
-//   acima do chão onde saem o sangue e o número)
+//   acima do chão onde sai o número)
 //   cara: onde ficam os olhos e a boca (reacoesDosChefes.js), estadoTonto (para onde vai quando
 //   cansa), acabouOGolpe?(chefe, estado) (o estado que vem depois de um golpe; sem ela, o
 //   'rondando')
@@ -444,14 +444,13 @@ export function deixarTonto(chefe) {
 }
 
 // O bicho jogado pelo jogador chegou (mobs.js, jogarNoAlvo).
-// golpesAMais: a melhoria Força dos bichos (versão 1.0.35)
 // Sempre machuca (versão 1.0.71, pedido do dono): também quem se escondeu com o bicho já no ar
-export function acertarChefeComBicho(chefe, golpesAMais = 0) {
+export function acertarChefeComBicho(chefe) {
   if (!chefe.estaLutando || chefe.estado.ehDerrota || chefe.vida <= 0) return;
   const estavaProtegido = !chefe.podeSerAcertado;
   const estadoDeAntes = chefe.estado;
   chefe.podeSerAcertado = true;
-  causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO + golpesAMais);
+  causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO);
   if (!estavaProtegido) return;
   if (chefe.estado === estadoDeAntes) chefe.podeSerAcertado = false; // continua escondido
   else chefe.estaEscondido = false; // acabou uma fase: saiu do esconderijo

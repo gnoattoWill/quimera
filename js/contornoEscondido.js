@@ -69,7 +69,6 @@ export function criarContornoDoJogadorEscondido(partesDoCorpo) {
   for (const malha of malhas) {
     malha.renderOrder = ORDEM_DO_JOGADOR;
     const material = Array.isArray(malha.material) ? malha.material[0] : malha.material;
-    if (malha.parent.userData.ehDoRosto) continue; // olhos, sobrancelhas e boca
     if (material.transparent) continue; // desenhos
     if (malha.userData.ehContorno) continue; // casco preto das peças (já é a borda de sempre)
     // Cabelo e orelhas (folhas, sem volume): ficam de fora; se entrassem só na máscara,

@@ -67,9 +67,9 @@ export function criarTentaculos(cena, opcoes, partesDoKraken) {
         if (tentaculo.estado === 'tonto') arrancarTentaculo(tentaculo);
         else ferirTentaculo(tentaculo, tentaculo.chefe.medirValorDoGolpe?.(golpes) ?? golpes);
       },
-      receberBichoJogado(golpesAMais = 0) {
+      receberBichoJogado() {
         // Conta mesmo se ele se soltou com o bicho no ar (versão 1.0.71)
-        if (estaVivo(tentaculo) && estaNaLuta(tentaculo)) ferirTentaculo(tentaculo, DANO_DO_BICHO_ARREMESSADO + golpesAMais);
+        if (estaVivo(tentaculo) && estaNaLuta(tentaculo)) ferirTentaculo(tentaculo, DANO_DO_BICHO_ARREMESSADO);
       },
       // Dano certo, sem arrancar (versão 1.0.72): o beliscão do caranguejo e a volta da arraia
       receberDano(valor) {

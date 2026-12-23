@@ -2,7 +2,7 @@
 // - o corpo é UMA pele só, que dobra nas juntas (peleDoMacaquinho.js); a forma está em corpoDoMacaquinho.js, as
 //   mãos em maosDoMacaquinho.js e os desenhos do rosto em rostoDoMacaco.js;
 // - CONTORNO preto com "casco invertido", sombra TOON de 2 tons e cores chapadas: pelo MARROM; cara, barriga, mãos
-//   e pés cor de PÊSSEGO; as roupinhas são de enfeite (versão 1.0.54, modelosDasRoupas.js);
+//   e pés cor de PÊSSEGO; de roupa, só os bichos vestidos (roupasDeBicho.js);
 // - esqueleto de juntas, animado girando as peças (os nomes das juntas são os do personagem
 //   antigo, então todas as animações continuam valendo); rabo comprido enrolado na ponta, que
 //   balança (animacaoDoPersonagem.js).
@@ -13,9 +13,9 @@ import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { criarFolha, montarSemMaisLados, criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha } from './geometriaFacetada.js';
 import { achatarLugares } from './montadorFofo.js';
+import { virarMetal } from './dourado.js';
 import { montarLaco } from './rostoDoMacaco.js';
 import { montarPeleDoMacaquinho, soltarPeleDoMacaquinho } from './peleDoMacaquinho.js';
-import { porRoupas, roupaCobreOTopete } from './modelosDasRoupas.js';
 import { montarRoupaDeBicho, roupaDeBichoCobreOTopete } from './roupasDeBicho.js';
 
 export { definirExpressao, EXPRESSOES } from './rostoDoMacaco.js';
@@ -73,15 +73,17 @@ function prepararComCurvatura(material, opcoes) {
 // degrade: usa a "luz" guardada nos vértices (só no cabelo, como pede o guia).
 // liso: a sombra segue as normais da geometria, sem quina por face (corpo redondo do macaquinho,
 // versão 1.0.44: com faces pequenas, a sombra de 2 tons virava um xadrez).
-export function obterMaterial(cor, opcoes, { brilho = 0x000000, degrade = false, liso = false } = {}) {
+// ehOuro: brilha como metal (dourado.js, versão 1.0.75).
+export function obterMaterial(cor, opcoes, { brilho = 0x000000, degrade = false, liso = false, ehOuro = false } = {}) {
   if (opcoes.materialUnico) return opcoes.materialUnico;
-  const chave = 'toon|' + cor + '|' + brilho + '|' + degrade + '|' + liso + '|' + Boolean(opcoes.usarCurvatura);
+  const chave = 'toon|' + cor + '|' + brilho + '|' + degrade + '|' + liso + '|' + ehOuro + '|' + Boolean(opcoes.usarCurvatura);
   if (!materiaisGuardados.has(chave)) {
     const material = new THREE.MeshToonMaterial({
       color: cor, emissive: brilho, gradientMap: MAPA_DE_SOMBRA_DE_2_TONS, side: THREE.DoubleSide, vertexColors: degrade,
     });
     material.flatShading = !liso; // cada face com uma cor: quinas bem visíveis
-    materiaisGuardados.set(chave, prepararComCurvatura(material, opcoes));
+    prepararComCurvatura(material, opcoes);
+    materiaisGuardados.set(chave, ehOuro ? virarMetal(material) : material);
   }
   return materiaisGuardados.get(chave);
 }
@@ -161,8 +163,9 @@ export function criarJunta(posicaoX, posicaoY, posicaoZ) {
 
 // Apaga o que houver no grupo e monta o macaquinho nele, com os pés em y = 0.
 // opcoes: { usarCurvatura, materialUnico (silhueta), expressao }; para a macaquinha (versão
-// 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios; só ele tem a orelha mordida). roupas: ids do roupas.js (versão 1.0.54).
+// 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios; só ele tem a orelha mordida).
 // roupaDeBicho: o tipo do bicho vestido (versão 1.0.72, roupasDeBicho.js); roupaDourada: em tons de ouro (o raro, 1.0.73).
+// ehDeOuro: a pele inteira de metal, menos o rosto (a estátua, 1.0.75).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto (rostoDoMacaco.js).
 export function montarPersonagem(grupo, opcoes = {}) {
   return montarSemMaisLados(() => montarPersonagemNoGrupo(grupo, opcoes));
@@ -171,7 +174,6 @@ export function montarPersonagem(grupo, opcoes = {}) {
 function montarPersonagemNoGrupo(grupo, opcoes) {
   soltarPeleDoMacaquinho(grupo);
   while (grupo.children.length > 0) grupo.remove(grupo.children[0]); // geometrias e materiais ficam guardados
-  const roupas = opcoes.roupas ?? [];
   const juntas = []; // todas, para achatar as peças de cada uma no fim
   const criarJuntaEm = (pai, x, y, z) => {
     const junta = criarJunta(x, y, z);
@@ -224,7 +226,6 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
     cotovelos.push(cotovelo);
   }
   if (opcoes.comLaco) montarLaco(cabeca, opcoes);
-  porRoupas(roupas, { cabeca, tronco, ombros }, opcoes);
   const roupaDeBicho = montarRoupaDeBicho(opcoes.roupaDeBicho, { cabeca, tronco }, criarJuntaEm, opcoes);
   for (const junta of juntas) achatarLugares(junta, juntas);
 
@@ -260,7 +261,8 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
     cara: opcoes.corDaCara ?? COR_DA_CARA,
     ehFemea: Boolean(opcoes.comLaco),
     temOrelhaMordida: !opcoes.comLaco,
-    semTopete: roupaCobreOTopete(roupas) || roupaDeBichoCobreOTopete(opcoes.roupaDeBicho),
+    ehDeOuro: Boolean(opcoes.ehDeOuro),
+    semTopete: roupaDeBichoCobreOTopete(opcoes.roupaDeBicho),
   }, opcoes);
   grupo.userData.partes = partes;
   return partes;

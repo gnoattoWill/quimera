@@ -185,18 +185,3 @@ export function limparRastrosDaArma(rastros) {
     rastro.geometria.setDrawRange(0, 0);
   }
 }
-
-// Para o sangue (sangue.js): para onde a ponta da lâmina estava indo agora há pouco e onde ela
-// está. Devolve false se nenhuma lâmina está deixando rastro (ex.: mergulho já no chão).
-export function lerCorteDaArma(rastros, direcao, ponta) {
-  for (const rastro of [rastros.direita, rastros.esquerda]) {
-    if (rastro.quantidade < 2) continue;
-    const ultima = rastro.amostras[rastro.quantidade - 1];
-    const penultima = rastro.amostras[rastro.quantidade - 2];
-    direcao.subVectors(ultima.ponta, penultima.ponta);
-    if (direcao.lengthSq() < 1e-6) continue;
-    ponta.copy(ultima.ponta);
-    return true;
-  }
-  return false;
-}

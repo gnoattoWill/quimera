@@ -7,7 +7,7 @@
 //     dentro da junta. presa: a peça que leva o galo quando a cabeça se curva atrasada da junta (medidas dele nela).
 // - cada golpe vira a cara para o lado contrário do anterior, amassa a bochecha e abre a boca;
 // - os olhos saltam: duas bolas brancas de pupila miudinha crescem por cima dos olhos do modelo;
-// - baba voa a cada golpe, e um dente no golpe que acaba uma fase;
+// - baba voa a cada golpe;
 // - a cara vai inchando: um galo na cabeça na fase 2 e um olho roxo na fase 3.
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, criarJunta } from './personagem.js';
@@ -26,7 +26,6 @@ const AMASSADO = 0.17; // a bochecha entra 17%
 const BABAS = 10;
 const BABAS_POR_GOLPE = 4;
 const TEMPO_DA_BABA = 0.7;
-const TEMPO_DO_DENTE = 2.6; // voa, quica e fica um pouco no chão
 const GRAVIDADE = 14;
 const GOLPES_ATE_A_CARETA_MAIOR = 6; // golpes seguidos na mesma tontura
 // ========================================
@@ -35,9 +34,6 @@ const criarBola = () => criarPecaPorAneis([-0.95, -0.6, 0, 0.6, 0.95].map((y) =>
   const raio = Math.sqrt(Math.max(0.05, 1 - y * y));
   return { y, pontos: anelRedondo(8, raio, raio), luz: 0.95 + y * 0.1 };
 }));
-const criarDente = () => criarPecaPorAneis([
-  { y: -0.13, pontos: anelRedondo(5, 0.05, 0.05), luz: 0.8 }, { y: -0.03, pontos: anelRedondo(5, 0.1, 0.09), luz: 1 }, { y: 0.2, pontos: [[0, 0]], luz: 1.3 },
-]);
 const pontoDaBoca = new THREE.Vector3();
 
 export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
@@ -81,7 +77,7 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   presa.add(galo);
   doOlhoRoxo.pai.add(olhoRoxo);
 
-  // Baba e dente voam soltos pela ilha
+  // A baba voa solta pela ilha
   const materialDaBaba = obterMaterial(0xc8f4d8, opcoes, { brilho: 0x3a6a4a });
   const criarVoador = (nome, criarForma, material, tamanho) => {
     const grupo = new THREE.Group();
@@ -91,10 +87,9 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
     return { grupo, tamanho, tempo: 0, duracao: 1, velocidadeX: 0, velocidadeY: 0, velocidadeZ: 0, quica: false };
   };
   const babas = Array.from({ length: BABAS }, (_, i) => criarVoador('careta-baba', criarBola, materialDaBaba, 0.055 + (i % 3) * 0.02));
-  const dente = criarVoador('careta-dente', criarDente, branco, 1.5);
-  for (const voador of [...babas, dente]) voador.tamanho *= medidas.tamanhoDaBaba ?? 1;
+  for (const voador of babas) voador.tamanho *= medidas.tamanhoDaBaba ?? 1;
   const cara = {
-    medidas, junta, olhos, galo, olhoRoxo, babas, dente, proximaBaba: 0,
+    medidas, junta, olhos, galo, olhoRoxo, babas, proximaBaba: 0,
     // A pose da ficha nem sempre mexe em tudo: volta daqui antes de cada quadro
     giroParado: junta.rotation.clone(), tamanhoParado: junta.scale.clone(),
     lado: 1, giro: 0, abertura: 0, forca: 0, tempoDaCareta: 0, tempoDoSusto: 0,
@@ -114,7 +109,7 @@ export function zerarCara(cara) {
   if (!cara) return;
   Object.assign(cara, { giro: 0, abertura: 0, forca: 0, tempoDaCareta: 0, tempoDoSusto: 0 });
   for (const olho of cara.olhos) { olho.olho.visible = false; empurrarSobrancelha(olho, 0); }
-  for (const voador of [...cara.babas, cara.dente]) voador.grupo.visible = false;
+  for (const voador of cara.babas) voador.grupo.visible = false;
   incharCara(cara, 1);
 }
 // Cada fase deixa uma marca
@@ -145,7 +140,6 @@ export function fazerCareta(chefe, golpesSeguidos, acabouAFase) {
     jogarDaBoca(cara, cara.babas[cara.proximaBaba], paraOLado + (Math.random() - 0.5) * 0.9, 2 + Math.random() * 2.5, 2 + Math.random() * 2, TEMPO_DA_BABA);
     cara.proximaBaba = (cara.proximaBaba + 1) % BABAS;
   }
-  if (acabouAFase) jogarDaBoca(cara, cara.dente, paraOLado, 3.2, 6, TEMPO_DO_DENTE);
 }
 // Acordou da tontura e viu a besteira: olhos arregalados
 export function levarSusto(cara, duracao) {
@@ -205,5 +199,4 @@ export function mostrarCareta(cara, segundos, tempoVivo) {
     olho.position.z = z + raio * cara.abertura * 0.45;
   }
   for (const baba of cara.babas) moverVoador(baba, segundos);
-  moverVoador(cara.dente, segundos);
 }

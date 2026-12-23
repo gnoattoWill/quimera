@@ -183,14 +183,14 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 
 ### 5.1 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono)
 - O macaquinho leva **2 bichos**: um na mão, que ataca, e um vestido, que dá um poder. A roupa passa de uma ilha para a outra e some no fim da partida.
-- **Trocar:** com um bicho na mão, tocar perto de um tonto (2 m) o pega; o da mão vira roupa, e a roupa antiga volta a ser bicho e pula no mar.
+- **Duas vagas, mão e cabeça** (versão 1.0.75): com a cabeça vazia, tocar perto de um tonto (2 m) o pega, e o da mão vira roupa. **Com as duas cheias não captura:** o toque só ataca. Para abrir vaga, jogue o bicho da mão ou gaste ele.
 - **Mão vazia** depois de jogar o bicho ou de ele se gastar: a roupa volta a ser bicho e vai para a mão. **Levar golpe derruba só o da mão.**
 
 | Bicho | Jogado | Roupa | Poder |
 |---|---|---|---|
 | **Peixe** | quica em mais 1 alvo | gorro com a boca em volta do rosto | ataca 25% mais rápido |
 | **Caranguejo** | gruda e belisca por 4 s | tiara com pinças que mexem | segura 1 golpe e volta em 20 s |
-| **Polvo** | tinta: 3 s lento | touca com tentáculos nas bochechas | captura de mais longe (5 m; troca a 3,5 m) |
+| **Polvo** | tinta: 3 s lento | touca com tentáculos nas bochechas | captura de mais longe (5 m) |
 | **Água-viva** | choque em 3 m | touquinha com franja | cada 5º golpe que acerta solta um raio |
 | **Arraia** | vai e volta como bumerangue | capinha com capuz e rabo | corre 15% mais rápido e plana no pulo |
 
@@ -205,21 +205,22 @@ O bicho da mão + a roupa, em qualquer ordem. O nome aparece na tela ao formar, 
 
 ### 5.3 Bichos raros (versão 1.0.73, pedido do dono)
 - Depois de cada chefe das ilhas (não no Kraken) caem **2 gaiolas**, com bichos dourados de tipos diferentes; em cima de cada uma, o desenho do poder. Um toque solta um; o outro foge para o mar. Depois vem a banana.
-- O raro é vestido na hora, com o **poder dobrado**, e a roupa antiga pula no mar.
-- Segue as regras das outras roupas: com a mão vazia, vai para ela e ataca como um bicho normal. Pegando outro tonto, volta a ser roupa dourada.
+- O raro vai **para a mão** (versão 1.0.75), e o que estava nela vira roupa. Com a mão e a cabeça cheias, a gaiola não abre: só balança, e espera ele abrir uma vaga.
+- Ele ataca como um bicho normal. Vestido, vale o **poder dobrado**.
+- Pegando outro tonto, vira roupa dourada; com a mão vazia de novo, desce para ela.
 
 | Raro | Poder dobrado |
 |---|---|
 | Peixe | ataca 50% mais rápido |
 | Caranguejo | segura 2 golpes; cada pinça volta em 20 s |
-| Polvo | captura a 6,6 m; troca a 5 m |
+| Polvo | captura a 6,6 m |
 | Água-viva | o raio vale 2 golpes |
 | Arraia | corre 30% mais rápido e cai na metade da velocidade |
 
 ## 6. Moedas
 | Moeda | Onde ganha | Para que serve | Ao perder |
 |---|---|---|---|
-| **Pérolas** (moeda única desde a versão 1.0.51, pedido do dono) | 1 por onda vencida, sempre; 1 na primeira vitória de cada ilha e de cada chefe, saem de uma ostra; e os marcos | decoração e melhorias permanentes na ostra de casa: força dos bichos, mais vida, vida extra (versão 1.0.35), abraço que cura, pegada firme, isca cheirosa, pés ligeiros e casca grossa (versão 1.0.37) | fica |
+| **Pérolas** (moeda única desde a versão 1.0.51, pedido do dono) | 1 por onda vencida, sempre; 1 na primeira vitória de cada ilha e de cada chefe, saem de uma ostra; e os marcos | decoração e melhorias permanentes na ostra de casa: mais vida, vida extra (versão 1.0.35), abraço que cura, pegada firme, isca cheirosa, pés ligeiros e casca grossa (versão 1.0.37) | fica |
 
 Preços e contas: GDD 9.0.51. Marcos: lista no GDD 9.0.45.
 
@@ -233,7 +234,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 | **Tartaruga** | ninguém | mora lá desde o começo e explica o mundo |
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
 | **Papagaio pirata** | Kraken | só nas ilhas (versão 1.0.59): às vezes, antes do chefe, conta o segredo dele |
-| **Caranguejo-eremita** | Peixe-leão | só na ilha do vendedor (versão 1.0.59): troca pérolas por ajudas para a partida e 2 roupas |
+| **Caranguejo-eremita** | Peixe-leão | só na ilha do vendedor (versão 1.0.59): troca pérolas por ajudas para a partida |
 | **Lontra** | Foca-leopardo | troca pérolas por decoração, no botão Decorar (GDD 9.0.45) |
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.
