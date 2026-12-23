@@ -1,99 +1,40 @@
 // Água-viva (GDD 12, versão 1.0.9, pedido do dono): mob da praia que flutua devagar e, perto,
 // pisca (aviso) e solta um CHOQUE em volta dela (mobs.js, ataque 'choque'). Capturada, vira um
 // guarda-chuva elétrico em cima da cabeça: cada toque dá um choque em área (mobPego.js).
-// Modelo segundo o MODELAGEM.md: vértices à mão (sino em anéis facetados), olhos grandes,
-// tentáculos em tubos, raios em tubos em zigue-zague (só aparecem no choque), contorno e toon de
-// 2 tons. Olha para +z.
+// Modelo ilustrado: uma pele só, pintada (bichoPintado.js explica as peças e as pinturas). Sino listrado, tentáculos,
+// babados e os raios do choque. Sem rosto (pedido do dono).
 //
 // Juntas: corpo (flutua), sino (pulsa), tentaculos (6), raios (grupo que gira e pisca).
-import * as THREE from 'three';
-import { juntarPecasParadas } from './juntarPecas.js';
 import {
-  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta,
-  CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
-} from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
-import { adicionarCaraDeMau } from './caraDeMau.js';
+  criarModeloPintado, registrarBichoPintado, REALISMO, VOLTA, V, limitar, misturar, suave, mudar, vezes, tom, morro, nuvem, bolinhas, tubo,
+} from './bichoPintado.js';
 
-const COR_DO_SINO = 0xc9a4ff; // lilás
-const COR_DAS_MANCHAS = 0xf2e0ff;
-const COR_DOS_TENTACULOS = 0xff9ad0;
-const COR_DOS_RAIOS = 0xfff27a;
-const COR_DO_OLHO = 0xffffff;
-const COR_DA_PUPILA = 0x14101a;
-
-const ESCALA_DA_AGUA_VIVA = 1.1;
 const ALTURA_DO_SINO = 0.34; // onde fica a borda do sino (os tentáculos descem dela)
-const QUANTIDADE_DE_TENTACULOS = 6;
-const QUANTIDADE_DE_RAIOS = 6;
 
-const criarSino = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(8, 0.2, 0.2), luz: 0.85 },
-  { y: 0.06, pontos: anelRedondo(8, 0.2, 0.2) },
-  { y: 0.14, pontos: anelRedondo(8, 0.17, 0.17), luz: 1.05 },
-  { y: 0.2, pontos: anelRedondo(8, 0.11, 0.11), luz: 1.1 },
-  { y: 0.235, pontos: anelRedondo(8, 0.04, 0.04), luz: 1.15 },
-]);
-// Tentáculo: desce da borda ondulando
-const criarTentaculo = () => criarTuboPorCaminho([
-  [0, 0, 0, 0.024], [0, -0.1, 0.02, 0.019], [0, -0.2, -0.01, 0.014], [0, -0.29, 0.01, 0.007],
-], { lados: 4, pontaRedonda: true });
-// Raio: zigue-zague saindo da borda para fora (+z)
-const criarRaio = () => criarTuboPorCaminho([
-  [0, 0, 0.2, 0.02], [0.04, 0.05, 0.3, 0.017], [-0.03, -0.04, 0.39, 0.014], [0.03, 0.02, 0.48, 0.01], [0, -0.02, 0.56, 0.005],
-], { lados: 3 });
-
-export function criarModeloDaAguaViva(opcoes = {}) {
-  const modelo = new THREE.Group();
-  const corpo = criarJunta(0, ALTURA_DO_SINO, 0);
-  modelo.add(corpo);
-  const sino = criarJunta(0, 0, 0);
-  adicionarPecaComContorno(sino, 'aguaViva-sino', criarSino, obterMaterial(COR_DO_SINO, opcoes), opcoes, CONTORNO_DO_CORPO);
-  const corDasManchas = obterMaterial(COR_DAS_MANCHAS, opcoes);
-  [[0.05, 0.215, -0.04], [-0.07, 0.19, -0.06], [0.0, 0.2, -0.1]].forEach(([x, y, z], i) => {
-    const pontos = anelRedondo(5, 0.022, 0.022).map(([px, pz]) => [x + px, y + 0.012, z + pz]);
-    adicionarFolhaComContorno(sino, 'aguaViva-mancha-' + i, pontos, corDasManchas, opcoes, 1.0, [0, -0.004, 0]);
-  });
-  for (const lado of [-1, 1]) {
-    const criarPontosDoOlho = (raio, frente) => anelRedondo(6, raio, raio * 1.15, false).map(([x, y]) => [lado * 0.055 + x, 0.09 + y, 0.18 + frente]);
-    adicionarFolhaComContorno(sino, 'aguaViva-olho-' + lado, criarPontosDoOlho(0.032, 0), obterMaterial(COR_DO_OLHO, opcoes), opcoes, 1.15);
-    adicionarFolhaComContorno(sino, 'aguaViva-pupila-' + lado, criarPontosDoOlho(0.016, 0.006).map(([x, y, z]) => [x, y - 0.006, z]), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0, [0, 0, -0.003]);
-  }
-  adicionarCaraDeMau(sino, opcoes, { nome: 'aguaViva', papel: 'frente', raio: 0.034, centro: (lado) => [lado * 0.055, 0.09, 0.186] });
-  corpo.add(sino);
-
-  const corDosTentaculos = obterMaterial(COR_DOS_TENTACULOS, opcoes);
-  const tentaculos = [];
-  for (let i = 0; i < QUANTIDADE_DE_TENTACULOS; i++) {
-    const angulo = ((i + 0.5) / QUANTIDADE_DE_TENTACULOS) * Math.PI * 2;
-    const tentaculo = criarJunta(Math.sin(angulo) * 0.13, 0.01, Math.cos(angulo) * 0.13);
-    tentaculo.rotation.order = 'YXZ'; // vira para fora primeiro, depois balança
-    tentaculo.rotation.y = angulo;
-    adicionarPecaComContorno(tentaculo, 'aguaViva-tentaculo', criarTentaculo, corDosTentaculos, opcoes, CONTORNO_DOS_DETALHES);
-    corpo.add(tentaculo);
-    tentaculos.push(tentaculo);
-  }
-
-  // Raios do choque: escondidos até o choque
-  const raios = new THREE.Group();
-  raios.userData.naoJuntarAsPecas = true;
-  const corDosRaios = obterMaterial(COR_DOS_RAIOS, opcoes);
-  for (let i = 0; i < QUANTIDADE_DE_RAIOS; i++) {
-    const raio = criarJunta(0, 0.03, 0);
-    raio.rotation.y = (i / QUANTIDADE_DE_RAIOS) * Math.PI * 2;
-    adicionarPecaComContorno(raio, 'aguaViva-raio', criarRaio, corDosRaios, opcoes, CONTORNO_DOS_DETALHES);
-    raios.add(raio);
-  }
-  raios.visible = false;
-  corpo.add(raios);
-
-  const partes = { corpo, sino, tentaculos, raios };
-  juntarPecasParadas(modelo, [corpo, sino, raios, ...tentaculos]);
-  modelo.scale.setScalar(ESCALA_DA_AGUA_VIVA);
-  const grupoDeFora = new THREE.Group();
-  grupoDeFora.add(modelo);
-  return { modelo: grupoDeFora, partes };
+function montar(bicho) {
+  const R = REALISMO;
+  const corpo = bicho.junta(null, 0, 0.34, 0), sino = bicho.junta(corpo, 0, 0, 0), raios = bicho.junta(corpo, 0, 0, 0), tentaculos = Array.from({ length: 6 }, (_, i) => { const a = (i + 0.5) / 6 * VOLTA, t = bicho.junta(corpo, Math.sin(a) * 0.13, 0.01, Math.cos(a) * 0.13, a); t.rotation.order = 'YXZ'; return t; });
+  const SINO = tom([201, 164, 255], [190, 158, 226], R), LISTRA = tom([172, 124, 240], [120, 40, 108], R), CLARO = tom([242, 224, 255], [250, 232, 250], R), ROSA = tom([255, 154, 208], [232, 120, 156], R);
+  // Primeiro o que fica dentro (opaco), depois o sino transparente
+  bicho.peca('tentaculo', [0, 256, 96, 256], { traco: 0.5, f: tubo([[0, 0.012, 0.045, 0.017], [0, -0.07, 0.066, 0.014], [0, -0.15, 0.05, 0.012], [0, -0.23, 0.07, 0.009], [0, -0.31, 0.06, 0.002]], [0, 0, 1]), colunas: 4, linhas: 4, onde: tentaculos.map((j) => ({ junta: j })), pintar(t) { const { u, v, c } = t; c.splice(0, 3, ...ROSA); mudar(c, LISTRA, suave(0.3, 1, v) * 0.5 * R); const n = Math.abs((v * 26) % 1 - 0.5); mudar(c, CLARO, suave(0.25, 0.1, n) * 0.6 * R + suave(0.4, 0.5, Math.abs(u - 0.5)) * 0.4); } });
+  bicho.peca('babado', [96, 256, 160, 256], { f: (u, v) => { const l = (u - 0.5) * misturar(0.115, 0.045, v), o = Math.sin(v * 17 + u * 2.5) * 0.02 * (0.3 + v); return V(l, 0.075 - v * 0.36, 0.0 + o * Math.cos(u * 6) + 0.02 * Math.sin(v * 6)); }, colunas: 2, linhas: 7, tipo: 'folha', onde: tentaculos.map((j) => ({ junta: j, lugar: [0, 0, -0.085] })), pintar(t) { const { u, v, c } = t, q = Math.abs(u - 0.5) * 2, onda = 0.86 + 0.13 * Math.sin(v * 58 + (u > 0.5 ? 2 : 0)) * misturar(0.7, 1, R); c.splice(0, 3, ...CLARO); mudar(c, ROSA, misturar(0.55, 0.75, R) * suave(1, 0.2, q)); mudar(c, LISTRA, suave(0.6, 0.86, q) * 0.55 * R); vezes(c, 0.9 + 0.2 * nuvem([u * 6, v * 26, 0], 2)); t.alfa = q < onda && v < 0.985 - 0.05 * q ? 1 : 0; } });
+  const perfil = [[0.0, 0.245], [0.075, 0.236], [0.135, 0.2], [0.182, 0.14], [0.206, 0.07], [0.212, 0.012], [0.196, -0.012], [0.13, 0.035], [0.0, 0.07]];
+  const f = (u, v) => { const n = perfil.length - 1, k = limitar(v) * n, i = Math.min(n - 1, Math.floor(k)), q = k - i, L = (j, e) => perfil[limitar(j, 0, n)][e], cr = (e) => 0.5 * (2 * L(i, e) + (L(i + 1, e) - L(i - 1, e)) * q + (2 * L(i - 1, e) - 5 * L(i, e) + 4 * L(i + 1, e) - L(i + 2, e)) * q * q + (3 * L(i, e) - L(i - 1, e) - 3 * L(i + 1, e) + L(i + 2, e)) * q * q * q), g = u * VOLTA, borda = morro(v, 0.66, 0.12), r = Math.max(0, cr(0)) * (1 + 0.035 * borda * Math.cos(g * 8)); return V(Math.sin(g) * r, cr(1) - 0.012 * borda * Math.cos(g * 8), Math.cos(g) * r); };
+  bicho.peca('sino', [0, 0, 512, 256], { f, colunas: 16, linhas: [0, 0.14, 0.27, 0.4, 0.53, 0.65, 0.78, 1], onde: [{ junta: sino }], pintar(t) {
+    const { u, v, p, c } = t, g = u * VOLTA; c.splice(0, 3, ...SINO);
+    const raio16 = Math.abs(((u * 16) % 1) - 0.5) * 2, larga = misturar(0.12, 0.42, suave(0.1, 0.6, v)); const listra = suave(larga + 0.12, larga - 0.05, raio16) * suave(0.16, 0.3, v) * suave(0.72, 0.6, v); mudar(c, LISTRA, listra * misturar(0.42, 0.8, suave(0.1, 0.6, R)) * (0.7 + 0.6 * (nuvem(p, 30) - 0.3)));
+    const m = bolinhas(u * 40, v * 18, 40); mudar(c, CLARO, suave(0.2, 0.08, m.d) * (m.sorte > 0.4 ? 0.7 : 0) * R * suave(0.62, 0.5, v)); mudar(c, CLARO, suave(0.2, 0.02, v) * 0.5); mudar(c, LISTRA, morro(v, 0.64, 0.035) * 0.55); mudar(c, CLARO, morro(v, 0.585, 0.02) * 0.6);
+    const s = 1 - suave(0.15, 0.55, R); if (s > 0) for (const [x, z, r] of [[0.06, -0.03, 0.022], [-0.075, -0.055, 0.02], [0.02, -0.11, 0.018], [-0.03, 0.055, 0.016], [0.13, 0.02, 0.018], [-0.14, 0.01, 0.016]]) mudar(c, CLARO, v < 0.5 ? suave(r + 0.003, r - 0.003, Math.hypot(p[0] - x, p[2] - z)) * s : 0);
+    if (v > 0.72) { mudar(c, ROSA, 0.6); vezes(c, 0.85); } } });
+  // Os raios do choque: a pose do jogo aumenta e encolhe o grupo
+  const pontas = Array.from({ length: 6 }, (_, i) => bicho.junta(raios, 0, 0.03, 0, i / 6 * VOLTA));
+  bicho.peca('raio', [456, 256, 56, 100], { traco: 0.5, f: tubo([[0, 0, 0.2, 0.02], [0.045, 0.05, 0.29, 0.017], [-0.035, -0.04, 0.38, 0.014], [0.03, 0.02, 0.47, 0.01], [0, -0.02, 0.56, 0.001]]), colunas: 3, linhas: 4, onde: pontas.map((j) => ({ junta: j })), pintar(t) { t.c.splice(0, 3, ...tom([255, 242, 122], [214, 240, 255], R)); mudar(t.c, [255, 255, 255], 0.4 * R); } });
+  return { escala: 1.1, partes: { corpo, sino, tentaculos, raios } };
 }
+registrarBichoPintado('aguaViva', montar);
+
+// opcoes: { usarCurvatura, materialUnico (silhueta) }. Devolve { modelo, partes }
+export const criarModeloDaAguaViva = (opcoes = {}) => criarModeloPintado('aguaViva', opcoes);
 
 // Pose da água-viva a cada quadro (valores do mob, mobs.js):
 // - tempoVivo: segundos de vida (ela flutua e pulsa mesmo parada); fasePasso / corrida: nadando;

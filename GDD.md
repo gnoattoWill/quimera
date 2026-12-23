@@ -510,6 +510,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.78 Bichos ilustrados (versão 1.0.78, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Só o visual:** Caranguejo, Polvo, Água-viva e Arraia trocaram de modelo; o Peixe ganhou escamas menores e um pouco de detalhe, com o mesmo olho. Regras, dano, alcance, colisão, ataques e poses são os mesmos.
+- **A Água-viva não tem rosto**, de propósito.
+- **Sapo saltador, Estrela-do-mar e Cavalo-marinho** continuam fora do jogo (9.0.76).
+- Código: `js/bichoPintado.js` (kit), `js/caranguejo.js`, `js/polvo.js`, `js/aguaViva.js`, `js/arraia.js`, `js/peixeDesenho.js`, `js/desgasteDoBicho.js`. Detalhes no MODELAGEM 5.1.
+
 ### 9.0.77 Casa em 3 partes e a ilha da macaquinha (versão 1.0.77, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Casa em 3 partes:** Casa (esquerda), Praia (meio) e Praça (direita). A partida abre na Praia, que tem a ostra das Melhorias e a saída para a ilha 1.
 - **Catálogo na barra que abre embaixo**, ao lado do Arrumar (só em casa). O livro no toco saiu.

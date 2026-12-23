@@ -1,82 +1,37 @@
 // Polvo (GDD 12, versão 1.0.8, pedido do dono): mob da praia que chega perto e CHICOTEIA com os
 // tentáculos girando em volta dele (mobs.js, ataque 'chicote'). Capturado, o personagem gira com
 // ele e acerta todo mundo em volta (mobPego.js).
-// Modelo segundo o MODELAGEM.md: vértices à mão (anéis facetados), cabeça em bulbo, olhos grandes,
-// 6 tentáculos em tubos curvados, manchas em polígonos-folha, contorno e toon de 2 tons.
-// Olha para +z.
+// Modelo ilustrado: uma pele só, pintada (bichoPintado.js explica as peças e as pinturas). 8 tentáculos com ventosas,
+// que descem da cabeça, se apoiam no chão e enrolam a ponta. Olha para +z.
 //
-// Juntas: corpo, cabeca, roda (grupo dos tentáculos, que gira), tentaculos (6).
-import * as THREE from 'three';
-import { juntarPecasParadas } from './juntarPecas.js';
+// Juntas: corpo, cabeca, roda (grupo dos tentáculos, que gira), tentaculos (8).
 import {
-  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta,
-  CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
-} from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
-import { adicionarCaraDeMau } from './caraDeMau.js';
+  criarModeloPintado, registrarBichoPintado, REALISMO, VOLTA, misturar, suave, mudar, vezes, tom, morro, mancha, nuvem, bolinhas, tubo, ovo, pintorDoOlho,
+} from './bichoPintado.js';
 
-const COR_DO_POLVO = 0xf2609e; // rosa-choque
-const COR_DAS_MANCHAS = 0xffb0d0;
-const COR_DO_OLHO = 0xffffff;
-const COR_DA_PUPILA = 0x14101a;
-
-const ESCALA_DO_POLVO = 1.15;
 const ALTURA_DA_BASE = 0.2; // onde os tentáculos saem
-const QUANTIDADE_DE_TENTACULOS = 6;
+const LADOS = [-1, 1]; // o índice 0 é o lado de x negativo
 
-// Cabeça em bulbo, mais alta atrás (inclinada como a de um polvo)
-const criarCabeca = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(7, 0.13, 0.13), luz: 0.85 },
-  { y: 0.09, pontos: anelRedondo(7, 0.17, 0.16).map(([x, z]) => [x, z - 0.01]) },
-  { y: 0.2, pontos: anelRedondo(7, 0.17, 0.17).map(([x, z]) => [x, z - 0.03]), luz: 1.05 },
-  { y: 0.3, pontos: anelRedondo(7, 0.13, 0.13).map(([x, z]) => [x, z - 0.05]), luz: 1.1 },
-  { y: 0.36, pontos: anelRedondo(7, 0.05, 0.05).map(([x, z]) => [x, z - 0.06]), luz: 1.15 },
-]);
-const MANCHAS = [[0.07, 0.25, -0.12], [-0.08, 0.2, -0.13], [0.0, 0.31, -0.08]].map(([x, y, z]) => anelRedondo(5, 0.025, 0.025).map(([px, pz]) => [x + px, y + pz * 0.6, z - 0.03 + pz * 0.3]));
-const criarPontosDoOlho = (lado, raio, frente) => anelRedondo(6, raio, raio * 1.15, false).map(([x, y]) => [lado * 0.07 + x, 0.12 + y, 0.155 + frente]);
-
-// Tentáculo: sai da base para fora (+z da junta), desce até o chão e enrola a ponta para cima
-const criarTentaculo = () => criarTuboPorCaminho([
-  [0, 0, 0, 0.05], [0, -0.1, 0.1, 0.042], [0, -0.17, 0.22, 0.032], [0, -0.17, 0.32, 0.022], [0, -0.11, 0.38, 0.012],
-], { lados: 5, pontaRedonda: true });
-
-export function criarModeloDoPolvo(opcoes = {}) {
-  const modelo = new THREE.Group();
-  const pele = obterMaterial(COR_DO_POLVO, opcoes);
-
-  const corpo = criarJunta(0, ALTURA_DA_BASE, 0);
-  modelo.add(corpo);
-  const cabeca = criarJunta(0, -0.02, 0);
-  adicionarPecaComContorno(cabeca, 'polvo-cabeca', criarCabeca, pele, opcoes, CONTORNO_DO_CORPO);
-  MANCHAS.forEach((pontos, i) => adicionarFolhaComContorno(cabeca, 'polvo-mancha-' + i, pontos, obterMaterial(COR_DAS_MANCHAS, opcoes), opcoes, 1.0, [0, 0, 0.004]));
-  for (const lado of [-1, 1]) {
-    adicionarFolhaComContorno(cabeca, 'polvo-olho-' + lado, criarPontosDoOlho(lado, 0.04, 0), obterMaterial(COR_DO_OLHO, opcoes), opcoes, 1.15);
-    adicionarFolhaComContorno(cabeca, 'polvo-pupila-' + lado, criarPontosDoOlho(lado, 0.02, 0.006).map(([x, y, z]) => [x, y - 0.005, z]), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0, [0, 0, -0.003]);
-  }
-  adicionarCaraDeMau(cabeca, opcoes, { nome: 'polvo', papel: 'frente', raio: 0.042, centro: (lado) => [lado * 0.07, 0.12, 0.162] });
-  corpo.add(cabeca);
-
-  // Roda dos tentáculos: gira inteira no chicote
-  const roda = new THREE.Group();
-  roda.userData.naoJuntarAsPecas = true;
-  corpo.add(roda);
-  const tentaculos = [];
-  for (let i = 0; i < QUANTIDADE_DE_TENTACULOS; i++) {
-    const angulo = ((i + 0.5) / QUANTIDADE_DE_TENTACULOS) * Math.PI * 2;
-    const tentaculo = criarJunta(Math.sin(angulo) * 0.08, 0.02, Math.cos(angulo) * 0.08);
-    tentaculo.rotation.y = angulo;
-    adicionarPecaComContorno(tentaculo, 'polvo-tentaculo', criarTentaculo, pele, opcoes, CONTORNO_DOS_DETALHES);
-    roda.add(tentaculo);
-    tentaculos.push(tentaculo);
-  }
-
-  const partes = { corpo, cabeca, roda, tentaculos };
-  juntarPecasParadas(modelo, [corpo, cabeca, roda, ...tentaculos]);
-  modelo.scale.setScalar(ESCALA_DO_POLVO);
-  const grupoDeFora = new THREE.Group();
-  grupoDeFora.add(modelo);
-  return { modelo: grupoDeFora, partes };
+function montar(bicho) {
+  const R = REALISMO;
+  const corpo = bicho.junta(null, 0, 0.2, 0), cabeca = bicho.junta(corpo, 0, -0.02, 0), roda = bicho.junta(corpo, 0, 0, 0), tentaculos = Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) / 8 * VOLTA; return bicho.junta(roda, Math.sin(a) * 0.07, 0.02, Math.cos(a) * 0.07, a); });
+  const PELE = tom([242, 96, 158], [186, 74, 82], R), ESCURO = tom([206, 58, 128], [86, 22, 40], R), CLARO = tom([255, 176, 208], [246, 196, 176], R);
+  const pele = (t, x, y, volta) => { const { p, c } = t; c.splice(0, 3, ...PELE); const n = nuvem(p, 9), m = nuvem(p, 24, 5); mudar(c, ESCURO, mancha(n, 0.56, R) * 0.8 * R); mudar(c, CLARO, mancha(m, 0.62, R) * 0.65 * R); const q = bolinhas(x, y, volta); mudar(c, CLARO, suave(0.25, 0.05, q.d) * (q.sorte > 0.55 ? 0.6 : 0.15) * R); vezes(c, 1 - suave(0.3, 0.6, q.d) * 0.16 * R); };
+  const aneis = [[-0.03, 0.1, 0.1, 0], [0.03, 0.142, 0.138, 0], [0.09, 0.158, 0.152, -0.004], [0.145, 0.152, 0.146, -0.02], [0.215, 0.172, 0.17, -0.045], [0.29, 0.162, 0.162, -0.075], [0.355, 0.108, 0.108, -0.1], [0.385, 0.0, 0.0, -0.112]].map(([y, x, z, d]) => [0, y, d, x, z / x || 1]);
+  bicho.peca('cabeca', [0, 0, 512, 232], { f: tubo(aneis, [0, 0, 1]), colunas: 12, linhas: [0, 0.14, 0.3, 0.43, 0.58, 0.72, 0.87, 1], onde: [{ junta: cabeca }], pintar(t) { const { u, v, p, c } = t; pele(t, u * 44, v * 19, 44); const ax = Math.abs(p[0]); mudar(c, CLARO, suave(0.18, 0.04, v) * 0.5);
+    const bochecha = suave(0.03, 0.02, Math.hypot(ax - 0.115, p[1] - 0.055)) * suave(0, 0.05, p[2]); mudar(c, [255, 120, 150], bochecha * 0.7 * (1 - suave(0.2, 0.7, R)));
+    for (const [x, y, r] of [[0.07, 0.29, 0.026], [0.11, 0.22, 0.02], [0.0, 0.335, 0.022]]) mudar(c, CLARO, suave(r + 0.003, r - 0.003, Math.hypot(ax - x, p[1] - y)) * (1 - suave(0.15, 0.55, R)));
+    vezes(c, 1 - morro(v, 0.45, 0.05) * 0.2); mudar(c, ESCURO, suave(0.62, 0.95, v) * 0.35 * R); const boca = morro(p[1], 0.032 + 14 * (ax - 0.0) ** 2 * -0.6, 0.006) * suave(0.04, 0.034, ax) * suave(0.05, 0.1, p[2]); mudar(c, [70, 16, 40], boca * 0.85 * (1 - suave(0.4, 0.9, R))); } });
+  bicho.peca('olho', [0, 232, 192, 120], { f: ovo([0, 0, 0], [0.05, 0.053, 0.045], [0.36, 0.1, 1], [1, 0, 0], 0.62), colunas: 10, linhas: [0, 0.3, 0.6, 1], tipo: 'olho', onde: LADOS.map((l) => ({ junta: cabeca, espelho: l < 0, lugar: [l * 0.076, 0.118, 0.118] })), pintar: pintorDoOlho({ iris: [236, 184, 92], irisDeFora: [150, 80, 40], pele: (t) => ESCURO, ate: 0.62, tamanho: 0.98 }) });
+  bicho.peca('tentaculo', [192, 232, 320, 280], { traco: 0.7, f: tubo([[0, 0.03, -0.05, 0.066], [0, 0.012, 0.03, 0.068, 0.95], [0.002, -0.06, 0.105, 0.058, 0.95], [0.01, -0.14, 0.17, 0.048, 0.9], [0.022, -0.176, 0.24, 0.039, 0.88], [0.034, -0.186, 0.31, 0.031, 0.9], [0.028, -0.188, 0.372, 0.024], [-0.004, -0.182, 0.412, 0.019], [-0.043, -0.168, 0.4, 0.014], [-0.046, -0.15, 0.366, 0.009], [-0.022, -0.146, 0.36, 0.002]], [0, 1, 0.12]), colunas: 5, linhas: [0, 0.12, 0.24, 0.36, 0.49, 0.61, 0.71, 0.8, 0.89, 1], onde: tentaculos.map((j, i) => ({ junta: j, espelho: i % 2 === 1 })), pintar(t) {
+    const { u, v, c } = t; pele(t, u * 16, v * 30, 16); const baixo = Math.abs(u - 0.5); mudar(c, CLARO, suave(0.25, 0.16, baixo) * 0.9); mudar(c, ESCURO, suave(0.4, 0.5, baixo) * 0.35 * R + suave(0.75, 1, v) * 0.3 * R);
+    const passo = misturar(9, 15, R), coluna = v * passo * (1 + v * 0.7), par = Math.floor(coluna), centro = 0.5 + (R > 0.3 ? (par % 2 ? 0.075 : -0.075) : 0), d = Math.hypot((u - centro) / misturar(0.1, 0.075, R), (coluna - par - 0.5) / 0.42); if (d < 1.15) { mudar(c, tom([255, 226, 238], [250, 226, 208], R), suave(1.05, 0.9, d)); mudar(c, ESCURO, suave(0.5, 0.35, d) * 0.6 + morro(d, 1, 0.1) * 0.35); } } });
+  return { escala: 1.15, partes: { corpo, cabeca, roda, tentaculos }, ajeitarPose: () => { for (const t of tentaculos) t.rotation.x = Math.min(t.rotation.x * 0.8, 0.02); } }; // o tentáculo descansa no chão: não desce mais que ele
 }
+registrarBichoPintado('polvo', montar);
+
+// opcoes: { usarCurvatura, materialUnico (silhueta) }. Devolve { modelo, partes }
+export const criarModeloDoPolvo = (opcoes = {}) => criarModeloPintado('polvo', opcoes);
 
 // Pose do polvo a cada quadro (valores do mob, mobs.js):
 // - fasePasso / corrida: tentáculos ondulando (anda arrastando);
@@ -94,4 +49,5 @@ export function posarPolvo(partes, { fasePasso = 0, corrida = 0, aviso = 0, chic
   partes.cabeca.scale.set(inchado, inchado * (1 + Math.sin(fasePasso * 1.2) * 0.04), inchado);
   partes.cabeca.rotation.x = -0.15 * corrida + 0.2 * aviso;
   partes.corpo.position.y = ALTURA_DA_BASE + 0.06 * chicote + Math.abs(Math.sin(fasePasso * 1.2)) * 0.02 * corrida;
+  partes.ajeitarPose();
 }

@@ -13,7 +13,8 @@ const ESCALA_DO_PEIXE = 1.3;
 const COMPRIMENTO = 1.0;
 const ESPESSURA_DO_CONTORNO = CONTORNO_DO_CORPO / ESCALA_DO_PEIXE; // no jogo, a mesma grossura do contorno do macaquinho
 const FOCINHO = 0.52; // onde fica a ponta do focinho (z)
-const NIVEL = { realismo: 0, fileiras: 12, saturacao: 1.3, olho: 0.053, relevo: 0 };
+const NIVEL = { realismo: 0.2, fileiras: 15, saturacao: 1.3, olho: 0.053, relevo: 0 };
+const NIVEL_DO_OLHO = { realismo: 0 }; // o olho continua o de sempre (versão 1.0.78)
 // ========================================
 
 const DUAS_VOLTAS = Math.PI * 2, LARGURA = 512, ALTURA = 256;
@@ -212,7 +213,7 @@ function obterPecas(prepararMaterial = semMudar) {
   formasProntas ??= [
     [prenderNasJuntas(criarCorpo()), pintarPele(NIVEL).cor, 0.22, {}],
     [prenderNasJuntas(criarNadadeiras()), pintarNadadeiras(NIVEL), 0.25, { alphaTest: 0.45, side: THREE.DoubleSide }],
-    [prenderNasJuntas(criarOlhos(NIVEL.olho)), pintarOlho(NIVEL), 0.35, { alphaTest: 0.5 }],
+    [prenderNasJuntas(criarOlhos(NIVEL.olho)), pintarOlho(NIVEL_DO_OLHO), 0.35, { alphaTest: 0.5 }],
   ];
   for (const [, textura] of formasProntas) textura.userData.pinturaDoDesgaste ??= criarPinturaDoDesgaste(textura);
   if (!materiaisProntos.has(prepararMaterial)) {
