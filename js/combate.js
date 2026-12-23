@@ -3,42 +3,34 @@
 // - Combos (versão 0.20.22, decisão do dono; GDD 9.2): TOQUE = F. A sequência escolhe o próximo
 //   passo na tabela COMBOS (armas.js), cada um com a sua animação (preparo, golpe, recuperação),
 //   dano, alcance e passinho para a frente. Segurar não ataca mais (versão 0.20.44).
-//   - Lançador (versão 0.20.44): deslizar para baixo e logo para cima, no chão = L: joga os mobs
-//     para o alto e o jogador sobe junto para seguir o combo no ar.
 //   - Janela: o próximo toque precisa vir durante o golpe ou até JANELA_DO_COMBO depois dele;
 //     senão o combo volta ao começo. Um toque durante o golpe fica guardado e sai no fim dele.
 //   - O dano sai no instante do golpe (quando a lâmina passa), não no começo.
 //   - Finalizadores: dano, pausa e tremor maiores, pose segurada e recuperação longa (parado).
 //   - Golpeando, o personagem não anda nem vira; entre os golpes o joystick vira o corpo.
-//   - Só o lançador joga alguém para o alto (e só mobs; chefes e gigantes não sobem).
-// - Gestos: deslizar para cima PULA (só no chão); deslizar para baixo no ar faz o MERGULHO
-//   (ataque aéreo). No chão, para baixo e logo para cima = lançador (no lugar do pulo).
+// - Gesto: deslizar para cima PULA (só no chão). O mergulho e o lançador saíram na versão 1.0.76.
 // - Sem tipos de dano, fraquezas, sequência de golpes nem armas de fogo (saíram na versão
 //   0.20.21, decisão do dono): todo golpe tira o dano normal da arma.
 // - Sem contador de combo (saiu na versão 0.20.62, decisão do dono): o dano não sobe com os
 //   acertos seguidos; a tela mostra o dano de cada golpe (telaDeMissao.js).
 // - Sem stamina (decisão do dono, versão 0.19.19): todo golpe que pega alguém acerta.
 // - Arma de 2 mãos fica apoiada no ombro e só sai dele durante o golpe.
-// - No ar (decisão do dono): o toque faz o golpe e o personagem cai como os mobs (versão
-//   0.20.46; antes caía bem devagar atacando). Acertando um inimigo que está no ar, ele quica
-//   e fica no alto, e o jogador no ar quica junto. Deslizar para
-//   baixo: mergulho reto com pancada em área ao pousar (atordoa, mas não tira vida: 0.20.63).
-// - Bicho capturado (versão 0.20.70, decisão do dono; na 0.20.69 era pego no mergulho): sem
-//   espada, pulo nem mergulho nas missões. O jogador toca num mob perto para capturá-lo e os
-//   toques usam o ataque dele (mobPego.js). Deslizar para CIMA pula (versão 1.0.18: a esquiva saiu). O combo, o
-//   lançador e o mergulho continuam aqui só para o peixe (que bate como o Espadão) e para o
-//   visualizador dos combos.
+// - No ar (decisão do dono): o toque faz o golpe e o personagem cai como os mobs. Acertando um
+//   inimigo que está no ar, ele quica e fica no alto, e o jogador no ar quica junto.
+// - Bicho capturado (versão 0.20.70, decisão do dono): o jogador dá um tapa num mob tonto para
+//   capturá-lo e os toques usam o ataque dele (mobPego.js). O combo é só o do peixe, que bate como
+//   o Espadão (escondido).
 // - Estrelinhas (versão 1.0.6, decisão do dono; no lugar da vida): cada golpe levado acende uma
 //   estrela na cabeça; com 3 o jogador desmaia. Sem apanhar, uma some a cada 2 s.
 // - Impacto: passo para a frente, pausa de impacto (o jogo congela um instante) e tremor.
 import {
-  aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeMergulho, somarPoseAgachado, aplicarPoseDeCambalhota,
+  aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeCambalhota,
 } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
 import {
   TIPOS_DE_ARMA, calcularDanoAtual, obterListaDeCombos, acharPassoDoCombo,
 } from './armas.js';
-import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr, acelerarAQueda } from './terreno.js';
+import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr } from './terreno.js';
 import { usarMobPego, soltarMobPego, medirMultiplicadorDoMobPego } from './mobPego.js';
 import { medirRitmoDoAtaque } from './poderesDasRoupas.js';
 import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
@@ -62,22 +54,8 @@ const RAPIDEZ_DOS_GOLPES = 1;
 export const JANELA_DO_COMBO = 0.35; // segundos depois do golpe para o próximo toque continuar o combo
 const POSE_SEGURADA_NO_FINAL = 0.22; // segundos com a pose final parada nos finalizadores
 const POSE_SEGURADA_NORMAL = 0.03;
-const PROPORCAO_DA_BATIDA_PARADA = 0.35; // parte da batida do mergulho com a pancada parada no chão
 const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // área 'leque': 80° para cada lado = 160° na frente (versão 0.20.20)
 
-// Ataque aéreo: mergulho reto para baixo e pancada em área ao pousar
-const ATAQUE_AEREO = {
-  velocidadeDoMergulho: 20, // metros por segundo para baixo (a queda normal chega a ~10)
-  levantada: 0.08, // segundos para erguer a arma
-  raio: 1.8, // metros em volta de onde pousou
-  duracaoDaBatida: 0.3, // segundos no chão depois da pancada (sem andar; versão 0.20.28, era 0.4)
-  pausaDeImpacto: 0.09,
-  tremor: 0.2,
-  // Descendo, joga para baixo o mob no ar que estiver na frente (versão 0.20.52, decisão do dono)
-  alcanceParaJogarParaBaixo: 1.6, // metros na frente (mais o raio do mob)
-  velocidadeDoMobJogado: 22, // metros por segundo para baixo (um pouco mais que o mergulho)
-  tremorAoJogar: 0.12,
-};
 // Atacando no ar (golpe fraco ou forte): cai no máximo a esta velocidade (bem devagar)
 // Atacando no ar o jogador cai como os mobs (versão 0.20.46, decisão do dono): sem flutuar.
 // Para o combo no ar continuar, quando um golpe faz um mob no ar quicar, o jogador no ar quica
@@ -85,12 +63,8 @@ const ATAQUE_AEREO = {
 // Golpe leve num inimigo que está no ar: ele quica para cima e continua lá
 const VELOCIDADE_DO_QUIQUE_DO_INIMIGO = 4.7; // (×1,34 com a gravidade 25 da versão 0.20.49)
 
-const FORCA_DO_GOLPE_FORTE = 1; // finalizadores, lançador e mergulho: o chefe e o boneco reagem mais
-
 // Pulo (deslizar para cima)
 const VELOCIDADE_DO_PULO = 10.4; // m/s para cima: sobe ~2,2 m com a gravidade do terreno.js (25)
-// Lançador: o mob e o jogador sobem com a mesma velocidade (sobem ~2,6 m juntos)
-const VELOCIDADE_DO_LANCADOR = 11.4; // (×1,34 com a gravidade 25)
 
 // Ao levar dano: empurrão e um tempinho sem levar dano de novo
 const DISTANCIA_DO_EMPURRAO = 1.6;
@@ -122,10 +96,8 @@ export function criarEstadoDeCombate() {
     sequenciaDoCombo: '', // entradas do combo até agora (ex.: 'FF'); '' = começo
     tempoDesdeOGolpe: 99, // segundos desde o fim do último golpe (janela do combo)
     alvoDaMira: null, // mira automática: alvo bem perto (quem chama escolhe; o golpe sai na direção dele)
-    ataqueAereo: null, // { lado, arma, tempo, tempoNoChao (-1 = ainda no ar) } durante o mergulho
-    aoPousarDoMergulho: null, // ({ x, y, z }) => onda de impacto no chão (mergulho e Tremor; quem chama coloca)
     pesoNoOmbro: 1, // arma de 2 mãos: 1 = apoiada no ombro; 0 = na frente (golpe)
-    temToqueGuardado: false, // 'F' ou 'L' guardado para sair quando o golpe atual terminar
+    temToqueGuardado: false, // 'F' guardado para sair quando o golpe atual terminar
     empurrao: null,
     tempoDaCambalhotaParaTras: -1, // segundos desde que foi jogado longe (-1 = sem cambalhota)
     duracaoDaCambalhota: 0, // segundos da cambalhota (menor quando o golpe é mais fraco)
@@ -146,15 +118,14 @@ export function criarEstadoDeCombate() {
     golpeDeFora: false, // o golpe de agora não é do bicho da mão
     tapa: null, // { tempo, angulo, esticada, jaGolpeou } durante o tapa de mão aberta (tapa.js)
     arremessoNoMar: null, // segundos da pose de jogar o bicho no mar (mobPego.js, versão 1.0.12)
-    preparoDoArremesso: null, // segurando o dedo para jogar o bicho no mar (versão 1.0.13, mobPego.js)
     inimigos: [], // mobs e chefes (a tela coloca): para onde vai o ataque do mob pego
     objetosDestrutiveis: [], // pedras e coqueiros (a tela coloca; versão 1.0.18): o tapa também bate neles
   };
 }
 
-// Velocidade de andar agora: parado golpeando (o golpe tem o próprio passinho) e no mergulho
+// Velocidade de andar agora: parado golpeando (o golpe tem o próprio passinho)
 export function medirMultiplicadorDeVelocidade(combate) {
-  if (combate.ataqueAereo || combate.golpe) return 0;
+  if (combate.golpe) return 0;
   return 1;
 }
 
@@ -172,23 +143,9 @@ export function tentarAtacar(combate, jogador) {
   receberEntradaDoCombo(combate, jogador, 'F');
 }
 
-// Deslizar para baixo e logo para cima, no chão = lançador (L). Devolve true se valeu
-// (no ar não vale: a tela não faz nada, como o pulo no ar).
-export function tentarLancador(combate, jogador) {
-  if (!combate.estaEmModoDeAtaque || combate.empurrao || combate.tempoAtordoado > 0 || combate.mobPego) return false;
-  if (estaNoArNoCombate(combate, jogador.modelo.position)) return false;
-  // Vem logo depois de um toque (versão 0.20.53): corta o golpe que o toque começou, para o
-  // lançador sair na hora em vez de esperar o fim dele
-  if (!combate.ataqueAereo) interromperCombo(combate);
-  receberEntradaDoCombo(combate, jogador, 'L');
-  return true;
-}
-
 // Golpeando: guarda a entrada para sair no fim do golpe. Parado: começa o passo na hora.
 function receberEntradaDoCombo(combate, jogador, entrada) {
   if (!combate.estaEmModoDeAtaque || combate.tempoAtordoado > 0) return; // atordoado não ataca
-  if (estaLevantandoDoMergulho(combate)) encerrarAtaqueAereo(combate); // corta o fim do mergulho
-  if (combate.ataqueAereo) return; // já mergulhando
   if (combate.golpe) {
     combate.temToqueGuardado = entrada;
     return;
@@ -196,49 +153,31 @@ function receberEntradaDoCombo(combate, jogador, entrada) {
   comecarPassoDoCombo(combate, jogador, entrada);
 }
 
-// Interrompe o combo (pulo, mergulho, dano): o próximo golpe começa do zero
+// Interrompe o combo (pulo, dano): o próximo golpe começa do zero
 function interromperCombo(combate) {
   combate.golpe = null;
   combate.temToqueGuardado = false;
   combate.sequenciaDoCombo = '';
 }
 
-// Deslizar para baixo no ar: mergulho (ataque aéreo). Devolve true se mergulhou.
-export function tentarMergulho(combate, jogador) {
-  if (!combate.estaEmModoDeAtaque || combate.ataqueAereo || combate.tempoAtordoado > 0) return false;
-  if (combate.mobPego || !estaNoAr(jogador.modelo.position)) return false; // com um mob na mão não mergulha
-  interromperCombo(combate); // o mergulho corta o golpe e o combo
-  atacarNoAr(combate, jogador);
-  return true;
-}
-
 // Deslizar para cima: pulo (só com os pés no chão). Devolve true se pulou.
 // O pulo tem PRIORIDADE (versão 0.20.63, decisão do dono): corta na hora qualquer golpe, em
-// qualquer parte dele (preparo, corte ou volta), e o fim do mergulho.
+// qualquer parte dele (preparo, corte ou volta).
 export function tentarPular(combate, jogador) {
-  if (combate.ataqueAereo && !estaNoAr(jogador.modelo.position)) encerrarAtaqueAereo(combate);
-  if (combate.ataqueAereo || combate.empurrao || combate.tempoAtordoado > 0) return false;
+  if (combate.empurrao || combate.tempoAtordoado > 0) return false;
   if (estaNoAr(jogador.modelo.position)) return false;
   interromperCombo(combate); // pular corta o golpe e o combo
   lancarNoAr(jogador.modelo.position, VELOCIDADE_DO_PULO);
   return true;
 }
 
-// Mergulho (ataque aéreo)
-function atacarNoAr(combate, jogador) {
-  const mao = combate.maos[combate.maoDaVez];
-  combate.temToqueGuardado = false;
-  combate.ataqueAereo = { lado: combate.maoDaVez, arma: mao.arma, tempo: 0, tempoNoChao: -1 };
-  cairRapido(combate, jogador.modelo.position, ATAQUE_AEREO.velocidadeDoMergulho);
-}
-
-// Começa o próximo passo do combo com a entrada ('F' ou 'L'). Quem escolhe a lista é a arma da
+// Começa o próximo passo do combo com a entrada ('F'). Quem escolhe a lista é a arma da
 // mão direita; a mão do passo bate com a própria arma (dano e velocidade dela).
 function comecarPassoDoCombo(combate, jogador, entrada) {
   combate.temToqueGuardado = false;
   if (combate.mobPego) combate.mobPego.usoJaContou = false; // peixe: cada golpe é um ataque (versão 1.0.14)
   const armaDaDireita = combate.maos.direita.arma;
-  const lista = obterListaDeCombos(armaDaDireita, estaNoArNoCombate(combate, jogador.modelo.position));
+  const lista = obterListaDeCombos(armaDaDireita, estaNoAr(jogador.modelo.position));
   const sequenciaAtual = combate.tempoDesdeOGolpe <= JANELA_DO_COMBO ? combate.sequenciaDoCombo : '';
   const passo = acharPassoDoCombo(lista, sequenciaAtual, entrada);
   if (!passo) return;
@@ -255,16 +194,6 @@ function comecarPassoDoCombo(combate, jogador, entrada) {
   const posicao = jogador.modelo.position;
   if (alvo && Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > 0.01) jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
   combate.golpe = { passo, lado, arma, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo };
-}
-
-// No ar? O visualizador dos combos (sem mapa) simula o ar com combate.simulacaoDoAr
-function estaNoArNoCombate(combate, posicao) {
-  return combate.simulacaoDoAr ? combate.simulacaoDoAr.estaNoAr() : estaNoAr(posicao);
-}
-
-function cairRapido(combate, posicao, velocidade) {
-  if (combate.simulacaoDoAr) combate.simulacaoDoAr.cair(velocidade);
-  else acelerarAQueda(posicao, velocidade);
 }
 
 // Altura dos pés do alvo: a do corpo (pode estar no ar, lançado) ou a do chão
@@ -310,7 +239,6 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
     duracao: forca > 0 ? DURACAO_DO_LANCAMENTO_PELO_CHEFE * raizDaForca : DURACAO_DO_EMPURRAO,
   };
   if (forca > 0) {
-    combate.ataqueAereo = null; // o mergulho é cortado
     lancarNoAr(jogador.modelo.position, VELOCIDADE_PARA_CIMA_NO_LANCAMENTO * raizDaForca);
     combate.duracaoDaCambalhota = DURACAO_DA_CAMBALHOTA_PARA_TRAS * raizDaForca;
     // Vira de frente para quem bateu: assim voa de costas e a cambalhota é para trás
@@ -347,7 +275,7 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
   // Guarda relaxada no modo de ataque: armas prontas
   const fracaoDaGuarda = 1 - Math.exp(-SUAVIDADE_DA_GUARDA * segundosDesdeUltimoQuadro);
   // No ar não há guarda (versão 0.20.48): a pose do pulo aparece inteira
-  const querGuarda = combate.estaEmModoDeAtaque && !estaNoArNoCombate(combate, posicao);
+  const querGuarda = combate.estaEmModoDeAtaque && !estaNoAr(posicao);
   combate.pesoDaGuarda += ((querGuarda ? 1 : 0) - combate.pesoDaGuarda) * fracaoDaGuarda;
   somarPoseDeGuarda(partes, combate.pesoDaGuarda);
   animarArmaNoOmbro(combate, partes, segundosDesdeUltimoQuadro);
@@ -361,18 +289,14 @@ export function atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, al
     moverPara(posicao, empurrao.direcaoX, empurrao.direcaoZ, velocidade * segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos);
     if (empurrao.tempo >= empurrao.duracao) combate.empurrao = null;
   }
-  // Cambalhota para trás de quem foi jogado longe (acaba ao golpear ou mergulhar)
+  // Cambalhota para trás de quem foi jogado longe (acaba ao golpear)
   if (combate.tempoDaCambalhotaParaTras >= 0) {
     combate.tempoDaCambalhotaParaTras += segundosDesdeUltimoQuadro;
     const progresso = combate.tempoDaCambalhotaParaTras / (combate.duracaoDaCambalhota || DURACAO_DA_CAMBALHOTA_PARA_TRAS);
-    if (progresso >= 1 || combate.golpe || combate.ataqueAereo) combate.tempoDaCambalhotaParaTras = -1;
+    if (progresso >= 1 || combate.golpe) combate.tempoDaCambalhotaParaTras = -1;
     else aplicarPoseDeCambalhota(partes, progresso, -1, 0);
   }
 
-  if (combate.ataqueAereo) {
-    atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos);
-    return;
-  }
   if (!combate.golpe) return;
 
   atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvos, limiteDoMapa, obstaculos);
@@ -387,12 +311,6 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   // Armas pesadas (lentidaoDoGolpe) golpeiam mais devagar: o tempo do golpe anda mais devagar
   const segundosDoGolpe = segundosDesdeUltimoQuadro * medirRitmoDoAtaque(combate) * RAPIDEZ_DOS_GOLPES / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
   golpe.tempo += segundosDoGolpe;
-  // Passo com queda (Cruz descendente): depois do preparo cai rápido; a pose para no instante
-  // do golpe até pousar, e aí sai o dano
-  if (passo.queda && golpe.tempo >= passo.preparo) {
-    cairRapido(combate, posicao, passo.queda);
-    if (estaNoArNoCombate(combate, posicao)) golpe.tempo = Math.min(golpe.tempo, passo.golpe - 0.001);
-  }
   // Golpeando, o corpo não vira (o joystick vira entre um golpe e outro)
   jogador.anguloDoCorpo = golpe.angulo;
   jogador.modelo.rotation.y = golpe.angulo;
@@ -429,20 +347,6 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
     acertarOuErrar(combate, jogador, alvos, passo.mao === 'duas' ? combate.maos.direita.arma : golpe.arma, passo);
-    // Lançador: o jogador sempre sobe, tenha lançado alguém ou não (versão 0.20.53), e os
-    // toques seguintes já usam a lista do ar. O visualizador dos combos simula o ar sozinho.
-    if (passo.lancaParaCima && !combate.simulacaoDoAr) {
-      lancarNoAr(posicao, VELOCIDADE_DO_LANCADOR);
-    }
-    // Golpe com ondaNoChao: a onda de poeira do mergulho sai onde bateu
-    if (passo.ondaNoChao) combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
-    // Queda de lâmina (espadão no ar): o corte vira o mergulho na hora
-    if (passo.viraMergulho) {
-      interromperCombo(combate);
-      combate.maoDaVez = 'direita';
-      atacarNoAr(combate, jogador);
-      return;
-    }
   }
   // Responsivo (versão 0.20.29, decisão do dono): com o próximo toque guardado, o golpe não espera
   // a volta da pose. Sem espera (versão 0.20.46, decisão do dono): o próximo passo sai logo no
@@ -457,19 +361,7 @@ function estaNaRecuperacao(golpe) {
   return golpe.jaAcertou && golpe.tempo >= passo.golpe + poseSegurada;
 }
 
-// Mergulho que já bateu no chão: o resto é só o corpo levantando (pode ser cortado)
-function estaLevantandoDoMergulho(combate) {
-  return combate.ataqueAereo !== null && combate.ataqueAereo.tempoNoChao >= ATAQUE_AEREO.duracaoDaBatida * PROPORCAO_DA_BATIDA_PARADA;
-}
-
-// Corta o fim do mergulho: o corpo já pode fazer outra coisa
-function encerrarAtaqueAereo(combate) {
-  const ataque = combate.ataqueAereo;
-  combate.ataqueAereo = null;
-  combate.maoDaVez = ataque.lado === 'direita' ? 'esquerda' : 'direita';
-}
-
-// Joystick na volta do golpe (ou levantando do mergulho): para o golpe e já sai andando.
+// Joystick na volta do golpe: para o golpe e já sai andando.
 // O combo continua valendo (a janela do combo conta a partir daqui).
 export function cortarRecuperacaoParaAndar(combate, querAndar) {
   if (!querAndar) return;
@@ -477,93 +369,15 @@ export function cortarRecuperacaoParaAndar(combate, querAndar) {
     combate.golpe = null;
     combate.tempoDesdeOGolpe = 0;
   }
-  if (estaLevantandoDoMergulho(combate)) encerrarAtaqueAereo(combate);
 }
 
 // Arma de 2 mãos: sai do ombro rápido para o golpe e volta depois
 // (a animação normal, em animarPersonagem, lê partes.pesoNoOmbro no próximo quadro)
 function animarArmaNoOmbro(combate, partes, segundosDesdeUltimoQuadro) {
-  const estaUsandoAArma = Boolean(combate.golpe || combate.ataqueAereo);
+  const estaUsandoAArma = Boolean(combate.golpe);
   const rapidez = estaUsandoAArma ? RAPIDEZ_PARA_SAIR_DO_OMBRO : RAPIDEZ_PARA_VOLTAR_AO_OMBRO;
   combate.pesoNoOmbro += ((estaUsandoAArma ? 0 : 1) - combate.pesoNoOmbro) * (1 - Math.exp(-rapidez * segundosDesdeUltimoQuadro));
   if (partes) partes.pesoNoOmbro = combate.pesoNoOmbro;
-}
-
-// Mergulho: arma erguida enquanto desce rápido; ao pousar, pancada em área e um instante
-// agachado com a arma no chão
-function atualizarAtaqueAereo(combate, jogador, segundosDesdeUltimoQuadro, alvos) {
-  const ataque = combate.ataqueAereo;
-  const posicao = jogador.modelo.position;
-  const partes = jogador.juntas;
-  ataque.tempo += segundosDesdeUltimoQuadro;
-  if (ataque.tempoNoChao < 0) {
-    if (estaNoArNoCombate(combate, posicao)) {
-      cairRapido(combate, posicao, ATAQUE_AEREO.velocidadeDoMergulho);
-      aplicarPoseDeMergulho(partes, Math.min(1, ataque.tempo / ATAQUE_AEREO.levantada), 0);
-      jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque);
-      return;
-    }
-    ataque.tempoNoChao = 0;
-    baterNoChao(combate, jogador, alvos, ataque);
-  }
-  ataque.tempoNoChao += segundosDesdeUltimoQuadro;
-  const proporcao = ataque.tempoNoChao / ATAQUE_AEREO.duracaoDaBatida;
-  // A pancada fica um instante e depois o corpo levanta
-  const batida = proporcao < PROPORCAO_DA_BATIDA_PARADA ? 1 : Math.max(0, 1 - (proporcao - PROPORCAO_DA_BATIDA_PARADA) / (1 - PROPORCAO_DA_BATIDA_PARADA));
-  aplicarPoseDeMergulho(partes, 0, batida);
-  somarPoseAgachado(partes, 0.8 * batida);
-  if (proporcao >= 1) encerrarAtaqueAereo(combate);
-}
-
-// Descendo no mergulho (versão 0.20.52, decisão do dono): o mob no ar (lançado, pulando ou
-// voando) que estiver na frente desce junto, mais rápido, e quica no chão (mobs.js). Desde a
-// versão 0.20.63 o mergulho não tira vida (dano 0). Chefes não têm jogarParaBaixo.
-function jogarParaBaixoQuemEstaNaFrente(combate, jogador, alvos, ataque) {
-  if (!alvos) return;
-  const posicao = jogador.modelo.position;
-  const frenteX = Math.sin(jogador.anguloDoCorpo);
-  const frenteZ = Math.cos(jogador.anguloDoCorpo);
-  let jogouAlguem = false;
-  for (const alvo of alvos) {
-    if (!alvo.jogarParaBaixo || alvo.podeSerAcertado === false || alvo.foiJogadoParaBaixo()) continue;
-    if (!alvo.estaNoAr()) continue;
-    if (!estaNaAlturaDoGolpe(alvo, posicao.y)) continue;
-    const distanciaX = alvo.x - posicao.x;
-    const distanciaZ = alvo.z - posicao.z;
-    const distancia = Math.hypot(distanciaX, distanciaZ);
-    if (distancia > ATAQUE_AEREO.alcanceParaJogarParaBaixo + (alvo.raio || 0)) continue;
-    const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
-    if (distancia > 0.3 && cossenoDoAngulo < Math.cos(ANGULO_DO_GOLPE)) continue;
-    aplicarDanoNoAlvo(alvo, 0, frenteX, frenteZ, FORCA_DO_GOLPE_FORTE);
-    alvo.jogarParaBaixo(ATAQUE_AEREO.velocidadeDoMobJogado);
-    jogouAlguem = true;
-  }
-  if (!jogouAlguem) return;
-  combate.pausaDeImpacto = ATAQUE_AEREO.pausaDeImpacto;
-  combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremorAoJogar });
-}
-
-// Pousou do mergulho: empurra todo mundo em volta (mesmo andar), sem tirar vida nem atordoar
-function baterNoChao(combate, jogador, alvos, ataque) {
-  const posicao = jogador.modelo.position;
-  combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
-  combate.pausaDeImpacto = ATAQUE_AEREO.pausaDeImpacto;
-  const atingidos = [];
-  for (const alvo of alvos) {
-    if (alvo.podeSerAcertado === false) continue;
-    if (!estaNaAlturaDoGolpe(alvo, posicao.y)) continue;
-    if (Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > ATAQUE_AEREO.raio + (alvo.raio || 0)) continue;
-    atingidos.push(alvo);
-  }
-  const frenteX = Math.sin(jogador.anguloDoCorpo);
-  const frenteZ = Math.cos(jogador.anguloDoCorpo);
-  combate.aoImpactar?.({ tremor: ATAQUE_AEREO.tremor });
-  if (atingidos.length === 0) return;
-  for (const alvo of atingidos) {
-    // Empurra cada um para longe de onde caiu (dano 0: o mergulho não tira vida, versão 0.20.63)
-    // Não atordoa mais (versão 0.20.66, decisão do dono)
-    aplicarDanoNoAlvo(alvo, 0, alvo.x - posicao.x || frenteX, alvo.z - posicao.z || frenteZ, FORCA_DO_GOLPE_FORTE);
-  }
 }
 
 // Terminou o passo: abre a janela do combo e solta o toque guardado, se houver
@@ -574,11 +388,10 @@ function terminarGolpe(combate, jogador) {
   if (guardado) comecarPassoDoCombo(combate, jogador, guardado);
 }
 
-// Dano no alvo. forca: 0 (golpe fraco) ou 1 (forte e mergulho): só muda a reação visual
-// (o tranco do chefe, o balanço do boneco)
-function aplicarDanoNoAlvo(alvo, dano, frenteX, frenteZ, forca) {
+// Dano no alvo
+function aplicarDanoNoAlvo(alvo, dano, frenteX, frenteZ) {
   const tamanho = Math.hypot(frenteX, frenteZ) || 1;
-  alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho, forca);
+  alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho);
 }
 
 function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstaculos) {
@@ -589,10 +402,8 @@ function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstacu
 
 // No instante do golpe: acha quem está na área do passo (leque na frente ou volta inteira)
 // e acerta todos, com o multiplicador, a pausa e o tremor do passo.
-// Devolve true se o lançador jogou algum mob para cima.
 function acertarOuErrar(combate, jogador, alvos, arma, passo) {
   const alcance = passo.alcance;
-  const forca = passo.ehFinal || passo.lancaParaCima ? FORCA_DO_GOLPE_FORTE : 0;
   const posicao = jogador.modelo.position;
   const frenteX = Math.sin(jogador.anguloDoCorpo);
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
@@ -608,30 +419,21 @@ function acertarOuErrar(combate, jogador, alvos, arma, passo) {
     const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
     if (passo.area === 'volta' || cossenoDoAngulo >= Math.cos(ANGULO_DO_GOLPE)) atingidos.push(alvo);
   }
-  if (atingidos.length === 0) return false; // golpe no ar: nada a mostrar
+  if (atingidos.length === 0) return; // golpe no ar: nada a mostrar
 
   // Peixe na mão (era a seriema até a versão 1.0.16): bate mais forte que a arma
   const danoComBuff = Math.round(calcularDanoAtual(arma) * passo.multiplicador * medirMultiplicadorDoMobPego(combate));
-  let lancouAlguem = false;
   let quicouAlguem = false;
   for (const alvo of atingidos) {
-    aplicarDanoNoAlvo(alvo, danoComBuff, frenteX, frenteZ, forca);
-    // Ataque forte (versão 0.20.59, decisão do dono): o lançador atordoa mobs e chefes (o mob
-    // lançado fica atordoado quando cair)
-    if (passo.lancaParaCima && alvo.podeSerAcertado !== false) alvo.atordoar?.();
-    // Lançador: só os mobs (só eles têm lancarParaCima) sobem, se ainda estiverem de pé
-    if (passo.lancaParaCima && alvo.lancarParaCima && alvo.podeSerAcertado !== false) {
-      alvo.lancarParaCima(VELOCIDADE_DO_LANCADOR);
-      lancouAlguem = true;
-    } else if (alvo.estaNoAr?.()) {
-      // Inimigo que está no ar (pulou ou caiu): quica e continua lá em cima
-      alvo.lancarParaCima?.(VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
-      if (alvo.lancarParaCima) quicouAlguem = true;
+    aplicarDanoNoAlvo(alvo, danoComBuff, frenteX, frenteZ);
+    // Inimigo que está no ar: quica e continua lá em cima
+    if (alvo.estaNoAr?.() && alvo.lancarParaCima) {
+      alvo.lancarParaCima(VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
+      quicouAlguem = true;
     }
   }
   // O jogador no ar quica junto com o mob (os dois caem igual e continuam juntos lá em cima)
-  if (quicouAlguem && !combate.simulacaoDoAr && estaNoAr(posicao)) lancarNoAr(posicao, VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
+  if (quicouAlguem && estaNoAr(posicao)) lancarNoAr(posicao, VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
   combate.pausaDeImpacto = passo.pausa;
   combate.aoImpactar?.({ tremor: passo.tremor });
-  return lancouAlguem;
 }

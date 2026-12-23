@@ -140,6 +140,7 @@
   - [x] **Versão 1.0.73:** (GDD 9.0.73) 3 duplas com nome na tela; 2 gaiolas com bichos raros dourados depois de cada chefe das ilhas, com o poder dobrado.
   - [x] **Versão 1.0.74:** (GDD 9.0.74) macaquinho e macaquinha novos, de uma pele só, com rosto animado (modelo enviado pelo dono).
   - [x] **Versão 1.0.75:** (GDD 9.0.75) ouro de metal, vagas da mão e da cabeça, câmera lenta a cada 3 golpes, Arrumar na barra do menu; saíram as roupas de enfeite, o sangue, o dente e a Força dos bichos.
+  - [x] **Versão 1.0.76:** (GDD 9.0.76) limpeza do código: sapo, estrela-do-mar, cavalo-marinho, arquivos do Blender, visualizador de combos e tudo o que estava sem uso.
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

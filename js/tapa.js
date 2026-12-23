@@ -53,14 +53,6 @@ export function definirMaoLigeira(estaLigeira) {
 export const temMaoLigeira = () => maoLigeira;
 const medirAlcanceAMais = (combate) => (maoLigeira ? METROS_A_MAIS_DA_MAO_LIGEIRA : 0) + medirAlcanceDoPoder(combate);
 
-// Pimenta (guardada, frutas.js): o tapa valia mais. Sem efeito desde a versão 1.0.34 (tapa sem dano).
-let forcaDoTapa = 1;
-export function definirForcaDoTapa(novaForca) {
-  forcaDoTapa = novaForca;
-}
-export function lerForcaDoTapa() {
-  return forcaDoTapa;
-}
 
 // Reaproveitados (nada é criado a cada quadro)
 const posicaoDoOmbro = new THREE.Vector3();

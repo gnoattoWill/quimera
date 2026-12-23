@@ -52,7 +52,7 @@ export function criarDuplas(mundo) {
     if (!mundo.podeApanhar(alvo)) return;
     for (const cor of CORES_DO_ABRACO) mundo.respingar(alvo.x, lerAltura(alvo) + 0.2, alvo.z, cor, 5);
     mundo.bater(alvo, medirDano(alvo));
-    alvo.prenderNaBolha?.(TEMPO_SEGURANDO); // o bicho comum para onde está; o chefe só leva o beliscão
+    alvo.segurarParado?.(TEMPO_SEGURANDO); // o bicho comum para onde está; o chefe só leva o beliscão
   }
 
   return {

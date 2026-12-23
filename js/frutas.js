@@ -1,29 +1,12 @@
-// Frutas mágicas (versão 1.0.28, etapa R1; ROGUELITE.md seção 5): depois de cada chefe aparecem 3
-// frutas diferentes; encostar numa escolhe (as outras somem) e o efeito dura até o fim da partida.
-// Nesta etapa são 3: Coco, Pimenta e Maracujá (as outras chegam na R2). Escolher a mesma de novo
-// numa ilha seguinte soma o efeito.
-// Cada fruta flutua girando em cima de um brilho no chão, com o nome e o efeito escritos em cima
-// (um texto da página que segue a fruta na tela).
-// Modelos segundo o MODELAGEM.md: anéis facetados e folhas, contorno preto, toon de 2 tons.
-// Versão 1.0.32 (pedido do dono: "substitua as 3 frutas por uma banana que regenera vida"): depois
-// do chefe aparece só UMA BANANA, que enche a vida toda. Coco, Pimenta e Maracujá saíram da lista
-// (os modelos e os efeitos ficam aqui, para voltar se o dono quiser).
+// Banana de depois do chefe (versão 1.0.28; desde a 1.0.32 só ela, no lugar das 3 frutas mágicas):
+// flutua girando em cima de um brilho no chão, com o nome e o efeito escritos embaixo (um texto da
+// página que a segue na tela). Encostar nela enche a vida toda.
 import * as THREE from 'three';
 import { criarBananaSolta } from './bananeira.js';
-import {
-  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DOS_DETALHES, CONTORNO_DO_CORPO,
-} from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
 import { aplicarCurvaturaDoMundo, medirQuedaDaCurvatura } from './curvatura.js';
 import { obterAlturaDoChao } from './terreno.js';
-import { definirForcaDoTapa, lerForcaDoTapa } from './tapa.js';
-import { definirNocauteAMais, lerNocauteAMais } from './mobs.js';
 
 // ===== Valores para ajustar testando =====
-const VIDA_A_MAIS_DO_COCO = 2; // golpes de vida máxima a mais
-const CURA_DO_COCO = 2;
-const FORCA_A_MAIS_DA_PIMENTA = 0.5; // o tapa vale +50%
-const NOCAUTE_A_MAIS_DO_MARACUJA = 3; // segundos
 const DISTANCIA_ENTRE_AS_FRUTAS = 2.4; // metros
 const DISTANCIA_PARA_PEGAR = 0.95; // metros do jogador até a fruta
 const ALTURA_DAS_FRUTAS = 1.0; // metros acima do chão
@@ -41,101 +24,21 @@ const ALTURA_DO_BRILHO = 0.06; // metros acima do chão (antes ficava meio enter
 export const FRUTAS = [
   { id: 'banana', nome: 'Banana', efeito: 'Enche toda a vida' },
 ];
-// Fora desde a versão 1.0.32:
-// { id: 'coco', nome: 'Coco', efeito: '+2 de vida máxima e cura 2' },
-// { id: 'pimenta', nome: 'Pimenta', efeito: 'Tapa causa +50%' },
-// { id: 'maracuja', nome: 'Maracujá', efeito: 'Nocaute dura +3 s' },
-
-// Aplica a fruta escolhida (combate: o estado do jogador, para o Coco)
+// Aplica a fruta escolhida (combate: o estado do jogador)
 export function aplicarFruta(id, combate) {
-  if (id === 'banana') {
-    combate.vida = combate.vidaMaxima;
-  } else if (id === 'coco') {
-    combate.vidaMaxima += VIDA_A_MAIS_DO_COCO;
-    combate.vida = Math.min(combate.vidaMaxima, combate.vida + CURA_DO_COCO);
-  } else if (id === 'pimenta') {
-    definirForcaDoTapa(lerForcaDoTapa() + FORCA_A_MAIS_DA_PIMENTA);
-  } else if (id === 'maracuja') {
-    definirNocauteAMais(lerNocauteAMais() + NOCAUTE_A_MAIS_DO_MARACUJA);
-  }
-}
-
-// Partida nova: nenhuma fruta (a vida máxima volta sozinha: o combate é criado de novo)
-export function zerarFrutasDaPartida() {
-  definirForcaDoTapa(1);
-  definirNocauteAMais(0);
+  if (id === 'banana') combate.vida = combate.vidaMaxima;
 }
 
 // ---------- Modelos ----------
 
-// Coco: bola marrom peluda, um pouco achatada, com os 3 "olhinhos" escuros em cima
-const criarCoco = () => criarPecaPorAneis([
-  { y: -0.13, pontos: anelRedondo(7, 0.06, 0.06), luz: 0.8 },
-  { y: -0.09, pontos: anelRedondo(7, 0.13, 0.13), luz: 0.9 },
-  { y: 0.0, pontos: anelRedondo(7, 0.16, 0.16), luz: 1.0 },
-  { y: 0.09, pontos: anelRedondo(7, 0.13, 0.13), luz: 1.1 },
-  { y: 0.14, pontos: anelRedondo(7, 0.05, 0.05), luz: 1.15 },
-]);
-const OLHOS_DO_COCO = [[0.0, 0.145, 0.03], [-0.03, 0.145, -0.02], [0.03, 0.145, -0.02]].map(([x, y, z]) => [
-  [x - 0.018, y, z - 0.012], [x + 0.018, y, z - 0.012], [x, y, z + 0.02],
-]);
-const FIAPOS_DO_COCO = [
-  [[0.1, 0.1, 0.06], [0.16, 0.12, 0.1], [0.12, 0.06, 0.1]],
-  [[-0.12, 0.04, 0.08], [-0.19, 0.06, 0.1], [-0.15, 0.0, 0.12]],
-  [[0.05, -0.05, -0.15], [0.08, -0.02, -0.21], [0.11, -0.08, -0.17]],
-];
-// Pimenta: comprida e curvada, vermelha, com o cabinho verde
-const criarPimenta = () => criarTuboPorCaminho([
-  [0, 0.16, 0, 0.06], [0.03, 0.04, 0.01, 0.07], [0.02, -0.08, 0.02, 0.055], [-0.04, -0.17, 0.02, 0.03], [-0.1, -0.21, 0.01, 0.008],
-], { lados: 6, pontaRedonda: true });
-const criarCabinho = () => criarTuboPorCaminho([[0, 0.15, 0, 0.022], [0.01, 0.22, 0, 0.018], [0.05, 0.27, 0, 0.012]], { lados: 4 });
-const FOLHAS_DA_PIMENTA = [
-  [[0, 0.17, 0], [0.07, 0.15, 0.04], [0.03, 0.12, 0.06]],
-  [[0, 0.17, 0], [-0.07, 0.15, 0.02], [-0.04, 0.12, -0.05]],
-];
-// Maracujá: amarelo, um pouco comprido, com pintinhas claras e o cabinho verde
-const criarMaracuja = () => criarPecaPorAneis([
-  { y: -0.15, pontos: anelRedondo(7, 0.05, 0.05), luz: 0.85 },
-  { y: -0.1, pontos: anelRedondo(7, 0.12, 0.12), luz: 0.95 },
-  { y: 0.0, pontos: anelRedondo(7, 0.145, 0.145), luz: 1.0 },
-  { y: 0.1, pontos: anelRedondo(7, 0.12, 0.12), luz: 1.1 },
-  { y: 0.15, pontos: anelRedondo(7, 0.05, 0.05), luz: 1.15 },
-]);
-const PINTAS_DO_MARACUJA = [[0.08, 0.04, 0.12], [-0.1, -0.03, 0.1], [0.02, -0.08, 0.13], [0.12, -0.05, -0.07], [-0.06, 0.08, -0.11]].map(([x, y, z]) => {
-  const tamanho = Math.hypot(x, z) || 1;
-  const ladoX = -z / tamanho;
-  const ladoZ = x / tamanho;
-  return [[x - ladoX * 0.015, y - 0.012, z - ladoZ * 0.015], [x + ladoX * 0.015, y - 0.012, z + ladoZ * 0.015], [x, y + 0.018, z]];
-});
-const criarCabinhoDoMaracuja = () => criarTuboPorCaminho([[0, 0.14, 0, 0.02], [0.02, 0.21, 0, 0.016], [0.07, 0.25, 0.01, 0.01]], { lados: 4 });
 
-// Monta o modelo de uma fruta (centro no meio dela)
-function criarModeloDaFruta(id, opcoes) {
-  if (id === 'banana') {
-    const banana = criarBananaSolta(opcoes);
-    banana.scale.setScalar(TAMANHO_DA_BANANA / TAMANHO_DAS_FRUTAS); // o grupo de fora aumenta de novo
-    const centro = new THREE.Group();
-    centro.add(banana);
-    return centro;
-  }
-  return montarComMaisLados(() => {
-    const grupo = new THREE.Group();
-    const verde = obterMaterial(0x4aa83a, opcoes);
-    if (id === 'coco') {
-      adicionarPecaComContorno(grupo, 'fruta-coco', criarCoco, obterMaterial(0x7a4a24, opcoes), opcoes, CONTORNO_DO_CORPO);
-      OLHOS_DO_COCO.forEach((pontos, i) => adicionarFolhaComContorno(grupo, 'fruta-olhoDoCoco-' + i, pontos, obterMaterial(0x2a160a, opcoes), opcoes, 1.0, [0, -0.004, 0]));
-      FIAPOS_DO_COCO.forEach((pontos, i) => adicionarFolhaComContorno(grupo, 'fruta-fiapoDoCoco-' + i, pontos, obterMaterial(0xb88a50, opcoes), opcoes, 1.1));
-    } else if (id === 'pimenta') {
-      adicionarPecaComContorno(grupo, 'fruta-pimenta', criarPimenta, obterMaterial(0xe8241a, opcoes), opcoes, CONTORNO_DO_CORPO);
-      adicionarPecaComContorno(grupo, 'fruta-cabinhoDaPimenta', criarCabinho, verde, opcoes, CONTORNO_DOS_DETALHES);
-      FOLHAS_DA_PIMENTA.forEach((pontos, i) => adicionarFolhaComContorno(grupo, 'fruta-folhaDaPimenta-' + i, pontos, verde, opcoes, 1.15, [0, -0.004, 0]));
-    } else {
-      adicionarPecaComContorno(grupo, 'fruta-maracuja', criarMaracuja, obterMaterial(0xf4c428, opcoes), opcoes, CONTORNO_DO_CORPO);
-      PINTAS_DO_MARACUJA.forEach((pontos, i) => adicionarFolhaComContorno(grupo, 'fruta-pintaDoMaracuja-' + i, pontos, obterMaterial(0xfff1b0, opcoes), opcoes, 1.0, [0, 0, 0]));
-      adicionarPecaComContorno(grupo, 'fruta-cabinhoDoMaracuja', criarCabinhoDoMaracuja, verde, opcoes, CONTORNO_DOS_DETALHES);
-    }
-    return grupo;
-  });
+// Banana (centro no meio dela)
+function criarModeloDaBanana(opcoes) {
+  const banana = criarBananaSolta(opcoes);
+  banana.scale.setScalar(TAMANHO_DA_BANANA / TAMANHO_DAS_FRUTAS); // o grupo de fora aumenta de novo
+  const centro = new THREE.Group();
+  centro.add(banana);
+  return centro;
 }
 
 // Brilho no chão embaixo de cada fruta (um disco claro somado à cor de trás)
@@ -164,7 +67,7 @@ export function criarFrutas(cena, opcoes) {
   const pontoNaTela = new THREE.Vector3();
   const frutas = FRUTAS.map((dados) => {
     const grupo = new THREE.Group();
-    const modelo = criarModeloDaFruta(dados.id, opcoes);
+    const modelo = criarModeloDaBanana(opcoes);
     modelo.scale.setScalar(TAMANHO_DAS_FRUTAS);
     modelo.position.y = ALTURA_DAS_FRUTAS;
     grupo.add(modelo);

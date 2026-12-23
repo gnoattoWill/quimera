@@ -1,6 +1,6 @@
 // Pose do personagem no ar e no pouso (o que sobrou de escalada.js, que saiu na versão 1.0.2
 // junto com a escalada e o pulo da parede, decisão do dono). O personagem ainda sai do chão
-// (salto montado no sapo, golpe de chefe que joga longe):
+// (pulo, golpe de chefe que joga longe):
 // - No ar há uma pose própria e, ao cair de alto, uma agachadinha.
 // - Andando no ar (versão 0.20.45, decisão do dono): o corpo se joga para a frente, na direção
 //   em que vai; pousando assim, dá uma cambalhota.
@@ -62,7 +62,7 @@ export function animarNoAr(jogador, segundos, intensidadeDoJoystick = 0, combate
   const estaSubindo = estaNoArAgora && posicao.y > noAr.alturaAnterior + 0.001;
   noAr.alturaAnterior = posicao.y;
   noAr.pesoDaSubida += ((estaSubindo ? 1 : 0) - noAr.pesoDaSubida) * (1 - Math.exp(-SUAVIDADE_DA_SUBIDA * segundos));
-  const estaAtacando = Boolean(combate && (combate.golpe || combate.ataqueAereo));
+  const estaAtacando = Boolean(combate && combate.golpe);
   if (estaNoArAgora) {
     noAr.tempoNoAr += segundos;
     noAr.tempoDaCambalhota = -1;

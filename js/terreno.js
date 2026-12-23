@@ -6,16 +6,14 @@
 //   navio (navio.js): lista de { direcaoX, direcaoZ, limite }, em metros a partir do meio;
 // - FAIXAS: a passagem de areia entre duas ilhas (segmento de A até B, com meia largura);
 // - SÓLIDOS: pedras e coqueiros (círculos com altura). Ninguém atravessa; quem anda desliza em
-//   volta e o tatu rolando quica. O jogador ESCALA (escalada.js) e pode ficar EM CIMA das pedras
+//   volta. O jogador ESCALA (escalada.js) e pode ficar EM CIMA das pedras
 //   (o topo delas vira chão); quem está acima de um sólido passa por cima dele. soBloqueia: true
 //   (versão 1.0.46: moradores e enfeites de casa): ninguém sobe, escala nem passa por cima.
-// Quem é lançado para cima (salto do sapo, golpe que joga longe) ou sai do topo de uma pedra cai
+// Quem é lançado para cima (pulo, golpe que joga longe) ou sai do topo de uma pedra cai
 // com gravidade até o chão embaixo.
 // Uso: definirTerreno({ ilhas: [], faixas: [], solidos: [] }) ao entrar no mapa (null = sem limite).
 // O objeto é o mesmo o jogo todo: o arquipélago muda as listas dele.
 
-// Altura do corpo (o pé da câmera e das contas de quem anda)
-export const ALTURA_DO_CORPO = 1.6;
 // Queda: aceleração para baixo (m/s²) e o maior intervalo entre dois quadros
 export const GRAVIDADE = 25;
 const MAIOR_INTERVALO_DA_QUEDA = 0.1;
@@ -228,12 +226,6 @@ export function lancarNoAr(posicao, velocidadeParaCima) {
   ultimo.momento = performance.now();
 }
 
-// Faz o corpo descer pelo menos a esta velocidade (só quem está no ar)
-export function acelerarAQueda(posicao, velocidadeParaBaixo) {
-  const ultimo = ultimosLugares.get(posicao);
-  if (ultimo) ultimo.velocidadeDaQueda = Math.max(ultimo.velocidadeDaQueda, velocidadeParaBaixo);
-}
-
 // Planando (a arraia vestida, versão 1.0.72): desce no máximo a esta velocidade
 export function amaciarAQueda(posicao, velocidadeMaxima) {
   const ultimo = ultimosLugares.get(posicao);
@@ -292,14 +284,3 @@ export function acharDirecaoDoCaminho(deX, deZ, ateX, ateZ, saida) {
   return saida;
 }
 
-// Para onde fugir: um ponto longe de (longeDeX, longeDeZ), dentro do chão. Escreve em saida.
-export function acharLugarMaisLongeAlcancavel(deX, deZ, longeDeX, longeDeZ, saida, distancia = 14) {
-  const fugaX = deX - longeDeX;
-  const fugaZ = deZ - longeDeZ;
-  const tamanho = Math.hypot(fugaX, fugaZ) || 1;
-  saida.x = deX + (fugaX / tamanho) * distancia;
-  saida.z = deZ + (fugaZ / tamanho) * distancia;
-  saida.y = 0;
-  empurrarParaDentro(saida);
-  return saida;
-}

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { abrirOficina } from './kit.js';
 import { abrirDetalhes, criarFaixaDaPele, criarTraco, pintarCicatriz } from './grotesco.js';
-import { NIVEIS, DUAS_VOLTAS, V, limitar, suave, misturar, mudarCor, sortear, pintar, criarMaterial as montarMaterial, TINTA as tinta, criarTubo, criarPlaca, criarCalota, contarTriangulos } from './estilo.js';
+import { NIVEIS, DUAS_VOLTAS, V, suave, misturar, mudarCor, sortear, pintar, criarMaterial as montarMaterial, TINTA as tinta, criarTubo, criarPlaca, criarCalota, contarTriangulos } from './estilo.js';
 
 // As cores são as dos arquivos do dono (versão 1.0.70): verde vivo com beiras laranja, manchas de onça e luvas vermelhas
 const VERDE = [22, 158, 122], ESCURO = [12, 78, 92], CLARO = [116, 222, 150], CREME = [255, 226, 158], LARANJA = [255, 128, 40], VERMELHO = [232, 52, 44], NOITE = [16, 34, 58];

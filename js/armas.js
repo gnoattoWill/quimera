@@ -1,7 +1,8 @@
 // Armas (GDD 9.1 e 11). Desde a versão 0.20.63 (decisão do dono) só existe o ESPADÃO (2 mãos).
 // Os facões, o Forjar e o Melhorar do Ferreiro e o Escolher arma do Baú saíram (estão no
 // histórico do git, versão 0.20.62). O martelo saiu na 0.20.43; a pistola e o canhão, na 0.20.21.
-// - Combos (versão 0.20.22): a ordem de toques (F) e o lançador (L) escolhem o golpe (COMBOS, abaixo).
+// - Combos (versão 0.20.22): a ordem de toques (F) escolhe o golpe (COMBOS, abaixo).
+//   Hoje quem bate assim é o peixe na mão (mobPego.js). O lançador e o mergulho saíram na 1.0.76.
 // - Dano: o danoBase do Espadão vezes o multiplicador de cada passo do combo (a vida em pontos
 //   da 0.20.63 voltou a ser em números na 0.20.64).
 //   Raridade e nível continuam no save (para não mexer no formato), sem uso.
@@ -18,7 +19,7 @@ export const RARIDADES = {
 };
 const AUMENTO_POR_NIVEL = 0.1; // 10% do dano base por nível (saves antigos)
 // Tipos de arma. icone: reserva da grade (os menus usam a miniatura 3D). maos: 1 ou 2.
-// familiaDeCombo: qual lista de COMBOS a arma usa (sem ela: a lista 'basica').
+// familiaDeCombo: qual lista de COMBOS a arma usa.
 // inclinacao / abertura: como a arma fica na mão (ver criarModeloDaArma).
 // deslocamentoNoCabo (2 mãos): quanto o modelo sobe para a mão direita ficar no alto do cabo
 // e a esquerda logo abaixo (ver PONTO_DA_SEGUNDA_MAO).
@@ -30,10 +31,8 @@ export const TIPOS_DE_ARMA = {
 };
 
 // ---------- Combos (versão 0.20.22, decisão do dono; GDD 9.2) ----------
-// F = toque. L = lançador (deslizar para baixo e logo para cima, no chão; versão 0.20.44).
-// Segurar não ataca mais (versão 0.20.44, decisão do dono). Cada linha é um passo, achado pela
-// sequência inteira até ele (ex.: 'FFF'). Uma entrada que não continua nenhuma linha começa um
-// combo novo com ela. Depois de um FINAL o combo volta ao começo.
+// F = toque. Cada linha é um passo, achado pela sequência inteira até ele (ex.: 'FF'). Uma entrada
+// que não continua nenhuma linha começa um combo novo com ela.
 //
 // Números para ajustar testando (tempos em segundos, distâncias em metros):
 // - mao: 'direita', 'esquerda', 'duas' (as duas lâminas juntas) ou 'daVez' (alterna as mãos);
@@ -45,19 +44,7 @@ export const TIPOS_DE_ARMA = {
 // - area: 'leque' (160° na frente) ou 'volta' (360°, todos em volta);
 // - ehFinal: finalizador (pausa e tremor maiores, pose segurada, fica parado até o fim);
 // - pausa / tremor: pausa de impacto e tremor da câmera no acerto;
-// - queda (só no ar): metros por segundo para baixo a partir do fim do preparo; a pose para no
-//   instante do golpe até pousar, e o dano sai no pouso;
-// - viraMergulho (só no ar): depois do dano, vira o mergulho na hora (com a batida no chão);
-// - poseSegurada: segundos parado na pose do golpe (sem ela: 0,22 no FINAL, 0,03 nos outros);
-// - ondaNoChao: no instante do golpe sai a onda de poeira no chão (a mesma do mergulho);
-// - lancaParaCima: o lançador; os mobs atingidos sobem e o jogador sobe junto (combate.js).
-// Armas lentas (lentidaoDoGolpe) esticam todos os tempos do passo.
-// Lançador (versão 0.20.44, decisão do dono): corte de baixo para cima que joga os mobs para o
-// alto (chefes e gigantes levam o dano, mas não sobem); o jogador sobe junto e segue no ar
-const PASSO_DO_LANCADOR = {
-  sequencia: 'L', nome: 'Lançador', animacao: 'corteParaCima', mao: 'direita', multiplicador: 1.2, lancaParaCima: true,
-  preparo: 0.1, golpe: 0.18, duracao: 0.42, alcance: 1.6, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.1,
-};
+// - poseSegurada: segundos parado na pose do golpe (sem ela: 0,22 no FINAL, 0,03 nos outros).
 export const COMBOS = {
   // Espadão (2 mãos, versão 0.20.24): golpes largos e mais lentos; a mão esquerda segura o cabo.
   // Versão 0.20.45 (decisão do dono): corta da direita para a esquerda, volta da esquerda para a
@@ -68,7 +55,6 @@ export const COMBOS = {
         preparo: 0.1, golpe: 0.18, duracao: 0.36, alcance: 1.8, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.08 },
       { sequencia: 'FF', nome: 'Corte horizontal de volta', animacao: 'corteHorizontalDeVolta', mao: 'direita', multiplicador: 1.1,
         preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.3, area: 'leque', pausa: 0.07, tremor: 0.09 },
-      { ...PASSO_DO_LANCADOR, alcance: 1.9 },
     ],
     ar: [
       { sequencia: 'F', nome: 'Corte horizontal no ar', animacao: 'corteHorizontal', mao: 'direita', multiplicador: 1,
@@ -77,23 +63,15 @@ export const COMBOS = {
         preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.2, area: 'leque', pausa: 0.07, tremor: 0.09 },
     ],
   },
-  // Arma sem família de combos (nenhuma hoje; para armas novas): golpe e lançador
-  basica: {
-    chao: [
-      { sequencia: 'F', nome: 'Golpe', animacao: 'corteDiagonal', mao: 'daVez', multiplicador: 1,
-        preparo: 0.05, golpe: 0.1, duracao: 0.22, alcance: 1.35, avanco: 0.3, area: 'leque', pausa: 0.06, tremor: 0.05 },
-      PASSO_DO_LANCADOR,
-    ],
-  },
 };
 
 // Lista de passos da arma da mão direita no chão ou no ar (sem lista do ar: usa a do chão)
 export function obterListaDeCombos(arma, estaNoAr) {
-  const familia = COMBOS[TIPOS_DE_ARMA[arma.tipo].familiaDeCombo] || COMBOS.basica;
+  const familia = COMBOS[TIPOS_DE_ARMA[arma.tipo].familiaDeCombo];
   return (estaNoAr && familia.ar) || familia.chao;
 }
 
-// O próximo passo: continua a sequência, ou começa um combo novo com a entrada ('F' ou 'L')
+// O próximo passo: continua a sequência, ou começa um combo novo com a entrada ('F')
 export function acharPassoDoCombo(lista, sequenciaAtual, entrada) {
   return lista.find((passo) => passo.sequencia === sequenciaAtual + entrada)
     || lista.find((passo) => passo.sequencia === entrada);
@@ -104,20 +82,10 @@ export function calcularDanoAtual(arma) {
   return Math.round(calcularDanoDaArma(arma));
 }
 
-// Ex.: "1 mão" ou "2 mãos" (sem tipos de dano desde a versão 0.20.21)
-export function descreverArma(tipo) {
-  return TIPOS_DE_ARMA[tipo].maos === 2 ? '2 mãos' : '1 mão';
-}
-
 // Dano de um golpe com essa arma (dano base + raridade + melhorias)
 export function calcularDanoDaArma(arma) {
   const tipo = TIPOS_DE_ARMA[arma.tipo];
   return Math.round(tipo.danoBase * (1 + RARIDADES[arma.raridade].bonus + AUMENTO_POR_NIVEL * arma.nivel));
-}
-
-// Nome para mostrar nos menus, ex.: "Facão do Capelobo +2"
-export function escreverNomeDaArma(arma) {
-  return TIPOS_DE_ARMA[arma.tipo].nome + (arma.nivel > 0 ? ' +' + arma.nivel : '');
 }
 
 // ---------- Modelos ----------

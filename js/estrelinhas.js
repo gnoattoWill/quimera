@@ -11,7 +11,6 @@ import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { tocarEstrelaAparecendo, tocarEstrelaSumindo } from './sons.js';
 
 export const GOLPES_PARA_DERROTAR_MOB = 3;
-export const GOLPES_PARA_DERROTAR_CHEFE = 9;
 // Versão 1.0.22 (pedido do dono): o jogador tem uma barra de vida de 5 golpes (na tela); as
 // estrelinhas dele só aparecem quando está tonto. Os mobs têm barrinha e estrelas no nocaute.
 // Versão 1.0.27 (pedido do dono: "faça jogador ter o dobro da vida"): 10 golpes.
@@ -48,19 +47,6 @@ export function levarUmGolpe(alvo, golpes = 1) {
   alvo.vida = Math.max(0, alvo.vida - golpes);
   alvo.tempoSemApanhar = 0;
   return alvo.vida <= 0;
-}
-
-// A cada quadro: sem apanhar, uma estrela some a cada TEMPO_PARA_UMA_ESTRELA_SUMIR segundos
-export function deixarEstrelasSumirem(alvo, vidaMaxima, segundos) {
-  if (alvo.vida <= 0 || alvo.vida >= vidaMaxima) {
-    alvo.tempoSemApanhar = 0;
-    return;
-  }
-  alvo.tempoSemApanhar += segundos;
-  if (alvo.tempoSemApanhar >= TEMPO_PARA_UMA_ESTRELA_SUMIR) {
-    alvo.tempoSemApanhar = 0;
-    alvo.vida += 1;
-  }
 }
 
 // alturaNoModelo: onde fica o meio da roda, na medida do modelo (sem a escala dele).

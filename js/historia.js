@@ -59,7 +59,7 @@ const BILHETES = [
   { id: 'sempre12', quando: 'sempre', texto: 'Quando a gente se encontrar, quero ouvir tudo. Até a parte em que você caiu no mar.' },
   { id: 'sempre13', quando: 'sempre', texto: 'Guardei a última banana para você. Depois comi. Mas guardei por um bom tempo!' },
   { id: 'sempre14', quando: 'sempre', texto: 'Uma água-viva veio me dar um abraço. Não recomendo.' },
-  { id: 'sempre15', quando: 'sempre', texto: 'Se tiver medo, pense numa coisa boa. Eu penso em você montado num sapo.' },
+  { id: 'sempre15', quando: 'sempre', texto: 'Se tiver medo, pense numa coisa boa. Eu penso em você montado num caranguejo.' },
   { id: 'sempre16', quando: 'sempre', texto: 'Este bilhete não tem nada importante. Só queria escrever para você.' },
 
   { id: 'casa1', quando: 'casa', texto: 'Fui arrumar a cabana. Achei três cascas de banana embaixo da cama. TRÊS.' },

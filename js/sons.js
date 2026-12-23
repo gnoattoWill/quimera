@@ -137,7 +137,6 @@ export function tocarTamborDoPeito(ehMaoDireita = true) {
 // (degrau 0 = dó, 1 = ré, 2 = mi...), até 2 oitavas acima; a tela volta ao degrau 0.
 const NOTA_DO_PRIMEIRO_GOLPE = 523.25; // Hz (dó)
 const SEMITONS_DA_ESCALA_MAIOR = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24];
-export const DEGRAUS_DA_ESCADINHA = SEMITONS_DA_ESCALA_MAIOR.length;
 export function tocarNotaDoGolpe(degrau) {
   if (!podeTocar()) return;
   const agora = contextoDeAudio.currentTime;
@@ -559,20 +558,6 @@ export function tocarImpactoDaApresentacao() {
   agudo.connect(criarEnvelope(agora, 0.35, 0.9, 0.002));
   prato.start(agora);
   prato.stop(agora + 0.95);
-}
-
-// Bolhas do cavalo-marinho (versão 1.0.20): "blup" de bolha saindo (uma nota que sobe rápido)
-export function tocarBolhaSoprada() {
-  if (!podeTocar()) return;
-  const agora = contextoDeAudio.currentTime;
-  const bolha = contextoDeAudio.createOscillator();
-  bolha.type = 'sine';
-  const nota = sortearEntre(300, 420);
-  bolha.frequency.setValueAtTime(nota, agora);
-  bolha.frequency.exponentialRampToValueAtTime(nota * 2.6, agora + 0.12);
-  bolha.connect(criarEnvelope(agora, 0.35, 0.14, 0.004));
-  bolha.start(agora);
-  bolha.stop(agora + 0.16);
 }
 
 // Bolha estourando: um estalo curto de chiado agudo e um "pop" que cai

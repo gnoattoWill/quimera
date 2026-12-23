@@ -20,7 +20,6 @@ export const BIOMA_TROPICAL = {
     grama: 0x7fd65a,
     gramaClara: 0xa6e86e,
     areia: 0xf6deaa,
-    areiaMolhada: 0xe2bf85,
     rocha: 0xd8cbb4, // pedra clara, cor de areia
     troncoDoCoqueiro: 0xc69a62,
     folhaDoCoqueiro: 0x5fd456,

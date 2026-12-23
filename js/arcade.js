@@ -56,14 +56,11 @@ export function medirDanoDosMobs() {
 }
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
-const TODOS_OS_TIPOS = ['peixe', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho'];
-// Os que estão nas ilhas (de 1.0.61 a 1.0.71, só o peixe). Para um bicho entrar ou sair, é só mudar aqui
-const TIPOS_NO_MAPA = ['peixe', 'caranguejo', 'polvo', 'aguaViva', 'arraia'];
-export const ORDEM_DOS_TIPOS_NAS_ONDAS = TODOS_OS_TIPOS.filter((tipo) => TIPOS_NO_MAPA.includes(tipo));
+// Os bichos das ilhas
+export const ORDEM_DOS_TIPOS_NAS_ONDAS = ['peixe', 'caranguejo', 'polvo', 'aguaViva', 'arraia'];
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
 export const NOMES_DOS_MOBS = {
-  peixe: 'PEIXE', sapoSaltador: 'SAPO SALTADOR', caranguejo: 'CARANGUEJO', polvo: 'POLVO',
-  estrelaDoMar: 'ESTRELA-DO-MAR', aguaViva: 'ÁGUA-VIVA', arraia: 'ARRAIA', cavaloMarinho: 'CAVALO-MARINHO',
+  peixe: 'PEIXE', caranguejo: 'CARANGUEJO', polvo: 'POLVO', aguaViva: 'ÁGUA-VIVA', arraia: 'ARRAIA',
 };
 // Versão 1.0.72 (pedido do dono: "2 tipos por ilha"): cada partida sorteia os 2 de cada ilha, na onda e na
 // luta com o chefe. Até a ilha 3 os 5 já apareceram. No Kraken um é sempre o polvo, que ele cospe.

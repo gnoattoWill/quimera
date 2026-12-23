@@ -24,7 +24,6 @@ import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { prepararPeixeDesenho } from './peixeDesenho.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
-import { criarBolhas } from './bolhas.js';
 import * as THREE from 'three';
 import { estaNaLama } from './lamaDoMangue.js';
 import { obterBioma, BIOMA_RECIFE, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_MANGUE, BIOMA_DO_CEMITERIO, CEU_DO_POR_DO_SOL } from './biomas.js';
@@ -76,11 +75,7 @@ const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 const INICIO = { x: 0, z: Z_DA_TRILHA }; // na parte Praia da casa (versão 1.0.53)
 const RAIO_DOS_MOBS = 6.5; // metros: onde os mobs ficam guardados (as ondas os chamam)
 const QUANTIDADE_DE_MOBS_NA_ARENA = ORDEM_DOS_TIPOS_NAS_ONDAS.length * 7; // 7 de cada: a maior onda (10) usa 5 de cada um dos 2 tipos, e o jogador leva até 2 (versão 1.0.72)
-// Tipos de mob, alternados na roda (o gavião saiu na 0.20.72 e o peixe de bolhas na 1.0.5)
-// Mobs da praia desde a versão 1.0.8 (pedido do dono): caranguejo, baiacu e polvo (a tartaruga saiu
-// na 1.0.9); do mar desde a 1.0.9: estrela-do-mar, água-viva e arraia (o ouriço saiu na 1.0.10).
-// Versão 1.0.16 (pedido do dono): o tatu e o baiacu saíram; o peixe-espada entrou no lugar da seriema.
-// Versão 1.0.20 (pedido do dono): o cavalo-marinho, que sopra bolhas.
+// Tipos de mob, alternados na roda.
 // Quais: ORDEM_DOS_TIPOS_NAS_ONDAS (arcade.js)
 // Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
 const INICIO_DA_NEBLINA = 22;
@@ -166,7 +161,6 @@ export function criarArena() {
 
   // Pedras e coqueiros quebram com 3 golpes (versão 1.0.18) e só voltam na próxima ilha
   const objetosDestrutiveis = criarObjetosDestrutiveis(cena, bioma.paleta, OPCOES_DOS_MAPAS);
-  const bolhas = criarBolhas(cena, OPCOES_DOS_MAPAS); // do cavalo-marinho (versão 1.0.20)
   // Os modelos prontos: 2 de cada tipo (as pedras mudam de lugar) e 1 navio. estaVestido: em uso
   const modelosPorTipo = {};
   const malhasQueEscondem = [];
@@ -521,11 +515,8 @@ export function criarArena() {
     anguloInicial: Math.PI, // olhando para o norte (para cima na tela)
     inicioDaNeblina: INICIO_DA_NEBLINA,
     fimDaNeblina: FIM_DA_NEBLINA,
-    bonecos: [],
-    armadilhas: [],
     mobsDoMapa,
     objetosDestrutiveis, // pedras e coqueiros que quebram (versão 1.0.18)
-    bolhas, // bolhas do cavalo-marinho (versão 1.0.20)
     avisos,
     lerFase: () => fase,
     moradores, // em casa (versão 1.0.41)
@@ -611,7 +602,6 @@ export function criarArena() {
       montarIlhasSecretas();
       ilhasDaAbertura.arrumar(ordemDaPartida);
       mobsDoMapa.reiniciar();
-      bolhas.soltarTodas();
       nuvens.reiniciar();
       indiceDaAtual = 0;
       numeroDaIlhaAtual = 0;
@@ -643,7 +633,6 @@ export function criarArena() {
     irParaIlhaDeTeste(tipo) {
       pedidas = [tipo]; // as secretas também são montadas
       montarIlhasSecretas();
-      bolhas.soltarTodas();
       proximas = [];
       for (const ilha of ilhas) {
         despirIlha(ilha);

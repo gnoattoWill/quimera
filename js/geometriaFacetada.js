@@ -189,45 +189,6 @@ export function criarFolha(pontos, luzDaBorda = 1, luzDoMeio = 1) {
 
 // ---------- Mechas de cabelo ----------
 
-const vetorDaLargura = new THREE.Vector3();
-const vetorDoMeio = new THREE.Vector3();
-const vetorDaPonta = new THREE.Vector3();
-const direcaoNormalizada = new THREE.Vector3();
-const vetorDoContorno = new THREE.Vector3();
-
-// Mecha: folha alongada que sai do couro cabeludo e afina até a ponta, com uma curva.
-// base: onde nasce; direcao: para onde aponta; paraFora: direção que se afasta da cabeça
-// (a mecha se curva para esse lado, dando volume); curva: quanto ela se curva.
-// Adiciona 3 triângulos ao construtor (lista de mechas que vira uma geometria só).
-export function criarMecha(construtor, base, direcao, paraFora, comprimento, largura, curva = 0.2, construtorDoContorno = null) {
-  // Contorno: a mesma mecha, mais larga e mais comprida, um pouco para dentro (atrás dela)
-  if (construtorDoContorno) {
-    vetorDoContorno.copy(base).addScaledVector(paraFora, -0.014).addScaledVector(direcao, -0.016);
-    criarMecha(construtorDoContorno, vetorDoContorno, direcao, paraFora, comprimento * 1.12 + 0.02, largura * 1.5, curva);
-  }
-  direcaoNormalizada.copy(direcao).normalize();
-  vetorDaLargura.crossVectors(direcaoNormalizada, paraFora).normalize().multiplyScalar(largura / 2);
-  // Meio da mecha: um pouco curvado para fora; ponta: mais curvada ainda
-  vetorDoMeio.copy(base).addScaledVector(direcaoNormalizada, comprimento * 0.5).addScaledVector(paraFora, comprimento * curva * 0.5);
-  vetorDaPonta.copy(base).addScaledVector(direcaoNormalizada, comprimento).addScaledVector(paraFora, comprimento * curva);
-
-  const baseEsquerda = [base.x - vetorDaLargura.x, base.y - vetorDaLargura.y, base.z - vetorDaLargura.z];
-  const baseDireita = [base.x + vetorDaLargura.x, base.y + vetorDaLargura.y, base.z + vetorDaLargura.z];
-  const meioEsquerda = [vetorDoMeio.x - vetorDaLargura.x * 0.7, vetorDoMeio.y - vetorDaLargura.y * 0.7, vetorDoMeio.z - vetorDaLargura.z * 0.7];
-  const meioDireita = [vetorDoMeio.x + vetorDaLargura.x * 0.7, vetorDoMeio.y + vetorDaLargura.y * 0.7, vetorDoMeio.z + vetorDaLargura.z * 0.7];
-  const ponta = [vetorDaPonta.x, vetorDaPonta.y, vetorDaPonta.z];
-
-  // Raiz mais escura, ponta mais clara (degradê da mecha)
-  construtor.adicionarTriangulo(baseEsquerda, baseDireita, meioDireita, 0.7, 0.7, 0.95);
-  construtor.adicionarTriangulo(baseEsquerda, meioDireita, meioEsquerda, 0.7, 0.95, 0.95);
-  construtor.adicionarTriangulo(meioEsquerda, meioDireita, ponta, 0.95, 0.95, 1.15);
-}
-
-export function criarConstrutorDeMechas() {
-  const construtor = new ConstrutorDeTriangulos();
-  construtor.ehFolha = true;
-  return construtor;
-}
 
 // ---------- Contorno (casco invertido) ----------
 //

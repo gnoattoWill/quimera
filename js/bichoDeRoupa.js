@@ -22,7 +22,7 @@ const SOBRA_DO_PUF = 0.3; // quanto passa do tamanho
 // O bicho tonto que o toque pega com a mão cheia (de qualquer lado), ou null
 export function acharBichoParaTrocar(combate, jogador, mobs) {
   const pego = combate.mobPego;
-  if (!pego || combate.bichoVestido || !pego.mob.estaPego || pego.acao || combate.preparoDoArremesso || combate.tempoAtordoado > 0 || combate.empurrao) return null;
+  if (!pego || combate.bichoVestido || !pego.mob.estaPego || pego.acao || combate.tempoAtordoado > 0 || combate.empurrao) return null;
   const posicao = jogador.modelo.position;
   let maisPerto = null;
   let menorFolga = ALCANCE_DA_TROCA;
@@ -44,7 +44,6 @@ function passarParaACabeca(combate, jogador) {
   soltarDaMao(combate, jogador);
   combate.golpe = null;
   combate.temToqueGuardado = false;
-  combate.preparoDoArremesso = null;
   vestirBicho(combate, mob, golpesUsados);
 }
 export function trocarBicho(combate, jogador, novo) {

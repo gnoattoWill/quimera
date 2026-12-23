@@ -72,11 +72,6 @@ export function atualizarRastrosDaArma(rastros, partes, combate, segundosDesdeUl
       usaEsquerda = passo.mao === 'duas' || golpe.lado === 'esquerda';
     }
   }
-  // Mergulho: as duas lâminas deixam rastro enquanto descem
-  if (combate.ataqueAereo && combate.ataqueAereo.tempoNoChao < 0) {
-    usaDireita = true;
-    usaEsquerda = true;
-  }
   // Arma de 2 mãos: o modelo fica só na mão direita
   if (partes.armaDeDuasMaos && usaEsquerda) usaDireita = true;
   atualizarRastro(rastros.direita, partes.encaixeDaMaoDireita, usaDireita, segundosDesdeUltimoQuadro);

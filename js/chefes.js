@@ -18,7 +18,6 @@
 // O chefe tem a mesma forma dos alvos dos golpes (x, z, raio, modelo, podeSerAcertado,
 // receberGolpe), então o tapa, os golpes do bicho e a mira automática já o acertam.
 import * as THREE from 'three';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { obterAlturaDoChao, obterSolidos } from './terreno.js';
 import { RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
@@ -141,7 +140,7 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
     controladoPorFora: false, // a apresentação mexe no modelo: a base não o coloca no lugar
     // A tela diz quanto vale cada golpe (tapa ou bicho): golpes = 1, ou mais com a Pimenta
     medirValorDoGolpe: null,
-    // Os golpes do jogador chegam aqui (tapa.js, combate.js, mobPego.js, bolhas.js). forca: só a
+    // Os golpes do jogador chegam aqui (tapa.js, combate.js, mobPego.js). forca: só a
     // reação visual (combate.js); golpes: quantos golpes vale (o tapa com a Pimenta vale mais)
     receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, golpes = 1) {
       if (dano <= 0) return;
@@ -318,10 +317,6 @@ export function esconderChefe(chefe) {
   chefe.estrelinhas.zerar();
   chefe.ficha.esconderExtras?.(chefe);
   mudarDeEstadoDoChefe(chefe, ESTADO_ESCONDIDO);
-}
-
-export function estaVisivel(chefe) {
-  return chefe.modelo.visible;
 }
 
 // A cada quadro (o jogo não congelado). segundos: do quadro (0 na pausa de impacto).

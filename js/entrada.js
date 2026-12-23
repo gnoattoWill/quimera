@@ -2,23 +2,16 @@
 //
 // Um dedo:
 // - Toque: sai quase sem mover.
-// - Segurar (de volta na versão 1.0.12): fica parado TEMPO_PARA_SEGURAR. A tela decide se usa
-//   (aoSegurar devolve true); se não usar, soltar depois vale como toque, como antes.
-//   Desde a versão 1.0.13 o segurar tem fim: soltar o dedo avisa aoSoltarSegurado (joga o
-//   bicho); se o toque for cortado (outro dedo, sistema), aoCancelarSegurado.
 // - Deslizar: movimento rápido e curto, e o dedo sai logo.
 // - Arrastar: o dedo fica na tela e se move. Vira o joystick flutuante.
 // Dois dedos:
-// - Toque com dois dedos: encostam e saem sem mudar a distância entre eles.
 // - Pinça: a distância entre os dedos muda. Vira zoom da câmera.
 
 // ---------- Limites dos gestos (ajustáveis testando) ----------
 const MOVIMENTO_MINIMO_PARA_ARRASTAR = 12; // px: abaixo disso, o dedo conta como parado
 const TEMPO_MAXIMO_DO_DESLIZE = 300; // ms: deslize precisa terminar antes disso
 const DISTANCIA_MINIMA_DO_DESLIZE = 40; // px: deslize precisa andar pelo menos isso
-const TEMPO_MAXIMO_DO_TOQUE_COM_DOIS_DEDOS = 400; // ms com os dois dedos na tela
 const MUDANCA_MINIMA_PARA_PINCA = 15; // px de mudança na distância entre os dedos
-const TEMPO_PARA_SEGURAR = 350; // ms parado com o dedo na tela (450 até a versão 1.0.12)
 
 // ---------- Joystick ----------
 const RAIO_MAXIMO_DO_JOYSTICK = 60; // em pixels: até onde o pino pode ir
@@ -36,16 +29,11 @@ export const joystick = {
 const DEDO_INDEFINIDO = 'indefinido'; // acabou de encostar, ainda não se sabe o gesto
 const DEDO_ARRASTANDO = 'arrastando';
 const DEDO_CANCELADO = 'cancelado'; // outro dedo encostou: virou gesto de dois dedos
-const DEDO_SEGURADO = 'segurado'; // ficou parado e a tela usou o "segurar": soltar não é toque
 
 // Funções chamadas quando um gesto é reconhecido. Começam vazias.
 const acoes = {
   aoTocar: () => {}, // (x, y) em pixels da tela
-  aoSegurar: () => false, // (x, y): devolve true se a tela usou o gesto
-  aoSoltarSegurado: () => {}, // (): o dedo que segurava saiu da tela
-  aoCancelarSegurado: () => {}, // (): o segurar foi cortado sem o dedo sair
   aoDeslizar: () => {}, // (direcaoX, direcaoY, nomeDaDirecao): direção com tamanho 1
-  aoTocarComDoisDedos: () => {}, // ()
   aoFazerPinca: () => {}, // (fator): < 1 dedos se afastaram, > 1 se aproximaram
   // Arrasto nas telas sem joystick (ex.: girar o personagem na criação):
   // (deslocamentoX, deslocamentoY) em pixels desde o último movimento
@@ -69,9 +57,7 @@ let momentoDoInicioDoToque = 0;
 
 // Gesto de dois dedos
 let estaComDoisDedos = false;
-let podeSerToqueComDoisDedos = false;
 let virouPinca = false;
-let momentoDoSegundoDedo = 0;
 let distanciaInicialDosDedos = 0;
 let distanciaAnteriorDosDedos = 0;
 
@@ -103,18 +89,6 @@ export function iniciarEntrada(elementoDeToque, acoesDoJogo = {}) {
   elementoDeToque.addEventListener('pointermove', moverToque);
   elementoDeToque.addEventListener('pointerup', terminarToque);
   elementoDeToque.addEventListener('pointercancel', cancelarToque);
-}
-
-// Solta todos os dedos sem disparar gesto (ex.: abriu um menu; os dedos que estavam na
-// tela são ignorados até saírem)
-export function cancelarTodosOsGestos() {
-  cancelarSegurado();
-  dedosNaTela.clear();
-  desligarJoystick();
-  esconderVisualDoGesto();
-  estaComDoisDedos = false;
-  estadoDoDedoPrincipal = DEDO_CANCELADO;
-  idDoDedoPrincipal = null;
 }
 
 // ---------- Eventos do navegador ----------
@@ -161,7 +135,6 @@ function terminarToque(evento) {
 function cancelarToque(evento) {
   if (!dedosNaTela.has(evento.pointerId)) return;
   dedosNaTela.delete(evento.pointerId);
-  cancelarSegurado();
   desligarJoystick();
   esconderVisualDoGesto();
   estaComDoisDedos = false;
@@ -181,21 +154,8 @@ function comecarDedoPrincipal(evento) {
   momentoDoInicioDoToque = performance.now();
 
   mostrarCirculoDoToque();
-  clearTimeout(temporizadorDeSegurar);
-  temporizadorDeSegurar = setTimeout(verificarSegurar, TEMPO_PARA_SEGURAR);
 }
 
-// O dedo ficou parado o bastante: pergunta à tela se ela usa o "segurar"
-let temporizadorDeSegurar = null;
-function verificarSegurar() {
-  if (estadoDoDedoPrincipal !== DEDO_INDEFINIDO || idDoDedoPrincipal === null) return;
-  if (acoes.aoSegurar(origemX, origemY)) estadoDoDedoPrincipal = DEDO_SEGURADO;
-}
-
-// O segurar foi cortado sem o dedo sair (versão 1.0.13): avisa a tela para desistir
-function cancelarSegurado() {
-  if (estadoDoDedoPrincipal === DEDO_SEGURADO) acoes.aoCancelarSegurado();
-}
 
 function moverDedoPrincipal(evento) {
   const deslocamentoX = evento.clientX - origemX;
@@ -221,16 +181,11 @@ function moverDedoPrincipal(evento) {
 }
 
 function terminarDedoPrincipal(evento) {
-  clearTimeout(temporizadorDeSegurar);
   const estadoFinal = estadoDoDedoPrincipal;
   estadoDoDedoPrincipal = DEDO_CANCELADO;
   desligarJoystick();
   sumirVisualDoGesto();
 
-  if (estadoFinal === DEDO_SEGURADO) {
-    acoes.aoSoltarSegurado(); // versão 1.0.13: soltar joga o bicho
-    return;
-  }
   if (estadoFinal === DEDO_CANCELADO) return;
   if (estadoFinal === DEDO_ARRASTANDO && !joystickEstaHabilitado) acoes.aoTerminarArrasto();
 
@@ -266,8 +221,6 @@ function nomearDirecao(direcaoX, direcaoY) {
 
 function comecarGestoDeDoisDedos() {
   // Só é toque com dois dedos se o primeiro dedo ainda não estava fazendo outro gesto
-  podeSerToqueComDoisDedos = estadoDoDedoPrincipal === DEDO_INDEFINIDO;
-  cancelarSegurado();
 
   // O gesto do primeiro dedo é cancelado: personagem para, nada de toque
   desligarJoystick();
@@ -276,7 +229,6 @@ function comecarGestoDeDoisDedos() {
 
   estaComDoisDedos = true;
   virouPinca = false;
-  momentoDoSegundoDedo = performance.now();
   distanciaInicialDosDedos = medirDistanciaEntreOsDedos();
   distanciaAnteriorDosDedos = distanciaInicialDosDedos;
 }
@@ -303,10 +255,6 @@ function atualizarPinca() {
 // até todos saírem (assim o personagem não anda sem querer depois da pinça).
 function terminarGestoDeDoisDedos() {
   estaComDoisDedos = false;
-  const duracao = performance.now() - momentoDoSegundoDedo;
-  if (podeSerToqueComDoisDedos && !virouPinca && duracao <= TEMPO_MAXIMO_DO_TOQUE_COM_DOIS_DEDOS) {
-    acoes.aoTocarComDoisDedos();
-  }
 }
 
 function medirDistanciaEntreOsDedos() {

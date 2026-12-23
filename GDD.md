@@ -79,7 +79,7 @@
 - **Sem visual pixelado** (decisão do dono): renderizar em resolução cheia com bordas suavizadas (antialias), limitando a densidade de pixels a 2x para manter o desempenho no celular. O lado retrô vem dos modelos facetados e das texturas pintadas à mão.
 - Texturas pequenas (até 128 px) com `THREE.NearestFilter` (MODELAGEM.md 6).
 - Os desenhos do rosto são feitos pelo próprio jogo com o Canvas 2D do navegador (traço preto grosso, cores chapadas), uma vez só, e usados como textura com fundo transparente em planos colados no modelo (`js/texturasDoRosto.js`). Assim não é preciso guardar imagens e cada desenho pode ganhar variações facilmente.
-- **Modelos editáveis no Blender** (versão 0.20.4, decisão do dono): o visualizador baixa o modelo como `.glb` e abre um `.glb` editado para conferir (por enquanto só o Capelobo). O arquivo posto na pasta `modelos/` (`modelos/capelobo.glb`) é lido ao abrir o jogo e usado no lugar do modelo do código (versão 0.20.5); sem ele, ou com defeito, fica o do código. Regras em MODELAGEM.md 10.
+- **Modelos editáveis no Blender** (versão 0.20.4, decisão do dono; **saiu na 1.0.76**): o visualizador baixa o modelo como `.glb` e abre um `.glb` editado para conferir (por enquanto só o Capelobo). O arquivo posto na pasta `modelos/` (`modelos/capelobo.glb`) é lido ao abrir o jogo e usado no lugar do modelo do código (versão 0.20.5); sem ele, ou com defeito, fica o do código. Regras em MODELAGEM.md 10.
 - **Neblina** (`scene.fog`) colorida para esconder a distância e criar clima.
 - Iluminação simples (luz ambiente + uma luz direcional) e materiais `MeshLambertMaterial` ou de cor chapada.
 
@@ -510,6 +510,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.76 Limpeza do código (versão 1.0.76, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Saíram de vez** (estavam no código sem aparecer no jogo): Sapo saltador, Estrela-do-mar e Cavalo-marinho com as bolhas dele; o chute dos bichos; o mergulho e o lançador; segurar para jogar o bicho (hoje é deslizar para baixo); as frutas Coco, Pimenta e Maracujá (a Banana fica); missões completas, bonecos e armadilhas; os desenhos antigos do chão.
+- **Saíram as ferramentas** de modelos do Blender (`.glb`) e o visualizador de combos. O visualizador de modelos fica.
+- **Catálogo com 5 bichos:** Peixe, Caranguejo, Polvo, Água-viva e Arraia. "Complete o catálogo" e "todos os tipos" contam só esses.
+- **Save de antes da versão 1.0.3** (formato menor que 21) não é mais convertido: o jogo recomeça e guarda uma cópia do antigo.
+- **Ficam:** o Espadão escondido e os combos dele (é assim que o peixe bate), o rastro da arma e a escalada.
+
 ### 9.0.75 Ouro de metal, vagas dos bichos e limpezas (versão 1.0.75, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Ouro de metal:** bichos raros, a roupa deles, a estátua e as peças de ouro dos enfeites brilham como metal (`js/dourado.js`): um reflexo inventado no shader, sem luz nem textura nova. Olhos, bochechas e rosto não são de metal. Gastando na mão, o ouro fica em brasa.
 - **Duas vagas, mão e cabeça:** as regras estão no ROGUELITE 5.1 e 5.3. Com as duas cheias, o toque só ataca, e a gaiola do raro só balança; o objetivo avisa "Sem vaga: jogue o bicho da mão!". A troca vale a até 2 m da borda do tonto.
