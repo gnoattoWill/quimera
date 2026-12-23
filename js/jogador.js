@@ -61,8 +61,7 @@ const deslize = { x: 0, z: 0 }; // a velocidade do corpo agora (só há um jogad
 // Move o jogador conforme o joystick. A câmera não gira, então
 // "para cima na tela" é sempre "para frente no mundo" (z negativo).
 // multiplicadorDeVelocidade: menor que 1 deixa o jogador mais lento (0 golpeando)
-// alvoDaMira (opcional): o corpo fica sempre de frente para ele. Desde a versão 1.0.64 (pedido do dono:
-// sem mira) só a cena do encontro usa; o joystick só move (de lado, de costas ou em volta do alvo).
+// alvoDaMira (opcional, mira automática): o corpo fica sempre de frente para ele; o joystick só move (de lado, de costas ou em volta do alvo).
 export function moverJogador(jogador, joystick, segundosDesdeUltimoQuadro, limiteDoMapa, obstaculos, multiplicadorDeVelocidade = 1, alvoDaMira = null, estaNoGelo = false) {
   const posicao = jogador.modelo.position;
   const intensidade = Math.min(Math.hypot(joystick.direcaoX, joystick.direcaoY), 1);

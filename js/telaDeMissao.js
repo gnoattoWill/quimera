@@ -139,7 +139,7 @@ import {
   cancelarPreparoDoArremesso, atualizarPreparoDoArremesso, esconderArmaDoJogador, soltarMobPego,
 } from './mobPego.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
-import { comecarTapa, atualizarTapa, cancelarTapa } from './tapa.js';
+import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tapa.js';
 import { comecarProximaDanca, dancar, pararDeDancar, lerDancaAtual } from './dancas.js';
 import { criarRastrosDaArma, atualizarRastrosDaArma, limparRastrosDaArma, lerCorteDaArma } from './rastroDaArma.js';
 import { criarSangue } from './sangue.js';
@@ -187,6 +187,7 @@ const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 // Bicho jogado (versão 1.0.29: deslizar para baixo, vai no inimigo)
 const GOLPES_DO_BICHO_JOGADO_NO_MOB = 3; // um mob inteiro (GOLPES_PARA_DERROTAR_MOB)
 const ALCANCE_DO_BICHO_JOGADO = 14; // metros até o inimigo
+const ALCANCE_PARA_SOLTAR_A_MIRA = 3; // metros até a borda: já mirando, solta passando disso (era 5; ALCANCE_DA_MIRA fica em tapa.js)
 const ABERTURA_DO_ARREMESSO = 0.6; // radianos (~35°) para cada lado da frente do corpo
 const NUMERO_ACIMA_DO_GOLPE_NO_CHEFE = 1; // metros acima de onde sai o sangue
 const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
@@ -1699,7 +1700,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // ---------- Bicho jogado (versão 1.0.29, pedido do dono) ----------
   // "Troque o gesto de jogar mob capturado para quando deslizar pra baixo" e "quando joga mob
   // capturado ele vai na direção do inimigo": deslizar para baixo com o bicho na mão joga o
-  // bicho no inimigo que está NA FRENTE do corpo (versão 1.0.64, pedido do dono: sem mira), o mais perto.
+  // bicho no inimigo que está na mira (bem perto) ou, sem mira, no mais perto que está NA FRENTE do corpo.
   // Chegando, ele explode: no chefe vale 4 golpes, num mob 3 (um mob inteiro). Sem inimigo na
   // frente, o bicho vai para o mar, como antes.
   function acharAlvoDoBichoJogado() {
@@ -1710,6 +1711,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const chefe = mapa.chefe;
     const alcanceNoChefe = ALCANCE_DO_BICHO_JOGADO + (chefe?.ficha.alcanceAMais || 0);
     if (chefe?.tempoDeAbertura > 0 && estaNaFrente(chefe, alcanceNoChefe)) return chefe;
+    // Quem está na mira (bem perto) vem antes de quem está longe, na frente
+    if (combate.alvoDaMira && podeLevarOBichoJogado(combate.alvoDaMira)) return combate.alvoDaMira;
     // Kraken (versão 1.0.40): a hora de acertar um tentáculo preso é curta, então ele também ganha
     const tentaculo = chefe?.estaLutando && chefe.extras?.tentaculos ? acharMaisPerto(chefe.extras.tentaculos, (alvo) => estaNaFrente(alvo, alcanceNoChefe)) : null;
     return tentaculo || acharMaisPerto(inimigosDaIlha, (alvo) => estaNaFrente(alvo, alvo.ehChefe ? alcanceNoChefe : ALCANCE_DO_BICHO_JOGADO));
@@ -1737,6 +1740,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (!combate.mobPego) return false;
     const alvo = acharAlvoDoBichoJogado();
     if (!alvo) return jogarMobPegoNoMar(combate, jogador, acharLugarDoBichoNoMar);
+    if (alvo === combate.alvoDaMira) {
+      const posicao = jogador.modelo.position;
+      jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
+      jogador.modelo.rotation.y = jogador.anguloDoCorpo;
+    }
     return jogarMobPegoNoAlvo(combate, jogador, alvo, () => acertarComOBichoJogado(alvo));
   }
   function acertarComOBichoJogado(alvo) {
@@ -1851,6 +1859,38 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     }
     tempoAteAProximaOnda = -1;
     comecarProximaOnda();
+  }
+
+  // ---------- Mira automática (GDD 9.4; de volta na versão 1.0.65, mais de perto) ----------
+
+  // O alvo ainda conta: vivo, visível, no mesmo andar e a até "alcance" metros da borda dele
+  function podeMirarEm(alvo, alcance) {
+    if (alvo.podeSerAcertado === false || alvo.capturado || (alvo.modelo && !alvo.modelo.visible)) return false;
+    if (alvo.ehChefe && !combate.mobPego) return false; // de mãos vazias só os bichos importam: o tapa não tira vida dele
+    const posicao = jogador.modelo.position;
+    const alturaDoAlvo = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
+    if (Math.abs(alturaDoAlvo - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
+    return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0) <= alcance;
+  }
+
+  // A cada quadro: mantém o alvo enquanto ele estiver perto; senão procura o mais perto
+  function atualizarMiraAutomatica() {
+    // Com um bicho na mão e o chefe tonto por perto, a mira é dele: tudo vale o dobro
+    if (mapa.chefe?.estaLutando && mapa.chefe.tempoDeAbertura > 0 && podeMirarEm(mapa.chefe, ALCANCE_PARA_SOLTAR_A_MIRA)) {
+      combate.alvoDaMira = mapa.chefe;
+      return;
+    }
+    if (combate.alvoDaMira && podeMirarEm(combate.alvoDaMira, ALCANCE_PARA_SOLTAR_A_MIRA)) return;
+    const posicao = jogador.modelo.position;
+    combate.alvoDaMira = null;
+    let menorDistancia = Infinity;
+    for (const alvo of inimigosDaIlha) {
+      if (!podeMirarEm(alvo, ALCANCE_DA_MIRA)) continue;
+      const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0);
+      if (distancia >= menorDistancia) continue;
+      menorDistancia = distancia;
+      combate.alvoDaMira = alvo;
+    }
   }
 
   // Cada golpe novo (tapa ou ataque com o bicho) toca a próxima nota da escala maior; parado um
@@ -2737,6 +2777,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         const controle = combate.empurrao || combate.tempoAtordoado > 0 ? JOYSTICK_PARADO : joystick;
         cortarRecuperacaoParaAndar(combate, controle.estaAtivo);
         const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate) * medirVelocidadeDosPes() * (estaPisandoNaLama() ? VELOCIDADE_NA_LAMA : 1);
+        atualizarMiraAutomatica();
         // Escalada (versão 1.0.7): agarrado, o joystick sobe, dá a volta ou solta (escalada.js);
         // andando contra uma pedra ou um coqueiro, agarra
         if (estaEscalando(escalada)) {
@@ -2747,7 +2788,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         if (!estaEscalando(escalada)) {
           moverJogador(
             jogador, controle, segundosDesdeUltimoQuadro,
-            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, null, estaPisandoNoGelo()
+            mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira, estaPisandoNoGelo()
           );
           if (!combate.golpe && !combate.empurrao && !combate.mobPego?.acao) {
             tentarComecarEscalada(escalada, jogador, controle);
@@ -2816,13 +2857,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // 0.20.69 não piscava)
       piscarAoLevarDano();
 
-      // Versão 1.0.28: na luta com o chefe, a câmera enquadra o jogador e ele; fora dela, só o jogador
+      // Versão 1.0.28: na luta com o chefe, a câmera enquadra o jogador e ele; fora dela, o alvo da mira
       // (voando para o mar ela tem prioridade: o jogador a vê cair)
       const chefeNaLuta = mapa.chefe?.estaLutando && tempoDesmaiado < 0 ? mapa.chefe : null;
       // Versão 1.0.57: ela fica sempre no chefe (os tiros, e a hora em que ele cansa)
       const temFocoProprio = Boolean(chefeNaLuta?.ficha.lerFoco); // o Kraken: o tentáculo preso, ou só o jogador
       const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
-      const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
+      const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
       // Versão 1.0.58 (pedido do dono): com o chefe tonto, quanto mais perto o jogador, mais zoom; o golpe
       // que acaba a fase também (a câmera lenta)
       const estaApanhando = alvo?.ehChefe && (alvo.tempoDeAbertura > 0 || tempoDeCameraLenta > 0);

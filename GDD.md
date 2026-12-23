@@ -510,6 +510,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.65 Mira automática de volta, só de perto (versão 1.0.65, pedido do dono; vale mais que as seções abaixo onde discordar)
+- Pedido do dono: "Faça a mira automática voltar ao que era antes mas diminua o raio do efeito pra quando estiver mais perto".
+- **Começa a mirar a 2 m** da borda do alvo (era 3,5; o tapa, 4,5) e **solta passando de 3 m** (era 5). Mirando: o corpo fica de frente para o alvo, o joystick anda de lado ou de costas, os ataques saem nele e a câmera o enquadra.
+- **Fora desse raio** vale a regra da 1.0.64: ataca para onde olha, e o bicho jogado vai em quem está na frente.
+- **Chefe:** só entra na mira com um bicho na mão (de mãos vazias, os bichos). Tonto e perto, ganha dos bichos.
+- O chefe sem invencibilidade e os tiros da 1.0.64 continuam.
+
 ### 9.0.64 Sem mira, chefe sempre vulnerável e tiros mais espaçados (versão 1.0.64, pedido do dono; vale mais que as seções abaixo onde discordar)
 - Pedido do dono: "Remova mecânica de travar mira, o personagem ataca na direção que estiver olhando / Remova invencibilidade do chefe / Faça os tiros mais espaçados e um pouco mais devagar".
 - **Sem mira:** o corpo olha sempre para onde o joystick manda; parado, continua olhando para o último lado. Nenhum ataque vira o corpo sozinho. A câmera só enquadra o chefe (e a gaiola), nunca um bicho.
@@ -1285,7 +1292,7 @@ Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPas
 - A escalada continua com limite: um **fôlego escondido**, sem barra (ver 5.2.1).
 
 ### 9.4 Mira automática, câmera com chefe e vida
-- **A mira automática saiu na versão 1.0.64** (pedido do dono; 9.0.64). O que está abaixo sobre ela é histórico.
+- **Desde a versão 1.0.65 a mira pega a 2 m e solta a 3 m** (9.0.65; na 1.0.64 ela tinha saído). As distâncias abaixo são as antigas.
 - **Mira automática** (versão 0.20.26, decisão do dono): **sem gesto**. Chegando perto de um alvo, o personagem **fica sempre de frente para ele**, como na mira travada antiga. Código: `atualizarMiraAutomatica` em `js/telaDeMissao.js` e `moverJogador` em `js/jogador.js`.
   - **Distância:** começa a mirar com o alvo a **3,5 m ou menos** (da borda dele: o tamanho do chefe conta) e **solta passando de 5 m**. Também solta se o alvo morrer, sumir ou ficar em outro andar.
   - **Itens e corpos pela metade** (versão 0.20.38, decisão do dono): pontos de coleta e corpos de inimigos só puxam a mira a **1,75 m ou menos** e soltam passando de **2,5 m**. Mobs, chefes e bonecos de treino continuam com 3,5 m / 5 m.

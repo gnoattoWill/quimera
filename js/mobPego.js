@@ -503,10 +503,18 @@ export function medirDesvioDaFrente(anguloDoCorpo, posicao, alvo) {
   return Math.max(0, Math.abs(Math.atan2(Math.sin(diferenca), Math.cos(diferenca))) - Math.atan2(alvo.raio || 0, distancia));
 }
 
-// Direção do ataque: sempre a frente do corpo (versão 1.0.64, pedido do dono: sem mira). Preenche
-// direcaoDoUso; distancia: até o inimigo mais perto que está na frente (0 = ninguém).
+// Direção do ataque: o alvo da mira (bem perto; versão 1.0.65) ou, sem ele, a frente do corpo. Preenche
+// direcaoDoUso; distancia: até o alvo, ou até o inimigo mais perto que está na frente (0 = ninguém).
 function medirDirecaoDoUso(combate, jogador, mobPego) {
   const posicao = jogador.modelo.position;
+  const daMira = combate.alvoDaMira;
+  const distanciaDaMira = daMira && daMira !== mobPego ? Math.hypot(daMira.x - posicao.x, daMira.z - posicao.z) : 0;
+  if (distanciaDaMira > 0.01) {
+    direcaoDoUso.x = (daMira.x - posicao.x) / distanciaDaMira;
+    direcaoDoUso.z = (daMira.z - posicao.z) / distanciaDaMira;
+    direcaoDoUso.distancia = distanciaDaMira;
+    return;
+  }
   let achouAlguem = false;
   let menorDistancia = ALCANCE_DA_FRENTE;
   for (const inimigo of combate.inimigos || []) {

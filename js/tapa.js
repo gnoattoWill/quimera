@@ -1,6 +1,6 @@
 // Tapa de mão aberta (versão 1.0.4, decisão do dono; GDD 9.0.4).
 // De mãos vazias, cada toque na tela dá um tapa com a mão direita:
-// - o tapa sai para onde o corpo olha (versão 1.0.64, pedido do dono: antes ele virava para o bicho);
+// - o corpo vira para o bicho que estiver bem perto (ALCANCE_DA_MIRA); sem nenhum, o tapa sai para a frente;
 // - o braço vai para trás, depois varre para a frente ESTICANDO (de borracha) até o bicho,
 //   e a mão cresce;
 // - no momento do golpe, o bicho que estiver na frente, ao alcance, fica TONTO. Desde a
@@ -25,6 +25,8 @@ const FIM_DA_PREPARACAO = 0.12; // segundos: braço para trás
 const MOMENTO_DO_GOLPE = 0.2; // segundos: a mão chega na frente (é aqui que captura)
 const FIM_DA_ESPERA = 0.27; // segundos: o braço fica esticado um instante
 const ALCANCE_DO_TAPA = 3.4; // metros (mais o raio do bicho) que a mão de borracha alcança
+// Mira automática (versão 1.0.65, pedido do dono: voltou, só que mais de perto; era 3,5 e 4,5 no tapa)
+export const ALCANCE_DA_MIRA = 2; // metros até a borda do alvo: daqui para dentro ele vira sozinho
 const PERTO_PARA_O_TAPA = 4.5; // metros (mais o raio): com alguém até aqui, de qualquer lado, é tapa e não peito
 const ANGULO_DO_GOLPE = 0.87; // radianos (~50°) para cada lado da frente
 const ANGULO_COLADO_NO_CORPO = Math.PI / 2; // encostado nele vale até de lado, nunca nas costas
@@ -77,7 +79,8 @@ export function comecarTapa(combate, jogador, mobs) {
   }
   const posicao = jogador.modelo.position;
   const temAlguemPerto = acharAlvoDoTapa(mobs, posicao, PERTO_PARA_O_TAPA + medirAlcanceAMais(), null);
-  const alvo = temAlguemPerto && acharAlvoDoTapa(mobs, posicao, ALCANCE_DO_TAPA + medirAlcanceAMais(), jogador.anguloDoCorpo); // quem está na frente
+  const alvoDaMira = acharAlvoDoTapa(mobs, posicao, ALCANCE_DA_MIRA, null);
+  const alvo = alvoDaMira || acharAlvoDoTapa(mobs, posicao, ALCANCE_DO_TAPA + medirAlcanceAMais(), jogador.anguloDoCorpo); // quem está na frente
   // Ninguém por perto (nem pedra ou coqueiro na frente): bate uma vez no peito, com a
   // outra mão da batida anterior
   const temObjetoNaFrente = acharBichoMaisPerto(combate.objetosDestrutiveis || [], posicao, ALCANCE_DO_TAPA, jogador.anguloDoCorpo);
@@ -87,6 +90,10 @@ export function comecarTapa(combate, jogador, mobs) {
     combate.tapa = { tempo: 0, ehPeito: true, ehMaoDireita, continuaDaAnterior: Boolean(batidaAnterior), jaGolpeou: true };
     tocarTamborDoPeito(ehMaoDireita);
     return true;
+  }
+  if (alvoDaMira) {
+    jogador.anguloDoCorpo = Math.atan2(alvoDaMira.x - posicao.x, alvoDaMira.z - posicao.z);
+    jogador.modelo.rotation.y = jogador.anguloDoCorpo;
   }
   combate.tapa = {
     tempo: 0,
