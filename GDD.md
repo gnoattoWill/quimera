@@ -510,6 +510,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.73 Duplas e bichos raros (versão 1.0.73, pedido do dono; vale mais que as seções abaixo onde discordar)
+- As regras e as tabelas estão no ROGUELITE 5.2 e 5.3. Aqui, os números.
+- **Dano das duplas:** 1 no bicho comum e **0,5 no chefe e nos tentáculos** (o dobro se tonto), por golpe ou, no rastro, por segundo. Um golpe com o bicho tira 2 do chefe. Esse dano não gasta o bicho da mão nem conta para o raio.
+- **Rastro:** só no chão; pega quem estiver a até 0,45 m da linha. O chefe no meio de um pulo não pisa nele.
+- **Nome da dupla:** 1,5 s, no alto. O ícone do poder ganha um círculo com o bicho da mão.
+- **Gaiolas:** caem depois da ostra e do prisioneiro, e a partida espera a escolha. O tipo do raro que ele já veste não é sorteado. Com um bicho na mão, o toque abre a gaiola da frente sem gastar o bicho.
+- **Dourado:** as mesmas formas em tons de ouro; olhos, branco e bochechas ficam. O ícone ganha "x2" e borda dourada. O raro continua dourado na mão e no chão, até sumir.
+- **Sala de testes:** "Vestir dourado", as 3 duplas e "2 gaiolas".
+- Código: `js/duplas.js`, `js/rastroEletrico.js`, `js/gaiolasDosRaros.js`, `js/dourado.js`, `js/brilhosDourados.js`; os números dos poderes em `js/poderesDasRoupas.js`.
+
 ### 9.0.72 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono; vale mais que as seções abaixo onde discordar)
 - A regra e a tabela dos 5 bichos estão no ROGUELITE 5.1. Aqui, os números.
 - **Trocar:** toque com um tonto a até 2 m da borda dele (3,5 com o polvo vestido), de qualquer lado. Mais longe, o toque ataca. O jogo não para. O bicho lembra dos golpes que já gastou, na mão ou de roupa.

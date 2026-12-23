@@ -140,6 +140,7 @@ export function criarEstadoDeCombate() {
     bichoVestido: null, // { mob, golpesUsados, tempo, jaVirouRoupa }
     esperaDaRoupa: null, // segundos até ela ir para a mão vazia
     esperaDasPincas: 0, // segundos até o caranguejo segurar outro golpe
+    esperaDaSegundaPinca: 0, // a do caranguejo raro (versão 1.0.73)
     golpesParaORaio: 0, // água-viva
     alvoDoRaio: null, // o raio sai no próximo quadro
     golpeDeFora: false, // o golpe de agora não é do bicho da mão

@@ -4,6 +4,7 @@
 // O poder de cada um: poderesDasRoupas.js. Segue o MODELAGEM.md.
 import { CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { criarMontador, BRANCO, PRETO } from './montadorFofo.js';
+import { dourarCor } from './dourado.js';
 import { LARGURA, ALTURA, FUNDO, FINO } from './medidasDaCabeca.js';
 
 // ===== Valores para ajustar testando =====
@@ -183,12 +184,21 @@ export const LUGARES_QUE_OCUPA = {
   peixe: ['cabeca'], caranguejo: ['cabeca'], polvo: ['cabeca'], aguaViva: ['cabeca'], arraia: ['cabeca', 'corpo'],
 };
 
+// A mesma roupa em tons de dourado (o bicho raro, versão 1.0.73). As bochechas e os olhos ficam
+const BOCHECHAS = [0xff7f98, 0xff8fa5];
+function criarMontadorDourado(montador) {
+  const dourado = { ...montador };
+  for (const peca of ['ovo', 'tubo', 'aneis']) dourado[peca] = (pai, cor, ...resto) => montador[peca](pai, BOCHECHAS.includes(cor) ? cor : dourarCor(cor), ...resto);
+  return dourado;
+}
+
 // criarJunta(pai, x, y, z): uma junta do corpo que não é achatada (personagem.js)
 export function montarRoupaDeBicho(id, { cabeca, tronco }, criarJunta, opcoes) {
   if (!MONTAGENS[id]) return null;
   const grupos = [criarJunta(cabeca, 0, 0, 0)];
   if (id === 'arraia') grupos.push(criarJunta(tronco, 0, 0, 0));
-  const { pincas = [], balancam = [] } = MONTAGENS[id](criarMontador('bicho-' + id, opcoes, true), { cabeca: grupos[0], tronco: grupos[1], criarJunta });
+  const montador = criarMontador('bicho-' + id, opcoes, true);
+  const { pincas = [], balancam = [] } = MONTAGENS[id](opcoes.roupaDourada ? criarMontadorDourado(montador) : montador, { cabeca: grupos[0], tronco: grupos[1], criarJunta });
   return { id, grupos, pincas, balancam, tempo: 0 };
 }
 

@@ -178,7 +178,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 - Próximos passos, um de cada vez, cada um testado pelo dono antes do seguinte:
   1. chefes com mais vida e o bicho arremessado como bomba (feito na versão 1.0.71);
   2. um bicho na mão e outro vestido de roupa, cada um com um poder (feito na versão 1.0.72, 5.1);
-  3. duplas e bichos raros;
+  3. duplas e bichos raros (feito na versão 1.0.73, 5.2 e 5.3);
   4. teste de estilo realista, só no visualizador.
 
 ### 5.1 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono)
@@ -193,6 +193,28 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 | **Polvo** | tinta: 3 s lento | touca com tentáculos nas bochechas | captura de mais longe (5 m; troca a 3,5 m) |
 | **Água-viva** | choque em 3 m | touquinha com franja | cada 5º golpe que acerta solta um raio |
 | **Arraia** | vai e volta como bumerangue | capinha com capuz e rabo | corre 15% mais rápido e plana no pulo |
+
+### 5.2 Duplas (versão 1.0.73, pedido do dono)
+O bicho da mão + a roupa, em qualquer ordem. O nome aparece na tela ao formar, e o poder da roupa continua valendo.
+
+| Dupla | Nome | O que faz |
+|---|---|---|
+| Peixe + Água-viva | **PEIXE ELÉTRICO** | todo golpe dá choque no alvo e em quem estiver a até 2 m |
+| Arraia + Água-viva | **RASTRO DE TROVÃO** | correr ou deslizar deixa um rastro elétrico por 2 s |
+| Caranguejo + Polvo | **ABRAÇO BELISCÃO** | os golpes seguram o inimigo por 1 s e beliscam (o chefe só leva o beliscão) |
+
+### 5.3 Bichos raros (versão 1.0.73, pedido do dono)
+- Depois de cada chefe das ilhas (não no Kraken) caem **2 gaiolas**, com bichos dourados de tipos diferentes; em cima de cada uma, o desenho do poder. Um toque solta um; o outro foge para o mar. Depois vem a banana.
+- O raro é vestido na hora, com o **poder dobrado**, e a roupa antiga pula no mar.
+- Segue as regras das outras roupas: com a mão vazia, vai para ela e ataca como um bicho normal. Pegando outro tonto, volta a ser roupa dourada.
+
+| Raro | Poder dobrado |
+|---|---|
+| Peixe | ataca 50% mais rápido |
+| Caranguejo | segura 2 golpes; cada pinça volta em 20 s |
+| Polvo | captura a 6,6 m; troca a 5 m |
+| Água-viva | o raio vale 2 golpes |
+| Arraia | corre 30% mais rápido e cai na metade da velocidade |
 
 ## 6. Moedas
 | Moeda | Onde ganha | Para que serve | Ao perder |
