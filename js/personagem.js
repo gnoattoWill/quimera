@@ -17,6 +17,7 @@ import { anelRedondo, criarPecaPorAneis, criarFolha, montarSemMaisLados, criarGe
 import { achatarLugares, criarMontador } from './montadorFofo.js';
 import { montarCabeca } from './rostoDoMacaco.js';
 import { porRoupas, roupaCobreOTopete } from './modelosDasRoupas.js';
+import { montarRoupaDeBicho, roupaDeBichoCobreOTopete } from './roupasDeBicho.js';
 
 export { definirExpressao, EXPRESSOES } from './rostoDoMacaco.js';
 
@@ -177,6 +178,7 @@ const criarPedacoDoRabo = (indice) => criarPecaPorAneis([1, 0].map((fim) => {
 // Apaga o que houver no grupo e monta o macaquinho nele, com os pés em y = 0.
 // opcoes: { usarCurvatura, materialUnico (silhueta), expressao }; para a macaquinha (versão
 // 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios). roupas: ids do roupas.js (versão 1.0.54).
+// roupaDeBicho: o tipo do bicho vestido (versão 1.0.72, roupasDeBicho.js).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto (rostoDoMacaco.js).
 export function montarPersonagem(grupo, opcoes = {}) {
   return montarSemMaisLados(() => montarPersonagemNoGrupo(grupo, opcoes));
@@ -242,7 +244,7 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
   const peito = montar('peito').ovo(tronco, pelo, [0, 0.085, 0], [0.225, 0.25, 0.195], { fino: 0.42, lados: 12 }).children[0];
   montar('barriga').ovo(tronco, cara, [0, 0.05, 0.05], [0.16, 0.175, 0.162], { fino: 0.25, contorno: 0 });
   const cabeca = criarJuntaEm(tronco, 0, ALTURA_DA_CABECA_NO_TRONCO, 0);
-  const gruposDoRosto = montarCabeca(cabeca, { pelo, cara, ehFemea: Boolean(opcoes.comLaco), semTopete: roupaCobreOTopete(roupas) }, opcoes);
+  const gruposDoRosto = montarCabeca(cabeca, { pelo, cara, ehFemea: Boolean(opcoes.comLaco), semTopete: roupaCobreOTopete(roupas) || roupaDeBichoCobreOTopete(opcoes.roupaDeBicho) }, opcoes);
 
   // ----- Braço → antebraço → mão (as juntas se chamam "ombro" e "cotovelo") -----
   const ombros = [];
@@ -264,6 +266,7 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
     encaixesDasMaos.push(encaixeDaMao);
   }
   porRoupas(roupas, { cabeca, tronco, ombros }, opcoes);
+  const roupaDeBicho = montarRoupaDeBicho(opcoes.roupaDeBicho, { cabeca, tronco }, criarJuntaEm, opcoes);
   const manter = [...juntas, ...gruposDoRosto];
   for (const junta of manter) achatarLugares(junta, manter);
 
@@ -288,6 +291,7 @@ function montarPersonagemNoGrupo(grupo, opcoes) {
     cotoveloEsquerdo: cotovelos[1],
     encaixeDaMaoDireita: encaixesDasMaos[0],
     encaixeDaMaoEsquerda: encaixesDasMaos[1],
+    roupaDeBicho, // versão 1.0.72
   };
   // Menos pedidos de desenho: junta as peças paradas de cada junta (o peito respira: fica de fora)
   juntarPecasParadas(grupo, [peito]);

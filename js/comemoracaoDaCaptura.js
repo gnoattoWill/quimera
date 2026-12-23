@@ -38,7 +38,7 @@ export function pararComemoracao(comemoracao, jogador, mob) {
   if (comemoracao.tempo < 0) return;
   comemoracao.tempo = -1;
   jogador.modelo.rotation.y = jogador.anguloDoCorpo;
-  if (mob) mob.modelo.scale.setScalar(mob.escala);
+  if (mob) mob.modelo.scale.setScalar(mob.escalaNaMao);
 }
 
 // Quanto a câmera está perto (0 = lugar de jogo, 1 = bem perto), com subida e descida suaves
@@ -86,7 +86,7 @@ export function atualizarComemoracao(comemoracao, jogador, mob, segundos) {
   jogador.modelo.updateMatrixWorld(true);
   partes.encaixeDaMaoEsquerda.getWorldPosition(posicaoDaMao);
   mob.posicionarPego(posicaoDaMao.x, posicaoDaMao.y + ALTURA_DO_BICHO_ACIMA_DA_MAO, posicaoDaMao.z, 0);
-  mob.modelo.scale.setScalar(mob.escala * (1 + AUMENTO_DO_BICHO * peso));
+  mob.modelo.scale.setScalar(mob.escalaNaMao * (1 + AUMENTO_DO_BICHO * peso));
 }
 
 function misturar(objeto, eixo, alvo, peso) {

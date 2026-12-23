@@ -8,14 +8,15 @@
 import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
+// jogado e deRoupa: só os 5 das ilhas (versão 1.0.72)
 export const BICHOS_DO_CATALOGO = [
-  { id: 'peixe', nome: 'Peixe', contra: 'Vive se debatendo. Quando se dobra todo, vai se jogar de um lado para o outro, 2 vezes, espirrando escamas.', naMao: 'Você bate com ele, segurando pelo rabo.' },
+  { id: 'peixe', nome: 'Peixe', contra: 'Vive se debatendo. Quando se dobra todo, vai se jogar de um lado para o outro, 2 vezes, espirrando escamas.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro: ataca 25% mais rápido.' },
   { id: 'sapoSaltador', nome: 'Sapo saltador', contra: 'Agacha e dá 3 saltos em cima de você. O último espirra uma roda de lodo.', naMao: 'Montaria: salta no inimigo e bate em quem estiver em volta.' },
-  { id: 'caranguejo', nome: 'Caranguejo', contra: 'Corre de lado, abre as pinças e belisca 3 vezes, soltando conchas para os lados.', naMao: 'Montaria: dispara de lado e atropela.' },
-  { id: 'polvo', nome: 'Polvo', contra: 'Levanta os tentáculos e gira, soltando tinta em espiral.', naMao: 'Montaria: gira e acerta todos em volta.' },
+  { id: 'caranguejo', nome: 'Caranguejo', contra: 'Corre de lado, abre as pinças e belisca 3 vezes, soltando conchas para os lados.', naMao: 'Montaria: dispara de lado e atropela.', jogado: 'Gruda no inimigo e belisca por 4 segundos.', deRoupa: 'Tiara de pinças: segura 1 golpe e volta em 20 segundos.' },
+  { id: 'polvo', nome: 'Polvo', contra: 'Levanta os tentáculos e gira, soltando tinta em espiral.', naMao: 'Montaria: gira e acerta todos em volta.', jogado: 'Espirra tinta: quem estiver perto fica lento por 3 segundos.', deRoupa: 'Touca: captura de mais longe.' },
   { id: 'estrelaDoMar', nome: 'Estrela-do-mar', contra: 'Fica de pé e se joga girando, quicando pela ilha. Cada quique solta estrelinhas.', naMao: 'Você joga, ela quica em até 2 inimigos e volta.' },
-  { id: 'aguaViva', nome: 'Água-viva', contra: 'Pisca e dá um choque em volta 3 vezes, com rodas de faíscas.', naMao: 'Choque forte que alcança longe, mas ela dura pouco.' },
-  { id: 'arraia', nome: 'Arraia', contra: 'Levanta o rabo e ataca 3 vezes, disparando ferrões rápidos.', naMao: 'Prancha de surfe: cada toque desliza e atropela.' },
+  { id: 'aguaViva', nome: 'Água-viva', contra: 'Pisca e dá um choque em volta 3 vezes, com rodas de faíscas.', naMao: 'Choque forte que alcança longe, mas ela dura pouco.', jogado: 'Dá um choque em todos em volta.', deRoupa: 'Touquinha: cada 5º golpe solta um raio.' },
+  { id: 'arraia', nome: 'Arraia', contra: 'Levanta o rabo e ataca 3 vezes, disparando ferrões rápidos.', naMao: 'Prancha de surfe: cada toque desliza e atropela.', jogado: 'Vai e volta como bumerangue, batendo na ida e na volta.', deRoupa: 'Capinha: corre 15% mais rápido e plana no pulo.' },
   { id: 'cavaloMarinho', nome: 'Cavalo-marinho', contra: 'Enche o peito e sopra bolhas que prendem você, com gotas em curva dos lados.', naMao: 'Sopra bolhas que prendem o inimigo por 2 segundos.' },
 ];
 

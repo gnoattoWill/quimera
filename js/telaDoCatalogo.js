@@ -94,6 +94,8 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
     if (aba === 0) {
       escrever('p', item.contra, 'Contra você:');
       escrever('p', item.naMao, 'Na sua mão:');
+      if (item.jogado) escrever('p', item.jogado, 'Jogado:');
+      if (item.deRoupa) escrever('p', item.deRoupa, 'De roupa:');
       escrever('p', contarGolpesQueAguenta(item.id) + ' golpes', 'Aguenta:');
       escrever('p', String(contarCapturas(item.id)), 'Capturados:');
     } else {

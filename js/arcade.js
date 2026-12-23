@@ -56,50 +56,38 @@ export function medirDanoDosMobs() {
 }
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
-// Tipos novos aos poucos (versão 1.0.18, pedido do dono: "vá introduzindo os inimigos por onda").
-// Desde a versão 1.0.28 (1 onda por ilha) entram TIPOS_NOVOS_POR_ILHA tipos novos a cada ilha, na
-// ordem desta lista, para os 8 aparecerem nas 4 ilhas (ilha 1: peixe e sapo; ilha 2:
-// caranguejo e polvo; ilha 3: estrela-do-mar e água-viva; ilha 4: arraia e cavalo-marinho).
-// Cada tipo novo é apresentado (apresentacaoDoMob.js).
-export const TIPOS_NOVOS_POR_ILHA = 2;
 const TODOS_OS_TIPOS = ['peixe', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho'];
-// Versão 1.0.61 (pedido do dono: "faça apenas o peixe entrar no mapa por enquanto"): só estes aparecem,
-// nas ondas e nas lutas dos chefes. Para um bicho voltar, é só pôr o nome dele aqui.
-const TIPOS_NO_MAPA = ['peixe'];
+// Os que estão nas ilhas (de 1.0.61 a 1.0.71, só o peixe). Para um bicho entrar ou sair, é só mudar aqui
+const TIPOS_NO_MAPA = ['peixe', 'caranguejo', 'polvo', 'aguaViva', 'arraia'];
 export const ORDEM_DOS_TIPOS_NAS_ONDAS = TODOS_OS_TIPOS.filter((tipo) => TIPOS_NO_MAPA.includes(tipo));
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
 export const NOMES_DOS_MOBS = {
   peixe: 'PEIXE', sapoSaltador: 'SAPO SALTADOR', caranguejo: 'CARANGUEJO', polvo: 'POLVO',
   estrelaDoMar: 'ESTRELA-DO-MAR', aguaViva: 'ÁGUA-VIVA', arraia: 'ARRAIA', cavaloMarinho: 'CAVALO-MARINHO',
 };
-// Os tipos que podem vir na ilha (os novos dela e os das ilhas anteriores)
-export function listarTiposLiberados(ilha) {
-  return ORDEM_DOS_TIPOS_NAS_ONDAS.slice(0, Math.min(ORDEM_DOS_TIPOS_NAS_ONDAS.length, ilha * TIPOS_NOVOS_POR_ILHA));
-}
-// Os tipos que aparecem pela primeira vez na ilha (lista vazia quando todos já vieram)
-export function listarTiposNovosDaIlha(ilha) {
-  return ORDEM_DOS_TIPOS_NAS_ONDAS.slice((ilha - 1) * TIPOS_NOVOS_POR_ILHA, ilha * TIPOS_NOVOS_POR_ILHA);
-}
-// Versão 1.0.19 (pedido do dono: "colocar sempre apenas 3 tipos de inimigos em cada onda"): a onda
-// usa no máximo TIPOS_POR_ONDA tipos. Os novos (se houver) vêm primeiro; os outros são sorteados
-// entre os já liberados. Os chefes também usam (os bichos que pulam do mar na luta).
-export const TIPOS_POR_ONDA = 3;
-export function sortearTiposDaOnda(ilha) {
-  const liberados = listarTiposLiberados(ilha);
-  const tiposNovos = listarTiposNovosDaIlha(ilha);
-  const outros = liberados.filter((tipo) => !tiposNovos.includes(tipo));
-  // Embaralha os outros (Fisher-Yates) e pega os que cabem
-  for (let i = outros.length - 1; i > 0; i--) {
+// Versão 1.0.72 (pedido do dono: "2 tipos por ilha"): cada partida sorteia os 2 de cada ilha, na onda e na
+// luta com o chefe. Até a ilha 3 os 5 já apareceram. No Kraken um é sempre o polvo, que ele cospe.
+const ILHAS_COM_BICHOS = 5; // a 5 é a do Kraken
+let tiposDasIlhas = [];
+function embaralhar(lista) {
+  const misturada = [...lista];
+  for (let i = misturada.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [outros[i], outros[j]] = [outros[j], outros[i]];
+    [misturada[i], misturada[j]] = [misturada[j], misturada[i]];
   }
-  return [...tiposNovos, ...outros].slice(0, TIPOS_POR_ONDA);
+  return misturada;
 }
+export function sortearTiposDaPartida() {
+  const todos = embaralhar(ORDEM_DOS_TIPOS_NAS_ONDAS);
+  const outroQue = (...menos) => embaralhar(ORDEM_DOS_TIPOS_NAS_ONDAS.filter((tipo) => !menos.includes(tipo)))[0];
+  tiposDasIlhas = [todos.slice(0, 2), todos.slice(2, 4), [todos[4], outroQue(todos[4])], embaralhar(todos).slice(0, 2), ['polvo', outroQue('polvo')]];
+}
+sortearTiposDaPartida();
+// Os 2 da ilha, em qualquer ordem (o primeiro da lista vem primeiro na onda)
+export const sortearTiposDaOnda = (ilha) => embaralhar(tiposDasIlhas[Math.min(ILHAS_COM_BICHOS, Math.max(1, ilha)) - 1]);
 
-// Os mobs guardados que vêm na onda: só dos tipos da onda (versão 1.0.19: no máximo 3, ver
-// sortearTiposDaOnda), alternando os tipos para a onda ficar variada. O primeiro tipo da lista (o
-// novo) vem primeiro: garante pelo menos um. Faltando mobs desses tipos, a onda vem menor (nunca
-// entra um 4º tipo).
+// Os mobs guardados que vêm na onda: só dos tipos da onda, alternados. Faltando mobs desses tipos, a
+// onda vem menor (nunca entra outro tipo).
 export function escolherMobsDaOnda(mobsDoMapa, quantidade, tiposDaOnda = ORDEM_DOS_TIPOS_NAS_ONDAS) {
   const livres = mobsDoMapa.mobs.filter((mob) => mobsDoMapa.estaGuardado(mob));
   const porTipo = new Map();

@@ -44,6 +44,7 @@ import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { tocarEstrelaAparecendo, tocarChoque } from './sons.js';
 import { montarComMaisLados } from './geometriaFacetada.js';
 import { VOLTAS_DE_TINTA_POR_GIRO } from './tirosDosMobs.js';
+import { RITMO_DO_BICHO_LENTO } from './arremessosDosBichos.js';
 
 // Versão 0.20.20 (decisão do dono): todo dano de mob valia 40% do que está nas regras.
 // Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%.
@@ -91,8 +92,10 @@ const REGRAS_DA_SERIEMA = {
 // Peixe (versão 1.0.61): as regras que eram do peixe-espada
 const REGRAS_DO_PEIXE = {
   ...REGRAS_DA_SERIEMA,
-  alturaDoNumero: 0.6,
-  alcanceDaBicada: 1.6,
+  tamanho: 0.7, // inimigo 30% menor (versão 1.0.72, pedido do dono); na mão, o tamanho de sempre
+  alturaDoNumero: 0.7,
+  distanciaParaAtacar: 1.25, // 1,7 e 1,6 até a versão 1.0.71: o golpe encolheu com ele
+  alcanceDaBicada: 1.12,
   ataqueExtra: null,
   // Em sequência (versão 1.0.17, pedido do dono: "como o sapo"): 2 varridas seguidas, a 2ª com
   // um aviso curto (mira de novo)
@@ -388,7 +391,9 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     for (const mob of mobs) {
       // Ritmo da ilha (versão 1.0.34): o mob anda, avisa e ataca mais rápido; tonto ou na mão do
       // jogador, o tempo é o normal
-      const segundosDoMob = segundosDesdeUltimoQuadro * (mob.tempoAtordoado > 0 || mob.capturado || mob.vooAteOAlvo || mob.saltoGuiado ? 1 : contexto.ritmoDosMobs || 1);
+      const estaLento = mob.tempoLento > 0; // tinta do polvo (versão 1.0.72, arremessosDosBichos.js)
+      if (estaLento) mob.tempoLento -= segundosDesdeUltimoQuadro;
+      const segundosDoMob = segundosDesdeUltimoQuadro * (mob.tempoAtordoado > 0 || mob.capturado || mob.vooAteOAlvo || mob.saltoGuiado ? 1 : (contexto.ritmoDosMobs || 1) * (estaLento ? RITMO_DO_BICHO_LENTO : 1));
       mob.tempoNoEstado += segundosDoMob;
       mob.tempoVivo += segundosDesdeUltimoQuadro; // água-viva e arraia ondulam mesmo paradas
       mob.recargaDoExtra = Math.max(0, mob.recargaDoExtra - segundosDoMob);
@@ -546,6 +551,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     idDoTipo, // 'peixe', 'sapoSaltador', 'caranguejo'... (a caçada conta só os do tipo pedido)
     modelo,
     escala: regras.escala,
+    escalaNaMao: regras.tamanho < 1 ? ESCALA_DOS_MOBS : regras.escala, // o peixe volta ao tamanho cheio na mão
+    tempoLento: 0, // segundos com tinta do polvo
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
     vaiQuicarNoChao: false, // foi jogado para baixo pelo mergulho e ainda não bateu no chão
     partes,
@@ -719,7 +726,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.chute = 0;
       mob.preparoDoChute = 0;
       mob.tranco = 0;
-      mob.modelo.scale.setScalar(mob.escala);
+      mob.tempoLento = 0;
+      mob.modelo.scale.setScalar(mob.escalaNaMao);
       mudarDeEstado(mob, estadoPego);
       mob.aoSerCapturado?.(mob);
     },
@@ -737,6 +745,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.estaPego = false;
       mob.capturado = false;
       mob.modelo.rotation.set(0, mob.angulo, 0);
+      mob.modelo.scale.setScalar(mob.escala);
       mob.podeSerAcertado = true;
       prenderNaPosicao(mob.modelo.position);
       ficarAtordoado(mob, DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO);
@@ -749,16 +758,17 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // pelo aoMorrer, vendo "explodiu")
     explodir() {
       mob.explodiu = true;
+      mob.vooAteOAlvo = null;
       mob.vida = 0;
       morrerNaHora(mob);
     },
     jogarNoMar(deX, deY, deZ, noMar) {
+      mob.modelo.scale.setScalar(mob.capturado ? mob.escalaNaMao : mob.escala);
       mob.estaPego = false;
       mob.capturado = false;
       mob.estaNocauteado = false; // nocauteado jogado pelo golpe (versão 1.0.13)
       mob.tempoAtordoado = 0;
       mob.podeSerAcertado = false;
-      mob.modelo.scale.setScalar(mob.escala);
       posicaoDeSaidaDoSalto.set(deX, deY, deZ);
       comecarSaltoGuiado(mob, posicaoDeSaidaDoSalto, noMar, 0, estadoCaindoNoMar);
     },
@@ -771,9 +781,22 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.estaNocauteado = false;
       mob.tempoAtordoado = 0;
       mob.podeSerAcertado = false;
-      mob.modelo.scale.setScalar(mob.escala);
+      mob.modelo.scale.setScalar(mob.escalaNaMao);
       mob.vooAteOAlvo = { deX, deY, deZ, alvo, aoChegar };
       mudarDeEstado(mob, estadoVoandoAteOAlvo);
+    },
+    // Os outros arremessos (versão 1.0.72, arremessosDosBichos.js), chamados quando ele chega no alvo.
+    // Caranguejo: gruda e belisca a cada "intervalo" segundos
+    grudarNoAlvo(alvo, duracao, intervalo, aoBeliscar) {
+      mob.vooAteOAlvo = { alvo, duracao, intervalo, aoBeliscar, beliscoes: 0 };
+      mudarDeEstado(mob, estadoGrudado);
+    },
+    // Arraia: volta voando até o jogador (a posição dele, viva); aoPassar a cada quadro
+    voltarVoando(posicaoDoJogador, aoPassar) {
+      const { x, y, z } = mob.modelo.position;
+      const distancia = Math.hypot(posicaoDoJogador.x - x, posicaoDoJogador.z - z);
+      mob.vooAteOAlvo = { deX: x, deY: y, deZ: z, posicaoDoJogador, aoPassar, duracao: THREE.MathUtils.clamp(distancia / VELOCIDADE_DA_VOLTA, 0.35, 0.9) };
+      mudarDeEstado(mob, estadoVoltandoVoando);
     },
     // Tatu: o jogador joga a bola de (x, y, z) na direção dada; cada inimigo que ela pegar (até 2)
     // leva "dano", e depois ela volta rolando para o jogador
@@ -1570,9 +1593,50 @@ function estadoVoandoAteOAlvo(mob, contexto, segundos) {
   mob.vooAteOAlvo = null;
   mob.modelo.rotation.set(0, mob.angulo, 0);
   voo.aoChegar?.(mob);
-  mob.explodiu = true;
-  mob.vida = 0;
-  morrerNaHora(mob);
+  if (mob.vooAteOAlvo) return; // quicou, grudou ou está voltando (versão 1.0.72)
+  mob.explodir();
+}
+
+// Caranguejo grudado no alvo (versão 1.0.72): segue ele e belisca; no fim, explode
+const ALTURA_GRUDADO_NO_CHEFE = 1.3; // metros acima dos pés
+const ALTURA_GRUDADO_NO_BICHO = 0.5;
+function estadoGrudado(mob, contexto, segundos) {
+  const voo = mob.vooAteOAlvo;
+  const { alvo } = voo;
+  const ehGrande = alvo.ehChefe || alvo.ehTentaculo;
+  const foiEmbora = !ehGrande && !alvo.podeSerAcertado; // pego ou jogado no mar
+  if (foiEmbora || mob.tempoNoEstado >= voo.duracao + 0.05 || (alvo.ehChefe && !alvo.estaLutando)) {
+    mob.modelo.visible = true;
+    mob.explodir();
+    return;
+  }
+  mob.x = alvo.x;
+  mob.z = alvo.z + (alvo.raio || 0.4) * 0.8; // do lado da câmera
+  mob.modelo.visible = alvo.modelo.visible && !alvo.estaEscondido;
+  mob.modelo.position.set(mob.x, alvo.modelo.position.y + (ehGrande ? ALTURA_GRUDADO_NO_CHEFE : ALTURA_GRUDADO_NO_BICHO), mob.z);
+  mob.modelo.rotation.set(0.5, Math.sin(mob.tempoVivo * 22) * 0.12, 0);
+  posar(mob, segundos, 0);
+  mob.pinca = Math.max(0, Math.sin((mob.tempoNoEstado / voo.intervalo) * Math.PI * 4));
+  if (mob.tempoNoEstado < (voo.beliscoes + 1) * voo.intervalo) return;
+  voo.beliscoes += 1;
+  voo.aoBeliscar();
+}
+
+// Arraia voltando (versão 1.0.72): gira deitada até o jogador e explode ao lado dele (não machuca)
+const VELOCIDADE_DA_VOLTA = 10; // metros por segundo
+const ALTURA_DA_VOLTA = 0.8; // metros acima dos pés do jogador
+function estadoVoltandoVoando(mob, contexto, segundos) {
+  const voo = mob.vooAteOAlvo;
+  const { posicaoDoJogador } = voo;
+  const fracao = Math.min(1, mob.tempoNoEstado / voo.duracao);
+  mob.x = voo.deX + (posicaoDoJogador.x - voo.deX) * fracao;
+  mob.z = voo.deZ + (posicaoDoJogador.z - voo.deZ) * fracao;
+  mob.modelo.visible = true;
+  mob.modelo.position.set(mob.x, voo.deY + (posicaoDoJogador.y + ALTURA_DA_VOLTA - voo.deY) * fracao, mob.z);
+  mob.modelo.rotation.set(0, mob.angulo + mob.tempoNoEstado * 22, 0);
+  posar(mob, segundos, 0);
+  voo.aoPassar();
+  if (fracao >= 1) mob.explodir();
 }
 
 // Mob guardado (escondido) esperando um chefe invocar
@@ -1588,6 +1652,7 @@ function guardarMob(mob) {
   mob.saltoGuiado = null;
   mob.vooAteOAlvo = null;
   mob.estaNocauteado = false;
+  mob.tempoLento = 0;
   mudarDeEstado(mob, estadoGuardado);
 }
 

@@ -510,6 +510,25 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.72 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono; vale mais que as seções abaixo onde discordar)
+- A regra e a tabela dos 5 bichos estão no ROGUELITE 5.1. Aqui, os números.
+- **Trocar:** toque com um tonto a até 2 m da borda dele (3,5 com o polvo vestido), de qualquer lado. Mais longe, o toque ataca. O jogo não para. O bicho lembra dos golpes que já gastou, na mão ou de roupa.
+- **Volta para a mão:** 0,4 s depois de jogar o bicho ou de ele explodir gasto. Pegou outro antes, a roupa fica.
+- **Vestir:** o bicho pula na cabeça (0,26 s), "puf", e a roupa cresce (0,34 s).
+- **Arremessos** (todos tiram 4 do chefe, estouram os tiros e deixam o bicho comum tonto):
+  - Peixe: segundo alvo a até 5 m, com o mesmo golpe.
+  - Caranguejo: 1 beliscão por segundo, 4 vezes, 1 de dano cada no chefe ou tentáculo; o bicho comum só não acorda.
+  - Polvo: quem estiver a 2,5 m fica lento 3 s: bichos a 50%, chefes a 75%. Os tiros não mudam.
+  - Água-viva: todos a até 3 m levam o golpe.
+  - Arraia: na volta, 2 em cada um a até 1,1 m do caminho; explode ao lado do macaquinho, sem machucar.
+- **Poderes:** o caranguejo segura também o arranhão dos tiros, e o bicho da mão não cai; tirar a roupa e pôr de novo não encurta os 20 s. A água-viva conta 1 por ataque que acerta; o raio vale 1 golpe com bicho e, se o alvo já está tonto, procura outro a até 5 m. Com a arraia, a descida do pulo é de no máximo 3 m/s.
+- **Ícone** redondo em cima da barra de vida, à esquerda; o anel mostra os 20 s do caranguejo e os 5 golpes da água-viva.
+- **Guarda-roupa:** a roupa de bicho esconde a peça da cabeça; a arraia, também a do corpo. Voltam quando ela sai. Na loja do vendedor, a peça que ele experimenta aparece.
+- **Peixe inimigo 30% menor**, com o alcance do golpe junto; na mão, o tamanho de sempre.
+- **Contorno do macaquinho** também quando um chefe, bicho ou tentáculo o cobre.
+- **Sala de testes:** "Vestir" e "Tirar a roupa".
+- Código: `js/bichoDeRoupa.js` (vestir e trocar), `js/poderesDasRoupas.js`, `js/arremessosDosBichos.js`, `js/roupasDeBicho.js` (os modelos), `js/iconeDoPoder.js`, `js/raios.js`.
+
 ### 9.0.71 Chefes com mais vida e o bicho que estoura tudo (versão 1.0.71, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Vida dos chefes: 50% a mais.** 104, 116, 128 e 140 nas ilhas 1 a 4 (eram 69, 77, 85 e 93). Kraken 180: 4 tentáculos de 15 e 4 fases de 30 (era 120). Continuam sem invencibilidade (1.0.64) e tontos levam o dobro.
 - **O bicho arremessado sempre machuca:** 4, ou 8 se o chefe estiver tonto (o golpe ainda para no fim de cada fase).

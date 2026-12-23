@@ -44,7 +44,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes e redes velhas presas (sem arpões e sem feridas abertas desde a versão 1.0.69); cores vivas, as dos arquivos do dono (desde a versão 1.0.70; antes eram tons escuros e sujos). Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
-- **Bichos no mapa (versão 1.0.61, pedido do dono):** por enquanto, só o **peixe** entra (GDD 9.0.61).
+- **Bichos no mapa (versão 1.0.72, pedido do dono):** peixe, caranguejo, polvo, água-viva e arraia. Cada partida **sorteia 2 tipos por ilha**, na onda e na luta com o chefe; até a ilha 3 os 5 já apareceram. No Kraken, um dos 2 é sempre o polvo.
 - **Ciclo:** ele perde vida a luta toda (versão 1.0.64, pedido do dono: saiu a invencibilidade da 1.0.57); depois de 2 ou 3 golpes, o último sempre **físico** (com o corpo; versão 1.0.60, GDD 9.0.60), fica **tonto 4 s**, e aí tudo vale o dobro. Os tiros que já soltou continuam voando. O Kraken também, desde a 1.0.58.
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
@@ -177,9 +177,22 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 - Depois de cada chefe aparece **uma banana que enche a vida** (GDD 9.0.30).
 - Próximos passos, um de cada vez, cada um testado pelo dono antes do seguinte:
   1. chefes com mais vida e o bicho arremessado como bomba (feito na versão 1.0.71);
-  2. um bicho na mão e outro vestido de roupa, cada um com um poder;
+  2. um bicho na mão e outro vestido de roupa, cada um com um poder (feito na versão 1.0.72, 5.1);
   3. duplas e bichos raros;
   4. teste de estilo realista, só no visualizador.
+
+### 5.1 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono)
+- O macaquinho leva **2 bichos**: um na mão, que ataca, e um vestido, que dá um poder. A roupa passa de uma ilha para a outra e some no fim da partida.
+- **Trocar:** com um bicho na mão, tocar perto de um tonto (2 m) o pega; o da mão vira roupa, e a roupa antiga volta a ser bicho e pula no mar.
+- **Mão vazia** depois de jogar o bicho ou de ele se gastar: a roupa volta a ser bicho e vai para a mão. **Levar golpe derruba só o da mão.**
+
+| Bicho | Jogado | Roupa | Poder |
+|---|---|---|---|
+| **Peixe** | quica em mais 1 alvo | gorro com a boca em volta do rosto | ataca 25% mais rápido |
+| **Caranguejo** | gruda e belisca por 4 s | tiara com pinças que mexem | segura 1 golpe e volta em 20 s |
+| **Polvo** | tinta: 3 s lento | touca com tentáculos nas bochechas | captura de mais longe (5 m; troca a 3,5 m) |
+| **Água-viva** | choque em 3 m | touquinha com franja | cada 5º golpe que acerta solta um raio |
+| **Arraia** | vai e volta como bumerangue | capinha com capuz e rabo | corre 15% mais rápido e plana no pulo |
 
 ## 6. Moedas
 | Moeda | Onde ganha | Para que serve | Ao perder |
