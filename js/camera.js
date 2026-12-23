@@ -243,7 +243,7 @@ export function enquadrarApresentacao(camera, posicaoDoJogador, centroX, centroY
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
-// O chefe (ou a gaiola): enquadra o jogador e o
+// O chefe, a gaiola ou o alvo da mira automática: enquadra o jogador e o
 // alvo juntos. A câmera olha para o meio dos dois e se afasta conforme a distância entre
 // eles, para os dois caberem na tela (em retrato a tela é estreita, então a distância para
 // os lados pesa mais). O tamanho do alvo (raio) entra na folga, para o chefe grande caber.
