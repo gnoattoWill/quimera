@@ -30,7 +30,7 @@ import {
 // ===== Valores para ajustar testando =====
 const QUANTIDADE_DE_TENTACULOS = 4;
 const VIDA_DOS_TENTACULOS = VIDA_DE_CADA_TENTACULO * QUANTIDADE_DE_TENTACULOS;
-const VIDA_POR_FASE = [VIDA_DOS_TENTACULOS, 20, 20, 20, 20]; // 120 (140 até a 1.0.57, em 3 partes)
+const VIDA_POR_FASE = [VIDA_DOS_TENTACULOS, 30, 30, 30, 30]; // 180 (versão 1.0.71, pedido do dono: 50% a mais; eram 120)
 const GOLPES_ATE_CANSAR = 2; // o 2º é sempre a cabeçada
 const AVISO_DA_CABECADA = 1.2; // segundos: ergue a cabeça, e uma sombra mostra onde vai cair
 const MIRA_DA_CABECADA = 0.8; // segundos do aviso em que a sombra ainda segue o jogador
@@ -547,6 +547,7 @@ export const FICHA_DO_KRAKEN = {
   criarExtras,
   atualizarExtras,
   esconderExtras,
+  estourarExtras: (chefe, estouro) => chefe.extras.chuva.estourar(estouro),
   raio: 2.3,
   alturaDasEstrelas: 6,
   alturaAMaisDoAlvo: 1.5,

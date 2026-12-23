@@ -50,7 +50,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
 - **Música própria** para cada chefe, mais rápida e cheia a cada fase (versão 1.0.47; GDD 9.0.46).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
-- **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando.
+- **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando: **sempre machuca** (4; 8 se ele estiver tonto) e, com o chefe na frente, vai nele mesmo com outros bichos no caminho (versão 1.0.71, pedido do dono). Só não chega na Moreia dentro do buraco nem no Kraken fora de alcance; o Crocodilo na lama leva quando os olhos aparecem.
 - **Final:** o golpe que zera a vida já joga o chefe no mar (sem yoink desde a versão 1.0.30).
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
@@ -58,14 +58,14 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 - **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), onda de areia (Tamarutaca, rente ao chão), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
 - **Justo:** sempre com aviso antes; cada tiro tira **1** da barra (o golpe do chefe tira 2; 3 até a 1.0.36) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
-- **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**.
+- **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
 
-**Vida e força (versão 1.0.42):** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** (dobrada na 1.0.39 e de novo na 1.0.42, pedidos do dono) nas ilhas 1 a 4; velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
+**Vida e força:** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** nas ilhas 1 a 4 (versão 1.0.71, pedido do dono: 50% a mais que os 69, 77, 85 e 93 da 1.0.55); velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
 - **Versão 1.0.50 (pedido do dono):** cada chefe tem um grande desenho de tiros na fase final, os bichos têm um segundo desenho da ilha 3 em diante, e o mar solta fileiras de bolhas durante a onda da ilha 2 em diante. Lista no GDD 9.0.50.
 
 > **Desde a versão 1.0.57** vale o GDD 9.0.57 (ciclo, 3 fases, e o bicho jogado não cancela mais ataques). Onde os textos abaixo discordarem, ele manda.
 
-> **Desde a versão 1.0.55**, todos os chefes ficam **tontos 2,2 s** (levando o dobro) depois de certos golpes, e têm um terço a menos de vida. A lista está no GDD 9.0.55 e vale mais que os números abaixo.
+> **Tontura:** 4 s, depois de um golpe físico, levando o dobro (GDD 9.0.60).
 
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
@@ -92,13 +92,13 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 | **Caçada** (fase 2) | 3 buracos avisam em sequência | 3 botes, na mesma ordem | depois do 3º bote |
 
 - Cada acerto dela tira 2 (3 até a 1.0.36). Tonta depois do bote (GDD 9.0.55).
-- **Dentro do buraco** o tapa não acerta. O **bicho jogado** no buraco que avisa tira **4 e cancela o ataque**.
+- **Dentro do buraco** o tapa não acerta. O bicho jogado também não (só se ela entrar no buraco com ele já no ar).
 - **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 6 brasas (8 na fase 2; 4 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
-Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **120** em **5 fases** (40 + 4 de 20; versão 1.0.58, pedido do dono). Da fase 2 em diante vale o ciclo dos outros chefes: depois de cada ataque de tiros dá uma **cabeçada** (versão 1.0.60) e fica **de cara no convés, tonto por 5 s**. Números no GDD 9.0.58 e 9.0.60.
-1. **Tentáculos** (4, com 10 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
+Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **180** em **5 fases** (60 + 4 de 30; versão 1.0.71, pedido do dono; eram 120). Da fase 2 em diante vale o ciclo dos outros chefes: depois de cada ataque de tiros dá uma **cabeçada** (versão 1.0.60) e fica **de cara no convés, tonto por 5 s**. Números no GDD 9.0.58 e 9.0.60.
+1. **Tentáculos** (4, com 15 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
 2. **Cabeça:** sobe do mar ao norte do navio.
 3. **Convés:** quebra os dois lados do navio, um por vez.
 4. **Escuridão:** cospe tinta no céu e fica noite; só se vê em volta do macaquinho, do Kraken e das bombas.
@@ -133,7 +133,6 @@ Peixe grande, listrado, escuro e sujo, com um leque de espinhos venenosos nas co
 | **Chuva de espinhos** (fase 2) | espinhos apontados para o alto | 14 espinhos caem onde há sombra no chão; metade mira o jogador |
 | **Espiral** (fase 2) | empina com o leque aberto | gira soltando 3 braços de espinhos; anda-se junto com o vão |
 
-- Levar um bicho jogado cancela o ataque dele.
 - **O recife:** areia clara, mar mais claro e **9 corais** no lugar das pedras. Um coral quebra com **1 golpe** do jogador, com a investida ou com o **3º espinho**; 1 em cada 3, mais ou menos, solta um bicho (se houver menos de 3 na ilha).
 
 ### 4.6 Foca-leopardo (Gelo) — feita na R5, versão 1.0.37
@@ -147,7 +146,6 @@ Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes e um tra
 | **Rabada na neve** | levanta o rabo | 2 rodas de 8 bolas de neve (3 na fase 2) que fazem curva |
 | **Estalactites** (fase 2) | urra para o alto | 9 caem onde há sombra no chão e soltam 3 cacos cada; metade mira o jogador |
 
-- Levar um bicho jogado cancela o ataque dela.
 - **A ilha:** neve em volta de um **lago congelado que escorrega** (demora para arrancar, virar e parar), 5 blocos de gelo que quebram com 3 golpes, 3 colunas de gelo, mar azul-escuro e neve caindo. Na neve da beira e em cima dos blocos não escorrega.
 
 ### 4.7 Tamboril (Abismo) — feito na R12, versão 1.0.47
@@ -172,27 +170,16 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 | **Giro da morte** | encolhe de boca aberta e balança | rola em linha reta; se bate num nó de raiz ou numa árvore, fica **tonto 3 s** (dano em dobro) |
 | **Chuva de lama** (fase 2) | urra para o alto | 14 bolas caem onde há sombra; metade mira o jogador |
 
-- Um bicho jogado cancela o ataque dele, **até na lama**, quando os olhos aparecem.
+- Um bicho jogado o acerta **até na lama**, quando os olhos aparecem (versão 1.0.71).
 
-## 5. Habilidades da partida: frutas mágicas
-> **Decisão do dono (versão 1.0.32):** por enquanto, no lugar das 3 frutas aparece **só uma banana que enche a vida** (GDD 9.0.30). As frutas abaixo ficam guardadas para depois.
-
-- Depois de cada chefe aparecem **3 frutas diferentes; o jogador escolhe 1**. Duram até o fim da partida.
-
-| Fruta | Efeito [PROPOSTA] |
-|---|---|
-| **Coco** | +2 de vida máxima, e cura 2 |
-| **Pimenta** | [A DEFINIR: era tapa +50%, mas o tapa não dá mais dano] |
-| **Maracujá** | o nocaute dura mais 3 s |
-| **Jaca** | bicho arremessado explode em área |
-| **Caju** | o bicho não cai da mão no primeiro golpe levado em cada luta |
-| **Açaí** | corre 15% mais rápido |
-| **Manga** | o bicho aguenta mais 4 golpes |
-| **Carambola** | arremesso ricocheteia em mais 1 alvo |
-| **Pitanga** | capturar um bicho cura 1 |
-| **Abacaxi** | quem acerta o macaquinho leva 1 de dano |
-| **Guaraná** | cada captura deixa os golpes mais rápidos por 5 s |
-| **Graviola** | os bichos já aparecem meio tontos |
+## 5. Habilidades da partida: os bichos capturados
+- **Decisão do dono:** cada partida é diferente por causa dos bichos que o jogador captura. As frutas mágicas saíram do plano.
+- Depois de cada chefe aparece **uma banana que enche a vida** (GDD 9.0.30).
+- Próximos passos, um de cada vez, cada um testado pelo dono antes do seguinte:
+  1. chefes com mais vida e o bicho arremessado como bomba (feito na versão 1.0.71);
+  2. um bicho na mão e outro vestido de roupa, cada um com um poder;
+  3. duplas e bichos raros;
+  4. teste de estilo realista, só no visualizador.
 
 ## 6. Moedas
 | Moeda | Onde ganha | Para que serve | Ao perder |
@@ -228,8 +215,8 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 - **Moradores:** fofos e redondos. **Chefes:** o oposto, angulosos e malignos.
 
 ## 10. Etapas
-- [x] R1. Ilha completa: 1 onda curta, Tamarutaca e escolha entre 3 frutas. (versão 1.0.28; detalhes no GDD 9.0.26)
-- [ ] R2. Todas as frutas, conchas e loja da partida.
+- [x] R1. Ilha completa: 1 onda curta, Tamarutaca e recompensa. (versão 1.0.28; detalhes no GDD 9.0.26)
+- [ ] R2. Habilidades da partida, com os bichos capturados (seção 5).
 - [x] R3. Vulcânica com a Moreia.
 - [x] R4. Recife de coral com o Peixe-leão. (versão 1.0.36; junto entraram os tiros dos chefes, 4.0)
 - [x] R5. Gelo com a Foca-leopardo, e sorteio das ilhas. (versão 1.0.37)

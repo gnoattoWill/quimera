@@ -390,6 +390,7 @@ export const FICHA_DA_FOCA_LEOPARDO = {
   criarExtras: criarExtrasDaFoca,
   atualizarExtras: (chefe, segundos) => chefe.extras.estalactites.atualizar(chefe.contexto, segundos),
   esconderExtras: (chefe) => chefe.extras.estalactites.esconder(),
+  estourarExtras: (chefe, estouro) => chefe.extras.estalactites.estourar(estouro),
   raio: RAIO_DO_CORPO,
   alturaDasEstrelas: 2.1,
   alturaAMaisDoAlvo: 0.9,

@@ -6,7 +6,7 @@
 // - tiram pouco (1 da barra; o golpe do chefe tira 2), porque são muitos;
 // - pedras, coqueiros e corais seguram os tiros (cada coral aguenta 3 espinhos do Peixe-leão);
 // - quem está bem no alto (pulando, em cima de uma pedra) passa por cima;
-// - acertar um bicho no chefe ESTOURA todos os tiros da tela (é a "bomba" do jogo).
+// - acertar um bicho no chefe ESTOURA todos os tiros da tela (é a "bomba" do jogo; estouroDosTiros.js).
 // Desempenho: cada tipo é uma InstancedMesh (a placa desenha todos de uma vez), criada uma vez só;
 // nada é criado durante o jogo.
 import * as THREE from 'three';
@@ -227,7 +227,7 @@ const giroDoTiro = new THREE.Quaternion();
 const angulos = new THREE.Euler(0, 0, 0, 'YXZ');
 const SEM_GIRO = new THREE.Quaternion();
 
-// eventos: { ferir(x, z), aoBaterNoSolido(solido, dirX, dirZ), aoEstourar(x, y, z) }
+// eventos: { ferir(x, z), aoBaterNoSolido(solido, dirX, dirZ), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor) }
 export function criarProjeteis(cena, opcoes, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
   const grupos = {};
@@ -246,7 +246,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     const geometria = tipo.criar();
     const lista = [];
     for (let i = 0; i < MAXIMO_POR_TIPO; i++) {
-      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, estaParado: false });
+      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, esperaDoEstouro: -1, estaParado: false });
     }
     grupos[nome] = {
       tipo,
@@ -273,6 +273,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.curva = curva * ritmo; // o mesmo desenho, mais devagar
     tiro.tempo = 0;
     tiro.sumindo = -1;
+    tiro.esperaDoEstouro = -1;
     tiro.estaParado = false;
     return tiro;
   }
@@ -289,6 +290,16 @@ export function criarProjeteis(cena, opcoes, eventos) {
     if (tiro.sumindo >= 0) {
       tiro.sumindo += segundos;
       return tiro.sumindo < TEMPO_SUMINDO;
+    }
+    // Um bicho acertou o chefe: já não anda nem machuca, e estoura quando o anel chega
+    if (tiro.esperaDoEstouro >= 0) {
+      tiro.esperaDoEstouro -= segundos;
+      if (tiro.esperaDoEstouro <= 0) {
+        tiro.esperaDoEstouro = -1;
+        tiro.sumindo = 0;
+        eventos.aoEstourarComBicho(tiro.x, grupo.tipo.altura ?? ALTURA_DO_VOO, tiro.z, grupo.tipo.cor);
+      }
+      return true;
     }
     if (tiro.estaParado) { // ainda não anda nem machuca
       if (tiro.tempo > TEMPO_MAXIMO_PARADO) tiro.estaParado = false;
@@ -361,12 +372,20 @@ export function criarProjeteis(cena, opcoes, eventos) {
         soltar(nomeDoTipo, x + Math.sin(angulo) * raio, z + Math.cos(angulo) * raio, angulo, velocidade, curva);
       }
     },
-    // Todos somem. comEstouro: com uma fumacinha em alguns (o chefe levou um bicho)
+    // O chefe levou um bicho: cada tiro estoura quando o anel passa por ele (estouroDosTiros.js)
+    estourarComBicho(estouro) {
+      for (const nome in grupos) {
+        const { lista, vivos } = grupos[nome];
+        for (let i = 0; i < vivos; i++) if (lista[i].sumindo < 0) lista[i].esperaDoEstouro = estouro.medirEspera(lista[i].x, lista[i].z);
+      }
+    },
+    // Todos somem. comEstouro: com uma fumacinha em alguns (acabou uma fase)
     limpar(comEstouro = false) {
       for (const nome in grupos) {
         const grupo = grupos[nome];
         for (let i = 0; i < grupo.vivos; i++) {
           const tiro = grupo.lista[i];
+          if (comEstouro && tiro.esperaDoEstouro >= 0) continue; // o anel já está chegando nele
           if (tiro.sumindo < 0) tiro.sumindo = 0;
           if (comEstouro && i % 4 === 0) eventos.aoEstourar(tiro.x, ALTURA_DO_VOO, tiro.z);
         }

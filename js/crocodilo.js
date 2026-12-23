@@ -78,6 +78,7 @@ const ESPALHA_LONGE = 6.5;
 // Afundado na lama: 1 = sumiu; assim, só os olhos ficam de fora
 const SO_OS_OLHOS_DE_FORA = 0.53;
 const PROFUNDIDADE = 2.7; // metros
+const ALTURA_DO_ACERTO_NA_LAMA = 0.35; // metros: o bicho jogado bate nos olhos
 // ========================================
 
 const COR_DA_LAMA = 0x5a4030;
@@ -205,6 +206,7 @@ function respingarLama(chefe, forca) {
 function atualizarExtrasDoCrocodilo(chefe, segundos) {
   const { extras } = chefe;
   extras.chuva.atualizar(chefe.contexto, segundos);
+  if (!chefe.estaEscondido) extras.estaBorbulhando = false; // um bicho acabou a fase com ele na lama
   extras.onda.visible = extras.estaBorbulhando && chefe.modelo.visible;
   if (extras.onda.visible) {
     const crescendo = (chefe.tempoVivo * 1.6) % 1;
@@ -577,6 +579,7 @@ export const FICHA_DO_CROCODILO = {
   criarExtras: criarExtrasDoCrocodilo,
   atualizarExtras: atualizarExtrasDoCrocodilo,
   esconderExtras: esconderExtrasDoCrocodilo,
+  estourarExtras: (chefe, estouro) => chefe.extras.chuva.estourar(estouro),
   raio: RAIO_DO_CORPO,
   alturaDasEstrelas: 2.2,
   alturaAMaisDoAlvo: 0.6,
@@ -584,6 +587,9 @@ export const FICHA_DO_CROCODILO = {
   estadoInicialDaLuta: ESTADO_RONDANDO,
   // Quando os olhos aparecem, a câmera enquadra ele e o jogador (e não o bicho da mira)
   mostrarEscondido: (chefe) => chefe.extras.estaBorbulhando,
+  // ...e um bicho jogado o acerta ali mesmo, na lama (versão 1.0.71)
+  podeLevarBichoEscondido: (chefe) => chefe.extras.estaBorbulhando,
+  alturaDoAcertoEscondido: ALTURA_DO_ACERTO_NA_LAMA,
   estadoTonto: ESTADO_TONTO,
   cara: {
     semContorno: true, junta: (partes) => partes.cabeca, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.8, boca: [0, 0, 1.9], galo: { lugar: [0, 0.4, -0.12], raio: 0.14 },

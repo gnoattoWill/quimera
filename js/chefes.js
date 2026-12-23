@@ -33,7 +33,7 @@ export const TEMPO_TONTO_DA_BATIDA = 4.8; // bateu a cabeça numa pedra, árvore
 // Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
 // 34, 34 e 40)
-const VIDA_POR_ILHA = [69, 77, 85, 93]; // versão 1.0.55 (pedido do dono): um terço a menos (104 a 140 desde a 1.0.42)
+const VIDA_POR_ILHA = [104, 116, 128, 140]; // versão 1.0.71 (pedido do dono): 50% a mais (69 a 93 desde a 1.0.55)
 const FASES = 3; // versão 1.0.57
 const GOLPES_ATE_CANSAR = [[2, 2], [2, 3], [2, 3]]; // [mínimo, máximo] em cada fase
 const ESPERA_MAXIMA_ATE_CANSAR = 6.5; // segundos sem ficar tonto: passou disto, o próximo golpe é físico e ele cansa
@@ -68,7 +68,8 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   nome (o da barra), criarModelo(opcoes) => { modelo, partes }, posar(partes, pose, tempo),
 //   vestir?(partes, pose, tempo) (chefes ilustrados: curva o modelo depois da pose e da careta),
 //   criarExtras?(cena, opcoes, partes) => objeto (ondas de areia etc.), atualizarExtras?(chefe, segundos),
-//   esconderExtras?(chefe), raio, alturaDasEstrelas, alturaAMaisDoAlvo,
+//   esconderExtras?(chefe), estourarExtras?(chefe, estouro) (os tiros só dele, quando leva um bicho jogado),
+//   podeLevarBichoEscondido?(chefe), alturaDoAcertoEscondido (o Crocodilo na lama), raio, alturaDasEstrelas, alturaAMaisDoAlvo,
 //   aceleracaoNaFase2 (ou aceleracaoPorFase, a mesma em todas),
 //   estadoInicialDaLuta, poseZerada (todos os valores da pose em 0)
 //   Opcionais (versão 1.0.33, a Moreia): viveEmBuracos (luta nos buracos da ilha, contexto.buracos),
@@ -444,9 +445,20 @@ export function deixarTonto(chefe) {
 
 // O bicho jogado pelo jogador chegou (mobs.js, jogarNoAlvo).
 // golpesAMais: a melhoria Força dos bichos (versão 1.0.35)
+// Sempre machuca (versão 1.0.71, pedido do dono): também quem se escondeu com o bicho já no ar
 export function acertarChefeComBicho(chefe, golpesAMais = 0) {
+  if (!chefe.estaLutando || chefe.estado.ehDerrota || chefe.vida <= 0) return;
+  const estavaProtegido = !chefe.podeSerAcertado;
+  const estadoDeAntes = chefe.estado;
+  chefe.podeSerAcertado = true;
   causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO + golpesAMais);
+  if (!estavaProtegido) return;
+  if (chefe.estado === estadoDeAntes) chefe.podeSerAcertado = false; // continua escondido
+  else chefe.estaEscondido = false; // acabou uma fase: saiu do esconderijo
 }
+// Dá para jogar um bicho nele? Escondido, só o Crocodilo com os olhos de fora
+export const podeLevarBichoJogado = (chefe) => chefe.estaLutando && !chefe.foiDerrotado && !chefe.estado.ehDerrota
+  && (chefe.podeSerAcertado || Boolean(chefe.ficha.podeLevarBichoEscondido?.(chefe)));
 
 // Tonto, ele vira para o jogador sem dar as costas para a câmera (que fica sempre em +z): dá para ver
 // as caretas (versão 1.0.58). Não vale para quem está preso num buraco ou fora do navio

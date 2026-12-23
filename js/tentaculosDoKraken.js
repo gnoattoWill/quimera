@@ -13,7 +13,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { DANO_DO_BICHO_ARREMESSADO, tentarAcertarJogador } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
-export const VIDA_DE_CADA_TENTACULO = 10; // versão 1.0.58, com as 5 fases (13 na 1.0.55, 20 antes)
+export const VIDA_DE_CADA_TENTACULO = 15; // versão 1.0.71, pedido do dono: 50% a mais (10 desde a 1.0.58)
 const DISTANCIA_DO_MEIO = 11.4; // metros do meio do navio até onde ele sai do mar
 const ANGULOS_DOS_LUGARES = [-0.75, 0.75, -1.9, 1.9]; // radianos a partir do norte
 const GOMOS = 17;
@@ -68,7 +68,8 @@ export function criarTentaculos(cena, opcoes, partesDoKraken) {
         else ferirTentaculo(tentaculo, tentaculo.chefe.medirValorDoGolpe?.(golpes) ?? golpes);
       },
       receberBichoJogado(golpesAMais = 0) {
-        if (tentaculo.podeSerAcertado && tentaculo.estado !== 'tonto') ferirTentaculo(tentaculo, DANO_DO_BICHO_ARREMESSADO + golpesAMais);
+        // Conta mesmo se ele se soltou com o bicho no ar (versão 1.0.71)
+        if (estaVivo(tentaculo) && estaNaLuta(tentaculo)) ferirTentaculo(tentaculo, DANO_DO_BICHO_ARREMESSADO + golpesAMais);
       },
       // Tapa: arranca o tonto; no que ainda luta não faz nada (como nos chefes)
       receberTapa() {
@@ -172,6 +173,8 @@ export function atualizarTentaculo(tentaculo, segundos) {
   } else if (tentaculo.estado === 'recolhendo') {
     tentaculo.batida = 1 - suavizar(Math.min(1, tentaculo.tempo / TEMPO_RECOLHENDO));
     if (tentaculo.batida <= 0) mudarEstado(tentaculo, 'espreitando');
+  } else if (tentaculo.estado === 'tonto') {
+    tentaculo.batida = Math.min(1, tentaculo.batida + segundos * 4); // caiu enquanto se recolhia: deita no convés
   } else if (tentaculo.estado === 'voando') {
     voarParaOMar(tentaculo);
     return;

@@ -98,7 +98,7 @@ import {
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, deixarTonto, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
+  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, deixarTonto, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
@@ -111,6 +111,7 @@ import { FICHA_DO_CROCODILO } from './crocodilo.js';
 import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
+import { criarEstouroDosTiros } from './estouroDosTiros.js';
 import { criarAtaqueDoMar } from './ataqueDoMar.js';
 import { soltarTirosDoMob } from './tirosDosMobs.js';
 import { criarFrutas, aplicarFruta, zerarFrutasDaPartida } from './frutas.js';
@@ -187,6 +188,8 @@ const FRACAO_DO_SANGUE_PARA_FORA = 0.35; // do meio do alvo até o jogador
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 // Bicho jogado (versão 1.0.29: deslizar para baixo, vai no inimigo)
 const GOLPES_DO_BICHO_JOGADO_NO_MOB = 3; // um mob inteiro (GOLPES_PARA_DERROTAR_MOB)
+const INTERVALO_ENTRE_OS_POPS = 0.06; // segundos: os tiros estourando
+const TREMOR_DO_ESTOURO = 0.35;
 const ALCANCE_DO_BICHO_JOGADO = 14; // metros até o inimigo
 const ALCANCE_PARA_SOLTAR_A_MIRA = 3; // metros até a borda: já mirando, solta passando disso (era 5; ALCANCE_DA_MIRA fica em tapa.js)
 const ABERTURA_DO_ARREMESSO = 0.6; // radianos (~35°) para cada lado da frente do corpo
@@ -359,6 +362,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   });
   // Partículas (efeitosDeParticulas.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
+  // O bicho jogado no chefe estoura os tiros (versão 1.0.71). O som de cada um, sem amontoar
+  let tempoAteOProximoPop = 0;
+  const estouroDosTiros = criarEstouroDosTiros(() => {
+    if (tempoAteOProximoPop > 0) return;
+    tempoAteOProximoPop = INTERVALO_ENTRE_OS_POPS;
+    tocarBolhaEstourando();
+  });
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela
   const bolasDeFogo = criarBolasDeFogo(); // bicho gasto explodindo na mão (versão 1.0.14)
   const espirrosDeAgua = criarEspirrosDeAgua(); // mobs pulando do mar e caindo nele (versão 1.0.11)
@@ -755,6 +765,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         ferir: ferirDeLeve,
         aoBaterNoSolido: (solido, direcaoX, direcaoZ) => novoMapa.objetosDestrutiveis?.acertarSolidoComEspinho(solido, direcaoX, direcaoZ),
         aoEstourar: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 0.5),
+        aoEstourarComBicho: estouroDosTiros.estourar,
       });
       esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)
       novoMapa.chefes.forEach(ligarEventosDoChefe);
@@ -905,6 +916,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Partículas na cena do mapa atual (entrada na missão)
   function colocarEfeitosNaCena() {
     ondasDeImpacto.colocarNaCena(mapa.cena);
+    estouroDosTiros.colocarNaCena(mapa.cena);
     nuvensDeFumaca.colocarNaCena(mapa.cena);
     bolasDeFogo.colocarNaCena(mapa.cena);
     espirrosDeAgua.colocarNaCena(mapa.cena);
@@ -1710,10 +1722,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const posicao = jogador.modelo.position;
     const estaNaFrente = (alvo, alcance) => podeLevarOBichoJogado(alvo) && Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) <= alcance
       && medirDesvioDaFrente(jogador.anguloDoCorpo, posicao, alvo) <= ABERTURA_DO_ARREMESSO;
-    // Na frente e tonto, o chefe ganha dos bichos: é a hora em que tudo vale o dobro
+    // Na frente, o chefe ganha sempre dos bichos (versão 1.0.71, pedido do dono: "sempre machuca"; antes, só tonto)
     const chefe = mapa.chefe;
     const alcanceNoChefe = ALCANCE_DO_BICHO_JOGADO + (chefe?.ficha.alcanceAMais || 0);
-    if (chefe?.tempoDeAbertura > 0 && estaNaFrente(chefe, alcanceNoChefe)) return chefe;
+    if (chefe && estaNaFrente(chefe, alcanceNoChefe)) return chefe;
     // Quem está na mira (bem perto) vem antes de quem está longe, na frente
     if (combate.alvoDaMira && podeLevarOBichoJogado(combate.alvoDaMira)) return combate.alvoDaMira;
     // Kraken (versão 1.0.40): a hora de acertar um tentáculo preso é curta, então ele também ganha
@@ -1734,8 +1746,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
   function podeLevarOBichoJogado(alvo) {
     if (alvo.ehTentaculo) return alvo.podeSerAcertado && alvo.estado !== 'tonto'; // o tonto espera o tapa
+    if (alvo.ehChefe) return alvo.modelo.visible && podeLevarBichoJogado(alvo);
     if (alvo.podeSerAcertado === false || !alvo.modelo?.visible || alvo.capturado) return false;
-    if (alvo.ehChefe) return alvo.estaLutando && !alvo.foiDerrotado;
     if (alvo.estaNocauteado) return false; // o tonto já espera o tapa: o bicho vai num acordado
     return !mapa.mobsDoMapa.estaGuardado(alvo);
   }
@@ -1750,16 +1762,23 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     }
     return jogarMobPegoNoAlvo(combate, jogador, alvo, () => acertarComOBichoJogado(alvo));
   }
+  // O anel sai de onde o bicho bateu; os tiros param na hora e estouram quando ele passa (versão 1.0.71)
+  function estourarTodosOsTiros({ x, z }) {
+    estouroDosTiros.comecar(x, z);
+    mapa.projeteis.estourarComBicho(estouroDosTiros);
+    mapa.chefe?.ficha.estourarExtras?.(mapa.chefe, estouroDosTiros);
+    tremerCamera(TREMOR_DO_ESTOURO);
+  }
   function acertarComOBichoJogado(alvo) {
     if (tempoDesmaiado >= 0) return;
     tremerCamera(0.2);
     if (alvo.ehChefe) {
-      mapa.projeteis.limpar(true); // o bicho jogado estoura os tiros da tela (versão 1.0.36)
+      estourarTodosOsTiros(alvo);
       acertarChefeComBicho(alvo, medirForcaAMais());
       return;
     }
     if (alvo.ehTentaculo) {
-      mapa.projeteis.limpar(true);
+      estourarTodosOsTiros(alvo);
       alvo.receberBichoJogado(medirForcaAMais());
       return;
     }
@@ -2244,6 +2263,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Partículas de todos (a cada quadro)
   function atualizarParticulas(segundos) {
     ondasDeImpacto.atualizar(segundos);
+    tempoAteOProximoPop -= segundos;
+    estouroDosTiros.atualizar(segundos);
     nuvensDeFumaca.atualizar(segundos);
     bolasDeFogo.atualizar(segundos);
     espirrosDeAgua.atualizar(segundos);
@@ -2673,6 +2694,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
       ondasDeImpacto.esconderTudo();
+      estouroDosTiros.esconderTudo();
       nuvensDeFumaca.esconderTudo();
       bolasDeFogo.esconderTudo();
       espirrosDeAgua.esconderTudo();
