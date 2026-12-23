@@ -112,22 +112,24 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 - **Pele pintada por conta** (`pintar`, em `estilo.js`), sem arquivo de imagem: manchas em mosaico, listras, cicatrizes com pontos, dentes tortos. São 5 níveis de realismo; os chefes usam o **4 (Ilustrado)**.
 - **Cara de bravo:** olho grande de fenda, pálpebra pesada caindo para o meio da cara, sorriso torto com dentes de tamanhos diferentes.
 - **Cores vivas** mesmo na luz da ilha: a pele acende um pouco com a própria pintura (`emissiveMap`). Confira com o botão **Luz: ilha** do visualizador.
-- **Orçamento:** até ~2200 triângulos e **14 desenhos** (pedidos à placa de vídeo). Peças paradas são juntadas (`juntarPecasParadas`); as que se mexem separadas (dentes, espinhos, patas, pálpebras) viram uma malha com esqueleto por pintura (`juntarPecasQueMexem`, em `kit.js`).
+- **Orçamento:** até ~3700 triângulos (Kraken: ~5700) e **15 desenhos** (pedidos à placa de vídeo). Peças paradas são juntadas (`juntarPecasParadas`); as que se mexem separadas (dentes, espinhos, patas, pálpebras) viram uma malha com esqueleto por pintura (`juntarPecasQueMexem`, em `kit.js`).
 - **Texturas:** pintadas quando o chefe é criado, na tela de carregamento (as dos chefes secretos, ao começar a primeira partida que pode tê-los). O ruído é calculado uma vez só (`obterRuidos`).
 - **Memória:** quando o chefe sai da ilha, `tirarDaPlacaDeVideo` (`kit.js`) apaga formas e texturas da placa de vídeo; elas voltam sozinhas quando ele aparece de novo, sem pintar outra vez.
 - **A pose vem do jogo:** a conta da pose (`posarPeixeLeao`, por exemplo) gira juntas vazias, e a função `vestir` do arquivo `js/chefesIlustrados/<chefe>NoJogo.js` leva os giros para o modelo. Por isso os tempos e os lugares dos golpes não mudam. As poses automáticas de `chefes.js` são só demonstração.
 - **No escuro** (Abismo e tinta do Kraken): só brilham olhos, dentes e a lâmpada do Tamboril; a pele escurece (`SEM_LUZ_PROPRIA`).
-- **Triângulos e desenhos** (antes, com o contorno → agora):
+- **Parecido com o antigo** (versão 1.0.68, pedido do dono): a técnica é nova, mas a cor, a silhueta e os estragos vêm do modelo de antes. Cores sombrias (um pouco mais claras que as antigas, para aparecerem na luz da ilha), sobrancelha grossa que desce para o meio da cara, um olho maior que o outro, presas tortas, gengiva, baba, verrugas, cracas, arpões com corda, rachaduras com carne e cicatrizes.
+- **Detalhes:** ficam em `js/chefesIlustrados/grotesco.js`. Todos dividem uma pintura só, separada em faixas (madeira, ferro, craca, baba...): muitos detalhes custam um desenho. Rachaduras, veias e cicatrizes são pintadas na pele (`criarTraco`).
+- **Triângulos e desenhos** (modelo antigo, com o contorno → agora):
 
-| Chefe | Antes | Agora |
+| Chefe | Antigo | Agora |
 |---|---|---|
-| Tamarutaca | 9898 / 78 | 1710 / 12 |
+| Tamarutaca | 9898 / 78 | 3620 / 14 |
 | Moreia | 6780 / 32 | 1674 / 10 |
-| Peixe-leão | 9888 / 90 | 1344 / 9 |
-| Foca-leopardo | 6126 / 46 | 1234 / 9 |
-| Tamboril | 10354 / 64 | 1510 / 13 |
-| Crocodilo-marinho | 11550 / 53 | 1450 / 12 |
-| Kraken | 13644 / 45 | 2194 / 14 |
+| Peixe-leão | 9888 / 90 | 3218 / 10 |
+| Foca-leopardo | 6126 / 46 | 2536 / 8 |
+| Tamboril | 10354 / 64 | 3188 / 14 |
+| Crocodilo-marinho | 11550 / 53 | 2870 / 12 |
+| Kraken | 13644 / 45 | 5670 / 15 |
 
 - **Moreia:** amarela com manchas de café, crista verde e laranja, ~1700 triângulos.
 

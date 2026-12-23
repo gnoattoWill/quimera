@@ -70,8 +70,27 @@ export class Corpo {
   }
 }
 export const costasEBarriga = (v) => 1 - Math.abs(v - 0.5) * 2; // 0 na barriga, 1 nas costas
+// Os centros das 9 células vizinhas ficam guardados: o ponto seguinte da pintura quase sempre usa os mesmos (versão 1.0.68)
+const centrosPerto = new Float64Array(27); // x, y e sorteio de cada um
+let celulaGuardadaX = NaN, celulaGuardadaY = NaN, sementeGuardada = NaN;
+function guardarCentrosPerto(i, j, semente) {
+  let k = 0;
+  for (let m = -1; m <= 1; m++) for (let n = -1; n <= 1; n++) {
+    const r = sortear(i + m + semente, j + n);
+    centrosPerto[k++] = i + m + 0.15 + 0.7 * r; centrosPerto[k++] = j + n + 0.15 + 0.7 * sortear(j + n, i + m + semente + 9); centrosPerto[k++] = r;
+  }
+  celulaGuardadaX = i; celulaGuardadaY = j; sementeGuardada = semente;
+}
 export function celulas(a, b, semente = 0) { // manchas em mosaico: distância até o centro mais perto e até o segundo
-  const i = Math.floor(a), j = Math.floor(b); let d1 = 9, d2 = 9, s = 0; for (let m = -1; m <= 1; m++) for (let n = -1; n <= 1; n++) { const r = sortear(i + m + semente, j + n), d = Math.hypot(a - (i + m + 0.15 + 0.7 * r), b - (j + n + 0.15 + 0.7 * sortear(j + n, i + m + semente + 9))); if (d < d1) { d2 = d1; d1 = d; s = r; } else if (d < d2) d2 = d; } return [d1, d2, s]; }
+  const i = Math.floor(a), j = Math.floor(b);
+  if (i !== celulaGuardadaX || j !== celulaGuardadaY || semente !== sementeGuardada) guardarCentrosPerto(i, j, semente);
+  let perto1 = 81, perto2 = 81, s = 0; // distâncias ao quadrado: a raiz só no fim
+  for (let k = 0; k < 27; k += 3) {
+    const dx = a - centrosPerto[k], dy = b - centrosPerto[k + 1], d = dx * dx + dy * dy;
+    if (d < perto1) { perto2 = perto1; perto1 = d; s = centrosPerto[k + 2]; } else if (d < perto2) perto2 = d;
+  }
+  return [Math.sqrt(perto1), Math.sqrt(perto2), s];
+}
 
 // Dentes e espinhos: pirâmides de 4 lados numa peça só. lista: [ponto, direção, altura, grossura]
 export function criarPontas(lista) {
@@ -97,11 +116,17 @@ export function abrirOficina(chefe, nivel, molhado = 0.7, { usarCurvatura = fals
     por: (pai, forma, material) => { const p = new THREE.Mesh(forma, material); p.castShadow = true; pai.add(p); return p; },
     dente: () => o.material('dente', 32, 32, (u) => { const c = [226, 184, 112]; mudarCor(c, [255, 248, 222], suave(0.05, 0.45, u)); return c; }, {}, { brilhaNoEscuro: true }),
     // Olho bravo: olha para +z do grupo devolvido. inclina: o quanto a pálpebra cai para o meio da cara
-    olho: (pai, { raio, lado, cores = [[255, 214, 44], [255, 120, 20], [70, 26, 60]], palpebra, inclina = 0.5, fecha = 0.1, fenda = 0.17 }) => {
-      const g = new THREE.Group(); pai.add(g); const pinta = o.material('olho' + cores + fenda, 128, 128, (u, v) => { const a = (u - 0.5) / 0.46, b = (v - 0.5) / 0.46, r = Math.hypot(a, b), c = [...cores[0]]; mudarCor(c, cores[1], suave(0.35, 0.8, r)); const fio = 1 + R * (sortear(Math.floor(Math.atan2(b, a) * 30), 3) - 0.5) * 0.6; for (let i = 0; i < 3; i++) c[i] *= fio; mudarCor(c, cores[2], suave(0.8, 0.87, r)); const f = Math.hypot(a / fenda, b / 0.64); mudarCor(c, cores[2], suave(1.5, 1.15, f) * 0.8); mudarCor(c, [12, 6, 16], suave(1, 0.85, f)); mudarCor(c, [255, 255, 255], suave(0.17, 0.12, Math.hypot(a + 0.3, b - 0.3))); return c; }, { tipo: 'liso' }, { molhado: 1, luz: 0.36 });
-      const bola = o.por(g, new THREE.SphereGeometry(raio, 9, 6), o.lisa(cores[2])); bola.scale.z = 0.9; o.por(g, criarCalota(raio, raio, raio * 0.92 + 0.004), pinta);
-      const p = o.por(g, new THREE.SphereGeometry(raio * 1.14, 9, 4, 0, DUAS_VOLTAS, 0, Math.PI * 0.42), o.lisa(palpebra, { side: THREE.DoubleSide })); p.rotation.set(fecha, 0, lado * inclina); return { g, palpebra: p, fecha, lado, piscar(q) { p.rotation.x = fecha + q; } }; },
+    olho: (pai, { raio, lado, cores = [[255, 214, 44], [255, 120, 20], [70, 26, 60]], palpebra, inclina = 0.5, fecha = 0.1, fenda = 0.17, alturaDaFenda = 0.64, ehPequeno = false }) => {
+      const g = new THREE.Group(); pai.add(g); const pinta = o.material('olho' + cores + fenda + alturaDaFenda, 128, 128, (u, v) => { const a = (u - 0.5) / 0.46, b = (v - 0.5) / 0.46, r = Math.hypot(a, b), c = [...cores[0]]; mudarCor(c, cores[1], suave(0.35, 0.8, r)); const fio = 1 + R * (sortear(Math.floor(Math.atan2(b, a) * 30), 3) - 0.5) * 0.6; for (let i = 0; i < 3; i++) c[i] *= fio; mudarCor(c, cores[2], suave(0.8, 0.87, r)); const f = Math.hypot(a / fenda, b / alturaDaFenda); mudarCor(c, cores[2], suave(1.5, 1.15, f) * 0.8); mudarCor(c, [12, 6, 16], suave(1, 0.85, f)); mudarCor(c, [255, 255, 255], suave(0.17, 0.12, Math.hypot(a + 0.3, b - 0.3))); return c; }, { tipo: 'liso' }, { molhado: 1, luz: 0.36 });
+      const bola = o.por(g, new THREE.SphereGeometry(raio, ehPequeno ? 6 : 9, ehPequeno ? 4 : 6), o.lisa(cores[2])); bola.scale.z = 0.9; o.por(g, criarCalota(raio, raio, raio * 0.92 + 0.004), pinta);
+      const p = o.por(g, new THREE.SphereGeometry(raio * 1.14, ehPequeno ? 6 : 9, ehPequeno ? 2 : 4, 0, DUAS_VOLTAS, 0, Math.PI * 0.42), o.lisa(palpebra, { side: THREE.DoubleSide })); p.rotation.set(fecha, 0, lado * inclina); return { g, palpebra: p, fecha, lado, piscar(q) { p.rotation.x = fecha + q; } }; },
   }; return o;
+}
+// Dentes da beira da boca, cada um no seu grupo: quando a boca abre e fecha, eles sobem e descem com o beiço sem esticar
+// lista: a mesma de criarPontas. moverDentes(altura): 1 = a boca como foi desenhada
+export function criarDentesDaBeira(o, pai, lista) {
+  const dentes = lista.map(([lugar, ...resto]) => { const g = new THREE.Group(); g.position.copy(lugar); pai.add(g); o.por(g, criarPontas([[V(0, 0, 0), ...resto]]), o.dente()); return { g, y: lugar.y }; });
+  return (altura) => { for (const { g, y } of dentes) g.position.y = y * altura; };
 }
 // Os globos dos olhos não se mexem (só as pálpebras): saem do grupo de cada olho para o da cara e viram uma peça só
 export function juntarOlhos(cara, olhos) {

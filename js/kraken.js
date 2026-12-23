@@ -785,9 +785,9 @@ export const FICHA_DO_KRAKEN = {
   // Fase 1: ele está no fundo; quem apanha é o tentáculo preso
   temAlvoAberto: (chefe) => chefe.fase === 1 && chefe.extras.tentaculos.some((tentaculo) => tentaculo.podeSerAcertado),
   cara: {
-    semContorno: true, junta: (partes) => partes.cabeca, giro: 0.5, boca: [0, 2.4, 1.35], tamanhoDaBaba: 2.2,
+    semContorno: true, junta: (partes) => partes.cabeca, giro: 0.5, boca: [0, 2.27, 1.5], tamanhoDaBaba: 2.2,
     galo: { lugar: [-0.55, 5.3, 0.35], raio: 0.5 },
-    olhos: [{ lugar: [0.78, 3.94, 0.78], raio: 0.5 }, { lugar: [-0.78, 3.94, 0.78], raio: 0.43 }],
+    olhos: [{ lugar: [0.78, 3.39, 1.02], raio: 0.5 }, { lugar: [-0.78, 3.39, 1.02], raio: 0.37 }],
   },
   distanciaDoMeio: DISTANCIA_DO_MEIO,
   alcanceAMais: 8, // metros: o bicho jogado chega nele do fundo do navio

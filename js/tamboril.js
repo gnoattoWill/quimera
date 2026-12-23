@@ -756,7 +756,7 @@ export const FICHA_DO_TAMBORIL = {
   estadoTonto: ESTADO_TONTO,
   cara: {
     semContorno: true, junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 1.05, 1.5], galo: { lugar: [0.18, 2.0, 0.85], raio: 0.17 },
-    olhos: [{ lugar: [-0.56, 1.86, 0.96], raio: 0.19 }, { lugar: [0.56, 1.86, 0.97], raio: 0.22 }],
+    olhos: [{ lugar: [-0.56, 1.79, 1.1], raio: 0.27 }, { lugar: [0.56, 1.79, 1.1], raio: 0.2 }],
   },
   poseZerada: POSE_ZERADA_DO_TAMBORIL,
 };

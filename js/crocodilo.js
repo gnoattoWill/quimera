@@ -792,8 +792,8 @@ export const FICHA_DO_CROCODILO = {
   mostrarEscondido: (chefe) => chefe.extras.estaBorbulhando,
   estadoTonto: ESTADO_TONTO,
   cara: {
-    semContorno: true, junta: (partes) => partes.cabeca, giro: 0.8, boca: [0, 0, 1.9], galo: { lugar: [0, 0.44, 0.45], raio: 0.15 },
-    olhos: [{ lugar: [-0.27, 0.4, 0.75], raio: 0.16 }, { lugar: [0.27, 0.4, 0.75], raio: 0.17 }],
+    semContorno: true, junta: (partes) => partes.cabeca, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.8, boca: [0, 0, 1.9], galo: { lugar: [0, 0.4, -0.12], raio: 0.14 },
+    olhos: [{ lugar: [-0.31, 0.4, 0.14], raio: 0.175 }, { lugar: [0.31, 0.4, 0.14], raio: 0.215 }],
   },
   poseZerada: POSE_ZERADA_DO_CROCODILO,
 };
