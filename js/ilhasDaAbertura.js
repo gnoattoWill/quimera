@@ -6,7 +6,8 @@
 // ninguém anda nelas. Há um modelo de cada tipo; o da ilha 1 fica escondido.
 // Quando a cena acaba elas afundam e somem; o jogo segue com as 2 ilhas de sempre.
 // Os modelos são criados uma vez (a geometria é a mesma das ilhas do jogo, guardada em ilhas.js).
-import { criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
+import { criarCantinhoDaMacaquinha } from './ilhaDaMacaquinha.js';
+import { DISPOSICAO_DA_FINAL, criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
 
 const SEGUNDOS_PARA_AFUNDAR = 2.5;
 
@@ -27,7 +28,8 @@ export function criarIlhasDaAbertura(config) {
     modelos[tipo] = criarModelo(tipo, i % 2);
   });
   const ilhas = [2, 3, 4, 5].map((numero) => ({ grupo: null, x: 0, z: -numero * distanciaEntreIlhas }));
-  ilhas[3].grupo = criarModelo('tropical', 1);
+  ilhas[3].grupo = criarModelo('tropical', DISPOSICAO_DA_FINAL);
+  ilhas[3].grupo.add(criarCantinhoDaMacaquinha(config.opcoes).grupo); // a mesma da partida (versão 1.0.77)
   ilhas[3].grupo.position.set(0, alturaDoFundo, ilhas[3].z);
 
   // Passagens da ilha 1 para a 2, da 2 para a 3, da 3 para a 4 e da 4 para a final (para -z)

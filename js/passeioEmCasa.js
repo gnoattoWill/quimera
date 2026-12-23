@@ -11,7 +11,7 @@ import { medirQuedaDaCurvatura } from './curvatura.js';
 import { PARTES_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
 
 // ===== Valores para ajustar testando =====
-const PARTE_DO_COMECO = 3; // a Praia: um toque e a partida começa
+const PARTE_DO_COMECO = PARTES_DE_CASA.findIndex(({ id }) => id === 'praia'); // no meio: um toque e a partida começa
 const METROS_POR_LARGURA_DA_TELA = 8; // quanto o mapa anda quando o dedo atravessa a tela
 const METROS_PARA_TROCAR = 1.7; // arrastou mais que isto: troca de parte
 const VELOCIDADE_ENTRE_PARTES = 1.9; // vezes a velocidade normal
@@ -23,7 +23,7 @@ const MARGEM_DA_ETIQUETA = 8; // px da beira da tela
 // =========================================
 
 // listarCoisas(parte): [{ nome, x, altura, z, temNovidade, usar() }]. altura: onde fica a
-// etiqueta. aoTrocarDeParte(): som; aoMostrar(estaVisivel): o Arrumar da barra do menu aparece junto; aoSair(): da casa
+// etiqueta. aoTrocarDeParte(): som; aoMostrar(estaVisivel): o Arrumar e o Catálogo da barra do menu aparecem junto; aoSair(): da casa
 export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDeParte, aoMostrar, aoSair }) {
   const botaoDeSair = document.getElementById('botaoSairDaCasa'); // versão 1.0.62
   botaoDeSair.addEventListener('click', aoSair);

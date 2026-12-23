@@ -9,7 +9,7 @@ import { criarSinal, jaConversou } from './moradores.js';
 
 // ===== Valores para ajustar testando =====
 export const LUGAR_DA_GARRAFA = { x: -1.9, z: 0.1 }; // na parte Praia (ilhaDeCasa.js)
-export const LUGAR_DELA_EM_CASA = { x: -25.1, z: 0.1 }; // na parte Casa, ao lado da porta
+export const LUGAR_DELA_EM_CASA = { x: -7.1, z: 0.1 }; // na parte Casa, ao lado da porta
 // ========================================
 
 const GARRAFA = { id: 'garrafa', nome: 'Garrafa', lugar: LUGAR_DA_GARRAFA };

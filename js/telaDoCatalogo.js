@@ -1,4 +1,4 @@
-// Tela do catálogo (versão 1.0.40, GDD 9.0.39). Em casa, perto do livro aparece o botão "Catálogo". Ele
+// Tela do catálogo (versão 1.0.40, GDD 9.0.39). Em casa, a opção "Catálogo" da barra do menu
 // abre a caixa com duas abas (Bichos e Chefes) de cartões; tocar num cartão aberto mostra a ficha,
 // com o modelo girando. O jogo para enquanto ela está aberta.
 import {

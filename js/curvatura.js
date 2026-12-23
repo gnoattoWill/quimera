@@ -30,6 +30,16 @@ export function medirQuedaDaCurvatura(x, z) {
   return distanciaNaFrente * distanciaNaFrente * uniformeDaForca.value;
 }
 
+// Para onde fica o horizonte: quanto se desce por metro à frente, da câmera até onde o mar curvado some
+// (a reta que só encosta na curva). O sol se pondo usa isto (porDoSol.js)
+const NIVEL_DO_MAR = -0.45;
+export function medirInclinacaoDoHorizonte(posicaoDaCamera) {
+  const forca = uniformeDaForca.value;
+  const altura = Math.max(0.1, posicaoDaCamera.y - NIVEL_DO_MAR);
+  const ateOCentro = (uniformeDoCentro.value.x - posicaoDaCamera.x) * uniformeDaDirecao.value.x + (uniformeDoCentro.value.y - posicaoDaCamera.z) * uniformeDaDirecao.value.y;
+  return -2 * forca * (Math.sqrt(ateOCentro * ateOCentro + altura / forca) - ateOCentro);
+}
+
 // Troca o cálculo de posição do material para curvar o mundo.
 // Chame uma vez ao criar cada material.
 export function aplicarCurvaturaDoMundo(material) {

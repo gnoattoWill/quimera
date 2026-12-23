@@ -275,6 +275,7 @@ html, body {
 /* Arcade (versão 0.20.61): no intervalo entre as ondas, chama a próxima sem esperar o contador.
    Embaixo, no meio, logo acima da barra do menu */
 #botaoProximaOnda,
+#botaoConversar,
 #botaoDoVendedor {
   position: absolute;
   bottom: calc(env(safe-area-inset-bottom) + 84px);
@@ -292,6 +293,7 @@ html, body {
   box-shadow: 3px 3px 0 #140a04;
 }
 
+#botaoConversar[hidden],
 #botaoDoVendedor[hidden],
 #botaoProximaOnda[hidden] {
   display: none;
@@ -556,6 +558,7 @@ html, body {
 
 /* Botão "Próxima onda": tábua grossa verde-coqueiro com prego nas pontas */
 #botaoProximaOnda,
+#botaoConversar,
 #botaoDoVendedor {
   min-height: 56px;
   font: 900 20px 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
@@ -568,6 +571,7 @@ html, body {
   border-radius: 14px;
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 var(--corDoContornoDaMadeira);
 }
+#botaoConversar:active,
 #botaoDoVendedor:active,
 #botaoProximaOnda:active {
   transform: translateX(-50%) translateY(3px);
@@ -1488,6 +1492,7 @@ body.naLoja #avisoDePerola { display: none; }
 }
 
 /* Ilha do vendedor (versão 1.0.59, telaDoVendedor.js): embaixo, com a barraca à vista em cima */
+#botaoConversar,
 #botaoDoVendedor { bottom: calc(env(safe-area-inset-bottom) + 108px); }
 #telaDoVendedor {
   z-index: 30;

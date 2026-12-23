@@ -19,7 +19,7 @@ const RITMO_LENTO = 0.25;
 const NOMES_DOS_BICHOS = Object.entries(NOMES_DOS_MOBS).map(([id, nome]) => ({ id, nome: nome.charAt(0) + nome.slice(1).toLowerCase() }));
 
 // acoes: trocarIlha(tipo), soltarBichos(tipo, quantidade), porBichoNaMao(tipo), vestirBicho(tipo, ehRaro), tirarRoupa(),
-//   formarDupla([na mão, de roupa]), chamarRaros(), jogarBichosNoMar(),
+//   formarDupla([na mão, de roupa]), chamarRaros(), verFinal(cena), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), deixarTonto(), adiantarFase(), encherVida(), cairNoMar(), sair()
 export function criarSalaDeTestes(acoes) {
   const botaoTestes = document.getElementById('botaoTestes');
@@ -98,13 +98,18 @@ export function criarSalaDeTestes(acoes) {
         sala.ilha = ilha;
         acoes.trocarIlha(ilha);
       }, sala.ilha === ilha))),
-      ...montarGrupo('O que fazer com ele', [
+      ...(chefe ? montarGrupo('O que fazer com ele', [
         criarAcao('Começar a luta', acoes.chamarChefe),
         criarAcao('Deixar tonto', acoes.deixarTonto),
         criarAcao('Próxima fase', acoes.adiantarFase),
         criarAcao('Tirar o chefe', () => acoes.trocarIlha(sala.ilha)),
         criarBotao('Ver o modelo', () => verModelo(chefe.modelo)),
-      ]),
+      ]) : []),
+      // Uma cena para cada chegada; a 5ª é o final verdadeiro, e a 6ª, o piquenique em paz
+      ...montarGrupo('Ilha da macaquinha', [1, 2, 3, 4, 5, 6].map((cena) => criarAcao('Cena ' + cena, () => {
+        sala.ilha = 'final'; // sem chefe
+        acoes.verFinal(cena);
+      }))),
       ...montarGrupo('Macaquinho e tempo', [
         criarEscolha('Invencível', () => { sala.estaInvencivel = !sala.estaInvencivel; }, sala.estaInvencivel),
         criarEscolha('Câmera lenta', () => { sala.ritmo = sala.ritmo === 1 ? RITMO_LENTO : 1; }, sala.ritmo !== 1),

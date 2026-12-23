@@ -32,7 +32,7 @@ import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
 import { criarVulcaoDoFundo } from './vulcao.js';
 import { criarEnfeitesDoHub } from './hub.js';
-import { COMPRIMENTO_DE_CASA, Z_DA_TRILHA, criarModeloDeCasa } from './ilhaDeCasa.js';
+import { COMECO_DE_CASA, FIM_DE_CASA, Z_DA_TRILHA, criarModeloDeCasa } from './ilhaDeCasa.js';
 import { restaurarCacho } from './bananeira.js';
 import { criarPlacaDaEscolha } from './placaDaEscolha.js';
 import { criarMacaquinha } from './macaquinha.js';
@@ -43,14 +43,14 @@ import { criarDecoracaoDoHub, criarModeloDaDecoracao } from './modelosDaDecoraca
 import { criarArrumadorDeEnfeites } from './arrumadorDeEnfeites.js';
 import { LUGARES_DA_DECORACAO, lerMontado } from './decoracao.js';
 import { criarCorreio, LUGAR_DELA_EM_CASA } from './correio.js';
-import { criarPiquenique, temPiquenique, lerDistanciaDaCena } from './cenasDeChegada.js';
-import { lerCenaDaVez, viuOFinal, contarChegadas } from './historia.js';
+import { criarCantinhoDaMacaquinha, LUGAR_DA_MACAQUINHA, LUGAR_DO_PIQUENIQUE } from './ilhaDaMacaquinha.js';
+import { viuOFinal, contarChegadas } from './historia.js';
 import { atualizarEscuridao, atualizarEscuridaoDoChefe, pedirLuz, lerForcaDasPlantas } from './escuridao.js';
 import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
 import {
-  estaNoLago, criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
+  estaNoLago, DISPOSICAO_DA_FINAL, criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
   RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
 } from './ilhas.js';
 
@@ -95,7 +95,6 @@ const NEVE_MARINHA = 0.4; // os farelos que caem no Abismo, em relação à neve
 export const NOMES_DAS_ILHAS = { abismo: 'ABISMO', mangue: 'MANGUE', tropical: 'TROPICAL', recife: 'RECIFE', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS', vendedor: 'VENDEDOR' };
 export const ILHA_DO_KRAKEN = 5; // versão 1.0.40: sempre depois das 4 sorteadas
 export const ILHA_FINAL = 6; // a da macaquinha (era a 5 até a versão 1.0.39)
-const LUGAR_DA_MACAQUINHA = { x: 0, z: -1.2 }; // em volta do meio da ilha final, olhando para a entrada (+z)
 // ========================================
 
 const PALETAS = { tropical: obterBioma().paleta, recife: BIOMA_RECIFE.paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta };
@@ -165,7 +164,7 @@ export function criarArena() {
   const modelosPorTipo = {};
   const malhasQueEscondem = [];
   function criarModelo(tipo, disposicao) {
-    const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS) : criarModeloDaIlha(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, disposicao, tipo === 'vendedor' ? 'tropical' : tipo);
+    const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS) : criarModeloDaIlha(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, disposicao, tipo === 'vendedor' || tipo === 'final' ? 'tropical' : tipo);
     modelo.grupo.visible = false;
     modelo.estaVestido = false;
     cena.add(modelo.grupo);
@@ -198,7 +197,7 @@ export function criarArena() {
     for (const { id, superficie } of LUGARES_DA_DECORACAO) if (!superficie) decoracao.mostrar(id, lerMontado(id));
     arrumador.arrumar();
   }
-  const piquenique = criarPiquenique(OPCOES_DOS_MAPAS); // na ilha final, em algumas chegadas
+
   // As 2 passagens de areia
   const passagens = [0, 1].map((indice) => {
     const passagem = {
@@ -265,7 +264,6 @@ export function criarArena() {
     if (!ilha.modelo) return;
     ilha.grupo.visible = false;
     if (macaquinha.modelo.parent === ilha.grupo) ilha.grupo.remove(macaquinha.modelo);
-    if (piquenique.parent === ilha.grupo) ilha.grupo.remove(piquenique);
     for (const objeto of ilha.objetos) objeto.podeSerAcertado = false;
     ilha.modelo.estaVestido = false;
     Object.assign(ilha, { modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', ehVulcanica: false, ehHub: false, ehFinal: false });
@@ -345,7 +343,7 @@ export function criarArena() {
   // Os tipos das próximas ilhas: dois que ele ainda não visitou (um só, se só sobrou um)
   function sortearProximosTipos() {
     const numero = numeroDaIlhaAtual + 1;
-    if (numero === ILHA_FINAL) return ['tropical'];
+    if (numero === ILHA_FINAL) return ['final'];
     if (numero === ILHA_DO_KRAKEN) return ['navio'];
     if (numero === 1) return [ordemDaPartida[0]];
     const livres = embaralhar(lerTiposDaPartida().filter((tipo) => !visitadas.includes(tipo)));
@@ -365,6 +363,21 @@ export function criarArena() {
     vendedor = criarBarracaDoVendedor(OPCOES_DOS_MAPAS);
     modelo.grupo.add(vendedor.grupo);
     modelosPorTipo.vendedor = [modelo];
+  }
+  // A da macaquinha (versão 1.0.77): tropical, com a casinha, o gramado e o piquenique
+  let cantinhoDela = null;
+  function montarIlhaFinal() {
+    if (cantinhoDela) return;
+    const modelo = criarModelo('final', DISPOSICAO_DA_FINAL);
+    cantinhoDela = criarCantinhoDaMacaquinha(OPCOES_DOS_MAPAS);
+    modelo.grupo.add(cantinhoDela.grupo);
+    modelosPorTipo.final = [modelo];
+  }
+  function receberMacaquinha(ilha) {
+    ilha.ehFinal = true;
+    ilha.grupo.add(macaquinha.modelo);
+    macaquinha.modelo.position.set(LUGAR_DA_MACAQUINHA.x, 0, LUGAR_DA_MACAQUINHA.z);
+    macaquinha.modelo.rotation.set(0, 0, 0);
   }
   const ehDoVendedor = (ilha) => ilha.tipo === 'vendedor';
   // A ordem das ilhas da partida
@@ -412,17 +425,7 @@ export function criarArena() {
     const direcaoX = Math.sin(desvio);
     const direcaoZ = -Math.cos(desvio); // norte = -z
     vestirIlha(ilha, tipo);
-    // A final (versão 1.0.26) é tropical, com a macaquinha
-    if (numeroDaIlhaAtual + 1 === ILHA_FINAL) {
-      ilha.ehFinal = true;
-      ilha.grupo.add(macaquinha.modelo);
-      macaquinha.modelo.position.set(LUGAR_DA_MACAQUINHA.x, 0, LUGAR_DA_MACAQUINHA.z);
-      macaquinha.modelo.rotation.set(0, 0, 0);
-      if (temPiquenique(lerCenaDaVez())) {
-        ilha.grupo.add(piquenique);
-        piquenique.position.set(LUGAR_DA_MACAQUINHA.x, 0, LUGAR_DA_MACAQUINHA.z + lerDistanciaDaCena(3) / 2);
-      }
-    }
+    if (tipo === 'final') receberMacaquinha(ilha);
     passagem.ilha = ilha;
     passagem.ax = atual.x + Math.sin(desvioDaEntrada) * ENTRADA_DA_PASSAGEM;
     passagem.az = atual.z - Math.cos(desvioDaEntrada) * ENTRADA_DA_PASSAGEM;
@@ -449,7 +452,7 @@ export function criarArena() {
     const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE && !ehNavio ? RAIO_DO_RASO : 0;
     agua.definirCostaDaIlha(ilhas.indexOf(ilha), ilha.x, ilha.z, ehNavio ? Math.min(COSTA_DO_NAVIO, medirCostaDaIlha(altura)) : medirCostaDaIlha(altura), raso);
     // A casa é comprida: a costa dela usa a conta da 2ª passagem, que em casa não existe
-    if (ilha.ehHub) agua.definirCostaDaPassagem(1, ilha.x - COMPRIMENTO_DE_CASA, ilha.z, ilha.x, ilha.z, medirCostaDaIlha(altura), raso);
+    if (ilha.ehHub) agua.definirCostaDaPassagem(1, ilha.x + COMECO_DE_CASA, ilha.z, ilha.x + FIM_DE_CASA, ilha.z, medirCostaDaIlha(altura), raso);
   }
   function mudarAlturaDaPassagem(passagem, altura) {
     passagem.grupo.position.y = altura;
@@ -478,6 +481,7 @@ export function criarArena() {
       .filter((objeto) => !objeto.estaQuebrado)
       .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal })),
     ...(ehDoVendedor(ilha) ? SOLIDOS_DA_BARRACA.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
+    ...(ilha.ehFinal ? cantinhoDela.solidosLocais.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
     // A cabana e os moradores do hub (não quebram)
     ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos(), ...correio.lerSolidos(), ...decoracao.lerSolidos(), ...arrumador.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
   ];
@@ -490,7 +494,7 @@ export function criarArena() {
     arena.faixas = temPassagens ? proximas.map(({ ax, az, bx, bz }) => ({ ax, az, bx, bz, meiaLargura: MEIA_LARGURA_DA_PASSAGEM })) : [];
     // Em casa se anda por toda a ilha comprida (versão 1.0.53)
     const casa = ilhasDoChao.find((ilha) => ilha.ehHub);
-    if (casa) arena.faixas.push({ ax: casa.x - COMPRIMENTO_DE_CASA, az: casa.z, bx: casa.x, bz: casa.z, meiaLargura: RAIO_DA_ILHA - 1.5 });
+    if (casa) arena.faixas.push({ ax: casa.x + COMECO_DE_CASA, az: casa.z, bx: casa.x + FIM_DE_CASA, bz: casa.z, meiaLargura: RAIO_DA_ILHA - 1.5 });
     arena.solidos = ilhasDoChao.flatMap(solidosDaIlha);
     // Só dá para bater nos objetos das ilhas onde se anda (do modelo vestido)
     for (const ilha of ilhas) {
@@ -596,6 +600,8 @@ export function criarArena() {
       podeTerVendedor = temVendedor || vendedorJa;
       vendedorVemJa = vendedorJa;
       if (podeTerVendedor) montarIlhaDoVendedor();
+      montarIlhaFinal();
+      solSePondo.reiniciar();
       visitadas.length = 0;
       const sorteadas = sortearOrdem(comecaNaTropical && primeiras.length === 0);
       ordemDaPartida = [...primeiras, ...sorteadas.filter((tipo) => !primeiras.includes(tipo))].slice(0, ILHAS_POR_PARTIDA);
@@ -631,7 +637,7 @@ export function criarArena() {
     },
     // Sala de testes (versão 1.0.63): só uma ilha do tipo pedido, no meio do mar, sem passagens
     irParaIlhaDeTeste(tipo) {
-      pedidas = [tipo]; // as secretas também são montadas
+      if (tipo !== 'final') pedidas = [tipo]; // as secretas também são montadas
       montarIlhasSecretas();
       proximas = [];
       for (const ilha of ilhas) {
@@ -643,8 +649,9 @@ export function criarArena() {
       indiceDaAtual = 0;
       numeroDaIlhaAtual = 1;
       vestirIlha(ilhas[0], tipo, 0);
-      ceuDeTras = tipo;
-      pintarCeu(tipo, 1);
+      if (tipo === 'final') receberMacaquinha(ilhas[0]);
+      ceuDeTras = tipo === 'final' ? 'porDoSol' : tipo;
+      pintarCeu(ceuDeTras, 1);
       posicionarIlha(ilhas[0], 0, 0, 0);
       restaurarObjetosDaIlha(ilhas[0]);
       conves.restaurar();
@@ -674,6 +681,8 @@ export function criarArena() {
     // A ilha final (versão 1.0.26): a macaquinha e onde ela está no mundo (os pés)
     estaNaIlhaFinal: () => ilhaAtual().ehFinal,
     macaquinha,
+    moverSol: solSePondo.moverPara,
+    lerLugarDaToalha: (saida) => saida.set(ilhaAtual().x + LUGAR_DO_PIQUENIQUE.x, 0, ilhaAtual().z + LUGAR_DO_PIQUENIQUE.z),
     lerLugarDaMacaquinha(saida) {
       const ilha = ilhaAtual();
       saida.x = ilha.x + macaquinha.modelo.position.x;
@@ -684,7 +693,9 @@ export function criarArena() {
     // Venceu a ilha: a próxima (ou as duas, para ele escolher) e as passagens começam a subir do mar
     fazerProximaIlhaSubir() {
       if (fase !== 'parada') return;
-      prepararProximasIlhas((Math.random() * 2 - 1) * DESVIO_MAXIMO_DO_NORTE);
+      // Para a da macaquinha o caminho é reto: ele chega de frente para o piquenique e o sol
+      const vaiParaAFinal = numeroDaIlhaAtual + 1 === ILHA_FINAL;
+      prepararProximasIlhas(vaiParaAFinal ? 0 : (Math.random() * 2 - 1) * DESVIO_MAXIMO_DO_NORTE);
       fase = 'subindo';
       tempoDaFase = 0;
     },

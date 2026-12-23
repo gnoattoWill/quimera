@@ -9,16 +9,14 @@ import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CON
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarBananeira } from './bananeira.js';
 import { criarOstraDeCasa } from './ostra.js';
-import { criarLivroNoToco } from './livroDoCatalogo.js';
 
 // ===== Valores para ajustar testando =====
-// Desde a versão 1.0.53 a ilha é comprida, com 4 partes (ilhaDeCasa.js): Casa, Praça, Ostra e Praia
-export const LUGAR_DA_CABANA = { x: -27, z: -2.6 }; // na parte Casa
+// Desde a versão 1.0.77 a ilha tem 3 partes (ilhaDeCasa.js): Casa, Praia (com a ostra) e Praça
+export const LUGAR_DA_CABANA = { x: -9, z: -2.6 }; // na parte Casa
 const TAMANHO_DA_CABANA = 1.5; // versão 1.0.53: maior, porque agora se entra nela
-export const LUGAR_DA_PLACA = { x: 1.7, z: -5.6 }; // na entrada da passagem (norte)
-export const LUGAR_DA_BANANEIRA = { x: -6.7, z: -3.4 }; // versão 1.0.24
-export const LUGAR_DA_OSTRA = { x: -8.2, z: -1.2 }; // versão 1.0.35: na parte Ostra
-export const LUGAR_DO_LIVRO = { x: -10.8, z: -0.4 }; // versão 1.0.40: idem, à esquerda
+export const LUGAR_DA_PLACA = { x: -1.7, z: -5.6 }; // na entrada da passagem (norte)
+export const LUGAR_DA_BANANEIRA = { x: -3.3, z: -4.4 }; // versão 1.0.24
+export const LUGAR_DA_OSTRA = { x: 2.2, z: -1.3 }; // versão 1.0.35: na parte Praia, à direita da trilha
 const RAIO_DA_CABANA = 1.3; // metros (a parede)
 const ALTURA_DA_PAREDE = 1.35;
 const ALTURA_DO_TELHADO = 1.55;
@@ -103,16 +101,9 @@ export function criarEnfeitesDoHub(opcoes) {
   ostra.rotation.y = 0;
   grupo.add(ostra);
 
-  // O livro do catálogo num toco (versão 1.0.40), virado para o começo
-  const livro = criarLivroNoToco(opcoes);
-  livro.position.set(LUGAR_DO_LIVRO.x, 0, LUGAR_DO_LIVRO.z);
-  livro.rotation.y = 0.25;
-  grupo.add(livro);
-
   const solidosLocais = [
     // Só bloqueia: ele não sobe nem agarra nela (terreno.js)
     { x: LUGAR_DA_OSTRA.x, z: LUGAR_DA_OSTRA.z, raio: 0.85, altura: 0.35, soBloqueia: true, ehCoqueiro: false },
-    { x: LUGAR_DO_LIVRO.x, z: LUGAR_DO_LIVRO.z, raio: 0.55, altura: 0.35, soBloqueia: true, ehCoqueiro: false },
     { x: LUGAR_DA_CABANA.x, z: LUGAR_DA_CABANA.z, raio: RAIO_DA_CABANA * TAMANHO_DA_CABANA, altura: 0.35, soBloqueia: true, ehCoqueiro: false },
     bananeira.solidoLocal,
   ];
