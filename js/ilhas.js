@@ -362,6 +362,12 @@ const criarFundoDoBuraco = () => criarPecaPorAneis([
   { y: 0.09, pontos: anelRedondo(9, 0.66, 0.66) },
 ], { fecharEmbaixo: false });
 
+// (o visualizador também usa, embaixo da Moreia)
+export function adicionarBuraco(grupo, paleta, opcoes, x = 0, z = 0) {
+  adicionarPecaComContorno(grupo, 'bordaDoBuraco', criarBordaDoBuraco, obterMaterial(paleta.rocha, opcoes), opcoes, CONTORNO_DO_CORPO, x, 0, z);
+  adicionarPecaComContorno(grupo, 'fundoDoBuraco', criarFundoDoBuraco, obterMaterial(0x0c0608, opcoes), opcoes, 0, x, 0, z);
+}
+
 // ---------- Modelos ----------
 
 // Grupo de 3 colunas de basalto (pedra preta), no lugar de um coqueiro na ilha vulcânica
@@ -443,8 +449,7 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
   const solidosLocais = [];
   const buracosLocais = ehVulcanica ? BURACOS_DA_VULCANICA[indiceDaDisposicao % BURACOS_DA_VULCANICA.length] : [];
   for (const [x, z] of buracosLocais) {
-    adicionarPecaComContorno(grupo, 'bordaDoBuraco', criarBordaDoBuraco, obterMaterial(paleta.rocha, opcoes), opcoes, CONTORNO_DO_CORPO, x, 0, z);
-    adicionarPecaComContorno(grupo, 'fundoDoBuraco', criarFundoDoBuraco, obterMaterial(0x0c0608, opcoes), opcoes, 0, x, 0, z);
+    adicionarBuraco(grupo, paleta, opcoes, x, z);
   }
   const malhasQueEscondem = [];
   const materialDaPedra = obterMaterial(paleta.rocha, opcoes);

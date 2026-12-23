@@ -104,6 +104,19 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 **Texturas do corpo**
 - Pequenas (64–128 px), pintadas com cores chapadas e traços grossos. Nada de traço fino, hachura ou ruído.
 
+## 6.1 Chefes no estilo "Ilustrado" (desde a versão 1.0.67, pedido do dono)
+> Vale **só para os chefes** e, neles, manda sobre as seções 1, 2 e 6. O macaquinho, os mobs, os moradores e os objetos continuam com contorno preto e cores chapadas. **Em aprovação:** só a Moreia, só no visualizador.
+
+- **Sem contorno preto.** O que separa as partes é a pintura: costas escuras, lados vivos, barriga clara.
+- **Forma simples e lisa** (sombra suave, sem `flatShading`): o corpo é um tubo grosso ao longo de uma espinha (`Corpo`, em `js/chefesIlustrados/kit.js`), que se curva inteiro, sem emendas. Dentes, espinhos e garras são pirâmides juntas numa peça só (`criarPontas`).
+- **Pele pintada por conta** (`pintar`, em `estilo.js`), sem arquivo de imagem: manchas em mosaico, listras, cicatrizes com pontos, dentes tortos. São 5 níveis de realismo; os chefes usam o **4 (Ilustrado)**.
+- **Cara de bravo:** olho grande de fenda, pálpebra pesada caindo para o meio da cara, sorriso torto com dentes de tamanhos diferentes.
+- **Cores vivas** mesmo na luz da ilha: a pele acende um pouco com a própria pintura (`emissiveMap`). Confira com o botão **Luz: ilha** do visualizador.
+- **Orçamento:** até ~2200 triângulos e o mínimo de desenhos (pedidos à placa de vídeo). Peças que não se mexem são juntadas; peças iguais dividem o material (`abrirOficina`).
+- **Memória:** `descartarModelo` e `descartarPinturas` (`kit.js`) limpam tudo quando o chefe sai de cena.
+- **A pose vem do jogo:** as contas da pose ficam no arquivo de cada chefe (`js/moreia.js`), porque a colisão se guia por elas; o modelo novo só veste (`js/chefesIlustrados/moreiaNoJogo.js`). As poses automáticas de `chefes.js` são só demonstração.
+- **Moreia:** amarela com manchas de café, crista verde e laranja, ~1700 triângulos.
+
 ## 7. Estrutura para animação
 - Cada parte é um **mesh separado** num grupo hierárquico: quadril → tronco → cabeça; ombro → braço → antebraço → mão; coxa → canela → pé.
 - A animação é **rígida por articulação**, girando as peças como no PS1, sem skinning.

@@ -516,6 +516,10 @@ function atualizarRabo(chefe, segundos) {
   const { rabo } = extras;
   rabo.grupo.position.set(golpe.x, 0, golpe.z);
   rabo.grupo.rotation.y = golpe.angulo;
+  curvarRabo(rabo, golpe, deitado, subida);
+}
+// A forma do rabo. deitado: 0 (em pé, balançando) a 1 (varrendo); subida: 0 (dentro do buraco) a 1
+export function curvarRabo(rabo, golpe, deitado, subida) {
   const parteDeFora = lerpNumero(2.4, ALCANCE_DO_RABO + 0.3, deitado);
   for (let i = 0; i < ANEIS_DO_RABO; i++) {
     const daRaiz = parteDeFora - (i / (ANEIS_DO_RABO - 1)) * COMPRIMENTO_DO_RABO;

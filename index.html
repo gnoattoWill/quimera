@@ -162,6 +162,9 @@
       <button type="button" id="botaoAfastar">Zoom −</button>
       <button type="button" id="botaoAproximar">Zoom +</button>
       <button type="button" id="botaoAnimacao">Correr</button>
+      <!-- Chefes com visual novo (js/chefesIlustrados): comparar com o antigo e ver com a luz da ilha -->
+      <button type="button" id="botaoModeloNovo" hidden>Modelo: novo</button>
+      <button type="button" id="botaoLuzDaIlha" hidden>Luz: estúdio</button>
       <button type="button" id="botaoExpressao">Normal</button>
       <!-- Ida e volta com o Blender (modelosEmArquivo.js): só nos modelos que já aceitam -->
       <button type="button" id="botaoBaixarGlb" hidden>Baixar .glb</button>
@@ -386,7 +389,7 @@
         return tentarBaixar(endereco, 1).then(function (arquivo) {
           arquivosProntos++;
           mostrarProgresso();
-          if (!/\/js\/[^/]+\.js$/.test(endereco)) return;
+          if (!/\/js\/.+\.js$/.test(endereco)) return; // as pastas de dentro de js/ também
           var importados = [];
           var padrao = /(?:from|import)\s*'(\.\.?\/[^']+\.js)'/g;
           var achado;

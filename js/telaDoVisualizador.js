@@ -15,6 +15,9 @@ import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
 import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { criarModeloDaMoreia, posarMoreiaNoVisualizador, POSES_DA_MOREIA_NO_VISUALIZADOR } from './moreia.js';
+import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
+import { adicionarBuraco } from './ilhas.js';
+import { BIOMA_VULCANICO } from './biomas.js';
 import { criarModeloDaFocaLeopardo, posarFocaNoVisualizador, POSES_DA_FOCA_NO_VISUALIZADOR } from './focaLeopardo.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
 import { criarModeloDoKraken, posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kraken.js';
@@ -120,20 +123,38 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   },
 };
 
+// Visual novo dos chefes (js/chefesIlustrados), à espera da aprovação do dono: o botão "Modelo" troca
+// entre o novo e o antigo. luzDaIlha: as cores da ilha dele. criarPalco: o que fica no chão
+const MODELOS_NOVOS = {
+  moreia: {
+    ...MONSTROS.moreia, criar: criarMoreiaNoVisualizador, posar: posarMoreiaIlustradaNoVisualizador, poses: POSES_DA_MOREIA_ILUSTRADA,
+    luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}),
+  },
+};
+const COR_DO_CHAO = 0x3a2c50;
+const RAIO_DO_CHAO_GRANDE = 20; // metros: esconde o corpo que desce pelo buraco
+const contarDesenhos = (objeto) => {
+  let total = 0;
+  objeto.traverseVisible((peca) => { if (peca.isMesh) total += 1; });
+  return total;
+};
+
 // tipoDoModelo: 'personagem' ou um dos MONSTROS ('peixe' desde a 1.0.61, 'sapoSaltador' e, desde a 1.0.8, 'caranguejo',
 // 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho' (1.0.20) (o 'ourico' saiu na 1.0.10; o tatu e o baiacu, na 1.0.16); o Capelobo saiu na versão 1.0.7)
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
-  cena.add(new THREE.HemisphereLight(0xc8b8ff, 0x3a2a1a, 1.6));
+  const luzDoEstudio = new THREE.Group();
+  luzDoEstudio.add(new THREE.HemisphereLight(0xc8b8ff, 0x3a2a1a, 1.6));
   const luzPrincipal = new THREE.DirectionalLight(0xfff0dd, 2.2);
   luzPrincipal.position.set(2, 4, 3);
-  cena.add(luzPrincipal);
+  luzDoEstudio.add(luzPrincipal);
+  cena.add(luzDoEstudio);
 
   // Chão com um círculo, para dar noção de altura
   const chao = new THREE.Mesh(
     new THREE.CircleGeometry(1.2, 24),
-    new THREE.MeshLambertMaterial({ color: 0x3a2c50 })
+    new THREE.MeshLambertMaterial({ color: COR_DO_CHAO })
   );
   chao.rotation.x = -Math.PI / 2;
   cena.add(chao);
@@ -159,7 +180,22 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
     feliz: 'Feliz', bravo: 'Bravo', dor: 'Dor', tonto: 'Tonto', // versão 1.0.11
   };
 
-  const monstro = MONSTROS[tipoDoModelo] || null;
+  const modeloNovo = MODELOS_NOVOS[tipoDoModelo] || null;
+  let monstro = modeloNovo || MONSTROS[tipoDoModelo] || null;
+  // As mesmas luzes da ilha (cenario.js e biomas.js), para conferir as cores como na luta
+  const luzDaIlha = new THREE.Group();
+  luzDaIlha.visible = false;
+  if (modeloNovo) {
+    const { corDaLuzAmbiente, corDoSol } = modeloNovo.luzDaIlha;
+    const sol = new THREE.DirectionalLight(corDoSol, 2.1);
+    sol.position.set(4, 8, 3);
+    luzDaIlha.add(new THREE.AmbientLight(corDaLuzAmbiente, 1.4), sol);
+    cena.add(luzDaIlha);
+    const palco = new THREE.Group();
+    modeloNovo.criarPalco(palco);
+    chao.scale.setScalar(RAIO_DO_CHAO_GRANDE);
+    cena.add(palco);
+  }
   let modeloDoMonstro = null;
   let indiceDaPoseDoMonstro = 0;
   let fasePassoDoMonstro = 0;
@@ -172,10 +208,12 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   function remontar() {
     if (monstro) {
       // Monstro: o botão Correr faz ele andar; o de expressão troca a pose de ataque
+      modeloDoMonstro?.descartar?.(); // o visual novo limpa a memória dele
       modelo.clear();
       modeloDoMonstro = montarComMaisLados(() => monstro.criar(cenaDoArquivo ? { cenaDoArquivo } : {})); // como no jogo (versão 1.0.9)
       modelo.add(modeloDoMonstro.modelo);
-      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' +
+      monstro.posar(modeloDoMonstro.partes, monstro.poses[indiceDaPoseDoMonstro].valores); // esconde o que não é desta pose
+      informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' + contarDesenhos(modelo) + ' desenhos · ' +
         monstro.nome + (cenaDoArquivo ? ' · arquivo: ' + nomeDoArquivo
           : modeloDoMonstro.vemDoArquivo ? ' · arquivo: ' + obterEnderecoDoModelo(tipoDoModelo).replace('./', '') : '');
       document.getElementById('botaoExpressao').textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
@@ -220,6 +258,23 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       botao.textContent = NOMES_DAS_EXPRESSOES[EXPRESSOES[indiceDaExpressao]];
     },
   };
+  const botaoModeloNovo = document.getElementById('botaoModeloNovo');
+  const botaoLuzDaIlha = document.getElementById('botaoLuzDaIlha');
+  botaoModeloNovo.hidden = botaoLuzDaIlha.hidden = !modeloNovo;
+  botaoModeloNovo.addEventListener('click', () => {
+    const vaiParaONovo = monstro !== modeloNovo;
+    monstro = vaiParaONovo ? modeloNovo : MONSTROS[tipoDoModelo];
+    indiceDaPoseDoMonstro = 0;
+    remontar();
+    botaoModeloNovo.textContent = vaiParaONovo ? 'Modelo: novo' : 'Modelo: antigo';
+  });
+  botaoLuzDaIlha.addEventListener('click', () => {
+    luzDaIlha.visible = !luzDaIlha.visible;
+    luzDoEstudio.visible = !luzDaIlha.visible;
+    chao.material.color.set(luzDaIlha.visible ? modeloNovo.luzDaIlha.paleta.grama : COR_DO_CHAO);
+    cena.background.set(luzDaIlha.visible ? modeloNovo.luzDaIlha.corDaNeblina : 0x24183a);
+    botaoLuzDaIlha.textContent = luzDaIlha.visible ? 'Luz: ilha' : 'Luz: estúdio';
+  });
   // Baixar .glb: o modelo do código vira arquivo (vai para os Downloads)
   const botaoBaixarGlb = document.getElementById('botaoBaixarGlb');
   const botaoAbrirGlb = document.getElementById('botaoAbrirGlb');
@@ -266,6 +321,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
 
     sair() {
       interfaceDoVisualizador.hidden = true;
+      modeloDoMonstro?.descartar?.();
     },
 
     atualizar(segundosDesdeUltimoQuadro) {
@@ -283,7 +339,9 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       const tamanhoDoModelo = monstro ? monstro.distancia : 1;
       const distancia = DISTANCIA_NORMAL * zoomAtual * tamanhoDoModelo;
       // Quanto mais perto, mais a câmera mira no rosto
-      const alturaDoAlvo = (ALTURA_DO_ALVO + (1 - Math.min(zoomAtual, 1)) * 1.6) * tamanhoDoModelo;
+      const alturaDoAlvo = modeloNovo
+        ? THREE.MathUtils.lerp(modeloNovo.alturaDoRosto, ALTURA_DO_ALVO * tamanhoDoModelo, THREE.MathUtils.smoothstep(zoomAtual, ZOOM_MINIMO, 1))
+        : (ALTURA_DO_ALVO + (1 - Math.min(zoomAtual, 1)) * 1.6) * tamanhoDoModelo;
       camera.position.set(0, alturaDoAlvo + 0.5 * zoomAtual, distancia);
       camera.lookAt(0, alturaDoAlvo, 0);
 
