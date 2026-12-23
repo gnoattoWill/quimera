@@ -2,7 +2,7 @@
 // exageradas quando são golpeados, virando a cara da esquerda pra direita com os golpes ficando com
 // os olhos esbugalhados"). Serve para todos: cada ficha só diz ONDE fica a cara (ficha.cara):
 //   { junta(partes): a junta que vira; olhos: 2 { lugar: [x, y, z], raio }, boca: [x, y, z],
-//     galo: { lugar, raio }, giro: quanto vira (radianos), tamanhoDaBaba?: 1 }, com as medidas dentro da junta.
+//     galo: { lugar, raio }, giro: quanto vira (radianos), tamanhoDaBaba?: 1, semContorno? }, com as medidas dentro da junta.
 // - cada golpe vira a cara para o lado contrário do anterior, amassa a bochecha e abre a boca;
 // - os olhos saltam: duas bolas brancas de pupila miudinha crescem por cima dos olhos do modelo;
 // - baba voa a cada golpe, e um dente no golpe que acaba uma fase;
@@ -37,6 +37,7 @@ const pontoDaBoca = new THREE.Vector3();
 export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   if (!medidas) return null;
   const junta = medidas.junta(partes);
+  const medirContorno = (grossura) => (medidas.semContorno ? 0 : grossura); // os ilustrados não têm contorno preto
   const branco = obterMaterial(0xffffff, opcoes, { brilho: 0x6a6a6a });
   const preto = obterMaterial(0x0c0610, opcoes);
   const roxo = obterMaterial(0x7a3aa8, opcoes, { brilho: 0x1e0a30 });
@@ -44,7 +45,7 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
 
   const olhos = medidas.olhos.map(({ lugar, raio }) => {
     const olho = criarJunta(...lugar);
-    adicionarPecaComContorno(olho, 'careta-olho', criarBola, branco, opcoes, 0.1);
+    adicionarPecaComContorno(olho, 'careta-olho', criarBola, branco, opcoes, medirContorno(0.1));
     const pupila = criarJunta(0, 0, 0.88);
     pupila.scale.setScalar(0.24);
     adicionarPecaComContorno(pupila, 'careta-pupila', criarBola, preto, opcoes, 0);
@@ -55,22 +56,22 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   });
   const galo = criarJunta(...medidas.galo.lugar);
   galo.scale.setScalar(medidas.galo.raio);
-  adicionarPecaComContorno(galo, 'careta-galo', criarBola, inchado, opcoes, 0.09);
+  adicionarPecaComContorno(galo, 'careta-galo', criarBola, inchado, opcoes, medirContorno(0.09));
   const pontaDoGalo = criarJunta(0, 0.8, 0);
   pontaDoGalo.scale.setScalar(0.5);
-  adicionarPecaComContorno(pontaDoGalo, 'careta-galo', criarBola, inchado, opcoes, 0.09);
+  adicionarPecaComContorno(pontaDoGalo, 'careta-galo', criarBola, inchado, opcoes, medirContorno(0.09));
   galo.add(pontaDoGalo);
   const [doOlhoRoxo] = medidas.olhos;
   const olhoRoxo = criarJunta(doOlhoRoxo.lugar[0], doOlhoRoxo.lugar[1] - doOlhoRoxo.raio * 0.25, doOlhoRoxo.lugar[2] - doOlhoRoxo.raio * 0.35);
   olhoRoxo.scale.setScalar(doOlhoRoxo.raio * 1.35);
-  adicionarPecaComContorno(olhoRoxo, 'careta-olhoRoxo', criarBola, roxo, opcoes, 0.08);
+  adicionarPecaComContorno(olhoRoxo, 'careta-olhoRoxo', criarBola, roxo, opcoes, medirContorno(0.08));
   junta.add(galo, olhoRoxo);
 
   // Baba e dente voam soltos pela ilha
   const materialDaBaba = obterMaterial(0xc8f4d8, opcoes, { brilho: 0x3a6a4a });
   const criarVoador = (nome, criarForma, material, tamanho) => {
     const grupo = new THREE.Group();
-    adicionarPecaComContorno(grupo, nome, criarForma, material, opcoes, 0.02);
+    adicionarPecaComContorno(grupo, nome, criarForma, material, opcoes, medirContorno(0.02));
     grupo.visible = false;
     cena.add(grupo);
     return { grupo, tamanho, tempo: 0, duracao: 1, velocidadeX: 0, velocidadeY: 0, velocidadeZ: 0, quica: false };

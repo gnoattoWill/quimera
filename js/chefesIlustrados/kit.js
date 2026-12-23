@@ -109,15 +109,14 @@ export function juntarOlhos(cara, olhos) {
   for (const { g, palpebra } of olhos) for (const peca of [...g.children]) if (peca !== palpebra) cara.attach(peca);
   juntarPecasParadas(cara, [], { guardar: false });
 }
-// Limpa da memória as formas e os materiais de um modelo que saiu da tela...
-export function descartarModelo(grupo) {
-  grupo.traverse((peca) => { if (peca.isMesh) { peca.geometry.dispose(); peca.material.dispose(); } });
-}
-// ...e as pinturas dele, que valem para todos os modelos desse chefe
-export function descartarPinturas(chefe, nivel = 4) {
-  const minhas = guardadas.get(chefe + nivel); if (!minhas) return;
-  for (const { cor, normal, brilho } of minhas.values()) { cor.dispose(); normal?.dispose(); brilho?.dispose(); }
-  guardadas.delete(chefe + nivel);
+// O chefe saiu da ilha: apaga as formas e as texturas dele da memória da placa de vídeo. As pinturas prontas ficam na
+// memória comum, e o three.js manda tudo de novo sozinho quando ele volta a aparecer: não pinta outra vez no meio do jogo
+export function tirarDaPlacaDeVideo(modelo) {
+  modelo.traverse((peca) => {
+    if (!peca.isMesh) return;
+    peca.geometry.dispose();
+    for (const nome of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) peca.material[nome]?.dispose();
+  });
 }
 export const pintarNadadeira = (dentro, raio, ponta, raios, corte = 0.12) => (u, v) => { const p = u * raios, f = Math.abs(p - Math.floor(p) - 0.5) * 2, c = [...dentro]; mudarCor(c, raio, suave(0.55, 0.9, f)); mudarCor(c, ponta, suave(0.55, 0.95, v)); return [...c, v > 1 - corte * (1 - f) - 0.01 ? 0 : 255]; };
 export { criarPlaca };

@@ -66,7 +66,8 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 
 // ficha: {
 //   nome (o da barra), criarModelo(opcoes) => { modelo, partes }, posar(partes, pose, tempo),
-//   criarExtras?(cena, opcoes) => objeto (ondas de areia etc.), atualizarExtras?(chefe, segundos),
+//   vestir?(partes, pose, tempo) (chefes ilustrados: curva o modelo depois da pose e da careta),
+//   criarExtras?(cena, opcoes, partes) => objeto (ondas de areia etc.), atualizarExtras?(chefe, segundos),
 //   esconderExtras?(chefe), raio, alturaDasEstrelas, alturaAMaisDoAlvo,
 //   aceleracaoNaFase2 (ou aceleracaoPorFase, a mesma em todas),
 //   estadoInicialDaLuta, poseZerada (todos os valores da pose em 0)
@@ -92,16 +93,17 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 // eventos (a tela preenche): aoLevarGolpe(valor, naAbertura), aoEntrarNaFase(fase), aoFicarSemVida(),
 //   aoAcabarFase() (o golpe que acaba uma fase, a última também), aoCairNoMar(x, z)
 export function criarChefe(ficha, cena, opcoes, contexto) {
-  const { modelo, partes } = ficha.criarModelo(opcoes);
+  const { modelo, partes, tirarDaPlaca } = ficha.criarModelo(opcoes);
   modelo.visible = false;
   cena.add(modelo);
   const chefe = {
     ficha,
     modelo,
     partes,
+    tirarDaPlaca, // só os ilustrados (versão 1.0.67): limpa a placa de vídeo quando ele sai da ilha
     contexto,
     eventos: {},
-    extras: ficha.criarExtras ? ficha.criarExtras(cena, opcoes) : null,
+    extras: ficha.criarExtras ? ficha.criarExtras(cena, opcoes, partes) : null,
     x: 0,
     z: 0,
     y: 0,
@@ -203,6 +205,7 @@ export function terminarDerrotaDoChefe(chefe) {
   chefe.estaLutando = false;
   chefe.giroDoVoo = 0;
   chefe.modelo.visible = false;
+  chefe.tirarDaPlaca?.();
   chefe.ficha.esconderExtras?.(chefe);
   mudarDeEstadoDoChefe(chefe, ESTADO_ESCONDIDO);
   chefe.eventos.aoCairNoMar?.(chefe.x, chefe.z);
@@ -309,6 +312,7 @@ export function esconderChefe(chefe) {
   chefe.estaEscondido = false;
   chefe.controladoPorFora = false;
   chefe.modelo.visible = false;
+  chefe.tirarDaPlaca?.();
   zerarCara(chefe.cara);
   chefe.estrelinhas.zerar();
   chefe.ficha.esconderExtras?.(chefe);
@@ -344,6 +348,7 @@ export function atualizarChefe(chefe, segundos) {
   desfazerCareta(chefe.cara);
   chefe.ficha.posar(chefe.partes, chefe.pose, chefe.tempoVivo);
   mostrarCareta(chefe.cara, segundos, chefe.tempoVivo);
+  chefe.ficha.vestir?.(chefe.partes, chefe.pose, chefe.tempoVivo);
   if (!chefe.controladoPorFora) colocarModeloNoLugar(chefe);
   const estaNaTela = chefe.modelo.visible;
   const estaVulneravel = chefe.tempoDeAbertura > 0 || chefe.foiDerrotado;
@@ -359,6 +364,7 @@ export function animarChefeNaCena(chefe, segundos) {
   const passo = 1 - Math.exp(-SUAVIDADE_DA_POSE * segundos);
   for (const chave in chefe.poseAlvo) chefe.pose[chave] += (chefe.poseAlvo[chave] - chefe.pose[chave]) * passo;
   chefe.ficha.posar(chefe.partes, chefe.pose, chefe.tempoVivo);
+  chefe.ficha.vestir?.(chefe.partes, chefe.pose, chefe.tempoVivo);
 }
 
 function colocarModeloNoLugar(chefe) {
