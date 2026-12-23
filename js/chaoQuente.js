@@ -24,7 +24,7 @@ const COR_QUEIMANDO = new THREE.Color(0xff3a08);
 
 const pontoMaisPerto = { x: 0, z: 0, distancia: 0 }; // reaproveitado
 
-// eventos: { aoComecarAviso(), aoQueimar(), ferir(x, z) } (x, z: o ponto quente mais perto do jogador)
+// eventos: { aoQueimar(), ferir(x, z) } (x, z: o ponto quente mais perto do jogador)
 // Devolve { atualizar(segundos, posicaoDoJogador, estaNoAr, estaLigado, comChefe, centro), apagar(), ... }
 export function criarChaoQuente(cena, eventos) {
   const caminhos = obterCaminhosDasRachaduras();
@@ -100,7 +100,6 @@ export function criarChaoQuente(cena, eventos) {
       grupo.position.set(centro.x, 0, centro.z);
       acender(comChefe ? RACHADURAS_COM_O_CHEFE : RACHADURAS_DE_CADA_VEZ);
       material.color.copy(COR_DO_AVISO);
-      eventos.aoComecarAviso();
     }
     if (fase === 'aviso') {
       // Pisca, cada vez mais forte

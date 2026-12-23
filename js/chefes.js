@@ -77,8 +77,9 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true, e a escolha de
 //   ataques da ficha começa por um deles quando chefe.precisaDeGolpeFisico
 //   Só o Kraken (versão 1.0.40), que luta fora da ilha: vidaMaxima e velocidade (no lugar
-//   das da ilha), golpesAteCansar (no lugar do sorteio), vidaPorFase (a vida de cada fase, no lugar de 3 iguais), avisosDasFases (o texto
-//   grande no começo de cada uma), temAlvoAberto(chefe) (outra coisa dele pode apanhar agora),
+//   das da ilha), golpesAteCansar (no lugar do sorteio), vidaPorFase (a vida de cada fase, no lugar de 3 iguais),
+//   temAlvoAberto(chefe) (outra coisa dele pode apanhar agora),
+//   adiantarFase(chefe) (sala de testes: true se ele cuidou disso),
 //   estadoDaDerrota (com ehDerrota, no lugar do voo para o mar),
 //   distanciaDoMeio (metros ao norte do meio da ilha), escolherBichos(chefe) → { tipos, origem }
 // }
@@ -88,7 +89,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   soco(), terremoto(), risada() }
 // eventos (a tela preenche): aoLevarGolpe(valor, naAbertura), aoEntrarNaFase(fase), aoFicarSemVida(),
 //   aoAcabarFase() (o golpe que acaba uma fase, a última também), aoQuicar(ehBichoJogado) (bateram nele
-//   invencível), aoAvisar(texto), aoCairNoMar(x, z)
+//   invencível), aoCairNoMar(x, z)
 export function criarChefe(ficha, cena, opcoes, contexto) {
   const { modelo, partes } = ficha.criarModelo(opcoes);
   modelo.visible = false;
@@ -276,10 +277,8 @@ export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   chefe.vida = chefe.vidaMaxima;
   chefe.multiplicadorDeVelocidade = ficha.velocidade ?? lerDaIlha(VELOCIDADE_POR_ILHA, numeroDaIlha);
   chefe.fase = 1;
-  chefe.jaAvisouATontura = false;
   chefe.jaDesenhou = false; // desenhosDosChefes.js
   chefe.acabouDeDesenhar = false;
-  chefe.jaExplicouAEspera = false;
   chefe.jaDeuOGolpeFinal = false; // golpesDaFaseFinal.js
   chefe.estaNumGolpe = false;
   chefe.golpesNaTontura = 0;
@@ -423,12 +422,25 @@ export function passarDeFase(chefe) {
   chefe.fase += 1;
   chefe.multiplicadorDeVelocidade *= ficha.aceleracaoPorFase ?? (chefe.fase === 2 ? ficha.aceleracaoNaFase2 : ACELERACAO_NA_FASE_3);
   chefe.tempoDeAbertura = 0;
-  chefe.jaAvisouATontura = false;
   descansar(chefe);
   // Com 5 fases, o galo vem na 3ª e o olho roxo na 4ª
   incharCara(chefe.cara, chefe.fase - (contarFases(chefe) > FASES ? 1 : 0));
   mudarDeEstadoDoChefe(chefe, ficha.estadoDaFuria || ESTADO_FURIA);
   chefe.eventos.aoEntrarNaFase?.(chefe.fase);
+}
+
+// Sala de testes (versão 1.0.63): acaba a fase de agora na hora (na última, o chefe perde)
+export function adiantarFase(chefe) {
+  if (!chefe.estaLutando || chefe.estado.nome === 'furia' || chefe.estado.ehDerrota || chefe.ficha.adiantarFase?.(chefe)) return;
+  chefe.podeSerAcertado = true;
+  chefe.tempoDeAbertura = 1;
+  causarDanoNoChefe(chefe, chefe.vidaMaxima);
+}
+export function deixarTonto(chefe) {
+  if (!chefe.estaLutando || chefe.estado.ehDerrota || chefe.ficha.temAlvoAberto && chefe.fase === 1) return; // no Kraken, primeiro os tentáculos
+  chefe.podeSerAcertado = true;
+  chefe.estaNumGolpe = false;
+  mudarDeEstadoDoChefe(chefe, chefe.ficha.estadoTonto);
 }
 
 // Bateram nele invencível: não tira nada, e quica. Devolve true se quicou
@@ -470,9 +482,6 @@ export function criarEstadoTonto({ duracao = TEMPO_TONTO, posar = { tonta: 1 }, 
     entrar(chefe) {
       chefe.tempoDeAbertura = duracao;
       chefe.golpesNaTontura = 0;
-      if (chefe.jaAvisouATontura) return;
-      chefe.jaAvisouATontura = true; // uma vez por fase
-      chefe.eventos.aoAvisar?.('HORA DE BATER!');
     },
     atualizar(chefe, segundos) {
       mostrarACara(chefe, segundos);

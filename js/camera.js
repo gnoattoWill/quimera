@@ -98,6 +98,14 @@ export function enquadrarJogador(camera, posicaoDoJogador, segundosDesdeUltimoQu
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// Põe "outraCamera" onde a do jogo vai parar quando só segue o jogador (versão 1.0.63, marNaTela.js)
+export function porCameraNoEnquadramentoDoJogo(outraCamera, posicaoDoJogador) {
+  const { x, y, z } = posicaoDoJogador;
+  outraCamera.position.set(x, y + ALTURA_ACIMA, z + DISTANCIA_ATRAS);
+  outraCamera.lookAt(x, y + ALTURA_DO_ALVO, z - MIRA_A_FRENTE);
+  outraCamera.updateMatrixWorld();
+}
+
 // Tela de início (versão 1.0.3): perto do macaquinho, do mesmo lado da câmera da fase (+z),
 // um pouco acima do rosto. Como a câmera da fase também fica em +z, o afastamento ao tocar é
 // um movimento só, para trás e para cima.
