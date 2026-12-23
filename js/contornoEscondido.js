@@ -84,7 +84,11 @@ export function criarContornoDoJogadorEscondido(partesDoCorpo) {
 }
 
 function adicionarCopia(partesDoCorpo, malha, material, ordem) {
-  const copia = new THREE.Mesh(malha.geometry, material);
+  let copia;
+  if (malha.isSkinnedMesh) { // a pele do macaquinho: a cópia dobra nas mesmas juntas
+    copia = new THREE.SkinnedMesh(malha.geometry, material);
+    copia.bind(malha.skeleton, malha.bindMatrix);
+  } else copia = new THREE.Mesh(malha.geometry, material);
   copia.userData.ehCopiaDoContorno = true;
   copia.visible = false;
   partesDoCorpo.userData.copiasDoContorno.push(copia);

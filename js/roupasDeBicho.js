@@ -177,8 +177,8 @@ m.ovo(cabeca, ROSA, [0, 0.315, -0.03], [0.41, 0.335, 0.385], { lados: 16 });
     return { balancam: [{ junta: rabo, eixo: 'y', lado: 2 }] };
   },
 };
-// O topete cabe embaixo só da tiara
-export const roupaDeBichoCobreOTopete = (id) => Boolean(MONTAGENS[id]) && id !== 'caranguejo';
+// Todas cobrem o topete (na tiara do caranguejo, o topete novo atravessava o bichinho: versão 1.0.74)
+export const roupaDeBichoCobreOTopete = (id) => Boolean(MONTAGENS[id]);
 // Os lugares do guarda-roupa (roupas.js) que cada um ocupa: a peça de lá some enquanto isso
 export const LUGARES_QUE_OCUPA = {
   peixe: ['cabeca'], caranguejo: ['cabeca'], polvo: ['cabeca'], aguaViva: ['cabeca'], arraia: ['cabeca', 'corpo'],

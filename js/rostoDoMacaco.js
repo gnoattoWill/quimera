@@ -1,145 +1,213 @@
-// A cabeça dos macaquinhos (versão 1.0.44, etapa R11: "faça o personagem fofinho que nem os npcs"):
-// redonda como um ovo, máscara clara de bolinhas, focinho pequeno, olhos grandes e baixos com brilho
-// branco e bochechas rosadas. Tudo em volume (até a 1.0.43 o rosto era desenhado em texturas).
-// EXPRESSÕES: cada olho, sobrancelha e boca tem todas as versões prontas; trocar é só mostrar uma e
-// esconder as outras, sem criar nada.
+// O rosto dos macaquinhos: desenhos animados numa textura, pintados na pele (peleDoMacaquinho.js). Aqui ficam os
+// desenhos, as expressões e o laço da macaquinha. Trocar de expressão é só apontar para outro quadro da folha.
 import * as THREE from 'three';
-import { criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
+import { CONTORNO_DOS_DETALHES } from './personagem.js';
 import { criarMontador, BRANCO, PRETO } from './montadorFofo.js';
-import { LARGURA, ALTURA, FUNDO, FINO } from './medidasDaCabeca.js';
+import { ALTURA } from './medidasDaCabeca.js';
 
 // ===== Medidas (metros; o meio da cabeça é 0) =====
-const OLHO = { x: 0.15, y: -0.055, tamanho: 0.084 };
-const FOCINHO = { y: -0.165, largura: 0.135, altura: 0.092, fundo: 0.085 };
+const OLHO = { x: 0.15, y: -0.055, largura: 0.067, altura: 0.092 }; // meia largura e meia altura
 const ALTURA_DA_SOBRANCELHA = 0.108;
+// ===== Ritmo da animação (segundos) =====
+const TEMPO_ENTRE_PISCADAS = 3.4;
+const DURACAO_DA_PISCADA = 0.16;
+const TEMPO_ENTRE_OLHADAS = 7.5; // parado, às vezes ele olha para um lado
+const DURACAO_DA_OLHADA = 0.9;
 // ==================================================
 const COR_DA_BOCA = 0x8a2a3a;
 const COR_DA_LINGUA = 0xff8a96;
-const COR_DO_NARIZ = 0x6a3a2a;
 const COR_DO_LACO = 0xff5fa2;
 
-const DESENHOS_DAS_EXPRESSOES = {
-  normal: { olhos: 'abertos', sobrancelha: 'normal', boca: 'sorriso' },
-  bocaAberta: { olhos: 'abertos', sobrancelha: 'arqueadas', boca: 'grande' },
-  olhosFechados: { olhos: 'fechados', sobrancelha: 'normal', boca: 'sorriso' },
-  feliz: { olhos: 'felizes', sobrancelha: 'arqueadas', boca: 'grande' },
-  bravo: { olhos: 'abertos', sobrancelha: 'bravas', boca: 'reta' },
-  dor: { olhos: 'apertados', sobrancelha: 'tristes', boca: 'grande' },
-  tonto: { olhos: 'espiral', sobrancelha: 'tristes', boca: 'torta' },
+// ---------- As expressões ----------
+// olhos e boca: os quadros, trocados "porSegundo" vezes. pisca: o quadro usado para piscar de tempos em tempos
+const ANIMACOES = {
+  normal: { olhos: ['aberto'], boca: ['sorriso'], pisca: 'meio', olhaEmVolta: true },
+  bocaAberta: { olhos: ['arqueado'], boca: ['grande', 'grande2'], porSegundo: 5, pisca: 'meio' },
+  olhosFechados: { olhos: ['fechado'], boca: ['sorriso'] },
+  feliz: { olhos: ['feliz'], boca: ['grande', 'grande2'], porSegundo: 6 },
+  bravo: { olhos: ['bravo'], boca: ['reta', 'reta2'], porSegundo: 8, pisca: 'bravoFechado' },
+  dor: { olhos: ['dor', 'dor2'], boca: ['grande', 'grande2'], porSegundo: 9 },
+  tonto: { olhos: ['tonto'], boca: ['torta', 'torta2'], porSegundo: 7 }, // o redemoinho dos olhos é do peleDoMacaquinho.js
 };
-export const EXPRESSOES = Object.keys(DESENHOS_DAS_EXPRESSOES);
+export const EXPRESSOES = Object.keys(ANIMACOES);
+
+// O rosto de um personagem. quadros: o pedaço da folha de cada olho e da boca (x, y, largura e altura, de 0 a 1)
+export function criarRosto(ehFemea, expressao) {
+  const rosto = {
+    expressao: null, animacao: ANIMACOES.normal, comecoDaExpressao: 0,
+    atraso: ehFemea ? 1.6 : 0.4, // os dois não piscam juntos
+    nomesDosQuadros: [], quadros: [0, 1, 2].map(() => new THREE.Vector4()),
+    estaAtordoado: { value: 0 }, giroDoRedemoinho: { value: 0 }, // vão direto para o shader
+  };
+  definirExpressao(rosto, expressao || 'normal');
+  return rosto;
+}
 
 export function definirExpressao(rosto, expressao) {
   if (!rosto || rosto.expressao === expressao) return;
   rosto.expressao = expressao;
-  const desenhos = DESENHOS_DAS_EXPRESSOES[expressao] || DESENHOS_DAS_EXPRESSOES.normal;
-  for (const parte in desenhos) for (const nome in rosto[parte]) rosto[parte][nome].visible = nome === desenhos[parte];
+  rosto.animacao = ANIMACOES[expressao] || ANIMACOES.normal;
+  rosto.comecoDaExpressao = performance.now() / 1000;
+  rosto.estaAtordoado.value = expressao === 'tonto' ? 1 : 0;
+  atualizarRosto(rosto);
 }
 
-// Profundidade (z) da pele da cabeça em (x, y)
-function medirFrente(x, y) {
-  const altura = y / ALTURA;
-  const raio = Math.sqrt(1 - altura * altura) * (1 - FINO * (altura + 1) * 0.5);
-  return FUNDO * raio * Math.sqrt(Math.max(0, 1 - (x / (LARGURA * raio)) ** 2)) * 0.98;
+// Escolhe os quadros deste instante (chamado a cada desenho da pele)
+export function atualizarRosto(rosto) {
+  const agora = performance.now() / 1000;
+  const { olhos, boca, porSegundo = 1, pisca, olhaEmVolta } = rosto.animacao;
+  const passo = Math.floor((agora - rosto.comecoDaExpressao) * porSegundo);
+  let olhar = olhos[passo % olhos.length];
+  if (olhaEmVolta) {
+    const olhadas = (agora + rosto.atraso * 3) / TEMPO_ENTRE_OLHADAS;
+    if ((olhadas % 1) * TEMPO_ENTRE_OLHADAS < DURACAO_DA_OLHADA) olhar = Math.floor(olhadas) % 2 ? 'olhandoParaMais' : 'olhandoParaMenos';
+  }
+  if (pisca) {
+    const fracao = ((agora + rosto.atraso) % TEMPO_ENTRE_PISCADAS) / DURACAO_DA_PISCADA;
+    if (fracao < 1) olhar = pisca === 'meio' && fracao > 0.3 && fracao < 0.75 ? 'fechado' : pisca;
+  }
+  mostrarQuadro(rosto, 0, QUADRO.olho, olhar + '-');
+  mostrarQuadro(rosto, 1, QUADRO.olho, olhar + '+');
+  mostrarQuadro(rosto, 2, QUADRO.boca, boca[passo % boca.length]);
 }
-const zDoFocinho = medirFrente(0, FOCINHO.y) - 0.005;
-// Um ponto na frente do focinho
-const noFocinho = (x, y, raio) => [x, y, zDoFocinho + 0.004 + FOCINHO.fundo * Math.sqrt(Math.max(0, 1 - (x / FOCINHO.largura) ** 2 - ((y - FOCINHO.y) / FOCINHO.altura) ** 2)), raio];
-const zDoOlho = medirFrente(OLHO.x, OLHO.y) + 0.028;
 
+function mostrarQuadro(rosto, pedaco, { largura, altura }, nome) {
+  if (rosto.nomesDosQuadros[pedaco] === nome) return;
+  rosto.nomesDosQuadros[pedaco] = nome;
+  const [esquerda, alto] = LUGAR_NA_FOLHA.get(nome);
+  // Um pixel de folga em volta: o quadro do lado não vaza
+  rosto.quadros[pedaco].set((esquerda + 1) / FOLHA.largura, 1 - (alto + altura - 1) / FOLHA.altura, (largura - 2) / FOLHA.largura, (altura - 2) / FOLHA.altura);
+}
+
+// ---------- A folha de desenhos ----------
+// 3 fileiras de olhos (com a sobrancelha) e 1 de bocas. Os olhos do lado -x e do +x são desenhos diferentes: assim
+// o brilho fica do mesmo lado nos dois.
+const FOLHA = { largura: 2048, altura: 1024 };
+const TAMANHO_DA_TEXTURA = 0.625; // a folha é guardada menor (1280 x 640), para gastar menos memória no celular
+const QUADRO = {
+  olho: { largura: 170, altura: 256, x: [0.036, 0.251], y: [-0.156, 0.168], colunas: 12 }, // x e y: o pedaço do rosto que ele cobre
+  boca: { largura: 256, altura: 256, linha: 3 },
+};
+const TAMANHO_DA_BOCA = 0.15; // lado do quadro da boca, em metros
+const MEIO_DA_BOCA = -0.045; // do meio do focinho para baixo
+const QUADROS_DOS_OLHOS = ['aberto', 'arqueado', 'bravo', 'olhandoParaMais', 'olhandoParaMenos', 'meio', 'fechado', 'bravoFechado', 'feliz', 'dor', 'dor2', 'tonto'];
+const QUADROS_DA_BOCA = ['sorriso', 'reta', 'reta2', 'torta', 'torta2', 'grande', 'grande2'];
+const LUGAR_NA_FOLHA = new Map(); // nome → [esquerda, alto] em pixels
+QUADROS_DOS_OLHOS.flatMap((nome) => [nome + '-', nome + '+']).forEach((nome, i) => LUGAR_NA_FOLHA.set(nome, [(i % QUADRO.olho.colunas) * QUADRO.olho.largura, Math.floor(i / QUADRO.olho.colunas) * QUADRO.olho.altura]));
+QUADROS_DA_BOCA.forEach((nome, i) => LUGAR_NA_FOLHA.set(nome, [i * QUADRO.boca.largura, QUADRO.boca.linha * QUADRO.boca.altura]));
+
+const folhas = new Map(); // a dele e a dela (cílios): cada uma é pintada uma vez
+export function obterFolhaDoRosto(ehFemea) {
+  if (folhas.has(ehFemea)) return folhas.get(ehFemea);
+  const canvas = document.createElement('canvas');
+  canvas.width = FOLHA.largura * TAMANHO_DA_TEXTURA;
+  canvas.height = FOLHA.altura * TAMANHO_DA_TEXTURA;
+  const tela = canvas.getContext('2d');
+  tela.scale(TAMANHO_DA_TEXTURA, TAMANHO_DA_TEXTURA);
+  tela.lineCap = tela.lineJoin = 'round';
+  const { olho, boca } = QUADRO;
+  const meioDoOlho = [(olho.x[0] + olho.x[1]) / 2, (olho.y[0] + olho.y[1]) / 2];
+  for (const nome of QUADROS_DOS_OLHOS) for (const lado of [-1, 1]) {
+    const pincel = criarPincel(tela, LUGAR_NA_FOLHA.get(nome + (lado < 0 ? '-' : '+')), olho, (olho.y[1] - olho.y[0]) / olho.altura, [lado * meioDoOlho[0], meioDoOlho[1]]);
+    pincel.comecar();
+    desenharOlho(pincel, nome, lado, ehFemea);
+    pincel.terminar();
+  }
+  for (const nome of QUADROS_DA_BOCA) {
+    const pincel = criarPincel(tela, LUGAR_NA_FOLHA.get(nome), boca, TAMANHO_DA_BOCA / boca.altura, [0, MEIO_DA_BOCA]);
+    pincel.comecar();
+    desenharBoca(pincel, nome);
+    pincel.terminar();
+  }
+  const textura = new THREE.CanvasTexture(canvas);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  textura.anisotropy = 4;
+  folhas.set(ehFemea, textura);
+  return textura;
+}
+
+const emCss = (cor) => '#' + cor.toString(16).padStart(6, '0');
 const seguirArco = (quantidade, fazer) => Array.from({ length: quantidade }, (_, i) => fazer(i / (quantidade - 1)));
 
-// Os traços de um olho, em volta do meio dele ([x, y], x > 0 para fora)
-const TRACOS_DOS_OLHOS = {
-  felizes: [seguirArco(7, (f) => [Math.cos(f * Math.PI) * -0.062, Math.sin(f * Math.PI) * 0.062 - 0.02])],
-  fechados: [seguirArco(7, (f) => [Math.cos(f * Math.PI) * -0.062, Math.sin(f * Math.PI) * -0.045 + 0.005])],
-  apertados: [[[0.055, 0.05], [-0.045, 0], [0.055, -0.05]]],
-  espiral: [seguirArco(17, (f) => [Math.cos(f * 13) * (0.012 + f * 0.052), Math.sin(f * 13) * (0.012 + f * 0.052)])],
-};
-// De dentro para fora, em volta de [OLHO.x, ALTURA_DA_SOBRANCELHA]
-const TRACOS_DAS_SOBRANCELHAS = {
-  normal: [[-0.035, 0.002], [0, 0.012], [0.035, 0]],
-  arqueadas: [[-0.045, 0.012], [0, 0.04], [0.045, 0.014]],
-  bravas: [[-0.065, -0.045], [0, -0.012], [0.055, 0.022]],
-  tristes: [[-0.05, 0.035], [0, 0.015], [0.05, -0.02]],
-};
-
-// cores: { pelo, cara }; ehFemea: cílios e laço; semTopete: de chapéu. Monta em volta da junta "cabeca"; o rosto (para
-// definirExpressao) fica em cabeca.userData.rosto. Devolve os grupos que não podem ser achatados.
-export function montarCabeca(cabeca, { pelo, cara, ehFemea, semTopete }, opcoes) {
-  const m = criarMontador('macaco-cabeca', opcoes, true);
-  m.ovo(cabeca, pelo, [0, 0, 0], [LARGURA, ALTURA, FUNDO], { fino: FINO, lados: 16 });
-  // Máscara: uma bolinha em volta de cada olho, a testa entre elas e as bochechas claras
-  for (const lado of [-1, 1]) {
-    m.ovo(cabeca, cara, [lado * 0.135, -0.035, medirFrente(0.135, -0.035) - 0.05], [0.152, 0.16, 0.075], { contorno: 0, lados: 12, giro: [0, lado * 0.32, 0] });
-    m.ovo(cabeca, cara, [lado * 0.14, -0.165, medirFrente(0.14, -0.165) - 0.055], [0.15, 0.105, 0.07], { contorno: 0, giro: [0.25, lado * 0.35, 0] });
-    m.bochecha(cabeca, lado * 0.235, -0.155, medirFrente(0.235, -0.155) + 0.012, 0.05);
-    // Orelhas redondas, abertas para a frente
-    const orelha = [lado * 0.405, 0, -0.02];
-    m.ovo(cabeca, pelo, orelha, [0.145, 0.15, 0.05], { giro: [0, -lado * 0.3, 0] });
-    m.ovo(cabeca, cara, [orelha[0] + lado * 0.022, orelha[1] - 0.005, orelha[2] + 0.034], [0.096, 0.103, 0.028], { contorno: 0, giro: [0, -lado * 0.3, 0] });
-  }
-  m.ovo(cabeca, cara, [0, FOCINHO.y, zDoFocinho], [FOCINHO.largura, FOCINHO.altura, FOCINHO.fundo], { contorno: 0, lados: 12 });
-  m.ovo(cabeca, COR_DO_NARIZ, noFocinho(0, FOCINHO.y + 0.045).slice(0, 3), [0.032, 0.02, 0.016], { contorno: 0, lados: 7 });
-  // Topete: três mechas gordinhas (embaixo do chapéu, some)
-  if (!semTopete) for (const [x, giro, tamanho] of [[-0.05, 0.5, 0.75], [0.05, -0.5, 0.75], [0, 0, 1]]) {
-    m.tubo(cabeca, pelo, [[x, ALTURA - 0.04, 0.03, 0.045 * tamanho], [x - giro * 0.09, ALTURA + 0.05 * tamanho, 0.05, 0.036 * tamanho], [x - giro * 0.2, ALTURA + 0.11 * tamanho, 0.1, 0.012]], { lados: 6, contorno: CONTORNO_DO_CORPO * 0.8 });
-  }
-  if (ehFemea) montarLaco(cabeca, opcoes);
-  cabeca.userData.rosto = null;
-  if (opcoes.materialUnico) return []; // silhueta: sem rosto
-
-  const rosto = { expressao: null, olhos: {}, sobrancelha: {}, boca: {} };
-  const grupos = [];
-  const criarVersao = (parte, nome, montar) => {
-    const grupo = criarJunta(0, 0, 0);
-    grupo.userData.ehDoRosto = true; // contornoEscondido.js pula
-    montar(grupo, criarMontador('macaco-' + parte + '-' + nome, opcoes));
-    grupo.visible = false;
-    cabeca.add(grupo);
-    grupos.push(grupo);
-    rosto[parte][nome] = grupo;
+// Um pincel que desenha em metros, com o y para cima. meio: o ponto do rosto no centro do quadro
+function criarPincel(tela, [esquerda, alto], { largura, altura }, metrosPorPixel, meio) {
+  const emPixels = (metros) => metros / metrosPorPixel;
+  const paraX = (metros) => emPixels(metros - meio[0]);
+  const paraY = (metros) => -emPixels(metros - meio[1]);
+  const abrirOval = (x, y, meiaLargura, meiaAltura) => { tela.beginPath(); tela.ellipse(paraX(x), paraY(y), emPixels(meiaLargura), emPixels(meiaAltura), 0, 0, Math.PI * 2); };
+  return {
+    comecar() { tela.save(); tela.beginPath(); tela.rect(esquerda, alto, largura, altura); tela.clip(); tela.translate(esquerda + largura / 2, alto + altura / 2); },
+    terminar() { tela.restore(); },
+    traco(pontos, grossura, cor = PRETO) {
+      tela.beginPath();
+      pontos.forEach(([x, y], i) => {
+        if (i === 0) tela.moveTo(paraX(x), paraY(y));
+        else if (i === pontos.length - 1 || pontos.length < 4) tela.lineTo(paraX(x), paraY(y));
+        else tela.quadraticCurveTo(paraX(x), paraY(y), paraX((x + pontos[i + 1][0]) / 2), paraY((y + pontos[i + 1][1]) / 2)); // curva macia
+      });
+      tela.lineWidth = emPixels(grossura);
+      tela.strokeStyle = emCss(cor);
+      tela.stroke();
+    },
+    oval(x, y, meiaLargura, meiaAltura, cor) { tela.fillStyle = emCss(cor); abrirOval(x, y, meiaLargura, meiaAltura); tela.fill(); },
+    recortarOval(x, y, meiaLargura, meiaAltura) { abrirOval(x, y, meiaLargura, meiaAltura); tela.clip(); },
   };
-  const tracar = (kit, grupo, pontos, raio) => kit.tubo(grupo, PRETO, pontos.map(([x, y, z]) => [x, y, z, raio]), { lados: 5, lado: [0, 0, 1], contorno: 0 });
-  const cadaLado = (fazer) => [-1, 1].forEach(fazer);
+}
 
-  criarVersao('olhos', 'abertos', (grupo, kit) => cadaLado((lado) => {
-    kit.olho(grupo, lado * OLHO.x, OLHO.y, zDoOlho, OLHO.tamanho, lado * 0.32);
-    if (ehFemea) for (const altura of [0.045, 0.012]) tracar(criarMontador('macaco-cilio' + altura + lado, opcoes), grupo, [[lado * (OLHO.x + 0.045), OLHO.y + altura, zDoOlho], [lado * (OLHO.x + 0.092), OLHO.y + altura + 0.028, zDoOlho - 0.02]], 0.009);
-  }));
-  for (const nome in TRACOS_DOS_OLHOS) {
-    criarVersao('olhos', nome, (grupo, kit) => cadaLado((lado) => {
-      if (nome === 'espiral') kit.ovo(grupo, BRANCO, [lado * OLHO.x, OLHO.y, zDoOlho - 0.012], [0.078, 0.084, 0.02], { contorno: 0.008, giro: [0, lado * 0.32, 0] });
-      for (const traco of TRACOS_DOS_OLHOS[nome]) {
-        tracar(kit, grupo, traco.map(([x, y]) => [lado * (OLHO.x + x), OLHO.y + y, zDoOlho + 0.014 - x * 0.34]), nome === 'espiral' ? 0.008 : 0.013);
-      }
-    }));
+// De dentro para fora, em volta de [OLHO.x, ALTURA_DA_SOBRANCELHA]
+const SOBRANCELHAS = {
+  normal: [[-0.035, 0.002], [-0.012, 0.012], [0.012, 0.012], [0.035, 0]],
+  arqueadas: [[-0.045, 0.012], [-0.02, 0.036], [0.018, 0.037], [0.045, 0.014]],
+  bravas: [[-0.065, -0.045], [-0.02, -0.018], [0.02, 0.003], [0.055, 0.022]],
+  tristes: [[-0.05, 0.035], [-0.015, 0.026], [0.02, 0.005], [0.05, -0.02]],
+};
+const SOBRANCELHA_DO_OLHO = { arqueado: 'arqueadas', feliz: 'arqueadas', bravo: 'bravas', bravoFechado: 'bravas', dor: 'tristes', dor2: 'tristes', tonto: 'tristes' };
+
+// lado: -1 ou 1 (no rosto, x cresce para fora: por isso tudo leva o lado)
+function desenharOlho(pincel, nome, lado, ehFemea) {
+  const noOlho = (x, y) => [lado * (OLHO.x + x), OLHO.y + y];
+  if (nome === 'feliz') pincel.traco(seguirArco(11, (f) => noOlho(-Math.cos(f * Math.PI) * 0.06, Math.sin(f * Math.PI) * 0.062 - 0.02)), 0.027);
+  else if (nome === 'fechado' || nome === 'bravoFechado') pincel.traco(seguirArco(11, (f) => noOlho(-Math.cos(f * Math.PI) * 0.06, Math.sin(f * Math.PI) * -0.042 + 0.005)), 0.026);
+  else if (nome.startsWith('dor')) {
+    const aperto = nome === 'dor' ? 0 : 0.008;
+    pincel.traco([noOlho(0.055, 0.05 - aperto), noOlho(-0.042 - aperto, 0), noOlho(0.055, -0.05 + aperto)], 0.026);
+  } else if (nome !== 'tonto') { // tonto: só a sobrancelha; o redemoinho é desenhado e girado pela pele
+    const abertura = nome === 'meio' ? 0.45 : 1;
+    const olhada = nome === 'olhandoParaMais' ? 0.013 : nome === 'olhandoParaMenos' ? -0.013 : 0;
+    const x = lado * OLHO.x + olhada;
+    pincel.oval(x, OLHO.y, OLHO.largura, OLHO.altura * abertura, PRETO);
+    if (nome !== 'meio') {
+      pincel.oval(x - 0.0185 + olhada * 0.7, OLHO.y + 0.035, 0.025, 0.0285, BRANCO);
+      pincel.oval(x + 0.021 + olhada * 0.7, OLHO.y - 0.0295, 0.0118, 0.0134, BRANCO);
+    }
   }
-  for (const nome in TRACOS_DAS_SOBRANCELHAS) {
-    criarVersao('sobrancelha', nome, (grupo, kit) => cadaLado((lado) => {
-      tracar(kit, grupo, TRACOS_DAS_SOBRANCELHAS[nome].map(([x, y]) => {
-        const [onde, altura] = [OLHO.x + x, ALTURA_DA_SOBRANCELHA + y];
-        return [lado * onde, altura, medirFrente(onde, altura) + 0.022];
-      }), nome === 'bravas' ? 0.016 : 0.012);
-    }));
+  if (ehFemea && !nome.startsWith('dor') && nome !== 'tonto') { // cílios
+    const estaFechado = nome.toLowerCase().includes('fechado');
+    const desce = estaFechado ? -0.045 : nome === 'meio' ? -0.022 : 0;
+    for (const altura of [0.045, 0.012]) pincel.traco([noOlho(0.047, altura + desce), noOlho(0.09, altura + desce + (estaFechado ? 0.006 : 0.028))], 0.018);
   }
-  const bocaY = FOCINHO.y - 0.022;
-  const criarTraco = (altura) => seguirArco(7, (f) => noFocinho((f - 0.5) * 0.1, bocaY + altura(f)));
-  criarVersao('boca', 'sorriso', (grupo, kit) => tracar(kit, grupo, criarTraco((f) => -Math.sin(f * Math.PI) * 0.026 + 0.012), 0.008));
-  criarVersao('boca', 'reta', (grupo, kit) => tracar(kit, grupo, criarTraco((f) => Math.sin(f * Math.PI) * 0.012 - 0.008), 0.009));
-  criarVersao('boca', 'torta', (grupo, kit) => tracar(kit, grupo, criarTraco((f) => Math.sin(f * Math.PI * 3) * 0.014), 0.009));
-  criarVersao('boca', 'grande', (grupo, kit) => {
-    const [, y, z] = noFocinho(0, bocaY - 0.012);
-    kit.ovo(grupo, COR_DA_BOCA, [0, y - 0.004, z - 0.012], [0.058, 0.05, 0.024], { contorno: 0.007, giro: [0.45, 0, 0] });
-    kit.ovo(grupo, COR_DA_LINGUA, [0, y - 0.024, z + 0.002], [0.034, 0.02, 0.014], { contorno: 0, lados: 8, giro: [0.45, 0, 0] });
-  });
-  cabeca.userData.rosto = rosto;
-  definirExpressao(rosto, opcoes.expressao || 'normal');
-  return grupos;
+  const sobrancelha = SOBRANCELHA_DO_OLHO[nome] || 'normal';
+  pincel.traco(SOBRANCELHAS[sobrancelha].map(([x, y]) => [lado * (OLHO.x + x), ALTURA_DA_SOBRANCELHA + y]), sobrancelha === 'bravas' ? 0.032 : 0.024);
+}
+
+// (0, 0): o meio do focinho
+function desenharBoca(pincel, nome) {
+  const linha = (altura, grossura) => pincel.traco(seguirArco(13, (f) => [(f - 0.5) * 0.1, -0.021 + altura(f)]), grossura);
+  if (nome === 'sorriso') linha((f) => -Math.sin(f * Math.PI) * 0.026 + 0.012, 0.0165);
+  else if (nome.startsWith('reta')) linha((f) => Math.sin(f * Math.PI) * 0.012 - 0.008 + (nome === 'reta2' ? Math.sin(f * Math.PI * 4) * 0.0025 : 0), 0.0185);
+  else if (nome.startsWith('torta')) linha((f) => Math.sin(f * Math.PI * 3) * (nome === 'torta' ? 0.014 : -0.014), 0.0185);
+  else {
+    const abertura = nome === 'grande' ? 1 : 0.86;
+    const meio = -0.047 + (1 - abertura) * 0.02;
+    pincel.oval(0, meio, 0.063, 0.05 * abertura + 0.0065, PRETO);
+    pincel.recortarOval(0, meio, 0.0565, 0.05 * abertura);
+    pincel.oval(0, meio, 0.06, 0.055, COR_DA_BOCA);
+    pincel.oval(0, meio - 0.04 * abertura, 0.04, 0.03, COR_DA_LINGUA);
+  }
 }
 
 // Laço rosa da macaquinha: duas abas e o nó, no alto da cabeça, de lado
-function montarLaco(cabeca, opcoes) {
+export function montarLaco(cabeca, opcoes) {
   const m = criarMontador('macaquinha-laco', opcoes);
   const [x, y, z, giro] = [0.19, ALTURA - 0.015, 0.1, -0.5];
   const contorno = CONTORNO_DOS_DETALHES * 1.3;
