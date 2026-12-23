@@ -1,9 +1,10 @@
-// O peixe 5, "Desenho", pronto para o jogo: pele pintada por conta, sem contorno, 246 triângulos.
+// O peixe 5, "Desenho", pronto para o jogo: pele pintada por conta, sem contorno, 256 triângulos.
 //   const { modelo, partes } = criarModeloDoPeixeDesenho(opcoes);   posarPeixe(partes, {...}) // a pose é a de peixe.js
 // Tem as mesmas juntas do peixe antigo (corpo, cabeca, mandibula, cauda, pegada) e olha para +z.
 // A pele é uma só e dobra nas juntas (SkinnedMesh). Forma, textura e material são criados uma vez e divididos
 // entre todos os peixes: quem precisar mudar a cor de UM peixe tem que copiar o material dele antes.
 import * as THREE from 'three';
+import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const ESCALA_DO_PEIXE = 1.3; // a mesma de peixe.js
@@ -48,13 +49,19 @@ class Montador {
   ponto(p, u, v, n = null, bate = 0) { this.pos.push(p.x, p.y, p.z); this.uv.push(u, v); this.normal.push(...(n ? [n.x, n.y, n.z] : [0, 0, 1])); this.bate.push(bate); return this.pos.length / 3 - 1; }
   terminar(calcular = false) { const g = new THREE.BufferGeometry(); for (const [nome, lista, n] of [['position', this.pos, 3], ['uv', this.uv, 2], ['normal', this.normal, 3], ['bate', this.bate, 1]]) g.setAttribute(nome, new THREE.Float32BufferAttribute(lista, n)); g.setIndex(this.indices); if (calcular) g.computeVertexNormals(); return g; }
 }
-function criarCorpo() { // 200 triângulos
+function criarCorpo() { // 210 triângulos
   const m = new Montador(), L = 10, aneis = [-0.05, 0.004, 0.05, 0.12, 0.2, 0.3, 0.42, 0.57, 0.73, 0.88, 1];
   for (const s of aneis) for (let j = 0; j <= L; j++) { // normais do corpo redondo: a luz passa lisa pelas quinas
     const t = (j / L) * DUAS_VOLTAS, S = Math.max(0.012, Math.min(0.985, s)), n = pontoDoCorpo(S, t + 0.06).sub(pontoDoCorpo(S, t - 0.06)).cross(pontoDoCorpo(S + 0.012, t).sub(pontoDoCorpo(S - 0.012, t))).normalize(), p = pontoDoCorpo(s, t);
     p.y *= 1.03; p.z *= 1.06; m.ponto(p, paraU(s), j / L, n);
   }
   for (let i = 0; i < aneis.length - 1; i++) for (let j = 0; j < L; j++) { const a = i * (L + 1) + j, b = a + L + 1; m.indices.push(a, a + 1, b, b, a + 1, b + 1); }
+  // Fundo da garganta: sem ele o corpo é um tubo aberto, e pela boca se via o chão
+  const fundo = new THREE.Vector3(), daBorda = new THREE.Vector3(), paraFora = new THREE.Vector3(-1, 0, 0);
+  for (let j = 0; j < L; j++) fundo.add(daBorda.fromArray(m.pos, j * 3)); // o meio do primeiro anel
+  fundo.divideScalar(L);
+  const meioDoFundo = m.ponto(fundo, 0, 0.5, paraFora);
+  for (let j = 0; j < L; j++) m.indices.push(meioDoFundo, j + 1, j);
   return m.terminar();
 }
 function criarNadadeiras() { // 30 triângulos; a textura tem 3 faixas: costas, rabo e peito
@@ -84,6 +91,14 @@ function criarOlhos(raio) { // 16 triângulos: dois leques, com o redondo desenh
 
 // ---------- Pintura ----------
 function criarTextura(dados, W, H, ehCor) { const t = new THREE.DataTexture(new Uint8Array(dados.buffer), W, H, THREE.RGBAFormat); t.colorSpace = ehCor ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }
+// A mesma pintura em cinza claro. O bicho gasto na mão brilha vermelho por cima dela (desgasteDoBicho.js): na pintura
+// de verdade não dá, porque o azul multiplicado por vermelho fica preto. Escama e olho continuam aparecendo
+function criarPinturaDoDesgaste(textura) {
+  const { data, width, height } = textura.image, cinza = new Uint8ClampedArray(data.length);
+  for (let i = 0; i < data.length; i += 4) { cinza.fill(70 + (data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) * 0.72, i, i + 3); cinza[i + 3] = 255; }
+  const pintura = criarTextura(cinza, width, height, true); pintura.wrapT = textura.wrapT;
+  return pintura;
+}
 const saturar = (c, quanto) => { const cinza = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; for (let i = 0; i < 3; i++) c[i] = cinza + (c[i] - cinza) * quanto; };
 function pintarPele({ realismo: R, fileiras, saturacao, relevo }) {
   const W = LARGURA, H = ALTURA, cor = new Uint8ClampedArray(W * H * 4), brilho = new Uint8ClampedArray(W * H * 4), alto = new Float32Array(W * H), conta = new Float32Array(W + 1);
@@ -165,6 +180,9 @@ function prenderNasJuntas(geometria) {
 }
 
 const semMudar = (material) => material;
+// No mapa (usarCurvatura) os materiais curvam com o mundo. É sempre a própria função, nunca uma nova: ela é a chave
+// de materiaisProntos
+const escolherPreparo = (opcoes) => opcoes.prepararMaterial ?? (opcoes.usarCurvatura ? aplicarCurvaturaDoMundo : semMudar);
 let formasProntas = null; // [geometria, textura, brilho, extras] do corpo, das nadadeiras e dos olhos
 const materiaisProntos = new Map(); // um jogo de materiais para cada prepararMaterial: com e sem a curvatura do mundo
 function obterPecas(prepararMaterial = semMudar) {
@@ -173,23 +191,29 @@ function obterPecas(prepararMaterial = semMudar) {
     [prenderNasJuntas(criarNadadeiras()), pintarNadadeiras(NIVEL), 0.25, { alphaTest: 0.45, side: THREE.DoubleSide }],
     [prenderNasJuntas(criarOlhos(NIVEL.olho)), pintarOlho(NIVEL), 0.35, { alphaTest: 0.5 }],
   ];
+  for (const [, textura] of formasProntas) textura.userData.pinturaDoDesgaste ??= criarPinturaDoDesgaste(textura);
   if (!materiaisProntos.has(prepararMaterial)) {
     const tons = new THREE.DataTexture(new Uint8Array([176, 232, 255]), 3, 1, THREE.RedFormat); tons.needsUpdate = true;
     // Um pouco de luz própria (emissive): a cor continua viva na sombra
-    materiaisProntos.set(prepararMaterial, formasProntas.map(([, textura, brilho, extras]) => prepararMaterial(new THREE.MeshToonMaterial({
-      map: textura, gradientMap: tons, emissive: 0xffffff, emissiveMap: textura, emissiveIntensity: brilho, ...extras,
-    }))));
+    materiaisProntos.set(prepararMaterial, formasProntas.map(([, textura, brilho, extras]) => {
+      const material = new THREE.MeshToonMaterial({
+        map: textura, gradientMap: tons, emissive: 0xffffff, emissiveMap: textura, emissiveIntensity: brilho, ...extras,
+      });
+      material.defines = { ...material.defines, SEM_LUZ_PROPRIA: '' }; // no Abismo ele escurece como os outros bichos (escuridao.js)
+      return prepararMaterial(material);
+    }));
   }
   return formasProntas.map(([geometria], i) => [geometria, materiaisProntos.get(prepararMaterial)[i]]);
 }
 // Chame na tela de carregamento, com as mesmas opções: pinta tudo antes de o jogo começar
-export function prepararPeixeDesenho(opcoes = {}) { obterPecas(opcoes.prepararMaterial); }
+export function prepararPeixeDesenho(opcoes = {}) { obterPecas(escolherPreparo(opcoes)); }
 
-// opcoes.prepararMaterial: função que recebe e devolve o material (no jogo, aplicarCurvaturaDoMundo).
+// opcoes.usarCurvatura: verdadeiro no mapa (usa aplicarCurvaturaDoMundo).
+// opcoes.prepararMaterial: outra função que recebe e devolve o material, no lugar dela.
 // Passe sempre a mesma função, não uma nova a cada chamada: é por ela que os materiais são reaproveitados.
 // opcoes.materialUnico: a silhueta, como nos outros modelos.
 export function criarModeloDoPeixeDesenho(opcoes = {}) {
-  const pecas = obterPecas(opcoes.prepararMaterial);
+  const pecas = obterPecas(escolherPreparo(opcoes));
   const modelo = new THREE.Group(), criarJunta = (pai, y, z) => { const junta = new THREE.Bone(); junta.position.set(0, y, z); pai.add(junta); return junta; };
   const corpo = criarJunta(modelo, ALTURA_DEITADO, 0);
   corpo.rotation.order = 'YXZ'; // primeiro vira para o lado, depois deita (como em peixe.js)

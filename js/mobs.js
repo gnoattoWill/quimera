@@ -27,7 +27,8 @@
 // desistem antes e demoram mais entre um ataque e outro.
 import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import * as THREE from 'three';
-import { criarModeloDoPeixe, posarPeixe } from './peixe.js';
+import { posarPeixe } from './peixe.js';
+import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
@@ -292,7 +293,8 @@ const TREMOR_DO_QUIQUE_NO_CHAO = 0.15;
 // Cada tipo de mob: os números, o modelo e a pose (a IA é a mesma para todos)
 export const TIPOS_DE_MOB = {
   // Peixe (versão 1.0.61, pedido do dono): no lugar do peixe-espada; vive se debatendo
-  peixe: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixe, posar: posarPeixe },
+  // Versão 1.0.69: o visual é o de peixeDesenho.js; a pose continua a de peixe.js
+  peixe: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixeDesenho, posar: posarPeixe },
   sapoSaltador: { regras: aumentarRegras(REGRAS_DO_SAPO_SALTADOR), criarModelo: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo },
   // Mobs da praia (versão 1.0.8)
   caranguejo: { regras: aumentarRegras(REGRAS_DO_CARANGUEJO), criarModelo: criarModeloDoCaranguejo, posar: posarCaranguejo },
