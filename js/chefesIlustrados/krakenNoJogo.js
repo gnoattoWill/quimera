@@ -9,7 +9,7 @@ import { V, misturar, limitar } from './estilo.js';
 // ===== Valores para ajustar testando =====
 const TAMANHO = 1.4;
 const BOCA_FECHADA = 0.55; // altura da boca, de 0 a 1
-const BOCA_ABERTA = 1.3;
+const BOCA_ABERTA = 1; // mais do que isto ela tapa os olhos
 // ========================================
 // Cada braço tem 7 pontos: a distância do meio e a altura, no braço apoiado e no erguido (os da frente)
 const DISTANCIA_APOIADO = [0.55, 1.15, 1.75, 2.3, 2.75, 3.0, 2.85], ALTURA_APOIADO = [0.75, 0.42, 0.24, 0.26, 0.5, 1.0, 1.45];
@@ -51,6 +51,9 @@ export function vestirKraken(partes, pose, tempo = 0) {
   const arregalado = limitar(Math.max(pose.furia, pose.recuo));
   const palpebra = pose.tonta * 0.55 - arregalado * 0.3 + pisca(tempo) * (1 - arregalado);
   for (const olho of ilustrada.olhos) olho.piscar(palpebra);
+  // Os olhinhos piscam um de cada vez; o bico estala com a boca
+  ilustrada.olhinhos.forEach((olho, i) => olho.piscar(pose.tonta * 0.55 + pisca(tempo + i * 0.47, 4.1) * (1 - arregalado)));
+  ilustrada.bicos.forEach((bico, i) => { bico.rotation.x = partes.bicos[i].rotation.x; });
 }
 
 function curvarBraco({ c: corpo, d: direcao, frente, k: comprimento, i }, pontos, pose, tempo) {

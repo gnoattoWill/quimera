@@ -912,7 +912,7 @@ export const FICHA_DA_TAMARUTACA = {
   estadoTonto: ESTADO_TONTA,
   cara: {
     semContorno: true, junta: (partes) => partes.cabeca, giro: 0.95, boca: [0, -0.08, 0.36], galo: { lugar: [0.02, 0.2, 0.06], raio: 0.12 },
-    olhos: [{ lugar: [-0.23, 0.48, 0.2], raio: 0.15 }, { lugar: [0.23, 0.47, 0.22], raio: 0.175 }],
+    olhos: [{ lugar: [-0.22, 0.42, 0.2], raio: 0.12 }, { lugar: [0.22, 0.44, 0.21], raio: 0.175 }],
   },
   poseZerada: POSE_ZERADA_DA_TAMARUTACA,
 };

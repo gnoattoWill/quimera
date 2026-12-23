@@ -8,7 +8,7 @@ import { V, misturar, limitar } from './estilo.js';
 // ===== Valores para ajustar testando =====
 const TAMANHO = 1.1; // o tamanho do antigo
 const PARA_A_FRENTE = 0.3; // metros: a boca fica onde a antiga ficava
-const BOCA_FECHADA = 0.72; // de 0 a 1: a altura da boca sem abrir
+const BOCA_FECHADA = 0.62; // de 0 a 1: a altura da boca sem abrir
 const BOCA_ABERTA = 1.3;
 const COMPRIMENTO_DO_RABO = 1.1; // metros que o giro do rabo empurra a ponta
 // ========================================
@@ -55,6 +55,7 @@ export function vestirPeixeLeao(partes, pose, tempo = 0) {
     g.rotation.set(-0.35, lado * (0.2 - 0.5 * aberto) + nadadeira.y, -lado * abertura, 'YXZ');
   }
   ilustrada.boca.scale.y = alturaDaBoca;
+  ilustrada.moverDentes(alturaDaBoca);
   const arregalado = limitar(Math.max(pose.furia, pose.tremor));
   const palpebra = pose.tonta * 0.5 - arregalado * 0.3 + pisca(tempo) * (1 - arregalado);
   for (const olho of ilustrada.olhos) olho.piscar(palpebra);

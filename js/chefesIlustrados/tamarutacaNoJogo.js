@@ -27,6 +27,8 @@ export function criarTamarutacaNoJogo(opcoes = {}) {
   const inclinacao = criarJuntaVazia(corpo, ...QUADRIL.toArray()); // a parte de cima do corpo
   cabeca.position.sub(QUADRIL);
   inclinacao.add(cabeca);
+  ilustrada.doTronco.position.sub(QUADRIL); // cracas, arpão e cordas acompanham a parte de cima
+  inclinacao.add(ilustrada.doTronco);
   juntarPecasQueMexem(grupo);
   const modelo = new THREE.Group();
   grupo.scale.setScalar(TAMANHO);

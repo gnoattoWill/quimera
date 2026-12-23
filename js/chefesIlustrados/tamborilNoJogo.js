@@ -8,7 +8,7 @@ import { V, misturar, limitar } from './estilo.js';
 // ===== Valores para ajustar testando =====
 const TAMANHO = 1.07;
 const PARA_A_FRENTE = 0.25; // metros
-const BOCA_FECHADA = 0.68; // altura da boca, de 0 a 1 (nunca fecha de todo: os dentes não deixam)
+const BOCA_FECHADA = 0.3; // altura da boca, de 0 a 1 (nunca fecha de todo: os dentes não deixam)
 const BOCA_ABERTA = 1.12;
 const COMPRIMENTO_DO_RABO = 1; // metros que o giro do rabo empurra a ponta
 // ========================================
@@ -54,6 +54,7 @@ export function vestirTamboril(partes, pose, tempo = 0) {
   beira[3] = alturasDaBeira[1] * alturaDaBoca;
   ilustrada.corpo.curvar(espinha);
   ilustrada.boca.scale.y = alturaDaBoca;
+  ilustrada.moverDentes(alturaDaBoca);
   ilustrada.rabo.rotation.y = 0.25 * Math.sin(tempo * 2.6 - 0.6) + rabo.rotation.y * 0.5;
   ilustrada.talo.forEach((pedaco, i) => pedaco.rotation.copy(haste[i].rotation));
   ilustrada.lampada.halo.scale.setScalar(1 + 0.12 * Math.sin(tempo * 4));

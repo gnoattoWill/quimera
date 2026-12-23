@@ -814,7 +814,7 @@ export const FICHA_DO_PEIXE_LEAO = {
   estadoTonto: ESTADO_TONTO,
   cara: {
     semContorno: true, junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 1.0, 1.7], galo: { lugar: [-0.12, 1.6, 1.05], raio: 0.17 },
-    olhos: [{ lugar: [-0.42, 1.33, 1.42], raio: 0.19 }, { lugar: [0.42, 1.33, 1.42], raio: 0.17 }],
+    olhos: [{ lugar: [-0.42, 1.28, 1.5], raio: 0.22 }, { lugar: [0.42, 1.28, 1.5], raio: 0.175 }],
   },
   poseZerada: POSE_ZERADA_DO_PEIXE_LEAO,
 };

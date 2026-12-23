@@ -614,14 +614,14 @@ export const FICHA_DA_FOCA_LEOPARDO = {
   atualizarExtras: (chefe, segundos) => chefe.extras.estalactites.atualizar(chefe.contexto, segundos),
   esconderExtras: (chefe) => chefe.extras.estalactites.esconder(),
   raio: RAIO_DO_CORPO,
-  alturaDasEstrelas: 2.7,
+  alturaDasEstrelas: 2.1,
   alturaAMaisDoAlvo: 0.9,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
   estadoTonto: ESTADO_TONTA,
   cara: {
-    semContorno: true, junta: (partes) => partes.pescoco, giro: 0.8, boca: [0, 0.75, 2.0], galo: { lugar: [0.02, 1.14, 1.05], raio: 0.15 },
-    olhos: [{ lugar: [-0.23, 1.05, 1.36], raio: 0.125 }, { lugar: [0.23, 1.05, 1.36], raio: 0.14 }],
+    semContorno: true, junta: (partes) => partes.pescoco, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.8, boca: [0, 0.22, 2.0], galo: { lugar: [0.02, 0.38, -0.14], raio: 0.17 },
+    olhos: [{ lugar: [-0.27, 0.2, 0.1], raio: 0.13 }, { lugar: [0.27, 0.2, 0.1], raio: 0.18 }],
   },
   poseZerada: POSE_ZERADA_DA_FOCA,
 };
