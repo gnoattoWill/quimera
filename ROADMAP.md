@@ -184,6 +184,7 @@
     - [x] **Versão 1.0.67:** Moreia aprovada, na luta e sem o modelo antigo; os outros 6 na luta e no visualizador.
     - [x] **Versão 1.0.68:** os outros 6 refeitos mais parecidos com os antigos (cores, sobrancelhas, cracas, arpões, muitos olhos no Kraken).
     - [x] **Versão 1.0.69:** os 6 aprovados e os modelos antigos apagados; sem arpões nem feridas abertas; o olho saltado da careta não atravessa mais a sobrancelha.
+    - [x] **Versão 1.0.70:** as cores dos arquivos do dono nos chefes; contorno preto no peixe, igual ao do macaquinho, e o peixe antigo apagado.
     - [ ] Refazer no mesmo estilo o tentáculo das cenas de chegada.
 
 ## Arte e publicação
