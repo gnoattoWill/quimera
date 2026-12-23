@@ -16,17 +16,34 @@ function criarTextura(dados, W, H, ehCor, repeteV) {
   const t = new THREE.DataTexture(dados, W, H, THREE.RGBAFormat); t.colorSpace = ehCor ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = repeteV ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
+// O ruído de cada ponto (o "torto" do traço e o grão do casco) é o mesmo em todas as pinturas: a conta é feita uma vez e
+// guardada, linha por linha. Sem isto, pintar os chefes na tela de carregamento demorava o dobro.
+const LARGURA_DO_RUIDO = 1024, ALTURA_DO_RUIDO = 512, VALORES_POR_PONTO = 7;
+let ruidosProntos = new Map(); // por nível de realismo: { dados, linhas }
+function obterRuidos(R, linhas, torto, grosso) {
+  if (!ruidosProntos.has(R)) ruidosProntos.set(R, { dados: new Float64Array(LARGURA_DO_RUIDO * ALTURA_DO_RUIDO * VALORES_POR_PONTO), linhas: 0 });
+  const prontos = ruidosProntos.get(R), { dados } = prontos;
+  for (; prontos.linhas < linhas; prontos.linhas++) for (let x = 0, y = prontos.linhas, k = y * LARGURA_DO_RUIDO * VALORES_POR_PONTO; x < LARGURA_DO_RUIDO; x++, k += VALORES_POR_PONTO) {
+    dados[k] = (ruido(x / 9, y / 9) - 0.5) * torto + (ruido(x / 2.5, y / 2.5 + 50) - 0.5) * torto * 0.7; dados[k + 1] = (ruido(x / 9 + 80, y / 9) - 0.5) * torto + (ruido(x / 2.5 + 90, y / 2.5) - 0.5) * torto * 0.7;
+    dados[k + 2] = ruido(x / 46, y / 46) - 0.5; dados[k + 3] = ruido(x / (6 * grosso), y / (6 * grosso) + 20) - 0.5; dados[k + 4] = ruido(x / 1.7, y / 1.7) - 0.5;
+    dados[k + 5] = suave(0.74, 0.86, ruido(x / 3.1 + 33, y / 3.1)); dados[k + 6] = suave(0.68, 0.8, ruido(x / 7 + 11, y / 7 + 5));
+  }
+  return dados;
+}
+export const esquecerRuidos = () => { ruidosProntos = new Map(); }; // depois de pintar tudo: devolve a memória
 // corDoPonto(u, v) devolve [r, g, b, a, liso]: o desenho, igual em todos os níveis. O realismo entra aqui:
 // tipo 'casco' (pigmento, furinhos), 'pelo' (fios), 'pele' (poros e rugas) ou 'liso'. liso (0 a 1) apaga o tipo naquele ponto.
 export function pintar(W, H, corDoPonto, { R = 0, tipo = 'casco', repeteV = false, relevo = 1, fioDeitado = false } = {}) { // fioDeitado: o pelo corre ao longo de u (braços, pernas e rabo)
-  const cor = new Uint8Array(W * H * 4), brilho = new Uint8Array(W * H * 4), alto = new Float32Array(W * H), grosso = 1 + 2.6 * (1 - R); // menos realismo, pinceladas mais grossas
+  const cor = new Uint8Array(W * H * 4), brilho = new Uint8Array(W * H * 4), alto = new Float32Array(W * H), grosso = 1 + 2.6 * (1 - R), torto = 3.2 * R; // menos realismo, pinceladas mais grossas
+  const ruidos = R > 0 && tipo !== 'liso' && W <= LARGURA_DO_RUIDO && H <= ALTURA_DO_RUIDO ? obterRuidos(R, H, torto, grosso) : null;
+  if (R > 0 && tipo !== 'liso' && !ruidos) throw new Error('Pintura maior que o ruído pronto: aumente LARGURA_DO_RUIDO');
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const torto = tipo === 'liso' ? 0 : 3.2 * R, du = R ? (ruido(x / 9, y / 9) - 0.5) * torto + (ruido(x / 2.5, y / 2.5 + 50) - 0.5) * torto * 0.7 : 0, dv = R ? (ruido(x / 9 + 80, y / 9) - 0.5) * torto + (ruido(x / 2.5 + 90, y / 2.5) - 0.5) * torto * 0.7 : 0;
+    const doRuido = (y * LARGURA_DO_RUIDO + x) * VALORES_POR_PONTO, du = ruidos ? ruidos[doRuido] : 0, dv = ruidos ? ruidos[doRuido + 1] : 0;
     const p = corDoPonto((x + 0.5 + du) / W, (y + 0.5 + dv) / H), c = [p[0], p[1], p[2]], k = (y * W + x) * 4, liso = p[4] ?? 0; let h = 0, aspero = 0.5;
     if (R > 0 && tipo !== 'liso') {
-      const n1 = ruido(x / 46, y / 46) - 0.5, n2 = ruido(x / (6 * grosso), y / (6 * grosso) + 20) - 0.5, n3 = ruido(x / 1.7, y / 1.7) - 0.5; let m = 1, mp = 1, hp = 0;
+      const n1 = ruidos[doRuido + 2], n2 = ruidos[doRuido + 3], n3 = ruidos[doRuido + 4]; let m = 1, mp = 1, hp = 0;
       if (tipo === 'pelo') { const a = fioDeitado ? y : x, b = fioDeitado ? x : y, onda = (ruido(a / 26, b / 34) - 0.5) * 9, f1 = ruido((a + onda) / (1.5 * grosso), b / (11 * grosso)) - 0.5, f2 = ruido((a + onda * 1.4) / (3.4 * grosso) + 70, b / (20 * grosso)) - 0.5; m = 1 + R * (f1 * 0.95 + f2 * 0.34 + n1 * 0.5); h = f1 * 3.6 + f2 * 1.8; aspero = 0.72 - f1 * 0.25; }
-      if (tipo === 'casco') { const furo = suave(0.74, 0.86, ruido(x / 3.1 + 33, y / 3.1)), pinta = suave(0.68, 0.8, ruido(x / 7 + 11, y / 7 + 5)); m = 1 + R * (n1 * 0.62 + n2 * 0.5 + n3 * 0.2 - furo * 0.24 - pinta * 0.2); h = n2 * 3.6 + n3 * 0.9 - furo * 2.2 + (c[0] + c[1] + c[2]) * 0.004; aspero = 0.3 + n2 * 0.4 + furo * 0.25; }
+      if (tipo === 'casco') { const furo = ruidos[doRuido + 5], pinta = ruidos[doRuido + 6]; m = 1 + R * (n1 * 0.62 + n2 * 0.5 + n3 * 0.2 - furo * 0.24 - pinta * 0.2); h = n2 * 3.6 + n3 * 0.9 - furo * 2.2 + (c[0] + c[1] + c[2]) * 0.004; aspero = 0.3 + n2 * 0.4 + furo * 0.25; }
       if (tipo === 'pele' || liso) { const ruga = ruido(x / 11, y / 2.2) - 0.5, poro = suave(0.72, 0.85, ruido(x / 2.4 + 9, y / 2.4)); mp = 1 + R * (n1 * 0.34 + n2 * 0.2 + ruga * 0.12 - poro * 0.1); hp = ruga * 1.3 + n2 * 1.4 - poro * 1.1; if (tipo === 'pele') { m = mp; h = hp; aspero = 0.5 + n2 * 0.2; } else { m = misturar(m, mp, liso); h = misturar(h, hp, liso); aspero = misturar(aspero, 0.5, liso); } }
       const cinza = (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11), cai = 1 - 0.3 * R * suave(0, 0.5, R), escuro = 1 - 0.13 * R; for (let i = 0; i < 3; i++) c[i] = (cinza + (c[i] - cinza) * cai) * m * escuro; // cores da natureza
     }
@@ -37,8 +54,8 @@ export function pintar(W, H, corDoPonto, { R = 0, tipo = 'casco', repeteV = fals
   return { cor: criarTextura(cor, W, H, true, repeteV), normal, brilho: tipo === 'liso' ? null : criarTextura(brilho, W, H, false, repeteV) };
 }
 const TONS = new THREE.DataTexture(new Uint8Array([150, 255]), 2, 1, THREE.RedFormat); TONS.needsUpdate = true;
-export function criarMaterial(pintura, R, { molhado = 0.5, luz = 0.16, usarCurvatura = false, ...extra } = {}) { // usarCurvatura: nas ilhas o mundo curva; no visualizador e no catálogo, não
-  const curvar = (material) => (usarCurvatura ? aplicarCurvaturaDoMundo(material) : material);
+export function criarMaterial(pintura, R, { molhado = 0.5, luz = 0.16, usarCurvatura = false, brilhaNoEscuro = luz > 0.3, ...extra } = {}) { // usarCurvatura: nas ilhas o mundo curva; no visualizador e no catálogo, não
+  const curvar = (material) => { if (!brilhaNoEscuro) material.defines = { ...material.defines, SEM_LUZ_PROPRIA: '' }; return usarCurvatura ? aplicarCurvaturaDoMundo(material) : material; }; // SEM_LUZ_PROPRIA: escuridao.js
   const aceso = { map: pintura.cor, emissive: 0xffffff, emissiveMap: pintura.cor, emissiveIntensity: misturar(luz * 1.25, luz * 0.35, R) };
   if (R === 0) return curvar(new THREE.MeshToonMaterial({ ...aceso, gradientMap: TONS, ...extra }));
   return curvar(new THREE.MeshStandardMaterial({ ...aceso, normalMap: pintura.normal, roughnessMap: pintura.brilho, roughness: pintura.brilho ? misturar(1.1, 0.62, molhado) : misturar(0.6, 0.12, molhado), metalness: 0.04, envMapIntensity: misturar(0.8, 0.8 + molhado, R), ...extra }));

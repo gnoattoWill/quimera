@@ -16,7 +16,7 @@ import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
 import { adicionarBuraco } from './ilhas.js';
-import { BIOMA_VULCANICO } from './biomas.js';
+import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_RECIFE, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_MANGUE, BIOMA_DO_CEMITERIO } from './biomas.js';
 import { criarModeloDaFocaLeopardo, posarFocaNoVisualizador, POSES_DA_FOCA_NO_VISUALIZADOR } from './focaLeopardo.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
 import { criarModeloDoKraken, posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kraken.js';
@@ -25,6 +25,12 @@ import { criarModeloDoTamboril, posarTamborilNoVisualizador, POSES_DO_TAMBORIL_N
 import { criarModeloDoPeixeLeao, posarPeixeLeaoNoVisualizador, POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR } from './peixeLeao.js';
 import { criarModeloDaTamarutaca, posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
 import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
+import { criarPeixeLeaoNoJogo } from './chefesIlustrados/peixeLeaoNoJogo.js';
+import { criarFocaLeopardoNoJogo } from './chefesIlustrados/focaLeopardoNoJogo.js';
+import { criarTamborilNoJogo } from './chefesIlustrados/tamborilNoJogo.js';
+import { criarCrocodiloNoJogo } from './chefesIlustrados/crocodiloNoJogo.js';
+import { criarKrakenNoJogo } from './chefesIlustrados/krakenNoJogo.js';
+import { criarTamarutacaNoJogo } from './chefesIlustrados/tamarutacaNoJogo.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
 const SUAVIDADE_DA_CAMERA = 6;
@@ -94,30 +100,30 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   lontra: mostrarMorador('lontra', 'Lontra'),
   papagaio: mostrarMorador('papagaio', 'Papagaio pirata'),
   kraken: {
-    nome: 'Kraken', criar: criarModeloDoKraken, posar: posarKrakenNoVisualizador, velocidadeDoPasso: 8, distancia: 5.2,
+    nome: 'Kraken', criar: criarKrakenNoJogo, posar: posarKrakenNoVisualizador, velocidadeDoPasso: 8, distancia: 5.2,
     poses: POSES_DO_KRAKEN_NO_VISUALIZADOR,
   },
   focaLeopardo: {
-    nome: 'Foca-leopardo', criar: criarModeloDaFocaLeopardo, posar: posarFocaNoVisualizador, velocidadeDoPasso: 8, distancia: 2.4,
+    nome: 'Foca-leopardo', criar: criarFocaLeopardoNoJogo, posar: posarFocaNoVisualizador, velocidadeDoPasso: 8, distancia: 2.4,
     poses: POSES_DA_FOCA_NO_VISUALIZADOR,
   },
   // Chefe do Mangue (versão 1.0.48, etapa R12)
   crocodilo: {
-    nome: 'Crocodilo-marinho', criar: criarModeloDoCrocodilo, posar: posarCrocodiloNoVisualizador, velocidadeDoPasso: 7, distancia: 3.4,
+    nome: 'Crocodilo-marinho', criar: criarCrocodiloNoJogo, posar: posarCrocodiloNoVisualizador, velocidadeDoPasso: 7, distancia: 3.4,
     poses: POSES_DO_CROCODILO_NO_VISUALIZADOR,
   },
   // Chefe do Abismo (versão 1.0.47, etapa R12)
   tamboril: {
-    nome: 'Tamboril', criar: criarModeloDoTamboril, posar: posarTamborilNoVisualizador, velocidadeDoPasso: 8, distancia: 2.6,
+    nome: 'Tamboril', criar: criarTamborilNoJogo, posar: posarTamborilNoVisualizador, velocidadeDoPasso: 8, distancia: 2.6,
     poses: POSES_DO_TAMBORIL_NO_VISUALIZADOR,
   },
   // Chefe do recife (versão 1.0.36, etapa R4)
   peixeLeao: {
-    nome: 'Peixe-leão', criar: criarModeloDoPeixeLeao, posar: posarPeixeLeaoNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
+    nome: 'Peixe-leão', criar: criarPeixeLeaoNoJogo, posar: posarPeixeLeaoNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
     poses: POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR,
   },
   tamarutaca: {
-    nome: 'Tamarutaca', criar: criarModeloDaTamarutaca, posar: posarTamarutacaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
+    nome: 'Tamarutaca', criar: criarTamarutacaNoJogo, posar: posarTamarutacaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
     poses: POSES_DA_TAMARUTACA_NO_VISUALIZADOR,
   },
 };
@@ -127,6 +133,12 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
 // novo (o botão "Modelo" troca entre os dois)
 const ILUSTRADOS = {
   moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
+  tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9, antigo: { ...MONSTROS.tamarutaca, criar: criarModeloDaTamarutaca } },
+  peixeLeao: { luzDaIlha: BIOMA_RECIFE, alturaDoRosto: 1.2, antigo: { ...MONSTROS.peixeLeao, criar: criarModeloDoPeixeLeao } },
+  focaLeopardo: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.3, antigo: { ...MONSTROS.focaLeopardo, criar: criarModeloDaFocaLeopardo } },
+  tamboril: { luzDaIlha: BIOMA_DO_ABISMO, alturaDoRosto: 1.4, antigo: { ...MONSTROS.tamboril, criar: criarModeloDoTamboril } },
+  crocodilo: { luzDaIlha: BIOMA_DO_MANGUE, alturaDoRosto: 1, antigo: { ...MONSTROS.crocodilo, criar: criarModeloDoCrocodilo } },
+  kraken: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 2.6, antigo: { ...MONSTROS.kraken, criar: criarModeloDoKraken } },
 };
 const COR_DO_CHAO = 0x3a2c50;
 const RAIO_DO_CHAO_GRANDE = 20; // metros: esconde o corpo que desce pelo buraco

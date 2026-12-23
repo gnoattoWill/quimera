@@ -14,6 +14,7 @@
 // - CHUVA DE LAMA (fase 2): urra para o alto e a lama cai onde há sombra.
 // - REDEMOINHO DE LAMA (fase 3): gira no lugar (golpesDaFaseFinal.js).
 import * as THREE from 'three';
+import { criarCrocodiloNoJogo, vestirCrocodilo } from './chefesIlustrados/crocodiloNoJogo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
@@ -776,8 +777,9 @@ const ESTADO_REDEMOINHO = criarRedemoinhoDeLama({
 export const FICHA_DO_CROCODILO = {
   nome: 'CROCODILO-MARINHO',
   ehMasculino: true,
-  criarModelo: criarModeloDoCrocodilo,
+  criarModelo: criarCrocodiloNoJogo,
   posar: posarCrocodilo,
+  vestir: vestirCrocodilo,
   criarExtras: criarExtrasDoCrocodilo,
   atualizarExtras: atualizarExtrasDoCrocodilo,
   esconderExtras: esconderExtrasDoCrocodilo,
@@ -790,8 +792,8 @@ export const FICHA_DO_CROCODILO = {
   mostrarEscondido: (chefe) => chefe.extras.estaBorbulhando,
   estadoTonto: ESTADO_TONTO,
   cara: {
-    junta: (partes) => partes.cabeca, giro: 0.8, boca: [0, 0.05, 1.3], galo: { lugar: [0, 0.4, 0.05], raio: 0.16 },
-    olhos: [{ lugar: [-0.3, 0.47, 0.33], raio: 0.15 }, { lugar: [0.3, 0.5, 0.34], raio: 0.185 }],
+    semContorno: true, junta: (partes) => partes.cabeca, giro: 0.8, boca: [0, 0, 1.9], galo: { lugar: [0, 0.44, 0.45], raio: 0.15 },
+    olhos: [{ lugar: [-0.27, 0.4, 0.75], raio: 0.16 }, { lugar: [0.27, 0.4, 0.75], raio: 0.17 }],
   },
   poseZerada: POSE_ZERADA_DO_CROCODILO,
 };
@@ -803,6 +805,7 @@ export function posarCrocodiloNoVisualizador(partes, valores) {
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   poseDoVisualizador.passo = valores.fasePasso || 0;
   posarCrocodilo(partes, poseDoVisualizador, valores.tempoVivo || 0);
+  if (partes.ilustrada) vestirCrocodilo(partes, poseDoVisualizador, valores.tempoVivo || 0); // o visual novo
 }
 export const POSES_DO_CROCODILO_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },

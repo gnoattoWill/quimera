@@ -6,7 +6,8 @@
 // O palco fica no meio dos dois: x > 0 é o lado dela, z > 0 é para a câmera e o mar está atrás (z < 0).
 import * as THREE from 'three';
 import { criarCorpoDeEnguia } from './corpoDeEnguia.js';
-import { criarModeloDoKraken, posarKraken, POSE_ZERADA_DO_KRAKEN } from './kraken.js';
+import { posarKraken, POSE_ZERADA_DO_KRAKEN } from './kraken.js';
+import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
 import { criarBananaSolta } from './bananeira.js';
 import { criarEstadoDaAnimacao, animarPersonagem, limitarDobraDosCotovelos } from './animacaoDoPersonagem.js';
@@ -524,7 +525,7 @@ export function criarCenasDeChegada(opcoes, efeitos) {
       const SOLTA = 8.4;
       const YOINK = 10.8;
       const SUMIU = 13.2;
-      const kraken = obterPeca('kraken', () => criarModeloDoKraken(opcoes));
+      const kraken = obterPeca('kraken', () => criarKrakenNoJogo(opcoes));
       const estrela = obterSimples('estrela', criarEstrela);
       const amigos = obterAmigos();
       const puxando = passar(tempo, YOINK - 1.4, YOINK - 0.9) * (1 - passar(tempo, YOINK + 0.1, YOINK + 0.5));
@@ -544,6 +545,7 @@ export function criarCenasDeChegada(opcoes, efeitos) {
       poseDoKraken.riso = tempo > PEGA && tempo < 6.6 ? 1 : 0;
       poseDoKraken.tonta = tempo > 7.2 ? 1 : 0;
       posarKraken(kraken.partes, poseDoKraken, tempo);
+      vestirKraken(kraken.partes, poseDoKraken, tempo);
       if (naHora(1.2)) tocarTerremoto();
       if (naHora(1.9)) espirrar(-1.5, -12, 2.6);
       if (naHora(2.2)) espirrar(2, -12, 2.6);
@@ -690,7 +692,7 @@ export function criarCenasDeChegada(opcoes, efeitos) {
       if (qualCena === 2) obterSimples('onda', criarOnda);
       if (qualCena === 3) obterSimples('casca', criarCasca);
       if (qualCena === 5) {
-        obterPeca('kraken', () => criarModeloDoKraken(opcoes));
+        obterPeca('kraken', () => criarKrakenNoJogo(opcoes));
         obterAmigos();
       }
       for (const peca of Object.values(pecas)) peca.modelo.visible = false;

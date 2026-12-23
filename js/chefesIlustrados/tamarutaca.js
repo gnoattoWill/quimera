@@ -43,12 +43,12 @@ const pintarCorpo = (R) => pintar(1024, 256, (u, v) => {
 
 // ---------- Montagem ----------
 const guardadas = new Map(); // as pinturas de cada nível são feitas uma vez só
-export function criarTamarutaca(nivel = 4) {
+export function criarTamarutaca(nivel = 4, { usarCurvatura = false } = {}) {
   const { R, nome } = NIVEIS[nivel - 1]; if (!guardadas.has(nivel)) guardadas.set(nivel, new Map()); const minhas = guardadas.get(nivel);
-  const guardar = (chave, fazer) => { if (!minhas.has(chave)) minhas.set(chave, fazer()); return minhas.get(chave); }, TINTA = (c) => guardar('' + c, () => tinta(c, R)), criarMaterial = (pintura, extra) => montarMaterial(pintura, R, { molhado: 0.75, ...extra });
+  const guardar = (chave, fazer) => { if (!minhas.has(chave)) minhas.set(chave, fazer()); return minhas.get(chave); }, TINTA = (c) => guardar('' + c, () => tinta(c, R)), criarMaterial = (pintura, extra) => montarMaterial(pintura, R, { molhado: 0.75, usarCurvatura, ...extra });
   const grupo = new THREE.Group(), corpo = new THREE.Group(), cabeca = new THREE.Group(); grupo.add(corpo);
   const por = (pai, forma, material) => { const m = new THREE.Mesh(forma, material); m.castShadow = true; m.receiveShadow = false; pai.add(m); return m; };
-  const pele = criarMaterial(guardar('corpo', () => pintarCorpo(R))); por(corpo, criarCorpo(), pele);
+  const pele = criarMaterial(guardar('corpo', () => pintarCorpo(R))); const tronco = por(corpo, criarCorpo(), pele);
 
   // Cauda: 5 remos pintados como pena de pavão
   const texturaDoRemo = guardar('remo', () => pintar(128, 128, (u, v) => { const x = (u - 0.5) * 2, larg = 0.5 + 0.48 * Math.sin(Math.PI * Math.min(1, v * 0.62 + 0.18)), dentro = Math.abs(x) / larg, c = [...VERDE]; mudarCor(c, ESCURO, suave(0.5, 0.1, v)); const olho = Math.hypot(x * 1.0, (v - 0.68) * 2.6); mudarCor(c, NOITE, suave(0.62, 0.56, olho)); mudarCor(c, [86, 190, 255], suave(0.46, 0.4, olho)); mudarCor(c, CREME, suave(0.22, 0.17, olho)); mudarCor(c, LARANJA, Math.max(suave(0.72, 0.8, dentro), suave(0.9, 0.94, v))); mudarCor(c, VERMELHO, Math.max(suave(0.9, 0.97, dentro), suave(0.96, 0.99, v)) * 0.8); c[3] = dentro > 1 || v > 0.985 - 0.09 * x * x ? 0 : 255; return c; }, { R }));
@@ -70,14 +70,14 @@ export function criarTamarutaca(nivel = 4) {
   por(cabeca, criarPlaca(8, 3, (u, v) => { const x = (u - 0.5) * 0.66; return V(x, -0.25 + v * 0.34, 0.31 - x * x * 1.75 - (0.6 - v) * (0.6 - v) * 0.2); }), criarMaterial(texturaDaBoca, { alphaTest: 0.5 }));
 
   const texturaDoOlho = guardar('olho', () => pintar(128, 128, (u, v) => { const a = u * 2 - 1, b = v * 2 - 1, r = Math.hypot(a, b), c = [255, 206, 40]; mudarCor(c, [255, 120, 20], suave(0.35, 0.8, r)); const fibra = 1 + R * ((sortear(Math.floor(Math.atan2(b, a) * 26), 3) - 0.5) * 0.5 + (sortear(Math.floor(Math.atan2(b, a) * 60), 5) - 0.5) * 0.4) * suave(0.15, 0.4, r); for (let i = 0; i < 3; i++) c[i] *= fibra * (1 - 0.12 * R); mudarCor(c, [96, 30, 90], suave(0.8, 0.86, r)); const fenda = Math.hypot(a / 0.17, b / 0.62); mudarCor(c, [170, 20, 24], suave(1.5, 1.15, fenda)); mudarCor(c, [12, 6, 16], suave(1, 0.85, fenda)); mudarCor(c, [255, 255, 255], suave(0.16, 0.12, Math.hypot(a - 0.3, b - 0.28)) * (1 - 0.4 * R)); return c; }, { tipo: 'liso' }));
-  const materialDoOlho = criarMaterial(texturaDoOlho, { molhado: 1, luz: 0.36 }), roxo = criarMaterial(TINTA([128, 44, 122]), { molhado: 1 }), materialDaPalpebra = criarMaterial(TINTA(ESCURO)), olhos = [];
+  const materialDoOlho = criarMaterial(texturaDoOlho, { molhado: 1, luz: 0.36 }), roxo = criarMaterial(TINTA([128, 44, 122]), { molhado: 1 }), materialDaPalpebra = criarMaterial(TINTA(ESCURO), { side: THREE.DoubleSide }), olhos = [];
   for (const lado of [1, -1]) {
     const raio = (lado > 0 ? 0.185 : 0.16) * misturar(1.06, 0.8, R), talo = new THREE.Group(); talo.position.set(lado * 0.17, 0.2, 0.06); cabeca.add(talo);
     por(talo, criarTubo([V(0, -0.08, 0), V(lado * 0.05, 0.1, 0.05), V(lado * 0.07, 0.2, 0.1)], [0.085, 0.065, 0.075], 6), pele).geometry.attributes.uv.array.forEach((_, i, uv) => { if (i % 2) uv[i] = 0.42; else uv[i] = 0.8; });
     const olho = new THREE.Group(); olho.position.set(lado * 0.08, 0.27, 0.13); olho.rotation.set(0.12, lado * 0.16, 0); talo.add(olho);
     const bola = por(olho, new THREE.SphereGeometry(raio, 9, 6), roxo); bola.scale.set(1, 0.95, 0.85);
     por(olho, criarCalota(raio, raio * 0.95, raio * 0.87 + 0.004), materialDoOlho);
-    const palpebra = por(olho, new THREE.SphereGeometry(raio * 1.13, 9, 4, 0, DUAS_VOLTAS, 0, Math.PI * 0.42), materialDaPalpebra); palpebra.rotation.set(0.12, 0, lado * 0.5); palpebra.material.side = THREE.DoubleSide; // pesada e caída para o meio da cara
+    const palpebra = por(olho, new THREE.SphereGeometry(raio * 1.13, 9, 4, 0, DUAS_VOLTAS, 0, Math.PI * 0.42), materialDaPalpebra); palpebra.rotation.set(0.12, 0, lado * 0.5); // pesada e caída para o meio da cara
     olhos.push({ talo, olho, palpebra, lado });
   }
   // Antenas e as duas "orelhas" em remo
@@ -100,11 +100,13 @@ export function criarTamarutaca(nivel = 4) {
 
   // ---------- Animação ----------
   const CEU = V(0, 1, 0), ZERO = V(0, 0, 0), giro = new THREE.Matrix4(), apontar = (peca, para) => peca.quaternion.setFromRotationMatrix(giro.lookAt(para, ZERO, CEU)); // vira o +z da peça para lá, sem depender de onde o chefe está
-  const alvo = V(0, 0, 0), dir = V(0, 0, 0), meio = V(0, 0, 0), fora = V(0, 0, 0);
+  const alvo = V(0, 0, 0), dir = V(0, 0, 0), meio = V(0, 0, 0), fora = V(0, 0, 0), alvo2 = V(0, 0, 0);
   const porBraco = (b, x, y, z, apontaY = 0.8, apontaZ = 0.6, cotovelo = 1) => { // punho em (x, y, z)
-    b.mao.set(b.lado * x, y, z); dir.copy(b.mao).sub(b.ombro); const d = Math.min(CIMA + BAIXO - 0.01, dir.length()); dir.normalize(); b.mao.copy(b.ombro).addScaledVector(dir, d);
+    dobrarBraco(b, b.mao.set(b.lado * x, y, z), alvo2.set(-b.lado * 0.12, apontaY, apontaZ), cotovelo); };
+  function dobrarBraco(b, mao, paraOnde, cotovelo = 1) { // no jogo é chamada direto (tamarutacaNoJogo.js)
+    b.mao.copy(mao); dir.copy(b.mao).sub(b.ombro); const d = Math.min(CIMA + BAIXO - 0.01, dir.length()); dir.normalize(); b.mao.copy(b.ombro).addScaledVector(dir, d);
     const a = (CIMA * CIMA - BAIXO * BAIXO + d * d) / (2 * d), h = Math.sqrt(Math.max(0, CIMA * CIMA - a * a)); fora.set(b.lado * 0.9 * cotovelo, -0.7, -0.15); fora.addScaledVector(dir, -fora.dot(dir)).normalize(); meio.copy(b.ombro).addScaledVector(dir, a).addScaledVector(fora, h);
-    b.de.position.copy(b.ombro); apontar(b.de, alvo.copy(meio).sub(b.ombro)); b.ate.position.copy(meio); apontar(b.ate, alvo.copy(b.mao).sub(meio)); b.luva.position.copy(b.mao); apontar(b.luva, alvo.set(-b.lado * 0.12, apontaY, apontaZ)); };
+    b.de.position.copy(b.ombro); apontar(b.de, alvo.copy(meio).sub(b.ombro)); b.ate.position.copy(meio); apontar(b.ate, alvo.copy(b.mao).sub(meio)); b.luva.position.copy(b.mao); apontar(b.luva, paraOnde); }
   const G = [0.47, 1.16, 0.6]; // guarda
   function animar(tempo, pose = 'guarda') {
     const respira = Math.sin(tempo * 2.6), balanco = Math.sin(tempo * 3.4); corpo.position.set(0, 0, 0); corpo.rotation.set(0, 0, 0); cabeca.rotation.set(0, 0, 0); corpo.scale.set(1 + 0.01 * respira, 1 + 0.015 * respira, 1);
@@ -120,5 +122,5 @@ export function criarTamarutaca(nivel = 4) {
     for (const o of olhos) { o.talo.rotation.set(0.06 * Math.sin(tempo * 2.1 + o.lado), 0, 0.08 * Math.sin(tempo * 1.6 + o.lado * 2) + (pose === 'tonta' ? 0.35 * Math.sin(tempo * 4 + o.lado * 1.5) : 0)); const pisca = suave(0.06, 0, Math.abs((tempo % 3.4) - 1.7)); o.palpebra.rotation.x = 0.1 + palpebra + 1.0 * pisca; }
     antenas.forEach((a, i) => a.rotation.set(0.12 * Math.sin(tempo * 2.3 + i), 0, 0.1 * Math.sin(tempo * 1.9 + i * 2))); patas.forEach((p, i) => { p.rotation.x = pose === 'guarda' ? 0.1 * Math.sin(tempo * 6.8 + i * 2.1) : 0; }); cauda.rotation.set(0.1 + 0.08 * respira, 0.12 * balanco, 0);
   }
-  animar(0); return { grupo, animar, triangulos, nome };
+  animar(0); return { grupo, animar, triangulos, nome, partes: { corpo, tronco, cabeca, bracos, dobrarBraco, olhos, antenas, patas, cauda } };
 }

@@ -7,8 +7,7 @@
 // Cada tentáculo é também um alvo dos golpes (x, z, raio, modelo, podeSerAcertado, receberGolpe...):
 // o alvo é o ponto dele mais perto do jogador.
 import * as THREE from 'three';
-import { criarCorpoDeEnguia } from './corpoDeEnguia.js';
-import { criarFileirasDeVentosas } from './ventosas.js';
+import { criarTentaculoDaLuta } from './chefesIlustrados/krakenNoJogo.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { DANO_DO_BICHO_ARREMESSADO, tentarAcertarJogador } from './chefes.js';
@@ -37,7 +36,6 @@ const PROFUNDIDADE_ESCONDIDO = 9; // metros
 const PROFUNDIDADE_ESPREITANDO = 2.6;
 // ========================================
 
-const CORES = { costas: 0x6a2a40, barriga: 0x4a1c30, mancha: 0xd99a92, barbatana: 0x4a1c30 }; // mancha: as ventosas
 const GRAUS = Math.PI / 180;
 // Ângulo de cada gomo (90 = para cima, 0 = deitado para a frente), da base à ponta
 const ANGULOS_LEVANTADO = [92, 96, 100, 104, 106, 104, 98, 88, 74, 56, 34, 10, -16, -42, -66, -88, -104].map((angulo) => angulo * GRAUS);
@@ -47,20 +45,18 @@ const ALTURA_DA_BASE = -1.7; // metros
 const lerp = THREE.MathUtils.lerp;
 const suavizar = (fracao) => fracao * fracao * (3 - 2 * fracao);
 
-export function criarTentaculos(cena, opcoes) {
+export function criarTentaculos(cena, opcoes, partesDoKraken) {
   const raios = Array.from({ length: GOMOS }, (_, i) => lerp(0.72, 0.2, (i / (GOMOS - 1)) ** 0.9));
   raios[GOMOS - 1] = 0.07; // ponta fina
   const geometriaDaSombra = new THREE.PlaneGeometry(MEIA_LARGURA_DA_BATIDA * 2, ALCANCE - COMECO_NO_CONVES, 2, 8).rotateX(-Math.PI / 2).translate(0, 0, (ALCANCE + COMECO_NO_CONVES) / 2);
   return ANGULOS_DOS_LUGARES.map((angulo, indice) => {
-    const corpo = criarCorpoDeEnguia({ raios, alturasDaBarbatana: raios.map(() => 0), lados: 8, contorno: 0.05, cores: CORES }, opcoes);
-    const ventosas = criarFileirasDeVentosas(raios, 1, GOMOS - 2, opcoes); // com dentes (versão 1.0.46)
-    corpo.grupo.add(ventosas.grupo);
+    const corpo = criarTentaculoDaLuta(partesDoKraken, raios); // com a pele e as ventosas do Kraken (versão 1.0.67)
     const sombra = new THREE.Mesh(geometriaDaSombra, criarMaterialDeMancha(0x7a1030, 0.5));
     sombra.renderOrder = 1;
     const alvo = new THREE.Group(); // vazio: só o lugar das estrelinhas e a altura do alvo
     cena.add(corpo.grupo, sombra, alvo);
     const tentaculo = {
-      ehTentaculo: true, indice, corpo, ventosas, sombra, modelo: alvo,
+      ehTentaculo: true, indice, corpo, sombra, modelo: alvo,
       doMeioX: Math.sin(angulo) * DISTANCIA_DO_MEIO, doMeioZ: -Math.cos(angulo) * DISTANCIA_DO_MEIO,
       baseX: 0, baseZ: 0, angulo: 0, x: 0, y: 0, z: 0, raio: 0.6,
       vida: VIDA_DE_CADA_TENTACULO, estado: 'guardado', tempo: 0, tempoVivo: indice * 1.7,
@@ -276,7 +272,6 @@ function posarTentaculo(tentaculo) {
     x += Math.sin(tempoVivo * 1.6 - i * 0.5) * 0.05 * solto;
   }
   corpo.atualizar();
-  tentaculo.ventosas.atualizar(pontos);
   corpo.grupo.position.set(tentaculo.baseX, 0, tentaculo.baseZ);
   corpo.grupo.rotation.set(0, tentaculo.angulo, 0);
 }

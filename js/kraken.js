@@ -15,6 +15,7 @@
 import { criarCortinasDeNanquim, criarEstadoDoDesenho } from './desenhosDosChefes.js';
 import { pedirEscuridao, pedirLuz } from './escuridao.js';
 import * as THREE from 'three';
+import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
   obterMaterial, obterMaterialDoContorno, obterGeometria, criarPeca, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
@@ -327,14 +328,14 @@ export function posarKraken(partes, pose, tempo = 0) {
 const criarGota = () => criarPecaPorAneis([
   { y: 0, pontos: anelRedondo(6, 0.12, 0.12), luz: 0.85 }, { y: 0.25, pontos: anelRedondo(6, 0.36, 0.36) }, { y: 0.6, pontos: anelRedondo(6, 0.26, 0.26), luz: 1.15 }, { y: 1.2, pontos: [[0, 0]], luz: 1.4 },
 ]);
-function criarExtras(cena, opcoes) {
+function criarExtras(cena, opcoes, partes) {
   const sombraDaCabecada = new THREE.Mesh(new THREE.CircleGeometry(RAIO_DA_CABECADA, 20).rotateX(-Math.PI / 2), criarMaterialDeMancha(0x7a1030, 0.5));
   sombraDaCabecada.renderOrder = 1;
   sombraDaCabecada.visible = false;
   cena.add(sombraDaCabecada);
   const extras = {
     sombraDaCabecada,
-    tentaculos: criarTentaculos(cena, opcoes),
+    tentaculos: criarTentaculos(cena, opcoes, partes),
     ataquesDaFase: 0,
     gotasEstouram: false, // na fase 4 cada gota estoura numa roda de tiros
     chuva: criarChuva(cena, opcoes, {
@@ -749,8 +750,9 @@ const ATAQUES_DA_FASE = {
 export const FICHA_DO_KRAKEN = {
   nome: 'KRAKEN',
   ehMasculino: true,
-  criarModelo: criarModeloDoKraken,
+  criarModelo: criarKrakenNoJogo,
   posar: posarKraken,
+  vestir: vestirKraken,
   criarExtras,
   atualizarExtras,
   esconderExtras,
@@ -783,9 +785,9 @@ export const FICHA_DO_KRAKEN = {
   // Fase 1: ele está no fundo; quem apanha é o tentáculo preso
   temAlvoAberto: (chefe) => chefe.fase === 1 && chefe.extras.tentaculos.some((tentaculo) => tentaculo.podeSerAcertado),
   cara: {
-    junta: (partes) => partes.cabeca, giro: 0.5, boca: [0, 0.95, 2.3], tamanhoDaBaba: 2.2,
-    galo: { lugar: [-0.55, 4.75, 1.0], raio: 0.62 },
-    olhos: [{ lugar: [LUGAR_DO_OLHO[0], LUGAR_DO_OLHO[1], LUGAR_DO_OLHO[2]], raio: 0.42 }, { lugar: [-LUGAR_DO_OLHO[0], LUGAR_DO_OLHO[1], LUGAR_DO_OLHO[2]], raio: 0.36 }],
+    semContorno: true, junta: (partes) => partes.cabeca, giro: 0.5, boca: [0, 2.4, 1.35], tamanhoDaBaba: 2.2,
+    galo: { lugar: [-0.55, 5.3, 0.35], raio: 0.5 },
+    olhos: [{ lugar: [0.78, 3.94, 0.78], raio: 0.5 }, { lugar: [-0.78, 3.94, 0.78], raio: 0.43 }],
   },
   distanciaDoMeio: DISTANCIA_DO_MEIO,
   alcanceAMais: 8, // metros: o bicho jogado chega nele do fundo do navio
@@ -805,6 +807,7 @@ export function posarKrakenNoVisualizador(partes, valores) {
   Object.assign(poseDoVisualizador, POSE_ZERADA_DO_KRAKEN);
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   posarKraken(partes, poseDoVisualizador, valores.tempoVivo || 0);
+  if (partes.ilustrada) vestirKraken(partes, poseDoVisualizador, valores.tempoVivo || 0); // o visual novo
 }
 export const POSES_DO_KRAKEN_NO_VISUALIZADOR = [
   { nome: 'Parado', valores: {} },

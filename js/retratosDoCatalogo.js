@@ -13,6 +13,7 @@ const GIRO_DO_RETRATO = 0.45; // radianos: três quartos
 const VELOCIDADE_DO_GIRO = 0.8; // radianos por segundo
 const ALTURA_PARA_OS_CHATOS = 1.1; // estrela-do-mar e arraia: vistas mais de cima
 const CHATOS = ['estrelaDoMar', 'arraia'];
+const CHAO_DO_RETRATO = -0.3; // metros: o corpo da Moreia que desce pelo buraco fica fora do quadro
 const FOLGA = 1.03; // 1 = o modelo encosta na borda
 const COR_DO_FUNDO = 0xf2dcae; // papel
 const COR_DA_SILHUETA = 0x2b1a10;
@@ -40,7 +41,10 @@ export function criarRetratos(renderizador) {
     const passarPelosPontos = (fazer) => modelo.traverseVisible((objeto) => {
       const posicoes = objeto.isMesh && objeto.geometry.attributes.position;
       if (!posicoes) return;
-      for (let i = 0; i < posicoes.count; i++) fazer(ponto.fromBufferAttribute(posicoes, i).applyMatrix4(objeto.matrixWorld));
+      for (let i = 0; i < posicoes.count; i++) {
+        objeto.getVertexPosition(i, ponto).applyMatrix4(objeto.matrixWorld); // conta também as peças com esqueleto (chefes)
+        if (ponto.y > CHAO_DO_RETRATO) fazer(ponto);
+      }
     });
     caixa.makeEmpty();
     passarPelosPontos((lugar) => caixa.expandByPoint(lugar));

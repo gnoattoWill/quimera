@@ -91,11 +91,11 @@ export function abrirOficina(chefe, nivel, molhado = 0.7, { usarCurvatura = fals
     return materiais.get(chaveDoMaterial);
   };
   const { R, nome } = NIVEIS[nivel - 1], chave = chefe + nivel; if (!guardadas.has(chave)) guardadas.set(chave, new Map()); const minhas = guardadas.get(chave), guardar = (k, fazer) => { if (!minhas.has(k)) minhas.set(k, fazer()); return minhas.get(k); };
-  const o = { R, nome, m: misturar(0.02, 0.12, R),
+  const o = { R, nome, usarCurvatura, m: misturar(0.02, 0.12, R),
     material: (k, W, H, cor, opcoes = {}, extra = {}) => obterMaterial(k, extra, () => guardar(k, () => pintar(W, H, cor, { R, repeteV: true, ...opcoes }))),
     lisa: (c, extra = {}) => obterMaterial('' + c, extra, () => guardar('' + c, () => pintar(32, 32, () => c, { R, repeteV: true }))),
     por: (pai, forma, material) => { const p = new THREE.Mesh(forma, material); p.castShadow = true; pai.add(p); return p; },
-    dente: () => o.material('dente', 32, 32, (u) => { const c = [226, 184, 112]; mudarCor(c, [255, 248, 222], suave(0.05, 0.45, u)); return c; }),
+    dente: () => o.material('dente', 32, 32, (u) => { const c = [226, 184, 112]; mudarCor(c, [255, 248, 222], suave(0.05, 0.45, u)); return c; }, {}, { brilhaNoEscuro: true }),
     // Olho bravo: olha para +z do grupo devolvido. inclina: o quanto a pálpebra cai para o meio da cara
     olho: (pai, { raio, lado, cores = [[255, 214, 44], [255, 120, 20], [70, 26, 60]], palpebra, inclina = 0.5, fecha = 0.1, fenda = 0.17 }) => {
       const g = new THREE.Group(); pai.add(g); const pinta = o.material('olho' + cores + fenda, 128, 128, (u, v) => { const a = (u - 0.5) / 0.46, b = (v - 0.5) / 0.46, r = Math.hypot(a, b), c = [...cores[0]]; mudarCor(c, cores[1], suave(0.35, 0.8, r)); const fio = 1 + R * (sortear(Math.floor(Math.atan2(b, a) * 30), 3) - 0.5) * 0.6; for (let i = 0; i < 3; i++) c[i] *= fio; mudarCor(c, cores[2], suave(0.8, 0.87, r)); const f = Math.hypot(a / fenda, b / 0.64); mudarCor(c, cores[2], suave(1.5, 1.15, f) * 0.8); mudarCor(c, [12, 6, 16], suave(1, 0.85, f)); mudarCor(c, [255, 255, 255], suave(0.17, 0.12, Math.hypot(a + 0.3, b - 0.3))); return c; }, { tipo: 'liso' }, { molhado: 1, luz: 0.36 });
@@ -109,12 +109,42 @@ export function juntarOlhos(cara, olhos) {
   for (const { g, palpebra } of olhos) for (const peca of [...g.children]) if (peca !== palpebra) cara.attach(peca);
   juntarPecasParadas(cara, [], { guardar: false });
 }
+// Peças duras que se mexem separadas (dentes, espinhos, patas, pálpebras) e têm a mesma pintura viram UMA malha com
+// esqueleto: cada peça antiga vira um osso, que a pose continua mexendo do mesmo jeito, e a placa de vídeo faz a conta.
+// O chefe passa a custar um desenho por pintura, e não um por peça. Não entram: os corpos que se curvam
+// (frustumCulled falso), peças transparentes e as que estão dentro de "ficamDeFora" (acendem e apagam)
+const FORMA_VAZIA = new THREE.BufferGeometry(); FORMA_VAZIA.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
+export function juntarPecasQueMexem(raiz, ficamDeFora = []) {
+  const porMaterial = new Map(), separar = (objeto) => {
+    if (ficamDeFora.includes(objeto)) return;
+    if (objeto.isMesh && objeto.frustumCulled && !objeto.material.transparent) { if (!porMaterial.has(objeto.material)) porMaterial.set(objeto.material, []); porMaterial.get(objeto.material).push(objeto); }
+    objeto.children.forEach(separar);
+  };
+  separar(raiz);
+  for (const [material, pecas] of porMaterial) {
+    if (pecas.length < 2) continue;
+    const posicoes = [], normais = [], uvs = [], indices = [], ossos = [], pesos = [];
+    pecas.forEach((peca, osso) => {
+      const { attributes: { position, normal, uv }, index } = peca.geometry, primeiro = posicoes.length / 3;
+      for (let i = 0; i < position.count; i++) { posicoes.push(position.getX(i), position.getY(i), position.getZ(i)); normais.push(normal.getX(i), normal.getY(i), normal.getZ(i)); uvs.push(uv.getX(i), uv.getY(i)); ossos.push(osso, 0, 0, 0); pesos.push(1, 0, 0, 0); }
+      for (let i = 0; i < (index ? index.count : position.count); i++) indices.push(primeiro + (index ? index.getX(i) : i));
+      peca.geometry = FORMA_VAZIA; peca.visible = false; // continua no lugar dela, agora como osso
+    });
+    const forma = new THREE.BufferGeometry(), porNumeros = (nome, lista, tamanho) => forma.setAttribute(nome, new THREE.Float32BufferAttribute(lista, tamanho));
+    porNumeros('position', posicoes, 3); porNumeros('normal', normais, 3); porNumeros('uv', uvs, 2); porNumeros('skinWeight', pesos, 4); forma.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(ossos, 4)); forma.setIndex(indices);
+    const malha = new THREE.SkinnedMesh(forma, material); malha.frustumCulled = false; malha.castShadow = true;
+    malha.bind(new THREE.Skeleton(pecas, pecas.map(() => new THREE.Matrix4())), new THREE.Matrix4()); raiz.add(malha);
+  }
+}
+// Uma junta vazia: a conta da pose do jogo gira a junta, e o modelo ilustrado lê o giro dela
+export function criarJuntaVazia(pai, x = 0, y = 0, z = 0) { const junta = new THREE.Group(); junta.position.set(x, y, z); pai?.add(junta); return junta; }
 // O chefe saiu da ilha: apaga as formas e as texturas dele da memória da placa de vídeo. As pinturas prontas ficam na
 // memória comum, e o three.js manda tudo de novo sozinho quando ele volta a aparecer: não pinta outra vez no meio do jogo
 export function tirarDaPlacaDeVideo(modelo) {
   modelo.traverse((peca) => {
     if (!peca.isMesh) return;
     peca.geometry.dispose();
+    peca.skeleton?.dispose();
     for (const nome of ['map', 'normalMap', 'roughnessMap', 'emissiveMap']) peca.material[nome]?.dispose();
   });
 }
