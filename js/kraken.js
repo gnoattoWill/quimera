@@ -648,7 +648,6 @@ const ESTADO_QUEBRANDO = {
     chefe.dados.pedaco = escolherPedaco(chefe);
     chefe.contexto.conves.avisar(chefe.dados.pedaco);
     chefe.contexto.efeitos.ronco();
-    chefe.eventos.aoAvisar?.('O CONVÉS VAI QUEBRAR!');
   },
   atualizar(chefe) {
     const { conves, efeitos, posicaoDoJogador, centroDaIlha } = chefe.contexto;
@@ -767,10 +766,19 @@ export const FICHA_DO_KRAKEN = {
   // Só dele (chefes.js e telaDeMissao.js)
   vidaMaxima: VIDA_POR_FASE.reduce((soma, vida) => soma + vida, 0),
   vidaPorFase: VIDA_POR_FASE,
-  avisosDasFases: { 2: 'ELE SUBIU!', 3: 'ELE FICOU FURIOSO!', 4: 'ELE APAGOU O SOL!', 5: 'FASE FINAL!' },
   golpesAteCansar: GOLPES_ATE_CANSAR,
   velocidade: 1,
   estadoTonto: ESTADO_TONTO,
+  // Sala de testes: na 1ª fase, somem os tentáculos (sem nenhum, a cabeça sobe sozinha)
+  adiantarFase(chefe) {
+    if (chefe.fase !== 1) return false;
+    for (const tentaculo of chefe.extras.tentaculos) {
+      chefe.vida -= tentaculo.vida;
+      tentaculo.vida = 0;
+      guardarTentaculo(tentaculo);
+    }
+    return true;
+  },
   estadoDaFuria: ESTADO_ENFURECENDO,
   // Fase 1: ele está no fundo; quem apanha é o tentáculo preso
   temAlvoAberto: (chefe) => chefe.fase === 1 && chefe.extras.tentaculos.some((tentaculo) => tentaculo.podeSerAcertado),
@@ -788,10 +796,6 @@ export const FICHA_DO_KRAKEN = {
   lerFoco(chefe) {
     if (chefe.fase !== 1) return chefe;
     return chefe.extras.tentaculos.find((tentaculo) => tentaculo.podeSerAcertado) || null;
-  },
-  // Sem nada para acertar, o bicho continua na mão, com este aviso
-  lerMotivoParaSegurar(chefe) {
-    return chefe.fase === 1 ? 'ESPERE O TENTÁCULO BATER!' : null;
   },
 };
 

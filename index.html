@@ -71,7 +71,6 @@
     <div id="numerosDeDano"></div>
     <!-- Objetivo da missão (ex.: "Seriemas 1/3"): aparece quando muda e some esmaecendo -->
     <div id="objetivoDaMissao" hidden></div>
-    <div id="avisoDeVitoria" hidden></div>
     <!-- Apresentação do inimigo novo (versão 1.0.18, apresentacaoDoMob.js) -->
     <!-- Versão 1.0.19: cena de cinema (faixas pretas, bordas escuras, nome que bate na tela) -->
     <div id="apresentacaoDoMob" hidden>
@@ -88,6 +87,9 @@
           <div class="subtituloDoPainel">Qualidade gráfica</div>
           <div id="botoesDeQualidade"></div>
           <div class="dicaDoPainel">Baixa deixa o jogo mais leve em celulares fracos.</div>
+          <!-- Versão 1.0.63 (salaDeTestes.js) -->
+          <button type="button" id="botaoSalaDeTestes">Sala de testes</button>
+          <div class="dicaDoPainel">A partida de agora acaba. O que acontece lá não conta no jogo.</div>
         </div>
       </div>
       <div id="opcoesDaBarraDoMenu">
@@ -96,10 +98,17 @@
       </div>
       <button type="button" id="alcaDaBarraDoMenu" aria-label="Menu"><span></span></button>
     </div>
-    <!-- Intervalo entre as ondas: contagem até a próxima ("Onda 2 em 4") -->
-    <div id="contagemDoFim" hidden></div>
     <!-- Perto da barraca do vendedor (versão 1.0.59) -->
     <button type="button" id="botaoDoVendedor" hidden>Ver a loja</button>
+    <!-- Sala de testes (versão 1.0.63, salaDeTestes.js): com o painel aberto o jogo espera -->
+    <button type="button" id="botaoTestes" hidden>Testes</button>
+    <div id="painelDeTestes" hidden>
+      <div id="conteudoDosTestes"></div>
+      <div class="botoesDeTeste rodapeDosTestes">
+        <button type="button" id="botaoFecharTestes">Fechar</button>
+        <button type="button" id="botaoSairDosTestes">Sair dos testes</button>
+      </div>
+    </div>
     <!-- O Papagaio conta o segredo do chefe (versão 1.0.59, papagaioNasIlhas.js); o jogo não para -->
     <div id="falaDoPapagaio" hidden><b>Papagaio pirata</b><span></span></div>
     <button type="button" id="botaoProximaOnda" hidden>Próxima onda ▶</button>

@@ -144,7 +144,6 @@ function ferirTentaculo(tentaculo, valor) {
   if (tentaculo.vida > 0) return;
   mudarEstado(tentaculo, 'tonto');
   if (!chefe.extras.tentaculos.some(estaVivo)) chefe.eventos.aoAcabarFase?.(); // o último: câmera lenta (versão 1.0.58)
-  chefe.eventos.aoAvisar?.('TOQUE PARA ARRANCAR!');
 }
 
 function arrancarTentaculo(tentaculo) {

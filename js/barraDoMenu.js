@@ -12,7 +12,8 @@ const TEMPO_ATE_APAGAR = 3000; // ms parada até a alça ficar apagada
 const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fechar sozinha
 
 // aoPedirVoltar(): abre a pergunta de voltar à tela de início
-export function criarBarraDoMenu({ aoPedirVoltar }) {
+// aoAbrirTestes(): vai para a sala de testes (versão 1.0.63)
+export function criarBarraDoMenu({ aoPedirVoltar, aoAbrirTestes }) {
   const barra = document.getElementById('barraDoMenu');
   const alca = document.getElementById('alcaDaBarraDoMenu');
   const painel = document.getElementById('painelDaBarraDoMenu');
@@ -68,6 +69,12 @@ export function criarBarraDoMenu({ aoPedirVoltar }) {
       }
     });
   }
+
+  document.getElementById('botaoSalaDeTestes').addEventListener('click', () => {
+    fecharTopico();
+    fecharFileira();
+    aoAbrirTestes();
+  });
 
   // ---------- Tópico aberto dentro da barra (pausa o jogo) ----------
 

@@ -52,7 +52,7 @@ function criarAneisNoChao({ quantidade, vida, tamanhoInicial, tamanhoFinal, text
     const malha = new THREE.Mesh(geometria, aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ map: textura, transparent: true, depthWrite: false })));
     malha.visible = false;
     malha.renderOrder = 2;
-    aneis.push({ malha, idade: 0 });
+    aneis.push({ malha, idade: 0, tamanho: 1 });
   }
   let proximo = 0;
   return {
@@ -62,13 +62,15 @@ function criarAneisNoChao({ quantidade, vida, tamanhoInicial, tamanhoFinal, text
         cena.add(anel.malha);
       }
     },
-    emitir(x, y, z) {
+    // tamanho: quantas vezes maior (versão 1.0.63)
+    emitir(x, y, z, tamanho = 1) {
       const anel = aneis[proximo];
       proximo = (proximo + 1) % aneis.length;
       anel.idade = 0;
+      anel.tamanho = tamanho;
       anel.malha.position.set(x, y + ALTURA_DO_ANEL, z);
       anel.malha.rotation.y = Math.random() * Math.PI * 2;
-      anel.malha.scale.setScalar(tamanhoInicial);
+      anel.malha.scale.setScalar(tamanhoInicial * tamanho);
       anel.malha.visible = true;
     },
     atualizar(segundos) {
@@ -82,7 +84,7 @@ function criarAneisNoChao({ quantidade, vida, tamanhoInicial, tamanhoFinal, text
         }
         // Abre rápido no começo e devagar no fim, sumindo
         const abertura = 1 - (1 - proporcao) * (1 - proporcao);
-        anel.malha.scale.setScalar(tamanhoInicial + (tamanhoFinal - tamanhoInicial) * abertura);
+        anel.malha.scale.setScalar((tamanhoInicial + (tamanhoFinal - tamanhoInicial) * abertura) * anel.tamanho);
         anel.malha.material.opacity = 1 - proporcao;
       }
     },
@@ -124,9 +126,9 @@ function desenharEspuma(contexto, tamanho) {
 // o personagem caem na água") ----------
 // Uma coroa d'água desenhada (sprite de pé, sempre de frente para a câmera) que pula da água,
 // sobe e cai de volta, e gotas que voam em arco. Vai junto com o anel de espuma.
-const QUANTIDADE_DE_SPLASHES = 6;
-const GOTAS_POR_SPLASH = 7;
-const VIDA_DA_COROA = 0.85; // segundos
+const QUANTIDADE_DE_SPLASHES = 10; // versão 1.0.63: uma onda grande solta mais de 6 de uma vez
+const GOTAS_POR_SPLASH = 9;
+const VIDA_DA_COROA = 1.1; // segundos
 const LARGURA_DA_COROA = 2.2; // metros, no fim (tamanho 1)
 const ALTURA_DA_COROA = 2; // metros, no alto do pulo
 const TAMANHO_DA_GOTA = 0.28; // metros
@@ -285,7 +287,7 @@ function criarSplashesEmPe() {
 // água (versão 1.0.11) e, desde a 1.0.16, a coroa e as gotas em pé (criarSplashesEmPe)
 export function criarEspirrosDeAgua() {
   const aneis = criarAneisNoChao({
-    quantidade: 8, vida: 0.7, tamanhoInicial: 0.4, tamanhoFinal: 2.6,
+    quantidade: 10, vida: 1, tamanhoInicial: 0.4, tamanhoFinal: 2.6,
     textura: criarTexturaDesenhada(64, desenharEspuma),
   });
   const splashes = criarSplashesEmPe();
@@ -295,7 +297,7 @@ export function criarEspirrosDeAgua() {
       splashes.colocarNaCena(cena);
     },
     emitir(x, y, z, tamanho = 1) {
-      aneis.emitir(x, y, z);
+      aneis.emitir(x, y, z, Math.max(1, tamanho));
       splashes.emitir(x, y, z, tamanho);
     },
     atualizar(segundos) {

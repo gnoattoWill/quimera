@@ -249,24 +249,6 @@ html, body {
 
 /* Sem nome, barra de vida, números de dano, barras dos inimigos nem minimapa desde a versão
    1.0.6 (decisão do dono): quem apanha mostra estrelinhas na cabeça (estrelinhas.js). */
-#avisoDeVitoria {
-  position: absolute;
-  /* Preso pela base da primeira linha: com duas linhas, cresce para cima (a contagem fica embaixo) */
-  bottom: calc(62% - 1.15em);
-  left: 0;
-  right: 0;
-  text-align: center;
-  font: 900 min(34px, 7vw) sans-serif;
-  /* Nome comprido (MULA-SEM-CABEÇA DERROTADA!) quebra em duas linhas em vez de sair da tela */
-  white-space: normal;
-  padding: 0 12px;
-  line-height: 1.15;
-  color: #ffd23a;
-  -webkit-text-stroke: 2px #140a04;
-  text-shadow: 3px 3px 0 #140a04;
-  animation: entrarVitoria 0.4s ease-out;
-}
-
 @keyframes entrarVitoria {
   from { transform: scale(2.2); opacity: 0; }
 }
@@ -315,18 +297,6 @@ html, body {
 }
 
 /* Contagem do fim da missão: embaixo do aviso de vitória */
-#contagemDoFim {
-  position: absolute;
-  top: calc(38% + 52px);
-  left: 0;
-  right: 0;
-  text-align: center;
-  font: 900 22px sans-serif;
-  color: #fff4d6;
-  -webkit-text-stroke: 1px #140a04;
-  text-shadow: 2px 2px 0 #140a04;
-}
-
 /* Arcade (versão 0.20.61): no intervalo entre as ondas, chama a próxima sem esperar o contador.
    Embaixo, no meio, logo acima da barra do menu */
 #botaoProximaOnda,
@@ -350,11 +320,6 @@ html, body {
 #botaoDoVendedor[hidden],
 #botaoProximaOnda[hidden] {
   display: none;
-}
-
-#contagemDoFim span {
-  font-size: 34px;
-  color: #f0c070;
 }
 
 /* Tela preta do desmaio */
@@ -543,7 +508,7 @@ html, body {
   font: 15px sans-serif;
 }
 #painelDaBarraDoMenu[hidden] { display: none; }
-#barraDoMenu.comTopico { opacity: 1; }
+#barraDoMenu.comTopico { opacity: 1; z-index: 6; } /* na frente do botão da próxima onda */
 #opcoesDaBarraDoMenu button.escolhida { background: #e07a2e; color: #140a04; }
 .subtituloDoPainel { font-weight: bold; margin: 4px 0 6px; color: #f0c070; }
 .dicaDoPainel { font-size: 12px; opacity: 0.8; margin-top: 6px; text-align: center; }
@@ -581,9 +546,7 @@ html, body {
 }
 
 /* Letras brancas e gordas com contorno marrom (o contorno fica por fora da letra) */
-#avisoDeVitoria,
 #avisoDaCena,
-#contagemDoFim,
 #perolasDoBloqueio,
 #dicaDoBloqueio {
   color: var(--letraBranca);
@@ -613,32 +576,6 @@ html, body {
   10% { opacity: 1; transform: rotate(-2deg); }
   60% { opacity: 1; }
   100% { opacity: 0.9; transform: rotate(-2deg); }
-}
-
-/* "ONDA 2", "ILHA 3!": letras grandes brancas com o contorno marrom e um brilho amarelo */
-#avisoDeVitoria {
-  font-size: min(40px, 8.5vw);
-  -webkit-text-stroke: 7px var(--corDoContornoDaMadeira);
-  text-shadow: 0 4px 0 var(--corDoContornoDaMadeira), 0 0 18px rgba(255, 210, 58, 0.8);
-}
-
-/* Contagem até a próxima onda: em cima de uma tábua comprida */
-#contagemDoFim {
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%) rotate(1deg);
-  padding: 4px 16px;
-  white-space: nowrap;
-  background: var(--madeiraMedia);
-  border: 3px solid var(--corDoContornoDaMadeira);
-  border-radius: 10px;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 4px 0 rgba(60, 28, 8, 0.35);
-  font-size: 20px;
-  -webkit-text-stroke: 4px var(--corDoContornoDaMadeira);
-}
-#contagemDoFim span {
-  color: #ffd23a;
-  font-size: 30px;
 }
 
 /* Botão "Próxima onda": tábua grossa verde-coqueiro com prego nas pontas */
@@ -1533,3 +1470,60 @@ body.naLoja #avisoDePerola { display: none; }
   font: bold 16px/1.3 'Trebuchet MS', sans-serif;
 }
 #falaDoPapagaio b { display: block; margin-bottom: 2px; font-size: 14px; color: #c8382c; }
+
+/* Sala de testes (versão 1.0.63, salaDeTestes.js) */
+#botaoTestes {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 40px);
+  right: 8px;
+  min-width: 84px;
+}
+#botaoTestes,
+#botaoSalaDeTestes,
+.botoesDeTeste button {
+  min-height: 48px;
+  padding: 0 12px;
+  pointer-events: auto;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 8px;
+  background: var(--madeiraClara);
+  color: var(--corDoContornoDaMadeira);
+  font: 900 14px 'Trebuchet MS', sans-serif;
+}
+#botaoSalaDeTestes { width: 100%; margin-top: 12px; }
+#botaoTestes[hidden],
+#botaoSalaDeTestes[hidden],
+#painelDeTestes[hidden] { display: none; }
+#painelDeTestes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  max-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: var(--madeiraMedia);
+  border-top: 3px solid var(--corDoContornoDaMadeira);
+  color: #fff4d6;
+  font: 15px sans-serif;
+}
+#conteudoDosTestes {
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 8px 10px;
+}
+.botoesDeTeste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.botoesDeTeste button { flex: 1 1 auto; }
+.botoesDeTeste button.escolhida { background: #ffd23a; }
+.rodapeDosTestes {
+  margin: 0;
+  padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px);
+  border-top: 3px solid var(--corDoContornoDaMadeira);
+}

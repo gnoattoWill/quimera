@@ -456,6 +456,18 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
   }
 
   const estaGuardado = (mob) => mob.estado === estadoGuardado;
+  // Sala de testes (versão 1.0.63): mais bichos deste tipo, guardados. Devolve os novos
+  function criarMais(idDoTipo, quantidade) {
+    const novos = [];
+    for (let i = 0; i < quantidade; i++) {
+      const mob = criarMob(idDoTipo, 0, 0, undefined, opcoes);
+      guardarMob(mob);
+      cena.add(mob.modelo);
+      mobs.push(mob);
+      novos.push(mob);
+    }
+    return novos;
+  }
   // Os derrotados voltam ao estoque (versão 1.0.34): na luta com o chefe os bichos nunca acabam
   function guardarMortos() {
     for (const mob of mobs) if (mob.estado === estadoMorto) guardarMob(mob);
@@ -480,7 +492,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     return true;
   }
 
-  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, guardarMortos, chamarMob, estaGuardado, terminarPuloDoMar };
+  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, guardarMortos, chamarMob, criarMais, guardarMob, estaGuardado, terminarPuloDoMar };
 }
 
 // ---------- Roda em volta do jogador (versão 1.0.20) ----------
@@ -1516,8 +1528,11 @@ function moverNoSaltoGuiado(mob, segundos) {
 
 // Pulando do mar para a ilha: ao cair, fica olhando para o jogador (estadoAparecendo)
 function estadoPulandoDoMar(mob, contexto, segundos) {
-  const saindoDaAgua = mob.tempoNoEstado - segundos < mob.saltoGuiado.atraso && mob.tempoNoEstado >= mob.saltoGuiado.atraso;
-  if (saindoDaAgua) contexto.espirrarAgua?.(mob.saltoGuiado.deX, mob.saltoGuiado.deZ);
+  const salto = mob.saltoGuiado;
+  if (!salto.jaSaiuDaAgua && mob.tempoNoEstado >= salto.atraso) {
+    salto.jaSaiuDaAgua = true; // versão 1.0.63: antes, o primeiro de cada leva (atraso 0) não espirrava
+    contexto.espirrarAgua?.(salto.deX, salto.deZ);
+  }
   if (!moverNoSaltoGuiado(mob, segundos)) return;
   prenderNaPosicao(mob.modelo.position);
   mob.podeSerAcertado = true;

@@ -328,7 +328,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 
 ### 5.4 Tutorial — SAIU na versão 1.0.61 (pedido do dono)
 - Não há mais tutoriais: nem a pílula de ação no alto, nem o pop-up com OK, nem a lista em Configurações. Saves antigos continuam abrindo (o campo `tutoriais` deles é ignorado).
-- Continuam só os avisos curtos da luta ("HORA DE BATER!", "ESPERE ELE CANSAR!", "USE UM BICHO!").
+- Os avisos curtos da luta ("HORA DE BATER!", "ESPERE ELE CANSAR!") também saíram, na versão 1.0.63 (9.0.63). O que fazer agora está na **tabuinha** do canto de cima.
 
 ## 6. HUD
 - **Versão 1.0.8 (decisão do dono: estilo "Praia de madeira"):** a interface da partida combina com a ilha. A **pontuação** fica numa **placa de madeira clara pendurada por duas cordas** no alto (balança de leve), com o **multiplicador** numa etiqueta amarela redonda e torta; o objetivo ("Ilha 1 · Onda 1/3") é uma **tabuinha torta** logo abaixo, à esquerda; a contagem do intervalo fica numa tábua; o botão **Próxima onda** é uma tábua verde-coqueiro; a **barrinha do menu** é de tábuas com a alça de corda; a dica de ação, a caixa de desistir e o tutorial viram placas de madeira. Todas as letras grandes são **brancas e gordas com contorno marrom**. O recorde da tela de início fica numa tabuinha.
@@ -510,6 +510,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.63 Splash de volta, sem textos no meio da tela e sala de testes (versão 1.0.63, pedido do dono; vale mais que as seções abaixo onde discordar)
+- Pedido do dono: "Ele não está mais mostrando o splash quando entra e sai da água / Faça uma debug room / Remova as mensagens de texto que aparecem no meio da tela tipo quando o chefe se irrita".
+- **Splash:** o espirro d'água saía pequeno e muitas vezes fora da tela, e o primeiro bicho de cada leva não espirrava. Agora quem pula do mar ou cai nele usa **um pedaço de mar que a câmera mostra** (`js/marNaTela.js`): bichos da onda e do chefe, bicho jogado no mar e chefe derrotado. Tamanhos: bicho saindo 1,4 (era 0,7), caindo 1,8 (era 1), macaquinho 2,2 (era 1,4), chefe 3 (era 2,2). A coroa de água dura 1,1 s (era 0,85).
+- **Sem textos no meio da tela:** saíram todos ("ELE FICOU FURIOSO!", "HORA DE BATER!", "ONDA!", "DERROTADO!", "+1 PÉROLA!", "VIDA EXTRA!"...) e a contagem "Onda 1 em 3". Ficaram a tabuinha do canto, o botão Próxima onda, os números do dano, os nomes nas cenas de apresentação e a placa de pérola ganha, no alto. Jogar o bicho no chefe invencível sem alcance: ele fica na mão e toca o "tim".
+- **Sala de testes** (`js/salaDeTestes.js`): em **Configurações → Sala de testes**. Uma ilha sem ondas com o botão **Testes**: soltar 1 ou 5 de qualquer bicho (os que estão fora das ilhas também), pôr na mão, jogar todos no mar; ir para a ilha de qualquer chefe, começar a luta, deixar tonto, passar de fase; invencível, câmera lenta, encher a vida, cair no mar; ver o modelo 3D. Com o painel aberto o jogo espera. **Nada lá vai para o save.** Decidir antes de publicar se o botão continua no menu.
+
 ### 9.0.62 Casa maior, macaquinho parado embaixo e sem costelas (versão 1.0.62, pedido do dono; vale mais que 9.0.53 e 9.0.56 onde discordar)
 - Pedido do dono: "Remova as costelas à mostra dos modelos 3D que têm / Na área hub, quando toca em algum item o macaquinho vai até o lugar, remova essa parte e deixe ele apenas embaixo / Faça a casa do macaquinho maior e deixe ele andar por ela normalmente".
 - **Costelas** saíram do peixe, da Foca-leopardo (com a ferida), do Peixe-leão, da Tamarutaca e da Moreia. Os bichos não têm mais ossos à mostra. O esqueleto de baleia da ilha do Abismo é cenário e ficou.

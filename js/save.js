@@ -18,6 +18,7 @@ const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 const MODO_DE_TESTE_COM_TODAS_AS_ARMAS = true;
 
 let dadosDoArquivo = criarArquivoVazio();
+let saveDeVerdade = null; // guardado de lado enquanto a sala de testes está aberta (versão 1.0.63)
 let estaJogando = false; // a partida começou (comecarPartida)
 let segundosDesdeUltimoSalvamento = 0;
 
@@ -279,12 +280,26 @@ function migrarArmasParaPares(personagem) {
 }
 
 export function salvarAgora() {
+  if (saveDeVerdade) return; // na sala de testes nada é gravado
   segundosDesdeUltimoSalvamento = 0;
   try {
     localStorage.setItem(CHAVE_DO_SAVE, JSON.stringify(dadosDoArquivo));
   } catch (erro) {
     console.warn('Não foi possível salvar:', erro);
   }
+}
+
+// Sala de testes (versão 1.0.63): o jogo mexe numa cópia, que some na saída
+export function comecarTestesNoSave() {
+  if (saveDeVerdade) return;
+  salvarAgora();
+  saveDeVerdade = dadosDoArquivo;
+  dadosDoArquivo = JSON.parse(JSON.stringify(saveDeVerdade));
+}
+export function terminarTestesNoSave() {
+  if (!saveDeVerdade) return;
+  dadosDoArquivo = saveDeVerdade;
+  saveDeVerdade = null;
 }
 
 // Começa a jogar com o save (chamado uma vez ao abrir o jogo). Sem save ainda (primeira vez),

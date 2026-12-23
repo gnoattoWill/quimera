@@ -637,6 +637,29 @@ export function criarArena() {
       tempoDaFase = 0;
       definirChao(true);
     },
+    // Sala de testes (versão 1.0.63): só uma ilha do tipo pedido, no meio do mar, sem passagens
+    irParaIlhaDeTeste(tipo) {
+      pedidas = [tipo]; // as secretas também são montadas
+      montarIlhasSecretas();
+      bolhas.soltarTodas();
+      proximas = [];
+      for (const ilha of ilhas) {
+        despirIlha(ilha);
+        mudarAlturaDaIlha(ilha, ALTURA_DO_FUNDO);
+      }
+      passagens.forEach((passagem) => mudarAlturaDaPassagem(passagem, ALTURA_DO_FUNDO));
+      mudarAlturaDaPlaca(ALTURA_DO_FUNDO);
+      indiceDaAtual = 0;
+      numeroDaIlhaAtual = 1;
+      vestirIlha(ilhas[0], tipo, 0);
+      ceuDeTras = tipo;
+      pintarCeu(tipo, 1);
+      posicionarIlha(ilhas[0], 0, 0, 0);
+      restaurarObjetosDaIlha(ilhas[0]);
+      conves.restaurar();
+      fase = 'parada';
+      definirChao(false);
+    },
     estaNoHub: () => ilhaAtual().ehHub,
     // Cutscene de abertura (versão 1.0.27): a fila de ilhas sobe com a macaquinha na final
     mostrarIlhasDaAbertura() {
