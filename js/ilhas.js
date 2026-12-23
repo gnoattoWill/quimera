@@ -70,7 +70,14 @@ const DISPOSICOES = [
     pedras: [[4.4, -1.25, 1.0, 2.2], [4.3, 1.95, 0.95, 1.7], [6.4, -2.2, 1.1, 2.1]],
     coqueiros: [[8.7, -0.95, 3.3], [8.5, -1.7, 0.9], [8.8, 1.2, 5.5], [8.6, 2.1, 2.6]],
   },
+  // 2 = DISPOSICAO_DA_FINAL: só nas beiras, para nada tapar o piquenique nem o sol
+  {
+    pedras: [[7.9, 1.15, 0.8, 1]],
+    coqueiros: [[8.8, -2.05, 0.4], [8.6, -1.4, 2.1], [8.7, -0.8, 1.2], [8.8, 1.6, 5.5], [8.7, 0.75, 4]],
+  },
 ];
+
+export const DISPOSICAO_DA_FINAL = 2;
 
 // Buracos da Moreia na ilha vulcânica (versão 1.0.33, moreia.js): [x, z] em volta do meio, longe das
 // pedras de cada disposição e a 4 m ou mais uns dos outros

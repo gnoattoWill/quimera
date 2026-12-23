@@ -510,6 +510,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.77 Casa em 3 partes e a ilha da macaquinha (versão 1.0.77, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Casa em 3 partes:** Casa (esquerda), Praia (meio) e Praça (direita). A partida abre na Praia, que tem a ostra das Melhorias e a saída para a ilha 1.
+- **Catálogo na barra que abre embaixo**, ao lado do Arrumar (só em casa). O livro no toco saiu.
+- **Enfeites já postos** mudam junto com a parte deles; num lugar ocupado, vão para o mais perto (até 5 m); sem lugar, voltam para guardados, sem custo.
+- **Ilha da macaquinha:** casinha, gramado com flores e cerca, e o piquenique sempre montado, com o sol descendo no mar atrás. A passagem até ela é reta. É a mesma ilha da abertura.
+- **Ele chega andando livre**, com o joystick, sem barra de vida e sem luta; o bicho vestido sai. A chegada e o tempo já contam ao pisar na ilha. A menos de 2,4 m dela aparece **Conversar**, e só ele começa a cena.
+- **Beijo novo** (no lugar do antigo, em que o corpo inteiro tombava): sentados na toalha, dão as mãos e se olham; só a cabeça e um pouco do tronco chegam perto, de olhos fechados, com o sol encostando no mar e corações. Vale na 1ª chegada, no final verdadeiro (os amigos assistem) e no piquenique em paz. As outras cenas são as mesmas, agora na ilha nova.
+- **Sala de testes:** "Ilha da macaquinha", Cena 1 a 6.
+- Código: `js/ilhaDaMacaquinha.js` (ilha), `js/cenasDeChegada.js` (`namorar`), `js/porDoSol.js`, `js/telaDeMissao.js` (`passearNaIlhaDela`), `js/ilhaDeCasa.js`, `js/gradeDosEnfeites.js` (`levarParaATresPartes`).
+
 ### 9.0.76 Limpeza do código (versão 1.0.76, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Saíram de vez** (estavam no código sem aparecer no jogo): Sapo saltador, Estrela-do-mar e Cavalo-marinho com as bolhas dele; o chute dos bichos; o mergulho e o lançador; segurar para jogar o bicho (hoje é deslizar para baixo); as frutas Coco, Pimenta e Maracujá (a Banana fica); missões completas, bonecos e armadilhas; os desenhos antigos do chão.
 - **Saíram as ferramentas** de modelos do Blender (`.glb`) e o visualizador de combos. O visualizador de modelos fica.
@@ -703,7 +713,7 @@ Vale para os 6 chefes das ilhas. O **Kraken** entrou na 1.0.58 (9.0.58).
 - **Girar** (quartos de volta; só no chão) e **Guardar**. Tocar num cartão "Guardado" põe o enfeite de volta.
 - **Vários ao mesmo tempo:** tudo o que é dele pode ficar à vista, se couber. Um enfeite ainda não comprado aparece para experimentar e some ao fechar.
 - **Quatro grades:** ilha (1 m), chão do quarto (0,5 m; tapetes ficam embaixo dos móveis), parede de trás (0,25 m) e teto (0,5 m).
-- **Não se põe nada** na trilha, na porta, na passagem, em cima dos moradores (mesmo dos que ainda não foram soltos), da ostra, do livro e do baú, e no pedaço do quarto por onde ele anda.
+- **Não se põe nada** na trilha, na porta, na passagem, em cima dos moradores (mesmo dos que ainda não foram soltos), da ostra e do baú, e no pedaço do quarto por onde ele anda.
 - **Jardim:** cada compra vale **3 canteiros** soltos. **Telhado e varal** continuam fixos.
 - **Save:** `decoracao.arrumados`. O que já estava montado começa no lugar livre mais perto de onde estava.
 - Código: `js/gradeDosEnfeites.js` (contas), `js/arrumadorDeEnfeites.js` (mostrar e arrastar), `js/telaDeDecoracao.js` (botões e dedo).
@@ -733,7 +743,7 @@ Vale para os 6 chefes das ilhas. O **Kraken** entrou na 1.0.58 (9.0.58).
 - Código: `js/roupas.js` (peças e preços), `js/modelosDasRoupas.js` (modelos, montados junto com o corpo em `js/personagem.js`); o que é dele fica no save com a decoração (`js/decoracao.js`).
 
 ### 9.0.53 Casa de deslizar e a casa por dentro (versão 1.0.53, pedido do dono: "parecida com o hub do Greedy Cave")
-- **A ilha de casa é comprida, com 4 partes:** Casa · Praça (moradores) · Ostra (melhorias e o livro do catálogo) · Praia (começar a partida; o eremita e a garrafa). A partida abre na Praia.
+- **A ilha de casa é comprida, com 3 partes** (versão 1.0.77; eram 4): Casa · Praia (começar a partida, melhorias na ostra, a garrafa) · Praça (moradores). A partida abre na Praia.
 - **Controles em casa:** deslizar para os lados (ou tocar no nome embaixo) troca de parte e o macaquinho corre até lá. Tocar numa coisa ou na etiqueta dela faz ele ir até ela e usar. **Sem joystick em casa**; ele volta na ilha 1.
 - **Começar!** só vale tocando no botão: ele corre sozinho pela passagem. O tempo da partida conta a partir daí.
 - **Casa por dentro:** tocar em Entrar. É liberada desde o começo do jogo.
@@ -910,13 +920,13 @@ Vale para os 6 chefes das ilhas. O **Kraken** entrou na 1.0.58 (9.0.58).
 - Código: `js/moradores.js` (quem, onde, falas e save), `js/modelosDosMoradores.js`, `js/gaiola.js`, `js/telaDeConversa.js`.
 
 ### 9.0.39 Catálogo de bichos e chefes (versão 1.0.40, pedido do dono)
-- **Onde:** em casa, um **livro aberto num toco** à esquerda do começo. Perto dele aparece o botão "Catálogo". O jogo espera enquanto ele está aberto.
+- **Onde:** em casa, na opção **Catálogo** da barra que abre embaixo (versão 1.0.77; antes, um livro num toco). O jogo espera enquanto ele está aberto.
 - **Duas abas:** 8 bichos e 5 chefes, em cartões; a lista rola com o dedo. No alto, "Descobertos: N de 13".
 - **Descobrir:** o que falta é uma silhueta com "???". O bicho aparece ao ser apresentado e a ficha dele abre na primeira captura; a do chefe, na primeira vitória.
 - **Ficha do bicho:** modelo girando, o que faz contra você, o que faz na sua mão, quantos golpes aguenta (com a melhoria) e quantos foram capturados.
 - **Ficha do chefe:** modelo girando, onde vive, ataques com os avisos, uma dica, vitórias e melhor tempo da luta.
 - Não dá pérolas. Quem já jogava começa com os bichos apresentados e os chefes vencidos abertos; as contagens começam do zero.
-- Código: `js/catalogo.js` (textos e save), `js/telaDoCatalogo.js`, `js/retratosDoCatalogo.js` (modelos), `js/livroDoCatalogo.js`.
+- Código: `js/catalogo.js` (textos e save), `js/telaDoCatalogo.js`, `js/retratosDoCatalogo.js` (modelos).
 
 ### 9.0.38 Cemitério de navios e Kraken (versão 1.0.40, etapa R6)
 - **Ilha 5 = cemitério de navios**, sempre depois das 4 sorteadas; a macaquinha está na **ilha 6**. Agora a ilha 4 também dá a banana, antes da travessia para o navio. O pôr do sol cor-de-rosa só vem depois do Kraken.

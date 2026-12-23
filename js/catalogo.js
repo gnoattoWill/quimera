@@ -1,6 +1,6 @@
 // Catálogo de bichos e chefes (versão 1.0.40, pedido do dono: "faça catálogos de mobs e chefes"; GDD
 // 9.0.39): os textos das fichas e o que já foi descoberto. A tela é telaDoCatalogo.js; os modelos
-// girando, retratosDoCatalogo.js; o livro em casa, hub.js.
+// girando, retratosDoCatalogo.js; abre pela barra do menu, barraDoMenu.js.
 // - Bicho: SILHUETA até ser apresentado; depois aparece; capturado, abre a ficha.
 // - Chefe: SILHUETA até ser vencido; aí abre a ficha.
 // No save: personagem.catalogo = { conhecidos: [ids], capturas: { id: n }, chefes: { NOME: { vezes, melhorTempo, derrotas } } }

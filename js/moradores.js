@@ -20,10 +20,10 @@ const TAMANHO_DOS_MORADORES = 1.15;
 // lugar: em volta do meio da ilha, na parte Praça (ilhaDeCasa.js). Sem lugar (versão 1.0.59, pedido do dono):
 // não mora em casa, só se encontra nas ilhas, depois de solto (ilhaDoVendedor.js e papagaioNasIlhas.js)
 export const MORADORES = [
-  { id: 'tartaruga', nome: 'Tartaruga', chefe: null, lugar: { x: -20, z: -0.4 }, angulo: 0.5 },
-  { id: 'pelicano', nome: 'Pelicano', artigo: 'O', chefe: 'TAMARUTACA', lugar: { x: -20.1, z: -4.3 }, angulo: 0.4 },
+  { id: 'tartaruga', nome: 'Tartaruga', chefe: null, lugar: { x: 7, z: -0.4 }, angulo: 0.5 },
+  { id: 'pelicano', nome: 'Pelicano', artigo: 'O', chefe: 'TAMARUTACA', lugar: { x: 6.9, z: -4.3 }, angulo: 0.4 },
   { id: 'eremita', nome: 'Caranguejo-eremita', artigo: 'O', chefe: 'PEIXE-LEÃO', destino: 'vai abrir uma loja numa ilha!' },
-  { id: 'lontra', nome: 'Lontra', artigo: 'A', chefe: 'FOCA-LEOPARDO', lugar: { x: -16, z: -0.4 }, angulo: -0.5 },
+  { id: 'lontra', nome: 'Lontra', artigo: 'A', chefe: 'FOCA-LEOPARDO', lugar: { x: 11, z: -0.4 }, angulo: -0.5 },
   { id: 'papagaio', nome: 'Papagaio pirata', artigo: 'O', chefe: 'KRAKEN', destino: 'vai voar pelas ilhas!' },
 ];
 
@@ -71,7 +71,7 @@ function dizerOQueFazer() {
   const preso = MORADORES.find((morador) => !foiSolto(morador));
   if (preso) return 'Ainda há amigos presos pelos chefes por aí. Vença cada um deles e abra a gaiola.';
   if (chefesQueFaltam.length > 0) return 'Falta vencer ' + chefesQueFaltam[0].nome + '. Olhe o céu: cada ilha tem o seu dono.';
-  if (contarDescobertos() < TOTAL_DO_CATALOGO) return 'O livro do toco ainda tem páginas em branco. Capture um bicho de cada tipo.';
+  if (contarDescobertos() < TOTAL_DO_CATALOGO) return 'O catálogo ainda tem páginas em branco. Ele fica na barra, embaixo da tela. Capture um bicho de cada tipo.';
   return 'Você já venceu todo mundo! Agora é só visitar a macaquinha sempre que der saudade.';
 }
 
@@ -91,7 +91,7 @@ const FALAS = {
   },
   tartaruga: {
     primeira: ['Olá, pequeno! Moro aqui há duzentos anos e nunca vi o mar tão bravo.', 'O Kraken separou você da macaquinha. Ela está depois do cemitério de navios.'],
-    curiosidades: ['Devagar também se chega. Mas correr ajuda quando a sombra aparece no chão.', 'Perder não apaga nada: suas pérolas e seus amigos ficam.', 'Dizem que as ilhas trocam de lugar toda vez que você sai de casa.', 'O livro no toco? Fui eu que escrevi. Quer dizer, comecei.'],
+    curiosidades: ['Devagar também se chega. Mas correr ajuda quando a sombra aparece no chão.', 'Perder não apaga nada: suas pérolas e seus amigos ficam.', 'Dizem que as ilhas trocam de lugar toda vez que você sai de casa.', 'O catálogo de bichos? Fui eu que escrevi. Quer dizer, comecei.'],
     dizer: dizerOQueFazer,
   },
   pelicano: {

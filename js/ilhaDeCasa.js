@@ -1,6 +1,7 @@
 // A ilha de casa (versão 1.0.53, pedido do dono: "parecida com o hub do Greedy Cave, onde você desliza
-// pra um lado e pro outro para passar por diferentes partes do mapa"): comprida, com 4 partes lado a
-// lado. A última, a Praia, fica no meio do mapa (0, 0): é dela que sai a passagem para a ilha 1.
+// pra um lado e pro outro para passar por diferentes partes do mapa"): comprida, com 3 partes lado a
+// lado (versão 1.0.77, pedido do dono; eram 4): a Casa à esquerda, a Praia com a ostra no meio do mapa
+// (0, 0), de onde sai a passagem para a ilha 1, e a Praça à direita.
 // Só o desenho do chão e das plantas; o que há em cada parte é hub.js, moradores.js e correio.js, e
 // quem anda por elas, passeioEmCasa.js.
 import * as THREE from 'three';
@@ -9,12 +10,14 @@ import { PERFIL_DA_ILHA, criarCoqueiro, criarPedraSolta, pintarManchasDaGrama, p
 
 const METROS_ENTRE_PARTES = 9;
 export const PARTES_DE_CASA = [
-  { id: 'casa', nome: 'Casa', x: -3 * METROS_ENTRE_PARTES },
-  { id: 'praca', nome: 'Praça', x: -2 * METROS_ENTRE_PARTES },
-  { id: 'ostra', nome: 'Ostra', x: -METROS_ENTRE_PARTES },
+  { id: 'casa', nome: 'Casa', x: -METROS_ENTRE_PARTES },
   { id: 'praia', nome: 'Praia', x: 0 },
+  { id: 'praca', nome: 'Praça', x: METROS_ENTRE_PARTES },
 ];
-export const COMPRIMENTO_DE_CASA = 3 * METROS_ENTRE_PARTES; // da primeira parte à última
+// De onde até onde vai a parte reta da ilha (x); depois vêm as pontas redondas
+export const COMECO_DE_CASA = -METROS_ENTRE_PARTES;
+export const FIM_DE_CASA = METROS_ENTRE_PARTES;
+const COMPRIMENTO_DE_CASA = FIM_DE_CASA - COMECO_DE_CASA;
 export const Z_DA_TRILHA = 1.9; // onde o macaquinho anda de uma parte para a outra
 const PEDACOS_DA_PONTA = 22;
 const PEDACOS_DA_RETA = 20; // a curvatura do mundo dobra por eles
@@ -24,22 +27,22 @@ const ALTURA_DA_AREIA_DE_BAIXO = -0.06;
 const ALTURA_DA_GRAMA = -0.025; // a trilha fica no 0
 const MEIA_LARGURA_DA_TRILHA = 0.75;
 // [x, z, giro] e [x, z, tamanho, altura]
-export const COQUEIROS = [[-31.6, -4.6, 0.6], [-30.4, -7, 2.4], [-23.4, -6.8, 1.4], [-21.9, -7.9, 3.6], [-13.6, -7.4, 0.2], [-12.1, -8.2, 2.2], [-5.3, -7.2, 4], [-4, -8.3, 0.9], [5.4, -5.6, 5.2], [6.3, -2.4, 0.4]];
-export const PEDRAS = [[-32.4, -1.8, 0.8, 1.1], [-24.3, -5, 0.7, 0.9], [-14.6, -5.6, 0.9, 1.3], [-6.1, -5.2, 0.8, 1.2], [4.6, -3.6, 0.7, 0.9]];
+export const COQUEIROS = [[-13.6, -4.6, 0.6], [-12.4, -7, 2.4], [-5.4, -6.8, 1.4], [-3.9, -7.9, 3.6], [3.9, -7.7, 5.2], [5.2, -7, 0.4], [13.4, -7.2, 0.2], [15, -4.6, 2.2]];
+export const PEDRAS = [[-14.4, -1.8, 0.8, 1.1], [-6.3, -5, 0.7, 0.9], [4.5, -4.6, 0.8, 1.1], [12.4, -5.6, 0.9, 1.3]];
 
 // Contorno da ilha a "raio" metros do meio: duas meias voltas ligadas por duas retas
 function criarContorno(raio) {
   const pontos = [];
   for (let i = 0; i <= PEDACOS_DA_PONTA; i++) {
     const angulo = (i / PEDACOS_DA_PONTA) * Math.PI; // a ponta leste, do sul para o norte
-    pontos.push([Math.sin(angulo) * raio, Math.cos(angulo) * raio]);
+    pontos.push([FIM_DE_CASA + Math.sin(angulo) * raio, Math.cos(angulo) * raio]);
   }
-  for (let i = 1; i < PEDACOS_DA_RETA; i++) pontos.push([(-COMPRIMENTO_DE_CASA * i) / PEDACOS_DA_RETA, -raio]);
+  for (let i = 1; i < PEDACOS_DA_RETA; i++) pontos.push([FIM_DE_CASA + (-COMPRIMENTO_DE_CASA * i) / PEDACOS_DA_RETA, -raio]);
   for (let i = 0; i <= PEDACOS_DA_PONTA; i++) {
     const angulo = Math.PI + (i / PEDACOS_DA_PONTA) * Math.PI;
-    pontos.push([-COMPRIMENTO_DE_CASA + Math.sin(angulo) * raio, Math.cos(angulo) * raio]);
+    pontos.push([COMECO_DE_CASA + Math.sin(angulo) * raio, Math.cos(angulo) * raio]);
   }
-  for (let i = PEDACOS_DA_RETA - 1; i > 0; i--) pontos.push([(-COMPRIMENTO_DE_CASA * i) / PEDACOS_DA_RETA, raio]);
+  for (let i = PEDACOS_DA_RETA - 1; i > 0; i--) pontos.push([FIM_DE_CASA + (-COMPRIMENTO_DE_CASA * i) / PEDACOS_DA_RETA, raio]);
   return pontos;
 }
 // Liga os contornos vizinhos. aneis: [[x, y, z], ...] de cada um, do meio para fora
@@ -67,7 +70,7 @@ const criarGrama = () => ligarAneis(ANEIS_DA_GRAMA.map((raio, k) => criarContorn
   const onda = k === ANEIS_DA_GRAMA.length - 1 ? 1 + 0.05 * Math.sin(x * 1.1 + z * 0.4) + 0.03 * Math.sin(x * 2.7) : 1;
   return [x, ALTURA_DA_GRAMA, z * onda];
 })));
-// A trilha de areia: passa pelas 4 partes, sobe até a porta da casa e até a passagem
+// A trilha de areia: passa pelas 3 partes, sobe até a porta da casa e até a passagem
 function criarTrilha() {
   const vertices = [];
   const fita = (pontos) => {
@@ -81,8 +84,8 @@ function criarTrilha() {
     for (let i = 0; i < lados.length - 1; i++) vertices.push(...lados[i][0], ...lados[i][1], ...lados[i + 1][1], ...lados[i][0], ...lados[i + 1][1], ...lados[i + 1][0]);
   };
   const reta = (deX, deZ, ateX, ateZ, quantos) => Array.from({ length: quantos + 1 }, (_, i) => [deX + ((ateX - deX) * i) / quantos, deZ + ((ateZ - deZ) * i) / quantos]);
-  fita(reta(-COMPRIMENTO_DE_CASA - 0.7, Z_DA_TRILHA, 0.7, Z_DA_TRILHA, 40));
-  fita(reta(-COMPRIMENTO_DE_CASA, Z_DA_TRILHA, -COMPRIMENTO_DE_CASA, -1, 5));
+  fita(reta(COMECO_DE_CASA - 0.7, Z_DA_TRILHA, FIM_DE_CASA + 0.7, Z_DA_TRILHA, 28));
+  fita(reta(COMECO_DE_CASA, Z_DA_TRILHA, COMECO_DE_CASA, -1, 5));
   fita(reta(0, Z_DA_TRILHA, 0, -8.6, 14));
   const geometria = new THREE.BufferGeometry();
   geometria.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));

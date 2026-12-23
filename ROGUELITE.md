@@ -13,7 +13,7 @@
 1. Sai do hub (a ilha da cabana).
 2. Passa por **4 ilhas**, sem repetir tema. Depois de cada chefe sobem **duas ilhas sorteadas e o jogador escolhe uma** (versão 1.0.49, pedido do dono; GDD 9.0.49); a primeira é só sorteada. Até o jogador vencer a ilha 1 pela primeira vez, ela é sempre a **Tropical**, que ensina o básico.
 3. Enfrenta o **Kraken** no **Cemitério de navios**, sempre a última luta.
-4. Encontra a macaquinha na ilha final.
+4. Encontra a macaquinha na ilha final: anda até ela e toca em Conversar (GDD 9.0.77).
 5. Ganhando ou perdendo, volta ao hub.
 
 Cada ilha: **uma onda curta → chefe → recompensa → travessia**.
@@ -225,7 +225,7 @@ O bicho da mão + a roupa, em qualquer ordem. O nome aparece na tela ao formar, 
 Preços e contas: GDD 9.0.51. Marcos: lista no GDD 9.0.45.
 
 ## 7. Hub
-Desde a versão 1.0.53 é uma ilha comprida de 4 partes (Casa, Praça, Ostra e Praia), que se percorre deslizando, e dá para entrar na casa (GDD 9.0.53).
+Desde a versão 1.0.53 é uma ilha comprida, de 3 partes desde a 1.0.77 (Casa, Praia com a ostra e Praça; GDD 9.0.77), que se percorre deslizando, e dá para entrar na casa (GDD 9.0.53).
 
 Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que passa a morar no hub (versão 1.0.41; detalhes no GDD 9.0.40) ou a andar pelas ilhas (versão 1.0.59; GDD 9.0.59).
 

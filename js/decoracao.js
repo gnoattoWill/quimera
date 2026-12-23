@@ -16,7 +16,7 @@ import { contarPerolasLivres, registrarGasto } from './perolas.js';
 const CANTEIRO = { tamanho: [2, 1], centro: [0, 0], quantidade: 3, solidos: [[-0.45, 0, 0.45], [0.45, 0, 0.45]] };
 export const LUGARES_DA_DECORACAO = [
   {
-    id: 'jardim', nome: 'Jardim', superficie: 'ilha', inicio: [-27, 0],
+    id: 'jardim', nome: 'Jardim', superficie: 'ilha', inicio: [-9, 0],
     opcoes: [{ id: 'flores', nome: 'Flores', preco: 2, ...CANTEIRO }, { id: 'abacaxis', nome: 'Abacaxis', preco: 2, ...CANTEIRO }, { id: 'girassois', nome: 'Girassóis', preco: 4, ...CANTEIRO }],
   },
   {
@@ -28,7 +28,7 @@ export const LUGARES_DA_DECORACAO = [
     ],
   },
   {
-    id: 'praca', nome: 'Praça', superficie: 'ilha', inicio: [-18, -2.6],
+    id: 'praca', nome: 'Praça', superficie: 'ilha', inicio: [9, -2.6],
     opcoes: [
       { id: 'fogueira', nome: 'Fogueira', preco: 2, tamanho: [2, 2], centro: [0.02, 0.14], solidos: [[0, 0, 0.6]] },
       { id: 'fonte', nome: 'Fonte', preco: 6, tamanho: [2, 2], centro: [0, 0], solidos: [[0, 0, 1]] },
@@ -36,7 +36,7 @@ export const LUGARES_DA_DECORACAO = [
     ],
   },
   {
-    id: 'telhado', nome: 'Telhado', semNada: 'Palha', enquadre: { x: -27, y: 2.7, z: -2.6, distancia: 8.4, giro: 0.35 },
+    id: 'telhado', nome: 'Telhado', semNada: 'Palha', enquadre: { x: -9, y: 2.7, z: -2.6, distancia: 8.4, giro: 0.35 },
     opcoes: [{ id: 'telhadoDeConchas', nome: 'Conchas', preco: 2 }, { id: 'telhadoAzul', nome: 'Telhas azuis', preco: 4 }],
   },
   {
@@ -131,14 +131,14 @@ export function montarDecoracao(idDoLugar, id) {
 // ---------- Soltos (versão 1.0.56): onde está cada um ----------
 
 // { 'fonte#1': { coluna, linha, giro } }. prepararArrumacao(montados) monta o primeiro, com o que o save
-// de antes tinha em cada lugar (gradeDosEnfeites.js)
-export function lerArrumados(prepararArrumacao) {
+// de antes tinha em cada lugar; levarParaATresPartes(arrumados) muda os da ilha antiga (gradeDosEnfeites.js)
+export function lerArrumados(prepararArrumacao, levarParaATresPartes) {
   const decoracao = lerDecoracao();
   if (!decoracao) return {};
   if (!decoracao.arrumados) {
     decoracao.arrumados = prepararArrumacao(decoracao.montados);
     for (const { id, superficie } of [...LUGARES_DA_DECORACAO, ...LUGARES_DO_QUARTO]) if (superficie) delete decoracao.montados[id];
-    decoracao.quartoEhGrande = true;
+    decoracao.quartoEhGrande = decoracao.ilhaTemTresPartes = true;
   }
   // Versão 1.0.62: o quarto cresceu 2 m para cada lado. O que já estava nele continua no meio, na mesma
   // distância da parede de trás
@@ -148,6 +148,10 @@ export function lerArrumados(prepararArrumacao) {
       if (superficie) decoracao.arrumados[copia] = { ...lugar, coluna: lugar.coluna + (superficie === 'parede' ? 8 : 4) };
     }
     decoracao.quartoEhGrande = true;
+  }
+  if (!decoracao.ilhaTemTresPartes) {
+    levarParaATresPartes(decoracao.arrumados);
+    decoracao.ilhaTemTresPartes = true;
   }
   return decoracao.arrumados;
 }
