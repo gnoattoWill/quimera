@@ -22,6 +22,7 @@ import { obterAlturaDoChao, obterSolidos } from './terreno.js';
 import { RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import { criarCaraDoChefe, zerarCara, incharCara, fazerCareta, levarSusto, estaDeBocaAberta, desfazerCareta, mostrarCareta } from './reacoesDosChefes.js';
+import { criarRosto, zerarRosto, moverRosto } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
 export const DANO_DO_GOLPE_COM_BICHO = 2;
@@ -53,6 +54,9 @@ const DISTANCIA_DO_YOINK_PARA_FORA = 6; // metros para fora da beira
 const DISTANCIA_PARA_MIRAR_O_YOINK = 30;
 const SUAVIDADE_DA_POSE = 14; // quanto a pose anda por segundo até a pose pedida
 const DURACAO_DO_TRANCO = 0.25; // segundos: o corpo amassa e estica quando apanha
+// O jogador voa longe em todo golpe (versão 1.0.79, pedido do dono): 1 = 5,5 m (combate.js). Era só a força do golpe
+const VOO_MINIMO = 1;
+const VOO_A_MAIS = 0.8; // o golpe mais forte: 1,8 (9,9 m)
 const DURACAO_DO_RISO = 1.2; // segundos rindo depois de acertar o jogador
 const ESTRELAS_NA_ABERTURA = 3;
 // ========================================
@@ -155,6 +159,7 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
     },
   };
   chefe.cara = criarCaraDoChefe(ficha, partes, cena, opcoes);
+  chefe.rosto = criarRosto(); // vira junto com os golpes (rostoDoChefe.js)
   chefe.estrelinhas = criarEstrelinhas(modelo, ficha.alturaDasEstrelas, 1, 1.4, ESTRELAS_NA_ABERTURA);
   return chefe;
 }
@@ -277,6 +282,7 @@ export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   chefe.golpesSeguidos = 0;
   descansar(chefe);
   zerarCara(chefe.cara);
+  zerarRosto(chefe.rosto);
   chefe.x = x;
   chefe.z = z;
   chefe.y = obterAlturaDoChao(x, z, 0);
@@ -314,6 +320,7 @@ export function esconderChefe(chefe) {
   chefe.modelo.visible = false;
   chefe.tirarDaPlaca?.();
   zerarCara(chefe.cara);
+  zerarRosto(chefe.rosto);
   chefe.estrelinhas.zerar();
   chefe.ficha.esconderExtras?.(chefe);
   mudarDeEstadoDoChefe(chefe, ESTADO_ESCONDIDO);
@@ -343,6 +350,7 @@ export function atualizarChefe(chefe, segundos) {
   for (const chave in chefe.poseAlvo) chefe.pose[chave] += (chefe.poseAlvo[chave] - chefe.pose[chave]) * passo;
   desfazerCareta(chefe.cara);
   chefe.ficha.posar(chefe.partes, chefe.pose, chefe.tempoVivo);
+  moverRosto(chefe, segundos);
   mostrarCareta(chefe.cara, segundos, chefe.tempoVivo);
   chefe.ficha.vestir?.(chefe.partes, chefe.pose, chefe.tempoVivo);
   if (!chefe.controladoPorFora) colocarModeloNoLugar(chefe);
@@ -359,6 +367,7 @@ export function animarChefeNaCena(chefe, segundos) {
   chefe.estado.atualizar(chefe, segundos);
   const passo = 1 - Math.exp(-SUAVIDADE_DA_POSE * segundos);
   for (const chave in chefe.poseAlvo) chefe.pose[chave] += (chefe.poseAlvo[chave] - chefe.pose[chave]) * passo;
+  desfazerCareta(chefe.cara);
   chefe.ficha.posar(chefe.partes, chefe.pose, chefe.tempoVivo);
   chefe.ficha.vestir?.(chefe.partes, chefe.pose, chefe.tempoVivo);
 }
@@ -611,9 +620,9 @@ export function andarComChefe(chefe, direcaoX, direcaoZ, distancia) {
   return resultadoDoPasso;
 }
 
-// Tenta acertar o jogador (forca: de 0 a 1, o quanto ele voa). Acertou: o chefe ri.
+// Tenta acertar o jogador (forca: de 0 a 1, o quanto ele voa além do voo mínimo). Acertou: o chefe ri.
 export function tentarAcertarJogador(chefe, origemX, origemZ, forca) {
-  if (!chefe.contexto.ferirJogador(origemX, origemZ, forca)) return false;
+  if (!chefe.contexto.ferirJogador(origemX, origemZ, VOO_MINIMO + forca * VOO_A_MAIS)) return false;
   chefe.risoRestante = DURACAO_DO_RISO;
   chefe.contexto.efeitos.risada();
   return true;

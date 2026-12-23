@@ -3,7 +3,7 @@
 // LENTOS e bem visíveis, em leques, rodas e espirais, com vãos por onde o macaquinho passa.
 // Regras (ROGUELITE.md, 4.0):
 // - cada tipo tem forma e cor próprias, contorno preto e uma mancha no chão embaixo dele;
-// - tiram pouco (1 da barra; o golpe do chefe tira 2), porque são muitos;
+// - os dos bichos e do mar tiram 1 da barra, e os dos chefes, 2 (o golpe do chefe tira 4);
 // - pedras, coqueiros e corais seguram os tiros (cada coral aguenta 3 espinhos do Peixe-leão);
 // - quem está bem no alto (pulando, em cima de uma pedra) passa por cima;
 // - acertar um bicho no chefe ESTOURA todos os tiros da tela (é a "bomba" do jogo; estouroDosTiros.js).
@@ -198,7 +198,7 @@ const giroDoTiro = new THREE.Quaternion();
 const angulos = new THREE.Euler(0, 0, 0, 'YXZ');
 const SEM_GIRO = new THREE.Quaternion();
 
-// eventos: { ferir(x, z), aoBaterNoSolido(solido, dirX, dirZ), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor) }
+// eventos: { ferir(x, z, ehDeMob), aoChefeAtirar(angulo), aoBaterNoSolido(solido, dirX, dirZ), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor) }
 export function criarProjeteis(cena, opcoes, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
   const grupos = {};
@@ -246,6 +246,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.sumindo = -1;
     tiro.esperaDoEstouro = -1;
     tiro.estaParado = false;
+    if (!grupo.tipo.ehDeMob) eventos.aoChefeAtirar(angulo);
     return tiro;
   }
   // Tira o tiro "indice": o último vivo vem para o lugar dele
@@ -294,7 +295,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     }
     if (podeFerir && jogador.y < (grupo.tipo.ehRasteiro ? ALTURA_QUE_PASSA_DO_RASTEIRO : ALTURA_QUE_PASSA_POR_CIMA) && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
       // Só some se machucou (quem acabou de apanhar está protegido: o tiro atravessa)
-      if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ)) tiro.sumindo = 0;
+      if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ, grupo.tipo.ehDeMob)) tiro.sumindo = 0;
     }
     return true;
   }

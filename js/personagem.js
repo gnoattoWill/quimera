@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { juntarPecasParadas } from './juntarPecas.js';
-import { criarFolha, montarSemMaisLados, criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha } from './geometriaFacetada.js';
+import { criarFolha, criarGeometriaDoContorno, criarGeometriaDoContornoDaFolha } from './geometriaFacetada.js';
 import { achatarLugares } from './montadorFofo.js';
 import { virarMetal } from './dourado.js';
 import { montarLaco } from './rostoDoMacaco.js';
@@ -168,10 +168,6 @@ export function criarJunta(posicaoX, posicaoY, posicaoZ) {
 // ehDeOuro: a pele inteira de metal, menos o rosto (a estátua, 1.0.75).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto (rostoDoMacaco.js).
 export function montarPersonagem(grupo, opcoes = {}) {
-  return montarSemMaisLados(() => montarPersonagemNoGrupo(grupo, opcoes));
-}
-
-function montarPersonagemNoGrupo(grupo, opcoes) {
   soltarPeleDoMacaquinho(grupo);
   while (grupo.children.length > 0) grupo.remove(grupo.children[0]); // geometrias e materiais ficam guardados
   const juntas = []; // todas, para achatar as peças de cada uma no fim

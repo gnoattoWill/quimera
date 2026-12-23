@@ -21,6 +21,7 @@ import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarRedemoinhoDeLama } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
+import { virarRostoNoGolpe } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.2;
@@ -454,6 +455,7 @@ const ESTADO_RABADA = {
       dados.rabadas += 1;
       dados.jaAcertou = false;
       contexto.projeteis.soltarLeque('lama', raboX, raboZ, chefe.angulo + Math.PI, quantidade, (quantidade - 1) * VAO_DO_LEQUE, VELOCIDADE_DA_LAMA);
+      virarRostoNoGolpe(chefe, dados.rabadas % 2 ? 1 : -1); // a cara vai com o rabo
       contexto.efeitos.projeteis();
       contexto.efeitos.soco();
       contexto.efeitos.poeira(raboX, 0.2, raboZ, 0.7);

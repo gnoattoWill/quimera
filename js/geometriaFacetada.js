@@ -27,55 +27,13 @@ export function anelChanfrado(largura, profundidade, chanfro, centroX = 0, centr
   ].map(([x, z]) => [x + centroX, z + centroZ]);
 }
 
-// Mais detalhe nos personagens (versão 1.0.9, pedido do dono: "dobre o número de polígonos"):
-// enquanto o macaquinho e os mobs são montados, todo anel redondo (e todo tubo) ganha o DOBRO
-// de lados. Fica mais redondo, com o mesmo jeito facetado. O cenário não muda.
-export const MULTIPLICADOR_DE_LADOS_DOS_PERSONAGENS = 2;
-let multiplicadorDeLados = 1;
-export function montarComMaisLados(construir) {
-  return montarComMultiplicador(MULTIPLICADOR_DE_LADOS_DOS_PERSONAGENS, construir);
-}
-// Sem dobrar, mesmo dentro de montarComMaisLados (moradores do hub, versão 1.0.41: já são
-// desenhados com os lados que precisam)
-export function montarSemMaisLados(construir) {
-  return montarComMultiplicador(1, construir);
-}
-function montarComMultiplicador(multiplicador, construir) {
-  const antes = multiplicadorDeLados;
-  multiplicadorDeLados = multiplicador;
-  try {
-    return construir();
-  } finally {
-    multiplicadorDeLados = antes;
-  }
-}
-
-// Contorno com forma própria (estrela, asa): com o dobro de lados, ganha um ponto no meio de cada
-// lado. pontos: [[x, z], ...] ou [[x, y, z], ...] (fechado: o último liga no primeiro).
-export function anelPorPontos(pontos) {
-  if (multiplicadorDeLados === 1) return pontos;
-  const saida = [];
-  for (let i = 0; i < pontos.length; i++) {
-    const atual = pontos[i];
-    const proximo = pontos[(i + 1) % pontos.length];
-    for (let parte = 0; parte < multiplicadorDeLados; parte++) {
-      const fracao = parte / multiplicadorDeLados;
-      saida.push(atual.map((valor, eixo) => valor + (proximo[eixo] - valor) * fracao));
-    }
-  }
-  return saida;
-}
-
 // Anel de n pontos em volta (polígono regular esticado em x e z).
 // giro: começa meia face girado, para ter uma face reta virada para a frente.
-// podeMultiplicar: false mantém os n lados mesmo em montarComMaisLados (cabeça do macaquinho,
-// que tem o rosto colado numa face reta da frente).
-export function anelRedondo(quantidade, raioX, raioZ, giro = true, podeMultiplicar = true) {
-  const quantidadeDePontos = podeMultiplicar ? quantidade * multiplicadorDeLados : quantidade;
+export function anelRedondo(quantidade, raioX, raioZ, giro = true) {
   const pontos = [];
-  const deslocamento = giro ? Math.PI / quantidadeDePontos : 0;
-  for (let i = 0; i < quantidadeDePontos; i++) {
-    const angulo = deslocamento + (i / quantidadeDePontos) * Math.PI * 2;
+  const deslocamento = giro ? Math.PI / quantidade : 0;
+  for (let i = 0; i < quantidade; i++) {
+    const angulo = deslocamento + (i / quantidade) * Math.PI * 2;
     pontos.push([Math.sin(angulo) * raioX, Math.cos(angulo) * raioZ]);
   }
   return pontos;

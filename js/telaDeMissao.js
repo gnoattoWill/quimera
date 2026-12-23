@@ -107,6 +107,7 @@ import { FICHA_DO_CROCODILO } from './crocodilo.js';
 import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
+import { avisarTiroAoRosto } from './rostoDoChefe.js';
 import { criarEstouroDosTiros } from './estouroDosTiros.js';
 import { criarAtaqueDoMar } from './ataqueDoMar.js';
 import { soltarTirosDoMob } from './tirosDosMobs.js';
@@ -213,12 +214,14 @@ const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 const DISTANCIA_DO_PULO_DA_PAREDE = 3.4; // metros para trás
 const DURACAO_DO_PULO_DA_PAREDE = 0.55; // segundos
 const direcaoDoPuloDaParede = { x: 0, z: 0 }; // reaproveitado
-const GOLPES_DO_ACERTO_DO_CHEFE = 2; // (3 até a versão 1.0.36)
+const GOLPES_DO_ACERTO_DO_CHEFE = 4; // versão 1.0.79, pedido do dono (3 até a versão 1.0.36, e 2 até a 1.0.78)
 // Chão quente da ilha vulcânica (versão 1.0.33, chaoQuente.js)
 const GOLPES_DO_CHAO_QUENTE = 1;
-// Projéteis (versão 1.0.36, projeteis.js): tiram pouco, porque são muitos
-const GOLPES_DO_PROJETIL = 1;
+// Projéteis (versão 1.0.36, projeteis.js): tiram menos, porque são muitos
+const GOLPES_DO_PROJETIL = 1; // dos bichos e do mar
+const GOLPES_DO_TIRO_DO_CHEFE = 2; // versão 1.0.79, pedido do dono (era 1): tiros, veneno e chuva
 const PULINHO_DO_PROJETIL = 0.12;
+const PASSOS_DO_DESVIO = 6; // de 15 em 15 graus (desviarDoMar)
 const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega (versão 1.0.37)
 // Ilhas secretas (versão 1.0.47, etapa R12): o chefe de cada uma
 const LUZ_DA_APRESENTACAO = 3; // metros
@@ -823,6 +826,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       novoMapa.chefesPorIlha = { tropical: novoMapa.chefeTropical, recife: novoMapa.chefeDoRecife, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo, navio: novoMapa.kraken };
       novoMapa.projeteis = criarProjeteis(novoMapa.cena, OPCOES_DOS_MAPAS, {
         ferir: ferirDeLeve,
+        aoChefeAtirar: (angulo) => avisarTiroAoRosto(novoMapa.chefe, angulo),
         aoBaterNoSolido: (solido, direcaoX, direcaoZ) => novoMapa.objetosDestrutiveis?.acertarSolidoComEspinho(solido, direcaoX, direcaoZ),
         aoEstourar: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 0.5),
         aoEstourarComBicho: estouroDosTiros.estourar,
@@ -1566,10 +1570,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return posicao.y < ALTURA_MAXIMA_NO_GELO && !estaNoAr(posicao) && Boolean(mapa.ehLamaNoChao?.(posicao.x, posicao.z));
   }
 
-  // Um arranhão (projétil, veneno, espinho da chuva): 1 da barra e um pulinho, sem largar o bicho
-  // da mão. Devolve se machucou
-  function ferirDeLeve(origemX, origemZ) {
-    return contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.06, undefined, false, PULINHO_DO_PROJETIL, false, GOLPES_DO_PROJETIL, true);
+  // Um arranhão (projétil, veneno, espinho da chuva): 1 da barra (2 se for do chefe) e um pulinho, sem
+  // largar o bicho da mão. Devolve se machucou
+  function ferirDeLeve(origemX, origemZ, ehDeMob = false) {
+    return contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.06, undefined, false, PULINHO_DO_PROJETIL, false, ehDeMob ? GOLPES_DO_PROJETIL : GOLPES_DO_TIRO_DO_CHEFE, true);
   }
 
   // Coral quebrado (versão 1.0.36): às vezes um bicho sai de dentro dele. Não conta para a onda (é
@@ -1583,6 +1587,28 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.mobsDoMapa.chamarMob(bicho, coral.x, coral.z, 0, medirTempoParadoDaIlha(numeroDaIlha), medirAtrasoDoAtaqueDaIlha(numeroDaIlha));
   }
 
+  // Jogado pelo chefe na direção do mar (versão 1.0.79), voa ao longo da praia: na beira a água o segurava
+  // e ele subia e caía no mesmo lugar. Gira a direção só o que falta para cair na ilha (até 90 graus)
+  function desviarDoMar(empurrao) {
+    const { x, z } = jogador.modelo.position;
+    const { direcaoX, direcaoZ, distancia } = empurrao;
+    const centro = contextoDoChefe.centroDaIlha;
+    let maisPerto = Infinity;
+    for (let passo = 0; passo <= PASSOS_DO_DESVIO; passo++) {
+      for (const lado of [-1, 1]) {
+        const giro = (lado * passo * Math.PI) / 2 / PASSOS_DO_DESVIO;
+        const novaX = direcaoX * Math.cos(giro) + direcaoZ * Math.sin(giro);
+        const novaZ = direcaoZ * Math.cos(giro) - direcaoX * Math.sin(giro);
+        const doMeio = Math.hypot(x + novaX * distancia - centro.x, z + novaZ * distancia - centro.z);
+        if (doMeio >= maisPerto) continue;
+        maisPerto = doMeio;
+        empurrao.direcaoX = novaX;
+        empurrao.direcaoZ = novaZ;
+      }
+      if (maisPerto <= RAIO_DA_ILHA) return;
+    }
+  }
+
   // O que o chefe precisa saber do mundo (chefes.js). Um objeto só, reaproveitado.
   const contextoDoChefe = {
     posicaoDoJogador: jogador.modelo.position,
@@ -1591,10 +1617,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     pocas: [], // as de lama do Mangue, no mundo (o Crocodilo-marinho salta delas)
     // Pulando (ou agarrado numa pedra ou coqueiro) passa por cima da onda de areia e do terremoto
     jogadorEstaNoAr: () => estaNoAr(jogador.modelo.position) || estaEscalando(escalada),
-    // forca: de 0 a 1, o quanto o jogador voa (cada acerto tira um golpe da barra, como os mobs)
+    // forca: o quanto o jogador voa (1 = 5,5 metros)
     ferirJogador(origemX, origemZ, forca) {
       const chefe = mapa.chefe;
-      return contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.12 + forca * 0.2, chefe ? chefe.y : undefined, false, forca, false, GOLPES_DO_ACERTO_DO_CHEFE);
+      const acertou = contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.12 + Math.min(1, forca) * 0.2, chefe ? chefe.y : undefined, false, forca, false, GOLPES_DO_ACERTO_DO_CHEFE);
+      if (acertou) desviarDoMar(combate.empurrao);
+      return acertou;
     },
     ferirDeLeve, // versão 1.0.36
     get conves() {

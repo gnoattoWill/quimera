@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
 import { achatarLugares, criarMontador, BRANCO, PRETO } from './montadorFofo.js';
 import { criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
-import { anelRedondo, montarSemMaisLados } from './geometriaFacetada.js';
+import { anelRedondo } from './geometriaFacetada.js';
 
 // ---------- Um por um ----------
 
@@ -174,9 +174,6 @@ function montarPapagaio(m, corpo) {
 const MONTAGENS = { tartaruga: montarTartaruga, pelicano: montarPelicano, eremita: montarEremita, lontra: montarLontra, papagaio: montarPapagaio };
 
 export function criarModeloDoMorador(id, opcoes = {}) {
-  return montarSemMaisLados(() => montarModelo(id, opcoes));
-}
-function montarModelo(id, opcoes) {
   const modelo = new THREE.Group();
   const corpo = criarJunta(0, 0, 0);
   modelo.add(corpo);

@@ -4,7 +4,6 @@
 // quadro, que cobre tudo, então nunca aparece.
 import * as THREE from 'three';
 import { MONSTROS } from './telaDoVisualizador.js';
-import { montarComMaisLados } from './geometriaFacetada.js';
 
 // ===== Valores para ajustar testando =====
 const ANGULO_DA_CAMERA = 32; // graus
@@ -57,7 +56,7 @@ export function criarRetratos(renderizador) {
   function obterModelo(id) {
     if (modelos.has(id)) return modelos.get(id);
     const monstro = MONSTROS[id];
-    const { modelo, partes } = montarComMaisLados(() => monstro.criar({}));
+    const { modelo, partes } = monstro.criar({});
     monstro.posar(partes, { fasePasso: 0, corrida: 0, faseDasAsas: 0, tempoVivo: 0 });
     const grupo = new THREE.Group(); // gira em volta do meio do modelo
     grupo.add(modelo);

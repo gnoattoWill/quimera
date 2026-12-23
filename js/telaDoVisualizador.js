@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
-import { contarTriangulos, montarComMaisLados } from './geometriaFacetada.js';
+import { contarTriangulos } from './geometriaFacetada.js';
 import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
@@ -200,7 +200,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
       // Monstro: o botão Correr faz ele andar; o de expressão troca a pose de ataque
       modeloDoMonstro?.tirarDaPlaca?.(); // o visual novo limpa a memória dele
       modelo.clear();
-      modeloDoMonstro = montarComMaisLados(() => monstro.criar({})); // como no jogo (versão 1.0.9)
+      modeloDoMonstro = monstro.criar({});
       modelo.add(modeloDoMonstro.modelo);
       monstro.posar(modeloDoMonstro.partes, monstro.poses[indiceDaPoseDoMonstro].valores); // esconde o que não é desta pose
       informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' + contarDesenhos(modelo) + ' desenhos · ' +

@@ -11,6 +11,7 @@ import { criarTentaculoDaLuta } from './chefesIlustrados/krakenNoJogo.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { DANO_DO_BICHO_ARREMESSADO, tentarAcertarJogador } from './chefes.js';
+import { virarRostoPara } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
 export const VIDA_DE_CADA_TENTACULO = 15; // versão 1.0.71, pedido do dono: 50% a mais (10 desde a 1.0.58)
@@ -219,6 +220,7 @@ function baterNoConves(tentaculo) {
     efeitos.poeira(x, 0.2, z, 0.9);
     for (const lado of [-1, 1]) projeteis.soltar('nanquim', x + direcaoZ * lado * 0.7, z - direcaoX * lado * 0.7, tentaculo.angulo + (lado * Math.PI) / 2, VELOCIDADE_DOS_TIROS);
   }
+  virarRostoPara(chefe, tentaculo.baseX, tentaculo.baseZ); // a cara vira para o tentáculo que bateu
   efeitos.projeteis();
   // Acerta quem está embaixo dele, no chão ou pulando
   const [aoLongo, deLado] = medirNoTentaculo(tentaculo, jogador);

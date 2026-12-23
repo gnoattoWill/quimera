@@ -9,6 +9,7 @@
 // (os do um-dois, do soco-canhão, da investida e do terremoto estão em tamarutaca.js)
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, andarComChefe } from './chefes.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
+import { virarRostoNoGolpe } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
 export const VELOCIDADE_DA_ONDINHA = 4; // m/s (projeteis.js ainda multiplica pelo ritmo dos chefes)
@@ -33,6 +34,7 @@ export function soltarOndaDoSoco(chefe, lado, velocidade = VELOCIDADE_DA_ONDINHA
   const x = chefe.x + frenteX * DISTANCIA_DA_LUVA + frenteZ * lado * LUVA_PARA_O_LADO;
   const z = chefe.z + frenteZ * DISTANCIA_DA_LUVA - frenteX * lado * LUVA_PARA_O_LADO;
   projeteis.soltar('ondaDeAreia', x, z, chefe.angulo, velocidade);
+  virarRostoNoGolpe(chefe, -lado); // a cara acompanha o ombro que vai para a frente
   efeitos.projeteis();
   efeitos.poeira(x, 0.2, z, 0.45);
   efeitos.tremer(0.06);

@@ -35,8 +35,8 @@ const CERCA = [[-6.9, -2.1], [-7.1, -3.2], [-6.9, -4.3], [-6.4, -5.4], [-5.6, -6
 const PEDRAS_DO_CAMINHO = [[0.25, 6.2], [-0.2, 4.9], [0.2, 3.6], [-0.15, 2.3], [0.25, 1], [-0.1, -0.3], [0.2, -1.6], [0.05, -2.8]];
 
 const criarParede = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(8, RAIO_DA_CASINHA, RAIO_DA_CASINHA, true, false), luz: 0.95 },
-  { y: ALTURA_DA_PAREDE, pontos: anelRedondo(8, RAIO_DA_CASINHA * 0.95, RAIO_DA_CASINHA * 0.95, true, false) },
+  { y: 0, pontos: anelRedondo(8, RAIO_DA_CASINHA, RAIO_DA_CASINHA), luz: 0.95 },
+  { y: ALTURA_DA_PAREDE, pontos: anelRedondo(8, RAIO_DA_CASINHA * 0.95, RAIO_DA_CASINHA * 0.95) },
 ], { fecharEmbaixo: false });
 // Telhado gorducho, com a barra caída e a ponta torta
 const criarTelhado = () => criarPecaPorAneis([

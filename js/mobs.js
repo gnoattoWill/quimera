@@ -35,7 +35,6 @@ import { obterAlturaDoChao } from './terreno.js';
 import { criarEstrelinhas, levarUmGolpe, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { tocarEstrelaAparecendo, tocarChoque } from './sons.js';
-import { montarComMaisLados } from './geometriaFacetada.js';
 import { VOLTAS_DE_TINTA_POR_GIRO } from './tirosDosMobs.js';
 import { RITMO_DO_BICHO_LENTO } from './arremessosDosBichos.js';
 
@@ -412,7 +411,7 @@ function distribuirVagasNaRoda(mobs, contexto, segundos) {
 
 function criarMob(idDoTipo, x, z, y, opcoes) {
   const tipo = TIPOS_DE_MOB[idDoTipo];
-  const { modelo, partes } = montarComMaisLados(() => tipo.criarModelo(opcoes)); // dobro de lados (versão 1.0.9)
+  const { modelo, partes } = tipo.criarModelo(opcoes);
   const regras = tipo.regras;
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   modelo.scale.setScalar(regras.escala);

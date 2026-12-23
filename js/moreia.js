@@ -23,6 +23,7 @@ import { obterSolidos } from './terreno.js';
 import { criarFlorDeBrasas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarVulcoesDoCovil } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
+import { virarRostoPara } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.35;
@@ -174,6 +175,7 @@ function atualizarRabo(chefe, segundos) {
   } else if (depoisDoAviso < TEMPO_DA_VARRIDA) {
     if (!golpe.varrendo) {
       golpe.varrendo = true;
+      virarRostoPara(chefe, golpe.x, golpe.z); // a cara vira para o rabo que varre
       chefe.contexto.efeitos.soco();
     }
     deitado = 1;
