@@ -30,6 +30,7 @@ import {
   mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
   tentarAcertarJogador, sortearEntre, TEMPO_TONTO_DA_BATIDA,
 } from './chefes.js';
+import { virarRostoNoGolpe } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
 // (a vida e a velocidade de cada ilha são iguais para todos os chefes: chefes.js)
@@ -554,6 +555,7 @@ const ESTADO_TERREMOTO = {
       return;
     }
     chefe.dados.bateu = true;
+    virarRostoNoGolpe(chefe);
     const efeitos = chefe.contexto.efeitos;
     efeitos.terremoto();
     efeitos.tremer(0.5);

@@ -510,8 +510,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
-### 9.0.79 Limpeza dos modelos antigos (versão 1.0.79, pedido do dono)
-- **Nada muda no jogo.** Saíram as sobrancelhas coladas (`caraDeMau.js`) e o dobro de lados dos bichos (`montarComMaisLados` e `anelPorPontos`): só os modelos antigos usavam.
+### 9.0.79 Chefes mais fortes e limpeza dos modelos antigos (versão 1.0.79, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Dano dos chefes, o dobro** (a barra tem 10): cada tiro, mancha de veneno ou espinho da chuva tira **2** (era 1); cada golpe com o corpo, onda ou tentáculo tira **4** (era 2). Tiros dos bichos e do mar (1), bichos (2) e chão quente (1) ficam iguais.
+- **O golpe do chefe joga longe:** de 7,9 a 9,9 m (era 3 a 5,5 m) e mais alto. Na beira da ilha o voo se desvia ao longo da praia, até 90 graus, em vez de travar na água. Os tiros continuam dando só um pulinho, e o convés que quebra joga como antes.
+- **O rosto vira com os golpes, nos 7 chefes:** no aviso ele se arma para um lado; no golpe, chicoteia para o outro e desce o queixo. A cada tiro ou soco também vira; na batida de um tentáculo (Kraken) ou do rabo (Moreia), olha para ele. Entre os golpes, segue o jogador. O Peixe-leão e o Tamboril não têm pescoço: viram o corpo. Só desenho: mira e área dos golpes não mudam.
+- Código: `js/rostoDoChefe.js`; `VOO_MINIMO` e `VOO_A_MAIS` em `js/chefes.js`; `GOLPES_DO_ACERTO_DO_CHEFE`, `GOLPES_DO_TIRO_DO_CHEFE` e `desviarDoMar` em `js/telaDeMissao.js`.
+- **Limpeza (nada muda no jogo):** saíram as sobrancelhas coladas (`caraDeMau.js`) e o dobro de lados dos bichos (`montarComMaisLados` e `anelPorPontos`): só os modelos antigos usavam.
 - **Decidido:** o Sapo saltador, a Estrela-do-mar e o Cavalo-marinho voltam ao jogo, em outra versão.
 
 ### 9.0.78 Bichos ilustrados (versão 1.0.78, pedido do dono; vale mais que as seções abaixo onde discordar)
