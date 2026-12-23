@@ -55,7 +55,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
-- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), nuvem de poeira (Tamarutaca, cor de areia), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
+- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), onda de areia (Tamarutaca, rente ao chão), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
 - **Justo:** sempre com aviso antes; cada tiro tira **1** da barra (o golpe do chefe tira 2; 3 até a 1.0.36) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**.
@@ -72,13 +72,14 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 
 | Ataque | Aviso | Efeito | Abertura |
 |---|---|---|---|
-| **Um-dois** | ergue as luvas e balança | 2 socos rápidos para a frente | curta |
-| **Soco-canhão** | recua um braço e treme | soco forte com onda de areia em linha reta | a luva fica presa na areia; depois, **tonta** |
-| **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta | se bater em pedra ou coqueiro, fica **tonta** 3 s |
-| **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula | média |
+| **Um-dois** | ergue as luvas e balança | 2 socos rápidos para a frente, uma onda pequena cada | curta |
+| **Soco-canhão** | socos rápidos; depois recua um braço e treme | soco forte com onda grande em linha reta | a luva fica presa na areia; depois, **tonta** |
+| **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta; se frear sem bater, dá 1 soco | se bater em pedra ou coqueiro, fica **tonta** 3 s |
+| **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula; depois 8 socos girando | **tonta** |
 
 - **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
-- **Nuvens de poeira** (versão 1.0.39, pedido do dono: os tiros dela são a poeira do golpe a distância): o soco-canhão solta 4 nuvens dos lados da onda de areia (6 na fase 2) e, ao arrancar a luva, um leque de 4 mirado no jogador (5 na fase 2); o terremoto, uma roda de 8 atrás do anel. O um-dois é só de perto, sem tiros.
+- **Um soco, uma onda** (versão 1.0.66, pedido do dono; GDD 9.0.66): os tiros dela são ondas de areia pequenas, como a do soco-canhão, e cada uma sai de um soco. Dá para pular por cima. O um-dois solta 2; o soco-canhão vem depois de 2 socos rápidos (3 da fase 2 em diante); a investida que freia sem bater termina com 1; depois do anel do terremoto ela gira dando 8.
+- **Paredão** (fase 2; agachada, de braços abertos): soca de um lado para o outro montando um muro com um buraco, e o empurra; 3 vezes. **Temporal de socos** (fase 3; as duas luvas para trás): varre a ilha de um lado para o outro, 24 socos.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
 ### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33

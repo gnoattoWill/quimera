@@ -179,6 +179,7 @@
   - [x] **Versão 1.0.63:** (GDD 9.0.63) splash sempre à vista e maior; sem textos no meio da tela; sala de testes em Configurações.
   - [x] **Versão 1.0.64:** (GDD 9.0.64) sem mira: ataca para onde olha; chefe sem invencibilidade; tiros mais espaçados e mais lentos.
   - [x] **Versão 1.0.65:** (GDD 9.0.65) mira automática de volta, só de perto (2 m).
+  - [x] **Versão 1.0.66:** (GDD 9.0.66) Tamarutaca: um soco, uma onda de areia.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.
