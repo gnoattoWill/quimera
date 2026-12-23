@@ -30,6 +30,7 @@
 //   (versão 0.20.21: a pistola e o canhão saíram e não há mais o que recarregar);
 // - arrastar = andar; pinça = zoom.
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono).
+import { esquecerRuidos } from './chefesIlustrados/estilo.js';
 import { criarOstraDaIlha, medirDuracaoDaOstra } from './ostra.js';
 import { criarTelaDeMelhorias } from './telaDeMelhorias.js';
 import { contarPerolasLivres, registrarOndaVencida, registrarVitoria, venceuAlgumaIlha } from './perolas.js';
@@ -666,6 +667,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mapaDeAgora.chefesPorIlha[tipo] = chefe;
       mapaDeAgora.chefes.push(chefe);
     }
+    esquecerRuidos(); // as texturas dos chefes já estão pintadas
   }
 
   // O que cada bicho avisa (golpes, captura, morte)
@@ -754,6 +756,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         aoBaterNoSolido: (solido, direcaoX, direcaoZ) => novoMapa.objetosDestrutiveis?.acertarSolidoComEspinho(solido, direcaoX, direcaoZ),
         aoEstourar: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 0.5),
       });
+      esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)
       novoMapa.chefes.forEach(ligarEventosDoChefe);
       novoMapa.chefe = novoMapa.chefeTropical;
       novoMapa.chaoQuente = criarChaoQuente(novoMapa.cena, {

@@ -16,6 +16,7 @@
 // - CARROSSEL DE LUZES (fase 3): rodas que giram para um lado e para o outro (golpesDaFaseFinal.js).
 // - HORA DE BATER: só quando ele cansa (chefes.js); a luz da testa apaga.
 import * as THREE from 'three';
+import { criarTamborilNoJogo, criarLuzFalsa, vestirTamboril } from './chefesIlustrados/tamborilNoJogo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
@@ -377,11 +378,10 @@ export function posarTamboril(partes, pose, tempo = 0) {
 
 // ---------- As luzes falsas do Apagão ----------
 
-function criarExtrasDoTamboril(cena, opcoes) {
+function criarExtrasDoTamboril(cena, opcoes, partes) {
   const falsas = [];
   for (let i = 0; i < LUZES_DO_APAGAO - 1; i++) {
-    const { lampada, acesa, apagada } = criarLampada(opcoes);
-    lampada.scale.setScalar(TAMANHO);
+    const { grupo: lampada, acesa, apagada } = criarLuzFalsa(partes); // igualzinha à da testa dele
     lampada.visible = false;
     cena.add(lampada);
     falsas.push({ lampada, acesa, apagada, x: 0, z: 0 });
@@ -741,8 +741,9 @@ const ESTADO_CARROSSEL = criarCarrosselDeLuzes({
 export const FICHA_DO_TAMBORIL = {
   nome: 'TAMBORIL',
   ehMasculino: true,
-  criarModelo: criarModeloDoTamboril,
+  criarModelo: criarTamborilNoJogo,
   posar: posarTamboril,
+  vestir: vestirTamboril,
   criarExtras: criarExtrasDoTamboril,
   atualizarExtras: atualizarExtrasDoTamboril,
   esconderExtras: esconderExtrasDoTamboril,
@@ -754,8 +755,8 @@ export const FICHA_DO_TAMBORIL = {
   estadoInicialDaLuta: ESTADO_RONDANDO,
   estadoTonto: ESTADO_TONTO,
   cara: {
-    junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 0.7, 1.35], galo: { lugar: [0.2, 1.62, 0.62], raio: 0.17 },
-    olhos: [{ lugar: [-0.46, 1.26, 0.92], raio: 0.2 }, { lugar: [0.46, 1.26, 0.92], raio: 0.15 }],
+    semContorno: true, junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 1.05, 1.5], galo: { lugar: [0.18, 2.0, 0.85], raio: 0.17 },
+    olhos: [{ lugar: [-0.56, 1.86, 0.96], raio: 0.19 }, { lugar: [0.56, 1.86, 0.97], raio: 0.22 }],
   },
   poseZerada: POSE_ZERADA_DO_TAMBORIL,
 };
@@ -767,6 +768,7 @@ export function posarTamborilNoVisualizador(partes, valores) {
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   poseDoVisualizador.passo = valores.fasePasso || 0;
   posarTamboril(partes, poseDoVisualizador, valores.tempoVivo || 0);
+  if (partes.ilustrada) vestirTamboril(partes, poseDoVisualizador, valores.tempoVivo || 0); // o visual novo
 }
 export const POSES_DO_TAMBORIL_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },

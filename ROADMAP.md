@@ -180,6 +180,9 @@
   - [x] **Versão 1.0.64:** (GDD 9.0.64) sem mira: ataca para onde olha; chefe sem invencibilidade; tiros mais espaçados e mais lentos.
   - [x] **Versão 1.0.65:** (GDD 9.0.65) mira automática de volta, só de perto (2 m).
   - [x] **Versão 1.0.66:** (GDD 9.0.66) Tamarutaca: um soco, uma onda de areia.
+  - [ ] **Visual novo dos chefes** (estilo Ilustrado, MODELAGEM 6.1; só o visual):
+    - [x] **Versão 1.0.67:** Moreia aprovada, na luta e sem o modelo antigo; os outros 6 na luta e no visualizador.
+    - [ ] O dono aprovar os outros 6; depois, apagar os modelos antigos deles e refazer no mesmo estilo o tentáculo das cenas de chegada.
 
 ## Arte e publicação
 - [ ] 21. Modelos low poly e direção de arte do GDD 2.1 no personagem, nos NPCs e no HUB.

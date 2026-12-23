@@ -15,6 +15,7 @@
 // - CHUVA DE ESPINHOS (fase 2): atira para o alto; as sombras no chão mostram onde caem.
 // - ESPIRAL (fase 2): gira no lugar soltando 3 braços de espinhos; anda-se junto com o vão.
 import * as THREE from 'three';
+import { criarPeixeLeaoNoJogo, vestirPeixeLeao } from './chefesIlustrados/peixeLeaoNoJogo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
@@ -412,7 +413,7 @@ export function posarPeixeLeao(partes, pose, tempo = 0) {
   mandibula.rotation.x = 0.06 + 0.03 * respiro + abertura * 0.62;
 
   espinhos.forEach((espinho, i) => {
-    const lado = (i / (QUANTIDADE_DE_ESPINHOS - 1)) * 2 - 1; // -1 a 1
+    const lado = (i / (espinhos.length - 1)) * 2 - 1; // -1 a 1
     const deitado = -0.62 - i * 0.06 + Math.sin(tempo * 2.4 - i * 0.6) * 0.04;
     const balanco = Math.sin(tempo * 30 + i) * 0.03 * Math.max(pose.tremor, leque * 0.4);
     let paraTras = lerp(deitado, -0.18, leque);
@@ -799,8 +800,9 @@ const ESTADO_JAULA = criarJaulaDeEspinhos({
 export const FICHA_DO_PEIXE_LEAO = {
   nome: 'PEIXE-LEÃO',
   ehMasculino: true, // "ELE FICOU FURIOSO!", "DERROTADO!"
-  criarModelo: criarModeloDoPeixeLeao,
+  criarModelo: criarPeixeLeaoNoJogo,
   posar: posarPeixeLeao,
+  vestir: vestirPeixeLeao,
   criarExtras: criarExtrasDoPeixeLeao,
   atualizarExtras: atualizarExtrasDoPeixeLeao,
   esconderExtras: esconderExtrasDoPeixeLeao,
@@ -811,8 +813,8 @@ export const FICHA_DO_PEIXE_LEAO = {
   estadoInicialDaLuta: ESTADO_RONDANDO,
   estadoTonto: ESTADO_TONTO,
   cara: {
-    junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 0.6, 1.3], galo: { lugar: [-0.12, 1.24, 0.86], raio: 0.17 },
-    olhos: [{ lugar: [-0.36, 0.95, 1.05], raio: 0.17 }, { lugar: [0.36, 0.95, 1.05], raio: 0.13 }],
+    semContorno: true, junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 1.0, 1.7], galo: { lugar: [-0.12, 1.6, 1.05], raio: 0.17 },
+    olhos: [{ lugar: [-0.42, 1.33, 1.42], raio: 0.19 }, { lugar: [0.42, 1.33, 1.42], raio: 0.17 }],
   },
   poseZerada: POSE_ZERADA_DO_PEIXE_LEAO,
 };
@@ -824,6 +826,7 @@ export function posarPeixeLeaoNoVisualizador(partes, valores) {
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   poseDoVisualizador.passo = valores.fasePasso || 0;
   posarPeixeLeao(partes, poseDoVisualizador, valores.tempoVivo || 0);
+  if (partes.ilustrada) vestirPeixeLeao(partes, poseDoVisualizador, valores.tempoVivo || 0); // o visual novo
 }
 export const POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },

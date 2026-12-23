@@ -78,6 +78,9 @@ export function escurecerShader(shader) {
     .replace('#include <opaque_fragment>', `
       if ( escuridao > 0.001 ) {
         float claridade = step( 0.02, totalEmissiveRadiance.r + totalEmissiveRadiance.g + totalEmissiveRadiance.b );
+        #ifdef SEM_LUZ_PROPRIA
+          claridade = 0.0; // a pele pintada dos chefes ilustrados clareia a si mesma um pouco, mas não é lâmpada
+        #endif
         for ( int i = 0; i < ${MAXIMO_DE_LUZES}; i++ ) {
           if ( i >= quantidadeDeLuzes ) break;
           vec4 luz = luzesNoEscuro[ i ];

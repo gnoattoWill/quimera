@@ -16,11 +16,12 @@ const geometriasJuntadas = new Map();
 const matrizDaNormal = new THREE.Matrix3();
 const ponto = new THREE.Vector3();
 
-export function juntarPecasParadas(raiz, manter = []) {
+// guardar: false = a forma juntada é só deste modelo e some com ele (chefes ilustrados)
+export function juntarPecasParadas(raiz, manter = [], { guardar = true } = {}) {
   const pecasParaManter = new Set(manter);
   const juntas = [];
   raiz.traverse((objeto) => { if (objeto.children.length > 1 && !objeto.userData.naoJuntarAsPecas) juntas.push(objeto); });
-  for (const junta of juntas) juntarPecasDaJunta(junta, pecasParaManter);
+  for (const junta of juntas) juntarPecasDaJunta(junta, pecasParaManter, guardar);
   return raiz;
 }
 
@@ -39,7 +40,7 @@ function montarChaveDoGrupo(peca) {
     + '|' + Boolean(peca.geometry.userData.ehFolha) + '|' + peca.renderOrder + '|' + peca.frustumCulled;
 }
 
-function juntarPecasDaJunta(junta, pecasParaManter) {
+function juntarPecasDaJunta(junta, pecasParaManter, guardar) {
   const grupos = new Map();
   for (const peca of junta.children) {
     if (!podeJuntar(peca, pecasParaManter)) continue;
@@ -49,7 +50,7 @@ function juntarPecasDaJunta(junta, pecasParaManter) {
   }
   for (const pecas of grupos.values()) {
     if (pecas.length < 2) continue;
-    const geometria = obterGeometriaJuntada(pecas);
+    const geometria = obterGeometriaJuntada(pecas, guardar);
     const pecaJuntada = new THREE.Mesh(geometria, pecas[0].material);
     pecaJuntada.userData.ehContorno = Boolean(pecas[0].userData.ehContorno);
     pecaJuntada.renderOrder = pecas[0].renderOrder;
@@ -62,11 +63,12 @@ function juntarPecasDaJunta(junta, pecasParaManter) {
   }
 }
 
-function obterGeometriaJuntada(pecas) {
+function obterGeometriaJuntada(pecas, guardar) {
   const chave = pecas.map((peca) => {
     peca.updateMatrix();
     return peca.geometry.uuid + ':' + peca.matrix.elements.map((numero) => numero.toFixed(4)).join(',');
   }).join('/');
+  if (!guardar) return criarGeometriaJuntada(pecas);
   if (!geometriasJuntadas.has(chave)) geometriasJuntadas.set(chave, criarGeometriaJuntada(pecas));
   return geometriasJuntadas.get(chave);
 }

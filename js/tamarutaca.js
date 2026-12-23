@@ -19,6 +19,7 @@
 //   é preciso PULAR por cima dele; depois ela gira socando em volta, 8 socos e 8 ondas.
 // - PAREDÃO (fase 2) e TEMPORAL DE SOCOS (fase 3): socosDaTamarutaca.js.
 import * as THREE from 'three';
+import { criarTamarutacaNoJogo, vestirTamarutaca } from './chefesIlustrados/tamarutacaNoJogo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta,
@@ -897,8 +898,9 @@ const ESTADO_TEMPORAL = criarTemporalDeSocos({ lerProximo: () => ESTADO_TONTA })
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {
   nome: 'TAMARUTACA',
-  criarModelo: criarModeloDaTamarutaca,
+  criarModelo: criarTamarutacaNoJogo,
   posar: posarTamarutaca,
+  vestir: vestirTamarutaca,
   criarExtras: criarExtrasDaTamarutaca,
   atualizarExtras: atualizarExtrasDaTamarutaca,
   esconderExtras: esconderExtrasDaTamarutaca,
@@ -909,8 +911,8 @@ export const FICHA_DA_TAMARUTACA = {
   estadoInicialDaLuta: ESTADO_RONDANDO,
   estadoTonto: ESTADO_TONTA,
   cara: {
-    junta: (partes) => partes.cabeca, giro: 0.95, boca: [0, 0, 0.4], galo: { lugar: [0.02, 0.3, 0.02], raio: 0.13 },
-    olhos: [{ lugar: [-0.13, 0.4, 0.14], raio: 0.09 }, { lugar: [0.165, 0.49, 0.17], raio: 0.115 }],
+    semContorno: true, junta: (partes) => partes.cabeca, giro: 0.95, boca: [0, -0.08, 0.36], galo: { lugar: [0.02, 0.2, 0.06], raio: 0.12 },
+    olhos: [{ lugar: [-0.23, 0.48, 0.2], raio: 0.15 }, { lugar: [0.23, 0.47, 0.22], raio: 0.175 }],
   },
   poseZerada: POSE_ZERADA_DA_TAMARUTACA,
 };
@@ -924,6 +926,7 @@ export function posarTamarutacaNoVisualizador(partes, valores) {
   poseDoVisualizador.passo = valores.fasePasso || 0;
   poseDoVisualizador.corrida = valores.corrida || 0;
   posarTamarutaca(partes, poseDoVisualizador, valores.tempoVivo || 0);
+  if (partes.ilustrada) vestirTamarutaca(partes, poseDoVisualizador, valores.tempoVivo || 0); // o visual novo
 }
 // Todos os avisos e ataques, na ordem da luta
 export const POSES_DA_TAMARUTACA_NO_VISUALIZADOR = [

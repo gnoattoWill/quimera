@@ -12,6 +12,7 @@
 // - RABADA NA NEVE: levanta o rabo e bate: rodas de bolas de neve, que saem fazendo curva.
 // - ESTALACTITES (fase 2): urra para o alto; caem onde há sombra e soltam cacos para os lados.
 import * as THREE from 'three';
+import { criarFocaLeopardoNoJogo, vestirFocaLeopardo } from './chefesIlustrados/focaLeopardoNoJogo.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 import {
   obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
@@ -606,20 +607,21 @@ const ESTADO_NEVASCA = criarNevasca({
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_FOCA_LEOPARDO = {
   nome: 'FOCA-LEOPARDO',
-  criarModelo: criarModeloDaFocaLeopardo,
+  criarModelo: criarFocaLeopardoNoJogo,
   posar: posarFocaLeopardo,
+  vestir: vestirFocaLeopardo,
   criarExtras: criarExtrasDaFoca,
   atualizarExtras: (chefe, segundos) => chefe.extras.estalactites.atualizar(chefe.contexto, segundos),
   esconderExtras: (chefe) => chefe.extras.estalactites.esconder(),
   raio: RAIO_DO_CORPO,
-  alturaDasEstrelas: 2.4,
+  alturaDasEstrelas: 2.7,
   alturaAMaisDoAlvo: 0.9,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
   estadoTonto: ESTADO_TONTA,
   cara: {
-    junta: (partes) => partes.pescoco, giro: 0.8, boca: [0, 0.05, 1.3], galo: { lugar: [0.02, 0.55, 0.62], raio: 0.15 },
-    olhos: [{ lugar: [-0.27, 0.36, 0.9], raio: 0.115 }, { lugar: [0.27, 0.36, 0.9], raio: 0.15 }],
+    semContorno: true, junta: (partes) => partes.pescoco, giro: 0.8, boca: [0, 0.75, 2.0], galo: { lugar: [0.02, 1.14, 1.05], raio: 0.15 },
+    olhos: [{ lugar: [-0.23, 1.05, 1.36], raio: 0.125 }, { lugar: [0.23, 1.05, 1.36], raio: 0.14 }],
   },
   poseZerada: POSE_ZERADA_DA_FOCA,
 };
@@ -631,6 +633,7 @@ export function posarFocaNoVisualizador(partes, valores) {
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   poseDoVisualizador.passo = valores.fasePasso || 0;
   posarFocaLeopardo(partes, poseDoVisualizador, valores.tempoVivo || 0);
+  if (partes.ilustrada) vestirFocaLeopardo(partes, poseDoVisualizador, valores.tempoVivo || 0); // o visual novo
 }
 export const POSES_DA_FOCA_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },
