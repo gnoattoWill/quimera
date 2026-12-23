@@ -53,6 +53,13 @@ export function vestirBicho(combate, mob, golpesUsados = 0) {
   combate.golpesParaORaio = 0;
 }
 
+// O raro solto da gaiola (versão 1.0.73): vira roupa na hora; a que havia pula no mar e a mão fica como está
+export function vestirRaro(combate, jogador, mob, acharLugarNoMar) {
+  jogarRoupaNoMar(combate, jogador, acharLugarNoMar);
+  combate.esperaDaRoupa = null;
+  vestirBicho(combate, mob);
+}
+
 const lugarNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
 function jogarRoupaNoMar(combate, jogador, acharLugarNoMar) {
   const vestido = combate.bichoVestido;
@@ -88,13 +95,14 @@ function virarRoupa(vestido, avisos) {
   vestido.jaVirouRoupa = true;
   vestido.mob.modelo.visible = false;
   vestido.mob.modelo.scale.setScalar(vestido.mob.escalaNaMao);
-  avisos.trocarCorpo(vestido.mob.idDoTipo);
+  avisos.trocarCorpo(vestido.mob.idDoTipo, vestido.mob.ehDourado);
 }
 
-// A cada quadro, depois do tapa e dos arremessos. avisos: { trocarCorpo(tipo ou null) }: a tela monta o
+// A cada quadro, depois do tapa e dos arremessos. avisos: { trocarCorpo(tipo ou null, ehDourado) }: a tela monta o
 // corpo com a roupa e solta o "puf"
 export function atualizarBichoDeRoupa(combate, jogador, segundos, avisos) {
   if (combate.esperaDasPincas > 0) combate.esperaDasPincas -= segundos;
+  if (combate.esperaDaSegundaPinca > 0) combate.esperaDaSegundaPinca -= segundos;
   const vestido = combate.bichoVestido;
   if (!vestido) return;
   // O mapa recomeçou: o bicho voltou para casa

@@ -38,6 +38,7 @@ export function criarJogador() {
     sombra,
     juntas: null, // preenchidas por vestirJogador
     roupaDeBicho: null, // o tipo do bicho vestido (versão 1.0.72, bichoDeRoupa.js)
+    roupaDourada: false, // e se ele é raro (versão 1.0.73)
     estadoDaAnimacao: criarEstadoDaAnimacao(),
     anguloDoCorpo: 0,
     velocidadeDeGiro: 0, // radianos por segundo, para inclinar o corpo nas curvas
@@ -53,7 +54,7 @@ export function vestirJogador(jogador, armasEquipadas = null, roupas = lerRoupas
   const roupaDeBicho = soGuardaRoupa ? null : jogador.roupaDeBicho;
   const ocupados = LUGARES_QUE_OCUPA[roupaDeBicho] ?? [];
   const aVista = roupas.filter((id) => !LUGARES_DAS_ROUPAS.some((lugar) => ocupados.includes(lugar.id) && lugar.opcoes.some((peca) => peca.id === id)));
-  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true, roupas: aVista, roupaDeBicho });
+  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true, roupas: aVista, roupaDeBicho, roupaDourada: jogador.roupaDourada });
   equiparArmasNoModelo(jogador.juntas, armasEquipadas, { usarCurvatura: true });
   // Na missão: contorno preto quando algo esconde o jogador (contornoEscondido.js)
   if (jogador.mostraContornoEscondido) criarContornoDoJogadorEscondido(jogador.partesDoCorpo);

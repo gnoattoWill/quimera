@@ -34,11 +34,10 @@ const criarCupula = () => criarPecaPorAneis([
 const criarBarra = () => criarTuboPorCaminho([[0, 0.1, 0, 0.045], [0, ALTURA_DAS_BARRAS + 0.03, 0, 0.045]], { lados: 5 });
 const criarArgola = () => criarTuboPorCaminho(Array.from({ length: 9 }, (_, i) => [Math.sin((i / 8) * Math.PI * 2) * 0.13, 0.13 - Math.cos((i / 8) * Math.PI * 2) * 0.13, 0, 0.035]), { lados: 5, lado: [0, 0, 1] });
 
-// eventos (a tela preenche): aoCair(x, z), aoBater(x, z), aoAbrir(morador, x, z), aoIrEmbora()
-export function criarGaiola(cena, opcoes) {
-  const grupo = new THREE.Group();
-  grupo.visible = false;
-  cena.add(grupo);
+// A jaula vazia: { modelo, arrumarPedacos(), voarPedacos(segundos desde que quebrou) }. Também a dos bichos
+// raros (gaiolasDosRaros.js, versão 1.0.73)
+export const RAIO_DA_JAULA = RAIO;
+export function criarJaula(opcoes) {
   const madeira = obterMaterial(COR_DA_MADEIRA, opcoes);
   const ferro = obterMaterial(COR_DO_FERRO, opcoes);
   const jaula = new THREE.Group();
@@ -56,6 +55,37 @@ export function criarGaiola(cena, opcoes) {
   }
   for (const { modelo } of pedacos) jaula.add(modelo);
   juntarPecasParadas(jaula);
+  function arrumarPedacos() {
+    jaula.rotation.z = 0;
+    pedacos.forEach(({ modelo, angulo }, i) => {
+      modelo.visible = true;
+      modelo.scale.setScalar(1);
+      if (i === 0) modelo.position.set(0, 0, 0);
+      else modelo.position.set(Math.sin(angulo) * RAIO * 0.88, 0, Math.cos(angulo) * RAIO * 0.88);
+      modelo.rotation.set(0, 0, 0);
+    });
+  }
+  function voarPedacos(segundos) {
+    jaula.rotation.z = 0;
+    pedacos.forEach(({ modelo, angulo, alto }, i) => {
+      const longe = (i === 0 ? 0 : RAIO * 0.88) + segundos * VELOCIDADE_DOS_PEDACOS * (i === 0 ? 0.5 : 1);
+      const direcao = i === 0 ? 2.6 : angulo;
+      modelo.position.set(Math.sin(direcao) * longe, alto * segundos - 9 * segundos * segundos, Math.cos(direcao) * longe);
+      modelo.rotation.set(Math.cos(direcao) * segundos * 6, 0, -Math.sin(direcao) * segundos * 6);
+      const tamanho = Math.max(0, 1 - segundos / 1.1);
+      modelo.scale.setScalar(tamanho);
+      modelo.visible = tamanho > 0.02;
+    });
+  }
+  return { modelo: jaula, arrumarPedacos, voarPedacos };
+}
+
+// eventos (a tela preenche): aoCair(x, z), aoBater(x, z), aoAbrir(morador, x, z), aoIrEmbora()
+export function criarGaiola(cena, opcoes) {
+  const grupo = new THREE.Group();
+  grupo.visible = false;
+  cena.add(grupo);
+  const { modelo: jaula, arrumarPedacos, voarPedacos } = criarJaula(opcoes);
   grupo.add(jaula);
 
   const presos = new Map(); // id → { modelo, partes }: feitos quando precisa
@@ -95,11 +125,6 @@ export function criarGaiola(cena, opcoes) {
       espera = segundosDeEspera;
       golpes = 0;
       tremor = 0;
-      jaula.visible = true;
-      for (const { modelo } of pedacos) {
-        modelo.visible = true;
-        modelo.scale.setScalar(1);
-      }
       arrumarPedacos();
       mudar('esperando');
       lugarDela = acharLugar;
@@ -173,26 +198,6 @@ export function criarGaiola(cena, opcoes) {
     },
   };
 
-  function arrumarPedacos() {
-    jaula.rotation.z = 0;
-    pedacos.forEach(({ modelo, angulo }, i) => {
-      if (i === 0) modelo.position.set(0, 0, 0);
-      else modelo.position.set(Math.sin(angulo) * RAIO * 0.88, 0, Math.cos(angulo) * RAIO * 0.88);
-      modelo.rotation.set(0, 0, 0);
-    });
-  }
-  function voarPedacos(segundos) {
-    jaula.rotation.z = 0;
-    pedacos.forEach(({ modelo, angulo, alto }, i) => {
-      const longe = (i === 0 ? 0 : RAIO * 0.88) + segundos * VELOCIDADE_DOS_PEDACOS * (i === 0 ? 0.5 : 1);
-      const direcao = i === 0 ? 2.6 : angulo;
-      modelo.position.set(Math.sin(direcao) * longe, alto * segundos - 9 * segundos * segundos, Math.cos(direcao) * longe);
-      modelo.rotation.set(Math.cos(direcao) * segundos * 6, 0, -Math.sin(direcao) * segundos * 6);
-      const tamanho = Math.max(0, 1 - segundos / 1.1);
-      modelo.scale.setScalar(tamanho);
-      modelo.visible = tamanho > 0.02;
-    });
-  }
   function empurrar(posicao) {
     const deX = posicao.x - gaiola.x;
     const deZ = (posicao.z - gaiola.z) || 0.01; // bem no meio: sai para o sul

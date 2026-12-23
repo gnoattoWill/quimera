@@ -178,7 +178,7 @@ const criarPedacoDoRabo = (indice) => criarPecaPorAneis([1, 0].map((fim) => {
 // Apaga o que houver no grupo e monta o macaquinho nele, com os pés em y = 0.
 // opcoes: { usarCurvatura, materialUnico (silhueta), expressao }; para a macaquinha (versão
 // 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios). roupas: ids do roupas.js (versão 1.0.54).
-// roupaDeBicho: o tipo do bicho vestido (versão 1.0.72, roupasDeBicho.js).
+// roupaDeBicho: o tipo do bicho vestido (versão 1.0.72, roupasDeBicho.js); roupaDourada: em tons de ouro (o raro, 1.0.73).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto (rostoDoMacaco.js).
 export function montarPersonagem(grupo, opcoes = {}) {
   return montarSemMaisLados(() => montarPersonagemNoGrupo(grupo, opcoes));

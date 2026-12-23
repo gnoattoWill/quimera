@@ -29,6 +29,7 @@ import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import * as THREE from 'three';
 import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { pintarDeDourado } from './dourado.js';
 import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
@@ -553,6 +554,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     escala: regras.escala,
     escalaNaMao: regras.tamanho < 1 ? ESCALA_DOS_MOBS : regras.escala, // o peixe volta ao tamanho cheio na mão
     tempoLento: 0, // segundos com tinta do polvo
+    ehDourado: false, // raro: vestido, o poder vale o dobro (versão 1.0.73)
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
     vaiQuicarNoChao: false, // foi jogado para baixo pelo mergulho e ainda não bateu no chão
     partes,
@@ -708,6 +710,9 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     podeSerPego() {
       // Versão 1.0.12 (pedido do dono): só o nocauteado (3 estrelas) é pego
       return mob.podeSerAcertado && mob.estaNocauteado && !mob.capturado && mob.modelo.visible;
+    },
+    virarRaro() {
+      dourarMob(mob, true);
     },
     // Vai para a mão do jogador: não é mais alvo, não anda nem ataca (o combate o coloca no lugar)
     serPego() {
@@ -1490,6 +1495,7 @@ function verificarBatidaNoChao(mob, contexto) {
 // Vida zerada (versão 0.20.63, decisão do dono): some na hora (a tela solta a fumaça em
 // aoMorrer).
 function morrerNaHora(mob) {
+  dourarMob(mob, false);
   mob.estaPego = false;
   mob.capturado = false;
   mob.podeSerAcertado = false;
@@ -1639,12 +1645,20 @@ function estadoVoltandoVoando(mob, contexto, segundos) {
   if (fracao >= 1) mob.explodir();
 }
 
+// Bicho raro (versão 1.0.73, dourado.js): fica dourado até sumir
+function dourarMob(mob, ehDourado) {
+  if (mob.ehDourado === ehDourado) return;
+  mob.ehDourado = ehDourado;
+  pintarDeDourado(mob.modelo, ehDourado);
+}
+
 // Mob guardado (escondido) esperando um chefe invocar
 function estadoGuardado() {}
 
 // ---------- Ajudantes ----------
 
 function guardarMob(mob) {
+  dourarMob(mob, false);
   mob.estaPego = false;
   mob.capturado = false;
   mob.modelo.visible = false;
@@ -1659,6 +1673,7 @@ function guardarMob(mob) {
 // Põe o mob de pé, com a vida cheia, no lugar (x, z), que vira a casa dele.
 // y: altura de onde ele fica (andares); pisa no chão que houver até um degrau acima dela.
 function colocarMobEmCasa(mob, x, z, y = 0) {
+  dourarMob(mob, false);
   const altura = obterAlturaDoChao(x, z, y);
   mob.casa = { x, z, y: altura };
   mob.saltoGuiado = null;

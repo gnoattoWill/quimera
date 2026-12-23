@@ -69,7 +69,7 @@ export const NOMES_DOS_MOBS = {
 // luta com o chefe. Até a ilha 3 os 5 já apareceram. No Kraken um é sempre o polvo, que ele cospe.
 const ILHAS_COM_BICHOS = 5; // a 5 é a do Kraken
 let tiposDasIlhas = [];
-function embaralhar(lista) {
+export function embaralhar(lista) {
   const misturada = [...lista];
   for (let i = misturada.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
