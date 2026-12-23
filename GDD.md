@@ -510,6 +510,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.71 Chefes com mais vida e o bicho que estoura tudo (versão 1.0.71, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Vida dos chefes: 50% a mais.** 104, 116, 128 e 140 nas ilhas 1 a 4 (eram 69, 77, 85 e 93). Kraken 180: 4 tentáculos de 15 e 4 fases de 30 (era 120). Continuam sem invencibilidade (1.0.64) e tontos levam o dobro.
+- **O bicho arremessado sempre machuca:** 4, ou 8 se o chefe estiver tonto (o golpe ainda para no fim de cada fase).
+  - Com o chefe na frente do macaquinho, o bicho vai nele, mesmo com outros bichos no caminho (antes, só se estivesse tonto).
+  - Se o chefe, ou um tentáculo, se esconder com o bicho já no ar, o dano conta.
+  - O Crocodilo na lama leva quando os olhos aparecem; não sai de lá, a não ser que acabe a fase.
+  - Não vale para a Moreia dentro do buraco nem para o Kraken fora de alcance.
+- **O estouro:** um anel claro sai de onde o bicho bateu (30 m/s) e cada tiro estoura quando ele passa, com clarão, respingos da cor do tiro e um "pop". Os tiros param de machucar na hora. Estouram também os que caem do céu (espinhos, estalactites, lama, nanquim), as bolotas de veneno no ar e a onda grande do soco-canhão. O anel do terremoto e a poça de veneno não são tiros: ficam.
+- Código: `js/estouroDosTiros.js`; `estourarComBicho` em `js/projeteis.js`, `estourar` em `js/chuvaDoChefe.js`, `estourarExtras` na ficha de cada chefe.
+
 ### 9.0.66 Tamarutaca: um soco, uma onda (versão 1.0.66, pedido do dono; vale mais que as seções abaixo onde discordar)
 - Pedido do dono: "Faça as bullets da Tamarutaca ficarem da mesma aparência que o soco-canhão, mude a luta de chefe para que ela combine com esses ataques como se cada bullet fosse a Tamarutaca que socou".
 - **O tiro** é uma onda de areia pequena (tipo `ondaDeAreia` em `js/projeteis.js`; a nuvem saiu): corre rente ao chão com um rastro. Tira 1. **Dá para pular por cima.** A onda grande do soco-canhão continua maior, mais rápida e tira 2.

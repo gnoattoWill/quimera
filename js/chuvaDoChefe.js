@@ -9,6 +9,7 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 const ALTURA_DA_QUEDA = 24; // metros
 const PARTE_SO_COM_A_SOMBRA = 0.6; // do tempo de queda: a peça só aparece depois disto
 const FOLGA_DA_BEIRA = 0.6; // metros
+const ALTURA_MAXIMA_DO_ESTOURO = 3; // metros: mais alto, sairia da tela
 
 // Um ponto a até "distancia" metros do jogador, sem sair da ilha (objeto reaproveitado: use na hora)
 const pontoSorteado = { x: 0, z: 0 };
@@ -43,21 +44,30 @@ export function criarChuva(cena, opcoes, config) {
     adicionarPecaComContorno(peca, config.nomeDaPeca, config.criarPeca, obterMaterial(config.corDaPeca, opcoes, { brilho: config.brilho }), opcoes, CONTORNO_DO_CORPO);
     peca.visible = false;
     cena.add(sombra, peca);
-    gotas.push({ sombra, peca, ativa: false, tempo: 0, x: 0, z: 0, bateu: false });
+    gotas.push({ sombra, peca, ativa: false, tempo: 0, x: 0, z: 0, bateu: false, esperaDoEstouro: -1, estouro: null });
   }
   function esconderGota(gota) {
     gota.ativa = false;
+    gota.esperaDoEstouro = -1;
     gota.sombra.visible = false;
     gota.peca.visible = false;
   }
   return {
     soltar(indice, x, z) {
       const gota = gotas[indice];
-      Object.assign(gota, { ativa: true, tempo: 0, x, z, bateu: false });
+      Object.assign(gota, { ativa: true, tempo: 0, x, z, bateu: false, esperaDoEstouro: -1 });
       gota.sombra.position.set(x, 0.08, z);
       gota.peca.position.set(x, ALTURA_DA_QUEDA, z);
     },
     esconder: () => gotas.forEach(esconderGota),
+    // Um bicho acertou o chefe: as que ainda caem param e estouram quando o anel chega (estouroDosTiros.js)
+    estourar(estouro) {
+      for (const gota of gotas) {
+        if (!gota.ativa || gota.bateu) continue;
+        gota.estouro = estouro;
+        gota.esperaDoEstouro = estouro.medirEspera(gota.x, gota.z);
+      }
+    },
     // As que ainda não bateram (o Kraken acende uma luz em cada uma)
     paraCadaCaindo(fazer) {
       for (const gota of gotas) if (gota.ativa && !gota.bateu) fazer(gota.x, gota.z);
@@ -66,6 +76,13 @@ export function criarChuva(cena, opcoes, config) {
       const jogador = contexto.posicaoDoJogador;
       for (const gota of gotas) {
         if (!gota.ativa) continue;
+        if (gota.esperaDoEstouro >= 0) {
+          gota.esperaDoEstouro -= segundos;
+          if (gota.esperaDoEstouro > 0) continue;
+          gota.estouro.estourar(gota.x, gota.peca.visible ? Math.min(ALTURA_MAXIMA_DO_ESTOURO, gota.peca.position.y) : 0.3, gota.z, config.corDaPeca);
+          esconderGota(gota);
+          continue;
+        }
         gota.tempo += segundos;
         const fracao = gota.tempo / tempoCaindo;
         gota.sombra.visible = true;

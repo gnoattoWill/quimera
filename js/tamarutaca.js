@@ -239,6 +239,14 @@ function esconderExtrasDaTamarutaca(chefe) {
   extras.anel.visible = false;
 }
 
+// Um bicho a acertou: a onda grande do soco-canhão estoura (o anel do terremoto não é tiro: continua)
+function estourarExtrasDaTamarutaca({ extras }, estouro) {
+  if (!extras.onda.ativa) return;
+  estouro.estourar(extras.monte.position.x, 0.4, extras.monte.position.z, COR_DA_AREIA);
+  extras.onda.ativa = false;
+  extras.monte.visible = false;
+}
+
 // A onda e o anel andam mesmo com o chefe em outro estado (são soltos no chão)
 function atualizarExtrasDaTamarutaca(chefe, segundos) {
   const extras = chefe.extras;
@@ -578,6 +586,7 @@ export const FICHA_DA_TAMARUTACA = {
   criarExtras: criarExtrasDaTamarutaca,
   atualizarExtras: atualizarExtrasDaTamarutaca,
   esconderExtras: esconderExtrasDaTamarutaca,
+  estourarExtras: estourarExtrasDaTamarutaca,
   raio: RAIO_DO_CORPO,
   alturaDasEstrelas: 2.8,
   alturaAMaisDoAlvo: 1.2,

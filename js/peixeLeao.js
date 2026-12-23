@@ -186,6 +186,19 @@ function esconderExtrasDoPeixeLeao(chefe) {
   chefe.extras.chuva.esconder();
 }
 
+// Um bicho o acertou: estouram os espinhos que caem e as bolotas no ar (a poça que já caiu fica)
+function estourarExtrasDoPeixeLeao({ extras }, estouro) {
+  extras.chuva.estourar(estouro);
+  for (const mancha of extras.manchas) {
+    if (!mancha.ativa || !mancha.bolota.visible) continue;
+    const { x, y, z } = mancha.bolota.position;
+    estouro.estourar(x, y, z, COR_DO_VENENO);
+    mancha.ativa = false;
+    mancha.grupo.visible = false;
+    mancha.bolota.visible = false;
+  }
+}
+
 function atualizarExtrasDoPeixeLeao(chefe, segundos) {
   const { extras, contexto } = chefe;
   const jogador = contexto.posicaoDoJogador;
@@ -508,6 +521,7 @@ export const FICHA_DO_PEIXE_LEAO = {
   criarExtras: criarExtrasDoPeixeLeao,
   atualizarExtras: atualizarExtrasDoPeixeLeao,
   esconderExtras: esconderExtrasDoPeixeLeao,
+  estourarExtras: estourarExtrasDoPeixeLeao,
   raio: RAIO_DO_CORPO,
   alturaDasEstrelas: 2.7,
   alturaAMaisDoAlvo: 1.0,
