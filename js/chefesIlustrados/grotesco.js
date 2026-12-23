@@ -3,7 +3,7 @@
 // Todos usam UMA pintura dividida em faixas (uma faixa por tipo de peça): por mais detalhes que o chefe tenha,
 // eles custam um desenho só. Os dentes e presas usam a pintura "dente" da oficina (kit.js).
 import * as THREE from 'three';
-import { V, suave, misturar, mudarCor, ruido, criarTubo } from './estilo.js';
+import { V, suave, misturar, mudarCor, criarTubo } from './estilo.js';
 import { juntarPecasParadas } from '../juntarPecas.js';
 
 const LARGURA_DA_FAIXA = 64; // pontos da pintura

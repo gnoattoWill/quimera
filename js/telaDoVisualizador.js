@@ -8,13 +8,10 @@ import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.
 import { contarTriangulos, montarComMaisLados } from './geometriaFacetada.js';
 import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
-import { criarModeloDoSapo, posarSapo } from './sapo.js';
 import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
 import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
-import { criarModeloDaEstrelaDoMar, posarEstrelaDoMar } from './estrelaDoMar.js';
 import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
 import { criarModeloDaArraia, posarArraia } from './arraia.js';
-import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
 import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
 import { adicionarBuraco } from './ilhas.js';
 import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_RECIFE, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_MANGUE, BIOMA_DO_CEMITERIO } from './biomas.js';
@@ -25,7 +22,6 @@ import { posarCrocodiloNoVisualizador, POSES_DO_CROCODILO_NO_VISUALIZADOR } from
 import { posarTamborilNoVisualizador, POSES_DO_TAMBORIL_NO_VISUALIZADOR } from './tamboril.js';
 import { posarPeixeLeaoNoVisualizador, POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR } from './peixeLeao.js';
 import { posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
-import { lerArquivoGlb, obterEnderecoDoModelo } from './modelosEmArquivo.js';
 import { criarPeixeLeaoNoJogo } from './chefesIlustrados/peixeLeaoNoJogo.js';
 import { criarFocaLeopardoNoJogo } from './chefesIlustrados/focaLeopardoNoJogo.js';
 import { criarTamborilNoJogo } from './chefesIlustrados/tamborilNoJogo.js';
@@ -56,11 +52,6 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Se debatendo: esquerda', valores: { bicada: 0.6, pendulo: -1 } },
       { nome: 'Na mão', valores: { estaPego: true } }, { nome: 'Se debatendo: direita', valores: { bicada: 0.6, pendulo: 1 } }],
   },
-  // Mobs da versão 0.20.65 (pedido do dono)
-  sapoSaltador: {
-    nome: 'Sapo saltador', criar: (opcoes) => criarModeloDoSapo('sapoSaltador', opcoes), posar: posarSapo, velocidadeDoPasso: 9, distancia: 0.8,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso do salto', valores: { aviso: 1 } }, { nome: 'Saltando', valores: { pernasEsticadas: 1 } }],
-  },
   // Mobs da praia (versão 1.0.8, pedido do dono)
   caranguejo: {
     nome: 'Caranguejo', criar: criarModeloDoCaranguejo, posar: posarCaranguejo, velocidadeDoPasso: 12, distancia: 0.8,
@@ -70,11 +61,6 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
     nome: 'Polvo', criar: criarModeloDoPolvo, posar: posarPolvo, velocidadeDoPasso: 8, distancia: 1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: tentáculos', valores: { aviso: 1 } }, { nome: 'Chicote', valores: { chicote: 1, giroDosTentaculos: 0.5 } }],
   },
-  // Mobs do mar (versão 1.0.9)
-  estrelaDoMar: {
-    nome: 'Estrela-do-mar', criar: criarModeloDaEstrelaDoMar, posar: posarEstrelaDoMar, velocidadeDoPasso: 8, distancia: 1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: levantando', valores: { aviso: 1 } }, { nome: 'Girando', valores: { enrolado: 1, giroDaBola: 0.6 } }],
-  },
   aguaViva: {
     nome: 'Água-viva', criar: criarModeloDaAguaViva, posar: posarAguaViva, velocidadeDoPasso: 6, distancia: 1.1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: piscando', valores: { aviso: 1 } }, { nome: 'Choque', valores: { choque: 1 } }],
@@ -83,11 +69,6 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   arraia: {
     nome: 'Arraia', criar: criarModeloDaArraia, posar: posarArraia, velocidadeDoPasso: 8, distancia: 1.1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: rabo para cima', valores: { aviso: 1 } }, { nome: 'Ferrão', valores: { ferrao: 1 } }],
-  },
-  // Versão 1.0.20 (pedido do dono)
-  cavaloMarinho: {
-    nome: 'Cavalo-marinho', criar: criarModeloDoCavaloMarinho, posar: posarCavaloMarinho, velocidadeDoPasso: 8, distancia: 1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: enchendo o peito', valores: { aviso: 1 } }, { nome: 'Soprando bolha', valores: { sopro: 1 } }],
   },
   // Chefe da ilha Tropical (versão 1.0.28, etapa R1): todos os avisos e ataques no botão de pose
   moreia: {
@@ -149,8 +130,7 @@ const contarDesenhos = (objeto) => {
   return total;
 };
 
-// tipoDoModelo: 'personagem' ou um dos MONSTROS ('peixe' desde a 1.0.61, 'sapoSaltador' e, desde a 1.0.8, 'caranguejo',
-// 'polvo' e, desde a 1.0.9, 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho' (1.0.20) (o 'ourico' saiu na 1.0.10; o tatu e o baiacu, na 1.0.16); o Capelobo saiu na versão 1.0.7)
+// tipoDoModelo: 'personagem' ou um dos MONSTROS
 export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   const cena = new THREE.Scene();
   cena.background = new THREE.Color(0x24183a);
@@ -211,21 +191,16 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   let fasePassoDoMonstro = 0;
   const valoresDaPose = {}; // reaproveitado a cada quadro
 
-  // Modelo aberto de um .glb (Abrir .glb): fica no lugar do modelo do código até sair da tela
-  let cenaDoArquivo = null;
-  let nomeDoArquivo = '';
-
   function remontar() {
     if (monstro) {
       // Monstro: o botão Correr faz ele andar; o de expressão troca a pose de ataque
       modeloDoMonstro?.tirarDaPlaca?.(); // o visual novo limpa a memória dele
       modelo.clear();
-      modeloDoMonstro = montarComMaisLados(() => monstro.criar(cenaDoArquivo ? { cenaDoArquivo } : {})); // como no jogo (versão 1.0.9)
+      modeloDoMonstro = montarComMaisLados(() => monstro.criar({})); // como no jogo (versão 1.0.9)
       modelo.add(modeloDoMonstro.modelo);
       monstro.posar(modeloDoMonstro.partes, monstro.poses[indiceDaPoseDoMonstro].valores); // esconde o que não é desta pose
       informacao.textContent = contarTriangulos(modelo) + ' triângulos (+' + contarTriangulos(modelo, true) + ' do contorno) · ' + contarDesenhos(modelo) + ' desenhos · ' +
-        monstro.nome + (cenaDoArquivo ? ' · arquivo: ' + nomeDoArquivo
-          : modeloDoMonstro.vemDoArquivo ? ' · arquivo: ' + obterEnderecoDoModelo(tipoDoModelo).replace('./', '') : '');
+        monstro.nome;
       document.getElementById('botaoExpressao').textContent = monstro.poses[indiceDaPoseDoMonstro].nome;
       return;
     }
@@ -277,35 +252,6 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
     cena.background.set(luzDaIlha.visible ? ilustrado.luzDaIlha.corDaNeblina : 0x24183a);
     botaoLuzDaIlha.textContent = luzDaIlha.visible ? 'Luz: ilha' : 'Luz: estúdio';
   });
-  // Baixar .glb: o modelo do código vira arquivo (vai para os Downloads)
-  const botaoBaixarGlb = document.getElementById('botaoBaixarGlb');
-  const botaoAbrirGlb = document.getElementById('botaoAbrirGlb');
-  const campoDoArquivo = document.getElementById('arquivoGlb');
-  botaoBaixarGlb.hidden = botaoAbrirGlb.hidden = !monstro?.exportar;
-  botaoBaixarGlb.addEventListener('click', () => {
-    monstro.exportar()
-      .then((tamanho) => { informacao.textContent = 'Baixado: ' + Math.round(tamanho / 1024) + ' KB (veja nos Downloads)'; })
-      .catch((erro) => { informacao.textContent = 'Erro ao baixar: ' + erro.message; });
-  });
-  // Abrir .glb: escolhe um arquivo do aparelho e mostra no lugar do modelo do código
-  botaoAbrirGlb.addEventListener('click', () => campoDoArquivo.click());
-  campoDoArquivo.addEventListener('change', () => {
-    const arquivo = campoDoArquivo.files[0];
-    campoDoArquivo.value = ''; // deixa abrir o mesmo arquivo de novo depois de editar
-    if (!arquivo) return;
-    informacao.textContent = 'Abrindo ' + arquivo.name + '...';
-    arquivo.arrayBuffer().then(lerArquivoGlb).then((cena) => {
-      cenaDoArquivo = cena;
-      nomeDoArquivo = arquivo.name;
-      remontar();
-    }).catch((erro) => {
-      // Arquivo com defeito ou sem as juntas: volta para o modelo do código e diz o que falta
-      cenaDoArquivo = null;
-      remontar();
-      informacao.textContent = 'Não deu para abrir ' + arquivo.name + ': ' + erro.message;
-    });
-  });
-
   for (const [id, acao] of Object.entries(acoesDosBotoes)) {
     const botao = document.getElementById(id);
     botao.addEventListener('click', () => acao(botao));

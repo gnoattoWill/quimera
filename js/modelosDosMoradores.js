@@ -6,9 +6,9 @@
 // criarModeloDoMorador(id, opcoes) → { modelo, partes }; posarMorador(partes, { tempo, alegria, fala })
 import * as THREE from 'three';
 import { juntarPecasParadas } from './juntarPecas.js';
-import { achatarLugares, criarMontador, BRANCO, PRETO, ROSADO } from './montadorFofo.js';
+import { achatarLugares, criarMontador, BRANCO, PRETO } from './montadorFofo.js';
 import { criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarSemMaisLados } from './geometriaFacetada.js';
+import { anelRedondo, montarSemMaisLados } from './geometriaFacetada.js';
 
 // ---------- Um por um ----------
 

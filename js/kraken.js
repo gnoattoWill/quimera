@@ -16,7 +16,6 @@ import { criarCortinasDeNanquim, criarEstadoDoDesenho } from './desenhosDosChefe
 import { pedirEscuridao, pedirLuz } from './escuridao.js';
 import * as THREE from 'three';
 import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo.js';
-import { obterGeometria, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { ORDEM_DOS_TIPOS_NAS_ONDAS } from './arcade.js';

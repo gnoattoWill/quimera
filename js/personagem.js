@@ -116,7 +116,7 @@ export function criarPeca(geometria, material, posicaoX = 0, posicaoY = 0, posic
 export function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, material, opcoes, espessuraDoContorno, posicaoX = 0, posicaoY = 0, posicaoZ = 0) {
   const geometria = obterGeometria(nomeDaGeometria, criarGeometria);
   const peca = criarPeca(geometria, material, posicaoX, posicaoY, posicaoZ);
-  peca.name = nomeDaGeometria; // nome e espessura vão junto no .glb (modelosEmArquivo.js)
+  peca.name = nomeDaGeometria; // para achar a peça nos testes
   peca.userData.espessuraDoContorno = espessuraDoContorno;
   pai.add(peca);
   if (!opcoes.materialUnico && espessuraDoContorno > 0) {
@@ -135,7 +135,7 @@ export function adicionarPecaComContorno(pai, nomeDaGeometria, criarGeometria, m
 // deslocamentoParaTras: para onde fica o "atrás" da folha ([x, y, z]).
 export function adicionarFolhaComContorno(pai, nome, pontos, material, opcoes, aumentoDoContorno = 1.22, deslocamentoParaTras = [0, 0, -0.006]) {
   const folha = criarPeca(obterGeometria(nome, () => criarFolha(pontos)), material);
-  folha.name = nome; // nome e contorno vão junto no .glb (modelosEmArquivo.js)
+  folha.name = nome; // para achar a folha nos testes
   folha.userData.aumentoDoContorno = aumentoDoContorno;
   folha.userData.deslocamentoParaTras = deslocamentoParaTras;
   pai.add(folha);

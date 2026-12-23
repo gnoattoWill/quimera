@@ -2,7 +2,7 @@
 //   const chefe = CHEFES.moreia.criar();  cena.add(chefe.grupo);  chefe.animar(tempo, 'guarda');
 // Todos olham para +z, com o chão em y = 0. Poses: 'guarda', 'ataque' e 'tonta'.
 import * as THREE from 'three';
-import { DUAS_VOLTAS, V, limitar, suave, misturar, mudarCor, sortear, ruido, criarTubo, contarTriangulos } from './estilo.js';
+import { DUAS_VOLTAS, V, limitar, suave, misturar, mudarCor, sortear, criarTubo, contarTriangulos } from './estilo.js';
 import { juntarPecasParadas } from '../juntarPecas.js';
 import { aplicarCurvaturaDoMundo } from '../curvatura.js';
 import { Corpo, juntarOlhos, costasEBarriga, celulas, criarPontas, criarDentesDaBeira, abrirOficina, pintarNadadeira, criarPlaca } from './kit.js';

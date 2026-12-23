@@ -154,10 +154,6 @@ TIPOS.faisca = {
 };
 
 // ---------- Tiros dos bichos (versão 1.0.42, tirosDosMobs.js) ----------
-const estrelaDeCincoPontas = (raio) => Array.from({ length: 10 }, (_, i) => {
-  const tamanho = i % 2 ? raio * 0.5 : raio;
-  return [Math.sin((i / 10) * Math.PI * 2) * tamanho, Math.cos((i / 10) * Math.PI * 2) * tamanho];
-});
 // Peixe (versão 1.0.61): escama, larga e chata, que voa girando
 TIPOS.escama = {
   ehDeMob: true, cor: 0x1a5cff, brilho: 0x06207a, corDaMancha: 0x0a2a80, rola: 4,
@@ -168,11 +164,6 @@ TIPOS.escama = {
     { y: 0.28, pontos: anelRedondo(6, 0.06, 0.04), luz: 1.6 },
   ]),
 };
-// Sapo: bolota de lodo
-TIPOS.lodo = {
-  ehDeMob: true, cor: 0x0d8a6a, brilho: 0x04382c, corDaMancha: 0x083a2e, pulsa: true, altura: 0.45,
-  criar: () => criarBolota(0.27),
-};
 // Caranguejo: conchinha de duas metades
 TIPOS.concha = {
   ehDeMob: true, cor: 0xff4632, brilho: 0x6a1208, corDaMancha: 0x7a1c10, gira: 6,
@@ -181,15 +172,6 @@ TIPOS.concha = {
     { y: -0.02, pontos: anelRedondo(7, 0.29, 0.21), luz: 0.95 },
     { y: 0.05, pontos: anelRedondo(7, 0.29, 0.21), luz: 1.25 },
     { y: 0.2, pontos: anelRedondo(7, 0.08, 0.08), luz: 1.4 },
-  ]),
-};
-// Estrela-do-mar: estrelinha
-TIPOS.estrela = {
-  ehDeMob: true, cor: 0xff5fb0, brilho: 0x7a1048, corDaMancha: 0x7a1c50, gira: 5,
-  criar: () => criarPecaPorAneis([
-    { y: -0.09, pontos: estrelaDeCincoPontas(0.3), luz: 0.85 },
-    { y: 0.05, pontos: estrelaDeCincoPontas(0.32), luz: 1.05 },
-    { y: 0.17, pontos: estrelaDeCincoPontas(0.12), luz: 1.35 },
   ]),
 };
 // Arraia: ferrão comprido
@@ -202,17 +184,6 @@ TIPOS.ferrao = {
     { y: 0.5, pontos: [[0, 0]], luz: 1.6 },
   ]),
 };
-// Cavalo-marinho: gota laranja
-TIPOS.gota = {
-  ehDeMob: true, cor: 0xff9420, brilho: 0x803400, corDaMancha: 0x8a4408,
-  criar: () => criarDeitada([
-    { y: -0.34, pontos: [[0, 0]], luz: 0.8 },
-    { y: -0.04, pontos: anelRedondo(6, 0.17, 0.17), luz: 1 },
-    { y: 0.12, pontos: anelRedondo(6, 0.19, 0.19), luz: 1.2 },
-    { y: 0.26, pontos: anelRedondo(6, 0.07, 0.07), luz: 1.4 },
-  ]),
-};
-
 // O mar (versão 1.0.50, ataqueDoMar.js): bolha clara e redonda, a maior de todas
 TIPOS.bolhaDoMar = {
   ehDeMob: true, cor: 0x7deeff, brilho: 0x1a7ca0, corDaMancha: 0x0a5a86, pulsa: true,

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { daParaMelhorar } from './melhorias.js';
 import { contarPerolasLivres } from './perolas.js';
-import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, chefeEstaAberto, contarDescobertos, lerFeitosContraOChefe } from './catalogo.js';
+import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, chefeEstaAberto, contarDescobertos } from './catalogo.js';
 import { obterMaterial, adicionarFolhaComContorno } from './personagem.js';
 import { contarBilhetesNovos, contarChegadas, lerEntregador } from './historia.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';

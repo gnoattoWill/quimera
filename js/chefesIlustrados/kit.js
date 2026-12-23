@@ -1,6 +1,6 @@
 // Peças que todos os chefes usam: corpo que se curva, dentes, olho bravo, mandíbula, nadadeira.
 import * as THREE from 'three';
-import { NIVEIS, DUAS_VOLTAS, V, limitar, suave, misturar, mudarCor, sortear, ruido, pintar, criarMaterial, criarPlaca, criarCalota } from './estilo.js';
+import { NIVEIS, DUAS_VOLTAS, V, limitar, suave, misturar, mudarCor, sortear, pintar, criarMaterial, criarPlaca, criarCalota } from './estilo.js';
 import { juntarPecasParadas } from '../juntarPecas.js';
 
 // Reaproveitados a cada quadro

@@ -1,9 +1,7 @@
-// Bicho capturado (versão 0.20.70, decisão do dono; GDD 9.0.4). Na 0.20.69 o mob era pego no
-// mergulho e tinha usos contados; agora não há espada, pulo nem mergulho:
+// Bicho capturado (versão 0.20.70, decisão do dono; GDD 9.0.4):
 // - Capturar (versão 1.0.4): de mãos vazias, o toque dá um TAPA de mão aberta (tapa.js); o
 //   bicho que o tapa acerta é pego (capturarMob). Não pega mais sozinho ao encostar.
 // - Atacar: com o bicho na mão, cada toque usa o ataque dele, SEM LIMITE:
-//   - Sapo saltador: monta nele e salta em cima dos inimigos; o pouso pega todo mundo em volta.
 //   - Peixe (no lugar do peixe desde a versão 1.0.61): segura pelo rabo e bate com
 //     ele como uma espada (o combo do Espadão, que ficou escondido).
 //   Mobs da praia (versão 1.0.8, pedido do dono):
@@ -13,16 +11,13 @@
 //   - Polvo: MONTARIA desde a versão 1.0.17 (pedido do dono): montado em cima da cabeça dele,
 //     o personagem gira com ele e acerta todo mundo em volta (antes: seguro na frente do corpo).
 //   Mobs do mar (versão 1.0.9, pedido do dono):
-//   - Estrela-do-mar: em cima da cabeça; lançada como estrela ninja, gira, quica em até 2
-//     inimigos (eram 3 até a versão 1.0.15) e volta para a mão (mobs.js, estadoArremessado).
-//   O tatu e o baiacu saíram na versão 1.0.16 (pedido do dono).
 //   - Água-viva: em cima da cabeça, como guarda-chuva elétrico; cada toque dá um choque em volta
 //     (desde a versão 1.0.17, mais longe, mas ela aguenta só 3 golpes).
 //   - Arraia: o personagem fica em pé em cima dela, surfando (pose de surfista desde a versão
 //     1.0.17: de lado na prancha, braços abertos, inclinando nas curvas e balançando nas ondas);
 //     cada toque é um deslize rápido para a frente que atropela os inimigos do caminho.
-// - Jogar no mar (versão 1.0.12): segurar o toque arremessa o bicho da mão para fora da ilha
-//   (jogarMobPegoNoMar). Derrotar um inimigo não troca mais o bicho: o derrotado fica tonto.
+// - Jogar: deslizar para baixo joga o bicho no inimigo (versão 1.0.29) ou, sem ninguém, no mar
+//   (jogarMobPegoNoMar).
 // - Perder: levando um golpe (combate.js), o bicho cai atordoado e volta a lutar.
 // - O bicho continua na mão de uma onda para a outra (a tela não o guarda).
 // Enquanto está na mão, o mob não é alvo nem ataca: quem o coloca no lugar é este arquivo.
@@ -35,7 +30,7 @@ import { medirDurabilidadeAMais } from './melhorias.js';
 import { GIRO_COMO_ARMA } from './peixe.js';
 import { medirRitmoDoAtaque, contarGolpeParaORaio } from './poderesDasRoupas.js';
 import {
-  estaNoAr, lancarNoAr, obterAlturaDoChao, GRAVIDADE, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
+  obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR,
 } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -50,35 +45,16 @@ export const GOLPES_DE_DURABILIDADE = 9;
 // alturaNoAlto: pés do bicho, levado em cima da cabeça (versão 1.0.44: encosta no topete).
 // golpesDeDurabilidade: só se for diferente de GOLPES_DE_DURABILIDADE.
 const JEITOS_DE_USAR = {
-  sapoSaltador: { multiplicadorDoDano: 2, segura: 'montado', alturaMontado: 0.6 },
   peixe: { multiplicadorDoDano: 1.5, segura: 'comoArma' }, // versão 1.0.61
   // Mobs da praia (versão 1.0.8)
   caranguejo: { multiplicadorDoDano: 1.5, segura: 'montado', alturaMontado: 0.42 }, // montaria (versão 1.0.17)
   polvo: { multiplicadorDoDano: 2, segura: 'montado', alturaMontado: 0.95 }, // montaria (versão 1.0.17)
-  // Mobs do mar (versão 1.0.9)
-  estrelaDoMar: { multiplicadorDoDano: 2.5, segura: 'emCima', alturaNoAlto: 1.08 },
   aguaViva: { multiplicadorDoDano: 2, segura: 'emCima', alturaNoAlto: 1.24, golpesDeDurabilidade: 3 }, // 3 golpes (versão 1.0.17)
   arraia: { multiplicadorDoDano: 2, segura: 'surfando' },
-  // Versão 1.0.20: abraçado na frente, sopra uma bolha no inimigo mais perto a cada toque
-  cavaloMarinho: { multiplicadorDoDano: 1.5, segura: 'naFrente' },
 };
 const ALCANCE_DA_FRENTE = 10; // metros: até onde procura um inimigo na frente (só para medir o salto e o deslize)
 const ABERTURA_DA_FRENTE = 0.7; // radianos (~40°) para cada lado
-// Segurando
-const ALTURA_EM_CIMA_DA_CABECA = 1.75; // metros acima dos pés do jogador (pés do mob)
 const ALTURA_NA_FRENTE = 0.45; // metros: bicho na frente do corpo escondida para seguir
-// Estrela jogada: sai daqui
-const DISTANCIA_DO_ARREMESSO = 0.9;
-const ALTURA_DO_ARREMESSO = 0.6;
-// Salto montado no sapo
-const VELOCIDADE_DO_SALTO_MONTADO = 9; // m/s para cima: sobe ~1,6 m e fica ~0,7 s no ar
-const ALCANCE_DO_SALTO_MONTADO = 8; // metros: inimigo mais longe que isso, salta SALTO_SEM_ALVO
-const SALTO_SEM_ALVO = 4;
-const RAIO_DO_POUSO_MONTADO = 2.2; // metros em volta de onde pousou
-const TREMOR_DO_POUSO_MONTADO = 0.25;
-const PAUSA_DO_ACERTO = 0.08;
-// Mobs da praia (versão 1.0.8)
-const DISTANCIA_NA_FRENTE = 0.75; // metros: caranguejo e polvo seguros na frente do corpo
 // Dash de lado montado no caranguejo (versão 1.0.17): passa um pouco do inimigo
 const DURACAO_DO_DASH = 0.28; // segundos
 const DASH_MAXIMO = 5.5; // metros
@@ -128,15 +104,14 @@ export function capturarMob(combate, jogador, mob) {
 // mob: já capturado. golpesUsados: o que ele já gastou (a roupa que volta para a mão, versão 1.0.72)
 export function porNaMao(combate, jogador, mob, golpesUsados = 0) {
   const jeito = JEITOS_DE_USAR[mob.idDoTipo];
-  if (mob.idDoTipo === 'estrelaDoMar') mob.enrolado = 1; // vira disco na mão
   combate.mobPego = {
     mob,
     jeito,
-    temToqueGuardado: false, // tocou com o bicho longe (estrela girando longe) ou no ar: ataca quando der
+
     golpesUsados, // ataques que acertaram alguém (versão 1.0.14): no GOLPES_DE_DURABILIDADE explode
     usoJaContou: true, // o ataque atual já gastou o golpe dele (um ataque que acerta 2 gasta 1)
     tempoDoDesgaste: 0, // relógio da tremida e da piscada vermelha
-    acao: null, // 'salto' (sapo), 'arremesso' (estrela), 'dash' (caranguejo), 'giro', 'choque' ou 'surfe'
+    acao: null, // 'dash' (caranguejo), 'giro', 'choque' ou 'surfe'
     ultimoX: jogador.modelo.position.x, // montado: para medir o passo do bicho
     ultimoZ: jogador.modelo.position.z,
     inclinacao: 0, // surfando: o quanto deita na curva
@@ -159,11 +134,10 @@ export function religarMobPego(combate, jogador) {
   if (combate.mobPego?.jeito.segura === 'comoArma') jogador.juntas.armaDeDuasMaos = acharPecasDaArma(jogador.juntas);
 }
 
-// SEGURAR o toque com o bicho na mão (versão 1.0.12, pedido do dono: "segurar o toque joga o mob
-// capturado para fora da ilha"): o personagem joga o bicho no MAR, num arco, na direção em que está
-// virado; ao cair na água ele some (conta como derrotado; mobs.js, jogarNoMar).
+// Joga o bicho no MAR (versão 1.0.12), num arco, na direção em que o personagem está virado; ao cair
+// na água ele some (conta como derrotado; mobs.js, jogarNoMar).
 // acharLugarNoMar(x, z, saida): o ponto no mar (a tela sabe onde fica a ilha).
-// Devolve true se jogou. A estrela girando longe ainda não voltou: não dá.
+// Devolve true se jogou.
 export function jogarMobPegoNoMar(combate, jogador, acharLugarNoMar) {
   const pego = combate.mobPego;
   if (!pego || !pego.mob.estaPego || combate.tempoAtordoado > 0 || combate.empurrao) return false;
@@ -217,119 +191,21 @@ export function atualizarArremessoNoMar(combate, jogador, segundos) {
   partes.tronco.rotation.x += (0.25 * Math.min(1, fracao * 2) - partes.tronco.rotation.x) * peso;
 }
 
-// ---------- Preparo do arremesso (versão 1.0.13, pedido do dono: "quando segura o botão faz uma
-// animação de se preparar para jogar o mob") ----------
-// Segurando o dedo: o macaquinho leva o bicho para cima e para trás da cabeça, inclina o corpo
-// para trás e fica tremendo de força. Soltando: joga no mar (jogarMobPegoNoMar).
-const DURACAO_DO_PREPARO = 0.35; // segundos até a pose de força
-const RECUO_DO_BICHO_NO_PREPARO = 0.4; // metros para trás da cabeça
-const TREMIDA_DO_PREPARO = 0.05; // radianos da tremida de força
-const VELOCIDADE_DA_TREMIDA = 55; // radianos por segundo
-const posicaoDoPreparo = { x: 0, y: 0, z: 0 };
-
-// Começa o preparo (o dedo ficou parado segurando). Devolve true se começou.
-export function comecarPreparoDoArremesso(combate) {
-  const pego = combate.mobPego;
-  if (!pego || !pego.mob.estaPego || pego.acao) return false;
-  if (combate.tempoAtordoado > 0 || combate.empurrao) return false;
-  combate.preparoDoArremesso = { tempo: 0 };
-  return true;
-}
-
-// O dedo saiu: joga o bicho no mar (se o preparo não foi cortado por um golpe). Versão 1.0.28:
-// com um alvo na frente (acharAlvo() devolve o chefe, ou null), joga nele (aoChegarNoAlvo).
-export function soltarPreparoDoArremesso(combate, jogador, acharLugarNoMar, acharAlvo = null, aoChegarNoAlvo = null) {
-  if (!combate.preparoDoArremesso) return false;
-  combate.preparoDoArremesso = null;
-  const alvo = acharAlvo?.();
-  if (alvo) return jogarMobPegoNoAlvo(combate, jogador, alvo, aoChegarNoAlvo);
-  return jogarMobPegoNoMar(combate, jogador, acharLugarNoMar);
-}
-
-// O sistema cortou o toque (outro dedo, notificação): desiste sem jogar
-export function cancelarPreparoDoArremesso(combate) {
-  combate.preparoDoArremesso = null;
-}
-
-// A cada quadro, depois de atualizarMobPego: a pose por cima da de segurar
-export function atualizarPreparoDoArremesso(combate, jogador, segundos) {
-  const preparo = combate.preparoDoArremesso;
-  if (!preparo) return;
-  const pego = combate.mobPego;
-  // Apanhou, perdeu o bicho ou desmaiou: o preparo acaba sem jogar
-  if (!pego || !pego.mob.estaPego || combate.tempoAtordoado > 0 || combate.empurrao || !combate.estaEmModoDeAtaque || !jogador.juntas) {
-    combate.preparoDoArremesso = null;
-    return;
-  }
-  preparo.tempo += segundos;
-  const linear = Math.min(1, preparo.tempo / DURACAO_DO_PREPARO);
-  const fracao = linear * linear * (3 - 2 * linear);
-  // Pronto: treme de força
-  const tremida = linear >= 1 ? Math.sin(preparo.tempo * VELOCIDADE_DA_TREMIDA) * TREMIDA_DO_PREPARO : 0;
-  const partes = jogador.juntas;
-  const misturar = (atual, alvo) => atual + (alvo - atual) * fracao;
-  partes.ombroDireito.rotation.x = misturar(partes.ombroDireito.rotation.x, -3.35 + tremida);
-  partes.ombroEsquerdo.rotation.x = misturar(partes.ombroEsquerdo.rotation.x, -3.35 - tremida);
-  partes.ombroDireito.rotation.z = misturar(partes.ombroDireito.rotation.z, -0.25);
-  partes.ombroEsquerdo.rotation.z = misturar(partes.ombroEsquerdo.rotation.z, 0.25);
-  partes.cotoveloDireito.rotation.x = misturar(partes.cotoveloDireito.rotation.x, -0.9);
-  partes.cotoveloEsquerdo.rotation.x = misturar(partes.cotoveloEsquerdo.rotation.x, -0.9);
-  partes.tronco.rotation.x = misturar(partes.tronco.rotation.x, -0.3 + tremida * 0.5);
-  // O bicho vai para cima e para trás da cabeça (de onde estiver: na frente, embaixo, na mão)
-  const posicao = jogador.modelo.position;
-  const angulo = jogador.anguloDoCorpo;
-  posicaoDoPreparo.x = posicao.x - Math.sin(angulo) * RECUO_DO_BICHO_NO_PREPARO;
-  posicaoDoPreparo.y = posicao.y + ALTURA_EM_CIMA_DA_CABECA + tremida;
-  posicaoDoPreparo.z = posicao.z - Math.cos(angulo) * RECUO_DO_BICHO_NO_PREPARO;
-  const modeloDoBicho = pego.mob.modelo;
-  modeloDoBicho.position.set(
-    misturar(modeloDoBicho.position.x, posicaoDoPreparo.x),
-    misturar(modeloDoBicho.position.y, posicaoDoPreparo.y),
-    misturar(modeloDoBicho.position.z, posicaoDoPreparo.z),
-  );
-  pego.mob.x = modeloDoBicho.position.x;
-  pego.mob.z = modeloDoBicho.position.z;
-}
-
 // Toque com o bicho na mão. Devolve true se o toque já foi usado aqui; false se ele deve seguir
 // para o combo (peixe: o golpe do Espadão, com ela no lugar da lâmina).
 export function usarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return false;
-  if (combate.tempoAtordoado > 0 || combate.empurrao || combate.preparoDoArremesso) return true;
-  // Sem recarga (versão 1.0.13): o toque no meio de um ataque começa o próximo na hora. Só o
-  // arremesso (o bicho está longe) e o salto do sapo (no ar) guardam o toque para o fim.
-  if (pego.acao === 'arremesso' || pego.acao === 'salto') {
-    pego.temToqueGuardado = true;
-    return true;
-  }
+  if (combate.tempoAtordoado > 0 || combate.empurrao) return true;
+  // Sem recarga (versão 1.0.13): o toque no meio de um ataque começa o próximo na hora
   const mob = pego.mob;
   if (pego.jeito.segura === 'comoArma') return false; // o combo cuida (combate.js)
   pego.usoJaContou = false; // ataque novo: o primeiro acerto dele gasta 1 golpe
-  const posicao = jogador.modelo.position;
   medirDirecaoDoUso(combate, jogador, mob);
   // O corpo vira para onde o ataque vai
   jogador.anguloDoCorpo = Math.atan2(direcaoDoUso.x, direcaoDoUso.z);
   jogador.modelo.rotation.y = jogador.anguloDoCorpo;
-  const dano = medirDanoDoUso(combate, pego);
   switch (mob.idDoTipo) {
-    case 'estrelaDoMar': // lançada como estrela ninja (versão 1.0.9)
-      // Joga o disco: ela rola sozinha (mobs.js) e volta para a mão no fim
-      mob.arremessar(
-        posicao.x + direcaoDoUso.x * DISTANCIA_DO_ARREMESSO, posicao.y + ALTURA_DO_ARREMESSO,
-        posicao.z + direcaoDoUso.z * DISTANCIA_DO_ARREMESSO, direcaoDoUso.x, direcaoDoUso.z, dano,
-      );
-      pego.acao = 'arremesso';
-      combate.aoImpactar?.({ tremor: 0.08 });
-      break;
-    case 'sapoSaltador': {
-      // Salta (com o sapo embaixo) até o inimigo; o dano sai no pouso
-      const distancia = direcaoDoUso.distancia > 0 ? Math.min(direcaoDoUso.distancia, ALCANCE_DO_SALTO_MONTADO) : SALTO_SEM_ALVO;
-      const tempoNoAr = (2 * VELOCIDADE_DO_SALTO_MONTADO) / GRAVIDADE;
-      lancarNoAr(posicao, VELOCIDADE_DO_SALTO_MONTADO);
-      comecarAcao(pego, 'salto', distancia / tempoNoAr);
-      break;
-    }
     // Mobs da praia (versão 1.0.8)
     case 'caranguejo': {
       // Dash de lado até o inimigo (passa um pouco dele), atropelando o caminho
@@ -349,16 +225,6 @@ export function usarMobPego(combate, jogador) {
     case 'arraia':
       comecarAcao(pego, 'surfe', DISTANCIA_DO_SURFE / DURACAO_DO_SURFE);
       break;
-    // Versão 1.0.20: a bolha sai do focinho e voa no inimigo mais perto (bolhas.js, pela tela);
-    // ao encostar, acerta e prende ele
-    case 'cavaloMarinho':
-      mob.sopro = 1; // o corpo murcha soprando (a pose volta sozinha)
-      combate.soprarBolhaDoJogador?.(
-        posicao.x + direcaoDoUso.x * (DISTANCIA_NA_FRENTE + 0.3), posicao.z + direcaoDoUso.z * (DISTANCIA_NA_FRENTE + 0.3),
-        direcaoDoUso.x, direcaoDoUso.z, dano,
-      );
-      combate.aoImpactar?.({ tremor: 0.03 });
-      break;
     default:
       break;
   }
@@ -366,7 +232,7 @@ export function usarMobPego(combate, jogador) {
 }
 
 // A cada quadro, DEPOIS de atualizarCombate (a pose do golpe já está pronta): põe o bicho na mão,
-// faz a pose de segurar e cuida do salto.
+// e faz a pose de segurar.
 // alvos: os mesmos dos golpes (combate.js).
 export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa, obstaculos) {
   const pego = combate.mobPego;
@@ -381,11 +247,6 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
   if (!combate.estaEmModoDeAtaque) {
     soltarMobPego(combate, jogador);
     return;
-  }
-  // Estrela girando longe: as mãos ficam vazias até ele voltar
-  if (pego.acao === 'arremesso') {
-    if (!mob.estaPego) return;
-    pego.acao = null;
   }
   const partes = jogador.juntas;
   const posicao = jogador.modelo.position;
@@ -418,31 +279,17 @@ export function atualizarMobPego(combate, jogador, segundos, alvos, limiteDoMapa
       animarPassoDoBicho(pego, posicao, segundos);
       surfarNaArraia(jogador, pego, segundos);
       break;
-    case 'naFrente':
-      posarBracosNaFrente(partes);
-      mob.posicionarPego(
-        posicao.x + Math.sin(angulo) * DISTANCIA_NA_FRENTE, posicao.y + ALTURA_NA_FRENTE,
-        posicao.z + Math.cos(angulo) * DISTANCIA_NA_FRENTE, angulo,
-      );
-      break;
     default:
       break;
   }
-  if (pego.acao === 'salto') atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos);
-  if (combate.mobPego !== pego) return;
   // Durabilidade (versão 1.0.14): vermelho e tremendo perto do fim; gasto, explode assim que o
-  // ataque terminar (e o bicho estiver na mão: a estrela jogada volta antes)
+  // ataque terminar
   pego.tempoDoDesgaste += segundos;
   const golpesQueAguenta = contarGolpesQueAguenta(pego.mob.idDoTipo);
   mostrarDesgaste(mob, pego.golpesUsados / golpesQueAguenta, pego.tempoDoDesgaste);
   if (pego.golpesUsados >= golpesQueAguenta && !pego.acao && !combate.golpe) {
     explodirMobPego(combate, jogador);
     return;
-  }
-  // Toque guardado (versão 1.0.13): o bicho voltou para a mão ou o sapo pousou, ataca já
-  if (pego.temToqueGuardado && !pego.acao && combate.mobPego === pego) {
-    pego.temToqueGuardado = false;
-    usarMobPego(combate, jogador);
   }
 }
 
@@ -463,7 +310,6 @@ export function registrarAcertoDoBicho(combate, alvo = null) {
 function explodirMobPego(combate, jogador) {
   const mob = combate.mobPego.mob;
   soltarDaMao(combate, jogador);
-  combate.preparoDoArremesso = null;
   combate.golpe = null;
   combate.temToqueGuardado = false;
   chamarARoupa(combate);
@@ -565,7 +411,7 @@ function acharPecasDaArma(partes) {
 
 // Bicho no lugar da lâmina, girando junto com a arma em cada golpe. Peixe:
 // seguro pelo talo do rabo (partes.pegada), com a cabeça apontando para a ponta da lâmina.
-// Sem "pegada" (a antiga seriema): a cabeça na mão e o corpo pendurado ao longo da lâmina.
+// Sem "pegada" (um bicho que não tenha essa peça): a cabeça na mão e o corpo pendurado ao longo da lâmina.
 function colocarComoArma(jogador, mob) {
   const pecas = acharPecasDaArma(jogador.juntas);
   if (!pecas) {
@@ -593,21 +439,6 @@ function colocarComoArma(jogador, mob) {
   mob.modelo.position.z += posicaoDaMao.z - posicaoDaCabeca.z;
   mob.x = mob.modelo.position.x;
   mob.z = mob.modelo.position.z;
-}
-
-// Montado no sapo: pula com ele; ao pousar, pancada em volta (com dano)
-function atualizarSaltoMontado(combate, jogador, pego, segundos, alvos, limiteDoMapa, obstaculos) {
-  const posicao = jogador.modelo.position;
-  pego.tempoDaAcao += segundos;
-  moverJogadorReto(posicao, pego.direcaoX, pego.direcaoZ, pego.velocidade * segundos, limiteDoMapa, obstaculos);
-  pego.mob.pernasEsticadas = 1;
-  pego.mob.posicionarPego(posicao.x, posicao.y, posicao.z, jogador.anguloDoCorpo);
-  if (pego.tempoDaAcao < 0.1 || estaNoAr(posicao)) return;
-  pego.acao = null;
-  combate.aoPousarDoMergulho?.({ x: posicao.x, y: posicao.y, z: posicao.z });
-  combate.pausaDeImpacto = PAUSA_DO_ACERTO;
-  combate.aoImpactar?.({ tremor: TREMOR_DO_POUSO_MONTADO });
-  acertarEmVolta(alvos, posicao, RAIO_DO_POUSO_MONTADO, medirDanoDoUso(combate, pego));
 }
 
 // Polvo (versão 1.0.8): o personagem gira com ele; no meio do giro acerta todo mundo em volta
@@ -759,7 +590,7 @@ function surfarNaArraia(jogador, pego, segundos) {
   modelo.position.y += 0.03 * onda;
 }
 
-// Sentado no bicho (sapo, caranguejo e polvo): o corpo sobe, as pernas abrem para os lados e as
+// Sentado no bicho (caranguejo e polvo): o corpo sobe, as pernas abrem para os lados e as
 // mãos seguram a cabeça dele
 function posarMontado(partes, alturaMontado) {
   partes.quadril.position.y += alturaMontado;

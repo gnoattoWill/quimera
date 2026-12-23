@@ -2,18 +2,15 @@
 import { criarRenderizador, ajustarAoTamanhoDaTela } from './renderizador.js';
 import { ligarConfiguracoes } from './configuracoes.js';
 import { iniciarEntrada, definirJoystickHabilitado } from './entrada.js';
-import { iniciarAvisoDeGesto } from './avisoDeGesto.js';
 import { carregarSaves, salvarAgora, comecarPartida } from './save.js';
-import { criarTelaDosCombos } from './telaDosCombos.js';
 import { comecarTransicaoDeCamera } from './camera.js';
 import { criarTelaDoVisualizador } from './telaDoVisualizador.js';
 import { criarTelaDeMissao } from './telaDeMissao.js';
-import { carregarModelosEmArquivo } from './modelosEmArquivo.js';
 
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 1.0.N: soma 1 a cada pull request juntado à main (ver CLAUDE.md, "Versão do jogo").
-const VERSAO_DO_JOGO = 'versão 1.0.75';
+const VERSAO_DO_JOGO = 'versão 1.0.76';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -24,14 +21,12 @@ document.getElementById('versaoDoJogo').textContent = VERSAO_DO_JOGO;
 
 const renderizador = criarRenderizador(canvas);
 ligarConfiguracoes(renderizador); // qualidade gráfica gravada no aparelho (configuracoes.js)
-// Modelos editados no Blender (pasta modelos/): lidos antes de montar qualquer tela
-await carregarModelosEmArquivo();
 carregarSaves();
 comecarPartida(); // um save só desde a versão 1.0.3 (sem tanques): cria na primeira vez
 
 // ---------- Telas ----------
 // Cada tela tem: cena, camera, usaJoystick, entrar(), sair(), atualizar(segundos)
-// e, se quiser, as ações de gesto (aoTocar, aoDeslizar, aoTocarComDoisDedos, aoFazerPinca).
+// e, se quiser, as ações de gesto (aoTocar, aoDeslizar, aoFazerPinca).
 // Desde a versão 1.0.3 (decisão do dono) o jogo é uma tela só: as ilhas (sem chefe desde a 1.0.7), que abrem
 // na tela de início (telaDeMissao.js). Sem HUB, tanques nem Quadro de missões.
 
@@ -71,15 +66,10 @@ window.addEventListener('resize', () => ajustarAoTamanhoDaTela(renderizador, tel
 
 // ---------- Entrada ----------
 // Cada gesto vai para a tela atual, se ela usar esse gesto
-iniciarAvisoDeGesto();
 iniciarEntrada(canvas, {
   aoTocar: (x, y) => telaAtual.aoTocar?.(x, y),
-  aoSegurar: (x, y) => Boolean(telaAtual.aoSegurar?.(x, y)), // versão 1.0.12
-  aoSoltarSegurado: () => telaAtual.aoSoltarSegurado?.(), // versão 1.0.13
-  aoCancelarSegurado: () => telaAtual.aoCancelarSegurado?.(),
   aoDeslizar: (direcaoX, direcaoY, nomeDaDirecao) =>
     telaAtual.aoDeslizar?.(direcaoX, direcaoY, nomeDaDirecao),
-  aoTocarComDoisDedos: () => telaAtual.aoTocarComDoisDedos?.(),
   aoFazerPinca: (fator) => telaAtual.aoFazerPinca?.(fator),
   aoArrastar: (deslocamentoX, deslocamentoY) => telaAtual.aoArrastar?.(deslocamentoX, deslocamentoY),
   aoTerminarArrasto: () => telaAtual.aoTerminarArrasto?.(),
@@ -137,9 +127,7 @@ function executarQuadro(momentoAtual) {
 // abre o visualizador de modelos (para avaliar o modelo girando).
 const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
-if (modeloParaVisualizar === 'combos') {
-  trocarDeTela(criarTelaDosCombos()); // golpes dos combos do jogador (?visualizar=combos)
-} else if (['personagem', 'peixe', 'sapoSaltador', 'caranguejo', 'polvo', 'estrelaDoMar', 'aguaViva', 'arraia', 'cavaloMarinho', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo', 'tamboril', 'crocodilo', 'kraken', 'tartaruga', 'pelicano', 'eremita', 'lontra', 'papagaio'].includes(modeloParaVisualizar)) {
+if (['personagem', 'peixe', 'caranguejo', 'polvo', 'aguaViva', 'arraia', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo', 'tamboril', 'crocodilo', 'kraken', 'tartaruga', 'pelicano', 'eremita', 'lontra', 'papagaio'].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDeMissao);

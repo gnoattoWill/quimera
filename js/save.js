@@ -11,7 +11,6 @@ const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
 const VERSAO_ATUAL_DO_SAVE = 23;
 // Nome do personagem (desde a versão 1.0.2 não há tela de criação)
 const NOME_PADRAO = 'Filho';
-const QUANTIDADE_DE_TANQUES_ANTIGOS = 3; // saves até a versão 20
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 // SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
 // Mudar para false antes de publicar na Google Play.
@@ -37,7 +36,6 @@ function criarPersonagemNovo(nome) {
   return {
     nome, // desde a versão 1.0.2 é sempre NOME_PADRAO (não há mais tela de criação)
     segundosJogados: 0,
-    missoesCompletas: [], // ids das missões já completadas (GDD 8, ver missoes.js)
     perolas: criarPerolasIniciais(),
     ...criarArmasIniciais(),
     // Mobs já apresentados (versão 1.0.29): a cena de cada um passa uma vez só
@@ -49,17 +47,6 @@ function criarPersonagemNovo(nome) {
   };
 }
 
-// Versão 9 -> 10: as mãos viraram facões (mesmos ids e níveis; garras viram Facão do
-// Capelobo). As partes desta migração que mexiam em NPCs e comidas saíram na versão 1.0.1:
-// a versão 19 apaga esses campos de qualquer jeito.
-const TIPOS_DE_ARMA_NO_LUGAR_DAS_MAOS = { inicial: 'facao', garrasDoCapelobo: 'facaoDoCapelobo' };
-function trocarMaosPorFacoes(personagem) {
-  personagem.armas = (personagem.maos || []).map((mao) => ({ ...mao, tipo: TIPOS_DE_ARMA_NO_LUGAR_DAS_MAOS[mao.tipo] || 'facao' }));
-  personagem.armaDireita = personagem.maoDireita;
-  personagem.armaEsquerda = personagem.maoEsquerda;
-  personagem.proximoIdDeArma = personagem.proximoIdDeMao;
-  for (const campo of ['maos', 'maoDireita', 'maoEsquerda', 'proximoIdDeMao']) delete personagem[campo];
-}
 
 // Armas (GDD 11): lista de armas e a arma escolhida. Cada arma: { id, tipo, raridade, nivel }
 // (ver armas.js). Desde a versão 0.20.63 (decisão do dono) só existe o Espadão.
@@ -68,19 +55,6 @@ function criarArmasIniciais() {
     armas: [{ id: 1, tipo: 'espadao', raridade: 'comum', nivel: 0 }],
     armaEquipada: 1,
     proximoIdDeArma: 2,
-  };
-}
-
-// Formato antigo (versões 5 a 9), só para migrar saves bem velhos
-function criarMaosIniciaisAntigas() {
-  return {
-    maos: [
-      { id: 1, tipo: 'inicial', raridade: 'comum', nivel: 0 },
-      { id: 2, tipo: 'inicial', raridade: 'comum', nivel: 0 },
-    ],
-    maoDireita: 1,
-    maoEsquerda: 2,
-    proximoIdDeMao: 3,
   };
 }
 
@@ -115,7 +89,8 @@ export function carregarSaves() {
 function migrarSave(dados) {
   if (!dados || typeof dados.versao !== 'number') throw new Error('formato desconhecido');
   if (dados.versao > VERSAO_ATUAL_DO_SAVE) throw new Error('save de uma versão mais nova do jogo');
-  if (dados.versao < 21) migrarSaveDosTanques(dados);
+  // Saves de antes da versão 21 (os 3 tanques, até a versão 1.0.2 do jogo) não são mais lidos desde a 1.0.76
+  if (dados.versao < 21) throw new Error('save antigo demais');
   // Versão 21 -> 22: ganhava o recorde (saiu na 23; nada a fazer)
   // Versão 22 -> 23 (versão 1.0.35 do jogo, pedido do dono): sai o recorde, entram as pérolas
   if (dados.versao < 23) {
@@ -127,156 +102,6 @@ function migrarSave(dados) {
   }
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
-}
-
-// Saves até a versão 21 (3 tanques): sobe passo a passo até a 21
-function migrarSaveDosTanques(dados) {
-  // Até a versão 20: 3 tanques
-  if (!Array.isArray(dados.tanques)) throw new Error('formato desconhecido');
-  while (dados.tanques.length < QUANTIDADE_DE_TANQUES_ANTIGOS) dados.tanques.push(null);
-
-  // Versão 1 -> 2: completava a aparência (saiu na versão 20; nada a fazer)
-  if (dados.versao < 2) dados.versao = 2;
-  // Versão 2 -> 3: ganhava o inventário (saiu na versão 19; nada a fazer)
-  if (dados.versao < 3) dados.versao = 3;
-  // Versão 3 -> 4: ganhou a lista de missões completadas (etapa 13)
-  if (dados.versao < 4) {
-    for (const personagem of dados.tanques) {
-      if (personagem) personagem.missoesCompletas = [];
-    }
-    dados.versao = 4;
-  }
-  // Versão 4 -> 5: ganhou as mãos (etapa 15)
-  if (dados.versao < 5) {
-    for (const personagem of dados.tanques) {
-      if (personagem) Object.assign(personagem, criarMaosIniciaisAntigas());
-    }
-    dados.versao = 5;
-  }
-  // Versões 5 -> 9: itens, mochila, comidas e NPCs liberados aos poucos. Tudo isso saiu na
-  // versão 19 (versão 1.0.1 do jogo), que apaga esses campos: nada a fazer aqui.
-  if (dados.versao < 9) dados.versao = 9;
-  // Versão 9 -> 10: facões no lugar das mãos; prato de ingredientes no lugar das comidas
-  if (dados.versao < 10) {
-    for (const personagem of dados.tanques) {
-      if (personagem) trocarMaosPorFacoes(personagem);
-    }
-    dados.versao = 10;
-  }
-  // Versão 10 -> 11: armas ganhavam durabilidade (saiu na versão 14; nada a fazer)
-  if (dados.versao < 11) dados.versao = 11;
-  // Versão 11 -> 12: trocava pelos do Capelobo por garras no inventário (saiu na versão 19)
-  if (dados.versao < 12) dados.versao = 12;
-  // Versão 12 -> 13: guardava os tutoriais (saíram na versão 1.0.61; nada a fazer)
-  if (dados.versao < 13) dados.versao = 13;
-  // Versão 13 -> 14: a durabilidade das armas saiu do jogo (versão 0.20.13, decisão do dono)
-  if (dados.versao < 14) {
-    for (const personagem of dados.tanques) {
-      for (const arma of personagem?.armas || []) delete arma.durabilidade;
-    }
-    dados.versao = 14;
-  }
-  // Versão 14 -> 15: a pistola e o canhão saíram por enquanto (versão 0.20.21, decisão do dono).
-  // Quem tinha fica com um facão comum no lugar (mesmo id, então o equipamento continua valendo),
-  // com o nível limitado ao máximo do facão. O canhão ocupava as duas mãos: a esquerda pega
-  // outra arma de 1 mão.
-  if (dados.versao < 15) {
-    for (const personagem of dados.tanques) {
-      if (!personagem) continue;
-      for (const arma of personagem.armas || []) {
-        if (arma.tipo !== 'pistola' && arma.tipo !== 'canhao') continue;
-        arma.tipo = 'facao';
-        arma.raridade = 'comum';
-        arma.nivel = Math.min(arma.nivel || 0, 7);
-      }
-      const armaDasDuasMaos = personagem.armas?.find((arma) => arma.id === personagem.armaDireita);
-      if (personagem.armaDireita === personagem.armaEsquerda && armaDasDuasMaos && TIPOS_DE_ARMA[armaDasDuasMaos.tipo]?.maos !== 2) {
-        const livre = personagem.armas.find((arma) => arma.id !== personagem.armaDireita && TIPOS_DE_ARMA[arma.tipo]?.maos !== 2);
-        if (livre) personagem.armaEsquerda = livre.id;
-      }
-    }
-    dados.versao = 15;
-  }
-  // Versão 15 -> 16 (versão 0.20.43, decisão do dono): sem mão direita e esquerda. Os facões
-  // soltos viram UM par de Facões duplos (com o maior nível entre eles); os Facões do Capelobo
-  // soltos viram UM par de Facões do Capelobo; o martelo some. O resto é apagado, sem devolver
-  // materiais (decisão do dono). A arma escolhida é a que estava na mão direita.
-  if (dados.versao < 16) {
-    for (const personagem of dados.tanques) {
-      if (personagem) migrarArmasParaPares(personagem);
-    }
-    dados.versao = 16;
-  }
-  // Versão 16 -> 17 (versão 0.20.63, decisão do dono): só existe o Espadão. Todo personagem
-  // fica com um Espadão só (o que já tinha, se tinha; senão um novo), e ele é a arma escolhida.
-  if (dados.versao < 17) {
-    for (const personagem of dados.tanques) {
-      if (personagem) deixarSoOEspadao(personagem);
-    }
-    dados.versao = 17;
-  }
-  // Versão 17 -> 18: deixava só a carne crua no inventário (saiu na versão 19)
-  if (dados.versao < 18) dados.versao = 18;
-  // Versão 18 -> 19 (versão 1.0.1 do jogo, decisão do dono): sem inventário, itens, comida nem
-  // liberação de NPCs (o Ferreiro, o Cozinheiro e o Baú saíram). Os campos antigos são apagados.
-  if (dados.versao < 19) {
-    for (const personagem of dados.tanques) {
-      if (!personagem) continue;
-      for (const campo of ['inventario', 'itens', 'mochila', 'efeitosDaProximaMissao', 'npcsLiberados']) delete personagem[campo];
-    }
-    dados.versao = 19;
-  }
-  // Versão 19 -> 20 (versão 1.0.2 do jogo, pedido do dono: "Remova customização de
-  // personagem"): todo personagem é o macaquinho, então a aparência escolhida é apagada.
-  if (dados.versao < 20) {
-    for (const personagem of dados.tanques) {
-      if (personagem) delete personagem.aparencia;
-    }
-    dados.versao = 20;
-  }
-  // Versão 20 -> 21 (versão 1.0.3 do jogo, decisão do dono): sem HUB nem tanques, um save só.
-  // Fica o primeiro tanque com personagem (o tanque 1, se tiver).
-  if (dados.versao < 21) {
-    dados.personagem = dados.tanques.find(Boolean) || null;
-    delete dados.tanques;
-    dados.versao = 21;
-  }
-}
-
-function deixarSoOEspadao(personagem) {
-  const espadao = (personagem.armas || []).find((arma) => arma.tipo === 'espadao')
-    || { id: personagem.proximoIdDeArma || 1, tipo: 'espadao', raridade: 'comum', nivel: 0 };
-  personagem.armas = [espadao];
-  personagem.armaEquipada = espadao.id;
-  personagem.proximoIdDeArma = espadao.id + 1;
-}
-
-function migrarArmasParaPares(personagem) {
-  const armasAntigas = personagem.armas || [];
-  const armaDaDireita = armasAntigas.find((arma) => arma.id === personagem.armaDireita);
-  // Ids novos para os pares (maiores que todos os antigos: o espadão guarda o id dele)
-  let proximoId = Math.max(personagem.proximoIdDeArma || 1, ...armasAntigas.map((arma) => arma.id + 1));
-  const armas = [];
-  let armaEquipada = null;
-  // Um par por tipo antigo de facão; nível = o maior entre os facões desse tipo
-  for (const [tipoAntigo, tipoDoPar] of [['facao', 'facoesDuplos'], ['facaoDoCapelobo', 'facoesDoCapelobo']]) {
-    const soltos = armasAntigas.filter((arma) => arma.tipo === tipoAntigo);
-    if (soltos.length === 0 && tipoDoPar !== 'facoesDuplos') continue;
-    const par = { id: proximoId, tipo: tipoDoPar, raridade: 'comum', nivel: Math.max(0, ...soltos.map((arma) => arma.nivel || 0)) };
-    proximoId += 1;
-    armas.push(par);
-    if (armaDaDireita?.tipo === tipoAntigo) armaEquipada = par.id;
-  }
-  for (const arma of armasAntigas) {
-    if (arma.tipo !== 'espadao') continue;
-    armas.push(arma);
-    if (armaDaDireita === arma) armaEquipada = arma.id;
-  }
-  personagem.armas = armas;
-  personagem.armaEquipada = armaEquipada ?? armas[0].id;
-  personagem.proximoIdDeArma = Math.max(proximoId, ...armas.map((arma) => arma.id + 1));
-  delete personagem.armaDireita;
-  delete personagem.armaEsquerda;
 }
 
 export function salvarAgora() {
@@ -326,14 +151,6 @@ function darUmaArmaDeCadaTipo(personagem) {
     ganhouAlguma = true;
   }
   if (ganhouAlguma) salvarAgora();
-}
-
-// Grava que a missão foi completada (uma vez só, mesmo repetindo a missão) e salva
-export function marcarMissaoComoCompleta(idDaMissao) {
-  const saveAtual = obterSaveAtual();
-  if (!saveAtual) return;
-  if (!saveAtual.missoesCompletas.includes(idDaMissao)) saveAtual.missoesCompletas.push(idDaMissao);
-  salvarAgora();
 }
 
 // O recorde do Labirinto (campo recordeDoLabirinto) ficou sem uso na versão 0.20.67: o modo saiu.

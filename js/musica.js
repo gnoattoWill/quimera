@@ -156,10 +156,6 @@ export function pararMusica() {
   estado.relogio = null;
 }
 
-export function musicaEstaTocando() {
-  return estado.ligada && estado.saida !== null;
-}
-
 const medirVolumeDaFaixa = () => VOLUME_DA_MUSICA * (estado.musicaDoChefe?.volume ?? 1);
 
 // O relógio: marca as notas que vão tocar nos próximos ANTECEDENCIA segundos

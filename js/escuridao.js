@@ -58,7 +58,6 @@ export function atualizarEscuridao(quanto, posicaoDoJogador, segundos) {
 }
 // Quanto das luzes fracas sobra (as das plantas quase somem no Apagão)
 export const lerForcaDasPlantas = () => 1 - apagao;
-export const lerEscuridao = () => uniformeDaEscuridao.value; // (testes)
 
 // Soma a escuridão ao shader já curvado. Só nos materiais com luz e sombra (toon e Lambert)
 export function escurecerShader(shader) {
