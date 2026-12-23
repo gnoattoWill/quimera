@@ -1,9 +1,8 @@
 // Foca-leopardo, chefe da ilha de gelo (versão 1.0.37, etapa R5; ROGUELITE.md 4.6).
 // Comprida e pesada, cinza-escura, manchada, com uma bocarra de cobra. Maligna (seção 4): olhos
-// pequenos e semicerrados, sobrancelha pesada, dentes demais, cicatrizes, um arpão velho no lombo e
+// pequenos e semicerrados, sobrancelha pesada, dentes demais, cicatrizes e
 // um trapo de rede no rabo. Cor forte só nos olhos e na boca.
-// Modelo segundo o MODELAGEM.md: corpo por anéis deitados, nadadeiras em folhas, contorno preto e
-// toon de 2 tons. Olha para +z.
+// Modelo pintado, sem contorno (MODELAGEM.md 6.1): chefesIlustrados/chefes.js. Olha para +z.
 //
 // A luta (os tiros são os de projeteis.js e somem quando ela leva um bicho):
 // - DESLIZE: deita e recua; desliza de barriga e RICOCHETEIA nos blocos e na beira, 2 vezes.
@@ -13,15 +12,7 @@
 // - ESTALACTITES (fase 2): urra para o alto; caem onde há sombra e soltam cacos para os lados.
 import * as THREE from 'three';
 import { criarFocaLeopardoNoJogo, vestirFocaLeopardo } from './chefesIlustrados/focaLeopardoNoJogo.js';
-import { juntarPecasParadas } from './juntarPecas.js';
-import {
-  obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES,
-} from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarComMaisLados } from './geometriaFacetada.js';
-import {
-  adicionarBaba, adicionarCracas, adicionarPelancas, adicionarPresas, adicionarRemendo, adicionarTubo, adicionarVerrugas, colocarPelaPele,
-  criarMedidorDeitado, mudarTamanhoEmVolta, seguirPele, COR_DA_GENGIVA,
-} from './detalhesGrotescos.js';
+import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarNevasca } from './golpesDaFaseFinal.js';
@@ -79,221 +70,7 @@ const VELOCIDADE_DOS_CACOS_DA_ESTALACTITE = 2.4;
 const CHANCE_DO_ATAQUE_DA_FASE_2 = 0.4;
 // ========================================
 
-// Cores: escuras e sujas; fortes só nos olhos e na boca
-const COR_DO_CORPO = 0x47525f;
-const COR_DA_BARRIGA = 0x9aa3a4;
-const COR_DAS_MANCHAS = 0x222a36;
-const COR_DAS_NADADEIRAS = 0x343e4b;
-const COR_DOS_OLHOS = 0xc8f03a;
-const COR_DA_PUPILA = 0x10140a;
-const COR_DA_BOCA = 0xc21a2c;
-const COR_DOS_DENTES = 0xe8e0c0;
-const COR_DAS_CICATRIZES = 0xb99a98;
-const COR_DA_MADEIRA = 0x6a4a30;
-const COR_DO_FERRO = 0x7c8086;
-const COR_DA_REDE = 0x8a8468;
 const TAMANHO = 1.2;
-
-// ---------- Modelo ----------
-
-// Peça por anéis deitada (os anéis andam para +z). Anel: [z, meia largura, meia altura, altura do meio]
-const criarPecaDeitada = (aneis, opcoes) => criarPecaPorAneis(aneis, opcoes).rotateX(Math.PI / 2);
-const criarAnel = ([z, largura, altura, meio], luz = 1) => ({ y: z, luz, pontos: anelRedondo(8, largura, altura).map(([x, y]) => [x, y - meio]) });
-const ANEIS_DO_TRONCO = [[-0.62, 0.4, 0.36, 0.4], [-0.2, 0.55, 0.48, 0.5], [0.3, 0.58, 0.54, 0.56], [0.72, 0.46, 0.46, 0.62], [0.9, 0.34, 0.36, 0.66]];
-const criarTronco = () => criarPecaDeitada(ANEIS_DO_TRONCO.map((anel) => criarAnel(anel)));
-// Barriga clara: a mesma forma, mais estreita e um pouco mais baixa
-const clarear = (aneis) => aneis.map(([z, largura, altura, meio]) => criarAnel([z, largura * 0.9, altura * 0.86, meio - altura * 0.2]));
-const criarBarriga = () => criarPecaDeitada(clarear(ANEIS_DO_TRONCO.slice(0, 4)));
-// Rabo: em relação à junta dele
-const LUGAR_DO_RABO = [0, 0.4, -0.5];
-const ANEIS_DO_RABO = [[-1.5, 0.12, 0.09, -0.18], [-1.1, 0.2, 0.17, -0.14], [-0.6, 0.31, 0.28, -0.06], [-0.1, 0.4, 0.36, 0], [0.06, 0.38, 0.34, 0]];
-const criarRabo = () => criarPecaDeitada(ANEIS_DO_RABO.map((anel) => criarAnel(anel)));
-const criarPontosDaCauda = (lado) => [[lado * 0.02, -0.18, -1.38], [lado * 0.14, -0.16, -1.42], [lado * 0.5, -0.14, -1.85], [lado * 0.42, -0.15, -1.98], [lado * 0.34, -0.14, -1.94], [lado * 0.24, -0.15, -2.06], [lado * 0.16, -0.14, -1.94], [lado * 0.06, -0.15, -1.96]];
-
-// Pescoço e cabeça: em relação à junta do pescoço. A linha da boca fica em ALTURA_DA_BOCA
-const LUGAR_DO_PESCOCO = [0, 0.66, 0.72];
-const ALTURA_DA_BOCA = 0.12;
-const LUGAR_DA_MANDIBULA = [0, ALTURA_DA_BOCA, 0.6];
-const criarPescoco = () => criarPecaDeitada([[-0.1, 0.4, 0.4, 0], [0.2, 0.35, 0.36, 0.06], [0.5, 0.33, 0.32, 0.14]].map((anel) => criarAnel(anel)));
-const criarAnelDaCabeca = (z, largura, altura, meio, corta = true) => ({
-  y: z, luz: 1, pontos: anelRedondo(8, largura, altura).map(([x, y]) => [x, corta ? Math.min(y - meio, -ALTURA_DA_BOCA) : y - meio]),
-});
-const criarCranio = () => criarPecaDeitada([
-  criarAnelDaCabeca(0.42, 0.33, 0.32, 0.16, false), criarAnelDaCabeca(0.66, 0.38, 0.35, 0.2), criarAnelDaCabeca(0.92, 0.34, 0.29, 0.19),
-  criarAnelDaCabeca(1.18, 0.27, 0.2, 0.17), criarAnelDaCabeca(1.44, 0.23, 0.17, 0.16), criarAnelDaCabeca(1.58, 0.13, 0.1, 0.17),
-]);
-const criarFocinho = () => criarPecaDeitada([criarAnel([1.5, 0.11, 0.06, 0.27]), criarAnel([1.6, 0.1, 0.06, 0.25]), criarAnel([1.65, 0.05, 0.03, 0.24])]);
-const criarAnelDaMandibula = (z, largura, altura) => ({ y: z, luz: 0.92, pontos: anelRedondo(8, largura, altura).map(([x, y]) => [x, Math.max(y, -0.02)]) });
-const criarMandibula = () => criarPecaDeitada([
-  criarAnelDaMandibula(-0.12, 0.34, 0.26), criarAnelDaMandibula(0.2, 0.33, 0.24), criarAnelDaMandibula(0.55, 0.26, 0.18), criarAnelDaMandibula(0.85, 0.2, 0.14), criarAnelDaMandibula(0.98, 0.09, 0.07),
-]);
-const PONTOS_DO_CEU_DA_BOCA = [[-0.32, 0.1, 0.62], [0.32, 0.1, 0.62], [0.25, 0.1, 1.15], [0.12, 0.1, 1.54], [-0.12, 0.1, 1.54], [-0.25, 0.1, 1.15]];
-const PONTOS_DO_CHAO_DA_BOCA = [[-0.29, 0.035, 0], [0.29, 0.035, 0], [0.23, 0.035, 0.55], [0.08, 0.035, 0.92], [-0.08, 0.035, 0.92], [-0.23, 0.035, 0.55]];
-// Dentes demais e tortos: [lado, z, tamanho, inclinação]; as presas da frente são maiores
-const DENTES_DE_CIMA = [
-  [-1, 0.76, 0.09, 0], [-1, 0.9, 0.14, 0.02], [-1, 1.04, 0.1, -0.02], [-1, 1.18, 0.15, 0.02], [-1, 1.42, 0.24, 0.03],
-  [1, 0.8, 0.12, 0], [1, 0.95, 0.09, 0.02], [1, 1.1, 0.16, -0.02], [1, 1.26, 0.1, 0], [1, 1.44, 0.21, 0.04],
-];
-const DENTES_DE_BAIXO = [
-  [-1, 0.22, 0.11, 0], [-1, 0.36, 0.15, 0.02], [-1, 0.52, 0.09, -0.02], [-1, 0.78, 0.22, 0.02],
-  [1, 0.28, 0.14, 0.02], [1, 0.43, 0.1, 0], [1, 0.58, 0.16, -0.02], [1, 0.8, 0.19, 0.02],
-];
-const medirLarguraDeCima = (z) => THREE.MathUtils.lerp(0.35, 0.18, THREE.MathUtils.clamp((z - 0.7) / 0.8, 0, 1));
-const medirLarguraDeBaixo = (z) => THREE.MathUtils.lerp(0.33, 0.17, THREE.MathUtils.clamp((z - 0.2) / 0.7, 0, 1));
-const criarPontosDoDente = ([lado, z, tamanho, inclinacao], ehDeCima) => {
-  const x = lado * (ehDeCima ? medirLarguraDeCima(z) : medirLarguraDeBaixo(z));
-  const base = ehDeCima ? ALTURA_DA_BOCA + 0.02 : 0;
-  const sentido = ehDeCima ? -1 : 1;
-  return [[x * 1.01, base, z - 0.05], [x * 0.88, base, z + 0.05], [x * 1.02, base + sentido * tamanho, z + inclinacao]];
-};
-const LUGAR_DO_OLHO = [0.27, 0.36, 0.9];
-const RAIO_DO_OLHO = 0.085;
-const criarOlho = () => criarPecaPorAneis([
-  { y: -RAIO_DO_OLHO, pontos: anelRedondo(5, RAIO_DO_OLHO * 0.45, RAIO_DO_OLHO * 0.45) },
-  { y: -RAIO_DO_OLHO * 0.4, pontos: anelRedondo(5, RAIO_DO_OLHO, RAIO_DO_OLHO) },
-  { y: RAIO_DO_OLHO * 0.4, pontos: anelRedondo(5, RAIO_DO_OLHO, RAIO_DO_OLHO) },
-  { y: RAIO_DO_OLHO, pontos: anelRedondo(5, RAIO_DO_OLHO * 0.45, RAIO_DO_OLHO * 0.45) },
-]);
-const criarPontosDaPupila = (lado) => {
-  const [x, y, z] = LUGAR_DO_OLHO;
-  return [[-0.02, -0.065], [0.02, -0.065], [0.016, 0.035], [-0.016, 0.035]].map(([aoLado, acima]) => [
-    lado * (x + RAIO_DO_OLHO * 0.62 - aoLado * 0.75), y + acima, z + RAIO_DO_OLHO * 0.86 + aoLado * 0.55,
-  ]);
-};
-const criarSobrancelha = (lado) => () => criarTuboPorCaminho([
-  [lado * 0.36, 0.46, 0.74, 0.04], [lado * 0.32, 0.45, 0.92, 0.07], [lado * 0.12, 0.36, 1.08, 0.04],
-], { lados: 5, lado: [0, 1, 0] });
-
-// Pinta no couro: um losango torto deitado na superfície do anel "elipse", em (ângulo a partir do alto, z)
-function criarPontosDaPinta(aneis, angulo, z, tamanho) {
-  const proximo = Math.max(1, aneis.findIndex((anel) => anel[0] >= z));
-  const [z0, ...a] = aneis[proximo - 1];
-  const [z1, ...b] = aneis[proximo];
-  const medir = (ondeZ) => a.map((valor, k) => THREE.MathUtils.lerp(valor, b[k], THREE.MathUtils.clamp((ondeZ - z0) / (z1 - z0), 0, 1)));
-  return [[0, -1], [0.8, -0.3], [0.7, 0.6], [-0.1, 1], [-0.8, 0.4], [-0.7, -0.5]].map(([volta, frente]) => {
-    const pontoZ = z + frente * tamanho;
-    const [largura, altura, meio] = medir(pontoZ);
-    const onde = angulo + (volta * tamanho) / largura;
-    return [Math.sin(onde) * largura * 1.03, meio + Math.cos(onde) * altura * 1.03, pontoZ];
-  });
-}
-const PINTAS_DO_TRONCO = [[0.2, 0.5, 0.11], [-0.55, 0.3, 0.13], [0.75, 0.12, 0.12], [-0.1, 0.02, 0.1], [1.1, 0.46, 0.1], [-1.1, 0.02, 0.12], [0.45, -0.3, 0.12], [-0.6, -0.32, 0.1]];
-const PINTAS_DO_RABO = [[0.3, -0.3, 0.1], [-0.5, -0.46, 0.09], [0.6, -0.74, 0.08], [-0.2, -0.9, 0.07]];
-const CICATRIZES_DO_TRONCO = [
-  [[-0.5, 0.86, 0.42], [-0.47, 0.92, 0.4], [-0.55, 0.72, 0.04], [-0.57, 0.66, 0.07]],
-  [[0.56, 0.74, 0.28], [0.53, 0.82, 0.26], [0.5, 0.84, -0.06], [0.54, 0.76, -0.06]],
-];
-const CICATRIZ_DA_CARA = [[0.36, 0.3, 0.72], [0.34, 0.38, 0.72], [0.28, 0.24, 1.12], [0.3, 0.18, 1.1]];
-
-// Nadadeira da frente: um remo comprido, com garras na ponta
-const criarPontosDaNadadeira = (lado) => [[0, 0.02, 0.14], [lado * 0.4, -0.12, 0.12], [lado * 0.82, -0.28, -0.08], [lado * 1.02, -0.36, -0.34], [lado * 0.88, -0.34, -0.4], [lado * 0.78, -0.3, -0.34], [lado * 0.64, -0.26, -0.4], [lado * 0.52, -0.2, -0.3], [lado * 0.32, -0.12, -0.3], [0, 0, -0.2]];
-const criarOssoDaNadadeira = (lado) => () => criarTuboPorCaminho([[0, 0.02, 0.06, 0.11], [lado * 0.4, -0.11, 0.05, 0.08], [lado * 0.8, -0.26, -0.08, 0.05], [lado * 1.0, -0.35, -0.3, 0.02]], { lados: 5, lado: [0, 0, 1] });
-
-// ----- Grotesco (versão 1.0.46) -----
-const medirTronco = criarMedidorDeitado(ANEIS_DO_TRONCO);
-const medirCabeca = criarMedidorDeitado([[0.42, 0.33, 0.32, 0.16], [0.66, 0.38, 0.35, 0.2], [0.92, 0.34, 0.29, 0.19], [1.18, 0.27, 0.2, 0.17], [1.44, 0.23, 0.17, 0.16], [1.58, 0.13, 0.1, 0.17]]);
-// O focinho rasgado (lado -1): [z, ângulo da beirada de cima, ângulo da boca], a partir do alto
-const RASGO_DO_FOCINHO = [[0.98, -1.5, -1.76], [1.08, -1.15, -1.76], [1.2, -0.95, -1.76], [1.32, -1.1, -1.76], [1.44, -0.9, -1.72], [1.54, -1.25, -1.72]];
-const DENTES_DO_RASGO = [[1.05, 0.2], [1.13, 0.27], [1.21, 0.22], [1.3, 0.3], [1.39, 0.24], [1.48, 0.32]]; // [z, tamanho]
-
-function adicionarGrotescoDaFoca({ corpo, pescoco, mandibula }, opcoes) {
-  // Focinho rasgado: sem lábio, com a gengiva e a raiz dos dentes à mostra
-  adicionarRemendo(pescoco, 'foca-rasgoDoFocinho', COR_DA_GENGIVA, opcoes, medirCabeca, RASGO_DO_FOCINHO, 1.03);
-  adicionarTubo(pescoco, 'foca-beiradaDoRasgo', COR_DO_CORPO, opcoes, seguirPele(medirCabeca, RASGO_DO_FOCINHO.map(([z, deCima], i) => [deCima, z, i === 0 || i === 5 ? 0.012 : 0.026]), 1.03));
-  adicionarPresas(pescoco, 'foca-rasgo', COR_DOS_DENTES, opcoes, DENTES_DO_RASGO.map(([z, tamanho], i) => {
-    const { lugar } = medirCabeca(-1.4 + (i % 2) * 0.12, z, 1.07);
-    return [lugar, [lugar[0] - 0.03, lugar[1] - tamanho, z + (i % 3 - 1) * 0.03], 0.032];
-  }));
-  for (const lado of [-1, 1]) {
-    if (lado > 0) adicionarTubo(pescoco, 'foca-gengivaDeCima', COR_DA_GENGIVA, opcoes, [0.72, 0.9, 1.06, 1.24, 1.42, 1.54].map((z, i) => [medirLarguraDeCima(z), ALTURA_DA_BOCA + 0.01, z, [0.018, 0.04, 0.028, 0.042, 0.032, 0.018][i]]));
-    adicionarTubo(mandibula, 'foca-gengivaDeBaixo-' + lado, COR_DA_GENGIVA, opcoes, [0.14, 0.3, 0.48, 0.66, 0.84, 0.94].map((z, i) => [lado * medirLarguraDeBaixo(z), 0.005, z, [0.018, 0.034, 0.044, 0.028, 0.04, 0.018][i]]));
-  }
-  adicionarPresas(mandibula, 'foca-deBaixo', COR_DOS_DENTES, opcoes, [
-    [[-0.19, 0, 0.82], [-0.3, 0.3, 0.88], 0.04, -0.04], [[0.21, 0, 0.7], [0.32, 0.26, 0.72], 0.036, 0.04], [[0.08, 0, 0.94], [0.12, 0.2, 1.06], 0.03, 0.02], [[0.3, 0, 0.34], [0.38, 0.2, 0.34], 0.03, 0.03],
-  ]);
-  adicionarPelancas(mandibula, 'foca', COR_DA_BARRIGA, opcoes, [[[0.05, -0.2, 0.02], [0.1, -1, -0.1], [0.19, 0.16, 0.16]], [[-0.06, -0.18, 0.26], [-0.1, -1, 0], [0.14, 0.12, 0.13]]]);
-  adicionarBaba(pescoco, 'foca', opcoes, [[-0.24, 0.12, 1.5, 0.4, 0.022], [0.32, 0.11, 0.98, 0.28, 0.018], [0.1, 0.11, 1.57, 0.2, 0.016]]);
-  adicionarVerrugas(pescoco, COR_DAS_CICATRIZES, opcoes, colocarPelaPele(medirCabeca, [[0.35, 0.86, 0.045], [-0.25, 0.76, 0.055], [0.15, 1.12, 0.036], [0.75, 1.2, 0.034], [1.0, 1.34, 0.03], [-0.3, 1.08, 0.03], [1.3, 1.1, 0.038]]));
-  adicionarCracas(pescoco, opcoes, colocarPelaPele(medirCabeca, [[0.5, 0.6, 0.07], [0.8, 0.52, 0.05], [0.3, 0.5, 0.045]]));
-  adicionarCracas(corpo, opcoes, colocarPelaPele(medirTronco, [[-0.3, 0.55, 0.08], [-0.5, 0.66, 0.055], [-0.05, 0.6, 0.05], [0.5, -0.05, 0.075], [0.65, 0.05, 0.05]]));
-}
-
-export function criarModeloDaFocaLeopardo(opcoes = {}) {
-  const modelo = new THREE.Group();
-  const partes = montarFoca(opcoes);
-  modelo.add(partes.corpo);
-  posarFocaLeopardo(partes, POSE_ZERADA_DA_FOCA, 0);
-  return { modelo, partes };
-}
-
-function montarFoca(opcoes) {
-  const pele = obterMaterial(COR_DO_CORPO, opcoes);
-  const barriga = obterMaterial(COR_DA_BARRIGA, opcoes);
-  const mancha = obterMaterial(COR_DAS_MANCHAS, opcoes);
-  const couro = obterMaterial(COR_DAS_NADADEIRAS, opcoes);
-  const vermelho = obterMaterial(COR_DA_BOCA, opcoes);
-  const dentes = obterMaterial(COR_DOS_DENTES, opcoes);
-  const cicatriz = obterMaterial(COR_DAS_CICATRIZES, opcoes);
-  const semRecuo = [0, 0, 0];
-  const corpo = criarJunta(0, 0, 0);
-  corpo.scale.setScalar(TAMANHO);
-
-  montarComMaisLados(() => adicionarPecaComContorno(corpo, 'foca-tronco', criarTronco, pele, opcoes, CONTORNO_DO_CORPO));
-  montarComMaisLados(() => adicionarPecaComContorno(corpo, 'foca-barriga', criarBarriga, barriga, opcoes, 0));
-  PINTAS_DO_TRONCO.forEach(([angulo, z, tamanho], i) => adicionarFolhaComContorno(corpo, 'foca-pinta-' + i, criarPontosDaPinta(ANEIS_DO_TRONCO, angulo, z, tamanho), mancha, opcoes, 1.0, semRecuo));
-  CICATRIZES_DO_TRONCO.forEach((pontos, i) => adicionarFolhaComContorno(corpo, 'foca-cicatriz-' + i, pontos, cicatriz, opcoes, 1.0, semRecuo));
-  // Arpão velho quebrado no lombo, com um resto de corda
-  adicionarPecaComContorno(corpo, 'foca-arpao', () => criarTuboPorCaminho([[-0.22, 1.0, 0.02, 0.035], [-0.5, 1.55, -0.3, 0.035]], { lados: 5 }), obterMaterial(COR_DA_MADEIRA, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-  adicionarPecaComContorno(corpo, 'foca-ferro', () => criarTuboPorCaminho([[-0.18, 0.9, 0.06, 0.06], [-0.26, 1.07, -0.02, 0.055]], { lados: 5 }), obterMaterial(COR_DO_FERRO, opcoes), opcoes, CONTORNO_DOS_DETALHES);
-  adicionarPecaComContorno(corpo, 'foca-corda', () => criarTuboPorCaminho([[-0.4, 1.36, -0.18, 0.025], [-0.6, 1.1, -0.22, 0.02], [-0.6, 0.72, -0.26, 0.018]], { lados: 4 }), obterMaterial(COR_DA_REDE, opcoes), opcoes, 0);
-
-  const pescoco = criarJunta(...LUGAR_DO_PESCOCO);
-  montarComMaisLados(() => adicionarPecaComContorno(pescoco, 'foca-pescoco', criarPescoco, pele, opcoes, CONTORNO_DO_CORPO));
-  montarComMaisLados(() => adicionarPecaComContorno(pescoco, 'foca-cranio', criarCranio, pele, opcoes, CONTORNO_DO_CORPO));
-  adicionarPecaComContorno(pescoco, 'foca-focinho', criarFocinho, mancha, opcoes, 0);
-  adicionarFolhaComContorno(pescoco, 'foca-ceuDaBoca', PONTOS_DO_CEU_DA_BOCA, vermelho, opcoes, 1.0, [0, 0.004, 0]);
-  DENTES_DE_CIMA.forEach((dente, i) => adicionarFolhaComContorno(pescoco, 'foca-denteDeCima-' + i, criarPontosDoDente(dente, true), dentes, opcoes, 1.3, [-dente[0] * 0.008, 0, 0]));
-  for (const lado of [-1, 1]) {
-    const primeiraDoOlho = pescoco.children.length;
-    adicionarPecaComContorno(pescoco, 'foca-olho', criarOlho, obterMaterial(COR_DOS_OLHOS, opcoes, { brilho: 0x4a5a00 }), opcoes, CONTORNO_DOS_DETALHES, lado * LUGAR_DO_OLHO[0], LUGAR_DO_OLHO[1], LUGAR_DO_OLHO[2]);
-    adicionarFolhaComContorno(pescoco, 'foca-pupila-' + lado, criarPontosDaPupila(lado), obterMaterial(COR_DA_PUPILA, opcoes), opcoes, 1.0);
-    adicionarPecaComContorno(pescoco, 'foca-sobrancelha-' + lado, criarSobrancelha(lado), mancha, opcoes, CONTORNO_DOS_DETALHES);
-    mudarTamanhoEmVolta(pescoco, primeiraDoOlho, [lado * LUGAR_DO_OLHO[0], LUGAR_DO_OLHO[1], LUGAR_DO_OLHO[2]], lado > 0 ? 1.45 : 0.85); // um olho maior (1.0.46)
-  }
-  adicionarFolhaComContorno(pescoco, 'foca-cicatrizDaCara', CICATRIZ_DA_CARA, cicatriz, opcoes, 1.0, semRecuo);
-  corpo.add(pescoco);
-
-  const mandibula = criarJunta(...LUGAR_DA_MANDIBULA);
-  montarComMaisLados(() => adicionarPecaComContorno(mandibula, 'foca-mandibula', criarMandibula, barriga, opcoes, CONTORNO_DO_CORPO));
-  adicionarFolhaComContorno(mandibula, 'foca-chaoDaBoca', PONTOS_DO_CHAO_DA_BOCA, vermelho, opcoes, 1.0, [0, -0.004, 0]);
-  DENTES_DE_BAIXO.forEach((dente, i) => adicionarFolhaComContorno(mandibula, 'foca-denteDeBaixo-' + i, criarPontosDoDente(dente, false), dentes, opcoes, 1.3, [-dente[0] * 0.008, 0, 0]));
-  adicionarGrotescoDaFoca({ corpo, pescoco, mandibula }, opcoes);
-  juntarPecasParadas(mandibula);
-  pescoco.add(mandibula);
-  juntarPecasParadas(pescoco, [mandibula]);
-
-  const rabo = criarJunta(...LUGAR_DO_RABO);
-  montarComMaisLados(() => adicionarPecaComContorno(rabo, 'foca-rabo', criarRabo, pele, opcoes, CONTORNO_DO_CORPO));
-  PINTAS_DO_RABO.forEach(([angulo, z, tamanho], i) => adicionarFolhaComContorno(rabo, 'foca-pintaDoRabo-' + i, criarPontosDaPinta(ANEIS_DO_RABO, angulo, z, tamanho), mancha, opcoes, 1.0, semRecuo));
-  for (const lado of [-1, 1]) adicionarFolhaComContorno(rabo, 'foca-cauda-' + lado, criarPontosDaCauda(lado), couro, opcoes, 1.12, [0, -0.006, 0]);
-  // Trapo de rede enrolado
-  [[-0.7, 0.05], [-0.84, -0.05]].forEach(([z, torto], i) => adicionarPecaComContorno(rabo, 'foca-rede-' + i, () => criarTuboPorCaminho(
-    [0, 1.1, 2.2, 3.3, 4.4, 5.5, 6.28].map((angulo, k) => [Math.sin(angulo) * 0.31, -0.08 + Math.cos(angulo) * 0.28, z + (k % 2 ? torto : -torto), 0.024]), { lados: 3, lado: [0, 0, 1] },
-  ), obterMaterial(COR_DA_REDE, opcoes), opcoes, 0));
-  juntarPecasParadas(rabo);
-  corpo.add(rabo);
-
-  const nadadeiras = [-1, 1].map((lado) => {
-    const nadadeira = criarJunta(lado * 0.44, 0.42, 0.42);
-    adicionarFolhaComContorno(nadadeira, 'foca-nadadeira-' + lado, criarPontosDaNadadeira(lado), couro, opcoes, 1.1, [0, -0.006, 0]);
-    adicionarPecaComContorno(nadadeira, 'foca-osso-' + lado, criarOssoDaNadadeira(lado), couro, opcoes, CONTORNO_DOS_DETALHES);
-    juntarPecasParadas(nadadeira);
-    corpo.add(nadadeira);
-    return nadadeira;
-  });
-  juntarPecasParadas(corpo, [pescoco, rabo, ...nadadeiras]);
-  return { corpo, pescoco, mandibula, rabo, nadadeiras };
-}
 
 // ---------- Pose ----------
 // passo/corrida: arrasta-se ondulando; erguido: pescoço para o alto; achatado: de barriga, esticada;
@@ -621,7 +398,6 @@ export const FICHA_DA_FOCA_LEOPARDO = {
   estadoTonto: ESTADO_TONTA,
   cara: {
     semContorno: true, junta: (partes) => partes.pescoco, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.8, boca: [0, 0.22, 2.0], galo: { lugar: [0.02, 0.38, -0.14], raio: 0.17 },
-    olhos: [{ lugar: [-0.27, 0.2, 0.1], raio: 0.13 }, { lugar: [0.27, 0.2, 0.1], raio: 0.18 }],
   },
   poseZerada: POSE_ZERADA_DA_FOCA,
 };
@@ -633,7 +409,7 @@ export function posarFocaNoVisualizador(partes, valores) {
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   poseDoVisualizador.passo = valores.fasePasso || 0;
   posarFocaLeopardo(partes, poseDoVisualizador, valores.tempoVivo || 0);
-  if (partes.ilustrada) vestirFocaLeopardo(partes, poseDoVisualizador, valores.tempoVivo || 0); // o visual novo
+  vestirFocaLeopardo(partes, poseDoVisualizador, valores.tempoVivo || 0);
 }
 export const POSES_DA_FOCA_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },

@@ -5,18 +5,14 @@
 // Limites (ROGUELITE.md 4): nojento, mas sem sangue escorrendo e nunca sobrenatural.
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DOS_DETALHES } from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D, criarTuboPorCaminho, montarSemMaisLados } from './geometriaFacetada.js';
+import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, montarSemMaisLados } from './geometriaFacetada.js';
 
 export const COR_DA_GENGIVA = 0x8e3a4c;
 export const COR_DA_CARNE = 0xa8464a;
-const COR_DA_BABA = 0xa9c98a;
-const COR_DA_CRACA = 0xb9b098;
-const COR_DO_FURO_DA_CRACA = 0x241c1c;
 
 const PARA_CIMA = new THREE.Vector3(0, 1, 0);
 const direcaoDaPeca = new THREE.Vector3();
 const giroDaPeca = new THREE.Quaternion();
-const deslocamento = new THREE.Vector3();
 
 // Uma forma só (feita em volta de 0, com o "para cima" em +y) posta em qualquer lugar da pele:
 // lugar [x, y, z], direcao = para onde a pele aponta ali, tamanho = número ou [largura, altura, fundo]
@@ -28,16 +24,6 @@ export function colocarNaPele(pai, nome, criarGeometria, material, opcoes, conto
     peca.quaternion.copy(giroDaPeca);
     if (Array.isArray(tamanho)) peca.scale.set(...tamanho);
     else peca.scale.setScalar(tamanho);
-  }
-}
-
-// Aumenta (ou diminui) as peças postas em "pai" a partir da de número "primeira", em volta de um
-// ponto: é o olho maior que o outro, com pupila e sobrancelha juntas
-export function mudarTamanhoEmVolta(pai, primeira, centro, fator) {
-  for (const peca of pai.children.slice(primeira)) {
-    deslocamento.set(...centro);
-    peca.position.sub(deslocamento).multiplyScalar(fator).add(deslocamento);
-    peca.scale.multiplyScalar(fator);
   }
 }
 
@@ -53,34 +39,10 @@ export function adicionarVerrugas(pai, cor, opcoes, lista) {
   for (const [lugar, direcao, tamanho] of lista) colocarNaPele(pai, 'grotesco-verruga', criarVerruga, material, opcoes, 0.14, lugar, direcao, tamanho);
 }
 
-// Craca: um vulcãozinho de casca com o furo escuro
-const criarCraca = () => criarPecaPorAneis([
-  { y: -0.3, pontos: anelRedondo(6, 1, 1, true, false) }, { y: 0.45, pontos: anelRedondo(6, 0.75, 0.7, true, false) }, { y: 0.95, pontos: anelRedondo(6, 0.5, 0.46, true, false) },
-]);
-const criarFuroDaCraca = () => criarPecaPorAneis([
-  { y: 0.9, pontos: anelRedondo(6, 0.34, 0.3, true, false) }, { y: 0.99, pontos: anelRedondo(6, 0.32, 0.28, true, false) },
-]);
-export function adicionarCracas(pai, opcoes, lista) {
-  const casca = obterMaterial(COR_DA_CRACA, opcoes);
-  const furo = obterMaterial(COR_DO_FURO_DA_CRACA, opcoes);
-  for (const [lugar, direcao, tamanho] of lista) {
-    colocarNaPele(pai, 'grotesco-craca', criarCraca, casca, opcoes, 0.13, lugar, direcao, tamanho);
-    colocarNaPele(pai, 'grotesco-furoDaCraca', criarFuroDaCraca, furo, opcoes, 0, lugar, direcao, tamanho);
-  }
-}
-
 // Um tubo meio afundado na pele: gengiva, dobra de pele, carne saindo de uma rachadura
 export function adicionarTubo(pai, nome, cor, opcoes, caminho, { lados = 5, lado = [0, 1, 0], contorno = CONTORNO_DOS_DETALHES, brilho = 0 } = {}) {
   // Sem o dobro de lados dos personagens: são pedaços finos
   adicionarPecaComContorno(pai, nome, () => montarSemMaisLados(() => criarTuboPorCaminho(caminho, { lados, lado })), obterMaterial(cor, opcoes, { brilho }), opcoes, contorno);
-}
-
-// Baba: fio grosso que escorre reto para baixo e termina numa gota
-export function adicionarBaba(pai, nome, opcoes, lista) {
-  lista.forEach(([x, y, z, comprimento, grossura], i) => adicionarTubo(pai, 'grotesco-baba-' + nome + '-' + i, COR_DA_BABA, opcoes, [
-    [x, y, z, grossura * 1.5], [x, y - comprimento * 0.25, z, grossura * 0.55], [x, y - comprimento * 0.72, z + grossura * 0.4, grossura * 0.4],
-    [x, y - comprimento * 0.88, z + grossura * 0.4, grossura], [x, y - comprimento, z + grossura * 0.4, grossura * 0.35],
-  ], { lados: 5, lado: [1, 0, 0] }));
 }
 
 // Dente torto com volume (uma presa curva): sai de "base" e vai até "ponta", passando por um meio torto
@@ -101,15 +63,6 @@ export function adicionarPelancas(pai, nome, cor, opcoes, lista, contorno = 0.12
   for (const [lugar, direcao, tamanho] of lista) colocarNaPele(pai, 'grotesco-pelanca', criarPelanca, material, opcoes, contorno, lugar, direcao, tamanho);
 }
 
-// Remendo: a pele que falta. Uma casca fina por cima do corpo, de um ângulo ao outro.
-// lista: [onde, angulo de um lado, angulo do outro]
-export function adicionarRemendo(pai, nome, cor, opcoes, medir, lista, folga = 1.02, contorno = 0) {
-  const COLUNAS = 5;
-  adicionarPecaComContorno(pai, nome, () => criarPecaPorAneis3D(lista.map(([onde, deUmLado, doOutro]) => ({
-    pontos: Array.from({ length: COLUNAS }, (_, i) => medir(THREE.MathUtils.lerp(deUmLado, doOutro, i / (COLUNAS - 1)), onde, folga).lugar),
-  })), { fecharEmbaixo: false, fecharEmCima: false }), obterMaterial(cor, opcoes), opcoes, contorno);
-}
-
 // ---------- Onde fica a pele ----------
 
 // Medidor para corpo deitado: aneis [z, meia largura, meia altura, altura do meio]; ângulo a partir
@@ -120,16 +73,6 @@ export function criarMedidorDeitado(aneis) {
     return {
       lugar: [Math.sin(angulo) * largura * folga, meio + Math.cos(angulo) * altura * folga, z],
       direcao: [Math.sin(angulo) / largura, Math.cos(angulo) / altura, 0],
-    };
-  };
-}
-// Medidor para corpo em pé: aneis [y, meia largura, meio fundo, para a frente]; ângulo a partir da frente
-export function criarMedidorEmPe(aneis) {
-  return (angulo, y, folga = 1) => {
-    const [largura, fundo, frente] = misturarAneis(aneis, y);
-    return {
-      lugar: [Math.sin(angulo) * largura * folga, y, Math.cos(angulo) * fundo * folga + frente],
-      direcao: [Math.sin(angulo) / largura, 0, Math.cos(angulo) / fundo],
     };
   };
 }

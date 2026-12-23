@@ -22,6 +22,7 @@
 import { ORDEM_DOS_TIPOS_NAS_ONDAS } from './arcade.js';
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
+import { prepararPeixeDesenho } from './peixeDesenho.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import { criarBolhas } from './bolhas.js';
 import * as THREE from 'three';
@@ -226,6 +227,7 @@ export function criarArena() {
   });
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
   const arena = { ilhas: [], faixas: [], solidos: [] };
+  prepararPeixeDesenho(OPCOES_DOS_MAPAS); // pinta o peixe já no carregamento, com as opções do mapa
   const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS, 0);
 
   // Estado do arquipélago

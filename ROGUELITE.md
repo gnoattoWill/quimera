@@ -41,7 +41,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 
 ## 4. Chefes: regras gerais
 - São **criaturas do mar malignas**, nunca sobrenaturais (sem maldição, fumaça mágica ou possessão). Não viram personagens.
-- **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes, arpões e redes velhas presas; tons escuros e sujos, com cor forte só nos olhos e na boca. Sem sangue exagerado.
+- **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes e redes velhas presas (sem arpões e sem feridas abertas desde a versão 1.0.69); tons escuros e sujos, com cor forte só nos olhos e na boca. Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Bichos no mapa (versão 1.0.61, pedido do dono):** por enquanto, só o **peixe** entra (GDD 9.0.61).
@@ -137,7 +137,7 @@ Peixe grande, listrado, escuro e sujo, com um leque de espinhos venenosos nas co
 - **O recife:** areia clara, mar mais claro e **9 corais** no lugar das pedras. Um coral quebra com **1 golpe** do jogador, com a investida ou com o **3º espinho**; 1 em cada 3, mais ou menos, solta um bicho (se houver menos de 3 na ilha).
 
 ### 4.6 Foca-leopardo (Gelo) — feita na R5, versão 1.0.37
-Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes, um arpão velho no lombo e um trapo de rede no rabo.
+Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes e um trapo de rede no rabo.
 
 | Ataque | Aviso | Efeito |
 |---|---|---|
@@ -163,7 +163,7 @@ Peixe roxo-escuro que é quase só bocarra, com uma luz verde pendurada na testa
 - Um bicho jogado **apaga a luz e o deixa tonto** 2,2 s (dano em dobro), no máximo uma vez a cada 9 s, mais ou menos.
 
 ### 4.8 Crocodilo-marinho (Mangue) — feito na R12, versão 1.0.48
-Enorme e velho, cor de lodo, com três rasgos de hélice nas costas, o focinho sem pele de um lado, cracas e dentes de todos os tamanhos.
+Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanhos.
 
 | Ataque | Aviso | Efeito |
 |---|---|---|

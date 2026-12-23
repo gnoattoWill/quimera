@@ -1,9 +1,10 @@
 // Caretas dos chefes quando apanham (versão 1.0.57, pedido do dono: "faça eles terem reações
 // exageradas quando são golpeados, virando a cara da esquerda pra direita com os golpes ficando com
 // os olhos esbugalhados"). Serve para todos: cada ficha só diz ONDE fica a cara (ficha.cara):
-//   { junta(partes): a junta que vira; olhos: 2 { lugar: [x, y, z], raio }, boca: [x, y, z],
+//   { junta(partes): a junta que vira; olhos?: 2 { lugar: [x, y, z], raio } (só para quem não tem sobrancelha:
+//     nos outros a careta usa os olhos do modelo), boca: [x, y, z],
 //     galo: { lugar, raio }, giro: quanto vira (radianos), tamanhoDaBaba?: 1, semContorno?, presa?(partes) }, com as medidas
-//     dentro da junta. presa: a peça que leva os olhos e o galo quando a cabeça se curva atrasada da junta (medidas deles nela).
+//     dentro da junta. presa: a peça que leva o galo quando a cabeça se curva atrasada da junta (medidas dele nela).
 // - cada golpe vira a cara para o lado contrário do anterior, amassa a bochecha e abre a boca;
 // - os olhos saltam: duas bolas brancas de pupila miudinha crescem por cima dos olhos do modelo;
 // - baba voa a cada golpe, e um dente no golpe que acaba uma fase;
@@ -17,6 +18,10 @@ const DURACAO_DA_CARETA = 0.34; // segundos com a cara virada
 const RAPIDEZ_DO_GIRO = 26; // por segundo
 const RAPIDEZ_DOS_OLHOS = 20;
 const OLHO_SALTADO = 0.42; // quanto cresce (1,15 até a versão 1.0.57 e 0,72 até a 1.0.60; pedidos do dono: um pouco menos)
+const FOLGA_NO_OLHO_DO_MODELO = 1.1; // a bola que salta é 10% maior que o olho pintado
+const SOBRANCELHA_SOBE = 0.42; // em raios do olho, com ele todo aberto
+const SOBRANCELHA_AVANCA = 0.55;
+const SOBRANCELHA_CRESCE = 0.14;
 const AMASSADO = 0.17; // a bochecha entra 17%
 const BABAS = 10;
 const BABAS_POR_GOLPE = 4;
@@ -45,7 +50,12 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   const roxo = obterMaterial(0x7a3aa8, opcoes, { brilho: 0x1e0a30 });
   const inchado = obterMaterial(0xe0486a, opcoes, { brilho: 0x4a0a1a });
 
-  const olhos = medidas.olhos.map(({ lugar, raio }) => {
+  // Com sobrancelha (chefesIlustrados/grotesco.js), a bola nasce dentro do olho do modelo, para nunca desencontrar dele
+  const olhosDoModelo = (partes.ilustrada?.olhos ?? []).map((olho) => olho.g ?? olho.olho).filter((grupo) => grupo.userData.sobrancelha);
+  const lugares = olhosDoModelo.length ? olhosDoModelo.map((grupo) => ({
+    lugar: [0, 0, grupo.userData.raio * 0.1], raio: grupo.userData.raio * FOLGA_NO_OLHO_DO_MODELO, pai: grupo, sobrancelha: grupo.userData.sobrancelha,
+  })) : medidas.olhos.map((olho) => ({ ...olho, pai: presa }));
+  const olhos = lugares.map(({ lugar, raio, pai, sobrancelha }) => {
     const olho = criarJunta(...lugar);
     adicionarPecaComContorno(olho, 'careta-olho', criarBola, branco, opcoes, medirContorno(0.1));
     const pupila = criarJunta(0, 0, 0.88);
@@ -53,8 +63,8 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
     adicionarPecaComContorno(pupila, 'careta-pupila', criarBola, preto, opcoes, 0);
     olho.add(pupila);
     olho.visible = false;
-    presa.add(olho);
-    return { olho, raio, z: lugar[2] };
+    pai.add(olho);
+    return { olho, raio, z: lugar[2], sobrancelha };
   });
   const galo = criarJunta(...medidas.galo.lugar);
   galo.scale.setScalar(medidas.galo.raio);
@@ -63,11 +73,13 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   pontaDoGalo.scale.setScalar(0.5);
   adicionarPecaComContorno(pontaDoGalo, 'careta-galo', criarBola, inchado, opcoes, medirContorno(0.09));
   galo.add(pontaDoGalo);
-  const [doOlhoRoxo] = medidas.olhos;
-  const olhoRoxo = criarJunta(doOlhoRoxo.lugar[0], doOlhoRoxo.lugar[1] - doOlhoRoxo.raio * 0.25, doOlhoRoxo.lugar[2] - doOlhoRoxo.raio * 0.35);
+  const doOlhoRoxo = lugares[lugares.length - 1];
+  const olhoRoxo = criarJunta(doOlhoRoxo.lugar[0], doOlhoRoxo.lugar[1] - doOlhoRoxo.raio * 0.3, doOlhoRoxo.lugar[2] - doOlhoRoxo.raio * 0.35);
   olhoRoxo.scale.setScalar(doOlhoRoxo.raio * 1.35);
+  if (doOlhoRoxo.sobrancelha) olhoRoxo.scale.z *= 0.5; // achatado atrás do olho: só a beira aparece, como uma olheira
   adicionarPecaComContorno(olhoRoxo, 'careta-olhoRoxo', criarBola, roxo, opcoes, medirContorno(0.08));
-  presa.add(galo, olhoRoxo);
+  presa.add(galo);
+  doOlhoRoxo.pai.add(olhoRoxo);
 
   // Baba e dente voam soltos pela ilha
   const materialDaBaba = obterMaterial(0xc8f4d8, opcoes, { brilho: 0x3a6a4a });
@@ -91,10 +103,17 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   return cara;
 }
 
+// O olho saltado leva a sobrancelha junto: assim ele nunca a atravessa (versão 1.0.69)
+function empurrarSobrancelha({ sobrancelha, raio }, abertura) {
+  if (!sobrancelha) return;
+  sobrancelha.position.set(0, raio * abertura * SOBRANCELHA_SOBE, raio * abertura * SOBRANCELHA_AVANCA);
+  sobrancelha.scale.setScalar(1 + abertura * SOBRANCELHA_CRESCE);
+}
+
 export function zerarCara(cara) {
   if (!cara) return;
   Object.assign(cara, { giro: 0, abertura: 0, forca: 0, tempoDaCareta: 0, tempoDoSusto: 0 });
-  for (const { olho } of cara.olhos) olho.visible = false;
+  for (const olho of cara.olhos) { olho.olho.visible = false; empurrarSobrancelha(olho, 0); }
   for (const voador of [...cara.babas, cara.dente]) voador.grupo.visible = false;
   incharCara(cara, 1);
 }
@@ -175,8 +194,10 @@ export function mostrarCareta(cara, segundos, tempoVivo) {
   const amassado = Math.abs(cara.giro) * AMASSADO;
   junta.scale.x *= 1 - amassado;
   junta.scale.y *= 1 + amassado * 0.6;
-  for (const { olho, raio, z } of cara.olhos) {
+  for (const doChefe of cara.olhos) {
+    const { olho, raio, z } = doChefe;
     olho.visible = cara.abertura > 0.04;
+    empurrarSobrancelha(doChefe, olho.visible ? cara.abertura : 0);
     if (!olho.visible) continue;
     const tremida = Math.sin(tempoVivo * 47 + z) * 0.05;
     const tamanho = raio * (0.7 + cara.abertura * (OLHO_SALTADO + tremida));

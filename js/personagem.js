@@ -29,7 +29,6 @@ const COR_DO_CONTORNO = 0x0c0610;
 // Espessura do contorno de cada tipo de peça (em metros).
 // (Estas ferramentas também são usadas por outros modelos, como os mobs e os chefes.)
 export const CONTORNO_DO_CORPO = 0.02;
-export const CONTORNO_DAS_MAOS_E_BOTAS = 0.026;
 export const CONTORNO_DOS_DETALHES = 0.01;
 // Braços e pernas fininhos (versão 1.0.11): contorno fino, para o traço preto não ficar mais grosso
 // que o próprio braço e o corpo parecer de uma peça só

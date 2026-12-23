@@ -3,7 +3,7 @@
 // Olha para +z, com os pés em y = 0 e ~2,3 de altura.
 import * as THREE from 'three';
 import { abrirOficina, celulas } from './kit.js';
-import { abrirDetalhes, criarFaixaDaPele, criarTraco, pintarRachadura, pintarCicatriz } from './grotesco.js';
+import { abrirDetalhes, criarFaixaDaPele, criarTraco, pintarCicatriz } from './grotesco.js';
 import { NIVEIS, DUAS_VOLTAS, V, limitar, suave, misturar, mudarCor, sortear, pintar, criarMaterial as montarMaterial, TINTA as tinta, criarTubo, criarPlaca, criarCalota, contarTriangulos } from './estilo.js';
 
 // As cores do modelo de antes: carapaça de musgo escuro, barriga de osso velho, luvas de couro ressecado
@@ -24,8 +24,7 @@ function criarCorpo() {
   for (let i = 0; i < linhas.length - 1; i++) for (let j = 0; j < LADOS; j++) { const a = i * (LADOS + 1) + j, b = a + LADOS + 1; indices.push(a, b, a + 1, b, b + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(indices); g.computeVertexNormals(); return g;
 }
-// Rachaduras com a carne aparecendo e cicatrizes claras: [ao longo do corpo, em volta (0.25 = lado direito dela, 0.75 = esquerdo)]
-const RACHADURAS = [[[0.36, 0.69], [0.4, 0.75], [0.44, 0.7], [0.49, 0.76], [0.54, 0.72]], [[0.62, 0.34], [0.66, 0.29], [0.7, 0.35], [0.75, 0.29], [0.8, 0.33]], [[0.63, 0.66], [0.67, 0.71], [0.71, 0.66], [0.76, 0.69]], [[0.38, 0.27], [0.43, 0.32], [0.48, 0.27]], [[0.86, 0.6], [0.9, 0.65], [0.94, 0.61]]].map((p) => criarTraco(p, 1.15));
+// Cicatrizes claras: [ao longo do corpo, em volta (0.25 = lado direito dela, 0.75 = esquerdo)]
 const CICATRIZES = [[[0.66, 0.08], [0.75, 0.96 - 1]], [[0.67, -0.05], [0.74, 0.07]], [[0.52, 0.1], [0.58, 0.04]]].map((p) => criarTraco(p, 1.15)), CICATRIZES_DAS_COSTAS = [[[0.7, 0.56], [0.8, 0.5]], [[0.44, 0.44], [0.5, 0.4]]].map((p) => criarTraco(p, 1.15));
 const RESTOS_DE_COR = [[0.66, 0.4, 0.05, VERDE_VELHO], [0.73, 0.62, 0.045, LARANJA_VELHO], [0.5, 0.58, 0.045, VERDE_VELHO], [0.41, 0.38, 0.04, LARANJA_VELHO], [0.83, 0.42, 0.035, VERDE_VELHO]]; // o que sobrou do colorido de quando era nova
 const pintarCorpo = (R) => pintar(1024, 256, (u, v) => {
@@ -38,7 +37,6 @@ const pintarCorpo = (R) => pintar(1024, 256, (u, v) => {
     mudarCor(c, CLARO, suave(0.16, 0.08, f) * 0.8 * (1 - barriga)); mudarCor(c, NOITE, suave(0.82, 0.97, f) * 0.85); if (barriga > 0.1) mudarCor(c, [96, 82, 62], suave(0.2, 0.08, f) * 0.7 * barriga);
   } else { mudarCor(c, NOITE, suave(0.62, 0.6, u) * 0.7); const p = (u - 0.6) * 13; if (barriga > 0.1 && u < 0.86) mudarCor(c, [96, 82, 62], suave(0.85, 0.97, Math.abs((p % 1) - 0.5) * 2) * 0.7 * barriga); mudarCor(c, NOITE, suave(0.03, 0.015, Math.abs(q - 0.32)) * (1 - focinho) * 0.7); }
   const daBarriga = v > 0.5 ? v - 1 : v; for (const traco of CICATRIZES) pintarCicatriz(c, traco(u, daBarriga), [196, 190, 164], 0.009); for (const traco of CICATRIZES_DAS_COSTAS) pintarCicatriz(c, traco(u, v), [176, 178, 156], 0.009);
-  for (const traco of RACHADURAS) pintarRachadura(c, traco(u, v), 0.014);
   return c;
 }, { R, repeteV: true });
 
@@ -105,7 +103,6 @@ export function criarTamarutaca(nivel = 4, { usarCurvatura = false } = {}) {
   const espalhar = (fazer, lista) => { for (const [u, angulo, tamanho] of lista) { const { lugar, direcao } = naPele(u, angulo); fazer(u > 0.58 ? doTronco : corpo, lugar, direcao, tamanho); } };
   espalhar(d.craca, [[0.72, -1.25, 0.075], [0.68, -1.42, 0.055], [0.65, -1.15, 0.05], [0.74, 0.75, 0.065], [0.7, 0.95, 0.05], [0.46, 1.35, 0.065], [0.42, 1.55, 0.045], [0.4, 1.25, 0.04], [0.44, -0.7, 0.065], [0.4, -0.5, 0.045], [0.84, 0.5, 0.05], [0.82, 0.2, 0.04]]);
   espalhar(d.verruga, [[0.72, -1.7, 0.05], [0.67, -1.85, 0.04], [0.64, 0.4, 0.05], [0.76, 0.3, 0.045], [0.88, -0.35, 0.035], [0.9, 0.6, 0.042], [0.92, 0.9, 0.03], [0.5, 1.9, 0.05], [0.45, -1.5, 0.05], [0.93, -0.8, 0.032]]);
-  { const { lugar } = naPele(0.68, -0.35); d.arpao(doTronco, lugar, V(-0.5, 0.75, -0.55), 0.95, 0.036); } // o arpão das costas, com corda
   { const { lugar, direcao } = naPele(0.62, 1.1); d.tubo(doTronco, 'boia', [-0.4, 0.2, 0.8, 1.2].map((k) => lugar.clone().addScaledVector(direcao, k * 0.1)), [0.05, 0.11, 0.1, 0.02], 7); d.tubo(doTronco, 'corda', [0.95, 0.4, -0.3, -0.9].map((a, i) => naPele(0.62 + i * 0.05, a)).map((p) => p.lugar.addScaledVector(p.direcao, 0.03)), [0.018, 0.02, 0.02, 0.018], 4); d.tubo(doTronco, 'corda', [1.3, 1.9, 2.6, 3.2].map((a, i) => naPele(0.62 + i * 0.02, a)).map((p) => p.lugar.addScaledVector(p.direcao, 0.03)), [0.018, 0.02, 0.02, 0.018], 4); } // boia e cordas da rede
   // Boca: gengiva, presas tortas, baba e as patinhas de camarão embaixo
   const naBoca = (x, y, fora = 0.03) => V(x, y, 0.31 - x * x * 1.75 + fora); for (const [x, y, alto, r] of [[-0.19, -0.16, 0.2, 0.03], [0.21, -0.12, 0.22, 0.034], [0.1, -0.2, 0.12, 0.022]]) d.presa(cabeca, naBoca(x, y), naBoca(x * 1.12, y + alto, 0.09), r, x * 0.1);
