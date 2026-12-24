@@ -2542,11 +2542,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         if (atualizarDesmaio(segundosDoQuadro)) return;
       } else {
         atualizarOndas(segundosDesdeUltimoQuadro);
-        // Durante o empurrão o joystick espera; golpeando, fica parado.
+        // Durante o empurrão o joystick espera; golpeando, anda mais devagar (versão 1.1.3).
         // Responsivo (versão 0.20.29): mexer o joystick corta o fim do golpe e já anda
         // Atordoado (versão 0.20.59): o joystick não move o personagem
         const controle = combate.empurrao || combate.tempoAtordoado > 0 ? JOYSTICK_PARADO : joystick;
         cortarRecuperacaoParaAndar(combate, controle.estaAtivo);
+        combate.anguloDoJoystick = controle.direcaoX || controle.direcaoY ? Math.atan2(controle.direcaoX, controle.direcaoY) : null;
         const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate) * (estaPisandoNaLama() ? VELOCIDADE_NA_LAMA : 1);
         atualizarMiraAutomatica();
         moverJogador(

@@ -239,7 +239,7 @@
 - **Limites** (multiplicam a distância normal da câmera): mínimo **0,55x** (mais perto) e máximo **1,6x** (mais longe). Valores iniciais, a ajustar testando.
 - O zoom é **suave**: a câmera desliza até o valor pedido, sem pulos.
 - **Só conta como pinça se os dedos se moverem:** a distância entre eles precisa mudar mais de ~15 px. Dois dedos que encostam e saem sem se mover são o **toque com dois dedos** (hoje sem ação no jogo).
-- Quando o segundo dedo encosta, o joystick some e o personagem para. O joystick só volta depois que todos os dedos saírem da tela.
+- Desde a versão 1.1.3 o segundo dedo não para o personagem (9.1.3): só a pinça desliga o joystick.
 - A neblina acompanha o zoom, para o cenário em volta do jogador ficar igualmente visível.
 
 ### 5.1 Gestos no HUB — SAIU na versão 1.0.3
@@ -326,7 +326,7 @@ O código distingue gestos que começam do mesmo jeito. Valores atuais (ajustáv
 - **Arrastar (joystick):** dedo se move mais de **12 px** e continua na tela. O joystick só aparece nesse momento, então toque e segurar não fazem ele piscar. Se o dedo sair rápido logo depois, o gesto vira deslize.
 - **Toque com dois dedos:** os dois dedos ficam juntos na tela por até **0,4 s** e a distância entre eles não muda (menos de 15 px). Só conta se o primeiro dedo ainda não estava andando nem segurando.
 - **Pinça (zoom):** dois dedos na tela e a distância entre eles muda mais de **15 px** (ver 5.0).
-- Quando o segundo dedo encosta, o gesto do primeiro é cancelado. O dedo que sobrar só volta a funcionar depois que todos saírem da tela.
+- **Desde a versão 1.1.3** cada dedo tem o seu gesto (9.1.3); só a pinça cancela os dois.
 
 ### 5.4 Tutorial — SAIU na versão 1.0.61 (pedido do dono)
 - Não há mais tutoriais: nem a pílula de ação no alto, nem o pop-up com OK, nem a lista em Configurações. Saves antigos continuam abrindo (o campo `tutoriais` deles é ignorado).
@@ -512,6 +512,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.3 Dois dedos: um anda e o outro bate (versão 1.1.3, pedido do dono; vale mais que as seções abaixo e que a 5 onde discordar)
+- **Na luta cada dedo faz o seu gesto sozinho**, até 2 ao mesmo tempo. O primeiro que se **arrasta** é o joystick; o outro **toca para bater**, **desliza para cima para pular** e **para baixo para jogar o bicho**. Tanto faz o lado da tela e qual dedo encostou antes. Com um dedo só continua tudo igual.
+- Batendo depressa com o outro dedo, um toque que escorrega um pouco (menos de 40 px, em até 0,3 s) ainda conta como toque.
+- **Batendo com o bicho ele anda a 60% da velocidade** (antes parava), e cada golpe sai para onde o joystick aponta, ou para o alvo da mira.
+- **Pinça (zoom)** na luta: os dois dedos encostam quase juntos (0,2 s) e se movem em sentidos contrários. Com um dedo já andando não há pinça.
+- Em casa nada muda: só o primeiro dedo vale.
+- Código: `js/entrada.js` (um objeto por dedo) e `VELOCIDADE_GOLPEANDO` em `js/combate.js`.
+
 ### 9.1.2 Duas ondas por ilha, bichos com o dobro da vida e tiros juntos (versão 1.1.2, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **2 ondas de bichos e depois o chefe**, em cada ilha (era 1 onda). O mesmo tamanho nas duas, 3 s de descanso entre elas, e os tiros que sobraram estouram. A tabuinha mostra "Onda 1/2: 3/5". O Kraken continua sem ondas. Cada onda vencida dá a pérola dela: 2 por ilha.
 - **Bichos com o dobro da vida:** 6 golpes (eram 3). Jogar um bicho em outro continua tirando 3: meia vida. O tapa continua deixando tonto na hora, com 3 estrelas.

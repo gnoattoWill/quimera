@@ -33,7 +33,7 @@ html, body {
    (antes amarela/vermelha neon). Arrastando (joystick) fica bem transparente; quando o movimento
    vale como deslize, fica mais forte. A transparência vem da cor (rgba), para o "sumindo"
    (opacity) continuar funcionando. */
-#setaDoGesto {
+.setaDoGesto {
   display: none;
   position: fixed;
   height: 12px;
@@ -45,15 +45,15 @@ html, body {
   pointer-events: none; /* o toque continua indo para o canvas */
   transition: color 0.08s, opacity 0.18s;
 }
-#setaDoGesto.deslize {
+.setaDoGesto.deslize {
   color: rgba(255, 255, 255, 0.85);
 }
-#setaDoGesto.sumindo {
+.setaDoGesto.sumindo {
   opacity: 0;
 }
 /* Ponta da seta: triângulo logo depois da ponta B (sem encostar no corpo, para a transparência
    não somar e ficar uma faixa mais forte) */
-#pontaDaSeta {
+.pontaDaSeta {
   position: absolute;
   right: -24px;
   top: 50%;
@@ -66,7 +66,7 @@ html, body {
 }
 
 /* Círculo onde o dedo encosta (toque): aro branco grosso e transparente (versão 0.20.42) */
-#circuloDoToque {
+.circuloDoToque {
   display: none;
   position: fixed;
   width: 30px;
@@ -78,7 +78,7 @@ html, body {
   transform: scale(1);
   transition: transform 0.2s ease-out, opacity 0.2s, border-color 0.15s;
 }
-#circuloDoToque.sumindo {
+.circuloDoToque.sumindo {
   opacity: 0;
   transform: scale(1.3);
 }

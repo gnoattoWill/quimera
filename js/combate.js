@@ -6,7 +6,8 @@
 //   - Janela: o próximo toque precisa vir durante o golpe ou até JANELA_DO_COMBO depois dele;
 //     senão o combo volta ao começo. Um toque durante o golpe fica guardado e sai no fim dele.
 //   - O dano sai no instante do golpe (quando a lâmina passa), não no começo.
-//   - Golpeando, o personagem não anda nem vira; entre os golpes o joystick vira o corpo.
+//   - Golpeando, o personagem anda mais devagar (versão 1.1.3) e não vira; cada golpe novo sai para
+//     onde o joystick aponta.
 // - Gesto: deslizar para cima PULA (só no chão). O mergulho e o lançador saíram na versão 1.0.76.
 // - Sem tipos de dano, fraquezas, sequência de golpes nem armas de fogo (saíram na versão
 //   0.20.21, decisão do dono): todo golpe tira o mesmo dano.
@@ -90,6 +91,7 @@ export function criarEstadoDeCombate() {
     empurrao: null,
     tempoDaCambalhotaParaTras: -1, // segundos desde que foi jogado longe (-1 = sem cambalhota)
     duracaoDaCambalhota: 0, // segundos da cambalhota (menor quando o golpe é mais fraco)
+    anguloDoJoystick: null, // para onde o joystick aponta agora (null: parado); a tela atualiza
     tempoSemDano: 0,
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas na cabeça), sem andar nem atacar
     perdeu: false, // a vida zerou: a tela começa o "você perdeu"
@@ -105,9 +107,11 @@ export function criarEstadoDeCombate() {
   };
 }
 
-// Velocidade de andar agora: parado golpeando (o golpe tem o próprio passinho)
+// Velocidade de andar agora: golpeando, mais devagar (versão 1.1.3: um dedo anda e o outro bate;
+// antes ficava parado)
+const VELOCIDADE_GOLPEANDO = 0.6; // vezes a normal
 export function medirMultiplicadorDeVelocidade(combate) {
-  if (combate.golpe) return 0;
+  if (combate.golpe) return VELOCIDADE_GOLPEANDO;
   return 1;
 }
 
@@ -157,6 +161,7 @@ function comecarPassoDoCombo(combate, jogador, entrada) {
   const alvo = combate.alvoDaMira;
   const posicao = jogador.modelo.position;
   if (alvo && Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) > 0.01) jogador.anguloDoCorpo = Math.atan2(alvo.x - posicao.x, alvo.z - posicao.z);
+  else if (combate.anguloDoJoystick !== null) jogador.anguloDoCorpo = combate.anguloDoJoystick; // sem alvo: para onde ele anda
   combate.golpe = { passo, tempo: 0, jaAcertou: false, angulo: jogador.anguloDoCorpo };
 }
 
@@ -268,7 +273,7 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   const passo = golpe.passo;
   const posicao = jogador.modelo.position;
   golpe.tempo += segundosDesdeUltimoQuadro;
-  // Golpeando, o corpo não vira (o joystick vira entre um golpe e outro)
+  // Golpeando, o corpo não vira (o joystick escolhe a direção do próximo golpe)
   jogador.anguloDoCorpo = golpe.angulo;
   jogador.modelo.rotation.y = golpe.angulo;
 
