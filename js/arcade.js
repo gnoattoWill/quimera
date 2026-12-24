@@ -17,7 +17,8 @@ export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.15;
 // Versão 1.0.28 (etapa R1 do ROGUELITE.md: "uma onda curta → chefe"): 1 onda por ilha (eram 3).
 // Versão 1.0.34 (pedido do dono: "chefes e mobs mais difíceis"): 6 mobs na ilha 1 e +2 por ilha
 // (eram 5 e +1), mais rápidos em tudo (medirRitmoDaIlha).
-export const ONDAS_POR_ILHA = 1;
+// Versão 1.1.2 (pedido do dono): 2 ondas de bichos, e depois o chefe
+export const ONDAS_POR_ILHA = 2;
 // Versão 1.0.37 (pedido do dono: "um pouquinho mais fácil"): 5, 7, 8 e 10 (eram 6, 8, 10 e 12)
 const MOBS_NA_ONDA_POR_ILHA = [5, 7, 8, 10];
 const TEMPO_PARADO_MINIMO = 0.5;

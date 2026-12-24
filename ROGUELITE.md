@@ -16,11 +16,11 @@
 4. Encontra a macaquinha na ilha final: anda até ela e a cena começa sozinha (GDD 9.1.0).
 5. Ganhando ou perdendo, volta ao hub.
 
-Cada ilha: **uma onda curta → chefe → recompensa → travessia**.
+Cada ilha: **2 ondas curtas → chefe → recompensa → travessia** (versão 1.1.2, pedido do dono; era 1 onda).
 
 | Trecho | Tempo-alvo [PROPOSTA] |
 |---|---|
-| Onda curta | 30 s |
+| Cada onda curta (2 por ilha) | 30 s |
 | Chefe | 45 a 60 s |
 | Recompensa e travessia | 15 s |
 | Kraken | 2 a 3 min |

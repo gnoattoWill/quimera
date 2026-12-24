@@ -177,7 +177,7 @@ const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 const ALTURA_DO_PUF = 1.1; // metros: a fumacinha de vestir, na cabeça
 const TAMANHO_DO_PUF = 0.38;
 const ALTURA_DO_CHEFE_NA_FRENTE = 2.2; // metros: chefes e tentáculos para o contorno do macaquinho tapado
-const GOLPES_DO_BICHO_JOGADO_NO_MOB = 3; // um mob inteiro (GOLPES_PARA_DERROTAR_MOB)
+const GOLPES_DO_BICHO_JOGADO_NO_MOB = 3; // meia vida de um mob (GOLPES_PARA_DERROTAR_MOB; inteira até a versão 1.1.1)
 const INTERVALO_ENTRE_OS_POPS = 0.06; // segundos: os tiros estourando
 const TREMOR_DO_ESTOURO = 0.35;
 const ALCANCE_DO_BICHO_JOGADO = 14; // metros até o inimigo
@@ -192,6 +192,8 @@ const GOLPES_DO_ACERTO_DO_CHEFE = 4; // versão 1.0.79, pedido do dono (3 até a
 const GOLPES_DO_CHAO_QUENTE = 1;
 // Projéteis (versão 1.0.36, projeteis.js): tiram menos, porque são muitos
 const GOLPES_DO_PROJETIL = 1; // dos bichos e do mar
+// Tiros que acertam juntos contam como um só, o mais forte (versão 1.1.2, pedido do dono)
+const JANELA_DOS_TIROS_JUNTOS = 0.2; // segundos
 const GOLPES_DO_TIRO_DO_CHEFE = 2; // versão 1.0.79, pedido do dono (era 1): tiros, veneno e chuva
 const PULINHO_DO_PROJETIL = 0.12;
 const PASSOS_DO_DESVIO = 6; // de 15 em 15 graus (desviarDoMar)
@@ -968,7 +970,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const ilha = (etapaDaIlha === 'vendedor' ? 'Vendedor' : 'Ilha ' + numeroDaIlha) + ' · ';
     if (etapaDaIlha === 'vendedor' && mapa.lerFase() !== 'ligadas') return ilha + 'Veja a loja dele!';
     if (indiceDaOnda < 0) return ilha + 'Prepare-se!';
-    if (etapaDaIlha === 'onda') return ilha + 'Onda: ' + mortosNaOnda + '/' + totalDaOnda;
+    if (etapaDaIlha === 'onda') return ilha + 'Onda ' + (indiceDaOnda + 1) + '/' + ONDAS_POR_ILHA + ': ' + mortosNaOnda + '/' + totalDaOnda;
     if (etapaDaIlha === 'chefe') return ilha + 'Chefe: ' + escreverNomeDoChefe();
     if (gaiola?.estaPendente()) {
       const { nome, artigo } = gaiola.lerMorador();
@@ -1321,6 +1323,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mostrarObjetivo();
     if (mobsDaOnda.size > 0) return;
     avisoDePerola.mostrar([{ perolas: registrarOndaVencida(), nome: 'Onda vencida' }]); // versão 1.0.51
+    mapa.projeteis?.limpar(true); // os tiros que sobraram estouram (versão 1.0.42)
     if (indiceDaOnda + 1 < ONDAS_POR_ILHA) {
       // Onda vencida (versão 0.20.60, decisão do dono): intervalo com contador
       tempoAteAProximaOnda = TEMPO_ENTRE_AS_ONDAS;
@@ -1329,7 +1332,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Onda vencida (versão 1.0.28, etapa R1): logo depois o chefe pula do mar
     indiceDaOnda = ONDAS_POR_ILHA;
     etapaDaIlha = 'chefe';
-    mapa.projeteis?.limpar(true); // os tiros que sobraram estouram (versão 1.0.42)
     tempoParaOChefe = ESPERA_PARA_O_CHEFE;
     mostrarObjetivo();
   }
@@ -1362,9 +1364,18 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
 
   // Um arranhão (projétil, veneno, espinho da chuva): 1 da barra (2 se for do chefe) e um pulinho.
-  // Devolve se machucou
+  // Chegando logo depois de outro, só tira o que faltar para o mais forte dos dois.
+  // Devolve se acertou (o tiro some)
+  let tempoDosTirosJuntos = 0; // segundos que faltam para o próximo tiro contar inteiro
+  let golpesDosTirosJuntos = 0;
   function ferirDeLeve(origemX, origemZ, ehDeMob = false) {
-    return contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.06, undefined, false, PULINHO_DO_PROJETIL, false, ehDeMob ? GOLPES_DO_PROJETIL : GOLPES_DO_TIRO_DO_CHEFE);
+    const golpesDoTiro = ehDeMob ? GOLPES_DO_PROJETIL : GOLPES_DO_TIRO_DO_CHEFE;
+    const jaTirados = tempoDosTirosJuntos > 0 ? golpesDosTirosJuntos : 0;
+    if (golpesDoTiro <= jaTirados) return true;
+    if (!contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.06, undefined, false, PULINHO_DO_PROJETIL, false, golpesDoTiro - jaTirados)) return false;
+    if (jaTirados === 0) tempoDosTirosJuntos = JANELA_DOS_TIROS_JUNTOS;
+    golpesDosTirosJuntos = golpesDoTiro;
+    return true;
   }
 
   // Coral quebrado (versão 1.0.36): às vezes um bicho sai de dentro dele. Não conta para a onda (é
@@ -2566,6 +2577,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       // Projéteis (versão 1.0.36): chefes e bichos
+      tempoDosTirosJuntos -= segundosDesdeUltimoQuadro;
       mapa.projeteis?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, tempoDesmaiado < 0, mapa.lerCentroDaIlha());
       tentarComecarApresentacao();
 
