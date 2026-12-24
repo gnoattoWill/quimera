@@ -2,7 +2,7 @@
 // (um estado por função). Desde a versão 1.0.80 (pedido do dono) o único bicho é o PEIXE; um tipo novo entra em
 // TIPOS_DE_MOB, com os números, o modelo e a pose dele.
 //
-//   guardado ──chamado pela onda──▶ perseguindo ──chegou perto──▶ avisando ──▶ ataque ──▶ recuperando
+//   guardado ──chamado pela onda──▶ perseguindo ──chegou perto──▶ avisando ──▶ soprando ──▶ recuperando
 //        ▲                            │                                                      │
 //        └────jogador fugiu longe─────┘◀─────────────────────────────────────────────────────┘
 //   levou golpe: não para mais (o atordoamento saiu na versão 0.20.52, decisão do dono); só dá
@@ -16,7 +16,8 @@
 // com uns 5 ou 6 golpes.
 //
 // Ataques:
-// - peixe: se dobra e se DEBATE, varrendo a frente em pêndulo.
+// - peixe (versão 1.1.1, pedido do dono): só bolhas. Para longe do jogador, se dobra (aviso) e sopra uma por uma, em
+//   desenhos (tirosDosMobs.js). O corpo não machuca.
 // Com um chefe lutando com o jogador, os mobs demoram mais entre um ataque e outro.
 import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import { escolherLugarNaIlha, chefeOcupaLugar, FOLGA_ATE_O_CHEFE } from './lugaresDosMobs.js';
@@ -28,49 +29,30 @@ import { lancarNoAr, estaNoAr, prenderNaPosicao } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { criarEstrelinhas, levarUmGolpe, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
+import { criarSopro } from './tirosDosMobs.js';
 import { tocarEstrelaAparecendo } from './sons.js';
 
-// Versão 0.20.20 (decisão do dono): todo dano de mob valia 40% do que está nas regras.
-// Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%.
-// Versão 0.20.65 (decisão do dono: mobs mais fracos): metade do número das regras
-const MULTIPLICADOR_DO_DANO_DOS_MOBS = 0.5;
 // Versão 0.20.62 (decisão do dono: golpe mais telegrafado): todo aviso de ataque dura 50% a
 // mais que nas regras (o contorno vermelho que vinha junto saiu na 0.20.63, decisão do dono)
 const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
-// Versão 0.20.67 (decisão do dono): os golpes dos mobs também jogam o personagem longe (sem
-// atordoar). As bolhas só dão o empurrãozinho. Desde a versão 0.20.68 (decisão do dono) tão longe
-// quanto o golpe de chefe (força 1, ~5,5 m; era 0,5).
-const FORCA_DO_LANCAMENTO_PELOS_MOBS = 1;
-
 // Peixe (versão 1.0.61): as regras que eram do peixe-espada
 const REGRAS_DO_PEIXE = {
   alturaDoNumero: 0.6, // onde aparece o dano (metros acima dos pés, antes do aumento)
-  dano: 10,
   velocidadeCorrendo: 3.6,
-  distanciaParaAtacar: 1.7, // de volta na versão 1.0.81, com o tamanho cheio (1,25 e 1,12 desde a 1.0.72)
-  alcanceDaBicada: 1.6,
-  avancoDaBicada: 0.6, // bote para a frente
+  distanciaParaAtacar: 5.5, // metros: daqui ele já sopra
   tempoDeAviso: 0.55, // dá tempo de sair do caminho
-  // Ataque em pêndulo (versão 0.20.67, decisão do dono: "vai e volta"): no lugar da bicada reta,
-  // a cabeça varre a frente de um lado ao outro e volta, acertando uma vez em cada passada
-  tempoDoPendulo: 0.75, // segundos das duas passadas
-  anguloDoPendulo: 1.0, // radianos para cada lado da frente que a cabeça varre
-  tempoDeRecuperar: 0.6, // a hora boa para bater (0,8 até a versão 0.20.66)
+  tempoDeRecuperar: 1.1, // depois de soprar: a hora boa para pegar ou bater
   raio: 0.35,
-  // Em sequência (versão 1.0.17, pedido do dono): 2 varridas seguidas, a 2ª com
-  // um aviso curto (mira de novo)
-  ataquesPorSequencia: 2,
-  tempoEntreAtaques: 0.2,
 };
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DO_DESCANSO_COM_CHEFE = 2.5; // tempo parado depois de cada ataque
 
 // Versão 0.20.50 (decisão do dono): todos os mobs com o DOBRO do tamanho e o TRIPLO da vida.
-// O corpo (raio) e o alcance dos ataques crescem junto com o tamanho.
+// O corpo (raio) cresce junto com o tamanho.
 export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na 0.20.50 (era 2)
 // Sem vida desde a versão 1.0.6 (decisão do dono): todo mob cai com GOLPES_PARA_DERROTAR_MOB
 // golpes (estrelinhas.js); a "vidaMaxima" das regras passa a ser esse número de golpes.
-const MEDIDAS_QUE_CRESCEM = ['raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alturaDoNumero'];
+const MEDIDAS_QUE_CRESCEM = ['raio', 'alturaDoNumero'];
 function aumentarRegras(regras) {
   const aumentadas = { ...regras, vidaMaxima: GOLPES_PARA_DERROTAR_MOB, escala: ESCALA_DOS_MOBS };
   for (const nome of MEDIDAS_QUE_CRESCEM) if (nome in regras) aumentadas[nome] = regras[nome] * ESCALA_DOS_MOBS;
@@ -132,7 +114,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes) {
   mobs.forEach(guardarMob);
   for (const mob of mobs) cena.add(mob.modelo);
 
-  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, y),
+  // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, comecarSopro(mob), soprar(mob, segundos),
   //   chefeEstaLutando (um chefe está brigando com o jogador: mobs mais calmos) }
   const filaDeAtaque = { atacando: 0, espera: 0 };
   function atualizar(segundosDesdeUltimoQuadro, contexto) {
@@ -285,15 +267,12 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     fasePasso: 0,
     corrida: 0,
     aviso: 0,
-    bicada: 0,
-    jaBicou: false,
-    pendulo: 0, // peixe: -1 a 1, o corpo varrendo a frente no ataque em pêndulo
-    ladoDoPendulo: 1, // 1 ou -1: o lado de onde a cabeça começa
-    passadasQueAcertaram: 0,
+    soprando: 0, // 0 a 1: a pose de soprar
+    bafo: 0, // 1 quando sai uma bolha, e vai a 0
+    sopro: criarSopro(), // o desenho das bolhas (tirosDosMobs.js)
     empurraoX: 0,
     empurraoZ: 0,
     podeSerAcertado: true,
-    ataquesFeitos: 0, // versão 1.0.17: ataques já dados na sequência
     tempoVivo: 0, // segundos desde que foi criado (para ondular parado)
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre: (mob) → fumaça, conta na onda
@@ -376,7 +355,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.podeSerAcertado = false;
       mob.tempoAtordoado = 0;
       mob.aviso = 0;
-      mob.bicada = 0;
+      mob.soprando = 0;
       mob.tranco = 0;
       mob.modelo.scale.setScalar(mob.escala);
       mudarDeEstado(mob, estadoPego);
@@ -446,7 +425,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
 function mudarDeEstado(mob, novoEstado) {
   mob.estado = novoEstado;
   mob.tempoNoEstado = 0;
-  mob.jaBicou = false;
 }
 
 // ---------- Estados ----------
@@ -509,7 +487,7 @@ function estadoAtordoado(mob, contexto, segundos) {
   mob.empurraoZ *= amortecimento;
   moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
   mob.aviso = 0;
-  mob.bicada = 0;
+  mob.soprando = 0;
   posar(mob, segundos, 0);
   if (mob.tempoAtordoado <= 0) {
     mob.tempoAtordoado = 0;
@@ -521,49 +499,28 @@ function estadoAtordoado(mob, contexto, segundos) {
 // Golpe que acertou (versão 0.20.66): fica parado um instante, sem atacar, e volta a lutar
 function estadoTravado(mob, contexto, segundos) {
   mob.aviso = 0;
-  mob.bicada = 0;
+  mob.soprando = 0;
   andar(mob, 0, 0, 0, segundos, contexto);
   posar(mob, segundos, 0);
   if (mob.tempoNoEstado >= DURACAO_DA_TRAVA) voltarALutar(mob);
 }
 
-// Para, mira no jogador, puxa o pescoço para trás e eriça o topete (o aviso do ataque)
+// Para, mira no jogador e se dobra todo (o aviso do ataque)
 function estadoAvisando(mob, contexto, segundos) {
   virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
   andar(mob, 0, 0, 0, segundos, contexto);
-  const tempoDeAviso = medirAvisoDaSequencia(mob) * MULTIPLICADOR_DO_TEMPO_DE_AVISO;
+  const tempoDeAviso = mob.regras.tempoDeAviso * MULTIPLICADOR_DO_TEMPO_DE_AVISO;
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeAviso, 1);
-  // Pêndulo: no aviso puxa a cabeça para um lado (sorteado; na sequência, o lado onde a
-  // varrida anterior terminou), pronta para varrer
-  if (mob.tempoNoEstado <= segundos && mob.ataquesFeitos === 0) mob.ladoDoPendulo = Math.random() < 0.5 ? -1 : 1;
   mob.aviso = proporcao;
-  mob.pendulo = -mob.ladoDoPendulo * (mob.ataquesFeitos > 0 ? 1 : proporcao); // na sequência, já está no lado
   // Treme um pouco no fim do aviso
   mob.modelo.position.x = mob.x + (proporcao > 0.7 ? Math.sin(mob.tempoNoEstado * 90) * 0.02 : 0);
   posar(mob, segundos, 0);
-  if (proporcao >= 1) mudarDeEstado(mob, estadoBicando);
+  if (proporcao < 1) return;
+  contexto.comecarSopro(mob);
+  mudarDeEstado(mob, estadoSoprando);
 }
 
-for (const estado of [estadoAvisando, estadoBicando]) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
-
-// ---------- Ataques em sequência ----------
-
-// Ataques em sequência (versão 1.0.17, pedido do dono: "faça alguns mobs atacarem em sequência
-// como o sapo"): o 2º e o 3º ataque têm um aviso curto (regras.tempoEntreAtaques)
-function medirAvisoDaSequencia(mob) {
-  return mob.ataquesFeitos > 0 ? mob.regras.tempoEntreAtaques : mob.regras.tempoDeAviso;
-}
-
-// Fim de um ataque: se ainda faltam ataques na sequência, volta ao aviso (curto); senão recupera
-function terminarAtaqueDaSequencia(mob, estadoDoAviso) {
-  mob.ataquesFeitos += 1;
-  if (mob.ataquesFeitos < (mob.regras.ataquesPorSequencia || 1)) {
-    mudarDeEstado(mob, estadoDoAviso);
-    return;
-  }
-  mob.ataquesFeitos = 0;
-  mudarDeEstado(mob, estadoRecuperando);
-}
+for (const estado of [estadoAvisando, estadoSoprando]) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
 
 // ---------- Pego pelo jogador (versão 0.20.69, decisão do dono) ----------
 // Enquanto está na mão (ou embaixo do jogador, montado), quem move o mob é o combate: aqui ele só faz a pose.
@@ -571,41 +528,24 @@ function estadoPego(mob, contexto, segundos) {
   posar(mob, segundos, 0);
 }
 
-// Pêndulo (versão 0.20.67, no lugar da bicada reta): o pescoço esticado varre a frente de um
-// lado ao outro e volta (pendulo = -cos), com o corpo andando um pouco para a frente. Cada uma das
-// duas passadas acerta uma vez, se o jogador estiver na frente e perto quando a cabeça passa pelo meio.
-function estadoBicando(mob, contexto, segundos) {
-  const regras = mob.regras;
-  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDoPendulo, 1);
-  if (mob.tempoNoEstado <= segundos) mob.passadasQueAcertaram = 0;
-  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
-  mob.bicada = Math.min(0.6, mob.bicada + segundos * 6); // pescoço esticado para a frente
-  mob.pendulo = -mob.ladoDoPendulo * Math.cos(proporcao * Math.PI * 2);
-  const frenteX = Math.sin(mob.angulo);
-  const frenteZ = Math.cos(mob.angulo);
-  moverMob(mob, frenteX, frenteZ, (regras.avancoDaBicada / regras.tempoDoPendulo) * segundos, contexto);
-  // A cabeça passa pelo meio em 1/4 e 3/4 do tempo: a passada acerta quem estiver no leque dela
-  const passadasPeloMeio = proporcao >= 0.75 ? 2 : proporcao >= 0.25 ? 1 : 0;
-  while (mob.passadasQueAcertaram < passadasPeloMeio) {
-    mob.passadasQueAcertaram += 1;
-    if (mob.passadasQueAcertaram === 1) contexto.soltarProjeteisDoMob?.(mob, mob.ataquesFeitos); // tirosDosMobs.js
-    const distanciaX = contexto.posicaoDoJogador.x - mob.x;
-    const distanciaZ = contexto.posicaoDoJogador.z - mob.z;
-    const distancia = Math.hypot(distanciaX, distanciaZ);
-    const cossenoDoAngulo = (distanciaX * frenteX + distanciaZ * frenteZ) / (distancia || 1);
-    if (distancia < regras.alcanceDaBicada && cossenoDoAngulo > Math.cos(regras.anguloDoPendulo)) {
-      contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
-    }
+// Sopra as bolhas, uma por uma, virando o corpo para onde vai cada uma
+const TEMPO_FICANDO_EM_PE = 0.15; // segundos antes da primeira
+function estadoSoprando(mob, contexto, segundos) {
+  mob.aviso = Math.max(0, mob.aviso - segundos * 8);
+  mob.soprando = Math.min(1, mob.soprando + segundos * 8);
+  andar(mob, 0, 0, 0, segundos, contexto);
+  if (mob.tempoNoEstado >= TEMPO_FICANDO_EM_PE) {
+    if (contexto.soprar(mob, segundos) > 0) mob.bafo = 1;
+    mob.modelo.rotation.y = mob.angulo;
   }
   posar(mob, segundos, 0);
-  if (proporcao >= 1) terminarAtaqueDaSequencia(mob, estadoAvisando);
+  if (mob.sopro.feitas >= mob.sopro.quantidade) mudarDeEstado(mob, estadoRecuperando);
 }
 
-// Depois de bicar, fica parada um tempo, de bico baixo: a hora boa para bater
+// Depois de soprar, fica parado um tempo: a hora boa para pegar ou bater
 function estadoRecuperando(mob, contexto, segundos) {
   const tempoDeRecuperar = mob.regras.tempoDeRecuperar * (contexto.chefeEstaLutando ? MULTIPLICADOR_DO_DESCANSO_COM_CHEFE : 1);
   const proporcao = Math.min(mob.tempoNoEstado / tempoDeRecuperar, 1);
-  mob.bicada = 1 - proporcao;
   andar(mob, 0, 0, 0, segundos, contexto);
   posar(mob, segundos, 0);
   if (proporcao >= 1) voltarALutar(mob);
@@ -618,7 +558,7 @@ function estadoNoAr(mob, contexto, segundos) {
   mob.empurraoZ *= amortecimento;
   moverMob(mob, mob.empurraoX, mob.empurraoZ, segundos, contexto);
   mob.aviso = 0;
-  mob.bicada = 0;
+  mob.soprando = 0;
   posar(mob, segundos, 0);
   if (!estaNoAr(mob.modelo.position) && mob.tempoNoEstado > 0.05) {
     if (mob.tempoAtordoado > 0) mudarDeEstado(mob, estadoAtordoado); // nocauteado no ar: cai atordoado
@@ -647,7 +587,7 @@ function morrerNaHora(mob) {
   mob.podeSerAcertado = false;
   mob.estaNocauteado = false;
   mob.aviso = 0;
-  mob.bicada = 0;
+  mob.soprando = 0;
   mob.tranco = 0;
   mob.modelo.scale.setScalar(mob.escala);
   mob.modelo.visible = false;
@@ -821,7 +761,6 @@ function acordarDoNocaute(mob) {
 // Depois de um ataque, de cair ou do atordoamento: volta a lutar. A fuga com vida baixa saiu na
 // versão 0.20.65 (decisão do dono).
 function voltarALutar(mob) {
-  mob.ataquesFeitos = 0; // idem para os ataques em sequência (versão 1.0.17)
   mudarDeEstado(mob, estadoPerseguindo);
 }
 
@@ -915,9 +854,9 @@ function virarPara(mob, direcaoX, direcaoZ, segundos) {
 // Suaviza a corrida até o valor pedido e aplica a pose
 function posar(mob, segundos, corridaDesejada) {
   mob.corrida += (corridaDesejada - mob.corrida) * (1 - Math.exp(-8 * segundos));
-  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
-  if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando ) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
-  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.pendulo *= Math.exp(-8 * segundos);
+  if (mob.estado !== estadoAvisando && mob.estado !== estadoSoprando) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
+  if (mob.estado !== estadoSoprando) mob.soprando = Math.max(0, mob.soprando - segundos * 4);
+  mob.bafo = Math.max(0, mob.bafo - segundos * 9);
   mob.posarModelo(mob.partes, mob);
 }
 

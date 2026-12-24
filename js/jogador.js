@@ -1,6 +1,6 @@
 // O personagem do jogador: aparência, movimento e colisão.
 import * as THREE from 'three';
-import { criarMaterialCurvado } from './curvatura.js';
+import { ALTURA_DA_SOMBRA, criarMaterialCurvado } from './curvatura.js';
 import { montarPersonagem } from './personagem.js';
 import { criarContornoDoJogadorEscondido } from './contornoEscondido.js';
 import { porEixoDoGolpeNaMao } from './combos.js';
@@ -26,7 +26,7 @@ export function criarJogador() {
     criarMaterialCurvado({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false })
   );
   sombra.rotation.x = -Math.PI / 2;
-  sombra.position.y = 0.02;
+  sombra.position.y = ALTURA_DA_SOMBRA;
   modelo.add(sombra);
 
   return {

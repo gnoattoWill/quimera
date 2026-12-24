@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { montarPersonagem } from './personagem.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
-import { criarMaterialCurvado } from './curvatura.js';
+import { ALTURA_DA_SOMBRA, criarMaterialCurvado } from './curvatura.js';
 
 const COR_DO_PELO_DA_MACAQUINHA = 0xc8704a;
 const COR_DA_CARA_DA_MACAQUINHA = 0xffd0c0;
@@ -28,7 +28,7 @@ export function criarMacaquinha(opcoes) {
     criarMaterialCurvado({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false })
   );
   sombra.rotation.x = -Math.PI / 2;
-  sombra.position.y = 0.02;
+  sombra.position.y = ALTURA_DA_SOMBRA;
   modelo.add(sombra);
   const estadoDaAnimacao = criarEstadoDaAnimacao();
   return {

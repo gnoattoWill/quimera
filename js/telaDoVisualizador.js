@@ -45,8 +45,8 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   // Peixe (versão 1.0.61, no lugar do peixe-espada; o visual é de peixeDesenho.js desde a 1.0.69)
   peixe: {
     nome: 'Peixe', criar: criarModeloDoPeixeDesenho, posar: posarPeixe, velocidadeDoPasso: 12, distancia: 1.1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Se debatendo: esquerda', valores: { bicada: 0.6, pendulo: -1 } },
-      { nome: 'Na mão', valores: { estaPego: true } }, { nome: 'Se debatendo: direita', valores: { bicada: 0.6, pendulo: 1 } }],
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Soprando', valores: { soprando: 1 } },
+      { nome: 'Soprando uma bolha', valores: { soprando: 1, bafo: 1 } }, { nome: 'Na mão', valores: { estaPego: true } }],
   },
   // Chefe da ilha Tropical (versão 1.0.28, etapa R1): todos os avisos e ataques no botão de pose
   moreia: {

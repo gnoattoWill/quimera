@@ -90,6 +90,10 @@ export function criarMaterialCurvado(opcoes) {
   return aplicarCurvaturaDoMundo(new THREE.MeshLambertMaterial({ flatShading: true, ...opcoes }));
 }
 
+// Metros acima do chão da sombra redonda dos macaquinhos (versão 1.1.1): por cima da grama (0,03) e dos riscos da poça
+// (0,062); a 0,02 ela ficava enterrada na grama
+export const ALTURA_DA_SOMBRA = 0.07;
+
 // Mancha lisa no chão (sombra dos projéteis, veneno, avisos): sem luz, meio transparente e curvada
 export function criarMaterialDeMancha(cor, opacidade = 0.45) {
   return aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({

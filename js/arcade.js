@@ -26,7 +26,6 @@ const ATRASO_DO_ATAQUE_MINIMO = 0.05;
 const ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA = 0.04;
 const RITMO_NA_ILHA_1 = 1.12; // andar, avisar e atacar: 1 = a velocidade das regras de cada mob (mobs.js)
 const RITMO_A_MAIS_POR_ILHA = 0.08;
-const DANO_DOS_MOBS = 2; // da barra de 10 do jogador (3 nas ilhas 3 e 4 até a versão 1.0.36)
 const ULTIMA_ILHA_MAIS_DIFICIL = 4; // versão 1.0.40: na luta com o Kraken (ilha 5) os bichos são como os da 4
 
 // Quantos mobs vêm na onda da ilha número "ilha" (1, 2, 3...)
@@ -45,11 +44,6 @@ export function medirAtrasoDoAtaqueDaIlha(ilha) {
 export function medirRitmoDaIlha(ilha) {
   return RITMO_NA_ILHA_1 + RITMO_A_MAIS_POR_ILHA * (Math.min(ULTIMA_ILHA_MAIS_DIFICIL, ilha) - 1);
 }
-// Quanto cada acerto de mob tira da barra do jogador
-export function medirDanoDosMobs() {
-  return DANO_DOS_MOBS;
-}
-
 // Os bichos das ilhas: desde a versão 1.0.80 (pedido do dono), só o peixe
 export const TIPOS_DE_BICHO = ['peixe'];
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)

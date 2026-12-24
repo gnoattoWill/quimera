@@ -512,6 +512,22 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.1 Peixe que só sopra bolhas e sombra do macaquinho na grama (versão 1.1.1, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **O peixe não bate mais com o corpo.** Ele para a uns 5,5 m do jogador, se dobra (o aviso de sempre), fica em pé e **sopra bolhas uma por uma**, virando o corpo. Depois descansa 1,1 s: a hora boa para pegar ou bater. Continuam 2 atacando de cada vez.
+- **Bolhas de sabão** no lugar das escamas: transparentes, furta-cor, com brilho e contorno azul, de tamanhos diferentes; balançam no ar e estouram crescendo. Cada uma tira 1 da barra, como antes; pedras e coqueiros seguram.
+- **Desenhos** (cada peixe usa um depois do outro):
+
+| Desenho | Desde a ilha | Bolhas (ilha 1 / a mais por ilha) | Como é |
+|---|---|---|---|
+| Vaivém | 1 | 11 / +2 | varre a frente de um lado ao outro |
+| Espiral | 1 | 14 / +3 | uma volta inteira |
+| Pinça | 2 | 9 / +3 | duas filas em curva que se fecham, e uma no meio |
+| Flor | 3 | 16 / +4 | uma volta com bolhas rápidas e lentas, em pétalas |
+
+- Na luta do chefe, cada sopro tem 35% menos bolhas. Com 60 tiros na tela, a bolha não sai.
+- **Sombra dos macaquinhos:** ficava enterrada na grama e só aparecia na areia. Agora aparece em todo chão, andando ou atacando.
+- Código: `js/tirosDosMobs.js` (desenhos), `estadoSoprando` em `js/mobs.js`, `bolhaDoPeixe` em `js/projeteis.js`, `criarMaterialDeBolha` em `js/bolha.js`, `ALTURA_DA_SOMBRA` em `js/curvatura.js`.
+
 ### 9.1.0 Onda mais cedo, cena automática, tiros mais rápidos e limpeza do código (versão 1.1.0, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Sem botão "Próxima onda":** a onda começa sozinha 1,8 s depois de pisar na ilha (eram 3 s).
 - **A cena com a macaquinha começa sozinha** quando ele chega a 2,4 m dela. Saiu o botão "Conversar" da ilha dela (o da casa, com os moradores, continua). Com um painel do menu aberto, a cena espera.
