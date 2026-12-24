@@ -20,6 +20,7 @@
 // Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
 // desistem antes e demoram mais entre um ataque e outro.
 import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
+import { escolherLugarNaIlha, chefeOcupaLugar, FOLGA_ATE_O_CHEFE } from './lugaresDosMobs.js';
 import * as THREE from 'three';
 import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
@@ -108,15 +109,21 @@ const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrid
 const DURACAO_DO_NOCAUTE = 4.5; // segundos (6 até a versão 1.0.33; mais difícil)
 // Fila de ataque (versão 0.20.67, decisão do dono: "os mobs atacam todos de uma vez"): no máximo
 // MAXIMO_DE_MOBS_ATACANDO atacam ao mesmo tempo (do aviso ao fim do golpe), e um começa pelo menos
-// INTERVALO_ENTRE_ATAQUES depois do outro. Quem está esperando a vez rodeia o jogador de longe.
-// Versão 1.0.30 (pedido do dono: "mobs mais ativos"): 2 atacando de cada vez, um logo depois do
-// outro, e os que esperam ficam mais perto
-// Versão 1.0.34 (pedido do dono: "mobs mais difíceis"): 3 de cada vez (2 na luta com o chefe)
-const MAXIMO_DE_MOBS_ATACANDO = 3; // (2 na 1.0.30)
-const MAXIMO_DE_MOBS_ATACANDO_COM_CHEFE = 2;
+// INTERVALO_ENTRE_ATAQUES depois do outro. Quem está esperando a vez fica espalhado pela ilha (lugaresDosMobs.js).
+// Versão 1.0.30 (pedido do dono: "mobs mais ativos"): 2 atacando de cada vez, um logo depois do outro
+// Versão 1.0.84: 2 de cada vez, com ou sem chefe
+const MAXIMO_DE_MOBS_ATACANDO = 2; // (3 da 1.0.34 à 1.0.83; menos bichos juntos em volta do jogador)
 const INTERVALO_ENTRE_ATAQUES = 0.2; // segundos (era 0,25)
-const DISTANCIA_DE_ESPERA = 2.7; // metros do jogador, rodeando (era 3,2)
-const VELOCIDADE_RODEANDO = 1.3; // m/s
+const VELOCIDADE_TROCANDO_DE_LUGAR = 2.2; // m/s
+const TEMPO_NO_LUGAR_MINIMO = 4; // segundos num lugar da ilha antes de escolher outro
+const TEMPO_NO_LUGAR_A_MAIS = 4;
+const JOGADOR_ESTA_PERTO = 3; // metros: quem está a esta distância do jogador...
+const VANTAGEM_DE_QUEM_ESTA_PERTO = 3; // ...ataca antes, como se já esperasse estes segundos
+const TEMPO_MAXIMO_INDO_ATACAR = 4; // segundos: não chegou (o chefe ou outro bicho no caminho), passa a vez
+// Versão 1.0.84 (pedido do dono): os bichos não chegam perto uns dos outros nem do chefe
+const FOLGA_ENTRE_OS_MOBS = 1; // metros entre um corpo e outro
+const FOLGA_PARA_ATACAR = 0.7; // metros: colado em outro, não começa o ataque
+const VELOCIDADE_AO_SE_AFASTAR = 4; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
 
@@ -148,7 +155,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     filaDeAtaque.atacando = 0;
     for (const mob of mobs) if (mob.podeSerAcertado && ESTADOS_QUE_OCUPAM_A_VEZ.has(mob.estado)) filaDeAtaque.atacando += 1;
     contexto.filaDeAtaque = filaDeAtaque;
-    contexto.proximoAtacante = distribuirVagasNaRoda(mobs, contexto, segundosDesdeUltimoQuadro); // versão 1.0.20
+    escolherQuemVaiAtacar(mobs, contexto, segundosDesdeUltimoQuadro);
     for (const mob of mobs) {
       // Ritmo da ilha (versão 1.0.34): o mob anda, avisa e ataca mais rápido; tonto ou na mão do
       // jogador, o tempo é o normal
@@ -169,7 +176,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
       mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, estaNaTela && mob.estaNocauteado ? mob.regras.vidaMaxima : 0, estaNaTela);
       mob.barrinhaDeVida.atualizar(segundosDesdeUltimoQuadro, mob.vida / mob.regras.vidaMaxima, estaNaTela && !mob.estaNocauteado);
     }
-    separarMobs(mobs, contexto);
+    separarMobs(mobs, contexto, segundosDesdeUltimoQuadro);
   }
 
   // Um chefe chama um mob guardado para o lugar (x, z). Devolve false se não houver nenhum livre.
@@ -258,42 +265,31 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
   return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, guardarMortos, chamarMob, criarMais, guardarMob, estaGuardado, terminarPuloDoMar };
 }
 
-// ---------- Roda em volta do jogador (versão 1.0.20) ----------
-// Pedido do dono: "os mobs estão ficando todos em um canto, faça eles circularem o personagem".
-// Quem está esperando a vez de atacar ganha uma VAGA numa roda em volta do jogador: as vagas são
-// divididas por igual (360° / quantos estão esperando), na ordem em que eles já estão (ninguém
-// cruza com ninguém), e a roda toda gira devagar. Cada mob anda pela roda até a vaga dele.
-const mobsNaRoda = []; // reaproveitada a cada quadro
-const VELOCIDADE_DO_GIRO_DA_RODA = 0.35; // radianos por segundo
-const compararAngulos = (mobA, mobB) => mobA.anguloNaRoda - mobB.anguloNaRoda;
-// Devolve o próximo a atacar: o que espera a vez há mais tempo (null: ninguém).
-function distribuirVagasNaRoda(mobs, contexto, segundos) {
-  const jogador = contexto.posicaoDoJogador;
-  mobsNaRoda.length = 0;
-  let proximoAtacante = null;
+// ---------- Quem ataca e quem espera ----------
+// Versão 1.0.84 (pedido do dono: "se espalharem melhor pelo mapa"): só quem tem a vez vai até o
+// jogador, um para cada vaga livre da fila; os outros esperam espalhados pela ilha. Ganha a vez
+// quem espera há mais tempo, com vantagem para quem já está perto do jogador. (Da versão 1.0.20 à
+// 1.0.83 os que esperavam faziam uma roda em volta dele.)
+function escolherQuemVaiAtacar(mobs, contexto, segundos) {
   for (const mob of mobs) {
-    if (mob.estado !== estadoPerseguindo || !mob.podeSerAcertado || !mob.modelo.visible) continue;
-    mob.anguloNaRoda = Math.atan2(mob.x - jogador.x, mob.z - jogador.z);
-    mob.tempoEsperandoAVez += segundos;
-    mobsNaRoda.push(mob);
-    if (!proximoAtacante || mob.tempoEsperandoAVez > proximoAtacante.tempoEsperandoAVez) proximoAtacante = mob;
+    mob.temAVez = false;
+    if (podeTerAVez(mob)) mob.tempoEsperandoAVez += segundos;
   }
-  const quantidade = mobsNaRoda.length;
-  if (quantidade === 0) return null;
-  mobsNaRoda.sort(compararAngulos);
-  // Onde começa a roda: a média (em círculo) de "ângulo atual - vaga", para mexer o mínimo
-  const passo = (Math.PI * 2) / quantidade;
-  let somaSeno = 0;
-  let somaCosseno = 0;
-  for (let i = 0; i < quantidade; i++) {
-    const diferenca = mobsNaRoda[i].anguloNaRoda - i * passo;
-    somaSeno += Math.sin(diferenca);
-    somaCosseno += Math.cos(diferenca);
+  for (let vagas = MAXIMO_DE_MOBS_ATACANDO - contexto.filaDeAtaque.atacando; vagas > 0; vagas--) {
+    let escolhido = null;
+    let maiorEspera = -1;
+    for (const mob of mobs) {
+      if (mob.temAVez || !podeTerAVez(mob)) continue;
+      const espera = mob.tempoEsperandoAVez + (medirDistanciaAteOJogador(mob, contexto) < JOGADOR_ESTA_PERTO ? VANTAGEM_DE_QUEM_ESTA_PERTO : 0);
+      if (espera <= maiorEspera) continue;
+      maiorEspera = espera;
+      escolhido = mob;
+    }
+    if (!escolhido) return;
+    escolhido.temAVez = true;
   }
-  const comeco = Math.atan2(somaSeno, somaCosseno) + VELOCIDADE_DO_GIRO_DA_RODA * segundos;
-  for (let i = 0; i < quantidade; i++) mobsNaRoda[i].anguloDaVaga = comeco + i * passo;
-  return proximoAtacante;
 }
+const podeTerAVez = (mob) => mob.estado === estadoPerseguindo && mob.podeSerAcertado && mob.modelo.visible;
 
 function criarMob(idDoTipo, x, z, y, opcoes) {
   const tipo = TIPOS_DE_MOB[idDoTipo];
@@ -340,9 +336,11 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
     atrasoDoAtaque: 0, // arcade: segundos perto do jogador antes de cada ataque
     tempoPerto: 0,
-    anguloNaRoda: 0, // versão 1.0.20: onde ele está em volta do jogador (radianos)
-    anguloDaVaga: null, // e onde fica a vaga dele na roda
-    tempoEsperandoAVez: 0, // segundos esperando na roda (quem espera mais ataca primeiro)
+    temAVez: false, // versão 1.0.84: é um dos que vão atacar agora
+    tempoIndoAtacar: 0,
+    lugarDeEspera: { x, z }, // onde ele espera a vez, na ilha
+    tempoNoLugar: 0, // segundos até escolher outro lugar
+    tempoEsperandoAVez: 0, // segundos esperando (quem espera mais ataca primeiro)
     vemSempre: false, // chamado por uma onda do arcade (versão 0.20.68): persegue de qualquer distância (o golpe agora joga o jogador 5,5 m)
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
     estrelinhas: null,
@@ -537,10 +535,17 @@ function estadoPerseguindo(mob, contexto, segundos) {
     mudarDeEstado(mob, estadoPatrulhando);
     return;
   }
-  // Fila cheia (já tem gente atacando) ou não é a vez dele: vai para a vaga dele na roda em volta
-  // do jogador (versão 1.0.20: antes todos corriam direto para ele e se amontoavam num canto)
-  if (!haVagaDeAtaque(contexto) || contexto.proximoAtacante !== mob) {
-    rodearOJogador(mob, contexto, segundos, distancia, DISTANCIA_DE_ESPERA);
+  // Não é a vez dele: espera no lugar dele, longe dos outros
+  if (!mob.temAVez) {
+    mob.tempoIndoAtacar = 0;
+    esperarAVez(mob, contexto, segundos);
+    return;
+  }
+  // Não consegue chegar: passa a vez
+  mob.tempoIndoAtacar += segundos;
+  if (mob.tempoIndoAtacar > TEMPO_MAXIMO_INDO_ATACAR) {
+    mob.tempoIndoAtacar = 0;
+    mob.tempoEsperandoAVez = 0;
     return;
   }
   if (distancia < regras.distanciaParaAtacar) {
@@ -551,9 +556,15 @@ function estadoPerseguindo(mob, contexto, segundos) {
       posar(mob, segundos, 0);
       return;
     }
+    if (!temFolgaParaAtacar(mob, contexto)) { // colado em outro: abre espaço primeiro (separarMobs)
+      virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
+      posar(mob, segundos, 0.3);
+      return;
+    }
     if (!pegarVezDeAtacar(contexto)) return; // outro começou neste quadro: espera o próximo
     mob.tempoPerto = 0;
     mob.tempoEsperandoAVez = 0; // vai para o fim da fila
+    mob.tempoIndoAtacar = 0;
     mudarDeEstado(mob, estadoAvisando);
     return;
   }
@@ -898,8 +909,16 @@ function voltarALutar(mob) {
 // Fila de ataque: ainda cabe mais um atacando agora?
 function haVagaDeAtaque(contexto) {
   const fila = contexto.filaDeAtaque;
-  const maximo = contexto.chefeEstaLutando ? MAXIMO_DE_MOBS_ATACANDO_COM_CHEFE : MAXIMO_DE_MOBS_ATACANDO;
-  return !fila || (fila.atacando < maximo && fila.espera <= 0);
+  return !fila || (fila.atacando < MAXIMO_DE_MOBS_ATACANDO && fila.espera <= 0);
+}
+
+// Ninguém colado nele? (os que atacam não se afastam, então é aqui que se evita o amontoado)
+function temFolgaParaAtacar(mob, contexto) {
+  for (const outro of contexto.mobsDoMapa.mobs) {
+    if (outro === mob || !outro.podeSerAcertado || !outro.modelo.visible) continue;
+    if (Math.hypot(mob.x - outro.x, mob.z - outro.z) < mob.raio + outro.raio + FOLGA_PARA_ATACAR) return false;
+  }
+  return true;
 }
 
 // Pega a vaga para começar um ataque (devolve false se não tem)
@@ -913,32 +932,29 @@ function pegarVezDeAtacar(contexto) {
   return true;
 }
 
-// Esperando a vez (versão 1.0.20): vai pela roda até a vaga dele (distribuirVagasNaRoda), a
-// "distanciaDesejada" do jogador. Longe, corre (em espiral, sem cortar pelo meio); perto, anda de
-// lado de frente para o jogador.
-function rodearOJogador(mob, contexto, segundos, distancia, distanciaDesejada) {
-  const jogador = contexto.posicaoDoJogador;
-  const anguloAtual = Math.atan2(mob.x - jogador.x, mob.z - jogador.z);
-  const anguloDaVaga = mob.anguloDaVaga ?? anguloAtual;
-  const faltaNaRoda = Math.atan2(Math.sin(anguloDaVaga - anguloAtual), Math.cos(anguloDaVaga - anguloAtual));
-  const paraForaX = Math.sin(anguloAtual);
-  const paraForaZ = Math.cos(anguloAtual);
-  // Metros que faltam: para fora/dentro e pela roda (a tangente aponta para o ângulo crescer)
-  const faltaParaFora = distanciaDesejada - distancia;
-  const faltaDeLado = faltaNaRoda * Math.min(Math.max(distancia, 1), distanciaDesejada);
-  const direcaoX = paraForaX * faltaParaFora + paraForaZ * faltaDeLado;
-  const direcaoZ = paraForaZ * faltaParaFora - paraForaX * faltaDeLado;
-  const tamanho = Math.hypot(direcaoX, direcaoZ);
-  const estaLonge = distancia > distanciaDesejada + 1.5;
-  if (tamanho > 0.05) {
-    const velocidade = (estaLonge || tamanho > 1.5 ? mob.regras.velocidadeCorrendo : VELOCIDADE_RODEANDO) * medirRitmoNoChao(mob, contexto);
-    const passo = Math.min(velocidade * segundos, tamanho);
-    moverMob(mob, (direcaoX / tamanho) * passo, (direcaoZ / tamanho) * passo, 1, contexto);
-    mob.fasePasso += passo * PASSOS_POR_METRO / mob.escala;
+// Esperando a vez (versão 1.0.84): anda até o lugar dele na ilha e fica de frente para o jogador.
+// De tempos em tempos escolhe outro lugar, longe dos lugares dos outros
+const lugaresOcupados = []; // reaproveitada
+function esperarAVez(mob, contexto, segundos) {
+  const lugar = mob.lugarDeEspera;
+  mob.tempoNoLugar -= segundos;
+  if (mob.tempoNoLugar <= 0) {
+    mob.tempoNoLugar = TEMPO_NO_LUGAR_MINIMO + Math.random() * TEMPO_NO_LUGAR_A_MAIS;
+    lugaresOcupados.length = 0;
+    for (const outro of contexto.mobsDoMapa.mobs) {
+      if (outro !== mob && outro.podeSerAcertado && outro.modelo.visible) lugaresOcupados.push(podeTerAVez(outro) && !outro.temAVez ? outro.lugarDeEspera : outro);
+    }
+    escolherLugarNaIlha(contexto.lerCentroDaIlha(), contexto.posicaoDoJogador, contexto.lerChefe(), lugaresOcupados, lugar);
   }
-  if (estaLonge && tamanho > 0.05) virarPara(mob, direcaoX, direcaoZ, segundos);
-  else virarPara(mob, -paraForaX, -paraForaZ, segundos);
-  posar(mob, segundos, estaLonge ? 1 : tamanho > 0.05 ? 0.3 : 0);
+  const faltaX = lugar.x - mob.x;
+  const faltaZ = lugar.z - mob.z;
+  if (Math.hypot(faltaX, faltaZ) > 0.3) {
+    andar(mob, faltaX, faltaZ, VELOCIDADE_TROCANDO_DE_LUGAR, segundos, contexto);
+    posar(mob, segundos, 0.5);
+    return;
+  }
+  virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
+  posar(mob, segundos, 0);
 }
 
 function medirDistanciaAteOJogador(mob, contexto) {
@@ -986,24 +1002,32 @@ function posar(mob, segundos, corridaDesejada) {
   mob.posarModelo(mob.partes, mob);
 }
 
-// Mobs não entram uns nos outros nem dentro do jogador
-function separarMobs(mobs, contexto) {
+// Mobs não entram uns nos outros nem dentro do jogador e, desde a versão 1.0.84 (pedido do dono),
+// ficam longe uns dos outros e do chefe: quem está solto se afasta andando. Quem está no meio de um
+// ataque ou tonto não sai do lugar (os outros é que saem), mas também não entra em ninguém.
+function separarMobs(mobs, contexto, segundos) {
+  const chefe = contexto.lerChefe();
+  const passoMaximo = VELOCIDADE_AO_SE_AFASTAR * segundos;
   for (const mob of mobs) {
-    if (!mob.podeSerAcertado) continue;
-    // Um em cima de uma ponte e o outro embaixo: não se empurram
+    if (!mob.podeSerAcertado || !mob.modelo.visible) continue;
     // O jogador não empurra o mob (versão 0.20.15, decisão do dono): quem sai é o jogador
     const estaNaMesmaAltura = Math.abs(mob.modelo.position.y - contexto.posicaoDoJogador.y) < ALTURA_PARA_SE_EMPURRAR;
     if (estaNaMesmaAltura) afastarJogadorDoInimigo(contexto, mob.x, mob.z, mob.raio + DISTANCIA_MINIMA_DO_JOGADOR);
+    const estaSolto = mob.estado === estadoPerseguindo || mob.estado === estadoPatrulhando || mob.estado === estadoAparecendo;
     for (const outro of mobs) {
-      if (outro === mob || !outro.podeSerAcertado || Math.abs(mob.modelo.position.y - outro.modelo.position.y) >= ALTURA_PARA_SE_EMPURRAR) continue;
-      const entreX = mob.x - outro.x;
-      const entreZ = mob.z - outro.z;
-      const entre = Math.hypot(entreX, entreZ);
-      const minimo = mob.raio + outro.raio;
-      if (entre < minimo && entre > 0.0001) {
-        const empurrao = ((minimo - entre) / entre) * 0.5;
-        moverMob(mob, entreX * empurrao, entreZ * empurrao, 1, contexto);
-      }
+      if (outro === mob || !outro.podeSerAcertado || !outro.modelo.visible || Math.abs(mob.modelo.position.y - outro.modelo.position.y) >= ALTURA_PARA_SE_EMPURRAR) continue;
+      afastarMob(mob, outro.x, outro.z, mob.raio + outro.raio, estaSolto ? FOLGA_ENTRE_OS_MOBS : 0, passoMaximo, contexto);
     }
+    if (chefeOcupaLugar(chefe) && !mob.estaNocauteado) afastarMob(mob, chefe.x, chefe.z, mob.raio + chefe.raio, FOLGA_ATE_O_CHEFE, passoMaximo, contexto);
   }
+}
+// Afasta o mob do ponto (x, z): sai de dentro do corpo na hora (metade; a outra metade é do outro) e
+// anda até ter a folga
+function afastarMob(mob, x, z, minimo, folga, passoMaximo, contexto) {
+  const entreX = mob.x - x;
+  const entreZ = mob.z - z;
+  const entre = Math.hypot(entreX, entreZ);
+  if (entre >= minimo + folga || entre < 0.0001) return;
+  const passo = Math.max((minimo - entre) * 0.5, Math.min(minimo + folga - entre, passoMaximo));
+  moverMob(mob, (entreX / entre) * passo, (entreZ / entre) * passo, 1, contexto);
 }

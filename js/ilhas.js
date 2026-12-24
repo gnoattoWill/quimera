@@ -8,7 +8,7 @@
 // - ILHA VULCÂNICA (versão 1.0.21, pedido do dono: "depois da terceira ilha faça uma ilha
 //   vulcânica"; da ilha 3 em diante): a mesma forma, mas de rocha escura com rachaduras de lava
 //   brilhando no meio e colunas de pedra preta (basalto) no lugar dos coqueiros. Só visual: as
-//   colunas são sólidos como as pedras (dá para escalar e quebrar).
+//   colunas são sólidos como as pedras (dá para subir pulando e quebrar).
 // - RECIFE (versão 1.0.36, etapa R4; a ilha 2): areia clara com manchas rosadas e corais coloridos
 //   no lugar das pedras (corais.js), que quebram com 1 golpe.
 // Modelos segundo o MODELAGEM.md: low poly, vértices à mão, toon de 2 tons e contorno preto.
@@ -39,8 +39,7 @@ const METROS_POR_PEDACO_DA_PASSAGEM = 1.5; // divisões ao longo dela (a curvatu
 const ALTURA_DO_COQUEIRO = 4.4;
 const CURVA_DO_COQUEIRO = 0.35; // quanto o topo do tronco sai para o lado
 const RAIO_DO_TRONCO = 0.24;
-const RAIO_DO_COQUEIRO_PARA_ESCALAR = 0.3; // o tronco, para quem anda e escala (terreno.js)
-const RAIO_DA_COPA_PARA_FICAR_EM_PE = 0.9; // metros: em cima da copa dá para ficar em pé (versão 1.0.32)
+const RAIO_DO_TRONCO_NO_CHAO = 0.3; // o tronco, para quem anda (terreno.js)
 const QUANTIDADE_DE_FOLHAS = 7;
 // Ilha vulcânica (versão 1.0.21)
 const QUANTIDADE_DE_RACHADURAS = 9;
@@ -49,7 +48,7 @@ const PASSO_DA_RACHADURA = 0.6; // metros de cada trecho (a curvatura do mundo d
 const RAIO_ONDE_AS_RACHADURAS_ACABAM = 6.9; // dentro do chão de rocha (RAIO_DA_GRAMA)
 const ALTURAS_DAS_COLUNAS = [2.6, 2.0, 1.4]; // metros: as 3 colunas de basalto de cada grupo
 const RAIO_DA_COLUNA = 0.27;
-const RAIO_DO_GRUPO_DE_COLUNAS = 0.55; // para quem anda e escala (terreno.js)
+const RAIO_DO_GRUPO_DE_COLUNAS = 0.55; // para quem anda (terreno.js)
 // Ilha de gelo (versão 1.0.37): o lago congelado do meio, onde se escorrega
 const RAIO_DO_LAGO = 6.2; // metros
 const RISCOS_DO_LAGO = [ // arranhões no gelo: [[x, z], ...]
@@ -552,7 +551,7 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
     coqueiro.rotation.y = giro;
     grupo.add(coqueiro);
     malhasQueEscondem.push(coqueiro.children[0]);
-    solidosLocais.push({ x, z, raio: RAIO_DO_COQUEIRO_PARA_ESCALAR, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, raioDaCopa: RAIO_DA_COPA_PARA_FICAR_EM_PE, ehCoqueiro: true, modelo: coqueiro });
+    solidosLocais.push({ x, z, raio: RAIO_DO_TRONCO_NO_CHAO, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, ehCoqueiro: true, modelo: coqueiro });
   }
   return { grupo, solidosLocais, malhasQueEscondem, buracosLocais };
 }

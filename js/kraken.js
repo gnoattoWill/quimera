@@ -18,7 +18,7 @@ import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
-import { mudarDeEstadoDoChefe, passarDeFase, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, passarDeFase, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
 import {
   criarTentaculos, prepararTentaculo, guardarTentaculo, atualizarTentaculo, comecarBatida, estaVivo, estaNaLuta, alcancaOJogador,
   medirDistanciaAteOJogador, VIDA_DE_CADA_TENTACULO,
@@ -44,7 +44,6 @@ const TEMPO_ENTRE_BATIDAS_COM_POUCOS = 1.9; // com 2 tentáculos ou menos
 const DURACAO_DA_SUBIDA = 2.4; // segundos: a cabeça sobe do mar
 // Fase 2
 const ESPERA_ENTRE_ATAQUES = 0.8;
-const DESCANSO_DEPOIS_DO_ATAQUE = 0.4;
 const AVISO_DO_ATAQUE = 0.9;
 const DURACAO_DA_ESPIRAL = 2.8;
 const TEMPO_ENTRE_TIROS_DA_ESPIRAL = 0.25;
@@ -282,12 +281,11 @@ function escolherAtaque(chefe) {
   const opcoes = [...ATAQUES_DA_FASE[fase], ...(poucosBichos ? [ESTADO_CUSPINDO_PEIXES] : [])].filter((estado) => estado !== chefe.ultimoAtaque);
   return opcoes[Math.floor(Math.random() * opcoes.length)];
 }
-const ESTADO_RECUPERANDO = {
-  nome: 'recuperando',
-  atualizar(chefe) {
-    if (chefe.tempoNoEstado >= DESCANSO_DEPOIS_DO_ATAQUE) voltarARondar(chefe);
-  },
-};
+const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => ESTADO_RONDANDO);
+// Depois da cabeçada fica com a cara no convés
+const ESTADO_RECUPERANDO_DEBRUCADO = criarEstadoRecuperando(() => ESTADO_RONDANDO, (chefe) => {
+  chefe.poseAlvo.debrucada = 1;
+});
 // Cabeçada (versão 1.0.60): ergue a cabeça, a sombra mira o jogador e trava; ele bate a cara no convés.
 // Pega quem estiver na sombra
 const ESTADO_CABECADA = {
@@ -323,7 +321,7 @@ const ESTADO_CABECADA = {
       for (let i = -1; i <= 1; i++) efeitos.poeira(x + i * 1.3, 0.2, z, 1.4);
       if (Math.hypot(posicaoDoJogador.x - x, posicaoDoJogador.z - z) < RAIO_DA_CABECADA) tentarAcertarJogador(chefe, chefe.x, chefe.z, FORCA_DA_CABECADA);
     }
-    if (tempo >= AVISO_DA_CABECADA + QUEDA_DA_CABECA + 0.25) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+    if (tempo >= AVISO_DA_CABECADA + QUEDA_DA_CABECA + 0.25) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO_DEBRUCADO);
   },
 };
 
@@ -485,7 +483,7 @@ const ESTADO_AFUNDANDO = {
 
 // Cortinas de nanquim (versão 1.0.50; na fase 3 desde a 1.0.58)
 const ESTADO_CORTINAS = criarCortinasDeNanquim({
-  posarAviso: { inchar: 1, recuo: 0.6 }, posar: { boca: 0.8 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { inchar: 1, recuo: 0.6 }, posar: { boca: 0.8 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // Bombas de tinta (fase 4): no escuro, uma luz acende no convés; ali cai uma gota, que estoura numa
@@ -501,7 +499,7 @@ const ESTADO_BOMBAS = criarEstadoDoDesenho({
     if (conves.temChao(ponto.x - centroDaIlha.x, ponto.z - centroDaIlha.z)) chefe.extras.chuva.soltar(vez, ponto.x, ponto.z);
     if (vez % 2 === 0) chefe.contexto.efeitos.cuspe();
   },
-}, { posarAviso: { inchar: 1, recuo: 1 }, posar: { boca: 1, recuo: 1 }, lerProximo: () => ESTADO_RONDANDO });
+}, { posarAviso: { inchar: 1, recuo: 1 }, posar: { boca: 1, recuo: 1 }, lerProximo: () => ESTADO_RECUPERANDO });
 
 // Cotos (fase 5): de onde os tentáculos foram arrancados espirra nanquim para o meio do navio, um
 // lugar de cada vez; o mar espirra antes, no lugar do próximo
@@ -523,7 +521,7 @@ const ESTADO_COTOS = criarEstadoDoDesenho({
     efeitos.cuspe();
     if (vez + 1 < COTOS.vezes) espirrarNoCoto(chefe, vez + 1);
   },
-}, { posarAviso: { furia: 1 }, posar: { furia: 1 }, lerProximo: () => ESTADO_RONDANDO });
+}, { posarAviso: { furia: 1 }, posar: { furia: 1 }, lerProximo: () => ESTADO_RECUPERANDO });
 
 const ATAQUES_DA_FASE = {
   2: [ESTADO_ESPIRAL, ESTADO_LEQUES, ESTADO_CHUVA],

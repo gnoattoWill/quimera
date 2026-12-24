@@ -63,7 +63,7 @@ const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // área 'leque': 80° para cada l
 const VELOCIDADE_DO_QUIQUE_DO_INIMIGO = 4.7; // (×1,34 com a gravidade 25 da versão 0.20.49)
 
 // Pulo (deslizar para cima)
-const VELOCIDADE_DO_PULO = 10.4; // m/s para cima: sobe ~2,2 m com a gravidade do terreno.js (25)
+const VELOCIDADE_DO_PULO = 13; // m/s para cima: sobe ~3,4 m com a gravidade do terreno.js (25). Até a versão 1.0.83: 10,4 (~2,2 m)
 
 // Ao levar dano: empurrão e um tempinho sem levar dano de novo
 const DISTANCIA_DO_EMPURRAO = 1.6;

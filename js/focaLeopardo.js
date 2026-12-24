@@ -16,7 +16,7 @@ import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarNevasca } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.25;
@@ -26,7 +26,6 @@ const VELOCIDADE_DE_VIRAR = 3.6; // radianos por segundo
 const DISTANCIA_QUE_ELA_QUER_FICAR = 3.4; // metros do jogador
 const ESPERA_ENTRE_ATAQUES_MINIMA = 0.45; // segundos
 const ESPERA_ENTRE_ATAQUES_MAXIMA = 0.95;
-const DESCANSO_DEPOIS_DO_ATAQUE = 0.55;
 // Deslize
 const AVISO_DO_DESLIZE = 0.8;
 const VELOCIDADE_DO_DESLIZE = 9.5; // metros por segundo
@@ -134,12 +133,7 @@ const criarExtrasDaFoca = (cena, opcoes) => ({
 
 // ---------- Estados de luta (máquina de estados) ----------
 
-const ESTADO_RECUPERANDO = {
-  nome: 'recuperando',
-  atualizar(chefe) {
-    if (chefe.tempoNoEstado >= DESCANSO_DEPOIS_DO_ATAQUE) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-};
+const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => ESTADO_RONDANDO);
 
 // Rondando: ondula em volta do jogador e depois escolhe um ataque
 const ESTADO_RONDANDO = {
@@ -359,18 +353,18 @@ const ESTADO_ESTALACTITES = {
       extras.estalactites.soltar(dados.soltas, x, z);
       dados.soltas += 1;
     }
-    if (chefe.tempoNoEstado >= ESTALACTITES * TEMPO_ENTRE_ESTALACTITES + 0.5) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
+    if (chefe.tempoNoEstado >= ESTALACTITES * TEMPO_ENTRE_ESTALACTITES + 0.5) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
 // Floco de neve (fase 2, versão 1.0.50)
 const ESTADO_FLOCO = criarFlocoDeNeve({
-  posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // Nevasca (fase 3, versão 1.0.57): vento de bolas de neve de um lado só
 const ESTADO_NEVASCA = criarNevasca({
-  posarAviso: { peito: 1, erguido: 1 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { peito: 1, erguido: 1 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

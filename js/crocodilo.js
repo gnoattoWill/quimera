@@ -19,7 +19,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarRedemoinhoDeLama } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 import { virarRostoNoGolpe } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
@@ -30,7 +30,6 @@ const VELOCIDADE_DE_VIRAR = 3; // rad/s
 const DISTANCIA_QUE_ELE_QUER_FICAR = 4.4; // metros
 const ESPERA_ENTRE_ATAQUES_MINIMA = 0.6; // segundos
 const ESPERA_ENTRE_ATAQUES_MAXIMA = 1.1;
-const DESCANSO_DEPOIS_DO_ATAQUE = 0.6;
 // Emboscada
 const VELOCIDADE_ATE_A_POCA = 5.5;
 const VELOCIDADE_ATE_A_PROXIMA_POCA = 7.5; // fase 2, entre um salto e outro
@@ -239,12 +238,7 @@ function atualizarExtrasDoCrocodilo(chefe, segundos) {
 
 // ---------- Estados de luta (máquina de estados) ----------
 
-const ESTADO_RECUPERANDO = {
-  nome: 'recuperando',
-  atualizar(chefe) {
-    if (chefe.tempoNoEstado >= DESCANSO_DEPOIS_DO_ATAQUE) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-};
+const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => ESTADO_RONDANDO);
 // Um valor de pose que o estado manda na hora, sem suavizar
 function fixarPose(chefe, nome, valor) {
   chefe.pose[nome] = valor;
@@ -545,12 +539,12 @@ const ESTADO_CHUVA = {
 
 // Gêiseres de lama (fase 2, versão 1.0.50): as poças estouram uma depois da outra
 const ESTADO_GEISERES = criarGeiseresDeLama({
-  posarAviso: { empinado: 1, raboErguido: 1 }, posar: { achatado: 1, raboErguido: 0.3, boca: 0.6 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { empinado: 1, raboErguido: 1 }, posar: { achatado: 1, raboErguido: 0.3, boca: 0.6 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // Redemoinho de lama (fase 3, versão 1.0.57): gira no lugar e, no meio, volta para o outro lado
 const ESTADO_REDEMOINHO = criarRedemoinhoDeLama({
-  posarAviso: { achatado: 1, recuo: 1, raboErguido: 1 }, posar: { achatado: 0.6, boca: 1, raboErguido: 0.4, rabo: 1 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { achatado: 1, recuo: 1, raboErguido: 1 }, posar: { achatado: 0.6, boca: 1, raboErguido: 0.4, rabo: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

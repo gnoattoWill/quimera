@@ -27,7 +27,7 @@ import { ehHoraDoGolpeFinal } from './golpesDaFaseFinal.js';
 import { criarParedao, criarSerieDeSocos, criarTemporalDeSocos, soltarOndaDoSoco } from './socosDaTamarutaca.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import {
-  mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
+  mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
   tentarAcertarJogador, sortearEntre,
 } from './chefes.js';
 import { virarRostoNoGolpe } from './rostoDoChefe.js';
@@ -52,7 +52,6 @@ const ALCANCE_DO_SOCO = 2.6; // metros do centro dela
 const ANGULO_DO_SOCO = 0.75; // radianos para cada lado da frente
 const AVANCO_EM_CADA_SOCO = 0.5; // metros para a frente
 const FORCA_DO_SOCO = 0.55; // de 0 a 1: o quanto o jogador voa
-const DESCANSO_DEPOIS_DO_UM_DOIS = 0.8; // segundos de descanso
 // Soco-canhão
 const AVISO_DO_CANHAO = 0.65; // (0,8 até a 1.0.65: agora os socos pequenos já avisam)
 const MOMENTO_DO_CANHAO = 0.18; // segundos do soco até a luva bater no chão
@@ -60,8 +59,7 @@ const VELOCIDADE_DA_ONDA_DE_AREIA = 9; // metros por segundo
 const ALCANCE_DA_ONDA_DE_AREIA = 9; // metros
 const MEIA_LARGURA_DA_ONDA_DE_AREIA = 0.75; // metros para cada lado da linha
 const FORCA_DA_ONDA_DE_AREIA = 0.8;
-const DESCANSO_DEPOIS_DA_INVESTIDA = 0.6; // não bateu em nada: freia e volta
-const TEMPO_COM_A_LUVA_PRESA = 0.7; // segundos (era 2 até a 1.0.31)
+const TEMPO_COM_A_LUVA_PRESA = 1.6; // segundos: com o de puxar dá os 2 parados de todo golpe (versão 1.0.84)
 const TEMPO_PUXANDO_A_LUVA = 0.4;
 // Investida
 const AVISO_DA_INVESTIDA = 0.8;
@@ -336,17 +334,7 @@ function escolherAtaque(chefe, distancia) {
   return escolhido;
 }
 
-// Recuperando depois de um ataque
-function criarEstadoRecuperando(duracao) {
-  return {
-    nome: 'recuperando',
-    atualizar(chefe) {
-      if (chefe.tempoNoEstado >= duracao) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-    },
-  };
-}
-const ESTADO_RECUPERANDO_DO_UM_DOIS = criarEstadoRecuperando(DESCANSO_DEPOIS_DO_UM_DOIS);
-const ESTADO_FREANDO = criarEstadoRecuperando(DESCANSO_DEPOIS_DA_INVESTIDA);
+const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => ESTADO_RONDANDO);
 
 // Um-dois: ergue as luvas e balança...
 const ESTADO_AVISO_DO_UM_DOIS = {
@@ -384,7 +372,7 @@ const ESTADO_UM_DOIS = {
       }
     }
     if (tempo >= TEMPO_DE_CADA_SOCO * 2 + 0.15) {
-      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO_DO_UM_DOIS);
+      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
     }
   },
 };
@@ -492,7 +480,7 @@ const ESTADO_INVESTIDA = {
       efeitos.ondaNoChao(chefe.x + dados.direcaoX, 0, chefe.z + dados.direcaoZ);
       efeitos.poeira(chefe.x + dados.direcaoX, 0.6, chefe.z + dados.direcaoZ, 1.4);
       chefe.contexto.baterEmSolido?.(passo.solido);
-      mudarDeEstadoDoChefe(chefe, ESTADO_FREANDO);
+      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
       return;
     }
     if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_SOCO_DEPOIS_DE_FREAR);
@@ -500,7 +488,7 @@ const ESTADO_INVESTIDA = {
 };
 const ESTADO_SOCO_DEPOIS_DE_FREAR = criarSerieDeSocos({
   nome: 'socoDepoisDeFrear', aviso: PARADA_ANTES_DO_SOCO_DA_INVESTIDA, posarAviso: { avisoCanhao: 0.7 },
-  lerTotal: () => 1, intervalo: INTERVALO_DOS_SOCOS_DO_CANHAO, lerProximo: () => ESTADO_FREANDO,
+  lerTotal: () => 1, intervalo: INTERVALO_DOS_SOCOS_DO_CANHAO, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // Terremoto (fase 2): levanta as duas luvas...
@@ -543,12 +531,12 @@ const ESTADO_SOCOS_DO_TERREMOTO = criarSerieDeSocos({
     chefe.dados.comeco = chefe.angulo;
   },
   medirAngulo: (chefe, indice) => chefe.dados.comeco + (indice / SOCOS_DO_TERREMOTO) * Math.PI * 2,
-  lerProximo: () => ESTADO_RONDANDO,
+  lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // Fase 2 e fase 3 (socosDaTamarutaca.js)
-const ESTADO_PAREDAO = criarParedao({ lerProximo: () => ESTADO_RONDANDO });
-const ESTADO_TEMPORAL = criarTemporalDeSocos({ lerProximo: () => ESTADO_RONDANDO });
+const ESTADO_PAREDAO = criarParedao({ lerProximo: () => ESTADO_RECUPERANDO });
+const ESTADO_TEMPORAL = criarTemporalDeSocos({ lerProximo: () => ESTADO_RECUPERANDO });
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {

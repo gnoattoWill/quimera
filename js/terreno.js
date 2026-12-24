@@ -6,9 +6,9 @@
 //   navio (navio.js): lista de { direcaoX, direcaoZ, limite }, em metros a partir do meio;
 // - FAIXAS: a passagem de areia entre duas ilhas (segmento de A até B, com meia largura);
 // - SÓLIDOS: pedras e coqueiros (círculos com altura). Ninguém atravessa; quem anda desliza em
-//   volta. O jogador ESCALA (escalada.js) e pode ficar EM CIMA das pedras
+//   volta. O jogador PULA para cima das pedras (escalar saiu na versão 1.0.84)
 //   (o topo delas vira chão); quem está acima de um sólido passa por cima dele. soBloqueia: true
-//   (versão 1.0.46: moradores e enfeites de casa): ninguém sobe, escala nem passa por cima.
+//   (versão 1.0.46: moradores e enfeites de casa): ninguém sobe nem passa por cima.
 // Quem é lançado para cima (pulo, golpe que joga longe) ou sai do topo de uma pedra cai
 // com gravidade até o chão embaixo.
 // Uso: definirTerreno({ ilhas: [], faixas: [], solidos: [] }) ao entrar no mapa (null = sem limite).
@@ -34,7 +34,7 @@ export function definirTerreno(arena) {
   ultimosLugares = new WeakMap();
 }
 
-// Pedras e coqueiros de agora (escalada.js usa)
+// Pedras e coqueiros de agora
 export function obterSolidos() {
   return arenaAtual ? arenaAtual.solidos : [];
 }
@@ -44,10 +44,8 @@ export function obterSolidos() {
 export function obterAlturaDoChao(x, z, alturaAtual = 0) {
   if (!arenaAtual) return 0;
   for (const solido of arenaAtual.solidos) {
-    // A copa do coqueiro também é chão para quem está em cima (versão 1.0.32)
-    const raioDeCima = solido.raioDoTopo || solido.raioDaCopa;
-    if (!raioDeCima || solido.soBloqueia || alturaAtual < solido.altura - TOLERANCIA_DO_TOPO) continue;
-    if (Math.hypot(x - solido.x, z - solido.z) <= raioDeCima) return solido.altura;
+    if (!solido.raioDoTopo || solido.soBloqueia || alturaAtual < solido.altura - TOLERANCIA_DO_TOPO) continue;
+    if (Math.hypot(x - solido.x, z - solido.z) <= solido.raioDoTopo) return solido.altura;
   }
   return 0;
 }
@@ -153,25 +151,11 @@ function empurrarParaDentro(lugar) {
   manterNoChao(lugar);
 }
 
-// O ponto fica no chão firme e fora dos sólidos? (menos o sólido "ignorado")
-function ehLivre(x, z, solidoIgnorado = null) {
+// O ponto fica no chão firme e fora dos sólidos?
+export function ehLivre(x, z) {
   if (!arenaAtual) return true;
   if (!estaNoChaoFirme(x, z)) return false;
-  return arenaAtual.solidos.every((solido) => solido === solidoIgnorado || Math.hypot(x - solido.x, z - solido.z) >= solido.raio + FOLGA_DO_CORPO);
-}
-
-// Dá para ir andando em linha reta de (deX, deZ) até (ateX, ateZ)? Devolve a altura do chão no
-// fim, ou null se houver sólido ou água no meio (arcade: onde nascem os mobs). Quem começa
-// grudado num sólido (escalando ou em cima de uma pedra) pode sair dele.
-export function medirChaoNoCaminhoReto(deX, deZ, alturaDoComeco, ateX, ateZ) {
-  const solidoDoComeco = arenaAtual?.solidos.find((solido) => Math.hypot(deX - solido.x, deZ - solido.z) < solido.raio + FOLGA_DO_CORPO + 0.15) || null;
-  const pedacos = Math.max(1, Math.ceil(Math.hypot(ateX - deX, ateZ - deZ) / 0.25));
-  for (let i = 1; i <= pedacos; i++) {
-    if (!ehLivre(deX + ((ateX - deX) * i) / pedacos, deZ + ((ateZ - deZ) * i) / pedacos, solidoDoComeco)) return null;
-  }
-  // O fim não pode ficar dentro do sólido do começo
-  if (solidoDoComeco && Math.hypot(ateX - solidoDoComeco.x, ateZ - solidoDoComeco.z) < solidoDoComeco.raio + FOLGA_DO_CORPO) return null;
-  return 0;
+  return arenaAtual.solidos.every((solido) => Math.hypot(x - solido.x, z - solido.z) >= solido.raio + FOLGA_DO_CORPO);
 }
 
 // ---------- Andar e cair ----------
@@ -234,11 +218,6 @@ export function prenderNaPosicao(posicao) {
   ultimo.alturaDoCorpo = posicao.y;
   ultimo.velocidadeDaQueda = 0;
   ultimo.momento = performance.now();
-}
-
-// Esquece que o corpo estava no ar (a escalada segura o corpo na parede)
-export function esquecerQueda(posicao) {
-  ultimosLugares.delete(posicao);
 }
 
 // ---------- Caminhos (quem persegue contorna os sólidos) ----------

@@ -1,4 +1,4 @@
-// Pose do personagem no ar e no pouso (o que sobrou de escalada.js, que saiu na versão 1.0.2
+// Pose do personagem no ar e no pouso (o que sobrou da escalada, que saiu na versão 1.0.2
 // junto com a escalada e o pulo da parede, decisão do dono). O personagem ainda sai do chão
 // (pulo, golpe de chefe que joga longe):
 // - No ar há uma pose própria e, ao cair de alto, uma agachadinha.

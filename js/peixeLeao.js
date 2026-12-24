@@ -21,7 +21,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarAnelQueFecha, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarJaulaDeEspinhos } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.2;
@@ -32,7 +32,6 @@ const VELOCIDADE_DE_VIRAR = 3.6; // rad/s
 const DISTANCIA_QUE_ELE_QUER_FICAR = 4.6; // metros: é um chefe de longe
 const ESPERA_ENTRE_ATAQUES_MINIMA = 0.55;
 const ESPERA_ENTRE_ATAQUES_MAXIMA = 1.0;
-const DESCANSO_DEPOIS_DO_ATAQUE = 0.55;
 // Leque
 const AVISO_DO_LEQUE = 0.8;
 const ESPINHOS_NO_LEQUE = 5;
@@ -252,13 +251,7 @@ function cuspirVeneno(chefe, x, z) {
 
 // ---------- Estados de luta (máquina de estados) ----------
 
-const criarEstadoRecuperando = (duracao) => ({
-  nome: 'recuperando',
-  atualizar(chefe) {
-    if (chefe.tempoNoEstado >= duracao) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-});
-const ESTADO_RECUPERANDO = criarEstadoRecuperando(DESCANSO_DEPOIS_DO_ATAQUE);
+const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => ESTADO_RONDANDO);
 
 function arrastar(chefe, segundos, ritmo) {
   chefe.poseAlvo.corrida = 1;
@@ -393,7 +386,7 @@ const ESTADO_VENENO = {
       }
       efeitos.cuspe();
     }
-    if (chefe.tempoNoEstado >= 0.5) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
+    if (chefe.tempoNoEstado >= 0.5) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
@@ -467,7 +460,7 @@ const ESTADO_CHUVA = {
       if (dados.soltas % 3 === 0) contexto.efeitos.espinhos();
       dados.soltas += 1;
     }
-    if (chefe.tempoNoEstado >= ESPINHOS_DA_CHUVA * TEMPO_ENTRE_GOTAS + 0.5) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
+    if (chefe.tempoNoEstado >= ESPINHOS_DA_CHUVA * TEMPO_ENTRE_GOTAS + 0.5) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
@@ -500,12 +493,12 @@ const ESTADO_ESPIRAL = {
 
 // Anel que fecha (fase 2, versão 1.0.50): sai pelo buraco do círculo
 const ESTADO_ANEL = criarAnelQueFecha({
-  posarAviso: { leque: 1, achatado: 0.8 }, posar: { leque: 1, emPe: 1, boca: 0.4 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { leque: 1, achatado: 0.8 }, posar: { leque: 1, emPe: 1, boca: 0.4 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // Jaula de espinhos (fase 3, versão 1.0.57): fileiras que cruzam a ilha
 const ESTADO_JAULA = criarJaulaDeEspinhos({
-  posarAviso: { emPe: 1, achatado: 0.7 }, posar: { emPe: 1, leque: 1, riso: 1 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { emPe: 1, achatado: 0.7 }, posar: { emPe: 1, leque: 1, riso: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

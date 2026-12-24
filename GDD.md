@@ -280,6 +280,8 @@
 - **Sem avisos desenhados:** os ataques de mobs e chefes não têm "!" nem marcas no chão. O jogador precisa ler a **postura** do inimigo (o corpo se prepara antes de atacar).
 
 ### 5.2.2 Escalada nas ilhas (versão 1.0.7, pedido do dono)
+> **Saiu na versão 1.0.84** (pedido do dono; ver 9.0.84). Fica como histórico.
+
 - Pedido: "o macaco escala qualquer superfície quando anda contra ela". Decisão do dono: **pedras e coqueiros**.
 - **Agarra sozinho:** andando contra uma pedra ou um coqueiro (o joystick apontando para ele), o macaquinho agarra e vira de frente para ele.
 - **Versão 1.0.18 (9.0.17):** sobe a 4,5 m/s, agarra mais fácil e não desliza para os lados subindo; pedras e coqueiros **quebram com 3 golpes** e só voltam na próxima ilha.
@@ -510,6 +512,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.84 Chefe que para 2 s depois do golpe, peixes espalhados, sem escalar e pulo mais alto (versão 1.0.84, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Depois de cada ataque o chefe fica 2 s parado** (tempo de verdade: não encurta nas fases mais rápidas), inclusive depois dos desenhos de tiros. Vale para os 7: a Tamarutaca com a luva presa, a Moreia com a cabeça de fora, o Kraken com a cara no convés depois da cabeçada. Ataques em sequência (caçada da Moreia, emboscadas do Crocodilo, segundo bote do Tamboril) param só no fim. Ele leva o dano normal; a onda de raiva a cada 6 golpes continua valendo.
+- **Vida extra levanta com metade da vida** (era a barra cheia).
+- **Peixes espalhados:** só 2 atacam de cada vez, com ou sem chefe (eram 3 na onda); os outros esperam em lugares espalhados pela ilha toda e trocam de lugar a cada 4 a 8 s. Guardam 1 m de folga entre si e 1,4 m do chefe, e colados em outro não começam o ataque. Nascem espalhados também. Saiu a roda em volta do jogador (1.0.20).
+- **Sem escalar:** andar contra pedra ou coqueiro só para. Dá para **pular para cima das pedras**; nos coqueiros não se sobe mais.
+- **Pulo mais alto:** ~3,2 m e 1 s no ar (eram ~2,2 m).
+- Código: `criarEstadoRecuperando` em `js/chefes.js`, `js/lugaresDosMobs.js` (novo), `js/mobs.js`, `VELOCIDADE_DO_PULO` em `js/combate.js`. Saiu `js/escalada.js`.
+
 ### 9.0.83 Chefe que nunca fica tonto, ilhas em lugar fixo e Abismo mais escuro (versão 1.0.83, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **O chefe não fica mais tonto**, nem depois do golpe físico nem ao bater numa pedra. Acabou também o **dano em dobro**: o golpe com o bicho vale sempre 2 e o bicho jogado, 4. Ele segue atacando sem parar. A onda de raiva (a cada 6 golpes) continua. O Kraken dá uma cabeçada depois de cada ataque de tiros; na 1ª fase o tentáculo sem vida ainda cai e espera o toque. A Moreia fica esticada 1 s no fim do bote antes de puxar o corpo.
 - **Vencer o chefe não cura mais** (a 9.0.82 enchia a vida). Sem banana, não há cura na partida; só a Vida extra levanta com a barra cheia.

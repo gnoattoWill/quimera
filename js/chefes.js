@@ -235,6 +235,19 @@ export function terminarDerrotaDoChefe(chefe) {
   chefe.eventos.aoCairNoMar?.(chefe.x, chefe.z);
 }
 
+// Versão 1.0.84 (pedido do dono: "depois de dar um golpe os chefes têm que ficar 2 segundos
+// parados"): todo ataque termina aqui. Tempo de verdade: não encurta com a velocidade do chefe.
+// posar (opcional): (chefe) => a pose de quem está parado.
+export const TEMPO_PARADO_DEPOIS_DO_GOLPE = 2; // segundos
+export const criarEstadoRecuperando = (lerProximo, posar = null) => ({
+  nome: 'recuperando',
+  tempoReal: true,
+  atualizar(chefe) {
+    posar?.(chefe);
+    if (chefe.tempoNoEstado >= TEMPO_PARADO_DEPOIS_DO_GOLPE) mudarDeEstadoDoChefe(chefe, lerProximo());
+  },
+});
+
 export function mudarDeEstadoDoChefe(chefe, estado) {
   chefe.estado = estado;
   chefe.tempoNoEstado = 0;

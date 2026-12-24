@@ -488,7 +488,7 @@ export function criarArena() {
     }
   }
 
-  // Quebrou: o sólido sai do chão (quem estava em cima cai; quem escalava solta, na tela)
+  // Quebrou: o sólido sai do chão (quem estava em cima cai)
   objetosDestrutiveis.aoQuebrarNoMapa = (objeto) => {
     const indice = arena.solidos.findIndex((solido) => solido.origem === objeto.solidoLocal);
     if (indice >= 0) arena.solidos.splice(indice, 1);
