@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
-import { criarBananaSolta } from './bananeira.js';
+import { criarBananaSolta } from './banana.js';
 import { juntarPecasParadas } from './juntarPecas.js';
 
 // ===== Valores para ajustar testando =====

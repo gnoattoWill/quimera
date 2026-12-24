@@ -17,6 +17,7 @@ const DISTANCIA_QUE_QUEIMA = 0.55; // metros da linha da rachadura
 const LARGURA_DA_FAIXA = 1.35; // metros no começo (ela afina até a ponta, como a rachadura)
 const ALTURA_DA_FAIXA = 0.075; // metros acima do chão (por cima da lava desenhada)
 const PISCADAS_NO_AVISO = 4; // no aviso todo
+const TEMPO_ENTRE_QUEIMADURAS = 1; // segundos: parado em cima, não queima a cada quadro (versão 1.0.82)
 const ALTURA_MAXIMA_PARA_QUEIMAR = 0.3; // metros: em cima de uma pedra não queima
 const COR_DO_AVISO = new THREE.Color(0xffb020);
 const COR_QUEIMANDO = new THREE.Color(0xff3a08);
@@ -47,6 +48,7 @@ export function criarChaoQuente(cena, eventos) {
 
   let fase = 'frio'; // 'frio' | 'aviso' | 'queimando'
   let tempo = 0;
+  let tempoParaQueimarDeNovo = 0;
 
   function apagar() {
     fase = 'frio';
@@ -119,9 +121,12 @@ export function criarChaoQuente(cena, eventos) {
       apagar();
       return;
     }
-    if (estaNoAr || posicaoDoJogador.y > ALTURA_MAXIMA_PARA_QUEIMAR) return;
+    tempoParaQueimarDeNovo -= segundos;
+    if (tempoParaQueimarDeNovo > 0 || estaNoAr || posicaoDoJogador.y > ALTURA_MAXIMA_PARA_QUEIMAR) return;
     const ponto = acharPontoQuente(posicaoDoJogador.x - centro.x, posicaoDoJogador.z - centro.z);
-    if (ponto.distancia < DISTANCIA_QUE_QUEIMA) eventos.ferir(centro.x + ponto.x, centro.z + ponto.z);
+    if (ponto.distancia >= DISTANCIA_QUE_QUEIMA) return;
+    tempoParaQueimarDeNovo = TEMPO_ENTRE_QUEIMADURAS;
+    eventos.ferir(centro.x + ponto.x, centro.z + ponto.z);
   }
 
   return { atualizar, apagar, lerFase: () => fase, faixas };

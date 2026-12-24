@@ -45,7 +45,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Bicho no mapa:** só o **peixe** (versão 1.0.80, pedido do dono; até a 1.0.79 eram 5 tipos, 2 por ilha). No Kraken, ele cospe peixes.
-- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): tonto, no 6º golpe seguido acorda vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para os 7.
+- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): a cada 6 golpes seguidos, tonto ou não (versão 1.0.82), fica vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para os 7.
 - **Ciclo:** ele perde vida a luta toda (versão 1.0.64, pedido do dono: saiu a invencibilidade da 1.0.57); depois de 2 ou 3 golpes, o último sempre **físico** (com o corpo; versão 1.0.60, GDD 9.0.60), fica **tonto 4 s**, e aí tudo vale o dobro. Os tiros que já soltou continuam voando. O Kraken também, desde a 1.0.58.
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
@@ -175,7 +175,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 
 ## 5. Habilidades da partida: os bichos capturados
 - **Decisão do dono:** cada partida é diferente por causa dos bichos que o jogador captura. As frutas mágicas saíram do plano.
-- Depois de cada chefe aparece **uma banana que enche a vida** (GDD 9.0.30).
+- Vencer cada chefe **enche a vida na hora** (versão 1.0.82; era uma banana).
 - Próximos passos, um de cada vez, cada um testado pelo dono antes do seguinte:
   1. chefes com mais vida e o bicho arremessado como bomba (feito na versão 1.0.71);
   2. um bicho na mão e outro vestido de roupa, cada um com um poder (feito na versão 1.0.72, 5.1);
@@ -209,7 +209,6 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 |---|---|---|
 | **Tartaruga** | ninguém | mora lá desde o começo e explica o mundo |
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
-| **Papagaio pirata** | Kraken | só nas ilhas (versão 1.0.59): às vezes, antes do chefe, conta o segredo dele |
 | **Caranguejo-eremita** | Peixe-leão | só na ilha do vendedor (versão 1.0.59): troca pérolas por ajudas para a partida |
 | **Lontra** | Foca-leopardo | troca pérolas por decoração, no botão Decorar (GDD 9.0.45) |
 

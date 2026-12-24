@@ -38,7 +38,7 @@ import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 // ===== Valores para ajustar testando =====
 // Vida em golpes (versão 1.0.6): "vida" = golpes que ainda faltam. Desde a versão 1.0.22 (pedido
 // do dono) ela aparece numa barra de vida na tela; com GOLPES_PARA_DERROTAR_JOGADOR (10 desde a
-// versão 1.0.27) golpes ele perde. A vida só volta comendo banana (versão 1.0.24).
+// versão 1.0.27) golpes ele perde. A vida volta ao vencer o chefe (versão 1.0.82).
 // A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
 const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================
@@ -74,7 +74,7 @@ const DURACAO_DO_EMPURRAO = 0.25;
 const DISTANCIA_DO_LANCAMENTO_PELO_CHEFE = 5.5;
 const DURACAO_DO_LANCAMENTO_PELO_CHEFE = 0.55;
 const VELOCIDADE_PARA_CIMA_NO_LANCAMENTO = 6.7; // m/s: sobe ~0,9 m
-const TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO = 1.3; // (1,0 até a versão 1.0.36) // (sem piscar desde a versão 0.20.48)
+
 // Jogado longe pelo chefe (versão 0.20.48, decisão do dono): dá uma cambalhota para trás no ar,
 // de frente para quem bateu
 const DURACAO_DA_CAMBALHOTA_PARA_TRAS = 0.65; // segundos (o voo dura ~0,7 s)
@@ -205,7 +205,7 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 
 // Golpe no jogador vindo de "origem": ganha uma estrelinha e é empurrado para longe.
 // O "dano" das fichas não importa mais (versão 1.0.6): todo golpe vale uma estrela.
-// Devolve true se acertou (false se estava no tempinho sem dano).
+// Devolve true se acertou (false se estava protegido).
 // emSequencia: golpe seguido do mesmo ataque (garra rápida): acerta mesmo no tempo sem dano
 // lancaLonge: golpe de chefe, que joga o personagem longe (senão, o empurrãozinho de sempre).
 // Também pode ser um número: a fração da força do chefe (os golpes dos mobs usam 0,5, versão 0.20.67).
@@ -213,11 +213,11 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 // golpes: quanto da barra o acerto tira (versão 1.0.30: mobs 2, chefe 3; antes sempre 1)
 // O bicho da mão não cai mais (versão 1.0.81, pedido do dono): só quando ele perde (mobPego.js)
 export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false, golpes = 1) {
-  if (combate.tempoSemDano > 0 && !emSequencia) return false;
+  // Sem proteção depois de apanhar (versão 1.0.82, pedido do dono): só a da vida extra e a da concha
+  if (combate.perdeu || (combate.tempoSemDano > 0 && !emSequencia)) return false;
   // Versão 1.0.22 (pedido do dono): barra de vida de 5 golpes. Zerou, perde (a tela vê "perdeu":
   // o voo para o mar e "VOCÊ PERDEU", como antes). Imobilizado (bicho explodiu) só apanha normal.
   if (levarUmGolpe(combate, golpes)) combate.perdeu = true;
-  combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;
   const distancia = Math.hypot(distanciaX, distanciaZ) || 1;
@@ -240,9 +240,8 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   }
   interromperCombo(combate);
   if (atordoa) {
-    // Conta depois do voo do lançamento; enquanto isso não leva outro golpe
+    // Conta depois do voo do lançamento
     combate.tempoAtordoado = (forca > 0 ? DURACAO_DO_LANCAMENTO_PELO_CHEFE * raizDaForca : 0) + DURACAO_DO_ATORDOAMENTO_DO_JOGADOR;
-    combate.tempoSemDano = Math.max(combate.tempoSemDano, combate.tempoAtordoado);
   }
   return true;
 }

@@ -61,6 +61,7 @@ const AVISO_DO_VENENO = 0.6;
 const BOLOTAS_DE_VENENO = 3;
 const TEMPO_DO_VOO_DO_VENENO = 0.7; // segundos no ar (a mancha clara no chão mostra onde cai)
 const DURACAO_DO_VENENO = 5; // segundos machucando
+const TEMPO_ENTRE_VENENOS = 1; // segundos: parado na mancha, não fere a cada quadro (versão 1.0.82)
 const RAIO_DO_VENENO = 1.05; // metros
 const ESPALHAR_DO_VENENO = 2.4; // metros do jogador (as outras bolotas)
 const QUANTIDADE_DE_MANCHAS = 6;
@@ -205,6 +206,7 @@ function atualizarExtrasDoPeixeLeao(chefe, segundos) {
   for (const mancha of extras.manchas) {
     if (!mancha.ativa) continue;
     mancha.tempo += segundos;
+    mancha.esperaParaFerir -= segundos;
     const noChao = mancha.tempo - TEMPO_DO_VOO_DO_VENENO;
     if (noChao < 0) {
       // A bolota voando em arco; no chão, só a marca de onde ela cai
@@ -230,7 +232,10 @@ function atualizarExtrasDoPeixeLeao(chefe, segundos) {
       continue;
     }
     mancha.grupo.scale.setScalar(RAIO_DO_VENENO * Math.min(1, fim) * (1 + 0.04 * Math.sin(noChao * 6)));
-    if (fim > 1 && !contexto.jogadorEstaNoAr() && Math.hypot(jogador.x - mancha.x, jogador.z - mancha.z) < RAIO_DO_VENENO * 0.9) contexto.ferirDeLeve(mancha.x, mancha.z);
+    if (fim > 1 && !(mancha.esperaParaFerir > 0) && !contexto.jogadorEstaNoAr() && Math.hypot(jogador.x - mancha.x, jogador.z - mancha.z) < RAIO_DO_VENENO * 0.9) {
+      mancha.esperaParaFerir = TEMPO_ENTRE_VENENOS;
+      contexto.ferirDeLeve(mancha.x, mancha.z);
+    }
   }
   extras.chuva.atualizar(contexto, segundos);
 }

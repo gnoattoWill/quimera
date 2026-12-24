@@ -10,7 +10,7 @@ import { criarCorpoDeEnguia } from './corpoDeEnguia.js';
 import { posarKraken, POSE_ZERADA_DO_KRAKEN } from './kraken.js';
 import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
-import { criarBananaSolta } from './bananeira.js';
+import { criarBananaSolta } from './banana.js';
 import { criarEstadoDaAnimacao, animarPersonagem, limitarDobraDosCotovelos, alcancarPonto } from './animacaoDoPersonagem.js';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, definirExpressao } from './personagem.js';
 import { criarTuboPorCaminho } from './geometriaFacetada.js';
@@ -52,7 +52,6 @@ const AMIGOS = [
   { id: 'lontra', chega: 6.3, de: [5, 0, 2], ate: [1.75, 0, -0.2], assiste: [1.95, 0, -0.9], tamanho: 1.1 },
   { id: 'eremita', chega: 6.6, de: [-5, 0, -2], ate: [-1.15, 0, -2.2], assiste: [-1.85, 0, -2.4], tamanho: 1.1 },
   { id: 'pelicano', chega: 6.4, de: [-5, 4, -3], ate: [-1, 2.4, -2.2], assiste: [-1.5, 2.1, -3.4], tamanho: 1.05, voa: true },
-  { id: 'papagaio', chega: 6.8, de: [5, 4.6, -3], ate: [1.8, 2.3, -1.9], assiste: [1.6, 2.2, -3.2], tamanho: 1.05, voa: true },
 ];
 
 const limitar = (valor) => Math.min(1, Math.max(0, valor));

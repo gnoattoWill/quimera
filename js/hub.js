@@ -7,7 +7,6 @@
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { criarBananeira } from './bananeira.js';
 import { criarOstraDeCasa } from './ostra.js';
 
 // ===== Valores para ajustar testando =====
@@ -15,7 +14,6 @@ import { criarOstraDeCasa } from './ostra.js';
 export const LUGAR_DA_CABANA = { x: -9, z: -2.6 }; // na parte Casa
 const TAMANHO_DA_CABANA = 1.5; // versão 1.0.53: maior, porque agora se entra nela
 export const LUGAR_DA_PLACA = { x: -1.7, z: -5.6 }; // na entrada da passagem (norte)
-export const LUGAR_DA_BANANEIRA = { x: -3.3, z: -4.4 }; // versão 1.0.24
 export const LUGAR_DA_OSTRA = { x: 2.2, z: -1.3 }; // versão 1.0.35: na parte Praia, à direita da trilha
 const RAIO_DA_CABANA = 1.3; // metros (a parede)
 const ALTURA_DA_PAREDE = 1.35;
@@ -52,8 +50,7 @@ const criarTabuaDaPlaca = () => criarPecaPorAneis([
   { y: 0.25, pontos: [[-0.55, -0.05], [0.55, -0.05], [0.55, 0.05], [-0.55, 0.05]] },
 ]);
 
-// Devolve { grupo, solidosLocais, cachos, cabana (para modelosDaDecoracao.js) } (em volta do meio da ilha, como os da ilha). cachos: os
-// das bananeiras (o arquipélago põe as bananas de volta no recomeço)
+// Devolve { grupo, solidosLocais, cabana (para modelosDaDecoracao.js) } (em volta do meio da ilha, como os da ilha).
 export function criarEnfeitesDoHub(opcoes) {
   const grupo = new THREE.Group();
   grupo.name = 'enfeitesDoHub';
@@ -91,10 +88,6 @@ export function criarEnfeitesDoHub(opcoes) {
   placa.add(seta);
   grupo.add(placa);
 
-  // Uma bananeira em casa (versão 1.0.24)
-  const bananeira = criarBananeira(opcoes, LUGAR_DA_BANANEIRA.x, LUGAR_DA_BANANEIRA.z, 2.4);
-  grupo.add(bananeira.grupo);
-
   // A ostra das melhorias (versão 1.0.35), virada para quem vem do meio
   const ostra = criarOstraDeCasa(opcoes);
   ostra.position.set(LUGAR_DA_OSTRA.x, 0, LUGAR_DA_OSTRA.z);
@@ -105,8 +98,7 @@ export function criarEnfeitesDoHub(opcoes) {
     // Só bloqueia: ele não sobe nem agarra nela (terreno.js)
     { x: LUGAR_DA_OSTRA.x, z: LUGAR_DA_OSTRA.z, raio: 0.85, altura: 0.35, soBloqueia: true, ehCoqueiro: false },
     { x: LUGAR_DA_CABANA.x, z: LUGAR_DA_CABANA.z, raio: RAIO_DA_CABANA * TAMANHO_DA_CABANA, altura: 0.35, soBloqueia: true, ehCoqueiro: false },
-    bananeira.solidoLocal,
   ];
-  return { grupo, solidosLocais, cachos: [bananeira.solidoLocal.cacho],
+  return { grupo, solidosLocais,
     cabana: { ...LUGAR_DA_CABANA, giro: 0, tamanho: TAMANHO_DA_CABANA, alturaDoTelhado: telhadoDePalha.position.y * TAMANHO_DA_CABANA, telhadoDePalha } };
 }

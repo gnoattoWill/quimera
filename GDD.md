@@ -510,6 +510,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.82 Chefe que reage sempre, sem proteção ao apanhar, sem Papagaio e sem banana (versão 1.0.82, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **O chefe fica bravo quantas vezes for preciso, tonto ou não:** a cada 6 golpes (a conta só zera depois de 4 s sem apanhar, ou quando ele cai tonto). Tonto, ele acorda, como na 9.0.80. No meio de um golpe, fica vermelho por 0,5 s e solta a mesma onda **sem parar o que está fazendo**. A onda continua sem tirar vida.
+- **Sem invencibilidade depois de apanhar** (eram 1,3 s): golpes e tiros seguidos contam todos. O macaquinho não pisca mais ao apanhar. Continuam protegendo só a **Vida extra** (3 s) e o **Escudo** do vendedor (1,2 s). Parado em cima da rachadura quente ou do veneno, o dano vem 1 vez por segundo.
+- **Saiu o Papagaio pirata:** a dica antes do chefe, o final e os créditos. O Kraken não prende mais ninguém. A pérola do marco dele fica com quem já tinha.
+- **Saíram as bananas que curam:** a de depois do chefe, a bananeira de casa e o Cacho do vendedor. No lugar, **vencer o chefe enche a vida na hora**, e a próxima ilha sobe direto. As bananas do piquenique e das cenas da macaquinha são só enfeite e ficaram.
+- **Casa:** a Praia volta a ter grama (a areia da 9.0.81 saiu). O toque de "Toque para começar" não aperta mais os botões Casa e Praça que aparecem embaixo do dedo: a partida abre sempre no centro.
+- Código: `irritarChefe`, `golpesAteARaiva` e `PAUSA_QUE_ACALMA` em `js/chefes.js`; `causarDanoNoJogador` em `js/combate.js`; `js/banana.js`; `js/passeioEmCasa.js`. Saíram `js/papagaioNasIlhas.js`, `js/frutas.js` e `js/bananeira.js`.
+
 ### 9.0.81 O peixe não gasta nem cai, tamanho cheio e a praia de areia (versão 1.0.81, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Sem limite de golpes:** o bicho da mão não gasta, não fica vermelho e não explode mais (a durabilidade da 9.0.13 saiu). Só sai da mão jogado, ao virar roupa ou quando o jogador perde a partida. Jogado no inimigo, continua explodindo.
 - **Levar golpe não derruba mais o bicho**, seja de bicho ou de chefe. Com a Vida extra ele também continua na mão.

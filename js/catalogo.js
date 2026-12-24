@@ -95,7 +95,7 @@ export function registrarChefeVencido(chave, segundos) {
   catalogo.chefes[chave] = { ...feitos, vezes: vezes + 1, melhorTempo: melhorTempo === null ? segundos : Math.min(melhorTempo, segundos) };
   salvarAgora();
 }
-// Quantas vezes o chefe derrotou o jogador (versão 1.0.41: as dicas do Papagaio usam)
+// Quantas vezes o chefe derrotou o jogador (versão 1.0.41)
 export function registrarDerrotaParaOChefe(chave) {
   const catalogo = lerCatalogo();
   if (!catalogo) return;
