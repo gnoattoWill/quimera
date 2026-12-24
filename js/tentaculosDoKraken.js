@@ -138,7 +138,7 @@ function ferirTentaculo(tentaculo, valor) {
   tentaculo.vida -= dano;
   tentaculo.tranco = 1;
   chefe.vida -= dano;
-  chefe.eventos.aoLevarGolpe?.(dano, false, tentaculo);
+  chefe.eventos.aoLevarGolpe?.(dano, tentaculo);
   if (tentaculo.vida > 0) return;
   mudarEstado(tentaculo, 'tonto');
   if (!chefe.extras.tentaculos.some(estaVivo)) chefe.eventos.aoAcabarFase?.(); // o último: câmera lenta (versão 1.0.58)

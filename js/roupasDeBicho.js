@@ -1,7 +1,7 @@
 // Bicho de roupa (versão 1.0.72, pedido do dono; ROGUELITE 5): o bicho vestido, no desenho do macaquinho
 // (kit das formas fofas, contorno preto, cores chapadas). O rosto dele fica sempre à vista.
 // Preso na junta da cabeça e montado junto com o corpo (personagem.js); cada cor vira um desenho só.
-// O poder dele: poderesDasRoupas.js. Segue o MODELAGEM.md.
+// É só enfeite (o poder saiu na versão 1.0.83). Segue o MODELAGEM.md.
 import { CONTORNO_DOS_DETALHES } from './personagem.js';
 import { criarMontador, BRANCO } from './montadorFofo.js';
 import { LARGURA, ALTURA, FUNDO, FINO } from './medidasDaCabeca.js';

@@ -13,14 +13,14 @@
 // - APAGÃO (fase 2): a luz do macaquinho encolhe e aparecem 5 luzes em volta. Só uma tem olhos e
 //   dentes atrás: é de lá que vem o bote; as falsas estouram em bolinhas.
 // - CARROSSEL DE LUZES (fase 3): rodas que giram para um lado e para o outro (golpesDaFaseFinal.js).
-// - HORA DE BATER: só quando ele cansa (chefes.js); a luz da testa apaga.
+
 import * as THREE from 'three';
 import { criarTamborilNoJogo, criarLuzFalsa, vestirTamboril } from './chefesIlustrados/tamborilNoJogo.js';
 import { pedirLuz, pedirApagao } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarCarrosselDeLuzes } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
+import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.2;
@@ -151,7 +151,7 @@ function atualizarExtrasDoTamboril(chefe, segundos) {
     // Na isca o círculo é pequeno, como o de um cogumelo
     pedirLuz(extras.lugarDaLuz.x, extras.lugarDaLuz.z, extras.estaoAcesas ? RAIO_DA_LUZ_FALSA : RAIO_DA_LUZ_DELE * (1 - 0.45 * chefe.pose.isca), 1 - 0.3 * chefe.pose.isca);
   }
-  if (chefe.tempoDeAbertura > 0 || chefe.estado.nome === 'furia') pedirLuz(chefe.x, chefe.z, 3); // tonto ou furioso: ele aparece
+  if (chefe.estado.nome === 'furia') pedirLuz(chefe.x, chefe.z, 3); // furioso: ele aparece
   if (!extras.estaoAcesas) return;
   const estaoAcesas = !extras.estaoPiscando || Math.sin(chefe.tempoVivo * PISCADAS_POR_SEGUNDO * Math.PI * 2) >= 0;
   extras.falsas.forEach((falsa, i) => {
@@ -214,11 +214,6 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe) {
-  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
-  if (chefe.precisaDeGolpeFisico) {
-    chefe.ultimoAtaque = ESTADO_AVISO_DO_BOTE;
-    return chefe.ultimoAtaque;
-  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_CARROSSEL;
     return ESTADO_CARROSSEL;
@@ -280,7 +275,7 @@ const ESTADO_BOTE = {
     }
     if (passo.bateuEmSolido || passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DO_BOTE) {
       if (dados.botesDepois > 0) mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_SEGUNDO_BOTE);
-      else mudarDeEstadoDoChefe(chefe, passo.bateuEmSolido ? ESTADO_TONTO_DA_BATIDA : ESTADO_TONTO);
+      else mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
     }
   },
 };
@@ -368,7 +363,7 @@ const ESTADO_MORDIDA = {
         chefe.dados.jaAcertou = true;
         tentarAcertarJogador(chefe, chefe.x, chefe.z, FORCA_DA_MORDIDA);
       }
-    } else if (chefe.tempoNoEstado >= DURACAO_DA_MORDIDA + 0.2) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
+    } else if (chefe.tempoNoEstado >= DURACAO_DA_MORDIDA + 0.2) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 // Ninguém caiu: ele se irrita e cospe um leque
@@ -468,19 +463,14 @@ const ESTADO_APAGAO = {
   },
 };
 
-// A luz apagou: tonto. Também depois do bote (na fase 2, do segundo), da mordida e das espirais (versão 1.0.55)
-const criarLuzApagada = (duracao) => criarEstadoTonto({ duracao, posar: { tonta: 1, apagada: 1 }, lerProximo: () => ESTADO_RONDANDO });
-const ESTADO_TONTO = criarLuzApagada();
-const ESTADO_TONTO_DA_BATIDA = criarLuzApagada(TEMPO_TONTO_DA_BATIDA);
-
 // Espirais cruzadas (fase 2, versão 1.0.50)
 const ESTADO_ESPIRAIS = criarEspiraisCruzadas({
-  posarAviso: { empinado: 1, pisca: 1 }, posar: { achatado: 0.5, boca: 0.9 }, lerProximo: () => ESTADO_TONTO,
+  posarAviso: { empinado: 1, pisca: 1 }, posar: { achatado: 0.5, boca: 0.9 }, lerProximo: () => ESTADO_RONDANDO,
 });
 
 // Carrossel de luzes (fase 3, versão 1.0.57): rodas que giram para um lado e para o outro
 const ESTADO_CARROSSEL = criarCarrosselDeLuzes({
-  posarAviso: { empinado: 1, pisca: 1 }, posar: { empinado: 0.6, boca: 1 }, lerProximo: () => ESTADO_TONTO,
+  posarAviso: { empinado: 1, pisca: 1 }, posar: { empinado: 0.6, boca: 1 }, lerProximo: () => ESTADO_RONDANDO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------
@@ -494,12 +484,10 @@ export const FICHA_DO_TAMBORIL = {
   atualizarExtras: atualizarExtrasDoTamboril,
   esconderExtras: esconderExtrasDoTamboril,
   raio: RAIO_DO_CORPO,
-  alturaDasEstrelas: 2.6,
   alturaAMaisDoAlvo: 1.0,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoDaApresentacao: ESTADO_APRESENTANDO_TAMBORIL,
   estadoInicialDaLuta: ESTADO_RONDANDO,
-  estadoTonto: ESTADO_TONTO,
   cara: {
     semContorno: true, junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 1.05, 1.5], galo: { lugar: [0.18, 2.0, 0.85], raio: 0.17 },
   },
@@ -526,5 +514,5 @@ export const POSES_DO_TAMBORIL_NO_VISUALIZADOR = [
   { nome: 'Aviso: apagão', valores: { empinado: 1, boca: 1, pisca: 1, tremor: 1 } },
   { nome: 'Rindo (acertou)', valores: { riso: 1 } },
   { nome: 'Fúria (fase 2)', valores: { furia: 1 } },
-  { nome: 'Tonto (luz apagada)', valores: { tonta: 1, apagada: 1 } },
+  { nome: 'Sem vida (luz apagada)', valores: { tonta: 1, apagada: 1 } },
 ];

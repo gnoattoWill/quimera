@@ -284,7 +284,7 @@ function aproximarDoChefe(posicaoDoJogador, alvoX, alvoZ, raio) {
 const posicaoPerto = new THREE.Vector3();
 const alvoPerto = new THREE.Vector3();
 
-// estaApanhando: o alvo é o chefe, e está tonto
+// estaApanhando: o golpe que acaba a fase do chefe (câmera lenta)
 export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, raioDoAlvo, estaApanhando, segundosDesdeUltimoQuadro) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
   const meioX = (posicaoDoJogador.x + alvoX) / 2;

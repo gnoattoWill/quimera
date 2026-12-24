@@ -21,7 +21,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarAnelQueFecha, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarJaulaDeEspinhos } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
+import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.2;
@@ -259,9 +259,6 @@ const criarEstadoRecuperando = (duracao) => ({
   },
 });
 const ESTADO_RECUPERANDO = criarEstadoRecuperando(DESCANSO_DEPOIS_DO_ATAQUE);
-// Tonto depois da investida, da espiral e do anel (versão 1.0.55)
-const ESTADO_TONTO = criarEstadoTonto({ lerProximo: () => ESTADO_RONDANDO });
-const ESTADO_TONTO_DA_BATIDA = criarEstadoTonto({ duracao: TEMPO_TONTO_DA_BATIDA, lerProximo: () => ESTADO_RONDANDO });
 
 function arrastar(chefe, segundos, ritmo) {
   chefe.poseAlvo.corrida = 1;
@@ -294,11 +291,6 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
-  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
-  if (chefe.precisaDeGolpeFisico) {
-    chefe.ultimoAtaque = ESTADO_AVISO_DA_INVESTIDA;
-    return chefe.ultimoAtaque;
-  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_JAULA;
     return ESTADO_JAULA;
@@ -445,11 +437,11 @@ const ESTADO_INVESTIDA = {
       const quebrou = contexto.baterEmSolido(passo.solido, dados.direcaoX, dados.direcaoZ);
       efeitos.tremer(quebrou ? 0.15 : 0.3);
       if (!quebrou) {
-        mudarDeEstadoDoChefe(chefe, ESTADO_TONTO_DA_BATIDA);
+        mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
         return;
       }
     }
-    if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
+    if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
@@ -502,18 +494,18 @@ const ESTADO_ESPIRAL = {
       if (dados.tiros % 3 === 0) contexto.efeitos.espinhos();
       dados.tiros += 1;
     }
-    if (chefe.tempoNoEstado >= DURACAO_DA_ESPIRAL) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
+    if (chefe.tempoNoEstado >= DURACAO_DA_ESPIRAL) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
 // Anel que fecha (fase 2, versão 1.0.50): sai pelo buraco do círculo
 const ESTADO_ANEL = criarAnelQueFecha({
-  posarAviso: { leque: 1, achatado: 0.8 }, posar: { leque: 1, emPe: 1, boca: 0.4 }, lerProximo: () => ESTADO_TONTO,
+  posarAviso: { leque: 1, achatado: 0.8 }, posar: { leque: 1, emPe: 1, boca: 0.4 }, lerProximo: () => ESTADO_RONDANDO,
 });
 
 // Jaula de espinhos (fase 3, versão 1.0.57): fileiras que cruzam a ilha
 const ESTADO_JAULA = criarJaulaDeEspinhos({
-  posarAviso: { emPe: 1, achatado: 0.7 }, posar: { emPe: 1, leque: 1, riso: 1 }, lerProximo: () => ESTADO_TONTO,
+  posarAviso: { emPe: 1, achatado: 0.7 }, posar: { emPe: 1, leque: 1, riso: 1 }, lerProximo: () => ESTADO_RONDANDO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------
@@ -528,11 +520,9 @@ export const FICHA_DO_PEIXE_LEAO = {
   esconderExtras: esconderExtrasDoPeixeLeao,
   estourarExtras: estourarExtrasDoPeixeLeao,
   raio: RAIO_DO_CORPO,
-  alturaDasEstrelas: 2.7,
   alturaAMaisDoAlvo: 1.0,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
-  estadoTonto: ESTADO_TONTO,
   cara: {
     semContorno: true, junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 1.0, 1.7], galo: { lugar: [-0.12, 1.6, 1.05], raio: 0.17 },
   },

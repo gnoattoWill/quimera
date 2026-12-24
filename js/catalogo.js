@@ -9,7 +9,7 @@ import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
 export const BICHOS_DO_CATALOGO = [
-  { id: 'peixe', nome: 'Peixe', contra: 'Vive se debatendo. Quando se dobra todo, vai se jogar de um lado para o outro, 2 vezes, espirrando escamas.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro: ataca 25% mais rápido.' },
+  { id: 'peixe', nome: 'Peixe', contra: 'Vive se debatendo. Quando se dobra todo, vai se jogar de um lado para o outro, 2 vezes, espirrando escamas.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe. Só enfeite.' },
 ];
 
 // id: o do modelo no visualizador; chave: o nome da ficha de chefes.js; ataques: [nome, aviso]
@@ -17,39 +17,39 @@ export const CHEFES_DO_CATALOGO = [
   {
     id: 'tamarutaca', chave: 'TAMARUTACA', nome: 'Tamarutaca', ilha: 'Ilha Tropical',
     ataques: [['Um-dois', 'ergue as luvas e balança'], ['Soco-canhão', 'socos rápidos; depois recua um braço e treme'], ['Investida', 'abaixa a cabeça e raspa a areia'], ['Terremoto (fúria)', 'levanta as duas luvas'], ['Paredão (fúria)', 'agacha de braços abertos'], ['Temporal de socos (fase final)', 'joga as duas luvas para trás']],
-    dica: 'Cada soco solta uma onda de areia: olhe para onde a luva aponta e saia da frente, ou pule. Depois da investida ela fica tonta, e aí tudo dói o dobro.',
+    dica: 'Cada soco solta uma onda de areia: olhe para onde a luva aponta e saia da frente, ou pule. Bata logo depois da investida, quando ela freia.',
   },
   {
     id: 'peixeLeao', chave: 'PEIXE-LEÃO', nome: 'Peixe-leão', ilha: 'Recife de coral',
     ataques: [['Leque', 'abre os espinhos'], ['Roda', 'encolhe rente ao chão'], ['Investida', 'dobra as nadadeiras e balança o rabo'], ['Veneno', 'ergue a frente'], ['Chuva de espinhos (fúria)', 'espinhos para o alto'], ['Espiral (fúria)', 'empina com o leque aberto'], ['Jaula de espinhos (fase final)', 'todos os espinhos em pé']],
-    dica: 'Ande pelos vãos dos espinhos e espere a investida: é depois dela que ele fica tonto. Se bater num coqueiro, é na hora.',
+    dica: 'Ande pelos vãos dos espinhos e bata nele logo depois da investida. A cada 6 golpes seguidos ele solta uma onda: pule.',
   },
   {
     id: 'moreia', chave: 'MOREIA', nome: 'Moreia', ilha: 'Ilha Vulcânica',
     ataques: [['Bote', 'recua a cabeça e treme'], ['Rabada', 'ri de longe e balança o rabo'], ['Caçada (fúria)', '3 buracos avisam em sequência'], ['Vulcões do covil (fase final)', 'todos os buracos soltam fumaça']],
-    dica: 'O buraco solta fumaça antes de ela sair. É depois do bote que ela fica esticada e tonta: tenha um bicho na mão.',
+    dica: 'O buraco solta fumaça antes de ela sair. Depois do bote ela fica esticada um instante: tenha um bicho na mão.',
   },
   {
     id: 'focaLeopardo', chave: 'FOCA-LEOPARDO', nome: 'Foca-leopardo', ilha: 'Ilha de Gelo',
     ataques: [['Deslize', 'deita de barriga e recua'], ['Mordida', 'ergue o pescoço'], ['Sopro de gelo', 'enche o peito'], ['Rabada na neve', 'levanta o rabo'], ['Estalactites (fúria)', 'urra para o alto'], ['Nevasca (fase final)', 'enche o peito com o pescoço erguido']],
-    dica: 'Na neve da beira você não escorrega. Ela só fica tonta depois do deslize ou da mordida.',
+    dica: 'Na neve da beira você não escorrega. No deslize, saia da linha dela e bata quando ela parar.',
   },
   {
     id: 'tamboril', chave: 'TAMBORIL', nome: 'Tamboril', ilha: 'Abismo',
-    soDepoisDaChegada: true, // a ilha dele só entra no sorteio depois da 1ª chegada à macaquinha
+    soDepoisDaChegada: true, // a ilha dele só aparece depois da 1ª chegada à macaquinha
     ataques: [['Isca', 'apaga a luz e some; ela volta parecendo um cogumelo'], ['Mordida', 'os olhos abrem'], ['Bote', 'a luz da testa pisca'], ['Roda de luzes', 'ergue a frente'], ['Apagão (fúria)', '5 luzes em volta: a dele tem olhos e dentes'], ['Carrossel de luzes (fase final)', 'ergue a frente e pisca']],
-    dica: 'Um golpe nos cogumelos e corais acende a ilha. No bote, faça ele bater numa planta ou pedra: fica tonto na hora.',
+    dica: 'Um golpe nos cogumelos e corais acende a ilha. No bote, faça ele bater numa planta ou pedra: ele para ali.',
   },
   {
     id: 'crocodilo', chave: 'CROCODILO-MARINHO', nome: 'Crocodilo-marinho', ilha: 'Mangue',
     soDepoisDaChegada: true,
     ataques: [['Emboscada', 'some na lama; bolhas e dois olhos aparecem na poça de onde ele salta'], ['Rabada', 'dá as costas e ergue o rabo'], ['Giro da morte', 'encolhe de boca aberta e balança'], ['Chuva de lama (fúria)', 'urra para o alto; sombras no chão'], ['Redemoinho de lama (fase final)', 'encolhe com o rabo erguido e gira']],
-    dica: 'Fique na frente de um nó de raiz: se ele bater nele rolando, fica mais tempo tonto.',
+    dica: 'Fique na frente de um nó de raiz: se ele bater nele rolando, o giro acaba na hora.',
   },
   {
     id: 'kraken', chave: 'KRAKEN', nome: 'Kraken', ilha: 'Cemitério de navios',
     ataques: [['Tentáculo', 'sombra vermelha no convés'], ['Cabeçada (fase 2)', 'ergue a cabeça sobre uma sombra vermelha'], ['Espiral, leques e chuva de nanquim', 'incha e joga a cabeça para trás'], ['Quebra do convés (fase 3)', 'as tábuas piscam em vermelho'], ['Cortinas de nanquim (fase 3)', 'o mar espirra dos dois lados'], ['Bombas de tinta (fase 4)', 'uma luz acende no escuro'], ['Cotos furiosos (fase final)', 'o mar espirra onde havia um tentáculo']],
-    dica: 'Tentáculo tonto: toque para arrancar. Saia da sombra da cabeçada, que ele fica tonto, e aí tudo dói o dobro. Corra e bata.',
+    dica: 'Tentáculo tonto: toque para arrancar. Saia da sombra da cabeçada, corra e bata.',
   },
 ];
 export const TOTAL_DO_CATALOGO = BICHOS_DO_CATALOGO.length + CHEFES_DO_CATALOGO.length;

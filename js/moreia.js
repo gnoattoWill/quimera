@@ -6,7 +6,7 @@
 // vai longe e o corpo fica esticado até o buraco, "alcance" metros atrás dela.
 //
 // A luta: ela se esconde, um buraco AVISA (pedrinhas tremendo, fumaça e um clarão), ela sai e:
-// - BOTE: recua a cabeça e se lança em linha reta; fica ESTICADA e tonta (é a hora de bater).
+// - BOTE: recua a cabeça e se lança em linha reta; fica ESTICADA um instante (é a hora de bater).
 //   Uma pedra no caminho segura o bote.
 // - RABADA: a cabeça sai longe, rindo, e o RABO sai do buraco perto do jogador, balança e varre em
 //   círculo; é preciso PULAR.
@@ -22,7 +22,7 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
 import { criarFlorDeBrasas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarVulcoesDoCovil } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
+import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA } from './chefes.js';
 import { virarRostoPara } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
@@ -45,8 +45,6 @@ const ALCANCE_MAXIMO_DO_BOTE = 6; // metros do buraco
 const PASSA_DO_JOGADOR = 0.7; // metros: o bote vai um pouco além dele
 const RAIO_DA_MORDIDA = 0.95; // metros em volta da cabeça
 const FORCA_DO_BOTE = 0.8; // de 0 a 1: o quanto o jogador voa
-const CAMBALEIO = 0.07; // radianos para cada lado, tonta depois do bote
-// Rabada
 const CHANCE_DA_RABADA = 0.35;
 const AVISO_DO_RABO = 0.9;
 const TEMPO_DA_VARRIDA = 0.8; // segundos para a volta inteira
@@ -60,6 +58,7 @@ const BOTES_DA_CACADA = 3;
 const TEMPO_ENTRE_OS_AVISOS_DA_CACADA = 0.45;
 const AVISO_DE_CADA_BOTE_DA_CACADA = 0.45;
 const TEMPO_ESTICADA_NA_CACADA = 0.3;
+const TEMPO_ESTICADA = 1; // segundos no fim do bote, antes de puxar o corpo (versão 1.0.83: ela não fica mais tonta)
 const INTERVALO_DA_FUMACA = 0.28;
 // Brasas (versão 1.0.36, pedido do dono: tiros em roda e em espiral, projeteis.js)
 const BRASAS_AO_SAIR = 6; // em roda, quando ela rompe o buraco do bote
@@ -276,27 +275,25 @@ const ESTADO_ESCONDIDA = {
   atualizar(chefe) {
     if (chefe.tempoNoEstado < chefe.dados.espera) return;
     const jogador = chefe.contexto.posicaoDoJogador;
-    // O golpe que a deixa tonta é com o corpo (versão 1.0.60): o bote
-    const { precisaDeGolpeFisico } = chefe;
-    if (!precisaDeGolpeFisico && ehHoraDoGolpeFinal(chefe)) {
+    if (ehHoraDoGolpeFinal(chefe)) {
       chefe.ultimoAtaque = 'vulcoes';
       irParaOBuraco(chefe, sortearBuracoPerto(chefe));
       mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
       return;
     }
-    if (!precisaDeGolpeFisico && chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
+    if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
       chefe.ultimoAtaque = 'flor';
       irParaOBuraco(chefe, sortearBuracoPerto(chefe));
       mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
       return;
     }
-    if (!precisaDeGolpeFisico && chefe.fase >= 2 && chefe.ultimoAtaque !== 'cacada' && Math.random() < CHANCE_DA_CACADA) {
+    if (chefe.fase >= 2 && chefe.ultimoAtaque !== 'cacada' && Math.random() < CHANCE_DA_CACADA) {
       chefe.ultimoAtaque = 'cacada';
       mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DA_CACADA);
       return;
     }
     const buracoDoRabo = sortearBuracoPerto(chefe);
-    const podeRabada = !precisaDeGolpeFisico && chefe.ultimoAtaque !== 'rabada' && medirDistancia(buracoDoRabo, jogador) < ALCANCE_DO_RABO;
+    const podeRabada = chefe.ultimoAtaque !== 'rabada' && medirDistancia(buracoDoRabo, jogador) < ALCANCE_DO_RABO;
     if (podeRabada && Math.random() < CHANCE_DA_RABADA) {
       chefe.ultimoAtaque = 'rabada';
       chefe.buracoDoRabo = buracoDoRabo;
@@ -375,31 +372,17 @@ const ESTADO_BOTE = {
     contexto.efeitos.poeira(chefe.x, 0.2, chefe.z, 0.9);
     contexto.efeitos.tremer(dados.bateEmPedra ? 0.3 : 0.12);
     if (dados.bateEmPedra) contexto.efeitos.soco();
-    if (chefe.botesDaCacada.length > 0) mudarDeEstadoDoChefe(chefe, ESTADO_ESTICADA);
-    else mudarDeEstadoDoChefe(chefe, dados.bateEmPedra ? ESTADO_TONTA_DA_BATIDA : ESTADO_TONTA);
+    mudarDeEstadoDoChefe(chefe, ESTADO_ESTICADA);
   },
 };
-// Depois do bote (na caçada, só do último) ela fica tonta, esticada para fora e cambaleando (versão 1.0.55)
-const criarEsticadaTonta = (duracao) => criarEstadoTonto({
-  duracao,
-  posar(chefe) {
-    chefe.dados.anguloDoCorpo ??= chefe.angulo;
-    chefe.angulo = chefe.dados.anguloDoCorpo + Math.sin(chefe.tempoNoEstado * 5) * CAMBALEIO;
-    Object.assign(chefe.poseAlvo, { subida: 1, boca: 0.45, atordoada: 1 });
-    colocarCabeca(chefe, chefe.pose.alcance);
-  },
-  lerProximo: () => ESTADO_ENTRANDO,
-});
-const ESTADO_TONTA = criarEsticadaTonta();
-const ESTADO_TONTA_DA_BATIDA = criarEsticadaTonta(TEMPO_TONTO_DA_BATIDA);
-// No meio da caçada: esticada só um instante
+// Depois do bote: esticada um instante. É a hora de bater nela de perto
 const ESTADO_ESTICADA = {
   nome: 'esticada',
   tempoReal: true,
   atualizar(chefe) {
     chefe.poseAlvo.subida = 1;
     colocarCabeca(chefe, chefe.pose.alcance);
-    if (chefe.tempoNoEstado >= TEMPO_ESTICADA_NA_CACADA) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
+    if (chefe.tempoNoEstado >= (chefe.botesDaCacada.length > 0 ? TEMPO_ESTICADA_NA_CACADA : TEMPO_ESTICADA)) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
   },
 };
 // Puxa o corpo de volta e some no buraco
@@ -558,24 +541,15 @@ export const FICHA_DA_MOREIA = {
   atualizarExtras: atualizarExtrasDaMoreia,
   esconderExtras: esconderExtrasDaMoreia,
   raio: RAIO_DO_CORPO,
-  alturaDasEstrelas: 2.6,
   alturaAMaisDoAlvo: 1.0,
   // Em pé a cabeça é alta; esticada, está no chão
   medirAlturaDoGolpe: (chefe) => (chefe.pose.alcance > 1 ? 0.6 : 1.6),
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoDaApresentacao: ESTADO_APRESENTANDO_A_MOREIA,
   estadoDaFuria: ESTADO_FURIA_DA_MOREIA,
-  estadoTonto: ESTADO_TONTA,
-  // O golpe acaba quando ela puxa o corpo de volta (na caçada, só no último bote)
-  acabouOGolpe: (chefe, estado) => estado === ESTADO_ENTRANDO && chefe.botesDaCacada.length === 0,
   cara: {
     semContorno: true, junta: (partes) => partes.cabeca, giro: 0.7, boca: [0, -0.15, 1.15], galo: { lugar: [0.04, 0.5, 0.3], raio: 0.16 },
     olhos: [{ lugar: [-0.36, 0.26, 0.56], raio: 0.16 }, { lugar: [0.36, 0.26, 0.56], raio: 0.18 }],
-  },
-  // Fica esticada para fora do buraco, onde estava tonta
-  posarBravo(chefe) {
-    chefe.poseAlvo.subida = 1;
-    colocarCabeca(chefe, chefe.pose.alcance);
   },
   // A luta começa com ela entrando de volta no buraco
   estadoInicialDaLuta: ESTADO_ENTRANDO,

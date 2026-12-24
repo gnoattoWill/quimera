@@ -4,9 +4,8 @@
 // sobrancelha pesada; cor forte só nos olhos e na boca. Fica no mar, ao norte do navio (navio.js).
 // Modelo pintado, sem contorno (MODELAGEM.md 6.1): chefesIlustrados/chefes.js. Olha para +z.
 //
-// A luta tem 5 FASES (versão 1.0.58, pedido do dono), com o ciclo dos outros chefes (chefes.js):
-// depois de cada ataque de tiros dá uma CABEÇADA no convés e fica TONTO, de cara nele
-// (versão 1.0.60, pedido do dono: só um golpe físico o deixa tonto).
+// A luta tem 5 FASES (versão 1.0.58, pedido do dono). Depois de cada ataque de tiros ele dá uma CABEÇADA
+// no convés (ficava tonto nela até a versão 1.0.82).
 // 1. TENTÁCULOS (tentaculosDoKraken.js): batem no convés e ficam presos; bicho neles, e o tapa arranca.
 // 2. CABEÇA: sobe do mar. ESPIRAL, LEQUES e CHUVA de nanquim, e cospe PEIXES, a arma.
 // 3. CONVÉS: quebra os dois lados do navio, um por vez, e cruza o que sobrou com CORTINAS.
@@ -19,7 +18,7 @@ import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
-import { mudarDeEstadoDoChefe, passarDeFase, criarEstadoTonto, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, passarDeFase, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
 import {
   criarTentaculos, prepararTentaculo, guardarTentaculo, atualizarTentaculo, comecarBatida, estaVivo, estaNaLuta, alcancaOJogador,
   medirDistanciaAteOJogador, VIDA_DE_CADA_TENTACULO,
@@ -29,14 +28,12 @@ import {
 const QUANTIDADE_DE_TENTACULOS = 4;
 const VIDA_DOS_TENTACULOS = VIDA_DE_CADA_TENTACULO * QUANTIDADE_DE_TENTACULOS;
 const VIDA_POR_FASE = [VIDA_DOS_TENTACULOS, 30, 30, 30, 30]; // 180 (versão 1.0.71, pedido do dono: 50% a mais; eram 120)
-const GOLPES_ATE_CANSAR = 2; // o 2º é sempre a cabeçada
 const AVISO_DA_CABECADA = 1.2; // segundos: ergue a cabeça, e uma sombra mostra onde vai cair
 const MIRA_DA_CABECADA = 0.8; // segundos do aviso em que a sombra ainda segue o jogador
 const QUEDA_DA_CABECA = 0.16; // segundos até bater
 const LONGE_DA_CABECADA = 3.7; // metros, do meio dele ao meio da sombra
 const RAIO_DA_CABECADA = 2.3;
 const FORCA_DA_CABECADA = 0.6;
-const TEMPO_TONTO = 5; // segundos: é preciso atravessar o convés até ele
 const ACELERACAO_POR_FASE = 1.03; // da 2ª à 5ª: 12% no fim
 const DISTANCIA_DO_MEIO = 11.7; // metros ao norte do meio do navio
 const VIRADA_MAXIMA = 0.5; // radianos: a cabeça acompanha o jogador até aqui
@@ -148,7 +145,7 @@ function esconderExtras(chefe) {
 function atualizarExtras(chefe, segundos) {
   for (const tentaculo of chefe.extras.tentaculos) atualizarTentaculo(tentaculo, segundos);
   chefe.extras.chuva.atualizar(chefe.contexto, segundos);
-  // Fase 4: noite. A cabeça tonta e cada bomba que vai cair têm a sua luz
+  // Fase 4: noite. A cabeça e cada bomba que vai cair têm a sua luz
   if (!chefe.estaLutando || chefe.fase !== FASE_DA_ESCURIDAO || chefe.estado.ehDerrota) return;
   pedirEscuridao(1);
   chefe.extras.chuva.paraCadaCaindo(acenderBomba);
@@ -229,6 +226,7 @@ const ESTADO_ENFURECENDO = {
   entrar(chefe) {
     const { extras, contexto: { efeitos } } = chefe;
     extras.ataquesDaFase = 0;
+    extras.vezDaCabecada = false;
     extras.gotasEstouram = false;
     extras.chuva.esconder();
     chefe.podeSerAcertado = true;
@@ -259,12 +257,15 @@ const ESTADO_RONDANDO = {
   atualizar(chefe, segundos) {
     olharParaOJogador(chefe, segundos);
     if (chefe.tempoNoEstado < ESPERA_ENTRE_ATAQUES) return;
-    if (chefe.precisaDeGolpeFisico) {
+    const { extras } = chefe;
+    if (extras.vezDaCabecada) {
+      extras.vezDaCabecada = false;
       mudarDeEstadoDoChefe(chefe, ESTADO_CABECADA); // não entra na conta dos ataques da fase
       return;
     }
     chefe.ultimoAtaque = escolherAtaque(chefe);
-    chefe.extras.ataquesDaFase += 1;
+    extras.ataquesDaFase += 1;
+    extras.vezDaCabecada = true; // um ataque de tiros, uma cabeçada
     mudarDeEstadoDoChefe(chefe, chefe.ultimoAtaque);
   },
 };
@@ -287,11 +288,8 @@ const ESTADO_RECUPERANDO = {
     if (chefe.tempoNoEstado >= DESCANSO_DEPOIS_DO_ATAQUE) voltarARondar(chefe);
   },
 };
-// Cansou (versão 1.0.58): cai de cara no convés, ao alcance do golpe
-const ESTADO_TONTO = criarEstadoTonto({ duracao: TEMPO_TONTO, posar: { tonta: 1, debrucada: 1 }, lerProximo: () => ESTADO_RONDANDO });
-
-// Cabeçada (versão 1.0.60): ergue a cabeça, a sombra mira o jogador e trava; ele bate a cara no convés
-// e fica ali, tonto. Pega quem estiver na sombra
+// Cabeçada (versão 1.0.60): ergue a cabeça, a sombra mira o jogador e trava; ele bate a cara no convés.
+// Pega quem estiver na sombra
 const ESTADO_CABECADA = {
   nome: 'cabecada',
   ehFisico: true,
@@ -325,7 +323,7 @@ const ESTADO_CABECADA = {
       for (let i = -1; i <= 1; i++) efeitos.poeira(x + i * 1.3, 0.2, z, 1.4);
       if (Math.hypot(posicaoDoJogador.x - x, posicaoDoJogador.z - z) < RAIO_DA_CABECADA) tentarAcertarJogador(chefe, chefe.x, chefe.z, FORCA_DA_CABECADA);
     }
-    if (tempo >= AVISO_DA_CABECADA + QUEDA_DA_CABECA + 0.25) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
+    if (tempo >= AVISO_DA_CABECADA + QUEDA_DA_CABECA + 0.25) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
@@ -353,7 +351,7 @@ const ESTADO_ESPIRAL = {
       for (const lado of [-1, 1]) projeteis.soltar('nanquim', x, z, chefe.angulo + giro * lado, VELOCIDADE_DA_ESPIRAL);
       if (chefe.dados.tiros % 4 === 1) efeitos.cuspe();
     }
-    if (tempo >= DURACAO_DA_ESPIRAL) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
+    if (tempo >= DURACAO_DA_ESPIRAL) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
@@ -456,7 +454,7 @@ const ESTADO_QUEBRANDO = {
         chefe.contexto.ferirJogador(posicaoDoJogador.x + direcaoX, posicaoDoJogador.z + direcaoZ, FORCA_DA_QUEBRA);
       }
     }
-    if (chefe.tempoNoEstado >= AVISO_DA_QUEBRA + 0.9) mudarDeEstadoDoChefe(chefe, ESTADO_TONTO);
+    if (chefe.tempoNoEstado >= AVISO_DA_QUEBRA + 0.9) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
@@ -487,7 +485,7 @@ const ESTADO_AFUNDANDO = {
 
 // Cortinas de nanquim (versão 1.0.50; na fase 3 desde a 1.0.58)
 const ESTADO_CORTINAS = criarCortinasDeNanquim({
-  posarAviso: { inchar: 1, recuo: 0.6 }, posar: { boca: 0.8 }, lerProximo: () => ESTADO_TONTO,
+  posarAviso: { inchar: 1, recuo: 0.6 }, posar: { boca: 0.8 }, lerProximo: () => ESTADO_RONDANDO,
 });
 
 // Bombas de tinta (fase 4): no escuro, uma luz acende no convés; ali cai uma gota, que estoura numa
@@ -503,7 +501,7 @@ const ESTADO_BOMBAS = criarEstadoDoDesenho({
     if (conves.temChao(ponto.x - centroDaIlha.x, ponto.z - centroDaIlha.z)) chefe.extras.chuva.soltar(vez, ponto.x, ponto.z);
     if (vez % 2 === 0) chefe.contexto.efeitos.cuspe();
   },
-}, { posarAviso: { inchar: 1, recuo: 1 }, posar: { boca: 1, recuo: 1 }, lerProximo: () => ESTADO_TONTO });
+}, { posarAviso: { inchar: 1, recuo: 1 }, posar: { boca: 1, recuo: 1 }, lerProximo: () => ESTADO_RONDANDO });
 
 // Cotos (fase 5): de onde os tentáculos foram arrancados espirra nanquim para o meio do navio, um
 // lugar de cada vez; o mar espirra antes, no lugar do próximo
@@ -525,7 +523,7 @@ const ESTADO_COTOS = criarEstadoDoDesenho({
     efeitos.cuspe();
     if (vez + 1 < COTOS.vezes) espirrarNoCoto(chefe, vez + 1);
   },
-}, { posarAviso: { furia: 1 }, posar: { furia: 1 }, lerProximo: () => ESTADO_TONTO });
+}, { posarAviso: { furia: 1 }, posar: { furia: 1 }, lerProximo: () => ESTADO_RONDANDO });
 
 const ATAQUES_DA_FASE = {
   2: [ESTADO_ESPIRAL, ESTADO_LEQUES, ESTADO_CHUVA],
@@ -547,7 +545,6 @@ export const FICHA_DO_KRAKEN = {
   esconderExtras,
   estourarExtras: (chefe, estouro) => chefe.extras.chuva.estourar(estouro),
   raio: 2.3,
-  alturaDasEstrelas: 6,
   alturaAMaisDoAlvo: 1.5,
   aceleracaoPorFase: ACELERACAO_POR_FASE,
   poseZerada: POSE_ZERADA_DO_KRAKEN,
@@ -558,9 +555,7 @@ export const FICHA_DO_KRAKEN = {
   // Só dele (chefes.js e telaDeMissao.js)
   vidaMaxima: VIDA_POR_FASE.reduce((soma, vida) => soma + vida, 0),
   vidaPorFase: VIDA_POR_FASE,
-  golpesAteCansar: GOLPES_ATE_CANSAR,
   velocidade: 1,
-  estadoTonto: ESTADO_TONTO,
   // Sala de testes: na 1ª fase, somem os tentáculos (sem nenhum, a cabeça sobe sozinha)
   adiantarFase(chefe) {
     if (chefe.fase !== 1) return false;
@@ -605,6 +600,6 @@ export const POSES_DO_KRAKEN_NO_VISUALIZADOR = [
   { nome: 'Boca aberta', valores: { boca: 1 } },
   { nome: 'Fúria', valores: { furia: 1 } },
   { nome: 'Aviso: cabeçada', valores: { inchar: 1, recuo: 1, boca: 0.6, tremor: 1 } },
-  { nome: 'Tonto no convés', valores: { tonta: 1, debrucada: 1 } },
+  { nome: 'Cabeçada', valores: { boca: 1, debrucada: 1 } },
   { nome: 'Derrotado', valores: { tonta: 1 } },
 ];

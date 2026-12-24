@@ -62,7 +62,7 @@ function virarComOsTiros(chefe) {
 export function moverRosto(chefe, segundos) {
   const { rosto, cara, estado } = chefe;
   if (!cara) return;
-  const estaBrigando = chefe.estaLutando && !chefe.foiDerrotado && chefe.tempoDeAbertura <= 0 && !estado.ehTonto && !estado.ehDerrota;
+  const estaBrigando = chefe.estaLutando && !chefe.foiDerrotado && !estado.ehDerrota;
   let giroPedido = 0;
   let descidaPedida = 0;
   if (!estaBrigando) {

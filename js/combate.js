@@ -32,13 +32,12 @@ import {
 } from './armas.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr } from './terreno.js';
 import { medirMultiplicadorDoMobPego } from './mobPego.js';
-import { medirRitmoDoAtaque } from './poderesDasRoupas.js';
 import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
 // Vida em golpes (versão 1.0.6): "vida" = golpes que ainda faltam. Desde a versão 1.0.22 (pedido
 // do dono) ela aparece numa barra de vida na tela; com GOLPES_PARA_DERROTAR_JOGADOR (10 desde a
-// versão 1.0.27) golpes ele perde. A vida volta ao vencer o chefe (versão 1.0.82).
+// versão 1.0.27) golpes ele perde. A vida não volta durante a partida (versão 1.0.83).
 // A cura por ataque (1 ponto de vida por ataque que acertava, versão 0.20.15) saiu na versão 0.20.59 (decisão do dono)
 const DURACAO_DO_ATORDOAMENTO_DO_JOGADOR = 1.2; // segundos parado (golpe forte de chefe; versão 0.20.59)
 // ========================================
@@ -108,7 +107,7 @@ export function criarEstadoDeCombate() {
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
-    // Bicho de roupa (versão 1.0.72, bichoDeRoupa.js e poderesDasRoupas.js)
+    // Bicho de roupa (versão 1.0.72, bichoDeRoupa.js)
     bichoVestido: null, // { mob, tempo, jaVirouRoupa }
     esperaDaRoupa: null, // segundos até ela ir para a mão vazia
     tapa: null, // { tempo, angulo, esticada, jaGolpeou } durante o tapa de mão aberta (tapa.js)
@@ -299,7 +298,7 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   const passo = golpe.passo;
   const posicao = jogador.modelo.position;
   // Armas pesadas (lentidaoDoGolpe) golpeiam mais devagar: o tempo do golpe anda mais devagar
-  const segundosDoGolpe = segundosDesdeUltimoQuadro * medirRitmoDoAtaque(combate) * RAPIDEZ_DOS_GOLPES / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
+  const segundosDoGolpe = segundosDesdeUltimoQuadro * RAPIDEZ_DOS_GOLPES / (TIPOS_DE_ARMA[golpe.arma.tipo].lentidaoDoGolpe ?? 1);
   golpe.tempo += segundosDoGolpe;
   // Golpeando, o corpo não vira (o joystick vira entre um golpe e outro)
   jogador.anguloDoCorpo = golpe.angulo;

@@ -18,7 +18,7 @@ const RITMO_LENTO = 0.25;
 
 // acoes: trocarIlha(tipo), soltarBichos(quantidade), porBichoNaMao(), vestirBicho(), tirarRoupa(),
 //   verFinal(cena), jogarBichosNoMar(),
-//   tirarBichos(), chamarChefe(), deixarTonto(), deixarBravo() (só tonto), adiantarFase(), encherVida(), cairNoMar(), sair()
+//   tirarBichos(), chamarChefe(), deixarBravo(), adiantarFase(), encherVida(), cairNoMar(), sair()
 export function criarSalaDeTestes(acoes) {
   const botaoTestes = document.getElementById('botaoTestes');
   const botaoDoMenu = document.getElementById('botaoSalaDeTestes'); // já está nela: some do menu
@@ -91,7 +91,6 @@ export function criarSalaDeTestes(acoes) {
       }, sala.ilha === ilha))),
       ...(chefe ? montarGrupo('O que fazer com ele', [
         criarAcao('Começar a luta', acoes.chamarChefe),
-        criarAcao('Deixar tonto', acoes.deixarTonto),
         criarAcao('Deixar bravo', acoes.deixarBravo),
         criarAcao('Próxima fase', acoes.adiantarFase),
         criarAcao('Tirar o chefe', () => acoes.trocarIlha(sala.ilha)),

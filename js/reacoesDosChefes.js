@@ -27,7 +27,7 @@ const BABAS = 10;
 const BABAS_POR_GOLPE = 4;
 const TEMPO_DA_BABA = 0.7;
 const GRAVIDADE = 14;
-const GOLPES_ATE_A_CARETA_MAIOR = 6; // golpes seguidos na mesma tontura
+const GOLPES_ATE_A_CARETA_MAIOR = 6; // golpes seguidos
 // ========================================
 
 const criarBola = () => criarPecaPorAneis([-0.95, -0.6, 0, 0.6, 0.95].map((y) => {
@@ -92,7 +92,7 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
     medidas, junta, olhos, galo, olhoRoxo, babas, proximaBaba: 0,
     // A pose da ficha nem sempre mexe em tudo: volta daqui antes de cada quadro
     giroParado: junta.rotation.clone(), tamanhoParado: junta.scale.clone(),
-    lado: 1, giro: 0, abertura: 0, forca: 0, tempoDaCareta: 0, tempoDoSusto: 0,
+    lado: 1, giro: 0, abertura: 0, forca: 0, tempoDaCareta: 0,
   };
   zerarCara(cara);
   return cara;
@@ -107,7 +107,7 @@ function empurrarSobrancelha({ sobrancelha, raio }, abertura) {
 
 export function zerarCara(cara) {
   if (!cara) return;
-  Object.assign(cara, { giro: 0, abertura: 0, forca: 0, tempoDaCareta: 0, tempoDoSusto: 0 });
+  Object.assign(cara, { giro: 0, abertura: 0, forca: 0, tempoDaCareta: 0 });
   for (const olho of cara.olhos) { olho.olho.visible = false; empurrarSobrancelha(olho, 0); }
   for (const voador of cara.babas) voador.grupo.visible = false;
   incharCara(cara, 1);
@@ -127,7 +127,7 @@ function jogarDaBoca(cara, voador, direcao, velocidade, subida, duracao) {
   voador.grupo.visible = true;
 }
 
-// Levou um golpe. golpesSeguidos: quantos já levou nesta tontura (a careta vai crescendo)
+// Levou um golpe. golpesSeguidos: quantos já levou sem descanso (a careta vai crescendo)
 export function fazerCareta(chefe, golpesSeguidos, acabouAFase) {
   const { cara } = chefe;
   if (!cara) return;
@@ -141,11 +141,7 @@ export function fazerCareta(chefe, golpesSeguidos, acabouAFase) {
     cara.proximaBaba = (cara.proximaBaba + 1) % BABAS;
   }
 }
-// Acordou da tontura e viu a besteira: olhos arregalados
-export function levarSusto(cara, duracao) {
-  if (cara) cara.tempoDoSusto = duracao;
-}
-export const estaDeBocaAberta = (cara) => Boolean(cara) && (cara.tempoDaCareta > 0 || cara.tempoDoSusto > 0);
+export const estaDeBocaAberta = (cara) => Boolean(cara) && cara.tempoDaCareta > 0;
 
 function moverVoador(voador, segundos) {
   if (!voador.grupo.visible) return;
@@ -177,10 +173,9 @@ export function desfazerCareta(cara) {
 export function mostrarCareta(cara, segundos, tempoVivo) {
   if (!cara) return;
   cara.tempoDaCareta = Math.max(0, cara.tempoDaCareta - segundos);
-  cara.tempoDoSusto = Math.max(0, cara.tempoDoSusto - segundos);
   const estaApanhando = cara.tempoDaCareta > 0;
   cara.giro += ((estaApanhando ? cara.lado * cara.forca : 0) - cara.giro) * (1 - Math.exp(-RAPIDEZ_DO_GIRO * segundos));
-  const aberturaPedida = estaApanhando ? cara.forca : cara.tempoDoSusto > 0 ? 1.1 : 0;
+  const aberturaPedida = estaApanhando ? cara.forca : 0;
   cara.abertura += (aberturaPedida - cara.abertura) * (1 - Math.exp(-RAPIDEZ_DOS_OLHOS * segundos));
   const { junta, medidas } = cara;
   junta.rotation.y += cara.giro * medidas.giro;

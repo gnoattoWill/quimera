@@ -8,8 +8,7 @@
 //   olhos, e é dali que ele salta com a boca aberta. Na fase 2,
 //   três seguidas.
 // - RABADA: dá as costas, ergue o rabo e joga lama em leque, um para cada lado.
-// - GIRO DA MORTE: rola em linha reta como um parafuso. Bateu num nó de raiz ou numa árvore: cai de
-//   barriga para cima, tonto (dano em dobro). É a HORA DE BATER.
+// - GIRO DA MORTE: rola em linha reta como um parafuso. Bateu num nó de raiz ou numa árvore: para.
 // - CHUVA DE LAMA (fase 2): urra para o alto e a lama cai onde há sombra.
 // - REDEMOINHO DE LAMA (fase 3): gira no lugar (golpesDaFaseFinal.js).
 import * as THREE from 'three';
@@ -20,7 +19,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarRedemoinhoDeLama } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe, TEMPO_TONTO_DA_BATIDA } from './chefes.js';
+import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 import { virarRostoNoGolpe } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
@@ -279,11 +278,6 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe) {
-  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
-  if (chefe.precisaDeGolpeFisico) {
-    chefe.ultimoAtaque = Math.random() < 0.5 ? ESTADO_INDO_PARA_A_POCA : ESTADO_AVISO_DO_GIRO;
-    return chefe.ultimoAtaque;
-  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_REDEMOINHO;
     return ESTADO_REDEMOINHO;
@@ -310,7 +304,7 @@ const ESTADO_INDO_PARA_A_POCA = {
   nome: 'indoParaAPoca',
   entrar(chefe) {
     chefe.dados.poca = chefe.contexto.pocas.reduce((melhor, poca) => (!melhor || medirAteAPoca(poca, chefe) < medirAteAPoca(melhor, chefe) ? poca : melhor), null);
-    chefe.dados.emboscadasQueFaltam = chefe.fase >= 2 && !chefe.precisaDeGolpeFisico ? EMBOSCADAS_NA_FASE_2 : 1; // uma só antes de ficar tonto (três demoram)
+    chefe.dados.emboscadasQueFaltam = chefe.fase >= 2 ? EMBOSCADAS_NA_FASE_2 : 1;
     chefe.dados.ehAPrimeira = true;
   },
   atualizar(chefe, segundos) {
@@ -423,7 +417,7 @@ const ESTADO_SALTO = {
     contexto.efeitos.tremer(0.25);
     contexto.efeitos.poeira(chefe.x, 0.1, chefe.z, 0.9);
     const faltam = dados.emboscadasQueFaltam - 1;
-    mudarDeEstadoDoChefe(chefe, faltam > 0 ? ESTADO_INDO_PARA_A_POCA : ESTADO_TONTO);
+    mudarDeEstadoDoChefe(chefe, faltam > 0 ? ESTADO_INDO_PARA_A_POCA : ESTADO_RECUPERANDO);
     if (faltam > 0) Object.assign(chefe.dados, { emboscadasQueFaltam: faltam, ehAPrimeira: false });
   },
 };
@@ -512,25 +506,13 @@ const ESTADO_GIRO = {
       contexto.efeitos.terremoto();
       contexto.efeitos.tremer(0.35);
     }
-    mudarDeEstadoDoChefe(chefe, bateuEmSolido ? ESTADO_TONTO_DA_BATIDA : ESTADO_TONTO);
+    mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 // Esquece as voltas inteiras: a pose volta ao normal pelo caminho mais curto
 function pararDeGirar(chefe) {
   chefe.pose.giro = Math.atan2(Math.sin(chefe.pose.giro), Math.cos(chefe.pose.giro));
 }
-// Bateu a cabeça: de barriga para cima, esperneando
-const ESTADO_TONTO_DA_BATIDA = criarEstadoTonto({
-  duracao: TEMPO_TONTO_DA_BATIDA,
-  posar(chefe) {
-    const deCostas = chefe.pose.giro < 0 ? -Math.PI : Math.PI;
-    Object.assign(chefe.poseAlvo, { tonta: 1, giro: chefe.tempoNoEstado < TEMPO_TONTO_DA_BATIDA - 0.25 ? deCostas : 0 });
-  },
-  lerProximo: () => ESTADO_RONDANDO,
-});
-// Depois do giro sem bater em nada, do último salto da emboscada e dos gêiseres (versão 1.0.55)
-const ESTADO_TONTO = criarEstadoTonto({ lerProximo: () => ESTADO_RONDANDO });
-
 // ----- Chuva de lama (fase 2) -----
 const ESTADO_AVISO_DA_CHUVA = {
   nome: 'avisoDaChuva',
@@ -563,12 +545,12 @@ const ESTADO_CHUVA = {
 
 // Gêiseres de lama (fase 2, versão 1.0.50): as poças estouram uma depois da outra
 const ESTADO_GEISERES = criarGeiseresDeLama({
-  posarAviso: { empinado: 1, raboErguido: 1 }, posar: { achatado: 1, raboErguido: 0.3, boca: 0.6 }, lerProximo: () => ESTADO_TONTO,
+  posarAviso: { empinado: 1, raboErguido: 1 }, posar: { achatado: 1, raboErguido: 0.3, boca: 0.6 }, lerProximo: () => ESTADO_RONDANDO,
 });
 
 // Redemoinho de lama (fase 3, versão 1.0.57): gira no lugar e, no meio, volta para o outro lado
 const ESTADO_REDEMOINHO = criarRedemoinhoDeLama({
-  posarAviso: { achatado: 1, recuo: 1, raboErguido: 1 }, posar: { achatado: 0.6, boca: 1, raboErguido: 0.4, rabo: 1 }, lerProximo: () => ESTADO_TONTO,
+  posarAviso: { achatado: 1, recuo: 1, raboErguido: 1 }, posar: { achatado: 0.6, boca: 1, raboErguido: 0.4, rabo: 1 }, lerProximo: () => ESTADO_RONDANDO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------
@@ -583,7 +565,6 @@ export const FICHA_DO_CROCODILO = {
   esconderExtras: esconderExtrasDoCrocodilo,
   estourarExtras: (chefe, estouro) => chefe.extras.chuva.estourar(estouro),
   raio: RAIO_DO_CORPO,
-  alturaDasEstrelas: 2.2,
   alturaAMaisDoAlvo: 0.6,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
@@ -592,7 +573,6 @@ export const FICHA_DO_CROCODILO = {
   // ...e um bicho jogado o acerta ali mesmo, na lama (versão 1.0.71)
   podeLevarBichoEscondido: (chefe) => chefe.extras.estaBorbulhando,
   alturaDoAcertoEscondido: ALTURA_DO_ACERTO_NA_LAMA,
-  estadoTonto: ESTADO_TONTO,
   cara: {
     semContorno: true, junta: (partes) => partes.cabeca, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.8, boca: [0, 0, 1.9], galo: { lugar: [0, 0.4, -0.12], raio: 0.14 },
   },
@@ -619,5 +599,5 @@ export const POSES_DO_CROCODILO_NO_VISUALIZADOR = [
   { nome: 'Aviso: chuva de lama', valores: { empinado: 1, boca: 1, tremor: 1, raboErguido: 0.6 } },
   { nome: 'Rindo (acertou)', valores: { riso: 1 } },
   { nome: 'Fúria (fase 2)', valores: { furia: 1 } },
-  { nome: 'Tonto (de barriga para cima)', valores: { tonta: 1, giro: Math.PI } },
+  { nome: 'Sem vida (de barriga para cima)', valores: { tonta: 1, giro: Math.PI } },
 ];

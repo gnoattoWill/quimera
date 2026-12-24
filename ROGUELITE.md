@@ -11,7 +11,7 @@
 
 ## 2. A partida
 1. Sai do hub (a ilha da cabana).
-2. Passa por **4 ilhas**, sem repetir tema. Depois de cada chefe sobem **duas ilhas sorteadas e o jogador escolhe uma** (versão 1.0.49, pedido do dono; GDD 9.0.49); a primeira é **sempre a Tropical** (versão 1.0.80, pedido do dono).
+2. Passa por **4 ilhas**, sem repetir tema. Depois de cada chefe sobem **duas ilhas, sempre as mesmas e nos mesmos lados, e o jogador escolhe uma** (versão 1.0.83, pedido do dono; GDD 9.0.83); a primeira é **sempre a Tropical** (versão 1.0.80, pedido do dono).
 3. Enfrenta o **Kraken** no **Cemitério de navios**, sempre a última luta.
 4. Encontra a macaquinha na ilha final: anda até ela e toca em Conversar (GDD 9.0.77).
 5. Ganhando ou perdendo, volta ao hub.
@@ -45,13 +45,13 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Bicho no mapa:** só o **peixe** (versão 1.0.80, pedido do dono; até a 1.0.79 eram 5 tipos, 2 por ilha). No Kraken, ele cospe peixes.
-- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): a cada 6 golpes seguidos, tonto ou não (versão 1.0.82), fica vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para os 7.
-- **Ciclo:** ele perde vida a luta toda (versão 1.0.64, pedido do dono: saiu a invencibilidade da 1.0.57); depois de 2 ou 3 golpes, o último sempre **físico** (com o corpo; versão 1.0.60, GDD 9.0.60), fica **tonto 4 s**, e aí tudo vale o dobro. Os tiros que já soltou continuam voando. O Kraken também, desde a 1.0.58.
+- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): a cada 6 golpes seguidos (versão 1.0.82), fica vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para os 7.
+- **Ciclo:** ele perde vida a luta toda e ataca sem parar. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55).
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
 - **Música própria** para cada chefe, mais rápida e cheia a cada fase (versão 1.0.47; GDD 9.0.46).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
-- **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando: **sempre machuca** (4; 8 se ele estiver tonto) e, com o chefe na frente, vai nele mesmo com outros bichos no caminho (versão 1.0.71, pedido do dono). Só não chega na Moreia dentro do buraco nem no Kraken fora de alcance; o Crocodilo na lama leva quando os olhos aparecem.
+- **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando: **sempre machuca** (4) e, com o chefe na frente, vai nele mesmo com outros bichos no caminho (versão 1.0.71, pedido do dono). Só não chega na Moreia dentro do buraco nem no Kraken fora de alcance; o Crocodilo na lama leva quando os olhos aparecem.
 - **Final:** o golpe que zera a vida já joga o chefe no mar (sem yoink desde a versão 1.0.30).
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
@@ -66,7 +66,7 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 
 > **Desde a versão 1.0.57** vale o GDD 9.0.57 (ciclo, 3 fases, e o bicho jogado não cancela mais ataques). Onde os textos abaixo discordarem, ele manda.
 
-> **Tontura:** 4 s, depois de um golpe físico, levando o dobro (GDD 9.0.60).
+> **Tontura:** saiu na versão 1.0.83 (GDD 9.0.83).
 
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
@@ -74,9 +74,9 @@ Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e cara
 | Ataque | Aviso | Efeito | Abertura |
 |---|---|---|---|
 | **Um-dois** | ergue as luvas e balança | 2 socos rápidos para a frente, uma onda pequena cada | curta |
-| **Soco-canhão** | socos rápidos; depois recua um braço e treme | soco forte com onda grande em linha reta | a luva fica presa na areia; depois, **tonta** |
-| **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta; se frear sem bater, dá 1 soco | se bater em pedra ou coqueiro, fica **tonta** 3 s |
-| **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula; depois 8 socos girando | **tonta** |
+| **Soco-canhão** | socos rápidos; depois recua um braço e treme | soco forte com onda grande em linha reta | a luva fica presa na areia um instante |
+| **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta; se frear sem bater, dá 1 soco | se bater em pedra ou coqueiro, para |
+| **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula; depois 8 socos girando | nenhuma |
 
 - **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
 - **Um soco, uma onda** (versão 1.0.66, pedido do dono; GDD 9.0.66): os tiros dela são ondas de areia pequenas, como a do soco-canhão, e cada uma sai de um soco. Dá para pular por cima. O um-dois solta 2; o soco-canhão vem depois de 2 socos rápidos (3 da fase 2 em diante); a investida que freia sem bater termina com 1; depois do anel do terremoto ela gira dando 8.
@@ -88,17 +88,17 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 
 | Ataque | Aviso | Efeito | Hora de bater |
 |---|---|---|---|
-| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 6 m; pedra no caminho segura) | fica **esticada e tonta** 2,2 s |
+| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 6 m; pedra no caminho segura) | fica **esticada** 1 s |
 | **Rabada** | a cabeça ri longe e o rabo sai de outro buraco, balançando num anel laranja | varre uma volta inteira; é preciso **pular** | a cabeça fica para fora |
 | **Caçada** (fase 2) | 3 buracos avisam em sequência | 3 botes, na mesma ordem | depois do 3º bote |
 
-- Cada acerto dela tira 4 (2 até a 1.0.78). Tonta depois do bote (GDD 9.0.55).
+- Cada acerto dela tira 4 (2 até a 1.0.78).
 - **Dentro do buraco** o tapa não acerta. O bicho jogado também não (só se ela entrar no buraco com ele já no ar).
 - **Chão que esquenta** (ilha toda): 3 das 9 rachaduras de lava piscam 1,2 s e queimam 2 s (2 rachaduras na luta com o chefe). Pisar tira 1 de vida e dá um pulinho; no ar ou em cima de uma pedra não queima.
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 6 brasas (8 na fase 2; 4 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
 ### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
-Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **180** em **5 fases** (60 + 4 de 30; versão 1.0.71, pedido do dono; eram 120). Da fase 2 em diante vale o ciclo dos outros chefes: depois de cada ataque de tiros dá uma **cabeçada** (versão 1.0.60) e fica **de cara no convés, tonto por 5 s**. Números no GDD 9.0.58 e 9.0.60.
+Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **180** em **5 fases** (60 + 4 de 30; versão 1.0.71, pedido do dono; eram 120). Da fase 2 em diante, depois de cada ataque de tiros dá uma **cabeçada** no convés (versão 1.0.60). Números no GDD 9.0.58 e 9.0.60.
 1. **Tentáculos** (4, com 15 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
 2. **Cabeça:** sobe do mar ao norte do navio.
 3. **Convés:** quebra os dois lados do navio, um por vez.
@@ -107,7 +107,7 @@ Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **18
 
 | Ataque | Fases | Aviso | Efeito |
 |---|---|---|---|
-| **Cabeçada** | 2 a 5 | ergue a cabeça; uma sombra vermelha mira o jogador e trava | bate a cara no convés e fica **tonto** |
+| **Cabeçada** | 2 a 5 | ergue a cabeça; uma sombra vermelha mira o jogador e trava | bate a cara no convés |
 | **Espiral** | 2 a 5 | incha e joga a cabeça para trás | 2 braços de nanquim que vão e vêm por 2,8 s |
 | **Leques** | 2 a 5 | o mesmo | 3 leques de 5, 4 e 5 tiros; o do meio sai pelos vãos |
 | **Chuva de nanquim** | 2, 3 e 5 | o mesmo | 8 gotas caem onde há sombra; metade mira o jogador |
@@ -120,7 +120,7 @@ Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **18
 - Prêmio: 1 pérola na primeira vitória.
 
 ### 4.4 Chefes das ilhas que aparecem depois
-Tamboril (Abismo): 4.7. Crocodilo-marinho (Mangue): 4.8. As duas ilhas entram no sorteio depois da 1ª chegada até a macaquinha.
+Tamboril (Abismo): 4.7. Crocodilo-marinho (Mangue): 4.8. As duas ilhas aparecem depois da 1ª chegada até a macaquinha.
 
 ### 4.5 Peixe-leão (Recife de coral) — feito na R4, versão 1.0.36
 Peixe grande, listrado, escuro e sujo, com um leque de espinhos venenosos nas costas. Na areia, se arrasta apoiado nas nadadeiras. É o chefe da **chuva de tiros** (4.0).
@@ -159,7 +159,6 @@ Peixe roxo-escuro que é quase só bocarra, com uma luz verde pendurada na testa
 | **Roda de luzes** | ergue a frente | bolinhas brilhantes para todos os lados |
 | **Apagão** (fase 2) | tudo escurece | 5 luzes em volta; a verdadeira tem olhos e dentes |
 
-- Um bicho jogado **apaga a luz e o deixa tonto** 2,2 s (dano em dobro), no máximo uma vez a cada 9 s, mais ou menos.
 
 ### 4.8 Crocodilo-marinho (Mangue) — feito na R12, versão 1.0.48
 Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanhos.
@@ -168,14 +167,14 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 |---|---|---|
 | **Emboscada** | some na lama; bolhas, um anel e dois olhos aparecem numa poça | salta dali de boca aberta; na fase 2, três seguidas |
 | **Rabada** | dá as costas e ergue o rabo | leques de 5 e 4 bolas de lama (3 leques na fase 2); de perto, o rabo machuca |
-| **Giro da morte** | encolhe de boca aberta e balança | rola em linha reta; se bate num nó de raiz ou numa árvore, fica **tonto 3 s** (dano em dobro) |
+| **Giro da morte** | encolhe de boca aberta e balança | rola em linha reta; se bate num nó de raiz ou numa árvore, para |
 | **Chuva de lama** (fase 2) | urra para o alto | 14 bolas caem onde há sombra; metade mira o jogador |
 
 - Um bicho jogado o acerta **até na lama**, quando os olhos aparecem (versão 1.0.71).
 
 ## 5. Habilidades da partida: os bichos capturados
 - **Decisão do dono:** cada partida é diferente por causa dos bichos que o jogador captura. As frutas mágicas saíram do plano.
-- Vencer cada chefe **enche a vida na hora** (versão 1.0.82; era uma banana).
+- **Não há cura durante a partida** (versão 1.0.83, pedido do dono): nem banana, nem ao vencer o chefe. Só a Vida extra levanta com a barra cheia.
 - Próximos passos, um de cada vez, cada um testado pelo dono antes do seguinte:
   1. chefes com mais vida e o bicho arremessado como bomba (feito na versão 1.0.71);
   2. um bicho na mão e outro vestido de roupa, cada um com um poder (feito na versão 1.0.72, 5.1);
@@ -189,7 +188,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 
 | Bicho | Jogado | Roupa | Poder |
 |---|---|---|---|
-| **Peixe** | quica em mais 1 alvo | gorro com a boca em volta do rosto | ataca 25% mais rápido |
+| **Peixe** | quica em mais 1 alvo | gorro com a boca em volta do rosto | só enfeite (versão 1.0.83; atacava 25% mais rápido) |
 
 Caranguejo, Polvo, Água-viva, Arraia, as duplas e os bichos dourados saíram na versão 1.0.80 (pedido do dono).
 

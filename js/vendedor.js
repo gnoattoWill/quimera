@@ -5,13 +5,13 @@
 // No save: personagem.perolas.gastasNoVendedor = n
 import { salvarAgora } from './save.js';
 import { contarPerolasLivres, lerPerolas, registrarGasto } from './perolas.js';
-import { definirMaoLigeira, temMaoLigeira } from './tapa.js';
+import { definirMaoComprida, temMaoComprida } from './tapa.js';
 
 // ===== Valores para ajustar testando =====
 export const COISAS_DO_VENDEDOR = [
   { id: 'bicho', nome: 'Bicho', preco: 1, efeito: 'Um bicho já na sua mão, pronto para a próxima ilha.' },
   { id: 'escudo', nome: 'Escudo', preco: 2, efeito: 'Uma concha que segura o próximo golpe que você levar.' },
-  { id: 'mao', nome: 'Mão ligeira', preco: 2, efeito: 'O tapa fica mais rápido e alcança mais longe.' },
+  { id: 'mao', nome: 'Mão comprida', preco: 2, efeito: 'O tapa alcança mais longe.' },
 ];
 // ========================================
 
@@ -25,7 +25,7 @@ export function lerImpedimento(coisa, combate) {
 function jaTem(id, combate) {
   if (id === 'bicho') return Boolean(combate.mobPego);
   if (id === 'escudo') return combate.temConchaEscudo;
-  return temMaoLigeira();
+  return temMaoComprida();
 }
 
 // pegarBicho(): a tela põe um bicho na mão dele e devolve se conseguiu. Devolve se comprou
@@ -33,7 +33,7 @@ export function comprarDoVendedor(coisa, combate, pegarBicho) {
   if (lerImpedimento(coisa, combate)) return false;
   if (coisa.id === 'bicho' && !pegarBicho()) return false;
   if (coisa.id === 'escudo') combate.temConchaEscudo = true;
-  if (coisa.id === 'mao') definirMaoLigeira(true);
+  if (coisa.id === 'mao') definirMaoComprida(true);
   const perolas = lerPerolas();
   perolas.gastasNoVendedor = (perolas.gastasNoVendedor ?? 0) + coisa.preco;
   salvarAgora();
@@ -43,5 +43,5 @@ export function comprarDoVendedor(coisa, combate, pegarBicho) {
 // Partida nova: nada do que valia na outra
 export function perderAjudas(combate) {
   combate.temConchaEscudo = false;
-  definirMaoLigeira(false);
+  definirMaoComprida(false);
 }
