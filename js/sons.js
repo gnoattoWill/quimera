@@ -401,51 +401,6 @@ export function tocarExplosao() {
   estrondo.stop(agora + 0.95);
 }
 
-// Passarinhos (versão 1.0.15, pedido do dono: "quando o personagem sofre 3 golpes ele fica
-// imobilizado por 3 segundos e faz um som de passarinho"): o "piu-piu" de desenho animado de quem
-// ficou zonzo. Cada piado é um apito agudo que sobe rápido, com um tremidinho; vêm em dupla.
-const ESPERA_ENTRE_PIADOS = [0.45, 0.75]; // segundos (sorteado)
-let esperaDoPiado = 0;
-
-function tocarPiado(inicio, notaInicial) {
-  const piado = contextoDeAudio.createOscillator();
-  piado.type = 'sine';
-  piado.frequency.setValueAtTime(notaInicial, inicio);
-  piado.frequency.exponentialRampToValueAtTime(notaInicial * 1.45, inicio + 0.07);
-  piado.frequency.exponentialRampToValueAtTime(notaInicial * 1.2, inicio + 0.11);
-  const tremido = contextoDeAudio.createOscillator();
-  tremido.frequency.value = 32;
-  const forcaDoTremido = contextoDeAudio.createGain();
-  forcaDoTremido.gain.value = notaInicial * 0.04;
-  tremido.connect(forcaDoTremido);
-  forcaDoTremido.connect(piado.frequency);
-  piado.connect(criarEnvelope(inicio, 0.22, 0.12, 0.008));
-  for (const fonte of [piado, tremido]) {
-    fonte.start(inicio);
-    fonte.stop(inicio + 0.14);
-  }
-}
-
-export function tocarPassarinho() {
-  if (!podeTocar()) return;
-  const agora = contextoDeAudio.currentTime;
-  const nota = sortearEntre(2300, 3000);
-  tocarPiado(agora, nota);
-  tocarPiado(agora + sortearEntre(0.13, 0.17), nota * sortearEntre(1.05, 1.15));
-}
-
-// A cada quadro: imobilizado, os passarinhos piam de tempos em tempos (o primeiro na hora)
-export function atualizarPassarinhos(segundos, estaImobilizado) {
-  if (!estaImobilizado) {
-    esperaDoPiado = 0;
-    return;
-  }
-  esperaDoPiado -= segundos;
-  if (esperaDoPiado > 0) return;
-  tocarPassarinho();
-  esperaDoPiado = sortearEntre(ESPERA_ENTRE_PIADOS[0], ESPERA_ENTRE_PIADOS[1]);
-}
-
 // "Toc" grave de madeira (versão 1.0.16): pedra, coqueiro ou gaiola batendo
 export function tocarBaqueDeMadeira() {
   if (!podeTocar()) return;

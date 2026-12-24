@@ -25,11 +25,6 @@ export function comecarProximaDanca() {
   return indiceDaDanca;
 }
 
-// Qual dança está tocando (para testes)
-export function lerDancaAtual() {
-  return indiceDaDanca;
-}
-
 // A cada quadro da tela de início, depois de moverJogador
 export function dancar(jogador, segundos) {
   const partes = jogador.juntas;

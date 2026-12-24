@@ -4,7 +4,6 @@
 // Formato guardado:
 // { versao: 23, personagem: dadosDoPersonagem | null }
 // (até a versão 20 eram 3 espaços: { tanques: [ ... 3 itens ] })
-import { TIPOS_DE_ARMA } from './armas.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
@@ -12,10 +11,6 @@ const VERSAO_ATUAL_DO_SAVE = 23;
 // Nome do personagem (desde a versão 1.0.2 não há tela de criação)
 const NOME_PADRAO = 'Filho';
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
-// SÓ PARA TESTE (pedido do dono): todo personagem ganha uma arma de cada tipo ao começar a jogar.
-// Mudar para false antes de publicar na Google Play.
-const MODO_DE_TESTE_COM_TODAS_AS_ARMAS = true;
-
 let dadosDoArquivo = criarArquivoVazio();
 let saveDeVerdade = null; // guardado de lado enquanto a sala de testes está aberta (versão 1.0.63)
 let estaJogando = false; // a partida começou (comecarPartida)
@@ -37,24 +32,12 @@ function criarPersonagemNovo(nome) {
     nome, // desde a versão 1.0.2 é sempre NOME_PADRAO (não há mais tela de criação)
     segundosJogados: 0,
     perolas: criarPerolasIniciais(),
-    ...criarArmasIniciais(),
     // Mobs já apresentados (versão 1.0.29): a cena de cada um passa uma vez só
     apresentacoesVistas: [],
     // Catálogo (versão 1.0.40, catalogo.js); saves antigos ganham o deles na primeira leitura
     // Moradores do hub (versão 1.0.41, moradores.js)
     moradores: { soltos: [], conhecidos: [] },
     catalogo: { conhecidos: [], capturas: {}, chefes: {} },
-  };
-}
-
-
-// Armas (GDD 11): lista de armas e a arma escolhida. Cada arma: { id, tipo, raridade, nivel }
-// (ver armas.js). Desde a versão 0.20.63 (decisão do dono) só existe o Espadão.
-function criarArmasIniciais() {
-  return {
-    armas: [{ id: 1, tipo: 'espadao', raridade: 'comum', nivel: 0 }],
-    armaEquipada: 1,
-    proximoIdDeArma: 2,
   };
 }
 
@@ -136,24 +119,7 @@ export function comecarPartida() {
   }
   estaJogando = true;
   segundosDesdeUltimoSalvamento = 0;
-  if (MODO_DE_TESTE_COM_TODAS_AS_ARMAS) darUmaArmaDeCadaTipo(dadosDoArquivo.personagem);
 }
-
-// Modo de teste: põe no save uma arma de cada tipo que ele ainda não tem (hoje só existe o
-// Espadão, que todo save já tem; continua aqui para quando voltarem armas novas)
-function darUmaArmaDeCadaTipo(personagem) {
-  if (!personagem) return;
-  let ganhouAlguma = false;
-  for (const tipo of Object.keys(TIPOS_DE_ARMA)) {
-    if (personagem.armas.some((arma) => arma.tipo === tipo)) continue;
-    personagem.armas.push({ id: personagem.proximoIdDeArma, tipo, raridade: 'comum', nivel: 0 });
-    personagem.proximoIdDeArma += 1;
-    ganhouAlguma = true;
-  }
-  if (ganhouAlguma) salvarAgora();
-}
-
-// O recorde do Labirinto (campo recordeDoLabirinto) ficou sem uso na versão 0.20.67: o modo saiu.
 
 // ---------- Apresentações (versão 1.0.29, pedido do dono) ----------
 // "Introdução de mobs aparece apenas uma vez, a de chefes continua toda vez": guarda os ids dos
@@ -168,20 +134,6 @@ export function marcarComoApresentado(idDoTipo) {
   if (saveAtual.apresentacoesVistas.includes(idDoTipo)) return;
   saveAtual.apresentacoesVistas.push(idDoTipo);
   salvarAgora();
-}
-
-// ---------- Armas ----------
-
-export function obterArmaPeloId(idDaArma, save = obterSaveAtual()) {
-  return save?.armas.find((arma) => arma.id === idDaArma) || null;
-}
-
-// { direita, esquerda }: o que vai em cada mão. O Espadão é de 2 mãos: o MESMO objeto nas
-// duas (é assim que o modelo e o combate reconhecem).
-export function obterArmasEquipadas(save = obterSaveAtual()) {
-  if (!save) return null;
-  const arma = obterArmaPeloId(save.armaEquipada, save) || save.armas[0];
-  return { direita: arma, esquerda: arma };
 }
 
 export function obterSaveAtual() {

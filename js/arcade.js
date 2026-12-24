@@ -4,9 +4,8 @@
 // cada onda (onde cada um aparece: lugaresDosMobs.js). As ilhas são o mapaDaArena.js (versão 1.0.7).
 
 // Ritmo (versão 0.20.59, decisão do dono: nasciam e atacavam rápido demais)
-export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois do toque na tela de início (versão 1.0.3; antes contava da chegada da harpia)
-// Intervalo com contador (versão 0.20.60, decisão do dono): 5 s
-export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos entre uma onda e a próxima (o botão pula)
+export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 1.8; // segundos depois de pisar na ilha (versão 1.1.0, pedido do dono; eram 3, com um botão para pular)
+export const TEMPO_ENTRE_AS_ONDAS = 3; // segundos entre uma onda e a próxima (eram 5)
 export const TEMPO_PARADO_AO_APARECER = 1.2; // segundos olhando para o jogador antes de ir atrás dele
 // Segundos perto do jogador antes de cada ataque: 0,15 desde a versão 1.0.30 (era 0,3; mobs mais
 // ativos). 1 até a versão 0.20.66 (atacavam pouco)
@@ -58,5 +57,5 @@ export const NOMES_DOS_MOBS = { peixe: 'PEIXE' };
 
 // Os mobs guardados que vêm na onda. Faltando mobs, a onda vem menor.
 export function escolherMobsDaOnda(mobsDoMapa, quantidade) {
-  return mobsDoMapa.mobs.filter((mob) => mob.reaparece && mobsDoMapa.estaGuardado(mob)).slice(0, quantidade);
+  return mobsDoMapa.mobs.filter(mobsDoMapa.estaGuardado).slice(0, quantidade);
 }

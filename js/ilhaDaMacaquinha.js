@@ -12,7 +12,7 @@ import { juntarPecasParadas } from './juntarPecas.js';
 // ===== Valores para ajustar testando =====
 export const LUGAR_DO_PIQUENIQUE = { x: 0, z: -5.4 }; // o meio da toalha
 export const LUGAR_DA_MACAQUINHA = { x: 1.6, z: -4.9 }; // onde ela espera, ao lado da toalha
-export const DISTANCIA_PARA_CONVERSAR = 2.4; // metros dela: o botão "Conversar" aparece
+export const DISTANCIA_PARA_A_CENA = 2.4; // metros dela: a cena começa sozinha (versão 1.1.0)
 const LUGAR_DA_CASINHA = { x: -4.4, z: -4.3, giro: 0.5 };
 const RAIO_DA_CASINHA = 1.45; // metros (a parede)
 const ALTURA_DA_PAREDE = 1.5;

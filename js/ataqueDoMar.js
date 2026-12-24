@@ -68,8 +68,6 @@ export function criarAtaqueDoMar(eventos) {
 
   return {
     parar,
-    estaAvisando: () => tempoDoAviso >= 0,
-    lerVao: () => ({ vao, angulo }), // para testes
     // estaLigado: há uma onda acontecendo; podeComecar: nada mais grave está avisando agora
     atualizar(segundos, projeteis, jogador, centro, numeroDaIlha, estaLigado, podeComecar) {
       if (!estaLigado || numeroDaIlha < PRIMEIRA_ILHA) {

@@ -79,7 +79,6 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true (rostoDoChefe.js)
 //   Só o Kraken (versão 1.0.40), que luta fora da ilha: vidaMaxima e velocidade (no lugar
 //   das da ilha), vidaPorFase (a vida de cada fase, no lugar de 3 iguais),
-//   temAlvoAberto(chefe) (outra coisa dele pode apanhar agora),
 //   adiantarFase(chefe) (sala de testes: true se ele cuidou disso),
 //   estadoDaDerrota (com ehDerrota, no lugar do voo para o mar),
 //   distanciaDoMeio (metros ao norte do meio da ilha), escolherOrigemDosBichos(chefe) → de onde os bichos pulam

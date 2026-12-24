@@ -148,40 +148,6 @@ html, body {
   text-align: center;
 }
 
-/* Visualizador dos combos (?visualizar=combos, telaDosCombos.js) */
-#interfaceDasAnimacoes {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  color: #fff;
-  text-align: center;
-}
-
-#interfaceDasAnimacoes[hidden] {
-  display: none;
-}
-
-.tituloDasAnimacoes {
-  margin-top: calc(env(safe-area-inset-top) + 44px);
-  font: bold 20px sans-serif;
-  color: #f0c070;
-}
-
-.informacaoDasAnimacoes {
-  margin-top: 4px;
-  font: 15px sans-serif;
-  opacity: 0.9;
-}
-
-.botoesDoVisualizador button.botaoEscolhido {
-  color: #140a04;
-  background: #e07a2e;
-}
-
-.botoesDoVisualizador button.apagado {
-  opacity: 0.35;
-}
-
 #tituloDoVisualizador {
   margin-top: calc(env(safe-area-inset-top) + 44px);
   font: bold 20px sans-serif;
@@ -271,11 +237,7 @@ html, body {
   }
 }
 
-/* Contagem do fim da missão: embaixo do aviso de vitória */
-/* Arcade (versão 0.20.61): no intervalo entre as ondas, chama a próxima sem esperar o contador.
-   Embaixo, no meio, logo acima da barra do menu */
-#botaoProximaOnda,
-#botaoConversar,
+/* "Ver a loja": embaixo, no meio, logo acima da barra do menu */
 #botaoDoVendedor {
   position: absolute;
   bottom: calc(env(safe-area-inset-bottom) + 84px);
@@ -293,9 +255,7 @@ html, body {
   box-shadow: 3px 3px 0 #140a04;
 }
 
-#botaoConversar[hidden],
-#botaoDoVendedor[hidden],
-#botaoProximaOnda[hidden] {
+#botaoDoVendedor[hidden] {
   display: none;
 }
 
@@ -486,7 +446,7 @@ html, body {
   font: 15px sans-serif;
 }
 #painelDaBarraDoMenu[hidden] { display: none; }
-#barraDoMenu.comTopico { opacity: 1; z-index: 6; } /* na frente do botão da próxima onda */
+#barraDoMenu.comTopico { opacity: 1; z-index: 6; }
 #opcoesDaBarraDoMenu button.escolhida { background: #e07a2e; color: #140a04; }
 .subtituloDoPainel { font-weight: bold; margin: 4px 0 6px; color: #f0c070; }
 .dicaDoPainel { font-size: 12px; opacity: 0.8; margin-top: 6px; text-align: center; }
@@ -512,7 +472,7 @@ html, body {
    =================================================================================== */
 :root {
   --corDoContornoDaMadeira: #5a2e12;
-  --corDaMadeiraEscura: #8a4f22;
+
   /* Veios: linhas finas na horizontal por cima do degradê da tábua */
   --madeiraClara: repeating-linear-gradient(0deg, rgba(110, 55, 18, 0) 0 8px, rgba(110, 55, 18, 0.16) 8px 10px),
     linear-gradient(180deg, #f6cf91 0%, #e2a865 100%);
@@ -556,9 +516,7 @@ html, body {
   100% { opacity: 0.9; transform: rotate(-2deg); }
 }
 
-/* Botão "Próxima onda": tábua grossa verde-coqueiro com prego nas pontas */
-#botaoProximaOnda,
-#botaoConversar,
+/* Botão "Ver a loja": tábua grossa verde-coqueiro com prego nas pontas */
 #botaoDoVendedor {
   min-height: 56px;
   font: 900 20px 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
@@ -571,9 +529,7 @@ html, body {
   border-radius: 14px;
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 5px 0 var(--corDoContornoDaMadeira);
 }
-#botaoConversar:active,
-#botaoDoVendedor:active,
-#botaoProximaOnda:active {
+#botaoDoVendedor:active {
   transform: translateX(-50%) translateY(3px);
   box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), 0 2px 0 var(--corDoContornoDaMadeira);
 }
@@ -1374,7 +1330,6 @@ body.naLoja #avisoDePerola { display: none; }
 }
 
 /* Ilha do vendedor (versão 1.0.59, telaDoVendedor.js): embaixo, com a barraca à vista em cima */
-#botaoConversar,
 #botaoDoVendedor { bottom: calc(env(safe-area-inset-bottom) + 108px); }
 #telaDoVendedor {
   z-index: 30;

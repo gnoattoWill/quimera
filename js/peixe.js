@@ -11,7 +11,7 @@ const ALTURA_DO_PULINHO = 0.16;
 const DEITADO = 1.3; // radianos: quase todo de lado
 const TROCA_DE_LADO = 0.8; // radianos por segundo
 const DOBRA = 0.5; // radianos em cada junta
-// Quando vira arma, o "para a frente" (+z) tem que apontar para a lâmina do Espadão escondido (-y nas
+// Quando vira arma, o "para a frente" (+z) tem que apontar para a ponta do eixo do golpe (combos.js; -y nas
 // peças dele): um quarto de volta em x (mobPego.js, colocarComoArma)
 export const GIRO_COMO_ARMA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
 

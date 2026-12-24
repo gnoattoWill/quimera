@@ -35,10 +35,7 @@ const COR_DA_RAIZ_DO_CHAO = 0xc99a6a; // clara: tem de saltar aos olhos em cima 
 const COR_DA_FOLHAGEM = 0x5f9a3c;
 const COR_DA_FOLHAGEM_CLARA = 0x82b84a;
 
-const LISTAS = { pocas: POCAS, raizes: RAIZES, nos: NOS_DE_RAIZ, arvores: ARVORES, respiradores: RESPIRADORES };
-const espelharX = (lista) => lista.map((item) => (Array.isArray(item[0]) ? espelharX(item) : [-item[0], ...item.slice(1)]));
-const ESPELHADAS = Object.fromEntries(Object.entries(LISTAS).map(([nome, lista]) => [nome, espelharX(lista)]));
-export const lerLugaresDoMangue = (indiceDaDisposicao) => (indiceDaDisposicao % 2 ? ESPELHADAS : LISTAS);
+export const LUGARES_DO_MANGUE = { pocas: POCAS, raizes: RAIZES, nos: NOS_DE_RAIZ, arvores: ARVORES, respiradores: RESPIRADORES };
 
 // (deX, deZ): a partir do meio da ilha. Dentro de uma poça e fora das raízes
 export function estaNaLama(lugares, deX, deZ) {
@@ -125,7 +122,7 @@ export function criarArvoreDoMangue(opcoes) {
 }
 
 // Tudo o que é chão: poças, raízes deitadas e respiradores, juntos por cor
-export function criarChaoDoMangue(paleta, lugares, opcoes, indiceDaDisposicao) {
+export function criarChaoDoMangue(paleta, lugares, opcoes) {
   const chao = new THREE.Group();
   const casca = obterMaterial(COR_DA_CASCA_CLARA, opcoes);
   for (const [x, z, raio] of lugares.pocas) {
@@ -140,7 +137,7 @@ export function criarChaoDoMangue(paleta, lugares, opcoes, indiceDaDisposicao) {
     }
   }
   lugares.raizes.forEach((raiz, i) => {
-    for (const ladoDaRaiz of [-1, 1]) adicionarPecaComContorno(chao, ['mangue-raiz', indiceDaDisposicao % 2, i, ladoDaRaiz].join('-'), criarRaizNoChao(raiz, ladoDaRaiz), obterMaterial(COR_DA_RAIZ_DO_CHAO, opcoes), opcoes, CONTORNO_DO_CORPO);
+    for (const ladoDaRaiz of [-1, 1]) adicionarPecaComContorno(chao, ['mangue-raiz', i, ladoDaRaiz].join('-'), criarRaizNoChao(raiz, ladoDaRaiz), obterMaterial(COR_DA_RAIZ_DO_CHAO, opcoes), opcoes, CONTORNO_DO_CORPO);
   });
   for (const [x, z, tamanho] of lugares.respiradores) {
     [[0, 0, 0.42], [0.26, 0.1, 0.3], [-0.2, 0.2, 0.34], [0.06, -0.26, 0.26]].forEach(([deX, deZ, altura], i) => adicionarPecaComContorno(chao, 'mangue-respirador-' + i, () => criarTuboPorCaminho([[0, -0.05, 0, 0.07], [0.02, altura * 0.6, 0, 0.055], [0.04, altura, 0, 0.015]], { lados: 5 }), casca, opcoes, CONTORNO_DOS_DETALHES, x + deX * tamanho, 0, z + deZ * tamanho));

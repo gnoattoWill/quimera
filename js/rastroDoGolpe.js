@@ -1,9 +1,7 @@
-// Rastro da arma (versão 0.20.30, decisão do dono): durante o golpe, uma fita 3D segue a lâmina,
-// do meio até a ponta, e some aos poucos. Uma fita por mão. Os pontos ficam no espaço do mundo
-// (a fita fica para trás quando o corpo anda ou gira) e são ligados por uma curva suave
-// (Catmull-Rom), para o rastro não ficar quebrado quando o jogo roda a 30 quadros por segundo.
-//
-// Cada arma diz onde é o meio e a ponta da lâmina em pecas.userData.pontosDoRastro (armas.js).
+// Rastro do golpe (versão 0.20.30, decisão do dono): durante o golpe, uma fita 3D segue o peixe na mão,
+// do meio até a ponta, e some aos poucos. Os pontos ficam no espaço do mundo (a fita fica para trás
+// quando o corpo anda ou gira) e são ligados por uma curva suave (Catmull-Rom), para o rastro não
+// ficar quebrado quando o jogo roda a 30 quadros por segundo.
 import * as THREE from 'three';
 
 const DURACAO_DO_RASTRO = 0.16; // segundos que cada pedaço do rastro dura
@@ -15,22 +13,16 @@ const OPACIDADE_NO_MEIO = 0.08; // perto da mão o rastro quase some
 // O rastro começa um pouco antes do instante do golpe e vai um pouco além dele
 const COMECO_NO_PREPARO = 0.6; // fração do preparo
 const SOBRA_DEPOIS_DO_GOLPE = 0.05; // segundos (tempo do golpe)
-const CORES_DO_RASTRO = {
-  espadao: new THREE.Color(0xe4f4ff),
-};
-const COR_PADRAO = new THREE.Color(0xffffff);
+const COR_DO_RASTRO = new THREE.Color(0xe4f4ff);
+// De onde a onde vai a fita, no eixo do golpe (combos.js)
+const MEIO = new THREE.Vector3(0, -0.61, -0.06);
+const PONTA = new THREE.Vector3(0, -1.31, -0.06);
 
 // Reaproveitados a cada quadro (nada é criado dentro do loop)
 const pontoDaCurva = new THREE.Vector3();
 
-// Um rastro para cada mão, dentro de um grupo que vai para a cena da missão (ou do visualizador)
-export function criarRastrosDaArma() {
-  const grupo = new THREE.Group();
-  const rastros = { grupo, direita: criarRastro(grupo), esquerda: criarRastro(grupo) };
-  return rastros;
-}
-
-function criarRastro(grupo) {
+// A malha vai para a cena da missão
+export function criarRastroDoGolpe() {
   const amostras = [];
   for (let i = 0; i < MAXIMO_DE_AMOSTRAS; i++) {
     amostras.push({ meio: new THREE.Vector3(), ponta: new THREE.Vector3(), idade: 0 });
@@ -54,31 +46,12 @@ function criarRastro(grupo) {
   const malha = new THREE.Mesh(geometria, material);
   malha.frustumCulled = false; // os pontos mudam todo quadro; a caixa da malha não acompanharia
   malha.renderOrder = 2;
-  grupo.add(malha);
-  return { amostras, quantidade: 0, geometria, posicoes, cores, malha, cor: COR_PADRAO };
+  return { amostras, quantidade: 0, geometria, posicoes, cores, malha };
 }
 
-// Todo quadro, depois do combate: envelhece o rastro e, golpeando, põe a posição nova da lâmina
-export function atualizarRastrosDaArma(rastros, partes, combate, segundosDesdeUltimoQuadro) {
+// Todo quadro, depois do combate: envelhece o rastro e, golpeando, põe a posição nova da ponta
+export function atualizarRastroDoGolpe(rastro, partes, { golpe }, segundosDesdeUltimoQuadro) {
   if (!partes) return;
-  let usaDireita = false;
-  let usaEsquerda = false;
-  const golpe = combate.golpe;
-  if (golpe) {
-    const passo = golpe.passo;
-    const estaCortando = golpe.tempo >= passo.preparo * COMECO_NO_PREPARO && golpe.tempo <= passo.golpe + SOBRA_DEPOIS_DO_GOLPE;
-    if (estaCortando) {
-      usaDireita = passo.mao === 'duas' || golpe.lado === 'direita';
-      usaEsquerda = passo.mao === 'duas' || golpe.lado === 'esquerda';
-    }
-  }
-  // Arma de 2 mãos: o modelo fica só na mão direita
-  if (partes.armaDeDuasMaos && usaEsquerda) usaDireita = true;
-  atualizarRastro(rastros.direita, partes.encaixeDaMaoDireita, usaDireita, segundosDesdeUltimoQuadro);
-  atualizarRastro(rastros.esquerda, partes.encaixeDaMaoEsquerda, usaEsquerda, segundosDesdeUltimoQuadro);
-}
-
-function atualizarRastro(rastro, encaixe, estaCortando, segundosDesdeUltimoQuadro) {
   const amostras = rastro.amostras;
   // Envelhece e tira as mais velhas (ficam no começo da lista)
   let velhas = 0;
@@ -88,17 +61,16 @@ function atualizarRastro(rastro, encaixe, estaCortando, segundosDesdeUltimoQuadr
   }
   if (velhas > 0) descartarAmostras(rastro, velhas);
 
-  const pecas = estaCortando ? acharPecasDaArma(encaixe) : null;
-  const pontosDoRastro = pecas?.userData.pontosDoRastro;
-  if (pontosDoRastro && segundosDesdeUltimoQuadro > 0) {
+  const estaCortando = golpe && golpe.tempo >= golpe.passo.preparo * COMECO_NO_PREPARO && golpe.tempo <= golpe.passo.golpe + SOBRA_DEPOIS_DO_GOLPE;
+  if (estaCortando && segundosDesdeUltimoQuadro > 0) {
     if (rastro.quantidade === MAXIMO_DE_AMOSTRAS) descartarAmostras(rastro, 1);
     const nova = amostras[rastro.quantidade];
-    pecas.updateWorldMatrix(true, false);
-    nova.meio.copy(pontosDoRastro.meio).applyMatrix4(pecas.matrixWorld);
-    nova.ponta.copy(pontosDoRastro.ponta).applyMatrix4(pecas.matrixWorld);
+    const { eixoDoGolpe } = partes;
+    eixoDoGolpe.updateWorldMatrix(true, false);
+    nova.meio.copy(MEIO).applyMatrix4(eixoDoGolpe.matrixWorld);
+    nova.ponta.copy(PONTA).applyMatrix4(eixoDoGolpe.matrixWorld);
     nova.idade = 0;
     rastro.quantidade++;
-    rastro.cor = CORES_DO_RASTRO[pontosDoRastro.tipo] ?? COR_PADRAO;
   }
   desenharRastro(rastro);
 }
@@ -110,13 +82,6 @@ function descartarAmostras(rastro, quantasTirar) {
   rastro.quantidade = Math.max(0, rastro.quantidade - quantasTirar);
 }
 
-function acharPecasDaArma(encaixe) {
-  for (const filho of encaixe.children) {
-    if (filho.userData.ehArma) return filho.userData.pecas;
-  }
-  return null;
-}
-
 // Monta a fita: curva suave passando pelas amostras, mais transparente quanto mais velha
 function desenharRastro(rastro) {
   const quantidade = rastro.quantidade;
@@ -125,7 +90,6 @@ function desenharRastro(rastro) {
     return;
   }
   const amostras = rastro.amostras;
-  const cor = rastro.cor;
   let ponto = 0;
   for (let i = 0; i < quantidade - 1; i++) {
     const anterior = amostras[Math.max(0, i - 1)];
@@ -138,9 +102,9 @@ function desenharRastro(rastro) {
       const idade = atual.idade + (proxima.idade - atual.idade) * fracao;
       const vida = Math.max(0, 1 - idade / DURACAO_DO_RASTRO);
       calcularCatmullRom(anterior.meio, atual.meio, proxima.meio, depois.meio, fracao, pontoDaCurva);
-      escreverPonto(rastro, ponto * 2, pontoDaCurva, cor, OPACIDADE_NO_MEIO * vida);
+      escreverPonto(rastro, ponto * 2, pontoDaCurva, COR_DO_RASTRO, OPACIDADE_NO_MEIO * vida);
       calcularCatmullRom(anterior.ponta, atual.ponta, proxima.ponta, depois.ponta, fracao, pontoDaCurva);
-      escreverPonto(rastro, ponto * 2 + 1, pontoDaCurva, cor, OPACIDADE_NA_PONTA * vida * vida);
+      escreverPonto(rastro, ponto * 2 + 1, pontoDaCurva, COR_DO_RASTRO, OPACIDADE_NA_PONTA * vida * vida);
       ponto++;
     }
   }
@@ -173,10 +137,8 @@ function misturarCatmullRom(a, b, c, d, fracao) {
   return 0.5 * (2 * b + (c - a) * fracao + (2 * a - 5 * b + 4 * c - d) * f2 + (3 * b - a - 3 * c + d) * f2 * fracao);
 }
 
-// Ao sair da missão ou trocar de arma: apaga o rastro
-export function limparRastrosDaArma(rastros) {
-  for (const rastro of [rastros.direita, rastros.esquerda]) {
-    rastro.quantidade = 0;
-    rastro.geometria.setDrawRange(0, 0);
-  }
+// Ao sair da missão: apaga o rastro
+export function limparRastroDoGolpe(rastro) {
+  rastro.quantidade = 0;
+  rastro.geometria.setDrawRange(0, 0);
 }

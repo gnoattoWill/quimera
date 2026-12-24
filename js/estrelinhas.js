@@ -1,7 +1,7 @@
 // Estrelinhas dos golpes (versão 1.0.6, decisão do dono; no lugar da vida e da barra de vida).
 // Cada golpe que alguém leva (mob, chefe ou jogador) acende uma estrela amarela girando em roda
 // em cima da cabeça dele. Com a roda cheia (3 nos mobs e no jogador, 9 nos chefes) ele é
-// derrotado. Sem apanhar, uma estrela some a cada TEMPO_PARA_UMA_ESTRELA_SUMIR segundos.
+// derrotado.
 // - "vida" de quem apanha passou a ser os golpes que ainda faltam: vidaMaxima - vida = estrelas.
 // - criarEstrelinhas: só o desenho (e os sons de aparecer e sumir).
 // - levarUmGolpe / deixarEstrelasSumirem: a conta, igual para todos.
@@ -15,7 +15,6 @@ export const GOLPES_PARA_DERROTAR_MOB = 3;
 // estrelinhas dele só aparecem quando está tonto. Os mobs têm barrinha e estrelas no nocaute.
 // Versão 1.0.27 (pedido do dono: "faça jogador ter o dobro da vida"): 10 golpes.
 export const GOLPES_PARA_DERROTAR_JOGADOR = 10;
-export const TEMPO_PARA_UMA_ESTRELA_SUMIR = 2; // segundos sem apanhar
 
 const RAIO_DA_RODA = 0.4; // metros (roda de 3); rodas maiores abrem um pouco
 const TAMANHO_DA_ESTRELA = 0.2; // metros (raio das pontas)

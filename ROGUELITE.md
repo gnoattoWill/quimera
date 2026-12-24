@@ -13,7 +13,7 @@
 1. Sai do hub (a ilha da cabana).
 2. Passa por **4 ilhas**, sem repetir tema. Depois de cada chefe sobem **duas ilhas, sempre as mesmas e nos mesmos lados, e o jogador escolhe uma** (versão 1.0.83, pedido do dono; GDD 9.0.83); a primeira é **sempre a Tropical** (versão 1.0.80, pedido do dono).
 3. Enfrenta o **Kraken** no **Cemitério de navios**, sempre a última luta.
-4. Encontra a macaquinha na ilha final: anda até ela e toca em Conversar (GDD 9.0.77).
+4. Encontra a macaquinha na ilha final: anda até ela e a cena começa sozinha (GDD 9.1.0).
 5. Ganhando ou perdendo, volta ao hub.
 
 Cada ilha: **uma onda curta → chefe → recompensa → travessia**.
