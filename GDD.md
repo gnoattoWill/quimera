@@ -510,6 +510,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.83 Chefe que nunca fica tonto, ilhas em lugar fixo e Abismo mais escuro (versão 1.0.83, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **O chefe não fica mais tonto**, nem depois do golpe físico nem ao bater numa pedra. Acabou também o **dano em dobro**: o golpe com o bicho vale sempre 2 e o bicho jogado, 4. Ele segue atacando sem parar. A onda de raiva (a cada 6 golpes) continua. O Kraken dá uma cabeçada depois de cada ataque de tiros; na 1ª fase o tentáculo sem vida ainda cai e espera o toque. A Moreia fica esticada 1 s no fim do bote antes de puxar o corpo.
+- **Vencer o chefe não cura mais** (a 9.0.82 enchia a vida). Sem banana, não há cura na partida; só a Vida extra levanta com a barra cheia.
+- **Nada aumenta a velocidade do ataque:** saiu o poder do peixe na cabeça (25%), que agora é só enfeite, com o ícone dele. A Mão ligeira do vendedor virou **Mão comprida**: só alcança mais longe.
+- **Ilhas em lugar fixo:** a escolha entre duas continua, mas os pares, os lados e as pedras são sempre os mesmos. Ilha 1: Tropical. Ilha 2: Recife (esquerda) ou Vulcânica (direita). Ilha 3: Gelo ou Abismo. Ilha 4: Mangue ou a que sobrou da ilha 3. Antes da 1ª chegada à macaquinha, sem Abismo nem Mangue: na 3 vêm o Gelo e a que sobrou da 2, e na 4 a última. O vendedor aparece sempre na escolha da ilha 3, à direita; depois dele a escolha se repete com as duas ilhas de luta.
+- **Abismo mais escuro:** céu, mar e chão quase pretos, e a luz do macaquinho menor (3,4 m; era 4,7). A noite da 4ª fase do Kraken escureceu junto.
+- Código: `js/chefes.js`, `LUGAR_DAS_ILHAS` em `js/mapaDaArena.js`, `js/escuridao.js`, `BIOMA_DO_ABISMO` em `js/biomas.js`. Saíram `js/poderesDasRoupas.js` e `js/iconeDoPoder.js`.
+
 ### 9.0.82 Chefe que reage sempre, sem proteção ao apanhar, sem Papagaio e sem banana (versão 1.0.82, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **O chefe fica bravo quantas vezes for preciso, tonto ou não:** a cada 6 golpes (a conta só zera depois de 4 s sem apanhar, ou quando ele cai tonto). Tonto, ele acorda, como na 9.0.80. No meio de um golpe, fica vermelho por 0,5 s e solta a mesma onda **sem parar o que está fazendo**. A onda continua sem tirar vida.
 - **Sem invencibilidade depois de apanhar** (eram 1,3 s): golpes e tiros seguidos contam todos. O macaquinho não pisca mais ao apanhar. Continuam protegendo só a **Vida extra** (3 s) e o **Escudo** do vendedor (1,2 s). Parado em cima da rachadura quente ou do veneno, o dano vem 1 vez por segundo.

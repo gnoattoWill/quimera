@@ -8,12 +8,12 @@
 // Juntas: corpo (quadril) > tronco > cabeca; tronco > ombros[2] > cotovelos[2] > luvas[2];
 // corpo > patas[6] e cauda. Índice 0 = lado -x (a luva grande), 1 = lado +x.
 //
-// Ataques (cada um com aviso pela postura e uma abertura):
+// Ataques (cada um com aviso pela postura):
 // - UM-DOIS: ergue as luvas e balança; 2 socos rápidos para a frente, cada um com uma onda de areia pequena.
 // - SOCO-CANHÃO: 2 ou 3 socos rápidos (uma onda pequena cada); recua o braço grande e treme; soco no chão
 //   com uma onda de areia grande e rápida em linha reta; a luva fica PRESA na areia um instante.
 // - INVESTIDA: abaixa a cabeça e raspa a areia; corre em linha reta; batendo em pedra ou coqueiro
-//   fica TONTA; se frear sem bater em nada, vira e dá mais um soco.
+//   para; se frear sem bater em nada, vira e dá mais um soco.
 // - TERREMOTO (só na fase 2): levanta as duas luvas, bate no chão; um anel de areia se espalha e
 //   é preciso PULAR por cima dele; depois ela gira socando em volta, 8 socos e 8 ondas.
 // - PAREDÃO (fase 2) e TEMPORAL DE SOCOS (fase 3): socosDaTamarutaca.js.
@@ -27,8 +27,8 @@ import { ehHoraDoGolpeFinal } from './golpesDaFaseFinal.js';
 import { criarParedao, criarSerieDeSocos, criarTemporalDeSocos, soltarOndaDoSoco } from './socosDaTamarutaca.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import {
-  mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
-  tentarAcertarJogador, sortearEntre, TEMPO_TONTO_DA_BATIDA,
+  mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
+  tentarAcertarJogador, sortearEntre,
 } from './chefes.js';
 import { virarRostoNoGolpe } from './rostoDoChefe.js';
 
@@ -61,7 +61,7 @@ const ALCANCE_DA_ONDA_DE_AREIA = 9; // metros
 const MEIA_LARGURA_DA_ONDA_DE_AREIA = 0.75; // metros para cada lado da linha
 const FORCA_DA_ONDA_DE_AREIA = 0.8;
 const DESCANSO_DEPOIS_DA_INVESTIDA = 0.6; // não bateu em nada: freia e volta
-const TEMPO_COM_A_LUVA_PRESA = 0.7; // segundos (era 2 com a abertura; versão 1.0.32 sem atordoado)
+const TEMPO_COM_A_LUVA_PRESA = 0.7; // segundos (era 2 até a 1.0.31)
 const TEMPO_PUXANDO_A_LUVA = 0.4;
 // Investida
 const AVISO_DA_INVESTIDA = 0.8;
@@ -316,13 +316,6 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque pela distância (sem repetir o anterior, se der)
 function escolherAtaque(chefe, distancia) {
-  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
-  if (chefe.precisaDeGolpeFisico) {
-    const fisicos = distancia <= DISTANCIA_DE_PERTO ? [ESTADO_AVISO_DO_UM_DOIS, ESTADO_SOCOS_DO_CANHAO] : [ESTADO_SOCOS_DO_CANHAO, ESTADO_AVISO_DA_INVESTIDA];
-    if (chefe.fase >= 2) fisicos.push(ESTADO_AVISO_DO_TERREMOTO);
-    chefe.ultimoAtaque = fisicos[Math.floor(Math.random() * fisicos.length)];
-    return chefe.ultimoAtaque;
-  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_TEMPORAL;
     return ESTADO_TEMPORAL;
@@ -343,7 +336,7 @@ function escolherAtaque(chefe, distancia) {
   return escolhido;
 }
 
-// Recuperando depois de um ataque (sem ficar tonta)
+// Recuperando depois de um ataque
 function criarEstadoRecuperando(duracao) {
   return {
     nome: 'recuperando',
@@ -353,10 +346,7 @@ function criarEstadoRecuperando(duracao) {
   };
 }
 const ESTADO_RECUPERANDO_DO_UM_DOIS = criarEstadoRecuperando(DESCANSO_DEPOIS_DO_UM_DOIS);
-// Tonta depois do canhão, do terremoto e do paredão, e se bater numa pedra ou coqueiro (versão 1.0.55)
 const ESTADO_FREANDO = criarEstadoRecuperando(DESCANSO_DEPOIS_DA_INVESTIDA);
-const ESTADO_TONTA = criarEstadoTonto({ lerProximo: () => ESTADO_RONDANDO });
-const ESTADO_TONTA_DA_BATIDA = criarEstadoTonto({ duracao: TEMPO_TONTO_DA_BATIDA, lerProximo: () => ESTADO_RONDANDO });
 
 // Um-dois: ergue as luvas e balança...
 const ESTADO_AVISO_DO_UM_DOIS = {
@@ -438,7 +428,7 @@ const ESTADO_CANHAO = {
 };
 const ESTADO_LUVA_PRESA = {
   nome: 'luvaPresa',
-  tempoReal: true, // a abertura não encurta com a velocidade
+  tempoReal: true, // não encurta com a velocidade
   atualizar(chefe) {
     const puxando = chefe.tempoNoEstado >= TEMPO_COM_A_LUVA_PRESA;
     chefe.poseAlvo.canhao = puxando ? 0.4 : 1;
@@ -449,7 +439,7 @@ const ESTADO_LUVA_PRESA = {
       const [luvaX, luvaZ] = medirPontoDaLuva(chefe, 1.3);
       chefe.contexto.efeitos.poeira(luvaX, 0.2, luvaZ, 0.9); // arranca a luva da areia
     }
-    if (chefe.tempoNoEstado >= TEMPO_COM_A_LUVA_PRESA + TEMPO_PUXANDO_A_LUVA) mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
+    if (chefe.tempoNoEstado >= TEMPO_COM_A_LUVA_PRESA + TEMPO_PUXANDO_A_LUVA) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
   },
 };
 
@@ -468,7 +458,7 @@ const ESTADO_AVISO_DA_INVESTIDA = {
     if (chefe.tempoNoEstado >= AVISO_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_INVESTIDA);
   },
 };
-// ...e corre reto. Bateu em pedra ou coqueiro: tonta. Na beira ou no fim da corrida: freia e dá um soco.
+// ...e corre reto. Bateu em pedra ou coqueiro: para. Na beira ou no fim da corrida: freia e dá um soco.
 const ESTADO_INVESTIDA = {
   nome: 'investida',
   ehFisico: true,
@@ -502,7 +492,7 @@ const ESTADO_INVESTIDA = {
       efeitos.ondaNoChao(chefe.x + dados.direcaoX, 0, chefe.z + dados.direcaoZ);
       efeitos.poeira(chefe.x + dados.direcaoX, 0.6, chefe.z + dados.direcaoZ, 1.4);
       chefe.contexto.baterEmSolido?.(passo.solido);
-      mudarDeEstadoDoChefe(chefe, ESTADO_TONTA_DA_BATIDA);
+      mudarDeEstadoDoChefe(chefe, ESTADO_FREANDO);
       return;
     }
     if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_SOCO_DEPOIS_DE_FREAR);
@@ -553,12 +543,12 @@ const ESTADO_SOCOS_DO_TERREMOTO = criarSerieDeSocos({
     chefe.dados.comeco = chefe.angulo;
   },
   medirAngulo: (chefe, indice) => chefe.dados.comeco + (indice / SOCOS_DO_TERREMOTO) * Math.PI * 2,
-  lerProximo: () => ESTADO_TONTA,
+  lerProximo: () => ESTADO_RONDANDO,
 });
 
 // Fase 2 e fase 3 (socosDaTamarutaca.js)
-const ESTADO_PAREDAO = criarParedao({ lerProximo: () => ESTADO_TONTA });
-const ESTADO_TEMPORAL = criarTemporalDeSocos({ lerProximo: () => ESTADO_TONTA });
+const ESTADO_PAREDAO = criarParedao({ lerProximo: () => ESTADO_RONDANDO });
+const ESTADO_TEMPORAL = criarTemporalDeSocos({ lerProximo: () => ESTADO_RONDANDO });
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {
@@ -571,11 +561,9 @@ export const FICHA_DA_TAMARUTACA = {
   esconderExtras: esconderExtrasDaTamarutaca,
   estourarExtras: estourarExtrasDaTamarutaca,
   raio: RAIO_DO_CORPO,
-  alturaDasEstrelas: 2.8,
   alturaAMaisDoAlvo: 1.2,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
-  estadoTonto: ESTADO_TONTA,
   cara: {
     semContorno: true, junta: (partes) => partes.cabeca, giro: 0.95, boca: [0, -0.08, 0.36], galo: { lugar: [0.02, 0.2, 0.06], raio: 0.12 },
   },
@@ -607,7 +595,7 @@ export const POSES_DA_TAMARUTACA_NO_VISUALIZADOR = [
   { nome: 'Soco-canhão (luva presa)', valores: { canhao: 1, preso: 1 } },
   { nome: 'Aviso: investida', valores: { avisoInvestida: 1 } },
   { nome: 'Investida', valores: { investida: 1, corrida: 1 } },
-  { nome: 'Tonta (bateu ou sem vida)', valores: { tonta: 1 } },
+  { nome: 'Sem vida', valores: { tonta: 1 } },
   { nome: 'Fúria (fase 2)', valores: { furia: 1, tremor: 1 } },
   { nome: 'Aviso: terremoto', valores: { avisoTerremoto: 1, tremor: 1 } },
   { nome: 'Terremoto', valores: { terremoto: 1 } },

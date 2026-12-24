@@ -18,7 +18,6 @@ import * as THREE from 'three';
 import { capturarMob, podeSerCapturadoPeloTapa, medirDesvioDaFrente } from './mobPego.js';
 import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { tocarTapa, tocarTamborDoPeito } from './sons.js';
-import { medirRitmoDoAtaque } from './poderesDasRoupas.js';
 
 // ===== Valores para ajustar testando =====
 const DURACAO_DO_TAPA = 0.45; // segundos do começo ao braço de volta
@@ -43,15 +42,14 @@ const GIRO_PARA_DENTRO_NO_PEITO = -0.95; // radianos: o antebraço vira para o m
 const ABERTURA_NO_PEITO = 0.5; // radianos: o cotovelo um pouco para o lado
 // ========================================
 
-// Mão ligeira (versão 1.0.59, vendedor.js): até o fim da partida o tapa é mais rápido e vai mais longe
-const RITMO_DA_MAO_LIGEIRA = 1.5;
-const METROS_A_MAIS_DA_MAO_LIGEIRA = 1.3;
-let maoLigeira = false;
-export function definirMaoLigeira(estaLigeira) {
-  maoLigeira = estaLigeira;
+// Mão comprida (versão 1.0.59, vendedor.js): até o fim da partida o tapa vai mais longe (e era mais rápido até a 1.0.82)
+const METROS_A_MAIS_DA_MAO_COMPRIDA = 1.3;
+let maoComprida = false;
+export function definirMaoComprida(estaComprida) {
+  maoComprida = estaComprida;
 }
-export const temMaoLigeira = () => maoLigeira;
-const medirAlcanceAMais = () => (maoLigeira ? METROS_A_MAIS_DA_MAO_LIGEIRA : 0);
+export const temMaoComprida = () => maoComprida;
+const medirAlcanceAMais = () => (maoComprida ? METROS_A_MAIS_DA_MAO_COMPRIDA : 0);
 
 
 // Reaproveitados (nada é criado a cada quadro)
@@ -107,7 +105,7 @@ export function atualizarTapa(combate, jogador, mobs, segundos) {
     terminarTapa(combate, partes);
     return;
   }
-  tapa.tempo += segundos * (tapa.ehPeito ? 1 : (maoLigeira ? RITMO_DA_MAO_LIGEIRA : 1) * medirRitmoDoAtaque(combate));
+  tapa.tempo += segundos;
   if (tapa.ehPeito) {
     atualizarPeito(combate, partes, tapa);
     return;

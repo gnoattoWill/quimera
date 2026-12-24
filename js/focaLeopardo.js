@@ -16,7 +16,7 @@ import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarNevasca } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoTonto, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.25;
@@ -141,9 +141,6 @@ const ESTADO_RECUPERANDO = {
   },
 };
 
-// Tonta depois do deslize, do sopro (ficou sem ar) e do floco (versão 1.0.55)
-const ESTADO_TONTA = criarEstadoTonto({ lerProximo: () => ESTADO_RONDANDO });
-
 // Rondando: ondula em volta do jogador e depois escolhe um ataque
 const ESTADO_RONDANDO = {
   nome: 'rondando',
@@ -170,11 +167,6 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
-  // O golpe que o deixa tonto é com o corpo (versão 1.0.60)
-  if (chefe.precisaDeGolpeFisico) {
-    chefe.ultimoAtaque = distancia > DISTANCIA_PARA_MORDER ? ESTADO_AVISO_DO_DESLIZE : ESTADO_AVISO_DA_MORDIDA;
-    return chefe.ultimoAtaque;
-  }
   if (ehHoraDoGolpeFinal(chefe)) {
     chefe.ultimoAtaque = ESTADO_NEVASCA;
     return ESTADO_NEVASCA;
@@ -235,7 +227,7 @@ const ESTADO_DESLIZE = {
       tentarAcertarJogador(chefe, chefe.x - dados.direcaoX, chefe.z - dados.direcaoZ, FORCA_DO_DESLIZE);
     }
     if (dados.desdeABatida >= DURACAO_MAXIMA_DE_CADA_TRECHO) {
-      mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
+      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
       return;
     }
     if (!passo.bateuEmSolido && !passo.bateuNaBeira) return;
@@ -251,7 +243,7 @@ const ESTADO_DESLIZE = {
     efeitos.tremer(0.25);
     if (chefe.fase >= 2) projeteis.soltarRoda('caco', chefe.x, chefe.z, CACOS_NO_RICOCHETE_DA_FASE_2, VELOCIDADE_DOS_CACOS_DA_ESTALACTITE, Math.random() * Math.PI, 0.8);
     if (dados.ricochetes >= RICOCHETES) {
-      mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
+      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
       return;
     }
     dados.ricochetes += 1;
@@ -315,7 +307,7 @@ const ESTADO_SOPRO = {
       contexto.projeteis.soltarLeque('caco', chefe.x + Math.sin(chefe.angulo) * 1.6, chefe.z + Math.cos(chefe.angulo) * 1.6, chefe.angulo, quantidade, (quantidade - 1) * VAO_ENTRE_CACOS, VELOCIDADE_DOS_CACOS);
       contexto.efeitos.espinhos();
     }
-    if (chefe.tempoNoEstado >= total * TEMPO_ENTRE_RAJADAS) mudarDeEstadoDoChefe(chefe, ESTADO_TONTA);
+    if (chefe.tempoNoEstado >= total * TEMPO_ENTRE_RAJADAS) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
@@ -373,12 +365,12 @@ const ESTADO_ESTALACTITES = {
 
 // Floco de neve (fase 2, versão 1.0.50)
 const ESTADO_FLOCO = criarFlocoDeNeve({
-  posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_TONTA,
+  posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RONDANDO,
 });
 
 // Nevasca (fase 3, versão 1.0.57): vento de bolas de neve de um lado só
 const ESTADO_NEVASCA = criarNevasca({
-  posarAviso: { peito: 1, erguido: 1 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_TONTA,
+  posarAviso: { peito: 1, erguido: 1 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RONDANDO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------
@@ -392,11 +384,9 @@ export const FICHA_DA_FOCA_LEOPARDO = {
   esconderExtras: (chefe) => chefe.extras.estalactites.esconder(),
   estourarExtras: (chefe, estouro) => chefe.extras.estalactites.estourar(estouro),
   raio: RAIO_DO_CORPO,
-  alturaDasEstrelas: 2.1,
   alturaAMaisDoAlvo: 0.9,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoInicialDaLuta: ESTADO_RONDANDO,
-  estadoTonto: ESTADO_TONTA,
   cara: {
     semContorno: true, junta: (partes) => partes.pescoco, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.8, boca: [0, 0.22, 2.0], galo: { lugar: [0.02, 0.38, -0.14], raio: 0.17 },
   },

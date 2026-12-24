@@ -4,7 +4,7 @@
 // Mapa: 'arena' (mapaDaArena.js), o ARQUIPÉLAGO (versão 1.0.7, pedido do dono; o chefe saiu):
 // - desde a versão 1.0.28 (etapa R1 do ROGUELITE.md) cada ilha é: UMA ONDA curta → o CHEFE (a
 //   Tamarutaca, no recife o Peixe-leão, na vulcânica a Moreia, no gelo a Foca-leopardo; chefes.js, tamarutaca.js, peixeLeao.js,
-//   moreia.js), com tiros em leque, roda e espiral (projeteis.js) → a vida enche →
+//   moreia.js), com tiros em leque, roda e espiral (projeteis.js) →
 //   a próxima ilha e uma passagem de areia sobem do mar (eram 3 ondas até a 1.0.27);
 // - o jogador atravessa; chegando, a ilha antiga e a passagem afundam e começa a ilha seguinte,
 //   com ondas maiores e mobs mais apressados (arcade.js). Desde a versão 1.0.26 termina na ilha
@@ -92,7 +92,7 @@ import {
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, deixarTonto, irritarChefe, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
+  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, irritarChefe, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
@@ -136,7 +136,6 @@ import {
   acharBichoParaTrocar, trocarBicho, vestirBicho, despirBicho, terminarDeVestir, atualizarBichoDeRoupa,
 } from './bichoDeRoupa.js';
 import { criarArremessos } from './arremessosDosBichos.js';
-import { criarIconeDoPoder } from './iconeDoPoder.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
 import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tapa.js';
 import { comecarProximaDanca, dancar, pararDeDancar, lerDancaAtual } from './dancas.js';
@@ -398,7 +397,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Versão 1.0.63: sempre num pedaço de mar que a câmera mostra (marNaTela.js), para o espirro aparecer
   const acharMarNaTela = (x, z, distancia, saida, ocupados) => trazerParaOMarNaTela(mapa.acharPontoNoMar(x, z, distancia, saida), mapa, camera, jogador.modelo.position, distancia, ocupados);
   const acharLugarDoBichoNoMar = (x, z, saida) => acharMarNaTela(x, z, DISTANCIA_DO_BICHO_JOGADO_NO_MAR, saida);
-  const iconeDoPoder = criarIconeDoPoder(); // versão 1.0.72
   const numerosDeDano = criarNumerosDeDano(); // o número de cada golpe na tela (versão 1.0.29)
 
   // Arquipélago (versão 1.0.7): número da ilha (1, 2, 3...) e a onda dela (-1 antes da primeira;
@@ -532,7 +530,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       etapaDaIlha = 'chefe';
       chamarChefe();
     },
-    deixarTonto: () => deixarTonto(mapa.chefe),
     deixarBravo: () => irritarChefe(mapa.chefe),
     adiantarFase: () => adiantarFase(mapa.chefe),
     encherVida() {
@@ -1376,8 +1373,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // ---------- Chefe da ilha (versão 1.0.28, etapa R1; ROGUELITE.md seções 4 e 4.1) ----------
   // Vencida a onda, a Tamarutaca pula do mar (apresentação com o nome grande), briga com a barra
-  // de vida no alto da tela e, sem vida, fica tonta: o próximo golpe é o YOINK (o macaquinho a
-  // agarra e joga no mar). Depois a próxima ilha sobe.
+  // de vida no alto da tela e, sem vida, voa para o mar. Depois a próxima ilha sobe.
 
   // Gelo que escorrega (versão 1.0.37): só com os pés no lago, sem estar voando de um golpe
   function estaPisandoNoGelo() {
@@ -1490,17 +1486,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Quanto vale cada golpe: com o bicho na mão, 2
     chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? DANO_DO_GOLPE_COM_BICHO : golpes);
     // onde: o que levou o golpe (o chefe, ou um tentáculo do Kraken)
-    chefe.eventos.aoLevarGolpe = (dano, naAbertura, onde = chefe) => {
+    chefe.eventos.aoLevarGolpe = (dano, onde) => {
       const alturaDoGolpe = (onde === chefe ? chefe.ficha.medirAlturaDoGolpe?.(chefe) : null) ?? ALTURA_DO_GOLPE_NO_CHEFE;
-      numerosDeDano.mostrar(onde.x, onde.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, onde.z, dano, naAbertura || dano >= 4 ? 'forte' : 'chefe');
+      numerosDeDano.mostrar(onde.x, onde.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, onde.z, dano, dano >= 4 ? 'forte' : 'chefe');
       contarGolpeSeguido();
       tocarTapa(1 + Math.min(8, Math.max(0, chefe.golpesSeguidos - 1)) * 0.09); // golpes seguidos: cada vez mais agudo
-      if (naAbertura) tremerCamera(0.12);
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
     };
     // Tapa (versão 1.0.34): só o estalo
     chefe.eventos.aoLevarTapa = () => tocarTapa();
-    // Cansou: os tiros que ele já soltou continuam voando (versão 1.0.60, pedido do dono; antes estouravam)
     // O golpe que acaba uma fase: câmera lenta
     chefe.eventos.aoAcabarFase = () => {
       comecarCameraLenta(DURACAO_DA_CAMERA_LENTA, true);
@@ -1537,13 +1531,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         if (mob.modelo.visible && !mob.capturado && !mapa.mobsDoMapa.estaGuardado(mob)) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
       }
       mapa.mobsDoMapa.guardarTodos(true);
-      // Venceu: a vida enche sozinha (versão 1.0.82; era a banana) e a próxima ilha sobe
-      if (combate.vida < combate.vidaMaxima && tempoDesmaiado < 0) {
-        combate.vida = combate.vidaMaxima;
-        const posicao = jogador.modelo.position;
-        coracoes.soltar(posicao.x, posicao.y + 1.2, posicao.z, 3);
-        tocarFrutaEscolhida();
-      }
       etapaDaIlha = 'travessia';
       tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR + esperaDaOstra;
       mostrarObjetivo();
@@ -1831,11 +1818,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // A cada quadro: mantém o alvo enquanto ele estiver perto; senão procura o mais perto
   function atualizarMiraAutomatica() {
-    // Com um bicho na mão e o chefe tonto por perto, a mira é dele: tudo vale o dobro
-    if (mapa.chefe?.estaLutando && mapa.chefe.tempoDeAbertura > 0 && podeMirarEm(mapa.chefe, ALCANCE_PARA_SOLTAR_A_MIRA)) {
-      combate.alvoDaMira = mapa.chefe;
-      return;
-    }
     if (combate.alvoDaMira && podeMirarEm(combate.alvoDaMira, ALCANCE_PARA_SOLTAR_A_MIRA)) return;
     const posicao = jogador.modelo.position;
     combate.alvoDaMira = null;
@@ -2148,8 +2130,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     bolasDeFogo.atualizar(segundos);
     espirrosDeAgua.atualizar(segundos);
     numerosDeDano.atualizar(segundos, camera);
-    iconeDoPoder.atualizar(combate, tempoDesmaiado < 0);
-    // Vida do jogador na barra. Desde a versão 1.0.24 ela não volta sozinha: só ao vencer o chefe (versão 1.0.82).
+    // Vida do jogador na barra. Desde a versão 1.0.24 ela não volta sozinha: nem ao vencer o chefe (versão 1.0.83).
     mostrarBarraDeVida(tempoDesmaiado < 0 ? combate.vida / combate.vidaMaxima : 0);
     const tamanhoDaBarra = medirTamanhoDaBarra(combate); // a melhoria Mais vida alonga a barra
     if (tamanhoDaBarra !== tamanhoDaBarraMostrado) {
@@ -2672,13 +2653,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // Versão 1.0.28: na luta com o chefe, a câmera enquadra o jogador e ele; fora dela, o alvo da mira
       // (voando para o mar ela tem prioridade: o jogador a vê cair)
       const chefeNaLuta = mapa.chefe?.estaLutando && tempoDesmaiado < 0 ? mapa.chefe : null;
-      // Versão 1.0.57: ela fica sempre no chefe (os tiros, e a hora em que ele cansa)
+      // Versão 1.0.57: ela fica sempre no chefe (os tiros)
       const temFocoProprio = Boolean(chefeNaLuta?.ficha.lerFoco); // o Kraken: o tentáculo preso, ou só o jogador
       const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
       const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
-      // Versão 1.0.58 (pedido do dono): com o chefe tonto, quanto mais perto o jogador, mais zoom; o golpe
-      // que acaba a fase também (a câmera lenta)
-      const estaApanhando = alvo?.ehChefe && (alvo.tempoDeAbertura > 0 || (foiOFimDaFase && tempoDeCameraLenta > 0));
+      // Versão 1.0.58 (pedido do dono): no golpe que acaba a fase (a câmera lenta), quanto mais perto o jogador, mais zoom
+      const estaApanhando = alvo?.ehChefe && foiOFimDaFase && tempoDeCameraLenta > 0;
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, estaApanhando, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)

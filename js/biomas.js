@@ -121,17 +121,17 @@ export const BIOMA_DO_CEMITERIO = {
 export const BIOMA_DO_ABISMO = {
   id: 'abismo',
   nome: 'Abismo',
-  ceuAlto: 0x04050e,
-  corDaNeblina: 0x0c1230,
+  ceuAlto: 0x010208,
+  corDaNeblina: 0x03050f, // mais escuro desde a versão 1.0.83 (pedido do dono)
   corDaLuzAmbiente: 0xe4eaff,
   corDoSol: 0xdce6ff,
-  corDasNuvens: 0x1c2450,
-  coresDoMar: { espuma: 0x2fb8b8, raso: 0x0e2c50, meio: 0x081838, fundo: 0x050a1e, luz: 0x1f7c98 },
+  corDasNuvens: 0x080b1c,
+  coresDoMar: { espuma: 0x156068, raso: 0x05101f, meio: 0x030816, fundo: 0x02040c, luz: 0x0d3a4a },
   paleta: {
-    areia: 0x767cae,
-    grama: 0x565e98, // lodo do fundo, em manchas
-    gramaClara: 0x6a74b4,
-    rocha: 0x5c6290,
+    areia: 0x4a4f7c,
+    grama: 0x343a68, // lodo do fundo, em manchas
+    gramaClara: 0x3f4678,
+    rocha: 0x3c4168,
   },
 };
 

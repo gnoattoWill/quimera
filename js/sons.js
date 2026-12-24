@@ -79,7 +79,7 @@ export function obterAudio() {
 }
 
 // Tapa: estalo de chiado agudo (a mão batendo) mais um "tum" grave curtinho (o corpo)
-// agudeza: 1 = o de sempre; maior = mais agudo (golpes seguidos no chefe tonto, versão 1.0.57)
+// agudeza: 1 = o de sempre; maior = mais agudo (golpes seguidos no chefe, versão 1.0.57)
 export function tocarTapa(agudeza = 1) {
   if (!podeTocar()) return;
   const agora = contextoDeAudio.currentTime;

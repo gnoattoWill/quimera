@@ -1,6 +1,6 @@
 // O chefe fica bravo quando apanha muito (versão 1.0.80, pedido do dono: "faça o chefe reagir quando ele
 // apanha muito"). Aqui fica o que aparece: o corpo vermelho tremendo e a onda de choque que corre pelo chão.
-// Quem decide a hora é o chefes.js (ESTADO_BRAVO). Serve para todos os chefes, sem nada na ficha deles.
+// Quem decide a hora é o chefes.js (irritarChefe). Serve para todos os chefes, sem nada na ficha deles.
 import * as THREE from 'three';
 import { criarAnelDeOnda } from './anelDeOnda.js';
 
