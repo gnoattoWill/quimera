@@ -48,7 +48,6 @@ const ALTURA_DA_CINTURA = 0.58;
 const CORES_DO_TENTACULO = { costas: 0x6a2a40, barriga: 0xc07a7a, mancha: 0xd99a92, barbatana: 0x4a1c30 };
 const AMIGOS = [
   // chega: segundo em que entra; de onde e até onde; assiste: onde ficam vendo o beijo; quem voa fica no alto
-  { id: 'tartaruga', chega: 6.1, de: [-5, 0, 1.6], ate: [-1.95, 0, -0.5], assiste: [-1.95, 0, -0.9], tamanho: 1.15 },
   { id: 'lontra', chega: 6.3, de: [5, 0, 2], ate: [1.75, 0, -0.2], assiste: [1.95, 0, -0.9], tamanho: 1.1 },
   { id: 'eremita', chega: 6.6, de: [-5, 0, -2], ate: [-1.15, 0, -2.2], assiste: [-1.85, 0, -2.4], tamanho: 1.1 },
   { id: 'pelicano', chega: 6.4, de: [-5, 4, -3], ate: [-1, 2.4, -2.2], assiste: [-1.5, 2.1, -3.4], tamanho: 1.05, voa: true },

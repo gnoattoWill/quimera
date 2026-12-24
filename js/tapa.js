@@ -42,14 +42,6 @@ const GIRO_PARA_DENTRO_NO_PEITO = -0.95; // radianos: o antebraço vira para o m
 const ABERTURA_NO_PEITO = 0.5; // radianos: o cotovelo um pouco para o lado
 // ========================================
 
-// Mão comprida (versão 1.0.59, vendedor.js): até o fim da partida o tapa vai mais longe (e era mais rápido até a 1.0.82)
-const METROS_A_MAIS_DA_MAO_COMPRIDA = 1.3;
-let maoComprida = false;
-export function definirMaoComprida(estaComprida) {
-  maoComprida = estaComprida;
-}
-export const temMaoComprida = () => maoComprida;
-const medirAlcanceAMais = () => (maoComprida ? METROS_A_MAIS_DA_MAO_COMPRIDA : 0);
 
 
 // Reaproveitados (nada é criado a cada quadro)
@@ -69,9 +61,9 @@ export function comecarTapa(combate, jogador, mobs) {
     terminarTapa(combate, jogador.juntas);
   }
   const posicao = jogador.modelo.position;
-  const temAlguemPerto = acharAlvoDoTapa(mobs, posicao, PERTO_PARA_O_TAPA + medirAlcanceAMais(), null);
+  const temAlguemPerto = acharAlvoDoTapa(mobs, posicao, PERTO_PARA_O_TAPA, null);
   const alvoDaMira = acharAlvoDoTapa(mobs, posicao, ALCANCE_DA_MIRA, null);
-  const alvo = alvoDaMira || acharAlvoDoTapa(mobs, posicao, ALCANCE_DO_TAPA + medirAlcanceAMais(), jogador.anguloDoCorpo); // quem está na frente
+  const alvo = alvoDaMira || acharAlvoDoTapa(mobs, posicao, ALCANCE_DO_TAPA, jogador.anguloDoCorpo); // quem está na frente
   // Ninguém por perto (nem pedra ou coqueiro na frente): bate uma vez no peito, com a
   // outra mão da batida anterior
   const temObjetoNaFrente = acharBichoMaisPerto(combate.objetosDestrutiveis || [], posicao, ALCANCE_DO_TAPA, jogador.anguloDoCorpo);
@@ -126,7 +118,7 @@ function golpearComTapa(combate, jogador, mobs, tapa) {
   const partes = jogador.juntas;
   tapa.jaGolpeou = true;
   // Sem bicho na frente, bate na pedra ou no coqueiro da frente (versão 1.0.18: eles quebram)
-  const alvo = acharAlvoDoTapa(mobs, jogador.modelo.position, ALCANCE_DO_TAPA + medirAlcanceAMais(), tapa.angulo)
+  const alvo = acharAlvoDoTapa(mobs, jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo)
     || acharBichoMaisPerto(combate.objetosDestrutiveis || [], jogador.modelo.position, ALCANCE_DO_TAPA, tapa.angulo);
   combate.aoImpactar?.({ tremor: alvo ? TREMOR_DO_TAPA : 0 });
   if (alvo && !alvo.ehObjeto && podeSerCapturadoPeloTapa(alvo)) {

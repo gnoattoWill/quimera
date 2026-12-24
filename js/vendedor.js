@@ -1,17 +1,15 @@
 // O que o Caranguejo-eremita vende na ilha dele (versão 1.0.59, pedido do dono: "o caracol vira um vendedor
 // de ilha"; GDD 9.0.59). Aqui ficam as regras: preços, o que dá para comprar e o que cada ajuda faz.
 // A ilha é ilhaDoVendedor.js; a loja, telaDoVendedor.js; quando ela aparece, mapaDaArena.js.
-// As ajudas valem só até o fim da partida, e as pérolas gastas nelas não voltam. 
+// Desde a versão 1.0.85 (pedido do dono) são duas: a cura e a bolha. As pérolas gastas não voltam.
 // No save: personagem.perolas.gastasNoVendedor = n
 import { salvarAgora } from './save.js';
 import { contarPerolasLivres, lerPerolas, registrarGasto } from './perolas.js';
-import { definirMaoComprida, temMaoComprida } from './tapa.js';
 
 // ===== Valores para ajustar testando =====
 export const COISAS_DO_VENDEDOR = [
-  { id: 'bicho', nome: 'Bicho', preco: 1, efeito: 'Um bicho já na sua mão, pronto para a próxima ilha.' },
-  { id: 'escudo', nome: 'Escudo', preco: 2, efeito: 'Uma concha que segura o próximo golpe que você levar.' },
-  { id: 'mao', nome: 'Mão comprida', preco: 2, efeito: 'O tapa alcança mais longe.' },
+  { id: 'cura', nome: 'Cura', preco: 2, efeito: 'Enche a sua vida na hora.', agradece: 'Prontinho! Novo em folha.' },
+  { id: 'escudo', nome: 'Bolha', preco: 2, efeito: 'Uma bolha em volta de você. Segura o próximo golpe e estoura.', agradece: 'Ótima escolha! Ela dura até o próximo golpe.' },
 ];
 // ========================================
 
@@ -19,21 +17,15 @@ registrarGasto(() => lerPerolas()?.gastasNoVendedor ?? 0);
 
 // Por que não dá para comprar (null: dá)
 export function lerImpedimento(coisa, combate) {
-  if (jaTem(coisa.id, combate)) return coisa.id === 'bicho' ? 'Mão cheia' : 'Já é seu';
+  if (coisa.id === 'cura' && combate.vida >= combate.vidaMaxima) return 'Vida cheia';
+  if (coisa.id === 'escudo' && combate.temBolha) return 'Já é sua';
   return coisa.preco > contarPerolasLivres() ? 'Faltam pérolas' : null;
 }
-function jaTem(id, combate) {
-  if (id === 'bicho') return Boolean(combate.mobPego);
-  if (id === 'escudo') return combate.temConchaEscudo;
-  return temMaoComprida();
-}
-
-// pegarBicho(): a tela põe um bicho na mão dele e devolve se conseguiu. Devolve se comprou
-export function comprarDoVendedor(coisa, combate, pegarBicho) {
+// Devolve se comprou
+export function comprarDoVendedor(coisa, combate) {
   if (lerImpedimento(coisa, combate)) return false;
-  if (coisa.id === 'bicho' && !pegarBicho()) return false;
-  if (coisa.id === 'escudo') combate.temConchaEscudo = true;
-  if (coisa.id === 'mao') definirMaoComprida(true);
+  if (coisa.id === 'cura') combate.vida = combate.vidaMaxima;
+  else combate.temBolha = true;
   const perolas = lerPerolas();
   perolas.gastasNoVendedor = (perolas.gastasNoVendedor ?? 0) + coisa.preco;
   salvarAgora();
@@ -42,6 +34,5 @@ export function comprarDoVendedor(coisa, combate, pegarBicho) {
 
 // Partida nova: nada do que valia na outra
 export function perderAjudas(combate) {
-  combate.temConchaEscudo = false;
-  definirMaoComprida(false);
+  combate.temBolha = false;
 }

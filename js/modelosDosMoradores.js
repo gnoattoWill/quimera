@@ -1,6 +1,6 @@
-// Modelos dos 5 moradores do hub (versão 1.0.41, etapa R8; ROGUELITE.md 7 e 9): fofos e redondos, o
+// Modelos dos 3 moradores do hub (versão 1.0.41, etapa R8; ROGUELITE.md 7 e 9): fofos e redondos, o
 // oposto dos chefes. Olhos grandes e baixos com brilho branco, bochechas rosadas, cores claras.
-// Tartaruga (óculos), Pelicano (carteiro), Caranguejo-eremita (concha em caracol), Lontra (com uma
+// Pelicano (carteiro), Caranguejo-eremita (concha em caracol), Lontra (com uma
 // conchinha).
 // Segundo o MODELAGEM.md: anéis facetados, tubos e folhas, contorno preto e toon. Olham para +z.
 // criarModeloDoMorador(id, opcoes) → { modelo, partes }; posarMorador(partes, { tempo, alegria, fala })
@@ -11,31 +11,6 @@ import { criarJunta, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personag
 import { anelRedondo } from './geometriaFacetada.js';
 
 // ---------- Um por um ----------
-
-function montarTartaruga(m, corpo) {
-  const [pele, casco, borda] = [0x9fd96a, 0x3f9a66, 0xf3dca0];
-  m.ovo(corpo, borda, [0, 0.3, 0], [0.5, 0.13, 0.55]);
-  m.ovo(corpo, casco, [0, 0.42, -0.02], [0.46, 0.34, 0.5], { fino: 0.15 });
-  // Placas do casco: gominhos claros
-  for (const [x, y, z] of [[0, 0.74, -0.05], [0.26, 0.62, 0.05], [-0.26, 0.62, 0.05], [0.2, 0.6, -0.3], [-0.2, 0.6, -0.3]]) {
-    m.ovo(corpo, 0x66c07e, [x, y, z], [0.1, 0.035, 0.1], { contorno: 0, lados: 6, giro: [-z * 1.6, 0, -x * 2.2] });
-  }
-  for (const [x, z] of [[0.33, 0.33], [-0.33, 0.33], [0.32, -0.34], [-0.32, -0.34]]) m.ovo(corpo, pele, [x, 0.13, z], [0.12, 0.15, 0.13]);
-  m.ovo(corpo, pele, [0, 0.24, -0.58], [0.05, 0.05, 0.1]);
-  const cabeca = criarJunta(0, 0.42, 0.46);
-  m.tubo(cabeca, pele, [[0, -0.08, -0.1, 0.13], [0, 0.12, 0.08, 0.12]], { contorno: CONTORNO_DO_CORPO });
-  m.ovo(cabeca, pele, [0, 0.3, 0.16], [0.25, 0.23, 0.23]);
-  for (const lado of [-1, 1]) {
-    m.olho(cabeca, lado * 0.11, 0.3, 0.365, 0.062, lado * 0.25);
-    m.bochecha(cabeca, lado * 0.17, 0.2, 0.325);
-    // Óculos redondos
-    m.tubo(cabeca, 0xc98a2e, Array.from({ length: 9 }, (_, i) => [lado * 0.115 + Math.sin((i / 8) * Math.PI * 2) * 0.095, 0.3 + Math.cos((i / 8) * Math.PI * 2) * 0.095, 0.41 - Math.abs(Math.sin((i / 8) * Math.PI * 2)) * 0.02, 0.012]), { lados: 4, lado: [0, 0, 1], contorno: 0.006 });
-    // Sobrancelhas brancas
-    m.ovo(cabeca, 0xf7f4ea, [lado * 0.12, 0.44, 0.32], [0.08, 0.028, 0.04], { contorno: 0.008, lados: 6, giro: [0, 0, -lado * 0.25] });
-  }
-  m.tubo(cabeca, 0x4c7a34, [[-0.05, 0.175, 0.38, 0.01], [0, 0.155, 0.39, 0.012], [0.05, 0.175, 0.38, 0.01]], { lados: 4, lado: [0, 1, 0], contorno: 0 });
-  return { cabeca };
-}
 
 function montarPelicano(m, corpo) {
   const [pena, asa, bico] = [0xfdf8ee, 0xe6e4ea, 0xffa23c];
@@ -137,7 +112,7 @@ function montarLontra(m, corpo) {
   return { cabeca, asas };
 }
 
-const MONTAGENS = { tartaruga: montarTartaruga, pelicano: montarPelicano, eremita: montarEremita, lontra: montarLontra };
+const MONTAGENS = { pelicano: montarPelicano, eremita: montarEremita, lontra: montarLontra };
 
 export function criarModeloDoMorador(id, opcoes = {}) {
   const modelo = new THREE.Group();

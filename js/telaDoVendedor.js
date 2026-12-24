@@ -52,7 +52,7 @@ export function criarTelaDoVendedor({ aoEscolher, aoComprar, aoFechar }) {
 
   botaoDeComprar.addEventListener('click', () => {
     if (!escolhida || !aoComprar(escolhida)) return;
-    fala.textContent = 'Ótima escolha! Vale até o fim da partida.';
+    fala.textContent = escolhida.agradece;
     mostrar();
   });
   document.getElementById('botaoFecharVendedor').addEventListener('click', () => {

@@ -48,7 +48,8 @@ import { CHEGADAS_ATE_O_FINAL, contarChegadas, lerCenaDaVez, receberBilhete, reg
 import { criarGaiola } from './gaiola.js';
 import { acharMorador, acharPrisioneiro, foiSolto, montarConversa, prepararMoradores, registrarConversa, registrarSolto } from './moradores.js';
 import { comprarDoVendedor, perderAjudas } from './vendedor.js';
-import { criarConchaEscudo, DISTANCIA_PARA_COMPRAR, LUGAR_DA_BARRACA, ONDE_SE_COMPRA } from './ilhaDoVendedor.js';
+import { criarBolha } from './bolha.js';
+import { DISTANCIA_PARA_COMPRAR, LUGAR_DA_BARRACA, ONDE_SE_COMPRA } from './ilhaDoVendedor.js';
 import { criarTelaDoVendedor } from './telaDoVendedor.js';
 import { prepararCatalogo, registrarCaptura, registrarChefeVencido, registrarDerrotaParaOChefe } from './catalogo.js';
 import { Vector3 } from 'three';
@@ -224,7 +225,7 @@ const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois de vencer o chefe
 const ESPERA_NO_VENDEDOR = 7; // segundos depois de chegar, se ele não abrir a loja...
 const ESPERA_DEPOIS_DA_LOJA = 1; // ...ou depois de fechar
 const ENQUADRE_DO_VENDEDOR = { x: 0.5, y: 0.6, distancia: 5.9 };
-const TEMPO_SEM_DANO_DA_CONCHA = 1.2; // segundos depois de ela quebrar
+const TEMPO_SEM_DANO_DA_BOLHA = 1.2; // segundos depois de ela estourar
 // Chefe (versão 1.0.28, etapa R1)
 const ESPERA_PARA_O_CHEFE = 1.6; // segundos depois da onda vencida
 const ESPERA_PARA_O_KRAKEN = 2.6; // segundos depois de chegar no navio (versão 1.0.40): lá não tem onda
@@ -582,16 +583,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Ilha do vendedor (versão 1.0.59; GDD 9.0.59)
   const botaoDoVendedor = document.getElementById('botaoDoVendedor');
-  let conchaEscudo = null;
-  let vaiComemorarOBicho = false; // comprou um: a comemoração vem quando a loja fecha
+  let bolha = null;
   const telaDoVendedor = criarTelaDoVendedor({
     aoEscolher() {
       tocarEstrelaAparecendo(1);
       jogador.anguloDoCorpo = jogador.modelo.rotation.y = 0;
     },
     aoComprar(coisa) {
-      if (!comprarDoVendedor(coisa, combate, pegarBichoGuardado)) return false;
-      if (coisa.id === 'bicho') vaiComemorarOBicho = true;
+      if (!comprarDoVendedor(coisa, combate)) return false;
       tocarFrutaEscolhida();
       return true;
     },
@@ -636,12 +635,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (salaDeTestes.estaInvencivel) return false;
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
-      // A concha do vendedor segura o golpe inteiro (versão 1.0.59)
-      if (combate.temConchaEscudo && (combate.tempoSemDano <= 0 || emSequencia)) {
-        combate.temConchaEscudo = false;
-        combate.tempoSemDano = TEMPO_SEM_DANO_DA_CONCHA;
-        const { x, y, z } = jogador.modelo.position;
-        nuvensDeFumaca.emitir(x, y + 0.8, z, 0.8);
+      // A bolha do vendedor segura o golpe inteiro (versão 1.0.59)
+      if (combate.temBolha && (combate.tempoSemDano <= 0 || emSequencia)) {
+        combate.temBolha = false;
+        combate.tempoSemDano = TEMPO_SEM_DANO_DA_BOLHA;
+        bolha.estourar();
         tocarQuiqueNaConcha();
         tremerCamera(tremor);
         return false;
@@ -795,7 +793,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     ostraDaIlha = criarOstraDaIlha(novoMapa.cena, OPCOES_DOS_MAPAS);
     ostraDaIlha.eventos.aoAbrir = () => tocarFrutaEscolhida();
     ostraDaIlha.eventos.aoPegarPerola = () => tocarEstrelaAparecendo(3);
-    conchaEscudo = criarConchaEscudo(novoMapa.cena, OPCOES_DOS_MAPAS);
+    bolha = criarBolha(novoMapa.cena);
     gaiola = criarGaiola(novoMapa.cena, OPCOES_DOS_MAPAS);
     gaiola.eventos.aoCair = (x, z) => {
       nuvensDeFumaca.emitir(x, obterAlturaDoChao(x, z) + 0.2, z, 1.6);
@@ -1226,7 +1224,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mobsDaOnda.clear();
     tempoAteAProximaOnda = -1;
     perderAjudas(combate); // as do vendedor só valem na partida
-    vaiComemorarOBicho = false;
     botaoDoVendedor.hidden = true;
   }
 
@@ -1264,8 +1261,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     document.body.classList.remove('naLoja');
     vestirNaIlha(); // o que só estava à mostra some
     if (tempoParaAIlhaSubir > 0) tempoParaAIlhaSubir = ESPERA_DEPOIS_DA_LOJA;
-    if (vaiComemorarOBicho && combate.mobPego) comecarComemoracao(comemoracao);
-    vaiComemorarOBicho = false;
   }
   // O jogo espera; ele, o bicho da mão e o vendedor se mexem
   function atualizarLojaDoVendedor(segundos) {
@@ -2119,11 +2114,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       barraDeVida.style.setProperty('--tamanhoDaBarra', tamanhoDaBarra);
     }
     // O que ele tem guardado: vida extra e concha (versão 1.0.59). Só mexe na página quando muda
-    const guardados = (combate.temConchaEscudo ? 1 : 0) + combate.vidasExtras * 2;
+    const guardados = (combate.temBolha ? 1 : 0) + combate.vidasExtras * 2;
     if (guardados !== guardadosNaTela) {
       guardadosNaTela = guardados;
       sinalDaVidaExtra.hidden = guardados === 0;
-      sinalDaVidaExtra.textContent = [combate.vidasExtras > 0 && '♥ +' + combate.vidasExtras, combate.temConchaEscudo && '🐚'].filter(Boolean).join('  ');
+      sinalDaVidaExtra.textContent = [combate.vidasExtras > 0 && '♥ +' + combate.vidasExtras, combate.temBolha && 'Bolha'].filter(Boolean).join('  ');
     }
     esconderHudForaDaLuta();
     // Atordoado ou imobilizado (versão 1.0.16, pedido do dono): as 3 estrelinhas ficam na cabeça.
@@ -2633,7 +2628,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       atualizarParticulas(segundosDoQuadro);
       ostraDaIlha.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       gaiola.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
-      conchaEscudo.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, Boolean(combate.temConchaEscudo) && tempoDesmaiado < 0);
+      bolha.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, Boolean(combate.temBolha) && tempoDesmaiado < 0);
       atualizarBotaoDoVendedor();
       coracoes.atualizar(segundosDoQuadro, camera); // os da vida extra
       contarTempoJogado(segundosDoQuadro);

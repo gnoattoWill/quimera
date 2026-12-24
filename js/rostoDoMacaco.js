@@ -6,7 +6,7 @@ import { criarMontador, BRANCO, PRETO } from './montadorFofo.js';
 import { ALTURA } from './medidasDaCabeca.js';
 
 // ===== Medidas (metros; o meio da cabeça é 0) =====
-const OLHO = { x: 0.15, y: -0.055, largura: 0.067, altura: 0.092 }; // meia largura e meia altura
+const OLHO = { x: 0.15, y: -0.055, largura: 0.058, altura: 0.08 }; // meia largura e meia altura (0,067 e 0,092 até a versão 1.0.84)
 const ALTURA_DA_SOBRANCELHA = 0.108;
 // ===== Ritmo da animação (segundos) =====
 const TEMPO_ENTRE_PISCADAS = 3.4;
@@ -177,14 +177,14 @@ function desenharOlho(pincel, nome, lado, ehFemea) {
     const x = lado * OLHO.x + olhada;
     pincel.oval(x, OLHO.y, OLHO.largura, OLHO.altura * abertura, PRETO);
     if (nome !== 'meio') {
-      pincel.oval(x - 0.0185 + olhada * 0.7, OLHO.y + 0.035, 0.025, 0.0285, BRANCO);
-      pincel.oval(x + 0.021 + olhada * 0.7, OLHO.y - 0.0295, 0.0118, 0.0134, BRANCO);
+      pincel.oval(x - 0.017 + olhada * 0.7, OLHO.y + 0.031, 0.0165, 0.019, BRANCO);
+      pincel.oval(x + 0.018 + olhada * 0.7, OLHO.y - 0.026, 0.0075, 0.0085, BRANCO);
     }
   }
   if (ehFemea && !nome.startsWith('dor') && nome !== 'tonto') { // cílios
     const estaFechado = nome.toLowerCase().includes('fechado');
     const desce = estaFechado ? -0.045 : nome === 'meio' ? -0.022 : 0;
-    for (const altura of [0.045, 0.012]) pincel.traco([noOlho(0.047, altura + desce), noOlho(0.09, altura + desce + (estaFechado ? 0.006 : 0.028))], 0.018);
+    for (const altura of [0.045, 0.012]) pincel.traco([noOlho(0.04, altura + desce), noOlho(0.083, altura + desce + (estaFechado ? 0.006 : 0.028))], 0.018);
   }
   const sobrancelha = SOBRANCELHA_DO_OLHO[nome] || 'normal';
   pincel.traco(SOBRANCELHAS[sobrancelha].map(([x, y]) => [lado * (OLHO.x + x), ALTURA_DA_SOBRANCELHA + y]), sobrancelha === 'bravas' ? 0.032 : 0.024);
