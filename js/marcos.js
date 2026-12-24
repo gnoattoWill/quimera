@@ -38,8 +38,8 @@ export const MARCOS = [
   { id: 'chefes', perolas: 2, meta: CHEFES_DO_CATALOGO.length * VITORIAS_DE_CADA_CHEFE, medir: contarVitoriasQueValem, nome: 'Vença cada chefe ' + VITORIAS_DE_CADA_CHEFE + ' vezes' },
   { id: 'rapido', perolas: 2, meta: 1, medir: () => (lerMarcos()?.chegouRapido ? 1 : 0), nome: 'Chegue até a macaquinha em menos de ' + SEGUNDOS_DA_PARTIDA_RAPIDA / 60 + ' minutos' },
 ];
-// Saíram do jogo com os outros bichos (versão 1.0.80): quem já tinha cumprido continua com a pérola
-const MARCOS_ANTIGOS = ['tipos-4', 'tipos-todos'];
+// Saíram do jogo com os outros bichos (versão 1.0.80) e com o Papagaio (1.0.82): quem já tinha cumprido continua com a pérola
+const MARCOS_ANTIGOS = ['tipos-4', 'tipos-todos', 'solto-papagaio'];
 
 export const marcoFoiCumprido = (id) => Boolean(lerMarcos()?.marcos.includes(id));
 registrarGanho(() => MARCOS.reduce((soma, { id, perolas }) => soma + (marcoFoiCumprido(id) ? perolas : 0), MARCOS_ANTIGOS.filter(marcoFoiCumprido).length));

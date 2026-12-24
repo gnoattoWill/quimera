@@ -901,38 +901,6 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
 #divisoesDoChefe i { flex: 1; }
 #divisoesDoChefe i + i { border-left: 3px solid var(--corDoContornoDaMadeira, #140a04); }
 
-/* Nomes das frutas (versão 1.0.28): uma plaquinha em cima de cada fruta (frutas.js a move) */
-#nomesDasFrutas {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.nomeDaFruta {
-  position: absolute;
-  left: 0;
-  top: 0;
-  max-width: 120px;
-  padding: 4px 8px;
-  text-align: center;
-  background: rgba(20, 10, 4, 0.78);
-  border: 2px solid #ffd23a;
-  border-radius: 8px;
-  color: #fff4d6;
-  will-change: transform;
-}
-.nomeDaFruta[hidden] { display: none; }
-.nomeDaFruta strong {
-  display: block;
-  font: 900 15px sans-serif;
-  color: #ffd23a;
-}
-.nomeDaFruta small {
-  display: block;
-  font: bold 11px sans-serif;
-  line-height: 1.2;
-}
-
 /* Tempo total da última partida, na tela de início (versão 1.0.45) */
 #tempoDaUltimaPartida {
   width: fit-content;
@@ -967,8 +935,6 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
 .numeroDeDano.chefe { font-size: 30px; color: #ffe3c4; }
 .numeroDeDano.forte { font-size: 38px; color: #ffd23a; }
 .numeroDeDano.jogador { font-size: 24px; color: #ff5a4a; }
-/* Nomes das frutas embaixo delas (versão 1.0.29): mais estreitos, para não encostarem */
-.nomeDaFruta { max-width: 104px; padding: 3px 6px; }
 /* No hub não aparece a barra de vida (versão 1.0.32) */
 body.noHub #sinalDaVidaExtra,
 body.noHub #iconeDoPoder,
@@ -1441,8 +1407,7 @@ body.naLoja #avisoDePerola { display: none; }
   justify-content: center;
   padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
 }
-#telaDoVendedor[hidden],
-#falaDoPapagaio[hidden] { display: none; }
+#telaDoVendedor[hidden] { display: none; }
 #telaDoVendedor .caixaDeConfirmacao { box-sizing: border-box; width: min(96vw, 420px); max-width: none; padding: 10px 12px 12px; }
 #topoDoVendedor { display: flex; justify-content: space-between; align-items: center; font-weight: 900; color: #ffe7a8; }
 #topoDoVendedor p { margin: 0; font-size: 19px; }
@@ -1454,23 +1419,6 @@ body.naLoja #avisoDePerola { display: none; }
 #telaDoVendedor .botaoPrincipal[hidden] { display: none; }
 #telaDoVendedor #botaoComprarDoVendedor { background: linear-gradient(180deg, #ffe58a, #f5b52a); color: var(--corDoContornoDaMadeira); }
 #botaoComprarDoVendedor:disabled { opacity: 0.6; }
-#falaDoPapagaio {
-  position: absolute;
-  left: 50%;
-  bottom: calc(env(safe-area-inset-bottom) + 84px);
-  transform: translateX(-50%);
-  box-sizing: border-box;
-  width: min(88vw, 360px);
-  padding: 10px 14px;
-  pointer-events: none; /* dá para andar com o dedo em cima dela */
-  border: 3px solid var(--corDoContornoDaMadeira);
-  border-radius: 16px;
-  background: #fff8e0;
-  color: #4a2612;
-  font: bold 16px/1.3 'Trebuchet MS', sans-serif;
-}
-#falaDoPapagaio b { display: block; margin-bottom: 2px; font-size: 14px; color: #c8382c; }
-
 /* Sala de testes (versão 1.0.63, salaDeTestes.js) */
 #botaoTestes {
   position: absolute;

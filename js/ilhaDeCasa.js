@@ -25,8 +25,6 @@ const ANEIS_DA_GRAMA = [0, 1.6, 3.2, 4.8, 6.4, 7.7];
 // As três camadas do chão, abaixo da sombra do macaquinho (0,02): assim ela aparece
 const ALTURA_DA_AREIA_DE_BAIXO = -0.06;
 const ALTURA_DA_GRAMA = -0.025; // a trilha fica no 0
-const LADOS_DA_GRAMA = 44;
-const GRAMA_PARA_O_MEIO = 4.9; // metros do meio da Casa (ou da Praça) até a areia da Praia
 const MEIA_LARGURA_DA_TRILHA = 0.75;
 // [x, z, giro] e [x, z, tamanho, altura]
 export const COQUEIROS = [[-13.6, -4.6, 0.6], [-12.4, -7, 2.4], [-5.4, -6.8, 1.4], [-3.9, -7.9, 3.6], [3.9, -7.7, 5.2], [5.2, -7, 0.4], [13.4, -7.2, 0.2], [15, -4.6, 2.2]];
@@ -67,19 +65,11 @@ const criarAreia = () => pintarPorAltura(
   ligarAneis(PERFIL_DA_ILHA.map(([raio, altura]) => criarContorno(raio).map(([x, z]) => [x, raio <= 8 ? ALTURA_DA_AREIA_DE_BAIXO : altura, z]))),
   (altura) => (altura < -0.2 ? 'molhada' : 'seca'),
 );
-// Duas manchas de grama, a da Casa e a da Praça; entre elas é praia de areia (versão 1.0.81, pedido do dono)
-const criarManchaDeGrama = (meioX, ladoDeFora) => ligarAneis(ANEIS_DA_GRAMA.map((raio) => {
-  const fracao = raio / ANEIS_DA_GRAMA.at(-1);
-  return Array.from({ length: LADOS_DA_GRAMA }, (_, i) => {
-    const angulo = (i / LADOS_DA_GRAMA) * Math.PI * 2;
-    const [lado, fundo] = [Math.sin(angulo), Math.cos(angulo)];
-    const alcance = Math.sign(lado) === ladoDeFora ? raio : fracao * GRAMA_PARA_O_MEIO;
-    // A borda ondula
-    const onda = fracao === 1 ? 1 + 0.05 * Math.sin(angulo * 5 + meioX) + 0.03 * Math.sin(angulo * 9) : 1;
-    // Mais quadrada que um círculo, para cobrir os cantos
-    return [meioX + Math.sign(lado) * Math.abs(lado) ** 0.8 * alcance * onda, ALTURA_DA_GRAMA, fundo * raio * onda];
-  });
-}));
+const criarGrama = () => ligarAneis(ANEIS_DA_GRAMA.map((raio, k) => criarContorno(raio).map(([x, z]) => {
+  // A borda ondula
+  const onda = k === ANEIS_DA_GRAMA.length - 1 ? 1 + 0.05 * Math.sin(x * 1.1 + z * 0.4) + 0.03 * Math.sin(x * 2.7) : 1;
+  return [x, ALTURA_DA_GRAMA, z * onda];
+})));
 // A trilha de areia: passa pelas 3 partes, sobe até a porta da casa e até a passagem
 function criarTrilha() {
   const vertices = [];
@@ -108,9 +98,7 @@ export function criarModeloDeCasa(paleta, opcoes) {
   const grupo = new THREE.Group();
   grupo.add(
     new THREE.Mesh(criarAreia(), obterMaterial(paleta.areia, opcoes, { degrade: true })),
-    ...[[COMECO_DE_CASA, -1], [FIM_DE_CASA, 1]].map(([meioX, ladoDeFora]) => new THREE.Mesh(
-      pintarManchasDaGrama(criarManchaDeGrama(meioX, ladoDeFora), paleta.grama, paleta.gramaClara), obterMaterial(0xffffff, opcoes, { degrade: true }),
-    )),
+    new THREE.Mesh(pintarManchasDaGrama(criarGrama(), paleta.grama, paleta.gramaClara), obterMaterial(0xffffff, opcoes, { degrade: true })),
     new THREE.Mesh(criarTrilha(), obterMaterial(paleta.areia, opcoes)),
   );
   for (const [x, z, giro] of COQUEIROS) {

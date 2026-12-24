@@ -58,7 +58,6 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   pelicano: mostrarMorador('pelicano', 'Pelicano'),
   eremita: mostrarMorador('eremita', 'Caranguejo-eremita'),
   lontra: mostrarMorador('lontra', 'Lontra'),
-  papagaio: mostrarMorador('papagaio', 'Papagaio pirata'),
   kraken: {
     nome: 'Kraken', criar: criarKrakenNoJogo, posar: posarKrakenNoVisualizador, velocidadeDoPasso: 8, distancia: 5.2,
     poses: POSES_DO_KRAKEN_NO_VISUALIZADOR,

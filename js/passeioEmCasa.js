@@ -46,7 +46,10 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.textContent = parte.nome;
-    botao.addEventListener('click', () => irParaAParte(i));
+    botao.addEventListener('click', () => {
+      // O toque de "Toque para começar" termina em cima destes botões, que acabaram de aparecer: não vale (versão 1.0.82)
+      if (tempoMostrando >= ESPERA_AO_APARECER) irParaAParte(i);
+    });
     barra.appendChild(botao);
     return botao;
   });

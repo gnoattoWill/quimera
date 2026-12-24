@@ -18,13 +18,12 @@ const TAMANHO_DOS_MORADORES = 1.15;
 
 // chefe: quem o prendeu (nome da ficha de chefes.js; null: mora lá desde o começo).
 // lugar: em volta do meio da ilha, na parte Praça (ilhaDeCasa.js). Sem lugar (versão 1.0.59, pedido do dono):
-// não mora em casa, só se encontra nas ilhas, depois de solto (ilhaDoVendedor.js e papagaioNasIlhas.js)
+// não mora em casa, só se encontra nas ilhas, depois de solto (ilhaDoVendedor.js)
 export const MORADORES = [
   { id: 'tartaruga', nome: 'Tartaruga', chefe: null, lugar: { x: 7, z: -0.4 }, angulo: 0.5 },
   { id: 'pelicano', nome: 'Pelicano', artigo: 'O', chefe: 'TAMARUTACA', lugar: { x: 6.9, z: -4.3 }, angulo: 0.4 },
   { id: 'eremita', nome: 'Caranguejo-eremita', artigo: 'O', chefe: 'PEIXE-LEÃO', destino: 'vai abrir uma loja numa ilha!' },
   { id: 'lontra', nome: 'Lontra', artigo: 'A', chefe: 'FOCA-LEOPARDO', lugar: { x: 11, z: -0.4 }, angulo: -0.5 },
-  { id: 'papagaio', nome: 'Papagaio pirata', artigo: 'O', chefe: 'KRAKEN', destino: 'vai voar pelas ilhas!' },
 ];
 
 // Save de antes da R8: quem estava preso com um chefe já vencido começa solto
@@ -80,9 +79,6 @@ function listarChefesQueJaAparecem() {
   return CHEFES_DO_CATALOGO.filter((chefe) => !chefe.soDepoisDaChegada || contarChegadas() > 0);
 }
 
-// Papagaio, nas ilhas (versão 1.0.59): o segredo do chefe que vem agora
-export const dizerDicaDoChefe = (chave) => 'Croac! ' + (CHEFES_DO_CATALOGO.find((chefe) => chefe.chave === chave)?.dica ?? 'Cuidado com esse aí!');
-
 const FALAS = {
   // Mora em casa depois do final verdadeiro (versão 1.0.43, correio.js)
   macaquinha: {
@@ -101,7 +97,7 @@ const FALAS = {
   // Na ilha dele (versão 1.0.59, telaDoVendedor.js)
   eremita: {
     primeira: ['Você abriu a minha gaiola! Agora tenho uma loja. Pode olhar!'],
-    curiosidades: ['Freguês! Que bom ver você. O que vai querer?', 'Já tive onze casas. Esta tem a melhor vista!', 'Conchas, bananas, bichos! Tudo fresquinho!', 'O próximo chefe é bravo. Leve alguma coisa!'],
+    curiosidades: ['Freguês! Que bom ver você. O que vai querer?', 'Já tive onze casas. Esta tem a melhor vista!', 'Conchas, bichos! Tudo fresquinho!', 'O próximo chefe é bravo. Leve alguma coisa!'],
   },
   lontra: {
     primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco pérolas por enfeites para a sua casa.', 'Toque em Decorar para ver. Depois é só arrastar cada um para onde quiser!'],

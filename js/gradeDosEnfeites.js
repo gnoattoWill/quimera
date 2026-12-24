@@ -7,7 +7,7 @@
 // lugar dele é o canto: { coluna, linha, giro }, com giro de 0 a 3 (quartos de volta).
 import { LUGARES_DA_DECORACAO, LUGARES_DO_QUARTO, lerArrumados } from './decoracao.js';
 import { COMECO_DE_CASA, FIM_DE_CASA, COQUEIROS, PEDRAS, Z_DA_TRILHA } from './ilhaDeCasa.js';
-import { LUGAR_DA_BANANEIRA, LUGAR_DA_CABANA, LUGAR_DA_OSTRA, LUGAR_DA_PLACA } from './hub.js';
+import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA, LUGAR_DA_PLACA } from './hub.js';
 import { MORADORES } from './moradores.js';
 import { LUGAR_DA_GARRAFA, LUGAR_DELA_EM_CASA } from './correio.js';
 import { PES_DO_VARAL } from './modelosDaDecoracao.js';
@@ -19,7 +19,7 @@ const CASA = LUGAR_DA_CABANA;
 // Quem ainda não foi solto já tem o lugar guardado
 const CIRCULOS_DA_ILHA = [
   [CASA.x, CASA.z, 2.5],
-  [LUGAR_DA_BANANEIRA.x, LUGAR_DA_BANANEIRA.z, 0.8], [LUGAR_DA_PLACA.x, LUGAR_DA_PLACA.z, 0.6],
+  [LUGAR_DA_PLACA.x, LUGAR_DA_PLACA.z, 0.6],
   [LUGAR_DA_OSTRA.x, LUGAR_DA_OSTRA.z, 1],
   [LUGAR_DA_GARRAFA.x, LUGAR_DA_GARRAFA.z, 0.5], [LUGAR_DELA_EM_CASA.x, LUGAR_DELA_EM_CASA.z, 0.6],
   ...MORADORES.filter(({ lugar }) => lugar).map(({ lugar }) => [lugar.x, lugar.z, 0.7]),

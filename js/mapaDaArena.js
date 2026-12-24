@@ -33,7 +33,6 @@ import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
 import { criarVulcaoDoFundo } from './vulcao.js';
 import { criarEnfeitesDoHub } from './hub.js';
 import { COMECO_DE_CASA, FIM_DE_CASA, Z_DA_TRILHA, criarModeloDeCasa } from './ilhaDeCasa.js';
-import { restaurarCacho } from './bananeira.js';
 import { criarPlacaDaEscolha } from './placaDaEscolha.js';
 import { criarMacaquinha } from './macaquinha.js';
 import { criarSolSePondo } from './porDoSol.js';
@@ -622,7 +621,6 @@ export function criarArena() {
       correio.arrumar();
       mostrarDecoracaoDoSave();
       levarMacaquinhaParaCasa();
-      for (const cacho of enfeitesDoHub.cachos) restaurarCacho(cacho);
       posicionarIlha(ilhas[0], 0, 0, 0);
       restaurarObjetosDaIlha(ilhas[0]);
       prepararProximasIlhas(0);

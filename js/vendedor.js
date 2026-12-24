@@ -8,9 +8,7 @@ import { contarPerolasLivres, lerPerolas, registrarGasto } from './perolas.js';
 import { definirMaoLigeira, temMaoLigeira } from './tapa.js';
 
 // ===== Valores para ajustar testando =====
-const VIDA_PARA_COMER_O_CACHO = 3; // pontos da barra: com isto ou menos, come sozinho
 export const COISAS_DO_VENDEDOR = [
-  { id: 'cacho', nome: 'Cacho', preco: 2, efeito: 'Quando a vida estiver no fim, você come o cacho e ela enche.' },
   { id: 'bicho', nome: 'Bicho', preco: 1, efeito: 'Um bicho já na sua mão, pronto para a próxima ilha.' },
   { id: 'escudo', nome: 'Escudo', preco: 2, efeito: 'Uma concha que segura o próximo golpe que você levar.' },
   { id: 'mao', nome: 'Mão ligeira', preco: 2, efeito: 'O tapa fica mais rápido e alcança mais longe.' },
@@ -25,7 +23,6 @@ export function lerImpedimento(coisa, combate) {
   return coisa.preco > contarPerolasLivres() ? 'Faltam pérolas' : null;
 }
 function jaTem(id, combate) {
-  if (id === 'cacho') return combate.temCachoGuardado;
   if (id === 'bicho') return Boolean(combate.mobPego);
   if (id === 'escudo') return combate.temConchaEscudo;
   return temMaoLigeira();
@@ -35,7 +32,6 @@ function jaTem(id, combate) {
 export function comprarDoVendedor(coisa, combate, pegarBicho) {
   if (lerImpedimento(coisa, combate)) return false;
   if (coisa.id === 'bicho' && !pegarBicho()) return false;
-  if (coisa.id === 'cacho') combate.temCachoGuardado = true;
   if (coisa.id === 'escudo') combate.temConchaEscudo = true;
   if (coisa.id === 'mao') definirMaoLigeira(true);
   const perolas = lerPerolas();
@@ -46,15 +42,6 @@ export function comprarDoVendedor(coisa, combate, pegarBicho) {
 
 // Partida nova: nada do que valia na outra
 export function perderAjudas(combate) {
-  combate.temCachoGuardado = false;
   combate.temConchaEscudo = false;
   definirMaoLigeira(false);
-}
-
-// Vida no fim: come o cacho. Devolve se comeu
-export function comerCachoGuardado(combate) {
-  if (!combate.temCachoGuardado || combate.perdeu || combate.vida > VIDA_PARA_COMER_O_CACHO) return false;
-  combate.temCachoGuardado = false;
-  combate.vida = combate.vidaMaxima;
-  return true;
 }

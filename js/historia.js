@@ -65,7 +65,7 @@ const BILHETES = [
   { id: 'casa1', quando: 'casa', texto: 'Fui arrumar a cabana. Achei três cascas de banana embaixo da cama. TRÊS.' },
   { id: 'casa2', quando: 'casa', texto: 'A Tartaruga me contou a história da ilha. Cochilei no ano quarenta. Ela também.' },
   { id: 'casa3', quando: 'casa', texto: 'Vou montar o piquenique na última ilha. Quem chegar por último lava a toalha!' },
-  { id: 'casa4', quando: 'casa', texto: 'O Papagaio aprendeu a imitar o seu ronco. Está idêntico. Socorro.' },
+  { id: 'casa4', quando: 'casa', texto: 'A Lontra aprendeu a imitar o seu ronco. Está idêntico. Socorro.' },
   { id: 'casa5', quando: 'casa', texto: 'Já reparou como o mar ficou quieto? Ou é o Kraken com vergonha, ou é hora da soneca.' },
   { id: 'casa6', quando: 'casa', texto: 'Obrigada por ter vindo. Por todas as vezes.' },
 ];

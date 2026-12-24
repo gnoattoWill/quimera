@@ -51,7 +51,7 @@ function montarBarraca(opcoes) {
   }
   // A placa: uma concha grande no alto
   montarConcha(m, barraca, [0, 2.55, -0.95], 0.7, 0xffb3c8, 0xffe3ec);
-  // No balcão: conchas à venda de um lado (as bananas ficam do outro)
+  // No balcão: conchas à venda
   montarConcha(m, barraca, [0.75, ALTURA_DO_BALCAO + 0.06, -0.12], 0.32, 0x7fd8e8, 0xc8f3fa);
   montarConcha(m, barraca, [1.12, ALTURA_DO_BALCAO + 0.05, 0.1], 0.26, 0xffd35c, 0xfff0b8);
   // Barril com uma concha em cima
@@ -60,11 +60,6 @@ function montarBarraca(opcoes) {
   ], [-1.75, 0, 0.35]);
   for (const [y, raio] of [[0.12, 0.35], [0.54, 0.37]]) m.aneis(barraca, 0x6a7080, [{ y, pontos: anelRedondo(10, raio, raio) }, { y: y + 0.07, pontos: anelRedondo(10, raio, raio) }], [-1.75, 0, 0.35], 0);
   montarConcha(m, barraca, [-1.75, 0.74, 0.35], 0.34, 0xffa27a, 0xffd9c4);
-  // O cacho de bananas, do outro lado
-  for (let i = 0; i < 5; i++) {
-    const [x, abre] = [-0.95 + (i - 2) * 0.1, (i - 2) * 0.07];
-    m.tubo(barraca, 0xffd93b, [[-0.95, ALTURA_DO_BALCAO + 0.36, -0.12, 0.03], [x + abre * 0.5, ALTURA_DO_BALCAO + 0.24, 0.1, 0.065], [x + abre, ALTURA_DO_BALCAO + 0.08, 0.2, 0.06], [x + abre, ALTURA_DO_BALCAO + 0.02, 0.32, 0.025]], { contorno: 0.014 });
-  }
   achatarLugares(barraca, []);
   juntarPecasParadas(barraca);
   return barraca;
