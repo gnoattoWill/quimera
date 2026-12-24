@@ -501,6 +501,20 @@ export function tocarBolhaEstourando() {
   pop.stop(agora + 0.1);
 }
 
+// O peixe sopra uma bolha (versão 1.1.1): um "blup" curto e baixinho que sobe (são muitas seguidas)
+export function tocarBolhaSoprada() {
+  if (!podeTocar()) return;
+  const agora = contextoDeAudio.currentTime;
+  const comeco = sortearEntre(260, 380);
+  const blup = contextoDeAudio.createOscillator();
+  blup.type = 'sine';
+  blup.frequency.setValueAtTime(comeco, agora);
+  blup.frequency.exponentialRampToValueAtTime(comeco * 2.4, agora + 0.07);
+  blup.connect(criarEnvelope(agora, 0.16, 0.08, 0.005));
+  blup.start(agora);
+  blup.stop(agora + 0.1);
+}
+
 // Beijo (versão 1.0.26): um estalinho ("smack") e um "mua" doce subindo
 export function tocarBeijo() {
   if (!podeTocar()) return;

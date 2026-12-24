@@ -9,6 +9,7 @@ import {
   aplicarPoseNoAr, somarPoseAgachado, aplicarPoseSeJogando, aplicarPoseDeCambalhota,
 } from './animacaoDoPersonagem.js';
 import { estaNoAr, obterAlturaDoChao } from './terreno.js';
+import { ALTURA_DA_SOMBRA } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
 const TEMPO_NO_AR_PARA_AGACHAR = 0.3; // caiu de alto: agacha um instante ao pousar
@@ -53,7 +54,7 @@ export function animarNoAr(jogador, segundos, intensidadeDoJoystick = 0, combate
   const alturaDoChao = obterAlturaDoChao(posicao.x, posicao.z, posicao.y);
   // Sombra redonda no chão embaixo do corpo: mostra onde ele vai cair
   const alturaAcimaDoChao = Math.max(0, posicao.y - alturaDoChao);
-  jogador.sombra.position.y = -alturaAcimaDoChao + 0.02;
+  jogador.sombra.position.y = -alturaAcimaDoChao + ALTURA_DA_SOMBRA;
   const encolhida = 1 / (1 + alturaAcimaDoChao * 0.08);
   jogador.sombra.scale.setScalar(Math.max(0.5, encolhida));
   jogador.sombra.material.opacity = 0.4 * Math.max(0.45, encolhida);

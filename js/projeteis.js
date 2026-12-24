@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno, juntarGeometrias } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
+import { criarMaterialDeBolha } from './bolha.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
 
@@ -45,6 +46,7 @@ const criarBolota = (raio) => criarPecaPorAneis([
 
 // altura: metros do chão, no lugar de ALTURA_DO_VOO; pulsa: incha e murcha, como fumaça
 // ehRasteiro: corre no chão, ondulando, e um pulo baixo já passa por cima
+// ehBolha: transparente, sem o contorno de sempre (o material faz o dele); flutua, treme e estoura crescendo
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
   // Peixe-leão: espinho com veneno, fino, de ponta clara
@@ -130,15 +132,11 @@ TIPOS.lama = {
 };
 
 // ---------- Tiros dos bichos (versão 1.0.42, tirosDosMobs.js) ----------
-// Peixe (versão 1.0.61): escama, larga e chata, que voa girando
-TIPOS.escama = {
-  ehDeMob: true, cor: 0x1a5cff, brilho: 0x06207a, corDaMancha: 0x0a2a80, rola: 4,
-  criar: () => criarDeitada([
-    { y: -0.24, pontos: anelRedondo(6, 0.13, 0.05), luz: 0.7 },
-    { y: -0.08, pontos: anelRedondo(6, 0.27, 0.09), luz: 0.9 },
-    { y: 0.1, pontos: anelRedondo(6, 0.26, 0.09), luz: 1.15 },
-    { y: 0.28, pontos: anelRedondo(6, 0.06, 0.04), luz: 1.6 },
-  ]),
+// Peixe (versão 1.1.1, pedido do dono: "mais parecidas com bolhas"; eram escamas azuis): bola de sabão transparente,
+// furta-cor, que balança no ar e estoura crescendo
+TIPOS.bolhaDoPeixe = {
+  ehDeMob: true, ehBolha: true, cor: 0xa8ecff, corDaMancha: 0x0a5a86,
+  criar: () => new THREE.SphereGeometry(0.31, 14, 10),
 };
 // O mar (versão 1.0.50, ataqueDoMar.js): bolha clara e redonda, a maior de todas
 TIPOS.bolhaDoMar = {
@@ -173,13 +171,14 @@ export function criarProjeteis(cena, opcoes, eventos) {
     const geometria = tipo.criar();
     const lista = [];
     for (let i = 0; i < MAXIMO_POR_TIPO; i++) {
-      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, esperaDoEstouro: -1, estaParado: false });
+      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, esperaDoEstouro: -1, estaParado: false, tamanho: 1 });
     }
     grupos[nome] = {
       tipo,
       lista, // os vivos ficam sempre no começo da lista
       vivos: 0,
-      malhas: [
+      // Todo tipo tem o corpo e o contorno, menos a bolha
+      malhas: tipo.ehBolha ? [criarMalha(geometria, criarMaterialDeBolha({ cor: tipo.cor, meio: 0.36, beira: 0.95, contorno: 0x0b3f78 }), 2)] : [
         criarMalha(geometria, obterMaterial(tipo.cor, opcoes, { brilho: tipo.brilho })),
         criarMalha(criarGeometriaDoContorno(geometria, CONTORNO_DO_CORPO * 1.6), obterMaterialDoContorno(opcoes)),
       ],
@@ -202,6 +201,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.sumindo = -1;
     tiro.esperaDoEstouro = -1;
     tiro.estaParado = false;
+    tiro.tamanho = 1;
     if (!grupo.tipo.ehDeMob) eventos.aoChefeAtirar(angulo);
     return tiro;
   }
@@ -256,10 +256,19 @@ export function criarProjeteis(cena, opcoes, eventos) {
     return true;
   }
 
+  function mostrarVivos(malha, vivos) {
+    malha.count = vivos;
+    malha.visible = vivos > 0;
+    malha.instanceMatrix.needsUpdate = true;
+  }
+
+  // Estoura: incha num instante e some
+  const medirEstouroDaBolha = (sumindo) => (sumindo < TEMPO_SUMINDO * 0.5 ? 1 + (sumindo / TEMPO_SUMINDO) * 0.9 : 0);
+
   function desenharTiro(grupo, tiro, indice) {
     const { tipo, malhas, mancha } = grupo;
-    let tamanho = Math.min(1, tiro.tempo / TEMPO_CRESCENDO);
-    if (tiro.sumindo >= 0) tamanho *= Math.max(0, 1 - tiro.sumindo / TEMPO_SUMINDO);
+    let tamanho = tiro.tamanho * Math.min(1, tiro.tempo / TEMPO_CRESCENDO);
+    if (tiro.sumindo >= 0) tamanho *= tipo.ehBolha ? medirEstouroDaBolha(tiro.sumindo) : Math.max(0, 1 - tiro.sumindo / TEMPO_SUMINDO);
     if (tipo.pulsa) tamanho *= 1 + Math.sin(tiro.tempo * 11 + indice) * 0.12;
     tamanho = Math.max(0.001, tamanho);
     angulos.set(0, tipo.gira ? tiro.tempo * tipo.gira : tiro.angulo, tipo.rola ? tiro.tempo * tipo.rola : 0);
@@ -267,9 +276,14 @@ export function criarProjeteis(cena, opcoes, eventos) {
     posicaoDoTiro.set(tiro.x, tipo.altura ?? ALTURA_DO_VOO, tiro.z);
     tamanhoDoTiro.setScalar(tamanho);
     if (tipo.ehRasteiro) tamanhoDoTiro.y *= tiro.estaParado ? 0.6 : 0.85 + Math.sin(tiro.tempo * 9 + indice) * 0.25; // sobe e desce, como a onda grande
+    if (tipo.ehBolha) {
+      giroDoTiro.identity();
+      const balanco = Math.sin(tiro.tempo * 7 + tiro.tamanho * 40) * 0.07; // mole
+      tamanhoDoTiro.set(tamanho * (1 + balanco), tamanho * (1 - balanco), tamanho * (1 + balanco));
+      posicaoDoTiro.y += Math.sin(tiro.tempo * 3 + tiro.tamanho * 40) * 0.08;
+    }
     matriz.compose(posicaoDoTiro, giroDoTiro, tamanhoDoTiro);
-    malhas[0].setMatrixAt(indice, matriz);
-    malhas[1].setMatrixAt(indice, matriz);
+    for (const malha of malhas) malha.setMatrixAt(indice, matriz);
     posicaoDoTiro.y = 0.07;
     matriz.compose(posicaoDoTiro, SEM_GIRO, tamanhoDoTiro);
     mancha.setMatrixAt(indice, matriz);
@@ -333,20 +347,13 @@ export function criarProjeteis(cena, opcoes, eventos) {
     atualizar(segundos, jogador, podeFerir, centro) {
       for (const nome in grupos) {
         const grupo = grupos[nome];
-        const [corpo, contorno] = grupo.malhas;
-        if (grupo.vivos === 0) {
-          if (corpo.visible) corpo.visible = contorno.visible = grupo.mancha.visible = false;
-          continue;
-        }
+        if (grupo.vivos === 0 && !grupo.mancha.visible) continue;
         for (let i = grupo.vivos - 1; i >= 0; i--) {
           if (!moverTiro(grupo, grupo.lista[i], segundos, jogador, podeFerir, centro)) retirar(grupo, i);
         }
         for (let i = 0; i < grupo.vivos; i++) desenharTiro(grupo, grupo.lista[i], i);
-        corpo.count = contorno.count = grupo.mancha.count = grupo.vivos;
-        corpo.visible = contorno.visible = grupo.mancha.visible = grupo.vivos > 0;
-        corpo.instanceMatrix.needsUpdate = true;
-        contorno.instanceMatrix.needsUpdate = true;
-        grupo.mancha.instanceMatrix.needsUpdate = true;
+        for (const malha of grupo.malhas) mostrarVivos(malha, grupo.vivos);
+        mostrarVivos(grupo.mancha, grupo.vivos);
       }
     },
   };

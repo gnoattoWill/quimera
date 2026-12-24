@@ -1,5 +1,5 @@
 // A pose do Peixe (versão 1.0.61, pedido do dono): um peixe fora d'água, que se dobra e pula sem parar, virando de um
-// lado para o outro. Para atacar, se dobra todo (o aviso) e se debate com força, espirrando escamas. Capturado, vira
+// lado para o outro. Para atacar, se dobra todo (o aviso), fica em pé e sopra bolhas (versão 1.1.1). Capturado, vira
 // arma: o macaquinho bate com ele, seguro pelo rabo (mobPego.js, jeito 'comoArma').
 // O modelo fica em peixeDesenho.js (o antigo, grotesco, saiu na versão 1.0.70). Olha para +z.
 import * as THREE from 'three';
@@ -18,9 +18,9 @@ export const GIRO_COMO_ARMA = new THREE.Quaternion().setFromAxisAngle(new THREE.
 // Pose a cada quadro (a mesma IA que era do peixe-espada, mobs.js):
 // - tempoVivo e fasePasso: o ritmo de se debater; corrida: 0 parado, 1 correndo (pula mais alto);
 // - aviso: 0 a 1, se dobra todo, tremendo, de boca escancarada;
-// - bicada e pendulo (-1 a 1): se debate com força, varrendo a frente;
+// - soprando: 0 a 1, em pé e quase parado, de bico para a frente; bafo: 1 quando sai uma bolha, e vai a 0;
 // - estaPego: na mão, só se contorce; tempoAtordoado: tonto, quase não se mexe.
-export function posarPeixe(partes, { tempoVivo = 0, fasePasso = 0, corrida = 0, aviso = 0, bicada = 0, pendulo = 0, estaPego = false, tempoAtordoado = 0 }) {
+export function posarPeixe(partes, { tempoVivo = 0, fasePasso = 0, corrida = 0, aviso = 0, soprando = 0, bafo = 0, estaPego = false, tempoAtordoado = 0 }) {
   const { corpo, cabeca, mandibula, cauda } = partes;
   const tempo = tempoVivo * RITMO + fasePasso * 0.5 + partes.comecoDoRitmo;
   const onda = Math.sin(tempo);
@@ -32,19 +32,18 @@ export function posarPeixe(partes, { tempoVivo = 0, fasePasso = 0, corrida = 0, 
     mandibula.rotation.x = 0.3 + onda * 0.2;
     return;
   }
-  const forca = tempoAtordoado > 0 ? 0.25 : 1 - aviso;
-  const estaAtacando = Math.min(1, bicada * 1.7);
+  const forca = (tempoAtordoado > 0 ? 0.25 : 1 - aviso) * (1 - soprando * 0.85);
   // Troca de lado num tranco: passa em pé só um instante
-  const lado = Math.tanh(7 * Math.sin((tempo / RITMO) * TROCA_DE_LADO));
-  const pulo = Math.abs(onda) * forca * (ALTURA_DO_PULINHO * (1 + corrida * 0.5) + estaAtacando * 0.16);
+  const lado = Math.tanh(7 * Math.sin((tempo / RITMO) * TROCA_DE_LADO)) * (1 - soprando);
+  const pulo = Math.abs(onda) * forca * ALTURA_DO_PULINHO * (1 + corrida * 0.5);
   corpo.position.y = ALTURA_DEITADO + pulo + (1 - Math.abs(lado)) * 0.13;
-  corpo.position.z = -0.08 * aviso + 0.12 * bicada;
+  corpo.position.z = -0.08 * aviso - 0.07 * bafo * soprando;
   corpo.rotation.z = lado * DEITADO + Math.sin(tempo * 0.5) * 0.2 * forca;
-  corpo.rotation.y = Math.sin(tempo * 0.53) * 0.35 * forca * (1 - estaAtacando) + pendulo;
-  corpo.rotation.x = Math.cos(tempo) * 0.2 * forca;
+  corpo.rotation.y = Math.sin(tempo * 0.53) * 0.35 * forca;
+  corpo.rotation.x = Math.cos(tempo) * 0.2 * forca - 0.22 * soprando; // bico para cima
   // A cabeça e o rabo sobem juntos (o corpo vira um U) e batem no chão
-  const dobra = lado * (forca * onda * (DOBRA + estaAtacando * 0.3) + aviso * (0.85 + Math.sin(tempo * 5) * 0.06));
+  const dobra = lado * (forca * onda * DOBRA + aviso * (0.85 + Math.sin(tempo * 5) * 0.06));
   cabeca.rotation.y = dobra * 0.8;
-  cauda.rotation.y = -dobra * 1.3;
-  mandibula.rotation.x = 0.12 + Math.max(aviso * 0.55, estaAtacando * 0.5, Math.max(0, Math.sin(tempo * 0.7)) * 0.35);
+  cauda.rotation.y = -dobra * 1.3 + Math.sin(tempo * 1.6) * 0.45 * soprando; // abana o rabo
+  mandibula.rotation.x = 0.12 + Math.max(aviso * 0.55, bafo * soprando * 0.6, Math.max(0, Math.sin(tempo * 0.7)) * 0.35 * (1 - soprando));
 }

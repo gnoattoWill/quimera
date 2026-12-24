@@ -89,7 +89,7 @@ import {
   tocarBolhaEstourando, tocarMordida, tocarMacaco, tocarNotaDoGolpe,
   tocarBaqueDeMadeira, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
   tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarFrutaEscolhida, tocarEstrelaAparecendo,
-  tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe,
+  tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe, tocarBolhaSoprada,
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
@@ -109,14 +109,14 @@ import { criarProjeteis } from './projeteis.js';
 import { avisarTiroAoRosto } from './rostoDoChefe.js';
 import { criarEstouroDosTiros } from './estouroDosTiros.js';
 import { criarAtaqueDoMar } from './ataqueDoMar.js';
-import { soltarTirosDoMob } from './tirosDosMobs.js';
+import { comecarSopro, soprarBolhas } from './tirosDosMobs.js';
 import { criarCoracoes } from './coracoes.js';
 import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica, trocarMusica } from './musica.js';
 import {
   escolherMobsDaOnda, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
-  ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha, medirDanoDosMobs,
+  ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
   NOMES_DOS_MOBS, TIPOS_DE_BICHO,
 } from './arcade.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
@@ -614,10 +614,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     lerCentroDaIlha: () => mapa.lerCentroDaIlha(),
     lerChefe: () => mapa.chefe,
     ritmoDosMobs: 1, // velocidade dos mobs na ilha (versão 1.0.34, arcade.js)
-    // Tiros do bicho junto do ataque dele (versão 1.0.42, tirosDosMobs.js); vez: qual golpe da sequência
-    soltarProjeteisDoMob(mob, vez) {
-      if (tempoDesmaiado >= 0 || !mapa.projeteis) return;
-      if (soltarTirosDoMob(mapa.projeteis, mob, vez, numeroDaIlha, contextoDosInimigos.chefeEstaLutando)) tocarProjeteis();
+    // O ataque do peixe: bolhas, uma de cada vez (versão 1.1.1, tirosDosMobs.js)
+    comecarSopro: (mob) => comecarSopro(mob, numeroDaIlha, contextoDosInimigos.chefeEstaLutando),
+    soprar(mob, segundos) {
+      const sairam = tempoDesmaiado < 0 && mapa.projeteis ? soprarBolhas(mapa.projeteis, mob, segundos) : 0;
+      if (sairam > 0) tocarBolhaSoprada();
+      return sairam;
     },
     // Um mob saiu do mar pulando (versão 1.0.11): espirro d'água onde ele saiu
     espirrarAgua(x, z) {
@@ -626,7 +628,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge / atordoa: golpes fortes (eram dos chefes; ficam para mobs futuros, combate.js)
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = medirDanoDosMobs()) {
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = 1) {
       if (tempoDesmaiado >= 0) return false; // desmaiado não leva mais dano
       if (salaDeTestes.estaInvencivel) return false;
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança

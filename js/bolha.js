@@ -12,8 +12,10 @@ const OPACIDADE_NO_MEIO = 0.1;
 const OPACIDADE_NA_BEIRA = 0.85;
 // ========================================
 
-function criarMaterial(forca) {
-  const material = new THREE.MeshBasicMaterial({ color: 0xbdf3ff, transparent: true, depthWrite: false });
+// O material de bolha: o meio quase some, a beira aparece e um risco de luz brilha em cima. forca: { value: 0 a 1 }.
+// meio e beira: quanto cada um tampa. contorno: a cor de um risco escuro na beirada (as do peixe, projeteis.js)
+export function criarMaterialDeBolha({ forca = { value: 1 }, cor = 0xbdf3ff, meio = OPACIDADE_NO_MEIO, beira = OPACIDADE_NA_BEIRA, contorno = null }) {
+  const material = new THREE.MeshBasicMaterial({ color: cor, transparent: true, depthWrite: false });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.forcaDaBolha = forca;
     shader.vertexShader = shader.vertexShader
@@ -27,17 +29,21 @@ function criarMaterial(forca) {
         // Um risco de brilho em cima, à esquerda, e um pontinho do outro lado
         float brilho = smoothstep(0.965, 0.98, dot(paraFora, normalize(vec3(-0.5, 0.55, 0.67)))) + smoothstep(0.992, 0.996, dot(paraFora, normalize(vec3(0.5, -0.4, 0.75))));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), brilho);
-        diffuseColor.a = forcaDaBolha * max(brilho * 0.9, mix(${OPACIDADE_NO_MEIO.toFixed(2)}, ${OPACIDADE_NA_BEIRA.toFixed(2)}, pow(beira, 2.5)));`);
+        diffuseColor.a = forcaDaBolha * max(brilho * 0.9, mix(${meio.toFixed(2)}, ${beira.toFixed(2)}, pow(beira, 2.5)));${contorno === null ? '' : `
+        // Furta-cor (rosa de um lado, verde do outro) e o contorno
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(1.0, 0.62, 0.9), vec3(0.6, 1.0, 0.82), paraFora.x * 0.5 + 0.5), 0.55 * smoothstep(0.25, 0.6, beira) * (1.0 - min(1.0, brilho)));
+        float risco = smoothstep(0.6, 0.68, beira);
+        diffuseColor = mix(diffuseColor, vec4(${new THREE.Color(contorno).toArray().map((parte) => parte.toFixed(3)).join(', ')}, forcaDaBolha), risco);`}`);
     curvarShader(shader);
   };
-  material.customProgramCacheKey = () => 'bolha';
+  material.customProgramCacheKey = () => ['bolha', meio, beira, contorno].join();
   return material;
 }
 
 // { atualizar(segundos, posicao dos pés, estaInteira), estourar() }
 export function criarBolha(cena) {
   const forca = { value: 1 };
-  const bolha = new THREE.Mesh(new THREE.SphereGeometry(RAIO, 24, 16), criarMaterial(forca));
+  const bolha = new THREE.Mesh(new THREE.SphereGeometry(RAIO, 24, 16), criarMaterialDeBolha({ forca }));
   bolha.frustumCulled = false; // o mundo curvo a tira do lugar que a câmera espera
   bolha.renderOrder = 5;
   bolha.visible = false;

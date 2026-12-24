@@ -9,7 +9,7 @@ import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
 export const BICHOS_DO_CATALOGO = [
-  { id: 'peixe', nome: 'Peixe', contra: 'Vive se debatendo. Quando se dobra todo, vai se jogar de um lado para o outro, 2 vezes, espirrando escamas.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe. Só enfeite.' },
+  { id: 'peixe', nome: 'Peixe', contra: 'Não bate com o corpo: se dobra todo e sopra bolhas, uma de cada vez, em desenhos. Passe pelos vãos e pegue-o quando parar.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe. Só enfeite.' },
 ];
 
 // id: o do modelo no visualizador; chave: o nome da ficha de chefes.js; ataques: [nome, aviso]

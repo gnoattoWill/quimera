@@ -22,7 +22,7 @@ export const Z_DA_TRILHA = 1.9; // onde o macaquinho anda de uma parte para a ou
 const PEDACOS_DA_PONTA = 22;
 const PEDACOS_DA_RETA = 20; // a curvatura do mundo dobra por eles
 const ANEIS_DA_GRAMA = [0, 1.6, 3.2, 4.8, 6.4, 7.7];
-// As três camadas do chão, abaixo da sombra do macaquinho (0,02): assim ela aparece
+// As três camadas do chão, abaixo da sombra do macaquinho
 const ALTURA_DA_AREIA_DE_BAIXO = -0.06;
 const ALTURA_DA_GRAMA = -0.025; // a trilha fica no 0
 const MEIA_LARGURA_DA_TRILHA = 0.75;
