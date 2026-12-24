@@ -174,7 +174,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 
 ## 5. Habilidades da partida: os bichos capturados
 - **Decisão do dono:** cada partida é diferente por causa dos bichos que o jogador captura. As frutas mágicas saíram do plano.
-- **Não há cura durante a partida** (versão 1.0.83, pedido do dono): nem banana, nem ao vencer o chefe. Só a Vida extra levanta, com metade da barra (versão 1.0.84).
+- **Cura na partida só comprando** do Caranguejo-eremita (versão 1.0.85, pedido do dono): nem banana, nem ao vencer o chefe. A Vida extra levanta com metade da barra (versão 1.0.84).
 - Próximos passos, um de cada vez, cada um testado pelo dono antes do seguinte:
   1. chefes com mais vida e o bicho arremessado como bomba (feito na versão 1.0.71);
   2. um bicho na mão e outro vestido de roupa, cada um com um poder (feito na versão 1.0.72, 5.1);
@@ -206,9 +206,8 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 
 | Morador | Preso com | Função |
 |---|---|---|
-| **Tartaruga** | ninguém | mora lá desde o começo e explica o mundo |
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
-| **Caranguejo-eremita** | Peixe-leão | só na ilha do vendedor (versão 1.0.59): troca pérolas por ajudas para a partida |
+| **Caranguejo-eremita** | Peixe-leão | só na ilha do vendedor (versão 1.0.59): troca pérolas por Cura ou Bolha (versão 1.0.85; GDD 9.0.85) |
 | **Lontra** | Foca-leopardo | troca pérolas por decoração, no botão Decorar (GDD 9.0.45) |
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.

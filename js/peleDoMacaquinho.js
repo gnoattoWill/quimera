@@ -1,4 +1,4 @@
-// A pele do macaquinho e da macaquinha: uma peça só, de ~860 triângulos, que dobra nas juntas (SkinnedMesh).
+// A pele do macaquinho e da macaquinha: uma peça só, de ~1160 triângulos (860 gravados e 300 do arredondarForma.js), que dobra nas juntas (SkinnedMesh).
 // - a forma vem pronta do corpoDoMacaquinho.js; as mãos, do maosDoMacaquinho.js;
 // - o rosto, a máscara de coração, o nariz, o miolo das orelhas e a barriga são PINTADOS na pele pelo shader (o
 //   programa que roda na placa de vídeo): não gastam triângulos. Os desenhos do rosto são do rostoDoMacaco.js;
@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
 import { porMetalNoShader } from './dourado.js';
 import { MAPA_DE_SOMBRA_DE_2_TONS, COR_DO_CONTORNO } from './personagem.js';
+import { arredondarForma } from './arredondarForma.js';
 import { criarMao } from './maosDoMacaquinho.js';
 import { obterFolhaDoRosto, criarRosto, atualizarRosto } from './rostoDoMacaco.js';
 import {
@@ -15,6 +16,7 @@ import {
 
 // ===== Valores para ajustar testando =====
 const ESPESSURA_DO_CONTORNO = 0.015; // metros
+const TRIANGULOS_A_MAIS = 300; // versão 1.0.85, pedido do dono
 // A máscara de coração: a altura do bico de cima, o topo, a meia largura e a ponta do queixo (metros; o meio da cabeça é 0)
 const CORACAO = { bico: 0.075, topo: 0.225, meiaLargura: 0.33, queixo: -0.345 };
 const VOLTAS_POR_SEGUNDO_DO_REDEMOINHO = 1.3; // os olhos de quem está atordoado
@@ -67,6 +69,8 @@ function criarForma(temOrelhaMordida, semTopete) {
       adicionarTriangulo: (a, b, c) => triangulos.push(a, b, c),
     }, matrizDaPose(nome), lado);
   }
+
+  arredondarForma({ posicoes, normais, partes, juntas, pesos, triangulos }, TRIANGULOS_A_MAIS);
 
   const forma = new THREE.BufferGeometry();
   forma.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));

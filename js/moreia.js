@@ -550,8 +550,7 @@ export const FICHA_DA_MOREIA = {
   estadoDaApresentacao: ESTADO_APRESENTANDO_A_MOREIA,
   estadoDaFuria: ESTADO_FURIA_DA_MOREIA,
   cara: {
-    semContorno: true, junta: (partes) => partes.cabeca, giro: 0.7, boca: [0, -0.15, 1.15], galo: { lugar: [0.04, 0.5, 0.3], raio: 0.16 },
-    olhos: [{ lugar: [-0.36, 0.26, 0.56], raio: 0.16 }, { lugar: [0.36, 0.26, 0.56], raio: 0.18 }],
+    semContorno: true, junta: (partes) => partes.cabeca, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.7, boca: [0, -0.15, 1.15], galo: { lugar: [0.03, 0.33, -0.2], raio: 0.12 },
   },
   // A luta começa com ela entrando de volta no buraco
   estadoInicialDaLuta: ESTADO_ENTRANDO,

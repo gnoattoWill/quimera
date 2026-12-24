@@ -4,11 +4,8 @@
 // No save: personagem.moradores = { soltos: [ids], conhecidos: [ids com quem já conversou] }
 import * as THREE from 'three';
 import { obterSaveAtual, salvarAgora } from './save.js';
-import { daParaMelhorar } from './melhorias.js';
-import { contarPerolasLivres } from './perolas.js';
-import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, chefeEstaAberto, contarDescobertos } from './catalogo.js';
 import { obterMaterial, adicionarFolhaComContorno } from './personagem.js';
-import { contarBilhetesNovos, contarChegadas, lerEntregador } from './historia.js';
+import { contarBilhetesNovos, lerEntregador } from './historia.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
 
 // ===== Valores para ajustar testando =====
@@ -16,11 +13,10 @@ const DISTANCIA_PARA_OLHAR = 4; // metros: daqui ele vira para o macaquinho
 const TAMANHO_DOS_MORADORES = 1.15;
 // ========================================
 
-// chefe: quem o prendeu (nome da ficha de chefes.js; null: mora lá desde o começo).
+// chefe: quem o prendeu (nome da ficha de chefes.js).
 // lugar: em volta do meio da ilha, na parte Praça (ilhaDeCasa.js). Sem lugar (versão 1.0.59, pedido do dono):
 // não mora em casa, só se encontra nas ilhas, depois de solto (ilhaDoVendedor.js)
 export const MORADORES = [
-  { id: 'tartaruga', nome: 'Tartaruga', chefe: null, lugar: { x: 7, z: -0.4 }, angulo: 0.5 },
   { id: 'pelicano', nome: 'Pelicano', artigo: 'O', chefe: 'TAMARUTACA', lugar: { x: 6.9, z: -4.3 }, angulo: 0.4 },
   { id: 'eremita', nome: 'Caranguejo-eremita', artigo: 'O', chefe: 'PEIXE-LEÃO', destino: 'vai abrir uma loja numa ilha!' },
   { id: 'lontra', nome: 'Lontra', artigo: 'A', chefe: 'FOCA-LEOPARDO', lugar: { x: 11, z: -0.4 }, angulo: -0.5 },
@@ -37,8 +33,7 @@ function lerMoradores() {
   return save.moradores;
 }
 export const prepararMoradores = () => Boolean(lerMoradores());
-// Quem mora lá desde o começo conta como solto
-export const foiSolto = (morador) => morador.chefe === null || Boolean(lerMoradores()?.soltos.includes(morador.id));
+export const foiSolto = (morador) => Boolean(lerMoradores()?.soltos.includes(morador.id));
 export const acharMorador = (id) => MORADORES.find((morador) => morador.id === id);
 // Quem este chefe ainda prende (null: ninguém, ou já solto)
 export const acharPrisioneiro = (nomeDoChefe) => MORADORES.find((morador) => morador.chefe === nomeDoChefe && !foiSolto(morador)) || null;
@@ -61,34 +56,11 @@ export function registrarConversa(id) {
 
 const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)];
 
-// O que fazer agora, do mais importante para o menos
-function dizerOQueFazer() {
-  const conhecidos = listarChefesQueJaAparecem();
-  const chefesQueFaltam = conhecidos.filter((chefe) => !chefeEstaAberto(chefe.chave));
-  if (daParaMelhorar()) return 'Você tem ' + (contarPerolasLivres() === 1 ? 'uma pérola guardada' : contarPerolasLivres() + ' pérolas guardadas') + '! Vá até a ostra e fique mais forte.';
-  if (chefesQueFaltam.length === conhecidos.length) return 'Siga a placa e atravesse a areia. Dê um tapa num bicho, depois outro, e ele é seu!';
-  const preso = MORADORES.find((morador) => !foiSolto(morador));
-  if (preso) return 'Ainda há amigos presos pelos chefes por aí. Vença cada um deles e abra a gaiola.';
-  if (chefesQueFaltam.length > 0) return 'Falta vencer ' + chefesQueFaltam[0].nome + '. Olhe o céu: cada ilha tem o seu dono.';
-  if (contarDescobertos() < TOTAL_DO_CATALOGO) return 'O catálogo ainda tem páginas em branco. Ele fica na barra, embaixo da tela. Capture um peixe e encontre cada chefe.';
-  return 'Você já venceu todo mundo! Agora é só visitar a macaquinha sempre que der saudade.';
-}
-
-// Chefe de ilha que ainda não entra no sorteio fica em segredo (versão 1.0.47)
-function listarChefesQueJaAparecem() {
-  return CHEFES_DO_CATALOGO.filter((chefe) => !chefe.soDepoisDaChegada || contarChegadas() > 0);
-}
-
 const FALAS = {
   // Mora em casa depois do final verdadeiro (versão 1.0.43, correio.js)
   macaquinha: {
     primeira: ['Então esta é a nossa casa! Adorei. Só falta varrer as cascas de banana.', 'Se você for passear pelas ilhas, eu chego na última antes de você e monto um piquenique.'],
-    curiosidades: ['Boa sorte lá fora! Traga conchas. Das que não andam.', 'A Tartaruga disse que dançamos bem. Ela viu a gente dançar?', 'O Kraken deve estar bem longe. Eu dei um belo puxão, viu?', 'Hoje o mar está bonito. Quer sentar um pouco?', 'Vai de novo? Então vou preparar as bananas.'],
-  },
-  tartaruga: {
-    primeira: ['Olá, pequeno! Moro aqui há duzentos anos e nunca vi o mar tão bravo.', 'O Kraken separou você da macaquinha. Ela está depois do cemitério de navios.'],
-    curiosidades: ['Devagar também se chega. Mas correr ajuda quando a sombra aparece no chão.', 'Perder não apaga nada: suas pérolas e seus amigos ficam.', 'Dizem que as ilhas trocam de lugar toda vez que você sai de casa.', 'O catálogo de bichos? Fui eu que escrevi. Quer dizer, comecei.'],
-    dizer: dizerOQueFazer,
+    curiosidades: ['Boa sorte lá fora! Traga conchas. Das que não andam.', 'A Lontra disse que dançamos bem. Ela viu a gente dançar?', 'O Kraken deve estar bem longe. Eu dei um belo puxão, viu?', 'Hoje o mar está bonito. Quer sentar um pouco?', 'Vai de novo? Então vou preparar as bananas.'],
   },
   pelicano: {
     primeira: ['Ufa, obrigado! Aquela Tamarutaca queria usar meu bico de saco de pancada.', 'Eu era o carteiro destas ilhas. Agora os bilhetes da macaquinha chegam pelo meu bico, sem garrafa nenhuma!'],
@@ -97,7 +69,7 @@ const FALAS = {
   // Na ilha dele (versão 1.0.59, telaDoVendedor.js)
   eremita: {
     primeira: ['Você abriu a minha gaiola! Agora tenho uma loja. Pode olhar!'],
-    curiosidades: ['Freguês! Que bom ver você. O que vai querer?', 'Já tive onze casas. Esta tem a melhor vista!', 'Conchas, bichos! Tudo fresquinho!', 'O próximo chefe é bravo. Leve alguma coisa!'],
+    curiosidades: ['Freguês! Que bom ver você. O que vai querer?', 'Já tive onze casas. Esta tem a melhor vista!', 'Curas e bolhas! Tudo fresquinho!', 'O próximo chefe é bravo. Leve alguma coisa!'],
   },
   lontra: {
     primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco pérolas por enfeites para a sua casa.', 'Toque em Decorar para ver. Depois é só arrastar cada um para onde quiser!'],
@@ -106,11 +78,10 @@ const FALAS = {
 };
 // O sinal amarelo: ainda não conversou, ou (o Pelicano) tem bilhete novo
 const temNovidade = (id) => !jaConversou(id) || (id === 'pelicano' && lerEntregador() === 'pelicano' && contarBilhetesNovos() > 0);
-// Primeira conversa: as falas de chegada; nas outras, o que ele tem para dizer e uma curiosidade
+// Primeira conversa: as falas de chegada; nas outras, uma curiosidade
 export function montarConversa(id) {
-  const { primeira, curiosidades, dizer } = FALAS[id];
-  const comeco = jaConversou(id) ? [] : primeira;
-  return [...comeco, ...(dizer ? [dizer()] : []), ...(comeco.length === 0 ? [sortear(curiosidades)] : [])];
+  const { primeira, curiosidades } = FALAS[id];
+  return jaConversou(id) ? [sortear(curiosidades)] : primeira;
 }
 
 // ---------- Em casa ----------

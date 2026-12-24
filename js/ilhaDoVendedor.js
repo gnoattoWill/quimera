@@ -1,6 +1,6 @@
 // A barraca do Caranguejo-eremita (versão 1.0.59, GDD 9.0.59), no meio da ilha do vendedor: o balcão com ele em
 // cima, o toldo listrado atrás (na frente taparia o vendedor, porque a câmera olha de cima), um barril e
-// conchas. E a concha-escudo que gira em volta de quem a comprou. Segue o MODELAGEM.md.
+// conchas. A bolha que ele vende é bolha.js. Segue o MODELAGEM.md.
 import * as THREE from 'three';
 import { anelRedondo } from './geometriaFacetada.js';
 import { juntarPecasParadas } from './juntarPecas.js';
@@ -13,8 +13,6 @@ export const ONDE_SE_COMPRA = { x: 1.6, z: -0.5 }; // o macaquinho, com a loja a
 export const DISTANCIA_PARA_COMPRAR = 3.4; // metros até a barraca
 const ALTURA_DO_BALCAO = 0.62;
 const TAMANHO_DO_VENDEDOR = 1.2;
-const VOLTAS_DA_CONCHA = 2.4; // radianos por segundo
-const DISTANCIA_DA_CONCHA = 0.85; // metros do meio do corpo
 // ========================================
 // Bloqueiam, mas não se sobe neles
 export const SOLIDOS_DA_BARRACA = [[-0.95, 0, 0.6], [0, 0, 0.65], [0.95, 0, 0.6], [-1.75, 0.35, 0.42]]
@@ -89,27 +87,6 @@ export function criarBarracaDoVendedor(opcoes) {
       modelo.rotation.y += (alvo - modelo.rotation.y) * (1 - Math.exp(-5 * segundos));
       const estaLonge = Math.hypot(x - LUGAR_DA_BARRACA.x, z - LUGAR_DA_BARRACA.z) > DISTANCIA_PARA_COMPRAR;
       posarMorador(partes, { tempo, fala, alegria: estaLonge ? 0.45 : 0 });
-    },
-  };
-}
-
-// A concha que segura um golpe, girando em volta do macaquinho
-export function criarConchaEscudo(cena, opcoes) {
-  const grupo = new THREE.Group();
-  const m = criarMontador('concha-escudo', opcoes);
-  montarConcha(m, grupo, [0, -0.2, 0], 0.42, 0x7fd8e8, 0xe4fbff);
-  achatarLugares(grupo, []);
-  juntarPecasParadas(grupo);
-  grupo.visible = false;
-  cena.add(grupo);
-  let angulo = 0;
-  return {
-    atualizar(segundos, posicao, estaVisivel) {
-      grupo.visible = estaVisivel;
-      if (!estaVisivel) return;
-      angulo += segundos * VOLTAS_DA_CONCHA;
-      grupo.position.set(posicao.x + Math.sin(angulo) * DISTANCIA_DA_CONCHA, posicao.y + 0.75 + Math.sin(angulo * 1.7) * 0.06, posicao.z + Math.cos(angulo) * DISTANCIA_DA_CONCHA);
-      grupo.rotation.y = angulo;
     },
   };
 }

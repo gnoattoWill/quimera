@@ -121,8 +121,8 @@ const JOGADOR_ESTA_PERTO = 3; // metros: quem está a esta distância do jogador
 const VANTAGEM_DE_QUEM_ESTA_PERTO = 3; // ...ataca antes, como se já esperasse estes segundos
 const TEMPO_MAXIMO_INDO_ATACAR = 4; // segundos: não chegou (o chefe ou outro bicho no caminho), passa a vez
 // Versão 1.0.84 (pedido do dono): os bichos não chegam perto uns dos outros nem do chefe
-const FOLGA_ENTRE_OS_MOBS = 1; // metros entre um corpo e outro
-const FOLGA_PARA_ATACAR = 0.7; // metros: colado em outro, não começa o ataque
+const FOLGA_ENTRE_OS_MOBS = 2.2; // metros entre um corpo e outro (1 na versão 1.0.84)
+const FOLGA_PARA_ATACAR = 1.1; // metros: colado em outro, não começa o ataque
 const VELOCIDADE_AO_SE_AFASTAR = 4; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro

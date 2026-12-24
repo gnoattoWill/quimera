@@ -1,8 +1,7 @@
 // Caretas dos chefes quando apanham (versão 1.0.57, pedido do dono: "faça eles terem reações
 // exageradas quando são golpeados, virando a cara da esquerda pra direita com os golpes ficando com
 // os olhos esbugalhados"). Serve para todos: cada ficha só diz ONDE fica a cara (ficha.cara):
-//   { junta(partes): a junta que vira; olhos?: 2 { lugar: [x, y, z], raio } (só para quem não tem sobrancelha:
-//     nos outros a careta usa os olhos do modelo), boca: [x, y, z],
+//   { junta(partes): a junta que vira; boca: [x, y, z],
 //     galo: { lugar, raio }, giro: quanto vira (radianos), tamanhoDaBaba?: 1, semContorno?, presa?(partes) }, com as medidas
 //     dentro da junta. presa: a peça que leva o galo quando a cabeça se curva atrasada da junta (medidas dele nela).
 // - cada golpe vira a cara para o lado contrário do anterior, amassa a bochecha e abre a boca;
@@ -46,11 +45,11 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   const roxo = obterMaterial(0x7a3aa8, opcoes, { brilho: 0x1e0a30 });
   const inchado = obterMaterial(0xe0486a, opcoes, { brilho: 0x4a0a1a });
 
-  // Com sobrancelha (chefesIlustrados/grotesco.js), a bola nasce dentro do olho do modelo, para nunca desencontrar dele
-  const olhosDoModelo = (partes.ilustrada?.olhos ?? []).map((olho) => olho.g ?? olho.olho).filter((grupo) => grupo.userData.sobrancelha);
-  const lugares = olhosDoModelo.length ? olhosDoModelo.map((grupo) => ({
+  // A bola nasce dentro do olho do modelo (o grupo que diz o raio dele), para nunca desencontrar dele
+  const olhosDoModelo = (partes.ilustrada?.olhos ?? []).map((olho) => olho.g ?? olho.olho).filter((grupo) => grupo.userData.raio);
+  const lugares = olhosDoModelo.map((grupo) => ({
     lugar: [0, 0, grupo.userData.raio * 0.1], raio: grupo.userData.raio * FOLGA_NO_OLHO_DO_MODELO, pai: grupo, sobrancelha: grupo.userData.sobrancelha,
-  })) : medidas.olhos.map((olho) => ({ ...olho, pai: presa }));
+  }));
   const olhos = lugares.map(({ lugar, raio, pai, sobrancelha }) => {
     const olho = criarJunta(...lugar);
     adicionarPecaComContorno(olho, 'careta-olho', criarBola, branco, opcoes, medirContorno(0.1));
@@ -72,7 +71,7 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   const doOlhoRoxo = lugares[lugares.length - 1];
   const olhoRoxo = criarJunta(doOlhoRoxo.lugar[0], doOlhoRoxo.lugar[1] - doOlhoRoxo.raio * 0.3, doOlhoRoxo.lugar[2] - doOlhoRoxo.raio * 0.35);
   olhoRoxo.scale.setScalar(doOlhoRoxo.raio * 1.35);
-  if (doOlhoRoxo.sobrancelha) olhoRoxo.scale.z *= 0.5; // achatado atrás do olho: só a beira aparece, como uma olheira
+  olhoRoxo.scale.z *= 0.5; // achatado atrás do olho: só a beira aparece, como uma olheira
   adicionarPecaComContorno(olhoRoxo, 'careta-olhoRoxo', criarBola, roxo, opcoes, medirContorno(0.08));
   presa.add(galo);
   doOlhoRoxo.pai.add(olhoRoxo);
