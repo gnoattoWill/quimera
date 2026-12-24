@@ -1,6 +1,6 @@
 // Estrelinhas dos golpes (versão 1.0.6, decisão do dono; no lugar da vida e da barra de vida).
 // Cada golpe que alguém leva (mob, chefe ou jogador) acende uma estrela amarela girando em roda
-// em cima da cabeça dele. Com a roda cheia (3 nos mobs e no jogador, 9 nos chefes) ele é
+// em cima da cabeça dele. Com a roda cheia (3 no começo) ele é
 // derrotado.
 // - "vida" de quem apanha passou a ser os golpes que ainda faltam: vidaMaxima - vida = estrelas.
 // - criarEstrelinhas: só o desenho (e os sons de aparecer e sumir).
@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { tocarEstrelaAparecendo, tocarEstrelaSumindo } from './sons.js';
 
-export const GOLPES_PARA_DERROTAR_MOB = 3;
+export const GOLPES_PARA_DERROTAR_MOB = 6; // versão 1.1.2, pedido do dono: o dobro (eram 3)
+export const ESTRELAS_DO_NOCAUTE = 3; // girando em cima do mob tonto
 // Versão 1.0.22 (pedido do dono): o jogador tem uma barra de vida de 5 golpes (na tela); as
 // estrelinhas dele só aparecem quando está tonto. Os mobs têm barrinha e estrelas no nocaute.
 // Versão 1.0.27 (pedido do dono: "faça jogador ter o dobro da vida"): 10 golpes.

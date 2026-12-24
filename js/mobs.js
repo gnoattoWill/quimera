@@ -27,7 +27,7 @@ import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
-import { criarEstrelinhas, levarUmGolpe, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
+import { criarEstrelinhas, levarUmGolpe, ESTRELAS_DO_NOCAUTE, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { criarSopro } from './tirosDosMobs.js';
 import { tocarEstrelaAparecendo } from './sons.js';
@@ -142,7 +142,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes) {
       // Vida (versão 1.0.22, pedido do dono): uma barrinha em cima da cabeça; as estrelinhas ficam
       // só no nocaute (3 golpes). Desde a versão 1.0.27 (pedido do dono) a vida não volta sozinha.
       const estaNaTela = mob.podeSerAcertado && mob.modelo.visible;
-      mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, estaNaTela && mob.estaNocauteado ? mob.regras.vidaMaxima : 0, estaNaTela);
+      mob.estrelinhas.atualizar(segundosDesdeUltimoQuadro, estaNaTela && mob.estaNocauteado ? ESTRELAS_DO_NOCAUTE : 0, estaNaTela);
       mob.barrinhaDeVida.atualizar(segundosDesdeUltimoQuadro, mob.vida / mob.regras.vidaMaxima, estaNaTela && !mob.estaNocauteado);
     }
     separarMobs(mobs, contexto, segundosDesdeUltimoQuadro);
@@ -303,7 +303,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       return estaNoAr(mob.modelo.position);
     },
     // Chamado pelo combate (a mesma forma dos chefes). Versão 1.0.6 (decisão do dono): sem vida;
-    // todo golpe que acerta acende uma estrelinha e o 3º derrota (o tamanho do dano não importa).
+    // todo golpe que acerta acende uma estrelinha e o último derrota (o tamanho do dano não importa).
     // dano 0: só o tranco, sem estrela nem trava.
     // golpes (versão 1.0.28): quanto o golpe vale (o tapa com a Pimenta vale 1,5)
     receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, golpes = 1) {
@@ -417,7 +417,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   };
   mob.modelo.rotation.y = mob.angulo;
   // Estrelinhas dos golpes, logo acima da cabeça
-  mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / regras.escala, regras.escala, 1, regras.vidaMaxima);
+  mob.estrelinhas = criarEstrelinhas(modelo, (regras.alturaDoNumero + 0.15) / regras.escala, regras.escala, 1, ESTRELAS_DO_NOCAUTE);
   mob.barrinhaDeVida = criarBarrinhaDeVida(modelo, (regras.alturaDoNumero + 0.3) / regras.escala, regras.escala);
   return mob;
 }
@@ -735,7 +735,7 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
 // No ar, fica atordoado quando bater no chão (estadoNoAr).
 // Tonto com as estrelas girando, esperando ser pego
 function nocautear(mob) {
-  tocarEstrelaAparecendo(mob.regras.vidaMaxima);
+  tocarEstrelaAparecendo(ESTRELAS_DO_NOCAUTE);
   mob.estaNocauteado = true;
   mob.vidaAntesDoNocaute = mob.vida; // 0 se foi derrotado; o tapa não tira nada
   mob.empurraoX = 0;
