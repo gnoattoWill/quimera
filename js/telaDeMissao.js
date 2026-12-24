@@ -31,9 +31,8 @@
 import { esquecerRuidos } from './chefesIlustrados/estilo.js';
 import { criarOstraDaIlha, medirDuracaoDaOstra } from './ostra.js';
 import { criarTelaDeMelhorias } from './telaDeMelhorias.js';
-import { contarPerolasLivres, registrarOndaVencida, registrarVitoria, venceuAlgumaIlha } from './perolas.js';
-import { daParaMelhorar, aplicarMelhorias, medirTamanhoDaBarra,
-  medirVelocidadeDosPes, medirEsperaAMenosDosBichos, curarNaCaptura } from './melhorias.js';
+import { contarPerolasLivres, registrarOndaVencida, registrarVitoria } from './perolas.js';
+import { daParaMelhorar, aplicarMelhorias, medirTamanhoDaBarra } from './melhorias.js';
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA } from './hub.js';
 import { PARTES_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
 import { criarPasseioEmCasa } from './passeioEmCasa.js';
@@ -80,7 +79,7 @@ import {
   contarTempoJogado, obterArmasEquipadas,
   jaFoiApresentado, marcarComoApresentado, comecarTestesNoSave, terminarTestesNoSave,
 } from './save.js';
-import { definirTerreno, obterSolidos, obterAlturaDoChao, estaNoAr, amaciarAQueda, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
+import { definirTerreno, obterSolidos, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarSalaDeTestes } from './salaDeTestes.js';
 import { trazerParaOMarNaTela } from './marNaTela.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
@@ -90,11 +89,11 @@ import {
   tocarBolhaEstourando, tocarMordida, tocarMacaco, tocarNotaDoGolpe,
   tocarBaqueDeMadeira, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
   tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarFrutaEscolhida, tocarEstrelaAparecendo,
-  tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe, tocarChoque,
+  tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe,
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, causarDanoNoChefe, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, deixarTonto, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
+  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, deixarTonto, irritarChefe, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
@@ -120,8 +119,7 @@ import { comecarMusica, pararMusica, trocarMusica } from './musica.js';
 import {
   escolherMobsDaOnda, acharLugarEmVolta, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
   ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha, medirDanoDosMobs,
-  sortearTiposDaOnda, sortearTiposDaPartida, NOMES_DOS_MOBS,
-  ORDEM_DOS_TIPOS_NAS_ONDAS, embaralhar,
+  NOMES_DOS_MOBS, TIPOS_DE_BICHO,
 } from './arcade.js';
 import {
   criarEstadoDaEscalada, estaEscalando, tentarComecarEscalada, atualizarEscalada, soltarEscalada, posarEscalando, pularDaParede,
@@ -138,15 +136,9 @@ import {
   esconderArmaDoJogador, soltarMobPego,
 } from './mobPego.js';
 import {
-  acharBichoParaTrocar, trocarBicho, temVagaParaBicho, receberRaro, vestirBicho, despirBicho, terminarDeVestir, atualizarBichoDeRoupa,
+  acharBichoParaTrocar, trocarBicho, vestirBicho, despirBicho, terminarDeVestir, atualizarBichoDeRoupa,
 } from './bichoDeRoupa.js';
-import { daParaVestir } from './roupasDeBicho.js';
-import { segurarComAsPincas, medirVelocidadeDoPoder, estaPlanando, medirQuedaPlanando, medirGolpesDoRaio, temPoderDobrado } from './poderesDasRoupas.js';
-import { criarDuplas } from './duplas.js';
-import { criarGaiolasDosRaros, MEIA_DISTANCIA_DAS_GAIOLAS } from './gaiolasDosRaros.js';
-import { criarBrilhosDourados } from './brilhosDourados.js';
-import { criarArremessos, RITMO_DO_CHEFE_LENTO } from './arremessosDosBichos.js';
-import { criarRaios } from './raios.js';
+import { criarArremessos } from './arremessosDosBichos.js';
 import { criarIconeDoPoder } from './iconeDoPoder.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
 import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tapa.js';
@@ -190,15 +182,8 @@ const pontoNoMar = { x: 0, y: 0, z: 0 }; // reaproveitado
 const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 // Bicho jogado (versão 1.0.29: deslizar para baixo, vai no inimigo)
 // Bicho de roupa (versão 1.0.72)
-const COR_DAS_PINCAS = 0xff4a2e;
 const ALTURA_DO_PUF = 1.1; // metros: a fumacinha de vestir, na cabeça
 const TAMANHO_DO_PUF = 0.38;
-const ESPERA_DAS_GAIOLAS = 0.4; // segundos depois da ostra e do prisioneiro (bichos raros, versão 1.0.73)
-const TEMPO_ENTRE_BRILHOS_DO_RARO = 0.22; // segundos: em volta de quem veste um dourado
-const DURACAO_DO_NOME_DA_DUPLA = 1.5; // segundos
-const TONTO_DEPOIS_DO_BELISCAO = 1.5; // segundos, no mínimo
-const ALCANCE_DO_RAIO = 5; // metros: com o alvo já tonto, o raio procura outro até aqui
-const ALTURA_DE_ONDE_SAI_O_RAIO = 1.6; // metros acima dos pés do macaquinho
 const ALTURA_DO_CHEFE_NA_FRENTE = 2.2; // metros: chefes e tentáculos para o contorno do macaquinho tapado
 const GOLPES_DO_BICHO_JOGADO_NO_MOB = 3; // um mob inteiro (GOLPES_PARA_DERROTAR_MOB)
 const INTERVALO_ENTRE_OS_POPS = 0.06; // segundos: os tiros estourando
@@ -358,14 +343,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     foiOFimDaFase = ehFimDaFase || (foiOFimDaFase && tempoDeCameraLenta > 0);
     tempoDeCameraLenta = Math.max(tempoDeCameraLenta, duracao);
   }
-  // Só os golpes dele: choque, beliscão e raio não contam
   function contarGolpeSeguido() {
-    if (danoVemDeFora || tempoDesdeOGolpe < MENOR_ESPACO_ENTRE_GOLPES) return;
+    if (tempoDesdeOGolpe < MENOR_ESPACO_ENTRE_GOLPES) return;
     golpesSeguidos = tempoDesdeOGolpe > PAUSA_QUE_ZERA_OS_GOLPES ? 1 : golpesSeguidos + 1;
     tempoDesdeOGolpe = 0;
     if (golpesSeguidos % GOLPES_PARA_A_CAMERA_LENTA === 0) comecarCameraLenta(DURACAO_DA_CAMERA_LENTA_DOS_GOLPES);
   }
-  let danoVemDeFora = false; // ver acertarDeFora
   let inimigosDaIlha = []; // os mobs, o chefe e os tentáculos
   let alvosDoTapa = []; // mobs e chefes
   let estavaPiscando = false;
@@ -538,18 +521,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // ---------- Sala de testes (versão 1.0.63, salaDeTestes.js) ----------
   const salaDeTestes = criarSalaDeTestes({
     trocarIlha: irParaIlhaDeTeste,
-    soltarBichos(tipo, quantidade) {
-      garantirBichos(tipo, quantidade);
-      soltarBichosDoChefe(quantidade, { tipos: [tipo] });
+    soltarBichos(quantidade) {
+      garantirBichos(quantidade);
+      soltarBichosDoChefe(quantidade);
     },
     porBichoNaMao: porBichoDeTesteNaMao,
     vestirBicho: vestirBichoDeTeste,
-    formarDupla([naMao, deRoupa]) {
-      vestirBichoDeTeste(deRoupa);
-      terminarDeVestir(combate, jogador, avisosDaRoupa);
-      porBichoDeTesteNaMao(naMao);
-    },
-    chamarRaros: () => raros.chamar(0, prepararBichosRaros),
     // A ilha da macaquinha com a cena pedida (versão 1.0.77); o save está guardado de lado
     verFinal(qualCena) {
       irParaIlhaDeTeste('final');
@@ -571,6 +548,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       chamarChefe();
     },
     deixarTonto: () => deixarTonto(mapa.chefe),
+    deixarBravo: () => irritarChefe(mapa.chefe),
     adiantarFase: () => adiantarFase(mapa.chefe),
     encherVida() {
       combate.vida = combate.vidaMaxima;
@@ -580,44 +558,41 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
     sair: () => aoRecomecar({ pularCamera: true }),
   });
-  // Os tipos que estão fora do jogo por enquanto são criados na hora
-  function vestirBichoDeTeste(tipo, ehRaro = false) {
-    if (!daParaVestir(tipo)) return; // só os 5 das ilhas viram roupa
+  function vestirBichoDeTeste() {
     tirarRoupa();
-    garantirBichos(tipo, 1);
-    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1, [tipo]);
+    garantirBichos(1);
+    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1);
     bicho.serPego();
-    if (ehRaro) bicho.virarRaro();
     const { x, y, z } = jogador.modelo.position;
     bicho.posicionarPego(x + 0.8, y + 0.4, z, jogador.anguloDoCorpo);
     vestirBicho(combate, bicho);
   }
-  function porBichoDeTesteNaMao(tipo) {
+  function porBichoDeTesteNaMao() {
     const { mobPego } = combate;
     if (mobPego) {
       soltarMobPego(combate, jogador);
       mapa.mobsDoMapa.guardarMob(mobPego.mob);
     }
-    garantirBichos(tipo, 1);
-    pegarBichoGuardado([tipo]);
+    garantirBichos(1);
+    pegarBichoGuardado();
   }
   function tirarRoupa() {
     const vestido = despirBicho(combate, avisosDaRoupa);
     if (vestido) mapa.mobsDoMapa.guardarMob(vestido.mob);
   }
-  function garantirBichos(tipo, quantidade) {
+  // Faltou bicho guardado: cria mais na hora
+  function garantirBichos(quantidade) {
     const { mobs, estaGuardado, criarMais, guardarMortos } = mapa.mobsDoMapa;
     guardarMortos();
-    const faltam = quantidade - mobs.filter((mob) => mob.idDoTipo === tipo && mob.reaparece && estaGuardado(mob)).length;
+    const faltam = quantidade - mobs.filter((mob) => mob.reaparece && estaGuardado(mob)).length;
     if (faltam <= 0) return;
-    criarMais(tipo, faltam).forEach(ligarMob);
+    criarMais(TIPOS_DE_BICHO[0], faltam).forEach(ligarMob);
     montarAlvos();
   }
   function irParaIlhaDeTeste(tipo) {
     encontro.fase = null; // estava na ilha da macaquinha
     esconderCena();
     cortarApresentacao();
-    raros.esconder();
     soltarEscalada(escalada, jogador);
     prepararArcade(); // esconde o chefe, os tiros e o resto da luta de antes
     mapa.mobsDoMapa.guardarTodos(true);
@@ -644,7 +619,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       jogador.anguloDoCorpo = jogador.modelo.rotation.y = 0;
     },
     aoComprar(coisa) {
-      if (!comprarDoVendedor(coisa, combate, pegarBichoDoVendedor)) return false;
+      if (!comprarDoVendedor(coisa, combate, pegarBichoGuardado)) return false;
       if (coisa.id === 'bicho') vaiComemorarOBicho = true;
       tocarFrutaEscolhida();
       return true;
@@ -652,8 +627,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     aoFechar: fecharLojaDoVendedor,
   });
   botaoDoVendedor.addEventListener('click', abrirLojaDoVendedor);
-  let raros = null; // as 2 gaiolas dos bichos raros (versão 1.0.73), criadas com o mapa
-  let raroChegando = null; // solto da gaiola, a caminho da mão
   let gaiola = null; // criada com o mapa
   let comecoDaLuta = 0; // segundosDaPartida quando o chefe foi solto
   const mobsDaOnda = new Set(); // os mobs vivos da onda atual
@@ -673,7 +646,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     estaNaLama: (x, z) => Boolean(mapa.ehLamaNoChao?.(x, z)), // o bicho também fica lento (versão 1.0.48)
     mobsDoMapa: null,
     ritmoDosMobs: 1, // velocidade dos mobs na ilha (versão 1.0.34, arcade.js)
-    inimigos: [], // mobs: a estrela jogada acerta estes (versão 0.20.69)
     // Tiros do bicho junto do ataque dele (versão 1.0.42, tirosDosMobs.js); vez: qual golpe da sequência
     soltarProjeteisDoMob(mob, vez) {
       if (tempoDesmaiado >= 0 || !mapa.projeteis) return;
@@ -691,16 +663,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (salaDeTestes.estaInvencivel) return false;
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
       if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
-      // O caranguejo vestido segura o golpe inteiro, e o bicho da mão não cai (versão 1.0.72)
-      if ((combate.tempoSemDano <= 0 || emSequencia) && segurarComAsPincas(combate)) {
-        combate.tempoSemDano = TEMPO_SEM_DANO_DA_CONCHA;
-        const { x, y, z } = jogador.modelo.position;
-        estouroDosTiros.respingar(x, y + ALTURA_DO_PUF, z, COR_DAS_PINCAS, 8);
-        nuvensDeFumaca.emitir(x, y + ALTURA_DO_PUF, z, 0.6);
-        tocarQuiqueNaConcha();
-        tremerCamera(tremor);
-        return false;
-      }
       // A concha do vendedor segura o golpe inteiro (versão 1.0.59)
       if (combate.temConchaEscudo && (combate.tempoSemDano <= 0 || emSequencia)) {
         combate.temConchaEscudo = false;
@@ -749,8 +711,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // O número do dano (versão 1.0.29); 3 ou mais de uma vez é o bicho jogado: número forte
       numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes > GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
       contarGolpeSeguido();
-      anotarGolpeDaDupla(mob);
-      registrarAcertoDoBicho(combate, mob); // golpe do bicho da mão gasta a durabilidade (versão 1.0.14)
+      registrarAcertoDoBicho(combate); // golpe do bicho da mão gasta a durabilidade (versão 1.0.14)
       tocarTapa();
     };
     // Tapa (versão 1.0.34): deixa tonto sem dano: sem número
@@ -893,7 +854,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       tocarEstrelaAparecendo(3);
       mostrarObjetivo();
     };
-    ligarGaiolasDosRaros(novoMapa);
     novoMapa.mobsDoMapa.mobs.forEach(ligarMob);
     // Ilhas (versão 1.0.7): a passagem terminou de subir; o jogador chegou na ilha nova
     novoMapa.avisos.aoLigar = () => {
@@ -956,8 +916,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.cena.add(jogador.modelo);
     mapa.cena.add(rastrosDaArma.grupo);
     limparRastrosDaArma(rastrosDaArma);
-    // Ilhas sorteadas (versão 1.0.37); até vencer a ilha 1 pela primeira vez, ela é a tropical
-    mapa.reiniciar?.({ comecaNaTropical: !venceuAlgumaIlha(), temVendedor: foiSolto(acharMorador('eremita')), ...separarVendedor(lerIlhasDoEndereco()) });
+    // Ilhas sorteadas (versão 1.0.37); a primeira é sempre a tropical (versão 1.0.80)
+    mapa.reiniciar?.({ temVendedor: foiSolto(acharMorador('eremita')), ...separarVendedor(lerIlhasDoEndereco()) });
     criarChefesQueFaltam(mapa);
     // Arcade: os mobs do mapa somem; eles voltam aos poucos, nas ondas
     mapa.mobsDoMapa.guardarTodos();
@@ -971,7 +931,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (new URLSearchParams(window.location.search).has('depurar')) {
       window.depuracaoDoMapa = {
         mapa, jogador, camera, lerDancaAtual, lerCombate: () => combate, escalada, contextoDosInimigos,
-        ostraDaIlha, gaiola, raros, passeio, papagaio, telaDoVendedor, lerQuarto: () => quarto,
+        ostraDaIlha, gaiola, passeio, papagaio, telaDoVendedor, lerQuarto: () => quarto,
         abertura, encontro, comecarEncontro, salaDeTestes,
         lerIlha: () => ({ numeroDaIlha, indiceDaOnda, totalDaOnda, mortosNaOnda, fase: mapa.lerFase(), etapaDaIlha }),
         chefes: mapa.chefes, chaoQuente: mapa.chaoQuente, frutas: mapa.frutas, lerTempoDaPartida: () => segundosDaPartida,
@@ -982,9 +942,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function colocarEfeitosNaCena() {
     ondasDeImpacto.colocarNaCena(mapa.cena);
     estouroDosTiros.colocarNaCena(mapa.cena);
-    raios.colocarNaCena(mapa.cena);
-    duplas.rastro.colocarNaCena(mapa.cena);
-    brilhosDourados.colocarNaCena(mapa.cena);
     nuvensDeFumaca.colocarNaCena(mapa.cena);
     bolasDeFogo.colocarNaCena(mapa.cena);
     espirrosDeAgua.colocarNaCena(mapa.cena);
@@ -1103,7 +1060,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (gaiola.estaFechada()) return ilha + 'Solte ' + amigo + '!';
       return ilha + (gaiola.jaAbriu() ? artigo + ' ' + nome.toLowerCase() + ' ' + (gaiola.lerMorador().destino ?? 'vai morar com você!') : 'Vencida!');
     }
-    if (raros?.estaPendente()) return ilha + (!raros.estaoFechadas() ? 'Vencida!' : temVagaParaBicho(combate) ? 'Solte um bicho raro!' : 'Sem vaga: jogue o bicho da mão!');
     if (etapaDaIlha === 'frutas') return ilha + 'Pegue a banana!';
     if (mapa?.lerFase() !== 'ligadas') return ilha + 'Vencida!';
     return ilha + (temEscolhaDeIlha() ? 'Escolha a ilha!' : 'Siga a passagem!');
@@ -1145,59 +1101,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Primeira vitória contra um chefe que prendia alguém: a gaiola cai do céu, depois da ostra
   function chamarGaiola(nomeDoChefe, espera) {
     const prisioneiro = acharPrisioneiro(nomeDoChefe);
-    if (prisioneiro && tempoDesmaiado < 0) gaiola.chamar(prisioneiro, espera, () => acharLugarDaGaiola());
+    if (prisioneiro && tempoDesmaiado < 0) gaiola.chamar(prisioneiro, espera, acharLugarDaGaiola);
   }
 
-  // Bichos raros (versão 1.0.73, gaiolasDosRaros.js): 2 gaiolas depois de cada chefe das ilhas
-  function ligarGaiolasDosRaros(novoMapa) {
-    raros = criarGaiolasDosRaros(novoMapa.cena, OPCOES_DOS_MAPAS);
-    raros.eventos.aoCair = gaiola.eventos.aoCair;
-    raros.eventos.aoGuardar = (bicho) => novoMapa.mobsDoMapa.guardarMob(bicho);
-    raros.eventos.aoBrilhar = brilhosDourados.soltarEmVolta;
-    raros.eventos.aoAcabar = raros.eventos.aoFechar = mostrarObjetivo;
-    raros.eventos.temVaga = () => temVagaParaBicho(combate);
-    raros.eventos.aoRecusar = () => {
-      tocarBaqueDeMadeira();
-      tremerCamera(0.08);
-      mostrarObjetivo();
-    };
-    raros.eventos.aoEscolher = (bicho, outro, aberta, outraAberta) => {
-      for (const { x, z } of [aberta, outraAberta]) nuvensDeFumaca.emitir(x, obterAlturaDoChao(x, z) + 0.6, z, 0.9);
-      const { x, y, z } = outro.modelo.position;
-      outro.jogarNoMar(x, y, z, acharLugarDoBichoNoMar(x + (x - aberta.x) * 5, z, { x: 0, y: 0, z: 0 }));
-      raroChegando = bicho;
-      registrarCaptura(bicho.idDoTipo);
-      tocarBaqueDeMadeira();
-      tocarFrutaEscolhida();
-      tremerCamera(0.15);
-      mostrarObjetivo();
-    };
-  }
-  // Solto da gaiola: vai para a mão assim que ela puder (versão 1.0.75)
-  function entregarRaro() {
-    if (!raroChegando) return;
-    if (raroChegando.capturado) {
-      cancelarTapa(combate, jogador); // o tapa que abriu a gaiola acaba aqui, como numa captura
-      if (!receberRaro(combate, jogador, raroChegando)) return;
-    }
-    raroChegando = null;
-  }
-  // Os 2 tipos são sorteados na hora de cair; os bichos são dos guardados do mapa
-  function prepararBichosRaros() {
-    const osDele = [combate.mobPego?.mob, combate.bichoVestido?.mob].filter((bicho) => bicho?.ehDourado).map((bicho) => bicho.idDoTipo); // não repete os que ele já tem
-    const [umTipo, outroTipo] = embaralhar(ORDEM_DOS_TIPOS_NAS_ONDAS.filter((tipo) => !osDele.includes(tipo)));
-    const bichos = [umTipo, outroTipo].map((tipo) => {
-      garantirBichos(tipo, 1);
-      const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1, [tipo]);
-      bicho.serPego();
-      bicho.virarRaro();
-      return bicho;
-    });
-    return { bichos, ...acharLugarDaGaiola(MEIA_DISTANCIA_DAS_GAIOLAS) };
-  }
   // Na frente do macaquinho, perto do meio da ilha e fora das pedras
-  // meiaDistancia: de cada uma das 2 gaiolas dos raros até o meio delas (0: uma gaiola só)
-  function acharLugarDaGaiola(meiaDistancia = 0) {
+  function acharLugarDaGaiola() {
     const centro = mapa.lerCentroDaIlha();
     const posicao = jogador.modelo.position;
     let melhor = null;
@@ -1214,7 +1122,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       x += centro.x;
       z += centro.z;
-      const folga = obterSolidos().reduce((menor, solido) => Math.min(menor, Math.hypot(Math.max(0, Math.abs(x - solido.x) - meiaDistancia), z - solido.z) - solido.raio - gaiola.raio), 1);
+      const folga = obterSolidos().reduce((menor, solido) => Math.min(menor, Math.hypot(x - solido.x, z - solido.z) - solido.raio - gaiola.raio), 1);
       const pertoDele = Math.max(0, 1.8 - Math.hypot(x - posicao.x, z - posicao.z));
       // Folga das pedras primeiro; depois, na frente dele do jeito que a câmera olha (o norte)
       const nota = Math.max(0, 0.3 - folga) * 20 + pertoDele * 10 + Math.min(i, 16 - i) * 0.1;
@@ -1225,9 +1133,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return { ...melhor, y: 0 };
   }
 
-  // Vida extra: em vez de perder, levanta com a vida cheia (uma vez por partida)
+  // Vida extra: em vez de perder, levanta com a vida cheia (uma vez por nível da melhoria, em cada partida)
   function usarVidaExtra() {
-    combate.temVidaExtra = false;
+    combate.vidasExtras -= 1;
     combate.perdeu = false;
     combate.vida = combate.vidaMaxima;
     combate.tempoSemDano = TEMPO_SEM_DANO_DA_VIDA_EXTRA;
@@ -1393,8 +1301,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mortosNaOnda = 0;
     mobsDaOnda.clear();
     tempoAteAProximaOnda = -1;
-    sortearTiposDaPartida(); // os 2 bichos de cada ilha (versão 1.0.72)
-    arremessos.limpar();
     perderAjudas(combate); // as do vendedor só valem na partida
     vaiComemorarOBicho = false;
     botaoDoVendedor.hidden = true;
@@ -1443,7 +1349,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function atualizarLojaDoVendedor(segundos) {
     const centro = mapa.lerCentroDaIlha();
     animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundos, 0, 0);
-    atualizarMobPego(combate, jogador, segundos, [], mapa.limite, mapa.obstaculos);
+    atualizarMobPego(combate, jogador, segundos);
     mapa.lerVendedor().atualizar(segundos, ONDE_SE_COMPRA.x, ONDE_SE_COMPRA.z);
     const { x, y, distancia } = ENQUADRE_DO_VENDEDOR;
     enquadrarNaLoja(camera, centro.x + x, y, centro.z + LUGAR_DA_BARRACA.z, distancia, 0, segundos);
@@ -1454,11 +1360,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     esconderArmaDoJogador(jogador);
     religarMobPego(combate, jogador);
   }
-  // Um dos bichos das ilhas até aqui aparece já na mão
-  const pegarBichoDoVendedor = () => pegarBichoGuardado(sortearTiposDaOnda(numeroDaIlha));
-  function pegarBichoGuardado(tipos) {
+  // Um bicho aparece já na mão (o do vendedor e o da sala de testes)
+  function pegarBichoGuardado() {
     mapa.mobsDoMapa.guardarMortos();
-    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1, tipos);
+    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1);
     if (!bicho) return false;
     const { x, y, z } = jogador.modelo.position;
     mapa.mobsDoMapa.chamarMob(bicho, x, z, y);
@@ -1487,15 +1392,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
     indiceDaOnda += 1;
     if (indiceDaOnda >= ONDAS_POR_ILHA) return;
-    // Os 2 tipos da ilha (versão 1.0.72); cada tipo novo é apresentado, um depois do outro
-    const tiposDaOnda = sortearTiposDaOnda(numeroDaIlha);
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, medirTamanhoDaOnda(numeroDaIlha), tiposDaOnda);
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, medirTamanhoDaOnda(numeroDaIlha));
     mobsParaApresentar.length = 0;
-    for (const tipoNovo of tiposDaOnda) {
-      if (jaFoiApresentado(tipoNovo)) continue; // versão 1.0.29: cada mob é apresentado uma vez só
-      const mobNovo = escolhidos.find((mob) => mob.idDoTipo === tipoNovo);
-      if (mobNovo) mobsParaApresentar.push(mobNovo);
-    }
+    // Versão 1.0.29: cada bicho é apresentado uma vez só
+    if (!jaFoiApresentado(escolhidos[0].idDoTipo)) mobsParaApresentar.push(escolhidos[0]);
     mobsDaOnda.clear();
     capturadosNaOnda.clear();
     const tempoParado = medirTempoParadoDaIlha(numeroDaIlha);
@@ -1556,12 +1456,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // de vida no alto da tela e, sem vida, fica tonta: o próximo golpe é o YOINK (o macaquinho a
   // agarra e joga no mar). Depois vêm as 3 frutas (frutas.js) e só então a próxima ilha sobe.
 
-  // Gelo que escorrega (versão 1.0.37): só com os pés no lago, sem estar voando de um golpe nem no
-  // meio do ataque do bicho
+  // Gelo que escorrega (versão 1.0.37): só com os pés no lago, sem estar voando de um golpe
   function estaPisandoNoGelo() {
     const posicao = jogador.modelo.position;
     return Boolean(mapa.ehGeloNoChao?.(posicao.x, posicao.z)) && posicao.y < ALTURA_MAXIMA_NO_GELO
-      && !estaNoAr(posicao) && !combate.empurrao && !combate.mobPego?.acao;
+      && !estaNoAr(posicao) && !combate.empurrao;
   }
 
   // Lama do Mangue (versão 1.0.48): só com os pés nela; pulando ou em cima de um nó de raiz, não
@@ -1582,7 +1481,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const temLuta = tempoDesmaiado < 0 && (etapaDaIlha === 'chefe' ? mapa.chefe.estaLutando && !mapa.chefe.foiDerrotado : etapaDaIlha === 'onda' && mobsDaOnda.size > 0);
     if (!temLuta || Math.random() > CHANCE_DE_BICHO_NO_CORAL || contarBichosNaLuta() >= MAXIMO_DE_BICHOS_PARA_O_CORAL_SOLTAR) return;
     mapa.mobsDoMapa.guardarMortos();
-    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1, sortearTiposDaOnda(numeroDaIlha));
+    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1);
     if (!bicho) return;
     mapa.mobsDoMapa.chamarMob(bicho, coral.x, coral.z, 0, medirTempoParadoDaIlha(numeroDaIlha), medirAtrasoDoAtaqueDaIlha(numeroDaIlha));
   }
@@ -1624,6 +1523,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (acertou) desviarDoMar(combate.empurrao);
       return acertou;
     },
+    // A onda do chefe bravo (versão 1.0.80): voa longe sem perder vida nem o bicho da mão
+    empurrarJogador(origemX, origemZ, forca) {
+      const { y } = jogador.modelo.position;
+      if (tempoDesmaiado >= 0 || combate.perdeu || Math.abs(y - (mapa.chefe?.y ?? 0)) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
+      causarDanoNoJogador(combate, jogador, 0, origemX, origemZ, true, forca, false, 0, true);
+      desviarDoMar(combate.empurrao);
+      tremerCamera(0.2);
+      return true;
+    },
     ferirDeLeve, // versão 1.0.36
     get conves() {
       return mapa.conves; // os pedaços do navio (versão 1.0.40)
@@ -1636,7 +1544,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     baterEmSolido: (solido, direcaoX = 0, direcaoZ = 0) => !mapa.objetosDestrutiveis.acenderSolido(solido) && Boolean(solido.ehCoral && mapa.objetosDestrutiveis.quebrarSolido(solido, direcaoX, direcaoZ)),
     acharPontoNoMar: (x, z, distancia, saida) => acharMarNaTela(x, z, distancia, saida),
     contarBichos: contarBichosNaLuta,
-    esperaAMenosDosBichos: medirEsperaAMenosDosBichos, // melhoria Isca cheirosa
     soltarBichos: soltarBichosDoChefe,
     efeitos: {
       poeira: (x, y, z, tamanho) => nuvensDeFumaca.emitir(x, obterAlturaDoChao(x, z) + y, z, tamanho),
@@ -1664,8 +1571,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const alturaDoGolpe = (onde === chefe ? chefe.ficha.medirAlturaDoGolpe?.(chefe) : null) ?? ALTURA_DO_GOLPE_NO_CHEFE;
       numerosDeDano.mostrar(onde.x, onde.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, onde.z, dano, naAbertura || dano >= 4 ? 'forte' : 'chefe');
       contarGolpeSeguido();
-      anotarGolpeDaDupla(onde);
-      if (combate.mobPego) registrarAcertoDoBicho(combate, onde); // o bicho da mão gasta como num mob
+      if (combate.mobPego) registrarAcertoDoBicho(combate); // o bicho da mão gasta como num mob
       tocarTapa(1 + Math.min(8, Math.max(0, chefe.golpesSeguidos - 1)) * 0.09); // golpes seguidos: cada vez mais agudo
       if (naAbertura) tremerCamera(0.12);
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
@@ -1704,7 +1610,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       const esperaDaOstra = soltarPerolas(); // só na primeira vez (versão 1.0.35)
       chamarGaiola(chefe.ficha.nome, esperaDaOstra + 0.3);
-      if (numeroDaIlha < ILHA_DO_KRAKEN && tempoDesmaiado < 0) raros.chamar(esperaDaOstra + ESPERA_DAS_GAIOLAS, prepararBichosRaros);
       // Os bichos que sobraram somem numa fumaça (o da mão fica)
       for (const mob of mapa.mobsDoMapa.mobs) {
         if (mob.modelo.visible && !mob.capturado && !mapa.mobsDoMapa.estaGuardado(mob)) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
@@ -1795,7 +1700,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
 
   function atualizarLutaDoChefe(segundos) {
-    atualizarChefe(mapa.chefe, segundos * (mapa.chefe.tempoLento > 0 ? RITMO_DO_CHEFE_LENTO : 1)); // tinta do polvo
+    atualizarChefe(mapa.chefe, segundos);
   }
 
   // Bichos na luta: os soltos na ilha mais o da mão (sem nenhum, o chefe solta 2 do mar)
@@ -1809,12 +1714,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return quantidade;
   }
 
-  // Os bichos pulam do mar em volta do jogador, como numa onda (só dos tipos já liberados)
-  // tipos: só estes (os polvinhos do Kraken); origem: { x, y, z } de onde pulam, no lugar do mar
-  function soltarBichosDoChefe(quantidade, { tipos = null, origem = null } = {}) {
+  // Os bichos pulam do mar em volta do jogador, como numa onda
+  // origem: { x, y, z } de onde pulam, no lugar do mar (a boca do Kraken)
+  function soltarBichosDoChefe(quantidade, origem = null) {
     if (tempoDesmaiado >= 0) return;
     mapa.mobsDoMapa.guardarMortos();
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, tipos || sortearTiposDaOnda(numeroDaIlha));
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade);
     const tempoParado = medirTempoParadoDaIlha(numeroDaIlha);
     const atrasoDoAtaque = medirAtrasoDoAtaqueDaIlha(numeroDaIlha);
     const ocupados = []; // de onde os outros desta leva pularam
@@ -1889,116 +1794,23 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.chefe?.ficha.estourarExtras?.(mapa.chefe, estouroDosTiros);
     tremerCamera(TREMOR_DO_ESTOURO);
   }
-  // O golpe forte, que cada bicho dá ao chegar (o resto é arremessosDosBichos.js)
+  // O golpe forte, que o bicho dá ao chegar (o resto é arremessosDosBichos.js). Não é golpe do bicho da
+  // mão: não gasta ele (versão 1.0.72)
   function acertarComOBichoJogado(alvo) {
-    baterSemGastar(() => darGolpeDoBichoJogado(alvo));
-  }
-  // O que não é golpe do bicho da mão não gasta ele nem conta para o raio (versão 1.0.72)
-  function baterSemGastar(bater) {
     combate.golpeDeFora = true;
-    bater();
+    darGolpeDoBichoJogado(alvo);
     combate.golpeDeFora = false;
   }
-  // Dano certo (beliscão, volta da arraia e raio): só em quem dá para acertar agora
-  function acertarDeFora(alvo, dano) {
-    if (tempoDesmaiado >= 0) return;
-    danoVemDeFora = true;
-    baterSemGastar(() => {
-      if (alvo.ehTentaculo) alvo.receberDano(dano);
-      else if (alvo.ehChefe) causarDanoNoChefe(alvo, dano);
-      else {
-        const posicao = jogador.modelo.position;
-        const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) || 1;
-        alvo.receberGolpe(1, (alvo.x - posicao.x) / distancia, (alvo.z - posicao.z) / distancia, 1, dano);
-      }
-    });
-    danoVemDeFora = false;
-  }
-  const podeApanharDeFora = (alvo) => podeLevarOBichoJogado(alvo) && alvo.podeSerAcertado;
-  const raios = criarRaios();
   const arremessos = criarArremessos({
     baterForte: acertarComOBichoJogado,
-    baterFraco: acertarDeFora,
-    // No bicho comum, já tonto pelo impacto, o beliscão só não o deixa acordar
-    beliscar(alvo, dano) {
-      if (alvo.ehChefe || alvo.ehTentaculo) acertarDeFora(alvo, dano);
-      else if (alvo.estaNocauteado) {
-        alvo.tranco = 1;
-        alvo.tempoAtordoado = Math.max(alvo.tempoAtordoado, TONTO_DEPOIS_DO_BELISCAO);
-        tocarTapa();
-      }
-    },
     listarAlvos: () => inimigosDaIlha,
-    podeApanhar: podeApanharDeFora,
-    posicaoDoJogador: jogador.modelo.position,
-    respingar: (...gotas) => estouroDosTiros.respingar(...gotas),
-    soltarRaio: (...pontos) => raios.soltar(...pontos),
-    mostrarOnda: (x, z) => ondasDeImpacto.emitir(x, jogador.modelo.position.y, z),
-    tocarChoque,
+    podeApanhar: (alvo) => podeLevarOBichoJogado(alvo) && alvo.podeSerAcertado,
   });
-
-  // O 5º golpe com a água-viva vestida (versão 1.0.72): um raio da cabeça dele até o alvo, que vale mais
-  // 1 golpe. O tonto não apanha (voaria para o mar): o raio procura outro ali perto
-  function soltarRaioDaAguaViva() {
-    const { alvoDoRaio } = combate;
-    if (!alvoDoRaio) return;
-    combate.alvoDoRaio = null;
-    const perto = (outro) => podeApanharDeFora(outro) && Math.hypot(outro.x - alvoDoRaio.x, outro.z - alvoDoRaio.z) - (outro.raio || 0) <= ALCANCE_DO_RAIO;
-    const alvo = podeApanharDeFora(alvoDoRaio) ? alvoDoRaio : acharMaisPerto(inimigosDaIlha, perto);
-    const onde = alvo || alvoDoRaio;
-    const { x, y, z } = jogador.modelo.position;
-    raios.soltar(x, y + ALTURA_DE_ONDE_SAI_O_RAIO, z, onde.x, (onde.modelo?.position.y ?? 0) + (onde.ehChefe ? 1.3 : 0.5), onde.z);
-    tocarChoque();
-    tremerCamera(0.12);
-    if (alvo) acertarDeFora(alvo, (alvo.ehChefe || alvo.ehTentaculo ? DANO_DO_GOLPE_COM_BICHO : 1) * medirGolpesDoRaio(combate));
-  }
-
-  // Duplas (versão 1.0.73, duplas.js)
-  const duplas = criarDuplas({
-    bater: acertarDeFora,
-    listarAlvos: () => inimigosDaIlha,
-    podeApanhar: podeApanharDeFora,
-    respingar: (...gotas) => estouroDosTiros.respingar(...gotas),
-    soltarRaio: (...pontos) => raios.soltar(...pontos),
-    tocarChoque,
-    estaNoChao: () => !estaNoAr(jogador.modelo.position) && !estaEscalando(escalada),
-    aoFormar(dupla) {
-      mostrarNomeDaDupla(dupla.nome);
-      tocarEstrelaAparecendo(3);
-    },
-  });
-  function anotarGolpeDaDupla(alvo) {
-    if (combate.mobPego && !combate.golpeDeFora) duplas.anotarGolpe(alvo, !combate.mobPego.usoJaContou);
-  }
-  const nomeDaDupla = document.getElementById('nomeDaDupla');
-  let fimDoNomeDaDupla = 0;
-  function mostrarNomeDaDupla(nome) {
-    clearTimeout(fimDoNomeDaDupla);
-    nomeDaDupla.textContent = nome;
-    nomeDaDupla.hidden = true;
-    void nomeDaDupla.offsetWidth; // a animação recomeça
-    nomeDaDupla.hidden = false;
-    fimDoNomeDaDupla = setTimeout(() => { nomeDaDupla.hidden = true; }, DURACAO_DO_NOME_DA_DUPLA * 1000);
-  }
-  // Brilhinhos em volta da cabeça de quem veste um raro, ou do raro na mão
-  const brilhosDourados = criarBrilhosDourados();
-  let tempoAteOBrilho = 0;
-  function brilharORaro(segundos) {
-    brilhosDourados.atualizar(segundos, camera);
-    tempoAteOBrilho -= segundos;
-    if (tempoAteOBrilho > 0 || tempoDesmaiado >= 0) return;
-    tempoAteOBrilho = TEMPO_ENTRE_BRILHOS_DO_RARO;
-    const { x, y, z } = jogador.modelo.position;
-    if (temPoderDobrado(combate)) brilhosDourados.soltarEmVolta(x, y + 1.3, z, 0.6);
-    const naMao = combate.mobPego?.mob;
-    if (naMao?.ehDourado) brilhosDourados.soltarEmVolta(naMao.modelo.position.x, naMao.modelo.position.y + 0.4, naMao.modelo.position.z, 0.5);
-  }
 
   // O corpo com o bicho vestido (ou sem ele) e o "puf"
   const avisosDaRoupa = {
-    trocarCorpo(tipo, ehDourado = false) {
+    trocarCorpo(tipo) {
       jogador.roupaDeBicho = tipo;
-      jogador.roupaDourada = ehDourado;
       vestirNaIlha();
       const { x, y, z } = jogador.modelo.position;
       nuvensDeFumaca.emitir(x, y + ALTURA_DO_PUF, z, TAMANHO_DO_PUF);
@@ -2013,7 +1825,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
   function contarCaptura() {
     if (combate.mobPego) registrarCaptura(combate.mobPego.mob.idDoTipo);
-    if (curarNaCaptura(combate)) tocarEstrelaAparecendo(2); // melhoria Abraço que cura
   }
 
   // Um chefe, bicho ou tentáculo tapa o macaquinho? (o contorno preto dele, versão 1.0.72)
@@ -2102,7 +1913,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         chamarChefe();
       }
     }
-    const temPrisioneiro = gaiola.estaPendente() || raros.estaPendente(); // a partida espera ele sair, e a escolha do raro
+    const temPrisioneiro = gaiola.estaPendente(); // a partida espera ele sair
     if (tempoParaAsFrutas > 0 && !temPrisioneiro) {
       tempoParaAsFrutas -= segundos;
       if (tempoParaAsFrutas <= 0) {
@@ -2351,7 +2162,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (tempoDesmaiado >= 0) expressao = 'tonto';
     else if (combate.empurrao && !combate.empurrao.ehPulo) expressao = 'dor';
     else if (combate.tempoAtordoado > 0) expressao = 'tonto';
-    else if (combate.tapa || combate.golpe || combate.mobPego?.acao) expressao = 'bravo';
+    else if (combate.tapa || combate.golpe) expressao = 'bravo';
     definirExpressao(jogador.juntas.rosto, expressao);
   }
 
@@ -2367,8 +2178,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     receberBilhete({ quando: 'derrota', chefe: chefeDaDerrota }); // versão 1.0.43
     papagaio.esconder();
     gaiola.esconder(); // volta na próxima vitória
-    raros.esconder();
-    duplas.zerar();
     soltarEscalada(escalada, jogador);
     tempoDesmaiado = 0;
     botaoProximaOnda.hidden = true;
@@ -2475,9 +2284,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     bolasDeFogo.atualizar(segundos);
     espirrosDeAgua.atualizar(segundos);
     numerosDeDano.atualizar(segundos, camera);
-    raios.atualizar(segundos);
-    brilharORaro(segundos);
-    iconeDoPoder.atualizar(combate, tempoDesmaiado < 0, duplas.lerDupla());
+    iconeDoPoder.atualizar(combate, tempoDesmaiado < 0);
     // Vida do jogador na barra. Desde a versão 1.0.24 ela não volta sozinha: só com bananas.
     mostrarBarraDeVida(tempoDesmaiado < 0 ? combate.vida / combate.vidaMaxima : 0);
     const tamanhoDaBarra = medirTamanhoDaBarra(combate); // a melhoria Mais vida alonga a barra
@@ -2486,11 +2293,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       barraDeVida.style.setProperty('--tamanhoDaBarra', tamanhoDaBarra);
     }
     // O que ele tem guardado: vida extra, cacho e concha (versão 1.0.59). Só mexe na página quando muda
-    const guardados = (combate.temVidaExtra ? 1 : 0) + (combate.temCachoGuardado ? 2 : 0) + (combate.temConchaEscudo ? 4 : 0);
+    const guardados = (combate.temCachoGuardado ? 1 : 0) + (combate.temConchaEscudo ? 2 : 0) + combate.vidasExtras * 4;
     if (guardados !== guardadosNaTela) {
       guardadosNaTela = guardados;
       sinalDaVidaExtra.hidden = guardados === 0;
-      sinalDaVidaExtra.textContent = [combate.temVidaExtra && '♥ +1', combate.temCachoGuardado && '🍌', combate.temConchaEscudo && '🐚'].filter(Boolean).join('  ');
+      sinalDaVidaExtra.textContent = [combate.vidasExtras > 0 && '♥ +' + combate.vidasExtras, combate.temCachoGuardado && '🍌', combate.temConchaEscudo && '🐚'].filter(Boolean).join('  ');
     }
     esconderHudForaDaLuta();
     // Atordoado ou imobilizado (versão 1.0.16, pedido do dono): as 3 estrelinhas ficam na cabeça.
@@ -2764,7 +2571,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       prepararArcade();
       this.cena = mapa.cena;
       jogador.roupaDeBicho = null; // o bicho vestido some no fim da partida (versão 1.0.72)
-      jogador.roupaDourada = false;
       vestirJogador(jogador, obterArmasEquipadas());
       // A primeira ilha (mapaDaArena.js) põe o início perto do meio, olhando para o norte
       colocarJogadorNoInicio();
@@ -2778,8 +2584,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       telaDeDecoracao.fechar();
       telaDoVendedor.fechar();
       gaiola.esconder();
-      raros.esconder();
-      duplas.zerar();
       prepararCatalogo();
       prepararMoradores();
       estrelinhasDoJogador.zerar();
@@ -2834,7 +2638,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       telaDeDecoracao.fechar();
       telaDoVendedor.fechar();
       gaiola?.esconder();
-      raros?.esconder();
       papagaio?.esconder();
       avisoDePerola.esconder();
       estaAtiva = false;
@@ -2947,7 +2750,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         // Atordoado (versão 0.20.59): o joystick não move o personagem
         const controle = combate.empurrao || combate.tempoAtordoado > 0 ? JOYSTICK_PARADO : joystick;
         cortarRecuperacaoParaAndar(combate, controle.estaAtivo);
-        const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate) * medirVelocidadeDosPes() * medirVelocidadeDoPoder(combate) * (estaPisandoNaLama() ? VELOCIDADE_NA_LAMA : 1);
+        const multiplicadorDeVelocidade = medirMultiplicadorDeVelocidade(combate) * (estaPisandoNaLama() ? VELOCIDADE_NA_LAMA : 1);
         atualizarMiraAutomatica();
         // Escalada (versão 1.0.7): agarrado, o joystick sobe, dá a volta ou solta (escalada.js);
         // andando contra uma pedra ou um coqueiro, agarra
@@ -2961,8 +2764,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
             jogador, controle, segundosDesdeUltimoQuadro,
             mapa.limite, mapa.obstaculos, multiplicadorDeVelocidade, combate.alvoDaMira, estaPisandoNoGelo()
           );
-          if (estaPlanando(combate)) amaciarAQueda(jogador.modelo.position, medirQuedaPlanando(combate)); // a arraia vestida
-          if (!combate.golpe && !combate.empurrao && !combate.mobPego?.acao) {
+          if (!combate.golpe && !combate.empurrao) {
             tentarComecarEscalada(escalada, jogador, controle);
           }
         }
@@ -2970,13 +2772,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         posarEscalando(escalada, jogador.juntas);
         tentarComerBanana();
         animarBananaVoando(segundosDesdeUltimoQuadro);
-        combate.inimigos = inimigosDaIlha; // para onde vai o ataque do mob pego (mobPego.js)
         combate.objetosDestrutiveis = mapa.objetosDestrutiveis?.objetos || []; // o tapa também quebra (tapa.js)
         if (gaiola.estaFechada()) combate.objetosDestrutiveis = [gaiola]; // a do prisioneiro na frente de tudo
-        else if (raros.estaoFechadas()) combate.objetosDestrutiveis = raros.gaiolas;
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Bicho capturado (versão 0.20.70): depois do golpe, para o peixe-espada seguir a mão
-        atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
+        atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro);
         // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
         atualizarTapa(combate, jogador, alvosDoTapa, segundosDesdeUltimoQuadro);
         atualizarArremessoNoMar(combate, jogador, segundosDesdeUltimoQuadro);
@@ -2986,20 +2786,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
           contarCaptura();
           comecarComemoracao(comemoracao);
         }
-        entregarRaro();
         atualizarBichoDeRoupa(combate, jogador, segundosDesdeUltimoQuadro, avisosDaRoupa); // versão 1.0.72
-        soltarRaioDaAguaViva();
-        duplas.atualizar(combate, segundosDesdeUltimoQuadro, jogador.modelo.position); // versão 1.0.73
-        arremessos.atualizar(segundosDesdeUltimoQuadro);
         atualizarRastrosDaArma(rastrosDaArma, jogador.juntas, combate, segundosDesdeUltimoQuadro);
         tocarEscadinhaDosGolpes(segundosDoQuadro);
       }
       atualizarExpressaoDoJogador();
 
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
-      contextoDosInimigos.inimigos = inimigosDaIlha; // para o contexto dos bichos
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
-      // Projéteis (versão 1.0.36): chefes, polvo e água-viva
+      // Projéteis (versão 1.0.36): chefes e bichos
       mapa.projeteis?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, tempoDesmaiado < 0 && !estaEscalando(escalada), mapa.lerCentroDaIlha());
       tentarComecarApresentacao();
 
@@ -3010,7 +2805,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         tocarFrutaEscolhida();
       }
       if (combate.perdeu && tempoDesmaiado < 0) {
-        if (combate.temVidaExtra) usarVidaExtra();
+        if (combate.vidasExtras > 0) usarVidaExtra();
         else comecarDesmaio();
       }
       atualizarPassarinhos(segundosDoQuadro, combate.tempoImobilizado > 0 && tempoDesmaiado < 0);
@@ -3025,7 +2820,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // Versão 1.0.57: ela fica sempre no chefe (os tiros, e a hora em que ele cansa)
       const temFocoProprio = Boolean(chefeNaLuta?.ficha.lerFoco); // o Kraken: o tentáculo preso, ou só o jogador
       const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
-      const alvo = (gaiola.estaFechada() ? gaiola : raros.estaoFechadas() ? raros.meio : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
+      const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
       // Versão 1.0.58 (pedido do dono): com o chefe tonto, quanto mais perto o jogador, mais zoom; o golpe
       // que acaba a fase também (a câmera lenta)
       const estaApanhando = alvo?.ehChefe && (alvo.tempoDeAbertura > 0 || (foiOFimDaFase && tempoDeCameraLenta > 0));
@@ -3037,8 +2832,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       atualizarParticulas(segundosDoQuadro);
       ostraDaIlha.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       gaiola.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
-      raros.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, !gaiola.estaPendente());
-      raros.porIconesNaTela(camera);
       papagaio.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       conchaEscudo.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, Boolean(combate.temConchaEscudo) && tempoDesmaiado < 0);
       atualizarBotaoDoVendedor();
@@ -3065,12 +2858,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (tempoDesmaiado >= 0 || estaEscalando(escalada)) return; // agarrado: as mãos estão ocupadas
       if (estaComemorando(comemoracao) || estaApresentando(apresentacao)) return; // numa cena curta: espera
       // Gaiola na frente e ao alcance: com um bicho na mão, o toque bate nela sem gastar o bicho
-      if (combate.mobPego && (gaiola.estaFechada() || raros.estaoFechadas())) {
+      if (combate.mobPego && gaiola.estaFechada()) {
         const posicao = jogador.modelo.position;
-        const naFrente = acharMaisPerto(gaiola.estaFechada() ? [gaiola] : raros.gaiolas, (uma) => Math.hypot(uma.x - posicao.x, uma.z - posicao.z) - uma.raio < ALCANCE_DO_TOQUE_NA_GAIOLA
-          && medirDesvioDaFrente(jogador.anguloDoCorpo, posicao, uma) <= ABERTURA_DO_ARREMESSO);
-        if (naFrente) {
-          naFrente.receberGolpe();
+        if (Math.hypot(gaiola.x - posicao.x, gaiola.z - posicao.z) - gaiola.raio < ALCANCE_DO_TOQUE_NA_GAIOLA
+          && medirDesvioDaFrente(jogador.anguloDoCorpo, posicao, gaiola) <= ABERTURA_DO_ARREMESSO) {
+          gaiola.receberGolpe();
           return;
         }
       }

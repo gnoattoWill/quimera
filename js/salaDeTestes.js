@@ -1,9 +1,8 @@
 // Sala de testes (versão 1.0.63, pedido do dono: "faça uma debug room"). Uma ilha vazia, sem ondas, com
-// um painel para chamar qualquer bicho ou chefe e mudar as regras. Abre em Configurações. Nada do que
+// um painel para chamar bichos ou qualquer chefe e mudar as regras. Abre em Configurações. Nada do que
 // acontece nela vai para o save (save.js, comecarTestesNoSave).
 // Aqui fica o painel e o que está ligado; quem faz as coisas acontecerem é a tela (telaDeMissao.js, acoes).
-import { NOMES_DOS_MOBS } from './arcade.js';
-import { DUPLAS } from './duplas.js';
+import { TIPOS_DE_BICHO } from './arcade.js';
 
 // ilha: um tipo de mapaDaArena.js; modelo: o nome no visualizador (?visualizar=)
 const CHEFES_DA_SALA = [
@@ -16,11 +15,10 @@ const CHEFES_DA_SALA = [
   { ilha: 'navio', nome: 'Kraken', modelo: 'kraken' },
 ];
 const RITMO_LENTO = 0.25;
-const NOMES_DOS_BICHOS = Object.entries(NOMES_DOS_MOBS).map(([id, nome]) => ({ id, nome: nome.charAt(0) + nome.slice(1).toLowerCase() }));
 
-// acoes: trocarIlha(tipo), soltarBichos(tipo, quantidade), porBichoNaMao(tipo), vestirBicho(tipo, ehRaro), tirarRoupa(),
-//   formarDupla([na mão, de roupa]), chamarRaros(), verFinal(cena), jogarBichosNoMar(),
-//   tirarBichos(), chamarChefe(), deixarTonto(), adiantarFase(), encherVida(), cairNoMar(), sair()
+// acoes: trocarIlha(tipo), soltarBichos(quantidade), porBichoNaMao(), vestirBicho(), tirarRoupa(),
+//   verFinal(cena), jogarBichosNoMar(),
+//   tirarBichos(), chamarChefe(), deixarTonto(), deixarBravo() (só tonto), adiantarFase(), encherVida(), cairNoMar(), sair()
 export function criarSalaDeTestes(acoes) {
   const botaoTestes = document.getElementById('botaoTestes');
   const botaoDoMenu = document.getElementById('botaoSalaDeTestes'); // já está nela: some do menu
@@ -29,7 +27,6 @@ export function criarSalaDeTestes(acoes) {
   const sala = {
     estaLigada: false,
     ilha: 'tropical',
-    bicho: 'peixe',
     estaInvencivel: false,
     ritmo: 1, // do tempo: 1 = normal
     estaComPainelAberto: () => !painel.hidden,
@@ -77,21 +74,15 @@ export function criarSalaDeTestes(acoes) {
   function montarPainel() {
     const chefe = CHEFES_DA_SALA.find((item) => item.ilha === sala.ilha);
     conteudo.replaceChildren(
-      ...montarGrupo('Bicho', NOMES_DOS_BICHOS.map(({ id, nome }) => criarEscolha(nome, () => { sala.bicho = id; }, sala.bicho === id))),
-      ...montarGrupo('O que fazer com ele', [
-        criarAcao('Soltar 1', () => acoes.soltarBichos(sala.bicho, 1)),
-        criarAcao('Soltar 5', () => acoes.soltarBichos(sala.bicho, 5)),
-        criarAcao('Pôr na mão', () => acoes.porBichoNaMao(sala.bicho)),
-        criarAcao('Vestir', () => acoes.vestirBicho(sala.bicho)),
-        criarAcao('Vestir dourado', () => acoes.vestirBicho(sala.bicho, true)),
+      ...montarGrupo('Bicho', [
+        criarAcao('Soltar 1', () => acoes.soltarBichos(1)),
+        criarAcao('Soltar 5', () => acoes.soltarBichos(5)),
+        criarAcao('Pôr na mão', acoes.porBichoNaMao),
+        criarAcao('Vestir', acoes.vestirBicho),
         criarAcao('Tirar a roupa', acoes.tirarRoupa),
         criarAcao('Jogar todos no mar', acoes.jogarBichosNoMar),
         criarAcao('Tirar todos', acoes.tirarBichos),
-        criarBotao('Ver o modelo', () => verModelo(sala.bicho)),
-      ]),
-      ...montarGrupo('Duplas e raros', [
-        ...DUPLAS.map(({ nome, bichos }) => criarAcao(nome.charAt(0) + nome.slice(1).toLowerCase(), () => acoes.formarDupla(bichos))),
-        criarAcao('2 gaiolas', acoes.chamarRaros),
+        criarBotao('Ver o modelo', () => verModelo(TIPOS_DE_BICHO[0])),
       ]),
       ...montarGrupo('Chefe (cada um na ilha dele)', CHEFES_DA_SALA.map(({ ilha, nome }) => criarEscolha(nome, () => {
         if (sala.ilha === ilha) return;
@@ -101,6 +92,7 @@ export function criarSalaDeTestes(acoes) {
       ...(chefe ? montarGrupo('O que fazer com ele', [
         criarAcao('Começar a luta', acoes.chamarChefe),
         criarAcao('Deixar tonto', acoes.deixarTonto),
+        criarAcao('Deixar bravo', acoes.deixarBravo),
         criarAcao('Próxima fase', acoes.adiantarFase),
         criarAcao('Tirar o chefe', () => acoes.trocarIlha(sala.ilha)),
         criarBotao('Ver o modelo', () => verModelo(chefe.modelo)),

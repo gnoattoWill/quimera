@@ -226,12 +226,6 @@ export function lancarNoAr(posicao, velocidadeParaCima) {
   ultimo.momento = performance.now();
 }
 
-// Planando (a arraia vestida, versão 1.0.72): desce no máximo a esta velocidade
-export function amaciarAQueda(posicao, velocidadeMaxima) {
-  const ultimo = ultimosLugares.get(posicao);
-  if (ultimo) ultimo.velocidadeDaQueda = Math.min(ultimo.velocidadeDaQueda, velocidadeMaxima);
-}
-
 // O corpo fica exatamente onde está (quem move é quem chama). Parado no ar: quando soltar,
 // começa a cair daqui.
 export function prenderNaPosicao(posicao) {

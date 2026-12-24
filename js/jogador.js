@@ -35,7 +35,6 @@ export function criarJogador() {
     sombra,
     juntas: null, // preenchidas por vestirJogador
     roupaDeBicho: null, // o tipo do bicho vestido (versão 1.0.72, bichoDeRoupa.js)
-    roupaDourada: false, // e se ele é raro (versão 1.0.73)
     estadoDaAnimacao: criarEstadoDaAnimacao(),
     anguloDoCorpo: 0,
     velocidadeDeGiro: 0, // radianos por segundo, para inclinar o corpo nas curvas
@@ -46,8 +45,8 @@ export function criarJogador() {
 // Monta o corpo do jogador: o macaquinho, com o bicho vestido (bichoDeRoupa.js) se houver
 // armasEquipadas (opcional): a arma escolhida no save (fica escondida, ver mobPego.js)
 export function vestirJogador(jogador, armasEquipadas = null) {
-  const { roupaDeBicho, roupaDourada } = jogador;
-  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true, roupaDeBicho, roupaDourada });
+  const { roupaDeBicho } = jogador;
+  jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true, roupaDeBicho });
   equiparArmasNoModelo(jogador.juntas, armasEquipadas, { usarCurvatura: true });
   // Na missão: contorno preto quando algo esconde o jogador (contornoEscondido.js)
   if (jogador.mostraContornoEscondido) criarContornoDoJogadorEscondido(jogador.partesDoCorpo);

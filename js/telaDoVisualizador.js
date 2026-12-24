@@ -8,10 +8,6 @@ import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.
 import { contarTriangulos } from './geometriaFacetada.js';
 import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
-import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
-import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
-import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
-import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
 import { adicionarBuraco } from './ilhas.js';
 import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_RECIFE, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_MANGUE, BIOMA_DO_CEMITERIO } from './biomas.js';
@@ -51,24 +47,6 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
     nome: 'Peixe', criar: criarModeloDoPeixeDesenho, posar: posarPeixe, velocidadeDoPasso: 12, distancia: 1.1,
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Se debatendo: esquerda', valores: { bicada: 0.6, pendulo: -1 } },
       { nome: 'Na mão', valores: { estaPego: true } }, { nome: 'Se debatendo: direita', valores: { bicada: 0.6, pendulo: 1 } }],
-  },
-  // Mobs da praia (versão 1.0.8, pedido do dono)
-  caranguejo: {
-    nome: 'Caranguejo', criar: criarModeloDoCaranguejo, posar: posarCaranguejo, velocidadeDoPasso: 12, distancia: 0.8,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: pinças abertas', valores: { aviso: 1 } }, { nome: 'Beliscão', valores: { pinca: 1 } }],
-  },
-  polvo: {
-    nome: 'Polvo', criar: criarModeloDoPolvo, posar: posarPolvo, velocidadeDoPasso: 8, distancia: 1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: tentáculos', valores: { aviso: 1 } }, { nome: 'Chicote', valores: { chicote: 1, giroDosTentaculos: 0.5 } }],
-  },
-  aguaViva: {
-    nome: 'Água-viva', criar: criarModeloDaAguaViva, posar: posarAguaViva, velocidadeDoPasso: 6, distancia: 1.1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: piscando', valores: { aviso: 1 } }, { nome: 'Choque', valores: { choque: 1 } }],
-  },
-
-  arraia: {
-    nome: 'Arraia', criar: criarModeloDaArraia, posar: posarArraia, velocidadeDoPasso: 8, distancia: 1.1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso: rabo para cima', valores: { aviso: 1 } }, { nome: 'Ferrão', valores: { ferrao: 1 } }],
   },
   // Chefe da ilha Tropical (versão 1.0.28, etapa R1): todos os avisos e ataques no botão de pose
   moreia: {
@@ -110,14 +88,10 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   },
 };
 
-// Modelos pintados (os chefes de js/chefesIlustrados e os bichos de peixeDesenho.js e bichoPintado.js). luzDaIlha: as cores da ilha dele,
+// Modelos pintados (os chefes de js/chefesIlustrados e o peixe, peixeDesenho.js). luzDaIlha: as cores da ilha dele,
 // no botão "Luz"; criarPalco: o que fica no chão
 const ILUSTRADOS = {
   peixe: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
-  caranguejo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.25 },
-  polvo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.3 },
-  aguaViva: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
-  arraia: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.3 },
   moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
   tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9 },
   peixeLeao: { luzDaIlha: BIOMA_RECIFE, alturaDoRosto: 1.2 },

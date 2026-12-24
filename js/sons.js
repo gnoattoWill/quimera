@@ -7,7 +7,6 @@
 // Versão 1.0.8 (pedido do dono):
 // - tocarDano: o macaquinho apanhou ("tum" + gritinho "iii!");
 // - tocarDesmaio: a última estrela (apito caindo, "plof" e o "uá uá uááá" triste);
-// - tocarChoque: zumbido elétrico do choque da água-viva (versão 1.0.9);
 // - comecarMusica / pararMusica: pagodinho de praia em loop (musica.js).
 // O navegador só deixa tocar som depois de um toque na tela: o primeiro toque liga o áudio.
 const VOLUME_GERAL = 0.55;
@@ -331,41 +330,6 @@ export function tocarDesmaio() {
     trombone.start(inicio);
     trombone.stop(inicio + duracao + 0.05);
   });
-}
-
-// Choque da água-viva (versão 1.0.9): zumbido elétrico que treme (serra com a altura pulando) e
-// estalos de chiado por cima
-export function tocarChoque() {
-  if (!podeTocar()) return;
-  const agora = contextoDeAudio.currentTime;
-  const duracao = 0.4;
-  const zumbido = contextoDeAudio.createOscillator();
-  zumbido.type = 'sawtooth';
-  zumbido.frequency.setValueAtTime(110, agora);
-  const tremido = contextoDeAudio.createOscillator();
-  tremido.type = 'square';
-  tremido.frequency.value = 38;
-  const forcaDoTremido = contextoDeAudio.createGain();
-  forcaDoTremido.gain.value = 70;
-  tremido.connect(forcaDoTremido);
-  forcaDoTremido.connect(zumbido.frequency);
-  const filtro = contextoDeAudio.createBiquadFilter();
-  filtro.type = 'bandpass';
-  filtro.frequency.value = 900;
-  filtro.Q.value = 0.8;
-  zumbido.connect(filtro);
-  filtro.connect(criarEnvelope(agora, 0.35, duracao, 0.005));
-  const estalos = contextoDeAudio.createBufferSource();
-  estalos.buffer = ruidoBranco;
-  const agudo = contextoDeAudio.createBiquadFilter();
-  agudo.type = 'highpass';
-  agudo.frequency.value = 3000;
-  estalos.connect(agudo);
-  agudo.connect(criarEnvelope(agora, 0.3, duracao * 0.8, 0.002));
-  for (const fonte of [zumbido, tremido, estalos]) {
-    fonte.start(agora);
-    fonte.stop(agora + duracao + 0.05);
-  }
 }
 
 // Splash (versão 1.0.14, pedido do dono: "mobs e personagem fazem um splash com som de splash

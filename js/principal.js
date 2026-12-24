@@ -10,7 +10,7 @@ import { criarTelaDeMissao } from './telaDeMissao.js';
 // Aparece ao lado do FPS para saber se o celular está rodando a versão nova ou uma cópia
 // antiga guardada (cache).
 // Versão 1.0.N: soma 1 a cada pull request juntado à main (ver CLAUDE.md, "Versão do jogo").
-const VERSAO_DO_JOGO = 'versão 1.0.79';
+const VERSAO_DO_JOGO = 'versão 1.0.80';
 
 // Limita o salto de tempo quando a aba volta do segundo plano
 const MAXIMO_DE_SEGUNDOS_POR_QUADRO = 0.1;
@@ -127,7 +127,7 @@ function executarQuadro(momentoAtual) {
 // abre o visualizador de modelos (para avaliar o modelo girando).
 const parametrosDoEndereco = new URLSearchParams(window.location.search);
 const modeloParaVisualizar = parametrosDoEndereco.get('visualizar');
-if (['personagem', 'peixe', 'caranguejo', 'polvo', 'aguaViva', 'arraia', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo', 'tamboril', 'crocodilo', 'kraken', 'tartaruga', 'pelicano', 'eremita', 'lontra', 'papagaio'].includes(modeloParaVisualizar)) {
+if (['personagem', 'peixe', 'tamarutaca', 'moreia', 'peixeLeao', 'focaLeopardo', 'tamboril', 'crocodilo', 'kraken', 'tartaruga', 'pelicano', 'eremita', 'lontra', 'papagaio'].includes(modeloParaVisualizar)) {
   trocarDeTela(criarTelaDoVisualizador(modeloParaVisualizar));
 } else {
   trocarDeTela(telaDeMissao);

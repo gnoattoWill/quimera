@@ -8,21 +8,14 @@ import { GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
 const VIDA_POR_NIVEL = 2; // pontos da barra (começa com 10)
-// Versão 1.0.37 (pedido do dono: "introduza outras melhorias a se fazer com pérolas")
-const CURA_POR_CAPTURAS = [0, 4, 3]; // por nível: a cada quantas capturas volta 1 de vida
 const GOLPES_POR_NIVEL_DA_PEGADA = 2;
-const VELOCIDADE_POR_NIVEL = 0.06; // fração
-const PROTECAO_POR_NIVEL = 0.4; // segundos
-const ESPERA_A_MENOS_POR_NIVEL = 1; // segundos (sem melhoria, os bichos demoram 4)
-// custos: quantas pérolas cada nível pede (versão 1.0.51: sobe a cada nível)
+// custos: quantas pérolas cada nível pede (versão 1.0.51: sobe a cada nível).
+// Versão 1.0.80 (pedido do dono): mais níveis de vida e de vida extra; saíram Abraço que cura, Isca cheirosa, Pés
+// ligeiros e Casca grossa. As pérolas gastas nelas voltam sozinhas: a conta do gasto só olha esta lista
 export const MELHORIAS = [
-  { id: 'vida', nome: 'Mais vida', efeito: '+2 na barra de vida', custos: [1, 2, 3] },
-  { id: 'vidaExtra', nome: 'Vida extra', efeito: 'Perdeu? Levanta uma vez por partida', custos: [4] },
-  { id: 'cura', nome: 'Abraço que cura', efeito: 'Captura cura 1: a cada 4, depois a cada 3', custos: [1, 2] },
+  { id: 'vida', nome: 'Mais vida', efeito: '+2 na barra de vida', custos: [1, 2, 3, 4, 5, 6] },
+  { id: 'vidaExtra', nome: 'Vida extra', efeito: 'Perdeu? Levanta 1 vez por partida em cada nível', custos: [4, 6] },
   { id: 'pegada', nome: 'Pegada firme', efeito: 'O bicho da mão aguenta +2 golpes', custos: [1, 2] },
-  { id: 'isca', nome: 'Isca cheirosa', efeito: 'No chefe, os bichos vêm 1 s mais cedo', custos: [1, 2] },
-  { id: 'pes', nome: 'Pés ligeiros', efeito: 'Anda 6% mais rápido', custos: [1, 2] },
-  { id: 'casca', nome: 'Casca grossa', efeito: '+0,4 s protegido depois de apanhar', custos: [1, 2] },
 ];
 // ========================================
 
@@ -51,27 +44,11 @@ export function mudarNivel(melhoria, quanto) {
 // ---------- Efeitos na partida ----------
 
 export const medirDurabilidadeAMais = () => lerNivel('pegada') * GOLPES_POR_NIVEL_DA_PEGADA;
-export const medirVelocidadeDosPes = () => 1 + lerNivel('pes') * VELOCIDADE_POR_NIVEL;
-export const medirEsperaAMenosDosBichos = () => lerNivel('isca') * ESPERA_A_MENOS_POR_NIVEL;
-
-// Capturou um bicho: de tantas em tantas capturas, volta 1 de vida. Devolve se curou
-export function curarNaCaptura(combate) {
-  const capturasParaCurar = CURA_POR_CAPTURAS[lerNivel('cura')];
-  if (!capturasParaCurar) return false;
-  combate.capturasParaACura = (combate.capturasParaACura || 0) + 1;
-  if (combate.capturasParaACura < capturasParaCurar || combate.vida >= combate.vidaMaxima) return false; // vida cheia: guarda
-  combate.capturasParaACura = 0;
-  combate.vida += 1;
-  return true;
-}
-
 // Partida nova, ou melhorias mudadas em casa: vida máxima (cheia) e a vida extra
 export function aplicarMelhorias(combate) {
   combate.vidaMaxima = GOLPES_PARA_DERROTAR_JOGADOR + lerNivel('vida') * VIDA_POR_NIVEL;
   combate.vida = combate.vidaMaxima;
-  combate.temVidaExtra = lerNivel('vidaExtra') > 0;
-  combate.protecaoAMais = lerNivel('casca') * PROTECAO_POR_NIVEL;
-  combate.capturasParaACura = 0;
+  combate.vidasExtras = lerNivel('vidaExtra'); // quantas vezes ainda levanta
 }
 
 // Quanto a barra fica mais comprida na tela (1 = a de sempre)

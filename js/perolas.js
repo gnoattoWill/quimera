@@ -55,6 +55,3 @@ export function registrarVitoria(numeroDaIlha, nomeDoChefe) {
   salvarAgora();
   return novas.length * PEROLAS_POR_CONQUISTA;
 }
-
-// Já venceu a primeira ilha alguma vez? (até lá a partida começa na tropical, que ensina o básico)
-export const venceuAlgumaIlha = () => (lerPerolas()?.conquistas.length ?? 0) > 0;

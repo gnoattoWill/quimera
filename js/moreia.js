@@ -572,6 +572,11 @@ export const FICHA_DA_MOREIA = {
     semContorno: true, junta: (partes) => partes.cabeca, giro: 0.7, boca: [0, -0.15, 1.15], galo: { lugar: [0.04, 0.5, 0.3], raio: 0.16 },
     olhos: [{ lugar: [-0.36, 0.26, 0.56], raio: 0.16 }, { lugar: [0.36, 0.26, 0.56], raio: 0.18 }],
   },
+  // Fica esticada para fora do buraco, onde estava tonta
+  posarBravo(chefe) {
+    chefe.poseAlvo.subida = 1;
+    colocarCabeca(chefe, chefe.pose.alcance);
+  },
   // A luta começa com ela entrando de volta no buraco
   estadoInicialDaLuta: ESTADO_ENTRANDO,
   poseZerada: POSE_ZERADA_DA_MOREIA,

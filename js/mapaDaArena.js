@@ -19,11 +19,10 @@
 // com o Kraken; a ilha da macaquinha passou a ser a 6.
 // Na passagem, o céu, a neblina, as luzes, as nuvens e o mar mudam aos poucos do tipo da ilha de
 // trás para o da nova (conforme o jogador anda); na vulcânica sobe um vulcão no fundo, no gelo neva.
-import { ORDEM_DOS_TIPOS_NAS_ONDAS } from './arcade.js';
+import { TIPOS_DE_BICHO } from './arcade.js';
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { prepararPeixeDesenho } from './peixeDesenho.js';
-import { prepararBichosPintados } from './bichoPintado.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import * as THREE from 'three';
 import { estaNaLama } from './lamaDoMangue.js';
@@ -75,15 +74,14 @@ const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 // Pontos de jogo
 const INICIO = { x: 0, z: Z_DA_TRILHA }; // na parte Praia da casa (versão 1.0.53)
 const RAIO_DOS_MOBS = 6.5; // metros: onde os mobs ficam guardados (as ondas os chamam)
-const QUANTIDADE_DE_MOBS_NA_ARENA = ORDEM_DOS_TIPOS_NAS_ONDAS.length * 7; // 7 de cada: a maior onda (10) usa 5 de cada um dos 2 tipos, e o jogador leva até 2 (versão 1.0.72)
-// Tipos de mob, alternados na roda.
-// Quais: ORDEM_DOS_TIPOS_NAS_ONDAS (arcade.js)
+const QUANTIDADE_DE_CADA_BICHO = 16; // a maior onda usa 10, e o jogador leva até 2; sobram para os corais
 // Céu e neblina (mais longe que antes: o mar aberto e a próxima ilha aparecem)
 const INICIO_DA_NEBLINA = 22;
 const FIM_DA_NEBLINA = 62;
 // Sorteio (versão 1.0.37, etapa R5): cada partida passa por estes 4 tipos, em ordem sorteada, sem repetir
 const TIPOS_DE_ILHA = ['tropical', 'recife', 'vulcanica', 'gelo'];
 const ILHAS_POR_PARTIDA = 4;
+const PRIMEIRA_ILHA = 'tropical'; // versão 1.0.80 (pedido do dono): a primeira luta é sempre a da Tamarutaca
 // Ilhas secretas (versão 1.0.47, etapa R12): entram no sorteio depois da 1ª chegada até a macaquinha
 const TIPOS_SECRETOS = ['abismo', 'mangue'];
 // Ilha do vendedor (versão 1.0.59, pedido do dono; ilhaDoVendedor.js): às vezes, uma das duas da escolha
@@ -102,14 +100,13 @@ const PALETAS = { tropical: obterBioma().paleta, recife: BIOMA_RECIFE.paleta, vu
 const PALETAS_SECRETAS = { abismo: BIOMA_DO_ABISMO.paleta, mangue: BIOMA_DO_MANGUE.paleta };
 const COMPRIMENTO_DA_PASSAGEM = DISTANCIA_ENTRE_ILHAS - ENTRADA_DA_PASSAGEM * 2;
 
-// Pontos dos mobs: numa roda em volta do meio, tipos alternados (só o lugar de guardar)
+// Pontos dos mobs: numa roda em volta do meio (só o lugar de guardar)
 function criarGruposDeMobs() {
-  const grupos = ORDEM_DOS_TIPOS_NAS_ONDAS.map((tipoDoMob) => ({ tipoDoMob, posicoes: [] }));
-  for (let i = 0; i < QUANTIDADE_DE_MOBS_NA_ARENA; i++) {
-    const angulo = (i / QUANTIDADE_DE_MOBS_NA_ARENA) * Math.PI * 2;
-    grupos[i % grupos.length].posicoes.push([Math.sin(angulo) * RAIO_DOS_MOBS, Math.cos(angulo) * RAIO_DOS_MOBS, 0]);
-  }
-  return grupos;
+  const posicoes = Array.from({ length: QUANTIDADE_DE_CADA_BICHO }, (_, i) => {
+    const angulo = (i / QUANTIDADE_DE_CADA_BICHO) * Math.PI * 2;
+    return [Math.sin(angulo) * RAIO_DOS_MOBS, Math.cos(angulo) * RAIO_DOS_MOBS, 0];
+  });
+  return TIPOS_DE_BICHO.map((tipoDoMob) => ({ tipoDoMob, posicoes }));
 }
 
 // Suaviza o começo e o fim de um movimento de 0 a 1
@@ -222,7 +219,6 @@ export function criarArena() {
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
   const arena = { ilhas: [], faixas: [], solidos: [] };
   prepararPeixeDesenho(OPCOES_DOS_MAPAS); // pinta o peixe já no carregamento, com as opções do mapa
-  prepararBichosPintados(OPCOES_DOS_MAPAS); // e os outros bichos (versão 1.0.78): nada é pintado no meio da luta
   const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS, 0);
 
   // Estado do arquipélago
@@ -382,10 +378,10 @@ export function criarArena() {
     macaquinha.modelo.rotation.set(0, 0, 0);
   }
   const ehDoVendedor = (ilha) => ilha.tipo === 'vendedor';
-  // A ordem das ilhas da partida
-  function sortearOrdem(comecaNaTropical) {
-    const ordem = embaralhar(lerTiposDaPartida());
-    return (comecaNaTropical ? ['tropical', ...ordem.filter((tipo) => tipo !== 'tropical')] : ordem).slice(0, ILHAS_POR_PARTIDA);
+  // A ordem das ilhas da partida: a tropical e, depois, as sorteadas
+  function sortearOrdem() {
+    const outras = embaralhar(lerTiposDaPartida().filter((tipo) => tipo !== PRIMEIRA_ILHA));
+    return [PRIMEIRA_ILHA, ...outras].slice(0, ILHAS_POR_PARTIDA);
   }
 
   // O jogador está nesta passagem?
@@ -594,10 +590,8 @@ export function criarArena() {
       return saida;
     },
     // Toda vez que o jogador entra: volta para a primeira ilha.
-    // comecaNaTropical: a ilha 1 é a tropical, que ensina o básico; primeiras: só para testes, os
-    // tipos que vêm antes dos sorteados
-    // temVendedor: o eremita já foi solto; vendedorJa: só para testes
-    reiniciar({ comecaNaTropical = false, primeiras = [], temVendedor = false, vendedorJa = false } = {}) {
+    // primeiras: só para testes, os tipos das primeiras ilhas
+    reiniciar({ primeiras = [], temVendedor = false, vendedorJa = false } = {}) {
       pedidas = primeiras;
       podeTerVendedor = temVendedor || vendedorJa;
       vendedorVemJa = vendedorJa;
@@ -605,7 +599,7 @@ export function criarArena() {
       montarIlhaFinal();
       solSePondo.reiniciar();
       visitadas.length = 0;
-      const sorteadas = sortearOrdem(comecaNaTropical && primeiras.length === 0);
+      const sorteadas = sortearOrdem();
       ordemDaPartida = [...primeiras, ...sorteadas.filter((tipo) => !primeiras.includes(tipo))].slice(0, ILHAS_POR_PARTIDA);
       montarIlhasSecretas();
       ilhasDaAbertura.arrumar(ordemDaPartida);

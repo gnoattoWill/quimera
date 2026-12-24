@@ -34,10 +34,8 @@ const criarCupula = () => criarPecaPorAneis([
 const criarBarra = () => criarTuboPorCaminho([[0, 0.1, 0, 0.045], [0, ALTURA_DAS_BARRAS + 0.03, 0, 0.045]], { lados: 5 });
 const criarArgola = () => criarTuboPorCaminho(Array.from({ length: 9 }, (_, i) => [Math.sin((i / 8) * Math.PI * 2) * 0.13, 0.13 - Math.cos((i / 8) * Math.PI * 2) * 0.13, 0, 0.035]), { lados: 5, lado: [0, 0, 1] });
 
-// A jaula vazia: { modelo, arrumarPedacos(), voarPedacos(segundos desde que quebrou) }. Também a dos bichos
-// raros (gaiolasDosRaros.js, versão 1.0.73)
-export const RAIO_DA_JAULA = RAIO;
-export function criarJaula(opcoes) {
+// A jaula vazia: { modelo, arrumarPedacos(), voarPedacos(segundos desde que quebrou) }
+function criarJaula(opcoes) {
   const madeira = obterMaterial(COR_DA_MADEIRA, opcoes);
   const ferro = obterMaterial(COR_DO_FERRO, opcoes);
   const jaula = new THREE.Group();

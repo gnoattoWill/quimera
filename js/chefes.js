@@ -23,6 +23,7 @@ import { RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
 import { criarCaraDoChefe, zerarCara, incharCara, fazerCareta, levarSusto, estaDeBocaAberta, desfazerCareta, mostrarCareta } from './reacoesDosChefes.js';
 import { criarRosto, zerarRosto, moverRosto } from './rostoDoChefe.js';
+import { criarRaiva, zerarRaiva, corar, medirTremidaDaRaiva, soltarOndaDeRaiva, moverOndaDeRaiva } from './raivaDoChefe.js';
 
 // ===== Valores para ajustar testando =====
 export const DANO_DO_GOLPE_COM_BICHO = 2;
@@ -41,6 +42,11 @@ const ACELERACAO_NA_FASE_3 = 1.08;
 const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem apanhar: a careta e o som voltam ao começo
 const DURACAO_DO_SUSTO = 0.55; // segundos: acordou da tontura
 const ALTURA_DO_SUSTO = 0.7; // metros do pulinho
+// Bravo (versão 1.0.80): tonto, apanhou GOLPES_ATE_FICAR_BRAVO vezes seguidas
+const GOLPES_ATE_FICAR_BRAVO = 6;
+const AVISO_DA_RAIVA = 0.5; // segundos vermelho, antes da onda
+const DURACAO_DA_RAIVA = 1.1; // com o rugido
+const TEMPO_PARA_CORAR = 0.25;
 const VELOCIDADE_POR_ILHA = [1, 1, 1, 1.1];
 const TEMPO_SEM_BICHOS_PARA_SOLTAR = 2.5; // segundos sem nenhum bicho solto nem na mão (4 até a 1.0.56: agora é preciso ter um na mão quando ele cansa)
 const BICHOS_SOLTOS_DE_CADA_VEZ = 3; // (era 2)
@@ -88,9 +94,11 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   temAlvoAberto(chefe) (outra coisa dele pode apanhar agora),
 //   adiantarFase(chefe) (sala de testes: true se ele cuidou disso),
 //   estadoDaDerrota (com ehDerrota, no lugar do voo para o mar),
-//   distanciaDoMeio (metros ao norte do meio da ilha), escolherBichos(chefe) → { tipos, origem }
+//   posarBravo?(chefe) (o que a pose precisa manter enquanto ele fica bravo),
+//   distanciaDoMeio (metros ao norte do meio da ilha), escolherOrigemDosBichos(chefe) → de onde os bichos pulam
 // }
 // contexto (a tela preenche): posicaoDoJogador, jogadorEstaNoAr(), ferirJogador(x, z, forca),
+//   empurrarJogador(x, z, forca) (joga longe sem tirar vida),
 //   acharPontoNoMar(x, z, distancia, saida), contarBichos(), soltarBichos(quantidade),
 //   efeitos: { poeira(x, y, z, tamanho), ondaNoChao(x, y, z), tremer(forca), espirro(x, z, tamanho),
 //   soco(), terremoto(), risada() }
@@ -159,6 +167,7 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
     },
   };
   chefe.cara = criarCaraDoChefe(ficha, partes, cena, opcoes);
+  chefe.raiva = criarRaiva(modelo, cena);
   chefe.rosto = criarRosto(); // vira junto com os golpes (rostoDoChefe.js)
   chefe.estrelinhas = criarEstrelinhas(modelo, ficha.alturaDasEstrelas, 1, 1.4, ESTRELAS_NA_ABERTURA);
   return chefe;
@@ -189,6 +198,32 @@ const ESTADO_FURIA = {
   },
 };
 
+// BRAVO (versão 1.0.80, pedido do dono: "faça o chefe reagir quando ele apanha muito"): acorda da tontura,
+// fica vermelho e treme (o aviso), e então ruge e solta uma onda que joga o jogador longe, sem tirar vida
+const ESTADO_BRAVO = {
+  nome: 'bravo',
+  tempoReal: true,
+  entrar(chefe) {
+    chefe.tempoDeAbertura = 0;
+    chefe.contexto.efeitos.ronco();
+  },
+  atualizar(chefe) {
+    const { dados, tempoNoEstado, contexto: { efeitos } } = chefe;
+    chefe.ficha.posarBravo?.(chefe);
+    chefe.poseAlvo[tempoNoEstado < AVISO_DA_RAIVA ? 'tremor' : 'furia'] = 1;
+    if (tempoNoEstado >= AVISO_DA_RAIVA && !dados.jaSoltouAOnda) {
+      dados.jaSoltouAOnda = true;
+      efeitos.terremoto();
+      efeitos.tremer(0.35);
+      soltarOndaDeRaiva(chefe);
+    }
+    if (tempoNoEstado >= DURACAO_DA_RAIVA) mudarDeEstadoDoChefe(chefe, chefe.ficha.estadoTonto.lerProximo(chefe));
+  },
+};
+export function irritarChefe(chefe) {
+  if (chefe.estado.ehTonto) mudarDeEstadoDoChefe(chefe, ESTADO_BRAVO);
+}
+
 // Derrotado: voa em arco girando até o mar; ao cair na água, a tela recebe aoCairNoMar
 const ESTADO_JOGADO_NO_MAR = {
   nome: 'jogadoNoMar',
@@ -212,6 +247,7 @@ export function terminarDerrotaDoChefe(chefe) {
   chefe.modelo.visible = false;
   chefe.tirarDaPlaca?.();
   chefe.ficha.esconderExtras?.(chefe);
+  zerarRaiva(chefe.raiva);
   mudarDeEstadoDoChefe(chefe, ESTADO_ESCONDIDO);
   chefe.eventos.aoCairNoMar?.(chefe.x, chefe.z);
 }
@@ -283,6 +319,7 @@ export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   descansar(chefe);
   zerarCara(chefe.cara);
   zerarRosto(chefe.rosto);
+  zerarRaiva(chefe.raiva);
   chefe.x = x;
   chefe.z = z;
   chefe.y = obterAlturaDoChao(x, z, 0);
@@ -321,6 +358,7 @@ export function esconderChefe(chefe) {
   chefe.tirarDaPlaca?.();
   zerarCara(chefe.cara);
   zerarRosto(chefe.rosto);
+  zerarRaiva(chefe.raiva);
   chefe.estrelinhas.zerar();
   chefe.ficha.esconderExtras?.(chefe);
   mudarDeEstadoDoChefe(chefe, ESTADO_ESCONDIDO);
@@ -329,6 +367,7 @@ export function esconderChefe(chefe) {
 // A cada quadro (o jogo não congelado). segundos: do quadro (0 na pausa de impacto).
 export function atualizarChefe(chefe, segundos) {
   chefe.ficha.atualizarExtras?.(chefe, segundos);
+  moverOndaDeRaiva(chefe, segundos);
   if (chefe.estado === ESTADO_ESCONDIDO) return;
   chefe.tempoVivo += segundos;
   // Os estados de luta andam na velocidade do chefe (mais rápido nas ilhas seguintes e na fase 2)
@@ -343,6 +382,8 @@ export function atualizarChefe(chefe, segundos) {
   chefe.estado.atualizar(chefe, segundosDoEstado);
   if (chefe.risoRestante > 0 && chefe.estaLutando) chefe.poseAlvo.riso = Math.max(chefe.poseAlvo.riso, 1);
   if ('boca' in chefe.poseAlvo && estaDeBocaAberta(chefe.cara)) chefe.poseAlvo.boca = 1;
+  const corDaRaiva = chefe.raiva.quanto + (chefe.estado === ESTADO_BRAVO ? 1 : -1) * (segundos / TEMPO_PARA_CORAR);
+  corar(chefe.raiva, THREE.MathUtils.clamp(corDaRaiva, 0, 1));
   soltarBichosSeFaltar(chefe, segundos);
   empurrarJogador(chefe);
   // A pose mostrada anda até a pedida (sem trancos entre um estado e outro)
@@ -374,7 +415,7 @@ export function animarChefeNaCena(chefe, segundos) {
 
 function colocarModeloNoLugar(chefe) {
   const modelo = chefe.modelo;
-  modelo.position.set(chefe.x, chefe.y + (chefe.alturaDoSusto || 0), chefe.z);
+  modelo.position.set(chefe.x + medirTremidaDaRaiva(chefe.raiva, chefe.tempoVivo), chefe.y + (chefe.alturaDoSusto || 0), chefe.z);
   modelo.rotation.set(chefe.giroDoVoo || 0, chefe.angulo, 0, 'YXZ');
   // Apanhou: amassa e estica um instante
   const amassado = Math.sin(chefe.tranco * Math.PI) * 0.08;
@@ -411,6 +452,7 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
     return;
   }
   if (acabouAFase) passarDeFase(chefe);
+  else if (naAbertura && chefe.golpesSeguidos >= GOLPES_ATE_FICAR_BRAVO) irritarChefe(chefe);
 }
 // Quanto de vida sobra quando a fase de agora acabar
 function medirVidaNoFimDaFase(chefe) {
@@ -540,9 +582,9 @@ function soltarBichosSeFaltar(chefe, segundos) {
     return;
   }
   chefe.tempoSemBichos += segundos;
-  if (chefe.tempoSemBichos < TEMPO_SEM_BICHOS_PARA_SOLTAR - (chefe.contexto.esperaAMenosDosBichos?.() || 0)) return;
+  if (chefe.tempoSemBichos < TEMPO_SEM_BICHOS_PARA_SOLTAR) return;
   chefe.tempoSemBichos = 0;
-  chefe.contexto.soltarBichos(BICHOS_SOLTOS_DE_CADA_VEZ, chefe.ficha.escolherBichos?.(chefe));
+  chefe.contexto.soltarBichos(BICHOS_SOLTOS_DE_CADA_VEZ, chefe.ficha.escolherOrigemDosBichos?.(chefe));
 }
 
 // O jogador não entra no corpo do chefe: é empurrado para fora

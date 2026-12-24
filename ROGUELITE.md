@@ -11,7 +11,7 @@
 
 ## 2. A partida
 1. Sai do hub (a ilha da cabana).
-2. Passa por **4 ilhas**, sem repetir tema. Depois de cada chefe sobem **duas ilhas sorteadas e o jogador escolhe uma** (versão 1.0.49, pedido do dono; GDD 9.0.49); a primeira é só sorteada. Até o jogador vencer a ilha 1 pela primeira vez, ela é sempre a **Tropical**, que ensina o básico.
+2. Passa por **4 ilhas**, sem repetir tema. Depois de cada chefe sobem **duas ilhas sorteadas e o jogador escolhe uma** (versão 1.0.49, pedido do dono; GDD 9.0.49); a primeira é **sempre a Tropical** (versão 1.0.80, pedido do dono).
 3. Enfrenta o **Kraken** no **Cemitério de navios**, sempre a última luta.
 4. Encontra a macaquinha na ilha final: anda até ela e toca em Conversar (GDD 9.0.77).
 5. Ganhando ou perdendo, volta ao hub.
@@ -44,7 +44,8 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes e redes velhas presas (sem arpões e sem feridas abertas desde a versão 1.0.69); cores vivas, as dos arquivos do dono (desde a versão 1.0.70; antes eram tons escuros e sujos). Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
-- **Bichos no mapa (versão 1.0.72, pedido do dono):** peixe, caranguejo, polvo, água-viva e arraia. Cada partida **sorteia 2 tipos por ilha**, na onda e na luta com o chefe; até a ilha 3 os 5 já apareceram. No Kraken, um dos 2 é sempre o polvo.
+- **Bicho no mapa:** só o **peixe** (versão 1.0.80, pedido do dono; até a 1.0.79 eram 5 tipos, 2 por ilha). No Kraken, ele cospe peixes.
+- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): tonto, no 6º golpe seguido acorda vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para os 7.
 - **Ciclo:** ele perde vida a luta toda (versão 1.0.64, pedido do dono: saiu a invencibilidade da 1.0.57); depois de 2 ou 3 golpes, o último sempre **físico** (com o corpo; versão 1.0.60, GDD 9.0.60), fica **tonto 4 s**, e aí tudo vale o dobro. Os tiros que já soltou continuam voando. O Kraken também, desde a 1.0.58.
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
@@ -55,7 +56,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
-- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), onda de areia (Tamarutaca, rente ao chão), brasa (Moreia, vermelho-alaranjado), tinta (polvo, azul), faísca (água-viva, amarela), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
+- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), onda de areia (Tamarutaca, rente ao chão), brasa (Moreia, vermelho-alaranjado), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
 - **Justo:** sempre com aviso antes; cada tiro de bicho ou do mar tira **1** da barra e cada tiro de chefe, **2** (1 até a 1.0.78); o golpe do chefe tira **4** (2 até a 1.0.78) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
@@ -178,7 +179,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 - Próximos passos, um de cada vez, cada um testado pelo dono antes do seguinte:
   1. chefes com mais vida e o bicho arremessado como bomba (feito na versão 1.0.71);
   2. um bicho na mão e outro vestido de roupa, cada um com um poder (feito na versão 1.0.72, 5.1);
-  3. duplas e bichos raros (feito na versão 1.0.73, 5.2 e 5.3);
+  3. duplas e bichos raros (feito na versão 1.0.73; saíram na 1.0.80, pedido do dono);
   4. teste de estilo realista, só no visualizador.
 
 ### 5.1 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono)
@@ -189,38 +190,13 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 | Bicho | Jogado | Roupa | Poder |
 |---|---|---|---|
 | **Peixe** | quica em mais 1 alvo | gorro com a boca em volta do rosto | ataca 25% mais rápido |
-| **Caranguejo** | gruda e belisca por 4 s | tiara com pinças que mexem | segura 1 golpe e volta em 20 s |
-| **Polvo** | tinta: 3 s lento | touca com tentáculos nas bochechas | captura de mais longe (5 m) |
-| **Água-viva** | choque em 3 m | touquinha com franja | cada 5º golpe que acerta solta um raio |
-| **Arraia** | vai e volta como bumerangue | capinha com capuz e rabo | corre 15% mais rápido e plana no pulo |
 
-### 5.2 Duplas (versão 1.0.73, pedido do dono)
-O bicho da mão + a roupa, em qualquer ordem. O nome aparece na tela ao formar, e o poder da roupa continua valendo.
-
-| Dupla | Nome | O que faz |
-|---|---|---|
-| Peixe + Água-viva | **PEIXE ELÉTRICO** | todo golpe dá choque no alvo e em quem estiver a até 2 m |
-| Arraia + Água-viva | **RASTRO DE TROVÃO** | correr ou deslizar deixa um rastro elétrico por 2 s |
-| Caranguejo + Polvo | **ABRAÇO BELISCÃO** | os golpes seguram o inimigo por 1 s e beliscam (o chefe só leva o beliscão) |
-
-### 5.3 Bichos raros (versão 1.0.73, pedido do dono)
-- Depois de cada chefe das ilhas (não no Kraken) caem **2 gaiolas**, com bichos dourados de tipos diferentes; em cima de cada uma, o desenho do poder. Um toque solta um; o outro foge para o mar. Depois vem a banana.
-- O raro vai **para a mão** (versão 1.0.75), e o que estava nela vira roupa. Com a mão e a cabeça cheias, a gaiola não abre: só balança, e espera ele abrir uma vaga.
-- Ele ataca como um bicho normal. Vestido, vale o **poder dobrado**.
-- Pegando outro tonto, vira roupa dourada; com a mão vazia de novo, desce para ela.
-
-| Raro | Poder dobrado |
-|---|---|
-| Peixe | ataca 50% mais rápido |
-| Caranguejo | segura 2 golpes; cada pinça volta em 20 s |
-| Polvo | captura a 6,6 m |
-| Água-viva | o raio vale 2 golpes |
-| Arraia | corre 30% mais rápido e cai na metade da velocidade |
+Caranguejo, Polvo, Água-viva, Arraia, as duplas e os bichos dourados saíram na versão 1.0.80 (pedido do dono).
 
 ## 6. Moedas
 | Moeda | Onde ganha | Para que serve | Ao perder |
 |---|---|---|---|
-| **Pérolas** (moeda única desde a versão 1.0.51, pedido do dono) | 1 por onda vencida, sempre; 1 na primeira vitória de cada ilha e de cada chefe, saem de uma ostra; e os marcos | decoração e melhorias permanentes na ostra de casa: mais vida, vida extra (versão 1.0.35), abraço que cura, pegada firme, isca cheirosa, pés ligeiros e casca grossa (versão 1.0.37) | fica |
+| **Pérolas** (moeda única desde a versão 1.0.51, pedido do dono) | 1 por onda vencida, sempre; 1 na primeira vitória de cada ilha e de cada chefe, saem de uma ostra; e os marcos | decoração e melhorias permanentes na ostra de casa: mais vida (6 níveis), vida extra (2 níveis) e pegada firme (2 níveis) (versão 1.0.80) | fica |
 
 Preços e contas: GDD 9.0.51. Marcos: lista no GDD 9.0.45.
 

@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { criarTamarutacaNoJogo, vestirTamarutaca } from './chefesIlustrados/tamarutacaNoJogo.js';
 import { obterMaterial } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { criarAnelDeOnda } from './anelDeOnda.js';
 import { ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal } from './golpesDaFaseFinal.js';
 import { criarParedao, criarSerieDeSocos, criarTemporalDeSocos, soltarOndaDoSoco } from './socosDaTamarutaca.js';
@@ -203,26 +203,7 @@ function criarExtrasDaTamarutaca(cena, opcoes) {
   );
   monte.visible = false;
   cena.add(monte);
-  // Anel de areia do terremoto: uma fita deitada que cresce (o raio vem da escala)
-  const pontosDoAnel = [];
-  const LADOS_DO_ANEL = 40;
-  for (let i = 0; i <= LADOS_DO_ANEL; i++) {
-    const angulo = (i / LADOS_DO_ANEL) * Math.PI * 2;
-    pontosDoAnel.push(Math.sin(angulo), Math.cos(angulo));
-  }
-  const posicoes = [];
-  for (let i = 0; i < LADOS_DO_ANEL; i++) {
-    const [ax, az, bx, bz] = [pontosDoAnel[i * 2], pontosDoAnel[i * 2 + 1], pontosDoAnel[i * 2 + 2], pontosDoAnel[i * 2 + 3]];
-    // Dentro (raio 1) baixo e fora (raio 1,08) alto: uma beirada de areia
-    posicoes.push(ax * 0.92, 0.05, az * 0.92, bx * 0.92, 0.05, bz * 0.92, bx * 1.06, 0.35, bz * 1.06);
-    posicoes.push(ax * 0.92, 0.05, az * 0.92, bx * 1.06, 0.35, bz * 1.06, ax * 1.06, 0.35, az * 1.06);
-  }
-  const geometriaDoAnel = new THREE.BufferGeometry();
-  geometriaDoAnel.setAttribute('position', new THREE.Float32BufferAttribute(posicoes, 3));
-  geometriaDoAnel.computeVertexNormals();
-  const materialDoAnel = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({ color: COR_DA_AREIA, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
-  const anel = new THREE.Mesh(geometriaDoAnel, materialDoAnel);
-  anel.visible = false;
+  const anel = criarAnelDeOnda(COR_DA_AREIA); // o do terremoto
   cena.add(anel);
   return {
     monte,

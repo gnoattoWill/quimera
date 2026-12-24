@@ -33,7 +33,7 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
   - **Mãos** (`js/maosDoMacaquinho.js`): forma, tamanho e polegar em `MAO_DO_MACAQUINHO`, no alto do arquivo. A escolhida é a `bolinha`.
 - **Expressões do macaquinho** (`js/rostoDoMacaco.js`): normal, boca aberta, olhos fechados, feliz, bravo, dor e tonto. São desenhos animados numa textura (a "folha"), e trocar é só apontar para outro quadro. Ele pisca a cada 3,4 s e, parado, às vezes olha para um lado; bravo, dor e tonto tremem; no tonto, o redemoinho dos olhos gira. Quadros e ritmo em `ANIMACOES`.
 - **Roupas de bicho:** seguem a cabeça de `js/medidasDaCabeca.js`. O topete some embaixo delas. (As roupas de enfeite saíram na versão 1.0.75.)
-- **Ouro é metal** (versão 1.0.75): bichos raros, a roupa deles, a estátua e qualquer peça pintada com `OURO` (`js/dourado.js`) ganham o reflexo de metal. Rosto, olhos e bochechas ficam de fora.
+- **Ouro é metal** (versão 1.0.75): a estátua e qualquer peça pintada com `OURO` (`js/dourado.js`) ganham o reflexo de metal. Rosto, olhos e bochechas ficam de fora.
 - **A macaquinha** (versão 1.0.26; `js/macaquinha.js`): a mesma pele do macaquinho em escala 0,94, pelo mais avermelhado (`0xc8704a`), cara rosada (`0xffd0c0`), **cílios** e um **laço rosa** tombado no alto da cabeça, **sem a mordida na orelha**. Opções `corDoPelo`, `corDaCara` e `comLaco` de `montarPersonagem`.
 - Cabeça grande: cerca de 1/4 a 1/3 da altura.
 - Ombros largos e quadrados, cintura fina.
@@ -43,14 +43,8 @@ O cabelo **não é uma tampa em cima da cabeça**. Ele precisa:
 
 ## 5. Monstros e chefes
 ### 5.1 Bichos ilustrados (versão 1.0.78, modelos do dono; vale mais que o resto da seção 5 onde discordar)
-- **Caranguejo, Polvo, Água-viva e Arraia** têm **uma pele só, pintada por conta** (sem foto nem imagem baixada), que dobra nas juntas (`SkinnedMesh`: uma malha puxada pelos ossos). O kit é `js/bichoPintado.js`; cada bicho fica no arquivo dele, com a receita (`montar`) e a pose de sempre.
-- **Como se faz um bicho:** (1) as **juntas**, com os nomes e lugares que a pose e o combate usam; (2) as **peças**, superfícies `tubo` (segue um caminho) ou `ovo` (bola achatada); (3) a **pintura** de cada peça. No fim, `registrarBichoPintado(nome, montar)`.
-- **Realismo 0,2** (`REALISMO`, vale para todos) e textura de 256 px. O **Peixe** (`js/peixeDesenho.js`) usa o mesmo 0,2 e 15 fileiras de escamas; o olho dele fica no 0 (`NIVEL_DO_OLHO`).
-- **Pintados no carregamento** (`prepararBichosPintados`, em `mapaDaArena.js`), nunca no meio da luta. Forma, pintura e materiais são divididos entre os bichos iguais: para mudar a cor de um só, copie o material antes.
-- **A Água-viva não tem rosto, de propósito.** A pálpebra brava dos outros é pintada no olho.
-- **Contorno preto** num casco só, que dobra junto. Custo de um bicho, sem o contorno → desenhos com o contorno (antes → agora): Caranguejo 1308 → 1024 triângulos e 30 → 2 desenhos; Polvo 931 → 976 e 18 → 2; Água-viva 1086 → 696 e 18 → 3; Arraia 404 → 460 e 16 → 2.
-- **Vermelho do desgaste:** pele com pouco vermelho (a Arraia) brilha mais forte no fim (`FORCA_DO_BRILHO_DA_PELE_AZUL`, em `desgasteDoBicho.js`), senão fica vinho.
-- O que está abaixo sobre a forma antiga destes quatro é só histórico. O dobro de lados e as sobrancelhas de `caraDeMau.js` saíram do código na versão 1.0.79.
+- O único bicho do jogo é o **Peixe** (`js/peixeDesenho.js`, detalhes na 5.2): realismo 0,2 e 15 fileiras de escamas; o olho fica no 0 (`NIVEL_DO_OLHO`).
+- Caranguejo, Polvo, Água-viva e Arraia, com o kit `js/bichoPintado.js`, saíram na versão 1.0.80 (pedido do dono). O que está abaixo sobre eles é só histórico; o código está no histórico do git (versão 1.0.79).
 
 ### 5.2 Monstros e chefes em geral
 - **Sem costelas nem ossos à mostra** em nenhum bicho ou chefe (versão 1.0.62, pedido do dono).

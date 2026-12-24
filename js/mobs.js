@@ -1,6 +1,6 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). Mobs: peixe, caranguejo, polvo, água-viva e arraia, com a mesma IA e números
-// próprios (TIPOS_DE_MOB). Sapo, estrela-do-mar e cavalo-marinho saíram na versão 1.0.76 (pedido do dono).
+// (um estado por função). Desde a versão 1.0.80 (pedido do dono) o único bicho é o PEIXE; um tipo novo entra em
+// TIPOS_DE_MOB, com os números, o modelo e a pose dele.
 //
 //   patrulhando ──vê o jogador──▶ perseguindo ──chegou perto──▶ avisando ──▶ ataque ──▶ recuperando
 //        ▲                            │                                                      │
@@ -16,27 +16,19 @@
 // com uns 5 ou 6 golpes do Espadão.
 //
 // Ataques:
-// - peixe: se dobra e se DEBATE, varrendo a frente em pêndulo; os outros, em ATAQUES_DOS_MOBS_DA_PRAIA.
+// - peixe: se dobra e se DEBATE, varrendo a frente em pêndulo.
 // Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
 // desistem antes e demoram mais entre um ataque e outro.
 import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import * as THREE from 'three';
 import { posarPeixe } from './peixe.js';
 import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
-import { pintarDeDourado } from './dourado.js';
-import { esquecerDesgaste } from './desgasteDoBicho.js';
-import { criarModeloDoCaranguejo, posarCaranguejo } from './caranguejo.js';
-import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
-import { criarModeloDaAguaViva, posarAguaViva } from './aguaViva.js';
-import { criarModeloDaArraia, posarArraia } from './arraia.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { criarEstrelinhas, levarUmGolpe, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
-import { tocarEstrelaAparecendo, tocarChoque } from './sons.js';
-import { VOLTAS_DE_TINTA_POR_GIRO } from './tirosDosMobs.js';
-import { RITMO_DO_BICHO_LENTO } from './arremessosDosBichos.js';
+import { tocarEstrelaAparecendo } from './sons.js';
 
 // Versão 0.20.20 (decisão do dono): todo dano de mob valia 40% do que está nas regras.
 // Versão 0.20.62 (decisão do dono: os oponentes dão mais dano): o dobro, 80%.
@@ -50,17 +42,18 @@ const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
 // quanto o golpe de chefe (força 1, ~5,5 m; era 0,5).
 const FORCA_DO_LANCAMENTO_PELOS_MOBS = 1;
 
-// O que todos têm em comum (cada um muda o seu) [PROPOSTA]
-const REGRAS_DE_TODOS = {
-  alturaDoNumero: 0.8, // onde aparece o dano (metros acima dos pés, antes do aumento)
+// Peixe (versão 1.0.61): as regras que eram do peixe-espada
+const REGRAS_DO_PEIXE = {
+  tamanho: 0.7, // inimigo 30% menor (versão 1.0.72, pedido do dono); na mão, o tamanho de sempre
+  alturaDoNumero: 0.7, // onde aparece o dano (metros acima dos pés, antes do aumento)
   dano: 10,
   velocidadeAndando: 1.1,
   velocidadeCorrendo: 3.6,
   raioDaPatrulha: 2.5,
   distanciaDeVisao: 5.5,
   distanciaParaDesistir: 9,
-  distanciaParaAtacar: 1.7, // para longe o bastante para ser vista na frente do jogador
-  alcanceDaBicada: 1.5,
+  distanciaParaAtacar: 1.25, // 1,7 e 1,6 até a versão 1.0.71: o golpe encolheu com ele
+  alcanceDaBicada: 1.12,
   avancoDaBicada: 0.6, // bote para a frente
   tempoDeAviso: 0.55, // dá tempo de sair do caminho
   // Ataque em pêndulo (versão 0.20.67, decisão do dono: "vai e volta"): no lugar da bicada reta,
@@ -69,97 +62,10 @@ const REGRAS_DE_TODOS = {
   anguloDoPendulo: 1.0, // radianos para cada lado da frente que a cabeça varre
   tempoDeRecuperar: 0.6, // a hora boa para bater (0,8 até a versão 0.20.66)
   raio: 0.35,
-};
-// Peixe (versão 1.0.61): as regras que eram do peixe-espada
-const REGRAS_DO_PEIXE = {
-  ...REGRAS_DE_TODOS,
-  tamanho: 0.7, // inimigo 30% menor (versão 1.0.72, pedido do dono); na mão, o tamanho de sempre
-  alturaDoNumero: 0.7,
-  distanciaParaAtacar: 1.25, // 1,7 e 1,6 até a versão 1.0.71: o golpe encolheu com ele
-  alcanceDaBicada: 1.12,
   // Em sequência (versão 1.0.17, pedido do dono): 2 varridas seguidas, a 2ª com
   // um aviso curto (mira de novo)
   ataquesPorSequencia: 2,
   tempoEntreAtaques: 0.2,
-};
-// Ema e teiú (versão 0.20.49) saíram na 0.20.64 (decisão do dono)
-// Urubu (versão 0.20.50) saiu na 0.20.64 (decisão do dono); o cachorro-do-mato, na 0.20.65.
-
-// ---------- Mobs da praia (versão 1.0.8, pedido do dono) [PROPOSTA nos números] ----------
-// Caranguejo: corre de lado, rápido; perto, levanta as pinças (aviso) e dá 3 beliscões seguidos.
-const REGRAS_DO_CARANGUEJO = {
-  ...REGRAS_DE_TODOS,
-  tamanho: 1.2,
-  ataque: 'pinca',
-  alturaDoNumero: 0.45,
-  dano: 10,
-  velocidadeAndando: 1.6,
-  velocidadeCorrendo: 4.4,
-  distanciaParaAtacar: 1.3,
-  tempoDeAviso: 0.45,
-  tempoDasPincadas: 0.75, // segundos dos 3 beliscões
-  pincadasPorAtaque: 3,
-  alcanceDaPinca: 1.3,
-  avancoDaPinca: 0.5,
-  tempoDeRecuperar: 0.7,
-  raio: 0.38,
-};
-// Polvo: chega perto, levanta os tentáculos (aviso) e gira chicoteando tudo em volta dele.
-const REGRAS_DO_POLVO = {
-  ...REGRAS_DE_TODOS,
-  tamanho: 1.3,
-  ataque: 'chicote',
-  alturaDoNumero: 0.6,
-  dano: 14,
-  velocidadeAndando: 1.0,
-  velocidadeCorrendo: 2.9,
-  distanciaParaAtacar: 1.6,
-  tempoDeAviso: 0.6,
-  tempoDoChicote: 1.0,
-  voltasDoChicote: 2,
-  alcanceDoChicote: 0.75, // além do raio
-  tempoDeRecuperar: 0.8,
-  raio: 0.4,
-};
-// ---------- Mobs do mar (versão 1.0.9, pedido do dono) [PROPOSTA nos números] ----------
-// Água-viva: flutua devagar; perto, pisca (aviso) e solta um choque em volta dela.
-const REGRAS_DA_AGUA_VIVA = {
-  ...REGRAS_DE_TODOS,
-  tamanho: 1.2,
-  ataque: 'choque',
-  alturaDoNumero: 0.75,
-  dano: 12,
-  velocidadeAndando: 0.7,
-  velocidadeCorrendo: 1.9,
-  distanciaParaAtacar: 1.5,
-  tempoDeAviso: 0.7,
-  tempoDoChoque: 0.5,
-  alcanceDoChoque: 0.8, // além do raio
-  ataquesPorSequencia: 3, // versão 1.0.17: 3 choques seguidos
-  tempoEntreAtaques: 0.2,
-  tempoDeRecuperar: 0.9,
-  raio: 0.34,
-};
-// Arraia: desliza rápido rente à areia; perto, levanta o rabo (aviso) e dá uma rabada com o
-// ferrão por cima do corpo: longe e estreita, na frente dela.
-const REGRAS_DA_ARRAIA = {
-  ...REGRAS_DE_TODOS,
-  tamanho: 1.3,
-  ataque: 'ferrao',
-  alturaDoNumero: 0.4,
-  dano: 14,
-  velocidadeAndando: 1.6,
-  velocidadeCorrendo: 4.8,
-  velocidadeDeVirar: 5,
-  distanciaParaAtacar: 1.9,
-  tempoDeAviso: 0.55,
-  tempoDoFerrao: 0.45,
-  alcanceDoFerrao: 1.8,
-  avancoDoFerrao: 0.6,
-  ataquesPorSequencia: 3, // versão 1.0.17: 3 rabadas com bote seguidas
-  tempoEntreAtaques: 0.2,
-  tempoDeRecuperar: 0.8,
-  raio: 0.42,
 };
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DA_VISAO_COM_CHEFE = 0.5;
@@ -171,13 +77,10 @@ const MULTIPLICADOR_DO_DESCANSO_COM_CHEFE = 2.5; // tempo parado depois de cada 
 export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na 0.20.50 (era 2)
 // Sem vida desde a versão 1.0.6 (decisão do dono): todo mob cai com GOLPES_PARA_DERROTAR_MOB
 // golpes (estrelinhas.js); a "vidaMaxima" das regras passa a ser esse número de golpes.
-const MEDIDAS_QUE_CRESCEM = [
-  'raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada',
-  'alturaDoNumero', 'alcanceDaPinca', 'avancoDaPinca', 'alcanceDoChicote', 'alcanceDoChoque', 'alcanceDoFerrao', 'avancoDoFerrao',
-];
+const MEDIDAS_QUE_CRESCEM = ['raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alturaDoNumero'];
 // Tamanho a mais de alguns tipos (regras.tamanho).
 // Ele cresce o modelo e as medidas do corpo; as distâncias de ataque ficam como estavam.
-const MEDIDAS_DO_CORPO = ['raio', 'alturaDoNumero', 'alcanceDoChicote'];
+const MEDIDAS_DO_CORPO = ['raio', 'alturaDoNumero'];
 function aumentarRegras(regras) {
   const tamanho = regras.tamanho || 1;
   const aumentadas = { ...regras, vidaMaxima: GOLPES_PARA_DERROTAR_MOB, escala: ESCALA_DOS_MOBS * tamanho };
@@ -198,20 +101,12 @@ export const TIPOS_DE_MOB = {
   // Peixe (versão 1.0.61, pedido do dono): no lugar do peixe-espada; vive se debatendo
   // Versão 1.0.69: o visual é o de peixeDesenho.js; a pose continua a de peixe.js
   peixe: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixeDesenho, posar: posarPeixe },
-  // Mobs da praia (versão 1.0.8)
-  caranguejo: { regras: aumentarRegras(REGRAS_DO_CARANGUEJO), criarModelo: criarModeloDoCaranguejo, posar: posarCaranguejo },
-  polvo: { regras: aumentarRegras(REGRAS_DO_POLVO), criarModelo: criarModeloDoPolvo, posar: posarPolvo },
-  aguaViva: { regras: aumentarRegras(REGRAS_DA_AGUA_VIVA), criarModelo: criarModeloDaAguaViva, posar: posarAguaViva },
-  arraia: { regras: aumentarRegras(REGRAS_DA_ARRAIA), criarModelo: criarModeloDaArraia, posar: posarArraia },
 };
 
 // Estados que ocupam uma vaga da fila de ataque: os de ataque (preenchido abaixo)
 const ESTADOS_QUE_OCUPAM_A_VEZ = new Set();
-// Estados dos mobs novos que cuidam do próprio aviso (posar não o apaga; preenchido abaixo)
-const AVISOS_DOS_MOBS_NOVOS = new Set();
 // Mob pego pelo jogador (versão 0.20.69): solto antes de usar, fica atordoado
 const DURACAO_DO_ATORDOAMENTO_AO_SER_SOLTO = 1.5; // segundos
-const ANGULO_DA_BICADA = 0.8; // radianos para cada lado da frente
 const VELOCIDADE_DE_VIRAR = 8;
 const PASSOS_POR_METRO = 4.5; // quanto a fase do passo anda por metro percorrido
 // Versão 1.0.12 (pedido do dono): com 3 estrelas o mob não some; fica NOCAUTEADO (atordoado,
@@ -230,7 +125,6 @@ const DISTANCIA_DE_ESPERA = 2.7; // metros do jogador, rodeando (era 3,2)
 const VELOCIDADE_RODEANDO = 1.3; // m/s
 const DISTANCIA_MINIMA_DO_JOGADOR = 0.4; // além do raio do mob: ele não entra dentro do jogador
 const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um passa por baixo do outro
-// Mobs da praia capturados (versão 1.0.8, mobPego.js)
 
 // posicoes: onde cada mob mora (y: altura do chão; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
 // grupos: [{ tipoDoMob, posicoes: [[x, z, y], ...] }], um por tipo de mob do mapa (versão 0.20.65).
@@ -264,11 +158,9 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     for (const mob of mobs) {
       // Ritmo da ilha (versão 1.0.34): o mob anda, avisa e ataca mais rápido; tonto ou na mão do
       // jogador, o tempo é o normal
-      const estaLento = mob.tempoLento > 0; // tinta do polvo (versão 1.0.72, arremessosDosBichos.js)
-      if (estaLento) mob.tempoLento -= segundosDesdeUltimoQuadro;
-      const segundosDoMob = segundosDesdeUltimoQuadro * (mob.tempoAtordoado > 0 || mob.capturado || mob.vooAteOAlvo || mob.saltoGuiado ? 1 : (contexto.ritmoDosMobs || 1) * (estaLento ? RITMO_DO_BICHO_LENTO : 1));
+      const segundosDoMob = segundosDesdeUltimoQuadro * (mob.tempoAtordoado > 0 || mob.capturado || mob.vooAteOAlvo || mob.saltoGuiado ? 1 : (contexto.ritmoDosMobs || 1));
       mob.tempoNoEstado += segundosDoMob;
-      mob.tempoVivo += segundosDesdeUltimoQuadro; // água-viva e arraia ondulam mesmo paradas
+      mob.tempoVivo += segundosDesdeUltimoQuadro;
       if (mob.tempoAtordoado > 0 && !estaNoAr(mob.modelo.position)) mob.tempoAtordoado -= segundosDesdeUltimoQuadro;
       mob.estado(mob, contexto, segundosDoMob);
       // Quem está no ar sobe e cai mesmo se o estado não andar (versão 0.20.53). Chamar de
@@ -416,12 +308,10 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   modelo.scale.setScalar(regras.escala);
   const mob = {
-    idDoTipo, // 'peixe', 'caranguejo'...
+    idDoTipo, // 'peixe'
     modelo,
     escala: regras.escala,
     escalaNaMao: regras.tamanho < 1 ? ESCALA_DOS_MOBS : regras.escala, // o peixe volta ao tamanho cheio na mão
-    tempoLento: 0, // segundos com tinta do polvo
-    ehDourado: false, // raro: vestido, o poder vale o dobro (versão 1.0.73)
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
     partes,
     regras,
@@ -449,15 +339,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     empurraoX: 0,
     empurraoZ: 0,
     podeSerAcertado: true,
-    ataquesFeitos: 0, // versão 1.0.17: ataques já dados na sequência (peixe, estrela, água-viva, arraia)
-    // Mobs da praia (versão 1.0.8)
-    pinca: 0, // caranguejo: 0 a 1, beliscando
-    pincadasFeitas: 0,
-    chicote: 0, // polvo: 0 a 1, tentáculos esticados girando
-    giroDosTentaculos: 0,
-    // Mobs do mar (versão 1.0.9)
-    choque: 0, // água-viva: 0 a 1, os raios estalando
-    ferrao: 0, // arraia: 0 a 1, o rabo batendo
+    ataquesFeitos: 0, // versão 1.0.17: ataques já dados na sequência
     tempoVivo: 0, // segundos desde que foi criado (para ondular parado)
     reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano)
@@ -476,14 +358,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     estaNocauteado: false, // 3 estrelas: atordoado, esperando ser pego (versão 1.0.12)
     aoSerCapturado: null, // a tela coloca: (mob) => conta para a onda
     aoSerSoltoPeloJogador: null, // a tela coloca: (mob) => volta a contar na onda
-
-    // Segurado por um abraço de tentáculos (duplas.js): parado e tonto por este tempo. Devolve true se ficou
-    segurarParado(duracao) {
-      if (!mob.podeSerAcertado || mob.vida <= 0 || mob.estaNocauteado) return false;
-      ficarAtordoado(mob, duracao);
-      return true;
-    },
-
 
     // Golpe num mob que está no ar: quica e continua lá em cima (o pesado não lança mais
     // ninguém desde a versão 0.20.15).
@@ -540,9 +414,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       // Versão 1.0.12 (pedido do dono): só o nocauteado (3 estrelas) é pego
       return mob.podeSerAcertado && mob.estaNocauteado && !mob.capturado && mob.modelo.visible;
     },
-    virarRaro() {
-      dourarMob(mob, true);
-    },
     // Vai para a mão do jogador: não é mais alvo, não anda nem ataca (o combate o coloca no lugar)
     serPego() {
       mob.estaPego = true;
@@ -557,7 +428,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.aviso = 0;
       mob.bicada = 0;
       mob.tranco = 0;
-      mob.tempoLento = 0;
       mob.modelo.scale.setScalar(mob.escalaNaMao);
       mudarDeEstado(mob, estadoPego);
       mob.aoSerCapturado?.(mob);
@@ -616,20 +486,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.vooAteOAlvo = { deX, deY, deZ, alvo, aoChegar };
       mudarDeEstado(mob, estadoVoandoAteOAlvo);
     },
-    // Os outros arremessos (versão 1.0.72, arremessosDosBichos.js), chamados quando ele chega no alvo.
-    // Caranguejo: gruda e belisca a cada "intervalo" segundos
-    grudarNoAlvo(alvo, duracao, intervalo, aoBeliscar) {
-      mob.vooAteOAlvo = { alvo, duracao, intervalo, aoBeliscar, beliscoes: 0 };
-      mudarDeEstado(mob, estadoGrudado);
-    },
-    // Arraia: volta voando até o jogador (a posição dele, viva); aoPassar a cada quadro
-    voltarVoando(posicaoDoJogador, aoPassar) {
-      const { x, y, z } = mob.modelo.position;
-      const distancia = Math.hypot(posicaoDoJogador.x - x, posicaoDoJogador.z - z);
-      mob.vooAteOAlvo = { deX: x, deY: y, deZ: z, posicaoDoJogador, aoPassar, duracao: THREE.MathUtils.clamp(distancia / VELOCIDADE_DA_VOLTA, 0.35, 0.9) };
-      mudarDeEstado(mob, estadoVoltandoVoando);
-    },
-
   };
   mob.modelo.rotation.y = mob.angulo;
   // Estrelinhas dos golpes, logo acima da cabeça
@@ -706,11 +562,6 @@ function estadoPerseguindo(mob, contexto, segundos) {
     if (!pegarVezDeAtacar(contexto)) return; // outro começou neste quadro: espera o próximo
     mob.tempoPerto = 0;
     mob.tempoEsperandoAVez = 0; // vai para o fim da fila
-    // Mobs da praia (versão 1.0.8): o aviso e depois o ataque de cada um
-    if (ATAQUES_DOS_MOBS_DA_PRAIA[regras.ataque]) {
-      mudarDeEstado(mob, estadoAvisandoOAtaque);
-      return;
-    }
     mudarDeEstado(mob, estadoAvisando);
     return;
   }
@@ -770,7 +621,7 @@ function estadoAvisando(mob, contexto, segundos) {
   if (proporcao >= 1) mudarDeEstado(mob, estadoBicando);
 }
 
-for (const estado of [estadoAvisando, estadoBicando, estadoAvisandoOAtaque, estadoPincando, estadoChicoteando, estadoDandoChoque, estadoFerroando]) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
+for (const estado of [estadoAvisando, estadoBicando]) ESTADOS_QUE_OCUPAM_A_VEZ.add(estado);
 
 // ---------- Ataques em sequência ----------
 
@@ -791,123 +642,10 @@ function terminarAtaqueDaSequencia(mob, estadoDoAviso) {
   mudarDeEstado(mob, estadoRecuperando);
 }
 
-// ---------- Mobs da praia (versão 1.0.8, pedido do dono) ----------
-
-// Ataque de cada um, depois do aviso
-const ATAQUES_DOS_MOBS_DA_PRAIA = {
-  pinca: estadoPincando,
-  chicote: estadoChicoteando,
-  // Mobs do mar (versão 1.0.9)
-  choque: estadoDandoChoque,
-  ferrao: estadoFerroando,
-};
-
-// Aviso dos mobs da praia: para, mira no jogador e faz a pose do aviso (posar mostra a de cada um:
-// pinças para cima, cabeça para trás, tremendo para inchar, tentáculos para cima)
-function estadoAvisandoOAtaque(mob, contexto, segundos) {
-  const jogador = contexto.posicaoDoJogador;
-  virarPara(mob, jogador.x - mob.x, jogador.z - mob.z, segundos);
-  andar(mob, 0, 0, 0, segundos, contexto);
-  mob.aviso = Math.min(mob.tempoNoEstado / (medirAvisoDaSequencia(mob) * MULTIPLICADOR_DO_TEMPO_DE_AVISO), 1);
-  posar(mob, segundos, 0);
-  if (mob.aviso < 1) return;
-  mob.pincadasFeitas = 0;
-  mudarDeEstado(mob, ATAQUES_DOS_MOBS_DA_PRAIA[mob.regras.ataque]);
-}
-
-// Caranguejo: 3 beliscões rápidos na frente, avançando um pouco; cada um acerta uma vez
-function estadoPincando(mob, contexto, segundos) {
-  const regras = mob.regras;
-  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDasPincadas, 1);
-  const pincadas = regras.pincadasPorAtaque;
-  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
-  mob.pinca = Math.abs(Math.sin(proporcao * pincadas * Math.PI));
-  const frenteX = Math.sin(mob.angulo);
-  const frenteZ = Math.cos(mob.angulo);
-  moverMob(mob, frenteX, frenteZ, (regras.avancoDaPinca / regras.tempoDasPincadas) * segundos, contexto);
-  // Cada beliscão fecha a pinça no meio da sua parte do tempo
-  const fechadas = Math.min(pincadas, Math.floor(proporcao * pincadas + 0.5));
-  while (mob.pincadasFeitas < fechadas) {
-    contexto.soltarProjeteisDoMob?.(mob, mob.pincadasFeitas); // tirosDosMobs.js
-    mob.pincadasFeitas += 1;
-    if (estaNaFrenteDoMob(mob, contexto, regras.alcanceDaPinca)) {
-      contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.08, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
-    }
-  }
-  posar(mob, segundos, 0);
-  if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
-}
-
-// Polvo: gira chicoteando em volta; acerta uma vez quem estiver no alcance
-function estadoChicoteando(mob, contexto, segundos) {
-  const regras = mob.regras;
-  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDoChicote, 1);
-  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
-  mob.chicote = Math.min(1, mob.chicote + segundos * 10);
-  mob.giroDosTentaculos += segundos * (regras.voltasDoChicote * Math.PI * 2) / regras.tempoDoChicote;
-  // A tinta sai aos poucos, em espiral (versão 1.0.42, tirosDosMobs.js)
-  const tintasAntes = Math.floor((Math.max(0, mob.tempoNoEstado - segundos) / regras.tempoDoChicote) * VOLTAS_DE_TINTA_POR_GIRO);
-  const tintasAgora = Math.floor(proporcao * VOLTAS_DE_TINTA_POR_GIRO);
-  for (let i = tintasAntes; i < tintasAgora; i++) contexto.soltarProjeteisDoMob?.(mob, i);
-  if (!mob.jaBicou && proporcao > 0.1 && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDoChicote + DISTANCIA_MINIMA_DO_JOGADOR) {
-    mob.jaBicou = true;
-    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
-  }
-  andar(mob, 0, 0, 0, segundos, contexto);
-  posar(mob, segundos, 0);
-  if (proporcao >= 1) mudarDeEstado(mob, estadoRecuperando);
-}
-
-// ---------- Mobs do mar (versão 1.0.9, pedido do dono) ----------
-
-// Água-viva: choque em volta dela; acerta uma vez quem estiver no alcance
-function estadoDandoChoque(mob, contexto, segundos) {
-  const regras = mob.regras;
-  if (mob.tempoNoEstado <= segundos) {
-    tocarChoque();
-    contexto.soltarProjeteisDoMob?.(mob, mob.ataquesFeitos); // versão 1.0.36
-  }
-  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
-  mob.choque = 1;
-  if (!mob.jaBicou && medirDistanciaAteOJogador(mob, contexto) < regras.raio + regras.alcanceDoChoque + DISTANCIA_MINIMA_DO_JOGADOR) {
-    mob.jaBicou = true;
-    contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.12, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
-  }
-  andar(mob, 0, 0, 0, segundos, contexto);
-  posar(mob, segundos, 0);
-  if (mob.tempoNoEstado >= regras.tempoDoChoque) terminarAtaqueDaSequencia(mob, estadoAvisandoOAtaque);
-}
-
-// Arraia: o rabo passa por cima do corpo e o ferrão bate na frente, com um bote para a frente
-function estadoFerroando(mob, contexto, segundos) {
-  const regras = mob.regras;
-  const proporcao = Math.min(mob.tempoNoEstado / regras.tempoDoFerrao, 1);
-  mob.aviso = Math.max(0, mob.aviso - segundos * 6);
-  mob.ferrao = Math.sin(Math.min(proporcao / 0.6, 1) * Math.PI * 0.5) * (proporcao > 0.8 ? (1 - proporcao) / 0.2 : 1);
-  if (proporcao < 0.5) moverMob(mob, Math.sin(mob.angulo), Math.cos(mob.angulo), (regras.avancoDoFerrao / (regras.tempoDoFerrao * 0.5)) * segundos, contexto);
-  if (!mob.jaBicou && proporcao >= 0.5) {
-    mob.jaBicou = true;
-    contexto.soltarProjeteisDoMob?.(mob, mob.ataquesFeitos); // tirosDosMobs.js
-    if (estaNaFrenteDoMob(mob, contexto, regras.alcanceDoFerrao)) {
-      contexto.ferirJogador(Math.round(regras.dano * MULTIPLICADOR_DO_DANO_DOS_MOBS), mob.x, mob.z, 0.1, mob.modelo.position.y, false, FORCA_DO_LANCAMENTO_PELOS_MOBS);
-    }
-  }
-  posar(mob, segundos, 0);
-  if (proporcao >= 1) terminarAtaqueDaSequencia(mob, estadoAvisandoOAtaque);
-}
-
 // ---------- Pego pelo jogador (versão 0.20.69, decisão do dono) ----------
 // Enquanto está na mão (ou embaixo do jogador, montado), quem move o mob é o combate: aqui ele só faz a pose.
 function estadoPego(mob, contexto, segundos) {
   posar(mob, segundos, 0);
-}
-
-function estaNaFrenteDoMob(mob, contexto, alcance) {
-  const distanciaX = contexto.posicaoDoJogador.x - mob.x;
-  const distanciaZ = contexto.posicaoDoJogador.z - mob.z;
-  const distancia = Math.hypot(distanciaX, distanciaZ);
-  const cossenoDoAngulo = (distanciaX * Math.sin(mob.angulo) + distanciaZ * Math.cos(mob.angulo)) / (distancia || 1);
-  return distancia < alcance && cossenoDoAngulo > Math.cos(ANGULO_DA_BICADA);
 }
 
 // Pêndulo (versão 0.20.67, no lugar da bicada reta): o pescoço esticado varre a frente de um
@@ -981,7 +719,6 @@ function mostrarTranco(mob, segundos) {
 // Vida zerada (versão 0.20.63, decisão do dono): some na hora (a tela solta a fumaça em
 // aoMorrer).
 function morrerNaHora(mob) {
-  dourarMob(mob, false);
   mob.estaPego = false;
   mob.capturado = false;
   mob.podeSerAcertado = false;
@@ -1082,58 +819,8 @@ function estadoVoandoAteOAlvo(mob, contexto, segundos) {
   mob.vooAteOAlvo = null;
   mob.modelo.rotation.set(0, mob.angulo, 0);
   voo.aoChegar?.(mob);
-  if (mob.vooAteOAlvo) return; // quicou, grudou ou está voltando (versão 1.0.72)
+  if (mob.vooAteOAlvo) return; // quicou (versão 1.0.72)
   mob.explodir();
-}
-
-// Caranguejo grudado no alvo (versão 1.0.72): segue ele e belisca; no fim, explode
-const ALTURA_GRUDADO_NO_CHEFE = 1.3; // metros acima dos pés
-const ALTURA_GRUDADO_NO_BICHO = 0.5;
-function estadoGrudado(mob, contexto, segundos) {
-  const voo = mob.vooAteOAlvo;
-  const { alvo } = voo;
-  const ehGrande = alvo.ehChefe || alvo.ehTentaculo;
-  const foiEmbora = !ehGrande && !alvo.podeSerAcertado; // pego ou jogado no mar
-  if (foiEmbora || mob.tempoNoEstado >= voo.duracao + 0.05 || (alvo.ehChefe && !alvo.estaLutando)) {
-    mob.modelo.visible = true;
-    mob.explodir();
-    return;
-  }
-  mob.x = alvo.x;
-  mob.z = alvo.z + (alvo.raio || 0.4) * 0.8; // do lado da câmera
-  mob.modelo.visible = alvo.modelo.visible && !alvo.estaEscondido;
-  mob.modelo.position.set(mob.x, alvo.modelo.position.y + (ehGrande ? ALTURA_GRUDADO_NO_CHEFE : ALTURA_GRUDADO_NO_BICHO), mob.z);
-  mob.modelo.rotation.set(0.5, Math.sin(mob.tempoVivo * 22) * 0.12, 0);
-  posar(mob, segundos, 0);
-  mob.pinca = Math.max(0, Math.sin((mob.tempoNoEstado / voo.intervalo) * Math.PI * 4));
-  if (mob.tempoNoEstado < (voo.beliscoes + 1) * voo.intervalo) return;
-  voo.beliscoes += 1;
-  voo.aoBeliscar();
-}
-
-// Arraia voltando (versão 1.0.72): gira deitada até o jogador e explode ao lado dele (não machuca)
-const VELOCIDADE_DA_VOLTA = 10; // metros por segundo
-const ALTURA_DA_VOLTA = 0.8; // metros acima dos pés do jogador
-function estadoVoltandoVoando(mob, contexto, segundos) {
-  const voo = mob.vooAteOAlvo;
-  const { posicaoDoJogador } = voo;
-  const fracao = Math.min(1, mob.tempoNoEstado / voo.duracao);
-  mob.x = voo.deX + (posicaoDoJogador.x - voo.deX) * fracao;
-  mob.z = voo.deZ + (posicaoDoJogador.z - voo.deZ) * fracao;
-  mob.modelo.visible = true;
-  mob.modelo.position.set(mob.x, voo.deY + (posicaoDoJogador.y + ALTURA_DA_VOLTA - voo.deY) * fracao, mob.z);
-  mob.modelo.rotation.set(0, mob.angulo + mob.tempoNoEstado * 22, 0);
-  posar(mob, segundos, 0);
-  voo.aoPassar();
-  if (fracao >= 1) mob.explodir();
-}
-
-// Bicho raro (versão 1.0.73, dourado.js): fica dourado até sumir
-function dourarMob(mob, ehDourado) {
-  if (mob.ehDourado === ehDourado) return;
-  mob.ehDourado = ehDourado;
-  esquecerDesgaste(mob); // as cópias de antes eram da outra cor
-  pintarDeDourado(mob.modelo, ehDourado);
 }
 
 // Mob guardado (escondido) esperando um chefe invocar
@@ -1142,7 +829,6 @@ function estadoGuardado() {}
 // ---------- Ajudantes ----------
 
 function guardarMob(mob) {
-  dourarMob(mob, false);
   mob.estaPego = false;
   mob.capturado = false;
   mob.modelo.visible = false;
@@ -1150,14 +836,12 @@ function guardarMob(mob) {
   mob.saltoGuiado = null;
   mob.vooAteOAlvo = null;
   mob.estaNocauteado = false;
-  mob.tempoLento = 0;
   mudarDeEstado(mob, estadoGuardado);
 }
 
 // Põe o mob de pé, com a vida cheia, no lugar (x, z), que vira a casa dele.
 // y: altura de onde ele fica (andares); pisa no chão que houver até um degrau acima dela.
 function colocarMobEmCasa(mob, x, z, y = 0) {
-  dourarMob(mob, false);
   const altura = obterAlturaDoChao(x, z, y);
   mob.casa = { x, z, y: altura };
   mob.saltoGuiado = null;
@@ -1179,10 +863,6 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.destino = null;
   mob.empurraoX = 0;
   mob.empurraoZ = 0;
-  mob.pinca = 0;
-  mob.chicote = 0;
-  mob.choque = 0;
-  mob.ferrao = 0;
   mob.tranco = 0;
   mob.tempoAtordoado = 0;
   mob.tempoPerto = 0;
@@ -1301,22 +981,16 @@ function virarPara(mob, direcaoX, direcaoZ, segundos) {
   if (Math.hypot(direcaoX, direcaoZ) < 0.0001) return;
   const anguloDesejado = Math.atan2(direcaoX, direcaoZ);
   const diferenca = Math.atan2(Math.sin(anguloDesejado - mob.angulo), Math.cos(anguloDesejado - mob.angulo));
-  mob.angulo += diferenca * (1 - Math.exp(-(mob.regras.velocidadeDeVirar || VELOCIDADE_DE_VIRAR) * segundos));
+  mob.angulo += diferenca * (1 - Math.exp(-VELOCIDADE_DE_VIRAR * segundos));
   mob.modelo.rotation.y = mob.angulo;
 }
 
 // Suaviza a corrida até o valor pedido e aplica a pose
 function posar(mob, segundos, corridaDesejada) {
   mob.corrida += (corridaDesejada - mob.corrida) * (1 - Math.exp(-8 * segundos));
-  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando && !AVISOS_DOS_MOBS_NOVOS.has(mob.estado)) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
+  if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.aviso = Math.max(0, mob.aviso - segundos * 4);
   if (mob.estado !== estadoBicando && mob.estado !== estadoRecuperando ) mob.bicada = Math.max(0, mob.bicada - segundos * 4);
   if (mob.estado !== estadoAvisando && mob.estado !== estadoBicando) mob.pendulo *= Math.exp(-8 * segundos);
-  // Mobs da praia (versão 1.0.8)
-  if (mob.estado !== estadoPincando) mob.pinca = Math.max(0, mob.pinca - segundos * 6);
-  if (mob.estado !== estadoChicoteando) mob.chicote = Math.max(0, mob.chicote - segundos * 4);
-  // Mobs do mar (versão 1.0.9)
-  if (mob.estado !== estadoDandoChoque) mob.choque = Math.max(0, mob.choque - segundos * 4);
-  if (mob.estado !== estadoFerroando) mob.ferrao = Math.max(0, mob.ferrao - segundos * 5);
   mob.posarModelo(mob.partes, mob);
 }
 
