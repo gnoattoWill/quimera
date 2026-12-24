@@ -1,7 +1,7 @@
 // Modelos dos 5 moradores do hub (versão 1.0.41, etapa R8; ROGUELITE.md 7 e 9): fofos e redondos, o
 // oposto dos chefes. Olhos grandes e baixos com brilho branco, bochechas rosadas, cores claras.
 // Tartaruga (óculos), Pelicano (carteiro), Caranguejo-eremita (concha em caracol), Lontra (com uma
-// conchinha) e Papagaio pirata (chapéu e tapa-olho).
+// conchinha).
 // Segundo o MODELAGEM.md: anéis facetados, tubos e folhas, contorno preto e toon. Olham para +z.
 // criarModeloDoMorador(id, opcoes) → { modelo, partes }; posarMorador(partes, { tempo, alegria, fala })
 import * as THREE from 'three';
