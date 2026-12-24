@@ -31,7 +31,7 @@ import {
   TIPOS_DE_ARMA, calcularDanoAtual, obterListaDeCombos, acharPassoDoCombo,
 } from './armas.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr } from './terreno.js';
-import { soltarMobPego, medirMultiplicadorDoMobPego } from './mobPego.js';
+import { medirMultiplicadorDoMobPego } from './mobPego.js';
 import { medirRitmoDoAtaque } from './poderesDasRoupas.js';
 import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
@@ -109,9 +109,8 @@ export function criarEstadoDeCombate() {
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
     // Bicho de roupa (versão 1.0.72, bichoDeRoupa.js e poderesDasRoupas.js)
-    bichoVestido: null, // { mob, golpesUsados, tempo, jaVirouRoupa }
+    bichoVestido: null, // { mob, tempo, jaVirouRoupa }
     esperaDaRoupa: null, // segundos até ela ir para a mão vazia
-    golpeDeFora: false, // o golpe de agora não é do bicho da mão
     tapa: null, // { tempo, angulo, esticada, jaGolpeou } durante o tapa de mão aberta (tapa.js)
     arremessoNoMar: null, // segundos da pose de jogar o bicho no mar (mobPego.js, versão 1.0.12)
     objetosDestrutiveis: [], // pedras e coqueiros (a tela coloca; versão 1.0.18): o tapa também bate neles
@@ -169,7 +168,6 @@ export function tentarPular(combate, jogador) {
 // mão direita; a mão do passo bate com a própria arma (dano e velocidade dela).
 function comecarPassoDoCombo(combate, jogador, entrada) {
   combate.temToqueGuardado = false;
-  if (combate.mobPego) combate.mobPego.usoJaContou = false; // peixe: cada golpe é um ataque (versão 1.0.14)
   const armaDaDireita = combate.maos.direita.arma;
   const lista = obterListaDeCombos(armaDaDireita, estaNoAr(jogador.modelo.position));
   const sequenciaAtual = combate.tempoDesdeOGolpe <= JANELA_DO_COMBO ? combate.sequenciaDoCombo : '';
@@ -213,8 +211,8 @@ export function estaNaAlturaDoGolpe(alvo, alturaDoJogador) {
 // Também pode ser um número: a fração da força do chefe (os golpes dos mobs usam 0,5, versão 0.20.67).
 // atordoa (versão 0.20.59): golpe forte de chefe; o jogador fica parado um tempo depois de cair
 // golpes: quanto da barra o acerto tira (versão 1.0.30: mobs 2, chefe 3; antes sempre 1)
-// ehArranhao (versão 1.0.36): um projétil não faz largar o bicho da mão
-export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false, golpes = 1, ehArranhao = false) {
+// O bicho da mão não cai mais (versão 1.0.81, pedido do dono): só quando ele perde (mobPego.js)
+export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia = false, lancaLonge = false, atordoa = false, golpes = 1) {
   if (combate.tempoSemDano > 0 && !emSequencia) return false;
   // Versão 1.0.22 (pedido do dono): barra de vida de 5 golpes. Zerou, perde (a tela vê "perdeu":
   // o voo para o mar e "VOCÊ PERDEU", como antes). Imobilizado (bicho explodiu) só apanha normal.
@@ -241,7 +239,6 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
     combate.tempoDaCambalhotaParaTras = 0;
   }
   interromperCombo(combate);
-  if (!ehArranhao || combate.perdeu) soltarMobPego(combate, jogador); // apanhou: perde o bicho, que cai atordoado (versão 0.20.70)
   if (atordoa) {
     // Conta depois do voo do lançamento; enquanto isso não leva outro golpe
     combate.tempoAtordoado = (forca > 0 ? DURACAO_DO_LANCAMENTO_PELO_CHEFE * raizDaForca : 0) + DURACAO_DO_ATORDOAMENTO_DO_JOGADOR;

@@ -94,14 +94,6 @@ function criarOlhos(raio) { // 16 triângulos: dois leques, com o redondo desenh
 
 // ---------- Pintura ----------
 function criarTextura(dados, W, H, ehCor) { const t = new THREE.DataTexture(new Uint8Array(dados.buffer), W, H, THREE.RGBAFormat); t.colorSpace = ehCor ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }
-// A mesma pintura em cinza claro. O bicho gasto na mão brilha vermelho por cima dela (desgasteDoBicho.js): na pintura
-// de verdade não dá, porque o azul multiplicado por vermelho fica preto. Escama e olho continuam aparecendo
-function criarPinturaDoDesgaste(textura) {
-  const { data, width, height } = textura.image, cinza = new Uint8ClampedArray(data.length);
-  for (let i = 0; i < data.length; i += 4) { cinza.fill(70 + (data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) * 0.72, i, i + 3); cinza[i + 3] = 255; }
-  const pintura = criarTextura(cinza, width, height, true); pintura.wrapT = textura.wrapT;
-  return pintura;
-}
 const saturar = (c, quanto) => { const cinza = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; for (let i = 0; i < 3; i++) c[i] = cinza + (c[i] - cinza) * quanto; };
 function pintarPele({ realismo: R, fileiras, saturacao, relevo }) {
   const W = LARGURA, H = ALTURA, cor = new Uint8ClampedArray(W * H * 4), brilho = new Uint8ClampedArray(W * H * 4), alto = new Float32Array(W * H), conta = new Float32Array(W + 1);
@@ -215,7 +207,6 @@ function obterPecas(prepararMaterial = semMudar) {
     [prenderNasJuntas(criarNadadeiras()), pintarNadadeiras(NIVEL), 0.25, { alphaTest: 0.45, side: THREE.DoubleSide }],
     [prenderNasJuntas(criarOlhos(NIVEL.olho)), pintarOlho(NIVEL_DO_OLHO), 0.35, { alphaTest: 0.5 }],
   ];
-  for (const [, textura] of formasProntas) textura.userData.pinturaDoDesgaste ??= criarPinturaDoDesgaste(textura);
   if (!materiaisProntos.has(prepararMaterial)) {
     const tons = new THREE.DataTexture(new Uint8Array([176, 232, 255]), 3, 1, THREE.RedFormat); tons.needsUpdate = true;
     // Um pouco de luz própria (emissive): a cor continua viva na sombra

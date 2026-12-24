@@ -510,6 +510,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.81 O peixe não gasta nem cai, tamanho cheio e a praia de areia (versão 1.0.81, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Sem limite de golpes:** o bicho da mão não gasta, não fica vermelho e não explode mais (a durabilidade da 9.0.13 saiu). Só sai da mão jogado, ao virar roupa ou quando o jogador perde a partida. Jogado no inimigo, continua explodindo.
+- **Levar golpe não derruba mais o bicho**, seja de bicho ou de chefe. Com a Vida extra ele também continua na mão.
+- **Saiu a melhoria Pegada firme**, que perdeu a função. As pérolas gastas nela voltam sozinhas.
+- **Peixe do mesmo tamanho no chão e na mão.** Desde a 1.0.72 ele era 30% menor solto e crescia ao ser pego. O alcance do ataque voltou junto: começa a 1,7 e pega a 1,6 (era 1,25 e 1,12), antes do aumento geral dos bichos.
+- **Praia de areia em casa:** a parte do meio não tem mais grama; o macaquinho começa a partida na areia. A grama fica na Casa e na Praça.
+- Código: `js/mobPego.js`, `REGRAS_DO_PEIXE` em `js/mobs.js`, `criarManchaDeGrama` em `js/ilhaDeCasa.js`. Saiu `js/desgasteDoBicho.js`.
+
 ### 9.0.80 Só o peixe, mais vida na ostra e o chefe bravo (versão 1.0.80, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **O único bicho do jogo é o Peixe.** Saíram Caranguejo, Polvo, Água-viva e Arraia (contra, na mão, jogados e de roupa), as duplas, os bichos dourados e as 2 gaiolas de depois do chefe. O Kraken cospe peixes. **Fica a gaiola do prisioneiro.** Depois do chefe: ostra (se houver pérola), prisioneiro (se houver), banana e passagem.
 - **A primeira ilha é sempre a Tropical**, com a Tamarutaca. As outras continuam sorteadas.

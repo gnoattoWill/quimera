@@ -57,7 +57,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
 - **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), onda de areia (Tamarutaca, rente ao chão), brasa (Moreia, vermelho-alaranjado), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
-- **Justo:** sempre com aviso antes; cada tiro de bicho ou do mar tira **1** da barra e cada tiro de chefe, **2** (1 até a 1.0.78); o golpe do chefe tira **4** (2 até a 1.0.78) e **não derruba o bicho da mão**; a área que machuca é menor que o desenho.
+- **Justo:** sempre com aviso antes; cada tiro de bicho ou do mar tira **1** da barra e cada tiro de chefe, **2** (1 até a 1.0.78); o golpe do chefe tira **4** (2 até a 1.0.78) e **nenhum golpe derruba o bicho da mão** (versão 1.0.81); a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
 
@@ -184,8 +184,8 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 
 ### 5.1 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono)
 - O macaquinho leva **2 bichos**: um na mão, que ataca, e um vestido, que dá um poder. A roupa passa de uma ilha para a outra e some no fim da partida.
-- **Duas vagas, mão e cabeça** (versão 1.0.75): com a cabeça vazia, tocar perto de um tonto (2 m) o pega, e o da mão vira roupa. **Com as duas cheias não captura:** o toque só ataca. Para abrir vaga, jogue o bicho da mão ou gaste ele.
-- **Mão vazia** depois de jogar o bicho ou de ele se gastar: a roupa volta a ser bicho e vai para a mão. **Levar golpe derruba só o da mão.**
+- **Duas vagas, mão e cabeça** (versão 1.0.75): com a cabeça vazia, tocar perto de um tonto (2 m) o pega, e o da mão vira roupa. **Com as duas cheias não captura:** o toque só ataca. Para abrir vaga, jogue o bicho da mão.
+- **Mão vazia** depois de jogar o bicho: a roupa volta a ser bicho e vai para a mão. **O bicho não gasta e levar golpe não o derruba** (versão 1.0.81): ele só cai quando o jogador perde.
 
 | Bicho | Jogado | Roupa | Poder |
 |---|---|---|---|
@@ -196,7 +196,7 @@ Caranguejo, Polvo, Água-viva, Arraia, as duplas e os bichos dourados saíram na
 ## 6. Moedas
 | Moeda | Onde ganha | Para que serve | Ao perder |
 |---|---|---|---|
-| **Pérolas** (moeda única desde a versão 1.0.51, pedido do dono) | 1 por onda vencida, sempre; 1 na primeira vitória de cada ilha e de cada chefe, saem de uma ostra; e os marcos | decoração e melhorias permanentes na ostra de casa: mais vida (6 níveis), vida extra (2 níveis) e pegada firme (2 níveis) (versão 1.0.80) | fica |
+| **Pérolas** (moeda única desde a versão 1.0.51, pedido do dono) | 1 por onda vencida, sempre; 1 na primeira vitória de cada ilha e de cada chefe, saem de uma ostra; e os marcos | decoração e melhorias permanentes na ostra de casa: mais vida (6 níveis) e vida extra (2 níveis) (versão 1.0.81) | fica |
 
 Preços e contas: GDD 9.0.51. Marcos: lista no GDD 9.0.45.
 

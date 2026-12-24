@@ -5,7 +5,6 @@ import {
   BICHOS_DO_CATALOGO, CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, bichoFoiVisto, bichoEstaAberto, chefeEstaAberto,
   contarCapturas, contarDescobertos, lerFeitosContraOChefe,
 } from './catalogo.js';
-import { contarGolpesQueAguenta } from './mobPego.js';
 import { criarRetratos } from './retratosDoCatalogo.js';
 import { escreverTempoCurto } from './tempoDaPartida.js';
 
@@ -95,7 +94,6 @@ export function criarTelaDoCatalogo({ renderizador, aoTocar }) {
       escrever('p', item.naMao, 'Na sua mão:');
       escrever('p', item.jogado, 'Jogado:');
       escrever('p', item.deRoupa, 'De roupa:');
-      escrever('p', contarGolpesQueAguenta() + ' golpes', 'Aguenta:');
       escrever('p', String(contarCapturas(item.id)), 'Capturados:');
     } else {
       const { vezes, melhorTempo } = lerFeitosContraOChefe(item.chave);
