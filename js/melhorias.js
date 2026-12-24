@@ -13,7 +13,7 @@ const VIDA_POR_NIVEL = 2; // pontos da barra (começa com 10)
 // ligeiros e Casca grossa. Na 1.0.81, a Pegada firme (o bicho não gasta mais). As pérolas gastas nelas voltam sozinhas: a conta do gasto só olha esta lista
 export const MELHORIAS = [
   { id: 'vida', nome: 'Mais vida', efeito: '+2 na barra de vida', custos: [1, 2, 3, 4, 5, 6] },
-  { id: 'vidaExtra', nome: 'Vida extra', efeito: 'Perdeu? Levanta 1 vez por partida em cada nível', custos: [4, 6] },
+  { id: 'vidaExtra', nome: 'Vida extra', efeito: 'Perdeu? Levanta com metade da vida, 1 vez por partida em cada nível', custos: [4, 6] },
 ];
 // ========================================
 

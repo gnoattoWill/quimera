@@ -22,7 +22,7 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
 import { criarFlorDeBrasas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarVulcoesDoCovil } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, TEMPO_PARADO_DEPOIS_DO_GOLPE, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA } from './chefes.js';
 import { virarRostoPara } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
@@ -51,14 +51,12 @@ const TEMPO_DA_VARRIDA = 0.8; // segundos para a volta inteira
 const ALCANCE_DO_RABO = 3.5; // metros do buraco
 const MEIO_ANGULO_DO_RABO = 0.24; // radianos: a grossura do golpe
 const FORCA_DO_RABO = 0.6;
-const DESCANSO_DEPOIS_DA_RABADA = 0.9; // a cabeça ainda fica para fora
 // Caçada (fase 2)
 const CHANCE_DA_CACADA = 0.6;
 const BOTES_DA_CACADA = 3;
 const TEMPO_ENTRE_OS_AVISOS_DA_CACADA = 0.45;
 const AVISO_DE_CADA_BOTE_DA_CACADA = 0.45;
 const TEMPO_ESTICADA_NA_CACADA = 0.3;
-const TEMPO_ESTICADA = 1; // segundos no fim do bote, antes de puxar o corpo (versão 1.0.83: ela não fica mais tonta)
 const INTERVALO_DA_FUMACA = 0.28;
 // Brasas (versão 1.0.36, pedido do dono: tiros em roda e em espiral, projeteis.js)
 const BRASAS_AO_SAIR = 6; // em roda, quando ela rompe o buraco do bote
@@ -382,9 +380,13 @@ const ESTADO_ESTICADA = {
   atualizar(chefe) {
     chefe.poseAlvo.subida = 1;
     colocarCabeca(chefe, chefe.pose.alcance);
-    if (chefe.tempoNoEstado >= (chefe.botesDaCacada.length > 0 ? TEMPO_ESTICADA_NA_CACADA : TEMPO_ESTICADA)) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
+    if (chefe.tempoNoEstado >= (chefe.botesDaCacada.length > 0 ? TEMPO_ESTICADA_NA_CACADA : TEMPO_PARADO_DEPOIS_DO_GOLPE)) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
   },
 };
+// Depois da rabada e dos desenhos de tiros: a cabeça fica para fora, parada
+const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => ESTADO_ENTRANDO, (chefe) => {
+  chefe.poseAlvo.subida = 1;
+});
 // Puxa o corpo de volta e some no buraco
 const ESTADO_ENTRANDO = {
   nome: 'entrando',
@@ -433,7 +435,7 @@ const ESTADO_RABADA = {
         chefe.dados.brasas += 1;
       }
     }
-    if (chefe.tempoNoEstado >= AVISO_DO_RABO + TEMPO_DA_VARRIDA + DESCANSO_DEPOIS_DA_RABADA) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
+    if (chefe.tempoNoEstado >= AVISO_DO_RABO + TEMPO_DA_VARRIDA) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
@@ -522,12 +524,12 @@ const ESTADO_APRESENTANDO_A_MOREIA = {
 
 // Flor de brasas (fase 2, versão 1.0.50): sai do buraco e fica nele, cuspindo pétalas
 const ESTADO_FLOR = criarFlorDeBrasas({
-  posarAviso: { subida: 1, recuo: 1, boca: 0.6 }, posar: { subida: 1, boca: 1 }, lerProximo: () => ESTADO_ENTRANDO,
+  posarAviso: { subida: 1, recuo: 1, boca: 0.6 }, posar: { subida: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // Vulcões do covil (fase 3, versão 1.0.57): os buracos cospem brasas, um depois do outro
 const ESTADO_VULCOES = criarVulcoesDoCovil({
-  posarAviso: { subida: 1, provocacao: 1 }, posar: { subida: 1, furia: 0.6, boca: 1 }, lerProximo: () => ESTADO_ENTRANDO,
+  posarAviso: { subida: 1, provocacao: 1 }, posar: { subida: 1, furia: 0.6, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

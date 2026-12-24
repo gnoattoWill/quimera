@@ -20,7 +20,7 @@ import { pedirLuz, pedirApagao } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarCarrosselDeLuzes } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.2;
@@ -30,7 +30,6 @@ const VELOCIDADE_DE_VIRAR = 3.4; // rad/s
 const DISTANCIA_QUE_ELE_QUER_FICAR = 4.2; // metros
 const ESPERA_ENTRE_ATAQUES_MINIMA = 0.6; // segundos
 const ESPERA_ENTRE_ATAQUES_MAXIMA = 1.1;
-const DESCANSO_DEPOIS_DO_ATAQUE = 0.6;
 const RAIO_DA_LUZ_DELE = 2.7; // metros
 const RAIO_DA_LUZ_FALSA = 1.1; // no Apagão, a dele e as falsas iluminam igual
 // Isca
@@ -165,12 +164,7 @@ function atualizarExtrasDoTamboril(chefe, segundos) {
 
 // ---------- Estados de luta (máquina de estados) ----------
 
-const ESTADO_RECUPERANDO = {
-  nome: 'recuperando',
-  atualizar(chefe) {
-    if (chefe.tempoNoEstado >= DESCANSO_DEPOIS_DO_ATAQUE) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-};
+const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => ESTADO_RONDANDO);
 
 function arrastar(chefe, segundos, ritmo) {
   chefe.poseAlvo.corrida = 1;
@@ -378,7 +372,7 @@ const ESTADO_IRRITADO = {
       chefe.contexto.projeteis.soltarLeque('luzinha', chefe.x + Math.sin(chefe.angulo) * 1.2, chefe.z + Math.cos(chefe.angulo) * 1.2, chefe.angulo, LUZES_DO_LEQUE, (LUZES_DO_LEQUE - 1) * VAO_DO_LEQUE, VELOCIDADE_DO_LEQUE);
       chefe.contexto.efeitos.cuspe();
     }
-    if (chefe.tempoNoEstado >= 1) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
+    if (chefe.tempoNoEstado >= 1) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
 
@@ -465,12 +459,12 @@ const ESTADO_APAGAO = {
 
 // Espirais cruzadas (fase 2, versão 1.0.50)
 const ESTADO_ESPIRAIS = criarEspiraisCruzadas({
-  posarAviso: { empinado: 1, pisca: 1 }, posar: { achatado: 0.5, boca: 0.9 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { empinado: 1, pisca: 1 }, posar: { achatado: 0.5, boca: 0.9 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // Carrossel de luzes (fase 3, versão 1.0.57): rodas que giram para um lado e para o outro
 const ESTADO_CARROSSEL = criarCarrosselDeLuzes({
-  posarAviso: { empinado: 1, pisca: 1 }, posar: { empinado: 0.6, boca: 1 }, lerProximo: () => ESTADO_RONDANDO,
+  posarAviso: { empinado: 1, pisca: 1 }, posar: { empinado: 0.6, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
 
 // ---------- Ficha para a base (chefes.js) ----------

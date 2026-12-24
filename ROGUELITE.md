@@ -1,6 +1,6 @@
 # yoink! — Plano do roguelite
 
-> **Este arquivo manda** sobre a estrutura do jogo daqui para frente. O GDD.md continua valendo para o que já existe (controles, captura, bichos, escalada, câmera, sons). Se os dois discordarem, vale este.
+> **Este arquivo manda** sobre a estrutura do jogo daqui para frente. O GDD.md continua valendo para o que já existe (controles, captura, bichos, câmera, sons). Se os dois discordarem, vale este.
 > **[PROPOSTA]** = sugestão que pode mudar depois de testar. **[A DEFINIR]** = perguntar ao dono, não inventar.
 
 ## 1. Ideia geral
@@ -46,7 +46,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Bicho no mapa:** só o **peixe** (versão 1.0.80, pedido do dono; até a 1.0.79 eram 5 tipos, 2 por ilha). No Kraken, ele cospe peixes.
 - **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): a cada 6 golpes seguidos (versão 1.0.82), fica vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para os 7.
-- **Ciclo:** ele perde vida a luta toda e ataca sem parar. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55).
+- **Ciclo:** ele perde vida a luta toda e ataca o tempo todo. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55). Depois de cada ataque fica **2 s parado** (versão 1.0.84, pedido do dono).
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
 - **Música própria** para cada chefe, mais rápida e cheia a cada fase (versão 1.0.47; GDD 9.0.46).
@@ -88,7 +88,7 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 
 | Ataque | Aviso | Efeito | Hora de bater |
 |---|---|---|---|
-| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 6 m; pedra no caminho segura) | fica **esticada** 1 s |
+| **Bote** | sai, recua a cabeça e treme | se lança em linha reta e morde (até 6 m; pedra no caminho segura) | fica **esticada** 2 s |
 | **Rabada** | a cabeça ri longe e o rabo sai de outro buraco, balançando num anel laranja | varre uma volta inteira; é preciso **pular** | a cabeça fica para fora |
 | **Caçada** (fase 2) | 3 buracos avisam em sequência | 3 botes, na mesma ordem | depois do 3º bote |
 
@@ -174,7 +174,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 
 ## 5. Habilidades da partida: os bichos capturados
 - **Decisão do dono:** cada partida é diferente por causa dos bichos que o jogador captura. As frutas mágicas saíram do plano.
-- **Não há cura durante a partida** (versão 1.0.83, pedido do dono): nem banana, nem ao vencer o chefe. Só a Vida extra levanta com a barra cheia.
+- **Não há cura durante a partida** (versão 1.0.83, pedido do dono): nem banana, nem ao vencer o chefe. Só a Vida extra levanta, com metade da barra (versão 1.0.84).
 - Próximos passos, um de cada vez, cada um testado pelo dono antes do seguinte:
   1. chefes com mais vida e o bicho arremessado como bomba (feito na versão 1.0.71);
   2. um bicho na mão e outro vestido de roupa, cada um com um poder (feito na versão 1.0.72, 5.1);

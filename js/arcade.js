@@ -1,12 +1,9 @@
 // Modo Arcade (versão 0.20.58, decisão do dono; GDD 8.1): ajudantes das ondas.
 // A tela de missão (telaDeMissao.js) cuida do estado da fase (qual ilha, qual onda, quantos
 // faltam); aqui ficam as contas: o tamanho das ondas e o ritmo de cada ilha, quais mobs vêm em
-// cada onda e onde cada um aparece. As ilhas são o mapaDaArena.js (versão 1.0.7).
-
-import { medirChaoNoCaminhoReto } from './terreno.js';
+// cada onda (onde cada um aparece: lugaresDosMobs.js). As ilhas são o mapaDaArena.js (versão 1.0.7).
 
 // Ritmo (versão 0.20.59, decisão do dono: nasciam e atacavam rápido demais)
-export const RAIO_DE_ONDE_OS_MOBS_NASCEM = 6; // metros em volta do jogador (era 9; 7,5 na 0.20.64; 6 com a ilha menor da 1.0.13)
 export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 3; // segundos depois do toque na tela de início (versão 1.0.3; antes contava da chegada da harpia)
 // Intervalo com contador (versão 0.20.60, decisão do dono): 5 s
 export const TEMPO_ENTRE_AS_ONDAS = 5; // segundos entre uma onda e a próxima (o botão pula)
@@ -32,7 +29,6 @@ const RITMO_NA_ILHA_1 = 1.12; // andar, avisar e atacar: 1 = a velocidade das re
 const RITMO_A_MAIS_POR_ILHA = 0.08;
 const DANO_DOS_MOBS = 2; // da barra de 10 do jogador (3 nas ilhas 3 e 4 até a versão 1.0.36)
 const ULTIMA_ILHA_MAIS_DIFICIL = 4; // versão 1.0.40: na luta com o Kraken (ilha 5) os bichos são como os da 4
-const RAIOS_PARA_TENTAR = [RAIO_DE_ONDE_OS_MOBS_NASCEM, 4.5, 3];
 
 // Quantos mobs vêm na onda da ilha número "ilha" (1, 2, 3...)
 export function medirTamanhoDaOnda(ilha) {
@@ -54,7 +50,6 @@ export function medirRitmoDaIlha(ilha) {
 export function medirDanoDosMobs() {
   return DANO_DOS_MOBS;
 }
-const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
 // Os bichos das ilhas: desde a versão 1.0.80 (pedido do dono), só o peixe
 export const TIPOS_DE_BICHO = ['peixe'];
@@ -64,32 +59,4 @@ export const NOMES_DOS_MOBS = { peixe: 'PEIXE' };
 // Os mobs guardados que vêm na onda. Faltando mobs, a onda vem menor.
 export function escolherMobsDaOnda(mobsDoMapa, quantidade) {
   return mobsDoMapa.mobs.filter((mob) => mob.reaparece && mobsDoMapa.estaGuardado(mob)).slice(0, quantidade);
-}
-
-// Lugar do mob número "indice" (de "total") em volta do jogador: espalhados num círculo, num
-// lugar que dá para chegar andando reto até o jogador. Escreve x, z e y em "saida".
-// Desde a versão 1.0.7 o chão das ilhas é todo plano (altura 0); o jogador pode estar em cima de
-// uma pedra ou num coqueiro, mas os mobs nascem sempre no chão.
-export function acharLugarEmVolta(posicaoDoJogador, indice, total, saida) {
-  const anguloBase = (indice / total) * Math.PI * 2 + Math.random() * 0.6;
-  for (const raio of RAIOS_PARA_TENTAR) {
-    for (let tentativa = 0; tentativa < ANGULOS_PARA_TENTAR; tentativa++) {
-      // Tenta o ângulo do mob e depois vai abrindo para os lados (+1, -1, +2, -2...)
-      const lado = tentativa % 2 === 0 ? 1 : -1;
-      const angulo = anguloBase + lado * Math.ceil(tentativa / 2) * 0.4;
-      const x = posicaoDoJogador.x + Math.sin(angulo) * raio;
-      const z = posicaoDoJogador.z + Math.cos(angulo) * raio;
-      const altura = medirChaoNoCaminhoReto(posicaoDoJogador.x, posicaoDoJogador.z, 0, x, z);
-      if (altura === null) continue;
-      saida.x = x;
-      saida.z = z;
-      saida.y = altura;
-      return saida;
-    }
-  }
-  // Nenhum lugar bom (jogador num canto apertado): nasce perto dele
-  saida.x = posicaoDoJogador.x + Math.sin(anguloBase) * 1.5;
-  saida.z = posicaoDoJogador.z + Math.cos(anguloBase) * 1.5;
-  saida.y = 0;
-  return saida;
 }
