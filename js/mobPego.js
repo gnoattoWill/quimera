@@ -5,19 +5,14 @@
 //   é segurado pelo rabo e bate como uma espada (o combo do Espadão, que ficou escondido).
 // - Jogar: deslizar para baixo joga o bicho no inimigo (versão 1.0.29) ou, sem ninguém, no mar
 //   (jogarMobPegoNoMar).
-// - Perder: levando um golpe (combate.js), o bicho cai atordoado e volta a lutar.
+// - Não gasta nem cai quando o jogador apanha (versão 1.0.81, pedidos do dono): só sai da mão jogado, ou quando
+//   ele perde a partida.
 // - O bicho continua na mão de uma onda para a outra (a tela não o guarda).
 // Enquanto está na mão, o mob não é alvo nem ataca: quem o coloca no lugar é este arquivo.
 import * as THREE from 'three';
-import { mostrarDesgaste, limparDesgaste } from './desgasteDoBicho.js';
-import { medirDurabilidadeAMais } from './melhorias.js';
 import { GIRO_COMO_ARMA } from './peixe.js';
 
 // ===== Valores para ajustar testando =====
-// Durabilidade (versão 1.0.14, pedido do dono): o bicho aguenta 9 ataques que acertam; no 9º,
-// explode na mão (decisão do dono: "só ataques que acertam"). Imobilizava o macaquinho 3 s até a
-// versão 1.0.26; desde a 1.0.27 não atordoa mais.
-const GOLPES_DE_DURABILIDADE = 9;
 // O dano de cada golpe, vezes o do Espadão escondido (7)
 const MULTIPLICADOR_DO_DANO = 1.5;
 const ALTURA_NA_FRENTE = 0.45; // metros: bicho na frente do corpo escondida para seguir
@@ -27,9 +22,6 @@ const ALTURA_NA_FRENTE = 0.45; // metros: bicho na frente do corpo escondida par
 const posicaoDaMao = new THREE.Vector3();
 const giroDaArma = new THREE.Quaternion();
 const posicaoDaCabeca = new THREE.Vector3();
-
-// Quantos golpes o bicho aguenta na mão, com a melhoria Pegada firme (o catálogo mostra também)
-export const contarGolpesQueAguenta = () => GOLPES_DE_DURABILIDADE + medirDurabilidadeAMais();
 
 // O mob pode ser pego por um tapa? (tapa.js mede a distância e a frente)
 export function podeSerCapturadoPeloTapa(mob) {
@@ -43,14 +35,9 @@ export function capturarMob(combate, jogador, mob) {
   porNaMao(combate, jogador, mob);
 }
 
-// mob: já capturado. golpesUsados: o que ele já gastou (a roupa que volta para a mão, versão 1.0.72)
-export function porNaMao(combate, jogador, mob, golpesUsados = 0) {
-  combate.mobPego = {
-    mob,
-    golpesUsados, // ataques que acertaram alguém (versão 1.0.14): no GOLPES_DE_DURABILIDADE explode
-    usoJaContou: true, // o ataque atual já gastou o golpe dele (um ataque que acerta 2 gasta 1)
-    tempoDoDesgaste: 0, // relógio da tremida e da piscada vermelha
-  };
+// mob: já capturado
+export function porNaMao(combate, jogador, mob) {
+  combate.mobPego = { mob };
   // O peixe faz o papel da lâmina: as peças do Espadão (escondido) voltam a mandar nas mãos
   jogador.juntas.armaDeDuasMaos = acharPecasDaArma(jogador.juntas);
 }
@@ -93,7 +80,7 @@ export function jogarMobPegoNoAlvo(combate, jogador, alvo, aoChegar) {
   combate.arremessoNoMar = 0; // a mesma pose do arremesso
   return true;
 }
-// Mão vazia por ter jogado ou gastado o bicho: daqui a pouco o vestido vem para ela (bichoDeRoupa.js)
+// Mão vazia por ter jogado o bicho: daqui a pouco o vestido vem para ela (bichoDeRoupa.js)
 const ESPERA_PARA_A_ROUPA_VIR = 0.4; // segundos: o arremesso termina antes
 function chamarARoupa(combate) {
   if (combate.bichoVestido) combate.esperaDaRoupa = ESPERA_PARA_A_ROUPA_VIR;
@@ -119,7 +106,7 @@ export function atualizarArremessoNoMar(combate, jogador, segundos) {
 
 // A cada quadro, DEPOIS de atualizarCombate (a pose do golpe já está pronta): põe o bicho na mão,
 // no lugar da lâmina.
-export function atualizarMobPego(combate, jogador, segundos) {
+export function atualizarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return;
   const mob = pego.mob;
@@ -134,37 +121,9 @@ export function atualizarMobPego(combate, jogador, segundos) {
     return;
   }
   colocarComoArma(jogador, mob);
-  // Durabilidade (versão 1.0.14): vermelho e tremendo perto do fim; gasto, explode assim que o
-  // ataque terminar
-  pego.tempoDoDesgaste += segundos;
-  const golpesQueAguenta = contarGolpesQueAguenta();
-  mostrarDesgaste(mob, pego.golpesUsados / golpesQueAguenta, pego.tempoDoDesgaste);
-  if (pego.golpesUsados >= golpesQueAguenta && !combate.golpe) explodirMobPego(combate, jogador);
 }
 
-// Um ataque do bicho acertou alguém (a tela avisa a cada acerto, versão 1.0.14): o primeiro
-// acerto de cada ataque gasta 1 golpe da durabilidade
-export function registrarAcertoDoBicho(combate) {
-  const pego = combate.mobPego;
-  // golpeDeFora (versão 1.0.72): o bicho jogado não gasta o que está na mão
-  if (!pego || pego.usoJaContou || combate.golpeDeFora) return;
-  pego.usoJaContou = true;
-  pego.golpesUsados += 1;
-}
-
-// Gasto: o bicho explode na mão (some numa explosão; a tela faz o fogo e o som pelo aoMorrer
-// dele). Desde a versão 1.0.27 (pedido do dono: "remova efeito de atordoado com explosão") o
-// macaquinho não fica mais imobilizado: segue lutando na hora.
-function explodirMobPego(combate, jogador) {
-  const mob = combate.mobPego.mob;
-  soltarDaMao(combate, jogador);
-  combate.golpe = null;
-  combate.temToqueGuardado = false;
-  chamarARoupa(combate);
-  mob.explodir();
-}
-
-// Perde o bicho (golpe no jogador, desmaio): ele cai atordoado e volta a lutar
+// Perde o bicho (perdeu a partida): ele cai atordoado e volta a lutar
 export function soltarMobPego(combate, jogador) {
   const pego = combate.mobPego;
   if (!pego) return;
@@ -200,7 +159,6 @@ export function medirDesvioDaFrente(anguloDoCorpo, posicao, alvo) {
 
 // O bicho sai da mão (não muda o mob). A arma continua escondida.
 export function soltarDaMao(combate, jogador) {
-  if (combate.mobPego) limparDesgaste(combate.mobPego.mob); // volta à cor normal (versão 1.0.14)
   combate.mobPego = null;
   if (jogador.juntas) jogador.juntas.armaDeDuasMaos = null;
 }

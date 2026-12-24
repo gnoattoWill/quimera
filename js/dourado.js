@@ -33,8 +33,6 @@ export function porMetalNoShader(shader) {
         float sol = smoothstep( 0.86, 0.95, dot( reflexo, vec3( 0.42, 0.62, 0.663 ) ) );
         float faixa = 1.0 - smoothstep( 0.05, 0.16, abs( reflexo.x * 0.75 + reflexo.y * 0.65 + 1.6 - relogioDoOuro * 5.0 ) );
         metal = mix( metal, vec3( 1.0, 0.97, 0.82 ), max( sol, faixa * 0.7 ) * ${BRILHO_DO_SOL.toFixed(2)} );
-        // Gastando na mão (desgasteDoBicho.js acende o vermelho): o metal fica em brasa
-        metal *= mix( vec3( 1.0 ), vec3( 1.0, 0.32, 0.16 ), clamp( ( totalEmissiveRadiance.r - totalEmissiveRadiance.g ) * 6.0, 0.0, 1.0 ) );
         outgoingLight = mix( outgoingLight, metal + totalEmissiveRadiance, quantoEhOuro );
       }
       #include <opaque_fragment>`);

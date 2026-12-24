@@ -132,7 +132,7 @@ import {
   equiparArmasNoCombate,
 } from './combate.js';
 import {
-  atualizarMobPego, capturarMob, religarMobPego, atualizarArremessoNoMar, registrarAcertoDoBicho, jogarMobPegoNoMar, jogarMobPegoNoAlvo, medirDesvioDaFrente,
+  atualizarMobPego, capturarMob, religarMobPego, atualizarArremessoNoMar, jogarMobPegoNoMar, jogarMobPegoNoAlvo, medirDesvioDaFrente,
   esconderArmaDoJogador, soltarMobPego,
 } from './mobPego.js';
 import {
@@ -166,7 +166,7 @@ const rastrosDaArma = criarRastrosDaArma(); // rastro da lâmina no golpe (rastr
 // Sem barra de vida, números de dano, barras dos inimigos, minimapa nem mapa desde a versão
 // 1.0.6 (decisão do dono): quem apanha mostra estrelinhas na cabeça (estrelinhas.js).
 const TAMANHO_DA_FUMACA_DO_MOB = 1.2; // mob morto some numa fumaça (versão 0.20.63)
-const TAMANHO_DA_EXPLOSAO = 2.1; // bicho gasto explodindo na mão (versão 1.0.14)
+const TAMANHO_DA_EXPLOSAO = 2.1; // o bicho jogado explode ao chegar
 const TREMOR_DA_EXPLOSAO = 0.4;
 // Mobs das ondas pulam do mar (versão 1.0.11, pedido do dono; antes apareciam numa fumaça)
 // Tamanho dos espirros d'água (versão 1.0.63: maiores)
@@ -391,7 +391,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tocarBolhaEstourando();
   });
   const nuvensDeFumaca = criarNuvensDeFumaca(); // mobs mortos somem nela
-  const bolasDeFogo = criarBolasDeFogo(); // bicho gasto explodindo na mão (versão 1.0.14)
+  const bolasDeFogo = criarBolasDeFogo(); // o bicho jogado explode ao chegar
   const espirrosDeAgua = criarEspirrosDeAgua(); // mobs pulando do mar e caindo nele (versão 1.0.11)
   const cenas = criarCenasDeChegada({ usarCurvatura: true }, {
     espirro: (x, y, z, tamanho) => espirrosDeAgua.emitir(x, y, z, tamanho),
@@ -658,7 +658,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge / atordoa: golpes fortes (eram dos chefes; ficam para mobs futuros, combate.js)
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = medirDanoDosMobs(), ehArranhao = false) {
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = medirDanoDosMobs()) {
       if (tempoDesmaiado >= 0) return false; // desmaiado não leva mais dano
       if (salaDeTestes.estaInvencivel) return false;
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
@@ -674,7 +674,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         return false;
       }
       const vidaAntes = combate.vida;
-      if (!causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa, golpes, ehArranhao)) return false;
+      if (!causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, emSequencia, lancaLonge, atordoa, golpes)) return false;
       {
         const posicao = jogador.modelo.position;
         numerosDeDano.mostrar(posicao.x, posicao.y + ALTURA_DO_NUMERO_NO_JOGADOR, posicao.z, Math.max(1, vidaAntes - combate.vida), 'jogador');
@@ -711,7 +711,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // O número do dano (versão 1.0.29); 3 ou mais de uma vez é o bicho jogado: número forte
       numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes > GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
       contarGolpeSeguido();
-      registrarAcertoDoBicho(combate); // golpe do bicho da mão gasta a durabilidade (versão 1.0.14)
       tocarTapa();
     };
     // Tapa (versão 1.0.34): deixa tonto sem dano: sem número
@@ -740,7 +739,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mob.aoApanharNocauteado = (mobNocauteado, frenteX, frenteZ) => {
       if (tempoDesmaiado >= 0) return;
       contarGolpeSeguido();
-      registrarAcertoDoBicho(combate, mobNocauteado);
       const posicao = mobNocauteado.modelo.position;
       let direcaoX = frenteX;
       let direcaoZ = frenteZ;
@@ -760,7 +758,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         espirrosDeAgua.emitir(mob.x, NIVEL_DO_MAR, mob.z, ESPIRRO_AO_CAIR);
         tocarSplash(); // versão 1.0.14 (pedido do dono)
       } else if (mob.explodiu) {
-        // Bicho gasto (versão 1.0.14): bola de fogo, fumaça, onda no chão, tremor e "bum"
+        // O bicho jogado chegou: bola de fogo, fumaça, onda no chão, tremor e "bum"
         bolasDeFogo.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_EXPLOSAO);
         nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_EXPLOSAO * 0.7);
         ondasDeImpacto.emitir(mob.x, jogador.modelo.position.y, mob.z);
@@ -805,7 +803,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const objetos = novoMapa.objetosDestrutiveis;
     if (objetos) {
       objetos.aoBater = (objeto) => {
-        registrarAcertoDoBicho(combate); // o bicho da mão gasta como num mob
         tocarBaqueDeMadeira();
         ondasDeImpacto.emitir(objeto.x, jogador.modelo.position.y, objeto.z);
         tremerCamera(0.05);
@@ -1349,7 +1346,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function atualizarLojaDoVendedor(segundos) {
     const centro = mapa.lerCentroDaIlha();
     animarPersonagem(jogador.juntas, jogador.estadoDaAnimacao, segundos, 0, 0);
-    atualizarMobPego(combate, jogador, segundos);
+    atualizarMobPego(combate, jogador);
     mapa.lerVendedor().atualizar(segundos, ONDE_SE_COMPRA.x, ONDE_SE_COMPRA.z);
     const { x, y, distancia } = ENQUADRE_DO_VENDEDOR;
     enquadrarNaLoja(camera, centro.x + x, y, centro.z + LUGAR_DA_BARRACA.z, distancia, 0, segundos);
@@ -1469,10 +1466,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return posicao.y < ALTURA_MAXIMA_NO_GELO && !estaNoAr(posicao) && Boolean(mapa.ehLamaNoChao?.(posicao.x, posicao.z));
   }
 
-  // Um arranhão (projétil, veneno, espinho da chuva): 1 da barra (2 se for do chefe) e um pulinho, sem
-  // largar o bicho da mão. Devolve se machucou
+  // Um arranhão (projétil, veneno, espinho da chuva): 1 da barra (2 se for do chefe) e um pulinho.
+  // Devolve se machucou
   function ferirDeLeve(origemX, origemZ, ehDeMob = false) {
-    return contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.06, undefined, false, PULINHO_DO_PROJETIL, false, ehDeMob ? GOLPES_DO_PROJETIL : GOLPES_DO_TIRO_DO_CHEFE, true);
+    return contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.06, undefined, false, PULINHO_DO_PROJETIL, false, ehDeMob ? GOLPES_DO_PROJETIL : GOLPES_DO_TIRO_DO_CHEFE);
   }
 
   // Coral quebrado (versão 1.0.36): às vezes um bicho sai de dentro dele. Não conta para a onda (é
@@ -1523,11 +1520,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (acertou) desviarDoMar(combate.empurrao);
       return acertou;
     },
-    // A onda do chefe bravo (versão 1.0.80): voa longe sem perder vida nem o bicho da mão
+    // A onda do chefe bravo (versão 1.0.80): voa longe sem perder vida
     empurrarJogador(origemX, origemZ, forca) {
       const { y } = jogador.modelo.position;
       if (tempoDesmaiado >= 0 || combate.perdeu || Math.abs(y - (mapa.chefe?.y ?? 0)) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
-      causarDanoNoJogador(combate, jogador, 0, origemX, origemZ, true, forca, false, 0, true);
+      causarDanoNoJogador(combate, jogador, 0, origemX, origemZ, true, forca, false, 0);
       desviarDoMar(combate.empurrao);
       tremerCamera(0.2);
       return true;
@@ -1571,7 +1568,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const alturaDoGolpe = (onde === chefe ? chefe.ficha.medirAlturaDoGolpe?.(chefe) : null) ?? ALTURA_DO_GOLPE_NO_CHEFE;
       numerosDeDano.mostrar(onde.x, onde.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, onde.z, dano, naAbertura || dano >= 4 ? 'forte' : 'chefe');
       contarGolpeSeguido();
-      if (combate.mobPego) registrarAcertoDoBicho(combate); // o bicho da mão gasta como num mob
       tocarTapa(1 + Math.min(8, Math.max(0, chefe.golpesSeguidos - 1)) * 0.09); // golpes seguidos: cada vez mais agudo
       if (naAbertura) tremerCamera(0.12);
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
@@ -1794,15 +1790,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.chefe?.ficha.estourarExtras?.(mapa.chefe, estouroDosTiros);
     tremerCamera(TREMOR_DO_ESTOURO);
   }
-  // O golpe forte, que o bicho dá ao chegar (o resto é arremessosDosBichos.js). Não é golpe do bicho da
-  // mão: não gasta ele (versão 1.0.72)
-  function acertarComOBichoJogado(alvo) {
-    combate.golpeDeFora = true;
-    darGolpeDoBichoJogado(alvo);
-    combate.golpeDeFora = false;
-  }
   const arremessos = criarArremessos({
-    baterForte: acertarComOBichoJogado,
+    baterForte: darGolpeDoBichoJogado,
     listarAlvos: () => inimigosDaIlha,
     podeApanhar: (alvo) => podeLevarOBichoJogado(alvo) && alvo.podeSerAcertado,
   });
@@ -2185,6 +2174,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoParaAsFrutas = -1;
     combate.golpe = null;
     combate.temToqueGuardado = false;
+    soltarMobPego(combate, jogador); // só aqui o bicho cai da mão (versão 1.0.81)
     comecarVooParaOMar();
     combate.empurrao = null;
     combate.estaEmModoDeAtaque = false;
@@ -2776,7 +2766,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         if (gaiola.estaFechada()) combate.objetosDestrutiveis = [gaiola]; // a do prisioneiro na frente de tudo
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
         // Bicho capturado (versão 0.20.70): depois do golpe, para o peixe-espada seguir a mão
-        atualizarMobPego(combate, jogador, segundosDesdeUltimoQuadro);
+        atualizarMobPego(combate, jogador);
         // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
         atualizarTapa(combate, jogador, alvosDoTapa, segundosDesdeUltimoQuadro);
         atualizarArremessoNoMar(combate, jogador, segundosDesdeUltimoQuadro);
@@ -2857,7 +2847,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (tempoDesmaiado >= 0 || estaEscalando(escalada)) return; // agarrado: as mãos estão ocupadas
       if (estaComemorando(comemoracao) || estaApresentando(apresentacao)) return; // numa cena curta: espera
-      // Gaiola na frente e ao alcance: com um bicho na mão, o toque bate nela sem gastar o bicho
+      // Gaiola na frente e ao alcance: com um bicho na mão, o toque bate nela
       if (combate.mobPego && gaiola.estaFechada()) {
         const posicao = jogador.modelo.position;
         if (Math.hypot(gaiola.x - posicao.x, gaiola.z - posicao.z) - gaiola.raio < ALCANCE_DO_TOQUE_NA_GAIOLA

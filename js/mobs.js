@@ -44,16 +44,15 @@ const FORCA_DO_LANCAMENTO_PELOS_MOBS = 1;
 
 // Peixe (versão 1.0.61): as regras que eram do peixe-espada
 const REGRAS_DO_PEIXE = {
-  tamanho: 0.7, // inimigo 30% menor (versão 1.0.72, pedido do dono); na mão, o tamanho de sempre
-  alturaDoNumero: 0.7, // onde aparece o dano (metros acima dos pés, antes do aumento)
+  alturaDoNumero: 0.6, // onde aparece o dano (metros acima dos pés, antes do aumento)
   dano: 10,
   velocidadeAndando: 1.1,
   velocidadeCorrendo: 3.6,
   raioDaPatrulha: 2.5,
   distanciaDeVisao: 5.5,
   distanciaParaDesistir: 9,
-  distanciaParaAtacar: 1.25, // 1,7 e 1,6 até a versão 1.0.71: o golpe encolheu com ele
-  alcanceDaBicada: 1.12,
+  distanciaParaAtacar: 1.7, // de volta na versão 1.0.81, com o tamanho cheio (1,25 e 1,12 desde a 1.0.72)
+  alcanceDaBicada: 1.6,
   avancoDaBicada: 0.6, // bote para a frente
   tempoDeAviso: 0.55, // dá tempo de sair do caminho
   // Ataque em pêndulo (versão 0.20.67, decisão do dono: "vai e volta"): no lugar da bicada reta,
@@ -78,14 +77,9 @@ export const ESCALA_DOS_MOBS = 2 / 1.5; // versão 0.20.51: 1,5 vez menor que na
 // Sem vida desde a versão 1.0.6 (decisão do dono): todo mob cai com GOLPES_PARA_DERROTAR_MOB
 // golpes (estrelinhas.js); a "vidaMaxima" das regras passa a ser esse número de golpes.
 const MEDIDAS_QUE_CRESCEM = ['raio', 'distanciaParaAtacar', 'alcanceDaBicada', 'avancoDaBicada', 'alturaDoNumero'];
-// Tamanho a mais de alguns tipos (regras.tamanho).
-// Ele cresce o modelo e as medidas do corpo; as distâncias de ataque ficam como estavam.
-const MEDIDAS_DO_CORPO = ['raio', 'alturaDoNumero'];
 function aumentarRegras(regras) {
-  const tamanho = regras.tamanho || 1;
-  const aumentadas = { ...regras, vidaMaxima: GOLPES_PARA_DERROTAR_MOB, escala: ESCALA_DOS_MOBS * tamanho };
+  const aumentadas = { ...regras, vidaMaxima: GOLPES_PARA_DERROTAR_MOB, escala: ESCALA_DOS_MOBS };
   for (const nome of MEDIDAS_QUE_CRESCEM) if (nome in regras) aumentadas[nome] = regras[nome] * ESCALA_DOS_MOBS;
-  for (const nome of MEDIDAS_DO_CORPO) if (nome in regras) aumentadas[nome] *= tamanho;
   return aumentadas;
 }
 
@@ -311,7 +305,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     idDoTipo, // 'peixe'
     modelo,
     escala: regras.escala,
-    escalaNaMao: regras.tamanho < 1 ? ESCALA_DOS_MOBS : regras.escala, // o peixe volta ao tamanho cheio na mão
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
     partes,
     regras,
@@ -428,7 +421,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.aviso = 0;
       mob.bicada = 0;
       mob.tranco = 0;
-      mob.modelo.scale.setScalar(mob.escalaNaMao);
+      mob.modelo.scale.setScalar(mob.escala);
       mudarDeEstado(mob, estadoPego);
       mob.aoSerCapturado?.(mob);
     },
@@ -440,7 +433,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.angulo = angulo;
       mob.modelo.rotation.set(0, angulo, 0);
     },
-    // Solto antes de usar (o jogador apanhou ou demorou): cai de onde está, atordoado
+    // Solto antes de usar (o jogador perdeu): cai de onde está, atordoado
     soltarPego() {
       if (!mob.capturado) return;
       mob.estaPego = false;
@@ -455,8 +448,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // Trocado por outro bicho (versão 1.0.11, pedido do dono): o jogador o joga no MAR, num arco
     // da mão até "noMar" ({ x, y, z }); ao cair na água ele some, como se tivesse sido derrotado
     // (a tela ouve aoMorrer e vê "caiuNoMar" para fazer o espirro d'água em vez da fumaça)
-    // Bicho gasto na mão (versão 1.0.14, mobPego.js): some numa explosão (a tela faz o efeito
-    // pelo aoMorrer, vendo "explodiu")
+    // Some numa explosão (a tela faz o efeito pelo aoMorrer, vendo "explodiu"): jogado no inimigo, ao chegar
     explodir() {
       mob.explodiu = true;
       mob.vooAteOAlvo = null;
@@ -464,7 +456,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       morrerNaHora(mob);
     },
     jogarNoMar(deX, deY, deZ, noMar) {
-      mob.modelo.scale.setScalar(mob.capturado ? mob.escalaNaMao : mob.escala);
+      mob.modelo.scale.setScalar(mob.escala);
       mob.estaPego = false;
       mob.capturado = false;
       mob.estaNocauteado = false; // nocauteado jogado pelo golpe (versão 1.0.13)
@@ -482,7 +474,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.estaNocauteado = false;
       mob.tempoAtordoado = 0;
       mob.podeSerAcertado = false;
-      mob.modelo.scale.setScalar(mob.escalaNaMao);
+      mob.modelo.scale.setScalar(mob.escala);
       mob.vooAteOAlvo = { deX, deY, deZ, alvo, aoChegar };
       mudarDeEstado(mob, estadoVoandoAteOAlvo);
     },
