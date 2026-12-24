@@ -172,5 +172,5 @@ export function criarOstraDaIlha(cena, opcoes) {
     if (descida >= 1) esconder();
   }
 
-  return { mostrar, atualizar, esconder, eventos, estaVisivel: () => grupo.visible };
+  return { mostrar, atualizar, esconder, eventos };
 }

@@ -2,7 +2,7 @@
 // - Capturar (versão 1.0.4): de mãos vazias, o toque dá um TAPA de mão aberta (tapa.js); o
 //   bicho que o tapa acerta é pego (capturarMob). Não pega mais sozinho ao encostar.
 // - Atacar: com o bicho na mão, cada toque usa o ataque dele: o peixe (o único bicho desde a versão 1.0.80)
-//   é segurado pelo rabo e bate como uma espada (o combo do Espadão, que ficou escondido).
+//   é segurado pelo rabo e bate como uma espada (o combo de combos.js).
 // - Jogar: deslizar para baixo joga o bicho no inimigo (versão 1.0.29) ou, sem ninguém, no mar
 //   (jogarMobPegoNoMar).
 // - Não gasta nem cai quando o jogador apanha (versão 1.0.81, pedidos do dono): só sai da mão jogado, ou quando
@@ -13,14 +13,13 @@ import * as THREE from 'three';
 import { GIRO_COMO_ARMA } from './peixe.js';
 
 // ===== Valores para ajustar testando =====
-// O dano de cada golpe, vezes o do Espadão escondido (7)
+// O dano de cada golpe, vezes o DANO_DO_GOLPE (combos.js)
 const MULTIPLICADOR_DO_DANO = 1.5;
-const ALTURA_NA_FRENTE = 0.45; // metros: bicho na frente do corpo escondida para seguir
 // ========================================
 
 // Reaproveitados (nada é criado a cada quadro)
 const posicaoDaMao = new THREE.Vector3();
-const giroDaArma = new THREE.Quaternion();
+const giroDoEixo = new THREE.Quaternion();
 const posicaoDaCabeca = new THREE.Vector3();
 
 // O mob pode ser pego por um tapa? (tapa.js mede a distância e a frente)
@@ -38,13 +37,13 @@ export function capturarMob(combate, jogador, mob) {
 // mob: já capturado
 export function porNaMao(combate, jogador, mob) {
   combate.mobPego = { mob };
-  // O peixe faz o papel da lâmina: as peças do Espadão (escondido) voltam a mandar nas mãos
-  jogador.juntas.armaDeDuasMaos = acharPecasDaArma(jogador.juntas);
+  // O peixe faz o papel da lâmina: o eixo do golpe passa a mandar nas mãos
+  jogador.juntas.eixoNasMaos = jogador.juntas.eixoDoGolpe;
 }
 
 // O corpo foi montado de novo com o bicho na mão (roupa nova na ilha do vendedor, versão 1.0.59)
 export function religarMobPego(combate, jogador) {
-  if (combate.mobPego) jogador.juntas.armaDeDuasMaos = acharPecasDaArma(jogador.juntas);
+  if (combate.mobPego) jogador.juntas.eixoNasMaos = jogador.juntas.eixoDoGolpe;
 }
 
 // Joga o bicho no MAR (versão 1.0.12), num arco, na direção em que o personagem está virado; ao cair
@@ -136,18 +135,6 @@ export function medirMultiplicadorDoMobPego(combate) {
   return combate.mobPego ? MULTIPLICADOR_DO_DANO : 1;
 }
 
-// Sem espada (versão 0.20.70, decisão do dono): a arma fica escondida e longe do ombro. O
-// Espadão continua equipado por dentro (dá o dano de base e o combo do peixe).
-export function esconderArmaDoJogador(jogador) {
-  const partes = jogador.juntas;
-  if (!partes) return;
-  for (const encaixe of [partes.encaixeDaMaoDireita, partes.encaixeDaMaoEsquerda]) {
-    if (!encaixe) continue;
-    for (const filho of encaixe.children) if (filho.userData.ehArma) filho.visible = false;
-  }
-  partes.armaDeDuasMaos = null;
-}
-
 // ---------- Ajudantes ----------
 
 // Quanto falta girar da frente do corpo até o ponto (0 = bem na frente), descontando a largura do alvo
@@ -157,40 +144,25 @@ export function medirDesvioDaFrente(anguloDoCorpo, posicao, alvo) {
   return Math.max(0, Math.abs(Math.atan2(Math.sin(diferenca), Math.cos(diferenca))) - Math.atan2(alvo.raio || 0, distancia));
 }
 
-// O bicho sai da mão (não muda o mob). A arma continua escondida.
+// O bicho sai da mão (não muda o mob)
 export function soltarDaMao(combate, jogador) {
   combate.mobPego = null;
-  if (jogador.juntas) jogador.juntas.armaDeDuasMaos = null;
+  if (jogador.juntas) jogador.juntas.eixoNasMaos = null;
 }
 
-// O pivô da arma da mão direita: as peças da arma de 2 mãos (a lâmina aponta para -y nelas) ou
-// a própria arma
-function acharPecasDaArma(partes) {
-  for (const filho of partes.encaixeDaMaoDireita.children) {
-    if (filho.userData.ehArma) return filho.userData.pecas || filho;
-  }
-  return null;
-}
-
-// Bicho no lugar da lâmina, girando junto com a arma em cada golpe. Peixe:
+// Bicho no lugar da lâmina, girando junto com o eixo em cada golpe. Peixe:
 // seguro pelo talo do rabo (partes.pegada), com a cabeça apontando para a ponta da lâmina.
 // Sem "pegada" (um bicho que não tenha essa peça): a cabeça na mão e o corpo pendurado ao longo da lâmina.
 function colocarComoArma(jogador, mob) {
-  const pecas = acharPecasDaArma(jogador.juntas);
-  if (!pecas) {
-    posarBracosNaFrente(jogador.juntas);
-    const posicao = jogador.modelo.position;
-    mob.posicionarPego(posicao.x, posicao.y + ALTURA_NA_FRENTE, posicao.z, jogador.anguloDoCorpo);
-    return;
-  }
+  const eixo = jogador.juntas.eixoDoGolpe;
   // A pose deste quadro já foi feita: atualiza as matrizes para o bicho não ficar um quadro atrás
   jogador.modelo.updateMatrixWorld(true);
-  pecas.getWorldPosition(posicaoDaMao);
-  pecas.getWorldQuaternion(giroDaArma);
-  // A lâmina aponta para -y nas peças: sem pegada, o "para baixo" do bicho vai para a ponta; com
+  eixo.getWorldPosition(posicaoDaMao);
+  eixo.getWorldQuaternion(giroDoEixo);
+  // A lâmina aponta para -y no eixo: sem pegada, o "para baixo" do bicho vai para a ponta; com
   // pegada, o "para a frente" (+z, a cabeça do peixe) vai
   mob.posicionarPego(posicaoDaMao.x, posicaoDaMao.y, posicaoDaMao.z, jogador.anguloDoCorpo);
-  mob.modelo.quaternion.copy(giroDaArma);
+  mob.modelo.quaternion.copy(giroDoEixo);
   if (mob.partes.pegada) mob.modelo.quaternion.multiply(GIRO_COMO_ARMA);
   // Agora arrasta o corpo todo para o ponto de segurar ficar bem na mão
   const pontoDeSegurar = mob.partes.pegada || mob.partes.cabeca;
@@ -202,14 +174,4 @@ function colocarComoArma(jogador, mob) {
   mob.modelo.position.z += posicaoDaMao.z - posicaoDaCabeca.z;
   mob.x = mob.modelo.position.x;
   mob.z = mob.modelo.position.z;
-}
-
-// Sem a arma escondida, ele leva o bicho nos braços
-function posarBracosNaFrente(partes) {
-  partes.ombroDireito.rotation.x = -1.3;
-  partes.ombroEsquerdo.rotation.x = -1.3;
-  partes.ombroDireito.rotation.z = 0.25;
-  partes.ombroEsquerdo.rotation.z = -0.25;
-  partes.cotoveloDireito.rotation.x = -0.5;
-  partes.cotoveloEsquerdo.rotation.x = -0.5;
 }

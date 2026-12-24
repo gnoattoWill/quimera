@@ -19,7 +19,7 @@ import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CON
 import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
 import { criarSorteio } from './texturasDoRelevo.js';
 import { criarCoral, lerCorDoCoral } from './corais.js';
-import { ALTURA_DA_ARVORE, COR_DA_CASCA, criarArvoreDoMangue, criarChaoDoMangue, criarNoDeRaiz, lerLugaresDoMangue } from './lamaDoMangue.js';
+import { ALTURA_DA_ARVORE, COR_DA_CASCA, criarArvoreDoMangue, criarChaoDoMangue, criarNoDeRaiz, LUGARES_DO_MANGUE } from './lamaDoMangue.js';
 import { criarPlantaQueBrilha, lerCorDaPlanta, criarCostelasDeBaleia, ALTURA_DAS_COSTELAS, COR_DAS_COSTELAS } from './plantasDoAbismo.js';
 
 // ===== Valores para ajustar testando =====
@@ -57,88 +57,52 @@ const RISCOS_DO_LAGO = [ // arranhões no gelo: [[x, z], ...]
 ];
 // ========================================
 
-// Disposição das pedras e dos coqueiros de cada cópia da ilha (cada uma tem a sua).
+// Disposição das pedras e dos coqueiros de cada ilha (uma só para cada desde a versão 1.1.0).
 // Ângulo: 0 = sul (+z, entrada), π = norte (saída); a entrada e a saída ficam livres (±40°).
 // Pedra: { raio da roda, ângulo, tamanho (raio), altura }. Coqueiro: { raio da roda, ângulo, giro }.
-const DISPOSICOES = [
-  {
-    pedras: [[4.5, 1.25, 1.0, 2.0], [4.2, -1.9, 0.9, 1.6], [6.3, 2.15, 1.1, 2.3]],
-    coqueiros: [[8.6, 0.95, 0.4], [8.8, 1.7, 2.1], [8.4, -1.15, 4.0], [8.7, -2.15, 1.2]],
-  },
-  {
-    pedras: [[4.4, -1.25, 1.0, 2.2], [4.3, 1.95, 0.95, 1.7], [6.4, -2.2, 1.1, 2.1]],
-    coqueiros: [[8.7, -0.95, 3.3], [8.5, -1.7, 0.9], [8.8, 1.2, 5.5], [8.6, 2.1, 2.6]],
-  },
-  // 2 = DISPOSICAO_DA_FINAL: só nas beiras, para nada tapar o piquenique nem o sol
-  {
-    pedras: [[7.9, 1.15, 0.8, 1]],
-    coqueiros: [[8.8, -2.05, 0.4], [8.6, -1.4, 2.1], [8.7, -0.8, 1.2], [8.8, 1.6, 5.5], [8.7, 0.75, 4]],
-  },
-];
+const DISPOSICAO = {
+  pedras: [[4.5, 1.25, 1.0, 2.0], [4.2, -1.9, 0.9, 1.6], [6.3, 2.15, 1.1, 2.3]],
+  coqueiros: [[8.6, 0.95, 0.4], [8.8, 1.7, 2.1], [8.4, -1.15, 4.0], [8.7, -2.15, 1.2]],
+};
 
-export const DISPOSICAO_DA_FINAL = 2;
+// A da macaquinha: só nas beiras, para nada tapar o piquenique nem o sol
+const DISPOSICAO_DA_FINAL = {
+  pedras: [[7.9, 1.15, 0.8, 1]],
+  coqueiros: [[8.8, -2.05, 0.4], [8.6, -1.4, 2.1], [8.7, -0.8, 1.2], [8.8, 1.6, 5.5], [8.7, 0.75, 4]],
+};
 
 // Buracos da Moreia na ilha vulcânica (versão 1.0.33, moreia.js): [x, z] em volta do meio, longe das
-// pedras de cada disposição e a 4 m ou mais uns dos outros
-const BURACOS_DA_VULCANICA = [
-  [[0.6, -0.4], [0, 5.2], [-4.6, 2.6], [-2.2, -5.4], [2.2, -4.6]],
-  [[-0.6, -0.4], [0, 5.2], [4.6, 2.6], [2.2, -5.4], [-2.2, -4.6]],
-];
+// pedras da ilha e a 4 m ou mais uns dos outros
+const BURACOS_DA_VULCANICA = [[0.6, -0.4], [0, 5.2], [-4.6, 2.6], [-2.2, -5.4], [2.2, -4.6]];
 
 // Gelo (versão 1.0.37): os blocos ficam na beira do lago, onde a Foca-leopardo bate e volta
-const DISPOSICOES_DO_GELO = [
-  {
-    pedras: [[4.6, 1.3, 1.0, 1.7], [4.4, -1.75, 0.95, 1.5], [6.0, 2.25, 1.1, 2.0], [6.2, -0.95, 1.0, 1.6], [6.4, -2.3, 0.95, 1.8]],
-    coqueiros: [[8.6, 0.95, 0.4], [8.8, 1.8, 2.1], [8.6, -1.5, 4.0]],
-  },
-  {
-    pedras: [[4.6, -1.3, 1.0, 1.7], [4.4, 1.75, 0.95, 1.5], [6.0, -2.25, 1.1, 2.0], [6.2, 0.95, 1.0, 1.6], [6.4, 2.3, 0.95, 1.8]],
-    coqueiros: [[8.6, -0.95, 0.4], [8.8, -1.8, 2.1], [8.6, 1.5, 4.0]],
-  },
-];
+const DISPOSICAO_DO_GELO = {
+  pedras: [[4.6, 1.3, 1.0, 1.7], [4.4, -1.75, 0.95, 1.5], [6.0, 2.25, 1.1, 2.0], [6.2, -0.95, 1.0, 1.6], [6.4, -2.3, 0.95, 1.8]],
+  coqueiros: [[8.6, 0.95, 0.4], [8.8, 1.8, 2.1], [8.6, -1.5, 4.0]],
+};
 
 // Recife (versão 1.0.36): corais no lugar das pedras, espalhados para sempre haver um por perto (é
 // atrás deles que se foge dos espinhos do Peixe-leão), e só 2 coqueiros, na praia.
 // Coral: [raio da roda, ângulo, forma, cor, tamanho (raio), altura, giro]
-const DISPOSICOES_DO_RECIFE = [
-  {
-    corais: [
-      [4.6, 1.2, 'chifre', 'rosa', 1.0, 1.9, 0.3], [4.4, -1.35, 'cerebro', 'amarelo', 1.0, 1.35, 0], [6.9, 2.05, 'tubos', 'laranja', 1.0, 1.9, 1.1],
-      [6.8, -2.15, 'leque', 'turquesa', 1.0, 1.6, 0.6], [4.0, 2.55, 'cerebro', 'turquesa', 0.85, 1.2, 0.8], [4.2, -2.6, 'tubos', 'rosa', 0.9, 1.7, 2.4],
-      [7.4, 1.45, 'leque', 'rosa', 1.05, 1.7, 2.0], [7.3, -1.0, 'chifre', 'laranja', 1.05, 1.9, 1.7], [4.4, 0.35, 'tubos', 'amarelo', 0.8, 1.5, 0.2],
-    ],
-    coqueiros: [[8.7, 0.85, 0.4], [8.8, -1.65, 4.0]],
-  },
-  {
-    corais: [
-      [4.6, -1.2, 'tubos', 'laranja', 1.0, 1.9, 0.3], [4.4, 1.35, 'chifre', 'turquesa', 1.0, 1.8, 0], [6.9, -2.05, 'cerebro', 'rosa', 1.05, 1.4, 1.1],
-      [6.8, 2.15, 'chifre', 'amarelo', 1.0, 1.9, 0.6], [4.0, -2.55, 'leque', 'laranja', 0.95, 1.6, 0.8], [4.2, 2.6, 'cerebro', 'amarelo', 0.9, 1.2, 2.4],
-      [7.4, -1.45, 'tubos', 'turquesa', 1.0, 1.8, 2.0], [7.3, 1.0, 'leque', 'rosa', 1.05, 1.7, 1.7], [4.4, -0.35, 'chifre', 'rosa', 0.8, 1.6, 0.2],
-    ],
-    coqueiros: [[8.7, -0.85, 3.3], [8.8, 1.7, 5.5]],
-  },
-];
+const DISPOSICAO_DO_RECIFE = {
+  corais: [
+    [4.6, 1.2, 'chifre', 'rosa', 1.0, 1.9, 0.3], [4.4, -1.35, 'cerebro', 'amarelo', 1.0, 1.35, 0], [6.9, 2.05, 'tubos', 'laranja', 1.0, 1.9, 1.1],
+    [6.8, -2.15, 'leque', 'turquesa', 1.0, 1.6, 0.6], [4.0, 2.55, 'cerebro', 'turquesa', 0.85, 1.2, 0.8], [4.2, -2.6, 'tubos', 'rosa', 0.9, 1.7, 2.4],
+    [7.4, 1.45, 'leque', 'rosa', 1.05, 1.7, 2.0], [7.3, -1.0, 'chifre', 'laranja', 1.05, 1.9, 1.7], [4.4, 0.35, 'tubos', 'amarelo', 0.8, 1.5, 0.2],
+  ],
+  coqueiros: [[8.7, 0.85, 0.4], [8.8, -1.65, 4.0]],
+};
 // Abismo (versão 1.0.47): plantas que brilham, espalhadas para sempre haver uma por perto (um golpe
 // acende a área), 2 pedras e as costelas da baleia na beira.
 // Planta: [raio da roda, ângulo, forma, cor, tamanho (raio), altura, giro]
-const DISPOSICOES_DO_ABISMO = [
-  {
-    plantas: [
-      [4.7, 1.05, 'cogumelo', 'verde', 0.95, 1.5, 0.4], [4.6, -1.5, 'dedos', 'azul', 0.95, 1.6, 0], [6.6, 2.2, 'cogumelo', 'rosa', 1.0, 1.7, 1.6],
-      [6.7, -2.3, 'cogumelo', 'verde', 0.95, 1.6, 2.6], [6.9, -0.85, 'dedos', 'rosa', 1.0, 1.7, 1.1], [7.4, 1.6, 'dedos', 'azul', 0.95, 1.5, 2.2],
-    ],
-    pedras: [[4.3, 2.75, 0.9, 1.5]],
-    coqueiros: [[8.7, 0.85, 2.4], [8.6, -1.6, 0]],
-  },
-  {
-    plantas: [
-      [4.7, -1.05, 'dedos', 'verde', 0.95, 1.6, 0.4], [4.6, 1.5, 'cogumelo', 'azul', 0.95, 1.5, 0], [6.6, -2.2, 'dedos', 'azul', 1.0, 1.7, 1.6],
-      [6.7, 2.3, 'cogumelo', 'verde', 0.95, 1.6, 2.6], [6.9, 0.85, 'cogumelo', 'rosa', 1.0, 1.7, 1.1], [7.4, -1.6, 'cogumelo', 'verde', 0.95, 1.5, 2.2],
-    ],
-    pedras: [[4.3, -2.75, 0.9, 1.5]],
-    coqueiros: [[8.7, -0.85, 0.7], [8.6, 1.6, 3.1]],
-  },
-];
+const DISPOSICAO_DO_ABISMO = {
+  plantas: [
+    [4.7, 1.05, 'cogumelo', 'verde', 0.95, 1.5, 0.4], [4.6, -1.5, 'dedos', 'azul', 0.95, 1.6, 0], [6.6, 2.2, 'cogumelo', 'rosa', 1.0, 1.7, 1.6],
+    [6.7, -2.3, 'cogumelo', 'verde', 0.95, 1.6, 2.6], [6.9, -0.85, 'dedos', 'rosa', 1.0, 1.7, 1.1], [7.4, 1.6, 'dedos', 'azul', 0.95, 1.5, 2.2],
+  ],
+  pedras: [[4.3, 2.75, 0.9, 1.5]],
+  coqueiros: [[8.7, 0.85, 2.4], [8.6, -1.6, 0]],
+};
 const GOLPES_NO_NO_DE_RAIZ = 6; // aguenta mais que uma pedra: é nele que o Crocodilo-marinho bate a cabeça
 // Plantinhas rasteiras, só enfeite: [raio da roda, ângulo, forma, cor, tamanho]
 const PLANTINHAS = [
@@ -409,7 +373,7 @@ export function criarCoqueiro(paleta, opcoes) {
   return coqueiro;
 }
 
-// Ilha número "indiceDaDisposicao" (0 ou 1). Devolve { grupo, solidosLocais, malhasQueEscondem }:
+// Uma ilha do tipo pedido. Devolve { grupo, solidosLocais, malhasQueEscondem }:
 // os sólidos em volta do meio da ilha (o arquipélago soma a posição dela).
 // tipo: 'tropical'; 'vulcanica' (versão 1.0.21): rocha escura, rachaduras de lava e colunas de
 // basalto no lugar dos coqueiros; 'recife' (versão 1.0.36): corais no lugar das pedras; 'gelo'
@@ -417,7 +381,7 @@ export function criarCoqueiro(paleta, opcoes) {
 // brilham no lugar das pedras e costelas de baleia no dos coqueiros; 'mangue' (versão 1.0.48): poças de
 // lama, nós de raiz e árvores de mangue (lamaDoMangue.js, que tem os lugares). A paleta é a
 // do bioma dela (biomas.js).
-export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tropical') {
+export function criarModeloDaIlha(paleta, opcoes, tipo = 'tropical') {
   const ehVulcanica = tipo === 'vulcanica';
   const ehRecife = tipo === 'recife';
   const ehGelo = tipo === 'gelo';
@@ -448,12 +412,11 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
     grupo.add(borda, lava);
   }
 
-  if (tipo === 'mangue') return montarMangue(grupo, paleta, opcoes, indiceDaDisposicao);
+  if (tipo === 'mangue') return montarMangue(grupo, paleta, opcoes);
 
-  const listaDeDisposicoes = ehRecife ? DISPOSICOES_DO_RECIFE : ehGelo ? DISPOSICOES_DO_GELO : ehAbismo ? DISPOSICOES_DO_ABISMO : DISPOSICOES;
-  const disposicao = listaDeDisposicoes[indiceDaDisposicao % listaDeDisposicoes.length];
+  const disposicao = tipo === 'final' ? DISPOSICAO_DA_FINAL : ehRecife ? DISPOSICAO_DO_RECIFE : ehGelo ? DISPOSICAO_DO_GELO : ehAbismo ? DISPOSICAO_DO_ABISMO : DISPOSICAO;
   const solidosLocais = [];
-  const buracosLocais = ehVulcanica ? BURACOS_DA_VULCANICA[indiceDaDisposicao % BURACOS_DA_VULCANICA.length] : [];
+  const buracosLocais = ehVulcanica ? BURACOS_DA_VULCANICA : [];
   for (const [x, z] of buracosLocais) {
     adicionarBuraco(grupo, paleta, opcoes, x, z);
   }
@@ -557,11 +520,11 @@ export function criarModeloDaIlha(paleta, opcoes, indiceDaDisposicao, tipo = 'tr
 }
 
 // O Mangue: os lugares são os de lamaDoMangue.js (a lama de lá também deixa lento)
-function montarMangue(grupo, paleta, opcoes, indiceDaDisposicao) {
-  const lugares = lerLugaresDoMangue(indiceDaDisposicao);
+function montarMangue(grupo, paleta, opcoes) {
+  const lugares = LUGARES_DO_MANGUE;
   const solidosLocais = [];
   const malhasQueEscondem = [];
-  grupo.add(criarChaoDoMangue(paleta, lugares, opcoes, indiceDaDisposicao));
+  grupo.add(criarChaoDoMangue(paleta, lugares, opcoes));
   for (const [x, z, raio, altura] of lugares.nos) {
     const no = new THREE.Group();
     no.add(criarNoDeRaiz(opcoes));

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { criarMaterialCurvado } from './curvatura.js';
 import { montarPersonagem } from './personagem.js';
 import { criarContornoDoJogadorEscondido } from './contornoEscondido.js';
-import { equiparArmasNoModelo } from './armas.js';
+import { porEixoDoGolpeNaMao } from './combos.js';
 import { seguirOChao } from './terreno.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarEstadoNoAr } from './poseNoAr.js';
@@ -43,11 +43,10 @@ export function criarJogador() {
 }
 
 // Monta o corpo do jogador: o macaquinho, com o bicho vestido (bichoDeRoupa.js) se houver
-// armasEquipadas (opcional): a arma escolhida no save (fica escondida, ver mobPego.js)
-export function vestirJogador(jogador, armasEquipadas = null) {
+export function vestirJogador(jogador) {
   const { roupaDeBicho } = jogador;
   jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true, roupaDeBicho });
-  equiparArmasNoModelo(jogador.juntas, armasEquipadas, { usarCurvatura: true });
+  porEixoDoGolpeNaMao(jogador.juntas);
   // Na missão: contorno preto quando algo esconde o jogador (contornoEscondido.js)
   if (jogador.mostraContornoEscondido) criarContornoDoJogadorEscondido(jogador.partesDoCorpo);
 }

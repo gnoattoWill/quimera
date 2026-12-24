@@ -405,7 +405,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 ### 8.0 Arquipélago (versão 1.0.7, pedido do dono)
 - Pedido: "faça 3 ondas por ilha; sempre que vence as 3, uma outra ilha e uma passagem de areia emergem do mar e, depois que o personagem passa, a ilha antiga e a passagem submergem; e assim repete, ficando mais difícil". Decisão do dono: **remover o chefe** (só ondas de mobs, ilha depois de ilha).
 - **Desde a versão 1.0.28 (etapa R1 do ROGUELITE.md): 1 onda curta → chefe → 3 frutas por ilha** (ver 9.0.26); o texto abaixo é o histórico.
-- **3 ondas por ilha**, com intervalo de 5 s e contador ("Onda 2 em 4", botão **Próxima onda ▶**). Os avisos são "ONDA 1", "ONDA VENCIDA!" e, depois da 3ª, **"ILHA N VENCIDA!"**.
+- **3 ondas por ilha**, com intervalo de 5 s e contador ("Onda 2 em 4"; o botão **Próxima onda** saiu na 1.1.0). Os avisos são "ONDA 1", "ONDA VENCIDA!" e, depois da 3ª, **"ILHA N VENCIDA!"**.
 - **A próxima ilha sobe:** 1,5 s depois, a ilha nova e uma **passagem de areia** sobem do mar juntas (4 s), a uns **38 m** (**30 m desde a versão 1.0.13**, com ilhas menores) para o **norte**, com um desvio sorteado de até ~30° para um lado ou para o outro (o caminho serpenteia). Pronta, aparece **"SIGA A PASSAGEM!"** e o tutorial "Siga a passagem de areia até a ilha nova".
 - **Chegou:** quando o jogador entra na ilha nova (3 m para dentro da beira), aparece **"ILHA N"**, a **ilha antiga e a passagem afundam** (3 s) e a contagem da 1ª onda começa (3 s). O bicho capturado vai junto.
 - **No máximo 3 tipos por onda** (versão 1.0.19, 9.0.18), com apresentação dramática do tipo novo e do totem.
@@ -512,6 +512,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.0 Onda mais cedo, cena automática, tiros mais rápidos e limpeza do código (versão 1.1.0, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Sem botão "Próxima onda":** a onda começa sozinha 1,8 s depois de pisar na ilha (eram 3 s).
+- **A cena com a macaquinha começa sozinha** quando ele chega a 2,4 m dela. Saiu o botão "Conversar" da ilha dela (o da casa, com os moradores, continua). Com um painel do menu aberto, a cena espera.
+- **Olhos dos macaquinhos:** só o brilho de cima.
+- **Tiros 40% mais rápidos:** os dos chefes (ritmo 0,75 → 1,05) e os dos bichos e do mar (0,85 → 1,2).
+- **Tiros da Tamarutaca sem rastro:** cada soco é um montinho de areia só. A poeira da luva quando bate continua.
+- **Código sem uso apagado:** a segunda arrumação das pedras de cada ilha, o Espadão escondido (o golpe com o peixe é igual), os bichos em patrulha, o "imobilizado" com passarinhos e outras sobras. Na abertura, as ilhas do caminho têm agora a mesma arrumação da partida.
+- Código: `js/combos.js` (era `js/armas.js`), `js/rastroDoGolpe.js` (era `js/rastroDaArma.js`), `js/arcade.js`, `js/projeteis.js`, `js/telaDeMissao.js`.
+
 ### 9.0.85 Macaquinhos mais redondos, loja com cura e bolha, sem Tartaruga (versão 1.0.85, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Macaquinho e macaquinha com 300 triângulos a mais** na pele (864 → 1164). O jogo parte ao meio as arestas mais longe da curva e puxa o ponto novo para fora: a cabeça, os pés e os braços ficam mais redondos. As juntas e as animações não mudam.
 - **Olhos dos macaquinhos menores** (~13%) e com os **brilhos menores** (~35%).
@@ -588,7 +597,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Catálogo na barra que abre embaixo**, ao lado do Arrumar (só em casa). O livro no toco saiu.
 - **Enfeites já postos** mudam junto com a parte deles; num lugar ocupado, vão para o mais perto (até 5 m); sem lugar, voltam para guardados, sem custo.
 - **Ilha da macaquinha:** casinha, gramado com flores e cerca, e o piquenique sempre montado, com o sol descendo no mar atrás. A passagem até ela é reta. É a mesma ilha da abertura.
-- **Ele chega andando livre**, com o joystick, sem barra de vida e sem luta; o bicho vestido sai. A chegada e o tempo já contam ao pisar na ilha. A menos de 2,4 m dela aparece **Conversar**, e só ele começa a cena.
+- **Ele chega andando livre**, com o joystick, sem barra de vida e sem luta; o bicho vestido sai. A chegada e o tempo já contam ao pisar na ilha. A menos de 2,4 m dela a cena começa sozinha (versão 1.1.0; antes, um botão **Conversar**).
 - **Beijo novo** (no lugar do antigo, em que o corpo inteiro tombava): sentados na toalha, dão as mãos e se olham; só a cabeça e um pouco do tronco chegam perto, de olhos fechados, com o sol encostando no mar e corações. Vale na 1ª chegada, no final verdadeiro (os amigos assistem) e no piquenique em paz. As outras cenas são as mesmas, agora na ilha nova.
 - **Sala de testes:** "Ilha da macaquinha", Cena 1 a 6.
 - Código: `js/ilhaDaMacaquinha.js` (ilha), `js/cenasDeChegada.js` (`namorar`), `js/porDoSol.js`, `js/telaDeMissao.js` (`passearNaIlhaDela`), `js/ilhaDeCasa.js`, `js/gradeDosEnfeites.js` (`levarParaATresPartes`).
@@ -1368,7 +1377,7 @@ Os 4 mobs novos (12) também podem ser pegos pelo tapa e usados sem limite, como
 - **Direção:** o golpe sai para onde o personagem está virado.
 
 ### 9.2 Combos (versão 0.20.22, decisão do dono)
-Código: tabela `COMBOS` em `js/armas.js`; motor em `js/combate.js` (`comecarPassoDoCombo`, `atualizarPassoDoCombo`); poses em `js/animacaoDoPersonagem.js` (`aplicarPoseDoCombo`). Visualizador: `index.html?visualizar=combos`.
+Código: tabela `COMBOS` em `js/combos.js`; motor em `js/combate.js` (`comecarPassoDoCombo`, `atualizarPassoDoCombo`); poses em `js/animacaoDoPersonagem.js` (`aplicarPoseDoCombo`). Visualizador: `index.html?visualizar=combos`.
 - **F** = toque; **L** = **lançador** (no chão, tocar e, em até 0,5 s, deslizar para cima; versão 0.20.53, antes era deslizar para baixo e para cima). Toques seguidos formam o combo. Cada passo tem animação própria: **preparo → golpe → recuperação**.
 - **Sem segurar** (versão 0.20.44, decisão do dono): o **S** (segurar o toque) e todos os golpes com ele saíram: Golpe forte, Estocada dupla, Pião, Descida dupla, Cruz descendente, Estocada longa, Corte vertical e Queda de lâmina.
 - **Lançador** (versão 0.20.44, decisão do dono): corte de baixo para cima com a mão direita (agacha com a lâmina embaixo e atrás e sobe esticando até o alto), **1,2x o dano**, alcance 1,6 m (espadão 1,9 m). **Os mobs atingidos sobem** (8,5 m/s, ~2,6 m) e **o jogador sobe junto** com a mesma força, para continuar o combo no ar com toques (a lista do ar). **Chefes e gigantes levam o dano mas não sobem.** **Desde a versão 0.20.53 (decisão do dono) o jogador sempre sobe**, mesmo errando ou só pegando chefe. Também desde a 0.20.53 o mob lançado **sempre** vai para o ar com o jogador, mesmo se estava no meio de um ataque (o ataque é cortado; só o contra-ataque continua), e os dois sobem e descem juntos (antes, um mob que estava avisando ou atacando ficava no chão — era um erro). Começa um combo novo (no meio de um combo, o lançador sai no lugar do próximo passo). No ar não sai (deslizar para cima no ar não faz nada). Constantes: `VELOCIDADE_DO_LANCADOR` (`js/combate.js`) e `JANELA_DO_LANCADOR` (`js/telaDeMissao.js`).

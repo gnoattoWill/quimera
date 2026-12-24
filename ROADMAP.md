@@ -150,6 +150,7 @@
   - [x] **Versão 1.0.83:** (GDD 9.0.83) o chefe nunca fica tonto nem leva dano em dobro; vencer o chefe não cura; nada aumenta a velocidade do ataque; ilhas sempre nos mesmos lugares; Abismo mais escuro (pedidos do dono).
   - [x] **Versão 1.0.84:** (GDD 9.0.84) o chefe para 2 s depois de cada ataque; Vida extra levanta com metade da vida; peixes espalhados e longe uns dos outros e do chefe; sem escalar; pulo mais alto (pedidos do dono).
   - [x] **Versão 1.0.85:** (GDD 9.0.85) macaquinhos com 300 triângulos a mais e olhos menores; loja só com Cura e Bolha; sem Tartaruga; olhos da Moreia no lugar quando ela apanha; mobs mais longe uns dos outros.
+  - [x] **Versão 1.1.0:** (GDD 9.1.0) onda mais cedo e sem botão; cena da macaquinha automática; um brilho só nos olhos; tiros mais rápidos; tiros da Tamarutaca sem rastro; código sem uso apagado.
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

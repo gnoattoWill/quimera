@@ -566,7 +566,6 @@ export const FICHA_DO_KRAKEN = {
   },
   estadoDaFuria: ESTADO_ENFURECENDO,
   // Fase 1: ele está no fundo; quem apanha é o tentáculo preso
-  temAlvoAberto: (chefe) => chefe.fase === 1 && chefe.extras.tentaculos.some((tentaculo) => tentaculo.podeSerAcertado),
   cara: {
     semContorno: true, junta: (partes) => partes.cabeca, giro: 0.5, boca: [0, 2.27, 1.5], tamanhoDaBaba: 2.2,
     galo: { lugar: [-0.55, 5.3, 0.35], raio: 0.5 },

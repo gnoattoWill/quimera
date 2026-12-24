@@ -178,7 +178,6 @@ function desenharOlho(pincel, nome, lado, ehFemea) {
     pincel.oval(x, OLHO.y, OLHO.largura, OLHO.altura * abertura, PRETO);
     if (nome !== 'meio') {
       pincel.oval(x - 0.017 + olhada * 0.7, OLHO.y + 0.031, 0.0165, 0.019, BRANCO);
-      pincel.oval(x + 0.018 + olhada * 0.7, OLHO.y - 0.026, 0.0075, 0.0085, BRANCO);
     }
   }
   if (ehFemea && !nome.startsWith('dor') && nome !== 'tonto') { // cílios

@@ -7,7 +7,7 @@
 // Quando a cena acaba elas afundam e somem; o jogo segue com as 2 ilhas de sempre.
 // Os modelos são criados uma vez (a geometria é a mesma das ilhas do jogo, guardada em ilhas.js).
 import { criarCantinhoDaMacaquinha } from './ilhaDaMacaquinha.js';
-import { DISPOSICAO_DA_FINAL, criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
+import { criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
 
 const SEGUNDOS_PARA_AFUNDAR = 2.5;
 
@@ -17,18 +17,16 @@ const SEGUNDOS_PARA_AFUNDAR = 2.5;
 export function criarIlhasDaAbertura(config) {
   const { cena, agua, distanciaEntreIlhas, entrada, comprimentoDaPassagem, alturaDoFundo } = config;
   // Ilhas 2, 3, 4 e a final, no norte da ilha 1 (que fica em z = -distanciaEntreIlhas)
-  const criarModelo = (tipo, disposicao) => {
-    const { grupo } = criarModeloDaIlha(config.paletas[tipo], config.opcoes, disposicao, tipo);
+  const criarModelo = (tipo, paleta = config.paletas[tipo]) => {
+    const { grupo } = criarModeloDaIlha(paleta, config.opcoes, tipo);
     grupo.visible = false;
     cena.add(grupo);
     return grupo;
   };
   const modelos = {};
-  Object.keys(config.paletas).forEach((tipo, i) => {
-    modelos[tipo] = criarModelo(tipo, i % 2);
-  });
+  for (const tipo of Object.keys(config.paletas)) modelos[tipo] = criarModelo(tipo);
   const ilhas = [2, 3, 4, 5].map((numero) => ({ grupo: null, x: 0, z: -numero * distanciaEntreIlhas }));
-  ilhas[3].grupo = criarModelo('tropical', DISPOSICAO_DA_FINAL);
+  ilhas[3].grupo = criarModelo('final', config.paletas.tropical);
   ilhas[3].grupo.add(criarCantinhoDaMacaquinha(config.opcoes).grupo); // a mesma da partida (versão 1.0.77)
   ilhas[3].grupo.position.set(0, alturaDoFundo, ilhas[3].z);
 

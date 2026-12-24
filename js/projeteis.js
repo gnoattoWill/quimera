@@ -1,6 +1,6 @@
 // Projéteis do mar (versão 1.0.36, pedido do dono: "introduza elementos de bullet hell no jogo que
 // combinem com a temática"). Um sistema só, usado pelos chefes e por alguns bichos: muitos tiros
-// LENTOS e bem visíveis, em leques, rodas e espirais, com vãos por onde o macaquinho passa.
+// bem visíveis, em leques, rodas e espirais, com vãos por onde o macaquinho passa.
 // Regras (ROGUELITE.md, 4.0):
 // - cada tipo tem forma e cor próprias, contorno preto e uma mancha no chão embaixo dele;
 // - os dos bichos e do mar tiram 1 da barra, e os dos chefes, 2 (o golpe do chefe tira 4);
@@ -25,9 +25,9 @@ const ALTURA_QUE_PASSA_DO_RASTEIRO = 0.4; // o mesmo, para as ondas de areia
 const TEMPO_MAXIMO_PARADO = 3; // segundos: um tiro parado (o muro da Tamarutaca) anda sozinho se ninguém o empurrar
 const TEMPO_CRESCENDO = 0.18; // segundos nascendo (ainda não machuca)
 const TEMPO_SUMINDO = 0.2;
-// Versão 1.0.64 (pedido do dono: tiros um pouco mais devagar)
-const RITMO_DOS_TIROS_DOS_CHEFES = 0.75; // (0,9 desde a 1.0.37)
-const RITMO_DOS_TIROS_DOS_BICHOS = 0.85; // e os do mar (era 1)
+// Versão 1.1.0 (pedido do dono: tiros mais rápidos)
+const RITMO_DOS_TIROS_DOS_CHEFES = 1.05; // (0,75 desde a 1.0.64)
+const RITMO_DOS_TIROS_DOS_BICHOS = 1.2; // e os do mar (0,85 desde a 1.0.64)
 const VIDA_MAXIMA = 9; // segundos (7 até a 1.0.63: mais lentos, precisam de mais tempo para cruzar a ilha)
 const PASSA_DA_PRAIA = 1.2; // metros além da ilha: cai no mar
 const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
@@ -58,17 +58,14 @@ const TIPOS = {
     ]),
   },
   // Tamarutaca (versão 1.0.66, pedido do dono): a onda de areia do soco-canhão, menor. O monte corre
-  // rente ao chão com um rastro de montinhos atrás; dá para pular por cima
+  // rente ao chão; dá para pular por cima (o rastro de montinhos saiu na versão 1.1.0, pedido do dono)
   ondaDeAreia: {
     cor: 0xe8d39a, brilho: 0x1c1408, corDaMancha: 0x5a4018, altura: 0.06, ehRasteiro: true,
-    criar: () => juntarGeometrias([[0, 1], [-0.62, 0.58], [-0.98, 0.34]].map(([atras, tamanho]) => ({
-      geometria: criarPecaPorAneis([
-        { y: 0, pontos: anelRedondo(7, 0.44 * tamanho, 0.54 * tamanho), luz: 0.85 },
-        { y: 0.3 * tamanho, pontos: anelRedondo(7, 0.31 * tamanho, 0.38 * tamanho), luz: 1.0 },
-        { y: 0.5 * tamanho, pontos: anelRedondo(7, 0.1 * tamanho, 0.14 * tamanho), luz: 1.15 },
-      ]),
-      matriz: new THREE.Matrix4().makeTranslation(0, 0, atras),
-    }))),
+    criar: () => criarPecaPorAneis([
+      { y: 0, pontos: anelRedondo(7, 0.44, 0.54), luz: 0.85 },
+      { y: 0.3, pontos: anelRedondo(7, 0.31, 0.38), luz: 1.0 },
+      { y: 0.5, pontos: anelRedondo(7, 0.1, 0.14), luz: 1.15 },
+    ]),
   },
   // Kraken: bola de nanquim, com um rabinho atrás
   nanquim: {
@@ -200,7 +197,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.angulo = angulo;
     const ritmo = grupo.tipo.ehDeMob ? RITMO_DOS_TIROS_DOS_BICHOS : RITMO_DOS_TIROS_DOS_CHEFES;
     tiro.velocidade = velocidade * ritmo;
-    tiro.curva = curva * ritmo; // o mesmo desenho, mais devagar
+    tiro.curva = curva * ritmo; // o mesmo desenho, em outro ritmo
     tiro.tempo = 0;
     tiro.sumindo = -1;
     tiro.esperaDoEstouro = -1;

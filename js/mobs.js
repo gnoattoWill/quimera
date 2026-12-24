@@ -2,7 +2,7 @@
 // (um estado por função). Desde a versão 1.0.80 (pedido do dono) o único bicho é o PEIXE; um tipo novo entra em
 // TIPOS_DE_MOB, com os números, o modelo e a pose dele.
 //
-//   patrulhando ──vê o jogador──▶ perseguindo ──chegou perto──▶ avisando ──▶ ataque ──▶ recuperando
+//   guardado ──chamado pela onda──▶ perseguindo ──chegou perto──▶ avisando ──▶ ataque ──▶ recuperando
 //        ▲                            │                                                      │
 //        └────jogador fugiu longe─────┘◀─────────────────────────────────────────────────────┘
 //   levou golpe: não para mais (o atordoamento saiu na versão 0.20.52, decisão do dono); só dá
@@ -13,12 +13,11 @@
 //   fumaça; sem carne desde a versão 1.0.1). Não renasce (versão 0.20.6, decisão do
 //   dono): volta só quando o jogador entra de novo no mapa.
 // Vida (versão 0.20.64, decisão do dono: de volta em números, mais equilibrada): um mob morre
-// com uns 5 ou 6 golpes do Espadão.
+// com uns 5 ou 6 golpes.
 //
 // Ataques:
 // - peixe: se dobra e se DEBATE, varrendo a frente em pêndulo.
-// Com um chefe lutando com o jogador, os mobs ficam mais calmos: veem de mais perto,
-// desistem antes e demoram mais entre um ataque e outro.
+// Com um chefe lutando com o jogador, os mobs demoram mais entre um ataque e outro.
 import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
 import { escolherLugarNaIlha, chefeOcupaLugar, FOLGA_ATE_O_CHEFE } from './lugaresDosMobs.js';
 import * as THREE from 'three';
@@ -47,11 +46,7 @@ const FORCA_DO_LANCAMENTO_PELOS_MOBS = 1;
 const REGRAS_DO_PEIXE = {
   alturaDoNumero: 0.6, // onde aparece o dano (metros acima dos pés, antes do aumento)
   dano: 10,
-  velocidadeAndando: 1.1,
   velocidadeCorrendo: 3.6,
-  raioDaPatrulha: 2.5,
-  distanciaDeVisao: 5.5,
-  distanciaParaDesistir: 9,
   distanciaParaAtacar: 1.7, // de volta na versão 1.0.81, com o tamanho cheio (1,25 e 1,12 desde a 1.0.72)
   alcanceDaBicada: 1.6,
   avancoDaBicada: 0.6, // bote para a frente
@@ -68,8 +63,6 @@ const REGRAS_DO_PEIXE = {
   tempoEntreAtaques: 0.2,
 };
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
-const MULTIPLICADOR_DA_VISAO_COM_CHEFE = 0.5;
-const MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE = 0.6;
 const MULTIPLICADOR_DO_DESCANSO_COM_CHEFE = 2.5; // tempo parado depois de cada ataque
 
 // Versão 0.20.50 (decisão do dono): todos os mobs com o DOBRO do tamanho e o TRIPLO da vida.
@@ -129,20 +122,14 @@ const ALTURA_PARA_SE_EMPURRAR = 1.2; // metros: mais que isso de diferença, um 
 
 // posicoes: onde cada mob mora (y: altura do chão; sem y, o chão do andar 0). opcoes: as mesmas do mapa (curvatura).
 // grupos: [{ tipoDoMob, posicoes: [[x, z, y], ...] }], um por tipo de mob do mapa (versão 0.20.65).
-// quantidadeGuardada: mobs extras escondidos (do tipoDosGuardados) que um chefe pode invocar.
-export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, tipoDosGuardados = 'peixe') {
+// Nascem todos guardados (escondidos): as ondas e os chefes chamam (chamarMob)
+export function criarMobsDoMapa(cena, grupos, opcoes) {
   const mobs = [];
   for (const grupo of grupos) {
     if (!TIPOS_DE_MOB[grupo.tipoDoMob]) continue;
     for (const [x, z, y] of grupo.posicoes) mobs.push(criarMob(grupo.tipoDoMob, x, z, y, opcoes));
   }
-  const idDoTipo = TIPOS_DE_MOB[tipoDosGuardados] ? tipoDosGuardados : 'peixe';
-  for (let i = 0; i < quantidadeGuardada; i++) {
-    const mob = criarMob(idDoTipo, 0, 0, undefined, opcoes);
-    mob.reaparece = false;
-    guardarMob(mob);
-    mobs.push(mob);
-  }
+  mobs.forEach(guardarMob);
   for (const mob of mobs) cena.add(mob.modelo);
 
   // contexto: { posicaoDoJogador, limiteDoMapa, obstaculos, ferirJogador(dano, x, z, tremor, y),
@@ -179,28 +166,10 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     separarMobs(mobs, contexto, segundosDesdeUltimoQuadro);
   }
 
-  // Um chefe chama um mob guardado para o lugar (x, z). Devolve false se não houver nenhum livre.
-  // Só os extras (reaparece = false): no arcade os mobs do mapa também ficam guardados, esperando as ondas
-  function invocarMob(x, z, y = 0) {
-    const mob = mobs.find((mobDaLista) => mobDaLista.estado === estadoGuardado && !mobDaLista.reaparece);
-    if (!mob) return false;
-    colocarMobEmCasa(mob, x, z, y);
-    mob.vemSempre = true; // chamado pelo chefe: vem direto
-    mudarDeEstado(mob, estadoPerseguindo);
-    return true;
-  }
-
-  // Volta tudo ao começo (ao entrar de novo no mapa): os mortos levantam
+  // Partida nova: todos voltam para o estoque, sem o que ficou da anterior
   function reiniciar() {
-    for (const mob of mobs) {
-      mob.atrasoDoAtaque = 0;
-      if (mob.reaparece) {
-        colocarMobEmCasa(mob, mob.casaDoMapa.x, mob.casaDoMapa.z, mob.casaDoMapa.y);
-        mudarDeEstado(mob, estadoPatrulhando);
-      } else {
-        guardarMob(mob);
-      }
-    }
+    for (const mob of mobs) mob.atrasoDoAtaque = 0;
+    guardarTodos();
   }
 
   // Arcade (versão 0.20.58): todos os mobs do mapa somem; as ondas chamam um por um.
@@ -220,7 +189,6 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     colocarMobEmCasa(mob, x, z, y);
     mob.atrasoDoAtaque = atrasoDoAtaque;
     mob.tempoParaAparecer = tempoParado;
-    mob.vemSempre = true; // onda do arcade: nunca perde o jogador de vista
     mudarDeEstado(mob, estadoAparecendo);
     if (doMar) comecarSaltoGuiado(mob, doMar, mob.casa, atrasoDoPulo, estadoPulandoDoMar);
   }
@@ -262,7 +230,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes, quantidadeGuardada = 0, ti
     return true;
   }
 
-  return { mobs, atualizar, invocarMob, reiniciar, guardarTodos, guardarMortos, chamarMob, criarMais, guardarMob, estaGuardado, terminarPuloDoMar };
+  return { mobs, atualizar, reiniciar, guardarTodos, guardarMortos, chamarMob, criarMais, guardarMob, estaGuardado, terminarPuloDoMar };
 }
 
 // ---------- Quem ataca e quem espera ----------
@@ -306,17 +274,14 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     regras,
     posarModelo: tipo.posar,
     casa: { x, z, y: modelo.position.y },
-    casaDoMapa: { x, z, y: modelo.position.y }, // o lugar dele no mapa (o arcade muda a casa)
     x,
     z,
     raio: regras.raio,
     vida: regras.vidaMaxima, // golpes que ainda faltam para derrotar (versão 1.0.6)
     tempoSemApanhar: 0, // segundos desde o último golpe (as estrelinhas somem aos poucos)
     angulo: Math.random() * Math.PI * 2,
-    estado: estadoPatrulhando,
+    estado: estadoGuardado,
     tempoNoEstado: 0,
-    destino: null,
-    tempoDeEspera: 0,
     fasePasso: 0,
     corrida: 0,
     aviso: 0,
@@ -330,7 +295,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     podeSerAcertado: true,
     ataquesFeitos: 0, // versão 1.0.17: ataques já dados na sequência
     tempoVivo: 0, // segundos desde que foi criado (para ondular parado)
-    reaparece: true, // false: mob invocado, que fica guardado depois de morrer
     aoLevarGolpe: null, // a tela coloca aqui o que fazer (número do dano)
     aoMorrer: null, // a tela coloca aqui o que fazer quando ele morre: (mob) → fumaça, conta na onda
     tempoParaAparecer: 0, // arcade: segundos parado depois de aparecer
@@ -341,7 +305,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     lugarDeEspera: { x, z }, // onde ele espera a vez, na ilha
     tempoNoLugar: 0, // segundos até escolher outro lugar
     tempoEsperandoAVez: 0, // segundos esperando (quem espera mais ataca primeiro)
-    vemSempre: false, // chamado por uma onda do arcade (versão 0.20.68): persegue de qualquer distância (o golpe agora joga o jogador 5,5 m)
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas); conta só no chão
     estrelinhas: null,
     estaPego: false, // na mão do jogador (versão 0.20.69, mobPego.js)
@@ -349,7 +312,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     estaNocauteado: false, // 3 estrelas: atordoado, esperando ser pego (versão 1.0.12)
     aoSerCapturado: null, // a tela coloca: (mob) => conta para a onda
     aoSerSoltoPeloJogador: null, // a tela coloca: (mob) => volta a contar na onda
-
     // Golpe num mob que está no ar: quica e continua lá em cima (o pesado não lança mais
     // ninguém desde a versão 0.20.15).
     lancarParaCima(velocidade) {
@@ -361,7 +323,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     estaNoAr() {
       return estaNoAr(mob.modelo.position);
     },
-
     // Chamado pelo combate (a mesma forma dos chefes). Versão 1.0.6 (decisão do dono): sem vida;
     // todo golpe que acerta acende uma estrelinha e o 3º derrota (o tamanho do dano não importa).
     // dano 0: só o tranco, sem estrela nem trava.
@@ -390,7 +351,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       if (estaNoAr(mob.modelo.position)) mudarDeEstado(mob, estadoNoAr); // no ar: cai sem atacar
       else mudarDeEstado(mob, estadoTravado);
     },
-
     // Tapa (versão 1.0.34, pedido do dono: "faça o tapa não dar dano"): não tira vida, só deixa
     // tonto, pronto para ser pego. O dano vem do bicho capturado
     receberTapa() {
@@ -399,7 +359,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       mob.aoLevarTapa?.(mob);
       nocautear(mob);
     },
-
     // ----- Pego pelo jogador (versão 0.20.69, decisão do dono; mobPego.js) -----
     podeSerPego() {
       // Versão 1.0.12 (pedido do dono): só o nocauteado (3 estrelas) é pego
@@ -484,12 +443,6 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   return mob;
 }
 
-// Com um chefe brigando com o jogador, os mobs ficam mais calmos
-function medirVisao(mob, contexto) {
-  if (mob.vemSempre) return Infinity;
-  return mob.regras.distanciaDeVisao * (contexto.chefeEstaLutando ? MULTIPLICADOR_DA_VISAO_COM_CHEFE : 1);
-}
-
 function mudarDeEstado(mob, novoEstado) {
   mob.estado = novoEstado;
   mob.tempoNoEstado = 0;
@@ -498,43 +451,10 @@ function mudarDeEstado(mob, novoEstado) {
 
 // ---------- Estados ----------
 
-// Anda devagar entre pontos perto de casa, parando um pouco em cada um
-function estadoPatrulhando(mob, contexto, segundos) {
-  const regras = mob.regras;
-  if (medirDistanciaAteOJogador(mob, contexto) < medirVisao(mob, contexto)) {
-    mudarDeEstado(mob, estadoPerseguindo);
-    return;
-  }
-  if (mob.tempoDeEspera > 0) {
-    mob.tempoDeEspera -= segundos;
-    andar(mob, 0, 0, 0, segundos, contexto);
-  } else {
-    if (!mob.destino) {
-      const angulo = Math.random() * Math.PI * 2;
-      const distancia = Math.random() * regras.raioDaPatrulha;
-      mob.destino = { x: mob.casa.x + Math.sin(angulo) * distancia, z: mob.casa.z + Math.cos(angulo) * distancia };
-    }
-    const distanciaX = mob.destino.x - mob.x;
-    const distanciaZ = mob.destino.z - mob.z;
-    if (Math.hypot(distanciaX, distanciaZ) < 0.2) {
-      mob.destino = null;
-      mob.tempoDeEspera = 0.6 + Math.random() * 1.4;
-    } else {
-      andar(mob, distanciaX, distanciaZ, regras.velocidadeAndando, segundos, contexto);
-    }
-  }
-  posar(mob, segundos, 0.3);
-}
-
 // Corre atrás do jogador
 function estadoPerseguindo(mob, contexto, segundos) {
   const regras = mob.regras;
   const distancia = medirDistanciaAteOJogador(mob, contexto);
-  const calmo = contexto.chefeEstaLutando;
-  if (!mob.vemSempre && distancia > regras.distanciaParaDesistir * (calmo ? MULTIPLICADOR_PARA_DESISTIR_COM_CHEFE : 1)) {
-    mudarDeEstado(mob, estadoPatrulhando);
-    return;
-  }
   // Não é a vez dele: espera no lugar dele, longe dos outros
   if (!mob.temAVez) {
     mob.tempoIndoAtacar = 0;
@@ -732,7 +652,7 @@ function morrerNaHora(mob) {
   mob.modelo.scale.setScalar(mob.escala);
   mob.modelo.visible = false;
   // Os do mapa ficam "mortos" até o jogador entrar de novo; os invocados voltam a ficar guardados
-  mudarDeEstado(mob, mob.reaparece ? estadoMorto : estadoGuardado);
+  mudarDeEstado(mob, estadoMorto);
   mob.aoMorrer?.(mob);
 }
 
@@ -826,7 +746,7 @@ function estadoVoandoAteOAlvo(mob, contexto, segundos) {
   mob.explodir();
 }
 
-// Mob guardado (escondido) esperando um chefe invocar
+// Mob guardado (escondido) esperando a vez de ser chamado
 function estadoGuardado() {}
 
 // ---------- Ajudantes ----------
@@ -863,7 +783,6 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.estrelinhas?.zerar();
   mob.barrinhaDeVida?.zerar();
   mob.podeSerAcertado = true;
-  mob.destino = null;
   mob.empurraoX = 0;
   mob.empurraoZ = 0;
   mob.tranco = 0;
@@ -1013,7 +932,7 @@ function separarMobs(mobs, contexto, segundos) {
     // O jogador não empurra o mob (versão 0.20.15, decisão do dono): quem sai é o jogador
     const estaNaMesmaAltura = Math.abs(mob.modelo.position.y - contexto.posicaoDoJogador.y) < ALTURA_PARA_SE_EMPURRAR;
     if (estaNaMesmaAltura) afastarJogadorDoInimigo(contexto, mob.x, mob.z, mob.raio + DISTANCIA_MINIMA_DO_JOGADOR);
-    const estaSolto = mob.estado === estadoPerseguindo || mob.estado === estadoPatrulhando || mob.estado === estadoAparecendo;
+    const estaSolto = mob.estado === estadoPerseguindo || mob.estado === estadoAparecendo;
     for (const outro of mobs) {
       if (outro === mob || !outro.podeSerAcertado || !outro.modelo.visible || Math.abs(mob.modelo.position.y - outro.modelo.position.y) >= ALTURA_PARA_SE_EMPURRAR) continue;
       afastarMob(mob, outro.x, outro.z, mob.raio + outro.raio, estaSolto ? FOLGA_ENTRE_OS_MOBS : 0, passoMaximo, contexto);

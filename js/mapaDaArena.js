@@ -49,7 +49,7 @@ import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
 import {
-  estaNoLago, DISPOSICAO_DA_FINAL, criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
+  estaNoLago, criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
   RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
 } from './ilhas.js';
 
@@ -165,16 +165,16 @@ export function criarArena() {
   // Os modelos prontos: 1 de cada tipo
   const modelosPorTipo = {};
   const malhasQueEscondem = [];
-  function criarModelo(tipo, disposicao) {
-    const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS) : criarModeloDaIlha(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, disposicao, tipo === 'vendedor' || tipo === 'final' ? 'tropical' : tipo);
+  function criarModelo(tipo) {
+    const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS) : criarModeloDaIlha(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, tipo === 'vendedor' ? 'tropical' : tipo);
     modelo.grupo.visible = false;
     cena.add(modelo.grupo);
     modelo.objetos = modelo.solidosLocais.map((solido) => objetosDestrutiveis.criarObjeto(solido));
     malhasQueEscondem.push(...modelo.malhasQueEscondem);
     return modelo;
   }
-  for (const tipo of TIPOS_DE_ILHA) modelosPorTipo[tipo] = criarModelo(tipo, 0);
-  modelosPorTipo.navio = criarModelo('navio', 0);
+  for (const tipo of TIPOS_DE_ILHA) modelosPorTipo[tipo] = criarModelo(tipo);
+  modelosPorTipo.navio = criarModelo('navio');
   // Os 3 lugares de ilha. modelo, grupo e objetos: os do modelo vestido (vestirIlha)
   const GRUPO_VAZIO = new THREE.Group();
   const ilhas = [0, 1, 2].map(() => ({ modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', ehVulcanica: false, ehHub: false, ehFinal: false, x: 0, z: 0, altura: ALTURA_DO_FUNDO }));
@@ -222,7 +222,7 @@ export function criarArena() {
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
   const arena = { ilhas: [], faixas: [], solidos: [] };
   prepararPeixeDesenho(OPCOES_DOS_MAPAS); // pinta o peixe já no carregamento, com as opções do mapa
-  const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS, 0);
+  const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS);
 
   // Estado do arquipélago
   let indiceDaAtual = 0; // qual dos lugares é a ilha onde se luta
@@ -306,7 +306,7 @@ export function criarArena() {
   const lerTiposDaPartida = () => [...new Set([...TIPOS_DE_ILHA, ...(contarChegadas() >= 1 ? TIPOS_SECRETOS : []), ...pedidas])];
   // As secretas só são montadas quando podem sair (o jogo abre mais rápido e gasta menos memória)
   function montarIlhasSecretas() {
-    for (const tipo of lerTiposDaPartida()) modelosPorTipo[tipo] ||= criarModelo(tipo, 0);
+    for (const tipo of lerTiposDaPartida()) modelosPorTipo[tipo] ||= criarModelo(tipo);
   }
 
   // O escuro do Abismo (e o da tinta do Kraken): luzes das plantas e de quem está para atacar; a do jogador é escuridao.js
@@ -350,7 +350,7 @@ export function criarArena() {
   // Uma ilha tropical com a barraca no meio
   function montarIlhaDoVendedor() {
     if (vendedor) return;
-    const modelo = criarModelo('vendedor', 0);
+    const modelo = criarModelo('vendedor');
     vendedor = criarBarracaDoVendedor(OPCOES_DOS_MAPAS);
     modelo.grupo.add(vendedor.grupo);
     modelosPorTipo.vendedor = modelo;
@@ -359,7 +359,7 @@ export function criarArena() {
   let cantinhoDela = null;
   function montarIlhaFinal() {
     if (cantinhoDela) return;
-    const modelo = criarModelo('final', DISPOSICAO_DA_FINAL);
+    const modelo = criarModelo('final');
     cantinhoDela = criarCantinhoDaMacaquinha(OPCOES_DOS_MAPAS);
     modelo.grupo.add(cantinhoDela.grupo);
     modelosPorTipo.final = modelo;
