@@ -1,12 +1,12 @@
 // O segundo bicho, vestido (versão 1.0.72, pedido do dono; ROGUELITE 5).
 // - Duas vagas, a mão e a cabeça (versão 1.0.75, pedido do dono). Pegar um tonto com a mão cheia: o novo vai
 //   para a mão, e o que estava nela pula na cabeça e, "puf", vira roupa. Com as duas cheias não pega ninguém: o
-//   toque só ataca. O raro da gaiola segue a mesma regra.
+//   toque só ataca.
 // - Sem nada na mão depois de jogar o bicho ou de ele se gastar, a roupa volta a ser bicho e vai para a mão.
 // O jogo não para. O bicho vestido continua "capturado" (mobs.js), só que escondido, e lembra dos golpes que
 // já gastou. O corpo com a roupa é montado pela tela (avisos.trocarCorpo); os modelos são roupasDeBicho.js.
 import { capturarMob, podeSerCapturadoPeloTapa, porNaMao, soltarDaMao } from './mobPego.js';
-import { animarRoupaDeBicho } from './roupasDeBicho.js';
+import { mudarTamanhoDaRoupa } from './roupasDeBicho.js';
 import { DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -22,7 +22,7 @@ const SOBRA_DO_PUF = 0.3; // quanto passa do tamanho
 // O bicho tonto que o toque pega com a mão cheia (de qualquer lado), ou null
 export function acharBichoParaTrocar(combate, jogador, mobs) {
   const pego = combate.mobPego;
-  if (!pego || combate.bichoVestido || !pego.mob.estaPego || pego.acao || combate.tempoAtordoado > 0 || combate.empurrao) return null;
+  if (!pego || combate.bichoVestido || !pego.mob.estaPego || combate.tempoAtordoado > 0 || combate.empurrao) return null;
   const posicao = jogador.modelo.position;
   let maisPerto = null;
   let menorFolga = ALCANCE_DA_TROCA;
@@ -36,37 +36,20 @@ export function acharBichoParaTrocar(combate, jogador, mobs) {
   return maisPerto;
 }
 
-export const temVagaParaBicho = (combate) => !combate.mobPego || !combate.bichoVestido;
-
-// O da mão vai para a cabeça (que está vazia)
-function passarParaACabeca(combate, jogador) {
+// O da mão vai para a cabeça (que está vazia), e o novo, para a mão
+export function trocarBicho(combate, jogador, novo) {
   const { mob, golpesUsados } = combate.mobPego;
   soltarDaMao(combate, jogador);
   combate.golpe = null;
   combate.temToqueGuardado = false;
   vestirBicho(combate, mob, golpesUsados);
-}
-export function trocarBicho(combate, jogador, novo) {
-  passarParaACabeca(combate, jogador);
   capturarMob(combate, jogador, novo);
-}
-// O raro solto da gaiola, já capturado: vai para a mão. Devolve false se ainda não dá (o bicho da mão está no
-// meio de um ataque, ou não há vaga)
-export function receberRaro(combate, jogador, raro) {
-  if (!combate.estaEmModoDeAtaque || !temVagaParaBicho(combate)) return false;
-  const pego = combate.mobPego;
-  if (pego && (pego.acao || !pego.mob.estaPego)) return false;
-  if (pego) passarParaACabeca(combate, jogador);
-  raro.modelo.scale.setScalar(raro.escalaNaMao);
-  porNaMao(combate, jogador, raro);
-  return true;
 }
 
 // mob: já capturado, fora da mão
 export function vestirBicho(combate, mob, golpesUsados = 0) {
   const { x, y, z } = mob.modelo.position;
   combate.bichoVestido = { mob, golpesUsados, tempo: 0, jaVirouRoupa: false, deX: x, deY: y, deZ: z };
-  combate.golpesParaORaio = 0;
 }
 
 // Tira a roupa sem jogar o bicho (devolve ele, ainda capturado e escondido, ou null)
@@ -84,21 +67,19 @@ export function terminarDeVestir(combate, jogador, avisos) {
   if (!vestido) return;
   if (!vestido.jaVirouRoupa) virarRoupa(vestido, avisos);
   vestido.tempo = DURACAO_DO_PULO + DURACAO_DO_PUF;
-  animarRoupaDeBicho(jogador.juntas.roupaDeBicho, 0);
+  mudarTamanhoDaRoupa(jogador.juntas.roupaDeBicho, 1);
 }
 
 function virarRoupa(vestido, avisos) {
   vestido.jaVirouRoupa = true;
   vestido.mob.modelo.visible = false;
   vestido.mob.modelo.scale.setScalar(vestido.mob.escalaNaMao);
-  avisos.trocarCorpo(vestido.mob.idDoTipo, vestido.mob.ehDourado);
+  avisos.trocarCorpo(vestido.mob.idDoTipo);
 }
 
-// A cada quadro, depois do tapa e dos arremessos. avisos: { trocarCorpo(tipo ou null, ehDourado) }: a tela monta o
+// A cada quadro, depois do tapa e dos arremessos. avisos: { trocarCorpo(tipo ou null) }: a tela monta o
 // corpo com a roupa e solta o "puf"
 export function atualizarBichoDeRoupa(combate, jogador, segundos, avisos) {
-  if (combate.esperaDasPincas > 0) combate.esperaDasPincas -= segundos;
-  if (combate.esperaDaSegundaPinca > 0) combate.esperaDaSegundaPinca -= segundos;
   const vestido = combate.bichoVestido;
   if (!vestido) return;
   // O mapa recomeçou: o bicho voltou para casa
@@ -121,7 +102,7 @@ export function atualizarBichoDeRoupa(combate, jogador, segundos, avisos) {
   }
   const doPuf = Math.min(1, (vestido.tempo - DURACAO_DO_PULO) / DURACAO_DO_PUF);
   const tamanho = vestido.jaVirouRoupa ? Math.min(1, doPuf * 2.2) + Math.sin(doPuf * Math.PI) * SOBRA_DO_PUF * (1 - doPuf) : 0;
-  animarRoupaDeBicho(jogador.juntas.roupaDeBicho, segundos, tamanho);
+  mudarTamanhoDaRoupa(jogador.juntas.roupaDeBicho, tamanho);
   voltarParaAMao(combate, jogador, segundos, avisos);
 }
 

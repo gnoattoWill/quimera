@@ -36,7 +36,6 @@ function alisarOvo(geometria, largura, altura, fundo) {
 export function criarMontador(id, opcoes, ovosLisos = false) {
   let contagem = 0;
   const darNome = () => id + '-' + contagem++;
-  // opcoes.tingir(cor): devolve { cor, ehOuro } (os raros, dourado.js)
   const pintar = (corPedida, liso = false) => {
     const { cor, ehOuro } = opcoes.tingir?.(corPedida) ?? { cor: corPedida, ehOuro: corPedida === OURO };
     return obterMaterial(cor, opcoes, { liso, ehOuro });

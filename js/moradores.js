@@ -71,7 +71,7 @@ function dizerOQueFazer() {
   const preso = MORADORES.find((morador) => !foiSolto(morador));
   if (preso) return 'Ainda há amigos presos pelos chefes por aí. Vença cada um deles e abra a gaiola.';
   if (chefesQueFaltam.length > 0) return 'Falta vencer ' + chefesQueFaltam[0].nome + '. Olhe o céu: cada ilha tem o seu dono.';
-  if (contarDescobertos() < TOTAL_DO_CATALOGO) return 'O catálogo ainda tem páginas em branco. Ele fica na barra, embaixo da tela. Capture um bicho de cada tipo.';
+  if (contarDescobertos() < TOTAL_DO_CATALOGO) return 'O catálogo ainda tem páginas em branco. Ele fica na barra, embaixo da tela. Capture um peixe e encontre cada chefe.';
   return 'Você já venceu todo mundo! Agora é só visitar a macaquinha sempre que der saudade.';
 }
 

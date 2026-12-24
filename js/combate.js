@@ -31,7 +31,7 @@ import {
   TIPOS_DE_ARMA, calcularDanoAtual, obterListaDeCombos, acharPassoDoCombo,
 } from './armas.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr } from './terreno.js';
-import { usarMobPego, soltarMobPego, medirMultiplicadorDoMobPego } from './mobPego.js';
+import { soltarMobPego, medirMultiplicadorDoMobPego } from './mobPego.js';
 import { medirRitmoDoAtaque } from './poderesDasRoupas.js';
 import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
@@ -111,14 +111,9 @@ export function criarEstadoDeCombate() {
     // Bicho de roupa (versão 1.0.72, bichoDeRoupa.js e poderesDasRoupas.js)
     bichoVestido: null, // { mob, golpesUsados, tempo, jaVirouRoupa }
     esperaDaRoupa: null, // segundos até ela ir para a mão vazia
-    esperaDasPincas: 0, // segundos até o caranguejo segurar outro golpe
-    esperaDaSegundaPinca: 0, // a do caranguejo raro (versão 1.0.73)
-    golpesParaORaio: 0, // água-viva
-    alvoDoRaio: null, // o raio sai no próximo quadro
     golpeDeFora: false, // o golpe de agora não é do bicho da mão
     tapa: null, // { tempo, angulo, esticada, jaGolpeou } durante o tapa de mão aberta (tapa.js)
     arremessoNoMar: null, // segundos da pose de jogar o bicho no mar (mobPego.js, versão 1.0.12)
-    inimigos: [], // mobs e chefes (a tela coloca): para onde vai o ataque do mob pego
     objetosDestrutiveis: [], // pedras e coqueiros (a tela coloca; versão 1.0.18): o tapa também bate neles
   };
 }
@@ -137,9 +132,8 @@ export function equiparArmasNoCombate(combate, armasEquipadas) {
 }
 
 // Toque rápido = F (GDD 5.2)
-// Com um mob na mão (versão 0.20.69), o toque usa o ataque dele (mobPego.js)
+// Com um bicho na mão, o golpe é dado com ele no lugar da lâmina (mobPego.js)
 export function tentarAtacar(combate, jogador) {
-  if (combate.mobPego && usarMobPego(combate, jogador)) return;
   receberEntradaDoCombo(combate, jogador, 'F');
 }
 
@@ -225,7 +219,7 @@ export function causarDanoNoJogador(combate, jogador, dano, origemX, origemZ, em
   // Versão 1.0.22 (pedido do dono): barra de vida de 5 golpes. Zerou, perde (a tela vê "perdeu":
   // o voo para o mar e "VOCÊ PERDEU", como antes). Imobilizado (bicho explodiu) só apanha normal.
   if (levarUmGolpe(combate, golpes)) combate.perdeu = true;
-  combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO + (combate.protecaoAMais || 0); // melhoria Casca grossa
+  combate.tempoSemDano = TEMPO_SEM_DANO_DEPOIS_DE_UM_ACERTO;
   const distanciaX = jogador.modelo.position.x - origemX;
   const distanciaZ = jogador.modelo.position.z - origemZ;
   const distancia = Math.hypot(distanciaX, distanciaZ) || 1;

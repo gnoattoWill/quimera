@@ -144,6 +144,7 @@
   - [x] **Versão 1.0.77:** (GDD 9.0.77) casa em 3 partes com o Catálogo na barra, ilha nova da macaquinha com casinha e piquenique, botão Conversar e beijo novo.
   - [x] **Versão 1.0.78:** (GDD 9.0.78, MODELAGEM 5.1) Caranguejo, Polvo, Água-viva e Arraia com os modelos ilustrados do dono, e o Peixe no mesmo nível de detalhe.
   - [x] **Versão 1.0.79:** (GDD 9.0.79) chefes com o dobro do dano, golpes que jogam longe e o rosto virando com os golpes; limpeza do que só os modelos antigos dos bichos usavam.
+  - [x] **Versão 1.0.80:** (GDD 9.0.80) só o Peixe de bicho, sem dourados, duplas nem as 2 gaiolas; mais vida e 2 vidas extras na ostra; o chefe fica bravo quando apanha muito; primeira ilha sempre a Tropical.
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

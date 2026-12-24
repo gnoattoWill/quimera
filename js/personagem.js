@@ -164,7 +164,7 @@ export function criarJunta(posicaoX, posicaoY, posicaoZ) {
 // Apaga o que houver no grupo e monta o macaquinho nele, com os pés em y = 0.
 // opcoes: { usarCurvatura, materialUnico (silhueta), expressao }; para a macaquinha (versão
 // 1.0.26): corDoPelo, corDaCara e comLaco (laço rosa e cílios; só ele tem a orelha mordida).
-// roupaDeBicho: o tipo do bicho vestido (versão 1.0.72, roupasDeBicho.js); roupaDourada: em tons de ouro (o raro, 1.0.73).
+// roupaDeBicho: o tipo do bicho vestido (versão 1.0.72, roupasDeBicho.js).
 // ehDeOuro: a pele inteira de metal, menos o rosto (a estátua, 1.0.75).
 // Devolve as juntas (para a animação), os encaixes das mãos e o rosto (rostoDoMacaco.js).
 export function montarPersonagem(grupo, opcoes = {}) {
@@ -222,7 +222,7 @@ export function montarPersonagem(grupo, opcoes = {}) {
     cotovelos.push(cotovelo);
   }
   if (opcoes.comLaco) montarLaco(cabeca, opcoes);
-  const roupaDeBicho = montarRoupaDeBicho(opcoes.roupaDeBicho, { cabeca, tronco }, criarJuntaEm, opcoes);
+  const roupaDeBicho = montarRoupaDeBicho(opcoes.roupaDeBicho, cabeca, criarJuntaEm, opcoes);
   for (const junta of juntas) achatarLugares(junta, juntas);
 
   // Índice 0 = lado esquerdo do personagem (x negativo), 1 = direito

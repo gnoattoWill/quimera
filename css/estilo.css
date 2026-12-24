@@ -987,7 +987,7 @@ body.noHub #barraDeVida { display: none; }
   paint-order: stroke fill;
   pointer-events: none;
 }
-/* Poder do bicho vestido (versão 1.0.72, iconeDoPoder.js): o anel enche com a carga (--carga) */
+/* Poder do bicho vestido (versão 1.0.72, iconeDoPoder.js) */
 #iconeDoPoder {
   position: absolute;
   left: calc(env(safe-area-inset-left) + 12px);
@@ -996,9 +996,7 @@ body.noHub #barraDeVida { display: none; }
   height: 60px;
   border-radius: 50%;
   border: 3px solid var(--corDoContornoDaMadeira);
-  background:
-    repeating-conic-gradient(transparent 0 calc(var(--riscos, 360deg) - 6deg), rgba(20, 10, 4, 0.9) 0 var(--riscos, 360deg)),
-    conic-gradient(#ffd23a var(--carga, 360deg), #6a4a30 0);
+  background: #ffd23a;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
   pointer-events: none;
 }
@@ -1011,66 +1009,6 @@ body.noHub #barraDeVida { display: none; }
   overflow: hidden;
 }
 #desenhoDoPoder svg { display: block; width: 74%; height: 74%; margin: 13%; }
-#iconeDoPoder.esperando #desenhoDoPoder { filter: grayscale(0.85) brightness(0.75); }
-/* Bicho raro e dupla (versão 1.0.73) */
-#iconeDoPoder.dourado { border-color: #b8740c; box-shadow: 0 0 0 3px #ffde5a, 0 0 12px 4px rgba(255, 214, 80, 0.75); }
-#iconeDoPoder.dourado #desenhoDoPoder { background: #ffe9a0; }
-#dobroDoPoder {
-  position: absolute;
-  left: -6px;
-  top: -10px;
-  font: 900 19px 'Trebuchet MS', sans-serif;
-  color: #ffde5a;
-  -webkit-text-stroke: 5px var(--corDoContornoDaMadeira);
-  paint-order: stroke fill;
-}
-#parceiroDaDupla {
-  position: absolute;
-  right: -20px;
-  bottom: -6px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 3px solid var(--corDoContornoDaMadeira);
-  background: #fff6dc;
-}
-#parceiroDaDupla svg { display: block; width: 84%; height: 84%; margin: 8%; }
-#dobroDoPoder[hidden],
-#parceiroDaDupla[hidden],
-#nomeDaDupla[hidden] { display: none; }
-/* Em cima de cada gaiola de bicho raro (gaiolasDosRaros.js) */
-.iconeDoRaro {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  border: 3px solid #b8740c;
-  background: #ffe9a0;
-  box-shadow: 0 0 0 2px #ffde5a, 0 3px 6px rgba(0, 0, 0, 0.35);
-}
-.iconeDoRaro[hidden] { display: none; }
-.iconeDoRaro svg { display: block; width: 78%; height: 78%; margin: 11%; }
-#nomeDaDupla {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 24%;
-  text-align: center;
-  font: 900 clamp(26px, 9.4vw, 46px)/1.05 'Trebuchet MS', sans-serif;
-  color: #fff27a;
-  -webkit-text-stroke: 9px #3a1c6a;
-  paint-order: stroke fill;
-  pointer-events: none;
-  animation: nomeDaDuplaAparece 1.5s both;
-}
-@keyframes nomeDaDuplaAparece {
-  0% { transform: scale(0.3) rotate(-6deg); opacity: 0; }
-  14% { transform: scale(1.15) rotate(-3deg); opacity: 1; }
-  24%, 80% { transform: scale(1) rotate(-3deg); opacity: 1; }
-  100% { transform: scale(1.1) rotate(-3deg); opacity: 0; }
-}
 /* Em casa (versão 1.0.53, passeioEmCasa.js): etiquetas em cima das coisas e a barra das 4 partes */
 #etiquetasDeCasa[hidden],
 #partesDeCasa[hidden] { display: none; }

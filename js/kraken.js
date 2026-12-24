@@ -8,7 +8,7 @@
 // depois de cada ataque de tiros dá uma CABEÇADA no convés e fica TONTO, de cara nele
 // (versão 1.0.60, pedido do dono: só um golpe físico o deixa tonto).
 // 1. TENTÁCULOS (tentaculosDoKraken.js): batem no convés e ficam presos; bicho neles, e o tapa arranca.
-// 2. CABEÇA: sobe do mar. ESPIRAL, LEQUES e CHUVA de nanquim, e cospe POLVINHOS, a arma.
+// 2. CABEÇA: sobe do mar. ESPIRAL, LEQUES e CHUVA de nanquim, e cospe PEIXES, a arma.
 // 3. CONVÉS: quebra os dois lados do navio, um por vez, e cruza o que sobrou com CORTINAS.
 // 4. ESCURIDÃO: cospe tinta no céu e fica noite. BOMBAS DE TINTA acendem onde vão estourar.
 // 5. FÚRIA FINAL: volta o dia, os COTOS dos tentáculos espirram de todos os lados, e tudo se mistura.
@@ -18,7 +18,6 @@ import * as THREE from 'three';
 import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
-import { ORDEM_DOS_TIPOS_NAS_ONDAS } from './arcade.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { mudarDeEstadoDoChefe, passarDeFase, criarEstadoTonto, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
 import {
@@ -63,7 +62,7 @@ const VELOCIDADE_DOS_LEQUES = 3.9;
 const GOTAS_DA_CHUVA = 8;
 const TEMPO_ENTRE_GOTAS = 0.26;
 const RAIO_DA_GOTA = 0.8;
-const POLVINHOS_POR_CUSPIDA = 2;
+const PEIXES_POR_CUSPIDA = 2;
 const MAXIMO_DE_BICHOS_PARA_CUSPIR = 1; // com mais bichos no convés, ele não cospe
 // Fase 3
 const DURACAO_DO_URRO = 1.6; // entre as fases
@@ -279,7 +278,7 @@ function escolherAtaque(chefe) {
   if (fase === 5 && ataquesDaFase === 0) return ESTADO_COTOS;
   if (fase === 5 && ataquesDaFase % 3 === 1 && podeQuebrar) return ESTADO_QUEBRANDO;
   const poucosBichos = chefe.contexto.contarBichos() <= MAXIMO_DE_BICHOS_PARA_CUSPIR;
-  const opcoes = [...ATAQUES_DA_FASE[fase], ...(poucosBichos ? [ESTADO_CUSPINDO_POLVINHOS] : [])].filter((estado) => estado !== chefe.ultimoAtaque);
+  const opcoes = [...ATAQUES_DA_FASE[fase], ...(poucosBichos ? [ESTADO_CUSPINDO_PEIXES] : [])].filter((estado) => estado !== chefe.ultimoAtaque);
   return opcoes[Math.floor(Math.random() * opcoes.length)];
 }
 const ESTADO_RECUPERANDO = {
@@ -400,27 +399,27 @@ const ESTADO_CHUVA = {
   },
 };
 
-// Polvinhos: voam da boca para o convés. São a arma contra ele
-const ESTADO_CUSPINDO_POLVINHOS = {
-  nome: 'cuspindoPolvinhos',
+// Peixes: voam da boca para o convés. São a arma contra ele
+const ESTADO_CUSPINDO_PEIXES = {
+  nome: 'cuspindoPeixes',
   atualizar(chefe, segundos) {
     const tempo = avisarInchando(chefe, segundos);
     if (tempo < 0) return;
     chefe.poseAlvo.boca = 1;
     if (!chefe.dados.cuspiu) {
       chefe.dados.cuspiu = true;
-      chefe.contexto.soltarBichos(POLVINHOS_POR_CUSPIDA, escolherBichos(chefe));
+      chefe.contexto.soltarBichos(PEIXES_POR_CUSPIDA, escolherOrigemDosBichos(chefe));
       chefe.contexto.efeitos.cuspe();
     }
     if (tempo >= 0.6) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
-// Que bichos vêm quando faltam: da fase 2 em diante, polvinhos que saem da boca (sem polvo no mapa, os bichos que houver)
-const origemDosPolvinhos = { x: 0, y: 1.2, z: 0 };
-function escolherBichos(chefe) {
+// De onde vêm os bichos que faltam: do mar ou, da fase 2 em diante, da boca dele
+const origemDosPeixes = { x: 0, y: 1.2, z: 0 };
+function escolherOrigemDosBichos(chefe) {
   if (chefe.fase === 1) return undefined;
-  [origemDosPolvinhos.x, origemDosPolvinhos.z] = medirLugarDaBoca(chefe, 2.2);
-  return { tipos: ORDEM_DOS_TIPOS_NAS_ONDAS.includes('polvo') ? ['polvo'] : null, origem: origemDosPolvinhos };
+  [origemDosPeixes.x, origemDosPeixes.z] = medirLugarDaBoca(chefe, 2.2);
+  return origemDosPeixes;
 }
 
 // Que pedaço quebrar: na fase 3, os lados (sorteado); na 5, o que ainda houver, o fundo por último.
@@ -583,7 +582,7 @@ export const FICHA_DO_KRAKEN = {
   alcanceAMais: 8, // metros: o bicho jogado chega nele do fundo do navio
   alturaNaCena: 2.2,
   tamanhoNaCena: 3.4,
-  escolherBichos,
+  escolherOrigemDosBichos,
   // Para onde a câmera olha
   lerFoco(chefe) {
     if (chefe.fase !== 1) return chefe;

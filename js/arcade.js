@@ -56,50 +56,14 @@ export function medirDanoDosMobs() {
 }
 const ANGULOS_PARA_TENTAR = 8; // tentativas em volta, por raio, para cada mob
 
-// Os bichos das ilhas
-export const ORDEM_DOS_TIPOS_NAS_ONDAS = ['peixe', 'caranguejo', 'polvo', 'aguaViva', 'arraia'];
+// Os bichos das ilhas: desde a versão 1.0.80 (pedido do dono), só o peixe
+export const TIPOS_DE_BICHO = ['peixe'];
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
-export const NOMES_DOS_MOBS = {
-  peixe: 'PEIXE', caranguejo: 'CARANGUEJO', polvo: 'POLVO', aguaViva: 'ÁGUA-VIVA', arraia: 'ARRAIA',
-};
-// Versão 1.0.72 (pedido do dono: "2 tipos por ilha"): cada partida sorteia os 2 de cada ilha, na onda e na
-// luta com o chefe. Até a ilha 3 os 5 já apareceram. No Kraken um é sempre o polvo, que ele cospe.
-const ILHAS_COM_BICHOS = 5; // a 5 é a do Kraken
-let tiposDasIlhas = [];
-export function embaralhar(lista) {
-  const misturada = [...lista];
-  for (let i = misturada.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [misturada[i], misturada[j]] = [misturada[j], misturada[i]];
-  }
-  return misturada;
-}
-export function sortearTiposDaPartida() {
-  const todos = embaralhar(ORDEM_DOS_TIPOS_NAS_ONDAS);
-  const outroQue = (...menos) => embaralhar(ORDEM_DOS_TIPOS_NAS_ONDAS.filter((tipo) => !menos.includes(tipo)))[0];
-  tiposDasIlhas = [todos.slice(0, 2), todos.slice(2, 4), [todos[4], outroQue(todos[4])], embaralhar(todos).slice(0, 2), ['polvo', outroQue('polvo')]];
-}
-sortearTiposDaPartida();
-// Os 2 da ilha, em qualquer ordem (o primeiro da lista vem primeiro na onda)
-export const sortearTiposDaOnda = (ilha) => embaralhar(tiposDasIlhas[Math.min(ILHAS_COM_BICHOS, Math.max(1, ilha)) - 1]);
+export const NOMES_DOS_MOBS = { peixe: 'PEIXE' };
 
-// Os mobs guardados que vêm na onda: só dos tipos da onda, alternados. Faltando mobs desses tipos, a
-// onda vem menor (nunca entra outro tipo).
-export function escolherMobsDaOnda(mobsDoMapa, quantidade, tiposDaOnda = ORDEM_DOS_TIPOS_NAS_ONDAS) {
-  const livres = mobsDoMapa.mobs.filter((mob) => mobsDoMapa.estaGuardado(mob));
-  const porTipo = new Map();
-  for (const tipo of tiposDaOnda) porTipo.set(tipo, []);
-  for (const mob of livres) {
-    if (!mob.reaparece || !porTipo.has(mob.idDoTipo)) continue;
-    porTipo.get(mob.idDoTipo).push(mob);
-  }
-  const filas = [...porTipo.values()].filter((fila) => fila.length > 0);
-  const escolhidos = [];
-  for (let rodada = 0; escolhidos.length < quantidade && filas.some((fila) => fila.length > 0); rodada++) {
-    const fila = filas[rodada % filas.length];
-    if (fila.length > 0) escolhidos.push(fila.shift());
-  }
-  return escolhidos;
+// Os mobs guardados que vêm na onda. Faltando mobs, a onda vem menor.
+export function escolherMobsDaOnda(mobsDoMapa, quantidade) {
+  return mobsDoMapa.mobs.filter((mob) => mob.reaparece && mobsDoMapa.estaGuardado(mob)).slice(0, quantidade);
 }
 
 // Lugar do mob número "indice" (de "total") em volta do jogador: espalhados num círculo, num

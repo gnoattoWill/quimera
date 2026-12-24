@@ -91,16 +91,6 @@ const TIPOS = {
       { y: 0.25, pontos: anelRedondo(6, 0.1, 0.1), luz: 0.7 },
     ]),
   },
-  // Polvo: gota de tinta
-  tinta: {
-    ehDeMob: true, cor: 0x4a4cc8, brilho: 0x16185a, corDaMancha: 0x1c1c50, rola: 0,
-    criar: () => criarDeitada([
-      { y: -0.32, pontos: [[0, 0]], luz: 1.3 },
-      { y: 0.0, pontos: anelRedondo(6, 0.15, 0.15), luz: 1.1 },
-      { y: 0.13, pontos: anelRedondo(6, 0.18, 0.18), luz: 1.0 },
-      { y: 0.27, pontos: anelRedondo(6, 0.07, 0.07), luz: 1.2 },
-    ]),
-  },
 };
 
 // Foca-leopardo (versão 1.0.37): caco de gelo, um cristal azul de duas pontas...
@@ -142,17 +132,6 @@ TIPOS.lama = {
   ].map(([x, y, z, raio]) => ({ geometria: criarBolota(raio), matriz: new THREE.Matrix4().makeTranslation(x, y, z) }))),
 };
 
-// Água-viva: faísca do choque
-TIPOS.faisca = {
-  ehDeMob: true, cor: 0xfff04a, brilho: 0x8a7a00, corDaMancha: 0x2a8ac8, gira: 9,
-  criar: () => criarPecaPorAneis([
-    { y: -0.3, pontos: [[0, 0]], luz: 1.3 },
-    { y: -0.05, pontos: anelRedondo(8, 0.24, 0.24).map(([x, z], i) => (i % 2 ? [x * 0.45, z * 0.45] : [x, z])), luz: 1 },
-    { y: 0.05, pontos: anelRedondo(8, 0.24, 0.24).map(([x, z], i) => (i % 2 ? [x * 0.45, z * 0.45] : [x, z])), luz: 1.1 },
-    { y: 0.3, pontos: [[0, 0]], luz: 1.3 },
-  ]),
-};
-
 // ---------- Tiros dos bichos (versão 1.0.42, tirosDosMobs.js) ----------
 // Peixe (versão 1.0.61): escama, larga e chata, que voa girando
 TIPOS.escama = {
@@ -162,26 +141,6 @@ TIPOS.escama = {
     { y: -0.08, pontos: anelRedondo(6, 0.27, 0.09), luz: 0.9 },
     { y: 0.1, pontos: anelRedondo(6, 0.26, 0.09), luz: 1.15 },
     { y: 0.28, pontos: anelRedondo(6, 0.06, 0.04), luz: 1.6 },
-  ]),
-};
-// Caranguejo: conchinha de duas metades
-TIPOS.concha = {
-  ehDeMob: true, cor: 0xff4632, brilho: 0x6a1208, corDaMancha: 0x7a1c10, gira: 6,
-  criar: () => criarPecaPorAneis([
-    { y: -0.18, pontos: anelRedondo(7, 0.07, 0.07), luz: 0.8 },
-    { y: -0.02, pontos: anelRedondo(7, 0.29, 0.21), luz: 0.95 },
-    { y: 0.05, pontos: anelRedondo(7, 0.29, 0.21), luz: 1.25 },
-    { y: 0.2, pontos: anelRedondo(7, 0.08, 0.08), luz: 1.4 },
-  ]),
-};
-// Arraia: ferrão comprido
-TIPOS.ferrao = {
-  ehDeMob: true, cor: 0xc8184e, brilho: 0x5a0420, corDaMancha: 0x5a0a28,
-  criar: () => criarDeitada([
-    { y: -0.36, pontos: anelRedondo(4, 0.05, 0.05), luz: 0.75 },
-    { y: -0.2, pontos: anelRedondo(4, 0.17, 0.08), luz: 0.95 },
-    { y: 0, pontos: anelRedondo(4, 0.09, 0.08), luz: 1.1 },
-    { y: 0.5, pontos: [[0, 0]], luz: 1.6 },
   ]),
 };
 // O mar (versão 1.0.50, ataqueDoMar.js): bolha clara e redonda, a maior de todas

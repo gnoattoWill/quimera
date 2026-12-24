@@ -510,13 +510,29 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.0.80 Só o peixe, mais vida na ostra e o chefe bravo (versão 1.0.80, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **O único bicho do jogo é o Peixe.** Saíram Caranguejo, Polvo, Água-viva e Arraia (contra, na mão, jogados e de roupa), as duplas, os bichos dourados e as 2 gaiolas de depois do chefe. O Kraken cospe peixes. **Fica a gaiola do prisioneiro.** Depois do chefe: ostra (se houver pérola), prisioneiro (se houver), banana e passagem.
+- **A primeira ilha é sempre a Tropical**, com a Tamarutaca. As outras continuam sorteadas.
+- **Melhorias da ostra:**
+
+| Melhoria | Efeito | Níveis | Preço de cada nível |
+|---|---|---|---|
+| Mais vida | +2 na barra (de 10 até 22) | 6 | 1, 2, 3, 4, 5 e 6 |
+| Vida extra | perdeu, levanta com a vida cheia: 1 vez por partida em cada nível | 2 | 4 e 6 |
+| Pegada firme | o bicho da mão aguenta +2 golpes | 2 | 1 e 2 |
+
+- Saíram Abraço que cura, Isca cheirosa, Pés ligeiros e Casca grossa. **As pérolas gastas nelas voltam sozinhas.** Saíram os marcos "Capture 4 tipos" e "Capture todos os tipos"; quem já tinha fica com as pérolas. As capturas antigas continuam contando nos outros marcos.
+- **O chefe fica bravo (os 7):** tonto, no **6º golpe seguido** (sem parar 2 s) ele acorda. Fica vermelho e treme por **0,5 s**, ruge e solta uma **onda no chão** (11 m/s, 9 m) que joga o jogador a 8,8 m **sem tirar vida e sem derrubar o bicho da mão**. No ar, a onda passa por baixo. Se o 6º golpe acaba a fase, vem só a fúria de sempre.
+- **Sala de testes:** "Deixar bravo" (com o chefe tonto).
+- Código: `js/raivaDoChefe.js` (o vermelho e a onda), `ESTADO_BRAVO` e `GOLPES_ATE_FICAR_BRAVO` em `js/chefes.js`, `js/anelDeOnda.js`, `empurrarJogador` em `js/telaDeMissao.js`, `js/melhorias.js`, `PRIMEIRA_ILHA` em `js/mapaDaArena.js`.
+
 ### 9.0.79 Chefes mais fortes e limpeza dos modelos antigos (versão 1.0.79, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Dano dos chefes, o dobro** (a barra tem 10): cada tiro, mancha de veneno ou espinho da chuva tira **2** (era 1); cada golpe com o corpo, onda ou tentáculo tira **4** (era 2). Tiros dos bichos e do mar (1), bichos (2) e chão quente (1) ficam iguais.
 - **O golpe do chefe joga longe:** de 7,9 a 9,9 m (era 3 a 5,5 m) e mais alto. Na beira da ilha o voo se desvia ao longo da praia, até 90 graus, em vez de travar na água. Os tiros continuam dando só um pulinho, e o convés que quebra joga como antes.
 - **O rosto vira com os golpes, nos 7 chefes:** no aviso ele se arma para um lado; no golpe, chicoteia para o outro e desce o queixo. A cada tiro ou soco também vira; na batida de um tentáculo (Kraken) ou do rabo (Moreia), olha para ele. Entre os golpes, segue o jogador. O Peixe-leão e o Tamboril não têm pescoço: viram o corpo. Só desenho: mira e área dos golpes não mudam.
 - Código: `js/rostoDoChefe.js`; `VOO_MINIMO` e `VOO_A_MAIS` em `js/chefes.js`; `GOLPES_DO_ACERTO_DO_CHEFE`, `GOLPES_DO_TIRO_DO_CHEFE` e `desviarDoMar` em `js/telaDeMissao.js`.
 - **Limpeza (nada muda no jogo):** saíram as sobrancelhas coladas (`caraDeMau.js`) e o dobro de lados dos bichos (`montarComMaisLados` e `anelPorPontos`): só os modelos antigos usavam.
-- **Decidido:** o Sapo saltador, a Estrela-do-mar e o Cavalo-marinho voltam ao jogo, em outra versão.
+- A volta do Sapo saltador, da Estrela-do-mar e do Cavalo-marinho, combinada aqui, caiu na 9.0.80: só o Peixe fica.
 
 ### 9.0.78 Bichos ilustrados (versão 1.0.78, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Só o visual:** Caranguejo, Polvo, Água-viva e Arraia trocaram de modelo; o Peixe ganhou escamas menores e um pouco de detalhe, com o mesmo olho. Regras, dano, alcance, colisão, ataques e poses são os mesmos.

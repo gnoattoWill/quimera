@@ -90,11 +90,6 @@ export function criarEstouroDosTiros(aoEstourar) {
       }
       aoEstourar();
     },
-    // Gotas sem som nem clarão (a tinta do polvo, versão 1.0.72)
-    respingar(x, y, z, cor, quantas) {
-      const primeiroAngulo = Math.random() * Math.PI * 2;
-      for (let i = 0; i < quantas; i++) soltarRespingo(x, y, z, cor, TAMANHO_DO_RESPINGO * (0.8 + Math.random() * 0.7), primeiroAngulo + (i / quantas) * Math.PI * 2, quantas > 1 ? 0.6 + Math.random() * 0.7 : 0.25);
-    },
     atualizar(segundos) {
       if (anel.visible) {
         raioDoAnel += VELOCIDADE_DO_ANEL * segundos;
