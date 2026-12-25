@@ -16,17 +16,18 @@ export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.15;
 // Versão 1.0.28 (etapa R1 do ROGUELITE.md: "uma onda curta → chefe"): 1 onda por ilha (eram 3).
 // Versão 1.0.34 (pedido do dono: "chefes e mobs mais difíceis"): 6 mobs na ilha 1 e +2 por ilha
 // (eram 5 e +1), mais rápidos em tudo (medirRitmoDaIlha).
-// Versão 1.1.5 (pedido do dono): uma coisa por ilha, em três ilhas do mesmo tipo: onda, onda e chefe
-export const ONDAS_ANTES_DO_CHEFE = 2;
+// Versão 1.1.6 (pedidos do dono): uma coisa por ilha, em quatro ilhas do mesmo tipo: três ondas e o chefe. São 3
+// temas até o Kraken, e o 3º é tão difícil quanto era o 4º
+export const ONDAS_ANTES_DO_CHEFE = 3;
 // Metade dos bichos por onda (eram 5, 7, 8 e 10): eles têm o dobro da vida
-const MOBS_NA_ONDA_POR_ILHA = [3, 4, 4, 5];
+const MOBS_NA_ONDA_POR_ILHA = [3, 4, 5];
 const TEMPO_PARADO_MINIMO = 0.5;
-const TEMPO_PARADO_A_MENOS_POR_ILHA = 0.15;
+const TEMPO_PARADO_A_MENOS_POR_ILHA = 0.225;
 const ATRASO_DO_ATAQUE_MINIMO = 0.05;
-const ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA = 0.04;
+const ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA = 0.06;
 const RITMO_NA_ILHA_1 = 1.12; // andar, avisar e atacar: 1 = a velocidade das regras de cada mob (mobs.js)
-const RITMO_A_MAIS_POR_ILHA = 0.08;
-const ULTIMA_ILHA_MAIS_DIFICIL = 4; // versão 1.0.40: na luta com o Kraken (ilha 5) os bichos são como os da 4
+const RITMO_A_MAIS_POR_ILHA = 0.12;
+const ULTIMA_ILHA_MAIS_DIFICIL = 3; // na luta com o Kraken (ilha 4) os bichos são como os da 3
 
 // Quantos mobs vêm na onda da ilha número "ilha" (1, 2, 3...)
 export function medirTamanhoDaOnda(ilha) {

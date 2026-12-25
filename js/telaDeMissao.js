@@ -12,7 +12,7 @@
 // Fim da partida: a barra de vida zerada (5 golpes, versão 1.0.22; eram 3 estrelinhas) = voo para
 // o mar e "VOCÊ PERDEU", ou Voltar ao início (menu).
 // Volta à tela de início, em casa.
-// Fim (versão 1.0.26, pedido do dono): depois da ilha 4 vem a ilha final com a macaquinha. Ao
+// Fim (versão 1.0.26, pedido do dono): depois do Kraken vem a ilha final com a macaquinha. Ao
 // chegar, ele anda até ela, os dois se beijam (corações) e aparece o tempo da partida com o botão
 // "Voltar para casa" (volta ao hub, na tela de início).
 // Sem itens nem coleta desde a versão 1.0.1 (decisão do dono): mob derrotado some na fumaça.
@@ -31,6 +31,8 @@ import { lerSaldo } from './carteira.js';
 import { ganharPremio, perderPremios, sortearPremios } from './premios.js';
 import { criarIcone, publicarIcones } from './iconesDosPremios.js';
 import { criarAvisoDePremio } from './avisoDePremio.js';
+import { COMECO_DA_SEGUNDA_ILHA, criarCartoesDasIlhas, lerImpactoDaIlha, medirTemposDaCena, pularParaASaida } from './apresentacaoDasIlhas.js';
+import { criarBarraDeProgresso } from './barraDeProgresso.js';
 import { daParaMelhorar, aplicarMelhorias, medirTamanhoDaBarra } from './melhorias.js';
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA } from './hub.js';
 import { PARTES_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
@@ -54,7 +56,7 @@ import { criarTelaDoVendedor } from './telaDoVendedor.js';
 import { prepararCatalogo, registrarCaptura, registrarChefeVencido } from './catalogo.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido, corpoTapaOJogador } from './contornoEscondido.js';
-import { criarArena, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS } from './mapaDaArena.js';
+import { criarArena, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS, PASSO_DO_CHEFE, TEMAS_POR_PARTIDA } from './mapaDaArena.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { definirExpressao } from './personagem.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
@@ -138,7 +140,10 @@ import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tap
 import { comecarProximaDanca, dancar, pararDeDancar } from './dancas.js';
 import { criarRastroDoGolpe, atualizarRastroDoGolpe, limparRastroDoGolpe } from './rastroDoGolpe.js';
 
-const ESPIRROS_DA_ILHA_SUBINDO = 10; // uma roda de espirros d'água na costa (sem cena desde a versão 1.1.4, pedido do dono)
+const ESPIRROS_DA_ILHA_SUBINDO = 10; // uma roda de espirros d'água na costa
+const TAMANHO_DA_ILHA_NA_APRESENTACAO = 8; // a câmera fica longe: a ilha inteira cabe
+const LUZ_NAS_ILHAS = RAIO_DA_ILHA + 3; // metros
+const RAPIDEZ_ATE_A_SEGUNDA_ILHA = 9; // a câmera deslizando
 const pontoDoPuloDaApresentacao = new Vector3(); // reaproveitado
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const TEMPO_PARA_A_ESCADINHA_VOLTAR = 1.5; // segundos sem golpear: o som do golpe volta à nota de baixo (versão 1.0.27)
@@ -274,9 +279,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
   const barraDeVida = document.getElementById('barraDeVida');
+  const numerosDaVida = document.getElementById('numerosDaVida');
   const preenchimentoDaVida = document.getElementById('preenchimentoDaVida');
   const rastroDaVida = document.getElementById('rastroDaVida');
   let fracaoDaVidaMostrada = 1;
+  let vidaMostrada = -1;
+  let vidaMaximaMostrada = -1;
   let tamanhoDaBarraMostrado = 1;
   // Encontro com a macaquinha (versão 1.0.26). fase: null | 'passeando' | 'cena' | 'creditos' | 'fim' |
   // 'voltando'. Desde a 1.0.77 ele anda livre na ilha dela, e a cena começa quando ele chega perto dela (1.1.0)
@@ -325,7 +333,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const apresentacao = criarApresentacao();
   // Desde a versão 1.0.28 vêm 2 tipos novos por ilha: uma fila, um apresentado de cada vez
   const mobsParaApresentar = [];
-  let cenaDaApresentacao = 'mob'; // 'mob' ou 'chefe' (1.0.28): muda os efeitos
+  let cenaDaApresentacao = 'mob'; // 'mob', 'chefe' (1.0.28) ou 'ilhas' (1.1.6): muda os efeitos
+  let ilhasMostradas = 0; // na cena das ilhas: quantas já romperam a água
+  const cartoesDasIlhas = criarCartoesDasIlhas();
+  const barraDeProgresso = criarBarraDeProgresso(TEMAS_POR_PARTIDA, PASSO_DO_CHEFE);
   const textoDaApresentacao = document.getElementById('apresentacaoDoMob');
   const tituloNaApresentacao = document.getElementById('tituloNaApresentacao');
   const nomeNaApresentacao = document.getElementById('nomeNaApresentacao');
@@ -935,6 +946,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     objetivoDaMissao.classList.remove('mostrando');
     void objetivoDaMissao.offsetWidth; // reinicia a animação
     objetivoDaMissao.classList.add('mostrando');
+    if (numeroDaIlha === 0 || encontro.fase || salaDeTestes.estaLigada || mapa.estaNaIlhaFinal()) barraDeProgresso.esconder();
+    else barraDeProgresso.atualizar(numeroDaIlha, mapa.lerPassoDoTema(), etapaDaIlha === 'travessia' || etapaDaIlha === 'vendedor');
   }
 
   // Duas ilhas subiram: ele escolhe para qual vai (versão 1.0.49)
@@ -1816,7 +1829,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function atualizarCenaDaApresentacao(segundosDoQuadro) {
     const centro = apresentacao.centro;
     animarNoAr(jogador, segundosDoQuadro, 0, combate);
-    pedirLuz(centro.x, centro.z, LUZ_DA_APRESENTACAO); // no Abismo, quem se apresenta aparece
+    const ehDasIlhas = cenaDaApresentacao === 'ilhas';
+    pedirLuz(centro.x, centro.z, ehDasIlhas ? LUZ_NAS_ILHAS : LUZ_DA_APRESENTACAO); // no Abismo, quem se apresenta aparece
     const resultado = atualizarApresentacao(apresentacao, segundosDoQuadro);
     // O chefe (versão 1.0.28): a cena mexe no modelo; ele só provoca e ri (a pose)
     if (cenaDaApresentacao === 'chefe' && mapa.chefe) animarChefeNaCena(mapa.chefe, segundosDoQuadro);
@@ -1827,7 +1841,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       espirrosDeAgua.emitir(pulo.x, NIVEL_DO_MAR, pulo.z, cenaDaApresentacao === 'chefe' ? 2.2 : ESPIRRO_AO_SAIR);
       tocarSplash(cenaDaApresentacao === 'chefe');
     }
-    if (resultado === APRESENTACAO_IMPACTO) {
+    if (ehDasIlhas && !acabou) atualizarCenaDasIlhas(segundosDoQuadro);
+    if (resultado === APRESENTACAO_IMPACTO && !ehDasIlhas) {
       textoDaApresentacao.classList.add('impacto');
       tocarImpactoDaApresentacao();
       // O bicho caiu: tremor, poeira, onda no chão, "BUM" e o nome
@@ -1843,7 +1858,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
     enquadrarApresentacao(
       camera, jogador.modelo.position, centro.x, centro.y, centro.z, acabou ? 0 : medirFocoNoAlvo(apresentacao),
-      medirGiroDaCamera(apresentacao), medirAproximacaoDaCamera(apresentacao), apresentacao.tamanho, segundosDoQuadro,
+      medirGiroDaCamera(apresentacao), medirAproximacaoDaCamera(apresentacao), apresentacao.tamanho, segundosDoQuadro, ehDasIlhas,
     );
     ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
     atualizarParticulas(segundosDoQuadro);
@@ -1865,6 +1880,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
   function esconderTextoDaApresentacao() {
     textoDaApresentacao.hidden = true;
+    cartoesDasIlhas.esconder();
     textoDaApresentacao.classList.remove('impacto', 'saindo');
     document.body.classList.remove('emApresentacao');
   }
@@ -1896,15 +1912,38 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mostrarTextoDaApresentacao('NOVO INIMIGO!', NOMES_DOS_MOBS[mob.idDoTipo] || '');
   }
 
-  // As ilhas novas rompem o mar: espirros na costa de cada uma e o som (sem cena desde a versão 1.1.4)
+  // As ilhas novas sobem do mar, com a apresentação delas (versão 1.1.6, pedido do dono): o jogo congela, e o mapa
+  // continua fazendo as ilhas subirem (atualizarCenario)
   function fazerIlhasSubirem() {
     mapa.fazerProximaIlhaSubir(sortearPremios(combate));
     montarAlvos(); // as pedras das ilhas novas (mapaDaArena.js monta as que faltam)
-    for (const ilha of mapa.lerProximasIlhas()) {
-      for (let i = 0; i < ESPIRROS_DA_ILHA_SUBINDO; i++) espirrarNaCostaDaIlha(ilha, (i / ESPIRROS_DA_ILHA_SUBINDO) * Math.PI * 2, 1.5);
+    const convites = mapa.lerConviteDasProximas();
+    const [primeira] = mapa.lerProximasIlhas();
+    cenaDaApresentacao = 'ilhas';
+    ilhasMostradas = 0;
+    comecarApresentacao(apresentacao, null, 1, primeira.x, 0, primeira.z, TAMANHO_DA_ILHA_NA_APRESENTACAO, null, medirTemposDaCena(convites.length));
+    cartoesDasIlhas.mostrar(convites);
+    mostrarTextoDaApresentacao('', '');
+  }
+
+  // Cada ilha rompe a água com o cartão dela, e a câmera desliza da esquerda para a direita
+  function atualizarCenaDasIlhas(segundos) {
+    const ilhas = mapa.lerProximasIlhas();
+    const { centro, tempo } = apresentacao;
+    if (ilhas.length > 1 && tempo > COMECO_DA_SEGUNDA_ILHA) {
+      const chegar = 1 - Math.exp(-RAPIDEZ_ATE_A_SEGUNDA_ILHA * segundos);
+      centro.x += (ilhas[1].x - centro.x) * chegar;
+      centro.z += (ilhas[1].z - centro.z) * chegar;
     }
-    tocarSplash(true);
-    tremerCamera(0.15);
+    while (ilhasMostradas < ilhas.length && tempo >= lerImpactoDaIlha(ilhasMostradas)) {
+      const ilha = ilhas[ilhasMostradas];
+      for (let i = 0; i < ESPIRROS_DA_ILHA_SUBINDO; i++) espirrarNaCostaDaIlha(ilha, (i / ESPIRROS_DA_ILHA_SUBINDO) * Math.PI * 2, 1.5);
+      cartoesDasIlhas.revelar(ilhasMostradas);
+      tocarSplash(true);
+      tocarImpactoDaApresentacao();
+      tremerCamera(0.25);
+      ilhasMostradas += 1;
+    }
   }
 
   // Corta a apresentação (fim da partida, desmaio, tela de início)
@@ -2014,7 +2053,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Barra de vida na tela (versão 1.0.22, pedido do dono: "a barra vai diminuindo de comprimento
   // até sumir quando zero"): o vermelho encolhe dos dois lados para o meio (CSS faz o suave). Só
   // mexe no estilo quando o valor muda.
-  function mostrarBarraDeVida(fracao) {
+  function mostrarBarraDeVida(vida, vidaMaxima) {
+    // "48/60" (versão 1.1.6, pedido do dono)
+    if (vida !== vidaMostrada || vidaMaxima !== vidaMaximaMostrada) {
+      vidaMostrada = vida;
+      vidaMaximaMostrada = vidaMaxima;
+      numerosDaVida.textContent = Math.ceil(vida) + '/' + vidaMaxima;
+    }
+    const fracao = vida / vidaMaxima;
     if (fracao === fracaoDaVidaMostrada) return;
     barraDeVida.classList.toggle('curando', fracao > fracaoDaVidaMostrada);
     barraDeVida.classList.toggle('vazia', fracao <= 0);
@@ -2033,7 +2079,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     espirrosDeAgua.atualizar(segundos);
     numerosDeDano.atualizar(segundos, camera);
     // Vida do jogador na barra. Desde a versão 1.0.24 ela não volta sozinha: nem ao vencer o chefe (versão 1.0.83).
-    mostrarBarraDeVida(tempoDesmaiado < 0 ? combate.vida / combate.vidaMaxima : 0);
+    mostrarBarraDeVida(tempoDesmaiado < 0 ? Math.max(0, combate.vida) : 0, combate.vidaMaxima);
     const tamanhoDaBarra = medirTamanhoDaBarra(combate); // a melhoria Mais vida alonga a barra
     if (tamanhoDaBarra !== tamanhoDaBarraMostrado) {
       tamanhoDaBarraMostrado = tamanhoDaBarra;
@@ -2560,6 +2606,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         return;
       }
       if (tempoDesmaiado >= 0) return;
+      if (estaApresentando(apresentacao) && cenaDaApresentacao === 'ilhas') pularParaASaida(apresentacao);
       if (estaComemorando(comemoracao) || estaApresentando(apresentacao)) return; // numa cena curta: espera
       // Gaiola na frente e ao alcance: com um bicho na mão, o toque bate nela
       if (combate.mobPego && gaiola.estaFechada()) {

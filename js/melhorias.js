@@ -6,12 +6,12 @@ import { lerCarteira, lerSaldo, mudarSaldo } from './carteira.js';
 import { GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
-const VIDA_POR_NIVEL = 6; // pontos da barra (começa com 30; versão 1.1.4: o triplo)
+const VIDA_POR_NIVEL = 12; // pontos da barra (começa com 60)
 // custos: quantas moedas cada nível pede (versão 1.1.5, pedido do dono: 10 vezes o preço em pérolas).
 // Versão 1.0.80 (pedido do dono): mais níveis de vida e de vida extra; saíram Abraço que cura, Isca cheirosa, Pés
 // ligeiros e Casca grossa. Na 1.0.81, a Pegada firme (o bicho não gasta mais)
 export const MELHORIAS = [
-  { id: 'vida', nome: 'Mais vida', efeito: '+6 na barra de vida', custos: [10, 20, 30, 40, 50, 60] },
+  { id: 'vida', nome: 'Mais vida', efeito: '+12 na barra de vida', custos: [10, 20, 30, 40, 50, 60] },
   { id: 'vidaExtra', nome: 'Vida extra', efeito: 'Perdeu? Levanta com metade da vida, 1 vez por partida em cada nível', custos: [40, 60] },
 ];
 // ========================================

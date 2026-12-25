@@ -512,6 +512,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.6 Quatro chefes, três ondas, apresentação das ilhas e barrinha de progresso (versão 1.1.6, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **4 chefes por partida, contando o Kraken** (eram 5): 3 temas e o Cemitério de navios.
+  - Tropical → **Recife ou Vulcânica** → **Gelo ou a que sobrou** → Kraken. Depois da 1ª chegada até a macaquinha, no lugar da que sobrou vem uma secreta: **Abismo** para quem foi pelo Recife, **Mangue** para quem foi pela Vulcânica.
+  - O **vendedor** aparece ao lado do navio, antes do Kraken (era na escolha da ilha 3): assim não tira o lugar de um tema.
+- **3 ondas e o chefe em cada tema**, uma coisa por ilha: 12 ilhas de luta antes do Kraken, como antes.
+- **Dificuldade:** o 3º tema é como era o 4º. Chefes com 624, 732 e 840 de vida; 3, 4 e 5 bichos por onda.
+- **Vida do macaquinho em dobro: 60.** Mais vida dá +12 por nível, e o prêmio de vida, +12 na onda e +24 no chefe. A barra mostra **a vida atual e a máxima** ("48/60").
+- **Apresentação das ilhas** (`js/apresentacaoDasIlhas.js`), de uns 2,5 s: o jogo congela, a câmera mostra a da esquerda rompendo o mar e desliza até a da direita, que sobe em seguida. Cada uma bate um **cartão** com o que tem lá, o nome e o **prêmio**; os dois ficam até o fim, para comparar. Um toque pula (menos no primeiro meio segundo). A placa continua na ilha.
+- **Barrinha de progresso** (`js/barraDeProgresso.js`), no alto: uma bolinha por ilha, separadas por tema; as dos chefes são maiores e a última é a do Kraken. As vencidas ficam cheias e a de agora pisca. Some com a barra de vida do chefe na tela.
+
 ### 9.1.5 Três ilhas por tema, prêmios à escolha, moedas e conchas (versão 1.1.5, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Dobro da vida:** bicho 36; chefes 624, 696, 768 e 840 (ilhas 1 a 4); tentáculo 90; Kraken 1080 no total. O dano não mudou: o bicho cai em 6 golpes com o peixe, e um peixe jogado tira metade da vida dele.
 - **Metade dos bichos por onda:** 3, 4, 4 e 5 (eram 5, 7, 8 e 10).

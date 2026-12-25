@@ -716,6 +716,88 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
   transition: opacity 0.5s ease-in;
 }
 
+/* As ilhas novas (versão 1.1.6, apresentacaoDasIlhas.js): cartões lado a lado no lugar do letreiro */
+#cartoesDasIlhas {
+  position: absolute;
+  z-index: 1;
+  left: 10px;
+  right: 10px;
+  bottom: 15%;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+#cartoesDasIlhas[hidden] { display: none; }
+#apresentacaoDoMob:has(#cartoesDasIlhas:not([hidden])) .letreiroDaApresentacao { display: none; }
+.cartaoDaIlha {
+  flex: 0 1 220px;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px 12px;
+  text-align: center;
+  color: var(--corDoContornoDaMadeira);
+  background: var(--madeiraClara);
+  border: 4px solid var(--corDoContornoDaMadeira);
+  border-radius: 14px;
+  opacity: 0; /* só aparece quando a ilha dele rompe a água */
+}
+.cartaoDaIlha.bateu {
+  opacity: 1;
+  animation: cartaoBatendo 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes cartaoBatendo {
+  0% { transform: scale(2.2) rotate(-6deg); opacity: 0; }
+  100% { transform: none; }
+}
+.cartaoDaIlha small { font-size: 15px; }
+.cartaoDaIlha.doChefe small { color: #a81e10; }
+.cartaoDaIlha strong { font-size: min(22px, 5.4vw); line-height: 1.05; }
+.cartaoDaIlha span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: min(21px, 5.2vw);
+  line-height: 1.05;
+}
+.cartaoDaIlha .iconeDePremio { width: 48px; height: 48px; margin: 2px 0 0; }
+
+/* Barrinha de progresso da partida (versão 1.1.6, barraDeProgresso.js) */
+#barraDeProgresso {
+  position: absolute;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 78px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 10px;
+  border: 3px solid var(--corDoContornoDaMadeira);
+  border-radius: 14px;
+  background: rgba(42, 22, 12, 0.75);
+  pointer-events: none;
+}
+#barraDeProgresso[hidden],
+body.noHub #barraDeProgresso,
+#barraDoChefe:not([hidden]) ~ #barraDeProgresso { display: none; }
+#barraDeProgresso div { display: flex; align-items: center; gap: 4px; }
+#barraDeProgresso i {
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #c9a27a;
+}
+#barraDeProgresso .doChefe { width: 15px; height: 15px; border-color: #ff8a5c; }
+#barraDeProgresso .doKraken { width: 20px; height: 20px; border-width: 3px; border-color: #c47cff; }
+#barraDeProgresso .vencida { background: #ffd23a; border-color: #ffd23a; }
+#barraDeProgresso .daVez { background: #fff; animation: piscarBolinha 0.9s ease-in-out infinite alternate; }
+@keyframes piscarBolinha { to { background: transparent; } }
+
 /* Barra de vida do macaquinho (versão 1.0.22, pedido do dono): moldura de madeira embaixo, no
    meio; o vermelho encolhe dos dois lados para o meio até sumir. O rastro claro atrás dele
    encolhe um pouco depois, para mostrar quanto o golpe tirou. */
@@ -724,7 +806,7 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
   left: 50%;
   bottom: calc(env(safe-area-inset-bottom) + 52px);
   width: min(calc(62vw * var(--tamanhoDaBarra, 1)), 92vw, calc(280px * var(--tamanhoDaBarra, 1)));
-  height: 16px;
+  height: 20px;
   transform: translateX(-50%);
   background: #2a160c;
   border: 3px solid var(--corDoContornoDaMadeira, #140a04);
@@ -750,6 +832,16 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
 #barraDeVida.curando #rastroDaVida { transition: transform 0.15s ease-out; }
 #barraDeVida.curando #preenchimentoDaVida { transition: transform 0.6s ease-out; }
 #barraDeVida.vazia { opacity: 0.5; }
+/* "48/60" (versão 1.1.6, pedido do dono) */
+#numerosDaVida {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font: 900 15px/20px 'Trebuchet MS', sans-serif;
+  color: #fff;
+  -webkit-text-stroke: 4px var(--corDoContornoDaMadeira, #140a04);
+  paint-order: stroke fill;
+}
 
 /* Fim (versão 1.0.26): a tabuinha fica embaixo, para o casal aparecer em cima */
 #telaDoFim {
@@ -901,7 +993,7 @@ body.noHub #barraDeVida { display: none; }
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(env(safe-area-inset-bottom) + 78px);
+  bottom: calc(env(safe-area-inset-bottom) + 82px);
   text-align: center;
   font: 900 16px 'Trebuchet MS', sans-serif;
   color: #ff6f8e;
@@ -1224,7 +1316,7 @@ body.naLoja #avisoDePremio { display: none; }
 #avisoDePremio {
   position: fixed;
   left: 50%;
-  top: calc(env(safe-area-inset-top) + 72px);
+  top: calc(env(safe-area-inset-top) + 114px); /* embaixo da barrinha de progresso */
   transform: translateX(-50%);
   z-index: 25; /* embaixo das telas (30) */
   box-sizing: border-box;

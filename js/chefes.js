@@ -30,7 +30,7 @@ export const DANO_DO_BICHO_ARREMESSADO = 24; // (era 4)
 // Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
 // 34, 34 e 40)
-const VIDA_POR_ILHA = [624, 696, 768, 840]; // versão 1.1.5 (pedido do dono): o dobro (312 a 420 na 1.1.4)
+const VIDA_POR_ILHA = [624, 732, 840]; // versão 1.1.5 (pedido do dono): o dobro (312 a 420 na 1.1.4)
 const FASES = 3; // versão 1.0.57
 const ACELERACAO_NA_FASE_3 = 1.08;
 const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem apanhar: a careta e o som voltam ao começo
@@ -40,7 +40,7 @@ const PAUSA_QUE_ACALMA = 4; // segundos sem apanhar: a conta da raiva volta ao c
 const AVISO_DA_RAIVA = 0.5; // segundos vermelho, antes da onda
 const DURACAO_DA_RAIVA = 1.1; // com o rugido
 const TEMPO_PARA_CORAR = 0.25;
-const VELOCIDADE_POR_ILHA = [1, 1, 1, 1.1];
+const VELOCIDADE_POR_ILHA = [1, 1, 1.1];
 const TEMPO_SEM_BICHOS_PARA_SOLTAR = 2.5; // segundos sem nenhum bicho solto nem na mão (4 até a 1.0.56)
 const BICHOS_SOLTOS_DE_CADA_VEZ = 3; // (era 2)
 export const DURACAO_DA_FURIA = 1.4; // segundos da cena entre as fases (o chefe ruge e não ataca)
