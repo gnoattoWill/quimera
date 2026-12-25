@@ -35,7 +35,7 @@ import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
 import { criarVulcaoDoFundo } from './vulcao.js';
 import { criarEnfeitesDoHub } from './hub.js';
-import { COMECO_DE_CASA, FIM_DE_CASA, Z_DA_TRILHA, criarModeloDeCasa } from './ilhaDeCasa.js';
+import { Z_DA_TRILHA, criarModeloDeCasa } from './ilhaDeCasa.js';
 import { criarPlacaDaEscolha } from './placaDaEscolha.js';
 import { PREMIO_DA_PRIMEIRA_ILHA, PREMIO_DO_KRAKEN } from './premios.js';
 import { criarMacaquinha } from './macaquinha.js';
@@ -51,10 +51,10 @@ import { viuOFinal, contarChegadas } from './historia.js';
 import { atualizarEscuridao, atualizarEscuridaoDoChefe, pedirLuz, lerForcaDasPlantas } from './escuridao.js';
 import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
-import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
+import { criarIlhaFixa, criarModeloDeBlocos } from './ilhaDeBlocos.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
 import {
-  criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
+  criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
   RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
 } from './ilhas.js';
 
@@ -176,7 +176,7 @@ export function criarArena() {
   const malhasQueEscondem = [];
   function criarModelo(tipo) {
     const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS)
-      : tipo === 'vendedor' || tipo === 'final' ? criarModeloDaIlha(PALETAS.tropical, OPCOES_DOS_MAPAS, tipo === 'final')
+      : tipo === 'vendedor' || tipo === 'final' ? criarIlhaFixa(PALETAS.tropical, OPCOES_DOS_MAPAS, tipo === 'final')
         : criarModeloDeBlocos(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, tipo);
     modelo.grupo.visible = false;
     cena.add(modelo.grupo);
@@ -219,10 +219,10 @@ export function criarArena() {
     arrumador.arrumar();
   }
 
-  // As 2 passagens de areia
+  // As 2 passagens (cada uma da cor da ilha de onde sai)
   const passagens = [0, 1].map((indice) => {
     const passagem = {
-      indice, grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM), // sempre de areia
+      indice, ...criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM),
       ilha: null, premio: null, ax: 0, az: 0, bx: 0, bz: 0,
     };
     cena.add(passagem.grupo);
@@ -398,7 +398,7 @@ export function criarArena() {
     modelo.grupo.add(vendedor.grupo);
     modelosPorTipo.vendedor = [modelo];
   }
-  // A da macaquinha (versão 1.0.77): tropical, com a casinha, o gramado e o piquenique
+  // A da macaquinha (versão 1.0.77): tropical, com a casinha e o piquenique
   let cantinhoDela = null;
   function montarIlhaFinal() {
     if (cantinhoDela) return;
@@ -458,6 +458,7 @@ export function criarArena() {
     vestirIlha(ilha, tipo, vaiParaOChefe());
     if (tipo === 'final') receberMacaquinha(ilha);
     passagem.ilha = ilha;
+    passagem.pintar(PALETAS[atual.tipo] || PALETAS_SECRETAS[atual.tipo] || PALETAS.tropical);
     passagem.ax = atual.x + Math.sin(desvioDaEntrada) * ENTRADA_DA_PASSAGEM;
     passagem.az = atual.z - Math.cos(desvioDaEntrada) * ENTRADA_DA_PASSAGEM;
     passagem.bx = passagem.ax + direcaoX * COMPRIMENTO_DA_PASSAGEM;
@@ -482,8 +483,6 @@ export function criarArena() {
     const ehNavio = ilha.tipo === 'navio';
     const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE && !ehNavio ? RAIO_DO_RASO : 0;
     agua.definirCostaDaIlha(ilhas.indexOf(ilha), ilha.x, ilha.z, ehNavio ? Math.min(COSTA_DO_NAVIO, medirCostaDaIlha(altura)) : medirCostaDaIlha(altura), raso, ilha.modelo?.mapaDaCosta);
-    // A casa é comprida: a costa dela usa a conta da 2ª passagem, que em casa não existe
-    if (ilha.ehHub) agua.definirCostaDaPassagem(1, ilha.x + COMECO_DE_CASA, ilha.z, ilha.x + FIM_DE_CASA, ilha.z, medirCostaDaIlha(altura), raso);
   }
   function mudarAlturaDaPassagem(passagem, altura) {
     passagem.grupo.position.y = altura;
@@ -532,9 +531,6 @@ export function criarArena() {
     const ilhasDoChao = [ilhaAtual(), ...(temPassagens ? proximas.map((passagem) => passagem.ilha) : [])];
     arena.ilhas = ilhasDoChao.map(formaDaIlha);
     arena.faixas = temPassagens ? proximas.map(({ ax, az, bx, bz }) => ({ ax, az, bx, bz, meiaLargura: MEIA_LARGURA_DA_PASSAGEM })) : [];
-    // Em casa se anda por toda a ilha comprida (versão 1.0.53)
-    const casa = ilhasDoChao.find((ilha) => ilha.ehHub);
-    if (casa) arena.faixas.push({ ax: casa.x + COMECO_DE_CASA, az: casa.z, bx: casa.x + FIM_DE_CASA, bz: casa.z, meiaLargura: RAIO_DA_ILHA - 1.5 });
     arena.solidos = ilhasDoChao.flatMap(solidosDaIlha);
     // Só dá para bater nos objetos das ilhas onde se anda (do modelo vestido)
     for (const ilha of ilhas) {

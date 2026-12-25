@@ -1,6 +1,8 @@
 // Mar tropical brilhante em volta das ilhas (versão 1.0.7, pedido do dono; GDD 8.2). Só cenário:
 // ninguém entra na água (a beira das ilhas e da passagem segura todo mundo, terreno.js).
 // Um plano grande que acompanha o jogador, com um shader pequeno em faixas de desenho (toon):
+// - versão 1.1.10 (pedido do dono): o mar é feito de blocos de 2 m, num xadrez suave, e o raso e o fundo mudam de
+//   bloco em bloco;
 // - perto da areia: espuma branca que vai e volta, e água rasa verde-água bem clara;
 // - mais longe: turquesa e depois o azul do fundo;
 // - por cima de tudo: linhas de luz que dançam (como o sol refletido no fundo) e brilhinhos
@@ -11,6 +13,7 @@ import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { METROS_DO_MAPA_DA_COSTA } from './ilhaDeBlocos.js';
+import { TAMANHO_DO_BLOCO } from './sorteioDaIlha.js';
 
 // ===== Valores para ajustar testando =====
 const TAMANHO_DO_PLANO = 170; // metros de lado
@@ -20,6 +23,7 @@ const COR_DO_RASO = new THREE.Color(0x8ff0e4);
 const COR_DO_MEIO = new THREE.Color(0x2fc8ea);
 const COR_DO_FUNDO = new THREE.Color(0x1f93e3);
 const COR_DA_LUZ = new THREE.Color(0xd8fbff); // linhas de luz e brilhinhos
+const TOM_DO_XADREZ = 0.93; // um bloco sim e outro não
 export const MAR_TROPICAL = { espuma: COR_DA_ESPUMA, raso: COR_DO_RASO, meio: COR_DO_MEIO, fundo: COR_DO_FUNDO, luz: COR_DA_LUZ };
 // ========================================
 
@@ -95,50 +99,63 @@ export function criarAguaDaIlha() {
         uniform vec3 corDoFundo;
         uniform vec3 corDaLuz;
         // Distância até a costa de uma ilha (negativa = em cima da areia). x: costa, y: raso
-        vec2 medirIlha( vec4 ilha, sampler2D mapa, float usaMapa ) {
-          vec2 doMeio = pontoDaAgua - ilha.xy;
+        vec2 medirIlha( vec2 ponto, vec4 ilha, sampler2D mapa, float usaMapa ) {
+          vec2 doMeio = ponto - ilha.xy;
           vec2 lugar = doMeio / ${METROS_DO_MAPA_DA_COSTA.toFixed(1)} + 0.5;
           vec2 noMapa = clamp( lugar, 0.01, 0.99 );
           float pelaForma = texture2D( mapa, noMapa ).r + length( lugar - noMapa ) * ${METROS_DO_MAPA_DA_COSTA.toFixed(1)} + ${RAIO_DA_ILHA.toFixed(1)};
           float distancia = mix( length( doMeio ), pelaForma, usaMapa );
           return vec2( ilha.z > 0.0 ? distancia - ilha.z : 1000.0, ilha.w > 0.0 ? distancia - ilha.w : 1000.0 );
         }
-        vec2 medirPassagem( vec4 pontas, vec2 largura ) {
+        vec2 medirPassagem( vec2 ponto, vec4 pontas, vec2 largura ) {
           vec2 a = pontas.xy;
           vec2 caminho = pontas.zw - a;
           float comprimento = max( dot( caminho, caminho ), 0.0001 );
-          float fracao = clamp( dot( pontoDaAgua - a, caminho ) / comprimento, 0.0, 1.0 );
-          float distancia = length( pontoDaAgua - a - caminho * fracao );
+          float fracao = clamp( dot( ponto - a, caminho ) / comprimento, 0.0, 1.0 );
+          float distancia = length( ponto - a - caminho * fracao );
           return vec2( largura.x > 0.0 ? distancia - largura.x : 1000.0, largura.y > 0.0 ? distancia - largura.y : 1000.0 );
+        }
+        // Metros até a costa (x) e até o raso (y) mais perto
+        vec2 medirMar( vec2 ponto ) {
+          vec2 medidaA = medirIlha( ponto, ilhaA, mapaA, usamMapa.x );
+          vec2 medidaB = medirIlha( ponto, ilhaB, mapaB, usamMapa.y );
+          vec2 medidaC = medirIlha( ponto, ilhaC, mapaC, usamMapa.z );
+          vec2 medidaDaPassagem = medirPassagem( ponto, pontasDaPassagem, larguraDaPassagem );
+          vec2 medidaDaSegundaPassagem = medirPassagem( ponto, pontasDaSegundaPassagem, larguraDaSegundaPassagem );
+          float costa = min( min( min( medidaA.x, medidaB.x ), medidaC.x ), min( medidaDaPassagem.x, medidaDaSegundaPassagem.x ) );
+          float raso = min( min( min( medidaA.y, medidaB.y ), medidaC.y ), min( medidaDaPassagem.y, medidaDaSegundaPassagem.y ) );
+          // Abertura: só calcula quando as ilhas dela estão em cima (raso > 0)
+          if ( costaDaAbertura.y > 0.0 ) {
+            for ( int i = 0; i < 4; i++ ) {
+              vec2 medidaDaIlha = medirIlha( ponto, vec4( ilhasDaAbertura[ i ], costaDaAbertura.xy ), mapaDaAbertura, 1.0 );
+              vec2 medidaDaFaixa = medirPassagem( ponto, pontasDasPassagensDaAbertura[ i ], costaDaAbertura.zw );
+              costa = min( costa, min( medidaDaIlha.x, medidaDaFaixa.x ) );
+              raso = min( raso, min( medidaDaIlha.y, medidaDaFaixa.y ) );
+            }
+          }
+          return vec2( costa, raso );
         }
         float sortear( vec2 celula ) { return fract( sin( dot( celula, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }`
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        vec2 medidaA = medirIlha( ilhaA, mapaA, usamMapa.x );
-        vec2 medidaB = medirIlha( ilhaB, mapaB, usamMapa.y );
-        vec2 medidaC = medirIlha( ilhaC, mapaC, usamMapa.z );
-        vec2 medidaDaPassagem = medirPassagem( pontasDaPassagem, larguraDaPassagem );
-        vec2 medidaDaSegundaPassagem = medirPassagem( pontasDaSegundaPassagem, larguraDaSegundaPassagem );
-        float costa = min( min( min( medidaA.x, medidaB.x ), medidaC.x ), min( medidaDaPassagem.x, medidaDaSegundaPassagem.x ) );
-        float raso = min( min( min( medidaA.y, medidaB.y ), medidaC.y ), min( medidaDaPassagem.y, medidaDaSegundaPassagem.y ) );
-        // Abertura: só calcula quando as ilhas dela estão em cima (raso > 0)
-        if ( costaDaAbertura.y > 0.0 ) {
-          for ( int i = 0; i < 4; i++ ) {
-            vec2 medidaDaIlha = medirIlha( vec4( ilhasDaAbertura[ i ], costaDaAbertura.xy ), mapaDaAbertura, i < 3 ? 1.0 : 0.0 );
-            vec2 medidaDaFaixa = medirPassagem( pontasDasPassagensDaAbertura[ i ], costaDaAbertura.zw );
-            costa = min( costa, min( medidaDaIlha.x, medidaDaFaixa.x ) );
-            raso = min( raso, min( medidaDaIlha.y, medidaDaFaixa.y ) );
-          }
-        }
         float t = tempoDaAgua;
-        // Faixas: fundo, meio e raso (a borda delas ondula de leve)
-        float ondulacao = 0.35 * sin( pontoDaAgua.x * 0.45 + t * 0.7 ) + 0.35 * sin( pontoDaAgua.y * 0.5 - t * 0.6 );
-        float perto = min( costa, raso + 1.5 ) + ondulacao;
+        // O bloco d'água deste ponto: a cor sai do meio dele. Uma linha torta parada deixa as faixas irregulares
+        vec2 bloco = floor( pontoDaAgua / ${TAMANHO_DO_BLOCO.toFixed(1)} );
+        vec2 meioDoBloco = ( bloco + 0.5 ) * ${TAMANHO_DO_BLOCO.toFixed(1)};
+        vec2 doBloco = medirMar( meioDoBloco );
+        float perto = min( doBloco.x, doBloco.y + 1.5 ) + 0.9 * sin( meioDoBloco.x * 0.45 ) * sin( meioDoBloco.y * 0.5 );
+        // A espuma segue a costa de verdade; longe dela, nem calcula
+        float costa = doBloco.x < 6.0 ? medirMar( pontoDaAgua ).x : doBloco.x;
+        // Faixas: fundo, meio e raso
         vec3 cor = corDoFundo;
         if ( perto < 9.0 ) cor = corDoMeio;
         if ( perto < 3.2 ) cor = corDoRaso;
+        // Xadrez: some ao longe, onde os blocos ficam menores que um ponto da tela
+        vec2 pontoDaTela = fwidth( pontoDaAgua );
+        float nitidez = 1.0 - smoothstep( 0.25, 0.9, max( pontoDaTela.x, pontoDaTela.y ) );
+        if ( mod( bloco.x + bloco.y, 2.0 ) > 0.5 ) cor *= mix( 1.0, ${TOM_DO_XADREZ.toFixed(2)}, nitidez );
         // Linhas de luz que dançam (duas ondas cruzadas; onde as duas quase zeram, acende)
         vec2 p = pontoDaAgua * 0.42;
         float onda1 = sin( p.x * 1.7 + sin( p.y * 1.3 + t * 0.9 ) * 1.6 + t * 0.5 );
