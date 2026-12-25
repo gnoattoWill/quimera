@@ -11,8 +11,7 @@
 //      jogador; as faixas saem.
 // Versão 1.0.20 (pedido do dono: "na cutscene de introdução dos mobs mostre eles saindo do mar
 // também"): o bicho novo é apresentado desde o MAR. A câmera vai até a água, ele pula para fora
-// num arco alto e lento, girando, e o impacto é a queda na ilha. A ilha nova subindo do mar
-// também ganhou uma cena (sem modelo, câmera bem longe: tamanho grande).
+// num arco alto e lento, girando, e o impacto é a queda na ilha. (A cena da ilha subindo saiu na 1.1.4)
 // Quem chama (telaDeMissao.js) para de atualizar o resto do jogo enquanto estaApresentando() e
 // faz os efeitos (som, partículas, texto) pelo que atualizarApresentacao devolve.
 import * as THREE from 'three';
@@ -50,9 +49,9 @@ export const APRESENTACAO_SAIU_DO_MAR = 3; // o bicho rompeu a água agora: espi
 export function criarApresentacao() {
   return {
     tempo: -1,
-    modelo: null, // o modelo que pula (null: a cena da ilha)
+    modelo: null, // o modelo que pula (null: o Kraken, que fica no mar)
     escala: 1,
-    tamanho: 1, // 1 para os mobs; o chefe e a ilha são maiores (a câmera fica mais longe)
+    tamanho: 1, // 1 para os mobs; o chefe é maior (a câmera fica mais longe)
     centro: new THREE.Vector3(), // o meio do alvo, para onde a câmera olha
     anguloOriginal: 0,
     alturaOriginal: 0,
@@ -71,14 +70,12 @@ export function criarApresentacao() {
 
 // modelo: o do mob (ou null); escala: a dele; centroX/Y/Z: o meio do alvo; tamanho: ver acima.
 // doMar ({ x, y, z } ou null): o bicho pula dali até onde o modelo está agora (o pouso).
-// momentoDoImpacto (segundos, opcional): outro momento para o nome bater (a ilha só rompe a água
-// depois de um tempo subindo); o resto da cena dura o mesmo depois dele.
-export function comecarApresentacao(apresentacao, modelo, escala, centroX, centroY, centroZ, tamanho, doMar = null, momentoDoImpacto = null) {
+export function comecarApresentacao(apresentacao, modelo, escala, centroX, centroY, centroZ, tamanho, doMar = null) {
   apresentacao.tempo = 0;
   apresentacao.temPuloDoMar = Boolean(doMar && modelo);
   apresentacao.jaSaiuDoMar = false;
   // Com o pulo do mar, o impacto vem depois do voo; o resto da cena dura o mesmo
-  apresentacao.momentoDoImpacto = momentoDoImpacto ?? (apresentacao.temPuloDoMar ? IMPACTO_DEPOIS_DO_MAR : MOMENTO_DO_IMPACTO);
+  apresentacao.momentoDoImpacto = apresentacao.temPuloDoMar ? IMPACTO_DEPOIS_DO_MAR : MOMENTO_DO_IMPACTO;
   apresentacao.comecoDaSaida = apresentacao.momentoDoImpacto + DEPOIS_DO_IMPACTO;
   apresentacao.duracao = apresentacao.comecoDaSaida + TEMPO_DA_SAIDA;
   if (apresentacao.temPuloDoMar) {

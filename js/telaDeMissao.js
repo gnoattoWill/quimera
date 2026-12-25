@@ -93,7 +93,7 @@ import {
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, irritarChefe, andarComChefe, DANO_DO_GOLPE_COM_BICHO,
+  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, irritarChefe, andarComChefe, DANO_DO_GOLPE_COM_BICHO, DANO_DO_BICHO_ARREMESSADO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
@@ -138,14 +138,7 @@ import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tap
 import { comecarProximaDanca, dancar, pararDeDancar } from './dancas.js';
 import { criarRastroDoGolpe, atualizarRastroDoGolpe, limparRastroDoGolpe } from './rastroDoGolpe.js';
 
-// Cena da ilha nova subindo do mar (versão 1.0.20, pedido do dono)
-const TAMANHO_DA_ILHA_NA_APRESENTACAO = 5; // câmera bem longe: a ilha inteira cabe
-const ESPERA_DA_CENA_DA_ILHA = 1; // segundos subindo antes da cena (ela leva 4 s para subir)
-const TEMPO_NA_PRIMEIRA_ILHA = 1.5; // segundos depois do nome, com duas ilhas: a câmera desliza até a outra
-const TEMPO_A_MAIS_COM_DUAS_ILHAS = 2.1; // segundos
-const IMPACTO_DA_CENA_DA_ILHA = 2.2; // segundos da cena: a ilha rompe a água e "ILHA N" bate na tela
-const INTERVALO_DOS_ESPIRROS_DA_ILHA = 0.09; // segundos entre um espirro d'água e outro na costa
-const ESPIRROS_NO_IMPACTO_DA_ILHA = 10; // a roda de espirros quando o nome bate na tela
+const ESPIRROS_DA_ILHA_SUBINDO = 10; // uma roda de espirros d'água na costa (sem cena desde a versão 1.1.4, pedido do dono)
 const pontoDoPuloDaApresentacao = new Vector3(); // reaproveitado
 const JOYSTICK_PARADO = { estaAtivo: false, direcaoX: 0, direcaoY: 0 };
 const TEMPO_PARA_A_ESCADINHA_VOLTAR = 1.5; // segundos sem golpear: o som do golpe volta à nota de baixo (versão 1.0.27)
@@ -177,7 +170,8 @@ const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 const ALTURA_DO_PUF = 1.1; // metros: a fumacinha de vestir, na cabeça
 const TAMANHO_DO_PUF = 0.38;
 const ALTURA_DO_CHEFE_NA_FRENTE = 2.2; // metros: chefes e tentáculos para o contorno do macaquinho tapado
-const GOLPES_DO_BICHO_JOGADO_NO_MOB = 3; // meia vida de um mob (GOLPES_PARA_DERROTAR_MOB; inteira até a versão 1.1.1)
+// Dano (versão 1.1.4, pedido do dono: tudo 6 vezes maior), em pontos de vida
+const GOLPES_DO_BICHO_JOGADO_NO_MOB = 18; // um mob inteiro (GOLPES_PARA_DERROTAR_MOB)
 const INTERVALO_ENTRE_OS_POPS = 0.06; // segundos: os tiros estourando
 const TREMOR_DO_ESTOURO = 0.35;
 const ALCANCE_DO_BICHO_JOGADO = 14; // metros até o inimigo
@@ -186,15 +180,15 @@ const ABERTURA_DO_ARREMESSO = 0.6; // radianos (~35°) para cada lado da frente 
 const NUMERO_ACIMA_DO_GOLPE_NO_CHEFE = 1; // metros acima de onde o golpe pega
 const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 // Dano nos acertos no jogador (versão 1.0.30, pedido do dono: "aumente dano de mobs e chefes"):
-// golpes da barra (10) que cada acerto tira. Era 1 para todos.
-const GOLPES_DO_ACERTO_DO_CHEFE = 4; // versão 1.0.79, pedido do dono (3 até a versão 1.0.36, e 2 até a 1.0.78)
+// pontos da barra (30) que cada acerto tira; 6 vezes maior na versão 1.1.4.
+const GOLPES_DO_ACERTO_DO_CHEFE = 24; // (eram 4)
 // Chão quente da ilha vulcânica (versão 1.0.33, chaoQuente.js)
-const GOLPES_DO_CHAO_QUENTE = 1;
+const GOLPES_DO_CHAO_QUENTE = 6; // (era 1)
 // Projéteis (versão 1.0.36, projeteis.js): tiram menos, porque são muitos
-const GOLPES_DO_PROJETIL = 1; // dos bichos e do mar
+const GOLPES_DO_PROJETIL = 6; // dos bichos e do mar (era 1)
 // Tiros que acertam juntos contam como um só, o mais forte (versão 1.1.2, pedido do dono)
 const JANELA_DOS_TIROS_JUNTOS = 0.2; // segundos
-const GOLPES_DO_TIRO_DO_CHEFE = 2; // versão 1.0.79, pedido do dono (era 1): tiros, veneno e chuva
+const GOLPES_DO_TIRO_DO_CHEFE = 12; // tiros, veneno e chuva (eram 2)
 const PULINHO_DO_PROJETIL = 0.12;
 const PASSOS_DO_DESVIO = 6; // de 15 em 15 graus (desviarDoMar)
 const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega (versão 1.0.37)
@@ -220,7 +214,7 @@ const TEMPO_ATE_TROCAR_DE_CENA = 0.45; // segundos: a tela preta cobre a troca (
 const VELOCIDADE_AO_PARTIR = 1.7; // correndo pela passagem até a ilha 1
 const ENTRADA_DA_PASSAGEM_DE_CASA = -8.5; // z: primeiro alinha com ela
 const TEMPO_SEM_DANO_DA_VIDA_EXTRA = 3; // segundos
-const ESPERA_PARA_A_ILHA_SUBIR = 1.5; // segundos depois de vencer o chefe
+const ESPERA_PARA_A_ILHA_SUBIR = 0.6; // segundos depois de vencer o chefe
 // Ilha do vendedor (versão 1.0.59): quando as próximas ilhas começam a subir
 const ESPERA_NO_VENDEDOR = 7; // segundos depois de chegar, se ele não abrir a loja...
 const ESPERA_DEPOIS_DA_LOJA = 1; // ...ou depois de fechar
@@ -333,10 +327,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const apresentacao = criarApresentacao();
   // Desde a versão 1.0.28 vêm 2 tipos novos por ilha: uma fila, um apresentado de cada vez
   const mobsParaApresentar = [];
-  let jaMostrouASegundaIlha = false; // cena das duas ilhas (versão 1.0.49)
-  let cenaDaApresentacao = 'mob'; // 'mob', 'ilha' (versão 1.0.20) ou 'chefe' (1.0.28): muda os efeitos
-  let tempoAteOProximoEspirro = 0; // cena da ilha: espirros d'água na costa
-  let tempoParaACenaDaIlha = -1; // > 0: a ilha começou a subir; a cena começa quando chegar a 0
+  let cenaDaApresentacao = 'mob'; // 'mob' ou 'chefe' (1.0.28): muda os efeitos
   const textoDaApresentacao = document.getElementById('apresentacaoDoMob');
   const tituloNaApresentacao = document.getElementById('tituloNaApresentacao');
   const nomeNaApresentacao = document.getElementById('nomeNaApresentacao');
@@ -630,7 +621,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // origemY: altura dos pés de quem atacou (andares); sem ela, o chão do andar 0
     // emSequencia: segunda patada da garra rápida (acerta mesmo logo depois da primeira)
     // lancaLonge / atordoa: golpes fortes (eram dos chefes; ficam para mobs futuros, combate.js)
-    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = 1) {
+    ferirJogador(dano, origemX, origemZ, tremor = 0.08, origemY = undefined, emSequencia = false, lancaLonge = false, atordoa = false, golpes = GOLPES_DO_PROJETIL) {
       if (tempoDesmaiado >= 0) return false; // desmaiado não leva mais dano
       if (salaDeTestes.estaInvencivel) return false;
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
@@ -678,8 +669,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // O que cada bicho avisa (golpes, captura, morte)
   function ligarMob(mob) {
     mob.aoLevarGolpe = (golpes) => {
-      // O número do dano (versão 1.0.29); 3 ou mais de uma vez é o bicho jogado: número forte
-      numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes > GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
+      // O número do dano (versão 1.0.29); o bicho jogado: número forte
+      numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes >= GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
       contarGolpeSeguido();
       tocarTapa();
     };
@@ -1207,7 +1198,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.projeteis?.limpar();
     ataqueDoMar.parar();
     barraDoChefe.esconder();
-    tempoParaACenaDaIlha = -1;
     numeroDaIlha = 0;
     indiceDaOnda = -1;
     tempoParaAIlhaSubir = -1;
@@ -1472,7 +1462,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // onde: o que levou o golpe (o chefe, ou um tentáculo do Kraken)
     chefe.eventos.aoLevarGolpe = (dano, onde) => {
       const alturaDoGolpe = (onde === chefe ? chefe.ficha.medirAlturaDoGolpe?.(chefe) : null) ?? ALTURA_DO_GOLPE_NO_CHEFE;
-      numerosDeDano.mostrar(onde.x, onde.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, onde.z, dano, dano >= 4 ? 'forte' : 'chefe');
+      numerosDeDano.mostrar(onde.x, onde.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, onde.z, dano, dano >= DANO_DO_BICHO_ARREMESSADO ? 'forte' : 'chefe');
       contarGolpeSeguido();
       tocarTapa(1 + Math.min(8, Math.max(0, chefe.golpesSeguidos - 1)) * 0.09); // golpes seguidos: cada vez mais agudo
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
@@ -1765,19 +1755,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const temPrisioneiro = gaiola.estaPendente(); // a partida espera ele sair
     if (etapaDaIlha === 'chefe' && mapa.chefe) atualizarLutaDoChefe(segundos);
     // Só com a ilha anterior já no fundo: na do vendedor a espera é curta (versão 1.0.59)
-    if (tempoParaAIlhaSubir > 0 && !temPrisioneiro && mapa.lerFase() === 'parada') {
+    // Com prisioneiro, o tempo da ostra já vai passando; só o finzinho espera ele sair (versão 1.1.4)
+    const esperaOPrisioneiro = temPrisioneiro && tempoParaAIlhaSubir <= ESPERA_PARA_A_ILHA_SUBIR;
+    if (tempoParaAIlhaSubir > 0 && !esperaOPrisioneiro && mapa.lerFase() === 'parada') {
       tempoParaAIlhaSubir -= segundos;
       if (tempoParaAIlhaSubir <= 0) {
         tempoParaAIlhaSubir = -1;
-        mapa.fazerProximaIlhaSubir();
-        tempoParaACenaDaIlha = ESPERA_DA_CENA_DA_ILHA;
-      }
-    }
-    if (tempoParaACenaDaIlha > 0) {
-      tempoParaACenaDaIlha -= segundos;
-      if (tempoParaACenaDaIlha <= 0) {
-        tempoParaACenaDaIlha = -1;
-        apresentarIlhaNova();
+        fazerIlhasSubirem();
       }
     }
     if (tempoAteAProximaOnda < 0) return;
@@ -1849,7 +1833,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function atualizarCenaDaApresentacao(segundosDoQuadro) {
     const centro = apresentacao.centro;
     animarNoAr(jogador, segundosDoQuadro, 0, combate);
-    if (cenaDaApresentacao !== 'ilha') pedirLuz(centro.x, centro.z, LUZ_DA_APRESENTACAO); // no Abismo, quem se apresenta aparece
+    pedirLuz(centro.x, centro.z, LUZ_DA_APRESENTACAO); // no Abismo, quem se apresenta aparece
     const resultado = atualizarApresentacao(apresentacao, segundosDoQuadro);
     // O chefe (versão 1.0.28): a cena mexe no modelo; ele só provoca e ri (a pose)
     if (cenaDaApresentacao === 'chefe' && mapa.chefe) animarChefeNaCena(mapa.chefe, segundosDoQuadro);
@@ -1863,40 +1847,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (resultado === APRESENTACAO_IMPACTO) {
       textoDaApresentacao.classList.add('impacto');
       tocarImpactoDaApresentacao();
-      if (cenaDaApresentacao === 'ilha') {
-        // A ilha rompe o mar: uma roda de espirros grandes em volta dela
-        tremerCamera(0.25);
-        for (let i = 0; i < ESPIRROS_NO_IMPACTO_DA_ILHA; i++) espirrarNaCostaDaIlha(centro, (i / ESPIRROS_NO_IMPACTO_DA_ILHA) * Math.PI * 2, 1.5);
-        tocarSplash(true);
-      } else {
-        // O bicho caiu: tremor, poeira, onda no chão, "BUM" e o nome
-        const pousoX = apresentacao.modelo ? apresentacao.xOriginal : centro.x;
-        const pousoZ = apresentacao.modelo ? apresentacao.zOriginal : centro.z;
-        const chao = obterAlturaDoChao(pousoX, pousoZ);
-        tremerCamera(cenaDaApresentacao === 'chefe' ? 0.5 : 0.35);
-        ondasDeImpacto.emitir(pousoX, chao, pousoZ);
-        nuvensDeFumaca.emitir(pousoX, chao, pousoZ, apresentacao.tamanho > 1 ? 1.6 : 1);
-        if (cenaDaApresentacao === 'chefe') tocarRisadaDoChefe(); // ela provoca rindo
-      }
-    }
-    // Duas ilhas (versão 1.0.49): a câmera desliza da esquerda para a direita, e bate o outro nome
-    if (cenaDaApresentacao === 'ilha' && !acabou && apresentacao.tempo > IMPACTO_DA_CENA_DA_ILHA + TEMPO_NA_PRIMEIRA_ILHA && temEscolhaDeIlha()) {
-      const segunda = mapa.lerProximasIlhas()[1];
-      centro.x += (segunda.x - centro.x) * (1 - Math.exp(-5 * segundosDoQuadro));
-      centro.z += (segunda.z - centro.z) * (1 - Math.exp(-5 * segundosDoQuadro));
-      if (!jaMostrouASegundaIlha) {
-        jaMostrouASegundaIlha = true;
-        mostrarTextoDaApresentacao('À DIREITA', NOMES_DAS_ILHAS[segunda.tipo]);
-        textoDaApresentacao.classList.add('impacto');
-      }
-    }
-    // Cena da ilha: a água espirra o tempo todo na costa enquanto ela sobe
-    if (cenaDaApresentacao === 'ilha' && !acabou) {
-      tempoAteOProximoEspirro -= segundosDoQuadro;
-      if (tempoAteOProximoEspirro <= 0) {
-        tempoAteOProximoEspirro = INTERVALO_DOS_ESPIRROS_DA_ILHA;
-        espirrarNaCostaDaIlha(centro, Math.random() * Math.PI * 2, 0.8 + Math.random() * 0.5);
-      }
+      // O bicho caiu: tremor, poeira, onda no chão, "BUM" e o nome
+      const pousoX = apresentacao.modelo ? apresentacao.xOriginal : centro.x;
+      const pousoZ = apresentacao.modelo ? apresentacao.zOriginal : centro.z;
+      const chao = obterAlturaDoChao(pousoX, pousoZ);
+      tremerCamera(cenaDaApresentacao === 'chefe' ? 0.5 : 0.35);
+      ondasDeImpacto.emitir(pousoX, chao, pousoZ);
+      nuvensDeFumaca.emitir(pousoX, chao, pousoZ, apresentacao.tamanho > 1 ? 1.6 : 1);
+      if (cenaDaApresentacao === 'chefe') tocarRisadaDoChefe(); // ela provoca rindo
     }
     if (estaSaindoDaApresentacao(apresentacao)) textoDaApresentacao.classList.add('saindo');
     mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera);
@@ -1929,7 +1887,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
 
 
-  // Um espirro d'água na costa da ilha que sobe, no ângulo dado (cena da ilha)
+  // Um espirro d'água na costa da ilha que sobe, no ângulo dado
   function espirrarNaCostaDaIlha(centro, angulo, tamanho) {
     const raio = RAIO_DA_ILHA + 0.5 + Math.random() * 1.5;
     espirrosDeAgua.emitir(centro.x + Math.sin(angulo) * raio, NIVEL_DO_MAR, centro.z + Math.cos(angulo) * raio, tamanho);
@@ -1955,24 +1913,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mostrarTextoDaApresentacao('NOVO INIMIGO!', NOMES_DOS_MOBS[mob.idDoTipo] || '');
   }
 
-  // Ilha nova subindo do mar (versão 1.0.20, pedido do dono: "faça uma cutscene pequena para as
-  // ilhas aparecendo também"): o jogo congela, mas a ilha continua subindo (atualizarCenario), a
-  // câmera vai de longe até ela, a água espirra na costa e "ILHA N" bate na tela
-  function apresentarIlhaNova() {
-    if (tempoDesmaiado >= 0 || estaComemorando(comemoracao) || estaApresentando(apresentacao)) return;
-    const [centro] = mapa.lerProximasIlhas?.() || [];
-    if (!centro) return;
-    const temDuas = temEscolhaDeIlha();
-    jaMostrouASegundaIlha = false;
-    cenaDaApresentacao = 'ilha';
-    tempoAteOProximoEspirro = 0;
-    comecarApresentacao(apresentacao, null, 1, centro.x, 0, centro.z, TAMANHO_DA_ILHA_NA_APRESENTACAO, null, IMPACTO_DA_CENA_DA_ILHA);
-    if (temDuas) {
-      apresentacao.comecoDaSaida += TEMPO_A_MAIS_COM_DUAS_ILHAS;
-      apresentacao.duracao += TEMPO_A_MAIS_COM_DUAS_ILHAS;
+  // As ilhas novas rompem o mar: espirros na costa de cada uma e o som (sem cena desde a versão 1.1.4)
+  function fazerIlhasSubirem() {
+    mapa.fazerProximaIlhaSubir();
+    for (const ilha of mapa.lerProximasIlhas()) {
+      for (let i = 0; i < ESPIRROS_DA_ILHA_SUBINDO; i++) espirrarNaCostaDaIlha(ilha, (i / ESPIRROS_DA_ILHA_SUBINDO) * Math.PI * 2, 1.5);
     }
-    const nome = centro.ehFinal ? '' : NOMES_DAS_ILHAS[centro.tipo]; // a final não tem nome
-    mostrarTextoDaApresentacao(temDuas ? 'À ESQUERDA' : nome ? 'ILHA ' + (numeroDaIlha + 1) : 'TERRA À VISTA!', nome || 'ILHA ' + (numeroDaIlha + 1));
+    tocarSplash(true);
+    tremerCamera(0.15);
   }
 
   // Corta a apresentação (fim da partida, desmaio, tela de início)
@@ -2144,7 +2092,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     terminarDeVestir(combate, jogador, avisosDaRoupa);
     tirarRoupa(); // sem o bicho na cabeça, que taparia o rosto na cena
     cortarApresentacao();
-    tempoParaACenaDaIlha = -1;
     tempoAteAProximaOnda = -1;
     mapa.mobsDoMapa.guardarTodos(true); // o bicho da mão vai junto
     mapa.chefes?.forEach(esconderChefe);

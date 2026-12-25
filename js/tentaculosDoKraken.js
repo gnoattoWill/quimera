@@ -8,13 +8,13 @@
 // o alvo é o ponto dele mais perto do jogador.
 import * as THREE from 'three';
 import { criarTentaculoDaLuta } from './chefesIlustrados/krakenNoJogo.js';
-import { criarEstrelinhas } from './estrelinhas.js';
+import { criarEstrelinhas, DANO_DE_UM_GOLPE } from './estrelinhas.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { DANO_DO_BICHO_ARREMESSADO, tentarAcertarJogador } from './chefes.js';
 import { virarRostoPara } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
-export const VIDA_DE_CADA_TENTACULO = 15; // versão 1.0.71, pedido do dono: 50% a mais (10 desde a 1.0.58)
+export const VIDA_DE_CADA_TENTACULO = 45; // versão 1.1.4, pedido do dono: o triplo (15 desde a 1.0.71)
 const DISTANCIA_DO_MEIO = 11.4; // metros do meio do navio até onde ele sai do mar
 const ANGULOS_DOS_LUGARES = [-0.75, 0.75, -1.9, 1.9]; // radianos a partir do norte
 const GOMOS = 17;
@@ -63,7 +63,7 @@ export function criarTentaculos(cena, opcoes, partesDoKraken) {
       vida: VIDA_DE_CADA_TENTACULO, estado: 'guardado', tempo: 0, tempoVivo: indice * 1.7,
       batida: 0, // 0 = levantado, 1 = deitado no convés
       profundidade: PROFUNDIDADE_ESCONDIDO, tranco: 0, podeSerAcertado: false, chefe: null,
-      receberGolpe(dano, frenteX, frenteZ, forca, golpes = 1) {
+      receberGolpe(dano, frenteX, frenteZ, forca, golpes = DANO_DE_UM_GOLPE) {
         if (dano <= 0 || !tentaculo.podeSerAcertado) return;
         if (tentaculo.estado === 'tonto') arrancarTentaculo(tentaculo);
         else ferirTentaculo(tentaculo, tentaculo.chefe.medirValorDoGolpe?.(golpes) ?? golpes);

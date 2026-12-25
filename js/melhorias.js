@@ -7,12 +7,12 @@ import { contarPerolasLivres, lerPerolas, registrarGasto } from './perolas.js';
 import { GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
-const VIDA_POR_NIVEL = 2; // pontos da barra (começa com 10)
+const VIDA_POR_NIVEL = 6; // pontos da barra (começa com 30; versão 1.1.4: o triplo)
 // custos: quantas pérolas cada nível pede (versão 1.0.51: sobe a cada nível).
 // Versão 1.0.80 (pedido do dono): mais níveis de vida e de vida extra; saíram Abraço que cura, Isca cheirosa, Pés
 // ligeiros e Casca grossa. Na 1.0.81, a Pegada firme (o bicho não gasta mais). As pérolas gastas nelas voltam sozinhas: a conta do gasto só olha esta lista
 export const MELHORIAS = [
-  { id: 'vida', nome: 'Mais vida', efeito: '+2 na barra de vida', custos: [1, 2, 3, 4, 5, 6] },
+  { id: 'vida', nome: 'Mais vida', efeito: '+6 na barra de vida', custos: [1, 2, 3, 4, 5, 6] },
   { id: 'vidaExtra', nome: 'Vida extra', efeito: 'Perdeu? Levanta com metade da vida, 1 vez por partida em cada nível', custos: [4, 6] },
 ];
 // ========================================

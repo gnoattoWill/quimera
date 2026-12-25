@@ -27,7 +27,7 @@ import {
 // ===== Valores para ajustar testando =====
 const QUANTIDADE_DE_TENTACULOS = 4;
 const VIDA_DOS_TENTACULOS = VIDA_DE_CADA_TENTACULO * QUANTIDADE_DE_TENTACULOS;
-const VIDA_POR_FASE = [VIDA_DOS_TENTACULOS, 30, 30, 30, 30]; // 180 (versão 1.0.71, pedido do dono: 50% a mais; eram 120)
+const VIDA_POR_FASE = [VIDA_DOS_TENTACULOS, 90, 90, 90, 90]; // 540 (versão 1.1.4, pedido do dono: o triplo; eram 180)
 const AVISO_DA_CABECADA = 1.2; // segundos: ergue a cabeça, e uma sombra mostra onde vai cair
 const MIRA_DA_CABECADA = 0.8; // segundos do aviso em que a sombra ainda segue o jogador
 const QUEDA_DA_CABECA = 0.16; // segundos até bater
