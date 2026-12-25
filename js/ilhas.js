@@ -1,15 +1,8 @@
-// Peças das ilhas tropicais (versão 1.0.7, pedido do dono: "a ilha com um visual mais alegre,
-// tons mais claros, coqueiros, grama e areia"; GDD 8.2 e 13). Só o desenho: onde se pisa é
-// terreno.js, e quem sobe, afunda e troca as ilhas é o arquipélago (mapaDaArena.js).
-// - ILHA: um "bolo" de areia (topo plano de RAIO_DA_ILHA m, praia descendo até o mar e a base
-//   embaixo d'água), um tapete de grama verde-clara no meio, pedras claras e coqueiros. A ENTRADA
-//   fica no sul (+z) e a SAÍDA no norte (-z): pedras e coqueiros ficam fora desses caminhos.
-// - PASSAGEM: uma faixa de areia, com a mesma praia dos lados, que liga duas ilhas.
-// Desde a versão 1.1.8 as ilhas onde se luta são de blocos e sorteadas (ilhaDeBlocos.js); a redonda daqui ficou para a do
-// vendedor e a da macaquinha. As pedras, os coqueiros e as colunas são as mesmas peças.
+// Peças das ilhas (versão 1.0.7): as medidas delas, as pedras, os coqueiros e as colunas.
+// O chão é de blocos (pisoDeBlocos.js) em todas desde a versão 1.1.12; as ilhas são montadas em ilhaDeBlocos.js e
+// ilhaDeCasa.js, e as pontes, em ponteDeBlocos.js. Onde se pisa é terreno.js, e quem sobe, afunda e troca as ilhas é o
+// arquipélago (mapaDaArena.js).
 // Modelos segundo o MODELAGEM.md: low poly, vértices à mão, toon de 2 tons e contorno preto.
-// Cada ilha é criada uma vez (são só 2, reaproveitadas); a geometria de cada peça é a mesma
-// para todas as cópias.
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarPecaPorAneis3D } from './geometriaFacetada.js';
@@ -19,15 +12,9 @@ import { criarCostelasDeBaleia, ALTURA_DAS_COSTELAS, COR_DAS_COSTELAS } from './
 // Versão 1.0.13 (pedido do dono: "faça as ilhas menores"): raio de 14 m para 10 m
 export const RAIO_DA_ILHA = 10; // metros: o topo plano (onde se anda)
 export const NIVEL_DO_MAR = -0.45; // metros (o topo da ilha fica no 0)
-export const MEIA_LARGURA_DA_PASSAGEM = 2.25; // metros (onde se anda)
-const RAIO_DA_GRAMA = 7.6;
-const PEDACOS_DA_VOLTA = 48;
 // Perfil da ilha (do meio para fora): [raio, altura]. A praia desce até o mar e continua embaixo.
-export const PERFIL_DA_ILHA = [[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [RAIO_DA_ILHA, 0],
+const PERFIL_DA_ILHA = [[0, 0], [2, 0], [4, 0], [6, 0], [8, 0], [RAIO_DA_ILHA, 0],
   [RAIO_DA_ILHA + 1.2, -0.6], [RAIO_DA_ILHA + 2.5, -1.4], [RAIO_DA_ILHA + 3.5, -7]];
-// Perfil da passagem (do meio para o lado): [distância do meio, altura]
-const PERFIL_DA_PASSAGEM = [[0, 0.015], [MEIA_LARGURA_DA_PASSAGEM, 0.015], [3.6, -1.4], [4.2, -7]];
-const METROS_POR_PEDACO_DA_PASSAGEM = 1.5; // divisões ao longo dela (a curvatura do mundo dobra por elas)
 // Coqueiro (metros, antes da escala)
 const ALTURA_DO_COQUEIRO = 4.4;
 const CURVA_DO_COQUEIRO = 0.35; // quanto o topo do tronco sai para o lado
@@ -40,101 +27,7 @@ const RAIO_DA_COLUNA = 0.27;
 const RAIO_DO_GRUPO_DE_COLUNAS = 0.55; // para quem anda (terreno.js)
 // ========================================
 
-// Disposição das pedras e dos coqueiros de cada ilha (uma só para cada desde a versão 1.1.0).
-// Ângulo: 0 = sul (+z, entrada), π = norte (saída); a entrada e a saída ficam livres (±40°).
-// Pedra: { raio da roda, ângulo, tamanho (raio), altura }. Coqueiro: { raio da roda, ângulo, giro }.
-const DISPOSICAO = {
-  pedras: [[4.5, 1.25, 1.0, 2.0], [4.2, -1.9, 0.9, 1.6], [6.3, 2.15, 1.1, 2.3]],
-  coqueiros: [[8.6, 0.95, 0.4], [8.8, 1.7, 2.1], [8.4, -1.15, 4.0], [8.7, -2.15, 1.2]],
-};
-
-// A da macaquinha: só nas beiras, para nada tapar o piquenique nem o sol
-const DISPOSICAO_DA_FINAL = {
-  pedras: [[7.9, 1.15, 0.8, 1]],
-  coqueiros: [[8.8, -2.05, 0.4], [8.6, -1.4, 2.1], [8.7, -0.8, 1.2], [8.8, 1.6, 5.5], [8.7, 0.75, 4]],
-};
-
 // ---------- Geometrias (criadas uma vez) ----------
-
-// Perfil girado em volta do meio (como num torno): a areia da ilha inteira
-function criarGeometriaDaAreia(perfil = PERFIL_DA_ILHA) {
-  const pontos = perfil.map(([raio, altura]) => new THREE.Vector2(raio, altura));
-  const geometria = new THREE.LatheGeometry(pontos, PEDACOS_DA_VOLTA);
-  return pintarPorAltura(geometria.toNonIndexed(), (altura) => (altura < -0.2 ? 'molhada' : 'seca'));
-}
-
-// Tapete de grama com a borda ondulada, em anéis (a curvatura do mundo dobra por eles)
-function criarGeometriaDaGrama(raioDaGrama = RAIO_DA_GRAMA) {
-  const geometria = new THREE.RingGeometry(0, raioDaGrama, PEDACOS_DA_VOLTA, 8);
-  geometria.rotateX(-Math.PI / 2);
-  const posicoes = geometria.attributes.position;
-  for (let i = 0; i < posicoes.count; i++) {
-    const x = posicoes.getX(i);
-    const z = posicoes.getZ(i);
-    const raio = Math.hypot(x, z);
-    if (raio < raioDaGrama - 0.01) continue;
-    const angulo = Math.atan2(z, x);
-    const borda = 1 + 0.05 * Math.sin(angulo * 7) + 0.03 * Math.sin(angulo * 17);
-    posicoes.setX(i, x * borda);
-    posicoes.setZ(i, z * borda);
-  }
-  geometria.translate(0, 0.03, 0);
-  return geometria; // com vértices divididos: as manchas da grama saem suaves (pintarManchasDaGrama)
-}
-
-// Cores por vértice (o material multiplica): areia seca e molhada, ou grama em manchas
-export function pintarPorAltura(geometria, escolherTom) {
-  const cores = new Float32Array(geometria.attributes.position.count * 3);
-  const posicoes = geometria.attributes.position;
-  for (let i = 0; i < posicoes.count; i += 3) {
-    // Um tom por triângulo (a altura mais baixa dele), para as faixas ficarem retas
-    const altura = Math.min(posicoes.getY(i), posicoes.getY(i + 1), posicoes.getY(i + 2));
-    const tom = escolherTom(altura) === 'molhada' ? 0.86 : 1;
-    for (let k = 0; k < 3; k++) cores.set([tom, tom * 0.97, tom * 0.94], (i + k) * 3);
-  }
-  geometria.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-  return geometria;
-}
-
-// Manchas de grama mais clara: cada vértice sorteia o tom pela posição e a cor se mistura entre
-// eles (manchas redondas e suaves)
-export function pintarManchasDaGrama(geometria, corDaGrama, corClara) {
-  const escura = new THREE.Color(corDaGrama);
-  const clara = new THREE.Color(corClara);
-  const cor = new THREE.Color();
-  const cores = new Float32Array(geometria.attributes.position.count * 3);
-  const posicoes = geometria.attributes.position;
-  for (let i = 0; i < posicoes.count; i++) {
-    const x = posicoes.getX(i);
-    const z = posicoes.getZ(i);
-    const mancha = Math.sin(x * 0.45 + 1.3) * Math.cos(z * 0.5) + 0.35 * Math.sin((x - z) * 0.9);
-    cor.copy(mancha > 0.3 ? clara : escura);
-    cores.set([cor.r, cor.g, cor.b], i * 3);
-  }
-  geometria.setAttribute('color', new THREE.BufferAttribute(cores, 3));
-  return geometria;
-}
-
-// Faixa de areia de "comprimento" metros ao longo de -z (começa no 0), com a praia dos lados
-function criarGeometriaDaPassagem(comprimento) {
-  const pedacos = Math.max(2, Math.ceil(comprimento / METROS_POR_PEDACO_DA_PASSAGEM));
-  const perfil = [...PERFIL_DA_PASSAGEM.slice().reverse().map(([lado, altura]) => [-lado, altura]), ...PERFIL_DA_PASSAGEM.slice(1)];
-  const vertices = [];
-  for (let passo = 0; passo < pedacos; passo++) {
-    const z0 = (-comprimento * passo) / pedacos;
-    const z1 = (-comprimento * (passo + 1)) / pedacos;
-    for (let k = 0; k < perfil.length - 1; k++) {
-      const [xa, ya] = perfil[k];
-      const [xb, yb] = perfil[k + 1];
-      vertices.push(xa, ya, z0, xb, yb, z0, xb, yb, z1);
-      vertices.push(xa, ya, z0, xb, yb, z1, xa, ya, z1);
-    }
-  }
-  const geometria = new THREE.BufferGeometry();
-  geometria.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  geometria.computeVertexNormals();
-  return pintarPorAltura(geometria, (altura) => (altura < -0.2 ? 'molhada' : 'seca'));
-}
 
 // Pedra de topo achatado (dá para ficar em pé em cima), 1 m de raio e 1 m de altura
 const criarPedraDaIlha = () => criarPecaPorAneis([
@@ -282,41 +175,6 @@ export function criarAltoDaIlha(paleta, opcoes, tipo) {
   return { modelo: criarCoqueiro(paleta, opcoes), raio: RAIO_DO_TRONCO_NO_CHAO, altura: ALTURA_DO_COQUEIRO - 0.6, raioDoTopo: 0, ehCoqueiro: true };
 }
 
-// A ilha tropical redonda: a do vendedor e, com ehFinal, a da macaquinha. Devolve { grupo, solidosLocais,
-// malhasQueEscondem, buracosLocais, pocasLocais }: os sólidos em volta do meio dela (o arquipélago soma a posição)
-export function criarModeloDaIlha(paleta, opcoes, ehFinal = false) {
-  const grupo = new THREE.Group();
-  const areia = new THREE.Mesh(obterGeometriaGuardada('areiaDaIlha', criarGeometriaDaAreia), obterMaterial(paleta.areia, opcoes, { degrade: true }));
-  const grama = new THREE.Mesh(
-    obterGeometriaGuardada('gramaDaIlha', () => pintarManchasDaGrama(criarGeometriaDaGrama(), paleta.grama, paleta.gramaClara)),
-    obterMaterial(0xffffff, opcoes, { degrade: true })
-  );
-  grupo.add(areia, grama);
-  const disposicao = ehFinal ? DISPOSICAO_DA_FINAL : DISPOSICAO;
-  const solidosLocais = [];
-  const malhasQueEscondem = [];
-  const porPeca = (peca, raioDaRoda, angulo, giro, dados) => {
-    const x = Math.sin(angulo) * raioDaRoda;
-    const z = Math.cos(angulo) * raioDaRoda;
-    peca.position.set(x, 0, z);
-    peca.rotation.y = giro;
-    grupo.add(peca);
-    malhasQueEscondem.push(peca.children[0]);
-    solidosLocais.push({ x, z, ...dados, modelo: peca });
-  };
-  for (const [raioDaRoda, angulo, tamanho, altura] of disposicao.pedras) {
-    const pedra = criarPedraSolta(paleta, opcoes);
-    pedra.scale.set(tamanho, altura, tamanho);
-    // O topo plano da pedra tem uns 55% do raio: dá para ficar em cima dele
-    porPeca(pedra, raioDaRoda, angulo, angulo * 2.3, { raio: tamanho, altura, raioDoTopo: tamanho * 0.5, ehCoqueiro: false, coresDosPedacos: [paleta.rocha] });
-  }
-  for (const [raioDaRoda, angulo, giro] of disposicao.coqueiros) {
-    const { modelo, ...dados } = criarAltoDaIlha(paleta, opcoes, 'tropical');
-    porPeca(modelo, raioDaRoda, angulo, giro, dados);
-  }
-  return { grupo, solidosLocais, malhasQueEscondem, buracosLocais: [], pocasLocais: [] };
-}
-
 // Uma pedra com 1 m de raio e de altura (a ilha de casa, ilhaDeCasa.js)
 export function criarPedraSolta(paleta, opcoes) {
   const pedra = new THREE.Group();
@@ -324,16 +182,10 @@ export function criarPedraSolta(paleta, opcoes) {
   return pedra;
 }
 
-// Passagem de areia de "comprimento" metros, saindo do ponto do grupo para -z
-export function criarModeloDaPassagem(paleta, opcoes, comprimento) {
-  const grupo = new THREE.Group();
-  grupo.add(new THREE.Mesh(obterGeometriaGuardada('passagem' + comprimento, () => criarGeometriaDaPassagem(comprimento)), obterMaterial(paleta.areia, opcoes, { degrade: true })));
-  return grupo;
-}
-
-// Até onde vai a praia (metros do meio) quando a peça está na altura "altura": onde o perfil
-// cruza o nível do mar. 0 = a peça está toda embaixo d'água. (A água desenha a espuma ali.)
-function medirCostaDoPerfil(perfil, altura) {
+// Até onde vai a praia (metros do meio de uma ilha redonda de RAIO_DA_ILHA) quando a ilha está na altura "altura": onde o
+// perfil cruza o nível do mar. 0 = toda embaixo d'água. A água desenha a espuma ali (nos blocos, a mesma folga da beira)
+export function medirCostaDaIlha(altura) {
+  const perfil = PERFIL_DA_ILHA;
   const alturaQueChegaNoMar = NIVEL_DO_MAR - altura;
   if (perfil[0][1] < alturaQueChegaNoMar) return 0; // o topo ainda está embaixo d'água
   for (let i = 0; i < perfil.length - 1; i++) {
@@ -344,13 +196,4 @@ function medirCostaDoPerfil(perfil, altura) {
     return distanciaA + (distanciaB - distanciaA) * fracao;
   }
   return perfil[perfil.length - 1][0];
-}
-export const medirCostaDaIlha = (altura) => medirCostaDoPerfil(PERFIL_DA_ILHA, altura);
-export const medirCostaDaPassagem = (altura) => medirCostaDoPerfil(PERFIL_DA_PASSAGEM, altura);
-
-// Geometrias grandes guardadas por nome (as duas ilhas usam as mesmas)
-const geometriasGuardadas = new Map();
-function obterGeometriaGuardada(nome, criar) {
-  if (!geometriasGuardadas.has(nome)) geometriasGuardadas.set(nome, criar());
-  return geometriasGuardadas.get(nome);
 }

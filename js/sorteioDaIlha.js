@@ -3,15 +3,15 @@
 // Quem desenha é ilhaDeBlocos.js; quem segura o jogador na beira é terreno.js.
 // - A ilha é uma grade de BLOCOS de 2 m. O meio, a entrada (sul, +z) e as saídas (norte, -z) sempre têm chão; os
 //   lados crescem ou encolhem conforme o sorteio.
-// - A do chefe é sempre inteira (os golpes dele contam com isso), tem menos obstáculos e nenhuma armadilha.
+// - A do chefe tem sempre a mesma forma (mapasDoMundo.js; os golpes dele contam com isso), tem menos obstáculos e nenhuma armadilha.
 // - Toda ilha é conferida: tem de haver um caminho sem pedra e sem armadilha da entrada até as saídas. Se não há,
 //   sorteia de novo.
 // Medidas em metros a partir do meio da ilha.
 
+import { criarGrade, fecharGrade, lerMapa, TAMANHO_DO_BLOCO, VIZINHOS } from './gradeDeBlocos.js';
+
 // ===== Valores para ajustar testando =====
-export const TAMANHO_DO_BLOCO = 2;
 const BLOCOS_ATE_A_BEIRA = 5; // do bloco do meio até o mais longe
-const RAIO_DA_ILHA_DO_CHEFE = 10.2; // até o meio do bloco
 const RAIO_DO_MIOLO = 5.2; // sempre tem chão
 const RAIO_MEDIO = 8.4; // da beira, nas de onda...
 const RAIO_VARIA = [1.9, 1.3]; // ...e quanto ela entra e sai (duas ondas)
@@ -36,34 +36,11 @@ const RAIO_DO_BLOCO_DE_FOGO = 0.85; // o bloco é um obstáculo também
 const ALCANCE_DO_FOGO = 4.6;
 // ========================================
 
-// Por onde se chega (em frente, ou das passagens em V) e por onde se sai: nada perto deles
-const ENTRADAS = [[0, 8.2], [5.2, 6.7], [-5.2, 6.7]];
-const SAIDAS = [[0, -8], [2.4, -8.1], [-2.4, -8.1]];
-const VIZINHOS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// Por onde se chega e por onde se sai: nada perto das pontas das pontes (mapasDoMundo.js)
+const ENTRADAS = [[0, 8.2]];
+const SAIDAS = [[0, -8], [2, -8], [-2, -8]];
 
-// ---------- A grade ----------
-const LARGURA = (BLOCOS_ATE_A_BEIRA + 1) * 2 + 1; // com uma volta vazia
-const lerIndice = (coluna, linha) => (linha + BLOCOS_ATE_A_BEIRA + 1) * LARGURA + coluna + BLOCOS_ATE_A_BEIRA + 1;
-export const acharBloco = (metros) => Math.round(metros / TAMANHO_DO_BLOCO);
-
-function criarGrade() {
-  const cheios = new Uint8Array(LARGURA * LARGURA);
-  const grade = {
-    tem: (coluna, linha) => Math.abs(coluna) <= BLOCOS_ATE_A_BEIRA && Math.abs(linha) <= BLOCOS_ATE_A_BEIRA && cheios[lerIndice(coluna, linha)] === 1,
-    temEm: (x, z) => grade.tem(acharBloco(x), acharBloco(z)),
-    por(coluna, linha, cheio = true) { cheios[lerIndice(coluna, linha)] = cheio ? 1 : 0; },
-    // Tem chão no ponto e a "folga" metros dele, para os quatro lados
-    cabe: (x, z, folga) => grade.temEm(x, z) && VIZINHOS.every(([deX, deZ]) => grade.temEm(x + deX * folga, z + deZ * folga)),
-    contarVizinhos: (coluna, linha) => VIZINHOS.filter(([deX, deZ]) => grade.tem(coluna + deX, linha + deZ)).length,
-    estaCercado: (coluna, linha) => [-1, 0, 1].every((deX) => [-1, 0, 1].every((deZ) => grade.tem(coluna + deX, linha + deZ))),
-    listar: () => TODOS.filter(([coluna, linha]) => grade.tem(coluna, linha)),
-  };
-  return grade;
-}
-const TODOS = [];
-for (let linha = -BLOCOS_ATE_A_BEIRA; linha <= BLOCOS_ATE_A_BEIRA; linha++) {
-  for (let coluna = -BLOCOS_ATE_A_BEIRA; coluna <= BLOCOS_ATE_A_BEIRA; coluna++) TODOS.push([coluna, linha]);
-}
+// ---------- A forma ----------
 
 // Sempre tem chão: o miolo, a entrada e as saídas
 function ehFixo(coluna, linha) {
@@ -72,18 +49,20 @@ function ehFixo(coluna, linha) {
   return (linha === 3 && longeDoLado <= 3) || (linha === 4 && longeDoLado <= 2) || (linha === -3 && longeDoLado <= 2) || (linha === -4 && longeDoLado <= 2);
 }
 
+const criarGradeDaIlha = () => criarGrade(BLOCOS_ATE_A_BEIRA, BLOCOS_ATE_A_BEIRA);
 function sortearForma(sorteio, ehDoChefe) {
-  const grade = criarGrade();
+  if (ehDoChefe) return lerMapa('chefe').grade;
+  const grade = criarGradeDaIlha();
   const comecos = [sorteio() * Math.PI * 2, sorteio() * Math.PI * 2];
-  for (const [coluna, linha] of TODOS) {
+  for (const [coluna, linha] of grade.todos) {
     const longe = Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO;
     const angulo = Math.atan2(coluna, linha);
-    const beira = ehDoChefe ? RAIO_DA_ILHA_DO_CHEFE : RAIO_MEDIO + RAIO_VARIA[0] * Math.sin(angulo * 2 + comecos[0]) + RAIO_VARIA[1] * Math.sin(angulo * 3 + comecos[1]) + (sorteio() - 0.5) * 1.6;
+    const beira = RAIO_MEDIO + RAIO_VARIA[0] * Math.sin(angulo * 2 + comecos[0]) + RAIO_VARIA[1] * Math.sin(angulo * 3 + comecos[1]) + (sorteio() - 0.5) * 1.6;
     grade.por(coluna, linha, longe <= beira || ehFixo(coluna, linha));
   }
   // Tira as pontas de um bloco só e tapa os buraquinhos
-  for (let vez = 0; vez < 3 && !ehDoChefe; vez++) {
-    for (const [coluna, linha] of TODOS) {
+  for (let vez = 0; vez < 3; vez++) {
+    for (const [coluna, linha] of grade.todos) {
       const vizinhos = grade.contarVizinhos(coluna, linha);
       if (vizinhos >= 3) grade.por(coluna, linha);
       else if (vizinhos <= 1 && !ehFixo(coluna, linha)) grade.por(coluna, linha, false);
@@ -93,18 +72,18 @@ function sortearForma(sorteio, ehDoChefe) {
       }
     }
   }
-  return grade;
+  return fecharGrade(grade);
 }
 
 // O gelo que escorrega: uma mancha de blocos no meio, longe da beira
 function sortearGelo(sorteio, grade, ehDoChefe) {
-  const gelo = criarGrade();
+  const gelo = criarGradeDaIlha();
   const comeco = sorteio() * Math.PI * 2;
   for (const [coluna, linha] of grade.listar()) {
     const beira = ehDoChefe ? 6.4 : 5.2 + 1.5 * Math.sin(Math.atan2(coluna, linha) * 2 + comeco);
     if (grade.estaCercado(coluna, linha) && Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO <= beira) gelo.por(coluna, linha);
   }
-  return gelo;
+  return fecharGrade(gelo);
 }
 
 // ---------- O que vai em cima ----------
@@ -191,7 +170,6 @@ function sortearObjetos(sorteio, tipo, grade, gelo, ehDoChefe, evitar) {
       });
     }
   }
-  grade.blocos = grade.listar(); // a forma está pronta: a lista fica guardada (terreno.js usa a cada passo)
   return { pedras, altos, plantas, armadilhas, solidos };
 }
 
@@ -210,7 +188,7 @@ function mirarFogo(armadilha, grade, solidos) {
   }
 }
 
-// Dá para ir da entrada a todas as saídas (e às outras entradas) sem pisar numa armadilha? Anda de meio em meio metro
+// Dá para ir da entrada a todas as saídas sem pisar numa armadilha? Anda de meio em meio metro
 const PASSO = 0.5;
 const PASSOS = 23; // para cada lado
 const LADO_DO_MAPA = PASSOS * 2 + 1;
@@ -237,7 +215,7 @@ export function temCaminhoLivre(grade, solidos, armadilhas, tipo) {
       fila.push([coluna, linha]);
     }
   }
-  return [...ENTRADAS.slice(1), ...SAIDAS].every(([x, z]) => visitados[lerCasa(z) * LADO_DO_MAPA + lerCasa(x)] === 1);
+  return SAIDAS.every(([x, z]) => visitados[lerCasa(z) * LADO_DO_MAPA + lerCasa(x)] === 1);
 }
 
 // Devolve { grade, gelo (ou null), pedras, altos, plantas, armadilhas }

@@ -11,6 +11,9 @@
 // Versão 1.1.5 (pedido do dono): cada tema são TRÊS ilhas iguais seguidas, uma coisa em cada: onda, onda e chefe
 // (passoDoTema). Sobem sempre duas passagens; entre as ondas as duas ilhas são do mesmo tema e muda só o PRÊMIO
 // (premios.js), que vai escrito na placa. Depois do chefe muda também o tema.
+// Versão 1.1.12 (pedido do dono): o mundo todo é uma grade só de blocos de 2 m. As ilhas e as pontes (ponteDeBlocos.js)
+// se encaixam sem emenda, e onde cada uma fica está em mapasDoMundo.js. "Passagem" aqui é o caminho: a ponte, a ilha
+// aonde ela leva e o prêmio.
 // Quem decide onde se pode andar é terreno.js: o objeto "arena" muda de formas conforme a fase.
 // Sempre de dia (o ciclo de dia e noite saiu na 1.0.7: o visual ficou só claro e alegre).
 // Versão 1.0.23 (pedido do dono): a partida começa no HUB (a casa do macaquinho, "ilha 0"), já
@@ -35,7 +38,7 @@ import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
 import { criarVulcaoDoFundo } from './vulcao.js';
 import { criarEnfeitesDoHub } from './hub.js';
-import { COMECO_DE_CASA, FIM_DE_CASA, Z_DA_TRILHA, criarModeloDeCasa } from './ilhaDeCasa.js';
+import { Z_DA_TRILHA, criarModeloDeCasa } from './ilhaDeCasa.js';
 import { criarPlacaDaEscolha } from './placaDaEscolha.js';
 import { PREMIO_DA_PRIMEIRA_ILHA, PREMIO_DO_KRAKEN } from './premios.js';
 import { criarMacaquinha } from './macaquinha.js';
@@ -51,21 +54,17 @@ import { viuOFinal, contarChegadas } from './historia.js';
 import { atualizarEscuridao, atualizarEscuridaoDoChefe, pedirLuz, lerForcaDasPlantas } from './escuridao.js';
 import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
-import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
+import { criarIlhaFixa, criarModeloDeBlocos } from './ilhaDeBlocos.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
-import {
-  criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem,
-  RAIO_DA_ILHA, MEIA_LARGURA_DA_PASSAGEM, NIVEL_DO_MAR,
-} from './ilhas.js';
+import { medirCostaDaIlha, RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
+import { juntarGrades, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
+import { MAPAS } from './mapasDoMundo.js';
+import { criarPonte } from './ponteDeBlocos.js';
 
 // ===== Valores para ajustar testando =====
-const DISTANCIA_ENTRE_ILHAS = 30; // metros, de meio a meio (38 até a versão 1.0.12, com ilhas maiores)
-// Com duas ilhas as passagens abrem em V: começam lado a lado, ao norte (cabem na tela em pé), e cada
-// uma vai para um lado, até as costas das ilhas não se encostarem
-const DESVIO_DA_ENTRADA = 0.29; // radianos: onde cada passagem começa, na beira da ilha
-const DESVIO_DE_CADA_CAMINHO = 0.66; // radianos: para onde ela vai
 const LUGAR_DA_PLACA_DA_ESCOLHA = 8; // metros ao norte do meio da ilha
-const ENTRADA_DA_PASSAGEM = RAIO_DA_ILHA - 1.5; // a passagem começa e termina dentro das ilhas
+const COMECO_DA_PONTE = 9; // metros do meio da ilha: ali o céu começa a mudar, e a 9 m da outra já mudou...
+const FIM_DO_TRONCO = { paraOLado: 3, paraONorte: 15 }; // ...mas com duas pontes, só depois da curva: antes não se sabe a escolha
 const COSTA_DO_NAVIO = 3.5; // metros
 const ALTURA_DO_FUNDO = -8; // metros: onde a ilha fica escondida
 const SEGUNDOS_PARA_SUBIR = 1; // versão 1.1.4, pedido do dono: bem mais rápido (eram 4)
@@ -73,7 +72,6 @@ const ATRASO_DA_SEGUNDA_ILHA = 1.3; // segundos: sobe quando a câmera da aprese
 const SEGUNDOS_PARA_AFUNDAR = 3;
 const ENTROU_NA_ILHA_NOVA = RAIO_DA_ILHA - 3; // metros do meio: o jogador chegou
 const RAIO_DO_RASO = RAIO_DA_ILHA + 3.5; // a água clareia em cima de uma ilha que está quase saindo do mar
-const LARGURA_DO_RASO_DA_PASSAGEM = 4.2;
 const ALTURA_EM_QUE_O_RASO_APARECE = -6;
 // Pontos de jogo
 const INICIO = { x: 0, z: Z_DA_TRILHA }; // na parte Praia da casa (versão 1.0.53)
@@ -108,7 +106,6 @@ const PASSO_DO_CHEFE = ONDAS_ANTES_DO_CHEFE + 1; // a última ilha de cada tema
 
 const PALETAS = { tropical: obterBioma().paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta };
 const PALETAS_SECRETAS = { abismo: BIOMA_DO_ABISMO.paleta };
-const COMPRIMENTO_DA_PASSAGEM = DISTANCIA_ENTRE_ILHAS - ENTRADA_DA_PASSAGEM * 2;
 
 // Pontos dos mobs: numa roda em volta do meio (só o lugar de guardar)
 function criarGruposDeMobs() {
@@ -176,7 +173,7 @@ export function criarArena() {
   const malhasQueEscondem = [];
   function criarModelo(tipo) {
     const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS)
-      : tipo === 'vendedor' || tipo === 'final' ? criarModeloDaIlha(PALETAS.tropical, OPCOES_DOS_MAPAS, tipo === 'final')
+      : tipo === 'vendedor' || tipo === 'final' ? criarIlhaFixa(PALETAS.tropical, OPCOES_DOS_MAPAS, tipo === 'final' ? 'macaquinha' : 'vendedor')
         : criarModeloDeBlocos(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, tipo);
     modelo.grupo.visible = false;
     cena.add(modelo.grupo);
@@ -219,13 +216,12 @@ export function criarArena() {
     arrumador.arrumar();
   }
 
-  // As 2 passagens de areia
+  // Os 2 caminhos: a ponte (ponteDeBlocos.js), a ilha aonde ela leva e o prêmio. x e z: o meio da
+  // ilha de onde se sai; coluna e linha: onde fica o meio da outra, em blocos, a partir dali
   const passagens = [0, 1].map((indice) => {
-    const passagem = {
-      indice, grupo: criarModeloDaPassagem(bioma.paleta, OPCOES_DOS_MAPAS, COMPRIMENTO_DA_PASSAGEM), // sempre de areia
-      ilha: null, premio: null, ax: 0, az: 0, bx: 0, bz: 0,
-    };
-    cena.add(passagem.grupo);
+    const passagem = { indice, ponte: criarPonte(OPCOES_DOS_MAPAS), ilha: null, premio: null, x: 0, z: 0, coluna: 0, linha: 0 };
+    passagem.ponte.grupo.visible = false;
+    cena.add(passagem.ponte.grupo);
     return passagem;
   });
   const placaDaEscolha = criarPlacaDaEscolha(OPCOES_DOS_MAPAS);
@@ -235,12 +231,11 @@ export function criarArena() {
   // A fila de ilhas da cutscene de abertura (versão 1.0.27)
   const ilhasDaAbertura = criarIlhasDaAbertura({
     cena, agua, paletas: PALETAS, opcoes: OPCOES_DOS_MAPAS,
-    distanciaEntreIlhas: DISTANCIA_ENTRE_ILHAS, entrada: ENTRADA_DA_PASSAGEM, comprimentoDaPassagem: COMPRIMENTO_DA_PASSAGEM,
-    alturaDoFundo: ALTURA_DO_FUNDO, raioDoRaso: RAIO_DO_RASO, larguraDoRasoDaPassagem: LARGURA_DO_RASO_DA_PASSAGEM,
+    alturaDoFundo: ALTURA_DO_FUNDO, raioDoRaso: RAIO_DO_RASO,
     alturaEmQueORasoAparece: ALTURA_EM_QUE_O_RASO_APARECE,
   });
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
-  const arena = { ilhas: [], faixas: [], solidos: [] };
+  const arena = { ilhas: [], solidos: [] };
   prepararPeixeDesenho(OPCOES_DOS_MAPAS); // pinta o peixe já no carregamento, com as opções do mapa
   const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS);
 
@@ -258,6 +253,7 @@ export function criarArena() {
   let vendedor = null; // a barraca, montada quando ele pode aparecer
   const visitadas = []; // os tipos das ilhas onde ele já lutou nesta partida
   let proximas = []; // as passagens em uso agora: uma, ou duas quando há escolha
+  let mundo = null; // a grade da ilha atual, das pontes e das próximas, tudo junto (gradeDeBlocos.js)
   let fase = 'parada'; // 'parada' | 'subindo' | 'ligadas' (esperando o jogador) | 'afundando'
   let tempoDaFase = 0;
   const avisos = { aoLigar: null, aoChegarNaNova: null }; // a tela de missão escuta
@@ -283,7 +279,7 @@ export function criarArena() {
     const modelo = pegarModeloLivre(tipo);
     modelo.sortear?.(sementesPedidas.shift() ?? Math.floor(Math.random() * 2 ** 32), ehDoChefe);
     const temLama = tipo === 'lama';
-    Object.assign(ilha, { modelo, grupo: modelo.grupo, objetos: modelo.objetos, tipo: temLama ? 'tropical' : tipo, temLama, ehVulcanica: tipo === 'vulcanica' });
+    Object.assign(ilha, { modelo, grupo: modelo.grupo, objetos: modelo.objetos, tipo: temLama ? 'tropical' : tipo, temLama, ehVulcanica: tipo === 'vulcanica', vizinhas: undefined });
   }
   // O lugar fica vazio, e o modelo, livre para outro
   function despirIlha(ilha) {
@@ -398,7 +394,7 @@ export function criarArena() {
     modelo.grupo.add(vendedor.grupo);
     modelosPorTipo.vendedor = [modelo];
   }
-  // A da macaquinha (versão 1.0.77): tropical, com a casinha, o gramado e o piquenique
+  // A da macaquinha (versão 1.0.77): tropical, com a casinha e o piquenique
   let cantinhoDela = null;
   function montarIlhaFinal() {
     if (cantinhoDela) return;
@@ -415,20 +411,20 @@ export function criarArena() {
   }
   const ehDoVendedor = (ilha) => ilha.tipo === 'vendedor';
   // O jogador está nesta passagem?
-  function estaNaPassagem(passagem, posicao) {
-    const avanco = medirAvancoNaPassagem(passagem, posicao);
-    const pertoX = passagem.ax + (passagem.bx - passagem.ax) * avanco;
-    const pertoZ = passagem.az + (passagem.bz - passagem.az) * avanco;
-    return Math.hypot(posicao.x - pertoX, posicao.z - pertoZ) < MEIA_LARGURA_DA_PASSAGEM + 1;
+  function estaNaPassagem({ ponte, ilha, x, z }, posicao) {
+    return ponte.grade.temEm(posicao.x - x, posicao.z - z) || Math.hypot(posicao.x - ilha.x, posicao.z - ilha.z) < RAIO_DA_ILHA + 2;
   }
 
-  // Quanto o jogador já andou da passagem (0 no começo, 1 no fim)
-  function medirAvancoNaPassagem(passagem, posicao) {
-    const direcaoX = passagem.bx - passagem.ax;
-    const direcaoZ = passagem.bz - passagem.az;
-    const comprimento = Math.hypot(direcaoX, direcaoZ) || 1;
-    const avanco = ((posicao.x - passagem.ax) * direcaoX + (posicao.z - passagem.az) * direcaoZ) / (comprimento * comprimento);
-    return Math.min(1, Math.max(0, avanco));
+  // Quanto o jogador já andou da passagem (0 no começo, 1 no fim). Ela faz curva: soma o que andou para o norte e para o lado
+  function medirAvancoNaPassagem({ ilha, x, z }, posicao) {
+    const faltaParaOLado = Math.abs(ilha.x - x);
+    const temEscolha = faltaParaOLado > 0;
+    const comecoNoNorte = temEscolha ? FIM_DO_TRONCO.paraONorte : COMECO_DA_PONTE;
+    const paraOLado = temEscolha ? faltaParaOLado - FIM_DO_TRONCO.paraOLado : 0;
+    const paraONorte = Math.abs(ilha.z - z) - comecoNoNorte - COMECO_DA_PONTE;
+    const andouParaOLado = Math.min(paraOLado, Math.max(0, (posicao.x - x) * Math.sign(ilha.x - x) - FIM_DO_TRONCO.paraOLado));
+    const andouParaONorte = Math.min(paraONorte, Math.max(0, z - comecoNoNorte - posicao.z));
+    return (andouParaOLado + andouParaONorte) / (paraOLado + paraONorte);
   }
 
   // Põe as próximas ilhas e as passagens no fundo do mar, já vestidas e com tudo inteiro
@@ -439,10 +435,10 @@ export function criarArena() {
     const livres = outrasIlhas();
     livres.forEach(despirIlha);
     proximas = tipos.map((tipo, i) => {
-      const lado = i === 0 ? -1 : 1; // da esquerda para a direita
-      return tipos.length === 1 ? prepararCaminho(passagens[i], livres[i], tipo, 0, 0)
-        : prepararCaminho(passagens[i], livres[i], tipo, lado * DESVIO_DA_ENTRADA, lado * DESVIO_DE_CADA_CAMINHO);
+      const idDaPonte = tipos.length === 1 ? 'ponteReta' : ['ponteDaEsquerda', 'ponteDaDireita'][i];
+      return prepararCaminho(passagens[i], livres[i], tipo, idDaPonte);
     });
+    montarMundo();
     if (tipos.length > 1) {
       proximas.forEach((passagem, i) => { passagem.premio = tipos[i] === 'vendedor' ? null : tipos[i] === 'navio' ? PREMIO_DO_KRAKEN : premios[i]; });
       placaDaEscolha.escrever(proximas.map(({ ilha, premio }) => ({ nome: temNome ? NOMES_DAS_ILHAS[ilha.tipo] : null, premio, ehDoChefe: vaiParaOChefe() })));
@@ -450,24 +446,38 @@ export function criarArena() {
     } else proximas[0].premio = { navio: PREMIO_DO_KRAKEN, final: null }[tipos[0]] ?? null;
     conves.restaurar();
   }
-  // Radianos a partir do norte. desvioDaEntrada: em que ponto da beira a passagem começa; desvio: para onde vai
-  function prepararCaminho(passagem, ilha, tipo, desvioDaEntrada, desvio) {
+  function prepararCaminho(passagem, ilha, tipo, idDaPonte) {
     const atual = ilhaAtual();
-    const direcaoX = Math.sin(desvio);
-    const direcaoZ = -Math.cos(desvio); // norte = -z
+    const [coluna, linha] = MAPAS[idDaPonte].leva;
     vestirIlha(ilha, tipo, vaiParaOChefe());
     if (tipo === 'final') receberMacaquinha(ilha);
-    passagem.ilha = ilha;
-    passagem.ax = atual.x + Math.sin(desvioDaEntrada) * ENTRADA_DA_PASSAGEM;
-    passagem.az = atual.z - Math.cos(desvioDaEntrada) * ENTRADA_DA_PASSAGEM;
-    passagem.bx = passagem.ax + direcaoX * COMPRIMENTO_DA_PASSAGEM;
-    passagem.bz = passagem.az + direcaoZ * COMPRIMENTO_DA_PASSAGEM;
-    passagem.grupo.position.set(passagem.ax, ALTURA_DO_FUNDO, passagem.az);
-    passagem.grupo.rotation.y = Math.atan2(-direcaoX, -direcaoZ); // o modelo sai para o -z dele
-    posicionarIlha(ilha, passagem.bx + direcaoX * ENTRADA_DA_PASSAGEM, passagem.bz + direcaoZ * ENTRADA_DA_PASSAGEM, ALTURA_DO_FUNDO);
+    Object.assign(passagem, { ilha, x: atual.x, z: atual.z, coluna, linha });
+    posicionarIlha(ilha, atual.x + coluna * TAMANHO_DO_BLOCO, atual.z + linha * TAMANHO_DO_BLOCO, ALTURA_DO_FUNDO);
     restaurarObjetosDaIlha(ilha);
+    const { grade } = atual.modelo;
+    passagem.ponte.escolher(idDaPonte, (daColuna, daLinha) => Boolean(grade?.tem(daColuna, daLinha) || ilha.modelo.grade?.tem(daColuna - coluna, daLinha - linha)));
     mudarAlturaDaPassagem(passagem, ALTURA_DO_FUNDO);
     return passagem;
+  }
+  // Versão 1.1.12: a ilha atual, as pontes e as próximas são blocos da mesma grade. As que vão subir já são desenhadas
+  // com a emenda aberta; a atual, só quando as pontes chegam (desenharIlha)
+  function montarMundo() {
+    const atual = ilhaAtual();
+    const partes = [{ grade: atual.modelo.grade, coluna: 0, linha: 0 }];
+    for (const { ponte, ilha, coluna, linha } of proximas) partes.push({ grade: ponte.grade, coluna: 0, linha: 0 }, { grade: ilha.modelo.grade, coluna, linha });
+    mundo = juntarGrades(partes.filter(({ grade }) => grade)); // o navio não é de blocos
+    const paleta = PALETAS[atual.tipo] || PALETAS_SECRETAS[atual.tipo];
+    for (const { ponte, ilha, coluna, linha } of proximas) {
+      const navios = [atual, ilha].filter(({ modelo }) => !modelo.grade).map(({ x, z }) => ({ x: x - atual.x, z: z - atual.z, raio: RAIO_DA_ILHA }));
+      ponte.desenhar(paleta || PALETAS.tropical, paleta ? atual.tipo : 'tropical', atual.x, atual.z, mundo.tem, navios);
+      desenharIlha(ilha, coluna, linha, mundo);
+    }
+  }
+  // vizinhas: a grade do mundo, com as pontes ligadas, ou null (sozinha no mar). Só redesenha se mudou
+  function desenharIlha(ilha, coluna, linha, vizinhas) {
+    if (!ilha.modelo.desenharPiso || ilha.vizinhas === vizinhas) return;
+    ilha.vizinhas = vizinhas;
+    ilha.modelo.desenharPiso(ilha.x, ilha.z, vizinhas ? (daColuna, daLinha) => vizinhas.tem(daColuna + coluna, daLinha + linha) : undefined);
   }
 
   // A ilha vai ser usada de novo: pedras e coqueiros voltam inteiros
@@ -482,14 +492,13 @@ export function criarArena() {
     const ehNavio = ilha.tipo === 'navio';
     const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE && !ehNavio ? RAIO_DO_RASO : 0;
     agua.definirCostaDaIlha(ilhas.indexOf(ilha), ilha.x, ilha.z, ehNavio ? Math.min(COSTA_DO_NAVIO, medirCostaDaIlha(altura)) : medirCostaDaIlha(altura), raso, ilha.modelo?.mapaDaCosta);
-    // A casa é comprida: a costa dela usa a conta da 2ª passagem, que em casa não existe
-    if (ilha.ehHub) agua.definirCostaDaPassagem(1, ilha.x + COMECO_DE_CASA, ilha.z, ilha.x + FIM_DE_CASA, ilha.z, medirCostaDaIlha(altura), raso);
   }
   function mudarAlturaDaPassagem(passagem, altura) {
-    passagem.grupo.position.y = altura;
-    passagem.grupo.visible = altura > ALTURA_DO_FUNDO + 0.5;
-    const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE ? LARGURA_DO_RASO_DA_PASSAGEM : 0;
-    agua.definirCostaDaPassagem(passagem.indice, passagem.ax, passagem.az, passagem.bx, passagem.bz, medirCostaDaPassagem(altura), raso);
+    const { ponte: { grupo, meio, mapaDaCosta }, indice, x, z } = passagem;
+    grupo.position.set(x, altura, z);
+    grupo.visible = altura > ALTURA_DO_FUNDO + 0.5;
+    const raso = altura > ALTURA_EM_QUE_O_RASO_APARECE ? RAIO_DO_RASO : 0;
+    agua.definirCostaDaPonte(indice, x + (meio?.x ?? 0), z + (meio?.z ?? 0), medirCostaDaIlha(altura), raso, mapaDaCosta);
   }
 
   function mudarAlturaDasProximas(altura) {
@@ -527,14 +536,13 @@ export function criarArena() {
     return metros;
   }
 
-  // Muda as formas onde se anda: só a ilha atual, ou ela e as próximas, ligadas pelas passagens
+  // Muda as formas onde se anda: só a ilha atual, ou ela e as próximas, ligadas pelas pontes
   function definirChao(temPassagens) {
     const ilhasDoChao = [ilhaAtual(), ...(temPassagens ? proximas.map((passagem) => passagem.ilha) : [])];
-    arena.ilhas = ilhasDoChao.map(formaDaIlha);
-    arena.faixas = temPassagens ? proximas.map(({ ax, az, bx, bz }) => ({ ax, az, bx, bz, meiaLargura: MEIA_LARGURA_DA_PASSAGEM })) : [];
-    // Em casa se anda por toda a ilha comprida (versão 1.0.53)
-    const casa = ilhasDoChao.find((ilha) => ilha.ehHub);
-    if (casa) arena.faixas.push({ ax: casa.x + COMECO_DE_CASA, az: casa.z, bx: casa.x + FIM_DE_CASA, bz: casa.z, meiaLargura: RAIO_DA_ILHA - 1.5 });
+    const atual = ilhaAtual();
+    // Com as pontes, um chão só; o navio, que não é de blocos, continua redondo
+    arena.ilhas = temPassagens ? [{ x: atual.x, z: atual.z, grade: mundo }, ...ilhasDoChao.filter((ilha) => !ilha.modelo.grade).map(formaDaIlha)] : [formaDaIlha(atual)];
+    desenharIlha(atual, 0, 0, temPassagens ? mundo : null);
     arena.solidos = ilhasDoChao.flatMap(solidosDaIlha);
     // Só dá para bater nos objetos das ilhas onde se anda (do modelo vestido)
     for (const ilha of ilhas) {
@@ -742,7 +750,10 @@ export function criarArena() {
     estaNoHub: () => ilhaAtual().ehHub,
     // Cutscene de abertura (versão 1.0.27): a fila de ilhas sobe com a macaquinha na final
     mostrarIlhasDaAbertura() {
-      ilhasDaAbertura.mostrar();
+      // A ponte da fila sai da ilha 1: ela também abre a beira do norte
+      const { ilha, coluna, linha } = proximas[0];
+      ilhasDaAbertura.mostrar(ilha.modelo.grade);
+      desenharIlha(ilha, coluna, linha, juntarGrades([{ grade: mundo, coluna: 0, linha: 0 }, { grade: ilhasDaAbertura.primeiraPonte.grade, coluna, linha }]));
       ilhasDaAbertura.grupoDaFinal.add(macaquinha.modelo);
       macaquinha.modelo.position.set(LUGAR_DA_MACAQUINHA.x, 0, LUGAR_DA_MACAQUINHA.z);
       macaquinha.modelo.rotation.set(0, 0, 0);
@@ -751,6 +762,7 @@ export function criarArena() {
     terminarIlhasDaAbertura(foiPulada) {
       if (macaquinha.modelo.parent === ilhasDaAbertura.grupoDaFinal) ilhasDaAbertura.grupoDaFinal.remove(macaquinha.modelo);
       levarMacaquinhaParaCasa();
+      desenharIlha(proximas[0].ilha, proximas[0].coluna, proximas[0].linha, mundo); // a beira do norte da ilha 1 volta
       if (foiPulada) ilhasDaAbertura.esconder();
       else ilhasDaAbertura.afundar();
     },

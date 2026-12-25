@@ -2,16 +2,19 @@
 // Junta as partes: o sorteio (sorteioDaIlha.js), o piso (pisoDeBlocos.js), as pedras, os coqueiros e as plantas
 // (peças de ilhas.js) e as armadilhas (armadilhas.js). Quem as sobe, afunda e troca é mapaDaArena.js.
 // Cada modelo nasce com o MÁXIMO de pedras e coqueiros, e o sorteio só os muda de lugar: nada é criado no meio da
-// partida além do desenho do chão. Os que sobram ficam guardados bem no fundo (estaFora).
+// partida além do desenho do chão. A do vendedor e a da macaquinha vêm de um mapa desenhado (mapasDoMundo.js). Os que sobram ficam guardados bem no fundo (estaFora).
 import * as THREE from 'three';
 import { obterMaterial } from './personagem.js';
 import { criarSorteio } from './texturasDoRelevo.js';
-import { adicionarBuraco, adicionarFitaNoChao, criarAltoDaIlha, criarPedraDoTema } from './ilhas.js';
+import { adicionarBuraco, adicionarFitaNoChao, criarAltoDaIlha, criarPedraDoTema, criarPedraSolta } from './ilhas.js';
 import { criarArmadilhasDaIlha } from './armadilhas.js';
 import { escreverPiso } from './pisoDeBlocos.js';
 import { criarChaoDeLama, POCAS } from './pocasDeLama.js';
 import { criarPlantaQueBrilha, lerCorDaPlanta } from './plantasDoAbismo.js';
-import { acharBloco, sortearIlha, MAXIMO_DE_ALTOS, MAXIMO_DE_PEDRAS, MAXIMO_DE_PLANTAS, TAMANHO_DO_BLOCO } from './sorteioDaIlha.js';
+import { lerMapa } from './gradeDeBlocos.js';
+import { criarMapaDaCosta, medirCosta } from './mapaDaCosta.js';
+import { MAPAS } from './mapasDoMundo.js';
+import { sortearIlha, MAXIMO_DE_ALTOS, MAXIMO_DE_PEDRAS, MAXIMO_DE_PLANTAS } from './sorteioDaIlha.js';
 
 // ===== Valores para ajustar testando =====
 const GOLPES_NA_PEDRA_DA_LAMA = 6; // aguenta mais: é nela que o Crocodilo-marinho bate a cabeça
@@ -26,10 +29,8 @@ const LONGE_DA_BEIRA = 1.1; // metros: onde elas acabam
 const RAIO_MAXIMO_DAS_RACHADURAS = 7.4;
 // Plantas do Abismo: [forma, cor], uma de cada
 const PLANTAS = [['cogumelo', 'verde'], ['dedos', 'azul'], ['cogumelo', 'rosa'], ['cogumelo', 'verde'], ['dedos', 'rosa'], ['dedos', 'azul']];
+const SEMENTE_DO_PISO_FIXO = 7; // dos enfeites do chão delas e da casa
 const FUNDO = -60; // metros: onde ficam as peças que não saíram no sorteio
-// O mapa da costa para o mar (aguaDaIlha.js): a distância de cada ponto até o chão mais perto
-export const METROS_DO_MAPA_DA_COSTA = 40;
-const PONTOS_DO_MAPA_DA_COSTA = 64;
 // ========================================
 
 function sortearRachaduras(sorteio, grade) {
@@ -53,8 +54,10 @@ function sortearRachaduras(sorteio, grade) {
 }
 
 // paleta: a do bioma. tipo: 'tropical', 'lama' (a Tropical do Crocodilo-marinho), 'vulcanica', 'gelo' ou 'abismo'.
-// Devolve o modelo: o mesmo que criarModeloDaIlha (ilhas.js) e mais
-// - sortear(semente, ehDoChefe): monta outra ilha com as mesmas peças;
+// Devolve o modelo: o mesmo que criarIlhaFixa e mais
+// - sortear(semente, ehDoChefe): monta outra ilha com as mesmas peças. O chão só é desenhado por desenharPiso;
+// - desenharPiso(x, z, temVizinho): x, z: o lugar dela no mundo; temVizinho: ver pisoDeBlocos.js. De novo quando uma
+//   ponte chega ou vai embora;
 // - grade: onde há chão; temGelo(x, z); caminhosDaLava; armadilhas; mapaDaCosta: a textura para o mar.
 // temArmadilhas: falso só nas da abertura, onde ninguém pisa
 export function criarModeloDeBlocos(paleta, opcoes, tipo, temArmadilhas = true) {
@@ -101,9 +104,9 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, temArmadilhas = true) 
   const armadilhas = temArmadilhas ? criarArmadilhasDaIlha(tipo, opcoes) : null;
   if (armadilhas) grupo.add(armadilhas.grupo);
 
-  const distancias = new Uint16Array(PONTOS_DO_MAPA_DA_COSTA ** 2);
-  const mapaDaCosta = new THREE.DataTexture(distancias, PONTOS_DO_MAPA_DA_COSTA, PONTOS_DO_MAPA_DA_COSTA, THREE.RedFormat, THREE.HalfFloatType);
-  mapaDaCosta.minFilter = mapaDaCosta.magFilter = THREE.LinearFilter;
+  const mapaDaCosta = criarMapaDaCosta();
+  let desenho = null; // o que o sorteio deixou para o chão: { grade, gelo }...
+  let estaLivre = null; // ...e onde cabe um enfeite
 
   // Põe cada peça onde o sorteio mandou; as que sobraram vão para o fundo
   function arrumarPecas(solidos, lugares, medir) {
@@ -164,35 +167,59 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, temArmadilhas = true) 
         }
       }
       const ocupados = [...ilha.solidos, ...ilha.armadilhas.map(({ x, z }) => ({ x, z, raio: 1.1 })), ...evitar];
-      piso.geometry.dispose(); // solta da placa de vídeo o chão de antes
-      escreverPiso(piso.geometry, ilha, paleta, tipo, sorteio, (x, z) => ocupados.every((lugar) => Math.hypot(x - lugar.x, z - lugar.z) > lugar.raio + 0.15));
-      medirCosta(ilha.grade, distancias);
-      mapaDaCosta.needsUpdate = true;
+      desenho = { grade: ilha.grade, gelo: ilha.gelo };
+      estaLivre = (x, z) => ocupados.every((lugar) => Math.hypot(x - lugar.x, z - lugar.z) > lugar.raio + 0.15);
+      medirCosta(ilha.grade, mapaDaCosta);
+    },
+    desenharPiso(x, z, temVizinho) {
+      escreverPiso(piso.geometry, { ...desenho, x, z, temVizinho }, paleta, tipo, criarSorteio(modelo.semente + 1), estaLivre);
     },
   };
   return modelo;
 }
 
-// Metros de cada ponto até o bloco de chão mais perto (0 em cima dele), para a espuma seguir a forma da ilha
-function medirCosta(grade, distancias) {
-  const meio = TAMANHO_DO_BLOCO / 2;
-  // Só os da beira: os de dentro nunca são os mais perto de quem está fora
-  const daBeira = grade.listar().filter(([coluna, linha]) => grade.contarVizinhos(coluna, linha) < 4);
-  for (let linha = 0; linha < PONTOS_DO_MAPA_DA_COSTA; linha++) {
-    for (let coluna = 0; coluna < PONTOS_DO_MAPA_DA_COSTA; coluna++) {
-      const x = ((coluna + 0.5) / PONTOS_DO_MAPA_DA_COSTA - 0.5) * METROS_DO_MAPA_DA_COSTA;
-      const z = ((linha + 0.5) / PONTOS_DO_MAPA_DA_COSTA - 0.5) * METROS_DO_MAPA_DA_COSTA;
-      let menor = 0;
-      if (!grade.tem(acharBloco(x), acharBloco(z))) {
-        menor = Infinity;
-        for (const bloco of daBeira) {
-          const foraX = Math.max(0, Math.abs(x - bloco[0] * TAMANHO_DO_BLOCO) - meio);
-          const foraZ = Math.max(0, Math.abs(z - bloco[1] * TAMANHO_DO_BLOCO) - meio);
-          menor = Math.min(menor, foraX * foraX + foraZ * foraZ);
-        }
-        menor = Math.sqrt(menor);
-      }
-      distancias[linha * PONTOS_DO_MAPA_DA_COSTA + coluna] = THREE.DataUtils.toHalfFloat(menor);
-    }
+// O chão de um mapa desenhado (mapasDoMundo.js): a casa, o vendedor e a macaquinha. Devolve { malha, grade, mapaDaCosta,
+// desenharPiso }. estaLivre(x, z): dá para pôr um enfeite ali
+export function criarPisoDoMapa(paleta, opcoes, id, estaLivre) {
+  const { grade, ehPiso } = lerMapa(id);
+  const malha = new THREE.Mesh(new THREE.BufferGeometry(), obterMaterial(0xffffff, opcoes, { degrade: true }));
+  malha.frustumCulled = false; // a curvatura mexe nos pontos
+  return {
+    malha,
+    grade,
+    mapaDaCosta: medirCosta(grade, criarMapaDaCosta()),
+    desenharPiso(x, z, temVizinho) {
+      escreverPiso(malha.geometry, { grade, temTapete: ehPiso, x, z, temVizinho }, paleta, 'tropical', criarSorteio(SEMENTE_DO_PISO_FIXO), estaLivre);
+    },
+  };
+}
+
+// A ilha do vendedor ou a da macaquinha: sempre iguais, com tudo o que está no mapa delas. O mesmo formato dos modelos
+// sorteados
+export function criarIlhaFixa(paleta, opcoes, id) {
+  const grupo = new THREE.Group();
+  const { pedras, coqueiros, meioOcupado } = MAPAS[id];
+  const solidosLocais = [];
+  const malhasQueEscondem = [];
+  const porPeca = (peca, x, z, giro, dados) => {
+    peca.position.set(x, 0, z);
+    peca.rotation.y = giro;
+    grupo.add(peca);
+    malhasQueEscondem.push(peca.children[0]);
+    solidosLocais.push({ x, z, ...dados, modelo: peca });
+  };
+  for (const [x, z, tamanho, altura, giro] of pedras) {
+    const pedra = criarPedraSolta(paleta, opcoes);
+    pedra.scale.set(tamanho, altura, tamanho);
+    // O topo plano da pedra tem uns 55% do raio: dá para ficar em cima dele
+    porPeca(pedra, x, z, giro, { raio: tamanho, altura, raioDoTopo: tamanho * 0.5, ehCoqueiro: false, coresDosPedacos: [paleta.rocha] });
   }
+  for (const [x, z, giro] of coqueiros) {
+    const { modelo, ...dados } = criarAltoDaIlha(paleta, opcoes, 'tropical');
+    porPeca(modelo, x, z, giro, dados);
+  }
+  const estaLivre = (x, z) => Math.hypot(x, z) > meioOcupado && solidosLocais.every((solido) => Math.hypot(x - solido.x, z - solido.z) > solido.raio + 0.15);
+  const { malha, ...piso } = criarPisoDoMapa(paleta, opcoes, id, estaLivre);
+  grupo.add(malha);
+  return { grupo, solidosLocais, malhasQueEscondem, buracosLocais: [], pocasLocais: [], ...piso };
 }

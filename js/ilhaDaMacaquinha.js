@@ -1,7 +1,7 @@
 // A ilha da macaquinha (versão 1.0.77, pedido do dono: "a ilha dela tem uma casinha e um gramadinho onde o
-// pôr do sol desce com um piquenique montado"): a casinha, o gramado mais claro, as flores, a cerca e o
-// piquenique, perto da beira do norte, para o mar e o sol aparecerem logo atrás. O chão, a pedra e os
-// coqueiros são de ilhas.js; quem põe tudo no mapa é mapaDaArena.js; as cenas, cenasDeChegada.js.
+// pôr do sol desce com um piquenique montado"): a casinha, as flores, a cerca e o
+// piquenique, perto da beira do norte, para o mar e o sol aparecerem logo atrás. O chão, a trilha, a pedra e os
+// coqueiros estão em mapasDoMundo.js (ilhaDeBlocos.js os monta); quem põe tudo no mapa é mapaDaArena.js; as cenas, cenasDeChegada.js.
 // Os lugares são em volta do meio da ilha; ele chega pelo sul (+z).
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
@@ -16,13 +16,11 @@ export const DISTANCIA_PARA_A_CENA = 2.4; // metros dela: a cena começa sozinha
 const LUGAR_DA_CASINHA = { x: -4.4, z: -4.3, giro: 0.5 };
 const RAIO_DA_CASINHA = 1.45; // metros (a parede)
 const ALTURA_DA_PAREDE = 1.5;
-const RAIO_DO_GRAMADO = 3.6;
 // Cores
 const COR_DA_PAREDE = 0xffe3c4;
 const COR_DO_TELHADO = 0xf07a9a;
 const COR_DA_MADEIRA = 0xa8683a;
 const COR_DA_CERCA = 0xfff4e0;
-const COR_DO_GRAMADO = 0xc6f070;
 const CORES_DAS_FLORES = [0xff6fa3, 0xffffff, 0xffd23a];
 // =========================================
 
@@ -31,9 +29,6 @@ const FLORES = [[-2.5, -3.2], [-2.9, -2.7], [-1.9, -2.9], [2.7, -6.6], [3.1, -6.
 const TUFOS = [[-1.7, -7.6], [1.5, -7.9], [3.4, -5.3], [-2.6, -4.1], [2.2, -2.6], [-1.2, -2.4], [-3.4, -1.9]];
 // A cerca: ripas ao longo desta linha, no lado de trás da casinha
 const CERCA = [[-6.9, -2.1], [-7.1, -3.2], [-6.9, -4.3], [-6.4, -5.4], [-5.6, -6.3], [-4.5, -6.9]];
-// As pedras do caminho, da entrada até a toalha
-const PEDRAS_DO_CAMINHO = [[0.25, 6.2], [-0.2, 4.9], [0.2, 3.6], [-0.15, 2.3], [0.25, 1], [-0.1, -0.3], [0.2, -1.6], [0.05, -2.8]];
-
 const criarParede = () => criarPecaPorAneis([
   { y: 0, pontos: anelRedondo(8, RAIO_DA_CASINHA, RAIO_DA_CASINHA), luz: 0.95 },
   { y: ALTURA_DA_PAREDE, pontos: anelRedondo(8, RAIO_DA_CASINHA * 0.95, RAIO_DA_CASINHA * 0.95) },
@@ -46,27 +41,6 @@ const criarTelhado = () => criarPecaPorAneis([
   { y: 1.35, pontos: anelRedondo(10, 0.62, 0.62).map(([x, z]) => [x + 0.06, z]), luz: 1.1 },
   { y: 1.75, pontos: [[0.16, 0]], luz: 1.15 },
 ]);
-const criarGramado = () => {
-  const vertices = [];
-  const ANEIS = 5;
-  const VOLTA = 28;
-  const lerPonto = (anel, i) => {
-    const angulo = (i / VOLTA) * Math.PI * 2;
-    const raio = (anel / ANEIS) * RAIO_DO_GRAMADO * (anel === ANEIS ? 1 + 0.05 * Math.sin(angulo * 6) + 0.04 * Math.sin(angulo * 11) : 1);
-    return [Math.sin(angulo) * raio * 1.05, 0, Math.cos(angulo) * raio * 0.8];
-  };
-  // Em anéis, para a curvatura do mundo dobrar por eles
-  for (let anel = 0; anel < ANEIS; anel++) {
-    for (let i = 0; i < VOLTA; i++) {
-      const [a, b, c, d] = [lerPonto(anel, i), lerPonto(anel + 1, i), lerPonto(anel + 1, i + 1), lerPonto(anel, i + 1)];
-      vertices.push(...a, ...b, ...c, ...a, ...c, ...d); // virados para cima
-    }
-  }
-  const geometria = new THREE.BufferGeometry();
-  geometria.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  geometria.computeVertexNormals();
-  return geometria;
-};
 
 function criarCasinha(opcoes) {
   const casinha = new THREE.Group();
@@ -193,14 +167,12 @@ export function criarPiquenique(opcoes) {
 export function criarCantinhoDaMacaquinha(opcoes) {
   const grupo = new THREE.Group();
   grupo.name = 'cantinhoDaMacaquinha';
-  const gramado = new THREE.Mesh(criarGramado(), obterMaterial(COR_DO_GRAMADO, opcoes));
-  gramado.position.set(LUGAR_DO_PIQUENIQUE.x, 0.01, LUGAR_DO_PIQUENIQUE.z + 0.4);
   const casinha = criarCasinha(opcoes);
   casinha.position.set(LUGAR_DA_CASINHA.x, 0, LUGAR_DA_CASINHA.z);
   casinha.rotation.y = LUGAR_DA_CASINHA.giro;
   const piquenique = criarPiquenique(opcoes);
   piquenique.position.set(LUGAR_DO_PIQUENIQUE.x, 0, LUGAR_DO_PIQUENIQUE.z);
-  grupo.add(gramado, casinha, criarCerca(opcoes), piquenique);
+  grupo.add(casinha, criarCerca(opcoes), piquenique);
   FLORES.forEach(([x, z], i) => {
     const flor = criarFlor(CORES_DAS_FLORES[i % CORES_DAS_FLORES.length], opcoes);
     flor.position.set(x, 0, z);
@@ -213,16 +185,6 @@ export function criarCantinhoDaMacaquinha(opcoes) {
     tufo.position.set(x, 0, z);
     tufo.rotation.y = i * 2.3;
     grupo.add(tufo);
-  });
-  const pedra = obterMaterial(0xe6d3ae, opcoes);
-  PEDRAS_DO_CAMINHO.forEach(([x, z], i) => {
-    const lugar = new THREE.Group();
-    lugar.position.set(x, 0, z);
-    lugar.rotation.y = i * 1.3;
-    adicionarPecaComContorno(lugar, 'pedra-do-caminho', () => criarPecaPorAneis([
-      { y: -0.02, pontos: anelRedondo(7, 0.42, 0.34) }, { y: 0.07, pontos: anelRedondo(7, 0.38, 0.3), luz: 1.1 },
-    ]), pedra, opcoes, CONTORNO_DO_CORPO);
-    grupo.add(lugar);
   });
   // Nada disto se mexe: uma malha só por cor (juntarPecas.js)
   const parado = juntarTudo(grupo);
