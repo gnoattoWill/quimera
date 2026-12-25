@@ -42,27 +42,37 @@ const SAIDAS = [[0, -8], [2.4, -8.1], [-2.4, -8.1]];
 const VIZINHOS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 // ---------- A grade ----------
-const LARGURA = (BLOCOS_ATE_A_BEIRA + 1) * 2 + 1; // com uma volta vazia
-const lerIndice = (coluna, linha) => (linha + BLOCOS_ATE_A_BEIRA + 1) * LARGURA + coluna + BLOCOS_ATE_A_BEIRA + 1;
 export const acharBloco = (metros) => Math.round(metros / TAMANHO_DO_BLOCO);
 
-function criarGrade() {
-  const cheios = new Uint8Array(LARGURA * LARGURA);
+// ateColuna e ateLinha: quantos blocos vão do meio até a beira, para cada lado
+function criarGrade(ateColuna = BLOCOS_ATE_A_BEIRA, ateLinha = BLOCOS_ATE_A_BEIRA) {
+  const largura = ateColuna * 2 + 1;
+  const cheios = new Uint8Array(largura * (ateLinha * 2 + 1));
+  const lerIndice = (coluna, linha) => (linha + ateLinha) * largura + coluna + ateColuna;
+  const todos = [];
+  for (let linha = -ateLinha; linha <= ateLinha; linha++) for (let coluna = -ateColuna; coluna <= ateColuna; coluna++) todos.push([coluna, linha]);
   const grade = {
-    tem: (coluna, linha) => Math.abs(coluna) <= BLOCOS_ATE_A_BEIRA && Math.abs(linha) <= BLOCOS_ATE_A_BEIRA && cheios[lerIndice(coluna, linha)] === 1,
+    todos, // os lugares todos, com chão ou não
+    tem: (coluna, linha) => Math.abs(coluna) <= ateColuna && Math.abs(linha) <= ateLinha && cheios[lerIndice(coluna, linha)] === 1,
     temEm: (x, z) => grade.tem(acharBloco(x), acharBloco(z)),
     por(coluna, linha, cheio = true) { cheios[lerIndice(coluna, linha)] = cheio ? 1 : 0; },
     // Tem chão no ponto e a "folga" metros dele, para os quatro lados
     cabe: (x, z, folga) => grade.temEm(x, z) && VIZINHOS.every(([deX, deZ]) => grade.temEm(x + deX * folga, z + deZ * folga)),
     contarVizinhos: (coluna, linha) => VIZINHOS.filter(([deX, deZ]) => grade.tem(coluna + deX, linha + deZ)).length,
     estaCercado: (coluna, linha) => [-1, 0, 1].every((deX) => [-1, 0, 1].every((deZ) => grade.tem(coluna + deX, linha + deZ))),
-    listar: () => TODOS.filter(([coluna, linha]) => grade.tem(coluna, linha)),
+    listar: () => todos.filter(([coluna, linha]) => grade.tem(coluna, linha)),
   };
   return grade;
 }
-const TODOS = [];
-for (let linha = -BLOCOS_ATE_A_BEIRA; linha <= BLOCOS_ATE_A_BEIRA; linha++) {
-  for (let coluna = -BLOCOS_ATE_A_BEIRA; coluna <= BLOCOS_ATE_A_BEIRA; coluna++) TODOS.push([coluna, linha]);
+
+// As ilhas que não são sorteadas (versão 1.1.10): a do vendedor e a da macaquinha, com a forma da do chefe, e a casa,
+// comprida: metadeReta é quantos metros ela vai do meio até onde começam as pontas redondas
+export const medirAteOMeio = (x, z, metadeReta) => Math.hypot(Math.max(0, Math.abs(x) - metadeReta), z);
+export function criarGradeFixa(metadeReta = 0) {
+  const grade = criarGrade(BLOCOS_ATE_A_BEIRA + Math.floor(metadeReta / TAMANHO_DO_BLOCO));
+  for (const [coluna, linha] of grade.todos) grade.por(coluna, linha, medirAteOMeio(coluna * TAMANHO_DO_BLOCO, linha * TAMANHO_DO_BLOCO, metadeReta) <= RAIO_DA_ILHA_DO_CHEFE);
+  grade.blocos = grade.listar();
+  return grade;
 }
 
 // Sempre tem chão: o miolo, a entrada e as saídas
@@ -75,7 +85,7 @@ function ehFixo(coluna, linha) {
 function sortearForma(sorteio, ehDoChefe) {
   const grade = criarGrade();
   const comecos = [sorteio() * Math.PI * 2, sorteio() * Math.PI * 2];
-  for (const [coluna, linha] of TODOS) {
+  for (const [coluna, linha] of grade.todos) {
     const longe = Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO;
     const angulo = Math.atan2(coluna, linha);
     const beira = ehDoChefe ? RAIO_DA_ILHA_DO_CHEFE : RAIO_MEDIO + RAIO_VARIA[0] * Math.sin(angulo * 2 + comecos[0]) + RAIO_VARIA[1] * Math.sin(angulo * 3 + comecos[1]) + (sorteio() - 0.5) * 1.6;
@@ -83,7 +93,7 @@ function sortearForma(sorteio, ehDoChefe) {
   }
   // Tira as pontas de um bloco só e tapa os buraquinhos
   for (let vez = 0; vez < 3 && !ehDoChefe; vez++) {
-    for (const [coluna, linha] of TODOS) {
+    for (const [coluna, linha] of grade.todos) {
       const vizinhos = grade.contarVizinhos(coluna, linha);
       if (vizinhos >= 3) grade.por(coluna, linha);
       else if (vizinhos <= 1 && !ehFixo(coluna, linha)) grade.por(coluna, linha, false);

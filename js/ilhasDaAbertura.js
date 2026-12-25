@@ -7,8 +7,8 @@
 // Quando a cena acaba elas afundam e somem; o jogo segue com as 2 ilhas de sempre.
 // Os modelos são criados uma vez (a geometria é a mesma das ilhas do jogo, guardada em ilhas.js).
 import { criarCantinhoDaMacaquinha } from './ilhaDaMacaquinha.js';
-import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
-import { criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
+import { criarIlhaFixa, criarModeloDeBlocos } from './ilhaDeBlocos.js';
+import { criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
 
 const SEGUNDOS_PARA_AFUNDAR = 2.5;
 const SEMENTE = 11; // do sorteio das pedras: na abertura elas são sempre iguais
@@ -25,7 +25,7 @@ export function criarIlhasDaAbertura(config) {
     return grupo;
   };
   const modelos = {};
-  let mapaDaCosta = null; // as de chefe têm todas a mesma forma (sorteioDaIlha.js): um mapa serve às três
+  let mapaDaCosta = null; // as de chefe têm todas a mesma forma (sorteioDaIlha.js), e a final também: um mapa serve às quatro
   for (const tipo of Object.keys(config.paletas)) {
     const modelo = criarModeloDeBlocos(config.paletas[tipo], config.opcoes, tipo, false);
     modelo.sortear(SEMENTE, true);
@@ -33,18 +33,18 @@ export function criarIlhasDaAbertura(config) {
     modelos[tipo] = guardar(modelo.grupo);
   }
   const ilhas = [2, 3, 4, 5].map((numero) => ({ grupo: null, x: 0, z: -numero * distanciaEntreIlhas }));
-  ilhas[3].grupo = guardar(criarModeloDaIlha(config.paletas.tropical, config.opcoes, true).grupo);
+  ilhas[3].grupo = guardar(criarIlhaFixa(config.paletas.tropical, config.opcoes, true).grupo);
   ilhas[3].grupo.add(criarCantinhoDaMacaquinha(config.opcoes).grupo); // a mesma da partida (versão 1.0.77)
   ilhas[3].grupo.position.set(0, alturaDoFundo, ilhas[3].z);
 
   // Passagens da ilha 1 para a 2, da 2 para a 3, da 3 para a 4 e da 4 para a final (para -z)
   const passagens = ilhas.map((ilha) => {
-    const grupo = criarModeloDaPassagem(config.paletas.tropical, config.opcoes, comprimentoDaPassagem);
+    const { grupo, pintar } = criarModeloDaPassagem(config.paletas.tropical, config.opcoes, comprimentoDaPassagem);
     const az = ilha.z + distanciaEntreIlhas - entrada;
     grupo.position.set(0, alturaDoFundo, az);
     grupo.visible = false;
     cena.add(grupo);
-    return { grupo, ax: 0, az, bx: 0, bz: az - comprimentoDaPassagem };
+    return { grupo, pintar, ax: 0, az, bx: 0, bz: az - comprimentoDaPassagem };
   });
   agua.definirLugaresDaAbertura(ilhas, passagens, mapaDaCosta);
   const pecas = [...ilhas, ...passagens]; // tudo o que sobe e desce junto
@@ -75,7 +75,9 @@ export function criarIlhasDaAbertura(config) {
       // Falta uma na ordem, e o Abismo (etapa R12) não tem modelo aqui: no lugar vai um tipo que não saiu
       const sobraram = Object.keys(modelos).filter((tipo) => !ordem.slice(1).includes(tipo));
       for (let i = 0; i < 3; i++) {
-        ilhas[i].grupo = modelos[ordem[i + 1]] || modelos[sobraram.pop()];
+        const tipo = modelos[ordem[i + 1]] ? ordem[i + 1] : sobraram.pop();
+        ilhas[i].grupo = modelos[tipo];
+        passagens[i + 1].pintar(config.paletas[tipo]); // a que sai dela, da cor dela
         ilhas[i].grupo.position.set(0, altura, ilhas[i].z);
       }
       mudarAltura(altura);
