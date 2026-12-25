@@ -265,7 +265,7 @@ const ESTADO_BOTE = {
     if (passo.bateuEmSolido) {
       contexto.efeitos.soco();
       contexto.efeitos.tremer(0.25);
-      contexto.baterEmSolido(passo.solido, dados.direcaoX, dados.direcaoZ);
+      contexto.baterEmSolido(passo.solido);
     }
     if (passo.bateuEmSolido || passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DO_BOTE) {
       if (dados.botesDepois > 0) mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_SEGUNDO_BOTE);

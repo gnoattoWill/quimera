@@ -10,6 +10,7 @@ import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
 export const BICHOS_DO_CATALOGO = [
   { id: 'peixe', nome: 'Peixe', contra: 'Não bate com o corpo: se dobra todo e sopra bolhas, uma de cada vez, em desenhos. Passe pelos vãos e pegue-o quando parar.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe. Só enfeite.' },
+  { id: 'bochechudo', nome: 'Bochechudo', contra: 'Para, enche a boca até virar uma bola e solta um jato de água que varre a frente dele, de um lado ao outro. Pule o jato, fique atrás dele ou se esconda atrás de uma pedra.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de bochechudo. Só enfeite.' },
 ];
 
 // id: o do modelo no visualizador; chave: o nome da ficha de chefes.js; ataques: [nome, aviso]
@@ -18,11 +19,6 @@ export const CHEFES_DO_CATALOGO = [
     id: 'tamarutaca', chave: 'TAMARUTACA', nome: 'Tamarutaca', ilha: 'Ilha Tropical',
     ataques: [['Um-dois', 'ergue as luvas e balança'], ['Soco-canhão', 'socos rápidos; depois recua um braço e treme'], ['Investida', 'abaixa a cabeça e raspa a areia'], ['Terremoto (fúria)', 'levanta as duas luvas'], ['Paredão (fúria)', 'agacha de braços abertos'], ['Temporal de socos (fase final)', 'joga as duas luvas para trás']],
     dica: 'Cada soco solta uma onda de areia: olhe para onde a luva aponta e saia da frente, ou pule. Bata logo depois da investida, quando ela freia.',
-  },
-  {
-    id: 'peixeLeao', chave: 'PEIXE-LEÃO', nome: 'Peixe-leão', ilha: 'Recife de coral',
-    ataques: [['Leque', 'abre os espinhos'], ['Roda', 'encolhe rente ao chão'], ['Investida', 'dobra as nadadeiras e balança o rabo'], ['Veneno', 'ergue a frente'], ['Chuva de espinhos (fúria)', 'espinhos para o alto'], ['Espiral (fúria)', 'empina com o leque aberto'], ['Jaula de espinhos (fase final)', 'todos os espinhos em pé']],
-    dica: 'Ande pelos vãos dos espinhos e bata nele logo depois da investida. A cada 6 golpes seguidos ele solta uma onda: pule.',
   },
   {
     id: 'moreia', chave: 'MOREIA', nome: 'Moreia', ilha: 'Ilha Vulcânica',
@@ -41,10 +37,9 @@ export const CHEFES_DO_CATALOGO = [
     dica: 'Um golpe nos cogumelos e corais acende a ilha. No bote, faça ele bater numa planta ou pedra: ele para ali.',
   },
   {
-    id: 'crocodilo', chave: 'CROCODILO-MARINHO', nome: 'Crocodilo-marinho', ilha: 'Mangue',
-    soDepoisDaChegada: true,
+    id: 'crocodilo', chave: 'CROCODILO-MARINHO', nome: 'Crocodilo-marinho', ilha: 'Ilha Tropical',
     ataques: [['Emboscada', 'some na lama; bolhas e dois olhos aparecem na poça de onde ele salta'], ['Rabada', 'dá as costas e ergue o rabo'], ['Giro da morte', 'encolhe de boca aberta e balança'], ['Chuva de lama (fúria)', 'urra para o alto; sombras no chão'], ['Redemoinho de lama (fase final)', 'encolhe com o rabo erguido e gira']],
-    dica: 'Fique na frente de um nó de raiz: se ele bater nele rolando, o giro acaba na hora.',
+    dica: 'Fique na frente de uma pedra: se ele bater nela rolando, o giro acaba na hora.',
   },
   {
     id: 'kraken', chave: 'KRAKEN', nome: 'Kraken', ilha: 'Cemitério de navios',

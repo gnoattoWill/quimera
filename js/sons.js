@@ -515,6 +515,18 @@ export function tocarBolhaSoprada() {
   blup.stop(agora + 0.1);
 }
 
+// Cuspe de um chefe (Kraken, Tamboril e Crocodilo)
+export function tocarCuspe() {
+  if (!podeTocar()) return;
+  tocarChiado(620, 'lowpass', 0.6, 0.22);
+}
+
+// O jato do bochechudo (versão 1.1.7): um "chuá" curto, que se repete enquanto a água sai
+export function tocarJatoDeAgua() {
+  if (!podeTocar()) return;
+  tocarChiado(sortearEntre(1300, 1800), 'bandpass', 0.3, 0.2);
+}
+
 // Beijo (versão 1.0.26): um estalinho ("smack") e um "mua" doce subindo
 export function tocarBeijo() {
   if (!podeTocar()) return;
@@ -641,12 +653,6 @@ export function tocarProjeteis() {
   if (!podeTocar()) return;
   tocarChiado(900, 'bandpass', 0.35, 0.16);
 }
-// ...e o veneno do Peixe-leão, com uma cuspida molhada
-export function tocarCuspe() {
-  if (!podeTocar()) return;
-  tocarChiado(620, 'lowpass', 0.6, 0.22);
-}
-
 function tocarChiado(frequencia, tipoDoFiltro, volume, duracao) {
   const agora = contextoDeAudio.currentTime;
   const chiado = contextoDeAudio.createBufferSource();

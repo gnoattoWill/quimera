@@ -31,21 +31,21 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 ## 3. Ilhas e chefes
 | Ilha | O que muda no jogo | Chefe | Quando |
 |---|---|---|---|
-| **Tropical** | ensina o básico | Tamarutaca | primeiras |
+| **Tropical** | ensina o básico; com o Crocodilo, lama que deixa lento | Tamarutaca ou Crocodilo-marinho, sorteado (versão 1.1.7) | sempre a 1ª |
 | **Vulcânica** | chão que esquenta | Moreia | primeiras |
-| **Recife de coral** | corais que quebram | Peixe-leão | primeiras |
 | **Gelo** | chão que escorrega | Foca-leopardo | primeiras |
 | **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois da 1ª chegada |
-| **Mangue** | lama que deixa lento; raízes firmes | Crocodilo-marinho | depois da 1ª chegada |
 | **Cemitério de navios** | convés que se quebra | **Kraken** (fixo, final) | depois dos 3 temas |
+
+O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.7 (pedido do dono; GDD 9.1.7).
 
 ## 4. Chefes: regras gerais
 - São **criaturas do mar malignas**, nunca sobrenaturais (sem maldição, fumaça mágica ou possessão). Não viram personagens.
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes e redes velhas presas (sem arpões e sem feridas abertas desde a versão 1.0.69); cores vivas, as dos arquivos do dono (desde a versão 1.0.70; antes eram tons escuros e sujos). Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
-- **Bicho no mapa:** só o **peixe** (versão 1.0.80, pedido do dono; até a 1.0.79 eram 5 tipos, 2 por ilha). No Kraken, ele cospe peixes.
-- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): a cada 6 golpes seguidos (versão 1.0.82), fica vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para os 7.
+- **Bicho no mapa:** o **peixe** e, desde a versão 1.1.7 (pedido do dono; GDD 9.1.7), o **bochechudo**, a partir da 2ª onda. No Kraken, ele cospe peixes.
+- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): a cada 6 golpes seguidos (versão 1.0.82), fica vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para todos.
 - **Ciclo:** ele perde vida a luta toda e ataca o tempo todo. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55). Depois de cada ataque fica **2 s parado** (versão 1.0.84, pedido do dono).
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
@@ -56,9 +56,9 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
-- **O tiro é do bicho que atira:** espinho com veneno (Peixe-leão, roxo), onda de areia (Tamarutaca, rente ao chão), brasa (Moreia, vermelho-alaranjado), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
+- **O tiro é do bicho que atira:** onda de areia (Tamarutaca, rente ao chão), brasa (Moreia, vermelho-alaranjado), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
 - **Justo:** sempre com aviso antes; cada tiro de bicho ou do mar tira **1** da barra e cada tiro de chefe, **2** (1 até a 1.0.78); o golpe do chefe tira **4** (2 até a 1.0.78) e **nenhum golpe derruba o bicho da mão** (versão 1.0.81); a área que machuca é menor que o desenho.
-- **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
+- **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra ou coqueiro.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
 
 **Vida e força:** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** nas ilhas 1 a 4 (versão 1.0.71, pedido do dono: 50% a mais que os 69, 77, 85 e 93 da 1.0.55); velocidade normal até a ilha 3 e +10% na 4. **Desde a versão 1.1.5** (pedido do dono) a vida é o dobro, e desde a 1.1.6 é 624, 732 e 840 nos 3 temas, com o dano das partes também maior (GDD 9.1.4 e 9.1.5). Assim, qualquer um pode vir primeiro.
@@ -120,21 +120,10 @@ Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **18
 - Prêmio: 10 moedas e 10 conchas (versão 1.1.5).
 
 ### 4.4 Chefes das ilhas que aparecem depois
-Tamboril (Abismo): 4.7. Crocodilo-marinho (Mangue): 4.8. As duas ilhas aparecem depois da 1ª chegada até a macaquinha.
+Tamboril (Abismo): 4.7. A ilha aparece depois da 1ª chegada até a macaquinha.
 
-### 4.5 Peixe-leão (Recife de coral) — feito na R4, versão 1.0.36
-Peixe grande, listrado, escuro e sujo, com um leque de espinhos venenosos nas costas. Na areia, se arrasta apoiado nas nadadeiras. É o chefe da **chuva de tiros** (4.0).
-
-| Ataque | Aviso | Efeito |
-|---|---|---|
-| **Leque** | abre os espinhos como um pavão | 2 rajadas de 5 e 4 espinhos (fase 2: 3 rajadas de 6, 5 e 6); a segunda vem pelos vãos da primeira |
-| **Roda** | encolhe rente ao chão | 9 espinhos para todos os lados, 2 vezes (3 na fase 2) |
-| **Investida** | achata, dobra as nadadeiras e balança o rabo | nada em linha reta e **quebra os corais**; na fase 2 solta espinhos para os lados |
-| **Veneno** | ergue a frente | cospe 3 bolotas; onde caem, uma mancha roxa machuca por 5 s |
-| **Chuva de espinhos** (fase 2) | espinhos apontados para o alto | 14 espinhos caem onde há sombra no chão; metade mira o jogador |
-| **Espiral** (fase 2) | empina com o leque aberto | gira soltando 3 braços de espinhos; anda-se junto com o vão |
-
-- **O recife:** areia clara, mar mais claro e **9 corais** no lugar das pedras. Um coral quebra com **1 golpe** do jogador, com a investida ou com o **3º espinho**; 1 em cada 3, mais ou menos, solta um bicho (se houver menos de 3 na ilha).
+### 4.5 Peixe-leão
+Saiu na versão 1.1.7, com o Recife (pedido do dono).
 
 ### 4.6 Foca-leopardo (Gelo) — feita na R5, versão 1.0.37
 Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes e um trapo de rede no rabo.
@@ -160,14 +149,14 @@ Peixe roxo-escuro que é quase só bocarra, com uma luz verde pendurada na testa
 | **Apagão** (fase 2) | tudo escurece | 5 luzes em volta; a verdadeira tem olhos e dentes |
 
 
-### 4.8 Crocodilo-marinho (Mangue) — feito na R12, versão 1.0.48
+### 4.8 Crocodilo-marinho (Tropical desde a versão 1.1.7) — feito na R12, versão 1.0.48
 Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanhos.
 
 | Ataque | Aviso | Efeito |
 |---|---|---|
 | **Emboscada** | some na lama; bolhas, um anel e dois olhos aparecem numa poça | salta dali de boca aberta; na fase 2, três seguidas |
 | **Rabada** | dá as costas e ergue o rabo | leques de 5 e 4 bolas de lama (3 leques na fase 2); de perto, o rabo machuca |
-| **Giro da morte** | encolhe de boca aberta e balança | rola em linha reta; se bate num nó de raiz ou numa árvore, para |
+| **Giro da morte** | encolhe de boca aberta e balança | rola em linha reta; se bate numa pedra, para |
 | **Chuva de lama** (fase 2) | urra para o alto | 14 bolas caem onde há sombra; metade mira o jogador |
 
 - Um bicho jogado o acerta **até na lama**, quando os olhos aparecem (versão 1.0.71).
@@ -208,7 +197,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 | Morador | Preso com | Função |
 |---|---|---|
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
-| **Caranguejo-eremita** | Peixe-leão | só na ilha do vendedor (versão 1.0.59): troca moedas por Cura ou Bolha (versão 1.0.85; GDD 9.0.85) |
+| **Caranguejo-eremita** | Crocodilo-marinho (versão 1.1.7) | só na ilha do vendedor (versão 1.0.59): troca moedas por Cura ou Bolha (versão 1.0.85; GDD 9.0.85) |
 | **Lontra** | Foca-leopardo | troca conchas por decoração, no botão Decorar (GDD 9.0.45) |
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.

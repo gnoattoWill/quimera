@@ -1,7 +1,7 @@
 // Bicho capturado (versão 0.20.70, decisão do dono; GDD 9.0.4):
 // - Capturar (versão 1.0.4): de mãos vazias, o toque dá um TAPA de mão aberta (tapa.js); o
 //   bicho que o tapa acerta é pego (capturarMob). Não pega mais sozinho ao encostar.
-// - Atacar: com o bicho na mão, cada toque usa o ataque dele: o peixe (o único bicho desde a versão 1.0.80)
+// - Atacar: com o bicho na mão, cada toque usa o ataque dele: o peixe ou o bochechudo
 //   é segurado pelo rabo e bate como uma espada (o combo de combos.js).
 // - Jogar: deslizar para baixo joga o bicho no inimigo (versão 1.0.29) ou, sem ninguém, no mar
 //   (jogarMobPegoNoMar).

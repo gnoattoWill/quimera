@@ -512,6 +512,19 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.7 Bochechudo, Crocodilo na Tropical e menos ilhas (versão 1.1.7, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Saíram do jogo:** a ilha **Recife** e o chefe **Peixe-leão**, a ilha **Mangue**, a barrinha de progresso das ilhas e o prêmio nos cartões da apresentação (o prêmio continua na placa da ilha, e o aviso do prêmio ganho espera a apresentação acabar).
+- **Apresentação das ilhas 1 s mais longa** (uns 3,7 s; `PARA_LER` em `js/apresentacaoDasIlhas.js`).
+- **Tropical com dois chefes:** a cada partida sorteia **Tamarutaca** ou **Crocodilo-marinho**, desde a primeira. Com o Crocodilo, a ilha do chefe tem as poças de lama (`js/pocasDeLama.js`) e as pedras dela aguentam 6 golpes, porque é nelas que ele bate a cabeça.
+- **Caminho:** Tropical → **Vulcânica ou Gelo** → a que sobrou → Kraken. Depois da 1ª chegada até a macaquinha, no 3º tema se escolhe entre a que sobrou e o **Abismo**. O vendedor continua ao lado do navio.
+- **Caranguejo-eremita:** agora é solto ao vencer o Crocodilo-marinho. Quem já o tinha solto continua com ele.
+- **Bicho novo: Bochechudo** (`js/bochechudo.js`, `js/jatoDeAgua.js`), a partir da 2ª onda da partida: 1 em cada 3 bichos.
+  - **Aviso:** para e enche a boca até virar uma bola, por 1,2 s.
+  - **Ataque:** um jato sem parar que varre **120 graus** na frente dele em 1,7 s, de um lado ao outro (o lado troca a cada vez), até 6,5 m. Molha uma vez só por jato e tira 6.
+  - **Como escapar:** pular o jato, ficar atrás dele ou atrás de uma pedra ou de um coqueiro.
+  - Captura, golpe, arremesso e roupa iguais aos do peixe, com o gorro dele.
+- **Testes:** `?ilhas=lama` (Tropical com o Crocodilo), `?ilhas=tropical` (com a Tamarutaca), `?visualizar=bochechudo`, e o botão "Soltar bochechudo" na Sala de testes.
+
 ### 9.1.6 Quatro chefes, três ondas, apresentação das ilhas e barrinha de progresso (versão 1.1.6, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **4 chefes por partida, contando o Kraken** (eram 5): 3 temas e o Cemitério de navios.
   - Tropical → **Recife ou Vulcânica** → **Gelo ou a que sobrou** → Kraken. Depois da 1ª chegada até a macaquinha, no lugar da que sobrou vem uma secreta: **Abismo** para quem foi pelo Recife, **Mangue** para quem foi pela Vulcânica.

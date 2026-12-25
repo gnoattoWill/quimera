@@ -7,18 +7,17 @@ import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js'
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { posarPeixe } from './peixe.js';
-import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { criarModeloDoBochechudo, criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { posarBochechudo } from './bochechudo.js';
 import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
 import { adicionarBuraco } from './ilhas.js';
-import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_RECIFE, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_MANGUE, BIOMA_DO_CEMITERIO } from './biomas.js';
+import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO } from './biomas.js';
 import { posarFocaNoVisualizador, POSES_DA_FOCA_NO_VISUALIZADOR } from './focaLeopardo.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
 import { posarKrakenNoVisualizador, POSES_DO_KRAKEN_NO_VISUALIZADOR } from './kraken.js';
 import { posarCrocodiloNoVisualizador, POSES_DO_CROCODILO_NO_VISUALIZADOR } from './crocodilo.js';
 import { posarTamborilNoVisualizador, POSES_DO_TAMBORIL_NO_VISUALIZADOR } from './tamboril.js';
-import { posarPeixeLeaoNoVisualizador, POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR } from './peixeLeao.js';
 import { posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } from './tamarutaca.js';
-import { criarPeixeLeaoNoJogo } from './chefesIlustrados/peixeLeaoNoJogo.js';
 import { criarFocaLeopardoNoJogo } from './chefesIlustrados/focaLeopardoNoJogo.js';
 import { criarTamborilNoJogo } from './chefesIlustrados/tamborilNoJogo.js';
 import { criarCrocodiloNoJogo } from './chefesIlustrados/crocodiloNoJogo.js';
@@ -48,6 +47,12 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
     poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Soprando', valores: { soprando: 1 } },
       { nome: 'Soprando uma bolha', valores: { soprando: 1, bafo: 1 } }, { nome: 'Na mão', valores: { estaPego: true } }],
   },
+  // Bochechudo (versão 1.1.7)
+  bochechudo: {
+    nome: 'Bochechudo', criar: criarModeloDoBochechudo, posar: posarBochechudo, velocidadeDoPasso: 12, distancia: 1.2,
+    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Enchendo', valores: { aviso: 0.5 } }, { nome: 'Boca cheia', valores: { aviso: 1 } },
+      { nome: 'Soltando o jato', valores: { soprando: 1, sopro: { feitas: 0.4 } } }, { nome: 'Na mão', valores: { estaPego: true } }],
+  },
   // Chefe da ilha Tropical (versão 1.0.28, etapa R1): todos os avisos e ataques no botão de pose
   moreia: {
     nome: 'Moreia', criar: criarMoreiaNoVisualizador, posar: posarMoreiaIlustradaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
@@ -65,7 +70,7 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
     nome: 'Foca-leopardo', criar: criarFocaLeopardoNoJogo, posar: posarFocaNoVisualizador, velocidadeDoPasso: 8, distancia: 2.4,
     poses: POSES_DA_FOCA_NO_VISUALIZADOR,
   },
-  // Chefe do Mangue (versão 1.0.48, etapa R12)
+  // O outro chefe da Tropical (versão 1.0.48)
   crocodilo: {
     nome: 'Crocodilo-marinho', criar: criarCrocodiloNoJogo, posar: posarCrocodiloNoVisualizador, velocidadeDoPasso: 7, distancia: 3.4,
     poses: POSES_DO_CROCODILO_NO_VISUALIZADOR,
@@ -74,11 +79,6 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   tamboril: {
     nome: 'Tamboril', criar: criarTamborilNoJogo, posar: posarTamborilNoVisualizador, velocidadeDoPasso: 8, distancia: 2.6,
     poses: POSES_DO_TAMBORIL_NO_VISUALIZADOR,
-  },
-  // Chefe do recife (versão 1.0.36, etapa R4)
-  peixeLeao: {
-    nome: 'Peixe-leão', criar: criarPeixeLeaoNoJogo, posar: posarPeixeLeaoNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
-    poses: POSES_DO_PEIXE_LEAO_NO_VISUALIZADOR,
   },
   tamarutaca: {
     nome: 'Tamarutaca', criar: criarTamarutacaNoJogo, posar: posarTamarutacaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
@@ -90,12 +90,12 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
 // no botão "Luz"; criarPalco: o que fica no chão
 const ILUSTRADOS = {
   peixe: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
+  bochechudo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
   tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9 },
-  peixeLeao: { luzDaIlha: BIOMA_RECIFE, alturaDoRosto: 1.2 },
   focaLeopardo: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.3 },
   tamboril: { luzDaIlha: BIOMA_DO_ABISMO, alturaDoRosto: 1.4 },
-  crocodilo: { luzDaIlha: BIOMA_DO_MANGUE, alturaDoRosto: 1 },
+  crocodilo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1 },
   kraken: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 2.6 },
 };
 const COR_DO_CHAO = 0x3a2c50;

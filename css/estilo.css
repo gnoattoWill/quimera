@@ -756,47 +756,6 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
 .cartaoDaIlha small { font-size: 15px; }
 .cartaoDaIlha.doChefe small { color: #a81e10; }
 .cartaoDaIlha strong { font-size: min(22px, 5.4vw); line-height: 1.05; }
-.cartaoDaIlha span {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: min(21px, 5.2vw);
-  line-height: 1.05;
-}
-.cartaoDaIlha .iconeDePremio { width: 48px; height: 48px; margin: 2px 0 0; }
-
-/* Barrinha de progresso da partida (versão 1.1.6, barraDeProgresso.js) */
-#barraDeProgresso {
-  position: absolute;
-  left: 50%;
-  top: calc(env(safe-area-inset-top) + 78px);
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 10px;
-  border: 3px solid var(--corDoContornoDaMadeira);
-  border-radius: 14px;
-  background: rgba(42, 22, 12, 0.75);
-  pointer-events: none;
-}
-#barraDeProgresso[hidden],
-body.noHub #barraDeProgresso,
-#barraDoChefe:not([hidden]) ~ #barraDeProgresso { display: none; }
-#barraDeProgresso div { display: flex; align-items: center; gap: 4px; }
-#barraDeProgresso i {
-  box-sizing: border-box;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 2px solid #c9a27a;
-}
-#barraDeProgresso .doChefe { width: 15px; height: 15px; border-color: #ff8a5c; }
-#barraDeProgresso .doKraken { width: 20px; height: 20px; border-width: 3px; border-color: #c47cff; }
-#barraDeProgresso .vencida { background: #ffd23a; border-color: #ffd23a; }
-#barraDeProgresso .daVez { background: #fff; animation: piscarBolinha 0.9s ease-in-out infinite alternate; }
-@keyframes piscarBolinha { to { background: transparent; } }
 
 /* Barra de vida do macaquinho (versão 1.0.22, pedido do dono): moldura de madeira embaixo, no
    meio; o vermelho encolhe dos dois lados para o meio até sumir. O rastro claro atrás dele
@@ -1258,7 +1217,7 @@ body.noHub #barraDeVida { display: none; }
 #telaDeDecoracao .botaoPrincipal { flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 6px 4px; font-size: 17px; }
 #telaDeDecoracao .botaoPrincipal[hidden] { display: none; }
 body.naLoja #hudDoCombate,
-body.naLoja #avisoDePremio { display: none; }
+body.naLoja #avisoDePremio, body.emApresentacao #avisoDePremio { display: none; }
 #conchasDaLoja { flex: none; margin: 0; padding: 0 2px; font-size: 24px; font-weight: 900; color: #ffe7a8; }
 #abasDaDecoracao { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 #abasDaDecoracao button,
@@ -1316,7 +1275,7 @@ body.naLoja #avisoDePremio { display: none; }
 #avisoDePremio {
   position: fixed;
   left: 50%;
-  top: calc(env(safe-area-inset-top) + 114px); /* embaixo da barrinha de progresso */
+  top: calc(env(safe-area-inset-top) + 72px);
   transform: translateX(-50%);
   z-index: 25; /* embaixo das telas (30) */
   box-sizing: border-box;

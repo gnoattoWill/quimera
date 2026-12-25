@@ -479,7 +479,6 @@ const ESTADO_INVESTIDA = {
       efeitos.tremer(0.35);
       efeitos.ondaNoChao(chefe.x + dados.direcaoX, 0, chefe.z + dados.direcaoZ);
       efeitos.poeira(chefe.x + dados.direcaoX, 0.6, chefe.z + dados.direcaoZ, 1.4);
-      chefe.contexto.baterEmSolido?.(passo.solido);
       mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
       return;
     }

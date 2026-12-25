@@ -51,41 +51,6 @@ export function criarMoreia(nivel = 4, { gomosAMais = 0, comCenario = true, usar
     queixo.rotation.x = 0.16 + 0.07 * Math.sin(tempo * 2.2) + 0.55 * g.arma + 0.25 * g.bate + 0.3 * tonta; olhos.forEach((e) => e.piscar(pisca(tempo) + 0.55 * tonta)); }, 'Moreia', { corpo, queixo, olhos, oficina: o });
 }
 
-// ===================== Peixe-leão (Recife) =====================
-export function criarPeixeLeao(nivel = 4, { usarCurvatura = false } = {}) {
-  // As cores são as dos arquivos do dono (versão 1.0.70); a forma e os estragos, os do modelo de antes
-  const o = abrirOficina('peixeLeao', nivel, 0.6, { usarCurvatura }), grupo = new THREE.Group(), VERMELHO = [214, 50, 46], VINHO = [110, 20, 40], CREME = [255, 234, 200], VENENO = [158, 64, 214];
-  const listra = (u, v, n) => { const s = (u + 0.02 * Math.sin(v * 25)) * n, f = Math.abs(s - Math.floor(s) - 0.5) * 2; return [suave(0.5 - o.m, 0.5 + o.m, f), suave(0.13, 0.05, Math.abs(f - 0.5)), Math.floor(s)]; };
-  const cicatrizes = [[[0.7, 0.62], [0.8, 0.55]], [[0.72, 0.56], [0.79, 0.62]], [[0.45, 0.32], [0.53, 0.38]]].map((p) => criarTraco(p, 1.1));
-  const pele = o.material('pele', 512, 256, (u, v) => { const q = costasEBarriga(v), [a, borda, i] = listra(u, v, 11), c = [...VERMELHO]; mudarCor(c, VINHO, suave(0.7, 1, q) * 0.55); if (u < 0.985) { mudarCor(c, CREME, a * (0.85 + 0.15 * sortear(i, 4))); mudarCor(c, VINHO, borda * 0.8); } mudarCor(c, [255, 156, 74], suave(0.22, 0.1, q) * 0.7); for (const traco of cicatrizes) pintarCicatriz(c, traco(u, v), [246, 214, 196]); return c; });
-  const corpo = new Corpo(pele, { lados: 12, larguras: [[0, 0.1, 0.19], [0.15, 0.2, 0.28], [0.4, 0.5, 0.58], [0.62, 0.62, 0.68], [0.82, 0.6, 0.62, 0.58], [0.94, 0.52, 0.48, 0.5], [1, 0.42, 0.27, 0.3]], aneis: [[0], [0.1], [0.22], [0.36], [0.5], [0.64], [0.76], [0.87], [0.95], [1]], empurra: (u, a) => (u > 0.9 ? (u - 0.9) * 10 * 0.16 * Math.cos(a) : 0) }); grupo.add(corpo.grupo);
-  const BASE = [-1.45, -1.0, -0.55, -0.1, 0.35, 0.8, 1.22].map((z, i) => V(0, 0.92 + [0.1, 0.06, 0, 0, 0, -0.02, -0.05][i], z)); corpo.curvar(BASE.map((p) => p.clone()));
-  const d = abrirDetalhes(o, { sobrancelha: criarFaixaDaPele(VINHO), verruga: criarFaixaDaPele([255, 156, 74]), bolsa: criarFaixaDaPele(VENENO, { claro: 0.5, rugas: 0.06 }) });
-  const boca = corpo.prender(1); o.por(boca, criarPlaca(8, 3, (u, v) => { const x = (u - 0.5) * 2, y = v - 0.5; return V(x * 0.46, y * 0.68 + 0.01, 0.05 - 0.1 * x * x - y * 0.16); }), o.material('boca', 128, 64, (u, v) => { const x = (u - 0.5) * 2, y = (v - 0.5) * 2, r = Math.hypot(x, y * 1.05 - 0.12 * x * x), c = [84, 10, 30]; mudarCor(c, [240, 96, 104], suave(0.1, 0.5, -y) * suave(0.75, 0.4, r)); mudarCor(c, [255, 128, 96], suave(0.78, 0.86, r)); return [...c, r > 0.98 ? 0 : 255]; }, { tipo: 'pele' }, { alphaTest: 0.5 }));
-  // A dentadura não estica com a boca: cada dente sobe e desce com o beiço
-  const dentadura = corpo.prender(1), l = []; for (let i = 0; i < 9; i++) { const x = (i - 4) / 4; l.push([V(x * 0.38, -0.22 + 0.05 * x * x, 0.1 - 0.08 * x * x), V(x * 0.45, 1, 0.14), 0.2 * (0.6 + 0.9 * sortear(i, 6)) + (Math.abs(i - 4) === 3 ? 0.24 : 0), 0.042]); if (i % 2) l.push([V(x * 0.36, 0.23, 0), V(x * 0.2, -1, 0.1), 0.2 + 0.14 * sortear(i, 9), 0.04]); } const moverDentes = criarDentesDaBeira(o, dentadura, l);
-  const cara = corpo.prender(0.86), olhos = [1, -1].map((lado) => { const raio = lado < 0 ? 0.2 : 0.155, e = o.olho(cara, { raio, lado, cores: [[255, 186, 34], [255, 96, 20], [64, 12, 30]], palpebra: VINHO, inclina: 0.5, fecha: 0.05 }); e.g.position.set(lado * 0.38, 0.28, 0.18); e.g.rotation.set(-0.05, lado * 0.5, 0); d.sobrancelha(e.g, lado, raio, { peso: 1.15 });
-    d.tubo(cara, 'sobrancelha', [V(lado * 0.42, 0.44, 0.0), V(lado * 0.52, 0.72, -0.04), V(lado * 0.7, 0.98, -0.12)], [0.11, 0.075, 0.004], 5, 0.5); return e; }); // chifres de pele, escuros
-  const raios = o.material('raio', 128, 32, (u, v) => { const [a, borda] = listra(u, 0, 7), c = [...VERMELHO]; mudarCor(c, CREME, a); mudarCor(c, VINHO, borda * 0.7); mudarCor(c, VENENO, suave(0.69, 0.72, u)); return c; });
-  const semVeneno = (forma, ate = 0.38) => { const uv = forma.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) < 0.6 ? uv.getX(i) * 0.6 : ate); return forma; }; // só a parte listrada da pintura
-  const membrana = o.material('membrana', 128, 128, (u, v) => { const [a, borda] = listra(v, u, 5), c = [255, 120, 66]; mudarCor(c, CREME, a * 0.8); mudarCor(c, VERMELHO, borda * 0.6); mudarCor(c, VENENO, suave(0.82, 0.88, v)); return [...c, Math.abs(u - 0.5) > 0.5 - 0.3 * v || v > 0.9 + 0.1 * Math.sin(u * 40) ? 0 : 255]; }, {}, DUPLA);
-  const espinhos = []; for (let i = 0; i < 9; i++) { const u = misturar(0.3, 0.78, i / 8), p = corpo.prender(u), g = new THREE.Group(), quebrado = i === 3 || i === 6, h = (0.85 + 0.55 * Math.sin(PI * (i + 1) / 10)) * (quebrado ? 0.5 : 1); g.position.y = corpo.medir(u, 2) * 0.92; p.add(g);
-    if (quebrado) o.por(g, semVeneno(criarTubo([V(0, 0, 0), V(0, h * 0.5, 0), V(0.01, h, -0.02), V(0.03, h * 1.05, -0.02)], [0.07, 0.06, 0.05, 0.004], 5)), raios); else o.por(g, criarTubo([V(0, 0, 0), V(0, h * 0.36, 0), V(0, h * 0.72, -0.02), V(0, h * 0.74, -0.02), V(0, h * 0.82, -0.03), V(0, h * 1.08, -0.06)], [0.07, 0.06, 0.05, 0.06, 0.1, 0.004], 5), raios); // haste listrada com ponta de lança de veneno
-    o.por(g, criarPlaca(1, 2, (a, b) => V(0, b * h * 0.45, (a - 0.5) * 0.42 * (1 - b * 0.5))), membrana); espinhos.push({ g, i }); }
-  const leques = []; for (const lado of [1, -1]) { const p = corpo.prender(0.66); for (let i = 0; i < 7; i++) { const g = new THREE.Group(), h = (1.35 - 0.05 * Math.abs(i - 2) * 1.6) * (i === 4 ? 0.8 : 1); g.position.set(lado * 0.5, -0.12, 0.02); p.add(g); o.por(g, criarPlaca(1, 4, (a, b) => V((a - 0.5) * 0.44 * Math.sin(PI * Math.min(1, b * 0.8 + 0.2)), b * h * 0.86, -0.14 * b * b)), membrana); o.por(g, criarTubo([V(0, 0, 0.005), V(0, h * 0.55, -0.03), V(0, h * 1.04, -0.15)], [0.06, 0.042, 0.004], 5), raios); leques.push({ g, i, lado }); } }
-  const rabo = corpo.prender(0.0); o.por(rabo, criarPlaca(6, 2, (a, b) => { const f = (a - 0.5) * 2; return V(0, f * (0.16 + 0.5 * b), -b * (0.62 + 0.12 * (1 - f * f))); }), o.material('rabo', 128, 64, pintarNadadeira(VERMELHO, CREME, VENENO, 8), {}, DUPLA)); const anal = corpo.prender(0.26); o.por(anal, criarPlaca(3, 1, (a, b) => V(0, -0.3 - b * 0.34 * (0.5 + a * 0.5), (a - 0.5) * 0.5 - b * 0.15)), rabo.children[0].material);
-  // Estragos: bolsas de veneno, verrugas, cracas, rede, baba, presas da bochecha e barbas do queixo
-  d.bolsas(corpo, [[0.66, 0.5, 0.14], [0.6, -0.45, 0.18], [0.52, 0.55, 0.15], [0.46, -0.6, 0.13], [0.72, 0.35, 0.12], [0.84, PI - 0.35, 0.2], [0.86, PI + 0.4, 0.16], [0.78, PI, 0.18]]); d.verrugas(corpo, [[0.94, 0.2, 0.05], [0.9, -0.3, 0.07], [0.97, -0.15, 0.045], [0.87, 0.1, 0.05], [0.95, 1.2, 0.045], [0.8, -0.8, 0.05], [0.83, 0.6, 0.045]]); d.cracas(corpo, [[0.62, -1.05, 0.085], [0.58, -1.2, 0.06], [0.57, -0.9, 0.055], [0.44, 1, 0.07], [0.79, -0.55, 0.07], [0.76, -0.75, 0.055]]);
-  d.rede(corpo, 0.12, [[-0.05, 0.04], [0.08, 0.05]], 0.018);
-  for (const lado of [1, -1]) { for (const [z, h] of [[0.05, 0.3], [-0.12, 0.22]]) d.presa(dentadura, V(lado * 0.46, -0.16, z), V(lado * 0.56, -0.16 + h, z + 0.05), 0.045, lado * 0.04); d.tubo(dentadura, 'sobrancelha', [V(lado * 0.12, -0.3, 0), V(lado * 0.14, -0.42, 0.04), V(lado * 0.16, -0.58, 0.08)], [0.05, 0.035, 0.004], 4); d.tubo(dentadura, 'sobrancelha', [V(lado * 0.28, -0.24, -0.06), V(lado * 0.3, -0.36, -0.03), V(lado * 0.33, -0.48, 0)], [0.045, 0.03, 0.004], 4); }
-  d.baba(dentadura, V(0.36, -0.1, 0.1), 0.42, 0.026); d.baba(dentadura, V(-0.24, -0.14, 0.14), 0.32, 0.022); d.juntar();
-  return entregar(grupo, (tempo, pose = 'guarda') => { const g = pose === 'ataque' ? medirGolpe(tempo, 2.4) : { arma: 0, bate: 0 }, tonta = pose === 'tonta' ? 1 : 0, abre = Math.max(g.arma, g.bate), treme = g.arma * 0.03 * Math.sin(tempo * 50);
-    corpo.curvar(BASE.map((b, i) => { const p = b.clone(), w = 1 - i / 6; p.x += 0.16 * w * w * Math.sin(tempo * 3 + i * 0.8) + treme; p.y += 0.04 * Math.sin(tempo * 2.2) + 0.16 * g.arma * (i / 6) - 0.1 * g.bate; p.z += 0.35 * g.bate - 0.15 * g.arma; return p; })); grupo.rotation.z = tonta * (0.3 + 0.12 * Math.sin(tempo * 2.4)); grupo.position.y = tonta * -0.08;
-    for (const { g: e, i } of espinhos) e.rotation.set(misturar(-0.85 + 0.07 * Math.sin(tempo * 2 + i * 0.6), -0.45 + i * 0.12, abre) - tonta * 0.45, 0, 0.05 * Math.sin(tempo * 1.8 + i) + treme * 2);
-    for (const { g: e, i, lado } of leques) { const a = misturar(1.0 + i * 0.19, 0.42 + i * 0.32, abre) + tonta * 0.55 * (1 - i / 9) + 0.05 * Math.sin(tempo * 2.4 + i * 0.5); e.rotation.set(-0.35 + 0.25 * g.arma, 0, -lado * a, 'YXZ'); e.rotation.y = lado * (0.35 - 0.5 * abre); }
-    rabo.children[0].rotation.y = 0.25 * Math.sin(tempo * 3 - 0.6); olhos.forEach((e) => e.piscar(pisca(tempo) + 0.55 * tonta)); }, 'Peixe-leão', { corpo, BASE, espinhos, leques, rabo: rabo.children[0], boca, olhos, moverDentes });
-}
-
 // ===================== Foca-leopardo (Gelo) =====================
 export function criarFocaLeopardo(nivel = 4, { usarCurvatura = false } = {}) {
   // As cores são as dos arquivos do dono (versão 1.0.70); a forma e os estragos, os do modelo de antes
@@ -154,7 +119,7 @@ export function criarTamboril(nivel = 4, { usarCurvatura = false } = {}) {
     rabo.children[0].rotation.y = 0.3 * Math.sin(tempo * 2.6 - 0.6); for (const { m, lado } of maos) m.rotation.set(0.06 * Math.sin(tempo * 2 + lado), 0, lado * (-0.4 * g.arma)); olhos.forEach((e) => e.piscar(pisca(tempo) + 0.6 * tonta)); }, 'Tamboril', { corpo, BASE, dentro, boca, talo, lampada, rabo: rabo.children[0], maos, olhos, moverDentes, oficina: o });
 }
 
-// ===================== Crocodilo-marinho (Mangue) =====================
+// ===================== Crocodilo-marinho (Tropical) =====================
 export function criarCrocodilo(nivel = 4, { usarCurvatura = false } = {}) {
   // As cores são as dos arquivos do dono (versão 1.0.70); a forma e os estragos, os do modelo de antes
   const o = abrirOficina('crocodilo', nivel, 0.55, { usarCurvatura }), grupo = new THREE.Group(), dentro = new THREE.Group(); grupo.add(dentro); const VERDE = [112, 164, 62], MUSGO = [48, 96, 58], CREME = [255, 232, 160];
@@ -217,9 +182,8 @@ const daTamarutaca = (nivel = 4) => { const t = criarTamarutaca(nivel); return {
 export const CHEFES = {
   tamarutaca: { nome: 'Tamarutaca', ilha: 'Tropical', criar: daTamarutaca, vista: [0, 1.15, 0, 3.0, 3.0], rosto: [0, 1.85, 0.5, 1.7], macaco: [-1.5, 0, 1.0] },
   moreia: { nome: 'Moreia', ilha: 'Vulcânica', criar: criarMoreia, vista: [0, 1.2, 0.3, 3.0, 3.1], rosto: [0, 2.0, 0.9, 1.5], macaco: [-1.4, 0, 1.0] },
-  peixeLeao: { nome: 'Peixe-leão', ilha: 'Recife', criar: criarPeixeLeao, vista: [0, 1.15, 0, 4.0, 3.1, 4.6], rosto: [0, 1.0, 1.0, 1.8], macaco: [-1.9, 0, 1.5] },
   focaLeopardo: { nome: 'Foca-leopardo', ilha: 'Gelo', criar: criarFocaLeopardo, vista: [0, 0.95, 0, 4.4, 3.0, 6.4], rosto: [0, 1.65, 1.8, 1.5], macaco: [-1.8, 0, 1.7] },
   tamboril: { nome: 'Tamboril', ilha: 'Abismo', criar: criarTamboril, vista: [0, 1.5, 0, 4.0, 3.9, 5.2], rosto: [0, 1.25, 1.0, 2.6], macaco: [-2.0, 0, 1.5] },
-  crocodilo: { nome: 'Crocodilo-marinho', ilha: 'Mangue', criar: criarCrocodilo, vista: [0, 0.8, -0.2, 5.0, 3.0, 8.6], rosto: [0, 0.8, 2.0, 2.2], macaco: [-2.0, 0, 1.8] },
+  crocodilo: { nome: 'Crocodilo-marinho', ilha: 'Tropical', criar: criarCrocodilo, vista: [0, 0.8, -0.2, 5.0, 3.0, 8.6], rosto: [0, 0.8, 2.0, 2.2], macaco: [-2.0, 0, 1.8] },
   kraken: { nome: 'Kraken', ilha: 'Cemitério de navios', criar: criarKraken, vista: [0, 2.7, 0, 7.4, 7.0], rosto: [0, 2.5, 0.8, 3.6], macaco: [-2.6, 0, 3.6] },
 };

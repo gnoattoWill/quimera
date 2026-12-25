@@ -53,7 +53,7 @@ const tiro = { desvio: 0, curva: 0, velocidade: 0 }; // reaproveitado
 
 // O que cada mob guarda do sopro dele (mob.sopro)
 export function criarSopro() {
-  return { vez: Math.floor(Math.random() * DESENHOS.length), desenho: null, quantidade: 0, feitas: 0, espera: 0, frente: 0, lado: 1 };
+  return { vez: Math.floor(Math.random() * DESENHOS.length), desenho: null, quantidade: 0, feitas: 0, espera: 0, frente: 0, lado: Math.random() < 0.5 ? 1 : -1, tempo: 0, jaAcertou: false };
 }
 
 // Escolhe o desenho e trava a mira em quem está na frente

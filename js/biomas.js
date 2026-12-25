@@ -27,28 +27,6 @@ export const BIOMA_TROPICAL = {
   },
 };
 
-// Recife de coral (versão 1.0.36, etapa R4; ROGUELITE.md 4.2): a ilha 2. Areia branca com manchas
-// rosadas, corais (as cores deles ficam em corais.js) e o mar mais claro e verde. O céu quase não
-// muda: só fica mais limpo. coresDoMar e ceuAlto como nos outros.
-export const BIOMA_RECIFE = {
-  id: 'recife',
-  nome: 'Recife de coral',
-  ceuAlto: 0x5fd0f4,
-  corDaNeblina: 0xd2f8fa,
-  corDaLuzAmbiente: 0xfffaf2,
-  corDoSol: 0xfff6e2,
-  coresDoMar: { espuma: 0xffffff, raso: 0xc4fff0, meio: 0x6cecdc, fundo: 0x38c4e2, luz: 0xf2ffff },
-  paleta: {
-    areia: 0xfff0d2,
-    grama: 0xffe6c6, // o chão do meio: areia, em manchas
-    gramaClara: 0xffd2c4, // pó de coral
-    rocha: 0xe6d6c4,
-    troncoDoCoqueiro: 0xc69a62,
-    folhaDoCoqueiro: 0x5fd456,
-    coco: 0x8a5a30,
-  },
-};
-
 // Gelo (versão 1.0.37, etapa R5; ROGUELITE.md 4.6): neve clara em volta de um lago congelado, blocos
 // e colunas de gelo, mar azul-escuro e céu frio, com neve caindo (neve.js).
 export const BIOMA_DE_GELO = {
@@ -132,27 +110,6 @@ export const BIOMA_DO_ABISMO = {
     grama: 0x343a68, // lodo do fundo, em manchas
     gramaClara: 0x3f4678,
     rocha: 0x3c4168,
-  },
-};
-
-// Mangue (versão 1.0.48, etapa R12; ROGUELITE.md 4.8): ar úmido e esverdeado, água barrenta e lama.
-export const BIOMA_DO_MANGUE = {
-  id: 'mangue',
-  nome: 'Mangue',
-  ceuAlto: 0x5e9a94,
-  corDaNeblina: 0xd6dfae,
-  corDaLuzAmbiente: 0xf4f2d8,
-  corDoSol: 0xfff0c0,
-  corDasNuvens: 0xe6ecc8,
-  coresDoMar: { espuma: 0xeaf0cc, raso: 0x9cb478, meio: 0x5a8a6a, fundo: 0x336458, luz: 0xf4f8d0 },
-  paleta: {
-    areia: 0xcdbb88,
-    grama: 0x9aa85c, // terra úmida com musgo, em manchas
-    gramaClara: 0xb0ba6c,
-    rocha: 0x8a5f42,
-    lama: 0x5a4030,
-    bordaDaLama: 0x7e6242,
-    brilhoDaLama: 0x8a6c52,
   },
 };
 

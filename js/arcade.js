@@ -45,12 +45,17 @@ export function medirAtrasoDoAtaqueDaIlha(ilha) {
 export function medirRitmoDaIlha(ilha) {
   return RITMO_NA_ILHA_1 + RITMO_A_MAIS_POR_ILHA * (Math.min(ULTIMA_ILHA_MAIS_DIFICIL, ilha) - 1);
 }
-// Os bichos das ilhas: desde a versão 1.0.80 (pedido do dono), só o peixe
-export const TIPOS_DE_BICHO = ['peixe'];
+// Os bichos das ilhas (e quantos ficam guardados no mapa): o peixe e, desde a versão 1.1.7 (pedido do dono), o bochechudo
+export const TIPOS_DE_BICHO = { peixe: 16, bochechudo: 6 };
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
-export const NOMES_DOS_MOBS = { peixe: 'PEIXE' };
+export const NOMES_DOS_MOBS = { peixe: 'PEIXE', bochechudo: 'BOCHECHUDO' };
 
+// O bochechudo aparece a partir da 2ª onda da partida: 1 em cada 3 bichos, e pelo menos um
+const BICHOS_POR_BOCHECHUDO = 3;
+export const contarBochechudos = (ilha, onda, quantidade) => (ilha > 1 || onda > 1 ? Math.max(1, Math.round(quantidade / BICHOS_POR_BOCHECHUDO)) : 0);
 // Os mobs guardados que vêm na onda. Faltando mobs, a onda vem menor.
-export function escolherMobsDaOnda(mobsDoMapa, quantidade) {
-  return mobsDoMapa.mobs.filter(mobsDoMapa.estaGuardado).slice(0, quantidade);
+export function escolherMobsDaOnda(mobsDoMapa, quantidade, bochechudos = 0) {
+  const guardados = mobsDoMapa.mobs.filter(mobsDoMapa.estaGuardado);
+  const doTipo = (tipo, quantos) => guardados.filter((mob) => mob.idDoTipo === tipo).slice(0, quantos);
+  return [...doTipo('peixe', quantidade - bochechudos), ...doTipo('bochechudo', bochechudos)];
 }

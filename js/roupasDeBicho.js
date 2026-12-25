@@ -7,7 +7,8 @@ import { criarMontador, BRANCO } from './montadorFofo.js';
 import { LARGURA, ALTURA, FUNDO, FINO } from './medidasDaCabeca.js';
 
 // ===== Valores para ajustar testando =====
-const [AZUL, AMARELO] = [0x2f9be0, 0xffb52a]; // peixe
+const CORES_DO_PEIXE = { corpo: 0x2f9be0, nadadeira: 0xffb52a };
+const CORES_DO_BOCHECHUDO = { corpo: 0xf0703a, nadadeira: 0x3ac8c0, papada: 0xfff4dc };
 // ========================================
 
 // O capuz: um ovo maior que a cabeça e mais para trás; o rosto sai pela frente. Devolve a beira por onde ele
@@ -31,29 +32,36 @@ function porCapuz(m, pai, cor, [cx, cy, cz], [largura, altura, fundo]) {
 }
 const comRaio = (caminho, raio) => caminho.map(([x, y, z]) => [x, y, z, raio]);
 
+// O peixe engoliu a cabeça dele: a boca é a beira do gorro, em volta do rosto
+function montarGorroDePeixe(m, cabeca, { corpo, nadadeira }) {
+  const beira = porCapuz(m, cabeca, corpo, [0, 0.075, -0.1], [0.435, 0.435, 0.405]);
+  m.tubo(cabeca, nadadeira, comRaio(beira, 0.036), { lados: 7, lado: [0, 0, 1], contorno: CONTORNO_DOS_DETALHES * 1.3 });
+  // Dentinhos redondos no lábio de cima
+  for (const i of [-3, -1, 1, 3]) {
+    const [x, y, z] = beira[(i + 22) % 22];
+    m.ovo(cabeca, BRANCO, [x, y - 0.035, z + 0.018], [0.026, 0.03, 0.016], { lados: 7, contorno: 0.006 });
+  }
+  for (const lado of [-1, 1]) {
+    // Olhões em cima, dos lados
+    m.ovo(cabeca, BRANCO, [lado * 0.235, 0.365, 0.115], [0.105, 0.115, 0.075], { lados: 12, contorno: CONTORNO_DOS_DETALHES * 1.3, giro: [-0.35, lado * 0.55, 0] });
+    m.olho(cabeca, lado * 0.258, 0.375, 0.175, 0.066, lado * 0.45);
+    m.ovo(cabeca, 0xff8fa5, [lado * 0.32, 0.235, 0.135], [0.045, 0.028, 0.02], { lados: 7, contorno: 0, giro: [0, lado * 0.9, 0] });
+    // Nadadeiras no lugar das orelhas
+    m.ovo(cabeca, nadadeira, [lado * 0.5, 0.06, -0.13], [0.15, 0.09, 0.03], { lados: 10, contorno: CONTORNO_DOS_DETALHES * 1.3, giro: [0, lado * 0.5, lado * -0.45] });
+  }
+  // A nadadeira das costas e o rabo
+  for (const [y, z, tamanho] of [[0.51, 0.0, 0.085], [0.5, -0.14, 0.11], [0.42, -0.3, 0.09]]) m.ovo(cabeca, nadadeira, [0, y, z], [0.03, tamanho, tamanho * 0.95], { lados: 9, contorno: CONTORNO_DOS_DETALHES * 1.3 });
+  for (const sinal of [-1, 1]) m.ovo(cabeca, nadadeira, [0, 0.06 + sinal * 0.085, -0.575], [0.035, 0.12, 0.07], { lados: 9, contorno: CONTORNO_DOS_DETALHES * 1.3, giro: [sinal * -0.65, 0, 0] });
+  m.ovo(cabeca, corpo, [0, 0.06, -0.48], [0.07, 0.085, 0.09], { lados: 9, contorno: CONTORNO_DOS_DETALHES * 1.3 });
+}
+
 // m: o montador; cabeca: um grupo preso na junta do corpo
 const MONTAGENS = {
-  // O peixe engoliu a cabeça dele: a boca é a beira do gorro, em volta do rosto
-  peixe(m, cabeca) {
-    const beira = porCapuz(m, cabeca, AZUL, [0, 0.075, -0.1], [0.435, 0.435, 0.405]);
-    m.tubo(cabeca, AMARELO, comRaio(beira, 0.036), { lados: 7, lado: [0, 0, 1], contorno: CONTORNO_DOS_DETALHES * 1.3 });
-    // Dentinhos redondos no lábio de cima
-    for (const i of [-3, -1, 1, 3]) {
-      const [x, y, z] = beira[(i + 22) % 22];
-      m.ovo(cabeca, BRANCO, [x, y - 0.035, z + 0.018], [0.026, 0.03, 0.016], { lados: 7, contorno: 0.006 });
-    }
-    for (const lado of [-1, 1]) {
-      // Olhões em cima, dos lados
-      m.ovo(cabeca, BRANCO, [lado * 0.235, 0.365, 0.115], [0.105, 0.115, 0.075], { lados: 12, contorno: CONTORNO_DOS_DETALHES * 1.3, giro: [-0.35, lado * 0.55, 0] });
-      m.olho(cabeca, lado * 0.258, 0.375, 0.175, 0.066, lado * 0.45);
-      m.ovo(cabeca, 0xff8fa5, [lado * 0.32, 0.235, 0.135], [0.045, 0.028, 0.02], { lados: 7, contorno: 0, giro: [0, lado * 0.9, 0] });
-      // Nadadeiras no lugar das orelhas
-      m.ovo(cabeca, AMARELO, [lado * 0.5, 0.06, -0.13], [0.15, 0.09, 0.03], { lados: 10, contorno: CONTORNO_DOS_DETALHES * 1.3, giro: [0, lado * 0.5, lado * -0.45] });
-    }
-    // A nadadeira das costas e o rabo
-    for (const [y, z, tamanho] of [[0.51, 0.0, 0.085], [0.5, -0.14, 0.11], [0.42, -0.3, 0.09]]) m.ovo(cabeca, AMARELO, [0, y, z], [0.03, tamanho, tamanho * 0.95], { lados: 9, contorno: CONTORNO_DOS_DETALHES * 1.3 });
-    for (const sinal of [-1, 1]) m.ovo(cabeca, AMARELO, [0, 0.06 + sinal * 0.085, -0.575], [0.035, 0.12, 0.07], { lados: 9, contorno: CONTORNO_DOS_DETALHES * 1.3, giro: [sinal * -0.65, 0, 0] });
-    m.ovo(cabeca, AZUL, [0, 0.06, -0.48], [0.07, 0.085, 0.09], { lados: 9, contorno: CONTORNO_DOS_DETALHES * 1.3 });
+  peixe: (m, cabeca) => montarGorroDePeixe(m, cabeca, CORES_DO_PEIXE),
+  // Versão 1.1.7: o mesmo gorro, nas cores dele, com as duas bochechas cheias
+  bochechudo(m, cabeca) {
+    montarGorroDePeixe(m, cabeca, CORES_DO_BOCHECHUDO);
+    for (const lado of [-1, 1]) m.ovo(cabeca, CORES_DO_BOCHECHUDO.papada, [lado * 0.39, -0.12, 0.02], [0.15, 0.17, 0.19], { lados: 12, contorno: CONTORNO_DOS_DETALHES * 1.3 });
   },
 };
 // Todas cobrem o topete
