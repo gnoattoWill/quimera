@@ -13,12 +13,12 @@ const DISTANCIA_PARA_OLHAR = 4; // metros: daqui ele vira para o macaquinho
 const TAMANHO_DOS_MORADORES = 1.15;
 // ========================================
 
-// chefe: quem o prendeu (nome da ficha de chefes.js).
+// chefe: quem o prendeu (nome da ficha de chefes.js); chefeAntigo: quem o prendia até a versão 1.1.6.
 // lugar: em volta do meio da ilha, na parte Praça (ilhaDeCasa.js). Sem lugar (versão 1.0.59, pedido do dono):
 // não mora em casa, só se encontra nas ilhas, depois de solto (ilhaDoVendedor.js)
 export const MORADORES = [
   { id: 'pelicano', nome: 'Pelicano', artigo: 'O', chefe: 'TAMARUTACA', lugar: { x: 6.9, z: -4.3 }, angulo: 0.4 },
-  { id: 'eremita', nome: 'Caranguejo-eremita', artigo: 'O', chefe: 'PEIXE-LEÃO', destino: 'vai abrir uma loja numa ilha!' },
+  { id: 'eremita', nome: 'Caranguejo-eremita', artigo: 'O', chefe: 'CROCODILO-MARINHO', chefeAntigo: 'PEIXE-LEÃO', destino: 'vai abrir uma loja numa ilha!' },
   { id: 'lontra', nome: 'Lontra', artigo: 'A', chefe: 'FOCA-LEOPARDO', lugar: { x: 11, z: -0.4 }, angulo: -0.5 },
 ];
 
@@ -27,7 +27,7 @@ function lerMoradores() {
   const save = obterSaveAtual();
   if (!save) return null;
   save.moradores ??= {
-    soltos: MORADORES.filter(({ chefe }) => chefe && save.chefesDeAntes?.includes(chefe)).map(({ id }) => id),
+    soltos: MORADORES.filter(({ chefe, chefeAntigo }) => [chefe, chefeAntigo].some((nome) => nome && save.chefesDeAntes?.includes(nome))).map(({ id }) => id),
     conhecidos: [],
   };
   return save.moradores;

@@ -1,4 +1,4 @@
-// Crocodilo-marinho, chefe do Mangue (versão 1.0.48, etapa R12, parte 2; ROGUELITE.md 4.8).
+// Crocodilo-marinho, chefe da ilha Tropical, revezando com a Tamarutaca (versão 1.0.48; era do Mangue até a 1.1.6).
 // Bicho enorme e velho, cor de lodo. Grotesco (seção 4): cicatrizes,
 // cracas, verrugas e papo mole.
 // Modelo pintado, sem contorno (MODELAGEM.md 6.1): chefesIlustrados/chefes.js. Olha para +z.
@@ -8,7 +8,7 @@
 //   olhos, e é dali que ele salta com a boca aberta. Na fase 2,
 //   três seguidas.
 // - RABADA: dá as costas, ergue o rabo e joga lama em leque, um para cada lado.
-// - GIRO DA MORTE: rola em linha reta como um parafuso. Bateu num nó de raiz ou numa árvore: para.
+// - GIRO DA MORTE: rola em linha reta como um parafuso. Bateu numa pedra ou num coqueiro: para.
 // - CHUVA DE LAMA (fase 2): urra para o alto e a lama cai onde há sombra.
 // - REDEMOINHO DE LAMA (fase 3): gira no lugar (golpesDaFaseFinal.js).
 import * as THREE from 'three';

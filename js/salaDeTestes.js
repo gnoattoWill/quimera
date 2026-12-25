@@ -2,21 +2,19 @@
 // um painel para chamar bichos ou qualquer chefe e mudar as regras. Abre em Configurações. Nada do que
 // acontece nela vai para o save (save.js, comecarTestesNoSave).
 // Aqui fica o painel e o que está ligado; quem faz as coisas acontecerem é a tela (telaDeMissao.js, acoes).
-import { TIPOS_DE_BICHO } from './arcade.js';
 
 // ilha: um tipo de mapaDaArena.js; modelo: o nome no visualizador (?visualizar=)
 const CHEFES_DA_SALA = [
   { ilha: 'tropical', nome: 'Tamarutaca', modelo: 'tamarutaca' },
-  { ilha: 'recife', nome: 'Peixe-leão', modelo: 'peixeLeao' },
+  { ilha: 'lama', nome: 'Crocodilo', modelo: 'crocodilo' }, // a Tropical com poças
   { ilha: 'vulcanica', nome: 'Moreia', modelo: 'moreia' },
   { ilha: 'gelo', nome: 'Foca-leopardo', modelo: 'focaLeopardo' },
   { ilha: 'abismo', nome: 'Tamboril', modelo: 'tamboril' },
-  { ilha: 'mangue', nome: 'Crocodilo', modelo: 'crocodilo' },
   { ilha: 'navio', nome: 'Kraken', modelo: 'kraken' },
 ];
 const RITMO_LENTO = 0.25;
 
-// acoes: trocarIlha(tipo), soltarBichos(quantidade), porBichoNaMao(), vestirBicho(), tirarRoupa(),
+// acoes: trocarIlha(tipo), soltarBichos(quantidade, quantos são bochechudos), porBichoNaMao(), vestirBicho(), tirarRoupa(),
 //   verFinal(cena), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), deixarBravo(), adiantarFase(), encherVida(), cairNoMar(), sair()
 export function criarSalaDeTestes(acoes) {
@@ -77,12 +75,14 @@ export function criarSalaDeTestes(acoes) {
       ...montarGrupo('Bicho', [
         criarAcao('Soltar 1', () => acoes.soltarBichos(1)),
         criarAcao('Soltar 5', () => acoes.soltarBichos(5)),
+        criarAcao('Soltar bochechudo', () => acoes.soltarBichos(1, 1)),
         criarAcao('Pôr na mão', acoes.porBichoNaMao),
         criarAcao('Vestir', acoes.vestirBicho),
         criarAcao('Tirar a roupa', acoes.tirarRoupa),
         criarAcao('Jogar todos no mar', acoes.jogarBichosNoMar),
         criarAcao('Tirar todos', acoes.tirarBichos),
-        criarBotao('Ver o modelo', () => verModelo(TIPOS_DE_BICHO[0])),
+        criarBotao('Ver o peixe', () => verModelo('peixe')),
+        criarBotao('Ver o bochechudo', () => verModelo('bochechudo')),
       ]),
       ...montarGrupo('Chefe (cada um na ilha dele)', CHEFES_DA_SALA.map(({ ilha, nome }) => criarEscolha(nome, () => {
         if (sala.ilha === ilha) return;

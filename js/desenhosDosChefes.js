@@ -4,7 +4,6 @@
 // Chefe      | Desenho                                                             | Como se escapa
 // Tamarutaca | PAREDÃO (em socosDaTamarutaca.js)                                    | pelo buraco do muro
 // Moreia     | FLOR DE BRASAS: pétalas que se abrem para os dois lados             | entre as pétalas
-// Peixe-leão | ANEL QUE FECHA: um círculo de espinhos em volta do jogador          | pela saída do círculo
 // Foca       | FLOCO DE NEVE: 6 braços com pontas, cada floco nos vãos do anterior | entre os braços
 // Tamboril   | ESPIRAIS CRUZADAS: vaga-lumes girando para os dois lados            | nos losangos
 // Crocodilo  | GÊISERES DE LAMA: cada poça estoura uma roda, uma depois da outra   | longe das poças
@@ -20,14 +19,12 @@ const CHANCE_DO_DESENHO = 0.35; // a cada ataque da fase final (nunca duas vezes
 const VELOCIDADE_DE_VIRAR = 3; // radianos por segundo, no aviso
 const BEIRA = RAIO_DA_ILHA + 0.6; // metros: até onde um tiro pode nascer
 const FLOR = { petalas: 5, velocidade: 2.5, curva: 0.42 };
-const ANEL = { tiros: 14, raio: 4.6, velocidade: 1.55, meiaSaida: 0.7 };
 const FLOCO = { bracos: 5, velocidade: 2.9 };
 const CRUZADAS = { bracos: 2, velocidade: 2.3, giro: 0.4 };
 const GEISER = { tiros: 5, velocidade: 2.3, longeDoJogador: 2 };
 const CORTINAS = { velocidade: 2.5, faixasDaEsquerda: [-4.4, 0, 4.4], faixasDaDireita: [-2.2, 2.2], balanco: 0.8 };
 // ========================================
 
-const sortearLado = () => (Math.random() < 0.5 ? -1 : 1);
 const medirDistancia = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Hora do desenho? (perguntar uma vez a cada escolha de ataque da fase final)
@@ -85,32 +82,6 @@ export const criarFlorDeBrasas = (poses) => criarEstadoDoDesenho({
     const giro = chefe.angulo + (vez % 2 ? 0 : Math.PI / FLOR.petalas);
     for (const lado of [-1, 1]) chefe.contexto.projeteis.soltarRoda('brasa', chefe.x, chefe.z, FLOR.petalas, FLOR.velocidade, giro, 0.6, lado * FLOR.curva);
     baterNoChao(chefe, 0.08);
-  },
-}, poses);
-
-// ----- Peixe-leão: o círculo em volta do jogador, com uma saída -----
-export const criarAnelQueFecha = (poses) => criarEstadoDoDesenho({
-  nome: 'anelQueFecha', aviso: 0.8, vezes: 3, intervalo: 2.1, descanso: 1,
-  preparar(chefe) {
-    // A primeira saída fica virada para o meio da ilha (nunca para o mar)
-    const { posicaoDoJogador, centroDaIlha } = chefe.contexto;
-    chefe.dados.saida = Math.atan2(centroDaIlha.x - posicaoDoJogador.x, centroDaIlha.z - posicaoDoJogador.z);
-    chefe.dados.lado = sortearLado();
-  },
-  soltar(chefe, vez) {
-    const { projeteis, efeitos, posicaoDoJogador, centroDaIlha } = chefe.contexto;
-    const { dados } = chefe;
-    if (vez > 0) dados.saida += dados.lado * (1.1 + Math.random() * 0.7);
-    for (let i = 0; i < ANEL.tiros; i++) {
-      const doMeioDaSaida = ((i + 0.5) / ANEL.tiros) * Math.PI * 2;
-      if (Math.min(doMeioDaSaida, Math.PI * 2 - doMeioDaSaida) < ANEL.meiaSaida) continue;
-      const angulo = dados.saida + doMeioDaSaida;
-      const x = posicaoDoJogador.x + Math.sin(angulo) * ANEL.raio;
-      const z = posicaoDoJogador.z + Math.cos(angulo) * ANEL.raio;
-      if (Math.hypot(x - centroDaIlha.x, z - centroDaIlha.z) < BEIRA) projeteis.soltar('espinho', x, z, angulo + Math.PI, ANEL.velocidade);
-    }
-    efeitos.espinhos();
-    efeitos.tremer(0.1);
   },
 }, poses);
 

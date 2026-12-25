@@ -4,7 +4,6 @@
 // Chefe      | Golpe                                                                 | Como se escapa
 // Tamarutaca | TEMPORAL DE SOCOS (em socosDaTamarutaca.js)                               | entre as ondas, ou pulando
 // Moreia     | VULCÕES DO COVIL: os buracos cospem brasas, um depois do outro        | longe do buraco que fumega
-// Peixe-leão | JAULA DE ESPINHOS: fileiras que cruzam a ilha de lado e de comprido   | parado entre as fileiras, dando um passo
 // Foca       | NEVASCA: vento de bolas de neve de um lado só, com cacos dela         | andando contra os vãos
 // Tamboril   | CARROSSEL DE LUZES: rodas que giram para um lado e para o outro       | girando junto
 // Crocodilo  | REDEMOINHO DE LAMA: 4 braços que giram e, no meio, voltam             | acompanhando o braço e voltando com ele
@@ -18,7 +17,6 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 const CHANCE_DO_GOLPE_FINAL = 0.4; // a cada ataque da 3ª fase (nunca duas vezes seguidas)
 const BEIRA = RAIO_DA_ILHA + 0.4; // metros
 const VULCOES = { brasas: 5, velocidade: 2.3, curva: 0.4, longeDoJogador: 2.4 };
-const JAULA = { velocidade: 2.6, entreFileiras: 3.2 };
 const NEVASCA = { velocidade: 3.3, curva: 0.1, porVez: 2 };
 const CARROSSEL = { luzes: 7, velocidade: 2.4, curva: 0.6 };
 const REDEMOINHO = { bracos: 3, velocidade: 2.5, giro: 0.34, vezes: 13 };
@@ -62,30 +60,6 @@ export const criarVulcoesDoCovil = (poses) => criarEstadoDoDesenho({
     efeitos.poeira(buraco.x, 0.5, buraco.z, 1.4);
     efeitos.projeteis();
     efeitos.tremer(0.14);
-  },
-}, poses);
-
-export const criarJaulaDeEspinhos = (poses) => criarEstadoDoDesenho({
-  nome: 'jaulaDeEspinhos', aviso: 0.9, vezes: 6, intervalo: 1.35, descanso: 1.1,
-  preparar(chefe) {
-    chefe.dados.lado = sortearLado();
-  },
-  soltar(chefe, vez) {
-    const { projeteis, efeitos, centroDaIlha } = chefe.contexto;
-    const vemDeLado = vez % 2 === 0;
-    // Cada volta da mesma direção vem pelos vãos da anterior
-    const desvio = Math.floor(vez / 2) % 2 ? JAULA.entreFileiras / 2 : 0;
-    const sentido = chefe.dados.lado * (vez % 4 < 2 ? 1 : -1);
-    for (let faixa = desvio - 4 * JAULA.entreFileiras; faixa < BEIRA; faixa += JAULA.entreFileiras) {
-      if (Math.abs(faixa) >= BEIRA) continue;
-      const comeco = -sentido * (Math.sqrt(BEIRA * BEIRA - faixa * faixa) - 0.1);
-      const x = centroDaIlha.x + (vemDeLado ? comeco : faixa);
-      const z = centroDaIlha.z + (vemDeLado ? faixa : comeco);
-      const angulo = vemDeLado ? sentido * (Math.PI / 2) : sentido > 0 ? 0 : Math.PI;
-      projeteis.soltar('espinho', x, z, angulo, JAULA.velocidade);
-    }
-    efeitos.espinhos();
-    efeitos.tremer(0.1);
   },
 }, poses);
 

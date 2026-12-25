@@ -1,5 +1,4 @@
-// Chuva que cai do céu (versão 1.0.36 no Peixe-leão; separada aqui na 1.0.37 para a Foca-leopardo e
-// os próximos chefes): cada sombra no chão mostra onde uma peça vai cair. As peças são criadas uma
+// Chuva que cai do céu (versão 1.0.37: Foca-leopardo, Crocodilo-marinho e Kraken): cada sombra no chão mostra onde uma peça vai cair. As peças são criadas uma
 // vez e reaproveitadas.
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';

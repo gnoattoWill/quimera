@@ -4,7 +4,7 @@
 // Regras (ROGUELITE.md, 4.0):
 // - cada tipo tem forma e cor próprias, contorno preto e uma mancha no chão embaixo dele;
 // - os dos bichos e do mar tiram 1 da barra, e os dos chefes, 2 (o golpe do chefe tira 4);
-// - pedras, coqueiros e corais seguram os tiros (cada coral aguenta 3 espinhos do Peixe-leão);
+// - pedras, coqueiros seguram os tiros;
 // - quem está bem no alto (pulando, em cima de uma pedra) passa por cima;
 // - acertar um bicho no chefe ESTOURA todos os tiros da tela (é a "bomba" do jogo; estouroDosTiros.js).
 // Desempenho: cada tipo é uma InstancedMesh (a placa desenha todos de uma vez), criada uma vez só;
@@ -49,16 +49,6 @@ const criarBolota = (raio) => criarPecaPorAneis([
 // ehBolha: transparente, sem o contorno de sempre (o material faz o dele); flutua, treme e estoura crescendo
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
-  // Peixe-leão: espinho com veneno, fino, de ponta clara
-  espinho: {
-    cor: 0xb04cff, brilho: 0x5a1a96, corDaMancha: 0x5a1a8a, rola: 5, quebraCoral: true,
-    criar: () => criarDeitada([
-      { y: -0.34, pontos: anelRedondo(5, 0.05, 0.05), luz: 0.7 },
-      { y: -0.16, pontos: anelRedondo(5, 0.17, 0.17), luz: 0.9 },
-      { y: 0.08, pontos: anelRedondo(5, 0.12, 0.12), luz: 1.15 },
-      { y: 0.46, pontos: [[0, 0]], luz: 1.5 },
-    ]),
-  },
   // Tamarutaca (versão 1.0.66, pedido do dono): a onda de areia do soco-canhão, menor. O monte corre
   // rente ao chão; dá para pular por cima (o rastro de montinhos saiu na versão 1.1.0, pedido do dono)
   ondaDeAreia: {
@@ -152,7 +142,7 @@ const giroDoTiro = new THREE.Quaternion();
 const angulos = new THREE.Euler(0, 0, 0, 'YXZ');
 const SEM_GIRO = new THREE.Quaternion();
 
-// eventos: { ferir(x, z, ehDeMob), aoChefeAtirar(angulo), aoBaterNoSolido(solido, dirX, dirZ), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor) }
+// eventos: { ferir(x, z, ehDeMob), aoChefeAtirar(angulo), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor) }
 export function criarProjeteis(cena, opcoes, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
   const grupos = {};
@@ -246,7 +236,6 @@ export function criarProjeteis(cena, opcoes, eventos) {
     for (const solido of obterSolidos()) {
       if (Math.hypot(tiro.x - solido.x, tiro.z - solido.z) > (solido.raio || 0) + RAIO_DO_TIRO_NO_SOLIDO) continue;
       tiro.sumindo = 0;
-      if (grupo.tipo.quebraCoral && solido.ehCoral) eventos.aoBaterNoSolido(solido, direcaoX, direcaoZ);
       return true;
     }
     if (podeFerir && jogador.y < (grupo.tipo.ehRasteiro ? ALTURA_QUE_PASSA_DO_RASTEIRO : ALTURA_QUE_PASSA_POR_CIMA) && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {

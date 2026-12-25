@@ -1,6 +1,8 @@
 // O peixe 5, "Desenho", pronto para o jogo: pele pintada por conta, 256 triângulos mais 180 do contorno preto (o mesmo do macaquinho).
 //   const { modelo, partes } = criarModeloDoPeixeDesenho(opcoes);   posarPeixe(partes, {...}) // a pose é a de peixe.js
 // Juntas: corpo, cabeca, mandibula, cauda e pegada (onde a mão segura); olha para +z.
+// Desde a versão 1.1.7 são duas espécies com a mesma forma de fazer: o peixe e o bochechudo (mais redondo, com uma junta
+// que enche as bochechas; a pose é a de bochechudo.js).
 // A pele é uma só e dobra nas juntas (SkinnedMesh). Forma, textura e material são criados uma vez e divididos
 // entre todos os peixes: quem precisar mudar a cor de UM peixe tem que copiar o material dele antes.
 import * as THREE from 'three';
@@ -13,7 +15,7 @@ const ESCALA_DO_PEIXE = 1.3;
 const COMPRIMENTO = 1.0;
 const ESPESSURA_DO_CONTORNO = CONTORNO_DO_CORPO / ESCALA_DO_PEIXE; // no jogo, a mesma grossura do contorno do macaquinho
 const FOCINHO = 0.52; // onde fica a ponta do focinho (z)
-const NIVEL = { realismo: 0.2, fileiras: 15, saturacao: 1.3, olho: 0.053, relevo: 0 };
+const NIVEL = { realismo: 0.2, fileiras: 15, saturacao: 1.3, relevo: 0 };
 const NIVEL_DO_OLHO = { realismo: 0 }; // o olho continua o de sempre (versão 1.0.78)
 // ========================================
 
@@ -27,21 +29,41 @@ function ruido(x, y) { const i = Math.floor(x), j = Math.floor(y), u = suave(0, 
 const nuvem = (x, y) => ruido(x, y) * 0.55 + ruido(x * 2.1, y * 2.1) * 0.28 + ruido(x * 4.3, y * 4.3) * 0.17;
 
 // ---------- Forma (comprimento 1, focinho em x = 0, costas em +y) ----------
-const PERFIL = {
-  s:     [0,     0.03,  0.07,  0.12,  0.18,  0.26,  0.35,  0.46,  0.6,   0.74,  0.86,  0.94,  1],
-  cima:  [0.022, 0.06,  0.108, 0.152, 0.186, 0.21,  0.217, 0.206, 0.163, 0.107, 0.063, 0.049, 0.045],
-  baixo: [-0.03, -0.058,-0.083,-0.106,-0.128,-0.15, -0.16, -0.154,-0.123,-0.081,-0.049,-0.042,-0.044],
-  lado:  [0.022, 0.042, 0.056, 0.07,  0.083, 0.093, 0.094, 0.086, 0.064, 0.04,  0.021, 0.012, 0.002],
+const ESPECIES = {
+  peixe: {
+    perfil: {
+      s:     [0,     0.03,  0.07,  0.12,  0.18,  0.26,  0.35,  0.46,  0.6,   0.74,  0.86,  0.94,  1],
+      cima:  [0.022, 0.06,  0.108, 0.152, 0.186, 0.21,  0.217, 0.206, 0.163, 0.107, 0.063, 0.049, 0.045],
+      baixo: [-0.03, -0.058,-0.083,-0.106,-0.128,-0.15, -0.16, -0.154,-0.123,-0.081,-0.049,-0.042,-0.044],
+      lado:  [0.022, 0.042, 0.056, 0.07,  0.083, 0.093, 0.094, 0.086, 0.064, 0.04,  0.021, 0.012, 0.002],
+    },
+    lados: 10, aneis: [-0.05, 0.004, 0.05, 0.12, 0.2, 0.3, 0.42, 0.57, 0.73, 0.88, 1],
+    olho: 0.053, flanco: [125, 196, 222], costas: [34, 104, 160], barriga: [255, 248, 230], listra: [255, 200, 62], labio: [240, 132, 122],
+    nadadeiras: [[247, 178, 66], [246, 169, 57], [251, 195, 98]], pontaDaNadadeira: [202, 94, 44],
+  },
+  // Bochechudo (versão 1.1.7, pedido do dono: "um peixe que enche bem a boca")
+  bochechudo: {
+    perfil: {
+      s:     [0,     0.03,  0.07,  0.12,  0.18,  0.26,  0.35,  0.46,  0.6,   0.74,  0.86,  0.94,  1],
+      cima:  [0.034, 0.082, 0.134, 0.178, 0.208, 0.226, 0.224, 0.202, 0.152, 0.1,   0.064, 0.05,  0.045],
+      baixo: [-0.044,-0.084,-0.126,-0.16, -0.186,-0.202,-0.2,  -0.18, -0.134,-0.084,-0.05, -0.042,-0.044],
+      lado:  [0.036, 0.07,  0.098, 0.122, 0.14,  0.148, 0.142, 0.122, 0.086, 0.05,  0.025, 0.013, 0.002],
+    },
+    lados: 16, aneis: [-0.05, 0.004, 0.035, 0.075, 0.12, 0.17, 0.225, 0.29, 0.37, 0.5, 0.68, 0.86, 1], // a bola tem de ficar redonda
+    olho: 0.064, flanco: [255, 178, 74], costas: [226, 84, 58], barriga: [255, 246, 222], listra: [255, 240, 190], labio: [222, 62, 84],
+    nadadeiras: [[58, 200, 192], [52, 188, 190], [92, 214, 200]], pontaDaNadadeira: [26, 112, 150], temBochechas: true,
+  },
 };
+let especie = ESPECIES.peixe; // a que está sendo feita agora (obterPecas)
 function lerPerfil(lista, s) {
-  const S = PERFIL.s; let i = 0; while (i < S.length - 2 && s > S[i + 1]) i++;
+  const S = especie.perfil.s; let i = 0; while (i < S.length - 2 && s > S[i + 1]) i++;
   const p = (s - S[i]) / (S[i + 1] - S[i]), a = lista[Math.max(0, i - 1)], b = lista[i], c = lista[i + 1], d = lista[Math.min(S.length - 1, i + 2)];
   return 0.5 * (2 * b + (c - a) * p + (2 * a - 5 * b + 4 * c - d) * p * p + (3 * b - a - 3 * c + d) * p * p * p);
 }
 function pontoDoCorpo(s, t, alvo = new THREE.Vector3()) {
-  const S = Math.max(0, s), cima = lerPerfil(PERFIL.cima, S), baixo = lerPerfil(PERFIL.baixo, S), c = Math.cos(t), n = Math.sin(t), dentro = s < 0 ? 0.55 : 1;
+  const S = Math.max(0, s), cima = lerPerfil(especie.perfil.cima, S), baixo = lerPerfil(especie.perfil.baixo, S), c = Math.cos(t), n = Math.sin(t), dentro = s < 0 ? 0.55 : 1;
   const x = (s < 0 ? 0.035 : S) - 0.012 * c * (1 - suave(0, 0.09, S)) + 0.018 * n * n * (1 - suave(0, 0.06, S)) + 0.03 * n * n * suave(0.9, 1, S);
-  return alvo.set(x, (cima + baixo) / 2 + (cima - baixo) / 2 * dentro * c, lerPerfil(PERFIL.lado, S) * dentro * (1 - 0.17 * c) * Math.sign(n) * Math.pow(Math.abs(n), 0.88));
+  return alvo.set(x, (cima + baixo) / 2 + (cima - baixo) / 2 * dentro * c, lerPerfil(especie.perfil.lado, S) * dentro * (1 - 0.17 * c) * Math.sign(n) * Math.pow(Math.abs(n), 0.88));
 }
 const medirGuelra = (q) => 0.165 + 0.12 * Math.pow(Math.sin(Math.PI * limitar(q * 0.97 + 0.02)), 0.6); // borda da tampa da guelra; q: 0 nas costas, 1 na barriga
 const RECUO = 0.05, paraU = (s) => (s + RECUO) / (1 + RECUO);
@@ -52,8 +74,8 @@ class Montador {
   ponto(p, u, v, n = null, bate = 0) { this.pos.push(p.x, p.y, p.z); this.uv.push(u, v); this.normal.push(...(n ? [n.x, n.y, n.z] : [0, 0, 1])); this.bate.push(bate); return this.pos.length / 3 - 1; }
   terminar(calcular = false) { const g = new THREE.BufferGeometry(); for (const [nome, lista, n] of [['position', this.pos, 3], ['uv', this.uv, 2], ['normal', this.normal, 3], ['bate', this.bate, 1]]) g.setAttribute(nome, new THREE.Float32BufferAttribute(lista, n)); g.setIndex(this.indices); if (calcular) g.computeVertexNormals(); return g; }
 }
-function criarCorpo() { // 210 triângulos
-  const m = new Montador(), L = 10, aneis = [-0.05, 0.004, 0.05, 0.12, 0.2, 0.3, 0.42, 0.57, 0.73, 0.88, 1];
+function criarCorpo() { // peixe: 210 triângulos; bochechudo: 400
+  const m = new Montador(), { lados: L, aneis } = especie;
   for (const s of aneis) for (let j = 0; j <= L; j++) { // normais do corpo redondo: a luz passa lisa pelas quinas
     const t = (j / L) * DUAS_VOLTAS, S = Math.max(0.012, Math.min(0.985, s)), n = pontoDoCorpo(S, t + 0.06).sub(pontoDoCorpo(S, t - 0.06)).cross(pontoDoCorpo(S + 0.012, t).sub(pontoDoCorpo(S - 0.012, t))).normalize(), p = pontoDoCorpo(s, t);
     p.y *= 1.03; p.z *= 1.06; m.ponto(p, paraU(s), j / L, n);
@@ -97,8 +119,8 @@ function criarTextura(dados, W, H, ehCor) { const t = new THREE.DataTexture(new 
 const saturar = (c, quanto) => { const cinza = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; for (let i = 0; i < 3; i++) c[i] = cinza + (c[i] - cinza) * quanto; };
 function pintarPele({ realismo: R, fileiras, saturacao, relevo }) {
   const W = LARGURA, H = ALTURA, cor = new Uint8ClampedArray(W * H * 4), brilho = new Uint8ClampedArray(W * H * 4), alto = new Float32Array(W * H), conta = new Float32Array(W + 1);
-  const FLANCO = [misturar(112, 176, R), misturar(196, 198, R), misturar(226, 206, R)], COSTAS = [misturar(34, 34, R), misturar(112, 72, R), misturar(176, 98, R)], BARRIGA = [255, 248, misturar(228, 240, R)], ROSA = [255, 142, 132], OURO = [255, 200, 62];
-  for (let x = 0; x < W; x++) { const s = Math.max(0, (x / W) * (1 + RECUO) - RECUO), raio = (lerPerfil(PERFIL.cima, s) - lerPerfil(PERFIL.baixo, s)) * 0.36 + lerPerfil(PERFIL.lado, s) * 0.3; conta[x + 1] = conta[x] + (1 + RECUO) / W / (raio * DUAS_VOLTAS / fileiras * 0.62); }
+  const { flanco: FLANCO, costas: COSTAS, barriga: BARRIGA, listra: OURO, labio: LABIO } = especie, ROSA = [255, 142, 132];
+  for (let x = 0; x < W; x++) { const s = Math.max(0, (x / W) * (1 + RECUO) - RECUO), raio = (lerPerfil(especie.perfil.cima, s) - lerPerfil(especie.perfil.baixo, s)) * 0.36 + lerPerfil(especie.perfil.lado, s) * 0.3; conta[x + 1] = conta[x] + (1 + RECUO) / W / (raio * DUAS_VOLTAS / fileiras * 0.62); }
   const macio = misturar(0.025, 0.2, R);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const s = (x / W) * (1 + RECUO) - RECUO, t = (y / H) * DUAS_VOLTAS, q = (1 - Math.cos(t)) / 2, k = y * W + x, lado = t < Math.PI ? 0 : 50;
@@ -125,7 +147,7 @@ function pintarPele({ realismo: R, fileiras, saturacao, relevo }) {
     const fresta = Math.exp(-((d / misturar(0.009, 0.006, R)) ** 2)) * suave(0.1, 0.26, q) * suave(1, 0.86, q); mudarCor(c, [misturar(30, 70, R), misturar(74, 30, R), misturar(120, 36, R)], fresta * misturar(0.85, 0.75, R)); h -= fresta * 4;
     const mancha = Math.exp(-(((s - guelra - 0.024) / 0.02) ** 2 + ((q - 0.27) / 0.07) ** 2)); mudarCor(c, [26, 34, 52], suave(misturar(0.4, 0, R), misturar(0.5, 1, R), mancha) * 0.75);
     mudarCor(c, [250, 186, 74], suave(0.94, 1, s) * 0.8);
-    const boca = suave(0.024, 0.012, s); mudarCor(c, s < -0.012 ? [104, 26, 36] : [240, 132, 122], boca); metal *= 1 - boca;
+    const boca = suave(0.024, 0.012, s); mudarCor(c, s < -0.012 ? [104, 26, 36] : LABIO, boca); metal *= 1 - boca;
     saturar(c, saturacao);
     for (let i = 0; i < 3; i++) cor[k * 4 + i] = c[i] * (1 + n1 * 0.16 * R); cor[k * 4 + 3] = 255; brilho[k * 4 + 1] = limitar(aspero, 0.1, 1) * 255; brilho[k * 4 + 2] = limitar(metal) * 255; brilho[k * 4 + 3] = 255; alto[k] = h;
   }
@@ -137,11 +159,11 @@ function pintarPele({ realismo: R, fileiras, saturacao, relevo }) {
 const TAMANHOS = [{ alto: 0.1, naBase: 0.63, naPonta: 0.63 }, { alto: 0.2, naBase: 0.09, naPonta: 0.42 }, { alto: 0.2, naBase: 0.06, naPonta: 0.14 }];
 const PRETO = [16, 8, 0].map((casas) => (COR_DO_CONTORNO >> casas) & 255);
 function pintarNadadeiras({ realismo: R, saturacao }) {
-  const W = 384, H = 128, cor = new Uint8ClampedArray(W * H * 4), FAIXAS = [{ raios: misturar(9, 14, R), espinhos: 0.5, tom: [misturar(255, 214, R), misturar(178, 176, R), misturar(58, 96, R)] }, { raios: misturar(9, 14, R), espinhos: 0, tom: [misturar(255, 206, R), misturar(170, 164, R), misturar(50, 84, R)] }, { raios: misturar(5, 9, R), espinhos: 0, tom: [misturar(255, 236, R), misturar(196, 190, R), misturar(92, 124, R)] }];
+  const W = 384, H = 128, cor = new Uint8ClampedArray(W * H * 4), FAIXAS = especie.nadadeiras.map((tom, i) => ({ raios: misturar([9, 9, 5][i], [14, 14, 9][i], R), espinhos: i === 0 ? 0.5 : 0, tom }));
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const faixa = Math.min(2, Math.floor(x / (W / 3))), { raios, espinhos, tom } = FAIXAS[faixa], u = (x - faixa * W / 3) / (W / 3), v = y / H, k = (y * W + x) * 4, espinho = u < espinhos, p = u * Math.round(raios), f = Math.abs(p - Math.floor(p) - 0.5) * 2, n = nuvem(u * 9 + faixa * 20, v * 6) - 0.5;
     const raio = suave(0.6, 0.95, f), corte = espinho ? 1 - 0.28 * Math.pow(1 - f, 0.8) : 0.98 - misturar(0.13, 0.06, R) * (1 - f), c = [...tom], luz = 0.86 + n * 0.4 * R + raio * 0.2;
-    mudarCor(c, [misturar(228, 96, R), misturar(96, 84, R), misturar(40, 60, R)], suave(0.55, 1, v) * misturar(0.6, 0.45, R)); saturar(c, saturacao);
+    mudarCor(c, especie.pontaDaNadadeira, suave(0.55, 1, v) * misturar(0.6, 0.45, R)); saturar(c, saturacao);
     for (let i = 0; i < 3; i++) cor[k + i] = c[i] * luz; // Contorno das nadadeiras: pintado na beira, porque folha fina não tem casco para inflar
     const ateABeira = Math.min((corte - v) * TAMANHOS[faixa].alto, Math.min(u, 1 - u) * misturar(TAMANHOS[faixa].naBase, TAMANHOS[faixa].naPonta, v)); if (ateABeira < ESPESSURA_DO_CONTORNO) { cor[k] = PRETO[0]; cor[k + 1] = PRETO[1]; cor[k + 2] = PRETO[2]; }
     cor[k + 3] = v > corte ? 0 : 255 * misturar(1, 0.8 + 0.2 * raio, R * v);
@@ -162,13 +184,17 @@ function pintarOlho({ realismo: R }) {
 }
 
 // ---------- Juntas: diz quanto cada ponto da pele segue cada uma ----------
-const CORPO = 0, CABECA = 1, MANDIBULA = 2, CAUDA = 3;
+const CORPO = 0, CABECA = 1, MANDIBULA = 2, CAUDA = 3, BOCHECHAS = 4;
+const CENTRO_DAS_BOCHECHAS = { y: -0.05, z: 0.13 }; // a partir da cabeça: daqui elas incham
 function prenderNasJuntas(geometria) {
   const posicao = geometria.attributes.position, normal = geometria.attributes.normal, juntas = [], pesos = [];
   for (let i = 0; i < posicao.count; i++) {
     const x = posicao.getX(i), y = posicao.getY(i), z = posicao.getZ(i); // aqui o peixe ainda olha para -x
     const queixo = y < 0.012 ? suave(0.1, 0.01, x) : 0, cabeca = suave(0.42, 0.27, x) * (1 - queixo), cauda = suave(0.72, 0.9, x);
-    juntas.push(CORPO, CABECA, MANDIBULA, CAUDA); pesos.push(1 - cabeca - queixo - cauda, cabeca, queixo, cauda);
+    // As bochechas pegam a frente toda, menos a testa e os lábios. Usam a 4ª vaga, que ali na frente a cauda não usa
+    const bochechas = especie.temBochechas ? suave(0.02, 0.11, x) * suave(0.37, 0.23, x) * suave(0.115, -0.03, y) : 0, resto = 1 - bochechas;
+    juntas.push(CORPO, CABECA, MANDIBULA, bochechas > 0 ? BOCHECHAS : CAUDA);
+    pesos.push((1 - cabeca - queixo - cauda) * resto, cabeca * resto, queixo * resto, bochechas > 0 ? bochechas : cauda);
     posicao.setXYZ(i, z * COMPRIMENTO, y * COMPRIMENTO - 0.02 + ALTURA_DEITADO, FOCINHO - x * COMPRIMENTO); // vira para +z
     normal.setXYZ(i, normal.getZ(i), normal.getY(i), -normal.getX(i));
   }
@@ -182,7 +208,7 @@ function prenderNasJuntas(geometria) {
 // O contorno do corpo é um casco: o mesmo corpo, inflado e preto, visto só por dentro (como em personagem.js). Dobra
 // nas mesmas juntas. A garganta fica de fora: são os triângulos do primeiro anel (no começo) e do fundo (no fim)
 function criarCascoDoContorno(corpo) {
-  const casco = corpo.clone(), { position: posicao, normal } = casco.attributes, LADOS = 10, indices = Array.from(corpo.index.array);
+  const casco = corpo.clone(), { position: posicao, normal } = casco.attributes, LADOS = especie.lados, indices = Array.from(corpo.index.array);
   for (let i = 0; i < posicao.count; i++) {
     // Embaixo das nadadeiras do meio (costas e barriga) o casco não infla: ele passaria bem no plano delas e piscaria
     const doFocinho = FOCINHO - posicao.getZ(i), estaNoMeio = Math.abs(normal.getX(i)) < 0.01;
@@ -198,19 +224,24 @@ const semMudar = (material) => material;
 // No mapa (usarCurvatura) os materiais curvam com o mundo. É sempre a própria função, nunca uma nova: ela é a chave
 // de materiaisProntos
 const escolherPreparo = (opcoes) => opcoes.prepararMaterial ?? (opcoes.usarCurvatura ? aplicarCurvaturaDoMundo : semMudar);
-let cascoPronto = null;
-let formasProntas = null; // [geometria, textura, brilho, extras] do corpo, das nadadeiras e dos olhos
-const materiaisProntos = new Map(); // um jogo de materiais para cada prepararMaterial: com e sem a curvatura do mundo
-function obterPecas(prepararMaterial = semMudar) {
-  formasProntas ??= [
-    [prenderNasJuntas(criarCorpo()), pintarPele(NIVEL).cor, 0.22, {}],
-    [prenderNasJuntas(criarNadadeiras()), pintarNadadeiras(NIVEL), 0.25, { alphaTest: 0.45, side: THREE.DoubleSide }],
-    [prenderNasJuntas(criarOlhos(NIVEL.olho)), pintarOlho(NIVEL_DO_OLHO), 0.35, { alphaTest: 0.5 }],
-  ];
+// De cada espécie: formas ([geometria, textura, brilho, extras] do corpo, das nadadeiras e dos olhos), o casco do
+// contorno e os materiais, um jogo para cada prepararMaterial (com e sem a curvatura do mundo)
+const prontos = {};
+function obterPecas(nomeDaEspecie, prepararMaterial = semMudar) {
+  especie = ESPECIES[nomeDaEspecie];
+  if (!prontos[nomeDaEspecie]) {
+    const formas = [
+      [prenderNasJuntas(criarCorpo()), pintarPele(NIVEL).cor, 0.22, {}],
+      [prenderNasJuntas(criarNadadeiras()), pintarNadadeiras(NIVEL), 0.25, { alphaTest: 0.45, side: THREE.DoubleSide }],
+      [prenderNasJuntas(criarOlhos(especie.olho)), pintarOlho(NIVEL_DO_OLHO), 0.35, { alphaTest: 0.5 }],
+    ];
+    prontos[nomeDaEspecie] = { formas, casco: criarCascoDoContorno(formas[0][0]), materiaisProntos: new Map() };
+  }
+  const { formas, casco, materiaisProntos } = prontos[nomeDaEspecie];
   if (!materiaisProntos.has(prepararMaterial)) {
     const tons = new THREE.DataTexture(new Uint8Array([176, 232, 255]), 3, 1, THREE.RedFormat); tons.needsUpdate = true;
     // Um pouco de luz própria (emissive): a cor continua viva na sombra
-    materiaisProntos.set(prepararMaterial, formasProntas.map(([, textura, brilho, extras]) => {
+    materiaisProntos.set(prepararMaterial, formas.map(([, textura, brilho, extras]) => {
       const material = new THREE.MeshToonMaterial({
         map: textura, gradientMap: tons, emissive: 0xffffff, emissiveMap: textura, emissiveIntensity: brilho, ...extras,
       });
@@ -218,27 +249,30 @@ function obterPecas(prepararMaterial = semMudar) {
       return prepararMaterial(material);
     }));
   }
-  return formasProntas.map(([geometria], i) => [geometria, materiaisProntos.get(prepararMaterial)[i]]);
+  return { casco, pecas: formas.map(([geometria], i) => [geometria, materiaisProntos.get(prepararMaterial)[i]]) };
 }
 // Chame na tela de carregamento, com as mesmas opções: pinta tudo antes de o jogo começar
-export function prepararPeixeDesenho(opcoes = {}) { obterPecas(escolherPreparo(opcoes)); }
+export function prepararPeixeDesenho(opcoes = {}) { for (const nome in ESPECIES) obterPecas(nome, escolherPreparo(opcoes)); }
 
 // opcoes.usarCurvatura: verdadeiro no mapa (usa aplicarCurvaturaDoMundo).
 // opcoes.prepararMaterial: outra função que recebe e devolve o material, no lugar dela.
 // Passe sempre a mesma função, não uma nova a cada chamada: é por ela que os materiais são reaproveitados.
 // opcoes.materialUnico: a silhueta, como nos outros modelos.
-export function criarModeloDoPeixeDesenho(opcoes = {}) {
-  const pecas = obterPecas(escolherPreparo(opcoes));
+export const criarModeloDoPeixeDesenho = (opcoes) => criarModelo('peixe', opcoes);
+export const criarModeloDoBochechudo = (opcoes) => criarModelo('bochechudo', opcoes);
+function criarModelo(nomeDaEspecie, opcoes = {}) {
+  const { pecas, casco } = obterPecas(nomeDaEspecie, escolherPreparo(opcoes));
   const modelo = new THREE.Group(), criarJunta = (pai, y, z) => { const junta = new THREE.Bone(); junta.position.set(0, y, z); pai.add(junta); return junta; };
   const corpo = criarJunta(modelo, ALTURA_DEITADO, 0);
   corpo.rotation.order = 'YXZ'; // primeiro vira para o lado, depois deita (como em peixe.js)
   const cabeca = criarJunta(corpo, 0, 0.22), mandibula = criarJunta(cabeca, -0.13, 0.03), cauda = criarJunta(corpo, 0.01, -0.32), pegada = criarJunta(corpo, 0.01, -0.38);
+  const bochechas = ESPECIES[nomeDaEspecie].temBochechas ? criarJunta(cabeca, CENTRO_DAS_BOCHECHAS.y, CENTRO_DAS_BOCHECHAS.z) : null;
   modelo.updateMatrixWorld(true);
-  const esqueleto = new THREE.Skeleton([corpo, cabeca, mandibula, cauda]);
-  if (!opcoes.materialUnico) pecas.push([cascoPronto ??= criarCascoDoContorno(pecas[0][0]), obterMaterialDoContorno(opcoes)]); // a silhueta não tem contorno
+  const esqueleto = new THREE.Skeleton([corpo, cabeca, mandibula, cauda, ...(bochechas ? [bochechas] : [])]);
+  if (!opcoes.materialUnico) pecas.push([casco, obterMaterialDoContorno(opcoes)]); // a silhueta não tem contorno
   for (const [geometria, material] of pecas) {
     const peca = new THREE.SkinnedMesh(geometria, opcoes.materialUnico ?? material);
-    peca.userData.ehContorno = geometria === cascoPronto;
+    peca.userData.ehContorno = geometria === casco;
     peca.frustumCulled = false; // o mundo curvo tira a peça do lugar que a câmera espera
     modelo.add(peca);
     peca.updateMatrixWorld(true);
@@ -248,5 +282,5 @@ export function criarModeloDoPeixeDesenho(opcoes = {}) {
   modelo.scale.setScalar(ESCALA_DO_PEIXE);
   const grupoDeFora = new THREE.Group();
   grupoDeFora.add(modelo);
-  return { modelo: grupoDeFora, partes: { corpo, cabeca, mandibula, cauda, pegada, comecoDoRitmo: Math.random() * 20 } };
+  return { modelo: grupoDeFora, partes: { corpo, cabeca, mandibula, cauda, pegada, bochechas, comecoDoRitmo: Math.random() * 20 } };
 }

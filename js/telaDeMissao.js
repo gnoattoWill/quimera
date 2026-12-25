@@ -3,7 +3,7 @@
 // começar". O toque afasta a câmera e já começa a contagem para a primeira onda.
 // Mapa: 'arena' (mapaDaArena.js), o ARQUIPÉLAGO (versão 1.0.7, pedido do dono; o chefe saiu):
 // - desde a versão 1.1.5 (pedido do dono) cada tema são 3 ilhas: ONDA, ONDA e CHEFE (chefes.js; a Tamarutaca, no
-//   recife o Peixe-leão, na vulcânica a Moreia, no gelo a Foca-leopardo...). Vencida a ilha, ele ganha o prêmio
+//   vulcânica a Moreia, no gelo a Foca-leopardo...). Vencida a ilha, ele ganha o prêmio
 //   dela (premios.js) e sobem do mar duas passagens, cada uma com um prêmio;
 // - o jogador atravessa; chegando, a ilha antiga e a passagem afundam e começa a ilha seguinte,
 //   com ondas maiores e mobs mais apressados (arcade.js). Desde a versão 1.0.26 termina na ilha
@@ -32,7 +32,6 @@ import { ganharPremio, perderPremios, sortearPremios } from './premios.js';
 import { criarIcone, publicarIcones } from './iconesDosPremios.js';
 import { criarAvisoDePremio } from './avisoDePremio.js';
 import { COMECO_DA_SEGUNDA_ILHA, criarCartoesDasIlhas, lerImpactoDaIlha, medirTemposDaCena, pularParaASaida } from './apresentacaoDasIlhas.js';
-import { criarBarraDeProgresso } from './barraDeProgresso.js';
 import { daParaMelhorar, aplicarMelhorias, medirTamanhoDaBarra } from './melhorias.js';
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA } from './hub.js';
 import { PARTES_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
@@ -56,7 +55,7 @@ import { criarTelaDoVendedor } from './telaDoVendedor.js';
 import { prepararCatalogo, registrarCaptura, registrarChefeVencido } from './catalogo.js';
 import { Vector3 } from 'three';
 import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido, corpoTapaOJogador } from './contornoEscondido.js';
-import { criarArena, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS, PASSO_DO_CHEFE, TEMAS_POR_PARTIDA } from './mapaDaArena.js';
+import { criarArena, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS } from './mapaDaArena.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { definirExpressao } from './personagem.js';
 import { animarPersonagem } from './animacaoDoPersonagem.js';
@@ -91,7 +90,7 @@ import {
   tocarBolhaEstourando, tocarMordida, tocarMacaco, tocarNotaDoGolpe,
   tocarBaqueDeMadeira, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
   tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarFrutaEscolhida, tocarEstrelaAparecendo,
-  tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe, tocarBolhaSoprada,
+  tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe, tocarBolhaSoprada, tocarJatoDeAgua,
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
@@ -100,26 +99,26 @@ import {
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
 import { criarChaoQuente } from './chaoQuente.js';
-import { FICHA_DO_PEIXE_LEAO } from './peixeLeao.js';
 import { FICHA_DA_FOCA_LEOPARDO } from './focaLeopardo.js';
 import { pedirLuz } from './escuridao.js';
 import { FICHA_DO_TAMBORIL } from './tamboril.js';
 import { FICHA_DO_CROCODILO } from './crocodilo.js';
-import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
+import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
 import { avisarTiroAoRosto } from './rostoDoChefe.js';
 import { criarEstouroDosTiros } from './estouroDosTiros.js';
 import { criarAtaqueDoMar } from './ataqueDoMar.js';
 import { comecarSopro, soprarBolhas } from './tirosDosMobs.js';
+import { criarJatosDeAgua } from './jatoDeAgua.js';
 import { criarCoracoes } from './coracoes.js';
 import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica, trocarMusica } from './musica.js';
 import {
-  escolherMobsDaOnda, TEMPO_ANTES_DA_PRIMEIRA_ONDA,
+  contarBochechudos, escolherMobsDaOnda, TEMPO_ANTES_DA_PRIMEIRA_ONDA,
   ONDAS_ANTES_DO_CHEFE, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
-  NOMES_DOS_MOBS, TIPOS_DE_BICHO,
+  NOMES_DOS_MOBS,
 } from './arcade.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
@@ -197,12 +196,9 @@ const GOLPES_DO_TIRO_DO_CHEFE = 12; // tiros, veneno e chuva (eram 2)
 const PULINHO_DO_PROJETIL = 0.12;
 const PASSOS_DO_DESVIO = 6; // de 15 em 15 graus (desviarDoMar)
 const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega (versão 1.0.37)
-// Ilhas secretas (versão 1.0.47, etapa R12): o chefe de cada uma
 const LUZ_DA_APRESENTACAO = 3; // metros
-const FICHAS_SECRETAS = { abismo: FICHA_DO_TAMBORIL, mangue: FICHA_DO_CROCODILO };
-// Corais do recife (versão 1.0.36): às vezes escondem um bicho
-const CHANCE_DE_BICHO_NO_CORAL = 0.35;
-const MAXIMO_DE_BICHOS_PARA_O_CORAL_SOLTAR = 3; // com mais que isso na ilha, o coral vem vazio
+// Chefes que não saem em toda partida: o da ilha secreta e o que divide a Tropical com a Tamarutaca (versão 1.1.7)
+const FICHAS_DE_ALGUMAS_PARTIDAS = { abismo: FICHA_DO_TAMBORIL, lama: FICHA_DO_CROCODILO };
 const PULINHO_NO_CHAO_QUENTE = 0.12; // de 0 a 1: a força do pulo de dor
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
 const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando está tonto (a vida fica na barra)
@@ -336,7 +332,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   let cenaDaApresentacao = 'mob'; // 'mob', 'chefe' (1.0.28) ou 'ilhas' (1.1.6): muda os efeitos
   let ilhasMostradas = 0; // na cena das ilhas: quantas já romperam a água
   const cartoesDasIlhas = criarCartoesDasIlhas();
-  const barraDeProgresso = criarBarraDeProgresso(TEMAS_POR_PARTIDA, PASSO_DO_CHEFE);
   const textoDaApresentacao = document.getElementById('apresentacaoDoMob');
   const tituloNaApresentacao = document.getElementById('tituloNaApresentacao');
   const nomeNaApresentacao = document.getElementById('nomeNaApresentacao');
@@ -483,7 +478,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (novos.length > 2) avisoDePremio.mostrar({ icone: 'conquista', titulo: novos.length + ' conquistas!', motivo: 'Pelo que você já fez' });
       else for (const { nome } of novos) avisoDePremio.mostrar({ icone: 'conquista', titulo: 'Conquista!', motivo: nome });
     }
-    avisoDePremio.mostrarProximo();
+    // Com as ilhas para subir, espera a apresentação delas acabar (versão 1.1.7, pedido do dono: sem bônus nela)
+    if (tempoParaAIlhaSubir <= 0 && !estaApresentando(apresentacao)) avisoDePremio.mostrarProximo();
   }
   // Cada chefe tem a música dele (versão 1.0.47), da apresentação até a derrota; a fase a deixa mais cheia
   function atualizarMusica() {
@@ -495,9 +491,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // ---------- Sala de testes (versão 1.0.63, salaDeTestes.js) ----------
   const salaDeTestes = criarSalaDeTestes({
     trocarIlha: irParaIlhaDeTeste,
-    soltarBichos(quantidade) {
-      garantirBichos(quantidade);
-      soltarBichosDoChefe(quantidade);
+    soltarBichos(quantidade, bochechudos = 0) {
+      garantirBichos(quantidade - bochechudos, 'peixe');
+      garantirBichos(bochechudos, 'bochechudo');
+      soltarBichosDoChefe(quantidade, null, bochechudos);
     },
     porBichoNaMao: porBichoDeTesteNaMao,
     vestirBicho: vestirBichoDeTeste,
@@ -554,12 +551,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (vestido) mapa.mobsDoMapa.guardarMob(vestido.mob);
   }
   // Faltou bicho guardado: cria mais na hora
-  function garantirBichos(quantidade) {
+  function garantirBichos(quantidade, tipo = 'peixe') {
     const { mobs, estaGuardado, criarMais, guardarMortos } = mapa.mobsDoMapa;
     guardarMortos();
-    const faltam = quantidade - mobs.filter(estaGuardado).length;
+    const faltam = quantidade - mobs.filter((mob) => mob.idDoTipo === tipo && estaGuardado(mob)).length;
     if (faltam <= 0) return;
-    criarMais(TIPOS_DE_BICHO[0], faltam).forEach(ligarMob);
+    criarMais(tipo, faltam).forEach(ligarMob);
     montarAlvos();
   }
   function irParaIlhaDeTeste(tipo) {
@@ -571,7 +568,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.irParaIlhaDeTeste(tipo);
     criarChefesQueFaltam(mapa);
     montarAlvos();
-    mapa.chefe = mapa.chefesPorIlha[tipo] ?? mapa.chefe; // a da macaquinha não tem
+    mapa.chefe = mapa.chefesPorIlha[mapa.lerDonoDaIlha()] ?? mapa.chefe; // a da macaquinha não tem
     numeroDaIlha = tipo === 'navio' ? ILHA_DO_KRAKEN : 1;
     etapaDaIlha = 'testes';
     contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
@@ -617,8 +614,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     lerChefe: () => mapa.chefe,
     ritmoDosMobs: 1, // velocidade dos mobs na ilha (versão 1.0.34, arcade.js)
     // O ataque do peixe: bolhas, uma de cada vez (versão 1.1.1, tirosDosMobs.js)
-    comecarSopro: (mob) => comecarSopro(mob, numeroDaIlha, contextoDosInimigos.chefeEstaLutando),
+    comecarSopro: (mob) => (mob.regras.soltaJato ? mapa.jatos.comecar(mob) : comecarSopro(mob, numeroDaIlha, contextoDosInimigos.chefeEstaLutando)),
     soprar(mob, segundos) {
+      // O jato do bochechudo (versão 1.1.7, jatoDeAgua.js)
+      if (mob.regras.soltaJato) {
+        const espirrou = mapa.jatos.soprar(mob, segundos, jogador.modelo.position, tempoDesmaiado < 0, (x, z) => ferirDeLeve(x, z, true));
+        if (espirrou) tocarJatoDeAgua();
+        return espirrou;
+      }
       const sairam = tempoDesmaiado < 0 && mapa.projeteis ? soprarBolhas(mapa.projeteis, mob, segundos) : 0;
       if (sairam > 0) tocarBolhaSoprada();
       return sairam;
@@ -660,13 +663,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
   };
 
-  // Chefes das ilhas secretas (versão 1.0.47, etapa R12): o modelo só é criado quando a ilha dele
-  // pode sair numa partida pela primeira vez
+  // Chefes que não saem em toda partida (versão 1.0.47): o modelo só é criado quando ele pode sair pela primeira vez
   function criarChefesQueFaltam(mapaDeAgora) {
     if (!mapaDeAgora.chefes) return;
-    const tipos = mapaDeAgora.lerTiposDaPartida();
-    for (const [tipo, ficha] of Object.entries(FICHAS_SECRETAS)) {
-      if (!tipos.includes(tipo) || mapaDeAgora.chefesPorIlha[tipo]) continue;
+    const donos = mapaDeAgora.lerDonosDaPartida();
+    for (const [tipo, ficha] of Object.entries(FICHAS_DE_ALGUMAS_PARTIDAS)) {
+      if (!donos.includes(tipo) || mapaDeAgora.chefesPorIlha[tipo]) continue;
       const chefe = criarChefe(ficha, mapaDeAgora.cena, OPCOES_DOS_MAPAS, contextoDoChefe);
       ligarEventosDoChefe(chefe);
       mapaDeAgora.chefesPorIlha[tipo] = chefe;
@@ -748,18 +750,17 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // Um chefe por tipo de ilha (versão 1.0.33); mapa.chefe é o da ilha onde se luta
       novoMapa.chefeTropical = criarChefe(FICHA_DA_TAMARUTACA, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe);
       novoMapa.chefeVulcanico = criarChefe(FICHA_DA_MOREIA, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe);
-      novoMapa.chefeDoRecife = criarChefe(FICHA_DO_PEIXE_LEAO, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.36
       novoMapa.chefeDoGelo = criarChefe(FICHA_DA_FOCA_LEOPARDO, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.37
       novoMapa.kraken = criarChefe(FICHA_DO_KRAKEN, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.40
-      novoMapa.chefes = [novoMapa.chefeTropical, novoMapa.chefeDoRecife, novoMapa.chefeVulcanico, novoMapa.chefeDoGelo, novoMapa.kraken];
-      novoMapa.chefesPorIlha = { tropical: novoMapa.chefeTropical, recife: novoMapa.chefeDoRecife, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo, navio: novoMapa.kraken };
+      novoMapa.chefes = [novoMapa.chefeTropical, novoMapa.chefeVulcanico, novoMapa.chefeDoGelo, novoMapa.kraken];
+      novoMapa.chefesPorIlha = { tropical: novoMapa.chefeTropical, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo, navio: novoMapa.kraken };
       novoMapa.projeteis = criarProjeteis(novoMapa.cena, OPCOES_DOS_MAPAS, {
         ferir: ferirDeLeve,
         aoChefeAtirar: (angulo) => avisarTiroAoRosto(novoMapa.chefe, angulo),
-        aoBaterNoSolido: (solido, direcaoX, direcaoZ) => novoMapa.objetosDestrutiveis?.acertarSolidoComEspinho(solido, direcaoX, direcaoZ),
         aoEstourar: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 0.5),
         aoEstourarComBicho: estouroDosTiros.estourar,
       });
+      novoMapa.jatos = criarJatosDeAgua(novoMapa.cena, OPCOES_DOS_MAPAS, { espirrar: (x, y, z) => espirrosDeAgua.emitir(x, y, z, 0.35) });
       esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)
       novoMapa.chefes.forEach(ligarEventosDoChefe);
       novoMapa.chefe = novoMapa.chefeTropical;
@@ -783,11 +784,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       };
       objetos.aoQuebrar = (objeto) => {
         nuvensDeFumaca.emitir(objeto.x, 0.5, objeto.z, objeto.ehCoqueiro ? 1.2 : 1.6);
-        tremerCamera(objeto.ehCoral ? 0.08 : 0.15);
-        if (objeto.ehCoral) {
-          tocarBaqueDeMadeira();
-          soltarBichoDoCoral(objeto);
-        }
+        tremerCamera(0.15);
       };
     }
     bolha = criarBolha(novoMapa.cena);
@@ -838,15 +835,16 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       passeio.mostrar(false); // a casa ficou para trás: daqui em diante, joystick
       definirJoystickHabilitado(true);
       contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
-      novoMapa.chefe = novoMapa.chefesPorIlha[novoMapa.lerTipoDaIlha()];
+      novoMapa.chefe = novoMapa.chefesPorIlha[novoMapa.lerDonoDaIlha()];
       if (novoMapa.ehIlhaDoChefe()) chegarNaIlhaDoChefe();
       else chegarNaIlhaDeOnda();
     };
     return novoMapa;
   }
 
-  // Atalho de teste: index.html?ilhas=abismo começa a partida nessas ilhas (separadas por vírgula)
-  const lerIlhasDoEndereco = () => (new URLSearchParams(window.location.search).get('ilhas') || '').split(',').filter((tipo) => NOMES_DAS_ILHAS[tipo] && tipo !== 'navio');
+  // Atalho de teste: index.html?ilhas=abismo começa a partida nessas ilhas (separadas por vírgula); lama: a Tropical
+  // do Crocodilo-marinho; tropical: a da Tamarutaca
+  const lerIlhasDoEndereco = () => (new URLSearchParams(window.location.search).get('ilhas') || '').split(',').filter((tipo) => tipo === 'lama' || (NOMES_DAS_ILHAS[tipo] && tipo !== 'navio'));
   // Com "vendedor" na lista, a ilha dele vem já na primeira escolha
   const separarVendedor = (tipos) => ({ primeiras: tipos.filter((tipo) => tipo !== 'vendedor'), vendedorJa: tipos.includes('vendedor') });
 
@@ -946,8 +944,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     objetivoDaMissao.classList.remove('mostrando');
     void objetivoDaMissao.offsetWidth; // reinicia a animação
     objetivoDaMissao.classList.add('mostrando');
-    if (numeroDaIlha === 0 || encontro.fase || salaDeTestes.estaLigada || mapa.estaNaIlhaFinal()) barraDeProgresso.esconder();
-    else barraDeProgresso.atualizar(numeroDaIlha, mapa.lerPassoDoTema(), etapaDaIlha === 'travessia' || etapaDaIlha === 'vendedor');
   }
 
   // Duas ilhas subiram: ele escolhe para qual vai (versão 1.0.49)
@@ -1271,10 +1267,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function comecarOnda() {
     mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
     ondaJaComecou = true;
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, medirTamanhoDaOnda(numeroDaIlha));
+    const quantidade = medirTamanhoDaOnda(numeroDaIlha);
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, contarBochechudos(numeroDaIlha, mapa.lerPassoDoTema(), quantidade));
     mobsParaApresentar.length = 0;
     // Versão 1.0.29: cada bicho é apresentado uma vez só
-    if (!jaFoiApresentado(escolhidos[0].idDoTipo)) mobsParaApresentar.push(escolhidos[0]);
+    for (const mob of escolhidos) {
+      if (!jaFoiApresentado(mob.idDoTipo) && !mobsParaApresentar.some((outro) => outro.idDoTipo === mob.idDoTipo)) mobsParaApresentar.push(mob);
+    }
     mobsDaOnda.clear();
     capturadosNaOnda.clear();
     const tempoParado = medirTempoParadoDaIlha(numeroDaIlha);
@@ -1349,7 +1348,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       && !estaNoAr(posicao) && !combate.empurrao;
   }
 
-  // Lama do Mangue (versão 1.0.48): só com os pés nela; pulando ou em cima de um nó de raiz, não
+  // Lama (versão 1.0.48): só com os pés nela; pulando ou em cima de uma pedra, não
   function estaPisandoNaLama() {
     const posicao = jogador.modelo.position;
     return posicao.y < ALTURA_MAXIMA_NO_GELO && !estaNoAr(posicao) && Boolean(mapa.ehLamaNoChao?.(posicao.x, posicao.z));
@@ -1368,17 +1367,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (jaTirados === 0) tempoDosTirosJuntos = JANELA_DOS_TIROS_JUNTOS;
     golpesDosTirosJuntos = golpesDoTiro;
     return true;
-  }
-
-  // Coral quebrado (versão 1.0.36): às vezes um bicho sai de dentro dele. Não conta para a onda (é
-  // só mais um para pegar)
-  function soltarBichoDoCoral(coral) {
-    const temLuta = tempoDesmaiado < 0 && (etapaDaIlha === 'chefe' ? mapa.chefe.estaLutando && !mapa.chefe.foiDerrotado : etapaDaIlha === 'onda' && mobsDaOnda.size > 0);
-    if (!temLuta || Math.random() > CHANCE_DE_BICHO_NO_CORAL || contarBichosNaLuta() >= MAXIMO_DE_BICHOS_PARA_O_CORAL_SOLTAR) return;
-    mapa.mobsDoMapa.guardarMortos();
-    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1);
-    if (!bicho) return;
-    mapa.mobsDoMapa.chamarMob(bicho, coral.x, coral.z, 0, medirTempoParadoDaIlha(numeroDaIlha), medirAtrasoDoAtaqueDaIlha(numeroDaIlha));
   }
 
   // Jogado pelo chefe na direção do mar (versão 1.0.79), voa ao longo da praia: na beira a água o segurava
@@ -1408,7 +1396,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     posicaoDoJogador: jogador.modelo.position,
     centroDaIlha: { x: 0, z: 0 },
     buracos: [], // os da ilha vulcânica, no mundo (a Moreia sai deles)
-    pocas: [], // as de lama do Mangue, no mundo (o Crocodilo-marinho salta delas)
+    pocas: [], // as de lama, no mundo (o Crocodilo-marinho salta delas)
     // Pulando passa por cima da onda de areia e do terremoto
     jogadorEstaNoAr: () => estaNoAr(jogador.modelo.position),
     // forca: o quanto o jogador voa (1 = 5,5 metros)
@@ -1434,9 +1422,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     get projeteis() {
       return mapa.projeteis;
     },
-    // O chefe bateu num sólido correndo: se for coral, quebra (devolve se quebrou)
-    // Planta do Abismo (versão 1.0.47): não quebra, acende
-    baterEmSolido: (solido, direcaoX = 0, direcaoZ = 0) => !mapa.objetosDestrutiveis.acenderSolido(solido) && Boolean(solido.ehCoral && mapa.objetosDestrutiveis.quebrarSolido(solido, direcaoX, direcaoZ)),
+    // O chefe bateu num sólido correndo. A planta do Abismo (versão 1.0.47) não quebra, acende
+    baterEmSolido: (solido) => mapa.objetosDestrutiveis.acenderSolido(solido),
     acharPontoNoMar: (x, z, distancia, saida) => acharMarNaTela(x, z, distancia, saida),
     contarBichos: contarBichosNaLuta,
     soltarBichos: soltarBichosDoChefe,
@@ -1597,10 +1584,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Os bichos pulam do mar em volta do jogador, como numa onda
   // origem: { x, y, z } de onde pulam, no lugar do mar (a boca do Kraken)
-  function soltarBichosDoChefe(quantidade, origem = null) {
+  function soltarBichosDoChefe(quantidade, origem = null, bochechudos = 0) {
     if (tempoDesmaiado >= 0) return;
     mapa.mobsDoMapa.guardarMortos();
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade);
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, bochechudos);
     const tempoParado = medirTempoParadoDaIlha(numeroDaIlha);
     const atrasoDoAtaque = medirAtrasoDoAtaqueDaIlha(numeroDaIlha);
     const ocupados = []; // de onde os outros desta leva pularam
@@ -2552,6 +2539,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
+      mapa.jatos?.atualizar();
       // Projéteis (versão 1.0.36): chefes e bichos
       tempoDosTirosJuntos -= segundosDesdeUltimoQuadro;
       mapa.projeteis?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, tempoDesmaiado < 0, mapa.lerCentroDaIlha());

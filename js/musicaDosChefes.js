@@ -2,7 +2,6 @@
 // relógio e o volume), nada de arquivo de som: as notas são tocadas na hora pela Web Audio API.
 // - Tamarutaca: baião de ringue, com metais em dupla ("um-dois") e o gongo da luta;
 // - Moreia: serpente, com uma palheta sinuosa, tambores e um chocalho;
-// - Peixe-leão: frevo em menor, rodando rápido como a chuva de espinhos;
 // - Foca-leopardo: valsa gelada de sininhos, com cordas pesadas na segunda parte;
 // - Tamboril: tango lento e escuro, com um sininho que pinga como um sonar;
 // - Crocodilo-marinho: maracatu pesado, com tambores grandes e um metal grave;
@@ -89,42 +88,6 @@ const MUSICAS = {
             'D4 - F4 - Bb4 - A4 - F4 - D4 - F4 - - -', 'E4 - F4 - E4 - C#4 - A3 - - - - - - -'] },
           { som: 'coro', volume: 0.07, desde: 2, compassos: [
             'D3 - - - - - - - - - - - - - - -', 'E3 - - - - - - - - - - - - - - -', 'F3 - - - - - - - - - - - - - - -', 'E3 - - - - - - - - - - - - - - -'] },
-        ],
-      };
-    })(),
-  },
-  // Ré menor, frevo a 144
-  'PEIXE-LEÃO': {
-    passosPorMinuto: 576, volume: 0.95, ordem: ['A', 'A', 'B', 'A', 'B'],
-    partes: (() => {
-      const bateria = [
-        { som: 'bumbo', volume: 0.6, compassos: repetir('x...X...x...X...', 4) },
-        { som: 'caixa', volume: 0.26, compassos: ['X.xxXxx.XxxxXxx.', 'X.xxXxx.XxxxXxx.', 'X.xxXxx.XxxxXxx.', 'X.xxXxx.XXXXXXXX'] },
-        { som: 'triangulo', volume: 0.08, desde: 2, compassos: repetir('xxXxxxXxxxXxxxXx', 4) },
-      ];
-      return {
-        A: [
-          ...bateria,
-          { som: 'baixo', volume: 0.24, compassos: [
-            'D2 - . . A1 - . . D2 - . . A1 - . .', 'G1 - . . D2 - . . G1 - . . Bb1 - . .',
-            'A1 - . . E2 - . . A1 - . . C#2 - . .', 'D2 - . . A1 - . . D2 - A1 - D2 - . .'] },
-          { som: 'metal', volume: 0.14, compassos: [
-            'D5 . C#5 D5 E5 . D5 E5 F5 . E5 D5 A4 - . .', 'G4 A4 Bb4 C#5 D5 . Bb4 . G4 . Bb4 . D5 - - .',
-            'E5 . D5 C#5 Bb4 . A4 G4 A4 . C#5 . E5 - - .', 'F5 E5 D5 C#5 D5 . A4 . D5 - - - . . . .'] },
-          { som: 'palheta', volume: 0.1, compassos: [
-            '. . F4 . . . F4 . . . F4 . . . F4 .', '. . D4 . . . D4 . . . D4 . . . D4 .',
-            '. . C#4 . . . C#4 . . . E4 . . . E4 .', '. . F4 . . . F4 . . . F4 . . . . .'] },
-        ],
-        B: [
-          ...bateria,
-          { som: 'baixo', volume: 0.24, compassos: [
-            'F2 - . . C2 - . . F2 - . . A1 - . .', 'C2 - . . G1 - . . C2 - . . E2 - . .',
-            'Bb1 - . . F2 - . . Bb1 - . . D2 - . .', 'A1 - . . E2 - . . A1 - B1 - C#2 - E2 -'] },
-          { som: 'metal', volume: 0.14, compassos: [
-            'F5 - - . F5 . E5 D5 C5 - A4 - F4 - . .', 'E5 - - . E5 . D5 C5 Bb4 - G4 - C5 - . .',
-            'D5 - - . D5 . C5 Bb4 A4 . Bb4 . D5 . F5 .', 'E5 . C#5 . A4 . C#5 . E5 . F5 . G5 . E5 .'] },
-          { som: 'cordas', volume: 0.06, desde: 2, compassos: [
-            'A4 - - - - - - - - - - - - - - -', 'G4 - - - - - - - - - - - - - - -', 'F4 - - - - - - - - - - - - - - -', 'E4 - - - - - - - G4 - - - - - - -'] },
         ],
       };
     })(),

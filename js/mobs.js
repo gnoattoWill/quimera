@@ -1,6 +1,6 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). Desde a versão 1.0.80 (pedido do dono) o único bicho é o PEIXE; um tipo novo entra em
-// TIPOS_DE_MOB, com os números, o modelo e a pose dele.
+// (um estado por função). São dois: o PEIXE, que sopra bolhas, e o BOCHECHUDO (versão 1.1.7, pedido do
+// dono), que solta um jato de água. Um tipo novo entra em TIPOS_DE_MOB, com os números, o modelo e a pose dele.
 //
 //   guardado ──chamado pela onda──▶ perseguindo ──chegou perto──▶ avisando ──▶ soprando ──▶ recuperando
 //        ▲                            │                                                      │
@@ -19,11 +19,12 @@
 // - peixe (versão 1.1.1, pedido do dono): só bolhas. Para longe do jogador, se dobra (aviso) e sopra uma por uma, em
 //   desenhos (tirosDosMobs.js). O corpo não machuca.
 // Com um chefe lutando com o jogador, os mobs demoram mais entre um ataque e outro.
-import { VELOCIDADE_NA_LAMA } from './lamaDoMangue.js';
+import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
 import { escolherLugarNaIlha, chefeOcupaLugar, FOLGA_ATE_O_CHEFE } from './lugaresDosMobs.js';
 import * as THREE from 'three';
 import { posarPeixe } from './peixe.js';
-import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { criarModeloDoBochechudo, criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { posarBochechudo } from './bochechudo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
@@ -44,6 +45,8 @@ const REGRAS_DO_PEIXE = {
   tempoDeRecuperar: 1.1, // depois de soprar: a hora boa para pegar ou bater
   raio: 0.35,
 };
+// Bochechudo (versão 1.1.7): enche a boca devagar e solta o jato (jatoDeAgua.js)
+const REGRAS_DO_BOCHECHUDO = { ...REGRAS_DO_PEIXE, soltaJato: true, velocidadeCorrendo: 3.2, distanciaParaAtacar: 4.2, tempoDeAviso: 0.8, tempoDeRecuperar: 1.4, raio: 0.4 };
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DO_DESCANSO_COM_CHEFE = 2.5; // tempo parado depois de cada ataque
 
@@ -71,6 +74,7 @@ export const TIPOS_DE_MOB = {
   // Peixe (versão 1.0.61, pedido do dono): no lugar do peixe-espada; vive se debatendo
   // Versão 1.0.69: o visual é o de peixeDesenho.js; a pose continua a de peixe.js
   peixe: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixeDesenho, posar: posarPeixe },
+  bochechudo: { regras: aumentarRegras(REGRAS_DO_BOCHECHUDO), criarModelo: criarModeloDoBochechudo, posar: posarBochechudo },
 };
 
 // Estados que ocupam uma vaga da fila de ataque: os de ataque (preenchido abaixo)
@@ -248,7 +252,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   modelo.scale.setScalar(regras.escala);
   const mob = {
-    idDoTipo, // 'peixe'
+    idDoTipo, // 'peixe' ou 'bochechudo'
     modelo,
     escala: regras.escala,
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
@@ -269,7 +273,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     aviso: 0,
     soprando: 0, // 0 a 1: a pose de soprar
     bafo: 0, // 1 quando sai uma bolha, e vai a 0
-    sopro: criarSopro(), // o desenho das bolhas (tirosDosMobs.js)
+    sopro: criarSopro(), // o desenho das bolhas (tirosDosMobs.js) ou para onde vai o jato (jatoDeAgua.js)
     empurraoX: 0,
     empurraoZ: 0,
     podeSerAcertado: true,
@@ -831,7 +835,7 @@ function andar(mob, direcaoX, direcaoZ, velocidade, segundos, contexto) {
   }
 }
 
-// Na lama do Mangue o bicho também anda devagar (versão 1.0.48); os golpes dele não mudam
+// Na lama o bicho também anda devagar (versão 1.0.48); os golpes dele não mudam
 const medirRitmoNoChao = (mob, contexto) => (contexto.estaNaLama?.(mob.x, mob.z) ? VELOCIDADE_NA_LAMA : 1);
 
 function moverMob(mob, deslocamentoX, deslocamentoZ, fator, contexto) {

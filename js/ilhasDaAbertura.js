@@ -11,7 +11,7 @@ import { criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaD
 
 const SEGUNDOS_PARA_AFUNDAR = 2.5;
 
-// config: { cena, agua, paletas: { tropical, recife, vulcanica, gelo }, opcoes, distanciaEntreIlhas, entrada,
+// config: { cena, agua, paletas: { tropical, vulcanica, gelo }, opcoes, distanciaEntreIlhas, entrada,
 // comprimentoDaPassagem, alturaDoFundo, raioDoRaso, larguraDoRasoDaPassagem, alturaEmQueORasoAparece }
 // Devolve { centroDaFinal, arrumar(ordem), mostrar(), afundar(), esconder(), atualizar(segundos) }.
 export function criarIlhasDaAbertura(config) {
@@ -62,10 +62,10 @@ export function criarIlhasDaAbertura(config) {
   return {
     centroDaFinal: ilhas[3],
     grupoDaFinal: ilhas[3].grupo,
-    // Partida nova: põe o modelo do tipo sorteado em cada lugar (ordem: os tipos das ilhas 1 a 4)
+    // Partida nova: põe o modelo do tipo sorteado em cada lugar (ordem: os tipos das ilhas 1 a 3)
     arrumar(ordem) {
       for (const modelo of Object.values(modelos)) modelo.visible = false;
-      // Abismo e Mangue (etapa R12) não têm modelo aqui: no lugar deles vai um tipo que não saiu
+      // Falta uma na ordem, e o Abismo (etapa R12) não tem modelo aqui: no lugar vai um tipo que não saiu
       const sobraram = Object.keys(modelos).filter((tipo) => !ordem.slice(1).includes(tipo));
       for (let i = 0; i < 3; i++) {
         ilhas[i].grupo = modelos[ordem[i + 1]] || modelos[sobraram.pop()];
