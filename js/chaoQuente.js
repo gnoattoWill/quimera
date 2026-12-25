@@ -2,9 +2,9 @@
 // esquenta"). Na ilha vulcânica, de tempos em tempos algumas das 9 rachaduras de lava PISCAM
 // (aviso) e depois QUEIMAM: quem pisa perto delas leva dano e pula de dor. No ar, em cima de uma
 // pedra ou agarrado não queima. As outras rachaduras ficam frias: sempre há lugar seguro.
-// Os caminhos das rachaduras são os do desenho da ilha (ilhas.js).
+// Os caminhos das rachaduras são os do desenho de cada ilha (ilhaDeBlocos.js), sorteados desde a versão 1.1.8.
 import * as THREE from 'three';
-import { obterCaminhosDasRachaduras, adicionarFitaNoChao } from './ilhas.js';
+import { adicionarFitaNoChao } from './ilhas.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 
 // ===== Valores para ajustar testando =====
@@ -26,23 +26,29 @@ const COR_QUEIMANDO = new THREE.Color(0xff3a08);
 const pontoMaisPerto = { x: 0, z: 0, distancia: 0 }; // reaproveitado
 
 // eventos: { aoQueimar(), ferir(x, z) } (x, z: o ponto quente mais perto do jogador)
-// Devolve { atualizar(segundos, posicaoDoJogador, estaNoAr, estaLigado, comChefe, centro), apagar(), ... }
+// Devolve { atualizar(segundos, posicaoDoJogador, estaNoAr, estaLigado, comChefe, centro, caminhos), apagar(), ... }
 export function criarChaoQuente(cena, eventos) {
-  const caminhos = obterCaminhosDasRachaduras();
+  let caminhos = []; // os da ilha de agora
   const material = aplicarCurvaturaDoMundo(new THREE.MeshBasicMaterial({
     color: COR_DO_AVISO, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide,
   }));
   const grupo = new THREE.Group();
-  const faixas = caminhos.map((pontos) => {
-    const vertices = [];
-    adicionarFitaNoChao(vertices, pontos, LARGURA_DA_FAIXA, ALTURA_DA_FAIXA);
-    const geometria = new THREE.BufferGeometry();
-    geometria.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-    const malha = new THREE.Mesh(geometria, material);
-    malha.visible = false;
-    grupo.add(malha);
-    return malha;
-  });
+  const faixas = [];
+  function trocarCaminhos(novos) {
+    caminhos = novos;
+    caminhos.forEach((pontos, i) => {
+      if (!faixas[i]) {
+        faixas.push(new THREE.Mesh(new THREE.BufferGeometry(), material));
+        faixas[i].frustumCulled = false; // a forma muda a cada ilha
+        grupo.add(faixas[i]);
+      }
+      const vertices = [];
+      adicionarFitaNoChao(vertices, pontos, LARGURA_DA_FAIXA, ALTURA_DA_FAIXA);
+      faixas[i].geometry.dispose();
+      faixas[i].geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      faixas[i].visible = false;
+    });
+  }
   grupo.visible = false;
   cena.add(grupo);
 
@@ -89,11 +95,13 @@ export function criarChaoQuente(cena, eventos) {
     return pontoMaisPerto;
   }
 
-  function atualizar(segundos, posicaoDoJogador, estaNoAr, estaLigado, comChefe, centro) {
+  // caminhosDaIlha: [[[x, z], ...], ...], em volta do centro dela
+  function atualizar(segundos, posicaoDoJogador, estaNoAr, estaLigado, comChefe, centro, caminhosDaIlha) {
     if (!estaLigado) {
       if (grupo.visible || tempo > 0) apagar();
       return;
     }
+    if (caminhosDaIlha !== caminhos) trocarCaminhos(caminhosDaIlha);
     tempo += segundos;
     if (fase === 'frio') {
       if (tempo < TEMPO_FRIO) return;

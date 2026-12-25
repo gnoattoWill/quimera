@@ -512,6 +512,23 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.8 Ilhas de blocos, obstáculos e armadilhas sorteados (versão 1.1.8, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Ilhas de blocos** (tileset: peças quadradas de 2 m que se encaixam, piso, beira e quina): Tropical, Vulcânica, Gelo e Abismo. Cada tema tem o seu jogo de peças, com piso xadrez e enfeites (tufos, flores, conchas, pedrinhas, montes de neve). A casa, o navio, a ilha do vendedor e a da macaquinha não mudaram.
+- **Tudo sorteado a cada ilha:** a forma, as pedras (de 1 a 3 lado a lado, até 8), os altos (coqueiros, colunas ou costelas, até 3), as plantas do Abismo, o gelo liso, as rachaduras de lava e as armadilhas. A ordem dos temas continua fixa. O jogo confere se há **caminho livre** da entrada às saídas, sem pisar em armadilha; se não houver, sorteia de novo. Nada alto fica na frente da placa da escolha.
+- **Ilha do chefe:** inteira, com poucas pedras e **sem armadilhas**. As poças do Crocodilo e os buracos da Moreia ficam sempre no mesmo lugar.
+- **Armadilhas**, só nas ilhas de onda e só com a onda valendo. Todas avisam antes, tiram **6**, uma vez por ataque, e só machucam o macaquinho. Pular escapa.
+
+| Tema | Armadilha | Aviso | Ataque |
+|---|---|---|---|
+| Tropical | placa de espinhos | pontas tremendo, 0,9 s | os espinhos sobem por 1,1 s |
+| Vulcânica | bloco de fogo (sólido, não quebra) | boca acende, 1 s | cospe fogo para um lado, até 4,6 m, por 1,4 s |
+| Gelo | gelo fino | racha quando pisam, 0,8 s | vira um buraco por 3,2 s; quem fica nele leva de novo a cada 1,1 s |
+| Abismo | anêmona | pisca e incha, 1 s | choque em volta, 1,55 m, por 0,6 s |
+
+- **Mobs contornam as pedras e o mar**, de bloco em bloco, quando o caminho reto está tapado.
+- **Sala de testes:** grupo "Ilha de onda, com armadilhas"; cada toque sorteia outra ilha.
+- Código: `js/sorteioDaIlha.js` (o sorteio), `js/pisoDeBlocos.js` (as peças do chão), `js/ilhaDeBlocos.js` (o modelo), `js/armadilhas.js`, `js/caminhoPelosBlocos.js`; o chão é `js/terreno.js`, a espuma na forma da ilha é `js/aguaDaIlha.js`.
+
 ### 9.1.7 Bochechudo, Crocodilo na Tropical e menos ilhas (versão 1.1.7, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Saíram do jogo:** a ilha **Recife** e o chefe **Peixe-leão**, a ilha **Mangue**, a barrinha de progresso das ilhas e o prêmio nos cartões da apresentação (o prêmio continua na placa da ilha, e o aviso do prêmio ganho espera a apresentação acabar).
 - **Apresentação das ilhas 1 s mais longa** (uns 3,7 s; `PARA_LER` em `js/apresentacaoDasIlhas.js`).
@@ -625,7 +642,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **O chefe não fica mais tonto**, nem depois do golpe físico nem ao bater numa pedra. Acabou também o **dano em dobro**: o golpe com o bicho vale sempre 2 e o bicho jogado, 4. Ele segue atacando sem parar. A onda de raiva (a cada 6 golpes) continua. O Kraken dá uma cabeçada depois de cada ataque de tiros; na 1ª fase o tentáculo sem vida ainda cai e espera o toque. A Moreia fica esticada 1 s no fim do bote antes de puxar o corpo.
 - **Vencer o chefe não cura mais** (a 9.0.82 enchia a vida). Sem banana, não há cura na partida; só a Vida extra levanta com a barra cheia.
 - **Nada aumenta a velocidade do ataque:** saiu o poder do peixe na cabeça (25%), que agora é só enfeite, com o ícone dele. A Mão ligeira do vendedor virou **Mão comprida**: só alcança mais longe.
-- **Ilhas em lugar fixo:** a escolha entre duas continua, mas os pares, os lados e as pedras são sempre os mesmos. Ilha 1: Tropical. Ilha 2: Recife (esquerda) ou Vulcânica (direita). Ilha 3: Gelo ou Abismo. Ilha 4: Mangue ou a que sobrou da ilha 3. Antes da 1ª chegada à macaquinha, sem Abismo nem Mangue: na 3 vêm o Gelo e a que sobrou da 2, e na 4 a última. O vendedor aparece sempre na escolha da ilha 3, à direita; depois dele a escolha se repete com as duas ilhas de luta.
+- **Ilhas em lugar fixo:** a escolha entre duas continua, mas os pares, os lados e as pedras são sempre os mesmos (as pedras voltaram a ser sorteadas na versão 1.1.8). Ilha 1: Tropical. Ilha 2: Recife (esquerda) ou Vulcânica (direita). Ilha 3: Gelo ou Abismo. Ilha 4: Mangue ou a que sobrou da ilha 3. Antes da 1ª chegada à macaquinha, sem Abismo nem Mangue: na 3 vêm o Gelo e a que sobrou da 2, e na 4 a última. O vendedor aparece sempre na escolha da ilha 3, à direita; depois dele a escolha se repete com as duas ilhas de luta.
 - **Abismo mais escuro:** céu, mar e chão quase pretos, e a luz do macaquinho menor (3,4 m; era 4,7). A noite da 4ª fase do Kraken escureceu junto.
 - Código: `js/chefes.js`, `LUGAR_DAS_ILHAS` em `js/mapaDaArena.js`, `js/escuridao.js`, `BIOMA_DO_ABISMO` em `js/biomas.js`. Saíram `js/poderesDasRoupas.js` e `js/iconeDoPoder.js`.
 

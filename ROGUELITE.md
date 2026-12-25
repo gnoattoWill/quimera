@@ -37,6 +37,8 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 | **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois da 1ª chegada |
 | **Cemitério de navios** | convés que se quebra | **Kraken** (fixo, final) | depois dos 3 temas |
 
+**Cada ilha de luta é sorteada** (versão 1.1.8, pedido do dono; GDD 9.1.8): montada com blocos, com forma, pedras e armadilhas diferentes a cada vez, sempre com caminho livre. Armadilhas: espinhos (Tropical), blocos de fogo (Vulcânica), gelo fino (Gelo) e anêmonas (Abismo). A ilha do chefe é inteira e não tem armadilhas.
+
 O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.7 (pedido do dono; GDD 9.1.7).
 
 ## 4. Chefes: regras gerais
@@ -136,7 +138,7 @@ Comprida, cinza-escura e manchada, com uma bocarra de cobra, cicatrizes e um tra
 | **Rabada na neve** | levanta o rabo | 2 rodas de 8 bolas de neve (3 na fase 2) que fazem curva |
 | **Estalactites** (fase 2) | urra para o alto | 9 caem onde há sombra no chão e soltam 3 cacos cada; metade mira o jogador |
 
-- **A ilha:** neve em volta de um **lago congelado que escorrega** (demora para arrancar, virar e parar), 5 blocos de gelo que quebram com 3 golpes, 3 colunas de gelo, mar azul-escuro e neve caindo. Na neve da beira e em cima dos blocos não escorrega.
+- **A ilha:** neve em volta de **blocos de gelo liso, onde se escorrega** (demora para arrancar, virar e parar), pedras de gelo que quebram com 3 golpes, até 3 colunas de gelo (lugares sorteados desde a versão 1.1.8), mar azul-escuro e neve caindo. Na neve da beira e em cima dos blocos não escorrega.
 
 ### 4.7 Tamboril (Abismo) — feito na R12, versão 1.0.47
 Peixe roxo-escuro que é quase só bocarra, com uma luz verde pendurada na testa, um peixe meio engolido e parasitas grudados na barriga.

@@ -84,11 +84,15 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
 
     // Põe o objeto de volta, inteiro (a ilha vai ser usada de novo)
     restaurar(objeto) {
-      objeto.estaQuebrado = false;
+      // Versão 1.1.8: o sorteio da ilha muda o lugar e o tamanho; o que não saiu nela conta como quebrado
+      const { raio, altura, estaFora, modelo } = objeto.solidoLocal;
+      Object.assign(objeto, { raio, altura });
+      if (estaFora !== undefined) objeto.anguloOriginal = modelo.rotation.y;
+      objeto.estaQuebrado = Boolean(estaFora);
       objeto.golpesLevados = 0;
       objeto.tremor = 0;
       objeto.tempoAcesa = 0;
-      objeto.modelo.visible = true;
+      objeto.modelo.visible = !estaFora;
       objeto.modelo.rotation.set(0, objeto.anguloOriginal, 0);
     },
 

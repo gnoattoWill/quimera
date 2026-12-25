@@ -28,6 +28,7 @@ import { posarBochechudo } from './bochechudo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
+import { acharCaminhoPelosBlocos } from './caminhoPelosBlocos.js';
 import { criarEstrelinhas, levarUmGolpe, DANO_DE_UM_GOLPE, ESTRELAS_DO_NOCAUTE, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { criarSopro } from './tirosDosMobs.js';
@@ -823,11 +824,13 @@ function medirDistanciaAteOJogador(mob, contexto) {
   return Math.hypot(contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z);
 }
 
-// Anda na direção (direcaoX, direcaoZ) com a velocidade pedida, virando o corpo para lá.
+const caminho = { x: 0, z: 0 }; // reaproveitado
+// Anda até o ponto a (ateX, ateZ) metros dele com a velocidade pedida, contornando as pedras e o mar.
 // Velocidade 0: fica parada (a corrida da pose vai diminuindo).
-function andar(mob, direcaoX, direcaoZ, velocidade, segundos, contexto) {
-  const tamanho = Math.hypot(direcaoX, direcaoZ);
-  if (velocidade > 0 && tamanho > 0.0001) {
+function andar(mob, ateX, ateZ, velocidade, segundos, contexto) {
+  if (velocidade > 0 && Math.hypot(ateX, ateZ) > 0.0001) {
+    const { x: direcaoX, z: direcaoZ } = acharCaminhoPelosBlocos(mob.x, mob.z, mob.x + ateX, mob.z + ateZ, caminho);
+    const tamanho = Math.hypot(direcaoX, direcaoZ) || 1;
     virarPara(mob, direcaoX, direcaoZ, segundos);
     const distancia = velocidade * medirRitmoNoChao(mob, contexto) * segundos;
     moverMob(mob, (direcaoX / tamanho) * distancia, (direcaoZ / tamanho) * distancia, 1, contexto);

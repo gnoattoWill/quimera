@@ -527,6 +527,13 @@ export function tocarJatoDeAgua() {
   tocarChiado(sortearEntre(1300, 1800), 'bandpass', 0.3, 0.2);
 }
 
+// O choque da anêmona (versão 1.1.8): dois estalos agudos
+export function tocarChoque() {
+  if (!podeTocar()) return;
+  tocarChiado(3400, 'highpass', 0.22, 0.12);
+  tocarChiado(1900, 'bandpass', 0.3, 0.3);
+}
+
 // Beijo (versão 1.0.26): um estalinho ("smack") e um "mua" doce subindo
 export function tocarBeijo() {
   if (!podeTocar()) return;

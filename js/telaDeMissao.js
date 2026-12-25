@@ -90,7 +90,7 @@ import {
   tocarBolhaEstourando, tocarMordida, tocarMacaco, tocarNotaDoGolpe,
   tocarBaqueDeMadeira, tocarSuspenseDaApresentacao, tocarImpactoDaApresentacao,
   tocarRisadaDoChefe, tocarSocoDoChefe, tocarTerremoto, tocarFrutaEscolhida, tocarEstrelaAparecendo,
-  tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe, tocarBolhaSoprada, tocarJatoDeAgua,
+  tocarRoncoDoBuraco, tocarChaoQueimando, tocarEspinhos, tocarProjeteis, tocarCuspe, tocarBolhaSoprada, tocarJatoDeAgua, tocarChoque,
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
@@ -188,6 +188,8 @@ const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 const GOLPES_DO_ACERTO_DO_CHEFE = 24; // (eram 4)
 // Chão quente da ilha vulcânica (versão 1.0.33, chaoQuente.js)
 const GOLPES_DO_CHAO_QUENTE = 6; // (era 1)
+const GOLPES_DA_ARMADILHA = 6; // versão 1.1.8 (armadilhas.js)
+const SONS_DAS_ARMADILHAS = { espinhos: tocarEspinhos, fogo: tocarChaoQueimando, geloFino: tocarSplash, anemona: tocarChoque };
 // Projéteis (versão 1.0.36, projeteis.js): tiram menos, porque são muitos
 const GOLPES_DO_PROJETIL = 6; // dos bichos e do mar (era 1)
 // Tiros que acertam juntos contam como um só, o mais forte (versão 1.1.2, pedido do dono)
@@ -559,13 +561,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     criarMais(tipo, faltam).forEach(ligarMob);
     montarAlvos();
   }
-  function irParaIlhaDeTeste(tipo) {
+  function irParaIlhaDeTeste(tipo, ehDeOnda = false) {
     encontro.fase = null; // estava na ilha da macaquinha
     esconderCena();
     cortarApresentacao();
     prepararArcade(); // esconde o chefe, os tiros e o resto da luta de antes
     mapa.mobsDoMapa.guardarTodos(true);
-    mapa.irParaIlhaDeTeste(tipo);
+    mapa.irParaIlhaDeTeste(tipo, ehDeOnda);
     criarChefesQueFaltam(mapa);
     montarAlvos();
     mapa.chefe = mapa.chefesPorIlha[mapa.lerDonoDaIlha()] ?? mapa.chefe; // a da macaquinha não tem
@@ -1720,11 +1722,18 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     alvo.receberGolpe(1, (alvo.x - posicao.x) / distancia, (alvo.z - posicao.z) / distancia, 1, Math.round(GOLPES_DO_BICHO_JOGADO_NO_MOB * combate.forcaDoGolpe));
   }
 
+  const eventosDasArmadilhas = {
+    atacar: (tipo) => SONS_DAS_ARMADILHAS[tipo](),
+    ferir: (x, z) => contextoDosInimigos.ferirJogador(1, x, z, 0.08, undefined, false, PULINHO_NO_CHAO_QUENTE, false, GOLPES_DA_ARMADILHA),
+  };
+
   function atualizarOndas(segundos) {
     // Chão quente (versão 1.0.33): só na ilha vulcânica, durante a onda e o chefe
     const chaoEstaLigado = numeroDaIlha > 0 && mapa.estaNaIlhaVulcanica() && ((etapaDaIlha === 'onda' && ondaJaComecou) || (etapaDaIlha === 'chefe' && !mapa.chefe.foiDerrotado));
     const jogadorEstaNoAr = estaNoAr(jogador.modelo.position);
-    mapa.chaoQuente?.atualizar(segundos, jogador.modelo.position, jogadorEstaNoAr, chaoEstaLigado, etapaDaIlha === 'chefe', mapa.lerCentroDaIlha());
+    mapa.chaoQuente?.atualizar(segundos, jogador.modelo.position, jogadorEstaNoAr, chaoEstaLigado, etapaDaIlha === 'chefe', mapa.lerCentroDaIlha(), mapa.lerCaminhosDaLava?.());
+    // Armadilhas (versão 1.1.8): só com a onda valendo
+    mapa.atualizarArmadilhas?.(segundos, jogador.modelo.position, tempoDesmaiado < 0 && ((etapaDaIlha === 'onda' && ondaJaComecou) || etapaDaIlha === 'testes'), eventosDasArmadilhas);
     // O mar ataca durante a onda (versão 1.0.50); na vulcânica, só com o chão frio
     if (mapa.projeteis) {
       const estaNaOnda = etapaDaIlha === 'onda' && ondaJaComecou && tempoDesmaiado < 0;

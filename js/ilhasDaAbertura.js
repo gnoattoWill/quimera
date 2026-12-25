@@ -7,9 +7,11 @@
 // Quando a cena acaba elas afundam e somem; o jogo segue com as 2 ilhas de sempre.
 // Os modelos são criados uma vez (a geometria é a mesma das ilhas do jogo, guardada em ilhas.js).
 import { criarCantinhoDaMacaquinha } from './ilhaDaMacaquinha.js';
+import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
 import { criarModeloDaIlha, criarModeloDaPassagem, medirCostaDaIlha, medirCostaDaPassagem } from './ilhas.js';
 
 const SEGUNDOS_PARA_AFUNDAR = 2.5;
+const SEMENTE = 11; // do sorteio das pedras: na abertura elas são sempre iguais
 
 // config: { cena, agua, paletas: { tropical, vulcanica, gelo }, opcoes, distanciaEntreIlhas, entrada,
 // comprimentoDaPassagem, alturaDoFundo, raioDoRaso, larguraDoRasoDaPassagem, alturaEmQueORasoAparece }
@@ -17,16 +19,21 @@ const SEGUNDOS_PARA_AFUNDAR = 2.5;
 export function criarIlhasDaAbertura(config) {
   const { cena, agua, distanciaEntreIlhas, entrada, comprimentoDaPassagem, alturaDoFundo } = config;
   // Ilhas 2, 3, 4 e a final, no norte da ilha 1 (que fica em z = -distanciaEntreIlhas)
-  const criarModelo = (tipo, paleta = config.paletas[tipo]) => {
-    const { grupo } = criarModeloDaIlha(paleta, config.opcoes, tipo);
+  const guardar = (grupo) => {
     grupo.visible = false;
     cena.add(grupo);
     return grupo;
   };
   const modelos = {};
-  for (const tipo of Object.keys(config.paletas)) modelos[tipo] = criarModelo(tipo);
+  let mapaDaCosta = null; // as de chefe têm todas a mesma forma (sorteioDaIlha.js): um mapa serve às três
+  for (const tipo of Object.keys(config.paletas)) {
+    const modelo = criarModeloDeBlocos(config.paletas[tipo], config.opcoes, tipo, false);
+    modelo.sortear(SEMENTE, true);
+    mapaDaCosta = modelo.mapaDaCosta;
+    modelos[tipo] = guardar(modelo.grupo);
+  }
   const ilhas = [2, 3, 4, 5].map((numero) => ({ grupo: null, x: 0, z: -numero * distanciaEntreIlhas }));
-  ilhas[3].grupo = criarModelo('final', config.paletas.tropical);
+  ilhas[3].grupo = guardar(criarModeloDaIlha(config.paletas.tropical, config.opcoes, true).grupo);
   ilhas[3].grupo.add(criarCantinhoDaMacaquinha(config.opcoes).grupo); // a mesma da partida (versão 1.0.77)
   ilhas[3].grupo.position.set(0, alturaDoFundo, ilhas[3].z);
 
@@ -39,7 +46,7 @@ export function criarIlhasDaAbertura(config) {
     cena.add(grupo);
     return { grupo, ax: 0, az, bx: 0, bz: az - comprimentoDaPassagem };
   });
-  agua.definirLugaresDaAbertura(ilhas, passagens);
+  agua.definirLugaresDaAbertura(ilhas, passagens, mapaDaCosta);
   const pecas = [...ilhas, ...passagens]; // tudo o que sobe e desce junto
 
   let altura = alturaDoFundo;
