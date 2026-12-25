@@ -13,7 +13,7 @@ import { tocarEstrelaAparecendo, tocarEstrelaSumindo } from './sons.js';
 // Versão 1.1.4 (pedido do dono): vida 3 vezes maior e dano 6 vezes maior, em todos (macaquinho, bichos e chefes).
 // Os "GOLPES" do código viraram pontos: um golpe comum tira DANO_DE_UM_GOLPE
 export const DANO_DE_UM_GOLPE = 6;
-export const GOLPES_PARA_DERROTAR_MOB = 18; // pontos de vida (eram 6)
+export const GOLPES_PARA_DERROTAR_MOB = 36; // pontos de vida (versão 1.1.5, pedido do dono: o dobro; eram 18)
 export const ESTRELAS_DO_NOCAUTE = 3; // girando em cima do mob tonto
 // Versão 1.0.22 (pedido do dono): o jogador tem uma barra de vida de 5 golpes (na tela); as
 // estrelinhas dele só aparecem quando está tonto. Os mobs têm barrinha e estrelas no nocaute.

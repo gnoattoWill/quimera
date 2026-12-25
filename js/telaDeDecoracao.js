@@ -2,10 +2,11 @@
 // menu, na ilha de casa e no quarto, e pelo "Decorar" da Lontra. Ocupa a parte de baixo da
 // tela; em cima se vê a casa, e o enfeite aparece na hora, mesmo antes de comprar (fechou sem comprar,
 // some). Os enfeites soltos se arrastam com o dedo (versão 1.0.56, arrumadorDeEnfeites.js); arrastar o
-// chão anda pela ilha. Na outra aba, os marcos que dão pérolas. O jogo espera enquanto ela está aberta.
+// chão anda pela ilha. Na outra aba, as conquistas (marcos.js). O jogo espera enquanto ela está aberta.
 import { comprarDecoracao, foiComprado, lerMontado, montarDecoracao } from './decoracao.js';
 import { listarCopias } from './gradeDosEnfeites.js';
-import { contarPerolasLivres, escreverPerolas } from './perolas.js';
+import { escreverQuantia, lerSaldo } from './carteira.js';
+import { criarIcone } from './iconesDosPremios.js';
 import { MARCOS, marcoFoiCumprido } from './marcos.js';
 
 const METROS_POR_LARGURA_DA_TELA = 8; // arrastando o chão da ilha
@@ -17,7 +18,7 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   const tela = achar('telaDeDecoracao');
   const abas = [achar('abaDeDecorar'), achar('abaDosMarcos')];
   const paginas = [achar('lojaDaDecoracao'), achar('listaDeMarcos')];
-  const perolasDaLoja = achar('perolasDaLoja').querySelector('span');
+  const conchasDaLoja = achar('conchasDaLoja').querySelector('span');
   const botoesDosLugares = achar('lugaresDaDecoracao');
   const cartoes = achar('opcoesDaDecoracao');
   const botaoDeComprar = achar('botaoComprarDecoracao');
@@ -72,8 +73,8 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
   }
 
   function mostrarLoja() {
-    const livres = contarPerolasLivres();
-    perolasDaLoja.textContent = String(livres);
+    const livres = lerSaldo('conchas');
+    conchasDaLoja.textContent = String(livres);
     [...botoesDosLugares.children].forEach((botao, i) => botao.classList.toggle('escolhida', lugares[i] === lugar));
     cartoes.replaceChildren();
     cartoes.classList.toggle('emDuasLinhas', lugar.opcoes.length > 4);
@@ -90,11 +91,7 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
       if (id === montado) situacao.textContent = 'Usando';
       else if (id === null) situacao.textContent = 'Grátis';
       else if (foiComprado(id)) situacao.textContent = lugar.superficie ? descreverSolto(id) : 'É seu';
-      else {
-        const icone = document.createElement('i');
-        icone.className = 'iconeDePerola';
-        situacao.append(icone, String(preco));
-      }
+      else situacao.append(criarIcone('conchas'), String(preco));
       cartao.append(titulo, situacao);
       cartao.addEventListener('click', () => escolherOpcao(id));
       cartoes.appendChild(cartao);
@@ -112,17 +109,13 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
     if (!estaAVenda) return;
     const faltam = opcao.preco - livres;
     botaoDeComprar.disabled = faltam > 0;
-    botaoDeComprar.textContent = faltam > 0 ? (faltam === 1 ? 'Falta ' : 'Faltam ') + escreverPerolas(faltam) : 'Comprar';
+    botaoDeComprar.textContent = faltam > 0 ? 'Faltam ' + escreverQuantia('conchas', faltam) : 'Comprar';
   }
 
   // Primeiro os que faltam, com o quanto já foi feito
   function mostrarMarcos() {
     const lista = paginas[1];
     lista.replaceChildren();
-    const daOnda = document.createElement('div');
-    daOnda.className = 'linhaDoMarco';
-    daOnda.innerHTML = '<span>Vença uma onda<small>Vale sempre</small></span><b>+1<i class="iconeDePerola"></i></b>';
-    lista.appendChild(daOnda);
     for (const cumprido of [false, true]) {
       for (const marco of MARCOS) {
         if (marcoFoiCumprido(marco.id) !== cumprido) continue;
@@ -135,11 +128,12 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
           quanto.textContent = Math.min(marco.medir(), marco.meta) + ' de ' + marco.meta;
           texto.appendChild(quanto);
         }
-        const premio = document.createElement('b');
-        const icone = document.createElement('i');
-        icone.className = 'iconeDePerola';
-        premio.append(cumprido ? '✓' : '+' + marco.perolas, icone);
-        linha.append(texto, premio);
+        linha.append(texto);
+        if (cumprido) {
+          const certo = document.createElement('b');
+          certo.textContent = '✓';
+          linha.append(certo);
+        }
         lista.appendChild(linha);
       }
     }
@@ -230,49 +224,5 @@ export function criarTelaDeDecoracao({ aoMostrar, aoComprar, aoTocar, aoFechar }
       mostrarAba(0);
     },
     fechar,
-  };
-}
-
-// ---------- Aviso de pérola ganha ----------
-
-const TEMPO_DO_AVISO = 3.4; // segundos
-
-// { mostrar(ganhos), passarTempo(segundos), mostrarProximo(), esconder() }: um aviso por vez; muitos de uma vez (save de
-// antes da R10) viram um só
-export function criarAvisoDePerola(aoAparecer) {
-  const aviso = document.getElementById('avisoDePerola');
-  const titulo = aviso.querySelector('strong');
-  const motivo = aviso.querySelector('small');
-  const fila = [];
-  let tempo = 0;
-
-  return {
-    mostrar(ganhos) {
-      if (ganhos.length === 0) return;
-      const total = ganhos.reduce((soma, ganho) => soma + ganho.perolas, 0);
-      if (ganhos.length > 2) fila.push([total, 'Pelo que você já fez! Gaste na ostra ou decorando a casa.']);
-      else for (const ganho of ganhos) fila.push([ganho.perolas, ganho.nome]);
-    },
-    // Todo quadro, até nas cenas e com telas abertas: o aviso some na hora certa
-    passarTempo(segundos) {
-      if (tempo <= 0) return;
-      tempo -= segundos;
-      if (tempo <= 0) aviso.hidden = true;
-    },
-    // Só quando nada importante está na tela
-    mostrarProximo() {
-      if (tempo > 0 || fila.length === 0) return;
-      const [quantas, nome] = fila.shift();
-      titulo.textContent = '+' + escreverPerolas(quantas) + '!';
-      motivo.textContent = nome;
-      aviso.hidden = false;
-      tempo = TEMPO_DO_AVISO;
-      aoAparecer();
-    },
-    // Fim da partida: o que ainda está na fila aparece na próxima
-    esconder() {
-      aviso.hidden = true;
-      tempo = 0;
-    },
   };
 }

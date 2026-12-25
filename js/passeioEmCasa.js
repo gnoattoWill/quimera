@@ -64,7 +64,7 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
     arrumar();
     return true;
   }
-  // Refaz as etiquetas (mudou de parte, leu um bilhete, gastou pérolas...)
+  // Refaz as etiquetas (mudou de parte, leu um bilhete, gastou moedas...)
   function arrumar() {
     coisas = estaMostrando ? listarCoisas(PARTES_DE_CASA[indice].id).sort((a, b) => b.z - a.z) : [];
     botoesDasPartes.forEach((botao, i) => botao.classList.toggle('escolhida', i === indice));

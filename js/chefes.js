@@ -30,7 +30,7 @@ export const DANO_DO_BICHO_ARREMESSADO = 24; // (era 4)
 // Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
 // 34, 34 e 40)
-const VIDA_POR_ILHA = [312, 348, 384, 420]; // versão 1.1.4 (pedido do dono): o triplo (104 a 140 desde a 1.0.71)
+const VIDA_POR_ILHA = [624, 696, 768, 840]; // versão 1.1.5 (pedido do dono): o dobro (312 a 420 na 1.1.4)
 const FASES = 3; // versão 1.0.57
 const ACELERACAO_NA_FASE_3 = 1.08;
 const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem apanhar: a careta e o som voltam ao começo
@@ -431,12 +431,13 @@ export function adiantarFase(chefe) {
 
 // O bicho jogado pelo jogador chegou (mobs.js, jogarNoAlvo).
 // Sempre machuca (versão 1.0.71, pedido do dono): também quem se escondeu com o bicho já no ar
-export function acertarChefeComBicho(chefe) {
+// forca: o prêmio "golpe mais forte" (premios.js)
+export function acertarChefeComBicho(chefe, forca = 1) {
   if (!chefe.estaLutando || chefe.estado.ehDerrota || chefe.vida <= 0) return;
   const estavaProtegido = !chefe.podeSerAcertado;
   const estadoDeAntes = chefe.estado;
   chefe.podeSerAcertado = true;
-  causarDanoNoChefe(chefe, DANO_DO_BICHO_ARREMESSADO);
+  causarDanoNoChefe(chefe, Math.round(DANO_DO_BICHO_ARREMESSADO * forca));
   if (!estavaProtegido) return;
   if (chefe.estado === estadoDeAntes) chefe.podeSerAcertado = false; // continua escondido
   else chefe.estaEscondido = false; // acabou uma fase: saiu do esconderijo

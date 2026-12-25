@@ -76,7 +76,7 @@ export const contarTodasAsCapturas = () => Object.values(lerCatalogo()?.capturas
 export const lerFeitosContraOChefe = (chave) => lerCatalogo()?.chefes[chave] ?? { vezes: 0, melhorTempo: null };
 export const bichoFoiVisto = (id) => jaFoiApresentado(id) || bichoEstaAberto(id);
 export const bichoEstaAberto = (id) => contarCapturas(id) > 0 || Boolean(lerCatalogo()?.conhecidos.includes(id));
-export const chefeEstaAberto = (chave) => lerFeitosContraOChefe(chave).vezes > 0 || Boolean(obterSaveAtual()?.perolas?.conquistas.includes('chefe-' + chave));
+export const chefeEstaAberto = (chave) => lerFeitosContraOChefe(chave).vezes > 0 || Boolean(obterSaveAtual()?.chefesDeAntes?.includes(chave));
 export const contarDescobertos = () => BICHOS_DO_CATALOGO.filter((bicho) => bichoEstaAberto(bicho.id)).length
   + CHEFES_DO_CATALOGO.filter((chefe) => chefeEstaAberto(chefe.chave)).length;
 

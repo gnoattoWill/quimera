@@ -5,7 +5,6 @@
 
 // Ritmo (versão 0.20.59, decisão do dono: nasciam e atacavam rápido demais)
 export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 1.8; // segundos depois de pisar na ilha (versão 1.1.0, pedido do dono; eram 3, com um botão para pular)
-export const TEMPO_ENTRE_AS_ONDAS = 3; // segundos entre uma onda e a próxima (eram 5)
 export const TEMPO_PARADO_AO_APARECER = 1.2; // segundos olhando para o jogador antes de ir atrás dele
 // Segundos perto do jogador antes de cada ataque: 0,15 desde a versão 1.0.30 (era 0,3; mobs mais
 // ativos). 1 até a versão 0.20.66 (atacavam pouco)
@@ -17,10 +16,10 @@ export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.15;
 // Versão 1.0.28 (etapa R1 do ROGUELITE.md: "uma onda curta → chefe"): 1 onda por ilha (eram 3).
 // Versão 1.0.34 (pedido do dono: "chefes e mobs mais difíceis"): 6 mobs na ilha 1 e +2 por ilha
 // (eram 5 e +1), mais rápidos em tudo (medirRitmoDaIlha).
-// Versão 1.1.2 (pedido do dono): 2 ondas de bichos, e depois o chefe
-export const ONDAS_POR_ILHA = 2;
-// Versão 1.0.37 (pedido do dono: "um pouquinho mais fácil"): 5, 7, 8 e 10 (eram 6, 8, 10 e 12)
-const MOBS_NA_ONDA_POR_ILHA = [5, 7, 8, 10];
+// Versão 1.1.5 (pedido do dono): uma coisa por ilha, em três ilhas do mesmo tipo: onda, onda e chefe
+export const ONDAS_ANTES_DO_CHEFE = 2;
+// Metade dos bichos por onda (eram 5, 7, 8 e 10): eles têm o dobro da vida
+const MOBS_NA_ONDA_POR_ILHA = [3, 4, 4, 5];
 const TEMPO_PARADO_MINIMO = 0.5;
 const TEMPO_PARADO_A_MENOS_POR_ILHA = 0.15;
 const ATRASO_DO_ATAQUE_MINIMO = 0.05;

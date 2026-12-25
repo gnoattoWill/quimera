@@ -2,12 +2,14 @@
 // localStorage (memória do navegador que continua lá depois de fechar o jogo).
 //
 // Formato guardado:
-// { versao: 23, personagem: dadosDoPersonagem | null }
+// { versao: 24, personagem: dadosDoPersonagem | null }
 // (até a versão 20 eram 3 espaços: { tanques: [ ... 3 itens ] })
+
+import { trocarPerolas } from './trocaDasPerolas.js';
 
 const CHAVE_DO_SAVE = 'quimera.saves';
 const CHAVE_DO_SAVE_DANIFICADO = 'quimera.saves.danificado';
-const VERSAO_ATUAL_DO_SAVE = 23;
+const VERSAO_ATUAL_DO_SAVE = 24;
 // Nome do personagem (desde a versão 1.0.2 não há tela de criação)
 const NOME_PADRAO = 'Filho';
 const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
@@ -20,18 +22,13 @@ function criarArquivoVazio() {
   return { versao: VERSAO_ATUAL_DO_SAVE, personagem: null };
 }
 
-// Pérolas (versão 1.0.35, perolas.js): o que já venceu e onde as pérolas estão
-function criarPerolasIniciais() {
-  return { conquistas: [], niveis: {}, ondas: 0, ajuste: 0 };
-}
-
 // Personagem novo, com os dados mínimos do GDD 15.
 // Campos das próximas etapas entram junto com elas.
 function criarPersonagemNovo(nome) {
   return {
     nome, // desde a versão 1.0.2 é sempre NOME_PADRAO (não há mais tela de criação)
     segundosJogados: 0,
-    perolas: criarPerolasIniciais(),
+    carteira: { moedas: 0, conchas: 0, niveis: {} }, // versão 1.1.5 (carteira.js)
     // Mobs já apresentados (versão 1.0.29): a cena de cada um passa uma vez só
     apresentacoesVistas: [],
     // Catálogo (versão 1.0.40, catalogo.js); saves antigos ganham o deles na primeira leitura
@@ -79,10 +76,12 @@ function migrarSave(dados) {
   if (dados.versao < 23) {
     if (dados.personagem) {
       delete dados.personagem.recorde;
-      dados.personagem.perolas = criarPerolasIniciais();
+      dados.personagem.perolas = { conquistas: [], niveis: {}, ondas: 0, ajuste: 0 };
     }
     dados.versao = 23;
   }
+  // Versão 23 -> 24 (versão 1.1.5 do jogo, pedido do dono): saem as pérolas, entram as moedas e as conchas
+  if (dados.versao < 24 && dados.personagem) trocarPerolas(dados.personagem);
   dados.versao = VERSAO_ATUAL_DO_SAVE;
   return dados;
 }

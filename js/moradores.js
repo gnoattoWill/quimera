@@ -27,7 +27,7 @@ function lerMoradores() {
   const save = obterSaveAtual();
   if (!save) return null;
   save.moradores ??= {
-    soltos: MORADORES.filter(({ chefe }) => chefe && save.perolas?.conquistas.includes('chefe-' + chefe)).map(({ id }) => id),
+    soltos: MORADORES.filter(({ chefe }) => chefe && save.chefesDeAntes?.includes(chefe)).map(({ id }) => id),
     conhecidos: [],
   };
   return save.moradores;
@@ -72,7 +72,7 @@ const FALAS = {
     curiosidades: ['Freguês! Que bom ver você. O que vai querer?', 'Já tive onze casas. Esta tem a melhor vista!', 'Curas e bolhas! Tudo fresquinho!', 'O próximo chefe é bravo. Leve alguma coisa!'],
   },
   lontra: {
-    primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco pérolas por enfeites para a sua casa.', 'Toque em Decorar para ver. Depois é só arrastar cada um para onde quiser!'],
+    primeira: ['Brrr! Que frio fazia naquela gaiola! Adorei a sua grama.', 'Sou decoradora! Troco conchas por enfeites para a sua casa.', 'Toque em Decorar para ver. Depois é só arrastar cada um para onde quiser!'],
     curiosidades: ['Esta casa ficaria linda com umas flores. E umas bandeirinhas!', 'No gelo, pare de andar antes da beira. Eu aprendi escorregando.', 'Sabia que as lontras dormem de mãos dadas?'],
   },
 };

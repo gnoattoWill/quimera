@@ -1,14 +1,13 @@
-// Tela de distribuir as pérolas (versão 1.0.35, GDD 9.0.33). Perto da ostra de casa aparece o botão
+// Tela de distribuir as moedas (versão 1.0.35, GDD 9.0.33). Perto da ostra de casa aparece o botão
 // "Melhorias"; ele abre a caixa com as melhorias (melhorias.js) e o jogo para enquanto ela está
-// aberta. − tira e + põe; as pérolas tiradas voltam inteiras.
+// aberta. − tira e + põe; as moedas tiradas voltam inteiras.
 import { MELHORIAS, lerNivel, medirCustoDoProximo, podeSubir, podeDescer, mudarNivel } from './melhorias.js';
-import { contarPerolasGanhas, contarPerolasLivres, escreverPerolas } from './perolas.js';
+import { escreverQuantia, lerSaldo } from './carteira.js';
 
 // aoFechar(): a tela da fase aplica o que mudou. aoMudar(): som
 export function criarTelaDeMelhorias({ aoFechar, aoMudar }) {
   const tela = document.getElementById('telaDeMelhorias');
-  const perolasLivres = document.getElementById('perolasLivres');
-  const dica = document.getElementById('dicaDasPerolas');
+  const moedasLivres = document.getElementById('moedasLivres');
   const lista = document.getElementById('listaDeMelhorias');
 
   const linhas = MELHORIAS.map((melhoria) => {
@@ -38,15 +37,12 @@ export function criarTelaDeMelhorias({ aoFechar, aoMudar }) {
   }
 
   function mostrarValores() {
-    perolasLivres.textContent = contarPerolasLivres();
-    dica.textContent = contarPerolasGanhas() === 0
-      ? 'Vença uma onda para ganhar 1 pérola.'
-      : 'Você pode tirar e pôr de novo quando quiser.';
+    moedasLivres.textContent = lerSaldo('moedas');
     for (const { melhoria, niveis, custo, menos, mais } of linhas) {
       const nivel = lerNivel(melhoria.id);
       niveis.forEach((bolinha, i) => bolinha.classList.toggle('cheia', i < nivel));
       const proximo = medirCustoDoProximo(melhoria);
-      custo.textContent = proximo === null ? 'No máximo' : 'Custa ' + escreverPerolas(proximo);
+      custo.textContent = proximo === null ? 'No máximo' : 'Custa ' + escreverQuantia('moedas', proximo);
       menos.disabled = !podeDescer(melhoria);
       mais.disabled = !podeSubir(melhoria);
     }

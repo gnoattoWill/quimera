@@ -11,16 +11,16 @@
 
 ## 2. A partida
 1. Sai do hub (a ilha da cabana).
-2. Passa por **4 ilhas**, sem repetir tema. Depois de cada chefe sobem **duas ilhas, sempre as mesmas e nos mesmos lados, e o jogador escolhe uma** (versão 1.0.83, pedido do dono; GDD 9.0.83); a primeira é **sempre a Tropical** (versão 1.0.80, pedido do dono).
+2. Passa por **4 temas**, sem repetir, com **3 ilhas iguais seguidas em cada um** (versão 1.1.5, pedido do dono). Depois de cada chefe sobem **duas ilhas, sempre as mesmas e nos mesmos lados, e o jogador escolhe uma** (versão 1.0.83, pedido do dono; GDD 9.0.83); a primeira é **sempre a Tropical** (versão 1.0.80, pedido do dono).
 3. Enfrenta o **Kraken** no **Cemitério de navios**, sempre a última luta.
 4. Encontra a macaquinha na ilha final: anda até ela e a cena começa sozinha (GDD 9.1.0).
 5. Ganhando ou perdendo, volta ao hub.
 
-Cada ilha: **2 ondas curtas → chefe → recompensa → travessia** (versão 1.1.2, pedido do dono; era 1 onda).
+Cada tema: **ilha da onda 1 → ilha da onda 2 → ilha do chefe** (versão 1.1.5, pedido do dono; até a 1.1.4 era tudo na mesma ilha). Entre uma ilha e outra sobem **duas passagens, cada uma com um prêmio na placa**: moedas, conchas, mais vida ou golpe mais forte (só na partida), cura ou bolha. O jogador escolhe a passagem e ganha o prêmio **ao vencer** a ilha dela (GDD 9.1.5).
 
 | Trecho | Tempo-alvo [PROPOSTA] |
 |---|---|
-| Cada onda curta (2 por ilha) | 30 s |
+| Cada onda curta (2 por tema) | 30 s |
 | Chefe | 45 a 60 s |
 | Recompensa e travessia | 15 s |
 | Kraken | 2 a 3 min |
@@ -61,7 +61,7 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
 
-**Vida e força:** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** nas ilhas 1 a 4 (versão 1.0.71, pedido do dono: 50% a mais que os 69, 77, 85 e 93 da 1.0.55); velocidade normal até a ilha 3 e +10% na 4. Assim, qualquer um pode vir primeiro.
+**Vida e força:** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** nas ilhas 1 a 4 (versão 1.0.71, pedido do dono: 50% a mais que os 69, 77, 85 e 93 da 1.0.55); velocidade normal até a ilha 3 e +10% na 4. **Desde a versão 1.1.5** (pedido do dono) a vida é 624, 696, 768 e 840, com o dano das partes também maior (GDD 9.1.4 e 9.1.5). Assim, qualquer um pode vir primeiro.
 - **Versão 1.0.50 (pedido do dono):** cada chefe tem um grande desenho de tiros na fase final, os bichos têm um segundo desenho da ilha 3 em diante, e o mar solta fileiras de bolhas durante a onda da ilha 2 em diante. Lista no GDD 9.0.50.
 
 > **Desde a versão 1.0.57** vale o GDD 9.0.57 (ciclo, 3 fases, e o bicho jogado não cancela mais ataques). Onde os textos abaixo discordarem, ele manda.
@@ -117,7 +117,7 @@ Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **18
 | **Bombas de tinta** | 4 | uma luz acende no chão | 7 gotas; cada uma estoura em 5 tiros |
 | **Cotos furiosos** | 5 | o mar espirra no lugar do próximo | leques que saem de onde os tentáculos foram arrancados |
 
-- Prêmio: 1 pérola na primeira vitória.
+- Prêmio: 10 moedas e 10 conchas (versão 1.1.5).
 
 ### 4.4 Chefes das ilhas que aparecem depois
 Tamboril (Abismo): 4.7. Crocodilo-marinho (Mangue): 4.8. As duas ilhas aparecem depois da 1ª chegada até a macaquinha.
@@ -195,9 +195,10 @@ Caranguejo, Polvo, Água-viva, Arraia, as duplas e os bichos dourados saíram na
 ## 6. Moedas
 | Moeda | Onde ganha | Para que serve | Ao perder |
 |---|---|---|---|
-| **Pérolas** (moeda única desde a versão 1.0.51, pedido do dono) | 1 por onda vencida, sempre; 1 na primeira vitória de cada ilha e de cada chefe, saem de uma ostra; e os marcos | decoração e melhorias permanentes na ostra de casa: mais vida (6 níveis) e vida extra (2 níveis) (versão 1.0.81) | fica |
+| **Moedas** (versão 1.1.5, pedido do dono; no lugar das pérolas) | prêmio de ilha: 5 na de onda, 10 na do chefe | melhorias permanentes na ostra de casa (mais vida, 6 níveis; vida extra, 2 níveis) e as coisas do vendedor | fica |
+| **Conchas** (versão 1.1.5) | igual | decoração | fica |
 
-Preços e contas: GDD 9.0.51. Marcos: lista no GDD 9.0.45.
+Preços e prêmios: GDD 9.1.5. Os marcos (GDD 9.0.45) são só uma lista de conquistas: não pagam nada.
 
 ## 7. Hub
 Desde a versão 1.0.53 é uma ilha comprida, de 3 partes desde a 1.0.77 (Casa, Praia com a ostra e Praça; GDD 9.0.77), que se percorre deslizando, e dá para entrar na casa (GDD 9.0.53).
@@ -207,8 +208,8 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 | Morador | Preso com | Função |
 |---|---|---|
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
-| **Caranguejo-eremita** | Peixe-leão | só na ilha do vendedor (versão 1.0.59): troca pérolas por Cura ou Bolha (versão 1.0.85; GDD 9.0.85) |
-| **Lontra** | Foca-leopardo | troca pérolas por decoração, no botão Decorar (GDD 9.0.45) |
+| **Caranguejo-eremita** | Peixe-leão | só na ilha do vendedor (versão 1.0.59): troca moedas por Cura ou Bolha (versão 1.0.85; GDD 9.0.85) |
+| **Lontra** | Foca-leopardo | troca conchas por decoração, no botão Decorar (GDD 9.0.45) |
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.
 
