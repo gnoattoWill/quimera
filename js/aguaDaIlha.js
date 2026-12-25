@@ -41,7 +41,8 @@ export function criarAguaDaIlha() {
     mapaA: { value: SEM_MAPA },
     mapaB: { value: SEM_MAPA },
     mapaC: { value: SEM_MAPA },
-    mapaDaAbertura: { value: SEM_MAPA }, // o mesmo para as 4 ilhas dela
+    mapaDaAbertura: { value: SEM_MAPA }, // o mesmo para as 3 primeiras ilhas dela...
+    mapaDaFinalDaAbertura: { value: SEM_MAPA }, // ...e o da macaquinha
     mapaDaPonteDaAbertura: { value: SEM_MAPA }, // e para as 4 pontes
     usamMapa: { value: new THREE.Vector3(0, 0, 0) },
     tempoDaAgua: { value: 0 },
@@ -83,6 +84,7 @@ export function criarAguaDaIlha() {
         uniform sampler2D mapaB;
         uniform sampler2D mapaC;
         uniform sampler2D mapaDaAbertura;
+        uniform sampler2D mapaDaFinalDaAbertura;
         uniform vec3 usamMapa;
         uniform vec4 ilhaA;
         uniform vec4 ilhaB;
@@ -122,7 +124,8 @@ export function criarAguaDaIlha() {
           // Abertura: só calcula quando as ilhas dela estão em cima (raso > 0)
           if ( costaDaAbertura.y > 0.0 ) {
             for ( int i = 0; i < 4; i++ ) {
-              vec2 medidaDaIlha = medirIlha( ponto, vec4( ilhasDaAbertura[ i ], costaDaAbertura ), mapaDaAbertura, 1.0 );
+              vec4 ilhaDaFila = vec4( ilhasDaAbertura[ i ], costaDaAbertura );
+              vec2 medidaDaIlha = i < 3 ? medirIlha( ponto, ilhaDaFila, mapaDaAbertura, 1.0 ) : medirIlha( ponto, ilhaDaFila, mapaDaFinalDaAbertura, 1.0 );
               vec2 medidaDaPonte = medirIlha( ponto, vec4( pontesDaAbertura[ i ], costaDaAbertura ), mapaDaPonteDaAbertura, 1.0 );
               costa = min( costa, min( medidaDaIlha.x, medidaDaPonte.x ) );
               raso = min( raso, min( medidaDaIlha.y, medidaDaPonte.y ) );
@@ -195,7 +198,8 @@ export function criarAguaDaIlha() {
     },
     // Abertura (versão 1.0.27): onde ficam as 4 ilhas ({ x, z }) e as 4 pontes ({ x, z })
     // e a costa e o raso de todas (0 no raso = escondidas: o mar nem calcula)
-    definirLugaresDaAbertura(ilhas, pontes, mapaDaCosta, mapaDaPonte) {
+    definirLugaresDaAbertura(ilhas, pontes, mapaDaCosta, mapaDaFinal, mapaDaPonte) {
+      uniformes.mapaDaFinalDaAbertura.value = mapaDaFinal;
       uniformes.mapaDaPonteDaAbertura.value = mapaDaPonte;
       uniformes.mapaDaAbertura.value = mapaDaCosta;
       ilhas.forEach((ilha, i) => uniformes.ilhasDaAbertura.value[i].set(ilha.x, ilha.z));

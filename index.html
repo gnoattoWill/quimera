@@ -103,6 +103,28 @@
     <!-- Perto da macaquinha, na ilha dela (versão 1.0.77): começa a cena -->
   </div>
 
+  <!-- Editor de mapas (versão 1.1.13, editorDeMapas.js): abre pelo tópico Testes da barra -->
+  <div id="editorDeMapas" hidden>
+    <div id="topoDoEditor">
+      <button type="button" id="nomeDoMapa"></button>
+      <button type="button" id="fecharEditor">Fechar</button>
+    </div>
+    <div id="sinalDoMapa"></div>
+    <div id="meioDoEditor">
+      <canvas id="quadroDoEditor"></canvas>
+      <div id="recadoDoEditor" hidden></div>
+      <textarea id="textoDoMapa" readonly hidden></textarea>
+      <div id="listaDeMapas" hidden></div>
+    </div>
+    <div id="pecasDoEditor"></div>
+    <div id="acoesDoEditor">
+      <button type="button" id="desfazerNoMapa">Desfazer</button>
+      <button type="button" id="originalDoMapa">Original</button>
+      <button type="button" id="copiarMapa">Copiar</button>
+      <button type="button" id="testarMapa">Testar</button>
+    </div>
+  </div>
+
   <!-- Tela de início (versão 1.0.3): câmera perto do macaquinho; tocar começa a fase -->
   <div id="telaDeBloqueio" hidden>
     <!-- Título estilizado (versão 1.0.6): cada letra com uma cor, pulando em onda -->

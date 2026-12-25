@@ -512,6 +512,18 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.13 Editor de mapas (versão 1.1.13, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Onde fica:** barra de baixo → Testes → "Editor de mapas". O mapa aparece visto de cima, com o norte em cima. Escolhe-se uma peça e pinta-se com um dedo; dois dedos movem e aproximam. O jogo espera enquanto ele está aberto.
+- **Peças:** piso do tema, areia (também é a trilha), mar, pedra, coqueiro (coluna ou costelas, conforme o tema) e tirar peça. Só nas ilhas de onda: a armadilha do tema. No Gelo, o gelo liso; no Abismo, a planta que acende. Nas pontes: ponte e mar.
+- **Mapas:** casa, vendedor, macaquinha, as três pontes, a ilha de cada chefe e as ilhas de onda de cada tema, com quantos desenhos o dono quiser.
+- **Ilhas de onda e de chefe:** num tema com desenhos de onda, a partida sorteia só entre eles; sem nenhum, a ilha é sorteada como na 1.1.8. A do chefe usa o desenho dele quando existe. O navio do Kraken não entra no editor.
+- **O que não dá para apagar** (pontinhos no desenho): o meio, a chegada, a saída, o que já está na ilha (cabana, barraca, casinha, moradores, buracos, poças) e, nas dos chefes, o círculo onde eles andam.
+- **Mapa com problema não entra no jogo:** sem caminho livre, com chão solto, pequeno demais (menos de 40 blocos) ou ponte que não liga. O editor diz o que é, e o jogo usa o original (nas ondas, os outros desenhos ou o sorteio).
+- **Limites por ilha:** 12 pedras, 8 coqueiros, 6 plantas, 6 armadilhas.
+- **Botões:** Desfazer (60 pinceladas), Original (dois toques; num desenho de onda, Apagar), Copiar (o texto que o dono manda para o mapa entrar no jogo de todos, em `js/mapasDoMundo.js`) e Testar (sala de testes; a casa e a ponte reta, em casa mesmo).
+- **Onde fica guardado:** só no aparelho, fora do save (`quimera.mapas`). Limpar os dados do navegador apaga os desenhos.
+- Na cutscene de abertura, as ilhas dos chefes ao fundo continuam com a forma original.
+
 ### 9.1.12 O mundo todo num tileset (versão 1.1.12, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Uma grade só, de blocos de 2 m**, para as ilhas, as pontes, a casa, o vendedor, a macaquinha e o mar. Nada fica girado.
 - **As pontes são peças do mapa:** os mesmos blocos de areia da ilha, na cor da ilha de onde saem, sem emenda. Com escolha, sobem duas: saem juntas da ilha (tronco de 3 blocos, com a placa) e viram em ângulo reto, uma para cada lado (2 blocos de largura). Com um caminho só, a ponte é reta, com 3 blocos.

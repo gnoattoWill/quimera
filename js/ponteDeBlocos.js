@@ -9,9 +9,9 @@ import { escreverPiso } from './pisoDeBlocos.js';
 import { criarSorteio } from './texturasDoRelevo.js';
 
 const SEMENTE_DOS_ENFEITES = 5;
-const costasGuardadas = {}; // uma para cada desenho de ponte
+const costasGuardadas = new WeakMap(); // uma para cada desenho de ponte
 
-// Devolve { grupo, grade, meio, mapaDaCosta, escolher(id, temIlha), desenhar(...) }. O grupo fica no meio da ilha de
+// Devolve { grupo, grade, meio, mapaDaCosta, escolher(mapa, temIlha), desenhar(...) }. O grupo fica no meio da ilha de
 // onde a ponte sai
 export function criarPonte(opcoes) {
   const grupo = new THREE.Group();
@@ -23,11 +23,12 @@ export function criarPonte(opcoes) {
     grade: null,
     meio: null,
     mapaDaCosta: null,
-    // temIlha(coluna, linha): ali já há o chão de uma ilha, e a ponte não põe outro
-    escolher(id, temIlha) {
-      const desenho = lerMapa(id);
+    // mapa: um dos desenhos de ponte. temIlha(coluna, linha): ali já há o chão de uma ilha, e a ponte não põe outro
+    escolher(mapa, temIlha) {
+      const desenho = lerMapa(mapa);
       ponte.meio = desenho.meio;
-      ponte.mapaDaCosta = costasGuardadas[id] ||= medirCosta(desenho.grade, criarMapaDaCosta(), desenho.meio);
+      if (!costasGuardadas.has(mapa)) costasGuardadas.set(mapa, medirCosta(desenho.grade, criarMapaDaCosta(), desenho.meio));
+      ponte.mapaDaCosta = costasGuardadas.get(mapa);
       const { blocos } = desenho.grade;
       const grade = criarGrade(...[0, 1].map((i) => Math.max(...blocos.map((bloco) => Math.abs(bloco[i]))) + 1));
       for (const [coluna, linha] of blocos) if (!temIlha(coluna, linha)) grade.por(coluna, linha);

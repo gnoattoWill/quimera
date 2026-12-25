@@ -1,6 +1,5 @@
 // A grade do mundo (versão 1.1.12): tudo o que é chão são blocos de 2 m, num só quadriculado. Aqui ficam a grade (que
-// blocos têm chão), a leitura dos mapas desenhados com letras (mapasDoMundo.js) e a junção de várias partes numa só.
-import { MAPAS } from './mapasDoMundo.js';
+// blocos têm chão), a leitura dos mapas desenhados com letras (mapasDoMundo.js e editorDeMapas.js) e a junção de várias partes numa só.
 
 export const TAMANHO_DO_BLOCO = 2; // metros
 export const acharBloco = (metros) => Math.round(metros / TAMANHO_DO_BLOCO);
@@ -33,17 +32,25 @@ export function fecharGrade(grade) {
   return grade;
 }
 
-// Lê um dos MAPAS. Devolve { grade, ehPiso(coluna, linha), meio: { x, z } (do desenho, em metros) }
-export function lerMapa(id) {
-  const { canto: [primeiraColuna, primeiraLinha], blocos } = MAPAS[id];
+// Lê um mapa desenhado ({ canto, blocos }, de mapasDoMundo.js ou do editor). Devolve { grade, gelo (ou null),
+// lerLetra(coluna, linha), ehPiso(coluna, linha), meio: { x, z } (do desenho, em metros) }
+export function lerMapa({ canto: [primeiraColuna, primeiraLinha], blocos }) {
   const ultimaColuna = primeiraColuna + blocos[0].length - 1;
   const ultimaLinha = primeiraLinha + blocos.length - 1;
-  const grade = criarGrade(Math.max(-primeiraColuna, ultimaColuna), Math.max(-primeiraLinha, ultimaLinha));
+  const tamanho = [Math.max(-primeiraColuna, ultimaColuna), Math.max(-primeiraLinha, ultimaLinha)];
+  const grade = criarGrade(...tamanho);
+  const gelo = criarGrade(...tamanho);
   const lerLetra = (coluna, linha) => blocos[linha - primeiraLinha]?.[coluna - primeiraColuna] ?? '.';
-  for (const [coluna, linha] of grade.todos) grade.por(coluna, linha, lerLetra(coluna, linha) !== '.');
+  for (const [coluna, linha] of grade.todos) {
+    grade.por(coluna, linha, lerLetra(coluna, linha) !== '.');
+    gelo.por(coluna, linha, lerLetra(coluna, linha) === 'l');
+  }
+  fecharGrade(gelo);
   return {
     grade: fecharGrade(grade),
-    ehPiso: (coluna, linha) => lerLetra(coluna, linha) === 'g',
+    gelo: gelo.blocos.length > 0 ? gelo : null,
+    lerLetra,
+    ehPiso: (coluna, linha) => 'gl'.includes(lerLetra(coluna, linha)), // embaixo do gelo também é piso
     meio: { x: ((primeiraColuna + ultimaColuna) / 2) * TAMANHO_DO_BLOCO, z: ((primeiraLinha + ultimaLinha) / 2) * TAMANHO_DO_BLOCO },
   };
 }

@@ -1,6 +1,6 @@
 // O desenho de cada ilha, sorteado (versão 1.1.8, pedido do dono: "faça ilhas com tilesets e obstáculos e armadilhas
 // gerados proceduralmente"). Aqui são só contas: que blocos têm chão, onde fica cada pedra e cada armadilha.
-// Quem desenha é ilhaDeBlocos.js; quem segura o jogador na beira é terreno.js.
+// Com desenhos do dono (mapasDoDono.js), a ilha sai deles e não daqui. Quem desenha é ilhaDeBlocos.js; quem segura o jogador na beira é terreno.js.
 // - A ilha é uma grade de BLOCOS de 2 m. O meio, a entrada (sul, +z) e as saídas (norte, -z) sempre têm chão; os
 //   lados crescem ou encolhem conforme o sorteio.
 // - A do chefe tem sempre a mesma forma (mapasDoMundo.js; os golpes dele contam com isso), tem menos obstáculos e nenhuma armadilha.
@@ -8,6 +8,7 @@
 //   sorteia de novo.
 // Medidas em metros a partir do meio da ilha.
 
+import { MAPAS } from './mapasDoMundo.js';
 import { criarGrade, fecharGrade, lerMapa, TAMANHO_DO_BLOCO, VIZINHOS } from './gradeDeBlocos.js';
 
 // ===== Valores para ajustar testando =====
@@ -32,7 +33,7 @@ const QUANTIDADES = {
 export const MAXIMO_DE_PLANTAS = 6;
 export const MAXIMO_DE_ARMADILHAS = 6;
 const ENTRE_ARMADILHAS = 3.4;
-const RAIO_DO_BLOCO_DE_FOGO = 0.85; // o bloco é um obstáculo também
+export const RAIO_DO_BLOCO_DE_FOGO = 0.85; // o bloco é um obstáculo também
 const ALCANCE_DO_FOGO = 4.6;
 // ========================================
 
@@ -51,7 +52,7 @@ function ehFixo(coluna, linha) {
 
 const criarGradeDaIlha = () => criarGrade(BLOCOS_ATE_A_BEIRA, BLOCOS_ATE_A_BEIRA);
 function sortearForma(sorteio, ehDoChefe) {
-  if (ehDoChefe) return lerMapa('chefe').grade;
+  if (ehDoChefe) return lerMapa(MAPAS.chefe).grade;
   const grade = criarGradeDaIlha();
   const comecos = [sorteio() * Math.PI * 2, sorteio() * Math.PI * 2];
   for (const [coluna, linha] of grade.todos) {
@@ -174,7 +175,7 @@ function sortearObjetos(sorteio, tipo, grade, gelo, ehDoChefe, evitar) {
 }
 
 // O bloco de fogo olha para o lado (dos quatro) em que o fogo vai mais longe
-function mirarFogo(armadilha, grade, solidos) {
+export function mirarFogo(armadilha, grade, solidos) {
   for (let lado = 0; lado < 4; lado++) {
     const giro = (lado * Math.PI) / 2;
     let alcance = 0;

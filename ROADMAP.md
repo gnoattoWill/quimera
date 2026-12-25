@@ -163,7 +163,7 @@
   - [x] **Versão 1.1.10:** casa, caminhos, ilhas da macaquinha e do vendedor, mar e nuvens com blocos (desfeita na 1.1.11, pedido do dono).
   - [x] **Versão 1.1.11:** visual da 1.1.9 de volta; Testes na barra de baixo, com invencível, câmera lenta e outros também no jogo normal (pedido do dono; GDD 9.1.11).
   - [x] **Versão 1.1.12:** o mundo todo num tileset só: ilhas, pontes em ângulo reto, casa, vendedor, macaquinha e mar na mesma grade de blocos, com os mapas fixos em dados. Nuvens e navio não mudam (GDD 9.1.12).
-  - [ ] **Versão 1.1.13:** editor de mapas pela barra (Testes): pintar as peças com o dedo, testar na hora, copiar o mapa. As ilhas de onda sorteiam entre os desenhos do dono.
+  - [x] **Versão 1.1.13:** editor de mapas pela barra (Testes): pintar as peças com o dedo, testar na hora, copiar o mapa. As ilhas de onda sorteiam entre os desenhos do dono (GDD 9.1.13).
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

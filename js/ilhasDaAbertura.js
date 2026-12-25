@@ -7,9 +7,10 @@
 // Quando a cena acaba elas afundam e somem; o jogo segue com as 2 ilhas de sempre.
 // Os modelos são criados uma vez; o chão, em blocos e sem emenda com as pontes, é desenhado quando a cena começa.
 import { criarCantinhoDaMacaquinha } from './ilhaDaMacaquinha.js';
-import { criarIlhaFixa, criarModeloDeBlocos } from './ilhaDeBlocos.js';
+import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
 import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 import { medirCostaDaIlha } from './ilhas.js';
+import { obterMapa } from './mapasDoDono.js';
 import { MAPAS } from './mapasDoMundo.js';
 import { criarPonte } from './ponteDeBlocos.js';
 
@@ -30,16 +31,16 @@ export function criarIlhasDaAbertura(config) {
     return grupo;
   };
   const modelos = {};
-  let mapaDaCosta = null; // as de chefe têm todas a mesma forma (sorteioDaIlha.js), e a final também: um mapa serve às quatro
+  let mapaDaCosta = null; // as de chefe têm todas a mesma forma (sorteioDaIlha.js), um mapa serve às três
   for (const tipo of Object.keys(config.paletas)) {
-    const modelo = criarModeloDeBlocos(config.paletas[tipo], config.opcoes, tipo, false);
+    const modelo = criarModeloDeBlocos(config.paletas[tipo], config.opcoes, tipo, { temArmadilhas: false });
     modelo.sortear(SEMENTE, true);
     mapaDaCosta = modelo.mapaDaCosta;
     modelos[tipo] = modelo;
     guardar(modelo.grupo);
   }
   const ilhas = [2, 3, 4, 5].map((numero) => ({ modelo: null, grupo: null, tipo: 'tropical', x: 0, z: numero * metrosAteAProxima }));
-  ilhas[3].modelo = criarIlhaFixa(config.paletas.tropical, config.opcoes, 'macaquinha');
+  ilhas[3].modelo = criarModeloDeBlocos(config.paletas.tropical, config.opcoes, 'tropical', { temArmadilhas: false, temSorteio: false });
   ilhas[3].grupo = guardar(ilhas[3].modelo.grupo);
   ilhas[3].grupo.add(criarCantinhoDaMacaquinha(config.opcoes).grupo); // a mesma da partida (versão 1.0.77)
   ilhas[3].grupo.position.set(0, alturaDoFundo, ilhas[3].z);
@@ -47,19 +48,20 @@ export function criarIlhasDaAbertura(config) {
   // Pontes da ilha 1 para a 2, da 2 para a 3, da 3 para a 4 e da 4 para a final (para -z)
   const pontes = ilhas.map((ilha) => {
     const ponte = criarPonte(config.opcoes);
-    ponte.escolher('ponteReta', () => false); // as ilhas entram em desenharTudo
+    ponte.escolher(obterMapa('ponteReta'), () => false); // as ilhas entram em desenharTudo
     guardar(ponte.grupo).position.set(0, alturaDoFundo, ilha.z - metrosAteAProxima);
     return ponte;
   });
-  agua.definirLugaresDaAbertura(ilhas, pontes.map((ponte) => ({ x: ponte.meio.x, z: ponte.grupo.position.z + ponte.meio.z })), mapaDaCosta, pontes[0].mapaDaCosta);
   const pecas = [...ilhas, ...pontes]; // tudo o que sobe e desce junto
 
   // O chão da fila: cada peça olha as vizinhas, a de trás e a da frente
   function desenharTudo(gradeDaIlha1) {
+    ilhas[3].modelo.sortear(SEMENTE, false, obterMapa('macaquinha')); // o dono pode ter mudado o desenho (editorDeMapas.js)
     const grades = [gradeDaIlha1, ...ilhas.map((ilha) => ilha.modelo.grade)];
     const temIlha = (indice, coluna, linha) => Boolean(grades[indice]?.tem(coluna, linha));
     const temPonte = (indice, coluna, linha) => Boolean(pontes[indice]?.grade.tem(coluna, linha));
-    pontes.forEach((ponte, i) => ponte.escolher('ponteReta', (coluna, linha) => temIlha(i, coluna, linha) || temIlha(i + 1, coluna, linha - LINHAS_ATE_A_PROXIMA)));
+    pontes.forEach((ponte, i) => ponte.escolher(obterMapa('ponteReta'), (coluna, linha) => temIlha(i, coluna, linha) || temIlha(i + 1, coluna, linha - LINHAS_ATE_A_PROXIMA)));
+    agua.definirLugaresDaAbertura(ilhas, pontes.map((ponte) => ({ x: ponte.meio.x, z: ponte.grupo.position.z + ponte.meio.z })), mapaDaCosta, ilhas[3].modelo.mapaDaCosta, pontes[0].mapaDaCosta);
     pontes.forEach((ponte, i) => {
       const tipo = i === 0 ? 'tropical' : ilhas[i - 1].tipo; // da cor da ilha de onde sai
       ponte.desenhar(config.paletas[tipo], tipo, 0, ponte.grupo.position.z, (coluna, linha) => temPonte(i, coluna, linha) || temIlha(i, coluna, linha) || temIlha(i + 1, coluna, linha - LINHAS_ATE_A_PROXIMA));
