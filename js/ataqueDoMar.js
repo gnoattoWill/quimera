@@ -6,7 +6,7 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 
 // ===== Valores para ajustar testando =====
 const PRIMEIRA_ILHA = 2;
-const PRIMEIRA_ILHA_COM_DUAS_FILEIRAS = 4;
+const PRIMEIRA_ILHA_COM_DUAS_FILEIRAS = 3;
 const ESPERA_DO_PRIMEIRO = 7; // segundos desde o começo da onda
 const ESPERA_MINIMA = 10;
 const ESPERA_MAXIMA = 14;

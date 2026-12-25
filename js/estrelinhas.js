@@ -18,7 +18,7 @@ export const ESTRELAS_DO_NOCAUTE = 3; // girando em cima do mob tonto
 // Versão 1.0.22 (pedido do dono): o jogador tem uma barra de vida de 5 golpes (na tela); as
 // estrelinhas dele só aparecem quando está tonto. Os mobs têm barrinha e estrelas no nocaute.
 // Versão 1.0.27 (pedido do dono: "faça jogador ter o dobro da vida"): 10 golpes.
-export const GOLPES_PARA_DERROTAR_JOGADOR = 30; // pontos de vida (eram 10)
+export const GOLPES_PARA_DERROTAR_JOGADOR = 60; // pontos de vida (versão 1.1.6, pedido do dono: o dobro)
 
 const RAIO_DA_RODA = 0.4; // metros (roda de 3); rodas maiores abrem um pouco
 const TAMANHO_DA_ESTRELA = 0.2; // metros (raio das pontas)

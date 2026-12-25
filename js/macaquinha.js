@@ -1,5 +1,5 @@
 // A macaquinha (versão 1.0.26, pedido do dono: "faça uma macaquinha numa ilha no final, quando ele
-// chega eles se beijam"; GDD 9.0.24). Espera o macaquinho na ilha final, depois da ilha 4.
+// chega eles se beijam"; GDD 9.0.24). Espera o macaquinho na ilha final, depois do Kraken.
 // O mesmo corpo do macaquinho (personagem.js), com o pelo mais claro e avermelhado, a cara rosada
 // e um laço rosa na cabeça. Fica parada respirando (a animação de parado do personagem); a cena do
 // beijo (telaDeMissao.js) inclina o corpo e troca as expressões.

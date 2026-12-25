@@ -11,7 +11,7 @@
 
 // ===== Valores para ajustar testando =====
 const MAXIMO_DE_TIROS_NA_TELA = 60; // contando os do chefe: acima disto a bolha não sai
-const ILHA_DO_AUMENTO_MAXIMO = 4;
+const ILHA_DO_AUMENTO_MAXIMO = 3;
 const REDUCAO_COM_CHEFE = 0.65; // na luta do chefe, os bichos sopram menos
 const VELOCIDADE = 2.8; // m/s (vezes o ritmo dos bichos, projeteis.js)
 const RAPIDEZ_DE_VIRAR = 14; // o corpo vira para onde vai a próxima bolha
@@ -19,19 +19,19 @@ const RAPIDEZ_DE_VIRAR = 14; // o corpo vira para onde vai a próxima bolha
 // mirar(tiro, i, quantidade): preenche o tiro da bolha i; "lado" (1 ou -1) muda a cada sopro
 const DESENHOS = [
   {
-    desdeAIlha: 1, quantidade: 11, aMais: 2, intervalo: 0.13,
+    desdeAIlha: 1, quantidade: 11, aMais: 3, intervalo: 0.13,
     mirar(tiro, i, quantidade) {
       tiro.desvio = 0.8 * Math.sin((i / (quantidade - 1)) * Math.PI * 2);
     },
   },
   {
-    desdeAIlha: 1, quantidade: 14, aMais: 3, intervalo: 0.11,
+    desdeAIlha: 1, quantidade: 14, aMais: 4.5, intervalo: 0.11,
     mirar(tiro, i, quantidade) {
       tiro.desvio = (i / quantidade) * Math.PI * 2;
     },
   },
   {
-    desdeAIlha: 2, quantidade: 9, aMais: 3, intervalo: 0.14,
+    desdeAIlha: 2, quantidade: 9, aMais: 4.5, intervalo: 0.14,
     mirar(tiro, i) {
       const ladoDaBolha = (i % 3) - 1; // um lado, o meio, o outro
       tiro.desvio = ladoDaBolha * 0.6;
@@ -39,7 +39,7 @@ const DESENHOS = [
     },
   },
   {
-    desdeAIlha: 3, quantidade: 16, aMais: 4, intervalo: 0.09,
+    desdeAIlha: 3, quantidade: 16, aMais: 6, intervalo: 0.09,
     mirar(tiro, i, quantidade) {
       const volta = (i / quantidade) * Math.PI * 2;
       tiro.desvio = volta;

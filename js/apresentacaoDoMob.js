@@ -11,7 +11,7 @@
 //      jogador; as faixas saem.
 // Versão 1.0.20 (pedido do dono: "na cutscene de introdução dos mobs mostre eles saindo do mar
 // também"): o bicho novo é apresentado desde o MAR. A câmera vai até a água, ele pula para fora
-// num arco alto e lento, girando, e o impacto é a queda na ilha. (A cena da ilha subindo saiu na 1.1.4)
+// num arco alto e lento, girando, e o impacto é a queda na ilha.
 // Quem chama (telaDeMissao.js) para de atualizar o resto do jogo enquanto estaApresentando() e
 // faz os efeitos (som, partículas, texto) pelo que atualizarApresentacao devolve.
 import * as THREE from 'three';
@@ -49,9 +49,9 @@ export const APRESENTACAO_SAIU_DO_MAR = 3; // o bicho rompeu a água agora: espi
 export function criarApresentacao() {
   return {
     tempo: -1,
-    modelo: null, // o modelo que pula (null: o Kraken, que fica no mar)
+    modelo: null, // o modelo que pula (null: o Kraken, que fica no mar, e as ilhas)
     escala: 1,
-    tamanho: 1, // 1 para os mobs; o chefe é maior (a câmera fica mais longe)
+    tamanho: 1, // 1 para os mobs; o chefe e as ilhas são maiores (a câmera fica mais longe)
     centro: new THREE.Vector3(), // o meio do alvo, para onde a câmera olha
     anguloOriginal: 0,
     alturaOriginal: 0,
@@ -70,7 +70,8 @@ export function criarApresentacao() {
 
 // modelo: o do mob (ou null); escala: a dele; centroX/Y/Z: o meio do alvo; tamanho: ver acima.
 // doMar ({ x, y, z } ou null): o bicho pula dali até onde o modelo está agora (o pouso).
-export function comecarApresentacao(apresentacao, modelo, escala, centroX, centroY, centroZ, tamanho, doMar = null) {
+// tempos ({ momentoDoImpacto, comecoDaSaida, duracao } ou null): outros tempos (apresentacaoDasIlhas.js).
+export function comecarApresentacao(apresentacao, modelo, escala, centroX, centroY, centroZ, tamanho, doMar = null, tempos = null) {
   apresentacao.tempo = 0;
   apresentacao.temPuloDoMar = Boolean(doMar && modelo);
   apresentacao.jaSaiuDoMar = false;
@@ -78,6 +79,7 @@ export function comecarApresentacao(apresentacao, modelo, escala, centroX, centr
   apresentacao.momentoDoImpacto = apresentacao.temPuloDoMar ? IMPACTO_DEPOIS_DO_MAR : MOMENTO_DO_IMPACTO;
   apresentacao.comecoDaSaida = apresentacao.momentoDoImpacto + DEPOIS_DO_IMPACTO;
   apresentacao.duracao = apresentacao.comecoDaSaida + TEMPO_DA_SAIDA;
+  if (tempos) Object.assign(apresentacao, tempos);
   if (apresentacao.temPuloDoMar) {
     apresentacao.puloDoMar.set(doMar.x, doMar.y, doMar.z);
     centroX = doMar.x; // a câmera começa olhando a água de onde ele vai sair

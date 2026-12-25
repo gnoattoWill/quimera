@@ -11,16 +11,16 @@
 
 ## 2. A partida
 1. Sai do hub (a ilha da cabana).
-2. Passa por **4 temas**, sem repetir, com **3 ilhas iguais seguidas em cada um** (versão 1.1.5, pedido do dono). Depois de cada chefe sobem **duas ilhas, sempre as mesmas e nos mesmos lados, e o jogador escolhe uma** (versão 1.0.83, pedido do dono; GDD 9.0.83); a primeira é **sempre a Tropical** (versão 1.0.80, pedido do dono).
+2. Passa por **3 temas**, sem repetir, com **4 ilhas iguais seguidas em cada um** (versão 1.1.6, pedido do dono: 4 chefes, contando o Kraken; GDD 9.1.6). Depois de cada chefe sobem **duas ilhas, sempre as mesmas e nos mesmos lados, e o jogador escolhe uma** (versão 1.0.83, pedido do dono; GDD 9.0.83); a primeira é **sempre a Tropical** (versão 1.0.80, pedido do dono).
 3. Enfrenta o **Kraken** no **Cemitério de navios**, sempre a última luta.
 4. Encontra a macaquinha na ilha final: anda até ela e a cena começa sozinha (GDD 9.1.0).
 5. Ganhando ou perdendo, volta ao hub.
 
-Cada tema: **ilha da onda 1 → ilha da onda 2 → ilha do chefe** (versão 1.1.5, pedido do dono; até a 1.1.4 era tudo na mesma ilha). Entre uma ilha e outra sobem **duas passagens, cada uma com um prêmio na placa**: moedas, conchas, mais vida ou golpe mais forte (só na partida), cura ou bolha. O jogador escolhe a passagem e ganha o prêmio **ao vencer** a ilha dela (GDD 9.1.5).
+Cada tema: **ilhas das ondas 1, 2 e 3 → ilha do chefe** (versão 1.1.6, pedido do dono). Entre uma ilha e outra sobem **duas passagens, cada uma com um prêmio na placa** e na apresentação delas: moedas, conchas, mais vida ou golpe mais forte (só na partida), cura ou bolha. O jogador escolhe a passagem e ganha o prêmio **ao vencer** a ilha dela (GDD 9.1.5).
 
 | Trecho | Tempo-alvo [PROPOSTA] |
 |---|---|
-| Cada onda curta (2 por tema) | 30 s |
+| Cada onda curta (3 por tema) | 30 s |
 | Chefe | 45 a 60 s |
 | Recompensa e travessia | 15 s |
 | Kraken | 2 a 3 min |
@@ -37,7 +37,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 | **Gelo** | chão que escorrega | Foca-leopardo | primeiras |
 | **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois da 1ª chegada |
 | **Mangue** | lama que deixa lento; raízes firmes | Crocodilo-marinho | depois da 1ª chegada |
-| **Cemitério de navios** | convés que se quebra | **Kraken** (fixo, final) | depois das 4 primeiras |
+| **Cemitério de navios** | convés que se quebra | **Kraken** (fixo, final) | depois dos 3 temas |
 
 ## 4. Chefes: regras gerais
 - São **criaturas do mar malignas**, nunca sobrenaturais (sem maldição, fumaça mágica ou possessão). Não viram personagens.
@@ -61,7 +61,7 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra, coqueiro ou coral.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
 
-**Vida e força:** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** nas ilhas 1 a 4 (versão 1.0.71, pedido do dono: 50% a mais que os 69, 77, 85 e 93 da 1.0.55); velocidade normal até a ilha 3 e +10% na 4. **Desde a versão 1.1.5** (pedido do dono) a vida é 624, 696, 768 e 840, com o dano das partes também maior (GDD 9.1.4 e 9.1.5). Assim, qualquer um pode vir primeiro.
+**Vida e força:** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** nas ilhas 1 a 4 (versão 1.0.71, pedido do dono: 50% a mais que os 69, 77, 85 e 93 da 1.0.55); velocidade normal até a ilha 3 e +10% na 4. **Desde a versão 1.1.5** (pedido do dono) a vida é o dobro, e desde a 1.1.6 é 624, 732 e 840 nos 3 temas, com o dano das partes também maior (GDD 9.1.4 e 9.1.5). Assim, qualquer um pode vir primeiro.
 - **Versão 1.0.50 (pedido do dono):** cada chefe tem um grande desenho de tiros na fase final, os bichos têm um segundo desenho da ilha 3 em diante, e o mar solta fileiras de bolhas durante a onda da ilha 2 em diante. Lista no GDD 9.0.50.
 
 > **Desde a versão 1.0.57** vale o GDD 9.0.57 (ciclo, 3 fases, e o bicho jogado não cancela mais ataques). Onde os textos abaixo discordarem, ele manda.

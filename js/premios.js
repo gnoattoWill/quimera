@@ -8,7 +8,7 @@ import { escreverQuantia, lerSaldo, mudarSaldo } from './carteira.js';
 // ===== Valores para ajustar testando =====
 // [na ilha de onda, na ilha de chefe]
 const DINHEIRO = [5, 10];
-const VIDA_A_MAIS = [6, 12]; // pontos da barra (começa com 30)
+const VIDA_A_MAIS = [12, 24]; // pontos da barra (começa com 60)
 const FORCA_A_MAIS = [15, 30]; // por cento
 // ========================================
 

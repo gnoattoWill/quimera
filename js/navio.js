@@ -1,4 +1,4 @@
-// Cemitério de navios (versão 1.0.40, etapa R6; ROGUELITE.md 4.3): a ilha 5, onde se luta com o
+// Cemitério de navios (versão 1.0.40, etapa R6; ROGUELITE.md 4.3): onde se luta com o
 // Kraken. É o convés de um galeão partido ao meio, no lugar da areia e da grama (o mesmo círculo de
 // RAIO_DA_ILHA metros onde se anda), com mastros quebrados, barris e caixotes, e outros navios
 // afundados em volta.

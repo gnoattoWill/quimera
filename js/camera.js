@@ -220,7 +220,10 @@ export function enquadrarComemoracao(camera, posicaoDoJogador, aproximacao, segu
 const DISTANCIA_NA_APRESENTACAO = 5.2;
 const ALTURA_NA_APRESENTACAO = 1.3;
 const ALTURA_DO_ALVO_NA_APRESENTACAO = 0.9;
-export function enquadrarApresentacao(camera, posicaoDoJogador, centroX, centroY, centroZ, foco, giro, aproximacao, tamanho, segundosDesdeUltimoQuadro) {
+// As ilhas novas (versão 1.1.6): do alto e de longe, olhando abaixo delas, para ficarem acima dos cartões
+const ALTURA_NAS_ILHAS = 2.4;
+const ALTURA_DO_ALVO_NAS_ILHAS = -0.75;
+export function enquadrarApresentacao(camera, posicaoDoJogador, centroX, centroY, centroZ, foco, giro, aproximacao, tamanho, segundosDesdeUltimoQuadro, ehDasIlhas = false) {
   const distancia = suavizarZoom(segundosDesdeUltimoQuadro);
   const misturar = (longe, perto) => longe + (perto - longe) * foco;
   const meioX = misturar(posicaoDoJogador.x, centroX);
@@ -231,12 +234,12 @@ export function enquadrarApresentacao(camera, posicaoDoJogador, centroX, centroY
   const atrasZ = misturar(DISTANCIA_ATRAS * distancia, Math.cos(giro) * distanciaPerto);
   posicaoDesejada.set(
     meioX + atrasX,
-    meioY + misturar(ALTURA_ACIMA * distancia, ALTURA_NA_APRESENTACAO * tamanho),
+    meioY + misturar(ALTURA_ACIMA * distancia, (ehDasIlhas ? ALTURA_NAS_ILHAS : ALTURA_NA_APRESENTACAO) * tamanho),
     meioZ + atrasZ
   );
   alvoDesejado.set(
     meioX,
-    meioY + misturar(ALTURA_DO_ALVO, ALTURA_DO_ALVO_NA_APRESENTACAO * tamanho),
+    meioY + misturar(ALTURA_DO_ALVO, (ehDasIlhas ? ALTURA_DO_ALVO_NAS_ILHAS : ALTURA_DO_ALVO_NA_APRESENTACAO) * tamanho),
     meioZ + misturar(-MIRA_A_FRENTE * distancia, 0)
   );
   centroDaCurvaturaDesejado.set(meioX, meioZ);
