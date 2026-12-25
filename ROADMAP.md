@@ -160,7 +160,10 @@
   - [x] **Versão 1.1.7:** (GDD 9.1.7) bichinho novo, o Bochechudo, com jato de água de 120 graus; Crocodilo-marinho na Tropical, revezando com a Tamarutaca; saíram o Recife, o Peixe-leão, o Mangue e a barrinha de progresso.
   - [x] **Versão 1.1.8:** ilhas montadas com blocos (tilesets), com forma, obstáculos e armadilhas sorteados, e mobs que contornam as pedras (pedido do dono; GDD 9.1.8).
   - [x] **Versão 1.1.9:** tocar em qualquer lugar da Praia começa a partida, apresentação das ilhas sem texto e mobs que atacam um pouco menos (pedidos do dono; GDD 9.1.9).
-  - [x] **Versão 1.1.10:** casa, caminhos, ilhas da macaquinha e do vendedor, mar e nuvens com blocos também (GDD 9.1.10).
+  - [x] **Versão 1.1.10:** casa, caminhos, ilhas da macaquinha e do vendedor, mar e nuvens com blocos (desfeita na 1.1.11, pedido do dono).
+  - [x] **Versão 1.1.11:** visual da 1.1.9 de volta; Testes na barra de baixo, com invencível, câmera lenta e outros também no jogo normal (pedido do dono; GDD 9.1.11).
+  - [ ] **Versão 1.1.12:** o mundo todo num tileset só: ilhas, pontes em ângulo reto, casa, vendedor, macaquinha e mar na mesma grade de blocos, com cada mapa em dados. Nuvens e navio não mudam.
+  - [ ] **Versão 1.1.13:** editor de mapas pela barra (Testes): pintar as peças com o dedo, testar na hora, copiar o mapa. As ilhas de onda sorteiam entre os desenhos do dono.
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

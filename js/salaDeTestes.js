@@ -1,7 +1,10 @@
-// Sala de testes (versão 1.0.63, pedido do dono: "faça uma debug room"). Uma ilha vazia, sem ondas, com
-// um painel para chamar bichos ou qualquer chefe e mudar as regras. Abre em Configurações. Nada do que
-// acontece nela vai para o save (save.js, comecarTestesNoSave).
-// Aqui fica o painel e o que está ligado; quem faz as coisas acontecerem é a tela (telaDeMissao.js, acoes).
+// Testes: o tópico da barra do menu (barraDoMenu.js; versão 1.1.11, pedido do dono: "faça as configurações da sala de
+// testes aparecerem na barra embaixo" e "algumas disponíveis no jogo sem estar na sala").
+// - No jogo normal: invencível, câmera lenta, encher a vida, vencer a onda e pular para o chefe. A partida conta como
+//   sempre.
+// - Na sala de testes (versão 1.0.63, "faça uma debug room"): uma ilha vazia, sem ondas, com botões para chamar bichos ou
+//   qualquer chefe. Nada do que acontece nela vai para o save (save.js, comecarTestesNoSave).
+// Aqui fica o que aparece e o que está ligado; quem faz as coisas acontecerem é a tela (telaDeMissao.js, acoes).
 
 // ilha: um tipo de mapaDaArena.js; modelo: o nome no visualizador (?visualizar=)
 const CHEFES_DA_SALA = [
@@ -17,26 +20,25 @@ const RITMO_LENTO = 0.25;
 
 // acoes: trocarIlha(tipo, é de onda), soltarBichos(quantidade, quantos são bochechudos), porBichoNaMao(), vestirBicho(), tirarRoupa(),
 //   verFinal(cena), jogarBichosNoMar(),
-//   tirarBichos(), chamarChefe(), deixarBravo(), adiantarFase(), encherVida(), cairNoMar(), sair()
+//   tirarBichos(), chamarChefe(), deixarBravo(), adiantarFase(), encherVida(), cairNoMar(), abrirSala(), sair(),
+//   lerOndeEsta() ('casa', 'onda', 'chefe' ou 'outra'), podePularParaOChefe(), vencerAOnda(), pularParaOChefe(),
+//   fecharBarra()
 export function criarSalaDeTestes(acoes) {
-  const botaoTestes = document.getElementById('botaoTestes');
-  const botaoDoMenu = document.getElementById('botaoSalaDeTestes'); // já está nela: some do menu
-  const painel = document.getElementById('painelDeTestes');
   const conteudo = document.getElementById('conteudoDosTestes');
   const sala = {
     estaLigada: false,
     ilha: 'tropical',
     estaInvencivel: false,
     ritmo: 1, // do tempo: 1 = normal
-    estaComPainelAberto: () => !painel.hidden,
+    montar,
     abrir() {
-      sala.estaLigada = botaoDoMenu.hidden = true;
-      botaoTestes.hidden = false;
-      painel.hidden = true;
+      sala.estaLigada = true;
     },
+    // Ao sair da sala tudo volta ao normal; o que ele ligou no jogo continua ligado de uma partida para a outra
     fechar() {
-      sala.estaLigada = botaoDoMenu.hidden = false;
-      botaoTestes.hidden = painel.hidden = true;
+      if (!sala.estaLigada) return;
+      sala.estaLigada = sala.estaInvencivel = false;
+      sala.ritmo = 1;
     },
   };
 
@@ -48,15 +50,15 @@ export function criarSalaDeTestes(acoes) {
     botao.addEventListener('click', aoTocar);
     return botao;
   };
-  // A ação fecha o painel, para ver o que acontece
+  // A ação fecha a barra, para ver o que acontece
   const criarAcao = (texto, fazer) => criarBotao(texto, () => {
-    painel.hidden = true;
+    acoes.fecharBarra();
     fazer();
   });
-  // A escolha só muda o painel
+  // A escolha só muda os botões
   const criarEscolha = (texto, escolher, estaEscolhido) => criarBotao(texto, () => {
     escolher();
-    montarPainel();
+    montar();
   }, estaEscolhido);
   const verModelo = (modelo) => { window.location.href = './index.html?visualizar=' + modelo; };
 
@@ -70,9 +72,38 @@ export function criarSalaDeTestes(acoes) {
     return [nome, grupo];
   }
 
-  function montarPainel() {
+  const criarBotoesDeSempre = () => [
+    criarEscolha('Invencível', () => { sala.estaInvencivel = !sala.estaInvencivel; }, sala.estaInvencivel),
+    criarEscolha('Câmera lenta', () => { sala.ritmo = sala.ritmo === 1 ? RITMO_LENTO : 1; }, sala.ritmo !== 1),
+    criarAcao('Encher a vida', acoes.encherVida),
+  ];
+
+  function montar() {
+    conteudo.replaceChildren(...(sala.estaLigada ? montarNaSala() : montarNoJogo()));
+  }
+
+  function montarNoJogo() {
+    const lugar = acoes.lerOndeEsta();
+    const daIlha = [
+      ...(lugar === 'onda' ? [criarAcao('Vencer a onda', acoes.vencerAOnda)] : []),
+      ...(acoes.podePularParaOChefe() ? [criarAcao('Pular para o chefe', acoes.pularParaOChefe)] : []),
+      ...(lugar === 'chefe' ? [criarAcao('Próxima fase do chefe', acoes.adiantarFase)] : []),
+    ];
+    const dica = document.createElement('div');
+    dica.className = 'dicaDoPainel';
+    dica.textContent = 'Na sala, a partida de agora acaba, e o que acontece lá não conta no jogo.';
+    return [
+      ...montarGrupo('Macaquinho e tempo', criarBotoesDeSempre()),
+      ...(daIlha.length ? montarGrupo('Nesta ilha', daIlha) : []),
+      ...montarGrupo('Sala de testes', [criarAcao('Ir para a sala de testes', acoes.abrirSala)]),
+      dica,
+    ];
+  }
+
+  function montarNaSala() {
     const chefe = CHEFES_DA_SALA.find((item) => item.ilha === sala.ilha);
-    conteudo.replaceChildren(
+    return [
+      ...montarGrupo('Macaquinho e tempo', [...criarBotoesDeSempre(), criarAcao('Cair no mar', acoes.cairNoMar)]),
       ...montarGrupo('Bicho', [
         criarAcao('Soltar 1', () => acoes.soltarBichos(1)),
         criarAcao('Soltar 5', () => acoes.soltarBichos(5)),
@@ -107,20 +138,9 @@ export function criarSalaDeTestes(acoes) {
         sala.ilha = 'final'; // sem chefe
         acoes.verFinal(cena);
       }))),
-      ...montarGrupo('Macaquinho e tempo', [
-        criarEscolha('Invencível', () => { sala.estaInvencivel = !sala.estaInvencivel; }, sala.estaInvencivel),
-        criarEscolha('Câmera lenta', () => { sala.ritmo = sala.ritmo === 1 ? RITMO_LENTO : 1; }, sala.ritmo !== 1),
-        criarAcao('Encher a vida', acoes.encherVida),
-        criarAcao('Cair no mar', acoes.cairNoMar),
-      ]),
-    );
+      ...montarGrupo('Sala de testes', [criarAcao('Sair dos testes', acoes.sair)]),
+    ];
   }
 
-  botaoTestes.addEventListener('click', () => {
-    if (painel.hidden) montarPainel();
-    painel.hidden = !painel.hidden;
-  });
-  document.getElementById('botaoFecharTestes').addEventListener('click', () => { painel.hidden = true; });
-  document.getElementById('botaoSairDosTestes').addEventListener('click', () => acoes.sair());
   return sala;
 }
