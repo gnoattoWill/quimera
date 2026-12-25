@@ -1,4 +1,4 @@
-// Nuvens dos mapas de missão (versão 0.20.13, decisão do dono): desenhos em SVG (de blocos desde a 1.1.10, sem
+// Nuvens dos mapas de missão (versão 0.20.13, decisão do dono): desenhos em SVG (fofos, sem
 // contorno, com a barriga mais escura) que nascem pequenos lá no horizonte e VOAM NA DIREÇÃO DA
 // TELA: chegam mais perto, crescem, sobem na tela e somem por cima da câmera. Depois renascem
 // lá no fundo, num lugar sorteado.
@@ -33,54 +33,32 @@ const OPACIDADE_MAXIMA = 0.92;
 const COR_DE_DIA_DAS_NUVENS = { neutro: 0xc8a090, tropical: 0xffffff }; // tropical: brancas (versão 1.0.7)
 // =========================================
 
-const VARIACOES_DO_DESENHO = 5;
+const VARIACOES_DO_DESENHO = 3;
 const GEOMETRIA_DA_NUVEM = new THREE.PlaneGeometry(1, 1);
 const texturasDasNuvens = [];
 
-// Uma nuvem em SVG (256 x 128), montada com peças quadradas que se encaixam (versão 1.1.10, pedido do dono): pontas e
-// topos com a quina redonda, meios inteiros e cantos de dentro preenchidos; xadrez de leve e a barriga mais escura.
-// A semente sorteia a altura de cada coluna.
-const PECA = 28; // pontos
-const COLUNAS = 8;
-const QUINA = 13;
-const CANTO_DE_DENTRO = 9;
+// Uma nuvem fofa em SVG (256 x 128): bolas brancas por cima, barriga achatada um pouco mais
+// escura e um brilho claro no alto. A semente muda o formato.
 function montarSvgDaNuvem(semente) {
   const sorteio = criarSorteio(semente);
-  const maisAlta = 2 + Math.floor(sorteio() * 4);
-  const alturas = Array.from({ length: COLUNAS }, (_, i) => {
-    if (i === 0 || i === COLUNAS - 1) return 1;
-    return Math.max(1, Math.min(3, Math.round(3.4 - Math.abs(i - maisAlta) * 0.75 - sorteio() * 0.9)));
-  });
-  const tem = (coluna, linha) => linha >= 0 && linha < (alturas[coluna] ?? 0); // linha 0: a de baixo
-  const pecas = [];
-  const cantos = [];
-  const claras = [];
-  for (let coluna = 0; coluna < COLUNAS; coluna++) {
-    for (let linha = 0; linha < 3; linha++) {
-      const [x, y] = [16 + coluna * PECA, 116 - (linha + 1) * PECA];
-      if (!tem(coluna, linha)) {
-        // Um canto de dentro: embaixo e de um lado há peça
-        for (const lado of [-1, 1]) {
-          if (!tem(coluna, linha - 1) || !tem(coluna + lado, linha)) continue;
-          const [quinaX, quinaY] = [lado < 0 ? x : x + PECA, y + PECA];
-          cantos.push(`<path d="M${quinaX} ${quinaY + 1}V${quinaY - CANTO_DE_DENTRO}Q${quinaX} ${quinaY} ${quinaX - lado * CANTO_DE_DENTRO} ${quinaY}V${quinaY + 1}Z"/>`);
-        }
-        continue;
-      }
-      const lerQuina = (ladoX, ladoY) => (tem(coluna + ladoX, linha) || tem(coluna, linha + ladoY) ? 0 : QUINA);
-      const [a, b, c, d] = [lerQuina(-1, 1), lerQuina(1, 1), lerQuina(1, -1), lerQuina(-1, -1)];
-      // Meio ponto a mais para cada lado: sem risco entre as peças
-      const [x0, y0, x1, y1] = [x - 0.5, y - 0.5, x + PECA + 0.5, y + PECA + 0.5];
-      const desenho = `<path d="M${x0 + a} ${y0}H${x1 - b}Q${x1} ${y0} ${x1} ${y0 + b}V${y1 - c}Q${x1} ${y1} ${x1 - c} ${y1}H${x0 + d}Q${x0} ${y1} ${x0} ${y1 - d}V${y0 + a}Q${x0} ${y0} ${x0 + a} ${y0}Z"/>`;
-      pecas.push(desenho);
-      if ((coluna + linha) % 2) claras.push(desenho);
-    }
+  const quantidadeDeBolas = 5 + Math.floor(sorteio() * 3);
+  const bolas = [];
+  for (let i = 0; i < quantidadeDeBolas; i++) {
+    const posicao = (i + 0.5) / quantidadeDeBolas;
+    const meio = 1 - Math.abs(posicao - 0.5) * 2; // bolas maiores no meio
+    const raio = 18 + meio * 26 + sorteio() * 10;
+    bolas.push({ x: 34 + posicao * 188 + (sorteio() - 0.5) * 12, y: 92 - raio * 0.55 - sorteio() * 8, raio });
   }
-  const forma = pecas.join('') + cantos.join('');
+  const circulos = (deslocamentoY, encolher) => bolas
+    .map((bola) => `<circle cx="${bola.x.toFixed(1)}" cy="${(bola.y + deslocamentoY).toFixed(1)}" r="${(bola.raio * encolher).toFixed(1)}"/>`)
+    .join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="0 0 256 128">
-    <defs><clipPath id="corte">${forma}</clipPath></defs>
-    <g fill="#c9cfe0">${forma}</g>
-    <g clip-path="url(#corte)"><g transform="translate(0 -9)"><g fill="#ffffff">${forma}</g><g fill="#eef2fb">${claras.join('')}</g></g></g>
+    <defs><clipPath id="corte"><rect x="0" y="0" width="256" height="104"/></clipPath></defs>
+    <g clip-path="url(#corte)">
+      <g fill="#c9cfe0">${circulos(4, 1)}<rect x="30" y="78" width="196" height="26" rx="13"/></g>
+      <g fill="#ffffff">${circulos(-2, 0.94)}</g>
+      <g fill="#ffffff" opacity="0.6">${circulos(-8, 0.55)}</g>
+    </g>
   </svg>`;
 }
 

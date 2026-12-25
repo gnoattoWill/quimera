@@ -440,6 +440,7 @@ html, body {
 #painelDaBarraDoMenu {
   max-height: 62vh;
   overflow-y: auto;
+  touch-action: pan-y;
   padding: 10px 12px;
   border-bottom: 2px solid #140a04;
   color: #fff4d6;
@@ -554,6 +555,8 @@ html, body {
   font: 900 14px 'Trebuchet MS', sans-serif;
   text-shadow: 0 2px 0 var(--corDoContornoDaMadeira);
 }
+/* Em casa são 5 opções (versão 1.1.11): em tela estreita a letra diminui para caberem */
+@media (max-width: 350px) { #opcoesDaBarraDoMenu button { font-size: 12px; padding: 0 2px; } }
 #opcoesDaBarraDoMenu button:active,
 #opcoesDaBarraDoMenu button.escolhida { background: rgba(255, 210, 58, 0.55); color: var(--corDoContornoDaMadeira); text-shadow: none; }
 #painelDaBarraDoMenu { border-bottom: 3px solid var(--corDoContornoDaMadeira); }
@@ -1378,48 +1381,15 @@ body.naLoja #avisoDePremio, body.emApresentacao #avisoDePremio { display: none; 
 #telaDoVendedor .botaoPrincipal[hidden] { display: none; }
 #telaDoVendedor #botaoComprarDoVendedor { background: linear-gradient(180deg, #ffe58a, #f5b52a); color: var(--corDoContornoDaMadeira); }
 #botaoComprarDoVendedor:disabled { opacity: 0.6; }
-/* Sala de testes (versão 1.0.63, salaDeTestes.js) */
-#botaoTestes {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 40px);
-  right: 8px;
-  min-width: 84px;
-}
-#botaoTestes,
-#botaoSalaDeTestes,
+/* Testes (salaDeTestes.js), dentro da barra do menu desde a versão 1.1.11 */
 .botoesDeTeste button {
   min-height: 48px;
   padding: 0 12px;
-  pointer-events: auto;
   border: 3px solid var(--corDoContornoDaMadeira);
   border-radius: 8px;
   background: var(--madeiraClara);
   color: var(--corDoContornoDaMadeira);
   font: 900 14px 'Trebuchet MS', sans-serif;
-}
-#botaoSalaDeTestes { width: 100%; margin-top: 12px; }
-#botaoTestes[hidden],
-#botaoSalaDeTestes[hidden],
-#painelDeTestes[hidden] { display: none; }
-#painelDeTestes {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
-  max-height: 72vh;
-  display: flex;
-  flex-direction: column;
-  pointer-events: auto;
-  background: var(--madeiraMedia);
-  border-top: 3px solid var(--corDoContornoDaMadeira);
-  color: #fff4d6;
-  font: 15px sans-serif;
-}
-#conteudoDosTestes {
-  overflow-y: auto;
-  touch-action: pan-y;
-  padding: 8px 10px;
 }
 .botoesDeTeste {
   display: flex;
@@ -1429,8 +1399,3 @@ body.naLoja #avisoDePremio, body.emApresentacao #avisoDePremio { display: none; 
 }
 .botoesDeTeste button { flex: 1 1 auto; }
 .botoesDeTeste button.escolhida { background: #ffd23a; }
-.rodapeDosTestes {
-  margin: 0;
-  padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px);
-  border-top: 3px solid var(--corDoContornoDaMadeira);
-}

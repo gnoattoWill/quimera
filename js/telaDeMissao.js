@@ -347,9 +347,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     aoAbrirCatalogo: () => {
       if (estaAtiva && tempoDaTrocaDeCena < 0 && !estaPartindo) telaDoCatalogo.abrir();
     },
-    aoAbrirTestes: () => {
-      if (estaAtiva && tempoDesmaiado < 0 && !salaDeTestes.estaLigada) aoRecomecar({ pularCamera: true, vaiParaOsTestes: true });
-    },
+    montarTestes: () => salaDeTestes.montar(),
   });
   // Partículas (efeitosDeParticulas.js)
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
@@ -489,7 +487,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (etapaDaIlha === 'chefe' && estaEmCena) trocarMusica(chefe.ficha.nome, chefe.fase);
     else trocarMusica(null);
   }
-  // ---------- Sala de testes (versão 1.0.63, salaDeTestes.js) ----------
+  // ---------- Testes, na sala (versão 1.0.63) e no jogo (versão 1.1.11): salaDeTestes.js ----------
   const salaDeTestes = criarSalaDeTestes({
     trocarIlha: irParaIlhaDeTeste,
     soltarBichos(quantidade, bochechudos = 0) {
@@ -528,7 +526,49 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (tempoDesmaiado < 0) comecarDesmaio();
     },
     sair: () => aoRecomecar({ pularCamera: true }),
+    abrirSala() {
+      if (estaAtiva && tempoDesmaiado < 0) aoRecomecar({ pularCamera: true, vaiParaOsTestes: true });
+    },
+    fecharBarra: () => barraDoMenu.fechar(),
+    lerOndeEsta() {
+      if (tempoDesmaiado >= 0 || encontro.fase) return 'outra';
+      if (etapaDaIlha === 'onda') return 'onda';
+      return mapa.chefe?.estaLutando ? 'chefe' : 'outra';
+    },
+    podePularParaOChefe,
+    vencerAOnda() {
+      if (etapaDaIlha !== 'onda' || tempoDesmaiado >= 0) return;
+      pararAOnda();
+      vencerAOnda();
+    },
+    // A ilha onde ele está vira a do chefe do tema, na hora
+    pularParaOChefe() {
+      if (!podePularParaOChefe()) return;
+      const jaGanhouOPremio = etapaDaIlha === 'travessia';
+      pararAOnda();
+      guardarQuemSobrou();
+      mapa.projeteis.limpar(true);
+      tempoParaAIlhaSubir = -1;
+      gaiola.esconder();
+      mapa.virarIlhaDoChefe(jaGanhouOPremio);
+      mapa.chefe = mapa.chefesPorIlha[mapa.lerDonoDaIlha()];
+      const { x, z } = mapa.lerCentroDaIlha();
+      porJogadorEm(x, z + 3, Math.PI);
+      chegarNaIlhaDoChefe();
+    },
   });
+  // Só nas ilhas das ondas
+  function podePularParaOChefe() {
+    return tempoDesmaiado < 0 && !encontro.fase && (etapaDaIlha === 'onda' || etapaDaIlha === 'travessia') && !mapa.ehIlhaDoChefe();
+  }
+  // A onda acaba sem ninguém morrer: não sobra bicho para chegar nem para contar
+  function pararAOnda() {
+    cortarApresentacao();
+    mobsParaApresentar.length = 0;
+    mobsDaOnda.clear();
+    tempoAteAOnda = -1;
+    ondaJaComecou = true;
+  }
   function vestirBichoDeTeste() {
     tirarRoupa();
     garantirBichos(1);
@@ -2333,8 +2373,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       else {
         terminarTestesNoSave();
         salaDeTestes.fechar();
-        salaDeTestes.estaInvencivel = false;
-        salaDeTestes.ritmo = 1;
       }
       estaNoQuarto = estaPartindo = false;
       tempoDaTrocaDeCena = -1;
@@ -2433,7 +2471,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         atualizarTelaDeInicio(segundosDoQuadro);
         return;
       }
-      if (salaDeTestes.estaComPainelAberto()) return; // o jogo espera
+      if (barraDoMenu.estaComPainelAberto()) return; // o jogo espera
       segundosDoQuadro *= salaDeTestes.ritmo;
       atualizarMusica();
       if (telaDeConversa.estaAberta()) {
@@ -2464,8 +2502,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         telaDoCatalogo.atualizar(segundosDoQuadro);
         return;
       }
-      // Perguntando se volta ao início ou com um painel do menu aberto: o jogo espera parado
-      if (!confirmacaoDeVoltar.hidden || barraDoMenu.estaComPainelAberto() || telaDeMelhorias.estaAberta()) return;
+      // Perguntando se volta ao início: o jogo espera parado
+      if (!confirmacaoDeVoltar.hidden || telaDeMelhorias.estaAberta()) return;
       // Na ilha final (versão 1.0.26): só a cena do encontro
       if (encontro.fase) {
         if (encontro.fase === 'fim') atualizarGanhos(segundosDoQuadro);

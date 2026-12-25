@@ -85,15 +85,15 @@
           <div class="subtituloDoPainel">Qualidade gráfica</div>
           <div id="botoesDeQualidade"></div>
           <div class="dicaDoPainel">Baixa deixa o jogo mais leve em celulares fracos.</div>
-          <!-- Versão 1.0.63 (salaDeTestes.js) -->
-          <button type="button" id="botaoSalaDeTestes">Sala de testes</button>
-          <div class="dicaDoPainel">A partida de agora acaba. O que acontece lá não conta no jogo.</div>
         </div>
+        <!-- Montado na hora por salaDeTestes.js (na barra desde a versão 1.1.11) -->
+        <div id="conteudoDosTestes" hidden></div>
       </div>
       <div id="opcoesDaBarraDoMenu">
         <button type="button" data-opcao="configuracoes">Configurações</button>
         <button type="button" data-opcao="arrumar" hidden>Arrumar</button>
         <button type="button" data-opcao="catalogo" hidden>Catálogo</button>
+        <button type="button" data-opcao="testes">Testes</button>
         <button type="button" data-opcao="voltar">Voltar ao início</button>
       </div>
       <button type="button" id="alcaDaBarraDoMenu" aria-label="Menu"><span></span></button>
@@ -101,15 +101,6 @@
     <!-- Perto da barraca do vendedor (versão 1.0.59) -->
     <button type="button" id="botaoDoVendedor" hidden>Ver a loja</button>
     <!-- Perto da macaquinha, na ilha dela (versão 1.0.77): começa a cena -->
-    <!-- Sala de testes (versão 1.0.63, salaDeTestes.js): com o painel aberto o jogo espera -->
-    <button type="button" id="botaoTestes" hidden>Testes</button>
-    <div id="painelDeTestes" hidden>
-      <div id="conteudoDosTestes"></div>
-      <div class="botoesDeTeste rodapeDosTestes">
-        <button type="button" id="botaoFecharTestes">Fechar</button>
-        <button type="button" id="botaoSairDosTestes">Sair dos testes</button>
-      </div>
-    </div>
   </div>
 
   <!-- Tela de início (versão 1.0.3): câmera perto do macaquinho; tocar começa a fase -->

@@ -7,6 +7,7 @@
 // versão 1.0.3; era Voltar ao HUB) abre a pergunta "Desistir e voltar ao início?".
 // Em casa há também o Arrumar (versão 1.0.75), que abre a loja da decoração, e o Catálogo (versão 1.0.77;
 // era um livro num toco da ilha).
+// Testes (versão 1.1.11) também abre dentro da barra: o que aparece nele é de salaDeTestes.js.
 // A alça e os botões seguram o toque: tocar neles não vira golpe nem joystick.
 import { QUALIDADES_GRAFICAS, obterQualidadeGrafica, definirQualidadeGrafica } from './configuracoes.js';
 
@@ -16,8 +17,8 @@ const TEMPO_ATE_FECHAR_A_FILEIRA = 5000; // ms aberta sem tocar em nada até fec
 // aoPedirVoltar(): abre a pergunta de voltar à tela de início
 // aoArrumar(): abre a arrumação da ilha ou do quarto (versão 1.0.75; era um botão solto na tela)
 // aoAbrirCatalogo(): abre o catálogo de bichos e chefes
-// aoAbrirTestes(): vai para a sala de testes (versão 1.0.63)
-export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirCatalogo, aoAbrirTestes }) {
+// montarTestes(): escreve o tópico Testes (versão 1.1.11)
+export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirCatalogo, montarTestes }) {
   const barra = document.getElementById('barraDoMenu');
   const alca = document.getElementById('alcaDaBarraDoMenu');
   const painel = document.getElementById('painelDaBarraDoMenu');
@@ -25,6 +26,7 @@ export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirCatalogo, ao
   const ACOES = { voltar: aoPedirVoltar, arrumar: aoArrumar, catalogo: aoAbrirCatalogo };
   const partesDoPainel = {
     configuracoes: document.getElementById('conteudoDasConfiguracoes'),
+    testes: document.getElementById('conteudoDosTestes'),
   };
   let topicoAberto = null;
   let temporizadorDeApagar = 0;
@@ -76,12 +78,6 @@ export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirCatalogo, ao
     });
   }
 
-  document.getElementById('botaoSalaDeTestes').addEventListener('click', () => {
-    fecharTopico();
-    fecharFileira();
-    aoAbrirTestes();
-  });
-
   // ---------- Tópico aberto dentro da barra (pausa o jogo) ----------
 
   function abrirTopico(opcao) {
@@ -92,7 +88,9 @@ export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirCatalogo, ao
     for (const [nome, parte] of Object.entries(partesDoPainel)) parte.hidden = nome !== opcao;
     for (const botao of botoesDasOpcoes) botao.classList.toggle('escolhida', botao.dataset.opcao === opcao);
     if (opcao === 'configuracoes') montarConfiguracoes();
+    else if (opcao === 'testes') montarTestes();
     painel.hidden = false;
+    painel.scrollTop = 0;
   }
 
   function fecharTopico() {
@@ -128,6 +126,11 @@ export function criarBarraDoMenu({ aoPedirVoltar, aoArrumar, aoAbrirCatalogo, ao
       fecharTopico();
       barra.classList.remove('aberta');
       acordar();
+    },
+    // Um botão de dentro do tópico já fez o que devia: mostra o jogo
+    fechar() {
+      fecharTopico();
+      fecharFileira();
     },
     // Fim da missão
     esconder() {

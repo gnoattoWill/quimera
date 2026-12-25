@@ -153,7 +153,7 @@ const LUGARES_DOS_NAVIOS = [[19, 1.15], [21, -1.25], [18, 2.25], [20, -2.1]]; //
 
 // ---------- Modelo ----------
 
-// O mesmo formato de criarIlhaFixa (ilhaDeBlocos.js), mais o "conves" (os pedaços que quebram)
+// O mesmo formato de criarModeloDaIlha (ilhas.js), mais o "conves" (os pedaços que quebram)
 export function criarModeloDoNavio(paleta, opcoes) {
   const grupo = new THREE.Group();
   const madeira = obterMaterial(paleta.madeiraEscura, opcoes);
