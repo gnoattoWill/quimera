@@ -9,7 +9,8 @@
 // espuma acompanha a ilha que sobe e a que afunda.
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
-import { NIVEL_DO_MAR } from './ilhas.js';
+import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
+import { METROS_DO_MAPA_DA_COSTA } from './ilhaDeBlocos.js';
 
 // ===== Valores para ajustar testando =====
 const TAMANHO_DO_PLANO = 170; // metros de lado
@@ -28,7 +29,16 @@ const TAMANHO_DE_UMA_DIVISAO = TAMANHO_DO_PLANO / DIVISOES_DO_PLANO;
 export function criarAguaDaIlha() {
   const geometria = new THREE.PlaneGeometry(TAMANHO_DO_PLANO, TAMANHO_DO_PLANO, DIVISOES_DO_PLANO, DIVISOES_DO_PLANO);
   geometria.rotateX(-Math.PI / 2); // deitada
+  const SEM_MAPA = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  SEM_MAPA.needsUpdate = true;
   const uniformes = {
+    // Ilhas de blocos (versão 1.1.8): a forma da costa vem num mapa de distâncias (ilhaDeBlocos.js). x, y, z: a ilha
+    // A, B ou C usa o dela (1) ou é redonda (0)
+    mapaA: { value: SEM_MAPA },
+    mapaB: { value: SEM_MAPA },
+    mapaC: { value: SEM_MAPA },
+    mapaDaAbertura: { value: SEM_MAPA }, // o mesmo para as 3 ilhas de luta dela
+    usamMapa: { value: new THREE.Vector3(0, 0, 0) },
     tempoDaAgua: { value: 0 },
     // Ilhas: (x, z, raio da costa, raio do raso). Costa 0 = embaixo d'água (só o raso aparece).
     ilhaA: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -64,6 +74,11 @@ export function criarAguaDaIlha() {
         `#include <common>
         varying vec2 pontoDaAgua;
         uniform float tempoDaAgua;
+        uniform sampler2D mapaA;
+        uniform sampler2D mapaB;
+        uniform sampler2D mapaC;
+        uniform sampler2D mapaDaAbertura;
+        uniform vec3 usamMapa;
         uniform vec4 ilhaA;
         uniform vec4 ilhaB;
         uniform vec4 ilhaC;
@@ -80,8 +95,12 @@ export function criarAguaDaIlha() {
         uniform vec3 corDoFundo;
         uniform vec3 corDaLuz;
         // Distância até a costa de uma ilha (negativa = em cima da areia). x: costa, y: raso
-        vec2 medirIlha( vec4 ilha ) {
-          float distancia = length( pontoDaAgua - ilha.xy );
+        vec2 medirIlha( vec4 ilha, sampler2D mapa, float usaMapa ) {
+          vec2 doMeio = pontoDaAgua - ilha.xy;
+          vec2 lugar = doMeio / ${METROS_DO_MAPA_DA_COSTA.toFixed(1)} + 0.5;
+          vec2 noMapa = clamp( lugar, 0.01, 0.99 );
+          float pelaForma = texture2D( mapa, noMapa ).r + length( lugar - noMapa ) * ${METROS_DO_MAPA_DA_COSTA.toFixed(1)} + ${RAIO_DA_ILHA.toFixed(1)};
+          float distancia = mix( length( doMeio ), pelaForma, usaMapa );
           return vec2( ilha.z > 0.0 ? distancia - ilha.z : 1000.0, ilha.w > 0.0 ? distancia - ilha.w : 1000.0 );
         }
         vec2 medirPassagem( vec4 pontas, vec2 largura ) {
@@ -97,9 +116,9 @@ export function criarAguaDaIlha() {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        vec2 medidaA = medirIlha( ilhaA );
-        vec2 medidaB = medirIlha( ilhaB );
-        vec2 medidaC = medirIlha( ilhaC );
+        vec2 medidaA = medirIlha( ilhaA, mapaA, usamMapa.x );
+        vec2 medidaB = medirIlha( ilhaB, mapaB, usamMapa.y );
+        vec2 medidaC = medirIlha( ilhaC, mapaC, usamMapa.z );
         vec2 medidaDaPassagem = medirPassagem( pontasDaPassagem, larguraDaPassagem );
         vec2 medidaDaSegundaPassagem = medirPassagem( pontasDaSegundaPassagem, larguraDaSegundaPassagem );
         float costa = min( min( min( medidaA.x, medidaB.x ), medidaC.x ), min( medidaDaPassagem.x, medidaDaSegundaPassagem.x ) );
@@ -107,7 +126,7 @@ export function criarAguaDaIlha() {
         // Abertura: só calcula quando as ilhas dela estão em cima (raso > 0)
         if ( costaDaAbertura.y > 0.0 ) {
           for ( int i = 0; i < 4; i++ ) {
-            vec2 medidaDaIlha = medirIlha( vec4( ilhasDaAbertura[ i ], costaDaAbertura.xy ) );
+            vec2 medidaDaIlha = medirIlha( vec4( ilhasDaAbertura[ i ], costaDaAbertura.xy ), mapaDaAbertura, i < 3 ? 1.0 : 0.0 );
             vec2 medidaDaFaixa = medirPassagem( pontasDasPassagensDaAbertura[ i ], costaDaAbertura.zw );
             costa = min( costa, min( medidaDaIlha.x, medidaDaFaixa.x ) );
             raso = min( raso, min( medidaDaIlha.y, medidaDaFaixa.y ) );
@@ -155,13 +174,17 @@ export function criarAguaDaIlha() {
       malha.position.z = Math.round(posicaoDoJogador.z / TAMANHO_DE_UMA_DIVISAO) * TAMANHO_DE_UMA_DIVISAO;
     },
     // Costa de cada ilha (índice 0 a 2) e de cada passagem (0 ou 1). Raios em metros; 0 = sem costa
-    definirCostaDaIlha(indice, x, z, raioDaCosta, raioDoRaso) {
+    // mapaDaCosta: o da ilha de blocos (ilhaDeBlocos.js); sem ele, a costa é redonda
+    definirCostaDaIlha(indice, x, z, raioDaCosta, raioDoRaso, mapaDaCosta = null) {
+      [uniformes.mapaA, uniformes.mapaB, uniformes.mapaC][indice].value = mapaDaCosta || SEM_MAPA;
+      uniformes.usamMapa.value.setComponent(indice, mapaDaCosta ? 1 : 0);
       const ilha = [uniformes.ilhaA, uniformes.ilhaB, uniformes.ilhaC][indice];
       ilha.value.set(x, z, raioDaCosta, raioDoRaso);
     },
     // Abertura (versão 1.0.27): onde ficam as 4 ilhas ({ x, z }) e as 4 passagens ({ ax, az, bx, bz })
     // e a costa e o raso de todas (0 no raso = escondidas: o mar nem calcula)
-    definirLugaresDaAbertura(ilhas, passagens) {
+    definirLugaresDaAbertura(ilhas, passagens, mapaDaCosta) {
+      uniformes.mapaDaAbertura.value = mapaDaCosta;
       ilhas.forEach((ilha, i) => uniformes.ilhasDaAbertura.value[i].set(ilha.x, ilha.z));
       passagens.forEach((faixa, i) => uniformes.pontasDasPassagensDaAbertura.value[i].set(faixa.ax, faixa.az, faixa.bx, faixa.bz));
     },

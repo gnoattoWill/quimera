@@ -12,9 +12,10 @@ const CHEFES_DA_SALA = [
   { ilha: 'abismo', nome: 'Tamboril', modelo: 'tamboril' },
   { ilha: 'navio', nome: 'Kraken', modelo: 'kraken' },
 ];
+const ILHAS_DE_ONDA = [{ ilha: 'tropical', nome: 'Tropical' }, { ilha: 'vulcanica', nome: 'Vulcânica' }, { ilha: 'gelo', nome: 'Gelo' }, { ilha: 'abismo', nome: 'Abismo' }];
 const RITMO_LENTO = 0.25;
 
-// acoes: trocarIlha(tipo), soltarBichos(quantidade, quantos são bochechudos), porBichoNaMao(), vestirBicho(), tirarRoupa(),
+// acoes: trocarIlha(tipo, é de onda), soltarBichos(quantidade, quantos são bochechudos), porBichoNaMao(), vestirBicho(), tirarRoupa(),
 //   verFinal(cena), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), deixarBravo(), adiantarFase(), encherVida(), cairNoMar(), sair()
 export function criarSalaDeTestes(acoes) {
@@ -89,6 +90,11 @@ export function criarSalaDeTestes(acoes) {
         sala.ilha = ilha;
         acoes.trocarIlha(ilha);
       }, sala.ilha === ilha))),
+      // As ilhas das ondas (versão 1.1.8): cada toque sorteia outra
+      ...montarGrupo('Ilha de onda, com armadilhas', ILHAS_DE_ONDA.map(({ ilha, nome }) => criarAcao(nome, () => {
+        sala.ilha = ilha;
+        acoes.trocarIlha(ilha, true);
+      }))),
       ...(chefe ? montarGrupo('O que fazer com ele', [
         criarAcao('Começar a luta', acoes.chamarChefe),
         criarAcao('Deixar bravo', acoes.deixarBravo),
