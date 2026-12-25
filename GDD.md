@@ -512,6 +512,10 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.14 Uma música só e espinhos que se pisa (versão 1.1.14, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Música:** o pagodinho toca o jogo todo, também nas lutas de chefe. As músicas dos chefes (9.0.46) saíram.
+- **Espinhos da Tropical:** ficam escondidos na placa até o macaquinho pisar. A placa afunda e treme por **0,5 s**, os espinhos sobem por 1,1 s e descem. Quem sai ou pula a tempo escapa; quem passa pulando por cima nem aciona. As outras armadilhas não mudam.
+
 ### 9.1.13 Editor de mapas (versão 1.1.13, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Onde fica:** barra de baixo → Testes → "Editor de mapas". O mapa aparece visto de cima, com o norte em cima. Escolhe-se uma peça e pinta-se com um dedo; dois dedos movem e aproximam. O jogo espera enquanto ele está aberto.
 - **Peças:** piso do tema, areia (também é a trilha), mar, pedra, coqueiro (coluna ou costelas, conforme o tema) e tirar peça. Só nas ilhas de onda: a armadilha do tema. No Gelo, o gelo liso; no Abismo, a planta que acende. Nas pontes: ponte e mar.
@@ -558,7 +562,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 | Tema | Armadilha | Aviso | Ataque |
 |---|---|---|---|
-| Tropical | placa de espinhos | pontas tremendo, 0,9 s | os espinhos sobem por 1,1 s |
+| Tropical | placa de espinhos (desde a 1.1.14, só quando pisam) | placa afunda e pontas tremem, 0,5 s | os espinhos sobem por 1,1 s |
 | Vulcânica | bloco de fogo (sólido, não quebra) | boca acende, 1 s | cospe fogo para um lado, até 4,6 m, por 1,4 s |
 | Gelo | gelo fino | racha quando pisam, 0,8 s | vira um buraco por 3,2 s; quem fica nele leva de novo a cada 1,1 s |
 | Abismo | anêmona | pisca e incha, 1 s | choque em volta, 1,55 m, por 0,6 s |
@@ -1041,7 +1045,7 @@ Vale para os 6 chefes das ilhas. O **Kraken** entrou na 1.0.58 (9.0.58).
 - **Atalho de teste:** `index.html?ilhas=abismo` põe a ilha no começo da partida, mesmo sem ter chegado à macaquinha.
 - Código: `js/escuridao.js` (a conta da luz, feita na pintura de cada peça, sem luzes de verdade), `js/plantasDoAbismo.js`, `js/tamboril.js`, `TIPOS_SECRETOS` em `js/mapaDaArena.js`.
 
-### 9.0.46 Uma música para cada chefe (versão 1.0.47, pedido do dono)
+### 9.0.46 Uma música para cada chefe (versão 1.0.47, pedido do dono; **saiu na versão 1.1.14**)
 - **Tamarutaca:** baião de ringue, metais em dupla como o um-dois e o gongo da luta. **Moreia:** palheta sinuosa de encantar cobra, tambores e chocalho. **Peixe-leão:** frevo em menor, rodando rápido. **Foca-leopardo:** valsa de sininhos com cordas pesadas. **Kraken:** cantiga de marinheiro num órgão, com coro.
 - Começa quando o chefe aparece (na apresentação) e o pagodinho volta depois da derrota dele. Se o jogador perde, a música some, como antes.
 - **Na fase 2** acelera 7% e entram mais instrumentos; no Kraken, uma camada nova em cada uma das 3 partes.
@@ -2256,7 +2260,7 @@ Floresta colossal engolindo uma cidade-fábrica da era da borracha. Teatros e ma
   - **Explosão** (versão 1.0.14, 9.0.13): "bum" grave caindo e um estrondo de chiado abafado. Código: `tocarExplosao`.
   - **Desmaio:** apito de desenho animado caindo, um "plof" no chão e o trombone triste "uá uá uá uááá". A música some na hora e volta na tela de início.
   - **Casco:** "tonc" de madeira oca quando um golpe bate na frente da tartaruga (saiu com ela na versão 1.0.9).
-  - **Música** (`js/musica.js`): pagodinho de praia a **100 batidas por minuto**, feito na hora (sem arquivo): **cavaquinho** raspando acordes no ritmo do teleco-teco, **baixo** de violão de 7 (com nota de passagem antes de cada troca), **pandeiro**, **surdo** (abafado no 1º tempo e aberto no 2º), **tantã**, **tamborim** só na parte B e um **assobio** com a melodia em algumas voltas da parte A. Para não enjoar: partes A, A' e B com acordes diferentes; a cada volta são sorteados a ordem das partes, a batida do cavaquinho, se o assobio entra (nunca duas vezes seguidas) e às vezes um **breque**; no fim de cada parte o tantã faz uma virada. Toca na tela de início e na partida, **mais baixa que os efeitos**; na luta, cada chefe tem a música dele (9.0.46).
+  - **Música** (`js/musica.js`): pagodinho de praia a **100 batidas por minuto**, feito na hora (sem arquivo): **cavaquinho** raspando acordes no ritmo do teleco-teco, **baixo** de violão de 7 (com nota de passagem antes de cada troca), **pandeiro**, **surdo** (abafado no 1º tempo e aberto no 2º), **tantã**, **tamborim** só na parte B e um **assobio** com a melodia em algumas voltas da parte A. Para não enjoar: partes A, A' e B com acordes diferentes; a cada volta são sorteados a ordem das partes, a batida do cavaquinho, se o assobio entra (nunca duas vezes seguidas) e às vezes um **breque**; no fim de cada parte o tantã faz uma virada. Toca na tela de início e na partida, **mais baixa que os efeitos**, e também nas lutas de chefe (desde a versão 1.1.14).
 - Pedido do dono: "Faça efeitos sonoros de tapa quando o personagem bate / efeitos sonoros de macaco periódico / efeitos sonoros das estrelas aparecendo e sumindo; sempre que uma estrela nova aparece em seguida, faça o mesmo som com uma nota maior". Decisão: macaco "o tempo todo".
 - **Nenhum arquivo de som:** tudo é feito na hora pelo navegador (Web Audio API), então fica leve e funciona offline. O navegador só deixa tocar som **depois do primeiro toque** na tela (o toque de começar já liga). **Versão 1.0.13** (pedido do dono: "a música não está tocando na tela inicial quando entra"; decisão: "1º toque já começa"): no celular o Chrome só libera o som quando o dedo **sobe**, e o jogo só escutava o dedo **encostando**, então a música só começava no 2º toque, já na partida. Agora o som liga no 1º toque (escuta também o dedo subindo), e o áudio é criado ao abrir o jogo: onde o celular deixa tocar sem toque (app instalado), a música já sai na tela de início. Com o app em segundo plano, o som pausa.
 - **Tapa:** estalo agudo com um "tum" grave curtinho, sempre que o personagem acerta alguém (tapa que captura, ataque do bicho, tatu jogado). O tom varia um pouco a cada vez.
