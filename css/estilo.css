@@ -716,46 +716,8 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
   transition: opacity 0.5s ease-in;
 }
 
-/* As ilhas novas (versão 1.1.6, apresentacaoDasIlhas.js): cartões lado a lado no lugar do letreiro */
-#cartoesDasIlhas {
-  position: absolute;
-  z-index: 1;
-  left: 10px;
-  right: 10px;
-  bottom: 15%;
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-}
-#cartoesDasIlhas[hidden] { display: none; }
-#apresentacaoDoMob:has(#cartoesDasIlhas:not([hidden])) .letreiroDaApresentacao { display: none; }
-.cartaoDaIlha {
-  flex: 0 1 220px;
-  min-width: 0;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 6px 12px;
-  text-align: center;
-  color: var(--corDoContornoDaMadeira);
-  background: var(--madeiraClara);
-  border: 4px solid var(--corDoContornoDaMadeira);
-  border-radius: 14px;
-  opacity: 0; /* só aparece quando a ilha dele rompe a água */
-}
-.cartaoDaIlha.bateu {
-  opacity: 1;
-  animation: cartaoBatendo 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-}
-@keyframes cartaoBatendo {
-  0% { transform: scale(2.2) rotate(-6deg); opacity: 0; }
-  100% { transform: none; }
-}
-.cartaoDaIlha small { font-size: 15px; }
-.cartaoDaIlha.doChefe small { color: #a81e10; }
-.cartaoDaIlha strong { font-size: min(22px, 5.4vw); line-height: 1.05; }
+/* As ilhas novas não têm letreiro (versão 1.1.9) */
+.letreiroDaApresentacao:has(#nomeNaApresentacao:empty) { display: none; }
 
 /* Barra de vida do macaquinho (versão 1.0.22, pedido do dono): moldura de madeira embaixo, no
    meio; o vermelho encolhe dos dois lados para o meio até sumir. O rastro claro atrás dele
@@ -981,7 +943,22 @@ body.noHub #barraDeVida { display: none; }
   white-space: nowrap;
 }
 #etiquetasDeCasa button.temNovidade { background: linear-gradient(180deg, #ffe3ec, #ffb3c8); }
-#etiquetasDeCasa button.principal { background: linear-gradient(180deg, #ffe58a, #f5b52a); min-height: 56px; padding: 0 20px; font-size: 21px; }
+/* "Toque para começar" (versão 1.1.9): só o texto, pulsando */
+#etiquetasDeCasa .dica {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  color: var(--letraBranca);
+  -webkit-text-stroke: 5px var(--corDoContornoDaMadeira);
+  paint-order: stroke fill;
+  font: 900 min(24px, 6.4vw) 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  white-space: nowrap;
+  animation: dicaPulsando 1.4s ease-in-out infinite;
+}
+@keyframes dicaPulsando {
+  50% { opacity: 0.55; }
+}
 #partesDeCasa {
   position: absolute;
   left: 12px;

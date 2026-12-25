@@ -31,7 +31,7 @@ import { lerSaldo } from './carteira.js';
 import { ganharPremio, perderPremios, sortearPremios } from './premios.js';
 import { criarIcone, publicarIcones } from './iconesDosPremios.js';
 import { criarAvisoDePremio } from './avisoDePremio.js';
-import { COMECO_DA_SEGUNDA_ILHA, criarCartoesDasIlhas, lerImpactoDaIlha, medirTemposDaCena, pularParaASaida } from './apresentacaoDasIlhas.js';
+import { COMECO_DA_SEGUNDA_ILHA, lerImpactoDaIlha, medirTemposDaCena, pularParaASaida } from './apresentacaoDasIlhas.js';
 import { daParaMelhorar, aplicarMelhorias, medirTamanhoDaBarra } from './melhorias.js';
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA } from './hub.js';
 import { PARTES_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
@@ -333,7 +333,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const mobsParaApresentar = [];
   let cenaDaApresentacao = 'mob'; // 'mob', 'chefe' (1.0.28) ou 'ilhas' (1.1.6): muda os efeitos
   let ilhasMostradas = 0; // na cena das ilhas: quantas já romperam a água
-  const cartoesDasIlhas = criarCartoesDasIlhas();
   const textoDaApresentacao = document.getElementById('apresentacaoDoMob');
   const tituloNaApresentacao = document.getElementById('tituloNaApresentacao');
   const nomeNaApresentacao = document.getElementById('nomeNaApresentacao');
@@ -1080,7 +1079,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const fixas = [
       { parte: 'casa', nome: 'Entrar', x: LUGAR_DA_CABANA.x, altura: 1.75, z: LUGAR_DA_CABANA.z + 2.1, usar: () => trocarDeCena(true) },
       { parte: 'praia', nome: 'Melhorias', temNovidade: daParaMelhorar(), x: LUGAR_DA_OSTRA.x, altura: 1.6, z: LUGAR_DA_OSTRA.z, usar: () => telaDeMelhorias.abrir() },
-      { parte: 'praia', nome: 'Começar!', ehPrincipal: true, x: 0, altura: 1.5, z: -7, usar: partirDeCasa },
+      { parte: 'praia', nome: 'Toque para começar', ehDica: true, x: 0, altura: 1.5, z: -7, usar: partirDeCasa } // sem botão (versão 1.1.9),
     ];
     return [...conversas, ...fixas].filter((coisa) => coisa.parte === parte);
   }
@@ -1876,7 +1875,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
   function esconderTextoDaApresentacao() {
     textoDaApresentacao.hidden = true;
-    cartoesDasIlhas.esconder();
     textoDaApresentacao.classList.remove('impacto', 'saindo');
     document.body.classList.remove('emApresentacao');
   }
@@ -1913,16 +1911,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function fazerIlhasSubirem() {
     mapa.fazerProximaIlhaSubir(sortearPremios(combate));
     montarAlvos(); // as pedras das ilhas novas (mapaDaArena.js monta as que faltam)
-    const convites = mapa.lerConviteDasProximas();
-    const [primeira] = mapa.lerProximasIlhas();
+    const ilhasQueSobem = mapa.lerProximasIlhas();
+    const [primeira] = ilhasQueSobem;
     cenaDaApresentacao = 'ilhas';
     ilhasMostradas = 0;
-    comecarApresentacao(apresentacao, null, 1, primeira.x, 0, primeira.z, TAMANHO_DA_ILHA_NA_APRESENTACAO, null, medirTemposDaCena(convites.length));
-    cartoesDasIlhas.mostrar(convites);
-    mostrarTextoDaApresentacao('', '');
+    comecarApresentacao(apresentacao, null, 1, primeira.x, 0, primeira.z, TAMANHO_DA_ILHA_NA_APRESENTACAO, null, medirTemposDaCena(ilhasQueSobem.length));
+    mostrarTextoDaApresentacao('', ''); // sem letreiro
   }
 
-  // Cada ilha rompe a água com o cartão dela, e a câmera desliza da esquerda para a direita
+  // Cada ilha rompe a água, e a câmera desliza da esquerda para a direita
   function atualizarCenaDasIlhas(segundos) {
     const ilhas = mapa.lerProximasIlhas();
     const { centro, tempo } = apresentacao;
@@ -1934,7 +1931,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     while (ilhasMostradas < ilhas.length && tempo >= lerImpactoDaIlha(ilhasMostradas)) {
       const ilha = ilhas[ilhasMostradas];
       for (let i = 0; i < ESPIRROS_DA_ILHA_SUBINDO; i++) espirrarNaCostaDaIlha(ilha, (i / ESPIRROS_DA_ILHA_SUBINDO) * Math.PI * 2, 1.5);
-      cartoesDasIlhas.revelar(ilhasMostradas);
       tocarSplash(true);
       tocarImpactoDaApresentacao();
       tremerCamera(0.25);

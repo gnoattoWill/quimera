@@ -512,6 +512,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.9 Toque para começar, apresentação sem texto e mobs mais calmos (versão 1.1.9, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Sem o botão "Começar!":** na Praia aparece só o texto **"Toque para começar"**, e qualquer toque que não acerte outra coisa (Melhorias, moradores, as partes de casa) começa a partida. Na Casa e na Praça, tocar no vazio não faz nada.
+- **Apresentação das ilhas sem texto:** saíram os cartões ("Onda 2 · TROPICAL"). O nome do tema e o prêmio continuam na placa. A cena dura o mesmo.
+- **Mobs atacam menos:** um ataque começa pelo menos 1,2 s depois do outro (era 0,2 s), e cada bicho espera uns 0,95 s perto do jogador antes de atacar (era 0,15 s). Deu uns 30% menos ataques na ilha 1 e uns 18% menos na 3.
+
 ### 9.1.8 Ilhas de blocos, obstáculos e armadilhas sorteados (versão 1.1.8, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Ilhas de blocos** (tileset: peças quadradas de 2 m que se encaixam, piso, beira e quina): Tropical, Vulcânica, Gelo e Abismo. Cada tema tem o seu jogo de peças, com piso xadrez e enfeites (tufos, flores, conchas, pedrinhas, montes de neve). A casa, o navio, a ilha do vendedor e a da macaquinha não mudaram.
 - **Tudo sorteado a cada ilha:** a forma, as pedras (de 1 a 3 lado a lado, até 8), os altos (coqueiros, colunas ou costelas, até 3), as plantas do Abismo, o gelo liso, as rachaduras de lava e as armadilhas. A ordem dos temas continua fixa. O jogo confere se há **caminho livre** da entrada às saídas, sem pisar em armadilha; se não houver, sorteia de novo. Nada alto fica na frente da placa da escolha.
