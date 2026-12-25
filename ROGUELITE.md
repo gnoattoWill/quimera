@@ -51,7 +51,7 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 - **Ciclo:** ele perde vida a luta toda e ataca o tempo todo. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55). Depois de cada ataque fica **2 s parado** (versão 1.0.84, pedido do dono).
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
-- **Música própria** para cada chefe, mais rápida e cheia a cada fase (versão 1.0.47; GDD 9.0.46).
+- **Música:** a mesma do resto do jogo (versão 1.1.14; GDD 9.1.14).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
 - **O bicho capturado é a única arma contra o chefe** (versão 1.0.34, decisão do dono: o tapa não dá dano). Arremessado, causa mais dano que golpeando: **sempre machuca** (4) e, com o chefe na frente, vai nele mesmo com outros bichos no caminho (versão 1.0.71, pedido do dono). Só não chega na Moreia dentro do buraco nem no Kraken fora de alcance; o Crocodilo na lama leva quando os olhos aparecem.
 - **Final:** o golpe que zera a vida já joga o chefe no mar (sem yoink desde a versão 1.0.30).

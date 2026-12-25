@@ -1,6 +1,6 @@
 // Armadilhas das ilhas de onda (versão 1.1.8, pedido do dono: "faça obstáculos e armadilhas gerados
 // proceduralmente"). O lugar é sorteado (sorteioDaIlha.js), e cada tema tem a sua:
-// - tropical: ESPINHOS que sobem de uma placa;
+// - tropical: ESPINHOS que sobem de uma placa, meio segundo depois de pisada (versão 1.1.14, pedido do dono);
 // - vulcânica: BLOCO DE FOGO, uma pedra (sólida) que cospe fogo para um lado;
 // - gelo: GELO FINO, que racha quando pisam e vira um buraco por uns segundos;
 // - abismo: ANÊMONA que dá choque em volta.
@@ -17,13 +17,15 @@ import { MAXIMO_DE_ARMADILHAS } from './sorteioDaIlha.js';
 // ===== Valores para ajustar testando =====
 // Segundos parada, avisando e machucando. alturaSegura: com os pés acima disto, não acerta (metros)
 const TEMPOS = {
-  espinhos: { parada: 2.4, aviso: 0.9, ativa: 1.1, alturaSegura: 0.55 },
+  espinhos: { aviso: 0.5, ativa: 1.1, alturaSegura: 0.55 }, // parada até alguém pisar
   fogo: { parada: 2.6, aviso: 1, ativa: 1.4, alturaSegura: 0.95 },
   geloFino: { aviso: 0.8, ativa: 3.2, alturaSegura: 0.12 }, // parada até alguém pisar
   anemona: { parada: 2.6, aviso: 1, ativa: 0.6, alturaSegura: 0.6 },
 };
 const ARMADILHA_DO_TEMA = { tropical: 'espinhos', vulcanica: 'fogo', gelo: 'geloFino', abismo: 'anemona' };
 const MEIO_LADO_DA_PLACA = 0.85; // metros: os espinhos e o gelo fino
+const ALTURA_DO_PASSO = 0.2; // metros: passando por cima, mais alto que isto, não pisou
+const FUNDURA_DA_PLACA = 0.015; // metros: quanto a dos espinhos desce quando pisam (mais que isto, a grama a cobre)
 const FOLGA_DO_ACERTO = 0.1; // o corpo do macaquinho pega um pouco além
 const MEIA_LARGURA_DO_FOGO = 0.55;
 const DO_MEIO_ATE_A_BOCA = 0.75;
@@ -60,10 +62,13 @@ const MONTADORES = {
         adicionarPecaComContorno(espinhos, 'armadilha-espinho', criarCone(0.13, 0.85), obterMaterial(CORES.espinho, opcoes), opcoes, CONTORNO_DOS_DETALHES, x, 0, z);
       }
     }
-    grupo.add(juntarPecasParadas(placa), juntarPecasParadas(espinhos));
+    const placaInteira = juntarPecasParadas(placa);
+    grupo.add(placaInteira, juntarPecasParadas(espinhos));
     return {
       grupo,
       mostrar(fase, quanto, tempo) {
+        // Pisada, a placa desce de uma vez; no fim, volta devagar
+        placaInteira.position.y = fase === 'parada' ? -FUNDURA_DA_PLACA * Math.max(0, 1 - quanto * 4) : -FUNDURA_DA_PLACA * (fase === 'ativa' ? 1 : Math.min(1, quanto * 6));
         // Parados, ficam embaixo da placa; no aviso, só as pontas, tremendo
         espinhos.visible = fase !== 'parada' || quanto < 0.08;
         espinhos.position.y = fase === 'ativa' ? -0.62 + 0.62 * Math.min(1, quanto * 12) : fase === 'aviso' ? -0.66 + Math.sin(tempo * 60) * 0.025 : -0.9 * Math.min(1, quanto / 0.08);
@@ -243,7 +248,7 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
         }
         mudarFase(armadilha, 'parada');
         // Cada uma no seu tempo: nunca todas juntas
-        armadilha.tempo = tempos.parada ? (i / lugares.length) * tempos.parada : 0;
+        armadilha.tempo = tempos.parada ? (i / lugares.length) * tempos.parada : 1;
         desenhar(armadilha);
       });
     },
@@ -271,7 +276,7 @@ export function criarArmadilhasDaIlha(tema, opcoes) {
         armadilha.tempo += segundos;
         if (armadilha.fase === 'parada') {
           // Só começa um ataque com a onda valendo
-          if (estaLigada && (tempos.parada ? armadilha.tempo >= tempos.parada : estaNaArea)) mudarFase(armadilha, 'aviso');
+          if (estaLigada && (tempos.parada ? armadilha.tempo >= tempos.parada : estaNaArea && y < ALTURA_DO_PASSO)) mudarFase(armadilha, 'aviso');
           else if (!estaLigada && tempos.parada) armadilha.tempo = Math.min(armadilha.tempo, tempos.parada * 0.5);
         } else if (armadilha.fase === 'aviso' && armadilha.tempo >= tempos.aviso) {
           mudarFase(armadilha, estaLigada ? 'ativa' : 'parada');

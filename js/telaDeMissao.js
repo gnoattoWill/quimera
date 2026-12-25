@@ -116,7 +116,7 @@ import { criarJatosDeAgua } from './jatoDeAgua.js';
 import { criarCoracoes } from './coracoes.js';
 import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
 import { OPCOES_DOS_MAPAS } from './cenario.js';
-import { comecarMusica, pararMusica, trocarMusica } from './musica.js';
+import { comecarMusica, pararMusica } from './musica.js';
 import {
   contarBochechudos, escolherMobsDaOnda, TEMPO_ANTES_DA_PRIMEIRA_ONDA,
   ONDAS_ANTES_DO_CHEFE, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
@@ -481,13 +481,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     }
     // Com as ilhas para subir, espera a apresentação delas acabar (versão 1.1.7, pedido do dono: sem bônus nela)
     if (tempoParaAIlhaSubir <= 0 && !estaApresentando(apresentacao)) avisoDePremio.mostrarProximo();
-  }
-  // Cada chefe tem a música dele (versão 1.0.47), da apresentação até a derrota; a fase a deixa mais cheia
-  function atualizarMusica() {
-    const chefe = mapa.chefe;
-    const estaEmCena = chefe && (chefe.estaLutando || (chefe.modelo.visible && chefe.vida > 0));
-    if (etapaDaIlha === 'chefe' && estaEmCena) trocarMusica(chefe.ficha.nome, chefe.fase);
-    else trocarMusica(null);
   }
   // ---------- Editor de mapas (versão 1.1.13; editorDeMapas.js) ----------
   // Testar é na sala de testes, para nada contar no jogo. A casa e a ponte reta se veem em casa mesmo
@@ -2500,7 +2493,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (barraDoMenu.estaComPainelAberto() || editorDeMapas.estaAberto()) return; // o jogo espera
       segundosDoQuadro *= salaDeTestes.ritmo;
-      atualizarMusica();
       if (telaDeConversa.estaAberta()) {
         atualizarMoradores(segundosDoQuadro); // o jogo espera; só eles se mexem
         return;
