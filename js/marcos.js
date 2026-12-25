@@ -1,12 +1,11 @@
-// Marcos (versão 1.0.46, etapa R10; desde a 1.0.51 dão pérolas, no lugar dos cocos dourados): cada um
-// paga uma vez só. São contas em cima do que o save já guarda (catalogo.js, historia.js,
-// moradores.js), então quem já jogava recebe na hora; só a partida rápida precisa de anotação própria.
+// Marcos (versão 1.0.46, etapa R10): a lista de conquistas. Desde a versão 1.1.5 (pedido do dono) não pagam mais
+// nada: só avisam quando ele cumpre uma. São contas em cima do que o save já guarda (catalogo.js, historia.js,
+// moradores.js), então valem para quem já jogava; só a partida rápida precisa de anotação própria.
 // No save: personagem.cocos (o nome antigo ficou, para não perder nada) = { marcos: [ids], chegouRapido }
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, contarTodasAsCapturas, contarDescobertos, lerFeitosContraOChefe } from './catalogo.js';
 import { CHEGADAS_ATE_O_FINAL, contarChegadas, viuOFinal } from './historia.js';
 import { MORADORES, foiSolto } from './moradores.js';
-import { registrarGanho } from './perolas.js';
 
 // ===== Valores para ajustar =====
 export const SEGUNDOS_DA_PARTIDA_RAPIDA = 600; // 10 minutos
@@ -25,24 +24,20 @@ const contarVitoriasQueValem = () => CHEFES_DO_CATALOGO.reduce((soma, { chave })
 // medir(): quanto já foi feito; meta: quando ele cumpre
 export const MARCOS = [
   ...MORADORES.filter(({ chefe }) => chefe).map((morador) => ({
-    id: 'solto-' + morador.id, perolas: 1, meta: 1, medir: () => (foiSolto(morador) ? 1 : 0), nome: 'Solte ' + (morador.artigo === 'A' ? 'a ' : 'o ') + morador.nome,
+    id: 'solto-' + morador.id, meta: 1, medir: () => (foiSolto(morador) ? 1 : 0), nome: 'Solte ' + (morador.artigo === 'A' ? 'a ' : 'o ') + morador.nome,
   })),
   ...Array.from({ length: CHEGADAS_ATE_O_FINAL - 1 }, (_, i) => ({
-    id: 'chegada-' + (i + 1), perolas: 1, meta: i + 1, medir: contarChegadas, nome: 'Chegue até a macaquinha' + (i ? ' ' + (i + 1) + ' vezes' : ''),
+    id: 'chegada-' + (i + 1), meta: i + 1, medir: contarChegadas, nome: 'Chegue até a macaquinha' + (i ? ' ' + (i + 1) + ' vezes' : ''),
   })),
-  { id: 'final', perolas: 2, meta: CHEGADAS_ATE_O_FINAL, medir: () => (viuOFinal() ? CHEGADAS_ATE_O_FINAL : contarChegadas()), nome: 'Veja o final verdadeiro' },
-  { id: 'capturas-50', perolas: 1, meta: 50, medir: contarTodasAsCapturas, nome: 'Capture 50 bichos' },
-  { id: 'capturas-150', perolas: 1, meta: 150, medir: contarTodasAsCapturas, nome: 'Capture 150 bichos' },
-  { id: 'capturas-300', perolas: 2, meta: 300, medir: contarTodasAsCapturas, nome: 'Capture 300 bichos' },
-  { id: 'catalogo', perolas: 2, meta: TOTAL_DO_CATALOGO, medir: contarDescobertos, nome: 'Complete o catálogo' },
-  { id: 'chefes', perolas: 2, meta: CHEFES_DO_CATALOGO.length * VITORIAS_DE_CADA_CHEFE, medir: contarVitoriasQueValem, nome: 'Vença cada chefe ' + VITORIAS_DE_CADA_CHEFE + ' vezes' },
-  { id: 'rapido', perolas: 2, meta: 1, medir: () => (lerMarcos()?.chegouRapido ? 1 : 0), nome: 'Chegue até a macaquinha em menos de ' + SEGUNDOS_DA_PARTIDA_RAPIDA / 60 + ' minutos' },
+  { id: 'final', meta: CHEGADAS_ATE_O_FINAL, medir: () => (viuOFinal() ? CHEGADAS_ATE_O_FINAL : contarChegadas()), nome: 'Veja o final verdadeiro' },
+  { id: 'capturas-50', meta: 50, medir: contarTodasAsCapturas, nome: 'Capture 50 bichos' },
+  { id: 'capturas-150', meta: 150, medir: contarTodasAsCapturas, nome: 'Capture 150 bichos' },
+  { id: 'capturas-300', meta: 300, medir: contarTodasAsCapturas, nome: 'Capture 300 bichos' },
+  { id: 'catalogo', meta: TOTAL_DO_CATALOGO, medir: contarDescobertos, nome: 'Complete o catálogo' },
+  { id: 'chefes', meta: CHEFES_DO_CATALOGO.length * VITORIAS_DE_CADA_CHEFE, medir: contarVitoriasQueValem, nome: 'Vença cada chefe ' + VITORIAS_DE_CADA_CHEFE + ' vezes' },
+  { id: 'rapido', meta: 1, medir: () => (lerMarcos()?.chegouRapido ? 1 : 0), nome: 'Chegue até a macaquinha em menos de ' + SEGUNDOS_DA_PARTIDA_RAPIDA / 60 + ' minutos' },
 ];
-// Saíram do jogo com os outros bichos (versão 1.0.80) e com o Papagaio (1.0.82): quem já tinha cumprido continua com a pérola
-const MARCOS_ANTIGOS = ['tipos-4', 'tipos-todos', 'solto-papagaio'];
-
 export const marcoFoiCumprido = (id) => Boolean(lerMarcos()?.marcos.includes(id));
-registrarGanho(() => MARCOS.reduce((soma, { id, perolas }) => soma + (marcoFoiCumprido(id) ? perolas : 0), MARCOS_ANTIGOS.filter(marcoFoiCumprido).length));
 
 // Chegou até a macaquinha: a partida foi rápida?
 export function registrarTempoDaChegada(segundos) {

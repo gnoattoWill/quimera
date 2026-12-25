@@ -485,7 +485,7 @@ html, body {
 
 /* Letras brancas e gordas com contorno marrom (o contorno fica por fora da letra) */
 #avisoDaCena,
-#perolasDoBloqueio,
+#saldoDoBloqueio,
 #dicaDoBloqueio {
   color: var(--letraBranca);
   -webkit-text-stroke: 5px var(--corDoContornoDaMadeira);
@@ -591,8 +591,8 @@ html, body {
 }
 #confirmacaoDeVoltar #botaoConfirmarVoltar { background: linear-gradient(180deg, #ff8a6a, #e0543a); color: #fff; text-shadow: 0 2px 0 var(--corDoContornoDaMadeira); }
 
-/* Tela de início: as pérolas numa tabuinha; a dica pisca com as mesmas letras */
-#perolasDoBloqueio {
+/* Tela de início: as moedas e as conchas numa tabuinha; a dica pisca com as mesmas letras */
+#saldoDoBloqueio {
   margin-top: 26px;
   font-size: 22px;
   display: inline-block;
@@ -604,7 +604,8 @@ html, body {
   transform: rotate(-2deg);
   -webkit-text-stroke: 4px var(--corDoContornoDaMadeira);
 }
-#perolasDoBloqueio:empty { display: none; }
+#saldoDoBloqueio .iconeDePremio:not(:first-child),
+#saldoDoFim .iconeDePremio:not(:first-child) { margin-left: 16px; }
 #telaPreta #textoDaTelaPreta {
   color: #fff;
   -webkit-text-stroke: 6px #8e1d2a;
@@ -777,7 +778,7 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
   font-size: 18px;
 }
 #tempoDoFim,
-#perolasDoFim {
+#saldoDoFim {
   font-size: 24px;
   color: #fff2c4;
 }
@@ -895,7 +896,7 @@ body.emApresentacao #hudDoCombate > :not(#apresentacaoDoMob) { visibility: hidde
 body.noHub #sinalDaVidaExtra,
 body.noHub #barraDeVida { display: none; }
 
-/* Pérolas e melhorias (versão 1.0.35, telaDeMelhorias.js) */
+/* Melhorias (versão 1.0.35, telaDeMelhorias.js) */
 #sinalDaVidaExtra {
   position: absolute;
   left: 0;
@@ -989,10 +990,10 @@ body.noHub #barraDeVida { display: none; }
   flex-direction: column;
   padding: 16px 14px 18px;
 }
-/* Só a lista rola (versão 1.0.37: 8 melhorias); as pérolas e o "Pronto" ficam sempre à vista */
+/* Só a lista rola (versão 1.0.37: 8 melhorias); as moedas e o "Pronto" ficam sempre à vista */
 #listaDeMelhorias { overflow-y: auto; min-height: 0; touch-action: pan-y; padding-right: 4px; }
 #tituloDasMelhorias { margin: 0 0 4px; font-size: 24px; color: #ffe7a8; }
-#perolasLivres { font-size: 26px; color: #ffd9e5; }
+#moedasLivres { font-size: 26px; color: #ffd9e5; }
 .linhaDeMelhoria {
   display: flex;
   align-items: center;
@@ -1025,7 +1026,7 @@ body.noHub #barraDeVida { display: none; }
 }
 .botaoDaMelhoria:disabled { opacity: 0.35; }
 .textoDaMelhoria em { display: block; font-size: 13px; font-style: normal; font-weight: bold; color: #ffd9e5; }
-#dicaDasPerolas { margin: 8px 0 12px; font-size: 13px; }
+#dicaDasMelhorias { margin: 8px 0 12px; font-size: 13px; }
 
 /* Catálogo de bichos e chefes (versão 1.0.40, telaDoCatalogo.js) */
 #telaDoCatalogo[hidden],
@@ -1112,7 +1113,7 @@ body.noHub #barraDeVida { display: none; }
 #botaoDecorar { margin-bottom: 8px; background: linear-gradient(180deg, #ffe58a, #f5b52a); color: var(--corDoContornoDaMadeira); }
 
 /* Loja da decoração (versão 1.0.46, telaDeDecoracao.js): na metade de baixo; em cima se vê a ilha */
-.iconeDePerola {
+.iconeDePremio {
   display: inline-block;
   flex: none;
   width: 22px;
@@ -1120,9 +1121,7 @@ body.noHub #barraDeVida { display: none; }
   box-sizing: border-box;
   vertical-align: -5px;
   margin-right: 6px;
-  border: 2px solid #7a4458;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #ffffff, #ffe3ec 40%, #e79ab4);
+  background: center / contain no-repeat; /* o desenho: iconesDosPremios.js */
 }
 #telaDeDecoracao {
   z-index: 30;
@@ -1138,7 +1137,7 @@ body.noHub #barraDeVida { display: none; }
 #telaDeDecoracao[hidden],
 #lojaDaDecoracao[hidden],
 #listaDeMarcos[hidden],
-#avisoDePerola[hidden] { display: none; }
+#avisoDePremio[hidden] { display: none; }
 #telaDeDecoracao .caixaDeConfirmacao {
   position: relative;
   box-sizing: border-box;
@@ -1167,8 +1166,8 @@ body.noHub #barraDeVida { display: none; }
 #telaDeDecoracao .botaoPrincipal { flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 6px 4px; font-size: 17px; }
 #telaDeDecoracao .botaoPrincipal[hidden] { display: none; }
 body.naLoja #hudDoCombate,
-body.naLoja #avisoDePerola { display: none; }
-#perolasDaLoja { flex: none; margin: 0; padding: 0 2px; font-size: 24px; font-weight: 900; color: #ffe7a8; }
+body.naLoja #avisoDePremio { display: none; }
+#conchasDaLoja { flex: none; margin: 0; padding: 0 2px; font-size: 24px; font-weight: 900; color: #ffe7a8; }
 #abasDaDecoracao { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 #abasDaDecoracao button,
 #lugaresDaDecoracao button {
@@ -1219,11 +1218,10 @@ body.naLoja #avisoDePerola { display: none; }
 .linhaDoMarco span { flex: 1; }
 .linhaDoMarco span small { display: block; margin-top: 2px; font-size: 13px; color: #ffe7a8; }
 .linhaDoMarco b { white-space: nowrap; font-size: 18px; }
-.linhaDoMarco b .iconeDePerola { margin: 0 0 0 6px; }
 .linhaDoMarco.cumprido { opacity: 0.6; }
 
-/* Pérola ganha: uma plaquinha que desce do alto e some sozinha; não pega toques */
-#avisoDePerola {
+/* Prêmio ganho: uma plaquinha que desce do alto e some sozinha; não pega toques */
+#avisoDePremio {
   position: fixed;
   left: 50%;
   top: calc(env(safe-area-inset-top) + 72px);
@@ -1242,12 +1240,12 @@ body.naLoja #avisoDePerola { display: none; }
   color: var(--corDoContornoDaMadeira);
   font-family: 'Trebuchet MS', sans-serif;
   pointer-events: none;
-  animation: descerOAvisoDePerola 0.3s ease-out;
+  animation: descerOAvisoDePremio 0.3s ease-out;
 }
-#avisoDePerola .iconeDePerola { width: 38px; height: 38px; margin: 0; }
-#avisoDePerola strong { display: block; font-size: 18px; font-weight: 900; }
-#avisoDePerola small { display: block; font-size: 14px; font-weight: bold; }
-@keyframes descerOAvisoDePerola { from { transform: translate(-50%, -60px); opacity: 0; } }
+#avisoDePremio .iconeDePremio { width: 38px; height: 38px; margin: 0; }
+#avisoDePremio strong { display: block; font-size: 18px; font-weight: 900; }
+#avisoDePremio small { display: block; font-size: 14px; font-weight: bold; }
+@keyframes descerOAvisoDePremio { from { transform: translate(-50%, -60px); opacity: 0; } }
 
 /* Bilhetes da macaquinha (versão 1.0.43, etapa R9): um papel torto, com letra de mão */
 #telaDeBilhetes {

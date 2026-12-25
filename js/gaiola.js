@@ -110,7 +110,7 @@ export function criarGaiola(cena, opcoes) {
     estaFechada: () => estado === 'fechada',
     jaAbriu: () => estado === 'comemorando' || estado === 'indo',
     lerMorador: () => morador,
-    // acharLugar() → { x, z, y }, chamado só quando ela cai (o jogador anda enquanto a ostra abre)
+    // acharLugar() → { x, z, y }, chamado só quando ela cai (o jogador anda enquanto ela não vem)
     chamar(novoMorador, segundosDeEspera, acharLugar) {
       gaiola.esconder();
       morador = novoMorador;

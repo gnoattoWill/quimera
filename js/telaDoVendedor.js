@@ -1,13 +1,14 @@
 // A loja da ilha do vendedor (versão 1.0.59, vendedor.js; GDD 9.0.59). Ocupa a parte de baixo da tela, com a
 // barraca à vista em cima; o jogo espera. Tocar numa coisa a escolhe; "Comprar" leva.
-import { COISAS_DO_VENDEDOR, lerImpedimento } from './vendedor.js';
-import { contarPerolasLivres } from './perolas.js';
+import { COISAS_DO_VENDEDOR, FALTAM_MOEDAS, lerImpedimento } from './vendedor.js';
+import { lerSaldo } from './carteira.js';
+import { criarIcone } from './iconesDosPremios.js';
 
 // aoEscolher(); aoComprar(coisa): devolve se comprou; aoFechar()
 export function criarTelaDoVendedor({ aoEscolher, aoComprar, aoFechar }) {
   const tela = document.getElementById('telaDoVendedor');
   const fala = document.getElementById('falaDoVendedor');
-  const perolas = document.getElementById('perolasNoVendedor');
+  const moedas = document.getElementById('moedasNoVendedor');
   const botaoDeComprar = document.getElementById('botaoComprarDoVendedor');
   const lista = document.getElementById('coisasDoVendedor');
   let combate = null;
@@ -32,17 +33,15 @@ export function criarTelaDoVendedor({ aoEscolher, aoComprar, aoFechar }) {
   });
 
   function mostrar() {
-    perolas.textContent = String(contarPerolasLivres());
+    moedas.textContent = String(lerSaldo('moedas'));
     for (const { coisa, cartao, situacao } of cartoes) {
       cartao.classList.toggle('escolhida', coisa === escolhida);
       const impedimento = lerImpedimento(coisa, combate);
-      if (impedimento && impedimento !== 'Faltam pérolas') {
+      if (impedimento && impedimento !== FALTAM_MOEDAS) {
         situacao.textContent = impedimento;
         continue;
       }
-      const icone = document.createElement('i');
-      icone.className = 'iconeDePerola';
-      situacao.replaceChildren(icone, String(coisa.preco));
+      situacao.replaceChildren(criarIcone('moedas'), String(coisa.preco));
     }
     const impedimento = escolhida && lerImpedimento(escolhida, combate);
     botaoDeComprar.hidden = !escolhida;

@@ -2,15 +2,13 @@
 // missões). Abre na tela de início: câmera perto do macaquinho, "QUIMERA" e "Toque para
 // começar". O toque afasta a câmera e já começa a contagem para a primeira onda.
 // Mapa: 'arena' (mapaDaArena.js), o ARQUIPÉLAGO (versão 1.0.7, pedido do dono; o chefe saiu):
-// - desde a versão 1.0.28 (etapa R1 do ROGUELITE.md) cada ilha é: UMA ONDA curta → o CHEFE (a
-//   Tamarutaca, no recife o Peixe-leão, na vulcânica a Moreia, no gelo a Foca-leopardo; chefes.js, tamarutaca.js, peixeLeao.js,
-//   moreia.js), com tiros em leque, roda e espiral (projeteis.js) →
-//   a próxima ilha e uma passagem de areia sobem do mar (eram 3 ondas até a 1.0.27);
+// - desde a versão 1.1.5 (pedido do dono) cada tema são 3 ilhas: ONDA, ONDA e CHEFE (chefes.js; a Tamarutaca, no
+//   recife o Peixe-leão, na vulcânica a Moreia, no gelo a Foca-leopardo...). Vencida a ilha, ele ganha o prêmio
+//   dela (premios.js) e sobem do mar duas passagens, cada uma com um prêmio;
 // - o jogador atravessa; chegando, a ilha antiga e a passagem afundam e começa a ilha seguinte,
 //   com ondas maiores e mobs mais apressados (arcade.js). Desde a versão 1.0.26 termina na ilha
 //   final (depois da 4), com a macaquinha.
-// Pérolas (versão 1.0.35, no lugar da pontuação): na primeira vitória de cada ilha e chefe uma
-// ostra as solta (ostra.js); em casa viram melhorias (melhorias.js, telaDeMelhorias.js).
+// Moedas e conchas (carteira.js): compram melhorias (melhorias.js, telaDeMelhorias.js) e decoração (decoracao.js).
 // Fim da partida: a barra de vida zerada (5 golpes, versão 1.0.22; eram 3 estrelinhas) = voo para
 // o mar e "VOCÊ PERDEU", ou Voltar ao início (menu).
 // Volta à tela de início, em casa.
@@ -28,9 +26,11 @@
 // - arrastar = andar; pinça = zoom.
 // Sem mira travada e sem números de dano (versão 0.20.14, decisão do dono).
 import { esquecerRuidos } from './chefesIlustrados/estilo.js';
-import { criarOstraDaIlha, medirDuracaoDaOstra } from './ostra.js';
 import { criarTelaDeMelhorias } from './telaDeMelhorias.js';
-import { contarPerolasLivres, registrarOndaVencida, registrarVitoria } from './perolas.js';
+import { lerSaldo } from './carteira.js';
+import { ganharPremio, perderPremios, sortearPremios } from './premios.js';
+import { criarIcone, publicarIcones } from './iconesDosPremios.js';
+import { criarAvisoDePremio } from './avisoDePremio.js';
 import { daParaMelhorar, aplicarMelhorias, medirTamanhoDaBarra } from './melhorias.js';
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA } from './hub.js';
 import { PARTES_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
@@ -40,14 +40,14 @@ import { LUGARES_DA_DECORACAO, LUGARES_DO_QUARTO } from './decoracao.js';
 import { criarTelaDoCatalogo } from './telaDoCatalogo.js';
 import { criarTelaDeConversa } from './telaDeConversa.js';
 import { criarTelaDeBilhetes } from './telaDeBilhetes.js';
-import { criarAvisoDePerola, criarTelaDeDecoracao } from './telaDeDecoracao.js';
+import { criarTelaDeDecoracao } from './telaDeDecoracao.js';
 import { conferirMarcos, registrarTempoDaChegada } from './marcos.js';
 import { criarCenasDeChegada, CENA_DO_FINAL } from './cenasDeChegada.js';
 import { DISTANCIA_PARA_A_CENA } from './ilhaDaMacaquinha.js';
 import { CHEGADAS_ATE_O_FINAL, contarChegadas, lerCenaDaVez, receberBilhete, registrarChegada } from './historia.js';
 import { criarGaiola } from './gaiola.js';
 import { acharMorador, acharPrisioneiro, foiSolto, montarConversa, prepararMoradores, registrarConversa, registrarSolto } from './moradores.js';
-import { comprarDoVendedor, perderAjudas } from './vendedor.js';
+import { comprarDoVendedor } from './vendedor.js';
 import { criarBolha } from './bolha.js';
 import { DISTANCIA_PARA_COMPRAR, LUGAR_DA_BARRACA, ONDE_SE_COMPRA } from './ilhaDoVendedor.js';
 import { criarTelaDoVendedor } from './telaDoVendedor.js';
@@ -115,8 +115,8 @@ import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, term
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica, trocarMusica } from './musica.js';
 import {
-  escolherMobsDaOnda, TEMPO_ANTES_DA_PRIMEIRA_ONDA, TEMPO_ENTRE_AS_ONDAS,
-  ONDAS_POR_ILHA, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
+  escolherMobsDaOnda, TEMPO_ANTES_DA_PRIMEIRA_ONDA,
+  ONDAS_ANTES_DO_CHEFE, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
   NOMES_DOS_MOBS, TIPOS_DE_BICHO,
 } from './arcade.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
@@ -171,7 +171,7 @@ const ALTURA_DO_PUF = 1.1; // metros: a fumacinha de vestir, na cabeça
 const TAMANHO_DO_PUF = 0.38;
 const ALTURA_DO_CHEFE_NA_FRENTE = 2.2; // metros: chefes e tentáculos para o contorno do macaquinho tapado
 // Dano (versão 1.1.4, pedido do dono: tudo 6 vezes maior), em pontos de vida
-const GOLPES_DO_BICHO_JOGADO_NO_MOB = 18; // um mob inteiro (GOLPES_PARA_DERROTAR_MOB)
+const GOLPES_DO_BICHO_JOGADO_NO_MOB = 18; // meio mob (GOLPES_PARA_DERROTAR_MOB): eles têm o dobro da vida desde a versão 1.1.5
 const INTERVALO_ENTRE_OS_POPS = 0.06; // segundos: os tiros estourando
 const TREMOR_DO_ESTOURO = 0.35;
 const ALCANCE_DO_BICHO_JOGADO = 14; // metros até o inimigo
@@ -202,8 +202,7 @@ const PULINHO_NO_CHAO_QUENTE = 0.12; // de 0 a 1: a força do pulo de dor
 const ALTURA_DAS_ESTRELINHAS_NO_JOGADOR = 2.15; // metros acima dos pés (em cima do cabelo)
 const ESTRELAS_DO_JOGADOR_TONTO = 3; // estrelinhas girando na cabeça quando está tonto (a vida fica na barra)
 // Pontuação (versão 1.0.7, GDD 8.4)
-// Pérolas (versão 1.0.35)
-const DISTANCIA_DA_OSTRA = 2.8; // metros na frente do jogador
+const ESPERA_PARA_A_GAIOLA = 0.3; // segundos depois de o chefe cair no mar
 const DISTANCIA_DA_GAIOLA = 3.2; // metros na frente do macaquinho (versão 1.0.41)
 const MAXIMO_DA_GAIOLA_ATE_O_MEIO = 7.5; // metros
 const MAXIMO_DA_GAIOLA_NO_NAVIO = 3.4; // o convés pode ter quebrado em volta
@@ -221,7 +220,7 @@ const ESPERA_DEPOIS_DA_LOJA = 1; // ...ou depois de fechar
 const ENQUADRE_DO_VENDEDOR = { x: 0.5, y: 0.6, distancia: 5.9 };
 const TEMPO_SEM_DANO_DA_BOLHA = 1.2; // segundos depois de ela estourar
 // Chefe (versão 1.0.28, etapa R1)
-const ESPERA_PARA_O_CHEFE = 1.6; // segundos depois da onda vencida
+const ESPERA_PARA_O_CHEFE = 1.6; // segundos depois de chegar na ilha dele (versão 1.1.5)
 const ESPERA_PARA_O_KRAKEN = 2.6; // segundos depois de chegar no navio (versão 1.0.40): lá não tem onda
 const TAMANHO_DO_CHEFE_NA_APRESENTACAO = 2.3; // a câmera fica mais longe (ela tem ~2,3 m)
 const ALTURA_DO_MEIO_DO_CHEFE = 1.2; // metros: para onde a câmera olha na apresentação
@@ -235,7 +234,6 @@ const DURACAO_DA_CAMERA_LENTA_DOS_GOLPES = 0.35; // segundos de verdade
 const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem acertar: a conta recomeça
 const MENOR_ESPACO_ENTRE_GOLPES = 0.12; // segundos: um golpe que pega 2 bichos juntos conta 1
 const ALTURA_DO_GOLPE_NO_CHEFE = 1.7;
-const MAXIMO_DA_OSTRA_ATE_O_MEIO = 6.5; // metros: ela não sai da ilha
 const pontoDoChefe = { x: 0, z: 0 }; // reaproveitado
 
 // Como criar cada mapa (cada um é criado só na primeira vez que o jogador entra nele)
@@ -271,7 +269,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Tela de início (versão 1.0.3): câmera perto do macaquinho, esperando o toque
   let estaNaTelaDeInicio = false;
   const telaDeBloqueio = document.getElementById('telaDeBloqueio');
-  const perolasDoBloqueio = document.getElementById('perolasDoBloqueio');
+  const saldoDoBloqueio = document.getElementById('saldoDoBloqueio');
 
   // ---------- HUD ----------
   const hud = document.getElementById('hudDoCombate');
@@ -298,7 +296,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const avisoDePular = document.getElementById('avisoDePular');
   const telaDoFim = document.getElementById('telaDoFim');
   const tempoDoFim = document.getElementById('tempoDoFim');
-  const perolasDoFim = document.getElementById('perolasDoFim');
+  const saldoDoFim = document.getElementById('saldoDoFim');
   // Voltar ao início (desistir): a pergunta abre pela barra do menu (versão 0.20.35; antes eram 5 deslizes para baixo)
   const confirmacaoDeVoltar = document.getElementById('confirmacaoDeVoltar');
   const botaoConfirmarVoltar = document.getElementById('botaoConfirmarVoltar');
@@ -380,15 +378,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const acharLugarDoBichoNoMar = (x, z, saida) => acharMarNaTela(x, z, DISTANCIA_DO_BICHO_JOGADO_NO_MAR, saida);
   const numerosDeDano = criarNumerosDeDano(); // o número de cada golpe na tela (versão 1.0.29)
 
-  // Arquipélago (versão 1.0.7): número da ilha (1, 2, 3...) e a onda dela (-1 antes da primeira;
-  // igual a ONDAS_POR_ILHA = ilha vencida)
+  // Arquipélago (versão 1.0.7): o número da ilha é o do tema (cada um são 3 ilhas desde a versão 1.1.5: mapaDaArena.js)
   let numeroDaIlha = 0; // 0 = o hub (versão 1.0.23); 1, 2, 3... as ilhas de luta
-  let indiceDaOnda = -1;
-  let tempoAteAProximaOnda = -1; // > 0: contando para a próxima onda
+  let ondaJaComecou = false;
+  let tempoAteAOnda = -1; // > 0: chegou, contando para a onda
   let tempoParaAIlhaSubir = -1; // > 0: chefe vencido, contando para a próxima ilha subir do mar
-  // Etapa da ilha (versão 1.0.28): null (hub) | 'onda' | 'chefe' | 'travessia'
+  // Etapa da ilha (versão 1.0.28; a do chefe não tem mais onda): null (hub) | 'onda' | 'chefe' | 'travessia'
   let etapaDaIlha = null;
-  let tempoParaOChefe = -1; // > 0: onda vencida, contando para o chefe pular do mar
+  let tempoParaOChefe = -1; // > 0: chegou na ilha dele, contando para o chefe pular do mar
 
   const ataqueDoMar = criarAtaqueDoMar({
     espirrar: (x, z, tamanho) => espirrosDeAgua.emitir(x, NIVEL_DO_MAR, z, tamanho),
@@ -403,8 +400,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   let hudEscondidoNoHub = null; // null: ainda não decidiu (versão 1.0.32)
   const sinalDaVidaExtra = document.getElementById('sinalDaVidaExtra');
   let guardadosNaTela = 0;
-  let ostraDaIlha = null; // criada com o mapa
-  // Distribuir as pérolas na ostra de casa (versão 1.0.35)
+  // Distribuir as moedas na ostra de casa (versão 1.0.35)
   const telaDeMelhorias = criarTelaDeMelhorias({
     aoMudar: () => tocarEstrelaAparecendo(3),
     aoFechar: () => {
@@ -446,7 +442,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       passeio.arrumar();
     },
   });
-  // A loja da Lontra e o aviso de pérola ganha (versão 1.0.46, etapa R10)
+  // A loja da Lontra e o aviso do prêmio ganho (versão 1.0.46, etapa R10)
   const telaDeDecoracao = criarTelaDeDecoracao({
     aoMostrar: (lugar, id) => mapa.decoracao.mostrar(lugar, id), // no quarto tudo é solto (versão 1.0.56)
     aoTocar: () => tocarEstrelaAparecendo(1),
@@ -463,7 +459,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       passeio.mostrar(true, !estaNoQuarto);
     },
   });
-  const avisoDePerola = criarAvisoDePerola(() => tocarEstrelaAparecendo(3));
+  publicarIcones();
+  const avisoDePremio = criarAvisoDePremio(() => tocarEstrelaAparecendo(3));
   let tempoParaConferirMarcos = 0;
   // Os marcos saem do save: basta olhar de vez em quando. O aviso espera as cenas e as telas abertas
   function atualizarGanhos(segundos) {
@@ -471,9 +468,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tempoParaConferirMarcos -= segundos;
     if (tempoParaConferirMarcos <= 0) {
       tempoParaConferirMarcos = ESPERA_ENTRE_CONFERIR_MARCOS;
-      avisoDePerola.mostrar(conferirMarcos());
+      const novos = conferirMarcos();
+      if (novos.length > 2) avisoDePremio.mostrar({ icone: 'conquista', titulo: novos.length + ' conquistas!', motivo: 'Pelo que você já fez' });
+      else for (const { nome } of novos) avisoDePremio.mostrar({ icone: 'conquista', titulo: 'Conquista!', motivo: nome });
     }
-    avisoDePerola.mostrarProximo();
+    avisoDePremio.mostrarProximo();
   }
   // Cada chefe tem a música dele (versão 1.0.47), da apresentação até a derrota; a fase a deixa mais cheia
   function atualizarMusica() {
@@ -563,7 +562,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     montarAlvos();
     mapa.chefe = mapa.chefesPorIlha[tipo] ?? mapa.chefe; // a da macaquinha não tem
     numeroDaIlha = tipo === 'navio' ? ILHA_DO_KRAKEN : 1;
-    indiceDaOnda = ONDAS_POR_ILHA; // sem ondas
     etapaDaIlha = 'testes';
     contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
     porJogadorEm(0, 3, Math.PI);
@@ -687,7 +685,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       contarMobDaOnda(mobCapturado);
     };
     mob.aoSerSoltoPeloJogador = (mobSolto) => {
-      const temOndaLutando = tempoAteAProximaOnda < 0 && indiceDaOnda >= 0 && indiceDaOnda < ONDAS_POR_ILHA;
+      const temOndaLutando = etapaDaIlha === 'onda' && ondaJaComecou;
       if (!temOndaLutando || mobsDaOnda.has(mobSolto)) return;
       mobsDaOnda.add(mobSolto);
       // Era desta onda: volta a faltar. Veio de uma onda anterior: é um inimigo a mais nesta
@@ -781,9 +779,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         }
       };
     }
-    ostraDaIlha = criarOstraDaIlha(novoMapa.cena, OPCOES_DOS_MAPAS);
-    ostraDaIlha.eventos.aoAbrir = () => tocarFrutaEscolhida();
-    ostraDaIlha.eventos.aoPegarPerola = () => tocarEstrelaAparecendo(3);
     bolha = criarBolha(novoMapa.cena);
     gaiola = criarGaiola(novoMapa.cena, OPCOES_DOS_MAPAS);
     gaiola.eventos.aoCair = (x, z) => {
@@ -824,7 +819,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         chegarNoVendedor();
         return;
       }
-      numeroDaIlha += 1;
+      numeroDaIlha = novoMapa.lerNumeroDaIlha();
       if (estaPartindo) {
         estaPartindo = false;
         passeio.parar();
@@ -833,14 +828,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       definirJoystickHabilitado(true);
       contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
       novoMapa.chefe = novoMapa.chefesPorIlha[novoMapa.lerTipoDaIlha()];
-      if (numeroDaIlha === ILHA_DO_KRAKEN) {
-        chegarNoNavio();
-        return;
-      }
-      indiceDaOnda = -1;
-      etapaDaIlha = 'onda';
-      tempoAteAProximaOnda = TEMPO_ANTES_DA_PRIMEIRA_ONDA;
-      mostrarObjetivo();
+      if (novoMapa.ehIlhaDoChefe()) chegarNaIlhaDoChefe();
+      else chegarNaIlhaDeOnda();
     };
     return novoMapa;
   }
@@ -884,9 +873,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (new URLSearchParams(window.location.search).has('depurar')) {
       window.depuracaoDoMapa = {
         mapa, jogador, camera, lerCombate: () => combate, contextoDosInimigos,
-        ostraDaIlha, gaiola, passeio, telaDoVendedor, lerQuarto: () => quarto,
+        gaiola, passeio, telaDoVendedor, lerQuarto: () => quarto,
         abertura, encontro, comecarEncontro, salaDeTestes,
-        lerIlha: () => ({ numeroDaIlha, indiceDaOnda, totalDaOnda, mortosNaOnda, fase: mapa.lerFase(), etapaDaIlha }),
+        lerIlha: () => ({ numeroDaIlha, passo: mapa.lerPassoDoTema(), premio: mapa.lerPremioDaIlha(), ondaJaComecou, totalDaOnda, mortosNaOnda, fase: mapa.lerFase(), etapaDaIlha }),
         chefes: mapa.chefes, chaoQuente: mapa.chaoQuente, lerTempoDaPartida: () => segundosDaPartida,
       };
     }
@@ -951,17 +940,17 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Duas ilhas subiram: ele escolhe para qual vai (versão 1.0.49)
   const temEscolhaDeIlha = () => mapa.lerProximasIlhas?.().length > 1;
 
-  // Texto do objetivo: "Ilha 1 · Onda 2/3: 1/4"; vencida, "Ilha 1 · Siga a passagem!"
+  // Texto do objetivo: "Ilha 1 · Onda 2 de 2: 1/3"; vencida, "Ilha 1 · Escolha o prêmio!"
   function escreverObjetivo() {
     if (encontro.fase) return 'Ilha da macaquinha · Chegue perto dela!';
     if (salaDeTestes.estaLigada) return 'Sala de testes · ' + escreverNomeDoChefe();
     if (estaNoQuarto) return 'Dentro de casa · Arraste para andar';
-    if (numeroDaIlha === 0 && daParaMelhorar()) return 'Casa · Use as pérolas na ostra!';
+    if (numeroDaIlha === 0 && daParaMelhorar()) return 'Casa · Use as moedas na ostra!';
     if (numeroDaIlha === 0) return 'Casa · Deslize para os lados';
     const ilha = (etapaDaIlha === 'vendedor' ? 'Vendedor' : 'Ilha ' + numeroDaIlha) + ' · ';
     if (etapaDaIlha === 'vendedor' && mapa.lerFase() !== 'ligadas') return ilha + 'Veja a loja dele!';
-    if (indiceDaOnda < 0) return ilha + 'Prepare-se!';
-    if (etapaDaIlha === 'onda') return ilha + 'Onda ' + (indiceDaOnda + 1) + '/' + ONDAS_POR_ILHA + ': ' + mortosNaOnda + '/' + totalDaOnda;
+    if (etapaDaIlha === 'onda' && !ondaJaComecou) return ilha + 'Prepare-se!';
+    if (etapaDaIlha === 'onda') return ilha + 'Onda ' + mapa.lerPassoDoTema() + ' de ' + ONDAS_ANTES_DO_CHEFE + ': ' + mortosNaOnda + '/' + totalDaOnda;
     if (etapaDaIlha === 'chefe') return ilha + 'Chefe: ' + escreverNomeDoChefe();
     if (gaiola?.estaPendente()) {
       const { nome, artigo } = gaiola.lerMorador();
@@ -970,7 +959,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       return ilha + (gaiola.jaAbriu() ? artigo + ' ' + nome.toLowerCase() + ' ' + (gaiola.lerMorador().destino ?? 'vai morar com você!') : 'Vencida!');
     }
     if (mapa?.lerFase() !== 'ligadas') return ilha + 'Vencida!';
-    return ilha + (temEscolhaDeIlha() ? 'Escolha a ilha!' : 'Siga a passagem!');
+    return ilha + (!temEscolhaDeIlha() ? 'Siga a passagem!' : mapa.ehIlhaDoChefe() ? 'Escolha a ilha!' : 'Escolha o prêmio!');
   }
 
   // "MOREIA" → "Moreia"
@@ -979,37 +968,32 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return nome.charAt(0) + nome.slice(1).toLowerCase();
   }
 
-  // ---------- Pérolas (versão 1.0.35, pedido do dono; GDD 9.0.33) ----------
+  // ---------- Prêmios (versão 1.1.5, pedido do dono; GDD 9.1.5) ----------
 
-  // Tela de início: as pérolas que já ganhou
-  function mostrarPerolasNoBloqueio() {
-    const livres = contarPerolasLivres();
-    perolasDoBloqueio.textContent = livres > 0 ? 'Pérolas: ' + livres : '';
+  // As duas moedas, na tela de início e na do fim
+  function mostrarSaldo(lugar) {
+    lugar.replaceChildren(...['moedas', 'conchas'].flatMap((qual) => [criarIcone(qual), String(lerSaldo(qual))]));
   }
 
-  // Chefe vencido: se a ilha ou o chefe são novos, a ostra sobe entre o jogador e o meio da ilha.
-  // Devolve quantos segundos a cena leva (0 = nada de novo): a ilha seguinte espera
-  function soltarPerolas() {
-    const quantidade = registrarVitoria(numeroDaIlha === ILHA_DO_KRAKEN ? null : numeroDaIlha, mapa.chefe.ficha.nome);
-    if (quantidade === 0 || tempoDesmaiado >= 0) return 0;
-    const centro = mapa.lerCentroDaIlha();
-    const posicao = jogador.modelo.position;
-    // Na frente dele do jeito que a câmera olha; perto da beira, puxada para dentro da ilha
-    let x = posicao.x;
-    let z = posicao.z - DISTANCIA_DA_OSTRA;
-    const longeDoCentro = Math.hypot(x - centro.x, z - centro.z);
-    if (longeDoCentro > MAXIMO_DA_OSTRA_ATE_O_MEIO) {
-      x = centro.x + ((x - centro.x) / longeDoCentro) * MAXIMO_DA_OSTRA_ATE_O_MEIO;
-      z = centro.z + ((z - centro.z) / longeDoCentro) * MAXIMO_DA_OSTRA_ATE_O_MEIO;
+  // Venceu a onda ou o chefe: ganha o prêmio que escolheu ao vir para esta ilha
+  function receberPremioDaIlha() {
+    const premio = mapa.lerPremioDaIlha();
+    if (!premio || tempoDesmaiado >= 0) return;
+    avisoDePremio.mostrar(ganharPremio(premio, mapa.ehIlhaDoChefe(), combate));
+  }
+
+  // Os bichos que sobraram somem numa fumaça (o da mão fica)
+  function guardarQuemSobrou() {
+    for (const mob of mapa.mobsDoMapa.mobs) {
+      if (mob.modelo.visible && !mob.capturado && !mapa.mobsDoMapa.estaGuardado(mob)) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
     }
-    ostraDaIlha.mostrar(x, z, quantidade, Math.atan2(posicao.x - x, posicao.z - z));
-    return medirDuracaoDaOstra(quantidade);
+    mapa.mobsDoMapa.guardarTodos(true);
   }
 
-  // Primeira vitória contra um chefe que prendia alguém: a gaiola cai do céu, depois da ostra
-  function chamarGaiola(nomeDoChefe, espera) {
+  // Primeira vitória contra um chefe que prendia alguém: a gaiola cai do céu
+  function chamarGaiola(nomeDoChefe) {
     const prisioneiro = acharPrisioneiro(nomeDoChefe);
-    if (prisioneiro && tempoDesmaiado < 0) gaiola.chamar(prisioneiro, espera, acharLugarDaGaiola);
+    if (prisioneiro && tempoDesmaiado < 0) gaiola.chamar(prisioneiro, ESPERA_PARA_A_GAIOLA, acharLugarDaGaiola);
   }
 
   // Na frente do macaquinho, perto do meio da ilha e fora das pedras
@@ -1199,13 +1183,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     ataqueDoMar.parar();
     barraDoChefe.esconder();
     numeroDaIlha = 0;
-    indiceDaOnda = -1;
+    ondaJaComecou = false;
     tempoParaAIlhaSubir = -1;
     totalDaOnda = 0;
     mortosNaOnda = 0;
     mobsDaOnda.clear();
-    tempoAteAProximaOnda = -1;
-    perderAjudas(combate); // as do vendedor só valem na partida
+    tempoAteAOnda = -1;
+    perderPremios(combate); // só valem na partida
     botaoDoVendedor.hidden = true;
   }
 
@@ -1269,12 +1253,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return Boolean(combate.mobPego);
   }
 
-  // Próxima onda: os mobs aparecem em volta do jogador, já correndo (ou voando) atrás dele.
+  // A onda da ilha: os mobs aparecem em volta do jogador, já correndo (ou voando) atrás dele.
   // A cada ilha as ondas são maiores e os mobs mais apressados (arcade.js).
-  function comecarProximaOnda() {
+  function comecarOnda() {
     mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
-    indiceDaOnda += 1;
-    if (indiceDaOnda >= ONDAS_POR_ILHA) return;
+    ondaJaComecou = true;
     const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, medirTamanhoDaOnda(numeroDaIlha));
     mobsParaApresentar.length = 0;
     // Versão 1.0.29: cada bicho é apresentado uma vez só
@@ -1301,43 +1284,49 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tentarComecarApresentacao(); // versão 1.0.20: o tipo novo é apresentado já saindo do mar
     mortosNaOnda = 0;
     mostrarObjetivo();
-    // Sem mobs livres no mapa (não deveria acontecer): pula para a próxima
-    if (totalDaOnda === 0) tempoAteAProximaOnda = TEMPO_ENTRE_AS_ONDAS;
+    // Sem mobs livres no mapa (não deveria acontecer): já venceu
+    if (totalDaOnda === 0) vencerAOnda();
   }
 
-  // Um mob da onda morreu: conta; o último faz a próxima onda vir depois de uma folga
+  // Um mob da onda morreu: conta; o último acaba a onda
   function contarMobDaOnda(mob) {
     if (tempoDesmaiado >= 0) return;
     mobsDaOnda.delete(mob);
     mortosNaOnda += 1;
-    mostrarObjetivo();
-    if (mobsDaOnda.size > 0) return;
-    avisoDePerola.mostrar([{ perolas: registrarOndaVencida(), nome: 'Onda vencida' }]); // versão 1.0.51
+    if (mobsDaOnda.size > 0) mostrarObjetivo();
+    else vencerAOnda();
+  }
+
+  // Versão 1.1.5 (pedido do dono): a onda seguinte, ou o chefe, é noutra ilha, que já sobe
+  function vencerAOnda() {
     mapa.projeteis?.limpar(true); // os tiros que sobraram estouram (versão 1.0.42)
-    if (indiceDaOnda + 1 < ONDAS_POR_ILHA) {
-      // Onda vencida (versão 0.20.60, decisão do dono): intervalo com contador
-      tempoAteAProximaOnda = TEMPO_ENTRE_AS_ONDAS;
-      return;
-    }
-    // Onda vencida (versão 1.0.28, etapa R1): logo depois o chefe pula do mar
-    indiceDaOnda = ONDAS_POR_ILHA;
-    etapaDaIlha = 'chefe';
-    tempoParaOChefe = ESPERA_PARA_O_CHEFE;
+    guardarQuemSobrou();
+    receberPremioDaIlha();
+    etapaDaIlha = 'travessia';
+    tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR;
     mostrarObjetivo();
   }
 
-  // Cemitério de navios (versão 1.0.40): sem onda, o Kraken vem logo
-  function chegarNoNavio() {
-    indiceDaOnda = ONDAS_POR_ILHA;
-    tempoAteAProximaOnda = -1;
+  // Chegou numa ilha de onda: ela vem daqui a pouco
+  function chegarNaIlhaDeOnda() {
+    ondaJaComecou = false;
+    mortosNaOnda = totalDaOnda = 0;
+    etapaDaIlha = 'onda';
+    tempoAteAOnda = TEMPO_ANTES_DA_PRIMEIRA_ONDA;
+    mostrarObjetivo();
+  }
+
+  // A última ilha do tema, ou o cemitério de navios (versão 1.0.40): sem onda, o chefe vem logo
+  function chegarNaIlhaDoChefe() {
+    tempoAteAOnda = -1;
     mobsDaOnda.clear();
     etapaDaIlha = 'chefe';
-    tempoParaOChefe = ESPERA_PARA_O_KRAKEN;
+    tempoParaOChefe = numeroDaIlha === ILHA_DO_KRAKEN ? ESPERA_PARA_O_KRAKEN : ESPERA_PARA_O_CHEFE;
     mostrarObjetivo();
   }
 
   // ---------- Chefe da ilha (versão 1.0.28, etapa R1; ROGUELITE.md seções 4 e 4.1) ----------
-  // Vencida a onda, a Tamarutaca pula do mar (apresentação com o nome grande), briga com a barra
+  // Na ilha dela, a Tamarutaca pula do mar (apresentação com o nome grande), briga com a barra
   // de vida no alto da tela e, sem vida, voa para o mar. Depois a próxima ilha sobe.
 
   // Gelo que escorrega (versão 1.0.37): só com os pés no lago, sem estar voando de um golpe
@@ -1457,8 +1446,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Os avisos do chefe para a tela (golpes, fase 2, fim)
   function ligarEventosDoChefe(chefe) {
-    // Quanto vale cada golpe: com o bicho na mão, 2
-    chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? DANO_DO_GOLPE_COM_BICHO : golpes);
+    // Quanto vale cada golpe do bicho da mão, com a força que ele ganhou (premios.js)
+    chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? Math.round(DANO_DO_GOLPE_COM_BICHO * combate.forcaDoGolpe) : golpes);
     // onde: o que levou o golpe (o chefe, ou um tentáculo do Kraken)
     chefe.eventos.aoLevarGolpe = (dano, onde) => {
       const alturaDoGolpe = (onde === chefe ? chefe.ficha.medirAlturaDoGolpe?.(chefe) : null) ?? ALTURA_DO_GOLPE_NO_CHEFE;
@@ -1498,15 +1487,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         etapaDaIlha = 'testes';
         return;
       }
-      const esperaDaOstra = soltarPerolas(); // só na primeira vez (versão 1.0.35)
-      chamarGaiola(chefe.ficha.nome, esperaDaOstra + 0.3);
-      // Os bichos que sobraram somem numa fumaça (o da mão fica)
-      for (const mob of mapa.mobsDoMapa.mobs) {
-        if (mob.modelo.visible && !mob.capturado && !mapa.mobsDoMapa.estaGuardado(mob)) nuvensDeFumaca.emitir(mob.x, mob.modelo.position.y, mob.z, TAMANHO_DA_FUMACA_DO_MOB);
-      }
-      mapa.mobsDoMapa.guardarTodos(true);
+      receberPremioDaIlha();
+      chamarGaiola(chefe.ficha.nome);
+      guardarQuemSobrou();
       etapaDaIlha = 'travessia';
-      tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR + esperaDaOstra;
+      tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR;
       mostrarObjetivo();
     };
   }
@@ -1721,28 +1706,28 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tremerCamera(0.2);
     if (alvo.ehChefe) {
       estourarTodosOsTiros(alvo);
-      acertarChefeComBicho(alvo);
+      acertarChefeComBicho(alvo, combate.forcaDoGolpe);
       return;
     }
     if (alvo.ehTentaculo) {
       estourarTodosOsTiros(alvo);
-      alvo.receberBichoJogado();
+      alvo.receberBichoJogado(combate.forcaDoGolpe);
       return;
     }
     if (alvo.podeSerAcertado === false || mapa.mobsDoMapa.estaGuardado(alvo)) return;
     const posicao = jogador.modelo.position;
     const distancia = Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) || 1;
-    alvo.receberGolpe(1, (alvo.x - posicao.x) / distancia, (alvo.z - posicao.z) / distancia, 1, GOLPES_DO_BICHO_JOGADO_NO_MOB);
+    alvo.receberGolpe(1, (alvo.x - posicao.x) / distancia, (alvo.z - posicao.z) / distancia, 1, Math.round(GOLPES_DO_BICHO_JOGADO_NO_MOB * combate.forcaDoGolpe));
   }
 
   function atualizarOndas(segundos) {
     // Chão quente (versão 1.0.33): só na ilha vulcânica, durante a onda e o chefe
-    const chaoEstaLigado = numeroDaIlha > 0 && mapa.estaNaIlhaVulcanica() && indiceDaOnda >= 0 && (etapaDaIlha === 'onda' || (etapaDaIlha === 'chefe' && !mapa.chefe.foiDerrotado));
+    const chaoEstaLigado = numeroDaIlha > 0 && mapa.estaNaIlhaVulcanica() && ((etapaDaIlha === 'onda' && ondaJaComecou) || (etapaDaIlha === 'chefe' && !mapa.chefe.foiDerrotado));
     const jogadorEstaNoAr = estaNoAr(jogador.modelo.position);
     mapa.chaoQuente?.atualizar(segundos, jogador.modelo.position, jogadorEstaNoAr, chaoEstaLigado, etapaDaIlha === 'chefe', mapa.lerCentroDaIlha());
     // O mar ataca durante a onda (versão 1.0.50); na vulcânica, só com o chão frio
     if (mapa.projeteis) {
-      const estaNaOnda = etapaDaIlha === 'onda' && indiceDaOnda >= 0 && tempoAteAProximaOnda < 0 && tempoDesmaiado < 0;
+      const estaNaOnda = etapaDaIlha === 'onda' && ondaJaComecou && tempoDesmaiado < 0;
       ataqueDoMar.atualizar(segundos, mapa.projeteis, jogador.modelo.position, mapa.lerCentroDaIlha(), numeroDaIlha, estaNaOnda, !chaoEstaLigado || mapa.chaoQuente.lerFase() === 'frio');
     }
     if (tempoParaOChefe > 0) {
@@ -1755,20 +1740,18 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const temPrisioneiro = gaiola.estaPendente(); // a partida espera ele sair
     if (etapaDaIlha === 'chefe' && mapa.chefe) atualizarLutaDoChefe(segundos);
     // Só com a ilha anterior já no fundo: na do vendedor a espera é curta (versão 1.0.59)
-    // Com prisioneiro, o tempo da ostra já vai passando; só o finzinho espera ele sair (versão 1.1.4)
-    const esperaOPrisioneiro = temPrisioneiro && tempoParaAIlhaSubir <= ESPERA_PARA_A_ILHA_SUBIR;
-    if (tempoParaAIlhaSubir > 0 && !esperaOPrisioneiro && mapa.lerFase() === 'parada') {
+    if (tempoParaAIlhaSubir > 0 && !temPrisioneiro && mapa.lerFase() === 'parada') {
       tempoParaAIlhaSubir -= segundos;
       if (tempoParaAIlhaSubir <= 0) {
         tempoParaAIlhaSubir = -1;
         fazerIlhasSubirem();
       }
     }
-    if (tempoAteAProximaOnda < 0) return;
-    tempoAteAProximaOnda -= segundos;
-    if (tempoAteAProximaOnda > 0) return;
-    tempoAteAProximaOnda = -1;
-    comecarProximaOnda();
+    if (tempoAteAOnda < 0) return;
+    tempoAteAOnda -= segundos;
+    if (tempoAteAOnda > 0) return;
+    tempoAteAOnda = -1;
+    comecarOnda();
   }
 
   // ---------- Mira automática (GDD 9.4; de volta na versão 1.0.65, mais de perto) ----------
@@ -1915,7 +1898,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // As ilhas novas rompem o mar: espirros na costa de cada uma e o som (sem cena desde a versão 1.1.4)
   function fazerIlhasSubirem() {
-    mapa.fazerProximaIlhaSubir();
+    mapa.fazerProximaIlhaSubir(sortearPremios(combate));
+    montarAlvos(); // as pedras das ilhas novas (mapaDaArena.js monta as que faltam)
     for (const ilha of mapa.lerProximasIlhas()) {
       for (let i = 0; i < ESPIRROS_DA_ILHA_SUBINDO; i++) espirrarNaCostaDaIlha(ilha, (i / ESPIRROS_DA_ILHA_SUBINDO) * Math.PI * 2, 1.5);
     }
@@ -2092,7 +2076,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     terminarDeVestir(combate, jogador, avisosDaRoupa);
     tirarRoupa(); // sem o bicho na cabeça, que taparia o rosto na cena
     cortarApresentacao();
-    tempoAteAProximaOnda = -1;
+    tempoAteAOnda = -1;
     mapa.mobsDoMapa.guardarTodos(true); // o bicho da mão vai junto
     mapa.chefes?.forEach(esconderChefe);
     mapa.chaoQuente?.apagar();
@@ -2211,7 +2195,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       : encontro.cena > CENA_DO_FINAL ? 'Chegadas: ' + contarChegadas()
       : encontro.cena + ' de ' + CHEGADAS_ATE_O_FINAL;
     tempoDoFim.textContent = escreverTempo(segundosDaPartida);
-    perolasDoFim.textContent = String(contarPerolasLivres());
+    mostrarSaldo(saldoDoFim);
     telaDoFim.hidden = false;
   }
   // Um toque pula a cena ou os créditos
@@ -2239,7 +2223,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     hud.hidden = true;
     barraDoMenu.esconder();
     telaDeBloqueio.hidden = false;
-    mostrarPerolasNoBloqueio();
+    mostrarSaldo(saldoDoBloqueio);
     definirJoystickHabilitado(false);
     cancelarTapa(combate, jogador);
     // Vira de frente para a câmera (a câmera da fase fica do lado +z, atrás do início)
@@ -2326,8 +2310,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // A primeira ilha (mapaDaArena.js) põe o início perto do meio, olhando para o norte
       colocarJogadorNoInicio();
       combate = criarEstadoDeCombate();
-      aplicarMelhorias(combate); // vida e vida extra das pérolas
-      ostraDaIlha.esconder();
+      aplicarMelhorias(combate); // vida e vida extra das melhorias
       telaDeMelhorias.fechar();
       telaDoCatalogo.fechar();
       telaDeConversa.fechar();
@@ -2376,7 +2359,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mapa?.chefes?.forEach(esconderChefe);
       mapa?.chaoQuente?.apagar();
       barraDoChefe.esconder();
-      ostraDaIlha?.esconder();
       telaDeMelhorias.fechar();
       telaDoCatalogo.fechar();
       telaDeConversa.fechar();
@@ -2384,7 +2366,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       telaDeDecoracao.fechar();
       telaDoVendedor.fechar();
       gaiola?.esconder();
-        avisoDePerola.esconder();
+      avisoDePremio.esconder();
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
       barraDoMenu.esconder();
@@ -2408,7 +2390,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     atualizar(segundosDoQuadro) {
       // "Uh uh ah ah" do macaquinho de vez em quando (sons.js); dançando na tela de início, mais vezes
       atualizarMacaco(segundosDoQuadro, estaNaTelaDeInicio);
-      avisoDePerola.passarTempo(segundosDoQuadro);
+      avisoDePremio.passarTempo(segundosDoQuadro);
       if (estaNaTelaDeInicio) {
         atualizarTelaDeInicio(segundosDoQuadro);
         return;
@@ -2554,7 +2536,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem, temCorpoNaFrente));
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarParticulas(segundosDoQuadro);
-      ostraDaIlha.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       gaiola.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);
       bolha.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, Boolean(combate.temBolha) && tempoDesmaiado < 0);
       atualizarBotaoDoVendedor();

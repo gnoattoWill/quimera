@@ -1,11 +1,14 @@
 // O poste com duas setas de madeira: o nome da ilha de cada lado (versão 1.0.49, pedido do dono:
 // "faça duas ilhas emergirem e o jogador escolhe qual delas seguir"). O arquipélago (mapaDaArena.js)
-// o põe entre as duas passagens. As letras são desenhadas numa textura pequena por seta, a mesma a
+// o põe entre as duas passagens. Versão 1.1.5 (pedido do dono): mostra o PRÊMIO de cada lado (premios.js), com o
+// desenho dele; o nome da ilha só aparece quando muda o tema. As letras são desenhadas numa textura pequena por seta, a mesma a
 // partida toda.
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
+import { desenharIcone } from './iconesDosPremios.js';
+import { escreverPremio } from './premios.js';
 
 const COR_DA_MADEIRA = 0xb9783f;
 const COR_DO_POSTE = 0x8a5630;
@@ -13,11 +16,12 @@ const COR_DAS_LETRAS = '#4a2612';
 const COR_DA_TABUA = '#e8b877';
 const COMPRIMENTO = 2.5; // metros, sem a ponta da seta
 const PONTA = 0.5;
-const MEIA_ALTURA = 0.38;
-const ALTURAS = [2.35, 1.45]; // da seta da esquerda e da direita
+const MEIA_ALTURA = 0.5;
+const ALTURAS = [2.6, 1.46]; // da seta da esquerda e da direita
+const TAMANHO = 1.3; // a placa inteira (versão 1.1.5: maior, para ler o prêmio de longe)
 const DO_POSTE_PARA_O_LADO = 0.45; // metros: cada seta puxa para o lado dela
-const LARGURA_DA_TEXTURA = 256; // pixels
-const ALTURA_DA_TEXTURA = 68;
+const LARGURA_DA_TEXTURA = 384; // pixels
+const ALTURA_DA_TEXTURA = 140;
 
 const criarPoste = () => criarPecaPorAneis([
   { y: -0.1, pontos: anelRedondo(6, 0.15, 0.15) },
@@ -32,9 +36,24 @@ const criarSeta = (lado) => () => {
   return criarPecaPorAneis([-0.06, 0.06].map((y) => ({ y, pontos: perfil }))).rotateX(Math.PI / 2);
 };
 
-// Devolve { grupo, escrever(nomeDaEsquerda, nomeDaDireita) }. A frente é o +z (de onde a câmera olha).
+// Uma linha no meio da tábua, com o desenho antes (se houver); letras menores se não couber
+function escreverLinha(desenho, texto, tamanho, y, icone = null) {
+  const larguraDoIcone = icone ? tamanho * 1.35 : 0;
+  const cabe = LARGURA_DA_TEXTURA - 20 - larguraDoIcone;
+  desenho.font = '900 ' + tamanho + 'px sans-serif';
+  const largura = Math.min(cabe, desenho.measureText(texto).width);
+  const comeco = (LARGURA_DA_TEXTURA - larguraDoIcone - largura) / 2;
+  if (icone) desenharIcone(desenho, icone, comeco + tamanho * 0.6, y, tamanho * 1.2);
+  desenho.textAlign = 'left';
+  desenho.fillStyle = COR_DAS_LETRAS;
+  desenho.fillText(texto, comeco + larguraDoIcone, y + 3, cabe);
+}
+
+// Devolve { grupo, escrever([lado esquerdo, lado direito]) }, cada lado
+// { nome (null: sem ele), premio (null: a loja do vendedor), ehDoChefe }. A frente é o +z (de onde a câmera olha).
 export function criarPlacaDaEscolha(opcoes) {
   const grupo = new THREE.Group();
+  grupo.scale.setScalar(TAMANHO);
   adicionarPecaComContorno(grupo, 'posteDaEscolha', criarPoste, obterMaterial(COR_DO_POSTE, opcoes), opcoes, CONTORNO_DO_CORPO, 0, 0, -0.16);
   const letreiros = [-1, 1].map((lado, i) => {
     const seta = new THREE.Group();
@@ -59,15 +78,15 @@ export function criarPlacaDaEscolha(opcoes) {
 
   return {
     grupo,
-    escrever(...nomes) {
+    escrever(lados) {
       letreiros.forEach(({ desenho, textura }, i) => {
+        const { nome, premio, ehDoChefe } = lados[i];
         desenho.fillStyle = COR_DA_TABUA;
         desenho.fillRect(0, 0, LARGURA_DA_TEXTURA, ALTURA_DA_TEXTURA);
-        desenho.fillStyle = COR_DAS_LETRAS;
-        desenho.font = '900 48px sans-serif';
-        desenho.textAlign = 'center';
         desenho.textBaseline = 'middle';
-        desenho.fillText(nomes[i], LARGURA_DA_TEXTURA / 2, ALTURA_DA_TEXTURA / 2 + 3, LARGURA_DA_TEXTURA - 12);
+        if (nome) escreverLinha(desenho, nome, 56, 34);
+        const texto = (premio ? escreverPremio(premio, ehDoChefe) : 'Loja').toUpperCase();
+        escreverLinha(desenho, texto, nome ? 50 : 64, nome ? 100 : ALTURA_DA_TEXTURA / 2, premio ?? 'moedas');
         textura.needsUpdate = true;
       });
     },

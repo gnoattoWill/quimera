@@ -32,7 +32,7 @@ import {
 } from './combos.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr } from './terreno.js';
 import { medirMultiplicadorDoMobPego } from './mobPego.js';
-import { levarUmGolpe, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
+import { levarUmGolpe, DANO_DE_UM_GOLPE, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
 // Vida em golpes (versão 1.0.6): "vida" = golpes que ainda faltam. Desde a versão 1.0.22 (pedido
@@ -81,6 +81,8 @@ export function criarEstadoDeCombate() {
     pesoDaGuarda: 0,
     vida: GOLPES_PARA_DERROTAR_JOGADOR, // golpes que ainda faltam para desmaiar
     vidaMaxima: GOLPES_PARA_DERROTAR_JOGADOR,
+    forcaDoGolpe: 1, // vezes o dano de sempre; sobe com o prêmio da ilha (premios.js, versão 1.1.5)
+    temBolha: false, // segura o próximo golpe (vendedor.js e premios.js)
     tempoSemApanhar: 0, // segundos desde o último golpe (as estrelinhas somem aos poucos)
     golpe: null, // { passo (linha de COMBOS), tempo, jaAcertou, angulo }
     sequenciaDoCombo: '', // entradas do combo até agora (ex.: 'FF'); '' = começo
@@ -345,9 +347,9 @@ function terminarGolpe(combate, jogador) {
 }
 
 // Dano no alvo
-function aplicarDanoNoAlvo(alvo, dano, frenteX, frenteZ) {
+function aplicarDanoNoAlvo(alvo, dano, frenteX, frenteZ, forca) {
   const tamanho = Math.hypot(frenteX, frenteZ) || 1;
-  alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho);
+  alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho, 0, Math.round(DANO_DE_UM_GOLPE * forca));
 }
 
 function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstaculos) {
@@ -381,7 +383,7 @@ function acertarOuErrar(combate, jogador, alvos, passo) {
   const danoComBuff = Math.round(DANO_DO_GOLPE * passo.multiplicador * medirMultiplicadorDoMobPego(combate));
   let quicouAlguem = false;
   for (const alvo of atingidos) {
-    aplicarDanoNoAlvo(alvo, danoComBuff, frenteX, frenteZ);
+    aplicarDanoNoAlvo(alvo, danoComBuff, frenteX, frenteZ, combate.forcaDoGolpe);
     // Inimigo que está no ar: quica e continua lá em cima
     if (alvo.estaNoAr?.() && alvo.lancarParaCima) {
       alvo.lancarParaCima(VELOCIDADE_DO_QUIQUE_DO_INIMIGO);

@@ -155,6 +155,7 @@
   - [x] **Versão 1.1.2:** (GDD 9.1.2) 2 ondas de bichos por ilha antes do chefe; bichos com o dobro da vida; tiros que acertam juntos contam como um só.
   - [x] **Versão 1.1.3:** (GDD 9.1.3) jogar com dois dedos: um anda e o outro bate, pula e joga o bicho; batendo ele anda a 60%.
   - [x] **Versão 1.1.4:** (GDD 9.1.4) vida 3x e dano 6x para todos; ilhas sobem em 1 s, sem cena.
+  - [x] **Versão 1.1.5:** (GDD 9.1.5) dobro da vida e metade dos bichos por onda; 3 ilhas por tema (onda, onda, chefe); prêmio escolhido na placa; moedas e conchas no lugar das pérolas; preços 10x.
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

@@ -116,8 +116,8 @@
   <div id="telaDeBloqueio" hidden>
     <!-- Título estilizado (versão 1.0.6): cada letra com uma cor, pulando em onda -->
     <div id="tituloDoBloqueio" aria-label="yoink!"><span>y</span><span>o</span><span>i</span><span>n</span><span>k</span><span>!</span></div>
-    <!-- Pérolas já ganhas (versão 1.0.35) -->
-    <div id="perolasDoBloqueio"></div>
+    <!-- As moedas e as conchas que ele tem (versão 1.1.5) -->
+    <div id="saldoDoBloqueio"></div>
     <!-- Tempo total da última partida (versão 1.0.45) -->
     <div id="tempoDaUltimaPartida" hidden></div>
     <div id="dicaDoBloqueio">Toque para começar</div>
@@ -170,13 +170,13 @@
     </div>
   </div>
 
-  <!-- Melhorias (versão 1.0.35, telaDeMelhorias.js): distribuir as pérolas; o jogo espera -->
+  <!-- Melhorias (versão 1.0.35, telaDeMelhorias.js): distribuir as moedas; o jogo espera -->
   <div id="telaDeMelhorias" hidden>
     <div class="caixaDeConfirmacao">
       <p id="tituloDasMelhorias">Melhorias</p>
-      <p class="linhaDoFim">Pérolas livres: <span id="perolasLivres">0</span></p>
+      <p class="linhaDoFim"><i class="iconeDePremio" style="background-image: var(--icone-moedas)"></i><span id="moedasLivres">0</span></p>
       <div id="listaDeMelhorias"></div>
-      <p id="dicaDasPerolas"></p>
+      <p id="dicaDasMelhorias">Você pode tirar e pôr de novo quando quiser.</p>
       <button id="botaoFecharMelhorias" class="botaoPrincipal" type="button">Pronto</button>
     </div>
   </div>
@@ -212,8 +212,8 @@
       <p id="dicaDeArrumar" hidden></p>
       <div id="abasDaDecoracao">
         <button type="button" id="abaDeDecorar">Arrumar</button>
-        <button type="button" id="abaDosMarcos">Ganhar pérolas</button>
-        <p id="perolasDaLoja"><i class="iconeDePerola"></i><span></span></p>
+        <button type="button" id="abaDosMarcos">Conquistas</button>
+        <p id="conchasDaLoja"><i class="iconeDePremio" style="background-image: var(--icone-conchas)"></i><span></span></p>
       </div>
       <div id="lojaDaDecoracao">
         <div id="lugaresDaDecoracao"></div>
@@ -233,7 +233,7 @@
     <div class="caixaDeConfirmacao">
       <div id="topoDoVendedor">
         <p>Caranguejo-eremita</p>
-        <p><i class="iconeDePerola"></i><span id="perolasNoVendedor">0</span></p>
+        <p><i class="iconeDePremio" style="background-image: var(--icone-moedas)"></i><span id="moedasNoVendedor">0</span></p>
       </div>
       <p id="falaDoVendedor"></p>
       <div id="coisasDoVendedor"></div>
@@ -243,8 +243,8 @@
       </div>
     </div>
   </div>
-  <!-- Ganhou pérola (versão 1.0.51): aparece por cima de tudo e some sozinho -->
-  <div id="avisoDePerola" hidden><i class="iconeDePerola"></i><span><strong></strong><small></small></span></div>
+  <!-- Ganhou o prêmio da ilha (versão 1.1.5, avisoDePremio.js): aparece por cima de tudo e some sozinho -->
+  <div id="avisoDePremio" hidden><i class="iconeDePremio"></i><span><strong></strong><small></small></span></div>
 
   <!-- Catálogo de bichos e chefes (versão 1.0.40, telaDoCatalogo.js); o jogo espera -->
   <div id="telaDoCatalogo" hidden>
@@ -269,7 +269,7 @@
       <p id="tituloDoFim">Você encontrou a macaquinha!</p>
       <p id="contagemDeChegadas" class="linhaDoFim"></p>
       <p class="linhaDoFim">Tempo total: <span id="tempoDoFim">0:00</span></p>
-      <p class="linhaDoFim">Pérolas: <span id="perolasDoFim">0</span></p>
+      <p id="saldoDoFim" class="linhaDoFim"></p>
       <button id="botaoVoltarParaCasa" class="botaoPrincipal" type="button">Voltar para casa</button>
     </div>
   </div>
