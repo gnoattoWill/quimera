@@ -22,7 +22,7 @@ const RITMO_LENTO = 0.25;
 //   verFinal(cena), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), deixarBravo(), adiantarFase(), encherVida(), cairNoMar(), abrirSala(), sair(),
 //   lerOndeEsta() ('casa', 'onda', 'chefe' ou 'outra'), podePularParaOChefe(), vencerAOnda(), pularParaOChefe(),
-//   fecharBarra()
+//   abrirEditor() (o dos mapas; editorDeMapas.js), fecharBarra()
 export function criarSalaDeTestes(acoes) {
   const conteudo = document.getElementById('conteudoDosTestes');
   const sala = {
@@ -78,6 +78,8 @@ export function criarSalaDeTestes(acoes) {
     criarAcao('Encher a vida', acoes.encherVida),
   ];
 
+  const montarEditor = () => montarGrupo('Mapas', [criarAcao('Editor de mapas', acoes.abrirEditor)]);
+
   function montar() {
     conteudo.replaceChildren(...(sala.estaLigada ? montarNaSala() : montarNoJogo()));
   }
@@ -95,6 +97,7 @@ export function criarSalaDeTestes(acoes) {
     return [
       ...montarGrupo('Macaquinho e tempo', criarBotoesDeSempre()),
       ...(daIlha.length ? montarGrupo('Nesta ilha', daIlha) : []),
+      ...montarEditor(),
       ...montarGrupo('Sala de testes', [criarAcao('Ir para a sala de testes', acoes.abrirSala)]),
       dica,
     ];
@@ -104,6 +107,7 @@ export function criarSalaDeTestes(acoes) {
     const chefe = CHEFES_DA_SALA.find((item) => item.ilha === sala.ilha);
     return [
       ...montarGrupo('Macaquinho e tempo', [...criarBotoesDeSempre(), criarAcao('Cair no mar', acoes.cairNoMar)]),
+      ...montarEditor(),
       ...montarGrupo('Bicho', [
         criarAcao('Soltar 1', () => acoes.soltarBichos(1)),
         criarAcao('Soltar 5', () => acoes.soltarBichos(5)),

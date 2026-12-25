@@ -2,12 +2,14 @@
 // configurável por tileset"). Aqui só há dados: cada letra é um bloco de 2 m, e as linhas vão do norte (em cima) para o
 // sul (embaixo), como se vê na tela.
 //   .  mar        a  areia        g  piso do tema (grama, rocha, neve ou lodo)
-//   t  trilha: areia no meio do piso            p  ponte
+//   t  trilha: areia no meio do piso            p  ponte            l  gelo liso
 // canto: [coluna, linha] da primeira letra, contando do bloco do meio da ilha (0, 0); -1 na linha é um bloco ao norte.
 // Nas pontes o meio é o da ilha de onde se sai, e "leva" é onde fica o meio da outra. Elas entram nas duas ilhas de
 // propósito: onde já há chão, vale o da ilha.
 // pedras: [x, z, tamanho, altura, giro] e coqueiros: [x, z, giro], em metros a partir do meio.
 // As ilhas das ondas são sorteadas (sorteioDaIlha.js); a do chefe tem a forma daqui, e o resto dela é sorteado.
+// Um desenho feito no editor (editorDeMapas.js) entra aqui com o id dele: 'onda-tropical-1', 'chefe-gelo'... Pode ter também
+// plantas: [x, z, tamanho, altura, giro] e armadilhas: [x, z]. O jogo lê tudo por mapasDoDono.js (obterMapa).
 // Quem lê as letras é gradeDeBlocos.js; quem desenha, pisoDeBlocos.js; quem junta as partes, mapaDaArena.js.
 export const MAPAS = {
   casa: {
@@ -27,6 +29,7 @@ export const MAPAS = {
     ],
     pedras: [[-14.4, -1.8, 0.8, 1.1, -14.4], [-6.3, -5, 0.7, 0.9, -6.3], [4.5, -4.6, 0.8, 1.1, 4.5], [12.4, -5.6, 0.9, 1.3, 12.4]],
     coqueiros: [[-13.6, -4.6, 0.6], [-12.4, -7, 2.4], [-5.4, -6.8, 1.4], [-3.9, -7.9, 3.6], [3.9, -7.7, 5.2], [5.2, -7, 0.4], [13.4, -7.2, 0.2], [15, -4.6, 2.2]],
+    enfeitaSoAAreia: true, // conchas e pedrinhas só na beira: a grama é das decorações
   },
   chefe: {
     canto: [-5, -5],

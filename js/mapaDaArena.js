@@ -38,7 +38,7 @@ import { criarNuvens } from './nuvens.js';
 import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
 import { criarVulcaoDoFundo } from './vulcao.js';
 import { criarEnfeitesDoHub } from './hub.js';
-import { Z_DA_TRILHA, criarModeloDeCasa } from './ilhaDeCasa.js';
+import { Z_DA_TRILHA } from './ilhaDeCasa.js';
 import { criarPlacaDaEscolha } from './placaDaEscolha.js';
 import { PREMIO_DA_PRIMEIRA_ILHA, PREMIO_DO_KRAKEN } from './premios.js';
 import { criarMacaquinha } from './macaquinha.js';
@@ -54,11 +54,11 @@ import { viuOFinal, contarChegadas } from './historia.js';
 import { atualizarEscuridao, atualizarEscuridaoDoChefe, pedirLuz, lerForcaDasPlantas } from './escuridao.js';
 import { criarModeloDoNavio } from './navio.js';
 import { criarNeve } from './neve.js';
-import { criarIlhaFixa, criarModeloDeBlocos } from './ilhaDeBlocos.js';
+import { criarModeloDeBlocos } from './ilhaDeBlocos.js';
 import { criarIlhasDaAbertura } from './ilhasDaAbertura.js';
 import { medirCostaDaIlha, RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
 import { juntarGrades, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
-import { MAPAS } from './mapasDoMundo.js';
+import { listarMapasDeOnda, obterMapa } from './mapasDoDono.js';
 import { criarPonte } from './ponteDeBlocos.js';
 
 // ===== Valores para ajustar testando =====
@@ -101,6 +101,8 @@ const NEVE_MARINHA = 0.4; // os farelos que caem no Abismo, em relação à neve
 export const NOMES_DAS_ILHAS = { abismo: 'ABISMO', tropical: 'TROPICAL', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS', vendedor: 'VENDEDOR' };
 export const ILHA_DO_KRAKEN = TEMAS_POR_PARTIDA + 1;
 const ILHA_FINAL = ILHA_DO_KRAKEN + 1; // a da macaquinha
+const MAPA_DO_LUGAR = { casa: 'casa', vendedor: 'vendedor', final: 'macaquinha' }; // as ilhas que não são sorteadas (mapasDoMundo.js)
+const SEMENTE_DOS_MAPAS = 6; // dos enfeites do chão das ilhas desenhadas
 const PASSO_DO_CHEFE = ONDAS_ANTES_DO_CHEFE + 1; // a última ilha de cada tema
 // ========================================
 
@@ -173,13 +175,21 @@ export function criarArena() {
   const malhasQueEscondem = [];
   function criarModelo(tipo) {
     const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS)
-      : tipo === 'vendedor' || tipo === 'final' ? criarIlhaFixa(PALETAS.tropical, OPCOES_DOS_MAPAS, tipo === 'final' ? 'macaquinha' : 'vendedor')
+      : MAPA_DO_LUGAR[tipo] ? criarModeloDeBlocos(PALETAS.tropical, OPCOES_DOS_MAPAS, 'tropical', { temArmadilhas: false, temSorteio: false })
         : criarModeloDeBlocos(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, tipo);
     modelo.grupo.visible = false;
     cena.add(modelo.grupo);
-    modelo.objetos = modelo.solidosLocais.map((solido) => objetosDestrutiveis.criarObjeto(solido));
-    malhasQueEscondem.push(...modelo.malhasQueEscondem);
+    modelo.objetos = [];
+    completarObjetos(modelo, tipo);
     return modelo;
+  }
+  // Um objeto que quebra para cada pedra e coqueiro (o mapa desenhado pode ter pedido mais). Em casa não se luta
+  function completarObjetos(modelo, tipo) {
+    if (tipo === 'casa') return;
+    const [jaTem, jaEscondem] = [modelo.objetos.length, modelo.quantasEscondem ?? 0];
+    modelo.objetos.push(...modelo.solidosLocais.slice(jaTem).map((solido) => objetosDestrutiveis.criarObjeto(solido)));
+    malhasQueEscondem.push(...modelo.malhasQueEscondem.slice(jaEscondem));
+    modelo.quantasEscondem = modelo.malhasQueEscondem.length;
   }
   const estaEmUso = (modelo) => ilhas.some((ilha) => ilha.modelo === modelo);
   function pegarModeloLivre(tipo) {
@@ -196,9 +206,7 @@ export function criarArena() {
   const GRUPO_VAZIO = new THREE.Group();
   const ilhas = [0, 1, 2].map(() => ({ modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, ehVulcanica: false, ehHub: false, ehFinal: false, x: 0, z: 0, altura: ALTURA_DO_FUNDO }));
   // A casa tem um modelo só dela, comprido (versão 1.0.53); até a 1.0.52 era a 1ª ilha tropical
-  const modeloDeCasa = { ...criarModeloDeCasa(bioma.paleta, OPCOES_DOS_MAPAS), objetos: [] };
-  modeloDeCasa.grupo.visible = false;
-  cena.add(modeloDeCasa.grupo);
+  const modeloDeCasa = criarModelo('casa');
   modelosPorTipo.casa = [modeloDeCasa];
   const enfeitesDoHub = criarEnfeitesDoHub(OPCOES_DOS_MAPAS);
   modeloDeCasa.grupo.add(enfeitesDoHub.grupo);
@@ -249,6 +257,7 @@ export function criarArena() {
   let pedidas = []; // só para testes: os tipos das primeiras ilhas
   let podeTerVendedor = false; // solto, e ainda não apareceu nesta partida
   let vendedorVemJa = false; // só para testes: na primeira escolha
+  let mapaPedido = null; // idem: o id do desenho da próxima ilha de onda
   const sementesPedidas = []; // só para testes: as próximas ilhas saem destes sorteios
   let vendedor = null; // a barraca, montada quando ele pode aparecer
   const visitadas = []; // os tipos das ilhas onde ele já lutou nesta partida
@@ -277,9 +286,26 @@ export function criarArena() {
   function vestirIlha(ilha, tipo, ehDoChefe = false) {
     despirIlha(ilha);
     const modelo = pegarModeloLivre(tipo);
-    modelo.sortear?.(sementesPedidas.shift() ?? Math.floor(Math.random() * 2 ** 32), ehDoChefe);
+    const idDoMapa = escolherMapa(tipo, ehDoChefe);
+    const mapa = idDoMapa && obterMapa(idDoMapa);
+    modelo.sortear?.(mapa ? SEMENTE_DOS_MAPAS : sementesPedidas.shift() ?? Math.floor(Math.random() * 2 ** 32), ehDoChefe, mapa);
+    completarObjetos(modelo, tipo);
     const temLama = tipo === 'lama';
-    Object.assign(ilha, { modelo, grupo: modelo.grupo, objetos: modelo.objetos, tipo: temLama ? 'tropical' : tipo, temLama, ehVulcanica: tipo === 'vulcanica', vizinhas: undefined });
+    Object.assign(ilha, { modelo, idDoMapa, grupo: modelo.grupo, objetos: modelo.objetos, tipo: temLama ? 'tropical' : tipo, temLama, ehVulcanica: tipo === 'vulcanica', vizinhas: undefined });
+  }
+  // O id do desenho desta ilha, ou null: sorteada (versão 1.1.13; mapasDoDono.js). Nas ondas, um dos desenhos do tema,
+  // de preferência um que não esteja à vista
+  function escolherMapa(tipo, ehDoChefe) {
+    if (tipo === 'navio') return null;
+    if (MAPA_DO_LUGAR[tipo]) return MAPA_DO_LUGAR[tipo];
+    if (ehDoChefe) return 'chefe-' + tipo;
+    const pedido = mapaPedido;
+    mapaPedido = null;
+    if (pedido) return pedido;
+    const podem = listarMapasDeOnda(tipo).filter(obterMapa);
+    const novos = podem.filter((id) => !ilhas.some((ilha) => ilha.idDoMapa === id));
+    const lista = novos.length > 0 ? novos : podem;
+    return lista[Math.floor(Math.random() * lista.length)] ?? null;
   }
   // O lugar fica vazio, e o modelo, livre para outro
   function despirIlha(ilha) {
@@ -287,7 +313,7 @@ export function criarArena() {
     ilha.grupo.visible = false;
     if (macaquinha.modelo.parent === ilha.grupo) ilha.grupo.remove(macaquinha.modelo);
     for (const objeto of ilha.objetos) objeto.podeSerAcertado = false;
-    Object.assign(ilha, { modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, ehVulcanica: false, ehHub: false, ehFinal: false });
+    Object.assign(ilha, { modelo: null, idDoMapa: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, ehVulcanica: false, ehHub: false, ehFinal: false });
   }
   function levarMacaquinhaParaCasa() {
     if (!viuOFinal()) return;
@@ -448,14 +474,17 @@ export function criarArena() {
   }
   function prepararCaminho(passagem, ilha, tipo, idDaPonte) {
     const atual = ilhaAtual();
-    const [coluna, linha] = MAPAS[idDaPonte].leva;
+    const mapaDaPonte = obterMapa(idDaPonte);
+    const [coluna, linha] = mapaDaPonte.leva;
     vestirIlha(ilha, tipo, vaiParaOChefe());
     if (tipo === 'final') receberMacaquinha(ilha);
     Object.assign(passagem, { ilha, x: atual.x, z: atual.z, coluna, linha });
     posicionarIlha(ilha, atual.x + coluna * TAMANHO_DO_BLOCO, atual.z + linha * TAMANHO_DO_BLOCO, ALTURA_DO_FUNDO);
     restaurarObjetosDaIlha(ilha);
     const { grade } = atual.modelo;
-    passagem.ponte.escolher(idDaPonte, (daColuna, daLinha) => Boolean(grade?.tem(daColuna, daLinha) || ilha.modelo.grade?.tem(daColuna - coluna, daLinha - linha)));
+    // A 2ª ponte não repete os blocos da 1ª
+    const daPrimeira = passagem.indice === 1 ? passagens[0].ponte.grade : null;
+    passagem.ponte.escolher(mapaDaPonte, (daColuna, daLinha) => Boolean(grade?.tem(daColuna, daLinha) || daPrimeira?.tem(daColuna, daLinha) || ilha.modelo.grade?.tem(daColuna - coluna, daLinha - linha)));
     mudarAlturaDaPassagem(passagem, ALTURA_DO_FUNDO);
     return passagem;
   }
@@ -703,7 +732,8 @@ export function criarArena() {
     // ehDeOnda: com armadilhas, como as das ondas (versão 1.1.8)
     irParaIlhaDeTeste(tipo, ehDeOnda = false) {
       temCrocodilo = tipo === 'lama';
-      if (tipo !== 'final' && !temCrocodilo) pedidas = [tipo]; // as secretas também são montadas
+      if (tipo === 'vendedor') montarIlhaDoVendedor();
+      else if (tipo !== 'final' && !temCrocodilo) pedidas = [tipo]; // as secretas também são montadas
       montarIlhasQueFaltam();
       proximas = [];
       for (const ilha of ilhas) {
@@ -725,6 +755,19 @@ export function criarArena() {
       conves.restaurar();
       fase = 'parada';
       definirChao(false);
+    },
+    // Editor de mapas (versão 1.1.13): a próxima ilha de onda sai deste desenho
+    pedirMapa(id) {
+      mapaPedido = id;
+    },
+    // Idem, na sala de testes: as duas pontes, já em cima e ligadas à ilha de agora
+    ligarPontesDeTeste(premios) {
+      passoDoTema = 1;
+      prepararProximasIlhas(premios);
+      mudarAlturaDasProximas(0);
+      fase = 'ligadas';
+      tempoDaFase = 0;
+      definirChao(true);
     },
     // Testes no jogo (versão 1.1.11): a ilha de onda onde ele está vira, no mesmo lugar, a do chefe do tema
     virarIlhaDoChefe(jaGanhouOPremio) {

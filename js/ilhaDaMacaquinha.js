@@ -29,6 +29,12 @@ const FLORES = [[-2.5, -3.2], [-2.9, -2.7], [-1.9, -2.9], [2.7, -6.6], [3.1, -6.
 const TUFOS = [[-1.7, -7.6], [1.5, -7.9], [3.4, -5.3], [-2.6, -4.1], [2.2, -2.6], [-1.2, -2.4], [-3.4, -1.9]];
 // A cerca: ripas ao longo desta linha, no lado de trás da casinha
 const CERCA = [[-6.9, -2.1], [-7.1, -3.2], [-6.9, -4.3], [-6.4, -5.4], [-5.6, -6.3], [-4.5, -6.9]];
+// Onde nada mais pode ficar, e sempre há chão (editorDeMapas.js): [x, z, raio]
+export const LUGARES_OCUPADOS = [
+  [LUGAR_DA_CASINHA.x, LUGAR_DA_CASINHA.z, RAIO_DA_CASINHA + 0.1], [LUGAR_DO_PIQUENIQUE.x, LUGAR_DO_PIQUENIQUE.z, 1.6], [LUGAR_DA_MACAQUINHA.x, LUGAR_DA_MACAQUINHA.z, 0.6],
+  ...[...FLORES, ...TUFOS, ...CERCA].map(([x, z]) => [x, z, 0.15]),
+];
+
 const criarParede = () => criarPecaPorAneis([
   { y: 0, pontos: anelRedondo(8, RAIO_DA_CASINHA, RAIO_DA_CASINHA), luz: 0.95 },
   { y: ALTURA_DA_PAREDE, pontos: anelRedondo(8, RAIO_DA_CASINHA * 0.95, RAIO_DA_CASINHA * 0.95) },

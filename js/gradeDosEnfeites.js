@@ -7,7 +7,8 @@
 // lugar dele é o canto: { coluna, linha, giro }, com giro de 0 a 3 (quartos de volta).
 import { LUGARES_DA_DECORACAO, LUGARES_DO_QUARTO, lerArrumados } from './decoracao.js';
 import { COMECO_DE_CASA, FIM_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
-import { MAPAS } from './mapasDoMundo.js';
+import { acharBloco, lerMapa } from './gradeDeBlocos.js';
+import { obterMapa } from './mapasDoDono.js';
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA, LUGAR_DA_PLACA } from './hub.js';
 import { MORADORES } from './moradores.js';
 import { LUGAR_DA_GARRAFA, LUGAR_DELA_EM_CASA } from './correio.js';
@@ -17,14 +18,13 @@ const DO_MEIO_ATE_A_BEIRA = 6.6; // metros de grama onde se pode pôr enfeite
 const CASA = LUGAR_DA_CABANA;
 
 // Onde não se põe nada. Círculos [x, z, raio] e retângulos [xMenor, xMaior, zMenor, zMaior].
-// Quem ainda não foi solto já tem o lugar guardado
-const CIRCULOS_DA_ILHA = [
+// Quem ainda não foi solto já tem o lugar guardado. As pedras e os coqueiros vêm do mapa da casa (lerCasa)
+export const CIRCULOS_DA_ILHA = [
   [CASA.x, CASA.z, 2.5],
   [LUGAR_DA_PLACA.x, LUGAR_DA_PLACA.z, 0.6],
   [LUGAR_DA_OSTRA.x, LUGAR_DA_OSTRA.z, 1],
   [LUGAR_DA_GARRAFA.x, LUGAR_DA_GARRAFA.z, 0.5], [LUGAR_DELA_EM_CASA.x, LUGAR_DELA_EM_CASA.z, 0.6],
   ...MORADORES.filter(({ lugar }) => lugar).map(({ lugar }) => [lugar.x, lugar.z, 0.7]),
-  ...MAPAS.casa.coqueiros.map(([x, z]) => [x, z, 0.45]), ...MAPAS.casa.pedras.map(([x, z, tamanho]) => [x, z, tamanho]),
   ...PES_DO_VARAL.map(([x, z]) => [x, z, 0.3]),
 ];
 const RETANGULOS_DA_ILHA = [
@@ -33,6 +33,20 @@ const RETANGULOS_DA_ILHA = [
   // Na frente de quem se toca, para nada tapar
   [LUGAR_DA_OSTRA.x - 0.5, LUGAR_DA_OSTRA.x + 0.5, LUGAR_DA_OSTRA.z, Z_DA_TRILHA],
 ];
+// O mapa da casa: { circulos, temChao(x, z) }. Refeito só quando o dono muda o desenho (editorDeMapas.js)
+let casaLida = null;
+function lerCasa() {
+  const mapa = obterMapa('casa');
+  if (casaLida?.mapa !== mapa) {
+    const { grade } = lerMapa(mapa);
+    casaLida = {
+      mapa,
+      circulos: [...CIRCULOS_DA_ILHA, ...mapa.coqueiros.map(([x, z]) => [x, z, 0.45]), ...mapa.pedras.map(([x, z, tamanho]) => [x, z, tamanho])],
+      temChao: (x, z) => grade.tem(acharBloco(x), acharBloco(z)),
+    };
+  }
+  return casaLida;
+}
 // No quarto: a entrada (os tapetes podem)
 const RETANGULOS_DO_QUARTO = [[-1, 1, 1.5, 3]];
 const JANELAS = [[-3.95, -2.5, 1.25, 2.55], [2.5, 3.95, 1.25, 2.55]]; // com a moldura
@@ -49,7 +63,7 @@ const naBeiraDaIlha = (x, z) => Math.hypot(x - limitar(x, COMECO_DE_CASA, FIM_DE
 export const SUPERFICIES = {
   ilha: {
     celula: 1, x: -16, y: -7, colunas: 32, linhas: 13, podeGirar: true,
-    podeUsar: (x, z) => !naBeiraDaIlha(x + 0.5, z + 0.5) && !estaBloqueado(CIRCULOS_DA_ILHA, RETANGULOS_DA_ILHA, x, z, 1),
+    podeUsar: (x, z) => !naBeiraDaIlha(x + 0.5, z + 0.5) && lerCasa().temChao(x + 0.5, z + 0.5) && !estaBloqueado(lerCasa().circulos, RETANGULOS_DA_ILHA, x, z, 1),
   },
   // Quarto maior desde a versão 1.0.62; os lugares guardados antes andam junto (decoracao.js)
   quarto: {

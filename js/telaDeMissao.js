@@ -82,6 +82,8 @@ import {
 import { escolherLugarNaIlha } from './lugaresDosMobs.js';
 import { definirTerreno, obterSolidos, obterAlturaDoChao, estaNoAr, DIFERENCA_DE_ALTURA_PARA_ACERTAR } from './terreno.js';
 import { criarSalaDeTestes } from './salaDeTestes.js';
+import { criarEditorDeMapas } from './editorDeMapas.js';
+import { lerFichaDoMapa } from './mapasDoDono.js';
 import { trazerParaOMarNaTela } from './marNaTela.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarEspirrosDeAgua, criarBolasDeFogo } from './efeitosDeParticulas.js';
 import { criarEstrelinhas } from './estrelinhas.js';
@@ -487,6 +489,27 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (etapaDaIlha === 'chefe' && estaEmCena) trocarMusica(chefe.ficha.nome, chefe.fase);
     else trocarMusica(null);
   }
+  // ---------- Editor de mapas (versão 1.1.13; editorDeMapas.js) ----------
+  // Testar é na sala de testes, para nada contar no jogo. A casa e a ponte reta se veem em casa mesmo
+  const editorDeMapas = criarEditorDeMapas({
+    aoTestar(id) {
+      if (id === 'casa' || id === 'ponteReta') aoRecomecar({ pularCamera: true });
+      else if (salaDeTestes.estaLigada) testarMapa(id);
+      else aoRecomecar({ pularCamera: true, vaiParaOsTestes: true, mapaParaTestar: id });
+    },
+  });
+  function testarMapa(id) {
+    const { parte, tipo } = lerFichaDoMapa(id);
+    if (parte === 'onda') mapa.pedirMapa(id);
+    const ehDeOnda = parte === 'onda' || parte === 'ponte';
+    salaDeTestes.ilha = parte === 'macaquinha' ? 'final' : parte === 'vendedor' ? 'vendedor' : tipo;
+    irParaIlhaDeTeste(salaDeTestes.ilha, ehDeOnda);
+    if (parte === 'vendedor' || parte === 'macaquinha') porJogadorEm(0, 7, Math.PI);
+    if (parte !== 'ponte') return;
+    mapa.ligarPontesDeTeste(sortearPremios(combate));
+    montarAlvos();
+  }
+
   // ---------- Testes, na sala (versão 1.0.63) e no jogo (versão 1.1.11): salaDeTestes.js ----------
   const salaDeTestes = criarSalaDeTestes({
     trocarIlha: irParaIlhaDeTeste,
@@ -529,6 +552,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     abrirSala() {
       if (estaAtiva && tempoDesmaiado < 0) aoRecomecar({ pularCamera: true, vaiParaOsTestes: true });
     },
+    abrirEditor: () => editorDeMapas.abrir(),
     fecharBarra: () => barraDoMenu.fechar(),
     lerOndeEsta() {
       if (tempoDesmaiado >= 0 || encontro.fase) return 'outra';
@@ -859,6 +883,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mostrarObjetivo();
     };
     novoMapa.avisos.aoChegarNaNova = () => {
+      if (salaDeTestes.estaLigada) return; // atravessou uma ponte de teste (versão 1.1.13): nada começa
       if (tempoDesmaiado >= 0) return;
       if (novoMapa.estaNaIlhaFinal?.()) {
         comecarEncontro(); // a ilha da macaquinha (versão 1.0.26): sem ondas
@@ -2419,7 +2444,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         comecarFase();
         passeio.mostrar(false);
         definirJoystickHabilitado(true);
-        irParaIlhaDeTeste(salaDeTestes.ilha);
+        if (parametros.mapaParaTestar) testarMapa(parametros.mapaParaTestar);
+        else irParaIlhaDeTeste(salaDeTestes.ilha);
         salaDeTestes.abrir();
         mostrarObjetivo();
         pularCameraParaOEnquadramento();
@@ -2445,6 +2471,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       avisoDePremio.esconder();
       estaAtiva = false;
       telaDeBloqueio.hidden = true;
+      editorDeMapas.fechar();
       barraDoMenu.esconder();
       ondasDeImpacto.esconderTudo();
       estouroDosTiros.esconderTudo();
@@ -2471,7 +2498,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         atualizarTelaDeInicio(segundosDoQuadro);
         return;
       }
-      if (barraDoMenu.estaComPainelAberto()) return; // o jogo espera
+      if (barraDoMenu.estaComPainelAberto() || editorDeMapas.estaAberto()) return; // o jogo espera
       segundosDoQuadro *= salaDeTestes.ritmo;
       atualizarMusica();
       if (telaDeConversa.estaAberta()) {
