@@ -10,12 +10,15 @@ import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { tocarEstrelaAparecendo, tocarEstrelaSumindo } from './sons.js';
 
-export const GOLPES_PARA_DERROTAR_MOB = 6; // versão 1.1.2, pedido do dono: o dobro (eram 3)
+// Versão 1.1.4 (pedido do dono): vida 3 vezes maior e dano 6 vezes maior, em todos (macaquinho, bichos e chefes).
+// Os "GOLPES" do código viraram pontos: um golpe comum tira DANO_DE_UM_GOLPE
+export const DANO_DE_UM_GOLPE = 6;
+export const GOLPES_PARA_DERROTAR_MOB = 18; // pontos de vida (eram 6)
 export const ESTRELAS_DO_NOCAUTE = 3; // girando em cima do mob tonto
 // Versão 1.0.22 (pedido do dono): o jogador tem uma barra de vida de 5 golpes (na tela); as
 // estrelinhas dele só aparecem quando está tonto. Os mobs têm barrinha e estrelas no nocaute.
 // Versão 1.0.27 (pedido do dono: "faça jogador ter o dobro da vida"): 10 golpes.
-export const GOLPES_PARA_DERROTAR_JOGADOR = 10;
+export const GOLPES_PARA_DERROTAR_JOGADOR = 30; // pontos de vida (eram 10)
 
 const RAIO_DA_RODA = 0.4; // metros (roda de 3); rodas maiores abrem um pouco
 const TAMANHO_DA_ESTRELA = 0.2; // metros (raio das pontas)
@@ -43,7 +46,7 @@ function criarGeometriaDaEstrela() {
 // Um golpe acertou "alvo" (precisa de vida e tempoSemApanhar): acende uma estrela.
 // golpes: quanto o golpe vale (1; o tapa com a Pimenta vale 1,5, versão 1.0.28).
 // Devolve true se foi o golpe que derrota.
-export function levarUmGolpe(alvo, golpes = 1) {
+export function levarUmGolpe(alvo, golpes = DANO_DE_UM_GOLPE) {
   alvo.vida = Math.max(0, alvo.vida - golpes);
   alvo.tempoSemApanhar = 0;
   return alvo.vida <= 0;

@@ -512,6 +512,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.4 Vida 3x, dano 6x e ilhas rápidas (versão 1.1.4, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Vida 3 vezes maior e dano 6 vezes maior** para o macaquinho, os bichos e os chefes. Com isso as lutas levam metade dos golpes (decisão do dono).
+  - Vida: macaquinho 30 (+6 por nível de Mais vida), bicho 18, chefes 312, 348, 384 e 420 (ilhas 1 a 4), tentáculo 45, Kraken 540 no total.
+  - Dano no macaquinho: golpe de chefe 24, tiro de chefe 12, bolha do peixe, tiros do mar e chão quente 6.
+  - Dano dele: golpe com o peixe 6 no bicho e 12 no chefe; bicho jogado 18 (derruba um bicho inteiro) e 24 no chefe. O tapa continua sem dano.
+  - Pedras, coqueiros e gaiola continuam em 3 golpes.
+- **Sem a cena das ilhas subindo:** elas sobem em 1 s (eram 4) com espirros d'água, sem parar o jogo. A placa mostra os nomes. As apresentações dos bichos e dos chefes continuam.
+- Plano da próxima parte (versão 1.1.5, aprovado): 3 ilhas seguidas por tema (onda, onda, chefe), prêmio escolhido na placa e ganho ao vencer, moedas e conchas no lugar das pérolas, preços 10x.
+
 ### 9.1.3 Dois dedos: um anda e o outro bate (versão 1.1.3, pedido do dono; vale mais que as seções abaixo e que a 5 onde discordar)
 - **Na luta cada dedo faz o seu gesto sozinho**, até 2 ao mesmo tempo. O primeiro que se **arrasta** é o joystick; o outro **toca para bater**, **desliza para cima para pular** e **para baixo para jogar o bicho**. Tanto faz o lado da tela e qual dedo encostou antes. Com um dedo só continua tudo igual.
 - Batendo depressa com o outro dedo, um toque que escorrega um pouco (menos de 40 px, em até 0,3 s) ainda conta como toque.

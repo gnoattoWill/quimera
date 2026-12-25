@@ -19,17 +19,18 @@
 import * as THREE from 'three';
 import { obterAlturaDoChao, obterSolidos } from './terreno.js';
 import { RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
+import { DANO_DE_UM_GOLPE } from './estrelinhas.js';
 import { criarCaraDoChefe, zerarCara, incharCara, fazerCareta, estaDeBocaAberta, desfazerCareta, mostrarCareta } from './reacoesDosChefes.js';
 import { criarRosto, zerarRosto, moverRosto } from './rostoDoChefe.js';
 import { criarRaiva, zerarRaiva, corar, medirTremidaDaRaiva, soltarOndaDeRaiva, moverOndaDeRaiva } from './raivaDoChefe.js';
 
 // ===== Valores para ajustar testando =====
-export const DANO_DO_GOLPE_COM_BICHO = 2;
-export const DANO_DO_BICHO_ARREMESSADO = 4;
+export const DANO_DO_GOLPE_COM_BICHO = 12; // versão 1.1.4, pedido do dono: 6 vezes (era 2)
+export const DANO_DO_BICHO_ARREMESSADO = 24; // (era 4)
 // Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
 // 34, 34 e 40)
-const VIDA_POR_ILHA = [104, 116, 128, 140]; // versão 1.0.71 (pedido do dono): 50% a mais (69 a 93 desde a 1.0.55)
+const VIDA_POR_ILHA = [312, 348, 384, 420]; // versão 1.1.4 (pedido do dono): o triplo (104 a 140 desde a 1.0.71)
 const FASES = 3; // versão 1.0.57
 const ACELERACAO_NA_FASE_3 = 1.08;
 const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem apanhar: a careta e o som voltam ao começo
@@ -131,11 +132,11 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
     risoRestante: 0,
     estaEscondido: false, // dentro de um buraco (Moreia): o tapa não acerta e não empurra o jogador
     controladoPorFora: false, // a apresentação mexe no modelo: a base não o coloca no lugar
-    // A tela diz quanto vale cada golpe (tapa ou bicho): golpes = 1, ou mais com a Pimenta
+    // A tela diz quanto vale cada golpe (com o bicho na mão)
     medirValorDoGolpe: null,
     // Os golpes do jogador chegam aqui (tapa.js, combate.js, mobPego.js). forca: só a
-    // reação visual (combate.js); golpes: quantos golpes vale (o tapa com a Pimenta vale mais)
-    receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, golpes = 1) {
+    // reação visual (combate.js); golpes: quantos pontos de vida ele tira
+    receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, golpes = DANO_DE_UM_GOLPE) {
       if (dano <= 0) return;
       const valor = chefe.medirValorDoGolpe ? chefe.medirValorDoGolpe(golpes) : golpes;
       causarDanoNoChefe(chefe, valor, frenteX, frenteZ);
@@ -370,7 +371,7 @@ function colocarModeloNoLugar(chefe) {
 
 // ---------- Dano ----------
 
-// Um golpe de "valor" (em tapas) acertou o chefe
+// Um golpe de "valor" pontos acertou o chefe
 export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
   if (!chefe.podeSerAcertado || !chefe.estaLutando) return;
   let dano = valor;

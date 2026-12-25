@@ -27,7 +27,7 @@ import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
-import { criarEstrelinhas, levarUmGolpe, ESTRELAS_DO_NOCAUTE, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
+import { criarEstrelinhas, levarUmGolpe, DANO_DE_UM_GOLPE, ESTRELAS_DO_NOCAUTE, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { criarSopro } from './tirosDosMobs.js';
 import { tocarEstrelaAparecendo } from './sons.js';
@@ -305,8 +305,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // Chamado pelo combate (a mesma forma dos chefes). Versão 1.0.6 (decisão do dono): sem vida;
     // todo golpe que acerta acende uma estrelinha e o último derrota (o tamanho do dano não importa).
     // dano 0: só o tranco, sem estrela nem trava.
-    // golpes (versão 1.0.28): quanto o golpe vale (o tapa com a Pimenta vale 1,5)
-    receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, golpes = 1) {
+    // golpes (versão 1.0.28): quantos pontos de vida ele tira
+    receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, golpes = DANO_DE_UM_GOLPE) {
       if (!mob.podeSerAcertado) return;
       mob.tranco = 1;
       if (dano <= 0) return;
