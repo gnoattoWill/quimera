@@ -1,21 +1,21 @@
 // Chão das ilhas (GDD 8.2 e 13). Versão 1.0.6: arena redonda feita de formas (sem grade de blocos).
-// Versão 1.0.7 (pedido do dono: ilhas que sobem do mar, ligadas por uma passagem de areia): o chão
+// Versão 1.0.7 (pedido do dono: ilhas que sobem do mar, ligadas por pontes de areia): o chão
 // é a soma de algumas formas planas (altura 0), que o arquipélago (mapaDaArena.js) troca durante
 // o jogo:
 // - ILHAS: círculos (x, z, raio). cortes (opcional, versão 1.0.40): lados que caíram do convés do
 //   navio (navio.js): lista de { direcaoX, direcaoZ, limite }, em metros a partir do meio. grade (versão 1.1.8): a ilha
-//   feita de blocos (sorteioDaIlha.js); aí quem diz onde há chão é ela, e não o círculo;
-// - FAIXAS: a passagem de areia entre duas ilhas (segmento de A até B, com meia largura);
+//   feita de blocos (gradeDeBlocos.js); aí quem diz onde há chão é ela, e não o círculo. Desde a versão 1.1.12, quando
+//   as pontes sobem, a ilha, as pontes e as próximas viram uma grade só;
 // - SÓLIDOS: pedras e coqueiros (círculos com altura). Ninguém atravessa; quem anda desliza em
 //   volta. O jogador PULA para cima das pedras (escalar saiu na versão 1.0.84)
 //   (o topo delas vira chão); quem está acima de um sólido passa por cima dele. soBloqueia: true
 //   (versão 1.0.46: moradores e enfeites de casa): ninguém sobe nem passa por cima.
 // Quem é lançado para cima (pulo, golpe que joga longe) ou sai do topo de uma pedra cai
 // com gravidade até o chão embaixo.
-// Uso: definirTerreno({ ilhas: [], faixas: [], solidos: [] }) ao entrar no mapa (null = sem limite).
+// Uso: definirTerreno({ ilhas: [], solidos: [] }) ao entrar no mapa (null = sem limite).
 // O objeto é o mesmo o jogo todo: o arquipélago muda as listas dele.
 
-import { acharBloco, TAMANHO_DO_BLOCO } from './sorteioDaIlha.js';
+import { acharBloco, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 
 // Queda: aceleração para baixo (m/s²) e o maior intervalo entre dois quadros
 export const GRAVIDADE = 25;
@@ -29,7 +29,7 @@ const FOLGA_DO_DESVIO = 1.2;
 // Quem está até esta altura abaixo do topo de um sólido já conta como "em cima" dele
 const TOLERANCIA_DO_TOPO = 0.35;
 
-let arenaAtual = null; // { ilhas, faixas, solidos } ou null
+let arenaAtual = null; // { ilhas, solidos } ou null
 
 // Liga o chão do mapa atual (ou null)
 export function definirTerreno(arena) {
@@ -56,7 +56,7 @@ export function obterAlturaDoChao(x, z, alturaAtual = 0) {
   return 0;
 }
 
-// ---------- Onde dá para pisar: ilhas e faixas ----------
+// ---------- Onde dá para pisar ----------
 
 // O mesmo, dentro de um bloco: a folga só vale nos lados e nas quinas que dão para o mar
 const MEIO_BLOCO = TAMANHO_DO_BLOCO / 2;
@@ -131,30 +131,14 @@ function medirQuantoPassouDoCorte(ilha, corte, x, z) {
   return (x - ilha.x) * corte.direcaoX + (z - ilha.z) * corte.direcaoZ - (corte.limite - FOLGA_DO_CORPO);
 }
 
-// Ponto mais perto de (x, z) dentro da faixa (encolhida pela folga dos lados). Escreve em "saida".
-function projetarNaFaixa(faixa, x, z, saida) {
-  const comprimentoX = faixa.bx - faixa.ax;
-  const comprimentoZ = faixa.bz - faixa.az;
-  const comprimento = Math.hypot(comprimentoX, comprimentoZ) || 1;
-  const direcaoX = comprimentoX / comprimento;
-  const direcaoZ = comprimentoZ / comprimento;
-  const avanco = Math.min(comprimento, Math.max(0, (x - faixa.ax) * direcaoX + (z - faixa.az) * direcaoZ));
-  const limiteDoLado = faixa.meiaLargura - FOLGA_DO_CORPO;
-  const lado = Math.min(limiteDoLado, Math.max(-limiteDoLado, (x - faixa.ax) * -direcaoZ + (z - faixa.az) * direcaoX));
-  saida.x = faixa.ax + direcaoX * avanco - direcaoZ * lado;
-  saida.z = faixa.az + direcaoZ * avanco + direcaoX * lado;
-}
-
 const pontoProjetado = { x: 0, z: 0 };
-// Põe (lugar.x, lugar.z) no ponto de chão mais perto (ilhas e faixas). Sem nenhuma forma, não mexe.
+// Põe (lugar.x, lugar.z) no ponto de chão mais perto de alguma ilha. Sem nenhuma, não mexe.
 function manterNoChao(lugar) {
   let melhorX = lugar.x;
   let melhorZ = lugar.z;
   let menorDistancia = Infinity;
-  const formas = [...arenaAtual.ilhas, ...arenaAtual.faixas];
-  for (const forma of formas) {
-    if (forma.meiaLargura === undefined) projetarNaIlha(forma, lugar.x, lugar.z, pontoProjetado);
-    else projetarNaFaixa(forma, lugar.x, lugar.z, pontoProjetado);
+  for (const ilha of arenaAtual.ilhas) {
+    projetarNaIlha(ilha, lugar.x, lugar.z, pontoProjetado);
     const distancia = Math.hypot(pontoProjetado.x - lugar.x, pontoProjetado.z - lugar.z);
     if (distancia < 0.0001) return; // já está no chão
     if (distancia < menorDistancia) {
@@ -168,7 +152,7 @@ function manterNoChao(lugar) {
   lugar.z = melhorZ;
 }
 
-// (x, z) está em cima de alguma ilha ou faixa?
+// (x, z) está em cima de alguma ilha?
 function estaNoChaoFirme(x, z) {
   for (const ilha of arenaAtual.ilhas) {
     if (ilha.grade) {
@@ -178,10 +162,6 @@ function estaNoChaoFirme(x, z) {
     }
     if (Math.hypot(x - ilha.x, z - ilha.z) > ilha.raio - FOLGA_DO_CORPO) continue;
     if (!ilha.cortes || ilha.cortes.every((corte) => medirQuantoPassouDoCorte(ilha, corte, x, z) <= 0.001)) return true;
-  }
-  for (const faixa of arenaAtual.faixas) {
-    projetarNaFaixa(faixa, x, z, pontoProjetado);
-    if (Math.hypot(pontoProjetado.x - x, pontoProjetado.z - z) < 0.001) return true;
   }
   return false;
 }

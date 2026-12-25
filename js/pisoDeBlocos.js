@@ -1,11 +1,15 @@
 // O chão das ilhas, montado com peças de 2 m (versão 1.1.8, pedido do dono: "faça ilhas com tilesets"). Tileset é um
 // jogo de peças quadradas que se encaixam: piso, beira e quina. Cada tema tem o dele:
 // - tropical: areia em volta e grama xadrez no meio, com tufos, flores, conchas e pedrinhas;
+//   (a casa, a ilha do vendedor e a da macaquinha usam este também, desde a versão 1.1.12)
 // - vulcânica: cascalho e placas de rocha; gelo: neve e placas de gelo liso (onde se escorrega); abismo: lodo.
 // Tudo vira UMA malha só, com a cor em cada ponto: a placa de vídeo desenha a ilha de uma vez.
-// Que blocos têm chão vem do sorteio (sorteioDaIlha.js).
+// Que blocos têm chão vem do sorteio (sorteioDaIlha.js) ou de um mapa desenhado (mapasDoMundo.js).
+// Versão 1.1.12 (pedido do dono: o mundo todo num tileset só): as ilhas e as pontes são malhas separadas, para subirem e
+// afundarem, mas cada bloco olha também os vizinhos da parte ao lado. Assim a beira, a quina e a praia só aparecem
+// onde é mar mesmo, e não há emenda entre a ilha e a ponte.
 import * as THREE from 'three';
-import { TAMANHO_DO_BLOCO } from './sorteioDaIlha.js';
+import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 
 // ===== Valores para ajustar testando =====
 const PEDACOS = 4; // de cada bloco, por lado: a curvatura do mundo dobra por eles
@@ -21,6 +25,7 @@ const ENFEITES = 0.5; // chance de cada bloco ter um
 
 const PASSO = TAMANHO_DO_BLOCO / PEDACOS;
 const LADOS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const CANTOS = [...LADOS, [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 // Junta triângulos com cor. ponto: [x, y, z]; cor: THREE.Color
 class Malha {
@@ -38,6 +43,7 @@ class Malha {
 
   // Reaproveita a mesma geometria a cada ilha
   escrever(geometria) {
+    geometria.dispose(); // solta da placa de vídeo o chão de antes
     geometria.deleteAttribute('normal'); // a de antes tinha outro tamanho
     geometria.setAttribute('position', new THREE.Float32BufferAttribute(this.pontos, 3));
     geometria.setAttribute('color', new THREE.Float32BufferAttribute(this.cores, 3));
@@ -66,11 +72,13 @@ function lerParaFora(temBloco, x, z) {
 
 // Uma camada de blocos: as quinas ficam cortadas, e as beiras, de leve onduladas. escolherCor(coluna, linha) devolve
 // [cor, tom]. Devolve os trechos da beira: [{ a, b, foraA, foraB }], para pendurar a praia neles
-function montarCamada(malha, blocos, temBloco, medidas, escolherCor) {
+// noMundo: { x, z } do meio da peça. A onda da beira sai do lugar no mundo, para bater com a da peça ao lado
+function montarCamada(malha, blocos, temBloco, medidas, noMundo, escolherCor) {
   const lerPonto = (x, z) => {
     const fora = lerParaFora(temBloco, x, z);
     if (fora.cheios === 4) return { ponto: [x, medidas.altura, z], fora };
-    const onda = medidas.onda * Math.sin(x * 2.9 + z * 1.7) * Math.sin(z * 2.3 - x * 0.8);
+    const [mundoX, mundoZ] = [x + noMundo.x, z + noMundo.z];
+    const onda = medidas.onda * Math.sin(mundoX * 2.9 + mundoZ * 1.7) * Math.sin(mundoZ * 2.3 - mundoX * 0.8);
     const anda = fora.cheios === 1 ? -medidas.recuo * 1.4 - medidas.quina : fora.cheios === 3 ? medidas.quina * 0.7 - medidas.recuo : -medidas.recuo + onda;
     return { ponto: [x + fora.x * anda, medidas.altura, z + fora.z * anda], fora };
   };
@@ -79,9 +87,10 @@ function montarCamada(malha, blocos, temBloco, medidas, escolherCor) {
     const [cor, tom] = escolherCor(coluna, linha);
     const x0 = (coluna - 0.5) * TAMANHO_DO_BLOCO;
     const z0 = (linha - 0.5) * TAMANHO_DO_BLOCO;
+    const noMeio = CANTOS.every(([deX, deZ]) => temBloco(coluna + deX, linha + deZ)); // nenhum ponto dele sai do lugar
     for (let i = 0; i < PEDACOS; i++) {
       for (let j = 0; j < PEDACOS; j++) {
-        const [a, b, c, d] = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]].map(([u, v]) => lerPonto(x0 + u * PASSO, z0 + v * PASSO).ponto);
+        const [a, b, c, d] = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]].map(([u, v]) => (noMeio ? [x0 + u * PASSO, medidas.altura, z0 + v * PASSO] : lerPonto(x0 + u * PASSO, z0 + v * PASSO).ponto));
         malha.quadro(a, b, c, d, cor, tom);
       }
     }
@@ -97,6 +106,17 @@ function montarCamada(malha, blocos, temBloco, medidas, escolherCor) {
 }
 
 const levarParaFora = ([x, , z], fora, metros, altura) => [x + fora.x * metros, altura, z + fora.z * metros];
+
+// A praia: desce para o mar a partir da beira
+function pendurarPraia(malha, beira, cor) {
+  for (const { a, b, foraA, foraB, tom } of beira) {
+    for (let i = 0; i < PRAIA.length - 1; i++) {
+      const [perto, alturaPerto] = PRAIA[i];
+      const [longe, alturaLonge] = PRAIA[i + 1];
+      malha.quadro(levarParaFora(a, foraA, perto, alturaPerto), levarParaFora(b, foraB, perto, alturaPerto), levarParaFora(b, foraB, longe, alturaLonge), levarParaFora(a, foraA, longe, alturaLonge), cor, TOM_MOLHADO * tom);
+    }
+  }
+}
 
 // ---------- Enfeites do piso: só desenho, ninguém tropeça ----------
 
@@ -143,28 +163,30 @@ const ENFEITES_POR_TIPO = {
 };
 ENFEITES_POR_TIPO.lama = ENFEITES_POR_TIPO.tropical;
 
-// Escreve na geometria o chão da ilha sorteada. paleta: a do bioma. estaLivre(x, z): dá para pôr um enfeite ali
-export function escreverPiso(geometria, { grade, gelo }, paleta, tipo, sorteio, estaLivre) {
+// Escreve na geometria o chão de uma peça do mundo (uma ilha ou uma ponte). paleta: a do bioma. estaLivre(x, z): dá para
+// pôr um enfeite ali. O desenho:
+// - grade: os blocos dela; x, z: onde fica o meio dela no mundo;
+// - temTapete(coluna, linha): onde vai a grama (se faltar, em todo bloco dela cercado de chão);
+// - temVizinho(coluna, linha): há chão ali, dela ou da peça ao lado (se faltar, só dela).
+export function escreverPiso(geometria, desenho, paleta, tipo, sorteio, estaLivre) {
+  const { grade, gelo, x: mundoX = 0, z: mundoZ = 0 } = desenho;
+  const temTapete = desenho.temTapete || ((coluna, linha) => grade.tem(coluna, linha) && grade.estaCercado(coluna, linha));
+  const temVizinho = desenho.temVizinho || grade.tem;
+  const noMundo = { x: mundoX, z: mundoZ };
   const malha = new Malha();
   const cores = Object.fromEntries(['areia', 'grama', 'gramaClara', 'rocha', 'lago', 'lagoClaro'].map((nome) => [nome, lerCor(paleta[nome] ?? 0)]));
-  const ehPar = (coluna, linha) => (coluna + linha) % 2 === 0;
-  const blocos = grade.listar();
-  const doTapete = blocos.filter(([coluna, linha]) => grade.estaCercado(coluna, linha));
-  const temTapete = (coluna, linha) => grade.tem(coluna, linha) && grade.estaCercado(coluna, linha);
+  const doMeio = Math.round((mundoX + mundoZ) / TAMANHO_DO_BLOCO);
+  const ehPar = (coluna, linha) => (coluna + linha + doMeio) % 2 === 0; // o xadrez continua de uma peça para a outra
+  const { blocos } = grade;
+  const doTapete = blocos.filter(([coluna, linha]) => temTapete(coluna, linha));
 
-  for (const { a, b, foraA, foraB, tom } of montarCamada(malha, blocos, grade.tem, AREIA, (coluna, linha) => [cores.areia, ehPar(coluna, linha) ? 1 : TOM_DO_XADREZ])) {
-    for (let i = 0; i < PRAIA.length - 1; i++) {
-      const [perto, alturaPerto] = PRAIA[i];
-      const [longe, alturaLonge] = PRAIA[i + 1];
-      malha.quadro(levarParaFora(a, foraA, perto, alturaPerto), levarParaFora(b, foraB, perto, alturaPerto), levarParaFora(b, foraB, longe, alturaLonge), levarParaFora(a, foraA, longe, alturaLonge), cores.areia, TOM_MOLHADO * tom);
-    }
-  }
-  for (const { a, b, foraA, foraB } of montarCamada(malha, doTapete, temTapete, TAPETE, (coluna, linha) => [ehPar(coluna, linha) ? cores.grama : cores.gramaClara, 1])) {
+  pendurarPraia(malha, montarCamada(malha, blocos, temVizinho, AREIA, noMundo, (coluna, linha) => [cores.areia, ehPar(coluna, linha) ? 1 : TOM_DO_XADREZ]), cores.areia);
+  for (const { a, b, foraA, foraB } of montarCamada(malha, doTapete, temTapete, TAPETE, noMundo, (coluna, linha) => [ehPar(coluna, linha) ? cores.grama : cores.gramaClara, 1])) {
     malha.quadro(a, b, levarParaFora(b, foraB, TAPETE.saia, 0.012), levarParaFora(a, foraA, TAPETE.saia, 0.012), cores.grama, TOM_DA_SAIA);
   }
   // Cada placa de gelo é uma peça solta: entre elas aparece a neve
-  for (const [coluna, linha] of gelo?.listar() || []) {
-    montarCamada(malha, [[coluna, linha]], (outra, daLinha) => outra === coluna && daLinha === linha, PLACA_DE_GELO, () => [ehPar(coluna, linha) ? cores.lago : cores.lagoClaro, 1]);
+  for (const [coluna, linha] of gelo?.blocos || []) {
+    montarCamada(malha, [[coluna, linha]], (outra, daLinha) => outra === coluna && daLinha === linha, PLACA_DE_GELO, noMundo, () => [ehPar(coluna, linha) ? cores.lago : cores.lagoClaro, 1]);
   }
   const enfeites = ENFEITES_POR_TIPO[tipo];
   for (const [coluna, linha] of blocos) {

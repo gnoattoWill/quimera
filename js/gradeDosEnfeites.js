@@ -6,7 +6,8 @@
 // linhas (z; na parede, y, de baixo para cima). Um enfeite ocupa [largura, fundo] quadradinhos, e o
 // lugar dele é o canto: { coluna, linha, giro }, com giro de 0 a 3 (quartos de volta).
 import { LUGARES_DA_DECORACAO, LUGARES_DO_QUARTO, lerArrumados } from './decoracao.js';
-import { COMECO_DE_CASA, FIM_DE_CASA, COQUEIROS, PEDRAS, Z_DA_TRILHA } from './ilhaDeCasa.js';
+import { COMECO_DE_CASA, FIM_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
+import { MAPAS } from './mapasDoMundo.js';
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA, LUGAR_DA_PLACA } from './hub.js';
 import { MORADORES } from './moradores.js';
 import { LUGAR_DA_GARRAFA, LUGAR_DELA_EM_CASA } from './correio.js';
@@ -23,7 +24,7 @@ const CIRCULOS_DA_ILHA = [
   [LUGAR_DA_OSTRA.x, LUGAR_DA_OSTRA.z, 1],
   [LUGAR_DA_GARRAFA.x, LUGAR_DA_GARRAFA.z, 0.5], [LUGAR_DELA_EM_CASA.x, LUGAR_DELA_EM_CASA.z, 0.6],
   ...MORADORES.filter(({ lugar }) => lugar).map(({ lugar }) => [lugar.x, lugar.z, 0.7]),
-  ...COQUEIROS.map(([x, z]) => [x, z, 0.45]), ...PEDRAS.map(([x, z, tamanho]) => [x, z, tamanho]),
+  ...MAPAS.casa.coqueiros.map(([x, z]) => [x, z, 0.45]), ...MAPAS.casa.pedras.map(([x, z, tamanho]) => [x, z, tamanho]),
   ...PES_DO_VARAL.map(([x, z]) => [x, z, 0.3]),
 ];
 const RETANGULOS_DA_ILHA = [

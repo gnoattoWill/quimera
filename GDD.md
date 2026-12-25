@@ -512,6 +512,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.12 O mundo todo num tileset (versão 1.1.12, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Uma grade só, de blocos de 2 m**, para as ilhas, as pontes, a casa, o vendedor, a macaquinha e o mar. Nada fica girado.
+- **As pontes são peças do mapa:** os mesmos blocos de areia da ilha, na cor da ilha de onde saem, sem emenda. Com escolha, sobem duas: saem juntas da ilha (tronco de 3 blocos, com a placa) e viram em ângulo reto, uma para cada lado (2 blocos de largura). Com um caminho só, a ponte é reta, com 3 blocos.
+- **As próximas ilhas** ficam 15 blocos ao norte; com escolha, 8 blocos para cada lado.
+- **O céu** só começa a mudar depois da curva, quando se sabe para que lado o jogador foi.
+- **Casa e ilha da macaquinha:** a trilha é feita de peças do chão. As placas e pedrinhas soltas saíram.
+- **Mapas em dados:** a casa, a ilha do chefe, a do vendedor, a da macaquinha e as três pontes são desenhos com letras em `js/mapasDoMundo.js` (é o que o editor da 1.1.13 vai mudar). As ilhas das ondas continuam sorteadas.
+- **Não mudam:** nuvens fofas e navio do Kraken.
+- Código: `js/gradeDeBlocos.js` (a grade), `js/ponteDeBlocos.js`, `js/mapaDaCosta.js` (a espuma em volta), `js/pisoDeBlocos.js` (o desenho), `js/mapaDaArena.js` (junta tudo).
+
 ### 9.1.11 Volta ao visual da 1.1.9 e testes na barra (versão 1.1.11, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **A versão 1.1.10 foi desfeita:** casa, caminhos, ilhas da macaquinha e do vendedor, mar e nuvens voltaram a ser como na 1.1.9. As **nuvens fofas ficam de vez**. O resto volta em blocos na 1.1.12, com o mundo todo numa grade só: as passagens passam a ser peças do mapa, e não um objeto girado.
 - **Testes na barra de baixo:** um tópico novo, "Testes", que pausa o jogo. O botão "Testes" do canto e o painel da sala saíram.

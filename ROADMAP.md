@@ -162,7 +162,7 @@
   - [x] **Versão 1.1.9:** tocar em qualquer lugar da Praia começa a partida, apresentação das ilhas sem texto e mobs que atacam um pouco menos (pedidos do dono; GDD 9.1.9).
   - [x] **Versão 1.1.10:** casa, caminhos, ilhas da macaquinha e do vendedor, mar e nuvens com blocos (desfeita na 1.1.11, pedido do dono).
   - [x] **Versão 1.1.11:** visual da 1.1.9 de volta; Testes na barra de baixo, com invencível, câmera lenta e outros também no jogo normal (pedido do dono; GDD 9.1.11).
-  - [ ] **Versão 1.1.12:** o mundo todo num tileset só: ilhas, pontes em ângulo reto, casa, vendedor, macaquinha e mar na mesma grade de blocos, com cada mapa em dados. Nuvens e navio não mudam.
+  - [x] **Versão 1.1.12:** o mundo todo num tileset só: ilhas, pontes em ângulo reto, casa, vendedor, macaquinha e mar na mesma grade de blocos, com os mapas fixos em dados. Nuvens e navio não mudam (GDD 9.1.12).
   - [ ] **Versão 1.1.13:** editor de mapas pela barra (Testes): pintar as peças com o dedo, testar na hora, copiar o mapa. As ilhas de onda sorteiam entre os desenhos do dono.
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.

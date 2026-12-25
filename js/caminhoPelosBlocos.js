@@ -2,7 +2,7 @@
 // linha reta fazia um bicho em cada dez travar. Com o caminho livre ele segue reto; com algo na frente, vai de bloco em
 // bloco: a conta sai do alvo e numera os blocos por quantos passos faltam, e o bicho sempre desce para o número menor.
 import { acharDirecaoDoCaminho, ehLivre, FOLGA_DO_CORPO, obterIlhaDeBlocosEm, obterSolidos } from './terreno.js';
-import { acharBloco, TAMANHO_DO_BLOCO } from './sorteioDaIlha.js';
+import { acharBloco, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 
 const LADO = 13; // blocos, com a volta vazia da grade
 const MEIO = (LADO - 1) / 2;
