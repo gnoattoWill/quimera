@@ -93,7 +93,7 @@ const DURACAO_DO_NOCAUTE = 4.5; // segundos (6 até a versão 1.0.33; mais difí
 // Versão 1.0.30 (pedido do dono: "mobs mais ativos"): 2 atacando de cada vez, um logo depois do outro
 // Versão 1.0.84: 2 de cada vez, com ou sem chefe
 const MAXIMO_DE_MOBS_ATACANDO = 2; // (3 da 1.0.34 à 1.0.83; menos bichos juntos em volta do jogador)
-const INTERVALO_ENTRE_ATAQUES = 0.2; // segundos (era 0,25)
+const INTERVALO_ENTRE_ATAQUES = 1.2; // segundos (0,2 até a versão 1.1.8; pedido do dono: "um pouco menos frequência")
 const VELOCIDADE_TROCANDO_DE_LUGAR = 2.2; // m/s
 const TEMPO_NO_LUGAR_MINIMO = 4; // segundos num lugar da ilha antes de escolher outro
 const TEMPO_NO_LUGAR_A_MAIS = 4;

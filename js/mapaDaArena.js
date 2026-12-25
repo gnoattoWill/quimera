@@ -596,7 +596,7 @@ export function criarArena() {
     },
     // As que sobem do mar, da esquerda para a direita: [{ x, z, tipo, ehFinal }] (uma ou duas)
     lerProximasIlhas: () => proximas.map((passagem) => passagem.ilha),
-    // O que a apresentação delas conta (versão 1.1.6), na mesma ordem
+    // Só para testes: o que há em cada uma, na mesma ordem
     lerConviteDasProximas: () => proximas.map(({ ilha, premio }) => ({ tipo: ilha.tipo, premio, onda: mudaDeTema() ? 1 : passoDoTema + 1, ehDoChefe: vaiParaOChefe() })),
     lerDonosDaPartida,
     // O gelo que escorrega (versão 1.0.37): os blocos de gelo liso da ilha de gelo

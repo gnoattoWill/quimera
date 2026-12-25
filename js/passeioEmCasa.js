@@ -22,7 +22,8 @@ const ESPERA_AO_APARECER = 0.5; // segundos: o segundo toque de quem tocou duas 
 const MARGEM_DA_ETIQUETA = 8; // px da beira da tela
 // =========================================
 
-// listarCoisas(parte): [{ nome, x, altura, z, temNovidade, usar() }]. altura: onde fica a
+// listarCoisas(parte): [{ nome, x, altura, z, temNovidade, usar() }]. ehDica (versão 1.1.9): só o texto, sem botão; vale
+// para qualquer toque que não acerte outra coisa. altura: onde fica a
 // etiqueta. aoTrocarDeParte(): som; aoMostrar(estaVisivel): o Arrumar e o Catálogo da barra do menu aparecem junto; aoSair(): da casa
 export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDeParte, aoMostrar, aoSair }) {
   const botaoDeSair = document.getElementById('botaoSairDaCasa'); // versão 1.0.62
@@ -69,12 +70,12 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
     coisas = estaMostrando ? listarCoisas(PARTES_DE_CASA[indice].id).sort((a, b) => b.z - a.z) : [];
     botoesDasPartes.forEach((botao, i) => botao.classList.toggle('escolhida', i === indice));
     botoes = coisas.map((coisa) => {
-      const botao = document.createElement('button');
-      botao.type = 'button';
+      const botao = document.createElement(coisa.ehDica ? 'div' : 'button');
+      if (!coisa.ehDica) botao.type = 'button';
       botao.textContent = coisa.nome;
       botao.classList.toggle('temNovidade', Boolean(coisa.temNovidade));
-      botao.classList.toggle('principal', Boolean(coisa.ehPrincipal));
-      botao.addEventListener('click', () => escolher(coisa));
+      botao.classList.toggle('dica', Boolean(coisa.ehDica));
+      if (!coisa.ehDica) botao.addEventListener('click', () => escolher(coisa));
       return botao;
     });
     etiquetas.replaceChildren(...botoes);
@@ -131,7 +132,7 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
       }
       let menorDistancia = ALCANCE_DO_TOQUE;
       for (const coisa of coisas) {
-        if (coisa.ehPrincipal) continue; // começar a partida é só pelo botão: um toque à toa não conta
+        if (coisa.ehDica) continue;
         const ponto = projetar(coisa, ALTURA_DO_CORPO);
         const distancia = Math.hypot(ponto.x - x, ponto.y - y);
         if (distancia < menorDistancia) {
@@ -139,6 +140,7 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
           escolhida = coisa;
         }
       }
+      escolhida ??= coisas.find((coisa) => coisa.ehDica);
       if (escolhida) escolher(escolhida);
       return Boolean(escolhida);
     },

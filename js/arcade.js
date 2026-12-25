@@ -7,8 +7,8 @@
 export const TEMPO_ANTES_DA_PRIMEIRA_ONDA = 1.8; // segundos depois de pisar na ilha (versão 1.1.0, pedido do dono; eram 3, com um botão para pular)
 export const TEMPO_PARADO_AO_APARECER = 1.2; // segundos olhando para o jogador antes de ir atrás dele
 // Segundos perto do jogador antes de cada ataque: 0,15 desde a versão 1.0.30 (era 0,3; mobs mais
-// ativos). 1 até a versão 0.20.66 (atacavam pouco)
-export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.15;
+// ativos); 0,95 desde a 1.1.9 (pedido do dono: atacar com um pouco menos frequência)
+export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.95;
 // (antes: segundos perto do jogador antes de cada ataque (1 até a versão 0.20.66: atacavam pouco)
 // Dificuldade (versão 1.0.7, pedido do dono: "assim repete ficando mais difícil"): cada ilha nova
 // soma 1 mob na onda e deixa os mobs mais apressados (menos tempo parados ao aparecer e menos
@@ -23,7 +23,7 @@ export const ONDAS_ANTES_DO_CHEFE = 3;
 const MOBS_NA_ONDA_POR_ILHA = [3, 4, 5];
 const TEMPO_PARADO_MINIMO = 0.5;
 const TEMPO_PARADO_A_MENOS_POR_ILHA = 0.225;
-const ATRASO_DO_ATAQUE_MINIMO = 0.05;
+const ATRASO_DO_ATAQUE_MINIMO = 0.9;
 const ATRASO_DO_ATAQUE_A_MENOS_POR_ILHA = 0.06;
 const RITMO_NA_ILHA_1 = 1.12; // andar, avisar e atacar: 1 = a velocidade das regras de cada mob (mobs.js)
 const RITMO_A_MAIS_POR_ILHA = 0.12;
