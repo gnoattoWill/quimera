@@ -3,6 +3,7 @@
 // sul (embaixo), como se vê na tela.
 //   .  mar        a  areia        g  piso do tema (grama, rocha, neve ou lodo)
 //   t  trilha: areia no meio do piso            p  ponte            l  gelo liso
+//   m  convés do navio
 // canto: [coluna, linha] da primeira letra, contando do bloco do meio da ilha (0, 0); -1 na linha é um bloco ao norte.
 // Nas pontes o meio é o da ilha de onde se sai, e "leva" é onde fica o meio da outra. Elas entram nas duas ilhas de
 // propósito: onde já há chão, vale o da ilha.
@@ -85,6 +86,26 @@ export const MAPAS = {
     pedras: [[7.21, 3.23, 0.8, 1, 2.65]],
     coqueiros: [[-7.81, -4.06, 0.4], [-8.47, 1.46, 2.1], [-6.24, 6.06, 1.2], [8.8, -0.26, 5.5], [5.93, 6.37, 4]],
     meioOcupado: 6.5,
+  },
+  // O convés do Kraken (navio.js). As colunas -2 a 2, até a linha 2, são o miolo; o resto cai durante a luta. Aqui "pedras"
+  // são os barris e "coqueiros", os caixotes
+  navio: {
+    canto: [-5, -5],
+    blocos: [
+      '...........',
+      '..mmmmmmm..',
+      '.mmmmmmmmm.',
+      'mmmmmmmmmmm',
+      'mmmmmmmmmmm',
+      'mmmmmmmmmmm',
+      'mmmmmmmmmmm',
+      'mmmmmmmmmmm',
+      '.mmmmmmmmm.',
+      '..mmmmmmm..',
+      '....mmm....',
+    ],
+    pedras: [[3.5, -0.6, 0.5, 1, 0.3], [3, 0.4, 0.5, 1, 1.4]],
+    coqueiros: [[-3.1, 3, 0.5]],
   },
   // Um caminho só
   ponteReta: {

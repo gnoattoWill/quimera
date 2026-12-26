@@ -512,6 +512,13 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.15 Arena do Kraken em tileset (versão 1.1.15, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **O convés** são blocos de 2 m na mesma grade das ilhas: 3 tábuas por bloco, em dois tons, e uma viga na beira que se abre onde encosta a ponte. O desenho está em `js/mapasDoMundo.js` (`navio`, letra `m`), com 90 blocos.
+- **O miolo** (5 blocos de largura por 7 de comprimento) nunca cai. Os lados e o fundo piscam em vermelho e caem **bloco por bloco, de fora para dentro**, em 0,75 s. O bloco que cai sai do chão na mesma hora; quem estava em cima é empurrado para o miolo e leva dano, como antes. Amurada e leme caem junto com o bloco deles.
+- **Depois da luta o convés continua quebrado** (antes voltava inteiro na hora). Na partida seguinte ele está inteiro.
+- **No editor:** "Chefe: Kraken". Dá para mudar os lados e o fundo, e pôr barris e caixotes no miolo. O miolo e a chegada não se apagam.
+- Mastro, navios afundados e as regras da luta não mudam. Código: `js/navio.js`.
+
 ### 9.1.14 Uma música só e espinhos que se pisa (versão 1.1.14, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Música:** o pagodinho toca o jogo todo, também nas lutas de chefe. As músicas dos chefes (9.0.46) saíram.
 - **Espinhos da Tropical:** ficam escondidos na placa até o macaquinho pisar. A placa afunda e treme por **0,5 s**, os espinhos sobem por 1,1 s e descem. Quem sai ou pula a tempo escapa; quem passa pulando por cima nem aciona. As outras armadilhas não mudam.
@@ -520,7 +527,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Onde fica:** barra de baixo → Testes → "Editor de mapas". O mapa aparece visto de cima, com o norte em cima. Escolhe-se uma peça e pinta-se com um dedo; dois dedos movem e aproximam. O jogo espera enquanto ele está aberto.
 - **Peças:** piso do tema, areia (também é a trilha), mar, pedra, coqueiro (coluna ou costelas, conforme o tema) e tirar peça. Só nas ilhas de onda: a armadilha do tema. No Gelo, o gelo liso; no Abismo, a planta que acende. Nas pontes: ponte e mar.
 - **Mapas:** casa, vendedor, macaquinha, as três pontes, a ilha de cada chefe e as ilhas de onda de cada tema, com quantos desenhos o dono quiser.
-- **Ilhas de onda e de chefe:** num tema com desenhos de onda, a partida sorteia só entre eles; sem nenhum, a ilha é sorteada como na 1.1.8. A do chefe usa o desenho dele quando existe. O navio do Kraken não entra no editor.
+- **Ilhas de onda e de chefe:** num tema com desenhos de onda, a partida sorteia só entre eles; sem nenhum, a ilha é sorteada como na 1.1.8. A do chefe usa o desenho dele quando existe. O navio do Kraken entrou no editor na versão 1.1.15.
 - **O que não dá para apagar** (pontinhos no desenho): o meio, a chegada, a saída, o que já está na ilha (cabana, barraca, casinha, moradores, buracos, poças) e, nas dos chefes, o círculo onde eles andam.
 - **Mapa com problema não entra no jogo:** sem caminho livre, com chão solto, pequeno demais (menos de 40 blocos) ou ponte que não liga. O editor diz o que é, e o jogo usa o original (nas ondas, os outros desenhos ou o sorteio).
 - **Limites por ilha:** 12 pedras, 8 coqueiros, 6 plantas, 6 armadilhas.
@@ -535,7 +542,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **O céu** só começa a mudar depois da curva, quando se sabe para que lado o jogador foi.
 - **Casa e ilha da macaquinha:** a trilha é feita de peças do chão. As placas e pedrinhas soltas saíram.
 - **Mapas em dados:** a casa, a ilha do chefe, a do vendedor, a da macaquinha e as três pontes são desenhos com letras em `js/mapasDoMundo.js` (é o que o editor da 1.1.13 vai mudar). As ilhas das ondas continuam sorteadas.
-- **Não mudam:** nuvens fofas e navio do Kraken.
+- **Não mudam:** nuvens fofas e navio do Kraken (este, refeito em blocos na 1.1.15).
 - Código: `js/gradeDeBlocos.js` (a grade), `js/ponteDeBlocos.js`, `js/mapaDaCosta.js` (a espuma em volta), `js/pisoDeBlocos.js` (o desenho), `js/mapaDaArena.js` (junta tudo).
 
 ### 9.1.11 Volta ao visual da 1.1.9 e testes na barra (versão 1.1.11, pedidos do dono; vale mais que as seções abaixo onde discordar)

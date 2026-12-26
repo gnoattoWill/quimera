@@ -65,7 +65,7 @@ import { criarPonte } from './ponteDeBlocos.js';
 const LUGAR_DA_PLACA_DA_ESCOLHA = 8; // metros ao norte do meio da ilha
 const COMECO_DA_PONTE = 9; // metros do meio da ilha: ali o céu começa a mudar, e a 9 m da outra já mudou...
 const FIM_DO_TRONCO = { paraOLado: 3, paraONorte: 15 }; // ...mas com duas pontes, só depois da curva: antes não se sabe a escolha
-const COSTA_DO_NAVIO = 3.5; // metros
+const COSTA_DO_NAVIO = 2.6; // metros
 const ALTURA_DO_FUNDO = -8; // metros: onde a ilha fica escondida
 const SEGUNDOS_PARA_SUBIR = 1; // versão 1.1.4, pedido do dono: bem mais rápido (eram 4)
 const ATRASO_DA_SEGUNDA_ILHA = 1.3; // segundos: sobe quando a câmera da apresentação chega nela (versão 1.1.6)
@@ -101,7 +101,7 @@ const NEVE_MARINHA = 0.4; // os farelos que caem no Abismo, em relação à neve
 export const NOMES_DAS_ILHAS = { abismo: 'ABISMO', tropical: 'TROPICAL', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS', vendedor: 'VENDEDOR' };
 export const ILHA_DO_KRAKEN = TEMAS_POR_PARTIDA + 1;
 const ILHA_FINAL = ILHA_DO_KRAKEN + 1; // a da macaquinha
-const MAPA_DO_LUGAR = { casa: 'casa', vendedor: 'vendedor', final: 'macaquinha' }; // as ilhas que não são sorteadas (mapasDoMundo.js)
+const MAPA_DO_LUGAR = { casa: 'casa', navio: 'navio', vendedor: 'vendedor', final: 'macaquinha' }; // as ilhas que não são sorteadas (mapasDoMundo.js)
 const SEMENTE_DOS_MAPAS = 6; // dos enfeites do chão das ilhas desenhadas
 const PASSO_DO_CHEFE = ONDAS_ANTES_DO_CHEFE + 1; // a última ilha de cada tema
 // ========================================
@@ -296,7 +296,6 @@ export function criarArena() {
   // O id do desenho desta ilha, ou null: sorteada (versão 1.1.13; mapasDoDono.js). Nas ondas, um dos desenhos do tema,
   // de preferência um que não esteja à vista
   function escolherMapa(tipo, ehDoChefe) {
-    if (tipo === 'navio') return null;
     if (MAPA_DO_LUGAR[tipo]) return MAPA_DO_LUGAR[tipo];
     if (ehDoChefe) return 'chefe-' + tipo;
     const pedido = mapaPedido;
@@ -470,7 +469,6 @@ export function criarArena() {
       placaDaEscolha.escrever(proximas.map(({ ilha, premio }) => ({ nome: temNome ? NOMES_DAS_ILHAS[ilha.tipo] : null, premio, ehDoChefe: vaiParaOChefe() })));
       placaDaEscolha.grupo.position.set(ilhaAtual().x, 0, ilhaAtual().z - LUGAR_DA_PLACA_DA_ESCOLHA);
     } else proximas[0].premio = { navio: PREMIO_DO_KRAKEN, final: null }[tipos[0]] ?? null;
-    conves.restaurar();
   }
   function prepararCaminho(passagem, ilha, tipo, idDaPonte) {
     const atual = ilhaAtual();
@@ -481,10 +479,10 @@ export function criarArena() {
     Object.assign(passagem, { ilha, x: atual.x, z: atual.z, coluna, linha });
     posicionarIlha(ilha, atual.x + coluna * TAMANHO_DO_BLOCO, atual.z + linha * TAMANHO_DO_BLOCO, ALTURA_DO_FUNDO);
     restaurarObjetosDaIlha(ilha);
-    const { grade } = atual.modelo;
+    const { grade } = atual.modelo; // no navio, o que já caiu não volta
     // A 2ª ponte não repete os blocos da 1ª
     const daPrimeira = passagem.indice === 1 ? passagens[0].ponte.grade : null;
-    passagem.ponte.escolher(mapaDaPonte, (daColuna, daLinha) => Boolean(grade?.tem(daColuna, daLinha) || daPrimeira?.tem(daColuna, daLinha) || ilha.modelo.grade?.tem(daColuna - coluna, daLinha - linha)));
+    passagem.ponte.escolher(mapaDaPonte, (daColuna, daLinha) => Boolean(grade.tem(daColuna, daLinha) || daPrimeira?.tem(daColuna, daLinha) || ilha.modelo.grade.tem(daColuna - coluna, daLinha - linha)));
     mudarAlturaDaPassagem(passagem, ALTURA_DO_FUNDO);
     return passagem;
   }
@@ -494,17 +492,16 @@ export function criarArena() {
     const atual = ilhaAtual();
     const partes = [{ grade: atual.modelo.grade, coluna: 0, linha: 0 }];
     for (const { ponte, ilha, coluna, linha } of proximas) partes.push({ grade: ponte.grade, coluna: 0, linha: 0 }, { grade: ilha.modelo.grade, coluna, linha });
-    mundo = juntarGrades(partes.filter(({ grade }) => grade)); // o navio não é de blocos
+    mundo = juntarGrades(partes);
     const paleta = PALETAS[atual.tipo] || PALETAS_SECRETAS[atual.tipo];
     for (const { ponte, ilha, coluna, linha } of proximas) {
-      const navios = [atual, ilha].filter(({ modelo }) => !modelo.grade).map(({ x, z }) => ({ x: x - atual.x, z: z - atual.z, raio: RAIO_DA_ILHA }));
-      ponte.desenhar(paleta || PALETAS.tropical, paleta ? atual.tipo : 'tropical', atual.x, atual.z, mundo.tem, navios);
+      ponte.desenhar(paleta || PALETAS.tropical, paleta ? atual.tipo : 'tropical', atual.x, atual.z, mundo.tem);
       desenharIlha(ilha, coluna, linha, mundo);
     }
   }
   // vizinhas: a grade do mundo, com as pontes ligadas, ou null (sozinha no mar). Só redesenha se mudou
   function desenharIlha(ilha, coluna, linha, vizinhas) {
-    if (!ilha.modelo.desenharPiso || ilha.vizinhas === vizinhas) return;
+    if (ilha.vizinhas === vizinhas) return;
     ilha.vizinhas = vizinhas;
     ilha.modelo.desenharPiso(ilha.x, ilha.z, vizinhas ? (daColuna, daLinha) => vizinhas.tem(daColuna + coluna, daLinha + linha) : undefined);
   }
@@ -555,11 +552,10 @@ export function criarArena() {
     // A cabana e os moradores do hub (não quebram)
     ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...moradores.lerSolidos(), ...correio.lerSolidos(), ...decoracao.lerSolidos(), ...arrumador.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
   ];
-  const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, raio: RAIO_DA_ILHA, grade: ilha.modelo.grade, cortes: ilha.tipo === 'navio' ? conves.cortes : undefined });
+  const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, grade: ilha.modelo.grade, cortes: ilha.modelo.cortes });
 
-  // Metros do meio até a beira numa direção (na ilha de blocos, até o último que tem chão)
+  // Metros do meio até a beira numa direção: até o último bloco
   function medirAteABeira({ modelo }, direcaoX, direcaoZ) {
-    if (!modelo.grade) return RAIO_DA_ILHA;
     let metros = RAIO_DA_ILHA + 2;
     while (metros > 1 && !modelo.grade.temEm(direcaoX * metros, direcaoZ * metros)) metros -= 0.25;
     return metros;
@@ -569,8 +565,8 @@ export function criarArena() {
   function definirChao(temPassagens) {
     const ilhasDoChao = [ilhaAtual(), ...(temPassagens ? proximas.map((passagem) => passagem.ilha) : [])];
     const atual = ilhaAtual();
-    // Com as pontes, um chão só; o navio, que não é de blocos, continua redondo
-    arena.ilhas = temPassagens ? [{ x: atual.x, z: atual.z, grade: mundo }, ...ilhasDoChao.filter((ilha) => !ilha.modelo.grade).map(formaDaIlha)] : [formaDaIlha(atual)];
+    // Com as pontes, um chão só
+    arena.ilhas = temPassagens ? [{ x: atual.x, z: atual.z, grade: mundo }] : [formaDaIlha(atual)];
     desenharIlha(atual, 0, 0, temPassagens ? mundo : null);
     arena.solidos = ilhasDoChao.flatMap(solidosDaIlha);
     // Só dá para bater nos objetos das ilhas onde se anda (do modelo vestido)
@@ -752,7 +748,6 @@ export function criarArena() {
       pintarCeu(ceuDeTras, 1);
       posicionarIlha(ilhas[0], 0, 0, 0);
       restaurarObjetosDaIlha(ilhas[0]);
-      conves.restaurar();
       fase = 'parada';
       definirChao(false);
     },

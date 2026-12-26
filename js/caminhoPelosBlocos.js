@@ -17,6 +17,7 @@ const passos = new Uint8Array(LADO * LADO);
 const fila = new Uint8Array(LADO * LADO);
 let ilhaDaConta = null;
 let solidosDaConta = null;
+let blocosDaConta = null;
 let alvoDaConta = -1;
 
 function acharBlocosLivres(ilha) {
@@ -73,9 +74,10 @@ export function acharCaminhoPelosBlocos(deX, deZ, ateX, ateZ, saida) {
   const colunaDoAlvo = acharBloco(ateX - ilha.x);
   const linhaDoAlvo = acharBloco(ateZ - ilha.z);
   if (!estaNaGrade(colunaDoAlvo, linhaDoAlvo)) return saida;
-  if (ilha !== ilhaDaConta || solidosDaConta !== obterSolidos()) {
+  if (ilha !== ilhaDaConta || solidosDaConta !== obterSolidos() || blocosDaConta !== ilha.grade.blocos) {
     ilhaDaConta = ilha;
     solidosDaConta = obterSolidos(); // a lista é outra quando uma pedra quebra
+    blocosDaConta = ilha.grade.blocos; // idem, quando um bloco do navio cai
     acharBlocosLivres(ilha);
     alvoDaConta = -1;
   }

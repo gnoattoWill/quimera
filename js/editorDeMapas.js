@@ -4,7 +4,7 @@
 // jogo passa a usar o desenho se der para jogar nele. "Copiar" dá o texto que o dono manda para o desenho entrar no
 // jogo de todos (mapasDoMundo.js).
 // Aqui fica a tela. As letras são as de mapasDoMundo.js; quem monta a ilha é ilhaDeBlocos.js.
-import { obterBioma, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_VULCANICO } from './biomas.js';
+import { obterBioma, BIOMA_DE_GELO, BIOMA_DO_CEMITERIO, BIOMA_DO_ABISMO, BIOMA_VULCANICO } from './biomas.js';
 import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 import { CIRCULOS_DA_ILHA } from './gradeDosEnfeites.js';
 import { LUGARES_OCUPADOS } from './ilhaDaMacaquinha.js';
@@ -12,6 +12,7 @@ import { BURACOS, RAIO_DO_BURACO } from './ilhaDeBlocos.js';
 import { escreverMapaDaIlha } from './ilhaDoMapa.js';
 import { MAPAS } from './mapasDoMundo.js';
 import { apagarDesenho, conferirMapa, foiDesenhado, guardarDesenho, lerDesenho, lerFichaDoMapa, listarMapasDeOnda } from './mapasDoDono.js';
+import { ehDoMiolo, OCUPADOS_NO_NAVIO } from './navio.js';
 import { POCAS } from './pocasDeLama.js';
 import { sortearIlha, MAXIMO_DE_ARMADILHAS, MAXIMO_DE_PLANTAS } from './sorteioDaIlha.js';
 
@@ -27,9 +28,9 @@ const TEMPO_DO_RECADO = 2500; // ms
 
 const TEMAS = [['tropical', 'Tropical'], ['vulcanica', 'Vulcânica'], ['gelo', 'Gelo'], ['abismo', 'Abismo']];
 const LUGARES = [['casa', 'Casa'], ['vendedor', 'Vendedor'], ['macaquinha', 'Macaquinha']];
-const CHEFES = [['chefe-tropical', 'Tamarutaca'], ['chefe-lama', 'Crocodilo'], ['chefe-vulcanica', 'Moreia'], ['chefe-gelo', 'Foca-leopardo'], ['chefe-abismo', 'Tamboril']];
+const CHEFES = [['chefe-tropical', 'Tamarutaca'], ['chefe-lama', 'Crocodilo'], ['chefe-vulcanica', 'Moreia'], ['chefe-gelo', 'Foca-leopardo'], ['chefe-abismo', 'Tamboril'], ['navio', 'Kraken']];
 const PONTES = [['ponteReta', 'Ponte reta'], ['ponteDaEsquerda', 'Ponte da esquerda'], ['ponteDaDireita', 'Ponte da direita']];
-const PALETAS = { tropical: obterBioma().paleta, lama: obterBioma().paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta, abismo: BIOMA_DO_ABISMO.paleta };
+const PALETAS = { tropical: obterBioma().paleta, lama: obterBioma().paleta, vulcanica: BIOMA_VULCANICO.paleta, gelo: BIOMA_DE_GELO.paleta, abismo: BIOMA_DO_ABISMO.paleta, navio: { ...BIOMA_DO_CEMITERIO.paleta, grama: BIOMA_DO_CEMITERIO.paleta.madeira, rocha: 0x8a5a34, basalto: 0xd6a868 } };
 const COR_DO_MAR = '#39b8e6';
 const NOMES_DO_PISO = { tropical: 'Grama', lama: 'Grama', vulcanica: 'Rocha', gelo: 'Neve', abismo: 'Lodo' };
 const NOMES_DO_ALTO = { tropical: 'Coqueiro', lama: 'Coqueiro', vulcanica: 'Coluna', gelo: 'Coluna', abismo: 'Costelas' };
@@ -44,6 +45,7 @@ const OCUPADOS = {
   casa: CIRCULOS_DA_ILHA,
   vendedor: [[0, 0, 2.2]],
   macaquinha: LUGARES_OCUPADOS,
+  navio: OCUPADOS_NO_NAVIO,
   'chefe-lama': POCAS,
   'chefe-vulcanica': BURACOS.map(([x, z]) => [x, z, RAIO_DO_BURACO]),
 };
@@ -51,7 +53,7 @@ const OCUPADOS = {
 const lerCor = (numero) => '#' + numero.toString(16).padStart(6, '0');
 const lerNome = (id) => {
   const pronto = [...LUGARES, ...PONTES].find(([outro]) => outro === id) ?? CHEFES.find(([outro]) => outro === id);
-  if (pronto) return (id.startsWith('chefe') ? 'Chefe: ' : '') + pronto[1];
+  if (pronto) return (CHEFES.includes(pronto) ? 'Chefe: ' : '') + pronto[1];
   const [, tipo, numero] = id.split('-');
   return 'Onda: ' + TEMAS.find(([tema]) => tema === tipo)[1] + ' ' + numero;
 };
@@ -88,6 +90,7 @@ export function criarEditorDeMapas({ aoTestar }) {
     const paleta = PALETAS[tipo];
     const mar = { letra: '.', nome: 'Mar', cor: COR_DO_MAR };
     if (parte === 'ponte') return [{ letra: 'p', nome: 'Ponte', cor: lerCor(paleta.areia) }, mar];
+    if (parte === 'navio') return [{ letra: 'm', nome: 'Madeira', cor: lerCor(paleta.madeira) }, mar, { lista: 'pedras', nome: 'Barril' }, { lista: 'coqueiros', nome: 'Caixote' }, { tira: true, nome: 'Tirar peça' }];
     const temLuta = parte === 'onda' || parte === 'chefe';
     return [
       { letra: 'g', nome: NOMES_DO_PISO[tipo], cor: lerCor(paleta.grama) },
@@ -128,7 +131,8 @@ export function criarEditorDeMapas({ aoTestar }) {
 
   const estaNaArea = (coluna, linha) => coluna >= area[0] && coluna <= area[2] && linha >= area[1] && linha <= area[3];
   // O chefe anda num círculo em volta do meio, sem olhar os blocos (chefes.js): embaixo dele tem de haver chão
-  const precisaDeChao = (coluna, linha) => estaPreso(coluna, linha) || (ficha.parte === 'chefe' && Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO <= RAIO_DO_CHEFE);
+  // No navio, é o miolo, que não cai
+  const precisaDeChao = (coluna, linha) => estaPreso(coluna, linha) || (id === 'navio' && linha >= -4 && ehDoMiolo(coluna, linha)) || (ficha.parte === 'chefe' && Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO <= RAIO_DO_CHEFE);
   // Blocos que têm de ter chão e ficar livres: o meio, onde ele chega, por onde sai e o que já está lá
   function estaPreso(coluna, linha) {
     if (ficha.parte === 'ponte') return false;
@@ -156,6 +160,7 @@ export function criarEditorDeMapas({ aoTestar }) {
     else {
       if (!letras.has(chave)) return darRecado('Ponha chão antes');
       if (estaPreso(coluna, linha)) return darRecado('Este lugar fica livre');
+      if (id === 'navio' && !ehDoMiolo(coluna, linha)) return darRecado('Só no meio: esta parte cai na luta');
       const lista = peca.lista;
       if (coisas[lista].some((coisa) => estaNoBloco(coisa, coluna, linha))) return;
       if (coisas[lista].length >= LIMITES[lista]) return darRecado('Máximo: ' + LIMITES[lista] + ' de "' + peca.nome + '"');
@@ -166,6 +171,7 @@ export function criarEditorDeMapas({ aoTestar }) {
   // Tamanhos e giros um pouco diferentes, para não ficarem todas iguais
   function criarCoisa(lista, x, z) {
     const giro = Math.round(Math.random() * 600) / 100;
+    if (id === 'navio' && lista === 'pedras') return [x, z, 0.5, 1, giro]; // os barris são todos iguais
     if (lista === 'pedras') {
       const raio = 0.8 + Math.round(Math.random() * 20) / 100;
       return [x, z, raio, Math.round(raio * (1.55 + Math.random() * 0.5) * 100) / 100, giro];
@@ -308,7 +314,7 @@ export function criarEditorDeMapas({ aoTestar }) {
   function desenhar() {
     const bloco = medirBloco();
     const paleta = PALETAS[ficha.tipo];
-    const cores = { a: paleta.areia, p: paleta.areia, g: paleta.grama, l: paleta.lago ?? 0 };
+    const cores = { a: paleta.areia, p: paleta.areia, m: paleta.madeira, g: paleta.grama, l: paleta.lago ?? 0 };
     const clara = { g: paleta.gramaClara, l: paleta.lagoClaro ?? 0 };
     const encher = (coluna, linha, cor) => {
       const [x, y] = lerPixel(coluna, linha);

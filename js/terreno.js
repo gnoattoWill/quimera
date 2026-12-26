@@ -1,11 +1,10 @@
-// Chão das ilhas (GDD 8.2 e 13). Versão 1.0.6: arena redonda feita de formas (sem grade de blocos).
+// Chão das ilhas (GDD 8.2 e 13). Desde a versão 1.1.15 todas são de blocos, também o navio.
 // Versão 1.0.7 (pedido do dono: ilhas que sobem do mar, ligadas por pontes de areia): o chão
 // é a soma de algumas formas planas (altura 0), que o arquipélago (mapaDaArena.js) troca durante
 // o jogo:
-// - ILHAS: círculos (x, z, raio). cortes (opcional, versão 1.0.40): lados que caíram do convés do
-//   navio (navio.js): lista de { direcaoX, direcaoZ, limite }, em metros a partir do meio. grade (versão 1.1.8): a ilha
-//   feita de blocos (gradeDeBlocos.js); aí quem diz onde há chão é ela, e não o círculo. Desde a versão 1.1.12, quando
-//   as pontes sobem, a ilha, as pontes e as próximas viram uma grade só;
+// - ILHAS: feitas de blocos (x, z do meio; grade, de gradeDeBlocos.js: quem diz onde há chão é ela). Quando as pontes
+//   sobem, a ilha, as pontes e as próximas viram uma grade só. cortes (opcional, versão 1.0.40): os lados que estão
+//   caindo do convés do navio (navio.js): lista de { direcaoX, direcaoZ, limite }, em metros a partir do meio;
 // - SÓLIDOS: pedras e coqueiros (círculos com altura). Ninguém atravessa; quem anda desliza em
 //   volta. O jogador PULA para cima das pedras (escalar saiu na versão 1.0.84)
 //   (o topo delas vira chão); quem está acima de um sólido passa por cima dele. soBloqueia: true
@@ -38,7 +37,7 @@ export function definirTerreno(arena) {
 }
 
 // A ilha de blocos em que o ponto está (ou undefined): caminhoPelosBlocos.js
-export const obterIlhaDeBlocosEm = (x, z) => arenaAtual?.ilhas.find((ilha) => ilha.grade?.temEm(x - ilha.x, z - ilha.z));
+export const obterIlhaDeBlocosEm = (x, z) => arenaAtual?.ilhas.find((ilha) => ilha.grade.temEm(x - ilha.x, z - ilha.z));
 
 // Pedras e coqueiros de agora
 export function obterSolidos() {
@@ -104,21 +103,7 @@ function projetarNosBlocos(ilha, x, z, saida) {
 
 // Ponto mais perto de (x, z) dentro da ilha (encolhida pela folga). Escreve em "saida".
 function projetarNaIlha(ilha, x, z, saida) {
-  if (ilha.grade) {
-    projetarNosBlocos(ilha, x, z, saida);
-    return;
-  }
-  const limite = ilha.raio - FOLGA_DO_CORPO;
-  const distanciaX = x - ilha.x;
-  const distanciaZ = z - ilha.z;
-  const distancia = Math.hypot(distanciaX, distanciaZ);
-  if (distancia <= limite) {
-    saida.x = x;
-    saida.z = z;
-  } else {
-    saida.x = ilha.x + (distanciaX / distancia) * limite;
-    saida.z = ilha.z + (distanciaZ / distancia) * limite;
-  }
+  projetarNosBlocos(ilha, x, z, saida);
   for (const corte of ilha.cortes || []) {
     const passou = medirQuantoPassouDoCorte(ilha, corte, saida.x, saida.z);
     if (passou <= 0) continue;
@@ -155,13 +140,8 @@ function manterNoChao(lugar) {
 // (x, z) está em cima de alguma ilha?
 function estaNoChaoFirme(x, z) {
   for (const ilha of arenaAtual.ilhas) {
-    if (ilha.grade) {
-      projetarNosBlocos(ilha, x, z, pontoProjetado);
-      if (Math.hypot(pontoProjetado.x - x, pontoProjetado.z - z) < 0.001) return true;
-      continue;
-    }
-    if (Math.hypot(x - ilha.x, z - ilha.z) > ilha.raio - FOLGA_DO_CORPO) continue;
-    if (!ilha.cortes || ilha.cortes.every((corte) => medirQuantoPassouDoCorte(ilha, corte, x, z) <= 0.001)) return true;
+    projetarNaIlha(ilha, x, z, pontoProjetado);
+    if (Math.hypot(pontoProjetado.x - x, pontoProjetado.z - z) < 0.001) return true;
   }
   return false;
 }
