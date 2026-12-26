@@ -22,7 +22,8 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
 import { criarFlorDeBrasas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarVulcoesDoCovil } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoRecuperando, TEMPO_PARADO_DEPOIS_DO_GOLPE, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA } from './chefes.js';
+import { ordens } from './ordensDaSala.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, TEMPO_PARADO_DEPOIS_DO_GOLPE, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA } from './chefes.js';
 import { virarRostoPara } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
@@ -271,37 +272,44 @@ const ESTADO_ESCONDIDA = {
     chefe.dados.espera = sortearEntre(TEMPO_ESCONDIDA_MINIMO, TEMPO_ESCONDIDA_MAXIMO);
   },
   atualizar(chefe) {
+    if (obedecerOrdens(chefe)) {
+      if (chefe.estado === ESTADO_ESCONDIDA) mudarDeEstadoDoChefe(chefe, ESTADO_PARADA);
+      return;
+    }
     if (chefe.tempoNoEstado < chefe.dados.espera) return;
-    const jogador = chefe.contexto.posicaoDoJogador;
-    if (ehHoraDoGolpeFinal(chefe)) {
-      chefe.ultimoAtaque = 'vulcoes';
-      irParaOBuraco(chefe, sortearBuracoPerto(chefe));
-      mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
-      return;
+    if (ehHoraDoGolpeFinal(chefe)) comecarAtaque(chefe, 'vulcoes');
+    else if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) comecarAtaque(chefe, 'flor');
+    else if (chefe.fase >= 2 && chefe.ultimoAtaque !== 'cacada' && Math.random() < CHANCE_DA_CACADA) comecarAtaque(chefe, 'cacada');
+    else {
+      const buraco = sortearBuracoPerto(chefe);
+      const podeRabada = chefe.ultimoAtaque !== 'rabada' && medirDistancia(buraco, chefe.contexto.posicaoDoJogador) < ALCANCE_DO_RABO;
+      comecarAtaque(chefe, podeRabada && Math.random() < CHANCE_DA_RABADA ? 'rabada' : 'bote', buraco);
     }
-    if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
-      chefe.ultimoAtaque = 'flor';
-      irParaOBuraco(chefe, sortearBuracoPerto(chefe));
-      mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
-      return;
-    }
-    if (chefe.fase >= 2 && chefe.ultimoAtaque !== 'cacada' && Math.random() < CHANCE_DA_CACADA) {
-      chefe.ultimoAtaque = 'cacada';
-      mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DA_CACADA);
-      return;
-    }
-    const buracoDoRabo = sortearBuracoPerto(chefe);
-    const podeRabada = chefe.ultimoAtaque !== 'rabada' && medirDistancia(buracoDoRabo, jogador) < ALCANCE_DO_RABO;
-    if (podeRabada && Math.random() < CHANCE_DA_RABADA) {
-      chefe.ultimoAtaque = 'rabada';
-      chefe.buracoDoRabo = buracoDoRabo;
-      irParaOBuraco(chefe, acharBuracoMaisLonge(chefe.contexto.buracos, buracoDoRabo));
-      mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
-      return;
-    }
-    chefe.ultimoAtaque = 'bote';
-    irParaOBuraco(chefe, buracoDoRabo);
-    mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
+  },
+};
+// ataque: 'bote', 'rabada', 'cacada', 'flor' ou 'vulcoes'. buraco: de onde ele sai
+function comecarAtaque(chefe, ataque, buraco = sortearBuracoPerto(chefe)) {
+  chefe.ultimoAtaque = ataque;
+  if (ataque === 'cacada') {
+    mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DA_CACADA);
+    return;
+  }
+  if (ataque === 'rabada') chefe.buracoDoRabo = buraco;
+  irParaOBuraco(chefe, ataque === 'rabada' ? acharBuracoMaisLonge(chefe.contexto.buracos, buraco) : buraco);
+  mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
+}
+const criarGolpe = (nome, ataque) => ({ nome, comecar: (chefe) => comecarAtaque(chefe, ataque) });
+// Sala de testes: esperando a ordem, com a cabeça de fora
+const ESTADO_PARADA = {
+  nome: 'parada',
+  entrar(chefe) {
+    irParaOBuraco(chefe, sortearBuracoPerto(chefe));
+    sairDoBuraco(chefe);
+  },
+  atualizar(chefe, segundos) {
+    chefe.poseAlvo.subida = 1;
+    virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR, segundos);
+    if (!ordens.estaParado) mudarDeEstadoDoChefe(chefe, ESTADO_ENTRANDO);
   },
 };
 
@@ -552,6 +560,8 @@ export const FICHA_DA_MOREIA = {
   cara: {
     semContorno: true, junta: (partes) => partes.cabeca, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.7, boca: [0, -0.15, 1.15], galo: { lugar: [0.03, 0.33, -0.2], raio: 0.12 },
   },
+  golpes: [criarGolpe('Bote', 'bote'), criarGolpe('Rabada', 'rabada'), criarGolpe('Caçada', 'cacada'), criarGolpe('Flor de brasas', 'flor'), criarGolpe('Vulcões do covil', 'vulcoes')],
+  largarGolpe: cancelarAtaque,
   // A luta começa com ela entrando de volta no buraco
   estadoInicialDaLuta: ESTADO_ENTRANDO,
   poseZerada: POSE_ZERADA_DA_MOREIA,

@@ -32,6 +32,7 @@ import { acharCaminhoPelosBlocos } from './caminhoPelosBlocos.js';
 import { criarEstrelinhas, levarUmGolpe, DANO_DE_UM_GOLPE, ESTRELAS_DO_NOCAUTE, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
 import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { criarSopro } from './tirosDosMobs.js';
+import { ordens, pegarOrdem } from './ordensDaSala.js';
 import { tocarEstrelaAparecendo } from './sons.js';
 
 // Versão 0.20.62 (decisão do dono: golpe mais telegrafado): todo aviso de ataque dura 50% a
@@ -438,6 +439,7 @@ function mudarDeEstado(mob, novoEstado) {
 function estadoPerseguindo(mob, contexto, segundos) {
   const regras = mob.regras;
   const distancia = medirDistanciaAteOJogador(mob, contexto);
+  if (obedecerOrdens(mob, distancia, contexto, segundos)) return;
   // Não é a vez dele: espera no lugar dele, longe dos outros
   if (!mob.temAVez) {
     mob.tempoIndoAtacar = 0;
@@ -476,6 +478,26 @@ function estadoPerseguindo(mob, contexto, segundos) {
   posar(mob, segundos, 1);
 }
 
+
+// Sala de testes (versão 1.1.18): dá o golpe pedido, se for do tipo dele, ou fica parado. Devolve se obedeceu
+function obedecerOrdens(mob, distancia, contexto, segundos) {
+  const golpe = ordens.golpeDoBicho;
+  const ehComEle = golpe?.tipo === mob.idDoTipo;
+  if (!ehComEle && !ordens.estaParado) return false;
+  const paraX = contexto.posicaoDoJogador.x - mob.x;
+  const paraZ = contexto.posicaoDoJogador.z - mob.z;
+  if (ehComEle && distancia >= mob.regras.distanciaParaAtacar) {
+    andar(mob, paraX, paraZ, mob.regras.velocidadeCorrendo, segundos, contexto);
+    posar(mob, segundos, 1);
+    return true;
+  }
+  virarPara(mob, paraX, paraZ, segundos);
+  posar(mob, segundos, 0);
+  if (!ehComEle || !pegarVezDeAtacar(contexto)) return true;
+  mob.sopro.desenhoPedido = pegarOrdem('golpeDoBicho').desenho ?? null;
+  mudarDeEstado(mob, estadoAvisando);
+  return true;
+}
 
 // Arcade: acabou de aparecer na fumaça; fica parado olhando para o jogador
 function estadoAparecendo(mob, contexto, segundos) {

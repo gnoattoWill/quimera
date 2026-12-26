@@ -18,7 +18,8 @@ import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
-import { mudarDeEstadoDoChefe, criarEstadoRecuperando, passarDeFase, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
+import { ordens, pegarOrdem } from './ordensDaSala.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, passarDeFase, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
 import {
   criarTentaculos, prepararTentaculo, guardarTentaculo, atualizarTentaculo, comecarBatida, estaVivo, estaNaLuta, alcancaOJogador,
   medirDistanciaAteOJogador, VIDA_DE_CADA_TENTACULO,
@@ -204,6 +205,10 @@ const ESTADO_DOS_TENTACULOS = {
     }
     const vivos = naLuta.filter(estaVivo);
     chefe.dados.espera -= segundos;
+    if (ordens.golpeDoChefe) {
+      if (!ordens.repete) chefe.dados.espera = 0; // já; repetindo, no ritmo de sempre
+      if (chefe.dados.espera <= 0 && vivos.some((tentaculo) => tentaculo.estado === 'espreitando')) pegarOrdem('golpeDoChefe');
+    } else if (ordens.estaParado) return;
     if (chefe.dados.espera > 0) return;
     const livres = vivos.filter((tentaculo) => tentaculo.estado === 'espreitando');
     if (livres.length === 0) return;
@@ -255,6 +260,7 @@ const ESTADO_RONDANDO = {
   nome: 'rondando',
   atualizar(chefe, segundos) {
     olharParaOJogador(chefe, segundos);
+    if (obedecerOrdens(chefe)) return;
     if (chefe.tempoNoEstado < ESPERA_ENTRE_ATAQUES) return;
     const { extras } = chefe;
     if (extras.vezDaCabecada) {
@@ -530,6 +536,31 @@ const ATAQUES_DA_FASE = {
   5: [ESTADO_COTOS, ESTADO_CORTINAS, ESTADO_ESPIRAL, ESTADO_LEQUES, ESTADO_CHUVA],
 };
 
+// ---------- Sala de testes (versão 1.1.18) ----------
+
+// Direto para uma fase, sem a cena: cada golpe dele depende dela (o escuro, os tentáculos, o convés)
+function irParaAFase(chefe, fase) {
+  chefe.fase = fase;
+  chefe.vida = VIDA_POR_FASE.slice(fase - 1).reduce((soma, vida) => soma + vida, 0);
+  chefe.multiplicadorDeVelocidade = ACELERACAO_POR_FASE ** (fase - 1);
+  Object.assign(chefe.extras, { ataquesDaFase: 0, vezDaCabecada: false, gotasEstouram: false });
+  if (fase < 3) chefe.contexto.conves.consertar(); // o navio só quebra da 3ª em diante
+}
+// fases: aquelas em que ele dá este golpe; fora delas, vai para a primeira
+const criarGolpe = (nome, estado, fases) => ({
+  nome,
+  comecar(chefe) {
+    if (!fases.includes(chefe.fase)) irParaAFase(chefe, fases[0]);
+    if (estado === ESTADO_QUEBRANDO && escolherPedaco(chefe) < 0) chefe.contexto.conves.consertar();
+    mudarDeEstadoDoChefe(chefe, estado);
+  },
+});
+const GOLPES = [
+  criarGolpe('Tentáculos', ESTADO_DOS_TENTACULOS, [1]), criarGolpe('Cabeçada', ESTADO_CABECADA, [2, 3, 4, 5]), criarGolpe('Espiral', ESTADO_ESPIRAL, [2, 3, 4, 5]),
+  criarGolpe('Leques', ESTADO_LEQUES, [2, 3, 4, 5]), criarGolpe('Chuva de nanquim', ESTADO_CHUVA, [2, 3, 5]), criarGolpe('Cuspir peixes', ESTADO_CUSPINDO_PEIXES, [2, 3, 4, 5]),
+  criarGolpe('Quebrar o convés', ESTADO_QUEBRANDO, [3, 5]), criarGolpe('Cortinas de nanquim', ESTADO_CORTINAS, [3, 5]), criarGolpe('Bombas de tinta', ESTADO_BOMBAS, [4]), criarGolpe('Cotos furiosos', ESTADO_COTOS, [5]),
+];
+
 // ---------- Ficha ----------
 
 export const FICHA_DO_KRAKEN = {
@@ -548,6 +579,10 @@ export const FICHA_DO_KRAKEN = {
   poseZerada: POSE_ZERADA_DO_KRAKEN,
   estadoInicialDaLuta: ESTADO_DOS_TENTACULOS,
   estadoDaApresentacao: ESTADO_APRESENTANDO_O_KRAKEN,
+  estadoLivre: ESTADO_RONDANDO,
+  golpes: GOLPES,
+  // Os tentáculos já estão na luta: o próximo bate, sem começar a fase de novo
+  largarGolpe: (chefe, golpe) => golpe === GOLPES[0] && chefe.estado === ESTADO_DOS_TENTACULOS,
   estadoDaDerrota: ESTADO_AFUNDANDO,
   medirAlturaDoGolpe: () => 1.8,
   // Só dele (chefes.js e telaDeMissao.js)

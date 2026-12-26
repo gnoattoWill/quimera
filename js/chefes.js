@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { obterAlturaDoChao, obterSolidos } from './terreno.js';
 import { RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
 import { DANO_DE_UM_GOLPE } from './estrelinhas.js';
+import { ordens, pegarOrdem } from './ordensDaSala.js';
 import { criarCaraDoChefe, zerarCara, incharCara, fazerCareta, estaDeBocaAberta, desfazerCareta, mostrarCareta } from './reacoesDosChefes.js';
 import { criarRosto, zerarRosto, moverRosto } from './rostoDoChefe.js';
 import { criarRaiva, zerarRaiva, corar, medirTremidaDaRaiva, soltarOndaDeRaiva, moverOndaDeRaiva } from './raivaDoChefe.js';
@@ -35,7 +36,7 @@ const FASES = 3; // versão 1.0.57
 const ACELERACAO_NA_FASE_3 = 1.08;
 const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem apanhar: a careta e o som voltam ao começo
 // Bravo (versão 1.0.80): apanhou GOLPES_ATE_FICAR_BRAVO vezes seguidas, e quantas vezes for (versão 1.0.82)
-const GOLPES_ATE_FICAR_BRAVO = 6;
+const GOLPES_ATE_FICAR_BRAVO = 4; // versão 1.1.18, pedido do dono (eram 6)
 const PAUSA_QUE_ACALMA = 4; // segundos sem apanhar: a conta da raiva volta ao começo (dá para ser jogado longe e voltar)
 const AVISO_DA_RAIVA = 0.5; // segundos vermelho, antes da onda
 const DURACAO_DA_RAIVA = 1.1; // com o rugido
@@ -77,6 +78,8 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   estadoDaApresentacao e estadoDaFuria (no lugar dos genéricos), medirAlturaDoGolpe(chefe) (metros
 //   acima do chão onde sai o número)
 //   cara: onde ficam os olhos e a boca (reacoesDosChefes.js)
+//   golpes: [{ nome, estado }] ou [{ nome, comecar(chefe) }], os botões da sala de testes (versão 1.1.18);
+//   estadoLivre: onde ele escolhe o próximo ataque, se não for o do começo da luta; largarGolpe?(chefe, golpe)
 //   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true (rostoDoChefe.js)
 //   Só o Kraken (versão 1.0.40), que luta fora da ilha: vidaMaxima e velocidade (no lugar
 //   das da ilha), vidaPorFase (a vida de cada fase, no lugar de 3 iguais),
@@ -427,6 +430,28 @@ export function adiantarFase(chefe) {
   chefe.podeSerAcertado = true;
   chefe.estaEscondido = false;
   causarDanoNoChefe(chefe, chefe.vidaMaxima);
+}
+
+// Sala de testes (versão 1.1.18): larga o que está fazendo e dá este golpe, mesmo que seja de outra fase
+export function mandarGolpe(chefe, golpe) {
+  ordens.golpeDoChefe = golpe;
+  const { ficha } = chefe;
+  if (chefe.estado.nome === 'furia') return; // dá quando a cena entre as fases acabar
+  if (ficha.largarGolpe?.(chefe, golpe)) return;
+  ficha.esconderExtras?.(chefe);
+  chefe.estaEscondido = false;
+  chefe.podeSerAcertado = true;
+  chefe.y = obterAlturaDoChao(chefe.x, chefe.z, 0);
+  mudarDeEstadoDoChefe(chefe, ficha.estadoLivre ?? ficha.estadoInicialDaLuta);
+}
+// Quem está para escolher um ataque pergunta antes: a sala mandou alguma coisa? Devolve se ele já obedeceu (começou o
+// golpe pedido, ou tem de ficar parado)
+export function obedecerOrdens(chefe) {
+  const golpe = pegarOrdem('golpeDoChefe');
+  if (!golpe) return ordens.estaParado;
+  if (golpe.comecar) golpe.comecar(chefe);
+  else mudarDeEstadoDoChefe(chefe, golpe.estado);
+  return true;
 }
 
 // O bicho jogado pelo jogador chegou (mobs.js, jogarNoAlvo).

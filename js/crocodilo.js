@@ -19,7 +19,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarRedemoinhoDeLama } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 import { virarRostoNoGolpe } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
@@ -184,6 +184,7 @@ function esconderExtrasDoCrocodilo(chefe) {
   extras.onda.visible = false;
   for (const { grupo } of [...extras.bolhas, ...extras.respingos]) grupo.visible = false;
   extras.chuva.esconder();
+  pararDeGirar(chefe); // parou no meio do giro da morte
 }
 // Lama voando para os lados: ele entrou ou saiu da poça
 function respingarLama(chefe, forca) {
@@ -258,6 +259,7 @@ const ESTADO_RONDANDO = {
   atualizar(chefe, segundos) {
     const { distancia, direcaoX, direcaoZ, angulo } = medirAteOJogador(chefe);
     virarChefePara(chefe, angulo, VELOCIDADE_DE_VIRAR, segundos);
+    if (obedecerOrdens(chefe)) return;
     const paraPerto = THREE.MathUtils.clamp((distancia - DISTANCIA_QUE_ELE_QUER_FICAR) / 1.5, -1, 1);
     const { lado } = chefe.dados;
     const andarX = direcaoX * paraPerto + direcaoZ * lado * 0.6;
@@ -561,6 +563,14 @@ export const FICHA_DO_CROCODILO = {
   raio: RAIO_DO_CORPO,
   alturaAMaisDoAlvo: 0.6,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
+  golpes: [
+    { nome: 'Emboscada', estado: ESTADO_INDO_PARA_A_POCA },
+    { nome: 'Rabada', estado: ESTADO_AVISO_DA_RABADA },
+    { nome: 'Giro da morte', estado: ESTADO_AVISO_DO_GIRO },
+    { nome: 'Chuva de lama', estado: ESTADO_AVISO_DA_CHUVA },
+    { nome: 'Gêiseres de lama', estado: ESTADO_GEISERES },
+    { nome: 'Redemoinho de lama', estado: ESTADO_REDEMOINHO },
+  ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   // Quando os olhos aparecem, a câmera enquadra ele e o jogador (e não o bicho da mira)
   mostrarEscondido: (chefe) => chefe.extras.estaBorbulhando,

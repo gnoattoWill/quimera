@@ -96,7 +96,7 @@ import {
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, irritarChefe, andarComChefe, DANO_DO_GOLPE_COM_BICHO, DANO_DO_BICHO_ARREMESSADO,
+  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, irritarChefe, mandarGolpe, andarComChefe, DANO_DO_GOLPE_COM_BICHO, DANO_DO_BICHO_ARREMESSADO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
@@ -111,7 +111,8 @@ import { criarProjeteis } from './projeteis.js';
 import { avisarTiroAoRosto } from './rostoDoChefe.js';
 import { criarEstouroDosTiros } from './estouroDosTiros.js';
 import { criarAtaqueDoMar } from './ataqueDoMar.js';
-import { comecarSopro, soprarBolhas } from './tirosDosMobs.js';
+import { comecarSopro, soprarBolhas, GOLPES_DOS_BICHOS } from './tirosDosMobs.js';
+import { esquecerGolpesPedidos, ordens } from './ordensDaSala.js';
 import { criarJatosDeAgua } from './jatoDeAgua.js';
 import { criarCoracoes } from './coracoes.js';
 import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, terminarAbertura } from './aberturaDoJogo.js';
@@ -533,6 +534,29 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       etapaDaIlha = 'chefe';
       chamarChefe();
     },
+    // Os golpes escolhidos na sala (versão 1.1.18; ordensDaSala.js)
+    lerGolpesDoChefe: () => mapa.chefe?.ficha.golpes ?? [],
+    golpesDosBichos: GOLPES_DOS_BICHOS,
+    // Sem luta, ela começa na hora, sem a apresentação
+    mandarChefe(golpe) {
+      if (tempoDesmaiado >= 0) return;
+      if (estaApresentando(apresentacao)) {
+        cortarApresentacao();
+        soltarChefeDaApresentacao();
+      } else if (!mapa.chefe.estaLutando || mapa.chefe.estado.ehDerrota) {
+        this.chamarChefe();
+        cortarApresentacao();
+        soltarChefeDaApresentacao();
+      }
+      mandarGolpe(mapa.chefe, golpe);
+    },
+    // Quem já está na ilha dá o golpe; sem ninguém daquele tipo, pula um do mar
+    mandarBicho(golpe) {
+      const { mobs, estaGuardado } = mapa.mobsDoMapa;
+      const temAlguem = mobs.some((mob) => mob.idDoTipo === golpe.tipo && mob.modelo.visible && mob.vida > 0 && !mob.capturado && !mob.estaNocauteado && !estaGuardado(mob));
+      if (!temAlguem) this.soltarBichos(1, golpe.tipo === 'bochechudo' ? 1 : 0);
+      ordens.golpeDoBicho = golpe;
+    },
     deixarBravo: () => irritarChefe(mapa.chefe),
     adiantarFase: () => adiantarFase(mapa.chefe),
     encherVida() {
@@ -623,7 +647,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     cortarApresentacao();
     prepararArcade(); // esconde o chefe, os tiros e o resto da luta de antes
     mapa.mobsDoMapa.guardarTodos(true);
-    mapa.irParaIlhaDeTeste(tipo, ehDeOnda);
+    esquecerGolpesPedidos();
+    mapa.irParaIlhaDeTeste(tipo, ehDeOnda, salaDeTestes.chefe);
     criarChefesQueFaltam(mapa);
     montarAlvos();
     mapa.chefe = mapa.chefesPorIlha[mapa.lerDonoDaIlha()] ?? mapa.chefe; // a da macaquinha não tem
@@ -1628,6 +1653,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   function atualizarLutaDoChefe(segundos) {
     atualizarChefe(mapa.chefe, segundos);
+    if (salaDeTestes.estaLigada && mapa.chefe.estaLutando) barraDoChefe.atualizar(mapa.chefe.vida / mapa.chefe.vidaMaxima); // um golpe pedido pode mudar a fase
   }
 
   // Bichos na luta: os soltos na ilha mais o da mão (sem nenhum, o chefe solta 2 do mar)

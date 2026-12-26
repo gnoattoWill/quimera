@@ -12,6 +12,7 @@ import { anelRedondo, anelChanfrado, criarPecaPorAneis, criarTuboPorCaminho } fr
 import { fecharGrade, lerMapa, TAMANHO_DO_BLOCO, VIZINHOS } from './gradeDeBlocos.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { juntarPecasParadas } from './juntarPecas.js';
+import { Malha } from './malhaDeCores.js';
 import { criarSorteio } from './texturasDoRelevo.js';
 
 // ===== Valores para ajustar testando =====
@@ -45,36 +46,6 @@ const PEDACOS = [
 ];
 
 // ---------- As peças do convés ----------
-
-// Junta retângulos com cor
-class Malha {
-  constructor() { this.pontos = []; this.cores = []; }
-
-  quadro(a, b, c, d, cor, luz = 1) {
-    this.pontos.push(...a, ...b, ...c, ...a, ...c, ...d);
-    for (let i = 0; i < 6; i++) this.cores.push(cor.r * luz, cor.g * luz, cor.b * luz);
-  }
-
-  // Deitado, de (x0, z0) a (x1, z1)
-  chao(x0, z0, x1, z1, y, cor, luz) {
-    this.quadro([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], cor, luz);
-  }
-
-  // Em pé, olhando para (paraX, paraZ), no meio de um dos lados: metade é meia largura
-  parede(x, z, paraX, paraZ, metade, embaixo, emCima, cor, luz) {
-    const [aX, aZ, bX, bZ] = [x - paraZ * metade, z + paraX * metade, x + paraZ * metade, z - paraX * metade];
-    this.quadro([aX, emCima, aZ], [aX, embaixo, aZ], [bX, embaixo, bZ], [bX, emCima, bZ], cor, luz);
-  }
-
-  escrever(geometria) {
-    geometria.dispose(); // solta da placa de vídeo o desenho de antes
-    geometria.deleteAttribute('normal');
-    geometria.setAttribute('position', new THREE.Float32BufferAttribute(this.pontos, 3));
-    geometria.setAttribute('color', new THREE.Float32BufferAttribute(this.cores, 3));
-    geometria.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((this.pontos.length / 3) * 2), 2));
-    geometria.computeVertexNormals();
-  }
-}
 
 function adicionarBloco(malha, coluna, linha, cores, sorteio, temLado, temViga) {
   const [x, z] = [coluna * TAMANHO_DO_BLOCO, linha * TAMANHO_DO_BLOCO];
@@ -348,6 +319,13 @@ export function criarModeloDoNavio(paleta, opcoes) {
       Object.assign(pedacos[indice], { estado: 'caindo', tempo: 0 });
       pedacos[indice].aviso.visible = false;
       pedacos[indice].parte.position.y = 0;
+    },
+    // Sala de testes (versão 1.1.18): tudo inteiro de novo, no meio da luta
+    consertar() {
+      for (const [coluna, linha] of inteira.blocos) modelo.grade.por(coluna, linha);
+      fecharGrade(modelo.grade);
+      restaurarPedacos();
+      modelo.desenharPiso();
     },
     // Parou no meio do aviso (o Kraken caiu): o pedaço fica
     cancelarAvisos() {

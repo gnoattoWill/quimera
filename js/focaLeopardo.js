@@ -16,7 +16,7 @@ import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarNevasca } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.25;
@@ -145,6 +145,7 @@ const ESTADO_RONDANDO = {
   atualizar(chefe, segundos) {
     const { distancia, direcaoX, direcaoZ, angulo } = medirAteOJogador(chefe);
     virarChefePara(chefe, angulo, VELOCIDADE_DE_VIRAR, segundos);
+    if (obedecerOrdens(chefe)) return;
     const paraPerto = THREE.MathUtils.clamp((distancia - DISTANCIA_QUE_ELA_QUER_FICAR) / 1.5, -1, 1);
     const { lado } = chefe.dados;
     const andarX = direcaoX * paraPerto + direcaoZ * lado * 0.6;
@@ -380,6 +381,15 @@ export const FICHA_DA_FOCA_LEOPARDO = {
   raio: RAIO_DO_CORPO,
   alturaAMaisDoAlvo: 0.9,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
+  golpes: [
+    { nome: 'Deslize', estado: ESTADO_AVISO_DO_DESLIZE },
+    { nome: 'Mordida', estado: ESTADO_AVISO_DA_MORDIDA },
+    { nome: 'Sopro de cacos', estado: ESTADO_AVISO_DO_SOPRO },
+    { nome: 'Rabada', estado: ESTADO_AVISO_DA_RABADA },
+    { nome: 'Estalactites', estado: ESTADO_AVISO_DAS_ESTALACTITES },
+    { nome: 'Floco de neve', estado: ESTADO_FLOCO },
+    { nome: 'Nevasca', estado: ESTADO_NEVASCA },
+  ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
     semContorno: true, junta: (partes) => partes.pescoco, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.8, boca: [0, 0.22, 2.0], galo: { lugar: [0.02, 0.38, -0.14], raio: 0.17 },

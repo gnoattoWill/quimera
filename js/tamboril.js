@@ -16,11 +16,11 @@
 
 import * as THREE from 'three';
 import { criarTamborilNoJogo, criarLuzFalsa, vestirTamboril } from './chefesIlustrados/tamborilNoJogo.js';
-import { pedirLuz, pedirApagao } from './escuridao.js';
+import { pedirLuz, pedirApagao, pedirEscuridao } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarCarrosselDeLuzes } from './golpesDaFaseFinal.js';
-import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
+import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
 const ACELERACAO_NA_FASE_2 = 1.2;
@@ -194,6 +194,7 @@ const ESTADO_RONDANDO = {
   atualizar(chefe, segundos) {
     const { distancia, direcaoX, direcaoZ, angulo } = medirAteOJogador(chefe);
     virarChefePara(chefe, angulo, VELOCIDADE_DE_VIRAR, segundos);
+    if (obedecerOrdens(chefe)) return;
     const paraPerto = THREE.MathUtils.clamp((distancia - DISTANCIA_QUE_ELE_QUER_FICAR) / 1.5, -1, 1);
     const { lado } = chefe.dados;
     const andarX = direcaoX * paraPerto + direcaoZ * lado * 0.7;
@@ -409,6 +410,7 @@ const ESTADO_APAGAO = {
   atualizar(chefe, segundos) {
     const { dados, extras, contexto } = chefe;
     pedirApagao(FORCA_DO_APAGAO);
+    pedirEscuridao(1); // no Abismo já é tudo escuro; na sala de testes, não
     const { angulo } = medirAteOJogador(chefe);
     if (chefe.tempoNoEstado < TEMPO_MUDANDO_DE_LUGAR) {
       // Tudo apagado: ele corre até o lugar dele
@@ -481,6 +483,14 @@ export const FICHA_DO_TAMBORIL = {
   alturaAMaisDoAlvo: 1.0,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   estadoDaApresentacao: ESTADO_APRESENTANDO_TAMBORIL,
+  golpes: [
+    { nome: 'Bote', estado: ESTADO_AVISO_DO_BOTE },
+    { nome: 'Roda de luzes', estado: ESTADO_AVISO_DA_RODA },
+    { nome: 'Isca', estado: ESTADO_FUGINDO },
+    { nome: 'Apagão', estado: ESTADO_AVISO_DO_APAGAO },
+    { nome: 'Espirais cruzadas', estado: ESTADO_ESPIRAIS },
+    { nome: 'Carrossel de luzes', estado: ESTADO_CARROSSEL },
+  ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
     semContorno: true, junta: (partes) => partes.corpo, giro: 0.7, boca: [0, 1.05, 1.5], galo: { lugar: [0.18, 2.0, 0.85], raio: 0.17 },

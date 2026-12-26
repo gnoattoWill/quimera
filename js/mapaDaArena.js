@@ -60,6 +60,7 @@ import { medirCostaDaIlha, RAIO_DA_ILHA, NIVEL_DO_MAR } from './ilhas.js';
 import { juntarGrades, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 import { listarMapasDeOnda, obterMapa } from './mapasDoDono.js';
 import { criarPonte } from './ponteDeBlocos.js';
+import { criarModeloDaSalaDeDebug, CEU_DA_SALA } from './salaDeDebug.js';
 
 // ===== Valores para ajustar testando =====
 const LUGAR_DA_PLACA_DA_ESCOLHA = 8; // metros ao norte do meio da ilha
@@ -156,7 +157,7 @@ export function criarArena() {
   // Um céu por tipo de ilha, e o pôr do sol da ilha final (versão 1.0.34)
   const ceus = {
     tropical: coresTropicais, vulcanica: lerCoresDoCeu(BIOMA_VULCANICO),
-    gelo: lerCoresDoCeu(BIOMA_DE_GELO), vendedor: coresTropicais, abismo: lerCoresDoCeu(BIOMA_DO_ABISMO), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL),
+    gelo: lerCoresDoCeu(BIOMA_DE_GELO), vendedor: coresTropicais, abismo: lerCoresDoCeu(BIOMA_DO_ABISMO), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL), debug: lerCoresDoCeu(CEU_DA_SALA),
   };
   let ceuDeTras = 'tropical'; // o céu de onde se vem...
   let ceuDaFrente = 'tropical'; // ...o céu para onde se vai...
@@ -175,8 +176,9 @@ export function criarArena() {
   const malhasQueEscondem = [];
   function criarModelo(tipo) {
     const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS)
-      : MAPA_DO_LUGAR[tipo] ? criarModeloDeBlocos(PALETAS.tropical, OPCOES_DOS_MAPAS, 'tropical', { temArmadilhas: false, temSorteio: false })
-        : criarModeloDeBlocos(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, tipo);
+      : tipo === 'debug' ? criarModeloDaSalaDeDebug(OPCOES_DOS_MAPAS)
+        : MAPA_DO_LUGAR[tipo] ? criarModeloDeBlocos(PALETAS.tropical, OPCOES_DOS_MAPAS, 'tropical', { temArmadilhas: false, temSorteio: false })
+          : criarModeloDeBlocos(PALETAS[tipo] || PALETAS_SECRETAS[tipo] || PALETAS.tropical, OPCOES_DOS_MAPAS, tipo);
     modelo.grupo.visible = false;
     cena.add(modelo.grupo);
     modelo.objetos = [];
@@ -204,7 +206,7 @@ export function criarArena() {
   modelosPorTipo.navio = [modeloDoNavio];
   // Os 3 lugares de ilha. modelo, grupo e objetos: os do modelo vestido (vestirIlha)
   const GRUPO_VAZIO = new THREE.Group();
-  const ilhas = [0, 1, 2].map(() => ({ modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, ehVulcanica: false, ehHub: false, ehFinal: false, x: 0, z: 0, altura: ALTURA_DO_FUNDO }));
+  const ilhas = [0, 1, 2].map(() => ({ modelo: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, dono: null, ehVulcanica: false, ehHub: false, ehFinal: false, x: 0, z: 0, altura: ALTURA_DO_FUNDO }));
   // A casa tem um modelo só dela, comprido (versão 1.0.53); até a 1.0.52 era a 1ª ilha tropical
   const modeloDeCasa = criarModelo('casa');
   modelosPorTipo.casa = [modeloDeCasa];
@@ -297,6 +299,7 @@ export function criarArena() {
   // de preferência um que não esteja à vista
   function escolherMapa(tipo, ehDoChefe) {
     if (MAPA_DO_LUGAR[tipo]) return MAPA_DO_LUGAR[tipo];
+    if (tipo === 'debug') return null; // sempre igual (salaDeDebug.js)
     if (ehDoChefe) return 'chefe-' + tipo;
     const pedido = mapaPedido;
     mapaPedido = null;
@@ -312,7 +315,7 @@ export function criarArena() {
     ilha.grupo.visible = false;
     if (macaquinha.modelo.parent === ilha.grupo) ilha.grupo.remove(macaquinha.modelo);
     for (const objeto of ilha.objetos) objeto.podeSerAcertado = false;
-    Object.assign(ilha, { modelo: null, idDoMapa: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, ehVulcanica: false, ehHub: false, ehFinal: false });
+    Object.assign(ilha, { modelo: null, idDoMapa: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, dono: null, ehVulcanica: false, ehHub: false, ehFinal: false });
   }
   function levarMacaquinhaParaCasa() {
     if (!viuOFinal()) return;
@@ -334,6 +337,10 @@ export function criarArena() {
     sol.color.copy(de.sol).lerp(para.sol, mistura);
     nuvens.misturarCor(corDasNuvensAgora.copy(de.nuvens).lerp(para.nuvens, mistura), 1);
     agua.misturarCores(para.mar, mistura, de.mar);
+  }
+  // Na sala quadriculada não há (versão 1.1.18)
+  function mostrarMarENuvens(aparecem) {
+    for (const malha of [agua.malha, ...nuvens.malhas]) malha.visible = aparecem;
   }
   // A tinta do Kraken (versão 1.0.58): o céu, a neblina e o mar viram os da noite do Abismo, e voltam
   let noiteNaTela = 0;
@@ -622,7 +629,7 @@ export function criarArena() {
     ehIlhaDoChefe: () => mudaDeTema(),
     lerPremioDaIlha: () => premioDaIlhaAtual, // o que ele ganha se vencer (null: nada)
     lerTipoDaIlha: () => ilhaAtual().tipo, // um dos TIPOS_DE_ILHA, dos TIPOS_SECRETOS ou 'navio'
-    lerDonoDaIlha: () => (ilhaAtual().temLama ? 'lama' : ilhaAtual().tipo), // que chefe mora nela
+    lerDonoDaIlha: () => ilhaAtual().dono ?? (ilhaAtual().temLama ? 'lama' : ilhaAtual().tipo), // que chefe mora nela
     // Venceu o chefe do Abismo: todas as plantas acendem de uma vez, até a ilha afundar
     acenderIlha() {
       for (const objeto of ilhaAtual().objetos) if (objeto.acende) objeto.tempoAcesa = 600;
@@ -654,10 +661,10 @@ export function criarArena() {
     },
     pedirSementes: (...sementes) => sementesPedidas.push(...sementes), // só para testes
     estaNaIlhaVulcanica: () => ilhaAtual().ehVulcanica, // escolhe o chefe e liga o chão quente (versão 1.0.33)
-    // Buracos da Moreia na ilha onde se luta, no mundo: [{ x, z }, ...] (vazio nas tropicais)
+    // Buracos da Moreia na ilha onde se luta, no mundo: [{ x, z }, ...] (vazio nas dos outros)
     lerBuracosDaIlha() {
       const ilha = ilhaAtual();
-      return ilha.ehVulcanica ? ilha.modelo.buracosLocais.map(([x, z]) => ({ x: ilha.x + x, z: ilha.z + z })) : [];
+      return ilha.modelo.buracosLocais.map(([x, z]) => ({ x: ilha.x + x, z: ilha.z + z }));
     },
     // Ponto no mar (versão 1.0.11): "distanciaDaPraia" metros para fora da ilha onde se luta, na
     // direção de (x, z) a partir do meio dela; y = altura da água. Os mobs pulam dali para a ilha
@@ -707,6 +714,7 @@ export function criarArena() {
       passagens.forEach((passagem) => mudarAlturaDaPassagem(passagem, ALTURA_DO_FUNDO));
       vestirIlha(ilhas[0], 'casa');
       ceuDeTras = 'tropical'; // o céu volta a ser tropical
+      mostrarMarENuvens(true);
       pintarCeu('tropical', 1);
       // O hub (versão 1.0.23): o 1º lugar com a cabana e a placa; a ilha 1 e a passagem já estão
       // em cima, reto para o norte, esperando o jogador
@@ -726,11 +734,14 @@ export function criarArena() {
     },
     // Sala de testes (versão 1.0.63): só uma ilha do tipo pedido, no meio do mar, sem passagens
     // ehDeOnda: com armadilhas, como as das ondas (versão 1.1.8)
-    irParaIlhaDeTeste(tipo, ehDeOnda = false) {
-      temCrocodilo = tipo === 'lama';
+    // dono: com o tipo 'debug' (a sala quadriculada, versão 1.1.18), a ilha do chefe que vai lutar nela
+    irParaIlhaDeTeste(tipo, ehDeOnda = false, dono = null) {
+      const deQuem = tipo === 'debug' ? dono : tipo;
+      temCrocodilo = deQuem === 'lama';
       if (tipo === 'vendedor') montarIlhaDoVendedor();
-      else if (tipo !== 'final' && !temCrocodilo) pedidas = [tipo]; // as secretas também são montadas
+      else if (tipo !== 'final' && !temCrocodilo) pedidas = [deQuem]; // as secretas também são montadas
       montarIlhasQueFaltam();
+      if (tipo === 'debug') modelosPorTipo.debug ||= [criarModelo('debug')];
       proximas = [];
       for (const ilha of ilhas) {
         despirIlha(ilha);
@@ -743,6 +754,12 @@ export function criarArena() {
       passoDoTema = PASSO_DO_CHEFE;
       premioDaIlhaAtual = null;
       vestirIlha(ilhas[0], tipo, !ehDeOnda);
+      if (tipo === 'debug') {
+        ilhas[0].dono = dono;
+        ilhas[0].temLama = temCrocodilo;
+        ilhas[0].modelo.vestirPara(dono);
+      }
+      mostrarMarENuvens(tipo !== 'debug');
       if (tipo === 'final') receberMacaquinha(ilhas[0]);
       ceuDeTras = tipo === 'final' ? 'porDoSol' : ilhas[0].tipo;
       pintarCeu(ceuDeTras, 1);
