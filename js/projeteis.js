@@ -9,6 +9,7 @@
 // - acertar um bicho no chefe ESTOURA todos os tiros da tela (é a "bomba" do jogo; estouroDosTiros.js).
 // Desempenho: cada tipo é uma InstancedMesh (a placa desenha todos de uma vez), criada uma vez só;
 // nada é criado durante o jogo.
+import { medirAlturaDoAlvo } from './combate.js';
 import * as THREE from 'three';
 import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno, juntarGeometrias } from './geometriaFacetada.js';
@@ -29,7 +30,7 @@ const TEMPO_SUMINDO = 0.2;
 const RITMO_DOS_TIROS_DOS_CHEFES = 1.05; // (0,75 desde a 1.0.64)
 const RITMO_DOS_TIROS_DOS_BICHOS = 1.2; // e os do mar (0,85 desde a 1.0.64)
 const VIDA_MAXIMA = 9; // segundos (7 até a 1.0.63: mais lentos, precisam de mais tempo para cruzar a ilha)
-const DESCIDA_DAS_DO_JOGADOR = 6; // m/s: as do especial dado no ar descem até a altura de sempre
+const SUBIDA_DAS_DO_JOGADOR = 6; // m/s: sobem e descem até a altura de quem elas seguem
 const PASSA_DA_PRAIA = 1.2; // metros além da ilha: cai no mar
 const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // ========================================
@@ -136,12 +137,11 @@ TIPOS.bolhaDoMar = {
   criar: () => criarBolota(0.36),
 };
 
-// O especial do combo (versão 1.1.25, especiais.js): bolhas douradas do jogador, que só acertam inimigos
+// As do jogador (versão 1.1.27, bolhasDoJogador.js): só acertam inimigos. Um azul mais forte que o das do peixe, que machucam
 TIPOS.bolhaDoJogador = {
-  ehDoJogador: true, ehBolha: true, cor: 0xffc928, meio: 0.78, contorno: 0x7a4a00, corDaMancha: 0x8a5a10, duracao: 0.95,
+  ehDoJogador: true, ehBolha: true, cor: 0x2f86ff, meio: 0.72, contorno: 0x0a2a78, corDaMancha: 0x0a2a78, segue: { giro: 11 }, duracao: 1.8,
   criar: () => new THREE.SphereGeometry(0.31, 14, 10),
 };
-TIPOS.bolhaDoJogadorQueSegue = { ...TIPOS.bolhaDoJogador, segue: { giro: 7 }, duracao: 1.5 };
 
 // Reaproveitados a cada quadro
 const matriz = new THREE.Matrix4();
@@ -152,7 +152,7 @@ const angulos = new THREE.Euler(0, 0, 0, 'YXZ');
 const SEM_GIRO = new THREE.Quaternion();
 
 // eventos: { ferir(x, z, ehDeMob), aoChefeAtirar(angulo), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor),
-//   acertarComBolha(tiro), acharPerseguido(tiro) (as do jogador, especiais.js) }
+//   acertarComBolha(tiro), acharPerseguido(tiro) (as do jogador, bolhasDoJogador.js) }
 export function criarProjeteis(cena, opcoes, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
   const grupos = {};
@@ -202,7 +202,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.sumindo = -1;
     tiro.esperaDoEstouro = -1;
     tiro.tamanho = 1;
-    tiro.ataque = null; // o especial de que ela faz parte (especiais.js)
+    tiro.perseguido = null; // as do jogador (bolhasDoJogador.js)
     if (!grupo.tipo.ehDeMob && !grupo.tipo.ehDoJogador) eventos.aoChefeAtirar(angulo);
     return tiro;
   }
@@ -236,7 +236,13 @@ export function criarProjeteis(cena, opcoes, eventos) {
       }
       return true;
     }
-    if (grupo.tipo.segue) virarPara(tiro, grupo.tipo.segue.giro * segundos, grupo.tipo.ehDoJogador ? eventos.acharPerseguido(tiro) : jogador);
+    if (grupo.tipo.ehDoJogador) {
+      const perseguido = eventos.acharPerseguido(tiro);
+      const falta = ALTURA_DO_VOO + (perseguido ? medirAlturaDoAlvo(perseguido) : 0) - tiro.altura;
+      const maximo = SUBIDA_DAS_DO_JOGADOR * segundos;
+      tiro.altura += Math.max(-maximo, Math.min(maximo, falta));
+      virarPara(tiro, grupo.tipo.segue.giro * segundos, perseguido);
+    } else if (grupo.tipo.segue) virarPara(tiro, grupo.tipo.segue.giro * segundos, jogador);
     else tiro.angulo += tiro.curva * segundos;
     const direcaoX = Math.sin(tiro.angulo);
     const direcaoZ = Math.cos(tiro.angulo);
@@ -246,7 +252,6 @@ export function criarProjeteis(cena, opcoes, eventos) {
       tiro.sumindo = 0;
       return true;
     }
-    if (grupo.tipo.ehDoJogador) tiro.altura = Math.max(ALTURA_DO_VOO, tiro.altura - DESCIDA_DAS_DO_JOGADOR * segundos);
     if (grupo.tipo.ehDoJogador && eventos.acertarComBolha(tiro)) tiro.sumindo = 0; // também nascendo: o inimigo pode estar colado
     if (tiro.tempo < TEMPO_CRESCENDO || tiro.sumindo >= 0) return true;
     for (const solido of obterSolidos()) {

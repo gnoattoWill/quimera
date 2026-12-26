@@ -142,14 +142,6 @@ export function criarJatosDeAgua(cena, opcoes, eventos) {
       eventos.espirrar(daBocaX + direcaoX * comprimento, mob.modelo.position.y + 0.1, daBocaZ + direcaoZ * comprimento);
       return 1;
     },
-    // Do jogador (versão 1.1.25, especiais.js): reto, sem varrer. Devolve até onde a água chegou
-    soltarReto(dono, alcance, grossura) {
-      const direcaoX = Math.sin(dono.angulo);
-      const direcaoZ = Math.cos(dono.angulo);
-      const comprimento = Math.min(alcance, medirAteOSolido(dono.x + direcaoX * DO_MEIO_ATE_A_BOCA, dono.z + direcaoZ * DO_MEIO_ATE_A_BOCA, direcaoX, direcaoZ));
-      mostrar(dono, comprimento, grossura);
-      return comprimento;
-    },
     // A cada quadro, depois dos bichos: quem parou de soprar (apanhou, foi pego, acabou) fica sem jato
     atualizar() {
       for (const jato of jatos) {

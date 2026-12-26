@@ -136,7 +136,7 @@ import {
   acharBichoParaTrocar, trocarBicho, vestirBicho, despirBicho, terminarDeVestir, atualizarBichoDeRoupa,
 } from './bichoDeRoupa.js';
 import { criarArremessos } from './arremessosDosBichos.js';
-import { criarEspecial } from './especiais.js';
+import { criarBolhasDoJogador } from './bolhasDoJogador.js';
 import { criarComboNoAr } from './comboNoAr.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
 import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tapa.js';
@@ -234,7 +234,7 @@ const DISTANCIA_DO_CHEFE_ATE_O_MEIO = 2.5; // metros do meio da ilha, do lado op
 const DISTANCIA_DO_PULO_DO_CHEFE = 4; // metros para fora da beira (de onde ela pula)
 const DURACAO_DA_CAMERA_LENTA = 0.75; // segundos de verdade
 const RITMO_DA_CAMERA_LENTA = 0.22;
-const DURACAO_DA_CAMERA_LENTA_DO_ESPECIAL = 0.35; // segundos de verdade (até a 1.1.24, a cada 3 golpes seguidos)
+const DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL = 0.35; // segundos de verdade: o 4º golpe do combo
 const ALTURA_DO_GOLPE_NO_CHEFE = 1.7;
 const pontoDoChefe = { x: 0, z: 0 }; // reaproveitado
 
@@ -825,8 +825,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         aoChefeAtirar: (angulo) => avisarTiroAoRosto(novoMapa.chefe, angulo),
         aoEstourar: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 0.5),
         aoEstourarComBicho: estouroDosTiros.estourar,
-        acertarComBolha: (tiro) => especial.acertarComBolha(tiro),
-        acharPerseguido: (tiro) => especial.acharPerseguido(tiro),
+        acertarComBolha: (tiro) => bolhasDoJogador.acertarComBolha(tiro),
+        acharPerseguido: (tiro) => bolhasDoJogador.acharPerseguido(tiro),
       });
       novoMapa.jatos = criarJatosDeAgua(novoMapa.cena, OPCOES_DOS_MAPAS, { espirrar: (x, y, z) => espirrosDeAgua.emitir(x, y, z, 0.35) });
       esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)
@@ -1738,19 +1738,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
   });
 
-  // O especial do combo (versão 1.1.25): o golpe do bicho da mão, nos inimigos
-  const especial = criarEspecial(jogador, {
+  // A bolha de cada golpe (versão 1.1.27)
+  const bolhasDoJogador = criarBolhasDoJogador(jogador, {
     lerCombate: () => combate,
     lerMapa: () => mapa,
     listarAlvos: () => inimigosDaIlha,
-    jogarNoChao: comboNoAr.jogarNoChao,
-    aoAcertar() {
-      comecarCameraLenta(DURACAO_DA_CAMERA_LENTA_DO_ESPECIAL);
-      combate.pausaDeImpacto = 0.09;
-      tremerCamera(0.2);
-    },
     tocarBolha: () => tocarBolhaSoprada(),
-    tocarJato: () => tocarJatoDeAgua(),
   });
 
   const arremessos = criarArremessos({
@@ -2169,8 +2162,12 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function prepararEfeitosDeImpacto() {
     // Acerto: só o tremor da câmera (as marcas de corte, furo, "POW!" e "BUM!" saíram na
     // versão 0.20.21, decisão do dono; a pausa de impacto o combate já liga sozinho)
-    combate.aoImpactar = ({ tremor }) => tremerCamera(tremor);
-    combate.aoSoltarEspecial = especial.comecar;
+    combate.aoImpactar = ({ tremor, ehGolpeFinal }) => {
+      tremerCamera(tremor);
+      if (ehGolpeFinal) comecarCameraLenta(DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL);
+    };
+    combate.aoSoltarBolha = bolhasDoJogador.soltar;
+    combate.aoGolpeFinal = comboNoAr.jogarNoChao;
     combate.aoLancar = comboNoAr.comecar;
     // Ataque aéreo bateu no chão: onda de poeira
   }
@@ -2576,7 +2573,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         combate.pausaDeImpacto -= segundosDoQuadro;
         segundosDesdeUltimoQuadro = 0;
       } else if (tempoDeCameraLenta > 0) {
-        // O golpe que acaba uma fase do chefe (versão 1.0.57), ou o especial do combo
+        // O golpe que acaba uma fase do chefe (versão 1.0.57), ou o final do combo
         tempoDeCameraLenta -= segundosDoQuadro;
         segundosDesdeUltimoQuadro *= RITMO_DA_CAMERA_LENTA;
       }
@@ -2621,7 +2618,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       comboNoAr.atualizar(segundosDesdeUltimoQuadro);
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
-      especial.atualizar(segundosDesdeUltimoQuadro);
       mapa.jatos?.atualizar();
       // Projéteis (versão 1.0.36): chefes e bichos
       tempoDosTirosJuntos -= segundosDesdeUltimoQuadro;

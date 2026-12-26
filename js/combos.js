@@ -1,7 +1,7 @@
 // O golpe com o peixe na mão (GDD 9.0.4): a tabela dos golpes e o eixo que ele segue. Era o armas.js: o Espadão, que
 // já ficava escondido, saiu na versão 1.1.0 (pedido do dono: apagar o que não está em uso).
 // - A ordem de toques (F) escolhe o golpe; quem usa a tabela é o combate.js.
-// - No chão (versão 1.1.25, pedido do dono): golpe 1, golpe 2, golpe 3 e o especial, que é o golpe do bicho da mão.
+// - No chão (versão 1.1.25, pedido do dono): 4 golpes; o 4º é uma estocada (versão 1.1.27). Cada um solta uma bolha.
 import * as THREE from 'three';
 import { METADE_DO_ANTEBRACO } from './personagem.js';
 
@@ -11,20 +11,20 @@ import { METADE_DO_ANTEBRACO } from './personagem.js';
 // - peso: vezes o dano do golpe 1; preparo: fim da preparação; golpe: o instante do dano; duracao: fim da recuperação;
 // - alcance: até onde acerta (160° na frente); avanco: o passinho para a frente entre o preparo e o golpe;
 // - pausa / tremor: pausa de impacto e tremor da câmera no acerto;
-// - ehEspecial: quem acerta é o golpe do bicho (especiais.js), e o toque guardado espera a duração inteira.
+// - ehFinal: o último, com câmera lenta no acerto; o toque guardado espera a duração inteira.
 export const COMBOS = {
   chao: [
     { sequencia: 'F', pose: 'ida', peso: 1, preparo: 0.1, golpe: 0.18, duracao: 0.36, alcance: 1.8, avanco: 0.3, pausa: 0.07, tremor: 0.08 },
     { sequencia: 'FF', pose: 'volta', peso: 1, preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.3, pausa: 0.07, tremor: 0.09 },
     { sequencia: 'FFF', pose: 'cima', peso: 1.25, preparo: 0.17, golpe: 0.26, duracao: 0.5, alcance: 2, avanco: 0.4, pausa: 0.09, tremor: 0.16 },
-    { sequencia: 'FFFF', pose: 'apontar', ehEspecial: true, preparo: 0.13, golpe: 0.2, duracao: 0.62, avanco: 0.1 },
+    { sequencia: 'FFFF', pose: 'apontar', ehFinal: true, peso: 1.5, preparo: 0.13, golpe: 0.2, duracao: 0.5, alcance: 2.1, avanco: 0.4, pausa: 0.09, tremor: 0.2 },
   ],
   // No combo no ar (versão 1.1.26, comboNoAr.js): os mesmos, com menos passinho
   comboNoAr: [
     { sequencia: 'F', pose: 'ida', peso: 1, preparo: 0.1, golpe: 0.18, duracao: 0.36, alcance: 1.9, avanco: 0.1, pausa: 0.07, tremor: 0.08 },
     { sequencia: 'FF', pose: 'volta', peso: 1, preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.1, pausa: 0.07, tremor: 0.09 },
     { sequencia: 'FFF', pose: 'cima', peso: 1.25, preparo: 0.17, golpe: 0.26, duracao: 0.5, alcance: 2, avanco: 0.1, pausa: 0.09, tremor: 0.16 },
-    { sequencia: 'FFFF', pose: 'apontar', ehEspecial: true, preparo: 0.13, golpe: 0.2, duracao: 0.62, avanco: 0 },
+    { sequencia: 'FFFF', pose: 'apontar', ehFinal: true, peso: 1.5, preparo: 0.13, golpe: 0.2, duracao: 0.5, alcance: 2.1, avanco: 0, pausa: 0.09, tremor: 0.2 },
   ],
   // Num pulo comum
   ar: [

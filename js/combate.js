@@ -1,7 +1,6 @@
 // Combate do jogador (GDD 5.2 e 9):
 // - Nas missões o jogador está sempre no modo de ataque (não há modo normal nem troca de modo).
-// - Golpe 1, golpe 2, golpe 3 e especial (versão 1.1.25, pedido do dono): o 4º toque seguido solta o golpe do bicho da
-//   mão (especiais.js).
+// - 4 golpes por combo (versão 1.1.27, pedido do dono), e cada um solta uma bolha que segue o inimigo (bolhasDoJogador.js).
 // - Combos (versão 0.20.22, decisão do dono; GDD 9.2): TOQUE = F. A sequência escolhe o próximo
 //   passo na tabela COMBOS (combos.js), cada um com a sua animação (preparo, golpe, recuperação),
 //   dano, alcance e passinho para a frente. Segurar não ataca mais (versão 0.20.44).
@@ -99,7 +98,8 @@ export function criarEstadoDeCombate() {
     querLancar: false, // deslizou antes de o golpe acertar
     comboNoAr: null, // comboNoAr.js
     aoLancar: null, // (alvos) => começa o combo no ar (a tela coloca)
-    aoSoltarEspecial: null, // (golpe) => o especial do bicho da mão (especiais.js; a tela coloca)
+    aoSoltarBolha: null, // (golpe) => a bolha do bicho da mão (bolhasDoJogador.js; a tela coloca)
+    aoGolpeFinal: null, // (golpe) => o 4º, um instante antes de acertar (comboNoAr.js)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
     // Bicho de roupa (versão 1.0.72, bichoDeRoupa.js)
@@ -151,7 +151,7 @@ export function tentarPular(combate, jogador) {
   if (combate.empurrao || combate.tempoAtordoado > 0) return false;
   if (estaNoAr(jogador.modelo.position)) return false;
   const { golpe } = combate;
-  if (golpe && combate.mobPego && !golpe.jaAcertou && !golpe.passo.ehEspecial && acharAtingidos(jogador, combate.alvosDosGolpes, golpe.passo).some(podeSerLancado)) {
+  if (golpe && combate.mobPego && !golpe.jaAcertou && !golpe.passo.ehFinal && acharAtingidos(jogador, combate.alvosDosGolpes, golpe.passo).some(podeSerLancado)) {
     combate.querLancar = true;
     return true;
   }
@@ -191,7 +191,7 @@ function comecarPassoDoCombo(combate, jogador, entrada) {
 }
 
 // Altura dos pés do alvo: a do corpo (pode estar no ar, lançado) ou a do chão
-function medirAlturaDoAlvo(alvo) {
+export function medirAlturaDoAlvo(alvo) {
   return alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
 }
 
@@ -330,8 +330,11 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
 
   if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
-    if (passo.ehEspecial) combate.aoSoltarEspecial?.(golpe);
-    else if (!passo.naoAcerta) acertarOuErrar(combate, jogador, alvos, passo);
+    if (!passo.naoAcerta) {
+      if (passo.ehFinal) combate.aoGolpeFinal?.(golpe);
+      acertarOuErrar(combate, jogador, alvos, passo);
+      combate.aoSoltarBolha?.(golpe);
+    }
     if (combate.querLancar) {
       combate.querLancar = false;
       tentarPular(combate, jogador);
@@ -341,7 +344,7 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   // Responsivo (versão 0.20.29, decisão do dono): com o próximo toque guardado, o golpe não espera
   // a volta da pose. Sem espera (versão 0.20.46, decisão do dono): o próximo passo sai logo no
   // instante do acerto, sem a pose parada (antes esperava a pose segurada do passo)
-  if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && golpe.jaAcertou && !passo.ehEspecial)) terminarGolpe(combate, jogador);
+  if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && golpe.jaAcertou && !passo.ehFinal)) terminarGolpe(combate, jogador);
 }
 
 // Depois do acerto e da pose parada: falta só a volta da pose (pode ser cortada)
@@ -415,11 +418,12 @@ function acertarOuErrar(combate, jogador, alvos, passo) {
   if (atingidos.length === 0) return; // golpe no ar: nada a mostrar
   const frenteX = Math.sin(jogador.anguloDoCorpo);
   const frenteZ = Math.cos(jogador.anguloDoCorpo);
+  const ehGolpeFinal = Boolean(passo.ehFinal) && atingidos.some(podeSerLancado);
   for (const alvo of atingidos) aplicarDanoNoAlvo(alvo, frenteX, frenteZ, combate.forcaDoGolpe * passo.peso);
   if (!combate.comboNoAr) {
     combate.acertados = atingidos;
     combate.tempoDesdeOAcerto = 0;
   }
   combate.pausaDeImpacto = passo.pausa;
-  combate.aoImpactar?.({ tremor: passo.tremor });
+  combate.aoImpactar?.({ tremor: passo.tremor, ehGolpeFinal });
 }

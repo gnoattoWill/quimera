@@ -512,6 +512,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.27 Combo de 4 golpes e 4 bolhas (versão 1.1.27, pedido do dono; vale mais que as seções abaixo onde discordar)
+- Com **qualquer peixe** na mão, cada toque dá um golpe **e solta uma bolha azul que persegue o inimigo**, acertando ou não o golpe: 4 golpes e 4 bolhas por combo. Vale também no ar. Saiu o especial próprio de cada peixe (9.1.25), com as bolhas douradas e o jato do jogador.
+- **Golpes:** ida, volta, de cima para baixo e **estocada** (o 4º). Dano em chefe / em bicho: 12 / 6, 12 / 6, 15 / 8 e **18 / 9**, e **4 / 2** de cada bolha, vezes a força dos prêmios.
+- **Bolha:** sai para um lado, depois para o outro, e faz a curva até quem está na mira (sem mira, o mais perto, a até 9 m). Se ele cai, ela procura outro. Dura 1,8 s, para em pedra e coqueiro, sobe e desce até a altura do inimigo e não acerta bicho tonto.
+- **Cor:** azul forte, mais escuro que o azul-claro das bolhas que machucam.
+- **Câmera lenta** no 4º golpe que acerta (0,35 s). No combo no ar, é ele que joga os bichos no chão.
+- Código: `js/bolhasDoJogador.js`, `COMBOS` em `js/combos.js`, `bolhaDoJogador` em `js/projeteis.js`.
+
 ### 9.1.26 Combo no ar (versão 1.1.26, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Como começa:** com um bicho na mão, **deslizar para cima** durante um golpe do chão que acertou, ou até **0,5 s** depois. Deslizou antes de o golpe acertar: ele acerta primeiro e então sobe. Sem ter acertado ninguém, é o pulo comum.
 - **Bichos:** todos os que o golpe acertou sobem **2,6 m** com o macaquinho e o acompanham. **Chefe e tentáculo do Kraken** não saem do chão: só o macaquinho sobe **1,8 m** e bate de cima.
