@@ -512,6 +512,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.23 Chefes sem raiva e com metade do dano (versão 1.1.23, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Saiu a raiva** de todos os chefes: não ficam mais vermelhos nem soltam a onda que empurra depois de 4 golpes seguidos. Dá para bater sem parar. A cena de fúria entre as fases continua.
+- **Metade do dano:** o golpe físico tira 12 (eram 24) e o tiro, o veneno e a chuva tiram 6 (eram 12), de 60 pontos de vida. O empurrão do golpe físico não mudou.
+- O dano dos bichos, do mar, do chão quente e das armadilhas não mudou.
+
 ### 9.1.22 Tamarutaca com 3 ataques e atordoada depois da investida (versão 1.1.22, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Saiu o estouro.** Ficam a investida, o um-dois e a rajada de socos. A até 3 m ela escolhe entre um-dois e rajada; mais longe, entre investida e rajada; nunca repete o anterior.
 - **Atordoada:** toda investida termina com 3,5 s de tontura (tempo de verdade, em qualquer fase), batendo ou não em alguma coisa. Ela cambaleia com 3 estrelinhas e não ataca. O dano que leva é o normal. É a exceção à regra "nunca ficar tonto" da 9.0.83, que vale para os outros chefes.

@@ -26,7 +26,7 @@ const RITMO_LENTO = 0.25;
 // acoes: trocarIlha(tipo, é de onda), soltarBichos(quantidade, tipo), porBichoNaMao(), vestirBicho(), tirarRoupa(),
 //   verFinal(cena), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), lerGolpesDoChefe(), mandarChefe(golpe),
-//   golpesDosBichos, mandarBicho(golpe), deixarBravo(), adiantarFase(), encherVida(), cairNoMar(), abrirSala(), sair(),
+//   golpesDosBichos, mandarBicho(golpe), adiantarFase(), encherVida(), cairNoMar(), abrirSala(), sair(),
 //   lerOndeEsta() ('casa', 'onda', 'chefe' ou 'outra'), podePularParaOChefe(), vencerAOnda(), pularParaOChefe(),
 //   abrirEditor() (o dos mapas; editorDeMapas.js), fecharBarra()
 export function criarSalaDeTestes(acoes) {
@@ -155,7 +155,6 @@ export function criarSalaDeTestes(acoes) {
       ...montarGolpes(chefe),
       ...(chefe ? montarGrupo('O que fazer com ele', [
         criarAcao('Começar a luta', acoes.chamarChefe),
-        criarAcao('Deixar bravo', acoes.deixarBravo),
         criarAcao('Próxima fase', acoes.adiantarFase),
         criarAcao('Tirar o chefe', () => acoes.trocarIlha(sala.ilha)),
         criarBotao('Ver o modelo', () => verModelo(chefe.modelo)),
