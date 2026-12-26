@@ -1,6 +1,6 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). São dois: o PEIXE, que sopra bolhas, e o BOCHECHUDO (versão 1.1.7, pedido do
-// dono), que solta um jato de água. Um tipo novo entra em TIPOS_DE_MOB, com os números, o modelo e a pose dele.
+// (um estado por função). São cinco: PEIXE, BAIACU, PEIXE-PALHAÇO e PEIXE-BORBOLETA, que sopram bolhas, cada um no
+// seu desenho (versão 1.1.19), e o BOCHECHUDO (versão 1.1.7), que solta um jato de água. Um tipo novo entra em TIPOS_DE_MOB, com os números, o modelo e a pose dele.
 //
 //   guardado ──chamado pela onda──▶ perseguindo ──chegou perto──▶ avisando ──▶ soprando ──▶ recuperando
 //        ▲                            │                                                      │
@@ -16,14 +16,15 @@
 // com uns 5 ou 6 golpes.
 //
 // Ataques:
-// - peixe (versão 1.1.1, pedido do dono): só bolhas. Para longe do jogador, se dobra (aviso) e sopra uma por uma, em
-//   desenhos (tirosDosMobs.js). O corpo não machuca.
+// - peixes (versão 1.1.1, pedido do dono): só bolhas. Para longe do jogador, avisa e sopra uma por uma, no desenho
+//   do tipo dele (tirosDosMobs.js). O corpo não machuca.
 // Com um chefe lutando com o jogador, os mobs demoram mais entre um ataque e outro.
 import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
 import { escolherLugarNaIlha, chefeOcupaLugar, FOLGA_ATE_O_CHEFE } from './lugaresDosMobs.js';
 import * as THREE from 'three';
 import { posarPeixe } from './peixe.js';
-import { criarModeloDoBochechudo, criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { criarModeloDoBaiacu, criarModeloDoBochechudo, criarModeloDoPeixeBorboleta, criarModeloDoPeixeDesenho, criarModeloDoPeixePalhaco } from './peixeDesenho.js';
+import { posarBaiacu } from './baiacu.js';
 import { posarBochechudo } from './bochechudo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { lancarNoAr, estaNoAr, prenderNaPosicao } from './terreno.js';
@@ -76,6 +77,10 @@ export const TIPOS_DE_MOB = {
   // Peixe (versão 1.0.61, pedido do dono): no lugar do peixe-espada; vive se debatendo
   // Versão 1.0.69: o visual é o de peixeDesenho.js; a pose continua a de peixe.js
   peixe: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixeDesenho, posar: posarPeixe },
+  // Versão 1.1.19 (pedido do dono): as mesmas regras, cada um com o seu desenho de bolhas (tirosDosMobs.js)
+  baiacu: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoBaiacu, posar: posarBaiacu },
+  peixePalhaco: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixePalhaco, posar: posarPeixe },
+  peixeBorboleta: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixeBorboleta, posar: posarPeixe },
   bochechudo: { regras: aumentarRegras(REGRAS_DO_BOCHECHUDO), criarModelo: criarModeloDoBochechudo, posar: posarBochechudo },
 };
 
@@ -254,7 +259,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
   modelo.position.set(x, y ?? obterAlturaDoChao(x, z), z);
   modelo.scale.setScalar(regras.escala);
   const mob = {
-    idDoTipo, // 'peixe' ou 'bochechudo'
+    idDoTipo, // de TIPOS_DE_MOB
     modelo,
     escala: regras.escala,
     tranco: 0, // 1 logo depois de apanhar; volta a 0 em DURACAO_DO_TRANCO
@@ -494,7 +499,7 @@ function obedecerOrdens(mob, distancia, contexto, segundos) {
   virarPara(mob, paraX, paraZ, segundos);
   posar(mob, segundos, 0);
   if (!ehComEle || !pegarVezDeAtacar(contexto)) return true;
-  mob.sopro.desenhoPedido = pegarOrdem('golpeDoBicho').desenho ?? null;
+  pegarOrdem('golpeDoBicho');
   mudarDeEstado(mob, estadoAvisando);
   return true;
 }

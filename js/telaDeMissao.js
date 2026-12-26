@@ -119,7 +119,7 @@ import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, term
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica } from './musica.js';
 import {
-  contarBochechudos, escolherMobsDaOnda, TEMPO_ANTES_DA_PRIMEIRA_ONDA,
+  contarBochechudos, escolherMobsDaOnda, pegarGuardados, TEMPO_ANTES_DA_PRIMEIRA_ONDA,
   ONDAS_ANTES_DO_CHEFE, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
   NOMES_DOS_MOBS,
 } from './arcade.js';
@@ -507,10 +507,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // ---------- Testes, na sala (versão 1.0.63) e no jogo (versão 1.1.11): salaDeTestes.js ----------
   const salaDeTestes = criarSalaDeTestes({
     trocarIlha: irParaIlhaDeTeste,
-    soltarBichos(quantidade, bochechudos = 0) {
-      garantirBichos(quantidade - bochechudos, 'peixe');
-      garantirBichos(bochechudos, 'bochechudo');
-      soltarBichosDoChefe(quantidade, null, bochechudos);
+    soltarBichos(quantidade, tipo) {
+      garantirBichos(quantidade, tipo);
+      soltarBichosDoChefe(quantidade, null, tipo);
     },
     porBichoNaMao: porBichoDeTesteNaMao,
     vestirBicho: vestirBichoDeTeste,
@@ -554,7 +553,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mandarBicho(golpe) {
       const { mobs, estaGuardado } = mapa.mobsDoMapa;
       const temAlguem = mobs.some((mob) => mob.idDoTipo === golpe.tipo && mob.modelo.visible && mob.vida > 0 && !mob.capturado && !mob.estaNocauteado && !estaGuardado(mob));
-      if (!temAlguem) this.soltarBichos(1, golpe.tipo === 'bochechudo' ? 1 : 0);
+      if (!temAlguem) this.soltarBichos(1, golpe.tipo);
       ordens.golpeDoBicho = golpe;
     },
     deixarBravo: () => irritarChefe(mapa.chefe),
@@ -612,8 +611,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
   function vestirBichoDeTeste() {
     tirarRoupa();
-    garantirBichos(1);
-    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1);
+    garantirBichos(1, salaDeTestes.bicho);
+    const [bicho] = pegarGuardados(mapa.mobsDoMapa, salaDeTestes.bicho, 1);
     bicho.serPego();
     const { x, y, z } = jogador.modelo.position;
     bicho.posicionarPego(x + 0.8, y + 0.4, z, jogador.anguloDoCorpo);
@@ -625,15 +624,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       soltarMobPego(combate, jogador);
       mapa.mobsDoMapa.guardarMob(mobPego.mob);
     }
-    garantirBichos(1);
-    pegarBichoGuardado();
+    garantirBichos(1, salaDeTestes.bicho);
+    pegarBichoGuardado(salaDeTestes.bicho);
   }
   function tirarRoupa() {
     const vestido = despirBicho(combate, avisosDaRoupa);
     if (vestido) mapa.mobsDoMapa.guardarMob(vestido.mob);
   }
   // Faltou bicho guardado: cria mais na hora
-  function garantirBichos(quantidade, tipo = 'peixe') {
+  function garantirBichos(quantidade, tipo) {
     const { mobs, estaGuardado, criarMais, guardarMortos } = mapa.mobsDoMapa;
     guardarMortos();
     const faltam = quantidade - mobs.filter((mob) => mob.idDoTipo === tipo && estaGuardado(mob)).length;
@@ -1336,9 +1335,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     religarMobPego(combate, jogador);
   }
   // Um bicho aparece já na mão (o do vendedor e o da sala de testes)
-  function pegarBichoGuardado() {
+  function pegarBichoGuardado(tipo = 'peixe') {
     mapa.mobsDoMapa.guardarMortos();
-    const [bicho] = escolherMobsDaOnda(mapa.mobsDoMapa, 1);
+    const [bicho] = pegarGuardados(mapa.mobsDoMapa, tipo, 1);
     if (!bicho) return false;
     const { x, y, z } = jogador.modelo.position;
     mapa.mobsDoMapa.chamarMob(bicho, x, z, y);
@@ -1352,7 +1351,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
     ondaJaComecou = true;
     const quantidade = medirTamanhoDaOnda(numeroDaIlha);
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, contarBochechudos(numeroDaIlha, mapa.lerPassoDoTema(), quantidade));
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, numeroDaIlha, contarBochechudos(numeroDaIlha, mapa.lerPassoDoTema(), quantidade));
     mobsParaApresentar.length = 0;
     // Versão 1.0.29: cada bicho é apresentado uma vez só
     for (const mob of escolhidos) {
@@ -1669,10 +1668,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Os bichos pulam do mar em volta do jogador, como numa onda
   // origem: { x, y, z } de onde pulam, no lugar do mar (a boca do Kraken)
-  function soltarBichosDoChefe(quantidade, origem = null, bochechudos = 0) {
+  // tipo: só deste (sala de testes); sem ele, os peixes da ilha
+  function soltarBichosDoChefe(quantidade, origem = null, tipo = null) {
     if (tempoDesmaiado >= 0) return;
     mapa.mobsDoMapa.guardarMortos();
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, bochechudos);
+    const escolhidos = tipo ? pegarGuardados(mapa.mobsDoMapa, tipo, quantidade) : escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, numeroDaIlha);
     const tempoParado = medirTempoParadoDaIlha(numeroDaIlha);
     const atrasoDoAtaque = medirAtrasoDoAtaqueDaIlha(numeroDaIlha);
     const ocupados = []; // de onde os outros desta leva pularam

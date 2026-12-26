@@ -8,6 +8,7 @@
 // Aqui fica o que aparece e o que está ligado; quem faz as coisas acontecerem é a tela (telaDeMissao.js, acoes).
 
 import { ordens, esquecerOrdens } from './ordensDaSala.js';
+import { BICHOS_DO_CATALOGO } from './catalogo.js';
 
 // ilha: um tipo de mapaDaArena.js; modelo: o nome no visualizador (?visualizar=)
 const CHEFES_DA_SALA = [
@@ -22,7 +23,7 @@ const ILHAS_DE_ONDA = [{ ilha: 'tropical', nome: 'Tropical' }, { ilha: 'vulcanic
 const SO_NO_NAVIO = 'navio'; // a luta do Kraken depende do convés: ele não vai para a sala quadriculada
 const RITMO_LENTO = 0.25;
 
-// acoes: trocarIlha(tipo, é de onda), soltarBichos(quantidade, quantos são bochechudos), porBichoNaMao(), vestirBicho(), tirarRoupa(),
+// acoes: trocarIlha(tipo, é de onda), soltarBichos(quantidade, tipo), porBichoNaMao(), vestirBicho(), tirarRoupa(),
 //   verFinal(cena), jogarBichosNoMar(),
 //   tirarBichos(), chamarChefe(), lerGolpesDoChefe(), mandarChefe(golpe),
 //   golpesDosBichos, mandarBicho(golpe), deixarBravo(), adiantarFase(), encherVida(), cairNoMar(), abrirSala(), sair(),
@@ -35,6 +36,7 @@ export function criarSalaDeTestes(acoes) {
     ilha: 'debug', // onde ele está: 'debug' (a sala quadriculada) ou uma ilha
     chefe: 'tropical', // de quem são os botões: a ilha dele, em CHEFES_DA_SALA
     querIlhaDele: false,
+    bicho: 'peixe', // o que os botões de bicho soltam, vestem e mostram (mobs.js)
     estaInvencivel: false,
     ritmo: 1, // do tempo: 1 = normal
     montar,
@@ -173,17 +175,16 @@ export function criarSalaDeTestes(acoes) {
         sala.ilha = ilha;
         acoes.trocarIlha(ilha, true);
       }))),
-      ...montarGrupo('Bicho', [
-        criarAcao('Soltar 1', () => acoes.soltarBichos(1)),
-        criarAcao('Soltar 5', () => acoes.soltarBichos(5)),
-        criarAcao('Soltar bochechudo', () => acoes.soltarBichos(1, 1)),
+      ...montarGrupo('Bicho', BICHOS_DO_CATALOGO.map(({ id, nome }) => criarEscolha(nome, () => { sala.bicho = id; }, sala.bicho === id))),
+      ...montarGrupo('O que fazer com o bicho', [
+        criarAcao('Soltar 1', () => acoes.soltarBichos(1, sala.bicho)),
+        criarAcao('Soltar 5', () => acoes.soltarBichos(5, sala.bicho)),
         criarAcao('Pôr na mão', acoes.porBichoNaMao),
         criarAcao('Vestir', acoes.vestirBicho),
         criarAcao('Tirar a roupa', acoes.tirarRoupa),
         criarAcao('Jogar todos no mar', acoes.jogarBichosNoMar),
         criarAcao('Tirar todos', acoes.tirarBichos),
-        criarBotao('Ver o peixe', () => verModelo('peixe')),
-        criarBotao('Ver o bochechudo', () => verModelo('bochechudo')),
+        criarBotao('Ver o bicho', () => verModelo(sala.bicho)),
       ]),
       ...montarGrupo('Macaquinho e tempo', [...criarBotoesDeSempre(), criarAcao('Cair no mar', acoes.cairNoMar)]),
       ...montarEditor(),

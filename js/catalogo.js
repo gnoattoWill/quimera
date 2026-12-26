@@ -9,7 +9,10 @@ import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
 export const BICHOS_DO_CATALOGO = [
-  { id: 'peixe', nome: 'Peixe', contra: 'Não bate com o corpo: se dobra todo e sopra bolhas, uma de cada vez, em desenhos. Passe pelos vãos e pegue-o quando parar.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe. Só enfeite.' },
+  { id: 'peixe', nome: 'Peixe', contra: 'Se dobra todo e varre a frente dele com bolhas, uma de cada vez, de um lado ao outro. Passe entre elas e pegue-o quando parar.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe. Só enfeite.' },
+  { id: 'baiacu', nome: 'Baiacu', contra: 'Incha até virar uma bola de espinhos e solta bolhas dando uma volta inteira. Fique longe: quanto mais longe, maiores os vãos.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de baiacu, com espinhos. Só enfeite.' },
+  { id: 'peixePalhaco', nome: 'Peixe-palhaço', contra: 'Sopra bolhas em curva pelos dois lados, que se fecham na sua frente. Ande para um dos lados antes de elas se encontrarem.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe-palhaço. Só enfeite.' },
+  { id: 'peixeBorboleta', nome: 'Peixe-borboleta', contra: 'Solta bolhas rápidas e lentas em volta dele, que viram uma flor. Espere as rápidas passarem e entre pelo vão das lentas.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe-borboleta. Só enfeite.' },
   { id: 'bochechudo', nome: 'Bochechudo', contra: 'Para, enche a boca até virar uma bola e solta um jato de água que varre a frente dele, de um lado ao outro. Pule o jato, fique atrás dele ou se esconda atrás de uma pedra.', naMao: 'Você bate com ele, segurando pelo rabo.', jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de bochechudo. Só enfeite.' },
 ];
 
@@ -18,7 +21,7 @@ export const CHEFES_DO_CATALOGO = [
   {
     id: 'tamarutaca', chave: 'TAMARUTACA', nome: 'Tamarutaca', ilha: 'Ilha Tropical',
     ataques: [['Um-dois', 'ergue as luvas e balança'], ['Soco-canhão', 'socos rápidos; depois recua um braço e treme'], ['Investida', 'abaixa a cabeça e raspa a areia'], ['Terremoto (fúria)', 'levanta as duas luvas'], ['Paredão (fúria)', 'agacha de braços abertos'], ['Temporal de socos (fase final)', 'joga as duas luvas para trás']],
-    dica: 'Cada soco solta uma onda de areia: olhe para onde a luva aponta e saia da frente, ou pule. Bata logo depois da investida, quando ela freia.',
+    dica: 'Cada soco solta uma onda de choque, que se abre enquanto corre: olhe para onde a luva aponta e saia da frente, ou pule. Bata logo depois da investida, quando ela freia.',
   },
   {
     id: 'moreia', chave: 'MOREIA', nome: 'Moreia', ilha: 'Ilha Vulcânica',

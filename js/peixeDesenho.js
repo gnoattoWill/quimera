@@ -2,7 +2,8 @@
 //   const { modelo, partes } = criarModeloDoPeixeDesenho(opcoes);   posarPeixe(partes, {...}) // a pose é a de peixe.js
 // Juntas: corpo, cabeca, mandibula, cauda e pegada (onde a mão segura); olha para +z.
 // Desde a versão 1.1.7 são duas espécies com a mesma forma de fazer: o peixe e o bochechudo (mais redondo, com uma junta
-// que enche as bochechas; a pose é a de bochechudo.js).
+// que enche as bochechas; a pose é a de bochechudo.js). Desde a 1.1.19 são cinco: mais o baiacu (baiacu.js), o
+// peixe-palhaço e o peixe-borboleta.
 // A pele é uma só e dobra nas juntas (SkinnedMesh). Forma, textura e material são criados uma vez e divididos
 // entre todos os peixes: quem precisar mudar a cor de UM peixe tem que copiar o material dele antes.
 import * as THREE from 'three';
@@ -29,6 +30,10 @@ function ruido(x, y) { const i = Math.floor(x), j = Math.floor(y), u = suave(0, 
 const nuvem = (x, y) => ruido(x, y) * 0.55 + ruido(x * 2.1, y * 2.1) * 0.28 + ruido(x * 4.3, y * 4.3) * 0.17;
 
 // ---------- Forma (comprimento 1, focinho em x = 0, costas em +y) ----------
+// incha: a junta que cresce. naCabeca: presa nela (ou no corpo); y, z: de onde ela cresce; medir(x, y): 0 a 1, quanto
+// cada ponto da pele segue (x: do focinho ao rabo). nadadeiras: costas, rabo e peito; tamanhos: 1 = as do peixe
+// faixas: em volta do corpo todo, com beira escura; pintas: só nas costas; espinhos: voltas deles, do focinho ao rabo
+// folgaEmPe: metros a mais do chão quando fica em pé (os mais altos)
 const ESPECIES = {
   peixe: {
     perfil: {
@@ -51,7 +56,47 @@ const ESPECIES = {
     },
     lados: 16, aneis: [-0.05, 0.004, 0.035, 0.075, 0.12, 0.17, 0.225, 0.29, 0.37, 0.5, 0.68, 0.86, 1], // a bola tem de ficar redonda
     olho: 0.064, flanco: [255, 178, 74], costas: [226, 84, 58], barriga: [255, 246, 222], listra: [255, 240, 190], labio: [222, 62, 84],
-    nadadeiras: [[58, 200, 192], [52, 188, 190], [92, 214, 200]], pontaDaNadadeira: [26, 112, 150], temBochechas: true,
+    nadadeiras: [[58, 200, 192], [52, 188, 190], [92, 214, 200]], pontaDaNadadeira: [26, 112, 150],
+    // As bochechas pegam a frente toda, menos a testa e os lábios
+    incha: { naCabeca: true, y: -0.05, z: 0.13, medir: (x, y) => suave(0.02, 0.11, x) * suave(0.37, 0.23, x) * suave(0.115, -0.03, y) },
+  },
+  // Os três da versão 1.1.19 (pedido do dono: "cada golpe de peixe virar um peixe diferente")
+  baiacu: {
+    perfil: {
+      s:     [0,     0.03,  0.07,  0.12,  0.18,  0.26,  0.35,  0.46,  0.6,   0.74,  0.86,  0.94,  1],
+      cima:  [0.03,  0.075, 0.13,  0.18,  0.22,  0.25,  0.262, 0.25,  0.195, 0.12,  0.068, 0.05,  0.045],
+      baixo: [-0.04, -0.08, -0.128,-0.17, -0.208,-0.24, -0.25, -0.236,-0.18, -0.105,-0.055,-0.042,-0.044],
+      lado:  [0.034, 0.068, 0.1,   0.13,  0.158, 0.182, 0.19,  0.176, 0.13,  0.07,  0.03,  0.014, 0.002],
+    },
+    lados: 12, aneis: [-0.05, 0.004, 0.05, 0.11, 0.18, 0.27, 0.37, 0.48, 0.6, 0.73, 0.87, 1],
+    olho: 0.066, flanco: [255, 214, 66], costas: [238, 146, 34], barriga: [255, 250, 232], listra: null, labio: [236, 112, 104],
+    nadadeiras: [[250, 160, 50], [250, 160, 50], [255, 186, 84]], tamanhos: [0.65, 0.8, 0.85], pontaDaNadadeira: [196, 84, 30], folgaEmPe: 0.08,
+    pintas: [168, 82, 26], espinhos: [0.25, 0.38, 0.52],
+    incha: { naCabeca: false, y: 0, z: 0.17, medir: (x) => suave(0.1, 0.24, x) * suave(0.72, 0.52, x) },
+  },
+  peixePalhaco: {
+    perfil: {
+      s:     [0,     0.03,  0.07,  0.12,  0.18,  0.26,  0.35,  0.46,  0.6,   0.74,  0.86,  0.94,  1],
+      cima:  [0.028, 0.07,  0.122, 0.166, 0.198, 0.22,  0.226, 0.214, 0.172, 0.118, 0.076, 0.056, 0.05],
+      baixo: [-0.036,-0.068,-0.1,  -0.13, -0.155,-0.176,-0.184,-0.174,-0.138,-0.092,-0.056,-0.046,-0.046],
+      lado:  [0.028, 0.052, 0.072, 0.09,  0.105, 0.116, 0.116, 0.106, 0.08,  0.05,  0.027, 0.014, 0.002],
+    },
+    lados: 10, aneis: [-0.05, 0.004, 0.05, 0.12, 0.2, 0.3, 0.42, 0.57, 0.73, 0.88, 1],
+    olho: 0.056, flanco: [255, 120, 26], costas: [236, 80, 18], barriga: [255, 172, 92], listra: null, labio: [214, 64, 40],
+    nadadeiras: [[255, 128, 30], [255, 128, 30], [255, 140, 44]], tamanhos: [0.8, 0.85, 1.05], pontaDaNadadeira: [26, 18, 30],
+    faixas: [{ em: 0.235, meia: 0.04 }, { em: 0.53, meia: 0.05 }, { em: 0.84, meia: 0.03 }], corDaFaixa: [255, 255, 255], beiraDaFaixa: [26, 18, 30],
+  },
+  peixeBorboleta: {
+    perfil: {
+      s:     [0,     0.03,  0.07,  0.12,  0.18,  0.26,  0.35,  0.46,  0.6,   0.74,  0.86,  0.94,  1],
+      cima:  [0.018, 0.04,  0.075, 0.125, 0.19,  0.26,  0.305, 0.32,  0.28,  0.18,  0.085, 0.05,  0.045],
+      baixo: [-0.028,-0.045,-0.07, -0.11, -0.165,-0.225,-0.265,-0.275,-0.24, -0.155,-0.075,-0.044,-0.044],
+      lado:  [0.018, 0.03,  0.042, 0.054, 0.064, 0.072, 0.074, 0.07,  0.054, 0.034, 0.02,  0.012, 0.002],
+    },
+    lados: 10, aneis: [-0.05, 0.004, 0.05, 0.12, 0.2, 0.3, 0.42, 0.55, 0.68, 0.8, 0.9, 1],
+    olho: 0.05, flanco: [146, 84, 222], costas: [104, 50, 186], barriga: [190, 136, 244], listra: null, labio: [255, 176, 60],
+    nadadeiras: [[255, 206, 52], [255, 206, 52], [255, 214, 80]], tamanhos: [1.5, 0.85, 1.1], pontaDaNadadeira: [150, 74, 214], folgaEmPe: 0.12,
+    faixas: [{ em: 0.29, meia: 0.05 }, { em: 0.6, meia: 0.075 }], corDaFaixa: [255, 214, 56], beiraDaFaixa: [62, 24, 110],
   },
 };
 let especie = ESPECIES.peixe; // a que está sendo feita agora (obterPecas)
@@ -74,7 +119,7 @@ class Montador {
   ponto(p, u, v, n = null, bate = 0) { this.pos.push(p.x, p.y, p.z); this.uv.push(u, v); this.normal.push(...(n ? [n.x, n.y, n.z] : [0, 0, 1])); this.bate.push(bate); return this.pos.length / 3 - 1; }
   terminar(calcular = false) { const g = new THREE.BufferGeometry(); for (const [nome, lista, n] of [['position', this.pos, 3], ['uv', this.uv, 2], ['normal', this.normal, 3], ['bate', this.bate, 1]]) g.setAttribute(nome, new THREE.Float32BufferAttribute(lista, n)); g.setIndex(this.indices); if (calcular) g.computeVertexNormals(); return g; }
 }
-function criarCorpo() { // peixe: 210 triângulos; bochechudo: 400
+function criarCorpo() { // peixe e palhaço: 210 triângulos; borboleta: 230; baiacu: 348; bochechudo: 400
   const m = new Montador(), { lados: L, aneis } = especie;
   for (const s of aneis) for (let j = 0; j <= L; j++) { // normais do corpo redondo: a luz passa lisa pelas quinas
     const t = (j / L) * DUAS_VOLTAS, S = Math.max(0.012, Math.min(0.985, s)), n = pontoDoCorpo(S, t + 0.06).sub(pontoDoCorpo(S, t - 0.06)).cross(pontoDoCorpo(S + 0.012, t).sub(pontoDoCorpo(S - 0.012, t))).normalize(), p = pontoDoCorpo(s, t);
@@ -85,13 +130,33 @@ function criarCorpo() { // peixe: 210 triângulos; bochechudo: 400
   const fundo = new THREE.Vector3(), daBorda = new THREE.Vector3(), paraFora = new THREE.Vector3(-1, 0, 0);
   for (let j = 0; j < L; j++) fundo.add(daBorda.fromArray(m.pos, j * 3)); // o meio do primeiro anel
   fundo.divideScalar(L);
-  const meioDoFundo = m.ponto(fundo, 0, 0.5, paraFora);
+  const comecoDoFundo = m.indices.length, meioDoFundo = m.ponto(fundo, 0, 0.5, paraFora);
   for (let j = 0; j < L; j++) m.indices.push(meioDoFundo, j + 1, j);
-  return m.terminar();
+  const fimDoFundo = m.indices.length;
+  porEspinhos(m);
+  const g = m.terminar(); g.userData = { comecoDoFundo, fimDoFundo }; return g;
+}
+// Do baiacu: pirâmides de 3 lados, da cor das costas, 8 em cada volta do corpo
+const ESPINHO = { porVolta: 8, comprimento: 0.062, raio: 0.026 };
+function porEspinhos(m) {
+  const paraALado = new THREE.Vector3(), paraOutro = new THREE.Vector3();
+  (especie.espinhos ?? []).forEach((s, volta) => {
+    for (let j = 0; j < ESPINHO.porVolta; j++) {
+      const t = ((j + (volta % 2 ? 0.75 : 0.25)) / ESPINHO.porVolta) * DUAS_VOLTAS, pe = pontoDoCorpo(s, t); pe.y *= 1.03; pe.z *= 1.06;
+      const fora = pontoDoCorpo(s, t + 0.06).sub(pontoDoCorpo(s, t - 0.06)).cross(pontoDoCorpo(s + 0.012, t).sub(pontoDoCorpo(s - 0.012, t))).normalize();
+      paraALado.set(1, 0, 0).addScaledVector(fora, -fora.x).normalize(); paraOutro.crossVectors(fora, paraALado);
+      const base = [0, 1, 2].map((i) => {
+        const daQuina = paraALado.clone().multiplyScalar(Math.cos(i * DUAS_VOLTAS / 3)).addScaledVector(paraOutro, Math.sin(i * DUAS_VOLTAS / 3));
+        return m.ponto(pe.clone().addScaledVector(fora, -0.012).addScaledVector(daQuina, ESPINHO.raio), paraU(0.4), 0.02, daQuina);
+      });
+      const ponta = m.ponto(pe.clone().addScaledVector(fora, ESPINHO.comprimento), paraU(0.4), 0.02, fora);
+      for (let i = 0; i < 3; i++) m.indices.push(base[i], base[(i + 1) % 3], ponta);
+    }
+  });
 }
 function criarNadadeiras() { // 30 triângulos; a textura tem 3 faixas: costas, rabo e peito
-  const m = new Montador(), a = new THREE.Vector3(), b = new THREE.Vector3();
-  const nada = (base, ponta, faixa, colunas, bate = 0) => { let antes = null; for (let i = 0; i <= colunas; i++) { const u = i / colunas, x = (faixa + 0.02 + u * 0.96) / 3; base(u, a); ponta(u, b); const p = m.ponto(a, x, 0), q = m.ponto(b.add(a), x, 1, null, bate); if (antes) m.indices.push(antes[0], p, antes[1], p, q, antes[1]); antes = [p, q]; } };
+  const m = new Montador(), a = new THREE.Vector3(), b = new THREE.Vector3(), tamanhos = especie.tamanhos ?? [1, 1, 1];
+  const nada = (base, ponta, faixa, colunas, bate = 0) => { let antes = null; for (let i = 0; i <= colunas; i++) { const u = i / colunas, x = (faixa + 0.02 + u * 0.96) / 3; base(u, a); ponta(u, b); const p = m.ponto(a, x, 0), q = m.ponto(b.multiplyScalar(tamanhos[faixa]).add(a), x, 1, null, bate); if (antes) m.indices.push(antes[0], p, antes[1], p, q, antes[1]); antes = [p, q]; } };
   nada((u, v) => { pontoDoCorpo(misturar(0.25, 0.88, u), 0, v); v.y -= 0.012; }, (u, v) => v.set(0.05 + 0.02 * u, [0.05, 0.125, 0.1, 0.08, 0.05][Math.round(u * 4)], 0), 0, 4);
   nada((u, v) => { pontoDoCorpo(misturar(0.64, 0.86, u), Math.PI, v); v.y += 0.014; }, (u, v) => v.set(0.05, -0.085 * (1 - 0.45 * u), 0), 0, 1);
   nada((u, v) => v.set(0.95 + 0.03 * (1 - (u * 2 - 1) ** 2), misturar(0.044, -0.042, u), 0), (u, v) => { const f = u * 2 - 1, c = 0.15 + 0.13 * Math.pow(Math.abs(f), 1.3); v.set(Math.cos(f * 0.85) * c, -Math.sin(f * 0.85) * c, 0); }, 1, 4);
@@ -119,16 +184,20 @@ function criarTextura(dados, W, H, ehCor) { const t = new THREE.DataTexture(new 
 const saturar = (c, quanto) => { const cinza = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; for (let i = 0; i < 3; i++) c[i] = cinza + (c[i] - cinza) * quanto; };
 function pintarPele({ realismo: R, fileiras, saturacao, relevo }) {
   const W = LARGURA, H = ALTURA, cor = new Uint8ClampedArray(W * H * 4), brilho = new Uint8ClampedArray(W * H * 4), alto = new Float32Array(W * H), conta = new Float32Array(W + 1);
-  const { flanco: FLANCO, costas: COSTAS, barriga: BARRIGA, listra: OURO, labio: LABIO } = especie, ROSA = [255, 142, 132];
+  const { flanco: FLANCO, costas: COSTAS, barriga: BARRIGA, listra: OURO, labio: LABIO, faixas = [], pintas: PINTAS } = especie, ROSA = [255, 142, 132];
   for (let x = 0; x < W; x++) { const s = Math.max(0, (x / W) * (1 + RECUO) - RECUO), raio = (lerPerfil(especie.perfil.cima, s) - lerPerfil(especie.perfil.baixo, s)) * 0.36 + lerPerfil(especie.perfil.lado, s) * 0.3; conta[x + 1] = conta[x] + (1 + RECUO) / W / (raio * DUAS_VOLTAS / fileiras * 0.62); }
   const macio = misturar(0.025, 0.2, R);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const s = (x / W) * (1 + RECUO) - RECUO, t = (y / H) * DUAS_VOLTAS, q = (1 - Math.cos(t)) / 2, k = y * W + x, lado = t < Math.PI ? 0 : 50;
-    const n1 = nuvem(s * 9 + lado, q * 7) - 0.5, n2 = nuvem(s * 34 + lado, q * 20) - 0.5, guelra = medirGuelra(q), d = s - guelra, onda = (1 - R) * 0.02 * Math.sin(s * 26);
+    const n1 = nuvem(s * 9 + lado, q * 7) - 0.5, guelra = medirGuelra(q), d = s - guelra, onda = (1 - R) * 0.02 * Math.sin(s * 26);
     const costas = suave(0.25 + macio, 0.25 - macio, q + n1 * 0.2 * R + onda), barriga = suave(0.67 - macio, 0.67 + macio, q + n1 * 0.12 * R + onda);
     const c = [...FLANCO]; let h = 0, metal = 0.5 * R, aspero = misturar(0.42, 0.2, R);
     mudarCor(c, BARRIGA, barriga); mudarCor(c, COSTAS, costas); metal *= 1 - 0.7 * barriga;
-    const faixa = suave(0.05, 0.02, Math.abs(q - 0.42 - 0.05 * Math.sin(s * 5))) * suave(0.28, 0.36, s) * suave(0.95, 0.8, s); mudarCor(c, OURO, faixa * misturar(0.75, 0.22, R)); // listra dourada do lado
+    if (OURO) { const faixa = suave(0.05, 0.02, Math.abs(q - 0.42 - 0.05 * Math.sin(s * 5))) * suave(0.28, 0.36, s) * suave(0.95, 0.8, s); mudarCor(c, OURO, faixa * misturar(0.75, 0.22, R)); } // listra dourada do lado
+    if (PINTAS && q < 0.5) { // uma em cada quadrado, fora do meio dele
+      const coluna = s * 9, fila = (y / H) * 12, i = Math.floor(coluna), j = Math.floor(fila), distancia = Math.hypot(coluna - i - 0.35 - sortear(i, j) * 0.3, fila - j - 0.35 - sortear(j + 7, i) * 0.3);
+      mudarCor(c, PINTAS, suave(0.32, 0.26, distancia + sortear(i + 3, j + 5) * 0.12) * suave(0.5, 0.42, q) * suave(0.16, 0.2, s));
+    }
     const comEscama = suave(0, 0.02, d) * suave(0.99, 0.93, s) * (1 - barriga * (1 - R) * 0.85);
     if (comEscama > 0) {
       const coluna = (conta[x] + conta[x + 1]) / 2, fila = (y / H) * fileiras; let e = 1, ci = 0, cj = 0, achou = false;
@@ -138,15 +207,19 @@ function pintarPele({ realismo: R, fileiras, saturacao, relevo }) {
       if (sorte > 0.36 && R > 0.3) { mudarCor(c, [255, 255, 255], 0.35 * R * comEscama * suave(0.95, 0.5, e)); } // escamas que faíscam
     }
     if (d <= 0.004) { // cabeça
-      const cab = suave(0.004, -0.01, d), manchado = 1 + n2 * 0.4 * R * cab; for (let i = 0; i < 3; i++) c[i] *= manchado; h += n2 * 1.8 * cab;
-      mudarCor(c, OURO, Math.exp(-(((s - 0.06 - 0.03 * q) / 0.02) ** 2)) * suave(0.3, 0.1, q) * 0.7);
+      const n2 = nuvem(s * 34 + lado, q * 20) - 0.5, cab = suave(0.004, -0.01, d), manchado = 1 + n2 * 0.4 * R * cab; for (let i = 0; i < 3; i++) c[i] *= manchado; h += n2 * 1.8 * cab;
+      if (OURO) mudarCor(c, OURO, Math.exp(-(((s - 0.06 - 0.03 * q) / 0.02) ** 2)) * suave(0.3, 0.1, q) * 0.7);
       mudarCor(c, ROSA, Math.exp(-(((s - 0.175) / 0.035) ** 2 + ((q - 0.56) / 0.13) ** 2)) * misturar(0.8, 0.28, R)); // bochecha corada
       const maxila = Math.exp(-(((q - 0.5 - s * 1.3) / 0.026) ** 2)) * suave(0, 0.015, s) * suave(0.085, 0.07, s); mudarCor(c, [70, 44, 60], maxila * 0.7);
       const narina = Math.exp(-(((s - 0.058) / 0.006) ** 2 + ((q - 0.24) / 0.022) ** 2)); mudarCor(c, [30, 34, 44], narina * 0.85);
     }
+    for (const { em, meia } of faixas) {
+      const doMeio = Math.abs(s - em - 0.035 * Math.sin(q * Math.PI)); // um pouco curva, como a guelra
+      mudarCor(c, especie.beiraDaFaixa, suave(meia + 0.018, meia + 0.012, doMeio)); mudarCor(c, especie.corDaFaixa, suave(meia + 0.003, meia - 0.003, doMeio));
+    }
     const fresta = Math.exp(-((d / misturar(0.009, 0.006, R)) ** 2)) * suave(0.1, 0.26, q) * suave(1, 0.86, q); mudarCor(c, [misturar(30, 70, R), misturar(74, 30, R), misturar(120, 36, R)], fresta * misturar(0.85, 0.75, R)); h -= fresta * 4;
     const mancha = Math.exp(-(((s - guelra - 0.024) / 0.02) ** 2 + ((q - 0.27) / 0.07) ** 2)); mudarCor(c, [26, 34, 52], suave(misturar(0.4, 0, R), misturar(0.5, 1, R), mancha) * 0.75);
-    mudarCor(c, [250, 186, 74], suave(0.94, 1, s) * 0.8);
+    mudarCor(c, OURO ? [250, 186, 74] : especie.nadadeiras[1], suave(0.94, 1, s) * 0.8);
     const boca = suave(0.024, 0.012, s); mudarCor(c, s < -0.012 ? [104, 26, 36] : LABIO, boca); metal *= 1 - boca;
     saturar(c, saturacao);
     for (let i = 0; i < 3; i++) cor[k * 4 + i] = c[i] * (1 + n1 * 0.16 * R); cor[k * 4 + 3] = 255; brilho[k * 4 + 1] = limitar(aspero, 0.1, 1) * 255; brilho[k * 4 + 2] = limitar(metal) * 255; brilho[k * 4 + 3] = 255; alto[k] = h;
@@ -165,7 +238,7 @@ function pintarNadadeiras({ realismo: R, saturacao }) {
     const raio = suave(0.6, 0.95, f), corte = espinho ? 1 - 0.28 * Math.pow(1 - f, 0.8) : 0.98 - misturar(0.13, 0.06, R) * (1 - f), c = [...tom], luz = 0.86 + n * 0.4 * R + raio * 0.2;
     mudarCor(c, especie.pontaDaNadadeira, suave(0.55, 1, v) * misturar(0.6, 0.45, R)); saturar(c, saturacao);
     for (let i = 0; i < 3; i++) cor[k + i] = c[i] * luz; // Contorno das nadadeiras: pintado na beira, porque folha fina não tem casco para inflar
-    const ateABeira = Math.min((corte - v) * TAMANHOS[faixa].alto, Math.min(u, 1 - u) * misturar(TAMANHOS[faixa].naBase, TAMANHOS[faixa].naPonta, v)); if (ateABeira < ESPESSURA_DO_CONTORNO) { cor[k] = PRETO[0]; cor[k + 1] = PRETO[1]; cor[k + 2] = PRETO[2]; }
+    const ateABeira = Math.min((corte - v) * TAMANHOS[faixa].alto * (especie.tamanhos?.[faixa] ?? 1), Math.min(u, 1 - u) * misturar(TAMANHOS[faixa].naBase, TAMANHOS[faixa].naPonta, v)); if (ateABeira < ESPESSURA_DO_CONTORNO) { cor[k] = PRETO[0]; cor[k + 1] = PRETO[1]; cor[k + 2] = PRETO[2]; }
     cor[k + 3] = v > corte ? 0 : 255 * misturar(1, 0.8 + 0.2 * raio, R * v);
   }
   const t = criarTextura(cor, W, H, true); t.wrapT = THREE.ClampToEdgeWrapping; return t;
@@ -184,17 +257,16 @@ function pintarOlho({ realismo: R }) {
 }
 
 // ---------- Juntas: diz quanto cada ponto da pele segue cada uma ----------
-const CORPO = 0, CABECA = 1, MANDIBULA = 2, CAUDA = 3, BOCHECHAS = 4;
-const CENTRO_DAS_BOCHECHAS = { y: -0.05, z: 0.13 }; // a partir da cabeça: daqui elas incham
+const CORPO = 0, CABECA = 1, MANDIBULA = 2, CAUDA = 3, QUE_INCHA = 4;
 function prenderNasJuntas(geometria) {
   const posicao = geometria.attributes.position, normal = geometria.attributes.normal, juntas = [], pesos = [];
   for (let i = 0; i < posicao.count; i++) {
     const x = posicao.getX(i), y = posicao.getY(i), z = posicao.getZ(i); // aqui o peixe ainda olha para -x
     const queixo = y < 0.012 ? suave(0.1, 0.01, x) : 0, cabeca = suave(0.42, 0.27, x) * (1 - queixo), cauda = suave(0.72, 0.9, x);
-    // As bochechas pegam a frente toda, menos a testa e os lábios. Usam a 4ª vaga, que ali na frente a cauda não usa
-    const bochechas = especie.temBochechas ? suave(0.02, 0.11, x) * suave(0.37, 0.23, x) * suave(0.115, -0.03, y) : 0, resto = 1 - bochechas;
-    juntas.push(CORPO, CABECA, MANDIBULA, bochechas > 0 ? BOCHECHAS : CAUDA);
-    pesos.push((1 - cabeca - queixo - cauda) * resto, cabeca * resto, queixo * resto, bochechas > 0 ? bochechas : cauda);
+    // Usa a 4ª vaga, que ali na frente a cauda não usa
+    const incha = especie.incha?.medir(x, y) ?? 0, resto = 1 - incha;
+    juntas.push(CORPO, CABECA, MANDIBULA, incha > 0 ? QUE_INCHA : CAUDA);
+    pesos.push((1 - cabeca - queixo - cauda) * resto, cabeca * resto, queixo * resto, incha > 0 ? incha : cauda);
     posicao.setXYZ(i, z * COMPRIMENTO, y * COMPRIMENTO - 0.02 + ALTURA_DEITADO, FOCINHO - x * COMPRIMENTO); // vira para +z
     normal.setXYZ(i, normal.getZ(i), normal.getY(i), -normal.getX(i));
   }
@@ -206,9 +278,9 @@ function prenderNasJuntas(geometria) {
 }
 
 // O contorno do corpo é um casco: o mesmo corpo, inflado e preto, visto só por dentro (como em personagem.js). Dobra
-// nas mesmas juntas. A garganta fica de fora: são os triângulos do primeiro anel (no começo) e do fundo (no fim)
+// nas mesmas juntas. A garganta fica de fora: são os triângulos do primeiro anel (no começo) e do fundo
 function criarCascoDoContorno(corpo) {
-  const casco = corpo.clone(), { position: posicao, normal } = casco.attributes, LADOS = especie.lados, indices = Array.from(corpo.index.array);
+  const casco = corpo.clone(), { position: posicao, normal } = casco.attributes, { comecoDoFundo, fimDoFundo } = corpo.userData, indices = Array.from(corpo.index.array);
   for (let i = 0; i < posicao.count; i++) {
     // Embaixo das nadadeiras do meio (costas e barriga) o casco não infla: ele passaria bem no plano delas e piscaria
     const doFocinho = FOCINHO - posicao.getZ(i), estaNoMeio = Math.abs(normal.getX(i)) < 0.01;
@@ -216,7 +288,7 @@ function criarCascoDoContorno(corpo) {
     const inflar = temNadadeira ? -0.005 : ESPESSURA_DO_CONTORNO;
     posicao.setXYZ(i, posicao.getX(i) + normal.getX(i) * inflar, posicao.getY(i) + normal.getY(i) * inflar, posicao.getZ(i) + normal.getZ(i) * inflar);
   }
-  casco.setIndex(indices.slice(LADOS * 6, -LADOS * 3));
+  casco.setIndex([...indices.slice(especie.lados * 6, comecoDoFundo), ...indices.slice(fimDoFundo)]);
   return casco;
 }
 
@@ -260,15 +332,18 @@ export function prepararPeixeDesenho(opcoes = {}) { for (const nome in ESPECIES)
 // opcoes.materialUnico: a silhueta, como nos outros modelos.
 export const criarModeloDoPeixeDesenho = (opcoes) => criarModelo('peixe', opcoes);
 export const criarModeloDoBochechudo = (opcoes) => criarModelo('bochechudo', opcoes);
+export const criarModeloDoBaiacu = (opcoes) => criarModelo('baiacu', opcoes);
+export const criarModeloDoPeixePalhaco = (opcoes) => criarModelo('peixePalhaco', opcoes);
+export const criarModeloDoPeixeBorboleta = (opcoes) => criarModelo('peixeBorboleta', opcoes);
 function criarModelo(nomeDaEspecie, opcoes = {}) {
   const { pecas, casco } = obterPecas(nomeDaEspecie, escolherPreparo(opcoes));
   const modelo = new THREE.Group(), criarJunta = (pai, y, z) => { const junta = new THREE.Bone(); junta.position.set(0, y, z); pai.add(junta); return junta; };
   const corpo = criarJunta(modelo, ALTURA_DEITADO, 0);
   corpo.rotation.order = 'YXZ'; // primeiro vira para o lado, depois deita (como em peixe.js)
   const cabeca = criarJunta(corpo, 0, 0.22), mandibula = criarJunta(cabeca, -0.13, 0.03), cauda = criarJunta(corpo, 0.01, -0.32), pegada = criarJunta(corpo, 0.01, -0.38);
-  const bochechas = ESPECIES[nomeDaEspecie].temBochechas ? criarJunta(cabeca, CENTRO_DAS_BOCHECHAS.y, CENTRO_DAS_BOCHECHAS.z) : null;
+  const { incha, folgaEmPe = 0 } = ESPECIES[nomeDaEspecie], queIncha = incha ? criarJunta(incha.naCabeca ? cabeca : corpo, incha.y, incha.z) : null;
   modelo.updateMatrixWorld(true);
-  const esqueleto = new THREE.Skeleton([corpo, cabeca, mandibula, cauda, ...(bochechas ? [bochechas] : [])]);
+  const esqueleto = new THREE.Skeleton([corpo, cabeca, mandibula, cauda, ...(queIncha ? [queIncha] : [])]);
   if (!opcoes.materialUnico) pecas.push([casco, obterMaterialDoContorno(opcoes)]); // a silhueta não tem contorno
   for (const [geometria, material] of pecas) {
     const peca = new THREE.SkinnedMesh(geometria, opcoes.materialUnico ?? material);
@@ -282,5 +357,5 @@ function criarModelo(nomeDaEspecie, opcoes = {}) {
   modelo.scale.setScalar(ESCALA_DO_PEIXE);
   const grupoDeFora = new THREE.Group();
   grupoDeFora.add(modelo);
-  return { modelo: grupoDeFora, partes: { corpo, cabeca, mandibula, cauda, pegada, bochechas, comecoDoRitmo: Math.random() * 20 } };
+  return { modelo: grupoDeFora, partes: { corpo, cabeca, mandibula, cauda, pegada, queIncha, folgaEmPe, comecoDoRitmo: Math.random() * 20 } };
 }

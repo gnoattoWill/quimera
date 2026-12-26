@@ -8,6 +8,10 @@ import { LARGURA, ALTURA, FUNDO, FINO } from './medidasDaCabeca.js';
 
 // ===== Valores para ajustar testando =====
 const CORES_DO_PEIXE = { corpo: 0x2f9be0, nadadeira: 0xffb52a };
+// Versão 1.1.19: um gorro para cada peixe
+const CORES_DO_BAIACU = { corpo: 0xffd23c, nadadeira: 0xf29a2e, espinho: 0xd9781e };
+const CORES_DO_PALHACO = { corpo: 0xff7a1e, nadadeira: 0xff8f38, faixa: 0xffffff };
+const CORES_DA_BORBOLETA = { corpo: 0x9355de, nadadeira: 0xffcf38, faixa: 0xffd640 };
 const CORES_DO_BOCHECHUDO = { corpo: 0xf0703a, nadadeira: 0x3ac8c0, papada: 0xfff4dc };
 // ========================================
 
@@ -32,9 +36,17 @@ function porCapuz(m, pai, cor, [cx, cy, cz], [largura, altura, fundo]) {
 }
 const comRaio = (caminho, raio) => caminho.map(([x, y, z]) => [x, y, z, raio]);
 
+// Uma faixa em volta do capuz, a "atras" metros do meio dele
+const CAPUZ = { meio: [0, 0.075, -0.1], tamanho: [0.435, 0.435, 0.405] };
+function porFaixa(m, cabeca, cor, atras, grossura) {
+  const { meio: [x, y, z], tamanho: [largura, altura, fundo] } = CAPUZ;
+  const volta = Math.sqrt(1 - (atras / fundo) ** 2);
+  m.ovo(cabeca, cor, [x, y, z - atras], [largura * volta + 0.014, altura * volta + 0.014, grossura], { lados: 16, contorno: 0.008 });
+}
+
 // O peixe engoliu a cabeça dele: a boca é a beira do gorro, em volta do rosto
 function montarGorroDePeixe(m, cabeca, { corpo, nadadeira }) {
-  const beira = porCapuz(m, cabeca, corpo, [0, 0.075, -0.1], [0.435, 0.435, 0.405]);
+  const beira = porCapuz(m, cabeca, corpo, CAPUZ.meio, CAPUZ.tamanho);
   m.tubo(cabeca, nadadeira, comRaio(beira, 0.036), { lados: 7, lado: [0, 0, 1], contorno: CONTORNO_DOS_DETALHES * 1.3 });
   // Dentinhos redondos no lábio de cima
   for (const i of [-3, -1, 1, 3]) {
@@ -58,6 +70,30 @@ function montarGorroDePeixe(m, cabeca, { corpo, nadadeira }) {
 // m: o montador; cabeca: um grupo preso na junta do corpo
 const MONTAGENS = {
   peixe: (m, cabeca) => montarGorroDePeixe(m, cabeca, CORES_DO_PEIXE),
+  baiacu(m, cabeca) {
+    montarGorroDePeixe(m, cabeca, CORES_DO_BAIACU);
+    // Espinhos curtos, do capuz para fora
+    const { meio, tamanho } = CAPUZ;
+    for (const [paraOLado, paraCima] of [[0.5, 0.35], [0.95, 0.5], [0.3, 0.85], [0.8, 0.95], [1.25, 0.95], [0.6, 1.4], [1.15, 1.45]]) {
+      for (const lado of [-1, 1]) {
+        // paraOLado: 0 em cima, 1,5 na orelha; paraCima: 0 na testa, 3 na nuca
+        const direcao = [lado * Math.sin(paraOLado), Math.cos(paraOLado) * Math.cos(paraCima - 0.9), -Math.cos(paraOLado) * Math.sin(paraCima - 0.9) - 0.25 * paraCima];
+        const comprimento = Math.hypot(...direcao);
+        const ponto = (sobra) => direcao.map((valor, eixo) => meio[eixo] + (valor / comprimento) * (tamanho[eixo] + sobra));
+        m.tubo(cabeca, CORES_DO_BAIACU.espinho, [[...ponto(-0.03), 0.036], [...ponto(0.03), 0.022], [...ponto(0.085), 0.004]], { lados: 5, contorno: CONTORNO_DOS_DETALHES });
+      }
+    }
+  },
+  peixePalhaco(m, cabeca) {
+    montarGorroDePeixe(m, cabeca, CORES_DO_PALHACO);
+    porFaixa(m, cabeca, CORES_DO_PALHACO.faixa, -0.1, 0.035);
+    porFaixa(m, cabeca, CORES_DO_PALHACO.faixa, 0.18, 0.05);
+  },
+  peixeBorboleta(m, cabeca) {
+    montarGorroDePeixe(m, cabeca, CORES_DA_BORBOLETA);
+    porFaixa(m, cabeca, CORES_DA_BORBOLETA.faixa, -0.1, 0.035);
+    porFaixa(m, cabeca, CORES_DA_BORBOLETA.faixa, 0.18, 0.065);
+  },
   // Versão 1.1.7: o mesmo gorro, nas cores dele, com as duas bochechas cheias
   bochechudo(m, cabeca) {
     montarGorroDePeixe(m, cabeca, CORES_DO_BOCHECHUDO);

@@ -45,17 +45,37 @@ export function medirAtrasoDoAtaqueDaIlha(ilha) {
 export function medirRitmoDaIlha(ilha) {
   return RITMO_NA_ILHA_1 + RITMO_A_MAIS_POR_ILHA * (Math.min(ULTIMA_ILHA_MAIS_DIFICIL, ilha) - 1);
 }
-// Os bichos das ilhas (e quantos ficam guardados no mapa): o peixe e, desde a versão 1.1.7 (pedido do dono), o bochechudo
-export const TIPOS_DE_BICHO = { peixe: 16, bochechudo: 6 };
+// Os bichos das ilhas (e quantos ficam guardados no mapa): os peixes que sopram bolhas e o bochechudo, do jato
+export const TIPOS_DE_BICHO = { peixe: 6, baiacu: 5, peixePalhaco: 5, peixeBorboleta: 5, bochechudo: 6 };
+// A ilha em que cada peixe estreia (versão 1.1.19): a mesma em que o golpe dele aparecia quando era de um peixe só
+const ILHA_DA_ESTREIA = { peixe: 1, baiacu: 1, peixePalhaco: 2, peixeBorboleta: 3 };
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
-export const NOMES_DOS_MOBS = { peixe: 'PEIXE', bochechudo: 'BOCHECHUDO' };
+export const NOMES_DOS_MOBS = { peixe: 'PEIXE', baiacu: 'BAIACU', peixePalhaco: 'PEIXE-PALHAÇO', peixeBorboleta: 'PEIXE-BORBOLETA', bochechudo: 'BOCHECHUDO' };
 
 // O bochechudo aparece a partir da 2ª onda da partida: 1 em cada 3 bichos, e pelo menos um
 const BICHOS_POR_BOCHECHUDO = 3;
 export const contarBochechudos = (ilha, onda, quantidade) => (ilha > 1 || onda > 1 ? Math.max(1, Math.round(quantidade / BICHOS_POR_BOCHECHUDO)) : 0);
+// Os guardados de um tipo
+export const pegarGuardados = (mobsDoMapa, tipo, quantos) => mobsDoMapa.mobs.filter((mob) => mob.idDoTipo === tipo && mobsDoMapa.estaGuardado(mob)).slice(0, quantos);
 // Os mobs guardados que vêm na onda. Faltando mobs, a onda vem menor.
-export function escolherMobsDaOnda(mobsDoMapa, quantidade, bochechudos = 0) {
-  const guardados = mobsDoMapa.mobs.filter(mobsDoMapa.estaGuardado);
-  const doTipo = (tipo, quantos) => guardados.filter((mob) => mob.idDoTipo === tipo).slice(0, quantos);
-  return [...doTipo('peixe', quantidade - bochechudos), ...doTipo('bochechudo', bochechudos)];
+// Um peixe de cada tipo já liberado na ilha, começando pelo mais novo; sobrando lugar, sorteia
+export function escolherMobsDaOnda(mobsDoMapa, quantidade, ilha, bochechudos = 0) {
+  const tipos = Object.keys(ILHA_DA_ESTREIA).filter((tipo) => ILHA_DA_ESTREIA[tipo] <= ilha);
+  const fila = [tipos.pop(), ...embaralhar(tipos)];
+  const guardados = Object.fromEntries(fila.map((tipo) => [tipo, pegarGuardados(mobsDoMapa, tipo, quantidade)]));
+  const peixes = [];
+  for (let i = 0; i < quantidade - bochechudos; i++) {
+    const comGuardados = fila.filter((tipo) => guardados[tipo].length > 0);
+    if (comGuardados.length === 0) break;
+    const daVez = guardados[fila[i]]?.length > 0 ? fila[i] : comGuardados[Math.floor(Math.random() * comGuardados.length)];
+    peixes.push(guardados[daVez].pop());
+  }
+  return [...peixes, ...pegarGuardados(mobsDoMapa, 'bochechudo', bochechudos)];
+}
+function embaralhar(lista) {
+  for (let i = lista.length - 1; i > 0; i--) {
+    const outro = Math.floor(Math.random() * (i + 1));
+    [lista[i], lista[outro]] = [lista[outro], lista[i]];
+  }
+  return lista;
 }
