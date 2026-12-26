@@ -1,7 +1,7 @@
 // A onda de choque da Tamarutaca (versão 1.1.21, pedido do dono: "sem camadas, como se fosse o efeito da atmosfera
 // engolfando um foguete"; escolhido entre 3 exemplos): o cone de vapor que se abre em volta de um foguete quando ele
 // passa a velocidade do som. É uma superfície só, lisa e transparente, com o bico em +z; a névoa corre para trás e
-// some desfiada. Cada soco da rajada e cada onda do estouro é um tiro (projeteis.js, tipo ondaDeChoque); na investida,
+// some desfiada. Cada soco da rajada é um tiro (projeteis.js, tipo ondaDeChoque), a chuva de socos cai do céu (chuvaDoChefe.js); na investida,
 // uma grande envolve o corpo dela (tamarutaca.js) e é só enfeite.
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';

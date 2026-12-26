@@ -8,16 +8,16 @@
 // Juntas: corpo (quadril) > tronco > cabeca; tronco > ombros[2] > cotovelos[2] > luvas[2];
 // corpo > patas[6] e cauda. Índice 0 = lado -x (a luva grande), 1 = lado +x.
 //
-// Só 3 ataques (versão 1.1.22, pedido do dono), todos desde a 1ª fase e com aviso pela postura:
+// 4 ataques (versão 1.1.24, pedido do dono), todos desde a 1ª fase e com aviso pela postura:
 // - INVESTIDA (físico, arrancada): abaixa a cabeça e raspa o chão; corre em linha reta, envolvida pela onda de choque
 //   como um foguete, até bater em pedra ou coqueiro ou acabar a corrida. Depois fica ATORDOADA: a hora de bater.
 // - UM-DOIS (físico, curto alcance): ergue as luvas e balança; 2 socos rápidos para a frente, sem onda.
-// - RAJADA DE SOCOS (tiros): socosDaTamarutaca.js.
+// - RAJADA DE SOCOS e CHUVA DE SOCOS (tiros): socosDaTamarutaca.js.
 import * as THREE from 'three';
 import { criarTamarutacaNoJogo, vestirTamarutaca } from './chefesIlustrados/tamarutacaNoJogo.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque } from './ondaDeChoque.js';
 import { criarEstrelinhas, ESTRELAS_DO_NOCAUTE } from './estrelinhas.js';
-import { criarRajadaDeSocos } from './socosDaTamarutaca.js';
+import { criarRajadaDeSocos, criarChuvaDeSocos, criarChuvaDeOndas } from './socosDaTamarutaca.js';
 import {
   mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
   tentarAcertarJogador, sortearEntre,
@@ -72,6 +72,10 @@ const POSES_DAS_ACOES = {
   socoB: { ombros: [[-0.4, 0.35], [-1.45, 0.05]], cotovelos: [[-1.9, 0.35], [-0.1, 0]], troncoX: 0.35, troncoY: -0.35, cabecaX: 0.1, alturaDoQuadril: -0.04 },
   // As duas luvas lá atrás, carregando
   avisoRajada: { ombros: [[0.85, 0.3], [0.85, 0.3]], cotovelos: [[-1.8, 0.1], [-1.8, 0.1]], troncoX: 0.35, troncoY: 0, cabecaX: -0.25, alturaDoQuadril: -0.08 },
+  // Agachada, com as luvas embaixo e olhando para o céu; depois soca para cima
+  avisoChuva: { ombros: [[-0.1, 0.35], [-0.1, 0.35]], cotovelos: [[-1.2, 0.2], [-1.2, 0.2]], troncoX: -0.12, troncoY: 0, cabecaX: -0.6, alturaDoQuadril: -0.14 },
+  socoAltoA: { ombros: [[-2.95, 0.1], [-0.7, 0.35]], cotovelos: [[-0.1, 0], [-1.9, 0.35]], troncoX: -0.15, troncoY: 0.2, cabecaX: -0.5, alturaDoQuadril: 0.04 },
+  socoAltoB: { ombros: [[-0.7, 0.35], [-2.95, 0.1]], cotovelos: [[-1.9, 0.35], [-0.1, 0]], troncoX: -0.15, troncoY: -0.2, cabecaX: -0.5, alturaDoQuadril: 0.04 },
   avisoInvestida: { ombros: [[-1.0, 0.15], [-1.0, 0.15]], cotovelos: [[-1.2, 0.3], [-1.2, 0.3]], troncoX: 0.6, troncoY: 0, cabecaX: 0.35, alturaDoQuadril: -0.1 },
   investida: { ombros: [[-1.35, 0.1], [-1.35, 0.1]], cotovelos: [[-0.7, 0.35], [-0.7, 0.35]], troncoX: 0.75, troncoY: 0, cabecaX: 0.4, alturaDoQuadril: -0.06 },
   furia: { ombros: [[-1.5, 1.15], [-1.5, 1.15]], cotovelos: [[-0.6, -0.2], [-0.6, -0.2]], troncoX: -0.3, troncoY: 0, cabecaX: -0.35, alturaDoQuadril: 0.05 },
@@ -144,26 +148,33 @@ export function posarTamarutaca(partes, pose, tempo = 0) {
   });
 }
 
-// ---------- O vapor e as estrelinhas da investida ----------
+// ---------- Extras: o vapor e as estrelinhas da investida, e a chuva de socos ----------
 
-function criarExtrasDaTamarutaca(cena) {
+function criarExtrasDaTamarutaca(cena, opcoes) {
   const vapor = new THREE.Mesh(criarGeometriaDaOndaDeChoque(), obterMaterialDaOndaDeChoque());
   vapor.frustumCulled = false; // a curvatura mexe nos pontos
   vapor.renderOrder = 2; // com os tiros, depois das manchas do chão
   vapor.visible = false;
   cena.add(vapor);
-  return { vapor, forcaDoVapor: 0, estrelinhas: criarEstrelinhas(cena, 0, 1, ESTRELINHAS.tamanho, ESTRELAS_DO_NOCAUTE) };
+  return {
+    vapor, forcaDoVapor: 0,
+    estrelinhas: criarEstrelinhas(cena, 0, 1, ESTRELINHAS.tamanho, ESTRELAS_DO_NOCAUTE),
+    chuva: criarChuvaDeOndas(cena, opcoes),
+  };
 }
 
 function esconderExtrasDaTamarutaca({ extras }) {
   extras.forcaDoVapor = 0;
   extras.vapor.visible = false;
   extras.estrelinhas.zerar();
+  extras.chuva.esconder();
 }
 
 // O vapor abre quando ela arranca, vai com ela e se desfaz quando para. Não machuca: quem bate é o corpo
 function atualizarExtrasDaTamarutaca(chefe, segundos) {
   const { extras } = chefe;
+  if (chefe.estado.nome === 'furia') extras.chuva.esconder(); // some como os outros tiros, ao mudar de fase
+  extras.chuva.atualizar(chefe.contexto, segundos);
   extras.estrelinhas.atualizar(segundos, chefe.estado === ESTADO_ATORDOADA ? ESTRELAS_DO_NOCAUTE : 0);
   if (extras.estrelinhas.grupo.visible) { // em cima da cabeça, que pende para a frente
     chefe.partes.cabeca.getWorldPosition(extras.estrelinhas.grupo.position);
@@ -205,7 +216,7 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque pela distância, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
-  const opcoes = [ESTADO_RAJADA];
+  const opcoes = [ESTADO_RAJADA, ESTADO_CHUVA];
   if (distancia <= DISTANCIA_DE_PERTO) opcoes.push(ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_UM_DOIS);
   else opcoes.push(ESTADO_AVISO_DA_INVESTIDA);
   const semRepetir = opcoes.filter((estado) => estado !== chefe.ultimoAtaque);
@@ -320,6 +331,7 @@ const ESTADO_ATORDOADA = {
 };
 
 const ESTADO_RAJADA = criarRajadaDeSocos({ lerProximo: () => ESTADO_RECUPERANDO });
+const ESTADO_CHUVA = criarChuvaDeSocos({ lerProximo: () => ESTADO_RECUPERANDO });
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {
@@ -330,6 +342,7 @@ export const FICHA_DA_TAMARUTACA = {
   criarExtras: criarExtrasDaTamarutaca,
   atualizarExtras: atualizarExtrasDaTamarutaca,
   esconderExtras: esconderExtrasDaTamarutaca,
+  estourarExtras: (chefe, estouro) => chefe.extras.chuva.estourar(estouro),
   raio: RAIO_DO_CORPO,
   alturaAMaisDoAlvo: 1.2,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
@@ -337,6 +350,7 @@ export const FICHA_DA_TAMARUTACA = {
     { nome: 'Investida', estado: ESTADO_AVISO_DA_INVESTIDA },
     { nome: 'Um-dois', estado: ESTADO_AVISO_DO_UM_DOIS },
     { nome: 'Rajada de socos', estado: ESTADO_RAJADA },
+    { nome: 'Chuva de socos', estado: ESTADO_CHUVA },
   ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
@@ -369,4 +383,6 @@ export const POSES_DA_TAMARUTACA_NO_VISUALIZADOR = [
   { nome: 'Atordoada', valores: { tonta: 1 } },
   { nome: 'Fúria (fase 2)', valores: { furia: 1, tremor: 1 } },
   { nome: 'Aviso: rajada de socos', valores: { avisoRajada: 1, tremor: 1 } },
+  { nome: 'Aviso: chuva de socos', valores: { avisoChuva: 1, tremor: 1 } },
+  { nome: 'Chuva de socos', valores: { socoAltoA: 1 } },
 ];
