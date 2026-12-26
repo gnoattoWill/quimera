@@ -37,7 +37,7 @@ function montarChaveDoGrupo(peca) {
   const atributos = Object.entries(peca.geometry.attributes)
     .map(([nome, atributo]) => nome + atributo.itemSize).sort().join(',');
   return peca.material.uuid + '|' + atributos + '|' + Boolean(peca.userData.ehContorno)
-    + '|' + Boolean(peca.geometry.userData.ehFolha) + '|' + peca.renderOrder + '|' + peca.frustumCulled;
+    + '|' + peca.renderOrder + '|' + peca.frustumCulled;
 }
 
 function juntarPecasDaJunta(junta, pecasParaManter, guardar) {
@@ -134,7 +134,6 @@ function criarGeometriaJuntada(pecas) {
     juntada.setAttribute(nome, new THREE.BufferAttribute(dados[nome], pecas[0].geometry.attributes[nome].itemSize));
   }
   juntada.setIndex(new THREE.BufferAttribute(indices, 1));
-  juntada.userData.ehFolha = Boolean(pecas[0].geometry.userData.ehFolha);
   juntada.computeBoundingSphere();
   juntada.computeBoundingBox();
   return juntada;

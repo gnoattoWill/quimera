@@ -7,7 +7,7 @@ import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js'
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { posarPeixe } from './peixe.js';
-import { criarModeloDoBaiacu, criarModeloDoBochechudo, criarModeloDoPeixeBorboleta, criarModeloDoPeixePalhaco, criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { criarModeloDoBaiacu, criarModeloDoBochechudo, criarModeloDoPeixeBorboleta, criarModeloDoPeixePalhaco, criarModeloDaPiranha, criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { posarBochechudo } from './bochechudo.js';
 import { posarBaiacu } from './baiacu.js';
 import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
@@ -52,6 +52,7 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   // Um para cada golpe (versão 1.1.19)
   baiacu: mostrarPeixe('Baiacu', criarModeloDoBaiacu, posarBaiacu),
   peixePalhaco: mostrarPeixe('Peixe-palhaço', criarModeloDoPeixePalhaco),
+  piranha: mostrarPeixe('Piranha', criarModeloDaPiranha), // versão 1.1.20
   peixeBorboleta: mostrarPeixe('Peixe-borboleta', criarModeloDoPeixeBorboleta),
   // Bochechudo (versão 1.1.7)
   bochechudo: {
@@ -99,6 +100,7 @@ const ILUSTRADOS = {
   bochechudo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   baiacu: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   peixePalhaco: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
+  piranha: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   peixeBorboleta: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
   tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9 },
