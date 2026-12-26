@@ -512,6 +512,15 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.25 Combo: golpe 1, golpe 2, golpe 3 e especial (versão 1.1.25, pedido do dono; vale mais que as seções abaixo onde discordar)
+- Com um bicho na mão, toques seguidos no chão dão **golpe 1 → golpe 2 → golpe 3 → especial** e recomeçam. O próximo toque vale durante o golpe ou até **0,5 s** depois (era 0,35). Apanhar ou pular volta ao golpe 1. No ar continuam os 2 golpes de antes.
+- **Dano** em chefe / em bicho: 12 / 6, 12 / 6, 15 / 8 (de cima para baixo) e **24 / 12** no especial, vezes a força dos prêmios.
+- **O especial é o golpe do bicho da mão**, com bolhas **douradas** (as que machucam são azuis ou vermelhas): peixe, leque para a frente; baiacu, incha e solta uma volta inteira; peixe-palhaço, duas fileiras que se fecham; piranha, 5 que perseguem o inimigo mais perto; peixe-borboleta, flor em volta; bochechudo, jato de água reto de ~5,5 m.
+- Cada especial acerta cada inimigo **uma vez só**, passa pelos tontos sem jogá-los no mar, para em pedra e coqueiro e alcança ~6 m.
+- **Câmera lenta** no especial que acerta (0,35 s), no lugar da de cada 3 golpes seguidos. A do fim de fase do chefe continua.
+- Código: `js/especiais.js`, `COMBOS` em `js/combos.js`, poses em `js/animacaoDoPersonagem.js`, bolhas em `js/projeteis.js`.
+- **Próxima parte (1.1.26):** combo no ar. Deslizar para cima durante um golpe que acertou, ou logo depois, joga o bicho para cima e o macaquinho pula junto; enquanto ele bate, os dois caem devagar (só a queda, não o jogo); o 4º golpe no ar é o especial, que joga o bicho no chão. No chefe, só o macaquinho sobe.
+
 ### 9.1.24 Tamarutaca com a chuva de socos (versão 1.1.24, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Chuva de socos** (escolhida pelo dono entre 3 exemplos). Agacha e olha para o céu (0,7 s), depois soca para cima 14, 20 ou 26 vezes (por fase), um soco a cada 0,2 s. Cada onda de choque cai 1,1 s depois, numa sombra que cresce: 1 em cada 3 onde o jogador está, as outras em volta, de 1,9 a 4,2 m. Pular não livra; sair da sombra, sim. Ela fica parada no lugar, então dá para bater. Bicho jogado nela estoura as que ainda caem. A qualquer distância ela pode escolher a rajada ou a chuva.
 

@@ -24,7 +24,9 @@ import { criarCaraDoChefe, zerarCara, incharCara, fazerCareta, estaDeBocaAberta,
 import { criarRosto, zerarRosto, moverRosto } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
-export const DANO_DO_GOLPE_COM_BICHO = 12; // versão 1.1.4, pedido do dono: 6 vezes (era 2)
+const DANO_DO_GOLPE_COM_BICHO = 12; // o golpe 1 do combo; versão 1.1.4, pedido do dono: 6 vezes (era 2)
+// golpes: quanto o mesmo golpe tira de um bicho
+export const medirValorNoChefe = (golpes) => Math.round((DANO_DO_GOLPE_COM_BICHO * golpes) / DANO_DE_UM_GOLPE);
 export const DANO_DO_BICHO_ARREMESSADO = 24; // (era 4)
 // Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
@@ -124,14 +126,11 @@ export function criarChefe(ficha, cena, opcoes, contexto) {
     risoRestante: 0,
     estaEscondido: false, // dentro de um buraco (Moreia): o tapa não acerta e não empurra o jogador
     controladoPorFora: false, // a apresentação mexe no modelo: a base não o coloca no lugar
-    // A tela diz quanto vale cada golpe (com o bicho na mão)
-    medirValorDoGolpe: null,
     // Os golpes do jogador chegam aqui (tapa.js, combate.js, mobPego.js). forca: só a
     // reação visual (combate.js); golpes: quantos pontos de vida ele tira
     receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, golpes = DANO_DE_UM_GOLPE) {
       if (dano <= 0) return;
-      const valor = chefe.medirValorDoGolpe ? chefe.medirValorDoGolpe(golpes) : golpes;
-      causarDanoNoChefe(chefe, valor, frenteX, frenteZ);
+      causarDanoNoChefe(chefe, medirValorNoChefe(golpes), frenteX, frenteZ);
     },
     // Tapa (versão 1.0.34): não tira vida; ele só balança
     receberTapa() {

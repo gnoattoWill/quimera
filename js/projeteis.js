@@ -44,9 +44,10 @@ const criarBolota = (raio) => criarPecaPorAneis([
 ]);
 
 // altura: metros do chão, no lugar de ALTURA_DO_VOO; pulsa: incha e murcha, como fumaça
-// segue: persegue o jogador; giro: radianos por segundo que ela vira, no máximo; duracao: segundos até estourar
+// segue: persegue o jogador (as dele, o inimigo mais perto); giro: radianos por segundo que ela vira, no máximo
+// duracao: segundos até estourar, no lugar de VIDA_MAXIMA; ehDoJogador: não machuca o jogador, machuca os inimigos
 // obterMaterial: um material próprio, transparente e sem contorno, que se mexe sozinho
-// ehBolha: transparente, sem o contorno de sempre (o material faz o dele); flutua, treme e estoura crescendo
+// ehBolha (meio: quanto o meio dela tampa): transparente, sem o contorno de sempre (o material faz o dele); flutua, treme e estoura crescendo
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
   // Tamarutaca (versão 1.1.21, pedido do dono): o cone de vapor de cada soco (ondaDeChoque.js)
@@ -125,7 +126,7 @@ TIPOS.bolhaDoPeixe = {
 // Piranha (versão 1.1.20, pedido do dono: "bolhas que vão na direção do personagem"): vermelha, para se ver que é outra;
 // vira devagar para o jogador e estoura sozinha quando o tempo acaba
 TIPOS.bolhaQueSegue = {
-  ehDeMob: true, ehBolha: true, cor: 0xff7d8e, contorno: 0x7a1026, corDaMancha: 0x7a1026, segue: { giro: 1.5, duracao: 4.5 },
+  ehDeMob: true, ehBolha: true, cor: 0xff7d8e, contorno: 0x7a1026, corDaMancha: 0x7a1026, segue: { giro: 1.5 }, duracao: 4.5,
   criar: () => new THREE.SphereGeometry(0.31, 14, 10),
 };
 // O mar (versão 1.0.50, ataqueDoMar.js): bolha clara e redonda, a maior de todas
@@ -133,6 +134,13 @@ TIPOS.bolhaDoMar = {
   ehDeMob: true, cor: 0x7deeff, brilho: 0x1a7ca0, corDaMancha: 0x0a5a86, pulsa: true,
   criar: () => criarBolota(0.36),
 };
+
+// O especial do combo (versão 1.1.25, especiais.js): bolhas douradas do jogador, que só acertam inimigos
+TIPOS.bolhaDoJogador = {
+  ehDoJogador: true, ehBolha: true, cor: 0xffc928, meio: 0.78, contorno: 0x7a4a00, corDaMancha: 0x8a5a10, duracao: 0.95,
+  criar: () => new THREE.SphereGeometry(0.31, 14, 10),
+};
+TIPOS.bolhaDoJogadorQueSegue = { ...TIPOS.bolhaDoJogador, segue: { giro: 7 }, duracao: 1.5 };
 
 // Reaproveitados a cada quadro
 const matriz = new THREE.Matrix4();
@@ -142,7 +150,8 @@ const giroDoTiro = new THREE.Quaternion();
 const angulos = new THREE.Euler(0, 0, 0, 'YXZ');
 const SEM_GIRO = new THREE.Quaternion();
 
-// eventos: { ferir(x, z, ehDeMob), aoChefeAtirar(angulo), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor) }
+// eventos: { ferir(x, z, ehDeMob), aoChefeAtirar(angulo), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor),
+//   acertarComBolha(tiro), acharPerseguido(tiro) (as do jogador, especiais.js) }
 export function criarProjeteis(cena, opcoes, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
   const grupos = {};
@@ -168,7 +177,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
       lista, // os vivos ficam sempre no começo da lista
       vivos: 0,
       // Todo tipo tem o corpo e o contorno, menos os transparentes
-      malhas: tipo.obterMaterial ? [criarMalha(geometria, tipo.obterMaterial(), 2)] : tipo.ehBolha ? [criarMalha(geometria, criarMaterialDeBolha({ cor: tipo.cor, meio: 0.36, beira: 0.95, contorno: tipo.contorno ?? 0x0b3f78 }), 2)] : [
+      malhas: tipo.obterMaterial ? [criarMalha(geometria, tipo.obterMaterial(), 2)] : tipo.ehBolha ? [criarMalha(geometria, criarMaterialDeBolha({ cor: tipo.cor, meio: tipo.meio ?? 0.36, beira: 0.95, contorno: tipo.contorno ?? 0x0b3f78 }), 2)] : [
         criarMalha(geometria, obterMaterial(tipo.cor, opcoes, { brilho: tipo.brilho })),
         criarMalha(criarGeometriaDoContorno(geometria, CONTORNO_DO_CORPO * 1.6), obterMaterialDoContorno(opcoes)),
       ],
@@ -191,7 +200,8 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.sumindo = -1;
     tiro.esperaDoEstouro = -1;
     tiro.tamanho = 1;
-    if (!grupo.tipo.ehDeMob) eventos.aoChefeAtirar(angulo);
+    tiro.ataque = null; // o especial de que ela faz parte (especiais.js)
+    if (!grupo.tipo.ehDeMob && !grupo.tipo.ehDoJogador) eventos.aoChefeAtirar(angulo);
     return tiro;
   }
   // Tira o tiro "indice": o último vivo vem para o lugar dele
@@ -202,8 +212,9 @@ export function criarProjeteis(cena, opcoes, eventos) {
     grupo.lista[grupo.vivos] = tiro;
   }
 
-  function virarParaOJogador(tiro, giroMaximo, jogador) {
-    const falta = Math.atan2(jogador.x - tiro.x, jogador.z - tiro.z) - tiro.angulo;
+  function virarPara(tiro, giroMaximo, alvo) {
+    if (!alvo) return;
+    const falta = Math.atan2(alvo.x - tiro.x, alvo.z - tiro.z) - tiro.angulo;
     tiro.angulo += Math.max(-giroMaximo, Math.min(giroMaximo, Math.atan2(Math.sin(falta), Math.cos(falta))));
   }
 
@@ -223,23 +234,24 @@ export function criarProjeteis(cena, opcoes, eventos) {
       }
       return true;
     }
-    if (grupo.tipo.segue) virarParaOJogador(tiro, grupo.tipo.segue.giro * segundos, jogador);
+    if (grupo.tipo.segue) virarPara(tiro, grupo.tipo.segue.giro * segundos, grupo.tipo.ehDoJogador ? eventos.acharPerseguido(tiro) : jogador);
     else tiro.angulo += tiro.curva * segundos;
     const direcaoX = Math.sin(tiro.angulo);
     const direcaoZ = Math.cos(tiro.angulo);
     tiro.x += direcaoX * tiro.velocidade * segundos;
     tiro.z += direcaoZ * tiro.velocidade * segundos;
-    if (tiro.tempo >= (grupo.tipo.segue?.duracao ?? VIDA_MAXIMA) || Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA) {
+    if (tiro.tempo >= (grupo.tipo.duracao ?? VIDA_MAXIMA) || Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA) {
       tiro.sumindo = 0;
       return true;
     }
-    if (tiro.tempo < TEMPO_CRESCENDO) return true;
+    if (grupo.tipo.ehDoJogador && eventos.acertarComBolha(tiro)) tiro.sumindo = 0; // também nascendo: o inimigo pode estar colado
+    if (tiro.tempo < TEMPO_CRESCENDO || tiro.sumindo >= 0) return true;
     for (const solido of obterSolidos()) {
       if (Math.hypot(tiro.x - solido.x, tiro.z - solido.z) > (solido.raio || 0) + RAIO_DO_TIRO_NO_SOLIDO) continue;
       tiro.sumindo = 0;
       return true;
     }
-    if (podeFerir && jogador.y < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
+    if (podeFerir && !grupo.tipo.ehDoJogador && jogador.y < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
       // Só some se machucou (quem acabou de apanhar está protegido: o tiro atravessa)
       if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ, grupo.tipo.ehDeMob)) tiro.sumindo = 0;
     }
@@ -297,7 +309,8 @@ export function criarProjeteis(cena, opcoes, eventos) {
     // O chefe levou um bicho: cada tiro estoura quando o anel passa por ele (estouroDosTiros.js)
     estourarComBicho(estouro) {
       for (const nome in grupos) {
-        const { lista, vivos } = grupos[nome];
+        const { lista, vivos, tipo } = grupos[nome];
+        if (tipo.ehDoJogador) continue;
         for (let i = 0; i < vivos; i++) if (lista[i].sumindo < 0) lista[i].esperaDoEstouro = estouro.medirEspera(lista[i].x, lista[i].z);
       }
     },
@@ -316,9 +329,10 @@ export function criarProjeteis(cena, opcoes, eventos) {
         for (const malha of [...grupo.malhas, grupo.mancha]) malha.visible = false;
       }
     },
+    // Os que machucam o jogador
     contar() {
       let total = 0;
-      for (const nome in grupos) total += grupos[nome].vivos;
+      for (const nome in grupos) if (!grupos[nome].tipo.ehDoJogador) total += grupos[nome].vivos;
       return total;
     },
     // Só para testes: a lista de um tipo

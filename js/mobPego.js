@@ -12,11 +12,6 @@
 import * as THREE from 'three';
 import { GIRO_COMO_ARMA } from './peixe.js';
 
-// ===== Valores para ajustar testando =====
-// O dano de cada golpe, vezes o DANO_DO_GOLPE (combos.js)
-const MULTIPLICADOR_DO_DANO = 1.5;
-// ========================================
-
 // Reaproveitados (nada é criado a cada quadro)
 const posicaoDaMao = new THREE.Vector3();
 const giroDoEixo = new THREE.Quaternion();
@@ -128,11 +123,6 @@ export function soltarMobPego(combate, jogador) {
   if (!pego) return;
   soltarDaMao(combate, jogador);
   pego.mob.soltarPego();
-}
-
-// Dano de cada golpe do peixe (o multiplicador vale para cada golpe do combo)
-export function medirMultiplicadorDoMobPego(combate) {
-  return combate.mobPego ? MULTIPLICADOR_DO_DANO : 1;
 }
 
 // ---------- Ajudantes ----------
