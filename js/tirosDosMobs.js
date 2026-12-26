@@ -3,11 +3,12 @@
 // DE CADA VEZ, virando o corpo; juntas, elas formam um desenho com vãos para passar.
 // mobs.js diz a hora (contexto.comecarSopro e contexto.soprar); aqui se decide para onde vai cada bolha.
 //
-// Desenhos (cada peixe usa um depois do outro):
-// - vaivém:  varre a frente de um lado ao outro, como uma mangueira (desde a ilha 1)
-// - espiral: dá uma volta inteira em si mesmo (desde a ilha 1)
-// - pinça:   uma para cada lado, em curva, que se fecham na frente, e uma no meio (desde a ilha 2)
-// - flor:    uma volta com bolhas rápidas e lentas, que viram pétalas (desde a ilha 3)
+// Um desenho para cada peixe (versão 1.1.19, pedido do dono: "cada golpe de peixe virar um peixe diferente"):
+// - peixe, vaivém: varre a frente de um lado ao outro, como uma mangueira
+// - baiacu, espiral: incha e dá uma volta inteira em si mesmo
+// - peixe-palhaço, pinça: uma para cada lado, em curva, que se fecham na frente, e uma no meio
+// - peixe-borboleta, flor: uma volta com bolhas rápidas e lentas, que viram pétalas
+// Desde qual ilha cada um aparece: arcade.js. O bochechudo não sopra bolhas (jatoDeAgua.js).
 
 // ===== Valores para ajustar testando =====
 const MAXIMO_DE_TIROS_NA_TELA = 60; // contando os do chefe: acima disto a bolha não sai
@@ -17,56 +18,55 @@ const VELOCIDADE = 2.8; // m/s (vezes o ritmo dos bichos, projeteis.js)
 const RAPIDEZ_DE_VIRAR = 14; // o corpo vira para onde vai a próxima bolha
 // quantidade: na ilha 1; aMais: por ilha; intervalo: segundos entre uma bolha e outra
 // mirar(tiro, i, quantidade): preenche o tiro da bolha i; "lado" (1 ou -1) muda a cada sopro
-const DESENHOS = [
-  {
-    nome: 'Vaivém', desdeAIlha: 1, quantidade: 11, aMais: 3, intervalo: 0.13,
+const DESENHOS = {
+  peixe: {
+    quantidade: 11, aMais: 3, intervalo: 0.13,
     mirar(tiro, i, quantidade) {
       tiro.desvio = 0.8 * Math.sin((i / (quantidade - 1)) * Math.PI * 2);
     },
   },
-  {
-    nome: 'Espiral', desdeAIlha: 1, quantidade: 14, aMais: 4.5, intervalo: 0.11,
+  baiacu: {
+    quantidade: 14, aMais: 4.5, intervalo: 0.11,
     mirar(tiro, i, quantidade) {
       tiro.desvio = (i / quantidade) * Math.PI * 2;
     },
   },
-  {
-    nome: 'Pinça', desdeAIlha: 2, quantidade: 9, aMais: 4.5, intervalo: 0.14,
+  peixePalhaco: {
+    quantidade: 9, aMais: 4.5, intervalo: 0.14,
     mirar(tiro, i) {
       const ladoDaBolha = (i % 3) - 1; // um lado, o meio, o outro
       tiro.desvio = ladoDaBolha * 0.6;
       tiro.curva = -ladoDaBolha * 0.5;
     },
   },
-  {
-    nome: 'Flor', desdeAIlha: 3, quantidade: 16, aMais: 6, intervalo: 0.09,
+  peixeBorboleta: {
+    quantidade: 16, aMais: 6, intervalo: 0.09,
     mirar(tiro, i, quantidade) {
       const volta = (i / quantidade) * Math.PI * 2;
       tiro.desvio = volta;
       tiro.velocidade = VELOCIDADE * (0.85 + 0.35 * Math.cos(volta * 4));
     },
   },
-];
+};
 // ========================================
 
 const tiro = { desvio: 0, curva: 0, velocidade: 0 }; // reaproveitado
 
 // Os botões da sala de testes (versão 1.1.18). tipo: quem dá o golpe (mobs.js)
-export const GOLPES_DOS_BICHOS = [...DESENHOS.map((desenho) => ({ nome: desenho.nome, tipo: 'peixe', desenho })), { nome: 'Jato', tipo: 'bochechudo' }];
+export const GOLPES_DOS_BICHOS = [
+  { nome: 'Vaivém (peixe)', tipo: 'peixe' }, { nome: 'Espiral (baiacu)', tipo: 'baiacu' }, { nome: 'Pinça (palhaço)', tipo: 'peixePalhaco' },
+  { nome: 'Flor (borboleta)', tipo: 'peixeBorboleta' }, { nome: 'Jato (bochechudo)', tipo: 'bochechudo' },
+];
 
 // O que cada mob guarda do sopro dele (mob.sopro)
 export function criarSopro() {
-  return { vez: Math.floor(Math.random() * DESENHOS.length), desenho: null, desenhoPedido: null, quantidade: 0, feitas: 0, espera: 0, frente: 0, lado: Math.random() < 0.5 ? 1 : -1, tempo: 0, jaAcertou: false };
+  return { desenho: null, quantidade: 0, feitas: 0, espera: 0, frente: 0, lado: Math.random() < 0.5 ? 1 : -1, tempo: 0, jaAcertou: false };
 }
 
-// Escolhe o desenho e trava a mira em quem está na frente
+// Trava a mira em quem está na frente
 export function comecarSopro(mob, numeroDaIlha, chefeEstaLutando) {
   const { sopro } = mob;
-  let liberados = 0;
-  for (const desenho of DESENHOS) if (numeroDaIlha >= desenho.desdeAIlha) liberados += 1;
-  sopro.vez += 1;
-  sopro.desenho = sopro.desenhoPedido ?? DESENHOS[sopro.vez % Math.max(1, liberados)];
-  sopro.desenhoPedido = null;
+  sopro.desenho = DESENHOS[mob.idDoTipo];
   const ilhasAMais = Math.max(0, Math.min(numeroDaIlha, ILHA_DO_AUMENTO_MAXIMO) - 1);
   sopro.quantidade = Math.round((sopro.desenho.quantidade + sopro.desenho.aMais * ilhasAMais) * (chefeEstaLutando ? REDUCAO_COM_CHEFE : 1));
   sopro.feitas = 0;

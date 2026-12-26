@@ -9,18 +9,19 @@
 // corpo > patas[6] e cauda. Índice 0 = lado -x (a luva grande), 1 = lado +x.
 //
 // Ataques (cada um com aviso pela postura):
-// - UM-DOIS: ergue as luvas e balança; 2 socos rápidos para a frente, cada um com uma onda de areia pequena.
+// - UM-DOIS: ergue as luvas e balança; 2 socos rápidos para a frente, cada um com uma onda de choque pequena.
 // - SOCO-CANHÃO: 2 ou 3 socos rápidos (uma onda pequena cada); recua o braço grande e treme; soco no chão
-//   com uma onda de areia grande e rápida em linha reta; a luva fica PRESA na areia um instante.
+//   com uma onda de choque grande e rápida em linha reta; a luva fica PRESA na areia um instante.
 // - INVESTIDA: abaixa a cabeça e raspa a areia; corre em linha reta; batendo em pedra ou coqueiro
 //   para; se frear sem bater em nada, vira e dá mais um soco.
-// - TERREMOTO (só na fase 2): levanta as duas luvas, bate no chão; um anel de areia se espalha e
+// - TERREMOTO (só na fase 2): levanta as duas luvas, bate no chão; um anel de choque se espalha e
 //   é preciso PULAR por cima dele; depois ela gira socando em volta, 8 socos e 8 ondas.
 // - PAREDÃO (fase 2) e TEMPORAL DE SOCOS (fase 3): socosDaTamarutaca.js.
 import * as THREE from 'three';
 import { criarTamarutacaNoJogo, vestirTamarutaca } from './chefesIlustrados/tamarutacaNoJogo.js';
-import { obterMaterial } from './personagem.js';
-import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
+import { obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
+import { criarGeometriaDoContorno } from './geometriaFacetada.js';
+import { criarGeometriaDaOndaDeChoque, medirMeiaLargura, ondaDeChoqueAlcanca, obterMaterialDaOndaDeChoque, COR_DA_ONDA_DE_CHOQUE } from './ondaDeChoque.js';
 import { criarAnelDeOnda } from './anelDeOnda.js';
 import { ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal } from './golpesDaFaseFinal.js';
@@ -55,10 +56,10 @@ const FORCA_DO_SOCO = 0.55; // de 0 a 1: o quanto o jogador voa
 // Soco-canhão
 const AVISO_DO_CANHAO = 0.65; // (0,8 até a 1.0.65: agora os socos pequenos já avisam)
 const MOMENTO_DO_CANHAO = 0.18; // segundos do soco até a luva bater no chão
-const VELOCIDADE_DA_ONDA_DE_AREIA = 9; // metros por segundo
-const ALCANCE_DA_ONDA_DE_AREIA = 9; // metros
-const MEIA_LARGURA_DA_ONDA_DE_AREIA = 0.75; // metros para cada lado da linha
-const FORCA_DA_ONDA_DE_AREIA = 0.8;
+const VELOCIDADE_DA_ONDA_DE_CHOQUE = 9; // metros por segundo
+const ALCANCE_DA_ONDA_DE_CHOQUE = 9; // metros
+const ALTURA_DO_ARCO_GRANDE = 0.34; // metros (a largura: ondaDeChoque.js)
+const FORCA_DA_ONDA_DE_CHOQUE = 0.8;
 const TEMPO_COM_A_LUVA_PRESA = 1.6; // segundos: com o de puxar dá os 2 parados de todo golpe (versão 1.0.84)
 const TEMPO_PUXANDO_A_LUVA = 0.4;
 // Investida
@@ -69,12 +70,12 @@ const FORCA_DA_INVESTIDA = 1;
 // Terremoto (fase 2)
 const AVISO_DO_TERREMOTO = 0.75;
 const MOMENTO_DO_TERREMOTO = 0.18;
-const VELOCIDADE_DO_ANEL_DE_AREIA = 5.5; // metros por segundo
+const VELOCIDADE_DO_ANEL = 5.5; // metros por segundo
 const RAIO_MAXIMO_DO_ANEL = 10; // metros
 const MEIA_LARGURA_DO_ANEL = 0.45; // metros
 const FORCA_DO_TERREMOTO = 0.7;
 const CHANCE_DO_TERREMOTO = 0.45; // na fase 2, a cada ataque
-// Um soco, uma onda (versão 1.0.66, pedido do dono): os tiros são ondas de areia pequenas, iguais à do
+// Um soco, uma onda (versão 1.0.66, pedido do dono): os tiros são ondas de choque pequenas, iguais à do
 // soco-canhão, e cada uma sai de um soco (socosDaTamarutaca.js)
 const SOCOS_ANTES_DO_CANHAO = [2, 3]; // por fase: na 1ª, e da 2ª em diante
 const AVISO_DOS_SOCOS_DO_CANHAO = 0.5;
@@ -84,8 +85,6 @@ const SOCOS_DO_TERREMOTO = 8; // em volta dela, atrás do anel
 const INTERVALO_DOS_SOCOS_DO_TERREMOTO = 0.24;
 const VELOCIDADE_DAS_ONDAS_DO_TERREMOTO = 3;
 // ========================================
-
-const COR_DA_AREIA = 0xe8d39a;
 
 const ALTURA_DO_QUADRIL = 0.4;
 
@@ -187,26 +186,22 @@ export function posarTamarutaca(partes, pose, tempo = 0) {
   });
 }
 
-// ---------- Efeitos de areia (onda do soco-canhão e anel do terremoto) ----------
+// ---------- Ondas de choque (a do soco-canhão e anel do terremoto) ----------
 
 function criarExtrasDaTamarutaca(cena, opcoes) {
-  // Monte de areia que corre pelo chão (a frente da onda)
-  const monte = new THREE.Mesh(
-    criarPecaPorAneis([
-      { y: 0, pontos: anelRedondo(7, 0.75, 0.45), luz: 0.85 },
-      { y: 0.28, pontos: anelRedondo(7, 0.5, 0.3), luz: 1.0 },
-      { y: 0.45, pontos: anelRedondo(7, 0.15, 0.1), luz: 1.1 },
-    ]),
-    obterMaterial(COR_DA_AREIA, opcoes),
-  );
-  monte.visible = false;
-  cena.add(monte);
-  const anel = criarAnelDeOnda(COR_DA_AREIA); // o do terremoto
+  // O arco do soco-canhão: o mesmo dos outros socos, maior (ondaDeChoque.js)
+  const geometria = criarGeometriaDaOndaDeChoque();
+  const arco = new THREE.Mesh(geometria, obterMaterialDaOndaDeChoque());
+  arco.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, CONTORNO_DO_CORPO * 0.8), obterMaterialDoContorno(opcoes)));
+  for (const malha of [arco, ...arco.children]) malha.frustumCulled = false;
+  arco.visible = false;
+  cena.add(arco);
+  const anel = criarAnelDeOnda(COR_DA_ONDA_DE_CHOQUE); // o do terremoto
   cena.add(anel);
   return {
-    monte,
+    arco,
     anel,
-    onda: { ativa: false, x: 0, z: 0, direcaoX: 0, direcaoZ: 1, distancia: 0, jaAcertou: false, tempoAteAPoeira: 0 },
+    onda: { ativa: false, x: 0, z: 0, direcaoX: 0, direcaoZ: 1, distancia: 0, jaAcertou: false },
     terremoto: { ativo: false, x: 0, z: 0, raio: 0, jaAcertou: false },
   };
 }
@@ -215,16 +210,16 @@ function esconderExtrasDaTamarutaca(chefe) {
   const extras = chefe.extras;
   extras.onda.ativa = false;
   extras.terremoto.ativo = false;
-  extras.monte.visible = false;
+  extras.arco.visible = false;
   extras.anel.visible = false;
 }
 
 // Um bicho a acertou: a onda grande do soco-canhão estoura (o anel do terremoto não é tiro: continua)
 function estourarExtrasDaTamarutaca({ extras }, estouro) {
   if (!extras.onda.ativa) return;
-  estouro.estourar(extras.monte.position.x, 0.4, extras.monte.position.z, COR_DA_AREIA);
+  estouro.estourar(extras.arco.position.x, 0.4, extras.arco.position.z, COR_DA_ONDA_DE_CHOQUE);
   extras.onda.ativa = false;
-  extras.monte.visible = false;
+  extras.arco.visible = false;
 }
 
 // A onda e o anel andam mesmo com o chefe em outro estado (são soltos no chão)
@@ -234,38 +229,28 @@ function atualizarExtrasDaTamarutaca(chefe, segundos) {
   const jogador = contexto.posicaoDoJogador;
   const onda = extras.onda;
   if (onda.ativa) {
-    onda.distancia += VELOCIDADE_DA_ONDA_DE_AREIA * segundos;
+    onda.distancia += VELOCIDADE_DA_ONDA_DE_CHOQUE * segundos;
     const frenteX = onda.x + onda.direcaoX * onda.distancia;
     const frenteZ = onda.z + onda.direcaoZ * onda.distancia;
     const centro = contexto.centroDaIlha;
     const saiuDaIlha = Math.hypot(frenteX - centro.x, frenteZ - centro.z) > RAIO_DA_ILHA;
-    if (onda.distancia >= ALCANCE_DA_ONDA_DE_AREIA || saiuDaIlha) {
+    if (onda.distancia >= ALCANCE_DA_ONDA_DE_CHOQUE || saiuDaIlha) {
       onda.ativa = false;
-      extras.monte.visible = false;
+      extras.arco.visible = false;
     } else {
-      extras.monte.visible = true;
-      extras.monte.position.set(frenteX, 0, frenteZ);
-      extras.monte.rotation.y = Math.atan2(onda.direcaoX, onda.direcaoZ) + Math.PI / 2;
-      extras.monte.scale.set(1, 0.7 + Math.sin(onda.distancia * 3) * 0.3, 1);
-      onda.tempoAteAPoeira -= segundos;
-      if (onda.tempoAteAPoeira <= 0) {
-        onda.tempoAteAPoeira = 0.06;
-        contexto.efeitos.poeira(frenteX, 0.2, frenteZ, 0.7);
-      }
-      // Acerta quem estiver na linha, perto da frente da onda (no chão)
-      const relativoX = jogador.x - onda.x;
-      const relativoZ = jogador.z - onda.z;
-      const aoLongo = relativoX * onda.direcaoX + relativoZ * onda.direcaoZ;
-      const deLado = Math.abs(relativoX * onda.direcaoZ - relativoZ * onda.direcaoX);
-      const estaNaFrente = aoLongo > onda.distancia - 0.8 && aoLongo < onda.distancia + 0.4;
-      if (!onda.jaAcertou && estaNaFrente && deLado < MEIA_LARGURA_DA_ONDA_DE_AREIA && !contexto.jogadorEstaNoAr()) {
-        onda.jaAcertou = tentarAcertarJogador(chefe, frenteX - onda.direcaoX, frenteZ - onda.direcaoZ, FORCA_DA_ONDA_DE_AREIA);
+      const meiaLargura = medirMeiaLargura(onda.distancia, true);
+      extras.arco.visible = true;
+      extras.arco.position.set(frenteX, 0.04, frenteZ);
+      extras.arco.rotation.y = Math.atan2(onda.direcaoX, onda.direcaoZ);
+      extras.arco.scale.set(meiaLargura, ALTURA_DO_ARCO_GRANDE * (1 + Math.sin(onda.distancia * 5) * 0.12), meiaLargura);
+      if (!onda.jaAcertou && !contexto.jogadorEstaNoAr() && ondaDeChoqueAlcanca(frenteX, frenteZ, onda.direcaoX, onda.direcaoZ, meiaLargura, jogador)) {
+        onda.jaAcertou = tentarAcertarJogador(chefe, frenteX - onda.direcaoX, frenteZ - onda.direcaoZ, FORCA_DA_ONDA_DE_CHOQUE);
       }
     }
   }
   const terremoto = extras.terremoto;
   if (terremoto.ativo) {
-    terremoto.raio += VELOCIDADE_DO_ANEL_DE_AREIA * segundos;
+    terremoto.raio += VELOCIDADE_DO_ANEL * segundos;
     if (terremoto.raio >= RAIO_MAXIMO_DO_ANEL) {
       terremoto.ativo = false;
       extras.anel.visible = false;
@@ -395,7 +380,7 @@ const ESTADO_AVISO_DO_CANHAO = {
     if (chefe.tempoNoEstado >= AVISO_DO_CANHAO) mudarDeEstadoDoChefe(chefe, ESTADO_CANHAO);
   },
 };
-// ...soca o chão: a onda de areia sai em linha reta e a luva fica presa
+// ...soca o chão: a onda de choque sai em linha reta e a luva fica presa
 const ESTADO_CANHAO = {
   nome: 'canhao',
   ehFisico: true,
@@ -410,7 +395,7 @@ const ESTADO_CANHAO = {
     efeitos.poeira(luvaX, 0.2, luvaZ, 1.3);
     Object.assign(chefe.extras.onda, {
       ativa: true, x: luvaX, z: luvaZ, direcaoX: Math.sin(chefe.angulo), direcaoZ: Math.cos(chefe.angulo),
-      distancia: 0, jaAcertou: false, tempoAteAPoeira: 0,
+      distancia: 0, jaAcertou: false,
     });
     mudarDeEstadoDoChefe(chefe, ESTADO_LUVA_PRESA);
   },
@@ -501,7 +486,7 @@ const ESTADO_AVISO_DO_TERREMOTO = {
     if (chefe.tempoNoEstado >= AVISO_DO_TERREMOTO) mudarDeEstadoDoChefe(chefe, ESTADO_TERREMOTO);
   },
 };
-// ...bate no chão: o anel de areia se espalha (pule por cima)
+// ...bate no chão: o anel de choque se espalha (pule por cima)
 const ESTADO_TERREMOTO = {
   nome: 'terremoto',
   ehFisico: true,

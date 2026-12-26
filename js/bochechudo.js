@@ -19,11 +19,11 @@ export function posarBochechudo(partes, valores) {
   for (const nome of ['tempoVivo', 'fasePasso', 'corrida', 'estaPego', 'tempoAtordoado']) doPeixe[nome] = valores[nome];
   doPeixe.soprando = valores.estaPego ? 0 : emPe;
   posarPeixe(partes, doPeixe);
-  const { corpo, mandibula, bochechas, cabeca } = partes;
+  const { corpo, mandibula, queIncha, cabeca } = partes;
   const cheias = Math.max(aviso ** 0.7, soprando * (1 - (1 - SOBRA_NO_FIM) * (sopro?.feitas ?? 0)));
   const tremor = Math.sin(tempoVivo * 70) * TREMOR_DE_CHEIO * Math.max(0, aviso - 0.6) * 2.5;
   const inchaco = 1 + BOCHECHAS_CHEIAS * cheias + tremor;
-  bochechas.scale.set(inchaco, 1 + (inchaco - 1) * 0.85, 1 + (inchaco - 1) * 0.25);
+  queIncha.scale.set(inchaco, 1 + (inchaco - 1) * 0.85, 1 + (inchaco - 1) * 0.25);
   if (emPe <= 0 || valores.estaPego) return;
   // Em pé o focinho fica reto (é dali que sai o jato). Enchendo, empina e vai para trás; soprando, aponta e recua
   corpo.rotation.x += (0.22 - 0.35 * aviso * (1 - soprando) - 0.08 * soprando) * emPe;

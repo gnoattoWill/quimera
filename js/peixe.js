@@ -36,7 +36,7 @@ export function posarPeixe(partes, { tempoVivo = 0, fasePasso = 0, corrida = 0, 
   // Troca de lado num tranco: passa em pé só um instante
   const lado = Math.tanh(7 * Math.sin((tempo / RITMO) * TROCA_DE_LADO)) * (1 - soprando);
   const pulo = Math.abs(onda) * forca * ALTURA_DO_PULINHO * (1 + corrida * 0.5);
-  corpo.position.y = ALTURA_DEITADO + pulo + (1 - Math.abs(lado)) * 0.13;
+  corpo.position.y = ALTURA_DEITADO + pulo + (1 - Math.abs(lado)) * (0.13 + partes.folgaEmPe);
   corpo.position.z = -0.08 * aviso - 0.07 * bafo * soprando;
   corpo.rotation.z = lado * DEITADO + Math.sin(tempo * 0.5) * 0.2 * forca;
   corpo.rotation.y = Math.sin(tempo * 0.53) * 0.35 * forca;

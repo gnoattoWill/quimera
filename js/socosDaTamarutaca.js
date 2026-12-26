@@ -1,7 +1,7 @@
 // Os socos da Tamarutaca (versão 1.0.66, pedido do dono: tiros "da mesma aparência que o soco-canhão",
 // "como se cada bullet fosse a tamarutaca que socou"). A regra: UM SOCO, UMA ONDA. Cada tiro dela é uma
-// onda de areia que corre rente ao chão (projeteis.js, tipo ondaDeAreia), saindo da luva que bateu, na
-// direção em que ela olha. Nada sai em leque ou em roda de uma vez.
+// onda de choque que corre rente ao chão (ondaDeChoque.js; de areia até a versão 1.1.18), saindo da luva que bateu,
+// na direção em que ela olha. Nada sai em leque ou em roda de uma vez.
 //
 // Golpe                      | Socos                                                        | Como se escapa
 // PAREDÃO (fase 2)           | monta um muro em volta dela, onda por onda, e o empurra      | pelo buraco do muro
@@ -33,7 +33,7 @@ export function soltarOndaDoSoco(chefe, lado, velocidade = VELOCIDADE_DA_ONDINHA
   const frenteZ = Math.cos(chefe.angulo);
   const x = chefe.x + frenteX * DISTANCIA_DA_LUVA + frenteZ * lado * LUVA_PARA_O_LADO;
   const z = chefe.z + frenteZ * DISTANCIA_DA_LUVA - frenteX * lado * LUVA_PARA_O_LADO;
-  projeteis.soltar('ondaDeAreia', x, z, chefe.angulo, velocidade);
+  projeteis.soltar('ondaDeChoque', x, z, chefe.angulo, velocidade);
   virarRostoNoGolpe(chefe, -lado); // a cara acompanha o ombro que vai para a frente
   efeitos.projeteis();
   efeitos.poeira(x, 0.2, z, 0.45);
@@ -129,7 +129,7 @@ export const criarParedao = ({ lerProximo }) => {
           chefe.angulo = angulo;
           const x = chefe.x + Math.sin(angulo) * PAREDAO.distancia;
           const z = chefe.z + Math.cos(angulo) * PAREDAO.distancia;
-          if (Math.hypot(x - centroDaIlha.x, z - centroDaIlha.z) < RAIO_DA_ILHA) projeteis.soltarParado('ondaDeAreia', x, z, angulo, PAREDAO.velocidade);
+          if (Math.hypot(x - centroDaIlha.x, z - centroDaIlha.z) < RAIO_DA_ILHA) projeteis.soltarParado('ondaDeChoque', x, z, angulo, PAREDAO.velocidade);
           efeitos.projeteis();
           efeitos.tremer(0.05);
           dados.batidas += 1;
@@ -146,7 +146,7 @@ export const criarParedao = ({ lerProximo }) => {
       chefe.poseAlvo.terremoto = 1;
       if (dados.empurrou) return;
       dados.empurrou = true;
-      projeteis.empurrarParados('ondaDeAreia');
+      projeteis.empurrarParados('ondaDeChoque');
       efeitos.soco();
       efeitos.tremer(0.28);
     },

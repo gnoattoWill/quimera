@@ -7,8 +7,9 @@ import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js'
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { posarPeixe } from './peixe.js';
-import { criarModeloDoBochechudo, criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { criarModeloDoBaiacu, criarModeloDoBochechudo, criarModeloDoPeixeBorboleta, criarModeloDoPeixePalhaco, criarModeloDoPeixeDesenho } from './peixeDesenho.js';
 import { posarBochechudo } from './bochechudo.js';
+import { posarBaiacu } from './baiacu.js';
 import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
 import { adicionarBuraco } from './ilhas.js';
 import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO } from './biomas.js';
@@ -40,13 +41,18 @@ const mostrarMorador = (id, nome) => ({
   posar: (partes, valores) => posarMorador(partes, { ...valores, tempo: valores.tempoVivo }),
   poses: [{ nome: 'Normal', valores: {} }, { nome: 'Falando', valores: { fala: 1 } }, { nome: 'Comemorando', valores: { alegria: 1 } }],
 });
+const mostrarPeixe = (nome, criar, posar = posarPeixe) => ({
+  nome, criar, posar, velocidadeDoPasso: 12, distancia: 1.1,
+  poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Soprando', valores: { soprando: 1 } },
+    { nome: 'Soprando uma bolha', valores: { soprando: 1, bafo: 1 } }, { nome: 'Na mão', valores: { estaPego: true } }],
+});
 export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   // Peixe (versão 1.0.61, no lugar do peixe-espada; o visual é de peixeDesenho.js desde a 1.0.69)
-  peixe: {
-    nome: 'Peixe', criar: criarModeloDoPeixeDesenho, posar: posarPeixe, velocidadeDoPasso: 12, distancia: 1.1,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Soprando', valores: { soprando: 1 } },
-      { nome: 'Soprando uma bolha', valores: { soprando: 1, bafo: 1 } }, { nome: 'Na mão', valores: { estaPego: true } }],
-  },
+  peixe: mostrarPeixe('Peixe', criarModeloDoPeixeDesenho),
+  // Um para cada golpe (versão 1.1.19)
+  baiacu: mostrarPeixe('Baiacu', criarModeloDoBaiacu, posarBaiacu),
+  peixePalhaco: mostrarPeixe('Peixe-palhaço', criarModeloDoPeixePalhaco),
+  peixeBorboleta: mostrarPeixe('Peixe-borboleta', criarModeloDoPeixeBorboleta),
   // Bochechudo (versão 1.1.7)
   bochechudo: {
     nome: 'Bochechudo', criar: criarModeloDoBochechudo, posar: posarBochechudo, velocidadeDoPasso: 12, distancia: 1.2,
@@ -91,6 +97,9 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
 const ILUSTRADOS = {
   peixe: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   bochechudo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
+  baiacu: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
+  peixePalhaco: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
+  peixeBorboleta: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
   moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
   tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9 },
   focaLeopardo: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.3 },

@@ -512,6 +512,22 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.19 Onda de choque da Tamarutaca e um peixe para cada golpe (versão 1.1.19, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Onda de choque** (`js/ondaDeChoque.js`): cada soco da Tamarutaca solta três arcos finos (amarelo, laranja e vermelho), um atrás do outro, que correm rente ao chão e **se abrem enquanto andam**. Troca o monte de areia em todos os socos; a do soco-canhão é a mesma, maior. Escapa quem pula ou sai do lado. O dano não mudou, e o buraco do Paredão continua.
+  - Largura para cada lado: 0,42 m ao sair, mais 0,08 m por metro andado (a grande: 0,75 m e 0,13 m). O monte pegava 0,4 m sempre: de longe, a onda pega mais.
+- **Cada golpe de peixe é um peixe** (`js/peixeDesenho.js`, `js/tirosDosMobs.js`), com página no catálogo, "Novo inimigo!" e gorro próprio. Vida, dano e velocidade são os mesmos para todos.
+
+| Peixe | Golpe | Desde a ilha |
+|---|---|---|
+| Peixe (azul) | Vaivém | 1 |
+| Baiacu (amarelo, redondo; incha no aviso) | Espiral | 1 |
+| Peixe-palhaço (laranja, faixas brancas) | Pinça | 2 |
+| Peixe-borboleta (alto, roxo e amarelo) | Flor | 3 |
+| Bochechudo | Jato | 1, da 2ª onda em diante |
+
+- **Quem vem na onda** (`js/arcade.js`): os bochechudos de sempre (1 em cada 3) e um peixe de cada tipo já liberado, começando pelo mais novo.
+- **Sala de testes:** o grupo "Bicho" escolhe o peixe, e os botões de baixo soltam, vestem, põem na mão ou mostram esse.
+
 ### 9.1.18 Sala quadriculada, golpes escolhidos e raiva com 4 golpes (versão 1.1.18, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Onda de raiva:** a cada **4** golpes seguidos (eram 6), em todos os chefes.
 - **Sala quadriculada** (`js/salaDeDebug.js`): a sala de testes começa nela. Chão e parede em xadrez, linhas a cada 2 m, números com a distância até o meio, um poste com a altura (5 m) e blocos de 1, 2 e 3 m. Sem mar nem nuvens. Todo chefe luta nela (a Moreia ganha os buracos, o Crocodilo ganha as poças), menos o **Kraken**, que precisa do navio. O grupo "Lugar" troca entre a sala e a ilha do chefe.
