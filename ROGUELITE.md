@@ -47,7 +47,6 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Bicho no mapa:** o **peixe** e, desde a versão 1.1.7 (pedido do dono; GDD 9.1.7), o **bochechudo**, a partir da 2ª onda. Desde a versão 1.1.19 (GDD 9.1.19), cada golpe de bolhas é um peixe diferente: peixe, **baiacu**, **peixe-palhaço** (ilha 2) e **peixe-borboleta** (ilha 3). Desde a 1.1.20 (GDD 9.1.20), também a **piranha** (ilha 2), com bolhas que perseguem. No Kraken, ele cospe peixes.
-- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): a cada 4 golpes seguidos (versão 1.1.18; eram 6), fica vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para todos.
 - **Ciclo:** ele perde vida a luta toda e ataca o tempo todo. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55). Depois de cada ataque fica **2 s parado** (versão 1.0.84, pedido do dono).
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
@@ -59,7 +58,7 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
 - **O tiro é do bicho que atira:** cone de vapor (Tamarutaca, branco), brasa (Moreia, vermelho-alaranjado), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
-- **Justo:** sempre com aviso antes; cada tiro de bicho ou do mar tira **1** da barra e cada tiro de chefe, **2** (1 até a 1.0.78); o golpe do chefe tira **4** (2 até a 1.0.78) e **nenhum golpe derruba o bicho da mão** (versão 1.0.81); a área que machuca é menor que o desenho.
+- **Justo:** sempre com aviso antes; de 60 pontos de vida, cada tiro de bicho, do mar ou de chefe tira **6** e o golpe físico do chefe tira **12** (versão 1.1.23, pedido do dono: os do chefe tiravam o dobro) e **nenhum golpe derruba o bicho da mão** (versão 1.0.81); a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra ou coqueiro.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
 

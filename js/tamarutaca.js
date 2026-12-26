@@ -309,11 +309,10 @@ const ESTADO_INVESTIDA = {
     if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_ATORDOADA);
   },
 };
-// ...e fica atordoada: cambaleia com estrelinhas na cabeça, sem atacar e sem ficar brava (chefes.js)
+// ...e fica atordoada: cambaleia com estrelinhas na cabeça, sem atacar
 const ESTADO_ATORDOADA = {
   nome: 'atordoada',
   tempoReal: true, // não encurta nas fases mais rápidas
-  naoFicaBravo: true,
   atualizar(chefe) {
     chefe.poseAlvo.tonta = 1;
     if (chefe.tempoNoEstado >= TEMPO_ATORDOADA) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);

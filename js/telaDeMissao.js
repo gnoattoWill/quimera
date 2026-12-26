@@ -95,7 +95,7 @@ import {
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, irritarChefe, mandarGolpe, andarComChefe, DANO_DO_GOLPE_COM_BICHO, DANO_DO_BICHO_ARREMESSADO,
+  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, mandarGolpe, andarComChefe, DANO_DO_GOLPE_COM_BICHO, DANO_DO_BICHO_ARREMESSADO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
@@ -186,7 +186,7 @@ const NUMERO_ACIMA_DO_GOLPE_NO_CHEFE = 1; // metros acima de onde o golpe pega
 const ALTURA_DO_NUMERO_NO_JOGADOR = 1.5;
 // Dano nos acertos no jogador (versão 1.0.30, pedido do dono: "aumente dano de mobs e chefes"):
 // pontos da barra (30) que cada acerto tira; 6 vezes maior na versão 1.1.4.
-const GOLPES_DO_ACERTO_DO_CHEFE = 24; // (eram 4)
+const GOLPES_DO_ACERTO_DO_CHEFE = 12; // versão 1.1.23, pedido do dono: a metade (24)
 // Chão quente da ilha vulcânica (versão 1.0.33, chaoQuente.js)
 const GOLPES_DO_CHAO_QUENTE = 6; // (era 1)
 const GOLPES_DA_ARMADILHA = 6; // versão 1.1.8 (armadilhas.js)
@@ -195,7 +195,7 @@ const SONS_DAS_ARMADILHAS = { espinhos: tocarEspinhos, fogo: tocarChaoQueimando,
 const GOLPES_DO_PROJETIL = 6; // dos bichos e do mar (era 1)
 // Tiros que acertam juntos contam como um só, o mais forte (versão 1.1.2, pedido do dono)
 const JANELA_DOS_TIROS_JUNTOS = 0.2; // segundos
-const GOLPES_DO_TIRO_DO_CHEFE = 12; // tiros, veneno e chuva (eram 2)
+const GOLPES_DO_TIRO_DO_CHEFE = 6; // tiros, veneno e chuva; a metade desde a versão 1.1.23 (12)
 const PULINHO_DO_PROJETIL = 0.12;
 const PASSOS_DO_DESVIO = 6; // de 15 em 15 graus (desviarDoMar)
 const ALTURA_MAXIMA_NO_GELO = 0.2; // metros: em cima de um bloco não escorrega (versão 1.0.37)
@@ -552,7 +552,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (!temAlguem) this.soltarBichos(1, golpe.tipo);
       ordens.golpeDoBicho = golpe;
     },
-    deixarBravo: () => irritarChefe(mapa.chefe),
     adiantarFase: () => adiantarFase(mapa.chefe),
     encherVida() {
       combate.vida = combate.vidaMaxima;
@@ -1476,7 +1475,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     centroDaIlha: { x: 0, z: 0 },
     buracos: [], // os da ilha vulcânica, no mundo (a Moreia sai deles)
     pocas: [], // as de lama, no mundo (o Crocodilo-marinho salta delas)
-    // Pulando passa por cima da onda da raiva e da rabada da Moreia
+    // Pulando passa por cima da rabada da Moreia
     jogadorEstaNoAr: () => estaNoAr(jogador.modelo.position),
     // forca: o quanto o jogador voa (1 = 5,5 metros)
     ferirJogador(origemX, origemZ, forca) {
@@ -1484,15 +1483,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const acertou = contextoDosInimigos.ferirJogador(1, origemX, origemZ, 0.12 + Math.min(1, forca) * 0.2, chefe ? chefe.y : undefined, false, forca, false, GOLPES_DO_ACERTO_DO_CHEFE);
       if (acertou) desviarDoMar(combate.empurrao);
       return acertou;
-    },
-    // A onda do chefe bravo (versão 1.0.80): voa longe sem perder vida
-    empurrarJogador(origemX, origemZ, forca) {
-      const { y } = jogador.modelo.position;
-      if (tempoDesmaiado >= 0 || combate.perdeu || Math.abs(y - (mapa.chefe?.y ?? 0)) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
-      causarDanoNoJogador(combate, jogador, 0, origemX, origemZ, true, forca, false, 0);
-      desviarDoMar(combate.empurrao);
-      tremerCamera(0.2);
-      return true;
     },
     ferirDeLeve, // versão 1.0.36
     get conves() {
