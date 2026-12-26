@@ -512,6 +512,9 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.24 Tamarutaca com a chuva de socos (versão 1.1.24, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Chuva de socos** (escolhida pelo dono entre 3 exemplos). Agacha e olha para o céu (0,7 s), depois soca para cima 14, 20 ou 26 vezes (por fase), um soco a cada 0,2 s. Cada onda de choque cai 1,1 s depois, numa sombra que cresce: 1 em cada 3 onde o jogador está, as outras em volta, de 1,9 a 4,2 m. Pular não livra; sair da sombra, sim. Ela fica parada no lugar, então dá para bater. Bicho jogado nela estoura as que ainda caem. A qualquer distância ela pode escolher a rajada ou a chuva.
+
 ### 9.1.23 Chefes sem raiva e com metade do dano (versão 1.1.23, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Saiu a raiva** de todos os chefes: não ficam mais vermelhos nem soltam a onda que empurra depois de 4 golpes seguidos. Dá para bater sem parar. A cena de fúria entre as fases continua.
 - **Metade do dano:** o golpe físico tira 12 (eram 24) e o tiro, o veneno e a chuva tiram 6 (eram 12), de 60 pontos de vida. O empurrão do golpe físico não mudou.
