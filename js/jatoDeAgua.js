@@ -108,7 +108,7 @@ export function criarJatosDeAgua(cena, opcoes, eventos) {
       Object.assign(mob.sopro, { frente: mob.angulo, lado: -mob.sopro.lado, quantidade: 1, feitas: 0, tempo: -TEMPO_MIRANDO, espera: 0, jaAcertou: false });
     },
     // A cada quadro do jato. ferir(x, z): molhou o jogador, com a água vindo dali. Devolve 1 quando a ponta espirra (o som e o tranco)
-    soprar(mob, segundos, jogador, podeFerir, ferir) {
+    soprar(mob, segundos, jogador, podeFerir, ferir, alturaDoJogador) {
       const { sopro } = mob;
       sopro.tempo += segundos;
       sopro.feitas = THREE.MathUtils.clamp(sopro.tempo / DURACAO, 0, 1);
@@ -125,7 +125,7 @@ export function criarJatosDeAgua(cena, opcoes, eventos) {
       const comprimento = medirAteOSolido(daBocaX, daBocaZ, direcaoX, direcaoZ) * Math.min(1, sopro.tempo / TEMPO_CRESCENDO);
       const grossura = Math.min(1, 0.3 + sopro.tempo / TEMPO_CRESCENDO, Math.max(0.01, (DURACAO - sopro.tempo) / TEMPO_ACABANDO));
       mostrar(mob, comprimento, grossura);
-      if (podeFerir && !sopro.jaAcertou && jogador.y - mob.modelo.position.y < ALTURA_QUE_PASSA_POR_CIMA) {
+      if (podeFerir && !sopro.jaAcertou && alturaDoJogador - mob.modelo.position.y < ALTURA_QUE_PASSA_POR_CIMA) {
         const ateElaX = jogador.x - daBocaX;
         const ateElaZ = jogador.z - daBocaZ;
         const aoLongo = ateElaX * direcaoX + ateElaZ * direcaoZ;

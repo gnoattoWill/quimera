@@ -126,7 +126,7 @@ import { criarBarraDoMenu } from './barraDoMenu.js';
 import {
   criarEstadoDeCombate, tentarAtacar, causarDanoNoJogador,
   atualizarCombate, medirMultiplicadorDeVelocidade, cortarRecuperacaoParaAndar,
-  tentarPular,
+  tentarPular, estaNaAlturaDoGolpe,
 } from './combate.js';
 import {
   atualizarMobPego, capturarMob, religarMobPego, atualizarArremessoNoMar, jogarMobPegoNoMar, jogarMobPegoNoAlvo, medirDesvioDaFrente,
@@ -137,6 +137,7 @@ import {
 } from './bichoDeRoupa.js';
 import { criarArremessos } from './arremessosDosBichos.js';
 import { criarEspecial } from './especiais.js';
+import { criarComboNoAr } from './comboNoAr.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
 import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tapa.js';
 import { comecarProximaDanca, dancar, pararDeDancar } from './dancas.js';
@@ -670,6 +671,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   let tapaDoSomAnterior = null;
 
   // O que os mobs precisam saber do mundo (um objeto só, reaproveitado a cada quadro)
+  // No combo no ar (versão 1.1.26) golpe e tiro o acertam como se ele estivesse no chão: só o pulo comum passa por cima
+  const lerAlturaParaApanhar = () => (combate.comboNoAr ? combate.comboNoAr.deOnde : jogador.modelo.position.y);
   const contextoDosInimigos = {
     posicaoDoJogador: jogador.modelo.position,
     limiteDoMapa: 0,
@@ -684,7 +687,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     soprar(mob, segundos) {
       // O jato do bochechudo (versão 1.1.7, jatoDeAgua.js)
       if (mob.regras.soltaJato) {
-        const espirrou = mapa.jatos.soprar(mob, segundos, jogador.modelo.position, tempoDesmaiado < 0, (x, z) => ferirDeLeve(x, z, true));
+        const espirrou = mapa.jatos.soprar(mob, segundos, jogador.modelo.position, tempoDesmaiado < 0, (x, z) => ferirDeLeve(x, z, true), lerAlturaParaApanhar());
         if (espirrou) tocarJatoDeAgua();
         return espirrou;
       }
@@ -703,7 +706,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       if (tempoDesmaiado >= 0) return false; // desmaiado não leva mais dano
       if (salaDeTestes.estaInvencivel) return false;
       // Um no alto (pedra, coqueiro) e o outro embaixo: o ataque não alcança
-      if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - jogador.modelo.position.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
+      if (Math.abs((origemY ?? obterAlturaDoChao(origemX, origemZ)) - lerAlturaParaApanhar()) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
       // A bolha do vendedor segura o golpe inteiro (versão 1.0.59)
       if (combate.temBolha && (combate.tempoSemDano <= 0 || emSequencia)) {
         combate.temBolha = false;
@@ -1464,7 +1467,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     buracos: [], // os da ilha vulcânica, no mundo (a Moreia sai deles)
     pocas: [], // as de lama, no mundo (o Crocodilo-marinho salta delas)
     // Pulando passa por cima da rabada da Moreia
-    jogadorEstaNoAr: () => estaNoAr(jogador.modelo.position),
+    jogadorEstaNoAr: () => !combate.comboNoAr && estaNoAr(jogador.modelo.position),
+    lerAlturaParaApanhar,
     // forca: o quanto o jogador voa (1 = 5,5 metros)
     ferirJogador(origemX, origemZ, forca) {
       const chefe = mapa.chefe;
@@ -1720,11 +1724,26 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.chefe?.ficha.estourarExtras?.(mapa.chefe, estouroDosTiros);
     tremerCamera(TREMOR_DO_ESTOURO);
   }
+  // O combo no ar (versão 1.1.26)
+  const comboNoAr = criarComboNoAr(jogador, {
+    lerCombate: () => combate,
+    aoSubir() {
+      const { x, y, z } = jogador.modelo.position;
+      nuvensDeFumaca.emitir(x, y + 0.1, z, 0.7);
+    },
+    aoBaterNoChao({ x, z, modelo }) {
+      nuvensDeFumaca.emitir(x, modelo.position.y + 0.1, z, 0.9);
+      ondasDeImpacto.emitir(x, modelo.position.y, z);
+      tremerCamera(0.2);
+    },
+  });
+
   // O especial do combo (versão 1.1.25): o golpe do bicho da mão, nos inimigos
   const especial = criarEspecial(jogador, {
     lerCombate: () => combate,
     lerMapa: () => mapa,
     listarAlvos: () => inimigosDaIlha,
+    jogarNoChao: comboNoAr.jogarNoChao,
     aoAcertar() {
       comecarCameraLenta(DURACAO_DA_CAMERA_LENTA_DO_ESPECIAL);
       combate.pausaDeImpacto = 0.09;
@@ -1827,8 +1846,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (alvo.podeSerAcertado === false || alvo.capturado || (alvo.modelo && !alvo.modelo.visible)) return false;
     if (alvo.ehChefe && !combate.mobPego) return false; // de mãos vazias só os bichos importam: o tapa não tira vida dele
     const posicao = jogador.modelo.position;
-    const alturaDoAlvo = alvo.modelo ? alvo.modelo.position.y : obterAlturaDoChao(alvo.x, alvo.z);
-    if (Math.abs(alturaDoAlvo - posicao.y) > DIFERENCA_DE_ALTURA_PARA_ACERTAR) return false;
+    if (!estaNaAlturaDoGolpe(alvo, posicao.y)) return false;
     return Math.hypot(alvo.x - posicao.x, alvo.z - posicao.z) - (alvo.raio || 0) <= alcance;
   }
 
@@ -2153,6 +2171,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // versão 0.20.21, decisão do dono; a pausa de impacto o combate já liga sozinho)
     combate.aoImpactar = ({ tremor }) => tremerCamera(tremor);
     combate.aoSoltarEspecial = especial.comecar;
+    combate.aoLancar = comboNoAr.comecar;
     // Ataque aéreo bateu no chão: onda de poeira
   }
 
@@ -2600,12 +2619,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       atualizarExpressaoDoJogador();
 
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
+      comboNoAr.atualizar(segundosDesdeUltimoQuadro);
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       especial.atualizar(segundosDesdeUltimoQuadro);
       mapa.jatos?.atualizar();
       // Projéteis (versão 1.0.36): chefes e bichos
       tempoDosTirosJuntos -= segundosDesdeUltimoQuadro;
-      mapa.projeteis?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, tempoDesmaiado < 0, mapa.lerCentroDaIlha());
+      mapa.projeteis?.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position, tempoDesmaiado < 0, mapa.lerCentroDaIlha(), lerAlturaParaApanhar());
       tentarComecarApresentacao();
 
       // Barra de vida zerada (versão 1.0.22): o voo para o mar e "VOCÊ PERDEU"
@@ -2668,7 +2688,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       if (combate.mobPego) {
         // Um tonto bem perto (versão 1.0.72), com a cabeça vazia: pega ele, e o da mão vira roupa
-        const novo = acharBichoParaTrocar(combate, jogador, mapa.mobsDoMapa.mobs);
+        const novo = !combate.comboNoAr && acharBichoParaTrocar(combate, jogador, mapa.mobsDoMapa.mobs);
         if (novo) {
           trocarDeBicho(novo);
           return;
