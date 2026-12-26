@@ -171,6 +171,7 @@
   - [x] **Versão 1.1.19:** os socos da Tamarutaca viram onda de choque; cada golpe de peixe vira um peixe diferente (Vaivém: o de hoje; Espiral: baiacu; Pinça: peixe-palhaço; Flor: peixe-borboleta; Jato: bochechudo) (GDD 9.1.19).
   - [x] **Versão 1.1.20:** piranha, com bolhas que perseguem; placa dos prêmios na borda do caminho; saiu o contorno do macaquinho atrás dos objetos (GDD 9.1.20).
   - [x] **Versão 1.1.21:** Tamarutaca só com 4 ataques (investida, um-dois, rajada de socos e estouro); a onda de choque vira um cone de vapor (GDD 9.1.21).
+  - [x] **Versão 1.1.22:** Tamarutaca sem o estouro, atordoada depois da investida, com ondas mais rápidas (GDD 9.1.22).
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

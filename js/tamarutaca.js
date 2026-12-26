@@ -8,15 +8,16 @@
 // Juntas: corpo (quadril) > tronco > cabeca; tronco > ombros[2] > cotovelos[2] > luvas[2];
 // corpo > patas[6] e cauda. Índice 0 = lado -x (a luva grande), 1 = lado +x.
 //
-// Só 4 ataques (versão 1.1.21, pedido do dono), todos desde a 1ª fase e com aviso pela postura:
+// Só 3 ataques (versão 1.1.22, pedido do dono), todos desde a 1ª fase e com aviso pela postura:
 // - INVESTIDA (físico, arrancada): abaixa a cabeça e raspa o chão; corre em linha reta, envolvida pela onda de choque
-//   como um foguete; batendo em pedra ou coqueiro, para.
+//   como um foguete, até bater em pedra ou coqueiro ou acabar a corrida. Depois fica ATORDOADA: a hora de bater.
 // - UM-DOIS (físico, curto alcance): ergue as luvas e balança; 2 socos rápidos para a frente, sem onda.
-// - RAJADA DE SOCOS e ESTOURO (tiros): socosDaTamarutaca.js.
+// - RAJADA DE SOCOS (tiros): socosDaTamarutaca.js.
 import * as THREE from 'three';
 import { criarTamarutacaNoJogo, vestirTamarutaca } from './chefesIlustrados/tamarutacaNoJogo.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque } from './ondaDeChoque.js';
-import { criarRajadaDeSocos, criarEstouro } from './socosDaTamarutaca.js';
+import { criarEstrelinhas, ESTRELAS_DO_NOCAUTE } from './estrelinhas.js';
+import { criarRajadaDeSocos } from './socosDaTamarutaca.js';
 import {
   mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
   tentarAcertarJogador, sortearEntre,
@@ -47,6 +48,8 @@ const AVISO_DA_INVESTIDA = 0.8;
 const VELOCIDADE_DA_INVESTIDA = 10.5; // metros por segundo
 const DURACAO_MAXIMA_DA_INVESTIDA = 1.3; // segundos
 const FORCA_DA_INVESTIDA = 1;
+const TEMPO_ATORDOADA = 3.5; // segundos de verdade, depois da investida (versão 1.1.22, pedido do dono)
+const ESTRELINHAS = { altura: 0.75, tamanho: 1.6 }; // altura: metros acima da cabeça
 // A onda de choque em volta do corpo, na investida
 const VAPOR = { tamanho: 2.9, altura: 1.05, naFrente: 0.75, crescer: 7 }; // crescer: por segundo, de 0 a 1
 // ========================================
@@ -71,8 +74,6 @@ const POSES_DAS_ACOES = {
   avisoRajada: { ombros: [[0.85, 0.3], [0.85, 0.3]], cotovelos: [[-1.8, 0.1], [-1.8, 0.1]], troncoX: 0.35, troncoY: 0, cabecaX: -0.25, alturaDoQuadril: -0.08 },
   avisoInvestida: { ombros: [[-1.0, 0.15], [-1.0, 0.15]], cotovelos: [[-1.2, 0.3], [-1.2, 0.3]], troncoX: 0.6, troncoY: 0, cabecaX: 0.35, alturaDoQuadril: -0.1 },
   investida: { ombros: [[-1.35, 0.1], [-1.35, 0.1]], cotovelos: [[-0.7, 0.35], [-0.7, 0.35]], troncoX: 0.75, troncoY: 0, cabecaX: 0.4, alturaDoQuadril: -0.06 },
-  avisoEstouro: { ombros: [[-2.9, 0.2], [-2.9, 0.2]], cotovelos: [[-0.5, 0.3], [-0.5, 0.3]], troncoX: -0.25, troncoY: 0, cabecaX: -0.15, alturaDoQuadril: 0.08 },
-  estouro: { ombros: [[-0.75, 0.15], [-0.75, 0.15]], cotovelos: [[0, 0.1], [0, 0.1]], troncoX: 0.6, troncoY: 0, cabecaX: 0.2, alturaDoQuadril: -0.16 },
   furia: { ombros: [[-1.5, 1.15], [-1.5, 1.15]], cotovelos: [[-0.6, -0.2], [-0.6, -0.2]], troncoX: -0.3, troncoY: 0, cabecaX: -0.35, alturaDoQuadril: 0.05 },
   tonta: { ombros: [[0.05, 0.25], [0.05, 0.25]], cotovelos: [[-0.3, 0], [-0.3, 0]], troncoX: 0.3, troncoY: 0, cabecaX: 0.45, alturaDoQuadril: -0.08 },
 };
@@ -111,7 +112,7 @@ export function posarTamarutaca(partes, pose, tempo = 0) {
   for (const acao of ORDEM_DAS_ACOES) misturarPose(POSES_DAS_ACOES[acao], Math.min(1, pose[acao] || 0));
 
   // Balanço de boxeador (some nas ações fortes), tremor de força, cambaleio de tonta, riso
-  const acaoForte = Math.min(1, pose.investida + pose.estouro + pose.tonta + pose.furia);
+  const acaoForte = Math.min(1, pose.investida + pose.tonta + pose.furia);
   const balanco = Math.sin(tempo * 4.2) * (1 - acaoForte);
   const tremor = Math.sin(tempo * 55) * 0.06 * Math.max(pose.tremor, pose.furia * 0.7);
   const cambaleio = Math.sin(tempo * 3) * pose.tonta;
@@ -143,7 +144,7 @@ export function posarTamarutaca(partes, pose, tempo = 0) {
   });
 }
 
-// ---------- O vapor da investida ----------
+// ---------- O vapor e as estrelinhas da investida ----------
 
 function criarExtrasDaTamarutaca(cena) {
   const vapor = new THREE.Mesh(criarGeometriaDaOndaDeChoque(), obterMaterialDaOndaDeChoque());
@@ -151,17 +152,23 @@ function criarExtrasDaTamarutaca(cena) {
   vapor.renderOrder = 2; // com os tiros, depois das manchas do chão
   vapor.visible = false;
   cena.add(vapor);
-  return { vapor, forcaDoVapor: 0 };
+  return { vapor, forcaDoVapor: 0, estrelinhas: criarEstrelinhas(cena, 0, 1, ESTRELINHAS.tamanho, ESTRELAS_DO_NOCAUTE) };
 }
 
 function esconderExtrasDaTamarutaca({ extras }) {
   extras.forcaDoVapor = 0;
   extras.vapor.visible = false;
+  extras.estrelinhas.zerar();
 }
 
-// Abre quando ela arranca, vai com ela e se desfaz quando para. Não machuca: quem bate é o corpo
+// O vapor abre quando ela arranca, vai com ela e se desfaz quando para. Não machuca: quem bate é o corpo
 function atualizarExtrasDaTamarutaca(chefe, segundos) {
   const { extras } = chefe;
+  extras.estrelinhas.atualizar(segundos, chefe.estado === ESTADO_ATORDOADA ? ESTRELAS_DO_NOCAUTE : 0);
+  if (extras.estrelinhas.grupo.visible) { // em cima da cabeça, que pende para a frente
+    chefe.partes.cabeca.getWorldPosition(extras.estrelinhas.grupo.position);
+    extras.estrelinhas.grupo.position.y += ESTRELINHAS.altura;
+  }
   const sentido = chefe.estado === ESTADO_INVESTIDA ? 1 : -1;
   extras.forcaDoVapor = Math.max(0, Math.min(1, extras.forcaDoVapor + sentido * VAPOR.crescer * segundos));
   extras.vapor.visible = extras.forcaDoVapor > 0;
@@ -198,7 +205,7 @@ const ESTADO_RONDANDO = {
 
 // Escolhe o próximo ataque pela distância, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
-  const opcoes = [ESTADO_RAJADA, ESTADO_ESTOURO];
+  const opcoes = [ESTADO_RAJADA];
   if (distancia <= DISTANCIA_DE_PERTO) opcoes.push(ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_UM_DOIS);
   else opcoes.push(ESTADO_AVISO_DA_INVESTIDA);
   const semRepetir = opcoes.filter((estado) => estado !== chefe.ultimoAtaque);
@@ -296,14 +303,24 @@ const ESTADO_INVESTIDA = {
       efeitos.tremer(0.35);
       efeitos.ondaNoChao(chefe.x + dados.direcaoX, 0, chefe.z + dados.direcaoZ);
       efeitos.poeira(chefe.x + dados.direcaoX, 0.6, chefe.z + dados.direcaoZ, 1.4);
-      mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+      mudarDeEstadoDoChefe(chefe, ESTADO_ATORDOADA);
       return;
     }
-    if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
+    if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_ATORDOADA);
   },
 };
+// ...e fica atordoada: cambaleia com estrelinhas na cabeça, sem atacar e sem ficar brava (chefes.js)
+const ESTADO_ATORDOADA = {
+  nome: 'atordoada',
+  tempoReal: true, // não encurta nas fases mais rápidas
+  naoFicaBravo: true,
+  atualizar(chefe) {
+    chefe.poseAlvo.tonta = 1;
+    if (chefe.tempoNoEstado >= TEMPO_ATORDOADA) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
+  },
+};
+
 const ESTADO_RAJADA = criarRajadaDeSocos({ lerProximo: () => ESTADO_RECUPERANDO });
-const ESTADO_ESTOURO = criarEstouro({ lerProximo: () => ESTADO_RECUPERANDO });
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {
@@ -321,7 +338,6 @@ export const FICHA_DA_TAMARUTACA = {
     { nome: 'Investida', estado: ESTADO_AVISO_DA_INVESTIDA },
     { nome: 'Um-dois', estado: ESTADO_AVISO_DO_UM_DOIS },
     { nome: 'Rajada de socos', estado: ESTADO_RAJADA },
-    { nome: 'Estouro', estado: ESTADO_ESTOURO },
   ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
@@ -351,9 +367,7 @@ export const POSES_DA_TAMARUTACA_NO_VISUALIZADOR = [
   { nome: 'Um-dois: 2º soco', valores: { socoB: 1 } },
   { nome: 'Aviso: investida', valores: { avisoInvestida: 1 } },
   { nome: 'Investida', valores: { investida: 1, corrida: 1 } },
-  { nome: 'Sem vida', valores: { tonta: 1 } },
+  { nome: 'Atordoada', valores: { tonta: 1 } },
   { nome: 'Fúria (fase 2)', valores: { furia: 1, tremor: 1 } },
   { nome: 'Aviso: rajada de socos', valores: { avisoRajada: 1, tremor: 1 } },
-  { nome: 'Aviso: estouro', valores: { avisoEstouro: 1, tremor: 1 } },
-  { nome: 'Estouro', valores: { estouro: 1 } },
 ];
