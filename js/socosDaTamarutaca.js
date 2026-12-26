@@ -1,11 +1,6 @@
-// Os dois ataques de tiros da Tamarutaca (versão 1.1.21, pedido do dono: "ter apenas 4 ataques", dois deles bullet
-// hell). Os tiros são ondas de choque (ondaDeChoque.js) que saem das luvas:
-//
-// Golpe           | Como é                                                              | Como se escapa
-// RAJADA DE SOCOS | soca o ar varrendo de um lado para o outro; um soco, uma onda        | entre as ondas, ou pulando
-// ESTOURO         | bate as duas luvas no chão; sai uma roda de ondas para todo lado    | pelos vãos, que trocam a cada batida
-//
-// Valem desde a 1ª fase; nas outras, têm mais socos e mais batidas.
+// O ataque de tiros da Tamarutaca: a RAJADA DE SOCOS (versão 1.1.21, pedido do dono; o outro, o estouro, saiu na 1.1.22).
+// Soca o ar varrendo de um lado para o outro, e cada soco solta uma onda de choque (ondaDeChoque.js). Escapa quem passa
+// entre as ondas ou pula. Nas outras fases, tem mais socos.
 // Os dois golpes físicos (investida e um-dois) estão em tamarutaca.js.
 import { mudarDeEstadoDoChefe, medirAteOJogador, virarChefePara, andarComChefe } from './chefes.js';
 import { virarRostoNoGolpe } from './rostoDoChefe.js';
@@ -15,19 +10,15 @@ const DISTANCIA_DA_LUVA = 1.5; // metros do centro dela
 const LUVA_PARA_O_LADO = 0.32;
 const VELOCIDADE_DE_VIRAR = 4; // radianos por segundo, no aviso
 const VELOCIDADE_DE_GIRAR_SOCANDO = 16;
-// Listas: uma para cada fase. As velocidades (m/s) ainda são multiplicadas pelo ritmo dos chefes (projeteis.js)
+// varridas: uma para cada fase. A velocidade (m/s) ainda é multiplicada pelo ritmo dos chefes (projeteis.js)
 const RAJADA = {
-  aviso: 0.75, varridas: [2, 3, 4], socosPorVarrida: 7, abertura: 1.15, intervalo: 0.21, velocidade: 3.8,
+  aviso: 0.75, varridas: [2, 3, 4], socosPorVarrida: 7, abertura: 1.15, intervalo: 0.21,
+  velocidade: 5.8, // (3,8 na 1.1.21; pedido do dono: mais rápidas)
   bracoEsticado: 0.65, // parte do intervalo entre dois socos
   andar: 0.9, distanciaParaAndar: 3, descanso: 0.15,
 };
-const ESTOURO = {
-  aviso: 0.8, batidas: [1, 2, 3], ondas: 10, velocidade: 3.4, distancia: 1.2,
-  erguer: 0.5, bater: 0.12, noChao: 0.35, // segundos: entre uma batida e outra ela ergue as luvas de novo
-};
 // ========================================
 
-const lerDaFase = (lista, chefe) => lista[Math.min(chefe.fase, lista.length) - 1];
 const lerLado = (indiceDoSoco) => (indiceDoSoco % 2 ? 1 : -1); // -1 = a luva grande, que começa
 
 function soltarSoco(chefe, lado) {
@@ -53,7 +44,7 @@ function comecarVarrida(chefe, varrida) {
 export const criarRajadaDeSocos = ({ lerProximo }) => ({
   nome: 'rajadaDeSocos',
   entrar(chefe) {
-    Object.assign(chefe.dados, { socos: 0, total: lerDaFase(RAJADA.varridas, chefe) * RAJADA.socosPorVarrida, varrida: -1, meio: 0, lado: Math.random() < 0.5 ? -1 : 1 });
+    Object.assign(chefe.dados, { socos: 0, total: RAJADA.varridas[chefe.fase - 1] * RAJADA.socosPorVarrida, varrida: -1, meio: 0, lado: Math.random() < 0.5 ? -1 : 1 });
     chefe.contexto.efeitos.ronco();
   },
   atualizar(chefe, segundos) {
@@ -83,49 +74,5 @@ export const criarRajadaDeSocos = ({ lerProximo }) => ({
     const desdeOSoco = tempo - (dados.socos - 0.5) * RAJADA.intervalo;
     if (dados.socos > 0 && desdeOSoco < RAJADA.intervalo * RAJADA.bracoEsticado) chefe.poseAlvo[lerLado(dados.socos - 1) < 0 ? 'socoA' : 'socoB'] = 1;
     if (tempo >= dados.total * RAJADA.intervalo + RAJADA.descanso) mudarDeEstadoDoChefe(chefe, lerProximo());
-  },
-});
-
-function baterNoChao(chefe) {
-  const { dados, contexto: { projeteis, efeitos } } = chefe;
-  // A 1ª roda tem uma onda bem na direção do jogador; a seguinte sai pelos vãos dela
-  const angulo = dados.meio + (dados.batidas % 2) * (Math.PI / ESTOURO.ondas);
-  projeteis.soltarRoda('ondaDeChoque', chefe.x, chefe.z, ESTOURO.ondas, ESTOURO.velocidade, angulo, ESTOURO.distancia);
-  dados.batidas += 1;
-  efeitos.terremoto();
-  efeitos.tremer(0.4);
-  efeitos.ondaNoChao(chefe.x, 0, chefe.z);
-}
-
-export const criarEstouro = ({ lerProximo }) => ({
-  nome: 'estouro',
-  entrar(chefe) {
-    Object.assign(chefe.dados, { batidas: 0, total: lerDaFase(ESTOURO.batidas, chefe), meio: 0, desdeQue: 0 });
-    chefe.contexto.efeitos.ronco();
-  },
-  atualizar(chefe, segundos) {
-    const { dados } = chefe;
-    const tempo = chefe.tempoNoEstado - dados.desdeQue; // desta batida
-    const erguer = dados.jaErgueu ? ESTOURO.erguer : ESTOURO.aviso;
-    if (tempo < erguer) {
-      virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR, segundos);
-      chefe.poseAlvo.avisoEstouro = 1;
-      chefe.poseAlvo.tremor = tempo > erguer * 0.5 ? 1 : 0;
-      return;
-    }
-    chefe.poseAlvo.estouro = 1;
-    if (tempo >= erguer + ESTOURO.bater && !dados.bateu) {
-      dados.bateu = true;
-      if (dados.batidas === 0) dados.meio = medirAteOJogador(chefe).angulo;
-      baterNoChao(chefe);
-    }
-    if (tempo < erguer + ESTOURO.bater + ESTOURO.noChao) return;
-    if (dados.batidas >= dados.total) {
-      mudarDeEstadoDoChefe(chefe, lerProximo());
-      return;
-    }
-    dados.desdeQue = chefe.tempoNoEstado;
-    dados.jaErgueu = true;
-    dados.bateu = false;
   },
 });

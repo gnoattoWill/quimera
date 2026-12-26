@@ -512,6 +512,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.22 Tamarutaca com 3 ataques e atordoada depois da investida (versão 1.1.22, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Saiu o estouro.** Ficam a investida, o um-dois e a rajada de socos. A até 3 m ela escolhe entre um-dois e rajada; mais longe, entre investida e rajada; nunca repete o anterior.
+- **Atordoada:** toda investida termina com 3,5 s de tontura (tempo de verdade, em qualquer fase), batendo ou não em alguma coisa. Ela cambaleia com 3 estrelinhas e não ataca. O dano que leva é o normal. É a exceção à regra "nunca ficar tonto" da 9.0.83, que vale para os outros chefes.
+- **Sem raiva na tontura:** os golpes que ela leva atordoada não contam para a onda de raiva dos 4 golpes.
+- **Ondas mais rápidas:** a rajada passa de 3,8 para 5,8 m/s (vezes o ritmo dos tiros de chefe, 1,05). Os tiros dos outros chefes e dos bichos não mudaram.
+
 ### 9.1.21 Tamarutaca com 4 ataques e o cone de vapor (versão 1.1.21, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **4 ataques, todos desde a fase 1:** investida (arrancada) e um-dois (curto alcance), físicos; rajada de socos e estouro, de tiros (`js/socosDaTamarutaca.js`). Saíram o soco-canhão, o terremoto, o paredão e o temporal de socos. Ela não tem golpe novo nas fases 2 e 3.
 - **Escolha:** nunca repete o anterior. A até 3 m, um-dois, rajada ou estouro; mais longe, investida, rajada ou estouro.

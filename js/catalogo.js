@@ -21,8 +21,8 @@ export const BICHOS_DO_CATALOGO = [
 export const CHEFES_DO_CATALOGO = [
   {
     id: 'tamarutaca', chave: 'TAMARUTACA', nome: 'Tamarutaca', ilha: 'Ilha Tropical',
-    ataques: [['Investida', 'abaixa a cabeça e raspa a areia'], ['Um-dois', 'ergue as luvas e balança'], ['Rajada de socos', 'leva as duas luvas para trás e treme'], ['Estouro', 'ergue as duas luvas bem alto']],
-    dica: 'Quando ela erguer as duas luvas bem alto, vem uma roda de ondas de choque: ande para um dos vãos. Na rajada, passe entre as ondas ou pule. Depois de cada golpe ela para um pouquinho: é a hora de bater.',
+    ataques: [['Investida', 'abaixa a cabeça e raspa a areia'], ['Um-dois', 'ergue as luvas e balança'], ['Rajada de socos', 'leva as duas luvas para trás e treme']],
+    dica: 'Na rajada, passe entre as ondas de choque ou pule. Saia da frente da investida: depois dela, a Tamarutaca fica atordoada, e é a melhor hora de bater.',
   },
   {
     id: 'moreia', chave: 'MOREIA', nome: 'Moreia', ilha: 'Ilha Vulcânica',

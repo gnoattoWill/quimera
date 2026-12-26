@@ -73,17 +73,16 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
 
-Só **4 ataques** (versão 1.1.21, pedido do dono; GDD 9.1.21), todos desde a fase 1:
+Só **3 ataques** (versão 1.1.22, pedido do dono; GDD 9.1.22), todos desde a fase 1:
 
 | Ataque | Tipo | Aviso | Efeito |
 |---|---|---|---|
-| **Investida** | físico, arrancada | abaixa a cabeça e raspa a areia | corre em linha reta, envolvida pelo vapor; se bater em pedra ou coqueiro, para |
+| **Investida** | físico, arrancada | abaixa a cabeça e raspa a areia | corre em linha reta, envolvida pelo vapor; depois fica **atordoada** por 3,5 s |
 | **Um-dois** | físico, curto alcance | ergue as luvas e balança | 2 socos rápidos para a frente, sem onda |
 | **Rajada de socos** | tiros | leva as duas luvas para trás e treme | soca varrendo de um lado para o outro; um soco, uma onda de choque |
-| **Estouro** | tiros | ergue as duas luvas bem alto | bate no chão; sai uma roda de ondas de choque com vãos |
 
 - **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
-- **Fases:** a rajada tem 14 socos na fase 1, 21 na 2 e 28 na 3; o estouro bate 1, 2 e 3 vezes, e cada roda sai pelos vãos da anterior.
+- **Fases:** a rajada tem 14 socos na fase 1, 21 na 2 e 28 na 3.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
 ### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33

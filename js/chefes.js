@@ -80,6 +80,7 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   cara: onde ficam os olhos e a boca (reacoesDosChefes.js)
 //   golpes: [{ nome, estado }] ou [{ nome, comecar(chefe) }], os botões da sala de testes (versão 1.1.18);
 //   estadoLivre: onde ele escolhe o próximo ataque, se não for o do começo da luta; largarGolpe?(chefe, golpe)
+//   naoFicaBravo: true no estado em que os golpes não contam para a raiva (atordoada, versão 1.1.22)
 //   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true (rostoDoChefe.js)
 //   Só o Kraken (versão 1.0.40), que luta fora da ilha: vidaMaxima e velocidade (no lugar
 //   das da ilha), vidaPorFase (a vida de cada fase, no lugar de 3 iguais),
@@ -390,7 +391,7 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
   if (chefe.tempoVivo - chefe.momentoDoUltimoGolpe > PAUSA_QUE_ACALMA) chefe.golpesAteARaiva = 0;
   chefe.momentoDoUltimoGolpe = chefe.tempoVivo;
   chefe.golpesSeguidos += 1;
-  if (chefe.estado.nome !== 'furia' && !estaBravo(chefe)) chefe.golpesAteARaiva += 1;
+  if (chefe.estado.nome !== 'furia' && !chefe.estado.naoFicaBravo && !estaBravo(chefe)) chefe.golpesAteARaiva += 1;
   fazerCareta(chefe, chefe.golpesSeguidos, acabouAFase);
   chefe.eventos.aoLevarGolpe?.(Math.max(1, Math.round(dano)), chefe);
   if (acabouAFase) chefe.eventos.aoAcabarFase?.();
