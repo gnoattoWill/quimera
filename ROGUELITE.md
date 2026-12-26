@@ -60,6 +60,7 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
 - **O tiro é do bicho que atira:** onda de areia (Tamarutaca, rente ao chão), brasa (Moreia, vermelho-alaranjado), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
 - **Justo:** sempre com aviso antes; cada tiro de bicho ou do mar tira **1** da barra e cada tiro de chefe, **2** (1 até a 1.0.78); o golpe do chefe tira **4** (2 até a 1.0.78) e **nenhum golpe derruba o bicho da mão** (versão 1.0.81); a área que machuca é menor que o desenho.
+- **Várias alturas** (versão 1.1.16, GDD 9.1.16): há tiros baixos, que se pulam, e altos, que passam sobre a cabeça de quem fica no chão; a mancha encolhe quando o tiro sobe.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra ou coqueiro.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
 
