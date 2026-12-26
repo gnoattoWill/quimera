@@ -21,8 +21,8 @@ export const BICHOS_DO_CATALOGO = [
 export const CHEFES_DO_CATALOGO = [
   {
     id: 'tamarutaca', chave: 'TAMARUTACA', nome: 'Tamarutaca', ilha: 'Ilha Tropical',
-    ataques: [['Um-dois', 'ergue as luvas e balança'], ['Soco-canhão', 'socos rápidos; depois recua um braço e treme'], ['Investida', 'abaixa a cabeça e raspa a areia'], ['Terremoto (fúria)', 'levanta as duas luvas'], ['Paredão (fúria)', 'agacha de braços abertos'], ['Temporal de socos (fase final)', 'joga as duas luvas para trás']],
-    dica: 'Cada soco solta uma onda de choque, que se abre enquanto corre: olhe para onde a luva aponta e saia da frente, ou pule. Bata logo depois da investida, quando ela freia.',
+    ataques: [['Investida', 'abaixa a cabeça e raspa a areia'], ['Um-dois', 'ergue as luvas e balança'], ['Rajada de socos', 'leva as duas luvas para trás e treme'], ['Estouro', 'ergue as duas luvas bem alto']],
+    dica: 'Quando ela erguer as duas luvas bem alto, vem uma roda de ondas de choque: ande para um dos vãos. Na rajada, passe entre as ondas ou pule. Depois de cada golpe ela para um pouquinho: é a hora de bater.',
   },
   {
     id: 'moreia', chave: 'MOREIA', nome: 'Moreia', ilha: 'Ilha Vulcânica',

@@ -1476,7 +1476,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     centroDaIlha: { x: 0, z: 0 },
     buracos: [], // os da ilha vulcânica, no mundo (a Moreia sai deles)
     pocas: [], // as de lama, no mundo (o Crocodilo-marinho salta delas)
-    // Pulando passa por cima da onda de areia e do terremoto
+    // Pulando passa por cima da onda da raiva e da rabada da Moreia
     jogadorEstaNoAr: () => estaNoAr(jogador.modelo.position),
     // forca: o quanto o jogador voa (1 = 5,5 metros)
     ferirJogador(origemX, origemZ, forca) {

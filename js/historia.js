@@ -36,7 +36,7 @@ const BILHETES = [
   { id: 'chegada4', quando: 'chegada', numero: 4, texto: 'Viu o meu tapa? VIU? Falta pouco. Se mais alguém ajudasse, o Kraken não teria chance.' },
   { id: 'chegada5', quando: 'chegada', numero: 5, texto: 'Bom dia! Agora os bilhetes vêm da porta ao lado. Deixei uma banana para você. Tá, meia banana.' },
 
-  { id: 'derrotaTamarutaca', quando: 'derrota', chefe: 'TAMARUTACA', texto: 'Ouvi o soco daqui! Quando a luva dela prende na areia, ela não consegue se mexer. Capricha!' },
+  { id: 'derrotaTamarutaca', quando: 'derrota', chefe: 'TAMARUTACA', texto: 'Ouvi o soco daqui! Depois de cada golpe ela para um pouquinho para respirar. Capricha!' },
   { id: 'derrotaMoreia', quando: 'derrota', chefe: 'MOREIA', texto: 'A Moreia parece brava, mas é só fome. Olhe a fumacinha dos buracos. E não seja o almoço.' },
   { id: 'derrotaFoca', quando: 'derrota', chefe: 'FOCA-LEOPARDO', texto: 'Leve um casaco da próxima vez! Você não tem casaco. Então leve um caranguejo.' },
   { id: 'derrotaTamboril', quando: 'derrota', chefe: 'TAMBORIL', texto: 'Eu também tenho medo do escuro. Dica: cogumelo que tem dente não é cogumelo.' },

@@ -1,8 +1,7 @@
 // O golpe novo da 3ª fase de cada chefe das ilhas (versão 1.0.57, pedido do dono: "faça os chefes
-// terem 3 fases"). São a mistura dos golpes de cada um, com o tiro dele (projeteis.js):
+// terem 3 fases"). São a mistura dos golpes de cada um, com o tiro dele (projeteis.js), menos a Tamarutaca:
 //
 // Chefe      | Golpe                                                                 | Como se escapa
-// Tamarutaca | TEMPORAL DE SOCOS (em socosDaTamarutaca.js)                               | entre as ondas, ou pulando
 // Moreia     | VULCÕES DO COVIL: os buracos cospem brasas, um depois do outro        | longe do buraco que fumega
 // Foca       | NEVASCA: vento de bolas de neve de um lado só, com cacos dela         | andando contra os vãos
 // Tamboril   | CARROSSEL DE LUZES: rodas que giram para um lado e para o outro       | girando junto

@@ -58,7 +58,7 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 
 ### 4.0 Chuva de tiros do mar (versão 1.0.36, pedido do dono: "elementos de bullet hell")
 Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos por onde se passa. Vale para todo chefe, o de agora e os próximos, e desde a versão 1.0.42 para **todos os bichos** (desenho de cada um no GDD 9.0.41):
-- **O tiro é do bicho que atira:** onda de areia (Tamarutaca, rente ao chão), brasa (Moreia, vermelho-alaranjado), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
+- **O tiro é do bicho que atira:** cone de vapor (Tamarutaca, branco), brasa (Moreia, vermelho-alaranjado), caco de gelo e bola de neve (Foca-leopardo, azuis), bolinha de luz (Tamboril, verde-limão), bola de lama (Crocodilo-marinho, marrom-alaranjada).
 - **Justo:** sempre com aviso antes; cada tiro de bicho ou do mar tira **1** da barra e cada tiro de chefe, **2** (1 até a 1.0.78); o golpe do chefe tira **4** (2 até a 1.0.78) e **nenhum golpe derruba o bicho da mão** (versão 1.0.81); a área que machuca é menor que o desenho.
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra ou coqueiro.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
@@ -73,16 +73,17 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 ### 4.1 Tamarutaca (Tropical)
 Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com restos de cor.
 
-| Ataque | Aviso | Efeito | Abertura |
+Só **4 ataques** (versão 1.1.21, pedido do dono; GDD 9.1.21), todos desde a fase 1:
+
+| Ataque | Tipo | Aviso | Efeito |
 |---|---|---|---|
-| **Um-dois** | ergue as luvas e balança | 2 socos rápidos para a frente, uma onda pequena cada | curta |
-| **Soco-canhão** | socos rápidos; depois recua um braço e treme | soco forte com onda grande em linha reta | a luva fica presa na areia um instante |
-| **Investida** | abaixa a cabeça e raspa a areia | corre em linha reta; se frear sem bater, dá 1 soco | se bater em pedra ou coqueiro, para |
-| **Terremoto** (fase 2) | levanta as duas luvas | bate no chão; anel de areia que se pula; depois 8 socos girando | nenhuma |
+| **Investida** | físico, arrancada | abaixa a cabeça e raspa a areia | corre em linha reta, envolvida pelo vapor; se bater em pedra ou coqueiro, para |
+| **Um-dois** | físico, curto alcance | ergue as luvas e balança | 2 socos rápidos para a frente, sem onda |
+| **Rajada de socos** | tiros | leva as duas luvas para trás e treme | soca varrendo de um lado para o outro; um soco, uma onda de choque |
+| **Estouro** | tiros | ergue as duas luvas bem alto | bate no chão; sai uma roda de ondas de choque com vãos |
 
 - **O tapa não dá dano** (decisão do dono). Golpe com o bicho vale 2; bicho arremessado vale 4.
-- **Um soco, uma onda** (versão 1.0.66, pedido do dono; GDD 9.0.66): os tiros dela são ondas de areia pequenas, como a do soco-canhão, e cada uma sai de um soco. Dá para pular por cima. O um-dois solta 2; o soco-canhão vem depois de 2 socos rápidos (3 da fase 2 em diante); a investida que freia sem bater termina com 1; depois do anel do terremoto ela gira dando 8.
-- **Paredão** (fase 2; agachada, de braços abertos): soca de um lado para o outro montando um muro com um buraco, e o empurra; 3 vezes. **Temporal de socos** (fase 3; as duas luvas para trás): varre a ilha de um lado para o outro, 24 socos.
+- **Fases:** a rajada tem 14 socos na fase 1, 21 na 2 e 28 na 3; o estouro bate 1, 2 e 3 vezes, e cada roda sai pelos vãos da anterior.
 - **Bichos:** quando não houver nenhum solto nem na mão, 3 pulam do mar depois de 4 s. Enquanto o chefe luta, no máximo 2 deles atacam por vez.
 
 ### 4.2 Moreia (Vulcânica) — feita na R3, versão 1.0.33

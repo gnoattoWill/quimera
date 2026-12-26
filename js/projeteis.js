@@ -15,7 +15,7 @@ import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno, juntarGeometr
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarMaterialDeBolha } from './bolha.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
-import { criarGeometriaDaOndaDeChoque, medirMeiaLargura, ondaDeChoqueAlcanca, obterMaterialDaOndaDeChoque, COR_DA_ONDA_DE_CHOQUE } from './ondaDeChoque.js';
+import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque, passarTempoDaOndaDeChoque } from './ondaDeChoque.js';
 import { obterSolidos } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -23,8 +23,6 @@ const MAXIMO_POR_TIPO = 72;
 const ALTURA_DO_VOO = 0.62; // metros do chão até o meio do tiro
 const RAIO_DO_ACERTO = 0.4; // metros, do meio do tiro ao meio do jogador (menor que o desenho: perdoa)
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, o tiro passa embaixo
-const ALTURA_QUE_PASSA_DO_RASTEIRO = 0.4; // o mesmo, para as ondas de choque
-const TEMPO_MAXIMO_PARADO = 3; // segundos: um tiro parado (o muro da Tamarutaca) anda sozinho se ninguém o empurrar
 const TEMPO_CRESCENDO = 0.18; // segundos nascendo (ainda não machuca)
 const TEMPO_SUMINDO = 0.2;
 // Versão 1.1.0 (pedido do dono: tiros mais rápidos)
@@ -46,16 +44,14 @@ const criarBolota = (raio) => criarPecaPorAneis([
 ]);
 
 // altura: metros do chão, no lugar de ALTURA_DO_VOO; pulsa: incha e murcha, como fumaça
-// ehRasteiro: corre no chão, e um pulo baixo já passa por cima
 // segue: persegue o jogador; giro: radianos por segundo que ela vira, no máximo; duracao: segundos até estourar
-// alturaDoArco: é um arco que se abre enquanto anda, com esta altura
+// obterMaterial: um material próprio, transparente e sem contorno, que se mexe sozinho
 // ehBolha: transparente, sem o contorno de sempre (o material faz o dele); flutua, treme e estoura crescendo
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
-  // Tamarutaca (versão 1.1.19, pedido do dono; era um monte de areia): a onda de choque de cada soco (ondaDeChoque.js)
+  // Tamarutaca (versão 1.1.21, pedido do dono): o cone de vapor de cada soco (ondaDeChoque.js)
   ondaDeChoque: {
-    cor: COR_DA_ONDA_DE_CHOQUE, corDaMancha: 0x3a2412, altura: 0.04, ehRasteiro: true, alturaDoArco: 0.2, grossuraDoContorno: 1.1,
-    criar: criarGeometriaDaOndaDeChoque, obterMaterial: obterMaterialDaOndaDeChoque,
+    cor: 0xd6e8f4, corDaMancha: 0x24465e, criar: criarGeometriaDaOndaDeChoque, obterMaterial: obterMaterialDaOndaDeChoque,
   },
   // Kraken: bola de nanquim, com um rabinho atrás
   nanquim: {
@@ -165,16 +161,16 @@ export function criarProjeteis(cena, opcoes, eventos) {
     const geometria = tipo.criar();
     const lista = [];
     for (let i = 0; i < MAXIMO_POR_TIPO; i++) {
-      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, esperaDoEstouro: -1, estaParado: false, tamanho: 1, distancia: 0 });
+      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, esperaDoEstouro: -1, tamanho: 1 });
     }
     grupos[nome] = {
       tipo,
       lista, // os vivos ficam sempre no começo da lista
       vivos: 0,
-      // Todo tipo tem o corpo e o contorno, menos a bolha
-      malhas: tipo.ehBolha ? [criarMalha(geometria, criarMaterialDeBolha({ cor: tipo.cor, meio: 0.36, beira: 0.95, contorno: tipo.contorno ?? 0x0b3f78 }), 2)] : [
-        criarMalha(geometria, tipo.obterMaterial?.() ?? obterMaterial(tipo.cor, opcoes, { brilho: tipo.brilho })),
-        criarMalha(criarGeometriaDoContorno(geometria, CONTORNO_DO_CORPO * (tipo.grossuraDoContorno ?? 1.6)), obterMaterialDoContorno(opcoes)),
+      // Todo tipo tem o corpo e o contorno, menos os transparentes
+      malhas: tipo.obterMaterial ? [criarMalha(geometria, tipo.obterMaterial(), 2)] : tipo.ehBolha ? [criarMalha(geometria, criarMaterialDeBolha({ cor: tipo.cor, meio: 0.36, beira: 0.95, contorno: tipo.contorno ?? 0x0b3f78 }), 2)] : [
+        criarMalha(geometria, obterMaterial(tipo.cor, opcoes, { brilho: tipo.brilho })),
+        criarMalha(criarGeometriaDoContorno(geometria, CONTORNO_DO_CORPO * 1.6), obterMaterialDoContorno(opcoes)),
       ],
       mancha: criarMalha(geometriaDaMancha, criarMaterialDeMancha(tipo.corDaMancha), 1),
     };
@@ -194,9 +190,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.tempo = 0;
     tiro.sumindo = -1;
     tiro.esperaDoEstouro = -1;
-    tiro.estaParado = false;
     tiro.tamanho = 1;
-    tiro.distancia = 0;
     if (!grupo.tipo.ehDeMob) eventos.aoChefeAtirar(angulo);
     return tiro;
   }
@@ -229,17 +223,12 @@ export function criarProjeteis(cena, opcoes, eventos) {
       }
       return true;
     }
-    if (tiro.estaParado) { // ainda não anda nem machuca
-      if (tiro.tempo > TEMPO_MAXIMO_PARADO) tiro.estaParado = false;
-      return true;
-    }
     if (grupo.tipo.segue) virarParaOJogador(tiro, grupo.tipo.segue.giro * segundos, jogador);
     else tiro.angulo += tiro.curva * segundos;
     const direcaoX = Math.sin(tiro.angulo);
     const direcaoZ = Math.cos(tiro.angulo);
     tiro.x += direcaoX * tiro.velocidade * segundos;
     tiro.z += direcaoZ * tiro.velocidade * segundos;
-    tiro.distancia += tiro.velocidade * segundos;
     if (tiro.tempo >= (grupo.tipo.segue?.duracao ?? VIDA_MAXIMA) || Math.hypot(tiro.x - centro.x, tiro.z - centro.z) > RAIO_DA_ILHA + PASSA_DA_PRAIA) {
       tiro.sumindo = 0;
       return true;
@@ -250,16 +239,12 @@ export function criarProjeteis(cena, opcoes, eventos) {
       tiro.sumindo = 0;
       return true;
     }
-    if (podeFerir && jogador.y < (grupo.tipo.ehRasteiro ? ALTURA_QUE_PASSA_DO_RASTEIRO : ALTURA_QUE_PASSA_POR_CIMA) && tiroAlcanca(grupo.tipo, tiro, direcaoX, direcaoZ, jogador)) {
+    if (podeFerir && jogador.y < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
       // Só some se machucou (quem acabou de apanhar está protegido: o tiro atravessa)
       if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ, grupo.tipo.ehDeMob)) tiro.sumindo = 0;
     }
     return true;
   }
-
-  const tiroAlcanca = (tipo, tiro, direcaoX, direcaoZ, jogador) => (tipo.alturaDoArco
-    ? ondaDeChoqueAlcanca(tiro.x, tiro.z, direcaoX, direcaoZ, medirMeiaLargura(tiro.distancia), jogador)
-    : Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO);
 
   function mostrarVivos(malha, vivos) {
     malha.count = vivos;
@@ -280,11 +265,6 @@ export function criarProjeteis(cena, opcoes, eventos) {
     giroDoTiro.setFromEuler(angulos);
     posicaoDoTiro.set(tiro.x, tipo.altura ?? ALTURA_DO_VOO, tiro.z);
     tamanhoDoTiro.setScalar(tamanho);
-    if (tipo.alturaDoArco) {
-      const meiaLargura = medirMeiaLargura(tiro.distancia) * tamanho;
-      const treme = tiro.estaParado ? 0.65 : 1 + Math.sin(tiro.tempo * 22 + indice) * 0.12;
-      tamanhoDoTiro.set(meiaLargura, tipo.alturaDoArco * tamanho * treme, meiaLargura);
-    }
     if (tipo.ehBolha) {
       giroDoTiro.identity();
       const balanco = Math.sin(tiro.tempo * 7 + tiro.tamanho * 40) * 0.07; // mole
@@ -294,22 +274,12 @@ export function criarProjeteis(cena, opcoes, eventos) {
     matriz.compose(posicaoDoTiro, giroDoTiro, tamanhoDoTiro);
     for (const malha of malhas) malha.setMatrixAt(indice, matriz);
     posicaoDoTiro.y = 0.07;
-    if (tipo.alturaDoArco) tamanhoDoTiro.multiplyScalar(0.001); // o arco já encosta no chão: sem mancha
     matriz.compose(posicaoDoTiro, SEM_GIRO, tamanhoDoTiro);
     mancha.setMatrixAt(indice, matriz);
   }
 
   return {
     soltar,
-    // Nasce parado e só anda com empurrarParados (o muro da Tamarutaca, montado soco por soco)
-    soltarParado(nomeDoTipo, x, z, angulo, velocidade) {
-      const tiro = soltar(nomeDoTipo, x, z, angulo, velocidade);
-      if (tiro) tiro.estaParado = true;
-    },
-    empurrarParados(nomeDoTipo) {
-      const { lista, vivos } = grupos[nomeDoTipo];
-      for (let i = 0; i < vivos; i++) lista[i].estaParado = false;
-    },
     // Leque: "quantidade" tiros espalhados em "abertura" radianos, com o meio em "angulo"
     soltarLeque(nomeDoTipo, x, z, angulo, quantidade, abertura, velocidade) {
       for (let i = 0; i < quantidade; i++) {
@@ -355,6 +325,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     lerTiros: (nomeDoTipo) => grupos[nomeDoTipo].lista.slice(0, grupos[nomeDoTipo].vivos),
     // jogador: a posição dele; centro: o meio da ilha onde se luta
     atualizar(segundos, jogador, podeFerir, centro) {
+      passarTempoDaOndaDeChoque(segundos);
       for (const nome in grupos) {
         const grupo = grupos[nome];
         if (grupo.vivos === 0 && !grupo.mancha.visible) continue;
