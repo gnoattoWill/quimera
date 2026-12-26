@@ -24,7 +24,6 @@ import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarAnelDeOnda } from './anelDeOnda.js';
 import { ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal } from './golpesDaFaseFinal.js';
-import { criarMuroEmCamadas, criarChuvaEmEspiral, sortearGolpeNoAr } from './golpesNoAr.js';
 import { criarParedao, criarSerieDeSocos, criarTemporalDeSocos, soltarOndaDoSoco } from './socosDaTamarutaca.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import {
@@ -323,11 +322,6 @@ function escolherAtaque(chefe, distancia) {
     chefe.ultimoAtaque = ESTADO_PAREDAO;
     return ESTADO_PAREDAO;
   }
-  const golpeNoAr = sortearGolpeNoAr(chefe, GOLPES_NO_AR);
-  if (golpeNoAr) {
-    chefe.ultimoAtaque = golpeNoAr;
-    return golpeNoAr;
-  }
   const opcoes = [];
   if (chefe.fase >= 2 && Math.random() < CHANCE_DO_TERREMOTO) opcoes.push(ESTADO_AVISO_DO_TERREMOTO);
   else if (distancia <= DISTANCIA_DE_PERTO) opcoes.push(ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_UM_DOIS, ESTADO_SOCOS_DO_CANHAO);
@@ -542,12 +536,6 @@ const ESTADO_SOCOS_DO_TERREMOTO = criarSerieDeSocos({
 // Fase 2 e fase 3 (socosDaTamarutaca.js)
 const ESTADO_PAREDAO = criarParedao({ lerProximo: () => ESTADO_RECUPERANDO });
 const ESTADO_TEMPORAL = criarTemporalDeSocos({ lerProximo: () => ESTADO_RECUPERANDO });
-
-// Em várias alturas (versão 1.1.16, golpesNoAr.js)
-const GOLPES_NO_AR = [
-  criarMuroEmCamadas('areia', { posarAviso: { avisoParedao: 1 }, posar: { terremoto: 1 }, lerProximo: () => ESTADO_RECUPERANDO }, 'ondaDeAreia'),
-  criarChuvaEmEspiral('areia', { posarAviso: { avisoTerremoto: 1 }, posar: { terremoto: 1 }, lerProximo: () => ESTADO_RECUPERANDO }),
-];
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {

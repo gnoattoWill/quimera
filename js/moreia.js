@@ -22,7 +22,6 @@ import { RAIO_DA_ILHA } from './ilhas.js';
 import { obterSolidos } from './terreno.js';
 import { criarFlorDeBrasas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarVulcoesDoCovil } from './golpesDaFaseFinal.js';
-import { criarCupula, criarChuvaEmEspiral, sortearGolpeNoAr } from './golpesNoAr.js';
 import { mudarDeEstadoDoChefe, criarEstadoRecuperando, TEMPO_PARADO_DEPOIS_DO_GOLPE, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, DURACAO_DA_FURIA } from './chefes.js';
 import { virarRostoPara } from './rostoDoChefe.js';
 
@@ -286,13 +285,6 @@ const ESTADO_ESCONDIDA = {
       mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
       return;
     }
-    chefe.golpeNoAr = sortearGolpeNoAr(chefe, GOLPES_NO_AR);
-    if (chefe.golpeNoAr) {
-      chefe.ultimoAtaque = 'noAr';
-      irParaOBuraco(chefe, sortearBuracoPerto(chefe));
-      mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DO_BURACO);
-      return;
-    }
     if (chefe.fase >= 2 && chefe.ultimoAtaque !== 'cacada' && Math.random() < CHANCE_DA_CACADA) {
       chefe.ultimoAtaque = 'cacada';
       mudarDeEstadoDoChefe(chefe, ESTADO_AVISO_DA_CACADA);
@@ -323,8 +315,8 @@ const ESTADO_AVISO_DO_BURACO = {
     chefe.angulo = medirAteOJogador(chefe).angulo;
     if (chefe.tempoNoEstado < AVISO_DO_BURACO) return;
     pararAviso(chefe);
-    if (['flor', 'vulcoes', 'noAr'].includes(chefe.ultimoAtaque)) sairDoBuraco(chefe);
-    mudarDeEstadoDoChefe(chefe, { rabada: ESTADO_RABADA, flor: ESTADO_FLOR, vulcoes: ESTADO_VULCOES, noAr: chefe.golpeNoAr }[chefe.ultimoAtaque] || ESTADO_AVISO_DO_BOTE);
+    if (chefe.ultimoAtaque === 'flor' || chefe.ultimoAtaque === 'vulcoes') sairDoBuraco(chefe);
+    mudarDeEstadoDoChefe(chefe, { rabada: ESTADO_RABADA, flor: ESTADO_FLOR, vulcoes: ESTADO_VULCOES }[chefe.ultimoAtaque] || ESTADO_AVISO_DO_BOTE);
   },
 };
 
@@ -539,10 +531,6 @@ const ESTADO_FLOR = criarFlorDeBrasas({
 const ESTADO_VULCOES = criarVulcoesDoCovil({
   posarAviso: { subida: 1, provocacao: 1 }, posar: { subida: 1, furia: 0.6, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
-
-// Em várias alturas (versão 1.1.16, golpesNoAr.js)
-const POSES_NO_AR = { posarAviso: { subida: 1, recuo: 1, boca: 0.6 }, posar: { subida: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO };
-const GOLPES_NO_AR = [criarCupula('brasa', POSES_NO_AR), criarChuvaEmEspiral('brasa', POSES_NO_AR)];
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_MOREIA = {
