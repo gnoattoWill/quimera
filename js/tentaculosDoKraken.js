@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { criarTentaculoDaLuta } from './chefesIlustrados/krakenNoJogo.js';
 import { criarEstrelinhas, DANO_DE_UM_GOLPE } from './estrelinhas.js';
 import { criarMaterialDeMancha } from './curvatura.js';
-import { DANO_DO_BICHO_ARREMESSADO, tentarAcertarJogador } from './chefes.js';
+import { DANO_DO_BICHO_ARREMESSADO, medirValorNoChefe, tentarAcertarJogador } from './chefes.js';
 import { virarRostoPara } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
@@ -66,7 +66,7 @@ export function criarTentaculos(cena, opcoes, partesDoKraken) {
       receberGolpe(dano, frenteX, frenteZ, forca, golpes = DANO_DE_UM_GOLPE) {
         if (dano <= 0 || !tentaculo.podeSerAcertado) return;
         if (tentaculo.estado === 'tonto') arrancarTentaculo(tentaculo);
-        else ferirTentaculo(tentaculo, tentaculo.chefe.medirValorDoGolpe?.(golpes) ?? golpes);
+        else ferirTentaculo(tentaculo, medirValorNoChefe(golpes));
       },
       receberBichoJogado(forca = 1) {
         // Conta mesmo se ele se soltou com o bicho no ar (versão 1.0.71)

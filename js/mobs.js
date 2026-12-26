@@ -318,7 +318,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     // todo golpe que acerta acende uma estrelinha e o último derrota (o tamanho do dano não importa).
     // dano 0: só o tranco, sem estrela nem trava.
     // golpes (versão 1.0.28): quantos pontos de vida ele tira
-    receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, golpes = DANO_DE_UM_GOLPE) {
+    receberGolpe(dano, frenteX = 0, frenteZ = 0, forca = 0, valor = DANO_DE_UM_GOLPE) {
+      const golpes = Math.round(valor);
       if (!mob.podeSerAcertado) return;
       mob.tranco = 1;
       if (dano <= 0) return;

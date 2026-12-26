@@ -95,7 +95,7 @@ import {
 } from './sons.js';
 import {
   criarChefe, comecarLutaDoChefe, liberarChefe, esconderChefe, atualizarChefe, animarChefeNaCena,
-  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, mandarGolpe, andarComChefe, DANO_DO_GOLPE_COM_BICHO, DANO_DO_BICHO_ARREMESSADO,
+  acertarChefeComBicho, podeLevarBichoJogado, criarBarraDoChefe, lerPedacosDaBarra, adiantarFase, mandarGolpe, andarComChefe, DANO_DO_BICHO_ARREMESSADO,
 } from './chefes.js';
 import { FICHA_DA_TAMARUTACA } from './tamarutaca.js';
 import { FICHA_DA_MOREIA, acharBuracoMaisLonge } from './moreia.js';
@@ -136,6 +136,7 @@ import {
   acharBichoParaTrocar, trocarBicho, vestirBicho, despirBicho, terminarDeVestir, atualizarBichoDeRoupa,
 } from './bichoDeRoupa.js';
 import { criarArremessos } from './arremessosDosBichos.js';
+import { criarEspecial } from './especiais.js';
 import { criarNumerosDeDano } from './numerosDeDano.js';
 import { comecarTapa, atualizarTapa, cancelarTapa, ALCANCE_DA_MIRA } from './tapa.js';
 import { comecarProximaDanca, dancar, pararDeDancar } from './dancas.js';
@@ -232,11 +233,7 @@ const DISTANCIA_DO_CHEFE_ATE_O_MEIO = 2.5; // metros do meio da ilha, do lado op
 const DISTANCIA_DO_PULO_DO_CHEFE = 4; // metros para fora da beira (de onde ela pula)
 const DURACAO_DA_CAMERA_LENTA = 0.75; // segundos de verdade
 const RITMO_DA_CAMERA_LENTA = 0.22;
-// A cada 3 golpes seguidos (versão 1.0.75, pedido do dono), em chefe e em bicho
-const GOLPES_PARA_A_CAMERA_LENTA = 3;
-const DURACAO_DA_CAMERA_LENTA_DOS_GOLPES = 0.35; // segundos de verdade
-const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem acertar: a conta recomeça
-const MENOR_ESPACO_ENTRE_GOLPES = 0.12; // segundos: um golpe que pega 2 bichos juntos conta 1
+const DURACAO_DA_CAMERA_LENTA_DO_ESPECIAL = 0.35; // segundos de verdade (até a 1.1.24, a cada 3 golpes seguidos)
 const ALTURA_DO_GOLPE_NO_CHEFE = 1.7;
 const pontoDoChefe = { x: 0, z: 0 }; // reaproveitado
 
@@ -309,17 +306,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   let alvosDosGolpes = [];
   let tempoDeCameraLenta = 0;
   let foiOFimDaFase = false; // a câmera lenta de agora é a do fim de uma fase (a que dá zoom)?
-  let golpesSeguidos = 0;
-  let tempoDesdeOGolpe = Infinity; // no tempo do jogo
   function comecarCameraLenta(duracao, ehFimDaFase = false) {
     foiOFimDaFase = ehFimDaFase || (foiOFimDaFase && tempoDeCameraLenta > 0);
     tempoDeCameraLenta = Math.max(tempoDeCameraLenta, duracao);
-  }
-  function contarGolpeSeguido() {
-    if (tempoDesdeOGolpe < MENOR_ESPACO_ENTRE_GOLPES) return;
-    golpesSeguidos = tempoDesdeOGolpe > PAUSA_QUE_ZERA_OS_GOLPES ? 1 : golpesSeguidos + 1;
-    tempoDesdeOGolpe = 0;
-    if (golpesSeguidos % GOLPES_PARA_A_CAMERA_LENTA === 0) comecarCameraLenta(DURACAO_DA_CAMERA_LENTA_DOS_GOLPES);
   }
   let inimigosDaIlha = []; // os mobs, o chefe e os tentáculos
   let alvosDoTapa = []; // mobs e chefes
@@ -734,7 +723,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         // som próprio em comecarDesmaio
         if (!combate.perdeu) tocarDano();
         degrauDoGolpe = 0; // apanhou: a escadinha do som volta ao começo
-        golpesSeguidos = 0; // e a conta da câmera lenta também
       }
       return true;
     },
@@ -759,7 +747,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mob.aoLevarGolpe = (golpes) => {
       // O número do dano (versão 1.0.29); o bicho jogado: número forte
       numerosDeDano.mostrar(mob.x, mob.modelo.position.y + ALTURA_DO_NUMERO_NO_MOB * (mob.escala || 1), mob.z, golpes, golpes >= GOLPES_DO_BICHO_JOGADO_NO_MOB ? 'forte' : 'mob');
-      contarGolpeSeguido();
       tocarTapa();
     };
     // Tapa (versão 1.0.34): deixa tonto sem dano: sem número
@@ -787,7 +774,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // em arco, na direção do golpe (sem direção: do jogador para ele)
     mob.aoApanharNocauteado = (mobNocauteado, frenteX, frenteZ) => {
       if (tempoDesmaiado >= 0) return;
-      contarGolpeSeguido();
       const posicao = mobNocauteado.modelo.position;
       let direcaoX = frenteX;
       let direcaoZ = frenteZ;
@@ -836,6 +822,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         aoChefeAtirar: (angulo) => avisarTiroAoRosto(novoMapa.chefe, angulo),
         aoEstourar: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 0.5),
         aoEstourarComBicho: estouroDosTiros.estourar,
+        acertarComBolha: (tiro) => especial.acertarComBolha(tiro),
+        acharPerseguido: (tiro) => especial.acharPerseguido(tiro),
       });
       novoMapa.jatos = criarJatosDeAgua(novoMapa.cena, OPCOES_DOS_MAPAS, { espirrar: (x, y, z) => espirrosDeAgua.emitir(x, y, z, 0.35) });
       esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)
@@ -1515,13 +1503,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Os avisos do chefe para a tela (golpes, fase 2, fim)
   function ligarEventosDoChefe(chefe) {
-    // Quanto vale cada golpe do bicho da mão, com a força que ele ganhou (premios.js)
-    chefe.medirValorDoGolpe = (golpes) => (combate.mobPego ? Math.round(DANO_DO_GOLPE_COM_BICHO * combate.forcaDoGolpe) : golpes);
     // onde: o que levou o golpe (o chefe, ou um tentáculo do Kraken)
     chefe.eventos.aoLevarGolpe = (dano, onde) => {
       const alturaDoGolpe = (onde === chefe ? chefe.ficha.medirAlturaDoGolpe?.(chefe) : null) ?? ALTURA_DO_GOLPE_NO_CHEFE;
       numerosDeDano.mostrar(onde.x, onde.y + alturaDoGolpe + NUMERO_ACIMA_DO_GOLPE_NO_CHEFE, onde.z, dano, dano >= DANO_DO_BICHO_ARREMESSADO ? 'forte' : 'chefe');
-      contarGolpeSeguido();
       tocarTapa(1 + Math.min(8, Math.max(0, chefe.golpesSeguidos - 1)) * 0.09); // golpes seguidos: cada vez mais agudo
       barraDoChefe.atualizar(chefe.vida / chefe.vidaMaxima);
     };
@@ -1735,6 +1720,20 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.chefe?.ficha.estourarExtras?.(mapa.chefe, estouroDosTiros);
     tremerCamera(TREMOR_DO_ESTOURO);
   }
+  // O especial do combo (versão 1.1.25): o golpe do bicho da mão, nos inimigos
+  const especial = criarEspecial(jogador, {
+    lerCombate: () => combate,
+    lerMapa: () => mapa,
+    listarAlvos: () => inimigosDaIlha,
+    aoAcertar() {
+      comecarCameraLenta(DURACAO_DA_CAMERA_LENTA_DO_ESPECIAL);
+      combate.pausaDeImpacto = 0.09;
+      tremerCamera(0.2);
+    },
+    tocarBolha: () => tocarBolhaSoprada(),
+    tocarJato: () => tocarJatoDeAgua(),
+  });
+
   const arremessos = criarArremessos({
     baterForte: darGolpeDoBichoJogado,
     listarAlvos: () => inimigosDaIlha,
@@ -2153,6 +2152,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     // Acerto: só o tremor da câmera (as marcas de corte, furo, "POW!" e "BUM!" saíram na
     // versão 0.20.21, decisão do dono; a pausa de impacto o combate já liga sozinho)
     combate.aoImpactar = ({ tremor }) => tremerCamera(tremor);
+    combate.aoSoltarEspecial = especial.comecar;
     // Ataque aéreo bateu no chão: onda de poeira
   }
 
@@ -2557,11 +2557,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         combate.pausaDeImpacto -= segundosDoQuadro;
         segundosDesdeUltimoQuadro = 0;
       } else if (tempoDeCameraLenta > 0) {
-        // O golpe que acaba uma fase do chefe (versão 1.0.57), ou o 3º seguido
+        // O golpe que acaba uma fase do chefe (versão 1.0.57), ou o especial do combo
         tempoDeCameraLenta -= segundosDoQuadro;
         segundosDesdeUltimoQuadro *= RITMO_DA_CAMERA_LENTA;
       }
-      tempoDesdeOGolpe += segundosDesdeUltimoQuadro;
 
       if (tempoDesmaiado >= 0) {
         if (atualizarDesmaio(segundosDoQuadro)) return;
@@ -2602,6 +2601,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
+      especial.atualizar(segundosDesdeUltimoQuadro);
       mapa.jatos?.atualizar();
       // Projéteis (versão 1.0.36): chefes e bichos
       tempoDosTirosJuntos -= segundosDesdeUltimoQuadro;

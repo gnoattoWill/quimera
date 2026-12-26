@@ -1,5 +1,7 @@
 // Combate do jogador (GDD 5.2 e 9):
 // - Nas missões o jogador está sempre no modo de ataque (não há modo normal nem troca de modo).
+// - Golpe 1, golpe 2, golpe 3 e especial (versão 1.1.25, pedido do dono): o 4º toque seguido solta o golpe do bicho da
+//   mão (especiais.js).
 // - Combos (versão 0.20.22, decisão do dono; GDD 9.2): TOQUE = F. A sequência escolhe o próximo
 //   passo na tabela COMBOS (combos.js), cada um com a sua animação (preparo, golpe, recuperação),
 //   dano, alcance e passinho para a frente. Segurar não ataca mais (versão 0.20.44).
@@ -27,11 +29,8 @@ import {
   aplicarPoseDoCombo, somarPoseDeGuarda, aplicarPoseDeCambalhota,
 } from './animacaoDoPersonagem.js';
 import { manterDentroDoMapa } from './jogador.js';
-import {
-  DANO_DO_GOLPE, COMBOS, acharPassoDoCombo,
-} from './combos.js';
+import { COMBOS, acharPassoDoCombo } from './combos.js';
 import { obterAlturaDoChao, DIFERENCA_DE_ALTURA_PARA_ACERTAR, estaNoAr, lancarNoAr } from './terreno.js';
-import { medirMultiplicadorDoMobPego } from './mobPego.js';
 import { levarUmGolpe, DANO_DE_UM_GOLPE, GOLPES_PARA_DERROTAR_JOGADOR } from './estrelinhas.js';
 
 // ===== Valores para ajustar testando =====
@@ -47,7 +46,7 @@ const RAPIDEZ_PARA_SAIR_DO_OMBRO = 40;
 const RAPIDEZ_PARA_VOLTAR_AO_OMBRO = 9;
 
 // Combos: os números de cada golpe ficam na tabela COMBOS (combos.js)
-export const JANELA_DO_COMBO = 0.35; // segundos depois do golpe para o próximo toque continuar o combo
+export const JANELA_DO_COMBO = 0.5; // segundos depois do golpe para o próximo toque continuar o combo (0,35 até a 1.1.24)
 const POSE_SEGURADA = 0.03; // segundos parado na pose do golpe
 const ANGULO_DO_GOLPE = (80 * Math.PI) / 180; // 80° para cada lado = 160° na frente (versão 0.20.20)
 
@@ -98,6 +97,7 @@ export function criarEstadoDeCombate() {
     tempoAtordoado: 0, // > 0: atordoado (estrelinhas na cabeça), sem andar nem atacar
     perdeu: false, // a vida zerou: a tela começa o "você perdeu"
     pausaDeImpacto: 0, // > 0: o jogo fica congelado (quem chama controla)
+    aoSoltarEspecial: null, // (golpe) => o especial do bicho da mão (especiais.js; a tela coloca)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
     // Bicho de roupa (versão 1.0.72, bichoDeRoupa.js)
@@ -301,16 +301,17 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
     recuo = 0;
     extensao = 1 - volta * volta;
   }
-  aplicarPoseDoCombo(jogador.juntas, passo.ehDeVolta, recuo, extensao);
+  aplicarPoseDoCombo(jogador.juntas, passo.pose, recuo, extensao);
 
   if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
-    acertarOuErrar(combate, jogador, alvos, passo);
+    if (passo.ehEspecial) combate.aoSoltarEspecial?.(golpe);
+    else acertarOuErrar(combate, jogador, alvos, passo);
   }
   // Responsivo (versão 0.20.29, decisão do dono): com o próximo toque guardado, o golpe não espera
   // a volta da pose. Sem espera (versão 0.20.46, decisão do dono): o próximo passo sai logo no
   // instante do acerto, sem a pose parada (antes esperava a pose segurada do passo)
-  if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && golpe.jaAcertou)) terminarGolpe(combate, jogador);
+  if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && golpe.jaAcertou && !passo.ehEspecial)) terminarGolpe(combate, jogador);
 }
 
 // Depois do acerto e da pose parada: falta só a volta da pose (pode ser cortada)
@@ -347,9 +348,9 @@ function terminarGolpe(combate, jogador) {
 }
 
 // Dano no alvo
-function aplicarDanoNoAlvo(alvo, dano, frenteX, frenteZ, forca) {
+function aplicarDanoNoAlvo(alvo, frenteX, frenteZ, forca) {
   const tamanho = Math.hypot(frenteX, frenteZ) || 1;
-  alvo.receberGolpe(dano, frenteX / tamanho, frenteZ / tamanho, 0, Math.round(DANO_DE_UM_GOLPE * forca));
+  alvo.receberGolpe(1, frenteX / tamanho, frenteZ / tamanho, 0, DANO_DE_UM_GOLPE * forca); // cada um arredonda o dele
 }
 
 function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstaculos) {
@@ -359,7 +360,7 @@ function moverPara(posicao, direcaoX, direcaoZ, distancia, limiteDoMapa, obstacu
 }
 
 // No instante do golpe: acha quem está na área do passo (o leque na frente)
-// e acerta todos, com o multiplicador, a pausa e o tremor do passo.
+// e acerta todos, com o peso, a pausa e o tremor do passo.
 function acertarOuErrar(combate, jogador, alvos, passo) {
   const alcance = passo.alcance;
   const posicao = jogador.modelo.position;
@@ -379,11 +380,9 @@ function acertarOuErrar(combate, jogador, alvos, passo) {
   }
   if (atingidos.length === 0) return; // golpe no ar: nada a mostrar
 
-  // Peixe na mão (era a seriema até a versão 1.0.16): bate mais forte que a arma
-  const danoComBuff = Math.round(DANO_DO_GOLPE * passo.multiplicador * medirMultiplicadorDoMobPego(combate));
   let quicouAlguem = false;
   for (const alvo of atingidos) {
-    aplicarDanoNoAlvo(alvo, danoComBuff, frenteX, frenteZ, combate.forcaDoGolpe);
+    aplicarDanoNoAlvo(alvo, frenteX, frenteZ, combate.forcaDoGolpe * passo.peso);
     // Inimigo que está no ar: quica e continua lá em cima
     if (alvo.estaNoAr?.() && alvo.lancarParaCima) {
       alvo.lancarParaCima(VELOCIDADE_DO_QUIQUE_DO_INIMIGO);
