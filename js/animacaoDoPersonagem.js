@@ -448,6 +448,7 @@ const EXAGERO_DO_CORTE = 1.21;
 export function aplicarPoseDoCombo(partes, pose, recuo, extensao) {
   if (!partes) return;
   if (pose === 'cima') aplicarPoseDeCimaParaBaixo(partes, recuo, extensao);
+  else if (pose === 'subir') aplicarPoseDeBaixoParaCima(partes, recuo, extensao);
   else if (pose === 'apontar') aplicarPoseDeApontar(partes, recuo, extensao);
   else aplicarPoseDoCorte(partes, pose === 'volta' ? 1 : -1, recuo, extensao);
   limitarDobraDosCotovelos(partes);
@@ -515,6 +516,27 @@ function aplicarPoseDeCimaParaBaixo(partes, recuo, extensao) {
     misturar(partes.joelhoEsquerdo.rotation, 'x', 0.8, extensao);
     misturar(partes.pernaDireita.rotation, 'x', 0.5, extensao);
     partes.quadril.position.y -= 0.12 * extensao;
+  }
+}
+
+// Lançamento (versão 1.1.26): do joelho até o alto, com o corpo esticado para trás
+function aplicarPoseDeBaixoParaCima(partes, recuo, extensao) {
+  if (recuo > 0) {
+    misturar(partes.ombroDireito.rotation, 'x', -0.5, recuo);
+    misturar(partes.cotoveloDireito.rotation, 'x', -0.2, recuo);
+    misturar(partes.ombroEsquerdo.rotation, 'x', -0.4, recuo);
+    misturar(partes.tronco.rotation, 'x', 0.45, recuo);
+    misturar(partes.tronco.rotation, 'y', 0, recuo);
+  }
+  if (extensao > 0) {
+    misturar(partes.ombroDireito.rotation, 'x', -2.7, extensao);
+    misturar(partes.ombroDireito.rotation, 'z', 0.1, extensao);
+    misturar(partes.cotoveloDireito.rotation, 'x', -0.15, extensao);
+    misturar(partes.ombroEsquerdo.rotation, 'x', -2.3, extensao);
+    misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.6, extensao);
+    misturar(partes.tronco.rotation, 'x', -0.25, extensao);
+    misturar(partes.tronco.rotation, 'y', 0, extensao);
+    misturar(partes.cabeca.rotation, 'x', -0.25, extensao);
   }
 }
 

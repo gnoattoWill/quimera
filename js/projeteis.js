@@ -20,7 +20,7 @@ import { obterSolidos } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
 const MAXIMO_POR_TIPO = 72;
-const ALTURA_DO_VOO = 0.62; // metros do chão até o meio do tiro
+export const ALTURA_DO_VOO = 0.62; // metros do chão até o meio do tiro
 const RAIO_DO_ACERTO = 0.4; // metros, do meio do tiro ao meio do jogador (menor que o desenho: perdoa)
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, o tiro passa embaixo
 const TEMPO_CRESCENDO = 0.18; // segundos nascendo (ainda não machuca)
@@ -29,6 +29,7 @@ const TEMPO_SUMINDO = 0.2;
 const RITMO_DOS_TIROS_DOS_CHEFES = 1.05; // (0,75 desde a 1.0.64)
 const RITMO_DOS_TIROS_DOS_BICHOS = 1.2; // e os do mar (0,85 desde a 1.0.64)
 const VIDA_MAXIMA = 9; // segundos (7 até a 1.0.63: mais lentos, precisam de mais tempo para cruzar a ilha)
+const DESCIDA_DAS_DO_JOGADOR = 6; // m/s: as do especial dado no ar descem até a altura de sempre
 const PASSA_DA_PRAIA = 1.2; // metros além da ilha: cai no mar
 const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // ========================================
@@ -170,7 +171,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     const geometria = tipo.criar();
     const lista = [];
     for (let i = 0; i < MAXIMO_POR_TIPO; i++) {
-      lista.push({ x: 0, z: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, esperaDoEstouro: -1, tamanho: 1 });
+      lista.push({ x: 0, z: 0, altura: 0, angulo: 0, curva: 0, velocidade: 0, tempo: 0, sumindo: -1, esperaDoEstouro: -1, tamanho: 1 });
     }
     grupos[nome] = {
       tipo,
@@ -192,6 +193,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     const tiro = grupo.lista[grupo.vivos++];
     tiro.x = x;
     tiro.z = z;
+    tiro.altura = grupo.tipo.altura ?? ALTURA_DO_VOO;
     tiro.angulo = angulo;
     const ritmo = grupo.tipo.ehDeMob ? RITMO_DOS_TIROS_DOS_BICHOS : RITMO_DOS_TIROS_DOS_CHEFES;
     tiro.velocidade = velocidade * ritmo;
@@ -218,7 +220,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tiro.angulo += Math.max(-giroMaximo, Math.min(giroMaximo, Math.atan2(Math.sin(falta), Math.cos(falta))));
   }
 
-  function moverTiro(grupo, tiro, segundos, jogador, podeFerir, centro) {
+  function moverTiro(grupo, tiro, segundos, jogador, podeFerir, centro, alturaDoJogador) {
     tiro.tempo += segundos;
     if (tiro.sumindo >= 0) {
       tiro.sumindo += segundos;
@@ -230,7 +232,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
       if (tiro.esperaDoEstouro <= 0) {
         tiro.esperaDoEstouro = -1;
         tiro.sumindo = 0;
-        eventos.aoEstourarComBicho(tiro.x, grupo.tipo.altura ?? ALTURA_DO_VOO, tiro.z, grupo.tipo.cor);
+        eventos.aoEstourarComBicho(tiro.x, tiro.altura, tiro.z, grupo.tipo.cor);
       }
       return true;
     }
@@ -244,6 +246,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
       tiro.sumindo = 0;
       return true;
     }
+    if (grupo.tipo.ehDoJogador) tiro.altura = Math.max(ALTURA_DO_VOO, tiro.altura - DESCIDA_DAS_DO_JOGADOR * segundos);
     if (grupo.tipo.ehDoJogador && eventos.acertarComBolha(tiro)) tiro.sumindo = 0; // também nascendo: o inimigo pode estar colado
     if (tiro.tempo < TEMPO_CRESCENDO || tiro.sumindo >= 0) return true;
     for (const solido of obterSolidos()) {
@@ -251,7 +254,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
       tiro.sumindo = 0;
       return true;
     }
-    if (podeFerir && !grupo.tipo.ehDoJogador && jogador.y < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
+    if (podeFerir && !grupo.tipo.ehDoJogador && alturaDoJogador < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
       // Só some se machucou (quem acabou de apanhar está protegido: o tiro atravessa)
       if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ, grupo.tipo.ehDeMob)) tiro.sumindo = 0;
     }
@@ -275,7 +278,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     tamanho = Math.max(0.001, tamanho);
     angulos.set(0, tipo.gira ? tiro.tempo * tipo.gira : tiro.angulo, tipo.rola ? tiro.tempo * tipo.rola : 0);
     giroDoTiro.setFromEuler(angulos);
-    posicaoDoTiro.set(tiro.x, tipo.altura ?? ALTURA_DO_VOO, tiro.z);
+    posicaoDoTiro.set(tiro.x, tiro.altura, tiro.z);
     tamanhoDoTiro.setScalar(tamanho);
     if (tipo.ehBolha) {
       giroDoTiro.identity();
@@ -337,14 +340,14 @@ export function criarProjeteis(cena, opcoes, eventos) {
     },
     // Só para testes: a lista de um tipo
     lerTiros: (nomeDoTipo) => grupos[nomeDoTipo].lista.slice(0, grupos[nomeDoTipo].vivos),
-    // jogador: a posição dele; centro: o meio da ilha onde se luta
-    atualizar(segundos, jogador, podeFerir, centro) {
+    // jogador: a posição dele; centro: o meio da ilha onde se luta; alturaDoJogador: a que conta para apanhar (no combo no ar, a do chão)
+    atualizar(segundos, jogador, podeFerir, centro, alturaDoJogador) {
       passarTempoDaOndaDeChoque(segundos);
       for (const nome in grupos) {
         const grupo = grupos[nome];
         if (grupo.vivos === 0 && !grupo.mancha.visible) continue;
         for (let i = grupo.vivos - 1; i >= 0; i--) {
-          if (!moverTiro(grupo, grupo.lista[i], segundos, jogador, podeFerir, centro)) retirar(grupo, i);
+          if (!moverTiro(grupo, grupo.lista[i], segundos, jogador, podeFerir, centro, alturaDoJogador)) retirar(grupo, i);
         }
         for (let i = 0; i < grupo.vivos; i++) desenharTiro(grupo, grupo.lista[i], i);
         for (const malha of grupo.malhas) mostrarVivos(malha, grupo.vivos);

@@ -4,6 +4,7 @@
 // combate.js diz a hora (combate.aoSoltarEspecial); as bolhas são de projeteis.js e o jato, de jatoDeAgua.js.
 import { DANO_DE_UM_GOLPE } from './estrelinhas.js';
 import { estaNaAlturaDoGolpe } from './combate.js';
+import { ALTURA_DO_VOO } from './projeteis.js';
 
 // ===== Valores para ajustar testando =====
 const PESO_DO_ESPECIAL = 2; // vezes o dano do golpe 1, uma vez só em cada inimigo
@@ -60,13 +61,14 @@ const ESPECIAIS = {
 
 const mira = { desvio: 0, curva: 0, velocidade: 0 }; // reaproveitada
 
-// acoes: { lerCombate() (muda a cada partida), lerMapa(), listarAlvos(), aoAcertar() (o 1º inimigo de cada especial), tocarBolha(), tocarJato() }
+// acoes: { lerCombate() (muda a cada partida), lerMapa(), listarAlvos(), aoAcertar() (o 1º inimigo de cada especial),
+//   jogarNoChao(golpe) (o golpe final do combo no ar: devolve os bichos que estavam lá em cima), tocarBolha(), tocarJato() }
 export function criarEspecial(jogador, acoes) {
   // O especial que ainda está saindo do bicho (as bolhas já soltas seguem sozinhas, cada uma com o "ataque" dela)
   let saindo = null; // { golpe, mob, desenho, tempo, feitas, ataque }
   const donoDoJato = { x: 0, z: 0, angulo: 0, modelo: { position: { y: 0 } }, sopro: { tempo: 0 } };
 
-  const podeAcertar = (ataque, alvo) => alvo.podeSerAcertado && !alvo.estaNocauteado && !ataque.atingidos.includes(alvo) && estaNaAlturaDoGolpe(alvo, ataque.altura);
+  const podeAcertar = (ataque, alvo, altura) => alvo.podeSerAcertado && !alvo.estaNocauteado && !ataque.atingidos.includes(alvo) && estaNaAlturaDoGolpe(alvo, altura);
   function acertar(ataque, alvo, direcaoX, direcaoZ) {
     ataque.atingidos.push(alvo);
     if (ataque.atingidos.length === 1) acoes.aoAcertar();
@@ -88,6 +90,7 @@ export function criarEspecial(jogador, acoes) {
       );
       if (!bolha) continue;
       bolha.ataque = ataque;
+      bolha.altura += posicao.y; // no ar, desce até o chão (projeteis.js)
       bolha.tamanho = 0.8 + Math.random() * 0.4;
       saindo.mob.bafo = 1; // a boca abre
       if (saindo.feitas % 3 === 0) acoes.tocarBolha();
@@ -111,7 +114,7 @@ export function criarEspecial(jogador, acoes) {
     const grossura = Math.min(1, 0.3 + saindo.tempo / JATO.abrir, Math.max(0.01, (JATO.duracao - saindo.tempo) / JATO.fechar));
     const comprimento = acoes.lerMapa().jatos?.soltarReto(donoDoJato, JATO.alcance * Math.min(1, saindo.tempo / JATO.abrir), grossura) ?? 0;
     for (const alvo of acoes.listarAlvos()) {
-      if (!podeAcertar(ataque, alvo)) continue;
+      if (!podeAcertar(ataque, alvo, posicao.y)) continue;
       const ateElaX = alvo.x - posicao.x;
       const ateElaZ = alvo.z - posicao.z;
       const aoLongo = ateElaX * direcaoX + ateElaZ * direcaoZ;
@@ -126,7 +129,8 @@ export function criarEspecial(jogador, acoes) {
       const combate = acoes.lerCombate();
       const mob = combate.mobPego?.mob;
       if (!mob) return;
-      const ataque = { atingidos: [], altura: jogador.modelo.position.y, forca: combate.forcaDoGolpe };
+      const ataque = { atingidos: [], forca: combate.forcaDoGolpe };
+      for (const alvo of acoes.jogarNoChao(golpe)) acertar(ataque, alvo, Math.sin(golpe.angulo), Math.cos(golpe.angulo));
       saindo = { golpe, mob, desenho: ESPECIAIS[mob.idDoTipo] ?? ESPECIAIS.peixe, tempo: 0, feitas: 0, ataque };
     },
     // A cada quadro, antes dos jatos e dos projéteis. Apanhou, pulou ou jogou o bicho: para de sair
@@ -148,20 +152,20 @@ export function criarEspecial(jogador, acoes) {
       for (const alvo of acoes.listarAlvos()) {
         const distanciaX = alvo.x - tiro.x;
         const distanciaZ = alvo.z - tiro.z;
-        if (Math.hypot(distanciaX, distanciaZ) > RAIO_DO_ACERTO + (alvo.raio || 0) || !podeAcertar(ataque, alvo)) continue;
+        if (Math.hypot(distanciaX, distanciaZ) > RAIO_DO_ACERTO + (alvo.raio || 0) || !podeAcertar(ataque, alvo, tiro.altura - ALTURA_DO_VOO)) continue;
         acertar(ataque, alvo, Math.sin(tiro.angulo), Math.cos(tiro.angulo));
         return true;
       }
       return false;
     },
     // Quem a bolha da piranha persegue: o mais perto que ainda não levou deste especial (ou null)
-    acharPerseguido({ x, z, ataque }) {
+    acharPerseguido({ x, z, ataque, altura }) {
       let maisPerto = null;
       let menorDistancia = ALCANCE_DE_QUEM_PERSEGUE;
       if (!ataque) return null;
       for (const alvo of acoes.listarAlvos()) {
         const distancia = Math.hypot(alvo.x - x, alvo.z - z);
-        if (distancia >= menorDistancia || !podeAcertar(ataque, alvo)) continue;
+        if (distancia >= menorDistancia || !podeAcertar(ataque, alvo, altura - ALTURA_DO_VOO)) continue;
         menorDistancia = distancia;
         maisPerto = alvo;
       }

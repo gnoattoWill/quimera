@@ -19,11 +19,22 @@ export const COMBOS = {
     { sequencia: 'FFF', pose: 'cima', peso: 1.25, preparo: 0.17, golpe: 0.26, duracao: 0.5, alcance: 2, avanco: 0.4, pausa: 0.09, tremor: 0.16 },
     { sequencia: 'FFFF', pose: 'apontar', ehEspecial: true, preparo: 0.13, golpe: 0.2, duracao: 0.62, avanco: 0.1 },
   ],
+  // No combo no ar (versão 1.1.26, comboNoAr.js): os mesmos, com menos passinho
+  comboNoAr: [
+    { sequencia: 'F', pose: 'ida', peso: 1, preparo: 0.1, golpe: 0.18, duracao: 0.36, alcance: 1.9, avanco: 0.1, pausa: 0.07, tremor: 0.08 },
+    { sequencia: 'FF', pose: 'volta', peso: 1, preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.1, pausa: 0.07, tremor: 0.09 },
+    { sequencia: 'FFF', pose: 'cima', peso: 1.25, preparo: 0.17, golpe: 0.26, duracao: 0.5, alcance: 2, avanco: 0.1, pausa: 0.09, tremor: 0.16 },
+    { sequencia: 'FFFF', pose: 'apontar', ehEspecial: true, preparo: 0.13, golpe: 0.2, duracao: 0.62, avanco: 0 },
+  ],
+  // Num pulo comum
   ar: [
     { sequencia: 'F', pose: 'ida', peso: 1, preparo: 0.1, golpe: 0.18, duracao: 0.36, alcance: 1.8, avanco: 0.2, pausa: 0.07, tremor: 0.08 },
     { sequencia: 'FF', pose: 'volta', peso: 1, preparo: 0.1, golpe: 0.19, duracao: 0.38, alcance: 1.9, avanco: 0.2, pausa: 0.07, tremor: 0.09 },
   ],
 };
+
+// Deslizar para cima depois de um golpe: varre de baixo para cima (só a pose: quem sobe já foi acertado)
+export const PASSO_DO_LANCAMENTO = { sequencia: '', pose: 'subir', naoAcerta: true, preparo: 0.03, golpe: 0.17, duracao: 0.34, avanco: 0 };
 
 // O próximo passo: continua a sequência, ou começa um combo novo com a entrada ('F')
 export function acharPassoDoCombo(lista, sequenciaAtual, entrada) {

@@ -188,6 +188,10 @@ let ultimosLugares = new WeakMap();
 export function seguirOChao(posicao) {
   empurrarParaDentro(posicao);
   let ultimo = ultimosLugares.get(posicao);
+  if (ultimo?.estaSeguro) {
+    posicao.y = ultimo.alturaDoCorpo;
+    return;
+  }
   const chao = obterAlturaDoChao(posicao.x, posicao.z, posicao.y);
   if (!ultimo) {
     if (posicao.y <= chao + 0.05) {
@@ -218,7 +222,7 @@ function obterRegistro(posicao) {
 // Está no ar? (pulando, lançado ou caindo)
 export function estaNoAr(posicao) {
   const ultimo = ultimosLugares.get(posicao);
-  return Boolean(ultimo) && (ultimo.velocidadeDaQueda < 0 || ultimo.alturaDoCorpo > obterAlturaDoChao(posicao.x, posicao.z, posicao.y) + 0.001);
+  return Boolean(ultimo) && (Boolean(ultimo.estaSeguro) || ultimo.velocidadeDaQueda < 0 || ultimo.alturaDoCorpo > obterAlturaDoChao(posicao.x, posicao.z, posicao.y) + 0.001);
 }
 
 // Joga o corpo para cima (metros por segundo); a gravidade traz de volta
@@ -226,6 +230,7 @@ export function lancarNoAr(posicao, velocidadeParaCima) {
   const ultimo = obterRegistro(posicao);
   ultimo.alturaDoCorpo = posicao.y;
   ultimo.velocidadeDaQueda = -velocidadeParaCima;
+  ultimo.estaSeguro = false;
   ultimo.momento = performance.now();
 }
 
@@ -236,6 +241,23 @@ export function prenderNaPosicao(posicao) {
   if (!ultimo) return;
   ultimo.alturaDoCorpo = posicao.y;
   ultimo.velocidadeDaQueda = 0;
+  ultimo.estaSeguro = false;
+  ultimo.momento = performance.now();
+}
+
+// Combo no ar (versão 1.1.26, comboNoAr.js): fica nesta altura, sem gravidade, até soltar...
+export function segurarNoAr(posicao, altura) {
+  const ultimo = obterRegistro(posicao);
+  ultimo.estaSeguro = true;
+  ultimo.alturaDoCorpo = posicao.y = altura;
+}
+// ...e volta a cair, já com esta velocidade (metros por segundo). Quem não estava seguro continua como está
+export function soltarNoAr(posicao, velocidade = 0) {
+  const ultimo = ultimosLugares.get(posicao);
+  if (!ultimo?.estaSeguro) return;
+  ultimo.estaSeguro = false;
+  ultimo.alturaDoCorpo = posicao.y;
+  ultimo.velocidadeDaQueda = velocidade;
   ultimo.momento = performance.now();
 }
 

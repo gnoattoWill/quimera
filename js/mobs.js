@@ -27,7 +27,7 @@ import { criarModeloDoBaiacu, criarModeloDoBochechudo, criarModeloDoPeixeBorbole
 import { posarBaiacu } from './baiacu.js';
 import { posarBochechudo } from './bochechudo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
-import { lancarNoAr, estaNoAr, prenderNaPosicao } from './terreno.js';
+import { estaNoAr, prenderNaPosicao, soltarNoAr } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
 import { acharCaminhoPelosBlocos } from './caminhoPelosBlocos.js';
 import { criarEstrelinhas, levarUmGolpe, DANO_DE_UM_GOLPE, ESTRELAS_DO_NOCAUTE, GOLPES_PARA_DERROTAR_MOB } from './estrelinhas.js';
@@ -303,16 +303,12 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     estaNocauteado: false, // 3 estrelas: atordoado, esperando ser pego (versão 1.0.12)
     aoSerCapturado: null, // a tela coloca: (mob) => conta para a onda
     aoSerSoltoPeloJogador: null, // a tela coloca: (mob) => volta a contar na onda
-    // Golpe num mob que está no ar: quica e continua lá em cima (o pesado não lança mais
-    // ninguém desde a versão 0.20.15).
-    lancarParaCima(velocidade) {
-      if (!mob.podeSerAcertado) return;
-      lancarNoAr(mob.modelo.position, velocidade);
-      // Lançado, sobe junto com o jogador (versão 0.20.53): o ataque é cortado
-      if (mob.vida > 0) mudarDeEstado(mob, estadoNoAr);
-    },
-    estaNoAr() {
-      return estaNoAr(mob.modelo.position);
+    noComboNoAr: false, // o combo no ar o leva (versão 1.1.26, comboNoAr.js)
+    // Jogado para cima: o ataque é cortado; o tonto continua tonto
+    serLancado() {
+      mob.noComboNoAr = true;
+      mob.tranco = 1;
+      if (!mob.estaNocauteado) mudarDeEstado(mob, estadoNoAr);
     },
     // Chamado pelo combate (a mesma forma dos chefes). Versão 1.0.6 (decisão do dono): sem vida;
     // todo golpe que acerta acende uma estrelinha e o último derrota (o tamanho do dano não importa).
@@ -326,6 +322,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
       // Versão 1.0.13 (pedido do dono): nocauteado que apanha do bicho da mão voa para fora da
       // ilha (a tela acha o ponto no mar: aoApanharNocauteado). Sem a tela, só o tranco.
       if (mob.estaNocauteado) {
+        if (mob.noComboNoAr) return; // no combo no ar, só o golpe final o joga no mar
         mob.aoApanharNocauteado?.(mob, frenteX, frenteZ);
         return;
       }
@@ -747,6 +744,8 @@ function colocarMobEmCasa(mob, x, z, y = 0) {
   mob.z = z;
   mob.alturaDaQueda = undefined;
   mob.modelo.position.set(x, altura, z);
+  mob.noComboNoAr = false;
+  soltarNoAr(mob.modelo.position);
   mob.estaPego = false;
   mob.capturado = false;
   mob.modelo.rotation.set(0, mob.angulo, 0);
@@ -903,7 +902,7 @@ function separarMobs(mobs, contexto, segundos) {
   const chefe = contexto.lerChefe();
   const passoMaximo = VELOCIDADE_AO_SE_AFASTAR * segundos;
   for (const mob of mobs) {
-    if (!mob.podeSerAcertado || !mob.modelo.visible) continue;
+    if (!mob.podeSerAcertado || !mob.modelo.visible || mob.noComboNoAr) continue;
     // O jogador não empurra o mob (versão 0.20.15, decisão do dono): quem sai é o jogador
     const estaNaMesmaAltura = Math.abs(mob.modelo.position.y - contexto.posicaoDoJogador.y) < ALTURA_PARA_SE_EMPURRAR;
     if (estaNaMesmaAltura) afastarJogadorDoInimigo(contexto, mob.x, mob.z, mob.raio + DISTANCIA_MINIMA_DO_JOGADOR);

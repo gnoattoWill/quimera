@@ -175,7 +175,7 @@
   - [x] **Versão 1.1.23:** chefes sem a onda de raiva e com metade do dano (GDD 9.1.23).
   - [x] **Versão 1.1.24:** Tamarutaca com a chuva de socos (GDD 9.1.24).
   - [x] **Versão 1.1.25:** combo de 3 golpes e o especial do bicho da mão (GDD 9.1.25).
-  - [ ] **Versão 1.1.26:** combo no ar: deslizar depois de um golpe joga o bicho para cima (GDD 9.1.25).
+  - [x] **Versão 1.1.26:** combo no ar: deslizar depois de um golpe joga o bicho para cima (GDD 9.1.26).
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

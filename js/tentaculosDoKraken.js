@@ -59,7 +59,7 @@ export function criarTentaculos(cena, opcoes, partesDoKraken) {
     const tentaculo = {
       ehTentaculo: true, indice, corpo, sombra, modelo: alvo,
       doMeioX: Math.sin(angulo) * DISTANCIA_DO_MEIO, doMeioZ: -Math.cos(angulo) * DISTANCIA_DO_MEIO,
-      baseX: 0, baseZ: 0, angulo: 0, x: 0, y: 0, z: 0, raio: 0.6,
+      baseX: 0, baseZ: 0, angulo: 0, x: 0, y: 0, z: 0, raio: 0.6, alturaAMaisDoAlvo: 1, // o do combo no ar também pega
       vida: VIDA_DE_CADA_TENTACULO, estado: 'guardado', tempo: 0, tempoVivo: indice * 1.7,
       batida: 0, // 0 = levantado, 1 = deitado no convés
       profundidade: PROFUNDIDADE_ESCONDIDO, tranco: 0, podeSerAcertado: false, chefe: null,
