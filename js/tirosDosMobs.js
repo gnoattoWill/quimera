@@ -3,11 +3,12 @@
 // DE CADA VEZ, virando o corpo; juntas, elas formam um desenho com vãos para passar.
 // mobs.js diz a hora (contexto.comecarSopro e contexto.soprar); aqui se decide para onde vai cada bolha.
 //
-// Desenhos (cada peixe usa um depois do outro):
-// - vaivém:  varre a frente de um lado ao outro, como uma mangueira (desde a ilha 1)
-// - espiral: dá uma volta inteira em si mesmo (desde a ilha 1)
-// - pinça:   uma para cada lado, em curva, que se fecham na frente, e uma no meio (desde a ilha 2)
-// - flor:    uma volta com bolhas rápidas e lentas, que viram pétalas (desde a ilha 3)
+// Desenhos (cada peixe usa um depois do outro). Desde a versão 1.1.16 (pedido do dono: "os tiros dos mobs no estilo
+// Nier também"), em várias alturas, como os golpes dos chefes (golpesNoAr.js):
+// - vaivém:  varre a frente de um lado ao outro, e as bolhas sobem e descem (desde a ilha 1)
+// - chafariz: gira soprando para cima, e elas caem em volta, cada vez mais longe (desde a ilha 1)
+// - pinça:   duas baixas em curva, que se fecham na frente, e uma alta no meio: ali se passa sem pular (desde a ilha 2)
+// - cúpula:  duas voltas subindo: as de baixo para os lados, as outras cada vez mais para o alto (desde a ilha 3)
 
 // ===== Valores para ajustar testando =====
 const MAXIMO_DE_TIROS_NA_TELA = 60; // contando os do chefe: acima disto a bolha não sai
@@ -22,12 +23,16 @@ const DESENHOS = [
     desdeAIlha: 1, quantidade: 11, aMais: 3, intervalo: 0.13,
     mirar(tiro, i, quantidade) {
       tiro.desvio = 0.8 * Math.sin((i / (quantidade - 1)) * Math.PI * 2);
+      Object.assign(tiro.voo, { sobe: 2, ritmo: 2.6, comeco: i * 0.9 });
     },
   },
   {
     desdeAIlha: 1, quantidade: 14, aMais: 4.5, intervalo: 0.11,
     mirar(tiro, i, quantidade) {
-      tiro.desvio = (i / quantidade) * Math.PI * 2;
+      const fracao = i / quantidade;
+      tiro.desvio = fracao * Math.PI * 4;
+      tiro.velocidade = 0.7 + 1.9 * fracao;
+      Object.assign(tiro.voo, { velocidadeY: 5, gravidade: 4.4 }); // uns 2,4 s no ar
     },
   },
   {
@@ -36,20 +41,23 @@ const DESENHOS = [
       const ladoDaBolha = (i % 3) - 1; // um lado, o meio, o outro
       tiro.desvio = ladoDaBolha * 0.6;
       tiro.curva = -ladoDaBolha * 0.5;
+      if (ladoDaBolha === 0) tiro.voo.y = 2;
     },
   },
   {
     desdeAIlha: 3, quantidade: 16, aMais: 6, intervalo: 0.09,
     mirar(tiro, i, quantidade) {
-      const volta = (i / quantidade) * Math.PI * 2;
-      tiro.desvio = volta;
-      tiro.velocidade = VELOCIDADE * (0.85 + 0.35 * Math.cos(volta * 4));
+      const subida = [0, 0.75, 0, 0.35][i % 4]; // radianos acima do chão
+      tiro.desvio = (i / quantidade) * Math.PI * 4;
+      tiro.velocidade = VELOCIDADE * Math.cos(subida);
+      tiro.voo.velocidadeY = VELOCIDADE * Math.sin(subida);
     },
   },
 ];
 // ========================================
 
-const tiro = { desvio: 0, curva: 0, velocidade: 0 }; // reaproveitado
+const SEM_VOO = { y: 0, velocidadeY: 0, gravidade: 0, sobe: 0, ritmo: 0, comeco: 0 }; // projeteis.js, soltar
+const tiro = { desvio: 0, curva: 0, velocidade: 0, voo: { ...SEM_VOO } }; // reaproveitado
 
 // O que cada mob guarda do sopro dele (mob.sopro)
 export function criarSopro() {
@@ -84,7 +92,7 @@ export function soprarBolhas(projeteis, mob, segundos) {
     if (projeteis.contar() >= MAXIMO_DE_TIROS_NA_TELA) continue;
     const angulo = sopro.frente + tiro.desvio;
     const distancia = mob.raio + 0.25; // sai da boca
-    const bolha = projeteis.soltar('bolhaDoPeixe', mob.x + Math.sin(angulo) * distancia, mob.z + Math.cos(angulo) * distancia, angulo, tiro.velocidade, tiro.curva);
+    const bolha = projeteis.soltar('bolhaDoPeixe', mob.x + Math.sin(angulo) * distancia, mob.z + Math.cos(angulo) * distancia, angulo, tiro.velocidade, tiro.curva, tiro.voo);
     if (!bolha) continue;
     bolha.tamanho = 0.8 + Math.random() * 0.4; // umas maiores, outras menores
     sairam += 1;
@@ -97,6 +105,7 @@ export function soprarBolhas(projeteis, mob, segundos) {
 function mirarBolha(sopro, i) {
   tiro.curva = 0;
   tiro.velocidade = VELOCIDADE;
+  Object.assign(tiro.voo, SEM_VOO);
   sopro.desenho.mirar(tiro, i, sopro.quantidade);
   tiro.desvio *= sopro.lado;
   tiro.curva *= sopro.lado;

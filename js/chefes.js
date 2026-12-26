@@ -268,6 +268,7 @@ export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
   chefe.jaDesenhou = false; // desenhosDosChefes.js
   chefe.acabouDeDesenhar = false;
   chefe.jaDeuOGolpeFinal = false; // golpesDaFaseFinal.js
+  Object.assign(chefe, { acabouDeDarGolpeNoAr: false, pediuGolpeNoAr: false, golpesNoArDados: 0 }); // golpesNoAr.js
   chefe.golpesSeguidos = 0;
   chefe.golpesAteARaiva = 0;
   chefe.tempoDaRaiva = -1;

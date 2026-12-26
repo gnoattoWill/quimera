@@ -19,6 +19,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarRedemoinhoDeLama } from './golpesDaFaseFinal.js';
+import { criarChuvaEmEspiral, criarMuroEmCamadas, sortearGolpeNoAr } from './golpesNoAr.js';
 import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 import { virarRostoNoGolpe } from './rostoDoChefe.js';
 
@@ -279,6 +280,11 @@ function escolherAtaque(chefe) {
   if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
     chefe.ultimoAtaque = ESTADO_GEISERES;
     return ESTADO_GEISERES;
+  }
+  const golpeNoAr = sortearGolpeNoAr(chefe, GOLPES_NO_AR);
+  if (golpeNoAr) {
+    chefe.ultimoAtaque = golpeNoAr;
+    return golpeNoAr;
   }
   let opcoes = [ESTADO_INDO_PARA_A_POCA, ESTADO_INDO_PARA_A_POCA, ESTADO_AVISO_DA_RABADA, ESTADO_AVISO_DO_GIRO];
   if (chefe.fase >= 2 && Math.random() < CHANCE_DA_CHUVA) opcoes = [ESTADO_AVISO_DA_CHUVA];
@@ -546,6 +552,9 @@ const ESTADO_GEISERES = criarGeiseresDeLama({
 const ESTADO_REDEMOINHO = criarRedemoinhoDeLama({
   posarAviso: { achatado: 1, recuo: 1, raboErguido: 1 }, posar: { achatado: 0.6, boca: 1, raboErguido: 0.4, rabo: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
+// Em várias alturas (versão 1.1.16, golpesNoAr.js)
+const POSES_NO_AR = { posarAviso: { achatado: 1, recuo: 1, raboErguido: 1 }, posar: { achatado: 0.6, boca: 1, raboErguido: 0.6 }, lerProximo: () => ESTADO_RECUPERANDO };
+const GOLPES_NO_AR = [criarChuvaEmEspiral('lama', POSES_NO_AR), criarMuroEmCamadas('lama', POSES_NO_AR)];
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DO_CROCODILO = {

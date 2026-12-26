@@ -12,6 +12,7 @@
 // 4. ESCURIDÃO: cospe tinta no céu e fica noite. BOMBAS DE TINTA acendem onde vão estourar.
 // 5. FÚRIA FINAL: volta o dia, os COTOS dos tentáculos espirram de todos os lados, e tudo se mistura.
 import { criarCortinasDeNanquim, criarEstadoDoDesenho } from './desenhosDosChefes.js';
+import { criarOndulacao, criarCupula, sortearGolpeNoAr } from './golpesNoAr.js';
 import { pedirEscuridao, pedirLuz } from './escuridao.js';
 import * as THREE from 'three';
 import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo.js';
@@ -277,6 +278,8 @@ function escolherAtaque(chefe) {
   if (fase === FASE_DA_ESCURIDAO && ataquesDaFase === 0) return ESTADO_BOMBAS;
   if (fase === 5 && ataquesDaFase === 0) return ESTADO_COTOS;
   if (fase === 5 && ataquesDaFase % 3 === 1 && podeQuebrar) return ESTADO_QUEBRANDO;
+  const golpeNoAr = sortearGolpeNoAr(chefe, GOLPES_NO_AR);
+  if (golpeNoAr) return golpeNoAr;
   const poucosBichos = chefe.contexto.contarBichos() <= MAXIMO_DE_BICHOS_PARA_CUSPIR;
   const opcoes = [...ATAQUES_DA_FASE[fase], ...(poucosBichos ? [ESTADO_CUSPINDO_PEIXES] : [])].filter((estado) => estado !== chefe.ultimoAtaque);
   return opcoes[Math.floor(Math.random() * opcoes.length)];
@@ -522,6 +525,10 @@ const ESTADO_COTOS = criarEstadoDoDesenho({
     if (vez + 1 < COTOS.vezes) espirrarNoCoto(chefe, vez + 1);
   },
 }, { posarAviso: { furia: 1 }, posar: { furia: 1 }, lerProximo: () => ESTADO_RECUPERANDO });
+
+// Em várias alturas (versão 1.1.16, golpesNoAr.js)
+const POSES_NO_AR = { posarAviso: { inchar: 1, recuo: 0.6 }, posar: { boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO };
+const GOLPES_NO_AR = [criarOndulacao('nanquim', POSES_NO_AR), criarCupula('nanquim', POSES_NO_AR)];
 
 const ATAQUES_DA_FASE = {
   2: [ESTADO_ESPIRAL, ESTADO_LEQUES, ESTADO_CHUVA],

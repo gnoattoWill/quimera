@@ -108,6 +108,7 @@ import { FICHA_DO_CROCODILO } from './crocodilo.js';
 import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
+import { pedirGolpeNoAr } from './golpesNoAr.js';
 import { avisarTiroAoRosto } from './rostoDoChefe.js';
 import { criarEstouroDosTiros } from './estouroDosTiros.js';
 import { criarAtaqueDoMar } from './ataqueDoMar.js';
@@ -534,6 +535,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       chamarChefe();
     },
     deixarBravo: () => irritarChefe(mapa.chefe),
+    darGolpeNoAr: () => pedirGolpeNoAr(mapa.chefe), // no próximo ataque
     adiantarFase: () => adiantarFase(mapa.chefe),
     encherVida() {
       combate.vida = combate.vidaMaxima;

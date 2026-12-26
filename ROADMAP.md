@@ -166,7 +166,7 @@
   - [x] **Versão 1.1.13:** editor de mapas pela barra (Testes): pintar as peças com o dedo, testar na hora, copiar o mapa. As ilhas de onda sorteiam entre os desenhos do dono (GDD 9.1.13).
   - [x] **Versão 1.1.14:** o pagodinho toca o jogo todo, sem música própria dos chefes; os espinhos da Tropical só sobem quando pisam na placa (GDD 9.1.14).
   - [x] **Versão 1.1.15:** arena do Kraken em tileset: convés na mesma grade das ilhas, pedaços que caem bloco por bloco, e o navio no editor (GDD 9.1.15).
-  - [ ] **Versão 1.1.16:** tiros dos chefes em várias alturas (eixo Y), no estilo do Nier: cúpula, muro em camadas, ondulação e chuva em espiral.
+  - [x] **Versão 1.1.16:** tiros dos chefes e dos bichos em várias alturas (eixo Y), no estilo do Nier: cúpula, muro em camadas, ondulação e chuva em espiral (GDD 9.1.16).
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.
