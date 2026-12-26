@@ -8,25 +8,15 @@
 // Juntas: corpo (quadril) > tronco > cabeca; tronco > ombros[2] > cotovelos[2] > luvas[2];
 // corpo > patas[6] e cauda. Índice 0 = lado -x (a luva grande), 1 = lado +x.
 //
-// Ataques (cada um com aviso pela postura):
-// - UM-DOIS: ergue as luvas e balança; 2 socos rápidos para a frente, cada um com uma onda de choque pequena.
-// - SOCO-CANHÃO: 2 ou 3 socos rápidos (uma onda pequena cada); recua o braço grande e treme; soco no chão
-//   com uma onda de choque grande e rápida em linha reta; a luva fica PRESA na areia um instante.
-// - INVESTIDA: abaixa a cabeça e raspa a areia; corre em linha reta; batendo em pedra ou coqueiro
-//   para; se frear sem bater em nada, vira e dá mais um soco.
-// - TERREMOTO (só na fase 2): levanta as duas luvas, bate no chão; um anel de choque se espalha e
-//   é preciso PULAR por cima dele; depois ela gira socando em volta, 8 socos e 8 ondas.
-// - PAREDÃO (fase 2) e TEMPORAL DE SOCOS (fase 3): socosDaTamarutaca.js.
+// Só 4 ataques (versão 1.1.21, pedido do dono), todos desde a 1ª fase e com aviso pela postura:
+// - INVESTIDA (físico, arrancada): abaixa a cabeça e raspa o chão; corre em linha reta, envolvida pela onda de choque
+//   como um foguete; batendo em pedra ou coqueiro, para.
+// - UM-DOIS (físico, curto alcance): ergue as luvas e balança; 2 socos rápidos para a frente, sem onda.
+// - RAJADA DE SOCOS e ESTOURO (tiros): socosDaTamarutaca.js.
 import * as THREE from 'three';
 import { criarTamarutacaNoJogo, vestirTamarutaca } from './chefesIlustrados/tamarutacaNoJogo.js';
-import { obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
-import { criarGeometriaDoContorno } from './geometriaFacetada.js';
-import { criarGeometriaDaOndaDeChoque, medirMeiaLargura, ondaDeChoqueAlcanca, obterMaterialDaOndaDeChoque, COR_DA_ONDA_DE_CHOQUE } from './ondaDeChoque.js';
-import { criarAnelDeOnda } from './anelDeOnda.js';
-import { ehHoraDoDesenho } from './desenhosDosChefes.js';
-import { ehHoraDoGolpeFinal } from './golpesDaFaseFinal.js';
-import { criarParedao, criarSerieDeSocos, criarTemporalDeSocos, soltarOndaDoSoco } from './socosDaTamarutaca.js';
-import { RAIO_DA_ILHA } from './ilhas.js';
+import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque } from './ondaDeChoque.js';
+import { criarRajadaDeSocos, criarEstouro } from './socosDaTamarutaca.js';
 import {
   mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
   tentarAcertarJogador, sortearEntre,
@@ -44,8 +34,7 @@ const VELOCIDADE_DE_VIRAR = 3.5; // radianos por segundo
 const DISTANCIA_QUE_ELA_QUER_FICAR = 2.1; // metros do jogador (de centro a centro)
 const ESPERA_ENTRE_ATAQUES_MINIMA = 0.25; // segundos rondando antes do próximo ataque (era 0,45)
 const ESPERA_ENTRE_ATAQUES_MAXIMA = 0.6; // (era 0,9)
-const DISTANCIA_DE_PERTO = 3; // metros: até aqui vale o um-dois
-const DISTANCIA_DE_LONGE = 6.5; // metros: daqui em diante, só a investida (ou o terremoto)
+const DISTANCIA_DE_PERTO = 3; // metros: até aqui vale o um-dois; mais longe, a investida
 // Um-dois
 const AVISO_DO_UM_DOIS = 0.55; // segundos
 const TEMPO_DE_CADA_SOCO = 0.3;
@@ -53,37 +42,13 @@ const ALCANCE_DO_SOCO = 2.6; // metros do centro dela
 const ANGULO_DO_SOCO = 0.75; // radianos para cada lado da frente
 const AVANCO_EM_CADA_SOCO = 0.5; // metros para a frente
 const FORCA_DO_SOCO = 0.55; // de 0 a 1: o quanto o jogador voa
-// Soco-canhão
-const AVISO_DO_CANHAO = 0.65; // (0,8 até a 1.0.65: agora os socos pequenos já avisam)
-const MOMENTO_DO_CANHAO = 0.18; // segundos do soco até a luva bater no chão
-const VELOCIDADE_DA_ONDA_DE_CHOQUE = 9; // metros por segundo
-const ALCANCE_DA_ONDA_DE_CHOQUE = 9; // metros
-const ALTURA_DO_ARCO_GRANDE = 0.34; // metros (a largura: ondaDeChoque.js)
-const FORCA_DA_ONDA_DE_CHOQUE = 0.8;
-const TEMPO_COM_A_LUVA_PRESA = 1.6; // segundos: com o de puxar dá os 2 parados de todo golpe (versão 1.0.84)
-const TEMPO_PUXANDO_A_LUVA = 0.4;
 // Investida
 const AVISO_DA_INVESTIDA = 0.8;
 const VELOCIDADE_DA_INVESTIDA = 10.5; // metros por segundo
 const DURACAO_MAXIMA_DA_INVESTIDA = 1.3; // segundos
 const FORCA_DA_INVESTIDA = 1;
-// Terremoto (fase 2)
-const AVISO_DO_TERREMOTO = 0.75;
-const MOMENTO_DO_TERREMOTO = 0.18;
-const VELOCIDADE_DO_ANEL = 5.5; // metros por segundo
-const RAIO_MAXIMO_DO_ANEL = 10; // metros
-const MEIA_LARGURA_DO_ANEL = 0.45; // metros
-const FORCA_DO_TERREMOTO = 0.7;
-const CHANCE_DO_TERREMOTO = 0.45; // na fase 2, a cada ataque
-// Um soco, uma onda (versão 1.0.66, pedido do dono): os tiros são ondas de choque pequenas, iguais à do
-// soco-canhão, e cada uma sai de um soco (socosDaTamarutaca.js)
-const SOCOS_ANTES_DO_CANHAO = [2, 3]; // por fase: na 1ª, e da 2ª em diante
-const AVISO_DOS_SOCOS_DO_CANHAO = 0.5;
-const INTERVALO_DOS_SOCOS_DO_CANHAO = 0.34;
-const PARADA_ANTES_DO_SOCO_DA_INVESTIDA = 0.45; // freou sem bater em nada: vira e dá 1 soco
-const SOCOS_DO_TERREMOTO = 8; // em volta dela, atrás do anel
-const INTERVALO_DOS_SOCOS_DO_TERREMOTO = 0.24;
-const VELOCIDADE_DAS_ONDAS_DO_TERREMOTO = 3;
+// A onda de choque em volta do corpo, na investida
+const VAPOR = { tamanho: 2.9, altura: 1.05, naFrente: 0.75, crescer: 7 }; // crescer: por segundo, de 0 a 1
 // ========================================
 
 const ALTURA_DO_QUADRIL = 0.4;
@@ -102,25 +67,19 @@ const POSES_DAS_ACOES = {
   avisoUmDois: { ombros: [[-1.3, 0.2], [-1.3, 0.2]], cotovelos: [[-1.7, 0.5], [-1.7, 0.5]], troncoX: 0.05, troncoY: 0, cabecaX: 0.1, alturaDoQuadril: 0.04 },
   socoA: { ombros: [[-1.45, 0.05], [-0.4, 0.35]], cotovelos: [[-0.1, 0], [-1.9, 0.35]], troncoX: 0.35, troncoY: 0.35, cabecaX: 0.1, alturaDoQuadril: -0.04 },
   socoB: { ombros: [[-0.4, 0.35], [-1.45, 0.05]], cotovelos: [[-1.9, 0.35], [-0.1, 0]], troncoX: 0.35, troncoY: -0.35, cabecaX: 0.1, alturaDoQuadril: -0.04 },
-  // Socos no chão (versão 1.0.66): a onda sai da luva que bateu
-  socoNoChaoA: { ombros: [[-1.12, 0.06], [-0.2, 0.4]], cotovelos: [[0, 0], [-1.9, 0.3]], troncoX: 0.55, troncoY: 0.38, cabecaX: 0, alturaDoQuadril: -0.1 },
-  socoNoChaoB: { ombros: [[-0.2, 0.4], [-1.12, 0.06]], cotovelos: [[-1.9, 0.3], [0, 0]], troncoX: 0.55, troncoY: -0.38, cabecaX: 0, alturaDoQuadril: -0.1 },
-  // Paredão: agachada, de braços bem abertos. Temporal: as duas luvas lá atrás, carregando
-  avisoParedao: { ombros: [[-0.7, 1.35], [-0.7, 1.35]], cotovelos: [[-0.4, 0], [-0.4, 0]], troncoX: 0.4, troncoY: 0, cabecaX: -0.1, alturaDoQuadril: -0.14 },
-  avisoTemporal: { ombros: [[0.85, 0.3], [0.85, 0.3]], cotovelos: [[-1.8, 0.1], [-1.8, 0.1]], troncoX: 0.35, troncoY: 0, cabecaX: -0.25, alturaDoQuadril: -0.08 },
-  avisoCanhao: { ombros: [[0.7, 0.35], [-0.9, 0.3]], cotovelos: [[-1.7, 0.2], [-1.7, 0.4]], troncoX: -0.1, troncoY: -0.45, cabecaX: 0.15, alturaDoQuadril: -0.06 },
-  canhao: { ombros: [[-1.05, 0.08], [-0.4, 0.4]], cotovelos: [[0, 0], [-1.6, 0.3]], troncoX: 0.65, troncoY: 0.3, cabecaX: 0.1, alturaDoQuadril: -0.14 },
+  // As duas luvas lá atrás, carregando
+  avisoRajada: { ombros: [[0.85, 0.3], [0.85, 0.3]], cotovelos: [[-1.8, 0.1], [-1.8, 0.1]], troncoX: 0.35, troncoY: 0, cabecaX: -0.25, alturaDoQuadril: -0.08 },
   avisoInvestida: { ombros: [[-1.0, 0.15], [-1.0, 0.15]], cotovelos: [[-1.2, 0.3], [-1.2, 0.3]], troncoX: 0.6, troncoY: 0, cabecaX: 0.35, alturaDoQuadril: -0.1 },
   investida: { ombros: [[-1.35, 0.1], [-1.35, 0.1]], cotovelos: [[-0.7, 0.35], [-0.7, 0.35]], troncoX: 0.75, troncoY: 0, cabecaX: 0.4, alturaDoQuadril: -0.06 },
-  avisoTerremoto: { ombros: [[-2.9, 0.2], [-2.9, 0.2]], cotovelos: [[-0.5, 0.3], [-0.5, 0.3]], troncoX: -0.25, troncoY: 0, cabecaX: -0.15, alturaDoQuadril: 0.08 },
-  terremoto: { ombros: [[-0.75, 0.15], [-0.75, 0.15]], cotovelos: [[0, 0.1], [0, 0.1]], troncoX: 0.6, troncoY: 0, cabecaX: 0.2, alturaDoQuadril: -0.16 },
+  avisoEstouro: { ombros: [[-2.9, 0.2], [-2.9, 0.2]], cotovelos: [[-0.5, 0.3], [-0.5, 0.3]], troncoX: -0.25, troncoY: 0, cabecaX: -0.15, alturaDoQuadril: 0.08 },
+  estouro: { ombros: [[-0.75, 0.15], [-0.75, 0.15]], cotovelos: [[0, 0.1], [0, 0.1]], troncoX: 0.6, troncoY: 0, cabecaX: 0.2, alturaDoQuadril: -0.16 },
   furia: { ombros: [[-1.5, 1.15], [-1.5, 1.15]], cotovelos: [[-0.6, -0.2], [-0.6, -0.2]], troncoX: -0.3, troncoY: 0, cabecaX: -0.35, alturaDoQuadril: 0.05 },
   tonta: { ombros: [[0.05, 0.25], [0.05, 0.25]], cotovelos: [[-0.3, 0], [-0.3, 0]], troncoX: 0.3, troncoY: 0, cabecaX: 0.45, alturaDoQuadril: -0.08 },
 };
 const ORDEM_DAS_ACOES = Object.keys(POSES_DAS_ACOES);
 // A pose zerada (a base dos chefes usa para começar cada quadro); os valores extras:
-// passo (fase das patas), corrida (0 a 1), tremor (0 a 1), preso (a luva grande presa no chão, 0 a 1)
-export const POSE_ZERADA_DA_TAMARUTACA = Object.fromEntries([...ORDEM_DAS_ACOES, 'passo', 'corrida', 'tremor', 'preso'].map((chave) => [chave, 0]));
+// passo (fase das patas), corrida (0 a 1), tremor (0 a 1)
+export const POSE_ZERADA_DA_TAMARUTACA = Object.fromEntries([...ORDEM_DAS_ACOES, 'passo', 'corrida', 'tremor'].map((chave) => [chave, 0]));
 const poseMisturada = { ombros: [[0, 0], [0, 0]], cotovelos: [[0, 0], [0, 0]], troncoX: 0, troncoY: 0, cabecaX: 0, alturaDoQuadril: 0 };
 
 function misturarPose(alvo, peso) {
@@ -152,9 +111,9 @@ export function posarTamarutaca(partes, pose, tempo = 0) {
   for (const acao of ORDEM_DAS_ACOES) misturarPose(POSES_DAS_ACOES[acao], Math.min(1, pose[acao] || 0));
 
   // Balanço de boxeador (some nas ações fortes), tremor de força, cambaleio de tonta, riso
-  const acaoForte = Math.min(1, pose.canhao + pose.investida + pose.terremoto + pose.tonta + pose.furia);
+  const acaoForte = Math.min(1, pose.investida + pose.estouro + pose.tonta + pose.furia);
   const balanco = Math.sin(tempo * 4.2) * (1 - acaoForte);
-  const tremor = Math.sin(tempo * 55) * 0.06 * Math.max(pose.tremor, pose.avisoCanhao, pose.furia * 0.7);
+  const tremor = Math.sin(tempo * 55) * 0.06 * Math.max(pose.tremor, pose.furia * 0.7);
   const cambaleio = Math.sin(tempo * 3) * pose.tonta;
   const risada = Math.sin(tempo * 30) * 0.05 * pose.riso;
   const balancoDasLuvas = Math.sin(tempo * 9) * 0.25 * pose.avisoUmDois;
@@ -168,8 +127,6 @@ export function posarTamarutaca(partes, pose, tempo = 0) {
     ombro.rotation.set(poseMisturada.ombros[i][0] + balancoDoBraco + tremor, 0, lado * poseMisturada.ombros[i][1]);
     partes.cotovelos[i].rotation.set(poseMisturada.cotovelos[i][0], 0, -lado * poseMisturada.cotovelos[i][1]);
   });
-  // Luva presa na areia: o braço grande puxa, tremendo
-  if (pose.preso > 0.01) partes.ombros[0].rotation.x += Math.sin(tempo * 24) * 0.05 * pose.preso;
   // Patas: andando, correndo ou raspando a areia (aviso da investida)
   const fase = pose.passo;
   partes.patas.forEach((pata, i) => {
@@ -186,91 +143,32 @@ export function posarTamarutaca(partes, pose, tempo = 0) {
   });
 }
 
-// ---------- Ondas de choque (a do soco-canhão e anel do terremoto) ----------
+// ---------- O vapor da investida ----------
 
-function criarExtrasDaTamarutaca(cena, opcoes) {
-  // O arco do soco-canhão: o mesmo dos outros socos, maior (ondaDeChoque.js)
-  const geometria = criarGeometriaDaOndaDeChoque();
-  const arco = new THREE.Mesh(geometria, obterMaterialDaOndaDeChoque());
-  arco.add(new THREE.Mesh(criarGeometriaDoContorno(geometria, CONTORNO_DO_CORPO * 0.8), obterMaterialDoContorno(opcoes)));
-  for (const malha of [arco, ...arco.children]) malha.frustumCulled = false;
-  arco.visible = false;
-  cena.add(arco);
-  const anel = criarAnelDeOnda(COR_DA_ONDA_DE_CHOQUE); // o do terremoto
-  cena.add(anel);
-  return {
-    arco,
-    anel,
-    onda: { ativa: false, x: 0, z: 0, direcaoX: 0, direcaoZ: 1, distancia: 0, jaAcertou: false },
-    terremoto: { ativo: false, x: 0, z: 0, raio: 0, jaAcertou: false },
-  };
+function criarExtrasDaTamarutaca(cena) {
+  const vapor = new THREE.Mesh(criarGeometriaDaOndaDeChoque(), obterMaterialDaOndaDeChoque());
+  vapor.frustumCulled = false; // a curvatura mexe nos pontos
+  vapor.renderOrder = 2; // com os tiros, depois das manchas do chão
+  vapor.visible = false;
+  cena.add(vapor);
+  return { vapor, forcaDoVapor: 0 };
 }
 
-function esconderExtrasDaTamarutaca(chefe) {
-  const extras = chefe.extras;
-  extras.onda.ativa = false;
-  extras.terremoto.ativo = false;
-  extras.arco.visible = false;
-  extras.anel.visible = false;
+function esconderExtrasDaTamarutaca({ extras }) {
+  extras.forcaDoVapor = 0;
+  extras.vapor.visible = false;
 }
 
-// Um bicho a acertou: a onda grande do soco-canhão estoura (o anel do terremoto não é tiro: continua)
-function estourarExtrasDaTamarutaca({ extras }, estouro) {
-  if (!extras.onda.ativa) return;
-  estouro.estourar(extras.arco.position.x, 0.4, extras.arco.position.z, COR_DA_ONDA_DE_CHOQUE);
-  extras.onda.ativa = false;
-  extras.arco.visible = false;
-}
-
-// A onda e o anel andam mesmo com o chefe em outro estado (são soltos no chão)
+// Abre quando ela arranca, vai com ela e se desfaz quando para. Não machuca: quem bate é o corpo
 function atualizarExtrasDaTamarutaca(chefe, segundos) {
-  const extras = chefe.extras;
-  const contexto = chefe.contexto;
-  const jogador = contexto.posicaoDoJogador;
-  const onda = extras.onda;
-  if (onda.ativa) {
-    onda.distancia += VELOCIDADE_DA_ONDA_DE_CHOQUE * segundos;
-    const frenteX = onda.x + onda.direcaoX * onda.distancia;
-    const frenteZ = onda.z + onda.direcaoZ * onda.distancia;
-    const centro = contexto.centroDaIlha;
-    const saiuDaIlha = Math.hypot(frenteX - centro.x, frenteZ - centro.z) > RAIO_DA_ILHA;
-    if (onda.distancia >= ALCANCE_DA_ONDA_DE_CHOQUE || saiuDaIlha) {
-      onda.ativa = false;
-      extras.arco.visible = false;
-    } else {
-      const meiaLargura = medirMeiaLargura(onda.distancia, true);
-      extras.arco.visible = true;
-      extras.arco.position.set(frenteX, 0.04, frenteZ);
-      extras.arco.rotation.y = Math.atan2(onda.direcaoX, onda.direcaoZ);
-      extras.arco.scale.set(meiaLargura, ALTURA_DO_ARCO_GRANDE * (1 + Math.sin(onda.distancia * 5) * 0.12), meiaLargura);
-      if (!onda.jaAcertou && !contexto.jogadorEstaNoAr() && ondaDeChoqueAlcanca(frenteX, frenteZ, onda.direcaoX, onda.direcaoZ, meiaLargura, jogador)) {
-        onda.jaAcertou = tentarAcertarJogador(chefe, frenteX - onda.direcaoX, frenteZ - onda.direcaoZ, FORCA_DA_ONDA_DE_CHOQUE);
-      }
-    }
-  }
-  const terremoto = extras.terremoto;
-  if (terremoto.ativo) {
-    terremoto.raio += VELOCIDADE_DO_ANEL * segundos;
-    if (terremoto.raio >= RAIO_MAXIMO_DO_ANEL) {
-      terremoto.ativo = false;
-      extras.anel.visible = false;
-    } else {
-      extras.anel.visible = true;
-      extras.anel.position.set(terremoto.x, 0, terremoto.z);
-      extras.anel.scale.set(terremoto.raio, 1, terremoto.raio);
-      extras.anel.material.opacity = 0.9 * (1 - terremoto.raio / RAIO_MAXIMO_DO_ANEL) + 0.1;
-      // Pular por cima: no ar, o anel passa por baixo
-      const distancia = Math.hypot(jogador.x - terremoto.x, jogador.z - terremoto.z);
-      if (!terremoto.jaAcertou && Math.abs(distancia - terremoto.raio) < MEIA_LARGURA_DO_ANEL && !contexto.jogadorEstaNoAr()) {
-        terremoto.jaAcertou = tentarAcertarJogador(chefe, terremoto.x, terremoto.z, FORCA_DO_TERREMOTO);
-      }
-    }
-  }
-}
-
-// Posição da luva grande (o soco-canhão bate ali): na frente do corpo
-function medirPontoDaLuva(chefe, distancia) {
-  return [chefe.x + Math.sin(chefe.angulo) * distancia, chefe.z + Math.cos(chefe.angulo) * distancia];
+  const { extras } = chefe;
+  const sentido = chefe.estado === ESTADO_INVESTIDA ? 1 : -1;
+  extras.forcaDoVapor = Math.max(0, Math.min(1, extras.forcaDoVapor + sentido * VAPOR.crescer * segundos));
+  extras.vapor.visible = extras.forcaDoVapor > 0;
+  if (!extras.vapor.visible) return;
+  extras.vapor.position.set(chefe.x + Math.sin(chefe.angulo) * VAPOR.naFrente, VAPOR.altura, chefe.z + Math.cos(chefe.angulo) * VAPOR.naFrente);
+  extras.vapor.rotation.y = chefe.angulo;
+  extras.vapor.scale.setScalar(VAPOR.tamanho * extras.forcaDoVapor);
 }
 
 // ---------- Estados de luta (máquina de estados) ----------
@@ -298,26 +196,14 @@ const ESTADO_RONDANDO = {
   },
 };
 
-// Escolhe o próximo ataque pela distância (sem repetir o anterior, se der)
+// Escolhe o próximo ataque pela distância, sem repetir o anterior
 function escolherAtaque(chefe, distancia) {
-  if (ehHoraDoGolpeFinal(chefe)) {
-    chefe.ultimoAtaque = ESTADO_TEMPORAL;
-    return ESTADO_TEMPORAL;
-  }
-  if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
-    chefe.ultimoAtaque = ESTADO_PAREDAO;
-    return ESTADO_PAREDAO;
-  }
-  const opcoes = [];
-  if (chefe.fase >= 2 && Math.random() < CHANCE_DO_TERREMOTO) opcoes.push(ESTADO_AVISO_DO_TERREMOTO);
-  else if (distancia <= DISTANCIA_DE_PERTO) opcoes.push(ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_UM_DOIS, ESTADO_SOCOS_DO_CANHAO);
-  else if (distancia <= DISTANCIA_DE_LONGE) opcoes.push(ESTADO_SOCOS_DO_CANHAO, ESTADO_AVISO_DA_INVESTIDA);
+  const opcoes = [ESTADO_RAJADA, ESTADO_ESTOURO];
+  if (distancia <= DISTANCIA_DE_PERTO) opcoes.push(ESTADO_AVISO_DO_UM_DOIS, ESTADO_AVISO_DO_UM_DOIS);
   else opcoes.push(ESTADO_AVISO_DA_INVESTIDA);
   const semRepetir = opcoes.filter((estado) => estado !== chefe.ultimoAtaque);
-  const lista = semRepetir.length > 0 ? semRepetir : opcoes;
-  const escolhido = lista[Math.floor(Math.random() * lista.length)];
-  chefe.ultimoAtaque = escolhido;
-  return escolhido;
+  chefe.ultimoAtaque = semRepetir[Math.floor(Math.random() * semRepetir.length)];
+  return chefe.ultimoAtaque;
 }
 
 const ESTADO_RECUPERANDO = criarEstadoRecuperando(() => ESTADO_RONDANDO);
@@ -348,7 +234,7 @@ const ESTADO_UM_DOIS = {
     // Cada soco acerta no meio do movimento
     const momentoDoSoco = (chefe.dados.socosDados + 0.5) * TEMPO_DE_CADA_SOCO;
     if (chefe.dados.socosDados < 2 && tempo >= momentoDoSoco) {
-      soltarOndaDoSoco(chefe, chefe.dados.socosDados === 0 ? -1 : 1);
+      virarRostoNoGolpe(chefe, chefe.dados.socosDados === 0 ? 1 : -1); // a cara acompanha o ombro que vai para a frente
       chefe.dados.socosDados += 1;
       chefe.contexto.efeitos.soco();
       const ateOJogador = medirAteOJogador(chefe);
@@ -363,60 +249,6 @@ const ESTADO_UM_DOIS = {
   },
 };
 
-// Soco-canhão: primeiro uns socos rápidos, um por onda...
-const ESTADO_SOCOS_DO_CANHAO = criarSerieDeSocos({
-  nome: 'socosDoCanhao', aviso: AVISO_DOS_SOCOS_DO_CANHAO, posarAviso: { avisoCanhao: 0.6 },
-  lerTotal: (chefe) => SOCOS_ANTES_DO_CANHAO[chefe.fase >= 2 ? 1 : 0], intervalo: INTERVALO_DOS_SOCOS_DO_CANHAO,
-  lerProximo: () => ESTADO_AVISO_DO_CANHAO,
-});
-// ...recua o braço grande e treme...
-const ESTADO_AVISO_DO_CANHAO = {
-  nome: 'avisoDoCanhao',
-  atualizar(chefe, segundos) {
-    // Mira até perto do fim do aviso (dá para sair da linha no último instante)
-    if (chefe.tempoNoEstado < AVISO_DO_CANHAO * 0.75) virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR, segundos);
-    chefe.poseAlvo.avisoCanhao = 1;
-    chefe.poseAlvo.tremor = 1;
-    if (chefe.tempoNoEstado >= AVISO_DO_CANHAO) mudarDeEstadoDoChefe(chefe, ESTADO_CANHAO);
-  },
-};
-// ...soca o chão: a onda de choque sai em linha reta e a luva fica presa
-const ESTADO_CANHAO = {
-  nome: 'canhao',
-  ehFisico: true,
-  atualizar(chefe) {
-    chefe.poseAlvo.canhao = 1;
-    if (chefe.tempoNoEstado < MOMENTO_DO_CANHAO) return;
-    const [luvaX, luvaZ] = medirPontoDaLuva(chefe, 1.3);
-    const efeitos = chefe.contexto.efeitos;
-    efeitos.soco();
-    efeitos.tremer(0.3);
-    efeitos.ondaNoChao(luvaX, 0, luvaZ);
-    efeitos.poeira(luvaX, 0.2, luvaZ, 1.3);
-    Object.assign(chefe.extras.onda, {
-      ativa: true, x: luvaX, z: luvaZ, direcaoX: Math.sin(chefe.angulo), direcaoZ: Math.cos(chefe.angulo),
-      distancia: 0, jaAcertou: false,
-    });
-    mudarDeEstadoDoChefe(chefe, ESTADO_LUVA_PRESA);
-  },
-};
-const ESTADO_LUVA_PRESA = {
-  nome: 'luvaPresa',
-  tempoReal: true, // não encurta com a velocidade
-  atualizar(chefe) {
-    const puxando = chefe.tempoNoEstado >= TEMPO_COM_A_LUVA_PRESA;
-    chefe.poseAlvo.canhao = puxando ? 0.4 : 1;
-    chefe.poseAlvo.preso = puxando ? 0 : 1;
-    chefe.poseAlvo.tremor = puxando ? 1 : 0;
-    if (chefe.tempoNoEstado >= TEMPO_COM_A_LUVA_PRESA && !chefe.dados.soltou) {
-      chefe.dados.soltou = true;
-      const [luvaX, luvaZ] = medirPontoDaLuva(chefe, 1.3);
-      chefe.contexto.efeitos.poeira(luvaX, 0.2, luvaZ, 0.9); // arranca a luva da areia
-    }
-    if (chefe.tempoNoEstado >= TEMPO_COM_A_LUVA_PRESA + TEMPO_PUXANDO_A_LUVA) mudarDeEstadoDoChefe(chefe, ESTADO_RONDANDO);
-  },
-};
-
 // Investida: abaixa a cabeça e raspa a areia (a direção fica travada no fim do aviso)...
 const ESTADO_AVISO_DA_INVESTIDA = {
   nome: 'avisoDaInvestida',
@@ -426,13 +258,12 @@ const ESTADO_AVISO_DA_INVESTIDA = {
     chefe.dados.tempoAteAPoeira = (chefe.dados.tempoAteAPoeira ?? 0) - segundos;
     if (chefe.dados.tempoAteAPoeira <= 0) {
       chefe.dados.tempoAteAPoeira = 0.25;
-      const [pataX, pataZ] = medirPontoDaLuva(chefe, -0.3);
-      chefe.contexto.efeitos.poeira(pataX, 0.1, pataZ, 0.5);
+      chefe.contexto.efeitos.poeira(chefe.x - Math.sin(chefe.angulo) * 0.3, 0.1, chefe.z - Math.cos(chefe.angulo) * 0.3, 0.5);
     }
     if (chefe.tempoNoEstado >= AVISO_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_INVESTIDA);
   },
 };
-// ...e corre reto. Bateu em pedra ou coqueiro: para. Na beira ou no fim da corrida: freia e dá um soco.
+// ...e corre reto, até bater em pedra ou coqueiro, chegar na beira ou acabar a corrida
 const ESTADO_INVESTIDA = {
   nome: 'investida',
   ehFisico: true,
@@ -468,60 +299,11 @@ const ESTADO_INVESTIDA = {
       mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
       return;
     }
-    if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_SOCO_DEPOIS_DE_FREAR);
+    if (passo.bateuNaBeira || chefe.tempoNoEstado >= DURACAO_MAXIMA_DA_INVESTIDA) mudarDeEstadoDoChefe(chefe, ESTADO_RECUPERANDO);
   },
 };
-const ESTADO_SOCO_DEPOIS_DE_FREAR = criarSerieDeSocos({
-  nome: 'socoDepoisDeFrear', aviso: PARADA_ANTES_DO_SOCO_DA_INVESTIDA, posarAviso: { avisoCanhao: 0.7 },
-  lerTotal: () => 1, intervalo: INTERVALO_DOS_SOCOS_DO_CANHAO, lerProximo: () => ESTADO_RECUPERANDO,
-});
-
-// Terremoto (fase 2): levanta as duas luvas...
-const ESTADO_AVISO_DO_TERREMOTO = {
-  nome: 'avisoDoTerremoto',
-  atualizar(chefe, segundos) {
-    virarChefePara(chefe, medirAteOJogador(chefe).angulo, VELOCIDADE_DE_VIRAR, segundos);
-    chefe.poseAlvo.avisoTerremoto = 1;
-    chefe.poseAlvo.tremor = chefe.tempoNoEstado > AVISO_DO_TERREMOTO * 0.5 ? 1 : 0;
-    if (chefe.tempoNoEstado >= AVISO_DO_TERREMOTO) mudarDeEstadoDoChefe(chefe, ESTADO_TERREMOTO);
-  },
-};
-// ...bate no chão: o anel de choque se espalha (pule por cima)
-const ESTADO_TERREMOTO = {
-  nome: 'terremoto',
-  ehFisico: true,
-  atualizar(chefe) {
-    chefe.poseAlvo.terremoto = 1;
-    if (chefe.tempoNoEstado < MOMENTO_DO_TERREMOTO || chefe.dados.bateu) {
-      if (chefe.tempoNoEstado >= MOMENTO_DO_TERREMOTO + 0.35) {
-        mudarDeEstadoDoChefe(chefe, ESTADO_SOCOS_DO_TERREMOTO);
-      }
-      return;
-    }
-    chefe.dados.bateu = true;
-    virarRostoNoGolpe(chefe);
-    const efeitos = chefe.contexto.efeitos;
-    efeitos.terremoto();
-    efeitos.tremer(0.5);
-    efeitos.ondaNoChao(chefe.x, 0, chefe.z);
-    const [luvaX, luvaZ] = medirPontoDaLuva(chefe, 1.1);
-    efeitos.poeira(luvaX, 0.2, luvaZ, 1.6);
-    Object.assign(chefe.extras.terremoto, { ativo: true, x: chefe.x, z: chefe.z, raio: chefe.raio, jaAcertou: false });
-  },
-};
-// Depois do anel (que se pula), gira socando o chão em volta: uma onda por soco
-const ESTADO_SOCOS_DO_TERREMOTO = criarSerieDeSocos({
-  nome: 'socosDoTerremoto', lerTotal: () => SOCOS_DO_TERREMOTO, intervalo: INTERVALO_DOS_SOCOS_DO_TERREMOTO, velocidade: VELOCIDADE_DAS_ONDAS_DO_TERREMOTO,
-  preparar(chefe) {
-    chefe.dados.comeco = chefe.angulo;
-  },
-  medirAngulo: (chefe, indice) => chefe.dados.comeco + (indice / SOCOS_DO_TERREMOTO) * Math.PI * 2,
-  lerProximo: () => ESTADO_RECUPERANDO,
-});
-
-// Fase 2 e fase 3 (socosDaTamarutaca.js)
-const ESTADO_PAREDAO = criarParedao({ lerProximo: () => ESTADO_RECUPERANDO });
-const ESTADO_TEMPORAL = criarTemporalDeSocos({ lerProximo: () => ESTADO_RECUPERANDO });
+const ESTADO_RAJADA = criarRajadaDeSocos({ lerProximo: () => ESTADO_RECUPERANDO });
+const ESTADO_ESTOURO = criarEstouro({ lerProximo: () => ESTADO_RECUPERANDO });
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {
@@ -532,17 +314,14 @@ export const FICHA_DA_TAMARUTACA = {
   criarExtras: criarExtrasDaTamarutaca,
   atualizarExtras: atualizarExtrasDaTamarutaca,
   esconderExtras: esconderExtrasDaTamarutaca,
-  estourarExtras: estourarExtrasDaTamarutaca,
   raio: RAIO_DO_CORPO,
   alturaAMaisDoAlvo: 1.2,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
   golpes: [
-    { nome: 'Um-dois', estado: ESTADO_AVISO_DO_UM_DOIS },
-    { nome: 'Socos e soco-canhão', estado: ESTADO_SOCOS_DO_CANHAO },
     { nome: 'Investida', estado: ESTADO_AVISO_DA_INVESTIDA },
-    { nome: 'Terremoto', estado: ESTADO_AVISO_DO_TERREMOTO },
-    { nome: 'Paredão', estado: ESTADO_PAREDAO },
-    { nome: 'Temporal de socos', estado: ESTADO_TEMPORAL },
+    { nome: 'Um-dois', estado: ESTADO_AVISO_DO_UM_DOIS },
+    { nome: 'Rajada de socos', estado: ESTADO_RAJADA },
+    { nome: 'Estouro', estado: ESTADO_ESTOURO },
   ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
@@ -570,16 +349,11 @@ export const POSES_DA_TAMARUTACA_NO_VISUALIZADOR = [
   { nome: 'Aviso: um-dois', valores: { avisoUmDois: 1 } },
   { nome: 'Um-dois: 1º soco', valores: { socoA: 1 } },
   { nome: 'Um-dois: 2º soco', valores: { socoB: 1 } },
-  { nome: 'Soco no chão (luva grande)', valores: { socoNoChaoA: 1 } },
-  { nome: 'Soco no chão (outra luva)', valores: { socoNoChaoB: 1 } },
-  { nome: 'Aviso: soco-canhão', valores: { avisoCanhao: 1, tremor: 1 } },
-  { nome: 'Soco-canhão (luva presa)', valores: { canhao: 1, preso: 1 } },
   { nome: 'Aviso: investida', valores: { avisoInvestida: 1 } },
   { nome: 'Investida', valores: { investida: 1, corrida: 1 } },
   { nome: 'Sem vida', valores: { tonta: 1 } },
   { nome: 'Fúria (fase 2)', valores: { furia: 1, tremor: 1 } },
-  { nome: 'Aviso: terremoto', valores: { avisoTerremoto: 1, tremor: 1 } },
-  { nome: 'Terremoto', valores: { terremoto: 1 } },
-  { nome: 'Aviso: paredão', valores: { avisoParedao: 1, tremor: 1 } },
-  { nome: 'Aviso: temporal de socos', valores: { avisoTemporal: 1, tremor: 1 } },
+  { nome: 'Aviso: rajada de socos', valores: { avisoRajada: 1, tremor: 1 } },
+  { nome: 'Aviso: estouro', valores: { avisoEstouro: 1, tremor: 1 } },
+  { nome: 'Estouro', valores: { estouro: 1 } },
 ];

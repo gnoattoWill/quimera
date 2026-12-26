@@ -512,6 +512,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.21 Tamarutaca com 4 ataques e o cone de vapor (versão 1.1.21, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **4 ataques, todos desde a fase 1:** investida (arrancada) e um-dois (curto alcance), físicos; rajada de socos e estouro, de tiros (`js/socosDaTamarutaca.js`). Saíram o soco-canhão, o terremoto, o paredão e o temporal de socos. Ela não tem golpe novo nas fases 2 e 3.
+- **Escolha:** nunca repete o anterior. A até 3 m, um-dois, rajada ou estouro; mais longe, investida, rajada ou estouro.
+- **Rajada de socos:** 14, 21 ou 28 socos (por fase), varrendo 1,15 radiano para cada lado de onde o jogador está; uma onda por soco.
+- **Estouro:** uma roda de 10 ondas a cada batida, com 1, 2 ou 3 batidas (por fase). A primeira tem uma onda bem na direção do jogador, e a seguinte sai pelos vãos.
+- **A onda de choque é um cone de vapor** (`js/ondaDeChoque.js`), como o que envolve um foguete ao passar a velocidade do som: uma superfície só, lisa, branca e transparente, que desfia para trás. O dono escolheu entre 3 exemplos e pediu menor: a boca tem uns 0,6 m de raio. Acerta a 0,4 m do meio, tira o mesmo que os outros tiros de chefe, e quem pula passa por cima.
+- **Na investida**, uma onda grande envolve o corpo dela. É só enfeite: quem machuca é o corpo.
+
 ### 9.1.20 Piranha, placa na borda e fim do contorno escondido (versão 1.1.20, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Piranha** (verde-azulada, barriga vermelha, dentes à mostra; desde a **ilha 2**): solta poucas bolhas **vermelhas** que **viram atrás do jogador**. Página no catálogo, "Novo inimigo!", gorro e botão "Perseguição (piranha)" na sala de testes. Vida e dano iguais aos dos outros peixes.
   - São 4 bolhas na ilha 1 (sala de testes), 5 na ilha 2 e 6 da 3 em diante, uma a cada 0,4 s, para os dois lados. São mais lentas que as outras e viram no máximo 1,5 radiano por segundo: correndo em curva dá para escapar. Estouram sozinhas em 4,5 s (`segue`, em `js/projeteis.js`).

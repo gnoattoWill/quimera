@@ -1,5 +1,5 @@
 // Onda redonda que cresce no chão: uma fita deitada em roda, baixa por dentro e alta por fora. O raio vem da
-// escala (x e z). Usada no terremoto da Tamarutaca e na raiva dos chefes (raivaDoChefe.js).
+// escala (x e z). Usada na raiva dos chefes (raivaDoChefe.js).
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 

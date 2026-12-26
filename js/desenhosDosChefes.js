@@ -1,8 +1,8 @@
 // Os grandes desenhos de tiros da fase final de cada chefe (versão 1.0.50, pedido do dono: "faça
-// mais elementos de bullet hell no jogo"). Um por chefe, com o tiro dele (projeteis.js):
+// mais elementos de bullet hell no jogo"). Um por chefe, com o tiro dele (projeteis.js), menos a Tamarutaca, que tem
+// só 4 ataques:
 //
 // Chefe      | Desenho                                                             | Como se escapa
-// Tamarutaca | PAREDÃO (em socosDaTamarutaca.js)                                    | pelo buraco do muro
 // Moreia     | FLOR DE BRASAS: pétalas que se abrem para os dois lados             | entre as pétalas
 // Foca       | FLOCO DE NEVE: 6 braços com pontas, cada floco nos vãos do anterior | entre os braços
 // Tamboril   | ESPIRAIS CRUZADAS: vaga-lumes girando para os dois lados            | nos losangos
