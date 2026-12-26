@@ -2,7 +2,7 @@
 // objeto à parte: são blocos da mesma grade das ilhas, com o mesmo desenho de chão, beira e praia (pisoDeBlocos.js).
 // O desenho de cada uma está em mapasDoMundo.js. Quem as põe, sobe e afunda é mapaDaArena.js.
 import * as THREE from 'three';
-import { criarGrade, fecharGrade, lerMapa, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
+import { criarGrade, fecharGrade, lerMapa } from './gradeDeBlocos.js';
 import { criarMapaDaCosta, medirCosta } from './mapaDaCosta.js';
 import { obterMaterial } from './personagem.js';
 import { escreverPiso } from './pisoDeBlocos.js';
@@ -42,14 +42,8 @@ export function criarPonte(opcoes) {
       ponte.grade = fecharGrade(grade);
     },
     // paleta e tipo: os da ilha de onde ela sai. x, z: o meio dessa ilha. temVizinho(coluna, linha): há chão, de quem for
-    // navios: [{ x, z, raio }], a partir dali. O convés cobre a ponta da ponte: o bloco que fica todo embaixo não é
-    // desenhado (apareceria nas frestas), e nenhum enfeite fura as tábuas
-    desenhar(paleta, tipo, x, z, temVizinho, navios = []) {
-      const estaLivre = (doX, doZ) => navios.every((navio) => Math.hypot(doX - navio.x, doZ - navio.z) > navio.raio + 0.3);
-      const estaEmbaixo = ([coluna, linha]) => navios.some((navio) => [-1, 1].every((ladoX) => [-1, 1].every((ladoZ) => (
-        Math.hypot(coluna * TAMANHO_DO_BLOCO + ladoX - navio.x, linha * TAMANHO_DO_BLOCO + ladoZ - navio.z) < navio.raio))));
-      const grade = { ...ponte.grade, blocos: ponte.grade.blocos.filter((bloco) => !estaEmbaixo(bloco)) };
-      escreverPiso(malha.geometry, { grade, temTapete: () => false, temVizinho, x, z }, paleta, tipo, criarSorteio(SEMENTE_DOS_ENFEITES), estaLivre);
+    desenhar(paleta, tipo, x, z, temVizinho) {
+      escreverPiso(malha.geometry, { grade: ponte.grade, temTapete: () => false, temVizinho, x, z }, paleta, tipo, criarSorteio(SEMENTE_DOS_ENFEITES), () => true);
     },
   };
   return ponte;

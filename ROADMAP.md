@@ -165,7 +165,7 @@
   - [x] **Versão 1.1.12:** o mundo todo num tileset só: ilhas, pontes em ângulo reto, casa, vendedor, macaquinha e mar na mesma grade de blocos, com os mapas fixos em dados. Nuvens e navio não mudam (GDD 9.1.12).
   - [x] **Versão 1.1.13:** editor de mapas pela barra (Testes): pintar as peças com o dedo, testar na hora, copiar o mapa. As ilhas de onda sorteiam entre os desenhos do dono (GDD 9.1.13).
   - [x] **Versão 1.1.14:** o pagodinho toca o jogo todo, sem música própria dos chefes; os espinhos da Tropical só sobem quando pisam na placa (GDD 9.1.14).
-  - [ ] **Versão 1.1.15:** arena do Kraken em tileset: convés na mesma grade das ilhas, pedaços que caem bloco por bloco, e o navio no editor.
+  - [x] **Versão 1.1.15:** arena do Kraken em tileset: convés na mesma grade das ilhas, pedaços que caem bloco por bloco, e o navio no editor (GDD 9.1.15).
   - [ ] **Versão 1.1.16:** tiros dos chefes em várias alturas (eixo Y), no estilo do Nier: cúpula, muro em camadas, ondulação e chuva em espiral.
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
