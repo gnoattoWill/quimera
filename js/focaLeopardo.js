@@ -16,7 +16,6 @@ import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarNevasca } from './golpesDaFaseFinal.js';
-import { criarOndulacao, criarMuroEmCamadas, sortearGolpeNoAr } from './golpesNoAr.js';
 import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -169,11 +168,6 @@ function escolherAtaque(chefe, distancia) {
   if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
     chefe.ultimoAtaque = ESTADO_FLOCO;
     return ESTADO_FLOCO;
-  }
-  const golpeNoAr = sortearGolpeNoAr(chefe, GOLPES_NO_AR);
-  if (golpeNoAr) {
-    chefe.ultimoAtaque = golpeNoAr;
-    return golpeNoAr;
   }
   let opcoes = [ESTADO_AVISO_DO_DESLIZE, ESTADO_AVISO_DO_SOPRO, ESTADO_AVISO_DA_RABADA];
   if (distancia > DISTANCIA_PARA_MORDER) opcoes.push(ESTADO_AVISO_DO_DESLIZE);
@@ -367,10 +361,6 @@ const ESTADO_ESTALACTITES = {
 const ESTADO_FLOCO = criarFlocoDeNeve({
   posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
-
-// Em várias alturas (versão 1.1.16, golpesNoAr.js)
-const POSES_NO_AR = { posarAviso: { peito: 1, urro: 0.6 }, posar: { urro: 1, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO };
-const GOLPES_NO_AR = [criarOndulacao('neve', POSES_NO_AR), criarMuroEmCamadas('caco', POSES_NO_AR)];
 
 // Nevasca (fase 3, versão 1.0.57): vento de bolas de neve de um lado só
 const ESTADO_NEVASCA = criarNevasca({

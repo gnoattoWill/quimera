@@ -20,7 +20,6 @@ import { pedirLuz, pedirApagao } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarCarrosselDeLuzes } from './golpesDaFaseFinal.js';
-import { criarCupula, criarOndulacao, sortearGolpeNoAr } from './golpesNoAr.js';
 import { mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
 
 // ===== Valores para ajustar testando =====
@@ -216,11 +215,6 @@ function escolherAtaque(chefe) {
   if (chefe.fase >= 2 && ehHoraDoDesenho(chefe)) {
     chefe.ultimoAtaque = ESTADO_ESPIRAIS;
     return ESTADO_ESPIRAIS;
-  }
-  const golpeNoAr = sortearGolpeNoAr(chefe, GOLPES_NO_AR);
-  if (golpeNoAr) {
-    chefe.ultimoAtaque = golpeNoAr;
-    return golpeNoAr;
   }
   let opcoes = [ESTADO_AVISO_DO_BOTE, ESTADO_AVISO_DO_BOTE, ESTADO_AVISO_DA_RODA, ESTADO_AVISO_DA_RODA, ESTADO_FUGINDO];
   if (chefe.fase >= 2 && Math.random() < CHANCE_DO_APAGAO) opcoes = [ESTADO_AVISO_DO_APAGAO];
@@ -472,9 +466,6 @@ const ESTADO_ESPIRAIS = criarEspiraisCruzadas({
 const ESTADO_CARROSSEL = criarCarrosselDeLuzes({
   posarAviso: { empinado: 1, pisca: 1 }, posar: { empinado: 0.6, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO,
 });
-// Em várias alturas (versão 1.1.16, golpesNoAr.js)
-const POSES_NO_AR = { posarAviso: { empinado: 1, pisca: 1 }, posar: { empinado: 0.6, boca: 1 }, lerProximo: () => ESTADO_RECUPERANDO };
-const GOLPES_NO_AR = [criarCupula('luzinha', POSES_NO_AR), criarOndulacao('luzinha', POSES_NO_AR)];
 
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DO_TAMBORIL = {

@@ -512,29 +512,8 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
-### 9.1.16 Tiros em várias alturas (versão 1.1.16, pedidos do dono: "golpes bullet hell no eixo Y, que nem Nier Automata" e "os tiros dos mobs também"; vale mais que as seções abaixo onde discordar)
-- **O tiro só pega na altura em que está.** O baixo se pula; o que está a mais de 1,15 m dos pés passa sobre a cabeça, e quem pula nele apanha. A mancha no chão **encolhe quando o tiro sobe** e cresce quando ele desce. Tiro alto passa por cima de pedra mais baixa que ele.
-- **Quatro golpes novos dos chefes** (`js/golpesNoAr.js`), com o tiro de cada um e o dano de sempre:
-
-| Golpe | Desenho | Como se escapa |
-|---|---|---|
-| Cúpula | 3 meias-bolas de tiros que crescem em volta dele | pelos vãos de baixo, sem pular |
-| Muro em camadas | 6 fileiras sem buraco, umas baixas e outras a 2,1 m | pula a baixa, fica no chão na alta |
-| Ondulação | 4 rodas em que cada tiro sobe e desce | por baixo do que está no alto |
-| Chuva em espiral | 60 tiros sobem dele e caem girando, cada vez mais longe | longe das manchas que crescem |
-
-| Chefe | 1º | 2º |
-|---|---|---|
-| Tamarutaca | Muro (onda de areia embaixo, pelota de areia em cima) | Chuva |
-| Moreia | Cúpula | Chuva |
-| Foca-leopardo | Ondulação (neve) | Muro (gelo) |
-| Tamboril | Cúpula | Ondulação |
-| Crocodilo | Chuva | Muro |
-| Kraken (da fase 2 em diante) | Ondulação | Cúpula |
-
-- **Quando:** 35% de chance a cada ataque, nunca duas vezes seguidas. Na fase 1 só o 1º; depois, um de cada vez. Os golpes de sempre continuam.
-- **Peixe** (`js/tirosDosMobs.js`; toma o lugar dos desenhos da 9.1.1, com a mesma quantidade de bolhas): **vaivém** com bolhas que sobem e descem; **chafariz** (no lugar da espiral), que cai em volta dele; **pinça** com a do meio alta; **cúpula** (no lugar da flor), da ilha 3 em diante. O bochechudo (jato) e as bolhas do mar não mudam.
-- **Sala de testes:** o botão "Golpe em várias alturas" faz o próximo ataque ser um deles.
+### 9.1.17 Volta à versão 1.1.15 (pedido do dono)
+- Os tiros em várias alturas da 1.1.16 (chefes e peixe) saíram: o dono não gostou do resultado. Todos os golpes são os da 1.1.15.
 
 ### 9.1.15 Arena do Kraken em tileset (versão 1.1.15, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **O convés** são blocos de 2 m na mesma grade das ilhas: 3 tábuas por bloco, em dois tons, e uma viga na beira que se abre onde encosta a ponte. O desenho está em `js/mapasDoMundo.js` (`navio`, letra `m`), com 90 blocos.
