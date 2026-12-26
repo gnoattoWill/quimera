@@ -47,7 +47,7 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
 - **Bicho no mapa:** o **peixe** e, desde a versão 1.1.7 (pedido do dono; GDD 9.1.7), o **bochechudo**, a partir da 2ª onda. No Kraken, ele cospe peixes.
-- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): a cada 6 golpes seguidos (versão 1.0.82), fica vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para todos.
+- **Fica bravo quando apanha muito** (versão 1.0.80, pedido do dono): a cada 4 golpes seguidos (versão 1.1.18; eram 6), fica vermelho e tremendo por 0,5 s, ruge e solta uma onda no chão que joga o jogador longe **sem tirar vida**. Pular na hora certa escapa. Vale para todos.
 - **Ciclo:** ele perde vida a luta toda e ataca o tempo todo. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55). Depois de cada ataque fica **2 s parado** (versão 1.0.84, pedido do dono).
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.

@@ -19,19 +19,19 @@ const RAPIDEZ_DE_VIRAR = 14; // o corpo vira para onde vai a próxima bolha
 // mirar(tiro, i, quantidade): preenche o tiro da bolha i; "lado" (1 ou -1) muda a cada sopro
 const DESENHOS = [
   {
-    desdeAIlha: 1, quantidade: 11, aMais: 3, intervalo: 0.13,
+    nome: 'Vaivém', desdeAIlha: 1, quantidade: 11, aMais: 3, intervalo: 0.13,
     mirar(tiro, i, quantidade) {
       tiro.desvio = 0.8 * Math.sin((i / (quantidade - 1)) * Math.PI * 2);
     },
   },
   {
-    desdeAIlha: 1, quantidade: 14, aMais: 4.5, intervalo: 0.11,
+    nome: 'Espiral', desdeAIlha: 1, quantidade: 14, aMais: 4.5, intervalo: 0.11,
     mirar(tiro, i, quantidade) {
       tiro.desvio = (i / quantidade) * Math.PI * 2;
     },
   },
   {
-    desdeAIlha: 2, quantidade: 9, aMais: 4.5, intervalo: 0.14,
+    nome: 'Pinça', desdeAIlha: 2, quantidade: 9, aMais: 4.5, intervalo: 0.14,
     mirar(tiro, i) {
       const ladoDaBolha = (i % 3) - 1; // um lado, o meio, o outro
       tiro.desvio = ladoDaBolha * 0.6;
@@ -39,7 +39,7 @@ const DESENHOS = [
     },
   },
   {
-    desdeAIlha: 3, quantidade: 16, aMais: 6, intervalo: 0.09,
+    nome: 'Flor', desdeAIlha: 3, quantidade: 16, aMais: 6, intervalo: 0.09,
     mirar(tiro, i, quantidade) {
       const volta = (i / quantidade) * Math.PI * 2;
       tiro.desvio = volta;
@@ -51,9 +51,12 @@ const DESENHOS = [
 
 const tiro = { desvio: 0, curva: 0, velocidade: 0 }; // reaproveitado
 
+// Os botões da sala de testes (versão 1.1.18). tipo: quem dá o golpe (mobs.js)
+export const GOLPES_DOS_BICHOS = [...DESENHOS.map((desenho) => ({ nome: desenho.nome, tipo: 'peixe', desenho })), { nome: 'Jato', tipo: 'bochechudo' }];
+
 // O que cada mob guarda do sopro dele (mob.sopro)
 export function criarSopro() {
-  return { vez: Math.floor(Math.random() * DESENHOS.length), desenho: null, quantidade: 0, feitas: 0, espera: 0, frente: 0, lado: Math.random() < 0.5 ? 1 : -1, tempo: 0, jaAcertou: false };
+  return { vez: Math.floor(Math.random() * DESENHOS.length), desenho: null, desenhoPedido: null, quantidade: 0, feitas: 0, espera: 0, frente: 0, lado: Math.random() < 0.5 ? 1 : -1, tempo: 0, jaAcertou: false };
 }
 
 // Escolhe o desenho e trava a mira em quem está na frente
@@ -62,7 +65,8 @@ export function comecarSopro(mob, numeroDaIlha, chefeEstaLutando) {
   let liberados = 0;
   for (const desenho of DESENHOS) if (numeroDaIlha >= desenho.desdeAIlha) liberados += 1;
   sopro.vez += 1;
-  sopro.desenho = DESENHOS[sopro.vez % Math.max(1, liberados)];
+  sopro.desenho = sopro.desenhoPedido ?? DESENHOS[sopro.vez % Math.max(1, liberados)];
+  sopro.desenhoPedido = null;
   const ilhasAMais = Math.max(0, Math.min(numeroDaIlha, ILHA_DO_AUMENTO_MAXIMO) - 1);
   sopro.quantidade = Math.round((sopro.desenho.quantidade + sopro.desenho.aMais * ilhasAMais) * (chefeEstaLutando ? REDUCAO_COM_CHEFE : 1));
   sopro.feitas = 0;

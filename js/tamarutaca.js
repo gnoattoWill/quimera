@@ -27,7 +27,7 @@ import { ehHoraDoGolpeFinal } from './golpesDaFaseFinal.js';
 import { criarParedao, criarSerieDeSocos, criarTemporalDeSocos, soltarOndaDoSoco } from './socosDaTamarutaca.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import {
-  mudarDeEstadoDoChefe, criarEstadoRecuperando, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
+  mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, medirAnguloForaDaFrente, andarComChefe,
   tentarAcertarJogador, sortearEntre,
 } from './chefes.js';
 import { virarRostoNoGolpe } from './rostoDoChefe.js';
@@ -299,6 +299,7 @@ const ESTADO_RONDANDO = {
   atualizar(chefe, segundos) {
     const ateOJogador = medirAteOJogador(chefe);
     virarChefePara(chefe, ateOJogador.angulo, VELOCIDADE_DE_VIRAR, segundos);
+    if (obedecerOrdens(chefe)) return;
     const falta = ateOJogador.distancia - DISTANCIA_QUE_ELA_QUER_FICAR;
     if (Math.abs(falta) > 0.3) {
       const sentido = Math.sign(falta);
@@ -550,6 +551,14 @@ export const FICHA_DA_TAMARUTACA = {
   raio: RAIO_DO_CORPO,
   alturaAMaisDoAlvo: 1.2,
   aceleracaoNaFase2: ACELERACAO_NA_FASE_2,
+  golpes: [
+    { nome: 'Um-dois', estado: ESTADO_AVISO_DO_UM_DOIS },
+    { nome: 'Socos e soco-canhão', estado: ESTADO_SOCOS_DO_CANHAO },
+    { nome: 'Investida', estado: ESTADO_AVISO_DA_INVESTIDA },
+    { nome: 'Terremoto', estado: ESTADO_AVISO_DO_TERREMOTO },
+    { nome: 'Paredão', estado: ESTADO_PAREDAO },
+    { nome: 'Temporal de socos', estado: ESTADO_TEMPORAL },
+  ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
     semContorno: true, junta: (partes) => partes.cabeca, giro: 0.95, boca: [0, -0.08, 0.36], galo: { lugar: [0.02, 0.2, 0.06], raio: 0.12 },

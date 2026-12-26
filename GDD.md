@@ -512,6 +512,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.18 Sala quadriculada, golpes escolhidos e raiva com 4 golpes (versão 1.1.18, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Onda de raiva:** a cada **4** golpes seguidos (eram 6), em todos os chefes.
+- **Sala quadriculada** (`js/salaDeDebug.js`): a sala de testes começa nela. Chão e parede em xadrez, linhas a cada 2 m, números com a distância até o meio, um poste com a altura (5 m) e blocos de 1, 2 e 3 m. Sem mar nem nuvens. Todo chefe luta nela (a Moreia ganha os buracos, o Crocodilo ganha as poças), menos o **Kraken**, que precisa do navio. O grupo "Lugar" troca entre a sala e a ilha do chefe.
+- **Escolher o golpe** (`js/ordensDaSala.js`): um botão para cada golpe do chefe (`golpes`, na ficha dele) e dos peixes (Vaivém, Espiral, Pinça, Flor e Jato). O toque larga o que ele estava fazendo e dá o golpe, mesmo que seja de outra fase. Sem luta, ela começa sem a apresentação. Se o Kraken não dá aquele golpe na fase de agora, vai para a primeira fase em que dá.
+- **Repetir:** o golpe escolhido não para mais. **Parado:** chefe e peixes só atacam quando o dono manda. Os dois desligam ao sair da sala.
+
 ### 9.1.17 Volta à versão 1.1.15 (pedido do dono)
 - Os tiros em várias alturas da 1.1.16 (chefes e peixe) saíram: o dono não gostou do resultado. Todos os golpes são os da 1.1.15.
 
@@ -691,7 +697,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - Código: `criarEstadoRecuperando` em `js/chefes.js`, `js/lugaresDosMobs.js` (novo), `js/mobs.js`, `VELOCIDADE_DO_PULO` em `js/combate.js`. Saiu `js/escalada.js`.
 
 ### 9.0.83 Chefe que nunca fica tonto, ilhas em lugar fixo e Abismo mais escuro (versão 1.0.83, pedidos do dono; vale mais que as seções abaixo onde discordar)
-- **O chefe não fica mais tonto**, nem depois do golpe físico nem ao bater numa pedra. Acabou também o **dano em dobro**: o golpe com o bicho vale sempre 2 e o bicho jogado, 4. Ele segue atacando sem parar. A onda de raiva (a cada 6 golpes) continua. O Kraken dá uma cabeçada depois de cada ataque de tiros; na 1ª fase o tentáculo sem vida ainda cai e espera o toque. A Moreia fica esticada 1 s no fim do bote antes de puxar o corpo.
+- **O chefe não fica mais tonto**, nem depois do golpe físico nem ao bater numa pedra. Acabou também o **dano em dobro**: o golpe com o bicho vale sempre 2 e o bicho jogado, 4. Ele segue atacando sem parar. A onda de raiva (a cada 4 golpes desde a versão 1.1.18; eram 6) continua. O Kraken dá uma cabeçada depois de cada ataque de tiros; na 1ª fase o tentáculo sem vida ainda cai e espera o toque. A Moreia fica esticada 1 s no fim do bote antes de puxar o corpo.
 - **Vencer o chefe não cura mais** (a 9.0.82 enchia a vida). Sem banana, não há cura na partida; só a Vida extra levanta com a barra cheia.
 - **Nada aumenta a velocidade do ataque:** saiu o poder do peixe na cabeça (25%), que agora é só enfeite, com o ícone dele. A Mão ligeira do vendedor virou **Mão comprida**: só alcança mais longe.
 - **Ilhas em lugar fixo:** a escolha entre duas continua, mas os pares, os lados e as pedras são sempre os mesmos (as pedras voltaram a ser sorteadas na versão 1.1.8). Ilha 1: Tropical. Ilha 2: Recife (esquerda) ou Vulcânica (direita). Ilha 3: Gelo ou Abismo. Ilha 4: Mangue ou a que sobrou da ilha 3. Antes da 1ª chegada à macaquinha, sem Abismo nem Mangue: na 3 vêm o Gelo e a que sobrou da 2, e na 4 a última. O vendedor aparece sempre na escolha da ilha 3, à direita; depois dele a escolha se repete com as duas ilhas de luta.
