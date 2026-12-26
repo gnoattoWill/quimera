@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { ALTURA_DA_SOMBRA, criarMaterialCurvado } from './curvatura.js';
 import { montarPersonagem } from './personagem.js';
-import { criarContornoDoJogadorEscondido } from './contornoEscondido.js';
 import { porEixoDoGolpeNaMao } from './combos.js';
 import { seguirOChao } from './terreno.js';
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
@@ -47,8 +46,6 @@ export function vestirJogador(jogador) {
   const { roupaDeBicho } = jogador;
   jogador.juntas = montarPersonagem(jogador.partesDoCorpo, { usarCurvatura: true, roupaDeBicho });
   porEixoDoGolpeNaMao(jogador.juntas);
-  // Na missão: contorno preto quando algo esconde o jogador (contornoEscondido.js)
-  if (jogador.mostraContornoEscondido) criarContornoDoJogadorEscondido(jogador.partesDoCorpo);
 }
 
 // Gelo (versão 1.0.37): quanto da velocidade pedida o corpo pega por segundo (menor = escorrega mais)

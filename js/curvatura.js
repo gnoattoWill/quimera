@@ -49,7 +49,7 @@ export function aplicarCurvaturaDoMundo(material) {
   return material;
 }
 
-// A mudança no shader, separada para poder juntar com outras (ex.: contornoEscondido.js)
+// A mudança no shader, separada para poder juntar com outras
 export function curvarShader(shader) {
   shader.uniforms.centroDaCurvatura = uniformeDoCentro;
   shader.uniforms.direcaoDaCurvatura = uniformeDaDirecao;

@@ -54,7 +54,6 @@ import { DISTANCIA_PARA_COMPRAR, LUGAR_DA_BARRACA, ONDE_SE_COMPRA } from './ilha
 import { criarTelaDoVendedor } from './telaDoVendedor.js';
 import { prepararCatalogo, registrarCaptura, registrarChefeVencido } from './catalogo.js';
 import { Vector3 } from 'three';
-import { criarDetectorDeJogadorEscondido, mostrarContornoEscondido, corpoTapaOJogador } from './contornoEscondido.js';
 import { criarArena, ILHA_DO_KRAKEN, NOMES_DAS_ILHAS } from './mapaDaArena.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { definirExpressao } from './personagem.js';
@@ -176,7 +175,6 @@ const ALTURA_DO_NUMERO_NO_MOB = 1.6;
 // Bicho de roupa (versão 1.0.72)
 const ALTURA_DO_PUF = 1.1; // metros: a fumacinha de vestir, na cabeça
 const TAMANHO_DO_PUF = 0.38;
-const ALTURA_DO_CHEFE_NA_FRENTE = 2.2; // metros: chefes e tentáculos para o contorno do macaquinho tapado
 // Dano (versão 1.1.4, pedido do dono: tudo 6 vezes maior), em pontos de vida
 const GOLPES_DO_BICHO_JOGADO_NO_MOB = 18; // meio mob (GOLPES_PARA_DERROTAR_MOB): eles têm o dobro da vida desde a versão 1.1.5
 const INTERVALO_ENTRE_OS_POPS = 0.06; // segundos: os tiros estourando
@@ -263,11 +261,9 @@ const MOMENTO_DE_RECOMECAR = 3.4;
 // tela de início, com a fase do zero (ilha 1).
 export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const camera = criarCamera();
-  const detectarJogadorEscondido = criarDetectorDeJogadorEscondido();
   const jogador = criarJogador();
   // Estrelinhas dos golpes levados (versão 1.0.6): com 3 o jogador desmaia
   const estrelinhasDoJogador = criarEstrelinhas(jogador.modelo, ALTURA_DAS_ESTRELINHAS_NO_JOGADOR);
-  jogador.mostraContornoEscondido = true; // atrás de parede, ponte ou plataforma: contorno preto
   const mapasCriados = {};
   let mapa = null;
   let combate = criarEstadoDeCombate();
@@ -1775,17 +1771,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (combate.mobPego) registrarCaptura(combate.mobPego.mob.idDoTipo);
   }
 
-  // Um chefe, bicho ou tentáculo tapa o macaquinho? (o contorno preto dele, versão 1.0.72)
-  function temCorpoNaFrente() {
-    const posicao = jogador.modelo.position;
-    for (const corpo of inimigosDaIlha) {
-      if (!corpo.modelo.visible || corpo.capturado || corpo.estaEscondido) continue;
-      const altura = corpo.regras ? corpo.regras.alturaDoNumero : ALTURA_DO_CHEFE_NA_FRENTE;
-      if (corpoTapaOJogador(camera, posicao, corpo.x, corpo.z, corpo.modelo.position.y, corpo.raio || 0.5, altura)) return true;
-    }
-    return false;
-  }
-
   function darGolpeDoBichoJogado(alvo) {
     if (tempoDesmaiado >= 0) return;
     tremerCamera(0.2);
@@ -2654,8 +2639,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       const estaApanhando = alvo?.ehChefe && foiOFimDaFase && tempoDeCameraLenta > 0;
       if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, estaApanhando, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
-      // Contorno preto só quando algo esconde o jogador (as cópias custam desenho)
-      mostrarContornoEscondido(jogador.partesDoCorpo, detectarJogadorEscondido(segundosDoQuadro, camera, jogador.modelo.position, mapa.malhasQueEscondem, temCorpoNaFrente));
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarParticulas(segundosDoQuadro);
       gaiola.atualizar(segundosDesdeUltimoQuadro, jogador.modelo.position);

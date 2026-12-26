@@ -55,7 +55,7 @@ function sortearRachaduras(sorteio, grade) {
 }
 
 // paleta: a do bioma. tipo: 'tropical', 'lama' (a Tropical do Crocodilo-marinho), 'vulcanica', 'gelo' ou 'abismo'.
-// Devolve o modelo: { grupo, solidosLocais, malhasQueEscondem, ... } e
+// Devolve o modelo: { grupo, solidosLocais, ... } e
 // - sortear(semente, ehDoChefe, mapa): monta outra ilha com as mesmas peças; com um mapa, a dele. O chão só é desenhado
 //   por desenharPiso;
 // - desenharPiso(x, z, temVizinho): x, z: o lugar dela no mundo; temVizinho: ver pisoDeBlocos.js. De novo quando uma
@@ -86,10 +86,8 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
   }
 
   // Todas as peças que podem sair. Cada sólido é o mesmo a vida toda; o sorteio muda os números dele
-  const malhasQueEscondem = [];
   const criarSolido = (peca, dados) => {
     grupo.add(peca);
-    malhasQueEscondem.push(peca.children[0]);
     return { x: 0, z: 0, raio: 1, altura: 1, raioDoTopo: 0, ehCoqueiro: false, estaFora: true, modelo: peca, ...dados };
   };
   const criarPedra = () => criarSolido(criarPedraDoTema(paleta, opcoes, tipo), { golpesParaQuebrar: temLama ? GOLPES_NA_PEDRA_DA_LAMA : undefined, coresDosPedacos: [paleta.rocha] });
@@ -138,7 +136,6 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
   const modelo = {
     grupo,
     solidosLocais: [...pedras, ...altos, ...plantas],
-    malhasQueEscondem,
     buracosLocais: [],
     pocasLocais: temLama ? POCAS : [],
     caminhosDaLava: [],

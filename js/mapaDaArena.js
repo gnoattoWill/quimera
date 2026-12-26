@@ -63,7 +63,7 @@ import { criarPonte } from './ponteDeBlocos.js';
 import { criarModeloDaSalaDeDebug, CEU_DA_SALA } from './salaDeDebug.js';
 
 // ===== Valores para ajustar testando =====
-const LUGAR_DA_PLACA_DA_ESCOLHA = 8; // metros ao norte do meio da ilha
+const LUGAR_DA_PLACA_DA_ESCOLHA = 16.1; // metros ao norte do meio da ilha: na borda de lá do caminho, onde ele se divide (8 até a 1.1.19)
 const COMECO_DA_PONTE = 9; // metros do meio da ilha: ali o céu começa a mudar, e a 9 m da outra já mudou...
 const FIM_DO_TRONCO = { paraOLado: 3, paraONorte: 15 }; // ...mas com duas pontes, só depois da curva: antes não se sabe a escolha
 const COSTA_DO_NAVIO = 2.6; // metros
@@ -173,7 +173,6 @@ export function criarArena() {
   // Os modelos prontos, uma lista por tipo. Do mesmo tema aparecem 3 de uma vez (a ilha de agora e as duas que
   // sobem); os que faltam são montados na hora, com as mesmas geometrias (versão 1.1.5)
   const modelosPorTipo = {};
-  const malhasQueEscondem = [];
   function criarModelo(tipo) {
     const modelo = tipo === 'navio' ? criarModeloDoNavio(BIOMA_DO_CEMITERIO.paleta, OPCOES_DOS_MAPAS)
       : tipo === 'debug' ? criarModeloDaSalaDeDebug(OPCOES_DOS_MAPAS)
@@ -188,10 +187,7 @@ export function criarArena() {
   // Um objeto que quebra para cada pedra e coqueiro (o mapa desenhado pode ter pedido mais). Em casa não se luta
   function completarObjetos(modelo, tipo) {
     if (tipo === 'casa') return;
-    const [jaTem, jaEscondem] = [modelo.objetos.length, modelo.quantasEscondem ?? 0];
-    modelo.objetos.push(...modelo.solidosLocais.slice(jaTem).map((solido) => objetosDestrutiveis.criarObjeto(solido)));
-    malhasQueEscondem.push(...modelo.malhasQueEscondem.slice(jaEscondem));
-    modelo.quantasEscondem = modelo.malhasQueEscondem.length;
+    modelo.objetos.push(...modelo.solidosLocais.slice(modelo.objetos.length).map((solido) => objetosDestrutiveis.criarObjeto(solido)));
   }
   const estaEmUso = (modelo) => ilhas.some((ilha) => ilha.modelo === modelo);
   function pegarModeloLivre(tipo) {
@@ -593,7 +589,6 @@ export function criarArena() {
     cena,
     arena, // o chão para terreno.js (definirTerreno)
     obstaculos: [], // os sólidos ficam em terreno.js
-    malhasQueEscondem,
     limite: 100000, // as ilhas vão para o norte sem fim: quem segura é terreno.js
     posicaoInicial: { x: INICIO.x, z: INICIO.z, y: 0 },
     anguloInicial: Math.PI, // olhando para o norte (para cima na tela)

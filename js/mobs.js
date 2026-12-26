@@ -1,5 +1,5 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). São cinco: PEIXE, BAIACU, PEIXE-PALHAÇO e PEIXE-BORBOLETA, que sopram bolhas, cada um no
+// (um estado por função). São seis: PEIXE, BAIACU, PEIXE-PALHAÇO, PIRANHA e PEIXE-BORBOLETA, que sopram bolhas, cada um no
 // seu desenho (versão 1.1.19), e o BOCHECHUDO (versão 1.1.7), que solta um jato de água. Um tipo novo entra em TIPOS_DE_MOB, com os números, o modelo e a pose dele.
 //
 //   guardado ──chamado pela onda──▶ perseguindo ──chegou perto──▶ avisando ──▶ soprando ──▶ recuperando
@@ -23,7 +23,7 @@ import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
 import { escolherLugarNaIlha, chefeOcupaLugar, FOLGA_ATE_O_CHEFE } from './lugaresDosMobs.js';
 import * as THREE from 'three';
 import { posarPeixe } from './peixe.js';
-import { criarModeloDoBaiacu, criarModeloDoBochechudo, criarModeloDoPeixeBorboleta, criarModeloDoPeixeDesenho, criarModeloDoPeixePalhaco } from './peixeDesenho.js';
+import { criarModeloDoBaiacu, criarModeloDoBochechudo, criarModeloDoPeixeBorboleta, criarModeloDoPeixeDesenho, criarModeloDoPeixePalhaco, criarModeloDaPiranha } from './peixeDesenho.js';
 import { posarBaiacu } from './baiacu.js';
 import { posarBochechudo } from './bochechudo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
@@ -80,6 +80,7 @@ export const TIPOS_DE_MOB = {
   // Versão 1.1.19 (pedido do dono): as mesmas regras, cada um com o seu desenho de bolhas (tirosDosMobs.js)
   baiacu: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoBaiacu, posar: posarBaiacu },
   peixePalhaco: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixePalhaco, posar: posarPeixe },
+  piranha: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDaPiranha, posar: posarPeixe }, // versão 1.1.20
   peixeBorboleta: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixeBorboleta, posar: posarPeixe },
   bochechudo: { regras: aumentarRegras(REGRAS_DO_BOCHECHUDO), criarModelo: criarModeloDoBochechudo, posar: posarBochechudo },
 };

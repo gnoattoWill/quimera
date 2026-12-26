@@ -152,12 +152,11 @@ export function criarModeloDaSalaDeDebug(opcoes) {
   });
 
   // Os blocos e o poste, como as pedras das ilhas: dá para subir, e os blocos quebram
-  const malhasQueEscondem = [];
   const criarCaixa = (x, z, lado, metros, ehPoste) => {
     const modelo = new THREE.Group();
     modelo.position.set(x, 0, z);
     grupo.add(modelo);
-    malhasQueEscondem.push(criarMalha(modelo, (malha) => montarCaixa(malha, lado, metros, ehPoste)));
+    criarMalha(modelo, (malha) => montarCaixa(malha, lado, metros, ehPoste));
     return {
       x, z, modelo, raio: lado * 0.56, altura: metros, raioDoTopo: ehPoste ? 0 : lado * 0.62, ehCoqueiro: false,
       golpesParaQuebrar: ehPoste ? Infinity : undefined, coresDosPedacos: [CORES.linha],
@@ -175,7 +174,7 @@ export function criarModeloDaSalaDeDebug(opcoes) {
   fecharGrade(grade);
 
   const modelo = {
-    grupo, solidosLocais, malhasQueEscondem, grade, buracosLocais: [], pocasLocais: [],
+    grupo, solidosLocais, grade, buracosLocais: [], pocasLocais: [],
     desenharPiso() {}, // já nasce desenhada
     vestirPara(dono) {
       buracos.visible = dono === 'vulcanica';

@@ -188,7 +188,6 @@ export function criarModeloDoNavio(paleta, opcoes) {
 
   // ---------- Mastro, barris e caixotes (quebram): só no miolo ----------
   const solidosLocais = [];
-  const malhasQueEscondem = [];
   const criarSolido = (dados, montar) => {
     const modelo = new THREE.Group();
     montar(modelo);
@@ -203,7 +202,6 @@ export function criarModeloDoNavio(paleta, opcoes) {
   }).modelo;
   toco.position.set(LUGAR_DO_TOCO.x, 0, LUGAR_DO_TOCO.z);
   toco.rotation.y = 0.4;
-  malhasQueEscondem.push(toco.children[0]);
   const criarSolidoDoBarril = () => criarSolido({ raio: 0.5, altura: 1, raioDoTopo: 0.35 }, (modelo) => {
     adicionarPecaComContorno(modelo, 'navio-barril', criarBarril, obterMaterial(paleta.madeira, opcoes), opcoes, CONTORNO_DO_CORPO);
     for (const altura of [0.26, 0.74]) adicionarPecaComContorno(modelo, 'navio-arco-' + altura, criarArcoDoBarril(altura), obterMaterial(paleta.ferro, opcoes), opcoes, CONTORNO_DOS_DETALHES);
@@ -357,7 +355,7 @@ export function criarModeloDoNavio(paleta, opcoes) {
   };
 
   const modelo = {
-    grupo, solidosLocais, malhasQueEscondem, buracosLocais: [], conves, cortes,
+    grupo, solidosLocais, buracosLocais: [], conves, cortes,
     grade: null, // onde há convés agora
     semente: 0,
     // Um navio novo, inteiro. mapa: o de mapasDoMundo.js ou o do dono. O convés só é desenhado por desenharPiso

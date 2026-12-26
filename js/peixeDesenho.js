@@ -3,7 +3,7 @@
 // Juntas: corpo, cabeca, mandibula, cauda e pegada (onde a mão segura); olha para +z.
 // Desde a versão 1.1.7 são duas espécies com a mesma forma de fazer: o peixe e o bochechudo (mais redondo, com uma junta
 // que enche as bochechas; a pose é a de bochechudo.js). Desde a 1.1.19 são cinco: mais o baiacu (baiacu.js), o
-// peixe-palhaço e o peixe-borboleta.
+// peixe-palhaço e o peixe-borboleta; e, desde a 1.1.20, a piranha.
 // A pele é uma só e dobra nas juntas (SkinnedMesh). Forma, textura e material são criados uma vez e divididos
 // entre todos os peixes: quem precisar mudar a cor de UM peixe tem que copiar o material dele antes.
 import * as THREE from 'three';
@@ -86,6 +86,18 @@ const ESPECIES = {
     nadadeiras: [[255, 128, 30], [255, 128, 30], [255, 140, 44]], tamanhos: [0.8, 0.85, 1.05], pontaDaNadadeira: [26, 18, 30],
     faixas: [{ em: 0.235, meia: 0.04 }, { em: 0.53, meia: 0.05 }, { em: 0.84, meia: 0.03 }], corDaFaixa: [255, 255, 255], beiraDaFaixa: [26, 18, 30],
   },
+  // Versão 1.1.20 (pedido do dono): a que solta bolhas que perseguem. Queixo para a frente, com dentes
+  piranha: {
+    perfil: {
+      s:     [0,     0.03,  0.07,  0.12,  0.18,  0.26,  0.35,  0.46,  0.6,   0.74,  0.86,  0.94,  1],
+      cima:  [0.024, 0.07,  0.128, 0.182, 0.226, 0.258, 0.264, 0.242, 0.184, 0.115, 0.068, 0.05,  0.045],
+      baixo: [-0.07, -0.118,-0.158,-0.19, -0.214,-0.23, -0.226,-0.204,-0.152,-0.095,-0.054,-0.043,-0.044],
+      lado:  [0.036, 0.06,  0.076, 0.09,  0.1,   0.108, 0.106, 0.095, 0.07,  0.043, 0.023, 0.013, 0.002],
+    },
+    lados: 10, aneis: [-0.05, 0.004, 0.05, 0.12, 0.2, 0.3, 0.42, 0.57, 0.73, 0.88, 1],
+    olho: 0.056, flanco: [92, 168, 168], costas: [26, 84, 96], barriga: [236, 44, 40], listra: null, labio: [150, 22, 34],
+    nadadeiras: [[42, 104, 112], [42, 104, 112], [230, 52, 44]], tamanhos: [0.95, 1, 0.9], pontaDaNadadeira: [214, 40, 40], folgaEmPe: 0.06, temDentes: true,
+  },
   peixeBorboleta: {
     perfil: {
       s:     [0,     0.03,  0.07,  0.12,  0.18,  0.26,  0.35,  0.46,  0.6,   0.74,  0.86,  0.94,  1],
@@ -166,6 +178,16 @@ function criarNadadeiras() { // 30 triângulos; a textura tem 3 faixas: costas, 
     nada((u, v) => pontoDoCorpo(misturar(0.34, 0.41, u), t1, v), (u, v) => v.set(0.09, -0.085 * (1 - 0.5 * u), lado * 0.035), 2, 1);
   }
   const g = m.terminar(true); return g;
+}
+function criarDentes() { // 9 triângulos em volta da boca: 5 para cima, da mandíbula, e 4 para baixo
+  const m = new Montador();
+  for (const [quantos, meio, sentido] of [[5, Math.PI, 1], [4, 0, -1]]) for (let i = 0; i < quantos; i++) {
+    const t = meio + (i - (quantos - 1) / 2) * 0.52, [a, b, ponta] = [-0.17, 0.17, 0].map((desvio) => pontoDoCorpo(0.004, t + desvio));
+    ponta.y += sentido * 0.062;
+    for (const p of [a, b, ponta]) { p.y *= 1.03; p.z *= 1.06; p.x -= 0.014; }
+    m.indices.push(...[a, b, ponta].map((p) => m.ponto(p, 0.5, 0.5)));
+  }
+  return m.terminar(true);
 }
 function criarOlhos(raio) { // 16 triângulos: dois leques, com o redondo desenhado na textura
   const m = new Montador(), cima = new THREE.Vector3(0, 1, 0), frente = new THREE.Vector3();
@@ -306,6 +328,7 @@ function obterPecas(nomeDaEspecie, prepararMaterial = semMudar) {
       [prenderNasJuntas(criarCorpo()), pintarPele(NIVEL).cor, 0.22, {}],
       [prenderNasJuntas(criarNadadeiras()), pintarNadadeiras(NIVEL), 0.25, { alphaTest: 0.45, side: THREE.DoubleSide }],
       [prenderNasJuntas(criarOlhos(especie.olho)), pintarOlho(NIVEL_DO_OLHO), 0.35, { alphaTest: 0.5 }],
+      ...(especie.temDentes ? [[prenderNasJuntas(criarDentes()), criarTextura(new Uint8ClampedArray([255, 250, 232, 255]), 1, 1, true), 0.4, { side: THREE.DoubleSide }]] : []),
     ];
     prontos[nomeDaEspecie] = { formas, casco: criarCascoDoContorno(formas[0][0]), materiaisProntos: new Map() };
   }
@@ -334,6 +357,7 @@ export const criarModeloDoPeixeDesenho = (opcoes) => criarModelo('peixe', opcoes
 export const criarModeloDoBochechudo = (opcoes) => criarModelo('bochechudo', opcoes);
 export const criarModeloDoBaiacu = (opcoes) => criarModelo('baiacu', opcoes);
 export const criarModeloDoPeixePalhaco = (opcoes) => criarModelo('peixePalhaco', opcoes);
+export const criarModeloDaPiranha = (opcoes) => criarModelo('piranha', opcoes);
 export const criarModeloDoPeixeBorboleta = (opcoes) => criarModelo('peixeBorboleta', opcoes);
 function criarModelo(nomeDaEspecie, opcoes = {}) {
   const { pecas, casco } = obterPecas(nomeDaEspecie, escolherPreparo(opcoes));

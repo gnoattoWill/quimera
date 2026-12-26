@@ -46,11 +46,11 @@ export function medirRitmoDaIlha(ilha) {
   return RITMO_NA_ILHA_1 + RITMO_A_MAIS_POR_ILHA * (Math.min(ULTIMA_ILHA_MAIS_DIFICIL, ilha) - 1);
 }
 // Os bichos das ilhas (e quantos ficam guardados no mapa): os peixes que sopram bolhas e o bochechudo, do jato
-export const TIPOS_DE_BICHO = { peixe: 6, baiacu: 5, peixePalhaco: 5, peixeBorboleta: 5, bochechudo: 6 };
-// A ilha em que cada peixe estreia (versão 1.1.19): a mesma em que o golpe dele aparecia quando era de um peixe só
-const ILHA_DA_ESTREIA = { peixe: 1, baiacu: 1, peixePalhaco: 2, peixeBorboleta: 3 };
+export const TIPOS_DE_BICHO = { peixe: 6, baiacu: 5, peixePalhaco: 5, piranha: 5, peixeBorboleta: 5, bochechudo: 6 };
+// A ilha em que cada peixe estreia (versão 1.1.19). Do mais antigo para o mais novo na partida
+const ILHA_DA_ESTREIA = { peixe: 1, baiacu: 1, peixePalhaco: 2, piranha: 2, peixeBorboleta: 3 };
 // O nome que aparece grande na apresentação do tipo novo (apresentacaoDoMob.js)
-export const NOMES_DOS_MOBS = { peixe: 'PEIXE', baiacu: 'BAIACU', peixePalhaco: 'PEIXE-PALHAÇO', peixeBorboleta: 'PEIXE-BORBOLETA', bochechudo: 'BOCHECHUDO' };
+export const NOMES_DOS_MOBS = { peixe: 'PEIXE', baiacu: 'BAIACU', peixePalhaco: 'PEIXE-PALHAÇO', piranha: 'PIRANHA', peixeBorboleta: 'PEIXE-BORBOLETA', bochechudo: 'BOCHECHUDO' };
 
 // O bochechudo aparece a partir da 2ª onda da partida: 1 em cada 3 bichos, e pelo menos um
 const BICHOS_POR_BOCHECHUDO = 3;

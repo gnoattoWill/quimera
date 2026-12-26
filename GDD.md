@@ -85,7 +85,7 @@
 
 ### 2.3 Desenho: toon de 2 tons e contorno preto (versão 0.19.6, decisão do dono)
 - **De volta ao visual da versão 0.19.0** (decisão do dono): sombra toon de 2 tons (`MeshToonMaterial` com mapa de 2 passos, usa as luzes da cena) e contorno preto grosso de casco invertido em todos os modelos (personagens, NPCs, monstros, armas, itens e blocos do mapa). O MatCap (0.19.4) e o botão ⚙ de configurações dele (0.19.5) saíram do jogo.
-- **Personagem atrás de algo (versão 0.19.5, decisão do dono):** na missão, quando parede, ponte ou plataforma fica entre a câmera e o jogador, aparece o **contorno preto** dele (só a borda, ~6 cm). Usa o stencil (máscara da placa de vídeo): o corpo marca a máscara, o corpo "inflado" é desenhado só onde está atrás de algo e fora da máscara (`js/contornoEscondido.js`). Cabelo e orelhas (folhas sem volume) não entram: o contorno segue a cabeça.
+- **Personagem atrás de algo:** fica escondido, sem marca nenhuma. O contorno preto que aparecia (da 0.19.5 à 1.1.19) saiu na versão 1.1.20, a pedido do dono.
   - **Só quando precisa (versão 0.19.8):** as cópias da máscara e do contorno ficam desligadas. Dez vezes por segundo, 3 "raios" saem da câmera até os pés, o meio e a cabeça do jogador; se algum bate no cenário antes, o contorno liga (e fica mais 0,3 s depois de sair de trás, para não piscar na beirada).
 - **Desempenho (versão 0.19.8, decisão do dono):**
   - **Peças juntadas** (`js/juntarPecas.js`): no jogador, nas armas, no Capelobo e nas seriemas, as peças paradas presas na mesma junta e com o mesmo material viram uma peça só (ex.: a mão com as garras, os contornos pretos de um antebraço). A animação não muda (quem se mexe são as juntas). Ficam de fora: o peito (respira), a língua do Capelobo, os desenhos transparentes (rosto, machucados) e a cabeça do personagem (juntando, o contorno aparecia em pontinhos no rosto). As seriemas iguais reaproveitam a mesma geometria juntada.
@@ -512,6 +512,12 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.20 Piranha, placa na borda e fim do contorno escondido (versão 1.1.20, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Piranha** (verde-azulada, barriga vermelha, dentes à mostra; desde a **ilha 2**): solta poucas bolhas **vermelhas** que **viram atrás do jogador**. Página no catálogo, "Novo inimigo!", gorro e botão "Perseguição (piranha)" na sala de testes. Vida e dano iguais aos dos outros peixes.
+  - São 4 bolhas na ilha 1 (sala de testes), 5 na ilha 2 e 6 da 3 em diante, uma a cada 0,4 s, para os dois lados. São mais lentas que as outras e viram no máximo 1,5 radiano por segundo: correndo em curva dá para escapar. Estouram sozinhas em 4,5 s (`segue`, em `js/projeteis.js`).
+- **Placa dos prêmios:** foi do meio da passagem (8 m do meio da ilha) para a borda de lá do caminho (16,1 m), onde ele se divide em dois.
+- **Contorno escondido:** o macaquinho atrás de pedra, chefe ou bicho não ganha mais a borda preta por cima. O contorno normal do desenho dele continua.
+
 ### 9.1.19 Onda de choque da Tamarutaca e um peixe para cada golpe (versão 1.1.19, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Onda de choque** (`js/ondaDeChoque.js`): cada soco da Tamarutaca solta três arcos finos (amarelo, laranja e vermelho), um atrás do outro, que correm rente ao chão e **se abrem enquanto andam**. Troca o monte de areia em todos os socos; a do soco-canhão é a mesma, maior. Escapa quem pula ou sai do lado. O dano não mudou, e o buraco do Paredão continua.
   - Largura para cada lado: 0,42 m ao sair, mais 0,08 m por metro andado (a grande: 0,75 m e 0,13 m). O monte pegava 0,4 m sempre: de longe, a onda pega mais.

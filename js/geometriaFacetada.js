@@ -47,7 +47,6 @@ class ConstrutorDeTriangulos {
     this.posicoes = [];
     this.luzes = [];
     this.coordenadasDeTextura = [];
-    this.ehFolha = false; // folhas e mechas: sem volume (o contorno escondido não infla)
   }
 
   adicionarTriangulo(pontoA, pontoB, pontoC, luzA, luzB, luzC, texturaA = [0, 0], texturaB = [0, 0], texturaC = [0, 0]) {
@@ -62,7 +61,6 @@ class ConstrutorDeTriangulos {
     geometria.setAttribute('color', new THREE.Float32BufferAttribute(this.luzes, 3));
     geometria.setAttribute('uv', new THREE.Float32BufferAttribute(this.coordenadasDeTextura, 2));
     geometria.computeVertexNormals();
-    geometria.userData.ehFolha = this.ehFolha;
     return geometria;
   }
 }
@@ -136,7 +134,6 @@ export function criarPecaPorAneis3D(aneis, opcoes = {}) {
 // luzDoMeio clareia ou escurece o centro (degradê do meio para a borda).
 export function criarFolha(pontos, luzDaBorda = 1, luzDoMeio = 1) {
   const construtor = new ConstrutorDeTriangulos();
-  construtor.ehFolha = true;
   const centro = [0, 0, 0];
   for (const ponto of pontos) for (let eixo = 0; eixo < 3; eixo++) centro[eixo] += ponto[eixo] / pontos.length;
   for (let k = 0; k < pontos.length; k++) {
@@ -170,9 +167,8 @@ export function criarGeometriaDoContorno(geometria, espessura) {
 }
 
 // Direção (tamanho 1) em que cada ponto anda para inflar a peça: a média das normais de todas as
-// faces que se encontram naquele lugar. Usada pelo casco acima e pelo contorno do jogador
-// escondido (contornoEscondido.js, que infla no shader).
-export function calcularNormaisDoContorno(geometria) {
+// faces que se encontram naquele lugar. Usada pelo casco acima.
+function calcularNormaisDoContorno(geometria) {
   if (!geometria.attributes.normal) geometria.computeVertexNormals();
   const posicoes = geometria.attributes.position;
   const normais = geometria.attributes.normal;
