@@ -5,22 +5,23 @@
 
 ## 1. Ideia geral
 - **Nome:** yoink! (o nome Quimera saiu).
-- **Gênero:** roguelite de ação 3D, low poly, em retrato, com partidas de **cerca de 10 minutos**.
+- **Gênero:** roguelite de ação 3D, low poly, em retrato, com partidas de **cerca de 5 minutos** [PROPOSTA], uma por bioma.
 - **História:** o Kraken separou o macaquinho da macaquinha. Ele atravessa as ilhas para reencontrá-la.
 - **Diferencial:** **capturar os bichos do mar e usar o poder deles** como arma ou montaria. Toda habilidade, chefe e recompensa deve valorizar a captura.
 
 ## 2. A partida
-1. Sai do hub (a ilha da cabana).
-2. Passa por **3 temas**, sem repetir, com **4 ilhas iguais seguidas em cada um** (versão 1.1.6, pedido do dono: 4 chefes, contando o Kraken; GDD 9.1.6). Depois de cada chefe sobem **duas ilhas, sempre as mesmas e nos mesmos lados, e o jogador escolhe uma** (versão 1.0.83, pedido do dono; GDD 9.0.83); a primeira é **sempre a Tropical** (versão 1.0.80, pedido do dono).
-3. Enfrenta o **Kraken** no **Cemitério de navios**, sempre a última luta.
-4. Encontra a macaquinha na ilha final: anda até ela e a cena começa sozinha (GDD 9.1.0).
-5. Ganhando ou perdendo, volta ao hub.
+Desde a versão 1.1.29 (pedido do dono; GDD 9.1.29) **cada bioma é uma partida**, escolhida no hub.
+1. No hub, à direita da casa, ficam as ilhas lado a lado: **Tropical → Vulcânica → Gelo → Abismo → Navio**. Só a Tropical começa liberada; **completar uma libera a próxima**.
+2. O jogador toca numa ilha liberada e passa por **3 ilhas de bichos, com 2 ondas cada**.
+3. Um caminho só leva à **ilha do chefe**. Vencido, volta ao hub, com a próxima ilha liberada.
+4. O **Navio** (Cemitério de navios) tem só o **Kraken**. Depois dele sobe a ilha final: o macaquinho anda até a macaquinha e a cena começa sozinha (GDD 9.1.0).
+5. Perdendo, volta ao hub e recomeça só aquela ilha.
 
-Cada tema: **ilhas das ondas 1, 2 e 3 → ilha do chefe** (versão 1.1.6, pedido do dono). Entre uma ilha e outra sobem **duas passagens, cada uma com um prêmio na placa** e na apresentação delas: moedas, conchas, mais vida ou golpe mais forte (só na partida), cura ou bolha. O jogador escolhe a passagem e ganha o prêmio **ao vencer** a ilha dela (GDD 9.1.5).
+Entre uma ilha de bichos e outra sobem **duas passagens, cada uma com um prêmio na placa** e na apresentação delas: moedas, conchas, mais vida ou golpe mais forte (só na partida), cura ou bolha. O jogador escolhe a passagem e ganha o prêmio **ao vencer** a ilha dela (GDD 9.1.5).
 
 | Trecho | Tempo-alvo [PROPOSTA] |
 |---|---|
-| Cada onda curta (3 por tema) | 30 s |
+| Cada onda curta (6 por partida) | 30 s |
 | Chefe | 45 a 60 s |
 | Recompensa e travessia | 15 s |
 | Kraken | 2 a 3 min |
@@ -31,11 +32,11 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 ## 3. Ilhas e chefes
 | Ilha | O que muda no jogo | Chefe | Quando |
 |---|---|---|---|
-| **Tropical** | ensina o básico; com o Crocodilo, lama que deixa lento | Tamarutaca, sempre; o Crocodilo-marinho é um encontro raro no lugar de uma onda (versão 1.1.28) | sempre a 1ª |
-| **Vulcânica** | chão que esquenta | Moreia | primeiras |
-| **Gelo** | chão que escorrega | Foca-leopardo | primeiras |
-| **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois da 1ª chegada |
-| **Cemitério de navios** | convés que se quebra | **Kraken** (fixo, final) | depois dos 3 temas |
+| **Tropical** | ensina o básico; com o Crocodilo, lama que deixa lento | Tamarutaca, sempre; o Crocodilo-marinho é um encontro raro no lugar de uma onda (versão 1.1.28) | já liberada |
+| **Vulcânica** | chão que esquenta | Moreia | depois da Tropical |
+| **Gelo** | chão que escorrega | Foca-leopardo | depois da Vulcânica |
+| **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois do Gelo |
+| **Cemitério de navios** | convés que se quebra | **Kraken** (fixo, final) | depois do Abismo |
 
 **Cada ilha de luta é sorteada** (versão 1.1.8, pedido do dono; GDD 9.1.8): montada com blocos, com forma, pedras e armadilhas diferentes a cada vez, sempre com caminho livre. Armadilhas: espinhos (Tropical), blocos de fogo (Vulcânica), gelo fino (Gelo) e anêmonas (Abismo). A ilha do chefe é inteira e não tem armadilhas.
 
@@ -62,7 +63,7 @@ Muitos tiros **lentos e bem visíveis**, em leques, rodas e espirais, com vãos 
 - **Defesas:** passar pelos vãos, pular ou subir em algo, ou ficar atrás de pedra ou coqueiro.
 - **A bomba do jogo é o bicho:** acertar um bicho jogado no chefe **estoura todos os tiros da tela**, também os que caem do céu, as bolotas de veneno e a onda grande do soco-canhão. Um anel claro sai do chefe e cada tiro estoura quando ele passa; os tiros param de machucar na hora (versão 1.0.71; `js/estouroDosTiros.js`).
 
-**Vida e força:** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** nas ilhas 1 a 4 (versão 1.0.71, pedido do dono: 50% a mais que os 69, 77, 85 e 93 da 1.0.55); velocidade normal até a ilha 3 e +10% na 4. **Desde a versão 1.1.5** (pedido do dono) a vida é o dobro, e desde a 1.1.6 é 624, 732 e 840 nos 3 temas, com o dano das partes também maior (GDD 9.1.4 e 9.1.5). Assim, qualquer um pode vir primeiro.
+**Vida e força:** iguais para todos os chefes, pela **posição** da ilha na partida: vida **104, 116, 128 e 140** nas ilhas 1 a 4 (versão 1.0.71, pedido do dono: 50% a mais que os 69, 77, 85 e 93 da 1.0.55); velocidade normal até a ilha 3 e +10% na 4. **Desde a versão 1.1.5** (pedido do dono) a vida é o dobro, e desde a 1.1.6 foi 624, 732 e 840 nos 3 temas (624, 680, 740 e 800 desde a 1.1.29; Kraken, 880), com o dano das partes também maior (GDD 9.1.4 e 9.1.5). Assim, qualquer um pode vir primeiro.
 - **Versão 1.0.50 (pedido do dono):** cada chefe tem um grande desenho de tiros na fase final, os bichos têm um segundo desenho da ilha 3 em diante, e o mar solta fileiras de bolhas durante a onda da ilha 2 em diante. Lista no GDD 9.0.50.
 
 > **Desde a versão 1.0.57** vale o GDD 9.0.57 (ciclo, 3 fases, e o bicho jogado não cancela mais ataques). Onde os textos abaixo discordarem, ele manda.
@@ -122,7 +123,7 @@ Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **18
 - Prêmio: 10 moedas e 10 conchas (versão 1.1.5).
 
 ### 4.4 Chefes das ilhas que aparecem depois
-Tamboril (Abismo): 4.7. A ilha aparece depois da 1ª chegada até a macaquinha.
+Tamboril (Abismo): 4.7. A ilha é liberada ao completar o Gelo (versão 1.1.29).
 
 ### 4.5 Peixe-leão
 Saiu na versão 1.1.7, com o Recife (pedido do dono).
@@ -200,7 +201,7 @@ Na primeira vez que o jogador vence certos chefes, solta um **prisioneiro**, que
 | Morador | Preso com | Função |
 |---|---|---|
 | **Pelicano** | Tamarutaca | entrega os bilhetes da macaquinha e guarda os lidos |
-| **Caranguejo-eremita** | Crocodilo-marinho (versão 1.1.7) | só na ilha do vendedor (versão 1.0.59): troca moedas por Cura ou Bolha (versão 1.0.85; GDD 9.0.85) |
+| **Caranguejo-eremita** | Moreia (versão 1.1.29) | só na ilha do vendedor (versão 1.0.59): troca moedas por Cura ou Bolha (versão 1.0.85; GDD 9.0.85) |
 | **Lontra** | Foca-leopardo | troca conchas por decoração, no botão Decorar (GDD 9.0.45) |
 
 - **Decoração:** pontos fixos com 2 ou 3 opções cada. Só visual, não dá poder.

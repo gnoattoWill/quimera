@@ -512,6 +512,20 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.29 Fila de ilhas no hub (versão 1.1.29, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Hub:** à direita da Praça, 5 ilhas lado a lado, ligadas por pontes: **Tropical** (Tamarutaca), **Vulcânica** (Moreia), **Gelo** (Foca-leopardo), **Abismo** (Tamboril) e **Navio** (Kraken). Desliza-se até elas como nas partes da casa; a câmera fica mais longe. A barra de baixo mostra 3 partes por vez.
+- **Desbloqueio:** começa só com a Tropical. Vencer o chefe de uma libera a próxima. A bloqueada fica escura, sem ponte e com um cadeado. As completas podem ser repetidas e ganham um ✓ no texto de cima.
+- **Começar:** tocar numa ilha liberada. Na Praia, "Toque para começar" leva à mais nova liberada.
+- **Partida = uma ilha da fila:** **3 ilhas de bichos com 2 ondas cada**, com duas passagens e prêmio à escolha entre elas; depois **um caminho só** até a ilha do chefe. O prêmio vem ao vencer a 2ª onda. O do chefe é sempre 10 moedas e 10 conchas. Vencido, volta ao hub já na ilha liberada.
+- **Navio:** só o Kraken, e depois a ilha da macaquinha, como antes.
+- **Perder:** volta ao hub na mesma ilha; o que foi liberado fica.
+- **Prêmios de vida e de força** valem só naquela partida. Por isso os chefes sobem menos: **624, 680, 740 e 800** de vida; o Kraken tem **880** (era 1080). Bichos por onda: 3, 4, 5 e 5.
+- **Vendedor:** na passagem da direita, antes da 3ª ilha de bichos. **Caranguejo-eremita:** solto pela **Moreia** (quem já o soltou continua com ele). **Crocodilo-marinho:** na 2ª ou na 3ª ilha da Tropical, no lugar das ondas dela.
+- **Saves de antes:** ficam liberadas todas até a seguinte à do último chefe já vencido; quem já chegou até a macaquinha tem todas. O Abismo deixou de ser secreto.
+- **Conquista de rapidez:** vencer o Kraken e chegar até a macaquinha em menos de **3 minutos** (eram 10, com a partida inteira).
+- **Testes:** `?ilhas=navio` libera todas; `?ilhas=gelo`, até o Gelo.
+- Código: `js/progressoDasIlhas.js` (ordem e save), `js/filaDeIlhas.js` (modelos), `comecarPartidaNoBioma` em `js/mapaDaArena.js`, `partirDeCasa` e `atualizarVoltaAoHub` em `js/telaDeMissao.js`, `MAPAS_DA_FILA` em `js/mapasDoMundo.js`.
+
 ### 9.1.28 Combo de 3 golpes e 3 bolhas, e o Crocodilo raro (versão 1.1.28, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Combo:** golpe 1 → golpe 2 → golpe 3 → bolha 1 → bolha 2 → bolha 3 → golpe 1. Um toque para cada, com qualquer peixe. **Golpeando não sai bolha.** Vale também no ar.
 - **Dano** em chefe / em bicho: 12 / 6, 12 / 6, 15 / 8 e **12 / 6 cada bolha**, vezes a força dos prêmios. Saiu a estocada.

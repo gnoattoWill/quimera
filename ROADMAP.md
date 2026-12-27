@@ -237,3 +237,5 @@
 - [ ] 23. PWA: manifest, service worker, ícones e funcionamento offline.
 - [ ] 24. Revisão de desempenho em celular intermediário.
 - [ ] 25. Empacotar no PWABuilder e preparar o teste fechado da Google Play.
+  - [x] **Versão 1.1.29:** as ilhas dos biomas lado a lado no hub, liberadas uma a uma; cada uma é uma partida de 3 ilhas com 2 ondas e a do chefe (GDD 9.1.29).
+  - [ ] **Versão 1.1.30:** a cena da ilha nova sendo liberada (a ponte sobe e a ilha ganha cor).

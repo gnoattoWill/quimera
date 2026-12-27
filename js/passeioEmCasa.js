@@ -8,10 +8,11 @@ import * as THREE from 'three';
 import { moverJogador } from './jogador.js';
 import { acharDirecaoDoCaminho } from './terreno.js';
 import { medirQuedaDaCurvatura } from './curvatura.js';
-import { PARTES_DE_CASA, Z_DA_TRILHA } from './ilhaDeCasa.js';
+import { PARTES_DO_HUB, Z_DA_TRILHA } from './ilhaDeCasa.js';
 
 // ===== Valores para ajustar testando =====
-const PARTE_DO_COMECO = PARTES_DE_CASA.findIndex(({ id }) => id === 'praia'); // no meio: um toque e a partida começa
+const PARTE_DO_COMECO = PARTES_DO_HUB.findIndex(({ id }) => id === 'praia'); // no meio: um toque e a partida começa
+const VIZINHAS_NA_BARRA = 1; // de cada lado da parte de agora (versão 1.1.29: são 8 partes)
 const METROS_POR_LARGURA_DA_TELA = 8; // quanto o mapa anda quando o dedo atravessa a tela
 const METROS_PARA_TROCAR = 1.7; // arrastou mais que isto: troca de parte
 const VELOCIDADE_ENTRE_PARTES = 1.9; // vezes a velocidade normal
@@ -25,7 +26,8 @@ const MARGEM_DA_ETIQUETA = 8; // px da beira da tela
 // listarCoisas(parte): [{ nome, x, altura, z, temNovidade, usar() }]. ehDica (versão 1.1.9): só o texto, sem botão; vale
 // para qualquer toque que não acerte outra coisa. altura: onde fica a
 // etiqueta. aoTrocarDeParte(): som; aoMostrar(estaVisivel): o Arrumar e o Catálogo da barra do menu aparecem junto; aoSair(): da casa
-export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDeParte, aoMostrar, aoSair }) {
+// contarLiberadas(): quantas ilhas da fila já se pode visitar; nas outras só a câmera chega (versão 1.1.29)
+export function criarPasseioEmCasa({ jogador, camera, listarCoisas, contarLiberadas, aoTrocarDeParte, aoMostrar, aoSair }) {
   const botaoDeSair = document.getElementById('botaoSairDaCasa'); // versão 1.0.62
   botaoDeSair.addEventListener('click', aoSair);
   const barra = document.getElementById('partesDeCasa');
@@ -43,7 +45,7 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
   let estaMostrando = false;
   let tempoMostrando = 0;
 
-  const botoesDasPartes = PARTES_DE_CASA.map((parte, i) => {
+  const botoesDasPartes = PARTES_DO_HUB.map((parte, i) => {
     const botao = document.createElement('button');
     botao.type = 'button';
     botao.textContent = parte.nome;
@@ -55,20 +57,31 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
     return botao;
   });
 
+  // Até onde dá para andar: nas bloqueadas não há ponte
+  const lerLugar = () => {
+    const ultima = PARTES_DO_HUB.filter(({ ehIlha }) => !ehIlha).length + contarLiberadas() - 1;
+    return { x: PARTES_DO_HUB[Math.min(indice, ultima)].x, z: Z_DA_TRILHA, velocidade: VELOCIDADE_ENTRE_PARTES };
+  };
   function irParaAParte(novo) {
     desvio = 0;
-    const limitado = Math.min(PARTES_DE_CASA.length - 1, Math.max(0, novo));
+    const limitado = Math.min(PARTES_DO_HUB.length - 1, Math.max(0, novo));
     if (limitado === indice) return false;
     indice = limitado;
-    destino = { x: PARTES_DE_CASA[indice].x, z: Z_DA_TRILHA, velocidade: VELOCIDADE_ENTRE_PARTES };
+    destino = lerLugar();
     aoTrocarDeParte();
     arrumar();
     return true;
   }
   // Refaz as etiquetas (mudou de parte, leu um bilhete, gastou moedas...)
   function arrumar() {
-    coisas = estaMostrando ? listarCoisas(PARTES_DE_CASA[indice].id).sort((a, b) => b.z - a.z) : [];
-    botoesDasPartes.forEach((botao, i) => botao.classList.toggle('escolhida', i === indice));
+    coisas = estaMostrando ? listarCoisas(PARTES_DO_HUB[indice].id).sort((a, b) => b.z - a.z) : [];
+    const comeco = Math.min(PARTES_DO_HUB.length - 1 - VIZINHAS_NA_BARRA * 2, Math.max(0, indice - VIZINHAS_NA_BARRA));
+    const bloqueadas = PARTES_DO_HUB.length - PARTES_DO_HUB.filter(({ ehIlha }) => ehIlha).length + contarLiberadas();
+    botoesDasPartes.forEach((botao, i) => {
+      botao.hidden = i < comeco || i > comeco + VIZINHAS_NA_BARRA * 2;
+      botao.classList.toggle('escolhida', i === indice);
+      botao.classList.toggle('bloqueada', i >= bloqueadas);
+    });
     botoes = coisas.map((coisa) => {
       const botao = document.createElement(coisa.ehDica ? 'div' : 'button');
       if (!coisa.ehDica) botao.type = 'button';
@@ -94,11 +107,11 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
 
   return {
     arrumar,
-    lerParte: () => PARTES_DE_CASA[indice],
-    lerCentroDaCamera: () => PARTES_DE_CASA[indice].x + desvio,
-    // Partida nova: volta para a Praia
-    reiniciar() {
-      indice = PARTE_DO_COMECO;
+    lerParte: () => PARTES_DO_HUB[indice],
+    lerCentroDaCamera: () => PARTES_DO_HUB[indice].x + desvio,
+    // Partida nova: volta para a Praia, ou para a parte pedida (id)
+    reiniciar(id = null) {
+      indice = id ? PARTES_DO_HUB.findIndex((parte) => parte.id === id) : PARTE_DO_COMECO;
       desvio = 0;
       destino = null;
     },
@@ -147,7 +160,7 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, aoTrocarDePa
     arrastar(pixels) {
       desvio -= (pixels / window.innerWidth) * METROS_POR_LARGURA_DA_TELA;
       // Nas pontas a câmera resiste
-      const passouDaPonta = (indice === 0 && desvio < 0) || (indice === PARTES_DE_CASA.length - 1 && desvio > 0);
+      const passouDaPonta = (indice === 0 && desvio < 0) || (indice === PARTES_DO_HUB.length - 1 && desvio > 0);
       const limite = passouDaPonta ? 1 : METROS_POR_LARGURA_DA_TELA;
       desvio = Math.min(limite, Math.max(-limite, desvio));
     },

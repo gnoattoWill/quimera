@@ -1,7 +1,7 @@
 // Ilha hub (versão 1.0.23, pedido do dono: "faça uma ilha hub para a tela inicial e pra começar o
 // jogo só tem que passar pela passagem"). É a casa do macaquinho: a primeira ilha tropical com uma
-// CABANA de palha atrás dele (aparece na tela de início) e uma PLACA com seta na entrada da passagem
-// que leva à ilha 1. Não há ondas no hub; a partida começa quando ele chega na ilha 1.
+// CABANA de palha atrás dele (aparece na tela de início) e uma PLACA com seta na entrada da ponte
+// que leva às ilhas dos biomas (filaDeIlhas.js). Não há ondas no hub; a partida começa quando ele chega na 1ª ilha.
 // Só os enfeites: quem os mostra, esconde e põe no chão é o arquipélago (mapaDaArena.js).
 // Modelos segundo o MODELAGEM.md: anéis facetados, folhas, contorno preto e toon de 2 tons.
 import * as THREE from 'three';
@@ -13,7 +13,7 @@ import { criarOstraDeCasa } from './ostra.js';
 // Desde a versão 1.0.77 a ilha tem 3 partes (ilhaDeCasa.js): Casa, Praia (com a ostra) e Praça
 export const LUGAR_DA_CABANA = { x: -9, z: -2.6 }; // na parte Casa
 const TAMANHO_DA_CABANA = 1.5; // versão 1.0.53: maior, porque agora se entra nela
-export const LUGAR_DA_PLACA = { x: -1.7, z: -5.6 }; // na entrada da passagem (norte)
+export const LUGAR_DA_PLACA = { x: 16.4, z: -0.6 }; // na entrada da ponte para as ilhas dos biomas (versão 1.1.29)
 export const LUGAR_DA_OSTRA = { x: 2.2, z: -1.3 }; // versão 1.0.35: na parte Praia, à direita da trilha
 const RAIO_DA_CABANA = 1.3; // metros (a parede)
 const ALTURA_DA_PAREDE = 1.35;
@@ -75,7 +75,7 @@ export function criarEnfeitesDoHub(opcoes) {
 
   const placa = new THREE.Group();
   placa.position.set(LUGAR_DA_PLACA.x, 0, LUGAR_DA_PLACA.z);
-  // A tábua fica virada para o sul (para quem vem do meio) e a seta aponta para o norte
+  // A tábua fica virada para o sul (para a câmera) e a seta aponta para as ilhas
   const materialDaMadeira = obterMaterial(COR_DA_MADEIRA, opcoes);
   adicionarPecaComContorno(placa, 'posteDaPlaca', criarPosteDaPlaca, materialDaMadeira, opcoes, CONTORNO_DO_CORPO);
   adicionarPecaComContorno(placa, 'tabuaDaPlaca', criarTabuaDaPlaca, materialDaMadeira, opcoes, CONTORNO_DO_CORPO, 0, 1.25, 0);
@@ -84,7 +84,6 @@ export function criarEnfeitesDoHub(opcoes) {
   adicionarFolhaComContorno(seta, 'setaDaPlaca', [
     [-0.4, -0.06, 0], [0.12, -0.06, 0], [0.12, -0.17, 0], [0.42, 0, 0], [0.12, 0.17, 0], [0.12, 0.06, 0], [-0.4, 0.06, 0],
   ], obterMaterial(COR_DA_SETA, opcoes), opcoes, 1.15);
-  seta.rotation.z = Math.PI / 2; // aponta para cima na tábua = "siga em frente"
   placa.add(seta);
   grupo.add(placa);
 
