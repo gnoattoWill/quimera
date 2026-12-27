@@ -540,7 +540,7 @@ function aplicarPoseDeBaixoParaCima(partes, recuo, extensao) {
   }
 }
 
-// Especial (versão 1.1.25): puxa o bicho para junto do corpo e o aponta para a frente, de pernas abertas, com o tranco
+// Golpe 4, a estocada (versão 1.1.27; era a do especial): puxa o bicho para junto do corpo e o aponta para a frente, de pernas abertas, com o tranco
 function aplicarPoseDeApontar(partes, recuo, extensao) {
   if (recuo > 0) {
     misturar(partes.ombroDireito.rotation, 'x', -0.5, recuo);

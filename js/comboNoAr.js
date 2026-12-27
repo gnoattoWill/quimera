@@ -3,7 +3,7 @@
 // - Começa em combate.js (tentarPular): deslizar para cima num golpe do chão que acertou, ou logo depois.
 // - Enquanto ele dura, a gravidade não vale para eles: este arquivo diz a altura de todos, no tempo do jogo.
 // - Batendo, a queda é lenta (só ela: o resto do jogo segue normal). Parou de bater, caem como sempre.
-// - O 4º golpe no ar é o especial (especiais.js), que joga os bichos no chão; daí o macaquinho só cai.
+// - O 4º golpe no ar é o final, que joga os bichos no chão; daí o macaquinho só cai.
 import { obterAlturaDoChao, estaNoAr, segurarNoAr, soltarNoAr } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -64,10 +64,10 @@ export function criarComboNoAr(jogador, acoes) {
       segurarNoAr(jogador.modelo.position, deOnde);
       acoes.aoSubir();
     },
-    // O especial saiu: devolve os bichos para ele acertar, já indo para o chão
+    // O golpe final vai acertar: solta os bichos para o chão
     jogarNoChao(golpe) {
       const combo = acoes.lerCombate().comboNoAr;
-      if (!combo) return [];
+      if (!combo) return;
       const { mobs } = combo;
       combo.mobs = [];
       combo.golpeFinal = golpe;
@@ -75,7 +75,6 @@ export function criarComboNoAr(jogador, acoes) {
         largar(mob, QUEDA_DO_GOLPE_FINAL);
         caindoComForca.push(mob);
       }
-      return mobs;
     },
     // A cada quadro, depois do combate e antes dos bichos
     atualizar(segundos) {
