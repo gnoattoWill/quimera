@@ -132,7 +132,7 @@ function criarLeme(madeira, opcoes) {
 }
 
 // Navio afundado ao longe: a ponta do casco, um mastro torto com a verga e um trapo de vela
-function criarNavioAfundado(numero, paleta, opcoes) {
+export function criarNavioAfundado(numero, paleta, opcoes) {
   const navio = new THREE.Group();
   const madeira = obterMaterial(paleta.madeiraEscura, opcoes);
   const criarCasco = () => criarPecaPorAneis([

@@ -14,6 +14,7 @@ import { curvarShader } from './curvatura.js';
 import { NIVEL_DO_MAR, RAIO_DA_ILHA } from './ilhas.js';
 import { METROS_DO_MAPA_DA_COSTA } from './mapaDaCosta.js';
 import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
+import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
 
 // ===== Valores para ajustar testando =====
 const TAMANHO_DO_PLANO = 170; // metros de lado
@@ -60,6 +61,11 @@ export function criarAguaDaIlha() {
     ilhasDaAbertura: { value: [0, 1, 2, 3].map(() => new THREE.Vector2(0, 0)) },
     pontesDaAbertura: { value: [0, 1, 2, 3].map(() => new THREE.Vector2(0, 0)) },
     costaDaAbertura: { value: new THREE.Vector2(0, 0) }, // costa e raso
+    // A fila do hub (versão 1.1.29): ilhas iguais, à mesma distância. x do meio da 1ª, metros entre elas, costa e raso
+    fila: { value: new THREE.Vector4(0, 1, 0, 0) },
+    ponteDaFila: { value: new THREE.Vector3(0, 0, 0) }, // x e z a partir da ilha dela, e quantas há
+    mapaDaFila: { value: SEM_MAPA },
+    mapaDaPonteDaFila: { value: SEM_MAPA },
     // Cópias: o mar vulcânico (versão 1.0.21) mistura estas cores com as dele
     corDaEspuma: { value: COR_DA_ESPUMA.clone() },
     corDoRaso: { value: COR_DO_RASO.clone() },
@@ -97,6 +103,10 @@ export function criarAguaDaIlha() {
         uniform vec2 ilhasDaAbertura[ 4 ];
         uniform vec2 pontesDaAbertura[ 4 ];
         uniform vec2 costaDaAbertura;
+        uniform vec4 fila;
+        uniform vec3 ponteDaFila;
+        uniform sampler2D mapaDaFila;
+        uniform sampler2D mapaDaPonteDaFila;
         uniform vec3 corDaEspuma;
         uniform vec3 corDoRaso;
         uniform vec3 corDoMeio;
@@ -130,6 +140,15 @@ export function criarAguaDaIlha() {
               costa = min( costa, min( medidaDaIlha.x, medidaDaPonte.x ) );
               raso = min( raso, min( medidaDaIlha.y, medidaDaPonte.y ) );
             }
+          }
+          // Fila do hub: só mede a ilha e a ponte mais perto
+          if ( fila.w > 0.0 ) {
+            float qual = clamp( floor( ( ponto.x - fila.x ) / fila.y + 0.5 ), 0.0, ${(ILHAS_DA_FILA.length - 1).toFixed(1)} );
+            float qualPonte = clamp( floor( ( ponto.x - fila.x - ponteDaFila.x ) / fila.y + 0.5 ), 0.0, ponteDaFila.z - 1.0 );
+            vec2 daIlha = medirIlha( ponto, vec4( fila.x + qual * fila.y, 0.0, fila.zw ), mapaDaFila, 1.0 );
+            vec2 daPonte = medirIlha( ponto, vec4( fila.x + ponteDaFila.x + qualPonte * fila.y, ponteDaFila.y, fila.zw ), mapaDaPonteDaFila, 1.0 );
+            costa = min( costa, min( daIlha.x, daPonte.x ) );
+            raso = min( raso, min( daIlha.y, daPonte.y ) );
           }
           return vec2( costa, raso );
         }
@@ -207,6 +226,18 @@ export function criarAguaDaIlha() {
     },
     definirCostaDaAbertura(raioDaCosta, raioDoRaso) {
       uniformes.costaDaAbertura.value.set(raioDaCosta, raioDoRaso);
+    },
+    // A fila do hub (filaDeIlhas.js)
+    definirFila(x, metrosEntreElas, meioDaPonte, mapaDaIlha, mapaDaPonte) {
+      uniformes.fila.value.set(x, metrosEntreElas, 0, 0);
+      uniformes.ponteDaFila.value.set(meioDaPonte.x, meioDaPonte.z, 1);
+      uniformes.mapaDaFila.value = mapaDaIlha;
+      uniformes.mapaDaPonteDaFila.value = mapaDaPonte;
+    },
+    definirCostaDaFila(raioDaCosta, raioDoRaso, pontes) {
+      uniformes.fila.value.z = raioDaCosta;
+      uniformes.fila.value.w = raioDoRaso;
+      uniformes.ponteDaFila.value.z = pontes;
     },
     definirCostaDaPonte(indice, x, z, raioDaCosta, raioDoRaso, mapaDaCosta) {
       uniformes[indice === 1 ? 'mapaDaPonteB' : 'mapaDaPonteA'].value = mapaDaCosta || SEM_MAPA;

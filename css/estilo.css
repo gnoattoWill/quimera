@@ -984,6 +984,8 @@ body.noHub #barraDeVida { display: none; }
   color: #ffe7a8;
   font: 900 16px 'Trebuchet MS', sans-serif;
 }
+#partesDeCasa button[hidden] { display: none; }
+#partesDeCasa button.bloqueada { color: #a99c86; }
 #partesDeCasa button.escolhida { background: var(--madeiraClara); color: var(--corDoContornoDaMadeira); }
 /* A saída, dentro da casa */
 #botaoSairDaCasa {

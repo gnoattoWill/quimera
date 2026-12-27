@@ -8,7 +8,7 @@ import { CHEGADAS_ATE_O_FINAL, contarChegadas, viuOFinal } from './historia.js';
 import { MORADORES, foiSolto } from './moradores.js';
 
 // ===== Valores para ajustar =====
-export const SEGUNDOS_DA_PARTIDA_RAPIDA = 600; // 10 minutos
+export const SEGUNDOS_DA_PARTIDA_RAPIDA = 180; // 3 minutos: a partida dela é só o navio (versão 1.1.29)
 const VITORIAS_DE_CADA_CHEFE = 3;
 // ================================
 
@@ -35,7 +35,7 @@ export const MARCOS = [
   { id: 'capturas-300', meta: 300, medir: contarTodasAsCapturas, nome: 'Capture 300 bichos' },
   { id: 'catalogo', meta: TOTAL_DO_CATALOGO, medir: contarDescobertos, nome: 'Complete o catálogo' },
   { id: 'chefes', meta: CHEFES_DO_CATALOGO.length * VITORIAS_DE_CADA_CHEFE, medir: contarVitoriasQueValem, nome: 'Vença cada chefe ' + VITORIAS_DE_CADA_CHEFE + ' vezes' },
-  { id: 'rapido', meta: 1, medir: () => (lerMarcos()?.chegouRapido ? 1 : 0), nome: 'Chegue até a macaquinha em menos de ' + SEGUNDOS_DA_PARTIDA_RAPIDA / 60 + ' minutos' },
+  { id: 'rapido', meta: 1, medir: () => (lerMarcos()?.chegouRapido ? 1 : 0), nome: 'Vença o Kraken e chegue até a macaquinha em menos de ' + SEGUNDOS_DA_PARTIDA_RAPIDA / 60 + ' minutos' },
 ];
 export const marcoFoiCumprido = (id) => Boolean(lerMarcos()?.marcos.includes(id));
 

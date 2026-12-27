@@ -29,7 +29,7 @@ export const CIRCULOS_DA_ILHA = [
 ];
 const RETANGULOS_DA_ILHA = [
   [COMECO_DE_CASA - 1, FIM_DE_CASA + 1, Z_DA_TRILHA - 0.7, Z_DA_TRILHA + 0.7], // a trilha...
-  [CASA.x - 0.9, CASA.x + 0.9, CASA.z, Z_DA_TRILHA], [-0.9, 0.9, -10, Z_DA_TRILHA], // ...até a porta e a passagem
+  [CASA.x - 0.9, CASA.x + 0.9, CASA.z, Z_DA_TRILHA], // ...até a porta
   // Na frente de quem se toca, para nada tapar
   [LUGAR_DA_OSTRA.x - 0.5, LUGAR_DA_OSTRA.x + 0.5, LUGAR_DA_OSTRA.z, Z_DA_TRILHA],
 ];

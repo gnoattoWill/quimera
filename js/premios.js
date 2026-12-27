@@ -13,7 +13,7 @@ const FORCA_A_MAIS = [15, 30]; // por cento
 // ========================================
 
 export const PREMIO_DA_PRIMEIRA_ILHA = 'moedas'; // de casa sai um caminho só: não há escolha
-export const PREMIO_DO_KRAKEN = 'tesouro'; // idem: moedas e conchas
+export const PREMIO_DO_CHEFE = 'tesouro'; // idem: moedas e conchas (de todos desde a versão 1.1.29; era só do Kraken)
 
 const escolherValor = (valores, ehDoChefe) => valores[ehDoChefe ? 1 : 0];
 const ganharDinheiro = (qual) => (combate, ehDoChefe) => {
@@ -57,12 +57,12 @@ const PREMIOS = {
     podeSair: (combate) => !combate.temBolha,
   },
   tesouro: {
-    escrever: () => 'Tesouro do Kraken',
+    escrever: () => 'Tesouro do chefe',
     dar() {
       for (const qual of ['moedas', 'conchas']) mudarSaldo(qual, DINHEIRO[1]);
       return '+' + escreverQuantia('moedas', DINHEIRO[1]) + ' e +' + escreverQuantia('conchas', DINHEIRO[1]);
     },
-    podeSair: () => false, // só no Kraken
+    podeSair: () => false, // só nos chefes
   },
 };
 

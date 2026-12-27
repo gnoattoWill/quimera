@@ -31,7 +31,7 @@ export const DANO_DO_BICHO_ARREMESSADO = 24; // (era 4)
 // Vida e velocidade pela POSIÇÃO da ilha na partida (1 a 4), iguais para todos os chefes: com as
 // ilhas sorteadas, qualquer um pode vir primeiro (versão 1.0.37; "um pouquinho mais fácil": eram 30,
 // 34, 34 e 40)
-const VIDA_POR_ILHA = [624, 732, 840]; // versão 1.1.5 (pedido do dono): o dobro (312 a 420 na 1.1.4)
+const VIDA_POR_ILHA = [624, 680, 740, 800]; // sobe menos desde a versão 1.1.29: os prêmios só duram uma ilha do hub
 const FASES = 3; // versão 1.0.57
 const ACELERACAO_NA_FASE_3 = 1.08;
 const PAUSA_QUE_ZERA_OS_GOLPES = 2; // segundos sem apanhar: a careta e o som voltam ao começo
