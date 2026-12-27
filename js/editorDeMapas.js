@@ -137,7 +137,7 @@ export function criarEditorDeMapas({ aoTestar }) {
   function estaPreso(coluna, linha) {
     if (ficha.parte === 'ponte') return false;
     if (Math.abs(coluna) <= 1 && (Math.abs(linha) <= 1 || Math.abs(linha) === 3 || Math.abs(linha) === 4)) return true;
-    if (id === 'casa' && linha === 1 && coluna >= -5) return true;
+    if (id === 'casa' && linha === 1 && coluna >= -5 && coluna <= 9) return true;
     const [x, z] = [coluna * TAMANHO_DO_BLOCO, linha * TAMANHO_DO_BLOCO];
     return (OCUPADOS[id] ?? []).some(([doX, doZ, raio]) => Math.hypot(Math.max(0, Math.abs(x - doX) - 1), Math.max(0, Math.abs(z - doZ) - 1)) < raio);
   }
