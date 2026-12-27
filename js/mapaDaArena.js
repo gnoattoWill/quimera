@@ -87,9 +87,10 @@ const TIPOS_DE_ILHA = ['tropical', 'vulcanica', 'gelo'];
 const TEMAS_POR_PARTIDA = 3; // e o Kraken: 4 chefes
 // Ilha secreta (versão 1.0.47, etapa R12): entra na escolha depois da 1ª chegada até a macaquinha
 const TIPOS_SECRETOS = ['abismo'];
-// O chefe da Tropical é sorteado a cada partida (versão 1.1.7, pedido do dono): a Tamarutaca, ou o
-// Crocodilo-marinho, e aí a ilha do chefe tem poças de lama ('lama' em ilhaDeBlocos.js; no resto, é uma tropical)
-const CHANCE_DO_CROCODILO = 0.5;
+// O chefe da Tropical é sempre a Tamarutaca. O Crocodilo-marinho é um encontro raro (versão 1.1.28, pedido do dono): em
+// poucas partidas ele fica no lugar de uma das ondas dela, numa ilha com poças de lama ('lama' em ilhaDeBlocos.js)
+const CHANCE_DO_CROCODILO = 0.15;
+const ONDAS_ONDE_ELE_APARECE = [2, 3]; // na 1ª, não: ainda não há bicho na mão
 // Ilha do vendedor (versão 1.0.59, pedido do dono; ilhaDoVendedor.js): sempre à direita, uma vez por partida. Desde a
 // versão 1.1.6, ao lado do navio do Kraken: não tira o lugar de nenhum tema
 const LUZ_DA_PLANTA = { raio: 1.5, forca: 0.7 }; // metros em volta dela, sempre
@@ -251,7 +252,8 @@ export function criarArena() {
   let passoDoTema = PASSO_DO_CHEFE; // 1 e 2 = ilhas de onda; o último = a do chefe (e casa, navio e final): dali muda o tema
   let premioDaIlhaAtual = null;
   let ordemDaPartida = TIPOS_DE_ILHA.slice(); // a 1ª ilha, e a fila da abertura
-  let temCrocodilo = false; // nesta partida, o chefe da Tropical é ele
+  let temCrocodilo = false; // nesta partida (ou na sala de testes) ele aparece...
+  let ondaDoCrocodilo = 0; // ...no lugar desta onda
   let pedidas = []; // só para testes: os tipos das primeiras ilhas
   let podeTerVendedor = false; // solto, e ainda não apareceu nesta partida
   let vendedorVemJa = false; // só para testes: na primeira escolha
@@ -390,10 +392,11 @@ export function criarArena() {
   // sobrou um, as duas são iguais e ele escolhe só o prêmio (versão 1.1.5)
   const mudaDeTema = () => passoDoTema >= PASSO_DO_CHEFE;
   const vaiParaOChefe = () => passoDoTema + 1 === PASSO_DO_CHEFE; // a próxima ilha é a do chefe do tema
+  const ehEncontroRaro = () => ilhaAtual().temLama && !mudaDeTema();
   function lerProximosTipos() {
     if (!mudaDeTema()) {
       const { tipo } = ilhaAtual();
-      const proximo = tipo === 'tropical' && temCrocodilo && vaiParaOChefe() ? 'lama' : tipo;
+      const proximo = tipo === 'tropical' && temCrocodilo && passoDoTema + 1 === ondaDoCrocodilo ? 'lama' : tipo;
       return [proximo, proximo];
     }
     const numero = numeroDaIlhaAtual + 1;
@@ -477,7 +480,7 @@ export function criarArena() {
     const atual = ilhaAtual();
     const mapaDaPonte = obterMapa(idDaPonte);
     const [coluna, linha] = mapaDaPonte.leva;
-    vestirIlha(ilha, tipo, vaiParaOChefe());
+    vestirIlha(ilha, tipo, vaiParaOChefe() || tipo === 'lama');
     if (tipo === 'final') receberMacaquinha(ilha);
     Object.assign(passagem, { ilha, x: atual.x, z: atual.z, coluna, linha });
     posicionarIlha(ilha, atual.x + coluna * TAMANHO_DO_BLOCO, atual.z + linha * TAMANHO_DO_BLOCO, ALTURA_DO_FUNDO);
@@ -622,6 +625,7 @@ export function criarArena() {
     // Em que ilha do tema ele está: 1 a 3 são de onda; ehDoChefe, a última (versão 1.1.5)
     lerPassoDoTema: () => passoDoTema,
     ehIlhaDoChefe: () => mudaDeTema(),
+    ehEncontroRaro, // o Crocodilo-marinho no lugar de uma onda
     lerPremioDaIlha: () => premioDaIlhaAtual, // o que ele ganha se vencer (null: nada)
     lerTipoDaIlha: () => ilhaAtual().tipo, // um dos TIPOS_DE_ILHA, dos TIPOS_SECRETOS ou 'navio'
     lerDonoDaIlha: () => ilhaAtual().dono ?? (ilhaAtual().temLama ? 'lama' : ilhaAtual().tipo), // que chefe mora nela
@@ -683,9 +687,10 @@ export function criarArena() {
       return saida;
     },
     // Toda vez que o jogador entra: volta para a primeira ilha.
-    // primeiras: só para testes, os tipos das primeiras ilhas ('lama': a Tropical do Crocodilo-marinho)
+    // primeiras: só para testes, os tipos das primeiras ilhas ('lama': a Tropical com o Crocodilo-marinho)
     reiniciar({ primeiras = [], temVendedor = false, vendedorJa = false } = {}) {
       temCrocodilo = primeiras.includes('lama') || (!primeiras.includes('tropical') && Math.random() < CHANCE_DO_CROCODILO);
+      ondaDoCrocodilo = ONDAS_ONDE_ELE_APARECE[Math.floor(Math.random() * ONDAS_ONDE_ELE_APARECE.length)];
       pedidas = [...new Set(primeiras.map((tipo) => (tipo === 'lama' ? 'tropical' : tipo)))];
       podeTerVendedor = temVendedor || vendedorJa;
       vendedorVemJa = vendedorJa;
@@ -779,7 +784,7 @@ export function criarArena() {
     // Testes no jogo (versão 1.1.11): a ilha de onda onde ele está vira, no mesmo lugar, a do chefe do tema
     virarIlhaDoChefe(jaGanhouOPremio) {
       const atual = ilhaAtual();
-      const tipo = atual.tipo === 'tropical' && temCrocodilo ? 'lama' : atual.tipo;
+      const { tipo } = atual;
       if (jaGanhouOPremio) premioDaIlhaAtual = proximas[0]?.premio ?? null;
       for (const ilha of outrasIlhas()) {
         despirIlha(ilha);

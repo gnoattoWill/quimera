@@ -1,6 +1,6 @@
 // Combate do jogador (GDD 5.2 e 9):
 // - Nas missões o jogador está sempre no modo de ataque (não há modo normal nem troca de modo).
-// - 4 golpes por combo (versão 1.1.27, pedido do dono), e cada um solta uma bolha que segue o inimigo (bolhasDoJogador.js).
+// - 3 golpes, depois 3 bolhas que seguem o inimigo (versão 1.1.28, pedido do dono; bolhasDoJogador.js), e volta ao golpe 1.
 // - Combos (versão 0.20.22, decisão do dono; GDD 9.2): TOQUE = F. A sequência escolhe o próximo
 //   passo na tabela COMBOS (combos.js), cada um com a sua animação (preparo, golpe, recuperação),
 //   dano, alcance e passinho para a frente. Segurar não ataca mais (versão 0.20.44).
@@ -99,7 +99,7 @@ export function criarEstadoDeCombate() {
     comboNoAr: null, // comboNoAr.js
     aoLancar: null, // (alvos) => começa o combo no ar (a tela coloca)
     aoSoltarBolha: null, // (golpe) => a bolha do bicho da mão (bolhasDoJogador.js; a tela coloca)
-    aoGolpeFinal: null, // (golpe) => o 4º, um instante antes de acertar (comboNoAr.js)
+    aoGolpeFinal: null, // () => o 3º, um instante antes de acertar (comboNoAr.js)
     aoImpactar: null, // ({ tremor }) => efeitos do acerto (quem chama coloca)
     mobPego: null, // bicho capturado (mobPego.js, versão 0.20.70)
     // Bicho de roupa (versão 1.0.72, bichoDeRoupa.js)
@@ -151,7 +151,7 @@ export function tentarPular(combate, jogador) {
   if (combate.empurrao || combate.tempoAtordoado > 0) return false;
   if (estaNoAr(jogador.modelo.position)) return false;
   const { golpe } = combate;
-  if (golpe && combate.mobPego && !golpe.jaAcertou && !golpe.passo.ehFinal && acharAtingidos(jogador, combate.alvosDosGolpes, golpe.passo).some(podeSerLancado)) {
+  if (golpe && combate.mobPego && !golpe.jaAcertou && !golpe.passo.ehBolha && acharAtingidos(jogador, combate.alvosDosGolpes, golpe.passo).some(podeSerLancado)) {
     combate.querLancar = true;
     return true;
   }
@@ -177,7 +177,7 @@ function lancar(combate, jogador) {
 // Começa o próximo passo do combo com a entrada ('F')
 function comecarPassoDoCombo(combate, jogador, entrada) {
   combate.temToqueGuardado = false;
-  const lista = combate.comboNoAr ? COMBOS.comboNoAr : estaNoAr(jogador.modelo.position) ? COMBOS.ar : COMBOS.chao;
+  const lista = estaNoAr(jogador.modelo.position) ? COMBOS.ar : COMBOS.chao;
   const sequenciaAtual = combate.tempoDesdeOGolpe <= JANELA_DO_COMBO ? combate.sequenciaDoCombo : '';
   const passo = acharPassoDoCombo(lista, sequenciaAtual, entrada);
   if (!passo) return;
@@ -326,14 +326,14 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
     recuo = 0;
     extensao = 1 - volta * volta;
   }
-  aplicarPoseDoCombo(jogador.juntas, passo.pose, recuo, extensao);
+  aplicarPoseDoCombo(jogador.juntas, passo.pose, recuo, extensao, passo.lado);
 
   if (!golpe.jaAcertou && golpe.tempo >= passo.golpe) {
     golpe.jaAcertou = true;
-    if (!passo.naoAcerta) {
-      if (passo.ehFinal) combate.aoGolpeFinal?.(golpe);
+    if (passo.ehBolha) combate.aoSoltarBolha?.(golpe);
+    else if (!passo.naoAcerta) {
+      if (passo.ehFinal) combate.aoGolpeFinal?.();
       acertarOuErrar(combate, jogador, alvos, passo);
-      combate.aoSoltarBolha?.(golpe);
     }
     if (combate.querLancar) {
       combate.querLancar = false;
@@ -344,7 +344,7 @@ function atualizarPassoDoCombo(combate, jogador, segundosDesdeUltimoQuadro, alvo
   // Responsivo (versão 0.20.29, decisão do dono): com o próximo toque guardado, o golpe não espera
   // a volta da pose. Sem espera (versão 0.20.46, decisão do dono): o próximo passo sai logo no
   // instante do acerto, sem a pose parada (antes esperava a pose segurada do passo)
-  if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && golpe.jaAcertou && !passo.ehFinal)) terminarGolpe(combate, jogador);
+  if (golpe.tempo >= passo.duracao || (combate.temToqueGuardado && golpe.jaAcertou && golpe.tempo >= (passo.soltaEm ?? 0))) terminarGolpe(combate, jogador);
 }
 
 // Depois do acerto e da pose parada: falta só a volta da pose (pode ser cortada)

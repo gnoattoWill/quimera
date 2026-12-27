@@ -54,7 +54,7 @@ function sortearRachaduras(sorteio, grade) {
   });
 }
 
-// paleta: a do bioma. tipo: 'tropical', 'lama' (a Tropical do Crocodilo-marinho), 'vulcanica', 'gelo' ou 'abismo'.
+// paleta: a do bioma. tipo: 'tropical', 'lama' (a do Crocodilo-marinho), 'vulcanica', 'gelo' ou 'abismo'.
 // Devolve o modelo: { grupo, solidosLocais, ... } e
 // - sortear(semente, ehDoChefe, mapa): monta outra ilha com as mesmas peças; com um mapa, a dele. O chão só é desenhado
 //   por desenharPiso;

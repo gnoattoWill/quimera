@@ -3,7 +3,7 @@
 // - Começa em combate.js (tentarPular): deslizar para cima num golpe do chão que acertou, ou logo depois.
 // - Enquanto ele dura, a gravidade não vale para eles: este arquivo diz a altura de todos, no tempo do jogo.
 // - Batendo, a queda é lenta (só ela: o resto do jogo segue normal). Parou de bater, caem como sempre.
-// - O 4º golpe no ar é o final, que joga os bichos no chão; daí o macaquinho só cai.
+// - O golpe 3 joga os bichos no chão (versão 1.1.28); o macaquinho continua lá em cima e solta as bolhas neles.
 import { obterAlturaDoChao, estaNoAr, segurarNoAr, soltarNoAr } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -59,18 +59,17 @@ export function criarComboNoAr(jogador, acoes) {
       const deOnde = jogador.modelo.position.y;
       for (const mob of mobs) mob.serLancado();
       combate.comboNoAr = {
-        mobs, deOnde, topo: mobs.length === alvos.length ? ALTURA : ALTURA_NO_CHEFE, altura: deOnde, tempo: 0, velocidade: 0, golpeFinal: null,
+        mobs, deOnde, topo: mobs.length === alvos.length ? ALTURA : ALTURA_NO_CHEFE, altura: deOnde, tempo: 0, velocidade: 0,
       };
       segurarNoAr(jogador.modelo.position, deOnde);
       acoes.aoSubir();
     },
     // O golpe final vai acertar: solta os bichos para o chão
-    jogarNoChao(golpe) {
+    jogarNoChao() {
       const combo = acoes.lerCombate().comboNoAr;
       if (!combo) return;
       const { mobs } = combo;
       combo.mobs = [];
-      combo.golpeFinal = golpe;
       for (const mob of mobs) {
         largar(mob, QUEDA_DO_GOLPE_FINAL);
         caindoComForca.push(mob);
@@ -91,14 +90,10 @@ export function criarComboNoAr(jogador, acoes) {
         soltarNoAr(jogador.modelo.position); // a partida recomeçou no meio do combo
         return;
       }
-      // Apanhou (quem bateu já o jogou para o lado dele), perdeu, ou o golpe final acabou
-      if (combate.empurrao || combate.perdeu || (combo.golpeFinal && combate.golpe !== combo.golpeFinal)) {
-        const foiJogado = Boolean(combate.empurrao);
-        if (!foiJogado) return acabar(combate);
-        combate.comboNoAr = null;
-        for (const mob of combo.mobs) largar(mob);
-        if (!estaNoAr(jogador.modelo.position)) return;
-        soltarNoAr(jogador.modelo.position);
+      // Apanhou: quem bateu pode já o ter jogado para o lado dele, e aí soltarNoAr não muda nada
+      if (combate.empurrao || combate.perdeu) {
+        combo.velocidade = 0;
+        acabar(combate);
         return;
       }
       if (combo.mobs.some((mob) => !mob.podeSerAcertado || mob.saltoGuiado || !mob.modelo.visible)) {

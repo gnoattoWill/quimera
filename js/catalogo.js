@@ -8,7 +8,7 @@
 import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
-const NA_MAO = 'Você bate com ele, segurando pelo rabo. Cada golpe solta uma bolha azul que segue o inimigo.';
+const NA_MAO = 'Você bate com ele, segurando pelo rabo. Depois de 3 golpes, os próximos 3 toques o apertam: cada um solta uma bolha azul que segue o inimigo.';
 export const BICHOS_DO_CATALOGO = [
   { id: 'peixe', nome: 'Peixe', contra: 'Se dobra todo e varre a frente dele com bolhas, uma de cada vez, de um lado ao outro. Passe entre elas e pegue-o quando parar.', naMao: NA_MAO, jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe. Só enfeite.' },
   { id: 'baiacu', nome: 'Baiacu', contra: 'Incha até virar uma bola de espinhos e solta bolhas dando uma volta inteira. Fique longe: quanto mais longe, maiores os vãos.', naMao: NA_MAO, jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de baiacu, com espinhos. Só enfeite.' },
@@ -42,7 +42,7 @@ export const CHEFES_DO_CATALOGO = [
     dica: 'Um golpe nos cogumelos e corais acende a ilha. No bote, faça ele bater numa planta ou pedra: ele para ali.',
   },
   {
-    id: 'crocodilo', chave: 'CROCODILO-MARINHO', nome: 'Crocodilo-marinho', ilha: 'Ilha Tropical',
+    id: 'crocodilo', chave: 'CROCODILO-MARINHO', nome: 'Crocodilo-marinho', ilha: 'Ilha Tropical (raro)',
     ataques: [['Emboscada', 'some na lama; bolhas e dois olhos aparecem na poça de onde ele salta'], ['Rabada', 'dá as costas e ergue o rabo'], ['Giro da morte', 'encolhe de boca aberta e balança'], ['Chuva de lama (fúria)', 'urra para o alto; sombras no chão'], ['Redemoinho de lama (fase final)', 'encolhe com o rabo erguido e gira']],
     dica: 'Fique na frente de uma pedra: se ele bater nela rolando, o giro acaba na hora.',
   },
