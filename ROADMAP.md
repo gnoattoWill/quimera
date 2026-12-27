@@ -177,6 +177,7 @@
   - [x] **Versão 1.1.25:** combo de 3 golpes e o especial do bicho da mão (GDD 9.1.25).
   - [x] **Versão 1.1.26:** combo no ar: deslizar depois de um golpe joga o bicho para cima (GDD 9.1.26).
   - [x] **Versão 1.1.27:** combo de 4 golpes e 4 bolhas azuis que seguem o inimigo, para todos os peixes (GDD 9.1.27).
+  - [x] **Versão 1.1.28:** combo de 3 golpes e 3 bolhas, com animação própria, e o Crocodilo-marinho como encontro raro (GDD 9.1.28).
   - [ ] Teste de estilo realista, só no visualizador.
 - [x] R3. Vulcânica com a Moreia.
   - [x] **Versão 1.0.33:** ilhas 3 e 4 vulcânicas com a Moreia e o chão que esquenta; números do dano mostram o dano de verdade (tapa 3) e uma batida de tambor no peito por toque (pedido do dono; GDD 9.0.31). A R2 foi pulada por decisão do dono e continua pendente.

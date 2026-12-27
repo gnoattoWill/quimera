@@ -14,7 +14,7 @@ export function posarBaiacu(partes, valores) {
   posarPeixe(partes, valores);
   const { aviso = 0, soprando = 0, tempoVivo = 0, sopro = null, estaPego = false } = valores;
   const jaSaiu = sopro?.quantidade ? sopro.feitas / sopro.quantidade : 0;
-  const cheio = estaPego ? 0 : Math.max(aviso, soprando * (1 - (1 - SOBRA_NO_FIM) * jaSaiu));
+  const cheio = estaPego ? aviso * 0.45 : Math.max(aviso, soprando * (1 - (1 - SOBRA_NO_FIM) * jaSaiu));
   partes.queIncha.scale.setScalar(1 + INCHACO * cheio + Math.sin(tempoVivo * 60) * TREMOR_DE_CHEIO * aviso);
   partes.corpo.position.y += 0.12 * cheio; // a bola não entra no chão
 }

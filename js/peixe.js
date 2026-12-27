@@ -29,9 +29,13 @@ export function posarPeixe(partes, { tempoVivo = 0, fasePasso = 0, corrida = 0, 
     corpo.rotation.set(0, 0, 0);
     cabeca.rotation.y = onda * 0.3;
     cauda.rotation.y = -onda * 0.15;
-    mandibula.rotation.x = 0.3 + onda * 0.2;
+    // O macaquinho o aperta para soltar uma bolha (versão 1.1.28): incha de boca fechada e murcha ao cuspir
+    const gordura = 1 + 0.32 * aviso - 0.26 * bafo;
+    corpo.scale.set(gordura, gordura, 1 - 0.12 * aviso + 0.16 * bafo);
+    mandibula.rotation.x = (0.3 + onda * 0.2) * (1 - aviso) + 0.75 * bafo;
     return;
   }
+  corpo.scale.setScalar(1);
   const forca = (tempoAtordoado > 0 ? 0.25 : 1 - aviso) * (1 - soprando * 0.85);
   // Troca de lado num tranco: passa em pé só um instante
   const lado = Math.tanh(7 * Math.sin((tempo / RITMO) * TROCA_DE_LADO)) * (1 - soprando);

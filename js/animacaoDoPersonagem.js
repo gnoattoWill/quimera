@@ -445,11 +445,11 @@ export function aplicarPoseDeCambalhota(partes, progresso, sentido = 1, rebaixar
 // o outro lado, com o tronco girando junto. 'volta' (o F F): ao contrário, de dentro para fora.
 // pose: a do passo (combos.js); recuo e extensao: 0 a 1 (preparo e golpe)
 const EXAGERO_DO_CORTE = 1.21;
-export function aplicarPoseDoCombo(partes, pose, recuo, extensao) {
+export function aplicarPoseDoCombo(partes, pose, recuo, extensao, lado = 0) {
   if (!partes) return;
   if (pose === 'cima') aplicarPoseDeCimaParaBaixo(partes, recuo, extensao);
   else if (pose === 'subir') aplicarPoseDeBaixoParaCima(partes, recuo, extensao);
-  else if (pose === 'apontar') aplicarPoseDeApontar(partes, recuo, extensao);
+  else if (pose === 'bolha') aplicarPoseDeSoltarBolha(partes, lado, recuo, extensao);
   else aplicarPoseDoCorte(partes, pose === 'volta' ? 1 : -1, recuo, extensao);
   limitarDobraDosCotovelos(partes);
   segurarComAsDuasMaos(partes);
@@ -540,29 +540,36 @@ function aplicarPoseDeBaixoParaCima(partes, recuo, extensao) {
   }
 }
 
-// Golpe 4, a estocada (versão 1.1.27; era a do especial): puxa o bicho para junto do corpo e o aponta para a frente, de pernas abertas, com o tranco
-function aplicarPoseDeApontar(partes, recuo, extensao) {
+// Soltar bolha (versão 1.1.28): abraça o bicho contra a barriga, enchendo o peito, e o aperta: ele cospe, e o tranco joga o
+// macaquinho para trás. lado: -1, 0 ou 1, para onde ele se vira
+function aplicarPoseDeSoltarBolha(partes, lado, recuo, extensao) {
   if (recuo > 0) {
-    misturar(partes.ombroDireito.rotation, 'x', -0.5, recuo);
-    misturar(partes.cotoveloDireito.rotation, 'x', -1.7, recuo);
-    misturar(partes.ombroEsquerdo.rotation, 'x', -0.5, recuo);
-    misturar(partes.cotoveloEsquerdo.rotation, 'x', -1.5, recuo);
-    misturar(partes.tronco.rotation, 'x', 0.2, recuo);
-    misturar(partes.tronco.rotation, 'y', -0.35, recuo);
-    misturar(partes.cabeca.rotation, 'y', 0.35, recuo);
+    misturar(partes.ombroDireito.rotation, 'x', -0.35, recuo);
+    misturar(partes.cotoveloDireito.rotation, 'x', -1.9, recuo);
+    misturar(partes.ombroEsquerdo.rotation, 'x', -0.35, recuo);
+    misturar(partes.cotoveloEsquerdo.rotation, 'x', -1.9, recuo);
+    misturar(partes.tronco.rotation, 'x', -0.3, recuo);
+    misturar(partes.tronco.rotation, 'y', -lado * 0.45, recuo);
+    misturar(partes.cabeca.rotation, 'x', -0.25, recuo);
+    misturar(partes.cabeca.rotation, 'y', lado * 0.45, recuo);
+    misturar(partes.pernaEsquerda.rotation, 'x', -0.1, recuo);
+    misturar(partes.pernaDireita.rotation, 'x', 0.1, recuo);
+    partes.quadril.position.y += 0.05 * recuo; // na ponta dos pés
   }
   if (extensao > 0) {
-    misturar(partes.ombroDireito.rotation, 'x', -1.4, extensao);
+    misturar(partes.ombroDireito.rotation, 'x', -1.0, extensao);
     misturar(partes.ombroDireito.rotation, 'z', 0.18, extensao); // para o meio do corpo
-    misturar(partes.cotoveloDireito.rotation, 'x', -0.1, extensao);
-    misturar(partes.ombroEsquerdo.rotation, 'x', -1.2, extensao);
-    misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.5, extensao);
-    misturar(partes.tronco.rotation, 'x', -0.14, extensao);
-    misturar(partes.tronco.rotation, 'y', 0, extensao);
-    misturar(partes.cabeca.rotation, 'y', 0, extensao);
-    misturar(partes.pernaEsquerda.rotation, 'x', -0.5, extensao);
-    misturar(partes.joelhoEsquerdo.rotation, 'x', 0.35, extensao);
-    misturar(partes.pernaDireita.rotation, 'x', 0.5, extensao);
-    partes.quadril.position.y -= 0.07 * extensao;
+    misturar(partes.cotoveloDireito.rotation, 'x', -0.75, extensao);
+    misturar(partes.ombroEsquerdo.rotation, 'x', -1.0, extensao);
+    misturar(partes.cotoveloEsquerdo.rotation, 'x', -0.9, extensao);
+    misturar(partes.tronco.rotation, 'x', 0.3, extensao);
+    misturar(partes.tronco.rotation, 'y', lado * 0.4, extensao);
+    misturar(partes.cabeca.rotation, 'x', -0.2, extensao);
+    misturar(partes.cabeca.rotation, 'y', -lado * 0.3, extensao);
+    misturar(partes.pernaEsquerda.rotation, 'x', -0.65, extensao); // de pernas abertas, joelhos dobrados
+    misturar(partes.joelhoEsquerdo.rotation, 'x', 0.8, extensao);
+    misturar(partes.pernaDireita.rotation, 'x', 0.45, extensao);
+    misturar(partes.joelhoDireito.rotation, 'x', 0.5, extensao);
+    partes.quadril.position.y -= 0.13 * extensao;
   }
 }

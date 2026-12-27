@@ -61,7 +61,7 @@ export function atualizarRastroDoGolpe(rastro, partes, { golpe }, segundosDesdeU
   }
   if (velhas > 0) descartarAmostras(rastro, velhas);
 
-  const estaCortando = golpe && !golpe.passo.ehFinal && golpe.tempo >= golpe.passo.preparo * COMECO_NO_PREPARO && golpe.tempo <= golpe.passo.golpe + SOBRA_DEPOIS_DO_GOLPE;
+  const estaCortando = golpe && !golpe.passo.ehBolha && golpe.tempo >= golpe.passo.preparo * COMECO_NO_PREPARO && golpe.tempo <= golpe.passo.golpe + SOBRA_DEPOIS_DO_GOLPE;
   if (estaCortando && segundosDesdeUltimoQuadro > 0) {
     if (rastro.quantidade === MAXIMO_DE_AMOSTRAS) descartarAmostras(rastro, 1);
     const nova = amostras[rastro.quantidade];

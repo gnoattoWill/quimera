@@ -18,6 +18,8 @@ export function posarBochechudo(partes, valores) {
   const emPe = Math.min(1, Math.max(aviso * 3, soprando));
   for (const nome of ['tempoVivo', 'fasePasso', 'corrida', 'estaPego', 'tempoAtordoado']) doPeixe[nome] = valores[nome];
   doPeixe.soprando = valores.estaPego ? 0 : emPe;
+  doPeixe.aviso = valores.estaPego ? aviso : 0;
+  doPeixe.bafo = valores.estaPego ? valores.bafo : 0;
   posarPeixe(partes, doPeixe);
   const { corpo, mandibula, queIncha, cabeca } = partes;
   const cheias = Math.max(aviso ** 0.7, soprando * (1 - (1 - SOBRA_NO_FIM) * (sopro?.feitas ?? 0)));

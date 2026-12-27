@@ -31,7 +31,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 ## 3. Ilhas e chefes
 | Ilha | O que muda no jogo | Chefe | Quando |
 |---|---|---|---|
-| **Tropical** | ensina o básico; com o Crocodilo, lama que deixa lento | Tamarutaca ou Crocodilo-marinho, sorteado (versão 1.1.7) | sempre a 1ª |
+| **Tropical** | ensina o básico; com o Crocodilo, lama que deixa lento | Tamarutaca, sempre; o Crocodilo-marinho é um encontro raro no lugar de uma onda (versão 1.1.28) | sempre a 1ª |
 | **Vulcânica** | chão que esquenta | Moreia | primeiras |
 | **Gelo** | chão que escorrega | Foca-leopardo | primeiras |
 | **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois da 1ª chegada |
@@ -151,7 +151,7 @@ Peixe roxo-escuro que é quase só bocarra, com uma luz verde pendurada na testa
 | **Apagão** (fase 2) | tudo escurece | 5 luzes em volta; a verdadeira tem olhos e dentes |
 
 
-### 4.8 Crocodilo-marinho (Tropical desde a versão 1.1.7) — feito na R12, versão 1.0.48
+### 4.8 Crocodilo-marinho (encontro raro na Tropical desde a versão 1.1.28) — feito na R12, versão 1.0.48
 Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanhos.
 
 | Ataque | Aviso | Efeito |
@@ -173,7 +173,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
   4. teste de estilo realista, só no visualizador.
 
 ### 5.1 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono)
-- **Combo** (versão 1.1.27, pedido do dono): 4 golpes, e cada um solta uma **bolha azul que segue o inimigo**, com qualquer peixe (GDD 9.1.27). Deslizar para cima depois de um golpe que acertou começa o **combo no ar** (versão 1.1.26, GDD 9.1.26).
+- **Combo** (versão 1.1.28, pedido do dono): 3 golpes, depois 3 **bolhas azuis que seguem o inimigo**, com qualquer peixe (GDD 9.1.28). Deslizar para cima depois de um golpe que acertou começa o **combo no ar** (versão 1.1.26, GDD 9.1.26).
 - O macaquinho leva **2 bichos**: um na mão, que ataca, e um vestido, que dá um poder. A roupa passa de uma ilha para a outra e some no fim da partida.
 - **Duas vagas, mão e cabeça** (versão 1.0.75): com a cabeça vazia, tocar perto de um tonto (2 m) o pega, e o da mão vira roupa. **Com as duas cheias não captura:** o toque só ataca. Para abrir vaga, jogue o bicho da mão.
 - **Mão vazia** depois de jogar o bicho: a roupa volta a ser bicho e vai para a mão. **O bicho não gasta e levar golpe não o derruba** (versão 1.0.81): ele só cai quando o jogador perde.

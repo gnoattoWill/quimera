@@ -512,6 +512,16 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.28 Combo de 3 golpes e 3 bolhas, e o Crocodilo raro (versão 1.1.28, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Combo:** golpe 1 → golpe 2 → golpe 3 → bolha 1 → bolha 2 → bolha 3 → golpe 1. Um toque para cada, com qualquer peixe. **Golpeando não sai bolha.** Vale também no ar.
+- **Dano** em chefe / em bicho: 12 / 6, 12 / 6, 15 / 8 e **12 / 6 cada bolha**, vezes a força dos prêmios. Saiu a estocada.
+- **Animação da bolha:** o macaquinho abraça o peixe contra a barriga, na ponta dos pés; o peixe incha; ele o aperta, agachado, e o peixe cospe e murcha. A 1ª bolha sai para um lado, a 2ª para o outro e a 3ª reta. Elas perseguem o inimigo como antes (9.1.27).
+- **Golpe 3:** câmera lenta se acertar. No **combo no ar**, joga os bichos no chão, e o macaquinho continua caindo devagar enquanto solta as bolhas neles.
+- **Tropical:** o chefe é **sempre a Tamarutaca**.
+- **Crocodilo-marinho, encontro raro:** em **15%** das partidas ele fica no lugar da **2ª ou da 3ª onda** da Tropical, na ilha com poças de lama. Tem **metade da vida** de um chefe daquela ilha, a apresentação diz "RARO!" e o prêmio da ilha vem no valor de chefe. Vencido, solta o Caranguejo-eremita, como antes.
+- **Testes:** `?ilhas=lama` (com o Crocodilo), `?ilhas=tropical` (sem ele).
+- Código: `COMBOS` em `js/combos.js`, `aplicarPoseDeSoltarBolha` em `js/animacaoDoPersonagem.js`, `js/bolhasDoJogador.js`; `CHANCE_DO_CROCODILO` e `ehEncontroRaro` em `js/mapaDaArena.js`, `VIDA_NO_ENCONTRO_RARO` em `js/telaDeMissao.js`.
+
 ### 9.1.27 Combo de 4 golpes e 4 bolhas (versão 1.1.27, pedido do dono; vale mais que as seções abaixo onde discordar)
 - Com **qualquer peixe** na mão, cada toque dá um golpe **e solta uma bolha azul que persegue o inimigo**, acertando ou não o golpe: 4 golpes e 4 bolhas por combo. Vale também no ar. Saiu o especial próprio de cada peixe (9.1.25), com as bolhas douradas e o jato do jogador.
 - **Golpes:** ida, volta, de cima para baixo e **estocada** (o 4º). Dano em chefe / em bicho: 12 / 6, 12 / 6, 15 / 8 e **18 / 9**, e **4 / 2** de cada bolha, vezes a força dos prêmios.

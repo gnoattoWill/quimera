@@ -220,9 +220,9 @@ export function mudarDeEstadoDoChefe(chefe, estado) {
 
 // O chefe aparece em (x, z), virado para "angulo", com a vida e a velocidade da ilha.
 // Fica na pose da apresentação até a tela chamar liberarChefe.
-export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha) {
+export function comecarLutaDoChefe(chefe, x, z, angulo, numeroDaIlha, fracaoDaVida = 1) {
   const ficha = chefe.ficha;
-  chefe.vidaMaxima = ficha.vidaMaxima ?? lerDaIlha(VIDA_POR_ILHA, numeroDaIlha);
+  chefe.vidaMaxima = Math.round((ficha.vidaMaxima ?? lerDaIlha(VIDA_POR_ILHA, numeroDaIlha)) * fracaoDaVida);
   chefe.vida = chefe.vidaMaxima;
   chefe.multiplicadorDeVelocidade = ficha.velocidade ?? lerDaIlha(VELOCIDADE_POR_ILHA, numeroDaIlha);
   chefe.fase = 1;

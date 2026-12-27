@@ -231,10 +231,11 @@ const ESPERA_PARA_O_KRAKEN = 2.6; // segundos depois de chegar no navio (versão
 const TAMANHO_DO_CHEFE_NA_APRESENTACAO = 2.3; // a câmera fica mais longe (ela tem ~2,3 m)
 const ALTURA_DO_MEIO_DO_CHEFE = 1.2; // metros: para onde a câmera olha na apresentação
 const DISTANCIA_DO_CHEFE_ATE_O_MEIO = 2.5; // metros do meio da ilha, do lado oposto ao jogador
+const VIDA_NO_ENCONTRO_RARO = 0.5; // da de um chefe daquela ilha: ainda falta o chefe de verdade
 const DISTANCIA_DO_PULO_DO_CHEFE = 4; // metros para fora da beira (de onde ela pula)
 const DURACAO_DA_CAMERA_LENTA = 0.75; // segundos de verdade
 const RITMO_DA_CAMERA_LENTA = 0.22;
-const DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL = 0.35; // segundos de verdade: o 4º golpe do combo
+const DURACAO_DA_CAMERA_LENTA_DO_GOLPE_FINAL = 0.35; // segundos de verdade: o 3º golpe do combo
 const ALTURA_DO_GOLPE_NO_CHEFE = 1.7;
 const pontoDoChefe = { x: 0, z: 0 }; // reaproveitado
 
@@ -905,14 +906,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       definirJoystickHabilitado(true);
       contextoDosInimigos.ritmoDosMobs = medirRitmoDaIlha(numeroDaIlha);
       novoMapa.chefe = novoMapa.chefesPorIlha[novoMapa.lerDonoDaIlha()];
-      if (novoMapa.ehIlhaDoChefe()) chegarNaIlhaDoChefe();
+      if (novoMapa.ehIlhaDoChefe() || novoMapa.ehEncontroRaro()) chegarNaIlhaDoChefe();
       else chegarNaIlhaDeOnda();
     };
     return novoMapa;
   }
 
   // Atalho de teste: index.html?ilhas=abismo começa a partida nessas ilhas (separadas por vírgula); lama: a Tropical
-  // do Crocodilo-marinho; tropical: a da Tamarutaca
+  // com o encontro raro do Crocodilo-marinho; tropical: sem ele
   const lerIlhasDoEndereco = () => (new URLSearchParams(window.location.search).get('ilhas') || '').split(',').filter((tipo) => tipo === 'lama' || (NOMES_DAS_ILHAS[tipo] && tipo !== 'navio'));
   // Com "vendedor" na lista, a ilha dele vem já na primeira escolha
   const separarVendedor = (tipos) => ({ primeiras: tipos.filter((tipo) => tipo !== 'vendedor'), vendedorJa: tipos.includes('vendedor') });
@@ -1029,7 +1030,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (etapaDaIlha === 'vendedor' && mapa.lerFase() !== 'ligadas') return ilha + 'Veja a loja dele!';
     if (etapaDaIlha === 'onda' && !ondaJaComecou) return ilha + 'Prepare-se!';
     if (etapaDaIlha === 'onda') return ilha + 'Onda ' + mapa.lerPassoDoTema() + ' de ' + ONDAS_ANTES_DO_CHEFE + ': ' + mortosNaOnda + '/' + totalDaOnda;
-    if (etapaDaIlha === 'chefe') return ilha + 'Chefe: ' + escreverNomeDoChefe();
+    if (etapaDaIlha === 'chefe') return ilha + (mapa.ehEncontroRaro() ? 'Encontro raro: ' : 'Chefe: ') + escreverNomeDoChefe();
     if (gaiola?.estaPendente()) {
       const { nome, artigo } = gaiola.lerMorador();
       const amigo = artigo.toLowerCase() + ' ' + nome.toLowerCase();
@@ -1057,7 +1058,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function receberPremioDaIlha() {
     const premio = mapa.lerPremioDaIlha();
     if (!premio || tempoDesmaiado >= 0) return;
-    avisoDePremio.mostrar(ganharPremio(premio, mapa.ehIlhaDoChefe(), combate));
+    avisoDePremio.mostrar(ganharPremio(premio, mapa.ehIlhaDoChefe() || mapa.ehEncontroRaro(), combate));
   }
 
   // Os bichos que sobraram somem numa fumaça (o da mão fica)
@@ -1397,6 +1398,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mostrarObjetivo();
   }
 
+  // Também o encontro raro (versão 1.1.28): o Crocodilo-marinho no lugar de uma onda.
   // A última ilha do tema, ou o cemitério de navios (versão 1.0.40): sem onda, o chefe vem logo
   function chegarNaIlhaDoChefe() {
     tempoAteAOnda = -1;
@@ -1591,12 +1593,13 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       apresentarChefe(chefe, null);
       return;
     }
+    const fracaoDaVida = mapa.ehEncontroRaro() ? VIDA_NO_ENCONTRO_RARO : 1;
     pontoDoChefe.x = centro.x + direcaoX * DISTANCIA_DO_CHEFE_ATE_O_MEIO;
     pontoDoChefe.z = centro.z + direcaoZ * DISTANCIA_DO_CHEFE_ATE_O_MEIO;
     // Sem cair dentro de uma pedra ou coqueiro: o primeiro passo a empurra para fora deles
-    comecarLutaDoChefe(chefe, pontoDoChefe.x, pontoDoChefe.z, 0, numeroDaIlha);
+    comecarLutaDoChefe(chefe, pontoDoChefe.x, pontoDoChefe.z, 0, numeroDaIlha, fracaoDaVida);
     andarComChefe(chefe, 0, 0, 0);
-    comecarLutaDoChefe(chefe, chefe.x, chefe.z, Math.atan2(posicao.x - chefe.x, posicao.z - chefe.z), numeroDaIlha);
+    comecarLutaDoChefe(chefe, chefe.x, chefe.z, Math.atan2(posicao.x - chefe.x, posicao.z - chefe.z), numeroDaIlha, fracaoDaVida);
     mapa.acharPontoNoMar(chefe.x, chefe.z, DISTANCIA_DO_PULO_DO_CHEFE, pontoNoMar);
     pontoDoPuloDaApresentacao.set(pontoNoMar.x, NIVEL_DO_MAR - PROFUNDIDADE_DE_ONDE_O_MOB_PULA * 2, pontoNoMar.z);
     apresentarChefe(chefe, pontoDoPuloDaApresentacao);
@@ -1610,7 +1613,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const { alturaNaCena = ALTURA_DO_MEIO_DO_CHEFE, tamanhoNaCena = TAMANHO_DO_CHEFE_NA_APRESENTACAO } = chefe.ficha;
     // Quem sobe sozinho (o Kraken) não pula: a cena só mexe na câmera
     comecarApresentacao(apresentacao, chefe.ficha.distanciaDoMeio ? null : chefe.modelo, 1, chefe.x, chefe.y + alturaNaCena, chefe.z, tamanhoNaCena, pontoDoPuloDoMar);
-    mostrarTextoDaApresentacao('CHEFE!', chefe.ficha.nome);
+    mostrarTextoDaApresentacao(mapa.ehEncontroRaro() ? 'RARO!' : 'CHEFE!', chefe.ficha.nome);
     mostrarObjetivo();
   }
 
@@ -1738,7 +1741,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
   });
 
-  // A bolha de cada golpe (versão 1.1.27)
+  // As 3 bolhas do combo (versão 1.1.28)
   const bolhasDoJogador = criarBolhasDoJogador(jogador, {
     lerCombate: () => combate,
     lerMapa: () => mapa,
@@ -2617,6 +2620,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       comboNoAr.atualizar(segundosDesdeUltimoQuadro);
+      bolhasDoJogador.atualizar();
       mapa.mobsDoMapa.atualizar(segundosDesdeUltimoQuadro, contextoDosInimigos);
       mapa.jatos?.atualizar();
       // Projéteis (versão 1.0.36): chefes e bichos
