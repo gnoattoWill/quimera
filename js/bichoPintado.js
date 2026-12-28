@@ -6,13 +6,14 @@
 // Como um bicho é feito (ex.: polvo.js):
 //   1) as JUNTAS, com os mesmos nomes e lugares que a pose e o combate já usam;
 //   2) as PEÇAS: cada uma é uma superfície f(u, v), que devolve um ponto. u dá a volta (0 a 1) e v vai de uma ponta à
-//      outra (0 a 1). "tubo" segue um caminho; "ovo" é uma bola achatada;
+//      outra (0 a 1). "tubo" segue um caminho;
 //   3) a PINTURA de cada peça: uma função que recebe "t" (o pedacinho a pintar) e muda t.c, a cor [r, g, b].
 //      t.u e t.v: onde está na superfície; t.p: onde está no espaço [x, y, z]; t.alfa: 0 é furo.
 // Forma, textura e materiais são criados uma vez por tipo e divididos entre todos os bichos iguais.
 import * as THREE from 'three';
 import { aplicarCurvaturaDoMundo } from './curvatura.js';
 import { obterMaterialDoContorno } from './personagem.js';
+import { porCaraGrotesca } from './caraGrotesca.js';
 
 // ===== Valores para ajustar testando (valem para todos) =====
 export const REALISMO = 0.2; // 0: desenho chapado; 1: pele realista, cheia de detalhes (era o nível 4, "Ilustrado")
@@ -84,36 +85,6 @@ export function tubo(pontos, cima = [0, 1, 0]) {
     return V(x, y, z).addScaledVector(alto, Math.cos(angulo) * r * achatamento).addScaledVector(lado, Math.sin(angulo) * r);
   };
 }
-// Ovo com o polo virado para "frente" (v = 0). ate: até onde vai (1: inteiro; 0.5: meia bola)
-export function ovo(centro, raios, frente = [0, 0, 1], fora = [1, 0, 0], ate = 1) {
-  const paraFrente = V(...frente).normalize(), paraFora = V(...fora);
-  paraFora.addScaledVector(paraFrente, -paraFora.dot(paraFrente)).normalize();
-  const paraCima = V().crossVectors(paraFrente, paraFora);
-  if (paraCima.y < -0.01 || (Math.abs(paraCima.y) <= 0.01 && paraCima.z < 0)) paraCima.negate();
-  return (u, v) => {
-    const angulo = u * VOLTA, abertura = v * ate * Math.PI, seno = Math.sin(abertura);
-    const d = V().addScaledVector(paraFrente, Math.cos(abertura)).addScaledVector(paraFora, Math.cos(angulo) * seno).addScaledVector(paraCima, Math.sin(angulo) * seno);
-    return V(d.x * raios[0] + centro[0], d.y * raios[1] + centro[1], d.z * raios[2] + centro[2]);
-  };
-}
-
-// Pintura do olho: uma bola escura, sem branco, com dois brilhos e a pálpebra brava, que desce para o meio da cara.
-// iris: o tom de baixo; irisDeFora: o da beira; pele: () => a cor da pálpebra; ate: o mesmo do ovo; tamanho: quanto dele é olho
-export const pintorDoOlho = ({ iris, irisDeFora = iris, pele, ate = 0.5, tamanho = 1 }) => (t) => {
-  const { c } = t, raio = t.v * ate * 2 / tamanho, angulo = t.u * VOLTA;
-  const paraFora = Math.cos(angulo) * raio, paraCima = Math.sin(angulo) * raio, BRANCO = [255, 255, 255], PRETO = [16, 10, 18];
-  c.splice(0, 3, 22, 14, 30);
-  mudar(c, iris, suave(0.05, -0.75, paraCima) * suave(1.02, 0.6, raio) * 0.42);
-  mudar(c, irisDeFora, suave(0.72, 0.95, raio) * 0.35);
-  mudar(c, BRANCO, suave(0.25, 0.2, Math.hypot(paraFora + 0.22, paraCima - 0.18)));
-  mudar(c, BRANCO, suave(0.115, 0.075, Math.hypot(paraFora - 0.26, paraCima + 0.3)) * 0.92);
-  const palpebra = 0.4 + 0.38 * paraFora, fechado = Math.max(suave(-0.02, 0.03, paraCima - palpebra), suave(0.94, 1, raio));
-  if (fechado > 0) { mudar(c, pele(t), fechado); vezes(c, 1 - 0.35 * REALISMO * morro(paraCima, palpebra, 0.12) * fechado); }
-  const traco = misturar(0.17, 0.05, suave(0, 0.5, REALISMO));
-  mudar(c, PRETO, suave(traco, traco - 0.05, Math.abs(paraCima - palpebra - traco * 0.6)) * suave(1.15, 1.0, raio) * misturar(1, 0.75, REALISMO));
-  mudar(c, PRETO, suave(0.08, 0.03, Math.abs(raio - 0.98)) * 0.8);
-};
-
 // ---------- Montagem ----------
 class BichoPintado {
   constructor() { this.modelo = new THREE.Group(); this.juntas = []; this.pecas = []; this.celulas = {}; }
@@ -127,10 +98,10 @@ class BichoPintado {
     return junta;
   }
   // celula: [x, y, largura, altura] no papel de 512. colunas e linhas: os triângulos (linhas pode ser a lista dos v).
-  // onde: [{ junta, espelho, lugar }], a mesma peça em vários lugares. tipo: 'pele', 'olho' ou 'folha' (fina, com furos)
+  // onde: [{ junta, espelho, lugar }], a mesma peça em vários lugares. tipo: 'pele' ou 'folha' (fina, com furos)
   // puxa(ponto): [[junta, peso], ...], para a peça que dobra em mais de uma. traco: a grossura do contorno (1: normal)
   // pintar: sem ela, usa a pintura de outra peça na mesma célula
-  peca(nome, celula, { f, colunas, linhas, tipo = 'pele', onde, puxa = null, traco = tipo === 'olho' ? 0.25 : 1, pintar = null }) {
+  peca(nome, celula, { f, colunas, linhas, tipo = 'pele', onde, puxa = null, traco = 1, pintar = null }) {
     this.celulas[nome] = { celula, f, pintar };
     for (const lugarDela of onde) this.pecas.push({ nome, f, colunas, linhas, tipo, puxa, traco, ...lugarDela });
   }
@@ -263,7 +234,7 @@ function obterMateriais(pronto, usarCurvatura) {
   return pronto.materiais[usarCurvatura];
 }
 
-// Guarda a receita de um bicho. montar(bicho): cria juntas e peças e devolve { escala, partes }
+// Guarda a receita de um bicho. montar(bicho): cria juntas e peças e devolve { escala, partes, cara: { receita, juntas } } (caraGrotesca.js)
 export function registrarBichoPintado(nome, montar) { receitas.set(nome, montar); }
 
 // Pinta todos antes de o jogo começar: chame na tela de carregamento, com as mesmas opções do mapa
@@ -272,7 +243,7 @@ export function prepararBichosPintados(opcoes = {}) { for (const nome of receita
 // opcoes: { usarCurvatura, materialUnico (a silhueta do catálogo) }. Devolve { modelo, partes }, como os outros mobs.
 export function criarModeloPintado(nome, opcoes = {}) {
   const bicho = new BichoPintado();
-  const { escala, partes } = receitas.get(nome)(bicho);
+  const { escala, partes, cara } = receitas.get(nome)(bicho);
   const pronto = obterPronto(nome, bicho, escala);
   const materiais = obterMateriais(pronto, Boolean(opcoes.usarCurvatura));
   bicho.modelo.updateMatrixWorld(true);
@@ -288,6 +259,7 @@ export function criarModeloPintado(nome, opcoes = {}) {
   porPeca(pronto.formas.pele, materiais.pele);
   if (pronto.formas.folha) porPeca(pronto.formas.folha, materiais.folha);
   if (TEM_CONTORNO && !opcoes.materialUnico) porPeca(pronto.formas.casco, obterMaterialDoContorno(opcoes)).userData.ehContorno = true;
+  partes.trocarOlhos = porCaraGrotesca(nome, bicho.modelo, cara.juntas, cara.receita, opcoes);
   // O tamanho fica num grupo de dentro: o de fora pode ser esticado pelos efeitos (tranco)
   bicho.modelo.scale.setScalar(escala);
   const grupoDeFora = new THREE.Group();

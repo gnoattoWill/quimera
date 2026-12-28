@@ -26,6 +26,7 @@ export const GIRO_COMO_ARMA = new THREE.Quaternion().setFromAxisAngle(new THREE.
 // - bafo: 1 quando a água sai, e vai a 0; estaPego: na mão, só se contorce; tempoAtordoado: tonto, quase não se mexe.
 export function posarPeixe(partes, { tempoVivo = 0, fasePasso = 0, corrida = 0, aviso = 0, soprando = 0, bafo = 0, estaPego = false, tempoAtordoado = 0, sopro = null }) {
   const { corpo, cabeca, mandibula, cauda, bochechas } = partes;
+  partes.trocarOlhos(estaPego); // na mão, um X em cada olho
   const tempo = tempoVivo * RITMO + fasePasso * 0.5 + partes.comecoDoRitmo;
   const onda = Math.sin(tempo);
   const cheias = Math.max(aviso ** 0.7, soprando * (1 - (1 - SOBRA_NO_FIM) * (sopro?.feitas ?? 0)));

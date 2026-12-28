@@ -254,3 +254,4 @@
   - [x] **Versão 1.1.43:** uma onda por ilha, de 1 a 5 bichos; apresentação das ilhas 50% mais rápida; bichos brilham antes de atacar; metade das bolhas do Cavalo-marinho (GDD 9.1.43).
   - [x] **Versão 1.1.44:** mergulho com o peixe vira um splash; brilho de aviso branco (GDD 9.1.44).
   - [x] **Versão 1.2.1:** ataques do jogador não interrompem mais os golpes dos bichos nem dos chefes (GDD 9.2.1).
+  - [x] **Versão 1.2.2:** bichos grotescos sem dentes, com olhos em X na mão; o polvo é carregado como um saco (GDD 9.2.2).
