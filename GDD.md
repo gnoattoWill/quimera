@@ -512,6 +512,14 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.42 Mar e nuvens mais perto do desenho (versão 1.1.42, pedido do dono; vale mais que a 9.1.40 no mar e nas nuvens)
+
+- **Mar**: cores lisas em três faixas de borda nítida, com o xadrez suave de volta e sem o reflexo do céu. Da 1.1.40 ficam as linhas de luz
+  soltas, a beira torta das faixas e as fileiras de espuma, agora finas e inteiras.
+- **Nuvens**: brancas, lisas e de borda nítida, com a barriga cinza fina e um resto de volume (`REALISMO` em `js/nuvens.js`: 0 = desenho,
+  1 = realista).
+- O splash e os tiros não mudam.
+
 ### 9.1.40 Mar, splash, nuvens e tiros no meio-termo (versão 1.1.40, pedido do dono; vale mais que as seções abaixo onde discordar)
 
 O visual do jogo é o **meio-termo entre o realista e o desenho**: movimento e matéria de verdade (ondas, reflexo, brasa, espuma), com a luz em

@@ -35,15 +35,15 @@ const COR_DE_DIA_DAS_NUVENS = { neutro: 0xc8a090, tropical: 0xffffff }; // tropi
 // =========================================
 
 const VARIACOES_DO_DESENHO = 3;
-const REALISMO = 0.75; // 0 = bolas lisas com três tons de borda nítida; 1 = tufos, luz macia e a beirada esfiapada
+const REALISMO = 0.2; // 0 = bolas lisas com três tons de borda nítida; 1 = tufos, luz macia e a beirada esfiapada
 const GEOMETRIA_DA_NUVEM = new THREE.PlaneGeometry(1, 1);
 const texturasDasNuvens = [];
 
 const [LARGURA_DO_DESENHO, ALTURA_DO_DESENHO] = [256, 128]; // pontos
 const ALISAR = Math.round(6 - 4 * REALISMO); // pontos
 const BARRIGA = 104; // onde a nuvem é achatada embaixo (as medidas dela são de um quadro de 256 x 128)
-const SOMBRA = [168, 184, 216];
-const MEIO_TOM = [214, 224, 242];
+const SOMBRA = [201, 207, 224];
+const MEIO_TOM = [232, 238, 249];
 const LUZ = [255, 255, 255];
 
 // Troca cada ponto pela média dos vizinhos (passo 1: na linha; passo LARGURA: na coluna)
@@ -121,7 +121,7 @@ function pintarNuvem(semente) {
       const paraY = (ler(0, passo) - ler(0, -passo)) / (passo * 2 * escala); // para cima
       const tamanho = Math.hypot(paraX, paraY, 1);
       const paraBaixo = (linha * escala) / BARRIGA; // 1 = na barriga
-      const claridade = ((paraX * -0.4 + paraY * 0.62 + 0.68) / tamanho) * (0.45 + 0.15 * REALISMO) + 0.92 - paraBaixo * 0.88;
+      const claridade = ((paraX * -0.4 + paraY * 0.62 + 0.68) / tamanho) * (0.45 + 0.15 * REALISMO) + 1.35 - paraBaixo * 1.15;
       const [doMeio, daLuz] = [degrau(0.05, 0.5, claridade, macio), degrau(0.4, 0.95, claridade, macio)];
       const i = linha * LARGURA_DO_DESENHO + coluna;
       const noQuadro = ((ALTURA_DO_DESENHO - 1 - linha) * LARGURA_DO_DESENHO + coluna) * 4; // a imagem começa por baixo
