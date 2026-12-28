@@ -2,7 +2,7 @@
 // combinem com a temática"). Um sistema só, usado pelos chefes e por alguns bichos: muitos tiros
 // bem visíveis, em leques, rodas e espirais, com vãos por onde o macaquinho passa.
 // Regras (ROGUELITE.md, 4.0):
-// - cada tipo tem forma e cor próprias, contorno preto e uma mancha no chão embaixo dele;
+// - cada tipo tem forma e cor próprias, um desenho realista (versão 1.1.39, tirosRealistas.js) e uma mancha no chão embaixo dele;
 // - os dos bichos e do mar tiram 1 da barra, e os dos chefes, 2 (o golpe do chefe tira 4);
 // - pedras, coqueiros seguram os tiros;
 // - quem está bem no alto (pulando, em cima de uma pedra) passa por cima;
@@ -10,12 +10,11 @@
 // Desempenho: cada tipo é uma InstancedMesh (a placa desenha todos de uma vez), criada uma vez só;
 // nada é criado durante o jogo.
 import * as THREE from 'three';
-import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
-import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno, juntarGeometrias } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarMaterialDeBolha } from './bolha.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque, passarTempoDaOndaDeChoque } from './ondaDeChoque.js';
+import { CORES_DA_LAMA, CORES_DO_NANQUIM, criarBolasJuntas, criarBolaTorta, criarCristal, criarGota, criarMaterialDoTiro, passarTempoDosTiros } from './tirosRealistas.js';
 import { obterSolidos, obterAlturaDoChao } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -35,87 +34,44 @@ const PASSA_DA_PRAIA = 1.2; // metros além da ilha: cai no mar
 const RAIO_DO_TIRO_NO_SOLIDO = 0.12;
 // ========================================
 
-// Peça deitada: os anéis andam para +z (a frente do tiro)
-const criarDeitada = (aneis) => criarPecaPorAneis(aneis).rotateX(Math.PI / 2);
-
-// Bolota: uma bola baixa, mais clara em cima
-const criarBolota = (raio) => criarPecaPorAneis([
-  { y: -raio * 0.8, pontos: anelRedondo(6, raio * 0.55, raio * 0.55), luz: 0.8 },
-  { y: 0, pontos: anelRedondo(6, raio, raio), luz: 0.95 },
-  { y: raio * 0.8, pontos: anelRedondo(6, raio * 0.55, raio * 0.55), luz: 1.2 },
-]);
-
 // altura: metros do chão, no lugar de ALTURA_DO_VOO; pulsa: incha e murcha, como fumaça
 // cega: quem leva fica no escuro (cegueira.js)
 // duracao: segundos até estourar, no lugar de VIDA_MAXIMA; ehDoJogador: não machuca o jogador, machuca os inimigos
-// obterMaterial: um material próprio, transparente e sem contorno, que se mexe sozinho
-// ehBolha (meio: quanto o meio dela tampa): transparente, sem o contorno de sempre (o material faz o dele); flutua, treme e estoura crescendo
+// partes: as peças do tiro, [forma, jeito, cores] (tirosRealistas.js); criar e obterMaterial: as dos que têm arquivo próprio
+// ehBolha (meio: quanto o meio dela tampa): flutua, treme e estoura crescendo
 // gira: roda em pé em volta de si; rola: gira em volta da direção (como parafuso)
 const TIPOS = {
   // Tamarutaca (versão 1.1.21, pedido do dono): o cone de vapor de cada soco (ondaDeChoque.js)
   ondaDeChoque: {
     cor: 0xd6e8f4, corDaMancha: 0x24465e, criar: criarGeometriaDaOndaDeChoque, obterMaterial: obterMaterialDaOndaDeChoque,
   },
-  // Kraken: bola de nanquim, com um rabinho atrás
+  // Kraken: uma bola de nanquim mole e brilhante, com um rabinho atrás
   nanquim: {
-    cor: 0xd83a9a, brilho: 0x5a0838, corDaMancha: 0x4a1040, rola: 4,
-    criar: () => criarDeitada([
-      { y: -0.44, pontos: [[0, 0]], luz: 0.7 },
-      { y: -0.2, pontos: anelRedondo(6, 0.13, 0.13), luz: 0.85 },
-      { y: 0.04, pontos: anelRedondo(6, 0.25, 0.23), luz: 1 },
-      { y: 0.2, pontos: anelRedondo(6, 0.17, 0.16), luz: 1.25 },
-      { y: 0.27, pontos: anelRedondo(6, 0.06, 0.06), luz: 1.5 },
-    ]),
+    cor: 0xd83a9a, corDaMancha: 0x4a1040, rola: 4,
+    partes: () => [[criarGota(0.27, 0.5, 0.27), 'tinta', CORES_DO_NANQUIM]],
   },
-  // Moreia: brasa cuspida do fundo do buraco
+  // Moreia: uma pedra em brasa, cuspida do fundo do buraco, com as chamas lambendo para trás
   brasa: {
-    cor: 0xff6a1e, brilho: 0xc02c00, corDaMancha: 0xff9a30, rola: 6,
-    criar: () => criarDeitada([
-      { y: -0.36, pontos: [[0, 0]], luz: 1.5 },
-      { y: -0.08, pontos: anelRedondo(6, 0.18, 0.18), luz: 1.2 },
-      { y: 0.1, pontos: anelRedondo(6, 0.23, 0.22), luz: 0.9 },
-      { y: 0.25, pontos: anelRedondo(6, 0.1, 0.1), luz: 0.7 },
-    ]),
+    cor: 0xff6a1e, corDaMancha: 0xff9a30, rola: 3,
+    partes: () => [[criarBolaTorta(0.2, 0.05), 'brasa'], [criarGota(0.34, 0.68, 0.32), 'chama']],
   },
-};
-
-// Foca-leopardo (versão 1.0.37): caco de gelo, um cristal azul de duas pontas...
-TIPOS.caco = {
-  cor: 0x2c9cf0, brilho: 0x0a3c80, corDaMancha: 0x1a4a86, rola: 5,
-  criar: () => criarDeitada([
-    { y: -0.26, pontos: [[0, 0]], luz: 0.8 },
-    { y: -0.06, pontos: anelRedondo(4, 0.17, 0.17), luz: 1 },
-    { y: 0.1, pontos: anelRedondo(4, 0.14, 0.14), luz: 1.3 },
-    { y: 0.46, pontos: [[0, 0]], luz: 1.7 },
-  ]),
-};
-// ...e bola de neve (azulada: a neve do chão é branca)
-TIPOS.neve = {
-  cor: 0xc4dcff, brilho: 0x30486e, corDaMancha: 0x3a5a90, gira: 5,
-  criar: () => criarPecaPorAneis([
-    { y: -0.24, pontos: anelRedondo(6, 0.08, 0.08), luz: 0.8 },
-    { y: -0.1, pontos: anelRedondo(6, 0.22, 0.24), luz: 0.95 },
-    { y: 0.1, pontos: anelRedondo(6, 0.24, 0.21), luz: 1.1 },
-    { y: 0.24, pontos: anelRedondo(6, 0.09, 0.09), luz: 1.2 },
-  ]),
-};
-
-// Tamboril (versão 1.0.47): bolinha de luz com um anel, da cor da luz da testa dele
-TIPOS.luzinha = {
-  cor: 0xc8ff7a, brilho: 0x5a9a2a, corDaMancha: 0x9cff5a, gira: 3, pulsa: true,
-  criar: () => criarPecaPorAneis([
-    { y: -0.22, pontos: anelRedondo(6, 0.07, 0.07), luz: 0.9 }, { y: -0.1, pontos: anelRedondo(6, 0.19, 0.19), luz: 1 },
-    { y: -0.035, pontos: anelRedondo(6, 0.29, 0.29), luz: 1.1 }, { y: 0.035, pontos: anelRedondo(6, 0.29, 0.29), luz: 1.2 },
-    { y: 0.1, pontos: anelRedondo(6, 0.19, 0.19), luz: 1.3 }, { y: 0.22, pontos: anelRedondo(6, 0.07, 0.07), luz: 1.4 },
-  ]),
-};
-
-// Crocodilo-marinho (versão 1.0.48): bola de lama torta, com pingos em volta
-TIPOS.lama = {
-  cor: 0xa85f28, brilho: 0x3c1a04, corDaMancha: 0x3a2412, rola: 4,
-  criar: () => juntarGeometrias([
-    [0, 0, 0, 0.27], [0.17, 0.1, -0.14, 0.15], [-0.18, -0.06, -0.12, 0.16], [0.02, 0.05, -0.34, 0.11],
-  ].map(([x, y, z, raio]) => ({ geometria: criarBolota(raio), matriz: new THREE.Matrix4().makeTranslation(x, y, z) }))),
+  // Foca-leopardo (versão 1.0.37): caco de gelo de duas pontas...
+  caco: { cor: 0x2c9cf0, corDaMancha: 0x1a4a86, rola: 5, partes: () => [[criarCristal(), 'gelo']] },
+  // ...e bola de neve (com sombra azul: a neve do chão é branca)
+  neve: { cor: 0xc4dcff, corDaMancha: 0x3a5a90, gira: 5, partes: () => [[criarBolaTorta(0.27, 0.035), 'neve']] },
+  // Tamboril (versão 1.0.47): uma luz viva, da cor da luz da testa dele
+  luzinha: {
+    cor: 0xc8ff7a, corDaMancha: 0x9cff5a, gira: 3, pulsa: true,
+    partes: () => [[new THREE.SphereGeometry(0.36, 14, 10), 'luz', { funda: 0x1f7a2a, clara: 0xb8ff5a }]],
+  },
+  // Crocodilo-marinho (versão 1.0.48): bola de lama torta e molhada, com pingos em volta
+  lama: {
+    cor: 0xa85f28, corDaMancha: 0x3a2412, rola: 4,
+    partes: () => [[
+      criarBolasJuntas([[0, 0, 0, 0.27, 0.05], [0.19, 0.12, -0.2, 0.1, 0.01], [-0.2, -0.07, -0.18, 0.12, 0.015], [0.03, 0.06, -0.38, 0.08, 0.01]]),
+      'lama', CORES_DA_LAMA,
+    ]],
+  },
 };
 
 // ---------- Tiros dos bichos (versão 1.0.42, tirosDosMobs.js) ----------
@@ -128,20 +84,13 @@ TIPOS.bolhaDoMob = {
 // Polvo (versão 1.1.36, pedido do dono): gota de tinta, de rabinho para trás. Quem leva fica cego (cegueira.js). O brilho é
 // para ela aparecer no escuro que ela mesma faz
 TIPOS.gotaDeTinta = {
-  ehDeMob: true, cega: true, cor: 0x4a2a9e, brilho: 0x2c1470, corDaMancha: 0x1c0c3a, rola: 3,
-  criar: () => criarDeitada([
-    { y: -0.46, pontos: [[0, 0]], luz: 1.5 },
-    { y: -0.24, pontos: anelRedondo(8, 0.09, 0.09), luz: 1.3 },
-    { y: -0.04, pontos: anelRedondo(8, 0.21, 0.21), luz: 1.1 },
-    { y: 0.12, pontos: anelRedondo(8, 0.26, 0.26), luz: 1 },
-    { y: 0.26, pontos: anelRedondo(8, 0.19, 0.19), luz: 1.2 },
-    { y: 0.34, pontos: anelRedondo(8, 0.07, 0.07), luz: 1.5 },
-  ]),
+  ehDeMob: true, cega: true, cor: 0x4a2a9e, corDaMancha: 0x1c0c3a, rola: 3,
+  partes: () => [[criarGota(0.26, 0.52, 0.28), 'tinta', { funda: 0x1a0a5c, clara: 0x8a5cff, contorno: 0x0c0430 }]],
 };
-// O mar (versão 1.0.50, ataqueDoMar.js): bolha clara e redonda, a maior de todas
+// O mar (versão 1.0.50, ataqueDoMar.js): bola d'água, a maior de todas
 TIPOS.bolhaDoMar = {
-  ehDeMob: true, cor: 0x7deeff, brilho: 0x1a7ca0, corDaMancha: 0x0a5a86, pulsa: true,
-  criar: () => criarBolota(0.36),
+  ehDeMob: true, cor: 0x7deeff, corDaMancha: 0x0a5a86, pulsa: true,
+  partes: () => [[new THREE.SphereGeometry(0.36, 14, 10), 'agua', { funda: 0x0a86b8, clara: 0x7af0ff, contorno: 0x06426e }]],
 };
 
 // Os do jogador (golpeEspalhado.js): só acertam inimigos. Azul e roxo mais fortes que os dos bichos, que machucam
@@ -149,7 +98,10 @@ TIPOS.bolhaDoJogador = {
   ehDoJogador: true, ehBolha: true, cor: 0x2f86ff, meio: 0.72, contorno: 0x0a2a78, corDaMancha: 0x0a2a78, duracao: 0.8,
   criar: () => new THREE.SphereGeometry(0.31, 14, 10),
 };
-TIPOS.tintaDoJogador = { ...TIPOS.gotaDeTinta, ehDeMob: false, cega: false, ehDoJogador: true, cor: 0x8a4cff, brilho: 0x4a1cc0, duracao: 0.8 };
+TIPOS.tintaDoJogador = {
+  ...TIPOS.gotaDeTinta, ehDeMob: false, cega: false, ehDoJogador: true, cor: 0x8a4cff, duracao: 0.8,
+  partes: () => [[criarGota(0.26, 0.52, 0.28), 'tinta', { funda: 0x4a14c8, clara: 0xc49aff, contorno: 0x1c0660 }]],
+};
 
 // Reaproveitados a cada quadro
 const matriz = new THREE.Matrix4();
@@ -161,7 +113,7 @@ const SEM_GIRO = new THREE.Quaternion();
 
 // eventos: { ferir(x, z, ehDeMob), cegar() (a tinta do polvo acertou), aoChefeAtirar(angulo), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor),
 //   acertarComTiro(tiro) (os do jogador, golpeEspalhado.js) }
-export function criarProjeteis(cena, opcoes, eventos) {
+export function criarProjeteis(cena, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
   const grupos = {};
   const criarMalha = (geometria, material, ordem = 0) => {
@@ -176,20 +128,23 @@ export function criarProjeteis(cena, opcoes, eventos) {
   };
   for (const nome in TIPOS) {
     const tipo = TIPOS[nome];
-    const geometria = tipo.criar();
+    // Um número por tiro, igual em todas as peças do tipo (tirosRealistas.js)
+    const sorte = new THREE.InstancedBufferAttribute(new Float32Array(MAXIMO_POR_TIPO), 1).setUsage(THREE.DynamicDrawUsage);
+    const criarParte = ([geometria, jeito, cores]) => {
+      geometria.setAttribute('sorteDoTiro', sorte);
+      return criarMalha(geometria, criarMaterialDoTiro(jeito, cores), 2);
+    };
     const lista = [];
     for (let i = 0; i < MAXIMO_POR_TIPO; i++) {
-      lista.push({ x: 0, z: 0, altura: 0, angulo: 0, curva: 0, velocidade: 0, subida: 0, golpe: null, tempo: 0, sumindo: -1, esperaDoEstouro: -1, tamanho: 1 });
+      lista.push({ x: 0, z: 0, altura: 0, angulo: 0, curva: 0, velocidade: 0, subida: 0, golpe: null, tempo: 0, sumindo: -1, esperaDoEstouro: -1, tamanho: 1, sorte: Math.random() });
     }
     grupos[nome] = {
       tipo,
       lista, // os vivos ficam sempre no começo da lista
       vivos: 0,
-      // Todo tipo tem o corpo e o contorno, menos os transparentes
-      malhas: tipo.obterMaterial ? [criarMalha(geometria, tipo.obterMaterial(), 2)] : tipo.ehBolha ? [criarMalha(geometria, criarMaterialDeBolha({ cor: tipo.cor, meio: tipo.meio ?? 0.36, beira: 0.95, contorno: tipo.contorno ?? 0x0b3f78 }), 2)] : [
-        criarMalha(geometria, obterMaterial(tipo.cor, opcoes, { brilho: tipo.brilho })),
-        criarMalha(criarGeometriaDoContorno(geometria, CONTORNO_DO_CORPO * 1.6), obterMaterialDoContorno(opcoes)),
-      ],
+      sorte,
+      malhas: tipo.partes ? tipo.partes().map(criarParte)
+        : [criarMalha(tipo.criar(), tipo.obterMaterial?.() ?? criarMaterialDeBolha({ cor: tipo.cor, meio: tipo.meio ?? 0.36, beira: 0.95, contorno: tipo.contorno ?? 0x0b3f78 }), 2)],
       mancha: criarMalha(geometriaDaMancha, criarMaterialDeMancha(tipo.corDaMancha), 1),
     };
   }
@@ -306,6 +261,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     }
     matriz.compose(posicaoDoTiro, giroDoTiro, tamanhoDoTiro);
     for (const malha of malhas) malha.setMatrixAt(indice, matriz);
+    grupo.sorte.array[indice] = tiro.sorte;
     posicaoDoTiro.y = 0.07;
     matriz.compose(posicaoDoTiro, SEM_GIRO, tamanhoDoTiro);
     mancha.setMatrixAt(indice, matriz);
@@ -361,6 +317,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
     // jogador: a posição dele; centro: o meio da ilha onde se luta; alturaDoJogador: a que conta para apanhar (no combo no ar, a do chão)
     atualizar(segundos, jogador, podeFerir, centro, alturaDoJogador) {
       passarTempoDaOndaDeChoque(segundos);
+      passarTempoDosTiros(segundos);
       for (const nome in grupos) {
         const grupo = grupos[nome];
         if (grupo.vivos === 0 && !grupo.mancha.visible) continue;
@@ -370,6 +327,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
         for (let i = 0; i < grupo.vivos; i++) desenharTiro(grupo, grupo.lista[i], i);
         for (const malha of grupo.malhas) mostrarVivos(malha, grupo.vivos);
         mostrarVivos(grupo.mancha, grupo.vivos);
+        grupo.sorte.needsUpdate = true;
       }
     },
   };

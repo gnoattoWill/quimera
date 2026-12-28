@@ -512,6 +512,23 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.39 Todos os tiros realistas (versão 1.1.39, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Só o desenho mudou.** Dano, velocidade, tamanho do acerto e padrões dos golpes são os mesmos. O modelo a seguir foram a bolha do Cavalo-marinho e o cone de vapor da Tamarutaca, que não mudaram.
+
+| Quem | Tiro |
+|---|---|
+| **Kraken** | nanquim mole e brilhante, que reflete o céu; também na chuva |
+| **Moreia** | pedra em brasa, rachada, com chamas para trás |
+| **Foca-leopardo** | cristal de gelo com trincas por dentro, também nas estalactites; bola de neve fofa |
+| **Tamboril** | luz viva: miolo quase branco, fios que se mexem e halo |
+| **Crocodilo-marinho** | bola de lama torta e molhada; também na chuva |
+| **Polvo** | gota de tinta mole e brilhante; a do jogador é mais clara |
+| **Peixe** | jato de água com espuma correndo, também na mão do jogador |
+| **O mar** | bola d'água transparente, com espuma |
+
+- Sem o contorno preto de antes: cada tiro tem a beirada de outro tom, para aparecer em qualquer chão. A mancha no chão continua.
+- Código: `js/tirosRealistas.js` (formas e pintura), usado por `js/projeteis.js`, `js/chuvaDoChefe.js` e `js/jatoDeAgua.js`.
+
 ### 9.1.38 Armadilhas que pegam os bichos, fogo realista e sem rachaduras de lava (versão 1.1.38, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **As quatro armadilhas machucam os bichos** também: **12** (um terço da vida deles), uma vez por ataque em cada um. No macaquinho continua 6. O bicho que perde a vida toda fica tonto e pode ser capturado.
 - **Bicho também aciona** a placa de espinhos e o gelo fino ao passar por cima. Eles não desviam das armadilhas: dá para atrair um para dentro delas.

@@ -91,12 +91,12 @@ export const criarRajadaDeSocos = ({ lerProximo }) => ({
 
 // ---------- Chuva de socos ----------
 
-export function criarChuvaDeOndas(cena, opcoes) {
+export function criarChuvaDeOndas(cena) {
   const geometria = criarGeometriaDaOndaDeChoque();
   geometria.rotateX(Math.PI / 2).scale(ONDA_QUE_CAI.tamanho, ONDA_QUE_CAI.tamanho, ONDA_QUE_CAI.tamanho); // o bico para baixo...
   geometria.computeBoundingBox();
   geometria.translate(0, -geometria.boundingBox.min.y, 0); // ...e no y = 0
-  return criarChuva(cena, opcoes, {
+  return criarChuva(cena, {
     ...ONDA_QUE_CAI, corDaPeca: 0xdfeefb, corDaSombra: 0x4a1410, parteSoComASombra: 0.25,
     criarMalha() {
       const onda = new THREE.Mesh(geometria, obterMaterialDaOndaDeChoque());

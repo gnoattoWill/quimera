@@ -15,9 +15,9 @@ import { criarCortinasDeNanquim, criarEstadoDoDesenho } from './desenhosDosChefe
 import { pedirEscuridao, pedirLuz } from './escuridao.js';
 import * as THREE from 'three';
 import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo.js';
-import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
-import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
+import { criarChuva, criarGotaQueCai, prepararPecaQueCai, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
+import { CORES_DO_NANQUIM } from './tirosRealistas.js';
 import { ordens, pegarOrdem } from './ordensDaSala.js';
 import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, passarDeFase, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
 import {
@@ -111,9 +111,6 @@ export function posarKraken(partes, pose, tempo = 0) {
 
 // ---------- Extras: os tentáculos da luta e a chuva ----------
 
-const criarGota = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(6, 0.12, 0.12), luz: 0.85 }, { y: 0.25, pontos: anelRedondo(6, 0.36, 0.36) }, { y: 0.6, pontos: anelRedondo(6, 0.26, 0.26), luz: 1.15 }, { y: 1.2, pontos: [[0, 0]], luz: 1.4 },
-]);
 function criarExtras(cena, opcoes, partes) {
   const sombraDaCabecada = new THREE.Mesh(new THREE.CircleGeometry(RAIO_DA_CABECADA, 20).rotateX(-Math.PI / 2), criarMaterialDeMancha(0x7a1030, 0.5));
   sombraDaCabecada.renderOrder = 1;
@@ -124,8 +121,8 @@ function criarExtras(cena, opcoes, partes) {
     tentaculos: criarTentaculos(cena, opcoes, partes),
     ataquesDaFase: 0,
     gotasEstouram: false, // na fase 4 cada gota estoura numa roda de tiros
-    chuva: criarChuva(cena, opcoes, {
-      quantidade: GOTAS_DA_CHUVA, nomeDaPeca: 'kraken-gota', criarPeca: criarGota, corDaPeca: 0xd83a9a, brilho: 0x5a0838,
+    chuva: criarChuva(cena, {
+      quantidade: GOTAS_DA_CHUVA, criarMalha: prepararPecaQueCai(criarGotaQueCai(), 'tinta', CORES_DO_NANQUIM), corDaPeca: 0xd83a9a,
       corDaSombra: 0x4a1040, raio: RAIO_DA_GOTA, tempoCaindo: 1.15, tempoFincada: 0.15,
       aoBater({ projeteis, efeitos }, x, z) {
         if (!extras.gotasEstouram) return;
