@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import { obterMaterial } from './personagem.js';
 import { criarSorteio } from './texturasDoRelevo.js';
-import { adicionarBuraco, criarAltoDaIlha, criarPedraDoTema } from './ilhas.js';
+import { criarChaoPartido } from './bichosAbissais/todos.js';
+import { criarAltoDaIlha, criarPedraDoTema } from './ilhas.js';
 import { criarArmadilhasDaIlha } from './armadilhas.js';
 import { escreverPiso } from './pisoDeBlocos.js';
 import { criarChaoDeLama, POCAS } from './pocasDeLama.js';
@@ -23,6 +24,21 @@ const GOLPES_NA_PEDRA_DA_LAMA = 6; // aguenta mais: é nela que o Crocodilo-mari
 // Buracos da Moreia (versão 1.0.33, moreia.js), só na ilha dela: a 4 m ou mais uns dos outros
 export const BURACOS = [[0.6, -0.4], [0, 5.2], [-4.6, 2.6], [-2.2, -5.4], [2.2, -4.6]];
 export const RAIO_DO_BURACO = 1.05;
+// O chão que ela arrombou, do modelo novo dela (versão 1.2.7). A sala de testes usa também
+export function criarBuracosDaMoreia(opcoes) {
+  const buracos = new THREE.Group();
+  const formaDoFundo = new THREE.CircleGeometry(0.8, 14).rotateX(-Math.PI / 2);
+  for (const [x, z] of BURACOS) {
+    const buraco = criarChaoPartido(opcoes);
+    const fundo = new THREE.Mesh(formaDoFundo, obterMaterial(0x0c0608, opcoes)); // vazio, o meio tem de parecer um buraco
+    fundo.position.y = 0.1; // por cima da terra e embaixo do clarão do aviso
+    buraco.add(fundo);
+    buraco.position.set(x, 0, z);
+    buraco.rotation.y = x + z; // cada um de um jeito
+    buracos.add(buraco);
+  }
+  return buracos;
+}
 // Plantas do Abismo: [forma, cor], uma de cada
 const PLANTAS = [['cogumelo', 'verde'], ['dedos', 'azul'], ['cogumelo', 'rosa'], ['cogumelo', 'verde'], ['dedos', 'rosa'], ['dedos', 'azul']];
 const FUNDO = -60; // metros: onde ficam as peças que não saíram no sorteio
@@ -45,11 +61,8 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
   const temLama = tipo === 'lama';
   if (temLama) grupo.add(criarChaoDeLama(opcoes));
 
-  const buracos = new THREE.Group();
-  if (tipo === 'vulcanica') {
-    for (const [x, z] of BURACOS) adicionarBuraco(buracos, paleta, opcoes, x, z);
-    grupo.add(buracos);
-  }
+  const buracos = tipo === 'vulcanica' ? criarBuracosDaMoreia(opcoes) : new THREE.Group();
+  grupo.add(buracos);
 
   // Todas as peças que podem sair. Cada sólido é o mesmo a vida toda; o sorteio muda os números dele
   const temChaoEm = (x, z) => modelo.grade.temEm(x, z); // tema e temChaoEm: para a cratera de quando ele quebra (crateras.js)

@@ -1,8 +1,7 @@
 // Foca-leopardo, chefe da ilha de gelo (versão 1.0.37, etapa R5; ROGUELITE.md 4.6).
-// Comprida e pesada, cinza-escura, manchada, com uma bocarra de cobra. Maligna (seção 4): olhos
-// pequenos e semicerrados, sobrancelha pesada, dentes demais, cicatrizes e
-// um trapo de rede no rabo. Cor forte só nos olhos e na boca.
-// Modelo pintado, sem contorno (MODELAGEM.md 6.1): chefesIlustrados/chefes.js. Olha para +z.
+// Cinza-azulada, de barriga clara, com um pescoço comprido e uma bocarra de dentes finos. Na 2ª fase abrem três olhos na
+// barriga e as costas viram gelo (versão 1.2.7, pedido do dono: os chefes abissais).
+// Modelo: chefesIlustrados/focaAbissal.js. Olha para +z.
 //
 // A luta (os tiros são os de projeteis.js e somem quando ela leva um bicho):
 // - DESLIZE: deita e recua; desliza de barriga e RICOCHETEIA nos blocos e na beira, 2 vezes.
@@ -11,7 +10,7 @@
 // - RABADA NA NEVE: levanta o rabo e bate: rodas de bolas de neve, que saem fazendo curva.
 // - ESTALACTITES (fase 2): urra para o alto; caem onde há sombra e soltam cacos para os lados.
 import * as THREE from 'three';
-import { criarFocaLeopardoNoJogo, vestirFocaLeopardo } from './chefesIlustrados/focaLeopardoNoJogo.js';
+import { criarFocaAbissal, posarFocaLeopardo } from './chefesIlustrados/focaAbissal.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarChuva, prepararPecaQueCai, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
@@ -69,51 +68,14 @@ const VELOCIDADE_DOS_CACOS_DA_ESTALACTITE = 2.4;
 const CHANCE_DO_ATAQUE_DA_FASE_2 = 0.4;
 // ========================================
 
-const TAMANHO = 1.2;
-
 // ---------- Pose ----------
 // passo/corrida: arrasta-se ondulando; erguido: pescoço para o alto; achatado: de barriga, esticada;
 // recuo: puxa o corpo para trás (negativo: joga para a frente); peito: estufado; raboAlto: rabo no ar;
-// boca: aberta; urro: cabeça para o céu; mais as da base (chefes.js).
+// boca: aberta; urro: cabeça para o céu; transformacao: a cara da 2ª fase; mais as da base (chefes.js).
+// Quem põe no corpo é focaAbissal.js.
 export const POSE_ZERADA_DA_FOCA = {
-  passo: 0, corrida: 0, erguido: 0, achatado: 0, recuo: 0, peito: 0, raboAlto: 0, boca: 0, urro: 0, tremor: 0, provocacao: 0, riso: 0, furia: 0, tonta: 0,
+  passo: 0, corrida: 0, erguido: 0, achatado: 0, recuo: 0, peito: 0, raboAlto: 0, boca: 0, urro: 0, tremor: 0, provocacao: 0, riso: 0, furia: 0, tonta: 0, transformacao: 0,
 };
-
-export function posarFocaLeopardo(partes, pose, tempo = 0) {
-  const { corpo, pescoco, mandibula, rabo, nadadeiras } = partes;
-  const respiro = Math.sin(tempo * 2.1);
-  const tremida = Math.sin(tempo * 58) * 0.03 * Math.max(pose.tremor, pose.furia);
-  const risada = Math.sin(tempo * 28) * 0.05 * pose.riso;
-  const onda = Math.sin(pose.passo) * pose.corrida * (1 - pose.achatado);
-  const urro = Math.max(pose.urro, pose.furia);
-  const emPe = pose.erguido * 0.5 + urro * 0.6 + pose.provocacao * 0.45 + pose.peito * 0.35;
-
-  const estufado = 1 + pose.peito * 0.14 + respiro * 0.012;
-  corpo.scale.set(TAMANHO * estufado, TAMANHO * (1 + pose.peito * 0.08 - pose.achatado * 0.12), TAMANHO * (1 + pose.achatado * 0.06));
-  corpo.position.set(0, 0.01 + Math.max(0, onda) * 0.14 + emPe * 0.12 + risada, -pose.recuo * 0.5);
-  corpo.rotation.set(-emPe * 0.42 - onda * 0.1 + pose.raboAlto * 0.12 + tremida, Math.sin(tempo * 13) * 0.35 * pose.tonta, tremida + Math.sin(tempo * 7) * 0.05 * pose.provocacao);
-
-  // O pescoço compensa o corpo erguido, para a cara continuar olhando o jogador
-  pescoco.rotation.set(
-    -pose.erguido * 0.55 + emPe * 0.3 - urro * 0.75 + pose.achatado * 0.12 + onda * 0.16 + respiro * 0.02 - pose.recuo * 0.12,
-    Math.sin(tempo * 1.7) * 0.1 * (1 - pose.achatado) + Math.sin(tempo * 15) * 0.4 * pose.tonta,
-    Math.sin(tempo * 3.2) * 0.12 * pose.provocacao,
-  );
-  const abertura = Math.max(pose.boca, urro, pose.riso * (0.45 + 0.25 * Math.sin(tempo * 28)), pose.tonta * 0.7, pose.provocacao * 0.3);
-  mandibula.rotation.x = 0.05 + 0.03 * respiro + abertura * 1.02; // abre demais (0,75 até a versão 1.0.44)
-
-  rabo.rotation.set(
-    emPe * 0.4 + onda * 0.3 + pose.raboAlto * 0.85 - pose.achatado * 0.04,
-    Math.sin(tempo * 1.9) * 0.14 * (1 - pose.achatado) + Math.sin(tempo * 24) * 0.12 * pose.raboAlto + Math.sin(tempo * 17) * 0.45 * pose.tonta,
-    0,
-  );
-  nadadeiras.forEach((nadadeira, i) => {
-    const lado = i === 0 ? -1 : 1;
-    const remada = Math.sin(pose.passo + 0.8) * pose.corrida * (1 - pose.achatado);
-    // Achatada: as nadadeiras coladas no corpo, para trás; estufando: abertas
-    nadadeira.rotation.set(remada * 0.25, lado * (0.1 + pose.achatado * 0.95 - remada * 0.35), lado * (Math.max(0, remada) * 0.25 + pose.peito * 0.3 + urro * 0.3 - emPe * 0.12) + Math.sin(tempo * 18) * 0.3 * pose.tonta);
-  });
-}
 
 // ---------- Estalactites ----------
 
@@ -371,9 +333,8 @@ const ESTADO_NEVASCA = criarNevasca({
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_FOCA_LEOPARDO = {
   nome: 'FOCA-LEOPARDO',
-  criarModelo: criarFocaLeopardoNoJogo,
+  criarModelo: criarFocaAbissal,
   posar: posarFocaLeopardo,
-  vestir: vestirFocaLeopardo,
   criarExtras: criarExtrasDaFoca,
   atualizarExtras: (chefe, segundos) => chefe.extras.estalactites.atualizar(chefe.contexto, segundos),
   esconderExtras: (chefe) => chefe.extras.estalactites.esconder(),
@@ -392,7 +353,7 @@ export const FICHA_DA_FOCA_LEOPARDO = {
   ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
-    semContorno: true, junta: (partes) => partes.pescoco, presa: ({ ilustrada }) => ilustrada.olhos[0].g.parent, giro: 0.8, boca: [0, 0.22, 2.0], galo: { lugar: [0.02, 0.38, -0.14], raio: 0.17 },
+    junta: (partes) => partes.cabeca, olhos: (partes) => partes.olhosVivos, raioDoOlho: 0.11, giro: 0.8, boca: [0, 0, 1.05], galo: { lugar: [0.04, 0.46, -0.08], raio: 0.13 },
   },
   poseZerada: POSE_ZERADA_DA_FOCA,
 };
@@ -404,7 +365,6 @@ export function posarFocaNoVisualizador(partes, valores) {
   for (const chave in valores) if (chave in poseDoVisualizador) poseDoVisualizador[chave] = valores[chave];
   poseDoVisualizador.passo = valores.fasePasso || 0;
   posarFocaLeopardo(partes, poseDoVisualizador, valores.tempoVivo || 0);
-  vestirFocaLeopardo(partes, poseDoVisualizador, valores.tempoVivo || 0);
 }
 export const POSES_DA_FOCA_NO_VISUALIZADOR = [
   { nome: 'Rondando', valores: {} },
@@ -417,6 +377,7 @@ export const POSES_DA_FOCA_NO_VISUALIZADOR = [
   { nome: 'Aviso: rabada na neve', valores: { raboAlto: 1, tremor: 1 } },
   { nome: 'Aviso: estalactites', valores: { urro: 1, tremor: 1 } },
   { nome: 'Rindo (acertou)', valores: { riso: 1 } },
-  { nome: 'Fúria (fase 2)', valores: { furia: 1 } },
+  { nome: 'Fúria (fase 2)', valores: { furia: 1, transformacao: 1 } },
+  { nome: 'Da 2ª fase em diante', valores: { transformacao: 1 } },
   { nome: 'Sem vida', valores: { tonta: 1 } },
 ];

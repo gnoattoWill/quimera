@@ -4,10 +4,9 @@
 // Qualquer chefe luta aqui, menos o Kraken, que precisa do navio: os buracos da Moreia e as poças do Crocodilo só aparecem
 // quando o chefe é deles (vestirPara). Quem a põe no mundo é mapaDaArena.js, no lugar de uma ilha.
 import * as THREE from 'three';
-import { BIOMA_VULCANICO } from './biomas.js';
 import { criarGrade, fecharGrade, TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
-import { BURACOS } from './ilhaDeBlocos.js';
-import { adicionarBuraco, NIVEL_DO_MAR } from './ilhas.js';
+import { BURACOS, criarBuracosDaMoreia } from './ilhaDeBlocos.js';
+import { NIVEL_DO_MAR } from './ilhas.js';
 import { Malha } from './malhaDeCores.js';
 import { obterMaterial } from './personagem.js';
 import { criarChaoDeLama, POCAS } from './pocasDeLama.js';
@@ -164,8 +163,7 @@ export function criarModeloDaSalaDeDebug(opcoes) {
   };
   const solidosLocais = [...BLOCOS.map(([x, z, metros]) => criarCaixa(x, z, LADO_DO_BLOCO, metros, false)), criarCaixa(POSTE.x, POSTE.z, POSTE.lado, POSTE.metros, true)];
 
-  const buracos = new THREE.Group();
-  for (const [x, z] of BURACOS) adicionarBuraco(buracos, BIOMA_VULCANICO.paleta, opcoes, x, z);
+  const buracos = criarBuracosDaMoreia(opcoes);
   const lama = criarChaoDeLama(opcoes);
   grupo.add(buracos, lama);
 

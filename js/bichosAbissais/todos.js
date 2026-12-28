@@ -1,4 +1,4 @@
-import { criarModeloPintado, registrarBichoPintado } from '../bichoPintado.js';
+import { criarModeloPintado, criarObjetoPintado, registrarBichoPintado } from '../bichoPintado.js';
 import { texturizar } from './textura.js';
 import * as comuns from './bichos.js';
 import * as outros from './grandes.js';
@@ -22,10 +22,22 @@ const PELES = {
 const grande = (id) => id in grandes || id === 'tentaculo';
 const LISAS = new Set(['saia', 'massa', 'cranio', 'poco', 'goela', 'boca', 'asa', 'miolo', 'fundo', 'lasca', 'vao']); // precisam dos lados que têm
 const comPele = (b, id) => { const [padrao, f, , pecas] = PELES[id], pele = Object.create(b), grande = id in grandes || id === 'tentaculo'; pele.peca = (nome, celula, oPedido) => { const o = { ...oPedido, colunas: LISAS.has(nome) || nome.startsWith('olho') ? oPedido.colunas : Math.max(5, Math.round(oPedido.colunas * (grande ? 0.72 : 0.66))) }; if (grande) o.traco = (o.traco ?? 1) * 0.5; const base = nome.replace(/[0-9-]+$/, ''), tipo = pecas[base] ?? OSSOS[base] ?? padrao; b.peca(nome, celula, nome.startsWith('olho') || !o.pintar ? o : { ...o, pintar(t) { o.pintar(t); if (t.alfa > 0) texturizar(t, { tipo, f, forca: grande ? 1 : 0.45, semente: nome.length * 3 }); } }); }; return pele; };
-for (const [id, bicho] of Object.entries(TODOS)) registrarBichoPintado('abissal-' + id, (kit) => { const partes = bicho.montar(comPele(kit, id)); partes.trocarOlhosPlanos = partes.trocarOlhos; return { escala: bicho.escala, partes, acabamento: { papel: id === 'kraken' ? 1024 : grande(id) ? 512 : 256, brilho: PELES[id][2] }, cara: { receita: SEM_CARA, juntas: { corpo: partes.corpo } } }; });
+// ficam(peça): quais entram (todas, se não disser). montar: outra forma com a mesma pele (o rabo da Moreia)
+const criarReceita = (id, { ficam, montar = TODOS[id].montar, papel = id === 'kraken' ? 1024 : grande(id) ? 512 : 256 } = {}) => (kit) => {
+  const escolhidas = Object.create(kit);
+  if (ficam) escolhidas.peca = (nome, celula, opcoes) => { if (ficam(nome)) kit.peca(nome, celula, opcoes); };
+  const partes = montar(comPele(escolhidas, id)); partes.trocarOlhosPlanos = partes.trocarOlhos;
+  return { escala: TODOS[id].escala, partes, acabamento: { papel, brilho: PELES[id][2] }, cara: { receita: SEM_CARA, juntas: { corpo: partes.corpo } } };
+};
+for (const id in TODOS) registrarBichoPintado('abissal-' + id, criarReceita(id));
+// Um modelo do jogo feito com só algumas peças de um destes (o buraco e o corpo da Moreia, a banana do Tamboril)
+export const registrarPedaco = (nome, id, opcoes) => registrarBichoPintado(nome, criarReceita(id, opcoes));
+export const criarChaoPartido = (opcoes) => criarObjetoPintado('buraco-da-moreia', criarReceita('moreia', { ficam: (nome) => PECAS_DO_CHAO.has(nome) }), { ...opcoes, acabamento: { papel: 256, brilho: 0 } });
+export const PECAS_DO_CHAO = new Set(['terra', 'fundo', 'lasca']);
 // Devolve { modelo, partes, posar(valores) }. valores: tempoVivo (s) e, de 0 a 1, corrida, aviso, soprando, bafo, perto, furia; estaPego e tempoAtordoado
+// opcoes.receita: um registrarPedaco no lugar do bicho inteiro
 export function criarAbissal(id, opcoes = {}) {
-  const { modelo, partes } = criarModeloPintado('abissal-' + id, opcoes);
+  const { modelo, partes } = criarModeloPintado(opcoes.receita ?? 'abissal-' + id, opcoes);
   return { modelo, partes, posar(valores) { partes.trocarOlhosPlanos(Boolean(valores.estaPego), valores.furia ?? 0); TODOS[id].posar(partes, valores); } };
 }
 // Para TIPOS_DE_MOB (mobs.js): { regras, ...mobAbissal('peixe') }. Mesmo contrato do Polvo: criarModelo(opcoes) e posar(partes, valores)

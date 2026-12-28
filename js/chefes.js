@@ -46,6 +46,7 @@ const ALTURA_DO_YOINK = 7; // metros acima da linha reta, no meio do arco
 const VOLTAS_NO_YOINK = 2.5;
 const DISTANCIA_DO_YOINK_PARA_FORA = 6; // metros para fora da beira
 const DISTANCIA_PARA_MIRAR_O_YOINK = 30;
+const DURACAO_DA_TRANSFORMACAO = 0.5; // segundos: a parte nova do corpo aparece na 2ª fase
 const SUAVIDADE_DA_POSE = 14; // quanto a pose anda por segundo até a pose pedida
 const DURACAO_DO_TRANCO = 0.25; // segundos: o corpo amassa e estica quando apanha
 // O jogador voa longe em todo golpe (versão 1.0.79, pedido do dono): 1 = 5,5 m (combate.js). Era só a força do golpe
@@ -290,6 +291,7 @@ export function atualizarChefe(chefe, segundos) {
   // A pose pedida começa zerada; o estado liga o que usa
   Object.assign(chefe.poseAlvo, chefe.ficha.poseZerada);
   chefe.estado.atualizar(chefe, segundosDoEstado);
+  transformarCorpo(chefe, segundos);
   if (chefe.risoRestante > 0 && chefe.estaLutando) chefe.poseAlvo.riso = Math.max(chefe.poseAlvo.riso, 1);
   if ('boca' in chefe.poseAlvo && estaDeBocaAberta(chefe.cara)) chefe.poseAlvo.boca = 1;
   soltarBichosSeFaltar(chefe, segundos);
@@ -305,12 +307,20 @@ export function atualizarChefe(chefe, segundos) {
   if (!chefe.controladoPorFora) colocarModeloNoLugar(chefe);
 }
 
+// Da 2ª fase em diante o corpo muda (olhos, gelo, tentáculos...), num ritmo sempre igual. Só o desenho
+function transformarCorpo(chefe, segundos) {
+  if (!('transformacao' in chefe.pose)) return;
+  chefe.pose.transformacao = chefe.fase >= 2 ? Math.min(1, chefe.pose.transformacao + segundos / DURACAO_DA_TRANSFORMACAO) : 0;
+  chefe.poseAlvo.transformacao = chefe.pose.transformacao;
+}
+
 // Só a pose (o jogo congelado numa cena: a apresentação mexe no modelo)
 export function animarChefeNaCena(chefe, segundos) {
   chefe.tempoVivo += segundos;
   chefe.tempoNoEstado += segundos;
   Object.assign(chefe.poseAlvo, chefe.ficha.poseZerada);
   chefe.estado.atualizar(chefe, segundos);
+  transformarCorpo(chefe, segundos);
   const passo = 1 - Math.exp(-SUAVIDADE_DA_POSE * segundos);
   for (const chave in chefe.poseAlvo) chefe.pose[chave] += (chefe.poseAlvo[chave] - chefe.pose[chave]) * passo;
   desfazerCareta(chefe.cara);

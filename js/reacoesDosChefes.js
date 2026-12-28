@@ -4,6 +4,8 @@
 //   { junta(partes): a junta que vira; boca: [x, y, z],
 //     galo: { lugar, raio }, giro: quanto vira (radianos), tamanhoDaBaba?: 1, semContorno?, presa?(partes) }, com as medidas
 //     dentro da junta. presa: a peça que leva o galo quando a cabeça se curva atrasada da junta (medidas dele nela).
+//   Os chefes abissais (versão 1.2.7) têm olhos pintados: olhos(partes) dá as juntas deles e raioDoOlho, o tamanho. Eles
+//   crescem no lugar das bolas brancas.
 // - cada golpe vira a cara para o lado contrário do anterior, amassa a bochecha e abre a boca;
 // - os olhos saltam: duas bolas brancas de pupila miudinha crescem por cima dos olhos do modelo;
 // - baba voa a cada golpe;
@@ -17,6 +19,7 @@ const DURACAO_DA_CARETA = 0.34; // segundos com a cara virada
 const RAPIDEZ_DO_GIRO = 26; // por segundo
 const RAPIDEZ_DOS_OLHOS = 20;
 const OLHO_SALTADO = 0.42; // quanto cresce (1,15 até a versão 1.0.57 e 0,72 até a 1.0.60; pedidos do dono: um pouco menos)
+const OLHO_PINTADO_CRESCE = 0.55; // os dos abissais, com a cara toda virada
 const FOLGA_NO_OLHO_DO_MODELO = 1.1; // a bola que salta é 10% maior que o olho pintado
 const SOBRANCELHA_SOBE = 0.42; // em raios do olho, com ele todo aberto
 const SOBRANCELHA_AVANCA = 0.55;
@@ -50,6 +53,7 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   const lugares = olhosDoModelo.map((grupo) => ({
     lugar: [0, 0, grupo.userData.raio * 0.1], raio: grupo.userData.raio * FOLGA_NO_OLHO_DO_MODELO, pai: grupo, sobrancelha: grupo.userData.sobrancelha,
   }));
+  const olhosPintados = medidas.olhos?.(partes) ?? [];
   const olhos = lugares.map(({ lugar, raio, pai, sobrancelha }) => {
     const olho = criarJunta(...lugar);
     adicionarPecaComContorno(olho, 'careta-olho', criarBola, branco, opcoes, medirContorno(0.1));
@@ -68,7 +72,7 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   pontaDoGalo.scale.setScalar(0.5);
   adicionarPecaComContorno(pontaDoGalo, 'careta-galo', criarBola, inchado, opcoes, medirContorno(0.09));
   galo.add(pontaDoGalo);
-  const doOlhoRoxo = lugares[lugares.length - 1];
+  const doOlhoRoxo = lugares[lugares.length - 1] ?? { lugar: [0, 0, 0], raio: medidas.raioDoOlho, pai: olhosPintados[1] };
   const olhoRoxo = criarJunta(doOlhoRoxo.lugar[0], doOlhoRoxo.lugar[1] - doOlhoRoxo.raio * 0.3, doOlhoRoxo.lugar[2] - doOlhoRoxo.raio * 0.35);
   olhoRoxo.scale.setScalar(doOlhoRoxo.raio * 1.35);
   olhoRoxo.scale.z *= 0.5; // achatado atrás do olho: só a beira aparece, como uma olheira
@@ -88,7 +92,7 @@ export function criarCaraDoChefe({ cara: medidas }, partes, cena, opcoes) {
   const babas = Array.from({ length: BABAS }, (_, i) => criarVoador('careta-baba', criarBola, materialDaBaba, 0.055 + (i % 3) * 0.02));
   for (const voador of babas) voador.tamanho *= medidas.tamanhoDaBaba ?? 1;
   const cara = {
-    medidas, junta, olhos, galo, olhoRoxo, babas, proximaBaba: 0,
+    medidas, junta, olhos, olhosPintados, galo, olhoRoxo, babas, proximaBaba: 0,
     // A pose da ficha nem sempre mexe em tudo: volta daqui antes de cada quadro
     giroParado: junta.rotation.clone(), tamanhoParado: junta.scale.clone(),
     lado: 1, giro: 0, abertura: 0, forca: 0, tempoDaCareta: 0,
@@ -182,6 +186,7 @@ export function mostrarCareta(cara, segundos, tempoVivo) {
   const amassado = Math.abs(cara.giro) * AMASSADO;
   junta.scale.x *= 1 - amassado;
   junta.scale.y *= 1 + amassado * 0.6;
+  if (cara.abertura > 0.02) for (const olho of cara.olhosPintados) olho.scale.multiplyScalar(1 + cara.abertura * OLHO_PINTADO_CRESCE);
   for (const doChefe of cara.olhos) {
     const { olho, raio, z } = doChefe;
     olho.visible = cara.abertura > 0.04;

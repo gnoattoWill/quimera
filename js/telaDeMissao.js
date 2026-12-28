@@ -523,7 +523,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
     tirarBichos: () => mapa.mobsDoMapa.guardarTodos(true),
     chamarChefe() {
-      if (etapaDaIlha === 'chefe') irParaIlhaDeTeste(salaDeTestes.ilha); // de novo, do começo
+      // De novo, do começo; a Moreia, numa ilha de onda, não teria de onde sair
+      const faltamBuracos = mapa.chefe?.ficha.viveEmBuracos && mapa.lerBuracosDaIlha().length === 0;
+      if (etapaDaIlha === 'chefe' || faltamBuracos) irParaIlhaDeTeste(salaDeTestes.ilha);
       etapaDaIlha = 'chefe';
       chamarChefe();
     },

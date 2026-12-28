@@ -512,6 +512,22 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.7 Cara nova dos quatro chefes (versão 1.2.7, etapa 2 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Só o visual mudou.** Golpes, danos, vida, as 3 fases e os 2 segundos parado depois de cada ataque são os mesmos.
+- **Transformação:** na passagem para a 2ª fase o corpo muda em meio segundo e fica assim até o fim.
+
+| Chefe | O que aparece na 2ª fase |
+|---|---|
+| Tamarutaca | o leque do rabo abre, cheio de olhos |
+| Moreia | duas filhas saem do mesmo buraco |
+| Foca-leopardo | olhos descem pelo pescoço e o gelo cresce nas costas |
+| Tamboril | levanta em quatro pernas e a banana da isca abre um olho |
+
+- **O que se vê bate com o que machuca:** clava nos socos, boca nos tiros e mordidas, rabo na rabada. As filhas da Moreia são só desenho.
+- **Buracos da Moreia:** agora são o chão que ela arrombou, com o fundo escuro, na ilha dela e na sala quadriculada.
+- **Sala de testes:** "Começar a luta" com a Moreia numa ilha de onda dava erro (ela não tinha buraco); agora leva à ilha do chefe.
+- Código: `js/chefesIlustrados/*Abissal.js`; medidas no MODELAGEM.md 6.2.
+
 ### 9.2.6 Quinze bichos novos, três por ilha (versão 1.2.6, etapa 1 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
 | Ilha | Solta o jato | Sopra bolhas | Voa e solta tinta |
 |---|---|---|---|

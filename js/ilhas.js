@@ -50,23 +50,6 @@ const criarColunaDeBasalto = (altura) => () => criarPecaPorAneis3D([
   { pontos: anelRedondo(6, RAIO_DA_COLUNA * 0.96, RAIO_DA_COLUNA * 0.96, false).map(([x, z]) => [x, altura - 0.12 + x * 0.25, z]) },
 ]);
 
-// Buraco na rocha: uma borda baixa de pedra em volta (dá para andar por cima) e o fundo preto
-const criarBordaDoBuraco = () => criarPecaPorAneis([
-  { y: 0, pontos: anelRedondo(9, 1.05, 1.05).map(([x, z], i) => [x * (i % 2 ? 1.08 : 0.94), z * (i % 3 ? 1 : 1.08)]) },
-  { y: 0.17, pontos: anelRedondo(9, 0.84, 0.84).map(([x, z], i) => [x * (i % 2 ? 0.96 : 1.05), z]) },
-  { y: 0.09, pontos: anelRedondo(9, 0.64, 0.64) },
-], { fecharEmbaixo: false, fecharEmCima: false });
-const criarFundoDoBuraco = () => criarPecaPorAneis([
-  { y: 0.07, pontos: anelRedondo(9, 0.68, 0.68) },
-  { y: 0.09, pontos: anelRedondo(9, 0.66, 0.66) },
-], { fecharEmbaixo: false });
-
-// (o visualizador também usa, embaixo da Moreia)
-export function adicionarBuraco(grupo, paleta, opcoes, x = 0, z = 0) {
-  adicionarPecaComContorno(grupo, 'bordaDoBuraco', criarBordaDoBuraco, obterMaterial(paleta.rocha, opcoes), opcoes, CONTORNO_DO_CORPO, x, 0, z);
-  adicionarPecaComContorno(grupo, 'fundoDoBuraco', criarFundoDoBuraco, obterMaterial(0x0c0608, opcoes), opcoes, 0, x, 0, z);
-}
-
 // ---------- Modelos ----------
 
 // Grupo de 3 colunas de basalto (pedra preta), no lugar de um coqueiro na ilha vulcânica

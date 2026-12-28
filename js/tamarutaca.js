@@ -1,12 +1,7 @@
 // Tamarutaca, chefe da ilha Tropical (versão 1.0.28, etapa R1; ROGUELITE.md 4.1).
-// Camarão boxeador do tamanho de 3 macaquinhos, com luvas naturais enormes e carapaça escura com
-// restos de cor. Maligna (seção 4): olhos pequenos e semicerrados em talos, sobrancelha pesada,
-// sorriso torto com dentes demais; corpo curvado e assimétrico (uma luva maior, uma antena
-// quebrada), cicatrizes e um pedaço de rede velha com uma boia no ombro.
-// Tons escuros e sujos; cor forte só nos olhos e na boca.
-// Modelo pintado, sem contorno (MODELAGEM.md 6.1): chefesIlustrados/tamarutaca.js. Olha para +z.
-// Juntas: corpo (quadril) > tronco > cabeca; tronco > ombros[2] > cotovelos[2] > luvas[2];
-// corpo > patas[6] e cauda. Índice 0 = lado -x (a luva grande), 1 = lado +x.
+// Camarão boxeador verde-mar, de barriga clara, luvas vermelhas e olhos em talos. Na 2ª fase, o leque das costas abre em
+// uma auréola de olhos (versão 1.2.7, pedido do dono: os chefes abissais).
+// Modelo: chefesIlustrados/tamarutacaAbissal.js. Olha para +z.
 //
 // 4 ataques (versão 1.1.24, pedido do dono), todos desde a 1ª fase e com aviso pela postura:
 // - INVESTIDA (físico, arrancada): abaixa a cabeça e raspa o chão; corre em linha reta, envolvida pela onda de choque
@@ -14,7 +9,7 @@
 // - UM-DOIS (físico, curto alcance): ergue as luvas e balança; 2 socos rápidos para a frente, sem onda.
 // - RAJADA DE SOCOS e CHUVA DE SOCOS (tiros): socosDaTamarutaca.js.
 import * as THREE from 'three';
-import { criarTamarutacaNoJogo, vestirTamarutaca } from './chefesIlustrados/tamarutacaNoJogo.js';
+import { criarTamarutacaAbissal, posarTamarutaca } from './chefesIlustrados/tamarutacaAbissal.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque } from './ondaDeChoque.js';
 import { criarEstrelinhas, ESTRELAS_DO_NOCAUTE } from './estrelinhas.js';
 import { criarRajadaDeSocos, criarChuvaDeSocos, criarChuvaDeOndas } from './socosDaTamarutaca.js';
@@ -49,104 +44,19 @@ const VELOCIDADE_DA_INVESTIDA = 10.5; // metros por segundo
 const DURACAO_MAXIMA_DA_INVESTIDA = 1.3; // segundos
 const FORCA_DA_INVESTIDA = 1;
 const TEMPO_ATORDOADA = 3.5; // segundos de verdade, depois da investida (versão 1.1.22, pedido do dono)
-const ESTRELINHAS = { altura: 0.75, tamanho: 1.6 }; // altura: metros acima da cabeça
+const ESTRELINHAS = { altura: 1.05, tamanho: 1.6 }; // altura: metros acima da cabeça
 // A onda de choque em volta do corpo, na investida
 const VAPOR = { tamanho: 2.9, altura: 1.05, naFrente: 0.75, crescer: 7 }; // crescer: por segundo, de 0 a 1
 // ========================================
 
-const ALTURA_DO_QUADRIL = 0.4;
-
 // ---------- Pose ----------
-// Cada ação é uma pose-alvo dos braços e do tronco; a pose final mistura a guarda com as ações
-// ligadas (0 a 1). Braço: [giro para a frente/trás (x), abertura para fora]; cotovelo: [dobra (x),
-// para dentro]. Índice 0 = braço do lado -1 (a luva grande), 1 = lado +1.
-const GUARDA = {
-  ombros: [[-0.55, 0.32], [-0.55, 0.32]], cotovelos: [[-1.85, 0.35], [-1.85, 0.35]],
-  troncoX: 0.12, troncoY: 0, cabecaX: 0.05, alturaDoQuadril: 0,
-};
-const POSES_DAS_ACOES = {
-  provocacao: { ombros: [[-1.0, 0.15], [-1.0, 0.15]], cotovelos: [[-1.5, 0.75], [-1.5, 0.75]], troncoX: 0.25, troncoY: 0, cabecaX: 0.15, alturaDoQuadril: -0.03 },
-  riso: { ombros: [[-0.3, 0.4], [-0.3, 0.4]], cotovelos: [[-1.6, 0.1], [-1.6, 0.1]], troncoX: -0.25, troncoY: 0, cabecaX: -0.35, alturaDoQuadril: 0 },
-  avisoUmDois: { ombros: [[-1.3, 0.2], [-1.3, 0.2]], cotovelos: [[-1.7, 0.5], [-1.7, 0.5]], troncoX: 0.05, troncoY: 0, cabecaX: 0.1, alturaDoQuadril: 0.04 },
-  socoA: { ombros: [[-1.45, 0.05], [-0.4, 0.35]], cotovelos: [[-0.1, 0], [-1.9, 0.35]], troncoX: 0.35, troncoY: 0.35, cabecaX: 0.1, alturaDoQuadril: -0.04 },
-  socoB: { ombros: [[-0.4, 0.35], [-1.45, 0.05]], cotovelos: [[-1.9, 0.35], [-0.1, 0]], troncoX: 0.35, troncoY: -0.35, cabecaX: 0.1, alturaDoQuadril: -0.04 },
-  // As duas luvas lá atrás, carregando
-  avisoRajada: { ombros: [[0.85, 0.3], [0.85, 0.3]], cotovelos: [[-1.8, 0.1], [-1.8, 0.1]], troncoX: 0.35, troncoY: 0, cabecaX: -0.25, alturaDoQuadril: -0.08 },
-  // Agachada, com as luvas embaixo e olhando para o céu; depois soca para cima
-  avisoChuva: { ombros: [[-0.1, 0.35], [-0.1, 0.35]], cotovelos: [[-1.2, 0.2], [-1.2, 0.2]], troncoX: -0.12, troncoY: 0, cabecaX: -0.6, alturaDoQuadril: -0.14 },
-  socoAltoA: { ombros: [[-2.95, 0.1], [-0.7, 0.35]], cotovelos: [[-0.1, 0], [-1.9, 0.35]], troncoX: -0.15, troncoY: 0.2, cabecaX: -0.5, alturaDoQuadril: 0.04 },
-  socoAltoB: { ombros: [[-0.7, 0.35], [-2.95, 0.1]], cotovelos: [[-1.9, 0.35], [-0.1, 0]], troncoX: -0.15, troncoY: -0.2, cabecaX: -0.5, alturaDoQuadril: 0.04 },
-  avisoInvestida: { ombros: [[-1.0, 0.15], [-1.0, 0.15]], cotovelos: [[-1.2, 0.3], [-1.2, 0.3]], troncoX: 0.6, troncoY: 0, cabecaX: 0.35, alturaDoQuadril: -0.1 },
-  investida: { ombros: [[-1.35, 0.1], [-1.35, 0.1]], cotovelos: [[-0.7, 0.35], [-0.7, 0.35]], troncoX: 0.75, troncoY: 0, cabecaX: 0.4, alturaDoQuadril: -0.06 },
-  furia: { ombros: [[-1.5, 1.15], [-1.5, 1.15]], cotovelos: [[-0.6, -0.2], [-0.6, -0.2]], troncoX: -0.3, troncoY: 0, cabecaX: -0.35, alturaDoQuadril: 0.05 },
-  tonta: { ombros: [[0.05, 0.25], [0.05, 0.25]], cotovelos: [[-0.3, 0], [-0.3, 0]], troncoX: 0.3, troncoY: 0, cabecaX: 0.45, alturaDoQuadril: -0.08 },
-};
-const ORDEM_DAS_ACOES = Object.keys(POSES_DAS_ACOES);
-// A pose zerada (a base dos chefes usa para começar cada quadro); os valores extras:
-// passo (fase das patas), corrida (0 a 1), tremor (0 a 1)
-export const POSE_ZERADA_DA_TAMARUTACA = Object.fromEntries([...ORDEM_DAS_ACOES, 'passo', 'corrida', 'tremor'].map((chave) => [chave, 0]));
-const poseMisturada = { ombros: [[0, 0], [0, 0]], cotovelos: [[0, 0], [0, 0]], troncoX: 0, troncoY: 0, cabecaX: 0, alturaDoQuadril: 0 };
-
-function misturarPose(alvo, peso) {
-  if (peso <= 0.001) return;
-  for (let i = 0; i < 2; i++) {
-    for (let eixo = 0; eixo < 2; eixo++) {
-      poseMisturada.ombros[i][eixo] += (alvo.ombros[i][eixo] - poseMisturada.ombros[i][eixo]) * peso;
-      poseMisturada.cotovelos[i][eixo] += (alvo.cotovelos[i][eixo] - poseMisturada.cotovelos[i][eixo]) * peso;
-    }
-  }
-  poseMisturada.troncoX += (alvo.troncoX - poseMisturada.troncoX) * peso;
-  poseMisturada.troncoY += (alvo.troncoY - poseMisturada.troncoY) * peso;
-  poseMisturada.cabecaX += (alvo.cabecaX - poseMisturada.cabecaX) * peso;
-  poseMisturada.alturaDoQuadril += (alvo.alturaDoQuadril - poseMisturada.alturaDoQuadril) * peso;
-}
-
-// Pose a cada quadro. pose: os valores de POSE_ZERADA_DA_TAMARUTACA (0 a 1); tempo: segundos de vida
-export function posarTamarutaca(partes, pose, tempo = 0) {
-  for (let i = 0; i < 2; i++) {
-    poseMisturada.ombros[i][0] = GUARDA.ombros[i][0];
-    poseMisturada.ombros[i][1] = GUARDA.ombros[i][1];
-    poseMisturada.cotovelos[i][0] = GUARDA.cotovelos[i][0];
-    poseMisturada.cotovelos[i][1] = GUARDA.cotovelos[i][1];
-  }
-  poseMisturada.troncoX = GUARDA.troncoX;
-  poseMisturada.troncoY = GUARDA.troncoY;
-  poseMisturada.cabecaX = GUARDA.cabecaX;
-  poseMisturada.alturaDoQuadril = GUARDA.alturaDoQuadril;
-  for (const acao of ORDEM_DAS_ACOES) misturarPose(POSES_DAS_ACOES[acao], Math.min(1, pose[acao] || 0));
-
-  // Balanço de boxeador (some nas ações fortes), tremor de força, cambaleio de tonta, riso
-  const acaoForte = Math.min(1, pose.investida + pose.tonta + pose.furia);
-  const balanco = Math.sin(tempo * 4.2) * (1 - acaoForte);
-  const tremor = Math.sin(tempo * 55) * 0.06 * Math.max(pose.tremor, pose.furia * 0.7);
-  const cambaleio = Math.sin(tempo * 3) * pose.tonta;
-  const risada = Math.sin(tempo * 30) * 0.05 * pose.riso;
-  const balancoDasLuvas = Math.sin(tempo * 9) * 0.25 * pose.avisoUmDois;
-  partes.corpo.position.y = ALTURA_DO_QUADRIL + poseMisturada.alturaDoQuadril + Math.abs(balanco) * 0.03 + Math.abs(Math.sin(pose.passo * 2)) * 0.04 * pose.corrida;
-  partes.corpo.rotation.z = balanco * 0.04 + cambaleio * 0.12;
-  partes.tronco.rotation.set(poseMisturada.troncoX + risada + tremor * 0.5, poseMisturada.troncoY + balanco * 0.05, 0.06 + cambaleio * 0.1 + tremor);
-  partes.cabeca.rotation.set(poseMisturada.cabecaX + risada * 1.5, Math.sin(tempo * 1.3) * 0.06, cambaleio * 0.35);
-  partes.ombros.forEach((ombro, i) => {
-    const lado = i === 0 ? -1 : 1;
-    const balancoDoBraco = (i === 0 ? balancoDasLuvas : -balancoDasLuvas) + balanco * 0.06;
-    ombro.rotation.set(poseMisturada.ombros[i][0] + balancoDoBraco + tremor, 0, lado * poseMisturada.ombros[i][1]);
-    partes.cotovelos[i].rotation.set(poseMisturada.cotovelos[i][0], 0, -lado * poseMisturada.cotovelos[i][1]);
-  });
-  // Patas: andando, correndo ou raspando a areia (aviso da investida)
-  const fase = pose.passo;
-  partes.patas.forEach((pata, i) => {
-    const raspando = i === 0 ? Math.sin(tempo * 16) * 0.5 * pose.avisoInvestida : 0;
-    pata.rotation.x = Math.sin(fase + i * 1.4) * 0.45 * pose.corrida + raspando;
-    pata.rotation.z = Math.cos(fase + i * 1.4) * 0.15 * pose.corrida * pata.userData.lado;
-  });
-  partes.cauda.rotation.y = Math.sin(tempo * 2.1) * 0.12;
-  partes.cauda.rotation.x = 0.1 * pose.investida;
-  // As patinhas da boca nunca param (mais depressa quando ela vai bater)
-  partes.patinhasDaBoca.forEach((grupo, i) => {
-    const pressa = 1 + Math.min(1, pose.tremor + pose.furia);
-    grupo.rotation.set(Math.sin(tempo * 7 * pressa + i * 2.1) * 0.28 - pose.furia * 0.5, 0, Math.sin(tempo * 5.3 * pressa + i * 1.3) * 0.2);
-  });
-}
+// As ações do corpo, de 0 a 1 (quem as põe no modelo é tamarutacaAbissal.js): provocacao, riso, os avisos, os socos (A: a luva
+// do lado -x; B: a do lado +x), investida, furia (o rugido entre as fases) e tonta. Mais: passo (a fase das patas), corrida,
+// tremor e transformacao (a cara da 2ª fase, chefes.js)
+const ACOES = [
+  'provocacao', 'riso', 'avisoUmDois', 'socoA', 'socoB', 'avisoRajada', 'avisoChuva', 'socoAltoA', 'socoAltoB', 'avisoInvestida', 'investida', 'furia', 'tonta',
+];
+export const POSE_ZERADA_DA_TAMARUTACA = Object.fromEntries([...ACOES, 'passo', 'corrida', 'tremor', 'transformacao'].map((chave) => [chave, 0]));
 
 // ---------- Extras: o vapor e as estrelinhas da investida, e a chuva de socos ----------
 
@@ -338,9 +248,8 @@ const ESTADO_CHUVA = criarChuvaDeSocos({ lerProximo: () => ESTADO_RECUPERANDO })
 // ---------- Ficha para a base (chefes.js) ----------
 export const FICHA_DA_TAMARUTACA = {
   nome: 'TAMARUTACA',
-  criarModelo: criarTamarutacaNoJogo,
+  criarModelo: criarTamarutacaAbissal,
   posar: posarTamarutaca,
-  vestir: vestirTamarutaca,
   criarExtras: criarExtrasDaTamarutaca,
   atualizarExtras: atualizarExtrasDaTamarutaca,
   esconderExtras: esconderExtrasDaTamarutaca,
@@ -356,7 +265,7 @@ export const FICHA_DA_TAMARUTACA = {
   ],
   estadoInicialDaLuta: ESTADO_RONDANDO,
   cara: {
-    semContorno: true, junta: (partes) => partes.cabeca, giro: 0.95, boca: [0, -0.08, 0.36], galo: { lugar: [0.02, 0.2, 0.06], raio: 0.12 },
+    junta: (partes) => partes.cabeca, olhos: (partes) => partes.olhosVivos, raioDoOlho: 0.16, giro: 0.95, boca: [0, -0.08, 0.4], galo: { lugar: [0.02, 0.36, 0], raio: 0.12 },
   },
   poseZerada: POSE_ZERADA_DA_TAMARUTACA,
 };
@@ -370,7 +279,6 @@ export function posarTamarutacaNoVisualizador(partes, valores) {
   poseDoVisualizador.passo = valores.fasePasso || 0;
   poseDoVisualizador.corrida = valores.corrida || 0;
   posarTamarutaca(partes, poseDoVisualizador, valores.tempoVivo || 0);
-  vestirTamarutaca(partes, poseDoVisualizador, valores.tempoVivo || 0);
 }
 // Todos os avisos e ataques, na ordem da luta
 export const POSES_DA_TAMARUTACA_NO_VISUALIZADOR = [
@@ -383,7 +291,8 @@ export const POSES_DA_TAMARUTACA_NO_VISUALIZADOR = [
   { nome: 'Aviso: investida', valores: { avisoInvestida: 1 } },
   { nome: 'Investida', valores: { investida: 1, corrida: 1 } },
   { nome: 'Atordoada', valores: { tonta: 1 } },
-  { nome: 'Fúria (fase 2)', valores: { furia: 1, tremor: 1 } },
+  { nome: 'Fúria (fase 2)', valores: { furia: 1, tremor: 1, transformacao: 1 } },
+  { nome: 'Da 2ª fase em diante', valores: { transformacao: 1 } },
   { nome: 'Aviso: rajada de socos', valores: { avisoRajada: 1, tremor: 1 } },
   { nome: 'Aviso: chuva de socos', valores: { avisoChuva: 1, tremor: 1 } },
   { nome: 'Chuva de socos', valores: { socoAltoA: 1 } },
