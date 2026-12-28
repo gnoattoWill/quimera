@@ -137,6 +137,7 @@ export function fazerCareta(chefe, golpesSeguidos, acabouAFase) {
   cara.lado = -cara.lado;
   cara.forca = acabouAFase ? 1.35 : 0.65 + 0.35 * Math.min(1, golpesSeguidos / GOLPES_ATE_A_CARETA_MAIOR);
   cara.tempoDaCareta = DURACAO_DA_CARETA * (acabouAFase ? 2 : 1);
+  if (!cara.medidas.boca) return; // o Kraken não tem boca
   // A baba sai para o lado para onde a cara foi
   const paraOLado = chefe.angulo + cara.lado * 1.2;
   for (let i = 0; i < BABAS_POR_GOLPE; i++) {

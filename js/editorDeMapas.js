@@ -131,7 +131,7 @@ export function criarEditorDeMapas({ aoTestar }) {
 
   const estaNaArea = (coluna, linha) => coluna >= area[0] && coluna <= area[2] && linha >= area[1] && linha <= area[3];
   // O chefe anda num círculo em volta do meio, sem olhar os blocos (chefes.js): embaixo dele tem de haver chão
-  // No navio, é o miolo, que não cai
+  // No navio, é o miolo: ali se luta, e dali saem as pontes
   const precisaDeChao = (coluna, linha) => estaPreso(coluna, linha) || (id === 'navio' && linha >= -4 && ehDoMiolo(coluna, linha)) || (ficha.parte === 'chefe' && Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO <= RAIO_DO_CHEFE);
   // Blocos que têm de ter chão e ficar livres: o meio, onde ele chega, por onde sai e o que já está lá
   function estaPreso(coluna, linha) {

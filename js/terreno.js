@@ -3,8 +3,7 @@
 // é a soma de algumas formas planas (altura 0), que o arquipélago (mapaDaArena.js) troca durante
 // o jogo:
 // - ILHAS: feitas de blocos (x, z do meio; grade, de gradeDeBlocos.js: quem diz onde há chão é ela). Quando as pontes
-//   sobem, a ilha, as pontes e as próximas viram uma grade só. cortes (opcional, versão 1.0.40): os lados que estão
-//   caindo do convés do navio (navio.js): lista de { direcaoX, direcaoZ, limite }, em metros a partir do meio;
+//   sobem, a ilha, as pontes e as próximas viram uma grade só. No navio, o bloco que cai sai da grade (navio.js);
 // - SÓLIDOS: pedras e coqueiros (círculos com altura). Ninguém atravessa; quem anda desliza em
 //   volta. O jogador PULA para cima das pedras (escalar saiu na versão 1.0.84)
 //   (o topo delas vira chão); quem está acima de um sólido passa por cima dele. soBloqueia: true
@@ -79,6 +78,7 @@ function projetarNoBloco(grade, coluna, linha, x, z, saida) {
   saida.z = quinaZ + paraZ * FOLGA_DO_CORPO;
 }
 const pontoNoBloco = { x: 0, z: 0 };
+// Ponto mais perto de (x, z) dentro da ilha (encolhida pela folga). Escreve em "saida".
 function projetarNosBlocos(ilha, x, z, saida) {
   const { grade } = ilha;
   const deX = x - ilha.x;
@@ -101,21 +101,6 @@ function projetarNosBlocos(ilha, x, z, saida) {
   saida.z += ilha.z;
 }
 
-// Ponto mais perto de (x, z) dentro da ilha (encolhida pela folga). Escreve em "saida".
-function projetarNaIlha(ilha, x, z, saida) {
-  projetarNosBlocos(ilha, x, z, saida);
-  for (const corte of ilha.cortes || []) {
-    const passou = medirQuantoPassouDoCorte(ilha, corte, saida.x, saida.z);
-    if (passou <= 0) continue;
-    saida.x -= corte.direcaoX * passou;
-    saida.z -= corte.direcaoZ * passou;
-  }
-}
-// Metros além do corte (0 ou menos: tem chão)
-function medirQuantoPassouDoCorte(ilha, corte, x, z) {
-  return (x - ilha.x) * corte.direcaoX + (z - ilha.z) * corte.direcaoZ - (corte.limite - FOLGA_DO_CORPO);
-}
-
 const pontoProjetado = { x: 0, z: 0 };
 // Põe (lugar.x, lugar.z) no ponto de chão mais perto de alguma ilha. Sem nenhuma, não mexe.
 function manterNoChao(lugar) {
@@ -123,7 +108,7 @@ function manterNoChao(lugar) {
   let melhorZ = lugar.z;
   let menorDistancia = Infinity;
   for (const ilha of arenaAtual.ilhas) {
-    projetarNaIlha(ilha, lugar.x, lugar.z, pontoProjetado);
+    projetarNosBlocos(ilha, lugar.x, lugar.z, pontoProjetado);
     const distancia = Math.hypot(pontoProjetado.x - lugar.x, pontoProjetado.z - lugar.z);
     if (distancia < 0.0001) return; // já está no chão
     if (distancia < menorDistancia) {
@@ -140,7 +125,7 @@ function manterNoChao(lugar) {
 // (x, z) está em cima de alguma ilha?
 function estaNoChaoFirme(x, z) {
   for (const ilha of arenaAtual.ilhas) {
-    projetarNaIlha(ilha, x, z, pontoProjetado);
+    projetarNosBlocos(ilha, x, z, pontoProjetado);
     if (Math.hypot(pontoProjetado.x - x, pontoProjetado.z - z) < 0.001) return true;
   }
   return false;

@@ -8,7 +8,7 @@
 // - 3 FASES, cada uma um terço da vida: o golpe que acaba uma fase não passa para a seguinte. Entre
 //   elas, uma cena curta de fúria; daí em diante mais rápido e com golpes novos;
 // - CARETAS quando apanha (reacoesDosChefes.js);
-// - o Kraken tem 5 fases (ficha.vidaPorFase, versão 1.0.58); na 1ª, quem apanha são os tentáculos;
+// - o Kraken fica no mar (versão 1.2.8): o tapa só chega nos tentáculos presos no convés, e o dano é o mesmo;
 // - BICHOS: sem nenhum solto nem na mão, 2 pulam do mar depois de 6 s (a tela sabe chamar);
 // - FIM: o golpe que zera a vida joga o chefe no mar (arco girando até a água). Versão 1.0.30
 //   (pedido do dono): saiu o yoink (antes ele ficava tonto esperando mais um golpe);
@@ -78,9 +78,9 @@ const pontoNoMar = { x: 0, y: 0, z: 0 };
 //   Golpe físico (versão 1.0.60): o estado em que o corpo bate leva ehFisico: true (rostoDoChefe.js)
 //   Só o Kraken (versão 1.0.40), que luta fora da ilha: vidaMaxima e velocidade (no lugar
 //   das da ilha), vidaPorFase (a vida de cada fase, no lugar de 3 iguais),
-//   adiantarFase(chefe) (sala de testes: true se ele cuidou disso),
 //   estadoDaDerrota (com ehDerrota, no lugar do voo para o mar),
-//   distanciaDoMeio (metros ao norte do meio da ilha), escolherOrigemDosBichos(chefe) → de onde os bichos pulam
+//   distanciaDoMeio (metros ao norte do meio da ilha), alturaDoAcerto(chefe) (metros: onde o bicho jogado bate),
+//   enquadrarNoNavio (a câmera mostra o convés e a cabeça)
 // }
 // contexto (a tela preenche): posicaoDoJogador, jogadorEstaNoAr(), ferirJogador(x, z, forca),
 //   acharPontoNoMar(x, z, distancia, saida), contarBichos(), soltarBichos(quantidade),
@@ -340,7 +340,8 @@ function colocarModeloNoLugar(chefe) {
 // ---------- Dano ----------
 
 // Um golpe de "valor" pontos acertou o chefe
-export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
+// onde: o que levou o golpe, se não foi o corpo (um tentáculo do Kraken): ali sai o número
+export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0, onde = chefe) {
   if (!chefe.podeSerAcertado || !chefe.estaLutando) return;
   let dano = valor;
   // Cada fase é um pedaço da barra: o golpe para no fim dele
@@ -356,7 +357,7 @@ export function causarDanoNoChefe(chefe, valor, frenteX = 0, frenteZ = 0) {
   chefe.momentoDoUltimoGolpe = chefe.tempoVivo;
   chefe.golpesSeguidos += 1;
   fazerCareta(chefe, chefe.golpesSeguidos, acabouAFase);
-  chefe.eventos.aoLevarGolpe?.(Math.max(1, Math.round(dano)), chefe);
+  chefe.eventos.aoLevarGolpe?.(Math.max(1, Math.round(dano)), onde);
   if (acabouAFase) chefe.eventos.aoAcabarFase?.();
   if (chefe.vida <= 0) {
     // O golpe final já o joga no mar (versão 1.0.30: sem yoink)
@@ -383,15 +384,14 @@ export function passarDeFase(chefe) {
   chefe.acabouAFaseNoGolpe = false;
   chefe.fase += 1;
   chefe.multiplicadorDeVelocidade *= ficha.aceleracaoPorFase ?? (chefe.fase === 2 ? ficha.aceleracaoNaFase2 : ACELERACAO_NA_FASE_3);
-  // Com 5 fases, o galo vem na 3ª e o olho roxo na 4ª
-  incharCara(chefe.cara, chefe.fase - (contarFases(chefe) > FASES ? 1 : 0));
+  incharCara(chefe.cara, chefe.fase);
   mudarDeEstadoDoChefe(chefe, ficha.estadoDaFuria || ESTADO_FURIA);
   chefe.eventos.aoEntrarNaFase?.(chefe.fase);
 }
 
 // Sala de testes (versão 1.0.63): acaba a fase de agora na hora (na última, o chefe perde)
 export function adiantarFase(chefe) {
-  if (!chefe.estaLutando || chefe.estado.nome === 'furia' || chefe.estado.ehDerrota || chefe.ficha.adiantarFase?.(chefe)) return;
+  if (!chefe.estaLutando || chefe.estado.nome === 'furia' || chefe.estado.ehDerrota) return;
   chefe.podeSerAcertado = true;
   chefe.estaEscondido = false;
   if (!chefe.acabouAFaseNoGolpe) causarDanoNoChefe(chefe, chefe.vidaMaxima);
@@ -473,7 +473,7 @@ function soltarBichosSeFaltar(chefe, segundos) {
   chefe.tempoSemBichos += segundos;
   if (chefe.tempoSemBichos < TEMPO_SEM_BICHOS_PARA_SOLTAR) return;
   chefe.tempoSemBichos = 0;
-  chefe.contexto.soltarBichos(BICHOS_SOLTOS_DE_CADA_VEZ, chefe.ficha.escolherOrigemDosBichos?.(chefe));
+  chefe.contexto.soltarBichos(BICHOS_SOLTOS_DE_CADA_VEZ);
 }
 
 // O jogador não entra no corpo do chefe: é empurrado para fora
@@ -600,6 +600,5 @@ export function criarBarraDoChefe() {
     },
   };
 }
-export const contarFases = (chefe) => chefe.ficha.vidaPorFase?.length ?? FASES;
 // O tamanho dos pedaços da barra dele, a fase 1 à direita (a barra esvazia da direita para a esquerda)
 export const lerPedacosDaBarra = (chefe) => (chefe.ficha.vidaPorFase ? [...chefe.ficha.vidaPorFase].reverse() : Array(FASES).fill(1));

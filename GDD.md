@@ -512,6 +512,19 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.2.8 Kraken gigante (versão 1.2.8, etapa 3 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Modelos do dono:** a cabeça (careca, sem boca) e o tentáculo de 18 m, separados. Golpes e fases no ROGUELITE.md 4.3.
+- **Cabeça:** 13 m ao norte do meio do navio. Altura por fase: −6,6, −3,4 e 0,4 m.
+- **Vida:** 880, a mesma no total, em 3 fases de 293. Tapa 3; bicho na mão, como nos outros chefes; bicho arremessado 24.
+- **Um golpe em que os tentáculos ficam presos (Faixas, Abraço), um dos outros.** O Peteleco entra quando o jogador está perto dele. A 2ª fase abre com o Olhar, e a 3ª com Quebrar o navio.
+- **Tentáculo preso:** 0,55 a 0,9 s no meio do golpe; os da última leva, os **2 s** em que o Kraken fica parado.
+- **Tempos:** a cabeça se joga para trás 0,9 s antes de todo golpe; a faixa pisca 0,8 s antes da pancada; o barril leva 1 s; o risco do olhar explode 1,1 s depois.
+- **Convés:** cada bloco de 2 m cai e volta sozinho. Quem está num bloco que cai leva o golpe e voa para o pedaço mais perto. O que está em cima (mastro, barris, caixote) quebra com a pancada.
+- **Câmera:** atrás do convés, quase parada; recua conforme a cabeça sobe (`enquadrarNavio`, em `js/camera.js`).
+- **Cenas:** no final verdadeiro aparece a cabeça nova; o tentáculo que leva a macaquinha tem as cores novas.
+- **Saíram:** as 5 fases, a cabeçada, o nanquim, a noite e os cotos.
+- Código: `js/kraken.js` (a luta), `js/golpesDoKraken.js`, `js/tentaculosDoKraken.js`, `js/efeitosDoKraken.js` (o que os golpes desenham), `js/chefesIlustrados/krakenAbissal.js` (poses), `js/navio.js` (convés).
+
 ### 9.2.7 Cara nova dos quatro chefes (versão 1.2.7, etapa 2 dos bichos abissais, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **Só o visual mudou.** Golpes, danos, vida, as 3 fases e os 2 segundos parado depois de cada ataque são os mesmos.
 - **Transformação:** na passagem para a 2ª fase o corpo muda em meio segundo e fica assim até o fim.
@@ -535,7 +548,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 | Vulcânica | Poço aceso | Pinça-de-antena | Lua-que-vê |
 | Gelo | Três-pontas | Sete-olhos | Pelicano |
 | Abismo | Enguia barbuda | Pedra que anda | Polvinho orelhudo |
-| Navio (cuspidos pelo Kraken) | Escafandro vazio | Barril trancado | Capa amarela |
+| Navio (pulam do mar na luta do Kraken) | Escafandro vazio | Barril trancado | Capa amarela |
 
 - Em cada ilha aparecem **só os três dela**, desde a primeira onda. Peixe, Cavalo-marinho e Polvo ficam no código, fora das ondas; as capturas antigas deles continuam no save e nos marcos.
 - **Golpes, por enquanto:** os três de antes (jato, bolhas e tinta que cega), contra o jogador e na mão dele. Vida e dano iguais aos de antes.
@@ -546,7 +559,7 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 
 ### 9.2.4 Cratera e fumaça onde o terreno é destruído (versão 1.2.4, pedido do dono)
 - **Cratera** (`js/crateras.js`): onde uma pedra, coqueiro, coluna, barril ou caixote quebra, o **bloco do chão** onde ele estava vira um buraco pintado, nas cores do tema, com terra revirada e rachaduras. Desde a versão 1.2.5 (pedido do dono) ela cobre só esse bloco e nada passa para os vizinhos; dois objetos do mesmo bloco dividem uma. É só desenho: ninguém tropeça nem cai. Fica até a ilha ser usada de novo. Sombras e avisos dos golpes aparecem por cima dela.
-- **Fumaça** (`js/fumacaSubindo.js`): uma coluna de tufos sobe da cratera por ~2,6 s e some em ~5 s; escura no vulcão e no Abismo. Quando o Kraken derruba um lado do convés, três colunas sobem dali (sem cratera: o chão cai). No máximo 5 colunas juntas.
+- **Fumaça** (`js/fumacaSubindo.js`): uma coluna de tufos sobe da cratera por ~2,6 s e some em ~5 s; escura no vulcão e no Abismo. Quando o Kraken quebra o navio, três colunas sobem dali (sem cratera: o chão cai). No máximo 5 colunas juntas.
 
 ### 9.2.3 Tapas alternados, um-dois de perto e coqueiro novo (versão 1.2.3, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Tapa:** cada toque com a mão vazia usa a outra mão. Tocando rápido, um braço ainda volta enquanto o outro bate. Dano, alcance e tempo não mudam.
@@ -819,6 +832,7 @@ faixas de cor, bordas nítidas e contorno.
 
 ### 9.1.15 Arena do Kraken em tileset (versão 1.1.15, pedido do dono; vale mais que as seções abaixo onde discordar)
 - **O convés** são blocos de 2 m na mesma grade das ilhas: 3 tábuas por bloco, em dois tons, e uma viga na beira que se abre onde encosta a ponte. O desenho está em `js/mapasDoMundo.js` (`navio`, letra `m`), com 90 blocos.
+- **Mudou na 1.2.8 (9.2.8):** caem os blocos de fora da arena, e tudo volta no fim.
 - **O miolo** (5 blocos de largura por 7 de comprimento) nunca cai. Os lados e o fundo piscam em vermelho e caem **bloco por bloco, de fora para dentro**, em 0,75 s. O bloco que cai sai do chão na mesma hora; quem estava em cima é empurrado para o miolo e leva dano, como antes. Amurada e leme caem junto com o bloco deles.
 - **Depois da luta o convés continua quebrado** (antes voltava inteiro na hora). Na partida seguinte ele está inteiro.
 - **No editor:** "Chefe: Kraken". Dá para mudar os lados e o fundo, e pôr barris e caixotes no miolo. O miolo e a chegada não se apagam.

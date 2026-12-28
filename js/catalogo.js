@@ -60,8 +60,8 @@ export const CHEFES_DO_CATALOGO = [
   },
   {
     id: 'kraken', chave: 'KRAKEN', nome: 'Kraken', ilha: 'Cemitério de navios',
-    ataques: [['Tentáculo', 'sombra vermelha no convés'], ['Cabeçada (fase 2)', 'ergue a cabeça sobre uma sombra vermelha'], ['Espiral, leques e chuva de nanquim', 'incha e joga a cabeça para trás'], ['Quebra do convés (fase 3)', 'as tábuas piscam em vermelho'], ['Cortinas de nanquim (fase 3)', 'o mar espirra dos dois lados'], ['Bombas de tinta (fase 4)', 'uma luz acende no escuro'], ['Cotos furiosos (fase final)', 'o mar espirra onde havia um tentáculo']],
-    dica: 'Tentáculo tonto: toque para arrancar. Saia da sombra da cabeçada, corra e bata.',
+    ataques: [['Faixas', 'filas do convés piscam em vermelho'], ['Peteleco', 'um tentáculo deita de lado, e a beira perto dele pisca'], ['Entulho', 'marcas redondas onde os barris vão cair'], ['Olhar (fase 2)', 'os olhos acendem; o risco no chão explode depois'], ['Abraço (fase 2)', 'faixas de um lado ao outro do convés'], ['Vagalhão (fase 3)', 'ele se debruça; cada onda tem um vão'], ['Quebrar o navio (fase 3)', 'o convés pisca; os anéis dourados mostram o que fica']],
+    dica: 'O tentáculo que bate fica preso: bata nele. Na cabeça, só chega bicho arremessado.',
   },
 ];
 export const TOTAL_DO_CATALOGO = BICHOS_DO_CATALOGO.length + CHEFES_DO_CATALOGO.length;

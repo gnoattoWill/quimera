@@ -8,8 +8,7 @@
 // ela à direita, z > 0 é para a câmera, e o mar com o sol descendo fica atrás (z < 0).
 import * as THREE from 'three';
 import { criarCorpoDeEnguia } from './corpoDeEnguia.js';
-import { posarKraken, POSE_ZERADA_DO_KRAKEN } from './kraken.js';
-import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo.js';
+import { criarKrakenAbissal, posarKraken, POSE_ZERADA_DO_KRAKEN } from './chefesIlustrados/krakenAbissal.js';
 import { criarModeloDoMorador, posarMorador } from './modelosDosMoradores.js';
 import { criarBananaSolta } from './banana.js';
 import { criarEstadoDaAnimacao, animarPersonagem, limitarDobraDosCotovelos, alcancarPonto } from './animacaoDoPersonagem.js';
@@ -44,7 +43,7 @@ const GOMOS_DA_PONTA = 11;
 const GOMOS = GOMOS_DA_CURVA + GOMOS_DA_PONTA;
 const RAIO_DO_ABRACO = 0.36; // metros: a volta da ponta em quem ele pega
 const ALTURA_DA_CINTURA = 0.58;
-const CORES_DO_TENTACULO = { costas: 0x6a2a40, barriga: 0xc07a7a, mancha: 0xd99a92, barbatana: 0x4a1c30 };
+const CORES_DO_TENTACULO = { costas: 0x8c1c3a, barriga: 0xd0a078, mancha: 0xf0862a, barbatana: 0x4a1030 }; // as do tentáculo da luta (krakenGigante.js);
 const AMIGOS = [
   // chega: segundo em que entra; de onde e até onde; assiste: onde ficam vendo o beijo
   { id: 'eremita', chega: 6.6, de: [-5, 0, -2], ate: [-1.15, 0, -2.2], assiste: [-1.85, 0, -2.4], tamanho: 1.1 },
@@ -559,7 +558,7 @@ export function criarCenasDeChegada(opcoes, efeitos) {
       const SOLTA = 8.4;
       const YOINK = 10.8;
       const SUMIU = 13.2;
-      const kraken = obterPeca('kraken', () => criarKrakenNoJogo(opcoes));
+      const kraken = obterPeca('kraken', () => criarKrakenAbissal(opcoes));
       const estrela = obterSimples('estrela', criarEstrela);
       const amigos = obterAmigos();
       const puxando = passar(tempo, YOINK - 1.4, YOINK - 0.9) * (1 - passar(tempo, YOINK + 0.1, YOINK + 0.5));
@@ -568,18 +567,17 @@ export function criarCenasDeChegada(opcoes, efeitos) {
 
       // O Kraken: sobe, ruge, apanha dos amigos e sai voando
       kraken.modelo.visible = tempo > 1.2 && tempo < SUMIU;
-      seguirCaminho([[1.2, 0, -10, -15], [3, 0, 0.6, -14], [YOINK, 0, 0.6, -14], [YOINK + 0.7, -1, 9, -15], [SUMIU, 2.5, 15, -26]], tempo, ponto);
+      seguirCaminho([[1.2, 0, -9, -17], [3, 0, -0.8, -16], [YOINK, 0, -0.8, -16], [YOINK + 0.7, -1, 8, -17], [SUMIU, 2.5, 15, -26]], tempo, ponto);
       const krakenX = ponto.x;
       kraken.modelo.position.set(ponto.x, ponto.y, ponto.z);
-      kraken.modelo.scale.setScalar(1.4 - 1.3 * passar(tempo, YOINK + 0.5, SUMIU));
+      kraken.modelo.scale.setScalar(0.6 - 0.55 * passar(tempo, YOINK + 0.5, SUMIU));
       const voando = limitar((tempo - YOINK) / (SUMIU - YOINK));
-      kraken.modelo.rotation.set(-voando * 9, 0, voando * 7);
+      kraken.modelo.rotation.set(voando > 0 ? 0.6 : 0, 0, voando * 9); // caído para a frente: embaixo ele é oco
       Object.assign(poseDoKraken, POSE_ZERADA_DO_KRAKEN);
       poseDoKraken.furia = pulsar(tempo, 2.8, 4.2);
       poseDoKraken.riso = tempo > PEGA && tempo < 6.6 ? 1 : 0;
       poseDoKraken.tonta = tempo > 7.2 ? 1 : 0;
       posarKraken(kraken.partes, poseDoKraken, tempo);
-      vestirKraken(kraken.partes, poseDoKraken, tempo);
       if (naHora(1.2)) tocarTerremoto();
       if (naHora(1.9)) espirrar(-1.5, -12, 2.6);
       if (naHora(2.2)) espirrar(2, -12, 2.6);
@@ -731,7 +729,7 @@ export function criarCenasDeChegada(opcoes, efeitos) {
       if (qualCena === 2) obterSimples('onda', criarOnda);
       if (qualCena === 3) obterSimples('casca', criarCasca);
       if (qualCena === 5) {
-        obterPeca('kraken', () => criarKrakenNoJogo(opcoes));
+        obterPeca('kraken', () => criarKrakenAbissal(opcoes));
         obterAmigos();
       }
       for (const peca of Object.values(pecas)) peca.modelo.visible = false;

@@ -3,9 +3,9 @@
 // Versão 1.1.15 (pedido do dono: "a arena do Kraken usando tileset também"): o convés são blocos de 2 m na mesma grade
 // das ilhas (gradeDeBlocos.js), desenhados em mapasDoMundo.js ('navio'; o editor também muda). As peças: o bloco de 3
 // tábuas, em dois tons, e a viga da beira, que se abre onde encosta uma ponte.
-// O MIOLO é firme. Os 3 PEDAÇOS (esquerda, direita e fundo) quebram durante a luta: piscam em vermelho (avisar) e caem
-// no mar bloco por bloco, de fora para dentro (quebrar). Cada bloco que cai sai da grade, e ali não se pisa mais; o
-// "corte" que terreno.js lê empurra quem estava em cima, sem pulo.
+// Versão 1.2.8 (pedido do dono: o Kraken abissal): quando ele chega, tudo o que está fora da ARENA (5 colunas por 4 linhas)
+// cai no mar bloco por bloco (prepararArena). No golpe "Quebrar o navio" caem blocos da própria arena, que voltam boiando
+// (derrubar e consertar). Cada bloco que cai sai da grade, e ali não se pisa mais.
 import * as THREE from 'three';
 import { obterMaterial, adicionarPecaComContorno, adicionarFolhaComContorno, CONTORNO_DO_CORPO, CONTORNO_DOS_DETALHES } from './personagem.js';
 import { anelRedondo, anelChanfrado, criarPecaPorAneis, criarTuboPorCaminho } from './geometriaFacetada.js';
@@ -16,7 +16,8 @@ import { Malha } from './malhaDeCores.js';
 import { criarSorteio } from './texturasDoRelevo.js';
 
 // ===== Valores para ajustar testando =====
-const MIOLO = { colunas: 2, ultimaLinha: 2 }; // blocos: até a coluna 2 de cada lado, e do norte até a linha 2. Não cai
+const MIOLO = { colunas: 2, ultimaLinha: 2 }; // blocos: até a coluna 2 de cada lado, e do norte até a linha 2. No editor, sempre tem chão
+export const ARENA = { colunas: 2, primeiraLinha: -1, ultimaLinha: 2 }; // onde se luta: x de -5 a 5 e z de -3 a 5 metros
 const TABUAS_POR_BLOCO = 3;
 const VAO_ENTRE_TABUAS = 0.05;
 const GROSSURA_DO_CONVES = 0.62;
@@ -24,30 +25,27 @@ const ALTURA_DO_CONVES = 0.03;
 const VIGA = { largura: 0.2, altura: 0.15 }; // a da beira
 const TOM_DO_XADREZ = 0.76; // um bloco sim e outro não
 const TOM_DO_ESCURO = 0.14; // entre as tábuas e nos pregos
-const TEMPO_ENCOLHENDO = 0.75; // segundos: do primeiro ao último bloco, quando um pedaço quebra
 const TEMPO_CAINDO = 1.1; // segundos: cada bloco, até sumir no mar
+const TEMPO_COM_CHAO = 0.3; // segundos caindo em que ainda segura quem está em cima (ele voa com a pancada)
+const TEMPO_SUBINDO = 0.8;
+const FUNDURA = 9; // metros que o bloco desce
+const ATRASO_POR_METRO = 0.09; // segundos: em volta da arena, os de fora caem primeiro
 const ATRASO_DO_BLOCO = 0.12; // segundos, no máximo: para não caírem em fila certinha
 const MAXIMO_DE_AMURADAS = 10;
 const CHANCE_DE_AMURADA = 0.55; // em cada lado de bloco que dá para o mar
 const LUGAR_DO_TOCO = { x: -2.9, z: -2.2, raio: 0.55 };
 const LUGAR_DO_LEME = { coluna: -2, linha: 4 }; // o bloco; some se o mapa não o tiver
+const BLOCOS_DA_ARENA = (ARENA.colunas * 2 + 1) * (ARENA.ultimaLinha - ARENA.primeiraLinha + 1);
 const FUNDO = -60; // metros: onde ficam os barris e caixotes que o mapa não pediu
 // ========================================
 
 const MEIO_BLOCO = TAMANHO_DO_BLOCO / 2;
-const COMECO_DO_CORTE = 5.5 * TAMANHO_DO_BLOCO; // a beira do maior convés
 export const ehDoMiolo = (coluna, linha) => Math.abs(coluna) <= MIOLO.colunas && linha <= MIOLO.ultimaLinha;
+export const ehDaArena = (coluna, linha) => Math.abs(coluna) <= ARENA.colunas && linha >= ARENA.primeiraLinha && linha <= ARENA.ultimaLinha;
 export const OCUPADOS_NO_NAVIO = [[LUGAR_DO_TOCO.x, LUGAR_DO_TOCO.z, LUGAR_DO_TOCO.raio]]; // para o editor: [x, z, raio]
-// Na ordem de kraken.js: 0 e 1 são os lados, 2 é o fundo
-const PEDACOS = [
-  { direcaoX: -1, direcaoZ: 0, limite: MIOLO.colunas * TAMANHO_DO_BLOCO + MEIO_BLOCO, ehDele: (coluna) => coluna < -MIOLO.colunas },
-  { direcaoX: 1, direcaoZ: 0, limite: MIOLO.colunas * TAMANHO_DO_BLOCO + MEIO_BLOCO, ehDele: (coluna) => coluna > MIOLO.colunas },
-  { direcaoX: 0, direcaoZ: 1, limite: MIOLO.ultimaLinha * TAMANHO_DO_BLOCO + MEIO_BLOCO, ehDele: (coluna, linha) => Math.abs(coluna) <= MIOLO.colunas && linha > MIOLO.ultimaLinha },
-];
-
 // ---------- As peças do convés ----------
 
-function adicionarBloco(malha, coluna, linha, cores, sorteio, temLado, temViga) {
+function adicionarBloco(malha, coluna, linha, cores, sorteio, temViga) {
   const [x, z] = [coluna * TAMANHO_DO_BLOCO, linha * TAMANHO_DO_BLOCO];
   const cima = ALTURA_DO_CONVES;
   const xadrez = (coluna + linha) % 2 === 0 ? 1 : TOM_DO_XADREZ;
@@ -69,7 +67,7 @@ function adicionarBloco(malha, coluna, linha, cores, sorteio, temLado, temViga) 
   }
   for (const [paraX, paraZ] of VIZINHOS) {
     const [beiraX, beiraZ] = [x + paraX * MEIO_BLOCO, z + paraZ * MEIO_BLOCO];
-    if (temLado(coluna + paraX, linha + paraZ)) malha.parede(beiraX, beiraZ, paraX, paraZ, MEIO_BLOCO, cima - GROSSURA_DO_CONVES, cima, cores.escura, 0.8);
+    malha.parede(beiraX, beiraZ, paraX, paraZ, MEIO_BLOCO, cima - GROSSURA_DO_CONVES, cima, cores.escura, 0.8);
     if (!temViga(coluna + paraX, linha + paraZ)) continue;
     // A viga da beira: em cima, para dentro e para fora
     const alto = cima + VIGA.altura;
@@ -149,31 +147,21 @@ const LUGARES_DOS_NAVIOS = [[19, 1.15], [21, -1.25], [18, 2.25], [20, -2.1]]; //
 
 // ---------- Modelo ----------
 
-// O mesmo formato de criarModeloDeBlocos (ilhaDeBlocos.js), mais o "conves" (os pedaços que quebram) e os "cortes"
+// O mesmo formato de criarModeloDeBlocos (ilhaDeBlocos.js), mais o "conves" (os blocos que caem e voltam)
 export function criarModeloDoNavio(paleta, opcoes) {
   const grupo = new THREE.Group();
   const madeira = obterMaterial(paleta.madeiraEscura, opcoes);
   const materialDasTabuas = obterMaterial(0xffffff, opcoes, { degrade: true });
   const cores = { madeira: new THREE.Color(paleta.madeira), molhada: new THREE.Color(paleta.madeiraMolhada), escura: new THREE.Color(paleta.madeiraEscura) };
-  const criarParte = () => {
-    const parte = new THREE.Group();
-    const malha = new THREE.Mesh(new THREE.BufferGeometry(), materialDasTabuas);
-    malha.frustumCulled = false; // a curvatura mexe nos pontos
-    parte.add(malha);
-    grupo.add(parte);
-    return { parte, geometria: malha.geometry };
-  };
-  const miolo = criarParte();
-  const pedacos = PEDACOS.map((medidas) => {
-    const pedaco = { ...medidas, ...criarParte(), blocos: [], enfeites: [], estado: 'inteiro', tempo: 0 }; // 'inteiro' | 'avisando' | 'caindo' | 'quebrado'
-    // Aviso: o próprio pedaço, por cima, em vermelho piscando
-    pedaco.aviso = new THREE.Mesh(pedaco.geometria, criarMaterialDeMancha(0xff2418, 0));
-    pedaco.aviso.position.y = 0.04;
-    pedaco.aviso.frustumCulled = false;
-    pedaco.parte.add(pedaco.aviso);
-    pedaco.corte = { direcaoX: pedaco.direcaoX, direcaoZ: pedaco.direcaoZ, limite: Infinity }; // Infinity: inteiro
-    return pedaco;
-  });
+  const tabuas = new THREE.Mesh(new THREE.BufferGeometry(), materialDasTabuas);
+  tabuas.frustumCulled = false; // a curvatura mexe nos pontos
+  grupo.add(tabuas);
+  // Aviso: os blocos que vão cair piscam em vermelho
+  const avisos = new THREE.InstancedMesh(new THREE.PlaneGeometry(TAMANHO_DO_BLOCO, TAMANHO_DO_BLOCO).rotateX(-Math.PI / 2), criarMaterialDeMancha(0xff2418, 0), BLOCOS_DA_ARENA);
+  avisos.position.y = 0.06;
+  avisos.frustumCulled = false;
+  avisos.visible = false;
+  grupo.add(avisos);
   // Amuradas e leme: presos num bloco, caem junto com ele
   const amuradas = Array.from({ length: MAXIMO_DE_AMURADAS }, () => criarAmurada(madeira, opcoes));
   const leme = new THREE.Group();
@@ -228,17 +216,19 @@ export function criarModeloDoNavio(paleta, opcoes) {
 
   // ---------- O convés ----------
   let inteira = null; // a grade do mapa, sem nada quebrado
-  const lerPedaco = (coluna, linha) => pedacos.findIndex((pedaco) => pedaco.ehDele(coluna, linha));
+  let blocos = []; // { coluna, linha, de, ate (pontos na malha), estado: 'inteiro' | 'caindo' | 'caido' | 'subindo', tempo, giroX, giroZ, sorte }
+  let parado = []; // os pontos da malha com tudo no lugar
+  let enfeites = []; // { enfeite, coluna, linha }
 
   function prenderEnfeite(enfeite, coluna, linha) {
-    const pedaco = pedacos[lerPedaco(coluna, linha)];
     enfeite.position.set(coluna * TAMANHO_DO_BLOCO, 0, linha * TAMANHO_DO_BLOCO);
-    pedaco.parte.add(enfeite);
-    pedaco.enfeites.push({ enfeite, coluna, linha });
+    enfeite.rotation.set(0, 0, 0);
+    grupo.add(enfeite);
+    enfeites.push({ enfeite, coluna, linha });
   }
   function arrumarEnfeites(sorteio) {
     for (const enfeite of [...amuradas, leme]) enfeite.removeFromParent();
-    for (const pedaco of pedacos) pedaco.enfeites = [];
+    enfeites = [];
     if (inteira.tem(LUGAR_DO_LEME.coluna, LUGAR_DO_LEME.linha)) prenderEnfeite(leme, LUGAR_DO_LEME.coluna, LUGAR_DO_LEME.linha);
     const lados = inteira.blocos.filter(([coluna, linha]) => !ehDoMiolo(coluna, linha) && !(Math.abs(coluna) <= 1 && linha > MIOLO.ultimaLinha)) // no meio do fundo chega a ponte
       .flatMap(([coluna, linha]) => VIZINHOS.filter(([paraX, paraZ]) => !inteira.tem(coluna + paraX, linha + paraZ)).map(([paraX, paraZ]) => ({ coluna, linha, giro: Math.atan2(-paraZ, paraX) })))
@@ -251,112 +241,91 @@ export function criarModeloDoNavio(paleta, opcoes) {
     });
   }
 
-  function restaurarPedacos() {
-    for (const pedaco of pedacos) {
-      pedaco.estado = 'inteiro';
-      pedaco.corte.limite = Infinity;
-      pedaco.aviso.visible = false;
-      pedaco.parte.visible = true;
-      pedaco.parte.position.y = 0;
-      for (const { enfeite, coluna, linha } of pedaco.enfeites) {
-        enfeite.position.set(coluna * TAMANHO_DO_BLOCO, 0, linha * TAMANHO_DO_BLOCO);
-        enfeite.rotation.set(0, 0, 0);
-      }
-    }
-  }
-
   const giroDoBloco = new THREE.Euler();
   const matriz = new THREE.Matrix4();
   const ponto = new THREE.Vector3();
-  // Cada bloco gira em volta do próprio meio e afunda. Mexe direto nos pontos: o pedaço é uma malha só
-  function derrubarBlocos(pedaco) {
-    const posicoes = pedaco.geometria.getAttribute('position');
-    for (const bloco of pedaco.blocos) {
-      const queda = Math.min(1, Math.max(0, (pedaco.tempo - bloco.comeca) / TEMPO_CAINDO));
-      if (queda === 0) continue;
-      const altura = -9 * queda * queda;
-      giroDoBloco.set(bloco.giroX * queda, 0, bloco.giroZ * queda);
-      matriz.makeRotationFromEuler(giroDoBloco);
-      const [meioX, meioZ] = [bloco.coluna * TAMANHO_DO_BLOCO, bloco.linha * TAMANHO_DO_BLOCO];
-      for (let i = bloco.de; i < bloco.ate; i++) {
-        ponto.set(pedaco.parado[i * 3] - meioX, pedaco.parado[i * 3 + 1], pedaco.parado[i * 3 + 2] - meioZ).applyMatrix4(matriz);
-        posicoes.setXYZ(i, ponto.x + meioX, ponto.y + altura, ponto.z + meioZ);
-      }
-      for (const { enfeite, coluna, linha } of pedaco.enfeites) {
-        if (coluna !== bloco.coluna || linha !== bloco.linha) continue;
-        enfeite.position.y = altura;
-        enfeite.rotation.copy(giroDoBloco);
-      }
+  // queda: 0 no lugar, 1 no fundo do mar. O bloco gira em volta do próprio meio. Mexe direto nos pontos: o convés é uma malha só
+  function porBloco(bloco, queda) {
+    const posicoes = tabuas.geometry.getAttribute('position');
+    const altura = -FUNDURA * queda * queda;
+    giroDoBloco.set(bloco.giroX * queda, 0, bloco.giroZ * queda);
+    matriz.makeRotationFromEuler(giroDoBloco);
+    const [meioX, meioZ] = [bloco.coluna * TAMANHO_DO_BLOCO, bloco.linha * TAMANHO_DO_BLOCO];
+    for (let i = bloco.de; i < bloco.ate; i++) {
+      ponto.set(parado[i * 3] - meioX, parado[i * 3 + 1], parado[i * 3 + 2] - meioZ).applyMatrix4(matriz);
+      posicoes.setXYZ(i, ponto.x + meioX, ponto.y + altura, ponto.z + meioZ);
     }
     posicoes.needsUpdate = true;
-  }
-  // Do bloco até onde o corte chegou para trás: sai da grade
-  function tirarDaGrade(pedaco) {
-    const { corte, blocos } = pedaco;
-    let mudou = false;
-    for (const { coluna, linha } of blocos) {
-      const ateODeDentro = (coluna * corte.direcaoX + linha * corte.direcaoZ) * TAMANHO_DO_BLOCO - MEIO_BLOCO;
-      if (corte.limite > ateODeDentro + 0.001 || !modelo.grade.tem(coluna, linha)) continue;
-      modelo.grade.por(coluna, linha, false);
-      mudou = true;
+    for (const { enfeite, coluna, linha } of enfeites) {
+      if (coluna !== bloco.coluna || linha !== bloco.linha) continue;
+      enfeite.position.y = altura;
+      enfeite.rotation.copy(giroDoBloco);
     }
-    if (mudou) fecharGrade(modelo.grade);
+  }
+  const medirQueda = ({ estado, tempo }) => (estado === 'inteiro' ? 0 : estado === 'caido' ? 1
+    : estado === 'caindo' ? Math.min(1, Math.max(0, tempo / TEMPO_CAINDO)) : 1 - Math.min(1, Math.max(0, tempo / TEMPO_SUBINDO)));
+  // Tem chão ali agora? Muda a grade; devolve se mudou
+  function arrumarGrade({ coluna, linha, estado, tempo }) {
+    const temChao = estado === 'inteiro' || (estado === 'caindo' && tempo < TEMPO_COM_CHAO) || (estado === 'subindo' && tempo > TEMPO_SUBINDO * 0.7);
+    if (modelo.grade.tem(coluna, linha) === temChao) return false;
+    modelo.grade.por(coluna, linha, temChao);
+    return true;
   }
 
-  const cortes = pedacos.map((pedaco) => pedaco.corte);
+  let tempoDoAviso = 0;
   const conves = {
-    cortes,
-    // (deX, deZ): do meio do navio. Está em cima do pedaço "indice"?
-    estaNoPedaco: (indice, deX, deZ) => deX * cortes[indice].direcaoX + deZ * cortes[indice].direcaoZ > pedacos[indice].limite,
-    // Ainda tem chão ali?
+    // (deX, deZ): do meio do navio. Tem chão ali?
     temChao: (deX, deZ) => modelo.grade.temEm(deX, deZ),
-    estaInteiro: (indice) => pedacos[indice].estado === 'inteiro',
-    avisar(indice) {
-      Object.assign(pedacos[indice], { estado: 'avisando', tempo: 0 });
-    },
-    quebrar(indice) {
-      Object.assign(pedacos[indice], { estado: 'caindo', tempo: 0 });
-      pedacos[indice].aviso.visible = false;
-      pedacos[indice].parte.position.y = 0;
-    },
-    // Sala de testes (versão 1.1.18): tudo inteiro de novo, no meio da luta
-    consertar() {
-      for (const [coluna, linha] of inteira.blocos) modelo.grade.por(coluna, linha);
-      fecharGrade(modelo.grade);
-      restaurarPedacos();
-      modelo.desenharPiso();
-    },
-    // Parou no meio do aviso (o Kraken caiu): o pedaço fica
-    cancelarAvisos() {
-      for (const pedaco of pedacos) {
-        if (pedaco.estado !== 'avisando') continue;
-        pedaco.estado = 'inteiro';
-        pedaco.aviso.visible = false;
-        pedaco.parte.position.y = 0;
+    estaInteiro: () => blocos.every(({ coluna, linha, estado }) => !ehDaArena(coluna, linha) || estado === 'inteiro'),
+    // O Kraken chegou: só a arena fica
+    prepararArena() {
+      for (const bloco of blocos) {
+        const { coluna, linha } = bloco;
+        if (!ehDaArena(coluna, linha)) conves.derrubar(coluna, linha, (12 - Math.min(12, Math.hypot(coluna, linha) * TAMANHO_DO_BLOCO)) * ATRASO_POR_METRO);
       }
+    },
+    // atraso: segundos até começar a cair
+    derrubar(coluna, linha, atraso = 0) {
+      const bloco = blocos.find((outro) => outro.coluna === coluna && outro.linha === linha);
+      if (bloco?.estado === 'inteiro') Object.assign(bloco, { estado: 'caindo', tempo: -atraso - bloco.sorte * ATRASO_DO_BLOCO });
+    },
+    // Os que caíram voltam boiando. ehDele(coluna, linha): só estes
+    consertar(ehDele = () => true) {
+      conves.pararAviso();
+      for (const bloco of blocos) if ((bloco.estado === 'caindo' || bloco.estado === 'caido') && ehDele(bloco.coluna, bloco.linha)) Object.assign(bloco, { estado: 'subindo', tempo: -bloco.sorte * ATRASO_DO_BLOCO * 2 });
+    },
+    // lista: [[coluna, linha], ...] piscando em vermelho
+    avisar(lista) {
+      tempoDoAviso = 0;
+      avisos.count = Math.min(lista.length, BLOCOS_DA_ARENA);
+      lista.slice(0, BLOCOS_DA_ARENA).forEach(([coluna, linha], i) => avisos.setMatrixAt(i, matriz.makeTranslation(coluna * TAMANHO_DO_BLOCO, 0, linha * TAMANHO_DO_BLOCO)));
+      avisos.instanceMatrix.needsUpdate = true;
+      avisos.visible = true;
+    },
+    pararAviso() {
+      avisos.visible = false;
     },
     atualizar(segundos) {
-      for (const pedaco of pedacos) {
-        if (pedaco.estado === 'inteiro' || pedaco.estado === 'quebrado') continue;
-        pedaco.tempo += segundos;
-        if (pedaco.estado === 'avisando') {
-          pedaco.aviso.visible = true;
-          pedaco.aviso.material.opacity = 0.5 + 0.22 * Math.sin(pedaco.tempo * (9 + pedaco.tempo * 4));
-          pedaco.parte.position.y = Math.sin(pedaco.tempo * 50) * 0.02; // treme
-          continue;
-        }
-        pedaco.corte.limite = COMECO_DO_CORTE + (pedaco.limite - COMECO_DO_CORTE) * Math.min(1, pedaco.tempo / TEMPO_ENCOLHENDO);
-        tirarDaGrade(pedaco);
-        derrubarBlocos(pedaco);
-        if (pedaco.tempo < TEMPO_ENCOLHENDO + ATRASO_DO_BLOCO + TEMPO_CAINDO) continue;
-        pedaco.estado = 'quebrado';
-        pedaco.parte.visible = false;
+      if (avisos.visible) {
+        tempoDoAviso += segundos;
+        avisos.material.opacity = 0.42 + 0.2 * Math.sin(tempoDoAviso * (9 + tempoDoAviso * 4));
       }
+      let mudouAGrade = false;
+      for (const bloco of blocos) {
+        if (bloco.estado === 'inteiro' || bloco.estado === 'caido') continue;
+        bloco.tempo += segundos;
+        const queda = medirQueda(bloco);
+        porBloco(bloco, queda);
+        if (bloco.estado === 'caindo' && queda >= 1) bloco.estado = 'caido';
+        else if (bloco.estado === 'subindo' && queda <= 0) bloco.estado = 'inteiro';
+        mudouAGrade = arrumarGrade(bloco) || mudouAGrade;
+      }
+      if (mudouAGrade) fecharGrade(modelo.grade);
     },
   };
 
   const modelo = {
-    grupo, solidosLocais, buracosLocais: [], conves, cortes,
+    grupo, solidosLocais, buracosLocais: [], conves,
     grade: null, // onde há convés agora
     semente: 0,
     // Um navio novo, inteiro. mapa: o de mapasDoMundo.js ou o do dono. O convés só é desenhado por desenharPiso
@@ -367,35 +336,24 @@ export function criarModeloDoNavio(paleta, opcoes) {
       arrumarSolidos(barris, (mapa.pedras ?? []).map(([x, z, , , giro]) => ({ x, z, giro })), criarSolidoDoBarril);
       arrumarSolidos(caixotes, (mapa.coqueiros ?? []).map(([x, z, giro]) => ({ x, z, giro })), criarSolidoDoCaixote);
       arrumarEnfeites(criarSorteio(semente));
-      restaurarPedacos();
+      blocos = []; // tudo inteiro
+      avisos.visible = false;
     },
-    // x, z: não usa. temVizinho(coluna, linha): há chão ali, dele ou de uma ponte. O que já caiu continua no mar
+    // x, z: não usa. temVizinho(coluna, linha): há chão ali, dele ou de uma ponte. O que caiu continua no mar
     desenharPiso(x, z, temVizinho = () => false) {
       const sorteio = criarSorteio(modelo.semente);
       const temViga = (coluna, linha) => !inteira.tem(coluna, linha) && !temVizinho(coluna, linha);
-      const malhas = [miolo, ...pedacos].map(() => new Malha());
-      for (const pedaco of pedacos) pedaco.blocos = [];
-      for (const [coluna, linha] of inteira.blocos) {
-        const indice = lerPedaco(coluna, linha);
-        const malha = malhas[indice + 1];
+      const malha = new Malha();
+      const deAntes = blocos;
+      blocos = inteira.blocos.map(([coluna, linha], i) => {
         const de = malha.pontos.length / 3;
-        // Os blocos que caem têm todos os lados; no miolo, só os de fora
-        adicionarBloco(malha, coluna, linha, cores, sorteio, (daColuna, daLinha) => indice >= 0 || !inteira.tem(daColuna, daLinha) || !ehDoMiolo(daColuna, daLinha), temViga);
-        const [comAtraso, giroX, giroZ] = [sorteio(), sorteio(), sorteio()]; // sorteados sempre, para o resto não mudar
-        if (indice < 0) continue;
-        const { direcaoX, direcaoZ, limite, blocos } = pedacos[indice];
-        const longe = (coluna * direcaoX + linha * direcaoZ) * TAMANHO_DO_BLOCO;
-        blocos.push({
-          coluna, linha, de, ate: malha.pontos.length / 3,
-          comeca: ((COMECO_DO_CORTE - longe) / (COMECO_DO_CORTE - limite)) * TEMPO_ENCOLHENDO + comAtraso * ATRASO_DO_BLOCO, // quando o corte passa pelo meio dele
-          giroX: (giroX - 0.5) * 2.4, giroZ: (giroZ - 0.5) * 2.4,
-        });
-      }
-      malhas[0].escrever(miolo.geometria);
-      pedacos.forEach((pedaco, i) => {
-        malhas[i + 1].escrever(pedaco.geometria);
-        pedaco.parado = malhas[i + 1].pontos;
+        adicionarBloco(malha, coluna, linha, cores, sorteio, temViga);
+        const { estado = 'inteiro', tempo = 0 } = deAntes[i] ?? {};
+        return { coluna, linha, de, ate: malha.pontos.length / 3, estado, tempo, giroX: (sorteio() - 0.5) * 2.4, giroZ: (sorteio() - 0.5) * 2.4, sorte: sorteio() };
       });
+      malha.escrever(tabuas.geometry);
+      parado = malha.pontos;
+      for (const bloco of blocos) if (bloco.estado !== 'inteiro') porBloco(bloco, medirQueda(bloco));
     },
   };
   return modelo;

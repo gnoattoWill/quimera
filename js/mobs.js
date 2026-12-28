@@ -813,7 +813,8 @@ function estadoVoandoAteOAlvo(mob, contexto, segundos) {
   const voo = mob.vooAteOAlvo;
   const fracao = Math.min(1, mob.tempoNoEstado / DURACAO_DO_VOO_ATE_O_ALVO);
   const alvoEscondido = voo.alvo.ehChefe && voo.alvo.estaEscondido;
-  const paraY = (voo.alvo.modelo?.position.y ?? 0) + (alvoEscondido ? voo.alvo.ficha.alturaDoAcertoEscondido ?? ALTURA_DO_ACERTO_NO_ALVO : ALTURA_DO_ACERTO_NO_ALVO);
+  const alturaDoAcerto = voo.alvo.ficha?.alturaDoAcerto?.(voo.alvo) ?? ALTURA_DO_ACERTO_NO_ALVO;
+  const paraY = (voo.alvo.modelo?.position.y ?? 0) + (alvoEscondido ? voo.alvo.ficha.alturaDoAcertoEscondido ?? alturaDoAcerto : alturaDoAcerto);
   mob.x = voo.deX + (voo.alvo.x - voo.deX) * fracao;
   mob.z = voo.deZ + (voo.alvo.z - voo.deZ) * fracao;
   mob.modelo.visible = true;

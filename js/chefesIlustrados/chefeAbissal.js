@@ -1,5 +1,5 @@
-// O que os quatro chefes abissais têm em comum (versão 1.2.7, pedido do dono): Tamarutaca, Moreia, Foca-leopardo e Tamboril.
-// O modelo é o de ../bichosAbissais/grandes.js, sem mudar a forma. Os arquivos *Abissal.js ao lado traduzem a pose da luta
+// O que os chefes abissais têm em comum (versão 1.2.7, pedido do dono): Tamarutaca, Moreia, Foca-leopardo, Tamboril e Kraken.
+// Os modelos são os de ../bichosAbissais/ (grandes.js e krakenGigante.js), sem mudar a forma. Os arquivos *Abissal.js ao lado traduzem a pose da luta
 // (os valores que cada chefe já usava) para os valores do modelo novo e ajeitam as juntas onde o golpe pede.
 import * as THREE from 'three';
 import { criarAbissal } from '../bichosAbissais/todos.js';
@@ -14,7 +14,7 @@ export function criarChefeAbissal(id, tamanho, opcoes) {
   bicho.scale.setScalar(tamanho);
   const modelo = new THREE.Group(); // o de fora a luta estica quando ele apanha
   modelo.add(bicho);
-  const valores = { tempoVivo: 0, corrida: 0, aviso: 0, soprando: 0, bafo: 0, perto: 0, furia: 0, tempoAtordoado: 0 };
+  const valores = { tempoVivo: 0, corrida: 0, aviso: 0, soprando: 0, bafo: 0, perto: 0, furia: 0, tempoAtordoado: 0, racha: 0 };
   Object.assign(partes, {
     bicho,
     olhosVivos: partes.trocarOlhosPlanos.pares.filter(([, , daFuria]) => !daFuria).map(([vivo]) => vivo),

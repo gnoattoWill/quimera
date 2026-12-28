@@ -1,287 +1,217 @@
-// Os 4 tentáculos do Kraken (versão 1.0.40, etapa R6; ROGUELITE.md 4.3), a fase 1 da luta.
-// Cada um sai do mar em volta do convés: ESPREITA, AVISA (levanta e uma sombra mostra onde vai
-// bater), BATE no convés e fica PRESO uns segundos: é a hora de acertá-lo com um bicho. Sem vida,
-// fica TONTO no chão e o tapa o ARRANCA.
-// O corpo é um tubo mole (corpoDeEnguia.js): a forma sai do ângulo de cada gomo, somados da base
-// até a ponta, então levantar e bater são só misturas de duas listas de ângulos.
-// Cada tentáculo é também um alvo dos golpes (x, z, raio, modelo, podeSerAcertado, receberGolpe...):
-// o alvo é o ponto dele mais perto do jogador.
+// Os tentáculos do Kraken gigante (versão 1.2.8, pedido do dono): 8, soltos no mar em volta do navio. Cada um mergulha,
+// nasce onde o golpe precisa (mandarPara) e bate no convés (bater): joga o corpo para trás com a faixa piscando no chão,
+// cai de barriga, fica preso um instante e se recolhe. PRESO, ele é um alvo como um bicho: o tapa, o golpe com o bicho da
+// mão e o bicho arremessado tiram vida do Kraken ali.
+// Modelo: bichosAbissais/krakenGigante.js, sem mudar. Os golpes que os usam: golpesDoKraken.js.
 import * as THREE from 'three';
-import { criarTentaculoDaLuta } from './chefesIlustrados/krakenNoJogo.js';
-import { criarEstrelinhas, DANO_DE_UM_GOLPE } from './estrelinhas.js';
-import { criarMaterialDeMancha } from './curvatura.js';
-import { DANO_DO_BICHO_ARREMESSADO, medirValorNoChefe, tentarAcertarJogador } from './chefes.js';
+import { criarAbissal } from './bichosAbissais/todos.js';
+import { soltarDaPlacaDeVideo } from './bichoPintado.js';
+import { causarDanoNoChefe, medirValorNoChefe, DANO_DO_BICHO_ARREMESSADO } from './chefes.js';
+import { DANO_DE_UM_GOLPE } from './estrelinhas.js';
 import { virarRostoPara } from './rostoDoChefe.js';
 
 // ===== Valores para ajustar testando =====
-export const VIDA_DE_CADA_TENTACULO = 90; // versão 1.1.5, pedido do dono: o dobro (45 na 1.1.4)
-const DISTANCIA_DO_MEIO = 11.4; // metros do meio do navio até onde ele sai do mar
-const ANGULOS_DOS_LUGARES = [-0.75, 0.75, -1.9, 1.9]; // radianos a partir do norte
-const GOMOS = 17;
-const COMPRIMENTO_DO_GOMO = 0.8; // metros
-const AVISO = 1.05; // segundos levantado antes de bater
-const PARTE_DO_AVISO_MIRANDO = 0.7; // depois disto a direção trava
-const DESVIO_MAXIMO = 0.95; // radianos: quanto ele vira para os lados do meio do navio
-const TEMPO_DA_BATIDA = 0.16;
-const TEMPO_PRESO = 4.6;
-const TEMPO_RECOLHENDO = 0.7;
-const TEMPO_VOANDO = 1;
-const COMECO_NO_CONVES = 1.7; // metros da base: dali até a ponta ele está deitado no convés
-const ALCANCE = 11; // metros da base até a ponta, deitado
-const MEIA_LARGURA_DA_BATIDA = 0.95;
-const MEIA_LARGURA_DO_CORPO = 0.75; // metros: o jogador não entra nele
-const FORCA_DA_BATIDA = 0.75; // de 0 a 1: o quanto o jogador voa
-const LUGARES_DOS_TIROS = [3.4, 6, 8.6]; // metros da base: espirra nanquim dos dois lados
-const VELOCIDADE_DOS_TIROS = 2.9;
-const PROFUNDIDADE_ESCONDIDO = 9; // metros
-const PROFUNDIDADE_ESPREITANDO = 2.6;
+// Onde ficam sem fazer nada: [x, z, giro], do meio da arena
+const EM_VOLTA = [[-7.6, -8.4, 0.3], [7.6, -8.4, -0.3], [-9.4, -3.2, 1.2], [9.4, -3.2, -1.2], [-9.6, 1.4, 1.6], [9.6, 1.4, -1.6], [-10.5, -11, 0.5], [10.5, -11, -0.5]];
+const TAMANHO_PARADO = 1.2;
+const ALTURA_DA_BASE = -2.35; // metros: no fundo do mar
+const DESCE_POR_TAMANHO = 3.5; // o maior desce mais, para a barriga encostar no convés
+const TEMPO_MERGULHANDO = 0.35; // segundos
+const TEMPO_NASCENDO = 0.5;
+const FUNDURA = 19; // metros
+const TEMPO_ARMANDO = 0.62; // segundos com a faixa no chão, e daí ele cai
+const TEMPO_CAINDO = 0.2;
+export const AVISO_DA_BATIDA = TEMPO_ARMANDO + TEMPO_CAINDO; // do pedido até a pancada
+const TEMPO_PRESO = 0.9; // segundos (0,53 no pacote do dono: curto demais para o tapa chegar)
+const TEMPO_SUBINDO = 0.4;
+const ALCANCE = [1.5, 10.6]; // metros da base, no tamanho 1: a parte que bate no chão
+const MEIA_LARGURA = 0.8; // metros, no tamanho 1: quem está nela apanha
+const MEIA_LARGURA_DO_CORPO = 0.95; // preso, o jogador não passa por dentro
+const FORCA_DA_BATIDA = 0.25;
 // ========================================
 
-const GRAUS = Math.PI / 180;
-// Ângulo de cada gomo (90 = para cima, 0 = deitado para a frente), da base à ponta
-const ANGULOS_LEVANTADO = [92, 96, 100, 104, 106, 104, 98, 88, 74, 56, 34, 10, -16, -42, -66, -88, -104].map((angulo) => angulo * GRAUS);
-const ANGULOS_DEITADO = [80, 68, 45, 14, 0, -3, 0, 2, 0, -1, 0, 1, 0, 0, 2, 8, 18].map((angulo) => angulo * GRAUS);
-const ALTURA_DA_BASE = -1.7; // metros
+export const QUANTIDADE_DE_TENTACULOS = EM_VOLTA.length;
+const COR_DA_FAIXA = 0xff5a4a, COR_CLARA_DA_FAIXA = 0xffd0a0;
+const suavizar = (valor) => valor * valor * (3 - 2 * valor);
+const limitar = (valor, minimo = 0, maximo = 1) => Math.min(maximo, Math.max(minimo, valor));
 
-const lerp = THREE.MathUtils.lerp;
-const suavizar = (fracao) => fracao * fracao * (3 - 2 * fracao);
-
-export function criarTentaculos(cena, opcoes, partesDoKraken) {
-  const raios = Array.from({ length: GOMOS }, (_, i) => lerp(0.72, 0.2, (i / (GOMOS - 1)) ** 0.9));
-  raios[GOMOS - 1] = 0.07; // ponta fina
-  const geometriaDaSombra = new THREE.PlaneGeometry(MEIA_LARGURA_DA_BATIDA * 2, ALCANCE - COMECO_NO_CONVES, 2, 8).rotateX(-Math.PI / 2).translate(0, 0, (ALCANCE + COMECO_NO_CONVES) / 2);
-  return ANGULOS_DOS_LUGARES.map((angulo, indice) => {
-    const corpo = criarTentaculoDaLuta(partesDoKraken, raios); // com a pele e as ventosas do Kraken (versão 1.0.67)
-    const sombra = new THREE.Mesh(geometriaDaSombra, criarMaterialDeMancha(0x7a1030, 0.5));
-    sombra.renderOrder = 1;
-    const alvo = new THREE.Group(); // vazio: só o lugar das estrelinhas e a altura do alvo
-    cena.add(corpo.grupo, sombra, alvo);
+// arena: o grupo com o zero no meio dela (efeitosDoKraken.js). Os lugares (deX, deZ) são contados dali; x e z, no mundo
+export function criarTentaculos(cena, arena, opcoes) {
+  return EM_VOLTA.map(([deX, deZ, giro], indice) => {
+    const { modelo: raiz, posar } = criarAbissal('tentaculo', opcoes);
+    raiz.rotation.order = 'YXZ';
+    raiz.visible = false;
+    arena.add(raiz);
+    const alvo = new THREE.Group(); // só marca o lugar do golpe
+    alvo.visible = false;
+    cena.add(alvo);
     const tentaculo = {
-      ehTentaculo: true, indice, corpo, sombra, modelo: alvo,
-      doMeioX: Math.sin(angulo) * DISTANCIA_DO_MEIO, doMeioZ: -Math.cos(angulo) * DISTANCIA_DO_MEIO,
-      baseX: 0, baseZ: 0, angulo: 0, x: 0, y: 0, z: 0, raio: 0.6, alturaAMaisDoAlvo: 1, // o do combo no ar também pega
-      vida: VIDA_DE_CADA_TENTACULO, estado: 'guardado', tempo: 0, tempoVivo: indice * 1.7,
-      batida: 0, // 0 = levantado, 1 = deitado no convés
-      profundidade: PROFUNDIDADE_ESCONDIDO, tranco: 0, podeSerAcertado: false, chefe: null,
+      ehTentaculo: true, indice, raiz, posar, modelo: alvo, chefe: null,
+      x: 0, y: 0, z: 0, raio: 0.7, alturaAMaisDoAlvo: 1, podeSerAcertado: false, // alturaAMaisDoAlvo: o do combo no ar também pega
+      deX, deZ, giro, tamanho: TAMANHO_PARADO,
+      estaNoMar: true, // escondido
+      viagem: null, // { tempo, deX, deZ, giro, tamanho }: mergulha e nasce lá
+      batida: null, // { tempo, preso (segundos), jaBateu }
+      gesto: { arma: 0, deita: 0, varre: 0, tomba: 0 }, // o que o golpe pede neste quadro, sem bater
+      tranco: 0,
       receberGolpe(dano, frenteX, frenteZ, forca, golpes = DANO_DE_UM_GOLPE) {
-        if (dano <= 0 || !tentaculo.podeSerAcertado) return;
-        if (tentaculo.estado === 'tonto') arrancarTentaculo(tentaculo);
-        else ferirTentaculo(tentaculo, medirValorNoChefe(golpes));
+        if (dano > 0 && tentaculo.podeSerAcertado) ferir(tentaculo, medirValorNoChefe(golpes));
       },
-      receberBichoJogado(forca = 1) {
-        // Conta mesmo se ele se soltou com o bicho no ar (versão 1.0.71)
-        if (estaVivo(tentaculo) && estaNaLuta(tentaculo)) ferirTentaculo(tentaculo, Math.round(DANO_DO_BICHO_ARREMESSADO * forca));
-      },
+      receberBichoJogado: (forca = 1) => ferir(tentaculo, Math.round(DANO_DO_BICHO_ARREMESSADO * forca)),
     };
-    tentaculo.estrelinhas = criarEstrelinhas(alvo, 1.5, 1, 1.3, 3);
-    guardarTentaculo(tentaculo);
     return tentaculo;
   });
 }
-
-function mudarEstado(tentaculo, estado) {
-  tentaculo.estado = estado;
-  tentaculo.tempo = 0;
-  tentaculo.podeSerAcertado = estado === 'preso' || estado === 'tonto';
-  tentaculo.modelo.visible = tentaculo.podeSerAcertado;
+function ferir(tentaculo, valor) {
+  tentaculo.tranco = 1;
+  causarDanoNoChefe(tentaculo.chefe, valor, 0, 0, tentaculo);
 }
+
+// ---------- O que os golpes pedem ----------
 
 export function guardarTentaculo(tentaculo) {
-  mudarEstado(tentaculo, 'guardado');
-  tentaculo.corpo.grupo.visible = false;
-  tentaculo.sombra.visible = false;
-  tentaculo.estrelinhas.zerar();
+  const [deX, deZ, giro] = EM_VOLTA[tentaculo.indice];
+  Object.assign(tentaculo, { deX, deZ, giro, tamanho: TAMANHO_PARADO, estaNoMar: true, viagem: null, batida: null, podeSerAcertado: false });
+  tentaculo.modelo.visible = tentaculo.raiz.visible = false;
 }
-
-// Começo da luta: todos inteiros, subindo do mar
-export function prepararTentaculo(tentaculo, chefe) {
-  const centro = chefe.contexto.centroDaIlha;
-  Object.assign(tentaculo, {
-    chefe, vida: VIDA_DE_CADA_TENTACULO, batida: 0, profundidade: PROFUNDIDADE_ESCONDIDO, tranco: 0,
-    baseX: centro.x + tentaculo.doMeioX, baseZ: centro.z + tentaculo.doMeioZ,
-  });
-  tentaculo.angulo = medirAnguloParaOMeio(tentaculo);
-  tentaculo.corpo.grupo.visible = true;
-  tentaculo.corpo.grupo.rotation.set(0, tentaculo.angulo, 0);
-  mudarEstado(tentaculo, 'espreitando');
+export const soltarTentaculoDaPlaca = ({ raiz }) => soltarDaPlacaDeVideo(raiz);
+// Mergulha e nasce em (deX, deZ), virado para "giro" (0 deita para +z). atraso: segundos até começar
+export function mandarPara(tentaculo, deX, deZ, giro, tamanho = 1.1, atraso = 0) {
+  const { viagem } = tentaculo;
+  if (!viagem && !tentaculo.estaNoMar && tentaculo.deX === deX && tentaculo.deZ === deZ && tentaculo.giro === giro) return;
+  tentaculo.viagem = { tempo: (viagem || tentaculo.estaNoMar ? TEMPO_MERGULHANDO : 0) - atraso, deX, deZ, giro, tamanho, jaNasceu: false };
 }
-const medirAnguloParaOMeio = (tentaculo) => Math.atan2(-tentaculo.doMeioX, -tentaculo.doMeioZ);
-
-export const estaVivo = (tentaculo) => tentaculo.vida > 0;
-export const estaNaLuta = (tentaculo) => tentaculo.estado !== 'arrancado' && tentaculo.estado !== 'guardado';
-export const medirDistanciaAteOJogador = (tentaculo) => {
-  const jogador = tentaculo.chefe.contexto.posicaoDoJogador;
-  return Math.hypot(jogador.x - tentaculo.baseX, jogador.z - tentaculo.baseZ);
-};
-export const alcancaOJogador = (tentaculo) => medirDistanciaAteOJogador(tentaculo) < ALCANCE + 0.3 && Math.abs(medirDesvioDoJogador(tentaculo)) < DESVIO_MAXIMO;
-export const comecarBatida = (tentaculo) => mudarEstado(tentaculo, 'avisando');
-
-// Radianos entre o meio do navio e o jogador, visto da base
-function medirDesvioDoJogador(tentaculo) {
-  const jogador = tentaculo.chefe.contexto.posicaoDoJogador;
-  const desvio = Math.atan2(jogador.x - tentaculo.baseX, jogador.z - tentaculo.baseZ) - medirAnguloParaOMeio(tentaculo);
-  return Math.atan2(Math.sin(desvio), Math.cos(desvio));
+export function mandarParaCasa(tentaculo, atraso = 0) {
+  mandarPara(tentaculo, ...EM_VOLTA[tentaculo.indice], TAMANHO_PARADO, atraso);
 }
-
-function ferirTentaculo(tentaculo, valor) {
-  const { chefe } = tentaculo;
-  const dano = Math.min(valor, tentaculo.vida);
-  tentaculo.vida -= dano;
-  tentaculo.tranco = 1;
-  chefe.vida -= dano;
-  chefe.eventos.aoLevarGolpe?.(dano, tentaculo);
-  if (tentaculo.vida > 0) return;
-  mudarEstado(tentaculo, 'tonto');
-  if (!chefe.extras.tentaculos.some(estaVivo)) chefe.eventos.aoAcabarFase?.(); // o último: câmera lenta (versão 1.0.58)
+// Foge para o fundo e não volta (a derrota)
+export function mandarParaOFundo(tentaculo, atraso = 0) {
+  tentaculo.viagem = { tempo: -atraso, some: true };
 }
-
-function arrancarTentaculo(tentaculo) {
-  const { efeitos } = tentaculo.chefe.contexto;
-  mudarEstado(tentaculo, 'voando');
-  tentaculo.estrelinhas.zerar();
-  efeitos.soco();
-  efeitos.tremer(0.3);
-  efeitos.ondaNoChao(tentaculo.x, 0, tentaculo.z);
-  efeitos.poeira(tentaculo.x, 0.3, tentaculo.z, 1.4);
+// preso: segundos no convés; Infinity: até soltarTentaculo
+export function bater(tentaculo, preso = TEMPO_PRESO) {
+  tentaculo.batida = { tempo: 0, preso, jaBateu: false };
+}
+export function soltarTentaculo({ batida }) {
+  if (batida?.preso === Infinity) batida.preso = Math.max(0, batida.tempo - AVISO_DA_BATIDA);
 }
 
 // ---------- A cada quadro ----------
 
-export function atualizarTentaculo(tentaculo, segundos) {
-  if (!estaNaLuta(tentaculo)) return;
-  tentaculo.tempo += segundos;
-  tentaculo.tempoVivo += segundos;
+// desenho: efeitosDoKraken.js (as faixas no chão)
+export function atualizarTentaculo(tentaculo, chefe, desenho, segundos) {
+  tentaculo.chefe = chefe;
+  if (tentaculo.estaNoMar && !tentaculo.viagem) return;
   tentaculo.tranco = Math.max(0, tentaculo.tranco - segundos * 4);
-  let profundidade = 0;
-  if (tentaculo.estado === 'espreitando') {
-    profundidade = PROFUNDIDADE_ESPREITANDO;
-    virarPara(tentaculo, 0, 1.2 * segundos);
-  } else if (tentaculo.estado === 'avisando') avisar(tentaculo, segundos);
-  else if (tentaculo.estado === 'batendo') {
-    tentaculo.batida = Math.min(1, tentaculo.tempo / TEMPO_DA_BATIDA) ** 2;
-    if (tentaculo.batida >= 1) baterNoConves(tentaculo);
-  } else if (tentaculo.estado === 'preso') {
-    if (tentaculo.tempo >= TEMPO_PRESO) mudarEstado(tentaculo, 'recolhendo');
-  } else if (tentaculo.estado === 'recolhendo') {
-    tentaculo.batida = 1 - suavizar(Math.min(1, tentaculo.tempo / TEMPO_RECOLHENDO));
-    if (tentaculo.batida <= 0) mudarEstado(tentaculo, 'espreitando');
-  } else if (tentaculo.estado === 'tonto') {
-    tentaculo.batida = Math.min(1, tentaculo.batida + segundos * 4); // caiu enquanto se recolhia: deita no convés
-  } else if (tentaculo.estado === 'voando') {
-    voarParaOMar(tentaculo);
-    return;
+  const { gesto, batida } = tentaculo;
+  let { arma, deita } = gesto;
+  let treme = tentaculo.tranco * 0.15 * Math.sin(chefe.tempoVivo * 60);
+  let estaPreso = false;
+  if (batida) {
+    batida.tempo += segundos;
+    const desdeAPancada = batida.tempo - AVISO_DA_BATIDA;
+    if (desdeAPancada < 0) {
+      piscarFaixa(tentaculo, desenho, batida.tempo);
+      const caindo = limitar((batida.tempo - TEMPO_ARMANDO) / TEMPO_CAINDO);
+      deita = caindo * caindo;
+      arma = limitar(batida.tempo * 2.2) * (1 - caindo);
+    } else {
+      if (!batida.jaBateu) baterNoConves(tentaculo, chefe);
+      batida.jaBateu = true;
+      estaPreso = desdeAPancada < batida.preso;
+      deita = estaPreso ? 1 : 1 - suavizar(limitar((desdeAPancada - batida.preso) / TEMPO_SUBINDO));
+      arma = 0;
+      if (desdeAPancada < 0.15) treme += Math.sin(chefe.tempoVivo * 90) * 0.08;
+      if (deita <= 0) tentaculo.batida = null;
+    }
   }
-  tentaculo.sombra.visible = tentaculo.estado === 'avisando';
-  tentaculo.profundidade += (profundidade - tentaculo.profundidade) * (1 - Math.exp(-4.5 * segundos));
-  if (tentaculo.podeSerAcertado) acompanharOJogador(tentaculo);
-  tentaculo.estrelinhas.atualizar(segundos, tentaculo.estado === 'tonto' ? 3 : 0);
-  posarTentaculo(tentaculo);
+  const fundura = viajar(tentaculo, chefe, segundos);
+  tentaculo.podeSerAcertado = tentaculo.modelo.visible = estaPreso;
+  if (estaPreso) acompanharOJogador(tentaculo, chefe);
+  const { raiz, tamanho } = tentaculo;
+  raiz.visible = !tentaculo.estaNoMar;
+  raiz.position.set(tentaculo.deX, ALTURA_DA_BASE - (tamanho - 1) * DESCE_POR_TAMANHO * deita - FUNDURA * fundura + treme, tentaculo.deZ);
+  raiz.rotation.set(0, tentaculo.giro, gesto.tomba);
+  raiz.scale.setScalar(tamanho);
+  valores.tempoVivo = chefe.tempoVivo;
+  valores.fase = tentaculo.indice * 1.7;
+  valores.arma = arma;
+  valores.deita = deita;
+  valores.varre = gesto.varre;
+  tentaculo.posar(valores);
+  gesto.arma = gesto.deita = gesto.varre = gesto.tomba = 0;
+}
+const valores = { tempoVivo: 0, deita: 0, arma: 0, varre: 0, fase: 0 };
+
+// Devolve quanto está no fundo: 0 a 1
+function viajar(tentaculo, chefe, segundos) {
+  const { viagem } = tentaculo;
+  if (!viagem) return 0;
+  viagem.tempo += segundos;
+  if (viagem.tempo < TEMPO_MERGULHANDO) return tentaculo.estaNoMar ? 1 : limitar(viagem.tempo / TEMPO_MERGULHANDO) ** 2;
+  if (viagem.some) {
+    guardarTentaculo(tentaculo);
+    return 1;
+  }
+  if (!viagem.jaNasceu) {
+    viagem.jaNasceu = true;
+    const { deX, deZ, giro, tamanho } = viagem;
+    Object.assign(tentaculo, { deX, deZ, giro, tamanho, estaNoMar: false });
+    const { centroDaIlha, efeitos } = chefe.contexto;
+    efeitos.espirro(centroDaIlha.x + deX, centroDaIlha.z + deZ, 1.3);
+  }
+  const nascendo = limitar((viagem.tempo - TEMPO_MERGULHANDO) / TEMPO_NASCENDO);
+  if (nascendo >= 1) tentaculo.viagem = null;
+  return (1 - nascendo) ** 2;
 }
 
-function virarPara(tentaculo, desvio, passo) {
-  const desejado = medirAnguloParaOMeio(tentaculo) + THREE.MathUtils.clamp(desvio, -DESVIO_MAXIMO, DESVIO_MAXIMO);
-  const falta = Math.atan2(Math.sin(desejado - tentaculo.angulo), Math.cos(desejado - tentaculo.angulo));
-  tentaculo.angulo += THREE.MathUtils.clamp(falta, -passo, passo);
+// Duas linhas piscando e o vermelho no meio, na parte do convés onde ele vai cair
+function piscarFaixa({ deX, deZ, giro, tamanho }, desenho, tempo) {
+  const [direcaoX, direcaoZ] = [Math.sin(giro), Math.cos(giro)];
+  const largo = MEIA_LARGURA * tamanho;
+  const ate = ALCANCE[1] * tamanho;
+  const comeco = ALCANCE[0] * tamanho + 1.8; // a beira do convés
+  desenho.faixa(deX + direcaoX * comeco, deZ + direcaoZ * comeco, deX + direcaoX * ate, deZ + direcaoZ * ate, largo, tempo % 0.2 < 0.1 ? COR_DA_FAIXA : COR_CLARA_DA_FAIXA);
 }
 
-function avisar(tentaculo, segundos) {
-  const fracao = tentaculo.tempo / AVISO;
-  if (fracao < PARTE_DO_AVISO_MIRANDO) virarPara(tentaculo, medirDesvioDoJogador(tentaculo), 5 * segundos);
-  tentaculo.sombra.position.set(tentaculo.baseX, 0.09, tentaculo.baseZ);
-  tentaculo.sombra.rotation.y = tentaculo.angulo;
-  tentaculo.sombra.material.opacity = 0.25 + 0.3 * fracao + 0.12 * Math.sin(tentaculo.tempo * 22);
-  if (fracao >= 1) mudarEstado(tentaculo, 'batendo');
-}
-
-function baterNoConves(tentaculo) {
-  const { chefe } = tentaculo;
-  const { efeitos, projeteis, posicaoDoJogador: jogador } = chefe.contexto;
-  mudarEstado(tentaculo, 'preso');
-  const direcaoX = Math.sin(tentaculo.angulo);
-  const direcaoZ = Math.cos(tentaculo.angulo);
+function baterNoConves(tentaculo, chefe) {
+  const { efeitos, posicaoDoJogador, centroDaIlha, quebrarObjetos } = chefe.contexto;
+  const { deX, deZ, giro, tamanho } = tentaculo;
+  const [direcaoX, direcaoZ] = [Math.sin(giro), Math.cos(giro)];
   efeitos.soco();
   efeitos.tremer(0.35);
-  for (const longe of LUGARES_DOS_TIROS) {
-    const x = tentaculo.baseX + direcaoX * longe;
-    const z = tentaculo.baseZ + direcaoZ * longe;
-    efeitos.poeira(x, 0.2, z, 0.9);
-    for (const lado of [-1, 1]) projeteis.soltar('nanquim', x + direcaoZ * lado * 0.7, z - direcaoX * lado * 0.7, tentaculo.angulo + (lado * Math.PI) / 2, VELOCIDADE_DOS_TIROS);
-  }
-  virarRostoPara(chefe, tentaculo.baseX, tentaculo.baseZ); // a cara vira para o tentáculo que bateu
-  efeitos.projeteis();
-  // Acerta quem está embaixo dele, no chão ou pulando
-  const [aoLongo, deLado] = medirNoTentaculo(tentaculo, jogador);
-  if (aoLongo > 0 && aoLongo < ALCANCE + 0.4 && Math.abs(deLado) < MEIA_LARGURA_DA_BATIDA) {
-    const paraOLado = deLado >= 0 ? 1 : -1; // joga para o lado mais perto
-    tentarAcertarJogador(chefe, jogador.x - direcaoZ * paraOLado, jogador.z + direcaoX * paraOLado, FORCA_DA_BATIDA);
-  }
+  for (const longe of [4, 6.5, 9]) efeitos.poeira(centroDaIlha.x + deX + direcaoX * longe * tamanho, 0.2, centroDaIlha.z + deZ + direcaoZ * longe * tamanho, 0.9);
+  virarRostoPara(chefe, centroDaIlha.x + deX, centroDaIlha.z + deZ); // a cara vira para o que bateu
+  quebrarObjetos((x, z) => estaEmbaixo(tentaculo, x - centroDaIlha.x, z - centroDaIlha.z, 0.4));
+  const { x, z } = posicaoDoJogador;
+  if (!estaEmbaixo(tentaculo, x - centroDaIlha.x, z - centroDaIlha.z)) return;
+  const paraOLado = medida.deLado >= 0 ? 1 : -1; // joga para o lado mais perto
+  chefe.contexto.ferirJogador(x - direcaoZ * paraOLado, z + direcaoX * paraOLado, FORCA_DA_BATIDA);
+}
+// O ponto visto da base: metros para a frente e para o lado
+const medida = { aoLongo: 0, deLado: 0 };
+function medirNoTentaculo({ deX, deZ, giro }, x, z) {
+  const [direcaoX, direcaoZ] = [Math.sin(giro), Math.cos(giro)];
+  medida.aoLongo = (x - deX) * direcaoX + (z - deZ) * direcaoZ;
+  medida.deLado = (x - deX) * direcaoZ - (z - deZ) * direcaoX;
+}
+function estaEmbaixo(tentaculo, x, z, folga = 0) {
+  medirNoTentaculo(tentaculo, x, z);
+  return medida.aoLongo > ALCANCE[0] * tentaculo.tamanho && medida.aoLongo < ALCANCE[1] * tentaculo.tamanho + 0.2 + folga && Math.abs(medida.deLado) < MEIA_LARGURA * tentaculo.tamanho + folga;
 }
 
-// O ponto no referencial do tentáculo: [metros da base, metros para o lado]
-const medida = [0, 0];
-function medirNoTentaculo(tentaculo, ponto) {
-  const deX = ponto.x - tentaculo.baseX;
-  const deZ = ponto.z - tentaculo.baseZ;
-  const direcaoX = Math.sin(tentaculo.angulo);
-  const direcaoZ = Math.cos(tentaculo.angulo);
-  medida[0] = deX * direcaoX + deZ * direcaoZ;
-  medida[1] = deX * direcaoZ - deZ * direcaoX;
-  return medida;
-}
-
-// Deitado: o alvo é o ponto dele mais perto do jogador, que também não passa por dentro
-function acompanharOJogador(tentaculo) {
-  const jogador = tentaculo.chefe.contexto.posicaoDoJogador;
-  const [aoLongo, deLado] = medirNoTentaculo(tentaculo, jogador);
-  const onde = THREE.MathUtils.clamp(aoLongo, COMECO_NO_CONVES + 0.6, ALCANCE - 0.6);
-  const direcaoX = Math.sin(tentaculo.angulo);
-  const direcaoZ = Math.cos(tentaculo.angulo);
-  tentaculo.x = tentaculo.baseX + direcaoX * onde;
-  tentaculo.z = tentaculo.baseZ + direcaoZ * onde;
+// Preso: o alvo é o ponto dele mais perto do jogador, que também não passa por dentro
+function acompanharOJogador(tentaculo, { contexto: { posicaoDoJogador: jogador, centroDaIlha } }) {
+  medirNoTentaculo(tentaculo, jogador.x - centroDaIlha.x, jogador.z - centroDaIlha.z);
+  const { aoLongo, deLado } = medida;
+  const { deX, deZ, giro, tamanho } = tentaculo;
+  const [direcaoX, direcaoZ] = [Math.sin(giro), Math.cos(giro)];
+  const onde = limitar(aoLongo, ALCANCE[0] * tamanho + 1.8, ALCANCE[1] * tamanho - 0.6);
+  tentaculo.x = centroDaIlha.x + deX + direcaoX * onde;
+  tentaculo.z = centroDaIlha.z + deZ + direcaoZ * onde;
   tentaculo.modelo.position.set(tentaculo.x, 0, tentaculo.z);
-  if (aoLongo <= 0 || aoLongo >= ALCANCE || Math.abs(deLado) >= MEIA_LARGURA_DO_CORPO || jogador.y > 0.9) return;
+  if (aoLongo <= 0 || aoLongo >= ALCANCE[1] * tamanho || Math.abs(deLado) >= MEIA_LARGURA_DO_CORPO || jogador.y > 0.9) return;
   const empurrao = (deLado >= 0 ? 1 : -1) * MEIA_LARGURA_DO_CORPO - deLado;
   jogador.x += direcaoZ * empurrao;
   jogador.z -= direcaoX * empurrao;
-}
-
-function posarTentaculo(tentaculo) {
-  const { corpo, tempoVivo } = tentaculo;
-  const solto = 1 - tentaculo.batida;
-  const tremor = tentaculo.estado === 'preso' && tentaculo.tempo > TEMPO_PRESO - 0.8 ? 1 : 0;
-  const recuo = tentaculo.estado === 'avisando' ? suavizar(Math.min(1, tentaculo.tempo / AVISO)) : 0;
-  const pontos = corpo.pontos;
-  let y = ALTURA_DA_BASE - tentaculo.profundidade + tentaculo.tranco * 0.15;
-  let z = 0;
-  let x = 0;
-  for (let i = 0; i < GOMOS; i++) {
-    pontos[i * 3] = x;
-    pontos[i * 3 + 1] = y;
-    pontos[i * 3 + 2] = z;
-    const daPonta = i / GOMOS;
-    const onda = Math.sin(tempoVivo * 2.1 - i * 0.45) * 0.16 * daPonta * solto * (1 - recuo * 0.6);
-    // No aviso ele joga o corpo para trás e desenrola a ponta, juntando força
-    const levantado = lerp(ANGULOS_LEVANTADO[i], ANGULOS_LEVANTADO[Math.min(i, 5)] + 0.12, recuo * 0.75) + onda;
-    const angulo = lerp(levantado, ANGULOS_DEITADO[i], tentaculo.batida);
-    y += Math.sin(angulo) * COMPRIMENTO_DO_GOMO + Math.sin(tempoVivo * 60 + i) * 0.012 * tremor;
-    z += Math.cos(angulo) * COMPRIMENTO_DO_GOMO;
-    x += Math.sin(tempoVivo * 1.6 - i * 0.5) * 0.05 * solto;
-  }
-  corpo.atualizar();
-  corpo.grupo.position.set(tentaculo.baseX, 0, tentaculo.baseZ);
-  corpo.grupo.rotation.set(0, tentaculo.angulo, 0);
-}
-
-// Arrancado: voa girando para longe do navio e cai no mar
-function voarParaOMar(tentaculo) {
-  const fracao = Math.min(1, tentaculo.tempo / TEMPO_VOANDO);
-  const longe = 1 + fracao * 0.9;
-  const { centroDaIlha, efeitos } = tentaculo.chefe.contexto;
-  const grupo = tentaculo.corpo.grupo;
-  grupo.position.set(centroDaIlha.x + tentaculo.doMeioX * longe, 26 * fracao * (1 - fracao) - fracao * 3, centroDaIlha.z + tentaculo.doMeioZ * longe);
-  grupo.rotation.set(-fracao * 1.2, tentaculo.angulo + fracao * 9, 0);
-  if (fracao < 1) return;
-  efeitos.espirro(grupo.position.x, grupo.position.z, 2);
-  mudarEstado(tentaculo, 'arrancado');
-  grupo.visible = false;
 }

@@ -55,6 +55,14 @@ export function criarObjetosDestrutiveis(cena, paleta, opcoes) {
       if (objeto) acenderObjeto(objeto);
       return Boolean(objeto);
     },
+    // O Kraken (versão 1.2.8) arrebenta tudo o que está onde ehDentro(x, z). O chão ali pode cair em seguida: sem cratera
+    quebrarOnde(ehDentro) {
+      for (const objeto of objetos) {
+        if (!ehDentro(objeto.x, objeto.z) || (!objeto.estaQuebrado && !objeto.podeSerAcertado)) continue;
+        if (!objeto.estaQuebrado) quebrarObjeto(objeto, 0, 0);
+        crateras.tapar(objeto);
+      }
+    },
     aoQuebrarNoMapa: null, // (objeto) => o arquipélago tira o sólido do chão
 
     // Um objeto para um sólido de ilhas.js ({ x, z, raio, altura, ehCoqueiro, modelo }, local)
