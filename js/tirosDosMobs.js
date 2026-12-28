@@ -3,7 +3,8 @@
 // vãos para passar. mobs.js diz a hora (contexto.comecarSopro e contexto.soprar); aqui se decide para onde vai cada um.
 //
 // Um desenho para cada bicho (versão 1.1.36, pedido do dono):
-// - cavalo-marinho, vaivém: varre a frente de um lado ao outro com bolhas, como uma mangueira
+// - cavalo-marinho, vaivém: varre a frente de um lado ao outro com bolhas, como uma mangueira (metade delas desde a 1.1.43,
+//   pedido do dono: o mesmo tempo soprando, com vãos maiores)
 // - polvo, espiral: dá uma volta inteira em si mesmo soltando gotas de tinta, que cegam (cegueira.js)
 // Desde qual ilha cada um aparece: arcade.js. O peixe não sopra: solta um jato (jatoDeAgua.js).
 
@@ -17,7 +18,7 @@ const RAPIDEZ_DE_VIRAR = 14; // o corpo vira para onde vai a próxima bolha
 // mirar(tiro, i, quantidade): preenche o tiro da bolha i; "lado" (1 ou -1) muda a cada sopro
 const DESENHOS = {
   cavaloMarinho: {
-    bolha: 'bolhaDoMob', quantidade: 11, aMais: 3, intervalo: 0.13,
+    bolha: 'bolhaDoMob', quantidade: 6, aMais: 1.5, intervalo: 0.24,
     mirar(tiro, i, quantidade) {
       tiro.desvio = 0.8 * Math.sin((i / (quantidade - 1)) * Math.PI * 2);
     },

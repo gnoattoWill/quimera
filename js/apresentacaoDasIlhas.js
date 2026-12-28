@@ -4,6 +4,7 @@
 // Quem mexe na câmera e nos espirros é telaDeMissao.js; aqui ficam os tempos.
 
 // ===== Valores para ajustar testando (segundos) =====
+export const RAPIDEZ_DA_CENA = 1.5; // versão 1.1.43 (pedido do dono: 50% mais rápida): os tempos abaixo passam 1,5 vez mais depressa
 const IMPACTO = 0.6; // a ilha rompe a água
 const ATE_A_SEGUNDA = 1.15; // depois do impacto, a câmera vai para a outra, que rompe a água...
 const ATE_O_SEGUNDO_IMPACTO = 0.2; // ...logo em seguida
