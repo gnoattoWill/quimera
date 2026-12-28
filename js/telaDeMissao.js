@@ -31,7 +31,7 @@ import { lerSaldo } from './carteira.js';
 import { ganharPremio, perderPremios, sortearPremios } from './premios.js';
 import { criarIcone, publicarIcones } from './iconesDosPremios.js';
 import { criarAvisoDePremio } from './avisoDePremio.js';
-import { COMECO_DA_SEGUNDA_ILHA, lerImpactoDaIlha, medirTemposDaCena, pularParaASaida } from './apresentacaoDasIlhas.js';
+import { COMECO_DA_SEGUNDA_ILHA, lerImpactoDaIlha, RAPIDEZ_DA_CENA, medirTemposDaCena, pularParaASaida } from './apresentacaoDasIlhas.js';
 import { daParaMelhorar, aplicarMelhorias, medirTamanhoDaBarra } from './melhorias.js';
 import { LUGAR_DA_CABANA, LUGAR_DA_OSTRA } from './hub.js';
 import { PARTES_DO_HUB, Z_DA_TRILHA } from './ilhaDeCasa.js';
@@ -122,7 +122,7 @@ import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica } from './musica.js';
 import {
   escolherMobsDaOnda, pegarGuardados, TEMPO_ANTES_DA_PRIMEIRA_ONDA,
-  ILHAS_ANTES_DO_CHEFE, ONDAS_POR_ILHA, TEMPO_ENTRE_AS_ONDAS, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
+  ILHAS_ANTES_DO_CHEFE, sortearTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
   NOMES_DOS_MOBS,
 } from './arcade.js';
 import { criarBarraDoMenu } from './barraDoMenu.js';
@@ -392,7 +392,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const barraDoChefe = criarBarraDoChefe();
   // Tempo total da última partida, na tela de início até a próxima começar (versão 1.0.45)
   const tempoDaUltimaPartida = document.getElementById('tempoDaUltimaPartida');
-  let ondaDaIlha = 1; // 1 ou 2 (versão 1.1.29)
   let liberouOutra = false; // o último chefe vencido liberou a próxima ilha da fila
   let tempoVoltandoAoHub = -1; // >= 0: venceu o chefe, e a tela está escurecendo
   let totalDaOnda = 0;
@@ -1007,7 +1006,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Duas ilhas subiram: ele escolhe para qual vai (versão 1.0.49)
   const temEscolhaDeIlha = () => mapa.lerProximasIlhas?.().length > 1;
 
-  // Texto do objetivo: "Ilha 1 de 3 · Onda 2 de 2: 1/3"; vencida, "Ilha 1 de 3 · Escolha o prêmio!"
+  // Texto do objetivo: "Ilha 1 de 3 · Bichos: 1/3"; vencida, "Ilha 1 de 3 · Escolha o prêmio!"
   function escreverObjetivo() {
     if (encontro.fase) return 'Ilha da macaquinha · Chegue perto dela!';
     if (salaDeTestes.estaLigada) return 'Sala de testes · ' + escreverNomeDoChefe();
@@ -1017,7 +1016,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const ilha = (etapaDaIlha === 'vendedor' ? 'Vendedor' : ehDoChefe ? ILHAS_DA_FILA[numeroDaIlha - 1].nome : 'Ilha ' + mapa.lerPassoDoTema() + ' de ' + ILHAS_ANTES_DO_CHEFE) + ' · ';
     if (etapaDaIlha === 'vendedor' && mapa.lerFase() !== 'ligadas') return ilha + 'Veja a loja dele!';
     if (etapaDaIlha === 'onda' && !ondaJaComecou) return ilha + 'Prepare-se!';
-    if (etapaDaIlha === 'onda') return ilha + 'Onda ' + ondaDaIlha + ' de ' + ONDAS_POR_ILHA + ': ' + mortosNaOnda + '/' + totalDaOnda;
+    if (etapaDaIlha === 'onda') return ilha + 'Bichos: ' + mortosNaOnda + '/' + totalDaOnda;
     if (etapaDaIlha === 'chefe') return (mapa.ehEncontroRaro() ? 'Encontro raro: ' : ilha + 'Chefe: ') + escreverNomeDoChefe();
     if (gaiola?.estaPendente()) {
       const { nome, artigo } = gaiola.lerMorador();
@@ -1384,11 +1383,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
 
   // A onda da ilha: os mobs aparecem em volta do jogador, já correndo (ou voando) atrás dele.
-  // A cada ilha as ondas são maiores e os mobs mais apressados (arcade.js).
+  // A cada ilha da partida pode vir mais gente, e a cada bioma eles são mais apressados (arcade.js).
   function comecarOnda() {
     mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
     ondaJaComecou = true;
-    const quantidade = medirTamanhoDaOnda(numeroDaIlha);
+    const quantidade = sortearTamanhoDaOnda(mapa.lerPassoDoTema());
     const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, numeroDaIlha);
     mobsParaApresentar.length = 0;
     // Versão 1.0.29: cada bicho é apresentado uma vez só
@@ -1430,17 +1429,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     else vencerAOnda();
   }
 
-  // Versão 1.1.29 (pedido do dono): são 2 ondas por ilha. Depois da última, as próximas ilhas já sobem
+  // Uma onda por ilha (versão 1.1.43, pedido do dono): vencida, as próximas ilhas já sobem
   function vencerAOnda() {
     mapa.projeteis?.limpar(true); // os tiros que sobraram estouram (versão 1.0.42)
     guardarQuemSobrou();
-    if (ondaDaIlha < ONDAS_POR_ILHA) {
-      ondaDaIlha += 1;
-      ondaJaComecou = false;
-      tempoAteAOnda = TEMPO_ENTRE_AS_ONDAS;
-      mostrarObjetivo();
-      return;
-    }
     receberPremioDaIlha();
     etapaDaIlha = 'travessia';
     tempoParaAIlhaSubir = ESPERA_PARA_A_ILHA_SUBIR;
@@ -1449,7 +1441,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Chegou numa ilha de onda: ela vem daqui a pouco
   function chegarNaIlhaDeOnda() {
-    ondaDaIlha = 1;
     ondaJaComecou = false;
     mortosNaOnda = totalDaOnda = 0;
     etapaDaIlha = 'onda';
@@ -1969,10 +1960,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // Apresentação do inimigo novo (versão 1.0.18; mais dramática na 1.0.19): o
   // jogo congela; faixas de cinema, câmera baixa girando, o bicho pula e cai com tudo, o nome bate
   // na tela, e a câmera volta (apresentacaoDoMob.js)
-  function atualizarCenaDaApresentacao(segundosDoQuadro) {
+  function atualizarCenaDaApresentacao(segundosDeVerdade) {
     const centro = apresentacao.centro;
-    animarNoAr(jogador, segundosDoQuadro, 0, combate);
     const ehDasIlhas = cenaDaApresentacao === 'ilhas';
+    const segundosDoQuadro = segundosDeVerdade * (ehDasIlhas ? RAPIDEZ_DA_CENA : 1); // a câmera e as ilhas, juntas
+    animarNoAr(jogador, segundosDoQuadro, 0, combate);
     pedirLuz(centro.x, centro.z, ehDasIlhas ? LUZ_NAS_ILHAS : LUZ_DA_APRESENTACAO); // no Abismo, quem se apresenta aparece
     const resultado = atualizarApresentacao(apresentacao, segundosDoQuadro);
     // O chefe (versão 1.0.28): a cena mexe no modelo; ele só provoca e ri (a pose)

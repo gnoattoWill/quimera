@@ -37,6 +37,7 @@ import { criarBarrinhaDeVida } from './barrinhaDeVida.js';
 import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis, criarGeometriaDoContorno, juntarGeometrias } from './geometriaFacetada.js';
 import { criarSopro } from './tirosDosMobs.js';
+import { criarBrilhoDoAviso } from './brilhoDoAviso.js';
 import { ordens, pegarOrdem } from './ordensDaSala.js';
 import { tocarEstrelaAparecendo } from './sons.js';
 
@@ -153,6 +154,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes) {
       // O mob na mão do jogador (versão 0.20.69) não cai: quem o coloca no lugar é o combate.
       if (segundosDesdeUltimoQuadro > 0 && !mob.estaPego && !mob.saltoGuiado && !mob.vooAteOAlvo && estaNoAr(mob.modelo.position)) moverMob(mob, 0, 0, 0, contexto);
       mostrarTranco(mob, segundosDesdeUltimoQuadro);
+      mob.mostrarBrilho(mob.estado === estadoAvisando ? Math.max(0.001, mob.aviso) : 0);
       // Vida (versão 1.0.22, pedido do dono): uma barrinha em cima da cabeça; as estrelinhas ficam
       // só no nocaute (3 golpes). Desde a versão 1.0.27 (pedido do dono) a vida não volta sozinha.
       const estaNaTela = mob.podeSerAcertado && mob.modelo.visible;
@@ -271,6 +273,7 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     partes,
     regras,
     posarModelo: tipo.posar,
+    mostrarBrilho: criarBrilhoDoAviso(modelo), // enquanto avisa que vai atacar
     casa: { x, z, y: modelo.position.y },
     x,
     z,
@@ -576,7 +579,7 @@ function estadoTravado(mob, contexto, segundos) {
   if (mob.tempoNoEstado >= DURACAO_DA_TRAVA) voltarALutar(mob);
 }
 
-// Para, mira no jogador e se dobra todo (o aviso do ataque)
+// Para, mira no jogador, se dobra todo e brilha (o aviso do ataque)
 function estadoAvisando(mob, contexto, segundos) {
   virarPara(mob, contexto.posicaoDoJogador.x - mob.x, contexto.posicaoDoJogador.z - mob.z, segundos);
   andar(mob, 0, 0, 0, segundos, contexto);

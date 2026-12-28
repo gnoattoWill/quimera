@@ -18,12 +18,10 @@ export const ATRASO_DO_ATAQUE_NO_ARCADE = 0.95;
 // (eram 5 e +1), mais rápidos em tudo (medirRitmoDaIlha).
 // Versão 1.1.6 (pedidos do dono): uma coisa por ilha, em quatro ilhas do mesmo tipo: três ondas e o chefe. São 3
 // temas até o Kraken, e o 3º é tão difícil quanto era o 4º
-// Versão 1.1.29 (pedido do dono): cada bioma é uma partida, com 3 ilhas de 2 ondas e a do chefe
+// Versão 1.1.29 (pedido do dono): cada bioma é uma partida, com 3 ilhas de bichos e a do chefe
+// Versão 1.1.43 (pedido do dono): uma onda só em cada uma, de 1 a 5 bichos, sorteados; a cada ilha da partida, mais
 export const ILHAS_ANTES_DO_CHEFE = 3;
-export const ONDAS_POR_ILHA = 2;
-export const TEMPO_ENTRE_AS_ONDAS = 1.4; // segundos
-// Metade dos bichos por onda (eram 5, 7, 8 e 10): eles têm o dobro da vida
-const MOBS_NA_ONDA_POR_ILHA = [3, 4, 5];
+const MOBS_POR_ILHA = [[1, 3], [2, 4], [3, 5]]; // [mínimo, máximo]
 const TEMPO_PARADO_MINIMO = 0.5;
 const TEMPO_PARADO_A_MENOS_POR_ILHA = 0.225;
 const ATRASO_DO_ATAQUE_MINIMO = 0.9;
@@ -32,9 +30,10 @@ const RITMO_NA_ILHA_1 = 1.12; // andar, avisar e atacar: 1 = a velocidade das re
 const RITMO_A_MAIS_POR_ILHA = 0.12;
 const ULTIMA_ILHA_MAIS_DIFICIL = 4; // o Abismo. Na luta com o Kraken os bichos são como os dele
 
-// Quantos mobs vêm na onda da ilha número "ilha" (1, 2, 3...)
-export function medirTamanhoDaOnda(ilha) {
-  return MOBS_NA_ONDA_POR_ILHA[Math.min(MOBS_NA_ONDA_POR_ILHA.length, Math.max(1, ilha)) - 1];
+// Quantos mobs vêm na ilha de número "passo" da partida (1, 2 ou 3)
+export function sortearTamanhoDaOnda(passo) {
+  const [minimo, maximo] = MOBS_POR_ILHA[Math.min(MOBS_POR_ILHA.length, Math.max(1, passo)) - 1];
+  return minimo + Math.floor(Math.random() * (maximo - minimo + 1));
 }
 // Segundos que os mobs da ilha ficam parados ao aparecer
 export function medirTempoParadoDaIlha(ilha) {

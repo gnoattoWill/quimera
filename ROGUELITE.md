@@ -12,7 +12,7 @@
 ## 2. A partida
 Desde a versão 1.1.29 (pedido do dono; GDD 9.1.29) **cada bioma é uma partida**, escolhida no hub.
 1. No hub, à direita da Casa, ficam as ilhas lado a lado: **Tropical → Vulcânica → Gelo → Abismo → Navio**. Só a Tropical começa liberada; **completar uma libera a próxima**.
-2. O jogador toca numa ilha liberada e passa por **3 ilhas de bichos, com 2 ondas cada**.
+2. O jogador toca numa ilha liberada e passa por **3 ilhas de bichos, com 1 onda cada**, de 1 a 5 bichos (versão 1.1.43, pedido do dono; GDD 9.1.43).
 3. Um caminho só leva à **ilha do chefe**. Vencido pela primeira vez, sobe a ilha da macaquinha: os dois se encontram e o Kraken a leva (GDD 9.1.34). Depois, volta ao hub com a próxima ilha liberada.
 4. O **Navio** (Cemitério de navios) tem só o **Kraken**. Depois dele sobe a ilha final: o macaquinho anda até a macaquinha e a cena começa sozinha (GDD 9.1.0).
 5. Perdendo, volta ao hub e recomeça só aquela ilha.
@@ -21,7 +21,7 @@ Entre uma ilha de bichos e outra sobem **duas passagens, cada uma com um prêmio
 
 | Trecho | Tempo-alvo [PROPOSTA] |
 |---|---|
-| Cada onda curta (6 por partida) | 30 s |
+| Cada onda curta (3 por partida) | 30 s |
 | Chefe | 45 a 60 s |
 | Recompensa e travessia | 15 s |
 | Kraken | 2 a 3 min |
