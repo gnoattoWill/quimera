@@ -64,12 +64,11 @@ export function criarComboNoAr(jogador, acoes) {
   }
 
   return {
-    // alvos: quem o golpe acertou. Os bichos sobem; o chefe e os tentáculos, não
+    // alvos: quem o golpe acertou. Os bichos sobem; o chefe, os tentáculos e quem está atacando, não
     comecar(alvos) {
       const combate = acoes.lerCombate();
-      const mobs = alvos.filter((alvo) => alvo.serLancado);
+      const mobs = alvos.filter((alvo) => alvo.serLancado?.());
       const deOnde = jogador.modelo.position.y;
-      for (const mob of mobs) mob.serLancado();
       combate.comboNoAr = {
         mobs, deOnde, topo: mobs.length === alvos.length ? ALTURA : ALTURA_NO_CHEFE, altura: deOnde, tempo: 0, velocidade: 0,
       };

@@ -72,8 +72,8 @@ function aumentarRegras(regras) {
   return aumentadas;
 }
 
-// Trava por golpe (versão 0.20.66, decisão do dono): todo golpe que acerta corta o ataque do mob
-// (até o aviso) e o trava DURACAO_DA_TRAVA. O atordoamento por 3 golpes seguidos saiu na 1.0.6:
+// Trava por golpe (versão 0.20.66, decisão do dono): o golpe que acerta o trava DURACAO_DA_TRAVA.
+// Desde a versão 1.2.1 (pedido do dono) não corta mais o ataque: do aviso ao último tiro, só derrotado ele para. O atordoamento por 3 golpes seguidos saiu na 1.0.6:
 // agora o 3º golpe derrota.
 const DURACAO_DA_TRAVA = 0.4; // segundos
 const DURACAO_DA_CEGUEIRA = 3; // segundos sem atacar (versão 1.1.37); outra gota recomeça a conta
@@ -136,7 +136,7 @@ export function criarMobsDoMapa(cena, grupos, opcoes) {
     // começa um ataque soma 1 em pegarVezDeAtacar)
     filaDeAtaque.espera = Math.max(0, filaDeAtaque.espera - segundosDesdeUltimoQuadro);
     filaDeAtaque.atacando = 0;
-    for (const mob of mobs) if (mob.podeSerAcertado && ESTADOS_QUE_OCUPAM_A_VEZ.has(mob.estado)) filaDeAtaque.atacando += 1;
+    for (const mob of mobs) if (mob.podeSerAcertado && estaAtacando(mob)) filaDeAtaque.atacando += 1;
     contexto.filaDeAtaque = filaDeAtaque;
     escolherQuemVaiAtacar(mobs, contexto, segundosDesdeUltimoQuadro);
     for (const mob of mobs) {
@@ -313,11 +313,13 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
     aoSerCapturado: null, // a tela coloca: (mob) => conta para a onda
     aoSerSoltoPeloJogador: null, // a tela coloca: (mob) => volta a contar na onda
     noComboNoAr: false, // o combo no ar o leva (versão 1.1.26, comboNoAr.js)
-    // Jogado para cima: o ataque é cortado; o tonto continua tonto
+    // Jogado para cima; o tonto continua tonto. Atacando, ele não sai do chão. Devolve se subiu
     serLancado() {
+      if (estaAtacando(mob)) return false;
       mob.noComboNoAr = true;
       mob.tranco = 1;
       if (!mob.estaNocauteado) mudarDeEstado(mob, estadoNoAr);
+      return true;
     },
     // Chamado pelo combate (a mesma forma dos chefes). Versão 1.0.6 (decisão do dono): sem vida;
     // todo golpe que acerta acende uma estrelinha e o último derrota (o tamanho do dano não importa).
@@ -344,7 +346,8 @@ function criarMob(idDoTipo, x, z, y, opcoes) {
         nocautear(mob);
         return;
       }
-      // Os outros golpes: trava um instante, cortando o ataque
+      if (estaAtacando(mob)) return; // o ataque continua
+      // Os outros golpes: trava um instante
       if (mob.tempoAtordoado > 0) return; // já atordoado: continua (o golpe não encurta)
       if (estaNoAr(mob.modelo.position)) mudarDeEstado(mob, estadoNoAr); // no ar: cai sem atacar
       else mudarDeEstado(mob, estadoTravado);
@@ -467,6 +470,7 @@ function criarPingosDeTinta(opcoes) {
   return grupo;
 }
 
+const estaAtacando = (mob) => ESTADOS_QUE_OCUPAM_A_VEZ.has(mob.estado);
 function mudarDeEstado(mob, novoEstado) {
   mob.estado = novoEstado;
   mob.tempoNoEstado = 0;
