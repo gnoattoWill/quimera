@@ -1173,7 +1173,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     const fixas = [
       { parte: 'casa', nome: 'Entrar', x: LUGAR_DA_CABANA.x, altura: 1.75, z: LUGAR_DA_CABANA.z + 2.1, usar: () => trocarDeCena(true) },
       { parte: 'casa', nome: 'Melhorias', temNovidade: daParaMelhorar(), x: LUGAR_DA_OSTRA.x, altura: 1.6, z: LUGAR_DA_OSTRA.z, usar: () => telaDeMelhorias.abrir() },
-      { parte: 'casa', nome: 'Toque para começar', ehDica: true, x: 0, altura: 1.5, z: -7, usar: () => partirDeCasa(ILHAS_DA_FILA[mapa.contarLiberadas() - 1].id) }, // sem botão (versão 1.1.9): a mais nova
     ];
     const ilhas = PARTES_DO_HUB.filter(({ ehIlha }) => ehIlha).map(({ id, x }, i) => {
       const estaLiberada = i < mapa.contarLiberadas();

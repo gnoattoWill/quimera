@@ -11,11 +11,12 @@ import { medirQuedaDaCurvatura } from './curvatura.js';
 import { PARTES_DO_HUB, Z_DA_TRILHA } from './ilhaDeCasa.js';
 
 // ===== Valores para ajustar testando =====
-const PARTE_DO_COMECO = 0; // a Casa: um toque e a partida começa
+const PARTE_DO_COMECO = 0; // a Casa
 const VIZINHAS_NA_BARRA = 1; // de cada lado da parte de agora (versão 1.1.29: são muitas partes)
 const METROS_POR_LARGURA_DA_TELA = 8; // quanto o mapa anda quando o dedo atravessa a tela
 const METROS_PARA_TROCAR = 1.7; // arrastou mais que isto: troca de parte
 const VELOCIDADE_ENTRE_PARTES = 1.9; // vezes a velocidade normal
+const RAPIDEZ_DE_VIRAR = 9; // parado, ele se vira para a tela (versão 1.1.35, pedido do dono)
 const DISTANCIA_DE_CHEGADA = 0.15; // metros
 const ALCANCE_DO_TOQUE = 60; // px em volta do meio da coisa...
 const ALTURA_DO_CORPO = 0.6; // ...que fica a estes metros do chão
@@ -23,7 +24,7 @@ const ESPERA_AO_APARECER = 0.5; // segundos: o segundo toque de quem tocou duas 
 const MARGEM_DA_ETIQUETA = 8; // px da beira da tela
 // =========================================
 
-// listarCoisas(parte): [{ nome, x, altura, z, temNovidade, usar() }]. ehDica (versão 1.1.9): só o texto, sem botão; vale
+// listarCoisas(parte): [{ nome, x, altura, z, temNovidade, usar() }]. ehDica (versão 1.1.9; "Toque para jogar", nas ilhas): só o texto, sem botão; vale
 // para qualquer toque que não acerte outra coisa. altura: onde fica a
 // etiqueta. aoTrocarDeParte(): som; aoMostrar(estaVisivel): o Arrumar e o Catálogo da barra do menu aparecem junto; aoSair(): da casa
 // contarLiberadas(): quantas ilhas da fila já se pode visitar; nas outras só a câmera chega (versão 1.1.29)
@@ -194,6 +195,10 @@ export function criarPasseioEmCasa({ jogador, camera, listarCoisas, contarLibera
         }
       }
       moverJogador(jogador, comando, segundos, limiteDoMapa, [], velocidade);
+      if (destino || !estaMostrando) return;
+      const falta = Math.atan2(Math.sin(jogador.anguloDoCorpo), Math.cos(jogador.anguloDoCorpo)); // 0 = de frente para a câmera
+      jogador.anguloDoCorpo = falta * Math.exp(-RAPIDEZ_DE_VIRAR * segundos);
+      jogador.modelo.rotation.y = jogador.anguloDoCorpo;
     },
     // Depois de mexer a câmera
     posicionarEtiquetas(segundos) {
