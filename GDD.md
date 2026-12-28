@@ -522,8 +522,8 @@ faixas de cor, bordas nítidas e contorno.
 - **Splash**: a água sobe numa coroa de línguas com traço azul, gotas voam em arco, uma névoa sai do meio, e na água ficam a espuma e os
   anéis. Segue a luz da ilha (escuro no Abismo).
 - **Nuvens**: um passo mais realistas que o resto (escolha do dono): tufos, volume e beirada macia. Pintadas uma vez, ao abrir.
-- **Tiros**: tinta, lama, água, jato, brasa, gelo, neve e luz perderam os detalhes miúdos e ganharam faixas de luz e contorno nítido.
-  **Ficam como estavam** a onda de choque da Tamarutaca e a bolha do Cavalo-marinho (a do jogador usa a mesma). Caminhos e dano iguais.
+- **Tiros**: tinta, lama, água, jato, gelo, neve e luz perderam os detalhes miúdos e ganharam faixas de luz e contorno nítido.
+  **Ficam realistas, como na 1.1.39,** a bola de fogo da Moreia (voltou na 1.1.41, pedido do dono), a onda de choque da Tamarutaca e a bolha do Cavalo-marinho (a do jogador usa a mesma). Caminhos e dano iguais.
 - Código: `js/aguaDaIlha.js`, `js/splashDeAgua.js`, `js/nuvens.js`, `js/pinturaDosTiros.js` (era tirosRealistas.js) e
   `js/texturaDeRuido.js` (as manchas e o "degrau" das faixas).
 

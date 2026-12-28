@@ -187,16 +187,14 @@ const JEITOS = {
       outgoingLight = mix(vec3(0.16, 0.5, 0.78), vec3(1.0), porEmFaixas(luz * 0.75 + grumos * 0.5 - 0.1));
       diffuseColor.a = 1.0 - degrau(0.62, 0.86, beiraLisa + (grumos - 0.5) * 0.4);`,
   },
-  // Pedra em brasa: crosta preta, rachada, com o fogo por dentro
+  // Pedra em brasa: crosta preta, rachada, com o fogo por dentro. Ela e as chamas são as realistas, da versão 1.1.39 (escolha do dono)
   brasa: {
     mole: 0, transparente: false,
     pintar: () => `
-      float crosta = medirRuido(onde * 8.0);
-      float rachado = 1.0 - degrau(0.03, 0.11, abs(crosta - 0.5));
-      float miolo = 1.0 - degrau(0.0, 0.05, abs(crosta - 0.5));
+      float crosta = medirRuido(onde * 9.0) * 0.65 + medirRuido(onde * 21.0) * 0.35;
+      float rachado = 1.0 - smoothstep(0.02, 0.16, abs(crosta - 0.5));
       float pulso = 0.85 + 0.15 * sin(tempoDosTiros * 9.0 + sorte);
-      outgoingLight = mix(vec3(0.045, 0.02, 0.016), vec3(0.16, 0.07, 0.05), degrau(0.35, 0.65, dot(liso, doSol)));
-      outgoingLight = mix(outgoingLight, pintarFogo((0.62 + miolo * 0.45) * pulso), max(rachado, degrau(0.6, 0.8, beiraLisa)));`,
+      outgoingLight = mix(vec3(0.035, 0.018, 0.015) + max(0.0, dot(liso, doSol)) * 0.06, pintarFogo((0.45 + rachado * 0.7) * pulso), max(rachado, smoothstep(0.35, 0.8, beiraLisa) * 0.8));`,
   },
   // As chamas em volta dela, lambendo para trás
   chama: {
@@ -204,11 +202,10 @@ const JEITOS = {
     pintar: () => `
       float atras = clamp((0.34 - lugarNoTiro.z) / 1.0, 0.0, 1.0);
       vec3 sobe = vec3(onde.xy * 7.0, onde.z * 4.5 + tempoDosTiros * 9.0);
-      float labareda = medirRuido(sobe);
-      float corpo = (1.0 - beiraLisa) * 1.15 + (labareda - 0.5) * 1.3 - atras * 0.55 - (1.0 - smoothstep(0.1, 0.55, atras)) * 0.78; // na frente, só uns fiapos: a pedra aparece
-      diffuseColor.a = degrau(0.12, 0.4, corpo) * 0.95;
-      // Vermelho por fora, laranja, e amarelo no miolo
-      outgoingLight = pintarFogo(0.42 + 0.24 * degrau(0.3, 0.5, corpo) + 0.32 * degrau(0.58, 0.8, corpo));`,
+      float labareda = medirRuido(sobe) * 0.6 + medirRuido(sobe * 2.2) * 0.4;
+      float corpo = (1.0 - beiraLisa) * 1.15 + (labareda - 0.5) * 1.7 - atras * 0.55 - (1.0 - smoothstep(0.0, 0.5, atras)) * 0.55; // na frente, só uns fiapos: a pedra aparece
+      diffuseColor.a = smoothstep(0.12, 0.45, corpo) * 0.92;
+      outgoingLight = pintarFogo(corpo * 0.85 + 0.12);`,
   },
   // Gelo: facetas que espelham, trincas por dentro e a beirada quase branca
   gelo: {
