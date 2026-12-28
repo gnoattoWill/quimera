@@ -45,9 +45,9 @@ import { criarTelaDeConversa } from './telaDeConversa.js';
 import { criarTelaDeBilhetes } from './telaDeBilhetes.js';
 import { criarTelaDeDecoracao } from './telaDeDecoracao.js';
 import { conferirMarcos, registrarTempoDaChegada } from './marcos.js';
-import { criarCenasDeChegada, CENA_DO_FINAL } from './cenasDeChegada.js';
+import { criarCenasDeChegada } from './cenasDeChegada.js';
 import { DISTANCIA_PARA_A_CENA } from './ilhaDaMacaquinha.js';
-import { CHEGADAS_ATE_O_FINAL, contarChegadas, lerCenaDaVez, receberBilhete, registrarChegada } from './historia.js';
+import { CENA_DO_FINAL, contarChegadas, lerCenaDaIlha, receberBilhete, registrarChegada } from './historia.js';
 import { criarGaiola } from './gaiola.js';
 import { acharMorador, acharPrisioneiro, foiSolto, montarConversa, prepararMoradores, registrarConversa, registrarSolto } from './moradores.js';
 import { comprarDoVendedor } from './vendedor.js';
@@ -218,6 +218,7 @@ const MAXIMO_DA_GAIOLA_NO_NAVIO = 3.4; // o convés pode ter quebrado em volta
 const ALCANCE_DO_TOQUE_NA_GAIOLA = 2.6; // metros até a borda dela
 const ESPERA_ENTRE_CONFERIR_MARCOS = 0.6; // segundos
 // Em casa (versão 1.0.53)
+const ONDE_O_TENTACULO_PASSA = -8.5; // metros atrás da trilha do hub, com a macaquinha (cenaDaIlhaNova.js)
 const TEMPO_ATE_TROCAR_DE_CENA = 0.45; // segundos: a tela preta cobre a troca (css, telaPreta)
 const VELOCIDADE_AO_PARTIR = 1.7; // correndo pela passagem até a 1ª ilha
 const ENTRADA_DA_PASSAGEM = -8.5; // z: o norte da ilha da fila (filaDeIlhas.js)
@@ -480,7 +481,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     }
     // Com as ilhas para subir, espera a apresentação delas acabar (versão 1.1.7, pedido do dono: sem bônus nela)
     const vaiSubirIlha = tempoParaAIlhaSubir > 0 && !vaiVoltarAoHub();
-    if (!vaiSubirIlha && !estaApresentando(apresentacao)) avisoDePremio.mostrarProximo();
+    if (!vaiSubirIlha && !estaApresentando(apresentacao) && !cenaDaIlhaNova.estaAcontecendo()) avisoDePremio.mostrarProximo();
   }
   // ---------- Editor de mapas (versão 1.1.13; editorDeMapas.js) ----------
   // Testar é na sala de testes, para nada contar no jogo. A casa e a ponte reta se veem em casa mesmo
@@ -1009,11 +1010,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // "Voltar para casa" no fim (versão 1.0.26): a tela escurece e a partida recomeça no hub
   document.getElementById('botaoVoltarParaCasa').addEventListener('click', () => {
     if (!estaAtiva || encontro.fase !== 'fim') return;
+    telaDoFim.hidden = true;
+    voltarDoEncontro();
+  });
+  function voltarDoEncontro() {
     encontro.fase = 'voltando';
     encontro.tempo = 0;
-    telaDoFim.hidden = true;
+    avisoDePular.hidden = true;
     escurecerTela('');
-  });
+  }
 
 
   // Objetivo (ex.: "Ilha 2 · Onda 1/3: 0/4") no canto esquerdo: sempre na tela, meio transparente
@@ -1257,6 +1262,15 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   // A ilha que ele acabou de liberar (versão 1.1.32)
   const cenaDaIlhaNova = criarCenaDaIlhaNova({
     lerFila: () => mapa.fila,
+    levarMacaquinha: (segundos, x, y) => cenas.passarPeloMar(segundos, x, y),
+    aoSairDoMar(x) {
+      espirrosDeAgua.emitir(x, NIVEL_DO_MAR, Z_DA_TRILHA + ONDE_O_TENTACULO_PASSA, 2);
+      tocarSplash(true);
+    },
+    aoSumirNoMar() {
+      cenas.terminar();
+      definirExpressao(jogador.juntas.rosto, 'bravo');
+    },
     aoSubirPonte() {
       tocarTerremoto();
       tremerCamera(0.12);
@@ -1272,6 +1286,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
     aoColorir: () => tocarFrutaEscolhida(),
     aoAcabar() {
+      cenas.terminar();
       definirExpressao(jogador.juntas.rosto, 'normal');
       passeio.mostrar(true);
       mostrarObjetivo();
@@ -1279,7 +1294,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   });
   function comecarCenaDaIlhaNova(id) {
     passeio.mostrar(false);
-    definirExpressao(jogador.juntas.rosto, 'feliz');
+    definirExpressao(jogador.juntas.rosto, 'bocaAberta'); // é ela lá no mar!
+    mapa.cena.add(cenas.palco);
+    cenas.preparar(1); // o tentáculo
+    cenas.comecarPassagem(mapa.macaquinha, Z_DA_TRILHA + ONDE_O_TENTACULO_PASSA);
     cenaDaIlhaNova.comecar(id, PARTES_DO_HUB.find((parte) => parte.id === id).x);
     mostrarObjetivo();
   }
@@ -1936,15 +1954,20 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     comecarOnda();
   }
 
-  // Venceu o chefe do bioma: a partida acabou. No navio não: a ilha da macaquinha sobe
-  const vaiVoltarAoHub = () => mapa.ehIlhaDoChefe() && mapa.lerBioma() !== 'navio';
+  // Venceu o chefe do bioma: na primeira vez, a ilha da macaquinha sobe (versão 1.1.34; antes, só no navio); nas outras, a
+  // partida acabou
+  const lerCenaDaVez = () => lerCenaDaIlha(acharNaFila(mapa.lerBioma()) + 1);
+  const vaiVoltarAoHub = () => mapa.ehIlhaDoChefe() && !lerCenaDaVez();
   // Devolve se trocou: a tela entrou de novo, na ilha que ele venceu; se ela liberou outra, com a cena
   function atualizarVoltaAoHub(segundos) {
     tempoVoltandoAoHub += segundos;
     if (tempoVoltandoAoHub < TEMPO_ESCURECENDO_AO_VOLTAR) return false;
+    voltarParaAIlhaVencida();
+    return true;
+  }
+  function voltarParaAIlhaVencida() {
     const indice = acharNaFila(mapa.lerBioma());
     aoRecomecar({ pularCamera: true, parte: ILHAS_DA_FILA[indice].id, ilhaNova: liberouOutra ? ILHAS_DA_FILA[indice + 1].id : null });
-    return true;
   }
 
   // ---------- Mira automática (GDD 9.4; de volta na versão 1.0.65, mais de perto) ----------
@@ -2297,9 +2320,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   function comecarEncontro(qualCena = lerCenaDaVez()) {
     // Qual das cenas (versão 1.0.43, etapa R9). Conta já aqui: fechar o jogo no meio não perde a chegada
     encontro.cena = qualCena;
-    registrarChegada();
-    receberBilhete({ quando: 'chegada', numero: contarChegadas() });
-    registrarTempoDaChegada(segundosDaPartida); // o marco dos 10 minutos (versão 1.0.46)
+    registrarChegada(qualCena);
+    receberBilhete({ quando: 'chegada', numero: qualCena });
+    if (qualCena >= CENA_DO_FINAL) registrarTempoDaChegada(segundosDaPartida); // o marco da partida rápida: a do navio
     mapa.cena.add(cenas.palco);
     cenas.preparar(encontro.cena);
     encontro.fase = 'passeando';
@@ -2382,7 +2405,9 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     if (encontro.fase === 'voltando' && encontro.tempo >= TEMPO_ESCURECENDO_AO_VOLTAR) {
       encontro.fase = null;
       cenas.terminar();
-      aoRecomecar({ pularCamera: true }); // a partida acabou: volta ao hub, na tela de início
+      if (encontro.cena >= CENA_DO_FINAL) aoRecomecar({ pularCamera: true }); // volta ao hub, na tela de início
+      else if (salaDeTestes.estaLigada) aoRecomecar({ pularCamera: true, vaiParaOsTestes: true });
+      else voltarParaAIlhaVencida(); // o Kraken a levou para a próxima
     }
   }
 
@@ -2408,7 +2433,11 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
   function acabarCena() {
     avisoDaCena.hidden = true;
-    if (encontro.cena !== CENA_DO_FINAL) {
+    if (encontro.cena < CENA_DO_FINAL) {
+      voltarDoEncontro();
+      return;
+    }
+    if (encontro.cena > CENA_DO_FINAL) {
       mostrarFim();
       return;
     }
@@ -2422,10 +2451,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     avisoDePular.hidden = true;
     creditos.hidden = true;
     const ehOFinal = encontro.cena === CENA_DO_FINAL;
-    tituloDoFim.textContent = ehOFinal ? 'Final verdadeiro!' : encontro.cena > CENA_DO_FINAL ? 'Que piquenique bom!' : 'Você encontrou a macaquinha!';
-    contagemDeChegadas.textContent = ehOFinal ? 'Agora ela vai morar com você.'
-      : encontro.cena > CENA_DO_FINAL ? 'Chegadas: ' + contarChegadas()
-      : encontro.cena + ' de ' + CHEGADAS_ATE_O_FINAL;
+    tituloDoFim.textContent = ehOFinal ? 'Final verdadeiro!' : 'Que piquenique bom!';
+    contagemDeChegadas.textContent = ehOFinal ? 'Agora ela vai morar com você.' : 'Chegadas: ' + contarChegadas();
     tempoDoFim.textContent = escreverTempo(segundosDaPartida);
     mostrarSaldo(saldoDoFim);
     telaDoFim.hidden = false;

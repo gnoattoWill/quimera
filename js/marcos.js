@@ -4,7 +4,8 @@
 // No save: personagem.cocos (o nome antigo ficou, para não perder nada) = { marcos: [ids], chegouRapido }
 import { obterSaveAtual, salvarAgora } from './save.js';
 import { CHEFES_DO_CATALOGO, TOTAL_DO_CATALOGO, contarTodasAsCapturas, contarDescobertos, lerFeitosContraOChefe } from './catalogo.js';
-import { CHEGADAS_ATE_O_FINAL, contarChegadas, viuOFinal } from './historia.js';
+import { CENA_DO_FINAL, jaViuACena, viuOFinal } from './historia.js';
+import { ILHAS_DA_FILA } from './progressoDasIlhas.js';
 import { MORADORES, foiSolto } from './moradores.js';
 
 // ===== Valores para ajustar =====
@@ -26,10 +27,11 @@ export const MARCOS = [
   ...MORADORES.filter(({ chefe }) => chefe).map((morador) => ({
     id: 'solto-' + morador.id, meta: 1, medir: () => (foiSolto(morador) ? 1 : 0), nome: 'Solte ' + (morador.artigo === 'A' ? 'a ' : 'o ') + morador.nome,
   })),
-  ...Array.from({ length: CHEGADAS_ATE_O_FINAL - 1 }, (_, i) => ({
-    id: 'chegada-' + (i + 1), meta: i + 1, medir: contarChegadas, nome: 'Chegue até a macaquinha' + (i ? ' ' + (i + 1) + ' vezes' : ''),
+  // Um encontro por ilha (versão 1.1.34; eram 1, 2, 3 e 4 chegadas)
+  ...ILHAS_DA_FILA.slice(0, CENA_DO_FINAL - 1).map(({ nome }, i) => ({
+    id: 'chegada-' + (i + 1), meta: 1, medir: () => (jaViuACena(i + 1) ? 1 : 0), nome: 'Encontre a macaquinha depois da ilha ' + nome,
   })),
-  { id: 'final', meta: CHEGADAS_ATE_O_FINAL, medir: () => (viuOFinal() ? CHEGADAS_ATE_O_FINAL : contarChegadas()), nome: 'Veja o final verdadeiro' },
+  { id: 'final', meta: 1, medir: () => (viuOFinal() ? 1 : 0), nome: 'Veja o final verdadeiro' },
   { id: 'capturas-50', meta: 50, medir: contarTodasAsCapturas, nome: 'Capture 50 bichos' },
   { id: 'capturas-150', meta: 150, medir: contarTodasAsCapturas, nome: 'Capture 150 bichos' },
   { id: 'capturas-300', meta: 300, medir: contarTodasAsCapturas, nome: 'Capture 300 bichos' },
