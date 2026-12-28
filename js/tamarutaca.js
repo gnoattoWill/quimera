@@ -159,7 +159,7 @@ function criarExtrasDaTamarutaca(cena, opcoes) {
   return {
     vapor, forcaDoVapor: 0,
     estrelinhas: criarEstrelinhas(cena, 0, 1, ESTRELINHAS.tamanho, ESTRELAS_DO_NOCAUTE),
-    chuva: criarChuvaDeOndas(cena, opcoes),
+    chuva: criarChuvaDeOndas(cena),
   };
 }
 

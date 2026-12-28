@@ -16,7 +16,8 @@ import { criarCrocodiloNoJogo, vestirCrocodilo } from './chefesIlustrados/crocod
 import { obterMaterial, adicionarPecaComContorno } from './personagem.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
-import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
+import { criarChuva, criarGotaQueCai, prepararPecaQueCai, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
+import { CORES_DA_LAMA } from './tirosRealistas.js';
 import { criarGeiseresDeLama, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarRedemoinhoDeLama } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
@@ -144,7 +145,6 @@ const RESPINGOS = 14;
 const TEMPO_DO_RESPINGO = 0.7;
 const GRAVIDADE_DO_RESPINGO = 12;
 const criarBolha = () => criarPecaPorAneis([{ y: -0.5, pontos: anelRedondo(7, 0.8, 0.8) }, { y: 0, pontos: anelRedondo(7, 1, 1) }, { y: 0.6, pontos: anelRedondo(7, 0.72, 0.72) }, { y: 0.9, pontos: anelRedondo(7, 0.3, 0.3) }]);
-const criarGotaDeLama = () => criarPecaPorAneis([{ y: 0, pontos: anelRedondo(7, 0.12, 0.12), luz: 0.8 }, { y: 0.22, pontos: anelRedondo(7, 0.34, 0.34), luz: 1 }, { y: 0.5, pontos: anelRedondo(7, 0.3, 0.3), luz: 1.1 }, { y: 1.15, pontos: [[0, 0]], luz: 1.3 }]);
 
 // Um anel claro que cresce e some na lama, de novo e de novo, em volta dos olhos
 function criarOndaNaLama(cena) {
@@ -169,8 +169,8 @@ function criarExtrasDoCrocodilo(cena, opcoes) {
     onda: criarOndaNaLama(cena),
     respingos: criarLista(RESPINGOS, COR_DA_LAMA, 0.2),
     proximoRespingo: 0,
-    chuva: criarChuva(cena, opcoes, {
-      quantidade: GOTAS_DE_LAMA, nomeDaPeca: 'crocodilo-gotaDeLama', criarPeca: criarGotaDeLama, corDaPeca: 0xa85f28, brilho: 0x3c1a04,
+    chuva: criarChuva(cena, {
+      quantidade: GOTAS_DE_LAMA, criarMalha: prepararPecaQueCai(criarGotaQueCai(), 'lama', CORES_DA_LAMA), corDaPeca: 0xa85f28,
       corDaSombra: 0x3a2412, raio: RAIO_DA_GOTA, tempoCaindo: TEMPO_DA_LAMA_CAINDO, tempoFincada: 0.35,
       aoBater(contexto) {
         contexto.efeitos.respingo();

@@ -807,7 +807,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       novoMapa.kraken = criarChefe(FICHA_DO_KRAKEN, novoMapa.cena, OPCOES_DOS_MAPAS, contextoDoChefe); // versão 1.0.40
       novoMapa.chefes = [novoMapa.chefeTropical, novoMapa.chefeVulcanico, novoMapa.chefeDoGelo, novoMapa.kraken];
       novoMapa.chefesPorIlha = { tropical: novoMapa.chefeTropical, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo, navio: novoMapa.kraken };
-      novoMapa.projeteis = criarProjeteis(novoMapa.cena, OPCOES_DOS_MAPAS, {
+      novoMapa.projeteis = criarProjeteis(novoMapa.cena, {
         ferir: ferirDeLeve,
         cegar: cegueira.comecar,
         aoChefeAtirar: (angulo) => avisarTiroAoRosto(novoMapa.chefe, angulo),
@@ -815,7 +815,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         aoEstourarComBicho: estouroDosTiros.estourar,
         acertarComTiro: (tiro) => golpeEspalhado.acertarComTiro(tiro),
       });
-      novoMapa.jatos = criarJatosDeAgua(novoMapa.cena, OPCOES_DOS_MAPAS, { espirrar: (x, y, z) => espirrosDeAgua.emitir(x, y, z, 0.35) });
+      novoMapa.jatos = criarJatosDeAgua(novoMapa.cena, { espirrar: (x, y, z) => espirrosDeAgua.emitir(x, y, z, 0.35) });
       esquecerRuidos(); // as texturas dos chefes já estão pintadas (versão 1.0.67)
       novoMapa.chefes.forEach(ligarEventosDoChefe);
       novoMapa.chefe = novoMapa.chefeTropical;

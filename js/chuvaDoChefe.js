@@ -1,9 +1,9 @@
 // Chuva que cai do céu (versão 1.0.37: Foca-leopardo, Crocodilo-marinho, Kraken e, desde a 1.1.24, Tamarutaca): cada sombra no chão mostra onde uma peça vai cair. As peças são criadas uma
 // vez e reaproveitadas.
 import * as THREE from 'three';
-import { obterMaterial, adicionarPecaComContorno, CONTORNO_DO_CORPO } from './personagem.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
+import { criarGota, criarMaterialDoTiro } from './tirosRealistas.js';
 
 const ALTURA_DA_QUEDA = 24; // metros
 const PARTE_SO_COM_A_SOMBRA = 0.6; // do tempo de queda: a peça só aparece depois disto
@@ -32,11 +32,23 @@ export function prenderNaIlha(centroDaIlha, x, z) {
   return pontoSorteado;
 }
 
-// config: { quantidade, nomeDaPeca, criarPeca, corDaPeca, brilho, corDaSombra, raio, tempoCaindo,
+// Uma peça realista (versão 1.1.39): para o criarMalha da config, uma malha nova a cada chamada, com a mesma forma e pintura
+export function prepararPecaQueCai(geometria, jeito, cores) {
+  const material = criarMaterialDoTiro(jeito, cores);
+  return () => {
+    const peca = new THREE.Mesh(geometria, material);
+    peca.frustumCulled = false; // a curvatura mexe nos pontos
+    peca.renderOrder = 2; // depois das sombras no chão
+    return peca;
+  };
+}
+// Gota grossa que cai: a parte redonda embaixo, no y = 0
+export const criarGotaQueCai = () => criarGota(0.34, 0.85, 0.32).rotateX(Math.PI / 2).translate(0, 0.32, 0);
+
+// config: { quantidade, criarMalha, corDaPeca (a do estouro), corDaSombra, raio, tempoCaindo,
 //   tempoFincada, aoBater?(contexto, x, z), altura? (de onde cai), parteSoComASombra? (0 a 1),
-//   criarMalha? (no lugar de nomeDaPeca, criarPeca e brilho: uma malha pronta, sem contorno),
 //   moverFincada?(peca, fracao) (o que ela faz depois de bater) }. A peça tem a ponta no y = 0.
-export function criarChuva(cena, opcoes, config) {
+export function criarChuva(cena, config) {
   const { raio, tempoCaindo, tempoFincada, altura = ALTURA_DA_QUEDA, parteSoComASombra = PARTE_SO_COM_A_SOMBRA } = config;
   const circulo = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2);
   const gotas = [];
@@ -45,8 +57,7 @@ export function criarChuva(cena, opcoes, config) {
     sombra.renderOrder = 1;
     sombra.visible = false;
     const peca = new THREE.Group();
-    if (config.criarMalha) peca.add(config.criarMalha());
-    else adicionarPecaComContorno(peca, config.nomeDaPeca, config.criarPeca, obterMaterial(config.corDaPeca, opcoes, { brilho: config.brilho }), opcoes, CONTORNO_DO_CORPO);
+    peca.add(config.criarMalha());
     peca.visible = false;
     cena.add(sombra, peca);
     gotas.push({ sombra, peca, ativa: false, tempo: 0, x: 0, z: 0, bateu: false, esperaDoEstouro: -1, estouro: null });

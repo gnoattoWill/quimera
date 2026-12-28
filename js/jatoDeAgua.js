@@ -5,9 +5,9 @@
 // O do jogador, com ele na mão, é golpeEspalhado.js (usa o mesmo desenho).
 // O jato é uma peça de 1 metro de comprimento, esticada até onde a água chega: nada é criado durante o jogo.
 import * as THREE from 'three';
-import { obterMaterial, obterMaterialDoContorno, CONTORNO_DO_CORPO } from './personagem.js';
-import { anelRedondo, criarGeometriaDoContorno, criarPecaPorAneis, criarTuboPorCaminho, juntarGeometrias } from './geometriaFacetada.js';
+import { anelRedondo, criarPecaPorAneis, criarTuboPorCaminho, juntarGeometrias } from './geometriaFacetada.js';
 import { criarMaterialDeMancha } from './curvatura.js';
+import { criarMaterialDoTiro } from './tirosRealistas.js';
 import { obterSolidos } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -23,7 +23,7 @@ export const ALTURA_DO_JATO = 0.5;
 const DO_MEIO_ATE_A_BOCA = 0.62; // metros
 const ENTRE_ESPIRROS = 0.12; // segundos: na ponta, com o som
 const JATOS_AO_MESMO_TEMPO = 12; // os bichos atacam 2 de cada vez (mobs.js), e o mergulho com o peixe solta 8
-const CORES = { agua: 0x4cc4ff, brilhoDaAgua: 0x0e4a86, espuma: 0xf2fdff, brilhoDaEspuma: 0x5a7a8c, mancha: 0x0a5a86 };
+const CORES = { funda: 0x0a72c8, clara: 0x74e4ff, contorno: 0x063a78, mancha: 0x0a5a86 };
 // ========================================
 
 // A água: um tubo que engrossa e entorta. Girando em volta de si, parece correr
@@ -34,11 +34,7 @@ const criarCaminho = (raioDaBoca, raioDaPonta, longeDoMeio, voltas, comeco = 0) 
   const longe = longeDoMeio * (0.35 + 0.65 * fracao);
   return [Math.cos(angulo) * longe, Math.sin(angulo) * longe, fracao, raioDaBoca + (raioDaPonta - raioDaBoca) * fracao];
 });
-const criarAgua = () => criarTuboPorCaminho(criarCaminho(0.1, 0.21, 0.035, 3), { lados: 8, lado: [1, 0, 0], pontaRedonda: false });
-// Três fios de espuma enrolados nela
-const criarEspuma = () => juntarGeometrias([0, 1, 2].map((i) => ({
-  geometria: criarTuboPorCaminho(criarCaminho(0.03, 0.055, 0.19, 2.5, (i * Math.PI * 2) / 3), { lados: 4, lado: [1, 0, 0] }), matriz: new THREE.Matrix4(),
-})));
+const criarAgua = () => criarTuboPorCaminho(criarCaminho(0.1, 0.23, 0.035, 3), { lados: 8, lado: [1, 0, 0], pontaRedonda: false });
 const criarBolota = (raio) => criarPecaPorAneis([-0.95, -0.5, 0, 0.5, 0.95].map((altura) => {
   const largura = raio * Math.sqrt(1 - altura * altura);
   return { y: altura * raio, pontos: anelRedondo(8, largura, largura), luz: 1 + altura * 0.15 };
@@ -49,22 +45,19 @@ const criarPonta = () => juntarGeometrias([[0, 0, 0.05, 0.27], [0.24, 0.05, 0, 0
 })));
 
 // eventos: { espirrar(x, y, z): na ponta, de tempos em tempos }
-export function criarJatosDeAgua(cena, opcoes, eventos) {
+export function criarJatosDeAgua(cena, eventos) {
   const agua = criarAgua();
   const ponta = criarPonta();
-  const materialDaAgua = obterMaterial(CORES.agua, opcoes, { brilho: CORES.brilhoDaAgua });
-  const materialDaEspuma = obterMaterial(CORES.espuma, opcoes, { brilho: CORES.brilhoDaEspuma });
-  const contorno = obterMaterialDoContorno(opcoes);
-  const pecas = [
-    [agua, materialDaAgua], [criarGeometriaDoContorno(agua, CONTORNO_DO_CORPO * 1.4), contorno], [criarEspuma(), materialDaEspuma],
-  ];
-  const pecasDaPonta = [[ponta, materialDaEspuma], [criarGeometriaDoContorno(ponta, CONTORNO_DO_CORPO * 1.4), contorno]];
+  const materialDaEspuma = criarMaterialDoTiro('espuma'); // realistas desde a versão 1.1.39 (tirosRealistas.js)
+  const pecas = [[agua, criarMaterialDoTiro('jorro', { funda: CORES.funda, clara: CORES.clara, contorno: CORES.contorno })]];
+  const pecasDaPonta = [[ponta, materialDaEspuma]];
   const geometriaDaMancha = new THREE.PlaneGeometry(0.5, 1, 1, PEDACOS).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
   const materialDaMancha = criarMaterialDeMancha(CORES.mancha, 0.35);
   const criarGrupo = (lista) => {
     const grupo = new THREE.Group();
     for (const [geometria, material] of lista) {
       const malha = new THREE.Mesh(geometria, material);
+      malha.renderOrder = 2;
       malha.frustumCulled = false; // o mundo curvo tira a peça do lugar que a câmera espera
       grupo.add(malha);
     }

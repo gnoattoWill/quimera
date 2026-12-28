@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { criarFocaLeopardoNoJogo, vestirFocaLeopardo } from './chefesIlustrados/focaLeopardoNoJogo.js';
 import { anelRedondo, criarPecaPorAneis } from './geometriaFacetada.js';
-import { criarChuva, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
+import { criarChuva, prepararPecaQueCai, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
 import { criarFlocoDeNeve, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarNevasca } from './golpesDaFaseFinal.js';
 import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, medirAteOJogador, virarChefePara, tentarAcertarJogador, sortearEntre, andarComChefe } from './chefes.js';
@@ -121,8 +121,8 @@ const criarEstalactite = () => criarPecaPorAneis([
   { y: 0, pontos: [[0, 0]], luz: 1.4 }, { y: 0.7, pontos: anelRedondo(5, 0.17, 0.17), luz: 1.15 }, { y: 1.5, pontos: anelRedondo(5, 0.32, 0.3), luz: 1 }, { y: 1.75, pontos: anelRedondo(5, 0.2, 0.2), luz: 1.3 },
 ]);
 const criarExtrasDaFoca = (cena, opcoes) => ({
-  estalactites: criarChuva(cena, opcoes, {
-    quantidade: ESTALACTITES, nomeDaPeca: 'foca-estalactite', criarPeca: criarEstalactite, corDaPeca: 0x5cc4f4, brilho: 0x0c4470,
+  estalactites: criarChuva(cena, {
+    quantidade: ESTALACTITES, criarMalha: prepararPecaQueCai(criarEstalactite(), 'gelo'), corDaPeca: 0x5cc4f4,
     corDaSombra: 0x1c4a78, raio: RAIO_DA_ESTALACTITE, tempoCaindo: TEMPO_CAINDO, tempoFincada: 0.6,
     aoBater(contexto, x, z) {
       contexto.projeteis.soltarRoda('caco', x, z, CACOS_POR_ESTALACTITE, VELOCIDADE_DOS_CACOS_DA_ESTALACTITE, Math.random() * Math.PI * 2, 0.4);
