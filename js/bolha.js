@@ -13,7 +13,7 @@ const OPACIDADE_NA_BEIRA = 0.85;
 // ========================================
 
 // O material de bolha: o meio quase some, a beira aparece e um risco de luz brilha em cima. forca: { value: 0 a 1 }.
-// meio e beira: quanto cada um tampa. contorno: a cor de um risco escuro na beirada (as do peixe, projeteis.js)
+// meio e beira: quanto cada um tampa. contorno: a cor de um risco escuro na beirada (as do cavalo-marinho, projeteis.js)
 export function criarMaterialDeBolha({ forca = { value: 1 }, cor = 0xbdf3ff, meio = OPACIDADE_NO_MEIO, beira = OPACIDADE_NA_BEIRA, contorno = null }) {
   const material = new THREE.MeshBasicMaterial({ color: cor, transparent: true, depthWrite: false });
   material.onBeforeCompile = (shader) => {

@@ -128,7 +128,7 @@ export function criarSalaDeTestes(acoes) {
       ]),
       criarDica('Repetir: o golpe que você tocar não para mais. Parado: só atacam quando você manda.'),
       ...(chefe ? montarGrupo('Golpes: ' + chefe.nome, acoes.lerGolpesDoChefe().map((golpe) => criarGolpe(golpe, 'golpeDoChefe', acoes.mandarChefe))) : []),
-      ...montarGrupo('Golpes dos peixes', acoes.golpesDosBichos.map((golpe) => criarGolpe(golpe, 'golpeDoBicho', acoes.mandarBicho))),
+      ...montarGrupo('Golpes dos bichos', acoes.golpesDosBichos.map((golpe) => criarGolpe(golpe, 'golpeDoBicho', acoes.mandarBicho))),
     ];
   }
   // Aceso: é o que está se repetindo

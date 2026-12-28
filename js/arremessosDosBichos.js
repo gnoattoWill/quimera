@@ -1,6 +1,6 @@
 // O que o bicho faz quando é jogado (versão 1.0.72, pedido do dono; ROGUELITE 5), além do golpe forte e de
-// estourar os tiros (telaDeMissao.js): o peixe quica em mais 1 alvo. O voo é um estado do bicho (mobs.js).
-const ALCANCE_DO_QUIQUE = 5; // metros: o peixe procura o segundo alvo até aqui
+// estourar os tiros (telaDeMissao.js): ele quica em mais 1 alvo. O voo é um estado do bicho (mobs.js).
+const ALCANCE_DO_QUIQUE = 5; // metros: ele procura o segundo alvo até aqui
 
 // mundo: { baterForte(alvo): o golpe do bicho jogado; listarAlvos(): todos os inimigos; podeApanhar(alvo): de pé, à vista }
 export function criarArremessos(mundo) {

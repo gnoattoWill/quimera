@@ -11,6 +11,7 @@ const MAXIMO_DE_LUZES = 16;
 const RAIO_DA_LUZ_DO_JOGADOR = 3.4; // metros (4,7 até a versão 1.0.82; pedido do dono: mais escuro)
 const TOM_DO_ESCURO = [0.012, 0.018, 0.05]; // o que sobra das cores no escuro (quase nada; era 0,07 / 0,1 / 0,22)
 const RITMO_DA_ESCURIDAO_DO_CHEFE = 2.2; // quanto o céu escurece ou clareia por segundo
+export const FORCA_DO_APAGAO = 0.58; // quanto a luz do jogador encolhe (Tamboril e tinta do polvo)
 const RITMO_DO_APAGAO = 4; // quanto a luz do jogador encolhe ou cresce por segundo
 // ========================================
 
@@ -30,7 +31,7 @@ export function pedirLuz(x, z, raio, forca = 1) {
   uniformeDasLuzes.value[quantidadePedida].set(x, z, raio, forca);
   quantidadePedida += 1;
 }
-// Encolhe a luz em volta do jogador, só neste quadro (o Apagão do Tamboril). quanto: 0 a 1
+// Encolhe a luz em volta do jogador, só neste quadro (o Apagão do Tamboril e a tinta do polvo, cegueira.js). quanto: 0 a 1
 export function pedirApagao(quanto) {
   apagaoPedido = Math.max(apagaoPedido, quanto);
 }

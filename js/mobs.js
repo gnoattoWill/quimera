@@ -1,6 +1,7 @@
 // Mobs pequenos (GDD 12): IA mais simples que a dos chefes, como máquina de estados
-// (um estado por função). São seis: PEIXE, BAIACU, PEIXE-PALHAÇO, PIRANHA e PEIXE-BORBOLETA, que sopram bolhas, cada um no
-// seu desenho (versão 1.1.19), e o BOCHECHUDO (versão 1.1.7), que solta um jato de água. Um tipo novo entra em TIPOS_DE_MOB, com os números, o modelo e a pose dele.
+// (um estado por função). São três (versão 1.1.36, pedido do dono): o PEIXE, que solta um jato de água; o CAVALO-MARINHO, que
+// sopra bolhas de um lado ao outro; e o POLVO, que gira soltando gotas de tinta. Um tipo novo entra em TIPOS_DE_MOB, com os
+// números, o modelo e a pose dele.
 //
 //   guardado ──chamado pela onda──▶ perseguindo ──chegou perto──▶ avisando ──▶ soprando ──▶ recuperando
 //        ▲                            │                                                      │
@@ -16,16 +17,17 @@
 // com uns 5 ou 6 golpes.
 //
 // Ataques:
-// - peixes (versão 1.1.1, pedido do dono): só bolhas. Para longe do jogador, avisa e sopra uma por uma, no desenho
-//   do tipo dele (tirosDosMobs.js). O corpo não machuca.
+// - peixe: enche as bochechas e solta o jato (jatoDeAgua.js);
+// - cavalo-marinho e polvo: para longe do jogador, avisam e sopram os tiros um por um, no desenho de cada um (tirosDosMobs.js).
+// O corpo deles não machuca.
 // Com um chefe lutando com o jogador, os mobs demoram mais entre um ataque e outro.
 import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
 import { escolherLugarNaIlha, chefeOcupaLugar, FOLGA_ATE_O_CHEFE } from './lugaresDosMobs.js';
 import * as THREE from 'three';
 import { posarPeixe } from './peixe.js';
-import { criarModeloDoBaiacu, criarModeloDoBochechudo, criarModeloDoPeixeBorboleta, criarModeloDoPeixeDesenho, criarModeloDoPeixePalhaco, criarModeloDaPiranha } from './peixeDesenho.js';
-import { posarBaiacu } from './baiacu.js';
-import { posarBochechudo } from './bochechudo.js';
+import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
+import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { manterDentroDoMapa, afastarJogadorDoInimigo } from './jogador.js';
 import { estaNoAr, prenderNaPosicao, soltarNoAr } from './terreno.js';
 import { obterAlturaDoChao } from './terreno.js';
@@ -39,8 +41,8 @@ import { tocarEstrelaAparecendo } from './sons.js';
 // Versão 0.20.62 (decisão do dono: golpe mais telegrafado): todo aviso de ataque dura 50% a
 // mais que nas regras (o contorno vermelho que vinha junto saiu na 0.20.63, decisão do dono)
 const MULTIPLICADOR_DO_TEMPO_DE_AVISO = 1.5;
-// Peixe (versão 1.0.61): as regras que eram do peixe-espada
-const REGRAS_DO_PEIXE = {
+// De quem sopra tiros
+const REGRAS_DE_QUEM_SOPRA = {
   alturaDoNumero: 0.6, // onde aparece o dano (metros acima dos pés, antes do aumento)
   velocidadeCorrendo: 3.6,
   distanciaParaAtacar: 5.5, // metros: daqui ele já sopra
@@ -48,8 +50,10 @@ const REGRAS_DO_PEIXE = {
   tempoDeRecuperar: 1.1, // depois de soprar: a hora boa para pegar ou bater
   raio: 0.35,
 };
-// Bochechudo (versão 1.1.7): enche a boca devagar e solta o jato (jatoDeAgua.js)
-const REGRAS_DO_BOCHECHUDO = { ...REGRAS_DO_PEIXE, soltaJato: true, velocidadeCorrendo: 3.2, distanciaParaAtacar: 4.2, tempoDeAviso: 0.8, tempoDeRecuperar: 1.4, raio: 0.4 };
+// Peixe: enche a boca devagar e solta o jato, que era do Bochechudo (jatoDeAgua.js)
+const REGRAS_DO_PEIXE = { ...REGRAS_DE_QUEM_SOPRA, soltaJato: true, velocidadeCorrendo: 3.2, distanciaParaAtacar: 4.2, tempoDeAviso: 0.8, tempoDeRecuperar: 1.4 };
+const REGRAS_DO_CAVALO_MARINHO = { ...REGRAS_DE_QUEM_SOPRA, alturaDoNumero: 1.05 };
+const REGRAS_DO_POLVO = { ...REGRAS_DE_QUEM_SOPRA, alturaDoNumero: 0.7, velocidadeCorrendo: 3, distanciaParaAtacar: 5, tempoDeAviso: 0.7, tempoDeRecuperar: 1.4, raio: 0.42 };
 // Com um chefe lutando com o jogador (versão 0.20.6, decisão do dono)
 const MULTIPLICADOR_DO_DESCANSO_COM_CHEFE = 2.5; // tempo parado depois de cada ataque
 
@@ -74,15 +78,9 @@ const DURACAO_DO_TRANCO = 0.3; // segundos: o corpo encolhe e estica quando apan
 
 // Cada tipo de mob: os números, o modelo e a pose (a IA é a mesma para todos)
 export const TIPOS_DE_MOB = {
-  // Peixe (versão 1.0.61, pedido do dono): no lugar do peixe-espada; vive se debatendo
-  // Versão 1.0.69: o visual é o de peixeDesenho.js; a pose continua a de peixe.js
   peixe: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixeDesenho, posar: posarPeixe },
-  // Versão 1.1.19 (pedido do dono): as mesmas regras, cada um com o seu desenho de bolhas (tirosDosMobs.js)
-  baiacu: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoBaiacu, posar: posarBaiacu },
-  peixePalhaco: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixePalhaco, posar: posarPeixe },
-  piranha: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDaPiranha, posar: posarPeixe }, // versão 1.1.20
-  peixeBorboleta: { regras: aumentarRegras(REGRAS_DO_PEIXE), criarModelo: criarModeloDoPeixeBorboleta, posar: posarPeixe },
-  bochechudo: { regras: aumentarRegras(REGRAS_DO_BOCHECHUDO), criarModelo: criarModeloDoBochechudo, posar: posarBochechudo },
+  cavaloMarinho: { regras: aumentarRegras(REGRAS_DO_CAVALO_MARINHO), criarModelo: criarModeloDoCavaloMarinho, posar: posarCavaloMarinho },
+  polvo: { regras: aumentarRegras(REGRAS_DO_POLVO), criarModelo: criarModeloDoPolvo, posar: posarPolvo },
 };
 
 // Estados que ocupam uma vaga da fila de ataque: os de ataque (preenchido abaixo)

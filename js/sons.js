@@ -521,7 +521,7 @@ export function tocarCuspe() {
   tocarChiado(620, 'lowpass', 0.6, 0.22);
 }
 
-// O jato do bochechudo (versão 1.1.7): um "chuá" curto, que se repete enquanto a água sai
+// O jato do peixe (versão 1.1.7): um "chuá" curto, que se repete enquanto a água sai
 export function tocarJatoDeAgua() {
   if (!podeTocar()) return;
   tocarChiado(sortearEntre(1300, 1800), 'bandpass', 0.3, 0.2);

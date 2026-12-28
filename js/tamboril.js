@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { criarTamborilNoJogo, criarLuzFalsa, vestirTamboril } from './chefesIlustrados/tamborilNoJogo.js';
-import { pedirLuz, pedirApagao, pedirEscuridao } from './escuridao.js';
+import { pedirLuz, pedirApagao, pedirEscuridao, FORCA_DO_APAGAO } from './escuridao.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarEspiraisCruzadas, ehHoraDoDesenho } from './desenhosDosChefes.js';
 import { ehHoraDoGolpeFinal, criarCarrosselDeLuzes } from './golpesDaFaseFinal.js';
@@ -69,7 +69,6 @@ const TEMPO_PISCANDO = 0.8; // o aviso
 const RAIO_DO_APAGAO = 5.4; // metros do jogador
 const VELOCIDADE_DAS_LUZES = 0.8;
 const VELOCIDADE_NO_ESCURO = 8;
-const FORCA_DO_APAGAO = 0.58; // quanto a luz do jogador encolhe
 const TIROS_DE_CADA_LUZ_FALSA = 4;
 const VELOCIDADE_DAS_LUZES_FALSAS = 2.6;
 // Levou um bicho

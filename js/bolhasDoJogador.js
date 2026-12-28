@@ -1,5 +1,5 @@
 // AS BOLHAS DO JOGADOR (versão 1.1.28, pedido do dono: "golpe 1, golpe 2, golpe 3, bolha 1, bolha 2, bolha 3 e volta pro
-// golpe"; na 1.1.27 cada golpe soltava uma). Iguais para todos os peixes.
+// golpe"; na 1.1.27 cada golpe soltava uma). Com o cavalo-marinho e o polvo; o peixe solta um jato (jatoDoJogador.js).
 // combate.js diz a hora (combate.aoSoltarBolha); quem move e desenha é projeteis.js, que pergunta aqui quem ela segue e acerta.
 import { DANO_DE_UM_GOLPE } from './estrelinhas.js';
 import { medirAlturaDoAlvo } from './combate.js';
@@ -33,7 +33,7 @@ export function criarBolhasDoJogador(jogador, acoes) {
   }
 
   return {
-    // A cada quadro, antes dos bichos: ele incha enquanto o macaquinho o abraça (peixe.js)
+    // A cada quadro, antes dos bichos: ele incha enquanto o macaquinho o abraça
     atualizar() {
       const { golpe, mobPego } = acoes.lerCombate();
       if (golpe?.passo.ehBolha && !golpe.jaAcertou && mobPego) mobPego.mob.aviso = Math.min(1, golpe.tempo / golpe.passo.preparo);

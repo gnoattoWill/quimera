@@ -7,9 +7,9 @@ import { montarPersonagem, definirExpressao, EXPRESSOES } from './personagem.js'
 import { criarEstadoDaAnimacao, animarPersonagem } from './animacaoDoPersonagem.js';
 import { contarTriangulos } from './geometriaFacetada.js';
 import { posarPeixe } from './peixe.js';
-import { criarModeloDoBaiacu, criarModeloDoBochechudo, criarModeloDoPeixeBorboleta, criarModeloDoPeixePalhaco, criarModeloDaPiranha, criarModeloDoPeixeDesenho } from './peixeDesenho.js';
-import { posarBochechudo } from './bochechudo.js';
-import { posarBaiacu } from './baiacu.js';
+import { criarModeloDoPeixeDesenho } from './peixeDesenho.js';
+import { criarModeloDoCavaloMarinho, posarCavaloMarinho } from './cavaloMarinho.js';
+import { criarModeloDoPolvo, posarPolvo } from './polvo.js';
 import { criarMoreiaNoVisualizador, posarMoreiaIlustradaNoVisualizador, POSES_DA_MOREIA_ILUSTRADA } from './chefesIlustrados/moreiaNoJogo.js';
 import { adicionarBuraco } from './ilhas.js';
 import { BIOMA_TROPICAL, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO } from './biomas.js';
@@ -41,25 +41,15 @@ const mostrarMorador = (id, nome) => ({
   posar: (partes, valores) => posarMorador(partes, { ...valores, tempo: valores.tempoVivo }),
   poses: [{ nome: 'Normal', valores: {} }, { nome: 'Falando', valores: { fala: 1 } }, { nome: 'Comemorando', valores: { alegria: 1 } }],
 });
-const mostrarPeixe = (nome, criar, posar = posarPeixe) => ({
-  nome, criar, posar, velocidadeDoPasso: 12, distancia: 1.1,
-  poses: [{ nome: 'Normal', valores: {} }, { nome: 'Aviso', valores: { aviso: 1 } }, { nome: 'Soprando', valores: { soprando: 1 } },
-    { nome: 'Soprando uma bolha', valores: { soprando: 1, bafo: 1 } }, { nome: 'Na mão', valores: { estaPego: true } }],
+const mostrarBicho = (nome, criar, posar, nomeDoGolpe) => ({
+  nome, criar, posar, velocidadeDoPasso: 12, distancia: 1.2,
+  poses: [{ nome: 'Normal', valores: {} }, { nome: 'Começo do aviso', valores: { aviso: 0.5 } }, { nome: 'Aviso', valores: { aviso: 1 } },
+    { nome: nomeDoGolpe, valores: { soprando: 1, bafo: 0.5, sopro: { feitas: 0.4 } } }, { nome: 'Tonto', valores: { tempoAtordoado: 1 } }, { nome: 'Na mão', valores: { estaPego: true } }],
 });
 export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
-  // Peixe (versão 1.0.61, no lugar do peixe-espada; o visual é de peixeDesenho.js desde a 1.0.69)
-  peixe: mostrarPeixe('Peixe', criarModeloDoPeixeDesenho),
-  // Um para cada golpe (versão 1.1.19)
-  baiacu: mostrarPeixe('Baiacu', criarModeloDoBaiacu, posarBaiacu),
-  peixePalhaco: mostrarPeixe('Peixe-palhaço', criarModeloDoPeixePalhaco),
-  piranha: mostrarPeixe('Piranha', criarModeloDaPiranha), // versão 1.1.20
-  peixeBorboleta: mostrarPeixe('Peixe-borboleta', criarModeloDoPeixeBorboleta),
-  // Bochechudo (versão 1.1.7)
-  bochechudo: {
-    nome: 'Bochechudo', criar: criarModeloDoBochechudo, posar: posarBochechudo, velocidadeDoPasso: 12, distancia: 1.2,
-    poses: [{ nome: 'Normal', valores: {} }, { nome: 'Enchendo', valores: { aviso: 0.5 } }, { nome: 'Boca cheia', valores: { aviso: 1 } },
-      { nome: 'Soltando o jato', valores: { soprando: 1, sopro: { feitas: 0.4 } } }, { nome: 'Na mão', valores: { estaPego: true } }],
-  },
+  peixe: mostrarBicho('Peixe', criarModeloDoPeixeDesenho, posarPeixe, 'Soltando o jato'),
+  cavaloMarinho: mostrarBicho('Cavalo-marinho', criarModeloDoCavaloMarinho, posarCavaloMarinho, 'Soprando bolhas'), // versão 1.1.36
+  polvo: mostrarBicho('Polvo', criarModeloDoPolvo, posarPolvo, 'Soltando tinta'),
   // Chefe da ilha Tropical (versão 1.0.28, etapa R1): todos os avisos e ataques no botão de pose
   moreia: {
     nome: 'Moreia', criar: criarMoreiaNoVisualizador, posar: posarMoreiaIlustradaNoVisualizador, velocidadeDoPasso: 9, distancia: 2.4,
@@ -91,15 +81,12 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   },
 };
 
-// Modelos pintados (os chefes de js/chefesIlustrados e o peixe, peixeDesenho.js). luzDaIlha: as cores da ilha dele,
+// Modelos pintados (os chefes de js/chefesIlustrados e os bichos). luzDaIlha: as cores da ilha dele,
 // no botão "Luz"; criarPalco: o que fica no chão
 const ILUSTRADOS = {
   peixe: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
-  bochechudo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
-  baiacu: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
-  peixePalhaco: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
-  piranha: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
-  peixeBorboleta: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.35 },
+  cavaloMarinho: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 0.5 },
+  polvo: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 0.4 },
   moreia: { luzDaIlha: BIOMA_VULCANICO, alturaDoRosto: 1.55, criarPalco: (palco) => adicionarBuraco(palco, BIOMA_VULCANICO.paleta, {}) },
   tamarutaca: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1.9 },
   focaLeopardo: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.3 },

@@ -104,7 +104,7 @@ export function criarEstadoDeCombate() {
     comboNoAr: null, // comboNoAr.js
     aoLancar: null, // (alvos) => começa o combo no ar (a tela coloca)
     aoSoltarBolha: null, // (golpe) => a bolha do bicho da mão (bolhasDoJogador.js; a tela coloca)
-    aoSoltarJato: null, // (golpe) => o jato do Bochechudo (jatoDoJogador.js; a tela coloca)
+    aoSoltarJato: null, // (golpe) => o jato do Peixe (jatoDoJogador.js; a tela coloca)
     mirarJato: null, // (angulo) => para onde ele vai sem alvo na mira
     aoMergulhar: null, // () => começou a descer; aoBaterNoChao(): chegou
     aoBaterNoChao: null,
