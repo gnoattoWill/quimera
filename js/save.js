@@ -16,6 +16,7 @@ const SEGUNDOS_ENTRE_SALVAMENTOS = 10;
 let dadosDoArquivo = criarArquivoVazio();
 let saveDeVerdade = null; // guardado de lado enquanto a sala de testes está aberta (versão 1.0.63)
 let estaJogando = false; // a partida começou (comecarPartida)
+let foiExcluido = false; // até a página recarregar, nada é gravado de novo
 let segundosDesdeUltimoSalvamento = 0;
 
 function criarArquivoVazio() {
@@ -87,13 +88,26 @@ function migrarSave(dados) {
 }
 
 export function salvarAgora() {
-  if (saveDeVerdade) return; // na sala de testes nada é gravado
+  if (saveDeVerdade || foiExcluido) return; // na sala de testes nada é gravado
   segundosDesdeUltimoSalvamento = 0;
   try {
     localStorage.setItem(CHAVE_DO_SAVE, JSON.stringify(dadosDoArquivo));
   } catch (erro) {
     console.warn('Não foi possível salvar:', erro);
   }
+}
+
+// Excluir dados salvos (versão 1.1.33, pedido do dono): apaga o save e recarrega a página, que cria um novo.
+// A qualidade gráfica (configuracoes.js) e os mapas do editor (mapasDoDono.js) não são progresso: ficam.
+export function excluirSave() {
+  foiExcluido = true; // senão a saída da página gravaria tudo outra vez
+  try {
+    localStorage.removeItem(CHAVE_DO_SAVE);
+    localStorage.removeItem(CHAVE_DO_SAVE_DANIFICADO);
+  } catch (erro) {
+    console.warn('Não foi possível excluir o save:', erro);
+  }
+  location.reload();
 }
 
 // Sala de testes (versão 1.0.63): o jogo mexe numa cópia, que some na saída

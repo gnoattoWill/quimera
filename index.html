@@ -85,6 +85,8 @@
           <div class="subtituloDoPainel">Qualidade gráfica</div>
           <div id="botoesDeQualidade"></div>
           <div class="dicaDoPainel">Baixa deixa o jogo mais leve em celulares fracos.</div>
+          <div class="subtituloDoPainel">Dados salvos</div>
+          <button type="button" id="botaoExcluirDados">Excluir dados salvos</button>
         </div>
         <!-- Montado na hora por salaDeTestes.js (na barra desde a versão 1.1.11) -->
         <div id="conteudoDosTestes" hidden></div>
@@ -178,6 +180,15 @@
       <p>Desistir e voltar ao início?</p>
       <button id="botaoConfirmarVoltar" type="button">Voltar ao início</button>
       <button id="botaoContinuarNaMissao" type="button">Continuar</button>
+    </div>
+  </div>
+
+  <!-- Excluir dados salvos (versão 1.1.33, barraDoMenu.js) -->
+  <div id="confirmacaoDeExcluir" hidden>
+    <div class="caixaDeConfirmacao">
+      <p>Excluir tudo e começar do zero? Não dá para desfazer.</p>
+      <button id="botaoConfirmarExcluir" type="button">Excluir tudo</button>
+      <button id="botaoCancelarExcluir" type="button">Cancelar</button>
     </div>
   </div>
 

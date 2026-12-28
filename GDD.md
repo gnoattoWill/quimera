@@ -512,6 +512,11 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.33 Excluir dados salvos (versão 1.1.33, pedido do dono; vale mais que as seções abaixo onde discordar)
+- **Menu → Configurações → "Excluir dados salvos":** pergunta antes ("Excluir tudo e começar do zero? Não dá para desfazer."). Confirmado, apaga o save e o jogo recarrega como na primeira vez: ilhas, moedas, conchas, melhorias, enfeites, catálogo, bilhetes e conquistas.
+- **Ficam** a qualidade gráfica e os mapas desenhados no editor, que são do aparelho e não do progresso.
+- Código: `excluirSave` em `js/save.js`, `js/barraDoMenu.js`.
+
 ### 9.1.32 A cena da ilha liberada, e sem cadeado (versão 1.1.32, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **Sem cadeado:** a ilha bloqueada é só o vulto escuro, sem ponte, com "Complete a ilha anterior".
 - **Cena:** ao vencer o chefe de uma ilha pela primeira vez, ele volta ao hub **na ilha vencida**. A câmera vai até o mar, a ponte sobe com espirros d'água, ele a atravessa, o chão da ilha nova clareia e as pedras e coqueiros ganham cor um a um, com um pulinho. Dura 3,5 s, e **um toque pula**. A placa de cima diz "Completa!" e depois "Liberada!".
