@@ -46,7 +46,8 @@ const criarBolota = (raio) => criarPecaPorAneis([
 ]);
 
 // altura: metros do chão, no lugar de ALTURA_DO_VOO; pulsa: incha e murcha, como fumaça
-// segue: persegue o jogador (as dele, o inimigo mais perto); giro: radianos por segundo que ela vira, no máximo
+// segue (as do jogador): persegue o inimigo mais perto; giro: radianos por segundo que ela vira, no máximo
+// cega: quem leva fica no escuro (cegueira.js)
 // duracao: segundos até estourar, no lugar de VIDA_MAXIMA; ehDoJogador: não machuca o jogador, machuca os inimigos
 // obterMaterial: um material próprio, transparente e sem contorno, que se mexe sozinho
 // ehBolha (meio: quanto o meio dela tampa): transparente, sem o contorno de sempre (o material faz o dele); flutua, treme e estoura crescendo
@@ -119,17 +120,24 @@ TIPOS.lama = {
 };
 
 // ---------- Tiros dos bichos (versão 1.0.42, tirosDosMobs.js) ----------
-// Peixe (versão 1.1.1, pedido do dono: "mais parecidas com bolhas"; eram escamas azuis): bola de sabão transparente,
+// Cavalo-marinho (era do peixe, versão 1.1.1, pedido do dono: "mais parecidas com bolhas"): bola de sabão transparente,
 // furta-cor, que balança no ar e estoura crescendo
-TIPOS.bolhaDoPeixe = {
+TIPOS.bolhaDoMob = {
   ehDeMob: true, ehBolha: true, cor: 0xa8ecff, corDaMancha: 0x0a5a86,
   criar: () => new THREE.SphereGeometry(0.31, 14, 10),
 };
-// Piranha (versão 1.1.20, pedido do dono: "bolhas que vão na direção do personagem"): vermelha, para se ver que é outra;
-// vira devagar para o jogador e estoura sozinha quando o tempo acaba
-TIPOS.bolhaQueSegue = {
-  ehDeMob: true, ehBolha: true, cor: 0xff7d8e, contorno: 0x7a1026, corDaMancha: 0x7a1026, segue: { giro: 1.5 }, duracao: 4.5,
-  criar: () => new THREE.SphereGeometry(0.31, 14, 10),
+// Polvo (versão 1.1.36, pedido do dono): gota de tinta, de rabinho para trás. Quem leva fica cego (cegueira.js). O brilho é
+// para ela aparecer no escuro que ela mesma faz
+TIPOS.gotaDeTinta = {
+  ehDeMob: true, cega: true, cor: 0x4a2a9e, brilho: 0x2c1470, corDaMancha: 0x1c0c3a, rola: 3,
+  criar: () => criarDeitada([
+    { y: -0.46, pontos: [[0, 0]], luz: 1.5 },
+    { y: -0.24, pontos: anelRedondo(8, 0.09, 0.09), luz: 1.3 },
+    { y: -0.04, pontos: anelRedondo(8, 0.21, 0.21), luz: 1.1 },
+    { y: 0.12, pontos: anelRedondo(8, 0.26, 0.26), luz: 1 },
+    { y: 0.26, pontos: anelRedondo(8, 0.19, 0.19), luz: 1.2 },
+    { y: 0.34, pontos: anelRedondo(8, 0.07, 0.07), luz: 1.5 },
+  ]),
 };
 // O mar (versão 1.0.50, ataqueDoMar.js): bolha clara e redonda, a maior de todas
 TIPOS.bolhaDoMar = {
@@ -137,7 +145,7 @@ TIPOS.bolhaDoMar = {
   criar: () => criarBolota(0.36),
 };
 
-// As do jogador (versão 1.1.27, bolhasDoJogador.js): só acertam inimigos. Um azul mais forte que o das do peixe, que machucam
+// As do jogador (versão 1.1.27, bolhasDoJogador.js): só acertam inimigos. Um azul mais forte que o das do cavalo-marinho, que machucam
 TIPOS.bolhaDoJogador = {
   ehDoJogador: true, ehBolha: true, cor: 0x2f86ff, meio: 0.72, contorno: 0x0a2a78, corDaMancha: 0x0a2a78, segue: { giro: 11 }, duracao: 1.8,
   criar: () => new THREE.SphereGeometry(0.31, 14, 10),
@@ -151,7 +159,7 @@ const giroDoTiro = new THREE.Quaternion();
 const angulos = new THREE.Euler(0, 0, 0, 'YXZ');
 const SEM_GIRO = new THREE.Quaternion();
 
-// eventos: { ferir(x, z, ehDeMob), aoChefeAtirar(angulo), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor),
+// eventos: { ferir(x, z, ehDeMob), cegar() (a tinta do polvo acertou), aoChefeAtirar(angulo), aoEstourar(x, y, z), aoEstourarComBicho(x, y, z, cor),
 //   acertarComBolha(tiro), acharPerseguido(tiro) (as do jogador, bolhasDoJogador.js) }
 export function criarProjeteis(cena, opcoes, eventos) {
   const geometriaDaMancha = new THREE.CircleGeometry(0.3, 10).rotateX(-Math.PI / 2);
@@ -242,8 +250,7 @@ export function criarProjeteis(cena, opcoes, eventos) {
       const maximo = SUBIDA_DAS_DO_JOGADOR * segundos;
       tiro.altura += Math.max(-maximo, Math.min(maximo, falta));
       virarPara(tiro, grupo.tipo.segue.giro * segundos, perseguido);
-    } else if (grupo.tipo.segue) virarPara(tiro, grupo.tipo.segue.giro * segundos, jogador);
-    else tiro.angulo += tiro.curva * segundos;
+    } else tiro.angulo += tiro.curva * segundos;
     const direcaoX = Math.sin(tiro.angulo);
     const direcaoZ = Math.cos(tiro.angulo);
     tiro.x += direcaoX * tiro.velocidade * segundos;
@@ -261,7 +268,10 @@ export function criarProjeteis(cena, opcoes, eventos) {
     }
     if (podeFerir && !grupo.tipo.ehDoJogador && alturaDoJogador < ALTURA_QUE_PASSA_POR_CIMA && Math.hypot(tiro.x - jogador.x, tiro.z - jogador.z) < RAIO_DO_ACERTO) {
       // Só some se machucou (quem acabou de apanhar está protegido: o tiro atravessa)
-      if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ, grupo.tipo.ehDeMob)) tiro.sumindo = 0;
+      if (eventos.ferir(tiro.x - direcaoX, tiro.z - direcaoZ, grupo.tipo.ehDeMob)) {
+        tiro.sumindo = 0;
+        if (grupo.tipo.cega) eventos.cegar();
+      }
     }
     return true;
   }

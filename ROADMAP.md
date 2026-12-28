@@ -244,3 +244,4 @@
   - [x] **Versão 1.1.33:** botão de excluir dados salvos nas Configurações (GDD 9.1.33).
   - [x] **Versão 1.1.34:** ele encontra a macaquinha no fim de cada ilha, e o Kraken a leva para a próxima (GDD 9.1.34).
   - [x] **Versão 1.1.35:** de frente para a tela no hub, e Casa sem "Toque para começar" (GDD 9.1.35).
+  - [x] **Versão 1.1.36:** só três bichos: Peixe com o jato, Cavalo-marinho com as bolhas e Polvo com a tinta que cega (GDD 9.1.36).

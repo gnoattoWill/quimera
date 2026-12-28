@@ -109,6 +109,7 @@ import { FICHA_DO_CROCODILO } from './crocodilo.js';
 import { VELOCIDADE_NA_LAMA } from './pocasDeLama.js';
 import { FICHA_DO_KRAKEN } from './kraken.js';
 import { criarProjeteis } from './projeteis.js';
+import { criarCegueira } from './cegueira.js';
 import { avisarTiroAoRosto } from './rostoDoChefe.js';
 import { criarEstouroDosTiros } from './estouroDosTiros.js';
 import { criarAtaqueDoMar } from './ataqueDoMar.js';
@@ -120,7 +121,7 @@ import { criarAbertura, estaNaAbertura, comecarAbertura, atualizarAbertura, term
 import { OPCOES_DOS_MAPAS } from './cenario.js';
 import { comecarMusica, pararMusica } from './musica.js';
 import {
-  contarBochechudos, escolherMobsDaOnda, pegarGuardados, TEMPO_ANTES_DA_PRIMEIRA_ONDA,
+  escolherMobsDaOnda, pegarGuardados, TEMPO_ANTES_DA_PRIMEIRA_ONDA,
   ILHAS_ANTES_DO_CHEFE, ONDAS_POR_ILHA, TEMPO_ENTRE_AS_ONDAS, medirTamanhoDaOnda, medirTempoParadoDaIlha, medirAtrasoDoAtaqueDaIlha, medirRitmoDaIlha,
   NOMES_DOS_MOBS,
 } from './arcade.js';
@@ -352,6 +353,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   const ondasDeImpacto = criarOndasDeImpacto(); // onde o ataque aéreo bate no chão
   // O bicho jogado no chefe estoura os tiros (versão 1.0.71). O som de cada um, sem amontoar
   let tempoAteOProximoPop = 0;
+  const cegueira = criarCegueira(); // a tinta do polvo (versão 1.1.36)
   const estouroDosTiros = criarEstouroDosTiros(() => {
     if (tempoAteOProximoPop > 0) return;
     tempoAteOProximoPop = INTERVALO_ENTRE_OS_POPS;
@@ -696,10 +698,10 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     lerCentroDaIlha: () => mapa.lerCentroDaIlha(),
     lerChefe: () => mapa.chefe,
     ritmoDosMobs: 1, // velocidade dos mobs na ilha (versão 1.0.34, arcade.js)
-    // O ataque do peixe: bolhas, uma de cada vez (versão 1.1.1, tirosDosMobs.js)
+    // O ataque dos bichos: tiros, um de cada vez (versão 1.1.1, tirosDosMobs.js), ou o jato do peixe
     comecarSopro: (mob) => (mob.regras.soltaJato ? mapa.jatos.comecar(mob) : comecarSopro(mob, numeroDaIlha, contextoDosInimigos.chefeEstaLutando)),
     soprar(mob, segundos) {
-      // O jato do bochechudo (versão 1.1.7, jatoDeAgua.js)
+      // O jato do peixe (versão 1.1.7, jatoDeAgua.js)
       if (mob.regras.soltaJato) {
         const espirrou = mapa.jatos.soprar(mob, segundos, jogador.modelo.position, tempoDesmaiado < 0, (x, z) => ferirDeLeve(x, z, true), lerAlturaParaApanhar());
         if (espirrou) tocarJatoDeAgua();
@@ -836,6 +838,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       novoMapa.chefesPorIlha = { tropical: novoMapa.chefeTropical, vulcanica: novoMapa.chefeVulcanico, gelo: novoMapa.chefeDoGelo, navio: novoMapa.kraken };
       novoMapa.projeteis = criarProjeteis(novoMapa.cena, OPCOES_DOS_MAPAS, {
         ferir: ferirDeLeve,
+        cegar: cegueira.comecar,
         aoChefeAtirar: (angulo) => avisarTiroAoRosto(novoMapa.chefe, angulo),
         aoEstourar: (x, y, z) => nuvensDeFumaca.emitir(x, y, z, 0.5),
         aoEstourarComBicho: estouroDosTiros.estourar,
@@ -1346,6 +1349,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.chaoQuente?.apagar();
     mapa.projeteis?.limpar();
     ataqueDoMar.parar();
+    cegueira.acabar();
     barraDoChefe.esconder();
     numeroDaIlha = 0;
     ondaJaComecou = false;
@@ -1424,7 +1428,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     mapa.mobsDoMapa.guardarTodos(true); // o bicho capturado continua na mão (versão 0.20.70)
     ondaJaComecou = true;
     const quantidade = medirTamanhoDaOnda(numeroDaIlha);
-    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, numeroDaIlha, contarBochechudos(numeroDaIlha, (mapa.lerPassoDoTema() - 1) * ONDAS_POR_ILHA + ondaDaIlha, quantidade));
+    const escolhidos = escolherMobsDaOnda(mapa.mobsDoMapa, quantidade, numeroDaIlha);
     mobsParaApresentar.length = 0;
     // Versão 1.0.29: cada bicho é apresentado uma vez só
     for (const mob of escolhidos) {
@@ -1741,7 +1745,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
 
   // Os bichos pulam do mar em volta do jogador, como numa onda
   // origem: { x, y, z } de onde pulam, no lugar do mar (a boca do Kraken)
-  // tipo: só deste (sala de testes); sem ele, os peixes da ilha
+  // tipo: só deste (sala de testes); sem ele, os da ilha
   function soltarBichosDoChefe(quantidade, origem = null, tipo = null) {
     if (tempoDesmaiado >= 0) return;
     mapa.mobsDoMapa.guardarMortos();
@@ -1844,7 +1848,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     tocarBolha: () => tocarBolhaSoprada(),
   });
 
-  // O jato do Bochechudo na mão (versão 1.1.31)
+  // O jato do Peixe na mão (versão 1.1.31)
   const jatoDoJogador = criarJatoDoJogador(jogador, {
     lerCombate: () => combate,
     lerMapa: () => mapa,
@@ -2753,7 +2757,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
         combate.objetosDestrutiveis = mapa.objetosDestrutiveis?.objetos || []; // o tapa também quebra (tapa.js)
         if (gaiola.estaFechada()) combate.objetosDestrutiveis = [gaiola]; // a do prisioneiro na frente de tudo
         atualizarCombate(combate, jogador, segundosDesdeUltimoQuadro, alvosDosGolpes, mapa.limite, mapa.obstaculos);
-        // Bicho capturado (versão 0.20.70): depois do golpe, para o peixe-espada seguir a mão
+        // Bicho capturado (versão 0.20.70): depois do golpe, para ele seguir a mão
         atualizarMobPego(combate, jogador);
         // Tapa de mão aberta (versão 1.0.4): a pose vem por cima das outras; o tapa captura
         atualizarTapa(combate, jogador, alvosDoTapa, segundosDesdeUltimoQuadro);
@@ -2770,6 +2774,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       }
       atualizarExpressaoDoJogador();
 
+      cegueira.atualizar(segundosDesdeUltimoQuadro);
       mapa.atualizarCenario?.(jogador.modelo.position, segundosDoQuadro, camera); // mar e ilhas subindo/afundando
       comboNoAr.atualizar(segundosDesdeUltimoQuadro);
       bolhasDoJogador.atualizar();

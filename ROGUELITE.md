@@ -47,7 +47,7 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 - **Visual:** olhos pequenos e semicerrados, sobrancelha pesada, sorriso torto com dentes demais; corpo curvado e assimétrico, com cicatrizes e redes velhas presas (sem arpões e sem feridas abertas desde a versão 1.0.69); cores vivas, as dos arquivos do dono (desde a versão 1.0.70; antes eram tons escuros e sujos). Sem sangue exagerado.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
-- **Bicho no mapa:** o **peixe** e, desde a versão 1.1.7 (pedido do dono; GDD 9.1.7), o **bochechudo**, a partir da 2ª onda. Desde a versão 1.1.19 (GDD 9.1.19), cada golpe de bolhas é um peixe diferente: peixe, **baiacu**, **peixe-palhaço** (ilha 2) e **peixe-borboleta** (ilha 3). Desde a 1.1.20 (GDD 9.1.20), também a **piranha** (ilha 2), com bolhas que perseguem. No Kraken, ele cospe peixes.
+- **Bichos no mapa** (versão 1.1.36, pedido do dono; GDD 9.1.36): o **Peixe**, com um jato de água; o **Cavalo-marinho**, com bolhas de um lado ao outro; e, desde a Vulcânica, o **Polvo**, que gira soltando gotas de tinta que cegam por 3 segundos. O Kraken cospe os três.
 - **Ciclo:** ele perde vida a luta toda e ataca o tempo todo. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55). Depois de cada ataque fica **2 s parado** (versão 1.0.84, pedido do dono).
 - **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
@@ -174,7 +174,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
   4. teste de estilo realista, só no visualizador.
 
 ### 5.1 Bicho na mão e bicho de roupa (versão 1.0.72, pedido do dono)
-- **Combo** (versão 1.1.28, pedido do dono): 3 golpes, depois 3 **bolhas azuis que seguem o inimigo**, com qualquer peixe (GDD 9.1.28). Deslizar para cima depois de um golpe que acertou começa o **combo no ar** (versão 1.1.26, GDD 9.1.26). No ar, deslizar para baixo é o **mergulho**; com o Bochechudo, cada toque é um **jato** (versão 1.1.31, GDD 9.1.31).
+- **Combo** (versão 1.1.28, pedido do dono): 3 golpes, depois 3 **bolhas azuis que seguem o inimigo**, com o Cavalo-marinho e o Polvo (GDD 9.1.28). Deslizar para cima depois de um golpe que acertou começa o **combo no ar** (versão 1.1.26, GDD 9.1.26). No ar, deslizar para baixo é o **mergulho**; com o Peixe, cada toque é um **jato** (versão 1.1.36, GDD 9.1.36).
 - O macaquinho leva **2 bichos**: um na mão, que ataca, e um vestido, que dá um poder. A roupa passa de uma ilha para a outra e some no fim da partida.
 - **Duas vagas, mão e cabeça** (versão 1.0.75): com a cabeça vazia, tocar perto de um tonto (2 m) o pega, e o da mão vira roupa. **Com as duas cheias não captura:** o toque só ataca. Para abrir vaga, jogue o bicho da mão.
 - **Mão vazia** depois de jogar o bicho: a roupa volta a ser bicho e vai para a mão. **O bicho não gasta e levar golpe não o derruba** (versão 1.0.81): ele só cai quando o jogador perde.
@@ -182,6 +182,7 @@ Enorme e velho, cor de lodo, com cicatrizes, cracas e dentes de todos os tamanho
 | Bicho | Jogado | Roupa | Poder |
 |---|---|---|---|
 | **Peixe** | quica em mais 1 alvo | gorro com a boca em volta do rosto | só enfeite (versão 1.0.83; atacava 25% mais rápido) |
+| **Cavalo-marinho** e **Polvo** (versão 1.1.36) | quica em mais 1 alvo | gorro de cada um | só enfeite |
 
 Caranguejo, Polvo, Água-viva, Arraia, as duplas e os bichos dourados saíram na versão 1.0.80 (pedido do dono).
 

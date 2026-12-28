@@ -512,6 +512,20 @@ O Pai foi removido do jogo (decisão do dono). As funções dele foram divididas
 - **Voltar ao HUB no meio da missão:** o botão **Voltar ao HUB** da barrinha do menu abre a pergunta (ver 6), e **Voltar ao HUB** sai guardando a coleta (de 0.20.16 a 0.20.34 eram 5 deslizes para baixo; antes disso um botão no canto da tela). No teste de mapa do editor, o botão da pergunta diz **Voltar ao editor**.
 
 ## 9. Combate
+### 9.1.36 Só três bichos: Peixe, Cavalo-marinho e Polvo (versão 1.1.36, pedidos do dono; vale mais que as seções abaixo onde discordar)
+- **Saíram:** Baiacu, Peixe-palhaço, Piranha, Peixe-borboleta e Bochechudo, com modelos, gorros, golpes e páginas do catálogo. As capturas antigas continuam contando no total.
+
+| Bicho | Golpe | Na mão | Desde |
+|---|---|---|---|
+| **Peixe** (azul) | enche as bochechas e solta o **jato** que varre 120° (era do Bochechudo) | cada toque é um jato, que sai da boca dele | Tropical |
+| **Cavalo-marinho** (modelo do dono) | enche o peito e sopra **bolhas** de um lado ao outro | 3 golpes e 3 bolhas | Tropical |
+| **Polvo** (modelo do dono) | ergue os tentáculos e **gira** soltando **gotas de tinta** em espiral | 3 golpes e 3 bolhas | Vulcânica |
+
+- **Cego de tinta** (`js/cegueira.js`): a gota do Polvo tira 6 e, por **3 segundos**, tudo escurece como no Apagão do Tamboril, menos um círculo pequeno em volta do macaquinho. Tiros, olhos e marcas de aviso continuam aparecendo. Outra gota recomeça os 3 s, sem somar. A bolha do vendedor protege. Acaba ao perder ou voltar ao hub.
+- **Ondas** (`js/arcade.js`): um de cada bicho liberado, em ordem sorteada, e repete até encher. O Kraken cospe os três.
+- **Gorros:** Peixe, Cavalo-marinho (coroa e focinho) e Polvo (tentáculos em volta do rosto).
+- **Modelos:** `js/cavaloMarinho.js` e `js/polvo.js`, com o kit `js/bichoPintado.js` (MODELAGEM 5.1). Cada modelo diz onde a mão segura (`pegada`) e como ele vira na mão (`giroNaMao`).
+
 ### 9.1.35 De frente no hub, e Casa sem "Toque para começar" (versão 1.1.35, pedidos do dono; vale mais que as seções abaixo onde discordar)
 - **De frente:** parado no hub, o macaquinho se vira para a tela. Correndo, olha para onde vai.
 - **Casa:** saiu o "Toque para começar", e tocar no vazio não faz nada. A partida começa só nas ilhas, no "Toque para jogar". A tela de início continua com a frase dela.

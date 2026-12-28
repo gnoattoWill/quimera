@@ -27,6 +27,7 @@ import { ILHAS_ANTES_DO_CHEFE, TIPOS_DE_BICHO } from './arcade.js';
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
 import { prepararPeixeDesenho } from './peixeDesenho.js';
+import { prepararBichosPintados } from './bichoPintado.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import * as THREE from 'three';
 import { estaNaLama } from './pocasDeLama.js';
@@ -240,7 +241,8 @@ export function criarArena() {
   });
   // O chão de agora para terreno.js (o mesmo objeto o jogo todo; as listas mudam)
   const arena = { ilhas: [], solidos: [] };
-  prepararPeixeDesenho(OPCOES_DOS_MAPAS); // pinta o peixe já no carregamento, com as opções do mapa
+  prepararPeixeDesenho(OPCOES_DOS_MAPAS); // pinta os bichos já no carregamento, com as opções do mapa
+  prepararBichosPintados(OPCOES_DOS_MAPAS);
   const mobsDoMapa = criarMobsDoMapa(cena, criarGruposDeMobs(), OPCOES_DOS_MAPAS);
 
   // Estado do arquipélago

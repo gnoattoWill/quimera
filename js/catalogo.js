@@ -8,14 +8,12 @@
 import { obterSaveAtual, salvarAgora, jaFoiApresentado } from './save.js';
 
 // id: o do mob (mobs.js), que é também o do modelo no visualizador (telaDoVisualizador.js)
-const NA_MAO = 'Você bate com ele, segurando pelo rabo. Depois de 3 golpes, os próximos 3 toques o apertam: cada um solta uma bolha azul que segue o inimigo.';
+const COMBO_NA_MAO = 'Depois de 3 golpes, os próximos 3 toques o apertam: cada um solta uma bolha azul que segue o inimigo.';
+const JOGADO = 'Acerta um inimigo e quica em mais um.';
 export const BICHOS_DO_CATALOGO = [
-  { id: 'peixe', nome: 'Peixe', contra: 'Se dobra todo e varre a frente dele com bolhas, uma de cada vez, de um lado ao outro. Passe entre elas e pegue-o quando parar.', naMao: NA_MAO, jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe. Só enfeite.' },
-  { id: 'baiacu', nome: 'Baiacu', contra: 'Incha até virar uma bola de espinhos e solta bolhas dando uma volta inteira. Fique longe: quanto mais longe, maiores os vãos.', naMao: NA_MAO, jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de baiacu, com espinhos. Só enfeite.' },
-  { id: 'peixePalhaco', nome: 'Peixe-palhaço', contra: 'Sopra bolhas em curva pelos dois lados, que se fecham na sua frente. Ande para um dos lados antes de elas se encontrarem.', naMao: NA_MAO, jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe-palhaço. Só enfeite.' },
-  { id: 'piranha', nome: 'Piranha', contra: 'Solta poucas bolhas vermelhas, que viram atrás de você até estourar. Corra em curva, passe por trás de uma pedra ou espere o tempo delas acabar.', naMao: NA_MAO, jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de piranha. Só enfeite.' },
-  { id: 'peixeBorboleta', nome: 'Peixe-borboleta', contra: 'Solta bolhas rápidas e lentas em volta dele, que viram uma flor. Espere as rápidas passarem e entre pelo vão das lentas.', naMao: NA_MAO, jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de peixe-borboleta. Só enfeite.' },
-  { id: 'bochechudo', nome: 'Bochechudo', contra: 'Para, enche a boca até virar uma bola e solta um jato de água que varre a frente dele, de um lado ao outro. Pule o jato, fique atrás dele ou se esconda atrás de uma pedra.', naMao: NA_MAO, jogado: 'Acerta um inimigo e quica em mais um.', deRoupa: 'Gorro de bochechudo. Só enfeite.' },
+  { id: 'peixe', nome: 'Peixe', contra: 'Para, enche a boca até virar uma bola e solta um jato de água que varre a frente dele, de um lado ao outro. Pule o jato, fique atrás dele ou se esconda atrás de uma pedra.', naMao: 'Cada toque solta um jato de água, reto, que molha todos os que estão na linha.', jogado: JOGADO, deRoupa: 'Gorro de peixe. Só enfeite.' },
+  { id: 'cavaloMarinho', nome: 'Cavalo-marinho', contra: 'Enche o peito e varre a frente dele com bolhas, uma de cada vez, de um lado ao outro. Passe entre elas e pegue-o quando parar.', naMao: 'Você bate com ele, segurando pelo rabo. ' + COMBO_NA_MAO, jogado: JOGADO, deRoupa: 'Gorro de cavalo-marinho, com a coroa. Só enfeite.' },
+  { id: 'polvo', nome: 'Polvo', contra: 'Ergue os tentáculos e gira soltando gotas de tinta para todos os lados. Se uma acertar, tudo fica escuro por 3 segundos. Fique longe: quanto mais longe, maiores os vãos.', naMao: 'Você bate com ele, segurando pelos tentáculos. ' + COMBO_NA_MAO, jogado: JOGADO, deRoupa: 'Gorro de polvo, com os tentáculos. Só enfeite.' },
 ];
 
 // id: o do modelo no visualizador; chave: o nome da ficha de chefes.js; ataques: [nome, aviso]

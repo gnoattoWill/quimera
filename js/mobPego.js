@@ -1,8 +1,8 @@
 // Bicho capturado (versão 0.20.70, decisão do dono; GDD 9.0.4):
 // - Capturar (versão 1.0.4): de mãos vazias, o toque dá um TAPA de mão aberta (tapa.js); o
 //   bicho que o tapa acerta é pego (capturarMob). Não pega mais sozinho ao encostar.
-// - Atacar: com o bicho na mão, cada toque usa o ataque dele: o peixe ou o bochechudo
-//   é segurado pelo rabo e bate como uma espada (o combo de combos.js).
+// - Atacar: com o bicho na mão, cada toque usa o ataque dele (combos.js): o peixe solta um jato; o cavalo-marinho
+//   e o polvo batem como uma espada e depois soltam bolhas.
 // - Jogar: deslizar para baixo joga o bicho no inimigo (versão 1.0.29) ou, sem ninguém, no mar
 //   (jogarMobPegoNoMar).
 // - Não gasta nem cai quando o jogador apanha (versão 1.0.81, pedidos do dono): só sai da mão jogado, ou quando
@@ -10,12 +10,11 @@
 // - O bicho continua na mão de uma onda para a outra (a tela não o guarda).
 // Enquanto está na mão, o mob não é alvo nem ataca: quem o coloca no lugar é este arquivo.
 import * as THREE from 'three';
-import { GIRO_COMO_ARMA } from './peixe.js';
 
 // Reaproveitados (nada é criado a cada quadro)
 const posicaoDaMao = new THREE.Vector3();
 const giroDoEixo = new THREE.Quaternion();
-const posicaoDaCabeca = new THREE.Vector3();
+const posicaoDaPegada = new THREE.Vector3();
 
 // O mob pode ser pego por um tapa? (tapa.js mede a distância e a frente)
 export function podeSerCapturadoPeloTapa(mob) {
@@ -140,28 +139,23 @@ export function soltarDaMao(combate, jogador) {
   if (jogador.juntas) jogador.juntas.eixoNasMaos = null;
 }
 
-// Bicho no lugar da lâmina, girando junto com o eixo em cada golpe. Peixe:
-// seguro pelo talo do rabo (partes.pegada), com a cabeça apontando para a ponta da lâmina.
-// Sem "pegada" (um bicho que não tenha essa peça): a cabeça na mão e o corpo pendurado ao longo da lâmina.
+// Bicho no lugar da lâmina, girando junto com o eixo em cada golpe. Do modelo dele vêm (partes):
+// - pegada: a junta que fica na mão; giroNaMao: o giro que leva a cabeça dele para a ponta da lâmina (-y no eixo).
 function colocarComoArma(jogador, mob) {
   const eixo = jogador.juntas.eixoDoGolpe;
   // A pose deste quadro já foi feita: atualiza as matrizes para o bicho não ficar um quadro atrás
   jogador.modelo.updateMatrixWorld(true);
   eixo.getWorldPosition(posicaoDaMao);
   eixo.getWorldQuaternion(giroDoEixo);
-  // A lâmina aponta para -y no eixo: sem pegada, o "para baixo" do bicho vai para a ponta; com
-  // pegada, o "para a frente" (+z, a cabeça do peixe) vai
   mob.posicionarPego(posicaoDaMao.x, posicaoDaMao.y, posicaoDaMao.z, jogador.anguloDoCorpo);
   mob.modelo.quaternion.copy(giroDoEixo);
-  if (mob.partes.pegada) mob.modelo.quaternion.multiply(GIRO_COMO_ARMA);
+  mob.modelo.quaternion.multiply(mob.partes.giroNaMao);
   // Agora arrasta o corpo todo para o ponto de segurar ficar bem na mão
-  const pontoDeSegurar = mob.partes.pegada || mob.partes.cabeca;
-  if (!pontoDeSegurar) return;
   mob.modelo.updateMatrixWorld(true);
-  pontoDeSegurar.getWorldPosition(posicaoDaCabeca);
-  mob.modelo.position.x += posicaoDaMao.x - posicaoDaCabeca.x;
-  mob.modelo.position.y += posicaoDaMao.y - posicaoDaCabeca.y;
-  mob.modelo.position.z += posicaoDaMao.z - posicaoDaCabeca.z;
+  mob.partes.pegada.getWorldPosition(posicaoDaPegada);
+  mob.modelo.position.x += posicaoDaMao.x - posicaoDaPegada.x;
+  mob.modelo.position.y += posicaoDaMao.y - posicaoDaPegada.y;
+  mob.modelo.position.z += posicaoDaMao.z - posicaoDaPegada.z;
   mob.x = mob.modelo.position.x;
   mob.z = mob.modelo.position.z;
 }

@@ -1,7 +1,8 @@
-// O JATO DO BOCHECHUDO NA MÃO (versão 1.1.31, pedido do dono: "faça golpe com bochechudo ser um jato"): cada toque é um jato
+// O JATO DO PEIXE NA MÃO (versão 1.1.31, pedido do dono; até a 1.1.35 era do Bochechudo): cada toque é um jato
 // reto para a frente, no lugar dos 3 golpes e das 3 bolhas. Molha todos os que estão na linha.
 // combate.js diz a hora (o passo de COMBOS.jato) e quem ele acerta, com a conta daqui; o desenho é o de jatoDeAgua.js.
-import { medirAteOSolido, DO_MEIO_ATE_A_BOCA } from './jatoDeAgua.js';
+import * as THREE from 'three';
+import { medirAteOSolido, DO_MEIO_ATE_A_BOCA, ALTURA_DO_JATO } from './jatoDeAgua.js';
 
 // ===== Valores para ajustar testando =====
 const ALCANCE = 6; // metros, da boca
@@ -9,11 +10,13 @@ const MEIA_LARGURA = 0.45; // metros, somados ao raio do inimigo
 const DURACAO = 0.28; // segundos que a água fica na tela
 const TEMPO_CRESCENDO = 0.07;
 const TEMPO_ACABANDO = 0.1;
-const ALTURA_NA_MAO = 0.12; // metros a mais que o jato do bicho solto
+const DO_QUEIXO_AO_FOCINHO = 0.3; // metros: a água sai da ponta da boca do peixe
+const COMPRIMENTO_MINIMO = 0.3; // metros, com o inimigo colado
 const ALCANCE_NO_TONTO = 1.9; // metros, como um golpe: o tonto longe fica lá para ser pego
 const ABERTURA_DA_MIRA = Math.PI / 3; // radianos para cada lado: sem ninguém colado, vira para o mais perto dentro disto
 // ========================================
 
+const lugarDoQueixo = new THREE.Vector3(); // reaproveitado
 const daBoca = (posicao, angulo) => [posicao.x + Math.sin(angulo) * DO_MEIO_ATE_A_BOCA, posicao.z + Math.cos(angulo) * DO_MEIO_ATE_A_BOCA];
 const medirComprimento = (posicao, angulo) => medirAteOSolido(...daBoca(posicao, angulo), Math.sin(angulo), Math.cos(angulo), ALCANCE, posicao.y);
 
@@ -60,7 +63,7 @@ export function criarJatoDoJogador(jogador, acoes) {
       ({ angulo } = golpe);
       acoes.tocarJato();
     },
-    // A cada quadro, depois do combate e antes dos bichos: as bochechas enchem e se esvaziam (bochechudo.js), e a água corre
+    // A cada quadro, depois do combate e antes dos bichos: as bochechas enchem e se esvaziam (peixe.js), e a água corre
     atualizar(segundos) {
       const { golpe, mobPego } = acoes.lerCombate();
       if (!mobPego?.mob.regras.soltaJato) {
@@ -76,13 +79,17 @@ export function criarJatoDoJogador(jogador, acoes) {
         return;
       }
       const { position: posicao } = jogador.modelo;
-      const [x, z] = daBoca(posicao, angulo);
-      const comprimento = medirComprimento(posicao, angulo) * Math.min(1, 0.25 + tempo / TEMPO_CRESCENDO);
-      const altura = posicao.y + ALTURA_NA_MAO;
+      const [direcaoX, direcaoZ] = [Math.sin(angulo), Math.cos(angulo)];
+      mob.partes.mandibula.getWorldPosition(lugarDoQueixo);
+      const x = lugarDoQueixo.x + direcaoX * DO_QUEIXO_AO_FOCINHO;
+      const z = lugarDoQueixo.z + direcaoZ * DO_QUEIXO_AO_FOCINHO;
+      const jaPercorrido = (x - posicao.x) * direcaoX + (z - posicao.z) * direcaoZ - DO_MEIO_ATE_A_BOCA; // o peixe é comprido
+      const comprimento = Math.max(COMPRIMENTO_MINIMO, medirComprimento(posicao, angulo) - jaPercorrido) * Math.min(1, 0.25 + tempo / TEMPO_CRESCENDO);
+      const altura = lugarDoQueixo.y - ALTURA_DO_JATO;
       jatos.mostrar(mob, x, altura, z, angulo, comprimento, Math.max(0.01, Math.min(1, (DURACAO - tempo) / TEMPO_ACABANDO)), tempo);
       const antes = tempo;
       tempo += segundos;
-      if (antes < TEMPO_CRESCENDO && tempo >= TEMPO_CRESCENDO) jatos.espirrar(x + Math.sin(angulo) * comprimento, altura, z + Math.cos(angulo) * comprimento);
+      if (antes < TEMPO_CRESCENDO && tempo >= TEMPO_CRESCENDO) jatos.espirrar(x + direcaoX * comprimento, altura, z + direcaoZ * comprimento);
       mob.aviso = Math.max(0, 1 - tempo / DURACAO) * 0.8;
       mob.bafo = 1;
     },

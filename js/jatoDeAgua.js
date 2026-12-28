@@ -1,7 +1,7 @@
-// O jato do Bochechudo (versão 1.1.7, pedido do dono): água sem parar, varrendo 120 graus na frente dele, de um lado ao
+// O jato do Peixe (versão 1.1.7, pedido do dono; até a 1.1.35 era do Bochechudo): água sem parar, varrendo 120 graus na frente dele, de um lado ao
 // outro. Escapa quem pula, quem fica atrás dele ou quem se esconde atrás de uma pedra ou de um coqueiro.
-// mobs.js diz a hora (contexto.comecarSopro e contexto.soprar), como nas bolhas do peixe (tirosDosMobs.js); aqui se
-// decide para onde o jato aponta, até onde vai e quem ele molha. A pose é a de bochechudo.js.
+// mobs.js diz a hora (contexto.comecarSopro e contexto.soprar), como nos tiros dos outros bichos (tirosDosMobs.js); aqui se
+// decide para onde o jato aponta, até onde vai e quem ele molha. A pose é a de peixe.js.
 // O do jogador, com ele na mão, é jatoDoJogador.js (usa o mesmo desenho).
 // O jato é uma peça de 1 metro de comprimento, esticada até onde a água chega: nada é criado durante o jogo.
 import * as THREE from 'three';
@@ -19,7 +19,7 @@ const TEMPO_CRESCENDO = 0.2;
 const TEMPO_ACABANDO = 0.15;
 const MEIA_LARGURA_DO_ACERTO = 0.42; // metros, do meio do jato ao meio do jogador
 const ALTURA_QUE_PASSA_POR_CIMA = 0.75; // metros: com os pés acima disto, a água passa embaixo (projeteis.js)
-const ALTURA_DO_JATO = 0.5;
+export const ALTURA_DO_JATO = 0.5;
 export const DO_MEIO_ATE_A_BOCA = 0.62; // metros
 const ENTRE_ESPIRROS = 0.12; // segundos: na ponta, com o som
 const JATOS_AO_MESMO_TEMPO = 4; // atacam 2 de cada vez (mobs.js): sobra
