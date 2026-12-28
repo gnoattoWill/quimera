@@ -322,6 +322,22 @@ export function enquadrarJogadorEAlvo(camera, posicaoDoJogador, alvoX, alvoZ, ra
   moverCamera(camera, segundosDesdeUltimoQuadro);
 }
 
+// A luta com o Kraken (versão 1.2.8): a câmera fica quase parada atrás do convés, para a cabeça dele e o macaquinho caberem na
+// tela em pé. Quanto mais a cabeça sai do mar (subida, em metros), mais ela recua e olha para cima.
+const NO_NAVIO = { altura: 7.8, atras: 18, alturaDoAlvo: 4, alvoNaFrente: 4, porSubida: { altura: 0.12, atras: 0.42, alvo: 0.3 } };
+const SUBIDA_MENOR = -6.6;
+const SEGUE_O_JOGADOR = 0.35; // 1: junto com ele para os lados
+export function enquadrarNavio(camera, posicaoDoJogador, centroDoNavio, subida, segundosDesdeUltimoQuadro) {
+  const estreita = 1 / THREE.MathUtils.clamp(camera.aspect, 0.8, 1.15); // tela em pé: mais longe
+  const distancia = Math.max(0.8, suavizarZoom(segundosDesdeUltimoQuadro)) * (1 - APROXIMACAO_NO_PULO.comAlvo * 0.5 * zoomDoPulo);
+  const saiu = subida - SUBIDA_MENOR;
+  const x = centroDoNavio.x + (posicaoDoJogador.x - centroDoNavio.x) * SEGUE_O_JOGADOR;
+  posicaoDesejada.set(x, (NO_NAVIO.altura + saiu * NO_NAVIO.porSubida.altura) * distancia, centroDoNavio.z + (NO_NAVIO.atras + saiu * NO_NAVIO.porSubida.atras) * estreita * distancia);
+  alvoDesejado.set(x, NO_NAVIO.alturaDoAlvo + saiu * NO_NAVIO.porSubida.alvo, centroDoNavio.z - NO_NAVIO.alvoNaFrente);
+  centroDaCurvaturaDesejado.set(centroDoNavio.x, centroDoNavio.z - NO_NAVIO.alvoNaFrente); // o convés e a cabeça ficam quase retos
+  moverCamera(camera, segundosDesdeUltimoQuadro);
+}
+
 // Leva a câmera uma fração do caminho até o enquadramento pedido
 function moverCamera(camera, segundosDesdeUltimoQuadro) {
   if (precisaPularDireto) {

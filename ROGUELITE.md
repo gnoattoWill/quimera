@@ -36,7 +36,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 | **Vulcânica** | blocos que cospem fogo | Moreia | depois da Tropical |
 | **Gelo** | chão que escorrega | Foca-leopardo | depois da Vulcânica |
 | **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois do Gelo |
-| **Cemitério de navios** | convés que se quebra | **Kraken** (fixo, final) | depois do Abismo |
+| **Cemitério de navios** | convés que se quebra e volta | **Kraken** (fixo, final) | depois do Abismo |
 
 **Cada ilha de luta é sorteada** (versão 1.1.8, pedido do dono; GDD 9.1.8): montada com blocos, com forma, pedras e armadilhas diferentes a cada vez, sempre com caminho livre. Armadilhas: espinhos (Tropical), blocos de fogo (Vulcânica), gelo fino (Gelo) e anêmonas (Abismo). Elas machucam também os bichos (versão 1.1.38; GDD 9.1.38). A ilha do chefe é inteira e não tem armadilhas.
 
@@ -48,9 +48,9 @@ O **Recife de coral** (com o Peixe-leão) e o **Mangue** saíram na versão 1.1.
 - **Visual abissal** (versão 1.2.7, pedido do dono; GDD 9.2.7; vale mais que a linha de cima): Tamarutaca, Moreia, Foca-leopardo e Tamboril têm modelos novos, com contorno preto, e o corpo se transforma na passagem para a 2ª fase.
 - **Atitude:** provocam na apresentação, encaram o jogador e riem quando acertam.
 - **Aviso antes de todo ataque**, lido pela postura do corpo.
-- **Bichos no mapa** (versão 1.2.6, pedido do dono; GDD 9.2.6): **três por ilha**, só dela: um que solta um jato de água, um que sopra bolhas de um lado ao outro e um que voa e gira soltando gotas de tinta que cegam por 3 segundos. O Kraken cospe os três do navio.
+- **Bichos no mapa** (versão 1.2.6, pedido do dono; GDD 9.2.6): **três por ilha**, só dela: um que solta um jato de água, um que sopra bolhas de um lado ao outro e um que voa e gira soltando gotas de tinta que cegam por 3 segundos. Na luta do Kraken, os três do navio pulam do mar.
 - **Ciclo:** ele perde vida a luta toda e ataca o tempo todo. **Nunca fica tonto** nem leva dano em dobro (versão 1.0.83, pedido do dono; ficava desde a 1.0.55). Depois de cada ataque fica **2 s parado** (versão 1.0.84, pedido do dono).
-- **3 fases** nos chefes das ilhas (o Kraken tem 5, ver 4.3), cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
+- **3 fases** em todos os chefes, cada uma um pedaço da barra: na 2ª, mais rápido e com os ataques marcados "fase 2"; na 3ª, um golpe novo. Lista no GDD 9.0.57.
 - **Caretas** exageradas a cada golpe: a cara vira de um lado para o outro e os olhos saltam.
 - **Música:** a mesma do resto do jogo (versão 1.1.14; GDD 9.1.14).
 - **Soltam bichos** durante a luta, para sempre haver o que capturar.
@@ -102,27 +102,21 @@ Enguia comprida e suja, com cicatrizes, dentes demais e um anzol velho no lábio
 - **Sem chão que esquenta:** as rachaduras de lava saíram na versão 1.1.38 (pedido do dono). O perigo do chão são os blocos de fogo, só nas ilhas de onda.
 - **Brasas** (versão 1.0.36): ao sair do buraco para o bote, uma roda de 6 brasas (8 na fase 2; 4 em cada bote da caçada). Na fase 2, a cabeça cospe um caracol de brasas enquanto o rabo varre.
 
-### 4.3 Kraken (Cemitério de navios) — feito na R6, versão 1.0.40
-Luta no convés de um navio quebrado, sempre a ilha 5, sem onda antes. Vida **180** em **5 fases** (60 + 4 de 30; versão 1.0.71, pedido do dono; eram 120). Da fase 2 em diante, depois de cada ataque de tiros dá uma **cabeçada** no convés (versão 1.0.60). Números no GDD 9.0.58 e 9.0.60.
-1. **Tentáculos** (4, com 15 de vida cada): uma sombra vermelha avisa por 1 s; batem no convés, espirram 6 tiros de nanquim para os lados e ficam **presos 4,6 s**. Só preso leva golpe. Sem vida, fica tonto e o **toque o arranca**.
-2. **Cabeça:** sobe do mar ao norte do navio.
-3. **Convés:** quebra os dois lados do navio, um por vez.
-4. **Escuridão:** cospe tinta no céu e fica noite; só se vê em volta do macaquinho, do Kraken e das bombas.
-5. **Fúria final:** volta o dia, quebra o fundo do navio e mistura tudo.
+### 4.3 Kraken gigante (Cemitério de navios) — refeito na versão 1.2.8 (pedido do dono)
+A cabeça é um morro no mar, atrás do navio, longe do tapa; os **8 tentáculos** são soltos, em volta do convés. Vida **880** em **3 fases** iguais, e em cada uma a cabeça sai mais da água. Sem onda antes. Números no GDD 9.2.8.
+- **Quem o fere:** o **bicho arremessado** (na cabeça ou num tentáculo) e qualquer golpe no **tentáculo preso**: depois de bater ele fica um instante deitado no convés.
+- **Os bichos** pulam do mar.
+- **Quando ele chega**, arranca as tábuas de fora: a luta é numa arena de 10 por 8 metros. Derrotado, ele afunda e o convés volta inteiro.
 
-| Ataque | Fases | Aviso | Efeito |
-|---|---|---|---|
-| **Cabeçada** | 2 a 5 | ergue a cabeça; uma sombra vermelha mira o jogador e trava | bate a cara no convés |
-| **Espiral** | 2 a 5 | incha e joga a cabeça para trás | 2 braços de nanquim que vão e vêm por 2,8 s |
-| **Leques** | 2 a 5 | o mesmo | 3 leques de 5, 4 e 5 tiros; o do meio sai pelos vãos |
-| **Chuva de nanquim** | 2, 3 e 5 | o mesmo | 8 gotas caem onde há sombra; metade mira o jogador |
-| **Polvinhos** | 2 a 5 | o mesmo | cospe 2, só com poucos bichos no convés |
-| **Quebra do convés** | 3 e 5 | o pedaço pisca em vermelho por 2,1 s | o pedaço cai; quem estiver nele leva o golpe e volta para o meio |
-| **Cortinas de nanquim** | 3 e 5 | o mar espirra dos dois lados | filas de tiros cruzam o convés |
-| **Bombas de tinta** | 4 | uma luz acende no chão | 7 gotas; cada uma estoura em 5 tiros |
-| **Cotos furiosos** | 5 | o mar espirra no lugar do próximo | leques que saem de onde os tentáculos foram arrancados |
-
-- Prêmio: 10 moedas e 10 conchas (versão 1.1.5).
+| Golpe | Fases | Aviso | O que faz | Saída |
+|---|---|---|---|---|
+| **Faixas** | 1 a 3 | filas do convés piscam | os tentáculos batem nelas, em 3 levas | ir para uma fila apagada |
+| **Peteleco** | 1 a 3 | um tentáculo deita de lado e a beira pisca | varre a beira e joga longe | ficar longe dele |
+| **Entulho** | 1 a 3 | marcas redondas | 9 barris; 3 deles miram o jogador | sair da marca |
+| **Olhar** | 2 e 3 | os olhos acendem | dois raios riscam o chão, e o risco explode em cristais | sair do risco |
+| **Abraço** | 2 e 3 | faixas de lado a lado | tentáculos dos dois lados, em 3 levas | ir para uma faixa apagada |
+| **Vagalhão** | 3 | ele se debruça | 3 ondas, cada uma com um vão | passar pelo vão |
+| **Quebrar o navio** | 3 | o convés pisca; anéis dourados no que fica | sobram 3 pedaços e passam 2 rodas de água | ir para um pedaço e pular as rodas |
 
 ### 4.4 Chefes das ilhas que aparecem depois
 Tamboril (Abismo): 4.7. A ilha é liberada ao completar o Gelo (versão 1.1.29).

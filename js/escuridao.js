@@ -35,7 +35,7 @@ export function pedirLuz(x, z, raio, forca = 1) {
 export function pedirApagao(quanto) {
   apagaoPedido = Math.max(apagaoPedido, quanto);
 }
-// Escurece a ilha inteira, só neste quadro (a tinta do Kraken, versão 1.0.58). quanto: 0 a 1
+// Escurece a ilha inteira, só neste quadro (o Tamboril). quanto: 0 a 1
 export function pedirEscuridao(quanto) {
   escuridaoPedida = Math.max(escuridaoPedida, quanto);
 }

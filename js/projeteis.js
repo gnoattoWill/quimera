@@ -14,7 +14,7 @@ import { criarMaterialDeMancha } from './curvatura.js';
 import { criarMaterialDeBolha } from './bolha.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
 import { criarGeometriaDaOndaDeChoque, obterMaterialDaOndaDeChoque, passarTempoDaOndaDeChoque } from './ondaDeChoque.js';
-import { CORES_DA_LAMA, CORES_DO_NANQUIM, criarBolasJuntas, criarBolaTorta, criarCristal, criarGota, criarMaterialDoTiro, passarTempoDosTiros } from './pinturaDosTiros.js';
+import { CORES_DA_LAMA, criarBolasJuntas, criarBolaTorta, criarCristal, criarGota, criarMaterialDoTiro, passarTempoDosTiros } from './pinturaDosTiros.js';
 import { obterSolidos, obterAlturaDoChao } from './terreno.js';
 
 // ===== Valores para ajustar testando =====
@@ -45,10 +45,10 @@ const TIPOS = {
   ondaDeChoque: {
     cor: 0xd6e8f4, corDaMancha: 0x24465e, criar: criarGeometriaDaOndaDeChoque, obterMaterial: obterMaterialDaOndaDeChoque,
   },
-  // Kraken: uma bola de nanquim mole e brilhante, com um rabinho atrás
-  nanquim: {
-    cor: 0xd83a9a, corDaMancha: 0x4a1040, rola: 4,
-    partes: () => [[criarGota(0.27, 0.5, 0.27), 'tinta', CORES_DO_NANQUIM]],
+  // Kraken (versão 1.2.8): bola d'água, da roda que o tentáculo levanta quando quebra o navio
+  aguaDoKraken: {
+    cor: 0x7adfe8, corDaMancha: 0x0a4a5e,
+    partes: () => [[new THREE.SphereGeometry(0.33, 12, 9), 'agua', { funda: 0x1f7f92, clara: 0xb8f4f0, contorno: 0x0a3a4a }]],
   },
   // Moreia: uma pedra em brasa, cuspida do fundo do buraco, com as chamas lambendo para trás
   brasa: {

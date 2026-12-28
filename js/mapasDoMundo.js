@@ -87,7 +87,7 @@ export const MAPAS = {
     coqueiros: [[-7.81, -4.06, 0.4], [-8.47, 1.46, 2.1], [-6.24, 6.06, 1.2], [8.8, -0.26, 5.5], [5.93, 6.37, 4]],
     meioOcupado: 6.5,
   },
-  // O convés do Kraken (navio.js). As colunas -2 a 2, até a linha 2, são o miolo; o resto cai durante a luta. Aqui "pedras"
+  // O convés do Kraken (navio.js). As colunas -2 a 2, até a linha 2, são o miolo; quando ele chega, só a arena fica. Aqui "pedras"
   // são os barris e "coqueiros", os caixotes
   navio: {
     canto: [-5, -5],

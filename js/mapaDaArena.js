@@ -325,7 +325,7 @@ export function criarArena() {
   function mostrarMarENuvens(aparecem) {
     for (const malha of [agua.malha, ...nuvens.malhas]) malha.visible = aparecem;
   }
-  // A tinta do Kraken (versão 1.0.58): o céu, a neblina e o mar viram os da noite do Abismo, e voltam
+  // A noite que um chefe pede (o Tamboril): o céu, a neblina e o mar viram os da noite do Abismo, e voltam
   let noiteNaTela = 0;
   function escurecerCeu(quanto) {
     if (quanto === noiteNaTela) return;
@@ -350,7 +350,7 @@ export function criarArena() {
     for (const tipo of lerDonosDaPartida()) modelosPorTipo[tipo] ||= [criarModelo(tipo)];
   }
 
-  // O escuro do Abismo (e o da tinta do Kraken): luzes das plantas e de quem está para atacar; a do jogador é escuridao.js
+  // O escuro do Abismo (e o que o Tamboril pede): luzes das plantas e de quem está para atacar; a do jogador é escuridao.js
   function iluminarOEscuro(posicaoDoJogador, segundos) {
     const doChefe = atualizarEscuridaoDoChefe(segundos);
     escurecerCeu(doChefe);
@@ -464,7 +464,7 @@ export function criarArena() {
     Object.assign(passagem, { ilha, x: origem.x, z: origem.z, coluna, linha });
     posicionarIlha(ilha, origem.x + coluna * TAMANHO_DO_BLOCO, origem.z + linha * TAMANHO_DO_BLOCO, ALTURA_DO_FUNDO);
     restaurarObjetosDaIlha(ilha);
-    const { grade } = origem; // no navio, o que já caiu não volta
+    const { grade } = origem; // no navio, o que caiu na luta já voltou
     // A 2ª ponte não repete os blocos da 1ª
     const daPrimeira = passagem.indice === 1 ? passagens[0].ponte.grade : null;
     passagem.ponte.escolher(mapaDaPonte, (daColuna, daLinha) => Boolean(grade.tem(daColuna + origem.coluna, daLinha) || daPrimeira?.tem(daColuna, daLinha) || ilha.modelo.grade.tem(daColuna - coluna, daLinha - linha)));
@@ -539,7 +539,7 @@ export function criarArena() {
     // A cabana e o resto do hub (não quebram)
     ...(ilha.ehHub ? [...enfeitesDoHub.solidosLocais, ...correio.lerSolidos(), ...decoracao.lerSolidos(), ...arrumador.lerSolidos(), ...fila.lerSolidos()].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
   ];
-  const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, grade: ilha.modelo.grade, cortes: ilha.modelo.cortes });
+  const formaDaIlha = (ilha) => ({ x: ilha.x, z: ilha.z, grade: ilha.modelo.grade });
 
   // Metros do meio até a beira numa direção: até o último bloco
   function medirAteABeira({ modelo }, direcaoX, direcaoZ) {
@@ -600,7 +600,7 @@ export function criarArena() {
       const falta = Math.atan2(x - position.x, z - position.z) - rotation.y;
       rotation.y += Math.atan2(Math.sin(falta), Math.cos(falta)) * (1 - Math.exp(-4 * segundos));
     },
-    conves, // os pedaços do navio que quebram (versão 1.0.40)
+    conves, // os blocos do navio que caem e voltam (versão 1.2.8)
     fila, // as ilhas dos biomas, no hub (versão 1.1.29)
     contarLiberadas,
     lerBioma: () => biomaDaPartida,

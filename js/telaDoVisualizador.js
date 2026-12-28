@@ -24,7 +24,7 @@ import { posarTamarutacaNoVisualizador, POSES_DA_TAMARUTACA_NO_VISUALIZADOR } fr
 import { criarFocaAbissal } from './chefesIlustrados/focaAbissal.js';
 import { criarTamborilAbissal } from './chefesIlustrados/tamborilAbissal.js';
 import { criarCrocodiloNoJogo } from './chefesIlustrados/crocodiloNoJogo.js';
-import { criarKrakenNoJogo } from './chefesIlustrados/krakenNoJogo.js';
+import { criarKrakenAbissal } from './chefesIlustrados/krakenAbissal.js';
 import { criarTamarutacaAbissal } from './chefesIlustrados/tamarutacaAbissal.js';
 
 const VELOCIDADE_DO_GIRO = 0.5; // radianos por segundo quando está girando sozinho
@@ -62,7 +62,7 @@ export const MONSTROS = { // o catálogo usa também (retratosDoCatalogo.js)
   // Chefe do gelo (versão 1.0.37, etapa R5)
   eremita: mostrarMorador('eremita', 'Caranguejo-eremita'),
   kraken: {
-    nome: 'Kraken', criar: criarKrakenNoJogo, posar: posarKrakenNoVisualizador, velocidadeDoPasso: 8, distancia: 5.2,
+    nome: 'Kraken', criar: criarKrakenAbissal, posar: posarKrakenNoVisualizador, velocidadeDoPasso: 8, distancia: 10,
     poses: POSES_DO_KRAKEN_NO_VISUALIZADOR,
   },
   focaLeopardo: {
@@ -98,7 +98,7 @@ const ILUSTRADOS = {
   focaLeopardo: { luzDaIlha: BIOMA_DE_GELO, alturaDoRosto: 1.3 },
   tamboril: { luzDaIlha: BIOMA_DO_ABISMO, alturaDoRosto: 1.4 },
   crocodilo: { luzDaIlha: BIOMA_TROPICAL, alturaDoRosto: 1 },
-  kraken: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 2.6 },
+  kraken: { luzDaIlha: BIOMA_DO_CEMITERIO, alturaDoRosto: 7 },
 };
 const COR_DO_CHAO = 0x3a2c50;
 const RAIO_DO_CHAO_GRANDE = 20; // metros: esconde o corpo que desce pelo buraco
@@ -127,7 +127,7 @@ export function criarTelaDoVisualizador(tipoDoModelo = 'personagem') {
   chao.rotation.x = -Math.PI / 2;
   cena.add(chao);
 
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 30);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
   const modelo = new THREE.Group();
   cena.add(modelo);
 

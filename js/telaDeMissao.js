@@ -63,7 +63,7 @@ import { animarPersonagem } from './animacaoDoPersonagem.js';
 import { criarJogador, moverJogador, vestirJogador } from './jogador.js';
 import { animarNoAr, pararPoseNoAr } from './poseNoAr.js';
 import {
-  criarCamera, enquadrarNaLoja, enquadrarParteDeCasa, enquadrarQuarto, enquadrarQuartoAoArrumar, enquadrarIlhaAoArrumar, enquadrarJogador, enquadrarJogadorEAlvo, multiplicarZoom, suavizarZoomDoPulo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
+  criarCamera, enquadrarNaLoja, enquadrarParteDeCasa, enquadrarQuarto, enquadrarQuartoAoArrumar, enquadrarIlhaAoArrumar, enquadrarJogador, enquadrarJogadorEAlvo, enquadrarNavio, multiplicarZoom, suavizarZoomDoPulo, ajustarNeblinaACamera, pularCameraParaOEnquadramento, tremerCamera,
   enquadrarRostoDoJogador, comecarTransicaoDeCamera, enquadrarComemoracao, enquadrarApresentacao,
 } from './camera.js';
 import {
@@ -505,7 +505,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     trocarIlha: irParaIlhaDeTeste,
     soltarBichos(quantidade, tipo) {
       garantirBichos(quantidade, tipo);
-      soltarBichosDoChefe(quantidade, null, tipo);
+      soltarBichosDoChefe(quantidade, tipo);
     },
     porBichoNaMao: porBichoDeTesteNaMao,
     // A ilha da macaquinha com a cena pedida (versão 1.0.77); o save está guardado de lado
@@ -1542,13 +1542,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     },
     ferirDeLeve, // versão 1.0.36
     get conves() {
-      return mapa.conves; // os pedaços do navio (versão 1.0.40)
+      return mapa.conves; // os blocos do navio que caem (versão 1.2.8)
     },
     get projeteis() {
       return mapa.projeteis;
     },
     // O chefe bateu num sólido correndo. A planta do Abismo (versão 1.0.47) não quebra, acende
     baterEmSolido: (solido) => mapa.objetosDestrutiveis.acenderSolido(solido),
+    quebrarObjetos: (ehDentro) => mapa.objetosDestrutiveis.quebrarOnde(ehDentro), // o Kraken
     acharPontoNoMar: (x, z, distancia, saida) => acharMarNaTela(x, z, distancia, saida),
     contarBichos: contarBichosNaLuta,
     soltarBichos: soltarBichosDoChefe,
@@ -1707,9 +1708,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
   }
 
   // Os bichos pulam do mar em volta do jogador, como numa onda
-  // origem: { x, y, z } de onde pulam, no lugar do mar (a boca do Kraken)
   // tipo: só deste (sala de testes); sem ele, os da ilha
-  function soltarBichosDoChefe(quantidade, origem = null, tipo = null) {
+  function soltarBichosDoChefe(quantidade, tipo = null) {
     if (tempoDesmaiado >= 0) return;
     mapa.mobsDoMapa.guardarMortos();
     const escolhidos = tipo ? pegarGuardados(mapa.mobsDoMapa, tipo, quantidade) : escolherMobsDaOnda(mapa.mobsDoMapa, quantidade);
@@ -1722,7 +1722,6 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       lugaresOcupados.push({ x: lugarDoMobDaOnda.x, z: lugarDoMobDaOnda.z });
       acharMarNaTela(lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, DISTANCIA_DO_PULO_DO_MAR, pontoNoMar, ocupados);
       pontoNoMar.y -= PROFUNDIDADE_DE_ONDE_O_MOB_PULA;
-      if (origem) Object.assign(pontoNoMar, origem);
       mapa.mobsDoMapa.chamarMob(
         mob, lugarDoMobDaOnda.x, lugarDoMobDaOnda.z, lugarDoMobDaOnda.y, tempoParado, atrasoDoAtaque,
         pontoNoMar, indice * ATRASO_ENTRE_OS_PULOS_DO_MAR,
@@ -1763,7 +1762,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     return maisPerto;
   }
   function podeLevarOBichoJogado(alvo) {
-    if (alvo.ehTentaculo) return alvo.podeSerAcertado && alvo.estado !== 'tonto'; // o tonto espera o tapa
+    if (alvo.ehTentaculo) return alvo.podeSerAcertado; // preso no convés
     if (alvo.ehChefe) return alvo.modelo.visible && podeLevarBichoJogado(alvo);
     if (alvo.podeSerAcertado === false || !alvo.modelo?.visible || alvo.capturado) return false;
     if (alvo.estaNocauteado) return false; // o tonto já espera o tapa: o bicho vai num acordado
@@ -2737,14 +2736,14 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       // (voando para o mar ela tem prioridade: o jogador a vê cair)
       const chefeNaLuta = mapa.chefe?.estaLutando && tempoDesmaiado < 0 ? mapa.chefe : null;
       // Versão 1.0.57: ela fica sempre no chefe (os tiros)
-      const temFocoProprio = Boolean(chefeNaLuta?.ficha.lerFoco); // o Kraken: o tentáculo preso, ou só o jogador
-      const chefeEmDestaque = chefeNaLuta && !(temFocoProprio && chefeNaLuta.ficha.lerFoco(chefeNaLuta) !== chefeNaLuta) && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
-      const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || (temFocoProprio ? chefeNaLuta.ficha.lerFoco(chefeNaLuta) : chefeNaLuta);
+      const chefeEmDestaque = chefeNaLuta && (!chefeNaLuta.estaEscondido || chefeNaLuta.ficha.mostrarEscondido?.(chefeNaLuta)) ? chefeNaLuta : null;
+      const alvo = (gaiola.estaFechada() ? gaiola : null) || chefeEmDestaque || combate.alvoDaMira || chefeNaLuta;
       // Versão 1.0.58 (pedido do dono): no golpe que acaba a fase (a câmera lenta), quanto mais perto o jogador, mais zoom
       const estaApanhando = alvo?.ehChefe && foiOFimDaFase && tempoDeCameraLenta > 0;
       const { position: ondeEleEsta } = jogador.modelo;
       suavizarZoomDoPulo(tempoDesmaiado < 0 ? ondeEleEsta.y - obterAlturaDoChao(ondeEleEsta.x, ondeEleEsta.z, ondeEleEsta.y) : 0, segundosDoQuadro);
-      if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, estaApanhando, segundosDoQuadro);
+      if (chefeNaLuta?.ficha.enquadrarNoNavio) enquadrarNavio(camera, jogador.modelo.position, mapa.lerCentroDaIlha(), chefeNaLuta.partes.subida, segundosDoQuadro);
+      else if (alvo) enquadrarJogadorEAlvo(camera, jogador.modelo.position, alvo.x, alvo.z, alvo.raio || 0, estaApanhando, segundosDoQuadro);
       else enquadrarJogador(camera, jogador.modelo.position, segundosDoQuadro);
       ajustarNeblinaACamera(mapa.cena.fog, mapa.inicioDaNeblina, mapa.fimDaNeblina);
       atualizarParticulas(segundosDoQuadro);

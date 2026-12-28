@@ -259,4 +259,5 @@
   - [x] **Versão 1.2.4:** cratera no chão e fumaça subindo onde o terreno é destruído (GDD 9.2.4).
   - [x] **Versão 1.2.5:** a cratera cobre só o bloco do chão dela (GDD 9.2.4).
   - [x] **Versão 1.2.6:** bichos abissais, etapa 1: 15 bichos novos, três por ilha (GDD 9.2.6).
-  - [x] **Versão 1.2.7:** bichos abissais, etapa 2: cara nova da Tamarutaca, Moreia, Foca-leopardo e Tamboril, que se transformam na 2ª fase (GDD 9.2.7). Faltam as etapas 3 (Kraken gigante), 4 (cenários) e 5 (minichefes), uma por pedido do dono.
+  - [x] **Versão 1.2.7:** bichos abissais, etapa 2: cara nova da Tamarutaca, Moreia, Foca-leopardo e Tamboril, que se transformam na 2ª fase (GDD 9.2.7).
+  - [x] **Versão 1.2.8:** bichos abissais, etapa 3: Kraken gigante, com 3 fases e 7 golpes, e o convés que cai e volta (GDD 9.2.8). Faltam as etapas 4 (cenários) e 5 (minichefes), uma por pedido do dono.
