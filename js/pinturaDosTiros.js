@@ -1,11 +1,14 @@
 // O desenho dos tiros (versão 1.1.39, pedido do dono: "faça todos os golpes bullet hell realistas como o do cavalo-marinho e
 // tamarutaca"). A bolha do Cavalo-marinho está em bolha.js, e o cone de vapor da Tamarutaca, em ondaDeChoque.js; aqui, os outros:
 // tinta, lama e água (líquidos moles que refletem o céu), brasa em chamas, caco de gelo, bola de neve, luz viva e espuma.
+// Desde a versão 1.1.40 (pedido do dono) eles são o meio-termo entre o realista e o visual do jogo: a mesma matéria (reflexo,
+// brasa, espuma), mas com a luz em faixas de cor, poucas manchas grandes e o contorno escuro do macaquinho.
 // Cada um é uma forma simples, e o resto é conta de shader (programa que roda na placa de vídeo): nenhuma textura, nenhuma luz.
-// Todos têm a beirada mais escura ou mais clara que o meio, para o tiro aparecer em qualquer chão.
+// Todos têm a beirada de outra cor que o meio, para o tiro aparecer em qualquer chão.
 // Quem os move é projeteis.js; o jato do Peixe (jatoDeAgua.js) usa a água e a espuma.
 import * as THREE from 'three';
 import { curvarShader } from './curvatura.js';
+import { DEGRAU } from './texturaDeRuido.js';
 
 const TEMPO_ATE_REPETIR = 600; // segundos: as contas perdem a precisão com números enormes
 
@@ -108,6 +111,11 @@ const RUIDO = `
       mix(mix(sortearCanto(i + vec3(0, 0, 1)), sortearCanto(i + vec3(1, 0, 1)), f.x), mix(sortearCanto(i + vec3(0, 1, 1)), sortearCanto(i + vec3(1, 1, 1)), f.x), f.y),
       f.z);
   }`;
+const EM_FAIXAS = `
+  // Três faixas, com um resto de degradê: o volume ainda aparece
+  float porEmFaixas(float valor) {
+    return mix(degrau(0.22, 0.42, valor) * 0.5 + degrau(0.52, 0.72, valor) * 0.5, clamp(valor, 0.0, 1.0), 0.3);
+  }`;
 const COMECO = `
   vec3 liso = normalize(paraForaDoTiro);
   vec3 ateOOlho = normalize(cameraPosition - pontoDoTiro);
@@ -116,24 +124,27 @@ const COMECO = `
   vec3 onde = lugarNoTiro + sorte;`;
 const escreverCor = (cor) => 'vec3(' + new THREE.Color(cor).toArray().map((parte) => parte.toFixed(4)).join(', ') + ')';
 
+// O contorno, igual nos tiros opacos: escuro e nítido
+const contornar = (cor) => `
+  outgoingLight = mix(outgoingLight, ${escreverCor(cor)}, degrau(0.62, 0.78, beiraLisa));`;
+
 // Líquido: fundo escuro, luz que atravessa a beirada, o céu refletido em cima e o sol num ponto.
 // relevo: quanto a superfície é irregular; ondas: o tamanho das irregularidades; tampa: 1 = não se vê através; molhado: a força do reflexo
-const pintarLiquido = ({ funda, clara, contorno, relevo = 0.7, ondas = 7, tampa = 1, molhado = 1, antes = '', depois = '' }) => `
+const pintarLiquido = ({ funda, clara, contorno, relevo = 0.4, ondas = 4.5, tampa = 1, molhado = 1, antes = '', depois = '' }) => `
   vec3 corrente = onde * ${ondas.toFixed(1)} - vec3(0.0, 0.0, tempoDosTiros * 1.6);
   ${antes}
   float altos = medirRuido(corrente);
-  vec3 paraFora = normalize(liso + (vec3(altos, medirRuido(corrente + 17.3), medirRuido(corrente + 31.9)) - 0.5) * ${relevo.toFixed(2)});
+  vec3 paraFora = normalize(liso + (vec3(altos, medirRuido(corrente + 17.3), altos) - 0.5) * ${relevo.toFixed(2)});
   float beira = 1.0 - max(0.0, dot(paraFora, ateOOlho));
   vec3 reflexo = reflect(-ateOOlho, paraFora);
   float luz = dot(paraFora, doSol) * 0.5 + 0.5;
-  outgoingLight = mix(${escreverCor(funda)}, ${escreverCor(clara)}, clamp(luz * luz * 0.75 + beira * beira * 0.45 + (altos - 0.5) * 0.35, 0.0, 1.0));
-  outgoingLight = mix(outgoingLight, vec3(0.7, 0.85, 1.0), ${molhado.toFixed(2)} * smoothstep(0.15, 0.95, reflexo.y) * (0.12 + 0.5 * beira));
-  float sol = smoothstep(0.9, 0.97, dot(reflexo, doSol));
-  outgoingLight = mix(outgoingLight, vec3(1.0), ${molhado.toFixed(2)} * sol * 0.95);
+  outgoingLight = mix(${escreverCor(funda)}, ${escreverCor(clara)}, porEmFaixas(luz * luz * 0.85 + beira * beira * 0.3 + (altos - 0.5) * 0.2));
+  outgoingLight = mix(outgoingLight, vec3(0.7, 0.85, 1.0), ${molhado.toFixed(2)} * degrau(0.35, 0.8, reflexo.y) * (0.06 + 0.3 * beira));
+  float sol = degrau(0.84, 0.92, dot(reflexo, doSol));
+  outgoingLight = mix(outgoingLight, vec3(1.0), ${molhado.toFixed(2)} * sol);
   diffuseColor.a = max(${tampa.toFixed(2)}, max(sol, beira));
   ${depois}
-  float risco = smoothstep(0.66, 0.84, beiraLisa);
-  outgoingLight = mix(outgoingLight, ${escreverCor(contorno)}, risco * 0.9);`;
+  ${contornar(contorno)}`;
 
 // As cores do fogo, do vermelho escuro ao quase branco (as de fogo.js)
 const CORES_DO_FOGO = `
@@ -145,13 +156,13 @@ const CORES_DO_FOGO = `
 
 const JEITOS = {
   tinta: { mole: 0.012, transparente: false, pintar: pintarLiquido },
-  lama: { mole: 0.006, transparente: false, pintar: (cores) => pintarLiquido({ relevo: 1.5, ondas: 9, molhado: 0.55, ...cores }) },
+  lama: { mole: 0.006, transparente: false, pintar: (cores) => pintarLiquido({ relevo: 0.9, ondas: 6, molhado: 0.6, ...cores }) },
   // Água: vê-se um pouco através dela, com fiapos de espuma
   agua: {
     mole: 0.014, transparente: true,
     pintar: (cores) => pintarLiquido({
-      relevo: 0.9, ondas: 6, tampa: 0.74, ...cores,
-      depois: `float fiapos = smoothstep(0.6, 0.74, medirRuido(corrente * vec3(1.7, 1.7, 1.2) + 5.0) * 0.6 + altos * 0.4);
+      relevo: 0.5, ondas: 4, tampa: 0.8, ...cores,
+      depois: `float fiapos = degrau(0.56, 0.72, altos);
         outgoingLight = mix(outgoingLight, vec3(0.92, 0.99, 1.0), fiapos * 0.85);
         diffuseColor.a = max(diffuseColor.a, fiapos);`,
     }),
@@ -160,9 +171,9 @@ const JEITOS = {
   jorro: {
     mole: 0, transparente: true,
     pintar: (cores) => pintarLiquido({
-      relevo: 1, ondas: 6, tampa: 0.78, ...cores,
-      antes: 'corrente = vec3(lugarNoTiro.xy * 11.0, lugarNoTiro.z * 26.0 - tempoDosTiros * 34.0) + sorte;',
-      depois: `float fiapos = smoothstep(0.52, 0.72, medirRuido(corrente * vec3(1.8, 1.8, 0.7) + 5.0) * 0.65 + altos * 0.35);
+      relevo: 0.6, ondas: 6, tampa: 0.84, ...cores,
+      antes: 'corrente = vec3(lugarNoTiro.xy * 14.0, lugarNoTiro.z * 24.0 - tempoDosTiros * 34.0) + sorte;',
+      depois: `float fiapos = degrau(0.52, 0.7, altos);
         outgoingLight = mix(outgoingLight, vec3(0.92, 0.99, 1.0), fiapos * 0.9);
         diffuseColor.a = max(diffuseColor.a, fiapos);`,
     }),
@@ -171,20 +182,21 @@ const JEITOS = {
   espuma: {
     mole: 0, transparente: true,
     pintar: () => `
-      vec3 ferve = lugarNoTiro * 13.0 + vec3(0.0, 0.0, tempoDosTiros * 5.0);
-      float grumos = medirRuido(ferve) * 0.6 + medirRuido(ferve * 2.3) * 0.4;
+      float grumos = medirRuido(lugarNoTiro * 11.0 + vec3(0.0, 0.0, tempoDosTiros * 5.0));
       float luz = dot(liso, doSol) * 0.5 + 0.5;
-      outgoingLight = mix(vec3(0.16, 0.5, 0.78), vec3(1.0), smoothstep(0.25, 0.75, luz * 0.6 + grumos * 0.55));
-      diffuseColor.a = 1.0 - smoothstep(0.45, 0.85, beiraLisa + (grumos - 0.5) * 0.7);`,
+      outgoingLight = mix(vec3(0.16, 0.5, 0.78), vec3(1.0), porEmFaixas(luz * 0.75 + grumos * 0.5 - 0.1));
+      diffuseColor.a = 1.0 - degrau(0.62, 0.86, beiraLisa + (grumos - 0.5) * 0.4);`,
   },
   // Pedra em brasa: crosta preta, rachada, com o fogo por dentro
   brasa: {
     mole: 0, transparente: false,
     pintar: () => `
-      float crosta = medirRuido(onde * 9.0) * 0.65 + medirRuido(onde * 21.0) * 0.35;
-      float rachado = 1.0 - smoothstep(0.02, 0.16, abs(crosta - 0.5));
+      float crosta = medirRuido(onde * 8.0);
+      float rachado = 1.0 - degrau(0.03, 0.11, abs(crosta - 0.5));
+      float miolo = 1.0 - degrau(0.0, 0.05, abs(crosta - 0.5));
       float pulso = 0.85 + 0.15 * sin(tempoDosTiros * 9.0 + sorte);
-      outgoingLight = mix(vec3(0.035, 0.018, 0.015) + max(0.0, dot(liso, doSol)) * 0.06, pintarFogo((0.45 + rachado * 0.7) * pulso), max(rachado, smoothstep(0.35, 0.8, beiraLisa) * 0.8));`,
+      outgoingLight = mix(vec3(0.045, 0.02, 0.016), vec3(0.16, 0.07, 0.05), degrau(0.35, 0.65, dot(liso, doSol)));
+      outgoingLight = mix(outgoingLight, pintarFogo((0.62 + miolo * 0.45) * pulso), max(rachado, degrau(0.6, 0.8, beiraLisa)));`,
   },
   // As chamas em volta dela, lambendo para trás
   chama: {
@@ -192,10 +204,11 @@ const JEITOS = {
     pintar: () => `
       float atras = clamp((0.34 - lugarNoTiro.z) / 1.0, 0.0, 1.0);
       vec3 sobe = vec3(onde.xy * 7.0, onde.z * 4.5 + tempoDosTiros * 9.0);
-      float labareda = medirRuido(sobe) * 0.6 + medirRuido(sobe * 2.2) * 0.4;
-      float corpo = (1.0 - beiraLisa) * 1.15 + (labareda - 0.5) * 1.7 - atras * 0.55 - (1.0 - smoothstep(0.0, 0.5, atras)) * 0.55; // na frente, só uns fiapos: a pedra aparece
-      diffuseColor.a = smoothstep(0.12, 0.45, corpo) * 0.92;
-      outgoingLight = pintarFogo(corpo * 0.85 + 0.12);`,
+      float labareda = medirRuido(sobe);
+      float corpo = (1.0 - beiraLisa) * 1.15 + (labareda - 0.5) * 1.3 - atras * 0.55 - (1.0 - smoothstep(0.1, 0.55, atras)) * 0.78; // na frente, só uns fiapos: a pedra aparece
+      diffuseColor.a = degrau(0.12, 0.4, corpo) * 0.95;
+      // Vermelho por fora, laranja, e amarelo no miolo
+      outgoingLight = pintarFogo(0.42 + 0.24 * degrau(0.3, 0.5, corpo) + 0.32 * degrau(0.58, 0.8, corpo));`,
   },
   // Gelo: facetas que espelham, trincas por dentro e a beirada quase branca
   gelo: {
@@ -205,26 +218,21 @@ const JEITOS = {
       faceta *= sign(dot(faceta, ateOOlho));
       vec3 reflexo = reflect(-ateOOlho, faceta);
       float beira = 1.0 - dot(faceta, ateOOlho);
-      // O que se vê lá dentro: deslocado para o fundo, como através de um vidro
-      vec3 dentro = onde * 8.0 - ateOOlho * 0.9;
-      float nevoa = medirRuido(dentro);
-      float trinca = 1.0 - smoothstep(0.0, 0.045, abs(medirRuido(dentro * 1.4 + 9.0) - 0.5));
-      outgoingLight = mix(vec3(0.0, 0.05, 0.3), vec3(0.04, 0.36, 0.85), nevoa * 0.8 + max(0.0, dot(faceta, doSol)) * 0.5);
-      outgoingLight = mix(outgoingLight, vec3(0.75, 0.94, 1.0), max(trinca * 0.6, pow(beira, 3.0) * 0.6));
-      outgoingLight = mix(outgoingLight, vec3(1.0), smoothstep(0.55, 0.95, dot(reflexo, doSol)) * 0.9);
+      // Cada faceta tem o seu tom; lá dentro, uma trinca ou outra (deslocada para o fundo, como através de um vidro)
+      float trinca = 1.0 - degrau(0.0, 0.04, abs(medirRuido(onde * 7.0 - ateOOlho * 0.8) - 0.5));
+      outgoingLight = mix(vec3(0.0, 0.07, 0.42), vec3(0.08, 0.5, 0.95), porEmFaixas(dot(faceta, doSol) * 0.55 + 0.45));
+      outgoingLight = mix(outgoingLight, vec3(0.75, 0.94, 1.0), max(trinca * 0.4, degrau(0.62, 0.86, beira) * 0.75));
+      outgoingLight = mix(outgoingLight, vec3(1.0), degrau(0.6, 0.85, dot(reflexo, doSol)) * 0.9);
       diffuseColor.a = 0.95;`,
   },
-  // Neve socada: fofa, sombra azul, cristais que piscam e a beirada soltando pó
+  // Neve socada: fofa, com a sombra azul
   neve: {
-    mole: 0, transparente: true,
+    mole: 0, transparente: false,
     pintar: () => `
-      float grumos = medirRuido(onde * 11.0) * 0.55 + medirRuido(onde * 26.0) * 0.45;
-      float luz = dot(liso, doSol) * 0.5 + 0.5 + (grumos - 0.5) * 0.7;
-      outgoingLight = mix(vec3(0.1, 0.24, 0.62), vec3(0.96, 0.98, 1.0), smoothstep(0.22, 0.82, luz));
-      outgoingLight = mix(outgoingLight, vec3(0.03, 0.1, 0.42), smoothstep(0.42, 0.72, beiraLisa) * 0.95);
-      float cristal = sortearCanto(floor(onde * 42.0));
-      outgoingLight += step(0.975, cristal) * (0.5 + 0.5 * sin(tempoDosTiros * 12.0 + cristal * 900.0)) * 0.8;
-      diffuseColor.a = 1.0 - smoothstep(0.8, 1.0, beiraLisa + (grumos - 0.5) * 0.35);`,
+      float grumos = medirRuido(onde * 9.0);
+      float luz = dot(liso, doSol) * 0.5 + 0.5 + (grumos - 0.5) * 0.35;
+      outgoingLight = mix(vec3(0.2, 0.42, 0.85), vec3(0.96, 0.98, 1.0), porEmFaixas(luz * 1.25 - 0.4));
+${contornar(0x1c3a8c)}`,
   },
   // Luz viva, como a dos bichos do fundo do mar: miolo quase branco, fios que se mexem e um halo macio
   luz: {
@@ -232,11 +240,11 @@ const JEITOS = {
     pintar: ({ clara, funda }) => `
       float meio = 1.0 - beiraLisa;
       vec3 roda = onde * 6.5 + vec3(sin(tempoDosTiros * 2.0 + sorte), tempoDosTiros * 1.3, 0.0);
-      float fios = 1.0 - smoothstep(0.0, 0.13, abs(medirRuido(roda) - 0.5));
-      float miolo = smoothstep(0.7, 0.93, meio + sin(tempoDosTiros * 8.0 + sorte) * 0.03);
-      outgoingLight = mix(${escreverCor(funda)}, ${escreverCor(clara)}, clamp(meio * 0.8 + fios * 0.6, 0.0, 1.0));
+      float fios = 1.0 - degrau(0.03, 0.13, abs(medirRuido(roda) - 0.5));
+      float miolo = degrau(0.82, 0.95, meio + sin(tempoDosTiros * 8.0 + sorte) * 0.03);
+      outgoingLight = mix(${escreverCor(funda)}, ${escreverCor(clara)}, porEmFaixas(meio * 0.8 + fios * 0.5));
       outgoingLight = mix(outgoingLight, vec3(1.0, 1.0, 0.88), miolo);
-      diffuseColor.a = clamp(smoothstep(0.0, 0.75, meio) * 0.7 + fios * 0.45 * smoothstep(0.05, 0.4, meio) + miolo, 0.0, 1.0);`,
+      diffuseColor.a = clamp(degrau(0.05, 0.3, meio) * 0.62 + meio * 0.2 + fios * 0.45 * smoothstep(0.05, 0.4, meio) + miolo, 0.0, 1.0);`,
   },
 };
 
@@ -255,7 +263,7 @@ export function criarMaterialDoTiro(jeito, cores = {}) {
       .replace('#include <common>', '#include <common>\nattribute float sorteDoTiro;' + VARIAVEIS)
       .replace('#include <begin_vertex>', '#include <begin_vertex>' + NO_VERTICE(mole, jeito === 'jorro'));
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>' + VARIAVEIS + RUIDO + CORES_DO_FOGO)
+      .replace('#include <common>', '#include <common>' + VARIAVEIS + RUIDO + DEGRAU + EM_FAIXAS + CORES_DO_FOGO)
       .replace('#include <opaque_fragment>', COMECO + conta + '\n#include <opaque_fragment>');
     curvarShader(shader);
   };

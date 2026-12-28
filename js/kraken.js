@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { criarKrakenNoJogo, vestirKraken } from './chefesIlustrados/krakenNoJogo.js';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { criarChuva, criarGotaQueCai, prepararPecaQueCai, sortearPontoPertoDoJogador } from './chuvaDoChefe.js';
-import { CORES_DO_NANQUIM } from './tirosRealistas.js';
+import { CORES_DO_NANQUIM } from './pinturaDosTiros.js';
 import { ordens, pegarOrdem } from './ordensDaSala.js';
 import { mudarDeEstadoDoChefe, criarEstadoRecuperando, obedecerOrdens, passarDeFase, medirAteOJogador, tentarAcertarJogador, terminarDerrotaDoChefe } from './chefes.js';
 import {

@@ -1,8 +1,8 @@
 // Céus dos mapas.
 // - Mapas de missão (versão 0.20.13, decisão do dono: sem a skybox pintada): o céu é só um
 //   DEGRADÊ de cores (do horizonte até o alto) num cilindro enorme que acompanha a câmera. As
-//   cores são as do fundo da cena (alto) e da neblina (horizonte). Por cima voam as nuvens em
-//   SVG (nuvens.js). (O ciclo de dia e noite saiu na versão 1.0.7: sempre de dia.)
+//   cores são as do fundo da cena (alto) e da neblina (horizonte). Por cima voam as nuvens
+//   (nuvens.js). (O ciclo de dia e noite saiu na versão 1.0.7: sempre de dia.)
 // (O céu pintado do amanhecer, do HUB, saiu com ele na versão 1.0.3.)
 // Por que um cilindro e não uma esfera: com a câmera olhando para baixo e o mundo curvado,
 // o céu visível fica numa faixa estreita (mais ou menos de 30° a 5° abaixo da linha reta); o

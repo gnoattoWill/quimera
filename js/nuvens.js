@@ -1,5 +1,5 @@
-// Nuvens dos mapas de missão (versão 0.20.13, decisão do dono): desenhos em SVG (fofos, sem
-// contorno, com a barriga mais escura) que nascem pequenos lá no horizonte e VOAM NA DIREÇÃO DA
+// Nuvens dos mapas de missão (versão 0.20.13, decisão do dono): desenhos fofos, sem
+// contorno, com volume e a barriga mais escura (pintados aqui; em SVG até a 1.1.39), que nascem pequenos lá no horizonte e VOAM NA DIREÇÃO DA
 // TELA: chegam mais perto, crescem, sobem na tela e somem por cima da câmera. Depois renascem
 // lá no fundo, num lugar sorteado.
 // - Cada nuvem é um quadrado com a imagem, sempre virado para a câmera. A posição é medida a
@@ -12,7 +12,7 @@
 // Uso: criarNuvens(nomeDoCeu) → { malhas, reiniciar(), atualizar(segundos) }.
 import * as THREE from 'three';
 import { criarSorteio } from './texturasDoRelevo.js';
-import { obterRuido, REALISMO } from './texturaDeRuido.js';
+import { obterRuido } from './texturaDeRuido.js';
 
 // ===== Valores para ajustar testando =====
 const QUANTIDADE_DE_NUVENS = 7;
@@ -35,10 +35,12 @@ const COR_DE_DIA_DAS_NUVENS = { neutro: 0xc8a090, tropical: 0xffffff }; // tropi
 // =========================================
 
 const VARIACOES_DO_DESENHO = 3;
+const REALISMO = 0.75; // 0 = bolas lisas com três tons de borda nítida; 1 = tufos, luz macia e a beirada esfiapada
 const GEOMETRIA_DA_NUVEM = new THREE.PlaneGeometry(1, 1);
 const texturasDasNuvens = [];
 
-const [LARGURA_DO_DESENHO, ALTURA_DO_DESENHO] = [384, 192]; // pontos
+const [LARGURA_DO_DESENHO, ALTURA_DO_DESENHO] = [256, 128]; // pontos
+const ALISAR = Math.round(6 - 4 * REALISMO); // pontos
 const BARRIGA = 104; // onde a nuvem é achatada embaixo (as medidas dela são de um quadro de 256 x 128)
 const SOMBRA = [168, 184, 216];
 const MEIO_TOM = [214, 224, 242];
@@ -55,7 +57,7 @@ function alisar(valores, passo, alcance) {
 }
 
 // Uma nuvem fofa, pintada uma vez ao abrir o jogo: as mesmas bolas de sempre viram um relevo, e a luz vem do alto, da
-// esquerda. No desenho são três tons de borda nítida; no realista, tufos pequenos, luz macia e a beirada esfiapada
+// esquerda (versão 1.1.40, pedido do dono)
 function pintarNuvem(semente) {
   const sorteio = criarSorteio(semente);
   const quantidadeDeBolas = 5 + Math.floor(sorteio() * 3);
@@ -89,9 +91,11 @@ function pintarNuvem(semente) {
       const yTorto = y + lerRuido(naTela * 0.7, y * 0.7 + 70) * 22 * REALISMO;
       let [alto, dentro] = [0, -99];
       for (const bola of bolas) {
-        const longe = Math.hypot(x - bola.x, yTorto - bola.y);
-        dentro = Math.max(dentro, bola.raio - longe);
-        if (longe < bola.raio) alto = Math.max(alto, bola.frente + Math.sqrt(bola.raio ** 2 - longe ** 2));
+        const [ateX, ateY] = [x - bola.x, yTorto - bola.y];
+        const falta = bola.raio * bola.raio - ateX * ateX - ateY * ateY;
+        if (falta < -bola.raio * 24) continue; // longe demais para contar
+        dentro = Math.max(dentro, bola.raio - Math.sqrt(bola.raio * bola.raio - falta));
+        if (falta > 0) alto = Math.max(alto, bola.frente + Math.sqrt(falta));
       }
       const i = linha * LARGURA_DO_DESENHO + coluna;
       relevo[i] = alto + tremida * 0.5;
@@ -100,8 +104,8 @@ function pintarNuvem(semente) {
   }
   // Alisa o relevo: sem isso sobram vincos onde uma bola encontra a outra
   for (let vez = 0; vez < 3; vez++) {
-    alisar(relevo, 1, Math.round(9 - 6 * REALISMO));
-    alisar(relevo, LARGURA_DO_DESENHO, Math.round(9 - 6 * REALISMO));
+    alisar(relevo, 1, ALISAR);
+    alisar(relevo, LARGURA_DO_DESENHO, ALISAR);
   }
   const pontos = new Uint8Array(relevo.length * 4);
   const degrau = (a, b, valor, macio) => {
@@ -109,7 +113,7 @@ function pintarNuvem(semente) {
     return THREE.MathUtils.smoothstep(valor, (a + b) / 2 - metade, (a + b) / 2 + metade);
   };
   const macio = 0.1 + 0.9 * REALISMO;
-  const passo = 2;
+  const passo = 1;
   for (let linha = 0; linha < ALTURA_DO_DESENHO; linha++) {
     for (let coluna = 0; coluna < LARGURA_DO_DESENHO; coluna++) {
       const ler = (maisX, maisY) => relevo[Math.min(ALTURA_DO_DESENHO - 1, Math.max(0, linha + maisY)) * LARGURA_DO_DESENHO + Math.min(LARGURA_DO_DESENHO - 1, Math.max(0, coluna + maisX))];

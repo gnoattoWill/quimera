@@ -1,5 +1,5 @@
-// Manchas sorteadas, sem emenda e sempre iguais, para os shaders recortarem fogo, espuma e ondas (fogo.js, aguaDaIlha.js e
-// splashDeAgua.js). Vermelho: a altura da mancha. Verde e azul: para que lado ela se inclina (0,5 = plana), para a luz das ondas.
+// Manchas sorteadas, sem emenda e sempre iguais, para os shaders recortarem ondas, espuma e nuvens (aguaDaIlha.js, splashDeAgua.js e
+// nuvens.js). Vermelho: a altura da mancha. Verde e azul: para que lado ela se inclina (0,5 = plana), para a luz das ondas.
 import * as THREE from 'three';
 
 const LADO = 128; // pontos
@@ -38,7 +38,7 @@ function criarRuido() {
   const textura = new THREE.DataTexture(pontos, LADO, LADO);
   textura.wrapS = textura.wrapT = THREE.RepeatWrapping;
   textura.magFilter = THREE.LinearFilter;
-  textura.minFilter = THREE.LinearMipmapLinearFilter; // longe, as ondas se alisam em vez de piscar
+  textura.minFilter = THREE.LinearMipmapNearestFilter; // longe, as ondas se alisam em vez de piscar
   textura.generateMipmaps = true;
   textura.needsUpdate = true;
   return textura;
@@ -47,12 +47,11 @@ function criarRuido() {
 let ruido = null; // uma para o jogo todo
 export const obterRuido = () => (ruido ??= criarRuido());
 
-// Quanto a água e as nuvens são realistas: 0 = desenho de faixas e bordas nítidas, 1 = tudo macio e cheio de detalhes
-export const REALISMO = Number(globalThis.REALISMO ?? 0.5);
-// Para os shaders: um degrau entre a e b, que fica mais nítido quanto mais "desenho" for o estilo (nunca serrilhado)
+// Para os shaders: um degrau entre a e b, com a beirada nítida do desenho (nunca serrilhada). O meio-termo entre o realista e
+// o visual do jogo (versão 1.1.40, pedido do dono) vem dele: as contas são as do realista, mas a luz e a espuma saem em faixas
+const NITIDEZ = 0.36; // 0 = borda de papel recortado, 1 = degradê
 export const DEGRAU = `
-  const float REALISMO = ${REALISMO.toFixed(3)};
   float degrau( float a, float b, float valor ) {
-    float metade = max( ( b - a ) * 0.5 * ${(0.05 + 0.95 * REALISMO ** 1.6).toFixed(3)}, fwidth( valor ) * 0.7 );
+    float metade = max( ( b - a ) * ${(NITIDEZ / 2).toFixed(3)}, fwidth( valor ) * 0.7 );
     return smoothstep( ( a + b ) * 0.5 - metade, ( a + b ) * 0.5 + metade, valor );
   }`;

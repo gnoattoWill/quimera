@@ -949,7 +949,7 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
     estouroDosTiros.colocarNaCena(mapa.cena);
     nuvensDeFumaca.colocarNaCena(mapa.cena);
     bolasDeFogo.colocarNaCena(mapa.cena);
-    espirrosDeAgua.colocarNaCena(mapa.cena);
+    espirrosDeAgua.colocarNaCena(mapa.cena, mapa.corDaEspuma);
     coracoes.colocarNaCena(mapa.cena);
   }
 

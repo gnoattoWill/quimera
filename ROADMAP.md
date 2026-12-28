@@ -248,3 +248,4 @@
   - [x] **Versão 1.1.37:** giro no fim do combo e mergulho com o golpe do bicho da mão, tapa que tira 3, capturar só derrotando, sem touquinhas (GDD 9.1.37).
   - [x] **Versão 1.1.38:** armadilhas machucam os bichos, fogo realista na Vulcânica e sem as rachaduras de lava (GDD 9.1.38).
   - [x] **Versão 1.1.39:** todos os tiros com desenho realista (GDD 9.1.39).
+  - [x] **Versão 1.1.40:** mar, splash, nuvens e tiros no meio-termo entre o realista e o visual do jogo (GDD 9.1.40).

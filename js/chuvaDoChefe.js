@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { criarMaterialDeMancha } from './curvatura.js';
 import { RAIO_DA_ILHA } from './ilhas.js';
-import { criarGota, criarMaterialDoTiro } from './tirosRealistas.js';
+import { criarGota, criarMaterialDoTiro } from './pinturaDosTiros.js';
 
 const ALTURA_DA_QUEDA = 24; // metros
 const PARTE_SO_COM_A_SOMBRA = 0.6; // do tempo de queda: a peça só aparece depois disto
