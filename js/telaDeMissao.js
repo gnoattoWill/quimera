@@ -87,6 +87,7 @@ import { criarEditorDeMapas } from './editorDeMapas.js';
 import { lerFichaDoMapa } from './mapasDoDono.js';
 import { trazerParaOMarNaTela } from './marNaTela.js';
 import { criarOndasDeImpacto, criarNuvensDeFumaca, criarBolasDeFogo } from './efeitosDeParticulas.js';
+import { acharMeioDaCratera } from './crateras.js';
 import { criarFumacaSubindo } from './fumacaSubindo.js';
 import { criarEspirrosDeAgua } from './splashDeAgua.js';
 import { criarEstrelinhas } from './estrelinhas.js';
@@ -838,7 +839,8 @@ export function criarTelaDeMissao({ aoRecomecar, renderizador }) {
       };
       objetos.aoQuebrar = (objeto) => {
         nuvensDeFumaca.emitir(objeto.x, 0.5, objeto.z, objeto.ehCoqueiro ? 1.2 : 1.6);
-        fumacaSubindo.emitir(objeto.x, 0, objeto.z, { tamanho: Math.min(1.15, Math.max(0.75, objeto.raio)), cor: COR_DA_FUMACA_NO_TEMA[objeto.solidoLocal.tema] });
+        const { solidoLocal } = objeto, meio = acharMeioDaCratera(solidoLocal); // a fumaça sai do meio dela
+        fumacaSubindo.emitir(objeto.x - solidoLocal.x + meio.x, 0, objeto.z - solidoLocal.z + meio.z, { tamanho: Math.min(1.15, Math.max(0.75, objeto.raio)), cor: COR_DA_FUMACA_NO_TEMA[solidoLocal.tema] });
         tremerCamera(0.15);
       };
     }
