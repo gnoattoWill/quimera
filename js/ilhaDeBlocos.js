@@ -11,6 +11,7 @@ import { criarSorteio } from './texturasDoRelevo.js';
 import { criarChaoPartido } from './bichosAbissais/todos.js';
 import { criarAltoDaIlha, criarPedraDoTema } from './ilhas.js';
 import { criarArmadilhasDaIlha } from './armadilhas.js';
+import { criarCenarioDaIlha, temCenario } from './cenarioDaIlha.js';
 import { escreverPiso } from './pisoDeBlocos.js';
 import { criarChaoDeLama, POCAS } from './pocasDeLama.js';
 import { criarPlantaQueBrilha, lerCorDaPlanta } from './plantasDoAbismo.js';
@@ -86,6 +87,9 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
   const armadilhas = temArmadilhas ? criarArmadilhasDaIlha(tipo, opcoes) : null;
   if (armadilhas) grupo.add(armadilhas.grupo);
 
+  const cenario = temSorteio && temCenario(tipo) ? criarCenarioDaIlha(tipo) : null; // as peças da beira e do mar (versão 1.2.9)
+  if (cenario) grupo.add(cenario.grupo);
+
   const mapaDaCosta = criarMapaDaCosta();
   let desenho = null; // o que o sorteio deixou para o chão: { grade, gelo }...
   let estaLivre = null; // ...e onde cabe um enfeite
@@ -119,6 +123,7 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
     buracosLocais: [],
     pocasLocais: temLama ? POCAS : [],
     armadilhas,
+    cenario,
     mapaDaCosta,
     grade: null,
     gelo: null,
@@ -142,6 +147,10 @@ export function criarModeloDeBlocos(paleta, opcoes, tipo, { temArmadilhas = true
       });
       armadilhas?.arrumar(ehDoChefe ? [] : ilha.armadilhas);
       const ocupados = [...ilha.solidos, ...ilha.armadilhas.map(({ x, z }) => ({ x, z, raio: 1.1 })), ...evitar];
+      if (cenario) {
+        cenario.arrumar({ grade: ilha.grade, solidos: ilha.solidos, armadilhas: ehDoChefe ? [] : ilha.armadilhas }, criarSorteio(semente + 2), ocupados);
+        ocupados.push(...cenario.lerSolidos());
+      }
       if (mapa?.meioOcupado) ocupados.push({ x: 0, z: 0, raio: mapa.meioOcupado });
       const podeEnfeitar = (x, z) => !mapa?.enfeitaSoAAreia || ilha.lerLetra(acharBloco(x), acharBloco(z)) === 'a';
       desenho = { grade: ilha.grade, gelo: ilha.gelo, temTapete: ilha.ehPiso };

@@ -22,7 +22,7 @@
 // Versão 1.0.40 (etapa R6): depois delas vem o CEMITÉRIO DE NAVIOS (navio.js), onde se luta
 // com o Kraken; a ilha da macaquinha passou a ser a 6.
 // Na passagem, o céu, a neblina, as luzes, as nuvens e o mar mudam aos poucos do tipo da ilha de
-// trás para o da nova (conforme o jogador anda); na vulcânica sobe um vulcão no fundo, no gelo neva.
+// trás para o da nova (conforme o jogador anda); o horizonte desenhado de cada uma sobe (fundoDaIlha.js), no gelo neva.
 import { ILHAS_ANTES_DO_CHEFE } from './arcade.js';
 import { criarCenaDoMapa, OPCOES_DOS_MAPAS } from './cenario.js';
 import { criarMobsDoMapa } from './mobs.js';
@@ -30,11 +30,12 @@ import { listarBichosDaIlha } from './bichosDasIlhas.js';
 import { criarObjetosDestrutiveis } from './objetosDestrutiveis.js';
 import * as THREE from 'three';
 import { estaNaLama } from './pocasDeLama.js';
-import { obterBioma, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO, CEU_DO_POR_DO_SOL } from './biomas.js';
+import { obterBioma, BIOMA_VULCANICO, BIOMA_DE_GELO, BIOMA_DO_ABISMO, BIOMA_DO_CEMITERIO, CEU_DO_POR_DO_SOL, CEU_DA_NOITE } from './biomas.js';
 import { adicionarCeuDeCores } from './ceu.js';
 import { criarNuvens } from './nuvens.js';
-import { criarAguaDaIlha, MAR_TROPICAL } from './aguaDaIlha.js';
-import { criarVulcaoDoFundo } from './vulcao.js';
+import { criarAguaDaIlha } from './aguaDaIlha.js';
+import { criarFundoDaIlha } from './fundoDaIlha.js';
+import { montarUmaPeca, soltarOutrosCenarios } from './cenarioDaIlha.js';
 import { criarEnfeitesDoHub } from './hub.js';
 import { Z_DA_TRILHA } from './ilhaDeCasa.js';
 import { criarPlacaDaEscolha } from './placaDaEscolha.js';
@@ -70,6 +71,7 @@ const ALTURA_DO_FUNDO = -8; // metros: onde a ilha fica escondida
 const SEGUNDOS_PARA_SUBIR = 1; // versão 1.1.4, pedido do dono: bem mais rápido (eram 4)
 const ATRASO_DA_SEGUNDA_ILHA = 1.3; // segundos: sobe quando a câmera da apresentação chega nela (versão 1.1.6)
 const SEGUNDOS_PARA_AFUNDAR = 3;
+const SEGUNDOS_PARA_O_FUNDO_SUBIR = 1.5;
 const ENTROU_NA_ILHA_NOVA = RAIO_DA_ILHA - 3; // metros do meio: o jogador chegou
 const RAIO_DO_RASO = RAIO_DA_ILHA + 3.5; // a água clareia em cima de uma ilha que está quase saindo do mar
 const ALTURA_EM_QUE_O_RASO_APARECE = -6;
@@ -93,6 +95,7 @@ const TEMPO_APAGANDO = 1.2; // segundos: a luz encolhe no fim
 const LUZ_DA_ARMADILHA = { parada: 1.1, acesa: 2.6 }; // metros: as anêmonas do Abismo
 const LUZ_DA_PLACA = { raio: 4, forca: 1 }; // para ler o prêmio no escuro (versão 1.1.5)
 const LUZ_DE_QUEM_VAI_ATACAR = { raio: 1.6, forca: 0.8 }; // o aviso do bicho aparece no escuro
+const PENUMBRA_DO_ABISMO = 0.62; // 1 = tão escuro quanto até a versão 1.2.8; 0 = claro. No ataque do Tamboril ainda apaga tudo
 const NEVE_MARINHA = 0.4; // os farelos que caem no Abismo, em relação à neve
 export const NOMES_DAS_ILHAS = { abismo: 'ABISMO', tropical: 'TROPICAL', vulcanica: 'VULCÂNICA', gelo: 'GELO', navio: 'CEMITÉRIO DE NAVIOS', vendedor: 'VENDEDOR' };
 export const ILHA_DO_KRAKEN = ILHAS_DA_FILA.length; // o número da ilha é o lugar dela na fila do hub
@@ -121,27 +124,21 @@ export function criarArena() {
   const agua = criarAguaDaIlha();
   cena.add(agua.malha);
 
-  // Vulcão do fundo e as cores de antes e depois da mudança do céu (versão 1.0.21)
-  const vulcao = criarVulcaoDoFundo();
-  cena.add(vulcao.grupo);
+  const fundo = criarFundoDaIlha(); // o horizonte desenhado (versão 1.2.9)
+  cena.add(fundo.grupo);
   const luzAmbiente = cena.children.find((objeto) => objeto.isAmbientLight);
   const sol = cena.children.find((objeto) => objeto.isDirectionalLight);
-  const coresTropicais = {
-    alto: cena.background.clone(), neblina: cena.fog.color.clone(),
-    luzAmbiente: luzAmbiente.color.clone(), sol: sol.color.clone(),
-  };
   const lerCoresDoCeu = (ceu) => ({
     alto: new THREE.Color(ceu.ceuAlto), neblina: new THREE.Color(ceu.corDaNeblina),
     luzAmbiente: new THREE.Color(ceu.corDaLuzAmbiente), sol: new THREE.Color(ceu.corDoSol),
     nuvens: new THREE.Color(ceu.corDasNuvens),
     mar: Object.fromEntries(Object.entries(ceu.coresDoMar).map(([nome, cor]) => [nome, new THREE.Color(cor)])),
   });
-  coresTropicais.mar = MAR_TROPICAL;
-  coresTropicais.nuvens = new THREE.Color(0xffffff);
+  const coresTropicais = lerCoresDoCeu(bioma);
   // Um céu por tipo de ilha, e o pôr do sol da ilha final (versão 1.0.34)
   const ceus = {
     tropical: coresTropicais, vulcanica: lerCoresDoCeu(BIOMA_VULCANICO),
-    gelo: lerCoresDoCeu(BIOMA_DE_GELO), vendedor: coresTropicais, abismo: lerCoresDoCeu(BIOMA_DO_ABISMO), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL), debug: lerCoresDoCeu(CEU_DA_SALA),
+    gelo: lerCoresDoCeu(BIOMA_DE_GELO), vendedor: coresTropicais, abismo: lerCoresDoCeu(BIOMA_DO_ABISMO), navio: lerCoresDoCeu(BIOMA_DO_CEMITERIO), porDoSol: lerCoresDoCeu(CEU_DO_POR_DO_SOL), debug: lerCoresDoCeu(CEU_DA_SALA), noite: lerCoresDoCeu(CEU_DA_NOITE),
   };
   let ceuDeTras = 'tropical'; // o céu de onde se vem...
   let ceuDaFrente = 'tropical'; // ...o céu para onde se vai...
@@ -296,6 +293,7 @@ export function criarArena() {
   function despirIlha(ilha) {
     if (!ilha.modelo) return;
     ilha.grupo.visible = false;
+    ilha.modelo.cenario?.soltar();
     if (macaquinha.modelo.parent === ilha.grupo) ilha.grupo.remove(macaquinha.modelo);
     for (const objeto of ilha.objetos) objeto.podeSerAcertado = false;
     Object.assign(ilha, { modelo: null, idDoMapa: null, grupo: GRUPO_VAZIO, objetos: [], tipo: 'nenhum', temLama: false, dono: null, ehHub: false, ehFinal: false });
@@ -325,19 +323,22 @@ export function criarArena() {
   function mostrarMarENuvens(aparecem) {
     for (const malha of [agua.malha, ...nuvens.malhas]) malha.visible = aparecem;
   }
-  // A noite que um chefe pede (o Tamboril): o céu, a neblina e o mar viram os da noite do Abismo, e voltam
+  // A noite que um chefe pede (o Tamboril): o céu, a neblina e o mar viram os da noite, e voltam
   let noiteNaTela = 0;
   function escurecerCeu(quanto) {
     if (quanto === noiteNaTela) return;
     noiteNaTela = quanto;
-    const { abismo } = ceus;
+    const { noite } = ceus;
     pintarCeu(ceuDaFrente, misturaDoCeu);
-    cena.background.lerp(abismo.alto, quanto);
-    cena.fog.color.lerp(abismo.neblina, quanto);
-    nuvens.misturarCor(corDasNuvensAgora.lerp(abismo.nuvens, quanto), 1);
-    if (quanto > 0) agua.misturarCores(abismo.mar, quanto, ceus[ceuDaFrente].mar);
+    cena.background.lerp(noite.alto, quanto);
+    cena.fog.color.lerp(noite.neblina, quanto);
+    nuvens.misturarCor(corDasNuvensAgora.lerp(noite.nuvens, quanto), 1);
+    if (quanto > 0) agua.misturarCores(noite.mar, quanto, ceus[ceuDaFrente].mar);
   }
   // Quanto do céu "nome" está na tela (0 a 1): o vulcão, a neve e o sol do fundo seguem isto
+  // O horizonte desenhado não aparece no hub: sobe depois que se chega na primeira ilha
+  let fundoNaTela = 0;
+  const medirPesoDoFundo = (nome) => medirPesoDoCeu(nome) * fundoNaTela;
   const medirPesoDoCeu = (nome) => (ceuDaFrente === nome ? misturaDoCeu : 0) + (ceuDeTras === nome ? 1 - misturaDoCeu : 0);
 
   // Os tipos que podem sair nesta partida
@@ -354,7 +355,7 @@ export function criarArena() {
   function iluminarOEscuro(posicaoDoJogador, segundos) {
     const doChefe = atualizarEscuridaoDoChefe(segundos);
     escurecerCeu(doChefe);
-    const quanto = Math.max(medirPesoDoCeu('abismo'), doChefe);
+    const quanto = Math.max(medirPesoDoCeu('abismo') * PENUMBRA_DO_ABISMO, doChefe);
     if (quanto > 0) {
       if (placaDaEscolha.grupo.visible) pedirLuz(placaDaEscolha.grupo.position.x, placaDaEscolha.grupo.position.z, LUZ_DA_PLACA.raio, LUZ_DA_PLACA.forca);
       const daqui = ilhaAtual();
@@ -533,7 +534,7 @@ export function criarArena() {
     ...ilha.objetos
       .filter((objeto) => !objeto.estaQuebrado)
       .map((objeto) => ({ ...objeto.solidoLocal, x: objeto.x, z: objeto.z, origem: objeto.solidoLocal })),
-    ...(ilha.modelo.armadilhas?.lerSolidos() || []).map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })),
+    ...[...(ilha.modelo.armadilhas?.lerSolidos() || []), ...(ilha.modelo.cenario?.lerSolidos() || [])].map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })),
     ...(ehDoVendedor(ilha) ? SOLIDOS_DA_BARRACA.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
     ...(ilha.ehFinal ? cantinhoDela.solidosLocais.map((solido) => ({ ...solido, x: solido.x + ilha.x, z: solido.z + ilha.z })) : []),
     // A cabana e o resto do hub (não quebram)
@@ -716,6 +717,7 @@ export function criarArena() {
       biomaDaPartida = tipo;
       colunaDaPassagem = fila.lerColuna(tipo);
       mobsDoMapa.trocarTipos(listarBichosDaIlha(tipo));
+      soltarOutrosCenarios(tipo);
       prepararProximasIlhas();
       fase = 'subindo';
       tempoDaFase = 0;
@@ -726,6 +728,7 @@ export function criarArena() {
     irParaIlhaDeTeste(tipo, ehDeOnda = false, dono = null) {
       const deQuem = tipo === 'debug' ? dono : tipo;
       mobsDoMapa.trocarTipos(listarBichosDaIlha(deQuem));
+      soltarOutrosCenarios(deQuem);
       temCrocodilo = deQuem === 'lama';
       if (tipo === 'vendedor') montarIlhaDoVendedor();
       else if (tipo !== 'final' && !temCrocodilo) pedidas = [deQuem]; // as secretas também são montadas
@@ -853,7 +856,10 @@ export function criarArena() {
     atualizarCenario(posicaoDoJogador, segundosDoQuadro, camera, centroDoMar = posicaoDoJogador) {
       mobsDoMapa.montarUmTipo(); // os da ilha escolhida, enquanto ela sobe
       nuvens.atualizar(segundosDoQuadro);
-      vulcao.atualizar(segundosDoQuadro, camera, medirPesoDoCeu('vulcanica')); // sai junto com o céu dele
+      montarUmaPeca(); // do cenário, enquanto a ilha sobe
+      for (const { modelo } of ilhas) modelo?.cenario?.atualizar(segundosDoQuadro);
+      fundoNaTela = ilhaAtual().ehHub ? 0 : Math.min(1, fundoNaTela + segundosDoQuadro / SEGUNDOS_PARA_O_FUNDO_SUBIR);
+      fundo.atualizar(camera, medirPesoDoFundo, noiteNaTela);
       solSePondo.atualizar(camera, medirPesoDoCeu('porDoSol'));
       neve.atualizar(segundosDoQuadro, posicaoDoJogador, Math.max(medirPesoDoCeu('gelo'), medirPesoDoCeu('abismo') * NEVE_MARINHA));
       iluminarOEscuro(posicaoDoJogador, segundosDoQuadro);

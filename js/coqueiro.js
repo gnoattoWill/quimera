@@ -6,6 +6,7 @@ import { criarObjetoPintado, V, limitar, misturar, suave, mudar, mancha, nuvem, 
 
 // ===== Valores para ajustar testando =====
 export const ALTURA_DO_COQUEIRO = 4.4; // metros
+const TOM_SECO = 0xc8bc90; // multiplica as cores: o do pacote abissal
 const TOPO = [0.5, ALTURA_DO_COQUEIRO, 0]; // onde nascem as folhas
 const ANEIS_DO_TRONCO = 9;
 const DEDOS_DA_FOLHA = 9; // de cada lado
@@ -63,4 +64,9 @@ function montar(objeto) {
 }
 
 // opcoes: { usarCurvatura, materialUnico }. O pé fica em y = 0
-export const criarCoqueiro = (opcoes = {}) => criarObjetoPintado('coqueiro', montar, opcoes);
+export function criarCoqueiro(opcoes = {}) {
+  const coqueiro = criarObjetoPintado('coqueiro', montar, opcoes);
+  // Mais seco, para combinar com as ilhas (versão 1.2.9). O material é um só para todos
+  if (!opcoes.materialUnico) for (const { material, userData } of coqueiro.children) if (!userData.ehContorno) material.color.set(TOM_SECO);
+  return coqueiro;
+}

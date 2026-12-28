@@ -35,7 +35,7 @@ O jogo mostra só o tempo **total** da partida (versão 1.0.45, pedido do dono).
 | **Tropical** | ensina o básico; com o Crocodilo, lama que deixa lento | Tamarutaca, sempre; o Crocodilo-marinho é um encontro raro no lugar de uma onda (versão 1.1.28) | já liberada |
 | **Vulcânica** | blocos que cospem fogo | Moreia | depois da Tropical |
 | **Gelo** | chão que escorrega | Foca-leopardo | depois da Vulcânica |
-| **Abismo** | tudo escuro; plantas que acendem com um golpe | Tamboril | depois do Gelo |
+| **Abismo** | penumbra; plantas que acendem com um golpe | Tamboril | depois do Gelo |
 | **Cemitério de navios** | convés que se quebra e volta | **Kraken** (fixo, final) | depois do Abismo |
 
 **Cada ilha de luta é sorteada** (versão 1.1.8, pedido do dono; GDD 9.1.8): montada com blocos, com forma, pedras e armadilhas diferentes a cada vez, sempre com caminho livre. Armadilhas: espinhos (Tropical), blocos de fogo (Vulcânica), gelo fino (Gelo) e anêmonas (Abismo). Elas machucam também os bichos (versão 1.1.38; GDD 9.1.38). A ilha do chefe é inteira e não tem armadilhas.
@@ -209,6 +209,7 @@ O **Pelicano** e a **Lontra** saíram na versão 1.1.30 (pedido do dono). A deco
 
 ## 9. Aparência
 - **Macaquinho mais fofo:** cabeça com quase metade da altura, braços e pernas mais curtos; olhos maiores e mais baixos, com brilho branco; máscara redonda, bochechas rosadas e contorno mais fino no rosto. A macaquinha segue as mesmas proporções.
+- **Ilhas** (versão 1.2.9; GDD 9.2.9): cores de fotografia velha, beira reta, horizonte desenhado e peças assombradas (torres, velas, ossos, gelo com bicho dentro). Nenhum rosto no cenário, só um olho escondido por ilha.
 - **Moradores:** fofos e redondos. **Chefes:** o oposto, angulosos e malignos.
 
 ## 10. Etapas

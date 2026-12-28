@@ -14,12 +14,13 @@ import { TAMANHO_DO_BLOCO } from './gradeDeBlocos.js';
 // ===== Valores para ajustar testando =====
 const PEDACOS = 4; // de cada bloco, por lado: a curvatura do mundo dobra por eles
 const PRAIA = [[0, 0], [1.2, -0.6], [2.5, -1.4], [3.5, -7]]; // [metros para fora da beira, altura]
-const TAPETE = { altura: 0.03, recuo: 0.12, quina: 0.42, onda: 0.07, saia: 0.13 }; // a grama, a rocha ou a neve do meio
-const AREIA = { altura: 0, recuo: 0, quina: 0.4, onda: 0.06 };
-const PLACA_DE_GELO = { altura: 0.05, recuo: 0.06, quina: 0.1, onda: 0 };
+// Versão 1.2.9 (pedido do dono): a beira é reta, só com os cantos arredondados
+const TAPETE = { altura: 0.03, recuo: 0.12, quina: 0.2, saia: 0.1 }; // a grama, a rocha ou a neve do meio. saia: o traço escuro em volta
+const AREIA = { altura: 0, recuo: 0, quina: 0.24, traco: 0.1 };
+const PLACA_DE_GELO = { altura: 0.05, recuo: 0.06, quina: 0.1 };
 const TOM_DO_XADREZ = 0.965; // a areia, um bloco sim e outro não
 const TOM_MOLHADO = 0.86;
-const TOM_DA_SAIA = 0.78;
+const COR_DO_TRACO = 0x140e18;
 const ENFEITES = 0.5; // chance de cada bloco ter um
 // ========================================
 
@@ -70,16 +71,13 @@ function lerParaFora(temBloco, x, z) {
   return { x: foraX / tamanho, z: foraZ / tamanho, cheios };
 }
 
-// Uma camada de blocos: as quinas ficam cortadas, e as beiras, de leve onduladas. escolherCor(coluna, linha) devolve
+// Uma camada de blocos: a beira é reta e as quinas, arredondadas. escolherCor(coluna, linha) devolve
 // [cor, tom]. Devolve os trechos da beira: [{ a, b, foraA, foraB }], para pendurar a praia neles
-// noMundo: { x, z } do meio da peça. A onda da beira sai do lugar no mundo, para bater com a da peça ao lado
-function montarCamada(malha, blocos, temBloco, medidas, noMundo, escolherCor) {
+function montarCamada(malha, blocos, temBloco, medidas, escolherCor) {
   const lerPonto = (x, z) => {
     const fora = lerParaFora(temBloco, x, z);
     if (fora.cheios === 4) return { ponto: [x, medidas.altura, z], fora };
-    const [mundoX, mundoZ] = [x + noMundo.x, z + noMundo.z];
-    const onda = medidas.onda * Math.sin(mundoX * 2.9 + mundoZ * 1.7) * Math.sin(mundoZ * 2.3 - mundoX * 0.8);
-    const anda = fora.cheios === 1 ? -medidas.recuo * 1.4 - medidas.quina : fora.cheios === 3 ? medidas.quina * 0.7 - medidas.recuo : -medidas.recuo + onda;
+    const anda = fora.cheios === 1 ? -medidas.recuo * 1.4 - medidas.quina : fora.cheios === 3 ? medidas.quina * 0.7 - medidas.recuo : -medidas.recuo;
     return { ponto: [x + fora.x * anda, medidas.altura, z + fora.z * anda], fora };
   };
   const beira = [];
@@ -108,8 +106,9 @@ function montarCamada(malha, blocos, temBloco, medidas, noMundo, escolherCor) {
 const levarParaFora = ([x, , z], fora, metros, altura) => [x + fora.x * metros, altura, z + fora.z * metros];
 
 // A praia: desce para o mar a partir da beira
-function pendurarPraia(malha, beira, cor) {
+function pendurarPraia(malha, beira, cor, traco) {
   for (const { a, b, foraA, foraB, tom } of beira) {
+    malha.quadro(levarParaFora(a, foraA, -AREIA.traco, 0.012), levarParaFora(b, foraB, -AREIA.traco, 0.012), levarParaFora(b, foraB, 0.02, 0.012), levarParaFora(a, foraA, 0.02, 0.012), traco);
     for (let i = 0; i < PRAIA.length - 1; i++) {
       const [perto, alturaPerto] = PRAIA[i];
       const [longe, alturaLonge] = PRAIA[i + 1];
@@ -148,10 +147,10 @@ function porMontinho(malha, x, z, cor, tamanho, altura, sorteio) {
 }
 
 const lerCor = (numero) => new THREE.Color(numero);
-const TUFO = lerCor(0x4fb23c);
-const PETALAS = [0xffffff, 0xff9ac0, 0xffd84a].map(lerCor);
-const MIOLO = lerCor(0xffb52a);
-const CONCHAS = [0xffb8a4, 0xfff4e2].map(lerCor);
+const TUFO = lerCor(0x4c6434);
+const PETALAS = [0xd8ccb0, 0xa8383c, 0xd8b04c].map(lerCor);
+const MIOLO = lerCor(0x3a2a24);
+const CONCHAS = [0xc88c74, 0xece0c4].map(lerCor);
 const ENFEITES_POR_TIPO = {
   tropical: {
     noTapete: (malha, x, z, cores, sorteio) => (sorteio() < 0.6 ? porTufo(malha, x, z, TUFO, sorteio) : porFlor(malha, x, z, PETALAS[Math.floor(sorteio() * 3)], MIOLO)),
@@ -172,21 +171,21 @@ export function escreverPiso(geometria, desenho, paleta, tipo, sorteio, estaLivr
   const { grade, gelo, x: mundoX = 0, z: mundoZ = 0 } = desenho;
   const temTapete = desenho.temTapete || ((coluna, linha) => grade.tem(coluna, linha) && grade.estaCercado(coluna, linha));
   const temVizinho = desenho.temVizinho || grade.tem;
-  const noMundo = { x: mundoX, z: mundoZ };
   const malha = new Malha();
-  const cores = Object.fromEntries(['areia', 'grama', 'gramaClara', 'rocha', 'lago', 'lagoClaro'].map((nome) => [nome, lerCor(paleta[nome] ?? 0)]));
+  const cores = Object.fromEntries(['areia', 'grama', 'gramaClara', 'rocha', 'lago', 'lagoClaro', 'lado'].map((nome) => [nome, lerCor(paleta[nome] ?? paleta.areia)]));
+  const traco = lerCor(COR_DO_TRACO);
   const doMeio = Math.round((mundoX + mundoZ) / TAMANHO_DO_BLOCO);
   const ehPar = (coluna, linha) => (coluna + linha + doMeio) % 2 === 0; // o xadrez continua de uma peça para a outra
   const { blocos } = grade;
   const doTapete = blocos.filter(([coluna, linha]) => temTapete(coluna, linha));
 
-  pendurarPraia(malha, montarCamada(malha, blocos, temVizinho, AREIA, noMundo, (coluna, linha) => [cores.areia, ehPar(coluna, linha) ? 1 : TOM_DO_XADREZ]), cores.areia);
-  for (const { a, b, foraA, foraB } of montarCamada(malha, doTapete, temTapete, TAPETE, noMundo, (coluna, linha) => [ehPar(coluna, linha) ? cores.grama : cores.gramaClara, 1])) {
-    malha.quadro(a, b, levarParaFora(b, foraB, TAPETE.saia, 0.012), levarParaFora(a, foraA, TAPETE.saia, 0.012), cores.grama, TOM_DA_SAIA);
+  pendurarPraia(malha, montarCamada(malha, blocos, temVizinho, AREIA, (coluna, linha) => [cores.areia, ehPar(coluna, linha) ? 1 : TOM_DO_XADREZ]), cores.lado, traco);
+  for (const { a, b, foraA, foraB } of montarCamada(malha, doTapete, temTapete, TAPETE, (coluna, linha) => [ehPar(coluna, linha) ? cores.grama : cores.gramaClara, 1])) {
+    malha.quadro(a, b, levarParaFora(b, foraB, TAPETE.saia, 0.012), levarParaFora(a, foraA, TAPETE.saia, 0.012), traco);
   }
   // Cada placa de gelo é uma peça solta: entre elas aparece a neve
   for (const [coluna, linha] of gelo?.blocos || []) {
-    montarCamada(malha, [[coluna, linha]], (outra, daLinha) => outra === coluna && daLinha === linha, PLACA_DE_GELO, noMundo, () => [ehPar(coluna, linha) ? cores.lago : cores.lagoClaro, 1]);
+    montarCamada(malha, [[coluna, linha]], (outra, daLinha) => outra === coluna && daLinha === linha, PLACA_DE_GELO, () => [ehPar(coluna, linha) ? cores.lago : cores.lagoClaro, 1]);
   }
   const enfeites = ENFEITES_POR_TIPO[tipo];
   for (const [coluna, linha] of blocos) {
